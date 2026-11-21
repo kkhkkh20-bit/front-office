@@ -5,7 +5,7 @@
    4) 선수 고치기: 등번호가 틀리면 이름도 바뀌지 않는다(모두 검사한 뒤 한꺼번에)
    5) 선수 고치기: 얼굴을 골라도 적던 이름·등번호가 남는다
    6) 서버 기록 지우기: 예전 덱 서버 DELETE가 503이면 '지웠습니다'가 아니라 어느 서버가 남았는지 + 다시 지우기(저장해 둠)
-   7) 일괄 수정 찾기 칸에 적고 바로 '내보내기·가져오기'를 한 번 누르면 열린다(blur 다시 그리기로 첫 클릭이 사라지지 않음)
+   7) 이름 검색 제거 뒤 옛 검색값은 목록을 가리지 않고, 실제 이름 수정 초안은 '내보내기·가져오기' 한 번 클릭 뒤에도 남는다
    8) '파일 불러오기'를 키보드로: 글 칸 → Tab → 파일 불러오기 → Tab → 미리보기, Enter로 파일 창이 열린다
    9) 지난 경기 중계 라인업 시즌 칸: 그 경기 전 기록 + 지금 장면까지(개막전 시작은 '-', 마지막 경기 끝은 지금 시즌 합계)
    사용: bash build.sh 후 node tools/check-review-1117e.cjs (CHROMIUM_EXECUTABLE_PATH, HTML=다른 index.html로 재현) */
@@ -73,13 +73,16 @@ const ONLY=(process.env.ONLY||'').split(',').filter(Boolean), on=k=>!ONLY.length
       kvOk=true; await p.click('.ul-svdel [data-a="ulSvDel"]'); await p.waitForFunction(()=>!UL.busy&&!uld().svDel);
       const c=await p.evaluate(()=>({msg:UL.msg,pend:uld().svDel,box:!!document.querySelector('.ul-svdel')})); assert.equal(v1,1,'다시 지우기에서 이미 지운 새 서버는 건너뜀'); assert.equal(kv,2); assert.match(c.msg,/^서버 기록을 지웠습니다/); assert.equal(c.box,false); });
 
-    await T(7,'일괄 수정: 찾기 입력 직후 버튼 한 번 클릭',async p=>{ await cosmOpen(p); const n0=await p.evaluate(()=>cosmList(UI.cosm.sc,'').length);
-      await p.fill('#sheet input[data-cosm="q"]','김'); await p.click('#sheet [data-a="cosmIo"]');
-      const r=await p.evaluate(()=>({io:!!UI.cosm.io,q:UI.cosm.q,box:!!document.querySelector('#sheet .cosm-io'),rows:document.querySelectorAll('#sheet .cosm-nm').length,qv:document.querySelector('#sheet input[data-cosm="q"]').value}));
-      assert.ok(r.io&&r.box,'첫 클릭이 먹지 않음 '+JSON.stringify(r)); assert.equal(r.q,'김'); assert.equal(r.qv,'김');
-      /* 입력을 멈추면(쉼) 거르고, 찾기 칸 초점은 그대로 */ await p.click('#sheet input[data-cosm="q"]'); await p.keyboard.press('End'); await p.keyboard.press('Backspace'); await p.waitForTimeout(600);
-      const s=await p.evaluate(()=>({q:UI.cosm.q,foc:document.activeElement&&document.activeElement.dataset.cosm})); assert.equal(s.q,''); assert.equal(s.foc,'q','다시 그린 뒤 찾기 칸 초점');
-      assert.equal(await p.evaluate(()=>cosmList(UI.cosm.sc,UI.cosm.q).length),n0); });
+    await T(7,'일괄 수정: 옛 검색 무시·실제 이름 초안 유지',async p=>{ await cosmOpen(p); const n0=await p.evaluate(()=>cosmList(UI.cosm.sc,'').length);
+      const id=await p.evaluate(()=>{UI.cosm.q='__obsolete_name_query__';renderSheet();return +document.querySelector('#sheet .cosm-nm').dataset.id;});
+      assert.equal(await p.locator('#sheet input[data-cosm="q"]').count(),0,'removed name search must stay absent');
+      const edit=p.locator('#sheet .cosm-nm[data-id="'+id+'"]');await edit.fill('일괄수정초안');await p.click('#sheet [data-a="cosmIo"]');
+      const r=await p.evaluate(id=>({io:!!UI.cosm.io,box:!!document.querySelector('#sheet .cosm-io'),draft:UI.cosm.d[id],value:document.querySelector('#sheet .cosm-nm[data-id="'+id+'"]').value}),id);
+      assert.ok(r.io&&r.box,'첫 클릭이 먹지 않음 '+JSON.stringify(r));assert.equal(r.draft,'일괄수정초안');assert.equal(r.value,'일괄수정초안');
+      await edit.focus();await p.keyboard.press('End');await p.keyboard.press('Backspace');await p.evaluate(()=>renderSheet());
+      const state=await p.evaluate(id=>({draft:UI.cosm.d[id],value:document.querySelector('#sheet .cosm-nm[data-id="'+id+'"]').value,focus:document.activeElement?.dataset.id}),id);
+      assert.equal(state.draft,'일괄수정초');assert.equal(state.value,'일괄수정초');assert.equal(state.focus,String(id),'actual name-edit focus survives redraw');
+      assert.equal(await p.evaluate(()=>cosmList(UI.cosm.sc,UI.cosm.q).length),n0,'obsolete search value must not narrow the editor'); });
 
     await T(8,'일괄 수정: 파일 불러오기를 키보드로',async p=>{ await cosmOpen(p); await p.click('#sheet [data-a="cosmIo"]'); await p.focus('#sheet .cosm-txt'); await p.keyboard.press('Tab');
       const a=await p.evaluate(()=>{ const e=document.activeElement; return {a:e&&e.dataset.a,t:e&&e.textContent}; }); assert.equal(a.a,'cosmFile','글 칸 다음 Tab이 파일 불러오기가 아님 '+JSON.stringify(a));

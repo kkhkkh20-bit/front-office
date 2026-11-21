@@ -189,3 +189,18 @@ table.rt.rt :is(th,td).rtc-cur{text-align:center;padding-right:26px!important}
  .rcnt:not(.more)>:is(.rcnt-parts,.rcnt-warn){display:none}
  .rcnt-top{flex-wrap:nowrap;align-items:center;font-size:12px;gap:5px;white-space:nowrap}.rcnt-top b{font-size:13px}.rcnt-h{font-size:12px;padding:0 4px} /* 공통 글꼴 단계(12·13·16·20·24) */
 }
+
+/* Compact shared roster header; keep counts and named breakdown reachable. */
+#app .rcnt-tog{display:inline-flex;align-items:center;justify-content:center;min-height:28px}
+.rcnt:not(.more)>.rcnt-parts{display:none}
+@media(min-width:1100px){
+ #app .roster-heading .rcnt{padding:3px 8px}
+ #app .roster-heading .rcnt-top{align-items:center;min-height:28px}
+ #app .roster-fbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+ #app .roster-fbar>.fbar-row{flex:0 1 210px;min-width:160px}
+ #app .roster-fbar>.fbar-row:not(:has(.fbar-q)){display:none}
+ #app .roster-fbar>.fbar-inl{display:contents}
+ #app .roster-fbar>.fbar-inl>.fbar-ig:nth-child(3){flex:1 1 auto}
+ #app .roster-fbar>.fbar-inl>.fbar-ig:nth-child(4){display:none}
+ #app .roster-fbar .roster-filter-body{margin-left:auto}
+}
