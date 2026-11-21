@@ -11,7 +11,7 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
    const context=await browser.newContext({viewport:{width,height:width===390?844:900}}),p=await context.newPage();p.on('pageerror',e=>errors.push(e.message));await p.route('https://**/*',r=>r.abort());
    await p.goto(server.url);await p.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
    await p.evaluate(()=>{withRng(1121,()=>{DEMO.on=false;newGame(6);fdStart();fdAdvance(false);let n=0;while(G.fd&&!G.fd.done&&n++<500)fdAdvance(true);hireMgr(G.mmarket[0].id,3);});G.tut={done:true,step:99};G.medSet=true;G.live=null;G.res=null;UI.title=false;window.confirmedBase=JSON.stringify(G);window.confirmedReset=()=>{G=JSON.parse(confirmedBase);worldReset();uiSaveSync();UI.title=false;UI.sheet=null;UI.cfm=null;UI._clk=null;UI.sub={};UI.it={};};});
-   const settledClick=async locator=>{await p.waitForFunction(()=>!UI._clk||performance.now()-UI._clk.t>=400);await locator.scrollIntoViewIfNeeded();await locator.click();};
+   const settledClick=async locator=>{await p.waitForFunction(()=>!UI._clk||performance.now()-UI._clk.t>=400);await locator.click();};
    try{
     const before=await p.evaluate(()=>{confirmedReset();const L=domestic(G.user).filter(p=>!p.isP&&!p.foreign&&!p.ys);for(const p of L){delete p.mil;p.injOut=0;p.pos='1B';setOvr(p,30);}const q=L[0];setOvr(q,79);window.confirmedPid=q.id;A.go('league:stand');A.itab('stand:map');return {pid:q.id,value:dv(allStrength()[G.user]['1B']),day:G.day};});
     const mapValue=()=>p.evaluate(()=>{const H=[...document.querySelectorAll('.pmap th')].map(x=>x.textContent),row=document.querySelector('.pmap tr.me');return row?.children[H.indexOf(POSS['1B'])]?.textContent.trim();});
