@@ -3498,6 +3498,15 @@ button.ibx-day{display:flex;align-items:center;gap:6px;width:100%;text-align:lef
 
 /* 보낸이 필터 접기(카페 11-20) */
 .ibx-fwrap{margin:-4px 0 10px}.ibx-fwrap>.ibx-fsum{cursor:pointer;color:var(--muted,#9aa7b4);padding:6px 2px;list-style:none}.ibx-fwrap>.ibx-fsum::-webkit-details-marker{display:none}.ibx-fwrap>.ibx-fsum::after{content:" ▾"}.ibx-fwrap[open]>.ibx-fsum::after{content:" ▴"}.ibx-fwrap>.ibx-from{margin:4px 0 0}
+
+/* Put the league's current game in the formerly empty reader, while selected mail remains a document. */
+.ibx-read>.ps-main{height:100%;display:flex;flex-direction:column;min-height:0;overflow:auto;scrollbar-width:thin}.ibx-read>.ps-main>.ps-main-match{flex:1;align-content:center}.ibx-read>.ps-main>.ps-main-title{min-height:165px}
+.inbox-workspace>.ps-main{flex:none;margin:0 0 10px}.inbox-workspace>.ps-main .ps-main-match{padding-block:12px;gap:8px}.inbox-workspace>.ps-main .ps-main-round{font-size:18px}.inbox-workspace>.ps-main .ps-main-team{display:flex;gap:5px;justify-content:center}.inbox-workspace>.ps-main .ps-main-team .badge{width:28px;height:28px}.inbox-workspace>.ps-main .ps-main-team b{font-size:14px}.inbox-workspace>.ps-main .ps-main-score{font-size:22px}.inbox-workspace>.ps-main .ps-main-title{min-height:112px;padding:14px 16px}.inbox-workspace>.ps-main .ps-main-title strong{font-size:20px}
+@media(min-width:1100px){.ibx-read:has(>.ps-main){overflow:hidden}}
+
+.ibx-read>.ps-main:not(:has(.ps-match-photo)){height:auto;align-self:start}.ibx-read>.ps-main:not(:has(.ps-match-photo))>.ps-main-match{flex:none;align-content:start}
+
+@media(min-width:1100px) and (max-height:720px){.ibx-read>.ps-main>.ps-main-title{min-height:100px;padding:14px 18px;box-sizing:border-box}.ibx-read>.ps-main .ps-main-title strong{font-size:21px}.ibx-read>.ps-main>.ps-main-match{padding:12px 18px;gap:7px}.ibx-read>.ps-main .ps-main-round{font-size:19px}.ibx-read>.ps-main .ps-main-team>.badge{width:38px;height:38px}.ibx-read>.ps-main .ps-main-team b{font-size:15px}.ibx-read>.ps-main .ps-main-score{font-size:26px}.ibx-read>.ps-main .ps-main-match>footer{padding-top:7px}}
 /* 창단 드래프트 지명 직후 카드 · 창단 지명 평가 */
 .fde-rv{width:min(400px,100%)}
 .fde-ts{display:flex;flex-wrap:wrap;gap:6px}
@@ -6133,6 +6142,22 @@ body .cs-prep-teams>section.cs-bcard{display:block;width:min(100%,900px);height:
 .hw-start .hw-ck li .btn.hw-ck-deleg{grid-column:2/4;grid-row:auto;justify-self:start}
 .hw-start .hw-easy{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 2px;padding:6px 8px;border:1px dashed var(--line,#2a3a48);border-radius:4px;font-size:var(--ui-caption)}
 .hw-start .hw-easy>span{flex:1 1 180px;min-width:0;color:var(--muted)}.hw-start .hw-easy b{color:var(--text,inherit)}.hw-start .hw-easy.on{border-style:solid;border-color:color-mix(in srgb,var(--good,#3fae6a) 50%,var(--line))}
+
+/* League-wide postseason focus; the regular-season title is distinct from a series title. */
+.ps-main{min-width:0;background:linear-gradient(135deg,#14283a,#0c1724 70%);border:1px solid #36556c;border-radius:8px;overflow:hidden;color:#edf4fa;box-sizing:border-box}
+.ps-main-title{position:relative;min-height:152px;display:flex;align-items:flex-end;padding:24px;isolation:isolate;overflow:hidden;background:#1d2f3c}
+.ps-main-title:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(6,15,25,.94),rgba(6,15,25,.57) 65%,rgba(6,15,25,.15));z-index:1;pointer-events:none}
+.ps-title-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 42%;z-index:0}
+.ps-main-title>div{position:relative;z-index:2;display:grid;gap:7px}.ps-main-title span{color:#f0cc77;font-weight:700;font-size:12px;letter-spacing:.04em}.ps-main-title strong{font-size:26px;line-height:1.2}.ps-main-title p{margin:0;color:#d5e1eb;font-size:13px}
+.ps-main-match{padding:22px 24px;display:grid;gap:14px}.ps-main-match>header{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#bfd1de;font-size:12px}.ps-main-state{font-style:normal;border:1px solid #527288;padding:3px 8px;border-radius:12px;white-space:nowrap}.ps-main-state.held{border-color:#c69b48;color:#f1ce8c}
+.ps-main-round{font-size:23px;line-height:1.3;margin:0!important;color:#fff}.ps-main-duel{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:20px;align-items:center}.ps-main-team{display:grid;justify-items:center;gap:7px;min-width:0}.ps-main-team b{font-size:18px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}.ps-main-score{font:700 32px var(--f-num);letter-spacing:2px}.ps-main-series{margin:0!important;text-align:center;color:#c1d2de;font-size:12px;line-height:1.4}.ps-main-match>footer{border-top:1px solid #ffffff20;padding-top:12px;display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px;color:#bdcedb}.ps-main .btn{border-color:#6d879b;color:#e6f1fa;background:#264054}
+#app .home-workspace .hw-postseason{display:flex;flex-direction:column;overflow:hidden}.hw-postseason .ps-main-title{min-height:0;padding:10px 12px;flex:none}.hw-postseason .ps-main-title>div{gap:3px}.hw-postseason .ps-main-title strong{font-size:15px}.hw-postseason .ps-main-title span,.hw-postseason .ps-main-title p{font-size:10px}.hw-postseason .ps-main-match{padding:8px 10px;gap:5px;flex:1;justify-content:stretch;align-content:center}.hw-postseason .ps-main-round{font-size:15px!important}.hw-postseason .ps-main-team{display:flex;justify-content:center;gap:4px}.hw-postseason .ps-main-team b{font-size:13px}.hw-postseason .ps-main-duel{gap:8px}.hw-postseason .ps-main-score{font-size:20px}.hw-postseason .ps-main-series{font-size:10px}.hw-postseason .ps-main-match>header,.hw-postseason .ps-main-match>footer{font-size:10px}.hw-postseason .ps-main-state{padding:0 5px}.hw-postseason .ps-main-match>footer{padding-top:4px}.hw-postseason .ps-main-match>footer .btn{min-height:22px!important;padding:1px 6px!important;font-size:10px!important}
+@media(max-width:699px){.ps-main-title{min-height:126px;padding:18px}.ps-main-title strong{font-size:22px}.ps-main-match{padding:16px;gap:12px}.ps-main-round{font-size:20px}.ps-main-team b{font-size:15px}.ps-main-score{font-size:26px}.ps-main-duel{gap:10px}.ps-main-title p{font-size:12px}.ps-main-match>footer{font-size:11px}.ps-main-team .badge{max-width:48px;max-height:48px}.hw-postseason .ps-main-team .badge{max-width:26px;max-height:26px}}
+
+.ps-main-last{margin:0!important;text-align:center;font-size:12px;color:#dce7ef}.hw-postseason .ps-main-last{font-size:10px}
+
+/* A neutral, already-owned venue image is decorative; never portray a winner before disclosure. */
+.ps-main-match{position:relative;isolation:isolate}.ps-match-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;z-index:-2}.ps-main-match:has(>.ps-match-photo):after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,14,24,.35),rgba(5,14,24,.7) 55%,rgba(5,14,24,.93));z-index:-1}.ps-main-match:has(>.ps-match-photo) .ps-main-team b,.ps-main-match:has(>.ps-match-photo) .ps-main-score{text-shadow:0 2px 5px #000}.hw-postseason .ps-match-photo{object-position:center 55%}.hw-postseason .ps-main-match:has(>.ps-match-photo):after{background:linear-gradient(180deg,rgba(5,14,24,.6),rgba(5,14,24,.8))}
 /* 주요 속성과 시즌 성적은 한 화면에, 긴 평가와 이력은 사용자가 펼쳐 본다. */
 @media(min-width:1100px){
   body #sheet .sheet.pf-screen{padding-bottom:10px}
@@ -40838,11 +40863,34 @@ function cmpView(T0,mini){ const L=nextGames(1); const def=L.length?L[0].op:stan
   return `<section class="card cmp"><div class="row between"><h2 class="sec">전력 비교</h2><span class="small muted">상대 전적 ${hh.w}승 ${hh.l}패${hh.t?` ${hh.t}무`:''}</span></div>${chips}
     <div class="cmp-hd"><span>${badge(G.user,22)} ${esc(tshort(G.user))} <b class="ok">우위 ${w}</b></span><span>${badge(T,22)} ${esc(tshort(T))} <b class="bad">우위 ${l}</b></span></div>
     <div class="cmp-rows">${rows}</div><p class="small muted">숫자는 자리별 현재 전력, 순위는 ${G.teams.length}개 구단 중 순위입니다. 자리를 누르면 그 자리 보강 트레이드를 찾습니다.</p></section>${help}`; }
+/* Public postseason view only: never read raw future participants/results for the main card. */
+const PS_MAIN_PHOTOS={stadium:true,regular:true};
+function psMainData(){
+  if(!G.ps||typeof bkData!=='function')return null;
+  const held=spoilG();if(held&&!['tb',...BK_R.map(r=>r[0])].some(k=>(held.kind||'').startsWith(ROUNDK[k]+' ')))return null; /* a held regular-season result may still decide these seeds */
+  const D=bkData(psYearOf(G.ps)); if(!D.now||D.tbHid?.length)return null;
+  const rounds=BK_R.map(r=>({r,s:bkSeries(D,r),games:bkGames(D,r)||[]}));
+  let v=rounds.find(x=>x.s.c); /* includes the held game's pre-result series, before raw cur */
+  if(!v&&D.cur&&D.cur.round==='tb'){const c=D.cur,i=c.gi,h=c.homes?.[i]??c.hi,d=c.days?.[i];if(d==null)return null;v={r:['tb'],s:c,games:[{i,d,h,a:h===c.hi?c.lo:c.hi,st:'now'}]};} /* seeds[0] remains null until a first-place tiebreaker is disclosed */
+  if(!v){v=rounds.slice().reverse().find(x=>x.s.r);if(!v)return null;const end=D.resD[v.r[0]]??v.games.slice(-1)[0]?.d;if(end==null||G.day>end+2)return null;}
+  const g=v.games.find(x=>x.hidden)||v.games.find(x=>x.st==='now')||v.games.filter(x=>x.p).slice(-1)[0];
+  if(!g||g.h==null||g.a==null)return null;
+  return {D,...v,g,title:!G.unemp&&D.seeds[0]===G.user&&(v.r[0]==='tb'||v.r[0]==='wc'&&g.i===0&&!g.p&&!g.hidden)};
+}
+function psMainCard(compact){
+  const V=psMainData();if(!V)return '';const {D,r,s,g,title}=V;
+  const status=g.hidden?'미확인':g.p?'경기 종료':'경기 예정',score=g.p?`${g.p.as}:${g.p.hs}`:'VS';
+  const club=t=>`<span class="ps-main-team">${badge(t,compact?30:64)}<b>${esc(bkNick(D,t))}</b></span>`;
+  sceneProbe();const stadium=SCENE_OK===true&&PS_MAIN_PHOTOS.stadium?'<img class="ps-match-photo" src="assets/v2_1/stadiums/city_night.webp" width="1672" height="941" alt="야간 야구장 분위기 이미지" decoding="async" onerror="PS_MAIN_PHOTOS.stadium=false;this.remove()">':'';const photo=title&&SCENE_OK===true&&PS_MAIN_PHOTOS.regular?'<img class="ps-title-photo" src="assets/v16/champ/moment/moment_06_day_dugout.webp" width="1600" height="900" alt="정규시즌 우승을 축하하는 선수단 장면" decoding="async" onerror="PS_MAIN_PHOTOS.regular=false;this.remove()">':'';
+  const last=V.games.filter(x=>x.p).slice(-1)[0],lastLine=!g.p&&last?`<p class="ps-main-last">${last.i+1}차전 ${esc(bkNick(D,last.a))} ${last.p.as} : ${last.p.hs} ${esc(bkNick(D,last.h))}</p>`:'';
+  const regular=title?`<div class="ps-main-title">${photo}<div><span>${D.y} 정규시즌 우승</span><strong>${esc(bkNick(D,G.user))}, 축하합니다!</strong><p>가을야구에서 이어갈 도전을 기대합니다.</p></div></div>`:'';
+  return `<section class="ps-main${compact?' hw-panel hw-postseason':''}" aria-label="가을야구 메인">${regular}<div class="ps-main-match">${stadium}<header><span>${D.y} 가을야구</span><i class="ps-main-state${g.hidden?' held':''}">${status}</i></header><h2 class="ps-main-round">${ROUNDK[r[0]]} ${g.i+1}차전</h2><div class="ps-main-duel">${club(g.a)}<strong class="ps-main-score">${score}</strong>${club(g.h)}</div><p class="ps-main-series">시리즈 ${esc(bkNick(D,s.hi))} ${s.wh??0}승 · ${esc(bkNick(D,s.lo))} ${s.wl??0}승</p>${lastLine}<footer><span>${dmd(g.d)} · ${esc(bkNick(D,g.h))} 홈</span><button class="btn small" data-a="psOpen">대진표</button></footer></div></section>`;
+}
 /* 가을야구 진행 중 홈: 라운드별 대진·시리즈 전적과 지금 진행 중인 시리즈를 한눈에 */
 function homePsPanel(){ const D=bkData(psYearOf(G.ps)); const nm={wc:'와일드카드',spo:'준플레이오프',po:'플레이오프',ks:'한국시리즈'};
-  const rows=BK_R.map(r=>{ const S=bkSeries(D,r); const cur=D.cur&&D.cur.round===r[0]; const st=S.win!=null?'종료':cur?'진행 중':'대기'; const t=x=>x!=null?`${badge(x,17)}<b>${esc(tshort(x))}</b>`:'<b class="muted">미정</b>';
+  const rows=BK_R.map(r=>{ const S=bkSeries(D,r); const cur=!!S.c; const st=S.win!=null?'종료':cur?'진행 중':'대기'; const t=x=>x!=null?`${badge(x,17)}<b>${esc(tshort(x))}</b>`:'<b class="muted">미정</b>';
     return `<tr class="${cur?'own':''}${S.hi===G.user||S.lo===G.user?' me':''}"><td>${nm[r[0]]}</td><td><span class="hw-ps-t${S.win!=null&&S.win!==S.hi?' lose':''}">${t(S.hi)}</span></td><td class="num">${S.wh??0}-${S.wl??0}</td><td><span class="hw-ps-t${S.win!=null&&S.win!==S.lo?' lose':''}">${t(S.lo)}</span></td><td class="muted">${st}</td></tr>`; }).join('');
-  const c=G.ps.cur; const head=c&&c.round==='tb'?'순위 결정전':c?`${nm[c.round]||''} ${c.gi+1}차전 예정`:'';
+  const c=BK_R.map(r=>bkSeries(D,r).c).find(Boolean)||D.cur; const head=c&&c.round==='tb'?'순위 결정전':c?`${nm[c.round]||''} ${c.gi+1}차전 예정`:'';
   return `<section class="hw-panel hw-stand hw-ps"><header><h2>${psYearOf(G.ps)} 포스트시즌 <small class="muted">${esc(head)}</small></h2><button class="tc-i" data-a="psOpen">대진표</button></header><table><thead><tr><th>라운드</th><th>상위</th><th>전적</th><th>하위</th><th></th></tr></thead><tbody>${rows}</tbody></table></section>`; }
 /* 노트북 홈: 오늘 할 일·기사·순위·다음 경기를 고정된 본문 안에 배치한다. */
 function homeStandingPanel(){
@@ -40881,7 +40929,7 @@ function homeFinancePanel(){const b=budget(),t=team(G.user);
 /* 경기가 없는 기간(시즌 끝): 다음 경기 칸에 올 시즌 결산과 구단 연대기 최근 일 */
 function homeSeasonEnd(){ const C=clubChron(G.user).filter(c=>c.y===G.year), se=C.filter(c=>c.k==='season').pop(), rec=C.filter(c=>c.k!=='season').slice(-4).reverse();
   return `<div class="hw-season"><span class="hw-kicker">${G.year} 시즌 결산</span><b>${esc(se?se.t:(r=>`${r.w}승 ${r.l}패${r.t?' '+r.t+'무':''}`)(G.sea.rec[G.user]))}</b>${rec.length?`<ul>${rec.map(c=>`<li><i>${c.d==null?'일자 기록 없음':dsh(c.d)}</i> ${esc(c.t)}</li>`).join('')}</ul>`:''}<p class="hw-hint">다음 시즌을 준비하고 있습니다.</p></div>`; }
-function homeMatchPanel(){const n=nextGames(1)[0],recent=G.res&&G.games[G.res.i],planned=n&&G.watchPlanned?.day===n.d;
+function homeMatchPanel(){const ps=psMainCard(true);if(ps)return ps;const n=nextGames(1)[0],recent=G.res&&G.games[G.res.i],planned=n&&G.watchPlanned?.day===n.d;
   return `<section class="hw-panel hw-match"><header><h2>${G.matchAwait?'경기 시작 대기':'다음 경기'}</h2><button class="tc-i" data-a="go" data-v="league:score">일정</button></header>${n?`<div class="hw-match-main"><span class="hw-kicker">${dmd(n.d)} · ${n.home?'홈':'원정'}${planned?' · 중계 예정':n&&G.simPlanned?.day===n.d?' · 결과만 보기 예정':''}</span>${homeSpDuel(n)||`<div class="hw-match-teams"><span class="hw-mt">${badge(G.user,64)}<b>${esc(tshort(G.user))}</b></span><small>vs</small><span class="hw-mt">${badge(n.op,64)}<b>${esc(tshort(n.op))}</b></span></div>`}<button class="btn primary" data-a="matchOpen">${G.matchAwait?'중계 선택하고 경기 시작':'경기 중계 선택'}</button><span class="small muted">계속은 3경기씩 진행 · 이 경기만 선택 관전</span></div>`:homeSeasonEnd()}${recent?.pbp?.length?`<button class="hw-recent" data-a="cast" data-v="${G.res.i}">최근 경기 다시 보기 · ${esc(tshort(recent.away))} vs ${esc(tshort(recent.home))}</button>`:''}</section>`;}
 /* 다음 경기 선발 예상(양 팀): 로테이션 순번·휴식일 기준 예상이라 바뀔 수 있다 */
 function homeSpDuel(n){ const guess=tid=>{ const d=depth(tid), rest=p=>p.lastStart==null?99:n.d-p.lastStart; return [...d.sp].filter(healthy).sort((a,b)=>(rest(b)>=4)-(rest(a)>=4)||spV(b)-spV(a))[0]||null; }; /* 예상 로테이션이 없을 때(포스트시즌 등): 충분히 쉰 선발 중 가장 강한 투수(사용자 11-07) */
@@ -40913,7 +40961,7 @@ function homeWorkspace(){
   const rows=device==='mobile'?2:device==='desktop'&&innerHeight>=640?3:innerHeight-reserved>=440?2:1, /* PC 현황은 9장을 한 화면에 3줄로(사용자 11-06: 넘기기 없이) */ /* 휴대폰은 한 화면에 카드 2장(3장은 잘림, 사용자 11-06) */size=cols*rows,view='overview', /* 홈 하위 탭(업무·보고·선수단) 없앰: 할 일은 소식함과 계속 버튼, 선수단은 선수단 메뉴(사용자 11-08) */t=team(G.user);
   const work=view==='work'?[todoCard(),champHomeCard(),cerHomeCard(),resultHome(),digestCard(),fdBudgetCard(),gapCard(),autoCard(),rebuildCard(),offPrepCard(),decisionCard(),tutCard(),reqHomeCard(),mgrChatCard(true),faHomeCard(),campCard()].filter(Boolean):[];
   const raw=view==='work'?work:view==='team'?[myLeaders(),formCard(),clubCard(),deskCard()].filter(Boolean):[];UI.homeCards=raw;
-  const overview=view==='overview'?spoilStand(()=>[homeStartPanel(),homeMatchPanel(),homeLeagueTopPanel(), /* 오늘 할 일은 '업무·보고' 탭과 상단 계속 버튼에 있다. 홈은 리그 기록(사용자 11-06) */homeStandingPanel(),homeSchedPanel(),homeNewsPanel(),homeLeadersPanel(),homeRosterPanel(),homeFinancePanel()]) /* 멈춰 둔 중계 경기는 순위·전적에서 뺀다(플레이테스트 4 #1) */ /* 사용자 11-06: 한눈에 보는 홈. 순위(팀 지표 포함)는 오른쪽 두 칸 높이, 일정·결과는 한 카드로 합침 */:[]; /* 이번 주 일정·최근 10경기·선수단 현황(사용자 11-06: 참고 홈에서 빠진 패널) */
+  const overview=view==='overview'?spoilStand(()=>[...(psMainData()?[homeMatchPanel(),homeStartPanel()]:[homeStartPanel(),homeMatchPanel()]),homeLeagueTopPanel(), /* 오늘 할 일은 '업무·보고' 탭과 상단 계속 버튼에 있다. 홈은 리그 기록(사용자 11-06) */homeStandingPanel(),homeSchedPanel(),homeNewsPanel(),homeLeadersPanel(),homeRosterPanel(),homeFinancePanel()]) /* 멈춰 둔 중계 경기는 순위·전적에서 뺀다(플레이테스트 4 #1) */ /* 사용자 11-06: 한눈에 보는 홈. 순위(팀 지표 포함)는 오른쪽 두 칸 높이, 일정·결과는 한 카드로 합침 */:[]; /* 이번 주 일정·최근 10경기·선수단 현황(사용자 11-06: 참고 홈에서 빠진 패널) */
   const cards=view==='overview'?overview.filter(Boolean):raw.map((html,i)=>{const x=homeCardInfo(html);return `<section class="hw-panel hw-report"><header><h2>${esc(x.title)}</h2></header><p>${esc(x.text)}</p><button class="btn small" data-a="homeOpenCard" data-v="${i}">보고 열기</button></section>`;});
   if(!cards.length)cards.push('<section class="hw-panel"><p class="hw-hint">현재 확인할 보고가 없습니다.</p></section>');
   /* 장 나누기: 휴대폰 현황은 높이가 짧은 카드(이번 주 일정·최근 경기·다가오는 일정)를 한데 모아 한 장에 3개(사용자 11-06). 나머지는 한 장에 2개 */
@@ -42715,10 +42763,10 @@ function homeView(){
   if(G.gameOver)return gameOverView();
   if(G.fdWait)return fdWaitView();
   if(G.fd&&!G.fd.done)return fdView();
-  if(G.unemp)return unempView()+[miniStand(),newsCard()].filter(Boolean).join('');
+  if(G.unemp)return psMainCard()+unempView()+[miniStand(),newsCard()].filter(Boolean).join('');
   faCelebrate();if(!G.live)return homeWorkspace(); const dO=UI.open.homeDesk??false;
   const desk=G.gameOver?'':`<details class="moreg" data-k="homeDesk" data-lazy="${dO?0:1}" ${dO?'open':''}><summary><span>전력 요약</span><i>자리별 전력 순위 · 추천 트레이드 · 사람들과의 관계</i></summary><div class="moreb">${dO?[deskCard(),relStrip()].filter(Boolean).join(''):''}</div></details>`;
-  const today=[champHomeCard(),cerHomeCard(),resultHome(),liveCard(),digestCard(),fdBudgetCard(),gapCard(),autoCard(),rebuildCard(),todoCard(),offPrepCard(),decisionCard(),tutCard(),reqHomeCard(),mgrChatCard(true),faHomeCard(),campCard(),nextCard(),upcomingGames(10),desk].filter(Boolean).join('');
+  const today=[psMainCard(),champHomeCard(),cerHomeCard(),resultHome(),liveCard(),digestCard(),fdBudgetCard(),gapCard(),autoCard(),rebuildCard(),todoCard(),offPrepCard(),decisionCard(),tutCard(),reqHomeCard(),mgrChatCard(true),faHomeCard(),campCard(),nextCard(),upcomingGames(10),desk].filter(Boolean).join('');
   const league=[miniStand(),mvHomeCard(),formCard(),newsCard()].filter(Boolean).join('');
   const moreBody=[myLeaders(),clubCard(),calendarCard()].filter(Boolean).join('');
   const o=UI.open.homeMore??false;
@@ -42949,10 +42997,10 @@ function ibFolds(){ return G.ibFold=G.ibFold||{}; }
 /* 가을야구 사다리(사용자 11-08: 포스트시즌이 메인 이벤트라 소식함에서도 계속 보인다). 라운드마다 두 팀·시리즈 전적·차전별 결과(1차전 7:3)·다음 경기 */
 function ibPsLadder(){ if(!G.ps||G.ps.done||typeof bkData!=='function')return ''; try{ const D=bkData(psYearOf(G.ps)); const nm={wc:'WC',spo:'준PO',po:'PO',ks:'KS'};
   const t=x=>x!=null?`${badge(x,16)}<b class="${x===G.user?'me':''}">${esc(tnick(x))}</b>`:'<b class="muted">미정</b>';
-  const cols=BK_R.map(r=>{ const S=bkSeries(D,r), L=bkGames(D,r)||[], cur=D.cur&&D.cur.round===r[0], st=S.win!=null?'종료':cur?'진행 중':'대기';
+  const cols=BK_R.map(r=>{ const S=bkSeries(D,r), L=bkGames(D,r)||[], cur=!!S.c, st=S.win!=null?'종료':cur?'진행 중':'대기';
     const gs=L.map(g=>g.p?`<span class="ipl-g${g.w===G.user?' w':[g.h,g.a].includes(G.user)&&g.w!=null?' l':''}"><i>${g.i+1}차전</i>${g.w!=null?`${esc(tnick(g.w))} ${Math.max(g.p.hs,g.p.as)}:${Math.min(g.p.hs,g.p.as)}`:`무 ${g.p.hs}:${g.p.as}`}</span>`:g.st==='now'?`<span class="ipl-g nx"><i>${g.i+1}차전</i>${dobj(g.d).m}/${dobj(g.d).d} ${esc(tnick(g.h))} 홈</span>`:'').join('');
     return `<div class="ipl-c${cur?' on':''}${[S.hi,S.lo].includes(G.user)?' my':''}"><div class="ipl-h"><b>${nm[r[0]]}</b><i>${st}</i></div><div class="ipl-t">${t(S.lo)}<em>${S.wl??0}</em></div><div class="ipl-t">${t(S.hi)}<em>${S.wh??0}</em></div>${gs?`<div class="ipl-gs">${gs}</div>`:''}</div>`; }).join('<span class="ipl-ar">›</span>');
-  const c=G.ps.cur; const head=c&&c.round==='tb'?'순위 결정전 진행 중':c?`${ROUNDK[c.round]} ${c.gi+1}차전 예정`:'';
+  const c=BK_R.map(r=>bkSeries(D,r).c).find(Boolean)||D.cur; const head=c&&c.round==='tb'?'순위 결정전 진행 중':c?`${ROUNDK[c.round]} ${c.gi+1}차전 예정`:'';
   return `<section class="ipl"><header><span class="eyebrow">${psYearOf(G.ps)} 가을야구</span><b>${esc(head)}</b><button class="lnk" data-a="psOpen">대진표 ›</button></header><div class="ipl-r">${cols}</div></section>`; }catch(e){ return ''; } }
 /* 분류 탭 버튼(본문·맨 위 줄 공용) */
 function ibTabBtns(f,cnt){ return IB_CAT.map(([k,l])=>{ const n=k==='all'?0:cnt(k); return `<button role="tab" data-a="mf" data-v="${k}" class="${f===k?'on':''}${k==='task'&&n?' hot':''}"><span class="ibl">${l}</span><span class="ibs">${IB_CATS[k]}</span>${n?`<i>${n}</i>`:''}</button>`; }).join(''); }
@@ -42973,8 +43021,8 @@ function inboxView(){
   /* PC: 분류 탭은 맨 위 줄(inboxSubRow, 사용자 11-17 "한단계위로") */
   let bar=`<div class="ibx-bar">${fmOn()?'':`<div class="ibx-tabs" role="tablist">${ibTabBtns(f,cnt)}</div>`}
     <div class="ibx-meta">${ibBday()}${W0?'':unread?`<button class="lnk ibx-ur" data-a="ibUnreadGo" title="가장 오래된 안 읽은 소식으로">안 읽음 <b id="ib-unread">${unread}</b></button>`:`<span>안 읽음 <b id="ib-unread">0</b></span>`}${(()=>{ const D=ibDecideList(); return D.length?`<button class="lnk ibx-need" data-a="ibDecideGo" title="읽었어도 아직 답하지 않은 일(마감 빠른 순)">결정할 일 ${D.length}건${ibDue(D[0])!=null?` · ${W0?'가장 빠른 마감 ':''}D-${Math.max(0,ibDue(D[0])-G.day)}`:''}</button>`:''; })()}${days.length>1?`<button class="lnk" data-a="ibFoldOld">${foldN?'모두 펼치기':'지난 날짜 접기'}</button>`:''}${unread?'<button class="lnk" data-a="readAll">모두 읽음</button>':''}${wide()?'<span class="ibx-key" title="스페이스바: 안 읽은 소식을 확인할 소식부터 차례로 열고, 다 읽었으면 진행 · ↑/↓ 또는 K/J: 이전/다음">↑↓ 소식 이동 · Space 다음 소식·진행</span>':''}</div></div>`;
-  bar+=ibFromChips(f); const lad=ibPsLadder(); if(lad)bar+=lad;
-  if(!list.length)return bar+`<section class="card ibx-empty"><p class="muted">${UI.mfFrom||UI.mfUnread?'조건에 맞는 소식이 없습니다. 보낸이·읽지 않음 필터를 풀어 보세요.':f==='task'?'확인할 소식이 없습니다.':'소식이 없습니다.'}</p></section>`;
+  bar+=ibFromChips(f); const hero=psMainCard(); const lad=hero?'':ibPsLadder(); if(lad)bar+=lad; const front=!W0?hero:'';
+  if(!list.length)return bar+hero+`<section class="card ibx-empty"><p class="muted">${UI.mfFrom||UI.mfUnread?'조건에 맞는 소식이 없습니다. 보낸이·읽지 않음 필터를 풀어 보세요.':f==='task'?'확인할 소식이 없습니다.':'소식이 없습니다.'}</p></section>`;
   const pin=ibPinned(list); const pinS=new Set(pin.map(m=>m.id)); const rest=list.filter(m=>!pinS.has(m.id));
   const all0=pin.concat(rest).map(m=>m.id); const W=wide();
   let sel=[UI.mailFocus,UI.ibSel].find(v=>v&&all0.includes(v));
@@ -42992,8 +43040,8 @@ function inboxView(){
     return `<div class="ibx-g${fold?' fold':''}"${sel&&g.L.some(m=>m.id===sel)?'':tkAt(g.d)}><button class="ibx-day" data-a="ibFold" data-v="${g.d}" aria-expanded="${!fold}"><span class="ibx-car">${fold?'▸':'▾'}</span>${ibDay(g.d)}<span class="ibx-dn">${g.L.length}건${u?` · <b class="${nd?'warn':''}">안 읽음 ${u}</b>`:''}</span></button>${fold?'':g.L.map(m=>mailRow(m,m.id===sel)).join('')}</div>`; }).join('')+more;
   if(!W){ if(UI.ibOpen&&ids.includes(UI.ibOpen)){ const m=order[ids.indexOf(UI.ibOpen)];
       return `<div class="ibx-mback"><button class="btn small" data-a="ibBack">◀ 목록</button><span class="small muted">${IB_CAT.find(c=>c[0]===f)[1]}</span></div>${mailCard(m,nav).replace(/<\/article>\s*$/,ibAtt(m)+'</article>')}`; }
-    UI.ibOpen=null; return bar+`<nav class="ibx-list m" aria-label="소식 목록">${rows}</nav>`; }
-  const pane=si>=0?(fmOn()?`<div class="ibx-fm">${mailCard(order[si],nav).replace(/<\/article>\s*$/,ibAtt(order[si])+'</article>')}</div>`:mailCard(order[si],nav)):fmOn()?ibDash(need):`<section class="card ibx-guide"><p>${need?`확인할 소식이 <b>${need}건</b> 있습니다.`:'새로 확인할 소식이 없습니다.'}</p><p class="small muted">왼쪽 목록에서 소식을 고르세요. 스페이스바를 누르면 확인할 소식부터 안 읽은 소식을 차례로 열고, 다 읽으면 진행합니다.</p>${need?'<button class="btn primary" data-a="ibNeedGo">확인할 소식 열기</button>':''}</section>`;
+    UI.ibOpen=null; return bar+front+`<nav class="ibx-list m" aria-label="소식 목록">${rows}</nav>`; }
+  const pane=si>=0?(fmOn()?`<div class="ibx-fm">${mailCard(order[si],nav).replace(/<\/article>\s*$/,ibAtt(order[si])+'</article>')}</div>`:mailCard(order[si],nav)):(hero||fmOn())?(hero||ibDash(need)):`<section class="card ibx-guide"><p>${need?`확인할 소식이 <b>${need}건</b> 있습니다.`:'새로 확인할 소식이 없습니다.'}</p><p class="small muted">왼쪽 목록에서 소식을 고르세요. 스페이스바를 누르면 확인할 소식부터 안 읽은 소식을 차례로 열고, 다 읽으면 진행합니다.</p>${need?'<button class="btn primary" data-a="ibNeedGo">확인할 소식 열기</button>':''}</section>`;
   return bar+`<div class="ibx"><div class="ibx-lw">${fmOn()&&si>=0?ibFrom(order[si]):''}<nav class="ibx-list" aria-label="소식 목록">${rows}</nav><button class="ibx-up" data-a="ibTop" hidden>맨 위로 ↑</button></div><div class="ibx-read">${pane}</div></div>`;
 }
 /* PC(FM식): 목록 칸 위에 보낸 사람 큰 얼굴, 소식 본문 아래에 첨부 자료 상자들(관련 선수·능력·기록·같은 사람의 소식) */
