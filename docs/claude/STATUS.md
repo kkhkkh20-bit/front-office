@@ -1,16 +1,8 @@
 # Status
+Updated 2026-11-21 KST. Branch codex/roster-toolbar-cleanup-1121, base main e011fbf9.
 
-Updated: 2026-11-21. This worktree only: codex/cup-title-before-event-1121 in /workspace/front-office-cup-title-gate. Freshly fetched base main e011fbf971952aa7b844e9f29c3ef4f92ba6b0ce. Local commit only; push/PR/merge/deploy are on hold pending root review.
+Owner requests: compact roster summary and filters; move staff market candidates up; fold analyst role explanation; remove in-game name search; hide title Front Cup HOF until event opens. Name-search source eadfcdaf is integrated as 2420f127, preserving toolbar wrapper and prior initialization order. HOF f214c2dc is integrated as e43d4a7b. No gameplay/core/worker/schema change. Engine byte-equal main (SHA256 bb8d1f2a07bde9aecf754f3ba947701b9973a7a7c5396b9a3b7d0908174c354c).
 
-## Title Hall of Fame gate
-- User request: hide the title-menu Front Cup Hall of Fame until the event opens.
-- Only production change is the cupTitleProbe visibility condition in src/ui/cup/01_cup_ui.js. Closed config with no matching published day is hidden. Open registration, its automatic deadline-expired stage, and matching published days 1-6 remain visible. Day 7/no config/network failure remain hidden.
-- No history flag exists in the public config: manually closed registration before any publication is indistinguishable from an unopened closed config. Its title shortcut is hidden until publication; its club/settings pages and data remain intact.
-- Engine/core/worker/auth, event stages, cache format and HOF contents are unchanged. No public event was opened; Worker integration tests use local fake KV.
-- Source regression before fix: 5 failures / 9 passes; after fix: 14/14. Actual native-browser title checks: 1366/390 x unopened/registration/day6/day7 all passed; title/logo/menu DOM unchanged and no whole-page render.
-- Existing check-startup passed before and after. Existing check-cup-ui passed, including application, album, games, settings/title HOF, offline result cache and local admin publication flow.
-- Build2 + static (9028 declarations) passed. Syntax and git diff checks passed. All completed pass logs have CHECK_EXIT=0 under /workspace/work/cup-title-gate-1121; gate-before.log intentionally has CHECK_EXIT=1.
-- QUICK/full/long-season suites were not run: latest user limits this UI task to related checks. GitHub checks not run because there is no push/PR yet.
+Build2/static and integrated density PC1440/1720/mobile390/568 passed. Existing roster counts passed. Integrated name-search PC/mobile, HOF14/14, packaged startup and paired same-save before/after captures also passed. Baseline paired run intentionally fails new layout expectations. Standalone name-search PC/mobile and free/network/CSV/contracts related regressions passed; first network load timeout retained, original-limit retry passed. Initial integrated density launch lacked default Playwright binary; installed Chromium explicit-path retry passed.
 
-## Other work
-Do not mix roster toolbar, broadcast/stadium or rejected training/general UI branches into this isolated change. Root is handling roster toolbar separately. Final user approval is still required before merge/deploy.
+Docs: docs/updates/2026-11-21-management-layout/README.md. Additive management-ui workflow only; existing full CI/protection unchanged. QUICK/full/long-season and broad check-ui/career-review/experience are unrun by owner-related-only scope. New draft PR/CI planned; no merge/deploy approval for these new changes. Separate overseas #347, Google-login branch and cosmetic-protection branch must not be overwritten.
