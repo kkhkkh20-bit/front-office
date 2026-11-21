@@ -1,0 +1,15 @@
+PASS unopened closed config
+PASS unopened closed config without deadline
+PASS closed config with unpublished day zero
+PASS other tournament publication cannot open the menu
+PASS active registration
+PASS legacy open default
+PASS expired registration keeps the existing stage-two menu
+PASS closed registration with published day one
+PASS closed registration with published day six
+PASS completed day seven
+PASS no config despite old result cache
+PASS config fetch failure despite old result cache
+PASS closed config and publication fetch failure
+PASS open config and publication fetch failure
+14 title gate cases passed

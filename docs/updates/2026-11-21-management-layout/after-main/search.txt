@@ -1,0 +1,3 @@
+CHECKED name-search removal 1366
+CHECKED name-search removal 390
+PASS name-search removal: stale flat/nested queries ignored, structured filters/reset/pages and edit fields retained
