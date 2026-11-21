@@ -10,6 +10,9 @@ step "빌드"; bash build.sh || exit 1
 step "모듈·빌드 계약"; node --test tools/test/*.test.cjs || fail=1
 step "문법"; node -e "const fs=require('fs');const h=fs.readFileSync('index.html','utf8');const s=[...h.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(m=>m[1]).join('\n');new Function(s);console.log('문법 OK')" || fail=1
 step "정적 점검"; node tools/check-static.js || fail=1
+step "관리 화면: 닫기·철회·미확인 경기·실전 회복"
+node tools/check-medical-recovery-visible-1121.cjs || fail=1
+node tools/check-management-ui-reference-1121.cjs || fail=1
 if [ "${SKIP_RULE_CHECK:-0}" != "1" ]; then
   step "규칙 점검(결과가 맞는지)"; node tools/check-logic.js || fail=1
 fi
@@ -123,11 +126,13 @@ step "공별 중계·투구판"; node tools/check-pitches.cjs || fail=1
 step "모바일 메뉴·트레이드·코치 보직 버튼"; node tools/check-mobile-workspace.cjs || fail=1
 step "카페 11-19: 홈 화면 추가·전체 화면, 플레잉코치 항목, 잠재력 고르기, 일정 일괄 취소"; node tools/check-ui-cafe-1119.cjs || fail=1
 step "카페 11-20: 선수단 정원 칸(지금·다음 개막·내역)과 FA 화면 한 줄 요약"; node tools/check-roster-count-ui-1120.cjs || fail=1
+step "사용자 11-21: 교체할 수 없는 기간 외국인 방출 경고·취소"; node tools/check-critical-warn-1121.cjs || fail=1
 step "카페 11-19 표시: 트라이아웃·엔트리 꼬리표·별, 90점대 색 구간, 능력 칸 정렬, 병역 현황, 이적 시즌 합계"; node tools/check-ui-display-1119.cjs || fail=1
 step "카페 11-19: 소식함 보낸이·읽지 않음 필터, 아마추어 전 학년 목록·쪽 나누기·자동 관심"; node tools/check-inbox-amateur-1119.cjs || fail=1
 step "카페 11-19: 단장 일정 줄마다 취소·시즌 끝까지·매주 자동 잡기·관심 선수 학교"; node tools/check-calendar-plans-1119.cjs || fail=1
 step "카페 11-19: 신인 드래프트 화면(건너뛰기 확인 창·안내 글·머리글 배경·집중 모드)"; node tools/check-draft-screen-1119.cjs || fail=1
 step "카페 11-21: 아시아쿼터 후보 외국인 슬롯 영입 선택(390·1366)"; node tools/check-asia-slot-1121-ui.cjs || fail=1
+step "카페 11-21: 신인 드래프트 후보 표 현재 능력 추정"; node tools/check-draft-cur-1121.cjs || fail=1
 step "직원 카드·관계·희망 보직"; node tools/check-staff.cjs || fail=1
 step "결재 키 입력·상세 복귀 리뷰"; node tools/check-review.cjs || fail=1
 step "모든 상세 화면 상단바"; node tools/check-topbar.cjs || fail=1
@@ -137,6 +142,8 @@ if [ "${LONG_PLAY:-0}" = "1" ]; then
  step "실제 조작으로 휴대폰·태블릿·PC 한 시즌"; node tools/check-season-playthrough.cjs || fail=1
 fi
 step "연수·의료 에셋 실제 연결"; node tools/check-operations-art.cjs || fail=1
+step "해외 리그 허브·리그별 기록·역대 화면"; node tools/check-ovs-hub-1121.cjs || fail=1
+step "해외 선수·구단 카드·공개 정보·장식 사진 설정"; node tools/check-overseas-cards-ui.cjs || fail=1
 echo
 if [ $fail = 0 ]; then echo "전체 점검: 통과"; else echo "전체 점검: 실패 — 위 내용을 확인하세요"; fi
 exit $fail
