@@ -55,7 +55,7 @@ homeTasks(){UI.homePanel='work';UI.homePage=0;UI.homeFocus={view:'work',index:0}
   dlSkip(){ const L=UI.dl; if(L){ L.on=false; clearTimeout(L.t); } if(G.fd&&!G.fd.done)fdAdvance(true); else if(G.draft&&!G.draft.done)advanceDraft(true); save(); render(); },
   sdiff(v){ UI.diff=v==='hard'||v==='soft'?v:'norm'; render(); },
   seasy(v){ UI.easy=v==='1'; render(); }, sguide(v){ UI.guideNo=v==='0'; render(); }, /* 새 게임 진행 방식(첫 시즌 안내, 55_guide_bar.js) */
-  softOff(){ if(G&&G.cfg&&G.cfg.soft){ G.cfg.soft=false; G.cfg.softOffY=G.year; toast('난이도를 보통으로 올렸습니다. 이 게임에서는 다시 쉬움으로 낮출 수 없습니다.'); render(); } },
+  softOff(){ if(G&&G.cfg&&G.cfg.soft){ G.cfg.soft=false; G.cfg.softOffY=G.year; save(); toast('난이도를 보통으로 올렸습니다. 이 게임에서는 다시 쉬움으로 낮출 수 없습니다.'); render(); } },
   hardOff(){ if(G&&G.cfg&&G.cfg.hard){ G.cfg.hard=false; G.cfg.hardOffY=G.year; toast('난이도를 보통으로 낮췄습니다. 이 게임에서는 다시 어려움으로 올릴 수 없습니다.'); save(); render(); } },
   smode(v){ UI.smode=v; UI.sstep='team'; render(); window.scrollTo(0,0); },
   tsGo(v){ UI.sstep=v; if(v==='main'){ UI.newSlot=null; UI.slotMsg=''; } render(); window.scrollTo(0,0); },
@@ -323,7 +323,7 @@ homeTasks(){UI.homePanel='work';UI.homePage=0;UI.homeFocus={view:'work',index:0}
   dsOverNo(){ UI.dsOver=null; render(); },
   dsLoad(v){ const c=(G.dsCharts||[]).find(x=>x.id===v); if(!c)return; const g=c.g==='P'?'P':'B'; UI.dsG=g; UI.dsAx=null; UI.dsSel=null; UI.dsCur=c.id; UI.dsCurG=G; c.used=(G.dsSeq=(G.dsSeq||0)+1); UI.dsY=c.sea==='prev'?'prev':null;
     if(!DS_M[g].includes(c.x)||!DS_M[g].includes(c.y)||c.x===c.y){ UI.dsX=null; UI.dsYk=null; toast(`'${c.name}'에 지금 없는 지표가 있어 기본 차트로 엽니다.`); } else { UI.dsX=c.x; UI.dsYk=c.y; }
-    UI.dsPos=c.pos||null; UI.dsMin=c.min!=null?+c.min:null; UI.dsLv=c.lv==='퓨처스'?'퓨처스':null; render(); },
+    UI.dsPos=c.pos||null; UI.dsMin=c.min!=null?+c.min:null; UI.dsLv=c.lv==='퓨처스'?'퓨처스':null; save(); render(); },
   dsDel(v){ G.dsCharts=(G.dsCharts||[]).filter(x=>x.id!==v); if(UI.dsCur===v)UI.dsCur=null; save(); render(); },
   dsAx(v){ UI.dsAx=v||null; UI.dsX=null; UI.dsYk=null; UI.dsSel=null; render(); },
   dsSaveOpen(){ UI.dsSaveOn=!UI.dsSaveOn; render(); if(UI.dsSaveOn){ const e=document.getElementById('dsName'); if(e)e.focus(); } },
