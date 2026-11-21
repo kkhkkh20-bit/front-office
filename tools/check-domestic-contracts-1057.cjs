@@ -15,7 +15,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
     p(tid,o={}){const template=Object.values(G.players).find(p=>!p.foreign&&p.isP===!!o.isP)||Object.values(G.players).find(p=>!p.foreign),p=JSON.parse(JSON.stringify(template));p.id=G.nextId++;p.name=o.name||'검수후보'+p.id;p.team=tid;p.age=o.age??24;p.foreign=null;p.isP=!!o.isP;p.pos=p.isP?'P':'RF';p.sal=MIN_SAL;p.yrs=1;p.ys=false;p.e1=false;p.hist=[];p.regD={};p.svc=0;p.mil={done:true};p.injOut=0;p.prospect=false;p.pot=o.pot??50;for(const k of ['joinY','draft','capB','ctT','ext','extNext','cyrs','hold','wv','freeSince','freeDay','tryK','tryS','relT','relD','relBan','retMin','newSal','faFrom','ask','frehab'])delete p[k];G.players[p.id]=p;setOvr(p,o.ovr??40);p.pot=o.pot??50;if(tid==null){p.freeSince=G.year;p.freeDay=G.day;}return p;},
     roster(tid,n){for(const p of Object.values(G.players))if(p.team===tid){p.team=null;delete p.freeSince;}const L=[];for(let i=0;i<n;i++)L.push(DCT1057.p(tid,{isP:i%2===0}));worldReset();return L;},
     trial(p){const T=tryInit(G.year);T.ids=[p.id];T.ann=tryAnnD(G.year);T.ran=tryDayD(G.year);T.day=tryDayD(G.year);return T;},
-    view(p,kind='tryout'){if(kind==='free')UI.freeMarket={q:p.name,type:'all',pos:'all',sort:'name',page:0,size:25};A.go('transfer:'+kind);},
+    view(p,kind='tryout'){if(kind==='free'){UI.freeMarket={q:'__obsolete_name_query__',type:'all',pos:'all',sort:'name',dir:1,page:0,size:25};const d=freeWorkspaceData(),i=d.rows.findIndex(r=>r.p.id===p.id);if(i<0)throw Error('free candidate missing '+p.id);UI.freeMarket.page=Math.floor(i/d.f.size);}A.go('transfer:'+kind);},
     state(p){return JSON.stringify([p,G.tryLog,team(G.user).trust,team(G.user).cash,G.spend,G.moves,G.capOwn]);}
    };
   });

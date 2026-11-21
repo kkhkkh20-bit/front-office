@@ -52,19 +52,19 @@ function cosmPhTpl(k){ const m=/^p:(\d+)$/.exec(String(k||'')); const p=m&&G&&G.
 /* 구단 묶음은 리그 모든 구단(독립구단 고양 스톰·확장·이름 바꾼 구단 포함). 예전에는 독립구단(indie)을 빼 고양 스톰 선수를 고를 수 없었다(검수 11-17 #211) */
 function cosmScopes(){ return [...G.teams.map(t=>['t:'+t.id,tshort(t.id)]),['pro','드래프트 대상'],['fa','소속 없음'],['arch','은퇴'],['all','전체']]; }
 function cosmTeamTxt(p,arch){ return arch?'은퇴':p.prospect?'드래프트 대상':p.team!=null?tshort(p.team):p.foreign?'외국인 후보':'소속 없음'; }
-function cosmList(sc,q){ const P=Object.values(G.players).filter(p=>!p.persona); let L;
+function cosmList(sc){ const P=Object.values(G.players).filter(p=>!p.persona); let L;
   if(sc==='arch')L=Object.values(G.arch||{}).filter(a=>a&&a.id!=null&&!G.players[a.id]);
   else if(sc==='pro')L=P.filter(p=>p.prospect); else if(sc==='fa')L=P.filter(p=>p.team==null&&!p.prospect); else if(sc==='all')L=P;
   else { const tid=+String(sc).slice(2); L=P.filter(p=>p.team===tid); }
   const grp=p=>p.isP?0:p.pos==='C'?1:['1B','2B','3B','SS'].includes(p.pos)?2:3;
   L.sort((a,b)=>sc==='all'||sc==='arch'?String(a.name).localeCompare(String(b.name),'ko'):grp(a)-grp(b)||String(a.name).localeCompare(String(b.name),'ko'));
-  const s=String(q||'').trim(); return s?L.filter(p=>String(p.name).includes(s)||String(p.id)===s):L; }
+  return L; }
 function cosmRowsCsv(L){ return cosmCsv(L.map(p=>{ const arch=!G.players[p.id]; return {id:p.id,team:cosmTeamTxt(p,arch),name:p.name,face:arch?'':cosmFaceCur(p)??''}; })); }
-function cosmSt(){ return UI.cosm=UI.cosm||{sc:'t:'+(G.user??(G.teams[0]||{}).id),q:'',pg:0,d:{}}; }
-function cosmSheet(){ const S=cosmSt(), L=cosmList(S.sc,S.q), np=Math.max(1,Math.ceil(L.length/COSM_PG)); S.pg=Math.min(S.pg,np-1); const pageL=L.slice(S.pg*COSM_PG,(S.pg+1)*COSM_PG);
+function cosmSt(){ return UI.cosm=UI.cosm||{sc:'t:'+(G.user??(G.teams[0]||{}).id),pg:0,d:{}}; }
+function cosmSheet(){ const S=cosmSt(), L=cosmList(S.sc), np=Math.max(1,Math.ceil(L.length/COSM_PG)); S.pg=Math.min(S.pg,np-1); const pageL=L.slice(S.pg*COSM_PG,(S.pg+1)*COSM_PG);
   const nCh=Object.keys(S.d).filter(id=>{ const t=cosmTarget(+id); return t&&cosmNameClean(S.d[id])!==t.o.name; }).length;
   const fp=S.face!=null&&G.players[S.face]?G.players[S.face]:null;
-  const sel=`<label class="cosm-sel">묶음 <select data-cosm="sc">${cosmScopes().map(([v,l])=>`<option value="${v}"${S.sc===v?' selected':''}>${esc(l)}</option>`).join('')}</select></label><label class="cosm-q">찾기 <input data-cosm="q" value="${esc(S.q)}" placeholder="이름 또는 id" autocomplete="off"></label><span class="small muted">${L.length}명</span>`;
+  const sel=`<label class="cosm-sel">묶음 <select data-cosm="sc">${cosmScopes().map(([v,l])=>`<option value="${v}"${S.sc===v?' selected':''}>${esc(l)}</option>`).join('')}</select></label><span class="small muted">${L.length}명</span>`;
   const row=p=>{ const arch=!G.players[p.id], v=S.d[p.id]!=null?S.d[p.id]:p.name, ch=cosmNameClean(v)!==p.name, F=arch?null:cosmFace(p), fc=arch?null:cosmFaceCur(p);
     const av=arch?'<span class="av ini">-</span>':avImg(p);
     return `<tr class="${ch?'ch':''}${fp&&fp.id===p.id?' on':''}"><td class="cosm-av">${arch?av:`<button type="button" class="cosm-avb" data-a="cosmPick" data-v="${p.id}" title="얼굴 고르기">${av}</button>`}</td><td><input class="cosm-nm" data-id="${p.id}" maxlength="${COSM_NAME_MAX}" value="${esc(v)}" aria-label="${esc(p.name)} 새 이름" autocomplete="off">${ch?`<span class="small muted cosm-was">지금 ${esc(p.name)}</span>`:''}</td><td class="small">${esc(cosmTeamTxt(p,arch))}${!arch&&p.team!=null?` · ${jno(p)}번`:''}<br><span class="muted">${esc(arch?(p.isP?'투수':POSK[p.pos]||p.pos||''):posLabel(p))}${p.age?` · ${p.age}세`:''}</span></td><td class="num small">${arch?'-':cosmOwn(p)?'직접 사진':fc!=null?fc+'번':F?'-':'없음'}</td><td class="num small muted">${p.id}</td></tr>`; };
@@ -85,11 +85,7 @@ function cosmIoHtml(S,L){ const pv=S.pv;
 function cosmCard(){ if(!G||!G.players)return ''; return `<section class="card"><h2 class="sec">이름·얼굴 일괄 수정</h2><p class="small muted">모든 구단·드래프트 대상·은퇴 선수 이름과 얼굴 사진을 한꺼번에 바꿉니다. CSV로 내보내 고친 뒤 다시 가져올 수 있습니다(미리보기 뒤 적용). 능력·나이·계약은 바꾸지 않습니다.</p><button class="btn small" data-a="cosmOpen">일괄 수정 열기</button></section>`; }
 function cosmDl(name,text){ try{ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['﻿'+text],{type:'text/csv;charset=utf-8'})); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },500); return true; }catch(e){ return false; } }
 function cosmDraftGrab(){ const S=UI.cosm; if(!S)return; document.querySelectorAll('#sheet .cosm-nm').forEach(el=>{ const id=el.dataset.id, t=cosmTarget(+id); if(!t)return; if(el.value===t.o.name)delete S.d[id]; else S.d[id]=el.value; }); const tx=document.querySelector('#sheet .cosm-txt'); if(tx)S.txt=tx.value;
-  cosmQGrab(); }
-/* 찾기 칸: 입력이 멈추면(쉼) 거른다. blur(change)로 다시 그리지 않는다 — 다시 그리면 막 누른 단추가 사라져 첫 클릭이 먹히지 않았다(외부 검수 11-17). 다른 단추를 누르면 cosmDraftGrab이 찾기 값을 먼저 반영한다 */
-let _cosmQT=0, _cosmPtr=false;
-function cosmQGrab(){ const S=UI.cosm; if(_cosmQT){ clearTimeout(_cosmQT); _cosmQT=0; } if(!S)return false; const q=document.querySelector('#sheet [data-cosm="q"]'); if(!q)return false; const v=q.value.trim(); if(v===S.q)return false; S.q=v; S.pg=0; return true; }
-function cosmQLater(ms){ if(_cosmQT)clearTimeout(_cosmQT); _cosmQT=setTimeout(()=>{ _cosmQT=0; if(_cosmPtr)return cosmQLater(150); /* 누르는 중이면 클릭이 끝난 뒤 */ if(!UI.cosm||!cosmQGrab())return; cosmRedraw(); /* 초점·커서는 renderSheet가 되돌린다(Tab으로 옮긴 칸 포함) */ },ms??300); }
+  }
 function cosmRedraw(){ try{ renderSheet(); }catch(e){} }
 Object.assign(A,{
   cosmOpen(v){ UI.cosm=null; const S=cosmSt(); if(v)S.sc=String(v); S.msg=''; closeSheets(); UI.cosm=S; renderSheet(); },
@@ -102,7 +98,7 @@ Object.assign(A,{
     if(G.cimg&&G.cimg['p:'+id]){ delete G.cimg['p:'+id]; if(G.cimgO)delete G.cimgO['p:'+id]; } cosmSetFace(p,n); save(); render(); cosmRedraw(); if(typeof phRefresh==='function')phRefresh(); },
   cosmSave(){ cosmDraftGrab(); const S=UI.cosm, L=Object.entries(S.d).map(([id,name])=>({id:+id,name})); const r=cosmRenameMany(L); S.msgBad=!!r.errs.length; S.msg=(r.n?`이름 ${r.n}명을 바꿨습니다.`:'바뀐 이름이 없습니다.')+(r.errs.length?'\n저장하지 못한 이름:\n'+r.errs.join('\n'):'');
     for(const x of L){ const t=cosmTarget(x.id); if(t&&cosmNameClean(x.name)===t.o.name)delete S.d[x.id]; } if(r.n){ note('선수',`선수 이름 ${r.n}명을 바꿨습니다.`); save(); render(); } cosmRedraw(); },
-  cosmExp(v){ cosmDraftGrab(); const S=UI.cosm, L=v==='all'?[...cosmList('all',''),...cosmList('arch','')]:cosmList(S.sc,S.q), csv=cosmRowsCsv(L);
+  cosmExp(v){ cosmDraftGrab(); const S=UI.cosm, L=v==='all'?[...cosmList('all',''),...cosmList('arch','')]:cosmList(S.sc), csv=cosmRowsCsv(L);
     if(v==='text'){ S.txt=csv; S.pv=null; cosmRedraw(); return; } const ok=cosmDl(`프런트야구_선수이름_${v==='all'?'전체':S.sc.replace(':','')}_${G.year}.csv`,csv); if(!ok){ S.txt=csv; } S.msg=ok?`${L.length}명 CSV를 내려받았습니다.`:'파일을 만들지 못해 아래 칸에 넣었습니다. 복사해 쓰세요.'; S.msgBad=!ok; cosmRedraw(); },
   cosmPv(){ cosmDraftGrab(); const S=UI.cosm, rows=cosmParse(S.txt||''); S.pv=rows.length?cosmPreview(rows,COSM_F):{chg:[],bad:[{line:0,why:'읽을 줄이 없습니다. id,새 이름 형식으로 적어 주세요.'}],same:0}; cosmRedraw(); },
   cosmFile(){ const f=document.querySelector('#sheet [data-cosmfile]'); if(f)f.click(); }, /* 파일 고르기: 키보드(Enter·Space)로도 열린다(외부 검수 11-17) */
@@ -112,9 +108,6 @@ Object.assign(A,{
 if(typeof document!=='undefined'){
   document.addEventListener('change',e=>{ const el=e.target; if(!el||!el.dataset||!UI.cosm)return;
     if(el.dataset.cosm==='sc'){ cosmDraftGrab(); UI.cosm.sc=el.value; UI.cosm.pg=0; UI.cosm.face=null; cosmRedraw(); }
-    else if(el.dataset.cosm==='q'){ /* blur로 오는 change에서는 다시 그리지 않는다(cosmQLater·cosmDraftGrab) */ if(el.value.trim()!==UI.cosm.q)cosmQLater(0); }
     else if(el.dataset.cosmfile){ const f=el.files&&el.files[0]; if(!f)return; const r=new FileReader(); r.onload=()=>{ if(!UI.cosm)return; const t=String(r.result||'').replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n'); UI.cosm.txt=t; const tx=document.querySelector('#sheet .cosm-txt'); if(tx)tx.value=t; /* 칸에 먼저 넣는다: cosmPv의 cosmDraftGrab이 칸 값을 읽어 파일 내용을 옛 칸 값으로 덮던 문제(외부 검수 11-17) */ el.value=''; A.cosmPv(); }; r.onerror=()=>{ UI.cosm.msg='파일을 읽지 못했습니다.'; UI.cosm.msgBad=true; cosmRedraw(); }; r.readAsText(f); } });
-  document.addEventListener('input',e=>{ const el=e.target; if(!UI.cosm||!el||!el.classList)return; if(el.classList.contains('cosm-nm')){ const t=cosmTarget(+el.dataset.id); if(t){ if(el.value===t.o.name)delete UI.cosm.d[el.dataset.id]; else UI.cosm.d[el.dataset.id]=el.value; } const tr=el.closest('tr'); if(tr&&t)tr.classList.toggle('ch',cosmNameClean(el.value)!==t.o.name); const b=document.querySelector('#sheet [data-a="cosmSave"]'); if(b){ const n=Object.keys(UI.cosm.d).filter(id=>{ const q=cosmTarget(+id); return q&&cosmNameClean(UI.cosm.d[id])!==q.o.name; }).length; b.disabled=!n; b.textContent=`바꾼 이름 ${n}명 저장`; } } else if(el.classList.contains('cosm-txt'))UI.cosm.txt=el.value; else if(el.dataset&&el.dataset.cosm==='q'&&!e.isComposing)cosmQLater(); });
-  document.addEventListener('compositionend',e=>{ const el=e.target; if(UI.cosm&&el&&el.dataset&&el.dataset.cosm==='q')cosmQLater(); });
-  document.addEventListener('pointerdown',()=>{ _cosmPtr=true; },true); document.addEventListener('pointerup',()=>{ setTimeout(()=>{ _cosmPtr=false; },0); },true); document.addEventListener('pointercancel',()=>{ _cosmPtr=false; },true);
+  document.addEventListener('input',e=>{ const el=e.target; if(!UI.cosm||!el||!el.classList)return; if(el.classList.contains('cosm-nm')){ const t=cosmTarget(+el.dataset.id); if(t){ if(el.value===t.o.name)delete UI.cosm.d[el.dataset.id]; else UI.cosm.d[el.dataset.id]=el.value; } const tr=el.closest('tr'); if(tr&&t)tr.classList.toggle('ch',cosmNameClean(el.value)!==t.o.name); const b=document.querySelector('#sheet [data-a="cosmSave"]'); if(b){ const n=Object.keys(UI.cosm.d).filter(id=>{ const q=cosmTarget(+id); return q&&cosmNameClean(UI.cosm.d[id])!==q.o.name; }).length; b.disabled=!n; b.textContent=`바꾼 이름 ${n}명 저장`; } } else if(el.classList.contains('cosm-txt'))UI.cosm.txt=el.value; });
 }
