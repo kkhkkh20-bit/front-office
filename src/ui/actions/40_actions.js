@@ -316,7 +316,7 @@ homeTasks(){UI.homePanel='work';UI.homePage=0;UI.homeFocus={view:'work',index:0}
   setPol(v){ const r=setPolicy(v); UI.polMsg=r.msg; save(); render(); },
   rcolCfg(){ UI.rcolOpen=!UI.rcolOpen; render(); },
   cgSort(v){ UI.cgS=v; render(); }, splP(){ UI.splP=!UI.splP; renderSheet(); }, sprP(){ UI.sprP=!UI.sprP; renderSheet(); },
-  dsPick(v){ const id=+v; UI.dsSel=UI.dsSel===id?null:id; render(); }, dsCmp(v){ const id=+v; const p=G.players[id]; UI.pcmp=(UI.pcmp||[]).filter(x=>G.players[x]&&!!G.players[x].isP===!!(p&&p.isP)); const i=UI.pcmp.indexOf(id); if(i>=0)UI.pcmp.splice(i,1); else { if(UI.pcmp.length>=3)UI.pcmp.shift(); UI.pcmp.push(id); } render(); },
+  dsPick(v){ const id=+v; UI.dsSel=UI.dsSel===id?null:id; render(); }, dsCmp(v){ const id=+v; const p=pcmpPlayer(id); if(!p)return; UI.pcmp=(UI.pcmp||[]).filter(x=>{ const q=pcmpPlayer(x); return q&&!!q.isP===!!p.isP; }); const i=UI.pcmp.indexOf(id); if(i>=0)UI.pcmp.splice(i,1); else { if(UI.pcmp.length>=3)UI.pcmp.shift(); UI.pcmp.push(id); } render(); },
   dsSave(v){ const els=document.querySelectorAll('#dsName'); const el=els[els.length-1]; const C=G.dsCharts=G.dsCharts||[]; const cfg=dsCfg();
     if(v==='over'){ const c=C.find(x=>x.name===UI.dsOver); if(c){ Object.assign(c,cfg,{used:(G.dsSeq=(G.dsSeq||0)+1)}); UI.dsCur=c.id; UI.dsCurG=G; save(); toast(`'${c.name}' 차트를 덮어썼습니다.`); } UI.dsOver=null; UI.dsSaveOn=false; render(); return; }
     const nm=(el&&el.value||'').trim().slice(0,30); if(!nm){ toast('차트 이름을 적어 주세요.'); return; } if(C.some(x=>x.name===nm)){ UI.dsOver=nm; render(); return; }
@@ -365,7 +365,7 @@ homeTasks(){UI.homePanel='work';UI.homePage=0;UI.homeFocus={view:'work',index:0}
   gmAuto(v){ const [k,x]=String(v).split(':'); const on=gmAutoSet(k,x); const l=k==='sch'?`${x} 고교 방문`:k==='scout'?`${x} 대회 출장`:`2군 ${x==='home'?'홈 ':''}경기 관전`; const n=on?gmAutoFill():0; toast(on?`${l}을 매주 자동으로 잡습니다.${n?` 앞으로 한 주에 ${n}일을 잡았습니다.`:''}`:`${l} 자동 잡기를 껐습니다. 이미 잡은 일정은 그대로 둡니다.`); save(); render(); }, /* 매주 자동 잡기(카페 11-19) */
   capex(v){ const [k,x]=String(v).split(':'); const r=capexAsk(k,x); toast(r||'공사를 시작했습니다.'); save(); render(); },
   offerAsk(v){ const [id,k]=String(v).split(':'); const o=(G.offers||[]).find(x=>String(x.id)===id); if(!o)return toast('끝난 제안입니다.'); offerAdvise(o,k); save(); render(); },
-  offerCounter(v){ const o=(G.offers||[]).find(x=>String(x.id)===String(v)); if(!o)return toast('끝난 제안입니다.'); UI.trade={tid:o.from,give:[...o.get],get:[...o.give],cash:0,msg:'',seg:'bat',side:'give',sort:'cur'}; A.go('trade:table'); },
+  offerCounter(v){ const o=(G.offers||[]).find(x=>String(x.id)===String(v)); if(!o)return toast('끝난 제안입니다.'); UI.trade={tid:o.from,give:[...o.get],get:[...o.give],cash:o.cash||0,msg:'',seg:'bat',side:'give',sort:'cur'}; A.go('trade:table'); },
   champSeen(){ if(G.champNew)G.champNew.seen=true; save(); render(); },
   devPS(){ toast('정규시즌을 끝까지 치르는 중입니다…'); setTimeout(()=>{ const r=devToPostseason(); UI.devMsg=r; save(); render(); toast(r); },60); },
   devSeed(){ const r=devSeedUser(); UI.devMsg=r; save(); render(); toast(r); },
