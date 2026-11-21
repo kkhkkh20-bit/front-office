@@ -1,26 +1,8 @@
-# Status (overwrite each session end; keep short)
+# Status
+Updated 2026-11-21 KST. Branch codex/cosmetic-protection-fix-1121 from main e011fbf9.
 
-Updated: 2026-11-21. This worktree only: codex/management-ui-reference-1121, base main ada3fc9f. No merge/deploy approval for this batch. Owner wants comparison first and no added prose.
+Fixes exactly three confirmed owner reports: player edit draft crosses copied save slots; CSV template face leaves uploaded photo visible; FA protection SP/RP classification uses stamina rather than role. Production source limited to UI72_cosmetic, shell01_layout and contracts10_requests. No engine/core/schema/module order change. Game/slot+DOM edit scope preserves same-save drafts and prevents stale DOM recapture; uiSaveSync clears edit state and refreshes scope to release old G. Valid shared template setter clears upload+origin only after validation. FA filters use isSPr role-first and legacy fallback.
 
-## Current follow-up: button alignment
-- Owner requested consistent centered action labels. Confirmed only mobile contract Close is flex-start in audited screens; reproduced 63.3px horizontal offset.
-- Minimal CSS fix in contracts/10_fa_and_patches.css; existing UI test now measures every visible contract action label center, including disabled buttons.
-- New follow-up checks/logs: /workspace/work/button-align-1121. Required rules rerun passed 4/4 with CHECK_EXIT=0; current QUICK remains in progress. Do not claim previous head checks cover the new head.
-- Keep #343 draft, no merge/deploy; final approval still required.
+Before final browser repro: six expected failures (three x PC1366/mobile390). After: six pass, including real slot copy/load/name persistence, invalid/name-only CSV photo preservation and selected protection IDs invariant. Independent reviewer found old-G retention; refresh fixed and final rebuilt six cases passed. Build2/static and existing cosmetic rules passed. Existing cosmetic UI PC/mobile, save slots16+older reports, and CSV/atomic edit/draft/keyboard regressions ONLY1/4/5/8 all passed. Additive related CI only; existing check.yml/protection/deploy unchanged. QUICK/full/long-season and full FA acquisition-play not run by related UI scope. No push/PR/merge/deploy yet.
 
-## Management UI reference batch
-- Official OOTP/Mogul written docs checked; no direct gameplay claim.
-- UI only: ngtClose label becomes Close; PC calendar labels hidden completed games; PC medical reuses common practical-recovery rows. Engine byte-identical to base main; no RNG/save/rules changes.
-- Draft PR #343: https://github.com/kkhkkh20-bit/front-office/pull/343; pushed HEAD 3a43e473776433cce53cd56a7aa9b41f8019262f. Actions run 44896578860 queued; no success claim.
-- Report and actual screenshots: docs/updates/2026-11-21-management-ui-reference/README.md and preview.html.
-- Passed: before/after reproduction, medical 6/6, actual PC/mobile UI, existing calendar and contract UI regression, both builds, static, independent source review.
-- Migration 11-09b passed 4/4 (CHECK_EXIT=0); QUICK running; do not claim success without final CHECK_EXIT=0. Full/independent long-season test unrun. GitHub checks required before approval.
-- Do not commit tools/node_modules symlink. Do not skip/weaken tests or merge known failures under old guide exceptions; owner safety rules prevail.
-
-## Separate branches on hold (do not mix)
-- #326 codex/ingame-stadium-1121 frozen approved HEAD 7eee4e181f71a4b96e4087788bd1e0b8a722fc4f. Draft; CI browser-and-sim failed, local QUICK/full not confirmed. Automation paused; no bypass/merge.
-- #336 codex/broadcast-polish-1121 c655ddbaa1fea91335a0b503eee2ffbe0b07ac87: compact broadcast cards / bounded pitch projection; draft, checks pending, no deploy.
-- #337 codex/broadcast-motion-sound-1121 611dd3b4f3e4f609b2dc2f58feb3e721ff68b199: sound only, draft. Swing auto-return rejected and fully reverted; preserve old batting pose. QUICK/GitHub pending. Do not reintroduce motion without actual continuous broadcast reference.
-- #328 broad mobile/training UI rejected by owner as too much text. No merge/deploy/reuse.
-
-Owner final approval required before merge/deploy. Do not send others messages or merge unrelated work.
+Report docs/updates/2026-11-21-cosmetic-protection/README.md; logs /workspace/work/cosmetic-protection-1121. Other layout/overseas/Google work is isolated and must not be overwritten. Posting return deadline inconsistency is read-only finding, not fixed here.
