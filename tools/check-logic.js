@@ -4734,7 +4734,7 @@ T('[공통 점검] FA 보상: 명단 제출 뒤 대표팀에서 돌아온 선수
   const cr=compResolve; let got; compResolve=(c,pid)=>{ got=c; return c; }; try{ compStart(p,o,G.user,{id:p.id}); compSubmit(G.comp[0].id,[compPool(G.user).find(x=>x!==q).id]); } finally{ compResolve=cr; } const c=G.comp[0]; delete q.ntAway; delete q.ntFrom; ok((c.away0||[]).includes(q.id),'대표팀 선수 기록 없음'); ok(compResolve(c,q.id)===null,'돌아온 선수를 지명할 수 있음'); });
 T('[공통 점검] FA 보상: 정원 68명이면 선수 지명은 막히고 보상금은 받을 수 있다',()=>{ fresh(); const o=G.teams.find(t=>t.id!==G.user).id; const c={id:'cpx',pid:1,name:'x',grade:'A',from:G.user,to:o,prev:10000,day:G.day,stage:'pick',exp:G.day+3,prot:[]}; G.comp=[c]; const b=domestic(G.user).find(x=>!x.foreign&&!x.ys); let k=0; while(rosterN(G.user)<ROSTER_MAX&&k++<80){ const z=JSON.parse(JSON.stringify(b)); z.id=900000+k; z.e1=false; G.players[z.id]=z; } ok(rosterN(G.user)>=ROSTER_MAX,'준비 실패 '+rosterN(G.user)); const q=compPool(o)[0]; const r1=compResolve(c,q.id); const r2=compResolve(c,null); ok(r1===null,'정원 초과 지명'); ok(r2&&c.stage==='done'&&c.cash>0,'보상금 선택 안 됨'); });
 T('[공통 점검] 개막 직전 자동 합의한 미계약 선수도 개막 엔트리 선정 대상이다',()=>{ fresh(); simTo(()=>G.cal&&G.day>=G.cal.open-4&&G.day<G.cal.open-2); const p=domestic(G.user).filter(q=>!q.foreign&&!q.isP).sort((a,b)=>ovr(b)-ovr(a))[0]; p.hold={off:10000,ask:14000,d:G.day-20}; simTo(()=>G.day>=G.cal.open); ok(!p.hold,'개막까지 미계약'); ok(p.e1,'주전급인데 개막 엔트리 제외'); });
-T('[공통 점검] 1월 31일 외국인 자동 결별이 생기면 마감 메일에 선수 이름이 나온다',()=>{ fresh(); simTo(()=>G.contract&&!G.contract.done&&dobj(G.day).m===1&&dobj(G.day).d>=20); const C=G.contract; const yb=foreignOf(G.user).filter(p=>p.foreign==='용병'); ok(yb.length>=2,'준비 실패');
+T('[공통 점검] 1월 31일 외국인 자동 결별이 생기면 마감 메일에 선수 이름이 나온다',()=>{ fresh(); simTo(()=>{ const u=team(G.user); if(u&&!G.unemp&&(u.trust??50)<40)u.trust=40; return G.contract&&!G.contract.done&&dobj(G.day).m===1&&dobj(G.day).d>=20; }); /* 예전: 구단주 신뢰를 그대로 두고 첫 시즌을 돌림 → 새: 신뢰 40 아래로 안 내림(FA 시나리오와 같은 준비). 카페 11-21(AI가 아시아쿼터 후보를 일반 슬롯으로 영입)로 첫 시즌 세계가 바뀌어, 이 시드에서는 우리 단장이 2026시즌 뒤 경질(신뢰 8)돼 우리 재계약 협상이 열리지 않았다. 검사 내용(자동 결별 안내)은 그대로 */ const C=G.contract; const yb=foreignOf(G.user).filter(p=>p.foreign==='용병'); ok(yb.length>=2,'준비 실패');
   for(const p of yb){ if(!C.foreignEnd.includes(p.id))C.foreignEnd.push(p.id); p.newSal=400*USD; } C.foreignDrop=[]; const ov=fReCapInfo().over; simTo(()=>G.day>KD(1,31)); ok(ov>0,'준비 실패: 한도 안 넘음 '+ov+' done '+C.done); const m=G.mail.find(x=>/총액 한도로 결별/.test(x.subj)); ok(m&&yb.some(p=>m.body.includes(p.name)),'결별 선수 안내 없음'); });
 T('[공통 점검] 같은 투수의 패전과 홀드는 동시에 기록되지 않는다',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>G.cal.open+10); const [h,a]=G.teams.slice(0,2).map(t=>t.id); let bad=0; for(let n=0;n<600;n++){ const g=simGame(G.day,h,a,false); if(g.dec.l&&(g.dec.hld||[]).includes(g.dec.l))bad++; } ok(bad===0,'패전+홀드 '+bad+'경기'); });
 T('[공통 점검] 교체 타자도 타석에 섰으면 최근 경기 집계에 들어간다',()=>{ ok(String(applyGame).includes("(!sIn||(x.pa||0)>0)"),'교체 출전 제외'); });
@@ -10854,6 +10854,64 @@ T('[카페 11-21 해외 복귀 병역] 2년 유예 중인 미필 해외 복귀 �
   G.day=tryAnnD(y); tryDaily(G.day); const T0=G.tryout; ok(T0&&!T0.ids.includes(p.id),'현역 복무 중인 해외 복귀 선수가 트라이아웃 명단에 나옴');
   G.year=y+1; G.day=dnum(y+1,1,2); makeDraftClass(); ok(G.draftClass.includes(p.id)&&p.prospect&&p.ovsRet&&!p.ovsWait,'복무 중 유예가 끝난 선수가 드래프트 명단에 없음(선수를 잃음)'); ok(p.mil&&p.mil.unit==='현역'&&p.mil.until===JSON.parse(m0).until,'드래프트 명단에 오르며 복무 기록이 바뀜');
   G.day=p.mil.until; milDaily(); ok(p.mil.done&&!milFree(p)&&p.prospect&&p.team==null,'전역 뒤 군필 드래프트 후보가 아님: '+JSON.stringify(p.mil)); });
+T('[카페 11-21 아시아 선수 외국인 슬롯] 아시아쿼터 후보를 일반 외국인 슬롯으로: 빈 자리만, 일반 규정·횟수, AI도 같은 규정, 난수 없음',()=>{ fresh(); ok(foreignOpen()&&period()!=='season','준비 실패: 겨울 영입 기간 아님 '+period());
+  const U=G.user, clean=x=>{ delete x.prev; delete x.prev2; delete x.now; x.sx=0; x.fpub=0; x.fknow=null; x.fsrc='agent'; return x; };
+  const setup=(tid,o)=>{ for(const x of foreignOf(tid))releaseForeign(x.id); for(const isP of o.yb){ const x=newForeign('용병',{isP}); x.team=tid; x.sal=Math.min(x.ask,300); } if(o.asia){ const x=newForeign('아시아',{}); x.team=tid; x.sal=Math.min(x.ask,ASIA_CAP); } };
+  setup(U,{yb:[true,false],asia:true}); /* 일반 2명 + 아시아쿼터 1명: 일반 한 자리 빈 상태 */
+  const q=clean(newForeign('아시아',{market:true,isP:true})); G.fmarket=[q.id]; const a0=q.ask;
+  const rs=__rngState(), rc=__rngCalls(); const ybAsk=fAsYB(q,()=>q.ask), err0=foListErr0(q), errL=foListErr(q), okYB=foYBOk(q);
+  ok(__rngState()===rs&&__rngCalls()===rc,'슬롯 보기·검사가 주 난수를 씀'); ok(q.foreign==='아시아'&&q.ask===a0&&q.team==null&&!q._fyb,'계약 없이 보기만 했는데 후보가 바뀜');
+  ok(/아시아쿼터는 1명/.test(err0),'준비 실패: 아시아쿼터 자리가 비어 있음 '+err0); ok(errL===''&&okYB,'일반 자리가 비었는데 협상이 막힘: '+errL);
+  ok(ybAsk>=a0&&ybAsk>asiaCap()&&ybAsk<=fNewCap(),'일반 슬롯 요구액이 일반 시장 기준이 아님 '+a0+'→'+ybAsk);
+  { const r=foOffer(q.id,asiaCap(),0); ok(!r.ok&&q.team==null&&q.foreign==='아시아','아시아쿼터 자리가 찼는데 아시아쿼터로 계약: '+r.msg); }
+  { const r=fAsYB(q,()=>foOffer(q.id,ASIA_CAP,0)); ok(!r.ok&&/신규 계약은|사인|못 미|조건/.test(r.msg)&&q.foreign==='아시아'&&q.ask===a0,'일반 슬롯에 아시아쿼터 상한 금액으로 계약되거나 되돌리지 않음: '+r.msg); delete q.fneg; }
+  const r1=foOffer(q.id,fNewCap(),0,false,true); ok(r1.ok&&q.team===U,'일반 자리가 비었는데 외국인 슬롯으로 계약 못 함: '+r1.msg);
+  ok(q.foreign==='용병'&&q.fAsia===1&&q.sal===fNewCap(),'슬롯 종류·연봉이 일반 외국인으로 남지 않음 '+q.foreign+' '+q.sal);
+  { const F=foreignOf(U); ok(F.filter(x=>x.foreign==='용병').length===3&&F.filter(x=>x.foreign==='아시아').length===1,'일반 3명 + 아시아쿼터 1명으로 세지 않음'); }
+  /* 일반 자리가 다 찼으면 외국인 슬롯으로는 못 한다 */
+  const q2=clean(newForeign('아시아',{market:true,isP:false})); G.fmarket.push(q2.id); const b0=q2.ask;
+  ok(!foYBOk(q2)&&/3명까지|1명까지/.test(foListErr(q2)),'일반 자리가 찼는데 외국인 슬롯 협상이 열림');
+  { const r=foOffer(q2.id,fNewCap(),0,false,true); ok(!r.ok&&/3명까지/.test(r.msg)&&q2.team==null&&q2.foreign==='아시아'&&q2.ask===b0,'일반 자리가 찼는데 외국인 슬롯으로 계약하거나 후보가 바뀜: '+r.msg); }
+  /* 시즌 중 교체: 일반 슬롯 계약은 일반 교체 횟수만 쓰고 아시아쿼터 자리·횟수는 그대로 */
+  G.day=G.cal.open+20; G.sea.repl=G.sea.repl||{}; G.sea.asiaRepl=G.sea.asiaRepl||{}; G.sea.repl[U]=0; G.sea.asiaRepl[U]=0; releaseForeign(q.id);
+  const q3=clean(newForeign('아시아',{market:true,isP:true})); G.fmarket.push(q3.id);
+  ok(!fAsYB(q3,()=>signForeign(U,q3.id))&&q3.team===U&&q3.foreign==='용병','시즌 중 외국인 슬롯 교체 계약 실패');
+  ok(G.sea.repl[U]===1&&(G.sea.asiaRepl[U]||0)===0&&fReplLeft(U,'아시아')===ASIA_REPL_MAX,'교체 횟수를 슬롯 종류대로 세지 않음 '+JSON.stringify([G.sea.repl[U],G.sea.asiaRepl[U]]));
+  ok(q3.sal<=fNewCap(),'시즌 중 일반 외국인 교체 상한을 넘음');
+  /* AI: 일반 후보 1순위보다 확실히 나은 아시아쿼터 후보는 일반 슬롯으로, 아니면 일반 후보 */
+  fresh(); const A=G.teams.find(t=>t.id!==G.user).id; setup(A,{yb:[true,false],asia:true}); team(A).cash=0;
+  const w=clean(newForeign('용병',{market:true,isP:true})), s=clean(newForeign('아시아',{market:true,isP:true})); setOvr(w,42); setOvr(s,72); w.ask=fAsk(w); G.fmarket=[w.id,s.id];
+  { const nd=fNeed(A); ok(nd&&nd.kind==='용병'&&nd.isP===true,'준비 실패: AI 일반 투수 수요 '+JSON.stringify(nd)); }
+  const r2=__rngState(), c2=__rngCalls(); const pk=aiForeignPick(A); ok(__rngState()===r2&&__rngCalls()===c2,'AI 슬롯 판단이 주 난수를 씀'); ok(pk===s&&s.foreign==='아시아','AI가 확실히 나은 아시아쿼터 후보를 일반 자리 후보로 보지 않음');
+  WORLD_BUILD++; try{ ok(aiForeignPick(A)===w,'새 게임 세계 생성 중에도 AI가 아시아쿼터 후보를 일반 슬롯으로 고름(main과 세계가 달라짐)'); } finally{ WORLD_BUILD--; }
+  aiForeignFill(A); ok(s.team===A&&s.foreign==='용병'&&s.fAsia===1&&w.team==null,'AI가 아시아쿼터 후보를 일반 슬롯으로 계약하지 않음');
+  { const F=foreignOf(A); ok(F.filter(x=>x.foreign==='용병').length===3&&F.filter(x=>x.foreign==='아시아').length===1,'AI 외국인 수를 슬롯대로 세지 않음'); }
+  const s2=clean(newForeign('아시아',{market:true,isP:true})), w2=clean(newForeign('용병',{market:true,isP:true})); setup(A,{yb:[true,false],asia:true}); setOvr(s2,48); setOvr(w2,62); w2.ask=fAsk(w2); G.fmarket=[w2.id,s2.id];
+  ok(aiForeignPick(A)===w2,'AI가 일반 후보보다 못한 아시아쿼터 후보를 일반 슬롯으로 고름'); });
+T('[카페 11-21 아시아 선수 외국인 슬롯 재계약] 우리 아시아쿼터 선수를 재계약 때 일반 외국인으로: 빈 자리만, 일반 요구액, 다음 시즌 집계, AI도 같은 규정, 난수 없음',()=>{ fresh();
+  const U=G.user, mk=(tid,k,isP)=>{ const x=newForeign(k,{isP}); x.team=tid; x.sal=k==='아시아'?ASIA_CAP:300; x.fy=G.year; x.rsy=0; delete x.opt; delete x.fCtY; delete x.fMulti; delete x.kept; return x; };
+  const setup=(tid,n)=>{ for(const x of foreignOf(tid))releaseForeign(x.id); const L=[true,false,true].slice(0,n).map(isP=>mk(tid,'용병',isP)); return {yb:L,a:mk(tid,'아시아',false)}; };
+  let {a}=setup(U,2); setOvr(a,60); a.newSal=newSalary(a); const ns0=a.newSal; G.contract={y:G.year,tid:U,ended:[],foreignEnd:[a.id],foreignDrop:[],released:[],fre:{},done:false};
+  const exp=fYBReAsk(a); ok(exp>asiaReCap(a)&&exp>=newSalary(Object.assign({},a,{foreign:'용병',kept:null})),'일반 외국인 재계약 요구액이 일반 기준이 아님 '+exp);
+  const rs=__rngState(), rc=__rngCalls(); const m1=fReToYB(a.id); ok(__rngState()===rs&&__rngCalls()===rc,'재계약 슬롯 전환이 주 난수를 씀');
+  ok(a.foreign==='용병'&&a.fAsia===1&&a.newSal===exp,'재계약 외국인 슬롯 전환 실패: '+m1);
+  { const f=fReCapInfo(); ok(f.n===3&&!f.mix&&!f.over,'다음 시즌 일반 외국인 3명으로 세지 않음 '+JSON.stringify(f)); }
+  { const q=newForeign('아시아',{market:true}); G.fmarket.push(q.id); ok(foListErr0(q)==='','전환 뒤 아시아쿼터 자리가 비지 않음: '+foListErr0(q)); const r=newForeign('용병',{market:true,isP:false}); ok(/3명까지/.test(foreignCheck(U,r)||''),'전환 뒤 일반 외국인을 4명째 받음'); }
+  { const m=fReToYB(a.id); ok(a.foreign==='아시아'&&a.newSal===ns0&&!a.fAsia,'아시아쿼터로 되돌리기 실패: '+m); fReToYB(a.id); ok(a.foreign==='용병','다시 전환 실패'); }
+  const g1=round5(a.newSal*1.15), cap0=asiaReCap(Object.assign({},a,{foreign:'아시아'})); { const r=foReOffer(a.id,g1,0); ok(r.ok&&g1>cap0,'일반 외국인 재계약 제안이 아시아쿼터 상한에 막힘: '+r.msg); }
+  fReFinish(G.contract,U); ok(a.team===U&&a.foreign==='용병'&&a.sal===g1&&a.fCtY===G.year+1,'다음 시즌 계약이 일반 외국인으로 남지 않음 '+a.sal);
+  { const F=foreignOf(U); ok(F.filter(x=>x.foreign==='용병').length===3&&!F.some(x=>x.foreign==='아시아')&&fYBInfo(U,F,G.year+1).n===3,'다음 시즌 집계가 슬롯과 다름'); }
+  /* 일반 자리가 다 차 있으면 막는다 */
+  ({a}=setup(U,3)); setOvr(a,60); a.newSal=newSalary(a); const ns1=a.newSal; G.contract={y:G.year,tid:U,ended:[],foreignEnd:[a.id],foreignDrop:[],released:[],fre:{},done:false};
+  { const m=fReToYB(a.id); ok(/3명/.test(m)&&a.foreign==='아시아'&&a.newSal===ns1&&!a.fAsia,'일반 외국인 3명인데 외국인 슬롯 재계약이 됨: '+m); }
+  G.contract.foreignDrop=[]; G.contract.done=true;
+  /* AI: 재계약한 아시아쿼터 선수가 일반 기준을 넘고 자리가 비면 일반 외국인으로, 아니면 그대로 */
+  const A=G.teams.find(t=>t.id!==U).id, sy=G.year+1; let b=setup(A,2).a; setOvr(b,60); b.fCtY=sy; b.newSal=b.sal=newSalary(b); const ex2=fYBReAsk(b);
+  WORLD_BUILD++; try{ ok(!fAiReYB(A,sy)&&b.foreign==='아시아','새 게임 세계 생성 중에 AI가 슬롯을 바꿈'); } finally{ WORLD_BUILD--; }
+  const r2=__rngState(), c2=__rngCalls(); ok(fAiReYB(A,sy)===b&&b.foreign==='용병'&&b.fAsia===1&&b.sal===ex2,'AI가 아시아쿼터 선수를 일반 외국인으로 재계약하지 않음'); ok(__rngState()===r2&&__rngCalls()===c2,'AI 재계약 전환이 주 난수를 씀');
+  { const nd=fNeed(A); ok(nd&&nd.kind==='아시아','AI의 비은 아시아쿼터 자리를 수요로 보지 않음 '+JSON.stringify(nd)); }
+  b=setup(A,3).a; setOvr(b,60); b.fCtY=sy; ok(!fAiReYB(A,sy)&&b.foreign==='아시아','AI 일반 외국인 3명인데 전환');
+  b=setup(A,2).a; setOvr(b,45); b.fCtY=sy; ok(!fAiReYB(A,sy)&&b.foreign==='아시아','AI가 일반 기준보다 약한 선수를 전환'); });
 T('[사용자 11-21 고교리그 탭] 전국대회 개인 기록은 모든 출전 선수를 모아 결승 때 위 10명·최우수 선수로 굳히고, 순위는 규정 타석·이닝을 따르며 난수를 쓰지 않는다',()=>{ fresh();
   const S={y:G.year,live:true,tour:{},tp:{}}; const T0={k:'t1',n:'시험대회',ch:'가고'}; S.tour.t1=T0; const U=(id,sch,isP)=>({id,kind:'e',sch,gr:2,isP});
   const bat=(pa,ab,h,hr,rbi)=>({pa,ab,h,d:0,tr:0,hr,bb:pa-ab,hbp:0,so:1,rbi,sb:0}); const r0=__rngCalls();
