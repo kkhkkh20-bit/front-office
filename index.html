@@ -14759,6 +14759,15 @@ var FrontOfficeCore = (() => {
     const st = store(o.storage), fetchFn = o.fetch || ((...a) => g().fetch(...a)), base = String(o.base ?? "").replace(/\/+$/, ""), platform = o.platform || netPlatform(), client = `${platform}/${o.version || NET_V}`;
     const retries = o.retries ?? 2, wait = o.sleep || sleep, timeout = o.timeout || 8e3;
     const N = { status: "unknown", platform, base, last: null };
+    const pendingOwner = (() => {
+      try {
+        const a = new Uint8Array(16);
+        g().crypto.getRandomValues(a);
+        return "pending:" + Array.from(a, (x) => x.toString(16).padStart(2, "0")).join("");
+      } catch (e) {
+        return null;
+      }
+    })();
     const token = () => st.get(NET_TOKEN);
     N.player = () => {
       try {
@@ -14767,19 +14776,61 @@ var FrontOfficeCore = (() => {
         return null;
       }
     };
+    let generation = 0, authMark = token() + "|" + (N.player()?.id || ""), lastOwner = N.player()?.id || null;
+    N.account = () => {
+      const t = token(), pid = N.player()?.id || null, mark = t + "|" + (pid || "");
+      if (mark !== authMark) {
+        authMark = mark;
+        generation++;
+        if (pid) lastOwner = pid;
+        N.done = {};
+        N.authNeeded = false;
+        N.waitUntil = 0;
+      }
+      return { generation, token: t, pid };
+    };
+    N.current = (a) => {
+      const b = N.account();
+      return !!a && a.generation === b.generation && a.token === b.token && a.pid === b.pid;
+    };
+    N.setAccount = (player, t) => {
+      if (!player?.id || !t) return false;
+      const oldT = token(), oldP = st.get(NET_PLAYER);
+      if (!st.set(NET_PLAYER, JSON.stringify(player)) || !st.set(NET_TOKEN, t)) {
+        st.set(NET_PLAYER, oldP);
+        st.set(NET_TOKEN, oldT);
+        N.account();
+        return false;
+      }
+      N.account();
+      return true;
+    };
+    if (!o.storage && typeof g().addEventListener === "function") g().addEventListener("storage", (e) => {
+      if (e.key === NET_TOKEN || e.key === NET_PLAYER || e.key === null) {
+        generation++;
+        N.account();
+      }
+    });
     N.signedIn = () => !!token();
     N.forget = (clearQueue) => {
+      generation++;
       st.set(NET_TOKEN, null);
       st.set(NET_PLAYER, null);
-      if (clearQueue) st.set(NET_QUEUE, null);
+      N.account();
+      if (clearQueue) {
+        st.set(NET_QUEUE, null);
+        memQ = null;
+      }
     };
     N.call = async (method, path, body, c) => {
       c = c || {};
+      const account = N.account(), bound2 = c.auth !== false;
       const h = { "X-FT-Client": client };
       if (body != null) h["Content-Type"] = "application/json";
       if (c.auth !== false && token()) h.Authorization = "Bearer " + token();
       const tries = c.retries ?? retries;
       for (let i = 0; ; i++) {
+        if (bound2 && !N.current(account)) return { ok: false, status: 0, stale: true, data: null };
         let r = null, data = null;
         try {
           const ac = typeof AbortController !== "undefined" ? new AbortController() : null, t = ac ? setTimeout(() => ac.abort(), timeout) : null;
@@ -14796,6 +14847,7 @@ var FrontOfficeCore = (() => {
         } catch (e) {
           r = null;
         }
+        if (bound2 && !N.current(account)) return { ok: false, status: 0, stale: true, data: null };
         if (r && r.status === 429) {
           let ra = 0;
           try {
@@ -14837,15 +14889,19 @@ var FrontOfficeCore = (() => {
     };
     const mkPlayer = async (nickname, extra) => {
       if (token()) return { ok: true, data: { player: N.player() } };
+      const account = N.account(), lastBefore = lastOwner;
       const r = await N.call("POST", "/player", Object.assign({ nickname, platform }, extra || {}), { auth: false, retries: 1 });
+      if (!N.current(account)) return { ok: false, status: 0, stale: true, data: null };
       if (r.ok && r.data && r.data.token) {
-        st.set(NET_TOKEN, r.data.token);
-        st.set(NET_PLAYER, JSON.stringify(r.data.player));
+        if (!N.setAccount(r.data.player, r.data.token)) return { ok: false, status: 0, storage: true, data: null };
+        if (!lastBefore && pendingOwner) qSet((L) => L.map((x) => x._owner === pendingOwner ? Object.assign({}, x, { _owner: r.data.player.id }) : x));
       }
       return r;
     };
     N.rename = async (nickname) => {
+      const account = N.account();
       const r = await N.call("POST", "/player", { nickname, platform });
+      if (!N.current(account)) return { ok: false, status: 0, stale: true, data: null };
       if (r.ok) st.set(NET_PLAYER, JSON.stringify(r.data.player));
       return r;
     };
@@ -14876,12 +14932,15 @@ var FrontOfficeCore = (() => {
     N.rivals = () => N.call("GET", "/ladder/rivals");
     N.h2h = (pid) => N.call("GET", "/ladder/h2h/" + encodeURIComponent(pid));
     N.deleteMe = async () => {
+      const account = N.account();
       if (!token()) return { ok: true, status: 200, data: { ok: true, none: true } };
       const r = await N.call("DELETE", "/player", null, { retries: 1 });
+      if (!N.current(account)) return { ok: false, status: 0, stale: true, data: null };
       if (r.ok || r.status === 401) N.forget(true);
       return r;
     };
     N.queue = () => {
+      N.account();
       if (memQ) return memQ.slice();
       try {
         return JSON.parse(st.get(NET_QUEUE) || "[]");
@@ -14905,7 +14964,8 @@ var FrontOfficeCore = (() => {
     };
     N.enqueue = (sum2) => {
       if (!sum2 || !sum2.key) return false;
-      return qSet((q) => q.some((x) => x.key === sum2.key) ? q : q.concat([sum2]));
+      const owner = N.account().pid || lastOwner || pendingOwner;
+      return qSet((q) => q.some((x) => x.key === sum2.key && x._owner === owner) ? q : q.concat([Object.assign({}, sum2, { _owner: owner })]));
     };
     N.done = {};
     N.authNeeded = false;
@@ -14914,10 +14974,15 @@ var FrontOfficeCore = (() => {
     const clock = o.now || (() => Date.now());
     N.flush = () => {
       if (fl) return fl;
+      const account = N.account();
       const p = (async () => {
         let sent = 0, stop = "";
         try {
           for (; ; ) {
+            if (!N.current(account)) {
+              stop = "account";
+              break;
+            }
             const q = N.queue();
             if (!q.length) break;
             if (clock() < N.waitUntil) {
@@ -14929,10 +14994,20 @@ var FrontOfficeCore = (() => {
               N.authNeeded = true;
               break;
             }
-            const s = q[0], r = await N.call("POST", "/ladder/result", s, { retries: 0 }), k = netResultKind(r);
+            const s = q.find((x) => x._owner && x._owner === account.pid);
+            if (!s) {
+              stop = "account";
+              break;
+            }
+            const { _owner, ...body } = s, r = await N.call("POST", "/ladder/result", body, { retries: 0 });
+            if (!N.current(account) || r.stale) {
+              stop = "account";
+              break;
+            }
+            const k = netResultKind(r), doneKey = account.pid + ":" + s.key;
             if (k === "ok" || k === "drop") {
-              qSet((L) => L.filter((x) => x.key !== s.key));
-              N.done[s.key] = Object.assign({ kind: k }, r);
+              qSet((L) => L.filter((x) => x.key !== s.key || x._owner !== account.pid));
+              N.done[doneKey] = Object.assign({ kind: k }, r);
               if (k === "ok") {
                 sent++;
                 backoff = 0;
@@ -14965,12 +15040,14 @@ var FrontOfficeCore = (() => {
       return p;
     };
     N.result = async (sum2) => {
+      const account = N.account();
       N.enqueue(sum2);
       if (fl) await fl;
+      if (!N.current(account)) return { ok: false, status: 0, stale: true, data: null };
       const f = await N.flush();
-      const d = N.done[sum2.key];
+      const doneKey = account.pid + ":" + sum2.key, d = N.done[doneKey];
       if (d) {
-        delete N.done[sum2.key];
+        delete N.done[doneKey];
         return d;
       }
       return { ok: false, status: 0, queued: true, memOnly: N.storeFail, stop: f.stop, data: null };
@@ -39508,7 +39585,7 @@ function sbUndo(c,failed){const m=meta();if(!sbOwn(c,m))return false;
   if(c.old)m.slots[c.n]=Object.assign({},c.old,failed&&c.own?{fail:c.info.day}:{});else delete m.slots[c.n];
   if(c.activate&&m.active===c.n)m.active=c.active;const ok=setMeta(m)||setMeta(m);
   if(ok){if(c.old?.idb&&c.body0!=null){SB.set(c.n,c.body0);SB_REV.set(c.n,sbStamp(c.old));}else sbForget(c.n);if(c.own){SLOT_REV=c.old?.rev||0;SLOT_TAG=sbTag(c.old);}}return ok;}
-function sbFinish(c,idb){const m=meta();if(!sbOwn(c,m))return false;const info={...c.info};delete info.pending;delete info.fail;
+function sbFinish(c,idb){if(c.options?.valid&&!c.options.valid())return false;const m=meta();if(!sbOwn(c,m))return false;const info={...c.info};delete info.pending;delete info.fail;
   if(idb){info.idb=true;info.idbKey=c.key;info.idbCommit=c.commit;}else{delete info.idb;delete info.idbKey;delete info.idbCommit;}
   m.slots[c.n]=info;if(c.activate)m.active=c.n;return setMeta(m);}
 async function sbClean(n){if(!sbOk())return;try{const keys=await SaveStore.big.keys();for(const k of keys){if(k!==n&&!String(k).startsWith(sbPrefix(n)))continue;const it=meta().slots[n];if(!it)continue;const refs=[it.idbKey,it.idbCommit,it.pending?.key,it.pending?.commit,it.pending?.old?.idbKey,it.pending?.old?.idbCommit];if(it.idb&&!it.idbKey||it.pending?.old?.idb&&!it.pending.old.idbKey)refs.push(n);if(!refs.includes(k))await sbDrop(k);}}catch(e){}}
@@ -39521,11 +39598,11 @@ function sbSet(n,data,c){let ls=false;const skip=_lsFail&&data.length>=_lsFail.n
   if(!setMeta(m)&&!setMeta(m)){SAVE_ERR_SB='저장 목록에 보조 저장소(IndexedDB) 위치를 기록하지 못했습니다.';sbUndo(c,true);return false;}
   SB.set(n,data);SB_REV.set(n,sbStamp(c.info));SB_PEND.add(n);let done;SB_WAIT.set(n,new Promise(r=>{done=r;}));
   (async()=>{let ok=false;try{await sbPut(c.key,data);if(await SaveStore.big.read(c.key)!==data)throw Error('verify');if(!sbOwn(c))throw Error('changed');
-      const finalInfo={...c.info,idb:true,idbKey:c.key,idbCommit:c.commit};
+      if(c.options.valid&&!c.options.valid())throw Error('stale');const finalInfo={...c.info,idb:true,idbKey:c.key,idbCommit:c.commit};
       await sbPut(c.commit,JSON.stringify({saveCommit:1,n,rev:c.rev,key:c.key,info:finalInfo}));
       const mark=JSON.parse(await SaveStore.big.read(c.commit));if(mark.rev!==c.rev||mark.key!==c.key)throw Error('commit');
       if(!sbFinish(c,true))throw Error('changed');try{SaveStore.remove(slotKey(n));}catch(e){}ok=true;
-    }catch(e){sbUndo(c,true);try{await sbDrop(c.commit);}catch(x){}svDrop(n);SAVE_ERR='보조 저장소(IndexedDB)에 저장을 확정하지 못했습니다. 마지막으로 저장된 진행을 보존했습니다. 파일로 내보내기로 백업하세요.';try{toast(SAVE_ERR);}catch(x){}}
+    }catch(e){const stale=c.options.valid&&!c.options.valid();sbUndo(c,!stale);try{await sbDrop(c.commit);}catch(x){}if(!stale){svDrop(n);SAVE_ERR='보조 저장소(IndexedDB)에 저장을 확정하지 못했습니다. 마지막으로 저장된 진행을 보존했습니다. 파일로 내보내기로 백업하세요.';try{toast(SAVE_ERR);}catch(x){}}}
     finally{if(SB_CTX.get(n)===c){SB_PEND.delete(n);SB_CTX.delete(n);if(!ok&&SB_REV.get(n)===sbStamp(c.info))sbForget(n);}done(ok);if(ok){saveReserve();sbClean(n);if(!c.options.forceIDB)sbOffload(n);}}
   })();return true;}
 let SAVE_ERR_SB='';
@@ -39636,7 +39713,7 @@ function slotInfo(){ return Object.assign({tid:G.user,name:tname(G.user),date:ds
    exp: 쓰기 직전 기대하는 판번호. 이 탭이 연 슬롯이면 SLOT_REV, 빈 슬롯에 새로 쓰는 복사는 0.
    순서(검수 11-09 #3: 두 탭이 같은 판번호를 확인하고 둘 다 성공): 목록을 새로 읽어 판번호 확인 → 목록에 새 판번호를 먼저 적어 슬롯을 차지 → 본문 쓰기 → 목록·본문이 여전히 이 탭 것인지 다시 확인.
    차지한 뒤에는 다른 탭이 판번호가 달라 쓰지 않으므로 그 탭의 본문을 덮지 않는다. 본문 쓰기가 실패하면 목록을 되돌린다 */
-function writeSlot(n,data,info,exp,options={}){ const own=n===curSlot()&&exp==null; if(own)exp=SLOT_REV;
+function writeSlot(n,data,info,exp,options={}){if(options.valid&&!options.valid())return false; const own=n===curSlot()&&exp==null; if(own)exp=SLOT_REV;
   const confl=()=>{ if(own){ if(!SAVE_CONFL){ try{ toast('다른 탭(창)에서 이 슬롯을 더 최근에 저장했습니다. 이 탭의 진행은 저장하지 않습니다. 남기려면 설정의 "빈 슬롯에 따로 저장"을, 최신 저장을 보려면 처음 화면의 이어하기를 누르세요.'); }catch(e){} } SAVE_CONFL=true; SAVE_ERR='다른 탭(창)에서 이 슬롯을 더 최근에 저장해, 이 탭의 진행은 저장하지 않았습니다. 이 탭 진행을 남기려면 "빈 슬롯에 따로 저장"이나 파일로 내보내기를 하세요.'; } else SAVE_ERR=`슬롯 ${n}에 다른 탭(창)이 그사이 저장해 쓰지 않았습니다.`; return false; };
   const full=()=>{ let mb=''; try{ mb=` (지금 모든 슬롯 합계 약 ${(SLOT_IDS.reduce((x,k)=>x+slotSize(k),0)/1024).toFixed(1)}MB)`; }catch(e){} SAVE_ERR=`브라우저 저장 공간이 가득 차 저장하지 못했습니다${mb}. 저장 공간은 모든 슬롯이 함께 쓰므로, 빈 슬롯이 있어도 전체가 차면 저장되지 않습니다. 안 쓰는 슬롯을 지우거나 내보내기로 백업한 뒤 지우세요.`; return false; }; /* 커뮤니티 11-12: 빈 슬롯이 있는데 공간 부족이라 나와 헷갈림 */
   if(own&&SAVE_CONFL)return confl();
@@ -39660,7 +39737,7 @@ function writeSlot(n,data,info,exp,options={}){ const own=n===curSlot()&&exp==nu
 async function writeSlotConfirmed(n,data,info,exp,options={}){n=+n;if(SB_PEND.has(n)&&!await sbSettle(n))return false;
   if(meta().slots[n]?.pending||meta().slots[n]?.deleting){SAVE_ERR='다른 탭의 저장 또는 삭제가 아직 확정되지 않아 덮어쓰지 않았습니다.';return false;}
   if(sbFlag(meta(),n)&&!await sbCommitted(n)){SAVE_ERR='최신 저장 본문을 읽지 못해 덮어쓰지 않았습니다.';return false;}
-  if(!writeSlot(n,data,info,exp,options))return false;const stamp=sbStamp(meta().slots[n]);if(!await sbSettle(n))return false;
+  if(options.valid&&!options.valid())return false;if(!writeSlot(n,data,info,exp,options))return false;const stamp=sbStamp(meta().slots[n]);if(!await sbSettle(n))return false;
   const z=await sbCommitted(n);return !!(z&&sbStamp(z.info)===stamp&&z.body===data);}
 async function saveCurrentConfirmed(){if(!G)return true;const g=G,n=curSlot();for(let attempt=0;attempt<2;attempt++){if(!saveNow())return false;const j=prepG();if(!await sbSettle(n)||G!==g||curSlot()!==n||prepG()!==j)return false;const z=await sbCommitted(n),disk=z&&unpack(z.body);if(disk&&JSON.stringify(disk)===j){_svJ=j;_svN=n;_svP=null;return true;}if(!z)return false;/* 불러오기 복원이 svMark한 내용도 실제 본문이 다르면 한 번 확정해 쓴다. */svDrop(n);}return false;}
 /* 목록 항목을 지금 본문 기준으로 고친다(판번호 r이 그대로일 때만). 본문이 없으면 항목을 뺀다 */
@@ -39924,7 +40001,7 @@ function fullCard(){ const ok=fullOk(), al=appAlone(); return `<section class="c
 if(typeof document!=='undefined'){ const fs=()=>{ document.querySelectorAll('[data-a="fullTg"]').forEach(b=>b.classList.toggle('on',fullOn())); }; document.addEventListener('fullscreenchange',fs); document.addEventListener('webkitfullscreenchange',fs); }
 function uiZ(){ return typeof document==='undefined'?1:(+document.documentElement.dataset.z||1); }
 function appZoom(){ if(typeof document==='undefined')return false; const r=document.documentElement,z=Math.min(innerWidth/1920,innerHeight/1080),v=z>1.05?Math.round(z*100)/100:1; if(uiZ()===v)return false; r.dataset.z=v; r.style.zoom=v>1?String(v):''; r.style.setProperty('--z',String(v)); return true; }
-function render(){const app=document.getElementById('app');try{uiSaveSync();}catch(e){}try{ if(G&&UI._msgDay!==G.day){ if(UI._msgDay!=null){ UI.deskMsg=null; UI.deskOk=null; UI.stamp=null; if(UI.trade){ UI.trade.msg=null; } /* 역제안 카드는 각자 유효 기한(7일)까지 남긴다(UI 리뷰 11-13) */ } UI._msgDay=G.day; } }catch(e){} /* 지난 날의 거래·영입 결과 안내는 날짜가 바뀌면 지운다(플레이 테스트 11-13: 1월 결과가 7월 화면에 남음) */try{spoilNews();}catch(e){}rememberReading(app);const _rv=new Set([...document.querySelectorAll('.rv-w>.rv,.rv-w>div')].map(e=>e.className.replace(/ ?still/,'')));try{ viewMemoReset(); }catch(e){} UI._rendering=(UI._rendering||0)+1;try{return render0();}finally{ if(UI._vmOwn&&UI._vmOwn===UI._rendering){ UI._vmOwn=0; try{ viewMemoOff(); }catch(e){} } UI._rendering--;try{ document.querySelectorAll('.rv-w>.rv,.rv-w>div').forEach(e=>{ if(_rv.has(e.className))e.classList.add('still'); }); }catch(e){} /* 이미 떠 있던 창은 다시 그려도 등장 효과를 되풀이하지 않는다(사용자 11-08: 첫 화면 팝업이 두 번 뜨듯 깜박임) */restoreReading(app);workspaceRefit();try{ fitPages(); }catch(e){}try{ guideMount(); }catch(e){}try{ homeStandFit(); }catch(e){}try{champSceneShow();}catch(e){} try{ if(dayTick._until>Date.now()){ const bt=document.querySelector('.fmtop .goset>button.continue,.top .goset>button.continue')||document.querySelector('.fmtop .goset>button:last-child,.top .goset>button:last-child'); if(bt){ bt.classList.add('fm-busy'); bt.style.setProperty('--fmdur',(dayTick._until-Date.now())+'ms'); } } }catch(e){}}} /* 날짜 넘김 중에 결과 창이 열려 다시 그려도 진행 막대 유지(화면 점검 11-08) */
+function render(){const app=document.getElementById('app');try{uiSaveSync();}catch(e){}try{ if(G&&UI._msgDay!==G.day){ if(UI._msgDay!=null){ UI.deskMsg=null; UI.deskOk=null; UI.stamp=null; if(UI.trade){ UI.trade.msg=null; } /* 역제안 카드는 각자 유효 기한(7일)까지 남긴다(UI 리뷰 11-13) */ } UI._msgDay=G.day; } }catch(e){} /* 지난 날의 거래·영입 결과 안내는 날짜가 바뀌면 지운다(플레이 테스트 11-13: 1월 결과가 7월 화면에 남음) */try{spoilNews();}catch(e){}rememberReading(app);const _rv=new Set([...document.querySelectorAll('.rv-w>.rv,.rv-w>div')].map(e=>e.className.replace(/ ?still/,'')));try{ viewMemoReset(); }catch(e){} UI._rendering=(UI._rendering||0)+1;try{return render0();}finally{ if(UI._vmOwn&&UI._vmOwn===UI._rendering){ UI._vmOwn=0; try{ viewMemoOff(); }catch(e){} } UI._rendering--;try{ document.querySelectorAll('.rv-w>.rv,.rv-w>div').forEach(e=>{ if(_rv.has(e.className))e.classList.add('still'); }); }catch(e){} /* 이미 떠 있던 창은 다시 그려도 등장 효과를 되풀이하지 않는다(사용자 11-08: 첫 화면 팝업이 두 번 뜨듯 깜박임) */restoreReading(app);workspaceRefit();try{ fitPages(); }catch(e){}try{ guideMount(); }catch(e){}try{ if(typeof accountGisMount==='function')accountGisMount(); }catch(e){}try{ homeStandFit(); }catch(e){}try{champSceneShow();}catch(e){} try{ if(dayTick._until>Date.now()){ const bt=document.querySelector('.fmtop .goset>button.continue,.top .goset>button.continue')||document.querySelector('.fmtop .goset>button:last-child,.top .goset>button:last-child'); if(bt){ bt.classList.add('fm-busy'); bt.style.setProperty('--fmdur',(dayTick._until-Date.now())+'ms'); } } }catch(e){}}} /* 날짜 넘김 중에 결과 창이 열려 다시 그려도 진행 막대 유지(화면 점검 11-08) */
 function render0(){appZoom();document.documentElement.classList.toggle('meeting-page-open',!!(G&&!UI.title&&UI.meet)); UI._rN=(UI._rN||0)+1;
   const app=$('#app');
   if(!G||UI.title){ setTeamVars(null); app.innerHTML=startScreen(); renderSheet(); return; }
@@ -40041,7 +40118,7 @@ function exportCard(noXf){ /* noXf: 설정 › 저장·기기는 기기 옮기�
   ${UI.expCode?`<textarea class="code" id="expCodeBox" readonly>${UI.expCode}</textarea><div class="row"><button class="btn" data-a="expCopy">코드 복사하기</button><span class="small muted">길이 ${Math.round(UI.expCode.length/1024)}KB · 복사해서 메모장·메신저 '나에게 보내기' 등에 보관하세요.</span></div>`:''}
   <textarea class="code" id="impCode" placeholder="내보낸 코드를 여기에 붙여 넣으세요"></textarea>
   <div class="row"><button class="btn" data-a="impPaste">붙여넣기</button><button class="btn" data-a="impCode">코드로 불러오기 (현재 슬롯에 덮어씀)</button></div>
-  ${UI.impMsg?`<div class="note">${esc(UI.impMsg)}</div>`:''}${SAVE_ERR?`<div class="note bad">${esc(SAVE_ERR)}</div>`:''}</section>`+(!noXf&&typeof cloudCard==='function'?cloudCard():'')+(!noXf&&typeof transferCard==='function'?transferCard():''); } /* 기기 옮기기(01c_transfer.js): 내보내기 카드 바로 아래, 설정 저장·처음 화면 불러오기 모두 */
+  ${UI.impMsg?`<div class="note">${esc(UI.impMsg)}</div>`:''}${SAVE_ERR?`<div class="note bad">${esc(SAVE_ERR)}</div>`:''}</section>`+(!noXf&&typeof accountCard==='function'?accountCard():'')+(!noXf&&typeof cloudCard==='function'?cloudCard():'')+(!noXf&&typeof transferCard==='function'?transferCard():''); } /* 기기 옮기기(01c_transfer.js): 내보내기 카드 바로 아래, 설정 저장·처음 화면 불러오기 모두 */
 /* 가져올 세이브 검사: 게임이 바로 읽는 필수 항목이 없으면 아무것도 바꾸기 전에 거절한다(검수 11-09: 시즌 기록·사용자 구단이 빠진 백업이 정상 세이브를 덮어씀) */
 function saveCalendarCheck(g){
   const y=g.year, year=d=>Number.isSafeInteger(d)?dobj(d).y:NaN, date=d=>year(d)===y;
@@ -40097,6 +40174,7 @@ async function saveCanLeave(source,key){
  UI.confLoad=null;return true;
 }
 async function importText(t,to,opt={}){
+ if(opt.valid&&!opt.valid())return false;
  let g=null;t=String(t||'').trim().replace(/^\uFEFF/,'');
  if(t[0]==='{'){try{g=JSON.parse(t);}catch(e){}}
  else for(const v of [t,t.replace(/[\r\n\t]/g,''),t.replace(/\s+/g,''),t.replace(/[\r\n\t]/g,'').replace(/ /g,'+')]){try{const j=LZString.decompressFromBase64(v);if(j){g=JSON.parse(j);break;}}catch(e){}}
@@ -40110,12 +40188,14 @@ async function importText(t,to,opt={}){
  let exp=opt.rev??(empty?revOf(m0,slot):SLOT_REV),expected=Object.prototype.hasOwnProperty.call(opt,'body')?opt.body:sbGet(slot);
  if(revOf(m0,slot)!==exp||Object.prototype.hasOwnProperty.call(opt,'body')&&sbGet(slot)!==expected)return fail(`슬롯 ${slot}이(가) 그사이 다시 저장돼 바꾸지 않았습니다. 다시 비교해 고르세요.`);
  /* 앞서 예약된 저장은 확정까지 기다린다. 그 저장이 올린 판번호만 같은 게임의 대상으로 이어받는다. */
- if(G&&!UI.title&&!m0.slots[source.slot]?.lock){const saved=await saveCurrentConfirmed();if(!saved&&!SAVE_CONFL)return fail(`지금 게임을 저장하지 못해 가져오지 않았습니다. ${SAVE_ERR||''}`.trim());if(!saveActionSame(source,false))return fail('저장을 기다리는 사이 슬롯(게임)이 바뀌어 가져오지 않았습니다. 다시 골라 주세요.');if(slot===source.slot&&saved){exp=SLOT_REV;expected=sbGet(slot);}}
+ if(G&&!UI.title&&!m0.slots[source.slot]?.lock){const saved=await saveCurrentConfirmed();if(opt.valid&&!opt.valid())return false;if(!saved&&!SAVE_CONFL)return fail(`지금 게임을 저장하지 못해 가져오지 않았습니다. ${SAVE_ERR||''}`.trim());if(!saveActionSame(source,false))return fail('저장을 기다리는 사이 슬롯(게임)이 바뀌어 가져오지 않았습니다. 다시 골라 주세요.');if(slot===source.slot&&saved){exp=SLOT_REV;expected=sbGet(slot);}}
  if(sbFlag(meta(),slot)&&!await sbRefresh([slot]))return fail(`슬롯 ${slot}의 최신 저장을 읽지 못해 가져오지 않았습니다.`);
+ if(opt.valid&&!opt.valid())return false;
  if(!saveActionSame(source,false))return fail('슬롯(게임)이 바뀌어 가져오지 않았습니다. 다시 골라 주세요.');
  let prepared;try{prepared=savePrepareGame(g);}catch(e){return fail('저장 데이터를 복원하지 못했습니다. 기존 게임은 유지했습니다.');}
  UI.impMsg='저장소에 기록하는 중입니다. 완료될 때까지 기다려 주세요.';render();const liveBeforeWrite=JSON.stringify(G);
- const ok=await writeSlotConfirmed(slot,prepared.data,prepared.info,exp,{replace:true,body:expected,activate:true});
+ const ok=await writeSlotConfirmed(slot,prepared.data,prepared.info,exp,{replace:true,body:expected,activate:true,...(opt.valid?{valid:opt.valid}:{})});
+ if(opt.valid&&!opt.valid())return false;
  if(!ok)return fail(`슬롯 ${slot}에 저장하지 못해 가져오지 않았습니다. 기존 세이브와 진행 중인 게임은 그대로입니다. ${SAVE_ERR||''}`.trim());
  if(source.g!==G||source.slot!==curSlot()||source.title!==!!UI.title||JSON.stringify(G)!==liveBeforeWrite){if(meta().active===slot&&curSlot()!==slot&&slotHas(curSlot()))setActive(curSlot());return fail(`슬롯 ${slot}에는 백업을 저장했지만 진행 중인 게임이 바뀌어 자동으로 열지 않았습니다. 저장 슬롯에서 직접 열어 주세요.`);}
  saveOpenGame(g,slot,meta());UI.tab='home';UI.readingOpen={};UI.readingScroll={};UI.impMsg='불러왔습니다.';render();return true;
@@ -40193,14 +40273,16 @@ function startScreen0(){ const st=UI.sstep||'main'; const m=meta(); const live=G
       <nav class="fb-menu" aria-label="시작 메뉴">
         ${canCont?`<button class="fb-button primary" data-a="tsCont"><b>이어하기</b><span>${tn?esc(tn):`슬롯 ${cs}`}${act&&(act.date||act.y)?` · ${esc(act.date||act.y+'년')}`:''}</span></button>`:''}
         <button class="fb-button ${canCont?'':'primary'}" data-a="tsGo" data-v="mode"><b>새 게임</b>${canCont?'':'<span>단장 취임 또는 창단 드래프트로 시작합니다</span>'}</button>
-        <button class="fb-button" data-a="tsGo" data-v="slots"><b>불러오기</b><span>저장은 이 기기에만 · 다른 기기는 기기 옮기기</span></button>${LADDER_ON?`<button class="fb-button" data-a="ladOpen"><b>단장 대전</b><span>같은 선수 풀로 구단을 만들어 다른 단장과 겨룹니다</span></button>`:''}
+        <button class="fb-button" data-a="tsGo" data-v="slots"><b>불러오기</b><span>이 기기 저장 · 클라우드 불러오기</span></button>${LADDER_ON?`<button class="fb-button" data-a="ladOpen"><b>단장 대전</b><span>같은 선수 풀로 구단을 만들어 다른 단장과 겨룹니다</span></button>`:''}
+        <button class="fb-button" data-a="accountOpen"><b>계정</b><span>Google 로그인 · 선택 사항</span></button>
         ${cupEventOn()?CUP_HOF_BTN:''}
         <button class="fb-button" data-a="tsGo" data-v="settings"><b>설정</b></button>
       </nav>${UI.slotMsg?`<div class="note">${esc(UI.slotMsg)}</div>`:''}
       ${inFrame()&&isIOS()?`<p class="small ts-warn">Safari에서는 설정의 '파일로 내보내기'로 가끔 백업해 두세요. <a href="${esc(location.href)}" target="_blank" rel="noopener">새 탭에서 열기</a></p>`:''}
       </div><div><footer class="fb-footer"><span>프런트야구 <i>v${GAME_VER}</i></span><button class="lnk" data-a="tsGo" data-v="patch">패치 노트</button><a class="lnk fb-cafe" href="${FEEDBACK_URL}" target="_blank" rel="noopener">${cafeMark(22)}<span>공식 카페</span></a></footer><p class="fb-legal">가상의 리그를 다룬 게임으로, KBO 및 실제 구단·선수와 관련이 없습니다.</p></div></main>`; }
   if(st==='cuphof')return `<div class="gut"><div class="wrap" style="max-width:760px">${back('main','처음 화면')}<h2 class="ts-h">프런트컵 명예의 전당</h2><section class="card"><p class="small muted">유저 대회 프런트컵의 역대 우승·준우승 팀과 로스터입니다. 참가하지 않았어도 볼 수 있습니다.</p>${cupHofBody()}</section></div></div>`;
-  if(st==='settings')return `<div class="gut"><div class="wrap" style="max-width:760px">${back('main','처음 화면')}<h2 class="ts-h">설정</h2><section class="card"><div class="row between"><h3 class="sec">화면 설명</h3><button class="btn" data-a="help">${helpOn()?'설명 접기':'설명 펼치기'}</button></div><p class="small muted">화면마다 기능 설명을 펼칠지 정합니다. 진행 방식과 구단 설정은 게임 안의 설정에서 바꿀 수 있습니다.</p></section>${fullCard()}${teleCard()}${achStartLine()}<section class="card">${foot}${creditsLine(true)}${cupAdminLink()}</section></div></div>`;
+  if(st==='account')return `<div class="gut"><div class="wrap" style="max-width:760px">${back('main','처음 화면')}${accountCard()}${cloudCard()}</div></div>`;
+  if(st==='settings')return `<div class="gut"><div class="wrap" style="max-width:760px">${back('main','처음 화면')}<h2 class="ts-h">설정</h2><section class="card"><div class="row between"><h3 class="sec">화면 설명</h3><button class="btn" data-a="help">${helpOn()?'설명 접기':'설명 펼치기'}</button></div><p class="small muted">화면마다 기능 설명을 펼칠지 정합니다. 진행 방식과 구단 설정은 게임 안의 설정에서 바꿀 수 있습니다.</p></section>${accountCard()}${fullCard()}${teleCard()}${achStartLine()}<section class="card">${foot}${creditsLine(true)}${cupAdminLink()}</section></div></div>`;
   if(st==='cupadmin')return `<div class="gut"><div class="wrap" style="max-width:1400px">${back('settings','설정')}${cupAdminView()}</div></div>`;
   if(st==='ladder')return ladScreen(); /* 단장 대전 구단 만들기(숨김 플래그 LADDER_ON) */
   if(st==='patch')return `<div class="gut"><div class="wrap" style="max-width:760px">${back('main','처음 화면')}${patchCard()}</div></div>`;
@@ -46313,7 +46395,7 @@ function clubBody(s){
       const scl=`<section class="card"><h2 class="sec">능력치 표기</h2><div class="chips">${[['100','100점 척도'],['2080','20-80 스카우트 척도']].map(([v,l])=>`<button data-a="ratScale" data-v="${v}" class="${((G.cfg&&G.cfg.scale)||'100')===v?'on':''}">${l}</button>`).join('')}</div><p class="small muted">20-80은 메이저리그 스카우트가 쓰는 척도입니다. 여기서는 KBO 1군 주전 평균을 50으로 맞춥니다. 60이면 리그 상위권, 70 이상은 리그 최정상급이고 위아래는 20과 80에서 멈춥니다. 표시만 바뀌고 실제 능력과 계산은 같습니다(100점 척도 63 = 20-80 ${50+51-DV_K}, 73 = ${50+58-DV_K}, 84 = ${50+65-DV_K}).</p></section>`;
       const ret=`<section class="card"><h2 class="sec">영구결번 기준</h2><div class="chips">${[[40,'WAR 40 · 8시즌'],[60,'WAR 60 · 10시즌'],[100,'WAR 100 · 10시즌']].map(([v,l])=>`<button data-a="retWar" data-v="${v}" class="${retWarT()===v?'on':''}">${l}</button>`).join('')}</div><p class="small muted">우리 구단에서 쌓은 WAR와 시즌 수가 기준을 넘는 선수가 은퇴하면 영구결번을 지정할 수 있습니다. 시즌 WAR는 리그 1위가 7~9 정도라, 100은 15년 내내 최상위급이어야 닿습니다.</p></section>`;
       const col=(h,c)=>c?`<div class="setc"><h3 class="set-g">${h}</h3>${c}</div>`:'', wrap=(cols,x,pre)=>`<div class="setx setp${x?' '+x:''} ws-own">${pre||''}${cols}</div>`;
-      if(g==='save')return wrap(col('저장 슬롯',slotsCard(false))+col('파일·코드로 옮기기',exportCard(true))+col('클라우드 · 기기 옮기기',(typeof cloudCard==='function'?cloudCard()||(xfAvail()&&CL.st==='off'?'<p class="small muted cl-off">클라우드 저장(여러 기기에서 같은 저장 이어 하기)은 준비 중입니다.</p>':''):'')+(transferCard()||'<section class="card"><p class="small muted">기기 옮기기는 웹판(게임 주소로 연 화면)에서만 쓸 수 있습니다. 파일로 내보내기를 써 주세요.</p></section>')));
+      if(g==='save')return wrap(col('저장 슬롯',slotsCard(false))+col('파일·코드로 옮기기',exportCard(true))+col('계정 · 클라우드',(typeof accountCard==='function'?accountCard():'')+(typeof cloudCard==='function'?cloudCard()||(xfAvail()&&CL.st==='off'?'<p class="small muted cl-off">클라우드 저장(여러 기기에서 같은 저장 이어 하기)은 준비 중입니다.</p>':''):'')+(transferCard()||'<section class="card"><p class="small muted">기기 옮기기는 웹판(게임 주소로 연 화면)에서만 쓸 수 있습니다. 파일로 내보내기를 써 주세요.</p></section>')));
       if(g==='uld')return wrap(col('자동 참가',typeof ulAutoCard==='function'?ulAutoCard():'')+col('닉네임',typeof ulNickCard==='function'?ulNickCard():'')+col('다시 등록·기록',typeof ulAutoNowCard==='function'?ulAutoNowCard():''),'setp-uld'); /* 설정 › 래더(구단주 11-18 래더 v4 §1) */
       if(g==='info'){ /* 정보: 카페·버전 | 패치 노트 | 대회 기록·크레딧·플레이 기록·관리자. 관리자 들어가는 길은 '설정 › 정보 › 관리자' 그대로(docs) */
         const pn=fmOn()?patchCard():`<section class="card"><details class="mfold"><summary>패치 노트</summary>${patchCard()}</details></section>`;
@@ -48400,9 +48482,15 @@ function xfAskHtml(k,m,empty,inGame){ const L=xfD(k.lDay), R=xfD(k.rDay), rep=!k
    - 다른 기기 연결: 연결된 기기에서 '기기 연결 코드'(8자리, 10분, 한 번) → 새 기기에서 입력 → 같은 플레이어의 새 토큰. 모든 기기를 잃을 때를 위한 '복구 코드'(24자리)는 만들 때 한 번만 보여 준다.
    - 서버에 R2가 없으면(503 not_configured)·정적 호스팅·file://이면 카드를 그리지 않는다(설정에는 '준비 중' 한 줄). 게임 진행·로컬 저장에는 영향이 없다 */
 const CL={st:'',probing:false,busy:false,upBusy:false,msg:'',bad:false,list:null,listAt:0,listBusy:false,link:null,rec:null,recHas:null,devs:null,ask:null,over:false,delAsk:'',unAsk:'',confl:{},toasted:{},upAt:0,upDay:null,waitUntil:0,typed:''};
-const CL_ON='fo-cloud-on', CL_BASE='fo-cloud-base', CL_MAGIC=[70,84,83,49]; /* 'FTS1' */
+const CL_ON='fo-cloud-on', CL_BASE='fo-cloud-base', CL_OWNER='fo-cloud-owner', CL_PENDING='fo-cloud-pending-player', CL_MAGIC=[70,84,83,49]; /* 'FTS1' */
 function clLs(k,v){ try{ if(v===undefined)return localStorage.getItem(k); if(v===null)localStorage.removeItem(k); else localStorage.setItem(k,v); }catch(e){} return null; }
-function clOn(){ return clLs(CL_ON)==='1'; }
+let CL_AUTH=null;
+function clAccountReset(choice){clLs(CL_PENDING,choice?ulNet().account().pid:null);clLs(CL_ON,null);clLs(CL_BASE,null);Object.assign(CL,{busy:false,upBusy:false,listBusy:false,list:null,listAt:0,devs:null,ask:null,confl:{},toasted:{},link:null,rec:null,recHas:null,delAsk:'',unAsk:'',upAt:0,upDay:null,waitUntil:0,choice:choice||false,msg:'',bad:false,typed:'',daily:null});}
+function clScope(){const a=ulNet().account();if(!CL_AUTH){CL_AUTH=a;if(a.pid&&clLs(CL_PENDING)===a.pid)CL.choice=true;if(clLs(CL_ON)==='1'&&!clLs(CL_OWNER)&&a.pid)clLs(CL_OWNER,a.pid);}else if(!ulNet().current(CL_AUTH)){const changed=CL_AUTH.pid!==a.pid;CL_AUTH=a;Object.assign(CL,{busy:false,upBusy:false,listBusy:false,list:null,devs:null,ask:null,confl:{},link:null,rec:null,recHas:null});if(changed||clLs(CL_OWNER)!==a.pid)clAccountReset(!!a.pid);}return a;}
+function clSame(a){clScope();return ulNet().current(a);}
+function clFresh(r){return !!r&&!r.stale&&(!r.account||clSame(r.account));}
+function clEnable(){const a=clScope();if(!a.pid)return false;clLs(CL_OWNER,a.pid);clLs(CL_PENDING,null);clLs(CL_ON,'1');CL.choice=false;return true;}
+function clOn(){const a=clScope();return clLs(CL_ON)==='1'&&!!a.pid&&clLs(CL_OWNER)===a.pid;}
 function clBase(){ try{ const b=JSON.parse(clLs(CL_BASE)||'{}'); return b&&typeof b==='object'&&!Array.isArray(b)?b:{}; }catch(e){ return {}; } }
 function clBaseSet(f){ const b=clBase(); f(b); clLs(CL_BASE,JSON.stringify(b)); }
 function clTok(){ try{ return localStorage.getItem(FrontOfficeCore.NET_TOKEN)||''; }catch(e){ return ''; } }
@@ -48417,20 +48505,20 @@ const CL_BAD_BODY='서버 응답을 읽지 못했습니다. 잠시 뒤 다시 �
 async function clBody(r){ let t=''; try{ t=await r.text(); }catch(e){ return {data:null,bad:true}; } if(!t||!t.trim())return {data:null,bad:true};
   try{ const d=JSON.parse(t); return d&&typeof d==='object'?{data:d,bad:false}:{data:null,bad:true}; }catch(e){ return {data:null,bad:true}; } }
 /* 요청: 던지지 않는다 → {ok,status,data,res,offline} */
-async function clReq(method,path,o){ o=o||{}; const h=Object.assign({},o.headers||{}), t=clTok(); if(t&&o.auth!==false)h.Authorization='Bearer '+t; if(o.json!=null)h['Content-Type']='application/json';
-  let r=null,data=null; try{ r=await fetch('/api/v1'+path,{method,headers:h,body:o.json!=null?JSON.stringify(o.json):o.body,cache:'no-store',credentials:'same-origin'}); }catch(e){ return {ok:false,status:0,offline:true}; }
-  if(o.raw&&r.ok)return {ok:true,status:r.status,res:r}; const b=await clBody(r); data=b.data; if(b.bad&&!r.ok&&!data)data={message:CL_BAD_BODY}; if(r.status===503&&data&&data.error==='not_configured')CL.st='off'; return {ok:r.ok,status:r.status,data,res:r}; }
+async function clReq(method,path,o){ o=o||{}; const account=o.account||clScope(),bound=o.auth!==false||o.bound;if(bound&&!clSame(account))return {ok:false,status:0,stale:true}; const h=Object.assign({},o.headers||{}), t=account.token; if(t&&o.auth!==false)h.Authorization='Bearer '+t; if(o.json!=null)h['Content-Type']='application/json';
+  let r=null,data=null; try{ r=await fetch('/api/v1'+path,{method,headers:h,body:o.json!=null?JSON.stringify(o.json):o.body,cache:'no-store',credentials:'same-origin'}); }catch(e){return bound&&!clSame(account)?{ok:false,status:0,stale:true}:{ok:false,status:0,offline:true,account:bound?account:null}; }
+  if(bound&&!clSame(account))return {ok:false,status:0,stale:true};if(o.raw&&r.ok)return {ok:true,status:r.status,res:r,account}; const b=await clBody(r);if(bound&&!clSame(account))return {ok:false,status:0,stale:true}; data=b.data; if(b.bad&&!r.ok&&!data)data={message:CL_BAD_BODY}; if(r.status===503&&data&&data.error==='not_configured')CL.st='off'; return {ok:r.ok,status:r.status,data,res:r,account:bound?account:null}; }
 function clProbe(){ if(CL.st||CL.probing||!xfAvail())return; CL.probing=true;
   clReq('GET','/cloud',{auth:false}).then(r=>{ CL.st=r.ok&&r.data&&r.data.ok?'ok':'off'; },()=>{ CL.st='off'; }).then(()=>{ CL.probing=false; if(CL.st==='ok'&&clOn()&&clTok())clList(true); try{ render(); }catch(e){} }); }
 /* 익명 플레이어(래더와 같은 것). 없으면 조용히 만든다 */
 async function clPlayer(){ const N=ulNet(); if(N.signedIn())return true; let nick='단장'+(1000+Math.floor(Math.random()*9000)); try{ if(G&&typeof ulNick==='function')nick=ulNick(); }catch(e){}
   let r=await N.ensurePlayer(nick,G&&G.wid?{wid:G.wid}:{}); if(!r.ok&&r.status===400)r=await N.ensurePlayer('단장'+(1000+Math.floor(Math.random()*9000))); return !!r.ok; }
 /* 토큰이 서버에서 사라짐(연결 끊김·서버 기록 지우기): 이 기기 클라우드 저장을 끈다. 플레이어를 새로 만들지 않는다(다른 기기의 코드로 다시 연결하게) */
-function clAuthLost(){ try{ ulNet().forget(); }catch(e){} clLs(CL_ON,null); clLs(CL_BASE,null); CL.list=null; CL.devs=null; CL.ask=null; CL.confl={};
+function clAuthLost(account){ if(account&&!clSame(account))return; try{ ulNet().forget(); }catch(e){} clLs(CL_ON,null); clLs(CL_BASE,null); CL.list=null; CL.devs=null; CL.ask=null; CL.confl={};
   clSay('이 기기의 클라우드 연결이 끊겼습니다(다른 기기에서 연결을 끊었거나 서버 기록을 지웠습니다). 이 기기 저장은 그대로입니다. 다시 쓰려면 연결된 기기에서 기기 연결 코드를 만들어 넣거나 클라우드 저장을 다시 켜세요.',true); }
 /* 서버 기록 지우기(래더) 뒤: 클라우드 저장도 서버에서 지워졌으니 이 기기 설정을 끈다 */
 function clForgetAll(){ clLs(CL_ON,null); clLs(CL_BASE,null); Object.assign(CL,{list:null,devs:null,ask:null,confl:{},link:null,rec:null,recHas:null}); }
-async function clList(quiet){ if(CL.listBusy||!clTok())return; CL.listBusy=true; const r=await clReq('GET','/saves'); CL.listBusy=false;
+async function clList(quiet){ if(CL.listBusy||!clTok())return; CL.listBusy=true; const r=await clReq('GET','/saves');if(!clFresh(r))return; CL.listBusy=false;
   if(r.ok&&r.data){ CL.list=r.data.slots||[]; CL.listAt=Date.now(); CL.daily=r.data.daily||null; clCheckNewer(); }
   else if(r.status===401)clAuthLost(); else if(!quiet)clSay(r.offline?'서버에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.':(r.data&&r.data.message)||'클라우드 목록을 받지 못했습니다.',true);
   try{ render(); }catch(e){} }
@@ -48442,7 +48530,7 @@ function clToast(wid){ if(CL.toasted[wid])return; CL.toasted[wid]=1; try{ toast(
 function clBytes(body){ let u; if(body[0]===ZMK)u=unz15(body); else { const txt=body[0]==='{'?body:LZString.decompressFromUTF16(body); u=fflate.deflateSync(new TextEncoder().encode(txt),{level:6}); }
   const out=new Uint8Array(u.length+4); out.set(CL_MAGIC,0); out.set(u,4); return out; }
 /* 올리기. force: 날짜·시간 조건 없이(직접·떠날 때). opt.over: 사용자가 본 서버 판번호로 덮기(고른 뒤에만) → 'ok'|'same'|'conflict'|'' */
-async function clUpload(force,opt){ opt=opt||{}; if(CL.upBusy||!G||UI.title||!clOn()||CL.st!=='ok'||!clTok())return ''; if(typeof SAVE_CONFL!=='undefined'&&SAVE_CONFL)return '';
+async function clUpload(force,opt){const scope=clScope(); opt=opt||{}; if(CL.upBusy||!G||UI.title||!clOn()||CL.st!=='ok'||!clTok())return ''; if(typeof SAVE_CONFL!=='undefined'&&SAVE_CONFL)return '';
   if(Date.now()<CL.waitUntil&&!opt.manual)return ''; if(!G.wid){ try{ cupWid(); saveNow(); }catch(e){ return ''; } }
   const wid=G.wid, n=curSlot(), m=meta(), s=m.slots[n]; if(!s||savePend())return '';
   if(CL.confl[wid]&&opt.over==null)return 'conflict';
@@ -48453,7 +48541,7 @@ async function clUpload(force,opt){ opt=opt||{}; if(CL.upBusy||!G||UI.title||!cl
   const base=opt.over!=null?opt.over:line?b.rev:0, ver=String(typeof GAME_VER!=='undefined'?GAME_VER:'').replace(/[^\w.-]/g,'').slice(0,24);
   const h={'Content-Type':'application/octet-stream','X-Save-Wid':wid,'X-Save-Day':String(s.day==null?G.day:s.day),'X-Save-Date':encodeURIComponent(s.date||''),'X-Save-Team':encodeURIComponent(s.name||''),'X-Save-At':String(s.at||Date.now())};
   if(ver)h['X-Save-Ver']=ver; if(base>0)h['If-Match']=`"${base}"`; else h['If-None-Match']='*';
-  CL.upBusy=true; if(opt.manual)clSay('클라우드에 올리는 중입니다.'); const r=await clReq('PUT','/saves/'+wid,{body:bytes,headers:h}); CL.upBusy=false;
+  CL.upBusy=true; if(opt.manual)clSay('클라우드에 올리는 중입니다.'); const r=await clReq('PUT','/saves/'+wid,{body:bytes,headers:h,account:scope});if(!clFresh(r))return ''; CL.upBusy=false;
   if(r.ok&&r.data){ clBaseSet(B=>{ B[wid]={rev:r.data.rev,lrev,n,day:s.day,at:Date.now()}; }); delete CL.confl[wid]; CL.toasted[wid]=0; CL.upAt=Date.now(); CL.upDay=s.day; CL.ask=null; CL.over=false;
     if(CL.list){ const it={slot:wid,rev:r.data.rev,wid,day:s.day,date:s.date||'',team:s.name||'',device_name:clDevName(),updated:r.data.updated,saved_at:s.at,bytes:r.data.bytes}; const i=CL.list.findIndex(x=>x.slot===wid); if(i>=0)CL.list[i]=Object.assign({},CL.list[i],it); else CL.list.unshift(it); }
     if(opt.manual||opt.over!=null)clSay(`클라우드에 저장했습니다(${xfD(s.day)}).`); else try{ render(); }catch(e){} return 'ok'; }
@@ -48468,13 +48556,13 @@ async function clUpload(force,opt){ opt=opt||{}; if(CL.upBusy||!G||UI.title||!cl
 function clLocal(wid){ const m=meta(); let n=G&&G.wid===wid&&!UI.title?curSlot():null; if(n==null||!(m.slots[n]&&m.slots[n].wid===wid)){ const hit=SLOT_IDS.filter(k=>slotHas(k)&&m.slots[k]&&m.slots[k].wid===wid).sort((a,b)=>(m.slots[b].day||0)-(m.slots[a].day||0)); n=hit[0]??null; }
   if(n==null)return null; const s=m.slots[n]; return {slot:n,lrev:revOf(m,n),lDay:s.day,lAt:s.at,lName:s.name||'',lock:!!s.lock}; }
 function clAskFor(wid,c){ const l=clLocal(wid); if(!l||!c)return null; return Object.assign({wid,c,newer:Number.isFinite(c.day)&&Number.isFinite(l.lDay)?c.day>l.lDay:false,older:Number.isFinite(c.day)&&Number.isFinite(l.lDay)?l.lDay<c.day:false},l); }
-async function clDownload(wid){ const r=await clReq('GET','/saves/'+encodeURIComponent(wid),{raw:true});
+async function clDownload(wid){ const r=await clReq('GET','/saves/'+encodeURIComponent(wid),{raw:true});if(!clFresh(r))return null;
   if(!r.ok){ if(r.status===401){ clAuthLost(); return null; } let d=r.data; if(!d&&r.res)d=(await clBody(r.res)).data; clSay(r.offline?'서버에 연결하지 못했습니다.':(d&&d.message)||'클라우드 저장을 받지 못했습니다.',true); return null; }
-  try{ const u=new Uint8Array(await r.res.arrayBuffer()); if(CL_MAGIC.some((x,i)=>u[i]!==x))throw 0; const txt=new TextDecoder().decode(fflate.inflateSync(u.subarray(4))); return {txt,rev:+r.res.headers.get('X-Save-Rev')||0}; }
-  catch(e){ clSay('클라우드 저장을 읽지 못했습니다. 새 버전에서 저장한 기록이면 새로고침해 업데이트한 뒤 다시 받아 주세요.',true); return null; } }
+  try{ const u=new Uint8Array(await r.res.arrayBuffer());if(!clSame(r.account))return null; if(CL_MAGIC.some((x,i)=>u[i]!==x))throw 0; const txt=new TextDecoder().decode(fflate.inflateSync(u.subarray(4))); return {txt,rev:+r.res.headers.get('X-Save-Rev')||0,account:r.account}; }
+  catch(e){if(!clSame(r.account))return null; clSay('클라우드 저장을 읽지 못했습니다. 새 버전에서 저장한 기록이면 새로고침해 업데이트한 뒤 다시 받아 주세요.',true); return null; } }
 /* 받은 저장 넣기: how 'rep' = 같은 게임 슬롯을 바꾸기(고른 뒤에만), 'empty' = 빈 슬롯. importText가 검사(saveCheck)·판번호 확인·저장을 한다 */
-function clApply(d,wid,how,k){ const g0=G; UI.impMsg=''; importText(d.txt,null,how==='rep'?{slot:k.slot,rev:k.lrev}:{empty:true});
-  if(G!==g0&&!UI.title){ const n=curSlot(), m=meta(); clBaseSet(B=>{ B[wid]={rev:d.rev,lrev:revOf(m,n),n,day:G.day,at:Date.now()}; }); delete CL.confl[wid]; CL.toasted[wid]=0; CL.ask=null; CL.over=false; CL.upDay=G.day; CL.upAt=Date.now();
+async function clApply(d,wid,how,k){if(!d||d.account&&!clSame(d.account))return false; const g0=G; UI.impMsg='';const applied=await importText(d.txt,null,{...(how==='rep'?{slot:k.slot,rev:k.lrev}:{empty:true}),valid:()=>!d.account||clSame(d.account)});if(!applied||d.account&&!clSame(d.account))return false;
+  if(G!==g0&&!UI.title){if(CL.choice)clEnable(); const n=curSlot(), m=meta(); clBaseSet(B=>{ B[wid]={rev:d.rev,lrev:revOf(m,n),n,day:G.day,at:Date.now()}; }); delete CL.confl[wid]; CL.toasted[wid]=0; CL.ask=null; CL.over=false; CL.upDay=G.day; CL.upAt=Date.now();
     CL.msg=''; try{ toast(`클라우드 저장(${xfD(G.day)})을 슬롯 ${n}에 받았습니다. 이어하기도 이 슬롯을 엽니다.`); }catch(e){} return true; }
   clSay(UI.impMsg||'받은 저장을 넣지 못했습니다.',true); return false; }
 function clDevLine(c){ return `${esc(c.device_name||'다른 기기')} · ${xfT(c.updated)} 저장`; }
@@ -48490,12 +48578,12 @@ function cloudCard(){ if(!xfAvail())return ''; clProbe(); if(CL.st!=='ok')return
   if(on&&!CL.list&&!CL.listBusy&&Date.now()-CL.listAt>60e3){ CL.listAt=Date.now(); clList(true); }
   const msg=CL.msg?`<div class="note${CL.bad?' bad':''}">${esc(CL.msg)}</div>`:'';
   const join=`<h3 class="small cl-h"><b>다른 기기와 연결하기</b></h3><div class="row"><input type="text" id="clIn" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="연결 코드 XXXX-XXXX 또는 복구 코드" value="${esc(CL.typed||'')}" aria-label="기기 연결 코드 또는 복구 코드" style="flex:1 1 12em;min-width:0;text-transform:uppercase"><button class="btn" data-a="clJoin"${CL.busy?' disabled':''}>연결</button></div><div class="small muted cl-t">이미 클라우드 저장을 쓰는 기기의 설정 › 저장에서 '기기 연결 코드 만들기'를 누르고 그 코드를 넣으세요.</div>`;
-  if(!on)return `<section class="card cld"><h2 class="sec">클라우드 저장</h2><div class="small muted cl-t">켜면 이 기기의 게임 저장을 게임 서버(Cloudflare)에 올려, 연결한 다른 기기에서 이어 할 수 있습니다. 가입은 필요 없습니다. 켜지 않으면 지금처럼 이 기기에만 저장합니다.</div>
+  if(!on&&!CL.choice)return `<section class="card cld"><h2 class="sec">클라우드 저장</h2><div class="small muted cl-t">켜면 이 기기의 게임 저장을 게임 서버(Cloudflare)에 올려, 연결한 다른 기기에서 이어 할 수 있습니다. 가입은 필요 없습니다. 켜지 않으면 지금처럼 이 기기에만 저장합니다.</div>
     <div class="small muted cl-t">올리는 것: 저장 본문(단장 이름·메모 포함), 게임 날짜·구단 이름·세계 번호, 기기 이름(예: ${esc(clDevName())}), 올린 시각. 끄거나 지우면 더 올리지 않습니다.</div>
     <div class="row"><button class="btn primary" data-a="clOn"${CL.busy?' disabled':''}>클라우드 저장 켜기</button></div>${join}${msg}</section>`;
   const L=CL.list||[], B=clBase(), wid=inGame?G.wid:null, k=CL.ask&&CL.ask.c?CL.ask:null;
   const cur=wid&&L.find(x=>x.slot===wid), b=wid&&B[wid], cf=wid&&CL.confl[wid];
-  const stat=inGame?`<div class="small cl-t cl-stat">${cf?'<b class="bad">다른 기기가 이 게임을 더 최근에 저장해 이 기기 진행은 클라우드에 올리지 않고 있습니다.</b>':cur&&b&&b.n===curSlot()?`이 게임 클라우드 마지막 저장: <b>${xfD(cur.day)}</b> · ${xfT(cur.updated)}`:cur?'이 게임이 클라우드에 있지만 이 기기 슬롯과 아직 맞추지 않았습니다.':'이 게임은 아직 클라우드에 없습니다.'}</div>
+  const stat=CL.choice?'':inGame?`<div class="small cl-t cl-stat">${cf?'<b class="bad">다른 기기가 이 게임을 더 최근에 저장해 이 기기 진행은 클라우드에 올리지 않고 있습니다.</b>':cur&&b&&b.n===curSlot()?`이 게임 클라우드 마지막 저장: <b>${xfD(cur.day)}</b> · ${xfT(cur.updated)}`:cur?'이 게임이 클라우드에 있지만 이 기기 슬롯과 아직 맞추지 않았습니다.':'이 게임은 아직 클라우드에 없습니다.'}</div>
     ${cf&&!k?`<div class="row"><button class="btn primary" data-a="clAsk" data-v="${esc(wid)}">어느 쪽으로 이어 할지 고르기</button></div>`:''}<div class="row"><button class="btn${cf?'':' primary'}" data-a="clUp"${CL.upBusy||cf?' disabled':''}>지금 클라우드에 저장</button><button class="btn" data-a="clList"${CL.listBusy?' disabled':''}>목록 새로 보기</button></div>`:`<div class="row"><button class="btn" data-a="clList"${CL.listBusy?' disabled':''}>목록 새로 보기</button></div>`;
   const rows=L.map(c=>{ const l=clLocal(c.slot), bb=B[c.slot], mine=inGame&&c.slot===wid, newer=l&&bb&&bb.n===l.slot&&c.rev>bb.rev;
     return `<div class="slot cl-slot${mine?' on':''}" data-slot="${esc(c.slot)}"><div><b>${esc(c.team||'구단')}</b> · ${xfD(c.day)}${mine?' · 진행 중':''}<div class="small muted">${clDevLine(c)}${newer?' · <b>클라우드가 더 최근</b>':l?'':' · 이 기기에 없음'}</div></div>
@@ -48505,59 +48593,59 @@ function cloudCard(){ if(!xfAvail())return ''; clProbe(); if(CL.st!=='ok')return
   const rec=CL.rec?`<div class="note warn cl-rec-box"><b>복구 코드(지금 한 번만 보입니다)</b><div class="cl-rec" style="font:700 17px/1.4 var(--f-num,monospace);letter-spacing:.06em;overflow-wrap:anywhere;margin:4px 0">${clFmt(CL.rec)}</div><span class="small">연결된 기기를 모두 잃었을 때 이 코드로 클라우드 저장에 다시 연결합니다. 종이·메모 앱 등 안전한 곳에 적어 두세요. 서버에는 이 코드의 해시만 남아 다시 보여 줄 수 없습니다.</span><div class="row"><button class="btn" data-a="clCopy" data-v="rec">복사</button><button class="btn primary" data-a="clRecDone">적어 두었습니다</button></div></div>`
     :`<div class="small muted cl-t">${CL.recHas?'복구 코드를 만들어 두었습니다. 잃어버렸으면 새로 만드세요(예전 코드는 쓸 수 없게 됩니다).':'기기를 모두 잃을 때를 대비해 복구 코드를 만들어 두세요.'}</div><div class="row"><button class="btn" data-a="clRec"${CL.busy?' disabled':''}>${CL.recHas?'복구 코드 새로 만들기':'복구 코드 만들기'}</button></div>`;
   const devs=CL.devs?`<div class="cl-devs">${CL.devs.map(d=>`<div class="slot"><div><b>${esc(d.name||(d.platform==='android'?'안드로이드':d.platform==='steam'?'스팀':'웹'))}</b>${d.current?' · 이 기기':''}<div class="small muted">마지막 사용 ${xfT(d.last_seen)}</div></div><div class="row"><button class="btn small${CL.unAsk===d.id?' danger':''}" data-a="clUnlink" data-v="${esc(d.id)}">${CL.unAsk===d.id?'한 번 더 눌러 연결 끊기':'연결 끊기'}</button></div></div>`).join('')}</div>`:`<div class="row"><button class="btn small" data-a="clDevs">연결된 기기 보기</button></div>`;
-  return `<section class="card cld"><h2 class="sec">클라우드 저장 <span class="small muted" style="margin-left:6px;font-weight:400">켜짐</span></h2>${k?clAskHtml(k):''}${stat}${msg}${list}
+  return `<section class="card cld"><h2 class="sec">클라우드 저장 <span class="small muted" style="margin-left:6px;font-weight:400">${on?'켜짐':'자동 저장 꺼짐'}</span></h2>${CL.choice?'<div class="row"><button class="btn" data-a="clChoice" data-v="local">이 기기 저장 올리기</button><button class="btn" data-a="clChoice" data-v="cloud">클라우드 저장 고르기</button></div>':''}${k?clAskHtml(k):''}${stat}${msg}${list}
     <h3 class="small cl-h"><b>다른 기기 연결</b></h3>${link}${rec}${devs}${join}
     <div class="small muted cl-t">진행 중에는 게임 날짜가 바뀌고 10분이 지났을 때와 탭을 떠날 때 올립니다. 휴대폰은 탭을 닫을 때 마지막 몇 분이 빠질 수 있으니 기기를 옮기기 전에 '지금 클라우드에 저장'을 눌러 주세요.</div>
     <div class="row"><button class="btn small" data-a="clOff">이 기기에서 클라우드 저장 끄기</button></div></section>`; }
 Object.assign(A,{
-  async clOn(){ if(CL.busy)return; CL.busy=true; clSay('클라우드 저장을 켜는 중입니다.');
-    const ok=await clPlayer(); if(!ok){ CL.busy=false; return clSay('서버에 연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요.',true); }
-    await clReq('PUT','/player/devices/me',{json:{name:clDevName()}}); clLs(CL_ON,'1'); CL.busy=false; CL.msg=''; await clList(true);
+  async clOn(){ if(CL.busy)return;const initial=clScope(),had=!!initial.pid; CL.busy=true; clSay('클라우드 저장을 켜는 중입니다.');
+    const ok=await clPlayer();if(had&&!clSame(initial))return;if(!ok){ CL.busy=false; return clSay('서버에 연결하지 못했습니다. 잠시 뒤 다시 시도해 주세요.',true); }
+    const scope=clScope(),device=await clReq('PUT','/player/devices/me',{json:{name:clDevName()}});if(!clFresh(device)||!clSame(scope))return;if(!device.ok){CL.busy=false;return clSay('기기 연결을 확인하지 못했습니다.',true);}clEnable(); CL.busy=false; CL.msg=''; await clList(true);if(!clSame(scope))return;
     if(G&&!UI.title){ try{ if(!G.wid){ cupWid(); saveNow(); } }catch(e){} const c=CL.list&&CL.list.find(x=>x.slot===G.wid);
       if(c){ CL.confl[G.wid]=c; CL.ask=clAskFor(G.wid,c); return clSay('클라우드에 이 게임의 다른 저장이 있습니다. 어느 쪽으로 이어 할지 골라 주세요.'); }
       try{ saveNow(); }catch(e){} const r=await clUpload(true,{manual:true}); if(r==='ok')return clSay(`클라우드 저장을 켰습니다. 지금 게임(${xfD(G.day)})을 올렸습니다.`); return; }
     clSay('클라우드 저장을 켰습니다. 게임을 열면 그 게임을 올립니다.'); },
-  clOff(){ clLs(CL_ON,null); CL.ask=null; CL.link=null; CL.rec=null; clSay('이 기기에서 클라우드 저장을 껐습니다. 이미 올린 저장은 클라우드에 남고, 다른 기기에서는 그대로 받을 수 있습니다.'); },
+  clChoice(v){if(v==='local')return A.clOn();CL.choice='cloud';clList(false);render();},
+  clOff(){ CL.choice=false;clLs(CL_PENDING,null);clLs(CL_ON,null); CL.ask=null; CL.link=null; CL.rec=null; clSay('이 기기에서 클라우드 저장을 껐습니다. 이미 올린 저장은 클라우드에 남고, 다른 기기에서는 그대로 받을 수 있습니다.'); },
   async clUp(){ if(!G)return; try{ saveNow(); }catch(e){} if(savePend()){ return clSay('이 기기 저장이 아직 끝나지 않았습니다. 잠시 뒤 다시 눌러 주세요.',true); }
     const r=await clUpload(true,{manual:true}); if(r==='same')clSay('클라우드 저장이 이미 최신입니다.'); },
   clList(){ CL.msg=''; clList(false); },
   clAsk(v){ const c=CL.confl[v]||(CL.list||[]).find(x=>x.slot===v); CL.ask=c?clAskFor(v,c):null; CL.over=false; render(); },
   async clGet(v){ if(CL.busy)return; const c=(CL.list||[]).find(x=>x.slot===v); if(!c)return; const l=clLocal(v), b=clBase()[v];
     if(l){ const same=b&&b.n===l.slot&&b.lrev===l.lrev; if(!same||!(c.rev>(b?b.rev:0))){ CL.ask=clAskFor(v,c); CL.over=false; return clSay(''); } } /* 이 기기 진행이 맞춘 뒤 바뀌지 않았고 클라우드가 더 새것이면 바로 바꾼다. 아니면 묻는다 */
-    CL.busy=true; clSay('클라우드 저장을 받는 중입니다.'); try{ if(G)saveFlush(); }catch(e){} const d=await clDownload(v); CL.busy=false; if(!d)return;
-    const l2=clLocal(v); clApply(d,v,l2?'rep':'empty',l2); render(); },
+    CL.busy=true; clSay('클라우드 저장을 받는 중입니다.'); try{ if(G)saveFlush(); }catch(e){} const scope=clScope(),d=await clDownload(v);if(!clSame(scope))return;if(!d){CL.busy=false;return;}
+    const l2=clLocal(v);await clApply(d,v,l2?'rep':'empty',l2);if(clSame(scope)){CL.busy=false;render();} },
   async clUse(v){ const k=CL.ask; if(!k||CL.busy)return;
     if(v==='later'){ CL.ask=null; CL.over=false; return clSay(''); }
     if(v==='local'){ if(k.newer&&!CL.over){ CL.over=true; return render(); } CL.over=false;
       if(!G||UI.title||G.wid!==k.wid||curSlot()!==k.slot)return clSay(`먼저 슬롯 ${k.slot}을(를) 열고 다시 골라 주세요(처음 화면 › 불러오기).`,true);
-      try{ saveNow(); }catch(e){} delete CL.confl[k.wid]; const r=await clUpload(true,{manual:true,over:k.c.rev}); if(r!=='ok'&&!CL.confl[k.wid])CL.confl[k.wid]=k.c; return; }
-    CL.busy=true; clSay('클라우드 저장을 받는 중입니다.'); try{ if(G)saveFlush(); }catch(e){} const d=await clDownload(k.wid); CL.busy=false; if(!d)return;
-    if(v==='cloud'){ const l=clLocal(k.wid); if(!l||l.slot!==k.slot){ CL.ask=null; return clSay('같은 게임 슬롯이 바뀌었습니다. 목록에서 다시 받아 주세요.',true); } clApply(d,k.wid,'rep',l); }
-    else if(v==='new')clApply(d,k.wid,'empty',null);
-    render(); },
+      try{ saveNow(); }catch(e){} delete CL.confl[k.wid]; const scope=clScope(),r=await clUpload(true,{manual:true,over:k.c.rev});if(!clSame(scope))return; if(r!=='ok'&&!CL.confl[k.wid])CL.confl[k.wid]=k.c; return; }
+    CL.busy=true; clSay('클라우드 저장을 받는 중입니다.'); try{ if(G)saveFlush(); }catch(e){} const scope=clScope(),d=await clDownload(k.wid);if(!clSame(scope))return;if(!d){CL.busy=false;return;}
+    if(v==='cloud'){ const l=clLocal(k.wid); if(!l||l.slot!==k.slot){CL.busy=false; CL.ask=null; return clSay('같은 게임 슬롯이 바뀌었습니다. 목록에서 다시 받아 주세요.',true); } await clApply(d,k.wid,'rep',l); }
+    else if(v==='new')await clApply(d,k.wid,'empty',null);
+    if(clSame(scope)){CL.busy=false;render();} },
   async clDel(v){ const c=(CL.list||[]).find(x=>x.slot===v); if(!c)return; if(CL.delAsk!==v){ CL.delAsk=v; return render(); } CL.delAsk='';
-    const r=await clReq('DELETE','/saves/'+encodeURIComponent(v),{headers:{'If-Match':`"${c.rev}"`}});
+    const r=await clReq('DELETE','/saves/'+encodeURIComponent(v),{headers:{'If-Match':`"${c.rev}"`}});if(!clFresh(r))return;
     if(r.ok){ CL.list=CL.list.filter(x=>x.slot!==v); clBaseSet(B=>{ delete B[v]; }); delete CL.confl[v]; if(CL.ask&&CL.ask.wid===v)CL.ask=null; return clSay('클라우드에서 지웠습니다. 이 기기 저장은 그대로입니다.'); }
     if(r.status===409){ await clList(true); return clSay('그사이 다른 기기가 이 슬롯을 다시 저장해 지우지 않았습니다. 목록을 확인해 주세요.',true); }
     if(r.status===401)return clAuthLost(); clSay((r.data&&r.data.message)||'지우지 못했습니다.',true); },
-  async clLink(){ if(CL.busy)return; CL.busy=true; const r=await clReq('POST','/player/link-code'); CL.busy=false;
+  async clLink(){ if(CL.busy)return; CL.busy=true; const r=await clReq('POST','/player/link-code');if(!clFresh(r))return; CL.busy=false;
     if(r.ok&&r.data&&r.data.code){ CL.link={code:r.data.code,exp:r.data.expiresAt||Date.now()+600e3}; setTimeout(()=>{ try{ render(); }catch(e){} },600e3+500); return clSay(''); }
     if(r.status===401)return clAuthLost(); clSay((r.data&&r.data.message)||'코드를 만들지 못했습니다.',true); },
-  async clRec(){ if(CL.busy)return; CL.busy=true; const r=await clReq('POST','/player/recovery'); CL.busy=false;
+  async clRec(){ if(CL.busy)return; CL.busy=true; const r=await clReq('POST','/player/recovery');if(!clFresh(r))return; CL.busy=false;
     if(r.ok&&r.data&&r.data.code){ CL.rec=r.data.code; CL.recHas=true; return clSay(''); }
     if(r.status===401)return clAuthLost(); clSay((r.data&&r.data.message)||'복구 코드를 만들지 못했습니다.',true); },
   clRecDone(){ CL.rec=null; clSay('복구 코드를 닫았습니다. 다시 보여 줄 수 없으니 적어 둔 코드를 잘 보관하세요.'); },
   async clCopy(v){ const c=v==='rec'?CL.rec&&clFmt(CL.rec):CL.link&&clFmt(CL.link.code); if(!c)return; let ok=false; try{ await navigator.clipboard.writeText(c); ok=true; }catch(e){} toast(ok?'코드를 복사했습니다.':`복사가 막혀 있습니다. ${c}를 직접 적어 두세요.`); },
-  async clDevs(){ const r=await clReq('GET','/player/devices'); if(r.ok&&r.data){ CL.devs=r.data.devices||[]; const g=await clReq('GET','/player/recovery'); if(g.ok&&g.data)CL.recHas=!!g.data.has; return render(); } if(r.status===401)return clAuthLost(); clSay((r.data&&r.data.message)||'기기 목록을 받지 못했습니다.',true); },
-  async clUnlink(v){ if(CL.unAsk!==v){ CL.unAsk=v; return render(); } CL.unAsk=''; const r=await clReq('DELETE','/player/devices/'+encodeURIComponent(v));
+  async clDevs(){ const r=await clReq('GET','/player/devices');if(!clFresh(r))return; if(r.ok&&r.data){ CL.devs=r.data.devices||[]; const g=await clReq('GET','/player/recovery');if(!clFresh(g))return; if(g.ok&&g.data)CL.recHas=!!g.data.has; return render(); } if(r.status===401)return clAuthLost(); clSay((r.data&&r.data.message)||'기기 목록을 받지 못했습니다.',true); },
+  async clUnlink(v){ if(CL.unAsk!==v){ CL.unAsk=v; return render(); } CL.unAsk=''; const r=await clReq('DELETE','/player/devices/'+encodeURIComponent(v));if(!clFresh(r))return;
     if(r.ok){ if(r.data&&r.data.current){ clAuthLost(); return clSay('이 기기의 연결을 끊었습니다. 이 기기 저장은 그대로입니다.'); } CL.devs=(CL.devs||[]).filter(d=>d.id!==v); return clSay('그 기기의 연결을 끊었습니다. 그 기기는 더 이상 클라우드 저장에 닿지 않습니다.'); }
     if(r.status===401)return clAuthLost(); clSay((r.data&&r.data.message)||'연결을 끊지 못했습니다.',true); },
   async clJoin(){ if(CL.busy)return; const el=document.getElementById('clIn'), raw=String(el?el.value:'').trim(); CL.typed=raw.slice(0,40); const c=raw.toUpperCase().replace(/[\s-]/g,'');
     const kind=c.length===8?'link':c.length===24?'rec':''; if(!kind||![...c].every(ch=>XF_ABC.includes(ch)))return clSay('기기 연결 코드는 8자리, 복구 코드는 24자리입니다(0·O·1·I·L은 쓰지 않습니다). 다시 확인해 주세요.',true);
     const prev=ulNet().player(); CL.busy=true; clSay('연결하는 중입니다.');
-    const r=await clReq('POST',kind==='link'?'/player/link-code/redeem':'/player/recovery/redeem',{auth:false,json:{code:c,platform:FrontOfficeCore.netPlatform(),name:clDevName()}}); CL.busy=false;
-    if(r.ok&&r.data&&r.data.token){ try{ localStorage.setItem(FrontOfficeCore.NET_TOKEN,r.data.token); localStorage.setItem(FrontOfficeCore.NET_PLAYER,JSON.stringify(r.data.player)); }catch(e){ return clSay('이 브라우저에 연결 정보를 저장하지 못했습니다.',true); }
-      clLs(CL_ON,'1'); clLs(CL_BASE,null); Object.assign(CL,{typed:'',confl:{},ask:null,devs:null,link:null,list:null,recHas:kind==='rec'?false:CL.recHas}); try{ if(typeof UL!=='undefined'){ UL.v1sync=''; if(UL.sv)UL.sv.me=null; } }catch(e){}
+    const r=await clReq('POST',kind==='link'?'/player/link-code/redeem':'/player/recovery/redeem',{auth:false,bound:true,json:{code:c,platform:FrontOfficeCore.netPlatform(),name:clDevName()}});if(!clFresh(r))return; CL.busy=false;
+    if(r.ok&&r.data&&r.data.token){if(!ulNet().setAccount(r.data.player,r.data.token))return clSay('이 브라우저에 연결 정보를 저장하지 못했습니다.',true);clScope();clAccountReset('cloud'); Object.assign(CL,{typed:'',confl:{},ask:null,devs:null,link:null,list:null,recHas:kind==='rec'?false:CL.recHas}); try{ if(typeof UL!=='undefined'){ UL.v1sync=''; if(UL.sv)UL.sv.me=null; } }catch(e){}
       await clList(true); const other=prev&&prev.id&&prev.id!==r.data.player.id;
       return clSay(`다른 기기와 연결했습니다. 아래 클라우드 슬롯에서 '이 기기로 받기'를 누르면 이어 할 수 있습니다.${kind==='rec'?' 쓴 복구 코드는 더 쓸 수 없으니 복구 코드를 새로 만들어 두세요.':''}${other?' 이 기기에 있던 래더 기록은 원래 플레이어에 남습니다.':''}`); }
     if(r.status===429)return clSay('코드 입력이 너무 잦습니다. 한 시간 뒤 다시 시도해 주세요.',true);
@@ -48566,6 +48654,25 @@ Object.assign(A,{
 /* 올리는 때: 1분마다 확인(날짜가 바뀌고 10분이 지났을 때만 올림), 탭을 떠날 때(1분 넘었으면), 탭으로 돌아오면 목록 다시 보기(1분 넘었으면) */
 try{ setInterval(()=>{ if(clOn()&&CL.st==='ok')clUpload(false).catch(()=>{}); },60e3);
   document.addEventListener('visibilitychange',()=>{ if(!clOn()||CL.st!=='ok')return; if(document.visibilityState==='hidden'){ if(Date.now()-CL.upAt>60e3)clUpload(true).catch(()=>{}); } else if(Date.now()-CL.listAt>60e3)clList(true); }); }catch(e){}
+
+/* Token changes in another tab revoke this tab's pending cloud decisions immediately. */
+try{addEventListener('storage',e=>{if(e.key===FrontOfficeCore.NET_TOKEN||e.key===FrontOfficeCore.NET_PLAYER||e.key===null){clScope();try{render();}catch(x){}}});}catch(e){}
+/* Optional Google identity. GIS is requested only after an explicit user action. */
+const GAUTH={seq:0,busy:false,ready:false,msg:'',bad:false,attempt:null,script:null};
+const GAUTH_LINK='fo-google-linked-player';
+function accountCard(){const p=ulNet().player(),linked=p&&clLs(GAUTH_LINK)===p.id;return `<section class="card account-card"><h2 class="sec">계정 <span class="small muted">${linked?'Google 연결됨':'게스트'}</span></h2><p class="small muted">로그인 없이 이 기기에서 계속 플레이할 수 있습니다.</p>${GAUTH.ready?'<div id="google-signin-button" style="max-width:100%;min-height:44px"></div>':`<div class="row"><button class="btn" data-a="accountGoogle"${GAUTH.busy?' disabled':''}>${linked?'다른 Google 계정으로 로그인':'Google로 로그인'}</button>${linked?'<button class="btn" data-a="accountLogout">이 기기에서 로그아웃</button>':''}</div>`}${GAUTH.busy?'<button class="lnk" data-a="accountCancel">취소</button>':''}${GAUTH.msg?`<div class="note${GAUTH.bad?' bad':''}" role="status">${esc(GAUTH.msg)}</div>`:''}</section>`;}
+function accountAttemptValid(a){return GAUTH.attempt===a&&GAUTH.seq===a.seq&&ulNet().current(a.current);}
+function accountStop(msg,bad,restore){const a=GAUTH.attempt;GAUTH.seq++;GAUTH.attempt=null;GAUTH.busy=false;GAUTH.ready=false;if(restore&&(a?.created||a?.creating)&&ulNet().current(a.current)){ulNet().forget();clScope();}try{globalThis.google?.accounts?.id?.cancel();}catch(e){}GAUTH.msg=msg||'';GAUTH.bad=!!bad;render();}
+function accountGis(){if(globalThis.google?.accounts?.id)return Promise.resolve();if(GAUTH.script)return GAUTH.script;const p=GAUTH.script=new Promise((resolve,reject)=>{const s=document.createElement('script');let timer;const done=err=>{clearTimeout(timer);s.onload=s.onerror=null;if(err){s.remove();reject(Error('gis_load'));}else resolve();};s.src='https://accounts.google.com/gsi/client';s.async=true;s.defer=true;s.onload=()=>globalThis.google?.accounts?.id?done():done(true);s.onerror=()=>done(true);timer=setTimeout(()=>done(true),10000);document.head.appendChild(s);});p.catch(()=>{if(GAUTH.script===p)GAUTH.script=null;});return p;}
+function accountGisMount(){const a=GAUTH.attempt,host=document.getElementById('google-signin-button');if(!GAUTH.ready||!host||host.firstChild||!accountAttemptValid(a)||!globalThis.google?.accounts?.id)return;google.accounts.id.renderButton(host,{theme:'outline',size:'large',text:'continue_with',width:Math.min(320,host.clientWidth||280)});}
+async function accountCredential(a,result){if(!accountAttemptValid(a)||a.submitted)return;if(!result?.credential)return accountStop('로그인을 완료하지 않았습니다.',false,true);a.submitted=true;GAUTH.msg='로그인 확인 중';render();const r=await ulNet().call('POST','/auth/google/login',{credential:result.credential},{retries:0});if(!accountAttemptValid(a))return;if(!r.ok||!r.data?.token||!r.data?.player)return accountStop(r.data?.error==='linked_other'?'이미 다른 Google 계정에 연결되어 있습니다.':r.offline?'서버에 연결하지 못했습니다. 다시 로그인해 주세요.':'로그인하지 못했습니다. 다시 시도해 주세요.',true,true);if(!ulNet().setAccount(r.data.player,r.data.token))return accountStop('이 브라우저에 로그인 정보를 저장하지 못했습니다.',true,true);clScope();clAccountReset(true);clLs(GAUTH_LINK,r.data.player.id);if(typeof UL!=='undefined'){UL.v1sync='';Object.assign(UL.sv,{me:null,meSt:'',rv:null,near:null,h2h:{}});}accountStop('로그인했습니다. 아래에서 이 기기 저장을 올리거나 클라우드 저장을 고르세요.',false,false);clProbe();if(CL.st==='ok')clList(true);}
+Object.assign(A,{
+  accountOpen(){GAUTH.msg='';GAUTH.bad=false;UI.sstep='account';UI.title=true;closeSheets();render();},
+  async accountGoogle(){if(GAUTH.busy)return;if(!xfAvail())return accountStop('게임 웹 주소에서 Google 로그인을 사용할 수 있습니다.',true,false);const N=ulNet(),a={seq:++GAUTH.seq,initial:N.account(),current:N.account(),created:false,submitted:false};GAUTH.attempt=a;GAUTH.busy=true;GAUTH.ready=false;GAUTH.msg='Google 로그인 준비 중';GAUTH.bad=false;render();try{const meta=await N.call('GET','/auth/google',null,{auth:false,retries:0});if(!accountAttemptValid(a))return;if(!meta.ok||!meta.data?.enabled||!meta.data.client_id)return accountStop('Google 로그인은 아직 준비 중입니다. 게스트로 계속 플레이할 수 있습니다.',false,true);if(!N.signedIn()){a.creating=true;const r=await N.ensurePlayer('게스트단장');if(GAUTH.attempt!==a||GAUTH.seq!==a.seq)return;if(r.stale)return accountStop('다른 탭에서 계정이 바뀌었습니다.',false,false);if(!r.ok)return accountStop('서버에 연결하지 못했습니다.',true,true);a.current=N.account();a.created=true;a.creating=false;}if(!accountAttemptValid(a))return;const nonce=await N.call('POST','/auth/google/nonce',{}, {retries:0});if(!accountAttemptValid(a))return;if(!nonce.ok||!nonce.data?.nonce)return accountStop('로그인을 준비하지 못했습니다. 다시 시도해 주세요.',true,true);await accountGis();if(!accountAttemptValid(a))return;google.accounts.id.initialize({client_id:meta.data.client_id,nonce:nonce.data.nonce,auto_select:false,callback:r=>accountCredential(a,r)});GAUTH.ready=true;GAUTH.msg='';render();accountGisMount();}catch(e){if(accountAttemptValid(a))accountStop('Google 로그인 화면을 열지 못했습니다. 다시 시도해 주세요.',true,true);}},
+  accountCancel(){accountStop('로그인을 취소했습니다.',false,true);},
+  accountLogout(){accountStop('',false,false);ulNet().forget();clScope();clAccountReset(false);clLs(GAUTH_LINK,null);GAUTH.msg='로그아웃했습니다. 이 기기 저장은 그대로입니다.';render();},
+});
+try{addEventListener('storage',e=>{if(e.key===FrontOfficeCore.NET_TOKEN||e.key===FrontOfficeCore.NET_PLAYER||e.key===null){if(GAUTH.attempt&&!accountAttemptValid(GAUTH.attempt))accountStop('다른 탭에서 계정이 바뀌었습니다. 다시 로그인해 주세요.',false,false);}});}catch(e){}
 /* 개인 생활·인맥 화면 */
 /* 개인 생활 카드: 효과는 엔진의 fx 데이터(PERSONAL_ACT·FOUND·TOUR_FX·LIFE_FX·PRESS_CAUGHT)에서 칩으로 만든다 */
 const plTag=(t,c)=>`<span class="plfx ${c}">${t}</span>`;

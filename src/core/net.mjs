@@ -45,16 +45,23 @@ export function netCreate(o) {
   const st = store(o.storage), fetchFn = o.fetch || ((...a) => g().fetch(...a)), base = String(o.base ?? '').replace(/\/+$/, ''), platform = o.platform || netPlatform(), client = `${platform}/${o.version || NET_V}`;
   const retries = o.retries ?? 2, wait = o.sleep || sleep, timeout = o.timeout || 8000;
   const N = { status: 'unknown', platform, base, last: null };
+  const pendingOwner=(()=>{try{const a=new Uint8Array(16);g().crypto.getRandomValues(a);return 'pending:'+Array.from(a,x=>x.toString(16).padStart(2,'0')).join('');}catch(e){return null;}})();
   const token = () => st.get(NET_TOKEN);
   N.player = () => { try { return JSON.parse(st.get(NET_PLAYER) || 'null'); } catch (e) { return null; } };
+  let generation=0, authMark=token()+'|'+(N.player()?.id||''), lastOwner=N.player()?.id||null;
+  N.account=()=>{const t=token(),pid=N.player()?.id||null,mark=t+'|'+(pid||'');if(mark!==authMark){authMark=mark;generation++;if(pid)lastOwner=pid;N.done={};N.authNeeded=false;N.waitUntil=0;}return {generation,token:t,pid};};
+  N.current=a=>{const b=N.account();return !!a&&a.generation===b.generation&&a.token===b.token&&a.pid===b.pid;};
+  N.setAccount=(player,t)=>{if(!player?.id||!t)return false;const oldT=token(),oldP=st.get(NET_PLAYER);if(!st.set(NET_PLAYER,JSON.stringify(player))||!st.set(NET_TOKEN,t)){st.set(NET_PLAYER,oldP);st.set(NET_TOKEN,oldT);N.account();return false;}N.account();return true;};
+  if(!o.storage&&typeof g().addEventListener==='function')g().addEventListener('storage',e=>{if(e.key===NET_TOKEN||e.key===NET_PLAYER||e.key===null){generation++;N.account();}});
   N.signedIn = () => !!token();
-  N.forget = clearQueue => { st.set(NET_TOKEN, null); st.set(NET_PLAYER, null); if (clearQueue) st.set(NET_QUEUE, null); }; /* 토큰만 버리면 못 보낸 결과 줄은 남긴다(외부 검수 11-17 P1) */
+  N.forget = clearQueue => { generation++;st.set(NET_TOKEN, null); st.set(NET_PLAYER, null); N.account(); if (clearQueue) {st.set(NET_QUEUE, null);memQ=null;} }; /* 토큰만 버리면 못 보낸 결과 줄은 남긴다(외부 검수 11-17 P1) */
   /* → {ok, status, data, offline} (던지지 않는다) */
   N.call = async (method, path, body, c) => {
-    c = c || {}; const h = { 'X-FT-Client': client }; if (body != null) h['Content-Type'] = 'application/json';
+    c = c || {}; const account=N.account(), bound=c.auth!==false; const h = { 'X-FT-Client': client }; if (body != null) h['Content-Type'] = 'application/json';
     if (c.auth !== false && token()) h.Authorization = 'Bearer ' + token();
     const tries = c.retries ?? retries;
     for (let i = 0; ; i++) {
+      if(bound&&!N.current(account))return {ok:false,status:0,stale:true,data:null};
       let r = null, data = null;
       try {
         const ac = typeof AbortController !== 'undefined' ? new AbortController() : null, t = ac ? setTimeout(() => ac.abort(), timeout) : null;
@@ -62,6 +69,7 @@ export function netCreate(o) {
         finally { if (t) clearTimeout(t); }
         try { data = await r.json(); } catch (e) { data = null; }
       } catch (e) { r = null; }
+      if(bound&&!N.current(account))return {ok:false,status:0,stale:true,data:null};
       if (r && r.status === 429) { let ra = 0; try { ra = +(r.headers && r.headers.get && r.headers.get('Retry-After')) || 0; } catch (e) {} return N.last = { ok: false, status: 429, data, retryAfter: ra || (data && +data.retry_after) || 0 }; }
       if (r && r.status === 503 && data && data.error === 'not_configured') { N.status = 'off'; return N.last = { ok: false, status: 503, data, off: true }; }
       if (r && r.status < 500) { if (r.ok) N.status = 'ok'; return N.last = { ok: r.ok, status: r.status, data }; }
@@ -75,11 +83,12 @@ export function netCreate(o) {
   N.ensurePlayer = (nickname, extra) => { if (token()) return Promise.resolve({ ok: true, data: { player: N.player() } }); if (ep) return ep; const p = ep = mkPlayer(nickname, extra); const clr = () => { if (ep === p) ep = null; }; p.then(clr, clr); return p; };
   const mkPlayer = async (nickname, extra) => {
     if (token()) return { ok: true, data: { player: N.player() } };
-    const r = await N.call('POST', '/player', Object.assign({ nickname, platform }, extra || {}), { auth: false, retries: 1 });
-    if (r.ok && r.data && r.data.token) { st.set(NET_TOKEN, r.data.token); st.set(NET_PLAYER, JSON.stringify(r.data.player)); }
+    const account=N.account(),lastBefore=lastOwner; const r = await N.call('POST', '/player', Object.assign({ nickname, platform }, extra || {}), { auth: false, retries: 1 });
+    if(!N.current(account))return {ok:false,status:0,stale:true,data:null};
+    if (r.ok && r.data && r.data.token) { if(!N.setAccount(r.data.player,r.data.token))return {ok:false,status:0,storage:true,data:null};if(!lastBefore&&pendingOwner)qSet(L=>L.map(x=>x._owner===pendingOwner?Object.assign({},x,{_owner:r.data.player.id}):x)); }
     return r;
   };
-  N.rename = async nickname => { const r = await N.call('POST', '/player', { nickname, platform }); if (r.ok) st.set(NET_PLAYER, JSON.stringify(r.data.player)); return r; };
+  N.rename = async nickname => { const account=N.account(); const r = await N.call('POST', '/player', { nickname, platform }); if(!N.current(account))return {ok:false,status:0,stale:true,data:null}; if (r.ok) st.set(NET_PLAYER, JSON.stringify(r.data.player)); return r; };
   /* 기기 표식: 처음 한 번 crypto로 만든다(crypto가 없으면 보내지 않는다. 본게임 난수 Math.random은 쓰지 않는다) */
   N.devId = () => { let d = st.get(NET_DEV); if (d && /^[0-9a-f]{32}$/.test(d)) return d; try { const a = new Uint8Array(16); g().crypto.getRandomValues(a); d = [...a].map(x => x.toString(16).padStart(2, '0')).join(''); st.set(NET_DEV, d); return d; } catch (e) { return null; } };
   /* 덱 올리기. x: {auto:1}(자동 등록) · {man:1}(직접 등록, 하루 1회) · 없으면 맞추기. 래더 v4 */
@@ -98,27 +107,27 @@ export function netCreate(o) {
   N.rivals = () => N.call('GET', '/ladder/rivals');
   N.h2h = pid => N.call('GET', '/ladder/h2h/' + encodeURIComponent(pid));
   /* 서버 기록 지우기(DELETE /player): 플레이어·덱·시즌·결과·맞대결·소식 전부. 지우면 이 기기 토큰도 버린다 */
-  N.deleteMe = async () => { if (!token()) return { ok: true, status: 200, data: { ok: true, none: true } }; const r = await N.call('DELETE', '/player', null, { retries: 1 }); if (r.ok || r.status === 401) N.forget(true); return r; };
-  N.queue = () => { if (memQ) return memQ.slice(); try { return JSON.parse(st.get(NET_QUEUE) || '[]'); } catch (e) { return []; } };
+  N.deleteMe = async () => { const account=N.account();if (!token()) return { ok: true, status: 200, data: { ok: true, none: true } }; const r = await N.call('DELETE', '/player', null, { retries: 1 }); if(!N.current(account))return {ok:false,status:0,stale:true,data:null};if (r.ok || r.status === 401) N.forget(true); return r; };
+  N.queue = () => { N.account(); if (memQ) return memQ.slice(); try { return JSON.parse(st.get(NET_QUEUE) || '[]'); } catch (e) { return []; } };
   /* 결과 줄: 늘 지금 저장된 줄을 읽고 고쳐 쓴다(오래된 사본으로 덮지 않는다) */
   /* 저장 공간이 모자라 못 쓰면(외부 검수 11-17 #46) 이번 실행 동안 메모리 줄(memQ)에 들고, N.storeFail을 세운다 */
   let memQ = null; N.storeFail = false;
   const qSet = f => { const q = f(N.queue()).slice(-NET_QMAX); const ok = st.set(NET_QUEUE, q.length ? JSON.stringify(q) : null); if (ok) { memQ = null; N.storeFail = false; } else { memQ = q; N.storeFail = true; } return ok; };
-  N.enqueue = sum => { if (!sum || !sum.key) return false; return qSet(q => q.some(x => x.key === sum.key) ? q : q.concat([sum])); };
+  N.enqueue = sum => { if (!sum || !sum.key) return false; const owner=N.account().pid||lastOwner||pendingOwner;return qSet(q => q.some(x => x.key === sum.key&&x._owner===owner) ? q : q.concat([Object.assign({},sum,{_owner:owner})])); };
   N.done = {}; N.authNeeded = false; N.waitUntil = 0; let fl = null, backoff = 0;
   const clock = o.now || (() => Date.now());
   /* 줄 보내기(한 번에 하나만 돈다): 맨 앞부터. 막히면(401·429·연결) 멈추고 뒤 결과도 기다린다 → {sent, left, stop} */
-  N.flush = () => { if (fl) return fl; const p = (async () => { let sent = 0, stop = '';
-    try { for (;;) { const q = N.queue(); if (!q.length) break; if (clock() < N.waitUntil) { stop = 'wait'; break; } if (!token()) { stop = 'auth'; N.authNeeded = true; break; }
-      const s = q[0], r = await N.call('POST', '/ladder/result', s, { retries: 0 }), k = netResultKind(r);
-      if (k === 'ok' || k === 'drop') { qSet(L => L.filter(x => x.key !== s.key)); N.done[s.key] = Object.assign({ kind: k }, r); if (k === 'ok') { sent++; backoff = 0; } continue; }
+  N.flush = () => { if (fl) return fl; const account=N.account(); const p = (async () => { let sent = 0, stop = '';
+    try { for (;;) { if(!N.current(account)){stop='account';break;}const q = N.queue(); if (!q.length) break; if (clock() < N.waitUntil) { stop = 'wait'; break; } if (!token()) { stop = 'auth'; N.authNeeded = true; break; }
+      const s=q.find(x=>x._owner&&x._owner===account.pid);if(!s){stop='account';break;}const {_owner,...body}=s,r=await N.call('POST','/ladder/result',body,{retries:0});if(!N.current(account)||r.stale){stop='account';break;}const k=netResultKind(r),doneKey=account.pid+':'+s.key;
+      if (k === 'ok' || k === 'drop') { qSet(L => L.filter(x => x.key !== s.key||x._owner!==account.pid)); N.done[doneKey] = Object.assign({ kind: k }, r); if (k === 'ok') { sent++; backoff = 0; } continue; }
       if (k === 'auth') { N.authNeeded = true; stop = 'auth'; break; }
       if (k === 'wait') { backoff = Math.min(600, backoff ? backoff * 2 : 30); N.waitUntil = clock() + 1000 * (r.retryAfter || backoff); stop = 'wait'; break; }
       stop = 'retry'; break; } }
     finally {}
     return { sent, left: N.queue().length, stop }; })(); fl = p; const clr = () => { if (fl === p) fl = null; }; p.then(clr, clr); return p; }; /* 줄이 비어 바로 끝나도 다음 flush가 막히지 않게 */
   /* 리그 결과: {key, rank, teams, w, l, d, opps}. 먼저 줄에 넣고, 앞의 결과부터 보낸다. 이 key가 끝났으면 그 응답, 아니면 queued */
-  N.result = async sum => { N.enqueue(sum); if (fl) await fl; const f = await N.flush(); const d = N.done[sum.key];
-    if (d) { delete N.done[sum.key]; return d; } return { ok: false, status: 0, queued: true, memOnly: N.storeFail, stop: f.stop, data: null }; };
+  N.result = async sum => { const account=N.account();N.enqueue(sum); if (fl) await fl;if(!N.current(account))return {ok:false,status:0,stale:true,data:null}; const f = await N.flush(); const doneKey=account.pid+':'+sum.key,d = N.done[doneKey];
+    if (d) { delete N.done[doneKey]; return d; } return { ok: false, status: 0, queued: true, memOnly: N.storeFail, stop: f.stop, data: null }; };
   return N;
 }

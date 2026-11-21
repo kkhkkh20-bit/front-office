@@ -244,13 +244,21 @@ R2 바인딩 `SAVES`가 없으면 클라우드 저장 API만 `503 not_configured
 
 ## 8. Google 웹 로그인 (GIS ID 토큰)
 
-Google Play Games(`gpgs`)와 별개의 웹 로그인입니다. 로그인은 선택 사항이며, 게스트의 로컬 저장 형식은 바뀌지 않습니다. 기존 `players`·`devices`·`identities`와 클라우드 저장(D1/R2)을 사용합니다. 서버만 구현한 단계에서는 아래 API가 준비되어도 화면의 실제 Google 버튼이 연결된 것으로 보지 마세요.
+Google Play Games(`gpgs`)와 별개의 웹 로그인입니다. 로그인은 선택 사항이며, 게스트의 로컬 저장 형식은 바뀌지 않습니다. 기존 `players`·`devices`·`identities`와 클라우드 저장(D1/R2)을 사용합니다. 현재 화면·서버는 로컬 모의 검사 단계이며, 실제 Google 클라이언트 ID는 아직 없어 운영 로그인은 연결하지 않았습니다.
 
 ### 설정
 
-1. Google Cloud Console에서 **웹 애플리케이션 OAuth 클라이언트**를 만들고, 실제 서비스와 개발 환경의 정확한 JavaScript 출처를 등록합니다. 동의 화면·앱 이름·개인정보 안내와 테스트 사용자/게시 상태도 확인합니다. 이 방식은 GIS의 JavaScript callback을 사용하며 인증 코드를 교환하는 redirect 흐름이 아닙니다.
-2. Worker 변수 `GOOGLE_CLIENT_ID`에 웹 클라이언트 ID(`…apps.googleusercontent.com`)를 넣습니다. 공개 식별자라 client secret은 필요하지 않습니다. 저장소에는 실제 값을 넣지 않습니다. 변수가 없거나 형식이 잘못되면 기능은 꺼지고, 기존 게스트·래더·저장은 계속 작동합니다.
-3. D1 `DB`와 클라우드용 R2 `SAVES`는 기존 설정을 사용합니다. 새 `migrations/0007_google_login.sql`은 Google 요청을 처음 받을 때 자동 생성되는 표와 같습니다. 미리 실행하거나 기존 관리자 migrate API를 사용해도 안전합니다. 기존 계정과 저장을 변환하거나 합치지 않습니다.
+1. [Google Cloud Console](https://console.cloud.google.com/)에서 프로젝트를 만들거나 고릅니다. 메뉴에서 **Google Auth Platform**을 열고, 처음이면 **시작하기(Get started)**를 누릅니다.
+2. **Branding(브랜딩)**에 앱 이름 `프런트야구`, 사용자 지원 이메일, 개발자 연락처를 입력합니다. 개인정보처리방침 주소도 실제 공개 주소를 사용합니다.
+3. **Audience(대상)**는 일반 Google 계정도 쓸 수 있는 **External(외부)**로 설정합니다. 테스트 상태에서는 먼저 사용할 Google 계정을 테스트 사용자에 추가합니다. 전체 공개 때는 게시 상태를 다시 확인합니다.
+4. **Clients(클라이언트) → Create client(클라이언트 만들기)**에서 **Web application(웹 애플리케이션)**을 선택합니다.
+5. **Authorized JavaScript origins(승인된 JavaScript 원본)**에 `https://fronttime.kkhkkh-20.workers.dev`를 넣습니다. 경로·끝 슬래시는 붙이지 않습니다. 이 구현은 GIS JavaScript callback 방식이므로 **Authorized redirect URIs는 비워 둡니다. Client secret도 필요하지 않습니다.**
+6. 생성된 **Client ID**(`…apps.googleusercontent.com`)만 복사해 전달합니다. 받은 뒤 Worker의 설정 → Variables and Secrets에 **일반 변수** `GOOGLE_CLIENT_ID`로 연결합니다. 저장소에는 실제 값을 넣지 않습니다. 값이 없으면 로그인은 준비 중으로 표시되고 게스트 플레이는 계속됩니다.
+7. D1 `DB`·R2 `SAVES`는 기존 설정을 사용합니다. `migrations/0007_google_login.sql`은 Google 요청 때 자동 생성되는 표와 같고, 기존 관리자 migrate로 미리 적용해도 안전합니다. 계정·저장을 합치지 않습니다.
+
+GitHub Pages에서도 실제로 로그인을 지원할 때만 `https://kkhkkh20-bit.github.io` 출처를 추가합니다(`frontga4/` 같은 경로 제외). 그때는 프런트 API 주소와 서버의 `V1_ORIGINS`/CORS도 별도로 확인해야 합니다. 출처를 추가하는 것만으로 Pages의 API가 연결되지는 않습니다.
+
+**남은 작업:** 실제 공개 Client ID를 전달받은 뒤 Worker 변수 연결과 두 브라우저의 실제 로그인·저장 선택 검증을 진행합니다. 현재 이 작업은 미실행입니다.
 
 ### 프런트엔드 연결 계약
 
@@ -267,4 +275,4 @@ Google Play Games(`gpgs`)와 별개의 웹 로그인입니다. 로그인은 선�
 
 `node --test tools/test/google-login.test.cjs tools/test/server-v1.test.cjs tools/test/server-harden.test.cjs tools/test/cloud-save.test.cjs`는 실제 Worker 라우터와 가짜 D1에서 로컬 서명 JWT/JWKS를 사용합니다. 잘못된 증명·nonce 재사용·동시 연결·예전 스키마·기존 저장 보존·기능 꺼짐을 검사합니다. 이 결과는 운영 Google 로그인 검증과 다릅니다. 실제 설정 뒤에는 두 브라우저에서 최초 로그인/재로그인, 팝업 취소, 게스트 저장 보존, 서버 저장 선택, 기기 해제와 복구까지 확인해야 합니다.
 
-공식 근거(2026-11-21 확인): [서버 ID 토큰 검증](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token), [GIS JavaScript API와 nonce](https://developers.google.com/identity/gsi/web/reference/js-reference#nonce). Google 문서는 검증 라이브러리 사용을 권장합니다. 현재 Worker는 외부 패키지 없이 Web Crypto로 고정 RS256/JWKS 검증을 구현하므로, 알고리즘·claims·key 회전·응답 크기 제한의 회귀 검사를 유지합니다.
+공식 근거(2026-11-21 확인): [GIS 설정·클라이언트 생성](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid), [서버 ID 토큰 검증](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token), [GIS JavaScript API와 nonce](https://developers.google.com/identity/gsi/web/reference/js-reference#nonce). Google 문서는 검증 라이브러리 사용을 권장합니다. 현재 Worker는 외부 패키지 없이 Web Crypto로 고정 RS256/JWKS 검증을 구현하므로, 알고리즘·claims·key 회전·응답 크기 제한의 회귀 검사를 유지합니다.
