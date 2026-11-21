@@ -5,7 +5,7 @@ const AUTO_AREAS=[
   ['sal','국내 연봉 협상','운영팀이 산정안과 요구액의 중간쯤을 제시하고 1월 5일에 확정합니다. 직접 하면 산정안에 더 가깝게 맞출 수 있습니다.'],
   ['fre','외국인 재계약','운영팀이 지난 시즌 WAR 1.5 이상이거나 종합 능력 {55} 이상(선수 화면과 같은 척도)인 선수만 잡습니다. 제시액은 선수가 받아들이는 재계약 하한보다 4% 더(보통 수만 달러)이고, 나머지는 보류권을 쥔 채 결별합니다. 외국인 총액 한도를 넘으면 능력이 낮은 선수부터 정리합니다.'],
   ['ev','일상 결정','기강·면담·콜업 여론·팬 행사 같은 일상 결정을 비서가 기본안으로 처리합니다(감독 갈등·징계 같은 핵심 결정은 계속 직접).'],
-  ['mgr','감독 요청','감독이 올리는 영입·기용·드래프트 방향 요청에 비서가 기본안으로 답합니다. 직접 답하면 감독과의 관계를 더 잘 챙길 수 있습니다.'],
+  ['mgr','감독 요청','비용 없는 요청(드래프트 기조·감독이 미는 선수)은 비서가 수락하고, 돈이나 선수 이동이 드는 요청(영입·보강·정리·외국인 교체·FA)은 단장 대신 약속하지 않고 기본안으로 답합니다(감독 관계가 조금 나빠짐). 직접 답하면 감독과의 관계를 더 잘 챙길 수 있습니다.'],
   ['inv','식사·모임 초대','다른 구단 단장이 청한 식사·통화에 비서가 답합니다. 기본은 정중히 거절(친분이 조금 식음)이고, 응하기로 바꾸면 식사 자리에 나갑니다(구단 운영비 1천만 원, 친분 상승). 일상 결정을 맡겼으면 따로 정하지 않아도 함께 맡습니다.'], /* 사용자 'ddddddd' 11-17: 일상 결정·감독 요청을 맡겼는데 단장 식사 초대가 시뮬을 멈춤 */
   ['scout','스카우트 배치','스카우트팀장이 시기에 맞게 배치하고, 매주 월요일 출장(주말리그·전국대회·학교 방문)도 정해 보냅니다. 출장 안 메일은 오지 않고 일요일 현장 보고만 옵니다.'], /* 출장도 함께(사용자 11-17) */
   ['tro','받은 트레이드 제안','부단장이 검토해 정중히 거절합니다. 모두 거절하거나, 고른 기준(우리 평가 손익·필요한 자리·지킬 선수·늘어나는 연봉·기조, 기본은 손해 1 이내)에 맞는 제안만 올립니다. 주간 요약에 남깁니다.'],
@@ -82,7 +82,7 @@ function autoConfirm(){ const C=G.contract; if(!C||C.done)return; if(!autoOn('sa
   if(pend.length&&!autoOn('fre')){ C.autoWait={d:G.day,f:1,why:`외국인 ${pend.length}명(${pend.map(id=>G.players[id].name).join(', ')}) 재계약 미결정으로 확정 대기 — 재계약 합의 또는 결별을 정하면 다음 날 확정합니다`}; return; }
   const r=confirmContracts(); if(r){ C.autoWait={d:G.day,why:String(r)}; return; } delete C.autoWait; C.autoDone={d:G.day,n:C.ended.filter(id=>{ const p=G.players[id]; return p&&p.team===G.user&&!p.hold; }).length,h:C.ended.filter(id=>G.players[id]&&G.players[id].hold).length,f:C.foreignEnd.filter(id=>!C.foreignDrop.includes(id)).length}; /* 결별한 선수는 빼고 센다(검수 11-07) */ autoLogAdd('연봉 계약 확정(운영팀)','국내·외국인 계약을 확정했습니다.'); }
 /* 위임 업무 처리 상태(처리 예정·완료·대기와 이유). 지금은 연봉 계약 */
-function delegStatus(k){ if(AUTO_OPTIN.has(k)&&autoOn(k)){ if(G.unemp)return '일시 중지: 구단을 맡고 있을 때 처리합니다'; if(k==='fall')return fallAutoStatus();
+function delegStatus(k){ if(k==='mgr'&&autoOn('mgr')){ const L=(G.autoLog||[]).find(x=>x.why==='deleg'&&(x.k==='mreq'||x.k==='mpick')); return L?`최근 처리 ${dmd(L.d)}: ${String(L.r||L.c).split(' 직접 답하면')[0].replace(/^비서: /,'')}`:''; } if(AUTO_OPTIN.has(k)&&autoOn(k)){ if(G.unemp)return '일시 중지: 구단을 맡고 있을 때 처리합니다'; if(k==='fall')return fallAutoStatus();
     const L=(G.autoLog||[]).find(x=>x.tid===G.user&&Array.isArray(x.work)&&x.work.some(w=>w.k===k&&(!AUTO_SCOPE[k]||autoScope(k).includes(w.x))));
     const scope=AUTO_SCOPE[k]?autoScope(k).map(x=>k==='sisv'?OCN[x]:k==='ovsb'?OVS[x].l:x).join(', '):'면담할 수 있는 모든 직원';
     if(k==='stalk'&&stalkMode()==='coord'&&!G.mgr?.[G.user])return '대기: 감독을 선임하면 지정한 감독 업무 조율을 진행합니다';
