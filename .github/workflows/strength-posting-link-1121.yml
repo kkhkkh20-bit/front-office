@@ -1,0 +1,61 @@
+name: 전력 지도·계약 승계·기사 바로가기
+on:
+  pull_request:
+    paths:
+      - 'src/ui/market/23_trade_compare.js'
+      - 'src/ui/league/16_league.js'
+      - 'src/engine/contracts/61_contract_terms.js'
+      - 'src/engine/draft/94_second_draft.js'
+      - 'src/engine/market/35_abroad.js'
+      - 'tools/check-strength-posting-link-1121.cjs'
+      - 'tools/check-contract-clauses-1121.cjs'
+      - 'tools/check-logic.js'
+      - '.github/workflows/strength-posting-link-1121.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  related-rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci --no-audit --no-fund
+        working-directory: tools
+      - name: Build and check relevant rules
+        run: |
+          bash build.sh
+          bash build.sh --engine-out dist/engine.js
+          node tools/check-static.js
+          for target in '추가 검수 038176' '11-06o' '조항 점검 11-21' '11-09b'; do
+            ONLY="$target" node tools/check-logic.js
+          done
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install browser tools
+        working-directory: tools
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Check actual release, draft and article buttons
+        env:
+          CONFIRMED038_OUT: artifacts/confirmed038
+        run: |
+          bash build.sh
+          export CHROMIUM_EXECUTABLE_PATH="$(cd tools && node -e "process.stdout.write(require('playwright').chromium.executablePath())")"
+          node tools/check-strength-posting-link-1121.cjs
+          node tools/check-contract-clauses-1121.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: confirmed038-ui
+          path: artifacts/confirmed038
