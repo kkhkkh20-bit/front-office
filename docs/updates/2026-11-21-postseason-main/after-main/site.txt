@@ -1,0 +1,54 @@
+PASS 1366 no new photo requested at startup
+PASS 1366 regular inbox main visible
+PASS 1366 regular title/photo/congratulation/fall distinction
+PASS 1366 regular photo packaged or absent in single-file fallback
+PASS 1366 regular mobile width
+PASS 1366 regular home first focus
+PASS 1366 other inbox main visible
+PASS 1366 other photo packaged or absent in single-file fallback
+PASS 1366 other mobile width
+PASS 1366 other home first focus
+PASS 1366 unemp inbox main visible
+PASS 1366 unemp photo packaged or absent in single-file fallback
+PASS 1366 unemp mobile width
+PASS 1366 unemp home first focus
+PASS 1366 hidden inbox main visible
+PASS 1366 hidden clincher no score or next-round leak
+PASS 1366 hidden photo packaged or absent in single-file fallback
+PASS 1366 hidden mobile width
+PASS 1366 hidden home first focus
+PASS 1366 hero G and main R unchanged
+PASS 1366 disclosed result advances to public next round
+PASS 1366 main bracket action opens actual bracket
+PASS 1366 held regular last game cannot publish new postseason seeds/title
+PASS 1366 first-place tie not crowned, fifth-place tie preserves confirmed title, no-photo fallback
+PASS 1366 short viewport keeps hero/list within app
+PASS 1366 failed individual photo stays compact/readable
+PASS 390 no new photo requested at startup
+PASS 390 regular inbox main visible
+PASS 390 regular title/photo/congratulation/fall distinction
+PASS 390 regular photo packaged or absent in single-file fallback
+PASS 390 regular mobile width
+PASS 390 regular home first focus
+PASS 390 other inbox main visible
+PASS 390 other photo packaged or absent in single-file fallback
+PASS 390 other mobile width
+PASS 390 other home first focus
+PASS 390 unemp inbox main visible
+PASS 390 unemp photo packaged or absent in single-file fallback
+PASS 390 unemp mobile width
+PASS 390 unemp home first focus
+PASS 390 hidden inbox main visible
+PASS 390 hidden clincher no score or next-round leak
+PASS 390 hidden photo packaged or absent in single-file fallback
+PASS 390 hidden mobile width
+PASS 390 hidden home first focus
+PASS 390 hero G and main R unchanged
+PASS 390 disclosed result advances to public next round
+PASS 390 main bracket action opens actual bracket
+PASS 390 held regular last game cannot publish new postseason seeds/title
+PASS 390 first-place tie not crowned, fifth-place tie preserves confirmed title, no-photo fallback
+PASS 390 short viewport keeps hero/list within app
+PASS 390 failed individual photo stays compact/readable
+PASS all browser errors
+Artifacts: /workspace/work/postseason-main-1121/after-main/site
