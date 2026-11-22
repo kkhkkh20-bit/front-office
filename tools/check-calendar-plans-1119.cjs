@@ -41,7 +41,9 @@ await openList();assert.ok(await p.locator('.gpl-mon .gpl-mr',{hasText:'★ '+fx
   assert.equal(await p.locator('.gpl-mon .gpl-x').count(),2,'남은 줄 둘(출장·하루 관전)');}
 
 /* ---- 2) 취소 범위: 시즌 끝까지 ---- */
-{await hit('.gpl-mon [data-a="gplEdit"]');assert.equal(await p.locator('.gpl-mon .gpl-pk').count(),2,'이번 달까지: 8월 출장·하루 관전');const sc=p.locator('.gpl-mon [data-a="gplScope"][data-v="season"]');assert.ok(await sc.isVisible(),'범위 단추');await inView('.gpl-mon [data-a="gplScope"]','범위 단추');
+{/* PC에서는 직전 취소 자리에 새 모드 버튼이 온다. 즉시 같은 자리를 다시 누르는 오터치 검사가 아닌 별도 선택 단계이므로 실제 키보드 활성화를 쓴다. */
+if(mob)await hit('.gpl-mon [data-a="gplEdit"]');else{await p.locator('.gpl-mon [data-a="gplEdit"]').focus();await p.keyboard.press('Enter');}
+assert.equal(await p.locator('.gpl-mon .gpl-pk').count(),2,'이번 달까지: 8월 출장·하루 관전');const sc=p.locator('.gpl-mon [data-a="gplScope"][data-v="season"]');assert.ok(await sc.isVisible(),'범위 단추');await inView('.gpl-mon [data-a="gplScope"]','범위 단추');
   await hit('.gpl-mon [data-a="gplScope"][data-v="season"]');assert.equal(await p.locator('.gpl-mon .gpl-pk').count(),3,'시즌 끝까지: 9월 수도권 출장도');assert.match(await p.locator('.gpl-mon h2').innerText(),/시즌 끝까지/);
   await hit('.gpl-mon [data-a="gplAll"]');assert.match(await p.locator('.gpl-mon .gpl-go').innerText(),new RegExp(`고른 3건 취소 · ${fx.trip.length+fx.trip9.length+1}일`));await into('.gpl-mon .gpl-go');await noOver('시즌 끝까지');await noPageScroll('시즌 끝까지');await shot('2-season-scope');
   await hit('.gpl-mon .gpl-go');await p.locator('#cfm [role="dialog"]').waitFor();await hit('#cfm [data-a="cfmOk"]');assert.deepEqual(await p.evaluate(()=>Object.keys(G.gmPlan)),[],'시즌 끝까지 모두 지움');assert.equal(await p.locator('.gpl-mon .gpl-pk').count(),0);}
