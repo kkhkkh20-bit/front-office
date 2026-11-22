@@ -11295,6 +11295,7 @@ T('[친분·화면 후속 11-22 회귀] 연수 결과의 사용자·AI 코치 �
 T('[친분·화면 후속 11-22 회귀] 결정전 뒤 팀 카드의 패자는 공동 순위로 되돌아가지 않는다',()=>{
   fresh();const u=eval(__contactCoach1122Ui()),me=G.user,other=G.teams.find(t=>t.id!==me).id;G.day=G.cal.end+1;G.rsEnd=true;G.history=[];const order=[other,me,...G.teams.map(t=>t.id).filter(t=>t!==me&&t!==other)].map((tid,i)=>({tid,w:i<2?80:70-i,l:i<2?64:74+i,t:0}));G.ps={order,done:false,tbRes:[{pos:1,w:other,l:me}]};const d=u.tcData();ok(d.st.rk===2&&d.st.rk===u.stRank(order,me),'결정전 패자가 '+d.st.rk+'위');
 });
+T('[카페 11-23 폴더블 소식함] 폭 720px·높이 560px 이상(폴더블 펼침·태블릿)이면 소식함이 PC처럼 목록|본문 두 칸이고, 가로로 눕힌 휴대폰은 한 칸 그대로',()=>{const js=__src1122('src/ui/media/19_inbox.js'),css=__src1122('src/css/inbox/13_inbox.css'),act=__src1122('src/ui/actions/40_actions.js');ok(js.includes("matchMedia('(min-width:720px) and (min-height:560px)')")&&js.includes('const W=ibWide()'),'소식함 두 칸 기준');ok(css.includes('@media (min-width:980px),(min-width:720px) and (min-height:560px)')&&css.includes('minmax(240px,300px)'),'두 칸 CSS');ok(!/if\(!wide\(\)\)UI\.ibOpen/.test(act)&&act.includes('if(!ibWide())UI.ibOpen'),'소식 열기가 같은 기준');});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
