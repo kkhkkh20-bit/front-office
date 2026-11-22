@@ -11165,6 +11165,17 @@ T('[카페 11-21 감독 요청 위임 기준] 비서는 비용 없는 감독 요
   const pid=domestic(G.user)[0].id;const r=mreqAdd('fa',{pid},G.day+20);mreqAsk(r,'테스트: FA 영입 요청','상황',[{l:'영입에 나서겠다',fx:'잡으면 감독 관계 개선.'},{l:'예산상 어렵다',fx:'감독 관계 조금 악화.'}],1);
   const f=G.evs.find(x=>x.k==='mreq'&&x.data.rid===r.id);ok(f&&f.done&&f.deleg&&f.pick===1,'돈이 드는 요청을 기본안이 아닌 것으로 답함 '+JSON.stringify(f&&f.pick));const fm=G.mail.find(x=>x.id===f.mid);ok(fm&&fm.body.includes('돈이나 선수 이동이 드는 요청이라'),'기본안 이유가 소식에 없음');
   ok(MREQ_FREE.has('draft')&&['fit','slot','out','frep','fa'].every(k=>!MREQ_FREE.has(k)),'감독 요청 분류가 바뀜');});
+T('[연승연패 표시 11-22] 경기 기사는 경기 직후 숫자를 제목에 남기고 가을야구에는 정규시즌 흐름을 붙이지 않는다',()=>{
+  fresh();G.day=G.cal.open+10;G.ps=null;G.news=[];G.sea.streak=-13;prInit();const f=G.pr.fan,p=G.pr.press,op=G.teams.find(t=>t.id!==G.user).id;
+  const rec={day:G.day,home:G.user,away:op,hs:1,as:7,res:'패',box:null};ivNewsAfterGame(rec);
+  const loss=G.news[0];ok(loss&&loss.t.startsWith('14연패 · '),'14연패가 기사 제목에 없음');ok(loss.tid===G.user&&!loss.oth,'우리 감독 기사가 상대 구단으로 분류됨');ok(G.pr.fan===f&&G.pr.press===p,'흐름 표시로 여론이 바뀜');
+  const saved=JSON.parse(JSON.stringify(loss));G.sea.streak=1;ok(saved.t===loss.t,'발행 당시 숫자 유실');G.day=G.cal.end+1;G.ps={done:false,round:'semi',res:{}};G.news=[];ivNewsAfterGame(rec);
+  ok(G.news.length===1&&!/연승|연패/.test(G.news[0].t),'가을야구에 정규시즌 흐름 표시');
+});
+T('[연승연패 표시 11-22] 같은 날 두 경기의 기사는 각 경기 직후 5연승과 6연승을 보존한다',()=>{
+  fresh();G.day=G.cal.open+10;G.ps=null;G.news=[];G.sea.streak=4;const op=G.teams.find(t=>t.id!==G.user).id,rec={day:G.day,home:G.user,away:op,hs:7,as:1,res:'승',box:null};
+  prAfterGame({...rec,dh:1});prAfterGame({...rec,dh:2});const titles=G.news.map(n=>n.t);ok(G.sea.streak===6,'더블헤더 흐름 집계 변경');ok(titles.some(t=>t.startsWith('5연승 · '))&&titles.some(t=>t.startsWith('6연승 · ')),'경기별 발행 숫자 불일치 '+titles.join(' / '));
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
