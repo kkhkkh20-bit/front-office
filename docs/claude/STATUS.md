@@ -1,19 +1,19 @@
 # Status
 
-Updated2026-11-22 23:55KST. PR369 branchcodex/release-integration-1122. Remote8f6d0d01 fastworkflow passedtouch/training+community but pitch failed a newly added readiness observation. Local test-only26b8e640 repair (from7354fea) awaits onebatchpush; no src/index delta. Main now4b6600b4 (other-thread371 phonebuttons); combined source/index merge tree151f6fda was independently built/probed, no conflicts or artifact drift. No merge/deploy for369/372.
+Updated 2026-11-23 01:10 KST. PR #369: codex/release-integration-1122. Normal merge 034f032e preserves both release C6 and current main b4f29b87 ancestry. Neither #369 nor #372 is merged/deployed. A new GitHub CI run is required for the combined runtime; old C6 CI is not proof for it.
+
+## Current evidence
+
+C6 common45035362587 completed: all16 rules, strict3 seasons, browser1/2 and all16 other workflows succeeded. Browser3 failed ONLY the documented SENS2 and aggregate check failed accordingly. During that run, other-thread #373/#370/#374 advanced main and introduced conflicts in index, depth and rule tests. Normal merge preserves both implementations/test groups and rebuilds generated index.
+
+Combined034 receipts: build2 PASS; static9165 PASS; units203/203, skips0 PASS; exact17 related scenarios PASS; unchanged main ma903 golden1 PASS; earned-run/legacy/RNG controls9 PASS; STRICT=1 SEED=19 TEAM=6 node tools/check-sim.js 2029 PASS (392s). Source/index match build output. Receipt: /workspace/work/main-c6-integration-1123/RECEIPT.md. Local literal QUICK/full tools/check.sh remain unrun.
+
+Child #372 remote4dcc additionally failed touch: an added forced-render control after a real swipe reset scroll to a header-only area. Fix30061263 reorders that control before the real gesture, permits a partially visible row only for native scrolling, then requires the original safe center and same ID before native tap. All10 viewport cases and independent root2 cases PASS. Not pushed yet: integrate updated parent first, then one child push.
 
 ## Authorization
-User explicitly permits only knownSENS2 after CURRENTchecksfinish (asyncanswer22:51). Never waive new failures/cancellations/reviews/conflicts or call failures passes. Auto-review rejected earlierreadyWHILECIpending; no mergecall made, no bypass. Need all latest runs terminal, verify every failure is onlySENS2 +derivedaggregate, freshheads/main/reviews before ready+expectedSHAmerge. Deployactualrelease12 proof. No further approval needed within this exactboundary.
 
-## Four extra CI failures repaired, no runtime/index change
-7ed common45028602537:16rules/strict3/15features/browser2passed, browser1touchobserver +browser3pitchobserver/SENS2failed. Child7b common45028801947:16rules/strict3/8features/browser1passed; browser2trainingtradefixture andbrowser3pitch/community/SENS2failed. Allterminal; no extra skips.
-- Touch8bc1e073: liveDOM +originalsafe-center inequalities,3s boundedlayoutreadiness; realrender-detach reproducesmissingcandidate, originalnaturalCIraceunobserved. Root5devices10orientations+allgestures/date/savecontrols passed.
-- Pitchd5e2d579(from04e914): freezeactualWebGLdraw, freshdraw/FOVeachsample; actualnativeResizeObserver changedcamera withoutdraw and reproducesfalsefloor. Original17samples/allthresholds preserved, root17passed; component15independentpassed.
-- Community55659518: original80expectedthemewithoutcalendarqualification. Controlledone-homeRED30vs80; negative30/no-themecooldown +positiveactualqualifiedhomedate preserve80/110/160/allFA/draftasserts; rootfullscriptpassed.
-- Training6629edc5(fromb0ea): healthyexplicitrealtrades, realeval/cashcap/preflight/owner/medicalchecks, original45day/acq/strengthasserts +underbid/foreignrefusalcontrols. Controlledmedicalonly rejection, originallocalPASSnotnaturalRED. Seed11010/1/maxuint32pass; rootfullpass.
-Root203units(skip0)passed after adding two deterministic queued-layout readiness controls; actual17WebGLsamples passed. NativeRO now drains actual callbacks at unchanged virtualtime, waits strict1e-6 camera/layout match in same event, external30sec faildeadline. Newhelper/test dependencies added to focusedworkflow paths. Originalsource/thresholds unchanged. Source/core/modules/index identical7ed; originalSENS unchanged. New focusedworkflow runs these4 quickly inparallel with fullcommon, no removed/weakenedchecks. Latest CfT/fullnewheadstillrequired. Localfull/QUICKcheck.sh notrun.
+User permits ONLY known SENS2 after latest CI finishes, plus derived aggregate failure. Do not waive other assertions/timeouts/cancellations/conflicts/reviews. Earlier ready-while-pending was auto-rejected; no bypass. Fresh head/main/reviews and terminal latest runs required, then normal expected-SHA merge. Confirm actual production release12 before reporting deployment. No main push/force/threshold weakening.
 
-## Release scope
-18sources277/326/336/337/347/348/349/350/351/353/354/355/356/357/359/360/361/367; visiblefeaturesalready75patchnotes.328excluded;GoogleoffuntilClientID, enabledE2Eunverified. Separate372new3bugfixes mustfollow369merge, thenretargetmain/sourcecompare/reviews/checks. Preserveuserdirtymobile/broadcasttrees/oldautomations; no cafe posting. Other370/373/374outsidebatch.
+## Scope
 
-SENS fixedG main also misses; no balance/spec defect established, no coefficient/seed/sample/threshold changes. Known2exceptionhumanapproved. Details docs/reviews/2026-11-22-sens-blocker/README.md. Latest integration report docs/updates/2026-11-22-release-integration/README.md. CIwatch449finishedoldheads; newheadwatchneededafteronebatchpush.
+18 sources:277/326/336/337/347/348/349/350/351/353/354/355/356/357/359/360/361/367. Visible features in75_patch_notes. #328 excluded. #372 separately fixes released manager recommendations, null monthly attachment and waiver digest attribution. Google optional-off until ClientID; enabled E2E unverified. Preserve dirty user worktrees/old automations; no cafe posting. Track live main alongside CI to detect further advancement promptly.
