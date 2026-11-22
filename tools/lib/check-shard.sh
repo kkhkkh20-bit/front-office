@@ -7,7 +7,7 @@ if [[ ${CHECK_SHARD+x} ]]; then
   _check_shard_index=${BASH_REMATCH[1]}
   _check_shard_total=${BASH_REMATCH[2]}
   node(){
-    local checksum assigned
+    local checksum assigned status
     checksum=$({
       printf '%s\0' "$@"
       printf '%s\0' "${SEED+set}:${SEED-}" "${TEAM+set}:${TEAM-}" "${ACT+set}:${ACT-}" "${W+set}:${W-}" "${QUICK+set}:${QUICK-}" "${STRICT+set}:${STRICT-}" "${LONG_PLAY+set}:${LONG_PLAY-}" "${SKIP_RULE_CHECK+set}:${SKIP_RULE_CHECK-}"
@@ -20,7 +20,13 @@ if [[ ${CHECK_SHARD+x} ]]; then
       return 0
     fi
     printf 'CHECK_SHARD %s EXECUTED:' "$CHECK_SHARD"; printf ' %q' "$@"; printf '\n'
-    command node "$@"
+    if command node "$@"; then
+      return 0
+    else
+      status=$?
+      printf 'CHECK_SHARD %s FAILED_EXIT[%s]:' "$CHECK_SHARD" "$status" >&2; printf ' %q' "$@" >&2; printf '\n' >&2
+      return "$status"
+    fi
   }
   export -n -f node
 fi
