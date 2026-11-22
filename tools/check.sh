@@ -11,6 +11,10 @@ step "빌드"; bash build.sh || exit 1
 step "모듈·빌드 계약"; node --test tools/test/*.test.cjs || fail=1
 step "문법"; node -e "const fs=require('fs');const h=fs.readFileSync('index.html','utf8');const s=[...h.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(m=>m[1]).join('\n');new Function(s);console.log('문법 OK')" || fail=1
 step "정적 점검"; node tools/check-static.js || fail=1
+step "후속 제보: 추천 대상·월간 보고·웨이버 기간 성적"
+node tools/check-mpick-mail-1122.cjs || fail=1
+node tools/check-monthly-report-missing-data-1122.cjs || fail=1
+node tools/check-digest-waiver-attribution-1122.cjs || fail=1
 step "관리 화면: 닫기·철회·미확인 경기·실전 회복"
 node tools/check-medical-recovery-visible-1121.cjs || fail=1
 node tools/check-management-ui-reference-1121.cjs || fail=1

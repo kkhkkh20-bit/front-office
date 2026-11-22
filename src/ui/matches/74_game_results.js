@@ -17,7 +17,7 @@ function gmKey(g){ const W=g.hs>g.as?'h':g.as>g.hs?'a':null; const all=[...g.box
 function wkGames(from,to){ const L=[]; G.games.forEach((g,i)=>{ if(g.day>=from&&g.day<=to&&(g.home===G.user||g.away===G.user))L.push({g,i}); }); return L.sort((a,b)=>a.g.day-b.g.day); }
 /* 잘한·부진한 선수: 그 기간 우리 경기 박스스코어만 합친다(다시 열어도 뒤 경기가 섞이지 않게, 검수 11-09l) */
 function wkPlayerTotals(gs,tid=G.user){ const S={};
-  for(const {g} of gs){ if(g.home!==tid&&g.away!==tid)continue; const ms=g.box&&g.box[g.home===tid?'h':'a']; if(!ms)continue; for(const [L,isP] of [[ms.bat,false],[ms.pit,true]])for(const x of L){ const d=S[x.id+(isP?'p':'b')]=S[x.id+(isP?'p':'b')]||{id:x.id,isP}; for(const k of ['pa','ab','h','d','tr','hr','rbi','bb','hbp','sf','outs','er'])d[k]=(d[k]||0)+(x[k]||0); if(isP){ d.w=(d.w||0)+(x.d==='승'); d.l=(d.l||0)+(x.d==='패'); d.sv=(d.sv||0)+(x.d==='세'); d.hld=(d.hld||0)+(x.d==='홀'); } } }
+  for(const {g} of gs){ if(g.home!==tid&&g.away!==tid)continue; const ms=g.box&&g.box[g.home===tid?'h':'a']; if(!ms)continue; for(const [L,isP] of [[ms.bat,false],[ms.pit,true]])for(const x of L||[]){ const d=S[x.id+(isP?'p':'b')]=S[x.id+(isP?'p':'b')]||{id:x.id,isP}; for(const k of ['pa','ab','h','d','tr','hr','rbi','bb','hbp','sf','outs','er'])d[k]=(d[k]||0)+(x[k]||0); if(isP){ d.w=(d.w||0)+(x.d==='승'); d.l=(d.l||0)+(x.d==='패'); d.sv=(d.sv||0)+(x.d==='세'); d.hld=(d.hld||0)+(x.d==='홀'); } } }
   return Object.values(S); }
 function wkPlayers(gs){ const rows=[];
   for(const d of wkPlayerTotals(gs)){ const p=G.players[d.id]; if(!p||!!p.isP!==d.isP)continue;
