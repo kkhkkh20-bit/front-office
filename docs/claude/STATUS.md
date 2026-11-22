@@ -1,20 +1,19 @@
 # Status
 
-Updated2026-11-22 22:40KST. Root codex/release-integration-1122, draftPR369. Mainae56ee97; deployed app87a5c2ab. Combined release NOT deployed.
+Updated2026-11-22 23:30KST. PR369 branchcodex/release-integration-1122. Remote7ed71fc completed failure; local test/fixture-only repair candidate not pushed yet. Main now4b6600b4 (other-thread371 phonebuttons); combined source/index merge tree151f6fda was independently built/probed, no conflicts or artifact drift. No merge/deploy for369/372.
 
-## Candidate
-18 sources:350/351/367 settings;277/354/356/357/360/361 gameplay;353/355/359 media;326/336/337 stadium/sound;347/348 management;349 optional account.328 rejected original HOLD; limited preview separate. Google disabled until public Client ID; real enabled E2E unverified.
+## Authorization
+User explicitly permits only knownSENS2 after CURRENTchecksfinish (asyncanswer22:51). Never waive new failures/cancellations/reviews/conflicts or call failures passes. Auto-review rejected earlierreadyWHILECIpending; no mergecall made, no bypass. Need all latest runs terminal, verify every failure is onlySENS2 +derivedaggregate, freshheads/main/reviews before ready+expectedSHAmerge. Deployactualrelease12 proof. No further approval needed within this exactboundary.
 
-795103fa full CI completed FAILURE: all16rules, independentstrict3season,15feature workflows and browser1/3+2/3 passed. Browser3/3: actualpitch17 now passed, but SENS failed2 (stf K9+.982 vs>=1; ctl HR9-.135 vs<=-.15). Same SENS2 existed in467 logs and root keyword extraction missed Korean problem-count output. Fixed-G main/x.er-only also miss thresholds and match each other game-by-game; +10 perturbation correct for all54pitchers. Both95%MC intervals cross thresholds, no causal source/test defect established. Evidence docs/reviews/2026-11-22-sens-blocker/README.md. No coefficient/threshold/seed changes or waiver.
+## Four extra CI failures repaired, no runtime/index change
+7ed common45028602537:16rules/strict3/15features/browser2passed, browser1touchobserver +browser3pitchobserver/SENS2failed. Child7b common45028801947:16rules/strict3/8features/browser1passed; browser2trainingtradefixture andbrowser3pitch/community/SENS2failed. Allterminal; no extra skips.
+- Touch8bc1e073: liveDOM +originalsafe-center inequalities,3s boundedlayoutreadiness; realrender-detach reproducesmissingcandidate, originalnaturalCIraceunobserved. Root5devices10orientations+allgestures/date/savecontrols passed.
+- Pitchd5e2d579(from04e914): freezeactualWebGLdraw, freshdraw/FOVeachsample; actualnativeResizeObserver changedcamera withoutdraw and reproducesfalsefloor. Original17samples/allthresholds preserved, root17passed; component15independentpassed.
+- Community55659518: original80expectedthemewithoutcalendarqualification. Controlledone-homeRED30vs80; negative30/no-themecooldown +positiveactualqualifiedhomedate preserve80/110/160/allFA/draftasserts; rootfullscriptpassed.
+- Training6629edc5(fromb0ea): healthyexplicitrealtrades, realeval/cashcap/preflight/owner/medicalchecks, original45day/acq/strengthasserts +underbid/foreignrefusalcontrols. Controlledmedicalonly rejection, originallocalPASSnotnaturalRED. Seed11010/1/maxuint32pass; rootfullpass.
+Root201units(skip0)passed. Source/core/modules/index identical7ed; originalSENS unchanged. New focusedworkflow runs these4 quickly inparallel with fullcommon, no removed/weakenedchecks. Latest CfT/fullnewheadstillrequired. Localfull/QUICKcheck.sh notrun.
 
-Root added per-command FAILED_EXIT[status] marker to shard wrapper while preserving original nonzero status. Reproduction failed before marker;17scope/shard tests now pass including exact command/environment multiset and failure propagation. Expanded agent log-filter guidance to Korean problem counts. Root also fixed stale second-draft DOM observation: actual render-detachment reproduces empty font/NaN; atomic current DOM preserves14px and every original assertion. Original local3/3passed; controlled fix3/3passed in agent and root. Natural CI timing not reproduced. Runtime/CSS/index unchanged; root201units and focused3viewports pass.
+## Release scope
+18sources277/326/336/337/347/348/349/350/351/353/354/355/356/357/359/360/361/367; visiblefeaturesalready75patchnotes.328excluded;GoogleoffuntilClientID, enabledE2Eunverified. Separate372new3bugfixes mustfollow369merge, thenretargetmain/sourcecompare/reviews/checks. Preserveuserdirtymobile/broadcasttrees/oldautomations; no cafe posting. Other370/373/374outsidebatch.
 
-795 local: build2/static9161/units201(skip0)/pitchcamera5, actualpitch17 and independentgeometry10 passed. Engine/core/modules identical467. Full/QUICK local check.sh not claimed complete.
-
-## Work outside this batch
-New reports are separate stacked draftPR372, branchcodex/reported-events-digest-1122 HEAD559ffd8d based795. Includes released-target revalidation, missing monthly metrics, waiver digest team-box attribution(home/mail/results). Rootbuild2/static9162/units201/rules9/mail15/monthly64/digest30/migration4 passed. 559 common45025544542 completed failure:16rules+strict3+8features+browser1 pass; browser2 stale-font assertion and browser3 identicalSENS2 failed; final failed correctly. Observer repair in parent will be merged into child; latest-head rerun still required. Parent369 must merge first; then retarget372main and reverify latestchecks/base/reviews/conflicts. No follow-up source foldedinto369. Other370/371 outsidebatch; preserve dirty mobile/broadcast trees. No cafe posting.
-
-## CI/release
-Read-only script monitoring replaced duplicate model/agent polling. All16rules+browser3+strict3+finalaggregate and15features must succeed on finalhead. Freshreviews/conflicts/head/main before ready+expectedSHA merge; no mainpush/force. Then verify actualrelease.json commit. Visible new features already in75_patch_notes.js; disabledGoogle/rejectedpreview not advertised.
-
-Report docs/updates/2026-11-22-release-integration/README.md; linked cause reports including pitch-frame-visibility. No final verified/deployed claim until actual receipts.
+SENS fixedG main also misses; no balance/spec defect established, no coefficient/seed/sample/threshold changes. Known2exceptionhumanapproved. Details docs/reviews/2026-11-22-sens-blocker/README.md. Latest integration report docs/updates/2026-11-22-release-integration/README.md. CIwatch449finishedoldheads; newheadwatchneededafteronebatchpush.
