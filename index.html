@@ -3525,6 +3525,15 @@ button.ibx-day{display:flex;align-items:center;gap:6px;width:100%;text-align:lef
 
 /* 보낸이 필터 접기(카페 11-20) */
 .ibx-fwrap{margin:-4px 0 10px}.ibx-fwrap>.ibx-fsum{cursor:pointer;color:var(--muted,#9aa7b4);padding:6px 2px;list-style:none}.ibx-fwrap>.ibx-fsum::-webkit-details-marker{display:none}.ibx-fwrap>.ibx-fsum::after{content:" ▾"}.ibx-fwrap[open]>.ibx-fsum::after{content:" ▴"}.ibx-fwrap>.ibx-from{margin:4px 0 0}
+
+/* Put the league's current game in the formerly empty reader, while selected mail remains a document. */
+.ibx-read>.ps-main{height:100%;display:flex;flex-direction:column;min-height:0;overflow:auto;scrollbar-width:thin}.ibx-read>.ps-main>.ps-main-match{flex:1;align-content:center}.ibx-read>.ps-main>.ps-main-title{min-height:165px}
+.inbox-workspace>.ps-main{flex:none;margin:0 0 10px}.inbox-workspace>.ps-main .ps-main-match{padding-block:12px;gap:8px}.inbox-workspace>.ps-main .ps-main-round{font-size:18px}.inbox-workspace>.ps-main .ps-main-team{display:flex;gap:5px;justify-content:center}.inbox-workspace>.ps-main .ps-main-team .badge{width:28px;height:28px}.inbox-workspace>.ps-main .ps-main-team b{font-size:14px}.inbox-workspace>.ps-main .ps-main-score{font-size:22px}.inbox-workspace>.ps-main .ps-main-title{min-height:112px;padding:14px 16px}.inbox-workspace>.ps-main .ps-main-title strong{font-size:20px}
+@media(min-width:1100px){.ibx-read:has(>.ps-main){overflow:hidden}}
+
+.ibx-read>.ps-main:not(:has(.ps-match-photo)){height:auto;align-self:start}.ibx-read>.ps-main:not(:has(.ps-match-photo))>.ps-main-match{flex:none;align-content:start}
+
+@media(min-width:1100px) and (max-height:720px){.ibx-read>.ps-main>.ps-main-title{min-height:100px;padding:14px 18px;box-sizing:border-box}.ibx-read>.ps-main .ps-main-title strong{font-size:21px}.ibx-read>.ps-main>.ps-main-match{padding:12px 18px;gap:7px}.ibx-read>.ps-main .ps-main-round{font-size:19px}.ibx-read>.ps-main .ps-main-team>.badge{width:38px;height:38px}.ibx-read>.ps-main .ps-main-team b{font-size:15px}.ibx-read>.ps-main .ps-main-score{font-size:26px}.ibx-read>.ps-main .ps-main-match>footer{padding-top:7px}}
 /* 창단 드래프트 지명 직후 카드 · 창단 지명 평가 */
 .fde-rv{width:min(400px,100%)}
 .fde-ts{display:flex;flex-wrap:wrap;gap:6px}
@@ -6160,6 +6169,22 @@ body .cs-prep-teams>section.cs-bcard{display:block;width:min(100%,900px);height:
 .hw-start .hw-ck li .btn.hw-ck-deleg{grid-column:2/4;grid-row:auto;justify-self:start}
 .hw-start .hw-easy{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 2px;padding:6px 8px;border:1px dashed var(--line,#2a3a48);border-radius:4px;font-size:var(--ui-caption)}
 .hw-start .hw-easy>span{flex:1 1 180px;min-width:0;color:var(--muted)}.hw-start .hw-easy b{color:var(--text,inherit)}.hw-start .hw-easy.on{border-style:solid;border-color:color-mix(in srgb,var(--good,#3fae6a) 50%,var(--line))}
+
+/* League-wide postseason focus; the regular-season title is distinct from a series title. */
+.ps-main{min-width:0;background:linear-gradient(135deg,#14283a,#0c1724 70%);border:1px solid #36556c;border-radius:8px;overflow:hidden;color:#edf4fa;box-sizing:border-box}
+.ps-main-title{position:relative;min-height:152px;display:flex;align-items:flex-end;padding:24px;isolation:isolate;overflow:hidden;background:#1d2f3c}
+.ps-main-title:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(6,15,25,.94),rgba(6,15,25,.57) 65%,rgba(6,15,25,.15));z-index:1;pointer-events:none}
+.ps-title-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 42%;z-index:0}
+.ps-main-title>div{position:relative;z-index:2;display:grid;gap:7px}.ps-main-title span{color:#f0cc77;font-weight:700;font-size:12px;letter-spacing:.04em}.ps-main-title strong{font-size:26px;line-height:1.2}.ps-main-title p{margin:0;color:#d5e1eb;font-size:13px}
+.ps-main-match{padding:22px 24px;display:grid;gap:14px}.ps-main-match>header{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#bfd1de;font-size:12px}.ps-main-state{font-style:normal;border:1px solid #527288;padding:3px 8px;border-radius:12px;white-space:nowrap}.ps-main-state.held{border-color:#c69b48;color:#f1ce8c}
+.ps-main-round{font-size:23px;line-height:1.3;margin:0!important;color:#fff}.ps-main-duel{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:20px;align-items:center}.ps-main-team{display:grid;justify-items:center;gap:7px;min-width:0}.ps-main-team b{font-size:18px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}.ps-main-score{font:700 32px var(--f-num);letter-spacing:2px}.ps-main-series{margin:0!important;text-align:center;color:#c1d2de;font-size:12px;line-height:1.4}.ps-main-match>footer{border-top:1px solid #ffffff20;padding-top:12px;display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px;color:#bdcedb}.ps-main .btn{border-color:#6d879b;color:#e6f1fa;background:#264054}
+#app .home-workspace .hw-postseason{display:flex;flex-direction:column;overflow:hidden}.hw-postseason .ps-main-title{min-height:0;padding:10px 12px;flex:none}.hw-postseason .ps-main-title>div{gap:3px}.hw-postseason .ps-main-title strong{font-size:15px}.hw-postseason .ps-main-title span,.hw-postseason .ps-main-title p{font-size:10px}.hw-postseason .ps-main-match{padding:8px 10px;gap:5px;flex:1;justify-content:stretch;align-content:center}.hw-postseason .ps-main-round{font-size:15px!important}.hw-postseason .ps-main-team{display:flex;justify-content:center;gap:4px}.hw-postseason .ps-main-team b{font-size:13px}.hw-postseason .ps-main-duel{gap:8px}.hw-postseason .ps-main-score{font-size:20px}.hw-postseason .ps-main-series{font-size:10px}.hw-postseason .ps-main-match>header,.hw-postseason .ps-main-match>footer{font-size:10px}.hw-postseason .ps-main-state{padding:0 5px}.hw-postseason .ps-main-match>footer{padding-top:4px}.hw-postseason .ps-main-match>footer .btn{min-height:22px!important;padding:1px 6px!important;font-size:10px!important}
+@media(max-width:699px){.ps-main-title{min-height:126px;padding:18px}.ps-main-title strong{font-size:22px}.ps-main-match{padding:16px;gap:12px}.ps-main-round{font-size:20px}.ps-main-team b{font-size:15px}.ps-main-score{font-size:26px}.ps-main-duel{gap:10px}.ps-main-title p{font-size:12px}.ps-main-match>footer{font-size:11px}.ps-main-team .badge{max-width:48px;max-height:48px}.hw-postseason .ps-main-team .badge{max-width:26px;max-height:26px}}
+
+.ps-main-last{margin:0!important;text-align:center;font-size:12px;color:#dce7ef}.hw-postseason .ps-main-last{font-size:10px}
+
+/* A neutral, already-owned venue image is decorative; never portray a winner before disclosure. */
+.ps-main-match{position:relative;isolation:isolate}.ps-match-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;z-index:-2}.ps-main-match:has(>.ps-match-photo):after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,14,24,.35),rgba(5,14,24,.7) 55%,rgba(5,14,24,.93));z-index:-1}.ps-main-match:has(>.ps-match-photo) .ps-main-team b,.ps-main-match:has(>.ps-match-photo) .ps-main-score{text-shadow:0 2px 5px #000}.hw-postseason .ps-match-photo{object-position:center 55%}.hw-postseason .ps-main-match:has(>.ps-match-photo):after{background:linear-gradient(180deg,rgba(5,14,24,.6),rgba(5,14,24,.8))}
 /* 주요 속성과 시즌 성적은 한 화면에, 긴 평가와 이력은 사용자가 펼쳐 본다. */
 @media(min-width:1100px){
   body #sheet .sheet.pf-screen{padding-bottom:10px}
@@ -23376,7 +23401,9 @@ function pvForm(p){ const G0=p&&p.gl&&p.gl.y===G.year?p.gl.g||[]:[]; if(!G0.leng
   const L=G0.slice(-10); const ab=sum(L.map(x=>x[2]||0)), h=sum(L.map(x=>x[3]||0)), hr=sum(L.map(x=>x[7]||0)); if(ab<20)return {k:null,t:''};
   const avg=h/ab, t=`최근 ${L.length}경기 ${ab}타수 ${h}안타${hr?` ${hr}홈런`:''}`; return {k:avg>=.34||(hr>=3&&avg>=.26)?'hot':avg<=.19?'cold':null,t}; }
 /* 최근 부상에서 돌아왔나(복귀 14일 안) */
-function pvInjBack(p){ if(!p||p.injOut>0)return false; const h=(p.injHist||[]).slice(-1)[0]; if(!h||h.d==null)return false; const back=h.d+(h.days||0); return back<=G.day&&G.day-back<=14; }
+function pvInjBack(p){ if(!p||p.injOut>0)return false; const h=(p.injHist||[]).slice(-1)[0]; if(!h||h.d==null)return false; const back=h.bk??h.ret??h.d+(h.days||0); /* actual return day first (cafe review 11-22: a hospital change shortened 80 to 60 days, but 'just back' was counted from day 80) */ return back<=G.day&&G.day-back<=14; }
+/* Seasons until this player can file for FA: registration years still needed, or the 4-season wait after the last FA contract, whichever is longer (same rule as the contract talk in 29_mood) */
+function pvFaY(p){ const need=Math.max(0,faSvc(p)-(p.svc||0)), re=p.lastFA!=null?Math.max(0,p.lastFA+4-G.year):0; return Math.max(need,re); }
 /* 이적해 온 지 30일 안: 데려온 구단 이름 */
 function pvTradeIn(p){ const a=p&&p.acq; if(!a||a.tid!==G.user||G.day-a.d>30||a.k==='draft'||a.k==='fd')return null; return a.from!=null?tshort(a.from):''; }
 function pvTeamNow(){ const L=(G.sea&&G.sea.tl&&G.sea.tl[G.user])||[]; let k=0; const s0=L.length?L[L.length-1][0]:0; for(let j=L.length-1;j>=0&&L[j][0]===s0&&s0!==0;j--)k++; const r=G.sea&&G.sea.rec&&G.sea.rec[G.user]; const n=r?r.w+r.l:0;
@@ -23387,7 +23414,7 @@ function pvWanted(p){ return (G.offers||[]).some(o=>o&&o.from!==G.user&&[...(o.g
 function pvBlocker(p){ if(!p||p.isP)return null; try{ const d=depth(G.user); const q=d.ln[p.pos]; return q&&q.id!==p.id?q:null; }catch(e){ return null; } }
 function pvCtx(p,ev){ const c={nm:p.name,isP:!!p.isP,nx:p.isP?'등판':'경기',at:p.isP?'마운드':'타석',ev:ev?ev.t:'',role:'',reg:true,e2:false,form:{k:null,t:''},faY:null,injBack:false,trade:null,home:'',prom:null,promUntil:'',team:{st:0},star:false,cap:false};
   try{ const per=period(), live=per==='season'||per==='post'; c.role=squadRole(p)||''; c.reg=!live||isRegular(p)||playedReg(p); c.e2=entryOn()&&!p.e1&&!(p.injOut>0); c.form=pvForm(p);
-    c.faY=!p.foreign&&!p.faC?Math.max(0,faSvc(p)-(p.svc||0)):null; c.injBack=pvInjBack(p); c.trade=pvTradeIn(p); const h=homeTie(p,G.user); c.home=h?h.sch||'고향':'';
+    c.faY=!p.foreign&&!p.faC?pvFaY(p):null; c.injBack=pvInjBack(p); c.trade=pvTradeIn(p); const h=homeTie(p,G.user); c.home=h?h.sch||'고향':'';
     if(p.promise){ c.prom=playPromKept(p)?'kept':'wait'; c.promUntil=dmd(p.promise.until); } c.team=pvTeamNow(); c.star=ovr(p)>=55||(p.sal||0)>=500; c.cap=team(G.user).cap===p.id; }catch(e){}
   return c; }
 /* 상황 문장 표시: pvS(f)는 상황이 맞을 때만 나오는 문장(고를 때 세 배로 무겁다) */
@@ -23553,7 +23580,7 @@ function pvConcerns(p,c){ const per=period(), live=per==='season'||per==='post';
   if(pvWanted(p))L.push('wanted'); /* 받은 제안은 곧 끝나는 정보라 출전 불만보다 먼저 */
   if(live&&!c.reg&&ok&&(ovr(p)>=55||(p.sal||0)>=500))L.push('star_bench'); else if(live&&!c.reg&&ok&&p.age>=27)L.push('pt_age');
   try{ if(!p.foreign&&p.mil!==undefined){ if(milFree(p)&&p.age>=26&&!(p.mil&&(p.mil.app||p.mil.until)))L.push('mil'); } }catch(e){}
-  if(!p.foreign&&!p.faC&&(p.svc||0)>=faSvc(p)-1)L.push('fa');
+  if(!p.foreign&&!p.faC&&pvFaY(p)<=1)L.push('fa'); /* re-qualification wait counts too (cafe review 11-22: 'FA after this season' two seasons early) */
   if(c.trade!=null)L.push('trade_new');
   if(p.foreign&&!(p.hist||[]).some(h=>h.y<G.year&&h.lvl==='1군'))L.push('homesick');
   if(c.injBack)L.push('injBack');
@@ -40272,7 +40299,7 @@ function saveCheck(g){ const o=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
   return ''; }
 /* 세이브가 바뀌면(G 객체가 달라지면) 이전 게임에서 하던 화면 상태를 비운다(검수 11-09: 백업 코드·훈련 대기·드래프트 타이머·비교 목록이 다른 세이브에 남음) */
 /* 슬롯 전환·백업 가져오기·새로고침의 공통 지점(render·저장 직전 prepG가 부른다): 중계 위치·경기 전 사본·경기 요약·소식함 돌아가기·확인 절차·동석 자동 열기도 이전 게임 것을 버린다(검수 11-09zzc #1·#2·#21·#28·#29·#30) */
-let _uiG; function uiSaveSync(){ if(_uiG===G)return; _uiG=G; UI.ovCardTrail=null; if(typeof ulGameSwitch==='function')ulGameSwitch(); /* 래더·대회 화면 상태도 게임마다(외부 검수 11-17 P1) */ UI.peopleBrowse=null;UI.expCode=null; UI.trnPend={}; UI.trnApplyMsg=''; UI.trnMsg=null; UI.pcmp=[]; if(UI.dl&&UI.dl.t)clearTimeout(UI.dl.t); UI.dl=null; UI.dlAuto=0;
+let _uiG; function uiSaveSync(){ if(_uiG===G)return; _uiG=G; UI.pEdit=null;UI.pEditD=null;UI.pEditErr=''; if(typeof pEditScope==='function')pEditScope(); UI.ovCardTrail=null; if(typeof ulGameSwitch==='function')ulGameSwitch(); /* 래더·대회 화면 상태도 게임마다(외부 검수 11-17 P1) */ UI.peopleBrowse=null;UI.expCode=null; UI.trnPend={}; UI.trnApplyMsg=''; UI.trnMsg=null; UI.pcmp=[]; if(UI.dl&&UI.dl.t)clearTimeout(UI.dl.t); UI.dl=null; UI.dlAuto=0;
   if(UI.cast||UI.castRet){ try{ CT.tok++; CT.run=false; }catch(e){} } UI.cast=null; UI.castRet=null; UI._castHold=0; UI.cwAfter=null; UI.cwAuto=null; UI.cw=null; UI.game=null; UI.sheet=null; UI.posSheet=null; UI.fromMail=null; UI._ibJumpSig=null; UI._spoilD=null; try{ SPOIL_SNAP=null; }catch(e){}
   UI.trade={tid:null,give:[],get:[],msg:'',seg:'bat',side:'get',sort:'cur'}; UI.findM=null; UI.findT=null; UI._mkt=null; UI._tsug=null; UI._tsugK=null; UI._find=null; UI._rec=null; UI.gmRes=null; UI.deskMsg=null; UI.deskOk=null; /* 트레이드 작업안은 그 게임 것: 새 게임·다른 슬롯에서 옛 상대 구단(이제 우리 구단일 수 있음)·선수 번호가 남아 트레이드 화면이 그려지지 않았다(제보 11-15: 새로 시작 뒤 트레이드 버튼 무반응) */
   for(const k of ['obsSel','tripSel','clubInspect','leagueTeam','rosterTeam','faSel','scSel','amP','amSch','person','personMsg','teamSh','offer','ext','talkMsg','confirmRel','personalTarget','personalGmTarget','personalAt','coachStudy','mgrCandidate','entMsg','actRes','actFail','_msgDay','overAsk','delAsk','confLoad','confDrop','calSel','calYM','calTgt'])UI[k]=null; /* 달력에서 고른 날·보던 달·'이 날까지 진행' 목표일도 그 게임 것(374162b5부터 달력을 다시 열 때 고른 날을 지키므로, 다른 게임의 날짜가 남지 않게) */
@@ -41073,11 +41100,34 @@ function cmpView(T0,mini){ const L=nextGames(1); const def=L.length?L[0].op:stan
   return `<section class="card cmp"><div class="row between"><h2 class="sec">전력 비교</h2><span class="small muted">상대 전적 ${hh.w}승 ${hh.l}패${hh.t?` ${hh.t}무`:''}</span></div>${chips}
     <div class="cmp-hd"><span>${badge(G.user,22)} ${esc(tshort(G.user))} <b class="ok">우위 ${w}</b></span><span>${badge(T,22)} ${esc(tshort(T))} <b class="bad">우위 ${l}</b></span></div>
     <div class="cmp-rows">${rows}</div><p class="small muted">숫자는 자리별 현재 전력, 순위는 ${G.teams.length}개 구단 중 순위입니다. 자리를 누르면 그 자리 보강 트레이드를 찾습니다.</p></section>${help}`; }
+/* Public postseason view only: never read raw future participants/results for the main card. */
+const PS_MAIN_PHOTOS={stadium:true,regular:true};
+function psMainData(){
+  if(!G.ps||typeof bkData!=='function')return null;
+  const held=spoilG();if(held&&!['tb',...BK_R.map(r=>r[0])].some(k=>(held.kind||'').startsWith(ROUNDK[k]+' ')))return null; /* a held regular-season result may still decide these seeds */
+  const D=bkData(psYearOf(G.ps)); if(!D.now||D.tbHid?.length)return null;
+  const rounds=BK_R.map(r=>({r,s:bkSeries(D,r),games:bkGames(D,r)||[]}));
+  let v=rounds.find(x=>x.s.c); /* includes the held game's pre-result series, before raw cur */
+  if(!v&&D.cur&&D.cur.round==='tb'){const c=D.cur,i=c.gi,h=c.homes?.[i]??c.hi,d=c.days?.[i];if(d==null)return null;v={r:['tb'],s:c,games:[{i,d,h,a:h===c.hi?c.lo:c.hi,st:'now'}]};} /* seeds[0] remains null until a first-place tiebreaker is disclosed */
+  if(!v){v=rounds.slice().reverse().find(x=>x.s.r);if(!v)return null;const end=D.resD[v.r[0]]??v.games.slice(-1)[0]?.d;if(end==null||G.day>end+2)return null;}
+  const g=v.games.find(x=>x.hidden)||v.games.find(x=>x.st==='now')||v.games.filter(x=>x.p).slice(-1)[0];
+  if(!g||g.h==null||g.a==null)return null;
+  return {D,...v,g,title:!G.unemp&&D.seeds[0]===G.user&&(v.r[0]==='tb'||v.r[0]==='wc'&&g.i===0&&!g.p&&!g.hidden)};
+}
+function psMainCard(compact){
+  const V=psMainData();if(!V)return '';const {D,r,s,g,title}=V;
+  const status=g.hidden?'미확인':g.p?'경기 종료':'경기 예정',score=g.p?`${g.p.as}:${g.p.hs}`:'VS';
+  const club=t=>`<span class="ps-main-team">${badge(t,compact?30:64)}<b>${esc(bkNick(D,t))}</b></span>`;
+  sceneProbe();const stadium=SCENE_OK===true&&PS_MAIN_PHOTOS.stadium?'<img class="ps-match-photo" src="assets/v2_1/stadiums/city_night.webp" width="1672" height="941" alt="야간 야구장 분위기 이미지" decoding="async" onerror="PS_MAIN_PHOTOS.stadium=false;this.remove()">':'';const photo=title&&SCENE_OK===true&&PS_MAIN_PHOTOS.regular?'<img class="ps-title-photo" src="assets/v16/champ/moment/moment_06_day_dugout.webp" width="1600" height="900" alt="정규시즌 우승을 축하하는 선수단 장면" decoding="async" onerror="PS_MAIN_PHOTOS.regular=false;this.remove()">':'';
+  const last=V.games.filter(x=>x.p).slice(-1)[0],lastLine=!g.p&&last?`<p class="ps-main-last">${last.i+1}차전 ${esc(bkNick(D,last.a))} ${last.p.as} : ${last.p.hs} ${esc(bkNick(D,last.h))}</p>`:'';
+  const regular=title?`<div class="ps-main-title">${photo}<div><span>${D.y} 정규시즌 우승</span><strong>${esc(bkNick(D,G.user))}, 축하합니다!</strong><p>가을야구에서 이어갈 도전을 기대합니다.</p></div></div>`:'';
+  return `<section class="ps-main${compact?' hw-panel hw-postseason':''}" aria-label="가을야구 메인">${regular}<div class="ps-main-match">${stadium}<header><span>${D.y} 가을야구</span><i class="ps-main-state${g.hidden?' held':''}">${status}</i></header><h2 class="ps-main-round">${ROUNDK[r[0]]} ${g.i+1}차전</h2><div class="ps-main-duel">${club(g.a)}<strong class="ps-main-score">${score}</strong>${club(g.h)}</div><p class="ps-main-series">시리즈 ${esc(bkNick(D,s.hi))} ${s.wh??0}승 · ${esc(bkNick(D,s.lo))} ${s.wl??0}승</p>${lastLine}<footer><span>${dmd(g.d)} · ${esc(bkNick(D,g.h))} 홈</span><button class="btn small" data-a="psOpen">대진표</button></footer></div></section>`;
+}
 /* 가을야구 진행 중 홈: 라운드별 대진·시리즈 전적과 지금 진행 중인 시리즈를 한눈에 */
 function homePsPanel(){ const D=bkData(psYearOf(G.ps)); const nm={wc:'와일드카드',spo:'준플레이오프',po:'플레이오프',ks:'한국시리즈'};
-  const rows=BK_R.map(r=>{ const S=bkSeries(D,r); const cur=D.cur&&D.cur.round===r[0]; const st=S.win!=null?'종료':cur?'진행 중':'대기'; const t=x=>x!=null?`${badge(x,17)}<b>${esc(tshort(x))}</b>`:'<b class="muted">미정</b>';
+  const rows=BK_R.map(r=>{ const S=bkSeries(D,r); const cur=!!S.c; const st=S.win!=null?'종료':cur?'진행 중':'대기'; const t=x=>x!=null?`${badge(x,17)}<b>${esc(tshort(x))}</b>`:'<b class="muted">미정</b>';
     return `<tr class="${cur?'own':''}${S.hi===G.user||S.lo===G.user?' me':''}"><td>${nm[r[0]]}</td><td><span class="hw-ps-t${S.win!=null&&S.win!==S.hi?' lose':''}">${t(S.hi)}</span></td><td class="num">${S.wh??0}-${S.wl??0}</td><td><span class="hw-ps-t${S.win!=null&&S.win!==S.lo?' lose':''}">${t(S.lo)}</span></td><td class="muted">${st}</td></tr>`; }).join('');
-  const c=G.ps.cur; const head=c&&c.round==='tb'?'순위 결정전':c?`${nm[c.round]||''} ${c.gi+1}차전 예정`:'';
+  const c=BK_R.map(r=>bkSeries(D,r).c).find(Boolean)||D.cur; const head=c&&c.round==='tb'?'순위 결정전':c?`${nm[c.round]||''} ${c.gi+1}차전 예정`:'';
   return `<section class="hw-panel hw-stand hw-ps"><header><h2>${psYearOf(G.ps)} 포스트시즌 <small class="muted">${esc(head)}</small></h2><button class="tc-i" data-a="psOpen">대진표</button></header><table><thead><tr><th>라운드</th><th>상위</th><th>전적</th><th>하위</th><th></th></tr></thead><tbody>${rows}</tbody></table></section>`; }
 /* 노트북 홈: 오늘 할 일·기사·순위·다음 경기를 고정된 본문 안에 배치한다. */
 function homeStandingPanel(){
@@ -41118,7 +41168,7 @@ function homeFinancePanel(){const b=budget(),t=team(G.user);
 /* 경기가 없는 기간(시즌 끝): 다음 경기 칸에 올 시즌 결산과 구단 연대기 최근 일 */
 function homeSeasonEnd(){ const C=clubChron(G.user).filter(c=>c.y===G.year), se=C.filter(c=>c.k==='season').pop(), rec=C.filter(c=>c.k!=='season').slice(-4).reverse();
   return `<div class="hw-season"><span class="hw-kicker">${G.year} 시즌 결산</span><b>${esc(se?se.t:(r=>`${r.w}승 ${r.l}패${r.t?' '+r.t+'무':''}`)(G.sea.rec[G.user]))}</b>${rec.length?`<ul>${rec.map(c=>`<li><i>${c.d==null?'일자 기록 없음':dsh(c.d)}</i> ${esc(c.t)}</li>`).join('')}</ul>`:''}<p class="hw-hint">다음 시즌을 준비하고 있습니다.</p></div>`; }
-function homeMatchPanel(){const n=nextGames(1)[0],recent=G.res&&G.games[G.res.i],planned=n&&G.watchPlanned?.day===n.d;
+function homeMatchPanel(){const ps=psMainCard(true);if(ps)return ps;const n=nextGames(1)[0],recent=G.res&&G.games[G.res.i],planned=n&&G.watchPlanned?.day===n.d;
   return `<section class="hw-panel hw-match"><header><h2>${G.matchAwait?'경기 시작 대기':'다음 경기'}</h2><button class="tc-i" data-a="go" data-v="league:score">일정</button></header>${n?`<div class="hw-match-main"><span class="hw-kicker">${dmd(n.d)} · ${n.home?'홈':'원정'}${planned?' · 중계 예정':n&&G.simPlanned?.day===n.d?' · 결과만 보기 예정':''}</span>${homeSpDuel(n)||`<div class="hw-match-teams"><span class="hw-mt">${badge(G.user,64)}<b>${esc(tshort(G.user))}</b></span><small>vs</small><span class="hw-mt">${badge(n.op,64)}<b>${esc(tshort(n.op))}</b></span></div>`}<button class="btn primary" data-a="matchOpen">${G.matchAwait?'중계 선택하고 경기 시작':'경기 중계 선택'}</button><span class="small muted">계속은 3경기씩 진행 · 이 경기만 선택 관전</span></div>`:homeSeasonEnd()}${recent?.pbp?.length?`<button class="hw-recent" data-a="cast" data-v="${G.res.i}">최근 경기 다시 보기 · ${esc(tshort(recent.away))} vs ${esc(tshort(recent.home))}</button>`:''}</section>`;}
 /* 다음 경기 선발 예상(양 팀): 로테이션 순번·휴식일 기준 예상이라 바뀔 수 있다 */
 function homeSpDuel(n){ const guess=tid=>{ const d=depth(tid), rest=p=>p.lastStart==null?99:n.d-p.lastStart; return [...d.sp].filter(healthy).sort((a,b)=>(rest(b)>=4)-(rest(a)>=4)||spV(b)-spV(a))[0]||null; }; /* 예상 로테이션이 없을 때(포스트시즌 등): 충분히 쉰 선발 중 가장 강한 투수(사용자 11-07) */
@@ -41150,7 +41200,7 @@ function homeWorkspace(){
   const rows=device==='mobile'?2:device==='desktop'&&innerHeight>=640?3:innerHeight-reserved>=440?2:1, /* PC 현황은 9장을 한 화면에 3줄로(사용자 11-06: 넘기기 없이) */ /* 휴대폰은 한 화면에 카드 2장(3장은 잘림, 사용자 11-06) */size=cols*rows,view='overview', /* 홈 하위 탭(업무·보고·선수단) 없앰: 할 일은 소식함과 계속 버튼, 선수단은 선수단 메뉴(사용자 11-08) */t=team(G.user);
   const work=view==='work'?[todoCard(),champHomeCard(),cerHomeCard(),resultHome(),digestCard(),fdBudgetCard(),gapCard(),autoCard(),rebuildCard(),offPrepCard(),decisionCard(),tutCard(),reqHomeCard(),mgrChatCard(true),faHomeCard(),campCard()].filter(Boolean):[];
   const raw=view==='work'?work:view==='team'?[myLeaders(),formCard(),clubCard(),deskCard()].filter(Boolean):[];UI.homeCards=raw;
-  const overview=view==='overview'?spoilStand(()=>[homeStartPanel(),homeMatchPanel(),homeLeagueTopPanel(), /* 오늘 할 일은 '업무·보고' 탭과 상단 계속 버튼에 있다. 홈은 리그 기록(사용자 11-06) */homeStandingPanel(),homeSchedPanel(),homeNewsPanel(),homeLeadersPanel(),homeRosterPanel(),homeFinancePanel()]) /* 멈춰 둔 중계 경기는 순위·전적에서 뺀다(플레이테스트 4 #1) */ /* 사용자 11-06: 한눈에 보는 홈. 순위(팀 지표 포함)는 오른쪽 두 칸 높이, 일정·결과는 한 카드로 합침 */:[]; /* 이번 주 일정·최근 10경기·선수단 현황(사용자 11-06: 참고 홈에서 빠진 패널) */
+  const overview=view==='overview'?spoilStand(()=>[...(psMainData()?[homeMatchPanel(),homeStartPanel()]:[homeStartPanel(),homeMatchPanel()]),homeLeagueTopPanel(), /* 오늘 할 일은 '업무·보고' 탭과 상단 계속 버튼에 있다. 홈은 리그 기록(사용자 11-06) */homeStandingPanel(),homeSchedPanel(),homeNewsPanel(),homeLeadersPanel(),homeRosterPanel(),homeFinancePanel()]) /* 멈춰 둔 중계 경기는 순위·전적에서 뺀다(플레이테스트 4 #1) */ /* 사용자 11-06: 한눈에 보는 홈. 순위(팀 지표 포함)는 오른쪽 두 칸 높이, 일정·결과는 한 카드로 합침 */:[]; /* 이번 주 일정·최근 10경기·선수단 현황(사용자 11-06: 참고 홈에서 빠진 패널) */
   const cards=view==='overview'?overview.filter(Boolean):raw.map((html,i)=>{const x=homeCardInfo(html);return `<section class="hw-panel hw-report"><header><h2>${esc(x.title)}</h2></header><p>${esc(x.text)}</p><button class="btn small" data-a="homeOpenCard" data-v="${i}">보고 열기</button></section>`;});
   if(!cards.length)cards.push('<section class="hw-panel"><p class="hw-hint">현재 확인할 보고가 없습니다.</p></section>');
   /* 장 나누기: 휴대폰 현황은 높이가 짧은 카드(이번 주 일정·최근 경기·다가오는 일정)를 한데 모아 한 장에 3개(사용자 11-06). 나머지는 한 장에 2개 */
@@ -41750,7 +41800,7 @@ function compView(){ const L=(G.comp||[]).filter(c=>c.from===G.user||c.to===G.us
     if(c.stage==='protect'&&c.to===G.user){ const S=new Set(protOf(c)); /* 정렬·필터(리아네트 11-11: 잠재력 별을 보기 편하게) */
       const RPm=new Map(compPool(G.user).map(q=>[q.id,(()=>{ try{ return scoutReport(q); }catch(e){ return null; } })()])); const stOf=q=>{ const rp=RPm.get(q.id); try{ return rp&&rp.ofp!=null?potTierP(rp,q).st:-1; }catch(e){ return -1; } };
       const sk=UI.prS||'ovr', fk=UI.prF||'all'; const SRT={ovr:(a,b)=>ovr(b)-ovr(a),pot:(a,b)=>stOf(b)-stOf(a)||ovr(b)-ovr(a),age:(a,b)=>a.age-b.age||ovr(b)-ovr(a),sal:(a,b)=>b.sal-a.sal};
-      const all=compPool(G.user); const PG={SP:q=>isSP(q),RP:q=>q.isP&&!isSP(q),C:q=>!q.isP&&q.pos==='C',IF:q=>!q.isP&&['1B','2B','3B','SS'].includes(q.pos),OF:q=>!q.isP&&['LF','CF','RF'].includes(q.pos),DH:q=>!q.isP&&q.pos==='DH'}; /* 맥도 11-20: 포지션별 탭 */
+      const all=compPool(G.user); const PG={SP:q=>isSPr(q),RP:q=>q.isP&&!isSPr(q),C:q=>!q.isP&&q.pos==='C',IF:q=>!q.isP&&['1B','2B','3B','SS'].includes(q.pos),OF:q=>!q.isP&&['LF','CF','RF'].includes(q.pos),DH:q=>!q.isP&&q.pos==='DH'}; /* 맥도 11-20: 포지션별 탭 */
       const pool=all.filter(q=>fk==='all'||(PG[fk]?PG[fk](q):fk==='P'?q.isP:fk==='B'?!q.isP:fk==='on'?S.has(q.id):!S.has(q.id))).sort(SRT[sk]||SRT.ovr);
       const pgN=k=>all.filter(PG[k]).length, pgL=[['SP','선발'],['RP','불펜'],['C','포수'],['IF','내야'],['OF','외야'],['DH','지명']].filter(([k])=>pgN(k)).map(([k,l])=>[k,`${l} ${pgN(k)}`]);
       const chip=(k,cur,L)=>`<div class="chips">${L.map(([v,l])=>`<button class="${cur===v?'on':''}" data-a="protOpt" data-v="${k}:${v}">${l}</button>`).join('')}</div>`;
@@ -42964,10 +43014,10 @@ function homeView(){
   if(G.gameOver)return gameOverView();
   if(G.fdWait)return fdWaitView();
   if(G.fd&&!G.fd.done)return fdView();
-  if(G.unemp)return unempView()+[miniStand(),newsCard()].filter(Boolean).join('');
+  if(G.unemp)return psMainCard()+unempView()+[miniStand(),newsCard()].filter(Boolean).join('');
   faCelebrate();if(!G.live)return homeWorkspace(); const dO=UI.open.homeDesk??false;
   const desk=G.gameOver?'':`<details class="moreg" data-k="homeDesk" data-lazy="${dO?0:1}" ${dO?'open':''}><summary><span>전력 요약</span><i>자리별 전력 순위 · 추천 트레이드 · 사람들과의 관계</i></summary><div class="moreb">${dO?[deskCard(),relStrip()].filter(Boolean).join(''):''}</div></details>`;
-  const today=[champHomeCard(),cerHomeCard(),resultHome(),liveCard(),digestCard(),fdBudgetCard(),gapCard(),autoCard(),rebuildCard(),todoCard(),offPrepCard(),decisionCard(),tutCard(),reqHomeCard(),mgrChatCard(true),faHomeCard(),campCard(),nextCard(),upcomingGames(10),desk].filter(Boolean).join('');
+  const today=[psMainCard(),champHomeCard(),cerHomeCard(),resultHome(),liveCard(),digestCard(),fdBudgetCard(),gapCard(),autoCard(),rebuildCard(),todoCard(),offPrepCard(),decisionCard(),tutCard(),reqHomeCard(),mgrChatCard(true),faHomeCard(),campCard(),nextCard(),upcomingGames(10),desk].filter(Boolean).join('');
   const league=[miniStand(),mvHomeCard(),formCard(),newsCard()].filter(Boolean).join('');
   const moreBody=[myLeaders(),clubCard(),calendarCard()].filter(Boolean).join('');
   const o=UI.open.homeMore??false;
@@ -43198,10 +43248,10 @@ function ibFolds(){ return G.ibFold=G.ibFold||{}; }
 /* 가을야구 사다리(사용자 11-08: 포스트시즌이 메인 이벤트라 소식함에서도 계속 보인다). 라운드마다 두 팀·시리즈 전적·차전별 결과(1차전 7:3)·다음 경기 */
 function ibPsLadder(){ if(!G.ps||G.ps.done||typeof bkData!=='function')return ''; try{ const D=bkData(psYearOf(G.ps)); const nm={wc:'WC',spo:'준PO',po:'PO',ks:'KS'};
   const t=x=>x!=null?`${badge(x,16)}<b class="${x===G.user?'me':''}">${esc(tnick(x))}</b>`:'<b class="muted">미정</b>';
-  const cols=BK_R.map(r=>{ const S=bkSeries(D,r), L=bkGames(D,r)||[], cur=D.cur&&D.cur.round===r[0], st=S.win!=null?'종료':cur?'진행 중':'대기';
+  const cols=BK_R.map(r=>{ const S=bkSeries(D,r), L=bkGames(D,r)||[], cur=!!S.c, st=S.win!=null?'종료':cur?'진행 중':'대기';
     const gs=L.map(g=>g.p?`<span class="ipl-g${g.w===G.user?' w':[g.h,g.a].includes(G.user)&&g.w!=null?' l':''}"><i>${g.i+1}차전</i>${g.w!=null?`${esc(tnick(g.w))} ${Math.max(g.p.hs,g.p.as)}:${Math.min(g.p.hs,g.p.as)}`:`무 ${g.p.hs}:${g.p.as}`}</span>`:g.st==='now'?`<span class="ipl-g nx"><i>${g.i+1}차전</i>${dobj(g.d).m}/${dobj(g.d).d} ${esc(tnick(g.h))} 홈</span>`:'').join('');
     return `<div class="ipl-c${cur?' on':''}${[S.hi,S.lo].includes(G.user)?' my':''}"><div class="ipl-h"><b>${nm[r[0]]}</b><i>${st}</i></div><div class="ipl-t">${t(S.lo)}<em>${S.wl??0}</em></div><div class="ipl-t">${t(S.hi)}<em>${S.wh??0}</em></div>${gs?`<div class="ipl-gs">${gs}</div>`:''}</div>`; }).join('<span class="ipl-ar">›</span>');
-  const c=G.ps.cur; const head=c&&c.round==='tb'?'순위 결정전 진행 중':c?`${ROUNDK[c.round]} ${c.gi+1}차전 예정`:'';
+  const c=BK_R.map(r=>bkSeries(D,r).c).find(Boolean)||D.cur; const head=c&&c.round==='tb'?'순위 결정전 진행 중':c?`${ROUNDK[c.round]} ${c.gi+1}차전 예정`:'';
   return `<section class="ipl"><header><span class="eyebrow">${psYearOf(G.ps)} 가을야구</span><b>${esc(head)}</b><button class="lnk" data-a="psOpen">대진표 ›</button></header><div class="ipl-r">${cols}</div></section>`; }catch(e){ return ''; } }
 /* 분류 탭 버튼(본문·맨 위 줄 공용) */
 function ibTabBtns(f,cnt){ return IB_CAT.map(([k,l])=>{ const n=k==='all'?0:cnt(k); return `<button role="tab" data-a="mf" data-v="${k}" class="${f===k?'on':''}${k==='task'&&n?' hot':''}"><span class="ibl">${l}</span><span class="ibs">${IB_CATS[k]}</span>${n?`<i>${n}</i>`:''}</button>`; }).join(''); }
@@ -43222,8 +43272,8 @@ function inboxView(){
   /* PC: 분류 탭은 맨 위 줄(inboxSubRow, 사용자 11-17 "한단계위로") */
   let bar=`<div class="ibx-bar">${fmOn()?'':`<div class="ibx-tabs" role="tablist">${ibTabBtns(f,cnt)}</div>`}
     <div class="ibx-meta">${ibBday()}${W0?'':unread?`<button class="lnk ibx-ur" data-a="ibUnreadGo" title="가장 오래된 안 읽은 소식으로">안 읽음 <b id="ib-unread">${unread}</b></button>`:`<span>안 읽음 <b id="ib-unread">0</b></span>`}${(()=>{ const D=ibDecideList(); return D.length?`<button class="lnk ibx-need" data-a="ibDecideGo" title="읽었어도 아직 답하지 않은 일(마감 빠른 순)">결정할 일 ${D.length}건${ibDue(D[0])!=null?` · ${W0?'가장 빠른 마감 ':''}D-${Math.max(0,ibDue(D[0])-G.day)}`:''}</button>`:''; })()}${days.length>1?`<button class="lnk" data-a="ibFoldOld">${foldN?'모두 펼치기':'지난 날짜 접기'}</button>`:''}${unread?'<button class="lnk" data-a="readAll">모두 읽음</button>':''}${wide()?'<span class="ibx-key" title="스페이스바: 안 읽은 소식을 확인할 소식부터 차례로 열고, 다 읽었으면 진행 · ↑/↓ 또는 K/J: 이전/다음">↑↓ 소식 이동 · Space 다음 소식·진행</span>':''}</div></div>`;
-  bar+=ibFromChips(f); const lad=ibPsLadder(); if(lad)bar+=lad;
-  if(!list.length)return bar+`<section class="card ibx-empty"><p class="muted">${UI.mfFrom||UI.mfUnread?'조건에 맞는 소식이 없습니다. 보낸이·읽지 않음 필터를 풀어 보세요.':f==='task'?'확인할 소식이 없습니다.':'소식이 없습니다.'}</p></section>`;
+  bar+=ibFromChips(f); const hero=psMainCard(); const lad=hero?'':ibPsLadder(); if(lad)bar+=lad; const front=!W0?hero:'';
+  if(!list.length)return bar+hero+`<section class="card ibx-empty"><p class="muted">${UI.mfFrom||UI.mfUnread?'조건에 맞는 소식이 없습니다. 보낸이·읽지 않음 필터를 풀어 보세요.':f==='task'?'확인할 소식이 없습니다.':'소식이 없습니다.'}</p></section>`;
   const pin=ibPinned(list); const pinS=new Set(pin.map(m=>m.id)); const rest=list.filter(m=>!pinS.has(m.id));
   const all0=pin.concat(rest).map(m=>m.id); const W=wide();
   let sel=[UI.mailFocus,UI.ibSel].find(v=>v&&all0.includes(v));
@@ -43241,8 +43291,8 @@ function inboxView(){
     return `<div class="ibx-g${fold?' fold':''}"${sel&&g.L.some(m=>m.id===sel)?'':tkAt(g.d)}><button class="ibx-day" data-a="ibFold" data-v="${g.d}" aria-expanded="${!fold}"><span class="ibx-car">${fold?'▸':'▾'}</span>${ibDay(g.d)}<span class="ibx-dn">${g.L.length}건${u?` · <b class="${nd?'warn':''}">안 읽음 ${u}</b>`:''}</span></button>${fold?'':g.L.map(m=>mailRow(m,m.id===sel)).join('')}</div>`; }).join('')+more;
   if(!W){ if(UI.ibOpen&&ids.includes(UI.ibOpen)){ const m=order[ids.indexOf(UI.ibOpen)];
       return `<div class="ibx-mback"><button class="btn small" data-a="ibBack">◀ 목록</button><span class="small muted">${IB_CAT.find(c=>c[0]===f)[1]}</span></div>${mailCard(m,nav).replace(/<\/article>\s*$/,ibAtt(m)+'</article>')}`; }
-    UI.ibOpen=null; return bar+`<nav class="ibx-list m" aria-label="소식 목록">${rows}</nav>`; }
-  const pane=si>=0?(fmOn()?`<div class="ibx-fm">${mailCard(order[si],nav).replace(/<\/article>\s*$/,ibAtt(order[si])+'</article>')}</div>`:mailCard(order[si],nav)):fmOn()?ibDash(need):`<section class="card ibx-guide"><p>${need?`확인할 소식이 <b>${need}건</b> 있습니다.`:'새로 확인할 소식이 없습니다.'}</p><p class="small muted">왼쪽 목록에서 소식을 고르세요. 스페이스바를 누르면 확인할 소식부터 안 읽은 소식을 차례로 열고, 다 읽으면 진행합니다.</p>${need?'<button class="btn primary" data-a="ibNeedGo">확인할 소식 열기</button>':''}</section>`;
+    UI.ibOpen=null; return bar+front+`<nav class="ibx-list m" aria-label="소식 목록">${rows}</nav>`; }
+  const pane=si>=0?(fmOn()?`<div class="ibx-fm">${mailCard(order[si],nav).replace(/<\/article>\s*$/,ibAtt(order[si])+'</article>')}</div>`:mailCard(order[si],nav)):(hero||fmOn())?(hero||ibDash(need)):`<section class="card ibx-guide"><p>${need?`확인할 소식이 <b>${need}건</b> 있습니다.`:'새로 확인할 소식이 없습니다.'}</p><p class="small muted">왼쪽 목록에서 소식을 고르세요. 스페이스바를 누르면 확인할 소식부터 안 읽은 소식을 차례로 열고, 다 읽으면 진행합니다.</p>${need?'<button class="btn primary" data-a="ibNeedGo">확인할 소식 열기</button>':''}</section>`;
   return bar+`<div class="ibx"><div class="ibx-lw">${fmOn()&&si>=0?ibFrom(order[si]):''}<nav class="ibx-list" aria-label="소식 목록">${rows}</nav><button class="ibx-up" data-a="ibTop" hidden>맨 위로 ↑</button></div><div class="ibx-read">${pane}</div></div>`;
 }
 /* PC(FM식): 목록 칸 위에 보낸 사람 큰 얼굴, 소식 본문 아래에 첨부 자료 상자들(관련 선수·능력·기록·같은 사람의 소식) */
@@ -52905,6 +52955,7 @@ function cosmSetFace(p,n){ const F=cosmFace(p); if(!F||cosmFaceErr(p,n))return f
     const cur=G.f6[p.id]; if(cur!=null&&G.f6r[t+':'+cur]===p.id)delete G.f6r[t+':'+cur]; G.f6[p.id]=n; G.f6r[k]=p.id; if(G.f6cd)delete G.f6cd[k]; /* 사용자가 고르면 쉬는 중인 얼굴도 쓴다(배정과 같이 그 칸의 쉬는 기록을 지움). 밀려난 선수는 face6Idx가 쉬는 기간 규칙대로 새 얼굴을 고른다 */ if(G.fam)delete G.fam[p.id]; if(G.f17)delete G.f17[p.id]; }
   else if(F.k==='17')(G.f17=G.f17||{})[p.id]=n;
   else (G.fam=G.fam||{})[p.id]={k:'21',c:n};
+  if(G.cimg)delete G.cimg['p:'+p.id]; if(G.cimgO)delete G.cimgO['p:'+p.id];
   return true; }
 const COSM_F={cur:cosmFaceCur,err:cosmFaceErr,set:cosmSetFace};
 /* 템플릿 사진 작은 그림(번호로). 못 그리면 null(번호만 보인다) */
@@ -52920,9 +52971,11 @@ function cosmFacePick(p,o){ o=o||{}; const F=cosmFace(p), own=cosmOwn(p), k='p:'
   return `<div class="cosm-face"><p class="small"><b>얼굴 템플릿</b> <span class="muted">${L.length}장 · 나이 가까운 순 · 지금 ${cur!=null?cur+'번':'아마추어·이전 사진'}${own?' · <b>직접 넣은 사진 사용 중</b>(템플릿을 고르면 지웁니다)':''}</span></p><div class="pe-faces">${tiles}</div>${L.length>show.length?`<button type="button" class="btn small" data-a="cosmMore" data-v="${p.id}">사진 더 보기 (${L.length-show.length}장 남음)</button>`:''}${up}${F.k==='6'?'<p class="small muted">같은 구단에서 그 얼굴을 쓰던 선수는 다른 얼굴로 바뀝니다.</p>':''}</div>`; }
 /* 선수 화면의 고치기 상자: 이름·등번호·얼굴(능력·나이·계약은 바꾸지 않음) */
 /* 고치기 상자 입력 중인 값(저장 전): 얼굴 고르기·오류 표시 등으로 다시 그려도 입력이 남게(외부 검수 11-17). 상자의 모든 입력칸(id)을 그대로 옮긴다 */
-function pEditGrab(){ if(typeof document==='undefined')return; const b=document.querySelector('.pe-box[data-pid]'); if(!b||UI.pEdit==null||+b.dataset.pid!==UI.pEdit)return; const v={}; b.querySelectorAll('input[id],select[id],textarea[id]').forEach(i=>{ v[i.id]=i.value; }); UI.pEditD={id:UI.pEdit,v}; }
-function pEditBox(p){ const e=UI.pEditErr, arch=!G.players[p.id]; pEditGrab(); const D=UI.pEditD&&UI.pEditD.id===p.id?UI.pEditD.v:{};
-  return `<div class="pe-box cosm-box" data-pid="${p.id}"><label>이름<input id="pe-nm" maxlength="${COSM_NAME_MAX}" value="${esc(D['pe-nm']??p.name)}" autocomplete="off"></label>${!arch&&p.team!=null?`<label>등번호<input id="pe-no" inputmode="numeric" maxlength="2" value="${esc(D['pe-no']??String(jno(p)))}" autocomplete="off"></label>`:''}<div class="row"><button class="btn small primary" data-a="pEditSave" data-v="${p.id}">저장</button><button class="btn small" data-a="pEditOpen" data-v="">닫기</button></div>${e?`<p class="small bad">${esc(e)}</p>`:''}
+let _peGame,_peSlot,_peScope=0;
+function pEditScope(){ if(_peGame!==G||_peSlot!==CUR_SLOT){_peGame=G;_peSlot=CUR_SLOT;_peScope++;} return _peScope; }
+function pEditGrab(){ if(typeof document==='undefined')return; const scope=pEditScope(),b=document.querySelector('.pe-box[data-pid]'); if(!b||UI.pEdit==null||+b.dataset.pid!==UI.pEdit||+b.dataset.peScope!==scope)return; const v={}; b.querySelectorAll('input[id],select[id],textarea[id]').forEach(i=>{ v[i.id]=i.value; }); UI.pEditD={id:UI.pEdit,scope,v}; }
+function pEditBox(p){ const scope=pEditScope(),e=UI.pEditErr, arch=!G.players[p.id]; pEditGrab(); const D=UI.pEditD&&UI.pEditD.id===p.id&&UI.pEditD.scope===scope?UI.pEditD.v:{};
+  return `<div class="pe-box cosm-box" data-pid="${p.id}" data-pe-scope="${scope}"><label>이름<input id="pe-nm" maxlength="${COSM_NAME_MAX}" value="${esc(D['pe-nm']??p.name)}" autocomplete="off"></label>${!arch&&p.team!=null?`<label>등번호<input id="pe-no" inputmode="numeric" maxlength="2" value="${esc(D['pe-no']??String(jno(p)))}" autocomplete="off"></label>`:''}<div class="row"><button class="btn small primary" data-a="pEditSave" data-v="${p.id}">저장</button><button class="btn small" data-a="pEditOpen" data-v="">닫기</button></div>${e?`<p class="small bad">${esc(e)}</p>`:''}
     ${arch?'':cosmFacePick(p)}${p.renamed&&p.renamed.length?`<p class="small muted">이전 이름: ${p.renamed.map(r=>esc(r.from)).join(', ')}</p>`:''}<p class="small muted">이름은 ${COSM_NAME_MAX}자까지. 기록·명단은 새 이름으로 보이고, 이미 나온 기사·소식 문장은 그대로 남습니다. 능력·나이·계약은 바꿀 수 없습니다. 여러 명은 설정 › 게임 설정 › 표시 › 이름·얼굴 일괄 수정에서 바꿉니다.</p></div>`; }
 /* 사진 바꾸기 창(연필)에 넣는 템플릿 칸: 선수 키(p:id)일 때만 */
 function cosmPhTpl(k){ const m=/^p:(\d+)$/.exec(String(k||'')); const p=m&&G&&G.players[+m[1]]; if(!p)return ''; const F=cosmFace(p); if(!F)return ''; return `<details class="pe-sec" open><summary>템플릿 사진 고르기</summary>${cosmFacePick(p,{noUp:true})}</details>`; }
@@ -52978,7 +53031,7 @@ Object.assign(A,{
   cosmIo(){ cosmDraftGrab(); const S=UI.cosm; S.io=!S.io; S.pv=null; cosmRedraw(); },
   cosmMore(v){ UI.cosmMore=UI.cosmMore||{}; UI.cosmMore[v]=((UI.cosmMore[v])||COSM_FACE_N)+COSM_FACE_N*2; if(UI.cosm)cosmDraftGrab(); if(document.getElementById('phdlg')&&typeof phRefresh==='function')phRefresh(); cosmRedraw(); },
   cosmFace(v){ const [id,n]=String(v).split(':').map(Number), p=G.players[id]; if(!p)return; const e=cosmFaceErr(p,n); if(e){ toast(e); return; } if(UI.cosm)cosmDraftGrab(); pEditGrab(); /* 고치기 상자에 적던 이름·등번호는 남긴다 */
-    if(G.cimg&&G.cimg['p:'+id]){ delete G.cimg['p:'+id]; if(G.cimgO)delete G.cimgO['p:'+id]; } cosmSetFace(p,n); save(); render(); cosmRedraw(); if(typeof phRefresh==='function')phRefresh(); },
+    cosmSetFace(p,n); save(); render(); cosmRedraw(); if(typeof phRefresh==='function')phRefresh(); },
   cosmSave(){ cosmDraftGrab(); const S=UI.cosm, L=Object.entries(S.d).map(([id,name])=>({id:+id,name})); const r=cosmRenameMany(L); S.msgBad=!!r.errs.length; S.msg=(r.n?`이름 ${r.n}명을 바꿨습니다.`:'바뀐 이름이 없습니다.')+(r.errs.length?'\n저장하지 못한 이름:\n'+r.errs.join('\n'):'');
     for(const x of L){ const t=cosmTarget(x.id); if(t&&cosmNameClean(x.name)===t.o.name)delete S.d[x.id]; } if(r.n){ note('선수',`선수 이름 ${r.n}명을 바꿨습니다.`); save(); render(); } cosmRedraw(); },
   cosmExp(v){ cosmDraftGrab(); const S=UI.cosm, L=v==='all'?[...cosmList('all',''),...cosmList('arch','')]:cosmList(S.sc,S.q), csv=cosmRowsCsv(L);
@@ -53201,6 +53254,10 @@ const PATCH=[
   {id:'2026-11-22-team-streak',d:'11월 23일',t:'순위표·경기 기사에서 연승과 연패를 확인하세요',items:[
     '홈과 리그 순위표에 연속 칸을 추가했습니다. 우리 팀과 다른 구단의 현재 연승·연패를 숫자로 확인할 수 있습니다.',
     '경기 후 감독 기사에는 그 경기까지 이어진 연승·연패 수를 표시합니다. 더블헤더는 각 경기 당시 숫자를 남깁니다.'
+  ]},
+  {id:'2026-11-23-postseason-main',d:'11월 23일',t:'가을야구를 홈과 소식함에서 크게 볼 수 있습니다',items:[
+    '우리 구단이 탈락했거나 단장이 야인이어도 진행 중인 가을야구 맞대결·차전·시리즈 전적을 홈과 소식함 메인에서 볼 수 있습니다.',
+    '정규시즌 1위를 확정하면 사진과 축하, 가을야구 도전을 응원하는 메시지가 나옵니다. 한국시리즈 우승과 구분하며 추가 보상금은 지급하지 않습니다.'
   ]},
   {id:'2026-11-21-deleg-undo',d:'11월 21일',t:'비서에게 맡긴 일을 소식함과 스태프 화면에서 바로 되돌릴 수 있습니다',items:[
     '비서가 맡아 처리한 소식에 "직접 처리로 되돌리기"가 붙습니다. 누르면 그 업무를 다음 건부터 단장이 직접 합니다.',
