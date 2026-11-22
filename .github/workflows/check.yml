@@ -85,6 +85,11 @@ jobs:
         env:
           NODE_PATH: tools/node_modules
         run: bash tools/check-ui-release-1122.sh
+      - uses: actions/upload-artifact@v4
+        if: always() && needs.scope.outputs.mode == 'ui'
+        with:
+          name: fa-ui-release-1122-screens
+          path: artifacts/
   check:
     if: always()
     needs: [scope, rules, browser-and-sim]
