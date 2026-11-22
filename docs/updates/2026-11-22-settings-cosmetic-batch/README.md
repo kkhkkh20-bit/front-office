@@ -1,0 +1,47 @@
+# Settings, cosmetic drafts and PNG export integration
+
+Branch: `codex/settings-cosmetic-batch-1122`.
+Base: main `4893d6ba` (the released FA UI bundle).
+
+This branch merges original PR #350 (`a53be0c8`) and #351 (`0e9daf3b`) without replacing newer main helpers. Both original commits remain ancestors. Only the status document conflicted; current main status was preserved during both merges. Generated HTML was rebuilt from the merged source.
+
+## Ten corrected reports
+
+| Report | Behavior after integration | Production path |
+| --- | --- | --- |
+| Player name draft crosses copied slots | Drafts are scoped by game identity and slot; switching saves clears editor state | `src/ui/players/72_cosmetic.js`, `src/ui/shell/01_layout.js` |
+| CSV face succeeds but uploaded photo remains | Successful template replacement clears the uploaded-photo override; name-only and rejected edits retain it | `src/ui/players/72_cosmetic.js` |
+| FA protection SP/RP filter follows stamina instead of role | Filters use current pitching role and keep selected player IDs | `src/ui/contracts/10_requests.js` |
+| Easy-to-normal setting disappears after reload | Difficulty changes trigger saving | `src/ui/actions/40_actions.js` |
+| Editing GM profile loses age freeze | Existing age/tenure/anchor metadata survives profile updates | `src/ui/career/71_gm_me.js` |
+| Other GM photo candidates erase typed name | Input changes and photo refresh preserve the unsaved profile draft | `src/ui/career/71_gm_me.js`, `src/ui/assets/77_assets_ui.js` |
+| Decorative-photo toggle erases team-name draft | Team-name input is captured before redraw | `src/ui/components/55_interface_help.js` |
+| Shared-card PNG ignores uploaded logo | Export reuses the applicable screen badge, contains non-square images and retains built-in fallbacks | `src/ui/career/66_team_card.js` |
+| Valid long player name overlaps PNG rating | Export truncates names to the allocated width before drawing rating numbers | `src/ui/career/66_team_card.js` |
+| Chart recent-use order disappears after reload | Chart loading saves the updated use order | `src/ui/actions/40_actions.js` |
+
+The released FA uniform logic in `77_assets_ui.js` is unchanged. Engine, core, module order, simulation rules and save schema are unchanged. Final engine SHA256 is `2a3f0318a3658add2ba672397d871fe9f74122e133aae55a73dbbc7be00a7bcd`, byte-identical to base. Frozen HTML SHA256 is `125e03e1d9b9a125f86d05a062541331584e6bd9282689e8fd94887514f76c9f`.
+
+## Before and after evidence
+
+The three existing PR regressions were run against actual base main before merging:
+
+- Cosmetic/protection: all six report checks failed across PC and phone.
+- Settings/profile/chart: all ten report checks failed across PC and phone.
+- Actual PNG export: uploaded logo and long-name containment failed at both sizes.
+
+The same unchanged scripts passed after integration:
+
+- `check-cosmetic-protection-1121.cjs`: 6/6, including actual copied-slot loading and persisted names.
+- `check-settings-drafts-1121.cjs`: 10/10 packaged-site checks, including immediate browser reloads.
+- `check-team-card-png-1121.cjs`: real downloaded PNG checks passed at 1366/390, including uploaded/SVG/default/invalid logos, containment, readable names, rating coordinates, share-code roundtrip and save/RNG purity.
+
+Existing related checks passed: cosmetic rules, cosmetic UI, team identity, save slots, save failure (31 checks), save import, orphan-slot handling (28 checks), review 11-17e cases 1/4/5/8, `11-09b` 4/4 and the age-freeze rule 1/1. The already released search, FA grade and FA portrait tests passed again (46 + 20 + 22 assertions). Both builds, static analysis (9,112 declarations) and source whitespace checks passed.
+
+The first packaged settings attempt stopped before browser assertions because temporary disk space was exhausted. The first review command omitted the required Chromium path and did not launch a browser. After freeing generated outputs and setting `CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium`, both unchanged tests passed. Initial failure logs are retained separately; no product or test assertions were changed to bypass these setup errors.
+
+## Strict simulation receipt and remaining gates
+
+A separate `STRICT=1 SEED=19 TEAM=6 node tools/check-sim.js 2029` invocation printed `문제 없음` through 2029-01-01 in 447 seconds. Its shell immediately captured the node success branch and appended `CHECK_EXIT=0`. However, the tool session's final wrapper status reported 1 without diagnostics. The original shell had no subsequent diagnostic command that explains this discrepancy. **The complete local strict-run receipt remains unverified**; a fresh required strict-simulation CI job must establish the final result. The engine before and after this run has the identical SHA above.
+
+Local logs are under `/workspace/work/settings-cosmetic-batch-1122/`. Full/QUICK `tools/check.sh` were not run. No remote PR, main merge or deployment was performed by this integration task. Final current-main synchronization and the explicitly scoped related CI route remain the parent agent's responsibility.
