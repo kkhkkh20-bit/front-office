@@ -25,3 +25,7 @@ Production remains main `87a5c2ab` (#366; release receipt verified). No combined
 Root report: docs/updates/2026-11-22-release-integration/README.md.
 
 Historical Claude carry-over: manager requests must become non-delegatable (TODO outside this18-PR release); full original notes preserved in docs/claude/CARRYOVER-2026-11-22.md. No cafe posting authorized.
+
+## Futures RNG diagnosis (327192ab)
+- `codex/futures-rng-diagnosis-1122`: approved #277 real-runs hook, not #356/Node, explains the old checksum failure. Identical full inputs and five controlled replays prove the first divergence at third-inning53pc/4RA/2ER. Existing assertion and engine remain unchanged.
+- Report: `docs/reviews/2026-11-22-futures-rng/README.md`; auditor: `tools/audit-futures-rng-1122.cjs`. Root owns the reviewed test repair and combined CI.
