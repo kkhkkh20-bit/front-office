@@ -8,10 +8,10 @@ Three new reports fixed:36_relations revalidates current manager/season/team/can
 Base795 initially; now merged parent7ed71fc (CI failure markers, current-DOM observer repair, SENS evidence only; no new product source). STATUS conflict deliberately rewritten for follow-up, preserving all source/test files. Parent369 must merge before retargeting372 to main; fresh base/head/reviews/conflicts/allchecks required. No force/mainpush/waivers.
 
 ## Receipts
-559 root build2/static9162/units201(skip0), mpickrules9/mail15/normalrival1/monthly64/digest30/migration4 pass. Original actual wafer/games attribution RED; historical partial box guard RED thenGREEN. Changed manager handler0worldgen invocations. Component old monthly2/modules+save13 pass. No localfull/QUICK check.sh claim.
+559 root build2/static9162/units201(skip0), mpickrules9/mail15/normalrival1/monthly64/digest30/migration4 pass. Original actual waiver/games attribution RED; historical partial box guard RED thenGREEN. Changed manager handler0worldgen invocations. Component old monthly2/modules+save13 pass. No localfull/QUICK check.sh claim.
 559 common45025544542 completed FAILURE:16rules, strict3season,8focused workflows and browser1 passed. Browser2 stale font observer; browser3 identicalSENS2. Final aggregate correctly failed. Current observer requires live attached candidate/positive geometry, preserves14px and all contract/filter/scroll checks. Original local3viewports pass; actual render-detachment reproducesNaN; fixed3viewports pass in component+rootparent. Natural CI timing not reproduced.
 
-Merged-state local checks and new-head GitHub checks still required. Do not claim559 receipts prove current head.
+Merged-state root201units(skip0) and full1366/768/390 workspace controls passed. Product src/index are byte-identical559. New-head GitHub checks still required; do not claim559 receipts prove new full CI success.
 
 ## Blocker
 Unchanged original SENS at4800x2: stfK9+.982<1,ctlHR9-.135>-.15. Same occurred467/795/559. Fixed-G main and isolated historical hook agree and also miss minima; all54pitchers receive full+10. Conditional95%MC intervals cross thresholds; no causal source/test defect established. No coefficients/thresholds/seeds/sample/gate changes. Evidence docs/reviews/2026-11-22-sens-blocker/README.md. No merge while failed/incomplete; no speculative gameplay tuning to green CI.

@@ -1,6 +1,6 @@
 # Reported decision and statistics follow-ups
 
-Separate stacked change based on release369 candidate795103fa. It does not alter that release branch. Retarget to main after369 merges, verify the new base/source identity and all latest-head checks before merging this follow-up.
+Separate stacked change originally based on release369 candidate795103fa, now synchronized with parent7ed71fc (test/log/evidence changes only). It does not alter that release branch. Retarget to main after369 merges, verify the new base/source identity and all latest-head checks before merging this follow-up.
 
 ## Changes
 
@@ -25,3 +25,11 @@ The rule-test append conflict preserves every795 test group plus the9 new rules.
 Tests prepare dates/period snapshots and rosters; they do not represent a complete season played through UI. The adjacent digestDiag advice path has no stored original-club ID in G.dig, so a synthetic mixed-club diagnostic issue is left outside this performer patch; no employer identity is invented. Google remains disabled withoutClientID and rejected328 remains outside both changes. No remote merge/deployment has occurred for this follow-up.
 
 Component reports: ../2026-11-22-mpick-stale-targets/README.md, ../2026-11-22-monthly-report-missing-data/README.md, ../2026-11-22-digest-waiver-attribution/README.md.
+
+## Latest common-CI failure and test-only synchronization
+
+559 common45025544542 finished:16rules, strict3season,8focused workflows and browser1 passed; browser2 failed the stale second-draft font observer and browser3 failed the unchanged SENS2. The final gate failed correctly. The dedicated new-report workflow45025544584 passed. These receipts belong to559, not a claim that the current HEAD passes CI.
+
+Merged parent7ed71fc through a normal merge; onlySTATUS conflicted and was rewritten for this follow-up. Product src/index bytes are unchanged from559. The merged test-only observer fix and nonzero-command exit marker preserve original thresholds, commands, ordering and failure propagation. Root repeated all201 unit tests(no skips) and the complete1366/768/390 workspace script:all passed, actual font15/15/14px, explicit real-render detached-row control reproducesNaN. The natural CI race timing itself was not reproduced. Reports/logs live under /workspace/work/release-integration-1122/followup-observer-units.log and followup-current-dom.log.
+
+Remaining blocker: originalSENS2 is reproducible in current code and fixed-input main controls; no causal defect or balance/specification change is established. The original engine/driver/thresholds/seeds/sample/failure gate remain unchanged. See ../../reviews/2026-11-22-sens-blocker/README.md. No speculative balance tuning or failure waiver is applied. Latest-head common/feature CI must run again, and neither parent369 nor follow-up372 is merged or deployed. Local full/QUICK check.sh remains unexecuted.
