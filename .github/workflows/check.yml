@@ -15,6 +15,7 @@ jobs:
     timeout-minutes: 10
     outputs:
       mode: ${{ steps.route.outputs.mode }}
+      profile: ${{ steps.route.outputs.profile }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -84,15 +85,33 @@ jobs:
         if: needs.scope.outputs.mode == 'ui'
         env:
           NODE_PATH: tools/node_modules
+          UI_CI_PROFILE: ${{ needs.scope.outputs.profile }}
         run: bash tools/check-ui-release-1122.sh
       - uses: actions/upload-artifact@v4
         if: always() && needs.scope.outputs.mode == 'ui'
         with:
           name: fa-ui-release-1122-screens
           path: artifacts/
+  settings-season:
+    needs: scope
+    if: needs.scope.outputs.mode == 'ui' && contains(needs.scope.outputs.profile, 'settings')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci --no-audit --no-fund
+        working-directory: tools
+      - run: bash build.sh --engine-out dist/engine.js
+      - name: Independent strict three-season regression
+        run: STRICT=1 SEED=19 TEAM=6 node tools/check-sim.js 2029
   check:
     if: always()
-    needs: [scope, rules, browser-and-sim]
+    needs: [scope, rules, browser-and-sim, settings-season]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -100,6 +119,8 @@ jobs:
         env:
           SCOPE_RESULT: ${{ needs.scope.result }}
           SCOPE_MODE: ${{ needs.scope.outputs.mode }}
+          SCOPE_PROFILE: ${{ needs.scope.outputs.profile }}
           RULES_RESULT: ${{ needs.rules.result }}
           BROWSER_RESULT: ${{ needs.browser-and-sim.result }}
+          SEASON_RESULT: ${{ needs.settings-season.result }}
         run: node tools/check-ui-ci-scope.cjs --final

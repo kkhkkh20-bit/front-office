@@ -11,3 +11,9 @@ UI route: both builds, static check, migration 11-09b, three feature scripts (se
 No existing test was deleted, no engine/statistical threshold was changed, and full CI remains on engine/unknown changes and main pushes. Previously observed unchanged-engine failures remain failures on that full route; this change does not call them passing or bypass related UI failures such as touch restoration.
 
 Validation: the new test failed before the helper existed. Unit groups cover route boundaries, forbidden file/status/path changes, main push, missing scripts, final-gate failure states, exact baseline build reproduction, retained full workflow and required UI commands. The integration branch must run the actual selected UI suite before merge.
+
+## Settings/cosmetic profile
+
+The classifier now names an explicit `fa`, `settings`, or `fa-settings` profile. Only the listed settings/cosmetic sources are added; unrecognized UI sources still retain full CI. The shared asset renderer selects both profiles. Missing any required test file for a selected profile retains full CI. The three settings regression scripts, original cosmetic/identity/age-fixed checks, real save-slot/import/failure/orphan checks and common responsive UI checks are required for settings. A separate parallel job must also pass strict seed-19/team-6 simulation through 2029. It is not reported as a substitute for actual save/load UI tests.
+
+The final gate rejects missing/unknown profiles and requires the independent season result for settings or combined profiles. FA-only keeps its original focused suite and requires the settings-season job to be skipped. Main/full execution remains the existing complete route, with the additional settings-specific job accurately skipped.
