@@ -10,7 +10,7 @@ Pushed327192ab:14 feature workflows success, common in progress, recent-record r
 
 Three-runner full-browser CI prepared with exact actual-check.sh command/context union and order;17/17 root scope/shard tests passed. UI-only path remains1runner; all16rules+strict3season+finalaggregate required. New final head is not yet pushed or CI-verified.
 
-Prior real tablet384->0 bug fixed by capture-before-detail-DOM-write; latest327 Ubuntu/Cft actual tablet workflow passed. Root196 units, build2/static9161 passed before test-only refinements. Root full free-agent/career scenarios now pass3 widths after replacing removed queries with supported filters/paging. Dynamic personal-network query fixture is being fixed independently.
+Prior real tablet384->0 bug fixed by capture-before-detail-DOM-write; latest327 Ubuntu/Cft actual tablet workflow passed. Root196 units, build2/static9161 passed before test-only refinements. Root full free-agent/career scenarios now pass3 widths after replacing removed queries with supported filters/paging. Personal-network full lifecycle passed3 widths; all152 direct/dynamic check.sh targets audited. Final test-only candidate root201/201(skip0), static9161, Futures11/11 plus causal controls passed; src/index unchanged from327.
 
 Component gameplay strict3season passed(432 managed starts,0 illegal new PA above100); latest327 independent strict3season also success. These do not replace final-head combined CI. No failed/skipped/cancelled check waiver. Full/QUICK local check.sh not claimed complete.
 
