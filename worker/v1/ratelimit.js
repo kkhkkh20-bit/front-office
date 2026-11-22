@@ -11,6 +11,8 @@ export const LIMITS = Object.freeze({
   cloud_get: [30, 60],  // 클라우드 저장 받기: 플레이어당 분당 30번
   link: [10, 3600],     // 기기 연결 코드·복구 코드 입력: IP당 시간당 10번
   code: [10, 3600],     // 기기 연결 코드·복구 코드 만들기: 플레이어당 시간당 10번
+  google_nonce: [10, 3600], // Google challenges per player and IP
+  google_login: [30, 3600], // Google proof verification per player and IP
 });
 const mem = new Map();
 export function _resetRL() { mem.clear(); }
