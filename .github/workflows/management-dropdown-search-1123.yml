@@ -16,7 +16,11 @@ on:
       - 'src/css/players/04_squad.css'
       - 'src/css/staff/27_staff_cards.css'
       - 'tools/check-roster-dropdown-search-1123.cjs'
+      - 'tools/check-global-search-input-1123.cjs'
       - '.github/workflows/management-dropdown-search-1123.yml'
+concurrency:
+  group: management-dropdown-search-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -49,6 +53,7 @@ jobs:
       - name: Native dropdowns, global results and input safety
         run: |
           node tools/check-roster-dropdown-search-1123.cjs
+          node tools/check-global-search-input-1123.cjs
           node tools/check-player-status-assets-1123.cjs
           node tools/check-remove-name-search-1121.cjs
           node tools/check-roster-staff-density-1121.cjs
