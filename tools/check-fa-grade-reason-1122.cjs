@@ -22,7 +22,13 @@ const checks=[];function check(name,ok,data){checks.push({name,ok:!!ok,data});co
   check(width+' legacy saves do not invent a ranking',unit.legacy?.label==='기준 미보관'&&!unit.legacy.detail.includes('9999')&&unit.legacy.detail.includes('순위 기록이 없습니다'),unit.legacy);
   check(width+' age, repeated C and legacy FA history stay supported',unit.exceptions.length===4&&unit.exceptions[0].label==='35세 이상'&&unit.exceptions[1].label==='3번째 FA 이상'&&unit.exceptions[2].detail.includes('이전 C등급')&&unit.exceptions[3].label==='재FA',unit.exceptions);
   check(width+' rendering preserves save and RNG',unit.pure);
-  if(unit.info.length){const chip=page.locator('[data-fa-grade]').filter({hasText:'재FA'}).first();await chip.click();check(width+' touch/click opens reason without starting negotiation',await page.evaluate(()=>document.body.textContent.includes('두 번째 FA')&&UI.faSel==null));await page.keyboard.press('Escape');
+  if(unit.info.length){const chip=page.locator('[data-fa-grade]').filter({hasText:'재FA'}).first();
+   const badge=await chip.evaluate(el=>{const s=getComputedStyle(el),r=el.getBoundingClientRect();return {border:Math.max(...['Top','Right','Bottom','Left'].map(k=>parseFloat(s['border'+k+'Width']))),height:r.height,tag:el.tagName,tab:el.tabIndex,label:el.getAttribute('aria-label')};});
+   check(width+' grade badge has no native button frame and remains compact',badge.border===0&&badge.height<=32,badge);
+   check(width+' compact grade control remains accessible',badge.tag==='BUTTON'&&badge.tab>=0&&!!badge.label);
+   check(width+' grade reason stays plain text beside its badge',await chip.locator('.fa-grade-label').evaluate(el=>{const s=getComputedStyle(el);return parseFloat(s.borderTopWidth)===0&&parseFloat(s.paddingLeft)===0&&s.backgroundColor==='rgba(0, 0, 0, 0)';}));
+   await page.screenshot({path:path.join(out,'grades-clean-'+width+'.png')});
+   await chip.click();check(width+' touch/click opens reason without starting negotiation',await page.evaluate(()=>document.body.textContent.includes('두 번째 FA')&&UI.faSel==null));await page.keyboard.press('Escape');
    await page.evaluate(()=>{UI.faPos='gA';render();});check(width+' A filter keeps its real membership',await page.evaluate(()=>{const ids=faListIds();return ids.includes(gradeIds.low)&&!ids.includes(gradeIds.high)&&!ids.includes(gradeIds.middle);}));
    await page.evaluate(()=>{UI.faPos='gB';render();});check(width+' B filter keeps its real membership',await page.evaluate(()=>{const ids=faListIds();return ids.includes(gradeIds.high)&&ids.includes(gradeIds.middle)&&!ids.includes(gradeIds.low);}));
    check(width+' no document overflow',await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2&&(innerWidth<1100||document.documentElement.scrollHeight<=innerHeight+2)));await page.screenshot({path:path.join(out,'grades-'+width+'.png')});}
