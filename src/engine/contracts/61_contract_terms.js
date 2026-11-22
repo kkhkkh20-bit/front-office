@@ -63,8 +63,8 @@ function ctCashYears(T,s0){ const py=sponSeason(), yrs=Math.max(1,T.years||1), s
 /* 시즌 중 방출·트레이드로 미리 준 옵션: 구단별로 모아 결산 '계약 옵션 지급'에 넣는다(우리 구단은 방출 정산금, AI는 명세 없이 현금에서 빠지던 것, 검수 11-09zzb) */
 function optPaid(tid,a){ const L=G.sea.optPd=G.sea.optPd||{}; L[tid]=(L[tid]||0)+a; }
 /* 최근 트레이드로 옮긴 선수(30일): 같은 선수를 곧바로 다시 트레이드하지 않는다(플레이테스트 4 #19·#25) */
-function recentTr(p,d){ return !!p&&p.trD!=null&&G.day-p.trD<(d||30); }
-function tradeTerms(p,to){ if(p){ moveSalary(p,p.team); p.trD=G.day; } try{ if(p&&p.team!=null&&!p.foreign&&optEarned(p)&&p.opt.paidY!==G.year){ optPaid(p.team,p.opt.a); p.opt.paidY=G.year; if(p.team===G.user)addLog(`${p.name}이(가) 이미 달성한 성과 옵션 ${money(p.opt.a)}을(를) 트레이드와 함께 지급합니다.`); } }catch(e){} try{ capDeadBonus(p); }catch(e){}
+function recentTr(p,d){ const t=p&&(p.trDay??(typeof p.trD==='number'?p.trD:null)); return t!=null&&G.day-t<(d||30); } /* trade day lives in trDay: p.trD is the weekly focus-training record (76_dev_plan), which overwrote the date and lifted the 30-day lock (cafe review 11-22). Old saves' numeric trD still reads as the trade day */
+function tradeTerms(p,to){ if(p){ moveSalary(p,p.team); p.trDay=G.day; } try{ if(p&&p.team!=null&&!p.foreign&&optEarned(p)&&p.opt.paidY!==G.year){ optPaid(p.team,p.opt.a); p.opt.paidY=G.year; if(p.team===G.user)addLog(`${p.name}이(가) 이미 달성한 성과 옵션 ${money(p.opt.a)}을(를) 트레이드와 함께 지급합니다.`); } }catch(e){} try{ capDeadBonus(p); }catch(e){}
   if(p&&to!=null&&ctOn(p)){ optLedKeep(p); delete p.capB; delete p.roleProm; delete p.cprom; delete p.ntcOk; if(p.cOpt)delete p.cOpt.dec; if(postClause(p))p.postPromiseT=to; p.ctT=to; return; } /* 계약 양도(KBO 규약: 양수 구단이 선수계약을 그대로 승계): 성과 옵션·거부권·구단 옵션·옵트아웃·포스팅 허용 조항은 새 구단으로 이어지고, 구두 약속(역할·출전·보강)만 끝난다. 2차 드래프트·웨이버 승계(termsCarry)와 같다(조항 점검 11-21) */
   termsClear(p); } /* 계약금 반영액은 낸 구단 상한에 남긴다 */
 /* 끝나지 않은 수상 옵션 장부(리뷰② 11-17): 정규시즌 뒤 시상식 전에 계약이 바뀌거나(재계약·다년 시작·트레이드·방출) FA가 되면 p.opt가 지워져
