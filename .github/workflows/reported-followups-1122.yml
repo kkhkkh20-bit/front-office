@@ -1,0 +1,54 @@
+name: 추천 소속·월간 보고·웨이버 성적
+on:
+  pull_request:
+    paths:
+      - 'src/engine/staff/36_relations.js'
+      - 'src/ui/media/19_inbox.js'
+      - 'src/ui/media/19c_team_report.js'
+      - 'src/ui/home/05_home.js'
+      - 'src/ui/matches/74_game_results.js'
+      - 'tools/check-mpick-mail-1122.cjs'
+      - 'tools/check-monthly-report-missing-data-1122.cjs'
+      - 'tools/check-digest-waiver-attribution-1122.cjs'
+      - 'tools/check-logic.js'
+      - '.github/workflows/reported-followups-1122.yml'
+concurrency:
+  group: reported-followups-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  focused:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install exact browser tools
+        working-directory: tools
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          node -e 'require("node:fs").appendFileSync(process.env.GITHUB_ENV,"CHROMIUM_EXECUTABLE_PATH="+require("playwright").chromium.executablePath()+"\n")'
+      - name: Build and focused rules
+        run: |
+          bash build.sh
+          bash build.sh --engine-out dist/engine.js
+          node tools/check-static.js
+          ONLY='감독 추천 만료 11-22' node tools/check-logic.js
+          ONLY='11-09b' node tools/check-logic.js
+      - name: Actual mail and report regressions
+        env:
+          MPICK_MAIL_OUT: artifacts/reported-followups/mpick.json
+          TRP_OUT: artifacts/reported-followups/monthly
+          DIG_OUT: artifacts/reported-followups/digest
+        run: |
+          mkdir -p artifacts/reported-followups
+          node tools/check-mpick-mail-1122.cjs
+          node tools/check-monthly-report-missing-data-1122.cjs
+          node tools/check-digest-waiver-attribution-1122.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reported-followup-evidence
+          path: artifacts/reported-followups/

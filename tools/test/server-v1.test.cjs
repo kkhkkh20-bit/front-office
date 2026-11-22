@@ -196,12 +196,12 @@ dbTest('결과 줄(src/core/net.mjs): 한 줄로 차례대로, 지금 줄을 읽
   /* 4) 429: 줄에 남기고 Retry-After(20초)까지 보내지 않음 */
   mode = '429'; seen = []; const r4 = await N.result({ key: 'qq-F', rank: 5, teams: 10, w: 15, l: 12, d: 0 }); assert.equal(r4.queued, true); assert.equal(N.waitUntil, t + 20000); mode = '';
   await N.flush(); assert.deepEqual(sent(), ['qq-F'], '기다리는 동안 다시 보내지 않음'); t += 21000; await N.flush(); assert.deepEqual(N.queue(), [], '시간이 지나면 보냄');
-  /* 5) 토큰이 없으면(플레이어 만들기 실패) 줄에만 남고, 나중에 로그인하면 보냄 */
+  /* 5) Losing authentication retains the old account queue; a fresh player cannot receive it. */
   N.forget(); N.enqueue({ key: 'qq-G', rank: 3, teams: 10, w: 15, l: 12, d: 0 }); const f5 = await N.flush(); assert.equal(f5.stop, 'auth'); assert.deepEqual(N.queue().map(x => x.key), ['qq-G'], '토큰만 버려도 줄은 남음');
-  assert.equal((await N.ensurePlayer('새토큰')).status, 201); N.authNeeded = false; await N.flush(); assert.deepEqual(N.queue(), []);
+  assert.equal((await N.ensurePlayer('새토큰')).status, 201); N.authNeeded = false; await N.flush(); assert.deepEqual(N.queue().map(x=>x.key), ['qq-G'], 'old-account result retained, not sent to a new player');
   /* 6) 같은 key 두 번: 줄에도 한 번, 서버도 한 번만 센다 */
-  N.enqueue({ key: 'qq-H', rank: 4, teams: 10, w: 15, l: 12, d: 0 }); N.enqueue({ key: 'qq-H', rank: 4, teams: 10, w: 15, l: 12, d: 0 }); assert.equal(N.queue().length, 1); await N.flush();
-  const again = await N.call('POST', '/ladder/result', { key: 'qq-H', rank: 4, teams: 10, w: 15, l: 12, d: 0 }); assert.ok(again.ok && again.data.dup, '서버 dup ' + JSON.stringify(again.data)); assert.equal((await N.me()).data.entry.leagues, 2, '새 플레이어 리그 2(G·H)');
+  N.enqueue({ key: 'qq-H', rank: 4, teams: 10, w: 15, l: 12, d: 0 }); N.enqueue({ key: 'qq-H', rank: 4, teams: 10, w: 15, l: 12, d: 0 }); assert.equal(N.queue().filter(x=>x.key==='qq-H').length, 1); await N.flush();
+  const again = await N.call('POST', '/ladder/result', { key: 'qq-H', rank: 4, teams: 10, w: 15, l: 12, d: 0 }); assert.ok(again.ok && again.data.dup, '서버 dup ' + JSON.stringify(again.data)); assert.equal((await N.me()).data.entry.leagues, 1, '새 플레이어 리그 1(H만, G는 이전 계정 소유)');
   /* 나누기 */
   assert.deepEqual([{ ok: true }, { status: 400 }, { status: 409 }, { status: 401 }, { status: 429 }, { status: 503 }, { offline: true }, { status: 0 }].map(netResultKind), ['ok', 'drop', 'drop', 'auth', 'wait', 'retry', 'retry', 'retry']);
 });

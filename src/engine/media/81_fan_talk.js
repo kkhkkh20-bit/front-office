@@ -158,6 +158,7 @@ function fanAdj(){ const f=G.pr?G.pr.fan:50; return clamp((f-50)/80,-.45,.45); }
  {p}기사 속 선수 {q}감독이 칭찬한 투수 {T}기사 속 구단 {O}상대 {S}우리:상대 점수 {a}{b}득·실점({ar}{al}{big}{leak}은 많거나 적을 때만) {m}점수 차 {sw}{sl}연승·연패 {sb}끊은 연패
  {H}{HR}{RBI}{AB}안타·홈런·타점·타수({RBI3}3타점 이상) {IP}{ER}{K}{era}이닝·실점·탈삼진·그 경기 평균자책 {age}나이 {M}감독 {rk}순위 {rv}라이벌전 이름 {gm}맞대결 횟수 {d}쉰 날 {won}억 {Q}기사 속 한마디 */
 const NEWS_REACTIONS={
+  regularFirst:{pos:['!{T} 정규시즌 1위 축하한다','긴 시즌 버텨 준 선수단 고맙다','한국시리즈 직행, 준비할 시간 잘 쓰자','부상 없이 한국시리즈까지 가자','오늘은 축하하고 내일부터 다시 준비하자','선수단과 프런트 모두 정규시즌 고생했다'],mix:['정규시즌 1위와 한국시리즈 우승은 다르다 끝까지 집중하자','쉬는 동안 실전 감각만 잘 유지하면 좋겠다','선발과 불펜 모두 몸 상태부터 챙기자'],fun:['정규시즌 순위표 캡처해 뒀다','이제 한국시리즈 표 예매 준비한다']},
   champ:{pos:['!{T} 우승!!! 오늘 회사 안 간다','이 순간 보려고 비 오는 날도 직관 갔다','올해 선수단 전원 레전드','!{T} 팬 된 거 처음으로 후회 안 함','선수들 고생 많았다 진짜','캡처 박제 각이다'],mix:['우승은 좋은데 내년 연봉 협상이 무섭다 ㅋㅋ','여기까지 오는 동안 마음 졸인 거 생각하면 눈물 난다'],fun:['단톡방 알림 999+','오늘 술값은 내가 낸다']},
   runnerUp:{mix:['!여기까지 온 것도 잘했다 고개 들어라','준우승 아쉽지만 이 정도면 성공한 시즌','마지막 시리즈에서 투수가 모자랐다','내년엔 한 계단만 더 가자','선수들 한 해 고생 많았다','결국 선발 깊이 차이였음'],neg:['~시리즈 운영은 아쉬웠다 투수 교체 늦었음','마지막 경기 생각하면 아직 잠이 안 옴'],fun:['다음 시즌 개막까지 몇 밤 남았냐']},
   awardB:{pos:['!{p} 수상 축하! 올해는 받을 만했다','{p} 받을 줄 알았다 ㄹㅇ','이제 {p} 유니폼 품절각','상 받는 날 소감까지 깔끔하네','{p} 몇 년 고생한 거 보상받는다'],mix:['~솔직히 경쟁자도 만만치 않았음','상 받고 내년에 부담 갖지 말고'],fun:['시상식 정장 핏 미쳤다 ㅋㅋ']},
@@ -237,6 +238,7 @@ function newsBankFromText(n){const t=String(n?.t||''),lead=String(n?.b||'').spli
   if(/감독.*(?:경질|해임|사퇴)|(?:경질|해임|사퇴).*감독/.test(t)&&!/(?:경질|해임|사퇴)(?:설|론| 요구)|검토|촉구|논의|지난|과거/.test(t))return 'mgrFire';
   if(/목표|도전|후보|예상|전망|협상|미합의|논의|추진|검토|관심|예정|준비|계획|앞두|임박|노린|향한|꿈|다짐|공약|MVP급|신인왕급|복귀할|복귀설|은퇴설|영입설|재계약설|가능성|유력|실패|불발|결렬|수상자 없|수상.*탈락|누가|누구|지난|과거|회고|통산|경력|우승팀 출신/.test(t))return 'newsNeu';
   if(/준우승/.test(t))return 'runnerUp';
+  if(!WORLD_BUILD&&/정규시즌\s*(?:1위|우승).*(?:확정|차지)/.test(t))return 'regularFirst';
   if(/우승(?:[!….,]|$)|한국시리즈 정상|정상 등극|우승 (?:확정|달성)|우승을 차지/.test(t))return 'champ';
   if(/MVP|신인왕|골든글러브|수상/.test(t))return 'awardB';
   if(/복귀|회복/.test(t))return 'newsReturn';
@@ -303,7 +305,7 @@ function newsJo(w,j){ w=String(w); const c=w.charCodeAt(w.length-1),bat=c>=0xAC0
 const NEWS_KEY=s=>[...s.matchAll(/\{(\w+)(?:\|\S+?)?\}/g)].map(m=>m[1]);
 /* 기사 댓글: 기사 사실을 짚은 댓글을 먼저 고르고, 재치 있는 댓글에 추천이 몰리며, 답글은 부모 댓글에 답한다 */
 function newsComments(n){ const c=newsContext(n),key='article:'+JSON.stringify([n?.id??null,n?.d??null,n?.k??'',n?.t??'',n?.b??'',c.source]),r=fRng(key),F=newsFacts(n,c),L=newsTopics(n,c,F);
-  const mood=F.res==='W'||F.sw||F.sb||['champ','awardB','newsReturn','feat','win'].includes(c.bank)||L.includes(NEWS_TOPICS.bat)||L.includes(NEWS_TOPICS.debut)||L.includes(NEWS_TOPICS.life)?'pos':F.res==='L'||F.sl||['loss','injury'].includes(c.bank)?'neg':'mix';
+  const mood=F.res==='W'||F.sw||F.sb||['champ','regularFirst','awardB','newsReturn','feat','win'].includes(c.bank)||L.includes(NEWS_TOPICS.bat)||L.includes(NEWS_TOPICS.debut)||L.includes(NEWS_TOPICS.life)?'pos':F.res==='L'||F.sl||['loss','injury'].includes(c.bank)?'neg':'mix';
   const W=FMOOD_W[mood],dc=r()<.55,subj=c.tid!=null?{nick:c.teamNick,city:c.teamCity||''}:null;
   const nick=rival=>rival&&F.O?F.O+fPick(r,['빠','팬','러'])+Math.floor(r()*999):dc?fNickDC(r,c.tid,subj):fNick(r,c.tid,subj);
   const fill=s=>{ const f=s.replace(/^[!~@]+/,'').replace(/\{(\w+)\|(\S+?)\}/g,(m,k,j)=>F[k]==null||F[k]===''?'{'+k+'}':newsJo(F[k],j)),t=fFill(f,F); return t&&{t,keys:NEWS_KEY(s),zing:s.includes('!'),hot:s.includes('~'),rival:s.includes('@')}; };

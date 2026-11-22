@@ -1,0 +1,30 @@
+{
+  "baseMain": "038176f88b67036f0c00103f7d4705cc3ce12bc9",
+  "engineSha256": "524998d8576d703431bc8a7dd86fcd79d42e694bfe35d2110593d965674f3df2",
+  "embeddedIndexEngineSha256": "524998d8576d703431bc8a7dd86fcd79d42e694bfe35d2110593d965674f3df2",
+  "engineMtime": "2026-11-21T14:24:27.601Z",
+  "simulation": {
+    "file": "season-sim-2027.log",
+    "started": "2026-11-21T14:24:51.064Z",
+    "finished": "2026-11-21T14:31:04.318Z",
+    "sha256": "cd0f4b34c05d449ca30090ae8b760f884e52c0fa375683eac0cc58459e0702d7"
+  },
+  "focused": {
+    "file": "focused.log",
+    "started": "2026-11-21T14:24:52.500Z",
+    "finished": "2026-11-21T14:27:06.629Z",
+    "sha256": "7d602a08209930fab801867cf9d7b76373e4a2676757c07f6164eaed027e9124"
+  },
+  "actualUI": {
+    "file": "browser.log",
+    "started": "2026-11-21T14:24:53.920Z",
+    "finished": "2026-11-21T14:26:29.871Z",
+    "sha256": "8cc51bfa9a42a10aed89d5e3b999c81754f305bca1c0eb94f01f1b0de3d6cc6e"
+  },
+  "sources": {
+    "62b23f3d5d8ae2a17f5fd1f6c042e27238f235555c06a422a844b16ebb245aa2": "src/engine/media/52_interviews.js",
+    "ce93726ef5556e7e3ba827abfe907729f32665ca228de87480795f4c8503b9a4": "src/engine/media/81_fan_talk.js",
+    "d845be80bda970f6c82a158fe543a39210386eaaa0fa2d5d25d51be43e34857b": "src/engine/media/91_league_events.js"
+  },
+  "result": "22 boundaries; desktop/mobile; actual full season through 2027-01-01 in 339 seconds; all actual process exit 0"
+}
