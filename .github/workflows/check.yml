@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: 2 # Exact PR base is fetched by SHA only if missing from the merge commit's parents.
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -64,7 +64,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0 # 기준 커밋과 비교하는 점검(git show)이 있어 전체 이력이 필요
+          fetch-depth: ${{ needs.scope.outputs.mode == 'ui' && 2 || 0 }} # Full route keeps historical references.
       - uses: actions/setup-node@v4
         with:
           node-version: 20
