@@ -26,3 +26,8 @@ Updated: 2026-11-22. Integration branch: `codex/settings-cosmetic-batch-1122`, b
 
 Report: `docs/updates/2026-11-22-settings-cosmetic-batch/README.md`.
 Local evidence: `/workspace/work/settings-cosmetic-batch-1122/`.
+
+
+## 2026-11-22 stadium/cast/sound integration
+
+Squashed final #337 `611dd3b4` with #326/#336 source onto frozen `b589c66f`; current FA/settings helpers and FA patch notes retained. Report: `docs/updates/2026-11-22-stadium-cast-integration/README.md`. Existing swing/motion retained; engine bytes unchanged. Focused geometry/audio/rig/scene checks, builds/static and site packaging passed. Actual WebGL HUD and legacy-save migration are still pending at this checkpoint. Strict2029 was interrupted on parent request for shared resource pressure, not passed. Full combined CI, merge and deployment remain parent-owned.

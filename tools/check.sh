@@ -13,6 +13,16 @@ step "정적 점검"; node tools/check-static.js || fail=1
 step "관리 화면: 닫기·철회·미확인 경기·실전 회복"
 node tools/check-medical-recovery-visible-1121.cjs || fail=1
 node tools/check-management-ui-reference-1121.cjs || fail=1
+step "중계 선수 카드·투구 공 가독성"
+node tools/check-broadcast-ball-1121.cjs || fail=1
+node tools/check-broadcast-hud-1121.cjs || fail=1
+node tools/check-broadcast-pitch-1121.cjs || fail=1
+step "중계 기존 스윙 유지·효과음 재생 소유권"
+node tools/check-broadcast-swing-1121.cjs || fail=1
+node tools/check-broadcast-sound-1121.cjs || fail=1
+node tools/check-broadcast-sound-render-1121.cjs || fail=1
+node tools/check-broadcast-motion-sound-1121.cjs || fail=1
+step "구장 외형·중계 구장·행사 사진"; node tools/check-stadium-svg-1121.cjs && node tools/check-stadium-match-1121.cjs && node tools/check-event-art-1121.cjs || fail=1
 if [ "${SKIP_RULE_CHECK:-0}" != "1" ]; then
   step "규칙 점검(결과가 맞는지)"; node tools/check-logic.js || fail=1
 fi
