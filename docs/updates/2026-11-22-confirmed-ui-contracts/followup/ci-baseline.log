@@ -1,0 +1,9 @@
+BASE_ENGINE b58e139f596c87b1860109d64e8cd01489172dd50c64d51de7ee9481fcd92460
+{"name":"check-offer-review.cjs","before":true,"seed":1,"ok":true}
+{"name":"check-offer-review.cjs","before":false,"seed":1,"ok":true}
+{"name":"check-offer-review.cjs","before":true,"seed":7,"ok":true}
+{"name":"check-offer-review.cjs","before":false,"seed":7,"ok":true}
+{"name":"check-offer-review.cjs","before":true,"seed":19,"ok":true}
+{"name":"check-offer-review.cjs","before":false,"seed":19,"ok":true}
+{"name":"check-trade-listing-feedback.cjs","before":true,"seed":7,"ok":false,"error":"1 trade listing checks failed"}
+{"name":"check-trade-listing-feedback.cjs","before":false,"seed":7,"ok":false,"error":"1 trade listing checks failed"}

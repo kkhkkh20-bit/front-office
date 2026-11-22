@@ -1,0 +1,29 @@
+PASS 1366 generated training mail has explicit player ID {"id":349,"mid":"m4","marked":true}
+PASS 1366 homonym name links to exact player in inbox undefined
+PASS 1366 inbox link opens the correct player undefined
+PASS 1366 old mail with explicit action recovers name link undefined
+PASS 1366 render does not mutate old saved mail and plain homonyms remain unlinked undefined
+PASS 1366 all six radar labels and values fit viewport {"clipped":[],"labels":["구위","58","제구","55","스태미나","47","무브먼트","54","구속","77","결정구","69"],"polygons":["130.0,22.0 216.6,72.0 216.6,172.0 130.0,222.0 43.4,172.0 43.4,72.0","130.0,42.0 199.3,82.0 199.3,162.0 130.0,202.0 60.7,162.0 60.7,82.0","130.0,62.0 182.0,92.0 182.0,152.0 130.0,182.0 78.0,152.0 78.0,92.0","130.0,82.0 164.6,102.0 164.6,142.0 130.0,162.0 95.4,142.0 95.4,102.0","130.0,102.0 147.3,112.0 147.3,132.0 130.0,142.0 112.7,132.0 112.7,112.0","130.0,59.0 184.6,90.5 184.6,153.5 130.0,185.0 75.4,153.5 75.4,90.5","130.0,57.6 182.4,91.8 176.6,148.9 130.0,180.8 63.0,160.7 70.2,87.5","130.0,64.4 177.7,94.5 170.9,145.6 130.0,175.9 63.0,160.7 70.2,87.5"]}
+PASS 1366 batch conversion keeps unsuccessful homonym selected {"a":349,"b":350,"ays":true,"sel":[350]}
+PASS 1366 share card distinguishes previous-season record {"year":2026,"st":{"y":2025,"w":79,"l":64,"t":1,"rk":7}}
+PASS 1366 exported PNG labels previous-season record too {"ok":true,"label":"2025년 성적 · 79승 64패 1무 · 7위"}
+PASS 1366 just-signed player is first in recent-arrivals sort {"id":349,"first":"349"}
+PASS 1366 review completion requests saving the changed flag {"n":1,"flag":true,"persisted":true}
+PASS 1366 ambiguous old mail stays unlinked and same-day arrivals use transaction order {"safe":true,"first":"349","id":349}
+PASS 1366 real slot reload retains review completion undefined
+PASS 1366 no horizontal overflow undefined
+PASS 390 generated training mail has explicit player ID {"id":349,"mid":"m4","marked":true}
+PASS 390 homonym name links to exact player in inbox undefined
+PASS 390 inbox link opens the correct player undefined
+PASS 390 old mail with explicit action recovers name link undefined
+PASS 390 render does not mutate old saved mail and plain homonyms remain unlinked undefined
+PASS 390 all six radar labels and values fit viewport {"clipped":[],"labels":["구위","58","제구","55","스태미나","47","무브먼트","54","구속","77","결정구","69"],"polygons":["130.0,22.0 216.6,72.0 216.6,172.0 130.0,222.0 43.4,172.0 43.4,72.0","130.0,42.0 199.3,82.0 199.3,162.0 130.0,202.0 60.7,162.0 60.7,82.0","130.0,62.0 182.0,92.0 182.0,152.0 130.0,182.0 78.0,152.0 78.0,92.0","130.0,82.0 164.6,102.0 164.6,142.0 130.0,162.0 95.4,142.0 95.4,102.0","130.0,102.0 147.3,112.0 147.3,132.0 130.0,142.0 112.7,132.0 112.7,112.0","130.0,59.0 184.6,90.5 184.6,153.5 130.0,185.0 75.4,153.5 75.4,90.5","130.0,57.6 182.4,91.8 176.6,148.9 130.0,180.8 63.0,160.7 70.2,87.5","130.0,64.4 177.7,94.5 170.9,145.6 130.0,175.9 63.0,160.7 70.2,87.5"]}
+PASS 390 batch conversion keeps unsuccessful homonym selected {"a":349,"b":350,"ays":true,"sel":[350]}
+PASS 390 share card distinguishes previous-season record {"year":2026,"st":{"y":2025,"w":79,"l":64,"t":1,"rk":7}}
+PASS 390 exported PNG labels previous-season record too {"ok":true,"label":"2025년 성적 · 79승 64패 1무 · 7위"}
+PASS 390 just-signed player is first in recent-arrivals sort {"id":349,"first":"349"}
+PASS 390 review completion requests saving the changed flag {"n":1,"flag":true,"persisted":true}
+PASS 390 ambiguous old mail stays unlinked and same-day arrivals use transaction order {"safe":true,"first":"349","id":349}
+PASS 390 real slot reload retains review completion undefined
+PASS 390 no horizontal overflow undefined
+PASS all no page errors []

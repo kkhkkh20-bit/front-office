@@ -1,0 +1,189 @@
+PASS same-player normal/listed/urgent paired values and real existing counteracted discount
+PASS active urgent price remains the same after two prior same-club trades and rejection anchor
+PASS ordinary listing and nonlisted outputs exactly preserve previous evaluation
+PASS general low-value and cash-only valuation retains original minimum cumulative premium
+PASS expired/future/missing-date/wrong-team/copied/withdrawn listings never get active urgent exemption
+PASS 42-day listing is active and 43-day stale flag receives no new exemption
+PASS normal-to-urgent hides existing anchor without deleting it and downgrade restores it
+PASS mixed ordinary player keeps its own cumulative and anchor premium
+PASS incoming draft pick value keeps its cumulative premium beside urgent player
+PASS cash received keeps its cumulative premium beside urgent player
+PASS core protection and prospect multi-player stacking remain original rules
+PASS two completed same-club deals block ordinary player but all-urgent remains existing exception
+PASS monthly negotiation cap is 3/4/5 by relationship, not two
+PASS actual proposals permit third/fourth failed monthly offers; fifth closes and duplicates do not consume
+PASS urgent offers still need monthly capacity; valid counter bypasses capacity and has actual cash settlement
+PASS actual identical fresh-urgent consideration is accepted after two trades and old anchor
+PASS successful ordinary proposal records transfer and does not spend failed-negotiation count
+PASS actual rejected urgent offer spends monthly negotiation but does not add or overwrite its old anchor
+PASS actual rejected ordinary offer continues adding 4 percent seven-day anchor
+PASS head-to-head still provides extra monthly negotiation (+NEG_H2H, no longer unlimited) and third annual deal only
+PASS low-value urgent zero-consideration behavior is measured, not rebalanced
+PASS JSON save restore preserves quote and active listing classification
+{
+  "mode": "current",
+  "engineHash": "39ca4d8a347dfb046f0a001c7033ce8d464cbe4bb875b2b7090191278cf10b75",
+  "fixture": "seed7 founding-draft initialization; controlled listing/ledger/proposal fixtures, no natural league play",
+  "checked": 22,
+  "failed": 0,
+  "measurements": {
+    "paired": {
+      "id": 508,
+      "name": "김우진",
+      "age": 30,
+      "sal": 895,
+      "ovr": 56.245,
+      "unlisted": {
+        "outV": 11.55872186929341,
+        "need": 509.47699243273195,
+        "required": 521.0357143020253,
+        "ok": false
+      },
+      "listed": {
+        "outV": 3.467616560788023,
+        "need": -0.32401459501352803,
+        "required": 3.1436019657744954,
+        "ok": false
+      },
+      "urgent": {
+        "outV": 1.9264536448822351,
+        "need": -0.5912775351388528,
+        "required": 1.3351761097433823,
+        "ok": false
+      },
+      "repeatedOld": {
+        "outV": 1.9264536448822351,
+        "need": -0.5912775351388528,
+        "required": 1.3351761097433823,
+        "ok": false
+      },
+      "anchoredOld": {
+        "outV": 1.9264536448822351,
+        "need": -0.10966412391829405,
+        "required": 1.816789520963941,
+        "ok": false
+      },
+      "fixed": {
+        "outV": 1.9264536448822351,
+        "need": -0.5912775351388528,
+        "required": 1.3351761097433823,
+        "ok": false
+      }
+    },
+    "monthly": {
+      "used": 4,
+      "closed": true
+    },
+    "actualAccepted": {
+      "cash": 40,
+      "neg": 4,
+      "completed": 3
+    },
+    "sameFreshConsideration": {
+      "cash": 40,
+      "accepted": true
+    },
+    "lowestUrgent": {
+      "id": 13,
+      "name": "이성연",
+      "age": 33,
+      "ovr": 41.736000000000004,
+      "sal": 35,
+      "oldOk": false,
+      "outV": 0.6,
+      "need": -0.18692538941158784,
+      "required": 0.4130746105884121,
+      "ok": false
+    }
+  },
+  "results": [
+    {
+      "name": "same-player normal/listed/urgent paired values and real existing counteracted discount",
+      "pass": true
+    },
+    {
+      "name": "active urgent price remains the same after two prior same-club trades and rejection anchor",
+      "pass": true
+    },
+    {
+      "name": "ordinary listing and nonlisted outputs exactly preserve previous evaluation",
+      "pass": true
+    },
+    {
+      "name": "general low-value and cash-only valuation retains original minimum cumulative premium",
+      "pass": true
+    },
+    {
+      "name": "expired/future/missing-date/wrong-team/copied/withdrawn listings never get active urgent exemption",
+      "pass": true
+    },
+    {
+      "name": "42-day listing is active and 43-day stale flag receives no new exemption",
+      "pass": true
+    },
+    {
+      "name": "normal-to-urgent hides existing anchor without deleting it and downgrade restores it",
+      "pass": true
+    },
+    {
+      "name": "mixed ordinary player keeps its own cumulative and anchor premium",
+      "pass": true
+    },
+    {
+      "name": "incoming draft pick value keeps its cumulative premium beside urgent player",
+      "pass": true
+    },
+    {
+      "name": "cash received keeps its cumulative premium beside urgent player",
+      "pass": true
+    },
+    {
+      "name": "core protection and prospect multi-player stacking remain original rules",
+      "pass": true
+    },
+    {
+      "name": "two completed same-club deals block ordinary player but all-urgent remains existing exception",
+      "pass": true
+    },
+    {
+      "name": "monthly negotiation cap is 3/4/5 by relationship, not two",
+      "pass": true
+    },
+    {
+      "name": "actual proposals permit third/fourth failed monthly offers; fifth closes and duplicates do not consume",
+      "pass": true
+    },
+    {
+      "name": "urgent offers still need monthly capacity; valid counter bypasses capacity and has actual cash settlement",
+      "pass": true
+    },
+    {
+      "name": "actual identical fresh-urgent consideration is accepted after two trades and old anchor",
+      "pass": true
+    },
+    {
+      "name": "successful ordinary proposal records transfer and does not spend failed-negotiation count",
+      "pass": true
+    },
+    {
+      "name": "actual rejected urgent offer spends monthly negotiation but does not add or overwrite its old anchor",
+      "pass": true
+    },
+    {
+      "name": "actual rejected ordinary offer continues adding 4 percent seven-day anchor",
+      "pass": true
+    },
+    {
+      "name": "head-to-head still provides extra monthly negotiation (+NEG_H2H, no longer unlimited) and third annual deal only",
+      "pass": true
+    },
+    {
+      "name": "low-value urgent zero-consideration behavior is measured, not rebalanced",
+      "pass": true
+    },
+    {
+      "name": "JSON save restore preserves quote and active listing classification",
+      "pass": true
+    }
+  ]
+}

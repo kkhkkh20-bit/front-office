@@ -1,0 +1,70 @@
+name: Posting return deadline 1121
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'src/engine/market/35_abroad.js'
+      - 'src/engine/media/25_gm_events.js'
+      - 'tools/check-logic.js'
+      - 'tools/check-posting-return-deadline-ui-1121.cjs'
+      - 'tools/check-overseas-audit-584.cjs'
+      - '.github/workflows/posting-return-deadline-1121.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  related-rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        only: ['해외 복귀 기한 11-21', '포스팅 복귀', '11-09b']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install tools
+        working-directory: tools
+        run: npm ci --no-audit --no-fund
+      - name: Build and check related rules
+        env:
+          ONLY: ${{ matrix.only }}
+          NODE_PATH: tools/node_modules
+        run: |
+          bash build.sh --engine-out dist/engine.js
+          node tools/check-static.js
+          node tools/check-logic.js
+
+  inbox-buttons:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install tools and Chromium
+        working-directory: tools
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Check deadline and cap rejection through inbox buttons
+        env:
+          NODE_PATH: tools/node_modules
+          POSTING_RETURN_DEADLINE_OUT: artifacts/posting-return-deadline-1121
+          OVERSEAS_AUDIT_OUT: artifacts/posting-return-cap-584
+        run: |
+          bash build.sh
+          export CHROMIUM_EXECUTABLE_PATH="$(node -e "process.stdout.write(require('playwright').chromium.executablePath())")"
+          node tools/check-posting-return-deadline-ui-1121.cjs
+          node tools/check-overseas-audit-584.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: posting-return-deadline-ui-1121
+          path: artifacts/
+          if-no-files-found: ignore

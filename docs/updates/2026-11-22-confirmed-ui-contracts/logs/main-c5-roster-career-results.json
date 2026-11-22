@@ -1,0 +1,93 @@
+{
+  "results": [
+    {
+      "width": 1366,
+      "name": "roster and actual career tab agree on 10.6 WAR",
+      "ok": true,
+      "data": {
+        "listed": "10.6",
+        "detail": "10.6"
+      }
+    },
+    {
+      "width": 1366,
+      "name": "compressed Futures totals remain 185 games, 753 PA, 15 HR",
+      "ok": true,
+      "data": {
+        "before": {
+          "g": 185,
+          "pa": 753,
+          "hr": 15
+        },
+        "after": {
+          "g": "185",
+          "pa": "753",
+          "hr": "15"
+        }
+      }
+    },
+    {
+      "width": 1366,
+      "name": "reload retains compressed totals",
+      "ok": true,
+      "data": {
+        "g": 185,
+        "pa": 753,
+        "hr": 15
+      }
+    },
+    {
+      "width": 1366,
+      "name": "no horizontal overflow",
+      "ok": true
+    },
+    {
+      "width": 390,
+      "name": "roster and actual career tab agree on 10.6 WAR",
+      "ok": true,
+      "data": {
+        "listed": "10.6",
+        "detail": "10.6"
+      }
+    },
+    {
+      "width": 390,
+      "name": "compressed Futures totals remain 185 games, 753 PA, 15 HR",
+      "ok": true,
+      "data": {
+        "before": {
+          "g": 185,
+          "pa": 753,
+          "hr": 15
+        },
+        "after": {
+          "g": "185",
+          "pa": "753",
+          "hr": "15"
+        }
+      }
+    },
+    {
+      "width": 390,
+      "name": "reload retains compressed totals",
+      "ok": true,
+      "data": {
+        "g": 185,
+        "pa": 753,
+        "hr": 15
+      }
+    },
+    {
+      "width": 390,
+      "name": "no horizontal overflow",
+      "ok": true
+    },
+    {
+      "width": "all",
+      "name": "no page errors",
+      "ok": true,
+      "data": []
+    }
+  ],
+  "errors": []
+}

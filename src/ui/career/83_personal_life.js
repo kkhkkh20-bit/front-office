@@ -1,3 +1,6 @@
+/* 합류일은 기존 이동 기록을 쓴다. 날짜 없는 옛 저장은 입단년을 기준으로 한다. */
+function plJoinDay(p){ const last=(p.tLog||[]).filter(x=>x.t===p.team&&Number.isFinite(x.d)).reduce((v,x)=>Math.max(v,x.d),-Infinity); return Number.isFinite(p.mvD)?Math.max(p.mvD,last):Number.isFinite(last)?last:dnum(p.joinY??(p.draft?p.draft.y+1:0),1,1); }
+function plJoinSeq(p){ const L=G.moves||[],d=plJoinDay(p),i=L.findIndex(m=>m.pid===p.id&&m.to===p.team&&m.from!==m.to&&m.d===d); return i<0?0:(L[i].seq??L.length-i); }
 /* 개인 생활·인맥 화면 */
 /* 개인 생활 카드: 효과는 엔진의 fx 데이터(PERSONAL_ACT·FOUND·TOUR_FX·LIFE_FX·PRESS_CAUGHT)에서 칩으로 만든다 */
 const plTag=(t,c)=>`<span class="plfx ${c}">${t}</span>`;
@@ -24,7 +27,7 @@ function personalLifeView(){const S=personalState(),lv=S.life||0,top=UI.personal
  const trip=S.trip&&G.day<S.trip.to?`<p class="note">${esc(S.trip.l)} 출장 중 · ${dmd(S.trip.to)} 귀국. 그동안 사람을 만나는 활동은 쉽니다.</p>`:'';
  const off=period()==='off',tourDone=S.tourY===G.year,F=S.found,tp=G.players[UI.personalTarget],st=S.study||0,N=PERSONAL_LIFE[lv+1];
  const so=UI.plSort||'bond', POS_O=['SP','RP','C','1B','2B','3B','SS','LF','CF','RF','DH'], pk=p=>{ const k=p.isP?(isSPr(p)?'SP':'RP'):p.pos; const i=POS_O.indexOf(k); return i<0?99:i; };
- const PS=[...P].sort(so==='name'?(a,b)=>a.name.localeCompare(b.name,'ko'):so==='pos'?(a,b)=>pk(a)-pk(b)||a.name.localeCompare(b.name,'ko'):so==='join'?(a,b)=>((b.joinY??0)-(a.joinY??0))||(b.id-a.id):(a,b)=>friendshipScore(b)-friendshipScore(a)||a.name.localeCompare(b.name,'ko')); /* 정렬·수치·정보 보기(커뮤니티 11-12) */
+ const PS=[...P].sort(so==='name'?(a,b)=>a.name.localeCompare(b.name,'ko'):so==='pos'?(a,b)=>pk(a)-pk(b)||a.name.localeCompare(b.name,'ko'):so==='join'?(a,b)=>(plJoinDay(b)-plJoinDay(a))||(plJoinSeq(b)-plJoinSeq(a))||(b.id-a.id):(a,b)=>friendshipScore(b)-friendshipScore(a)||a.name.localeCompare(b.name,'ko')); /* 정렬·수치·정보 보기(커뮤니티 11-12) */
  const sortRow=`<div class="chips pl-sort" role="group" aria-label="선수 정렬">${[['bond','친밀도순'],['name','이름순'],['pos','보직순'],['join','입단 최근순']].map(([k,l])=>`<button class="${so===k?'on':''}" data-a="plSort" data-v="${k}">${l}</button>`).join('')}</div>`;
  const who=sortRow+optRow('personalTarget',UI.personalTarget,PS.map(p=>[p.id,`<b>${esc(p.name)}</b><span>${esc(posLabel(p))} · ${friendshipLabel(p)} <b class="num">${Math.round(friendshipScore(p))}</b>${p.injOut>0?' · 재활 중':''}</span>${plBar(friendshipScore(p))}`]),null,'pl-pick pl-who')+(G.players[UI.personalTarget]?`<div class="row"><button class="btn small" data-a="player" data-v="${UI.personalTarget}">${esc(G.players[UI.personalTarget].name)} 선수 정보 보기</button></div>`:'');
  const gms=optRow('personalGmTarget',UI.personalGmTarget,T.map(t=>[t.id,`<b>${esc(tshort(t.id))}</b><span>${esc(gmOf(t.id)?.name||'단장')} · 친밀도 <b>${relLabel(Math.round(personalGMBond(t.id)))}</b></span>${plBar(personalGMBond(t.id))}`]),null,'pl-pick pl-who');

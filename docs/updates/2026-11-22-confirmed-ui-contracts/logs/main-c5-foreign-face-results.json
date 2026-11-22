@@ -1,0 +1,198 @@
+{
+  "results": [
+    {
+      "w": 1366,
+      "n": "rights-release fixture reached real market",
+      "ok": true
+    },
+    {
+      "w": 1366,
+      "n": "new market panel discarded renewal mode",
+      "ok": true
+    },
+    {
+      "w": 1366,
+      "n": "market recommendation is finite",
+      "ok": true
+    },
+    {
+      "w": 1366,
+      "n": "market slot switch works after renewal",
+      "ok": true
+    },
+    {
+      "w": 1366,
+      "n": "market proposal reaches new-signing path",
+      "ok": true,
+      "data": {
+        "team": 6,
+        "user": 6,
+        "msg": ""
+      }
+    },
+    {
+      "w": 1366,
+      "n": "reverse mode, same-mode draft, ordinary foreigner controls",
+      "ok": true,
+      "data": {
+        "renewal": true,
+        "retained": true,
+        "ordinary": true
+      }
+    },
+    {
+      "w": 1366,
+      "n": "new club quota and default market",
+      "ok": true,
+      "data": {
+        "max": 4,
+        "has34": true
+      }
+    },
+    {
+      "w": 1366,
+      "n": "fourth signing remains allowed with 4/4 display",
+      "ok": true,
+      "data": {
+        "r": "",
+        "team": 6,
+        "has44": true
+      }
+    },
+    {
+      "w": 1366,
+      "n": "expired benefit uses ordinary quota",
+      "ok": true
+    },
+    {
+      "w": 1366,
+      "n": "FA uses original club photo including team zero",
+      "ok": true,
+      "data": {
+        "origin": true,
+        "small": true,
+        "big": true,
+        "team": null,
+        "idx": 15
+      }
+    },
+    {
+      "w": 1366,
+      "n": "reload, custom images, new uniform, non-FA controls",
+      "ok": true,
+      "data": {
+        "reload": true,
+        "upload": true,
+        "custom": true,
+        "signed": true,
+        "nonfa": true
+      }
+    },
+    {
+      "w": 1366,
+      "n": "no horizontal overflow",
+      "ok": true
+    },
+    {
+      "w": 390,
+      "n": "rights-release fixture reached real market",
+      "ok": true
+    },
+    {
+      "w": 390,
+      "n": "new market panel discarded renewal mode",
+      "ok": true
+    },
+    {
+      "w": 390,
+      "n": "market recommendation is finite",
+      "ok": true
+    },
+    {
+      "w": 390,
+      "n": "market slot switch works after renewal",
+      "ok": true
+    },
+    {
+      "w": 390,
+      "n": "market proposal reaches new-signing path",
+      "ok": true,
+      "data": {
+        "team": 6,
+        "user": 6,
+        "msg": ""
+      }
+    },
+    {
+      "w": 390,
+      "n": "reverse mode, same-mode draft, ordinary foreigner controls",
+      "ok": true,
+      "data": {
+        "renewal": true,
+        "retained": true,
+        "ordinary": true
+      }
+    },
+    {
+      "w": 390,
+      "n": "new club quota and default market",
+      "ok": true,
+      "data": {
+        "max": 4,
+        "defaultTab": "market",
+        "has34": true
+      }
+    },
+    {
+      "w": 390,
+      "n": "fourth signing remains allowed with 4/4 display",
+      "ok": true,
+      "data": {
+        "r": "",
+        "team": 6,
+        "has44": true
+      }
+    },
+    {
+      "w": 390,
+      "n": "expired benefit uses ordinary quota",
+      "ok": true
+    },
+    {
+      "w": 390,
+      "n": "FA uses original club photo including team zero",
+      "ok": true,
+      "data": {
+        "origin": true,
+        "small": true,
+        "big": true,
+        "team": null,
+        "idx": 15
+      }
+    },
+    {
+      "w": 390,
+      "n": "reload, custom images, new uniform, non-FA controls",
+      "ok": true,
+      "data": {
+        "reload": true,
+        "upload": true,
+        "custom": true,
+        "signed": true,
+        "nonfa": true
+      }
+    },
+    {
+      "w": 390,
+      "n": "no horizontal overflow",
+      "ok": true
+    },
+    {
+      "w": "all",
+      "n": "no page errors",
+      "ok": true,
+      "data": []
+    }
+  ],
+  "errors": []
+}

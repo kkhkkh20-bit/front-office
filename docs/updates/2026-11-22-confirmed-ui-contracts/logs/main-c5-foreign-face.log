@@ -1,0 +1,25 @@
+PASS 1366 rights-release fixture reached real market undefined
+PASS 1366 new market panel discarded renewal mode undefined
+PASS 1366 market recommendation is finite undefined
+PASS 1366 market slot switch works after renewal undefined
+PASS 1366 market proposal reaches new-signing path {"team":6,"user":6,"msg":""}
+PASS 1366 reverse mode, same-mode draft, ordinary foreigner controls {"renewal":true,"retained":true,"ordinary":true}
+PASS 1366 new club quota and default market {"max":4,"has34":true}
+PASS 1366 fourth signing remains allowed with 4/4 display {"r":"","team":6,"has44":true}
+PASS 1366 expired benefit uses ordinary quota undefined
+PASS 1366 FA uses original club photo including team zero {"origin":true,"small":true,"big":true,"team":null,"idx":15}
+PASS 1366 reload, custom images, new uniform, non-FA controls {"reload":true,"upload":true,"custom":true,"signed":true,"nonfa":true}
+PASS 1366 no horizontal overflow undefined
+PASS 390 rights-release fixture reached real market undefined
+PASS 390 new market panel discarded renewal mode undefined
+PASS 390 market recommendation is finite undefined
+PASS 390 market slot switch works after renewal undefined
+PASS 390 market proposal reaches new-signing path {"team":6,"user":6,"msg":""}
+PASS 390 reverse mode, same-mode draft, ordinary foreigner controls {"renewal":true,"retained":true,"ordinary":true}
+PASS 390 new club quota and default market {"max":4,"defaultTab":"market","has34":true}
+PASS 390 fourth signing remains allowed with 4/4 display {"r":"","team":6,"has44":true}
+PASS 390 expired benefit uses ordinary quota undefined
+PASS 390 FA uses original club photo including team zero {"origin":true,"small":true,"big":true,"team":null,"idx":15}
+PASS 390 reload, custom images, new uniform, non-FA controls {"reload":true,"upload":true,"custom":true,"signed":true,"nonfa":true}
+PASS 390 no horizontal overflow undefined
+PASS all no page errors []

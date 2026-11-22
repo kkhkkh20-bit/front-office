@@ -1,0 +1,127 @@
+name: 계약·외국인 화면·전력 지도 회귀
+on:
+  pull_request:
+    paths:
+      - 'src/ui/market/23_trade_compare.js'
+      - 'src/ui/league/16_league.js'
+      - 'src/engine/contracts/61_contract_terms.js'
+      - 'src/engine/draft/94_second_draft.js'
+      - 'src/engine/draft/11_founding_draft.js'
+      - 'src/engine/draft/65_draft_odds.js'
+      - 'src/engine/market/35_abroad.js'
+      - 'src/engine/league/01_rules.js'
+      - 'src/engine/market/93_waivers.js'
+      - 'src/ui/actions/40_actions.js'
+      - 'src/ui/actions/41_guard_boot.js'
+      - 'src/ui/components/30_card_common.js'
+      - 'src/ui/assets/77_assets_ui.js'
+      - 'src/ui/contracts/32_transfer.js'
+      - 'src/ui/contracts/54_contract_neg.js'
+      - 'src/ui/contracts/66_foreign_neg.js'
+      - 'src/ui/players/36_roster_tab.js'
+      - 'src/ui/players/39_player_sheet.js'
+      - 'src/ui/decisions/67_delegate.js'
+      - 'src/engine/media/22_club_history.js'
+      - 'src/engine/staff/77_pitch_role.js'
+      - 'src/ui/media/19_inbox.js'
+      - 'src/ui/players/09_player_detail.js'
+      - 'src/ui/career/66_team_card.js'
+      - 'src/ui/career/83_personal_life.js'
+      - 'src/ui/components/55_guide_bar.js'
+      - 'src/engine/contracts/71_foreign_neg.js'
+      - 'src/ui/finance/38_finance_tab.js'
+      - 'src/ui/staff/69_dev_plan.js'
+      - 'src/ui/market/14_trade_center.js'
+      - 'src/css/finance/09_budget_desk_motion.css'
+      - 'tools/check-contract-display-1122-ui.cjs'
+      - 'tools/check-followup-1122-ui.cjs'
+      - 'tools/lib/followup-1122-ui.cjs'
+      - 'tools/check-offer-review.cjs'
+      - 'tools/check-trade-listing-feedback.cjs'
+      - 'tools/check-strength-posting-link-1121.cjs'
+      - 'tools/check-foreign-state-face-1122-ui.cjs'
+      - 'tools/check-roster-career-1122-ui.cjs'
+      - 'tools/check-compare-release-1122-ui.cjs'
+      - 'tools/check-asia-slot-1121-ui.cjs'
+      - 'tools/check-contract-clauses-1121.cjs'
+      - 'tools/check-logic.js'
+      - '.github/workflows/strength-posting-link-1121.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  related-rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci --no-audit --no-fund
+        working-directory: tools
+      - name: Build and check relevant rules
+        run: |
+          bash build.sh
+          bash build.sh --engine-out dist/engine.js
+          node tools/check-static.js
+          for target in '카페 11-21 감독 요청 위임 기준' '추가 계약 11-22' '11-09zl] 재계약 총액 초과' '해외 복귀 기한 11-21' '카페 11-22 추가' '카페 11-22 화면' '드래프트 확률 성능' '11-17 #311' '11-17 #312' '11-17 #313' '11-06] 단장이 2군 선발 수업' '추가 검수 038176' '추가 검수 1dc992' '통산 목록 검수 1dc992' '비교 보관 검수 1dc992' '11-06o' '조항 점검 11-21' '11-09b' '11-17 #193' '11-17 #194' '11-17 #195' '14·15·16·18 웨이버' '공통 점검] 웨이버' '병역계약검수' '카페 11-21 아시아 선수 외국인 슬롯' '카페 11-21 대졸 의무 지명'; do
+            ONLY="$target" node tools/check-logic.js
+          done
+  season:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci --no-audit --no-fund
+        working-directory: tools
+      - run: bash build.sh --engine-out dist/engine.js
+      - name: Simulate a full season with invariants
+        run: STRICT=1 SEED=7 TEAM=6 node tools/check-sim.js 2027
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install browser tools
+        working-directory: tools
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Check actual roster, contract and foreign-market controls
+        env:
+          CONFIRMED038_OUT: artifacts/confirmed038
+          FOREIGN_FACE_OUT: artifacts/foreign-face-1122
+          ROSTER_CAREER_OUT: artifacts/roster-career-1122
+          CONTRACT_DISPLAY_OUT: artifacts/contract-display-1122
+          FOLLOWUP_OUT: artifacts/followup-1122
+          COMPARE_RELEASE_OUT: artifacts/compare-release-1122
+        run: |
+          bash build.sh
+          export CHROMIUM_EXECUTABLE_PATH="$(cd tools && node -e "process.stdout.write(require('playwright').chromium.executablePath())")"
+          node tools/check-strength-posting-link-1121.cjs
+          node tools/check-contract-clauses-1121.cjs
+          node tools/check-foreign-state-face-1122-ui.cjs
+          node tools/check-roster-career-1122-ui.cjs
+          node tools/check-compare-release-1122-ui.cjs
+          node tools/check-asia-slot-1121-ui.cjs
+          node tools/check-followup-1122-ui.cjs
+          node tools/check-contract-display-1122-ui.cjs
+          node tools/check-deleg-undo-1121.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: confirmed038-ui
+          path: |
+            artifacts/confirmed038
+            artifacts/foreign-face-1122
+            artifacts/roster-career-1122
+            artifacts/compare-release-1122
+            artifacts/followup-1122
+            artifacts/contract-display-1122

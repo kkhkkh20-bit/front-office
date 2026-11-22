@@ -1,0 +1,8 @@
+{
+  "base_main": "c5cd0b5cd416c1ec296c08efb952f40de9207795",
+  "engine_sha256": "a3a37bebd59fc999edca8bee6c271b7b95c1941d002b7ea310142300c77d62fd",
+  "html_sha256": "4d13c48f927b9e1ac2ac4e304871e7071f466ed32ad56d0d4630ad0c4da5ffe3",
+  "rule_changes": "16\t0\ttools/check-logic.js",
+  "modules_changed": false,
+  "main_check_workflow_changed": false
+}
