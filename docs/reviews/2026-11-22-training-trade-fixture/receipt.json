@@ -1,0 +1,173 @@
+{
+  "base": "7b161a94",
+  "node": "v24.22.1",
+  "ci_red": {
+    "job": "137227884929",
+    "offered": 113.3,
+    "required": 116.2,
+    "exact_world_available": false
+  },
+  "original_local": {
+    "natural_world": "PASS",
+    "seed_11010": "PASS"
+  },
+  "fixed_seed_bank": [
+    11010,
+    1,
+    4294967295
+  ],
+  "fixed_all_assertions": "PASS",
+  "medical_control": {
+    "healthy": {
+      "inj": 0.14,
+      "medical": 1,
+      "gain": 53.27704233415196,
+      "need": 26.426352764744127,
+      "inV": 106.65097170603326,
+      "outV": 53.3739293718813,
+      "ok": true,
+      "msg": "서울 코메츠 박현수 단장이 제안을 받아들였습니다. \"좋습니다. 이건 우리끼리 얘기로 해 두죠.\" 감독은 못마땅해합니다."
+    },
+    "risky": {
+      "inj": 0.45,
+      "medical": 0.7,
+      "gain": 21.281750822341976,
+      "need": 26.426352764744127,
+      "inV": 74.65568019422328,
+      "outV": 53.3739293718813,
+      "ok": false,
+      "msg": "서울 코메츠 박현수 단장: 이대로는 어렵습니다. 메디컬 검진에서 이정환의 몸 상태가 걸렸습니다. 부상 위험이 크다는 소견입니다. 저희 계산으로는 필요한 값 79.8, 제시하신 값 74.7입니다(반복 거래 +13.3, 핵심 선수 +20%, 빈 자리를 메우는 선수라 요구치 할인). 저희 조건은 이렇습니다. \"제가 위에 보고하기가 좀 그렇네요. 조금만 더 얹어 주시죠.\""
+    }
+  },
+  "parent_child_control": {
+    "child": {
+      "trades": [
+        {
+          "e": {
+            "gain": 68.37193704217799,
+            "need": 0.15,
+            "ok": true,
+            "theirN": 53,
+            "theirN0": 53,
+            "theirPay": 11905,
+            "capT": null,
+            "inV": 68.771937042178,
+            "outV": 0.4,
+            "hit": [
+              33
+            ],
+            "cashV": 0,
+            "cashCap": 0.66,
+            "cashFull": false,
+            "cashUse": 0,
+            "parts": {
+              "dom": 0,
+              "rep": 0,
+              "domV": 0,
+              "repV": 0,
+              "sub": false,
+              "core": false,
+              "bench": true
+            }
+          },
+          "ok": true
+        },
+        {
+          "e": {
+            "gain": 181.42411040496276,
+            "need": 27.81600373631467,
+            "ok": true,
+            "theirN": 53,
+            "theirN0": 53,
+            "theirPay": 11905,
+            "capT": null,
+            "inV": 237.46673624543814,
+            "outV": 56.042625840475374,
+            "hit": [],
+            "cashV": 0,
+            "cashCap": 12.329377684904582,
+            "cashFull": false,
+            "cashUse": 0,
+            "parts": {
+              "dom": 0,
+              "rep": 0.25,
+              "domV": 0,
+              "repV": 14.010656460118843,
+              "sub": false,
+              "core": true,
+              "bench": false,
+              "fit": true
+            }
+          },
+          "ok": true
+        }
+      ],
+      "mpick": 0
+    },
+    "parent": {
+      "trades": [
+        {
+          "e": {
+            "gain": 68.37193704217799,
+            "need": 0.15,
+            "ok": true,
+            "theirN": 53,
+            "theirN0": 53,
+            "theirPay": 11905,
+            "capT": null,
+            "inV": 68.771937042178,
+            "outV": 0.4,
+            "hit": [
+              33
+            ],
+            "cashV": 0,
+            "cashCap": 0.66,
+            "cashFull": false,
+            "cashUse": 0,
+            "parts": {
+              "dom": 0,
+              "rep": 0,
+              "domV": 0,
+              "repV": 0,
+              "sub": false,
+              "core": false,
+              "bench": true
+            }
+          },
+          "ok": true
+        },
+        {
+          "e": {
+            "gain": 181.42411040496276,
+            "need": 27.81600373631467,
+            "ok": true,
+            "theirN": 53,
+            "theirN0": 53,
+            "theirPay": 11905,
+            "capT": null,
+            "inV": 237.46673624543814,
+            "outV": 56.042625840475374,
+            "hit": [],
+            "cashV": 0,
+            "cashCap": 12.329377684904582,
+            "cashFull": false,
+            "cashUse": 0,
+            "parts": {
+              "dom": 0,
+              "rep": 0.25,
+              "domV": 0,
+              "repV": 14.010656460118843,
+              "sub": false,
+              "core": true,
+              "bench": false,
+              "fit": true
+            }
+          },
+          "ok": true
+        }
+      ],
+      "mpick": 0
+    }
+  },
+  "world_sha256": "152f48b2a31af68091cc04dadfd5f9108d69c33978d41907127317274d61e8d5"
+}
