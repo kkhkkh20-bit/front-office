@@ -1,19 +1,22 @@
-# Follow-up status
+# Status
 
-Updated2026-11-22 KST. Branchcodex/reported-events-digest-1122 is separate from release369 and based on795103fa. No follow-up merge/deployment yet. Parent release369 CI is still running; never claim this branch is merged.
+Updated2026-11-22 22:41KST. DraftPR372, branchcodex/reported-events-digest-1122. Stacked basePR369; neither deployed. Mainae56ee97, production app87a5c2ab before these changes.
 
 ## Scope
-Three newly authorized reports: stale manager-recommended players after release; null club rates removing the monthly attachment; waiver player's former-club season stats leaking into digest performers. Changes limited to engine36 and report/home/results consumers, with independent regression scripts. Existing dates/rosters are test-prepared, not fullUI-season validation.
+Three new reports fixed:36_relations revalidates current manager/season/team/candidates;19c_team_report preserves unavailable OPS/ERA and valid plotting;19_inbox/05_home/74_game_results share team-period box totals, preventing waiver former-club statistics from becoming current-club performers. No new mainR calls/schema/migration/modules. No new feature/patch-note entry.
 
-Applied mpick76e3, monthlyd4af+de715, digestd6b94; parent rule groups retained in append conflict. Source/helper/module dependency inspected. Shared totals do not change actual season records or RNG. Partial box arrays safely omitted, never substituted with season totals. Adjacent digestDiag identity concern is outside this scope becauseG.dig has no original-club ID.
+Base795 initially; now merged parent7ed71fc (CI failure markers, current-DOM observer repair, SENS evidence only; no new product source). STATUS conflict deliberately rewritten for follow-up, preserving all source/test files. Parent369 must merge before retargeting372 to main; fresh base/head/reviews/conflicts/allchecks required. No force/mainpush/waivers.
 
-## Checks
-Root newrules9, actualmail15, normal competitor-morale1, monthly64, digest30, build2/static9162/units201(no skips) pass. Real newGame instrumented: changed decision handler0 calls during world generation. Migration11-09b4/4 passed; final remote full16rules/browser3/strict3 and focused workflow remain required. Local full/QUICK check.sh and final strict longsim not claimed complete. Engine change is high risk and NOT merge-ready without those gates.
+## Receipts
+559 root build2/static9162/units201(skip0), mpickrules9/mail15/normalrival1/monthly64/digest30/migration4 pass. Original actual wafer/games attribution RED; historical partial box guard RED thenGREEN. Changed manager handler0worldgen invocations. Component old monthly2/modules+save13 pass. No localfull/QUICK check.sh claim.
+559 common45025544542 completed FAILURE:16rules, strict3season,8focused workflows and browser1 passed. Browser2 stale font observer; browser3 identicalSENS2. Final aggregate correctly failed. Current observer requires live attached candidate/positive geometry, preserves14px and all contract/filter/scroll checks. Original local3viewports pass; actual render-detachment reproducesNaN; fixed3viewports pass in component+rootparent. Natural CI timing not reproduced.
 
-## Parent/other work
-Parent369 includes18 original sources and patch notes; latest795 fixes final camera/pitch order plus test observers. Current mainae56 contains docs over app87a5c2ab.328 rejected original remainsHOLD; Google optional-off without publicClientID. Other-thread370/371 outside this branch. Preserve dirty mobile/broadcast worktrees. No cafe posting.
+Merged-state local checks and new-head GitHub checks still required. Do not claim559 receipts prove current head.
 
-## Release
-Draft stacked PR basecodex/release-integration-1122; merge parent first, then retargetmain and check exact base/source equivalence plus latestHEAD/reviews/conflicts. No mainpush/force/failurewaiver. Merge with expectedSHA and verify actualrelease.json commit. Read-only CI watcher replaces duplicate model polling.
+## Blocker
+Unchanged original SENS at4800x2: stfK9+.982<1,ctlHR9-.135>-.15. Same occurred467/795/559. Fixed-G main and isolated historical hook agree and also miss minima; all54pitchers receive full+10. Conditional95%MC intervals cross thresholds; no causal source/test defect established. No coefficients/thresholds/seeds/sample/gate changes. Evidence docs/reviews/2026-11-22-sens-blocker/README.md. No merge while failed/incomplete; no speculative gameplay tuning to green CI.
 
-Reports: docs/updates/2026-11-22-reported-followups/README.md and linked component reports.
+## Outside scope
+18-source parent369 remains separate. Rejected328 excluded; Google optional-off withoutClientID; actual enabledGoogleE2E unverified. Other370/371 outside batch. Preserve dirty mobile/broadcast trees and old326/343 automations. No cafe posting.
+
+Report docs/updates/2026-11-22-reported-followups/README.md. Original component handoff reports are historical; use this status and parent/follow-up receipts for current remote state.
