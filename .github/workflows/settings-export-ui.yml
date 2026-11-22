@@ -1,0 +1,47 @@
+name: 설정·편집·PNG 관련 검사
+on:
+  pull_request:
+    paths:
+      - 'src/ui/actions/40_actions.js'
+      - 'src/ui/career/71_gm_me.js'
+      - 'src/ui/assets/77_assets_ui.js'
+      - 'src/ui/components/55_interface_help.js'
+      - 'src/ui/career/66_team_card.js'
+      - 'tools/check-settings-drafts-1121.cjs'
+      - 'tools/check-team-card-png-1121.cjs'
+      - 'tools/check-team-identity.cjs'
+      - '.github/workflows/settings-export-ui.yml'
+permissions:
+  contents: read
+jobs:
+  settings-export-ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install browser tools
+        working-directory: tools
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          node -e 'require("node:fs").appendFileSync(process.env.GITHUB_ENV,"CHROMIUM_EXECUTABLE_PATH="+require("playwright").chromium.executablePath()+"\n")'
+      - name: Build and static checks
+        run: |
+          bash build.sh
+          bash build.sh --engine-out dist/engine.js
+          node tools/check-static.js
+      - name: Settings and profile drafts in the production build
+        run: node tools/check-settings-drafts-1121.cjs
+      - name: Actual exported PNG and existing team identity
+        run: |
+          node tools/check-team-card-png-1121.cjs
+          node tools/check-team-identity.cjs
+      - name: Fixed RNG and age-freeze rules
+        run: |
+          ONLY="11-09b" node tools/check-logic.js
+          ONLY="나이 고정:" node tools/check-logic.js
+      - name: Existing save slots
+        run: node tools/check-save-slots.cjs
