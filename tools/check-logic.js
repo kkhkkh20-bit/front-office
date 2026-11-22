@@ -7,6 +7,7 @@ globalThis.__confirmed038Ui=()=>{const read=f=>fs.readFileSync(path.join(__dirna
 globalThis.__confirmed1dcUi=()=>{const read=f=>fs.readFileSync(path.join(__dirname,'..','src/ui',f),'utf8'),a=read('actions/40_actions.js').split('\n').find(l=>l.trim().startsWith('offerCounter(v)')),n=read('contracts/54_contract_neg.js');return 'const UI={},toast=()=>{},esc=x=>String(x),A={go(v){UI.destination=v;}};Object.assign(A,{'+a+'});\n'+n.slice(n.indexOf('function ngtSeasons('),n.indexOf('function ngtCapC('))+'\n;({UI,A,ngtMil})';};
 globalThis.__confirmedRosterUi=()=>{const s=fs.readFileSync(path.join(__dirname,'../src/ui/players/36_roster_tab.js'),'utf8');return 'const UI={rsea:"car"},wOf=(h,p)=>warPub(h,p);\n'+s.slice(s.indexOf('function statY('),s.indexOf('function rfmt('))+'\n;({UI,carLine,rline,rstat,statY,rSeaY})';};
 globalThis.__confirmedCompareUi=()=>{const read=f=>fs.readFileSync(path.join(__dirname,'../src/ui',f),'utf8'),s=read('players/39_player_sheet.js'),a=read('actions/40_actions.js').split('\n').find(l=>l.trim().startsWith('dsPick(v)'));return 'const UI={},A={},render=()=>{};\n'+s.slice(s.indexOf('function pcmpPlayer('),s.indexOf('function pcmpView('))+'\nObject.assign(A,{'+a+'});\n;({UI,A,pcmpPlayer})';};
+globalThis.__contactCoach1122Ui=()=>require('./lib/contact-coach-1122-ui.cjs')(path.join(__dirname,'..'));
 globalThis.__promotion1021Ui=()=>{const s=fs.readFileSync(path.join(__dirname,'..','src/ui/uladder/04_uladder_series_ui.js'),'utf8');return 'const esc=x=>String(x??""),ulKind=t=>t.kind,ulPct=n=>n.toFixed(3),ulSg=n=>String(n);\n'+s.slice(s.indexOf('function ulL5Html('),s.indexOf('/* ---- 일정·결과'))+'\n;({ulStandXHtml})';};
 
 globalThis.__daily1120Src=()=>fs.readFileSync(path.join(__dirname,'../src/engine/progression/07_daily.js'),'utf8');
@@ -11208,6 +11209,46 @@ T('[카페 11-21 감독 요청 위임 기준] 비서는 비용 없는 감독 요
   const pid=domestic(G.user)[0].id;const r=mreqAdd('fa',{pid},G.day+20);mreqAsk(r,'테스트: FA 영입 요청','상황',[{l:'영입에 나서겠다',fx:'잡으면 감독 관계 개선.'},{l:'예산상 어렵다',fx:'감독 관계 조금 악화.'}],1);
   const f=G.evs.find(x=>x.k==='mreq'&&x.data.rid===r.id);ok(f&&f.done&&f.deleg&&f.pick===1,'돈이 드는 요청을 기본안이 아닌 것으로 답함 '+JSON.stringify(f&&f.pick));const fm=G.mail.find(x=>x.id===f.mid);ok(fm&&fm.body.includes('돈이나 선수 이동이 드는 요청이라'),'기본안 이유가 소식에 없음');
   ok(MREQ_FREE.has('draft')&&['fit','slot','out','frep','fa'].every(k=>!MREQ_FREE.has(k)),'감독 요청 분류가 바뀜');});
+T('[친분·화면 후속 11-22] 저장 후 쌓은 단장 친분·식사 기록은 다시 이직해도 인물을 따라간다',()=>{
+  fresh();const [a,b,c]=G.teams.filter(t=>t.id!==G.user).slice(0,3).map(t=>t.id);personalGMContact(a);[team(a).gm,team(b).gm]=[team(b).gm,team(a).gm];personalGMContact(b);
+  G=JSON.parse(JSON.stringify(G));worldReset();personalMigrate();const S=personalState();S.cash=10000;G.day=G.cal.open+20;const r=personalActivity('network',b);const before=personalGMContact(b);ok(before.bond===33&&before.history.length===1,'식사 준비 '+r);const person=team(b).gm.id,meal=before.meal;
+  [team(b).gm,team(c).gm]=[team(c).gm,team(b).gm];const after=personalGMContact(c);ok(after.person===person&&after.bond===33&&after.history.length===1&&after.meal===meal,'이직으로 친분/식사 유실 '+JSON.stringify(after));personalGMContact(a);ok(personalGMContact(c).bond===33,'옛 구단 접촉으로 보관 기록 덮임');
+});
+T('[친분·화면 후속 11-22] 옛 저장 연락처 별칭은 최신 교류를 보존하고 무난수 멱등으로 합친다',()=>{
+  fresh();const [a,b]=G.teams.filter(t=>t.id!==G.user).slice(0,2),id=b.gm.id,S=personalState();S.contacts={};S.contacts['gm:'+a.id]={person:id,bond:30,history:[],talk:{}};S.contacts['gm-person:'+id]={person:id,bond:30,history:[],talk:{}};S.contacts['gm:'+b.id]={person:id,bond:47,meal:G.day,history:[{day:G.day,text:'최근 식사'}],talk:{},uses:{meal:[G.day]}};
+  G=JSON.parse(JSON.stringify(G));worldReset();const rng=__rngState();personalMigrate();const C=G.personal.contacts;ok(C['gm-person:'+id].bond===47&&C['gm:'+a.id]===C['gm:'+b.id]&&C['gm:'+b.id]===C['gm-person:'+id],'최신 연락처 별칭 미복원');const snap=JSON.stringify(G.personal);personalMigrate();ok(snap===JSON.stringify(G.personal)&&rng===__rngState(),'연락처 수리가 멱등/무난수가 아님');
+});
+T('[친분·화면 후속 11-22] 복원한 단장 별칭은 친분 감소를 한 번만 받는다',()=>{
+  fresh();const t=G.teams.find(t=>t.id!==G.user),S=personalState(),C={person:t.gm.id,bond:60,history:[],talk:{}};S.contacts={['gm:'+t.id]:C,['gm-person:'+t.gm.id]:C};G=JSON.parse(JSON.stringify(G));worldReset();personalMigrate();const P=G.personal,one=JSON.parse(JSON.stringify(P));one.contacts={single:one.contacts['gm:'+t.id]};plBondDecay(one);plBondDecay(P);ok(P.contacts['gm:'+t.id].bond===one.contacts.single.bond&&P.contacts['gm:'+t.id]===P.contacts['gm-person:'+t.gm.id],'별칭 중복 감소');
+});
+T('[친분·화면 후속 11-22] 보조 코치 화면의 계약 연수는 63·64·69세의 공통 영입 규칙과 같다',()=>{
+  fresh();const u=eval(__contactCoach1122Ui());for(const k of FACK.slice(0,3))G.fac.it[k]=4;G.coachX=[];G.cmarket=[63,64,69].map(age=>{const c=mkCoach('pc');c.age=age;c.dv=80;delete c.res;return c;});ok(axRoom(G.user)===3,'자리 준비');const h=u.axSec();for(const c of [...G.cmarket]){const n=coachContractYears(c,2);ok(h.includes('data-v="'+c.id+':'+n+'"'),c.age+'세 가능한 계약 버튼 없음');const why=hireAsst(c.id,n);ok(!why&&c.yrs===n,c.age+'세 화면 조건 영입 거절 '+why);}
+});
+T('[친분·화면 후속 11-22] 해외 연수 전망은 원 육성력 대신 결과와 같은 궁합·부재 보정을 읽는다',()=>{
+  fresh();const u=eval(__contactCoach1122Ui()),p=domestic(G.user).find(p=>!p.isP),C=G.coach[G.user];G.mgr[G.user].ego=80;C.fm.dv=56;delete C.fm.clan;p.age=22;initPers(p);p.pers.pro=20;const k=OVS.abl,raw=56,actual=effC(C.fm,G.user,'dv'),base=k.big*(1+.08*acadLv(G.user))*1.3*trnLearn(p)*(1+((actual||50)-50)/150);p.pot=ovr(p)+6*.149/base;
+  const want=ovsOutlookWord(ovsForecast(p,k,actual)),wrong=ovsOutlookWord(ovsForecast(p,k,raw));ok(actual===54&&want!==wrong,'문구 경계 준비 '+actual+'/'+want+'/'+wrong);const h=u.overseasProgramDetails(p),abl=h.slice(0,h.indexOf('</section>'));ok(abl.includes('<dd>'+want+'</dd>')&&!abl.includes('<dd>'+wrong+'</dd>'),'해외 연수 전망 불일치');
+});
+T('[친분·화면 후속 11-22] 동률 팀 카드 순위는 공동 순위와 같고 순위 결정전은 구분한다',()=>{
+  fresh();const u=eval(__contactCoach1122Ui());G.day=G.cal.open+20;G.ps=null;G.history=[];for(const t of G.teams)G.sea.rec[t.id]={w:5,l:5,t:0};const d=u.tcData(),order=standingsNow();ok(order.findIndex(o=>o.tid===G.user)>0,'공동1위 뒤쪽 팀 준비');ok(d.st.rk===u.stRank(order,G.user)&&d.st.rk===1,'공동1위 카드가 '+d.st.rk+'위');
+});
+T('[친분·화면 후속 11-22] 트레이드 첨부는 이름이 같은 우리 선수 대신 실제 제안 ID를 읽는다',()=>{
+  fresh();const u=eval(__contactCoach1122Ui()),tid=G.teams.find(t=>t.id!==G.user).id,[a,b]=domestic(tid).slice(0,2),[x,c]=domestic(G.user).slice(0,2);a.name=x.name='연승우';b.name='거래상대선수';c.name='우리거래선수';const o={id:'homonym-offer',from:tid,give:[a.id,b.id],get:[c.id],exp:G.day+3};G.offers=[o];const m={kind:'트레이드',oid:o.id,subj:'광주 연승우·거래상대선수 ↔ 우리거래선수',body:'트레이드 제안'};
+  const ids=u.ibdPlayersIn(m).map(p=>p.id);ok(ids.length===3&&ids.includes(a.id)&&ids.includes(b.id)&&ids.includes(c.id)&&!ids.includes(x.id),'실제 제안 아닌 동명이인 첨부 '+ids);ok(u.ibdPlayersIn(m,a.id).every(p=>p.id!==a.id),'주 첨부 선수 중복');
+});
+T('[친분·화면 후속 11-22] 종료 제안은 남긴 대상 ID를 보존하고 모호한 옛 동명이인은 추정하지 않는다',()=>{
+  fresh();const u=eval(__contactCoach1122Ui()),tid=G.teams.find(t=>t.id!==G.user).id,[a,b]=domestic(tid).slice(0,2),x=domestic(G.user)[0];a.name=x.name='연승우';b.name='확정거래선수';G.offers=[];const m={kind:'트레이드',oid:'closed-offer',pids:[a.id,b.id],subj:'연승우·확정거래선수 트레이드',body:''};const ids=u.ibdPlayersIn(m).map(p=>p.id);ok(ids.includes(a.id)&&ids.includes(b.id)&&!ids.includes(x.id),'종료 제안 대상 ID 유실');delete m.pids;ok(!u.ibdPlayersIn(m).some(p=>p.name==='연승우'),'옛 동명이인을 임의 연결');m.body=pidName(a);ok(u.ibdPlayersIn(m).some(p=>p.id===a.id)&&!u.ibdPlayersIn(m).some(p=>p.id===x.id),'본문의 명시 선수 ID 미사용');
+});
+T('[친분·화면 후속 11-22 회귀] 같은 날 낮아진 친분도 최신 구단 기록을 쓰고 다른 사람과 섞지 않는다',()=>{
+  fresh();const [a,b]=G.teams.filter(t=>t.id!==G.user),id=b.gm.id,S=personalState(),base={person:id,history:[{day:G.day,text:'대화'}],talk:{}};S.contacts={['gm:'+b.id]:{...base,bond:29},['gm-person:'+id]:{...base,bond:80},['gm:'+a.id]:{person:a.gm.id,bond:40,history:[],talk:{}}};const rng=__rngState();personalMigrate();ok(S.contacts['gm-person:'+id].bond===29,'오래된 높은 친분을 복원');ok(S.contacts['gm:'+a.id].bond===40&&S.contacts['gm:'+a.id]!==S.contacts['gm:'+b.id],'다른 단장을 합침');ok(rng===__rngState(),'동률 수리에 본 난수 사용');
+  delete G.personal;personalGMContactsMigrate();G.personal={};personalGMContactsMigrate();G.personal={contacts:{'gm-person:old':null}};personalGMContactsMigrate();ok(G.personal.contacts['gm-person:old']===null,'빈 연락처를 임의 생성');
+});
+T('[친분·화면 후속 11-22 회귀] 연수 결과의 사용자·AI 코치 입력은 전망과 같고 부재 때도 동일하다',()=>{
+  fresh();const ai=G.teams.find(t=>t.id!==G.user).id,a=domestic(G.user).find(p=>!isAway(p)),b=domestic(ai).find(p=>!isAway(p));G.ovs=[{pid:a.id,prog:'abl',go:true}];G.ovsAi={y:G.year,abl:{[ai]:[b.id]}};const want=[ovsCoachDv('abl',G.user),ovsCoachDv('abl',ai)],got=[],old=ovsRoll,rng=__rngState();try{ovsRoll=(p,o,d)=>{got.push(d);return {t:'flat',txt:'시험'};};ovsFin('abl');}finally{ovsRoll=old;}ok(JSON.stringify(got)===JSON.stringify(want),'실제 결과 코치 입력 불일치 '+got+'/'+want);ok(rng===__rngState(),'결과 코치 조회가 본 난수 사용');
+  const c=G.coach[G.user].fm;c.sisAway={to:G.day+10};ok(ovsCoachDv('abl')===effC(c,G.user,'dv'),'부재 코치 전망 불일치');delete G.coach[G.user];ok(ovsCoachDv('abl')===45,'옛 저장 공석 코치 기본값 불일치');
+});
+T('[친분·화면 후속 11-22 회귀] 결정전 뒤 팀 카드의 패자는 공동 순위로 되돌아가지 않는다',()=>{
+  fresh();const u=eval(__contactCoach1122Ui()),me=G.user,other=G.teams.find(t=>t.id!==me).id;G.day=G.cal.end+1;G.rsEnd=true;G.history=[];const order=[other,me,...G.teams.map(t=>t.id).filter(t=>t!==me&&t!==other)].map((tid,i)=>({tid,w:i<2?80:70-i,l:i<2?64:74+i,t:0}));G.ps={order,done:false,tbRes:[{pos:1,w:other,l:me}]};const d=u.tcData();ok(d.st.rk===2&&d.st.rk===u.stRank(order,me),'결정전 패자가 '+d.st.rk+'위');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
