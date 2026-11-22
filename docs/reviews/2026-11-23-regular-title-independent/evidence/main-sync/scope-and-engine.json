@@ -1,0 +1,30 @@
+{
+  "main": "b16440b127b08d33060cf41791d1e929e1287f39",
+  "previousReviewedHead": "0483bbfb91f5f02b60be264973e9f7c8c79bc559",
+  "sourceSyncHead": "f81ff24f659dbfc45b03334580b0c0227e4e4461",
+  "engineAndModulesUnchangedFromPreviousHead": true,
+  "engineBeforeSha256": "acda0cb8b54551c3e0cac307ee938cf5bbcbf5884dedf49fd72e721b13ae00df",
+  "engineAfterSha256": "acda0cb8b54551c3e0cac307ee938cf5bbcbf5884dedf49fd72e721b13ae00df",
+  "strict3OriginalLog": "docs/reviews/2026-11-23-regular-title-independent/evidence/strict3.log",
+  "strict3OriginalExit": 0,
+  "strict3OriginalSeconds": 595,
+  "strict3ReusedForByteIdenticalEngine": true,
+  "main350_351_353PreservedPaths": [
+    "src/ui/contracts/10_requests.js",
+    "src/ui/players/72_cosmetic.js",
+    "src/ui/shell/01_layout.js",
+    "src/ui/home/06_home_workspace.js",
+    "src/ui/media/19_inbox.js",
+    "src/ui/draft/18_founding_draft.js",
+    "src/css/home/25_home_workspace.css",
+    "src/css/inbox/13_inbox.css",
+    "src/ui/actions/40_actions.js",
+    "src/ui/assets/77_assets_ui.js",
+    "src/ui/career/66_team_card.js",
+    "src/ui/career/71_gm_me.js",
+    "src/ui/components/55_interface_help.js"
+  ],
+  "patchNotesPreserveAllMainEntries": true,
+  "newPatchIdExactlyOnce": true,
+  "checkedHtmlSha256": "6f3e9ed24489aac52a27a898abfa37c76a02d0e477118d8a8e5933a1e12b0a15"
+}
