@@ -5,6 +5,7 @@
      POST   /api/v1/player                        새 익명 플레이어 {nickname, platform} → {player, token}. 토큰을 붙이면 닉네임·플랫폼 바꾸기
      GET    /api/v1/player/me                     DELETE /api/v1/player  (내 기록 전부 지우기)
      POST   /api/v1/player/link  {provider, ticket|code}   POST /api/v1/player/login {provider, ticket|code, platform} → 새 기기 토큰
+     GET    /api/v1/auth/google  → enabled/client_id; POST auth/google/nonce; POST auth/google/login {credential} (both require the same current device bearer)
      PUT    /api/v1/ladder/deck  {e, tier?, wid?, auto?, man?, dev?}  PUT /api/v1/ladder/auto {on}  POST /api/v1/ladder/live {key, tier, round, post, teams, st} (래더 v4: worker/v1/ladauto.js)  GET /api/v1/ladder/opponents?tier=&ovr=&n=9
      POST   /api/v1/ladder/result {key, rank, teams, w, l, d, opps:[{pid,w,l,d}], ps?, rec?}
      GET    /api/v1/ladder/leaderboard?tier=|all&season= (상위 50)   GET /api/v1/ladder/deck/PID (덱 구경: 한 팀 명단, 공개, 120초 캐시)   GET /api/v1/ladder/near (내 순위 위·아래 3명, 로그인)   GET /api/v1/ladder/feed   GET /api/v1/ladder/meta?tier=|all (덱 구성 집계, 10분 캐시)   GET /api/v1/ladder/records?season=&tier=|all (기록실: 시즌 개인·팀 순위·우승 벽, 120초 캐시)   GET /api/v1/ladder/me   GET /api/v1/ladder/rivals   GET /api/v1/ladder/h2h/PID
@@ -27,9 +28,10 @@ import { cloudPublic, cloudRoute, _cloudReset } from './cloud.js';
 import { records, _recReset } from './records.js';
 import { cacheGen } from './ladder.js';
 import { autoSet, livePut, _autoReset } from './ladauto.js';
+import { googlePublic, googleRoute, _googleReset } from './google.js';
 
 let schemaOk = false, fetcher = (...a) => fetch(...a);
-export function _v1Reset() { schemaOk = false; _cloudReset(); _recReset(); _autoReset(); }
+export function _v1Reset() { schemaOk = false; _cloudReset(); _recReset(); _autoReset(); _googleReset(); }
 export function _setFetch(f) { fetcher = f || ((...a) => fetch(...a)); }
 
 async function schemaVersion(db) {
@@ -56,6 +58,7 @@ async function route(req, env, url, now) {
     }
     if (!(await ensureSchema(db))) return err(503, 'schema_missing');
     if (rest === 'health' && req.method === 'GET') { const s = await currentSeason(db, now); return json(200, { ok: true, schema: SCHEMA_VERSION, season: { id: s.id, starts: s.starts, ends: s.ends }, platforms: PLATFORMS }); }
+    if (rest === 'auth/google' && req.method === 'GET') return googlePublic(env);
     /* 공개 읽기 */
     if (req.method === 'GET' && (rest === 'ladder/leaderboard' || rest === 'ladder/feed' || rest === 'ladder/meta' || rest === 'ladder/records')) {
       if (await limited(env, 'read', await ipKey(req, env), now)) return err(429, 'rate_limited');
@@ -74,6 +77,7 @@ async function route(req, env, url, now) {
     if (await limited(env, write ? 'write' : 'read', me.id, now)) return err(429, 'rate_limited', null, { 'Retry-After': '60' });
     if (rest === 'player/me' && req.method === 'GET') return json(200, { ok: true, player: profile(me) });
     if (rest === 'player' && req.method === 'DELETE') { await deletePlayer(db, me.id, env); return json(200, { ok: true, deleted: me.id }); } /* 클라우드 저장(R2 본문)까지 */
+    { const r = await googleRoute(rest, req, env, db, me, now, fetcher); if (r) return r; }
     { const c = await cloudRoute(rest, req, env, db, me, now); if (c) return c; }
     if (rest === 'player/link' && req.method === 'POST') return await link(req, env, db, me, now);
     if (rest === 'ladder/deck' && req.method === 'PUT') return await putDeck(req, db, me, now, env);

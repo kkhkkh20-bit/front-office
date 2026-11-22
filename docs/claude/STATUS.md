@@ -1,5 +1,13 @@
 # Status
 
+## Optional account integration candidate (2026-11-22)
+
+- Branch `codex/account-save-integration-1122`, base `b589c66f1e0e8ceca0572123bef90c1b536f6020`, merging original #349 tip `24f71ba0a8e381ed212b4dcbe720e095e5409ec5` with ancestry.
+- Local candidate only. Google Client ID is unavailable; real Google login is functionally blocked until external configuration and real two-browser validation. No account configuration, live endpoint write, migration or deployment performed. Do not announce Google login as released in patch notes.
+- Save merge retains current missing-body recovery (`options.lost`) and the account validity check before confirmed slot replacement. Generated HTML rebuilt; gameplay engine source unchanged, shared core network code and generated engine bytes changed.
+- Reproduced and fixed pre-token guest queue loss across reload with a durable anonymous-device receipt. Account selection/logout invalidate it; copied queues and stale creation cannot adopt another owner. Final source 88/88, storage 16/16, modules 6/6 and static 9128 checks pass; browser receipts are recorded in the report.
+- Readiness, exact setup guide, test receipts and limitations: `docs/updates/2026-11-22-account-save-integration/README.md`. Existing `tools/node_modules` symlink is untracked and must remain unstaged.
+
 ## Release notes requirement (owner, 2026-11-22)
 
 - Include each deployed new feature or visible UI improvement in the in-game `src/ui/media/75_patch_notes.js` in the same release. Add a unique newest-first entry with the actual release date and short player-facing copy. Keep pure bug fixes in the implementation report; do not advertise pending or unverified features as released.
