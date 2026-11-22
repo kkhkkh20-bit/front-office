@@ -1,21 +1,20 @@
 # Status
 
-Updated2026-11-22 20:40KST. Root codex/release-integration-1122, draft PR369.
-Production app87a5c2ab(#366 actualrelease verified); mainae56ee97 docs-only. Combined release NOT deployed.
+Updated2026-11-22 21:33KST. Root codex/release-integration-1122, draftPR369. Mainae56ee97; deployed app87a5c2ab. Combined release NOT deployed.
 
 ## Candidate
-18 PR sources:350/351/367 settings;277/354/356/357/360/361 gameplay;353/355/359 media;326/336/337 stadium/sound;347/348 management;349 optional account. #328 rejected original remains HOLD; limited preview49a12e7b separate, not deploy-approved.
+18 sources:350/351/367 settings;277/354/356/357/360/361 gameplay;353/355/359 media;326/336/337 stadium/sound;347/348 management;349 optional account.328 rejected original HOLD; limited preview separate. Google disabled until public Client ID; real enabled E2E unverified.
 
-523c74c5 CI completed FAILURE:15 feature workflows and independent strict3season success, common9 distinct causes. New local candidate repairs all9: actual inbox checkpoint regression(39 guard only), missing real psMainCard fixture source, normal postseason phase, healthy-dialogue fixture, unrelatedCF injury fixture with alternate-return control, approved277 earned-run snapshot with historical and ER-only invariance controls, atomic mobile locator action, salary floor/precision controls, calendar separate keyboard activation avoiding valid double-touch guard. No failed check waiver.
+467 CI completed FAILURE despite16rules+strict3season+15features success: each browser shard failedone extra case. New local candidate fixes3: scouting test now requires real ERA/OPS change and recorded innings/AB (zero-out control reproduced old failure; exact CI player unavailable), potential-picker geometry reads current DOM atomically (same40px threshold), pitch scale computed after final camera in frame (actual projection RED1.832→GREEN2.258px). Product delta since467 only2-line scene ordering; engine/core/modules identical.
 
-Product src delta since523 is only renderSheet's !UI._rendering guard; engine/core/modules identical. Root build2/static9161, units201/201(no skips), independent inbox3 and earned-run replay pass. Original inbox4 widths/detail5 pass; mentor7/rank3/dialogue1/manager9/earned9/mobile5widths/contract whole/calendar390+1440 pass locally across component/root receipts. Salary original CI state unavailable: exact CI cause not confirmed until CfT rerun.
+Local: root build2/static9161/units201(skip0)/pitchcamera5 pass; scouting16; cafeoriginal+updated390/1440; actualWebGL original16+newboundary1, independentgeometry/motion10 pass. Original actual16 locally passed before correction; explicit projection-boundary baseline fails, fixed passes. FullG/trajectory/camera/timing unchanged. Source/index rebuilt. Full/QUICK local check.sh not claimed complete.
 
-Full browser matrix3 independent runners, UI-only1; exact actual-check.sh command/context/order union and failure propagation tested17/17. All16rules+fullbrowser3+strict3season+finalaggregate and all related workflows required on final pushed HEAD. Current candidate has NOT passed final remoteCI. Local full/QUICK check.sh not claimed complete.
+Previous523 full9causes were repaired: actual inbox checkpoint guard plus fixtures/atomicobserver/approved277 controls. See report; no failure waiver or threshold reduction. Latest complete467 full proved those causes cleared. New final pushed head still needs every check.
 
-## Configuration/limits
-Google Client ID missing.349 code optional-off; real enabled Google E2E unverified. Guest/save tests passed. No live D1 changes. Preserve dirty mobile/broadcast worktrees. Earlier strict3season432 managed starts/0 illegal new PA above100 and523 strict3 pass are not final-head completion receipts.
+## Work outside this batch
+New mpick released-target and monthly-null reports are being fixed on separate main-based branches by gameplay/media agents; do not fold into369. Other newly opened370/371 not part of18-source integration. Preserve dirty mobile/broadcast worktrees. Historical manager-request TODO stays in carry-over. No cafe posting.
 
-## Completion
-No main push/force/failed-check bypass. Fresh latest checks/reviews/conflicts/exactHEAD before ready+expected_head_sha merge. Verify actual release.json commit before saying deployed. New visible features/UI improvements already in src/ui/media/75_patch_notes.js; disabled Google/rejected preview not advertised as live. No cafe posting.
+## CI/release
+Read-only script monitoring replaced duplicate model/agent polling. All16rules+browser3+strict3+finalaggregate and15features must succeed on finalhead. Freshreviews/conflicts/head/main before ready+expectedSHA merge; no mainpush/force. Then verify actualrelease.json commit. Visible new features already in75_patch_notes.js; disabledGoogle/rejectedpreview not advertised.
 
-Reports: docs/updates/2026-11-22-release-integration/README.md and linked cause/component reports. Historical outside-batch manager-request TODO preserved in docs/claude/CARRYOVER-2026-11-22.md.
+Report docs/updates/2026-11-22-release-integration/README.md; linked cause reports including pitch-frame-visibility. No final verified/deployed claim until actual receipts.
