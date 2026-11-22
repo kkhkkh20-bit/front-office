@@ -2,7 +2,7 @@
 /* 다시 그려도 스크롤 위치를 기억하는 칸. ws-own(스스로 스크롤하는 작업 칸: 훈련 코치·부상 관리·전력분석·자매구단·구단 정보 등)이 빠져 있어 버튼을 누르면 맨 위로 튀었다(모바일 점검 11-13) */
 const READING_SCROLL='.ws-scroll,.ws-own,.tf-scroll,.ibm,.ibx-read,.sheet,.fmmain,.mt-log,.setx';
 function readingContext(host){return host.id==='sheet'?'detail:'+(host.querySelector('.sheet,.cast')?.dataset.detailKey||UI.sheet||UI.person||''):JSON.stringify([UI.tab,UI.sub?.[UI.tab],UI.lseg,UI.it?.[UI.tab],UI.ibOpen||UI.ibSel,UI.homePanel,UI.homeFocus,UI.meet?[UI.meet.k,UI.meet.id,G.day]:null]);}
-function rememberReading(host){if(!host?.dataset.readingContext)return;const context=host.dataset.readingContext;UI.readingOpen=UI.readingOpen||{};UI.readingScroll=UI.readingScroll||{};
+function rememberReading(host){if(!host?.dataset.readingContext)return;/* A detail covers the app: background reflow/render must not replace its saved reading position with a clamped zero. */if(host.id==='app'&&document.documentElement.classList.contains('detail-page-open'))return;const context=host.dataset.readingContext;UI.readingOpen=UI.readingOpen||{};UI.readingScroll=UI.readingScroll||{};
  host.querySelectorAll('details[data-reading-key]').forEach(d=>UI.readingOpen[d.dataset.readingKey]=d.open);
  host.querySelectorAll(READING_SCROLL).forEach((el,i)=>{if(el.matches('.meet-page .mt-log'))return;if(el.scrollHeight>el.clientHeight+2)UI.readingScroll[context+':'+el.className+':'+i]=el.scrollTop;});
  const wf=host.querySelector('main.ws-frame');if(wf&&wf.scrollHeight>wf.clientHeight+2)UI.readingScroll[context+':frame']=wf.scrollTop;
