@@ -17,6 +17,7 @@ function faGradeInfo(p){ const grade=p.faGrade||'-', n=faPriorN(p); let label='�
   else if(grade==='C'&&n===1&&p.faPrevGrade==='C'){ label='재FA'; detail='두 번째 FA · 이전 C등급을 유지합니다.'; }
   else if(grade==='B'&&n===1){ label='재FA'; detail='두 번째 FA의 보상 기준을 적용한 B등급입니다.'; }
   else if(n===0&&p.faRank&&Number.isInteger(p.faRank.tm)&&p.faRank.tm>0&&Number.isInteger(p.faRank.lg)&&p.faRank.lg>0){ label='첫 FA'; detail=`첫 FA · 등급 산정 연봉 순위: 구단 ${p.faRank.tm}위 / 리그 ${p.faRank.lg}위. 최근 3년 연봉 기록을 기준으로 합니다(기록이 적으면 보유 기록 사용).`; }
+  if(n>0&&Number.isInteger(p.lastFA))detail+=` 이전 FA 기록: ${p.lastFA}년${Number.isInteger(G.startY)&&p.lastFA<G.startY?' (게임 시작 전 설정)':''}.`;
   return {label,detail:`FA 보상 ${grade}등급\n${detail}`}; }
 function faGradeChip(p){ const x=faGradeInfo(p); return `<button type="button" class="pill acc gl" data-fa-grade="${p.id}" data-tip="${esc(x.detail)}" aria-label="FA 보상 ${esc(p.faGrade||'-')}등급 · ${esc(x.label)} · 설명 보기">${esc(p.faGrade||'-')} · ${esc(x.label)}</button>`; }
 function faBig(p){ const o=G.fa.offers[p.id]; const ai=Object.keys(G.fa.ai[p.id]||{}).map(Number); const rp=scoutReport(p); const h=curLine(p);
