@@ -1,24 +1,21 @@
 # Status
 
-Updated2026-11-22 19:53KST. Root `codex/release-integration-1122`, draft PR369.
-Production app87a5c2ab(#366, actual release verified); mainae56ee97 adds docs only. Combined release is NOT deployed.
+Updated2026-11-22 20:40KST. Root codex/release-integration-1122, draft PR369.
+Production app87a5c2ab(#366 actualrelease verified); mainae56ee97 docs-only. Combined release NOT deployed.
 
 ## Candidate
-18 source PRs combined:350/351/367 settings;277/354/356/357/360/361 gameplay;353/355/359 media;326/336/337 stadium/sound;347/348 management;349 optional account. Generated HTML rebuilt from combined sources.
+18 PR sources:350/351/367 settings;277/354/356/357/360/361 gameplay;353/355/359 media;326/336/337 stadium/sound;347/348 management;349 optional account. #328 rejected original remains HOLD; limited preview49a12e7b separate, not deploy-approved.
 
-Pushed327192ab:14 feature workflows success, common in progress, recent-record related failed the legacy normal-game snapshot. Root independently reviewed exact-input replays: approved277 changes the53pc/4RA/2ER hook and draw473 path; reverting only to earned runs exactly recovers the historical snapshot. Baseline repair retains old→new explanation and mandatory current/old-hook causal controls. Futures group11/11 and both controls locally passed. No engine or RNG/threshold alteration.
+523c74c5 CI completed FAILURE:15 feature workflows and independent strict3season success, common9 distinct causes. New local candidate repairs all9: actual inbox checkpoint regression(39 guard only), missing real psMainCard fixture source, normal postseason phase, healthy-dialogue fixture, unrelatedCF injury fixture with alternate-return control, approved277 earned-run snapshot with historical and ER-only invariance controls, atomic mobile locator action, salary floor/precision controls, calendar separate keyboard activation avoiding valid double-touch guard. No failed check waiver.
 
-Three-runner full-browser CI prepared with exact actual-check.sh command/context union and order;17/17 root scope/shard tests passed. UI-only path remains1runner; all16rules+strict3season+finalaggregate required. New final head is not yet pushed or CI-verified.
+Product src delta since523 is only renderSheet's !UI._rendering guard; engine/core/modules identical. Root build2/static9161, units201/201(no skips), independent inbox3 and earned-run replay pass. Original inbox4 widths/detail5 pass; mentor7/rank3/dialogue1/manager9/earned9/mobile5widths/contract whole/calendar390+1440 pass locally across component/root receipts. Salary original CI state unavailable: exact CI cause not confirmed until CfT rerun.
 
-Prior real tablet384->0 bug fixed by capture-before-detail-DOM-write; latest327 Ubuntu/Cft actual tablet workflow passed. Root196 units, build2/static9161 passed before test-only refinements. Root full free-agent/career scenarios now pass3 widths after replacing removed queries with supported filters/paging. Personal-network full lifecycle passed3 widths; all152 direct/dynamic check.sh targets audited. Final test-only candidate root201/201(skip0), static9161, Futures11/11 plus causal controls passed; src/index unchanged from327.
+Full browser matrix3 independent runners, UI-only1; exact actual-check.sh command/context/order union and failure propagation tested17/17. All16rules+fullbrowser3+strict3season+finalaggregate and all related workflows required on final pushed HEAD. Current candidate has NOT passed final remoteCI. Local full/QUICK check.sh not claimed complete.
 
-Component gameplay strict3season passed(432 managed starts,0 illegal new PA above100); latest327 independent strict3season also success. These do not replace final-head combined CI. No failed/skipped/cancelled check waiver. Full/QUICK local check.sh not claimed complete.
-
-## Exclusions/configuration
-#328 rejected original remains HOLD; limited preview49a12e7b separate, not deploy-approved. Preserve dirty mobile/broadcast worktrees.
-#349 code optional-off until public GOOGLE_CLIENT_ID configured; real enabled Google E2E unverified. Guest/save tests passed. No live D1 changes made.
+## Configuration/limits
+Google Client ID missing.349 code optional-off; real enabled Google E2E unverified. Guest/save tests passed. No live D1 changes. Preserve dirty mobile/broadcast worktrees. Earlier strict3season432 managed starts/0 illegal new PA above100 and523 strict3 pass are not final-head completion receipts.
 
 ## Completion
-All latest checks/reviews/conflicts and exact head before ready+expected_head_sha merge; no main push/force. Verify actual release commit before saying deployed. Visible new features/UI improvements included in src/ui/media/75_patch_notes.js. No cafe posting.
+No main push/force/failed-check bypass. Fresh latest checks/reviews/conflicts/exactHEAD before ready+expected_head_sha merge. Verify actual release.json commit before saying deployed. New visible features/UI improvements already in src/ui/media/75_patch_notes.js; disabled Google/rejected preview not advertised as live. No cafe posting.
 
-Reports: docs/updates/2026-11-22-release-integration/README.md; docs/reviews/2026-11-22-futures-rng/README.md. Historical carry-over including outside-batch manager-request TODO: docs/claude/CARRYOVER-2026-11-22.md.
+Reports: docs/updates/2026-11-22-release-integration/README.md and linked cause/component reports. Historical outside-batch manager-request TODO preserved in docs/claude/CARRYOVER-2026-11-22.md.
