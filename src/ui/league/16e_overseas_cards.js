@@ -20,9 +20,9 @@ function ovCardShell(title,sub,body,kind){
 }
 function ovPlayerData(id){
   const t=ovqTarget(id);if(!t||!['wps','pool'].includes(t.k))return null;
-  const e=t.w||t.e,isP=!!e.P;
+  const raw=t.w||t.e,e=Array.isArray(raw.L)?raw:{...raw,L:[]},isP=!!e.P;
   if(t.k==='wps'){
-    const K=wkKnow(G.user,e.lg),v=wkView(G.user,e,K);if(v.s==='hide')return null;
+    const K=wkKnow(G.user,e.lg),keys=e.P?['stf','ctl','sta']:['con','pow','eye','spd','def'],valid=keys.every(k=>Number.isFinite(e.r?.[k])),v=valid?wkView(G.user,e,K):{K,s:K<wkThr(e)?'hide':'stat'};if(v.s==='hide')return null;
     return {t,e,isP,K,v,lines:wpsLines(e),lg:e.lg,c:e.c,pos:wpsPos(e)};
   }
   const lines=(e.L||[]).map(l=>wpsH(l,isP)),fr=ovlFrac(G.year);
@@ -30,15 +30,28 @@ function ovPlayerData(id){
   const lg=ovlKey(e.l),last=lines.filter(l=>ovlKey(l.lvl)===lg).slice(-1)[0];
   return {t,e,isP,lines,lg,c:e.c??last?.c,pos:e.P?(e.ro==='SP'?'선발':'불펜'):POSK[e.ps]||'타자'};
 }
+/* Use stored individual tools and the foreign scout's existing error, never a generated player or OVR split. */
+function ovAbilityCard(d){
+  const {e,t,isP}=d,keys=isP?[['stf','구위'],['ctl','제구'],['sta','스태미나']]:[['con','컨택'],['pow','파워'],['eye','선구안'],['spd','주루'],['def','수비']];
+  const known=t.k!=='wps'||(d.v&&d.v.s!=='stat'&&d.v.s!=='hide'),p=t.k==='wps'?{...wpsFr(e),sx:0,mlbG:0}:{...ovpFr(e),foreign:t.kind,orig:e.o,nat:e.na,sx:e.sx||0,mlbG:e.m||0};
+  const I=known?(t.k==='wps'?wkInfo(G.user,e,d.K):fInfo(G.user,p)):null,sd=I?fCandSd(p,I):0,bias=I?fCandBias(p,I):0;
+  const key=I?'intl'+I.r+I.lv+(I.tag||'')+G.year+halfK():'';
+  const rows=keys.map(([k,l])=>{
+    if(!known||!Number.isFinite(e.r?.[k]))return `<div class="ov-ability unknown"><span>${l}</span><b class="muted">미확인</b><span class="ov-ability-bar"></span></div>`;
+    const cur=clamp(r5(e.r[k]+hn('t'+k+key,e.i)*sd*.8+bias),20,80),mid=dv(cur),band=Math.max(2,dvSd(cur,sd*1.3)),lo=Math.max(dv(20),mid-band),hi=Math.min(dv(80),mid+band),pct=clamp((cur-20)/60*100,0,100);
+    return `<div class="ov-ability" data-tool="${k}"><span>${l}${hiI(attrHelp(l))}</span><b>${lo}~${hi}</b><span class="ov-ability-bar"><i style="width:${pct.toFixed(1)}%"></i></span></div>`;
+  }).join('');
+  return `<section class="ov-abilities"><div class="ov-ability-head"><h3>세부 능력</h3><span class="small muted">${known?'스카우트 추정 · '+(dv20()?'20–80':'100점'):'관찰 자료 부족'}</span></div><div class="ov-ability-grid${isP?' pitcher':''}">${rows}</div></section>`;
+}
 function ovPlayerSheet(id){
   const d=ovPlayerData(id);
   if(!d)return ovCardShell('해외 선수','선수 정보',emptyState('현재 확인할 수 없는 선수입니다.'));
   const {t,e,lines,isP}=d,last=lines[lines.length-1],club=OVL_C[d.lg]&&Number.isInteger(d.c)?ovqTeamBtn(d.lg,d.c,ovlNm(d.lg,d.c)):esc(ovsLvlL(last?.lvl||e.l||d.lg));
-  const facts=`<dl class="ov-card-facts"><div><dt>나이</dt><dd>${e.a}세</dd></div><div><dt>포지션</dt><dd>${esc(d.pos)}</dd></div><div><dt>국적</dt><dd>${esc(e.na||'미확인')}</dd></div><div><dt>소속</dt><dd>${club}</dd></div></dl>`;
-  const report=t.k==='wps'?`<section class="ov-card-section"><h3>스카우트 보고</h3><div class="ov-card-report">${wpsEstH(d.v)}<span>${esc(wpsCtTxt(e,d.K))}</span></div>${d.v.s==='stat'?'<p class="small muted">현재는 공개 기록만 확인할 수 있습니다.</p>':`<p class="small muted">추정 범위 ${d.v.lo}~${d.v.hi} · 리그 지식 ${d.K}%</p>`}${wpsDeepH(e,d.v)}<div class="ov-card-flags">${wpsFlagH(e)}</div></section>`:'<p class="small muted">해외 후보군 선수입니다. 영입 문의로 계약 가능 여부를 확인하세요.</p>';
+  const facts=`<dl class="ov-card-facts"><div><dt>나이</dt><dd>${Number.isFinite(e.a)?e.a+'세':'미확인'}</dd></div><div><dt>포지션</dt><dd>${esc(d.pos)}</dd></div><div><dt>국적</dt><dd>${esc(e.na||'미확인')}</dd></div><div><dt>소속</dt><dd>${club}</dd></div></dl>`;
+  const report=t.k==='wps'?`<section class="ov-card-section"><h3>스카우트 보고</h3><div class="ov-card-report">${wpsEstH(d.v)}<span>${esc(wpsCtTxt(e,Number.isFinite(e.ct?.amt)?d.K:Math.min(d.K,54)))}</span></div>${d.v.s==='stat'?'<p class="small muted">현재는 공개 기록만 확인할 수 있습니다.</p>':`<p class="small muted">추정 범위 ${d.v.lo}~${d.v.hi} · 리그 지식 ${d.K}%</p>`}<div class="ov-card-flags">${wpsFlagH(e)}</div>${wpsDeepH(e,d.v)}</section>`:'<p class="small muted">해외 후보군 선수입니다. 영입 문의로 계약 가능 여부를 확인하세요.</p>';
   const records=`<section class="ov-card-section"><h3>시즌 기록</h3>${wpsHistT({P:isP,lg:d.lg},lines)}</section>`;
   const actions=t.k==='wps'?ovqBtns(e.i)+'<p class="small muted">현재는 관찰만 가능합니다.</p>':ovqRowActs(e.i);
-  return ovCardShell(e.n,'해외 선수',facts+report+records+`<div class="ov-card-actions">${actions}</div>`,'ov-player-card');
+  return ovCardShell(e.n,'해외 선수',facts+ovAbilityCard(d)+report+records+`<div class="ov-card-actions">${actions}</div>`,'ov-player-card');
 }
 function ovClubPlayers(lg,c,y){
   const rows=new Map(),add=r=>{if(r.h&&r.h.y===y&&r.lvl!=='NPB 2군'&&ovlKey(r.lvl)===lg&&r.h.c===c)rows.set(String(r.id),r);};
