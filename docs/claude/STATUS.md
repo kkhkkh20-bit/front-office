@@ -25,4 +25,4 @@ Branch-only work, expected-head merge, noforcepush/mainpush/testweakening. Final
 
 ## PR351 독립 검토 · 2026-11-23
 - `codex/pr351-standalone-1123`: 원본0e9daf3b + mainbba12772 + 공유 검사4319290e 정상 병합. 원본7건의 UI 다섯 파일만 적용하며350/통합 기능은 포함하지 않음.
-- 설정·프로필·차트 PC/모바일 및 실제 PNG 전후 검사와 미적용 초안 저장/재접속 음성 대조를 수행함. 최종 결과·한계는 `docs/reviews/2026-11-23-pr351-standalone.md`와 인계 기록 참조. 아직 원격 반영/배포하지 않음.
+- 설정·프로필·차트 PC/모바일 및 실제 PNG 전후 검사와 미적용 초안이 저장되지 않는 재접속 대조를 수행함. 최종 결과·한계는 `docs/reviews/2026-11-23-pr351-standalone.md`와 인계 기록 참조. 아직 원격 반영/배포하지 않음.
