@@ -14,6 +14,10 @@ on:
       - tools/check-remove-list-search-1122.cjs
       - .github/workflows/remove-list-search-1122.yml
 
+concurrency:
+  group: remove-list-search-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   related:
     runs-on: ubuntu-latest
@@ -31,10 +35,11 @@ jobs:
         run: node tools/check-ui-ci-scope.cjs --ensure-base
       - run: npm ci --no-audit --no-fund
         working-directory: tools
-      - name: 엔진·규칙·모듈 순서 불변
+      - name: Prove UI-only route or require the full integration checks
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: git diff --exit-code "$BASE_SHA" HEAD -- src/engine src/core src/modules.json
+          HEAD_SHA: ${{ github.sha }}
+        run: node tools/check-ui-ci-scope.cjs
       - run: |
           bash build.sh
           bash build.sh --engine-out dist/engine.js
