@@ -74,3 +74,17 @@ nav.subtabs.dfocus-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;o
 .st-extra{display:flex;align-items:center;gap:6px}.dl-picked{margin:6px 0 2px}
 /* 휴대폰: 손가락 목표 36px(30_mobile_workspace)는 그대로 두고 칸 여백만 줄인다 */
 @media(max-width:699px){#app .shell .draft-candidates .candidate-table td{padding-block:2px}#app .shell .draft-candidates .candidate-table .tc-i{padding:3px 8px}.draft-candidates .candidate-table .candidate-name .av{width:26px;height:26px}}
+
+/* cafe 11-22 (phone clipping). Tryout: the 7-column table (about 1000px) sat in a non-scrolling box and the contract buttons were cut off. On phones each player becomes a card: name, contract buttons, then labelled estimates.
+   Draft: the current-ability tag next to the stars (11-21) widened the potential cell, so with large phone fonts the 지명 button was cut in the fit-to-page table (.twp hides overflow). Let that cell wrap */
+@media(max-width:699px){
+  #app .try-t,#app .try-t tbody{display:block;width:100%}#app .try-t thead{display:none}
+  #app .try-t tr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:8px 2px;border-bottom:1px solid var(--line)}
+  #app .try-t td{display:block;border:0;padding:0;white-space:normal;min-width:0;height:auto;max-height:none}
+  #app .try-t td:first-child,#app .try-t td.try-c{flex:1 1 100%}
+  #app .try-t .pm-n span{display:grid;line-height:1.3}#app .try-t .pm-n i{font-style:normal;color:var(--muted)}
+  #app .try-t .try-ct{flex-wrap:wrap}#app .try-t .try-why{max-width:none}
+  #app .try-t td[data-l]::before{content:attr(data-l);color:var(--muted);margin-right:4px;font-size:var(--ui-micro)}
+  #app .draft-candidates .candidate-table .cn-risk{white-space:normal;word-break:keep-all}
+  #app .draft-candidates .candidate-table td{padding-inline:4px}#app .draft-candidates .candidate-table td:last-child button{white-space:nowrap;word-break:keep-all}#app .draft-candidates .candidate-table .candidate-name small{white-space:normal;word-break:keep-all}
+}
