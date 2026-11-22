@@ -1,0 +1,71 @@
+name: 렌더·거래·행사 빠른 검사
+on:
+  pull_request:
+    paths:
+      - 'tools/check-touch.cjs'
+      - 'tools/check-broadcast-pitch-1121.cjs'
+      - 'tools/check-audit-training.cjs'
+      - 'tools/check-community-rules.cjs'
+      - '.github/workflows/render-fixtures-1122.yml'
+permissions:
+  contents: read
+concurrency:
+  group: render-fixtures-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  browser:
+    name: ${{ matrix.check }}
+    strategy:
+      fail-fast: false
+      matrix:
+        check: [touch, pitch]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install exact browser tools
+        working-directory: tools
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          node -e 'require("node:fs").appendFileSync(process.env.GITHUB_ENV,"CHROMIUM_EXECUTABLE_PATH="+require("playwright").chromium.executablePath()+"\n")'
+      - name: Build and static checks
+        run: |
+          bash build.sh
+          bash build.sh --engine-out dist/engine.js
+          node tools/check-static.js
+      - name: Actual browser regression
+        env:
+          CHECK_MODE: ${{ matrix.check }}
+          REVIEW_OUT: artifacts/render-fixtures/touch
+          BROADCAST_PITCH_SHOTS: artifacts/render-fixtures/pitch
+        run: |
+          if [ "$CHECK_MODE" = touch ]; then
+            node tools/check-touch.cjs
+          else
+            node tools/check-broadcast-pitch-1121.cjs
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: render-fixtures-${{ matrix.check }}
+          path: artifacts/render-fixtures/
+  training:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install build tools
+        working-directory: tools
+        run: npm ci --no-audit --no-fund
+      - name: Build and actual training transfer and event eligibility
+        run: |
+          bash build.sh --engine-out dist/engine.js
+          node tools/check-audit-training.cjs
+          node tools/check-community-rules.cjs

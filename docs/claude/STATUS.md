@@ -1,22 +1,16 @@
 # Status
 
-Updated2026-11-22 22:41KST. DraftPR372, branchcodex/reported-events-digest-1122. Stacked basePR369; neither deployed. Mainae56ee97, production app87a5c2ab before these changes.
+Updated2026-11-22 23:33KST. DraftPR372 codex/reported-events-digest-1122. Parent369 local/remote candidate8f6d0d01; normal merge into child changes tests/docs/workflow only, productsrc/index remain7b/559 identical. OnlySTATUS conflicted and is rewritten here. NeitherPR merged/deployed. Main4b6600b4 includesother-thread371 phonebuttons; parent+371 scratchtree151f/indexblobaea7703c verifiedbuild2/static/actual390touch, sourcecompatibility proved.
 
-## Scope
-Three new reports fixed:36_relations revalidates current manager/season/team/candidates;19c_team_report preserves unavailable OPS/ERA and valid plotting;19_inbox/05_home/74_game_results share team-period box totals, preventing waiver former-club statistics from becoming current-club performers. No new mainR calls/schema/migration/modules. No new feature/patch-note entry.
+## Authorization
+User finalanswer22:51: waitcurrentCIterminal, then waiveONLYknownSENS2(+.982K9<1, -.135HR9>-.15) andderivedaggregate. No newfailures/cancellations/reviews/conflicts waived. Earlierready369WHILEpending auto-reviewrejected, no mergeattempt/bypass. Repaired-headCImustfinish; thenfreshheads/main/reviews→ready→normalmergeexpectedSHA369, releaseactualcommitproof;retarget372main/sourcecompare/freshchecks→ready/merge/deploy. Do not asksameapprovalagainorcallfailedtestpassed.
 
-Base795 initially; now merged parent7ed71fc (CI failure markers, current-DOM observer repair, SENS evidence only; no new product source). STATUS conflict deliberately rewritten for follow-up, preserving all source/test files. Parent369 must merge before retargeting372 to main; fresh base/head/reviews/conflicts/allchecks required. No force/mainpush/waivers.
+## Scope and receipts
+New3reportfixes: currentmanager/team/candidate validation36; missingOPS/ERA safe19c; same-team/periodboxperformers19/05/74. No newmainR calls/save schema/modules. Priorrootbuild2/static9162/unit201/rules9/mail15/monthly64/digest30/migration4 passed. Previous559/7b strict3and16rulespassedremotely, not a latest-head full pass claim.
 
-## Receipts
-559 root build2/static9162/units201(skip0), mpickrules9/mail15/normalrival1/monthly64/digest30/migration4 pass. Original actual waiver/games attribution RED; historical partial box guard RED thenGREEN. Changed manager handler0worldgen invocations. Component old monthly2/modules+save13 pass. No localfull/QUICK check.sh claim.
-559 common45025544542 completed FAILURE:16rules, strict3season,8focused workflows and browser1 passed. Browser2 stale font observer; browser3 identicalSENS2. Final aggregate correctly failed. Current observer requires live attached candidate/positive geometry, preserves14px and all contract/filter/scroll checks. Original local3viewports pass; actual render-detachment reproducesNaN; fixed3viewports pass in component+rootparent. Natural CI timing not reproduced.
+Old7edparent/7bchild CI allterminalfailed: all16rules/strict3/15or8featurespassed; extra failures4test/fixturecauses, NOTwaived:touch stalehistoricalDOM,pitch mutablepost-drawcamera,training unrelatedmedicalprice,community openingweekthemeeligibility. All4fixedtest-only inparent8f6d: exact original tap/pixel/fee/training assertions retained; added actualdetach/nativeResize/underbid/foreign/one-home controls. No source/index changes. Rootparentall201units(skip0), touch5devices10orientations,pitch17actualWebGL,fulltrainingaudit/communityscript passed. Trainingcomponentfixedseed11010/1/maxuint32allpass, realmedriskrejectioncontrol; originallocalnaturalPASSnotclaimedRED. NaturalCIraces/calendar/world snapshots unretained.
 
-Merged-state root201units(skip0) and full1366/768/390 workspace controls passed. Product src/index are byte-identical559. New-head GitHub checks still required; do not claim559 receipts prove new full CI success.
+New focusedworkflow renders/realtrades/events quicklyalongsideunchangedfullcommonchecks. ChildnewlatestCI required; localfull/QUICKcheck.sh notrun. Merged-child localbuild/static/unit receipts pending. Component reports in docs/reviews/2026-11-22-touch-observer, community-calendar-fixture, training-trade-fixture and docs/updates/2026-11-22-pitch-frame-visibility.
 
-## Blocker
-Unchanged original SENS at4800x2: stfK9+.982<1,ctlHR9-.135>-.15. Same occurred467/795/559. Fixed-G main and isolated historical hook agree and also miss minima; all54pitchers receive full+10. Conditional95%MC intervals cross thresholds; no causal source/test defect established. No coefficients/thresholds/seeds/sample/gate changes. Evidence docs/reviews/2026-11-22-sens-blocker/README.md. No merge while failed/incomplete; no speculative gameplay tuning to green CI.
-
-## Outside scope
-18-source parent369 remains separate. Rejected328 excluded; Google optional-off withoutClientID; actual enabledGoogleE2E unverified. Other370/371 outside batch. Preserve dirty mobile/broadcast trees and old326/343 automations. No cafe posting.
-
-Report docs/updates/2026-11-22-reported-followups/README.md. Original component handoff reports are historical; use this status and parent/follow-up receipts for current remote state.
+## Outside
+Parent18sourcesremainseparate;328excluded;GoogleoffwithoutClientID/E2Eunverified;other370/373/374outsidebatch. Preserveuserdirtymobile/broadcasttrees/oldautomations. No cafeposting. Source-report docs/updates/2026-11-22-reported-followups/README.md; detailedSENSEvidence docs/reviews/2026-11-22-sens-blocker/README.md. OldCIwatch449finished; newheadwatchneeded.
