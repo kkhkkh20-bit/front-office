@@ -1,0 +1,18 @@
+PASS 390 709 inbox hides exact result and keeps same-day schedule
+PASS 390 710/712 modern compact and detailed brackets hide clincher
+PASS 390 710/712 legacy compact and detailed brackets hide clincher
+PASS 390 713 actual player card shows pregame PS24PA, retains postgame state
+PASS 390 713 reload and legacy fallback both mask only undisclosed PA
+PASS 390 709/729 completed broadcast restores title and correct ranking rule
+PASS 390 730 calendar exposes known DH1 box while DH2 stays undisclosed
+PASS 390 730 known first-game box actually opens
+PASS 1366 709 inbox hides exact result and keeps same-day schedule
+PASS 1366 710/712 modern compact and detailed brackets hide clincher
+PASS 1366 710/712 legacy compact and detailed brackets hide clincher
+PASS 1366 713 actual player card shows pregame PS24PA, retains postgame state
+PASS 1366 713 reload and legacy fallback both mask only undisclosed PA
+PASS 1366 709/729 completed broadcast restores title and correct ranking rule
+PASS 1366 730 calendar exposes known DH1 box while DH2 stays undisclosed
+PASS 1366 730 known first-game box actually opens
+PASS all browser page errors
+Artifacts: /tmp/ps-spoiler-709-reUFiR
