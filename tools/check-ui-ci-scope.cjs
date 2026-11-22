@@ -23,7 +23,7 @@ function classify(changes,{event,requiredPresent}={}){
  return {mode:'ui',profile:selected.join('-'),reason:'Only the explicitly reviewed UI profile paths changed: '+selected.join(', ')};
 }
 function parseChanges(buffer){const parts=buffer.toString('utf8').split('\0');if(parts.pop()!=='')throw Error('Truncated git status output');const out=[];for(let i=0;i<parts.length;){const status=parts[i++],p=parts[i++];if(!status||p===undefined)throw Error('Malformed git status output');out.push({status,path:p});if(/^[RC]/.test(status)){if(parts[i++]===undefined)throw Error('Malformed moved path');}}return out;}
-function terminalPass({scope,mode,profile,rules,browser,season}){return scope==='success'&&browser==='success'&&(mode==='ui'?rules==='skipped'&&(profile==='fa'?season==='skipped':['settings','fa-settings'].includes(profile)&&season==='success'):mode==='full'&&profile==='full'&&rules==='success'&&season==='skipped');}
+function terminalPass({scope,mode,profile,rules,browser,season}){return scope==='success'&&browser==='success'&&(mode==='ui'?rules==='skipped'&&(profile==='fa'?season==='skipped':['settings','fa-settings'].includes(profile)&&season==='success'):mode==='full'&&profile==='full'&&rules==='success'&&season==='success');}
 function ensureBase(root,sha,git=args=>cp.execFileSync('git',args,{cwd:root,stdio:['ignore','pipe','pipe']})){
  if(!/^[a-f0-9]{40}$/i.test(sha))throw Error('Expected a complete PR base commit SHA');
  try{git(['cat-file','-e',sha+'^{commit}']);return;}catch{}

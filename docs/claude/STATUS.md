@@ -6,10 +6,10 @@ Production remains main `87a5c2ab` (#366; release receipt verified). No combined
 ## Integration
 
 - Source `fa87e8b5` combines settings #350/#351/#367; gameplay #277/#354/#356/#357/#360/#361; media #353/#355/#359; stadium/cast/sound #326/#336/#337; management #347/#348; optional account-save #349.
-- Current root builds 2/static 9,161 pass. Unit195: 194 pass, one contact-timing fixture missing `sndLater`; fix pending. Final full CI is NOT started/passed.
-- Root367 b589 was NOT merged: CI caught tablet scroll324->0 even after actual close. New39/52 reading-position fix has independent viewport-clamp/player/manager RED->GREEN and is in this candidate. Exact Ubuntu original trigger remains unconfirmed until final CI.
+- Current root builds 2/static 9,161 pass. Unit196/196 pass after loading the real sound-owner helper in the contact fixture. Final combined CI is not yet passed.
+- Root367 b589 was NOT merged: CI caught tablet scroll324->0 even after actual close. New39/52 reading-position fix has independent viewport-clamp/player/manager RED->GREEN and is in this candidate. The final combined actual touch sequence still failed384->0; this remains a merge BLOCKER. Exact trigger is unconfirmed; follow-up capture-before-DOM-write investigation is active.
 - Component gameplay strict3season through2029 passed, 432 managed starts/0 illegal new PA above100; world state/main RNG preserved except intended record columns. Other component passes/limits are in linked reports. These are not substitutes for final combined CI.
-- Face pipeline historical-world oracle drift is a known full-check blocker. Candidate test-only repair29eea3fe requires root review before inclusion. Do not blindly rewrite fixture or weaken SENS thresholds.
+- Face pipeline historical-world drift was repaired with independently proven frozen inputs/transitions; root344 identity/map/bust assertions pass. Do not blindly rewrite fixture or weaken SENS thresholds.
 
 ## Pending scope/configuration
 

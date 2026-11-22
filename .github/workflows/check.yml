@@ -22,7 +22,7 @@ jobs:
           fetch-depth: 2 # Exact PR base is fetched by SHA only if missing from the merge commit's parents.
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
       - run: npm ci --no-audit --no-fund
         working-directory: tools
       - run: node --test tools/test/ui-ci-scope.test.cjs
@@ -47,7 +47,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
       - name: 점검 도구 설치
         working-directory: tools
         run: npm ci --no-audit --no-fund
@@ -68,12 +68,13 @@ jobs:
           fetch-depth: ${{ needs.scope.outputs.mode == 'ui' && 2 || 0 }} # Full route keeps historical references.
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
       - name: 점검 도구 설치
         working-directory: tools
         run: |
           npm ci --no-audit --no-fund
           npx playwright install --with-deps chromium
+          node -e 'require("node:fs").appendFileSync(process.env.GITHUB_ENV,"CHROMIUM_EXECUTABLE_PATH="+require("playwright").chromium.executablePath()+"\n")'
       - name: 빌드·브라우저·시즌 시뮬레이션
         if: needs.scope.outputs.mode == 'full'
         env:
@@ -93,8 +94,9 @@ jobs:
           name: fa-ui-release-1122-screens
           path: artifacts/
   settings-season:
+    name: Strict three-season regression
     needs: scope
-    if: needs.scope.outputs.mode == 'ui' && contains(needs.scope.outputs.profile, 'settings')
+    if: needs.scope.outputs.mode == 'full' || (needs.scope.outputs.mode == 'ui' && contains(needs.scope.outputs.profile, 'settings'))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -103,7 +105,7 @@ jobs:
           fetch-depth: 2
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
       - run: npm ci --no-audit --no-fund
         working-directory: tools
       - run: bash build.sh --engine-out dist/engine.js

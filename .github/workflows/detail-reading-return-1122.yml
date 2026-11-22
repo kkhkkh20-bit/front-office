@@ -1,0 +1,43 @@
+name: 상세 복귀·태블릿 실제 조작
+on:
+  pull_request:
+    paths:
+      - 'src/ui/players/39_player_sheet.js'
+      - 'src/ui/runtime/52_reading_state.js'
+      - 'tools/check-detail-return-reading-1122.cjs'
+      - 'tools/check-touch.cjs'
+      - '.github/workflows/detail-reading-return-1122.yml'
+permissions:
+  contents: read
+jobs:
+  detail-return:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install browser tools
+        working-directory: tools
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          node -e 'require("node:fs").appendFileSync(process.env.GITHUB_ENV,"CHROMIUM_EXECUTABLE_PATH="+require("playwright").chromium.executablePath()+"\n")'
+      - name: Build final combined source
+        run: |
+          bash build.sh
+          bash build.sh --engine-out dist/engine.js
+          node tools/check-static.js
+      - name: Reflow and actual large tablet return
+        env:
+          TOUCH_DEVICES: large-tablet
+          REVIEW_OUT: artifacts/detail-return
+        run: |
+          node tools/check-detail-return-reading-1122.cjs
+          node tools/check-touch.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: detail-return-tablet
+          path: artifacts/detail-return/

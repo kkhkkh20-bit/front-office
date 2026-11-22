@@ -60,7 +60,8 @@ test('name-status parser retains renames as forbidden changes and rejects malfor
 test('the final gate rejects failed/missing scope, checks, and wrong route results',()=>{
  const uiPass={scope:'success',mode:'ui',profile:'fa',rules:'skipped',browser:'success',season:'skipped'};
  assert.equal(terminalPass(uiPass),true);
- assert.equal(terminalPass({...uiPass,mode:'full',profile:'full',rules:'success'}),true);
+ assert.equal(terminalPass({...uiPass,mode:'full',profile:'full',rules:'success',season:'success'}),true);
+ for(const season of ['skipped','failure','cancelled',undefined])assert.equal(terminalPass({...uiPass,mode:'full',profile:'full',rules:'success',season}),false);
  for(const row of [{scope:'failure'},{browser:'failure'},{mode:'full',profile:'full'},{mode:'unknown',rules:'success'},{rules:'failure'},{profile:undefined},{season:'failure'}])assert.equal(terminalPass({...uiPass,...row}),false,JSON.stringify(row));
 });
 test('baseline proof reproduces actual build engine bytes',()=>{

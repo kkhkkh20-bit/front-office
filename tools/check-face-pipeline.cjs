@@ -9,6 +9,7 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
 const root=path.resolve(__dirname,'..'),FIX=path.join(__dirname,'fixtures/face-assign.json');
 const worldBytes=zlib.gunzipSync(fs.readFileSync(path.join(__dirname,'fixtures/face-world.json.gz'))),worldMeta=JSON.parse(fs.readFileSync(path.join(__dirname,'fixtures/face-world.meta.json'),'utf8'));
 assert.equal(crypto.createHash('sha256').update(worldBytes).digest('hex'),worldMeta.inputSha256,'고정 얼굴 검사 입력의 무결성');
+assert.equal(crypto.createHash('sha256').update(fs.readFileSync(FIX)).digest('hex'),worldMeta.expectedFixtureSha256,'역사적 얼굴 기준의 무결성');
 const write=process.argv.includes('--write'),html=path.resolve(process.argv.slice(2).find(a=>!a.startsWith('--'))||path.join(root,'index.html'));
 const TYPES={'.webp':'image/webp','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg'};
 (async()=>{const server=await startHtmlServer(html);let browser;const errors=[];
@@ -50,7 +51,7 @@ try{browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABL
  const kinds={};for(const [k,a] of r.out){kinds[k]=kinds[k]||{};const s=Array.isArray(a)?a[0]:a;kinds[k][s]=(kinds[k][s]||0)+1;}
  const snap={n:r.out.length,out:r.out,maps:r.maps};
  if(write){fs.mkdirSync(path.dirname(FIX),{recursive:true});fs.writeFileSync(FIX,JSON.stringify(snap)+'\n');console.log('기준 저장',FIX,r.out.length+'명',JSON.stringify(kinds));}
- else{const base=JSON.parse(fs.readFileSync(FIX,'utf8'));assert.ok(r.out.length>=280,'점검 인원 '+r.out.length);
+ else{const base=JSON.parse(fs.readFileSync(FIX,'utf8'));assert.ok(r.out.length>=280,'점검 인원 '+r.out.length);assert.equal(r.out.length,worldMeta.people,'고정 인물 목록 수');
   /* v21b 연결(c5fb3403)로 이 고정 입력의 대학생 8명만 SVG에서 납품 사진으로 바뀌었다. 나머지 기대값·배정표는 원본 그대로다. */
   const ids=await p.evaluate(()=>window.__FL.map(([,o])=>o.id??o.pid));for(const t of worldMeta.approvedTransitions){assert.equal(ids[t.index],t.id,'사진 연결 대상 신원');assert.deepEqual(base.out[t.index],t.from,'이전 기준의 명시적 사진 연결 대상');base.out[t.index]=t.to;}
   /* 옛 화면 onload가 별도로 그렸던 12명은 명시적 호출 목록에 없다. c5fb3403의 동일 입력·render 보류 실행과 같은 전체 배정표를 비교한다. */
