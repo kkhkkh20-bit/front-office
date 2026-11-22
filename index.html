@@ -28252,7 +28252,9 @@ function mgrGameQuote(rec,m){ const v=mgrVoice(m); const V=MQ2[v]||MQ2.calm; con
 function ivNewsAfterGame(rec){ if(G.unemp||period()==='off')return; const m=G.mgr[G.user]; if(!m||m.interim)return; const ms=rec.home===G.user?rec.hs-rec.as:rec.as-rec.hs;
   const big=Math.abs(ms)>=6, close=Math.abs(ms)<=1; if(!(big||(close&&R()<.25)||R()<.06))return; const v=mgrVoice(m); const w=ms>0, dr=ms===0;
   const q=mgrGameQuote(rec,m); void v; const op=rec.home===G.user?rec.away:rec.home;
-  news('경기',`${m.name} 감독 "${q.replace(/^"|"$/g,'').slice(0,26)}${q.length>28?'…':''}"`,`${tshort(op)}전 ${w?'승리':dr?'무승부':'패배'}(${rec.home===G.user?rec.hs:rec.as}:${rec.home===G.user?rec.as:rec.hs}) 뒤 ${m.name} 감독: ${q}`,0);
+  const prev=G.sea?.streak||0,run=period()==='season'?(w?(prev>0?prev+1:1):dr?0:(prev<0?prev-1:-1)):0;
+  const streak=Math.abs(run)>=2?`${Math.abs(run)}연${run>0?'승':'패'} · `:'';
+  news('경기',`${streak}${m.name} 감독 "${q.replace(/^"|"$/g,'').slice(0,26)}${q.length>28?'…':''}"`,`${tshort(op)}전 ${w?'승리':dr?'무승부':'패배'}(${rec.home===G.user?rec.hs:rec.as}:${rec.home===G.user?rec.as:rec.hs}) 뒤 ${m.name} 감독: ${q}`,0,{tid:G.user});
   /* 오늘의 선수 인터뷰 */
   try{ if(w&&rec.box){ const me=rec.home===G.user?'h':'a'; const b=rec.box[me].bat.slice().sort((a,c)=>(c.hr*3+c.h+c.rbi)-(a.hr*3+a.h+a.rbi))[0]; const p=b&&G.players[b.id]; if(p&&(b.hr>=1||b.h>=3)&&R()<.5){ initPers(p);
       const L=p.pers.amb>=13?[`"더 큰 무대에서도 통한다는 걸 보여 주고 싶습니다."`,`"오늘이 끝이 아닙니다. 더 칠 겁니다."`]:p.pers.loy>=13?[`"${tshort(G.user)} 팬들 응원 덕분입니다. 이 팀에서 오래 뛰고 싶습니다."`]:[`"앞 타자들이 잘 만들어 줘서 편하게 쳤습니다."`,`"감독님이 믿어 주셔서 부담 없이 쳤습니다."`];
@@ -41343,8 +41345,8 @@ function homeStandingPanel(){
   let {order,live,y}=standOrder(); if(!live&&!(order&&order.length)){ order=standingsNow(); live=true; } const ranks=[], L=order.map((x,i)=>{ ranks[i]=live&&i&&tieOf(order[i-1],x)?ranks[i-1]:i+1; return {...x,rank:ranks[i]}; });
   const FS0=finalStandSrc(), FS=FS0&&(FS0.cur||!live)?FS0:null; /* 한국시리즈가 끝나면 KBO 최종 순위(우승 1위·준우승 2위, 나머지는 정규시즌 순서, 카페 11-21) */
   if(FS){ const R=finalStandRows(FS); return `<section class="hw-panel hw-stand"><header><h2>${FS.y} 최종 순위</h2><button class="tc-i" data-a="go" data-v="league:stand">전체</button></header><table><thead><tr><th>순위</th><th>구단</th><th>승-패</th><th>비고</th></tr></thead><tbody>${R.map(r=>`<tr class="${r.tid===G.user?'own':''}${r.rank===5?' cut':''}"><td>${r.rank}</td><td><button data-a="lteamGo" data-v="${r.tid}">${badge(r.tid,17)}<b>${esc(tnick(r.tid))}</b></button></td><td>${r.o.w!=null?`${r.o.w}-${r.o.l}${r.o.t?'-'+r.o.t:''}`:'-'}</td><td>${FS.champ===r.tid?'우승':FS.runner===r.tid?'준우승':'정규 '+r.reg+'위'}</td></tr>`).join('')}</tbody></table></section>`; }
-  const rows=L.map((x,i)=>{ const sp=live?splitOf(x.tid):null, d=sp?sp.rs-sp.ra:null; return `<tr class="${x.tid===G.user?'own':''}${i===4?' cut':''}"><td>${x.rank}</td><td><button data-a="lteamGo" data-v="${x.tid}">${badge(x.tid,17)}<b>${esc(tnick(x.tid))}</b></button></td><td>${x.w}-${x.l}${x.t?'-'+x.t:''}</td><td>${i?gbStr(gbOf(L[0],x)):'-'}</td><td class="${d>0?'pos':d<0?'neg':''}">${sp&&sp.n?(d>0?'+':'')+d:'-'}</td><td>${live?fxForm(tlOf(x.tid).slice(-5)):''}</td></tr>`; }).join('');
-  return `<section class="hw-panel hw-stand"><header><h2>${live?'리그 순위':y+' 최종 순위'}</h2><button class="tc-i" data-a="go" data-v="league:stand">전체</button></header><table><thead><tr><th>순위</th><th>구단</th><th>승-패</th><th>차</th><th>득실</th><th>최근 5</th></tr></thead><tbody>${rows}</tbody></table></section>`;
+  const rows=L.map((x,i)=>{ const sp=live?splitOf(x.tid):null, d=sp?sp.rs-sp.ra:null; return `<tr class="${x.tid===G.user?'own':''}${i===4?' cut':''}"><td>${x.rank}</td><td><button data-a="lteamGo" data-v="${x.tid}">${badge(x.tid,17)}<b>${esc(tnick(x.tid))}</b></button></td><td>${x.w}-${x.l}${x.t?'-'+x.t:''}</td><td>${i?gbStr(gbOf(L[0],x)):'-'}</td><td class="${d>0?'pos':d<0?'neg':''}">${sp&&sp.n?(d>0?'+':'')+d:'-'}</td><td>${live?strkPill(x.tid):'-'}</td><td>${live?fxForm(tlOf(x.tid).slice(-5)):''}</td></tr>`; }).join('');
+  return `<section class="hw-panel hw-stand"><header><h2>${live?'리그 순위':y+' 최종 순위'}</h2><button class="tc-i" data-a="go" data-v="league:stand">전체</button></header><table><thead><tr><th>순위</th><th>구단</th><th>승-패</th><th>차</th><th>득실</th><th title="연승·연패">연속</th><th>최근 5</th></tr></thead><tbody>${rows}</tbody></table></section>`;
 }
 /* 경기 일정·결과: 지난 3경기 결과 + 다음 4경기(장소·상대 순위·우리 예상 선발). 중계로 볼 경기 결과는 숨긴다 */
 function homeSchedPanel(){ const sg=spoilG(), SO=standOrder(), st=SO.order, rk=tid=>{ const i=st.findIndex(x=>(x.tid??x)===tid)+1; return i?(SO.live?i+'위':`작년 ${i}위`):''; }, /* 시즌 전에는 지난 시즌 순위라고 밝힌다(리뷰 11-08) */ md=d=>{ const o=dobj(d); return `${o.m}/${o.d} ${WD[o.w]}`; };
@@ -42686,11 +42688,11 @@ function standFm(order,live,y){
   /* 개막 전에는 지난 시즌 최종 순위를 보여 준다: 득실도 그 시즌 기록에서, 새 시즌 경기 기록(최근 5)은 섞지 않는다(검수 11-07) */
   let TS=null; if(!live)try{ TS=new Map(teamStats(y).map(r=>[r.tid,r])); }catch(e){}
   const rows=order.map((o,i)=>{ const sp=live?splitOf(o.tid):null, ts=TS&&TS.get(o.tid), d=live?sp.rs-sp.ra:ts&&ts.rs!=null&&ts.ra!=null?ts.rs-ts.ra:null, has=live?sp.n:d!=null;
-    return `<tr class="${o.tid===me?'me':''}${i===4?' cut':''}"><td>${i+1}</td><td><button class="lnk tname" data-a="lteamGo" data-v="${o.tid}">${badge(o.tid,16)}${esc(tnick(o.tid))}</button></td><td>${o.w+o.l+(o.t||0)}</td><td>${o.w}</td><td>${o.l}</td><td>${o.t||0}</td><td class="key">${pctStr(o,order)}</td><td>${i?gbStr(gbOf(top,o)):'-'}</td><td class="${d>0?'pos':d<0?'neg':''}">${has?(d>0?'+':'')+d:'-'}</td><td>${live?fxForm(tlOf(o.tid).slice(-5)):'<span class="muted">지난 시즌</span>'}</td></tr>`; }).join('');
+    return `<tr class="${o.tid===me?'me':''}${i===4?' cut':''}"><td>${i+1}</td><td><button class="lnk tname" data-a="lteamGo" data-v="${o.tid}">${badge(o.tid,16)}${esc(tnick(o.tid))}</button></td><td>${o.w+o.l+(o.t||0)}</td><td>${o.w}</td><td>${o.l}</td><td>${o.t||0}</td><td class="key">${pctStr(o,order)}</td><td>${i?gbStr(gbOf(top,o)):'-'}</td><td class="${d>0?'pos':d<0?'neg':''}">${has?(d>0?'+':'')+d:'-'}</td><td>${live?strkPill(o.tid):'-'}</td><td>${live?fxForm(tlOf(o.tid).slice(-5)):'<span class="muted">지난 시즌</span>'}</td></tr>`; }).join('');
   const reg=fxBox('fx-reg',fxHead(`${y} 정규시즌 ${hiI(standRules(n))}`),
     (live&&rk?fxExp(gs?goalRankTxt(gs.rank.t):'목표 없음',(n+1-rk)/n*100,gs?(n+1-gs.rank.t)/n*100:null,gs?rk<=gs.rank.t:null,`${rk}위`):fxExp(gs?`${G.year} ${goalRankTxt(gs.rank.t)}`:'목표 없음',null,null,null,rk?`${y} 최종 ${(()=>{ const F=finalStandSrc(); return F&&F.y===y?kboFinalRank(F,me)||rk:rk; })()}위 · 개막 전`:'개막 전'))
     +`<div class="fx-two"><div><h4>최근 경기력</h4>${tlOf(me).length?fxForm(tlOf(me).slice(-10)):'<p class="fx-none">경기 전</p>'}</div><div><h4>리그 순위</h4>${rc||'<p class="fx-none">사흘 이상 치르면 그립니다</p>'}</div></div>`
-    +`<div class="fx-tw"><table class="fx-t fx-st"><thead><tr><th>순위</th><th>구단</th><th>경기</th><th>승</th><th>패</th><th>무</th><th>승률</th><th>차</th><th>득실</th><th>최근 5</th></tr></thead><tbody>${rows}</tbody></table></div>`
+    +`<div class="fx-tw"><table class="fx-t fx-st"><thead><tr><th>순위</th><th>구단</th><th>경기</th><th>승</th><th>패</th><th>무</th><th>승률</th><th>차</th><th>득실</th><th title="연승·연패">연속</th><th>최근 5</th></tr></thead><tbody>${rows}</tbody></table></div>`
     +`<h4>우리 팀 선수</h4><div class="fx-pls">${fxStar('최다 홈런',fxTop(B,x=>x.h.hr),x=>x.h.hr+'홈런')}${fxStar('최다 승리',fxTop(P,x=>x.h.w||0),x=>(x.h.w||0)+'승')}${fxStar('타자 최고 WAR',fxTop(B,x=>x.w),x=>'WAR '+x.w.toFixed(1))}${fxStar('투수 최고 WAR',fxTop(P,x=>x.w),x=>'WAR '+x.w.toFixed(1))}${fxStar('최다 타점',fxTop(B,x=>x.h.rbi),x=>x.h.rbi+'타점')}${fxStar('최다 탈삼진',fxTop(P,x=>x.h.so),x=>x.h.so+'탈삼진')}</div>`,
     fxBtn('recGo','team:ops','팀 기록')+fxBtn('recGo','bat:ops','선수 기록')+(rc?fxBtn('itab','stand:chart','순위 변동'):''));
   /* 2. 포스트시즌 */
@@ -53517,6 +53519,11 @@ Object.assign(A,{
    - 게임 화면에 들어왔을 때 아직 안 본 패치가 있으면 한 번 띄운다(본 기록은 이 기기의 브라우저에만 남는다).
    - 처음 화면과 게임 설정에서 언제든 다시 볼 수 있다 */
 const PATCH=[
+  {id:'2026-11-22-team-streak',d:'11월 23일',t:'순위표·경기 기사에서 연승과 연패를 확인하세요',items:[
+    '홈과 리그 순위표에 연속 칸을 추가했습니다. 우리 팀과 다른 구단의 현재 연승·연패를 숫자로 확인할 수 있습니다.',
+    '경기 후 감독 기사에는 그 경기까지 이어진 연승·연패 수를 표시합니다. 더블헤더는 각 경기 당시 숫자를 남깁니다.'
+  ]},
+
   {id:'2026-11-23-guest-account-save',d:'11월 23일',t:'게스트 진행과 계정별 저장을 보호합니다',items:[
     '로그인 없이 로컬 이어하기를 유지하고, 다른 계정으로 연결할 때 사용할 저장을 직접 고르도록 했습니다. Google 로그인은 서버 설정이 끝날 때까지 준비 중으로 안내합니다.'
   ]},
