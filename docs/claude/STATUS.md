@@ -19,3 +19,8 @@ FC서울 (aging, upset final rank, posting-return pay/retire) · 야구화이팅
 
 ## Notes
 - `git fetch origin` (all refs) is slow; fetch branches by name. Worktrees need `tools/node_modules` symlink for build.
+
+## Current Codex worktree — streak display
+
+2026-11-22. Branch `codex/news-team-streak-1122`, base main371ce701. Production changes: default PC/home streak columns; current streak prefix in existing manager game articles; explicit own-team article subject. No new RNG calls or save fields. UI21 and focused11 rules passed at1366/390; final3-season run in progress. Report: docs/updates/2026-11-22-team-streak/README.md.
+Separate PR357 d9435322: related workflows and all16 common rule shards passed; common browser/check FAILED only check-sens3 thresholds. Exact main371 comparison running. Owner safety rule overrides the known-flake exception above: do not waive, lower thresholds, merge, deploy, or close354/356 as if green. No main/deploy authorization. Local QUICK/full check.sh unrun. Do not stage node_modules symlink.
