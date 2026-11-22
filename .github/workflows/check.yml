@@ -5,8 +5,35 @@ on:
     branches: [main]
   pull_request:
 
+concurrency:
+  group: checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
+  scope:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      mode: ${{ steps.route.outputs.mode }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci --no-audit --no-fund
+        working-directory: tools
+      - run: node --test tools/test/ui-ci-scope.test.cjs
+      - name: Choose full CI unless the narrow UI release is proven
+        id: route
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.sha }}
+        run: node tools/check-ui-ci-scope.cjs
   rules:
+    needs: scope
+    if: needs.scope.outputs.mode == 'full'
     runs-on: ubuntu-latest
     # 규칙 시나리오 3,271개(11-19)가 러너에서 개당 평균 약 7초: 8조각은 조각마다 45~55분이 걸려 30분 제한에 모두 잘렸다.
     # 16조각이면 조각마다 약 205개·25~30분. 느린 러너 여유로 제한은 45분.
@@ -31,8 +58,9 @@ jobs:
           bash build.sh --engine-out dist/engine.js
           node tools/check-logic.js
   browser-and-sim:
+    needs: scope
     runs-on: ubuntu-latest
-    timeout-minutes: 90 # 화면 점검이 늘어 느린 러너에서 60분을 넘김
+    timeout-minutes: ${{ needs.scope.outputs.mode == 'ui' && 20 || 90 }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -46,18 +74,27 @@ jobs:
           npm ci --no-audit --no-fund
           npx playwright install --with-deps chromium
       - name: 빌드·브라우저·시즌 시뮬레이션
+        if: needs.scope.outputs.mode == 'full'
         env:
           QUICK: "1"
           SKIP_RULE_CHECK: "1"
           NODE_PATH: tools/node_modules
         run: bash tools/check.sh
+      - name: Proven UI-only release checks
+        if: needs.scope.outputs.mode == 'ui'
+        env:
+          NODE_PATH: tools/node_modules
+        run: bash tools/check-ui-release-1122.sh
   check:
     if: always()
-    needs: [rules, browser-and-sim]
+    needs: [scope, rules, browser-and-sim]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - name: 전체 점검 결과
         env:
+          SCOPE_RESULT: ${{ needs.scope.result }}
+          SCOPE_MODE: ${{ needs.scope.outputs.mode }}
           RULES_RESULT: ${{ needs.rules.result }}
           BROWSER_RESULT: ${{ needs.browser-and-sim.result }}
-        run: test "$RULES_RESULT" = success && test "$BROWSER_RESULT" = success
+        run: node tools/check-ui-ci-scope.cjs --final
