@@ -11174,6 +11174,51 @@ T('[카페 검수 11-22 시상 구단명] 지난 시상 화면은 그해 구단 
 T('[카페 11-22 마스터쉐프] 감독 장면: 1군 등록·검증된 젊은 선수는 "아직 어린 유망주" 후보가 아니고, 다음 시즌 연장계약을 맺은 선수는 FA 질문 대상이 아니며, 투수에게는 실책 대신 볼넷으로 말한다 [감독대화]',()=>{fresh();const P=playersOf(G.user).filter(p=>!p.foreign&&!p.ys);const y=P.find(p=>p.isP);y.age=23;y.pot=99;y.e1=true;y.injOut=0;let X=mgrScnCtx();ok(X.young!==y,'1군 등록 선수를 유망주로 지목');y.e1=false;y.hist=(y.hist||[]).concat([{y:G.year-1,lvl:'1군',outs:520,pa:0}]);X=mgrScnCtx();ok(X.young!==y,'1군 170이닝 투수를 유망주로 지목');y.hist=y.hist.filter(h=>h.lvl!=='1군');X=mgrScnCtx();ok(X.young===y,'2군 유망주는 그대로 후보 '+(X.young&&X.young.name));const sc=MSCN.find(s=>s.id==='old_young').b(X);ok(sc.c[0].r[0].includes('볼넷'),'투수에게 실책 두 개: '+sc.c[0].r[0]);const f=mgrScnCtx().fa;if(f){f.extNext={y:G.year+1};ok(mgrScnCtx().fa!==f,'연장계약 맺은 선수에게 계약 언제 하냐고 물음');}});
 T('[카페 검수 11-22 면담 실점] 선수 면담은 실점을 말하고 자책점이 다르면 함께 적는다',()=>{ok(runTxt({r:2,er:1})==='2실점(1자책)','2실점 1자책: '+runTxt({r:2,er:1}));ok(runTxt({r:1,er:1})==='1실점','같으면 실점만');ok(runTxt({er:3})==='3실점','옛 박스(r 없음)');});
 T('[카페 검수 11-22 홈 선수단] 홈 군 복무 수는 복무자 전체를 세고, 포지션 묶음 버튼은 선수단 포지션 필터를 맞춘다 [홈]',()=>{const h=__src1122b('src/ui/home/06_home_workspace.js');ok(h.includes('mil=Object.values(G.players).filter(p=>p.team===G.user&&milServing(p)).length'),'홈 군 복무가 playersOf(복무자 제외)에서 셈');const a=__src1122b('src/ui/actions/40_actions.js');ok(a.includes("({포수:'C',내야수:'IF',외야수:'OF'})[grp]"),'홈 포지션 버튼이 필터를 무시');const r=__src1122b('src/ui/players/36_roster_tab.js');ok(r.includes("RGRP={IF:['1B','2B','3B','SS','DH'],OF:['LF','CF','RF']}")&&r.includes('rposHit(p,pf)'),'선수단 필터에 내야·외야 묶음 없음');});
+
+/* Real recommendation/mail/release actions; only the world prerequisites are synthetic. */
+let mpickStale1122World=null;
+function mpickStale1122(n=1){
+  if(!mpickStale1122World){withRng(112236,()=>{DEMO.on=false;buildWorld({lite:true});claimTeam(6);hireMgr(G.mmarket[0].id,3);});mpickStale1122World=JSON.stringify(G);}
+  G=JSON.parse(mpickStale1122World);worldReset();G.day=G.cal.open+20;G.auto={};G.evs=[];G.mail=[];delete G.mpick;
+  const B=domestic(G.user).filter(p=>!p.isP&&!p.ys);ok(B.length>=22,'준비: 실제 우리 타자22명');
+  for(const p of domestic(G.user)){p.age=30;p.mor=60;}const targets=B.slice(0,n),rivals=B.slice(n,n+20);
+  for(const p of B)p.pos='1B';for(let i=0;i<targets.length;i++){const p=targets[i];p.age=23;p.pot=80;p.pos=i?'SS':'1B';for(const k in p.r)if(typeof p.r[k]==='number')p.r[k]=30;}
+  if(n===2)rivals[0].pos='SS';const m=G.mgr[G.user];m.rel=60;mpickPlan();const e=G.evs.find(e=>e.k==='mpick'&&!e.done),mail=e&&G.mail.find(x=>x.id===e.mid);
+  ok(e&&mail&&mail.acts.some(a=>a.a==='evPick')&&e.data.ids.length===n&&targets.every(p=>e.data.ids.includes(p.id)),'준비: 실제 추천/선택 메일');
+  return {m,e,targets,rivals};
+}
+const mpickMor1122=()=>JSON.stringify(Object.values(G.players).map(p=>[p.id,p.mor]));
+T('[감독 추천 만료 11-22] 실제 요청 뒤 전원 방출하고 옛 메일을 수락해도 누구의 기분이나 감독 관계도 바뀌지 않는다',()=>{
+  const {m,e,targets,rivals}=mpickStale1122();for(const p of targets)releasePlayer(p.id);ok(targets.every(p=>p.team===null),'준비: 실제 방출');const mor=mpickMor1122(),rel=m.rel,rng=__rngState(),calls=__rngCalls();const result=evPick(e.id,0);
+  ok(m.rel===rel&&mpickMor1122()===mor,'방출 선수 옛 요청이 관계/기분 변경 '+JSON.stringify({rel:[rel,m.rel],released:targets.map(p=>p.mor),rivals:rivals.map(p=>p.mor)}));ok(e.done&&e.void&&G.mpick.back!==true&&/끝|종료/.test(result),'대상 없는 요청이 종료되지 않음');ok(__rngState()===rng&&__rngCalls()===calls,'대상 재확인이 본 난수 소비');
+});
+T('[감독 추천 만료 11-22] 유효/방출 선수가 섞인 실제 요청은 남은 선수와 그 자리 경쟁자에게만 적용한다',()=>{
+  const {m,e,targets:[gone,live],rivals}=mpickStale1122(2);releasePlayer(gone.id);const gm=gone.mor,rng=__rngState(),calls=__rngCalls();evPick(e.id,0);
+  ok(m.rel===64&&live.mor===65&&gone.mor===gm,'혼합 요청의 유효 대상/관계 불일치');ok(rivals[0].mor===57&&rivals.slice(1).every(p=>p.mor===60),'떠난 선수 자리까지 경쟁자 감점');ok(G.mpick.back===true&&G.mpick.ids.length===1&&G.mpick.ids[0]===live.id&&mpickMult(gone)===1&&mpickMult(live)===1.3,'무효 대상이 육성 우대에 남음');ok(__rngState()===rng&&__rngCalls()===calls,'혼합 검사가 본 난수 소비');
+});
+T('[감독 추천 만료 11-22] 명단 읽기 캐시가 있어도 실제 방출 뒤 옛 메일은 소속을 다시 확인한다',()=>{
+  const {m,e,targets:[p]}=mpickStale1122();rosterMemoOn();try{domestic(G.user);releasePlayer(p.id);const mor=mpickMor1122(),rel=m.rel;evPick(e.id,0);ok(e.void&&m.rel===rel&&mpickMor1122()===mor,'명단 캐시의 떠난 선수에게 옛 요청 적용');}finally{rosterMemoOff();}
+});
+T('[감독 추천 만료 11-22] 정상 수락은 원래 효과를 유지하고 같은 메일을 다시 눌러도 반복 지급하지 않는다',()=>{
+  const {m,e,targets:[p],rivals}=mpickStale1122(),rng=__rngState(),calls=__rngCalls();evPick(e.id,0);ok(m.rel===64&&p.mor===65&&rivals.every(q=>q.mor===57)&&G.mpick.back===true&&!e.void,'정상 수락 효과 변경');const before=mpickMor1122();evPick(e.id,0);ok(m.rel===64&&mpickMor1122()===before,'완료 메일 중복 효과');ok(__rngState()===rng&&__rngCalls()===calls,'정상 수락 본 난수 변경');
+});
+T('[감독 추천 만료 11-22] 정상 거절은 원래 감독 관계만 낮추고 유효 선수/경쟁자의 기분은 그대로다',()=>{
+  const {m,e}=mpickStale1122(),mor=mpickMor1122(),rng=__rngState(),calls=__rngCalls();evPick(e.id,1);ok(m.rel===58&&mpickMor1122()===mor&&G.mpick.back===false&&!e.void,'정상 거절 효과 변경');ok(__rngState()===rng&&__rngCalls()===calls,'정상 거절 본 난수 변경');
+});
+T('[감독 추천 만료 11-22] 전원 떠난 요청을 거절해도 근거 없는 감독 관계 감점은 없다',()=>{
+  const {m,e,targets}=mpickStale1122();targets.forEach(p=>releasePlayer(p.id));const mor=mpickMor1122(),rel=m.rel;evPick(e.id,1);ok(e.void&&m.rel===rel&&mpickMor1122()===mor,'효력 없는 요청의 거절 감점');
+});
+T('[감독 추천 만료 11-22] 지난 시즌 요청의 자동 기본안은 올해 관계/기분/우대를 바꾸지 않는다',()=>{
+  const {m,e}=mpickStale1122(),mor=mpickMor1122(),rel=m.rel;G.year++;G.day=dnum(G.year,1,2);evPick(e.id,0,true);ok(e.void&&m.rel===rel&&mpickMor1122()===mor&&G.mpick.back!==true,'지난 시즌 요청이 적용');
+});
+T('[감독 추천 만료 11-22] 실제 방출 후 저장 복원해도 옛 추천 메일의 대상 재검사를 유지한다',()=>{
+  const {e,targets}=mpickStale1122();targets.forEach(p=>releasePlayer(p.id));const id=e.id;G=JSON.parse(JSON.stringify(G));worldReset();const m=G.mgr[G.user],rel=m.rel,mor=mpickMor1122();evPick(id,0);ok(G.evs.find(e=>e.id===id).void&&m.rel===rel&&mpickMor1122()===mor,'복원 뒤 옛 요청 재적용');
+});
+T('[감독 추천 만료 11-22] 요청 뒤 육성/합류 전/복무 상태로 바뀌면 현재 추천 자격 없는 선수를 밀지 않는다',()=>{
+  for(const state of ['ys','future','mil','age','other','missing','unemployed']){const {m,e,targets:[p]}=mpickStale1122();if(state==='ys')p.ys=true;if(state==='age')p.age=27;if(state==='other')p.team=G.teams.find(t=>t.id!==G.user).id;if(state==='missing')delete G.players[p.id];if(state==='unemployed')G.unemp={since:G.day,from:G.user};if(state==='future')p.joinY=G.year+1;if(state==='mil')p.mil={unit:'현역',from:G.day-1,until:G.day+300};const rel=m.rel,mor=mpickMor1122();evPick(e.id,0);ok(e.void&&m.rel===rel&&mpickMor1122()===mor,'현재 자격 상실 '+state);}
+});
+
+
 T('[카페 검수 11-22 캠프 자금] 독립구단은 앞서 예약한 캠프비(미지급 장부)를 빼고 다음 예약 자금을 본다',()=>{fresh();G.day=dnum(G.year-1,12,1);ok(sprcOpen(),'예약 기간');const t=team(G.user);t.indie=true;G.spend={};for(const x of G.teams)if(x.id!==G.user){const Q=sprcPlan(x.id);delete Q.s1;delete Q.s2;}const P=sprcPlan(G.user);delete P.s1;delete P.s2;P.c1=0;P.c2=0;P.fail={};const k1=Object.keys(SPRC1).sort((a,b)=>sprcOdds(G.user,1,b).c-sprcOdds(G.user,1,a).c)[0],k2=Object.keys(SPRC2)[0];const c1=sprcOdds(G.user,1,k1).c,c2=sprcOdds(G.user,2,k2).c;t.cash=0;const off=spendable(G.user);t.cash=c1+c2-10-off;ok(spendable(G.user)===c1+c2-10,'준비: 가용 현금');let n=0,r='';while(P.s1!==k1&&n++<60){r=sprcBook(1,k1);P.fail={};}ok(P.s1===k1,'1차 예약 실패 '+r);ok(spendable(G.user)===c1+c2-10,'준비: 예약비는 장부로(현금 그대로)');const r2=sprcBook(2,k2);ok(String(r2).includes('자금이 부족')&&!P.s2,'현금 '+(c1+c2-10)+'인데 1차 '+c1+'+2차 '+c2+' 예약 승인: '+r2);t.cash+=20;n=0;while(P.s2!==k2&&n++<60){sprcBook(2,k2);P.fail={};}ok(P.s2===k2,'자금이 충분하면 예약 가능');});
 T('[카페 검수 11-22 wRC+ 이동] 선수 카드 지표를 누르면 같은 지표 순위로 가고, 리그 표에 없는 지표(FIP)는 링크가 아니다 [기록표시]',()=>{const src=__src1122('src/ui/players/39_player_sheet.js');ok(src.includes("'wRC+':'wrc'"),'wRC+ 이동 키 없음');ok(!src.includes("[t[0]]||'war'"),'없는 지표가 WAR 순위로 감');});
 T('[카페 11-22 고양스톰] 거절된 우리 제안만 있어도 시장 라운드가 돌아 마감에 무적으로 떨어지지 않습니다 [FA협상검수]',()=>{const p=FAN_FA(true);p.faFrom=1;const mk=agMk(p);ok(mk&&mk.need>0,'시장 확인 준비');const o=FAN_O(p,.8);G.fa.offers[p.id]={...o,rej:true};mk.next=G.day; /* first-tick ri(3,5) is pre-existing; measure only the rounds */const c0=__rngCalls();for(let d=G.day;d<G.day+80&&!mk.done;d++)agShopTick(p,mk,G.fa.ai[p.id],d);ok(__rngCalls()===c0,'메인 난수 호출 수 변경');ok(mk.round>=mk.need&&mk.done,'거절 제안만으로는 라운드 미진행 '+mk.round+'/'+mk.need);G.day=KD(1,25);faClose();ok(p.team===G.user&&p.sal===o.annual,'무적보다 나은 우리 조건을 두고 '+(p.team==null?'무적':tname(p.team)+' '+p.sal));});
