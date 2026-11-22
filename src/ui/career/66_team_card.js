@@ -29,13 +29,19 @@ function teamShareView(){ const own=G.unemp?null:tcData(); const imp=UI.tcImp?tc
 /* 카드 이미지: 캔버스에 직접 그린다(외부 라이브러리 없이). 1080×1350 세로 */
 async function tcPng(d){ const W=1080,H=1350, c=document.createElement('canvas'); c.width=W; c.height=H; const x=c.getContext('2d'); const P=d.pal; const F='"Noto Sans KR","Malgun Gothic",sans-serif';
   const g=x.createLinearGradient(0,0,0,H); g.addColorStop(0,P[0]); g.addColorStop(.32,P[2]||'#111'); g.addColorStop(1,'#0b0f14'); x.fillStyle=g; x.fillRect(0,0,W,H);
-  try{ const B=typeof BADGE_IMG!=='undefined'?BADGE_IMG[d.tid]:null; const src=B&&(B.c||B.s||B.src); if(src&&d.tid===G.user){ const im=new Image(); im.src=src; await new Promise(r=>{ im.onload=r; im.onerror=r; setTimeout(r,1500); }); if(im.naturalWidth)x.drawImage(im,60,60,150,150); } }catch(e){}
+  try{ if(d.tid===G?.user){
+    const box=document.createElement('div'); box.innerHTML=d.nick===team(G.user)?.nick?badge(d.tid,150):''; const el=box.firstElementChild;
+    const src=el?.tagName.toLowerCase()==='svg'?'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(el)):el?.getAttribute('src');
+    const B=typeof BADGE_IMG!=='undefined'?BADGE_IMG[d.tid]:null, fallback=B&&(B.c||B.l||B.s||B.src);
+    const load=src=>new Promise(resolve=>{ const im=new Image(); let timer; const done=()=>{clearTimeout(timer);im.onload=im.onerror=null;resolve(im.naturalWidth?im:null);}; im.onload=im.onerror=done;timer=setTimeout(done,1500);im.src=src; });
+    for(const url of [...new Set([src,fallback].filter(Boolean))]){ const im=await load(url); if(!im)continue; const scale=Math.min(150/im.naturalWidth,150/im.naturalHeight),w=im.naturalWidth*scale,h=im.naturalHeight*scale; x.drawImage(im,60+(150-w)/2,60+(150-h)/2,w,h); break; }
+  } }catch(e){} /* Reuse the screen badge, contain uploads, and retain the built-in fallback. */
   x.fillStyle='rgba(255,255,255,.85)'; x.font=`600 30px ${F}`; x.fillText(`${d.y} 시즌 · 프런트야구`,240,100);
   x.fillStyle='#fff'; { const nm=`${tfull(d)}`, maxW=W-240-50; let fs=72; x.font=`800 ${fs}px ${F}`; while(fs>34&&x.measureText(nm).width>maxW){ fs-=2; x.font=`800 ${fs}px ${F}`; } x.fillText(nm,240,175,maxW); } /* 14자 구단 이름이 1080px 밖으로 잘리던 문제(외부 검토 11-20): 글자 크기를 줄여 오른쪽 여백 안에 맞춘다 */
   x.font=`500 32px ${F}`; x.fillStyle='rgba(255,255,255,.9)'; x.fillText(d.st?`${d.st.w}승 ${d.st.l}패${d.st.t?` ${d.st.t}무`:''} · ${d.st.rk}위`:'',240,225);
   let yy=290; x.font=`500 30px ${F}`; for(const s of [tcGmTxt(d.gm),`우승 ${d.champs.length}회${d.champs.length?` (${d.champs.slice(-4).join(', ')})`:''}`,d.star?`올해의 스타 ${d.star.n} ${d.star.pos} · WAR ${d.star.w}`:'']){ if(!s)continue; x.fillText(s,60,yy); yy+=44; }
   const col=(t,L,x0,y0)=>{ x.fillStyle='#fff'; x.font=`800 34px ${F}`; x.fillText(t,x0,y0); let y1=y0+16; x.font=`500 28px ${F}`;
-    for(const r of L){ y1+=52; x.fillStyle='rgba(255,255,255,.07)'; x.fillRect(x0-8,y1-36,470,46); x.fillStyle='rgba(255,255,255,.65)'; x.fillText(r[0],x0,y1); x.fillStyle='#fff'; x.fillText(r[1],x0+120,y1); if(r[2]!=null){ x.fillStyle='#ffd166'; x.fillText(String(r[2]),x0+410,y1); } }
+    for(const r of L){ y1+=52; x.fillStyle='rgba(255,255,255,.07)'; x.fillRect(x0-8,y1-36,470,46); x.fillStyle='rgba(255,255,255,.65)'; x.fillText(r[0],x0,y1); x.fillStyle='#fff'; let name=String(r[1]??''); const maxName=274; if(x.measureText(name).width>maxName){ while(name&&x.measureText(name+'…').width>maxName)name=name.slice(0,-1); name+='…'; } x.fillText(name,x0+120,y1); if(r[2]!=null){ x.fillStyle='#ffd166'; x.fillText(String(r[2]),x0+410,y1); } }
     return y1; };
   const yL=yy+40; const y1=col('주전 라인업',d.L.map((r,i)=>[`${i+1} ${r.pos}`,r.n,r.o]),60,yL); let y2=col('선발 로테이션',d.SP.map((r,i)=>[`${i+1}선발`,r.n,r.o]),560,yL);
   if(d.CL)y2=col('마무리',[['마무리',d.CL.n,d.CL.o]],560,y2+70);
