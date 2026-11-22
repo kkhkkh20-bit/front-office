@@ -3,7 +3,7 @@
 const ovsAwPills=(L,lg)=>(L&&L.aw||[]).map(k=>`<span class="pill warn">${esc(ovsAwNm(k,lg))}</span>`).join(' ');
 function ovlView(){ if(!G.ovl||OVL_LGS.some(l=>!G.ovl[l]))return csec('해외 리그','<p class="small muted">날짜를 진행하면 해외 리그 기록을 불러옵니다.</p>');
   { const I=UI.it=UI.it||{}, o=I.ovlv; if(['MLB','AAA','NPB'].includes(o)){ I.ovlv='stand'; I.ovls=o; } else if(o==='etc'){ I.ovlv='stand'; I.ovls=I.ovle==='LMB'?'LMB':'CPBL'; } else if(o==='champ'){ I.ovlv='stand'; I.ovlh='hist'; } } /* 예전 탭(리그별 5개·역대 우승) → 리그별 한 탭(해외 리그 허브 11-21) */
-  const t=inTabs('ovlv',[['alum','KBO 출신'],['stand','리그별'],['top','주목 선수'],['world','세계 선수'],['moves','진출 기록']],'alum');
+  const t=inTabs('ovlv',[['stand','리그별'],['world','세계 선수'],['top','주목 선수'],['alum','KBO 출신'],['moves','진출 기록']],'stand');
   if(t.cur==='stand')return t.bar+ovlHubView();
   if(t.cur==='top')return t.bar+ovlTopView();
   if(t.cur==='world')return t.bar+ovlWorldView(); /* 세계척도 P2·P3: 해외 구단 주목 선수(16d_world_view) */
