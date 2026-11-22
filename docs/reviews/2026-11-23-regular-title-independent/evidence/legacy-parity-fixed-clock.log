@@ -1,0 +1,4 @@
+PASS ordinary interview complete-state and RNG parity: answer
+PASS ordinary interview complete-state and RNG parity: skip
+PASS ordinary interview complete-state and RNG parity: expire
+CHECK_EXIT=0
