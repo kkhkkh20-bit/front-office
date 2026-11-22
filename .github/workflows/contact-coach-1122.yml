@@ -1,0 +1,70 @@
+name: 단장 연락처·코치·소식 첨부
+
+on:
+  pull_request:
+    paths:
+      - src/engine/career/83_personal_life.js
+      - src/engine/contracts/09_stoveleague.js
+      - src/engine/development/31_dev_medical.js
+      - src/ui/career/66_team_card.js
+      - src/ui/media/19b_inbox_att.js
+      - src/ui/staff/34_staff.js
+      - src/ui/staff/69_dev_plan.js
+      - src/ui/staff/84_overseas_details.js
+      - tools/check-contact-coach-1122.cjs
+      - tools/check-logic.js
+      - tools/lib/contact-coach-1122-ui.cjs
+      - .github/workflows/contact-coach-1122.yml
+
+jobs:
+  related:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci --no-audit --no-fund
+        working-directory: tools
+      - run: |
+          bash build.sh
+          bash build.sh --engine-out dist/engine.js
+          node tools/check-static.js
+          for only in '친분·화면 후속 11-22' '11-09b' '코치계약검수' '코치근무검수' '인물연락검수' '단장 돈·시설' '인맥 11-17' '순위 결정전 결과'; do
+            ONLY="$only" node tools/check-logic.js || exit 1
+          done
+          node tools/check-offer-review.cjs
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci --no-audit --no-fund
+        working-directory: tools
+      - run: npx playwright install --with-deps chromium
+        working-directory: tools
+      - run: bash build.sh
+      - run: node tools/check-contact-coach-1122.cjs
+        env:
+          CONTACT_OUT: artifacts/contact-coach-1122
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: contact-coach-1122-screens
+          path: artifacts/contact-coach-1122
+  season:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci --no-audit --no-fund
+        working-directory: tools
+      - run: bash build.sh --engine-out dist/engine.js
+      - run: STRICT=1 SEED=19 TEAM=6 node tools/check-sim.js 2029
