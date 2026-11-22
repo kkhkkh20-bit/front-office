@@ -8,7 +8,7 @@ function run(o){const root=o.root||path.resolve(__dirname,'../..');let engine=fs
  else if(o.mode!=='current')throw Error('unknown starter control '+o.mode);
  const trace=[],needle='function bringIn(fs,inn,lead,half,nr,fire){';assert.equal(engine.split(needle).length,2);engine=engine.replace(needle,needle+"if(fs.curIsSP){const x=fs.box.get(fs.cur.id);starterTrace1123.push({day:SIMDAY,inn,tid:fs.tid,id:fs.cur.id,pc:x.pc,r:x.r||0,er:x.er,bf:x.bf,outs:x.outs,calls:__rngCalls()});}");
  const results=new Function('o','starterTrace1123',engine+'\n'+(o.helpers||'')+String.raw`
- DEMO.on=false;G=JSON.parse(o.world);worldReset();
+ DEMO.on=false;G=JSON.parse(o.world);worldReset();if(o.worldBuild)WORLD_BUILD++;
  if(o.kind==='normal'){const old=FO_RNG,values=[];FO_RNG=()=>{const v=(old||FO_RNG0)();values.push(v);return v;};try{__seed(o.seed);const game=simGame(o.day,o.h,o.a,false,{pitchRecords:true});return[{game,world:G,rng:__rngState(),calls:__rngCalls(),values}];}finally{FO_RNG=old;}}
  if(o.kind==='futures'){flPairsR=()=>[[o.h,o.a]];__seed(o.seed);const n=flPlayDay(o.day),b=G.fl.games[0],s=JSON.stringify({score:[b?.hs,b?.as,b?.inn,b?.w,b?.l,b?.sv],box:b?.box,rot:G.fl.rot});let hash=2166136261;for(let i=0;i<s.length;i++)hash=Math.imul(hash^s.charCodeAt(i),16777619);if(!b)throw Error('Independent futures fixture: '+JSON.stringify({n,period:period(),day:G.day,requested:o.day,flOpen:flOpenOn(o.day),errs:G.flErr,skip:G.flSkip}));return[{n,hash:hash>>>0,rng:__rngState(),calls:__rngCalls()}];}
  return o.seqs.map((seq,i)=>{__seed(o.seeds[i]);const game=ge765Game(seq);return{game,world:G,rng:__rngState(),calls:__rngCalls()};});

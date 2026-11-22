@@ -1,0 +1,114 @@
+{
+  "world_before": {
+    "baseline": {
+      "hash": 3441929565,
+      "sha256": "34bba13ea2dc9f46b9cb1486328b59fc8623b41b1f04c7a736e28797037e2b8a",
+      "bytes": 3554362,
+      "rng": -1626663254,
+      "calls": 1537847,
+      "starterChanges": 1440
+    },
+    "current": {
+      "hash": 2541678370,
+      "sha256": "1791e37bd35d4041789a240a2e7779158db68e154f7d3bd8cccce9556a7b2949",
+      "bytes": 3573756,
+      "rng": 547804221,
+      "calls": 1504158,
+      "starterChanges": 1436
+    },
+    "worldEqual": false,
+    "rngEqual": false,
+    "firstDifferentStarterChange": {
+      "index": 50,
+      "baseline": {
+        "day": 459,
+        "inn": 6,
+        "tid": 0,
+        "id": 581,
+        "pc": 110,
+        "r": 3,
+        "er": 2,
+        "bf": 28,
+        "outs": 17,
+        "world": 1,
+        "calls": 109326
+      },
+      "current": {
+        "day": 459,
+        "inn": 5,
+        "tid": 2,
+        "id": 119,
+        "pc": 70,
+        "r": 3,
+        "er": 1,
+        "bf": 18,
+        "outs": 12,
+        "world": 1,
+        "calls": 109263
+      }
+    },
+    "engine": {
+      "baseline": "976b5188c50250ffae5ab1a97c49be36e28834a37d227c63fbe26c754664cc95",
+      "current": "d8e6267341c8c40d6f210992aa5729a1decd62f7051a5e5c1e1cf97607849b07"
+    }
+  },
+  "world_after": {
+    "baseline": {
+      "hash": 3441929565,
+      "sha256": "34bba13ea2dc9f46b9cb1486328b59fc8623b41b1f04c7a736e28797037e2b8a",
+      "bytes": 3554362,
+      "rng": -1626663254,
+      "calls": 1537847,
+      "starterChanges": 1440
+    },
+    "current": {
+      "hash": 3441929565,
+      "sha256": "34bba13ea2dc9f46b9cb1486328b59fc8623b41b1f04c7a736e28797037e2b8a",
+      "bytes": 3554362,
+      "rng": -1626663254,
+      "calls": 1537847,
+      "starterChanges": 1440
+    },
+    "worldEqual": true,
+    "rngEqual": true
+  },
+  "source_audit": {
+    "rngCalls": {
+      "before": 17,
+      "after": 17
+    },
+    "hashes": {
+      "index.html": "5f4bba7a0d5be9a58be75cbaa960b81f8ad96b4d40444191c189f949dcf04ba7",
+      "dist/engine.js": "5981d5a15c0845c647c52436971f6a6854903b64142256af9dfe7c3578502396"
+    }
+  },
+  "test_preservation": {
+    "before": 3385,
+    "after": 3387,
+    "added": [
+      "[선발 실점 교체 11-23] 실책 실점으로 교체하며 자책 재판정만 바꿔도 실제 진행·투수·주 난수는 같다",
+      "[선발 실점 교체 11-23] 지시 OFF 실제 정상 경기의 모든 경기·투수 상태와 주 난수는 기존 ER 판단과 같다"
+    ],
+    "missingTestNames": [],
+    "missingHelperFunctions": []
+  },
+  "receipts": {
+    "focused_node24": "6/6 PASS",
+    "phase_node24": "2/2 PASS",
+    "original_posting_and_migrations": "5/5 PASS",
+    "units_node24": {
+      "pass": 154,
+      "fail": 0,
+      "skip": 0
+    },
+    "strict": {
+      "seed": 19,
+      "team": 6,
+      "end": "2029-01-01",
+      "seconds": 636,
+      "exit": 0,
+      "runs": 1
+    },
+    "focused_node20": "6/6 PASS"
+  }
+}
