@@ -21,11 +21,13 @@ function calendarCard(){
     ${la&&la.days?`<p class="small muted">지난 진행 ${la.days}일${la.w+la.l&&!hid?` · ${la.w}승 ${la.l}패`:''}${G.stops.length?' · 중요한 소식이 와서 멈췄습니다':''}</p>`:'<p class="small muted">오른쪽 위 계속 버튼을 누르면 다음 일정까지 시간이 흐릅니다.</p>'}
   </section>`;
 }
+/* Team errors from a stored box side: batting rows plus pitchers not already in the batting rows (cafe review 11-22: a pitcher's error was listed but the board showed E 0) */
+function boxTeamE(sd){ if(!sd)return 0; const seen=new Set(); let n=0; for(const b of sd.bat||[]){ seen.add(b.id); n+=b.e||0; } for(const q of sd.pit||[])if(!seen.has(q.id))n+=q.e||0; return n; }
 function lineScore(g,upto,cur){ // cur: 진행 중인 반 이닝 {half,r,h}
   const n=Math.max(9,g.line.a.length,g.line.h.length); const cols=[...Array(n).keys()];
   const cell=(k,i)=>{ const half=i*2+(k==='h'?1:0); if(cur&&half===cur.half)return `<b>${cur.r}</b>`; if(upto!=null&&half>=upto)return '·'; const v=g.line[k][i]; return v==null?'':v; };
   const tot=(k)=>{ if(upto==null)return [k==='h'?g.hs:g.as, sum(g.hits[k])]; let r=0,h=0; for(let i=0;i<n;i++){ const half=i*2+(k==='h'?1:0); if(half<upto){ const v=g.line[k][i]; if(typeof v==='number')r+=v; h+=g.hits[k][i]||0; } else if(cur&&half===cur.half){ r+=cur.r; h+=cur.h; } } return [r,h]; };
-  const showE=upto==null&&g.box&&g.box.h&&g.box.h.bat&&g.box.h.bat.some(b=>b.e!=null); const eOf=k=>sum((g.box[k].bat||[]).map(b=>b.e||0)); /* 실책: 그 팀 야수가 범한 수 */
+  const showE=upto==null&&g.box&&g.box.h&&g.box.h.bat&&g.box.h.bat.some(b=>b.e!=null); const eOf=k=>boxTeamE(g.box[k]); /* 실책: 그 팀 야수·투수가 범한 수 */
   const row=(k,tid)=>{ const [r,h]=tot(k); return `<tr class="${tid===G.user?'me':''}"><td>${tshort(tid)}</td>${cols.map(i=>`<td>${cell(k,i)}</td>`).join('')}<td class="key">${r}</td><td>${h}</td>${showE?`<td>${eOf(k)}</td>`:''}</tr>`; };
   return `<div class="tw"><table class="ls"><thead><tr><th></th>${cols.map(i=>`<th>${i+1}</th>`).join('')}<th class="key">R</th><th>H</th>${showE?'<th title="실책">E</th>':''}</tr></thead><tbody>${row('a',g.away)}${row('h',g.home)}</tbody></table></div>`;
 }
