@@ -22,7 +22,15 @@ function personalAdvice(p,kind){const lv=G.personal?.study||0;if(!lv||p.team!==G
  return lines;}
 function contactRecord(key){const S=personalState();return S.contacts[key]||(S.contacts[key]={bond:30,history:[],talk:{}});}
 function personalOwnerContact(tid=G.user){const person=bossOf(tid).own.id,S=personalState(),key='own:'+tid,old=S.contacts[key];if(old&&(!old.person||old.person===person)){old.person=person;return old;}if(old?.person)S.contacts['own-person:'+old.person]=old;const C=S.contacts['own-person:'+person]||{bond:30,history:[],talk:{}};C.person=person;S.contacts[key]=C;return C;}
-function personalGMContact(tid){if(!team(tid)||tid===G.user)return null;const g=gmOf(tid);if(!g)return null;const S=personalState(),key='gm:'+tid,old=S.contacts[key];if(old&&(!old.person||old.person===g.id)){old.person=g.id;return old;}if(old?.person)S.contacts['gm-person:'+old.person]=old;const C=S.contacts['gm-person:'+g.id]||{bond:30,history:[],talk:{}};C.person=g.id;S.contacts[key]=C;return C;}
+/* JSON separates contact aliases. Rebind the newest observed record, never the largest bond. */
+function personalGMContactSync(person){const S=G.personal;if(!S)return null;const C=S.contacts=S.contacts||{},pk='gm-person:'+person,live=(G.teams||[]).find(t=>t.gm&&String(t.gm.id)===String(person));
+  const keys=[...(live?['gm:'+live.id]:[]),pk,...Object.keys(C).filter(k=>k.startsWith('gm:'))],seen=new Set(),rows=[];
+  for(const k of keys){const v=C[k];if(!v||seen.has(v)||(k!==pk&&String(v.person)!==String(person)))continue;seen.add(v);rows.push(v);}
+  const last=v=>Math.max(plContactLast(v),v.meal??-1e9,v.call??-1e9),count=v=>(v.history||[]).length+(v.networkTalk||[]).length+Object.keys(v.talk||{}).length;
+  rows.sort((a,b)=>last(b)-last(a)||count(b)-count(a));const v=rows[0];if(!v)return null;v.person=person;for(const k of Object.keys(C))if(k===pk||k.startsWith('gm:')&&String(C[k]?.person)===String(person))C[k]=v;C[pk]=v;return v;
+}
+function personalGMContactsMigrate(){const C=G.personal?.contacts;if(!C)return;const ids=new Set();for(const [k,v]of Object.entries(C))if(k.startsWith('gm-person:'))ids.add(String(v?.person??k.slice(10)));else if(k.startsWith('gm:')&&v?.person!=null)ids.add(String(v.person));for(const id of ids)personalGMContactSync(id);}
+function personalGMContact(tid){if(!team(tid)||tid===G.user)return null;const g=gmOf(tid);if(!g)return null;const S=personalState(),key='gm:'+tid,old=S.contacts[key];if(old&&old.person==null)old.person=g.id;if(old?.person!=null)personalGMContactSync(old.person);const C=personalGMContactSync(g.id)||{bond:30,history:[],talk:{}};C.person=g.id;S.contacts[key]=C;S.contacts['gm-person:'+g.id]=C;return C;}
 /* 출장(해외 견학) 중이면 그 안내, 아니면 '': 사람을 만나는 활동(식사·단장 면담)이 함께 쉰다(검수 154) */
 function personalAway(){const S=G.personal;return S&&S.trip&&G.day<S.trip.to?`${S.trip.l} 출장 중입니다(${dmd(S.trip.to)} 귀국).`:'';}
 /* 화면용 단장 친밀도: 단장이 바뀌었으면 새 단장 기록(처음이면 30). 기록을 만들거나 옮기지 않는다(검수 155) */
@@ -71,7 +79,7 @@ function plHeatMonth(S){ const h=S.heat||0; if(h<=0)return; if(!G.unemp&&h>=6&&R
    한 사람이 별칭 키(gm:구단·gm-person:ID)로 두 번 있어도 한 번만 식는다 */
 const PL_GRACE=60, PL_RAMP=90, PL_DECAY=.06;
 function personalTripSpans(S){ const L=[...(S?.trips||[]),...(S?.trip?[S.trip]:[])]; for(const x of S?.history||[])if(Number.isFinite(x.day)&&String(x.text||'').includes('프런트 견학:'))L.push({from:x.day,to:x.day+14}); const M=new Map();for(const t of L){const from=t.from??t.to-14,to=t.to;if(Number.isFinite(from)&&Number.isFinite(to)&&to>from)M.set(from+':'+to,{from,to});}return [...M.values()].sort((a,b)=>a.from-b.from||a.to-b.to); }
-function personalMigrate(){const S=G&&G.personal;if(S)S.trips=personalTripSpans(S);try{gmContactMigrate();gmInvMigrate();}catch(e){}return S;}
+function personalMigrate(){const S=G&&G.personal;if(S){S.trips=personalTripSpans(S);personalGMContactsMigrate();}try{gmContactMigrate();gmInvMigrate();}catch(e){}return S;}
 function plDutyDays(a,b,mine=true){ if(!(b>a))return 0; const L=[];for(let y=dobj(a).y;y<=dobj(b).y;y++)L.push({from:dnum(y,1,25),to:dnum(y,3,5)});if(mine)L.push(...personalTripSpans(G.personal).map(t=>({...t,to:Math.min(t.to,G.day)})));let n=0,end=a;for(const t of L.sort((x,y)=>x.from-y.from)){const s=Math.max(a,t.from,end),e=Math.min(b,t.to);if(e>s){n+=e-s;end=e;}}return n; }
 function plIdle(last,mine=true){ if(!Number.isFinite(last)||G.day-last>3650)return 1e9; return Math.max(0,G.day-last-plDutyDays(last,G.day,mine)); } /* mine=false: AI끼리는 우리 단장 출장을 빼지 않는다 */
 function plContactLast(C){ let d=-1e9; for(const L of [C.history,C.networkTalk,Object.values(C.talk||{})])for(const x of Array.isArray(L)?L:[])if(x&&Number.isFinite(x.day))d=Math.max(d,x.day); if(Number.isFinite(C.seen))d=Math.max(d,C.seen); return d; }
