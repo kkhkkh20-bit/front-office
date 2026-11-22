@@ -11184,6 +11184,17 @@ T('[카페 검수 11-22 #1] 투수 실책도 전광판 팀 실책에 들어가�
 T('[카페 검수 11-22 #2] 최근 10경기 OPS는 사구를 출루에 넣는다 [기록표시]',()=>{fresh();const p=Object.values(G.players).find(q=>!q.isP&&q.team===G.user);p.l10=[[34,4,0,3,0,1,1,1]];const f=new Function('p','sum','seasonTotal','bRate','fmt3','G',__fnSrc1122('src/ui/components/24_cards.js','l10Text')+';return l10Text(p);');const t=f(p,sum,seasonTotal,bRate,fmt3,G);ok(t.includes('.352'),'OPS .352 아님: '+t);});
 T('[카페 검수 11-22 #3] 최근 3년 BABIP는 엔진 babipOf와 같다(희생플라이 포함) [기록표시]',()=>{const src=__fnSrc1122('src/ui/players/39_player_sheet.js','recent3');ok(src.includes('babipOf(h)')&&!src.includes('Math.max(1,h.ab-h.so-h.hr)'),'최근 3년 BABIP가 희생플라이를 빼고 따로 계산');ok(Math.abs(babipOf({ab:400,h:100,hr:10,so:80,sf:7})-90/317)<1e-9,'babipOf 기준식');});
 T('[카페 검수 11-22 #4·#5] 대표팀 기록: 사구·희생플라이를 남기고 OPS에 넣으며, 타석 없는 대수비도 출장으로 센다 [대표팀]',()=>{fresh();const T0={st:{}};ntStatAdd(T0,'k1',false,{pa:4,ab:2,h:1,hbp:1,sf:1},{},{tid:1});const S=T0.st.k1;ok(S.hbp===1&&S.sf===1,'사구·희생플라이 버림 '+JSON.stringify(S));const ops=new Function('S',__fnSrc1122('src/ui/league/76b_nt_tour.js','ntOps')+';return ntOps(S);');ok(ops(S)==='1.000','OPS 1.000 아님: '+ops(S));ok(ops({h:1,bb:0,pa:4,ab:2})==='.750','옛 기록(사구 칸 없음) 식이 바뀜');ok(NT_BK.includes('hbp')&&NT_BK.includes('sf'),'통산에 사구·희생플라이 누락');const src=String(ntPlayGame);ok(src.includes('s.order.some(q=>q.id===id)'),'타석 없는 대수비 출장 건너뜀');});
+T('[연승연패 표시 11-22] 경기 기사는 경기 직후 숫자를 제목에 남기고 가을야구에는 정규시즌 흐름을 붙이지 않는다',()=>{
+  fresh();G.day=G.cal.open+10;G.ps=null;G.news=[];G.sea.streak=-13;prInit();const f=G.pr.fan,p=G.pr.press,op=G.teams.find(t=>t.id!==G.user).id;
+  const rec={day:G.day,home:G.user,away:op,hs:1,as:7,res:'패',box:null};ivNewsAfterGame(rec);
+  const loss=G.news[0];ok(loss&&loss.t.startsWith('14연패 · '),'14연패가 기사 제목에 없음');ok(loss.tid===G.user&&!loss.oth,'우리 감독 기사가 상대 구단으로 분류됨');ok(G.pr.fan===f&&G.pr.press===p,'흐름 표시로 여론이 바뀜');
+  const saved=JSON.parse(JSON.stringify(loss));G.sea.streak=1;ok(saved.t===loss.t,'발행 당시 숫자 유실');G.day=G.cal.end+1;G.ps={done:false,round:'semi',res:{}};G.news=[];ivNewsAfterGame(rec);
+  ok(G.news.length===1&&!/연승|연패/.test(G.news[0].t),'가을야구에 정규시즌 흐름 표시');
+});
+T('[연승연패 표시 11-22] 같은 날 두 경기의 기사는 각 경기 직후 5연승과 6연승을 보존한다',()=>{
+  fresh();G.day=G.cal.open+10;G.ps=null;G.news=[];G.sea.streak=4;const op=G.teams.find(t=>t.id!==G.user).id,rec={day:G.day,home:G.user,away:op,hs:7,as:1,res:'승',box:null};
+  prAfterGame({...rec,dh:1});prAfterGame({...rec,dh:2});const titles=G.news.map(n=>n.t);ok(G.sea.streak===6,'더블헤더 흐름 집계 변경');ok(titles.some(t=>t.startsWith('5연승 · '))&&titles.some(t=>t.startsWith('6연승 · ')),'경기별 발행 숫자 불일치 '+titles.join(' / '));
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
