@@ -23,16 +23,11 @@ FC서울 (aging, upset final rank, posting-return pay/retire) · 야구화이팅
 
 ## Current Codex worktree — PR #357
 
-# Status (this worktree only)
-
-Updated: 2026-11-22 Asia/Seoul. Branch codex/strength-posting-link-1121. Base main c5cd0b5cd416c1ec296c08efb952f40de9207795.
-
-- PR #357 remains draft: 21 reported issues (original 13 + college odds/mail links/radar/number collision/batch homonym/card year/join sort/guide save).
-- Production changes are minimal; no module order/schema migration/main R() call count changes. New tcData st.y is optional in v1 share codes. No guesses at lost historical contract facts.
-- Final local: 54/54 focused rules incl 11-09b 4/4; 132/132 real UI assertions; two builds/static 9102 declarations; strict SEED7 TEAM6 through 2027 (102s); independent SEED19 TEAM0 three seasons through 2029 (413s). Engine SHA256 39ca4d8a347dfb046f0a001c7033ce8d464cbe4bb875b2b7090191278cf10b75.
-- Failed GitHub first run investigated. Dedicated season job missing npm ci fixed. Trade reference wrapper + fixture tests corrected without changing game trade rules or common workflow/protection. Latest GitHub run must still be checked after push.
-- Report/evidence: docs/updates/2026-11-22-confirmed-ui-contracts/README.md, preview.html, cafe-replies.md. No cafe posts. Posting reply includes existing post-signing non-FA extension route, verified by real UI.
-- Local QUICK/full check.sh and multi-year all-UI playthrough unrun; related checks and 3-season sim replace no tests in GitHub.
-- No final merge/deploy approval. No main push/merge or production deployment. #354/#356 are separate drafts undergoing latest-main/CI follow-up. Do not touch unrelated PRs or automations.
-
-Latest sync: main 371ce701 (#338/#358). Preserve the repository notes above. For this task the user explicitly requires CI, so do not bypass any current failure merely because it appears in the flaky list. #354/#356 changes are now combined into #357; no main merge/deployment yet.
+Updated 2026-11-22. Worktree /workspace/front-office-strength-posting-link-1121, branch codex/strength-posting-link-1121, synced main371ce701.
+- Scope26 reported defects plus posting deadline #354 and100-pitch management #356 combined; no duplicate main merges. Close old drafts as superseded only after unified CI passes.
+- Report/replies/evidence: docs/updates/2026-11-22-confirmed-ui-contracts/{README.md,cafe-replies.md,preview.html}. No cafe posts.
+- Engine5f12bf164cc8cda87b71f3be3879bbf469142e2d9386cab87e0d7d1664d2ead9. Builds/static9111, pre-push11-09b4/4, main delegation1rule/actualPC+mobile passed. Remaining final related/UI/3-season runs ongoing; not yet passed at this commit.
+- Previous c5 phase engine93a53d through2029 passed434s, independent starter11 and real-game16 passed,147UI+posting2 passed. Do not reuse those results for5f12.
+- Preserve repository notes above. Current user explicitly requires CI/no failure bypass: never skip a new failure merely because listed as flaky. Global workflow/protection unchanged. Fixture/async-settle fixes are in five check tools and preserve decision assertions.
+- Latest HEAD GitHub runs must all pass (16rules, browser-and-sim, finalcheck, relevant workflows). No main push/merge or production deployment authorized in this batch; await final approval per user safety rule.
+- Local QUICK/full check.sh and years-long full UI playthrough unrun; actual related UI/strict season runs and GitHub checks are separate. tools/node_modules symlink/artifacts are not source changes; never stage.

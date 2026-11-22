@@ -1,0 +1,8 @@
+PASS 1366 same-day release refreshes actual map {"before":100,"actual":"47","expected":47}
+PASS 1366 actual second-draft pick carries posting clause {"team":6,"user":6,"sal":200,"yrs":3,"year":2028,"owner":6,"clause":true}
+PASS 1366 our articles opens club news {"tab":"club","sub":"news","text":"팬 게시판마케팅·이벤트응원단장·치어리더우리 구단 기사여론·기자우리 구단 기사전체분석분석 야구일보 이하람 기자 · 1/2창단 드래프트 평가: 광주 블레이즈 9위 전력창단 드래프트를 마친 광주 블레이즈의 전력은 9위로 꼽힙니다. 외국인 선수 영입이 남았습니다.댓글 9ㅇㅇ(223.33) 9위"}
+PASS 1366 no horizontal overflow undefined
+PASS 390 same-day release refreshes actual map {"before":100,"actual":"47","expected":47}
+PASS 390 actual second-draft pick carries posting clause {"team":6,"user":6,"sal":200,"yrs":3,"year":2028,"owner":6,"clause":true}
+PASS 390 no horizontal overflow undefined
+PASS all no browser errors []

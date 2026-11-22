@@ -1,6 +1,6 @@
 # 확정 오류 26건 및 포스팅·투구 관리 통합 검증
 
-최종 동기화 main: `c5cd0b5cd416c1ec296c08efb952f40de9207795` (대졸 의무지명 PR #344 포함). 브랜치 `codex/strength-posting-link-1121`은 최초 `038176f8`에서 만들었으며, 이후 `1dc9920a`, 마지막으로 `c5cd0b5c`를 충돌 없이 합쳐 양쪽 변경과 테스트를 보존했다. 기존 13건과 후속 13건, 총 26건에 포스팅 복귀 기한·100구 관리 수정을 통합했다. main 병합·운영 배포는 수행하지 않았다. GitHub 검사 결과는 PR Checks에서 별도로 확인해야 한다.
+최종 동기화 main: `371ce701677d3a49ced5e4706c63cd5b5c9e273f` (대졸 의무지명 PR #344 포함). 브랜치 `codex/strength-posting-link-1121`은 최초 `038176f8`에서 만들었으며, 이후 `1dc9920a`, `c5cd0b5c` 이후 `371ce701`까지 합쳐 양쪽 변경과 테스트를 보존했다. 최종 충돌 처리는 아래 기록을 따른다. 기존 13건과 후속 13건, 총 26건에 포스팅 복귀 기한·100구 관리 수정을 통합했다. main 병합·운영 배포는 수행하지 않았다. GitHub 검사 결과는 PR Checks에서 별도로 확인해야 한다.
 
 [PC·휴대폰 전후 비교](preview.html)
 
@@ -30,7 +30,7 @@
 
 주요 호출 경로는 `releasePlayer → toFree → mvLog → allStrength`, `sdTake/sdBackDo → termsCarry → mvLog → postMove`, `toFree → wvStart → capPayAs/wvCapAmt → wvDaily → capDeadBonus`, `negBody → foPanel/foRePanel → foRec/foGo`, `rline → carLine → rstat → warPub/warOf`, `dsCmp/pcmpView → pcmpPlayer → archP`, `trimCard/GUARD.relBatch → relCost`다.
 
-새 저장 필드나 로드 마이그레이션은 추가하지 않았다. 기존 `G.mvN`, `postPromiseT`, `G.capDeadF`, FA 원소속 정보와 일시 UI 상태를 사용한다. 과거에 이미 지워진 포스팅 조항이나 잘못 이동한 계약금 부담은 근거 없이 복원하지 않는다. 사진과 목록 합계는 선수의 소속·원본 시즌 기록을 바꾸지 않는다. 계약금이 없는 구저장은 기존 웨이버 회귀에서도 다룬다.
+최초 13건 단계에는 새 저장 필드나 로드 마이그레이션을 추가하지 않았다. 후속 계약의 선택 필드 fre[id].ask는 아래 호환 설명을 따른다. 기존 `G.mvN`, `postPromiseT`, `G.capDeadF`, FA 원소속 정보와 일시 UI 상태를 사용한다. 과거에 이미 지워진 포스팅 조항이나 잘못 이동한 계약금 부담은 근거 없이 복원하지 않는다. 사진과 목록 합계는 선수의 소속·원본 시즌 기록을 바꾸지 않는다. 계약금이 없는 구저장은 기존 웨이버 회귀에서도 다룬다.
 
 수정한 14개 production 파일의 직접 `R()` 호출 수는 main과 같다. 전력 지도 조회·계약 조항 승계·역제안의 난수 불변도 독립 검사한다. 난수 호출의 삭제·추가로 순서를 맞추는 처리는 하지 않았다.
 
@@ -142,3 +142,16 @@ GitHub의 새 HEAD 검사 결과는 PR Checks 및 최종 PR 설명에 기록한�
 추가 공통 CI 준비 문제도 수정했다. 원 지명 보고서 보존 검사는 적용 자격(29세 미만)과 달리 무작위 베테랑을 쓸 수 있어 나이를 22세로 고정했다. 명시적 지명 포기 검사는 앞 지명에서 대졸 의무를 이행한 상태로 만들고 그 상태를 확인한다. 중계 캔버스 크기는 ResizeObserver 반영 뒤 기존 2px 오차 검사를 그대로 수행한다. 게임 소스를 바꾸거나 오차 기준을 늘리지 않았다.
 
 아래 GitHub/최종 통합 기록이 이전 단계 결과보다 우선한다. 운영 저장·카페 게시·main 병합·배포는 수행하지 않았다.
+
+
+## 최종 main 371ce701 동기화 및 GitHub 검증 대상
+
+최종 엔진 SHA256 `5f12bf164cc8cda87b71f3be3879bbf469142e2d9386cab87e0d7d1664d2ead9`. 최신 main의 위임 되돌리기 기능(#338)과 상태 문서(#358)를 포함한다. main의 감독 요청 자동 응답 helper/설명, 소식함 되돌리기 버튼, 패치 노트를 모두 유지했다.
+
+충돌은 네 파일이었다. index.html은 우리 쪽을 고른 뒤 두 빌드를 다시 했다. guideGo의 save 호출과 main의 새 되돌리기 안내를 함께 남겼다. check-logic의 양쪽 새 시나리오를 모두 보존했다. STATUS는 main 문서를 보존하고 이 작업 상태를 별도 절로 남겼다. 공통 함수 중복·닫는 괄호·기존 패치 노트 보존을 확인했다.
+
+이 HEAD로 빌드 2종·정적(9111개 선언), 올리기 직전 11-09b 4/4, main의 감독 요청 위임 기준 1/1과 위임 되돌리기 실제 화면을 통과했다. 위임 화면의 첫 로컬 실행은 Playwright 기본 브라우저 파일이 없어 실패했으며, 설치된 Chromium 경로를 지정해 1366/390 모두 통과했다. 실패를 통과로 계산하지 않는다.
+
+같은 엔진의 실제 UI 147건과 포스팅 기한 UI 2건도 통과했다. 나머지 관련 규칙·3시즌 검사는 실행 중인 상태로 커밋한다. 최종 완료 결과는 이 PR 설명과 같은 HEAD의 GitHub Actions 결과로 기록한다. 진행 중 검사는 통과가 아니다. 이전 단계의 54/132/3시즌 결과를 이 엔진의 결과로 바꿔 쓰지 않는다.
+
+[최종 빌드](followup/main371-build.log) · [정적](followup/main371-static.log) · [필수 4/4](followup/main371-prepush.log) · [겹친 규칙](followup/main371-deleg-rules.log) · [겹친 실제 화면](followup/main371-deleg-ui-final.log)

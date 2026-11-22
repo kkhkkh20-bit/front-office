@@ -1,0 +1,23 @@
+PASS 1366 chart retains selected pair 378,379 [378,379]
+FAIL 1366 comparison renders both selected columns 378,379 ["현역비교"]
+FAIL 1366 archive shows saved stats without invented current ratings {"구단 · 포지션 · 나이":["광주 블레이즈 · 중견수 · 26세"],"현재":["53"],"잠재력":["★★★★★★★★★★"],"평가 확신도":["보통"],"컨택":["43"],"파워":["45"],"선구":["57"],"주력":["56"],"수비":["66"],"2025 1군 성적":["300타석 · 타율 .333 · OPS .844 · 10홈런 · 볼삼비 1.00 · WAR 1.9"],"계약":["3,000만 · 3시즌 뒤 FA"],"병역":["군필"]}
+FAIL 1366 chart retains selected pair 379,378 [378]
+FAIL 1366 comparison renders both selected columns 379,378 ["현역비교"]
+FAIL 1366 archive shows saved stats without invented current ratings {"구단 · 포지션 · 나이":["광주 블레이즈 · 중견수 · 26세"],"현재":["53"],"잠재력":["★★★★★★★★★★"],"평가 확신도":["보통"],"컨택":["43"],"파워":["45"],"선구":["57"],"주력":["56"],"수비":["66"],"2025 1군 성적":["300타석 · 타율 .333 · OPS .844 · 10홈런 · 볼삼비 1.00 · WAR 1.9"],"계약":["3,000만 · 3시즌 뒤 FA"],"병역":["군필"]}
+PASS 1366 chart retains selected pair 378,381 [378,381]
+PASS 1366 comparison renders both selected columns 378,381 ["현역비교","현역대조"]
+FAIL 1366 trim guide describes current and future guarantee undefined
+FAIL 1366 confirmation preserves 24.75억 amount with correct formula {"cost":2475,"body":"결재 요청\n운영팀 · 2/1\n선수 1명 방출\n현역비교(중견수, 26세, 13.75억) · 정산 24.75억\n방출 정산금 합계 24.75억(FA·다년 계약의 남은 보장액 50%)\n정식 로스터 57명 → 56명\n\n방출하면 되돌릴 수 없습니다. 웨이버 공시 기간에 다른 구단이 데려가면 남은 계약을 이어받습니다.\n\n취소\n진행(결재)"}
+PASS 1366 confirmation did not release or change the salary undefined
+PASS 390 chart retains selected pair 378,379 [378,379]
+FAIL 390 comparison renders both selected columns 378,379 ["현역비교"]
+FAIL 390 archive shows saved stats without invented current ratings {"구단 · 포지션 · 나이":["광주 블레이즈 · 중견수 · 26세"],"현재":["53"],"잠재력":["★★★★★★★★★★"],"평가 확신도":["보통"],"컨택":["43"],"파워":["45"],"선구":["57"],"주력":["56"],"수비":["66"],"2025 1군 성적":["300타석 · 타율 .333 · OPS .844 · 10홈런 · 볼삼비 1.00 · WAR 1.9"],"계약":["3,000만 · 3시즌 뒤 FA"],"병역":["군필"]}
+FAIL 390 chart retains selected pair 379,378 [378]
+FAIL 390 comparison renders both selected columns 379,378 ["현역비교"]
+FAIL 390 archive shows saved stats without invented current ratings {"구단 · 포지션 · 나이":["광주 블레이즈 · 중견수 · 26세"],"현재":["53"],"잠재력":["★★★★★★★★★★"],"평가 확신도":["보통"],"컨택":["43"],"파워":["45"],"선구":["57"],"주력":["56"],"수비":["66"],"2025 1군 성적":["300타석 · 타율 .333 · OPS .844 · 10홈런 · 볼삼비 1.00 · WAR 1.9"],"계약":["3,000만 · 3시즌 뒤 FA"],"병역":["군필"]}
+PASS 390 chart retains selected pair 378,381 [378,381]
+PASS 390 comparison renders both selected columns 378,381 ["현역비교","현역대조"]
+FAIL 390 trim guide describes current and future guarantee undefined
+FAIL 390 confirmation preserves 24.75억 amount with correct formula {"cost":2475,"body":"결재 요청\n운영팀 · 2/1\n선수 1명 방출\n현역비교(중견수, 26세, 13.75억) · 정산 24.75억\n방출 정산금 합계 24.75억(FA·다년 계약의 남은 보장액 50%)\n정식 로스터 57명 → 56명\n\n방출하면 되돌릴 수 없습니다. 웨이버 공시 기간에 다른 구단이 데려가면 남은 계약을 이어받습니다.\n\n취소\n진행(결재)"}
+PASS 390 confirmation did not release or change the salary undefined
+PASS all no page errors []
