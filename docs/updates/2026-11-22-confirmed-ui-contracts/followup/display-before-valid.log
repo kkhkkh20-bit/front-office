@@ -1,0 +1,15 @@
+FAIL 1600 GM team names remain one line with legend origins {"target":{"name":"부산 웨이브스"},"rows":[{"name":"서울 코메츠","lines":5,"h":99,"font":14},{"name":"서울 하운즈","lines":5,"h":99,"font":14},{"name":"인천 시걸스","lines":5,"h":99,"font":14},{"name":"수원 스파크스","lines":3,"h":59,"font":14},{"name":"고양 스톰","lines":4,"h":79,"font":14},{"name":"대전 레드폭스","lines":3,"h":59,"font":14},{"name":"대구 썬더스","lines":2,"h":39,"font":14},{"name":"부산 웨이브스","lines":3,"h":59,"font":14},{"name":"창원 앵커스","lines":2,"h":39,"font":14}]}
+PASS 1600 initial low offer is rejected {"sal":560,"msg":"코디 스톤 측: 보장 36만 달러(5.04억) 이상이면 사인하겠다고 합니다. 해외 제안은 없다고 합니다. 국내 다른 구단은 보류권 때문에 접촉할 수 없습니다. 남은 제안 2번."}
+FAIL 1600 repeat low offer remains rejected and agreement stays 5.04억 {"sal":462,"msg":"코디 스톤 측이 재계약에 합의했습니다. 보장 33만 달러(4.62억). "}
+FAIL 1600 payroll forecast retains national-team salary {"before":6020,"after":5640,"id":10}
+FAIL 1600 same salary year keeps 3.1억 across New Year {"id":10,"dec":310,"jan":300}
+FAIL 1600 foreign individual training request appears in integrated list {"id":621,"by":"gm","f":"pow"}
+PASS 1600 no horizontal overflow undefined
+FAIL 390 GM team names remain one line with legend origins {"target":{"name":"부산 웨이브스"},"rows":[{"name":"부산 웨이브스","lines":3,"h":59,"font":14}]}
+PASS 390 initial low offer is rejected {"sal":560,"msg":"코디 스톤 측: 보장 36만 달러(5.04억) 이상이면 사인하겠다고 합니다. 해외 제안은 없다고 합니다. 국내 다른 구단은 보류권 때문에 접촉할 수 없습니다. 남은 제안 2번."}
+FAIL 390 repeat low offer remains rejected and agreement stays 5.04억 {"sal":462,"msg":"코디 스톤 측이 재계약에 합의했습니다. 보장 33만 달러(4.62억). "}
+FAIL 390 payroll forecast retains national-team salary {"before":6020,"after":5640,"id":10}
+FAIL 390 same salary year keeps 3.1억 across New Year {"id":10,"dec":310,"jan":300}
+FAIL 390 foreign individual training request appears in integrated list {"id":621,"by":"gm","f":"pow"}
+PASS 390 no horizontal overflow undefined
+PASS all no page errors []

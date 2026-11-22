@@ -1,0 +1,228 @@
+{
+  "rows": [
+    {
+      "width": 1366,
+      "name": "generated training mail has explicit player ID",
+      "ok": false,
+      "data": {
+        "id": 349,
+        "mid": "m4",
+        "marked": false
+      }
+    },
+    {
+      "width": 1366,
+      "name": "homonym name links to exact player in inbox",
+      "ok": false
+    },
+    {
+      "width": 1366,
+      "name": "old mail with explicit action recovers name link",
+      "ok": false
+    },
+    {
+      "width": 1366,
+      "name": "render does not mutate old saved mail and plain homonyms remain unlinked",
+      "ok": true
+    },
+    {
+      "width": 1366,
+      "name": "all six radar labels and values fit viewport",
+      "ok": false,
+      "data": {
+        "clipped": [
+          "구위",
+          "스태미나",
+          "54"
+        ],
+        "labels": [
+          "구위",
+          "58",
+          "제구",
+          "55",
+          "스태미나",
+          "47",
+          "무브먼트",
+          "54",
+          "구속",
+          "77",
+          "결정구",
+          "69"
+        ],
+        "polygons": [
+          "130.0,22.0 216.6,72.0 216.6,172.0 130.0,222.0 43.4,172.0 43.4,72.0",
+          "130.0,42.0 199.3,82.0 199.3,162.0 130.0,202.0 60.7,162.0 60.7,82.0",
+          "130.0,62.0 182.0,92.0 182.0,152.0 130.0,182.0 78.0,152.0 78.0,92.0",
+          "130.0,82.0 164.6,102.0 164.6,142.0 130.0,162.0 95.4,142.0 95.4,102.0",
+          "130.0,102.0 147.3,112.0 147.3,132.0 130.0,142.0 112.7,132.0 112.7,112.0",
+          "130.0,59.0 184.6,90.5 184.6,153.5 130.0,185.0 75.4,153.5 75.4,90.5",
+          "130.0,57.6 182.4,91.8 176.6,148.9 130.0,180.8 63.0,160.7 70.2,87.5",
+          "130.0,64.4 177.7,94.5 170.9,145.6 130.0,175.9 63.0,160.7 70.2,87.5"
+        ]
+      }
+    },
+    {
+      "width": 1366,
+      "name": "batch conversion keeps unsuccessful homonym selected",
+      "ok": false,
+      "data": {
+        "a": 349,
+        "b": 350,
+        "ays": true,
+        "sel": []
+      }
+    },
+    {
+      "width": 1366,
+      "name": "share card distinguishes previous-season record",
+      "ok": false,
+      "data": {
+        "year": 2026,
+        "st": {
+          "w": 79,
+          "l": 64,
+          "t": 1,
+          "rk": 7
+        }
+      }
+    },
+    {
+      "width": 1366,
+      "name": "just-signed player is first in recent-arrivals sort",
+      "ok": false,
+      "data": {
+        "id": 349,
+        "first": "350"
+      }
+    },
+    {
+      "width": 1366,
+      "name": "review completion requests saving the changed flag",
+      "ok": false,
+      "data": {
+        "n": 0,
+        "flag": true
+      }
+    },
+    {
+      "width": 1366,
+      "name": "no horizontal overflow",
+      "ok": true
+    },
+    {
+      "width": 390,
+      "name": "generated training mail has explicit player ID",
+      "ok": false,
+      "data": {
+        "id": 349,
+        "mid": "m4",
+        "marked": false
+      }
+    },
+    {
+      "width": 390,
+      "name": "homonym name links to exact player in inbox",
+      "ok": false
+    },
+    {
+      "width": 390,
+      "name": "old mail with explicit action recovers name link",
+      "ok": false
+    },
+    {
+      "width": 390,
+      "name": "render does not mutate old saved mail and plain homonyms remain unlinked",
+      "ok": true
+    },
+    {
+      "width": 390,
+      "name": "all six radar labels and values fit viewport",
+      "ok": false,
+      "data": {
+        "clipped": [
+          "구위",
+          "54"
+        ],
+        "labels": [
+          "구위",
+          "58",
+          "제구",
+          "55",
+          "스태미나",
+          "47",
+          "무브먼트",
+          "54",
+          "구속",
+          "77",
+          "결정구",
+          "69"
+        ],
+        "polygons": [
+          "130.0,22.0 216.6,72.0 216.6,172.0 130.0,222.0 43.4,172.0 43.4,72.0",
+          "130.0,42.0 199.3,82.0 199.3,162.0 130.0,202.0 60.7,162.0 60.7,82.0",
+          "130.0,62.0 182.0,92.0 182.0,152.0 130.0,182.0 78.0,152.0 78.0,92.0",
+          "130.0,82.0 164.6,102.0 164.6,142.0 130.0,162.0 95.4,142.0 95.4,102.0",
+          "130.0,102.0 147.3,112.0 147.3,132.0 130.0,142.0 112.7,132.0 112.7,112.0",
+          "130.0,59.0 184.6,90.5 184.6,153.5 130.0,185.0 75.4,153.5 75.4,90.5",
+          "130.0,57.6 182.4,91.8 176.6,148.9 130.0,180.8 63.0,160.7 70.2,87.5",
+          "130.0,64.4 177.7,94.5 170.9,145.6 130.0,175.9 63.0,160.7 70.2,87.5"
+        ]
+      }
+    },
+    {
+      "width": 390,
+      "name": "batch conversion keeps unsuccessful homonym selected",
+      "ok": false,
+      "data": {
+        "a": 349,
+        "b": 350,
+        "ays": true,
+        "sel": []
+      }
+    },
+    {
+      "width": 390,
+      "name": "share card distinguishes previous-season record",
+      "ok": false,
+      "data": {
+        "year": 2026,
+        "st": {
+          "w": 79,
+          "l": 64,
+          "t": 1,
+          "rk": 7
+        }
+      }
+    },
+    {
+      "width": 390,
+      "name": "just-signed player is first in recent-arrivals sort",
+      "ok": false,
+      "data": {
+        "id": 349,
+        "first": "350"
+      }
+    },
+    {
+      "width": 390,
+      "name": "review completion requests saving the changed flag",
+      "ok": false,
+      "data": {
+        "n": 0,
+        "flag": true
+      }
+    },
+    {
+      "width": 390,
+      "name": "no horizontal overflow",
+      "ok": true
+    },
+    {
+      "width": "all",
+      "name": "no page errors",
+      "ok": true,
+      "data": []
+    }
+  ],
+  "errors": []
+}

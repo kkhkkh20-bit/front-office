@@ -2,7 +2,7 @@
    서버 없이: 카드를 이미지(PNG)로 저장하고, 공유 코드(압축 문자열)를 복사한다. 다른 사람은 코드를 붙여 넣어 같은 카드를 본다.
    카드에는 화면에 이미 보이는 정보만 담는다(숨은 능력·잠재력 원값은 넣지 않는다: 능력은 화면 표시 수치) */
 function tcData(){ const t=team(G.user); if(!t)return null; const y=G.year; const P=tpal(t);
-  const st=(()=>{ try{ const {order}=standOrder(); const i=order.findIndex(o=>o.tid===G.user); const o=order[i]; return o?{w:o.w,l:o.l,t:o.t||0,rk:i+1}:null; }catch(e){ return null; } })();
+  const st=(()=>{ try{ const {order,live,y:recordYear}=standOrder(); const i=order.findIndex(o=>o.tid===G.user); const o=order[i]; return o?{y:recordYear,w:o.w,l:o.l,t:o.t||0,rk:live?stRank(order,G.user):i+1}:null; }catch(e){ return null; } })();
   const champs=(G.history||[]).filter(h=>h.champ===G.user).map(h=>h.y);
   let gm=null; try{ const a=legPeople().find(x=>x.k===legMeK()); gm={n:legMeName(),s:a?a.s:1,c:a?a.c:0,w:a?a.w:0,l:a?a.l:0}; }catch(e){ gm={n:legMeName(),s:1,c:0,w:0,l:0}; }
   const d=depth(G.user); const posOf={}; for(const k in d.ln)posOf[d.ln[k].id]=k; const order=orderList(d.start,G.user);
@@ -16,7 +16,7 @@ function tcData(){ const t=team(G.user); if(!t)return null; const y=G.year; cons
 const tcGmTxt=g=>`단장${g.n&&g.n!=='단장'?' '+g.n:''} · ${g.s}시즌째`; /* 통산 승패는 시즌이 끝나야 갱신되므로 시즌 수만 */
 function tcEncode(d){ return 'FT1:'+LZString.compressToEncodedURIComponent(JSON.stringify(d)); }
 function tcDecode(s){ try{ s=String(s||'').trim(); if(!s.startsWith('FT1:'))return null; const d=JSON.parse(LZString.decompressFromEncodedURIComponent(s.slice(4))); return d&&d.v===1&&d.nick?d:null; }catch(e){ return null; } }
-function tcCardHtml(d){ const P=d.pal||['#334','#ddd','#223','#889']; const rec=d.st?`${d.st.w}승 ${d.st.l}패${d.st.t?` ${d.st.t}무`:''} · ${d.st.rk}위`:'';
+function tcCardHtml(d){ const P=d.pal||['#334','#ddd','#223','#889']; const rec=d.st?`${d.st.y!=null&&d.st.y!==d.y?d.st.y+'년 성적 · ':''}${d.st.w}승 ${d.st.l}패${d.st.t?` ${d.st.t}무`:''} · ${d.st.rk}위`:'';
   const row=(a,b,c,e)=>`<div class="tcd-r"><span class="tcd-p">${esc(a)}</span><b>${esc(b)}</b>${c!=null?`<em>${c}</em>`:''}<i>${esc(e||'')}</i></div>`;
   const mine=d.tid===G?.user&&d.nick===team(G.user)?.nick;
   return `<div class="tcd" style="--c1:${P[0]};--c2:${P[1]};--c3:${P[2]}"><header class="tcd-h">${mine?badge(d.tid,56):`<span class="tcd-em">${esc((d.code||d.nick).slice(0,3))}</span>`}<div><span class="tcd-y">${d.y} 시즌 · 프런트야구</span><h2>${esc(tfull(d))}</h2><span class="tcd-rec">${esc(rec)}${d.stad?` · ${esc(d.stad)}`:''}</span></div></header>
@@ -38,7 +38,7 @@ async function tcPng(d){ const W=1080,H=1350, c=document.createElement('canvas')
   } }catch(e){} /* Reuse the screen badge, contain uploads, and retain the built-in fallback. */
   x.fillStyle='rgba(255,255,255,.85)'; x.font=`600 30px ${F}`; x.fillText(`${d.y} 시즌 · 프런트야구`,240,100);
   x.fillStyle='#fff'; { const nm=`${tfull(d)}`, maxW=W-240-50; let fs=72; x.font=`800 ${fs}px ${F}`; while(fs>34&&x.measureText(nm).width>maxW){ fs-=2; x.font=`800 ${fs}px ${F}`; } x.fillText(nm,240,175,maxW); } /* 14자 구단 이름이 1080px 밖으로 잘리던 문제(외부 검토 11-20): 글자 크기를 줄여 오른쪽 여백 안에 맞춘다 */
-  x.font=`500 32px ${F}`; x.fillStyle='rgba(255,255,255,.9)'; x.fillText(d.st?`${d.st.w}승 ${d.st.l}패${d.st.t?` ${d.st.t}무`:''} · ${d.st.rk}위`:'',240,225);
+  x.font=`500 32px ${F}`; x.fillStyle='rgba(255,255,255,.9)'; x.fillText(d.st?`${d.st.y!=null&&d.st.y!==d.y?d.st.y+'년 성적 · ':''}${d.st.w}승 ${d.st.l}패${d.st.t?` ${d.st.t}무`:''} · ${d.st.rk}위`:'',240,225);
   let yy=290; x.font=`500 30px ${F}`; for(const s of [tcGmTxt(d.gm),`우승 ${d.champs.length}회${d.champs.length?` (${d.champs.slice(-4).join(', ')})`:''}`,d.star?`올해의 스타 ${d.star.n} ${d.star.pos} · WAR ${d.star.w}`:'']){ if(!s)continue; x.fillText(s,60,yy); yy+=44; }
   const col=(t,L,x0,y0)=>{ x.fillStyle='#fff'; x.font=`800 34px ${F}`; x.fillText(t,x0,y0); let y1=y0+16; x.font=`500 28px ${F}`;
     for(const r of L){ y1+=52; x.fillStyle='rgba(255,255,255,.07)'; x.fillRect(x0-8,y1-36,470,46); x.fillStyle='rgba(255,255,255,.65)'; x.fillText(r[0],x0,y1); x.fillStyle='#fff'; let name=String(r[1]??''); const maxName=274; if(x.measureText(name).width>maxName){ while(name&&x.measureText(name+'…').width>maxName)name=name.slice(0,-1); name+='…'; } x.fillText(name,x0+120,y1); if(r[2]!=null){ x.fillStyle='#ffd166'; x.fillText(String(r[2]),x0+410,y1); } }
