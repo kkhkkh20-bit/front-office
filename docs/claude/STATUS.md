@@ -22,3 +22,7 @@ FC서울 (aging, upset final rank, posting-return pay/retire) · 야구화이팅
 
 ## Remove list search 11-22
 - Branch codex/remove-list-search-1122, main371. Owner explicitly removes name/keyword search from ordinary game lists. UI8sources +index only; engine/core/modules unchanged (SHA2a3f0318a3658add2ba672397d871fe9f74122e133aae55a73dbbc7be00a7bcd). Before failures observed; actualPC/mobile46 passed, builds2/static/11-09b4passed. Keeps filters, editing, network direct-page shortcut. Operator admin lookup outscope. No longsim/QUICK/full local; no merge/deploy or failurewaiver. Report docs/updates/2026-11-22-remove-list-search.
+
+## FA grade explanation follow-up (11-22)
+- UI-only branch codex/fa-grade-reason-1122, base371ce701: short first/repeat FA chip with saved-rank tooltip; no grade rule changes. Specific screenshot save unavailable, so player's B not independently confirmed.
+- Local evidence /workspace/work/fa-grade-reason-1122; focused browser/build/static/migration, engine byte identical. See docs/updates/2026-11-22-fa-grade-reason/README.md. CI pending; no merge/deploy.
