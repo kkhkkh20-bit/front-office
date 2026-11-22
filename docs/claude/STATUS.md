@@ -19,3 +19,6 @@ FC서울 (aging, upset final rank, posting-return pay/retire) · 야구화이팅
 
 ## Notes
 - `git fetch origin` (all refs) is slow; fetch branches by name. Worktrees need `tools/node_modules` symlink for build.
+
+## Remove list search 11-22
+- Branch codex/remove-list-search-1122, main371. Owner explicitly removes name/keyword search from ordinary game lists. UI8sources +index only; engine/core/modules unchanged (SHA2a3f0318a3658add2ba672397d871fe9f74122e133aae55a73dbbc7be00a7bcd). Before failures observed; actualPC/mobile46 passed, builds2/static/11-09b4passed. Keeps filters, editing, network direct-page shortcut. Operator admin lookup outscope. No longsim/QUICK/full local; no merge/deploy or failurewaiver. Report docs/updates/2026-11-22-remove-list-search.
