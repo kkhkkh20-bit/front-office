@@ -20,6 +20,8 @@ test('explicit profiles select only their own checks and shared assets require b
  assert.equal(classify([entry('src/ui/assets/77_assets_ui.js')],{...opt,requiredPresent:{fa:true,settings:false}}).mode,'full');
  assert.equal(classify([entry(ui)],{...opt,requiredPresent:{fa:true,settings:false}}).mode,'ui');
  assert.equal(classify([entry('src/ui/actions/unreviewed.js')],opt).mode,'full');
+ assert.equal(classify([entry('src/ui/actions/40_actions.js'),entry('tools/check-touch.cjs'),entry('tools/check-review-1117e.cjs')],opt).profile,'settings');
+ assert.equal(classify([entry('src/ui/actions/40_actions.js'),entry('tools/check-unreviewed.cjs')],opt).mode,'full');
 });
 test('settings profile independently requires successful season/save validation',()=>{
  const row={scope:'success',mode:'ui',profile:'settings',rules:'skipped',browser:'success',season:'success'};
