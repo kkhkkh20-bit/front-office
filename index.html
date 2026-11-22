@@ -52800,7 +52800,7 @@ const GP_PART={hair:{l:'머리',m:['short','short2','short3','crop','crop-fade',
 function gpPartList(k,g){ const P=GP_PART[k]; return (g.female&&P.f)?P.f:P.m; }
 function gpSync(){ const g=UI.gp=UI.gp||gpDefault(); const n=document.getElementById('gp-name'), a=null; if(n)g.name=n.value.trim().slice(0,10); return g; }
 /* Keep the edit draft current when scrolling or background work redraws the form. */
-if(typeof document!=='undefined')document.addEventListener('input',e=>{if(e.target.id==='gp-name'&&UI.gp)gpSync();});
+if(typeof document!=='undefined')document.addEventListener('input',e=>{if(e.target.id==='gp-name'&&UI.gp){UI.gp.name=e.target.value.trim().slice(0,10);const n=document.getElementById('gp-name');if(n&&n!==e.target)n.value=UI.gp.name;}});
 function gpForm(go,goL){ const g=UI.gp=UI.gp||gpDefault(); const av={persona:'staff',pid:g.face,age:g.age,female:g.female,name:g.name,mod:g.mod||null,img:g.img||null}; const M=g.mod||{};
   void M; const ph=gp7Seeds(g); if(!g.img&&!/^p[78]:/.test(g.face||'')&&ph.length){ g.face=ph[0]; av.pid=g.face; } /* 얼굴은 내 사진 또는 사진 얼굴만(그림 얼굴·부위 꾸미기 없음, 사용자 결정 11-07) */
   return `<div class="gpf"><div class="gpf-face">${avImg(av,true)}<div class="row gp-up"><label class="btn small">내 사진 넣기<input type="file" accept="image/*" data-gpimg hidden></label>${g.img?'<button class="btn small" data-a="gpImgDel">사진 지우기</button>':''}</div></div><div class="gpf-in">
