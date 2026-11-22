@@ -26,3 +26,9 @@ Packaging includes the existing `assets/v2_1/stadiums/city_night.webp`: 291,598 
 No broad whole-CI or long-season simulation, remote push, ready transition, merge or deployment is claimed. The parent owns shared baseline CI repairs and final review. Original historical evidence remains under the original PR353 documentation directory and is not presented as current-main verification.
 
 Independent scope review by the audit agent confirmed both main and original PR353 ancestry, exactly the original five UI/CSS runtime files (61 additions/13 deletions), no engine/core/modules diff, and no additional gameplay RNG or money handling. Current product/check hashes remained unchanged across all runs (`source-hashes.json`). The locally reviewed source merge is `155bd872ea70138bc055922a234019507bdca946`; the final documentation commit changes no product or checker bytes.
+
+## Required release note and shared baseline repairs
+
+After source review, one concise new in-game patch entry was added for the approved postseason main and regular-title photo/congratulations, explicitly distinguishing Korean Series victory and confirming no extra payout. The real `patchCard` render check passed and all 472 existing main entries remain exactly unchanged. HTML was rebuilt and syntax/static checks rerun; the 57/55 feature scenarios are not redundantly rerun for this note-only addition. The original runtime implementation is otherwise unchanged.
+
+Shared test-only commit `4319290ec23370492745434b532d27526127aba1` is normally merged as a distinct dependency. Its four other script checks and 154 unit checks have passed according to the parent's receipts; its original/repaired gameplay browser probes are still running at this handoff and are not claimed passed. Full common CI is pending. No remote push, ready transition, PR merge or deployment was performed here.
