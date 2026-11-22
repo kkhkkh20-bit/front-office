@@ -23,3 +23,5 @@ Production remains main `87a5c2ab` (#366; release receipt verified). No combined
 - Each deployed new feature/UI improvement must be in src/ui/media/75_patch_notes.js in the same release. Pending Google configuration and rejected previews must not be advertised as live.
 
 Root report: docs/updates/2026-11-22-release-integration/README.md.
+
+Historical Claude carry-over: manager requests must become non-delegatable (TODO outside this18-PR release); full original notes preserved in docs/claude/CARRYOVER-2026-11-22.md. No cafe posting authorized.
