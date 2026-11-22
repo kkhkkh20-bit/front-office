@@ -75,13 +75,12 @@ const ONLY=(process.env.ONLY||'').split(',').filter(Boolean), on=k=>!ONLY.length
       kvOk=true; await p.click('.ul-svdel [data-a="ulSvDel"]'); await p.waitForFunction(()=>!UL.busy&&!uld().svDel);
       const c=await p.evaluate(()=>({msg:UL.msg,pend:uld().svDel,box:!!document.querySelector('.ul-svdel')})); assert.equal(v1,1,'다시 지우기에서 이미 지운 새 서버는 건너뜀'); assert.equal(kv,2); assert.match(c.msg,/^서버 기록을 지웠습니다/); assert.equal(c.box,false); });
 
-    await T(7,'일괄 수정: 찾기 입력 직후 버튼 한 번 클릭',async p=>{ await cosmOpen(p); const n0=await p.evaluate(()=>cosmList(UI.cosm.sc,'').length);
-      await p.fill('#sheet input[data-cosm="q"]','김'); await p.click('#sheet [data-a="cosmIo"]');
-      const r=await p.evaluate(()=>({io:!!UI.cosm.io,q:UI.cosm.q,box:!!document.querySelector('#sheet .cosm-io'),rows:document.querySelectorAll('#sheet .cosm-nm').length,qv:document.querySelector('#sheet input[data-cosm="q"]').value}));
-      assert.ok(r.io&&r.box,'첫 클릭이 먹지 않음 '+JSON.stringify(r)); assert.equal(r.q,'김'); assert.equal(r.qv,'김');
-      /* 입력을 멈추면(쉼) 거르고, 찾기 칸 초점은 그대로 */ await p.click('#sheet input[data-cosm="q"]'); await p.keyboard.press('End'); await p.keyboard.press('Backspace'); await p.waitForTimeout(600);
-      const s=await p.evaluate(()=>({q:UI.cosm.q,foc:document.activeElement&&document.activeElement.dataset.cosm})); assert.equal(s.q,''); assert.equal(s.foc,'q','다시 그린 뒤 찾기 칸 초점');
-      assert.equal(await p.evaluate(()=>cosmList(UI.cosm.sc,UI.cosm.q).length),n0); });
+    await T(7,'일괄 수정: 묶음·이름 편집 뒤 CSV 단추와 초점 유지',async p=>{ await cosmOpen(p);const sc=await p.evaluate(()=>UI.cosm.sc),n0=await p.evaluate(()=>cosmList(UI.cosm.sc,'').length);assert.equal(await p.locator('#sheet [data-cosm="q"]').count(),0,'Removed name search must not return');
+      const input=p.locator('#sheet .cosm-nm').first(),id=await input.getAttribute('data-id'),original=await input.inputValue();await input.fill('편집중초안');await p.click('#sheet [data-a="cosmIo"]');
+      const r=await p.evaluate(id=>({io:!!UI.cosm.io,box:!!document.querySelector('#sheet .cosm-io'),draft:UI.cosm.d[id],saved:G.players[id].name}),id);assert.ok(r.io&&r.box,'First CSV-panel click was lost '+JSON.stringify(r));assert.equal(r.draft,'편집중초안');assert.equal(r.saved,original,'Draft was applied without saving');
+      await p.focus('#sheet .cosm-nm[data-id="'+id+'"]');await p.keyboard.press('End');await p.keyboard.press('Backspace');await p.evaluate(()=>renderSheet());const focus=await p.evaluate(()=>({id:document.activeElement?.dataset.id,value:document.activeElement?.value}));assert.equal(focus.id,id,'Name input focus lost after redraw');assert.equal(focus.value,'편집중초');
+      await p.selectOption('#sheet select[data-cosm="sc"]','all');await p.focus('#sheet select[data-cosm="sc"]');await p.evaluate(()=>renderSheet());assert.equal(await p.evaluate(()=>document.activeElement?.dataset.cosm),'sc','Scope filter focus lost after redraw');assert.equal(await p.evaluate(()=>cosmList(UI.cosm.sc,UI.cosm.q).length),await p.evaluate(()=>Object.values(G.players).filter(q=>!q.persona).length));
+      await p.selectOption('#sheet select[data-cosm="sc"]',sc);assert.equal(await p.evaluate(()=>cosmList(UI.cosm.sc,UI.cosm.q).length),n0);assert.equal(await p.locator('#sheet .cosm-nm[data-id="'+id+'"]').inputValue(),'편집중초'); });
 
     await T(8,'일괄 수정: 파일 불러오기를 키보드로',async p=>{ await cosmOpen(p); await p.click('#sheet [data-a="cosmIo"]'); await p.focus('#sheet .cosm-txt'); await p.keyboard.press('Tab');
       const a=await p.evaluate(()=>{ const e=document.activeElement; return {a:e&&e.dataset.a,t:e&&e.textContent}; }); assert.equal(a.a,'cosmFile','글 칸 다음 Tab이 파일 불러오기가 아님 '+JSON.stringify(a));

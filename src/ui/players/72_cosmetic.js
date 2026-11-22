@@ -61,13 +61,13 @@ function cosmList(sc,q){ const P=Object.values(G.players).filter(p=>!p.persona);
   else { const tid=+String(sc).slice(2); L=P.filter(p=>p.team===tid); }
   const grp=p=>p.isP?0:p.pos==='C'?1:['1B','2B','3B','SS'].includes(p.pos)?2:3;
   L.sort((a,b)=>sc==='all'||sc==='arch'?String(a.name).localeCompare(String(b.name),'ko'):grp(a)-grp(b)||String(a.name).localeCompare(String(b.name),'ko'));
-  const s=String(q||'').trim(); return s?L.filter(p=>String(p.name).includes(s)||String(p.id)===s):L; }
+  return L; } /* Removed name queries must not filter legacy UI state or CSV exports. */
 function cosmRowsCsv(L){ return cosmCsv(L.map(p=>{ const arch=!G.players[p.id]; return {id:p.id,team:cosmTeamTxt(p,arch),name:p.name,face:arch?'':cosmFaceCur(p)??''}; })); }
 function cosmSt(){ return UI.cosm=UI.cosm||{sc:'t:'+(G.user??(G.teams[0]||{}).id),q:'',pg:0,d:{}}; }
 function cosmSheet(){ const S=cosmSt(), L=cosmList(S.sc,S.q), np=Math.max(1,Math.ceil(L.length/COSM_PG)); S.pg=Math.min(S.pg,np-1); const pageL=L.slice(S.pg*COSM_PG,(S.pg+1)*COSM_PG);
   const nCh=Object.keys(S.d).filter(id=>{ const t=cosmTarget(+id); return t&&cosmNameClean(S.d[id])!==t.o.name; }).length;
   const fp=S.face!=null&&G.players[S.face]?G.players[S.face]:null;
-  const sel=`<label class="cosm-sel">묶음 <select data-cosm="sc">${cosmScopes().map(([v,l])=>`<option value="${v}"${S.sc===v?' selected':''}>${esc(l)}</option>`).join('')}</select></label><label class="cosm-q">찾기 <input data-cosm="q" value="${esc(S.q)}" placeholder="이름 또는 id" autocomplete="off"></label><span class="small muted">${L.length}명</span>`;
+  const sel=`<label class="cosm-sel">묶음 <select data-cosm="sc">${cosmScopes().map(([v,l])=>`<option value="${v}"${S.sc===v?' selected':''}>${esc(l)}</option>`).join('')}</select></label><span class="small muted">${L.length}명</span>`;
   const row=p=>{ const arch=!G.players[p.id], v=S.d[p.id]!=null?S.d[p.id]:p.name, ch=cosmNameClean(v)!==p.name, F=arch?null:cosmFace(p), fc=arch?null:cosmFaceCur(p);
     const av=arch?'<span class="av ini">-</span>':avImg(p);
     return `<tr class="${ch?'ch':''}${fp&&fp.id===p.id?' on':''}"><td class="cosm-av">${arch?av:`<button type="button" class="cosm-avb" data-a="cosmPick" data-v="${p.id}" title="얼굴 고르기">${av}</button>`}</td><td><input class="cosm-nm" data-id="${p.id}" maxlength="${COSM_NAME_MAX}" value="${esc(v)}" aria-label="${esc(p.name)} 새 이름" autocomplete="off">${ch?`<span class="small muted cosm-was">지금 ${esc(p.name)}</span>`:''}</td><td class="small">${esc(cosmTeamTxt(p,arch))}${!arch&&p.team!=null?` · ${jno(p)}번`:''}<br><span class="muted">${esc(arch?(p.isP?'투수':POSK[p.pos]||p.pos||''):posLabel(p))}${p.age?` · ${p.age}세`:''}</span></td><td class="num small">${arch?'-':cosmOwn(p)?'직접 사진':fc!=null?fc+'번':F?'-':'없음'}</td><td class="num small muted">${p.id}</td></tr>`; };

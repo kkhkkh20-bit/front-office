@@ -346,3 +346,20 @@ button.st-n:hover b{text-decoration:underline}
 :is(.tgrid>.tcard:has([data-a=hireMgr],[data-a=hireScout],[data-a=anaHire],[data-a=hireCoach],[data-a^=stBid]))>*{order:3}
 :is(.tgrid>.tcard:has([data-a=hireMgr],[data-a=hireScout],[data-a=anaHire],[data-a=hireCoach],[data-a^=stBid]))>:first-child{order:0}
 :is(.tgrid>.tcard:has([data-a=hireMgr],[data-a=hireScout],[data-a=anaHire],[data-a=hireCoach],[data-a^=stBid]))>:is(.row:not(:first-child),.tc-ft){order:1;margin-block:4px 6px}
+
+/* Candidate controls stay together; explanatory content does not reserve rows. */
+.staff-market-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;min-width:0}
+.staff-market-toolbar>.staff-market-modes{margin:0!important;flex:none}
+.staff-market-toolbar>.fbar{flex:1 1 280px;min-width:0;margin:0}
+.smk-news-fold>summary,.analyst-role-help>summary{cursor:pointer;font-size:var(--ui-caption);color:var(--muted);min-height:28px;align-content:center}
+.smk-news-fold>.smk-news{margin-top:6px}
+.analyst-role-help{flex:none;min-width:0}
+.analyst-role-help>.list{margin:6px 0 0}
+@media(min-width:1100px){
+ .staff-market-toolbar>.fbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+ .staff-market-toolbar>.fbar>.fbar-row{flex:0 1 200px}
+ .staff-market-toolbar>.fbar>.fbar-row:not(:has(.fbar-q)){display:none}
+ .staff-market-toolbar>.fbar>.fbar-inl{display:contents}
+ .smkt-fit .smk-pulse:has(>.smk-news-fold:only-child){padding:0;border:0;margin:0}
+}
+@media(max-width:700px){.staff-market-toolbar>.fbar{flex-basis:100%}.smk-news-fold>summary,.analyst-role-help>summary{min-height:40px}}
