@@ -12,7 +12,7 @@ Home and league standings use the existing `strkPill`/`streakOf` helpers to disp
 
 Module order loads the interview engine before daily execution, and league helpers before home/league UI. No loader/core/module manifest or save schema change is made. A missing old-save counter falls back to zero. No main `R()` call is added or removed. Because an engine path changes, this is treated as high-risk despite the small presentation change.
 
-The original PR carried unrelated legacy trade/scouting/community/gameplay/offer fixture adjustments. Those five files were kept at current-main versions during the original feature merge. Later, root-approved shared test-only commit `4319290ec23370492745434b532d27526127aba1` was normally merged through `c174599e`; it supplies independently reviewed fixture prerequisites without production/index changes. No result for root's still-running shared gameplay checks is inferred here.
+The original PR carried unrelated legacy trade/scouting/community/gameplay/offer fixture adjustments. Those five files were kept at current-main versions during the original feature merge. Later, root-approved shared test-only commit `4319290ec23370492745434b532d27526127aba1` was normally merged through `c174599e`; it supplies independently reviewed fixture prerequisites without production/index changes. Root subsequently reported actual exit 0 for all five shared AFTER checks, including gameplay. The shared BEFORE run timed out in the 120-second benchmark callback before the relevant rendering assertion; it is not claimed as a paired assertion RED.
 
 ## Independent regression
 
@@ -30,10 +30,10 @@ Fresh-main builds (both HTML and engine), static analysis (9,115 declarations), 
 
 Independent boundary checks passed 12 scenarios, including exact baseline RNG/non-news state equality for the doubleheader. The final browser run additionally proves zero actual main RNG calls during home, standings and hidden-result rendering (rather than comparing the RNG function text). Dedicated streak rules passed 2/2, migration passed 4/4, and the four existing caller-related rule groups passed 5 tests. The one strict three-season run (`STRICT=1 SEED=19 TEAM=6 node tools/check-sim.js 2029`) completed with actual process exit 0 through 2029-01-01 in 1,297 seconds. There was no hidden-error or invariant-failure output. Engine and index hashes remained unchanged before and after the run.
 
-Frozen artifacts: engine SHA256 `b266ec405cec7feabb2d979dcd9f63c5154b70d7a2640278e60a236ec0405496`; index SHA256 `b9176c01d412c599edb20b6635a0c8248e00c4c48f2dddf71e2b8184eb0bd89e`. Engine changes are restricted to the one interview source file; core and modules are unchanged.
+Frozen artifacts: engine SHA256 `b266ec405cec7feabb2d979dcd9f63c5154b70d7a2640278e60a236ec0405496`; index SHA256 `03eac077747c52416016ef563da325dfa291969c3522d9c1837ef9378ec43359`. Engine changes are restricted to the one interview source file; core and modules are unchanged.
 
 Local evidence: `/workspace/work/streak-standalone-1122/` (`before-*`, `after-*`, `boundaries-before.log`, `boundaries-shared-world.log`, builds/static/units, migration, related rules and strict3season logs).
 
 Full/QUICK `tools/check.sh` and final GitHub CI have not been run by this task. They are not waived. Root review, shared-fixture synchronization if required, final per-PR CI and deployment verification remain gates. The original PR's historical common CI failed sensitivity thresholds; that historical failure is not relabeled as success or waived here.
 
-The pending in-game note still has its original 11/22 draft date. Root was notified that publication now falls on 11/23 KST and must set the actual release date before publication; this child did not change frozen production bytes without that coordination.
+Root explicitly approved a date-only finalization for the 11/23 KST release. Only the new entry's displayed date changed from 11/22 to 11/23; its stable ID and all 472 main notes remain unchanged. HTML and engine builds, static9115, generated-script syntax and the real `patchCard` rendered output passed. Final engine SHA256 is unchanged; only the date-bearing HTML hash changed. Full UI/boundary/strict runs were not repeated for this approved displayed-date-only edit. Evidence: `date-build-ui.log`, `date-build-engine.log`, `date-static.log`, `date-proof.log`.
