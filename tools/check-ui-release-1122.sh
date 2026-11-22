@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Only called after check-ui-ci-scope.cjs proves the explicit UI allowlist and engine equality.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+node --test tools/test/ui-ci-scope.test.cjs
+bash build.sh
+bash build.sh --engine-out dist/engine.js
+node tools/check-static.js
+ONLY='11-09b' node tools/check-logic.js
+node tools/check-remove-list-search-1122.cjs
+node tools/check-fa-grade-reason-1122.cjs
+node tools/check-fa-former-uniform-1122.cjs
+node tools/check-face-cooldown.cjs
+QUICK=1 HIDDEN=0 W=1366 node tools/check-ui.js
+QUICK=1 HIDDEN=0 W=390 node tools/check-ui.js
+node tools/check-experience.cjs
+node tools/check-touch.cjs
