@@ -31,3 +31,15 @@ Full local logs are under `/workspace/work/regular-title-independent-1123/`; sel
 ## Limits
 
 Local QUICK and the complete `tools/check.sh` are not run for this independent handoff. Required GitHub checks remain intact and are not claimed passed locally. No push, PR-state change, main merge or production deployment was performed by this agent. Remote CI and merge/deployment review belong to the parent release owner.
+
+## Main synchronization before PR355 shipping
+
+The reviewed head `0483bbfb91f5f02b60be264973e9f7c8c79bc559` had dedicated GitHub run [45052786251](https://github.com/kkhkkh20-bit/front-office/actions/runs/45052786251) completed successfully. New-head CI is required again after synchronization; that earlier result is not presented as the new head's CI result.
+
+Normal merges now include main `ed21d3a7c567e47f87bcaf80538e089c6bada789` and then `b16440b127b08d33060cf41791d1e929e1287f39`, retaining merged PR350/353/351. The only conflict was the first PATCH entry; both the existing postseason item and this regular-title item are retained. All 13 affected product paths from PR350/351/353 remain byte identical to main. This PR still adds only the original three media engine files and one patch-note item relative to that main.
+
+The engine and loading-order sources are unchanged from the previously reviewed head. Actual before/after engine SHA256 is identical (`acda0cb8b54551c3e0cac307ee938cf5bbcbf5884dedf49fd72e721b13ae00df`), so the original once-only strict three-season result (595 seconds, exit 0) applies to this exact engine artifact; no redundant long simulation was run.
+
+After the final main synchronization, both formal builds and static checking (9,130 declarations) succeeded, and actual regular-title mail/interview UI passed again at 1366/390. The 22 engine boundary checks and the actual PR353 single-HTML desktop/mobile regression passed before the last UI-only PR351 merge; their affected engine/home/inbox paths are byte-identical afterward. Receipts and the exact preserved-path/engine comparison are in `evidence/main-sync/`.
+
+One initial verification command never started because sandbox marker creation encountered ENOSPC (exit 101). Only this agent's rebuildable engine copies were removed, and the release owner cleaned completed duplicate site artifacts. All reported build and test successes are from later completed commands. Generated `index.html` is excluded from this source handoff; deployment must rebuild from these sources.
