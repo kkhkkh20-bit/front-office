@@ -19,3 +19,6 @@ FC서울 (aging, upset final rank, posting-return pay/retire) · 야구화이팅
 
 ## Notes
 - `git fetch origin` (all refs) is slow; fetch branches by name. Worktrees need `tools/node_modules` symlink for build.
+
+## Contact/coach follow-up 11-22
+- Branch codex/contact-coach-trade-followup-1122; base main371ce701; no merge/deploy. Five owner reports fixed; red reproductions captured. Rules8+independent3 and browser22 passed; build2/static passed. Related existing rules + STRICT seed19 three seasons passed; no waiver for main SENS failures. Report docs/updates/2026-11-22-contact-coach-followup/README.md. Local QUICK/full unrun. Old ambiguous resolved trade mails cannot reconstruct participant IDs; omit ambiguous links.

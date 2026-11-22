@@ -82,7 +82,7 @@ function ovsBody(){ const y=G.year; const T={big:'크게 늘어 옴',good:'성�
   const key=OVS[UI.ovsProgram]?UI.ovsProgram:OVSK[0], o=OVS[key], mine=(G.ovs||[]).filter(x=>x.prog===key), open=ovsOpen(key), used=new Set((G.ovs||[]).map(x=>x.pid));
   /* 특수 아카데미 선수 고르기(고양스톰 20년차 11-11): 추천 6명만이 아니라 보낼 수 있는 선수 전부를 이 화면에서 고른다 */
   const flt=UI.ovsFlt||'all', full=mine.length>=ovsLim(o);
-  const C=G.coach&&G.coach[G.user], cdv=key==='abl'?((C&&(C.fm||C.fp))||{}).dv:((C&&C.pc)||{}).dv;
+  const cdv=ovsCoachDv(key,G.user);
   const enlBlk=open?domestic(G.user).filter(p=>!used.has(p.id)&&ovsElig(p)&&ovsEnlBlock(p,key)):[]; const pool=open?domestic(G.user).filter(p=>ovsElig(p,key)&&!used.has(p.id)&&(flt==='all'||(flt==='P')===!!p.isP)).sort((a,b)=>potGapEst(b)-potGapEst(a)):[];
   const rec=new Set(pool.filter(p=>p.age<=27&&(key!=='us'||p.isP||p.r.pow<60)).slice(0,3).map(p=>p.id));
   const photo=k=>OPS_OVS_ART[k], targets=v=>`투수 ${v.P.map(k=>OVS_TOOLN[k]).join('·')} / 타자 ${v.B.map(k=>OVS_TOOLN[k]).join('·')}`;
