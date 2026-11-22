@@ -3,7 +3,7 @@ const ntNm=c=>NTN[c]?NTN[c].n:c;
 const ntIP=o=>`${Math.floor((o||0)/3)}${(o||0)%3?'.'+((o||0)%3):''}`;
 const ntAvg=(h,ab)=>ab?(h/ab).toFixed(3).replace(/^0/,''):'-';
 const ntEra=(er,o)=>o?(er*27/o).toFixed(2):'-';
-function ntOps(S){ const ob=(S.h+S.bb)/Math.max(1,S.pa||0), sl=(S.h+(S.d||0)+2*(S.tr||0)+3*(S.hr||0))/Math.max(1,S.ab||0); return S.ab?(ob+sl).toFixed(3).replace(/^0/,''):'-'; }
+function ntOps(S){ const ob=S.hbp==null&&S.sf==null?(S.h+S.bb)/Math.max(1,S.pa||0):(S.h+S.bb+(S.hbp||0))/Math.max(1,(S.ab||0)+S.bb+(S.hbp||0)+(S.sf||0)), /* HBP on base, SF in the denominator; old records without them keep the old formula (cafe review 11-22) */ sl=(S.h+(S.d||0)+2*(S.tr||0)+3*(S.hr||0))/Math.max(1,S.ab||0); return S.ab?(ob+sl).toFixed(3).replace(/^0/,''):'-'; }
 /* 선수 이름(대회 기록 키): 한국 실제 선수는 선수 화면, 상대국 선수는 카드 */
 /* fb: 박스스코어 줄에 경기 때 저장한 이름. 지워진 선수·대체 선수·명부에서 빠진 선수는 버튼 없이 이름만(검수 11-17 #218·#219) */
 function ntKeyName(T,key,fb){ const K=String(key);
@@ -70,6 +70,6 @@ function ntArcView(){ const A=(G.ntArc||[]).slice().reverse(); if(!A.length)retu
 /* 대표 통산은 p.ntcr(거부권 p.ntc와 다른 칸), 타격·투구를 따로 보여 준다(검수 11-17 #213·#215) */
 function ntCareerLine(p){ const c=p&&p.ntcr; if(!c||typeof c!=='object')return ''; const b=c.b&&c.b.g?c.b:null, q=c.p&&c.p.g?c.p:null; if(!b&&!q)return '';
   const pl=q?`${b?'투구 ':''}${q.g}경기 ${ntIP(q.outs)}이닝 평균자책 ${ntEra(q.er||0,q.outs||0)} 피안타 ${q.h||0} 탈삼진 ${q.so||0} · ${q.w||0}승 ${q.l||0}패 ${q.sv||0}세`:'';
-  const bl=b?`${q?'타격 ':''}${b.g}경기 ${b.pa||0}타석 ${b.h||0}안타 타율 ${ntAvg(b.h||0,b.ab||0)} ${b.hr||0}홈런 ${b.rbi||0}타점 OPS ${ntOps({h:b.h||0,bb:b.bb||0,pa:b.pa||0,ab:b.ab||0,d:b.d||0,tr:b.tr||0,hr:b.hr||0})}`:'';
+  const bl=b?`${q?'타격 ':''}${b.g}경기 ${b.pa||0}타석 ${b.h||0}안타 타율 ${ntAvg(b.h||0,b.ab||0)} ${b.hr||0}홈런 ${b.rbi||0}타점 OPS ${ntOps({h:b.h||0,bb:b.bb||0,pa:b.pa||0,ab:b.ab||0,d:b.d||0,tr:b.tr||0,hr:b.hr||0,hbp:b.hbp,sf:b.sf})}`:'';
   return `<div class="card"><h3>국가대표</h3>${bl?`<p class="small">${bl}</p>`:''}${pl?`<p class="small">${pl}</p>`:''}<p class="small muted">${(c.ev||[]).map(esc).join(' · ')}</p></div>`; }
 Object.assign(A,{ ntTab(v){ UI.ntTab=v; UI.ntBoxN=null; UI.ntCardId=null; UI.ntNatC=null; render(); }, ntBox(v){ UI.ntBoxN=v===''?null:+v; render(); }, ntCard(v){ UI.ntCardId=v||null; render(); }, ntNat(v){ UI.ntNatC=v||null; UI.ntCardId=null; UI.ntBoxN=null; render(); }, ntArc(v){ UI.ntArcI=v===''?null:+v; render(); }, ntKrOnly(v){ UI.ntKrOnly=v==='1'; render(); } });

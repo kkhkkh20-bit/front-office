@@ -68,6 +68,7 @@ function rosterView(){
   const vis0=p=>tid===G.user||!scoutReport(p).unseen||publicP(p);
   const {it}=rosterTabs(); const fm=fmOn(); const bar=fm?'':it.bar; const seg=UI.seg==='pit'?'pit':'bat'; /* PC: 하위 탭은 위 두 번째 줄(rosterSubRow)에 있다 */
   const rookies=own?Object.values(G.players).filter(p=>p.team===G.user&&p.joinY>G.year):[];
+  const RGRP={IF:['1B','2B','3B','SS','DH'],OF:['LF','CF','RF']}; /* home roster buttons count 내야수 (with DH) and 외야수 as groups (cafe review 11-22) */ const rposHit=(p,k)=>RGRP[k]?RGRP[k].includes(p.pos):p.pos===k;
   const pf=(UI.rpos=UI.rpos||{bat:'all',pit:'all'})[seg];
   const cv=own?null:coverOf(tid);
   const vis=p=>own||!scoutReport(p).unseen||publicP(p);
@@ -102,10 +103,10 @@ function rosterView(){
   }
   const f2all=(seg==='bat'?d.futB:d.futP).filter(vis); const sc=UI.rscope||'one';
   if(sc==='two')groups=[['2군',f2all]]; else if(sc==='all')groups=groups.concat([['2군',f2all]]);
-  const rq=''; const keep=p=>vis(p)&&(!rq||p.name.includes(rq))&&(pf==='all'||(seg==='bat'?p.pos===pf:(pf==='SP'?isSPr(p):!isSPr(p))));
+  const rq=''; const keep=p=>vis(p)&&(!rq||p.name.includes(rq))&&(pf==='all'||(seg==='bat'?rposHit(p,pf):(pf==='SP'?isSPr(p):!isSPr(p))));
   groups=groups.map(([g,arr,f])=>[g,arr.filter(keep),f]);
-  const chipsP=seg==='bat'?[['all','전체'],...['C','1B','2B','3B','SS','LF','CF','RF'].map(k=>[k,POSS[k]])]:[['all','전체'],['SP','선발형'],['RP','불펜형']];
-  const posCnt=k=>playersOf(tid).filter(p=>vis(p)&&(seg==='bat'?!p.isP&&p.pos===k:p.isP&&(k==='SP'?isSPr(p):!isSPr(p)))).length;
+  const chipsP=seg==='bat'?[['all','전체'],['IF','내야'],['OF','외야'],...['C','1B','2B','3B','SS','LF','CF','RF'].map(k=>[k,POSS[k]])]:[['all','전체'],['SP','선발형'],['RP','불펜형']];
+  const posCnt=k=>playersOf(tid).filter(p=>vis(p)&&(seg==='bat'?!p.isP&&rposHit(p,k):p.isP&&(k==='SP'?isSPr(p):!isSPr(p)))).length;
   const posOpts=chipsP.map(([k,l])=>[k,`${l}${k!=='all'?` <i class="cnt">${posCnt(k)}</i>`:''}`]);
   UI._own=own;
   const f2=(seg==='bat'?d.futB:d.futP).filter(vis); const f2n=f2.filter(p=>!p.ys).length, ysn=f2.filter(p=>p.ys).length; /* 2군·육성선수는 2군 탭에서 따로 본다 */

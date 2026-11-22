@@ -11,15 +11,17 @@ function mgrTalkSty(m){ if(!m)return 'calm'; if(m.sty&&MTSTY[m.sty])return m.sty
   if(v==='calm'||v==='warm'){ if((m.fame||0)>=60&&(m.ego||0)>=48&&h<.5)s='media'; else if((m.disc||50)<62&&h>=.5)s='fun'; }
   else if(v==='fire'&&(m.fame||0)>=74&&h<.3)s='media'; else if(v==='old'&&(m.disc||50)<60&&h>=.8)s='fun';
   return m.sty=s; }
+/* The 'young prospect' scene (old_young: "call him up to the first team?") is for an unproven youngster on the farm: not one already registered in 1군 or with real 1군 innings/PA (cafe 11-22: a 23-year-old ace with WAR 18 was called 'not ready'). The FA scene skips players whose extension already starts next year (cafe 11-22) */
+function mgrScnProven(p){ let pa=0,outs=0; for(const h of p.hist||[])if(h.lvl==='1군'&&!h.y2){ pa+=h.pa||0; outs+=h.outs||0; } return pa>=300||outs>=300; }
 /* 장면에 쓰는 지금 상황 */
 function mgrScnCtx(){ const S=mgrSit(), P=playersOf(G.user); const X={S,st:S.streak||0,season:S.per==='season',rank:S.rank||0};
   X.hot=S.hot?S.hot.p:null; X.cold=S.cold&&S.cold[0]?S.cold[0].p:null; X.inj=(S.inj||[]).find(p=>p.injOut>21)||null; /* 며칠 뒤 돌아올 선수 때문에 밖에서 사람을 데려오자고 하지 않는다 */ X.tired=(S.tired||[]).sort((a,b)=>(b.fat||0)-(a.fat||0))[0]||null;
-  X.young=P.filter(p=>p.age<=23&&!p.foreign&&!(p.injOut>0)).sort((a,b)=>(b.pot||0)-(a.pot||0))[0]||null;
+  X.young=P.filter(p=>p.age<=23&&!p.foreign&&!(p.injOut>0)&&!p.e1&&!p.ys&&!mgrScnProven(p)).sort((a,b)=>(b.pot||0)-(a.pot||0))[0]||null;
   const tr=(G.trades||[]).filter(t=>t.me===G.user&&G.day-t.d<=21&&(t.gi||[]).length).slice(-1)[0]; X.trade=tr?G.players[tr.gi[0]]:null; if(X.trade&&X.trade.team!==G.user)X.trade=null;
   const w=S.weak&&S.weak[0]; const rk0=w&&slotRanks(G.user)[w.k]; X.weak=w&&w.rank>=8&&!mgrSlotBack(G.user,w.k,rk0.v,30)?SLOTK[w.k]:null; /* 곧 돌아올 주전이 있는 자리는 '약점'으로 말하지 않는다 */ X.weakReq=!X.weak?null:w.k==='SP'?'sp':w.k==='RP'?'rp':['C','SS','2B','CF'].includes(w.k)?'def':'bat';
   try{ const st=standingsNow(); const i=st.findIndex(x=>x.tid===G.user); const o=st[i>0?i-1:1]; X.rival=o?tshort(o.tid):'상대'; }catch(e){ X.rival='상대'; }
   /* 상대가 단장에게 물을 거리(11-09e): 곧 FA가 되는 주전, 예산 여유, 팬 여론, 연봉 1위 */
-  X.fa=P.filter(p=>!p.foreign&&!p.ys&&(p.faC?(p.yrs||0)<=1:(p.svc||0)>=faSvc(p)-1)).sort((a,b)=>ovr(b)-ovr(a))[0]||null; if(X.fa&&ovr(X.fa)<55)X.fa=null;
+  X.fa=P.filter(p=>!p.foreign&&!p.ys&&!p.extNext&&(p.faC?(p.yrs||0)<=1:(p.svc||0)>=faSvc(p)-1)).sort((a,b)=>ovr(b)-ovr(a))[0]||null; if(X.fa&&ovr(X.fa)<55)X.fa=null;
   try{ X.room=budget().roomGoal; }catch(e){ X.room=0; } X.fan=G.pr?Math.round(G.pr.fan):50; X.top=P.filter(p=>!p.ys).sort((a,b)=>(b.sal||0)-(a.sal||0))[0]||null; return X; }
 const nm=p=>p?p.name:'';
 /* 스타일별 장면. b(X)가 첫마디(o)와 대답(c)을 만든다. 대답: l 버튼 글, r 감독 반응, fx 결과, n 다음 마디 */
@@ -42,7 +44,7 @@ const MSCN=[
    {l:'시대가 바뀌었습니다',r:['시대가 바뀌어도 야구는 안 바뀝니다. 단장님, 저를 왜 데려오셨습니까.'],fx:{rel:-3},n:{t:['...그래도 휴대폰은 봐 드리죠. 인사는 양보 못 합니다.'],c:[
      {l:'그거면 충분합니다',r:['좋습니다. 반반씩 양보한 걸로 하죠.'],fx:{rel:2,mor:2}}]}}]})},
  {id:'old_young',s:'old',w:X=>X.young?2:0,b:X=>({o:[`${nm(X.young)}이(가) 잘한다고들 하던데, 저는 아직입니다. 머리를 노랗게 물들였더군요. 머리 색으로 야구하는 건 아니어도 마음가짐은 보입니다.`,`${nm(X.young)} 말인데, 재능은 있어요. 그런데 펑고 받는 걸 보니 아직 멀었습니다.`],c:[
-   {l:'한번 1군에서 보시죠',r:['...단장님이 그렇게까지 말하면 한 번은 불러 보죠. 대신 첫 경기에 실책 두 개면 그날로 내려갑니다.'],fx:{pref:['youth',4],pm:['young',5],rel:-1}},
+   {l:'한번 1군에서 보시죠',r:['...단장님이 그렇게까지 말하면 한 번은 불러 보죠. 대신 첫 경기에 '+(X.young&&X.young.isP?'볼넷 다섯 개 내주면':'실책 두 개면')+' 그날로 내려갑니다.'],fx:{pref:['youth',4],pm:['young',5],rel:-1}},
    {l:'감독님 판단에 맡기겠습니다',r:['그래요. 때가 되면 제가 먼저 부릅니다. 그리고 하나 귀띔하자면...'],fx:{rel:2,hint:'young'}}]})},
  {id:'old_win',s:'old',w:X=>X.season&&X.st>=3?3:0,b:X=>({o:[`${X.st}연승이라고 다들 들떠 있는데, 이럴 때 꼭 사고 납니다. 단장님도 기자들 앞에서 너무 웃지 마십쇼.`],c:[
    {l:'고삐 죄시죠',r:['그렇죠. 이길 때 더 뛰게 하는 겁니다. 그 대신 단장님, 불펜 하나만 구해 주십쇼. 팔이 모자랍니다.'],fx:{rel:2,req:'rp'}},

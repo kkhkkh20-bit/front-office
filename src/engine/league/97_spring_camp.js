@@ -78,10 +78,12 @@ function sprcRefund(tid,P,lvl){ const old=P['c'+lvl]||0,back=Math.round(old*.7),
   if(back>led)ledger(tid,'etc',-(back-led),{me:false,ho:[[['캠프 예약 환급',back-led]],[]]}); return back; }
 function sprcCharge(tid,P,lvl,k,c){ const user=ledger(tid,'etc',c,{ho:c?'스프링캠프 예약':null}); P['s'+lvl]=k; P['c'+lvl]=c; P['pay'+lvl]={tid,ep:G.spEp,mode:user?'ledger':'cash'}; P.c=(P.c1||0)+(P.c2||0); }
 /* 예약: 성공하면 비용을 내고 자리를 잡는다. 이미 잡은 자리를 바꾸면 위약금 30%를 뺀 나머지를 돌려받는다 */
+/* Cash a camp booking may use. An independent club pays from cash, and its earlier bookings sit unpaid in the etc ledger until settlement, so they are taken out here like fan events and sponsor sales (cafe review 11-22: 6.6억 then 2.2억 both booked on 7억). Parent-company clubs' etc is covered by the owner budget, unchanged */
+function sprcFree(tid){ const c=Math.max(0,spendable(tid)); if(tid!==ME()||!team(tid).indie)return c; const S=G.spend||{}; return c-(S.fan||0)-Math.max(0,(S.etc||0)-(S.trC||0)); }
 function sprcBook(lvl,k){ if(G.unemp)return '구단을 맡고 있지 않습니다.'; if(!sprcOpen())return '캠프 장소는 11월부터 1월 24일까지 정합니다.'; lvl=+lvl; const D=(lvl===1?SPRC1:SPRC2)[k]; if(!D)return '없는 장소입니다.';
   const P=sprcPlan(G.user), key=lvl===1?'s1':'s2'; if(P[key]===k)return ''; if(sprcTaken(lvl,k)>=D.sl&&!sisSite(G.user,lvl,k))return `${D.l}은(는) 이미 다른 구단으로 꽉 찼습니다.`; /* 자매구단이 자리를 마련해 준다 */
   const f=P.fail[lvl+k]; if(f!=null&&G.day-f<7)return `${D.l} 측과 협상이 결렬된 지 얼마 안 됐습니다. ${7-(G.day-f)}일 뒤 다시 시도할 수 있습니다.`;
-  const o=sprcOdds(G.user,lvl,k),old=P[key]&&P['c'+lvl]||0; if(Math.max(0,spendable(G.user))+Math.round(old*.7)<o.c)return `캠프 예약 자금이 부족합니다(${money(o.c)} 필요).`;
+  const o=sprcOdds(G.user,lvl,k),old=P[key]&&P['c'+lvl]||0; if(sprcFree(G.user)+Math.round(old*.7)<o.c)return `캠프 예약 자금이 부족합니다(${money(o.c)} 필요).`;
   if(R()>=o.q){ P.fail[lvl+k]=G.day; return `${D.l} 예약 협상이 결렬됐습니다. 현지 측이 다른 구단과 먼저 이야기 중이라고 합니다. 7일 뒤 다시 시도하거나 다른 곳을 잡으세요.`; }
   const back=sprcRefund(G.user,P,lvl); sprcCharge(G.user,P,lvl,k,o.c); if(P.s1&&P.s2)P.pgN=Math.min(P.pgN,sprcPgCap(P));
   addLog(`스프링캠프 ${lvl}차 장소: ${D.l} 예약(추가 비용 ${money(o.c)}${old?`, 이전 예약 위약금 ${money(old-back)}`:''}).`); return ''; }
