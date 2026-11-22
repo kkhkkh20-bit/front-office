@@ -5,6 +5,7 @@
 const fs=require('fs'), path=require('path');
 globalThis.__promotion1021Ui=()=>{const s=fs.readFileSync(path.join(__dirname,'..','src/ui/uladder/04_uladder_series_ui.js'),'utf8');return 'const esc=x=>String(x??""),ulKind=t=>t.kind,ulPct=n=>n.toFixed(3),ulSg=n=>String(n);\n'+s.slice(s.indexOf('function ulL5Html('),s.indexOf('/* ---- 일정·결과'))+'\n;({ulStandXHtml})';};
 
+globalThis.__src1122c=rel=>fs.readFileSync(path.join(__dirname,'..',rel),'utf8');
 globalThis.__daily1120Src=()=>fs.readFileSync(path.join(__dirname,'../src/engine/progression/07_daily.js'),'utf8');
 globalThis.__ladderLive1019Ui=()=>fs.readFileSync(path.join(__dirname,'../src/ui/uladder/01_uladder_ui.js'),'utf8');
 globalThis.__ladderPhase1020Ui=()=>fs.readFileSync(path.join(__dirname,'../src/ui/uladder/05_uladder_auto.js'),'utf8');
@@ -11165,6 +11166,8 @@ T('[카페 11-21 감독 요청 위임 기준] 비서는 비용 없는 감독 요
   const pid=domestic(G.user)[0].id;const r=mreqAdd('fa',{pid},G.day+20);mreqAsk(r,'테스트: FA 영입 요청','상황',[{l:'영입에 나서겠다',fx:'잡으면 감독 관계 개선.'},{l:'예산상 어렵다',fx:'감독 관계 조금 악화.'}],1);
   const f=G.evs.find(x=>x.k==='mreq'&&x.data.rid===r.id);ok(f&&f.done&&f.deleg&&f.pick===1,'돈이 드는 요청을 기본안이 아닌 것으로 답함 '+JSON.stringify(f&&f.pick));const fm=G.mail.find(x=>x.id===f.mid);ok(fm&&fm.body.includes('돈이나 선수 이동이 드는 요청이라'),'기본안 이유가 소식에 없음');
   ok(MREQ_FREE.has('draft')&&['fit','slot','out','frep','fa'].every(k=>!MREQ_FREE.has(k)),'감독 요청 분류가 바뀜');});
+T('[카페 검수 11-22 육성 연봉] 다른 구단에서 새로 계약한 선수는 정식 등록 때 옛 구단의 육성 전환 전 연봉이 되살아나지 않고, 같은 구단은 그대로 돌려받는다 [육성검수]',()=>{fresh();const L=domestic(G.user).filter(p=>!p.ys&&ysOk(p));const p=L[0],q=L[1];p.sal=650;ysSet(p);ok(p.ys&&p.sal<650&&p.ysSal0===650,'준비: 육성 전환');p.team=otherT();p.sal=330;p.ys=true;ysUnset(p);ok(p.sal===330&&p.ysSal0==null,'다른 구단 새 계약 연봉이 옛 연봉으로 바뀜: '+p.sal);q.sal=650;ysSet(q);ysUnset(q);ok(q.sal===650,'같은 구단 정식 등록 때 깎인 연봉 복구 안 됨: '+q.sal);});
+T('[카페 검수 11-22 시상 구단명] 지난 시상 화면은 그해 구단 이름을 쓴다 [기록표시]',()=>{const s=__src1122c('src/ui/league/45b_award_board.js');ok(s.includes('AWB_Y=y??null')&&!s.includes('tname(w.t)')&&!/tshort\\(c\\.t\\)/.test(s),'시상 화면이 현재 구단명을 씀');fresh();const id=otherT(),y=G.year-1,old=tshort(id,y);G.tnames=G.tnames||{};G.tnames[id]=[{y0:y-5,y1:y,city:'옛도시',name:'옛이름',short:'옛이름'}];ok(tshort(id,y)!==tshort(id),'연도별 이름 기준 함수 '+old);});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
