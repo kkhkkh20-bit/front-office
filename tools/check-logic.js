@@ -5,6 +5,7 @@
 const fs=require('fs'), path=require('path');
 globalThis.__promotion1021Ui=()=>{const s=fs.readFileSync(path.join(__dirname,'..','src/ui/uladder/04_uladder_series_ui.js'),'utf8');return 'const esc=x=>String(x??""),ulKind=t=>t.kind,ulPct=n=>n.toFixed(3),ulSg=n=>String(n);\n'+s.slice(s.indexOf('function ulL5Html('),s.indexOf('/* ---- 일정·결과'))+'\n;({ulStandXHtml})';};
 
+globalThis.__src1122b=rel=>fs.readFileSync(path.join(__dirname,'..',rel),'utf8');
 globalThis.__daily1120Src=()=>fs.readFileSync(path.join(__dirname,'../src/engine/progression/07_daily.js'),'utf8');
 globalThis.__ladderLive1019Ui=()=>fs.readFileSync(path.join(__dirname,'../src/ui/uladder/01_uladder_ui.js'),'utf8');
 globalThis.__ladderPhase1020Ui=()=>fs.readFileSync(path.join(__dirname,'../src/ui/uladder/05_uladder_auto.js'),'utf8');
@@ -11165,6 +11166,9 @@ T('[카페 11-21 감독 요청 위임 기준] 비서는 비용 없는 감독 요
   const pid=domestic(G.user)[0].id;const r=mreqAdd('fa',{pid},G.day+20);mreqAsk(r,'테스트: FA 영입 요청','상황',[{l:'영입에 나서겠다',fx:'잡으면 감독 관계 개선.'},{l:'예산상 어렵다',fx:'감독 관계 조금 악화.'}],1);
   const f=G.evs.find(x=>x.k==='mreq'&&x.data.rid===r.id);ok(f&&f.done&&f.deleg&&f.pick===1,'돈이 드는 요청을 기본안이 아닌 것으로 답함 '+JSON.stringify(f&&f.pick));const fm=G.mail.find(x=>x.id===f.mid);ok(fm&&fm.body.includes('돈이나 선수 이동이 드는 요청이라'),'기본안 이유가 소식에 없음');
   ok(MREQ_FREE.has('draft')&&['fit','slot','out','frep','fa'].every(k=>!MREQ_FREE.has(k)),'감독 요청 분류가 바뀜');});
+T('[카페 11-22 마스터쉐프] 감독 장면: 1군 등록·검증된 젊은 선수는 "아직 어린 유망주" 후보가 아니고, 다음 시즌 연장계약을 맺은 선수는 FA 질문 대상이 아니며, 투수에게는 실책 대신 볼넷으로 말한다 [감독대화]',()=>{fresh();const P=playersOf(G.user).filter(p=>!p.foreign&&!p.ys);const y=P.find(p=>p.isP);y.age=23;y.pot=99;y.e1=true;y.injOut=0;let X=mgrScnCtx();ok(X.young!==y,'1군 등록 선수를 유망주로 지목');y.e1=false;y.hist=(y.hist||[]).concat([{y:G.year-1,lvl:'1군',outs:520,pa:0}]);X=mgrScnCtx();ok(X.young!==y,'1군 170이닝 투수를 유망주로 지목');y.hist=y.hist.filter(h=>h.lvl!=='1군');X=mgrScnCtx();ok(X.young===y,'2군 유망주는 그대로 후보 '+(X.young&&X.young.name));const sc=MSCN.find(s=>s.id==='old_young').b(X);ok(sc.c[0].r[0].includes('볼넷'),'투수에게 실책 두 개: '+sc.c[0].r[0]);const f=mgrScnCtx().fa;if(f){f.extNext={y:G.year+1};ok(mgrScnCtx().fa!==f,'연장계약 맺은 선수에게 계약 언제 하냐고 물음');}});
+T('[카페 검수 11-22 면담 실점] 선수 면담은 실점을 말하고 자책점이 다르면 함께 적는다',()=>{ok(runTxt({r:2,er:1})==='2실점(1자책)','2실점 1자책: '+runTxt({r:2,er:1}));ok(runTxt({r:1,er:1})==='1실점','같으면 실점만');ok(runTxt({er:3})==='3실점','옛 박스(r 없음)');});
+T('[카페 검수 11-22 홈 선수단] 홈 군 복무 수는 복무자 전체를 세고, 포지션 묶음 버튼은 선수단 포지션 필터를 맞춘다 [홈]',()=>{const h=__src1122b('src/ui/home/06_home_workspace.js');ok(h.includes('mil=Object.values(G.players).filter(p=>p.team===G.user&&milServing(p)).length'),'홈 군 복무가 playersOf(복무자 제외)에서 셈');const a=__src1122b('src/ui/actions/40_actions.js');ok(a.includes("({포수:'C',내야수:'IF',외야수:'OF'})[grp]"),'홈 포지션 버튼이 필터를 무시');const r=__src1122b('src/ui/players/36_roster_tab.js');ok(r.includes("RGRP={IF:['1B','2B','3B','SS','DH'],OF:['LF','CF','RF']}")&&r.includes('rposHit(p,pf)'),'선수단 필터에 내야·외야 묶음 없음');});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
