@@ -5,6 +5,7 @@
 const fs=require('fs'), path=require('path');
 globalThis.__promotion1021Ui=()=>{const s=fs.readFileSync(path.join(__dirname,'..','src/ui/uladder/04_uladder_series_ui.js'),'utf8');return 'const esc=x=>String(x??""),ulKind=t=>t.kind,ulPct=n=>n.toFixed(3),ulSg=n=>String(n);\n'+s.slice(s.indexOf('function ulL5Html('),s.indexOf('/* ---- 일정·결과'))+'\n;({ulStandXHtml})';};
 
+globalThis.__src1122=rel=>fs.readFileSync(path.join(__dirname,'..',rel),'utf8');
 globalThis.__daily1120Src=()=>fs.readFileSync(path.join(__dirname,'../src/engine/progression/07_daily.js'),'utf8');
 globalThis.__ladderLive1019Ui=()=>fs.readFileSync(path.join(__dirname,'../src/ui/uladder/01_uladder_ui.js'),'utf8');
 globalThis.__ladderPhase1020Ui=()=>fs.readFileSync(path.join(__dirname,'../src/ui/uladder/05_uladder_auto.js'),'utf8');
@@ -11165,6 +11166,8 @@ T('[카페 11-21 감독 요청 위임 기준] 비서는 비용 없는 감독 요
   const pid=domestic(G.user)[0].id;const r=mreqAdd('fa',{pid},G.day+20);mreqAsk(r,'테스트: FA 영입 요청','상황',[{l:'영입에 나서겠다',fx:'잡으면 감독 관계 개선.'},{l:'예산상 어렵다',fx:'감독 관계 조금 악화.'}],1);
   const f=G.evs.find(x=>x.k==='mreq'&&x.data.rid===r.id);ok(f&&f.done&&f.deleg&&f.pick===1,'돈이 드는 요청을 기본안이 아닌 것으로 답함 '+JSON.stringify(f&&f.pick));const fm=G.mail.find(x=>x.id===f.mid);ok(fm&&fm.body.includes('돈이나 선수 이동이 드는 요청이라'),'기본안 이유가 소식에 없음');
   ok(MREQ_FREE.has('draft')&&['fit','slot','out','frep','fa'].every(k=>!MREQ_FREE.has(k)),'감독 요청 분류가 바뀜');});
+T('[카페 검수 11-22 캠프 자금] 독립구단은 앞서 예약한 캠프비(미지급 장부)를 빼고 다음 예약 자금을 본다',()=>{fresh();G.day=dnum(G.year-1,12,1);ok(sprcOpen(),'예약 기간');const t=team(G.user);t.indie=true;G.spend={};for(const x of G.teams)if(x.id!==G.user){const Q=sprcPlan(x.id);delete Q.s1;delete Q.s2;}const P=sprcPlan(G.user);delete P.s1;delete P.s2;P.c1=0;P.c2=0;P.fail={};const k1=Object.keys(SPRC1).sort((a,b)=>sprcOdds(G.user,1,b).c-sprcOdds(G.user,1,a).c)[0],k2=Object.keys(SPRC2)[0];const c1=sprcOdds(G.user,1,k1).c,c2=sprcOdds(G.user,2,k2).c;t.cash=0;const off=spendable(G.user);t.cash=c1+c2-10-off;ok(spendable(G.user)===c1+c2-10,'준비: 가용 현금');let n=0,r='';while(P.s1!==k1&&n++<60){r=sprcBook(1,k1);P.fail={};}ok(P.s1===k1,'1차 예약 실패 '+r);ok(spendable(G.user)===c1+c2-10,'준비: 예약비는 장부로(현금 그대로)');const r2=sprcBook(2,k2);ok(String(r2).includes('자금이 부족')&&!P.s2,'현금 '+(c1+c2-10)+'인데 1차 '+c1+'+2차 '+c2+' 예약 승인: '+r2);t.cash+=20;n=0;while(P.s2!==k2&&n++<60){sprcBook(2,k2);P.fail={};}ok(P.s2===k2,'자금이 충분하면 예약 가능');});
+T('[카페 검수 11-22 wRC+ 이동] 선수 카드 지표를 누르면 같은 지표 순위로 가고, 리그 표에 없는 지표(FIP)는 링크가 아니다 [기록표시]',()=>{const src=__src1122('src/ui/players/39_player_sheet.js');ok(src.includes("'wRC+':'wrc'"),'wRC+ 이동 키 없음');ok(!src.includes("[t[0]]||'war'"),'없는 지표가 WAR 순위로 감');});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
