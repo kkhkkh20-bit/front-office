@@ -1,0 +1,41 @@
+name: 편집·보호명단 관련 검사
+on:
+  pull_request:
+    paths:
+      - 'src/ui/players/72_cosmetic.js'
+      - 'src/ui/shell/01_layout.js'
+      - 'src/ui/contracts/10_requests.js'
+      - 'tools/check-cosmetic*.cjs'
+      - 'tools/check-review-1117e.cjs'
+      - 'tools/check-save-slots.cjs'
+      - '.github/workflows/cosmetic-protection-ui.yml'
+permissions:
+  contents: read
+jobs:
+  cosmetic-protection-ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install browser tools
+        working-directory: tools
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          node -e 'require("node:fs").appendFileSync(process.env.GITHUB_ENV,"CHROMIUM_EXECUTABLE_PATH="+require("playwright").chromium.executablePath()+"\n")'
+      - name: Build and static checks
+        run: |
+          bash build.sh
+          bash build.sh --engine-out dist/engine.js
+          node tools/check-static.js
+      - name: Confirmed reports and existing cosmetics
+        run: |
+          node tools/check-cosmetic-protection-1121.cjs
+          node tools/check-cosmetic.cjs
+          node tools/check-cosmetic-ui.cjs
+          ONLY=1,4,5,8 node tools/check-review-1117e.cjs
+      - name: Existing save slots
+        run: node tools/check-save-slots.cjs

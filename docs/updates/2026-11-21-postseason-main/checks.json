@@ -1,0 +1,42 @@
+[
+  {
+    "name": "build",
+    "exit": 0
+  },
+  {
+    "name": "engine",
+    "exit": 0
+  },
+  {
+    "name": "static",
+    "exit": 0
+  },
+  {
+    "name": "feature-site",
+    "exit": 0
+  },
+  {
+    "name": "feature-single",
+    "exit": 0
+  },
+  {
+    "name": "inbox",
+    "exit": 0
+  },
+  {
+    "name": "home-fit",
+    "exit": 0
+  },
+  {
+    "name": "postseason-spoiler",
+    "exit": 0
+  },
+  {
+    "name": "startup",
+    "exit": 0
+  },
+  {
+    "name": "site-package",
+    "exit": 0
+  }
+]
