@@ -24,7 +24,7 @@ The initial paired fixture built two independent worlds, exposing only their dif
 
 The boundary script is included in the original feature's related workflow; the normal full engine CI remains required. Historical evidence imported with PR #359 is retained as historical evidence only, not described as fresh-main verification.
 
-## Current receipts
+## Historical receipts at published head 4deac5a6
 
 Fresh-main builds (both HTML and engine), static analysis (9,115 declarations), 154/154 unit tests and final PC1366/phone390 browser streak checks passed (23 assertions including actual rendering RNG checks). Browser coverage includes both teams' 13-game runs, home/default standings, hidden results, stored article numbers, away/postseason distinction, zero-tone effects, old-season/no-game/draw displays and layout containment.
 
@@ -37,3 +37,11 @@ Local evidence: `/workspace/work/streak-standalone-1122/` (`before-*`, `after-*`
 Full/QUICK `tools/check.sh` and final GitHub CI have not been run by this task. They are not waived. Root review, shared-fixture synchronization if required, final per-PR CI and deployment verification remain gates. The original PR's historical common CI failed sensitivity thresholds; that historical failure is not relabeled as success or waived here.
 
 Root explicitly approved a date-only finalization for the 11/23 KST release. Only the new entry's displayed date changed from 11/22 to 11/23; its stable ID and all 472 main notes remain unchanged. HTML and engine builds, static9115, generated-script syntax and the real `patchCard` rendered output passed. Final engine SHA256 is unchanged; only the date-bearing HTML hash changed. Full UI/boundary/strict runs were not repeated for this approved displayed-date-only edit. Evidence: `date-build-ui.log`, `date-build-engine.log`, `date-static.log`, `date-proof.log`.
+
+## Latest-main synchronization checkpoint
+
+The published head `4deac5a6490b45b5ac4b9aaafb980d28a81eeefc` was normally merged with main `ed21d3a7`, then latest main `b16440b127b08d33060cf41791d1e929e1287f39` (PR351). Original359's engine/league/standings implementation remains unchanged. All12 checked main350/353/351 source files match latest main byte-for-byte, every other home function matches main, and the patch list is the exact existing359 entry plus all473 main entries (474 total). Rule conflicts were rebuilt as untouched main source plus both original359 cases; generated HTML was rebuilt from source. No360 branch/worktree is changed.
+
+Current build2, static9123, source syntax and whitespace checks passed. Targeted module/save-transfer units13/13 passed; actual desktop/phone streak checks23/23 and postseason single-file compatibility55/55 passed. Streak rules2/2 and migration4/4 passed. Boundary cases12/12 passed against the latest-main engine with identical main RNG call counts, following RNG values, publication counts and every non-news save-state field, including the doubleheader. Evidence: `/workspace/work/news-streak-main-sync-1123/`. No whole site/asset clone was created.
+
+Engine hash after the merge is `5bf2d8dadd75739765925b937d3498ca499d3bfd3725f8bbc9806fd04133a4b2`. It is unchanged by PR351, but differs from published4de's `b266ec405cec7feabb2d979dcd9f63c5154b70d7a2640278e60a236ec0405496` because latest main adds the upstream29c/29d voice changes. Therefore the old strict receipt above is historical, not a pass for the new engine. One fresh local `STRICT=1 SEED=19 TEAM=6 node tools/check-sim.js 2029` is RUNNING at this push checkpoint on the frozen new engine; its receipt is `strict3-current.log`. No other branch's strict result substitutes for it. The new-head GitHub CI remains required, and no failure is waived. The engine/core/module boundary remains limited to original359's interview file relative to current main.
