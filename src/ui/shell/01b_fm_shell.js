@@ -13,7 +13,7 @@ const ICO3={list:SV('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"
 const FM_SIDE=[[['tab:home','홈','home'],['tab:inbox','소식함','mail'],['tab:roster','선수단','users']],
   [['tab:trade','트레이드','swap'],['tab:transfer','영입·계약','brief'],['go:staff:scouts','스카우트','target']],
   [['go:staff:coach','스태프','clip',1],['go:staff:train','훈련·육성','act'],['go:staff:med','의료','med'],['go:staff:data','데이터 분석','chart']],
-  [['tab:cal','일정','clock'],['tab:league','리그','trophy']], /* 래더는 위 오른쪽 아이콘 줄(설정 옆)로 옮김(카페 11-17) */
+  [['tab:cal','일정','clock'],['tab:league','리그','trophy'],['tab:overseas','해외 리그','globe']], /* 래더는 위 오른쪽 아이콘 줄(설정 옆)로 옮김(카페 11-17) */
   [['go:club:owner','구단주·목표','flag'],['go:club:fin','재정','coin'],['go:club:info','구단 정보','club'],['go:club:inv','시설','grid']]];
 const fmPlanOn=()=>UI.tab==='roster'&&UI.it&&UI.it.roster==='depth'&&UI.it.rdepth==='glance';
 function fmSideOn(k){ const [a,t,s]=k.split(':'); if(a==='x')return fmPlanOn(); if(a==='tab')return UI.tab===t;
@@ -21,7 +21,7 @@ function fmSideOn(k){ const [a,t,s]=k.split(':'); if(a==='x')return fmPlanOn(); 
   return false; }
 function fmSide(unread){ const ic=i=>ICO[i]||ICO2[i]||ICO3[i]||'';
   const groups=FM_SIDE.map(g=>{
-    const items=g.filter(([k])=>!G.unemp||['home','inbox','league','cal'].includes(k.split(':')[1]));
+    const items=g.filter(([k])=>!G.unemp||['home','inbox','league','overseas','cal'].includes(k.split(':')[1]));
     if(!items.length)return '';
     return `<div class="fms-g">${items.map(([k,l,i])=>{const t=k.split(':')[1],on=fmSideOn(k);
       const [a,,s]=k.split(':');
@@ -44,7 +44,7 @@ function fmSubRow(){ if(UI.meet)return `<button class="fm-ib" data-a="meetClose"
   if(SUBS[tab])return back+subTabsRaw(tab);
   { const f=FM_SUBROW[tab], h=f&&f(); if(h)return back+h; } /* 화면이 자기 하위 탭(UI.it)을 이 줄에 건다(사용자 11-17: 선수단 탭이 본문 아래에 묻혔다) */
   return back+`<span class="fm-ttl">${esc(TITLE[tab]||'')}</span>`; }
-function fmShell(t,per,unread,b){ const ic=i=>ICO[i]||ICO2[i]; const H=UI.navH||[];
+function fmShell(t,per,unread,b){ const ic=i=>ICO[i]||ICO2[i]||ICO3[i]; const H=UI.navH||[];
   const location=UI.cast?'경기 중계':UI.tab==='club'&&UI.clubInspect!=null?tname(UI.clubInspect)+' · 공개 구단 기록':draftFocusOn()?'신인 드래프트':TITLE[UI.tab]||NAV.find(x=>x[0]===UI.tab)?.[1]||'단장실';
   const ico=(a,v,i,l,on,n)=>`<button class="fm-i${on?' on':''}" data-a="${a}"${v?` data-v="${v}"`:''} aria-label="${l}" title="${l}">${ic(i)}${n?`<i>${n>99?'99+':n}</i>`:''}</button>`;
   const d=dobj(G.day);
