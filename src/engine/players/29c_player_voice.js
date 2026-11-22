@@ -21,7 +21,9 @@ function pvForm(p){ const G0=p&&p.gl&&p.gl.y===G.year?p.gl.g||[]:[]; if(!G0.leng
   const L=G0.slice(-10); const ab=sum(L.map(x=>x[2]||0)), h=sum(L.map(x=>x[3]||0)), hr=sum(L.map(x=>x[7]||0)); if(ab<20)return {k:null,t:''};
   const avg=h/ab, t=`최근 ${L.length}경기 ${ab}타수 ${h}안타${hr?` ${hr}홈런`:''}`; return {k:avg>=.34||(hr>=3&&avg>=.26)?'hot':avg<=.19?'cold':null,t}; }
 /* 최근 부상에서 돌아왔나(복귀 14일 안) */
-function pvInjBack(p){ if(!p||p.injOut>0)return false; const h=(p.injHist||[]).slice(-1)[0]; if(!h||h.d==null)return false; const back=h.d+(h.days||0); return back<=G.day&&G.day-back<=14; }
+function pvInjBack(p){ if(!p||p.injOut>0)return false; const h=(p.injHist||[]).slice(-1)[0]; if(!h||h.d==null)return false; const back=h.bk??h.ret??h.d+(h.days||0); /* actual return day first (cafe review 11-22: a hospital change shortened 80 to 60 days, but 'just back' was counted from day 80) */ return back<=G.day&&G.day-back<=14; }
+/* Seasons until this player can file for FA: registration years still needed, or the 4-season wait after the last FA contract, whichever is longer (same rule as the contract talk in 29_mood) */
+function pvFaY(p){ const need=Math.max(0,faSvc(p)-(p.svc||0)), re=p.lastFA!=null?Math.max(0,p.lastFA+4-G.year):0; return Math.max(need,re); }
 /* 이적해 온 지 30일 안: 데려온 구단 이름 */
 function pvTradeIn(p){ const a=p&&p.acq; if(!a||a.tid!==G.user||G.day-a.d>30||a.k==='draft'||a.k==='fd')return null; return a.from!=null?tshort(a.from):''; }
 function pvTeamNow(){ const L=(G.sea&&G.sea.tl&&G.sea.tl[G.user])||[]; let k=0; const s0=L.length?L[L.length-1][0]:0; for(let j=L.length-1;j>=0&&L[j][0]===s0&&s0!==0;j--)k++; const r=G.sea&&G.sea.rec&&G.sea.rec[G.user]; const n=r?r.w+r.l:0;
@@ -32,7 +34,7 @@ function pvWanted(p){ return (G.offers||[]).some(o=>o&&o.from!==G.user&&[...(o.g
 function pvBlocker(p){ if(!p||p.isP)return null; try{ const d=depth(G.user); const q=d.ln[p.pos]; return q&&q.id!==p.id?q:null; }catch(e){ return null; } }
 function pvCtx(p,ev){ const c={nm:p.name,isP:!!p.isP,nx:p.isP?'등판':'경기',at:p.isP?'마운드':'타석',ev:ev?ev.t:'',role:'',reg:true,e2:false,form:{k:null,t:''},faY:null,injBack:false,trade:null,home:'',prom:null,promUntil:'',team:{st:0},star:false,cap:false};
   try{ const per=period(), live=per==='season'||per==='post'; c.role=squadRole(p)||''; c.reg=!live||isRegular(p)||playedReg(p); c.e2=entryOn()&&!p.e1&&!(p.injOut>0); c.form=pvForm(p);
-    c.faY=!p.foreign&&!p.faC?Math.max(0,faSvc(p)-(p.svc||0)):null; c.injBack=pvInjBack(p); c.trade=pvTradeIn(p); const h=homeTie(p,G.user); c.home=h?h.sch||'고향':'';
+    c.faY=!p.foreign&&!p.faC?pvFaY(p):null; c.injBack=pvInjBack(p); c.trade=pvTradeIn(p); const h=homeTie(p,G.user); c.home=h?h.sch||'고향':'';
     if(p.promise){ c.prom=playPromKept(p)?'kept':'wait'; c.promUntil=dmd(p.promise.until); } c.team=pvTeamNow(); c.star=ovr(p)>=55||(p.sal||0)>=500; c.cap=team(G.user).cap===p.id; }catch(e){}
   return c; }
 /* 상황 문장 표시: pvS(f)는 상황이 맞을 때만 나오는 문장(고를 때 세 배로 무겁다) */
