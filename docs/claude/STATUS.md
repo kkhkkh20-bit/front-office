@@ -26,3 +26,8 @@ Updated: 2026-11-22. Integration branch: `codex/settings-cosmetic-batch-1122`, b
 
 Report: `docs/updates/2026-11-22-settings-cosmetic-batch/README.md`.
 Local evidence: `/workspace/work/settings-cosmetic-batch-1122/`.
+
+## Gameplay integration preparation 2026-11-22
+- Branch `codex/gameplay-integration-1122` merges original #357/#360/#361/#277 on b589c66f; preserve current FA/search/settings UI.
+- `docs/updates/2026-11-22-gameplay-integration/README.md` records narrow WORLD_BUILD compatibility gate, original arm failures, and seeded full-world/RNG compatibility evidence.
+- Related rules/UI/strict three-season checks ongoing; root owns combined CI and all remote/deploy actions. No failed check waived.
