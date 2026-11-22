@@ -1,9 +1,21 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {classify,terminalPass,parseChanges,engineAtRef}=require('../check-ui-ci-scope.cjs');
+const {classify,terminalPass,parseChanges,engineAtRef,ensureBase}=require('../check-ui-ci-scope.cjs');
 const ui='src/ui/contracts/06_fa.js';
 const options={event:'pull_request',requiredPresent:true};
 const entry=(path,status='M')=>({path,status});
+test('only the approved FA badge stylesheet can use the narrow UI route',()=>{
+ assert.equal(classify([entry('src/css/contracts/10_fa_and_patches.css')],options).mode,'ui');
+ assert.equal(classify([entry('src/css/contracts/unreviewed.css')],options).mode,'full');
+});
+test('a shallow checkout fetches only an absent validated exact PR base, and errors remain fatal',()=>{
+ const sha='1'.repeat(40),calls=[];
+ ensureBase('/repo',sha,args=>{calls.push(args);});assert.deepEqual(calls,[['cat-file','-e',sha+'^{commit}']]);
+ calls.length=0;let n=0;ensureBase('/repo',sha,args=>{calls.push(args);if(n++===0)throw Error('not local');});
+ assert.deepEqual(calls,[['cat-file','-e',sha+'^{commit}'],['fetch','--no-tags','--depth=1','origin',sha],['cat-file','-e',sha+'^{commit}']]);
+ assert.throws(()=>ensureBase('/repo','refs/heads/main',()=>assert.fail('invalid SHA must not run git')));
+ assert.throws(()=>ensureBase('/repo',sha,()=>{throw Error('fetch failed');}),/fetch failed/);
+});
 test('only an explicitly recognized UI edit can choose the UI route',()=>{
  assert.equal(classify([entry(ui)],options).mode,'ui');
  for(const p of ['src/engine/contracts/09_stoveleague.js','src/core/math.mjs','src/modules.json','build.sh','tools/build.cjs','tools/package-lock.json','src/ui/unknown.js','src/css/unknown.css','server/index.js','.github/workflows/other.yml','../src/ui/contracts/06_fa.js','/src/ui/contracts/06_fa.js','src/ui/contracts/../contracts/06_fa.js','src\\ui\\contracts\\06_fa.js'])assert.equal(classify([entry(ui),entry(p)],options).mode,'full',p);
@@ -45,4 +57,10 @@ test('workflow retains full checks and only accelerates a proven UI route',()=>{
  const checks=fs.readFileSync(path.join(__dirname,'../check-ui-release-1122.sh'),'utf8');
  for(const command of ['check-remove-list-search-1122.cjs','check-fa-grade-reason-1122.cjs','check-fa-former-uniform-1122.cjs','check-experience.cjs','check-touch.cjs','check-face-cooldown.cjs','W=1366 node tools/check-ui.js','W=390 node tools/check-ui.js'])assert.ok(checks.includes(command),command);
  assert.match(checks,/set -euo pipefail/);assert.ok(!checks.includes('|| true'));
+});
+test('UI checkout is shallow while full browser history and exact-base verification remain available',()=>{
+ const fs=require('node:fs'),path=require('node:path'),s=fs.readFileSync(path.join(__dirname,'../../.github/workflows/check.yml'),'utf8');
+ assert.match(s,/scope:[\s\S]*?fetch-depth: 2/);
+ assert.match(s,/fetch-depth: \$\{\{ needs\.scope\.outputs\.mode == 'ui' && 2 \|\| 0 \}\}/);
+ for(const name of ['fa-grade-reason-1122.yml','remove-list-search-1122.yml']){const y=fs.readFileSync(path.join(__dirname,'../../.github/workflows',name),'utf8');assert.match(y,/fetch-depth: 2/);assert.match(y,/node tools\/check-ui-ci-scope\.cjs --ensure-base/);assert.match(y,/BASE_SHA: \$\{\{ github\.event\.pull_request\.base\.sha \}\}/);}
 });

@@ -21,10 +21,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: 2
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Ensure exact PR base is available
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: node tools/check-ui-ci-scope.cjs --ensure-base
       - run: npm ci --no-audit --no-fund
         working-directory: tools
       - name: 엔진·규칙·모듈 순서 불변
