@@ -14,7 +14,7 @@ function pgBoard(g,opts){ if(!g||!g.line||!g.box)return ''; opts=opts||{};
   try{
   const n=Math.max(9,g.line.a.length,g.line.h.length), cols=[...Array(n).keys()], tie=g.hs===g.as, win=tie?null:g.hs>g.as?'h':'a';
   const sum0=L=>(L||[]).reduce((a,v)=>a+(typeof v==='number'?v:0),0);
-  const hasE=(g.box.h.bat||[]).some(b=>b.e!=null), E=k=>(g.box[k].bat||[]).reduce((a,b)=>a+(b.e||0),0), B=k=>(g.box[k].bat||[]).reduce((a,b)=>a+(b.bb||0)+(b.hbp||0),0);
+  const hasE=(g.box.h.bat||[]).some(b=>b.e!=null), E=k=>boxTeamE(g.box[k]), B=k=>(g.box[k].bat||[]).reduce((a,b)=>a+(b.bb||0)+(b.hbp||0),0);
   const H=k=>g.hits&&g.hits[k]?sum0(g.hits[k]):(g.box[k].bat||[]).reduce((a,b)=>a+(b.h||0),0);
   const tid=k=>k==='h'?g.home:g.away, R=k=>k==='h'?g.hs:g.as;
   const cell=(k,i)=>{ const v=g.line[k][i]; if(v==='X')return '<i class="pgb-x">X</i>'; if(v==null)return '<i class="pgb-no"></i>'; return `<i class="${v>0?'pgb-on':''}">${v}</i>`; };

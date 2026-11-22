@@ -176,7 +176,7 @@ function ntSide(T,code,d,N){ const L=ntRosterObjs(T,code,N); const B=L.filter(p=
 /* 대회 기록(타자: g pa ab h d tr hr r rbi bb so sb · 투수: g gs outs h er bb so w l sv) */
 function ntStatAdd(T,key,isP,x,dec,ids){ let S=T.st[key]||(T.st[key]={P:isP?1:0,g:0}); if(!!S.P!==!!isP)S=S.x||(S.x={P:isP?1:0,g:0}); /* 대회 중 투타 역할이 바뀌면 다른 역할 기록은 S.x에 따로(검수 11-17 #215: 타자 안타와 피안타가 한 칸에 합쳐짐) */ S.g++;
   if(isP){ for(const k of ['outs','h','er','bb','so','hr'])S[k]=(S[k]||0)+(x[k]||0); S.gs=(S.gs||0)+(ids.sp?1:0); if(dec.w===ids.tid)S.w=(S.w||0)+1; if(dec.l===ids.tid)S.l=(S.l||0)+1; if(dec.sv===ids.tid)S.sv=(S.sv||0)+1; }
-  else for(const k of ['pa','ab','h','d','tr','hr','r','rbi','bb','so','sb'])S[k]=(S[k]||0)+(x[k]||0); return S; }
+  else for(const k of ['pa','ab','h','d','tr','hr','r','rbi','bb','so','sb','hbp','sf'])S[k]=(S[k]||0)+(x[k]||0); return S; } /* hbp·sf kept for OBP (cafe review 11-22) */
 function ntBoxOf(s,dec){ const nm=id=>{ const p=G.players[id]; return p?p.name:''; }; const key=id=>{ const p=G.players[id]; return p?ntKey(p):id; };
   const bat=[...s.order,...(s.out||[])].filter((p,i,a)=>a.indexOf(p)===i).map(p=>{ const b=s.box.get(p.id)||bz(); return [key(p.id),s.posOf[p.id]||'',b.ab,b.r,b.h,b.rbi,b.hr,b.bb,b.so,p.name]; });
   const pit=s.pitchers.map(id=>{ const b=s.box.get(id)||pz(); return [key(id),b.outs,b.h,b.r||0,b.er,b.bb,b.so,b.pc||0,nm(id),dec.w===id?'승':dec.l===id?'패':dec.sv===id?'세':'']; }); return {bat,pit}; }
@@ -199,7 +199,7 @@ function ntPlayGame(T,g,N,d){ g.hc=ntRef(T,g.h); g.ac=ntRef(T,g.a); if(!g.hc||!g
   for(const [id,f] of fat0){ const q=G.players[id]; if(q)q.fat=f; }
   try{ if(!r){ /* 엔진 오류: 전력 차로 점수만 */ const sv=c=>c==='KR'?ntKRef():ntKRef()+(NTN[c].off||0)-(T.pen[c]||0); const lam=x=>Math.max(.5,4.2*Math.exp((x)*.06)); const pois=l=>{ let n=0,p=Math.exp(-l),s=p,u=R(); while(u>s&&n<20){ n++; p*=l/n; s+=p; } return n; }; g.hs=pois(lam(sv(g.hc)-sv(g.ac))); g.as=pois(lam(sv(g.ac)-sv(g.hc))); }
     else { for(const [id,f] of fat0){ const q=G.players[id]; if(q)q.fat=f; } fat0.clear(); if(r.score.h===r.score.a&&g.st!=='G')ntTieBreak(T,g,r); g.hs=r.score.h; g.as=r.score.a; g.inn=r.inn;
-      for(const k of ['h','a']){ const s=r.S[k]; for(const [id,x] of s.box){ const p=G.players[id]; if(!p)continue; const key=ntKey(p); const isP=s.pitchers.includes(id); if(!isP&&!x.pa&&!x.ab)continue; if(!p.ntFill)ntStatAdd(T,key,isP&&p.isP,x,r.dec,{tid:id,sp:id===s.sp.id}); /* 대체 선수는 개인 기록에 넣지 않는다(검수 11-17 #217) */
+      for(const k of ['h','a']){ const s=r.S[k]; for(const [id,x] of s.box){ const p=G.players[id]; if(!p)continue; const key=ntKey(p); const isP=s.pitchers.includes(id); if(!isP&&!x.pa&&!x.ab&&!s.order.some(q=>q.id===id)&&!(s.out||[]).some(q=>q.id===id))continue; /* a defensive sub with no plate appearance still played (cafe review 11-22) */ if(!p.ntFill)ntStatAdd(T,key,isP&&p.isP,x,r.dec,{tid:id,sp:id===s.sp.id}); /* 대체 선수는 개인 기록에 넣지 않는다(검수 11-17 #217) */
           if(isP&&p.isP){ const q=T.ps[key]||(T.ps[key]={}); q.la=d; q.lpc=x.pc||0; if(id===s.sp.id)q.ls=d; }
           /* 한국 실제 선수: 피로·투구 부하·작은 부상 위험이 소속 팀으로 돌아간다 */
           if(!p.ntTmp&&p.team!=null){ if(isP&&p.isP){ const sp=id===s.sp.id; try{ pitchApp(p,d,x.pc||0,sp); }catch(e){} p.fat=clamp((p.fat||0)+pitFatGain(p,x.pc||0,sp),0,100); if(!(p.injOut>0)&&R()<(p.inj||.03)*(sp?.06*(x.pc||0)/95:.02*(x.pc||0)/17)*injMult(p))try{ injure(p,d,{nt:1}); }catch(e){} }
@@ -229,7 +229,7 @@ function ntTourFinish(T){ if(T.done)return; T.done=true; try{ potIntlUp(T); }cat
 /* 한국 선수 통산 대표 기록(선수 프로필): p.ntcr={ev:[대회], b:{타격}, p:{투구}}.
    예전에는 p.ntc에 두어 트레이드 거부권(p.ntc=계약 끝 연도 숫자)과 칸이 겹쳤다(검수 11-17 #213: 트레이드 정산·새 계약이 통산 기록을 지움, #214: 거부권 선수에서 집계가 멈춰 뒤 선수 기록이 빠짐).
    타격·투구는 따로 쌓는다(#215: 투수 전향 선수의 안타와 피안타가 합쳐지고 모든 경기가 투수로 보임). 선수 하나가 실패해도 다음 선수는 집계한다 */
-const NT_BK=['g','pa','ab','h','d','tr','hr','r','rbi','bb','so','sb'], NT_PK=['g','gs','outs','h','er','bb','so','hr','w','l','sv'];
+const NT_BK=['g','pa','ab','h','d','tr','hr','r','rbi','bb','so','sb','hbp','sf'], NT_PK=['g','gs','outs','h','er','bb','so','hr','w','l','sv'];
 function ntCrAdd(c,S){ if(!S)return; const P=!!S.P, o=P?(c.p||(c.p={})):(c.b||(c.b={})); for(const k of (P?NT_PK:NT_BK))if(typeof S[k]==='number')o[k]=(o[k]||0)+S[k]; }
 function ntCareerAdd(T){ if(T.cr)return 0; T.cr=1; const tag=`${T.y} ${NT_EV[T.k].n} ${T.res}`; let n=0;
   for(const key of Object.keys(T.st)){ if(!/^\d+$/.test(key))continue; try{ const p=G.players[+key]; if(!p)continue; const S=T.st[key], c=p.ntcr||(p.ntcr={ev:[]}); if(!Array.isArray(c.ev))c.ev=[];

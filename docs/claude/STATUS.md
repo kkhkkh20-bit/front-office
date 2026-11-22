@@ -1,16 +1,21 @@
 # Status
 
-Updated2026-11-22 23:57KST. DraftPR372 codex/reported-events-digest-1122. Parent369 newestc6b4e263, merged normally here; STATUS onlyconflict rewritten. No source/index delta vs619/7b/559. Neither369nor372 merged/deployed. Mainlast4b6600b4 fromother371, sourcecompatibility scratchtree151f/indexaea7703c/build2/static/actual390tapproved.
+PR #372 follow-up branch codex/reported-events-digest-1122 now includes parent17b28f0d and touch correction30061263. Both rule-test conflict additions retained verbatim. Build/regression receipts below will be updated before the single push.
 
-## User authorization
-WaitlatestcurrentCIterminal, waiveONLYdocumentedSENS2 andderivedaggregate. No unknownfailures/cancellations/reviews/conflicts waived; don'tcallfailurespassed. Earlierready369pending auto-reviewrejected/no mergecall/bypass; userexplicitlychosewait. AfterlatestCIterminalinspectallfailures/freshhead/main/reviews→ready→normalmergeexpectedSHA369/deployrelease12proof, retarget372main/sourcecompare/freshchecks→ready/merge/deploy. No repeatapprovalneededinsideboundary.
+Updated 2026-11-23 01:10 KST. PR #369: codex/release-integration-1122. Normal merge 034f032e preserves both release C6 and current main b4f29b87 ancestry. Neither #369 nor #372 is merged/deployed. A new GitHub CI run is required for the combined runtime; old C6 CI is not proof for it.
 
-## Runtime scope
-New3reports currentmanager/team/candidate36; missingOPS/ERA19c; same-team/periodboxperformers19/05/74. No newmainR calls/schema/modules. Priorrootbuild2/static9162/unit201/rules9/mail15/monthly64/digest30/migration4passed. Oldheadsremote16rules/strict3passed, notlatestwholeCIclaim. LocalQUICK/fullcheck.sh NOTRUN.
+## Current evidence
 
-## Test-only stabilization
-Parent8f includedtouch liveDOMsafe-center +boundedreadiness, pitch actualdrawsnapshot(all17thresholdskept), training realfairhealthytrades +underbid/foreigncontrols, community actualthemeeligibledate +onehomefee30negative. Old7ed/7b4extra failureswerenotwaived. Rootparent5devices10orientations/pitch17/training/community/all201passed; childbuild2/static9162/201/training/communitypassed. Productbytesunchanged.
-Newfast45033339471CfT touch+training/communityPASSED but pitch'snewviewportReadyseparate-task assertionFAILED. Latestc6 addshelperdrainingrealqueuedcallbacks atunchangedvirtualtime, waitsoriginal1e-6predicateatomicallyinRO, external30sdeadline; deterministicqueued-layout controlsRED→2PASS. Rootparentall203unitsskip0 +actualWebGL17PASS; no src/index/pixel/gamebalancechange. Fastworkflowpathsexacthelper/testdependenciesadded. Supersededfailedheadsnotreportedsuccess; newcurrentfull/fastmustfinishbeforemerge. Latestchild all203units(skip0)passed; productsrc/index remain619 identical.
+C6 common45035362587 completed: all16 rules, strict3 seasons, browser1/2 and all16 other workflows succeeded. Browser3 failed ONLY the documented SENS2 and aggregate check failed accordingly. During that run, other-thread #373/#370/#374 advanced main and introduced conflicts in index, depth and rule tests. Normal merge preserves both implementations/test groups and rebuilds generated index.
 
-## Outside
-18-sourceparent369separate;328excluded;GoogleoffuntilClientID/enabledE2Eunverified;other370/373/374outsidebatch;old326/343automationsuntouched. Preserveuserdirtymobile/broadcast. No cafeposting. Reports docs/updates/2026-11-22-reported-followups/README.md, pitch-frame-visibility, docs/reviews/specificcontrols andSENSblocker. Oldmonitor505stilltracksold8f/619; replacewithnewheadsafterpush.
+Combined034 receipts: build2 PASS; static9165 PASS; units203/203, skips0 PASS; exact17 related scenarios PASS; unchanged main ma903 golden1 PASS; earned-run/legacy/RNG controls9 PASS; STRICT=1 SEED=19 TEAM=6 node tools/check-sim.js 2029 PASS (392s). Source/index match build output. Receipt: /workspace/work/main-c6-integration-1123/RECEIPT.md. Local literal QUICK/full tools/check.sh remain unrun.
+
+Child #372 remote4dcc additionally failed touch: an added forced-render control after a real swipe reset scroll to a header-only area. Fix30061263 reorders that control before the real gesture, permits a partially visible row only for native scrolling, then requires the original safe center and same ID before native tap. All10 viewport cases and independent root2 cases PASS. Not pushed yet: integrate updated parent first, then one child push.
+
+## Authorization
+
+User permits ONLY known SENS2 after latest CI finishes, plus derived aggregate failure. Do not waive other assertions/timeouts/cancellations/conflicts/reviews. Earlier ready-while-pending was auto-rejected; no bypass. Fresh head/main/reviews and terminal latest runs required, then normal expected-SHA merge. Confirm actual production release12 before reporting deployment. No main push/force/threshold weakening.
+
+## Scope
+
+18 sources:277/326/336/337/347/348/349/350/351/353/354/355/356/357/359/360/361/367. Visible features in75_patch_notes. #328 excluded. #372 separately fixes released manager recommendations, null monthly attachment and waiver digest attribution. Google optional-off until ClientID; enabled E2E unverified. Preserve dirty user worktrees/old automations; no cafe posting. Track live main alongside CI to detect further advancement promptly.
