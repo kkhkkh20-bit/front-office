@@ -32,7 +32,8 @@ function teamReport(m){ const d=m.day, r=m.rep||(dobj(d).y===(G.sea&&G.sea.y)?tr
     const rS=(k,low)=>[...known(k)].sort((a,b)=>low?a[k]-b[k]:b[k]-a[k]).findIndex(x=>x.tid===tid)+1, stat=(v,f)=>Number.isFinite(v)?f(v):'기록 없음';
     const mine=(k,f,low)=>Number.isFinite(mS[k])?`${f(mS[k])}(${k==='ops'?'리그 ':''}${rS(k,low)}위)`:'기록 없음';
     /* Null rates mean no recorded plate appearances/outs. They are neither zero points nor members of that metric's comparison population. */
-    const points=S.filter(x=>Number.isFinite(x.ops)&&Number.isFinite(x.era)), chart=points.length?tdScatter(points.map(x=>({tid:x.tid,x:x.ops,y:x.era})),{xl:'팀 OPS',yl:'팀 평균자책점',fx:fmt3,avg:1,W:420,H:320,mr:64,nick:1,me:tid}):'<p class="small muted">두 지표가 모두 있는 구단이 없습니다.</p>';
+    const points=S.filter(x=>Number.isFinite(x.ops)&&Number.isFinite(x.era)), samePopulation=points.length===O.length&&points.length===E.length;
+    const chart=points.length?tdScatter(points.map(x=>({tid:x.tid,x:x.ops,y:x.era})),{xl:'팀 OPS',yl:'팀 평균자책점',fx:fmt3,avg:samePopulation,W:420,H:320,mr:64,nick:1,me:tid})+(samePopulation?'':'<p class="small muted">산점도에는 두 지표가 모두 있는 구단만 표시했습니다.</p>'):'<p class="small muted">두 지표가 모두 있는 구단이 없습니다.</p>';
     const compare=Number.isFinite(mS.ops)&&Number.isFinite(mS.era)?`보다 타격은 ${side(mS.ops,so,'높고','낮고')}, 평균자책점은 ${side(mS.era,se,'높습니다','낮습니다')}.`:'. 기록이 있는 항목만 비교했습니다.';
     C.push(box(`팀 OPS × 평균자책점 <em>${dmd(d)}까지 시즌 기록</em>`,`<div class="ds-w">${chart}</div>`,
       `우리 팀 OPS ${mine('ops',fmt3)} · 평균자책점 ${mine('era',f2,true)}. 리그 평균(OPS ${stat(so,fmt3)} · 평균자책점 ${stat(se,f2)})${compare}`)); }

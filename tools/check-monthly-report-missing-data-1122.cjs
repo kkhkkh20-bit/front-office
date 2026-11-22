@@ -15,7 +15,7 @@ const m=mail('전력분석팀',`${dobj(G.day).m}월 전력 분석 보고`,'세 �
 return {games:m.rep.T.find(x=>x[0]===G.user)[3],records:G.games.length,missing:m.rep.S.filter(x=>x[1]===null&&x[2]===null).length,known:m.rep.S.filter(x=>Number.isFinite(x[1])&&Number.isFinite(x[2])).map(x=>x[0])};}));
 check(setup.games===3&&setup.records===3&&setup.missing===8&&setup.known.length===2,width+' actual three games leave eight clubs unplayed',setup);
 const variants=await p.evaluate(()=>{const original=JSON.parse(__trpRep),rows=[],own=original.tid;
-for(const kind of ['actual','partial','missing','legacy','zero','numeric','basic','two-games','saved-transfer']){const r=JSON.parse(__trpRep);if(kind==='partial')r.S.forEach(x=>x[2]=null);if(kind==='missing')r.S.forEach(x=>{x[1]=null;delete x[2];});if(kind==='legacy')delete r.S;
+for(const kind of ['actual','mixed','partial','missing','legacy','zero','numeric','basic','two-games','saved-transfer']){const r=JSON.parse(__trpRep);if(kind==='mixed')r.S.find(x=>x[1]===null&&x[2]===null)[1]=1.1;if(kind==='partial')r.S.forEach(x=>x[2]=null);if(kind==='missing')r.S.forEach(x=>{x[1]=null;delete x[2];});if(kind==='legacy')delete r.S;
 if(kind==='zero'){r.S.forEach(x=>{x[1]=null;x[2]=null;});Object.assign(r.S.find(x=>x[0]===own),{1:0,2:0});}
 if(kind==='numeric')r.S.forEach((x,i)=>{x[1]=.6+i*.01;x[2]=2+i*.1;});if(kind==='basic'){r.by=null;r.S=null;}if(kind==='two-games'){r.T.find(x=>x[0]===own)[3]=2;r.L=r.L.slice(0,2);}
 const oldUser=G.user;if(kind==='saved-transfer')G.user=G.teams.find(t=>t.id!==own).id;
@@ -24,13 +24,14 @@ FO_RNG=()=>{draws++;throw Error('Report consumed gameplay RNG');};try{html=teamR
 const t=document.createElement('template');t.innerHTML=html;const all=[...t.content.querySelectorAll('.trp-c')],chart=all.find(x=>x.querySelector('h4')?.textContent.includes('팀 OPS ×'));
 const points=[...(chart?.querySelectorAll('.ds-p')||[])].map(x=>+x.dataset.v),text=t.content.textContent;
 const validOps=(r.S||[]).map(x=>x[1]).filter(Number.isFinite),validEra=(r.S||[]).map(x=>x[2]).filter(Number.isFinite),mine=(r.S||[]).find(x=>x[0]===own)||[];
-rows.push({kind,error,draws,stateSame:JSON.stringify(G)===before,snapshotSame:JSON.stringify(r)===snapshot,points,complete:!!t.content.querySelector('.trp-src')&&!!t.content.querySelector('.trp-mt')&&text.includes('핵심 요약')&&text.includes('확인할 점'),charts:all.length,text,statText:chart?.querySelector('.trp-say')?.textContent,
+rows.push({kind,error,draws,stateSame:JSON.stringify(G)===before,snapshotSame:JSON.stringify(r)===snapshot,points,crosshair:!!chart?.querySelector('.md'),complete:!!t.content.querySelector('.trp-src')&&!!t.content.querySelector('.trp-mt')&&text.includes('핵심 요약')&&text.includes('확인할 점'),charts:all.length,text,statText:chart?.querySelector('.trp-say')?.textContent,
 numeric:(!Number.isFinite(mine[1])||chart?.textContent.includes(fmt3(mine[1])))&&(!Number.isFinite(mine[2])||chart?.textContent.includes(mine[2].toFixed(2))),averages:validOps.length&&validEra.length?chart?.textContent.includes(`리그 평균(OPS ${fmt3(avg(validOps))} · 평균자책점 ${avg(validEra).toFixed(2)})`):true});G.user=oldUser;}
 return rows;});
 for(const r of variants){check(!r.error&&r.draws===0&&r.stateSame&&r.snapshotSame,width+' '+r.kind+' report is pure and does not throw',{error:r.error,draws:r.draws,state:r.stateSame,snapshot:r.snapshotSame});
 if(r.kind==='two-games'){check(r.text.includes('3경기 이상'),width+' two-game threshold retained');continue;}
 check(r.complete&&!/NaN|Infinity|undefined|0위/.test(r.text),width+' '+r.kind+' complete report retained',{complete:r.complete,text:r.text});
-if(['actual','saved-transfer'].includes(r.kind))check(JSON.stringify(r.points)===JSON.stringify(setup.known)&&r.numeric&&r.averages,width+' '+r.kind+' chart and averages exclude unplayed clubs',r);
+if(['actual','saved-transfer'].includes(r.kind))check(JSON.stringify(r.points)===JSON.stringify(setup.known)&&r.numeric&&r.averages&&r.crosshair,width+' '+r.kind+' chart and averages exclude unplayed clubs',r);
+if(r.kind==='mixed')check(JSON.stringify(r.points)===JSON.stringify(setup.known)&&r.numeric&&r.averages&&!r.crosshair,width+' unequal axis populations do not show a conflicting shared mean',r);
 if(['partial','missing','legacy'].includes(r.kind))check(!r.points.length&&r.statText?.includes('기록 없음'),width+' '+r.kind+' rates remain explicitly unavailable',r);
 if(r.kind==='zero')check(r.points.length===1&&r.statText?.includes('OPS .000')&&r.statText?.includes('평균자책점 0.00'),width+' genuine zero rates remain numeric',r);
 if(r.kind==='numeric')check(r.points.length===10&&r.numeric&&r.averages,width+' normal numeric formatting retained',r);
