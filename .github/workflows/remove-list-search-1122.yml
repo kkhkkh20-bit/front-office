@@ -1,0 +1,60 @@
+name: 목록 검색칸 제거
+
+on:
+  pull_request:
+    paths:
+      - src/ui/career/84_personal_network.js
+      - src/ui/contracts/06_fa.js
+      - src/ui/contracts/32_transfer.js
+      - src/ui/market/14_trade_center.js
+      - src/ui/players/36_roster_tab.js
+      - src/ui/shell/02_work_tabs.js
+      - src/ui/staff/33_scouting_train.js
+      - src/ui/staff/34_staff.js
+      - tools/check-remove-list-search-1122.cjs
+      - .github/workflows/remove-list-search-1122.yml
+
+jobs:
+  related:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci --no-audit --no-fund
+        working-directory: tools
+      - name: 엔진·규칙·모듈 순서 불변
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: git diff --exit-code "$BASE_SHA" HEAD -- src/engine src/core src/modules.json
+      - run: |
+          bash build.sh
+          bash build.sh --engine-out dist/engine.js
+          node tools/check-static.js
+          node tools/check-remove-list-search-1122.cjs --static
+          ONLY='11-09b' node tools/check-logic.js
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci --no-audit --no-fund
+        working-directory: tools
+      - run: npx playwright install --with-deps chromium
+        working-directory: tools
+      - run: bash build.sh
+      - run: node tools/check-remove-list-search-1122.cjs
+        env:
+          NOSEARCH_OUT: artifacts/remove-list-search-1122
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: remove-list-search-1122-screens
+          path: artifacts/remove-list-search-1122
