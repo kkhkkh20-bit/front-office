@@ -16230,6 +16230,8 @@ const bz=()=>({pa:0,ab:0,h:0,d:0,tr:0,hr:0,bb:0,hbp:0,so:0,r:0,rbi:0,sb:0,cs:0,e
    11-15 수비 감사(세계 16개): 예전 .225로 팀당 시즌 병살 57개(KBO·MLB 실제 팀당 100~120개), 땅볼 아웃 때 1루 주자가 진루하지 않아 포스 진루가 빠져 있었다. 둘을 함께 고쳐 경기당 득점은 그대로 */
 const DP_GB=.38, FC_GB=.3;
 /* 수비 보정(11-22): KBO 2026 팀 평균(시즌 실책 97 · 병살 121 · 도루 시도 119, 성공률 74% · 견제사 6 · 포일 8)에 맞춘다. 견제·포일·송구 실책은 본 난수를 쓰지 않는 별도 난수(cR)로 정하고, 새 게임 세계(사전 경기)에서는 모두 끈다. 득점 환경(경기당 득점·타율·출루율·장타율)은 그대로 둔다 */
+/* 보정 장면의 수비 실력 배수: 실책 확률과 같은 식(보통 수비=1, 잘하면 0.4배까지, 못하면 2.2배까지). 투수는 견제 능력(holdOf). 실력과 상관없는 같은 확률이면 강팀·약팀 차이가 줄어든다 */
+function calSk(fs,pos){ const q=fielderAt(fs,pos); return q?clamp(1+((ERRN[pos]||DEF0)-errV(q,pos,false))/20,.4,2.2):1; }
 const CAL={dp:.465,sbT:.845,sbS:.06,gbE:1.35,pko:.0042,pkoE:.0021,sbE:.08,pb:.0036,ofE:.018};
 const ERRW={SS:1.5,'3B':1.2,'2B':1,'1B':.5,C:.5,LF:.35,CF:.35,RF:.35}, ERRN={SS:60,'2B':60,CF:63,C:56,'3B':52,'1B':49,LF:47,RF:46}; /* 실제 KBO 자리별 실책 비율에 맞춘 무게, 자리별 보통 수비력 */
 /* 실책: 먼저 공이 어느 자리로 갔는지(자리별 실책 비율 무게) 고르고, 그 자리 수비수의 실력으로 실책 확률을 정한다. 수비가 약한 유격수는 실책이 크게 는다 */
@@ -16438,15 +16440,15 @@ function simGame0(day,hid,aid,ps,options){ const CALON=!(WORLD_BUILD>0); let cal
     let ofeP=null; /* 외야 안타 처리 실책(타자 2루까지): 그 타석 기록이 끝난 뒤 따로 붙인다 */
     while(outs<3){
       if(CALON&&ofeP){ const q=ofeP; ofeP=null; if(base[0]&&base[0].id===q.id&&!base[1])calAdv('OFE',[[0,1]],q.pos); }
-      if(CALON&&base[0]&&!base[1]){ const u=cR('pk'); /* 견제: 1루 주자만 있을 때(2루가 비었을 때) */
-        if(u<CAL.pko){ const r=base[0]; base[0]=null; outs++; fs.box.get(fs.cur.id).outs++; fdThrow(fs,'P','1B'); fdAt(fs,'P','pko'); earnedPlay({o:'CS',runner:runnerRefs.get(r.id),from:1,to:2}); if(pbp.length<1000)pbp.push([half,'CS',r.id,outs,base.map(x=>x?x.id:0),'PK']); if(ev.length<400)ev.push({h:half,t:`견제사: ${r.name}`}); continue; }
-        else if(u<CAL.pko+CAL.pkoE)calAdv('PKE',[[0,1]],'P'); }
-      if(CALON&&(base[0]||base[1])&&!base[2]&&cR('pb')<CAL.pb)calAdv('PB',base[1]?(base[0]?[[1,2],[0,1]]:[[1,2]]):[[0,1]],'C'); /* 포일: 3루가 빈 때만(주자 득점 없이 한 베이스씩) */
+      if(CALON&&base[0]&&!base[1]){ const u=cR('pk'), pk=calSk(fs,'P'), pO=CAL.pko/pk, pE=CAL.pkoE*pk; /* 견제: 1루 주자만 있을 때(2루가 비었을 때). 견제를 잘하는 투수는 견제사가 늘고 악송구가 준다 */
+        if(u<pO){ const r=base[0]; base[0]=null; outs++; fs.box.get(fs.cur.id).outs++; fdThrow(fs,'P','1B'); fdAt(fs,'P','pko'); earnedPlay({o:'CS',runner:runnerRefs.get(r.id),from:1,to:2}); if(pbp.length<1000)pbp.push([half,'CS',r.id,outs,base.map(x=>x?x.id:0),'PK']); if(ev.length<400)ev.push({h:half,t:`견제사: ${r.name}`}); continue; }
+        else if(u<pO+pE)calAdv('PKE',[[0,1]],'P'); }
+      if(CALON&&(base[0]||base[1])&&!base[2]&&cR('pb')<CAL.pb*calSk(fs,'C'))calAdv('PB',base[1]?(base[0]?[[1,2],[0,1]]:[[1,2]]):[[0,1]],'C'); /* 포일: 3루가 빈 때만(주자 득점 없이 한 베이스씩) */
       /* 도루: KBO 2024~25 구단 평균 시즌 120~140개, 성공률 72~75%, 1위 50~65개 수준에 맞춘다. 2루 도루가 대부분이고 빠른 주자는 3루도 노린다 */
       if(base[1]&&!base[2]&&base[1].r.spd>=60&&R()<(base[1].r.spd-57)*.0045*(.65+mgrOf(bs.tid).small/100*.9)*stealTry(fs)*(outs<2?1:.3)*(CALON?CAL.sbT:1)){ /* 2아웃 3루 도루는 드물다(안타 하나면 2루에서도 홈인), 검수 11-09zt */
         const r=base[1],rb=bs.box.get(r.id);if(R()<clamp(.6+(r.r.spd-60)*.008+coachRunAdj(bs.tid)+stealAdj(r,fs)+(CALON?CAL.sbS:0),.4,.92)){rb.sb++;base[2]=r;base[1]=null;fdAt(fs,'C','sb');earnedPlay({o:'SB',runner:runnerRefs.get(r.id),from:2,to:3});if(pbp.length<1000)pbp.push([half,'SB',r.id,outs,base.map(x=>x?x.id:0)]);}else{rb.cs++;base[1]=null;outs++;fs.box.get(fs.cur.id).outs++;fdCS(fs,3);earnedPlay({o:'CS',runner:runnerRefs.get(r.id),from:2,to:3});if(pbp.length<1000)pbp.push([half,'CS',r.id,outs,base.map(x=>x?x.id:0)]);continue;}}
       if(base[0]&&!base[1]&&base[0].r.spd>=45&&R()<Math.min(.36,(base[0].r.spd-41)*.0105)*(.65+mgrOf(bs.tid).small/100*.9)*stealTry(fs)*(outs<2?.85:.45)*(CALON?CAL.sbT:1) /* 2아웃 도루도 시도(검수 11-09zt). 시즌 도루 수는 전과 같게 무게를 나눴다 */){
-        const r=base[0],rb=bs.box.get(r.id);if(R()<clamp(.65+(r.r.spd-50)*.007+coachRunAdj(bs.tid)+stealAdj(r,fs)+(CALON?CAL.sbS:0),.35,.92)){rb.sb++;base[1]=r;base[0]=null;fdAt(fs,'C','sb');earnedPlay({o:'SB',runner:runnerRefs.get(r.id),from:1,to:2});if(pbp.length<1000)pbp.push([half,'SB',r.id,outs,base.map(x=>x?x.id:0)]);if(CALON&&!base[2]&&cR('sbe')<CAL.sbE)calAdv('SBE',[[1,2]],'C');}else{rb.cs++;base[0]=null;outs++;fs.box.get(fs.cur.id).outs++;fdCS(fs,2);earnedPlay({o:'CS',runner:runnerRefs.get(r.id),from:1,to:2});if(pbp.length<1000)pbp.push([half,'CS',r.id,outs,base.map(x=>x?x.id:0)]);continue;}}
+        const r=base[0],rb=bs.box.get(r.id);if(R()<clamp(.65+(r.r.spd-50)*.007+coachRunAdj(bs.tid)+stealAdj(r,fs)+(CALON?CAL.sbS:0),.35,.92)){rb.sb++;base[1]=r;base[0]=null;fdAt(fs,'C','sb');earnedPlay({o:'SB',runner:runnerRefs.get(r.id),from:1,to:2});if(pbp.length<1000)pbp.push([half,'SB',r.id,outs,base.map(x=>x?x.id:0)]);if(CALON&&!base[2]&&cR('sbe')<CAL.sbE*calSk(fs,'C'))calAdv('SBE',[[1,2]],'C');}else{rb.cs++;base[0]=null;outs++;fs.box.get(fs.cur.id).outs++;fdCS(fs,2);earnedPlay({o:'CS',runner:runnerRefs.get(r.id),from:1,to:2});if(pbp.length<1000)pbp.push([half,'CS',r.id,outs,base.map(x=>x?x.id:0)]);continue;}}
       const b=bs.order[bs.idx%bs.order.length]; bs.idx++;
       const p=fs.cur; const xb=bs.box.get(b.id), xp=fs.box.get(p.id);
       const pc0=xp.pc;xb.pa++;xp.bf++;xp.pc+=Math.min(Math.max(1,Math.round(N(3.9-(cc(p.r.ctl,0)-.5)*PW.eff,1.3))),fs.curIsSP&&armDirOn(fs.tid)&&!(fs.armEmergency||[]).some(x=>x.id===p.id)?Math.max(1,95-pc0):99);resp.set(b.id,p.id);let eRun=false;ueR.delete(b.id);const batterRef={id:b.id,key:++runnerSeq,q:p.id};runnerRefs.set(b.id,batterRef);if(!earnedViews.has(p.id))earnedViews.set(p.id,{base:earnedBase(),outs,error:false,scored:new Set()});
@@ -16484,7 +16486,7 @@ function simGame0(day,hid,aid,ps,options){ const CALON=!(WORLD_BUILD>0); let cal
           else { if(base[2])sc.push(base[2]); base[2]=null;
             if(base[1]){const z=advanceRunner(base[1],2,4,.66,.006);if(z==='safe')sc.push(base[1]);else if(z==='hold')base[2]=base[1];base[1]=null;}
             if(base[0]){if(outs<3&&!base[2]){const z=advanceRunner(base[0],1,3,.31,.005);if(z==='safe')base[2]=base[0];else if(z==='hold')base[1]=base[0];}else base[1]=base[0];base[0]=null;}
-            base[0]=b; if(CALON&&LBIP&&(LBIP.pos==='LF'||LBIP.pos==='CF'||LBIP.pos==='RF')&&!base[1]&&cR('ofe')<CAL.ofE)ofeP={id:b.id,pos:LBIP.pos}; }
+            base[0]=b; if(CALON&&LBIP&&(LBIP.pos==='LF'||LBIP.pos==='CF'||LBIP.pos==='RF')&&!base[1]&&cR('ofe')<CAL.ofE*calSk(fs,LBIP.pos))ofeP={id:b.id,pos:LBIP.pos}; }
         }
       }
       fdPA(fs,o,dp,eRun,paFC,moves,LBIP);
