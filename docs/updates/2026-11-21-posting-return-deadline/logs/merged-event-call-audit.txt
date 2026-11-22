@@ -1,0 +1,12 @@
+{
+  "total": 57,
+  "literalZeroCalls": 0,
+  "variable": [
+    "src/engine/market/35_abroad.js: q.exp-G.day",
+    "src/engine/career/67_cowatch.js: Math.max(1,nh-1-G.day)",
+    "src/engine/league/68_assoc.js: Math.max(1,KD(12,9)-G.day)",
+    "src/engine/league/68_assoc.js: Math.max(1,KD(12,14)-G.day)",
+    "src/engine/contracts/72_foreign_temp.js: Math.max(1,dl-G.day)",
+    "src/engine/staff/94_owner_push.js: OP_WIN"
+  ]
+}
