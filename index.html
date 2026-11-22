@@ -15828,7 +15828,7 @@ function ysAdj(p,y,tid){ tid=tid??p.team; let v=0; const c=p.ysCut; if(c&&c.y===
   for(const g of (p.ysGap||[]))if(g.y===y&&(g.t??tid)===tid)v-=(g.s0-g.s)*ysWinF(y,g.d0,g.d1,p); /* 육성으로 있던 기간은 깎인 연봉(정식 복귀 뒤에도, 검수 11-08) */ return v; }
 function toYS(id){ const p=G.players[id]; if(!p||p.team!==G.user||p.foreign||p.ys)return '대상이 아닙니다.'; if(!ysOk(p))return '연봉 1억 원 이하이고 FA·다년계약이 아닌 선수만 육성선수로 돌릴 수 있습니다.'; if(ysN(G.user)>=YS_MAX)return `육성선수는 ${YS_MAX}명까지입니다.`;
   ysSet(p); /* 1군에서 빠지는 모든 길은 같은 말소 규칙(10일 뒤 재등록) */ addLog(`${p.name}을(를) 육성선수로 돌렸습니다. 정식 로스터에서 빠집니다.`); return ''; }
-function ysUnset(p){ p.ys=false; if(p.ysCut){ const c=p.ysCut; p.ysGap=(p.ysGap||[]).filter(g=>g.y>=G.year-1); p.ysGap.push({y:G.year,d0:c.y===G.year?c.d:dnum(G.year,1,1),d1:G.day,s0:p.ysSal0??c.s0,s:p.sal,t:p.team}); } delete p.ysCut; if(p.ysSal0!=null){ p.sal=Math.max(p.sal,p.ysSal0); delete p.ysSal0; } /* 육성으로 돌릴 때 깎인 연봉을 되돌린다 */ }
+function ysUnset(p){ p.ys=false; if(p.ysCut&&(p.ysCut.t??p.team)!==p.team){ delete p.ysSal0; return; } /* cut by a former club: the new contract stands, the old salary is not restored here and the gap stays with that club's books (cafe review 11-22: 3,300만 → 6,500만 on registration) */ if(p.ysCut){ const c=p.ysCut; p.ysGap=(p.ysGap||[]).filter(g=>g.y>=G.year-1); p.ysGap.push({y:G.year,d0:c.y===G.year?c.d:dnum(G.year,1,1),d1:G.day,s0:p.ysSal0??c.s0,s:p.sal,t:p.team}); } delete p.ysCut; if(p.ysSal0!=null){ p.sal=Math.max(p.sal,p.ysSal0); delete p.ysSal0; } /* 육성으로 돌릴 때 깎인 연봉을 되돌린다 */ }
 /* fromYS와 같은 조건(5월 1일부터, 포스트시즌·결산 전 아님, 정원)으로 AI도 육성선수를 정식으로 올린다(11-17 드래프트 보정).
    예전에는 AI 구단에 이 길이 없어 미지명·트라이아웃 육성선수가 AI 구단에서는 1군을 밟을 수 없었다(사람 단장만 fromYS).
    주 1회, 가장 나은 육성선수가 정식 2군 하위(정식 국내 선수 keepScore 하위 10명 평균)보다 3 이상 나으면 올린다. 정원이 차 있으면 그중 가장 낮은 선수를 육성으로 돌릴 수 있을 때만(toYS와 같은 조건) 맞바꾼다 */
@@ -49748,7 +49748,8 @@ function ggField(A,votes){ const nm=k=>k.startsWith('OF')?'외야수':k==='P'?'�
 /* ---------- 시즌 시상 보드: MVP·신인왕·골든글러브(포지션별 얼굴·구단·기록·득표·2위와 표 차·시상 전 예상) + 포스트시즌 MVP ----------
    시상식 '결과' 화면, 리그 → 역사 → 시상, 시상·레이스 기사의 바로 가기 버튼이 모두 이 보드를 쓴다. 우리 구단 수상자는 구단색 테두리 */
 const AWB_GG=['P','C','1B','2B','3B','SS','OF0','OF1','OF2','DH'];
-const awbTeam=(t,z,y)=>t!=null&&G.teams[t]?`${badge(t,z)} ${esc(tshort(t,y))}`:'무소속';
+let AWB_Y=null; /* award year being drawn: team names as they were that season (cafe review 11-22: a 2026 rename showed on 2025 awards) */
+const awbTeam=(t,z,y)=>t!=null&&G.teams[t]?`${badge(t,z)} ${esc(tshort(t,y??AWB_Y))}`:'무소속';
 function awbCands(A,k){ const c=A&&A.cand; if(!c)return []; return k==='mvp'?c.mvp||[]:k==='roy'?c.roy||[]:(c.gg||{})[k.startsWith('OF')?'OF':k]||[]; }
 /* 다음 순위와 표 차: '+33표 · 2위 김종현'(외야수는 4위와), 같은 표면 기록 점수로 갈렸다고 밝힌다. short면 이름 없이 */
 function awbMargin(A,k,w,short){ const C=awbCands(A,k), seats=k.startsWith('OF')?3:1, nx=C[seats]; if(w.v==null)return ''; if(!nx)return C.length<=seats?'단독 후보':''; const d=Math.max(0,w.v-(nx.v||0)), r=seats>1?'4위':'2위';
@@ -49760,9 +49761,9 @@ function awbPred(A,k,id){ const P=A&&A.pred; if(!P)return ''; const pr=k==='mvp'
 function awbRow(A,k,lab,w,tot){ const p=awP(w.id), pct=Math.round((w.v||0)/tot*100), mg=awbMargin(A,k,w);
   return `<${p?`button data-a="player" data-v="${w.id}"`:'div'} class="awb-r${w.t===G.user?' me':''}"><i>${esc(lab)}</i>${cerFace(w)}<span class="awb-n"><b>${esc(w.name)}</b><em>${awbTeam(w.t,14)}</em></span><span class="awb-l">${esc(w.line||'')}</span><span class="awb-v">${w.v!=null?`<span class="cer-bar"><i style="--w:${pct}%"></i></span><b class="num">${w.v}표</b>`:''}${mg?`<em>${esc(mg)}</em>`:''}</span>${awbPred(A,k,w.id)}</${p?'button':'div'}>`; }
 function awbHero(A,k,lab,w){ if(!w)return ''; const C=awbCands(A,k), pct=Math.round((w.v||0)/125*100), p=awP(w.id);
-  return `<div class="awb-h${w.t===G.user?' me':''}"><${p?`button data-a="player" data-v="${w.id}"`:'div'} class="awb-hm">${cerFace(w)}<span class="awb-hi"><span class="eyebrow">${esc(lab)}</span><b>${esc(w.name)}</b><span>${w.t!=null&&G.teams[w.t]?`${badge(w.t,18)} ${esc(tname(w.t))}`:'무소속'}</span><em>${esc(w.line||'')}</em></span></${p?'button':'div'}>
+  return `<div class="awb-h${w.t===G.user?' me':''}"><${p?`button data-a="player" data-v="${w.id}"`:'div'} class="awb-hm">${cerFace(w)}<span class="awb-hi"><span class="eyebrow">${esc(lab)}</span><b>${esc(w.name)}</b><span>${w.t!=null&&G.teams[w.t]?`${badge(w.t,18)} ${esc(tshort(w.t,AWB_Y))}`:'무소속'}</span><em>${esc(w.line||'')}</em></span></${p?'button':'div'}>
     <div class="cer-sv"><span class="cer-bar"><i style="--w:${pct}%"></i></span><b class="num">${w.v}표 · ${pct}%</b></div><p class="small muted awb-mg">${esc(awbMargin(A,k,w,true))} ${awbPred(A,k,w.id)}</p>
-    ${C.length>1?`<div class="awb-ru">${C.slice(1,3).map((c,i)=>`<span>${i+2}위 <b>${esc(c.name)}</b> <em>${esc(c.t!=null&&G.teams[c.t]?tshort(c.t):'')} · ${c.v}표</em></span>`).join('')}</div>`:''}</div>`; }
+    ${C.length>1?`<div class="awb-ru">${C.slice(1,3).map((c,i)=>`<span>${i+2}위 <b>${esc(c.name)}</b> <em>${esc(c.t!=null&&G.teams[c.t]?tshort(c.t,AWB_Y):'')} · ${c.v}표</em></span>`).join('')}</div>`:''}</div>`; }
 function awbGG(A){ const nm=k=>k.startsWith('OF')?'외야수':k==='P'?'투수':POSK[k];
   return `<div class="awb-gg"><div class="awb-fld">${ggField(A,false)}</div><div class="awb-list">${AWB_GG.filter(k=>A.gg&&A.gg[k]).map(k=>awbRow(A,k,nm(k),A.gg[k],288)).join('')}</div></div>`; }
 /* 포스트시즌 MVP: 시리즈 MVP(와일드카드→한국시리즈) + 경기 MVP 목록 */
@@ -49775,10 +49776,10 @@ function awbPS(y){ const M=awardPsPublic(y,typeof spoilG==='function'?spoilG():n
 function awbRace(y){ if(period()!=='season'||!G.sea||G.sea.y!==y)return ''; let M=[],R=[]; try{ M=awRaceTop(y,'mvp',5); R=awRaceTop(y,'roy',5); }catch(e){ return ''; }
   const row=(c,i)=>{ return `<button class="awb-r awb-rc${c.t===G.user?' me':''}" data-a="player" data-v="${c.id}"><i>${i+1}위</i>${cerFace(c)}<span class="awb-n"><b>${esc(c.name)}</b><em>${awbTeam(c.t,14)}${c.pos?' · '+esc(c.pos):''}</em></span><span class="awb-l">${esc(c.line)}</span><span class="awb-v"><b class="num">${c.b.toFixed(1)}점</b><em>WAR ${c.w.toFixed(1)}</em></span></button>`; };
   return `<div class="awb-sec"><h3 class="awb-t">${y} 시상 레이스 <small class="muted">${dmd(G.day)} 기준</small></h3><div class="awb-race"><div><div class="eyebrow">MVP 레이스</div>${M.map(row).join('')||'<p class="small muted">규정 기록을 채운 선수가 아직 없습니다.</p>'}</div><div><div class="eyebrow">신인왕 경쟁</div>${R.map(row).join('')||'<p class="small muted">자격을 갖춘 신인이 아직 없습니다.</p>'}</div></div><p class="small muted">점수 = WAR + 홈런·타점·승리·세이브 같은 눈에 띄는 기록 + 팀 순위 3위 이내 가산(기자단 투표와 같은 기록 점수). 시즌이 끝나면 기자단이 투표합니다.</p></div>`; }
-function awbPredText(A,k){ const P=A.pred&&A.pred[k]; if(!P)return ''; const nmOf=id=>{ const c=[...(A.cand.mvp||[]),...(A.cand.roy||[]),...Object.values(A.cand.gg||{}).flat()].find(c=>c.id===id); return c?`${esc(c.name)}(${esc(tshort(c.t))})`:'-'; };
+function awbPredText(A,k){ const P=A.pred&&A.pred[k]; if(!P)return ''; const nmOf=id=>{ const c=[...(A.cand.mvp||[]),...(A.cand.roy||[]),...Object.values(A.cand.gg||{}).flat()].find(c=>c.id===id); return c?`${esc(c.name)}(${esc(tshort(c.t,AWB_Y))})`:'-'; };
   return k==='mvp'?`<p class="small">시상식 전 예상 · MVP ${nmOf(P.mvp)} · 신인왕 ${nmOf(P.roy)}</p>`:`<p class="small">골든글러브 예상 · ${GG_PK.filter(x=>P.g[x]!=null).map(x=>`${ggPosName(x)} ${(Array.isArray(P.g[x])?P.g[x]:[P.g[x]]).map(nmOf).join(', ')}`).join(' · ')}</p>`; }
 function awbHit(A,k){ const h=A.pred&&A.pred[k]&&awPredHit(A,k); return h&&h.n?` <span class="pill ${h.hit===h.n?'good':''}">예상 ${h.hit}/${h.n} 적중</span>`:''; }
-function awBoard(A,y){ if(!A)return awbRace(y);
+function awBoard(A,y){ AWB_Y=y??null; if(!A)return awbRace(y);
   const mv=awShown(A,'mvp'), gg=awShown(A,'gg');
   return `<div class="awb">
     <div class="awb-sec"><h3 class="awb-t">${y} MVP · 신인왕${mv?awbHit(A,'mvp'):''}${mv&&A.cand?` <button class="btn small" data-a="cerOpen" data-v="${y}:mvp">시상식 다시 보기</button>`:''}</h3>${mv?`<div class="awb-hs">${awbHero(A,'mvp','MVP',A.mvp)}${awbHero(A,'roy','신인왕',A.roy)}</div>`:`<p class="small muted">${A.days?awDateText(A.days.mvp,y):dmd(KD(11,24))} ${ASSOC.s} 시상식에서 발표합니다.</p>${awbPredText(A,'mvp')}`}</div>
