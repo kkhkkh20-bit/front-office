@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-11-23 01:10 KST. PR #369: codex/release-integration-1122. Normal merge 034f032e preserves both release C6 and current main b4f29b87 ancestry. Neither #369 nor #372 is merged/deployed. A new GitHub CI run is required for the combined runtime; old C6 CI is not proof for it.
+Updated 2026-11-23 01:22 KST. PR #369: codex/release-integration-1122. Normal merge 034f032e preserves both release C6 and current main b4f29b87 ancestry. Neither #369 nor #372 is merged/deployed. A new GitHub CI run is required for the combined runtime; old C6 CI is not proof for it.
 
 ## Current evidence
 
@@ -17,3 +17,7 @@ User permits ONLY known SENS2 after latest CI finishes, plus derived aggregate f
 ## Scope
 
 18 sources:277/326/336/337/347/348/349/350/351/353/354/355/356/357/359/360/361/367. Visible features in75_patch_notes. #328 excluded. #372 separately fixes released manager recommendations, null monthly attachment and waiver digest attribution. Google optional-off until ClientID; enabled E2E unverified. Preserve dirty user worktrees/old automations; no cafe posting. Track live main alongside CI to detect further advancement promptly.
+
+## Sticky-header touch correction
+
+The first child correction still left an actual name fully inside its scroll container but behind the sticky header; scrollIntoViewIfNeeded did nothing (center210 vs safe212..260). Same saved-world control now centers natively to219, then retains the original strict same-ID safety predicate and native tap/back/<3px restoration. Final exact script passed all10 touch viewport cases and controls. This known test-navigation defect is unified in parent and child before the next single batch push; app/index unchanged. Independent parent small2 proof is running; no remote pass claim. Evidence /workspace/work/sticky-roster-tap-1123/.
