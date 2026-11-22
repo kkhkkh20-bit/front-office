@@ -21,6 +21,17 @@ on:
       - 'src/ui/players/36_roster_tab.js'
       - 'src/ui/players/39_player_sheet.js'
       - 'src/ui/decisions/67_delegate.js'
+      - 'src/engine/media/22_club_history.js'
+      - 'src/engine/staff/77_pitch_role.js'
+      - 'src/ui/media/19_inbox.js'
+      - 'src/ui/players/09_player_detail.js'
+      - 'src/ui/career/66_team_card.js'
+      - 'src/ui/career/83_personal_life.js'
+      - 'src/ui/components/55_guide_bar.js'
+      - 'tools/check-followup-1122-ui.cjs'
+      - 'tools/lib/followup-1122-ui.cjs'
+      - 'tools/check-offer-review.cjs'
+      - 'tools/check-trade-listing-feedback.cjs'
       - 'tools/check-strength-posting-link-1121.cjs'
       - 'tools/check-foreign-state-face-1122-ui.cjs'
       - 'tools/check-roster-career-1122-ui.cjs'
@@ -48,7 +59,7 @@ jobs:
           bash build.sh
           bash build.sh --engine-out dist/engine.js
           node tools/check-static.js
-          for target in '추가 검수 038176' '추가 검수 1dc992' '통산 목록 검수 1dc992' '비교 보관 검수 1dc992' '11-06o' '조항 점검 11-21' '11-09b' '11-17 #193' '11-17 #194' '11-17 #195' '14·15·16·18 웨이버' '공통 점검] 웨이버' '병역계약검수' '카페 11-21 아시아 선수 외국인 슬롯' '카페 11-21 대졸 의무 지명'; do
+          for target in '카페 11-22 추가' '카페 11-22 화면' '드래프트 확률 성능' '11-17 #311' '11-17 #312' '11-17 #313' '11-06] 단장이 2군 선발 수업' '추가 검수 038176' '추가 검수 1dc992' '통산 목록 검수 1dc992' '비교 보관 검수 1dc992' '11-06o' '조항 점검 11-21' '11-09b' '11-17 #193' '11-17 #194' '11-17 #195' '14·15·16·18 웨이버' '공통 점검] 웨이버' '병역계약검수' '카페 11-21 아시아 선수 외국인 슬롯' '카페 11-21 대졸 의무 지명'; do
             ONLY="$target" node tools/check-logic.js
           done
   season:
@@ -59,6 +70,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - run: npm ci --no-audit --no-fund
+        working-directory: tools
       - run: bash build.sh --engine-out dist/engine.js
       - name: Simulate a full season with invariants
         run: STRICT=1 SEED=7 TEAM=6 node tools/check-sim.js 2027
@@ -80,6 +93,7 @@ jobs:
           CONFIRMED038_OUT: artifacts/confirmed038
           FOREIGN_FACE_OUT: artifacts/foreign-face-1122
           ROSTER_CAREER_OUT: artifacts/roster-career-1122
+          FOLLOWUP_OUT: artifacts/followup-1122
           COMPARE_RELEASE_OUT: artifacts/compare-release-1122
         run: |
           bash build.sh
@@ -90,6 +104,7 @@ jobs:
           node tools/check-roster-career-1122-ui.cjs
           node tools/check-compare-release-1122-ui.cjs
           node tools/check-asia-slot-1121-ui.cjs
+          node tools/check-followup-1122-ui.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -99,3 +114,4 @@ jobs:
             artifacts/foreign-face-1122
             artifacts/roster-career-1122
             artifacts/compare-release-1122
+            artifacts/followup-1122

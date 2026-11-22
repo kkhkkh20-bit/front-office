@@ -1,6 +1,6 @@
-# 확정 오류 및 FA 사진 수정
+# 확정 오류 21건 및 카페 문의 답변
 
-최종 동기화 main: `c5cd0b5cd416c1ec296c08efb952f40de9207795` (대졸 의무지명 PR #344 포함). 브랜치 `codex/strength-posting-link-1121`은 최초 `038176f8`에서 만들었으며, 이후 `1dc9920a`, 마지막으로 `c5cd0b5c`를 충돌 없이 합쳐 양쪽 변경과 테스트를 보존했다. 아래 13건이 이번 브랜치의 범위다. main 병합·운영 배포는 수행하지 않았다. GitHub 검사 결과는 PR Checks에서 별도로 확인해야 한다.
+최종 동기화 main: `c5cd0b5cd416c1ec296c08efb952f40de9207795` (대졸 의무지명 PR #344 포함). 브랜치 `codex/strength-posting-link-1121`은 최초 `038176f8`에서 만들었으며, 이후 `1dc9920a`, 마지막으로 `c5cd0b5c`를 충돌 없이 합쳐 양쪽 변경과 테스트를 보존했다. 기존 13건에 아래 추가 8건을 포함해 총 21건이 이번 브랜치의 범위다. main 병합·운영 배포는 수행하지 않았다. GitHub 검사 결과는 PR Checks에서 별도로 확인해야 한다.
 
 [PC·휴대폰 전후 비교](preview.html)
 
@@ -34,7 +34,7 @@
 
 수정한 14개 production 파일의 직접 `R()` 호출 수는 main과 같다. 전력 지도 조회·계약 조항 승계·역제안의 난수 불변도 독립 검사한다. 난수 호출의 삭제·추가로 순서를 맞추는 처리는 하지 않았다.
 
-## 최종 동기화 검증(c5cd0b5c)
+## 기존 13건 단계의 검증(c5cd0b5c)
 
 아래 검사는 최신 main 병합 뒤 두 빌드를 완료하고 시작했다. 최종 엔진 SHA256은 `a3a37bebd59fc999edca8bee6c271b7b95c1941d002b7ea310142300c77d62fd`다.
 
@@ -77,3 +77,47 @@ GitHub 검사와 사용자 최종 승인 전에는 병합·배포하지 않는�
 ## 별도 카페 문의 답변 확인(구현 변경 없음)
 
 27세 포스팅 복귀 선수의 1년 계약 상태를 구성해 실제 `ovsBackSign`으로 복귀시켰다. `faC=false`, 잔여 1년, `canExtend=true`였고, 선수 상세 관리에서 비FA 다년계약 협상 버튼을 눌러 연수·연봉 협상 창이 열리는 것까지 확인했다([로그](logs/posting-extend-reply-verified.log)). 이는 운영 저장의 전체 포스팅 경로를 플레이한 검증이 아니다. 기존 다년계약 대상 조건(34세 이하 등)은 적용된다. 따라서 이 기능이 아직 없다고 안내하지 말고, 1년 복귀 계약 후 이용할 수 있는 기존 경로를 안내한다. 이 문의 확인을 위해 포스팅 협상 기능을 새로 추가하지 않았다.
+
+
+## 추가 제보 8건 (11월 22일)
+
+| 항목 | 파일 | 수정 내용 |
+| --- | --- | --- |
+| 대졸 의무 지명의 잔류 확률 | `engine/draft/65_draft_odds.js` | 포기 설정에서도 마지막 의무 순번을 확률 대상으로 삼고, 두 번의 포기 순번 뒤에 있어도 그 순번까지 모의한다. 실제 지명 규칙과 본 난수는 바꾸지 않는다. 대학 후보/의무 이행 상태를 캐시 키에 포함한다. |
+| 수업 완료 소식의 이름 링크 | `engine/staff/77_pitch_role.js`, `ui/media/19_inbox.js` | 새 소식은 기존 pidName으로 ID를 표시한다. 옛 완료 소식은 player 행동의 ID와 본문 한 곳만 일치할 때 표시 사본에서 연결한다. 동명이인을 추측하지 않고 저장 원문을 보존한다. |
+| 능력 차트 잘림 | `ui/players/09_player_detail.js` | 큰 SVG의 viewBox 여백만 넓힌다. 축·등급·다각형 좌표는 그대로다. |
+| 군 복무 선수와 등번호 중복 | `engine/media/22_club_history.js`, `ui/players/36_roster_tab.js` | 같은 구단에 소속된 전체 선수로 일괄 편집·중복 검사를 한다. 번호 맞교환과 영구결번 검사는 유지한다. |
+| 육성 전환의 동명이인 선택 | `ui/actions/40_actions.js` | 성공 선수를 ID로 보관하고 그 ID만 선택 해제한다. 표시 이름과 FA 계약은 유지한다. |
+| 팀 공유 카드의 성적 연도 | `ui/career/66_team_card.js` | 순위 자료의 연도를 st.y에 담아 카드·PNG 모두 지난 성적임을 표시한다. 선수단과 제목은 현재 시즌, 지난 성적에는 해당 연도를 붙인다. 옛 공유 코드의 st.y 누락도 허용한다. |
+| 입단 최근순 | `ui/career/83_personal_life.js` | 기존 mvD/tLog의 실제 합류일 및 같은 날 moves 순번으로 정렬한다. 날짜 없는 옛 선수는 joinY/지명 연도, 동점은 ID를 쓴다. 새 저장 필드가 없다. |
+| 시즌 결산 안내 완료 저장 | `ui/components/55_guide_bar.js` | 완료 플래그 변경 직후 기존 save를 요청한다. 실제 저장 슬롯의 새로고침·재로딩으로 확인한다. |
+
+호출·순서: draftOdds → doPicks → draftColState는 기존 로딩 순서를 그대로 쓴다. rpWeek → mail → mailCard → lk/linkify는 기존 ID 표시자를 쓰며 일반 동명이인 차단은 보존한다. setPlayerNos와 개별 playerNoErr는 같은 전체 소속 범위를 사용한다. ysBatch → toYS의 자격 판정은 그대로다. tcData는 standOrder의 자료 연도를 보존하며 기존 공유 코드 v1에 선택 필드만 추가한다. guideGo의 저장은 기존 save 큐로 처리한다.
+
+## GitHub 검사 실패 조사와 검사 준비 수정
+
+첫 실행에서 전용 season job은 esbuild 설치 없이 빌드해 실패했다. 다른 job과 동일한 tools/npm ci를 추가했다. 공통 workflow와 보호 규칙은 그대로다.
+
+공통 browser-and-sim의 트레이드 검사 두 건도 조사했다. 현재 수정 전 main 엔진을 독립 구성해 check-trade-listing-feedback의 같은 실패를 확인했다. evalTrade가 wrapper/실제 evalTrade0로 나뉜 뒤 비교 기준이 wrapper만 복사해 급매 예외를 실제로 끄지 못했다. 구현과 wrapper를 함께 추출하도록 고쳤다. 최신 ‘일반 매물도 반복 할증 면제’ 규칙 뒤에는 ‘옛 급매+앵커 > 일반 매물’이라는 과거 비교가 항상 성립하지 않으므로, 앵커 25% 가산액을 정확히 검증하고 현재 급매 값이 그 앵커 값보다 낮은지도 검증한다. 할인·정산·상한·실제 거래 검사는 유지했다. 생산 트레이드 코드는 수정하지 않았다.
+
+check-offer-review는 tval만 고정한 무작위 두 선수의 실제 전력 차이 때문에 정상적인 현재 전력 보완 판정에서 거절될 수 있었다. 두 선수의 실제 능력·보직·나이도 같게 하고 과거 독주 이력 없는 준비로 만들었다. 난수 시드를 고정해 재현 가능하게 했고 1/7/19/42 네 시드에서 제안 생성·쿨다운·공정성·폼 검사를 통과했다. 판정 함수를 우회하지 않는다.
+
+[문의별 카페 답변 초안](cafe-replies.md). 카페에 게시하지 않았으며, 코드 확인만 한 기능과 별도 PR의 수정·검사 상태를 구분했다.
+
+최종 추가 검사 및 GitHub 결과는 아래 완료 기록에 별도로 기재한다. 진행 중 검사는 통과로 간주하지 않는다.
+
+
+## 추가 8건까지 포함한 최종 로컬 검증
+
+기준 main c5cd0b5c, 최종 엔진 SHA256 `39ca4d8a347dfb046f0a001c7033ce8d464cbe4bb875b2b7090191278cf10b75`.
+
+- 빌드 2종·정적 검사 통과: 최상위 선언 9102개([빌드](followup/final-build.log), [최종 UI 빌드](followup/final-ui-build.log), [정적](followup/final-static.log)).
+- 관련 규칙 50/50 + 새 화면 함수 회귀 4/4 = **54/54**. 필수 11-09b 4/4 포함([규칙](followup/final-rules.log), [화면 함수](followup/ui-unit.log), [올리기 전 필수 검사](followup/prepush-migration.log)). 새 엔진 재현은 수정 전 실패를 확인하고 수정 후 같은 조건으로 통과했다. 군 복무 준비의 until 필드 누락은 바로잡은 뒤 중복 허용을 다시 재현했다.
+- 기존 실제 UI 6종 103/103 + 새 UI 29/29 = **132/132**([기존](followup/final-existing-ui.log), [추가](followup/ui-final-export.log), [구조화 결과](followup/ui-results.json)). PC 1366px/휴대폰 390px. 실제 소식함 이름 클릭, 동명이인 보호, 레이더 전 축의 글자 경계, 일괄 전환, 카드·PNG 연도, 같은 날 입단 순서, 실제 슬롯 저장·새로고침을 포함한다. UI 앞선 진단에서 personalLifeView 이름과 data-a=opt/data-k 선택자를 바로잡은 후 수정 전 실패를 확인했다. 완료 가이드는 실제 post 구간(done=false)에서 검사했다.
+- 차트의 축 글자·능력 숫자·다각형 좌표는 전후 결과에서 동일하며 viewBox만 다르다. 모바일 차트는 실제 위치로 스크롤해 증거를 남겼다.
+- `STRICT=1 SEED=7 TEAM=6` 한 시즌 통과: 2027-01-01까지 **102초**([로그](followup/final-season.log)).
+- 독립 `STRICT=1 SEED=19 TEAM=0` **3시즌 통과**: 2029-01-01까지 **413초**([로그](followup/long-season.log)).
+- 정상 board/cond 지명 확률은 수정 전 엔진과 JSON 전체가 동일했다([대조](followup/odds-compare.log)). 주 난수 호출 수는 수정된 production 22개 파일 모두 main과 같다([소스 조사](followup/rng-source-audit.json)).
+- 트레이드 제안 시드 1/7/19/42 통과([로그](followup/offer-final.log)). 매물 검사 22/22 통과([로그](followup/listing-final.log)).
+
+GitHub의 새 HEAD 검사 결과는 PR Checks 및 최종 PR 설명에 기록한다. 이 로컬 통과만으로 GitHub 검사 통과·운영 배포를 주장하지 않는다. 기존 실패 실행은 남겨 두며 새 실행과 구분한다. 로컬 QUICK/전체 check.sh, 운영 저장 적용, 카페 게시, 수년 전체 UI 플레이는 미실행이다.

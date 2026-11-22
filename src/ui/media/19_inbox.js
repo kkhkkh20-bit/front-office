@@ -42,8 +42,14 @@ const warnLive=m=>!!m.warn&&!mailDone(m)&&G.day<=m.day+1; /* '내일까지' 경�
 function warnToday(m){ const e=(G.evs||[]).find(x=>!x.done&&(x.mid===m.id||(m.acts||[]).some(a=>a.a==='evPick'&&String(a.v).split(':')[0]===String(x.id)))); return (e&&e.exp!=null?e.exp:m.day+(/^내일/.test(m.warn)?1:0))<=G.day; }
 const warnTxt=m=>warnToday(m)?m.warn.replace(/^내일까지/,'오늘까지'):m.warn;
 function mailRow(m,cur){ const fin=mailDone(m)&&((m.acts||[]).length>0||!!m.oid||/^\[인터뷰 요청\]/.test(m.subj)); /* 끝난 인터뷰·결정: 참여한 일이라 강조하지 않는다 */ const need=!fin&&ibTask(m)&&!m.read; return `<button class="ibr${m.read||fin?'':' unread'}${need?' need':''}${fin?' fin':''}${cur?' cur':''}" data-a="mailJump" data-v="${m.id}" data-mid="${m.id}">${senderAv(m)}<span class="ibr-m"><span class="ibr-top"><b class="ibr-from">${esc(m.from)}</b>${warnLive(m)?`<span class="ibr-tag">기한 ${warnToday(m)?'오늘':'내일'}</span>`:ibDecide(m)&&m.read?`<span class="ibr-tag">검토 중${ibDue(m)!=null?' · D-'+Math.max(0,ibDue(m)-G.day):''}</span>`:ibTask(m)?'<span class="ibr-tag">확인</span>':mailDoneShow(m)?`<span class="ibr-tag done">${mailStatus(m).label}</span>`:''}<span class="ibr-d">${dsh(m.day)}</span></span><span class="ibr-s">${esc(m.subj)}</span></span></button>`; }
+/* 옛 수업 완료 메일은 버튼에 남은 ID로만 연결한다. 동명이인 전체 검색은 하지 않는다. */
+function ibTrainingLinks(m){ if(!/^2군 선발 수업 마침 \(/.test(m.subj||''))return m; const names=new Map();
+  for(const a of m.acts||[]){ if(a.a!=='player')continue; const p=G.players[a.v]; if(!p)continue; const ids=names.get(p.name)||new Set(); ids.add(p.id); names.set(p.name,ids); }
+  let body=m.body; for(const [name,ids] of names){ if(ids.size!==1)continue; const p=G.players[[...ids][0]], pat=name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'); const re=new RegExp('(^|[ :，,\\n])'+pat+'(?=\\()','g'); if([...body.matchAll(re)].length!==1)continue; body=body.replace(re,(_,prefix)=>prefix+pidName(p)); }
+  return body===m.body?m:{...m,body}; }
 function mailCard(m,nav){
   if(ibSpoiled(m))return '<p class="small muted">이 경기의 중계를 마친 뒤 확인할 수 있습니다.</p>';
+  m=ibTrainingLinks(m);
   if(/스페이스바|1경기 진행/.test(m.body||''))m={...m,body:devTxt(m.body)}; /* 비서 안내: 터치 기기엔 키보드 안내 대신 버튼 이름, 옛 '1경기 진행'은 실제 버튼 이름으로(플레이테스트 4 #9) */
   /* 이전 저장의 방문 소식도 장소 이동을 요구하지 않는 안내로 표시한다. 원본·행동 인덱스는 유지한다. */
   if(m.subj.includes('감독이 단장실에 들렀습니다'))m={...m,body:m.body.replace('더 이야기하려면 감독실로 가세요.','더 이야기를 나누려면 감독과 면담하세요.'),acts:(m.acts||[]).map(a=>a.a==='meetOpen'&&a.l==='감독실 들어가기'?{...a,l:'감독과 면담하기'}:a)};

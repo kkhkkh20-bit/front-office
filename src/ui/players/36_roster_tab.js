@@ -261,7 +261,7 @@ function salView(tid){ const nx=sponSeason()>G.year||(G.contract&&!G.contract.do
     <div class="tw"><table class="sqt candidate-table sal-t"><thead><tr><th>#</th>${th('name','선수')}${th('s','올해 연봉','num')}${nx?th('n','다음 시즌','num'):''}<th>계약</th>${th('o','능력','num')}${th('a','나이','num')}</tr></thead><tbody>${rows}</tbody></table></div></section>`; }
 
 /* 등번호 한 번에 바꾸기 화면 */
-function noEditSheet(){ const tid=G.user; const L=playersOf(tid).filter(p=>!p.foreign||true).slice(); const grp=p=>p.isP?0:p.pos==='C'?1:['1B','2B','3B','SS'].includes(p.pos)?2:3; L.sort((a,b)=>grp(a)-grp(b)||jno(a)-jno(b)); const G4=['투수','포수','내야수','외야수·지명'];
+function noEditSheet(){ const tid=G.user; const L=Object.values(G.players).filter(p=>p.team===tid).slice(); const grp=p=>p.isP?0:p.pos==='C'?1:['1B','2B','3B','SS'].includes(p.pos)?2:3; L.sort((a,b)=>grp(a)-grp(b)||jno(a)-jno(b)); const G4=['투수','포수','내야수','외야수·지명'];
   const D=UI.noDraft||{}; const val=p=>D[p.id]!=null?D[p.id]:jno(p); const cnt={}; for(const p of L){ const v=String(val(p)); cnt[v]=(cnt[v]||0)+1; } const ret=new Set(retNosOf(tid).map(r=>r.no));
   let html='',g=-1; for(const p of L){ if(grp(p)!==g){ g=grp(p); html+=`<div class="ne-h">${G4[g]}</div>`; } const v=String(val(p)), dup=cnt[v]>1, ch=+v!==jno(p);
     html+=`<label class="ne-r${dup?' dup':''}${ch?' ch':''}"><input class="ne-in" data-pid="${p.id}" inputmode="numeric" maxlength="2" value="${esc(v)}" autocomplete="off"><span><b>${esc(p.name)}</b><i>${posLabel(p)} · ${p.age}세${p.e1?' · 1군':''}${ch?` · 지금 ${jno(p)}번`:''}</i></span>${dup?'<em>겹침</em>':''}</label>`; }

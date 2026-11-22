@@ -21594,7 +21594,7 @@ function playerNoErr(id,v){ const p=G.players[id]; if(!p)return '선수를 찾�
   const o=Object.values(G.players).find(q=>q!==p&&q.team===p.team&&jno(q)===n); if(o)return `${n}번은 ${o.name} 선수가 쓰고 있습니다.`; return ''; }
 function setPlayerNo(id,v){ const e=playerNoErr(id,v); if(e)return e; const p=G.players[id], n=+String(v??'').trim(); jno(p); /* 옛 구단 번호를 noBy에 남긴 뒤 바꾼다 */ p.no=n; p.noT=p.team; return ''; }
 /* 등번호 한 번에 바꾸기(커뮤니티 피드백 11-11): 바꿀 번호를 모두 받아, 바꾼 뒤 모습 전체로 겹침·영구결번을 확인하고 한꺼번에 적용한다(서로 맞바꾸기 가능) */
-function setPlayerNos(M){ const tid=G.user; if(G.unemp||tid==null)return {err:'맡은 구단이 없습니다.'}; const L=playersOf(tid); const fin=new Map(L.map(p=>[p.id,jno(p)])); const errs=[]; let n=0;
+function setPlayerNos(M){ const tid=G.user; if(G.unemp||tid==null)return {err:'맡은 구단이 없습니다.'}; const L=Object.values(G.players).filter(p=>p.team===tid); const fin=new Map(L.map(p=>[p.id,jno(p)])); const errs=[]; let n=0;
   for(const k in M){ const p=G.players[k]; if(!p||p.team!==tid)continue; const s=String(M[k]??'').trim(); if(s==='')continue; if(!/^\d{1,2}$/.test(s)){ errs.push(`${p.name}: 0~99 숫자로 입력하세요.`); continue; } const v=+s; if(v===jno(p))continue;
     if(retNosOf(tid).some(r=>r.no===v&&!playerNoPermit(p,r))){ errs.push(`${p.name}: ${v}번은 영구결번입니다.`); continue; } fin.set(p.id,v); n++; }
   const by=new Map(); for(const [id,v] of fin){ if(!by.has(v))by.set(v,[]); by.get(v).push(id); } for(const [v,ids] of by)if(ids.length>1)errs.push(`${v}번이 겹칩니다: ${ids.map(id=>G.players[id].name).join(', ')}`);
@@ -30006,7 +30006,7 @@ function doRand(seed){ let h=doSeed(seed); return ()=>{ h=Math.imul(h^(h>>>15),2
 let _doc=null; /* 저장하지 않는 계산 캐시 */
 const _doStat={calc:0,skip:0,full:0,ref:false}; /* 일 횟수(성능 점검용, 저장 안 함). ref: 건너뛰기·미리 세기를 끈 기준 계산(규칙 점검이 결과가 같은지 견준다) */
 /* 앞으로 남은 지명 순번(우리 차례 두 번째까지) */
-function doPicks(tid){ const d=G.draft, live=d&&!d.done; const L=live?d.picks.slice(d.cur):(draftPlan()||[]); const out=[]; let mine=0; for(const k of L){ out.push(k); if(k.tid===tid&&++mine>=2)break; } return out; }
+function doPicks(tid){ const d=G.draft, live=d&&!d.done; const L=live?d.picks.slice(d.cur):(draftPlan()||[]); const rest=tid===G.user?(live?draftRestOf():draftRestPre()):null, S=live?draftColState(tid):null; const pending=rest?.mode==='pass'&&(S?S.got<DRAFT_COL_MIN&&S.avail>0:((G.draftClass||[]).some(id=>draftIsCol(G.players[id])))); const limit=pending?L.filter(k=>k.tid===tid).length:2; const out=[]; let mine=0; for(const k of L){ out.push(k); if(k.tid===tid&&++mine>=limit)break; } return out; }
 function draftOdds(tid){ tid=tid??G.user; const d=G.draft, live=d&&!d.done; const pool=((live?d.cls:G.draftClass)||[]).map(id=>G.players[id]).filter(p=>p&&p.prospect&&p.team==null);
   const picks=doPicks(tid), rest=tid===G.user?(live?draftRestOf():draftRestPre()):null;
   const reports=new Map(pool.map(p=>[p.id,scoutReport(p)]));
@@ -30014,7 +30014,8 @@ function draftOdds(tid){ tid=tid??G.user; const d=G.draft, live=d&&!d.done; cons
   const picked0=live?d.picks.filter(k=>k.tid===tid&&k.pid>0).map(k=>G.players[k.pid]).filter(Boolean):[];
   /* 성능(카페 11-19 지명마다 느림): 등록 인원 전망(rosterProj, 전 선수 훑기)과 구단별 자리 필요(draftNeed)는 한 번의 계산 안에서 바뀌지 않는다. 240번 모의마다·열쇠와 본계산에서 따로 다시 세지 않고 한 번만 센다(값은 같다) */
   const proj0=rosterProj(tid), _need=new Map(), needOf=c=>{ let v=_need.get(c); if(!v){ v=draftNeed(c); _need.set(c,v); } return v; }; _doStat.calc++;
-  const key=JSON.stringify([tid,G.year,G.day,live?d.cur:-1,picks,rest,dplanOf(),draftPolK(),boardOrder,pool.map(p=>[p.id,reports.get(p.id),obsCount(p,tid),p.press,amDraftAdj(p)]),G.teams.map(t=>[t.id,t.mode,needOf(t.id)]),proj0]);
+  const colKey=G.teams.map(t=>[t.id,live?(draftColState(t.id)?.got||0):0]);
+  const key=JSON.stringify([colKey,pool.map(p=>draftIsCol(p)),tid,G.year,G.day,live?d.cur:-1,picks,rest,dplanOf(),draftPolK(),boardOrder,pool.map(p=>[p.id,reports.get(p.id),obsCount(p,tid),p.press,amDraftAdj(p)]),G.teams.map(t=>[t.id,t.mode,needOf(t.id)]),proj0]);
   if(_doc&&_doc.g===G&&_doc.k===key)return _doc.r;
   const own=new Map(pool.map(p=>[p.id,doOwn(tid,p)])); const rum=draftRumors(tid); const RB={}; for(const r of rum)RB[r.tid+':'+r.id]=DO_RUM_B*r.q;
   const base=pool.map(p=>{ const o=own.get(p.id), w1=1/(o.sd*o.sd), w2=1/(DO_PUB_SD*DO_PUB_SD); const m=(o.v*w1+doPress(p)*w2)/(w1+w2); return {p,m,s:Math.sqrt(1/(w1+w2)),cur:o.cur??40,adj:amDraftAdj(p),g:dGrp(p)}; });
@@ -30022,7 +30023,10 @@ function draftOdds(tid){ tid=tid??G.user; const d=G.draft, live=d&&!d.done; cons
   const board=boardOrder.filter(id=>pool.some(p=>p.id===id));
   let h=doSeed('dodds:'+G.year+':'+G.day+':'+tid+':'+(live?d.cur:-1)); /* doRand와 같은 수열을 반복문 안에서 바로 굴린다(함수 호출 없이, 값은 같다) */
   const P={}; for(const p of pool)P[p.id]={av:0,av2:0,by:{},r1:0};
-  const myIdx=picks.map((k,i)=>k.tid===tid&&rest?.mode!=='pass'?i:-1).filter(i=>i>=0); const slot=picks.map(()=>({}));
+  const ownIdx=picks.map((k,i)=>k.tid===tid?i:-1).filter(i=>i>=0), colState=live?draftColState(tid):null;
+  /* 포기 설정도 마지막 대졸 의무 순번은 실제로 지명한다. 그 순번까지 남을 확률을 보여 준다. */
+  const pendingCol=rest?.mode==='pass'&&(colState?colState.got<DRAFT_COL_MIN&&colState.avail>0:pool.some(draftIsCol));
+  const myIdx=rest?.mode==='pass'?(pendingCol?ownIdx.slice(-1):[]):ownIdx; const slot=picks.map(()=>({}));
   /* 성능(카페 11-17 드래프트 지명 렉): 240번 × 순번 × 후보 반복에서 Map 조회·문자열 키(RB)·Set을 빼고 후보 번호(j) 배열로 돈다.
      난수(gn) 부르는 순서와 더하는 순서(T+오차+성향+자리+아마+소문)는 그대로라 결과는 같다 */
   const nB=base.length, id2j=new Map(base.map((b,j)=>[b.p.id,j])), ids=base.map(b=>b.p.id);
@@ -32450,14 +32454,14 @@ function rpWeek(){ if(G.bprole)for(const id in G.bprole){ const x=G.bprole[id], 
       else if(x.k==='auto'&&x.y<y)delete G.rplan[p.id]; } }
   /* 2군 선발 수업 중이면 2군에서 선발로 나간다 */
   for(const p of Object.values(G.players)){ if(!p.isP||p.team==null||p.e1)continue; if(rpPlanOf(p.team,p)==='sp2'){ p.role='SP'; if(per==='season'&&healthy(p)&&!isAway(p)){ /* 대표팀 차출 중에도 구단 수업 효과 없음(검수 11-08) */ const rm=trnRoom(p,'sta'); if(rm>0){ growYearBase(p); const gr0={...p.r}; addR(p,'sta',.05*clamp(rm/8,.2,1)); growYearCap(p,gr0); /* 한 해 육성 상한(04_growth) */ } } } /* 체력 성장 여력이 없으면 오르지 않는다(검수 11-06) */ } /* 선발로 길게 던지며 체력이 붙는다 */
-  if(myNew.length){ const m=G.mgr[G.user]; const fm=(coachesOf(G.user)||{}).fm; const row=p=>{ const k=G.rplan[p.id].k; return `${p.name}(${p.age}세): ${k==='sp2'?'2군 선발 수업':k==='rp'?'계투로 시작':'선발 경쟁'} · ${rpWhy(p,G.user)}`; };
+  if(myNew.length){ const m=G.mgr[G.user]; const fm=(coachesOf(G.user)||{}).fm; const row=p=>{ const k=G.rplan[p.id].k; return `${pidName(p)}(${p.age}세): ${k==='sp2'?'2군 선발 수업':k==='rp'?'계투로 시작':'선발 경쟁'} · ${rpWhy(p,G.user)}`; };
     /* 1군에서 쓸 투수는 1군 감독이, 2군 선발 수업은 2군 감독이 맡아 말한다(커뮤니티 11-12: 1군 감독이 2군 보직을 정하는 것처럼 보였다) */
     const L1=myNew.filter(p=>G.rplan[p.id].k!=='sp2').map(row), L2=myNew.filter(p=>G.rplan[p.id].k==='sp2').map(row);
     const L=[...(L1.length?[`${m?m.name+' 감독':'1군 코치진'}(1군):`,...L1]:[]),...(L2.length?[`${L1.length?'\n':''}${fm?fm.name+' 2군 감독':'2군 코치진'}(2군에서 선발로 키움):`,...L2]:[])];
     mail('감독실',`신인 투수 보직 계획 (${myNew.length}명)`,`신인 투수들은 이렇게 시작하려 합니다.\n\n${L.join('\n')}\n\n체력이 붙고 내용이 좋아지면 언제든 바꿉니다. 다르게 쓰고 싶으시면 선수 정보 육성 탭의 '보직'에서 말씀해 주십시오.`,{kind:'감독',acts:myNew.slice(0,4).map(p=>({l:p.name,a:'player',v:p.id}))}); }
-  if(grad.length){ const fm=(coachesOf(G.user)||{}).fm; mail('감독실',`2군 선발 수업 마침 (${grad.length}명)`,`${fm?fm.name+' 2군 감독':'2군 코치진'}: ${grad.map(p=>`${p.name}(${p.r.sta>=rpThr(G.user)?'선발 체력 기준 도달':'두 시즌 수업 완료'})`).join(', ')}의 2군 선발 수업을 마칩니다. 이제부터 체력과 투구 내용으로 다른 투수들과 선발 자리를 다툽니다. 선발 5명에 들지 못하면 불펜에서 기회를 봅니다.`,{kind:'감독',acts:grad.slice(0,4).map(p=>({l:p.name,a:'player',v:p.id}))}); }
+  if(grad.length){ const fm=(coachesOf(G.user)||{}).fm; mail('감독실',`2군 선발 수업 마침 (${grad.length}명)`,`${fm?fm.name+' 2군 감독':'2군 코치진'}: ${grad.map(p=>`${pidName(p)}(${p.r.sta>=rpThr(G.user)?'선발 체력 기준 도달':'두 시즌 수업 완료'})`).join(', ')}의 2군 선발 수업을 마칩니다. 이제부터 체력과 투구 내용으로 다른 투수들과 선발 자리를 다툽니다. 선발 5명에 들지 못하면 불펜에서 기회를 봅니다.`,{kind:'감독',acts:grad.slice(0,4).map(p=>({l:p.name,a:'player',v:p.id}))}); }
   /* 단장이 2군 선발 수업을 요청한 선수가 기준에 닿으면 알린다(한 번) */
-  for(const id in (G.prole||{})){ const x=G.prole[id], p=G.players[id], xt=x.tid??G.user; if(!p||p.team!==xt){ delete G.prole[id]; continue; } if(xt!==G.user)continue; /* 다른 구단으로 옮겨도 그 구단 요청은 남겨 둔다(돌아오면 그대로) */ if(x.k==='sp2'&&!x.told&&p.r.sta>=rpThr(G.user)){ x.told=true; const m=G.mgr[G.user]; mail('감독실',`${p.name} 선발 수업 성과`,`${m?m.name+' 감독':'코치진'}: ${p.name}이(가) 선발로 쓸 만큼 체력이 붙었습니다. 1군 선발 경쟁에 넣어도 되겠습니까?`,{kind:'감독',acts:[{l:'1군 선발 경쟁으로',a:'proleSet',v:`${p.id}:auto`},{l:'선수 보기',a:'player',v:p.id}]}); } } }
+  for(const id in (G.prole||{})){ const x=G.prole[id], p=G.players[id], xt=x.tid??G.user; if(!p||p.team!==xt){ delete G.prole[id]; continue; } if(xt!==G.user)continue; /* 다른 구단으로 옮겨도 그 구단 요청은 남겨 둔다(돌아오면 그대로) */ if(x.k==='sp2'&&!x.told&&p.r.sta>=rpThr(G.user)){ x.told=true; const m=G.mgr[G.user]; mail('감독실',`${p.name} 선발 수업 성과`,`${m?m.name+' 감독':'코치진'}: ${pidName(p)}이(가) 선발로 쓸 만큼 체력이 붙었습니다. 1군 선발 경쟁에 넣어도 되겠습니까?`,{kind:'감독',acts:[{l:'1군 선발 경쟁으로',a:'proleSet',v:`${p.id}:auto`},{l:'선수 보기',a:'player',v:p.id}]}); } } }
 /* 감독이 이 투수를 어떻게 보는지(단장 요청과 별개) */
 function rpMgrView(p){ const tid=p.team; const x=G.rplan&&G.rplan[p.id]; const k=x&&x.tid===tid?x.k:null; const thr=rpThr(tid);
   if(k==='sp2')return {k:'sp2',t:`2군에서 선발로 던지며 체력을 키우게 하겠습니다. ${rpWhy(p,tid)}.`};
@@ -41563,7 +41567,7 @@ function radarSVG(ax,showFut,big,rgLab,ex){ /* lab: 추정 선수는 꼭짓점 �
     const band=[[100,'#2a8a3c'],[80,'#7aa630'],[60,'#c9a428'],[40,'#c96526'],[20,'#b3302a']].map(([d,c])=>`<polygon points="${rg(d)}" fill="${c}" stroke="#0b1014" stroke-opacity=".6"/>`).join('');
     const L=ax.map((a,i)=>{ const an=-Math.PI/2+i*2*Math.PI/n, x=cx+(R+24)*Math.cos(an), y=cy+(R+20)*Math.sin(an); return `<text x="${x.toFixed(1)}" y="${(y-3).toFixed(1)}" text-anchor="middle" class="rd-n">${a[0]}</text><text x="${x.toFixed(1)}" y="${(y+14).toFixed(1)}" text-anchor="middle" class="rd-v${rgLab||a[3]!=null?' rd-rg':''}" fill="${rcol(Math.round(a[1]))}">${a[3]!=null?esc(a[3]):rgLab?rgLab(a[1]):dvG(a[1],ex)}</text>`; }).join(''); /* a[3]: 숫자 대신 보이는 말(인물 카드에서 말로만 보이는 값) */
     const dots=rgLab?'':ax.map((a,i)=>{ const [x,y]=pd(i,dvRaw(a[1])); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.2" fill="#fff" stroke="#0b1014" stroke-width="1"/>`; }).join('');
-    return `<svg class="radar rd-big" viewBox="0 -6 260 262" role="img" aria-label="능력치 레이더(0~100)">${band}
+    return `<svg class="radar rd-big" viewBox="-24 -20 308 296" role="img" aria-label="능력치 레이더(0~100)">${band}
     ${ax.map((_,i)=>{ const [x,y]=pd(i,100); return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#0b1014" stroke-opacity=".45"/>`; }).join('')}
     <polygon points="${rg(63)}" fill="none" stroke="#e8edf2" stroke-opacity=".55" stroke-dasharray="3 3" stroke-width="1.2"/>
     ${showFut?`<polygon points="${pl(2)}" fill="none" stroke="#ffd85a" stroke-dasharray="5 3" stroke-width="1.8"/>`:''}
@@ -43084,8 +43088,14 @@ const warnLive=m=>!!m.warn&&!mailDone(m)&&G.day<=m.day+1; /* '내일까지' 경�
 function warnToday(m){ const e=(G.evs||[]).find(x=>!x.done&&(x.mid===m.id||(m.acts||[]).some(a=>a.a==='evPick'&&String(a.v).split(':')[0]===String(x.id)))); return (e&&e.exp!=null?e.exp:m.day+(/^내일/.test(m.warn)?1:0))<=G.day; }
 const warnTxt=m=>warnToday(m)?m.warn.replace(/^내일까지/,'오늘까지'):m.warn;
 function mailRow(m,cur){ const fin=mailDone(m)&&((m.acts||[]).length>0||!!m.oid||/^\[인터뷰 요청\]/.test(m.subj)); /* 끝난 인터뷰·결정: 참여한 일이라 강조하지 않는다 */ const need=!fin&&ibTask(m)&&!m.read; return `<button class="ibr${m.read||fin?'':' unread'}${need?' need':''}${fin?' fin':''}${cur?' cur':''}" data-a="mailJump" data-v="${m.id}" data-mid="${m.id}">${senderAv(m)}<span class="ibr-m"><span class="ibr-top"><b class="ibr-from">${esc(m.from)}</b>${warnLive(m)?`<span class="ibr-tag">기한 ${warnToday(m)?'오늘':'내일'}</span>`:ibDecide(m)&&m.read?`<span class="ibr-tag">검토 중${ibDue(m)!=null?' · D-'+Math.max(0,ibDue(m)-G.day):''}</span>`:ibTask(m)?'<span class="ibr-tag">확인</span>':mailDoneShow(m)?`<span class="ibr-tag done">${mailStatus(m).label}</span>`:''}<span class="ibr-d">${dsh(m.day)}</span></span><span class="ibr-s">${esc(m.subj)}</span></span></button>`; }
+/* 옛 수업 완료 메일은 버튼에 남은 ID로만 연결한다. 동명이인 전체 검색은 하지 않는다. */
+function ibTrainingLinks(m){ if(!/^2군 선발 수업 마침 \(/.test(m.subj||''))return m; const names=new Map();
+  for(const a of m.acts||[]){ if(a.a!=='player')continue; const p=G.players[a.v]; if(!p)continue; const ids=names.get(p.name)||new Set(); ids.add(p.id); names.set(p.name,ids); }
+  let body=m.body; for(const [name,ids] of names){ if(ids.size!==1)continue; const p=G.players[[...ids][0]], pat=name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'); const re=new RegExp('(^|[ :，,\\n])'+pat+'(?=\\()','g'); if([...body.matchAll(re)].length!==1)continue; body=body.replace(re,(_,prefix)=>prefix+pidName(p)); }
+  return body===m.body?m:{...m,body}; }
 function mailCard(m,nav){
   if(ibSpoiled(m))return '<p class="small muted">이 경기의 중계를 마친 뒤 확인할 수 있습니다.</p>';
+  m=ibTrainingLinks(m);
   if(/스페이스바|1경기 진행/.test(m.body||''))m={...m,body:devTxt(m.body)}; /* 비서 안내: 터치 기기엔 키보드 안내 대신 버튼 이름, 옛 '1경기 진행'은 실제 버튼 이름으로(플레이테스트 4 #9) */
   /* 이전 저장의 방문 소식도 장소 이동을 요구하지 않는 안내로 표시한다. 원본·행동 인덱스는 유지한다. */
   if(m.subj.includes('감독이 단장실에 들렀습니다'))m={...m,body:m.body.replace('더 이야기하려면 감독실로 가세요.','더 이야기를 나누려면 감독과 면담하세요.'),acts:(m.acts||[]).map(a=>a.a==='meetOpen'&&a.l==='감독실 들어가기'?{...a,l:'감독과 면담하기'}:a)};
@@ -47011,7 +47021,7 @@ function salView(tid){ const nx=sponSeason()>G.year||(G.contract&&!G.contract.do
     <div class="tw"><table class="sqt candidate-table sal-t"><thead><tr><th>#</th>${th('name','선수')}${th('s','올해 연봉','num')}${nx?th('n','다음 시즌','num'):''}<th>계약</th>${th('o','능력','num')}${th('a','나이','num')}</tr></thead><tbody>${rows}</tbody></table></div></section>`; }
 
 /* 등번호 한 번에 바꾸기 화면 */
-function noEditSheet(){ const tid=G.user; const L=playersOf(tid).filter(p=>!p.foreign||true).slice(); const grp=p=>p.isP?0:p.pos==='C'?1:['1B','2B','3B','SS'].includes(p.pos)?2:3; L.sort((a,b)=>grp(a)-grp(b)||jno(a)-jno(b)); const G4=['투수','포수','내야수','외야수·지명'];
+function noEditSheet(){ const tid=G.user; const L=Object.values(G.players).filter(p=>p.team===tid).slice(); const grp=p=>p.isP?0:p.pos==='C'?1:['1B','2B','3B','SS'].includes(p.pos)?2:3; L.sort((a,b)=>grp(a)-grp(b)||jno(a)-jno(b)); const G4=['투수','포수','내야수','외야수·지명'];
   const D=UI.noDraft||{}; const val=p=>D[p.id]!=null?D[p.id]:jno(p); const cnt={}; for(const p of L){ const v=String(val(p)); cnt[v]=(cnt[v]||0)+1; } const ret=new Set(retNosOf(tid).map(r=>r.no));
   let html='',g=-1; for(const p of L){ if(grp(p)!==g){ g=grp(p); html+=`<div class="ne-h">${G4[g]}</div>`; } const v=String(val(p)), dup=cnt[v]>1, ch=+v!==jno(p);
     html+=`<label class="ne-r${dup?' dup':''}${ch?' ch':''}"><input class="ne-in" data-pid="${p.id}" inputmode="numeric" maxlength="2" value="${esc(v)}" autocomplete="off"><span><b>${esc(p.name)}</b><i>${posLabel(p)} · ${p.age}세${p.e1?' · 1군':''}${ch?` · 지금 ${jno(p)}번`:''}</i></span>${dup?'<em>겹침</em>':''}</label>`; }
@@ -48199,7 +48209,7 @@ homeTasks(){UI.homePanel='work';UI.homePage=0;UI.homeFocus={view:'work',index:0}
   fromYS(v){ UI.entMsg={id:+v,t:fromYS(+v)||'정식 선수로 등록했습니다.'}; save(); render(); },
   ysNow(v){ const r=toYS(+v); if(r)UI.trimMsg=r; save(); render(); },
   blkBatch(){ const ok=[], bad=[]; for(const id of (UI.trimSel||[])){ const q=G.players[id]; if(!q||q.team!==G.user)continue; if(hasNtc(q)){ bad.push(`${q.name}: 트레이드 거부권`); continue; } if(q.foreign){ bad.push(`${q.name}: 외국인 선수는 트레이드 대상이 아님`); continue; } try{ blockAdd(id,'any'); ok.push(q.name); }catch(e){ bad.push(q.name); } } UI.trimMsg=[ok.length?`트레이드 매물로 올림: ${ok.join(', ')} (트레이드 > 매물에서 확인)`:'',...bad].filter(Boolean).join(' / '); save(); render(); }, /* 여러 명 한 번에 매물 등록(커뮤니티 11-12) */
-  ysBatch(){ const ids=(UI.trimSel||[]).slice(); const ok=[], bad=[]; for(const id of ids){ const p=G.players[id]; if(!p||p.ys||p.foreign||p.faC||p.sal>100)continue; const r=toYS(id); if(r)bad.push(`${p.name}: ${r}`); else ok.push(p.name); } UI.trimSel=(UI.trimSel||[]).filter(id=>!ok.includes((G.players[id]||{}).name)); UI.trimMsg=[ok.length?`육성선수로 전환: ${ok.join(', ')}`:'',...bad].filter(Boolean).join(' / '); save(); render(); }, /* 고른 선수 한 번에 육성 전환(커뮤니티 11-12) */
+  ysBatch(){ const ids=(UI.trimSel||[]).slice(); const ok=[], bad=[]; for(const id of ids){ const p=G.players[id]; if(!p||p.ys||p.foreign||p.faC||p.sal>100)continue; const r=toYS(id); if(r)bad.push(`${p.name}: ${r}`); else ok.push(p.id); } UI.trimSel=(UI.trimSel||[]).filter(id=>!ok.includes(id)); UI.trimMsg=[ok.length?`육성선수로 전환: ${ok.map(id=>G.players[id].name).join(', ')}`:'',...bad].filter(Boolean).join(' / '); save(); render(); }, /* 고른 선수 한 번에 육성 전환(커뮤니티 11-12) */
   setPol(v){ const r=setPolicy(v); UI.polMsg=r.msg; save(); render(); },
   rcolCfg(){ UI.rcolOpen=!UI.rcolOpen; render(); },
   cgSort(v){ UI.cgS=v; render(); }, splP(){ UI.splP=!UI.splP; renderSheet(); }, sprP(){ UI.sprP=!UI.sprP; renderSheet(); },
@@ -48762,6 +48772,9 @@ Object.assign(A,{
 /* 올리는 때: 1분마다 확인(날짜가 바뀌고 10분이 지났을 때만 올림), 탭을 떠날 때(1분 넘었으면), 탭으로 돌아오면 목록 다시 보기(1분 넘었으면) */
 try{ setInterval(()=>{ if(clOn()&&CL.st==='ok')clUpload(false).catch(()=>{}); },60e3);
   document.addEventListener('visibilitychange',()=>{ if(!clOn()||CL.st!=='ok')return; if(document.visibilityState==='hidden'){ if(Date.now()-CL.upAt>60e3)clUpload(true).catch(()=>{}); } else if(Date.now()-CL.listAt>60e3)clList(true); }); }catch(e){}
+/* 합류일은 기존 이동 기록을 쓴다. 날짜 없는 옛 저장은 입단년을 기준으로 한다. */
+function plJoinDay(p){ const last=(p.tLog||[]).filter(x=>x.t===p.team&&Number.isFinite(x.d)).reduce((v,x)=>Math.max(v,x.d),-Infinity); return Number.isFinite(p.mvD)?Math.max(p.mvD,last):Number.isFinite(last)?last:dnum(p.joinY??(p.draft?p.draft.y+1:0),1,1); }
+function plJoinSeq(p){ const L=G.moves||[],d=plJoinDay(p),i=L.findIndex(m=>m.pid===p.id&&m.to===p.team&&m.from!==m.to&&m.d===d); return i<0?0:(L[i].seq??L.length-i); }
 /* 개인 생활·인맥 화면 */
 /* 개인 생활 카드: 효과는 엔진의 fx 데이터(PERSONAL_ACT·FOUND·TOUR_FX·LIFE_FX·PRESS_CAUGHT)에서 칩으로 만든다 */
 const plTag=(t,c)=>`<span class="plfx ${c}">${t}</span>`;
@@ -48788,7 +48801,7 @@ function personalLifeView(){const S=personalState(),lv=S.life||0,top=UI.personal
  const trip=S.trip&&G.day<S.trip.to?`<p class="note">${esc(S.trip.l)} 출장 중 · ${dmd(S.trip.to)} 귀국. 그동안 사람을 만나는 활동은 쉽니다.</p>`:'';
  const off=period()==='off',tourDone=S.tourY===G.year,F=S.found,tp=G.players[UI.personalTarget],st=S.study||0,N=PERSONAL_LIFE[lv+1];
  const so=UI.plSort||'bond', POS_O=['SP','RP','C','1B','2B','3B','SS','LF','CF','RF','DH'], pk=p=>{ const k=p.isP?(isSPr(p)?'SP':'RP'):p.pos; const i=POS_O.indexOf(k); return i<0?99:i; };
- const PS=[...P].sort(so==='name'?(a,b)=>a.name.localeCompare(b.name,'ko'):so==='pos'?(a,b)=>pk(a)-pk(b)||a.name.localeCompare(b.name,'ko'):so==='join'?(a,b)=>((b.joinY??0)-(a.joinY??0))||(b.id-a.id):(a,b)=>friendshipScore(b)-friendshipScore(a)||a.name.localeCompare(b.name,'ko')); /* 정렬·수치·정보 보기(커뮤니티 11-12) */
+ const PS=[...P].sort(so==='name'?(a,b)=>a.name.localeCompare(b.name,'ko'):so==='pos'?(a,b)=>pk(a)-pk(b)||a.name.localeCompare(b.name,'ko'):so==='join'?(a,b)=>(plJoinDay(b)-plJoinDay(a))||(plJoinSeq(b)-plJoinSeq(a))||(b.id-a.id):(a,b)=>friendshipScore(b)-friendshipScore(a)||a.name.localeCompare(b.name,'ko')); /* 정렬·수치·정보 보기(커뮤니티 11-12) */
  const sortRow=`<div class="chips pl-sort" role="group" aria-label="선수 정렬">${[['bond','친밀도순'],['name','이름순'],['pos','보직순'],['join','입단 최근순']].map(([k,l])=>`<button class="${so===k?'on':''}" data-a="plSort" data-v="${k}">${l}</button>`).join('')}</div>`;
  const who=sortRow+optRow('personalTarget',UI.personalTarget,PS.map(p=>[p.id,`<b>${esc(p.name)}</b><span>${esc(posLabel(p))} · ${friendshipLabel(p)} <b class="num">${Math.round(friendshipScore(p))}</b>${p.injOut>0?' · 재활 중':''}</span>${plBar(friendshipScore(p))}`]),null,'pl-pick pl-who')+(G.players[UI.personalTarget]?`<div class="row"><button class="btn small" data-a="player" data-v="${UI.personalTarget}">${esc(G.players[UI.personalTarget].name)} 선수 정보 보기</button></div>`:'');
  const gms=optRow('personalGmTarget',UI.personalGmTarget,T.map(t=>[t.id,`<b>${esc(tshort(t.id))}</b><span>${esc(gmOf(t.id)?.name||'단장')} · 친밀도 <b>${relLabel(Math.round(personalGMBond(t.id)))}</b></span>${plBar(personalGMBond(t.id))}`]),null,'pl-pick pl-who');
@@ -50603,7 +50616,7 @@ function guideMailTick(){ if(!guideOn()||G.fdWait||(G.fd&&!G.fd.done))return; co
 function bdayCfgCard(){ const off=!!(G.cfg&&G.cfg.bdayOff); return `<section class="card"><h2 class="sec">선수 생일 알림</h2><div class="chips">${[['0','보기'],['1','숨기기']].map(([v,l])=>`<button data-a="bdayOff" data-v="${v}" class="${(off?'1':'0')===v?'on':''}">${l}</button>`).join('')}</div><p class="small muted">우리 구단 선수의 생일이면 소식함 위 줄에 짧게 알려 줍니다(지난 사흘 안). 경기·성장에는 영향이 없습니다.</p></section>`; }
 function guideCfgCard(){ const off=!!(G.cfg&&G.cfg.guideOff); return `<section class="card"><h2 class="sec">첫 시즌 안내</h2><div class="chips">${[['0','보기'],['1','숨기기']].map(([v,l])=>`<button data-a="guideOff" data-v="${v}" class="${(off?'1':'0')===v?'on':''}">${l}</button>`).join('')}</div><p class="small muted">홈 맨 위 '이번 시즌 할 일' 카드, 할 일 화면의 안내 띠, 단계마다 오는 비서 안내 소식을 보이거나 숨깁니다. 첫 시즌의 스토브리그가 끝나면 저절로 꺼집니다.</p></section>`; }
 Object.assign(A,{
-  guideGo(v){ const x=guideItems().find(i=>i.k===v); if(!x||!x.go)return; if(x.k==='review'){ G.tutFlags=G.tutFlags||{}; G.tutFlags.review=true; } UI.guide={k:x.k}; A[x.go[0]]?.(x.go[1]); UI.guide={k:x.k,route:guideRoute()}; render(); },
+  guideGo(v){ const x=guideItems().find(i=>i.k===v); if(!x||!x.go)return; if(x.k==='review'){ G.tutFlags=G.tutFlags||{}; G.tutFlags.review=true; save(); } UI.guide={k:x.k}; A[x.go[0]]?.(x.go[1]); UI.guide={k:x.k,route:guideRoute()}; render(); },
   guideDeleg(v){ const x=guideItems().find(i=>i.k===v); if(!x||!x.deleg||!x.deleg.length)return; const L=x.deleg.map(k=>handOff(k)); toast(L.length>1?`${x.t}: ${x.deleg.length}가지 업무를 맡겼습니다. 설정 · 권한에서 다시 가져올 수 있습니다.`:L[0]); save(); render(); },
   easyMode(v){ const on=v==='1'; autoAll(on); toast(on?'쉬운 진행을 켰습니다. 연봉·재계약·일상 결정·감독 요청·스카우트 배치·받은 트레이드 제안·코치 빈자리 보강은 비서와 팀장이 맡습니다. 설정 › 권한에서 하나씩 다시 가져올 수 있습니다.':'맡긴 업무를 모두 다시 직접 합니다.'); save(); render(); },
   guideClose(){ UI.guide=null; render(); },
@@ -51697,7 +51710,7 @@ function gmProfileView(){ const s=meStats(), M=s.M, T=s.T; const tags=meTags(); 
    서버 없이: 카드를 이미지(PNG)로 저장하고, 공유 코드(압축 문자열)를 복사한다. 다른 사람은 코드를 붙여 넣어 같은 카드를 본다.
    카드에는 화면에 이미 보이는 정보만 담는다(숨은 능력·잠재력 원값은 넣지 않는다: 능력은 화면 표시 수치) */
 function tcData(){ const t=team(G.user); if(!t)return null; const y=G.year; const P=tpal(t);
-  const st=(()=>{ try{ const {order}=standOrder(); const i=order.findIndex(o=>o.tid===G.user); const o=order[i]; return o?{w:o.w,l:o.l,t:o.t||0,rk:i+1}:null; }catch(e){ return null; } })();
+  const st=(()=>{ try{ const {order,y:recordYear}=standOrder(); const i=order.findIndex(o=>o.tid===G.user); const o=order[i]; return o?{y:recordYear,w:o.w,l:o.l,t:o.t||0,rk:i+1}:null; }catch(e){ return null; } })();
   const champs=(G.history||[]).filter(h=>h.champ===G.user).map(h=>h.y);
   let gm=null; try{ const a=legPeople().find(x=>x.k===legMeK()); gm={n:legMeName(),s:a?a.s:1,c:a?a.c:0,w:a?a.w:0,l:a?a.l:0}; }catch(e){ gm={n:legMeName(),s:1,c:0,w:0,l:0}; }
   const d=depth(G.user); const posOf={}; for(const k in d.ln)posOf[d.ln[k].id]=k; const order=orderList(d.start,G.user);
@@ -51711,7 +51724,7 @@ function tcData(){ const t=team(G.user); if(!t)return null; const y=G.year; cons
 const tcGmTxt=g=>`단장${g.n&&g.n!=='단장'?' '+g.n:''} · ${g.s}시즌째`; /* 통산 승패는 시즌이 끝나야 갱신되므로 시즌 수만 */
 function tcEncode(d){ return 'FT1:'+LZString.compressToEncodedURIComponent(JSON.stringify(d)); }
 function tcDecode(s){ try{ s=String(s||'').trim(); if(!s.startsWith('FT1:'))return null; const d=JSON.parse(LZString.decompressFromEncodedURIComponent(s.slice(4))); return d&&d.v===1&&d.nick?d:null; }catch(e){ return null; } }
-function tcCardHtml(d){ const P=d.pal||['#334','#ddd','#223','#889']; const rec=d.st?`${d.st.w}승 ${d.st.l}패${d.st.t?` ${d.st.t}무`:''} · ${d.st.rk}위`:'';
+function tcCardHtml(d){ const P=d.pal||['#334','#ddd','#223','#889']; const rec=d.st?`${d.st.y!=null&&d.st.y!==d.y?d.st.y+'년 성적 · ':''}${d.st.w}승 ${d.st.l}패${d.st.t?` ${d.st.t}무`:''} · ${d.st.rk}위`:'';
   const row=(a,b,c,e)=>`<div class="tcd-r"><span class="tcd-p">${esc(a)}</span><b>${esc(b)}</b>${c!=null?`<em>${c}</em>`:''}<i>${esc(e||'')}</i></div>`;
   const mine=d.tid===G?.user&&d.nick===team(G.user)?.nick;
   return `<div class="tcd" style="--c1:${P[0]};--c2:${P[1]};--c3:${P[2]}"><header class="tcd-h">${mine?badge(d.tid,56):`<span class="tcd-em">${esc((d.code||d.nick).slice(0,3))}</span>`}<div><span class="tcd-y">${d.y} 시즌 · 프런트야구</span><h2>${esc(tfull(d))}</h2><span class="tcd-rec">${esc(rec)}${d.stad?` · ${esc(d.stad)}`:''}</span></div></header>
@@ -51727,7 +51740,7 @@ async function tcPng(d){ const W=1080,H=1350, c=document.createElement('canvas')
   try{ const B=typeof BADGE_IMG!=='undefined'?BADGE_IMG[d.tid]:null; const src=B&&(B.c||B.s||B.src); if(src&&d.tid===G.user){ const im=new Image(); im.src=src; await new Promise(r=>{ im.onload=r; im.onerror=r; setTimeout(r,1500); }); if(im.naturalWidth)x.drawImage(im,60,60,150,150); } }catch(e){}
   x.fillStyle='rgba(255,255,255,.85)'; x.font=`600 30px ${F}`; x.fillText(`${d.y} 시즌 · 프런트야구`,240,100);
   x.fillStyle='#fff'; { const nm=`${tfull(d)}`, maxW=W-240-50; let fs=72; x.font=`800 ${fs}px ${F}`; while(fs>34&&x.measureText(nm).width>maxW){ fs-=2; x.font=`800 ${fs}px ${F}`; } x.fillText(nm,240,175,maxW); } /* 14자 구단 이름이 1080px 밖으로 잘리던 문제(외부 검토 11-20): 글자 크기를 줄여 오른쪽 여백 안에 맞춘다 */
-  x.font=`500 32px ${F}`; x.fillStyle='rgba(255,255,255,.9)'; x.fillText(d.st?`${d.st.w}승 ${d.st.l}패${d.st.t?` ${d.st.t}무`:''} · ${d.st.rk}위`:'',240,225);
+  x.font=`500 32px ${F}`; x.fillStyle='rgba(255,255,255,.9)'; x.fillText(d.st?`${d.st.y!=null&&d.st.y!==d.y?d.st.y+'년 성적 · ':''}${d.st.w}승 ${d.st.l}패${d.st.t?` ${d.st.t}무`:''} · ${d.st.rk}위`:'',240,225);
   let yy=290; x.font=`500 30px ${F}`; for(const s of [tcGmTxt(d.gm),`우승 ${d.champs.length}회${d.champs.length?` (${d.champs.slice(-4).join(', ')})`:''}`,d.star?`올해의 스타 ${d.star.n} ${d.star.pos} · WAR ${d.star.w}`:'']){ if(!s)continue; x.fillText(s,60,yy); yy+=44; }
   const col=(t,L,x0,y0)=>{ x.fillStyle='#fff'; x.font=`800 34px ${F}`; x.fillText(t,x0,y0); let y1=y0+16; x.font=`500 28px ${F}`;
     for(const r of L){ y1+=52; x.fillStyle='rgba(255,255,255,.07)'; x.fillRect(x0-8,y1-36,470,46); x.fillStyle='rgba(255,255,255,.65)'; x.fillText(r[0],x0,y1); x.fillStyle='#fff'; x.fillText(r[1],x0+120,y1); if(r[2]!=null){ x.fillStyle='#ffd166'; x.fillText(String(r[2]),x0+410,y1); } }
