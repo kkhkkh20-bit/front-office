@@ -1,0 +1,60 @@
+name: 관리 화면 드롭다운·통합검색
+on:
+  pull_request:
+    paths:
+      - 'src/ui/components/54_list_tools.js'
+      - 'src/ui/players/36_roster_tab.js'
+      - 'src/ui/components/30_card_common.js'
+      - 'src/ui/players/39_player_sheet.js'
+      - 'src/ui/players/58_pot_tier.js'
+      - 'src/ui/players/72_cosmetic.js'
+      - 'src/ui/shell/01_layout.js'
+      - 'src/ui/shell/01b_fm_shell.js'
+      - 'src/ui/staff/34_staff.js'
+      - 'src/ui/career/57_play_review.js'
+      - 'src/css/components/54_list_tools.css'
+      - 'src/css/players/04_squad.css'
+      - 'src/css/staff/27_staff_cards.css'
+      - 'tools/check-roster-dropdown-search-1123.cjs'
+      - '.github/workflows/management-dropdown-search-1123.yml'
+permissions:
+  contents: read
+jobs:
+  related:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install pinned browser tools
+        working-directory: tools
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          node -e 'require("node:fs").appendFileSync(process.env.GITHUB_ENV,"CHROMIUM_EXECUTABLE_PATH="+require("playwright").chromium.executablePath()+"\n")'
+      - name: Build and prove unchanged engine
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git cat-file -e "$BASE_SHA^{commit}" || git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          bash build.sh
+          bash build.sh --engine-out dist/engine.js
+          node tools/check-static.js
+          node -e 'const fs=require("node:fs"),base=require("./tools/check-ui-ci-scope.cjs").engineAtRef(process.cwd(),process.env.BASE_SHA);if(base!==fs.readFileSync("dist/engine.js","utf8"))throw Error("Engine changed in UI PR")'
+          node --test tools/test/modules.test.cjs
+      - name: Native dropdowns, global results and input safety
+        run: |
+          node tools/check-roster-dropdown-search-1123.cjs
+          node tools/check-player-status-assets-1123.cjs
+          node tools/check-remove-name-search-1121.cjs
+          node tools/check-roster-staff-density-1121.cjs
+          node tools/check-roster-count-ui-1120.cjs
+          node tools/check-free-agent-workspace.cjs
+          node tools/check-settings-drafts-1121.cjs
+          node tools/check-cosmetic-protection-1121.cjs
+      - name: Existing UI navigation and rendering
+        run: node tools/check-ui.js

@@ -189,3 +189,71 @@ table.rt.rt :is(th,td).rtc-cur{text-align:center;padding-right:26px!important}
  .rcnt:not(.more)>:is(.rcnt-parts,.rcnt-warn){display:none}
  .rcnt-top{flex-wrap:nowrap;align-items:center;font-size:12px;gap:5px;white-space:nowrap}.rcnt-top b{font-size:13px}.rcnt-h{font-size:12px;padding:0 4px} /* 공통 글꼴 단계(12·13·16·20·24) */
 }
+
+/* Compact shared roster header; keep counts and named breakdown reachable. */
+#app .rcnt-tog{display:inline-flex;align-items:center;justify-content:center;min-height:28px}
+.rcnt:not(.more)>.rcnt-parts{display:none}
+@media(min-width:1100px){
+ #app .roster-heading .rcnt{padding:3px 8px}
+ #app .roster-heading .rcnt-top{align-items:center;min-height:28px}
+ #app .roster-fbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+ #app .roster-fbar>.fbar-row{flex:0 1 210px;min-width:160px}
+ #app .roster-fbar>.fbar-row:not(:has(.fbar-q)){display:none}
+ #app .roster-fbar>.fbar-inl{display:contents}
+ #app .roster-fbar>.fbar-inl>.fbar-ig:nth-child(3){flex:1 1 auto}
+ #app .roster-fbar .roster-filter-body{margin-left:auto}
+}
+
+/* One compact summary and one native view selector. */
+#app .roster-heading{gap:6px;margin-bottom:6px;align-items:center}
+#app .roster-heading>.row:first-child{flex:1 1 auto!important}
+#app .roster-heading .rcnt{background:none;border:0;padding:2px 0}
+#app .roster-heading .rcnt-top{min-height:28px;font-size:13px}
+#app .roster-heading .rh-tools{gap:6px}
+#app .roster-fbar>.fbar-inl>.fbar-ig{flex:none}
+
+.rcp-view{display:inline-flex;align-items:center;gap:8px;min-width:0}.rcp-view select{min-height:32px;padding:4px 24px 4px 8px;max-width:220px;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:4px;font:inherit}
+@media(max-width:700px){.rcp-view select{min-height:44px;max-width:180px}}
+@media(max-width:699px) and (min-height:600px){
+ #app .roster-tools{flex-wrap:wrap;align-items:flex-start}
+ #app .roster-tools>.fbar-selects{flex:1 1 100%!important;width:100%}
+ #app .roster-tools .fbar-selects>.fbar-inl{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;width:100%}
+ #app .roster-tools .fbar-selects .fbar-ig{width:100%;min-width:0;margin:0}
+ #app .roster-tools .fbar-selects .fbar-gl{flex:none;min-width:24px}
+ #app .roster-tools .fbar-selects select{width:0;flex:1;min-width:0}
+ #app .roster-filter-body{grid-column:1/-1;margin:0;padding:0}
+ #app .roster-filter-body:empty{display:none}
+ #app .roster-filter-body .rcp-bar{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;margin:0}
+ #app .roster-filter-body .rcp-view{flex:1;min-width:0}
+ #app .roster-filter-body .rcp-view select{width:0;flex:1;max-width:none}
+ #app .roster-tools>.twpg{margin-left:auto}
+ #app .roster-tools .fbar-inl>.tc-i{grid-column:2;justify-self:end;min-height:32px;padding:4px 10px}
+}
+
+@media(max-width:699px) and (min-height:600px){#app .roster-tools{position:relative}#app .roster-tools .fbar-inl>.tc-i{position:absolute;right:0;bottom:1px;min-height:32px}#app .roster-tools>.twpg{margin-left:0!important;margin-right:auto}}
+/* Small status assets keep actual game scales and labels. */
+.p-state{display:inline-flex;align-items:center;justify-content:center;gap:2px;vertical-align:middle;color:var(--state-c);white-space:nowrap;line-height:1}
+.p-state b{font:700 11px var(--f-num,inherit);color:var(--state-c)}.p-state svg{flex:none;overflow:visible}.p-state-cond{width:32px;height:32px}.p-state-fat{flex-direction:column;gap:3px;min-width:40px}.p-state-unknown{color:var(--muted)}
+.player-state-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:8px 0}
+.player-state-strip>div{display:flex;align-items:center;justify-content:center;gap:8px;padding:6px;border:1px solid var(--line);border-radius:5px;background:var(--panel2)}
+.player-state-strip>div>span:first-child{font-size:12px;color:var(--muted)}
+#app .roster-list table.rt td{padding:2px 6px;height:34px;font-size:12px}
+#app .roster-list table.rt .pn{min-width:138px;gap:6px}
+#app .roster-list table.rt .pn .av{width:28px;height:28px;min-width:28px}
+#app .roster-list table.rt .grp td{height:22px;padding-block:2px}
+#app .roster-list table.rt :is(.rtc-mor,.rtc-cond,.rtc-fat){padding-inline:4px;min-width:32px}
+#app .roster-list table.rt th{padding-block:5px;font-size:12px}
+#app .roster-list table.rt td.rtc-cur{padding-right:10px!important}
+@media(max-width:699px){#app .roster-list table.rt td{height:40px;padding-block:2px}.player-state-strip>div{flex-direction:column;gap:4px}}
+/* A single swipeable native filter row preserves the phone's player-list height. */
+@media(max-width:699px) and (min-height:600px){
+ #app .roster-tools .fbar-selects>.fbar-inl{display:flex!important;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;padding-bottom:3px;gap:10px}
+ #app .roster-tools .fbar-selects .fbar-ig{flex:0 0 auto;width:auto}
+ #app .roster-tools .fbar-selects select{flex:none;width:auto;min-width:84px}
+ #app .roster-filter-body{display:contents}
+ #app .roster-filter-body .rcp-bar{flex:0 0 auto}
+ #app .roster-filter-body .rcp-view select{flex:none;width:auto;min-width:100px}
+}
+
+.rname-pos{display:none}
+@media(max-width:699px) and (min-height:600px){#app .roster-tools>.fbar-selects{position:static}#app .roster-list table.rt .rname-pos{display:block;font-size:10px;line-height:13px;font-weight:400;color:var(--muted)}#app .roster-list table.rt td{height:42px}}
