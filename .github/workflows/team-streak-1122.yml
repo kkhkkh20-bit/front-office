@@ -7,6 +7,7 @@ on:
       - src/ui/home/06_home_workspace.js
       - src/ui/league/16_league.js
       - tools/check-team-streak-1122.cjs
+      - tools/check-streak-boundaries-1122.cjs
       - tools/check-logic.js
       - .github/workflows/team-streak-1122.yml
 
@@ -25,6 +26,7 @@ jobs:
           bash build.sh
           bash build.sh --engine-out dist/engine.js
           node tools/check-static.js
+          node tools/check-streak-boundaries-1122.cjs
           for only in '연승연패 표시 11-22' '11-09b' '[감사] 포스트시즌 경기는' '[인터뷰] 경기 뒤 감독 인터뷰' '[검수 11-09k] 더블헤더:' '[검수 11-18 #780]'; do
             ONLY="$only" node tools/check-logic.js || exit 1
           done

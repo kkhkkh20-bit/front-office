@@ -1,0 +1,37 @@
+# Standalone streak display integration
+
+Local branch: `codex/streak-standalone-1122`, based on main `9c911a07`. Original PR #359 tip `9a8411edaa258b481a107e8ecd26ee99daa0fe11` is retained as ancestry through merge `6728940b`. No other pending feature batch is integrated. No remote push, ready transition, main merge or deployment has been performed.
+
+## Scope and review
+
+The original feature changes three production files: `src/engine/media/52_interviews.js`, `src/ui/home/06_home_workspace.js`, and `src/ui/league/16_league.js`. The same-release player-facing note is added to `src/ui/media/75_patch_notes.js`.
+
+Home and league standings use the existing `strkPill`/`streakOf` helpers to display consecutive wins/losses/draws. Their existing `tlOf`/spoiler wrapper continues to hide an unwatched result. Historical standings do not borrow this year's streak.
+
+`prAfterGame` calls `ivNewsAfterGame` before updating `G.sea.streak`. Daily progression calls it for the first doubleheader record before handling the second record, and again for the final game. Therefore each headline computes the just-finished game's run from the prior counter. Postseason uses no regular-season prefix. The article explicitly belongs to the user club so its existing home news route can show it; publication count and zero-tone fan/press effects are retained.
+
+Module order loads the interview engine before daily execution, and league helpers before home/league UI. No loader/core/module manifest or save schema change is made. A missing old-save counter falls back to zero. No main `R()` call is added or removed. Because an engine path changes, this is treated as high-risk despite the small presentation change.
+
+The original PR carried unrelated legacy trade/scouting/community/gameplay/offer fixture adjustments. Current main versions of those five files are deliberately preserved; root owns any independently necessary shared harness repair. They are not imported merely to obtain green checks.
+
+## Independent regression
+
+Original streak rules were committed and run before production integration. They fail on the missing headline count; the original browser regression fails on absent streak columns/headline context and cannot select the incorrectly classified home article. These are recorded as RED results, not passes.
+
+A separate boundary script runs the real `prAfterGame`/`ivNewsAfterGame` paths for wins, losses, streak reversals, ties, missing old-save counter, away wins, postseason, close games and same-date doubleheaders. The doubleheader numbers survive JSON serialization. An optional baseline mode runs the old and new engines against the exact same serialized world and compares main RNG call counts, following six RNG values, publication count and every non-news save-state field for each single-game boundary.
+
+The initial paired fixture built two independent worlds, exposing only their different `amBootMs` timing measurements. It was corrected to share the complete input world rather than exclude fields or weaken state equality. The initial postseason fixture also incorrectly used a regular-season date; it now explicitly uses after-season dates. No product code was changed for either fixture correction.
+
+The boundary script is included in the original feature's related workflow; the normal full engine CI remains required. Historical evidence imported with PR #359 is retained as historical evidence only, not described as fresh-main verification.
+
+## Current receipts
+
+Fresh-main builds (both HTML and engine), static analysis (9,115 declarations), 154 unit tests and PC1366/phone390 browser streak checks passed. Browser coverage includes both teams' 13-game runs, home/default standings, hidden results, stored article numbers, away/postseason distinction, zero-tone effects, old-season/no-game/draw displays and layout containment.
+
+Independent boundary checks passed 12 scenarios, including exact baseline RNG/non-news state equality. Dedicated streak rules passed 2/2. Migration and caller-related rule tests are running; the strict three-season run (`STRICT=1 SEED=19 TEAM=6 node tools/check-sim.js 2029`) is also running. Pending runs are not counted as passed.
+
+Frozen artifacts: engine SHA256 `b266ec405cec7feabb2d979dcd9f63c5154b70d7a2640278e60a236ec0405496`; index SHA256 `b9176c01d412c599edb20b6635a0c8248e00c4c48f2dddf71e2b8184eb0bd89e`. Engine changes are restricted to the one interview source file; core and modules are unchanged.
+
+Local evidence: `/workspace/work/streak-standalone-1122/` (`before-*`, `after-*`, `boundaries-before.log`, `boundaries-shared-world.log`, builds/static/units, migration, related rules and strict3season logs).
+
+Full/QUICK `tools/check.sh` and final GitHub CI have not been run by this task. They are not waived. Root review, shared-fixture synchronization if required, final per-PR CI and deployment verification remain gates. The original PR's historical common CI failed sensitivity thresholds; that historical failure is not relabeled as success or waived here.
