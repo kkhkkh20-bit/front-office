@@ -264,7 +264,7 @@ T('[검수 11-17 #308] 첫해 지정 순번은 이직과 사임 뒤에도 원래
 T('[검수 11-17 #309] 같은 날 지명권 거래를 모의 지명 캐시에 반영한다',()=>{ revPool(); const before=draftOdds(), orig=draftOrders().r1.find(t=>t!==G.user); pkMove({give:[],get:['1:'+orig]},orig); const after=draftOdds(); ok(after!==before,'거래 후 옛 캐시 사용'); ok(after.picks.some(k=>k.from===orig&&k.tid===G.user),'받은 지명권 미반영'); });
 T('[검수 11-17 #310] 해외 복귀 후보도 실제 지명과 모의 지명 모두 참가한다',()=>{ const L=revPool(),p=L[0]; p.ovsRet=true; revLive([p],[revPick(G.user)]); const O=draftOdds(); ok(O.P[p.id]&&O.slot[0]?.id===p.id,'해외 복귀 후보가 모의 지명에서 빠짐'); ok(doPick(p.id),'실제 지명 준비 실패'); });
 T('[검수 11-17 #311] 지명권이 없으면 잔류 확률을 숫자 0으로 표시하지 않는다',()=>{ const L=revPool().slice(0,2); revLive(L,[revPick(otherT())]); const O=draftOdds(); ok(!O.pick&&Object.values(O.P).every(p=>p.av==null),'우리 차례가 없는데 잔류 확률 0으로 계산'); });
-T('[검수 11-17 #312] 지명 포기 설정을 모의 지명과 실제 일괄 처리에 반영한다',()=>{ const L=revPool().slice(0,1),b=otherT(); revLive(L,[revPick(G.user),revPick(b)]); draftRestSet('pass'); const O=draftOdds(); ok(!O.slot[0]&&O.slot[1]?.id===L[0].id,'모의 지명이 포기 설정을 무시'); draftRestPick(); advanceDraft(false); ok(G.draft.picks[1].pid===L[0].id,'실제 지명과 불일치'); });
+T('[검수 11-17 #312] 지명 포기 설정을 모의 지명과 실제 일괄 처리에 반영한다',()=>{ const L=revPool().slice(0,1),b=otherT(); L[0].college=false; /* old: 후보 1명이 대졸일 수 있었다 → new: 고졸로 고정. 대졸이면 우리 유일한(마지막) 지명이 KBO 대졸 의무로 포기할 수 없어(카페 11-21) 포기 설정 점검이 되지 않는다. 대졸 의무와 모의 지명 일치는 [카페 11-21 대졸 의무 지명]에서 본다 */ revLive(L,[revPick(G.user),revPick(b)]); draftRestSet('pass'); const O=draftOdds(); ok(!O.slot[0]&&O.slot[1]?.id===L[0].id,'모의 지명이 포기 설정을 무시'); draftRestPick(); advanceDraft(false); ok(G.draft.picks[1].pid===L[0].id,'실제 지명과 불일치'); });
 T('[검수 11-17 #313] 라운드 목표를 바꾸면 실제 추천과 모의 지명이 함께 바뀐다',()=>{ const L=revPool().slice(0,2); L[0].isP=false;L[0].pos='1B';L[1].isP=false;L[1].pos='C'; revLive(L,[revPick(G.user)]); const old=scoutReport,adj=amDraftAdj; try{ scoutReport=()=>({cur:40,ofp:50,sd:5}); amDraftAdj=()=>0; G.dplan={y:G.year}; draftOdds(); G.dplan.C=1; const O=draftOdds(); ok(userAutoPick()===L[1].id&&O.slot[0]?.id===L[1].id,'목표 변경이 모의 지명에 반영되지 않음'); }finally{scoutReport=old;amDraftAdj=adj;} });
 T('[검수 11-17 #314] 한 거래로 받는 복수 1라운드 지명권도 순서대로 할증한다',()=>{ fresh(); const buyer=G.user, ks=pkHeld(otherT()).filter(k=>k.startsWith('1:')); const c=G.teams.find(t=>t.id!==buyer&&t.id!==otherT()).id; ks.push('1:'+c); const first=pkHoard(buyer,ks[0],[],ks),second=pkHoard(buyer,ks[1],[],ks); ok(first===1.4&&second===1.8,'묶음 거래의 추가 지명권 할증 누락'); });
 T('[검수 11-17 #315] 12구단 지명 성적표의 전체 순번은 라운드 너비를 보존한다',()=>{ fresh(); const y=G.year; G.dlog={[y]:[{id:-101,t:G.user,rd:1,no:12},{id:-102,t:G.user,rd:2,no:2}]}; G.draft={y,picks:Array.from({length:24},(_,i)=>revPick(G.teams[i%10].id,Math.floor(i/12)+1,i%12+1)),done:true}; const L=draftClass(y); ok(L[0].n===12&&L[1].n===14,'확장 리그 전체 순번 중복'); });
@@ -10948,6 +10948,29 @@ T('[카페 11-21 2차 드래프트 트레이드] KBO 규약: 의무 미달 1·2�
   mvLog('트레이드',ot,A,C,'옛 거래',0); ot.team=C; mvLog('보상선수',oc,A,C,'옛 보상',0); oc.team=C;
   const r0=__rngCalls(); sdObFix(); const j=JSON.stringify([ot.sd2,oc.sd2]); sdObFix(); ok(JSON.stringify([ot.sd2,oc.sd2])===j,'옛 저장 정리가 두 번째에 또 바뀜'); ok(__rngCalls()===r0,'옛 저장 정리가 난수를 씀');
   ok(!ot.sd2&&ot.team===C,'규약 이전 트레이드로 옮긴 선수의 의무가 남음'); ok(oc.sd2&&oc.sd2.dt===A,'보상선수로 옮긴 선수의 의무·처음 지명 구단 기록이 사라짐 '+JSON.stringify(oc.sd2)); });
+T('[카페 11-21 대졸 의무 지명] KBO 규정: 구단마다 대졸 선수 1명 이상. 우리·AI 모두 마지막 지명은 대졸만(고졸 지명·건너뛰기 막힘, 일괄 건너뛰기·맡긴 지명도 대졸), AI 강제 지명은 본게임 난수 없음, 남은 대졸이 없으면 면제(멈추지 않음)',()=>{
+  const U0=()=>G.user; const run=(onUser)=>{ const d=G.draft; let g=0; while(!d.done&&g++<600){ const pk=d.picks[d.cur]; if(pk.tid===U0()){ onUser(pk); } else { const id=aiDraftPick(pk.tid); if(id==null){ finishDraft(); break; } if(id===-1)passCurrent(); else doPick(id); } } ok(d.done,'드래프트가 끝나지 않음(멈춤)'); };
+  const owners=()=>[...new Set(G.draft.picks.map(x=>x.tid))];
+  /* A: 우리 일괄 건너뛰기여도 마지막 지명은 대졸 자동 지명 */
+  fresh(); G.day=G.cal.draft; draftRestSet('pass'); startDraft(); ok(G.draft.rest&&G.draft.rest.mode==='pass','준비: 일괄 건너뛰기');
+  run(()=>{ const r=draftRestPick(); if(!r)passCurrent(); });
+  { const S=draftColState(U0()), mine=G.draft.picks.filter(x=>x.tid===U0()), last=mine[mine.length-1]; ok(S&&S.got===1,'일괄 건너뛰기에서 대졸 지명 '+(S&&S.got)); ok(last.pid>0&&draftIsCol(G.players[last.pid])&&last.col,'마지막 지명이 대졸 의무 지명이 아님'); ok(mine.slice(0,-1).every(x=>x.pass),'앞 지명은 건너뛰기 그대로여야'); }
+  /* B: 대졸 후보가 모두 낮게 평가돼도 AI·우리 모두 1명씩. 우리 고졸 지명·건너뛰기는 마지막 지명에서 막힌다 */
+  fresh(); G.day=G.cal.draft; for(const id of G.draftClass){ const p=G.players[id]; if(p&&draftIsCol(p)){ for(const k in p.r)if(k!=='vit')p.r[k]=20; p.pot=21; p.amZ=-2.5; } }
+  startDraft(); ok(G.draft.cls.filter(id=>draftIsCol(G.players[id])).length>=G.teams.length,'준비: 대졸 후보 수');
+  let blocked=0, passBlk=0, rngOk=true;
+  run(pk=>{ const d=G.draft; if(draftColMust(U0())){ const hs=d.cls.find(id=>{ const p=G.players[id]; return p&&p.prospect&&p.team==null&&!draftIsCol(p); }); const e=userPick(hs); if(/대졸/.test(e)&&d.picks[d.cur]===pk)blocked++; const e2=passPick(); if(/대졸/.test(e2||'')&&d.picks[d.cur]===pk)passBlk++; const id=userAutoPick(); ok(draftIsCol(G.players[id]),'추천 지명이 대졸이 아님'); ok(userPick(id)==='','대졸 지명이 막힘'); }
+    else { const id=userAutoPick0(p=>!draftIsCol(p)); if(id==null)passCurrent(); else ok(userPick(id)==='','고졸 지명이 막힘(아직 마지막 지명 아님)'); } });
+  ok(blocked===1,'마지막 지명에서 고졸 지명이 막히지 않음 '+blocked); ok(passBlk===1,'마지막 지명 건너뛰기가 막히지 않음 '+passBlk);
+  for(const t of owners()){ const S=draftColState(t); ok(S&&S.got>=1,tname(t)+' 대졸 지명 '+(S&&S.got)+'명(대졸 후보가 남았는데 의무 미달)'); }
+  /* AI 강제 지명은 본게임 난수를 쓰지 않는다 */
+  fresh(); G.day=G.cal.draft; startDraft(); { const d=G.draft, ai=d.picks.find(x=>x.tid!==U0()).tid; d.cur=d.picks.map(x=>x.tid).lastIndexOf(ai); for(let i=0;i<d.cur;i++)if(d.picks[i].tid===ai)d.picks[i].pid=-1; ok(draftColMust(ai),'준비: AI 마지막 지명 의무'); const r0=__rngCalls(); const id=aiDraftPick(ai); rngOk=__rngCalls()===r0; ok(rngOk,'AI 대졸 강제 지명이 본게임 난수를 씀'); ok(draftIsCol(G.players[id]),'AI 마지막 지명이 대졸이 아님'); }
+  /* 모의 지명(draftOdds)도 같은 규칙: 일괄 건너뛰기여도 대졸 후보 1명뿐인 마지막 지명은 그 선수를 지명하고, 실제 지명과 같다 */
+  { const L=revPool().slice(0,2), b=otherT(); L[0].college=true; delete L[0].ovsRet; L[1].college=false; revLive(L,[revPick(G.user),revPick(b)]); draftRestSet('pass'); const O=draftOdds(); ok(O.slot[0]&&O.slot[0].id===L[0].id,'모의 지명이 대졸 의무 지명을 반영하지 않음 '+JSON.stringify(O.slot)); draftRestPick(); ok(G.draft.picks[0].pid===L[0].id,'실제 일괄 처리가 대졸 의무 지명을 하지 않음'); }
+  /* C: 남은 대졸이 없으면 면제: 고졸 지명 가능, 멈추지 않음 */
+  fresh(); G.day=G.cal.draft; startDraft(); for(const id of G.draft.cls){ const p=G.players[id]; if(p&&draftIsCol(p))p.prospect=false; }
+  run(()=>{ ok(!draftColMust(U0()),'대졸이 없는데 의무'); const id=userAutoPick(); if(id==null)passCurrent(); else ok(userPick(id)==='','대졸이 없는데 고졸 지명이 막힘'); });
+});
 T('[카페 11-21 해외 복귀 연봉] 37세 복귀 선수 요구는 국내 베테랑 나이·시장 평가(출국 전 연봉 미승계)·1년이고, 조정 제안이 되며, AI도 같고, 1년 계약 뒤 원소속 보류 선수로 남고, 옛 저장의 미계약 과다 요구는 난수 없이 한 번 재산정된다',()=>{ fresh(); const pk=tid=>domestic(tid).find(q=>!q.isP&&!q.foreign&&!q.ys&&!q.prospect&&!q.college&&!milServing(q)&&!(q.joinY>G.year));
   const mk=(tid,age)=>{ const p=pk(tid); ok(p,'준비 실패'); const id=p.id; for(const k of ['faN','lastFA','ovsY','retFrom'])delete p[k]; Object.assign(p,{svc:7,faC:false,ext:false,yrs:1,sal:4000}); p.mil={done:true}; setOvr(p,59); G.day=KD(11,20); ovsLeave(p,'MLB',MLBT[0],1,900,'포스팅',0); const a=G.abroad.find(x=>x.id===id); { const pj=JSON.parse(a.pj); pj.age=age; a.pj=JSON.stringify(pj); } a.bn={y:G.year+1,v:1}; return {id,a}; };
   const dom=q=>{ const b=ovr(q)+pvShift(q), t=b>=62?1:clamp(.7+(b-50)*.025,.7,1); return marketSal(b)*1.05*.65*t*((G.faMkt&&G.faMkt[G.year])||1); }; /* 국내 FA 요구 표(faAsk): 35세 이상 나이 배율 0.65 */
