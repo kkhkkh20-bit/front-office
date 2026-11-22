@@ -5,6 +5,7 @@ on:
       - 'src/ui/players/39_player_sheet.js'
       - 'src/ui/runtime/52_reading_state.js'
       - 'tools/check-detail-return-reading-1122.cjs'
+      - 'tools/check-detail-entry-checkpoint-1122.cjs'
       - 'tools/check-touch.cjs'
       - '.github/workflows/detail-reading-return-1122.yml'
 permissions:
@@ -35,6 +36,7 @@ jobs:
           REVIEW_OUT: artifacts/detail-return
         run: |
           node tools/check-detail-return-reading-1122.cjs
+          node tools/check-detail-entry-checkpoint-1122.cjs
           node tools/check-touch.cjs
       - uses: actions/upload-artifact@v4
         if: always()

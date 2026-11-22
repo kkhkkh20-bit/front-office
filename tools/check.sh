@@ -98,6 +98,7 @@ step "3경기 진행·중계 선택"; node tools/check-match-entry.cjs || fail=1
 step "홈 카드·반응형·페이지"; node tools/check-home-fit.cjs || fail=1
 step "터치 기기·날짜 효과·실제 조작"; node tools/check-touch.cjs || fail=1
 step "상세 창·재배치 뒤 읽던 명단 위치"; node tools/check-detail-return-reading-1122.cjs || fail=1
+step "상세 DOM 삽입 전 원래 위치 저장"; node tools/check-detail-entry-checkpoint-1122.cjs || fail=1
 step "고정 인물 사진 배정·최신 세계 지연 흉상"; node tools/check-face-pipeline.cjs || fail=1
 step "선수 카드·모바일 읽기·검색 공간·파일 불러오기"; node tools/check-experience.cjs || fail=1
 step "저장 실패 뒤 다시 저장·보조 저장소 위치 표시"; node tools/check-save-failure.cjs || fail=1
