@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-11-23 KST. Child branch `codex/overseas-standalone-1123` is based on main9c911a07. Root owns remote CI/PR/merge/deploy actions. No remote action by this child.
+Updated 2026-11-23 KST. Child branch `codex/overseas-standalone-1123` started on main9c911a07 and normally refreshed to BBA bba127726572279226d8ed02c1d9ca22ed50ed80 via7f378658 before first push. Root owns remote CI/PR/merge/deploy actions. No remote action by this child.
 
 ## Owner requirements
 
@@ -12,8 +12,8 @@ Keep independent features separate, preserve original and main ancestry, never f
 - Independent overseas side/mobile menu, league-first default, alumni tab, existing club/player/back trail, stored individual scout-estimated ability ranges, missing/low-knowledge handling, old route compatibility.
 - Restored existing wpsDeepH call that original347 removed. Main startup/save/search/FA jersey/deep helpers retained; no new full-player expansion in the new estimator.
 - Before-red on base missing ability card; original347 red on lost handedness/repertoire. After passes: ability/navigation1440/390; packaged cards1440/1024/390 incl real optional-image decode; five-league hub1280/390; mainRNG/save/cache purity, no search on all five tabs and overflow checks. All actual exit0.
-- Builds2/static9116/syntax/real patchCard and472main-note preservation; units154/154 actual0.
-- Engine/core/modules untouched. Engine exact-main SHA f9e97efcf4ea13abac02001033c63b27f1c315e4f74bd91e9560e61d1fb4c309; index320641c352cadb195ebd03dcd3bc447a3feb5ab46261da643e9d2c9a4a34b8bf.
+- 9c checkpoint: builds2/static9116/syntax/notes, units154/154 and browser checks above actual0. BBA refresh: owned9source files byte-identical d2fa; builds2/static9117/syntax/notes/exact-BBA engine proof + current module/save units23/23 actual0. No repeated browser/154/strict claim on BBA; current CI pending.
+- Engine/core/modules untouched versus current BBA. Compiled exact-BBA SHA976b5188c50250ffae5ab1a97c49be36e28834a37d227c63fbe26c754664cc95; index22c05a75133867f14e3a1835751cf41f74a47b87ae849e13ddfd3511a2caf270.
 - Own tmpfs directory was recreated within each sandbox command after early environment ENOENT failures; assertions unchanged. No retries/sleeps/threshold weakening.
 - Shared five AFTER tests passed per root; BEFORE callback timeout is not an assertion RED. Full/QUICK/new long sim/final GitHub CI not run here; UI-only scope has exact engine equality.
 
