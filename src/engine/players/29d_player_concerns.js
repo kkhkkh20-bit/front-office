@@ -31,7 +31,7 @@ function pvConcerns(p,c){ const per=period(), live=per==='season'||per==='post';
   if(pvWanted(p))L.push('wanted'); /* 받은 제안은 곧 끝나는 정보라 출전 불만보다 먼저 */
   if(live&&!c.reg&&ok&&(ovr(p)>=55||(p.sal||0)>=500))L.push('star_bench'); else if(live&&!c.reg&&ok&&p.age>=27)L.push('pt_age');
   try{ if(!p.foreign&&p.mil!==undefined){ if(milFree(p)&&p.age>=26&&!(p.mil&&(p.mil.app||p.mil.until)))L.push('mil'); } }catch(e){}
-  if(!p.foreign&&!p.faC&&(p.svc||0)>=faSvc(p)-1)L.push('fa');
+  if(!p.foreign&&!p.faC&&pvFaY(p)<=1)L.push('fa'); /* re-qualification wait counts too (cafe review 11-22: 'FA after this season' two seasons early) */
   if(c.trade!=null)L.push('trade_new');
   if(p.foreign&&!(p.hist||[]).some(h=>h.y<G.year&&h.lvl==='1군'))L.push('homesick');
   if(c.injBack)L.push('injBack');

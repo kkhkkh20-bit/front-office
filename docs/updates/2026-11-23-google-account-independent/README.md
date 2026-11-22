@@ -1,6 +1,6 @@
 # #349 독립 통합: 선택형 계정과 게스트 저장 보호
 
-기준 main `9c911a07d0e5ca46c8cf756afbbd37924a2e7a3d`, 원본 #349 `24f71ba0a8e381ed212b4dcbe720e095e5409ec5`, 브랜치 `codex/google-account-independent-1122`입니다. 원본 이력을 보존하는 정상 병합이며, 이전 18개 묶음의 제품 소스나 병합 이력을 가져오지 않습니다. 공유 검사 준비 수정은 root가 검토한 `4319290ec23370492745434b532d27526127aba1`을 별도로 정상 병합합니다.
+최초 기준 main `9c911a07d0e5ca46c8cf756afbbd37924a2e7a3d`, 최종 동기화 main `bba127726572279226d8ed02c1d9ca22ed50ed80`(#378), 원본 #349 `24f71ba0a8e381ed212b4dcbe720e095e5409ec5`, 브랜치 `codex/google-account-independent-1122`입니다. 원본 이력을 보존하는 정상 병합이며, 이전 18개 묶음의 제품 소스나 병합 이력을 가져오지 않습니다. 공유 검사 준비 수정은 root가 검토한 `4319290ec23370492745434b532d27526127aba1`을 별도로 정상 병합했습니다. 최신 main 동기화가 상속한 #378의 엔진 두 파일은 이미 main인 변경이며 #349 추가 범위가 아닙니다. #349 core/화면/Worker/migration 소스는 동기화 전과 동일합니다.
 
 **Google 로그인은 공개 Client ID가 없어 준비 중입니다. 실제 Google 로그인·운영 계정 두 브라우저 검증은 미실행입니다.** 이 보고서는 로컬 게스트 보호, 모의 Google UI, 실제 Worker를 임시 D1/R2에 연결한 검사 결과를 구분합니다. 운영 설정·D1 마이그레이션·외부 계정 쓰기·push·ready·원격 병합·배포는 하지 않았습니다.
 
@@ -20,13 +20,13 @@
 
 | 검사 | 결과 |
 | --- | --- |
-| 최종 standalone/engine 빌드 2종 | 통과 (`build-standalone-final.log`, `build-engine-final.log`) |
-| 계정·Google·Worker·클라우드·래더·기기전송 unit | 99/99, 0 건너뜀 (`unit-auth-save-final.log`) |
-| 모듈·공용 계산·결정적 빌드/로드 계약 | 6/6 통과 + 최종 manifest/core graph/부팅 순서 확인 (`modules.log`, `modules-final-readonly.log`) |
-| 정적 선언 | 9131개 통과 (`static-final.log`) |
+| 최종 standalone/engine 빌드 2종 | 통과 (`main-sync-build-standalone.log`, `main-sync-build-engine.log`) |
+| 계정·Google·Worker·클라우드·래더·기기전송 unit | 99/99, 0 건너뜀 (`main-sync-unit.log`) |
+| 모듈·공용 계산·결정적 빌드/로드 계약 | 최신 main 동기화 후 6/6 통과 (`main-sync-modules.log`) |
+| 정적 선언 | 9131개 통과 (`main-sync-static.log`) |
 | 저장 실패 / 슬롯 / 확장 저장소 | 31개 / 슬롯 항목과 추가 회귀 / 16/16 통과 (`save-failure.log`, `save-slots.log`, `save-store-final.log`) |
 | 실제 브라우저 GIS 모의 UI | 10모드 × 1366/390px 모두 통과 (`gis-final-*.log`) |
-| Google 미설정 게스트 저장·재로드·이어하기·결과 귀속 | 최종 1366/390px 통과 (`disabled-guest-final.log`) |
+| Google 미설정 게스트 저장·재로드·이어하기·결과 귀속 | 최신 main 동기화 후 1366/390px 재통과 (`main-sync-disabled-guest.log`) |
 | 실제 Worker + 임시 D1/R2 두 기기 저장 | 23요청, 미설정/올리기/받기/409 선택/복구/기기목록 통과 (`cloud-local-worker-e2e.log`) |
 | IDB 본문/확정 기록 중 계정 변경 | 최종 2/2 통과 (`idb-races-final.log`) |
 | 기존 가져오기 / 일반 IDB | 통과 (`save-import.log`, `save-idb.log`) |
@@ -55,8 +55,8 @@
 
 | | 바이트 | SHA-256 |
 | --- | ---: | --- |
-| main 9c911 | 4,433,025 | `c8ec16cf53dee63ac9f5f31ef4eca2dedaea87ac990da9e9b73fc655ba71b97d` |
-| 독립 후보 | 4,437,755 | `a1d5022a71f1ca415d42731f5808f74c9780b7ef26a969474d70574e977eb739` |
+| main bba12772 | 4,433,576 | `d6bd45441fdedd27a4c0b2989c9c399b0fcb8be76eaf41a2fcd69325aef85006` |
+| 독립 후보 | 4,438,306 | `e97ab96cc9177f6877c7b043984e7eae22804a377e70906117a3a3cf22218eb0` |
 
 기존 배포는 `wrangler@4 deploy`로 `worker/index.js`를 묶고, 그 파일이 v1 라우터를 통해 Google 모듈도 포함합니다. 배포 workflow 자체에 D1 migration apply 단계는 없습니다. 0007은 새 nonce 표/인덱스만 추가하며, 설정된 Google 요청이나 기존 관리자 migrate가 멱등 생성합니다. ID가 없으면 Google nonce/login은 이 초기화 전에 비활성 응답을 주므로 OFF 코드 통합에 별도 운영 migration이 필수는 아닙니다. 관리자 플레이어 삭제는 nonce 정리 표를 멱등 초기화합니다.
 
