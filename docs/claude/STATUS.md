@@ -1,18 +1,28 @@
 # Status
-Updated 2026-11-22. Main cabbf1fb includes #362 (closed-cup title button fix), deployed by another thread at16:00KST. Listed19 features are already main ancestors/code; full runtime behavior not independently played.
 
-## Current release
-- Owner authorized merge/deploy and explicitly requested relevant-only fast checks +parallel work after repeatedCI delays.
-- Integration branch codex/fa-ui-release-1122: search removal #363 +FA grade explanation #364 +former-uniform photo fix; preserves source branch ancestry. No engine/core/modules changes. Engine bytes identical basecab, SHA2a3f0318a3658add2ba672397d871fe9f74122e133aae55a73dbbc7be00a7bcd.
-- Strict UI CI route requires exact reviewed paths and rebuilt engine equality; main/unknown/engine/build/dependency/rename/deletion retain full route. Actual scope+gate7/7 passed. Selected CI pending, no merge/deploy yet.
-- Final local feature scripts/PC/mobile/experience/touch tests are being collected under /workspace/work/fa-ui-release-1122. Do not claim unfinished checks passed. Detailed scope/limits docs/updates/2026-11-22-ui-release/README.md.
-- Frozenfacefixture check failed on both baseline andpatch line49; not waived or rebaselined. Do not report itpassed. UI-only selectedrouteexcludes unchanged-engine fixtures by explicitownerscope.
+## Release notes requirement (owner, 2026-11-22)
 
-## Other open work
-- #357 d9435322:26repairs+posting/100pitch, #359 9a8411ed streak, #360 a198f4cd contact/coach/profile, #361 163d1cbc recentstats/AIroster/futures. Dedicatedchecks passed butallcommonCIfailed; enginechangesNOTinthisUIrelease. Do not force merge or waive.
-- #354/#356 overlap #357; don'tcloseuntilsuccessfulsupersession. Otheropenstadium/broadcast/loginPRs remainunchanged; GoogleOAuthclientIDmissing. Don'ttoucholdautomations.
-- Incomingtradefeasibility probe found single-targetmissesvalidalternative; productionfixnotimplemented. Branchcodex/incoming-trade-candidates-1122preserved, itscleancheckoutwasreusedforFAphoto branch toavoiddiskexhaustion.
-- Specific천석완 savedFAhistory unavailable; initialfullworld generation reproduceshiddenpre-gameFAyear+gradeBwithouttimelineFAentry. This is not confirmationofhisexactgradeorvalidationofinitialcontractchronology.
+- Include each deployed new feature or visible UI improvement in the in-game `src/ui/media/75_patch_notes.js` in the same release. Add a unique newest-first entry with the actual release date and short player-facing copy. Keep pure bug fixes in the implementation report; do not advertise pending or unverified features as released.
+- This release records the already deployed #365/#366 FA grade explanations, former-club portraits and name-search removal. The settings/cosmetic fixes below remain pending until their integration CI, merge and production release receipt succeed.
 
-## Safety
-Branch-only work, expected-head merge, noforcepush/mainpush/testweakening. FinalownerapprovalalreadygivenforcurrentPRmerge/deploy. Relatedchecksallmustpass. Report actualmergeSHA+releasecommit; failure/pendingnotcomplete. Koreanuserreports, Englishtooldocs; thisfile<4KB.
+Updated: 2026-11-22. Integration branch: `codex/settings-cosmetic-batch-1122`, based on main `4893d6ba` (#365 FA UI release). Parent has since merged #366 into main `87a5c2ab`; deployment verification is parent-owned and not asserted here.
+
+## Current local integration
+
+- Original #350 tip `a53be0c8` and #351 tip `0e9daf3b` merged with ancestry. Merge commits `60365db8` and `8d228c4d`; generated HTML rebuilt, current FA jersey helper retained.
+- Ten reports: cross-save player draft, CSV uploaded-photo override, protection-role filter; difficulty persistence, GM age metadata/draft, team-name draft, exported logo/name width, chart-use order.
+- Eight UI source paths only. Engine/core/modules diff empty; engine SHA256 `2a3f0318a3658add2ba672397d871fe9f74122e133aae55a73dbbc7be00a7bcd` unchanged.
+- Actual base-main before tests failed: 6 cosmetic/protection +10 settings/profile/chart checks and PNG logo/name assertions. After integration the same scripts passed (6/6 +10/10 +actual PNG at1366/390).
+- Existing cosmetics/UI, team identity, save slots/failure/import/orphans, review1117e1/4/5/8, migration4/4, age freeze1/1 passed. Released FA/search UI88 assertions passed. See report for all results and limits.
+- Strict3season node output says success through2029-01-01 in447sec and shell-captured CHECK_EXIT=0, but tool wrapper reported1 without diagnostics. Whole local strict receipt UNVERIFIED; required independentCI strict job remains a gate.
+- First settings/review launches failed on disk capacity / missing Chromium executable respectively, before assertions. Environment corrected; unchanged tests passed. No test/threshold weakening.
+- Source/test builds frozen; no remote push/PR/merge/deploy by child. Root reviews then synchronizes current main and explicit settings CI profile `54da0dfe`.
+
+## Instructions
+
+- Keep changes narrow, preserve current-main helpers, never push main or force merge.
+- Do not waive failed checks. UI-only related CI requires proven engine/core/modules equality; engine changes retain full checks. No user/cafe posting.
+- Owner authorized parallel work and eventual merge; root owns final GitHub and deployment actions. Do not close #350/#351 before verified integration.
+
+Report: `docs/updates/2026-11-22-settings-cosmetic-batch/README.md`.
+Local evidence: `/workspace/work/settings-cosmetic-batch-1122/`.
