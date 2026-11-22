@@ -11,6 +11,8 @@ test('only the approved FA badge stylesheet can use the narrow UI route',()=>{
 test('explicit profiles select only their own checks and shared assets require both',()=>{
  const present={fa:true,settings:true},opt={event:'pull_request',requiredPresent:present};
  assert.equal(classify([entry(ui)],opt).profile,'fa');
+ assert.equal(classify([entry('src/ui/media/75_patch_notes.js')],opt).profile,'fa');
+ assert.equal(classify([entry('src/ui/media/unreviewed.js')],opt).mode,'full');
  assert.equal(classify([entry('src/ui/players/72_cosmetic.js')],opt).profile,'settings');
  assert.equal(classify([entry('src/ui/assets/77_assets_ui.js')],opt).profile,'fa-settings');
  assert.equal(classify([entry(ui),entry('src/ui/actions/40_actions.js')],opt).profile,'fa-settings');
@@ -79,7 +81,7 @@ test('workflow retains full checks and only accelerates a proven UI route',()=>{
  assert.match(s,/STRICT=1 SEED=19 TEAM=6 node tools\/check-sim\.js 2029/);
  assert.match(s,/SEASON_RESULT: \$\{\{ needs\.settings-season\.result \}\}/);
  assert.match(s,/UI_CI_PROFILE: \$\{\{ needs\.scope\.outputs\.profile \}\}/);
- assert.match(checks,/set -euo pipefail/);assert.ok(!checks.includes('|| true'));
+ assert.match(checks,/set -euo pipefail/);assert.ok(!checks.includes('|| true'));assert.ok(!checks.includes('HIDDEN=0'),'UI regression retains hidden-error detection');
 });
 test('UI checkout is shallow while full browser history and exact-base verification remain available',()=>{
  const fs=require('node:fs'),path=require('node:path'),s=fs.readFileSync(path.join(__dirname,'../../.github/workflows/check.yml'),'utf8');

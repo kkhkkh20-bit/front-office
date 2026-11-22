@@ -1,7 +1,7 @@
 /* Owner-authorized narrow UI release route. Unknown changes always retain the full CI. */
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),crypto=require('node:crypto'),cp=require('node:child_process');
 const PROFILES={
- fa:new Set(['src/ui/contracts/06_fa.js','src/ui/contracts/32_transfer.js','src/ui/market/14_trade_center.js','src/ui/players/36_roster_tab.js','src/ui/staff/34_staff.js','src/ui/staff/33_scouting_train.js','src/ui/shell/02_work_tabs.js','src/ui/career/84_personal_network.js','src/ui/assets/77_assets_ui.js','src/css/contracts/10_fa_and_patches.css']),
+ fa:new Set(['src/ui/contracts/06_fa.js','src/ui/contracts/32_transfer.js','src/ui/market/14_trade_center.js','src/ui/players/36_roster_tab.js','src/ui/staff/34_staff.js','src/ui/staff/33_scouting_train.js','src/ui/shell/02_work_tabs.js','src/ui/career/84_personal_network.js','src/ui/assets/77_assets_ui.js','src/ui/media/75_patch_notes.js','src/css/contracts/10_fa_and_patches.css']),
  settings:new Set(['src/ui/contracts/10_requests.js','src/ui/players/72_cosmetic.js','src/ui/shell/01_layout.js','src/ui/actions/40_actions.js','src/ui/assets/77_assets_ui.js','src/ui/career/66_team_card.js','src/ui/career/71_gm_me.js','src/ui/components/55_interface_help.js'])
 };
 const PROFILE_TESTS={

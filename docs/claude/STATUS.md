@@ -1,5 +1,10 @@
 # Status
 
+## Release notes requirement (owner, 2026-11-22)
+
+- Include each deployed new feature or visible UI improvement in the in-game `src/ui/media/75_patch_notes.js` in the same release. Add a unique newest-first entry with the actual release date and short player-facing copy. Keep pure bug fixes in the implementation report; do not advertise pending or unverified features as released.
+- This release records the already deployed #365/#366 FA grade explanations, former-club portraits and name-search removal. The settings/cosmetic fixes below remain pending until their integration CI, merge and production release receipt succeed.
+
 Updated: 2026-11-22. Integration branch: `codex/settings-cosmetic-batch-1122`, based on main `4893d6ba` (#365 FA UI release). Parent has since merged #366 into main `87a5c2ab`; deployment verification is parent-owned and not asserted here.
 
 ## Current local integration

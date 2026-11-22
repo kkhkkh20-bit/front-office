@@ -34,7 +34,7 @@ if [ "$run_settings" = 1 ]; then
   node tools/check-save-import.cjs
   node tools/check-save-orphan-1121.cjs
 fi
-QUICK=1 HIDDEN=0 W=1366 node tools/check-ui.js
-QUICK=1 HIDDEN=0 W=390 node tools/check-ui.js
+QUICK=1 W=1366 node tools/check-ui.js
+QUICK=1 W=390 node tools/check-ui.js
 node tools/check-experience.cjs
 node tools/check-touch.cjs

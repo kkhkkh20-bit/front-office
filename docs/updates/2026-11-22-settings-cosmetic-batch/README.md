@@ -49,3 +49,9 @@ Local logs are under `/workspace/work/settings-cosmetic-batch-1122/`. Full/QUICK
 ## Current-main release integration
 
 Root integrated this batch on main `87a5c2ab58bf0461479ac622afec2e62ef7ebdc7`, retaining the deployed compact grade badge, former-uniform FA portraits and search removal. Original #350/#351 histories are preserved. CI profile `fa-settings` requires both UI regression sets plus a separate strict three-season job; missing/skipped/failed settings-season blocks the final check. All other full/unknown/engine checks remain fail-closed. Current integrated-head local/GitHub results will be reported in the PR body. The ambiguous local long-simulation tool receipt remains unverified until the required independent CI succeeds.
+
+## In-game release notes and final UI integration
+
+The owner requires deployed new features and visible UI improvements to appear in the in-game patch notes in the same release. `75_patch_notes.js` now records the already deployed #365/#366 FA grade explanation, former-club portraits and removal of name-search fields. Pending features are not advertised. Pure corrections remain in the ten-report table above. This exact content-only UI path is recognized by the FA CI profile; unknown media files still select full CI.
+
+Root rebuilt both outputs and passed static checks (9,112 declarations), the 12 scope/gate tests, and quick UI at1366/390 with default hidden-exception detection enabled. The selected CI runner now retains this default detection too. The actual latest patch card, new-update popup and mark-as-seen behavior passed at1366/390. An initial broad check found an old duplicate `2026-11-17-photo` ID also present in unmodified main; this release adds a unique ID and does not change those historical entries. Full `QUICK=1 bash tools/check.sh` and full `bash tools/check.sh` remain unexecuted for this unchanged-engine UI batch. The required independent strict three-season GitHub job must pass before merge.
