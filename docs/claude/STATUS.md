@@ -1,24 +1,25 @@
 # Status
-Updated 2026-11-22. Main cabbf1fb includes #362 (closed-cup title button fix), deployed by another thread at16:00KST. Listed19 features are already main ancestors/code; full runtime behavior not independently played.
 
-## Current release
-- Owner authorized merge/deploy and explicitly requested relevant-only fast checks +parallel work after repeatedCI delays.
-- Integration branch codex/fa-ui-release-1122: search removal #363 +FA grade explanation #364 +former-uniform photo fix; preserves source branch ancestry. No engine/core/modules changes. Engine bytes identical basecab, SHA2a3f0318a3658add2ba672397d871fe9f74122e133aae55a73dbbc7be00a7bcd.
-- Strict UI CI route requires exact reviewed paths and rebuilt engine equality; main/unknown/engine/build/dependency/rename/deletion retain full route. Actual scope+gate7/7 passed. Selected CI pending, no merge/deploy yet.
-- Final local feature scripts/PC/mobile/experience/touch tests are being collected under /workspace/work/fa-ui-release-1122. Do not claim unfinished checks passed. Detailed scope/limits docs/updates/2026-11-22-ui-release/README.md.
-- Frozenfacefixture check failed on both baseline andpatch line49; not waived or rebaselined. Do not report itpassed. UI-only selectedrouteexcludes unchanged-engine fixtures by explicitownerscope.
+Updated 2026-11-23 KST. Child branch `codex/overseas-standalone-1123` is based on main9c911a07. Root owns remote CI/PR/merge/deploy actions. No remote action by this child.
 
-## Other open work
-- #357 d9435322:26repairs+posting/100pitch, #359 9a8411ed streak, #360 a198f4cd contact/coach/profile, #361 163d1cbc recentstats/AIroster/futures. Dedicatedchecks passed butallcommonCIfailed; enginechangesNOTinthisUIrelease. Do not force merge or waive.
-- #354/#356 overlap #357; don'tcloseuntilsuccessfulsupersession. Otheropenstadium/broadcast/loginPRs remainunchanged; GoogleOAuthclientIDmissing. Don'ttoucholdautomations.
-- Incomingtradefeasibility probe found single-targetmissesvalidalternative; productionfixnotimplemented. Branchcodex/incoming-trade-candidates-1122preserved, itscleancheckoutwasreusedforFAphoto branch toavoiddiskexhaustion.
-- Specific천석완 savedFAhistory unavailable; initialfullworld generation reproduceshiddenpre-gameFAyear+gradeBwithouttimelineFAentry. This is not confirmationofhisexactgradeorvalidationofinitialcontractchronology.
+## Owner requirements
 
-## Safety
-Branch-only work, expected-head merge, noforcepush/mainpush/testweakening. FinalownerapprovalalreadygivenforcurrentPRmerge/deploy. Relatedchecksallmustpass. Report actualmergeSHA+releasecommit; failure/pendingnotcomplete. Koreanuserreports, Englishtooldocs; thisfile<4KB.
+Keep independent features separate, preserve original and main ancestry, never force/main-push or waive failed checks. New features need a concise same-release in-game note with the real date. Pending notes are not deployment receipts. Name searches were removed by owner request; do not restore fields or latent filters.
 
-## Claude thread carry-over (11-22)
-- TODO: owner chose 감독 요청 NOT delegatable (option 2). #338 shipped only reason text. Remove 'mgr' from AUTO_AREAS, idempotent migration turning old delegation off, note in 업무 권한, update tests.
-- Merge rule (owner 11-21): per-PR CI must pass (rules 16/16, known browser fails; grep `문제 N건` too). Batches of passed PRs: local check-static + ONLY 11-09b + conflicted-file filters, no batch CI wait. Union merges drop patch-note `]},` closers and can duplicate a function edited on both sides.
-- Known flaky: trade listing same-player; scouting #77; check-sens 문제 3건; check-gameplay in-game fit; offer review; check-touch small-landscape/tablet restore; cast-face 390; feedback-ops 96≠92; contract-input; calendar Space.
-- Cafe replies ready (deployed): FC서울, 야구화이팅, 고기고, beeseo, 뚜땅, 랄프111112, 리아네트, 세쪽이, 질수없뜸, 전자포, 마스터쉐프.
+## Current standalone #347
+
+- Original exact3411c8c67dcc870ca34af9b0fea23a2dfe2fd07f normally merged through651c59c8. Root-approved shared test-only4319290 normally merged throughd9cfefbf. Other pending runtime features are not included.
+- Independent overseas side/mobile menu, league-first default, alumni tab, existing club/player/back trail, stored individual scout-estimated ability ranges, missing/low-knowledge handling, old route compatibility.
+- Restored existing wpsDeepH call that original347 removed. Main startup/save/search/FA jersey/deep helpers retained; no new full-player expansion in the new estimator.
+- Before-red on base missing ability card; original347 red on lost handedness/repertoire. After passes: ability/navigation1440/390; packaged cards1440/1024/390 incl real optional-image decode; five-league hub1280/390; mainRNG/save/cache purity, no search on all five tabs and overflow checks. All actual exit0.
+- Builds2/static9116/syntax/real patchCard and472main-note preservation; units154/154 actual0.
+- Engine/core/modules untouched. Engine exact-main SHA f9e97efcf4ea13abac02001033c63b27f1c315e4f74bd91e9560e61d1fb4c309; index320641c352cadb195ebd03dcd3bc447a3feb5ab46261da643e9d2c9a4a34b8bf.
+- Own tmpfs directory was recreated within each sandbox command after early environment ENOENT failures; assertions unchanged. No retries/sleeps/threshold weakening.
+- Shared five AFTER tests passed per root; BEFORE callback timeout is not an assertion RED. Full/QUICK/new long sim/final GitHub CI not run here; UI-only scope has exact engine equality.
+
+Report/previews: `docs/updates/2026-11-23-overseas-standalone/README.md`.
+Evidence: `/workspace/work/overseas-standalone-1123/`.
+
+## Preserved prior work
+
+#359 ready/pushed by root at4deac5a6490b45b5ac4b9aaafb980d28a81eeefc on originalcodex/news-team-streak-1122. Do not modify that head without actual failure. Its main/original/shared ancestry, paired RNG/save checks and strict3season actual0 through2029-01-01 in1297sec are retained in its own refs/reports. Other PRs/automations remain root-owned. No cafe posting.
