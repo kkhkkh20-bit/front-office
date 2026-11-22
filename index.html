@@ -7432,6 +7432,20 @@ nav.subtabs.dfocus-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;o
 .st-extra{display:flex;align-items:center;gap:6px}.dl-picked{margin:6px 0 2px}
 /* 휴대폰: 손가락 목표 36px(30_mobile_workspace)는 그대로 두고 칸 여백만 줄인다 */
 @media(max-width:699px){#app .shell .draft-candidates .candidate-table td{padding-block:2px}#app .shell .draft-candidates .candidate-table .tc-i{padding:3px 8px}.draft-candidates .candidate-table .candidate-name .av{width:26px;height:26px}}
+
+/* cafe 11-22 (phone clipping). Tryout: the 7-column table (about 1000px) sat in a non-scrolling box and the contract buttons were cut off. On phones each player becomes a card: name, contract buttons, then labelled estimates.
+   Draft: the current-ability tag next to the stars (11-21) widened the potential cell, so with large phone fonts the 지명 button was cut in the fit-to-page table (.twp hides overflow). Let that cell wrap */
+@media(max-width:699px){
+  #app .try-t,#app .try-t tbody{display:block;width:100%}#app .try-t thead{display:none}
+  #app .try-t tr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:8px 2px;border-bottom:1px solid var(--line)}
+  #app .try-t td{display:block;border:0;padding:0;white-space:normal;min-width:0;height:auto;max-height:none}
+  #app .try-t td:first-child,#app .try-t td.try-c{flex:1 1 100%}
+  #app .try-t .pm-n span{display:grid;line-height:1.3}#app .try-t .pm-n i{font-style:normal;color:var(--muted)}
+  #app .try-t .try-ct{flex-wrap:wrap}#app .try-t .try-why{max-width:none}
+  #app .try-t td[data-l]::before{content:attr(data-l);color:var(--muted);margin-right:4px;font-size:var(--ui-micro)}
+  #app .draft-candidates .candidate-table .cn-risk{white-space:normal;word-break:keep-all}
+  #app .draft-candidates .candidate-table td{padding-inline:4px}#app .draft-candidates .candidate-table td:last-child button{white-space:nowrap;word-break:keep-all}#app .draft-candidates .candidate-table .candidate-name small{white-space:normal;word-break:keep-all}
+}
 /* 기분 이유 목록·팀 분위기(39b_morale): 한 줄에 한 가지, 오른쪽에 방향 표시 */
 .mrl-box{margin-top:8px}
 .mrl-h{font-size:var(--ui-caption,12px);color:var(--muted);margin-bottom:4px;display:flex;align-items:center}
@@ -49670,8 +49684,8 @@ function tryView(){ const T=tryCur(), y=T?T.y:G.year, d0=tryAnnD(y), d1=tryDayD(
   if(!T||!T.ids.length)return csec('트라이아웃',head+emptyState('지금은 참가 선수가 없습니다.'))+lastBox;
   const R=tryRows(T), F=UI.tryF||'all';
   const chips=`<div class="chips">${[['all','전체'],['P','투수'],['H','야수'],['ud','미지명'],['indie','독립리그'],['vet','방출'],['ovs','해외 복귀']].map(([k,l])=>`<button class="${F===k?'on':''}" data-a="tryF" data-v="${k}">${l}</button>`).join('')}</div>`;
-  const rows=R.map(({p,k,e})=>`<tr><td>${tfP(p,`${esc(posLabel(p))} · ${p.age}세 · ${TRY_K[k]}`)}</td><td class="tc-a try-c">${tryCell(p,k)}</td><td class="small try-est">${abilSlots(rchipG(tryRep(p,e).cur,false),'','',true)} ${esc(e.cw)}</td><td class="small try-est">${potChip(tryRep(p,e),p)} ${esc(e.pw)}</td><td class="small muted">${esc(e.conf)}</td><td class="small">${esc(T.res[p.id]||'-')}</td><td class="small muted">${k==='indie'&&p.indieT?esc(p.indieT):p.school?esc(p.school):p.relT!=null?'전 '+esc(tshort(p.relT)):'-'}</td></tr>`);
-  return csec(`트라이아웃 · ${R.length}명`,head+chips+`<div class="sf-tw"><table class="sf-t tf-t"><thead><tr><th>선수</th><th>계약</th><th>지금</th><th>성장</th><th>확신</th><th>측정</th><th>소속·학교</th></tr></thead><tbody>${rows.join('')||'<tr><td colspan="7" class="muted">조건에 맞는 선수가 없습니다.</td></tr>'}</tbody></table></div>`)+lastBox; }
+  const rows=R.map(({p,k,e})=>`<tr><td>${tfP(p,`${esc(posLabel(p))} · ${p.age}세 · ${TRY_K[k]}`)}</td><td class="tc-a try-c">${tryCell(p,k)}</td><td class="small try-est" data-l="지금">${abilSlots(rchipG(tryRep(p,e).cur,false),'','',true)} ${esc(e.cw)}</td><td class="small try-est" data-l="성장">${potChip(tryRep(p,e),p)} ${esc(e.pw)}</td><td class="small muted" data-l="확신">${esc(e.conf)}</td><td class="small" data-l="측정">${esc(T.res[p.id]||'-')}</td><td class="small muted" data-l="소속">${k==='indie'&&p.indieT?esc(p.indieT):p.school?esc(p.school):p.relT!=null?'전 '+esc(tshort(p.relT)):'-'}</td></tr>`);
+  return csec(`트라이아웃 · ${R.length}명`,head+chips+`<div class="sf-tw"><table class="sf-t tf-t try-t"><thead><tr><th>선수</th><th>계약</th><th>지금</th><th>성장</th><th>확신</th><th>측정</th><th>소속·학교</th></tr></thead><tbody>${rows.join('')||'<tr><td colspan="7" class="muted">조건에 맞는 선수가 없습니다.</td></tr>'}</tbody></table></div>`)+lastBox; }
 /* ---------- 시상식 연출: 후보 소개 → 수상자 발표(득표 막대) → 소감 → 전체 결과 ---------- */
 function cerStages(A,k){ if(k==='mvp')return [['MVP',A.cand.mvp||[],1,'mvp'],['신인왕',A.cand.roy||[],1,'roy']].filter(s=>s[1].length);
   const P=[['투수','P'],['포수','C'],['1루수','1B'],['2루수','2B'],['3루수','3B'],['유격수','SS'],['외야수','OF'],['지명타자','DH']];
