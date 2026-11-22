@@ -1,0 +1,1 @@
+Stadium SVG: completed types, pending projects, legacy saves, levels12, deterministic read-only rendering passed

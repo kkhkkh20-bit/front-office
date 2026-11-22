@@ -16,8 +16,18 @@ After integration, both builds, static checking, stadium SVG, home-venue/backsto
 
 The imported event-art VM fixture initially failed because it omitted the current `decorPhotosOn()` dependency. The fixture now loads the actual preference function and additionally verifies the disabled setting hides event photos, without changing production behavior or removing existing assertions.
 
-Site packaging passed 1/1, including all three event-photo files and existing asset-size/runtime checks. The strict seed-19/team-6 simulation through 2029 was interrupted (exit 143) at the parent request to relieve shared resource pressure; it is not a pass. Remaining browser and migration results must be appended after execution completes. Full `tools/check.sh`, QUICK and GitHub CI are not represented as passed by these focused checks. Final integration CI, merge and deployment belong to the parent integration task.
+Site packaging passed 1/1, including all three event-photo files and existing asset-size/runtime checks. The strict seed-19/team-6 simulation through 2029 was interrupted (exit 143) at the parent request to relieve shared resource pressure; it is not a pass. The original actual WebGL HUD script exited 0 for PC1440/1280 and phone390/844, preserving all existing UI/state/cleanup assertions. Direct screenshot inspection confirmed the PC dome render, but the phone captures were taken after resize before the software renderer drew again (labels/UI visible, field canvas dark). This is not evidence of a completed phone field render. The mobile fixture now waits for an actual additional scene frame, cleared dirty state and camera/host aspect agreement instead of a fixed 250ms delay. The parent authorized one bounded phone-only rerender using the same fixture and unchanged phone assertions. That rerender exited 0: 390px captured frame 4 with dirty=false and canvas 363×458; 844px captured frame 5 with dirty=false and canvas 581×291. Direct inspection confirmed the actual dome, stands, grass and players in both images. No runtime change or assertion relaxation was needed. The PC loop was not rerun in this phone-only diagnostic; its prior actual PC results remain the PC receipt. Native-clock 3D audio control and the 16-scene pitch-render scripts also remain unexecuted on this integration candidate. Legacy-save migration 11-09b exited 0 with all four checks passed. Full `tools/check.sh`, QUICK and GitHub CI are not represented as passed by these focused checks. Final integration CI, merge and deployment belong to the parent integration task.
 
 ## Remaining risks
 
 Old game records without a venue-style snapshot use the current home-venue appearance when replayed. Dome roofs are a broadcast cutaway, not a new roof-opening rule. Real-device long-session GPU performance, heat and physical speaker listening remain unverified.
+
+## Fresh render receipts
+
+![PC actual dome and compact cards](previews/pc-1440.png)
+
+![Phone actual dome after frame readiness](previews/phone-390.png)
+
+![Phone landscape actual dome](previews/phone-844.png)
+
+The fresh text receipts are in `checks/`. `strict-season.txt` explicitly records its interruption rather than success. Native-clock 3D sound controls, the 16-scene pitch-render script, QUICK/full checks and final combined CI remain unexecuted on this branch.

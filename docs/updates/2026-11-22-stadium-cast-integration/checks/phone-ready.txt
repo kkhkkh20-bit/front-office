@@ -1,0 +1,5 @@
+Phone diagnostic: replay opened
+Phone diagnostic: WebGL ready
+Phone diagnostic: frame captured 390 { frames: 4, dirty: false, canvas: [ 363, 458 ] }
+Phone diagnostic: frame captured 844 { frames: 5, dirty: false, canvas: [ 581, 291 ] }
+Phone-only diagnostic: actual additional frames, mobile essentials, overflow and cleanup passed; desktop cases not executed
