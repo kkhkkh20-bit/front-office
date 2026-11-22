@@ -19,7 +19,7 @@ function faGradeInfo(p){ const grade=p.faGrade||'-', n=faPriorN(p); let label='�
   else if(n===0&&p.faRank&&Number.isInteger(p.faRank.tm)&&p.faRank.tm>0&&Number.isInteger(p.faRank.lg)&&p.faRank.lg>0){ label='첫 FA'; detail=`첫 FA · 등급 산정 연봉 순위: 구단 ${p.faRank.tm}위 / 리그 ${p.faRank.lg}위. 최근 3년 연봉 기록을 기준으로 합니다(기록이 적으면 보유 기록 사용).`; }
   if(n>0&&Number.isInteger(p.lastFA))detail+=` 이전 FA 기록: ${p.lastFA}년${Number.isInteger(G.startY)&&p.lastFA<G.startY?' (게임 시작 전 설정)':''}.`;
   return {label,detail:`FA 보상 ${grade}등급\n${detail}`}; }
-function faGradeChip(p){ const x=faGradeInfo(p); return `<button type="button" class="pill acc gl" data-fa-grade="${p.id}" data-tip="${esc(x.detail)}" aria-label="FA 보상 ${esc(p.faGrade||'-')}등급 · ${esc(x.label)} · 설명 보기">${esc(p.faGrade||'-')} · ${esc(x.label)}</button>`; }
+function faGradeChip(p){ const x=faGradeInfo(p); return `<button type="button" class="fa-grade gl" data-fa-grade="${p.id}" data-tip="${esc(x.detail)}" aria-label="FA 보상 ${esc(p.faGrade||'-')}등급 · ${esc(x.label)} · 설명 보기"><span class="fa-grade-letter">${esc(p.faGrade||'-')}</span><span class="fa-grade-label">${esc(x.label)}</span></button>`; }
 function faBig(p){ const o=G.fa.offers[p.id]; const ai=Object.keys(G.fa.ai[p.id]||{}).map(Number); const rp=scoutReport(p); const h=curLine(p);
   const st=!h?'기록 없음':yrTag(h)+' '+(p.isP?(h.outs?`ERA ${pRate(h).era.toFixed(2)} · ${ipStr(h.outs)}이닝`:'-'):(h.pa?`OPS ${fmt3(bRate(h).ops)} · ${h.hr}홈런`:'-'));
   return `<div class="fab-c ${UI.faSel===p.id?'on':''}"><div class="fab-h">${avImg(p,true)}<div>${faGradeChip(p)}<b>${esc(p.name)}</b><span>${posLabel(p)} · ${p.age}세 · ${tshort(p.faFrom)}</span><span>${st}</span></div><b class="pc-ov" style="--c:${rcol(rp.cur)}">${dvG(rp.cur,rp.exact)}</b></div>
