@@ -1,0 +1,1 @@
+tools/check-logic.js equals main038176 byte-for-byte after removing only the added deadline fixture and five new rules. No main tests removed or edited.

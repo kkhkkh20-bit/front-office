@@ -1,0 +1,52 @@
+PASS 1366 no new photo requested at startup
+FAIL 1366 regular inbox main visible {"visible":false,"photo":false,"photoBox":0,"overflow":false,"held":false,"state":null,"raw":false,"stadium":false}
+FAIL 1366 regular title/photo/congratulation/fall distinction {"visible":false,"photo":false,"photoBox":0,"overflow":false,"held":false,"state":null,"raw":false,"stadium":false}
+PASS 1366 regular photo packaged or absent in single-file fallback
+PASS 1366 regular mobile width
+FAIL 1366 regular home first focus {"visible":false,"first":false,"overflow":false,"pageOverflow":false}
+FAIL 1366 other inbox main visible {"visible":false,"photo":false,"photoBox":0,"overflow":false,"held":false,"state":null,"raw":false,"stadium":false}
+PASS 1366 other photo packaged or absent in single-file fallback
+PASS 1366 other mobile width
+FAIL 1366 other home first focus {"visible":false,"first":false,"overflow":false,"pageOverflow":false}
+FAIL 1366 unemp inbox main visible {"visible":false,"photo":false,"photoBox":0,"overflow":false,"held":false,"state":null,"raw":false,"stadium":false}
+PASS 1366 unemp photo packaged or absent in single-file fallback
+PASS 1366 unemp mobile width
+FAIL 1366 unemp home first focus {"visible":false,"first":true,"overflow":false,"pageOverflow":false}
+FAIL 1366 hidden inbox main visible {"visible":false,"photo":false,"photoBox":0,"overflow":false,"held":true,"state":null,"raw":true,"stadium":false}
+FAIL 1366 hidden clincher no score or next-round leak {"visible":false,"photo":false,"photoBox":0,"overflow":false,"held":true,"state":null,"raw":true,"stadium":false}
+PASS 1366 hidden photo packaged or absent in single-file fallback
+PASS 1366 hidden mobile width
+FAIL 1366 hidden home first focus {"visible":false,"first":false,"overflow":false,"pageOverflow":false}
+FAIL 1366 hero G and main R unchanged false
+FAIL 1366 disclosed result advances to public next round undefined
+PASS 1366 held regular last game cannot publish new postseason seeds/title
+FAIL 1366 first-place tie not crowned, fifth-place tie preserves confirmed title, no-photo fallback {"undecided":true,"decided":false,"fallback":false}
+FAIL 1366 short viewport keeps hero/list within app {"overflow":false,"list":202,"limit":600}
+PASS 390 no new photo requested at startup
+FAIL 390 regular inbox main visible {"visible":false,"photo":false,"photoBox":0,"overflow":false,"held":false,"state":null,"raw":false,"stadium":false}
+FAIL 390 regular title/photo/congratulation/fall distinction {"visible":false,"photo":false,"photoBox":0,"overflow":false,"held":false,"state":null,"raw":false,"stadium":false}
+PASS 390 regular photo packaged or absent in single-file fallback
+PASS 390 regular mobile width
+FAIL 390 regular home first focus {"visible":false,"first":false,"overflow":false,"pageOverflow":false}
+FAIL 390 other inbox main visible {"visible":false,"photo":false,"photoBox":0,"overflow":false,"held":false,"state":null,"raw":false,"stadium":false}
+PASS 390 other photo packaged or absent in single-file fallback
+PASS 390 other mobile width
+FAIL 390 other home first focus {"visible":false,"first":false,"overflow":false,"pageOverflow":false}
+FAIL 390 unemp inbox main visible {"visible":false,"photo":false,"photoBox":0,"overflow":false,"held":false,"state":null,"raw":false,"stadium":false}
+PASS 390 unemp photo packaged or absent in single-file fallback
+PASS 390 unemp mobile width
+FAIL 390 unemp home first focus {"visible":false,"first":true,"overflow":false,"pageOverflow":false}
+FAIL 390 hidden inbox main visible {"visible":false,"photo":false,"photoBox":0,"overflow":false,"held":true,"state":null,"raw":true,"stadium":false}
+FAIL 390 hidden clincher no score or next-round leak {"visible":false,"photo":false,"photoBox":0,"overflow":false,"held":true,"state":null,"raw":true,"stadium":false}
+PASS 390 hidden photo packaged or absent in single-file fallback
+PASS 390 hidden mobile width
+FAIL 390 hidden home first focus {"visible":false,"first":false,"overflow":false,"pageOverflow":false}
+FAIL 390 hero G and main R unchanged false
+FAIL 390 disclosed result advances to public next round undefined
+PASS 390 held regular last game cannot publish new postseason seeds/title
+FAIL 390 first-place tie not crowned, fifth-place tie preserves confirmed title, no-photo fallback {"undecided":true,"decided":false,"fallback":false}
+FAIL 390 short viewport keeps hero/list within app {"overflow":false,"list":159,"limit":609}
+PASS all browser errors
+Artifacts: /workspace/work/postseason-main-1121/before-review
+
+CHECK_EXIT=1; EXPECTED=1
