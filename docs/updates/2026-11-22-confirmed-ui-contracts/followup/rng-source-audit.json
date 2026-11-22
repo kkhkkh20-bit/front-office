@@ -1,0 +1,112 @@
+[
+  {
+    "file": "src/engine/contracts/61_contract_terms.js",
+    "Rbefore": 2,
+    "Rafter": 2
+  },
+  {
+    "file": "src/engine/draft/65_draft_odds.js",
+    "Rbefore": 0,
+    "Rafter": 0
+  },
+  {
+    "file": "src/engine/league/01_rules.js",
+    "Rbefore": 8,
+    "Rafter": 8
+  },
+  {
+    "file": "src/engine/market/93_waivers.js",
+    "Rbefore": 0,
+    "Rafter": 0
+  },
+  {
+    "file": "src/engine/media/22_club_history.js",
+    "Rbefore": 4,
+    "Rafter": 4
+  },
+  {
+    "file": "src/engine/staff/77_pitch_role.js",
+    "Rbefore": 2,
+    "Rafter": 2
+  },
+  {
+    "file": "src/ui/actions/40_actions.js",
+    "Rbefore": 0,
+    "Rafter": 0
+  },
+  {
+    "file": "src/ui/actions/41_guard_boot.js",
+    "Rbefore": 0,
+    "Rafter": 0
+  },
+  {
+    "file": "src/ui/assets/77_assets_ui.js",
+    "Rbefore": 0,
+    "Rafter": 0
+  },
+  {
+    "file": "src/ui/career/66_team_card.js",
+    "Rbefore": 0,
+    "Rafter": 0
+  },
+  {
+    "file": "src/ui/career/83_personal_life.js",
+    "Rbefore": 0,
+    "Rafter": 0
+  },
+  {
+    "file": "src/ui/components/30_card_common.js",
+    "Rbefore": 0,
+    "Rafter": 0
+  },
+  {
+    "file": "src/ui/components/55_guide_bar.js",
+    "Rbefore": 0,
+    "Rafter": 0
+  },
+  {
+    "file": "src/ui/contracts/32_transfer.js",
+    "Rbefore": 0,
+    "Rafter": 0
+  },
+  {
+    "file": "src/ui/contracts/54_contract_neg.js",
+    "Rbefore": 0,
+    "Rafter": 0
+  },
+  {
+    "file": "src/ui/contracts/66_foreign_neg.js",
+    "Rbefore": 0,
+    "Rafter": 0
+  },
+  {
+    "file": "src/ui/league/16_league.js",
+    "Rbefore": 0,
+    "Rafter": 0
+  },
+  {
+    "file": "src/ui/market/23_trade_compare.js",
+    "Rbefore": 0,
+    "Rafter": 0
+  },
+  {
+    "file": "src/ui/media/19_inbox.js",
+    "Rbefore": 0,
+    "Rafter": 0
+  },
+  {
+    "file": "src/ui/players/09_player_detail.js",
+    "Rbefore": 0,
+    "Rafter": 0
+  },
+  {
+    "file": "src/ui/players/36_roster_tab.js",
+    "Rbefore": 0,
+    "Rafter": 0
+  },
+  {
+    "file": "src/ui/players/39_player_sheet.js",
+    "Rbefore": 0,
+    "Rafter": 0
+  }
+]

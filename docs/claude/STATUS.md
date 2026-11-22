@@ -19,3 +19,15 @@ FC서울 (aging, upset final rank, posting-return pay/retire) · 야구화이팅
 
 ## Notes
 - `git fetch origin` (all refs) is slow; fetch branches by name. Worktrees need `tools/node_modules` symlink for build.
+
+
+## Current Codex worktree — PR #357
+
+Updated 2026-11-22. Worktree /workspace/front-office-strength-posting-link-1121, branch codex/strength-posting-link-1121, synced main371ce701.
+- Scope26 reported defects plus posting deadline #354 and100-pitch management #356 combined; no duplicate main merges. Close old drafts as superseded only after unified CI passes.
+- Report/replies/evidence: docs/updates/2026-11-22-confirmed-ui-contracts/{README.md,cafe-replies.md,preview.html}. No cafe posts.
+- Engine5f12bf164cc8cda87b71f3be3879bbf469142e2d9386cab87e0d7d1664d2ead9. Builds/static9111, pre-push11-09b4/4, main delegation1rule/actualPC+mobile passed. Remaining final related/UI/3-season runs ongoing; not yet passed at this commit.
+- Previous c5 phase engine93a53d through2029 passed434s, independent starter11 and real-game16 passed,147UI+posting2 passed. Do not reuse those results for5f12.
+- Preserve repository notes above. Current user explicitly requires CI/no failure bypass: never skip a new failure merely because listed as flaky. Global workflow/protection unchanged. Fixture/async-settle fixes are in five check tools and preserve decision assertions.
+- Latest HEAD GitHub runs must all pass (16rules, browser-and-sim, finalcheck, relevant workflows). No main push/merge or production deployment authorized in this batch; await final approval per user safety rule.
+- Local QUICK/full check.sh and years-long full UI playthrough unrun; actual related UI/strict season runs and GitHub checks are separate. tools/node_modules symlink/artifacts are not source changes; never stage.

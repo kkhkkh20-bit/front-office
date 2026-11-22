@@ -1,0 +1,9 @@
+FAIL 1366 roster and actual career tab agree on 10.6 WAR {"listed":"3.9","detail":"10.6"}
+FAIL 1366 compressed Futures totals remain 185 games, 753 PA, 15 HR {"before":{"g":185,"pa":753,"hr":15},"after":{"g":"72","pa":"290","hr":"7"}}
+FAIL 1366 reload retains compressed totals {"g":72,"pa":290,"hr":7}
+PASS 1366 no horizontal overflow undefined
+FAIL 390 roster and actual career tab agree on 10.6 WAR {"listed":"3.9","detail":"10.6"}
+FAIL 390 compressed Futures totals remain 185 games, 753 PA, 15 HR {"before":{"g":185,"pa":753,"hr":15},"after":{"g":"72","pa":"290","hr":"7"}}
+FAIL 390 reload retains compressed totals {"g":72,"pa":290,"hr":7}
+PASS 390 no horizontal overflow undefined
+PASS all no page errors []

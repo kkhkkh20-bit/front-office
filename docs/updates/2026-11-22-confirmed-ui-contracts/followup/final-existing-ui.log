@@ -1,0 +1,99 @@
+PASS 1366 same-day release refreshes actual map {"before":100,"actual":"47","expected":47}
+PASS 1366 actual second-draft pick carries posting clause {"team":6,"user":6,"sal":200,"yrs":3,"year":2028,"owner":6,"clause":true}
+PASS 1366 our articles opens club news {"tab":"club","sub":"news","text":"팬 게시판마케팅·이벤트응원단장·치어리더우리 구단 기사여론·기자우리 구단 기사전체분석분석 야구일보 이하람 기자 · 1/2창단 드래프트 평가: 광주 블레이즈 9위 전력창단 드래프트를 마친 광주 블레이즈의 전력은 9위로 꼽힙니다. 외국인 선수 영입이 남았습니다.댓글 9ㅇㅇ(223.33) 9위"}
+PASS 1366 no horizontal overflow undefined
+PASS 390 same-day release refreshes actual map {"before":100,"actual":"47","expected":47}
+PASS 390 actual second-draft pick carries posting clause {"team":6,"user":6,"sal":200,"yrs":3,"year":2028,"owner":6,"clause":true}
+PASS 390 no horizontal overflow undefined
+PASS all no browser errors []
+계약 조항 화면 점검 통과 (6건)
+PASS 1366 rights-release fixture reached real market undefined
+PASS 1366 new market panel discarded renewal mode undefined
+PASS 1366 market recommendation is finite undefined
+PASS 1366 market slot switch works after renewal undefined
+PASS 1366 market proposal reaches new-signing path {"team":6,"user":6,"msg":""}
+PASS 1366 reverse mode, same-mode draft, ordinary foreigner controls {"renewal":true,"retained":true,"ordinary":true}
+PASS 1366 new club quota and default market {"max":4,"has34":true}
+PASS 1366 fourth signing remains allowed with 4/4 display {"r":"","team":6,"has44":true}
+PASS 1366 expired benefit uses ordinary quota undefined
+PASS 1366 FA uses original club photo including team zero {"origin":true,"small":true,"big":true,"team":null,"idx":15}
+PASS 1366 reload, custom images, new uniform, non-FA controls {"reload":true,"upload":true,"custom":true,"signed":true,"nonfa":true}
+PASS 1366 no horizontal overflow undefined
+PASS 390 rights-release fixture reached real market undefined
+PASS 390 new market panel discarded renewal mode undefined
+PASS 390 market recommendation is finite undefined
+PASS 390 market slot switch works after renewal undefined
+PASS 390 market proposal reaches new-signing path {"team":6,"user":6,"msg":""}
+PASS 390 reverse mode, same-mode draft, ordinary foreigner controls {"renewal":true,"retained":true,"ordinary":true}
+PASS 390 new club quota and default market {"max":4,"defaultTab":"market","has34":true}
+PASS 390 fourth signing remains allowed with 4/4 display {"r":"","team":6,"has44":true}
+PASS 390 expired benefit uses ordinary quota undefined
+PASS 390 FA uses original club photo including team zero {"origin":true,"small":true,"big":true,"team":null,"idx":15}
+PASS 390 reload, custom images, new uniform, non-FA controls {"reload":true,"upload":true,"custom":true,"signed":true,"nonfa":true}
+PASS 390 no horizontal overflow undefined
+PASS all no page errors []
+PASS 1366 roster and actual career tab agree on 10.6 WAR {"listed":"10.6","detail":"10.6"}
+PASS 1366 compressed Futures totals remain 185 games, 753 PA, 15 HR {"before":{"g":185,"pa":753,"hr":15},"after":{"g":"185","pa":"753","hr":"15"}}
+PASS 1366 reload retains compressed totals {"g":185,"pa":753,"hr":15}
+PASS 1366 no horizontal overflow undefined
+PASS 390 roster and actual career tab agree on 10.6 WAR {"listed":"10.6","detail":"10.6"}
+PASS 390 compressed Futures totals remain 185 games, 753 PA, 15 HR {"before":{"g":185,"pa":753,"hr":15},"after":{"g":"185","pa":"753","hr":"15"}}
+PASS 390 reload retains compressed totals {"g":185,"pa":753,"hr":15}
+PASS 390 no horizontal overflow undefined
+PASS all no page errors []
+PASS 1366 chart retains selected pair 378,379 [378,379]
+PASS 1366 comparison renders both selected columns 378,379 ["현역비교","보관비교"]
+PASS 1366 archive shows saved stats without invented current ratings {"구단 · 포지션 · 나이":["광주 블레이즈 · 중견수 · 26세","보관 기록 · 우익수 · 26세(보관 당시)"],"현재":["53","-"],"잠재력":["★★★★★★★★★★","-"],"평가 확신도":["보통","보관 기록"],"컨택":["43","-"],"파워":["45","-"],"선구":["57","-"],"주력":["56","-"],"수비":["66","-"],"2025 1군 성적":["300타석 · 타율 .333 · OPS .844 · 10홈런 · 볼삼비 1.00 · WAR 1.9","300타석 · 타율 .333 · OPS .856 · 11홈런 · 볼삼비 1.00 · WAR 0.6"],"계약":["3,000만 · 3시즌 뒤 FA","-"],"병역":["군필","-"]}
+PASS 1366 chart retains selected pair 379,378 [379,378]
+PASS 1366 comparison renders both selected columns 379,378 ["보관비교","현역비교"]
+PASS 1366 archive shows saved stats without invented current ratings {"구단 · 포지션 · 나이":["보관 기록 · 우익수 · 26세(보관 당시)","광주 블레이즈 · 중견수 · 26세"],"현재":["-","53"],"잠재력":["-","★★★★★★★★★★"],"평가 확신도":["보관 기록","보통"],"컨택":["-","43"],"파워":["-","45"],"선구":["-","57"],"주력":["-","56"],"수비":["-","66"],"2025 1군 성적":["300타석 · 타율 .333 · OPS .856 · 11홈런 · 볼삼비 1.00 · WAR 0.6","300타석 · 타율 .333 · OPS .844 · 10홈런 · 볼삼비 1.00 · WAR 1.9"],"계약":["-","3,000만 · 3시즌 뒤 FA"],"병역":["-","군필"]}
+PASS 1366 chart retains selected pair 378,381 [378,381]
+PASS 1366 comparison renders both selected columns 378,381 ["현역비교","현역대조"]
+PASS 1366 trim guide describes current and future guarantee undefined
+PASS 1366 confirmation preserves 24.75억 amount with correct formula {"cost":2475,"body":"결재 요청\n운영팀 · 2/1\n선수 1명 방출\n현역비교(중견수, 26세, 13.75억) · 정산 24.75억\n방출 정산금 합계 24.75억(당해 잔여 연봉 + 향후 확정 보장액의 80%)\n정식 로스터 57명 → 56명\n\n방출하면 되돌릴 수 없습니다. 웨이버 공시 기간에 다른 구단이 데려가면 남은 계약을 이어받습니다.\n\n취소\n진행(결재)"}
+PASS 1366 confirmation did not release or change the salary undefined
+PASS 390 chart retains selected pair 378,379 [378,379]
+PASS 390 comparison renders both selected columns 378,379 ["현역비교","보관비교"]
+PASS 390 archive shows saved stats without invented current ratings {"구단 · 포지션 · 나이":["광주 블레이즈 · 중견수 · 26세","보관 기록 · 우익수 · 26세(보관 당시)"],"현재":["53","-"],"잠재력":["★★★★★★★★★★","-"],"평가 확신도":["보통","보관 기록"],"컨택":["43","-"],"파워":["45","-"],"선구":["57","-"],"주력":["56","-"],"수비":["66","-"],"2025 1군 성적":["300타석 · 타율 .333 · OPS .844 · 10홈런 · 볼삼비 1.00 · WAR 1.9","300타석 · 타율 .333 · OPS .856 · 11홈런 · 볼삼비 1.00 · WAR 0.6"],"계약":["3,000만 · 3시즌 뒤 FA","-"],"병역":["군필","-"]}
+PASS 390 chart retains selected pair 379,378 [379,378]
+PASS 390 comparison renders both selected columns 379,378 ["보관비교","현역비교"]
+PASS 390 archive shows saved stats without invented current ratings {"구단 · 포지션 · 나이":["보관 기록 · 우익수 · 26세(보관 당시)","광주 블레이즈 · 중견수 · 26세"],"현재":["-","53"],"잠재력":["-","★★★★★★★★★★"],"평가 확신도":["보관 기록","보통"],"컨택":["-","43"],"파워":["-","45"],"선구":["-","57"],"주력":["-","56"],"수비":["-","66"],"2025 1군 성적":["300타석 · 타율 .333 · OPS .856 · 11홈런 · 볼삼비 1.00 · WAR 0.6","300타석 · 타율 .333 · OPS .844 · 10홈런 · 볼삼비 1.00 · WAR 1.9"],"계약":["-","3,000만 · 3시즌 뒤 FA"],"병역":["-","군필"]}
+PASS 390 chart retains selected pair 378,381 [378,381]
+PASS 390 comparison renders both selected columns 378,381 ["현역비교","현역대조"]
+PASS 390 trim guide describes current and future guarantee undefined
+PASS 390 confirmation preserves 24.75억 amount with correct formula {"cost":2475,"body":"결재 요청\n운영팀 · 2/1\n선수 1명 방출\n현역비교(중견수, 26세, 13.75억) · 정산 24.75억\n방출 정산금 합계 24.75억(당해 잔여 연봉 + 향후 확정 보장액의 80%)\n정식 로스터 57명 → 56명\n\n방출하면 되돌릴 수 없습니다. 웨이버 공시 기간에 다른 구단이 데려가면 남은 계약을 이어받습니다.\n\n취소\n진행(결재)"}
+PASS 390 confirmation did not release or change the salary undefined
+PASS all no page errors []
+PASS 390: 두 영입 슬롯 버튼
+PASS 390: 아시아쿼터 자리가 차 있으면 외국인 슬롯이 기본 선택
+PASS 390: 외국인 슬롯은 일반 외국인 상한·규정, 막힘 없음
+PASS 390: 가로 넘침 없음
+PASS 390: 슬롯 버튼이 화면 안
+PASS 390: 아시아쿼터로 바꾸면 아시아쿼터 상한과 자리 없음 안내
+PASS 390 아시아쿼터: 가로 넘침 없음
+PASS 390: 외국인 슬롯으로 계약하면 일반 3명 + 아시아쿼터 1명 {"team":6,"u":6,"k":"용병","a":1,"yb":3,"as":1,"repl":1,"arepl":0}
+PASS 390: 시즌 중 교체는 일반 외국인 횟수로 {"team":6,"u":6,"k":"용병","a":1,"yb":3,"as":1,"repl":1,"arepl":0}
+PASS 390: 재계약 외국인 슬롯 전환은 일반 3명이면 막힘
+PASS 390 재계약: 가로 넘침 없음
+PASS 390 재계약: 슬롯 버튼이 화면 안
+PASS 390: 재계약 외국인 슬롯 전환 {"k":"용병","ns":840,"cap":280,"n":3}
+PASS 390 재계약 전환 뒤: 가로 넘침 없음
+PASS 390: 페이지 오류 없음
+PASS 1366: 두 영입 슬롯 버튼
+PASS 1366: 아시아쿼터 자리가 차 있으면 외국인 슬롯이 기본 선택
+PASS 1366: 외국인 슬롯은 일반 외국인 상한·규정, 막힘 없음
+PASS 1366: 가로 넘침 없음
+PASS 1366: 슬롯 버튼이 화면 안
+PASS 1366: PC 페이지 세로 스크롤 없음
+PASS 1366: 아시아쿼터로 바꾸면 아시아쿼터 상한과 자리 없음 안내
+PASS 1366 아시아쿼터: 가로 넘침 없음
+PASS 1366: 외국인 슬롯으로 계약하면 일반 3명 + 아시아쿼터 1명 {"team":6,"u":6,"k":"용병","a":1,"yb":3,"as":1,"repl":1,"arepl":0}
+PASS 1366: 시즌 중 교체는 일반 외국인 횟수로 {"team":6,"u":6,"k":"용병","a":1,"yb":3,"as":1,"repl":1,"arepl":0}
+PASS 1366: 재계약 외국인 슬롯 전환은 일반 3명이면 막힘
+PASS 1366 재계약: 가로 넘침 없음
+PASS 1366 재계약: 슬롯 버튼이 화면 안
+PASS 1366: 재계약 외국인 슬롯 전환 {"k":"용병","ns":840,"cap":280,"n":3}
+PASS 1366 재계약 전환 뒤: 가로 넘침 없음
+PASS 1366: 재계약 창 PC 페이지 세로 스크롤 없음
+PASS 1366: 페이지 오류 없음
+아시아 선수 외국인 슬롯 화면 점검 32개 통과
