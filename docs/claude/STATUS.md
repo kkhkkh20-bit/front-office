@@ -19,3 +19,7 @@ FC서울 (aging, upset final rank, posting-return pay/retire) · 야구화이팅
 
 ## Notes
 - `git fetch origin` (all refs) is slow; fetch branches by name. Worktrees need `tools/node_modules` symlink for build.
+
+## FA grade explanation follow-up (11-22)
+- UI-only branch codex/fa-grade-reason-1122, base371ce701: short first/repeat FA chip with saved-rank tooltip; no grade rule changes. Specific screenshot save unavailable, so player's B not independently confirmed.
+- Local evidence /workspace/work/fa-grade-reason-1122; focused browser/build/static/migration, engine byte identical. See docs/updates/2026-11-22-fa-grade-reason/README.md. CI pending; no merge/deploy.
