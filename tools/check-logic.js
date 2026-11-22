@@ -10854,6 +10854,11 @@ T('[카페 11-21 해외 복귀 병역] 2년 유예 중인 미필 해외 복귀 �
   G.day=tryAnnD(y); tryDaily(G.day); const T0=G.tryout; ok(T0&&!T0.ids.includes(p.id),'현역 복무 중인 해외 복귀 선수가 트라이아웃 명단에 나옴');
   G.year=y+1; G.day=dnum(y+1,1,2); makeDraftClass(); ok(G.draftClass.includes(p.id)&&p.prospect&&p.ovsRet&&!p.ovsWait,'복무 중 유예가 끝난 선수가 드래프트 명단에 없음(선수를 잃음)'); ok(p.mil&&p.mil.unit==='현역'&&p.mil.until===JSON.parse(m0).until,'드래프트 명단에 오르며 복무 기록이 바뀜');
   G.day=p.mil.until; milDaily(); ok(p.mil.done&&!milFree(p)&&p.prospect&&p.team==null,'전역 뒤 군필 드래프트 후보가 아님: '+JSON.stringify(p.mil)); });
+T('[카페 11-21 야구화이팅] 맡긴 정기 업무 소식에 되돌릴 업무가 남고, 넘길 때 되돌릴 곳을 알린다 · 면담 자동 처리는 감독-단장 관계를 바꾸지 않는다',()=>{TR1041fresh();const m=G.mgr[G.user];ok(m&&!m.interim,'준비: 감독');
+  G.auto={stalk:true,stalkT:'coord'};const rel0=m.rel;const r=autoRoutine(['stalk']);ok(r&&r.includes('감독과 업무 조율'),'준비: 실제 조율 면담 '+r);const ml=G.mail[0];ok(ml&&/^자동 처리:/.test(ml.subj)&&JSON.stringify(ml.deleg)==='["stalk"]','자동 처리 소식에 맡긴 업무 표시 없음 '+JSON.stringify(ml&&ml.deleg));
+  ok(G.mgr[G.user].rel===rel0,'자동 조율 면담이 감독-단장 관계를 바꿈 '+rel0+'→'+G.mgr[G.user].rel);
+  const t=handOff('mgr');ok(autoOn('mgr')&&t.includes('설정 › 업무 권한 또는 스태프 화면에서 되돌릴 수 있습니다'),'넘길 때 되돌릴 곳 안내 없음: '+t);takeBack('mgr');ok(!autoOn('mgr'),'가져오기 뒤에도 위임 유지');
+  const before=JSON.stringify(G.mail.map(x=>x.deleg||null));G.auto={};ok(!autoRoutine(['stalk'])&&JSON.stringify(G.mail.map(x=>x.deleg||null))===before,'맡기지 않았는데 자동 처리 소식 표시');});
 T('[카페 11-21 아시아 선수 외국인 슬롯] 아시아쿼터 후보를 일반 외국인 슬롯으로: 빈 자리만, 일반 규정·횟수, AI도 같은 규정, 난수 없음',()=>{ fresh(); ok(foreignOpen()&&period()!=='season','준비 실패: 겨울 영입 기간 아님 '+period());
   const U=G.user, clean=x=>{ delete x.prev; delete x.prev2; delete x.now; x.sx=0; x.fpub=0; x.fknow=null; x.fsrc='agent'; return x; };
   const setup=(tid,o)=>{ for(const x of foreignOf(tid))releaseForeign(x.id); for(const isP of o.yb){ const x=newForeign('용병',{isP}); x.team=tid; x.sal=Math.min(x.ask,300); } if(o.asia){ const x=newForeign('아시아',{}); x.team=tid; x.sal=Math.min(x.ask,ASIA_CAP); } };
@@ -11153,6 +11158,13 @@ T('[카페 11-21 노장 체력 노화 후속] 멘탈 좋고 기술로 사는 노
     let n=0; for(let i=0;i<20;i++){ const q=mk(34,{stf:70,ctl:70,sta:80},20,3); __seed(200+i); step(q); step(q); step(q); if(dv(q.r.sta)>=90)n++; } G.players[P.id]=P; ok(n===0,w+' 멘탈 최상 37세 체력 90대 '+n+'/20');
     for(const q of [hi,lo,gm,bm,sk,fl])if(G.players[q.id]===q)G.players[q.id]=P; }
   const rng=FO_RNG; let c=0; try{ FO_RNG=()=>{ c++; return FO_RNG0(); }; const p=domestic(G.user)[0]; retO(p); ageMent(p); retireRule(p); }finally{ FO_RNG=rng; } ok(c===0,'주 난수 '+c+'번 씀'); });
+T('[카페 11-21 감독 요청 위임 기준] 비서는 비용 없는 감독 요청은 수락하고(관계 유지), 돈·선수 이동이 드는 요청은 기본안으로 답하며 이유를 남긴다',()=>{TR1041fresh();const m=G.mgr[G.user];ok(m&&!m.interim,'준비: 감독');if(G.day>G.cal.draft-3)G.day=G.cal.draft-10;G.mreq=[];
+  handOff('mgr');ok(autoOn('mgr'),'준비: 감독 요청 위임');const rel0=m.rel;mreqMake('draft',{});const e=G.evs.find(x=>x.k==='mreq'&&x.title.includes('드래프트'));ok(e&&e.done&&e.deleg&&e.pick===0,'비용 없는 드래프트 기조 요청을 수락하지 않음 '+JSON.stringify(e&&{d:e.done,p:e.pick}));
+  ok(G.mgr[G.user].rel>=rel0,'비용 없는 요청 위임으로 감독 관계가 내려감 '+rel0+'→'+G.mgr[G.user].rel);const ml=G.mail.find(x=>x.id===e.mid);ok(ml&&ml.body.includes('비용 없는 요청이라 수락했습니다'),'수락 이유가 소식에 없음');
+  ok(/비용 없는 요청이라 수락/.test(delegStatus('mgr')),'권한 상태에 비서가 한 일이 없음: '+delegStatus('mgr'));
+  const pid=domestic(G.user)[0].id;const r=mreqAdd('fa',{pid},G.day+20);mreqAsk(r,'테스트: FA 영입 요청','상황',[{l:'영입에 나서겠다',fx:'잡으면 감독 관계 개선.'},{l:'예산상 어렵다',fx:'감독 관계 조금 악화.'}],1);
+  const f=G.evs.find(x=>x.k==='mreq'&&x.data.rid===r.id);ok(f&&f.done&&f.deleg&&f.pick===1,'돈이 드는 요청을 기본안이 아닌 것으로 답함 '+JSON.stringify(f&&f.pick));const fm=G.mail.find(x=>x.id===f.mid);ok(fm&&fm.body.includes('돈이나 선수 이동이 드는 요청이라'),'기본안 이유가 소식에 없음');
+  ok(MREQ_FREE.has('draft')&&['fit','slot','out','frep','fa'].every(k=>!MREQ_FREE.has(k)),'감독 요청 분류가 바뀜');});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
