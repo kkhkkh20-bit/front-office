@@ -29732,8 +29732,8 @@ function ctCashYears(T,s0){ const py=sponSeason(), yrs=Math.max(1,T.years||1), s
 /* 시즌 중 방출·트레이드로 미리 준 옵션: 구단별로 모아 결산 '계약 옵션 지급'에 넣는다(우리 구단은 방출 정산금, AI는 명세 없이 현금에서 빠지던 것, 검수 11-09zzb) */
 function optPaid(tid,a){ const L=G.sea.optPd=G.sea.optPd||{}; L[tid]=(L[tid]||0)+a; }
 /* 최근 트레이드로 옮긴 선수(30일): 같은 선수를 곧바로 다시 트레이드하지 않는다(플레이테스트 4 #19·#25) */
-function recentTr(p,d){ return !!p&&p.trD!=null&&G.day-p.trD<(d||30); }
-function tradeTerms(p,to){ if(p){ moveSalary(p,p.team); p.trD=G.day; } try{ if(p&&p.team!=null&&!p.foreign&&optEarned(p)&&p.opt.paidY!==G.year){ optPaid(p.team,p.opt.a); p.opt.paidY=G.year; if(p.team===G.user)addLog(`${p.name}이(가) 이미 달성한 성과 옵션 ${money(p.opt.a)}을(를) 트레이드와 함께 지급합니다.`); } }catch(e){} try{ capDeadBonus(p); }catch(e){}
+function recentTr(p,d){ const t=p&&(p.trDay??(typeof p.trD==='number'?p.trD:null)); return t!=null&&G.day-t<(d||30); } /* trade day lives in trDay: p.trD is the weekly focus-training record (76_dev_plan), which overwrote the date and lifted the 30-day lock (cafe review 11-22). Old saves' numeric trD still reads as the trade day */
+function tradeTerms(p,to){ if(p){ moveSalary(p,p.team); p.trDay=G.day; } try{ if(p&&p.team!=null&&!p.foreign&&optEarned(p)&&p.opt.paidY!==G.year){ optPaid(p.team,p.opt.a); p.opt.paidY=G.year; if(p.team===G.user)addLog(`${p.name}이(가) 이미 달성한 성과 옵션 ${money(p.opt.a)}을(를) 트레이드와 함께 지급합니다.`); } }catch(e){} try{ capDeadBonus(p); }catch(e){}
   if(p&&to!=null&&ctOn(p)){ optLedKeep(p); delete p.capB; delete p.roleProm; delete p.cprom; delete p.ntcOk; if(p.cOpt)delete p.cOpt.dec; if(postClause(p))p.postPromiseT=to; p.ctT=to; return; } /* 계약 양도(KBO 규약: 양수 구단이 선수계약을 그대로 승계): 성과 옵션·거부권·구단 옵션·옵트아웃·포스팅 허용 조항은 새 구단으로 이어지고, 구두 약속(역할·출전·보강)만 끝난다. 2차 드래프트·웨이버 승계(termsCarry)와 같다(조항 점검 11-21) */
   termsClear(p); } /* 계약금 반영액은 낸 구단 상한에 남긴다 */
 /* 끝나지 않은 수상 옵션 장부(리뷰② 11-17): 정규시즌 뒤 시상식 전에 계약이 바뀌거나(재계약·다년 시작·트레이드·방출) FA가 되면 p.opt가 지워져
@@ -32265,7 +32265,7 @@ function pressPlay(repId,kind,pid,via){ if(G.unemp)return '지금은 구단 단�
     if(fr==='bad')G.pr.press=clamp(G.pr.press-2,0,100);
     return `${r.outlet} ${r.name} 기자를 통해 ${p.name} 영입 의지를 밝혔습니다(${fr==='good'?'호의적으로 실림':fr==='flat'?'그대로 실림':'비꼬듯 실림'}). 팬 여론 ${fd>0?'호전':fd<0?'악화':'변화 없음'}. ${p.name}이(가) 우리 구단에 호감을 갖습니다.${other} ${dmd(until)}까지 데려오지 못하면 '말만 앞선 단장'이 됩니다.`; }
   if(kind==='hype'){ const p=G.players[pid]; if(!p||p.team!==G.user)return '띄울 우리 선수를 고르세요.'; if(p.hype&&p.hype.until>=G.day&&p.hype.v>0)return `${p.name}은(는) 이미 띄우는 중입니다(${dmd(p.hype.until)}까지).`;
-    const v=fr==='good'?14:fr==='flat'?9:4; p.hype={v,until:G.day+120,d:G.day,base:hypeSnap(p)}; p.mor=clamp((p.mor??60)+(fr==='bad'?-2:4),0,100); const fd=fanD(fr==='bad'?1:3);
+    const v=fr==='good'?14:fr==='flat'?9:4; p.hype={v,until:G.day+120,d:G.day,base:hypeSnap(p)}; promoStarReset(); p.mor=clamp((p.mor??60)+(fr==='bad'?-2:4),0,100); const fd=fanD(fr==='bad'?1:3);
     G.pledges.unshift({k:'hype',pid,day:G.day,until:G.day+45,rep:r.id,done:false,tid:G.user});
     const title=fr==='bad'?`${tshort(G.user)} '${p.name} 띄우기'…성적이 따라줄까`:`"${p.name}, 리그를 대표할 선수 된다" ${meCall()} 극찬`;
     news('언론',title,`${r.outlet} ${r.name} 기자. ${tname(G.user)} 단장이 ${p.name}(${posLabel(p)}, ${p.age}세)을(를) 구단의 얼굴로 키우겠다고 밝혔습니다.${fr==='bad'?' 다만 기사 논조는 회의적입니다.':''}`,fr==='bad'?0:1,{outlet:r.outlet,by:r.name,ref:p.id});
@@ -32337,7 +32337,7 @@ function aiHype(tid,pid){ const p=G.players[pid]; if(!p||p.team!==tid||tid===ME(
   const S=(G.aiPP=G.aiPP||{})[tid]=G.aiPP[tid]||{}; if(S.last!=null&&G.day-S.last<PP_COOL)return null;
   const L=pressInit().map(r=>({r,rel:aiRepRel(tid,r.id)})).filter(x=>x.rel>=PP_MIN_REL).sort((a,b)=>b.rel-a.rel); if(!L.length)return null;
   const r=L[0].r; const fr=ppFrame({...r,rel:L[0].rel}); S.last=G.day;
-  const v=fr==='good'?14:fr==='flat'?9:4; p.hype={v,until:G.day+120,d:G.day,base:hypeSnap(p)}; p.mor=clamp((p.mor??60)+(fr==='bad'?-2:4),0,100);
+  const v=fr==='good'?14:fr==='flat'?9:4; p.hype={v,until:G.day+120,d:G.day,base:hypeSnap(p)}; promoStarReset(); p.mor=clamp((p.mor??60)+(fr==='bad'?-2:4),0,100);
   (G.aiPledges=G.aiPledges||[]).unshift({k:'hype',pid,day:G.day,until:G.day+45,rep:r.id,done:false,tid});
   const Lg=G.aiPPLog=G.aiPPLog&&G.aiPPLog.y===G.year?G.aiPPLog:{y:G.year,n:{},fr:{good:0,flat:0,bad:0},res:{good:0,flat:0,bad:0,few:0}}; Lg.n[tid]=(Lg.n[tid]||0)+1; Lg.fr[fr]++;
   wire('언론',`${r.outlet} — ${tshort(tid)} 단장 "${p.name}, 리그를 대표할 선수 된다"`,{tid,ref:p.id});
@@ -33858,7 +33858,7 @@ function ntResult(k,force){ const N=G.nt; (N.ovs||[]).forEach(ntOvsFix); const e
   if(k==='ag'&&ex.length)try{ agExAfter(N,ex); }catch(err){ console.error(err); } /* 금메달 특례 뒤 논란 추첨(withRng) */
   if(lv<=3)for(const p of sq)addAward(p,`${N.y} ${e.n} ${res}`);
   /* 대표팀 영웅: 능력 + 대회 운. 좋은 성적일수록 영웅이 나오기 쉽다 */
-  const hb=TR?(()=>{ const k0=TR.krMvp; if(!k0||(TR.sc[k0]||-99)<2)return null; if(/^\d+$/.test(k0)){ const p=G.players[+k0]; return p?{p}:null; } const x0=(N.ovs||[]).find(o=>'o'+o.id===k0); return x0?{x:x0}:null; })() /* 대회 기록으로 뽑은 한국 최고 활약 선수 */ :sq.length&&(lv<=3||R()<.35)?[...sq.map(p=>({p,s:ovr(p)+R()*10})),...ov.map(x=>({x,s:x.o+R()*10}))].sort((a,b)=>b.s-a.s)[0]:null; const hero=hb&&hb.p, hx=hb&&hb.x; /* WBC 해외파도 영웅 후보(검수 11-09zj) */ if(hx)N.hero=hx.id; if(hero){ addAward(hero,`${N.y} ${e.n} 대표팀 영웅`); hero.hype={...(hero.hype||{}),v:15,until:G.day+120}; /* 공개 약속의 시작일·기준 성적·PS 추가 성적은 보존 */ N.hero=hero.id; if(hero.team===G.user)hero.mor=clamp((hero.mor??60)+8,0,100); }
+  const hb=TR?(()=>{ const k0=TR.krMvp; if(!k0||(TR.sc[k0]||-99)<2)return null; if(/^\d+$/.test(k0)){ const p=G.players[+k0]; return p?{p}:null; } const x0=(N.ovs||[]).find(o=>'o'+o.id===k0); return x0?{x:x0}:null; })() /* 대회 기록으로 뽑은 한국 최고 활약 선수 */ :sq.length&&(lv<=3||R()<.35)?[...sq.map(p=>({p,s:ovr(p)+R()*10})),...ov.map(x=>({x,s:x.o+R()*10}))].sort((a,b)=>b.s-a.s)[0]:null; const hero=hb&&hb.p, hx=hb&&hb.x; /* WBC 해외파도 영웅 후보(검수 11-09zj) */ if(hx)N.hero=hx.id; if(hero){ addAward(hero,`${N.y} ${e.n} 대표팀 영웅`); hero.hype={...(hero.hype||{}),v:15,until:G.day+120}; promoStarReset(); /* 공개 약속의 시작일·기준 성적·PS 추가 성적은 보존 */ N.hero=hero.id; if(hero.team===G.user)hero.mor=clamp((hero.mor??60)+8,0,100); }
   const mine=sq.filter(p=>p.team===G.user), mex=ex.filter(p=>p.team===G.user);
   (G.ntHist=G.ntHist||[]).push({k,y:N.y,res,hero:hero?hero.id:hx?hx.id:null,hn:hero?hero.name:hx?hx.name:null,ht:hero?hero.team:null}); /* 은퇴·이적 뒤에도 당시 이름·구단(검수 11-07) */ if(G.ntHist.length>20)G.ntHist.shift(); if(TR){ try{ ntCareerAdd(TR); }catch(err){} try{ ntTourArchive(TR,N); }catch(err){} }
   mail('운영팀',`${N.y} ${e.n} 대표팀 ${res}`,`한국 대표팀이 ${res}${medal?(lv<=3?'을 땄습니다':'에 그쳤습니다'):'의 성적을 냈습니다'}.${hero?` 대회 최고 스타는 ${hero.name}(${tshort(hero.team)})입니다.`:hx?` 대회 최고 스타는 해외파 ${hx.name}(${`${hx.lg||''} ${hx.club||''}`.trim()})입니다.`:''}${ex.length?` 미필 선수 ${ex.length}명이 병역 특례를 받습니다.`:''}${mex.length?` 우리 구단: ${mex.map(p=>p.name).join(', ')}.`:''}${mine.length&&!mex.length?` 우리 구단 대표: ${mine.map(p=>p.name).join(', ')}.`:''}`,{imp:true,kind:e.ex?'병역':'선수'});
@@ -34205,7 +34205,7 @@ function ntTourArchive(T,N){ const e=NT_EV[T.k]; const nm=key=>{ if(/^\d+$/.test
   (G.ntArc=G.ntArc||[]).push(A); if(G.ntArc.length>40)G.ntArc.shift();
   /* 활약 선수 인기: 점수·메달 크기만큼(최대 +16), 우리 선수가 활약하면 팬 여론 */
   let mineUp=0; for(const x of krTop.concat(Object.keys(T.st).filter(k=>/^\d+$/.test(k)).map(k=>({k}))).filter((v,i,a)=>a.findIndex(y=>y.k===v.k)===i)){ const p=/^\d+$/.test(x.k)?G.players[+x.k]:null; if(!p)continue; const s=T.sc[x.k]||-99; if(s<2)continue;
-    const v=Math.round(clamp(s*1.2+(T.lv<=3?4-T.lv:0)*1.5,3,16)); if(!p.hype||p.hype.until<G.day||(p.hype.v||0)<v)p.hype={...(p.hype||{}),v,until:G.day+120,d:G.day,base:(typeof hypeSnap==='function'?hypeSnap(p):null)}; if(p.team===G.user){ mineUp+=v; p.mor=clamp((p.mor??60)+3,0,100); } }
+    const v=Math.round(clamp(s*1.2+(T.lv<=3?4-T.lv:0)*1.5,3,16)); if(!p.hype||p.hype.until<G.day||(p.hype.v||0)<v)p.hype={...(p.hype||{}),v,until:G.day+120,d:G.day,base:(typeof hypeSnap==='function'?hypeSnap(p):null)}; promoStarReset(); if(p.team===G.user){ mineUp+=v; p.mor=clamp((p.mor??60)+3,0,100); } }
   if(mineUp&&!G.unemp&&G.pr){ G.pr.fan=clamp(G.pr.fan+Math.min(4,Math.round(mineUp/8)),0,100); } }
 /* ===== 감독이 추구하는 야구 → 원하는 역할 → 기용·요청·영입 판단을 같은 기준으로 =====
  감독 유형(mgrType)마다 원하는 선수 역할이 있다(뛰는 야구: 발 빠른 타자·출루형 테이블세터, 빅볼: 장타형 중심 타자, 수비 중시: 센터라인 수비수,
@@ -38183,7 +38183,7 @@ function promoHomeOpp(tid,d){ const c=G.cal; if(!c||!c.sched||d<c.open||d>c.end)
 /* 예약이 붙은 경기: 날짜만이 아니라 상대까지(같은 날 미룬 다른 상대 경기에 붙지 않게, #305). 옛 예약(상대 없음)은 그날 아무 경기 */
 const promoFor=(B,a,d,h,ordinal)=>{ if(!B||B.done||B.a!=null&&a!=null&&B.a!==a)return false; if(d==null||h==null)return true;if(ordinal!=null)return gmGameMatches(B,d,h,a,ordinal); const gi=typeof RAIN_GI==='object'&&RAIN_GI; if(gi&&gi.day===d&&gi.h===h&&gi.a===a)return gmGameMatches(B,d,h,a,gi.i||1); return !B.gk||B.gk.d===d&&B.gk.h===h&&B.gk.a===a; };
 function promoUsed(tid){ const P=promoOf(tid); return P?P.log.length+Object.values(P.bk).filter(b=>!b.done).length:0; }
-let _promoSC={k:null};
+let _promoSC={k:null}; const promoStarReset=()=>{ _promoSC={k:null}; }; /* a hype raises fame the same day: drop the day cache so Star Day can be booked (cafe review 11-22) */
 function promoStar(tid){ const k=G.year+':'+G.day; if(_promoSC.k!==k||_promoSC.g!==G)_promoSC={k,g:G,v:{}}; if(tid in _promoSC.v)return _promoSC.v[tid]; const x=teamStar(tid).L[0]; return _promoSC.v[tid]=x&&x.s>=15?x:null; } /* 하루 한 번만 잰다(추천 예약이 수천 번 묻는다) */
 function promoCheerLv(tid){ return fanCheerLv(tid); } /* 구단 팬 운영 상태 하나로: 떠난 구단도 남긴 응원단 단계(56_fan_ops, 검수 11-17 #297) */
 /* 이 행사를 그날 열 수 있는지: ''면 가능, 아니면 이유 */
@@ -52603,7 +52603,7 @@ Object.assign(A,{ handOff(v){ toast(handOff(v)); save(); render(); }, takeBack(v
 function pressCards(){ if(G.unemp)return ''; const L=pressInit();
   const rep=r=>`<button class="prr" data-a="person" data-v="rep:${r.id}">${avImg({persona:'agent',pid:r.id+r.name,age:r.age,female:r.female,expr:relEx(r.rel),name:r.name})}<span class="prr-t"><b>${esc(r.name)}</b><i>${PR_STYLE[r.style].l} · ${esc(r.field)} · ${'★'.repeat(r.inf)}</i></span><span class="prr-r num ${r.rel>=60?'good':r.rel<PP_MIN_REL?'bad':''}">${relLabel(Math.round(r.rel))}</span></button>`;
   const outs=Object.keys(OUTLET_DEF).map(n=>{ const O=OUTLET_DEF[n]; return `<div class="prout2"><div class="prout2-h"><b>${esc(n)}</b><span class="small muted">${OUTLET_LEAN[O.lean]} · ${'★'.repeat(O.reach)}</span></div><div class="prr-g">${L.filter(r=>r.outlet===n).map(rep).join('')}</div></div>`; }).join('');
-  const pl=(G.pledges||[]).slice(0,5).map(g=>{ const p=g.pid!=null?G.players[g.pid]:null; const st=g.done?(g.ok?'<span class="pill good">지킴</span>':'<span class="pill bad">못 지킴</span>'):`<span class="pill">${dmd(g.until)}까지</span>`; return `<div class="row between small"><span>${g.k==='sign'?`영입 의지: ${p?esc(p.name):'-'}`:'투자 선언'}</span>${st}</div>`; }).join('');
+  const pl=(G.pledges||[]).slice(0,5).map(g=>{ const p=g.pid!=null?G.players[g.pid]:null; const st=g.done?(g.void?'<span class="pill">평가 없이 종료</span>':g.ok?'<span class="pill good">지킴</span>':'<span class="pill bad">못 지킴</span>'):`<span class="pill">${dmd(g.until)}까지</span>`; return `<div class="row between small"><span>${g.k==='sign'?`영입 의지: ${p?esc(p.name):'-'}`:g.k==='hype'?`선수 홍보: ${p?esc(p.name):'-'}`:'투자 선언'}</span>${st}</div>`; }).join('');
   return csec('기자',`<p class="small muted">기자를 누르면 단독 주기와 언론 플레이를 할 수 있습니다. 단장과 서먹한 기자는 단장이 먼저 건네는 이야기를 받지 않습니다. 언론 플레이 ${ppReady()?'<b>지금 가능</b>':`${dmd(G.ppLast+PP_COOL)}부터 가능`}.</p>${outs}${pl?`<div class="eyebrow" style="margin-top:8px">공언한 약속</div><div class="list">${pl}</div>`:''}`); }
 /* 기자 카드 안: 단독 주기 · 언론 플레이 */
 function repActs(r){ const c=(G.repc||{})[r.id]||{}; const scOk=!(c.scoop!=null&&c.scoop>G.day-30); const S=UI.ppr&&UI.ppr.id===r.id?UI.ppr:(UI.ppr={id:r.id,k:null}); const ready=ppReady(); const low=r.rel<PP_MIN_REL;
