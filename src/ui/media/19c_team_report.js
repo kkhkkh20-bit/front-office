@@ -28,19 +28,24 @@ function teamReport(m){ const d=m.day, r=m.rep||(dobj(d).y===(G.sea&&G.sea.y)?tr
     `우리 경기당 득점 ${f2(me.rpg)}(리그 ${rk('rpg')}위) · 실점 ${f2(me.rapg)}(${rk('rapg',true)}위). 리그 평균(득점 ${f2(ax)} · 실점 ${f2(ay)})보다 ${side(me.rpg,ax,'많이 내고','적게 내고')} ${side(me.rapg,ay,'많이 줍니다','적게 줍니다')}.`));
   /* 3. 팀 OPS×평균자책점(분석원 있을 때): 타격과 투수진이 리그 어디쯤인지 */
   const S=full?(r.S||[]).map(([tid,ops,era,sb,cs,e])=>({tid,ops,era,sbp:sb+cs?sb/(sb+cs):0,e,att:sb+cs})):null;
-  if(full){ const mS=S.find(x=>x.tid===tid), so=avg(S.map(x=>x.ops)), se=avg(S.map(x=>x.era)), rS=(k,low)=>[...S].sort((a,b)=>low?a[k]-b[k]:b[k]-a[k]).findIndex(x=>x.tid===tid)+1;
-    C.push(box(`팀 OPS × 평균자책점 <em>${dmd(d)}까지 시즌 기록</em>`,`<div class="ds-w">${tdScatter(S.map(x=>({tid:x.tid,x:x.ops,y:x.era})),{xl:'팀 OPS',yl:'팀 평균자책점',fx:fmt3,avg:1,W:420,H:320,mr:64,nick:1,me:tid})}</div>`,
-      `우리 팀 OPS ${fmt3(mS.ops)}(리그 ${rS('ops')}위) · 평균자책점 ${f2(mS.era)}(${rS('era',true)}위). 리그 평균(OPS ${fmt3(so)} · 평균자책점 ${f2(se)})보다 타격은 ${side(mS.ops,so,'높고','낮고')}, 평균자책점은 ${side(mS.era,se,'높습니다','낮습니다')}.`)); }
+  if(full){ const mS=S.find(x=>x.tid===tid)||{}, known=k=>S.filter(x=>Number.isFinite(x[k])), O=known('ops'), E=known('era'), so=O.length?avg(O.map(x=>x.ops)):null, se=E.length?avg(E.map(x=>x.era)):null;
+    const rS=(k,low)=>[...known(k)].sort((a,b)=>low?a[k]-b[k]:b[k]-a[k]).findIndex(x=>x.tid===tid)+1, stat=(v,f)=>Number.isFinite(v)?f(v):'기록 없음';
+    const mine=(k,f,low)=>Number.isFinite(mS[k])?`${f(mS[k])}(${k==='ops'?'리그 ':''}${rS(k,low)}위)`:'기록 없음';
+    /* Null rates mean no recorded plate appearances/outs. They are neither zero points nor members of that metric's comparison population. */
+    const points=S.filter(x=>Number.isFinite(x.ops)&&Number.isFinite(x.era)), chart=points.length?tdScatter(points.map(x=>({tid:x.tid,x:x.ops,y:x.era})),{xl:'팀 OPS',yl:'팀 평균자책점',fx:fmt3,avg:1,W:420,H:320,mr:64,nick:1,me:tid}):'<p class="small muted">두 지표가 모두 있는 구단이 없습니다.</p>';
+    const compare=Number.isFinite(mS.ops)&&Number.isFinite(mS.era)?`보다 타격은 ${side(mS.ops,so,'높고','낮고')}, 평균자책점은 ${side(mS.era,se,'높습니다','낮습니다')}.`:'. 기록이 있는 항목만 비교했습니다.';
+    C.push(box(`팀 OPS × 평균자책점 <em>${dmd(d)}까지 시즌 기록</em>`,`<div class="ds-w">${chart}</div>`,
+      `우리 팀 OPS ${mine('ops',fmt3)} · 평균자책점 ${mine('era',f2,true)}. 리그 평균(OPS ${stat(so,fmt3)} · 평균자책점 ${stat(se,f2)})${compare}`)); }
   /* 월별 성적(경기 날짜로 나눔) */
   const M=[]; for(const x of L){ const k=dobj(x[3]??d).m; let o=M.find(z=>z.m===k); if(!o)M.push(o={m:k,w:0,l:0,t:0,rs:0,ra:0,g:0}); o.g++; o.rs+=x[1]; o.ra+=x[2]; if(x[0]>0)o.w++; else if(x[0]<0)o.l++; else o.t++; }
   M.forEach(o=>o.p=o.w+o.l?o.w/(o.w+o.l):0); const Ms=[...M].filter(o=>o.g>=5).sort((a,b)=>b.p-a.p);
   C.push(box('월별 성적',`<table class="ibd-t trp-mt"><thead><tr><th>월</th><th>승-패-무</th><th>승률</th><th></th><th>득점/경기</th><th>실점/경기</th></tr></thead><tbody>${M.map(o=>`<tr><td>${o.m}월</td><td>${o.w}-${o.l}-${o.t}</td><td>${fmt3(o.p)}</td><td class="trp-bar">${fmBar(o.p*1000,1000,o.p<.5)}</td><td>${f2(o.rs/o.g)}</td><td>${f2(o.ra/o.g)}</td></tr>`).join('')}</tbody></table>`,
     Ms.length>=2?`가장 좋은 달 ${Ms[0].m}월(승률 ${fmt3(Ms[0].p)}), 가장 나쁜 달 ${Ms[Ms.length-1].m}월(${fmt3(Ms[Ms.length-1].p)}). 5경기 미만인 달은 비교에서 뺐습니다.`:'비교할 만큼 경기를 치른 달이 아직 하나뿐입니다.'));
   /* 리그 순위 항목(요약·확인할 점에만 씀): 득실은 기준일까지, 타격·투구는 시즌 기록 */
-  const R=(l,k,f,low,S=T)=>({l,v:S.find(x=>x.tid===tid)[k],all:S.map(x=>x[k]),f,low});
+  const R=(l,k,f,low,S=T)=>({l,v:S.find(x=>x.tid===tid)?.[k],all:S.map(x=>x[k]).filter(Number.isFinite),f,low});
   const rows=[R('승률','wp',fmt3),R('경기당 득점','rpg',f2),R('경기당 실점','rapg',f2,true),R('득실차','rd',sg)];
   if(full){ rows.push(R('팀 OPS','ops',fmt3,false,S),R('팀 평균자책점','era',f2,true,S)); if(sum(S.map(x=>x.att)))rows.push(R('도루 성공률','sbp',v=>Math.round(v*100)+'%',false,S)); if(sum(S.map(x=>x.e)))rows.push(R('수비 실책','e',null,true,S)); }
-  const K=rows.map(r=>({l:r.l,k:sfRk(r,r.low),r})).sort((a,b)=>a.k-b.k);
+  const K=rows.filter(r=>Number.isFinite(r.v)).map(r=>({l:r.l,k:sfRk(r,r.low),r})).sort((a,b)=>a.k-b.k);
   /* 핵심 요약: 기록에서 바로 나온 문장만 */
   const sum3=[`정규시즌 ${n}경기 ${me.w}승 ${me.l}패${me.t?` ${me.t}무`:''}, ${rkNow}위(승률 ${fmt3(me.wp)}). 득실차 ${sg(me.rd)}(리그 ${rk('rd')}위).`,
     `최근 10경기 ${w10}승 ${l10}패, 경기당 득점 ${f2(r10)} · 실점 ${f2(a10)}.`];
