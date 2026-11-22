@@ -1,0 +1,731 @@
+{
+  "results": [
+    {
+      "w": 1366,
+      "n": "no new photo requested at startup",
+      "ok": true,
+      "d": []
+    },
+    {
+      "w": 1366,
+      "n": "regular inbox main visible",
+      "ok": true,
+      "d": {
+        "text": "2026 정규시즌 우승블레이즈, 축하합니다!가을야구에서 이어갈 도전을 기대합니다.2026 가을야구경기 예정와일드카드 결정전 1차전스파크스VS하운즈시리즈 하운즈 0승 · 스파크스 0승9월 29일 · 하운즈 홈대진표",
+        "visible": true,
+        "photo": true,
+        "photoBox": 165,
+        "overflow": false,
+        "score": "VS",
+        "round": "와일드카드 결정전 1차전",
+        "held": false,
+        "state": null,
+        "raw": false,
+        "stadium": true
+      }
+    },
+    {
+      "w": 1366,
+      "n": "regular title/photo/congratulation/fall distinction",
+      "ok": true,
+      "d": {
+        "text": "2026 정규시즌 우승블레이즈, 축하합니다!가을야구에서 이어갈 도전을 기대합니다.2026 가을야구경기 예정와일드카드 결정전 1차전스파크스VS하운즈시리즈 하운즈 0승 · 스파크스 0승9월 29일 · 하운즈 홈대진표",
+        "visible": true,
+        "photo": true,
+        "photoBox": 165,
+        "overflow": false,
+        "score": "VS",
+        "round": "와일드카드 결정전 1차전",
+        "held": false,
+        "state": null,
+        "raw": false,
+        "stadium": true
+      }
+    },
+    {
+      "w": 1366,
+      "n": "regular photo packaged or absent in single-file fallback",
+      "ok": true,
+      "d": {
+        "text": "2026 정규시즌 우승블레이즈, 축하합니다!가을야구에서 이어갈 도전을 기대합니다.2026 가을야구경기 예정와일드카드 결정전 1차전스파크스VS하운즈시리즈 하운즈 0승 · 스파크스 0승9월 29일 · 하운즈 홈대진표",
+        "visible": true,
+        "photo": true,
+        "photoBox": 165,
+        "overflow": false,
+        "score": "VS",
+        "round": "와일드카드 결정전 1차전",
+        "held": false,
+        "state": null,
+        "raw": false,
+        "stadium": true
+      }
+    },
+    {
+      "w": 1366,
+      "n": "regular mobile width",
+      "ok": true,
+      "d": {
+        "text": "2026 정규시즌 우승블레이즈, 축하합니다!가을야구에서 이어갈 도전을 기대합니다.2026 가을야구경기 예정와일드카드 결정전 1차전스파크스VS하운즈시리즈 하운즈 0승 · 스파크스 0승9월 29일 · 하운즈 홈대진표",
+        "visible": true,
+        "photo": true,
+        "photoBox": 165,
+        "overflow": false,
+        "score": "VS",
+        "round": "와일드카드 결정전 1차전",
+        "held": false,
+        "state": null,
+        "raw": false,
+        "stadium": true
+      }
+    },
+    {
+      "w": 1366,
+      "n": "regular home first focus",
+      "ok": true,
+      "d": {
+        "visible": true,
+        "first": true,
+        "overflow": false,
+        "pageOverflow": false
+      }
+    },
+    {
+      "w": 1366,
+      "n": "other inbox main visible",
+      "ok": true,
+      "d": {
+        "text": "2026 가을야구경기 예정준플레이오프 2차전스파크스VS하운즈시리즈 하운즈 1승 · 스파크스 0승1차전 스파크스 1 : 3 하운즈9월 29일 · 하운즈 홈대진표",
+        "visible": true,
+        "photo": false,
+        "photoBox": 0,
+        "overflow": false,
+        "score": "VS",
+        "round": "준플레이오프 2차전",
+        "held": false,
+        "state": null,
+        "raw": false,
+        "stadium": true
+      }
+    },
+    {
+      "w": 1366,
+      "n": "other photo packaged or absent in single-file fallback",
+      "ok": true,
+      "d": {
+        "text": "2026 가을야구경기 예정준플레이오프 2차전스파크스VS하운즈시리즈 하운즈 1승 · 스파크스 0승1차전 스파크스 1 : 3 하운즈9월 29일 · 하운즈 홈대진표",
+        "visible": true,
+        "photo": false,
+        "photoBox": 0,
+        "overflow": false,
+        "score": "VS",
+        "round": "준플레이오프 2차전",
+        "held": false,
+        "state": null,
+        "raw": false,
+        "stadium": true
+      }
+    },
+    {
+      "w": 1366,
+      "n": "other mobile width",
+      "ok": true,
+      "d": {
+        "text": "2026 가을야구경기 예정준플레이오프 2차전스파크스VS하운즈시리즈 하운즈 1승 · 스파크스 0승1차전 스파크스 1 : 3 하운즈9월 29일 · 하운즈 홈대진표",
+        "visible": true,
+        "photo": false,
+        "photoBox": 0,
+        "overflow": false,
+        "score": "VS",
+        "round": "준플레이오프 2차전",
+        "held": false,
+        "state": null,
+        "raw": false,
+        "stadium": true
+      }
+    },
+    {
+      "w": 1366,
+      "n": "other home first focus",
+      "ok": true,
+      "d": {
+        "visible": true,
+        "first": true,
+        "overflow": false,
+        "pageOverflow": false
+      }
+    },
+    {
+      "w": 1366,
+      "n": "unemp inbox main visible",
+      "ok": true,
+      "d": {
+        "text": "2026 가을야구경기 예정준플레이오프 2차전스파크스VS하운즈시리즈 하운즈 1승 · 스파크스 0승1차전 스파크스 1 : 3 하운즈9월 29일 · 하운즈 홈대진표",
+        "visible": true,
+        "photo": false,
+        "photoBox": 0,
+        "overflow": false,
+        "score": "VS",
+        "round": "준플레이오프 2차전",
+        "held": false,
+        "state": null,
+        "raw": false,
+        "stadium": true
+      }
+    },
+    {
+      "w": 1366,
+      "n": "unemp photo packaged or absent in single-file fallback",
+      "ok": true,
+      "d": {
+        "text": "2026 가을야구경기 예정준플레이오프 2차전스파크스VS하운즈시리즈 하운즈 1승 · 스파크스 0승1차전 스파크스 1 : 3 하운즈9월 29일 · 하운즈 홈대진표",
+        "visible": true,
+        "photo": false,
+        "photoBox": 0,
+        "overflow": false,
+        "score": "VS",
+        "round": "준플레이오프 2차전",
+        "held": false,
+        "state": null,
+        "raw": false,
+        "stadium": true
+      }
+    },
+    {
+      "w": 1366,
+      "n": "unemp mobile width",
+      "ok": true,
+      "d": {
+        "text": "2026 가을야구경기 예정준플레이오프 2차전스파크스VS하운즈시리즈 하운즈 1승 · 스파크스 0승1차전 스파크스 1 : 3 하운즈9월 29일 · 하운즈 홈대진표",
+        "visible": true,
+        "photo": false,
+        "photoBox": 0,
+        "overflow": false,
+        "score": "VS",
+        "round": "준플레이오프 2차전",
+        "held": false,
+        "state": null,
+        "raw": false,
+        "stadium": true
+      }
+    },
+    {
+      "w": 1366,
+      "n": "unemp home first focus",
+      "ok": true,
+      "d": {
+        "visible": true,
+        "first": true,
+        "overflow": false,
+        "pageOverflow": false
+      }
+    },
+    {
+      "w": 1366,
+      "n": "hidden inbox main visible",
+      "ok": true,
+      "d": {
+        "text": "2026 가을야구미확인준플레이오프 5차전스파크스VS하운즈시리즈 하운즈 2승 · 스파크스 2승4차전 하운즈 3 : 1 스파크스9월 28일 · 하운즈 홈대진표",
+        "visible": true,
+        "photo": false,
+        "photoBox": 0,
+        "overflow": false,
+        "score": "VS",
+        "round": "준플레이오프 5차전",
+        "held": true,
+        "state": null,
+        "raw": true,
+        "stadium": true
+      }
+    },
+    {
+      "w": 1366,
+      "n": "hidden clincher no score or next-round leak",
+      "ok": true,
+      "d": {
+        "text": "2026 가을야구미확인준플레이오프 5차전스파크스VS하운즈시리즈 하운즈 2승 · 스파크스 2승4차전 하운즈 3 : 1 스파크스9월 28일 · 하운즈 홈대진표",
+        "visible": true,
+        "photo": false,
+        "photoBox": 0,
+        "overflow": false,
+        "score": "VS",
+        "round": "준플레이오프 5차전",
+        "held": true,
+        "state": null,
+        "raw": true,
+        "stadium": true
+      }
+    },
+    {
+      "w": 1366,
+      "n": "hidden photo packaged or absent in single-file fallback",
+      "ok": true,
+      "d": {
+        "text": "2026 가을야구미확인준플레이오프 5차전스파크스VS하운즈시리즈 하운즈 2승 · 스파크스 2승4차전 하운즈 3 : 1 스파크스9월 28일 · 하운즈 홈대진표",
+        "visible": true,
+        "photo": false,
+        "photoBox": 0,
+        "overflow": false,
+        "score": "VS",
+        "round": "준플레이오프 5차전",
+        "held": true,
+        "state": null,
+        "raw": true,
+        "stadium": true
+      }
+    },
+    {
+      "w": 1366,
+      "n": "hidden mobile width",
+      "ok": true,
+      "d": {
+        "text": "2026 가을야구미확인준플레이오프 5차전스파크스VS하운즈시리즈 하운즈 2승 · 스파크스 2승4차전 하운즈 3 : 1 스파크스9월 28일 · 하운즈 홈대진표",
+        "visible": true,
+        "photo": false,
+        "photoBox": 0,
+        "overflow": false,
+        "score": "VS",
+        "round": "준플레이오프 5차전",
+        "held": true,
+        "state": null,
+        "raw": true,
+        "stadium": true
+      }
+    },
+    {
+      "w": 1366,
+      "n": "hidden home first focus",
+      "ok": true,
+      "d": {
+        "visible": true,
+        "first": true,
+        "overflow": false,
+        "pageOverflow": false
+      }
+    },
+    {
+      "w": 1366,
+      "n": "hero G and main R unchanged",
+      "ok": true,
+      "d": true
+    },
+    {
+      "w": 1366,
+      "n": "disclosed result advances to public next round",
+      "ok": true,
+      "d": "플레이오프 1차전"
+    },
+    {
+      "w": 1366,
+      "n": "main bracket action opens actual bracket",
+      "ok": true
+    },
+    {
+      "w": 1366,
+      "n": "held regular last game cannot publish new postseason seeds/title",
+      "ok": true,
+      "d": {
+        "hidden": true,
+        "withheld": true,
+        "same": true
+      }
+    },
+    {
+      "w": 1366,
+      "n": "first-place tie not crowned, fifth-place tie preserves confirmed title, no-photo fallback",
+      "ok": true,
+      "d": {
+        "undecided": true,
+        "decided": true,
+        "fallback": true
+      }
+    },
+    {
+      "w": 1366,
+      "n": "short viewport keeps hero/list within app",
+      "ok": true,
+      "d": {
+        "overflow": false,
+        "list": 379,
+        "footer": 547.9375,
+        "limit": 600
+      }
+    },
+    {
+      "w": 1366,
+      "n": "failed individual photo stays compact/readable",
+      "ok": true,
+      "d": {
+        "height": 348,
+        "text": "2026 가을야구경기 예정준플레이오프 2차전스파크스VS하운즈시리즈 하운즈 1승 · 스파크스 0승1차전 스파크스 1 : 3 하운즈9월 29일 · 하운즈 홈대진표",
+        "visible": true
+      }
+    },
+    {
+      "w": 390,
+      "n": "no new photo requested at startup",
+      "ok": true,
+      "d": []
+    },
+    {
+      "w": 390,
+      "n": "regular inbox main visible",
+      "ok": true,
+      "d": {
+        "text": "2026 정규시즌 우승블레이즈, 축하합니다!가을야구에서 이어갈 도전을 기대합니다.2026 가을야구경기 예정와일드카드 결정전 1차전스파크스VS하운즈시리즈 하운즈 0승 · 스파크스 0승9월 29일 · 하운즈 홈대진표",
+        "visible": true,
+        "photo": true,
+        "photoBox": 112,
+        "overflow": false,
+        "score": "VS",
+        "round": "와일드카드 결정전 1차전",
+        "held": false,
+        "state": null,
+        "raw": false,
+        "stadium": true
+      }
+    },
+    {
+      "w": 390,
+      "n": "regular title/photo/congratulation/fall distinction",
+      "ok": true,
+      "d": {
+        "text": "2026 정규시즌 우승블레이즈, 축하합니다!가을야구에서 이어갈 도전을 기대합니다.2026 가을야구경기 예정와일드카드 결정전 1차전스파크스VS하운즈시리즈 하운즈 0승 · 스파크스 0승9월 29일 · 하운즈 홈대진표",
+        "visible": true,
+        "photo": true,
+        "photoBox": 112,
+        "overflow": false,
+        "score": "VS",
+        "round": "와일드카드 결정전 1차전",
+        "held": false,
+        "state": null,
+        "raw": false,
+        "stadium": true
+      }
+    },
+    {
+      "w": 390,
+      "n": "regular photo packaged or absent in single-file fallback",
+      "ok": true,
+      "d": {
+        "text": "2026 정규시즌 우승블레이즈, 축하합니다!가을야구에서 이어갈 도전을 기대합니다.2026 가을야구경기 예정와일드카드 결정전 1차전스파크스VS하운즈시리즈 하운즈 0승 · 스파크스 0승9월 29일 · 하운즈 홈대진표",
+        "visible": true,
+        "photo": true,
+        "photoBox": 112,
+        "overflow": false,
+        "score": "VS",
+        "round": "와일드카드 결정전 1차전",
+        "held": false,
+        "state": null,
+        "raw": false,
+        "stadium": true
+      }
+    },
+    {
+      "w": 390,
+      "n": "regular mobile width",
+      "ok": true,
+      "d": {
+        "text": "2026 정규시즌 우승블레이즈, 축하합니다!가을야구에서 이어갈 도전을 기대합니다.2026 가을야구경기 예정와일드카드 결정전 1차전스파크스VS하운즈시리즈 하운즈 0승 · 스파크스 0승9월 29일 · 하운즈 홈대진표",
+        "visible": true,
+        "photo": true,
+        "photoBox": 112,
+        "overflow": false,
+        "score": "VS",
+        "round": "와일드카드 결정전 1차전",
+        "held": false,
+        "state": null,
+        "raw": false,
+        "stadium": true
+      }
+    },
+    {
+      "w": 390,
+      "n": "regular home first focus",
+      "ok": true,
+      "d": {
+        "visible": true,
+        "first": true,
+        "overflow": false,
+        "pageOverflow": false
+      }
+    },
+    {
+      "w": 390,
+      "n": "other inbox main visible",
+      "ok": true,
+      "d": {
+        "text": "2026 가을야구경기 예정준플레이오프 2차전스파크스VS하운즈시리즈 하운즈 1승 · 스파크스 0승1차전 스파크스 1 : 3 하운즈9월 29일 · 하운즈 홈대진표",
+        "visible": true,
+        "photo": false,
+        "photoBox": 0,
+        "overflow": false,
+        "score": "VS",
+        "round": "준플레이오프 2차전",
+        "held": false,
+        "state": null,
+        "raw": false,
+        "stadium": true
+      }
+    },
+    {
+      "w": 390,
+      "n": "other photo packaged or absent in single-file fallback",
+      "ok": true,
+      "d": {
+        "text": "2026 가을야구경기 예정준플레이오프 2차전스파크스VS하운즈시리즈 하운즈 1승 · 스파크스 0승1차전 스파크스 1 : 3 하운즈9월 29일 · 하운즈 홈대진표",
+        "visible": true,
+        "photo": false,
+        "photoBox": 0,
+        "overflow": false,
+        "score": "VS",
+        "round": "준플레이오프 2차전",
+        "held": false,
+        "state": null,
+        "raw": false,
+        "stadium": true
+      }
+    },
+    {
+      "w": 390,
+      "n": "other mobile width",
+      "ok": true,
+      "d": {
+        "text": "2026 가을야구경기 예정준플레이오프 2차전스파크스VS하운즈시리즈 하운즈 1승 · 스파크스 0승1차전 스파크스 1 : 3 하운즈9월 29일 · 하운즈 홈대진표",
+        "visible": true,
+        "photo": false,
+        "photoBox": 0,
+        "overflow": false,
+        "score": "VS",
+        "round": "준플레이오프 2차전",
+        "held": false,
+        "state": null,
+        "raw": false,
+        "stadium": true
+      }
+    },
+    {
+      "w": 390,
+      "n": "other home first focus",
+      "ok": true,
+      "d": {
+        "visible": true,
+        "first": true,
+        "overflow": false,
+        "pageOverflow": false
+      }
+    },
+    {
+      "w": 390,
+      "n": "unemp inbox main visible",
+      "ok": true,
+      "d": {
+        "text": "2026 가을야구경기 예정준플레이오프 2차전스파크스VS하운즈시리즈 하운즈 1승 · 스파크스 0승1차전 스파크스 1 : 3 하운즈9월 29일 · 하운즈 홈대진표",
+        "visible": true,
+        "photo": false,
+        "photoBox": 0,
+        "overflow": false,
+        "score": "VS",
+        "round": "준플레이오프 2차전",
+        "held": false,
+        "state": null,
+        "raw": false,
+        "stadium": true
+      }
+    },
+    {
+      "w": 390,
+      "n": "unemp photo packaged or absent in single-file fallback",
+      "ok": true,
+      "d": {
+        "text": "2026 가을야구경기 예정준플레이오프 2차전스파크스VS하운즈시리즈 하운즈 1승 · 스파크스 0승1차전 스파크스 1 : 3 하운즈9월 29일 · 하운즈 홈대진표",
+        "visible": true,
+        "photo": false,
+        "photoBox": 0,
+        "overflow": false,
+        "score": "VS",
+        "round": "준플레이오프 2차전",
+        "held": false,
+        "state": null,
+        "raw": false,
+        "stadium": true
+      }
+    },
+    {
+      "w": 390,
+      "n": "unemp mobile width",
+      "ok": true,
+      "d": {
+        "text": "2026 가을야구경기 예정준플레이오프 2차전스파크스VS하운즈시리즈 하운즈 1승 · 스파크스 0승1차전 스파크스 1 : 3 하운즈9월 29일 · 하운즈 홈대진표",
+        "visible": true,
+        "photo": false,
+        "photoBox": 0,
+        "overflow": false,
+        "score": "VS",
+        "round": "준플레이오프 2차전",
+        "held": false,
+        "state": null,
+        "raw": false,
+        "stadium": true
+      }
+    },
+    {
+      "w": 390,
+      "n": "unemp home first focus",
+      "ok": true,
+      "d": {
+        "visible": true,
+        "first": true,
+        "overflow": false,
+        "pageOverflow": false
+      }
+    },
+    {
+      "w": 390,
+      "n": "hidden inbox main visible",
+      "ok": true,
+      "d": {
+        "text": "2026 가을야구미확인준플레이오프 5차전스파크스VS하운즈시리즈 하운즈 2승 · 스파크스 2승4차전 하운즈 3 : 1 스파크스9월 28일 · 하운즈 홈대진표",
+        "visible": true,
+        "photo": false,
+        "photoBox": 0,
+        "overflow": false,
+        "score": "VS",
+        "round": "준플레이오프 5차전",
+        "held": true,
+        "state": null,
+        "raw": true,
+        "stadium": true
+      }
+    },
+    {
+      "w": 390,
+      "n": "hidden clincher no score or next-round leak",
+      "ok": true,
+      "d": {
+        "text": "2026 가을야구미확인준플레이오프 5차전스파크스VS하운즈시리즈 하운즈 2승 · 스파크스 2승4차전 하운즈 3 : 1 스파크스9월 28일 · 하운즈 홈대진표",
+        "visible": true,
+        "photo": false,
+        "photoBox": 0,
+        "overflow": false,
+        "score": "VS",
+        "round": "준플레이오프 5차전",
+        "held": true,
+        "state": null,
+        "raw": true,
+        "stadium": true
+      }
+    },
+    {
+      "w": 390,
+      "n": "hidden photo packaged or absent in single-file fallback",
+      "ok": true,
+      "d": {
+        "text": "2026 가을야구미확인준플레이오프 5차전스파크스VS하운즈시리즈 하운즈 2승 · 스파크스 2승4차전 하운즈 3 : 1 스파크스9월 28일 · 하운즈 홈대진표",
+        "visible": true,
+        "photo": false,
+        "photoBox": 0,
+        "overflow": false,
+        "score": "VS",
+        "round": "준플레이오프 5차전",
+        "held": true,
+        "state": null,
+        "raw": true,
+        "stadium": true
+      }
+    },
+    {
+      "w": 390,
+      "n": "hidden mobile width",
+      "ok": true,
+      "d": {
+        "text": "2026 가을야구미확인준플레이오프 5차전스파크스VS하운즈시리즈 하운즈 2승 · 스파크스 2승4차전 하운즈 3 : 1 스파크스9월 28일 · 하운즈 홈대진표",
+        "visible": true,
+        "photo": false,
+        "photoBox": 0,
+        "overflow": false,
+        "score": "VS",
+        "round": "준플레이오프 5차전",
+        "held": true,
+        "state": null,
+        "raw": true,
+        "stadium": true
+      }
+    },
+    {
+      "w": 390,
+      "n": "hidden home first focus",
+      "ok": true,
+      "d": {
+        "visible": true,
+        "first": true,
+        "overflow": false,
+        "pageOverflow": false
+      }
+    },
+    {
+      "w": 390,
+      "n": "hero G and main R unchanged",
+      "ok": true,
+      "d": true
+    },
+    {
+      "w": 390,
+      "n": "disclosed result advances to public next round",
+      "ok": true,
+      "d": "플레이오프 1차전"
+    },
+    {
+      "w": 390,
+      "n": "main bracket action opens actual bracket",
+      "ok": true
+    },
+    {
+      "w": 390,
+      "n": "held regular last game cannot publish new postseason seeds/title",
+      "ok": true,
+      "d": {
+        "hidden": true,
+        "withheld": true,
+        "same": true
+      }
+    },
+    {
+      "w": 390,
+      "n": "first-place tie not crowned, fifth-place tie preserves confirmed title, no-photo fallback",
+      "ok": true,
+      "d": {
+        "undecided": true,
+        "decided": true,
+        "fallback": true
+      }
+    },
+    {
+      "w": 390,
+      "n": "short viewport keeps hero/list within app",
+      "ok": true,
+      "d": {
+        "overflow": false,
+        "list": 38,
+        "footer": 528.390625,
+        "limit": 609
+      }
+    },
+    {
+      "w": 390,
+      "n": "failed individual photo stays compact/readable",
+      "ok": true,
+      "d": {
+        "height": 234,
+        "text": "2026 가을야구경기 예정준플레이오프 2차전스파크스VS하운즈시리즈 하운즈 1승 · 스파크스 0승1차전 스파크스 1 : 3 하운즈9월 29일 · 하운즈 홈대진표",
+        "visible": true
+      }
+    },
+    {
+      "w": "all",
+      "n": "browser errors",
+      "ok": true,
+      "d": []
+    }
+  ],
+  "errors": []
+}
