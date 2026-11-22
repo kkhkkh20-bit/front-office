@@ -26,3 +26,9 @@ Updated: 2026-11-22. Integration branch: `codex/settings-cosmetic-batch-1122`, b
 
 Report: `docs/updates/2026-11-22-settings-cosmetic-batch/README.md`.
 Local evidence: `/workspace/work/settings-cosmetic-batch-1122/`.
+
+## Next overseas UI integration (local only)
+- Branch codex/overseas-ui-release-1122 starts from frozen367 head58ac; original347 ancestry preserved in11bf8ed0.
+- Own overseas menu/league-first default and estimated individualtools; restored original highknowledgehandedness/repertoire that347removed. Before-redregression and finalPC1440/phone390 ability/navigation+purity checks pass. Engine/core/modules unchanged.
+- Current startup/settings/save/FA helpers preserved byte-identically. Actualnewmenu/cards recorded in next in-gamepatchnote; existing367entry retained.
+- Existing packagedoverseascards1440/1024/390 andhub1280/390 passed withactualprocess exits0; no remoteactions. Root owns current-main sync, relatedCI anddeployment. Report docs/updates/2026-11-22-overseas-ui-release/README.md.
