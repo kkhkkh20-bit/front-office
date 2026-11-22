@@ -94,10 +94,47 @@ function titleYears(tid,k){ return (G.history||[]).filter(h=>k==='first'?h.order
 function titleRun(ys,y){ let n=1; for(let k=y-1;ys.includes(k);k--)n++; return n; } /* 올해를 포함한 연속 횟수 */
 function titleSince(){ return (G.history||[]).length?G.history[0].y:G.year; }
 function titleDrought(tid){ const ys=titleYears(tid,'champ'), last=ys.length?ys[ys.length-1]:null; return last==null?`${titleSince()}년 기록 이후 아직 우승이 없습니다`:`마지막 우승은 ${last}년, ${G.year-last}시즌째 무관입니다`; }
+/* Qualitative regular-season celebrations. Optional state survives a rebuilt postseason object; no grants or gameplay bonuses. */
+function regularTitleHidden(){
+  if(G.res||G.live)return true;
+  const H=G.castHold;if(!H)return false;
+  const g=H.gid!=null?(G.games||[]).find(g=>g.gid===H.gid):(G.games||[])[H.g];
+  return !!(g&&Number.isInteger(H.k)&&H.k>=0&&H.k<(g.pbp||[]).length);
+}
+function regularTitleState(article){
+  const P=G.ps;if(WORLD_BUILD||G._away||!P||!P.seedNews||P.done||P.round==='tb'||P.cur?.round==='tb'||(P.tbq||[]).length||!P.order?.length)return null;
+  const tid=P.order[0].tid,y=P.y??G.year;if(!team(tid)||P.seeds?.[0]!==tid||!Number.isInteger(y))return null;
+  const prev=[G.sea?.regularTitle,P.regularTitle].find(r=>r&&r.v===1&&r.tid===tid&&r.y===y);
+  const r=prev||{v:1,tid,y,d:G.day,nick:tnick(tid)};if(article?.id)r.article=article.id;
+  if(G.sea)G.sea.regularTitle=r;P.regularTitle=r;return r;
+}
+function regularTitleDaily(article){
+  const r=regularTitleState(article);if(!r||regularTitleHidden())return;
+  const own=r.tid===G.user&&!G.unemp;if(r.noted&&(!own||r.interview))return;
+  if(r.noted&&G.iv&&!G.iv.done&&G.iv.exp>=G.day)return;
+  return psPrepareRun('regular-title:'+r.y+':'+r.tid,()=>{
+    const t=team(r.tid),own=r.tid===G.user&&!G.unemp;
+    const quote=t.owner==='profit'?'긴 시즌을 잘 치렀습니다. 선수들 몸 상태부터 챙기고 한국시리즈를 준비합시다.':t.owner==='pr'?'팬들에게 기쁜 가을을 선물했습니다. 한국시리즈에서도 좋은 야구를 보여 주세요.':'정규시즌 1위를 축하합니다. 한국시리즈에서도 끝까지 집중해 주세요.';
+    if(!r.noted){
+      if(!r.wire){wire('구단',`${tshort(r.tid)} 구단주, 정규시즌 1위 축하 "${quote}"`,{tid:r.tid});r.wire=true;}
+      if(own&&!r.owner){mail(t.indie?'구단 운영진':'구단주실',`${r.y} 정규시즌 1위, 축하합니다`,quote,{kind:'구단주',imp:true,acts:[{l:'가을야구 일정',a:'go',v:'league:score'},{l:'선수단 점검',a:'go',v:'roster:glance'}]});r.owner=true;}
+      if(own&&!r.fans){
+        const n=[...(G.news||[]),...(G._nh||[])].find(n=>n.id===r.article)||{id:'regular:'+r.y+':'+r.tid,d:r.d,k:'경기',tid:r.tid,t:`${tshort(r.tid)}, ${r.y} 정규시즌 1위 확정`,b:'한국시리즈에 직행합니다.'};
+        const comments=newsComments(n).slice(0,3).map(fpCm).join('\n');
+        mail('홍보팀',`[팬 반응] ${r.y} 정규시즌 1위 확정`,`팬들이 긴 시즌을 치른 선수단과 구단에 축하를 보내고 있습니다. “한국시리즈도 잘 부탁드립니다.”\n\n${comments}`,{kind:'언론',acts:[{l:'기사 보기',a:'go',v:'club:news'},{l:'팬 게시판',a:'go',v:'club:fans'}]});r.fans=true;
+      }
+      r.noted=true;
+    }
+    if(!own||r.interview)return;
+    ivRequest('ps_prepare',{y:r.y,tid:r.tid});
+    if(G.iv?.k==='ps_prepare'&&G.iv.d?.y===r.y&&G.iv.d?.tid===r.tid)r.interview=G.iv.id;
+  });
+}
 /* 정규시즌 순위가 확정돼 와일드카드 결정전 일정이 잡힐 때: 정규시즌 1위, 우리 구단 가을야구 진출·탈락 */
-function psSeedNews(){ const P=G.ps; if(!P||P.seedNews)return; P.seedNews=1; const y=G.year, top=P.order[0], first=top.tid;
+function psSeedNews(){ const P=G.ps; if(!P||P.round==='tb'||P.cur?.round==='tb'||(P.tbq||[]).length||!P.order?.length)return; if(P.seedNews){regularTitleDaily();return;} P.seedNews=1; const y=P.y??G.year, top=P.order[0], first=top.tid;
   const fy=titleYears(first,'first'), run=titleRun(fy,y);
-  news('경기',`${tshort(first)}, ${y} 정규시즌 1위 확정`,`${tname(first)}이(가) ${top.w}승 ${top.l}패${top.t?` ${top.t}무`:''}로 정규시즌 1위를 차지해 한국시리즈에 직행합니다. ${run>=2?`${run}년 연속 정규시즌 1위입니다.`:fy.length?`이 리그 기록으로 ${fy.length+1}번째 정규시즌 1위(직전 ${fy[fy.length-1]}년)입니다.`:`${titleSince()}년 기록 이후 첫 정규시즌 1위입니다.`}`,first===G.user&&!G.unemp?3:0,{tid:first});
+  const regularArticle=news('경기',`${tshort(first)}, ${y} 정규시즌 1위 확정`,`${tname(first)}이(가) ${top.w}승 ${top.l}패${top.t?` ${top.t}무`:''}로 정규시즌 1위를 차지해 한국시리즈에 직행합니다. ${run>=2?`${run}년 연속 정규시즌 1위입니다.`:fy.length?`이 리그 기록으로 ${fy.length+1}번째 정규시즌 1위(직전 ${fy[fy.length-1]}년)입니다.`:`${titleSince()}년 기록 이후 첫 정규시즌 1위입니다.`}`,first===G.user&&!G.unemp?3:0,{tid:first});
+  try{regularTitleDaily(regularArticle);}catch(e){console.error(e);} /* New optional reactions cannot stop existing qualification/elimination articles. */
   if(G.unemp)return; const rk=P.order.findIndex(o=>o.tid===G.user)+1, me=P.order[rk-1], nm=tshort(G.user); if(!rk||first===G.user)return;
   const py=titleYears(G.user,'ps'), pr=titleRun(py,y), lastPs=py.length?py[py.length-1]:null;
   if(rk<=5)news('경기',`${nm}, 정규시즌 ${rk}위로 가을야구 진출 확정`,`${tname(G.user)}이(가) ${me.w}승 ${me.l}패로 ${rk}위에 올라 ${rk===2?'플레이오프':rk===3?'준플레이오프':'와일드카드 결정전'}부터 포스트시즌을 치릅니다. ${pr>=2?`${pr}년 연속 가을야구입니다.`:lastPs!=null?`${y-lastPs}년 만의 가을야구입니다.`:`${titleSince()}년 기록 이후 첫 가을야구입니다.`}`,2,{fanW:2});

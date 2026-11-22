@@ -241,3 +241,38 @@ R2 바인딩 `SAVES`가 없으면 클라우드 저장 API만 `503 not_configured
 - 올리기는 플레이어당 분당 6번·하루 200번, 받기는 분당 30번, 기기 연결 코드·복구 코드 입력은 IP당 시간당 10번. 넘으면 429.
 - R2 무료: 저장 10GB, 쓰기(Class A) 월 100만 회, 읽기 월 1,000만 회. 하루 활성 1,000명까지는 무료 범위로 봅니다(설계 문서 2절). 사용량은 대시보드 **R2 → fronttime-saves → Metrics**.
 - 플레이어가 래더의 **서버 기록 지우기**(`DELETE /api/v1/player`)를 하거나 관리자가 플레이어를 지우면 그 플레이어의 R2 본문과 클라우드 표 줄도 함께 지웁니다.
+
+## 8. Google 웹 로그인 (GIS ID 토큰)
+
+Google Play Games(`gpgs`)와 별개의 웹 로그인입니다. 로그인은 선택 사항이며, 게스트의 로컬 저장 형식은 바뀌지 않습니다. 기존 `players`·`devices`·`identities`와 클라우드 저장(D1/R2)을 사용합니다. 현재 화면·서버는 로컬 모의 검사 단계이며, 실제 Google 클라이언트 ID는 아직 없어 운영 로그인은 연결하지 않았습니다.
+
+### 설정
+
+1. [Google Cloud Console](https://console.cloud.google.com/)에서 프로젝트를 만들거나 고릅니다. 메뉴에서 **Google Auth Platform**을 열고, 처음이면 **시작하기(Get started)**를 누릅니다.
+2. **Branding(브랜딩)**에 앱 이름 `프런트야구`, 사용자 지원 이메일, 개발자 연락처를 입력합니다. 개인정보처리방침 주소도 실제 공개 주소를 사용합니다.
+3. **Audience(대상)**는 일반 Google 계정도 쓸 수 있는 **External(외부)**로 설정합니다. 테스트 상태에서는 먼저 사용할 Google 계정을 테스트 사용자에 추가합니다. 전체 공개 때는 게시 상태를 다시 확인합니다.
+4. **Clients(클라이언트) → Create client(클라이언트 만들기)**에서 **Web application(웹 애플리케이션)**을 선택합니다.
+5. **Authorized JavaScript origins(승인된 JavaScript 원본)**에 `https://fronttime.kkhkkh-20.workers.dev`를 넣습니다. 경로·끝 슬래시는 붙이지 않습니다. 이 구현은 GIS JavaScript callback 방식이므로 **Authorized redirect URIs는 비워 둡니다. Client secret도 필요하지 않습니다.**
+6. 생성된 **공개 Client ID**(`…apps.googleusercontent.com`)만 복사해 전달합니다. 받은 뒤 Worker의 설정 → Variables and Secrets에서 이름 **`GOOGLE_CLIENT_ID`**, 유형 **Secret**으로 연결하면 자동 배포 뒤에도 유지됩니다. CLI를 쓰면 저장소에서 `npx --yes wrangler@4 secret put GOOGLE_CLIENT_ID`를 실행하고 공개 ID를 입력합니다. 보존을 위한 저장 방식일 뿐 이 값은 공개 ID이며, **Google Client secret을 넣는 것이 아닙니다.** 프런트는 서버의 공개 메타데이터로 이 ID를 받습니다. 저장소에는 실제 값을 넣지 않습니다. 값이 없으면 로그인은 준비 중으로 표시되고 게스트 플레이는 계속됩니다.
+7. D1 `DB`·R2 `SAVES`는 기존 설정을 사용합니다. `migrations/0007_google_login.sql`은 Google 요청 때 자동 생성되는 표와 같고, 기존 관리자 migrate로 미리 적용해도 안전합니다. 계정·저장을 합치지 않습니다.
+
+GitHub Pages에서도 실제로 로그인을 지원할 때만 `https://kkhkkh20-bit.github.io` 출처를 추가합니다(`frontga4/` 같은 경로 제외). 그때는 프런트 API 주소와 서버의 `V1_ORIGINS`/CORS도 별도로 확인해야 합니다. 출처를 추가하는 것만으로 Pages의 API가 연결되지는 않습니다.
+
+**남은 작업:** 실제 공개 Client ID를 전달받은 뒤 Worker 변수 연결과 두 브라우저의 실제 로그인·저장 선택 검증을 진행합니다. 현재 이 작업은 미실행입니다.
+
+### 프런트엔드 연결 계약
+
+- `GET /api/v1/auth/google`: `{ok:true,enabled:false}` 또는 `{ok:true,enabled:true,client_id}`. 비밀값·계정 정보는 반환하지 않습니다.
+- 먼저 기존 익명 플레이어/기기 토큰을 확보합니다. `POST /api/v1/auth/google/nonce`에 그 bearer를 보내면 `{ok:true,nonce,expiresAt}`가 옵니다(5분, 기기별 최신 한 건).
+- 공식 GIS 스크립트의 `google.accounts.id.initialize`에 `client_id`, 서버의 `nonce`, JavaScript `callback`을 설정합니다. 사용자가 누르는 Google 버튼을 사용하고 자동 계정 선택은 켜지 않습니다.
+- callback의 `credential`만 `POST /api/v1/auth/google/login` JSON에 넣고 **nonce를 만든 것과 같은 bearer**를 보냅니다. 응답은 `{ok:true,player,token,linked:true,switched}`입니다. 토큰은 URL·로그에 넣지 않습니다. 실패/취소 시 기존 토큰과 로컬 저장을 그대로 둡니다.
+- 처음 연결하는 Google 계정은 현재 플레이어에 연결됩니다. 이미 연결된 Google 계정이면 그 소유자의 새 기기 토큰을 줍니다. 서로 다른 플레이어의 저장·래더 기록은 합치지 않습니다. 이미 Google 계정이 연결된 플레이어에 두 번째 새 Google 계정을 추가하려 하면 `409 linked_other`입니다.
+- 계정이 바뀌면 진행 중인 이전 계정의 요청·응답과 래더 전송 대기열을 격리해야 합니다. 로컬 저장을 자동으로 새 계정에 올리거나 서버 저장으로 교체하지 않고, 사용자가 어느 저장을 사용할지 고르게 합니다. 이 처리는 API 사용 전에 프런트엔드에서 함께 구현·검증해야 합니다.
+
+서버는 Google 고정 JWKS 주소의 RS256 서명과 `iss`, 정확한 `aud`/`azp`, 만료·발행 시각, `sub`, nonce를 확인합니다. nonce는 현재 플레이어·기기 토큰에 묶여 원자적으로 한 번만 소비됩니다. nonce 해시만 저장하고 Google ID/access/refresh 토큰이나 이메일은 저장하지 않습니다. 계정 식별자는 이메일이 아닌 `sub`입니다. GIS의 직접 form POST/쿠키 인증은 받지 않고, 허용 출처의 JavaScript callback에서 bearer를 붙인 JSON 요청만 받는 방식입니다.
+
+### 점검과 운영 확인
+
+`node --test tools/test/google-login.test.cjs tools/test/server-v1.test.cjs tools/test/server-harden.test.cjs tools/test/cloud-save.test.cjs`는 실제 Worker 라우터와 가짜 D1에서 로컬 서명 JWT/JWKS를 사용합니다. 잘못된 증명·nonce 재사용·동시 연결·예전 스키마·기존 저장 보존·기능 꺼짐을 검사합니다. 이 결과는 운영 Google 로그인 검증과 다릅니다. 실제 설정 뒤에는 두 브라우저에서 최초 로그인/재로그인, 팝업 취소, 게스트 저장 보존, 서버 저장 선택, 기기 해제와 복구까지 확인해야 합니다.
+
+공식 근거(2026-11-21 확인): [GIS 설정·클라이언트 생성](https://developers.google.com/identity/gsi/web/guides/get-google-api-clientid), [서버 ID 토큰 검증](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token), [GIS JavaScript API와 nonce](https://developers.google.com/identity/gsi/web/reference/js-reference#nonce). Google 문서는 검증 라이브러리 사용을 권장합니다. 현재 Worker는 외부 패키지 없이 Web Crypto로 고정 RS256/JWKS 검증을 구현하므로, 알고리즘·claims·key 회전·응답 크기 제한의 회귀 검사를 유지합니다.
