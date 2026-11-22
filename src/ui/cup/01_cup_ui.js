@@ -103,7 +103,7 @@ const CUP_HOF_BTN='<button class="fb-button" data-a="tsGo" data-v="cuphof"><b>�
 function cupEventOn(){ cupTitleProbe(); return CUP_T.on; }
 /* 처음 화면 전용 조용한 확인: 화면 전체를 다시 그리지 않는다(시작 배경·로고 디코딩을 끊지 않게, check-startup). 대회 중이면 메뉴에 단추만 끼워 넣는다 */
 function cupTitleProbe(){ if(CUP_T.st)return; CUP_T.st='wait'; if(typeof xfAvail==='function'&&!xfAvail()){ CUP_T.st='off'; return; }
-  Promise.all([cupApi(''),cupApi('/pub').catch(()=>null)]).then(([a,b])=>{ if(a&&a.r.ok&&a.j&&a.j.cup)CUP.cfg=a.j.cup; if(b&&b.r.ok&&b.j&&b.j.v)CUP.pub=b.j; const s=cupStage(); CUP_T.on=!!(a&&a.r.ok&&a.j&&a.j.cup)&&s>=1&&s<=3; CUP_T.st=CUP_T.on?'on':'none';
+  Promise.all([cupApi(''),cupApi('/pub').catch(()=>null)]).then(([a,b])=>{ if(a&&a.r.ok&&a.j&&a.j.cup)CUP.cfg=a.j.cup; if(b&&b.r.ok&&b.j&&b.j.v)CUP.pub=b.j; const s=cupStage(); const dl=cupDl(CUP.cfg&&CUP.cfg.deadline); CUP_T.on=!!(a&&a.r.ok&&a.j&&a.j.cup)&&(s===1||s===3||(s===2&&!!dl&&Date.now()-dl<7*864e5)); /* 마감 뒤엔 마감일 7일 안에만(결과 공개 대기). 마감일 없이 닫힌 옛 설정은 진행 중이 아니다(구단주 11-22: 대회 없는데 명예의 전당이 뜸) */ CUP_T.st=CUP_T.on?'on':'none';
     if(CUP_T.on){ const nav=document.querySelector('.fb-menu'); if(nav&&!nav.querySelector('[data-v="cuphof"]')){ const set=nav.querySelector('[data-v="settings"]'); if(set)set.insertAdjacentHTML('beforebegin',CUP_HOF_BTN); } } },()=>{ CUP_T.st='off'; }); }
 function cupEntsLoad(){ if(CUP.entsSt||!xfAvail()||cupStage()!==1)return; CUP.entsSt='loading'; cupApi('/entries').then(({r,j})=>{ CUP.ents=r.ok&&j&&Array.isArray(j.entries)?j:null; },()=>{}).finally(()=>{ CUP.entsSt='ok'; try{ render(); }catch(e){} }); }
 function cupStatusHtml(){ const c=CUP.cfg; if(!c)return ''; const k=cupStage(), P=CUP.pub&&CUP.pub.id===c.id?CUP.pub:null, dl=cupDl(c.deadline), left=dl-Date.now();
