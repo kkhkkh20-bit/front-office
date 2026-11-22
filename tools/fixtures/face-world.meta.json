@@ -1,0 +1,230 @@
+{
+  "sourceCommit": "f3a8025c405fa85e1efc29927aaff0ff2328e2dc",
+  "sourceHtmlSha256": "81c7651b28ddc8d46a1e3b76a9a4001877a3719bd8737ecf692f7d2f98b46120",
+  "sourceEngineSha256": "8c6d382232373bf41bfc3d810c8fc2525eaf453386b2abe97b88c8a4d963a761",
+  "seed": 20261117,
+  "bootRandomCalls": 60,
+  "inputSha256": "68c108f1af7a49ec1e63ff08bd7e52f8f63b9d287c81e3e3a0c9165786522309",
+  "expectedFixtureSha256": "d52ffd7b6f4c402d9d558ff7d78356d2add9a0a8c3953dfea6dcb084bb8c8723",
+  "people": 344,
+  "provenance": "Captured after the historical checker newGame(6), fdStart(), fdAdvance(false), automatic founding picks and tutorial setup, before constructing the ordered face subject list. Historical page exactly reproduced all 344 expected rows and the complete assignment-map string; existing expected fixture was not rewritten.",
+  "approvedTransitions": [
+    {
+      "index": 172,
+      "id": 653,
+      "from": [
+        "fa-d",
+        "svg",
+        "-"
+      ],
+      "to": [
+        "fa-d",
+        [
+          "am",
+          "univ",
+          26
+        ],
+        "bust"
+      ],
+      "sourceCommit": "c5fb3403"
+    },
+    {
+      "index": 173,
+      "id": 654,
+      "from": [
+        "fa-d",
+        "svg",
+        "-"
+      ],
+      "to": [
+        "fa-d",
+        [
+          "am",
+          "univ",
+          1
+        ],
+        "bust"
+      ],
+      "sourceCommit": "c5fb3403"
+    },
+    {
+      "index": 174,
+      "id": 655,
+      "from": [
+        "fa-d",
+        "svg",
+        "-"
+      ],
+      "to": [
+        "fa-d",
+        [
+          "am",
+          "univ",
+          109
+        ],
+        "bust"
+      ],
+      "sourceCommit": "c5fb3403"
+    },
+    {
+      "index": 175,
+      "id": 656,
+      "from": [
+        "fa-d",
+        "svg",
+        "-"
+      ],
+      "to": [
+        "fa-d",
+        [
+          "am",
+          "univ",
+          53
+        ],
+        "bust"
+      ],
+      "sourceCommit": "c5fb3403"
+    },
+    {
+      "index": 176,
+      "id": 657,
+      "from": [
+        "fa-d",
+        "svg",
+        "-"
+      ],
+      "to": [
+        "fa-d",
+        [
+          "am",
+          "univ",
+          10
+        ],
+        "bust"
+      ],
+      "sourceCommit": "c5fb3403"
+    },
+    {
+      "index": 177,
+      "id": 658,
+      "from": [
+        "fa-d",
+        "svg",
+        "-"
+      ],
+      "to": [
+        "fa-d",
+        [
+          "am",
+          "univ",
+          81
+        ],
+        "bust"
+      ],
+      "sourceCommit": "c5fb3403"
+    },
+    {
+      "index": 178,
+      "id": 659,
+      "from": [
+        "fa-d",
+        "svg",
+        "-"
+      ],
+      "to": [
+        "fa-d",
+        [
+          "am",
+          "univ",
+          77
+        ],
+        "bust"
+      ],
+      "sourceCommit": "c5fb3403"
+    },
+    {
+      "index": 179,
+      "id": 660,
+      "from": [
+        "fa-d",
+        "svg",
+        "-"
+      ],
+      "to": [
+        "fa-d",
+        [
+          "am",
+          "univ",
+          86
+        ],
+        "bust"
+      ],
+      "sourceCommit": "c5fb3403"
+    }
+  ],
+  "historicalUiOnlyAssignments": [
+    {
+      "id": 2,
+      "cell": 151,
+      "reverseKey": "0:151"
+    },
+    {
+      "id": 5,
+      "cell": 355,
+      "reverseKey": "8:355"
+    },
+    {
+      "id": 26,
+      "cell": 312,
+      "reverseKey": "6:312"
+    },
+    {
+      "id": 179,
+      "cell": 325,
+      "reverseKey": "1:325"
+    },
+    {
+      "id": 185,
+      "cell": 341,
+      "reverseKey": "4:341"
+    },
+    {
+      "id": 276,
+      "cell": 154,
+      "reverseKey": "0:154"
+    },
+    {
+      "id": 363,
+      "cell": 26,
+      "reverseKey": "7:26"
+    },
+    {
+      "id": 392,
+      "cell": 158,
+      "reverseKey": "6:158"
+    },
+    {
+      "id": 401,
+      "cell": 47,
+      "reverseKey": "9:47"
+    },
+    {
+      "id": 465,
+      "cell": 95,
+      "reverseKey": "4:95"
+    },
+    {
+      "id": 468,
+      "cell": 353,
+      "reverseKey": "4:353"
+    },
+    {
+      "id": 517,
+      "cell": 1,
+      "reverseKey": "5:1"
+    }
+  ],
+  "controlledMapsSha256": "ff3e39d5077e0ef42be93213df1d42987f8e343c1514de2a359351dd0fa4e04a",
+  "amDeliveryReferenceCommit": "c5fb3403053c5f328ce067d88dddf181328b60b3",
+  "amDeliveryReferenceHtmlSha256": "479d06d30617a81b217fa9fc3ca23c3568223d5fe0b9d40da7e81b39f9a4b6f0"
+}
