@@ -12,7 +12,7 @@ Home and league standings use the existing `strkPill`/`streakOf` helpers to disp
 
 Module order loads the interview engine before daily execution, and league helpers before home/league UI. No loader/core/module manifest or save schema change is made. A missing old-save counter falls back to zero. No main `R()` call is added or removed. Because an engine path changes, this is treated as high-risk despite the small presentation change.
 
-The original PR carried unrelated legacy trade/scouting/community/gameplay/offer fixture adjustments. Current main versions of those five files are deliberately preserved; root owns any independently necessary shared harness repair. They are not imported merely to obtain green checks.
+The original PR carried unrelated legacy trade/scouting/community/gameplay/offer fixture adjustments. Those five files were kept at current-main versions during the original feature merge. Later, root-approved shared test-only commit `4319290ec23370492745434b532d27526127aba1` was normally merged through `c174599e`; it supplies independently reviewed fixture prerequisites without production/index changes. No result for root's still-running shared gameplay checks is inferred here.
 
 ## Independent regression
 
@@ -26,12 +26,14 @@ The boundary script is included in the original feature's related workflow; the 
 
 ## Current receipts
 
-Fresh-main builds (both HTML and engine), static analysis (9,115 declarations), 154 unit tests and PC1366/phone390 browser streak checks passed. Browser coverage includes both teams' 13-game runs, home/default standings, hidden results, stored article numbers, away/postseason distinction, zero-tone effects, old-season/no-game/draw displays and layout containment.
+Fresh-main builds (both HTML and engine), static analysis (9,115 declarations), 154/154 unit tests and final PC1366/phone390 browser streak checks passed (23 assertions including actual rendering RNG checks). Browser coverage includes both teams' 13-game runs, home/default standings, hidden results, stored article numbers, away/postseason distinction, zero-tone effects, old-season/no-game/draw displays and layout containment.
 
-Independent boundary checks passed 12 scenarios, including exact baseline RNG/non-news state equality for the doubleheader. The final browser run additionally proves zero actual main RNG calls during home, standings and hidden-result rendering (rather than comparing the RNG function text). Dedicated streak rules passed 2/2, migration passed 4/4, and the four existing caller-related rule groups passed 5 tests. The strict three-season run (`STRICT=1 SEED=19 TEAM=6 node tools/check-sim.js 2029`) is still running. Pending runs are not counted as passed.
+Independent boundary checks passed 12 scenarios, including exact baseline RNG/non-news state equality for the doubleheader. The final browser run additionally proves zero actual main RNG calls during home, standings and hidden-result rendering (rather than comparing the RNG function text). Dedicated streak rules passed 2/2, migration passed 4/4, and the four existing caller-related rule groups passed 5 tests. The one strict three-season run (`STRICT=1 SEED=19 TEAM=6 node tools/check-sim.js 2029`) completed with actual process exit 0 through 2029-01-01 in 1,297 seconds. There was no hidden-error or invariant-failure output. Engine and index hashes remained unchanged before and after the run.
 
 Frozen artifacts: engine SHA256 `b266ec405cec7feabb2d979dcd9f63c5154b70d7a2640278e60a236ec0405496`; index SHA256 `b9176c01d412c599edb20b6635a0c8248e00c4c48f2dddf71e2b8184eb0bd89e`. Engine changes are restricted to the one interview source file; core and modules are unchanged.
 
 Local evidence: `/workspace/work/streak-standalone-1122/` (`before-*`, `after-*`, `boundaries-before.log`, `boundaries-shared-world.log`, builds/static/units, migration, related rules and strict3season logs).
 
 Full/QUICK `tools/check.sh` and final GitHub CI have not been run by this task. They are not waived. Root review, shared-fixture synchronization if required, final per-PR CI and deployment verification remain gates. The original PR's historical common CI failed sensitivity thresholds; that historical failure is not relabeled as success or waived here.
+
+The pending in-game note still has its original 11/22 draft date. Root was notified that publication now falls on 11/23 KST and must set the actual release date before publication; this child did not change frozen production bytes without that coordination.
