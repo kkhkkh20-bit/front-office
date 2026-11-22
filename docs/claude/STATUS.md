@@ -1,26 +1,21 @@
 # Status (overwrite each session end; keep short)
 
-Updated: 2026-11-21. This worktree only: codex/management-ui-reference-1121, base main ada3fc9f. No merge/deploy approval for this batch. Owner wants comparison first and no added prose.
+Updated: 2026-11-22. Live: 6199b69 (#338). Merged 11-21: #315-#345 (batches #327, #341, #352) + #342, #344, #338.
 
-## Current follow-up: button alignment
-- Owner requested consistent centered action labels. Confirmed only mobile contract Close is flex-start in audited screens; reproduced 63.3px horizontal offset.
-- Minimal CSS fix in contracts/10_fa_and_patches.css; existing UI test now measures every visible contract action label center, including disabled buttons.
-- New follow-up checks/logs: /workspace/work/button-align-1121. Required rules rerun passed 4/4 with CHECK_EXIT=0; current QUICK remains in progress. Do not claim previous head checks cover the new head.
-- Keep #343 draft, no merge/deploy; final approval still required.
+## Open / next
+- Owner chose: manager requests (감독 요청) must NOT be delegatable to the secretary (option 2). #338 merged the "reason text" version only; follow-up PR needed: remove 'mgr' from AUTO_AREAS, idempotent migration turning old delegation off, note in 업무 권한, update tests.
+- Roadmap (owner order): lag → errors → refactor → 3D. Lag stage 2 done (#317). Next: error sweep (flaky list below).
 
-## Management UI reference batch
-- Official OOTP/Mogul written docs checked; no direct gameplay claim.
-- UI only: ngtClose label becomes Close; PC calendar labels hidden completed games; PC medical reuses common practical-recovery rows. Engine byte-identical to base main; no RNG/save/rules changes.
-- Draft PR #343: https://github.com/kkhkkh20-bit/front-office/pull/343; pushed HEAD 3a43e473776433cce53cd56a7aa9b41f8019262f. Actions run 44896578860 queued; no success claim.
-- Report and actual screenshots: docs/updates/2026-11-21-management-ui-reference/README.md and preview.html.
-- Passed: before/after reproduction, medical 6/6, actual PC/mobile UI, existing calendar and contract UI regression, both builds, static, independent source review.
-- Migration 11-09b passed 4/4 (CHECK_EXIT=0); QUICK running; do not claim success without final CHECK_EXIT=0. Full/independent long-season test unrun. GitHub checks required before approval.
-- Do not commit tools/node_modules symlink. Do not skip/weaken tests or merge known failures under old guide exceptions; owner safety rules prevail.
+## Merge rule (owner 11-21, CLAUDE.md edit was blocked; follow this)
+- Each PR needs its own CI: rules 16/16 + only known browser fails. Check browser logs for `FAIL |AssertionError|Error:` AND `문제 N건` lines.
+- Batch PRs of already-passed PRs: merge after local check-static, ONLY="11-09b", ONLY filters for conflicted files; don't wait for batch CI. A PR that never got CI needs CI first.
+- Union merges drop patch-note `]},` closers and can duplicate a function edited on both sides: check each conflicted function by hand.
 
-## Separate branches on hold (do not mix)
-- #326 codex/ingame-stadium-1121 frozen approved HEAD 7eee4e181f71a4b96e4087788bd1e0b8a722fc4f. Draft; CI browser-and-sim failed, local QUICK/full not confirmed. Automation paused; no bypass/merge.
-- #336 codex/broadcast-polish-1121 c655ddbaa1fea91335a0b503eee2ffbe0b07ac87: compact broadcast cards / bounded pitch projection; draft, checks pending, no deploy.
-- #337 codex/broadcast-motion-sound-1121 611dd3b4f3e4f609b2dc2f58feb3e721ff68b199: sound only, draft. Swing auto-return rejected and fully reverted; preserve old batting pose. QUICK/GitHub pending. Do not reintroduce motion without actual continuous broadcast reference.
-- #328 broad mobile/training UI rejected by owner as too much text. No merge/deploy/reuse.
+## Known flaky/browser failures (not blockers)
+trade listing "same-player normal/listed/urgent"; scouting #77; cafe-1119 button height; check-feedback-operations 96≠92; check-contract-input; calendar "Space로 중단"; check-sens "능력치 반영 점검: 문제 3건" (every run); check-gameplay in-game `assert.ok(fit)`; offer review "공정한 실제 제안 생성" (random world); check-touch (tablet-portrait restore, small-landscape); check-cast-face-redraw 390 (timing); community-rules; check-save-store-682 & check-cloud-save-ui fail on main (not in check.sh).
 
-Owner final approval required before merge/deploy. Do not send others messages or merge unrelated work.
+## Cafe replies ready to post (all deployed)
+FC서울 (aging, upset final rank, posting-return pay/retire) · 야구화이팅 (2nd-draft comp player ×2; delegation: say 감독 요청 will be direct-only next update) · 고기고 · beeseo · 뚜땅 · 랄프111112 · 리아네트 · 세쪽이 · 질수없뜸 (draft order + 대졸) · 전자포 (Asia→foreign slot) · 마스터쉐프 (save slots: lost bodies not recoverable).
+
+## Notes
+- `git fetch origin` (all refs) is slow; fetch branches by name. Worktrees need `tools/node_modules` symlink for build.
