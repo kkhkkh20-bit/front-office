@@ -3,6 +3,7 @@
  사용: node tools/check-logic.js   (dist/engine.js 필요: bash build.sh). 일부만: ONLY=감사 node tools/check-logic.js
  주의: 시나리오는 큰 백틱 문자열 안에 있다. 안쪽에서 백틱을 쓰지 말고, 정규식의 \[ 같은 역슬래시는 두 번 써야 한다(한 번이면 사라져 엉뚱한 정규식이 된다). 가능하면 includes·startsWith를 쓴다. */
 const fs=require('fs'), path=require('path');
+globalThis.__contactCoach1122Ui=()=>require('./lib/contact-coach-1122-ui.cjs')(path.join(__dirname,'..'));
 globalThis.__promotion1021Ui=()=>{const s=fs.readFileSync(path.join(__dirname,'..','src/ui/uladder/04_uladder_series_ui.js'),'utf8');return 'const esc=x=>String(x??""),ulKind=t=>t.kind,ulPct=n=>n.toFixed(3),ulSg=n=>String(n);\n'+s.slice(s.indexOf('function ulL5Html('),s.indexOf('/* ---- 일정·결과'))+'\n;({ulStandXHtml})';};
 
 globalThis.__src1122c=rel=>fs.readFileSync(path.join(__dirname,'..',rel),'utf8');
@@ -11196,6 +11197,46 @@ T('[수비 기록 11-22] 경기마다 아웃 하나에 PO 하나, 수비 이닝�
 T('[수비 기록 11-22] 정규시즌 1군 경기는 포지션별 수비 기록(경기·아웃·PO·A·E)을 시즌 줄에 쌓고, 여러 구단 줄은 합쳐 보이며, 새 게임 세계에는 기록하지 않는다 [수비기록]',()=>{fresh();const L=Object.values(G.players).filter(p=>p.team!=null&&(p.hist||[]).some(h=>h.fd));ok(L.length===0,'새 게임 세계(지난 시즌)에 수비 기록이 생김 '+L.length);simTo(()=>period()==='season'&&G.day>=G.cal.open+5);const n=Object.values(G.players).filter(p=>p.team===G.user&&(p.hist||[]).some(h=>h.y===G.year&&h.fd)).length;ok(n>0,'시즌 경기 뒤 수비 기록 없음');const p=Object.values(G.players).find(q=>q.team===G.user&&!q.isP&&(q.hist||[]).some(h=>h.y===G.year&&h.fd));const t=seasonTotal(p,G.year,'1군');const pos=Object.keys(t.fd)[0],r=t.fd[pos];ok(r.g>0&&r.o>0&&r.po+r.a+r.e>=0,'포지션 줄 '+JSON.stringify(r));const pc=fdPct({po:9,a:1,e:0});ok(pc===1&&fdPct({po:8,a:0,e:2})===.8&&fdPct({po:0,a:0,e:0})===null,'수비율 계산');ok(JSON.stringify(fdMerge([{SS:{g:1,o:27,po:2,a:3,e:1}},{SS:{g:2,o:30,po:1,a:1,e:0},'2B':{g:1,o:3,po:1,a:0,e:0}}]))===JSON.stringify({SS:{g:3,o:57,po:3,a:4,e:1},'2B':{g:1,o:3,po:1,a:0,e:0}}),'구단 줄 합치기');ok(JSON.stringify(fdMerge([{C:{g:1,o:27,po:9,a:1,e:0,sb:2,cs:1}},{C:{g:1,o:27,po:8,a:0,e:0,sb:1}}]).C)===JSON.stringify({g:2,o:54,po:17,a:1,e:0,sb:3,cs:1}),'포수 도루 합치기');});
 T('[카페 검수 11-22 면담 FA] 재자격 대기가 남은 선수는 "이번 시즌 뒤 FA" 고민을 말하지 않고, 계약 이야기와 같은 기준을 쓴다 [면담]',()=>{fresh();const p=domestic(G.user).find(q=>!q.foreign&&!q.faC&&!q.isP);p.svc=faSvc(p)+2;p.lastFA=G.year-2;ok(pvFaY(p)===2,'재자격까지 2시즌 '+pvFaY(p));ok(pvCtx(p).faY===2,'면담 문맥 FA 남은 시즌 '+pvCtx(p).faY);p.lastFA=G.year-3;ok(pvFaY(p)===1,'재자격 1시즌 남음 '+pvFaY(p));delete p.lastFA;p.svc=faSvc(p)-1;ok(pvFaY(p)===1,'일반 FA 1시즌 남음');});
 T('[카페 검수 11-22 면담 복귀] 병원 변경으로 일찍 돌아온 선수는 실제 복귀일부터 "복귀 직후"로 본다 [면담]',()=>{fresh();const p=domestic(G.user)[0];p.injOut=0;const d0=G.day-70;p.injHist=[{d:d0,days:80,y:G.year,k:'wrist',ret:d0+60,bk:d0+60}];ok(pvInjBack(p),'실제 복귀(10일 전)인데 복귀 직후 아님');G.day+=25;ok(!pvInjBack(p),'복귀 35일 뒤인데 복귀 직후');G.day-=25;p.injHist=[{d:d0,days:80,y:G.year}];ok(!pvInjBack(p),'옛 기록(실제 복귀일 없음)은 최초 진단 기준 그대로');});
+T('[친분·화면 후속 11-22] 저장 후 쌓은 단장 친분·식사 기록은 다시 이직해도 인물을 따라간다',()=>{
+  fresh();const [a,b,c]=G.teams.filter(t=>t.id!==G.user).slice(0,3).map(t=>t.id);personalGMContact(a);[team(a).gm,team(b).gm]=[team(b).gm,team(a).gm];personalGMContact(b);
+  G=JSON.parse(JSON.stringify(G));worldReset();personalMigrate();const S=personalState();S.cash=10000;G.day=G.cal.open+20;const r=personalActivity('network',b);const before=personalGMContact(b);ok(before.bond===33&&before.history.length===1,'식사 준비 '+r);const person=team(b).gm.id,meal=before.meal;
+  [team(b).gm,team(c).gm]=[team(c).gm,team(b).gm];const after=personalGMContact(c);ok(after.person===person&&after.bond===33&&after.history.length===1&&after.meal===meal,'이직으로 친분/식사 유실 '+JSON.stringify(after));personalGMContact(a);ok(personalGMContact(c).bond===33,'옛 구단 접촉으로 보관 기록 덮임');
+});
+T('[친분·화면 후속 11-22] 옛 저장 연락처 별칭은 최신 교류를 보존하고 무난수 멱등으로 합친다',()=>{
+  fresh();const [a,b]=G.teams.filter(t=>t.id!==G.user).slice(0,2),id=b.gm.id,S=personalState();S.contacts={};S.contacts['gm:'+a.id]={person:id,bond:30,history:[],talk:{}};S.contacts['gm-person:'+id]={person:id,bond:30,history:[],talk:{}};S.contacts['gm:'+b.id]={person:id,bond:47,meal:G.day,history:[{day:G.day,text:'최근 식사'}],talk:{},uses:{meal:[G.day]}};
+  G=JSON.parse(JSON.stringify(G));worldReset();const rng=__rngState();personalMigrate();const C=G.personal.contacts;ok(C['gm-person:'+id].bond===47&&C['gm:'+a.id]===C['gm:'+b.id]&&C['gm:'+b.id]===C['gm-person:'+id],'최신 연락처 별칭 미복원');const snap=JSON.stringify(G.personal);personalMigrate();ok(snap===JSON.stringify(G.personal)&&rng===__rngState(),'연락처 수리가 멱등/무난수가 아님');
+});
+T('[친분·화면 후속 11-22] 복원한 단장 별칭은 친분 감소를 한 번만 받는다',()=>{
+  fresh();const t=G.teams.find(t=>t.id!==G.user),S=personalState(),C={person:t.gm.id,bond:60,history:[],talk:{}};S.contacts={['gm:'+t.id]:C,['gm-person:'+t.gm.id]:C};G=JSON.parse(JSON.stringify(G));worldReset();personalMigrate();const P=G.personal,one=JSON.parse(JSON.stringify(P));one.contacts={single:one.contacts['gm:'+t.id]};plBondDecay(one);plBondDecay(P);ok(P.contacts['gm:'+t.id].bond===one.contacts.single.bond&&P.contacts['gm:'+t.id]===P.contacts['gm-person:'+t.gm.id],'별칭 중복 감소');
+});
+T('[친분·화면 후속 11-22] 보조 코치 화면의 계약 연수는 63·64·69세의 공통 영입 규칙과 같다',()=>{
+  fresh();const u=eval(__contactCoach1122Ui());for(const k of FACK.slice(0,3))G.fac.it[k]=4;G.coachX=[];G.cmarket=[63,64,69].map(age=>{const c=mkCoach('pc');c.age=age;c.dv=80;delete c.res;return c;});ok(axRoom(G.user)===3,'자리 준비');const h=u.axSec();for(const c of [...G.cmarket]){const n=coachContractYears(c,2);ok(h.includes('data-v="'+c.id+':'+n+'"'),c.age+'세 가능한 계약 버튼 없음');const why=hireAsst(c.id,n);ok(!why&&c.yrs===n,c.age+'세 화면 조건 영입 거절 '+why);}
+});
+T('[친분·화면 후속 11-22] 해외 연수 전망은 원 육성력 대신 결과와 같은 궁합·부재 보정을 읽는다',()=>{
+  fresh();const u=eval(__contactCoach1122Ui()),p=domestic(G.user).find(p=>!p.isP),C=G.coach[G.user];G.mgr[G.user].ego=80;C.fm.dv=56;delete C.fm.clan;p.age=22;initPers(p);p.pers.pro=20;const k=OVS.abl,raw=56,actual=effC(C.fm,G.user,'dv'),base=k.big*(1+.08*acadLv(G.user))*1.3*trnLearn(p)*(1+((actual||50)-50)/150);p.pot=ovr(p)+6*.149/base;
+  const want=ovsOutlookWord(ovsForecast(p,k,actual)),wrong=ovsOutlookWord(ovsForecast(p,k,raw));ok(actual===54&&want!==wrong,'문구 경계 준비 '+actual+'/'+want+'/'+wrong);const h=u.overseasProgramDetails(p),abl=h.slice(0,h.indexOf('</section>'));ok(abl.includes('<dd>'+want+'</dd>')&&!abl.includes('<dd>'+wrong+'</dd>'),'해외 연수 전망 불일치');
+});
+T('[친분·화면 후속 11-22] 동률 팀 카드 순위는 공동 순위와 같고 순위 결정전은 구분한다',()=>{
+  fresh();const u=eval(__contactCoach1122Ui());G.day=G.cal.open+20;G.ps=null;G.history=[];for(const t of G.teams)G.sea.rec[t.id]={w:5,l:5,t:0};const d=u.tcData(),order=standingsNow();ok(order.findIndex(o=>o.tid===G.user)>0,'공동1위 뒤쪽 팀 준비');ok(d.st.rk===u.stRank(order,G.user)&&d.st.rk===1,'공동1위 카드가 '+d.st.rk+'위');
+});
+T('[친분·화면 후속 11-22] 트레이드 첨부는 이름이 같은 우리 선수 대신 실제 제안 ID를 읽는다',()=>{
+  fresh();const u=eval(__contactCoach1122Ui()),tid=G.teams.find(t=>t.id!==G.user).id,[a,b]=domestic(tid).slice(0,2),[x,c]=domestic(G.user).slice(0,2);a.name=x.name='연승우';b.name='거래상대선수';c.name='우리거래선수';const o={id:'homonym-offer',from:tid,give:[a.id,b.id],get:[c.id],exp:G.day+3};G.offers=[o];const m={kind:'트레이드',oid:o.id,subj:'광주 연승우·거래상대선수 ↔ 우리거래선수',body:'트레이드 제안'};
+  const ids=u.ibdPlayersIn(m).map(p=>p.id);ok(ids.length===3&&ids.includes(a.id)&&ids.includes(b.id)&&ids.includes(c.id)&&!ids.includes(x.id),'실제 제안 아닌 동명이인 첨부 '+ids);ok(u.ibdPlayersIn(m,a.id).every(p=>p.id!==a.id),'주 첨부 선수 중복');
+});
+T('[친분·화면 후속 11-22] 종료 제안은 남긴 대상 ID를 보존하고 모호한 옛 동명이인은 추정하지 않는다',()=>{
+  fresh();const u=eval(__contactCoach1122Ui()),tid=G.teams.find(t=>t.id!==G.user).id,[a,b]=domestic(tid).slice(0,2),x=domestic(G.user)[0];a.name=x.name='연승우';b.name='확정거래선수';G.offers=[];const m={kind:'트레이드',oid:'closed-offer',pids:[a.id,b.id],subj:'연승우·확정거래선수 트레이드',body:''};const ids=u.ibdPlayersIn(m).map(p=>p.id);ok(ids.includes(a.id)&&ids.includes(b.id)&&!ids.includes(x.id),'종료 제안 대상 ID 유실');delete m.pids;ok(!u.ibdPlayersIn(m).some(p=>p.name==='연승우'),'옛 동명이인을 임의 연결');m.body=pidName(a);ok(u.ibdPlayersIn(m).some(p=>p.id===a.id)&&!u.ibdPlayersIn(m).some(p=>p.id===x.id),'본문의 명시 선수 ID 미사용');
+});
+T('[친분·화면 후속 11-22 회귀] 같은 날 낮아진 친분도 최신 구단 기록을 쓰고 다른 사람과 섞지 않는다',()=>{
+  fresh();const [a,b]=G.teams.filter(t=>t.id!==G.user),id=b.gm.id,S=personalState(),base={person:id,history:[{day:G.day,text:'대화'}],talk:{}};S.contacts={['gm:'+b.id]:{...base,bond:29},['gm-person:'+id]:{...base,bond:80},['gm:'+a.id]:{person:a.gm.id,bond:40,history:[],talk:{}}};const rng=__rngState();personalMigrate();ok(S.contacts['gm-person:'+id].bond===29,'오래된 높은 친분을 복원');ok(S.contacts['gm:'+a.id].bond===40&&S.contacts['gm:'+a.id]!==S.contacts['gm:'+b.id],'다른 단장을 합침');ok(rng===__rngState(),'동률 수리에 본 난수 사용');
+  delete G.personal;personalGMContactsMigrate();G.personal={};personalGMContactsMigrate();G.personal={contacts:{'gm-person:old':null}};personalGMContactsMigrate();ok(G.personal.contacts['gm-person:old']===null,'빈 연락처를 임의 생성');
+});
+T('[친분·화면 후속 11-22 회귀] 연수 결과의 사용자·AI 코치 입력은 전망과 같고 부재 때도 동일하다',()=>{
+  fresh();const ai=G.teams.find(t=>t.id!==G.user).id,a=domestic(G.user).find(p=>!isAway(p)),b=domestic(ai).find(p=>!isAway(p));G.ovs=[{pid:a.id,prog:'abl',go:true}];G.ovsAi={y:G.year,abl:{[ai]:[b.id]}};const want=[ovsCoachDv('abl',G.user),ovsCoachDv('abl',ai)],got=[],old=ovsRoll,rng=__rngState();try{ovsRoll=(p,o,d)=>{got.push(d);return {t:'flat',txt:'시험'};};ovsFin('abl');}finally{ovsRoll=old;}ok(JSON.stringify(got)===JSON.stringify(want),'실제 결과 코치 입력 불일치 '+got+'/'+want);ok(rng===__rngState(),'결과 코치 조회가 본 난수 사용');
+  const c=G.coach[G.user].fm;c.sisAway={to:G.day+10};ok(ovsCoachDv('abl')===effC(c,G.user,'dv'),'부재 코치 전망 불일치');delete G.coach[G.user];ok(ovsCoachDv('abl')===45,'옛 저장 공석 코치 기본값 불일치');
+});
+T('[친분·화면 후속 11-22 회귀] 결정전 뒤 팀 카드의 패자는 공동 순위로 되돌아가지 않는다',()=>{
+  fresh();const u=eval(__contactCoach1122Ui()),me=G.user,other=G.teams.find(t=>t.id!==me).id;G.day=G.cal.end+1;G.rsEnd=true;G.history=[];const order=[other,me,...G.teams.map(t=>t.id).filter(t=>t!==me&&t!==other)].map((tid,i)=>({tid,w:i<2?80:70-i,l:i<2?64:74+i,t:0}));G.ps={order,done:false,tbRes:[{pos:1,w:other,l:me}]};const d=u.tcData();ok(d.st.rk===2&&d.st.rk===u.stRank(order,me),'결정전 패자가 '+d.st.rk+'위');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
