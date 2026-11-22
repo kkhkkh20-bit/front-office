@@ -25,6 +25,8 @@ No RNG calls were added/removed in the production engine change.
 
 - Original b589 engine reproduces four existing #356 regression failures: separate pressure caches, no duplicate starter discount, natural 100-pitch ceiling, and completing a long plate appearance at 110 pitches.
 - Added an independent real-game unearned-run hook case to the existing starter regression suite: three forced fielding errors, then three home runs, produce six runs with zero earned runs. It checks user/AI and directive on/off separately.
-- Full source build passed; static check passed with 9,125 top-level declarations before the narrow compatibility gate.
-- Final related rules, desktop/mobile checks, and strict managed-starter simulation through 2029 are running. Results and any failures must be appended before this review is considered complete. This is not a passing full-CI receipt.
+- Final source build and static check passed with 9,125 top-level declarations. Final engine SHA256: `3eefaf78318343738754889755287a5606500b3a95984f699084325866a1bc5b`.
+- The final real-game starter suite passed all 12 cases, including all four unearned-run user/AI × directive scenarios. The original b589 engine fails the four existing arm cases plus the new unearned-run case (five reproduced failures total).
+- Desktop/mobile strength/posting UI and posting-return deadline checks exited 0. Contact/coach desktop/mobile UI passed 22 checks.
+- At 18:40 KST, remaining desktop/mobile checks and strict managed-starter simulation through 2029 are running. Related-rule process is paused to limit CPU contention while the sequential browser checks and one final strict simulation run. It has not completed and is not a pass. Results and any failures must be appended before this review is considered complete. This is not a passing full-CI receipt.
 - Original baseline SENS failures are not waived, and no thresholds, engine balance, tests, skips, or workflows were weakened to obtain green checks. Root owns combined full CI and final integration/deployment.
