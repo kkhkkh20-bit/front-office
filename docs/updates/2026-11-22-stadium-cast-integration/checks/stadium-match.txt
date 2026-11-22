@@ -1,0 +1,2 @@
+Stadium match venue: home team, completed roof/size, legacy fallback and read-only display passed
+Stadium geometry: five venue types, six low backstop panels, front-facing text, cutaway roof and idempotent GPU cleanup passed
