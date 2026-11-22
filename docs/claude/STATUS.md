@@ -22,3 +22,7 @@ Branch-only work, expected-head merge, noforcepush/mainpush/testweakening. Final
 - Merge rule (owner 11-21): per-PR CI must pass (rules 16/16, known browser fails; grep `문제 N건` too). Batches of passed PRs: local check-static + ONLY 11-09b + conflicted-file filters, no batch CI wait. Union merges drop patch-note `]},` closers and can duplicate a function edited on both sides.
 - Known flaky: trade listing same-player; scouting #77; check-sens 문제 3건; check-gameplay in-game fit; offer review; check-touch small-landscape/tablet restore; cast-face 390; feedback-ops 96≠92; contract-input; calendar Space.
 - Cafe replies ready (deployed): FC서울, 야구화이팅, 고기고, beeseo, 뚜땅, 랄프111112, 리아네트, 세쪽이, 질수없뜸, 전자포, 마스터쉐프.
+
+## PR351 독립 검토 · 2026-11-23
+- `codex/pr351-standalone-1123`: 원본0e9daf3b + mainbba12772 + 공유 검사4319290e 정상 병합. 원본7건의 UI 다섯 파일만 적용하며350/통합 기능은 포함하지 않음.
+- 설정·프로필·차트 PC/모바일 및 실제 PNG 전후 검사와 미적용 초안이 저장되지 않는 재접속 대조를 수행함. 최종 결과·한계는 `docs/reviews/2026-11-23-pr351-standalone.md`와 인계 기록 참조. 아직 원격 반영/배포하지 않음.
