@@ -4,6 +4,8 @@ on:
     paths:
       - 'tools/check-touch.cjs'
       - 'tools/check-broadcast-pitch-1121.cjs'
+      - 'tools/lib/pitch-viewport.cjs'
+      - 'tools/test/pitch-viewport.test.cjs'
       - 'tools/check-audit-training.cjs'
       - 'tools/check-community-rules.cjs'
       - '.github/workflows/render-fixtures-1122.yml'
