@@ -23239,8 +23239,10 @@ const TALK_GRP={praise:'pp',push:'pp',promise:'promise',futreq:'futreq',contract
 const TALK_GRPL={pp:'칭찬·분발 촉구',promise:'출전 기회 건의',futreq:'2군 주전 기용 요청',contract:'계약 이야기'};
 function talkUsed(p,kind){ const g=TALK_GRP[kind]; return !!(g&&p&&p.tk&&p.tk[g]===Math.floor(G.day/7)); }
 /* 최근 사건: 이 선수가 나온 우리 팀 마지막 경기(2일 안)에서 눈에 띈 일 */
+/* runs as said aloud: runs allowed, with earned runs when they differ (cafe review 11-22: 2 runs/1 earned was told as '1실점'). Old boxes without r keep er */
+const runTxt=x=>x.r==null?`${x.er}실점`:`${x.r}실점${x.r!==x.er?`(${x.er}자책)`:''}`;
 function talkEvent(p){ const L=G.games||[]; for(let i=0;i<L.length;i++){ const g=L[i]; /* 최근 2일 안에서 이 선수의 마지막 출전을 찾는다. 팀의 직전 경기 결장은 건너뛴다. */ if(g.home!==p.team&&g.away!==p.team)continue; if(G.day-g.day>2)return null;if(g.day>G.day||!g.box)continue; const B=g.box[g.home===p.team?'h':'a']; if(!B)continue;
-    if(p.isP){ const x=(B.pit||[]).find(q=>q.id===p.id); if(!x)continue; const ip=ipStr(x.outs); if(x.er>=4||(x.d==='패'&&x!==B.pit[0]))return {d:g.day,k:'bad',t:`지난 경기 ${ip}이닝 ${x.er}실점${x.d==='패'?' 패전':''}`}; if(x.d==='세')return {d:g.day,k:'good',t:'지난 경기 세이브'}; if(x.outs>=18&&x.er<=1)return {d:g.day,k:'good',t:`지난 경기 ${ip}이닝 ${x.er}실점`}; return null; }
+    if(p.isP){ const x=(B.pit||[]).find(q=>q.id===p.id); if(!x)continue; const ip=ipStr(x.outs); if(x.er>=4||(x.d==='패'&&x!==B.pit[0]))return {d:g.day,k:'bad',t:`지난 경기 ${ip}이닝 ${runTxt(x)}${x.d==='패'?' 패전':''}`}; if(x.d==='세')return {d:g.day,k:'good',t:'지난 경기 세이브'}; if(x.outs>=18&&x.er<=1)return {d:g.day,k:'good',t:`지난 경기 ${ip}이닝 ${runTxt(x)}`}; return null; }
     const x=(B.bat||[]).find(q=>q.id===p.id); if(!x)continue; if(x.hr>=1||x.h>=3)return {d:g.day,k:'good',t:`지난 경기 ${x.ab}타수 ${x.h}안타${x.hr?` ${x.hr}홈런`:''}`}; if(x.ab>=4&&x.h===0)return {d:g.day,k:'bad',t:`지난 경기 ${x.ab}타수 무안타`}; return null; }
   return null; }
 /* 같은 사건도 성격대로 받아들인다: 무던함(temp 낮음)·예민함(temp 높음)·자신감(amb 높음) */
@@ -34893,15 +34895,17 @@ function mgrTalkSty(m){ if(!m)return 'calm'; if(m.sty&&MTSTY[m.sty])return m.sty
   if(v==='calm'||v==='warm'){ if((m.fame||0)>=60&&(m.ego||0)>=48&&h<.5)s='media'; else if((m.disc||50)<62&&h>=.5)s='fun'; }
   else if(v==='fire'&&(m.fame||0)>=74&&h<.3)s='media'; else if(v==='old'&&(m.disc||50)<60&&h>=.8)s='fun';
   return m.sty=s; }
+/* The 'young prospect' scene (old_young: "call him up to the first team?") is for an unproven youngster on the farm: not one already registered in 1군 or with real 1군 innings/PA (cafe 11-22: a 23-year-old ace with WAR 18 was called 'not ready'). The FA scene skips players whose extension already starts next year (cafe 11-22) */
+function mgrScnProven(p){ let pa=0,outs=0; for(const h of p.hist||[])if(h.lvl==='1군'&&!h.y2){ pa+=h.pa||0; outs+=h.outs||0; } return pa>=300||outs>=300; }
 /* 장면에 쓰는 지금 상황 */
 function mgrScnCtx(){ const S=mgrSit(), P=playersOf(G.user); const X={S,st:S.streak||0,season:S.per==='season',rank:S.rank||0};
   X.hot=S.hot?S.hot.p:null; X.cold=S.cold&&S.cold[0]?S.cold[0].p:null; X.inj=(S.inj||[]).find(p=>p.injOut>21)||null; /* 며칠 뒤 돌아올 선수 때문에 밖에서 사람을 데려오자고 하지 않는다 */ X.tired=(S.tired||[]).sort((a,b)=>(b.fat||0)-(a.fat||0))[0]||null;
-  X.young=P.filter(p=>p.age<=23&&!p.foreign&&!(p.injOut>0)).sort((a,b)=>(b.pot||0)-(a.pot||0))[0]||null;
+  X.young=P.filter(p=>p.age<=23&&!p.foreign&&!(p.injOut>0)&&!p.e1&&!p.ys&&!mgrScnProven(p)).sort((a,b)=>(b.pot||0)-(a.pot||0))[0]||null;
   const tr=(G.trades||[]).filter(t=>t.me===G.user&&G.day-t.d<=21&&(t.gi||[]).length).slice(-1)[0]; X.trade=tr?G.players[tr.gi[0]]:null; if(X.trade&&X.trade.team!==G.user)X.trade=null;
   const w=S.weak&&S.weak[0]; const rk0=w&&slotRanks(G.user)[w.k]; X.weak=w&&w.rank>=8&&!mgrSlotBack(G.user,w.k,rk0.v,30)?SLOTK[w.k]:null; /* 곧 돌아올 주전이 있는 자리는 '약점'으로 말하지 않는다 */ X.weakReq=!X.weak?null:w.k==='SP'?'sp':w.k==='RP'?'rp':['C','SS','2B','CF'].includes(w.k)?'def':'bat';
   try{ const st=standingsNow(); const i=st.findIndex(x=>x.tid===G.user); const o=st[i>0?i-1:1]; X.rival=o?tshort(o.tid):'상대'; }catch(e){ X.rival='상대'; }
   /* 상대가 단장에게 물을 거리(11-09e): 곧 FA가 되는 주전, 예산 여유, 팬 여론, 연봉 1위 */
-  X.fa=P.filter(p=>!p.foreign&&!p.ys&&(p.faC?(p.yrs||0)<=1:(p.svc||0)>=faSvc(p)-1)).sort((a,b)=>ovr(b)-ovr(a))[0]||null; if(X.fa&&ovr(X.fa)<55)X.fa=null;
+  X.fa=P.filter(p=>!p.foreign&&!p.ys&&!p.extNext&&(p.faC?(p.yrs||0)<=1:(p.svc||0)>=faSvc(p)-1)).sort((a,b)=>ovr(b)-ovr(a))[0]||null; if(X.fa&&ovr(X.fa)<55)X.fa=null;
   try{ X.room=budget().roomGoal; }catch(e){ X.room=0; } X.fan=G.pr?Math.round(G.pr.fan):50; X.top=P.filter(p=>!p.ys).sort((a,b)=>(b.sal||0)-(a.sal||0))[0]||null; return X; }
 const nm=p=>p?p.name:'';
 /* 스타일별 장면. b(X)가 첫마디(o)와 대답(c)을 만든다. 대답: l 버튼 글, r 감독 반응, fx 결과, n 다음 마디 */
@@ -34924,7 +34928,7 @@ const MSCN=[
    {l:'시대가 바뀌었습니다',r:['시대가 바뀌어도 야구는 안 바뀝니다. 단장님, 저를 왜 데려오셨습니까.'],fx:{rel:-3},n:{t:['...그래도 휴대폰은 봐 드리죠. 인사는 양보 못 합니다.'],c:[
      {l:'그거면 충분합니다',r:['좋습니다. 반반씩 양보한 걸로 하죠.'],fx:{rel:2,mor:2}}]}}]})},
  {id:'old_young',s:'old',w:X=>X.young?2:0,b:X=>({o:[`${nm(X.young)}이(가) 잘한다고들 하던데, 저는 아직입니다. 머리를 노랗게 물들였더군요. 머리 색으로 야구하는 건 아니어도 마음가짐은 보입니다.`,`${nm(X.young)} 말인데, 재능은 있어요. 그런데 펑고 받는 걸 보니 아직 멀었습니다.`],c:[
-   {l:'한번 1군에서 보시죠',r:['...단장님이 그렇게까지 말하면 한 번은 불러 보죠. 대신 첫 경기에 실책 두 개면 그날로 내려갑니다.'],fx:{pref:['youth',4],pm:['young',5],rel:-1}},
+   {l:'한번 1군에서 보시죠',r:['...단장님이 그렇게까지 말하면 한 번은 불러 보죠. 대신 첫 경기에 '+(X.young&&X.young.isP?'볼넷 다섯 개 내주면':'실책 두 개면')+' 그날로 내려갑니다.'],fx:{pref:['youth',4],pm:['young',5],rel:-1}},
    {l:'감독님 판단에 맡기겠습니다',r:['그래요. 때가 되면 제가 먼저 부릅니다. 그리고 하나 귀띔하자면...'],fx:{rel:2,hint:'young'}}]})},
  {id:'old_win',s:'old',w:X=>X.season&&X.st>=3?3:0,b:X=>({o:[`${X.st}연승이라고 다들 들떠 있는데, 이럴 때 꼭 사고 납니다. 단장님도 기자들 앞에서 너무 웃지 마십쇼.`],c:[
    {l:'고삐 죄시죠',r:['그렇죠. 이길 때 더 뛰게 하는 겁니다. 그 대신 단장님, 불펜 하나만 구해 주십쇼. 팔이 모자랍니다.'],fx:{rel:2,req:'rp'}},
@@ -41123,7 +41127,7 @@ function homeSpDuel(n){ const guess=tid=>{ const d=depth(tid), rest=p=>p.lastSta
 /* 선수단 현황: 1군·2군 포지션별 인원과 주요 상태 */
 function homeRosterPanel(){ const P=playersOf(G.user), g=p=>p.isP?'투수':p.pos==='C'?'포수':['1B','2B','3B','SS'].includes(p.pos)?'내야수':['LF','CF','RF'].includes(p.pos)?'외야수':'지명타자', K=['투수','포수','내야수','외야수'];
   const out=p=>milServing(p)||isAway(p), act=new Set(actOf(G.user).map(p=>p.id)), one=P.filter(p=>act.has(p.id)&&!out(p)), two=P.filter(p=>!act.has(p.id)&&!out(p)&&!p.prospect), /* 엔트리 등록 전(비시즌)은 1군 후보 기준(사용자 11-06: 1군 0명) */ cnt=(L,sc)=>K.map(k=>`<button class="hw-rs-b" data-a="homeRos" data-v="${sc}:${k==='투수'?'pit':'bat'}:${k}"><dt>${k}</dt><dd>${L.filter(p=>g(p)===k||(k==='내야수'&&g(p)==='지명타자')).length}명</dd></button>`).join('');
-  const inj=P.filter(p=>p.injOut>0).length, mil=P.filter(milServing).length, fr=P.filter(p=>p.foreign&&!p.frehab).length;
+  const inj=P.filter(p=>p.injOut>0).length, mil=Object.values(G.players).filter(p=>p.team===G.user&&milServing(p)).length, /* playersOf already leaves out players away on service (cafe review 11-22: 0 shown for 3) */ fr=P.filter(p=>p.foreign&&!p.frehab).length;
   return `<section class="hw-panel hw-roster"><header><h2>선수단 현황</h2><button class="tc-i" data-a="tab" data-v="roster">선수단</button></header><div class="hw-rs"><dl><dt class="hd">${entryOn()?'1군':'1군 후보'} <b>${one.length}명</b></dt>${cnt(one,'one')}</dl><dl><dt class="hd">2군 <b>${two.length}명</b></dt>${cnt(two,'two')}</dl><dl><dt class="hd">주요 상태</dt><div><dt>부상</dt><dd class="${inj?'bad':''}">${inj}명</dd></div><div><dt>군 복무</dt><dd>${mil}명</dd></div><div><dt>외국인</dt><dd>${fr}명</dd></div><div><dt>분위기</dt><dd>${chemLine(G.user)}</dd></div></dl></div></section>`; }
 
 /* 미리보기 글: 칸마다 띄어 쓰고(붙어 버리던 '1234567891011RHE' 같은 점수표 방지), 제목·표·버튼 글자는 뺀다. 표는 '보고 열기'에서 본다 */
@@ -46875,6 +46879,7 @@ function rosterView(){
   const vis0=p=>tid===G.user||!scoutReport(p).unseen||publicP(p);
   const {it}=rosterTabs(); const fm=fmOn(); const bar=fm?'':it.bar; const seg=UI.seg==='pit'?'pit':'bat'; /* PC: 하위 탭은 위 두 번째 줄(rosterSubRow)에 있다 */
   const rookies=own?Object.values(G.players).filter(p=>p.team===G.user&&p.joinY>G.year):[];
+  const RGRP={IF:['1B','2B','3B','SS','DH'],OF:['LF','CF','RF']}; /* home roster buttons count 내야수 (with DH) and 외야수 as groups (cafe review 11-22) */ const rposHit=(p,k)=>RGRP[k]?RGRP[k].includes(p.pos):p.pos===k;
   const pf=(UI.rpos=UI.rpos||{bat:'all',pit:'all'})[seg];
   const cv=own?null:coverOf(tid);
   const vis=p=>own||!scoutReport(p).unseen||publicP(p);
@@ -46909,10 +46914,10 @@ function rosterView(){
   }
   const f2all=(seg==='bat'?d.futB:d.futP).filter(vis); const sc=UI.rscope||'one';
   if(sc==='two')groups=[['2군',f2all]]; else if(sc==='all')groups=groups.concat([['2군',f2all]]);
-  const rq=''; const keep=p=>vis(p)&&(!rq||p.name.includes(rq))&&(pf==='all'||(seg==='bat'?p.pos===pf:(pf==='SP'?isSPr(p):!isSPr(p))));
+  const rq=''; const keep=p=>vis(p)&&(!rq||p.name.includes(rq))&&(pf==='all'||(seg==='bat'?rposHit(p,pf):(pf==='SP'?isSPr(p):!isSPr(p))));
   groups=groups.map(([g,arr,f])=>[g,arr.filter(keep),f]);
-  const chipsP=seg==='bat'?[['all','전체'],...['C','1B','2B','3B','SS','LF','CF','RF'].map(k=>[k,POSS[k]])]:[['all','전체'],['SP','선발형'],['RP','불펜형']];
-  const posCnt=k=>playersOf(tid).filter(p=>vis(p)&&(seg==='bat'?!p.isP&&p.pos===k:p.isP&&(k==='SP'?isSPr(p):!isSPr(p)))).length;
+  const chipsP=seg==='bat'?[['all','전체'],['IF','내야'],['OF','외야'],...['C','1B','2B','3B','SS','LF','CF','RF'].map(k=>[k,POSS[k]])]:[['all','전체'],['SP','선발형'],['RP','불펜형']];
+  const posCnt=k=>playersOf(tid).filter(p=>vis(p)&&(seg==='bat'?!p.isP&&rposHit(p,k):p.isP&&(k==='SP'?isSPr(p):!isSPr(p)))).length;
   const posOpts=chipsP.map(([k,l])=>[k,`${l}${k!=='all'?` <i class="cnt">${posCnt(k)}</i>`:''}`]);
   UI._own=own;
   const f2=(seg==='bat'?d.futB:d.futP).filter(vis); const f2n=f2.filter(p=>!p.ys).length, ysn=f2.filter(p=>p.ys).length; /* 2군·육성선수는 2군 탭에서 따로 본다 */
@@ -48217,7 +48222,7 @@ homeTasks(){UI.homePanel='work';UI.homePage=0;UI.homeFocus={view:'work',index:0}
   extMgr(v){ const r=extendMgr(+v); toast(r||`감독 계약을 ${v}년 연장했습니다.`); save(); render(); },
   hireAsst(v){ const [id,y]=v.split(':'); const e=hireAsst(id,+y); UI.cMsg=e||'보조 코치를 영입했습니다.'; save(); render(); },
   fireAsst(v){ const e=fireAsst(v); UI.cMsg=e||'보조 코치를 내보냈습니다.'; save(); render(); },
-  homeRos(v){ const [sc,seg]=String(v).split(':'); UI.rscope=sc; UI.seg=seg; A.tab('roster'); }, /* 홈 선수단 현황 칸을 누르면 그 묶음(1군·2군 투수·야수) 선수단으로(사용자 11-07) */
+  homeRos(v){ const [sc,seg,grp]=String(v).split(':'); UI.rscope=sc; UI.seg=seg; UI.rpos=UI.rpos||{bat:'all',pit:'all'}; UI.rpos[seg==='pit'?'pit':'bat']=({포수:'C',내야수:'IF',외야수:'OF'})[grp]||'all'; A.tab('roster'); }, /* the group on the button sets the position filter (cafe review 11-22: 포수 opened all hitters) */ /* 홈 선수단 현황 칸을 누르면 그 묶음(1군·2군 투수·야수) 선수단으로(사용자 11-07) */
   postGM(v){ toast(postGM(+v)); save(); render(); },
   fireCoach(v){ fireCoach(v); UI.cfire=null; UI.cMsg=`${CROLE[v].l} 자리를 비웠습니다.`; save(); render(); },
   hireCoach(v){ const [id,y]=v.split(':'); const c=(G.cmarket||[]).find(x=>x.id===id); const e=hireCoach(id,+y); UI.cMsg=e||(c?`${CROLE[c.role].l} ${c.name} 영입 (${y}년)`:''); if(!e&&c){ UI.it=UI.it||{}; UI.it.coach=CROLE[c.role].g===2?'g2':'g1'; if(UI.coachRet){ UI.coachRet=null; save(); A.go('staff:coach'); return; } } save(); render(); }, /* 보직의 '교체'로 시장에 왔으면 영입 뒤 코치 보직 화면으로 돌아간다(사용자 피드백 11-07) */

@@ -156,8 +156,10 @@ const TALK_GRP={praise:'pp',push:'pp',promise:'promise',futreq:'futreq',contract
 const TALK_GRPL={pp:'칭찬·분발 촉구',promise:'출전 기회 건의',futreq:'2군 주전 기용 요청',contract:'계약 이야기'};
 function talkUsed(p,kind){ const g=TALK_GRP[kind]; return !!(g&&p&&p.tk&&p.tk[g]===Math.floor(G.day/7)); }
 /* 최근 사건: 이 선수가 나온 우리 팀 마지막 경기(2일 안)에서 눈에 띈 일 */
+/* runs as said aloud: runs allowed, with earned runs when they differ (cafe review 11-22: 2 runs/1 earned was told as '1실점'). Old boxes without r keep er */
+const runTxt=x=>x.r==null?`${x.er}실점`:`${x.r}실점${x.r!==x.er?`(${x.er}자책)`:''}`;
 function talkEvent(p){ const L=G.games||[]; for(let i=0;i<L.length;i++){ const g=L[i]; /* 최근 2일 안에서 이 선수의 마지막 출전을 찾는다. 팀의 직전 경기 결장은 건너뛴다. */ if(g.home!==p.team&&g.away!==p.team)continue; if(G.day-g.day>2)return null;if(g.day>G.day||!g.box)continue; const B=g.box[g.home===p.team?'h':'a']; if(!B)continue;
-    if(p.isP){ const x=(B.pit||[]).find(q=>q.id===p.id); if(!x)continue; const ip=ipStr(x.outs); if(x.er>=4||(x.d==='패'&&x!==B.pit[0]))return {d:g.day,k:'bad',t:`지난 경기 ${ip}이닝 ${x.er}실점${x.d==='패'?' 패전':''}`}; if(x.d==='세')return {d:g.day,k:'good',t:'지난 경기 세이브'}; if(x.outs>=18&&x.er<=1)return {d:g.day,k:'good',t:`지난 경기 ${ip}이닝 ${x.er}실점`}; return null; }
+    if(p.isP){ const x=(B.pit||[]).find(q=>q.id===p.id); if(!x)continue; const ip=ipStr(x.outs); if(x.er>=4||(x.d==='패'&&x!==B.pit[0]))return {d:g.day,k:'bad',t:`지난 경기 ${ip}이닝 ${runTxt(x)}${x.d==='패'?' 패전':''}`}; if(x.d==='세')return {d:g.day,k:'good',t:'지난 경기 세이브'}; if(x.outs>=18&&x.er<=1)return {d:g.day,k:'good',t:`지난 경기 ${ip}이닝 ${runTxt(x)}`}; return null; }
     const x=(B.bat||[]).find(q=>q.id===p.id); if(!x)continue; if(x.hr>=1||x.h>=3)return {d:g.day,k:'good',t:`지난 경기 ${x.ab}타수 ${x.h}안타${x.hr?` ${x.hr}홈런`:''}`}; if(x.ab>=4&&x.h===0)return {d:g.day,k:'bad',t:`지난 경기 ${x.ab}타수 무안타`}; return null; }
   return null; }
 /* 같은 사건도 성격대로 받아들인다: 무던함(temp 낮음)·예민함(temp 높음)·자신감(amb 높음) */
