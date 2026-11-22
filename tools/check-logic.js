@@ -3,6 +3,7 @@
  사용: node tools/check-logic.js   (dist/engine.js 필요: bash build.sh). 일부만: ONLY=감사 node tools/check-logic.js
  주의: 시나리오는 큰 백틱 문자열 안에 있다. 안쪽에서 백틱을 쓰지 말고, 정규식의 \[ 같은 역슬래시는 두 번 써야 한다(한 번이면 사라져 엉뚱한 정규식이 된다). 가능하면 includes·startsWith를 쓴다. */
 const fs=require('fs'), path=require('path');
+globalThis.__recentRecords1122Ui=()=>require('./lib/recent-records-1122-ui.cjs')(path.join(__dirname,'..'));
 globalThis.__promotion1021Ui=()=>{const s=fs.readFileSync(path.join(__dirname,'..','src/ui/uladder/04_uladder_series_ui.js'),'utf8');return 'const esc=x=>String(x??""),ulKind=t=>t.kind,ulPct=n=>n.toFixed(3),ulSg=n=>String(n);\n'+s.slice(s.indexOf('function ulL5Html('),s.indexOf('/* ---- 일정·결과'))+'\n;({ulStandXHtml})';};
 
 globalThis.__daily1120Src=()=>fs.readFileSync(path.join(__dirname,'../src/engine/progression/07_daily.js'),'utf8');
@@ -11165,6 +11166,42 @@ T('[카페 11-21 감독 요청 위임 기준] 비서는 비용 없는 감독 요
   const pid=domestic(G.user)[0].id;const r=mreqAdd('fa',{pid},G.day+20);mreqAsk(r,'테스트: FA 영입 요청','상황',[{l:'영입에 나서겠다',fx:'잡으면 감독 관계 개선.'},{l:'예산상 어렵다',fx:'감독 관계 조금 악화.'}],1);
   const f=G.evs.find(x=>x.k==='mreq'&&x.data.rid===r.id);ok(f&&f.done&&f.deleg&&f.pick===1,'돈이 드는 요청을 기본안이 아닌 것으로 답함 '+JSON.stringify(f&&f.pick));const fm=G.mail.find(x=>x.id===f.mid);ok(fm&&fm.body.includes('돈이나 선수 이동이 드는 요청이라'),'기본안 이유가 소식에 없음');
   ok(MREQ_FREE.has('draft')&&['fit','slot','out','frep','fa'].every(k=>!MREQ_FREE.has(k)),'감독 요청 분류가 바뀜');});
+
+T('[최근기록·정원 후속 11-22] 최근 3루타는 2루타 두 개가 되지 않으며 장타율은 보존한다',()=>{
+ fresh();const u=eval(__recentRecords1122Ui()),p=domestic(G.user).find(p=>!p.isP);G.day=G.cal.open+20;delete p.gl;glAdd(p,G.day,{pa:4,ab:4,h:1,d:0,tr:1,hr:0});ok(u.rstat(p,'d')===0,'3루타가 2루타 '+u.rstat(p,'d')+'개');ok(u.glLine(p,7).tr===1&&u.rstat(p,'slg')===.75,'3루타/장타율 누락');
+});
+T('[최근기록·정원 후속 11-22] 최근 투수 FIP는 시즌과 같은 사구를 포함한다',()=>{
+ fresh();const u=eval(__recentRecords1122Ui()),p=domestic(G.user).find(p=>p.isP);G.day=G.cal.open+20;delete p.gl;glAdd(p,G.day,{bf:5,outs:3,so:0,bb:1,h:0,hr:0,er:0,r:0,hbp:1});ok(u.glLine(p,7).hbp===1&&Math.abs(u.rstat(p,'fip')-9.2)<1e-9,'최근 FIP '+u.rstat(p,'fip'));ok(p.gl.g[0].slice(0,9).join(',')===[G.day,5,3,0,1,0,0,0,0].join(','),'기존 투수 칸 변경');
+});
+function re1122Ys(){fresh();const tid=G.teams.find(t=>t.id!==G.user).id;G.day=KD(5,8);for(const p of Object.values(G.players))if(p.team===tid){delete p.mil;delete p.frehab;p.joinY=G.year;p.ys=false;}fillRoster(tid,67);const m=newPlayer({age:23,isP:true,base:40,pot:50,team:tid});m.mil={from:G.day-10,until:rosterOpenDay()-3,unit:'상무',done:false};const c=newPlayer({age:21,isP:true,base:80,pot:85,team:tid});ysSet(c);ok(milRosterAt(tid,G.day)===67&&rosterProj(tid)===68,'정원 준비 '+milRosterAt(tid,G.day)+'/'+rosterProj(tid));return {tid,c,m};}
+T('[최근기록·정원 후속 11-22] AI 정식 등록은 전역 예정 자리를 소진하지 않고 유효한 맞교환만 한다',()=>{
+ const {tid,c}=re1122Ys(),before=ysN(tid),rng=__rngState();ok(aiYsUp(tid)===1&&!c.ys,'유효한 육성 맞교환을 막음');ok(milRosterAt(tid,G.day)<=68&&rosterProj(tid)<=68,'전역 예정 정원 초과 '+rosterProj(tid));ok(ysN(tid)===before,'맞교환 없이 등록');ok(rng===__rngState(),'정식 등록에 주 난수 사용');
+});
+T('[최근기록·정원 후속 11-22] 맞교환 후보가 없으면 AI도 사용자와 같은 예상 정원에서 거절한다',()=>{
+ const {tid,c}=re1122Ys();for(const p of domestic(tid))if(!p.ys)p.faC=true;const own=G.user;G.user=tid;ok(!!fromYS(c.id)&&c.ys,'사용자 예상 정원 거절 준비');G.user=own;const snap=JSON.stringify(Object.values(G.players).filter(p=>p.team===tid));ok(aiYsUp(tid)===0&&c.ys,'AI만 초과 등록');ok(snap===JSON.stringify(Object.values(G.players).filter(p=>p.team===tid)),'실패한 맞교환에 선수 상태 변경');
+});
+T('[최근기록·정원 후속 11-22] 옛 퓨처스 박스에 남은 임시 승리투수는 요약에서도 이름이 보인다',()=>{
+ fresh();const u=eval(__recentRecords1122Ui()),op=G.teams.find(t=>t.id!==G.user).id,l=domestic(op).find(p=>p.isP),id=999999,x={d:G.day,h:G.user,a:op,hs:2,as:0,inn:9,w:id,l:l.id,sv:null,hr:[],box:{h:{pit:[[id,18,0,0,0,0,0,70,'육성 이석진']],bat:[]},a:{pit:[],bat:[]}}};const h=u.flGameRow(x).split('</summary>')[0];ok(h.includes('승 육성 이석진')&&h.includes('패 '+l.name),'임시 투수 이름 누락 '+h);
+});
+T('[최근기록·정원 후속 11-22] 새 퓨처스 요약은 임시 선수와 박스 삭제 뒤에도 결정 투수 이름을 남긴다',()=>{
+ fresh();const u=eval(__recentRecords1122Ui()),op=G.teams.find(t=>t.id!==G.user).id,p=newPlayer({age:20,isP:true,base:40,pot:40,team:G.user}),l=domestic(op).find(p=>p.isP);p.name='육성 이석진';p.flTemp=1;const side=q=>({sp:q,box:new Map([[q.id,{outs:18,pc:70}]]),start:[],order:[],out:[],bench:[],posOf:{},pitchers:[q.id]}),g={score:{h:2,a:0},inn:9,dec:{w:p.id,l:l.id,sv:null},S:{h:side(p),a:side(l)},line:{h:[2],a:[0]}},F={rec:{},games:[],round:1};flRecord(F,G.day,G.user,op,g);delete G.players[p.id];delete F.games[0].box;ok(u.flGameRow(F.games[0]).includes('승 육성 이석진'),'박스 삭제 뒤 임시 이름 유실');
+});
+T('[최근기록·정원 후속 11-22] 옛 최근 기록은 정확한 박스만 복원하며 멱등·무난수다',()=>{
+ fresh();const u=eval(__recentRecords1122Ui()),b=domestic(G.user).find(p=>!p.isP),p=domestic(G.user).find(p=>p.isP);G.day=G.cal.open+20;b.gl={y:G.year,g:[[G.day,4,4,1,3,0,1,0,0,0,0]]};p.gl={y:G.year,g:[[G.day,5,3,0,1,0,0,0,0]]};G.games=[{gid:900,day:G.day,kind:'정규시즌',home:G.user,away:0,box:{h:{bat:[{id:b.id,pa:4,ab:4,h:1,d:0,tr:1,hr:0,bb:0,so:1,hbp:0,sf:0,sh:0}],pit:[{id:p.id,outs:3,so:0,bb:1,h:0,hr:0,er:0,r:0,hbp:1}]},a:{bat:[],pit:[]}}}];G.gamesOff=[JSON.parse(JSON.stringify(G.games[0]))];const rng=__rngState();glDetailsMigrate();ok(u.rstat(b,'d')===0&&u.glLine(b,7).tr===1&&u.rstat(p,'fip')===9.2,'옛 박스 기록 미복원');const snap=JSON.stringify([b.gl,p.gl]);glDetailsMigrate();ok(snap===JSON.stringify([b.gl,p.gl])&&rng===__rngState(),'박스 복원이 멱등/무난수가 아님');
+});
+T('[최근기록·정원 후속 11-22] 복원 근거 없는 옛 기록의 2루타·FIP는 추정하지 않고 장타율은 보존한다',()=>{
+ fresh();const u=eval(__recentRecords1122Ui()),b=domestic(G.user).find(p=>!p.isP),p=domestic(G.user).find(p=>p.isP);G.day=G.cal.open+20;G.games=[];G.gamesOff=[];b.gl={y:G.year,g:[[G.day,4,4,1,3,0,1,0,0,0,0]]};p.gl={y:G.year,g:[[G.day,5,3,0,1,0,0,0,0]]};ok(u.rstat(b,'d')==null&&u.rstat(p,'fip')==null,'없는 원값을 0으로 가정');ok(u.rstat(b,'slg')===.75&&u.rstat(p,'ip')===3,'알려진 기존 기록까지 제거');
+});
+
+T('[최근기록·정원 후속 11-22 회귀] 같은 날 두 경기가 모호하거나 한 박스만 남으면 옛 세부 기록을 빌려 쓰지 않는다',()=>{
+ fresh();const u=eval(__recentRecords1122Ui()),p=domestic(G.user).find(p=>!p.isP);G.day=G.cal.open+20;const row=[G.day,4,4,2,4,0,1,0,0,0,0];p.gl={y:G.year,g:[row.slice(),row.slice()]};const mk=(gid,d,tr)=>({gid,day:G.day,home:G.user,away:0,box:{h:{bat:[{id:p.id,pa:4,ab:4,h:2,d,tr,hr:0,bb:0,so:1,hbp:0,sf:0,sh:0}],pit:[]},a:{bat:[],pit:[]}}});G.games=[mk(1,2,0)];G.gamesOff=[];ok(u.rstat(p,'d')==null,'한 경기 박스를 두 경기 모두에 사용');G.games.push(mk(2,0,1));ok(u.rstat(p,'d')==null&&u.rstat(p,'slg')===1,'동일 루타 두 경기의 장타 종류를 추측');G.games[1]=mk(2,2,0);ok(u.rstat(p,'d')===4,'두 박스가 같은 세부 기록일 때도 복원 안 함');
+});
+T('[최근기록·정원 후속 11-22 회귀] 맞교환 대상이 개막 전에 입대하면 비지 않는 예정 자리를 쓰지 않는다',()=>{
+ const {tid,c}=re1122Ys(),reg=domestic(tid).filter(p=>!p.ys&&!milServing(p)),w=reg.find(p=>ysOk(p));ok(w,'교환 후보 준비');for(const p of reg)if(p!==w)p.faC=true;w.mil={from:rosterOpenDay()-20,until:rosterOpenDay()+300,unit:'현역',done:false};newPlayer({age:19,isP:true,base:25,pot:35,team:tid}).joinY=G.year+1;ok(rosterProj(tid)===68,'복귀·입대·합류 예정 준비 '+rosterProj(tid));const snap=JSON.stringify(reg);ok(aiYsUp(tid)===0&&c.ys&&snap===JSON.stringify(reg),'예정 자리를 못 비우는 선수를 먼저 육성으로 변경');
+});
+T('[최근기록·정원 후속 11-22 회귀] 옛 퓨처스 이름 복원은 멱등·무난수이며 박스 삭제 뒤에도 유지된다',()=>{
+ fresh();const id=999999,x={d:G.day,h:G.user,a:0,r:0,hs:2,as:0,w:id,l:null,sv:null,hr:[],box:{h:{pit:[[id,18,0,0,0,0,0,70,'육성 이석진']],bat:[]},a:{pit:[],bat:[]}}};G.fl={y:G.year,games:[x],round:1,byDay:{},playedDays:{}};const rng=__rngState();flMigrate();ok(x.names[id]==='육성 이석진','남은 박스 이름 복원 안 함');const snap=JSON.stringify(G.fl);flMigrate();ok(snap===JSON.stringify(G.fl)&&rng===__rngState(),'이름 복원이 멱등/무난수가 아님');delete x.box;ok(flPlayerName(x,id)==='육성 이석진','박스 삭제로 복원 이름 유실');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

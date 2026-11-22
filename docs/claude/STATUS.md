@@ -19,3 +19,6 @@ FC서울 (aging, upset final rank, posting-return pay/retire) · 야구화이팅
 
 ## Notes
 - `git fetch origin` (all refs) is slow; fetch branches by name. Worktrees need `tools/node_modules` symlink for build.
+
+## Recent records / entries 11-22
+- Branch codex/recent-records-entry-followup-1122, base371ce701. Four reports + mobile duplicate filter-copy fix. Red8 → new11pass, existing24pass, browser24pass, STRICT seed19/team6 to2029 passed468sec. Engine121b3b718729e95ac731a2a1e7fb88e671211474e7840326b28a5b32022b3b7f. Old missing/ambiguous doubles/HBP stayunknown; TB/SLG retained. Docs updates/2026-11-22-recent-records-entry. QUICK/fulllocalunrun. No main merge/deploy, no CI failure waiver. PR pending.
