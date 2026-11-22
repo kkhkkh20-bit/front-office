@@ -1,0 +1,67 @@
+name: 해외 리그 UI 점검
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/overseas-ui.yml'
+      - 'src/ui/league/16b_ovs_league.js'
+      - 'src/ui/league/16e_overseas_cards.js'
+      - 'src/css/league/55_overseas_cards.css'
+      - 'src/ui/runtime/00_core.js'
+      - 'src/ui/shell/01_layout.js'
+      - 'src/ui/shell/01b_fm_shell.js'
+      - 'src/ui/shell/03_menu.js'
+      - 'src/ui/actions/40_actions.js'
+      - 'tools/check-overseas-abilities-ui.cjs'
+      - 'tools/check-overseas-cards-ui.cjs'
+      - 'tools/check-ovs-hub-1121.cjs'
+      - 'src/modules.json'
+      - 'tools/package.json'
+      - 'tools/package-lock.json'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  overseas-ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: tools/package-lock.json
+      - name: Install browser tools
+        working-directory: tools
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          node -e 'require("node:fs").appendFileSync(process.env.GITHUB_ENV,"CHROMIUM_EXECUTABLE_PATH="+require("playwright").chromium.executablePath()+"\n")'
+      - name: Build both outputs and check static declarations
+        run: |
+          bash build.sh
+          bash build.sh --engine-out dist/engine.js
+          node tools/check-static.js
+      - name: Overseas ability and navigation regression
+        env:
+          SHOT: artifacts/overseas/abilities
+        run: node tools/check-overseas-abilities-ui.cjs
+      - name: Existing overseas player and club cards
+        env:
+          SHOT: artifacts/overseas/cards
+        run: node tools/check-overseas-cards-ui.cjs
+      - name: Existing overseas league hub
+        env:
+          OVS_HUB_OUT: artifacts/overseas/hub
+        run: node tools/check-ovs-hub-1121.cjs
+      - name: Browser screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: overseas-ui-screenshots
+          path: artifacts/overseas
+          if-no-files-found: ignore
