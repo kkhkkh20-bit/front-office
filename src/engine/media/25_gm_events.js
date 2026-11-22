@@ -21,7 +21,7 @@ function evDelegOn(k){ if(!G||EV_KEY.has(k)||!EV_NAME[k])return false; { const P
 function evOwn(e){ return !!e&&(!!e.key||(e.k==='ret'&&!!e.data&&(!!e.data.leg||e.data.rn!=null||(G.ob||[]).some(o=>o.id===e.data.ob&&o.ys>=5)))); }
 function evChoiceLabel(e,i=e.pick??e.def){ return e.actualChoice&&e.actualChoice.i===i?e.actualChoice.l:e.opts[i]?.l||''; }
 function evNew(k,title,sit,opts,o){ evInit(); o=o||{};
-  const e={id:'e'+(G.evSeq=(G.evSeq||0)+1),k,day:G.day,exp:G.day+(o.exp||5),title,sit,opts:opts.map(x=>({l:x.l,fx:x.fx})),def:o.def??opts.length-1,data:o.data||{},ref:o.ref??null,from:o.from||'운영팀',done:false}; if(o.key)e.key=true; /* 일상 종류라도 이번 건은 단장이 직접(레전드 은퇴 결정, 피드백 11-18) */
+  const e={id:'e'+(G.evSeq=(G.evSeq||0)+1),k,day:G.day,exp:G.day+(o.exp===0?0:(o.exp||5)),title,sit,opts:opts.map(x=>({l:x.l,fx:x.fx})),def:o.def??opts.length-1,data:o.data||{},ref:o.ref??null,from:o.from||'운영팀',done:false}; if(o.key)e.key=true; /* 일상 종류라도 이번 건은 단장이 직접(레전드 은퇴 결정, 피드백 11-18) */
   { const pid=e.data&&e.data.pid!=null?e.data.pid:null; const q=pid!=null?G.players[pid]:null; if(q&&q.team===G.user)e.pt=G.user; } /* 우리 선수에 대한 결정: 결정할 때도 그 선수가 우리 소속인지 다시 본다(evPick) */
   G.evs.push(e); for(let i=0;G.evs.length>40&&i<G.evs.length;)if(G.evs[i].done)G.evs.splice(i,1); else i++; /* 한도는 끝난 결정부터 지운다. 미결 결정은 남긴다(검수 11-09za) */ { const rid=e.ref!=null?e.ref:(e.data&&e.data.pid); if(rid!=null){ G.evRecent=G.evRecent||{}; G.evRecent[k+':'+rid]=G.day; G.evRecent['p:'+rid]=G.day; } }
   const lines=opts.map((x,i)=>`${i+1}. ${x.l}: ${x.fx}`).join('\n');
