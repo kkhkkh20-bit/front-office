@@ -26,4 +26,6 @@
 
 핵심: components/54_list_tools.js, shell/01_layout.js·01b_fm_shell.js, players/36_roster_tab.js·72_cosmetic.js, career/57_play_review.js, components/30_card_common.js, players/39_player_sheet.js·58_pot_tier.js. 스태프 밀도: shell/02_work_tabs.js, staff/33_scouting_train.js·34_staff.js. CSS: components/54_list_tools.css, players/04_squad.css, staff/27_staff_cards.css. 패치노트: media/75_patch_notes.js. 이 파일들은 모두 src/ui 또는 src/css 아래다. 테스트·전용 workflow와 생성 index.html을 포함한다.
 
-비교 화면은 동일 엔진·시드·데이터로 main160f4887과 새 빌드를 실행해 생성한다. render-management-comparison-1123.cjs를 사용하며 화면 준비를 기다린 뒤 크기·넘침을 측정한다.
+비교 화면은 동일 엔진·시드·데이터로 main5a84c9fe와 새 빌드를 실행해 생성한다. render-management-comparison-1123.cjs를 사용하며 화면 준비를 기다린 뒤 크기·넘침을 측정한다.
+
+최종 main379 결합: 엔진은 main5a84c9fe와 byte 동일(SHA256 be07463e37cf5723e75b2f59b917229c67b838d66da0b9da7986e0fd4331e36d). 결합 후 상태16조건·필터/통합검색40조건·개별 이름 검색 제거를 다시 확인했다. 비교 측정: PC 정원57→32px, 표 시작315→250px, 행53→37px. 휴대폰 정원40→32px, 행44→42px이며 필터를 상시 표시해 표 시작은302→359px이다. 전체 페이지 가로 넘침은 없다.
