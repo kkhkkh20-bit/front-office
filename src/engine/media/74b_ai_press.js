@@ -20,7 +20,7 @@ function aiHype(tid,pid){ const p=G.players[pid]; if(!p||p.team!==tid||tid===ME(
   const S=(G.aiPP=G.aiPP||{})[tid]=G.aiPP[tid]||{}; if(S.last!=null&&G.day-S.last<PP_COOL)return null;
   const L=pressInit().map(r=>({r,rel:aiRepRel(tid,r.id)})).filter(x=>x.rel>=PP_MIN_REL).sort((a,b)=>b.rel-a.rel); if(!L.length)return null;
   const r=L[0].r; const fr=ppFrame({...r,rel:L[0].rel}); S.last=G.day;
-  const v=fr==='good'?14:fr==='flat'?9:4; p.hype={v,until:G.day+120,d:G.day,base:hypeSnap(p)}; p.mor=clamp((p.mor??60)+(fr==='bad'?-2:4),0,100);
+  const v=fr==='good'?14:fr==='flat'?9:4; p.hype={v,until:G.day+120,d:G.day,base:hypeSnap(p)}; promoStarReset(); p.mor=clamp((p.mor??60)+(fr==='bad'?-2:4),0,100);
   (G.aiPledges=G.aiPledges||[]).unshift({k:'hype',pid,day:G.day,until:G.day+45,rep:r.id,done:false,tid});
   const Lg=G.aiPPLog=G.aiPPLog&&G.aiPPLog.y===G.year?G.aiPPLog:{y:G.year,n:{},fr:{good:0,flat:0,bad:0},res:{good:0,flat:0,bad:0,few:0}}; Lg.n[tid]=(Lg.n[tid]||0)+1; Lg.fr[fr]++;
   wire('언론',`${r.outlet} — ${tshort(tid)} 단장 "${p.name}, 리그를 대표할 선수 된다"`,{tid,ref:p.id});
