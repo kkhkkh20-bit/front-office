@@ -44,7 +44,7 @@ function ulTeamStats(D){ const C=FrontOfficeCore, B=Object.values(D.bat||{}), P=
     for(const f of C.UL_BF)LB[f]=(LB[f]||0)+(b[f]||0); for(const f of C.UL_PF)LP[f]=(LP[f]||0)+(p[f]||0); if(p.bbMixed)LP.bbMixed=true; raw.push(p); const br=C.ulBatRates(b), pr=C.ulPitRates(p);
     /* 래더 기록 세분화(구단주 11-18): 타격 BB%·K%·득점, 투구 K/9·BB/9·HR/9·FIP 비슷한 값 */
     return {i,key:t.key,name:t.name,kind:t.kind,avg:br.avg,obp:br.obp,slg:br.slg,ops:br.ops,hr:b.hr||0,sb:b.sb||0,r:b.r||0,h:b.h||0,pa:b.pa||0,bbp:br.bbp,kp:br.kp,
-      era:pr.era,whip:pr.whip,k9:pr.k9,bb9:pr.bb9,hr9:pr.hr9,fip:null,so:p.so||0,bb:(p.bb||0)+(p.hbp||0),hra:p.hr||0,e:E[i].e,eObserved:E[i].observed,eGames:E[i].games,outs:p.outs||0}; });
+      era:pr.era,whip:pr.whip,k9:pr.k9,bb9:pr.bb9,hr9:pr.hr9,fip:null,so:p.so||0,bb:p.bb||0,hra:p.hr||0,e:E[i].e,eObserved:E[i].observed,eGames:E[i].games,outs:p.outs||0}; });
   const fc=C.ulFipC(LP); T.forEach((x,i)=>{ x.fip=C.ulFip(raw[i],fc); });
   const avgOf=k=>{ const v=T.map(x=>x[k]).filter(x=>x!=null); return v.length?v.reduce((a,b)=>a+b,0)/v.length:null; }, lg={}; for(const k of ['hr','sb','so','bb','e','r'])lg[k]=avgOf(k); Object.assign(lg,C.ulBatRates(LB)); const rateP=C.ulPitRates(LP);Object.assign(lg,{era:rateP.era,whip:rateP.whip,k9:rateP.k9,bb9:rateP.bb9,hr9:rateP.hr9,fip:C.ulFip(LP,fc)});
   const lower=new Set(['era','whip','bb','e','kp','bb9','hr9','fip']), rank={}; for(const k of Object.keys(lg)){ if(!T.some(x=>k in x))continue; const v=T.map(x=>x[k]); rank[k]=T.map(x=>x[k]==null?null:1+v.filter(y=>y!=null&&(lower.has(k)?y<x[k]:y>x[k])).length); }

@@ -99,7 +99,7 @@ export function ulCareerAdd(car, x) { const c = car || { v: 1, n: 0, by: UL_TIER
   c.n++; c.best = Math.max(c.best | 0, x.tier | 0, x.to | 0); for (const f of ['w', 'l', 't', 'rd']) c[f] = (c[f] | 0) + (x[f] | 0); return c; }
 export function ulCareerInit(hist, best) { let c = null; for (const x of hist || []) c = ulCareerAdd(c, x); c = c || ulCareerAdd(null, { tier: -1 }); if (!(hist || []).length) c.n = 0; c.best = Math.max(c.best | 0, best | 0); c.bg = ulBadges(hist).filter(x => x.on).map(x => x.k); return c; }
 /* 리그 점수: 단계 × 100 + (10 − 순위) × 10. 루키 1위 90 · 마이너 10위 100 · 레전드 1위 490. 십의 자리 = 아래에 둔 팀 수라 단계를 넘어 한 줄로 비교된다 */
-export const ulPts = (tier, rank, n) => Math.max(0, Math.min(UL_TIERS.length - 1, tier | 0)) * 100 + Math.max(0, (n || UL_TEAMS) - (rank | 0)) * 10;
+export const ulPts = (tier, rank, n, ps) => Math.max(0, Math.min(UL_TIERS.length - 1, tier | 0)) * 100 + Math.max(0, (n || UL_TEAMS) - (rank | 0)) * 10 + (UL_PS_PTS[ps] || 0);
 /* 래더 시즌: 한국 시간 월요일 0시에 시작하는 2주. 기준 2026-01-12(월): 11.16(월)에 시즌이 바뀐다. 단계는 시즌이 바뀌어도 그대로, 시즌 기록(최고 단계·점수)만 새로 센다 */
 export const UL_SEASON_MS = 14 * 864e5, UL_SEASON_0 = Date.UTC(2026, 0, 11, 15);
 export function ulSeason(ms) { const n = Math.floor(((ms == null ? Date.now() : ms) - UL_SEASON_0) / UL_SEASON_MS), start = UL_SEASON_0 + n * UL_SEASON_MS;
@@ -108,7 +108,7 @@ export function ulSeason(ms) { const n = Math.floor(((ms == null ? Date.now() : 
 export const UL_CAP_FROM = UL_SEASON_0 + 23 * UL_SEASON_MS; /* 연봉 상한 유예 끝(사용자 11-17): S23 시작 = 2026-11-30 0시 한국시간 */
 /* 시즌 기록에 리그 하나 더하기(새 객체). s: {id, label, n(리그 수), best(최고 단계: 승격 뒤 단계 포함), top(최고 리그 점수), sum(점수 합), win, up} */
 export function ulSeasonAdd(s, sid, label, x) { const o = s && s.id === sid ? Object.assign({}, s) : { id: sid, label, n: 0, best: 0, top: 0, sum: 0, win: 0, up: 0 };
-  const p = ulPts(x.tier, x.rank); o.n++; o.best = Math.max(o.best, x.tier | 0, x.to | 0); o.top = Math.max(o.top, p); o.sum += p; if (x.rank === 1) o.win++; if (x.move === 'up') o.up++; if (x.ps === 'c') o.ch = (o.ch | 0) + 1; if (x.ps === 'r') o.ru = (o.ru | 0) + 1; return o; }
+  const p = ulPts(x.tier, x.rank, undefined, x.ps); o.n++; o.best = Math.max(o.best, x.tier | 0, x.to | 0); o.top = Math.max(o.top, p); o.sum += p; if (x.rank === 1) o.win++; if (x.move === 'up') o.up++; if (x.ps === 'c') o.ch = (o.ch | 0) + 1; if (x.ps === 'r') o.ru = (o.ru | 0) + 1; return o; }
 /* 배지(칭호): 기록(hist)만으로 정한다. 본게임에는 영향이 없다 */
 export const UL_BADGES = Object.freeze([
   ['up1', '첫 승격', '처음으로 승격했습니다.'],
@@ -160,7 +160,7 @@ export function ulBatRates(t) { const ab = t.ab || 0, ob = ab + (t.bb || 0) + (t
   /* 래더 기록 세분화(구단주 11-18): BB%(볼넷+사구 ÷ 타석) · K%(삼진 ÷ 타석) · 루타 */
   return { avg: ab ? r3(t.h / ab) : 0, obp: r3(obp), slg: r3(slg), ops: r3(obp + slg), tb, bbp: pa ? r3(((t.bb || 0) + (t.hbp || 0)) / pa) : null, kp: pa ? r3((t.so || 0) / pa) : null }; }
 export function ulPitRates(t) { const o = t.outs || 0; return { ip: `${Math.floor(o / 3)}${o % 3 ? '.' + (o % 3) : ''}`, ipn: o / 3, era: o ? r2((t.er || 0) * 27 / o) : null, whip: o && !t.bbMixed ? r2(((t.h || 0) + (t.bb || 0)) * 3 / o) : null, k9: o ? r2((t.so || 0) * 27 / o) : null,
-  bb9: o && !t.bbMixed ? r2(((t.bb || 0) + (t.hbp || 0)) * 27 / o) : null, hr9: o ? r2((t.hr || 0) * 27 / o) : null }; }
+  bb9: o && !t.bbMixed ? r2((t.bb || 0) * 27 / o) : null, hr9: o ? r2((t.hr || 0) * 27 / o) : null }; }
 /* FIP 비슷한 값(래더 기록 세분화 11-18): (13×피홈런 + 3×(볼넷+사구) − 2×탈삼진) ÷ 이닝 + 리그 상수(리그 ERA에 맞춘다). 예전 칸(볼넷·사구 합침)도 합으로 쓴다 */
 export const ulFipRaw = t => { const ip = (t.outs || 0) / 3; return ip ? (13 * (t.hr || 0) + 3 * ((t.bb || 0) + (t.hbp || 0)) - 2 * (t.so || 0)) / ip : null; };
 export function ulFipC(lg) { const raw = ulFipRaw(lg), ip = (lg.outs || 0) / 3; return raw == null || !ip ? 3.1 : (lg.er || 0) * 9 / ip - raw; }
