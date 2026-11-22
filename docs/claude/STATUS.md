@@ -15,7 +15,7 @@ Updated 2026-11-22. Child branch `codex/streak-standalone-1122` is based on live
 - Current main's five unrelated legacy fixture files preserved; root owns any shared harness repair. No duplicate trade/scout/community/gameplay/offer fix imported from the original PR.
 - Caller review: real post-game publisher runs before updating the previous streak; daily doubleheader records publish separately. Existing `strkPill`/spoiler handling is reused. No loader/core/schema or extra main RNG call.
 - Before-red: original headline/standings regressions fail on base main; independent boundary test also fails against base engine.
-- After: builds2/static9115, units154/154, original PC1366/phone390 UI, 12 independent boundaries and exact baseline RNG/non-news state equality passed. Dedicated streak rules2/2 passed. Migration/caller rule groups and strict3season (`STRICT=1 SEED=19 TEAM=6`, end2029) still running, not passes.
+- After: builds2/static9115, units154/154, original PC1366/phone390 UI, 12 independent boundaries and exact baseline RNG/non-news state equality passed. Dedicated streak rules2/2, migration4/4 and caller rules5/5 passed. Final browser checks also prove zero main RNG calls. Strict3season (`STRICT=1 SEED=19 TEAM=6`, end2029) still running, not a pass.
 - One boundary fixture initially used a season date for postseason; corrected the explicit date. Paired baseline fixture now shares the entire serialized world rather than excluding its differing world-build timing field. Assertions retained.
 - Full/QUICK check.sh and final GitHub CI not run by this task. Original historical common CI failed sensitivity thresholds; that failure is not waived or relabeled.
 

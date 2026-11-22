@@ -22,7 +22,7 @@ const fs=require('node:fs'),path=require('node:path'),{chromium}=require('playwr
         }
         G.sea.rec[me]={w:0,l:13,t:0};G.sea.rec[op]={w:13,l:0,t:0};G.sea.streak=-13;worldReset();render();
       });
-      const state=await page.evaluate(()=>({value:JSON.stringify(G),rng:R.toString()}));
+      const state=await page.evaluate(()=>{window.streakRenderRngSource=FO_RNG;window.streakRenderRngCalls=0;FO_RNG=()=>{window.streakRenderRngCalls++;return(window.streakRenderRngSource||FO_RNG0)();};return {value:JSON.stringify(G)};});
       await page.evaluate(()=>A.go('league:stand'));
       const table=page.locator('.fx-st,.stt').first();await table.waitFor();
       const stand=await table.evaluate(el=>({headers:[...el.querySelectorAll('thead th')].map(x=>x.textContent),rows:[...el.querySelectorAll('tbody tr')].map(x=>x.textContent)}));
@@ -44,6 +44,8 @@ const fs=require('node:fs'),path=require('node:path'),{chromium}=require('playwr
         }finally{G.games=games;G.live=live;}
       });
       check(width,'unwatched result stays out of both streak columns without changing save',hidden.home==='12연패'&&hidden.stand==='12연패'&&hidden.unchanged,hidden);
+      const renderRng=await page.evaluate(()=>{const calls=window.streakRenderRngCalls;FO_RNG=window.streakRenderRngSource;delete window.streakRenderRngSource;delete window.streakRenderRngCalls;return calls;});
+      check(width,'standings, home and hidden-result rendering do not consume main RNG',renderRng===0,renderRng);
       const news=await page.evaluate(()=>{
         const oldQuote=mgrGameQuote,quotes=['"다음 경기 준비하겠습니다."','"선수들이 잘해 줬습니다."','"차분하게 준비하겠습니다."'];let qi=0;mgrGameQuote=()=>quotes[qi++];
         const op=streakOpponent,rec={home:G.user,away:op,hs:1,as:7,res:'패',kind:'',box:null};
