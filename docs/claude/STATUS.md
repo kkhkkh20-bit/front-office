@@ -1,31 +1,24 @@
 # Status
 
-Updated 2026-11-22 19:00 KST. Root candidate: `codex/release-integration-1122`.
-Production remains main `87a5c2ab` (#366; release receipt verified). No combined release has shipped.
+Updated2026-11-22 19:53KST. Root `codex/release-integration-1122`, draft PR369.
+Production app87a5c2ab(#366, actual release verified); mainae56ee97 adds docs only. Combined release is NOT deployed.
 
-## Integration
+## Candidate
+18 source PRs combined:350/351/367 settings;277/354/356/357/360/361 gameplay;353/355/359 media;326/336/337 stadium/sound;347/348 management;349 optional account. Generated HTML rebuilt from combined sources.
 
-- Source `fa87e8b5` combines settings #350/#351/#367; gameplay #277/#354/#356/#357/#360/#361; media #353/#355/#359; stadium/cast/sound #326/#336/#337; management #347/#348; optional account-save #349.
-- Current root builds 2/static 9,161 pass. Unit196/196 pass after loading the real sound-owner helper in the contact fixture. Final combined CI is not yet passed.
-- Root367 b589 was NOT merged: CI caught tablet scroll324->0 even after actual close. New39/52 reading-position fix has independent viewport-clamp/player/manager RED->GREEN and is in this candidate. The final combined actual touch sequence still failed384->0; this remains a merge BLOCKER. Exact trigger is unconfirmed; follow-up capture-before-DOM-write investigation is active.
-- Component gameplay strict3season through2029 passed, 432 managed starts/0 illegal new PA above100; world state/main RNG preserved except intended record columns. Other component passes/limits are in linked reports. These are not substitutes for final combined CI.
-- Face pipeline historical-world drift was repaired with independently proven frozen inputs/transitions; root344 identity/map/bust assertions pass. Do not blindly rewrite fixture or weaken SENS thresholds.
+Pushed327192ab:14 feature workflows success, common in progress, recent-record related failed the legacy normal-game snapshot. Root independently reviewed exact-input replays: approved277 changes the53pc/4RA/2ER hook and draw473 path; reverting only to earned runs exactly recovers the historical snapshot. Baseline repair retains old→new explanation and mandatory current/old-hook causal controls. Futures group11/11 and both controls locally passed. No engine or RNG/threshold alteration.
 
-## Pending scope/configuration
+Three-runner full-browser CI prepared with exact actual-check.sh command/context union and order;17/17 root scope/shard tests passed. UI-only path remains1runner; all16rules+strict3season+finalaggregate required. New final head is not yet pushed or CI-verified.
 
-- #328 ORIGINAL IS HOLD: owner rejected verbose proposal. Revised limited preview49a12e7b (training/mobile care/funding only) is prepared in docs/updates/2026-11-22-mobile-care-preview/comparison.html in its own worktree; not part of this candidate or deployment approval. Preserve original dirty mobile worktree.
-- Google public Client ID is missing. #349 code is optional-off; actual Google login/E2E is not ready. Use durable Worker Secret GOOGLE_CLIENT_ID when owner configures it. No live D1 changes were made. Guest local saves and legitimate pending-result reload ownership have focused tests.
+Prior real tablet384->0 bug fixed by capture-before-detail-DOM-write; latest327 Ubuntu/Cft actual tablet workflow passed. Root196 units, build2/static9161 passed before test-only refinements. Root full free-agent/career scenarios now pass3 widths after replacing removed queries with supported filters/paging. Dynamic personal-network query fixture is being fixed independently.
 
-## Rules
+Component gameplay strict3season passed(432 managed starts,0 illegal new PA above100); latest327 independent strict3season also success. These do not replace final-head combined CI. No failed/skipped/cancelled check waiver. Full/QUICK local check.sh not claimed complete.
 
-- No main push/force merge or failed-check waiver. All final checks, reviews, conflicts and exact HEAD must be checked before ready+expected_head_sha merge, then verify actual release commit.
-- High-risk final engine/core/modules changes require independent regressions and long-season validation. Full/QUICK local checks are not claimed passed.
-- Each deployed new feature/UI improvement must be in src/ui/media/75_patch_notes.js in the same release. Pending Google configuration and rejected previews must not be advertised as live.
+## Exclusions/configuration
+#328 rejected original remains HOLD; limited preview49a12e7b separate, not deploy-approved. Preserve dirty mobile/broadcast worktrees.
+#349 code optional-off until public GOOGLE_CLIENT_ID configured; real enabled Google E2E unverified. Guest/save tests passed. No live D1 changes made.
 
-Root report: docs/updates/2026-11-22-release-integration/README.md.
+## Completion
+All latest checks/reviews/conflicts and exact head before ready+expected_head_sha merge; no main push/force. Verify actual release commit before saying deployed. Visible new features/UI improvements included in src/ui/media/75_patch_notes.js. No cafe posting.
 
-Historical Claude carry-over: manager requests must become non-delegatable (TODO outside this18-PR release); full original notes preserved in docs/claude/CARRYOVER-2026-11-22.md. No cafe posting authorized.
-
-## Futures RNG diagnosis (327192ab)
-- `codex/futures-rng-diagnosis-1122`: approved #277 real-runs hook, not #356/Node, explains the old checksum failure. Identical full inputs and five controlled replays prove the first divergence at third-inning53pc/4RA/2ER. Existing assertion and engine remain unchanged.
-- Report: `docs/reviews/2026-11-22-futures-rng/README.md`; auditor: `tools/audit-futures-rng-1122.cjs`. Root owns the reviewed test repair and combined CI.
+Reports: docs/updates/2026-11-22-release-integration/README.md; docs/reviews/2026-11-22-futures-rng/README.md. Historical carry-over including outside-batch manager-request TODO: docs/claude/CARRYOVER-2026-11-22.md.

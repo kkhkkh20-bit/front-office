@@ -27,6 +27,7 @@ step "구장 외형·중계 구장·행사 사진"; node tools/check-stadium-svg
 if [ "${SKIP_RULE_CHECK:-0}" != "1" ]; then
   step "규칙 점검(결과가 맞는지)"; node tools/check-logic.js || fail=1
 fi
+step "실점 교체 기준·기존 자책점 대조·퓨처스 난수 분기"; node tools/audit-futures-rng-1122.cjs current old-hook || fail=1
 step "개인 활동·시설·해외연수·저장 규칙"; node tools/check-feature-rules.cjs || fail=1
 step "개인 인맥·단장 교체·상황별 면담 규칙"; node tools/check-career-rules.cjs || fail=1
 step "커뮤니티·시즌 행사·FA 만료·자동 지명 규칙"; node tools/check-community-rules.cjs || fail=1

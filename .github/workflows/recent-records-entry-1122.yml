@@ -13,6 +13,7 @@ on:
       - tools/check-recent-records-entry-1122.cjs
       - tools/lib/recent-records-1122-ui.cjs
       - tools/check-logic.js
+      - tools/audit-futures-rng-1122.cjs
       - .github/workflows/recent-records-entry-1122.yml
 
 jobs:
@@ -30,6 +31,7 @@ jobs:
           bash build.sh
           bash build.sh --engine-out dist/engine.js
           node tools/check-static.js
+          node tools/audit-futures-rng-1122.cjs current old-hook
           for only in '최근기록·정원 후속 11-22' '11-09b' '퓨처스핵심검수' '퓨처스편성검수' '육성선수 정식 등록: AI' '[사구]' '[리뷰 11-04] 사구'; do
             ONLY="$only" node tools/check-logic.js || exit 1
           done

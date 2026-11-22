@@ -56,3 +56,7 @@ Local evidence: `/workspace/work/futures-rng-diagnosis-1122/`, especially `repro
 ## Handoff
 
 The existing checksum assertion remains failing and unchanged in this diagnosis commit. Do not restore the production earned-run hook to satisfy it: that would regress approved #277. A narrowly reviewed test repair can preserve the historical checksum in an explicit old-hook control, add the proven 4RA/2ER runtime transition, and specify the approved runtime snapshot with an old→new explanation. A blind replacement of the lone expected number would lose the causal guarantee demonstrated here.
+
+## Reviewed baseline repair
+
+Root independently reviewed and reran the current and old-hook controls on the combined branch. The normal-game assertion now pins approved runtime hash2710920388/state1286378543, retains its complete box/rotation checks, and includes the previous values and causal explanation in code. The unchanged Futures lineup group passed11/11 after repair. Both controls and the exact first-divergence assertions are mandatory in the recent-record workflow and the full common browser suite; shallow checkouts use `current old-hook`, requiring no historical git object. No production engine, game RNG call, threshold, or prior assertion was removed.
