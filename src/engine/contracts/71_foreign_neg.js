@@ -95,9 +95,9 @@ function foReOut(p){ const C=G.contract; const y=C?C.y:G.year; if(p.fout&&p.fout
   else if(war>=1.5&&p.age<=32&&R()<.25)o={k:R()<.6?'일본':'대만',v:Math.round(p.newSal*rnd(.8,1.05))};
   p.fout=o?Object.assign(o,{y}):{y,none:true}; return p.fout; }
 function foReComfort(p){ initPers(p); return clamp(1+((p.adapt||50)-50)/500+(p.rsy||0)*.01+((p.pers.loy||10)-10)*.004,.95,1.12); }
-function foReFloor(p){ initPers(p); const O=foReOut(p); const stay=p.newSal*clamp(.9-((p.pers.loy||10)-10)*.01-((p.adapt||50)-50)/1000,.78,.95); return Math.max(stay,O&&!O.none?O.v*.97:0); }
+function foReFloor(p){ initPers(p); const O=foReOut(p); const ask=G.contract?.fre?.[p.id]?.ask??p.newSal; const stay=ask*clamp(.9-((p.pers.loy||10)-10)*.01-((p.adapt||50)-50)/1000,.78,.95); return Math.max(stay,O&&!O.none?O.v*.97:0); }
 function foReOffer(id,g,i){ const C=G.contract; const p=G.players[id]; if(!C||C.done||!p||!C.foreignEnd.includes(id))return {ok:false,msg:'재계약 기간이 아닙니다.'};
-  if(C.foreignDrop.includes(id))return {ok:false,msg:'이미 결별하기로 한 선수입니다.'}; C.fre=C.fre||{}; const N=C.fre[id]=C.fre[id]||{n:0,mood:70};
+  if(C.foreignDrop.includes(id))return {ok:false,msg:'이미 결별하기로 한 선수입니다.'}; C.fre=C.fre||{}; const N=C.fre[id]=C.fre[id]||{n:0,mood:70}; if(!Number.isFinite(N.ask))N.ask=p.newSal; /* 최초 요구액을 고정한다. 옛 합의는 첫 재협상 당시 값부터 보존한다. */
   const re=!!N.ok; if(re){ const fc=fReCapInfo(); if(p.foreign!=='용병'||!(fc&&fc.over>0))return {ok:false,msg:'이미 합의했습니다.'}; } else if(N.n>=3)return {ok:false,msg:'재계약 제안은 세 번까지입니다.'}; /* 합의 뒤 총액 한도를 넘으면 낮춘 조건으로 다시 제안할 수 있다(횟수 제한 없음, 검수 11-09zl) */
   g=Math.round(g); i=Math.round(Math.max(0,i)); if(p.foreign==='아시아'&&g+i>asiaReCap(p))return {ok:false,msg:`아시아쿼터 재계약은 보장·인센티브 합계 ${usdT(asiaReCap(p))}(${money(asiaReCap(p))})까지입니다(직전 연봉 ${usdT(p.sal)} + 10만 달러, 신규 상한 20만 달러 중 큰 쪽).`}; /* 화면 안내 상한과 같게(검수 11-06) */ if(!re)N.n++; const f=foReComfort(p); const v=foVal(g,i)*f; const target=foReFloor(p); const O=foReOut(p);
   const out=O&&!O.none?`${O.k} 구단이 ${usdT(O.v)} 수준을 제시했다고 합니다.`:'해외 제안은 없다고 합니다. 국내 다른 구단은 보류권 때문에 접촉할 수 없습니다.';

@@ -1303,7 +1303,7 @@ button.chipn.lk{cursor:pointer;font:inherit;font-size:12px}button.chipn.lk:hover
 .dealg{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,430px),1fr))}
 .gmg{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
 .gmc{display:grid;gap:7px;background:#0b1014;border:1px solid var(--line2);border-radius:5px;padding:10px}
-.gmc-h{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:9px;align-items:center}.gmc-h .av{width:40px;height:40px}.gmc-h>div{display:grid;min-width:0}.gmc-h b{display:flex;align-items:center;gap:4px;font-size:14px}.gmc-h span{font-size:12px;color:var(--muted)}
+.gmc-h{display:grid;grid-template-columns:52px minmax(0,1fr);gap:6px 9px;align-items:center}.gmc-h>.av{grid-row:1/3;align-self:start}.gmc-h>div{grid-column:2;grid-row:1}.gmc-h>.pill{grid-column:2;justify-self:start}.gmc-h .gmc-name{min-width:0;font-size:14px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.gmc-h .gmc-origin{min-width:0}.gmc-h .gmc-origin .pill{max-width:100%;white-space:normal;overflow-wrap:anywhere}.gmc-h .av{width:40px;height:40px}.gmc-h>div{display:grid;min-width:0}.gmc-h b{display:flex;align-items:center;gap:4px;font-size:14px}.gmc-h span{font-size:12px;color:var(--muted)}
 .gmc-r{display:grid;grid-template-columns:auto 1fr auto auto;gap:7px;align-items:center}.gmc-n{margin:0;font-size:13px;line-height:1.5}
 .relb{display:block;height:6px;background:#1c252e;border-radius:3px;overflow:hidden}.relb i{display:block;height:100%}
 .feed{display:grid;gap:4px}.fd{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;font-size:13px;padding:4px 0;border-bottom:1px solid var(--line)}.fd i{font-style:normal;color:var(--dim);font-size:var(--ui-caption)}
@@ -31546,9 +31546,9 @@ function foReOut(p){ const C=G.contract; const y=C?C.y:G.year; if(p.fout&&p.fout
   else if(war>=1.5&&p.age<=32&&R()<.25)o={k:R()<.6?'일본':'대만',v:Math.round(p.newSal*rnd(.8,1.05))};
   p.fout=o?Object.assign(o,{y}):{y,none:true}; return p.fout; }
 function foReComfort(p){ initPers(p); return clamp(1+((p.adapt||50)-50)/500+(p.rsy||0)*.01+((p.pers.loy||10)-10)*.004,.95,1.12); }
-function foReFloor(p){ initPers(p); const O=foReOut(p); const stay=p.newSal*clamp(.9-((p.pers.loy||10)-10)*.01-((p.adapt||50)-50)/1000,.78,.95); return Math.max(stay,O&&!O.none?O.v*.97:0); }
+function foReFloor(p){ initPers(p); const O=foReOut(p); const ask=G.contract?.fre?.[p.id]?.ask??p.newSal; const stay=ask*clamp(.9-((p.pers.loy||10)-10)*.01-((p.adapt||50)-50)/1000,.78,.95); return Math.max(stay,O&&!O.none?O.v*.97:0); }
 function foReOffer(id,g,i){ const C=G.contract; const p=G.players[id]; if(!C||C.done||!p||!C.foreignEnd.includes(id))return {ok:false,msg:'재계약 기간이 아닙니다.'};
-  if(C.foreignDrop.includes(id))return {ok:false,msg:'이미 결별하기로 한 선수입니다.'}; C.fre=C.fre||{}; const N=C.fre[id]=C.fre[id]||{n:0,mood:70};
+  if(C.foreignDrop.includes(id))return {ok:false,msg:'이미 결별하기로 한 선수입니다.'}; C.fre=C.fre||{}; const N=C.fre[id]=C.fre[id]||{n:0,mood:70}; if(!Number.isFinite(N.ask))N.ask=p.newSal; /* 최초 요구액을 고정한다. 옛 합의는 첫 재협상 당시 값부터 보존한다. */
   const re=!!N.ok; if(re){ const fc=fReCapInfo(); if(p.foreign!=='용병'||!(fc&&fc.over>0))return {ok:false,msg:'이미 합의했습니다.'}; } else if(N.n>=3)return {ok:false,msg:'재계약 제안은 세 번까지입니다.'}; /* 합의 뒤 총액 한도를 넘으면 낮춘 조건으로 다시 제안할 수 있다(횟수 제한 없음, 검수 11-09zl) */
   g=Math.round(g); i=Math.round(Math.max(0,i)); if(p.foreign==='아시아'&&g+i>asiaReCap(p))return {ok:false,msg:`아시아쿼터 재계약은 보장·인센티브 합계 ${usdT(asiaReCap(p))}(${money(asiaReCap(p))})까지입니다(직전 연봉 ${usdT(p.sal)} + 10만 달러, 신규 상한 20만 달러 중 큰 쪽).`}; /* 화면 안내 상한과 같게(검수 11-06) */ if(!re)N.n++; const f=foReComfort(p); const v=foVal(g,i)*f; const target=foReFloor(p); const O=foReOut(p);
   const out=O&&!O.none?`${O.k} 구단이 ${usdT(O.v)} 수준을 제시했다고 합니다.`:'해외 제안은 없다고 합니다. 국내 다른 구단은 보류권 때문에 접촉할 수 없습니다.';
@@ -42009,7 +42009,7 @@ function intLine(tid,short){ if(!interestKnown(tid))return short?'':'<p class="s
   const L=aiInterest(tid).map(id=>G.players[id]).filter(Boolean); if(!L.length)return short?'':'<p class="small muted">지금은 우리 선수 중 눈여겨보는 선수가 없습니다.</p>';
   return `<div class="intl"><span class="small muted">${short?'관심':'우리 선수 관심'}</span>${L.map(p=>`<button class="pill good" data-a="player" data-v="${p.id}" title="${esc(interestWhy(tid,p))}">${esc(p.name)}${short?'':` · ${esc(interestWhy(tid,p))}`}</button>`).join('')}</div>`; }
 function gmCard(t,full){ const g=gmOf(t.id); if(!g)return ''; const c=gmContactView(t.id);
-  return `<div class="gmc"><div class="gmc-h">${gmAv(t.id)}<div><b>${badge(t.id,16)} ${esc(tfull(t))}${g.ob?obTag(g.ob):''}</b><span>${g.interim?'단장대행 체제':`${esc(g.name)} 단장 · ${g.age}세`}</span></div><span class="pill ${g.trait==='hard'||g.trait==='miser'?'warn':g.trait==='loyal'?'good':'acc'}">${GMT[g.trait].l}</span></div>
+  return `<div class="gmc"><div class="gmc-h">${gmAv(t.id)}<div><b>${badge(t.id,16)} <span class="gmc-name" title="${esc(tfull(t))}">${esc(tfull(t))}</span></b><span>${g.interim?'단장대행 체제':`${esc(g.name)} 단장 · ${g.age}세`}</span>${g.ob?`<span class="gmc-origin">${obTag(g.ob)}</span>`:''}</div><span class="pill ${g.trait==='hard'||g.trait==='miser'?'warn':g.trait==='loyal'?'good':'acc'}">${GMT[g.trait].l}</span></div>
     <div class="gmc-r"><span class="small muted">친분</span>${relBar(t.rel)}<span class="small muted">${relLabel(t.rel)}</span></div>
     <p class="gmc-n">${esc(needText(t.id))}</p>${intLine(t.id,true)}<div class="gmc-q">${negChip(t.id)}</div>
     <details class="trade-gm-details"><summary>능력·경력 자세히</summary>    ${(()=>{ const ab=g.interim?null:gmAbil(g); const rc=gmRecord(t.id); const gc=g.interim?null:gmCon(g,t.id), gv=gmVoice(g); return ab?`${gc?`<p class="small">연봉 <b>${money(gc.sal)}</b> · ${gc.y1}년까지 계약${gv?` · 말투 ${esc(GMV[gv].l)}`:''}</p>`:''}<div class="chips gmab"><span class="pill" title="높을수록 성적의 운에 덜 속습니다">보는 눈 ${ab.eye}</span><span class="pill" title="높을수록 트레이드에서 더 받아 내려 합니다">협상 ${ab.neg}</span><span class="pill" title="높을수록 감독 야구에 맞는 선수를 꾸준히 찾습니다">구단 설계 ${ab.plan}</span><span class="pill" title="높을수록 노장 FA에 덜 씁니다">재정 ${ab.money}</span></div><p class="small muted">${t.mode?`올해 계획: <b>${{contend:'우승 도전',rebuild:'재건',mid:'전력 정비'}[t.mode]||'-'}</b> · `:''}재임 ${rc&&rc.n?`${rc.n}시즌 평균 ${rc.avg.toFixed(1)}위 · 최고 ${rc.best}위 · 가을야구 ${rc.ps}회${rc.ch?` · 우승 ${rc.ch}회`:''}`:`${g.since}년 취임 · 아직 마친 시즌 없음`}</p>`:''; })()}
@@ -47268,8 +47268,8 @@ function budgetTag(cost){ const b=budget(); if(b.roomGoal>=cost)return `<span cl
 /* ===== 향후 연봉표(OOTP Salaries 참고): 우리 국내 선수의 시즌별 계약 연봉. FA·다년계약은 남은 기간 동안 같은 연봉(+계약금 안분),
    다년계약 연장(extNext)은 지금 계약이 끝난 다음 시즌부터, 매년 협상하는 보류 선수는 '협상'으로 따로 센다. 상한(경쟁균형세) 대비 보장액 막대 */
 function payFutureRows(tid){ const y0=ctSeason(), Y=[0,1,2,3,4].map(i=>y0+i);
-  const rows=domestic(tid).filter(p=>!p.foreign).map(p=>{ const v={}; let guar=0; const left=p.faC?Math.max(1,p.yrs||1):(p.ext?Math.max(1,p.yrs||1):1);
-    for(let i=0;i<left&&i<5;i++){ if(p.faC||p.ext||i===0){ v[Y[i]]=(i===0&&y0>G.year?salNext(p):p.sal)+(capBAt(p,Y[i])||0); if(p.faC||p.ext)guar+=v[Y[i]]; } }
+  const rows=ownedOf(tid).filter(p=>!p.foreign).map(p=>{ const v={}; const C=G.contract, pending=C&&!C.done&&(C.tid??G.user)===tid&&C.y+1===y0&&(C.ended||[]).includes(p.id); let guar=0; const left=p.faC?Math.max(1,p.yrs||1):(p.ext?Math.max(1,p.yrs||1):1);
+    for(let i=0;i<left&&i<5;i++){ if(p.faC||p.ext||i===0){ v[Y[i]]=(i===0&&(y0>G.year||pending)?salNext(p):p.sal)+(capBAt(p,Y[i])||0); if(p.faC||p.ext)guar+=v[Y[i]]; } }
     const x=p.extNext; if(x){ const st=y0+((p.faC||p.ext)?left:1); for(let i=0;i<(x.years||1);i++){ const yy=st+i; if(yy>Y[4])break; v[yy]=x.annual+(capBAt(p,yy)||0); guar+=v[yy]; } }
     const lastY=Math.max(...Object.keys(v).map(Number)); return {p,v,guar,lastY,neg:!(p.faC||p.ext||x)}; });
   return {Y,rows:rows.sort((a,b)=>b.guar-a.guar||b.p.sal-a.p.sal)}; }
@@ -52258,7 +52258,7 @@ function trnCard(p){ if(p.team!==G.user||p.prospect||(p.joinY>G.year))return '';
   <p class="small muted">한 항목에 집중하면 몇 주~몇 달에 걸쳐 그 항목이 오르고, 겨울 성장 때 다른 항목의 오름폭이 그만큼 줄어듭니다. 항목마다 늘 수 있는 여력이 달라 약점 보완이 늘 정답은 아닙니다.${p.isP?' 체력 집중은 부상 위험을 조금 낮추고, 구위 집중은 조금 높입니다.':' 수비 집중은 포지션 전환과 별개입니다.'}</p>
   ${UI.trnMsg&&UI.trnMsg.id===p.id?`<div class="note">${esc(UI.trnMsg.t)}</div>`:''}</section>`; }
 /* 운영 > 육성: 우리 선수 훈련 방향 한눈에. 줄마다 버튼으로 바로 고르고, 바꾼 것을 모아 한 번에 감독에게 제안한다 */
-function trnListBody(){ const ps=domestic(G.user).filter(p=>p.age<=33&&!(p.joinY>G.year)).sort((a,b)=>(a.isP-b.isP)||(ovr(b)-ovr(a)));
+function trnListBody(){ const ps=playersOf(G.user).filter(p=>p.age<=33&&!(p.joinY>G.year)).sort((a,b)=>(a.isP-b.isP)||(ovr(b)-ovr(a)));
   const pend=UI.trnPend||{}; const nP=Object.keys(pend).length;
   const row=p=>{ const T=G.trn&&G.trn[p.id]; const mine=T&&T.by==='gm'; const rec=trnCoachPick(p); const cur=mine?T.f:rec; const pk=pend[p.id]; const D=TRN[trnG(p)]; const o=mine?trnObs(p):null;
     const sel=pk||cur;
