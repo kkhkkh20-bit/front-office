@@ -11286,6 +11286,17 @@ T('[최근기록·정원 후속 11-22 회귀] 맞교환 대상이 개막 전에 
 T('[최근기록·정원 후속 11-22 회귀] 옛 퓨처스 이름 복원은 멱등·무난수이며 박스 삭제 뒤에도 유지된다',()=>{
  fresh();const id=999999,x={d:G.day,h:G.user,a:0,r:0,hs:2,as:0,w:id,l:null,sv:null,hr:[],box:{h:{pit:[[id,18,0,0,0,0,0,70,'육성 이석진']],bat:[]},a:{pit:[],bat:[]}}};G.fl={y:G.year,games:[x],round:1,byDay:{},playedDays:{}};const rng=__rngState();flMigrate();ok(x.names[id]==='육성 이석진','남은 박스 이름 복원 안 함');const snap=JSON.stringify(G.fl);flMigrate();ok(snap===JSON.stringify(G.fl)&&rng===__rngState(),'이름 복원이 멱등/무난수가 아님');delete x.box;ok(flPlayerName(x,id)==='육성 이석진','박스 삭제로 복원 이름 유실');
 });
+T('[연승연패 표시 11-22] 경기 기사는 경기 직후 숫자를 제목에 남기고 가을야구에는 정규시즌 흐름을 붙이지 않는다',()=>{
+  fresh();G.day=G.cal.open+10;G.ps=null;G.news=[];G.sea.streak=-13;prInit();const f=G.pr.fan,p=G.pr.press,op=G.teams.find(t=>t.id!==G.user).id;
+  const rec={day:G.day,home:G.user,away:op,hs:1,as:7,res:'패',box:null};ivNewsAfterGame(rec);
+  const loss=G.news[0];ok(loss&&loss.t.startsWith('14연패 · '),'14연패가 기사 제목에 없음');ok(loss.tid===G.user&&!loss.oth,'우리 감독 기사가 상대 구단으로 분류됨');ok(G.pr.fan===f&&G.pr.press===p,'흐름 표시로 여론이 바뀜');
+  const saved=JSON.parse(JSON.stringify(loss));G.sea.streak=1;ok(saved.t===loss.t,'발행 당시 숫자 유실');G.day=G.cal.end+1;G.ps={done:false,round:'semi',res:{}};G.news=[];ivNewsAfterGame(rec);
+  ok(G.news.length===1&&!/연승|연패/.test(G.news[0].t),'가을야구에 정규시즌 흐름 표시');
+});
+T('[연승연패 표시 11-22] 같은 날 두 경기의 기사는 각 경기 직후 5연승과 6연승을 보존한다',()=>{
+  fresh();G.day=G.cal.open+10;G.ps=null;G.news=[];G.sea.streak=4;const op=G.teams.find(t=>t.id!==G.user).id,rec={day:G.day,home:G.user,away:op,hs:7,as:1,res:'승',box:null};
+  prAfterGame({...rec,dh:1});prAfterGame({...rec,dh:2});const titles=G.news.map(n=>n.t);ok(G.sea.streak===6,'더블헤더 흐름 집계 변경');ok(titles.some(t=>t.startsWith('5연승 · '))&&titles.some(t=>t.startsWith('6연승 · ')),'경기별 발행 숫자 불일치 '+titles.join(' / '));
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
