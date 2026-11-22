@@ -17,6 +17,27 @@ function bipPos(t,dir,side){ const d=dir==='mid'?'mid':(dir==='pull')===(side===
   if(t==='PU')return d==='L3'?(x<.6?'3B':'SS'):d==='mid'?(x<.4?'SS':x<.75?'2B':'C'):(x<.6?'1B':'2B');
   return d==='mid'?'CF':x<.1?'CF':d==='L3'?'LF':'RF'; } /* 좌·우 쪽 뜬공·라이너의 10%는 중견수가 맡는다(좌중간·우중간): 11-15 수비 감사에서 중견수 몫이 외야 타구의 35%로 좌익수와 같아 중견 수비가 좌익만큼만 실점을 바꿨다(MLB 외야 자살 중견 약 41%) */
 function fielderAt(fs,pos){ if(!fs)return null; if(pos==='P')return fs.cur||null; for(const q of (fs.order||[]))if(fs.posOf&&fs.posOf[q.id]===pos)return q; return null; }
+/* ===== Fielding record (classic: PO, A, E, defensive outs) =====
+ Read-only on the game: credits come from what the engine already decided (batted-ball type and the fielder who took it, DP/force flags,
+ runner moves, errors). No main R() call, no change to results. Kept in fs.fd (a Map, not the box rows) so box hashes stay as they were.
+ Throws the engine does not model are assigned by fixed scoring conventions: DP pivots (6-4-3, 4-6-3, 5-4-3, 3-6-3, 1-6-3), the
+ force at 2nd covered by the middle infielder opposite the fielder, steals of 2nd covered by the shortstop, bunts fielded at 3rd (the
+ fielder the engine logs for bunts). A runner thrown out on the bases is an assist for the fielder who had the ball and a putout at that base. */
+function fdAdd(fs,q,pos,k,n){ if(!fs||!q||!pos)return; const M=fs.fd||(fs.fd=new Map()); let d=M.get(q.id); if(!d)M.set(q.id,d={}); const r=d[pos]||(d[pos]={o:0,po:0,a:0,e:0}); r[k]=(r[k]||0)+(n??1); } /* catcher also gets sb (steals allowed) and cs (caught stealing) */
+function fdAt(fs,pos,k,n){ fdAdd(fs,fielderAt(fs,pos),pos,k,n); }
+const FD_BASE={2:'SS',3:'3B',4:'C'}, FD_DP={SS:'2B','2B':'SS','3B':'2B','1B':'SS',P:'SS',C:'SS'}, FD_FC={SS:'2B','3B':'2B','2B':'SS','1B':'SS',P:'SS',C:'SS'};
+function fdThrow(fs,from,to){ if(from===to)fdAt(fs,to,'po'); else { fdAt(fs,from,'a'); fdAt(fs,to,'po'); } }
+function fdCS(fs,toBase){ fdThrow(fs,'C',FD_BASE[toBase]); fdAt(fs,'C','cs'); }
+function fdBunt(fs,bunt,toBase){ if(bunt==='sac'||bunt==='out')fdThrow(fs,'3B','1B'); else if(bunt==='fc')fdThrow(fs,'3B',FD_BASE[toBase]||'SS'); }
+/* one plate appearance: o, dp, eRun (reached on error: no PO/A), paFC (force at 2nd, batter safe), moves (runner moves with results), L=LBIP */
+function fdPA(fs,o,dp,eRun,paFC,moves,L){ if(o==='K'){ fdAt(fs,'C','po'); return; }
+  const X=(L&&L.pos)||'SS';
+  if(o==='OUT'&&!eRun){ const BT=L&&L.t;
+    if(dp){ const pv=FD_DP[X]||'2B'; fdAt(fs,X,'a'); fdAt(fs,pv,'po'); fdAt(fs,pv,'a'); fdAt(fs,'1B','po'); }
+    else if((moves||[]).some(m=>m.from===1&&m.to===2)){ if(paFC)fdThrow(fs,X,FD_FC[X]||'SS'); else fdThrow(fs,X,'1B'); }
+    else if(BT==='GB')fdThrow(fs,X,'1B'); else fdAt(fs,X,'po'); }
+  for(const m of moves||[])if(m.result==='out'&&!(paFC&&m.from===1&&m.to===2)&&FD_BASE[m.to])fdThrow(fs,X,FD_BASE[m.to]); }
+function fdOuts(fs,n){ if(!n||!fs)return; for(const q of fs.order||[]){ const pos=fs.posOf&&fs.posOf[q.id]; if(pos&&pos!=='DH'&&pos!=='P')fdAdd(fs,q,pos,'o',n); } }
 function bipResolve(b,p,babip,qb,qp,fs){ const M=bipMix(b,p); let x=R(), t='PU'; for(const k of ['GB','LD','FB','PU']){ x-=M[k]; if(x<=0){ t=k; break; } }
   const side=bipSide(b,p), pos=bipPos(t,bipDir(b),side), f=fielderAt(fs,pos); const base=ERRN[pos]||DEF0; const fv=f?rngV(f,pos):base; /* 수비 범위(투수는 견제·수비, 48_sim_traits rngV) */
   const norm=M.GB*BIP_TF.GB+M.LD*BIP_TF.LD+M.FB*BIP_TF.FB+M.PU*BIP_TF.PU; const ff=clamp(1-(fv-base)*BIP_FK[t],.7,1.35);

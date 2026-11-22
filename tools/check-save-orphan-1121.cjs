@@ -78,8 +78,10 @@ const ready=pg=>pg.waitForFunction(()=>performance.getEntriesByName('fronttime-m
   await reload(); const after=await pg.evaluate(()=>SLOT_IDS.filter(n=>meta().slots[n]&&!slotHas(n))); ok(after.length===0,'5 새로고침 뒤 본문 없음 '+JSON.stringify(after));
   /* IndexedDB 쓰기 실패: 앞 본문 유지 + 공간 안내 */
   const fail=await pg.evaluate(async()=>{ await A.slotLoad(1); const n=curSlot(), before=await sbCommitted(n); const w=SaveStore.web; SaveStore.use(Object.assign({},w,{set:(k,v)=>{ if(k===slotKey(n))throw Object.assign(new Error('QuotaExceededError'),{name:'QuotaExceededError'}); return w.set(k,v); },big:Object.assign({},w.big,{put:k=>String(k).startsWith('slot:'+n+':')?Promise.reject(Object.assign(new Error('QuotaExceededError'),{name:'QuotaExceededError'})):w.big.put(k)})}));
-    G.day+=3; const r=saveNow(); await sbSettle(n); await new Promise(r=>setTimeout(r,200)); SaveStore.use(w); const z=await sbCommitted(n);
-    return {r,err:SAVE_ERR,same:!!z&&!!before&&z.body===before.body,toast:[...document.querySelectorAll('.toast,[role=status]')].map(x=>x.innerText).join('|')}; });
+    G.day+=3; const r=saveNow(), settled=await sbSettle(n), err=SAVE_ERR; /* 이 쓰기의 완료 오류를 보존한다. 뒤의 다른 슬롯 offload 성공은 전역 SAVE_ERR를 비울 수 있다. */
+    await new Promise(r=>setTimeout(r,200)); SaveStore.use(w); const z=await sbCommitted(n);
+    return {r,settled,err,same:!!z&&!!before&&z.body===before.body,toast:[...document.querySelectorAll('.toast,[role=status]')].map(x=>x.innerText).join('|')}; });
+  ok(fail.settled===false,'5 주입한 IndexedDB 쓰기 실패가 실제로 거절되지 않음 '+JSON.stringify(fail).slice(0,200));
   ok(fail.same,'5 IndexedDB 쓰기 실패 뒤 앞 본문이 사라짐 '+JSON.stringify(fail).slice(0,200));
   ok(/파일로 내보내기|지우/.test(fail.err||''),'5 실패 안내에 공간·백업 안내 없음: '+fail.err);
 
