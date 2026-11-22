@@ -23,14 +23,17 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
       await p.evaluate(b=>{UI.personalGmTarget=b;A.tab('me');},ids.b);
       await reveal('[data-a="personalDo"][data-v="network"]');
       await p.screenshot({path:path.join(out,'contact-before-'+width+'.png')});
+      const ledger0=await p.evaluate(()=>{const s=personalState();return {cash:s.cash,spent:s.spent,n:s.history.length,club:team(G.user).cash,spend:JSON.stringify(G.spend),cost:PERSONAL_ACT.network.cost};});
       await p.locator('[data-a="personalDo"][data-v="network"]:visible').click();
-      const meal=await p.evaluate(b=>{const c=personalGMContact(b);return {bond:c.bond,history:c.history.length,meal:c.meal};},ids.b);
+      const meal=await p.evaluate(b=>{const c=personalGMContact(b);const s=personalState();return {bond:c.bond,history:c.history.length,meal:c.meal,ledger:{cash:s.cash,spent:s.spent,n:s.history.length,amount:s.history[0].amount,club:team(G.user).cash,spend:JSON.stringify(G.spend)}};},ids.b);
       check('saved/reloaded contact accepts a real meal',meal.bond===33&&meal.history===1,meal);
+      check('actual meal charges personal cost once and leaves club ledger unchanged',ledger0.cost===4&&meal.ledger.cash===ledger0.cash-4&&meal.ledger.spent===ledger0.spent+4&&meal.ledger.n===ledger0.n+1&&meal.ledger.amount===-4&&meal.ledger.club===ledger0.club&&meal.ledger.spend===ledger0.spend,{before:ledger0,after:meal.ledger});
       const moved=await p.evaluate(({b,c})=>{[team(b).gm,team(c).gm]=[team(c).gm,team(b).gm];UI.personalGmTarget=c;render();const v=personalGMContact(c);saveNow();return {bond:v.bond,history:v.history.length,meal:v.meal};},ids);
       check('second transfer preserves new bond and meal',moved.bond===33&&moved.history===1&&moved.meal===meal.meal,moved);
       await p.reload();await p.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);await p.locator('[data-a="tsCont"]').click();
-      const loaded=await p.evaluate(c=>{const v=personalGMContact(c);return {bond:v.bond,history:v.history.length,meal:v.meal,alias:G.personal.contacts['gm-person:'+v.person]===v};},ids.c);
+      const loaded=await p.evaluate(c=>{const v=personalGMContact(c);return {bond:v.bond,history:v.history.length,meal:v.meal,alias:G.personal.contacts['gm-person:'+v.person]===v,ledger:{cash:G.personal.cash,spent:G.personal.spent,n:G.personal.history.length,amount:G.personal.history[0].amount,club:team(G.user).cash,spend:JSON.stringify(G.spend)}};},ids.c);
       check('second real save/reload preserves person identity',loaded.bond===33&&loaded.history===1&&loaded.alias,loaded);
+      check('two moves and real reloads never replay the meal expense',JSON.stringify(loaded.ledger)===JSON.stringify(meal.ledger),loaded.ledger);
       await p.screenshot({path:path.join(out,'contact-'+width+'.png')});
       const coach=await p.evaluate(()=>{
         for(const k of FACK.slice(0,3))G.fac.it[k]=4;G.coachX=[];const c=mkCoach('pc');c.age=64;c.dv=80;delete c.res;G.cmarket=[c];UI.coachCards=true;A.go('staff:coach');return {id:c.id};
