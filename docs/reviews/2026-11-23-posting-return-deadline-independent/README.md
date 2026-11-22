@@ -18,7 +18,7 @@ Module order remains unchanged: event support loads before overseas-market routi
 
 - Build twice: PASS; static: PASS, 9115 declarations.
 - Original deadline rules: 5/5 PASS on Node v24.22.1 and v20.20.2.
-- Original posting/migration workflow groups: pending final receipt, exactly three posting-return and four 11-09b scenarios.
+- Original posting/migration workflow groups: 7/7 PASS on Node 20, exactly three posting-return and four 11-09b scenarios.
 - Node 20 inbox UI: PASS, 390px, actual click and original deadline/rights assertions.
 - Full current-main unit suite on Node 24: 154/154 PASS, 0 skips, 0 failures. The larger bundle's additional unit files are excluded.
 - Node 20 unit suite: exit0, 91 pass and 63 pre-existing SQLite-version skips; this is not claimed as the no-skip receipt. Node 24 supplies the complete 154-test receipt. A dedicated tmpfs TMPDIR accommodated the actual deployment-bundle test and was removed afterward.
@@ -33,4 +33,4 @@ The current original trade script reproduced 1/22 failures. Its supposed histori
 
 The unmodified scouting script naturally passed 15/15 locally; this is not described as reproducing the original CI failure. An independent identical-state control changed only age: 22 produced the initial 76-point draft report, 29 produced the current 48-point report and 35 the current 44-point report. The engine explicitly limits initial-report reuse to age<29. The shared fixture needs an eligible young player, retaining the original 76 assertion and historical labels. Unrelated scouting-cache changes were not imported.
 
-The temporary reference experiment was preserved outside the repository and restored afterward. Feature merge `8a7befbe` itself contains no shared harness repair. The current candidate explicitly merges root baseline `4319290e`; its gameplay checks were still running at handoff and are not claimed as successful here. No remote write, ready transition, merge to main, deployment, broad rule suite or long-season simulation is claimed by this receipt.
+The temporary reference experiment was preserved outside the repository and restored afterward. Feature merge `8a7befbe` itself contains no shared harness repair. The current candidate explicitly merges root baseline `4319290e`; root owns its separate gameplay verification and this report makes no claim about that check's terminal result. No remote write, ready transition, merge to main, deployment, broad rule suite or long-season simulation is claimed by this receipt.
