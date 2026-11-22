@@ -9,6 +9,7 @@ on:
       - 'src/engine/media/91_league_events.js'
       - 'tools/check-regular-title-reactions-1121.cjs'
       - 'tools/check-regular-title-reactions-ui-1121.cjs'
+      - 'tools/check-regular-title-legacy-1123.cjs'
       - 'src/modules.json'
       - 'tools/package.json'
       - 'tools/package-lock.json'
@@ -40,7 +41,9 @@ jobs:
           bash build.sh --engine-out dist/engine.js
           node tools/check-static.js
       - name: Official-title engine boundaries and retries
-        run: node tools/check-regular-title-reactions-1121.cjs
+        run: |
+          node tools/check-regular-title-reactions-1121.cjs
+          node tools/check-regular-title-legacy-1123.cjs
       - name: Actual preparation interview at desktop and mobile sizes
         env:
           RT_REACTIONS_OUT: artifacts/regular-title-reactions
@@ -55,6 +58,8 @@ jobs:
         run: |
           node tools/check-news-comment-context.cjs
           node tools/check-news-comment-boundaries.cjs
+      - name: Strict three-season regression
+        run: STRICT=1 SEED=19 TEAM=6 node tools/check-sim.js 2029
       - name: UI evidence
         if: always()
         uses: actions/upload-artifact@v4
