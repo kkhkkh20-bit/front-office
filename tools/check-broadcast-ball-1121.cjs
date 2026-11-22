@@ -32,6 +32,15 @@ check('Release and every pitch frame resize only the ball visual, not motion, co
  assert.equal(a.calls(),5,'one existing render per tick, no extra render pass');assert.equal(s.ball.position.y,to[1],'low pitch is not lifted off its original path');
  a.height(400);a.run('tick(1000)');assert.equal(s.ball.scale.x,2.4,'CSS stage resizing changes visual size');a.height(2000);a.run('tick(1000)');assert.equal(s.ball.scale.x,1.45);a.height(0);a.run('tick(1000)');assert.equal(s.ball.scale.x,1.45);
 });
+check('Pitch readability uses the camera that actually renders the current frame',()=>{
+ const a=adapter(),s=a.state;a.run("flight([50,72],[50,88],900,false,false,{x:.2,y:.5,t:'직구',th:'우',res:'타격'})");
+ const motion=s.ballMotion,from=motion.from.toArray(),to=motion.to.toArray(),beforeCamera=s.camera.position.toArray();
+ a.ctx.setCamera=()=>{s.camera.position.set(0,4.4,-13.4);s.camera.updateMatrixWorld();};a.run('tick(1000)');
+ const d=s.camera.position.distanceTo(s.ball.position),factor=.074*s.host.getBoundingClientRect().height/(2*d*Math.tan(s.camera.fov*Math.PI/360));
+ assert.notDeepEqual(s.camera.position.toArray(),beforeCamera,'fixture must move the render camera');assert.ok(s.ball.scale.x*factor+.03>=Math.min(2.75,2.4*factor),'camera movement must not undersize the rendered pitch');
+ assert.deepEqual(motion.from.toArray(),from);assert.deepEqual(motion.to.toArray(),to);assert.equal(motion.start,1000);assert.equal(motion.duration,900);assert.equal(a.calls(),1,'same single render pass');
+ const b=adapter(),q=b.state;q.camera.fov=46;b.run("flight([50,72],[50,88],900,false,false,{x:.2,y:.5,t:'직구',th:'우',res:'타격'})");b.ctx.setCamera=()=>{q.camera.fov=65;q.camera.updateProjectionMatrix();};b.run('tick(1000)');const factor2=.074*q.host.getBoundingClientRect().height/(2*q.camera.position.distanceTo(q.ball.position)*Math.tan(q.camera.fov*Math.PI/360));assert.ok(q.ball.scale.x*factor2+.03>=Math.min(2.75,2.4*factor2),'desktop-to-portrait projection must use the final field of view');assert.equal(b.calls(),1);
+});
 check('Existing batted-ball scaling and ground lift remain unchanged',()=>{
  const a=adapter(),s=a.state;s.ballMotion={from:new T.Vector3(0,.01,0),to:new T.Vector3(4,.01,0),start:1000,duration:1000,pitch:false};s.follow=null;a.run('tick(1500)');
  const k=Math.max(2,Math.min(9,s.camera.position.distanceTo(new T.Vector3(2,.01,0))*Math.tan(s.camera.fov*Math.PI/360)*.26));assert.equal(s.ball.scale.x,k);assert.ok(Math.abs(s.ball.position.y-Math.max(.01,.037*k))<1e-12);

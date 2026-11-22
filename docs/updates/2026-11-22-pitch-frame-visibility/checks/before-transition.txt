@@ -1,0 +1,25 @@
+3D ready
+Render callback captured
+Clock installed
+Clock paused
+Sampling 1440 우
+Sampling 1440 좌
+Sampling 390 우
+Sampling 390 좌
+Projection transition {"scale":1.9477149534858966,"px":1.832302991347989,"capPx":2.257787861290872,"fov":65,"viewport":458.765625}
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
++ [
++   '390 우 projection transition pitch disappears below the feasible pixel floor {"scale":1.9477149534858966,"px":1.832302991347989,"capPx":2.257787861290872,"fov":65,"viewport":458.765625}'
++ ]
+- []
+
+    at /workspace/front-office-ci-sens-main-1122/tools/check-broadcast-pitch-1121.cjs:31:247 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [Array],
+  expected: [],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}

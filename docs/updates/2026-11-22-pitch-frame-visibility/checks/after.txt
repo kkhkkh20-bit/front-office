@@ -1,0 +1,10 @@
+3D ready
+Render callback captured
+Clock installed
+Clock paused
+Sampling 1440 우
+Sampling 1440 좌
+Sampling 390 우
+Sampling 390 좌
+Projection transition {"scale":2.4,"px":2.257787861290872,"capPx":2.257787861290872,"fov":65,"viewport":458.765625}
+WebGL pitch: both throwing hands, desktop/portrait, bounded readability and unchanged game records passed
