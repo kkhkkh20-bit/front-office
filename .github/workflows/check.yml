@@ -60,6 +60,10 @@ jobs:
           node tools/check-logic.js
   browser-and-sim:
     needs: scope
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.scope.outputs.mode == 'full' && '["1/3","2/3","3/3"]' || '["1/1"]') }}
     runs-on: ubuntu-latest
     timeout-minutes: ${{ needs.scope.outputs.mode == 'ui' && 20 || 90 }}
     steps:
@@ -80,6 +84,7 @@ jobs:
         env:
           QUICK: "1"
           SKIP_RULE_CHECK: "1"
+          CHECK_SHARD: ${{ matrix.shard }}
           NODE_PATH: tools/node_modules
         run: bash tools/check.sh
       - name: Proven UI-only release checks

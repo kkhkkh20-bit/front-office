@@ -4,6 +4,7 @@
 # 사용: bash tools/check.sh        빠르게(시뮬 1시즌·화면은 시즌 준비만): QUICK=1 bash tools/check.sh
 set -uo pipefail
 cd "$(dirname "$0")/.."
+source tools/lib/check-shard.sh || exit 1
 fail=0
 step(){ echo; echo "== $1"; }
 step "빌드"; bash build.sh || exit 1
@@ -162,5 +163,7 @@ step "연수·의료 에셋 실제 연결"; node tools/check-operations-art.cjs 
 step "해외 리그 허브·리그별 기록·역대 화면"; node tools/check-ovs-hub-1121.cjs || fail=1
 step "해외 선수·구단 카드·공개 정보·장식 사진 설정"; node tools/check-overseas-cards-ui.cjs || fail=1
 echo
-if [ $fail = 0 ]; then echo "전체 점검: 통과"; else echo "전체 점검: 실패 — 위 내용을 확인하세요"; fi
+if [ $fail = 0 ]; then
+ if [ "${CHECK_SHARD+x}" ]; then echo "분할 점검 $CHECK_SHARD: 배정된 검사 통과 · 다른 분할 결과는 별도 확인"; else echo "전체 점검: 통과"; fi
+else echo "전체 점검: 실패 — 위 내용을 확인하세요"; fi
 exit $fail
