@@ -22,15 +22,15 @@
 | --- | --- |
 | 최종 standalone/engine 빌드 2종 | 통과 (`build-standalone-final.log`, `build-engine-final.log`) |
 | 계정·Google·Worker·클라우드·래더·기기전송 unit | 99/99, 0 건너뜀 (`unit-auth-save-final.log`) |
-| 모듈·공용 계산·결정적 빌드/로드 계약 | 6/6 통과, 최종 소스 확인 예정 (`modules.log`) |
+| 모듈·공용 계산·결정적 빌드/로드 계약 | 6/6 통과 + 최종 manifest/core graph/부팅 순서 확인 (`modules.log`, `modules-final-readonly.log`) |
 | 정적 선언 | 9131개 통과 (`static-final.log`) |
 | 저장 실패 / 슬롯 / 확장 저장소 | 31개 / 슬롯 항목과 추가 회귀 / 16/16 통과 (`save-failure.log`, `save-slots.log`, `save-store-final.log`) |
 | 실제 브라우저 GIS 모의 UI | 10모드 × 1366/390px 모두 통과 (`gis-final-*.log`) |
 | Google 미설정 게스트 저장·재로드·이어하기·결과 귀속 | 최종 1366/390px 통과 (`disabled-guest-final.log`) |
 | 실제 Worker + 임시 D1/R2 두 기기 저장 | 23요청, 미설정/올리기/받기/409 선택/복구/기기목록 통과 (`cloud-local-worker-e2e.log`) |
-| IDB 본문/확정 기록 중 계정 변경 | 최초 2/2 통과, 최종 재확인 중 (`idb-account-races.log`) |
+| IDB 본문/확정 기록 중 계정 변경 | 최종 2/2 통과 (`idb-races-final.log`) |
 | 기존 가져오기 / 일반 IDB | 통과 (`save-import.log`, `save-idb.log`) |
-| 본문 없는 슬롯 | 완료 시점 검사로 최종 재확인 중 (`orphan-final.log`) |
+| 본문 없는 슬롯 | 실제 실패 반환/본문 보존/완료 오류를 포함해 최종 29개 통과 (`orphan-final.log`) |
 | 기기 옮기기 화면 | HTTP 8요청 통과. 마지막 file:// 이동은 아래 제한으로 미검증 |
 
 ### 재현 후 수정한 경계
