@@ -14,7 +14,7 @@ function flRoundBefore(d){ return flCalendarDays().filter(x=>x<d).length; }
 /* 옛 결과의 날짜·라운드만 확정 근거로 삼는다. 없던 과거 경기나 선수 성적을 만들어 내지 않는다. */
 function flMigrate(){ const F=G?.fl; if(!F||F.y!==G.year)return 0; let n=0; const end=Math.max(F.round||0,...(F.games||[]).map(g=>Number.isFinite(g.r)?g.r+1:0));
   if(F.balanceFrom==null){F.balanceFrom=end;n++;} if(F.round!==end){F.round=end;n++;} F.byDay=F.byDay||{}; F.playedDays=F.playedDays||{};
-  const days=new Map(); for(const g of F.games||[]){ if(!Number.isFinite(g.d))continue; if(!days.has(g.d))days.set(g.d,[]); days.get(g.d).push(g); }
+  const days=new Map(); for(const g of F.games||[]){n+=flNamesSave(g);if(!Number.isFinite(g.d))continue; if(!days.has(g.d))days.set(g.d,[]); days.get(g.d).push(g); }
   for(const [d,L] of days)if(!F.byDay[d]){ const r=L.map(g=>g.r).find(Number.isFinite), P=L.map(g=>[g.h,g.a]), done={}; for(const [h,a]of P)done[h+':'+a]='played'; F.byDay[d]={r:r??null,P,done}; F.playedDays[d]=1;n++; } return n; }
 function flInit(){ const y=G.year; if(G.fl&&G.fl.y===y){flMigrate();return G.fl;}
   const ids=G.teams.map(t=>t.id); const N=ids.filter(id=>FL_NORTH_REG.has(team(id).region)), S=ids.filter(id=>!FL_NORTH_REG.has(team(id).region)).concat([FL_SM]);
@@ -102,12 +102,14 @@ function applyFarm(d,g){ const y=G.year;
       else { const h=lineFor(p,y,t,'퓨처스'); addTo(h,Object.assign({g:1},x)); const pos=s.posOf[id]||null; futUse(p,pos,1,{mil,days:[d]}); { const u=p.fuse; const top=Object.entries(u.pos).sort((a,b)=>b[1]-a[1])[0]; h.pos=top?top[0]:(pos||p.pos); }
         const inLn=flFarmBatterUse(p,s,id,pos,d,x);
         if(p.injFx)injRecover(p,x.pa??((x.ab||0)+(x.bb||0))); if(R()<p.inj*.026*injMult(p)*(inLn?1:.3))injure(p,d,{farm:1,hbp:x.hbp||0}); } } } }
+function flPlayerName(x,id){const live=G.players[id]?.name;if(live)return live;if(x.names?.[id])return x.names[id];for(const side of Object.values(x.box||{})){const p=(side.pit||[]).find(r=>r[0]===id);if(p?.[8])return p[8];const b=(side.bat||[]).find(r=>r[0]===id);if(b?.[9])return b[9];}return '';}
+function flNamesSave(x){let n=0;for(const id of [x.w,x.l,x.sv,...(x.hr||[]).map(r=>r[0])]){if(id==null||x.names?.[id])continue;const name=flPlayerName(x,id);if(name){(x.names||(x.names={}))[id]=name;n++;}}return n;}
 function flRecord(F,d,h,a,g,round=F.round-1){ const hs=g.score.h, as=g.score.a; const R0=F.rec; const add=(t,w,l,tt,rs,ra)=>{ const r=R0[t]||(R0[t]={w:0,l:0,d:0,rs:0,ra:0}); r.w+=w; r.l+=l; r.d+=tt; r.rs+=rs; r.ra+=ra; };
   if(hs>as){ add(h,1,0,0,hs,as); add(a,0,1,0,as,hs); } else if(as>hs){ add(a,1,0,0,as,hs); add(h,0,1,0,hs,as); } else { add(h,0,0,1,hs,as); add(a,0,0,1,as,hs); }
-  const nm=id=>(G.players[id]||{}).name||''; const x={d,h,a,r:round,hs,as,inn:g.inn,w:g.dec.w??null,l:g.dec.l??null,sv:g.dec.sv??null,hr:[]};
+  const x={d,h,a,r:round,hs,as,inn:g.inn,w:g.dec.w??null,l:g.dec.l??null,sv:g.dec.sv??null,hr:[]};
   for(const k of ['h','a'])for(const [id,b] of g.S[k].box)if(!G.players[id]?.isP&&!G.players[id]?.flTemp&&b.hr)x.hr.push([id,b.hr,k]);
   const mine=h===G.user||a===G.user; if(mine){ const S=k=>{ const s=g.S[k]; return {sp:s.sp.id,bat:[...(s.start||[]).map(p=>p.id),...s.order.map(p=>p.id),...(s.out||[]).map(p=>p.id),...s.bench.filter(p=>s.box.has(p.id)).map(p=>p.id)].filter((v,i,A)=>A.indexOf(v)===i&&s.box.has(v)).map(id=>{ const b=s.box.get(id)||bz(); return [id,s.posOf[id]||'',b.ab,b.r,b.h,b.rbi,b.hr,b.bb,b.so,(G.players[id]||{}).name||'']; }),pit:s.pitchers.map(id=>{ const b=s.box.get(id)||pz(); return [id,b.outs,b.h,b.r,b.er,b.bb,b.so,b.pc||0,(G.players[id]||{}).name||'']; }),line:g.line[k]}; }; x.box={h:S('h'),a:S('a')}; }
-  F.games.push(x); { let n=0; for(let i=F.games.length-1;i>=0;i--){ const q=F.games[i]; if(q.box){ n++; if(n>40)delete q.box; } } } void nm; }
+  flNamesSave(x);F.games.push(x); { let n=0; for(let i=F.games.length-1;i>=0;i--){ const q=F.games[i]; if(q.box){ n++; if(n>40)delete q.box; } } } }
 /* 하루치 퓨처스 경기 */
 function flFarmUndo(F,h,a,g){ const back=boxSnap(g), games=F.games, len=games.length, boxes=games.filter(x=>x.box).map(x=>[x,x.box]), rec=[h,a].map(t=>[t,F.rec[t],F.rec[t]?{...F.rec[t]}:null]);
   return ()=>{back();games.length=len;F.games=games;for(const [x,b]of boxes)x.box=b;for(const[t,r,v]of rec){if(!v){delete F.rec[t];continue;}F.rec[t]=r;for(const k of Object.keys(r))if(!Object.hasOwn(v,k))delete r[k];Object.assign(r,v);} }; }

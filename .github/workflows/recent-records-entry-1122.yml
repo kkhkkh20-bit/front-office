@@ -1,0 +1,68 @@
+name: 최근 성적·정식 등록·퓨처스 이름
+
+on:
+  pull_request:
+    paths:
+      - src/engine/league/02_records.js
+      - src/engine/players/03_depth.js
+      - src/engine/draft/10_draft.js
+      - src/engine/league/92_futures_league.js
+      - src/ui/players/36_roster_tab.js
+      - src/ui/league/16_league.js
+      - src/ui/components/51_table_pager.js
+      - tools/check-recent-records-entry-1122.cjs
+      - tools/lib/recent-records-1122-ui.cjs
+      - tools/check-logic.js
+      - .github/workflows/recent-records-entry-1122.yml
+
+jobs:
+  related:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci --no-audit --no-fund
+        working-directory: tools
+      - run: |
+          bash build.sh
+          bash build.sh --engine-out dist/engine.js
+          node tools/check-static.js
+          for only in '최근기록·정원 후속 11-22' '11-09b' '퓨처스핵심검수' '퓨처스편성검수' '육성선수 정식 등록: AI' '[사구]' '[리뷰 11-04] 사구'; do
+            ONLY="$only" node tools/check-logic.js || exit 1
+          done
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci --no-audit --no-fund
+        working-directory: tools
+      - run: npx playwright install --with-deps chromium
+        working-directory: tools
+      - run: bash build.sh
+      - run: node tools/check-recent-records-entry-1122.cjs
+        env:
+          RECENT_OUT: artifacts/recent-records-entry-1122
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: recent-records-entry-1122-screens
+          path: artifacts/recent-records-entry-1122
+  season:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci --no-audit --no-fund
+        working-directory: tools
+      - run: bash build.sh --engine-out dist/engine.js
+      - run: STRICT=1 SEED=19 TEAM=6 node tools/check-sim.js 2029

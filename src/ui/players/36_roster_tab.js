@@ -151,12 +151,12 @@ function entView(){ const on=entryOn(), pit=UI.seg==='pit', k=pit?'pit':'bat'; c
   <section class="card"><div class="row between wrapr"><h2 class="sec">2군 ${pit?'투수':'야수'} ${f2.length}명</h2><span class="small muted">${y} 퓨처스 성적순</span></div>${sorts}${f2.map(row2).join('')||'<p class="small muted">없습니다.</p>'}</section>`; }
 function statY(){ const per=period(); return per==='season'||per==='post'||(G.cal&&G.cal.y===G.year&&G.day>G.cal.end)?G.year:G.year-1; }
 /* 최근 성적(카페 11-20 마스터쉐프): 시즌 옆에 최근 1주·2주·30일. 경기별 1군 기록(p.gl, 02_records glAdd)으로 그 기간만 더한다.
-   경기별 기록에 없는 값(타점·도루·승패·세이브·홀드·WAR·wRC+)은 '-'로 둔다. 2루타·3루타는 루타 합으로만 남아 장타율은 정확하고 2루타 수는 쓰지 않는다 */
+   경기별 기록에 없는 값(타점·도루·승패·세이브·홀드·WAR·wRC+)은 '-'로 둔다. 옛 기록의 미보관 2·3루타와 투수 사구는 확인되는 박스로만 복원한다. */
 const RSEA_RECENT=[['w1',7,'최근 1주'],['w2',14,'최근 2주'],['m1',30,'최근 30일']];
 const rseaRecent=()=>RSEA_RECENT.find(x=>x[0]===UI.rsea)||null;
-function glLine(p,days){ const L=p.gl&&p.gl.y===G.year?p.gl.g||[]:[]; const g=L.filter(x=>x[0]>G.day-days&&x[0]<=G.day); if(!g.length)return null; const s=i=>g.reduce((a,x)=>a+(+x[i]||0),0);
-  if(p.isP)return {y:G.year,recent:true,lvl:'1군',g:g.length,bf:s(1),outs:s(2),so:s(3),bb:s(4),h:s(5),hr:s(6),er:s(7),r:s(8)};
-  const h=s(3),hr=s(7),tb=s(4); return {y:G.year,recent:true,lvl:'1군',g:g.length,pa:s(1),ab:s(2),h,d:Math.max(0,tb-h-3*hr),tr:0,hr,bb:s(5),so:s(6),hbp:s(8),sf:s(9),sh:s(10)}; }
+function glLine(p,days){ const g=glDetailRows(p).filter(x=>x[0]>G.day-days&&x[0]<=G.day); if(!g.length)return null; const s=i=>g.reduce((a,x)=>a+(+x[i]||0),0);
+  if(p.isP)return {y:G.year,recent:true,lvl:'1군',g:g.length,bf:s(1),outs:s(2),so:s(3),bb:s(4),h:s(5),hr:s(6),er:s(7),r:s(8),hbp:g.every(x=>x[9]!=null)?s(9):null};
+  const known=g.every(x=>x[11]!=null&&x[12]!=null);return {y:G.year,recent:true,lvl:'1군',g:g.length,pa:s(1),ab:s(2),h:s(3),tb:s(4),d:known?s(11):null,tr:known?s(12):null,hr:s(7),bb:s(5),so:s(6),hbp:s(8),sf:s(9),sh:s(10)}; }
 function statBasis(){ { const R=rseaRecent(); if(R)return `${R[2]} 1군 성적`; } if(UI.rsea==='car')return '통산 1군 성적'; const y=rSeaY(); return y===G.year&&period()!=='off'?`${G.year} 1군 성적`:`${y} 성적`; }
 const RCOL_B=[['g','경기'],['pa','타석'],['avg','타율'],['obp','출루율'],['slg','장타율'],['ops','OPS'],['wrc','wRC+'],['hr','홈런'],['rbi','타점'],['sb','도루'],['bb','볼넷'],['so','삼진'],['bbk','볼삼비'],['war','WAR']];
 const RCOL_P=[['g','경기'],['gs','선발'],['ip','이닝'],['era','ERA'],['whip','WHIP'],['w','승'],['l','패'],['sv','세'],['hld','홀'],['so','탈삼진'],['bb','볼넷'],['k9','K/9'],['bb9','BB/9'],['war','WAR']];
@@ -165,6 +165,8 @@ function carLine(p,lvl){ const hs=(p.hist||[]).filter(h=>h.lvl===lvl&&!h.y2); if
 function rline(p){ { const R=rseaRecent(); if(R)return statY()===G.year?glLine(p,R[1]):null; } if(UI.rsea==='car')return carLine(p,'1군')||carLine(p,'퓨처스'); const y=rSeaY(); return seasonTotal(p,y,'1군')||seasonTotal(p,y,'퓨처스'); }
 function rstat(p,k){ const h=rline(p); if(!h)return null;
   if(h.recent&&['war','wrc','rbi','sb','gs','w','l','sv','hld','r','cs'].includes(k))return null; /* 경기별 기록에 없는 값 */
+  if(h.recent&&(k==='d'&&h.d==null||k==='fip'&&h.hbp==null))return null;
+  if(h.recent&&!p.isP&&['slg','ops'].includes(k)){const slg=h.ab?h.tb/h.ab:0;return h.pa?(k==='slg'?slg:obpOf(h)+slg):null;}
   if(k==='war')return wOf(h,p);
   if(p.isP){ const r=pRate(h); return {g:h.g||0,gs:h.gs||0,ip:h.outs,era:h.outs?r.era:null,whip:h.outs?r.whip:null,w:h.w||0,l:h.l||0,sv:h.sv||0,hld:h.hld||0,so:h.so,bb:h.bb,k9:h.outs?r.k9:null,bb9:h.outs?r.bb9:null,h:h.h||0,hra:h.hr||0,fip:h.outs?(13*(h.hr||0)+3*((h.bb||0)+(h.hbp||0))-2*h.so)/(h.outs/3)+3.2:null}[k]; }
   if(k==='wrc')return h.pa?wrcPlus(h,h.y):null; const r=bRate(h); return {g:h.g||0,pa:h.pa,avg:h.pa?r.avg:null,obp:h.pa?r.obp:null,slg:h.pa?r.slg:null,ops:h.pa?r.ops:null,hr:h.hr,rbi:h.rbi,sb:h.sb,bb:h.bb,so:h.so,bbk:h.so?h.bb/h.so:(h.bb?9:null),h:h.h||0,d:h.d||0,r:h.r||0,cs:h.cs||0}[k]; }
