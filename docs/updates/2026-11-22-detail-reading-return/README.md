@@ -26,3 +26,11 @@ Evidence logs: `/workspace/work/full-ci-harness-1122/detail-*.log`.
 The independent regression is `tools/check-detail-return-reading-1122.cjs`. It checks player and manager detail returns through native geometry changes and repeated app/detail renders, plus a different-route close control. The build, static declarations and diff whitespace checks were run locally. Actual final pass counts and any further checks are recorded in the parent handoff.
 
 The full `check.sh`, long-season simulation and exact Ubuntu touch CI were not run locally. The parent owns the final combined CI and deployment. Generated `index.html` is rebuilt for the local test but is excluded from this source-only handoff; rebuild the final combined branch before testing/deploying it.
+
+## Follow-up: checkpoint before detail DOM insertion
+
+The checkpoint originally ran after `renderSheet0()` had inserted the new detail. It now runs at the start of `renderSheet`, before any detail DOM is written, when the app is still uncovered. The existing covered-app guard and same-context restoration remain unchanged.
+
+`check-detail-entry-checkpoint-1122.cjs` controls a CSS layout boundary: inserting the real detail makes the background list tall enough to naturally clamp its native scroll to zero. No product helper, cache or scroll assignment is replaced. On the previous placement both player and manager cases failed (324 → 0); the early placement passes both (324 → 324). The earlier native viewport/repeated-render regression also passes all three cases.
+
+This is a proven checkpoint-placement boundary, not proof that the exact intermittent Ubuntu touch failure has been fixed. The unchanged actual touch sequence and Chrome-for-Testing CI must still pass before release.
