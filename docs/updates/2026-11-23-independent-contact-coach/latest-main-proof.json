@@ -1,0 +1,34 @@
+{
+  "main": "b16440b127b08d33060cf41791d1e929e1287f39",
+  "approvedHead": "fd535cf094e58ae6e7ba1d5cc1caa0d516a25b9c",
+  "changedProductFilesFromApproved": [
+    "src/ui/career/66_team_card.js"
+  ],
+  "approved360DeltaIdentical": true,
+  "productHashes": {
+    "src/engine/career/83_personal_life.js": "437e77c1e0579d02b5c22fa9daf6dbf7ee437c1c5402d6ec5dc8c24ad94fab95",
+    "src/engine/contracts/09_stoveleague.js": "fe75719b865dddd5994d7657378997368a8a5d87412831fd5754ff5110df1271",
+    "src/engine/development/31_dev_medical.js": "7371220ad351e31d19acab7580852e623d20c7baba46235fd2be4bb58b79cf97",
+    "src/ui/career/66_team_card.js": "3522aa76e535a942d3f244dbea894addd8fa58dedbac4be8d6be54d15bb1d899",
+    "src/ui/media/19b_inbox_att.js": "3783968333073de48cf81e8d70ba59576f68aaecb85893b089107f317fa128d8",
+    "src/ui/staff/34_staff.js": "394357da8f9e3cefec9672cbdbdd107c3bc440b28f0ce45aa484ed763f748f7f",
+    "src/ui/staff/69_dev_plan.js": "3f44c9816eafe20bad830c68359800e91bc7628cfb13baba20640d6e774fd403",
+    "src/ui/staff/84_overseas_details.js": "baf290877454496358b43e774298c9fafb1ad1a1fd24caba0907012d6858cbc9"
+  },
+  "engineSha": "662dc2c1c40291bd679fb17a4754f6f8182c84d5a3d8ee8f7f9eedd8288883a5",
+  "indexSha": "55c05d4a656fc382a4516ba63c97a954fc0d4f1d1bc8575cf75319748fc1fbf8",
+  "main350and353Preserved": true,
+  "main351PNGPreserved": true,
+  "checks": {
+    "build2": "PASS",
+    "static": 9126,
+    "focused": "11/11 PASS",
+    "browser": "26 PASS",
+    "main351PNG": "1366/390 PASS",
+    "engineStrictReused": {
+      "runs": 1,
+      "seconds": 487,
+      "unchangedEngine": true
+    }
+  }
+}
