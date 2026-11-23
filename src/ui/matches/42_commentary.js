@@ -48,7 +48,7 @@ function pbpCallBase(g,k){ const L=g.pbp, x=L[k]; if(!x)return {c:'',a:''}; cons
     return {c,a}; }
   const pre=pcBefore(g,k);
   if(x[1]==='SB'||x[1]==='CS'){ const r=G.players[x[2]]; const from=pre.bases.indexOf(x[2]); const to=from>=0?['2루','3루','홈'][from]:'다음 베이스'; const cat=pcFielder(g,half,'C',k);
-    if(runTag(x))return {c:x[5]==='PK'?`${nm(x[2])}, 견제에 걸렸습니다! 1루에서 아웃.`:`${RUNK[x[5]]}! ${nm(x[2])}, 한 베이스 더 갑니다.`,a:''};
+    if(x[5]&&runTag(x))return {c:x[5]==='PK'?`${nm(x[2])}, 견제에 걸렸습니다! 1루에서 아웃.`:`${RUNK[x[5]]}! ${nm(x[2])}, 한 베이스 더 갑니다.`,a:''}; /* 태그 없는 구형 도루 기록은 추가 진루 판독 없이 읽는다. */
     if(x[1]==='SB')return {c:`${nm(x[2])}, ${to} 도루 성공!${cat?` 포수 ${cat}의 송구가 늦었습니다.`:''}`,a:r&&r.r.spd>=68?pk('sb',[`${nm(r.id)}의 발은 리그에서도 손꼽힙니다.`,'투수가 견제를 더 신경 써야 했습니다.']):''};
     const c0=pcFAt(g,half,'C',k); return {c:`${nm(x[2])}, ${to} 도루 실패!${cat?` 포수 ${cat}의 정확한 송구에 걸렸습니다.`:''}`,a:c0&&catArm(c0)>=60?`${nm(c0.id)} 포수 어깨가 좋습니다. 함부로 뛸 수 없는 포수입니다.`:pk('cs',['무리한 주루였습니다. 흐름이 끊깁니다.','타이밍을 빼앗겼습니다.'])}; }
   const pitches=storedPitchSequence(x),lastPitch=pitches?.at(-1);
