@@ -1,0 +1,8 @@
+/* Partition existing check.sh Node commands; unknown commands remain mandatory. */
+const crypto=require('node:crypto'),fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process');
+function parseShard(value){const m=/^([1-6])\/6$/.exec(value||'');if(!m)throw Error('CHECK_BROWSER_SHARD must be 1/6 through 6/6');return {index:Number(m[1]),total:6};}
+function commandKey(args){if(args[0]==='--test')return 'node:test:complete-bundle';const file=args[0];return typeof file==='string'&&/^(?:tools|tests\/tools)\/check-[\w-]+\.(?:cjs|mjs|js)$/.test(file)&&fs.existsSync(path.resolve(__dirname,'../..',file))?file:null;}
+function assignment(args,shard){const key=commandKey(args),owner=key?crypto.createHash('sha256').update(key).digest().readUInt32BE(0)%shard.total+1:null;return {key,owner,selected:owner===null||owner===shard.index};}
+function run(args,{env=process.env,spawn=cp.spawnSync,log=console.log}={}){const shard=parseShard(env.CHECK_BROWSER_SHARD);if(args.length===1&&args[0]==='--validate'){log(`[check-shard ${shard.index}/${shard.total}] valid`);return 0;}const a=assignment(args,shard);log(`[check-shard ${shard.index}/${shard.total}] ${a.selected?'SELECT':'SKIP'} ${a.key||args[0]||'(stdin)'} -> ${a.owner||'all'}`);if(!a.selected)return 0;const child=spawn(process.execPath,args,{env,stdio:'inherit'});if(child.error)throw child.error;if(child.signal){process.kill(process.pid,child.signal);return 1;}return child.status??1;}
+module.exports={parseShard,commandKey,assignment,run};
+if(require.main===module){try{process.exitCode=run(process.argv.slice(2));}catch(e){console.error(e.message);process.exitCode=1;}}

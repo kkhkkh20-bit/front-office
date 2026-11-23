@@ -118,7 +118,7 @@ function flPlayDay(d){ if(!flLive()||!flOpenOn(d))return; const F=flInit(); if(F
   if(D.P.some(p=>p.includes(FL_SM)&&!D.done[p[0]+':'+p[1]]))flEnsureSM(d);
   for(const[h,a]of D.P){const key=h+':'+a;if(D.done[key])continue;let sh=null,sa=null,committed=false;const nid=G.nextId,back=flBeforeGame(F,h,a,d);FL_TMP=[];
     try{sh=flSide(h,d);sa=flSide(a,d);if(!sh||!sa){back();(G.flSkip=G.flSkip||{})[sh?a:h]=((G.flSkip||{})[sh?a:h]||0)+1;D.done[key]='skip';continue;}
-      const g=simGame(d,h,a,false,{sides:{h:sh,a:sa},pitchRecords:false});applyFarm(d,g);flRecord(F,d,h,a,g,D.r);
+      const g=simGame(d,h,a,false,{sides:{h:sh,a:sa},pitchRecords:false,farm:true});applyFarm(d,g);flRecord(F,d,h,a,g,D.r);
       if(sh.nextRot!=null)F.rot[h]=sh.nextRot;if(sa.nextRot!=null)F.rot[a]=sa.nextRot;D.done[key]='played';committed=true;n++;
     }catch(e){if(back)back();(G.flErr=(G.flErr||[]).slice(-9)).push(String(e&&e.message).slice(0,80));}
     finally{for(const id of FL_TMP)delete G.players[id];FL_TMP=[];if(!committed)G.nextId=nid;}}

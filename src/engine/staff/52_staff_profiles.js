@@ -6,7 +6,7 @@ function staffProfile(s,kind){
   const cached=STAFF_BIOS.get(s);if(cached?.kind===kind&&cached.id===s.id)return personNetworkStaffProfile(s,kind,cached.profile);
   const val=k=>Math.round(30+u01('staff:'+k,s.id)*55),mental={pro:val('pro'),pat:val('pat'),adapt:val('adapt')},office={};
   for(const k of ['pitch','bat','potential','opp','trk','vid'])office[k]=Math.round((u01('staff:office:'+k,s.id)-.5)*16);
-  const role=s.role||(kind==='scout'?'am':'opp'),promotion={fp:'pc',fb:'bc',pc:'hc',bc:'hc',cc:'hc',rc:'hc',dc:'hc',fm:'hc',hc:'mgr'};
+  const role=s.role||(kind==='scout'?'am':'opp'),promotion={fp:'pc',fb:'bc',pc:'hc',bc:'hc',cc:'hc',rc:'hc',dc:'hc',fm:'hc',hc:'mgr',ap:'pc',ic:'dc',oc:'dc',fh:'fm',fr:'r1',fn:'cn',rd:'fd'};
   const pref=kind==='coach'&&u01('staff:pref',s.id)>.78?(promotion[role]||role):role;
   const profile={v:1,identity:s.id,mental,office,pref,rels:{}};STAFF_BIOS.set(s,{kind,id:s.id,profile});return personNetworkStaffProfile(s,kind,profile);
 }
@@ -49,18 +49,24 @@ function staffTalkBulk(targets,topic,expectedTid=G.user){const rows=staffTalkBul
 function coachToolV(p,k){
   if(p.team==null||!G.coach)return 55;const tid=p.team,C=coachesOf(tid),a=seasonTotal(p,G.year,'1군'),f=seasonTotal(p,G.year,'퓨처스'),n=p.isP?'outs':'pa';
   const share=(a?.[n]||0)+(f?.[n]||0)>0?oneShare(p):p.e1?1:0;
-  const v=(role,tool)=>{const c=C[role];if(!coachActiveNow(c))return 45; /* 합류 전·교육 중 코치는 성격 보정도 없이 빈자리(검수 11-17 #269) */const M=staffProfile(c,'coach').mental;return trnCoachV(c,tid,tool)+(p.age<=25?(M.pat-50)*.025:0);};
+  const v=(role,tool)=>{const c=C[role];if(!coachActiveNow(c))return 45;const M=staffProfile(c,'coach').mental;return trnCoachV(c,tid,tool,p)+(p.age<=25?(M.pat-50)*.025:0);};
   let first,farm;
-  if(p.isP){first=k==='ctl'?v('pc',k)*.75+v('cc',k)*.25:v('pc',k);farm=v('fp',k)*.75+v('fm',k)*.25;}
-  else if(k==='def'){first=p.pos==='C'?v('cc','cat')*.8+v('dc','def')*.2:v('dc','def');farm=p.pos==='C'?v('cc','cat')*.5+v('fm','def')*.5:v('fm','def');}
-  else if(k==='spd'){first=v('rc','spd');farm=v('rc','spd')*.5+v('fm','spd')*.5;}
-  else if(k==='vit'){first=v('hc','sta');farm=v('fm','sta');}
-  else{first=v('bc',k);farm=v('fb',k)*.75+v('fm',k)*.25;}
+  if(p.isP&&k==='sta'){first=v('pc','sta')*.6+v('ap','sta')*.15+v('cn','sta')*.25;farm=v('fp','sta')*.5+v('fn','sta')*.4+v('fh','sta')*.1;}
+  else if(p.isP){const main=isSPr(p)?v('pc',k)*.8+v('ap',k)*.2:v('pc',k)*.5+v('bp',k)*.35+v('ap',k)*.15;first=k==='ctl'?main*.8+v('cc',k)*.2:main;farm=v('fp',k)*.7+v('rs',k)*.1+v('fm',k)*.1+v('fh',k)*.1;}
+  else if(k==='def'){const tool=['LF','CF','RF'].includes(p.pos)?'ofd':'ifd';first=p.pos==='C'?v('cc','cat')*.8+v('dc','def')*.2:v('dc','def')*.6+v(tool==='ofd'?'oc':'ic',tool)*.4;farm=p.pos==='C'?v('fc','cat')*.65+v('fm','def')*.25+v('fh','def')*.1:v('fd',tool)*.55+v('rd',tool)*.25+v('fm','def')*.1+v('fh','def')*.1;}
+  else if(k==='spd'){first=v('rc','spd')*.8+v('r1','spd')*.2;farm=v('fr','spd')*.6+v('fd','spd')*.2+v('fm','spd')*.1+v('fh','spd')*.1;}
+  else if(k==='vit'||k==='sta'){first=v('cn','sta')*.75+v('hc','sta')*.25;farm=v('fn','sta')*.7+v('fm','sta')*.2+v('fh','sta')*.1;}
+  else{first=v('bc',k)*.8+v('ab',k)*.2;farm=v('fb',k)*.7+v('rb',k)*.15+v('fm',k)*.05+v('fh',k)*.1;}
   return clamp(first*share+farm*(1-share),25,90);
 }
+/* 세부 능력은 실제 근무 중인 담당자만 반영한다. 미합류·연수 중은 빈자리45. */
+function coachSpecialtyV(c,tid,k){if(!coachActiveNow(c))return 45;return clamp((cAb(c)[k]+effC(c,tid,'sk')-c.sk)*staffQuality(c,'coach',tid),25,90);}
+function coachRehabV(tid){if(tid==null||!G.coach?.[tid])return 55;const C=coachesOf(tid);return coachSpecialtyV(C.rh,tid,'rehab')*.6+coachSpecialtyV(C.cn,tid,'rehab')*.25+coachSpecialtyV(C.fn,tid,'rehab')*.15;}
+function coachBuntAdj(tid,farm=false){if(tid==null||!G.coach?.[tid])return 0;const C=coachesOf(tid),v=farm?coachSpecialtyV(C.fr,tid,'bnt')*.7+coachSpecialtyV(C.fd,tid,'bnt')*.2+coachSpecialtyV(C.fm,tid,'bnt')*.1:coachSpecialtyV(C.rc,tid,'bnt')*.65+coachSpecialtyV(C.r1,tid,'bnt')*.2+coachSpecialtyV(C.hc,tid,'bnt')*.15;return clamp((v-55)*.0012,-.04,.04);}
+function coachDefenseV(tid){if(tid==null||!G.coach?.[tid])return 55;const C=coachesOf(tid);return coachSpecialtyV(C.dc,tid,'def')*.6+coachSpecialtyV(C.ic,tid,'ifd')*.2+coachSpecialtyV(C.oc,tid,'ofd')*.2;}
 function coachToolMult(p,k){return clamp(1+(coachToolV(p,k)-55)/200,.85,1.18);}
 function coachBatteryPlan(tid){if(tid==null||!G.coach)return 0;const c=coachesOf(tid).cc;if(!coachActiveNow(c))return -.2;const a=cAb(c);return clamp(((a.cat*.6+a.ana*.25+a.ctl*.15+(effC(c,tid)-c.sk))*staffQuality(c,'coach',tid)-55)*.025,-.75,.75);}
-function coachRunAdj(tid){if(tid==null||!G.coach)return 0;const f=c=>{if(!c)return 47;const a=cAb(c);return (a.spd*.65+a.ana*.2+a.com*.15+(effC(c,tid)-c.sk))*staffQuality(c,'coach',tid);};const C=coachesOf(tid);if(!C.rc)return -.01;return clamp((f(C.rc)*.8+(C.r1===undefined?f(C.rc):f(C.r1))*.2-55)*.0012,-.035,.035);} /* 1루 주루코치가 20% 몫(11-08c) */
+function coachRunAdj(tid){if(tid==null||!G.coach?.[tid])return 0;const f=c=>{if(!coachActiveNow(c))return 45;const a=cAb(c);return (a.spd*.65+a.ana*.2+a.com*.15+(effC(c,tid)-c.sk))*staffQuality(c,'coach',tid);};const C=coachesOf(tid);return clamp((f(C.rc)*.8+f(C.r1)*.2-55)*.0012,-.035,.035);}
 /* 진루는 보내기/정지와 송구 승부를 분리한다. 강제 진루·홈런에는 적용하지 않는다. */
 function runAdvance(r,fs,ctx,roll){
   /* 사전 기록 생성처럼 코치진 구성 전인 단계는 검증된 중립 진루 모형을 유지한다. */

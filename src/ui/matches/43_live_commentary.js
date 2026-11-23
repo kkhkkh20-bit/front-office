@@ -49,7 +49,7 @@ function pcRecords(g,k){
 function pbpCall(g,k){
  const x=g.pbp[k];if(!x)return {c:'',a:''};const raw=pbpCallBase(g,k),pick=(key,lines)=>pcVoice(g,k,key,lines);
  if(x[1]==='PC')return {c:`${pcName(g,x[2])}, 마운드를 이어받습니다!`,a:''};
- if(x[1]==='SB'||x[1]==='CS'){const from=pcBefore(g,k).bases.indexOf(x[2]),base=from>=0?['2루','3루','홈'][from]:'다음 베이스',name=pcName(g,x[2]);if(runTag(x))return {c:x[5]==='PK'?`견제! ${name}, 1루에서 잡혔습니다!`:`${RUNK[x[5]]}! ${name}, ${base}까지 갑니다!`,a:'',records:pcRecords(g,k)};return {c:x[1]==='SB'?`${name}, 공보다 먼저 들어갑니다! ${base} 도루 성공!`:`아, 잡혔어요! ${name}, ${base}에서 도루자!`,a:'',records:pcRecords(g,k)};}
+ if(x[1]==='SB'||x[1]==='CS'){const from=pcBefore(g,k).bases.indexOf(x[2]),base=from>=0?['2루','3루','홈'][from]:'다음 베이스',name=pcName(g,x[2]);if(x[5]&&runTag(x))return {c:x[5]==='PK'?`견제! ${name}, 1루에서 잡혔습니다!`:`${RUNK[x[5]]}! ${name}, ${base}까지 갑니다!`,a:'',records:pcRecords(g,k)};return {c:x[1]==='SB'?`${name}, 공보다 먼저 들어갑니다! ${base} 도루 성공!`:`아, 잡혔어요! ${name}, ${base}에서 도루자!`,a:'',records:pcRecords(g,k)};}
  if(typeof x[1]!=='number')return {c:raw.c,a:''};
  const name=pcName(g,x[1]),o=x[3],m=pcMoment(g,k),today=pcToday(g,k,x[1]),form=g.broadcast?.players?.[x[1]],hit=['1B','2B','3B','HR'].includes(o);let c='';
  switch(o){
