@@ -19,8 +19,8 @@ const wpsSt=lg=>(LEAGUE_LV[WPS_LV[lg]]||{st:50}).st, wpsSd=lg=>(LEAGUE_LV[WPS_LV
 const wpsH=(l,isP)=>{ if(!l)return null; const {y,l:lv,...h}=l; h.lvl=lv; h.y=y; return ovpFill(h,isP); };
 const wpsFr=e=>({id:e.i,isP:!!e.P,age:e.a,r:e.r,role:e.ro,pos:e.ps});
 const wpsOvr=e=>ovr({isP:!!e.P,r:e.r});
-function wpsGet(id){ const W=G&&G.wps; if(!W||!W.L)return null; const s=String(id); if(W._m&&W._m.L===W.L&&W._m.n===W.L.length)return W._m.M.get(s)||null;
-  const M=new Map(W.L.map(e=>[String(e.i),e])); Object.defineProperty(W,'_m',{value:{L:W.L,n:W.L.length,M},enumerable:false,configurable:true,writable:true}); return M.get(s)||null; } /* 찾기표는 저장하지 않는다(enumerable:false) */
+function wpsGet(id){ const W=G&&G.wps; if(!W||!W.L)return ovrGet(id); const s=String(id); if(W._m&&W._m.L===W.L&&W._m.n===W.L.length)return W._m.M.get(s)||ovrGet(s);
+  const M=new Map(W.L.map(e=>[String(e.i),e])); Object.defineProperty(W,'_m',{value:{L:W.L,n:W.L.length,M},enumerable:false,configurable:true,writable:true}); return M.get(s)||ovrGet(s); } /* 찾기표는 저장하지 않는다(enumerable:false) */
 function wpsName(k,used){ const d=FN[k==='mx'?'la':k]||FN.us; let n=''; for(let i=0;i<8;i++){ n=d.rev?pick(d.l)+' '+pick(d.f):pick(d.f)+' '+pick(d.l); if(!used.has(n))break; } used.add(n); return n; }
 /* 툴: 목표 종합 능력(o)에 맞춰 모든 툴을 같은 폭으로 옮긴다(setOvr과 같은 생각, 가벼운 판) */
 function wpsRat(isP,pos,role,o){ const r={}; if(isP){ r.stf=N(o,6); r.ctl=N(o,6); r.sta=role==='SP'?N(56,5):N(38,5); }
@@ -68,12 +68,12 @@ function wpsBuild(){ const y0=wpsDone()?G.year:G.year-1;
     if(y0<G.year)for(const e of G.wps.L)e.cu=wpsLine(e,G.year,wpsInjRoll(e)); });
   return G.wps; }
 /* 불러오기·새 게임: 판 번호가 낮거나 없으면 만든다(몇 번 불러도 같은 결과) */
-function wpsMigrate(){ if(!G||!G.teams||!G.teams.length)return null; if(G.wps&&(G.wps.v||0)>=WPS.v)return G.wps; return wpsBuild(); }
+function wpsMigrate(){ if(!G||!G.teams||!G.teams.length)return null; const W=G.wps&&(G.wps.v||0)>=WPS.v?G.wps:wpsBuild();ovrMigrate();return W; }
 function wpsEv(t,id){ const W=G.wps; (W.ev=W.ev||[]).unshift({y:G.year,t,id}); if(W.ev.length>WPS.evMax)W.ev.length=WPS.evMax; }
 /* 관찰 중인 주목 선수: 관찰을 시작한 시즌부터 해마다 한 줄씩 남긴다(은퇴·이적해도 관찰 기록은 남는다) */
 function wpsWatchLog(e,L){ for(const w of G.ovw||[]){ if(String(w.id)!==String(e.i))continue; const y0=w.y0??G.year; if(L.y<y0)continue; w.h=w.h||[]; if(!w.h.some(x=>x.y===L.y)){ const x=Object.assign({},L,{lg:e.lg}); w.h.push(x); w.h.sort((a,b)=>a.y-b.y); } } }
 /* 시즌 마감(09_stoveleague 시즌 정리, 해외 리그 마감 바로 뒤): 올해 기록 확정 → 계약 1년 줄이기 → 은퇴·승격·강등·이적 → 빈 구단에 새 얼굴 */
-function wpsSeasonEnd(){ const W=G.wps; if(!W||W.y>=G.year)return 0; W.y=G.year; let ch=0;
+function wpsSeasonEnd(){ const W=G.wps; if(!W)return 0;if(W.y>=G.year){ovrSeasonEnd();return 0;} W.y=G.year; let ch=0;
   withRng(wpsSeed('end',W.nid,W.L.length),()=>{ const used=new Set(W.L.map(e=>e.n)), out=new Set(), watched=new Set((G.ovw||[]).map(w=>String(w.id))), cnt0={}; for(const e of W.L)cnt0[e.lg+':'+e.c]=(cnt0[e.lg+':'+e.c]||0)+1;
     const room=(lg,c)=>(cnt0[lg+':'+c]||0)<WPS.cap, mv=(e,lg,c)=>{ cnt0[e.lg+':'+e.c]--; cnt0[lg+':'+c]=(cnt0[lg+':'+c]||0)+1; e.lg=lg; e.c=c; }; /* 한 구단에 주목 선수가 몰리지 않게(WPS.cap) */
     for(const e of W.L){ const L=e.cu&&e.cu.y===G.year?e.cu:wpsLine(e,G.year,1); delete e.cu; if(!e.L.some(l=>l.y===G.year))e.L.push(L); if(e.L.length>WPS.keep)e.L.splice(0,e.L.length-WPS.keep); wpsWatchLog(e,L);
@@ -92,15 +92,15 @@ function wpsSeasonEnd(){ const W=G.wps; if(!W||W.y>=G.year)return 0; W.y=G.year;
     /* 빈자리: 구단마다 최소 인원까지 새 얼굴(신인·반등·새로 뜬 선수). 번호는 저장소 번호로 */
     const cnt={}; for(const e of W.L){ const k=e.lg+':'+e.c; cnt[k]=(cnt[k]||0)+1; }
     for(const lg of WPS_LGS)for(let c=0;c<OVL_C[lg].length;c++){ let n=cnt[lg+':'+c]||0; const min=WPS.n[lg][0]; while(n<min){ const t=wpick({p:45,r:40,i:15}); const e=wpsNew(lg,c,t,used); e.L.push(wpsLine(e,G.year,e.ij?rnd(.4,.8):1)); W.L.push(e); n++; ch++; } } });
-  return ch; }
+  ovrSeasonEnd();return ch; }
 /* 새해(ovlNewYear): 나이·가벼운 성장 곡선 → 올해 부상 추첨 → 올해 기록 미리 만들기 */
-function wpsNewYear(){ const W=G.wps; if(!W||W.ny>=G.year)return 0; W.ny=G.year;
+function wpsNewYear(){ const W=G.wps; if(!W)return 0;if(W.ny>=G.year){ovrNewYear();return 0;} W.ny=G.year;
   withRng(wpsSeed('year',W.nid,W.L.length),()=>{ for(const e of W.L){ e.a++; const o=wpsOvr(e);
       const d=e.a<=24?1.2:e.a<=27?.6:e.a<=30?0:e.a<=32?-.8:e.a<=34?-1.6:-2.5, up=e.pt>o&&e.a<=28?Math.min(e.pt-o,rnd(.5,2.5)):0, back=e.ij&&e.ij.y===G.year-1?rnd(0,1.5):0, z=N(0,.8);
       for(const k in e.r)e.r[k]=clamp(Math.round((e.r[k]+d+up+back+z)*10)/10,20,80); if(e.pt<wpsOvr(e))e.pt=Math.round(wpsOvr(e)*10)/10;
       if(e.t==='p'&&e.a>=26)e.t='r'; if(e.t!=='v'&&e.a>=34)e.t='v';
       e.cu=wpsLine(e,G.year,wpsInjRoll(e)); } });
-  return W.L.length; }
+  ovrNewYear();return W.L.length; }
 /* 심층 보고서용 전체 선수: 번호로 씨앗을 둔 난수라 언제 펼쳐도 같은 사람. G.players·G.nextId·본게임 난수를 그대로 둔다(돌려주기만 한다) */
 function wpsExpand(e){ if(!e)return null; const n0=G.nextId, keep=G.players[n0];
   try{ return withRng(rngHash('wpsX',e.i),()=>{ const p=newPlayer({age:e.a,isP:!!e.P,base:50,pos:e.ps,foreign:e.o==='jp'||e.o==='tw'?'아시아':'용병',nat:e.na,name:e.n}); if(G.players[p.id]===p)delete G.players[p.id];

@@ -1,0 +1,140 @@
+/* Full overseas rosters: compact-world invariants and real list -> card -> back flows.
+   node tools/check-overseas-league-rosters-1123.cjs [--engine-only | --ui-only]
+   OVERSEAS_ROSTER_SHOTS optionally saves desktop/mobile review captures.
+   Builds in memory; never rewrites index.html or dist. */
+const assert=require('node:assert/strict');
+const crypto=require('node:crypto');
+const fs=require('node:fs');
+const http=require('node:http');
+const path=require('node:path');
+const {build}=require('./build.cjs');
+const root=path.resolve(__dirname,'..');
+const checksum=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
+
+function checkEngine(engine){
+ new Function('assert','checksum',engine+String.raw`
+const clone=x=>JSON.parse(JSON.stringify(x));
+const small=()=>{worldReset();G={year:2026,day:dnum(2026,1,2),user:0,teams:[{id:0,name:'기준 서울'},{id:1,name:'기준 부산'}],players:{17:{id:17,name:'김기준',team:0}},nextId:18,ob:[],ovp:{L:[]},abroad:[],ovw:[]};_nmSet=new Set(['김기준','기준 보존']);_nmDay=G.day;};
+const noMain=fn=>{const previous=FO_RNG;FO_RNG=()=>{throw Error('overseas operation consumed main RNG');};try{return fn();}finally{FO_RNG=previous;}};
+const test=(name,fn)=>{try{fn();}catch(e){e.message=name+': '+e.message;throw e;}console.log('PASS '+name);};
+const clubs=()=>WPS_LGS.flatMap(lg=>OVL_C[lg].map((_,c)=>[lg,c]));
+const role=e=>e.P?(e.ro==='SP'?'SP':'RP'):e.ps;
+const template={C:2,'1B':2,'2B':2,'3B':1,SS:2,LF:1,CF:2,RF:1,DH:1,SP:5,RP:9};
+const assertRosters=()=>{assert.equal(clubs().length,98);for(const [lg,c] of clubs()){const L=[...G.wps.L.filter(e=>e.lg===lg&&e.c===c),...ovrRoster(lg,c)];assert.ok(L.length>=28&&L.length<=34,lg+':'+c+' roster '+L.length);for(const [k,n] of Object.entries(template))assert.ok(L.filter(e=>role(e)===k).length>=n,lg+':'+c+' '+k);}};
+
+test('legacy WPS identities, contracts, records and yearly draws match the pre-roster engine',()=>{
+ /* Measured against the actual d9ed32d9 engine, with this minimal old-save fixture.
+    Permanent CI has no dependency on an old checkout or temporary engine file. */
+ small();const names=_nmSet,day=_nmDay,random=FrontOfficeCore.createSeededRandom(112323),previous=FO_RNG;let calls=0;FO_RNG=()=>{calls++;return random();};
+ try{wpsMigrate();assert.equal(checksum(G.wps),'030d3344e2843f50ea7d39c4f3a30b93915438f51a29cbff31c14bfc12433de6');assert.equal(G.wps.L.length,420);
+  const expected=['deb36f2028f573ce5e712b778f814ba7978f7260b2db808acac2839e5921fd54','eaf7eae36aceebdac673a892899fdaff0c7c01714da692c7946484117ab7655c','279210834863d234f1ad994497b5ca5d70c0722f96b73812f5afef517e092a0c','01961bd5c9fe33ba8cdeef9117c56e9eea9a71e9d7e5693911ece1a55d56e3b7','3bf988bace436e67fbb292207a955e232c8bfe196b3fcb6944bb56a5a335e73e','f3c33e17afd571b416aaaf72b2e779a3a3a16d3765669e89751b80b458d5ed6c'];
+  for(let k=0;k<3;k++){wpsSeasonEnd();assert.equal(checksum(G.wps),expected[k*2]);G.year++;G.day=dnum(G.year,1,2);wpsNewYear();assert.equal(checksum(G.wps),expected[k*2+1]);}
+  assert.equal(calls,0);assert.equal(G.nextId,18);assert.equal(_nmSet,names);assert.deepEqual([..._nmSet].sort(),['기준 보존','김기준']);assert.equal(_nmDay,day);assert.equal(R(),0.8490432421676815);assert.equal(genName(),'이상욱');
+ }finally{FO_RNG=previous;}
+});
+small();noMain(()=>wpsMigrate());const base=JSON.stringify(G);
+const reset=()=>{G=JSON.parse(base);worldReset();};
+
+test('all 98 clubs have complete positional rosters and independent compact identities',()=>{
+ reset();assertRosters();const L=ovrAll();assert.ok(L.length>2200);const ids=L.map(e=>e.i);assert.equal(new Set(ids).size,L.length);
+ const old=new Set([...Object.keys(G.players),...G.wps.L.map(e=>String(e.i))]);for(const e of L){assert.ok(Number.isInteger(e.i)&&e.i>=3000001);assert.ok(!old.has(String(e.i)));assert.equal(e.rr,1);assert.ok(e.n&&e.na);assert.ok(!G.players[e.i]);assert.ok(e.ct.y>0&&Number.isFinite(e.ct.amt)&&e.ct.amt>0);assert.ok(e.bd!=null);const keys=e.P?['stf','ctl','sta']:['con','pow','eye','spd','def'];for(const k of keys)assert.ok(Number.isFinite(e.r[k])&&e.r[k]>=20&&e.r[k]<=80,e.i+'.'+k);assert.ok(e.L.length&&e.L.every(l=>l.y<G.year));assert.equal(e.cu.y,G.year);assert.equal(e.cu.c,e.c);}
+ assert.equal(G.nextId,18);assert.equal(Object.keys(G.players).length,1);assert.ok(JSON.stringify(G.ovr).length<1500000,'initial compact roster budget');
+});
+
+test('legacy migration is deterministic, idempotent, collision safe and preserves name caches',()=>{
+ reset();delete G.ovr;G.players[3000001]={id:3000001,name:'충돌 국내'};G.ovp.L.push({i:3000002,n:'충돌 후보'});G.abroad.push({id:3000003,name:'충돌 해외'});
+ const before={wps:JSON.stringify(G.wps),players:JSON.stringify(G.players),next:G.nextId};const saved=JSON.stringify(G);_nmSet=new Set(['보존 이름']);_nmDay=123;const names=_nmSet;
+ noMain(()=>ovrMigrate());const first=JSON.stringify(G.ovr);assert.ok(!ovrAll().some(e=>[3000001,3000002,3000003].includes(e.i)));assert.equal(_nmSet,names);assert.deepEqual([...names],['보존 이름']);assert.equal(_nmDay,123);assert.equal(JSON.stringify(G.wps),before.wps);assert.equal(JSON.stringify(G.players),before.players);assert.equal(G.nextId,before.next);
+ const state=G.ovr;noMain(()=>{ovrMigrate();wpsMigrate();});assert.equal(G.ovr,state);assert.equal(JSON.stringify(G.ovr),first);
+ G=JSON.parse(saved);worldReset();const emptyNames=_nmSet,emptyDay=_nmDay;noMain(()=>ovrMigrate());assert.equal(_nmSet,emptyNames,'empty name cache is not populated');assert.equal(_nmDay,emptyDay);assert.equal(JSON.stringify(G.ovr),first,'same minimal save gets the same identities/data');
+ G=JSON.parse(JSON.stringify(G));worldReset();noMain(()=>wpsMigrate());assert.equal(JSON.stringify(G.ovr),first,'serialized migration reload is idempotent');
+});
+
+test('roster lookup distinguishes actual club seasons, current membership and archive identities',()=>{
+ reset();const e=ovrAll().find(e=>e.lg==='AAA'&&e.c===0),id=e.i;assert.equal(wpsGet(String(id)),e);assert.equal(ovrGet(id),e);const original=JSON.stringify(G.ovr);
+ noMain(()=>{for(let k=0;k<3;k++){ovrGet(id);wpsGet(id);ovrAll();ovrRoster('AAA',0);}});assert.equal(JSON.stringify(G.ovr),original,'lookup cache is not serialized');
+ e.L=[{...e.L[0],y:G.year-1,c:0,l:'트리플A'}];e.c=1;assert.ok(ovrRoster('AAA',0,G.year-1).some(p=>p.i===id));assert.ok(!ovrRoster('AAA',1,G.year-1).some(p=>p.i===id));assert.ok(!ovrRoster('AAA',0).some(p=>p.i===id));assert.ok(ovrRoster('AAA',1).some(p=>p.i===id));assert.ok(!ovrRoster('AAA',1,G.year+1).some(p=>p.i===id));
+ G.ovr.L=G.ovr.L.filter(p=>p.i!==id);e.ret=G.year;e.L.push({...e.L[0],y:G.year,c:1});delete e.cu;G.ovr.A.push(e);
+ assert.equal(ovrGet(id),e);assert.equal(wpsGet(id),e);assert.ok(!ovrRoster('AAA',1).some(p=>p.i===id),'archive is not an active current roster');assert.ok(ovrRoster('AAA',0,G.year-1).some(p=>p.i===id));
+ G=JSON.parse(JSON.stringify(G));worldReset();assert.equal(wpsGet(id).n,e.n,'archive card identity survives serialization');
+});
+
+test('real WPS lifecycle hooks grow once, commit records, retire and refill without main RNG',()=>{
+ reset();const e=ovrAll().find(e=>e.lg==='MLB'&&e.c===0),id=e.i;const rating=clone(e.r),future=clone(e.cu),contract=e.ct.y;e.a=40;G.ovw.push({id,since:G.day,y0:G.year,h:[]});
+ noMain(()=>wpsSeasonEnd());const retired=ovrGet(id);assert.equal(retired.ret,G.year);assert.ok(!ovrAll().some(p=>p.i===id));assert.equal(retired.cu,undefined);assert.deepEqual(retired.r,rating);assert.deepEqual(retired.L.at(-1),future);assert.equal(retired.ct.y,contract-1);assert.ok(G.ovw[0].h.some(l=>l.y===G.year));assertRosters();
+ const once=JSON.stringify(G.ovr);noMain(()=>wpsSeasonEnd());assert.equal(JSON.stringify(G.ovr),once,'end twice does not duplicate records/renew contracts');
+ G.year++;G.day=dnum(G.year,1,2);const p=ovrAll()[0],age=p.a;noMain(()=>wpsNewYear());assert.equal(p.a,age+1);assert.equal(p.cu.y,G.year);for(const e of ovrAll())for(const n of Object.values(e.r))assert.ok(Number.isFinite(n)&&n>=20&&n<=80);const year=JSON.stringify(G.ovr);noMain(()=>wpsNewYear());assert.equal(JSON.stringify(G.ovr),year,'new year twice does not age twice');
+});
+
+test('completed-season minimal saves fill only played history and retain existing spotlight data',()=>{
+ reset();delete G.ovr;G.ovl={MLB:{h:[{y:G.year}]}};G.wps.y=G.year;for(const e of G.wps.L)delete e.cu;const before=JSON.stringify(G.wps);noMain(()=>wpsMigrate());assert.equal(JSON.stringify(G.wps),before);assert.equal(G.ovr.y,G.year);assert.ok(ovrAll().every(e=>!e.cu&&e.L.length===1&&e.L[0].y===G.year));const ids=ovrAll().map(e=>e.i);G.year++;G.day=dnum(G.year,1,2);noMain(()=>wpsNewYear());assert.deepEqual(ovrAll().map(e=>e.i),ids);assert.ok(ovrAll().every(e=>e.cu.y===G.year));
+});
+
+test('supplemental stages catch up when the legacy stage already completed in a minimal save',()=>{
+ reset();delete G.ovr;delete G.ovl;G.wps.y=G.year;for(const e of G.wps.L)delete e.cu;const legacy=JSON.stringify(G.wps);noMain(()=>wpsMigrate());assert.equal(G.ovr.y,G.year,'legacy completed marker is authoritative without league history');assert.equal(JSON.stringify(G.wps),legacy);assert.ok(ovrAll().every(e=>!e.cu&&e.L.at(-1).y===G.year));
+ reset();G.wps.y=G.year;const wps=JSON.stringify(G.wps),e=ovrAll()[0],year=G.year;assert.equal(e.cu.y,year);assert.equal(noMain(()=>wpsSeasonEnd()),0,'legacy return count preserved');assert.equal(G.ovr.y,year);assert.equal(e.cu,undefined);assert.equal(e.L.at(-1).y,year);assert.equal(JSON.stringify(G.wps),wps,'legacy records are not rerun');
+ G.year++;G.day=dnum(G.year,1,2);G.wps.ny=G.year;const wpsYear=JSON.stringify(G.wps),age=e.a;assert.equal(noMain(()=>wpsNewYear()),0);assert.equal(G.ovr.ny,G.year);assert.equal(e.a,age+1);assert.equal(e.cu.y,G.year);assert.equal(JSON.stringify(G.wps),wpsYear,'legacy yearly growth is not rerun');
+});
+
+test('ten seasons bound active rosters and stored history while keeping watched archive cards',()=>{
+ reset();const watched=ovrAll()[0];watched.a=40;G.ovw.push({id:watched.i,since:G.day,y0:G.year,h:[]});const started=performance.now();
+ for(let k=0;k<10;k++){noMain(()=>wpsSeasonEnd());assertRosters();for(const e of [...ovrAll(),...G.ovr.A])assert.ok(e.L.length<=4);const once=JSON.stringify(G.ovr);noMain(()=>wpsSeasonEnd());assert.equal(JSON.stringify(G.ovr),once);G.year++;G.day=dnum(G.year,1,2);noMain(()=>wpsNewYear());}
+ assert.equal(ovrGet(watched.i).n,watched.n);assert.ok(G.ovr.A.some(e=>e.i===watched.i));assert.ok(G.ovr.A.every(e=>e.i===watched.i||(e.ret??e.out)>=G.year-5),'unwatched archives expire');assert.ok(ovrAll().length<=98*34);assert.ok(JSON.stringify(G.ovr).length<6500000,'bounded compact save budget after10seasons');console.log('INFO supplemental active='+ovrAll().length+' archive='+G.ovr.A.length+' JSON='+JSON.stringify(G.ovr).length+' chars tenSeasonsMs='+Math.round(performance.now()-started));
+});
+`) (assert,checksum);
+}
+
+async function checkUI(html){
+ const {chromium}=require('playwright'),server=http.createServer((q,r)=>{r.setHeader('content-type','text/html; charset=utf-8');r.end(html);});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
+ try{browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||'/usr/bin/chromium'});
+  for(const width of [1366,390]){
+   const context=await browser.newContext({viewport:{width,height:844},isMobile:width===390,hasTouch:width===390}),page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.route('https://**/*',r=>r.abort());
+   page.setDefaultTimeout(12000);await page.goto('http://127.0.0.1:'+server.address().port);await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
+   const data=await page.evaluate(()=>{
+    withRng(112323,()=>{DEMO.on=false;newGame(6);fdStart();fdAdvance(false);let n=0;while(G.fd&&!G.fd.done&&n++<500)fdAdvance(true);hireMgr(G.mmarket[0].id,3);});G.tut={done:true,step:99};G.medSet=true;UI.title=false;uiSaveSync();A.go('league:ovs');
+    const source=(e,k)=>({id:e.i,n:e.n,lg:e.lg,c:e.c,k}),hidden=G.wps.L.find(e=>wkView(G.user,e).s==='hide'&&wpsLines(e).length),low=ovrAll().find(e=>e.lg==='CPBL'&&!e.P),pitch=ovrAll().find(e=>e.lg==='CPBL'&&e.P),pool=G.ovp.L.find(e=>ovlKey(e.l)==='AAA'&&Number.isInteger(e.c)&&e.a<=35),abroad=G.abroad.find(a=>!a.back&&a.end==null&&OVL_C[ovlKey(a.lg)]&&Number.isInteger(a.ci));
+    if(!hidden||!low||!pitch||!pool||!abroad)throw Error('Missing actual world/card source fixtures');
+    return {year:G.year,counts:Object.fromEntries(WPS_LGS.map(lg=>[lg,OVL_C[lg].length])),knowledge:Object.fromEntries(WPS_LGS.map(lg=>[lg,wkKnow(G.user,lg)])),hidden:source(hidden,'wps'),low:source(low,'supplemental'),pitch:source(pitch,'supplemental'),pool:{id:pool.i,n:pool.n,lg:ovlKey(pool.l),c:pool.c,k:'pool'},abroad:{id:abroad.id,n:abroad.name,lg:ovlKey(abroad.lg),c:abroad.ci,k:'abr'}};
+   });
+   const back=async()=>{await page.locator('#sheet [data-a="detailBack"]').first().click();};
+   const close=async()=>{if(await page.locator('#sheet .sheet').count())await page.keyboard.press('Escape');};
+   const noSearch=async()=>assert.equal(await page.locator('main.content input[type="search"],#sheet input[type="search"],[data-fbq],[data-network-query]').count(),0,'overseas browsing has no local name search');
+   const dimensions=async()=>assert.ok(await page.evaluate(()=>document.scrollingElement.scrollWidth<=innerWidth+1),width+': no horizontal page overflow');
+   const capture=async name=>{if(process.env.OVERSEAS_ROSTER_SHOTS){fs.mkdirSync(process.env.OVERSEAS_ROSTER_SHOTS,{recursive:true});await page.screenshot({path:path.join(process.env.OVERSEAS_ROSTER_SHOTS,name+'-'+width+'.png')});}};
+   const openClub=async(lg,c)=>{await close();await page.locator('[data-a="itab"][data-v="ovlv:stand"]').click();await page.locator('[data-a="itab"][data-v="ovls:'+lg+'"]').click();await page.locator('[data-a="itab"][data-v="ovlh:clubs"]').click();assert.equal(await page.locator('.ov-club-browser [data-a="ovlClub"]').count(),data.counts[lg],lg+' all clubs available');await page.locator('.ov-club-browser [data-a="ovlClub"][data-v="'+lg+':'+c+'"]').click();assert.ok(await page.locator('.ov-club-card').isVisible());};
+   const checkCard=async(f,unknown=false,scope='.ov-club-card')=>{
+    await page.locator(scope+' [data-a="ovlPlayer"][data-v="'+f.id+'"]').first().click();assert.equal(await page.locator('.ov-player-card h2').innerText(),f.n);assert.equal(await page.locator('.ov-player-card [data-player-id]').getAttribute('data-player-id'),String(f.id));assert.equal(await page.locator('.ov-player-portrait img.av').count(),1,'real player portrait');await page.locator('.ov-player-portrait img.av').evaluate(img=>img.decode());assert.ok(await page.locator('.ov-player-hero').isVisible(),'profile hero contains public identity and club');assert.ok(await page.locator('.wps-ht tbody tr').count()>0,'actual public season records');
+    assert.ok(!/NaN|undefined/.test(await page.locator('.ov-player-card').innerText()));
+    if(unknown){assert.equal(await page.locator('.ov-player-card svg.radar').count(),0,'unknown abilities do not fabricate a radar');assert.ok(await page.locator('.ov-ability.unknown').count()>=3);assert.ok(!/\d+~\d+/.test(await page.locator('.ov-abilities').innerText()),'unknown tools remain masked');}
+    await noSearch();await dimensions();
+   };
+   const globalOpen=async(query,key)=>{await page.locator('[data-global-search-toggle]').click();await page.locator('[data-global-search-input]').fill(query);await page.locator('[data-global-search-results] [data-a="globalSearchOpen"][data-v="'+key+'"]').click();};
+   await globalOpen(data.low.n,'overseas:'+data.low.id);assert.equal(await page.locator('.ov-player-card h2').innerText(),data.low.n,'global search opens supplemental card at vanilla scouting');await back();
+   const clubName=await page.evaluate(f=>ovlNm(f.lg,f.c),data.low);await globalOpen(clubName,'overseas-club:'+data.low.lg+':'+data.low.c);assert.equal(await page.locator('.ov-club-card h2').innerText(),clubName,'global search opens overseas club');await back();
+   let clubs=0;for(const lg of Object.keys(data.counts)){await openClub(lg,0);clubs+=data.counts[lg];const ids=await page.locator('.ov-roster-table [data-ov-player]').evaluateAll(nodes=>nodes.map(n=>n.dataset.ovPlayer));const expected=await page.evaluate(lg=>[...G.wps.L.filter(e=>e.lg===lg&&e.c===0),...ovrRoster(lg,0)].map(e=>String(e.i)),lg);assert.ok(expected.length>=28);assert.ok(expected.every(id=>ids.includes(id)),lg+' complete public core roster at vanilla scouting');await noSearch();await dimensions();await back();assert.ok(await page.locator('.ov-club-browser').isVisible(),'club -> back restores browser');}assert.equal(clubs,98);console.log('INFO '+width+': all5leagues/98club entries and full rosters passed');
+   await openClub(data.hidden.lg,data.hidden.c);await checkCard(data.hidden,true);await capture('legacy-public-card');await back();assert.ok(await page.locator('.ov-club-card').isVisible());
+   await openClub(data.low.lg,data.low.c);assert.ok(data.knowledge.CPBL<45,'vanilla low-knowledge fixture');await capture('full-roster');
+   const all=await page.locator('.ov-roster-table [data-ov-player]').count();await page.locator('select[data-list-action="ovClubKind"]').selectOption('P');const pitchers=await page.locator('.ov-roster-table [data-ov-player]').count();assert.ok(pitchers>=14&&pitchers<all);await page.locator('select[data-list-action="ovClubPos"]').selectOption('SP');assert.equal(await page.locator('.ov-roster-table [data-ov-player]').count(),await page.evaluate(()=>ovClubPlayers('CPBL',0,G.year).filter(p=>p.isP&&p.posKey==='SP').length));
+   await page.locator('select[data-list-action="ovClubKind"]').selectOption('B');assert.ok(await page.locator('.ov-roster-table [data-ov-player]').count()>=14);await page.locator('select[data-list-action="ovClubKind"]').selectOption('all');await checkCard(data.low,true);await capture('low-knowledge-card');const record=page.locator('.ov-player-card .wps-ht [data-a="ovlClub"]').first(),recordValue=await record.getAttribute('data-v');await record.click();assert.equal(await page.locator('select[data-list-action="ovClubYear"]').inputValue(),recordValue.split(':')[2],'public record link keeps its actual season');assert.equal(await page.locator('.ov-roster-table [data-ov-player="'+data.low.id+'"]').count(),1);await back();assert.equal(await page.locator('.ov-player-card h2').innerText(),data.low.n);await back();
+   await page.locator('select[data-list-action="ovClubYear"]').selectOption(String(data.year-1));const actual=await page.locator('.ov-roster-table [data-ov-player]').evaluateAll(nodes=>nodes.map(n=>n.dataset.ovPlayer).sort()),historical=await page.evaluate(y=>ovClubPlayers('CPBL',0,y).map(e=>String(e.id)).sort(),data.year-1);assert.deepEqual(actual,historical,'year filter uses actual selected season memberships');await page.locator('select[data-list-action="ovClubYear"]').selectOption(String(data.year));
+   await openClub(data.pool.lg,data.pool.c);await checkCard(data.pool);assert.equal(await page.locator('.ov-player-card [data-a="ovqAsk"]').count(),1,'pool candidate keeps real inquiry action');await back();
+   await openClub(data.abroad.lg,data.abroad.c);await checkCard(data.abroad);await back();
+   // Choose an actually listed candidate by public performance, then use the real inquiry.
+   // Legacy pool lines can lack a club number, so they do not establish a fictitious club history.
+   const market=await page.evaluate(()=>{let candidate;for(const lg of ['AAA','NPB','CPBL','LMB']){const P=ovlLgPool(lg);for(const isP of [false,true]){const r=P.R.filter(r=>r.isP===isP).sort((a,b)=>ovsVal(b.h,isP)-ovsVal(a.h,isP)).slice(0,30).find(r=>r.pool&&!ovqWhy(G.user,r.id));if(r){candidate={id:r.id,lg};break;}}if(candidate)break;}if(!candidate)throw Error('No actual top30 publicly listed candidate eligible for inquiry');const result=ovsInquire(G.user,candidate.id);if(!result.p)throw Error(result.why);const d=ovPlayerData(candidate.id);return {...candidate,n:result.p.name,kind:d.t.k};});assert.equal(market.kind,'mkt');
+   await close();await page.locator('[data-a="itab"][data-v="ovlv:stand"]').click();await page.locator('[data-a="itab"][data-v="ovls:'+market.lg+'"]').click();await page.locator('[data-a="itab"][data-v="ovlh:pl"]').click();await checkCard(market,false,'#app .ovh-pt');assert.equal(await page.locator('.ov-player-card [data-a="ovqAsk"]').count(),1,'market player keeps negotiation action');await back();
+   await page.evaluate(()=>{G.intl={...G.intl,us:3,jp:3,tw:3,la:3};});await openClub(data.low.lg,data.low.c);await checkCard(data.low);assert.equal(await page.locator('.ov-player-card svg.radar').count(),1);assert.equal(await page.locator('.ov-ability.unknown').count(),0);assert.match(await page.locator('.ov-abilities').innerText(),/\d+~\d+/);await capture('observed-batter-card');await back();
+   await openClub(data.pitch.lg,data.pitch.c);await checkCard(data.pitch);assert.equal(await page.locator('.ov-player-card svg.radar').count(),1);assert.equal(await page.locator('.ov-ability[data-tool]').count(),3);await capture('observed-pitcher-card');await back();
+   const pure=await page.evaluate(id=>{const d=ovPlayerData(id),snapshot=JSON.stringify(G),n=G.nextId,names=_nmSet,day=_nmDay,rng=FO_RNG,expand=wpsExpand;let stable,independent;try{FO_RNG=()=>{throw Error('card rendering consumed main RNG');};wpsExpand=()=>{throw Error('card rendering generated a full player');};const a=ovAbilityCard(d),b=ovAbilityCard({...d,e:{...d.e,r:{...d.e.r,pow:20}}}),get=(h,k)=>new DOMParser().parseFromString(h,'text/html').querySelector('[data-tool="'+k+'"]').outerHTML;independent=get(a,'con')===get(b,'con')&&get(a,'pow')!==get(b,'pow');stable=ovPlayerSheet(id)===ovPlayerSheet(id);for(const lg of WPS_LGS)for(let c=0;c<OVL_C[lg].length;c++)ovClubPlayers(lg,c,G.year);}finally{FO_RNG=rng;wpsExpand=expand;}return {stable,independent,pure:snapshot===JSON.stringify(G),next:n===G.nextId,names:names===_nmSet&&day===_nmDay};},data.low.id);assert.ok(Object.values(pure).every(Boolean),'all source reads/cards remain pure and each tool is independently estimated');
+   const membership=await page.evaluate(()=>{const snapshot=JSON.stringify(G),out=[];for(const e of [G.wps.L.find(e=>e.lg==='MLB'&&e.c===0),ovrAll().find(e=>e.lg==='CPBL'&&e.c===0)]){const c=e.c,L=e.L;try{e.L=[...L,{...L.at(-1),y:G.year,c,l:WPS_LV[e.lg]}];e.c=1;out.push(!ovClubPlayers(e.lg,c,G.year).some(p=>p.id===e.i)&&ovClubPlayers(e.lg,1,G.year).some(p=>p.id===e.i)&&ovClubPlayers(e.lg,c,G.year-1).some(p=>p.id===e.i));}finally{e.c=c;e.L=L;}}
+    const a=G.abroad.find(a=>!a.back&&a.end==null&&a.lines?.some(l=>l.y===G.year-1&&ovlKey(l.lvl)===ovlKey(a.lg)&&l.c===a.ci));if(!a)throw Error('Missing actual alumni previous-club season');const lines=a.lines,back=a.back,end=a.end,lg=ovlKey(a.lg),h=lines.find(l=>l.y===G.year-1&&ovlKey(l.lvl)===lg&&l.c===a.ci);try{a.lines=[...lines,{...h,y:G.year}];for(const key of ['back','end']){if(key==='back')a.back=true;else{a.back=false;a.end=G.year;}out.push(!ovClubPlayers(lg,a.ci,G.year).some(p=>p.id===a.id)&&ovClubPlayers(lg,a.ci,G.year-1).some(p=>p.id===a.id));}}finally{a.lines=lines;a.back=back;if(end===undefined)delete a.end;else a.end=end;}return {out,pure:snapshot===JSON.stringify(G)};});assert.deepEqual(membership,{out:[true,true,true,true],pure:true},'same-year old stints do not recreate current memberships for moved WPS/roster or returned/ended alumni');
+   await close();assert.ok(await page.evaluate(()=>saveCurrentConfirmed()),'actual save commits the supplemental store');await page.reload();await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);assert.equal(await page.evaluate(id=>wpsGet(id)?.n,data.low.id),data.low.n,'saved supplemental identity resolves after actual reload');await page.evaluate(()=>{UI.title=false;A.go('league:ovs');});await openClub(data.low.lg,data.low.c);await checkCard(data.low);await back();await back();assert.equal(await page.locator('#sheet .sheet').count(),0,'back closes the complete reloaded navigation trail');
+   // A real annual hook retires the fixture at its deterministic age boundary.
+   // Its saved archive card stays reachable from a year it actually played.
+   await page.evaluate(id=>{const e=ovrGet(id);e.a=40;wpsSeasonEnd();if(!ovrGet(id)?.ret)throw Error('Actual annual hook did not archive the40year old');},data.low.id);assert.ok(await page.evaluate(()=>saveCurrentConfirmed()));await page.reload();await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);await page.evaluate(()=>{UI.title=false;A.go('league:ovs');});assert.equal(await page.evaluate(id=>ovrGet(id)?.ret,data.low.id),data.year);await openClub(data.low.lg,data.low.c);assert.equal(await page.locator('.ov-roster-table [data-ov-player="'+data.low.id+'"]').count(),0,'retired archive is excluded from current club');await page.locator('select[data-list-action="ovClubYear"]').selectOption(String(data.year-1));await checkCard(data.low);assert.match(await page.locator('.ov-player-hero').innerText(),/은퇴/);assert.ok(!/올 시즌 뒤 FA|계약 \d+년 남음|연 약/.test(await page.locator('.ov-card-report').innerText()),'archived profile does not claim an active contract');assert.match(await page.locator('.ov-card-report').innerText(),/은퇴|이전 소속|보관/);assert.equal(await page.locator('.ov-player-card [data-a="ovwT"],.ov-player-card [data-a="ovqAsk"]').count(),0,'archived card has no active-player actions');await back();await back();
+   assert.deepEqual(errors,[]);await context.close();console.log('PASS '+width+': 98-club browser, full rosters, native filters, WPS/pool/abroad/market cards, scouting, global search, record links, pure rendering and active/archive save/reload');
+  }
+ }finally{await browser?.close();await new Promise(r=>server.close(r));}
+}
+(async()=>{const args=process.argv.slice(2);assert.ok(args.every(a=>['--engine-only','--ui-only'].includes(a))&&args.length<=1,'use --engine-only or --ui-only');const b=build({root,write:false});if(!args.includes('--ui-only'))checkEngine(b.engine);if(!args.includes('--engine-only'))await checkUI(b.html);})().catch(e=>{console.error(e);process.exitCode=1;});
