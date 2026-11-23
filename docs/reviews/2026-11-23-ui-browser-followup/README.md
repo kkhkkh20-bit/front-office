@@ -1,0 +1,9 @@
+# Browser follow-up to #390
+
+Product scope is one UI predicate: `ibStep` uses the same `ibWide()` decision as inbox rendering. At 768px the two-pane layout otherwise reads `ibOpen` instead of the selected `ibSel` and arrow navigation jumps to the first message. The original reading-feedback test failed on both main c9af4995 and #390 affa0fc5. Without changing that test, the fix passes all four original viewports, including reading position, editor/dialog protection and spoiler checks.
+
+The remaining edits repair test references without removing assertions. Coach-card geometry now changes the real native `smkSrc` select and retains every card-boundary, rating, join-date, cooldown and desktop-alignment check. The gameplay test expects the fielder stored in the play record (legacy fallback SS), rather than a separately seeded position that production no longer uses. Actor catch/out, score, batter/pitcher line and record-comment checks remain in place. No engine, graphics, gameplay product source, seed or threshold changes.
+
+Receipts: `/workspace/work/pr390-ci-fixes-1123/`. `inbox-baseline-c9.log` and `inbox-current-aff.log` are the original failing tests; `inbox-fixed-all.log` passes the original test unchanged at 1024/1366/768/390. `coach-layout-native.log` passes 1366/768/390. The actual archived-main gameplay run is `gameplay-actual-main-c9.log`; `gameplay-baseline-c9.log` is the earlier current-affa comparison, despite its historical filename. Corrected gameplay results are recorded separately in `gameplay-fixed.log`. Do not treat unfinished runs as passes.
+
+#390 affa0fc5 already passed all 16 common rule shards and 11 dedicated workflows. Its complete browser job failed on the three items above. The follow-up is kept separate from that tested feature head. CI failures are disclosed; no check status is rewritten or forced.
