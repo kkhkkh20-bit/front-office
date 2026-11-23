@@ -108,6 +108,7 @@ step "신인 드래프트 지명 간격·남을 확률 계산(카페 11-19)"; no
 step "선수단 정리 모드 실행·종료"; node tools/check-roster-cleanup.cjs || fail=1
 step "긴 대화·관전 보고·읽기 위치"; node tools/check-reading-navigation.cjs || fail=1
 step "트레이드 제안 카드 레이아웃"; node tools/check-trade-layout.cjs || fail=1
+step "트레이드 선수별 반응 힌트(카페 11-23)"; node tools/check-trade-hint-1123.cjs || fail=1
 step "공통 글꼴·패널 정렬"; node tools/check-design-system.cjs || fail=1
 step "표·목록 내부 스크롤"; node tools/check-workspace.cjs || fail=1
 step "전체 업무 화면·하위 모드·필터 공간"; node tools/check-workspace-space.cjs || fail=1
