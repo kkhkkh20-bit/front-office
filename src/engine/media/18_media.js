@@ -51,11 +51,11 @@ function prMonth(m){ prInit(); if(G.unemp)return; const st=standingsNow(); const
     if(A&&A.n>=8){ const occ=A.sum/(A.cap||A.n*stadCap(G.user)); if(occ>=.95&&R()<.5)news('구단',`${nm} 홈경기 표 구하기 전쟁`,`${stadName(G.user)} 좌석 점유율이 ${Math.round(occ*100)}%입니다. 올해 매진 ${A.so}회.`,1); else if(occ<.6&&R()<.5)news('구단',`${nm} 홈 관중석 썰렁`,`${stadName(G.user)} 경기당 평균 ${Math.round(A.sum/A.n).toLocaleString('ko-KR')}명으로 좌석 점유율 ${Math.round(occ*100)}%에 그쳤습니다.`,-1); } }
   ownerMonth(m,rk); try{ staffReport(`${m}월`); }catch(err){}
 }
-function prTrade(give,get,partner){ prInit(); const v=ids=>sum(ids.map(id=>{const p=G.players[id]; if(!p)return 0; const h=seasonTotal(p,G.year,'1군')||seasonTotal(p,G.year-1,'1군'); return h?Math.max(-1,warOf(h,p)):0;}));
+function prTrade(give,get,partner,p2){ /* p2: second club of a three-way deal (16c_tri_trade) */ prInit(); const v=ids=>sum(ids.map(id=>{const p=G.players[id]; if(!p)return 0; const h=seasonTotal(p,G.year,'1군')||seasonTotal(p,G.year-1,'1군'); return h?Math.max(-1,warOf(h,p)):0;}));
   const d=v(get)-v(give); const gn=give.map(id=>G.players[id]&&G.players[id].name).filter(Boolean).join(', '), tn=get.map(id=>G.players[id]&&G.players[id].name).filter(Boolean).join(', ');
   const tone=d>=2?2:d>=.7?1:d<=-2?-2:d<=-.7?-1:0;
-  news('트레이드',tone>=1?`${meCall()}, 트레이드로 전력 보강`:tone<=-1?`${meCall()}의 트레이드에 물음표`:`${tshort(G.user)}-${tshort(partner)} 트레이드 단행`,
-    `${tname(G.user)}이(가) ${tname(partner)}와(과) 트레이드했습니다. ${gn||'없음'}을(를) 보내고 ${tn||'없음'}을(를) 받았습니다. ${tone>=1?'당장 전력에 도움이 되는 거래라는 평가입니다.':tone<=-1?'기록상으로는 손해라는 시각이 많습니다. 숨은 의도가 있는지 지켜봐야 합니다.':'득실은 시간이 지나야 알 수 있다는 평가입니다.'}`,tone,{mail:true});
+  news('트레이드',tone>=1?`${meCall()}, ${p2!=null?'삼각 ':''}트레이드로 전력 보강`:tone<=-1?`${meCall()}의 ${p2!=null?'삼각 ':''}트레이드에 물음표`:(p2!=null?`${tshort(G.user)}·${tshort(partner)}·${tshort(p2)} 삼각 트레이드 단행`:`${tshort(G.user)}-${tshort(partner)} 트레이드 단행`),
+    `${tname(G.user)}이(가) ${tname(partner)}${p2!=null?'·'+tname(p2)+'와(과) 삼각 트레이드했습니다.':'와(과) 트레이드했습니다.'} ${gn||'없음'}을(를) 보내고 ${tn||'없음'}을(를) 받았습니다. ${tone>=1?'당장 전력에 도움이 되는 거래라는 평가입니다.':tone<=-1?'기록상으로는 손해라는 시각이 많습니다. 숨은 의도가 있는지 지켜봐야 합니다.':'득실은 시간이 지나야 알 수 있다는 평가입니다.'}`,tone,{mail:true});
 }
 function prFA(rec){ if(rec.to!==G.user||rec.from===G.user)return; const big=rec.annual>=1500; news('FA',`${tshort(G.user)}, FA ${rec.name} 영입`,`${tname(G.user)}이(가) FA ${rec.name}와(과) ${rec.years}년 연 ${money(rec.annual)}에 계약했습니다.${big?' 대형 계약으로 팬들의 기대가 큽니다.':''}`,big?3:1,{fanW:big?2:1}); }
 function prLeak(kind,p,txt){ news('선수',kind==='mgr'?`${txt}`:`${tshort(G.user)} ${p.name}, 출전 기회 불만 토로`,kind==='mgr'?`감독과 프런트 사이 엇박자가 감지됩니다. 구단 내부 소통에 문제가 있다는 지적입니다.`:`${p.name}이(가) 측근을 통해 지금 처지에 불만을 드러냈다는 소식입니다. 구단 분위기가 흔들릴 수 있다는 우려가 나옵니다.`,-2,{ref:p?p.id:null}); }
