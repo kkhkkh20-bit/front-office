@@ -3708,7 +3708,7 @@ T('[세계척도 P1 11-18] 20-80 표기는 KBO 기준: 리그 주전 평균이 5
   for(const x of raw){ ok(dv(x)===Math.max(20,Math.min(80,Math.round(x)-DV_K+50)),'KBO 기준 표기 식이 다름 '+x); ok(Math.abs(dvInv(dv(x))-Math.round(x))<1e-9||dv(x)===20||dv(x)===80,'편집 입력 역변환이 어긋남 '+x); ok(dvLegacy(x)===Math.round(x),'판단용 예전 표기 식이 바뀜'); }
   ok(dv(58)-dv(51)===7,'표기 차이(능력 차)가 바뀜'); ok(lgKboHint('MLB').includes(String(dv(LEAGUE_LV.MLB.st)))&&lgKboHint('KBO')==='','KBO 환산 도움말이 잘못됨');
   G.cfg.scale='100'; ok(JSON.stringify(raw.map(dv))===JSON.stringify(d100)&&lgKboHint('MLB')==='','100점 표기로 돌아가지 않음'); G.cfg=cfg0; });
-const WP_STRIP=g=>{ const o=Object.assign({},g); delete o.wps; return JSON.stringify(o); };
+const WP_STRIP=g=>{ const o=Object.assign({},g); delete o.wps; delete o.ovr; return JSON.stringify(o); }; /* 두 해외 저장소만 제외하고 국내 상태 전체를 비교한다. */
 T('[세계척도 P2 11-19] 세계 주목 선수 저장소: 리그·구단마다 3~6명, 전체 400~600명, 저장 0.35MB 이하, 본게임 선수 명단에 없고 리그 수준대로 능력이 갈린다 [해외][외국인]',()=>{ fresh(); const W=G.wps; ok(W&&W.v===WPS.v,'저장소 없음');
   ok(W.L.length>=400&&W.L.length<=600,'인원 '+W.L.length); const sz=JSON.stringify(W).length; ok(sz<=350000,'저장 크기 '+sz);
   for(const lg of WPS_LGS)for(let c=0;c<OVL_C[lg].length;c++){ const n=W.L.filter(e=>e.lg===lg&&e.c===c).length; ok(n>=WPS.n[lg][0]&&n<=6,lg+' '+c+' 구단 '+n+'명'); }
@@ -3718,7 +3718,7 @@ T('[세계척도 P2 11-19] 세계 주목 선수 저장소: 리그·구단마다 
   const ops=W.L.filter(e=>e.lg==='MLB'&&!e.P).map(e=>wpsH(e.L[e.L.length-1],false)).filter(h=>h.pa>=300).map(h=>bRate(h).ops).sort(); ok(ops.length>=20&&ops[ops.length>>1]>.65&&ops[ops.length>>1]<.9,'MLB 주목 타자 OPS 중앙값 '+ops[ops.length>>1]); });
 T('[세계척도 P2 11-19] 세계 주목 선수는 본게임 난수·선수 번호·저장(저장소 열쇠 밖)을 바꾸지 않는다: 저장소가 있는 세계와 없는 세계를 같은 날만큼 진행해 비교 [해외][외국인]',()=>{ fresh(); G.cfg=Object.assign({},G.cfg||{},{wkDig:false}); const d0=G.day, s0=JSON.stringify(G), r0=__rngState();
   G=JSON.parse(s0); worldReset(); __seed(r0); simTo(()=>G.day>=d0+40); const a=WP_STRIP(G), ra=__rngState(), na=G.nextId; ok(G.wps&&G.wps.L.length>=400,'진행 뒤 저장소 사라짐');
-  G=JSON.parse(s0); worldReset(); __seed(r0); delete G.wps; simTo(()=>G.day>=d0+40); ok(!G.wps,'저장소 없는 세계에 저장소가 생김'); ok(WP_STRIP(G)===a&&__rngState()===ra&&G.nextId===na,'저장소가 본게임 진행을 바꿈');
+  G=JSON.parse(s0); worldReset(); __seed(r0); delete G.wps; delete G.ovr; simTo(()=>G.day>=d0+40); ok(!G.wps&&!G.ovr,'저장소 없는 세계에 저장소가 생김'); ok(WP_STRIP(G)===a&&__rngState()===ra&&G.nextId===na,'저장소가 본게임 진행을 바꿈');
   G=JSON.parse(s0); worldReset(); const r1=__rngState(), n1=G.nextId, keep=WP_STRIP(G); G.wps.y=G.year-1; wpsSeasonEnd(); G.year++; wpsNewYear(); G.year--; ok(__rngState()===r1&&G.nextId===n1&&WP_STRIP(G)===keep,'시즌 마감·새해 처리가 저장소 밖을 바꾸거나 본게임 난수를 씀'); });
 T('[세계척도 P2 11-19] 저장 이전: 예전 저장은 불러올 때 판 번호로 한 번 만들고, 몇 번 불러도·다시 만들어도 같다(본게임 난수 없음) [해외][외국인]',()=>{ fresh(); delete G.wps; G=JSON.parse(JSON.stringify(G)); const r0=__rngState(), n0=G.nextId;
   migrateDraft(); ok(G.wps&&G.wps.v===WPS.v&&G.wps.L.length>=400,'불러올 때 만들지 않음'); const j=JSON.stringify(G.wps); migrateDraft(); ok(JSON.stringify(G.wps)===j,'두 번째 불러오기가 저장소를 바꿈');
@@ -3734,8 +3734,8 @@ T('[세계척도 P2 11-19] 시즌 마감·새해: 올해 기록 확정, 은퇴·
   for(const lg of WPS_LGS)for(let c=0;c<OVL_C[lg].length;c++)ok(W.L.filter(x=>x.lg===lg&&x.c===c).length>=WPS.n[lg][0],'구단 최소 인원 '+lg+c);
   if(wpsGet(e.i))ok(w.h.length===1&&w.h[0].y===G.year,'관찰 기록 한 줄이 아님 '+JSON.stringify(w.h));
   G.year++; ok(wpsNewYear()>0,'새해 처리 안 됨'); ok(W.L.filter(x=>ages.has(x.i)).every(x=>x.a===ages.get(x.i)+1)&&W.L.every(x=>x.cu&&x.cu.y===G.year),'나이·올해 기록'); const j2=JSON.stringify(W); ok(wpsNewYear()===0&&JSON.stringify(W)===j2,'새해 두 번');
-  if(wpsGet(e.i)){ e.a=40; W.ny=G.year; W.y=G.year-1; let g=0; while(wpsGet(e.i)&&g++<6){ wpsSeasonEnd(); G.year++; wpsNewYear(); } }
-  ok(!wpsGet(e.i),'준비 실패: 은퇴하지 않음'); ovwSync(); const w2=G.ovw.find(x=>x.id===e.i); ok(w2&&w2.gone!=null&&w2.h.length>=1,'은퇴한 관찰 선수의 기록이 지워짐'); fwatchToggle(e.i); ok(!ovwOn(e.i),'관찰 해제 안 됨'); });
+  if(ovqTarget(e.i)){ e.a=40; W.ny=G.year; W.y=G.year-1; let g=0; while(ovqTarget(e.i)&&g++<6){ wpsSeasonEnd(); G.year++; wpsNewYear(); } }
+  ok(!ovqTarget(e.i),'준비 실패: 은퇴하지 않음'); const retired=wpsGet(e.i); ok(retired&&retired.ret&&retired.n===e.n,'은퇴한 선수 카드의 인물 기록이 사라짐'); ovwSync(); const w2=G.ovw.find(x=>x.id===e.i); ok(w2&&w2.gone!=null&&w2.h.length>=1,'은퇴한 관찰 선수의 기록이 지워짐'); fwatchToggle(e.i); ok(!ovwOn(e.i),'관찰 해제 안 됨'); });
 T('[세계척도 P2 11-19] 해외 관찰 명단 20명: 세계 주목 선수도 관찰할 수 있지만 영입 문의는 막힌다(P4 전) [해외][외국인]',()=>{ fresh(); G.ovw=[]; G.fwatch=[]; G.day=KD(12,5); const L=G.wps.L.filter(e=>e.lg!=='MLB'); const r0=__rngState(), n0=G.nextId;
   for(let i=0;i<OVQ.wMax+1;i++)ovwToggle(L[i].i); ok(OVQ.wMax===20&&G.ovw.length===20,'20명 한도 '+G.ovw.length);
   const e=L[0]; ok(String(ovqWhy(G.user,e.i)).includes('관찰만'),'문의가 막히지 않음'); const f0=(G.fmarket||[]).length; const r=ovsInquire(G.user,e.i); ok(!r.p&&r.why&&(G.fmarket||[]).length===f0,'세계 주목 선수가 시장에 나옴');
