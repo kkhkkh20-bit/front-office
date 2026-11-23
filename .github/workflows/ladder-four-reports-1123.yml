@@ -33,6 +33,7 @@ jobs:
           node tools/check-static.js
           node tools/check-ladder-four-reports-1123.cjs
           ONLY=래더 node tools/check-logic.js
+          ONLY='[유저 레더]' node tools/check-logic.js
           node --test tools/test/ladder-records.test.cjs tools/test/ladder-live-1019.test.cjs tools/test/modules.test.cjs
       - name: PC and phone ladder render regressions
         run: |
