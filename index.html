@@ -303,6 +303,10 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:2px -12px;width:auto}
 .tpool-sort::-webkit-scrollbar{display:none}
 .tpool-sort button{flex:0 0 auto;white-space:nowrap;word-break:keep-all;padding:6px 10px}
 .tpool-sl{flex:0 0 auto;align-self:center;padding:0 6px 0 4px;font-size:var(--ui-caption,12px);color:var(--muted);white-space:nowrap}
+/* three-way trade (44b_tri_trade) */
+.tri-clubs{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 8px}.tri-dest{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}.tri-dest .btn{min-width:0;padding:2px 8px}
+.trw.tri-row{grid-template-columns:minmax(0,1fr) auto auto}.tri-leg .tri-dest{justify-content:flex-start;margin-top:3px}.tri-verdict{display:grid;gap:6px;margin:8px 0}
+@media(min-width:980px){.tri-cols{grid-template-columns:minmax(0,1fr)}}@media(max-width:700px){.tri-cols{grid-template-columns:minmax(0,1fr)}.trw.tri-row .trw-r{display:none}}
 /* FM식 하위 탭과 메뉴 */
 .subtabs{display:flex;overflow-x:auto;border-bottom:1px solid var(--line);margin:2px 0 4px;scrollbar-width:none}
 .subtabs::-webkit-scrollbar{display:none}
@@ -20557,7 +20561,8 @@ const TRADE_MAX_SAME=2;
 function offerDropCool(){ G.offers=(G.offers||[]).filter(x=>{ if(!tradeCool(x.from,x.give,x.cash||0,x.pk))return true; offerMailDone(x.id); return false; }); }
 function tradeRecentMsg(ids){ const L=ids.map(id=>G.players[id]).filter(p=>recentTr(p)); return L.length?`${L.map(p=>p.name).join(', ')}: 최근 트레이드 뒤 ${TRADE_COOL}일이 지나야 다시 거래할 수 있습니다.`:''; }
 /* me 구단과 tid 구단 사이의 지난 거래({y,d}) */
-function tradesBetween(me,tid){ const own=x=>x.me??G.user; return (G.trades||[]).filter(x=>(own(x)===me&&x.with===tid)||(own(x)===tid&&x.with===me)).concat((G.lgTrades||[]).filter(t=>(t.a===me&&t.b===tid)||(t.a===tid&&t.b===me))); } /* 누가 운영하든 두 장부(우리 G.trades·AI끼리 G.lgTrades)를 함께 센다: 이직해 온 구단의 올해 AI 시절 거래도, 우리가 떠난 구단의 우리 시절 거래도 한도에 든다(AI 규칙 동등 11-19) */
+function trPairs(x){ const me=x.me??G.user, L=[[me,x.with]]; if(x.tri&&x.tri.b!=null){ L.push([me,x.tri.b]); if(x.tri.ab)L.push([x.with,x.tri.b]); } return L; } /* club pairs one of our trade records covers: a three-way deal (16c_tri_trade) counts with both clubs, and between the two AI clubs when they swapped players */
+function tradesBetween(me,tid){ return (G.trades||[]).filter(x=>trPairs(x).some(([p,q])=>(p===me&&q===tid)||(p===tid&&q===me))).concat((G.lgTrades||[]).filter(t=>(t.a===me&&t.b===tid)||(t.a===tid&&t.b===me))); } /* 누가 운영하든 두 장부(우리 G.trades·AI끼리 G.lgTrades)를 함께 센다: 이직해 온 구단의 올해 AI 시절 거래도, 우리가 떠난 구단의 우리 시절 거래도 한도에 든다(AI 규칙 동등 11-19) */
 /* me: 거래 간격을 따지는 구단(기본 우리 구단). AI끼리 거래(16b_trade_rules TRADE_RULES.ai)도 같은 함수·같은 한도 */
 function tradeCool(tid,get,cash=0,pk,me){ me=me??G.user; if(get?.length&&get.every(id=>tradeUrgent(tid,G.players[id]))&&cash>=0&&!pkNorm(pk).get.length)return null;
   const h2h=(me===G.user?seriesOpp():seriesOppOf(me))===tid; const cap=TRADE_MAX_SAME+(h2h?1:0); const T=tradesBetween(me,tid);
@@ -20653,7 +20658,7 @@ function evalTrade0(tid,give,get,cash,pk,actorTid,relOv){ const actor=actorTid??
   const capT=tid!==actor?aiCapTake(tid,theirPay,base.pay):null; if(capT&&!capT.hard)need+=cashCost(t,-capT.tax); /* 상한을 넘겨 떠안으면 낼 세금만큼 값을 더 요구한다(소프트캡, 13_roster aiCapTake) */
   const c=actor===G.user?((G.gmc||{})[tid]||{}):{}; let anc=0; for(const id of get){ if(tradeUrgent(tid,P(id)))continue; const a=c.ask&&c.ask[id]; if(a&&a.until>=G.day)anc+=a.m; } need+=Math.max(0,premiumV)*Math.min(.25,anc)+hn('gmday'+tid,G.day)*(lstOnly?TR_TUNE.lstDay*Math.max(1,outV):.06*Math.max(3,outV));
   /* 같은 구단과 올해 거래를 반복할수록, 상대 핵심 선수를 데려갈수록 웃돈을 요구한다 */
-  if(tid!==actor){ const trades=[...(G.trades||[]).map(x=>({y:x.y,a:x.me??G.user,b:x.with})),...(G.lgTrades||[])], mine=x=>x.y===G.year&&(x.a===actor||x.b===actor); /* 지금 구단이 한 거래만(이직 전 구단 거래 제외, 검수 11-08c) */ const nT=trades.filter(x=>mine(x)&&(x.a===tid||x.b===tid)).length; const urgentOnly=get.length&&get.every(id=>tradeUrgent(tid,P(id)))&&!pk.get.length&&cash>=0, repeatedV=urgentOnly||lstOnly?0:Math.max(1.5,premiumV); const rk=bench?TR_BENCH.rep:1; if(nT){ need+=repeatedV*.25*rk*nT; parts.repV+=repeatedV*.25*rk*nT; if(repeatedV)parts.rep+=.25*rk*nT; }
+  if(tid!==actor){ const trades=[...(G.trades||[]).flatMap(x=>trPairs(x).map(([a,b])=>({y:x.y,a,b}))),...(G.lgTrades||[])], mine=x=>x.y===G.year&&(x.a===actor||x.b===actor); /* 지금 구단이 한 거래만(이직 전 구단 거래 제외, 검수 11-08c) */ const nT=trades.filter(x=>mine(x)&&(x.a===tid||x.b===tid)).length; const urgentOnly=get.length&&get.every(id=>tradeUrgent(tid,P(id)))&&!pk.get.length&&cash>=0, repeatedV=urgentOnly||lstOnly?0:Math.max(1.5,premiumV); const rk=bench?TR_BENCH.rep:1; if(nT){ need+=repeatedV*.25*rk*nT; parts.repV+=repeatedV*.25*rk*nT; if(repeatedV)parts.rep+=.25*rk*nT; }
     /* 리그 전체 눈치: 한 시즌에 우리가 트레이드를 많이 할수록(세 번째부터) 다른 단장들도 값을 올린다. KBO는 구단당 한 해 트레이드가 몇 건 안 된다 */
     { const nA=trades.filter(mine).length; if(nA>=2){ need+=repeatedV*.12*rk*(nA-1); parts.repV+=repeatedV*.12*rk*(nA-1); if(repeatedV)parts.rep+=.12*rk*(nA-1); } }
     if(HARD())need+=Math.max(1.5,outV)*.25; /* 하드 모드: 다른 단장들이 25% 더 요구한다 */
@@ -20851,6 +20856,86 @@ function tradeApproveAI(e,A,B){ if(!e)return; if(e.ocA&&e.ocA.ok&&e.ocA.over>0)t
 function tradeLegal(deal,ctx){ const c=ctx||{}, x={cash:deal.cash,pk:deal.pk,res:{ok:true}};
   for(const k of TRADE_RULES[c.path]){ const r=TRADE_RULE[k](deal,c,x); if(r)return r; }
   return x.res; }
+/* ===== Three-way trade (삼각 트레이드): our club + two AI clubs in one atomic deal (owner decision 11-23) =====
+ Each player moves ONCE, straight from his current club to his final club, so the normal 30-day re-trade lock (recentTr, set by tradeTerms)
+ stays intact: no same-day re-trade is needed and AI-to-AI flipping stays closed.
+ Each AI club judges its part with evalTrade exactly as in a two-club deal with us (actor = our club): what it receives from BOTH other clubs
+ vs what it gives (to anyone), plus our cash to it. Both must accept, or nothing moves.
+ spec: {a, b, legs:[{pid,to}], cash:{[a]:n,[b]:n}} (cash: ours to that club, >= 0). Players and optional cash only, no draft picks.
+ User-initiated only (no AI-only three-way deals). Evaluation never touches the main RNG. */
+const TRI_MAX_LEGS=8;
+function triNorm(spec){ const s=spec||{}, a=+s.a, b=+s.b, c=s.cash||{}; return {a,b,legs:(s.legs||[]).map(l=>({pid:+l.pid,to:+l.to})),cash:{[a]:Math.round(+c[a]||0),[b]:Math.round(+c[b]||0)}}; }
+/* per club: players in (receives) and out (sends) */
+function triSides(S){ const U=G.user, side={[U]:{in:[],out:[]},[S.a]:{in:[],out:[]},[S.b]:{in:[],out:[]}}; for(const l of S.legs){ const p=G.players[l.pid]; if(!p||!side[p.team]||!side[l.to])continue; side[p.team].out.push(l.pid); side[l.to].in.push(l.pid); } return side; }
+/* leg validity (no valuation): ownership, destination, locks, NTC, cash, trade window, cooldowns, negotiation slots */
+function triLegal(S){ const U=G.user, P=id=>G.players[id], gmn=t=>`${tfull(team(t))} ${gmOf(t).name} 단장`;
+  if(G.unemp||!team(U))return {ok:false,msg:'지금은 트레이드를 할 수 없습니다.'};
+  if(!tradeOpen())return {ok:false,msg:'트레이드 마감(7월 31일)이 지났습니다. 포스트시즌이 끝난 뒤 다시 할 수 있습니다.'};
+  if(!(S.a>=0&&S.b>=0)||!team(S.a)||!team(S.b)||S.a===S.b||S.a===U||S.b===U)return {ok:false,msg:'서로 다른 상대 구단 두 곳을 골라 주세요.'};
+  const clubs=[U,S.a,S.b], ids=S.legs.map(l=>l.pid);
+  if(!ids.length)return {ok:false,msg:'오갈 선수를 골라 주세요.'};
+  if(ids.length>TRI_MAX_LEGS)return {ok:false,msg:`삼각 트레이드는 한 번에 ${TRI_MAX_LEGS}명까지 오갈 수 있습니다.`};
+  if(new Set(ids).size!==ids.length)return {ok:false,msg:'같은 선수를 두 번 넣을 수 없습니다.'};
+  for(const l of S.legs){ const p=P(l.pid); if(!p)return {ok:false,msg:'선수 상황이 바뀌었습니다. 목록을 다시 확인하세요.'};
+    if(!clubs.includes(p.team))return {ok:false,msg:`${p.name}: 세 구단 소속 선수만 오갈 수 있습니다.`};
+    if(!clubs.includes(l.to))return {ok:false,msg:`${p.name}: 받는 구단은 세 구단 가운데 하나여야 합니다.`};
+    if(l.to===p.team)return {ok:false,msg:`${p.name}: 지금 소속 구단으로는 보낼 수 없습니다. 다른 구단을 고르세요.`};
+    if(p.foreign)return {ok:false,msg:'외국인 선수는 트레이드할 수 없습니다.'};
+    if(p.ys)return {ok:false,msg:`${p.name}: 육성선수는 삼각 트레이드에 넣을 수 없습니다.`};
+    if(p.joinY>G.year)return {ok:false,msg:`${p.name}: 입단 전 신인은 트레이드할 수 없습니다.`}; }
+  { const m=tradeRecentMsg(ids)||sdLockMsg(ids)||faLockMsg(ids); if(m)return {ok:false,msg:m}; }
+  for(const l of S.legs){ const p=P(l.pid); /* our player: consent for that club (as ntcOut); their player: any NTC blocks (as ntcIn) */
+    if(p.team===U?ntcFor(p,l.to):hasNtc(p))return {ok:false,ntc:p.team===U?p.id:undefined,msg:p.team===U?`${p.name}은(는) 계약서에 트레이드 거부권이 있어 동의 없이 보낼 수 없습니다(${p.ntc}년까지). 선수에게 ${tshort(l.to)}행 동의를 구할 수 있습니다.`:`${tname(p.team)} ${p.name}은(는) 계약서에 트레이드 거부권이 있어 옮길 수 없습니다(${p.ntc}년까지).`}; }
+  const side=triSides(S);
+  if(!side[U].in.length&&!side[U].out.length)return {ok:false,msg:'우리 구단도 선수를 한 명 이상 보내거나 받아야 합니다.'}; /* no brokering of AI-only deals */
+  for(const t of [S.a,S.b]){ if(!side[t].out.length)return {ok:false,msg:`${tshort(t)}도 선수를 한 명 이상 내줘야 삼각 트레이드가 됩니다.`}; if(!side[t].in.length&&!(S.cash[t]>0))return {ok:false,msg:`${tshort(t)}이(가) 받는 것이 없습니다. 선수나 현금을 보내 주세요.`}; }
+  const cs=[S.cash[S.a],S.cash[S.b]], tot=cs[0]+cs[1];
+  if(cs.some(c=>!Number.isSafeInteger(c)||c<0||c>3000))return {ok:false,msg:'현금은 구단마다 30억 원까지, 우리가 주는 쪽만 얹을 수 있습니다.'};
+  if(tot>0&&!side[U].in.length)return {ok:false,msg:'현금만 주고 선수를 받지 않는 거래는 할 수 없습니다.'};
+  if(tot>0){ const myC=spendable(U); if(myC<tot)return {ok:false,msg:`우리 구단 선수 영입 자금(${money(Math.max(0,myC))})이 얹을 현금 ${money(tot)}보다 적습니다.`}; }
+  for(const t of [S.a,S.b]){ const cd=tradeCool(t,side[t].out,S.cash[t]); if(cd)return {ok:false,cool:true,msg:cd.cap?`${gmn(t)}: 올해 귀 구단과는 벌써 ${cd.n}번 거래했습니다. 내년에 다시 이야기합시다.`:`${gmn(t)}: 지난번 거래(${dsh(cd.d)}) 뒤 받은 선수들이 자리 잡는 걸 먼저 보겠습니다. ${dsh(cd.until)}부터 다시 이야기합시다.`};
+    const ni=negInfo(t); if(!ni.left)return {ok:false,closed:true,msg:`${gmn(t)}: 이번 달은 더 시간을 내기 어렵습니다. ${ni.next}에 다시 연락 주십시오.`}; }
+  { const ab=S.legs.filter(l=>P(l.pid).team===S.b&&l.to===S.a).map(l=>l.pid), ba=S.legs.some(l=>P(l.pid).team===S.a&&l.to===S.b); /* the two AI clubs also deal with each other: same interval/yearly cap as any AI pair */
+    if((ab.length||ba)&&tradeCool(S.b,ab,0,null,S.a))return {ok:false,cool:true,msg:`${tshort(S.a)}와(과) ${tshort(S.b)}는 최근 서로 거래해 지금은 선수를 주고받을 수 없습니다.`}; }
+  return {ok:true,side}; }
+/* one AI club's verdict, with the same evalTrade as a two-club deal with us */
+function triClubVerdict(t,side,cash){ const T=team(t), gmn=`${tfull(T)} ${gmOf(t).name} 단장`, inn=side[t].in, out=side[t].out; const e=evalTrade(t,inn,out,cash,null,G.user);
+  if(!tradeSizeOk(e))return {ok:false,e,msg:e.theirN>ROSTER_MAX?`${tfull(T)} 로스터가 ${ROSTER_MAX}명을 넘게 됩니다(지금 ${e.theirN0}명 → ${e.theirN}명).`:`${tfull(T)} 로스터가 ${ROSTER_MIN}명 아래로 내려갑니다(지금 ${e.theirN0}명 → ${e.theirN}명).`};
+  if(e.capT&&e.capT.hard)return {ok:false,e,msg:aiCapMsg(T,e.capT)};
+  if(e.dom&&e.dom.refuse)return {ok:false,e,msg:`${gmn}: 우승 경쟁팀을 도와줄 수는 없습니다. 주전은 시즌이 끝날 때까지 내주지 않겠습니다.`};
+  if(!e.ok){ const why=((e.capT?`이 연봉을 받으면 상한을 넘겨 경쟁균형세(약 ${money(e.capT.tax)})를 내야 해 그만큼 더 받아야 합니다. `:'')+tradeWhyNot(T,inn,out,null)+' '+tradeGapNote(e)).trim(); return {ok:false,e,msg:`${gmn}: 이대로는 어렵습니다.${why?' '+why:''}`}; }
+  return {ok:true,e,msg:`${gmn}: 저희 쪽은 좋습니다.${e.capT?` 상한을 넘겨 경쟁균형세 약 ${money(e.capT.tax)}를 감수합니다.`:''}`}; }
+/* full judgement: legality, both AI verdicts, then our owner/cap approval. Never moves anything. */
+function triTradeEval(spec){ const S=triNorm(spec), U=G.user; const L=triLegal(S); if(!L.ok)return {...L,invalid:true,clubs:{}};
+  const side=L.side, clubs={}; slotsHold(()=>{ for(const t of [S.a,S.b])clubs[t]=triClubVerdict(t,side,S.cash[t]); });
+  const both=clubs[S.a].ok&&clubs[S.b].ok, tot=S.cash[S.a]+S.cash[S.b];
+  let oc0=null,cc0=null; if(both){ oc0=tradeOwnerCheck(side[U].out,side[U].in,tot); if(oc0&&!oc0.ok)return {ok:false,owner:true,msg:oc0.msg,clubs,side}; cc0=tradeCapCheck(side[U].out,side[U].in); if(cc0&&!cc0.ok)return {ok:false,owner:true,msg:cc0.msg,clubs,side}; }
+  const no=[S.a,S.b].filter(t=>!clubs[t].ok);
+  return {ok:both,clubs,side,oc0,cc0,S,msg:both?'두 구단 모두 이 조건을 받아들입니다.':`${no.map(t=>tshort(t)).join('·')}이(가) 거절해 성사되지 않습니다. 아무 선수도 움직이지 않았습니다.`}; }
+/* execute: judge everything first, then move every player once (atomic) */
+function triTradeExec(spec){ const r=triTradeEval(spec); if(!r.ok)return r; const S=r.S, U=G.user, side=r.side, A=team(S.a), B=team(S.b), P=id=>G.players[id];
+  const uGive=[...side[U].out], uGet=[...side[U].in], ids=S.legs.map(l=>l.pid), from={}; for(const l of S.legs)from[l.pid]=P(l.pid).team;
+  const tot=S.cash[S.a]+S.cash[S.b]; let mv=null; try{ mv=mgrTradeView(S.a,uGive,uGet); }catch(e){} const grade=tradeGrade(S.a,uGive,uGet,tot,null), snap=tradeSnap(ids);
+  for(const l of S.legs){ const p=P(l.pid); tradeTerms(p,l.to); p.team=l.to; story(p,`삼각 트레이드로 ${tname(l.to)} 이적`,'move'); }
+  try{ leaveSweep(); }catch(e){} for(const k in G.lineup)if(uGive.includes(G.lineup[k]))delete G.lineup[k];
+  const diff=sum(uGet.map(id=>trueVal(P(id))))-sum(uGive.map(id=>trueVal(P(id))))+sum([S.a,S.b].map(t=>-cashVal(team(t),S.cash[t])+cashCost(team(t),S.cash[t])));
+  try{ frBacklash(uGive); }catch(e){}
+  const ab=S.legs.some(l=>from[l.pid]!==U&&l.to!==U), to={}; for(const id of uGive)to[id]=S.legs.find(l=>l.pid===id).to;
+  G.trades.push({y:G.year,d:G.day,with:S.a,gw:(A.gm||{}).id,give:uGive.map(id=>P(id).name),get:uGet.map(id=>P(id).name),diff,revealed:false,gi:uGet,go:uGive,to,snap,grade,me:U,
+    tri:{b:S.b,gwb:(B.gm||{}).id,ab:ab?1:0,legs:S.legs.map(l=>({id:l.pid,n:P(l.pid).name,f:from[l.pid],t:l.to})),cash:{[S.a]:S.cash[S.a],[S.b]:S.cash[S.b]}},...(tot?{cash:tot}:{})}); /* one record: with = club a, tri.b = club b; to: where each of our players went (trClub/tradeReport) */
+  for(const t of [A,B]){ t.rel=clamp(t.rel+2,0,100); negTurn(t.id).chain=null; }
+  prTrade(uGive,uGet,S.a,S.b);
+  const tr=mvTr(), note=`삼각 트레이드(${tshort(U)}·${tshort(S.a)}·${tshort(S.b)})`+[S.a,S.b].filter(t=>S.cash[t]>0).map(t=>' · '+mvTradeNote(U,t,S.cash[t])).join('');
+  for(const l of S.legs)mvLog('트레이드',P(l.pid),from[l.pid],l.to,note,0,tr);
+  try{ if(uGive.some(id=>ovr(P(id))>=55))ivRequest('trade',{}); }catch(e){}
+  for(const t of [S.a,S.b])if(S.cash[t]>0)tradeCashPay(U,t,S.cash[t]);
+  const legTxt=S.legs.map(l=>`${P(l.pid).name}(${tshort(from[l.pid])}→${tshort(l.to)})`).join(', '), cashTxt=[S.a,S.b].filter(t=>S.cash[t]>0).map(t=>` + 현금 ${money(S.cash[t])} → ${tshort(t)}`).join('');
+  addLog(`${tname(S.a)}·${tname(S.b)}와(과) 삼각 트레이드: ${legTxt}${cashTxt}`);
+  wire('트레이드',`${tshort(U)}·${tshort(S.a)}·${tshort(S.b)} 삼각 트레이드. ${legTxt}${cashTxt}`,{tid:S.a});
+  if(r.cc0&&r.cc0.ok)capOwnerOk(r.cc0,`${tname(S.a)}·${tname(S.b)}와(과) 삼각 트레이드`);
+  if(r.oc0&&r.oc0.ok&&r.oc0.over>0)tradeOwnerOk(r.oc0);
+  offerDropMoved(ids); offerDropCool(); mgrTradeApply(mv); churnCheck(); mpickTraded(uGive);
+  return {ok:true,grade,clubs:r.clubs,msg:`삼각 트레이드 성사: ${tfull(A)}·${tfull(B)} 단장이 모두 받아들였습니다.${mv&&mv.r?` ${mv.r>0?'감독은 반깁니다':'감독은 못마땅해합니다'}.`:''}`}; }
 /* ===== 스카우트 리포트: 숨은 능력을 오차를 섞어 보여준다 ===== */
 const TOOLK={con:'컨택',pow:'파워',eye:'선구안',spd:'주루',def:'수비',vit:'체력',stf:'구위',ctl:'제구',sta:'체력'};
 const GOOD={vit:'체력이 좋아 연속 출장에도 지치지 않습니다.',con:'배트 컨트롤이 좋아 삼진을 잘 당하지 않습니다.',pow:'타구에 힘이 실려 장타를 기대할 수 있습니다.',eye:'공을 오래 보고 볼넷을 골라냅니다.',spd:'발이 빨라 내야안타와 도루가 됩니다.',def:'수비 범위와 송구가 안정적입니다.',stf:'구위로 타자를 압도합니다.',ctl:'원하는 곳에 던지는 제구가 됩니다.',sta:'긴 이닝을 버틸 체력이 있습니다.'};
@@ -21040,11 +21125,11 @@ function prMonth(m){ prInit(); if(G.unemp)return; const st=standingsNow(); const
     if(A&&A.n>=8){ const occ=A.sum/(A.cap||A.n*stadCap(G.user)); if(occ>=.95&&R()<.5)news('구단',`${nm} 홈경기 표 구하기 전쟁`,`${stadName(G.user)} 좌석 점유율이 ${Math.round(occ*100)}%입니다. 올해 매진 ${A.so}회.`,1); else if(occ<.6&&R()<.5)news('구단',`${nm} 홈 관중석 썰렁`,`${stadName(G.user)} 경기당 평균 ${Math.round(A.sum/A.n).toLocaleString('ko-KR')}명으로 좌석 점유율 ${Math.round(occ*100)}%에 그쳤습니다.`,-1); } }
   ownerMonth(m,rk); try{ staffReport(`${m}월`); }catch(err){}
 }
-function prTrade(give,get,partner){ prInit(); const v=ids=>sum(ids.map(id=>{const p=G.players[id]; if(!p)return 0; const h=seasonTotal(p,G.year,'1군')||seasonTotal(p,G.year-1,'1군'); return h?Math.max(-1,warOf(h,p)):0;}));
+function prTrade(give,get,partner,p2){ /* p2: second club of a three-way deal (16c_tri_trade) */ prInit(); const v=ids=>sum(ids.map(id=>{const p=G.players[id]; if(!p)return 0; const h=seasonTotal(p,G.year,'1군')||seasonTotal(p,G.year-1,'1군'); return h?Math.max(-1,warOf(h,p)):0;}));
   const d=v(get)-v(give); const gn=give.map(id=>G.players[id]&&G.players[id].name).filter(Boolean).join(', '), tn=get.map(id=>G.players[id]&&G.players[id].name).filter(Boolean).join(', ');
   const tone=d>=2?2:d>=.7?1:d<=-2?-2:d<=-.7?-1:0;
-  news('트레이드',tone>=1?`${meCall()}, 트레이드로 전력 보강`:tone<=-1?`${meCall()}의 트레이드에 물음표`:`${tshort(G.user)}-${tshort(partner)} 트레이드 단행`,
-    `${tname(G.user)}이(가) ${tname(partner)}와(과) 트레이드했습니다. ${gn||'없음'}을(를) 보내고 ${tn||'없음'}을(를) 받았습니다. ${tone>=1?'당장 전력에 도움이 되는 거래라는 평가입니다.':tone<=-1?'기록상으로는 손해라는 시각이 많습니다. 숨은 의도가 있는지 지켜봐야 합니다.':'득실은 시간이 지나야 알 수 있다는 평가입니다.'}`,tone,{mail:true});
+  news('트레이드',tone>=1?`${meCall()}, ${p2!=null?'삼각 ':''}트레이드로 전력 보강`:tone<=-1?`${meCall()}의 ${p2!=null?'삼각 ':''}트레이드에 물음표`:(p2!=null?`${tshort(G.user)}·${tshort(partner)}·${tshort(p2)} 삼각 트레이드 단행`:`${tshort(G.user)}-${tshort(partner)} 트레이드 단행`),
+    `${tname(G.user)}이(가) ${tname(partner)}${p2!=null?'·'+tname(p2)+'와(과) 삼각 트레이드했습니다.':'와(과) 트레이드했습니다.'} ${gn||'없음'}을(를) 보내고 ${tn||'없음'}을(를) 받았습니다. ${tone>=1?'당장 전력에 도움이 되는 거래라는 평가입니다.':tone<=-1?'기록상으로는 손해라는 시각이 많습니다. 숨은 의도가 있는지 지켜봐야 합니다.':'득실은 시간이 지나야 알 수 있다는 평가입니다.'}`,tone,{mail:true});
 }
 function prFA(rec){ if(rec.to!==G.user||rec.from===G.user)return; const big=rec.annual>=1500; news('FA',`${tshort(G.user)}, FA ${rec.name} 영입`,`${tname(G.user)}이(가) FA ${rec.name}와(과) ${rec.years}년 연 ${money(rec.annual)}에 계약했습니다.${big?' 대형 계약으로 팬들의 기대가 큽니다.':''}`,big?3:1,{fanW:big?2:1}); }
 function prLeak(kind,p,txt){ news('선수',kind==='mgr'?`${txt}`:`${tshort(G.user)} ${p.name}, 출전 기회 불만 토로`,kind==='mgr'?`감독과 프런트 사이 엇박자가 감지됩니다. 구단 내부 소통에 문제가 있다는 지적입니다.`:`${p.name}이(가) 측근을 통해 지금 처지에 불만을 드러냈다는 소식입니다. 구단 분위기가 흔들릴 수 있다는 우려가 나옵니다.`,-2,{ref:p?p.id:null}); }
@@ -22975,7 +23060,8 @@ function tradeSnap(ids){ const o={byTeam:{},ages:{}}; for(const id of ids){ cons
 function warSince(id,y,snap,tid,end){ const yE=end!=null?Math.min(G.year,end):G.year; const p=G.players[id]; if(!p){ const a=G.arch&&G.arch[id]; if(!a)return 0; let w=0; for(const r of a.rows)if(r.y>=y&&r.y<=yE&&(tid==null||r.t===tid))w+=r.war||0; return w-(tid==null?(snap&&snap[id]||0):(snap&&snap.byTeam&&snap.byTeam[id]&&snap.byTeam[id][tid]||0)); } if(tid!=null){ let w=0; for(let yy=y;yy<=yE;yy++){ const h=seasonTotalT(p,yy,'1군',tid); if(h)w+=warOf(h,p); } return w-(snap&&snap.byTeam&&snap.byTeam[id]&&snap.byTeam[id][tid]||0); } let w=0; for(let yy=y;yy<=yE;yy++)w+=warSoFar(p,yy); return w-(snap&&snap[id]||0); }
 /* 트레이드 성과는 그 거래로 시작한 소속 기간만 센다(외부 검수 11-17 #197): 거래 뒤 선수가 처음 그 구단을 떠나면(트레이드·방출·FA로 다른 구단·해외) 그해까지만.
    다른 구단을 거쳐 FA 등으로 돌아와 낸 성적은 그 거래 몫이 아니다. tr.end[선수ID]=마지막으로 셀 시즌(1~2월에 떠나면 지난 시즌) */
-function trClub(tr,id){ return (tr.gi||[]).includes(id)?(tr.me??G.user):(tr.go||[]).includes(id)?tr.with:null; }
+function trTo(tr,id){ return tr.to&&tr.to[id]!=null?tr.to[id]:tr.with; } /* where our given player went (a three-way deal can send him to the second club) */
+function trClub(tr,id){ return (tr.gi||[]).includes(id)?(tr.me??G.user):(tr.go||[]).includes(id)?trTo(tr,id):null; }
 const trLeft=(f,t,club)=>f!==t&&(f===club||t!==club); /* 그 구단에서 나가거나, 이미 그 구단 밖에서 다른 곳으로 옮겼다 */
 function trEndY(tr,y,d){ let e=y; if(d!=null){ const o=dobj(d); if(o.y===y&&o.m<=2)e=y-1; } return Math.max(tr.y,e); }
 function trStintMove(p,from,to){ if(!p||from===to)return; for(const tr of G.trades||[]){ if(!tr.gi||(tr.end&&tr.end[p.id]!=null))continue; const c=trClub(tr,p.id); if(c==null||!trLeft(from??null,to??null,c))continue; if(tr.y>G.year||(tr.y===G.year&&tr.d!=null&&tr.d>G.day))continue; (tr.end=tr.end||{})[p.id]=trEndY(tr,G.year,G.day); } }
@@ -22995,7 +23081,7 @@ function pkDrafted(y,k){ const [rd,o,ky]=k.split(':').map(Number); if(Number.isF
   /* 원구단이 비면 지명 구단으로 보는 건 선수 draft 메타·진행 중 지명 행이 있을 때만. 원구단 없는 옛 dlog 행만으로는 연결하지 않는다(검수 11-10 회귀 방지) */
   const hit=[...ids.values()].find(d=>d.rd===rd&&(d.from!=null?d.from:d.meta?d.tid:undefined)===o); return hit?hit.id:null; }
 function tradeReport(tr){ if(!tr.gi)return null; const me=tr.me??G.user; const K=tr.pkk||{}; const dp=L=>(L||[]).map(k=>pkDrafted(K.y,k)).filter(id=>id!=null);
-  const E=id=>tr.end&&tr.end[id]!=null?tr.end[id]:null; const got=sum([...tr.gi,...dp(K.get)].map(id=>warSince(id,tr.y,tr.snap,me,E(id)))), gave=sum([...tr.go,...dp(K.give)].map(id=>warSince(id,tr.y,tr.snap,tr.with,E(id)))); return {got,gave,net:got-gave}; } /* 받은·준 지명권으로 뽑은 신인도 성과에(검수 11-09w) */
+  const E=id=>tr.end&&tr.end[id]!=null?tr.end[id]:null; const got=sum([...tr.gi,...dp(K.get)].map(id=>warSince(id,tr.y,tr.snap,me,E(id)))), gave=sum([...tr.go,...dp(K.give)].map(id=>warSince(id,tr.y,tr.snap,trTo(tr,id),E(id)))); return {got,gave,net:got-gave}; } /* 받은·준 지명권으로 뽑은 신인도 성과에(검수 11-09w) */
 function tradeGrade(tid,give,get,cash,pk){ const U=team(G.user); pk=pkNorm(pk); const d=stackIn(get.map(id=>tval(U,G.players[id],'in')))-sum(give.map(id=>tval(U,G.players[id],'out')))-(cash||0)/250+sum(pk.get.map(k=>pkVal(U,k)))-sum(pk.give.map(k=>pkVal(U,k))); /* 지명권도 등급에(검수 11-06) */ /* cash: 우리가 낸 현금(+) 받은 현금(-). 10억이면 4점 */ return d>=8?'A':d>=3?'B':d>=-3?'C':d>=-8?'D':'F'; }
 /* 다른 구단끼리 트레이드 */
 /* AI가 얹을 현금: 받는 쪽(B) 눈에 모자란 값(gap)을 메울 만큼, 한 거래 20억·쓸 수 있는 현금 안에서(cashFor·cashVal과 같은 식) */
@@ -42547,7 +42633,7 @@ function tcGms(){ return `<section class="card"><div class="row between"><h2 cla
 /* 당시 추가 대가는 선수 이름 보관 배열의 꼬리와 명시된 현금을 함께 읽는다. 지명권 없이 지급한 현금도 표시한다. */
 function lgTradeExtras(x){ const L=(x.bn||[]).slice((x.bg||[]).length); if(x.cash>0&&!L.some(v=>String(v).startsWith('현금 ')))L.push('현금 '+money(x.cash)); return L; }
 function tcReport(){ const my=(G.trades||[]).filter(t=>t.gi).slice().reverse(); const rep=G.rep??50;
-  const row=t=>{ const r=tradeReport(t); return `<div class="trr"><div><b>${t.y} ${t.d!=null?dmd(t.d):''} · ${badge(t.with,14)} ${esc(tshort(t.with))}</b><span>받음 ${esc(trSide(t,'get'))} · 보냄 ${esc(trSide(t,'give'))}</span></div><span class="grade g${t.grade||'C'}">${t.grade||'-'}</span>${r?`<span class="trw ${r.net>=.5?'up':r.net<=-.5?'dn':''}">${r.net>=0?'+':''}${r.net.toFixed(1)} WAR</span>`:''}</div>`; };
+  const row=t=>{ const r=tradeReport(t); return `<div class="trr"><div><b>${t.y} ${t.d!=null?dmd(t.d):''} · ${badge(t.with,14)} ${esc(tshort(t.with))}${t.tri?` · ${badge(t.tri.b,14)} ${esc(tshort(t.tri.b))} 삼각 트레이드`:''}</b><span>받음 ${esc(trSide(t,'get'))} · 보냄 ${esc(trSide(t,'give'))}</span></div><span class="grade g${t.grade||'C'}">${t.grade||'-'}</span>${r?`<span class="trw ${r.net>=.5?'up':r.net<=-.5?'dn':''}">${r.net>=0?'+':''}${r.net.toFixed(1)} WAR</span>`:''}</div>`; };
   const lg=(G.lgTrades||[]).slice(0,10).map(x=>`<div class="fd"><span class="pill acc">${x.y}</span><span>${esc(tshort(x.a))} ← ${x.ag.map((id,i)=>{ const n=pNmAny(id); return n==='?'&&x.an?x.an[i]:n; }).join(', ')} / ${esc(tshort(x.b))} ← ${[...x.bg.map((id,i)=>{ const n=pNmAny(id); return n==='?'&&x.bn?x.bn[i]:n; }),...lgTradeExtras(x).map(esc)].join(', ')}</span><i>${dsh(x.d)}</i></div>`).join('');
   return `  <section class="card"><div class="row between"><h2 class="sec">우리 트레이드 성적표</h2><span class="small muted">평점은 거래 당시 언론 평가, WAR은 이후 실제 성적 차이</span></div>${my.some(t=>!t.snap?.byTeam)?'<p class="small muted">옛 거래 일부는 거래 전 기여가 섞여 있을 수 있습니다. '+hiI('옛 거래는 기준 기록이 없어 거래 전 기여가 포함될 수 있습니다. 새 거래는 거래 이후의 구단별 기여만 집계합니다.')+'</p>':''}${my.length?my.map(row).join(''):'<p class="small muted">아직 트레이드 기록이 없습니다.</p>'}</section>
   <section class="card"><h2 class="sec">리그 트레이드</h2>${lg?`<div class="feed">${lg}</div>`:'<p class="small muted">아직 없습니다.</p>'}</section>`; }
@@ -47063,7 +47149,8 @@ function tposIx(p){ const i=PSLOTS.indexOf(p.pos); return i<0?99:i; }
 function tradeView(){
   const tr=UI.trade; if(tr){ const sy=sponSeason(); if(tr.yr!=null&&tr.yr!==sy){ tr.give=[]; tr.get=[]; tr.cash=0; } tr.yr=sy; } /* 시즌이 바뀌면 만들다 만 트레이드안을 비운다(플레이 테스트 11-13: 1년 전 안이 그대로 남음) */
   if(!tradeOpen())return `<section class="card"><h2 class="sec">트레이드 기간이 아닙니다</h2><p class="small muted">7월 31일 트레이드 마감 이후에는 포스트시즌이 끝날 때까지 트레이드할 수 없습니다.</p></section>`;
-  const strip=`<div class="trade-partner"><span class="small muted">상대 구단</span>${optRow('tpartner',tr.tid,G.teams.filter(t=>t.id!==G.user).map(t=>[t.id,`${badge(t.id,14)} ${esc(tnick(t))}`]),null,'wsx')}<button class="btn small" data-a="tradeGm">상대 단장</button></div>`;
+  if(UI.tri)return triView(); /* three-way trade mode (44b_tri_trade) */
+  const strip=`<div class="trade-partner"><span class="small muted">상대 구단</span>${optRow('tpartner',tr.tid,G.teams.filter(t=>t.id!==G.user).map(t=>[t.id,`${badge(t.id,14)} ${esc(tnick(t))}`]),null,'wsx')}<button class="btn small" data-a="tradeGm">상대 단장</button><button class="btn small" data-a="triOpen">삼각 트레이드</button></div>`;
   /* 상대를 고르기 전: 선택 상자 대신 구단 카드(순위·단장 성향·친분·보강 원하는 자리)를 눌러 고른다 */
   /* PC: 카드에 그 구단 주요 선수 3명과 매물 수(칸을 정보로 채움) */
   const tpStars=tid=>{ const L=domestic(tid).filter(p=>!p.ys).sort((a,b)=>ovr(b)-ovr(a)).slice(0,3), n=Object.values(G.players).filter(p=>p.team===tid&&p.aiListed).length;
@@ -47071,7 +47158,7 @@ function tradeView(){
   const pick=()=>{ const st=standingsNow?standingsNow():[]; return `<div class="tp-grid">${G.teams.filter(t=>t.id!==G.user).map(t=>{ const rk=st.findIndex(x=>x.tid===t.id)+1, r=G.sea&&G.sea.rec&&G.sea.rec[t.id];
     const g=gmOf(t.id)||{}; return `<button class="tp-card" data-a="opt" data-k="tpartner" data-v="${t.id}"><span class="tp-h">${gmAv(t.id)}<span><b>${badge(t.id,16)} ${esc(tfull(t))}</b><i>${g.interim?'단장대행':esc(g.name||'')+' 단장'+(g.age?` ${g.age}세`:'')}${rk?` · ${rk}위${r?` ${r.w}승 ${r.l}패`:''}`:''}</i></span>${g.trait&&GMT[g.trait]?`<span class="pill ${g.trait==='hard'||g.trait==='miser'?'warn':g.trait==='loyal'?'good':'acc'}">${GMT[g.trait].l}</span>`:''}</span><span class="tp-rel"><i>친분</i>${relBar(t.rel)}<b>${relLabel(t.rel)}</b></span><span class="tp-meta"><i>${esc(needText(t.id))}</i></span>${fmOn()?tpStars(t.id):''}<em>이 구단과 협상 ›</em></button>`; }).join('')}</div>`; };
   if(tr.tid==null){ const gv0=tr.give.map(id=>G.players[id]).filter(p=>p&&p.team===G.user);
-    return `${gv0.length?`<section class="card"><div class="eyebrow">보낼 선수 · ${gv0.length}명</div>${gv0.map(p=>tmini(p,'give')).join('')}<p class="small muted">이제 아래에서 협상할 구단을 고르세요.</p></section>`:''}<section class="card"><div class="eyebrow">상대 구단</div>${pick()}<p class="small muted">상대 구단을 고르면 그 팀 선수 목록이 펼쳐집니다. 상대 단장과 가까울수록 반응을 정확히 읽을 수 있습니다.</p></section>`; }
+    return `${gv0.length?`<section class="card"><div class="eyebrow">보낼 선수 · ${gv0.length}명</div>${gv0.map(p=>tmini(p,'give')).join('')}<p class="small muted">이제 아래에서 협상할 구단을 고르세요.</p></section>`:''}<section class="card"><div class="eyebrow">상대 구단</div>${pick()}<p class="small muted">상대 구단을 고르면 그 팀 선수 목록이 펼쳐집니다. 상대 단장과 가까울수록 반응을 정확히 읽을 수 있습니다.</p><button class="btn small" data-a="triOpen">삼각 트레이드(두 구단과 한 번에)</button></section>`; }
   if(tr.tid===G.user||!G.teams.some(x=>x.id===tr.tid)){ tr.tid=null; tr.give=[]; tr.get=[]; tr.cash=0; tr.pk=null; return tradeView(); } /* 상대 구단이 우리 구단이 된 작업안(새 게임에서 그 구단을 고름 등)은 비우고 상대부터 다시 고른다 */
   const t=team(tr.tid);
   const ok=p=>p&&!p.foreign&&!(p.joinY>G.year);
@@ -50167,6 +50254,49 @@ Object.assign(A,{freePage(v){UI.freeMarket={...freeWorkspaceState(),page:Math.ma
 document.addEventListener('change',e=>{const f=e.target.closest&&e.target.closest('[data-free-search-form]');if(!f||e.target.name!=='q'||e.target.value.trim()===freeWorkspaceState().q)return;UI.freeMarket={...freeWorkspaceState(),q:e.target.value.trim(),page:0};render();});
 document.addEventListener('submit',e=>{if(!e.target.matches('[data-free-search-form]'))return;e.preventDefault();UI.freeMarket={...freeWorkspaceState(),q:e.target.elements.q.value.trim(),page:0};render();});
 document.addEventListener('change',e=>{const el=e.target.closest('[data-free-option]');if(!el)return;const f=freeWorkspaceState(),key=el.dataset.freeOption;UI.freeMarket={...f,[key]:key==='size'?+el.value:el.value,page:0};if(key==='sort')UI.freeMarket.dir=['age','salary','name'].includes(el.value)?1:-1;if(key==='type')UI.freeMarket.pos='all';render();});
+/* Three-way trade screen (삼각 트레이드, engine 16c_tri_trade). UI.tri = {a, b, legs:[{pid,to}], cash:{tid:n}, side:'u'|'a'|'b', seg:'bat'|'pit', msg, ok}.
+ Pick the second AI club, add players from any of the three clubs and choose each one's destination; both AI verdicts show live (triTradeEval). */
+function triClubs(){ const T=UI.tri; return [G.user,T.a,T.b]; }
+function triDestBtns(p,cur){ const T=UI.tri; return triClubs().filter(t=>t!=null&&t!==p.team).map(t=>`<button class="btn small${cur===t?' primary':''}" data-a="triLeg" data-v="${p.id}:${t}" aria-pressed="${cur===t}">→ ${esc(t===G.user?'우리':tnick(team(t)))}</button>`).join(''); }
+function triView(){ const T=UI.tri, U=G.user, ai=G.teams.filter(t=>t.id!==U);
+  if(T.a==null||T.a===U||!team(T.a))T.a=ai[0].id; if(T.b===T.a||T.b===U||(T.b!=null&&!team(T.b)))T.b=null;
+  const live=l=>{ const p=G.players[l.pid]; return p&&triClubs().includes(p.team)&&triClubs().includes(l.to)&&l.to!==p.team; }; T.legs=(T.legs||[]).filter(live);
+  const head=`<div class="trade-partner"><button class="btn small" data-a="triClose">‹ 일반 트레이드</button><b>삼각 트레이드</b></div>`;
+  const clubRow=(k,cur,L)=>`<div class="chips tri-clubs" role="group">${L.map(t=>`<button data-a="${k}" data-v="${t.id}" class="${cur===t.id?'on':''}" aria-pressed="${cur===t.id}">${badge(t.id,14)} ${esc(tnick(t))}</button>`).join('')}</div>`;
+  const pickCard=`<section class="card" data-wsl="상대 구단"><div class="eyebrow">상대 구단 두 곳</div><p class="small muted">세 구단이 한 번에 주고받습니다. 선수는 원소속 구단에서 최종 구단으로 한 번만 옮기며, 옮긴 선수는 보통 트레이드처럼 30일 동안 다시 트레이드할 수 없습니다. 두 상대 단장이 모두 받아들여야 성사됩니다.</p>
+    <div class="small muted">첫째 구단</div>${clubRow('triA',T.a,ai)}<div class="small muted">둘째 구단</div>${clubRow('triB',T.b,ai.filter(t=>t.id!==T.a))}</section>`;
+  if(T.b==null)return head+pickCard;
+  const lbl=t=>t===U?'우리 구단':tshort(t);
+  const legRow=l=>{ const p=G.players[l.pid]; return `<div class="tmini tri-leg">${avImg(p)}<div class="tm-id"><b>${esc(p.name)}</b><span>${esc(lbl(p.team))} · ${posLabel(p)} · ${p.age}세 · ${money(p.sal)}</span><span class="tri-dest">${triDestBtns(p,l.to)}</span></div><span class="tm-r">${rchipG(scoutReport(p).cur,scoutReport(p).exact)}</span><button class="x" data-a="triDel" data-v="${p.id}" aria-label="${esc(p.name)} 빼기">×</button></div>`; };
+  const groups=triClubs().map(t=>{ const L=T.legs.filter(l=>l.to===t); return `<div><div class="eyebrow">${badge(t,14)} ${esc(lbl(t))} 받음 · ${L.length}명</div>${L.map(legRow).join('')||'<span class="small muted">없음</span>'}</div>`; }).join('');
+  const cash=[T.a,T.b].map(t=>`<div class="tcash"><span class="small">${esc(tshort(t))}에 현금</span><div class="chips">${[0,100,300,500,1000].map(v=>`<button data-a="triCash" data-v="${t}:${v}" class="${((T.cash||{})[t]||0)===v?'on':''}">${v?money(v):'없음'}</button>`).join('')}</div></div>`).join('');
+  let r=null; if(T.legs.length){ try{ r=triTradeEval({a:T.a,b:T.b,legs:T.legs,cash:T.cash}); }catch(e){ r={ok:false,msg:'판정 중 오류가 났습니다. 조건을 바꿔 보세요.',clubs:{}}; } }
+  const verdict=r?`<div class="tri-verdict">${[T.a,T.b].map(t=>{ const c=r.clubs&&r.clubs[t]; return `<div class="note ${c?(c.ok?'good':'bad'):''}"><b>${badge(t,14)} ${esc(tshort(t))} · ${c?(c.ok?'수락':'거절'):'판정 전'}</b>${c?` <span class="small">${esc(c.msg)}</span>`:''}</div>`; }).join('')}${!r.ok?`<div class="note warn">${esc(r.msg)}</div>`:''}</div>`:'<p class="small muted">아래 목록에서 선수를 고르고 받을 구단을 정하세요.</p>';
+  const board=`<section class="card tboard tri-board" data-wsl="삼각 트레이드 안"><div class="tcols tri-cols">${groups}</div>${cash}${verdict}${T.msg?`<div class="note ${T.ok?'good':''}">${esc(T.msg)}</div>`:''}<div class="row tprop-bar"><button class="btn primary" data-a="triGo" ${r&&r.ok?'':'disabled'}>삼각 트레이드 확정</button><button class="btn" data-a="triReset">비우기</button></div></section>`;
+  const side=T.side||'u', seg=T.seg||'bat', src=side==='a'?T.a:side==='b'?T.b:U;
+  const pool=domestic(src).filter(p=>!p.foreign&&!p.ys&&!(p.joinY>G.year)&&(seg==='bat'?!p.isP:p.isP)).map(p=>({p,rp:scoutReport(p)})).sort((x,y)=>(y.rp.cur??-1)-(x.rp.cur??-1));
+  const PG=pager('tri'+src+seg,pool,innerWidth<700?tradeListSize():wide()?16:8);
+  const prow=({p,rp})=>{ const l=T.legs.find(x=>x.pid===p.id); return `<div class="trw tri-row${l?' on':''}"><button class="mr-p" data-a="player" data-v="${p.id}">${avImg(p)}<span><b>${esc(p.name)} <small>${posLabel(p)} · ${p.age}세</small></b><i>${money(p.sal)}${tradeTags(p,src)?' · '+tradeTags(p,src):''}</i></span></button><span class="trw-r">${rchipG(rp.cur,rp.exact)}</span><span class="tri-dest">${triDestBtns(p,l?l.to:null)}</span></div>`; };
+  const poolCard=`<section class="card" data-wsl="선수 고르기"><div class="tpool-head"><div class="seg tpool-pick" role="group" aria-label="삼각 트레이드 선수 고르기">${[['u','우리'],['a',tnick(team(T.a))],['b',tnick(team(T.b))]].map(([k,l])=>`<button data-a="triSide" data-v="${k}" class="${side===k?'on':''}" aria-pressed="${side===k}">${esc(l)}</button>`).join('')}${[['bat','야수'],['pit','투수']].map(([k,l])=>`<button data-a="triSeg" data-v="${k}" class="${seg===k?'on':''}" aria-pressed="${seg===k}">${l}</button>`).join('')}</div></div>
+    <p class="small muted">"→ 구단"을 누르면 그 구단으로 보내는 안에 올라갑니다. 다시 누르면 뺍니다. 외국인·육성·입단 전 선수는 제외됩니다.</p><div class="trws" data-pg="tri${src}${seg}">${PG.items.map(prow).join('')||'<p class="small muted">대상 선수가 없습니다.</p>'}</div>${PG.bar}</section>`;
+  return head+pickCard+`<div class="tlay">${board}${poolCard}</div>`; }
+Object.assign(A,{
+  triOpen(){ const tid=UI.trade&&UI.trade.tid; UI.tri={a:tid!=null&&tid!==G.user?tid:null,b:null,legs:[],cash:{},side:'u',seg:'bat',msg:''}; render(); },
+  triClose(){ UI.tri=null; render(); },
+  triA(v){ const T=UI.tri; if(T.a===+v)return; T.a=+v; if(T.b===T.a)T.b=null; T.legs=[]; T.cash={}; T.msg=''; render(); },
+  triB(v){ const T=UI.tri; if(T.b===+v)return; T.b=+v; T.legs=[]; T.cash={}; T.msg=''; render(); },
+  triSide(v){ UI.tri.side=v; render(); },
+  triSeg(v){ UI.tri.seg=v; render(); },
+  triLeg(v){ const T=UI.tri, [pid,to]=String(v).split(':').map(Number), l=T.legs.find(x=>x.pid===pid); if(l&&l.to===to)T.legs=T.legs.filter(x=>x!==l); else if(l)l.to=to; else T.legs.push({pid,to}); T.msg=''; T.ok=false; render(); },
+  triDel(v){ const T=UI.tri; T.legs=T.legs.filter(x=>x.pid!==+v); T.msg=''; render(); },
+  triCash(v){ const T=UI.tri, [t,c]=String(v).split(':').map(Number); T.cash=Object.assign({},T.cash,{[t]:c}); T.msg=''; render(); },
+  triReset(){ const T=UI.tri; T.legs=[]; T.cash={}; T.msg=''; render(); },
+  triGo(){ const T=UI.tri; const r=triTradeExec({a:T.a,b:T.b,legs:T.legs,cash:T.cash}); T.msg=r.msg; T.ok=r.ok;
+    if(r.ok){ T.legs=[]; T.cash={}; UI.stamp={title:'삼각 트레이드 성사',fans:(()=>{ try{ return tradeFanLines(); }catch(e){ return []; } })(),msg:r.msg,grade:r.grade}; sfx('cheer_hit',.5); sfx('confirm',.7); G.tsug=null; } else sfx('mitt',.4); save(); render(); }
+});
+/* confirmation document (결재), same as a two-club proposal (41_guard_boot tradeDoc) */
+GUARD.triGo=function(){ const T=UI.tri; if(!T||T.b==null||!(T.legs||[]).length)return null; const U=G.user, P=id=>G.players[id], L=T.legs.filter(l=>P(l.pid)); const give=L.filter(l=>P(l.pid).team===U).map(l=>l.pid), get=L.filter(l=>l.to===U).map(l=>l.pid), cash=((T.cash||{})[T.a]||0)+((T.cash||{})[T.b]||0);
+  const d=tradeDoc(T.a,give,get,cash,null); if(!d)return null; d.subj=`${tshort(T.a)}·${tshort(T.b)}와(과) 삼각 트레이드`; d.lines=[`선수 이동: ${L.map(l=>`${P(l.pid).name} ${tshort(P(l.pid).team)}→${tshort(l.to)}`).join(', ')}`,...d.lines]; d.warn=(d.warn||'').replace('상대가 받아들이면','두 구단이 모두 받아들이면'); return d; };
 /* ===== 영입·계약 → 트라이아웃: 미지명 신인 육성 계약 · KBO 공개 트라이아웃(94_tryout) =====
    평가는 스카우트 추정(말·색 꼬리표·별)과 확신, 공개 측정치만 보여 준다. 숨은 능력 숫자는 보이지 않는다. 자세한 규칙은 ⓘ에 */
 /* 추정을 다른 계약 전 화면처럼 5점 눈금 꼬리표와 잠재력 별로(카페 11-19). 값은 말(지금·성장)을 만든 바로 그 추정(tryEst)이고 실제 능력·잠재력은 읽지 않는다 */
