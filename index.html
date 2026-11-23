@@ -609,11 +609,12 @@ table.rt.rt :is(th,td).rtc-cur{text-align:center;padding-right:26px!important}
 @media(max-width:699px) and (min-height:600px){#app .roster-tools{position:relative}#app .roster-tools .fbar-inl>.tc-i{position:absolute;right:0;bottom:1px;min-height:32px}#app .roster-tools>.twpg{margin-left:0!important;margin-right:auto}}
 /* Small status assets keep actual game scales and labels. */
 .p-state{display:inline-flex;align-items:center;justify-content:center;gap:2px;vertical-align:middle;color:var(--state-c);white-space:nowrap;line-height:1}
-.p-state b{font:700 11px var(--f-num,inherit);color:var(--state-c)}.p-state svg{flex:none;overflow:visible}.p-state-cond{width:32px;height:32px}.p-state-fat{flex-direction:column;gap:3px;min-width:40px}.p-state-unknown{color:var(--muted)}
+.p-state b{font:700 12px var(--f-num,inherit);color:var(--state-c)}.p-state svg{flex:none;overflow:visible}.p-state-cond{width:32px;height:32px}.p-state-fat{flex-direction:column;gap:3px;min-width:40px}.p-state-unknown{color:var(--muted)}
 .player-state-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:8px 0}
 .player-state-strip>div{display:flex;align-items:center;justify-content:center;gap:8px;padding:6px;border:1px solid var(--line);border-radius:5px;background:var(--panel2)}
 .player-state-strip>div>span:first-child{font-size:12px;color:var(--muted)}
 #app .roster-list table.rt td{padding:2px 6px;height:34px;font-size:12px}
+#app .roster-list table.rt td.rtc-name{padding-left:12px}
 #app .roster-list table.rt .pn{min-width:138px;gap:6px}
 #app .roster-list table.rt .pn .av{width:28px;height:28px;min-width:28px}
 #app .roster-list table.rt .grp td{height:22px;padding-block:2px}
@@ -632,7 +633,17 @@ table.rt.rt :is(th,td).rtc-cur{text-align:center;padding-right:26px!important}
 }
 
 .rname-pos{display:none}
-@media(max-width:699px) and (min-height:600px){#app .roster-tools>.fbar-selects{position:static}#app .roster-list table.rt .rname-pos{display:block;font-size:10px;line-height:13px;font-weight:400;color:var(--muted)}#app .roster-list table.rt td{height:42px}}
+@media(max-width:699px) and (min-height:600px){#app .roster-tools>.fbar-selects{position:static}#app .roster-list table.rt .rname-pos{display:block;font-size:12px;line-height:13px;font-weight:400;color:var(--muted)}#app .roster-list table.rt td{height:42px}}
+
+/* Low landscape screens keep every native filter reachable in one swipe row. */
+@media(max-height:520px){
+ #app .roster-tools .fbar-selects>.fbar-inl{display:flex!important;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;gap:10px}
+ #app .roster-tools .fbar-selects .fbar-ig{flex:0 0 auto;width:auto}
+ #app .roster-tools .fbar-selects select{flex:none;width:auto;min-width:84px}
+ #app .roster-tools .roster-filter-body{display:contents}
+ #app .roster-filter-body .rcp-bar{flex:0 0 auto}
+ #app .roster-filter-body .rcp-view select{flex:none;width:auto;min-width:100px}
+}
 /* 홈 대시보드 */
 .homeg{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:10px;align-items:start}
 .homeg .col{display:grid;gap:10px;min-width:0}
@@ -1881,6 +1892,7 @@ a.pl,a.tl{color:inherit;text-decoration:underline;text-decoration-color:rgba(143
 
 /* 웨이버·2차 드래프트 명단 줄에도 사진(UI 3단계 3-6): 다른 명단 줄과 같은 크기 */
 .market-player-info>img.av:first-child{width:40px;height:40px;border-radius:6px;object-fit:cover;float:left;margin:0 10px 0 0}
+#app .market-player-info>.lnk{font-size:16px}
 /* 에이전트 명단(영입·계약 > 에이전트) */
 .ag-h4{margin:10px 0 4px;font-size:var(--ui-caption);color:var(--team-hi,#4fa3ff)}.ag-h4 em{font-style:normal;color:var(--muted);font-weight:500;margin-left:4px}
 .ag-hd{margin-bottom:6px}.tf-ag .pm-n{display:inline-flex;gap:6px;align-items:center}
