@@ -1,0 +1,46 @@
+name: 해외 리그 선수단과 선수 카드
+
+on:
+  pull_request:
+    paths:
+      - 'src/engine/market/35*.js'
+      - 'src/ui/league/**'
+      - 'src/ui/components/54_list_tools.js'
+      - 'src/css/league/55_overseas_cards.css'
+      - 'src/modules.json'
+      - 'tools/check-overseas-league-rosters-1123.cjs'
+      - 'tools/check-overseas-cards-ui.cjs'
+      - 'tools/check-overseas-abilities-ui.cjs'
+      - '.github/workflows/overseas-league-rosters-1123.yml'
+
+concurrency:
+  group: overseas-rosters-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  focused:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install pinned browser tools
+        working-directory: tools
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          node -e 'require("node:fs").appendFileSync(process.env.GITHUB_ENV,"CHROMIUM_EXECUTABLE_PATH="+require("playwright").chromium.executablePath()+"\n")'
+      - name: Full rosters, legacy RNG and actual card navigation
+        run: node tools/check-overseas-league-rosters-1123.cjs
+        env:
+          OVERSEAS_ROSTER_SHOTS: artifacts/overseas-league-rosters-1123
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: overseas-league-rosters-1123
+          path: artifacts/overseas-league-rosters-1123
