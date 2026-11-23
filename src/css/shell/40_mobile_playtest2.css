@@ -88,3 +88,5 @@ nav.subtabs.dfocus-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;o
   #app .draft-candidates .candidate-table .cn-risk{white-space:normal;word-break:keep-all}
   #app .draft-candidates .candidate-table td{padding-inline:4px}#app .draft-candidates .candidate-table td:last-child button{white-space:nowrap;word-break:keep-all}#app .draft-candidates .candidate-table .candidate-name small{white-space:normal;word-break:keep-all}
 }
+/* cafe 11-23: round-by-round draft results fit all clubs on wide screens (the table pager split 10-12 club columns into one club per page on PC). Phones (<=600px) keep the column pager */
+@media(min-width:601px){.tw>table.dres{table-layout:fixed;width:100%}.tw>table.dres th,.tw>table.dres td{padding:4px 5px;font-size:12px;line-height:1.25;white-space:normal;overflow-wrap:anywhere;vertical-align:top}.tw>table.dres tbody th,.tw>table.dres thead th:first-child{width:38px}.tw>table.dres td .lnk{display:block;font-size:12px;padding:0;text-align:left}.tw>table.dres td i{display:block;font-style:normal;font-size:11px;color:var(--mut)}}
