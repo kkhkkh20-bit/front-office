@@ -65,7 +65,7 @@ function personProfileOf(k){ const [kind,a]=String(k).split(':');
     return {html:mgrProfileView(m,{own:kind==='mgr',tid,eyebrow:kind==='mgr'?(m.interim?'감독대행':'1군 감독'):kind==='omgr'?`${tname(tid)} 감독`:'전 감독',rel}),rest:networkPersonBlock(m,'mgr')}; }
   if(kind==='c'){ const st=staffPerson(k); if(!st)return null; const cw=(()=>{ try{ return clanCoachWord(st.s,st.tid); }catch(e){ return null; } })(); return {html:coachProfileView(st.s,{tid:st.tid,more:cw?[['감독과의 사이',cw[0],cw[1]]]:[]}),rest:staffBioBox(st.s,'coach',st.tid,true)+networkPersonBlock(st.s,'coach')}; }
   if(kind==='sc'||kind==='an'||kind==='ost'){ const st=staffPerson(k); if(!st)return null; const J=st.kind==='scout'?'스카우트':'전력분석원';
-    return {html:staffProfileView(st.s,st.kind,{tid:st.tid,eyebrow:st.tid!==G.user?`${tname(st.tid)} ${J}`:J}),rest:staffBioBox(st.s,st.kind,st.tid,true,true)+networkPersonBlock(st.s,st.kind)}; } /* 분야 능력 숫자는 카드 안 차트·표로, 아래 상자는 희망 보직·멘탈·관계·면담 */
+    return {html:staffProfileView(st.s,st.kind,{tid:st.tid,eyebrow:st.tid==null?`무소속 ${J} 후보`:st.tid!==G.user?`${tname(st.tid)} ${J}`:J}),rest:staffBioBox(st.s,st.kind,st.tid,true,true)+networkPersonBlock(st.s,st.kind)}; } /* 분야 능력 숫자는 카드 안 차트·표로, 아래 상자는 희망 보직·멘탈·관계·면담 */
   if(kind==='oc'){ const tid=+a, role=String(k).split(':')[2], c=G.coach&&coachesOf(tid)[role]; if(!c)return null; const h=u01('cpers',c.id), m=G.mgr[tid];
     const more=[['성격',h<.33?'원칙형':h<.66?'소통형':'열정형',h<.33?'규율을 중시합니다':h<.66?'선수와 대화를 많이 합니다':'훈련량이 많고 목소리가 큽니다'],['감독',m?m.name:'-'],...((cw=>cw?[['감독과의 사이',cw[0],cw[1]]]:[])((()=>{ try{ return clanCoachWord(c,tid); }catch(e){ return null; } })()))];
     return {html:coachProfileView(c,{tid,eyebrow:`${tname(tid)} ${CROLE[role]?.l||'코치'}`,more}),rest:staffBioBox(c,'coach',tid,true)}; }
@@ -80,12 +80,12 @@ function personProfileOf(k){ const [kind,a]=String(k).split(':');
 const STAFF_OF={scout:[['pitch','투수 평가','투수'],['bat','타자 평가','타자'],['potential','잠재력 판별','잠재력']],analyst:[['opp','상대 전력분석','상대 분석'],['trk','트래킹 해석','트래킹'],['vid','영상 분석','영상']]};
 const traitPos=v=>v>=78?86:v>=62?70:v>=42?52:v>=28?35:22; /* staffTraitWord 구간의 가운데 */
 function staffJob(s,kind){ if(kind!=='scout')return AROLE[s.role]?.l||''; return s.role==='intl'?`해외 ${IREG[s.region]?IREG[s.region].l:s.region||''}`:`${SROLE[s.role||'am']}${s.region?' · '+s.region:''}`; }
-function staffProfileView(s,kind,o){ o=o||{}; stAttr(s); const P=staffProfile(s,kind), F=STAFF_OF[kind], sc=kind==='scout', tid=o.tid??G.user;
+function staffProfileView(s,kind,o){ o=o||{}; stAttr(s); const P=staffProfile(s,kind), F=STAFF_OF[kind], sc=kind==='scout', tid=o.tid===undefined?G.user:o.tid;
   const sumD=sc?(s.role==='intl'?'해외 리그 선수를 봅니다.':s.role==='pro'?'다른 구단 선수를 봅니다.':'아마추어 선수를 봅니다.'):(AROLE[s.role]?.d||'');
   const hero=personHero({av:{persona:'staff',role:sc?'scout':'ana',pid:s.id,team:tid,age:s.age,name:s.name},tid,eyebrow:o.eyebrow,name:s.name,sub:`${ageT(s)}${s.car?' · '+esc(s.car):''}`,pills:sc&&s.spec?`<span class="pill acc">${esc(SC_SPEC[s.spec])}</span>`:'',
-    keys:[['능력',pcStars(s.skill),''],['연봉',money(s.sal||0),'1년']],sum:{t:staffJob(s,kind),d:sumD}});
+    keys:[['능력',pcStars(s.skill),''],[tid==null?'요구 연봉':'연봉',money(s.sal||0),'1년']],sum:{t:staffJob(s,kind),d:sumD}}).replace('pc-hero','pc-hero nolink');
   const radar=personRadar([...F.map(([k,,l])=>{ const v=staffOfficeV(s,kind,k); return [l,v,v]; }),...Object.entries(STAFF_MENTAL).map(([k,l])=>wordAx(l,traitPos(P.mental[k]),staffTraitWord(P.mental[k])))],'프로의식·인내심·적응력은 말로만 봅니다.');
-  const duty=[['보직',staffJob(s,kind),'w'],...(sc&&s.spec?[['특기',SC_SPEC[s.spec],'w','그 유형 선수를 볼 때 한 단계 정확합니다']]:[]),...(sc&&typeof scHomeTxt==='function'?[['고향',scHomeTxt(s),'w']]:[]),['소속',tname(tid),'w']];
+  const duty=[['보직',staffJob(s,kind),'w'],...(sc&&s.spec?[['특기',SC_SPEC[s.spec],'w','그 유형 선수를 볼 때 한 단계 정확합니다']]:[]),...(sc&&typeof scHomeTxt==='function'?[['고향',scHomeTxt(s),'w']]:[]),['소속',tid==null?'무소속 · 채용 후보':tname(tid),'w']];
   const cols=[[{h:'업무 능력',rows:F.map(([k,l])=>[l,staffOfficeV(s,kind,k),'n'])}],[{h:'담당',rows:duty}]];
   return personGrid(hero,radar,personAttrs('세부 능력',cols));
 }
