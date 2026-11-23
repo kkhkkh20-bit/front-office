@@ -1,0 +1,44 @@
+name: 합류 전 배터리코치·현재 구단 전설
+on:
+  pull_request:
+    paths:
+      - 'src/engine/staff/52_staff_profiles.js'
+      - 'src/ui/finance/35_club.js'
+      - 'tools/check-pending-battery-1123.cjs'
+      - 'tools/check-battery-game-parity-1123.cjs'
+      - 'tools/check-club-legends-current-1123.cjs'
+      - '.github/workflows/pending-coach-legends-1123.yml'
+permissions:
+  contents: read
+jobs:
+  related:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install exact browser tools
+        working-directory: tools
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          node -e 'require("node:fs").appendFileSync(process.env.GITHUB_ENV,"CHROMIUM_EXECUTABLE_PATH="+require("playwright").chromium.executablePath()+"\n")'
+      - name: Build and compare with the real pre-change engine
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          NODE_PATH: tools/node_modules
+        run: |
+          git cat-file -e "$BASE_SHA^{commit}" || git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          bash build.sh
+          bash build.sh --engine-out dist/engine.js
+          node tools/check-static.js
+          node -e 'const fs=require("node:fs"),p=require("node:path");fs.writeFileSync("/tmp/battery-before.js",require("./tools/check-ui-ci-scope.cjs").engineAtRef(process.cwd(),process.env.BASE_SHA))'
+          node tools/check-pending-battery-1123.cjs
+          COACH_BASE_ENGINE=/tmp/battery-before.js node tools/check-battery-game-parity-1123.cjs
+          node --test tools/test/modules.test.cjs
+      - name: Real current-club and legacy legends renderer
+        run: node tools/check-club-legends-current-1123.cjs
