@@ -11,6 +11,9 @@ ONLY='11-09b' node tools/check-logic.js
 node tools/check-remove-list-search-1122.cjs
 node tools/check-fa-grade-reason-1122.cjs
 node tools/check-fa-former-uniform-1122.cjs
+node tools/check-roster-dropdown-search-1123.cjs
+node tools/check-roster-count-ui-1120.cjs
+node tools/check-roster-ux-1123.cjs
 node tools/check-face-cooldown.cjs
 QUICK=1 HIDDEN=0 W=1366 node tools/check-ui.js
 QUICK=1 HIDDEN=0 W=390 node tools/check-ui.js

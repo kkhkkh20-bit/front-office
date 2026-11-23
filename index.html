@@ -639,6 +639,50 @@ table.rt.rt :is(th,td).rtc-cur{text-align:center;padding-right:26px!important}
 .rname-pos{display:none}
 @media(max-width:699px) and (min-height:600px){#app .roster-tools>.fbar-selects{position:static}#app .roster-list table.rt .rname-pos{display:block;font-size:12px;line-height:13px;font-weight:400;color:var(--muted)}#app .roster-list table.rt td{height:42px}}
 
+/* The phone reuses the existing title row for column paging. Keep every native
+   filter and desktop column, with scope/position visible before rarer options. */
+.roster-pager-slot{display:none}
+@media(max-width:699px) and (min-height:600px){
+ #app .roster-list .roster-caption{min-height:44px;gap:4px;margin-bottom:0;padding-block:0;align-items:center}
+ #app .roster-list.card.ws-panel>.roster-caption.row{margin:0;padding:0;min-height:44px;flex:none;box-sizing:border-box;overflow:visible;background:transparent}
+ #app .roster-list .roster-caption>h2.sec{order:-1;display:flex;align-items:center;justify-content:center;flex:0 0 36px;width:36px;min-width:0;margin:0}
+ #app .roster-list .roster-caption-title,#app .roster-list .roster-stat-basis{display:none}
+ #app .roster-list .roster-caption>h2.sec .hi-i{position:relative;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;padding:0;margin:0;font-size:12px}
+ #app .roster-list .roster-caption>h2.sec .hi-i::before{content:"";position:absolute;top:50%;left:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
+ #app .roster-list .roster-caption .rseg-cap{gap:0;min-width:0;margin:0}
+ #app .roster-list .roster-caption .rseg-cap button{position:relative;padding-inline:10px}
+ #app .roster-list .roster-caption .rseg-cap button::before{content:"";position:absolute;inset:-5px 0}
+ #app .roster-list .roster-pager-slot{display:flex;align-items:center;gap:4px;flex:none;min-width:0;margin-left:auto}
+ #app .roster-list .roster-pager-slot:not(:has(>.twpg)){display:none}
+ #app .roster-list .roster-pager-label{font-size:12px;color:var(--muted)}
+ #app main.ws-up .roster-list>.roster-caption:has(.roster-pager-slot>.twpg){display:flex!important}
+ #app .roster-pager-slot>.twpg{flex:none;gap:4px;margin:0;min-width:0}
+ #app .roster-pager-slot>.twpg>span{flex:none;min-width:36px;overflow:visible}
+ #app .roster-pager-slot>.twpg b{margin:0}
+ #app .roster-pager-slot>.twpg button{position:relative;width:44px;min-width:44px;height:44px;padding:0;border:0;background:none}
+ #app .roster-pager-slot>.twpg button::before{content:"";position:absolute;inset:4px;border:1px solid var(--line2,var(--line));border-radius:4px;pointer-events:none}
+ #app .roster-pager-slot .twpg-range{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+ #app .roster-list .roster-tools{flex-wrap:nowrap;gap:0;align-items:center}
+ #app .roster-list .roster-tools .fbar-selects>.fbar-inl{gap:8px;padding-block:4px;align-items:center}
+ #app .roster-list .roster-tools .roster-fbar.fbar-selects select{min-height:44px!important}
+ #app .roster-list .roster-tools .roster-filter-body{display:contents;padding:0}
+ #app .roster-list .roster-tools .rcp-bar{min-height:0;padding:0;margin:0;align-items:center}
+ #app .roster-list .roster-tools .rcp-view{min-height:44px;height:auto;padding:0;margin:0;align-items:center}
+ #app .roster-list .roster-tools .fbar-inl>.tc-i{position:relative;order:99;flex:none;min-width:44px;min-height:44px;padding:4px 10px}
+ #app .roster-list .roster-tools .tc-i{position:relative}
+ #app .roster-list .roster-tools .tc-i::before{content:"";position:absolute;inset:-5px 0}
+ /* Extend touch targets into unused vertical gutters without growing the bar
+    or overlapping neighboring buttons. Actual hit testing covers these areas. */
+ #app .roster-heading.row{row-gap:0}
+ #app .roster-heading .rh-tools{min-height:44px;align-items:center}
+ #app .roster-heading .rcnt-tog,#app .rh-tools>.btn.small{position:relative}
+ #app .roster-heading .rcnt-tog::before{content:"";position:absolute;top:50%;left:-6px;right:-6px;height:44px;transform:translateY(-50%)}
+ #app .rh-tools>.btn.small::before{content:"";position:absolute;inset:-5px 0}
+}
+@media(max-width:359px) and (min-height:600px){
+ #app .roster-list.card.ws-panel>.roster-caption.row{flex-wrap:wrap}
+}
+
 /* Low landscape screens keep every native filter reachable in one swipe row. */
 @media(max-height:520px){
  #app .roster-tools .fbar-selects>.fbar-inl{display:flex!important;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;gap:10px}
@@ -40708,7 +40752,7 @@ function fullCard(){ const ok=fullOk(), al=appAlone(); return `<section class="c
 if(typeof document!=='undefined'){ const fs=()=>{ document.querySelectorAll('[data-a="fullTg"]').forEach(b=>b.classList.toggle('on',fullOn())); }; document.addEventListener('fullscreenchange',fs); document.addEventListener('webkitfullscreenchange',fs); }
 function uiZ(){ return typeof document==='undefined'?1:(+document.documentElement.dataset.z||1); }
 function appZoom(){ if(typeof document==='undefined')return false; const r=document.documentElement,z=Math.min(innerWidth/1920,innerHeight/1080),v=z>1.05?Math.round(z*100)/100:1; if(uiZ()===v)return false; r.dataset.z=v; r.style.zoom=v>1?String(v):''; r.style.setProperty('--z',String(v)); return true; }
-function render(){let globalFocus=null;try{if(typeof globalSearchFocusKeep==='function')globalFocus=globalSearchFocusKeep();}catch(e){}let gpFocus=null;try{if(typeof gpFocusKeep==='function')gpFocus=gpFocusKeep();}catch(e){}const app=document.getElementById('app');try{uiSaveSync();}catch(e){}try{ if(G&&UI._msgDay!==G.day){ if(UI._msgDay!=null){ UI.deskMsg=null; UI.deskOk=null; UI.stamp=null; if(UI.trade){ UI.trade.msg=null; } /* 역제안 카드는 각자 유효 기한(7일)까지 남긴다(UI 리뷰 11-13) */ } UI._msgDay=G.day; } }catch(e){} /* 지난 날의 거래·영입 결과 안내는 날짜가 바뀌면 지운다(플레이 테스트 11-13: 1월 결과가 7월 화면에 남음) */try{spoilNews();}catch(e){}rememberReading(app);const _rv=new Set([...document.querySelectorAll('.rv-w>.rv,.rv-w>div')].map(e=>e.className.replace(/ ?still/,'')));try{ viewMemoReset(); }catch(e){} UI._rendering=(UI._rendering||0)+1;try{return render0();}finally{ if(UI._vmOwn&&UI._vmOwn===UI._rendering){ UI._vmOwn=0; try{ viewMemoOff(); }catch(e){} } UI._rendering--;try{ document.querySelectorAll('.rv-w>.rv,.rv-w>div').forEach(e=>{ if(_rv.has(e.className))e.classList.add('still'); }); }catch(e){} /* 이미 떠 있던 창은 다시 그려도 등장 효과를 되풀이하지 않는다(사용자 11-08: 첫 화면 팝업이 두 번 뜨듯 깜박임) */restoreReading(app);workspaceRefit();try{ fitPages(); }catch(e){}try{ guideMount(); }catch(e){}try{ if(typeof accountGisMount==='function')accountGisMount(); }catch(e){}try{ homeStandFit(); }catch(e){}try{champSceneShow();}catch(e){} try{ if(dayTick._until>Date.now()){ const bt=document.querySelector('.fmtop .goset>button.continue,.top .goset>button.continue')||document.querySelector('.fmtop .goset>button:last-child,.top .goset>button:last-child'); if(bt){ bt.classList.add('fm-busy'); bt.style.setProperty('--fmdur',(dayTick._until-Date.now())+'ms'); } } }catch(e){}try{if(gpFocus&&typeof gpFocusRestore==='function')gpFocusRestore(gpFocus);}catch(e){}try{if(globalFocus&&typeof globalSearchFocusRestore==='function')globalSearchFocusRestore(globalFocus);}catch(e){}}} /* 날짜 넘김 중에 결과 창이 열려 다시 그려도 진행 막대 유지(화면 점검 11-08) */
+function render(){let pagerFocus=null;try{if(typeof twPagerFocusKeep==='function')pagerFocus=twPagerFocusKeep();}catch(e){}let globalFocus=null;try{if(typeof globalSearchFocusKeep==='function')globalFocus=globalSearchFocusKeep();}catch(e){}let gpFocus=null;try{if(typeof gpFocusKeep==='function')gpFocus=gpFocusKeep();}catch(e){}const app=document.getElementById('app');try{uiSaveSync();}catch(e){}try{ if(G&&UI._msgDay!==G.day){ if(UI._msgDay!=null){ UI.deskMsg=null; UI.deskOk=null; UI.stamp=null; if(UI.trade){ UI.trade.msg=null; } /* 역제안 카드는 각자 유효 기한(7일)까지 남긴다(UI 리뷰 11-13) */ } UI._msgDay=G.day; } }catch(e){} /* 지난 날의 거래·영입 결과 안내는 날짜가 바뀌면 지운다(플레이 테스트 11-13: 1월 결과가 7월 화면에 남음) */try{spoilNews();}catch(e){}rememberReading(app);const _rv=new Set([...document.querySelectorAll('.rv-w>.rv,.rv-w>div')].map(e=>e.className.replace(/ ?still/,'')));try{ viewMemoReset(); }catch(e){} UI._rendering=(UI._rendering||0)+1;try{return render0();}finally{ if(UI._vmOwn&&UI._vmOwn===UI._rendering){ UI._vmOwn=0; try{ viewMemoOff(); }catch(e){} } UI._rendering--;try{ document.querySelectorAll('.rv-w>.rv,.rv-w>div').forEach(e=>{ if(_rv.has(e.className))e.classList.add('still'); }); }catch(e){} /* 이미 떠 있던 창은 다시 그려도 등장 효과를 되풀이하지 않는다(사용자 11-08: 첫 화면 팝업이 두 번 뜨듯 깜박임) */restoreReading(app);workspaceRefit();try{ fitPages(); }catch(e){}try{ guideMount(); }catch(e){}try{ if(typeof accountGisMount==='function')accountGisMount(); }catch(e){}try{ homeStandFit(); }catch(e){}try{champSceneShow();}catch(e){} try{ if(dayTick._until>Date.now()){ const bt=document.querySelector('.fmtop .goset>button.continue,.top .goset>button.continue')||document.querySelector('.fmtop .goset>button:last-child,.top .goset>button:last-child'); if(bt){ bt.classList.add('fm-busy'); bt.style.setProperty('--fmdur',(dayTick._until-Date.now())+'ms'); } } }catch(e){}try{if(pagerFocus&&typeof twPagerFocusRestore==='function')twPagerFocusRestore(pagerFocus);}catch(e){}try{if(gpFocus&&typeof gpFocusRestore==='function')gpFocusRestore(gpFocus);}catch(e){}try{if(globalFocus&&typeof globalSearchFocusRestore==='function')globalSearchFocusRestore(globalFocus);}catch(e){}}} /* 날짜 넘김 중에 결과 창이 열려 다시 그려도 진행 막대 유지(화면 점검 11-08) */
 function render0(){if(UI.tab==='league'&&UI.lseg==='ovs'){UI.tab='overseas';UI.lseg='stand';}appZoom();document.documentElement.classList.toggle('meeting-page-open',!!(G&&!UI.title&&UI.meet)); UI._rN=(UI._rN||0)+1;
   const app=$('#app');
   if(!G||UI.title){ setTeamVars(null); app.innerHTML=startScreen(); renderSheet(); return; }
@@ -47577,8 +47621,8 @@ function rosterView(){
   const futLink=f2.length&&sc==='one'?`<button class="btn small block r2link" data-a="itab" data-v="roster:fut">2군 ${seg==='bat'?'야수':'투수'} ${f2n}명${ysn?` · 육성선수 ${ysn}명`:''}은 2군 탭에서 보기 ›</button>`:'';
   const body=rv==='card'?sqCards(groups):rosterTable(groups,seg==='pit',futLink.replace('r2link','r2link r2row'));
   /* 휴대폰 세로: 야수/투수는 표 제목 줄에, 열 넘김은 필터 줄 옆에, 2군 안내는 표 마지막 줄로(CSS가 둘 중 하나만 보임) */
-  return `<div class="roster-page">${head}${fm?'':`<div class="roster-navigation">${it.bar}${segT}</div>`}<section class="card roster-list"><div class="row between roster-caption">${segT.replace('seg rseg','seg rseg rseg-cap')}<h2 class="sec">${seg==='bat'?'야수':'투수'} 명단</h2><div class="row"><span class="small muted">${statBasis()}</span></div></div>
-    <div class="roster-tools">${filterBar({id:'roster',inline:true,cls:'roster-fbar',groups:[{l:'범위',a:'rscope',cur:sc,def:'one',opts:[['one','1군'],['two','2군'],['all','전체']]},{l:'시즌',a:'rsea',cur:UI.rsea||'cur',def:'cur',opts:[['cur',`${statY()} 시즌`],...(statY()===G.year?RSEA_RECENT.map(([k,d,l])=>[k,l]):[]),['prev',`${statY()-1} 시즌`],['car','통산']]},{l:seg==='bat'?'포지션':'유형',a:'rpos',cur:pf,def:'all',opts:posOpts},{l:'보기',a:'rviewMode',cur:rv,def:'table',opts:[['table','목록'],['card','상세']]}],extra:`<div class="roster-filter-body">${sel?`<div class="roster-short-controls">${sel}</div>`:''}</div>`})}</div>${body}${futLink}
+  return `<div class="roster-page">${head}${fm?'':`<div class="roster-navigation">${it.bar}${segT}</div>`}<section class="card roster-list"><div class="row between roster-caption">${segT.replace('seg rseg','seg rseg rseg-cap')}<h2 class="sec" aria-label="${seg==='bat'?'야수':'투수'} 명단"><span class="roster-caption-title">${seg==='bat'?'야수':'투수'} 명단</span></h2><div class="row roster-stat-basis"><span class="small muted">${statBasis()}</span></div><div class="roster-pager-slot" role="group" aria-label="명단 열 이동"><span class="roster-pager-label">열</span></div></div>
+    <div class="roster-tools">${filterBar({id:'roster',inline:true,cls:'roster-fbar',groups:[{l:'범위',a:'rscope',cur:sc,def:'one',opts:[['one','1군'],['two','2군'],['all','전체']]},{l:seg==='bat'?'포지션':'유형',a:'rpos',cur:pf,def:'all',opts:posOpts},{l:'시즌',a:'rsea',cur:UI.rsea||'cur',def:'cur',opts:[['cur',`${statY()} 시즌`],...(statY()===G.year?RSEA_RECENT.map(([k,d,l])=>[k,l]):[]),['prev',`${statY()-1} 시즌`],['car','통산']]},{l:'보기',a:'rviewMode',cur:rv,def:'table',opts:[['table','목록'],['card','상세']]}],extra:`<div class="roster-filter-body">${sel?`<div class="roster-short-controls">${sel}</div>`:''}</div>`})}</div>${body}${futLink}
     <p class="small muted">열 제목을 누르면 그 기준으로 정렬합니다(한 번 더 누르면 반대로). 현재는 정확한 능력, 잠재력은 코치진·스카우트 평가입니다.${own?' 사기는 방향 아이콘, 컨디션은 -5~+5 링, 피로는 0~100 막대로 표시합니다.':' 다른 구단 선수의 잠재력·기분·피로는 알 수 없습니다.'} 주전과 타순은 감독이 정합니다.</p></section></div>`;
 }
 /* PC: 1군·정식·육성 수와 등번호 정리·정리 모드를 위 하위 탭 줄(fm2)의 빈 자리로 올린다(사용자 11-18: 위 빈 공간에 하나씩 올리기).
@@ -50896,10 +50940,10 @@ function wsStack(h){ return typeof innerWidth!=='undefined'&&innerWidth<700?`<di
 /* 긴 화면 바로 가기(UI 3단계 3-9): 휴대폰에서 칸 맨 위에 붙어 있는 한 줄. 누르면 그 구역으로 내려간다. PC에서는 숨긴다(CSS) */
 function jumpBar(L){ L=L.filter(Boolean); return L.length>1?`<nav class="jump-bar" aria-label="바로 가기">${L.map(([id,l])=>`<button type="button" data-a="jumpTo" data-v="${id}">${l}</button>`).join('')}</nav>`:''; }
 function workspaceCompact(){return matchMedia('(max-width:699px), (max-height:599px), (max-width:1099px) and (pointer:coarse)').matches;}
-function twPager(){ if(typeof document==='undefined')return; const narrow=innerWidth<=TWP_W; UI.twPg=UI.twPg||{};
+function twPager(){ if(typeof document==='undefined')return; const focus=twPagerFocusKeep(),narrow=innerWidth<=TWP_W; UI.twPg=UI.twPg||{};
   const TL=[]; /* 성능(11-18): 먼저 모든 표를 원래대로 되돌리고(쓰기), 넘치는지 한꺼번에 잰 뒤(읽기 한 번), 넘치는 표만 나눈다. 표마다 쓰기·읽기를 번갈아 화면 배치를 여러 번 다시 계산했다 */
   document.querySelectorAll('.tw,.fdt-w').forEach((tw,ix)=>{ if(tw.closest('.cs-bg,.pf-season-table'))return; /* 선수 상황판 시즌 통계는 열을 넘기지 않고 옆으로 스크롤 */ const tb=tw.querySelector(':scope > table'); if(!tb||!tb.tHead)return;
-    tw.querySelectorAll(':scope > .twpg').forEach(x=>x.remove()); tw.closest('.roster-list')?.querySelectorAll('.roster-tools>.twpg').forEach(x=>x.remove()); if(tw.previousElementSibling&&tw.previousElementSibling.classList.contains('twpg'))tw.previousElementSibling.remove(); tb.querySelectorAll('.twh').forEach(c=>c.classList.remove('twh')); tb.querySelectorAll('[data-cs0]').forEach(c=>{ c.colSpan=+c.dataset.cs0; c.classList.remove('twspan'); delete c.dataset.cs0; }); tw.classList.remove('twp');
+    tw.querySelectorAll(':scope > .twpg').forEach(x=>x.remove()); tw.closest('.roster-list')?.querySelectorAll('.roster-tools>.twpg,.roster-pager-slot>.twpg').forEach(x=>x.remove()); if(tw.previousElementSibling&&tw.previousElementSibling.classList.contains('twpg'))tw.previousElementSibling.remove(); tb.querySelectorAll('.twh').forEach(c=>c.classList.remove('twh')); tb.querySelectorAll('[data-cs0]').forEach(c=>{ c.colSpan=+c.dataset.cs0; c.classList.remove('twspan'); delete c.dataset.cs0; }); tw.classList.remove('twp');
     if(!narrow&&tw.closest('.roster-list,.candidate-list,.fdl-main'))return; TL.push([tw,ix,tb]); });
   const TO=TL.map(([tw,,tb])=>tb.scrollWidth>tw.clientWidth+4);
   TL.forEach(([tw,ix,tb],j)=>{ if(!TO[j])return; void narrow; /* 넓은 화면도 표가 넘치면 같은 방식으로 넘긴다 */
@@ -50925,11 +50969,28 @@ function twPager(){ if(typeof document==='undefined')return; const narrow=innerW
     const hn0=c=>{ const e=c.querySelector('button')||c; const t=[...e.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim(); return (t||e.innerText.split('\n')[0]).replace(/[▲▼]/g,'').trim(); };
     const lab=i=>{ const a=hn0(H[pages[i][0]]), b=hn0(H[pages[i][pages[i].length-1]]); return a===b||!b?a:`${a} ~ ${b}`; };
     const bar=document.createElement('div'); bar.className='twpg';
-    bar.innerHTML=`<button type="button" ${pg>0?'':'disabled'} aria-label="앞 열">◀</button><span><b>${pg+1}/${pages.length}</b> ${esc(lab(pg))}</span><button type="button" ${pg<pages.length-1?'':'disabled'} aria-label="다음 열">▶</button>`;
+    if(G&&tw.closest('.roster-list'))bar._pagerContext={game:G,view:twPagerView(),key};
+    bar.innerHTML=`<button type="button" ${pg>0?'':'disabled'} aria-label="앞 열">◀</button><span><b>${pg+1}/${pages.length}</b><span class="twpg-range"> ${esc(lab(pg))}</span></span><button type="button" ${pg<pages.length-1?'':'disabled'} aria-label="다음 열">▶</button>`;
     const [bp,bn]=bar.querySelectorAll('button'); tw._twpg=bar; const go=d=>{ const had=bar.contains(document.activeElement); UI.twPg[key]=pg+d; twPager(); if(had)twPagerFocus(tw,d); }; /* 버튼을 다시 만들어도 키보드 초점은 같은 쪽 버튼에(검수 11-17 #7) */
-    bp.onclick=()=>go(-1); bn.onclick=()=>go(1); const rtools=matchMedia('(max-width:699px) and (min-height:600px)').matches?tw.closest('.roster-list')?.querySelector('.roster-tools'):null; /* 30_mobile_workspace.css의 세로 휴대폰 조건과 같게 */ if(tw.matches('.fdl-main .fdt-w')&&fdCompact())tw.before(bar); else if(rtools)rtools.append(bar); /* 선수 명단: 필터 줄 옆 */ else tw.insertBefore(bar,tb); /* 휴대폰 드래프트: 표 스크롤 밖에 두어 늘 보이게 */ tw._twGo=d=>{ if(pg+d>=0&&pg+d<pages.length)go(d); }; });
-  cssVarSet(document.documentElement,'--toph',(document.querySelector('.top')?.offsetHeight||56)+'px'); try{ tabRowHints(); }catch(e){} }
+    bp.onclick=()=>go(-1); bn.onclick=()=>go(1); const rtools=matchMedia('(max-width:699px) and (min-height:600px)').matches?tw.closest('.roster-list')?.querySelector('.roster-pager-slot,.roster-tools'):null; /* 세로 휴대폰은 명단 제목 줄을 재사용한다. 다른 표와 낮은 가로 화면은 기존 위치를 유지한다. */ if(tw.matches('.fdl-main .fdt-w')&&fdCompact())tw.before(bar); else if(rtools)rtools.append(bar); else tw.insertBefore(bar,tb); tw._twGo=d=>{ if(pg+d>=0&&pg+d<pages.length)go(d); }; });
+  cssVarSet(document.documentElement,'--toph',(document.querySelector('.top')?.offsetHeight||56)+'px'); try{ tabRowHints(); }catch(e){} twPagerFocusRestore(focus); }
 function twPagerFocus(tw,d){ const bar=tw._twpg; if(!bar||!bar.isConnected)return; const B=[...bar.querySelectorAll('button')]; const t=B[d<0?0:1]; const f=t&&!t.disabled?t:B.find(b=>!b.disabled); if(f)try{ f.focus({preventScroll:true}); }catch(e){} }
+/* Keep roster paging usable when late assets or a resize rebuild its controls.
+   Context lives only on the DOM; it cannot cross saves, views, days or overlays. */
+function twPagerView(){const seg=UI.seg||'bat';return JSON.stringify([UI.tab,UI.it?.roster||'list',seg,UI.rosterTeam??G.user,G.user,G.day,UI.rscope||'one',UI.rsea||'cur',UI.rlayout||'table',UI.rpos?.[seg]||'all',UI.rview?.[seg]||'base']);}
+function twPagerFocusKeep(){
+ if(!G||UI.title||UI.tab!=='roster'||UI.sheet!=null||UI.person||UI.meet||UI.cfm)return null;
+ const el=document.activeElement,bar=el?.closest('.twpg'),m=bar?._pagerContext;
+ if(!el?.matches('.twpg>button')||!m||m.game!==G||m.view!==twPagerView())return null;
+ return {...m,el,dir:el.getAttribute('aria-label')==='앞 열'?-1:1};
+}
+function twPagerFocusRestore(m){
+ if(!m||!G||m.game!==G||UI.title||UI.tab!=='roster'||UI.sheet!=null||UI.person||UI.meet||UI.cfm||m.view!==twPagerView())return;
+ const active=document.activeElement;
+ if(active&&active!==document.body&&active!==document.documentElement&&active!==m.el&&active.isConnected)return;
+ const tw=[...document.querySelectorAll('.roster-list .tw')].find(t=>{const p=t._twpg?._pagerContext;return p&&p.game===G&&p.view===m.view&&p.key===m.key;});
+ if(tw)twPagerFocus(tw,m.dir);
+}
 if(typeof addEventListener!=='undefined'){ let t=0; addEventListener('resize',()=>{ clearTimeout(t); t=setTimeout(()=>{ try{ twPager(); }catch(e){} },150); }); }
 
 /* 가로로 넘치는 탭·버튼 줄 전부(플레이 테스트 11-13: 휴대폰에서 넘침 표시가 없고, 연 탭이 화면 밖에 있어 '협상'을 눌러도 반응이 없는 것처럼 보였다):
@@ -54001,6 +54062,10 @@ Object.assign(A,{
    - 게임 화면에 들어왔을 때 아직 안 본 패치가 있으면 한 번 띄운다(본 기록은 이 기기의 브라우저에만 남는다).
    - 처음 화면과 게임 설정에서 언제든 다시 볼 수 있다 */
 const PATCH=[
+  {id:'2026-11-23-roster-phone-controls',d:'11월 23일',t:'휴대폰 선수단에서 포지션과 열 이동을 더 빠르게',items:[
+    '범위와 포지션 필터를 먼저 보여 줍니다. 시즌·보기·열 구성은 같은 줄을 옆으로 넘겨 사용할 수 있습니다.',
+    '야수·투수 전환 옆에 열 이동을 모아 선수 목록의 공간을 넓혔습니다. 목록을 내려도 열 이동을 계속 사용할 수 있습니다.',
+    '정원 내역과 정리 버튼은 작은 모양을 유지하며 누르는 영역을 넓혔습니다. PC의 목록과 통계 열은 그대로 사용할 수 있습니다.']},
   {id:'2026-11-23-coach-depth',d:'11월 23일',t:'코치26자리와 분야별 세부 능력20개',items:[
     '보조 투수·내야·외야 코치, 2군 수석·주루·컨디셔닝, 잔류군 수비코치를 추가했습니다. 코치 시장도 보직마다4~6명으로 넓혔습니다.',
     '구종 지도·투구폼 교정·내야/외야 수비·번트·재활·베테랑 관리·지도 전달을 세분화했습니다. 선수 연령과 담당 분야에 맞춰 실제 훈련·경기·복귀 후 회복에 반영됩니다.',
