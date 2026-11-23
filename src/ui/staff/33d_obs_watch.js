@@ -27,6 +27,8 @@ function obsRecVsEval(x){ try{ const has=(isP,h)=>!!h&&(isP?(h.outs||0)>0:(h.pa|
     if(x.k==='am'){ const e=x.x, gk=(e.c?'c':'h')+amGrade(e,G.year), yy=amRecYear(), all=amProspectRows(gk).filter(r=>r.isP===!!e.P&&r.kind==='e'), own=all.find(r=>r.id===e.id); if(!own||!has(own.isP,own.h)||!Number.isFinite(amRecScore(own.isP,own.h)))return '공식 기록이 없어 기록과 평가를 비교하지 않습니다.'; const L=all.filter(r=>has(r.isP,r.h)&&Number.isFinite(amRecScore(r.isP,r.h))); if(L.length<8)return '같은 분류의 공식 기록 표본이 부족합니다.';
       const pct=(arr,v)=>Math.max(1,Math.round(arr.filter(a=>a>v).length/arr.length*100)); const me=L.find(r=>r.id===e.id); if(!me)return ''; const rs=L.map(r=>amRecScore(r.isP,r.h)), ev=L.map(r=>amEstU(r.e,G.user).v);
       return `${yy} 기록 상위 ${pct(rs,amRecScore(me.isP,me.h))}% · 우리 평가 상위 ${pct(ev,amEstU(e,G.user).v)}% (같은 학년 ${e.P?'투수':'야수'})`; } }catch(e){} return ''; }
+/* 성향 평(카페 11-23): 다른 구단·드래프트 후보 선수의 프로의식·야망·예민도·부상 빈도를 스카우트 말로 */
+function obsTraitHtml(p){ const s=scoutTraitRead(p); return s?`<p class="small"><b>성향(스카우트 평)</b> ${esc(s.txt)} <span class="muted">· ${esc(s.src)} · 신뢰도 ${esc(s.conf)}</span></p>`:'<p class="small muted"><b>성향</b> 담당 스카우트가 없어 들은 이야기가 없습니다.</p>'; }
 function obsDetail(x){ if(!x)return `<section class="card obs-det"><p class="small muted">왼쪽에서 선수를 고르면 리포트가 여기에 나옵니다.</p></section>`;
   const go=x.k==='am'?`<button class="btn small" data-a="amP" data-v="${x.id}">선수 기록</button>`:x.k==='ov'?'':`<button class="btn small" data-a="player" data-v="${x.id}">선수 화면</button>`;
   const head=`<div class="obs-dh">${avImg(x.av,true)}<div><h3 class="sec">${esc(x.n)}</h3><p class="small">${esc(x.sub)}</p>${x.vm?`<p class="small"><b>${esc(x.vm)}</b></p>`:''}<div class="row">${obsPriBtns(x)}${go}${obsDropBtn(x)}</div></div></div>`;
@@ -35,6 +37,7 @@ function obsDetail(x){ if(!x)return `<section class="card obs-det"><p class="sma
     L.push(`<p class="small"><b>학년 흐름</b> ${amTrendHtml(x.x,!!(x.k==='am'?x.x.P:x.x.isP),!!(x.k==='am'?x.x.c:x.x.college))}${x.k==='dr'?amSlTag(x.x):''}</p>`);
     const yy=amRecYear(), sp=amSplitLines(x.x,yy).concat(yy===G.year?[]:[]); if(sp.length)L.push(`<div class="small"><b>${yy} 대회별 기록</b>${sp.map(s=>`<div class="obs-sp"><span>${esc(s.n)}</span><span>${esc(s.t)}</span></div>`).join('')}</div>`);
     { const op=obsOpinions(x.x); if(op)L.push(`<p class="small"><b>두 의견</b> ${op.map(z=>`${esc(z.s.name)} 스카우트 ${esc(z.t)}`).join(' · ')}</p>`); }
+    if(x.k==='dr')L.push(obsTraitHtml(x.x));
     L.push(`<p class="small"><b>평가</b> ${esc(x.ev)} · 신뢰도 ${esc(x.conf)} · 관찰 ${x.obs}회${x.last!=null?` · 마지막 ${obsDay(x.last)}`:''}</p>`);
     const lg=obsLogList(x).slice().reverse(); L.push(`<div class="obs-log"><b class="small">방문 보고</b>${lg.length?lg.map(r=>`<p class="small"><span class="muted">${dmd(r[0])} · ${esc(r[1])}</span> ${esc(r[2])}</p>`).join(''):'<p class="small muted">아직 방문 보고가 없습니다. 집중으로 두면 담당 스카우트가 그 학교를 먼저 찾습니다.</p>'}</div>`); }
   else if(x.k==='fo'){ let f=null; try{ f=fScout(x.x); }catch(e){} const rp=scoutReport(x.x);
@@ -42,7 +45,7 @@ function obsDetail(x){ if(!x)return `<section class="card obs-det"><p class="sma
     L.push(`<p class="small"><b>파악도</b> ${x.know}%${x.dk?` · 이번 주 +${x.dk}%`:''}${x.eta?` · 파악 완료까지 약 ${x.eta}주`:x.know>=100?' · 파악 완료':''}</p>`);
     const un=f?fUnknown(x.x,f):[]; if(un.length)L.push(`<p class="small"><b>아직 모르는 것</b> ${esc(un.join(' · '))}</p>`); }
   else if(x.k==='ov'){ const a=x.a; L.push(`<p class="small">${esc(a.how||'')} · ${a.y}년 출국 · ${esc(x.ret)}</p><p class="small muted">${a.from===G.user?'계약이 끝나 돌아오면 우리 구단이 먼저 협상합니다.':'국내로 돌아오면 원소속 구단이 먼저 협상합니다.'}</p>`); }
-  else { const rp=scoutReport(x.x); L.push(`<p class="small"><b>스카우트</b> ${esc(rp.who||'')}</p><p class="small">${esc((rp.notes||[]).slice(0,2).join(' '))}</p><p class="small">평가 ${esc(x.ev)} · 신뢰도 ${esc(x.conf)}</p><p class="small obs-pot"><b>잠재력</b> ${potChip(rp,x.x)}</p>`); } /* 관찰 명단 합치기(11-16)에서 빠졌던 KBO 관심 선수 잠재력(스카우트 추정, 다른 목록과 같은 potChip)을 되살림 */
+  else { const rp=scoutReport(x.x); L.push(obsTraitHtml(x.x)); L.push(`<p class="small"><b>스카우트</b> ${esc(rp.who||'')}</p><p class="small">${esc((rp.notes||[]).slice(0,2).join(' '))}</p><p class="small">평가 ${esc(x.ev)} · 신뢰도 ${esc(x.conf)}</p><p class="small obs-pot"><b>잠재력</b> ${potChip(rp,x.x)}</p>`); } /* 관찰 명단 합치기(11-16)에서 빠졌던 KBO 관심 선수 잠재력(스카우트 추정, 다른 목록과 같은 potChip)을 되살림 */
   return `<section class="card obs-det">${head}${L.join('')}</section>`; }
 function obsWatchPage(){ if(G.unemp)return '<section class="card"><p class="small muted">구단을 맡고 있지 않습니다.</p></section>';
   const all=obsRowsAll(), f=UI.obsF||'all'; const L=all.filter(x=>f==='zero'?(x.k==='am'||x.k==='dr')&&!x.obs:f==='all'||x.k===f).sort((a,b)=>(b.pri-a.pri)||((b.obs??-1)-(a.obs??-1))||a.n.localeCompare(b.n));

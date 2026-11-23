@@ -296,6 +296,7 @@ function finSummary(f){ if(!f||f.cash0==null)return ''; const L=[], sup=f.suppor
   if(f.back>0)L.push(`흑자 조정 ${money(f.back)}(흑자가 난 만큼 모기업 광고·후원을 덜 집행)`);
   const C=f.cutN; if(C&&C.amt>0)L.push(`다음 시즌 지원 한도 ${money(C.amt)} 축소: 보유 현금${f.ear>0?'(우승 특별 자금 제외)':''} ${money(C.basis)}이 기준 ${money(C.th)}을 넘었습니다${C.self>0?`. 올해 구단 현금으로 적자를 메운 ${money(C.self)}만큼 덜 줄였습니다`:''}`);
   else if(C&&C.raw>0)L.push(`올해 구단 현금으로 적자를 메워 다음 시즌 지원 한도는 줄이지 않습니다`);
+  if(f.supB>0)L.push(`재정 성과: 영업 흑자의 30%인 ${money(f.supB)}만큼 다음 시즌 모기업 지원 한도 증액`);
   const F=f.champF; if(F&&F.amt>0)L.push(`우승 포상 FA 특별 자금 ${money(F.amt)}${F.open?`(이번 겨울 외부 FA를 영입하지 않으면 2월 1일에 절반 ${money(F.half)} 반환)`:'(FA 영입에 사용)'}`);
   return `<p class="fin-sum">보유 현금 ${money(f.cash0)} → <b>${money(f.cash)}</b></p>${L.length?`<ul class="fin-why small">${L.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}`; }
 function finTable(f){
