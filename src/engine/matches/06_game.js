@@ -154,12 +154,12 @@ function simGame0(day,hid,aid,ps,options){ const CALON=!(WORLD_BUILD>0); let cal
   /* 혹사 금지는 선발의 원래 목표·빌드업에 100구 상한만 더한다. 진행 중인 타석은 끝내고, 대체할 건강한 등록 투수가 없으면 명시된 비상 계속 투구로 전환한다. */
   const lim=(fs)=>{ const mm=mgrOf(fs.tid), managed=fs.curIsSP&&armDirOn(fs.tid); const ae=mgrPush(fs.tid,managed); if(fs.curIsSP){ let v=PW.l0+fs.cur.r.sta*PW.ls+(50-mm.pen)/6+(ae-50)/5-(fs.short?15:0); /* 감독 성향 폭: KBO 구단별 선발 평균 80~91구 수준 */ if(!ps){ const rc=spRampCap(fs.cur,day); if(rc!=null)v=Math.min(v,rc); } /* 선발 빌드업 */ return managed?Math.min(v,100):v; } return 18+fs.cur.r.sta*.3+(ae-50)/8+(fs.multi&&fs.multi[fs.cur.id]?12:0); };
   /* 이닝 도중의 기존 6구 여유는 유지하되, 관리 지시가 있으면 100구를 채운 타석 뒤에 새 타자를 받지 않는다. */
-  /* 이닝 중 대량 실점 교체(카페 11-23 지뇽이: 홈런·볼넷으로 5~6점을 내리 줘도 이닝 중에는 바꾸지 않는다). 지금 투수가 이번 이닝에 4점 이상 내주면 타석 사이에 바꾼다.
-     불펜을 일찍 쓰는 감독(pen 62 이상)은 1점 빨리. 난수 없음, 모든 구단 같은 규칙, 세계 만들기 중·퓨처스 제외 */
-  const blowHook=fs=>{ if(WORLD_BUILD>0||fs.farm||!fs.cur)return false; const x=fs.box.get(fs.cur.id); if(!x)return false; const H=fs.rH; if(!H||H.id!==fs.cur.id||H.h!==fs.hNow){ fs.rH={id:fs.cur.id,r:x.r,h:fs.hNow}; return false; } const mm=mgrOf(fs.tid), q=mm&&!mm.interim&&(mm.pen||50)>=62?1:0; return x.r-H.r>=4-q; };
+  /* Regular-season starters need four runs in the inning for this shortcut; two walks and a three-run HR alone must not end a low-count start (cafe11-24).
+     Relievers/postseason keep the existing manager-dependent threshold. No new RNG; world construction and farm games remain excluded. */
+  const blowHook=fs=>{ if(WORLD_BUILD>0||fs.farm||!fs.cur)return false; const x=fs.box.get(fs.cur.id); if(!x)return false; const H=fs.rH; if(!H||H.id!==fs.cur.id||H.h!==fs.hNow){ fs.rH={id:fs.cur.id,r:x.r,h:fs.hNow}; return false; } const mm=mgrOf(fs.tid), q=(!fs.curIsSP||ps)&&mm&&!mm.interim&&(mm.pen||50)>=62?1:0; return x.r-H.r>=4-q; };
   const overLimit=fs=>fs.box.get(fs.cur.id).pc>lim(fs)+6||(fs.curIsSP&&armDirOn(fs.tid)&&fs.box.get(fs.cur.id).pc>=100);
-  function needChange(fs){ const x=fs.box.get(fs.cur.id); const mm=mgrOf(fs.tid);
-    if(fs.curIsSP){ const hook=!mm.interim&&(mm.pen>=62||mgrPush(fs.tid)>=72)&&x.bf>=18&&x.er>=3; /* 선발 쪼개기: 세 번째 타순에 흔들리면 바로 내린다 */ return x.pc>=lim(fs)||x.er>=6||(x.er>=4&&x.pc>=lim(fs)-25)||hook; }
+  function needChange(fs,lead){ const x=fs.box.get(fs.cur.id); const mm=mgrOf(fs.tid);
+    if(fs.curIsSP){ const hook=!mm.interim&&(mm.pen>=62||mgrPush(fs.tid)>=72)&&x.bf>=18&&x.er>=3&&(ps||WORLD_BUILD>0||fs.farm||(x.outs>=15&&lead<=3)); /* Regular-season third-order/3ER shortcut: five innings completed and a close game or deficit. Large leads retain count, ramp and collapse exits. */ return x.pc>=lim(fs)||x.er>=6||(x.er>=4&&x.pc>=lim(fs)-25)||hook; }
     return x.outs>=(fs.multi&&fs.multi[fs.cur.id]?6:3)||x.pc>=lim(fs); }
   /* 경기 후반 불 끄기(카페 11-20 요청: '9회 리드가 따라잡히는데 한 이닝을 그냥 맡긴다'): 8회부터 수비 쪽 구원 투수가 흔들리면 타석 사이에 바꾼다.
      sv: 큰 리드로 올라왔다가 세이브 상황(리드 1~3점 또는 동점 주자가 누상·타석·대기 타석)이 됐거나, 세이브 상황에 올라와 2점 이상 줬다 → 마무리(없으면 필승조)
@@ -200,7 +200,7 @@ function simGame0(day,hid,aid,ps,options){ const CALON=!(WORLD_BUILD>0); let cal
   function half(bk,inn){
     const bs=S[bk], fs=S[opp(bk)], isBot=bk==='h', half=(inn-1)*2+(isBot?1:0);
     const lead=()=>score[bk]-score[opp(bk)];
-    if(fs.cur&&needChange(fs))bringIn(fs,inn,-lead(),half); fs.hNow=half; if(fs.cur){ const x0=fs.box.get(fs.cur.id); fs.rH={id:fs.cur.id,r:x0?x0.r:0,h:half}; }
+    if(fs.cur&&needChange(fs,-lead()))bringIn(fs,inn,-lead(),half); fs.hNow=half; if(fs.cur){ const x0=fs.box.get(fs.cur.id); fs.rH={id:fs.cur.id,r:x0?x0.r:0,h:half}; }
     if(inn>=8&&-lead()>=1&&-lead()<=3&&!fs.dsub){ fs.dsub=1; const n=defSub(fs); if(n){fs.changes.push({at:pbp.length,half,lineup:fs.order.map((p,o)=>({id:p.id,n:p.name,o,pos:fs.posOf[p.id]}))});if(ev.length<400)ev.push({h:half,t:`수비 강화: ${n}`});} }
     if(inn>=7&&Math.abs(lead())>=7&&!fs.bsub){ fs.bsub=1; const n=blowSub(fs); if(n){fs.changes.push({at:pbp.length,half,lineup:fs.order.map((p,o)=>({id:p.id,n:p.name,o,pos:fs.posOf[p.id]}))});if(ev.length<400)ev.push({h:half,t:`주전 휴식 교체: ${n}`});} }
     let outs=0,runs=0,hh=0,runnerSeq=0;const ueR=new Set(),base=[null,null,null],resp=new Map(),runnerRefs=new Map(),earnedViews=new Map(),pendingRuns=new Map();
