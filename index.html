@@ -17310,10 +17310,12 @@ function settlementCore(){
     /* 흑자 조정(사용자 11-12, 실제 KBO: 구단 자체 수익이 늘면 모기업 광고·지원금을 줄인다. 2024년 9개 모기업 구단 지원금 2,312억→2,215억, 자체 매출 3,835억→4,610억).
        시즌 흑자가 나면 모기업이 그만큼 광고·후원을 덜 집행한다(수익 우선 60%·홍보 50%·성적 우선 40%). 독립구단은 투자사가 흑자의 50%를 배당으로 가져간다.
        예전에는 흑자가 모두 구단 현금으로 쌓여 수십 년 플레이에서 한 해 수백억 흑자·현금이 생겼다 */
+    const supB=supBoostCalc(t,y,inc,exp,capital,support); /* 재정 성과 증액: 흑자 반납 전 영업 흑자 기준(19_budget) */
     const returns=financeCashReturns(t.id,y,t.cash,sum(inc.map(x=>x[1]))-sum(exp.map(x=>x[1])),{relief,capital,ear,owner:ownerBasis.owner});
     if(returns.back>0){exp.push([t.indie?`투자사 배당(시즌 흑자의 ${Math.round(returns.rate*100)}%)`:`모기업 광고·후원 조정(흑자의 ${Math.round(returns.rate*100)}%)`,returns.back]);t._back=returns.back;}
     const net=sum(inc.map(x=>x[1]))-sum(exp.map(x=>x[1]));
     t.cash+=net;
+    if(t.postIn)delete t.postIn; if(supB>0){ t.supBoost={y:y+1,amt:supB}; if(t.id===G.user&&!G.unemp)mail('구단주실',`${y+1}시즌 모기업 지원 한도 ${money(supB)} 증액`,`${y}시즌 구단이 영업 흑자를 냈습니다. 모기업은 "재정을 잘 꾸렸으니 투자하라"며 ${y+1}시즌 지원 한도를 흑자의 30%인 ${money(supB)} 늘립니다(상한 ${money(Math.round(SUPB_CAP*ecoIdx(y+1)))}). 구장·마케팅·선수 투자에 쓸 수 있습니다. 쓰지 않고 현금을 쌓아 두면 지원 축소가 걸립니다.`,{kind:'구단주'}); } else if(t.supBoost&&t.supBoost.y<=y)delete t.supBoost;
     /* 독립구단은 이익이 쌓이면 투자사가 배당으로 가져간다(INDIE_DIV_T 초과분의 INDIE_DIV_R, 49_sponsors) */
     const div=returns.div;if(div>0){t.cash-=div;if(t.id!==ME())wire('구단',`${tfull(t)} 투자사, 배당 ${money(div)} 회수`,{tid:t.id});}
     /* 유보금 상한(11-12, 재정 시뮬 11-13에 60억·60%로 조임: 잘 굴러가는 구단은 해마다 60~90억이 남아 100억 넘는 현금을 늘 들고 있었다): 모기업 구단도 현금이 60억(경제 지수 반영)을 넘으면 넘은 돈의 60%를 모기업이 회수한다(실제 구단은 수백억을 쌓아 두지 않는다) */
@@ -17326,7 +17328,7 @@ function settlementCore(){
     /* 시설 관리: 빚이 크면 유지·보수를 미뤄 시설 하나가 한 단계 낡는다(30%) */
     if(t.cash<-3000&&R()<.3){ try{ facNeglect(t); }catch(e){} }
     t.pop=clamp(1+(t.pop-1)*.85+(wp-.5)*.5+(mkt-2000)/45000+(ps.champ===t.id?.06:0)+(G.mgr[t.id]&&G.mgr[t.id].fame>=70?.03:0)+localStarPop(t.id),.7,1.45);
-    fins[t.id]={att,inc,exp,net,cash:t.cash,cash0,ear,tax,support,supCap,supCut:cut0,selfC:fins_self[t.id]||0,div,sweep,back:t._back||0,capital,...(()=>{ const CF=champFundAll().find(F=>(F.tid??G.user)===t.id&&F.y===y); return CF?{champF:{amt:CF.amt||0,open:!CF.used&&!CF.done,half:CF.assessed??Math.round((CF.amt||0)/2)}}:{}; })(),...(cutN?{cutN:{amt:cutN.amt,raw:cutN.raw,self:cutN.self,th:cutN.th,basis:cutN.basis}}:{}),...ownerBasis}; delete t._back;
+    fins[t.id]={att,inc,exp,net,cash:t.cash,cash0,ear,...(supB>0?{supB}:{}),tax,support,supCap,supCut:cut0,selfC:fins_self[t.id]||0,div,sweep,back:t._back||0,capital,...(()=>{ const CF=champFundAll().find(F=>(F.tid??G.user)===t.id&&F.y===y); return CF?{champF:{amt:CF.amt||0,open:!CF.used&&!CF.done,half:CF.assessed??Math.round((CF.amt||0)/2)}}:{}; })(),...(cutN?{cutN:{amt:cutN.amt,raw:cutN.raw,self:cutN.self,th:cutN.th,basis:cutN.basis}}:{}),...ownerBasis}; delete t._back;
   }
   if(G.hoL)for(const k of Object.keys(G.hoL))if(+k.split(':')[0]<=y)delete G.hoL[k];
   const u=team(G.user),lateGM=gmJoinedAfterSeason(G.user,y); const uo=order.find(x=>x.tid===G.user); const wp=uo.w/Math.max(1,uo.w+uo.l);
@@ -19798,7 +19800,7 @@ function updateModes(){ const rs=G.teams.map(t=>({id:t.id,r:teamRating(t.id)})).
     const rk=(i+1)*10/G.teams.length; aiPlanSet(t,aiPlanChoose({rk,rkL:rk,age:28,cash:t.cash||0,owner:t.owner,tr:gmTrait(t.id),mid:false},null,0,true),'',true); }); }
 /* AI 운영 방향: win 우승 도전(연봉을 상한 근처까지 실제 전력으로), next 내년 도전(25~30세 주전급·유망주), rebuild 리빌딩(유망주, 비싼 베테랑 정리). mode(contend/rebuild)를 잘게 나눈 것 */
 function stanceOf(t){ return t.mode==='rebuild'?'rebuild':t.stance||'win'; }
-function supportCap(t){ return t.indie?0:Math.max(0,Math.round(16000*ecoIdx(sponSeason())*ownershipSupportPct(t,sponSeason())/100*(.5+t.trust/100)*(1+((austOn(t)||{}).d||0)))-(t.supCut&&t.supCut.y===sponSeason()?t.supCut.amt:0)-(t.ownCut&&t.ownCut.y===sponSeason()?t.ownCut.amt:0))+(t.grant&&t.grant.y===sponSeason()?t.grant.amt:0); } /* 지원금은 그 시즌 몫(결산 뒤 겨울에 받으면 다음 시즌) */ /* 쌓인 현금이 많으면 그만큼 지원 한도가 줄어든다(supCut) */
+function supportCap(t){ return t.indie?0:Math.max(0,Math.round(16000*ecoIdx(sponSeason())*ownershipSupportPct(t,sponSeason())/100*(.5+t.trust/100)*(1+((austOn(t)||{}).d||0)))-(t.supCut&&t.supCut.y===sponSeason()?t.supCut.amt:0)-(t.ownCut&&t.ownCut.y===sponSeason()?t.ownCut.amt:0))+(t.grant&&t.grant.y===sponSeason()?t.grant.amt:0)+(t.supBoost&&t.supBoost.y===sponSeason()?t.supBoost.amt:0); } /* 재정 성과 증액(supBoost, 19_budget): 신뢰와 무관하게 지난 결산 흑자만큼 */ /* 지원금은 그 시즌 몫(결산 뒤 겨울에 받으면 다음 시즌) */ /* 쌓인 현금이 많으면 그만큼 지원 한도가 줄어든다(supCut) */
 /* 상한 초과 제재(2025년 개정 규정): 1회 초과분 30%, 2회 연속 50%, 3회 연속 100% + 다음 해 1라운드 지명권 9단계 하락 */
 /* 경쟁균형세(KBO 2025-09 개정, 2026~): 초과분 1회 30%·2회 연속 50%·3회 연속 100% + 3회 연속이면 다음 해 1라운드 지명 9단계 하락.
    AI 구단의 상한 감각: 지난해 넘은 구단은 2회 연속을 피하려고 더 아낀다(실제로 초과 다음 해 FA 영입을 포기한 사례가 있다). 가끔 한 구단은 세금을 감수하고 우승에 올인한다 */
@@ -20992,6 +20994,11 @@ function finYearEnd(){ const y=(G.last&&G.last.y>=G.year)?G.year+1:G.year; if(y=
 /* 이미 현금에 반영한 인수 출자는 영업 흑자·지원 필요액과 구분한다. 결산과 예산 전망이 같은 회수 식을 쓴다. */
 function financeCapitalYear(tid,y){ return sum(((G.ownership||{}).capital||[]).filter(x=>x.tid===tid&&(x.fy??x.y)===y).map(x=>x.amount||0)); }
 function financeReserveLimit(tid,y,ear=0){const base=Math.round(RES_CAP*ecoIdx(y));return {base,ear,total:base+ear};}
+/* 재정 성과 증액(구단주 11-23: 재정적으로 플러스를 많이 내면 모기업이 지원을 더 해 줘야 단장이 구장을 키우고 마케팅을 한다. 신뢰는 성적으로 오르니 기준이 아니다).
+   결산 영업 흑자(포스팅 수입 포함, 모기업 지원·부채 정리·자본금 제외)의 30%를 다음 시즌 모기업 지원 한도에 더한다. 상한 40억(경제 지수). 신뢰 배수와 무관.
+   현금을 쌓아 두면 기존 지원 축소(finSupCutCalc)가 그대로 걸려, 번 돈을 다시 쓰는 쪽이 유리하다. 독립구단은 수입이 곧 쓸 돈이라 해당 없음. 우리·AI 같은 규칙, 난수 없음, 세계 만들기 중 없음 */
+const SUPB_K=.3, SUPB_CAP=4000;
+function supBoostCalc(t,y,inc,exp,capital,support){ if(t.indie||WORLD_BUILD>0)return 0; const op=sum(inc.map(x=>x[1]))-sum(exp.map(x=>x[1]))-(capital||0)-(support||0)+(t.id!==G.user?(t.postIn||0):0); /* AI 포스팅 수입은 바로 현금으로 들어가 장부에 없다: 따로 더한다 */ return Math.round(Math.min(SUPB_CAP*ecoIdx(y+1),Math.max(0,op)*SUPB_K)); }
 function financeCashReturns(tid,y,cash,net,o={}){ const t=team(tid),capital=o.capital||0,rate=(t.indie?.5:(o.owner||t.owner)==='profit'?.6:(o.owner||t.owner)==='pr'?.5:.4)+(tid===ME()&&HARD()?.1:tid===ME()&&SOFT()?-.05:0),operating=net-capital-(o.relief||0),available=cash+net-capital;
   const back=operating>0?Math.min(Math.round(operating*rate),Math.max(0,Math.round(available))):0,after=available-back,EI=ecoIdx(y);
   const div=t.indie?Math.round(Math.max(0,after-Math.round(INDIE_DIV_T*EI))*INDIE_DIV_R):0,sweep=t.indie?0:Math.round(Math.max(0,after-financeReserveLimit(tid,y,o.ear||0).total)*RES_RATE);
@@ -24983,7 +24990,7 @@ function ovsDaily(){try{postFix();}catch(e){}try{ ovsBackSweep(); }catch(e){} if
     if(!best){ postCapBack(p,x); x.res=offs.length?'선수 거절':'무산'; if(!x.rt){ p.postRetry=G.year+1; p.postRetryT=x.tid; } /* 해외 활성화 5: 처음 무산된 선수는 이듬해 다시 요청한다(재도전도 무산되면 끝) */ p.mor=clamp((p.mor??60)-(offs.length?2:5),0,100); p.mlb=clamp(p.mlb-15,0,100); wire('해외',`${p.name} 포스팅 ${offs.length?'선수가 제안 거절':'무산'}, ${tshort(x.tid)} 잔류`,{tid:x.tid,ref:p.id}); if(x.tid===G.user)mail('운영팀',`${p.name} 포스팅 ${offs.length?'결과: 선수가 제안을 모두 거절':'무산'}`,`${why}\n\n받은 제안:\n${offTxt}\n\n선수는 우리 구단에 남습니다. 기분이 ${offs.length?'조금':'꽤'} 상했습니다.`,{kind:'해외',ref:p.id}); continue; }
     const lg=best.lg, yrs=best.yrs, amt=best.amt; const fee=usd(postFee(amt*yrs)); x.res=lg; x.club=best.club;
     if(x.tid===G.user&&!G.unemp)mail('운영팀',`${p.name} 포스팅 결과: ${lg} ${best.club} 선택`,`받은 제안:\n${offTxt}\n\n${p.name}은(는) ${best.club}(${lg})의 ${yrs}년 연 ${usdKw(amt)} 제안을 골랐습니다${lg==='MLB'&&want>=50?'(메이저리그 의지가 강해 금액보다 리그를 먼저 봤습니다)':''}. 구단은 포스팅 비용 ${money(fee)}을 받습니다.`,{kind:'해외',ref:p.id});
-    if(x.tid===G.user&&!G.unemp){ G.ovsIncome=(G.ovsIncome||0)+fee; G.spend.postIn=(G.spend.postIn||0)+fee; note('재정',`${p.name} 포스팅 비용 ${money(fee)}은 이번 결산 때 '포스팅 수입'으로 들어옵니다(지금 현금에는 바로 더해지지 않음). 재정 > 예산에서 확인할 수 있습니다.`,p.id); } /* 카페 문의: 안내가 없어 안 들어온 줄 앎 */ else team(x.tid).cash+=fee; /* 우리 구단 포스팅 수입은 그 시즌 결산(재정 화면 '포스팅 수입' 줄)으로 들어간다 */
+    if(x.tid===G.user&&!G.unemp){ G.ovsIncome=(G.ovsIncome||0)+fee; G.spend.postIn=(G.spend.postIn||0)+fee; note('재정',`${p.name} 포스팅 비용 ${money(fee)}은 이번 결산 때 '포스팅 수입'으로 들어옵니다(지금 현금에는 바로 더해지지 않음). 재정 > 예산에서 확인할 수 있습니다.`,p.id); } /* 카페 문의: 안내가 없어 안 들어온 줄 앎 */ else { const T=team(x.tid); T.cash+=fee; if(!(WORLD_BUILD>0))T.postIn=(T.postIn||0)+fee; } /* AI 포스팅 수입도 재정 성과 증액 기준(19_budget supBoostCalc) */ /* 우리 구단 포스팅 수입은 그 시즌 결산(재정 화면 '포스팅 수입' 줄)으로 들어간다 */
     ovsLeave(p,lg,best.club,yrs,amt,'포스팅',fee); } }
 /* 나이별 해외 계약(카페 11-09c: 38세가 MLB 4년 3천만 달러). 실제 사례 기준: 20대 중반 최대 6년, 29세 4년, 31세 2년, 33~34세 1년(스플릿 포함), 35세 1년. 37세 넘어 국내에서 해외로 간 사례는 없다.
    y: 최대 연수, f: MLB 연봉 배율, m·n: MLB·NPB 응찰 확률 배율 */
@@ -47018,6 +47025,7 @@ function finSummary(f){ if(!f||f.cash0==null)return ''; const L=[], sup=f.suppor
   if(f.back>0)L.push(`흑자 조정 ${money(f.back)}(흑자가 난 만큼 모기업 광고·후원을 덜 집행)`);
   const C=f.cutN; if(C&&C.amt>0)L.push(`다음 시즌 지원 한도 ${money(C.amt)} 축소: 보유 현금${f.ear>0?'(우승 특별 자금 제외)':''} ${money(C.basis)}이 기준 ${money(C.th)}을 넘었습니다${C.self>0?`. 올해 구단 현금으로 적자를 메운 ${money(C.self)}만큼 덜 줄였습니다`:''}`);
   else if(C&&C.raw>0)L.push(`올해 구단 현금으로 적자를 메워 다음 시즌 지원 한도는 줄이지 않습니다`);
+  if(f.supB>0)L.push(`재정 성과: 영업 흑자의 30%인 ${money(f.supB)}만큼 다음 시즌 모기업 지원 한도 증액`);
   const F=f.champF; if(F&&F.amt>0)L.push(`우승 포상 FA 특별 자금 ${money(F.amt)}${F.open?`(이번 겨울 외부 FA를 영입하지 않으면 2월 1일에 절반 ${money(F.half)} 반환)`:'(FA 영입에 사용)'}`);
   return `<p class="fin-sum">보유 현금 ${money(f.cash0)} → <b>${money(f.cash)}</b></p>${L.length?`<ul class="fin-why small">${L.map(x=>`<li>${x}</li>`).join('')}</ul>`:''}`; }
 function finTable(f){
