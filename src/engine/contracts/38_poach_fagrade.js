@@ -1,5 +1,5 @@
 /* ===== 다른 구단 코치 빼 오기 ===== */
-const PROMO={fp:'pc',fb:'bc',fm:'hc',pc:'hc',bc:'hc',cc:'hc',rc:'hc',dc:'hc',bp:'pc',ab:'bc',fd:'dc',fc:'cc',r1:'rc',rs:'fp',rb:'fb'};
+const PROMO={fp:'pc',fb:'bc',fm:'hc',pc:'hc',bc:'hc',cc:'hc',rc:'hc',dc:'hc',bp:'pc',ab:'bc',fd:'dc',fc:'cc',r1:'rc',rs:'fp',rb:'fb',ap:'pc',ic:'dc',oc:'dc',fh:'fm',fr:'r1',fn:'cn',rd:'fd'};
 function poachOff(){ return staffMoveOpen(); } /* 계약 정리 기간(89d_coach_rules): 포스트시즌이 끝난 날~12월 31일. 예전에는 1~3월 시즌 준비 기간도 열려 있었다 */
 /* 코치 빼 오기 한도(공략 방지): 비시즌(sponSeason 단위)마다 구단당 성공 2건, 계약 정리 기간(poachOff) 밖에서는 못 한다. 우리·AI 같은 한도 */
 const POACH_MAX=2;
