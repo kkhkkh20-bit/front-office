@@ -213,7 +213,7 @@ function rosterTable(groups,pit,tail){
       default:if(k.startsWith('t_')){ const v=rTool(rp,k.slice(2)); return `<td>${v==null?'-':rchipG(v,rp.exact)}</td>`; } return `<td>${rfmt(k,rstat(p,k),p)}${fut&&k===(pit?'era':'ops')?' <i class="f">F</i>':''}</td>`; } };
     return `<tr class="click${fut?' fut':''}" data-rowtap tabindex="0" role="button" data-a="player" data-v="${p.id}"><td class="rta-l rtc-name"><span class="pn">${avImg(p)}<span>${p.team!=null?`<i class="jn">${jno(p)}</i>`:''}${esc(p.name)} ${tags}<small class="rname-pos">${esc(pos||posLabel(p))}</small></span></span></td>${keys.map(td).join('')}</tr>`; };
   const n=keys.length+1; const tr2=tail?`<tr class="r2tr"><td colspan="${n}">${tail}</td></tr>`:'';
-  const cfg=`<div class="row between rcp-bar">${UI._own?rviewBar(pit):'<span></span>'}<button class="tc-i${UI.rcolOpen?' on':''}" data-a="rcolCfg">열 설정</button></div>${UI.rcolOpen?rcolPanel(pit):''}`;
+  const cfg=`<div class="row between rcp-bar">${UI._own?rviewBar(pit):'<span></span>'}<span class="row" style="gap:6px"><button class="tc-i" data-a="rcolDL" title="지금 보이는 열과 순서, 정렬과 필터 그대로 CSV로 내려받습니다. 엑셀에서 바로 열립니다.">CSV 내보내기</button><button class="tc-i${UI.rcolOpen?' on':''}" data-a="rcolCfg">열 설정</button></span></div>${UI.rcolOpen?rcolPanel(pit):''}`;
   if(!sk){ return cfg+`<div class="tw"><table class="sqt rt"><thead>${head}</thead><tbody>${groups.filter(g=>g[1].length).map(([g,arr,posf])=>`<tr class="grp"><td colspan="${n}">${g} · ${arr.length}명</td></tr>`+arr.map(p=>row(p,posf?posf(p):null)).join('')).join('')}${tr2}</tbody></table></div>`; }
   const allR=[]; for(const [g,arr,posf] of groups)for(const p of arr)allR.push({p,g,pos:posf?posf(p):null});
   const rpC=new Map(); const rpv=p=>{ if(!rpC.has(p.id))rpC.set(p.id,scoutReport(p)); return rpC.get(p.id); };
@@ -223,6 +223,13 @@ function rosterTable(groups,pit,tail){
   return cfg+`<div class="row between"><span class="small muted">${allR.length}명 · ${sk.k==='name'?'선수':lab(sk.k)} 기준 정렬</span><button class="tc-i" data-a="rsort" data-v="">기본 배치로</button></div>
     <div class="tw"><table class="sqt rt"><thead>${head}</thead><tbody>${allR.map(x=>row(x.p,x.pos,x.g.split(' ')[0])).join('')}${tr2}</tbody></table></div>`;
 }
+/* 표 내보내기(개선 기획 P1-1): 화면에 보이는 열·순서·정렬·필터를 그대로 CSV로 만든다.
+   값을 다시 계산하지 않고 그려진 표를 읽으므로 화면과 어긋나지 않는다. 난수·저장 구조와 무관하다 */
+function csvCell(t){ const s=String(t==null?'':t).replace(/\s+/g,' ').trim(); return /[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s; }
+function rosterCsvText(){ try{ const t=document.querySelector('.tw table.rt'); if(!t)return '';
+  const rows=[...t.querySelectorAll('tr')].filter(tr=>!tr.classList.contains('grp')&&!tr.classList.contains('r2tr')&&tr.children.length>1);
+  return rows.map(tr=>{ const pid=+tr.dataset.v, p=pid&&G&&G.players?G.players[pid]:null;
+    return [...tr.children].map((td,i)=>csvCell(i===0&&p?p.name:td.textContent)).join(','); }).join('\r\n'); }catch(e){ return ''; } }
 function posDiag(seg){
   const all=G.teams.map(t=>({t:t.id,d:depth(t.id)}));
   const rankOf=f=>{ const vs=all.map(x=>({t:x.t,v:f(x.d)})).sort((a,b)=>b.v-a.v); return vs.findIndex(x=>x.t===G.user)+1; };
