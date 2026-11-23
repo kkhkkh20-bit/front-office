@@ -63,3 +63,10 @@ jobs:
           node tools/check-cosmetic-protection-1121.cjs
       - name: Existing UI navigation and rendering
         run: node tools/check-ui.js
+      - name: Regressions for removed search and native controls
+        run: |
+          node tools/check-design-system.cjs
+          node tools/check-mobile-workspace.cjs
+          node tools/check-personal-network-ui.cjs
+          node tools/check-career-review.cjs
+          ONLY='코치 채용 성능' node tools/check-logic.js

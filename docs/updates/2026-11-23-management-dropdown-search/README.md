@@ -31,3 +31,8 @@
 최종 main379 결합: 엔진은 main5a84c9fe와 byte 동일(SHA256 be07463e37cf5723e75b2f59b917229c67b838d66da0b9da7986e0fd4331e36d). 결합 후 상태16조건·필터/통합검색40조건·개별 이름 검색 제거를 다시 확인했다. 비교 측정: PC 정원57→32px, 표 시작315→250px, 행53→37px. 휴대폰 정원40→32px, 행44→42px이며 필터를 상시 표시해 표 시작은302→359px이다. 전체 페이지 가로 넘침은 없다.
 
 통합검색 입력 추가 회귀: native 타이핑 전 redraw와 실제 input 이벤트 중 redraw를 PC/휴대폰에서 수정 전4실패로 재현했다. 현재 화면·게임·검색 세대가 같을 때만 입력값/초점/선택 범위를 보존한다. 슬롯 전환 후 옛 input 이벤트는 새 검색을 열 수 없다. 검색10조건이 통과했고 기존 단장 입력16개를 다시 확인한다. UI만 수정하며 기존 gpFocus 처리와 분리한다. 전용 workflow는 같은 PR의 낡은 실행만 취소하며 최신 실행의 검사를 줄이지 않는다.
+# CI follow-up, 2026-11-23
+
+PR #390 at 892f631c failed its dedicated job on 390px second-draft name typography. Its common browser checks also exposed roster title alignment and 568x320 panel overflow; obsolete tests still targeted removed name inputs and filter buttons. The fixes retain the existing font, overflow, pagination, ordering, touch-guard and RNG assertions: names use the 16px design step, roster cells align at 12px, status text stays at least 12px, and low landscape filters share one swipe row. Native select tests replace only the removed controls. The coach-list test retains its original scenario name/seed and verifies stale name queries cannot hide candidates.
+
+Main c9af4995 was normally merged. Engine sources match main exactly and the compiled engine SHA-256 is 824b8dcf4fdc1891207ade85229653f4afbef357402afa0c8dd6fdeb15ec2847. Main already corrected the #957 fixture; its unchanged assertion now passes. Current local receipts are in /workspace/work/pr390-ci-fixes-1123/. New-head GitHub CI and production deployment must be verified separately; earlier CI failures are not passes.
