@@ -21,16 +21,21 @@ function cmRivals(c){ if(!c)return []; const m=dobj(G.day).m, off=m>=11||m<=2, o
    같은 코치를 여러 구단이 원하면 코치가 고른다: 구단별 선호 점수(cmScore: 연봉·구단 위상·야망·충성도·보직)에 그 달·그 코치·그 구단으로 고정된 편차(표준편차 CM_CONTEST_SD)를 더해 가장 높은 구단.
    우리가 제안할 때는 그 코치를 실제로 데려갈 수 있는 구단(cmRivals: 화면의 '노리는 구단'과 같은 목록)이 경쟁자가 되고, 매달 AI 영입도 같은 함수로 승자를 정한다. 주 난수는 쓰지 않는다 */
 const CM_CONTEST_SD=6;
-function cmContest(c,tids){ const key=G.year*100+dobj(G.day).m; const rows=tids.map(tid=>{ const v=cmScore(c,tid,c.sal,c.role,false); return {tid,v,s:v+withRng(rngHash('cmContest',c.id,key,tid),()=>N(0,CM_CONTEST_SD))}; }); const w=rows.slice().sort((a,b)=>b.s-a.s||a.tid-b.tid)[0]; return {win:w?w.tid:null,rows}; }
+/* 연봉 얹기(카페 11-23 일고회장: 하위권 구단은 위상에 밀려 코치를 못 데려온다, 연봉으로 붙을 수 없다). 어느 구단이든 후보 요구 연봉에 0·10·20·30%를 얹어 제안할 수 있다(같은 규칙).
+   AI 구단은 요구 연봉 그대로 제안한다(정책). 경쟁 점수는 각 구단이 실제로 제시한 연봉으로 본다(stScore: 요구 대비 10% = 12점, 위상 10점 차이 ≈ 6점) */
+const CM_PREM=[0,.1,.2,.3];
+const cmPremSal=(c,prem)=>round5((c.sal||0)*(1+(CM_PREM.includes(prem)?prem:0)));
+function cmContest(c,tids,offer){ const key=G.year*100+dobj(G.day).m; const rows=tids.map(tid=>{ const v=cmScore(c,tid,offer&&offer[tid]!=null?offer[tid]:c.sal,c.role,false); return {tid,v,s:v+withRng(rngHash('cmContest',c.id,key,tid),()=>N(0,CM_CONTEST_SD))}; }); const w=rows.slice().sort((a,b)=>b.s-a.s||a.tid-b.tid)[0]; return {win:w?w.tid:null,rows}; }
 /* AI 구단이 시장 코치와 계약한다(월간 영입·경쟁 승리 공통 절차) */
 function cmAiTake(tid,c,cur){ const C=G.coach[tid]; G.cmarket=G.cmarket.filter(x=>x!==c); if(cur)coachRelease(tid,cur); /* 계약 중인 코치를 바꾸면 AI도 잔여 연봉 절반을 정산한다(검수 11-09zv #11) */
   c.clan=null; delete c.res; delete c.folM; delete c.gmFol; staffCt(c,Math.min(ri(1,3),coachMaxYrs(c)),ctStartS()); C[c.role]=c; /* 우리 영입(hireCoach)과 같은 합류 시즌 규칙: 정규시즌이 끝난 뒤 계약은 다음 시즌 합류 */ staffHistory('coach',c,'영입',tid,`${c.yrs}년 · 연 ${money(c.sal)}`); stAttr(c); c.loy=20; if(typeof schStaffJoined==='function')schStaffJoined(c,tid); try{ if(c.ob)obTaken(c.ob,c); }catch(e){}
   return `${tshort(tid)}, ${CROLE[c.role].l}(으)로 ${c.name} 영입${c.star?' (스타 코치)':''}`; }
 /* 우리 제안이 경쟁에서 졌는가: 졌으면 그 코치는 이긴 구단과 계약하고, 누구에게 왜 졌는지 돌려준다(빈 문자열이면 우리가 데려온다) */
-function cmUserContest(c){ if(!c||G.unemp||!G.coach)return ''; if(c.gmFol&&c.gmFol.k==='me')return ''; /* 우리 단장을 따라오기로 한 동반 합류 후보(89b_staff_loyalty)는 이미 우리를 골랐다: 경쟁 없이 안내된 조건 그대로([검수 11-18 #515]) */ let riv=[]; try{ riv=cmRivals(c); }catch(e){ riv=[]; } if(!riv.length)return ''; const r=cmContest(c,[G.user,...riv.map(x=>x.tid)]); if(r.win===G.user||r.win==null)return '';
+function cmUserContest(c,prem){ if(!c||G.unemp||!G.coach)return ''; prem=CM_PREM.includes(prem)?prem:0; const mySal=cmPremSal(c,prem); if(c.gmFol&&c.gmFol.k==='me')return ''; /* 우리 단장을 따라오기로 한 동반 합류 후보(89b_staff_loyalty)는 이미 우리를 골랐다: 경쟁 없이 안내된 조건 그대로([검수 11-18 #515]) */ let riv=[]; try{ riv=cmRivals(c); }catch(e){ riv=[]; } if(!riv.length)return ''; const tids=[G.user,...riv.map(x=>x.tid)], r=cmContest(c,tids,{[G.user]:mySal}); if(r.win===G.user||r.win==null)return '';
   const w=r.win, me=r.rows.find(x=>x.tid===G.user), ot=r.rows.find(x=>x.tid===w); const pm=clubPrestige(G.user), po=clubPrestige(w); const why=po>pm?`구단 위상을 더 높게 봤습니다(${tshort(w)} ${po} · 우리 ${pm})`:ot.v>me.v?'그 구단의 조건과 자리를 더 좋게 봤습니다':'조건은 비슷했지만 그 구단을 골랐습니다';
   const cur=G.coach[w][c.role]; withRng(rngHash('cmTake',c.id,G.year*100+dobj(G.day).m,w),()=>cmAiTake(w,c,cur)); (G.cmLost=G.cmLost||[]).push({d:G.day,id:c.id,name:c.name,role:c.role,tid:w}); if(G.cmLost.length>20)G.cmLost.shift();
-  const msg=`${c.name} 코치는 같은 날 제안한 ${tname(w)}을(를) 골랐습니다. ${why}. 같은 연봉(연 ${money(c.sal)}) 조건에서 코치가 본 선호 점수는 ${tshort(w)} ${Math.round(ot.s)} · 우리 ${Math.round(me.s)}였습니다.`; addLog(msg); try{ wire('코치',`${tshort(w)}, ${CROLE[c.role].l}(으)로 ${c.name} 영입 · ${tshort(G.user)}과(와) 경쟁`,{tid:w}); }catch(e){} return msg; }
+  const need=CM_PREM.find(x=>x>prem&&cmContest(c,tids,{[G.user]:cmPremSal(c,x)}).win===G.user); /* 같은 달 고정 편차라 미리 계산 가능: 얼마를 얹었으면 이겼는지 */
+  const msg=`${c.name} 코치는 같은 날 제안한 ${tname(w)}을(를) 골랐습니다. ${why}. 우리 제안 연 ${money(mySal)}${prem?`(요구 연봉 +${Math.round(prem*100)}%)`:''} · ${tshort(w)} 연 ${money(c.sal)} 조건에서 코치가 본 선호 점수는 ${tshort(w)} ${Math.round(ot.s)} · 우리 ${Math.round(me.s)}였습니다.${need!=null?` 연봉을 ${Math.round(need*100)}% 얹었다면 우리를 골랐을 것입니다.`:prem<.3?' 연봉을 30%까지 얹어도 이기기 어려웠습니다.':''}`; addLog(msg); try{ wire('코치',`${tshort(w)}, ${CROLE[c.role].l}(으)로 ${c.name} 영입 · ${tshort(G.user)}과(와) 경쟁`,{tid:w}); }catch(e){} return msg; }
 /* 매달 1일: AI 구단 코치 영입. 비시즌에 활발하고, 리그 전체에서 한 달에 스타급(지도+육성 128 이상)은 두 명까지만 */
 function cmAiMonthly(){ if(!G.coach||!G.cmarket)return []; const m=dobj(G.day).m, off=m>=11||m<=2; const moved=[]; let top=0;
   try{ coachVacRound('코치진 공백 보강'); }catch(e){} /* 빈자리부터: AI와 (맡겼으면) 우리 구단이 같은 규칙으로(89c_coach_vacancy) */
