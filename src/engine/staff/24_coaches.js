@@ -9,7 +9,7 @@ const staffRetNow=c=>(c.age||0)>=STAFF_RET_AGE&&(c.yrs<=0||(c.age||0)>=STAFF_RET
 const CROLE={hc:{l:'수석코치',g:1,d:'감독 보좌 · 선수단 분위기'},pc:{l:'투수코치',g:1,d:'투수 경기력·성장(선발 중심)'},bp:{l:'불펜코치',g:1,d:'구원 투수 경기력·성장'},bc:{l:'타격코치',g:1,d:'타자 경기력·성장'},ab:{l:'보조 타격코치',g:1,d:'타자 경기력·성장 보조'},cc:{l:'배터리코치',g:1,d:'포수 수비 성장·볼 배합·투수 제구'},rc:{l:'작전·3루 주루코치',g:1,d:'주루 성장·도루·추가 진루 판단'},r1:{l:'1루 주루코치',g:1,d:'주루 판단 보조·도루 스타트'},dc:{l:'수비코치',g:1,d:'내외야 수비'},cn:{l:'컨디셔닝코치',g:1,d:'체력 관리 · 부상 예방'},tc:{l:'퀄리티컨트롤코치',g:1,d:'데이터로 경기 준비 · 1군 경기력 보조'},
   fm:{l:'2군 감독',g:2,d:'2군 선수 전체 성장'},fp:{l:'2군 투수코치',g:2,d:'2군 투수 성장'},fb:{l:'2군 타격코치',g:2,d:'2군 타자 성장'},fd:{l:'2군 수비·주루코치',g:2,d:'2군 야수 수비·주루 성장'},fc:{l:'2군 배터리코치',g:2,d:'2군 포수 성장'},rs:{l:'잔류군 투수코치',g:2,d:'잔류군(3군) 투수 성장'},rb:{l:'잔류군 타격코치',g:2,d:'잔류군(3군) 타자 성장'},rh:{l:'재활군 코치',g:2,d:'부상 선수 재활 · 부상 예방 보조'}};
 Object.assign(CROLE,{ap:{l:'보조 투수코치',g:1,d:'선발·불펜 투구폼 교정과 개별 구종 지도'},ic:{l:'내야 수비코치',g:1,d:'내야수 수비 성장·경기 수비 준비'},oc:{l:'외야 수비코치',g:1,d:'외야수 수비 성장·경기 수비 준비'},fh:{l:'2군 수석코치',g:2,d:'2군 선수 지도 전달·육성 지원'},fr:{l:'2군 주루코치',g:2,d:'2군 주루 성장·번트 작전 지도'},fn:{l:'2군 컨디셔닝코치',g:2,d:'2군 체력 성장·부상 예방'},rd:{l:'잔류군 수비코치',g:2,d:'잔류군 야수의 수비 기초 지도'}});
-const CKEYS=Object.keys(CROLE), COACH_EXTRA_ROLES=['ap','ic','oc','fh','fr','fn','rd'];
+const CKEYS=Object.keys(CROLE), COACH_EXTRA_ROLES=['ap','ic','oc','fh','fr','fn','rd'], CBASE=CKEYS.filter(k=>!COACH_EXTRA_ROLES.includes(k));
 const CCAR=['프랜차이즈 스타 출신','국가대표 코치 경력','미국 마이너리그 연수','일본 코치 연수','전력분석원 출신','2군에서 오래 지도','우승 코치진 출신','무명 선수 출신 지도자'];
 /* 코치 세부 능력(20~80): 자리마다 보는 능력이 다르다. 지도력(sk)·육성력(dv)은 맡은 자리의 세부 능력에서 나온다.
    훈련 집중 항목은 분야 지도60%·연령별 육성25%·소통10%·지도 전달5%로 계산한다. 소통은 수석코치일 때 선수단 기분에, 데이터 분석은 지도력에 조금 들어간다 */
@@ -64,20 +64,29 @@ function coachFill(){ if(!G.coach)return 0; let n=0;
   return n; }
 /* 새 게임 코치진: 우리도 AI처럼26자리를 모두 채워 시작한다(구단주 승인 11-17, 검수 11-17 §5).
    전에는 우리 구단만 자리마다 35% 확률로 비어 시작했다. AI에도 같은 규칙을 넣어 재 보니(리그 4개·auto/proR) 승률은 비슷했지만, 'KBO 편제로 모든 구단이 채워진다'(피드백 11-08c)와 맞지 않아 둘 다 없앴다 */
+/* 확장 보직·추가 후보는 기존 세계의 난수 순서와 분리한다. 같은 씨앗의 번호가 이미 있으면 결정적으로 다시 뽑는다. */
+function coachDepthIds(){ return new Set(Object.values(G.coach||{}).flatMap(C=>Object.values(C||{})).concat(G.cmarket||[],G.coachX||[],Object.values(G.orgT||{}).flatMap(o=>o?.coachX||[]),Object.values(G.mgr||{}).flatMap(m=>m?.clan||[]),(G.mmarket||[]).flatMap(m=>m?.clan||[])).filter(Boolean).map(c=>c.id)); }
+function coachDepthMake(role,tag,used,candidate){ const names=_nmSet,day=_nmDay; try{ /* 이름 중복 검사 캐시도 따로 둔다. 추가 이름 때문에 뒤의 기존 인물 생성이 재추첨하면 안 된다. */
+    _nmSet=names?new Set(names):null;for(let i=0;i<100;i++){const c=withRng(rngHash('coach-depth-extra',G.year,G.day,tag,i),()=>candidate?mkCandCoach(role):mkCoach(role));if(!used.has(c.id)){used.add(c.id);return c;}}throw Error('추가 코치 고유 번호 생성 실패');
+  }finally{_nmSet=names;_nmDay=day;} }
 function coachInit(){ G.coach=G.coach||{}; G.cmarket=G.cmarket||[];
   for(const t of G.teams){ if(G.coach[t.id])continue; const C={}; const m=G.mgr[t.id]; const clan=m&&t.id!==ME()?(m.clan||(m.clan=mkClan(m))):[];
-    for(const k of CKEYS){ const cl=clan.find(c=>c.role===k); C[k]=cl||mkCoach(k); C[k].yrs=ri(1,3); }
-    if(t.id===G.user){ for(const k of CKEYS)R(); } /* 예전 빈자리 추첨(35%) 자리: 본 난수 순서를 그대로 두려고 한 번씩 뽑기만 한다(시작 세계·시드 고정 점검이 같게) */
+    for(const k of CBASE){ const cl=clan.find(c=>c.role===k); C[k]=cl||mkCoach(k); C[k].yrs=ri(1,3); }
+    if(t.id===G.user){ for(const k of CBASE)R(); } /* 기존19자리의 빈자리 추첨 난수 자리를 지킨다. */
     G.coach[t.id]=C; }
   for(const k in G.mgr){ const m=G.mgr[k]; if(m&&!m.interim&&!m.clan)m.clan=mkClan(m); }
   (G.mmarket||[]).forEach(m=>{ if(!m.clan)m.clan=mkClan(m); });
-  if(!G.cmarket.length)refreshCoachMarket(); G.coachDepthV=1; }
+  if(!G.cmarket.length)refreshCoachMarket();
+  const used=coachDepthIds(); for(const t of G.teams){const C=G.coach[t.id],m=G.mgr[t.id];if(!C)continue;for(const k of COACH_EXTRA_ROLES){if(C[k]!==undefined)continue;const tag='seat:'+t.id+':'+k+':'+(C.hc?.id||m?.id||'none'),cl=m&&t.id!==ME()?(m.clan||[]).find(c=>c.role===k):null;const c=cl||coachDepthMake(k,tag,used,false);c.yrs=withRng(rngHash('coach-depth-contract',G.year,tag,c.id),()=>ri(1,3));C[k]=c;}}
+  G.coachDepthV=1; }
 /* 코치 후보: 자리마다 4~5명. 스타 코치(드묾·비쌈), 베테랑, 보통, 젊은 지도자(싸지만 낮음)가 섞인다 */
 function mkCandCoach(k){ const x=R(); const c=x<.1?mkCoach(k,{boost:ri(9,15)}):x<.32?mkCoach(k,{boost:ri(3,7)}):x<.78?mkCoach(k):mkCoach(k,{boost:-ri(2,6)});
   if(x>=.78){ const o=obYoungCoach(k); if(o)return o; /* 자리를 찾는 은퇴 선수가 있으면 그 사람이 젊은 지도자로 */ c.age=ri(33,41); c.car=pick(['은퇴 2년 차 젊은 지도자','전력분석원 출신','2군 코치 경력 3년','해외 코치 연수 막 마침']); c.sal=round5(Math.max(40,c.sal*.7)); }
   if(x<.1){ c.car=pick(['우승 코치진 출신','국가대표 코치 경력','레전드 선수 출신','타 구단 수석코치 출신']); c.star=true; } return c; }
-function refreshCoachMarket(){ const L=[]; for(const k of CKEYS){ const n=ri(4,6); /* 분야별로 비교할 수 있게 후보층을 넓힌다. */ for(let i=0;i<n;i++)L.push(mkCandCoach(k)); } const res=(G.cmarket||[]).filter(c=>c.res!=null||loyWait(c)); /* 우선권은 구단에 남고, 감독·단장을 기다리는 사람도 재생성 때 유지한다(검수 #516~517) */
-  let obc=[]; try{ obc=G.ob?obCands('coach').filter(o=>!res.some(c=>c.ob===o.id)).map(obCoach):[]; }catch(e){} G.cmarket=[...res,...obc,...L]; }
+function refreshCoachMarket(){ const L=[]; for(const k of CBASE){ const n=ri(2,4); /* 기존19분야·기본 후보는 예전과 같은 난수 순서로 만든다. */ for(let i=0;i<n;i++)L.push(mkCandCoach(k)); } const res=(G.cmarket||[]).filter(c=>c.res!=null||loyWait(c)); /* 우선권은 구단에 남고, 감독·단장을 기다리는 사람도 재생성 때 유지한다(검수 #516~517) */
+  let obc=[]; try{ obc=G.ob?obCands('coach').filter(o=>!res.some(c=>c.ob===o.id)).map(obCoach):[]; }catch(e){} G.cmarket=[...res,...obc,...L];
+  /* 기존 OB 후보까지 먼저 확정해 추가 후보가 같은 은퇴 선수를 다시 고르지 않게 한다. */
+  const used=coachDepthIds(),anchor=L[0]?.id||res[0]?.id||'none';for(const k of CKEYS){const tag='market:'+G.user+':'+anchor+':'+k,target=withRng(rngHash('coach-depth-count',G.year,G.day,tag),()=>ri(4,6)),base=L.filter(c=>c.role===k).length;for(let i=base;i<target;i++)G.cmarket.push(coachDepthMake(k,tag+':'+i,used,true));} }
 /* 매달 초: 새 후보가 들어오고 오래된 후보 일부는 다른 일을 찾아 떠난다 */
 function coachMarketMonth(){ const o=dobj(G.day); const mk=o.y*100+o.m; if(G.cmMonth===mk)return; G.cmMonth=mk;
   if(o.m===8&&!G.unemp&&G.coach&&G.coach[G.user]&&G.cExpY!==G.year){ G.cExpY=G.year; staffExpNote(); } /* 같은 사람 만료 안내는 한 해 한 번(8월·9월 중복 방지, 검수 11-06) */ G.cmarket=G.cmarket||[];

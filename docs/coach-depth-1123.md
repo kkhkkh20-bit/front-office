@@ -24,6 +24,8 @@ Keep existing12 ratings and add8: infield defense(ifd), outfield defense(ofd), b
 
 cAb is a deterministic read-only projection for incomplete profiles. coachFill materializes missing ratings without replacing existing ratings, skill/development summaries, identities, salaries, contracts, or explicit null seats. Undefined seats are populated under separate deterministic RNG streams with unique IDs and current-season one-year contracts. A version marker prevents repeated market migration. Main gameplay RNG is restored after migration; a second migration or JSON reload produces no further changes.
 
+New-world generation also retains the original19-role and original market draws. Additional seats, contract lengths and candidate top-ups use separate deterministic streams. Auxiliary names are generated against an isolated name cache, so they cannot cause later legacy names to retry and consume extra main draws. Added IDs are checked against current seats, markets, assistants and manager clans.
+
 ## Presentation
 
 Coach detail groups20 fields into pitching, hitting/baserunning, defense and development/management. Current role specialties are highlighted; list rows show at most4 headline abilities. Existing focused training options are retained and specialist support is shown underneath. Both desktop and mobile must remain navigable without page-level horizontal overflow.

@@ -5,11 +5,13 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const http=require('node:http');
+const crypto=require('node:crypto');
 const {build}=require('./build.cjs');
 const root=path.resolve(__dirname,'..');
 
 function checkEngine(engine){
-  new Function('assert',engine+String.raw`
+  const checksum=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
+  new Function('assert','checksum',engine+String.raw`
 DEMO.on=false;
 withRng(112326,()=>{buildWorld({lite:true});claimTeam(6);hireMgr(G.mmarket[0].id,3);});
 G.day=G.cal.open+20;
@@ -32,6 +34,30 @@ test('26 roles and 20 finite ability fields form four complete, disjoint groups'
   assert.equal(CAB_GROUPS.length,4);const keys=CAB_GROUPS.flatMap(g=>g[1]);
   assert.equal(keys.length,20);assert.equal(new Set(keys).size,20);assert.deepEqual([...keys].sort(),Object.keys(CAB).sort());
   withRng(112327,()=>{for(const role of CKEYS){const c=mkCoach(role),a=cAb(c);for(const k of Object.keys(CAB))assert.ok(Number.isFinite(a[k])&&a[k]>=25&&a[k]<=90,role+'.'+k+'='+a[k]);assert.ok(Number.isFinite(c.sk)&&Number.isFinite(c.dv));}});
+});
+
+test('expanded generation preserves the actual pre-expansion crew, main RNG and later names',()=>{
+  /* Goldens were measured with the real pre-expansion engine on this fixed fixture.
+     CI needs only these values: no old engine, git revision or temporary file. */
+  const roles=['hc','pc','bp','bc','ab','cc','rc','r1','dc','cn','tc','fm','fp','fb','fd','fc','rs','rb','rh'];
+  G={year:2026,day:dnum(2026,1,2),user:0,teams:[{id:0,city:'서울',nick:'기준0'},{id:1,city:'부산',nick:'기준1'}],players:{1:{id:1,name:'김기준',team:0},2:{id:2,name:'이기준',team:1}},coach:{},cmarket:[],mgr:{0:{id:'guard-m0',fame:0},1:{id:'guard-m1',fame:0}},mmarket:[],ob:[],coachX:[],orgT:{}};
+  _nmSet=new Set(['김기준','이기준','기준 이름']);_nmDay=G.day;
+  const random=FrontOfficeCore.createSeededRandom(112336),prior=FO_RNG;let calls=0;FO_RNG=()=>{calls++;return random();};
+  const person=c=>({id:c.id,name:c.name,age:c.age,role:c.role,sk:c.sk,dv:c.dv,sal:c.sal,yrs:c.yrs,cs:c.cs??null,ce:c.ce??null,jy:c.jy??null,car:c.car,ab:Object.fromEntries(oldTools.map(k=>[k,c.ab[k]]))});
+  const snapshot=n=>({calls,crew:checksum(G.teams.map(t=>[t.id,roles.map(k=>person(G.coach[t.id][k]))])),market:checksum(G.cmarket.slice(0,n).map(person)),names:checksum([..._nmSet].sort())});
+  const crew='de7b84c55af01831d9064eecc410d2a14b5505e887dd6543c8bf8e9f5ea67fb2';
+  try{
+    coachInit();assert.deepEqual(snapshot(61),{calls:5197,crew,market:'c7894bcfa71cd0df253fdd92576fdddb16e2ea8e3ed7b8fff8db9c92d2e91d18',names:'7b448c937da7b3d5db5e8ab29ff239c8fa4831bdd1cbebc3fde70c16132172a1'},'legacy staff and original 61 market candidates');
+    for(const t of G.teams)assert.equal(Object.values(G.coach[t.id]).filter(Boolean).length,26);
+    refreshCoachMarket();assert.deepEqual(snapshot(49),{calls:7811,crew,market:'16a46f320cebda81c01bc196ae8cd20c8b4bb70d539f07c9ff349f41dcbe3632',names:'d9af3b44b0eaa2c4f58a8c949eedfb7308c1665a760319d5d3eddb011ec1678b'},'legacy market refresh and name cache');
+    assert.equal(genName(),'이유찬','next ordinary person keeps the original name');assert.equal(R(),0.40313819888979197,'next main RNG draw');assert.equal(calls,7814);
+    for(const populated of [true,false])for(const candidate of [false,true]){
+      _nmSet=populated?new Set(['고정 이름','김기준']):null;_nmDay=populated?G.day:-1;
+      const names=_nmSet,values=names?[...names].sort():null,day=_nmDay,before=calls;
+      const c=coachDepthMake('ap','generation-guard:'+populated+':'+candidate,coachDepthIds(),candidate);
+      assert.equal(c.role,'ap');assert.equal(calls,before,'auxiliary coach generation consumes no main RNG');assert.equal(_nmSet,names,'name cache reference restored');assert.deepEqual(_nmSet?[..._nmSet].sort():null,values,'name cache contents restored');assert.equal(_nmDay,day,'name cache date restored');
+    }
+  }finally{FO_RNG=prior;}
 });
 
 test('clean market has 4–6 distinct candidates for every role',()=>{
@@ -241,7 +267,7 @@ test('unjoined new staff equal vacancies in complete seeded games for the user a
 });
 
 console.log('Coach depth engine checks passed: '+checks.length);
-`)(assert);
+`)(assert,checksum);
 }
 
 async function checkBrowser(html){
