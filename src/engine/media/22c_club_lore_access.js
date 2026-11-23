@@ -1,0 +1,37 @@
+/* Starting lore is presentation data, separate from simulated seasons, player
+   records and GM achievements. Queries must not initialize or mutate the world. */
+function clubLoreFor(tid,preview=false){
+  if(tid==null||tid==='')return null;
+  const id=Number(tid),D=CLUB_LORE[id];
+  if(!Number.isInteger(id)||!D)return null;
+  if(!preview){
+    if(typeof G==='undefined'||!G||!Array.isArray(G.teams))return null;
+    const t=G.teams.find(t=>t.id===id);if(!t)return null;
+    if(t.born>CLUB_LORE_CUTOFF)return null;
+    /* Presets belong to new careers. Existing saves already have their own past;
+       displaying an imported dynasty there could contradict played history. */
+    if(!G.clubLore||(G.clubLore.excluded||[]).includes(id))return null;
+  }
+  return {...D,tid:id,cutoff:CLUB_LORE_CUTOFF};
+}
+function clubLorePerson(id){
+  if(typeof id!=='string'||!id.startsWith('lore:'))return null;
+  for(const k of Object.keys(CLUB_LORE)){
+    const D=clubLoreFor(Number(k));if(!D)continue;
+    const p=(D.legends||[]).find(p=>p.id===id);if(p)return {...p,tid:D.tid};
+  }
+  return null;
+}
+function clubLoreStart(take){
+  if(typeof G==='undefined'||!G)return;
+  G.clubLore={v:1,cutoff:CLUB_LORE_CUTOFF,excluded:take?[]:[G.user]};
+  /* The prepared world may already contain shirt numbers. Normalize only those
+     made unavailable by the selected new career, before its first save. */
+  for(const p of Object.values(G.players||{}))if(p.team!=null&&p.no!=null&&clubLoreReservedNos(p.team).some(r=>r.no===p.no))jno(p);
+}
+/* Number reservation is not a player award or a GM retirement ceremony. Keep the
+   historical reservations out of G.retNos and all achievement/stat ledgers. */
+function clubLoreReservedNos(tid){
+  if(WORLD_BUILD>0)return [];
+  const D=clubLoreFor(tid);return D?(D.legends||[]).filter(p=>p.retiredNo).map(p=>({name:p.name,no:p.no,pid:p.id,preset:true})):[];
+}
