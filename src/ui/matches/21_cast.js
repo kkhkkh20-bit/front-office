@@ -282,7 +282,7 @@ function cContactPlan(g,k,b,scene3d0=false){
  const x=g.pbp[k],o=x[3],f=gamePA(x),rnd=mulberry((g.day*977+k*131+(g.home*7+g.away))|0);
  let spot=null,arc=false,flight=650,kind='',opos=null,gb=false,errPos=null,infHit=false;
  if(f.bunt){opos=CFP[f.fielder]?f.fielder:'P';const v=CFP[opos],d=Math.hypot(v[0]-50,v[1]-89)||1;spot=[50+(v[0]-50)/d*14,89+(v[1]-89)/d*14];gb=true;flight=420;kind=({sac:'희생번트',hit:'번트 안타',out:'번트 실패',fc:'번트 실패 · 포스아웃'})[f.bunt];infHit=f.bunt==='hit';}
- else if(o==='HR'){spot=cPolar(-38+rnd()*76,96);arc=true;flight=1100;kind='홈런';}
+ else if(o==='HR'){const sp=f.spray;spot=sp?cPolar(sp.a,Math.min(104,sp.d*.92)):cPolar(-38+rnd()*76,96);arc=true;flight=1100;kind='홈런';}
  else if(['1B','2B','3B'].includes(o)){
   const bp=G.players[x[1]],inf=o==='1B'&&!f.bipType&&!f.fielder&&bp&&bp.r.spd>=64&&pcH(g,k,'if')<.25;
   if(inf){opos=pcPick(g,k,'ip',['SS','3B','2B']);const v=CFP[opos],j=pcH(g,k,'ifj')*2-1;spot=[v[0]*.62+50*.38+j*2,v[1]*.62+89*.38];gb=true;infHit=true;kind='내야 안타';}
@@ -297,7 +297,7 @@ function cContactPlan(g,k,b,scene3d0=false){
   const r1=rnd(),r2=rnd();if(CIF.includes(opos)){const s3=scene3d0,U=1.15,toM=s3?FrontOfficeCore.fieldMetres:p=>[(50-p[0])*U,(89-p[1])*U],toC=s3?FrontOfficeCore.fieldCoord:(X,Z)=>[50-X/U,89-Z/U],m=toM(cFieldStart(g,b,opos,s3)),d=Math.hypot(m[0],m[1])||1,ux=m[0]/d,uz=m[1]/d,side=r1*2-1,
     lat=side*(gb?(opos==='P'?2.4:4.2):arc?4.2:2.3),fwd=gb?(opos==='P'?r2*2:.3+r2*3.2):arc?(1-r2*2)*4.2:(r2-.5)*.8; /* fwd: 홈 쪽으로 나오는 거리(m), 뜬공만 음수(뒤로) */
    spot=toC(m[0]-uz*lat-ux*fwd,m[1]+ux*lat-uz*fwd);}
-  else spot=[v[0]+r1*6-3,v[1]+r2*5-2.5];
+  else spot=f.spray&&['LF','CF','RF'].includes(opos)?cPolar(f.spray.a,Math.min(90,f.spray.d*.9)):[v[0]+r1*6-3,v[1]+r2*5-2.5]; /* 외야 뜬공 아웃도 엔진 타구 좌표로(사용자 11-23) */
   kind=f.error?'실책':f.fc?'야수선택 · 포스아웃':o==='DP'?'병살타':f.sf?'희생플라이':typ==='LD'?'직선타 아웃':arc?'뜬공 아웃':f.bipType?'땅볼 아웃':'아웃';
  }
  return {spot:spot?cFair(spot):null,arc,flight,kind,opos,gb,errPos,infHit};

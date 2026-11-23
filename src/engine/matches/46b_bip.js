@@ -55,12 +55,13 @@ function bipHR(b,p){ const side=bipSide(b,p); const d=PARK!=null?parkHRDir(PARK,
    기록용 별도 난수(withRng)라 주 난수·경기 결과는 바뀌지 않는다. 세계 만들기 중에는 예전 모양 그대로 둔다 */
 const SPRA_Z={'3B':[-45,-29,-37],SS:[-29,-6,-17],P:[-6,6,0],'2B':[6,29,17],'1B':[29,45,37],C:[-30,30,0],LF:[-45,-16,-30],CF:[-16,16,0],RF:[16,45,30]};
 const SPRA_GAP={'3B':[-44,-29],SS:[-29,-3],P:[-4,4],'2B':[3,29],'1B':[29,44],C:[-25,25],LF:[-43,-18],CF:[-18,18],RF:[18,43]};
-function sprPt(b,L,o,S){ if(WORLD_BUILD>0)return [L.pos,o]; let n=0; for(const k in S.z)n+=S.z[k][0];
-  return withRng(rngHash('spr1123',b.id,G.year,G.day,n),()=>{ const u=()=>R(), Z=SPRA_Z[L.pos]||[-45,45,0], hit=o!=='OUT', t=L.t||'FB';
+function sprPt(b,L,o,S){ if(WORLD_BUILD>0)return [L.pos,o]; if(L.a!=null&&L.d!=null)return [L.pos,o,L.a,L.d]; /* 경기 기록(pbp)에 이미 정한 좌표가 있으면 그대로: 중계 화면과 분포도가 같은 공 */
+  let n=0; for(const k in S.z)n+=S.z[k][0]; const g=sprGeo(L,o,rngHash('spr1123',b.id,G.year,G.day,n)); return [L.pos,o,g[0],g[1]]; }
+function sprGeo(L,o,seed){ return withRng(seed,()=>{ const u=()=>R(), Z=SPRA_Z[L.pos]||[-45,45,0], hit=o!=='OUT'&&o!=='DP', t=L.t||'FB';
     let a; if(o==='HR'||!hit){ const w=(Z[1]-Z[0])/2; a=Z[2]+(u()+u()-1)*w*(o==='HR'?1:.75); } else { const g=SPRA_GAP[L.pos]||[Z[0],Z[1]], e=g[u()<.5?0:1]; a=u()<.6?e+(u()-.5)*8:Z[0]+u()*(Z[1]-Z[0]); }
     a=clamp(a,-44.5,44.5); /* 거리는 그 방향 담장까지를 1.0으로 */
     const d=o==='HR'?1.04+u()*.16:o==='3B'?.86+u()*.12:o==='2B'?.72+u()*.24:t==='GB'?(hit?.38+u()*.3:.2+u()*.18):t==='PU'?(L.pos==='C'?.03+u()*.08:.16+u()*.18):hit?.42+u()*.36:L.pos==='LF'||L.pos==='CF'||L.pos==='RF'?.58+u()*.32:.25+u()*.15;
-    return [L.pos,o,Math.round(a),Math.round(d*100)]; }); }
+    return [Math.round(a),Math.round(d*100)]; }); }
 /* 방향별 타구 기록(정규시즌 1군): 타자 spr.z[자리]=[타구, 안타, 장타, 홈런], 유형 spr.t[유형]=[타구, 안타]. 투수는 맞은 타구 유형만 */
 function sprAdd(b,p,o,L){ if(!L)return; const y=G.year; const ini=x=>{ if(!x.spr||x.spr.y!==y){ if(x.spr&&x.spr.y===y-1)x.sprP=x.spr; x.spr={y,z:{},t:{}}; } return x.spr; };
   const hit=o!=='OUT', xb=o==='2B'||o==='3B'||o==='HR'; const S=ini(b); const PT=S.points=S.points||[]; PT.push(sprPt(b,L,o,S)); if(PT.length>250)PT.shift(); /* 저장 크기: 분포도는 최근 250타구만(구역 집계 z는 시즌 전체) */ const z=S.z[L.pos]||(S.z[L.pos]=[0,0,0,0]); z[0]++; if(hit)z[1]++; if(xb)z[2]++; if(o==='HR')z[3]++;
