@@ -1,0 +1,42 @@
+name: 소식함 방향키·드롭다운·기록 수비수 회귀
+on:
+  pull_request:
+    paths:
+      - 'src/ui/media/19_inbox.js'
+      - 'tools/check-feedback-coach-layout-6395.cjs'
+      - 'tools/check-gameplay.cjs'
+      - '.github/workflows/ui-browser-followup-1123.yml'
+permissions:
+  contents: read
+jobs:
+  related:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install pinned tools and browser
+        working-directory: tools
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          node -e 'require("node:fs").appendFileSync(process.env.GITHUB_ENV,"CHROMIUM_EXECUTABLE_PATH="+require("playwright").chromium.executablePath()+"\n")'
+      - name: Build and prove unchanged engine
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git cat-file -e "$BASE_SHA^{commit}" || git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          bash build.sh
+          bash build.sh --engine-out dist/engine.js
+          node tools/check-static.js
+          node -e 'const fs=require("node:fs"),base=require("./tools/check-ui-ci-scope.cjs").engineAtRef(process.cwd(),process.env.BASE_SHA);if(base!==fs.readFileSync("dist/engine.js","utf8"))throw Error("Engine changed in browser follow-up")'
+      - name: Actual reading and native dropdown geometry
+        run: |
+          node tools/check-inbox-reading-feedback.cjs
+          node tools/check-feedback-coach-layout-6395.cjs
+      - name: Recorded fielders match actual 3D gameplay
+        run: node tools/check-gameplay.cjs
