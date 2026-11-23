@@ -115,7 +115,7 @@ function cupGameOut(g,c){ const {aHome,CA,CB,key,i}=c; const kOf=k=>(k==='h')===
     if(half!==curH){ closeHalf(); curH=half; before=[0,0,0]; outs=0; L.push(`[${Math.floor(half/2)+1}회${half%2?'말':'초'}] ${lab(bk)} 공격`); hlBuf=[]; }
     const st=()=>`#${CUP_OUTS[Math.min(3,outs)]} ${outs>=3?'':cupBases(before)}`.trim();
     if(x[1]==='PC'){ const prev=P(curP[fk]), nx=P(x[2]); pitN[fk]++; L.push(`투수교체: ${prev?prev.name:'-'} out, ${pitN[fk]}번째 투수 ${nx?nx.name:'-'} in`); curP[fk]=x[2]; return; }
-    if(x[1]==='SB'||x[1]==='CS'){ const r=P(x[2]); outs=x[3]; before=x[4]; L.push(`${r?r.name:'주자'} ${x[1]==='SB'?'도루 성공':'도루 실패 아웃'}. ${st()}`); return; }
+    if(x[1]==='SB'||x[1]==='CS'){ const r=P(x[2]); outs=x[3]; before=x[4]; L.push(`${r?r.name:'주자'} ${runTag(x)?RUNK[x[5]]+(x[5]==='PK'?' · 아웃':' · 한 베이스 진루'):x[1]==='SB'?'도루 성공':'도루 실패 아웃'}. ${st()}`); return; }
     if(typeof x[1]!=='number')return;
     const b=P(x[1]), p=P(x[2]), o=x[3], n=x[6]||0, slot=slotOf(S[bk],x[1],k), u=cupU(gk,k),pa=gamePA(x),rbi=Number.isFinite(x[12])?x[12]:o==='DP'||pa.error?0:n;
     const head=`투수 ${p?p.name:'-'}(${dvO(p)}) ${slot?slot+'번타자':'대타'} ${b?b.name:'-'}(${dvO(b)}), `;

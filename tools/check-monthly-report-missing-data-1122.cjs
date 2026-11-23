@@ -29,7 +29,7 @@ numeric:(!Number.isFinite(mine[1])||chart?.textContent.includes(fmt3(mine[1])))&
 return rows;});
 for(const r of variants){check(!r.error&&r.draws===0&&r.stateSame&&r.snapshotSame,width+' '+r.kind+' report is pure and does not throw',{error:r.error,draws:r.draws,state:r.stateSame,snapshot:r.snapshotSame});
 if(r.kind==='two-games'){check(r.text.includes('3경기 이상'),width+' two-game threshold retained');continue;}
-check(r.complete&&!/NaN|Infinity|undefined|0위/.test(r.text),width+' '+r.kind+' complete report retained',{complete:r.complete,text:r.text});
+check(r.complete&&!/NaN|Infinity|undefined|(^|[^0-9])0위/.test(r.text),width+' '+r.kind+' complete report retained',{complete:r.complete,text:r.text});
 if(['actual','saved-transfer'].includes(r.kind))check(JSON.stringify(r.points)===JSON.stringify(setup.known)&&r.numeric&&r.averages&&r.crosshair,width+' '+r.kind+' chart and averages exclude unplayed clubs',r);
 if(r.kind==='mixed')check(JSON.stringify(r.points)===JSON.stringify(setup.known)&&r.numeric&&r.averages&&!r.crosshair,width+' unequal axis populations do not show a conflicting shared mean',r);
 if(['partial','missing','legacy'].includes(r.kind))check(!r.points.length&&r.statText?.includes('기록 없음'),width+' '+r.kind+' rates remain explicitly unavailable',r);

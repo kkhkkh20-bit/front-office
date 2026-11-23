@@ -160,7 +160,9 @@ function mcfDaily(){ const S=mcfLive(); if(!S||!S.fire||S.fire.k!=='cond'||S.fir
   if(w<=mw){ S.fire={k:'ok',day:G.day,until:G.day+14,msg:`조건(${n}경기 ${mw}승 이하)이 채워져 ${B.own.name} 회장이 경질에 동의했습니다. 14일 안에 결정하세요.`}; mail('구단주실','감독 경질 동의',S.fire.msg,{imp:true,kind:'구단주',acts:[{l:'감독 화면',a:'go',v:'staff:mgr'}]}); }
   else mail('구단주실','감독 경질 보류',`${n}경기 ${w}승. ${B.own.name} 회장: "그 정도면 감독을 바꿀 이유가 없어요." 경질 요청이 보류됐습니다.`,{kind:'구단주'}); }
 /* 새 감독 선임 = 현 감독 경질: 구단주 동의(또는 빈자리·대행)가 있어야 결재로 넘어간다(#244) */
-function mgrHireBlk(){ if(G.unemp)return ''; const cur=G.mgr&&G.mgr[G.user]; if(!cur||cur.interim||mgrFireOk())return ''; const S=mcfLive(), F=S&&S.fire;
+/* 계약이 끝난 감독(시즌 넘긴 뒤 남은 계약 0년, 은퇴 예정 포함): 후임 선임은 경질이 아니라 교대다(카페 11-23 부올) */
+function mgrDone(cur){ return !!(cur&&!cur.interim&&(cur.yrs||0)<=0&&G.rolled===G.year&&!(cur.cs!=null&&cur.cs>G.year)); }
+function mgrHireBlk(){ if(G.unemp)return ''; const cur=G.mgr&&G.mgr[G.user]; if(!cur||cur.interim||mgrFireOk()||mgrDone(cur))return ''; const S=mcfLive(), F=S&&S.fire;
   return F&&F.k==='no'&&G.day-F.day<=30?`구단주가 ${cur.name} 감독 경질에 반대했습니다. 새 감독을 앉히면 현 감독을 경질하게 되므로 지금은 선임할 수 없습니다.`:F&&F.k==='cond'&&!F.done?`${cur.name} 감독 경질은 조건부 승인 중입니다(${F.n||10}경기 ${F.maxW??4}승 이하). 조건이 채워지기 전에는 새 감독을 선임할 수 없습니다.`:`새 감독을 앉히면 ${cur.name} 감독을 경질하게 됩니다. 먼저 감독 화면에서 경질 요청을 해 구단주 동의를 받으세요.`; }
 
 /* ---------- 구단주의 간섭 ---------- */
