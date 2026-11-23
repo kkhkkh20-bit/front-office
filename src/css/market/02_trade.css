@@ -53,3 +53,7 @@
 .tpool-sort::-webkit-scrollbar{display:none}
 .tpool-sort button{flex:0 0 auto;white-space:nowrap;word-break:keep-all;padding:6px 10px}
 .tpool-sl{flex:0 0 auto;align-self:center;padding:0 6px 0 4px;font-size:var(--ui-caption,12px);color:var(--muted);white-space:nowrap}
+/* three-way trade (44b_tri_trade) */
+.tri-clubs{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 8px}.tri-dest{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}.tri-dest .btn{min-width:0;padding:2px 8px}
+.trw.tri-row{grid-template-columns:minmax(0,1fr) auto auto}.tri-leg .tri-dest{justify-content:flex-start;margin-top:3px}.tri-verdict{display:grid;gap:6px;margin:8px 0}
+@media(min-width:980px){.tri-cols{grid-template-columns:minmax(0,1fr)}}@media(max-width:700px){.tri-cols{grid-template-columns:minmax(0,1fr)}.trw.tri-row .trw-r{display:none}}
