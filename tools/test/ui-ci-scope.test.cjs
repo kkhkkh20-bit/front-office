@@ -4,9 +4,11 @@ const {classify,terminalPass,parseChanges,engineAtRef,ensureBase}=require('../ch
 const ui='src/ui/contracts/06_fa.js';
 const options={event:'pull_request',requiredPresent:true};
 const entry=(path,status='M')=>({path,status});
-test('only the approved FA badge stylesheet can use the narrow UI route',()=>{
+test('only reviewed FA/roster styles and roster controls can use the narrow UI route',()=>{
  assert.equal(classify([entry('src/css/contracts/10_fa_and_patches.css')],options).mode,'ui');
+ for(const p of ['src/css/players/04_squad.css','src/ui/components/51_table_pager.js','src/ui/shell/01_layout.js','src/ui/media/75_patch_notes.js'])assert.equal(classify([entry(p)],options).mode,'ui',p);
  assert.equal(classify([entry('src/css/contracts/unreviewed.css')],options).mode,'full');
+ for(const p of ['src/css/players/unreviewed.css','src/ui/components/unreviewed.js','src/engine/players/01_players.js'])assert.equal(classify([entry('src/css/players/04_squad.css'),entry(p)],options).mode,'full',p);
 });
 test('a shallow checkout fetches only an absent validated exact PR base, and errors remain fatal',()=>{
  const sha='1'.repeat(40),calls=[];
@@ -55,7 +57,7 @@ test('workflow retains full checks and only accelerates a proven UI route',()=>{
  assert.match(s,/needs: \[scope, rules, browser-and-sim\]/);
  assert.match(s,/run: node tools\/check-ui-ci-scope\.cjs --final/);
  const checks=fs.readFileSync(path.join(__dirname,'../check-ui-release-1122.sh'),'utf8');
- for(const command of ['check-remove-list-search-1122.cjs','check-fa-grade-reason-1122.cjs','check-fa-former-uniform-1122.cjs','check-experience.cjs','check-touch.cjs','check-face-cooldown.cjs','W=1366 node tools/check-ui.js','W=390 node tools/check-ui.js'])assert.ok(checks.includes(command),command);
+ for(const command of ['check-remove-list-search-1122.cjs','check-fa-grade-reason-1122.cjs','check-fa-former-uniform-1122.cjs','check-roster-dropdown-search-1123.cjs','check-roster-count-ui-1120.cjs','check-roster-ux-1123.cjs','check-experience.cjs','check-touch.cjs','check-face-cooldown.cjs','W=1366 node tools/check-ui.js','W=390 node tools/check-ui.js'])assert.ok(checks.includes(command),command);
  assert.match(checks,/set -euo pipefail/);assert.ok(!checks.includes('|| true'));
 });
 test('UI checkout is shallow while full browser history and exact-base verification remain available',()=>{

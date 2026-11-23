@@ -7,10 +7,10 @@ function wsStack(h){ return typeof innerWidth!=='undefined'&&innerWidth<700?`<di
 /* 긴 화면 바로 가기(UI 3단계 3-9): 휴대폰에서 칸 맨 위에 붙어 있는 한 줄. 누르면 그 구역으로 내려간다. PC에서는 숨긴다(CSS) */
 function jumpBar(L){ L=L.filter(Boolean); return L.length>1?`<nav class="jump-bar" aria-label="바로 가기">${L.map(([id,l])=>`<button type="button" data-a="jumpTo" data-v="${id}">${l}</button>`).join('')}</nav>`:''; }
 function workspaceCompact(){return matchMedia('(max-width:699px), (max-height:599px), (max-width:1099px) and (pointer:coarse)').matches;}
-function twPager(){ if(typeof document==='undefined')return; const narrow=innerWidth<=TWP_W; UI.twPg=UI.twPg||{};
+function twPager(){ if(typeof document==='undefined')return; const focus=twPagerFocusKeep(),narrow=innerWidth<=TWP_W; UI.twPg=UI.twPg||{};
   const TL=[]; /* 성능(11-18): 먼저 모든 표를 원래대로 되돌리고(쓰기), 넘치는지 한꺼번에 잰 뒤(읽기 한 번), 넘치는 표만 나눈다. 표마다 쓰기·읽기를 번갈아 화면 배치를 여러 번 다시 계산했다 */
   document.querySelectorAll('.tw,.fdt-w').forEach((tw,ix)=>{ if(tw.closest('.cs-bg,.pf-season-table'))return; /* 선수 상황판 시즌 통계는 열을 넘기지 않고 옆으로 스크롤 */ const tb=tw.querySelector(':scope > table'); if(!tb||!tb.tHead)return;
-    tw.querySelectorAll(':scope > .twpg').forEach(x=>x.remove()); tw.closest('.roster-list')?.querySelectorAll('.roster-tools>.twpg').forEach(x=>x.remove()); if(tw.previousElementSibling&&tw.previousElementSibling.classList.contains('twpg'))tw.previousElementSibling.remove(); tb.querySelectorAll('.twh').forEach(c=>c.classList.remove('twh')); tb.querySelectorAll('[data-cs0]').forEach(c=>{ c.colSpan=+c.dataset.cs0; c.classList.remove('twspan'); delete c.dataset.cs0; }); tw.classList.remove('twp');
+    tw.querySelectorAll(':scope > .twpg').forEach(x=>x.remove()); tw.closest('.roster-list')?.querySelectorAll('.roster-tools>.twpg,.roster-pager-slot>.twpg').forEach(x=>x.remove()); if(tw.previousElementSibling&&tw.previousElementSibling.classList.contains('twpg'))tw.previousElementSibling.remove(); tb.querySelectorAll('.twh').forEach(c=>c.classList.remove('twh')); tb.querySelectorAll('[data-cs0]').forEach(c=>{ c.colSpan=+c.dataset.cs0; c.classList.remove('twspan'); delete c.dataset.cs0; }); tw.classList.remove('twp');
     if(!narrow&&tw.closest('.roster-list,.candidate-list,.fdl-main'))return; TL.push([tw,ix,tb]); });
   const TO=TL.map(([tw,,tb])=>tb.scrollWidth>tw.clientWidth+4);
   TL.forEach(([tw,ix,tb],j)=>{ if(!TO[j])return; void narrow; /* 넓은 화면도 표가 넘치면 같은 방식으로 넘긴다 */
@@ -36,11 +36,28 @@ function twPager(){ if(typeof document==='undefined')return; const narrow=innerW
     const hn0=c=>{ const e=c.querySelector('button')||c; const t=[...e.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim(); return (t||e.innerText.split('\n')[0]).replace(/[▲▼]/g,'').trim(); };
     const lab=i=>{ const a=hn0(H[pages[i][0]]), b=hn0(H[pages[i][pages[i].length-1]]); return a===b||!b?a:`${a} ~ ${b}`; };
     const bar=document.createElement('div'); bar.className='twpg';
-    bar.innerHTML=`<button type="button" ${pg>0?'':'disabled'} aria-label="앞 열">◀</button><span><b>${pg+1}/${pages.length}</b> ${esc(lab(pg))}</span><button type="button" ${pg<pages.length-1?'':'disabled'} aria-label="다음 열">▶</button>`;
+    if(G&&tw.closest('.roster-list'))bar._pagerContext={game:G,view:twPagerView(),key};
+    bar.innerHTML=`<button type="button" ${pg>0?'':'disabled'} aria-label="앞 열">◀</button><span><b>${pg+1}/${pages.length}</b><span class="twpg-range"> ${esc(lab(pg))}</span></span><button type="button" ${pg<pages.length-1?'':'disabled'} aria-label="다음 열">▶</button>`;
     const [bp,bn]=bar.querySelectorAll('button'); tw._twpg=bar; const go=d=>{ const had=bar.contains(document.activeElement); UI.twPg[key]=pg+d; twPager(); if(had)twPagerFocus(tw,d); }; /* 버튼을 다시 만들어도 키보드 초점은 같은 쪽 버튼에(검수 11-17 #7) */
-    bp.onclick=()=>go(-1); bn.onclick=()=>go(1); const rtools=matchMedia('(max-width:699px) and (min-height:600px)').matches?tw.closest('.roster-list')?.querySelector('.roster-tools'):null; /* 30_mobile_workspace.css의 세로 휴대폰 조건과 같게 */ if(tw.matches('.fdl-main .fdt-w')&&fdCompact())tw.before(bar); else if(rtools)rtools.append(bar); /* 선수 명단: 필터 줄 옆 */ else tw.insertBefore(bar,tb); /* 휴대폰 드래프트: 표 스크롤 밖에 두어 늘 보이게 */ tw._twGo=d=>{ if(pg+d>=0&&pg+d<pages.length)go(d); }; });
-  cssVarSet(document.documentElement,'--toph',(document.querySelector('.top')?.offsetHeight||56)+'px'); try{ tabRowHints(); }catch(e){} }
+    bp.onclick=()=>go(-1); bn.onclick=()=>go(1); const rtools=matchMedia('(max-width:699px) and (min-height:600px)').matches?tw.closest('.roster-list')?.querySelector('.roster-pager-slot,.roster-tools'):null; /* 세로 휴대폰은 명단 제목 줄을 재사용한다. 다른 표와 낮은 가로 화면은 기존 위치를 유지한다. */ if(tw.matches('.fdl-main .fdt-w')&&fdCompact())tw.before(bar); else if(rtools)rtools.append(bar); else tw.insertBefore(bar,tb); tw._twGo=d=>{ if(pg+d>=0&&pg+d<pages.length)go(d); }; });
+  cssVarSet(document.documentElement,'--toph',(document.querySelector('.top')?.offsetHeight||56)+'px'); try{ tabRowHints(); }catch(e){} twPagerFocusRestore(focus); }
 function twPagerFocus(tw,d){ const bar=tw._twpg; if(!bar||!bar.isConnected)return; const B=[...bar.querySelectorAll('button')]; const t=B[d<0?0:1]; const f=t&&!t.disabled?t:B.find(b=>!b.disabled); if(f)try{ f.focus({preventScroll:true}); }catch(e){} }
+/* Keep roster paging usable when late assets or a resize rebuild its controls.
+   Context lives only on the DOM; it cannot cross saves, views, days or overlays. */
+function twPagerView(){const seg=UI.seg||'bat';return JSON.stringify([UI.tab,UI.it?.roster||'list',seg,UI.rosterTeam??G.user,G.user,G.day,UI.rscope||'one',UI.rsea||'cur',UI.rlayout||'table',UI.rpos?.[seg]||'all',UI.rview?.[seg]||'base']);}
+function twPagerFocusKeep(){
+ if(!G||UI.title||UI.tab!=='roster'||UI.sheet!=null||UI.person||UI.meet||UI.cfm)return null;
+ const el=document.activeElement,bar=el?.closest('.twpg'),m=bar?._pagerContext;
+ if(!el?.matches('.twpg>button')||!m||m.game!==G||m.view!==twPagerView())return null;
+ return {...m,el,dir:el.getAttribute('aria-label')==='앞 열'?-1:1};
+}
+function twPagerFocusRestore(m){
+ if(!m||!G||m.game!==G||UI.title||UI.tab!=='roster'||UI.sheet!=null||UI.person||UI.meet||UI.cfm||m.view!==twPagerView())return;
+ const active=document.activeElement;
+ if(active&&active!==document.body&&active!==document.documentElement&&active!==m.el&&active.isConnected)return;
+ const tw=[...document.querySelectorAll('.roster-list .tw')].find(t=>{const p=t._twpg?._pagerContext;return p&&p.game===G&&p.view===m.view&&p.key===m.key;});
+ if(tw)twPagerFocus(tw,m.dir);
+}
 if(typeof addEventListener!=='undefined'){ let t=0; addEventListener('resize',()=>{ clearTimeout(t); t=setTimeout(()=>{ try{ twPager(); }catch(e){} },150); }); }
 
 /* 가로로 넘치는 탭·버튼 줄 전부(플레이 테스트 11-13: 휴대폰에서 넘침 표시가 없고, 연 탭이 화면 밖에 있어 '협상'을 눌러도 반응이 없는 것처럼 보였다):

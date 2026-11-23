@@ -13,6 +13,7 @@ on:
       - src/core/**
       - src/modules.json
       - tools/check-starter-arm-limit-1121.cjs
+      - tools/check-starter-hooks-1124.cjs
       - tools/check-starter-arm-season-1121.cjs
       - tools/check-feedback-match-96125.cjs
       - tools/check-logic.js
@@ -31,6 +32,7 @@ on:
       - src/core/**
       - src/modules.json
       - tools/check-starter-arm-limit-1121.cjs
+      - tools/check-starter-hooks-1124.cjs
       - tools/check-starter-arm-season-1121.cjs
       - tools/check-feedback-match-96125.cjs
       - tools/check-logic.js
@@ -58,6 +60,8 @@ jobs:
         run: |
           node --check tools/check-starter-arm-season-1121.cjs
           node tools/check-starter-arm-limit-1121.cjs
+      - name: 정규시즌 선발 조기 강판 제보 회귀
+        run: node tools/check-starter-hooks-1124.cjs
       - name: 실제 경기·대체 투수 회귀 16건
         run: node tools/check-feedback-match-96125.cjs --engine=dist/engine.js
       - name: 감독 지시 캐시·약속 규칙

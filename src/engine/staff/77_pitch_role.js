@@ -9,6 +9,16 @@
    대개 받아들이고, 고집 센 감독은 관계가 조금 상하며, 관계가 나쁘면 가끔 거절한다(7일 뒤 다시 요청 가능).
  - 다른 구단도 같은 규칙으로 감독이 정한다. */
 const PROLE={auto:'감독에게 맡김',sp:'선발',rp:'계투',sp2:'2군 선발 수업'};
+/* Club policy, opt-in only. Missing/invalid old-save values retain the original five-starter behavior without migration writes. */
+function spRotationSize(tid){ return team(tid)?.spSize===6?6:5; }
+function setSpRotationSize(n,tid=G.user){ const t=team(tid); if(G.unemp||tid!==G.user||!t)return '지금 맡은 구단의 선발 운용만 바꿀 수 있습니다.'; if(n!==5&&n!==6)return '선발 운용은 5명 또는 6명으로 골라 주세요.';
+  if(spRotationSize(tid)===n)return `이미 ${n}선발로 운용 중입니다.`;
+  const before=depth(tid).sp, next=before.length?before[(t.rot||0)%before.length]?.id:null;
+  if(n===6)t.spSize=6; else delete t.spSize;
+  /* The ordinary entry manager enforces eligibility, recall waiting periods and roster/catcher protection. Never rebuild a live entry with setEntry. */
+  if(entryOn())entryManage(tid,false,true);
+  const d=roleSync(tid), i=d.sp.findIndex(p=>p.id===next); t.rot=i>=0?i:d.sp.length?(t.rot||0)%d.sp.length:0;
+  return `${n}선발 운용으로 바꿨습니다.${d.sp.length<n?` 지금 기용 가능한 선발은 ${d.sp.length}명입니다. 부상·등록 조건을 지키며 가능한 인원으로 운영합니다.`:''} 포스트시즌은 기존 3선발 운용을 따릅니다.`; }
 function rpThr(tid){ const m=tid!=null?mgrOf(tid):null; const pen=m&&m.pen!=null?m.pen:50, sm=m&&m.small!=null?m.small:50; return 46+(pen-50)/10-(sm-50)/8; }
 const isNewP=p=>p.isP&&!p.foreign&&((p.draft&&p.draft.y>=G.year-1)||(p.joinY!=null&&p.joinY>=G.year&&p.draft));
 /* 구단별 비교 기준: 5선발 선발 가치, 불펜 중간(7번째) 계투 가치. 신인은 빼고 본다 */
@@ -34,7 +44,7 @@ function spOrder(tid,five,nat){ const t=team(tid), V=new Map(five.map(p=>[p.id,n
   const o=t&&t.spO&&t.spO.y===G.year?t.spO.ids:null; if(!o)return byV;
   const L=o.map(id=>five.find(p=>p.id===id)).filter(Boolean); if(!L.length)return byV;
   for(const p of byV){ if(L.includes(p))continue; const i=L.findIndex(q=>v(q)<v(p)); if(i<0)L.push(p); else L.splice(i,0,p); }
-  for(let n=0;n<5;n++){ let sw=false; for(let i=0;i+1<L.length;i++)if(v(L[i+1])>v(L[i])+SP_ORD_GAP){ const x=L[i]; L[i]=L[i+1]; L[i+1]=x; sw=true; } if(!sw)break; }
+  for(let n=0;n<L.length;n++){ let sw=false; for(let i=0;i+1<L.length;i++)if(v(L[i+1])>v(L[i])+SP_ORD_GAP){ const x=L[i]; L[i]=L[i+1]; L[i+1]=x; sw=true; } if(!sw)break; }
   return L; }
 const rpFitGap=(p,tid)=>p.r.sta+(p.rAdj||0)/.9-rpThr(tid);
 function rpWhy(p,tid){ const thr=rpThr(tid), m=mgrOf(tid); const sm=m&&m.small!=null?m.small:50; const gap=rpFitGap(p,tid);
