@@ -49,7 +49,19 @@ function bipResolve(b,p,babip,qb,qp,fs){ const M=bipMix(b,p); let x=R(), t='PU';
   const hw=k=>M[k]*BIP_TF[k]; const E=(hw('GB')*BIP_XB.GB+hw('LD')*BIP_XB.LD+hw('FB')*BIP_XB.FB)/norm; const xm=(qp&&qp.x2)||1;
   const xbP=clamp(BIP_XB[t]*((qb.d2+qb.d3)*xm)/Math.max(.01,E),0,.92); if(R()<xbP){ const tr=qb.d3/Math.max(.001,qb.d2+qb.d3); return t!=='GB'&&R()<tr*(t==='FB'?1.55:1)?'3B':'2B'; } return '1B'; }
 function bipHR(b,p){ const side=bipSide(b,p); const d=PARK!=null?parkHRDir(PARK,side):(x=>x<.6?'pull':x<.88?'mid':'oppo')(R()); return {t:'FB',pos:bipPos('FB',d,side),side,hr:true}; }
+/* 타구 좌표(사용자 11-23 '타구 방향이 너무 뻔하다': 분포도가 수비 자리 9곳 둘레에만 찍혀 좌·중·우 세 덩어리였고 홈런도 담장 안에 찍혔다).
+   각도(도, 왼쪽 파울선 -45 ~ 오른쪽 +45)와 거리(담장 1.0 기준)를 맡은 자리 구역 안에서 정한다. 아웃은 야수 정면 쪽, 안타는 빈틈(유격·3루 사이, 투수 옆 가운데, 1·2루 사이, 좌·우중간, 파울선) 쪽.
+   거리는 유형·결과로: 땅볼 아웃은 내야, 땅볼 안타는 외야 잔디 앞, 외야 단타는 얕게, 2루타는 깊게, 3루타는 펜스 앞, 홈런은 담장 너머.
+   기록용 별도 난수(withRng)라 주 난수·경기 결과는 바뀌지 않는다. 세계 만들기 중에는 예전 모양 그대로 둔다 */
+const SPRA_Z={'3B':[-45,-29,-37],SS:[-29,-6,-17],P:[-6,6,0],'2B':[6,29,17],'1B':[29,45,37],C:[-30,30,0],LF:[-45,-16,-30],CF:[-16,16,0],RF:[16,45,30]};
+const SPRA_GAP={'3B':[-44,-29],SS:[-29,-3],P:[-4,4],'2B':[3,29],'1B':[29,44],C:[-25,25],LF:[-43,-18],CF:[-18,18],RF:[18,43]};
+function sprPt(b,L,o,S){ if(WORLD_BUILD>0)return [L.pos,o]; let n=0; for(const k in S.z)n+=S.z[k][0];
+  return withRng(rngHash('spr1123',b.id,G.year,G.day,n),()=>{ const u=()=>R(), Z=SPRA_Z[L.pos]||[-45,45,0], hit=o!=='OUT', t=L.t||'FB';
+    let a; if(o==='HR'||!hit){ const w=(Z[1]-Z[0])/2; a=Z[2]+(u()+u()-1)*w*(o==='HR'?1:.75); } else { const g=SPRA_GAP[L.pos]||[Z[0],Z[1]], e=g[u()<.5?0:1]; a=u()<.6?e+(u()-.5)*8:Z[0]+u()*(Z[1]-Z[0]); }
+    a=clamp(a,-44.5,44.5); /* 거리는 그 방향 담장까지를 1.0으로 */
+    const d=o==='HR'?1.04+u()*.16:o==='3B'?.86+u()*.12:o==='2B'?.72+u()*.24:t==='GB'?(hit?.38+u()*.3:.2+u()*.18):t==='PU'?(L.pos==='C'?.03+u()*.08:.16+u()*.18):hit?.42+u()*.36:L.pos==='LF'||L.pos==='CF'||L.pos==='RF'?.58+u()*.32:.25+u()*.15;
+    return [L.pos,o,Math.round(a),Math.round(d*100)]; }); }
 /* 방향별 타구 기록(정규시즌 1군): 타자 spr.z[자리]=[타구, 안타, 장타, 홈런], 유형 spr.t[유형]=[타구, 안타]. 투수는 맞은 타구 유형만 */
 function sprAdd(b,p,o,L){ if(!L)return; const y=G.year; const ini=x=>{ if(!x.spr||x.spr.y!==y){ if(x.spr&&x.spr.y===y-1)x.sprP=x.spr; x.spr={y,z:{},t:{}}; } return x.spr; };
-  const hit=o!=='OUT', xb=o==='2B'||o==='3B'||o==='HR'; const S=ini(b); const PT=S.points=S.points||[]; PT.push([L.pos,o]); if(PT.length>250)PT.shift(); /* 저장 크기: 분포도는 최근 250타구만(구역 집계 z는 시즌 전체) */ const z=S.z[L.pos]||(S.z[L.pos]=[0,0,0,0]); z[0]++; if(hit)z[1]++; if(xb)z[2]++; if(o==='HR')z[3]++;
+  const hit=o!=='OUT', xb=o==='2B'||o==='3B'||o==='HR'; const S=ini(b); const PT=S.points=S.points||[]; PT.push(sprPt(b,L,o,S)); if(PT.length>250)PT.shift(); /* 저장 크기: 분포도는 최근 250타구만(구역 집계 z는 시즌 전체) */ const z=S.z[L.pos]||(S.z[L.pos]=[0,0,0,0]); z[0]++; if(hit)z[1]++; if(xb)z[2]++; if(o==='HR')z[3]++;
   const tt=S.t[L.t]||(S.t[L.t]=[0,0]); tt[0]++; if(hit)tt[1]++; const P=ini(p); const pt=P.t[L.t]||(P.t[L.t]=[0,0]); pt[0]++; if(hit)pt[1]++; }
