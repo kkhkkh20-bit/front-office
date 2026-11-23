@@ -11387,6 +11387,24 @@ T('[카페 11-23 사인 앤 트레이드] 보상 부담으로 아무도 안 데�
   ok(team(h3).cash-hc3>=kk.ret-1&&!(G.comp||[]).some(c=>c.pid===p.id),'home club cash, no compensation'); ok(G.fa.outN[G.user]===1,'counts as our outside FA');
   const src=__src1122('src/engine/contracts/09c_sign_trade.js'); ok(!src.includes('R()')&&!src.includes('rnd(')&&src.includes("withRng(rngHash('snt1123'"),'no main RNG in sign-and-trade');
   const ui=__src1122('src/ui/contracts/06_fa.js'); ok(ui.includes('data-a="sntReq"'),'FA room button'); });
+T('[카페 11-23 트레이드 힌트] 선수별 반응은 단계로만, 같은 평가(evalTrade)로 방향을 보이고, 난수를 쓰지 않으며, 설정을 끄면 숨는다',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+5); const B=otherT(), t=team(B);
+  ok(trHintTier('want',50)==='hot'&&trHintTier('want',6)==='hot'&&trHintTier('want',5.9)==='some'&&trHintTier('want',.5)==='some'&&trHintTier('want',.4)==='none'&&trHintTier('want',.1,{hit:true})==='hot','관심 단계 '+[trHintTier('want',5.9),trHintTier('want',.4)]);
+  ok(trHintTier('stance',30)==='keep'&&trHintTier('stance',5)==='open'&&trHintTier('stance',5,{starter:true})==='keep'&&trHintTier('stance',1,{core:true})==='keep'&&trHintTier('stance',30,{listed:true})==='sell'&&trHintTier('stance',.4)==='sell','태도 단계');
+  ok(trHintTier('dir',1.5)==='up'&&trHintTier('dir',1.4)==='flat'&&trHintTier('dir',-1.4)==='flat'&&trHintTier('dir',-1.5)==='down','방향 단계(넓은 무시 구간)');
+  const mine=domestic(G.user).filter(p=>!p.ys&&!(p.joinY>G.year)&&!p.foreign), byIn=mine.map(p=>({p,v:tval(t,p,'in')})).sort((a,b)=>b.v-a.v); const star=byIn[0].p, junk=byIn[byIn.length-1].p;
+  const theirs=domestic(B).filter(p=>!p.ys&&!p.foreign&&!(p.joinY>G.year)).sort((a,b)=>tval(t,b,'out')-tval(t,a,'out')); const S=startersOf(B), want=theirs.filter(p=>!S.has(p.id)&&!p.aiListed)[0]; ok(want,'준비 실패: 비주전');
+  const tr={give:[],get:[want.id],cash:0,pk:null};
+  const r0=__rngState(), c0=__rngCalls(), g0=JSON.stringify(G);
+  const H=trHintsFor(B,'give',[star.id,junk.id],tr), gIds=[...new Set([want.id,...theirs.slice(0,11).map(p=>p.id)])], H2=trHintsFor(B,'get',gIds,tr);
+  ok(__rngState()===r0&&__rngCalls()===c0,'힌트 계산이 본 난수를 씀 '+(__rngCalls()-c0)); ok(JSON.stringify(G)===g0,'힌트 계산이 저장 상태를 바꿈');
+  ok(H[star.id].d==='up','값진 우리 선수가 성사 쪽이 아님 '+H[star.id].d+' '+tval(t,star,'in')); ok(H[junk.id].d!=='up','쓸모없는 선수가 성사 쪽 '+H[junk.id].d); ok(H[star.id].t==='hot'&&H[junk.id].t==='none','관심 단계 '+H[star.id].t+'/'+H[junk.id].t);
+  const e0=evalTrade(B,[],[want.id]), e1=evalTrade(B,[star.id],[want.id]); ok(e1.gain-e1.need>e0.gain-e0.need+1.5,'같은 평가로 본 방향과 다름');
+  ok(Object.keys(H2).length===gIds.length&&Object.values(H2).every(h=>['keep','open','sell'].includes(h.t)&&['up','flat','down'].includes(h.d)),'상대 선수 태도 단계');
+  ok(H2[want.id].d==='down','받기로 넣은 선수는 성사에서 멀어지는 쪽이어야 '+H2[want.id].d);
+  const H3=trHintsFor(B,'give',[star.id,junk.id],tr); ok(JSON.stringify(H3)===JSON.stringify(H),'같은 상황에서 단계가 흔들림');
+  const html=trHintHtml(H[star.id]); ok(html.includes('크게 원함')&&html.includes('성사 쪽')&&html.indexOf('▲')<html.indexOf('크게 원함')&&!/[0-9]/.test(html.replace('trh','')),'힌트 문구에 숫자 '+html);
+  delete G.cfg; ok(trHintOn(),'옛 저장(설정 없음)은 켜짐'); G.cfg={trHintOff:true}; ok(trHintHtml(H[star.id])===''&&JSON.stringify(trHintsFor(B,'give',[star.id],tr))==='{}','끄면 힌트가 남음'); G.cfg.trHintOff=false; ok(trHintHtml(H[star.id])!=='','다시 켜도 안 보임');
+});
 T('[카페 11-23 아시아쿼터 상한] 아시아쿼터 선수는 시장·스카우트(사람·AI 같은 규칙) 모두 대개 50~60이고 골든글러브급(62 이상)은 나오지 않으며 잠재력도 62를 넘지 않는다. 용병은 그대로, 상한 계산은 난수를 쓰지 않는다',()=>{ fresh(); const sy0=G.startY; G.startY=G.year-1; /* the cap starts after the first preseason (new worlds match main) */ try{
   const top=(kind,o,n)=>{ let mx=0,pm=0,s=0; for(let i=0;i<n;i++){ const p=newForeign(kind,o); const v=ovr(p); mx=Math.max(mx,v); pm=Math.max(pm,p.pot); s+=v; delete G.players[p.id]; } return {mx,pm,avg:s/n}; };
   for(const o of [{market:true},{src:'scout',flv:6,finder:G.user},{src:'scout',flv:6,finder:otherT()}]){ const r=top('아시아',o,1500); ok(r.mx<62,'아시아쿼터 최고 '+r.mx.toFixed(1)+' '+JSON.stringify(o)); ok(r.pm<=62.01,'아시아쿼터 잠재력 '+r.pm); ok(r.avg>45&&r.avg<58,'아시아쿼터 평균 '+r.avg.toFixed(1)); }
