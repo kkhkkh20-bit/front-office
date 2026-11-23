@@ -1,4 +1,5 @@
 /* 읽기·누르기 개선: 작은 글씨 11px, 버튼 높이 30px 이상 */
+.cal-notes{display:grid;gap:8px;padding-top:12px;margin-top:12px;border-top:1px solid var(--line);min-width:0}.cal-note-form{display:flex;flex-wrap:wrap;gap:6px;min-width:0}.cal-note-form input{flex:1 1 200px;min-width:0;max-width:100%}.cal-note-form select{max-width:100%}.cal-notes>.row{flex-wrap:wrap;gap:6px}.cal-note-form input,.cal-note-form select,.cal-notes .btn{min-height:36px}@media(max-width:620px){.cal-note-form input{flex-basis:100%}.cal-note-form input,.cal-note-form select,.cal-notes .btn{min-height:44px}}
 .tc-rt span,.tc-tools span,.tc-tools i,.teamc-top i,.fsq em,.sbr .small,.pc-l,.cnd,table.rt i.f,.trend,.rd,.tp-r i,.tp-g i,.posfit i,table.tcmp td i,.cmp-k i,.sl span,.growth span,.prchart span{font-size:var(--ui-caption)}
 button.pill,.pill[data-a]{min-height:30px;display:inline-flex;align-items:center;padding-top:0;padding-bottom:0}
 button.lnk{min-height:30px}

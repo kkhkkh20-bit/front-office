@@ -28,7 +28,7 @@ const LAST_AGE=37, LAST_TEN=10, LAST_P=[.15,.25,.35,.5];
 const lastSeason=p=>!!p&&p.lastY===G.year;
 function lastTen(p){ return new Set((p.hist||[]).filter(h=>h.lvl==='1군'&&!h.y2).map(h=>h.y)).size; }
 function lastSeasonDecl(){ for(const p of Object.values(G.players)){ if(p.foreign||p.team==null||p.prospect||p.age<LAST_AGE||p.lastY!=null||(p.joinY>G.year)||retireRule(p)||lastTen(p)<LAST_TEN)continue;
-    const k=Math.min(LAST_P.length-1,p.age-LAST_AGE); if(withRng(rngHash('lastY',G.year,p.id),()=>R())>=LAST_P[k])continue; p.lastY=G.year; withRng(rngHash('lastYMsg',G.year,p.id),()=>{
+    const k=Math.min(LAST_P.length-1,p.age-LAST_AGE),value=WORLD_BUILD?1:1-.75*clamp((ovr(p)-55)/10,0,1); if(withRng(rngHash('lastY',G.year,p.id),()=>R())>=LAST_P[k]*value)continue; p.lastY=G.year; withRng(rngHash('lastYMsg',G.year,p.id),()=>{
     try{ story(p,`${G.year} "올해가 마지막 시즌" 은퇴 예고`,'move'); }catch(e){}
     try{ news('리그',`${tshort(p.team)} ${p.name}(${p.age}세), "올해가 마지막 시즌"`,`${p.name}이(가) 구단에 이번 시즌을 끝으로 은퇴하겠다고 알렸습니다. 올해는 평소처럼 뛰고 시즌이 끝나면 유니폼을 벗습니다.`,p.team===G.user?1:0,{tid:p.team,ref:p.id}); }catch(e){}
     if(p.team===G.user&&!G.unemp)try{ mail(p.name,'올해가 마지막 시즌입니다',`${p.name}(${posLabel(p)}, ${p.age}세)이(가) 단장실을 찾아와 이번 시즌을 끝으로 은퇴하겠다고 말했습니다.\n\n"마지막 해도 똑같이 준비하겠습니다. 끝까지 팀에 보탬이 되고 싶습니다."\n\n시즌은 평소처럼 뛰고, 시즌이 끝나면 은퇴합니다. 9월에 은퇴 투어를 열지 묻습니다.`,{kind:'선수',ref:p.id,face:p.id}); }catch(e){} }); } }
@@ -262,7 +262,8 @@ function faInterest(t,p){
   const room=capOf(sponSeason())-capPay(t.id); const po=ovr(p)+hn('o'+t.id,p.id)*3;
   if(faOutBlocked(t.id,p))return 0;
   const pl=planOf(t); /* 운영 전략: 긴축 구단은 외부 FA를 잡지 않고, 유망주 수집 구단은 서른 넘은 외부 FA를 보지 않는다(자기 선수도 서른셋부터는 놓아준다) */
-  if(pl==='tight'&&(t.id!==p.faFrom||p.ask.annual>=600))return 0; if(pl==='build'&&p.age>=(t.id===p.faFrom||planYears(t)>=3?33:31))return 0;
+  const shortVeteran=!WORLD_BUILD&&p.age>=31&&ovr(p)>=60&&!retireVetRule(p)&&p.ask.years===1&&p.ask.annual<=marketSal(ovr(p)+pvShift(p))*1.15;
+  if(pl==='tight'&&(t.id!==p.faFrom||p.ask.annual>=600)&&!shortVeteran)return 0; if(pl==='build'&&p.age>=(t.id===p.faFrom||planYears(t)>=3?33:31)&&!shortVeteran)return 0;
   const tg=faTgt(t,p); if(t.id!==ME()&&capPay(t.id)+p.ask.annual*.9>capOf(sponSeason())*((t.id===p.faFrom?1.02:1)+(t.mode==='contend'&&t.cash>3000?.04:0)+(tg?.08:0))*aiCapMul(t))return 0; /* 지난해 초과 구단은 더 아끼고, 올인 구단은 넘겨도 산다 */
   if(t.id!==p.faFrom&&t.cash<-3000)return 0;
   if(t.id!==p.faFrom&&ovr(p)<47)return 0;
@@ -445,14 +446,14 @@ function faClose(){
     faPruneAi(id); /* 앞선 계약으로 정원이 찬 구단의 제안은 선수마다 다시 정리(검수 11-09r) */ const ai=F.ai[id]||{}; const offers=Object.entries(ai).map(([tid,o])=>({tid:+tid,annual:o.annual,years:o.years})).filter(o=>!faOutBlocked(o.tid,p));
     const from=p.faFrom, t=team(from); const low=round5(Math.max(MIN_SAL,Math.min((p.faPrevSal||p.sal)*.5,marketSal(ovr(p))*.45)));
     const mk=agMk(p); const ready=!mk||mk.done||mk.round>=mk.need&&(!mk.ll||G.day>mk.ll.until); if(mk&&ready)mk.done=true;
-    const cheapOk=ready&&from!==ME()&&t&&p.age<=35&&aiVal(t,p)>=1&&capPay(from)+low<=capOf(sponSeason())&&rosterN(from)<ROSTER_MAX;
+    const cheapOk=ready&&from!==ME()&&t&&(p.age<=35||!WORLD_BUILD&&!retireVetRule(p))&&aiVal(t,p)>=1&&capPay(from)+low<=capOf(sponSeason())&&rosterN(from)<ROSTER_MAX;
     { const uo=G.unemp?null:F.offers[id]; if(uo&&!faOutBlocked(G.user,p)&&(!uo.rej||(cheapOk||WORLD_BUILD?faScore(p,{tid:G.user,...uo})>=faScore(p,{tid:from,annual:low,years:p.age<=28?2:1}):uo.annual>=freeAsk(p))))offers.push(Object.assign({tid:G.user},uo)); } /* rejected user terms still sign at close if they beat the real fallback: the home cheap deal when it exists, else the free-agent ask (cafe 11-22) */ /* 선수가 거절한 조건은 마감 때도 계약되지 않는다. 다만 원소속 구단 헐값 계약(아래)보다 나은 제안을 두고 더 나쁜 조건으로 가지는 않는다(제보 11-19) */
     if(ready&&offers.length){ faSign(p,offers); if(p.team!=null)continue; } /* 정원·결재 등으로 계약하지 못하면 미계약 후속 처리까지 진행한다. */
     /* 원소속 AI 구단이 쓸모를 인정하면 헐값 계약으로 붙잡는다(실제 2025년 하주석 1년 1억1천만원 등). 20대는 1+1처럼 2년으로 묶는 경우가 많다 */
     if(cheapOk){ faSign(p,[{tid:from,annual:low,years:p.age<=28?2:1}]); if(p.team===from){ const r=F.results[0]; if(r&&r.id===p.id){ r.kind='cheap'; } cheap++; wire('FA',`${p.name}, 원소속 ${tname(from)}와(과) ${p.yrs}년 연 ${money(low)} 헐값 계약`,{tid:from,ref:p.id}); continue; } }
     /* 연봉 하한에 못 미치는 구단은 남은 FA로 채운다 */
     { const fl=floorOf(G.year); const lt=G.teams.filter(x=>x.id!==ME()&&x.id!==from&&capPay(x.id)<fl&&rosterN(x.id)<ROSTER_MAX&&!faOutBlocked(x.id,p)).sort((a,b)=>capPay(a.id)-capPay(b.id))[0];
-      if(ready&&lt&&p.age<=35&&ovr(p)>=42){ const an=round5(Math.max(low,Math.min(p.ask.annual,(fl-capPay(lt.id))*.6))); faSign(p,[{tid:lt.id,annual:an,years:p.age<=31?2:1}]); if(p.team===lt.id){ floorN++; continue; } } }
+      if(ready&&lt&&(p.age<=35||!WORLD_BUILD&&!retireVetRule(p))&&ovr(p)>=42){ const an=round5(Math.max(low,Math.min(p.ask.annual,(fl-capPay(lt.id))*.6))); faSign(p,[{tid:lt.id,annual:an,years:p.age<=31?2:1}]); if(p.team===lt.id){ floorN++; continue; } } }
     /* 카페 11-23 마인2라: 우리 제안이 있었는데 계약 없이 은퇴·무적이 되면 까닭을 알린다(난수 없음) */
     { const uo=G.unemp?null:F.offers[id]; if(uo){ const fa=freeAsk(p), why=faOutBlocked(G.user,p)?`이번 겨울 외부 FA 영입 한도(${faCapN()}명)를 채웠습니다.`:!ready?'선수가 시장 확인을 끝내지 못한 채 시장이 닫혔습니다.':uo.rej&&uo.annual<fa?`선수가 이미 거절한 조건(${uo.years}년 연 ${money(uo.annual)})이었고, 마감 때 받아들일 최소 조건(연 ${money(fa)})에도 못 미쳤습니다.`:(faUserBlock(p,{tid:G.user,...uo})||'계약 조건을 맞추지 못했습니다.');
       stop('FA',`${p.name}에게 제안해 두었지만 FA 시장이 닫힐 때까지 계약하지 못했습니다. ${why} ${p.name}은(는) ${(p.age<=35||!retireVetRule(p))&&ovr(p)>=33?'무적 선수로 남습니다(선수 시장에서 다시 영입할 수 있습니다).':'은퇴합니다.'}`,id); } }
