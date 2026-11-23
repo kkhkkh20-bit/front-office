@@ -35,7 +35,7 @@ function aiFanAttM(day,tid){ const t=G.teams&&G.teams[tid], F=t&&t.fanOps; if(!F
 function aiOpsPlan(t,ex,W){ const out={cash:0,fanY:0}; const pl=planOf(t)||'next'; let left=ex; const pay=c=>{ t.cash-=c; out.cash+=c; left-=c; };
   t.trnPol=AI_TRNPOL[pl]||'bal';
   aiMedPlan(t,ex,W);
-  const academyNeed=!WORLD_BUILD&&domestic(t.id).filter(p=>p.age<=25&&ovsElig(p)&&p.pot-ovr(p)>=5).length>=3;
+  const academyNeed=!WORLD_BUILD&&pl!=='tight'&&domestic(t.id).filter(p=>p.age<=25&&ovsElig(p)&&p.pot-ovr(p)>=5).length>=3;
   if((pl==='build'||pl==='next'||academyNeed)&&left>0){ const lv=acadLv(t.id), n=ACAD[lv+1]; if(n&&left>=(WORLD_BUILD?n.c*3:n.c+n.y*2)){ pay(n.c); acadSetT(t.id,{lv:lv+1,d:G.day}); const S=facSt(t.id); if(S){ S.inv=(S.inv||0)+n.c; (S.hist=S.hist||[]).push({y:G.year,d:G.day,k:'acad',lv:lv+1,c:n.c,src:'cash'}); if(S.hist.length>40)S.hist.shift(); } } }
   if((pl==='win'||pl==='star')&&busLv(t.id)<2&&left>=BUS[2].c*4){ pay(BUS[2].c); busSetT(t.id,2); try{ clubFacilityHistory('fac',t.id,`구단 버스 ${BUS[2].l}`,'교체',{lv:2,c:BUS[2].c,costLabel:'구입비'}); }catch(e){} }
   out.fanY=aiFanPlan(t,left,W,pay);
