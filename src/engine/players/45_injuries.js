@@ -104,7 +104,7 @@ function injApply(p,k,days){ const I=INJ[k]; const hosp=p.team!=null&&!milServin
   return fx; }
 /* 실전량만큼 손실을 되찾는다 */
 function injRecover(p,u){ if(!p.injFx||!p.injFx.length||!(u>0))return; growYearBase(p); const grA={...p.r}; for(const fx of p.injFx){ if(!fx.need||(fx.got>=fx.need&&!fx.hold))continue; /* hold: 한 해 +5 상한(04_growth YEAR_GROW_CAP)에 걸려 아직 못 되찾은 몫이 남은 후유증. 실전량을 다 채운 뒤에도 이어서 되찾는다 */
-    const gr0={...p.r}; if(fx.got<fx.need)fx.got+=Math.min(u,fx.need-fx.got);
+    const gr0={...p.r}; if(fx.got<fx.need){const rate=milServing(p)?1:clamp(1+(coachRehabV(p.team)-55)/500,.98,1.07);fx.got+=Math.min(u*rate,fx.need-fx.got);}
     /* 누적 회복 목표와 이미 반영한 양의 차이만 0.1 단위로 반영한다(경기당 증분이 작아도 반올림에 사라지지 않고, 넘치지도 않는다) */
     fx.ap=fx.ap||{}; for(const s in fx.L){ const tgt=fx.L[s]*Math.min(1,fx.got/fx.need), d=Math.round((tgt-(fx.ap[s]||0))*10)/10; if(d){ p.r[s]=clamp(p.r[s]+d,20,80); fx.ap[s]=(fx.ap[s]||0)+d; } }
     { const a1={...p.r}; if(growYearCap(p,gr0)){ for(const s in fx.L){ const back=Math.round((a1[s]-p.r[s])*10)/10; if(back>0)fx.ap[s]=Math.round(((fx.ap[s]||0)-back)*10)/10; } } /* 상한에 잘린 회복분은 반영한 양(ap)에서 빼 둔다: 버리지 않고 다음에(해가 바뀌면 새 상한 안에서) 이어 되찾는다. 난수 없음 */

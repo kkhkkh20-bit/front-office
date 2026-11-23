@@ -106,6 +106,6 @@ function cmDaily(){ try{ coachDedupe(); }catch(e){} try{ pcDaily(); }catch(e){} 
 /* 옛 저장: AI 구단 스카우트가 4명보다 적으면 채운다(스카우트 정원이 늘었다) */
 function stFill(){ if(!G.lgStaff)return 0; let n=0; for(const tid in G.lgStaff){ const L=G.lgStaff[tid]; if(!L||!team(+tid))continue; while(L.sc.length<ST_SC_N[0]){ const s=stAttr(mkScout(ri(1,2))); s.loy=ri(20,50); L.sc.push(s); n++; } stSync(+tid); } return n; }
 /* 효과: 컨디셔닝코치 지도력이 부상 위험을 조금 줄인다(±5% 안). 빈자리면 약간 늘어난다 */
-function coachCondMult(tid){ if(tid==null||!G.coach)return 1; const C=coachesOf(tid); const v=k=>C[k]?effC(C[k],tid,'sk'):C[k]===undefined?55:45; return clamp(1-(v('cn')*.75+v('rh')*.25-55)/500,.95,1.04); } /* 재활군 코치가 25% 몫 */
+function coachCondMult(tid){if(tid==null||!G.coach?.[tid])return 1;const C=coachesOf(tid),v=k=>coachSpecialtyV(C[k],tid,'sta')*.65+coachSpecialtyV(C[k],tid,'rehab')*.35;return clamp(1-(v('cn')*.55+v('fn')*.2+v('rh')*.25-55)/500,.95,1.04);} /* 기존 예방 효과의 몫을 세 보직이 나눈다. */
 /* 무작위로 만든 코치·감독도 선수 출신처럼 보이게(초기 세계·후보가 모자랄 때만 만든다) */
-function exCareer(role){ const pos=['pc','fp','bp','rs'].includes(role)?pick(['투수','투수','불펜 투수']):['cc','fc'].includes(role)?'포수':pick(['내야수','외야수','내야수']); let t=''; try{ t=G&&G.teams&&G.teams.length?tshort(pick(G.teams).id)+' ':''; }catch(e){} return `전 ${t}${pos}(통산 ${ri(3,15)}시즌)`; }
+function exCareer(role){ const pos=['pc','fp','bp','rs','ap'].includes(role)?pick(['투수','투수','불펜 투수']):['cc','fc'].includes(role)?'포수':pick(['내야수','외야수','내야수']); let t=''; try{ t=G&&G.teams&&G.teams.length?tshort(pick(G.teams).id)+' ':''; }catch(e){} return `전 ${t}${pos}(통산 ${ri(3,15)}시즌)`; }

@@ -363,3 +363,29 @@ button.st-n:hover b{text-decoration:underline}
  .smkt-fit .smk-pulse:has(>.smk-news-fold:only-child){padding:0;border:0;margin:0}
 }
 @media(max-width:700px){.staff-market-toolbar>.fbar{flex-basis:100%}.smk-news-fold>summary,.analyst-role-help>summary{min-height:40px}}
+/* 코치 확장: 목록은 핵심 네 개, 카드·인물 상세에서는 분야별 세부 능력을 묶어 본다. */
+.coach-core>span.dom{border-color:color-mix(in srgb,var(--acc) 35%,var(--line))}
+.cab-details{container-type:inline-size;margin-top:6px;min-width:0}
+.cab-details>summary{padding:6px 0;color:var(--team-hi,var(--acc));cursor:pointer}
+.cab-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:6px 0}
+.cab-group{min-width:0;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:var(--panel)}
+.cab-group h4{margin:0;padding:6px 8px;font-size:var(--ui-caption);color:var(--muted);background:var(--panel2);border-bottom:1px solid var(--line)}
+.cab-group .cab-r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;min-height:28px;padding:3px 8px;font-size:var(--ui-caption)}
+.cab-group .cab-r+ .cab-r{border-top:1px solid color-mix(in srgb,var(--line) 55%,transparent)}
+.cab-group .cab-r.dom{background:color-mix(in srgb,var(--acc) 8%,transparent)}
+.cab-r em,.coach-dom-dot{font-style:normal;color:var(--team-hi,var(--acc));font-size:10px}
+.cab-note{margin:6px 0 0;line-height:1.6}
+.coach-attributes .pf-attribute-row{gap:8px;min-height:28px;padding-inline:6px}
+.coach-attributes .pf-attribute-row.dom{background:color-mix(in srgb,var(--acc) 9%,transparent);border-left:2px solid var(--acc)}
+.coach-attributes .pf-attribute-row.dom>span{font-weight:600}
+.coach-attributes .pf-attribute-row>span{min-width:0;overflow-wrap:anywhere}
+.coach-attributes .pf-score{flex:none;white-space:nowrap}
+.coach-attributes .coach-attribute-legend{margin-top:8px}
+.tc-specialties{display:grid;gap:4px;padding-top:6px;border-top:1px solid var(--line);min-width:0}
+.tc-specialty-label{font-size:var(--ui-caption);color:var(--muted)}
+.tc-specialty{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center;font-size:var(--ui-caption)}
+.tc-specialty>span{min-width:0}.tc-specialty small{display:block;font-size:var(--ui-micro);line-height:1.4;color:var(--muted);white-space:normal}
+.tc-specialty>span:last-child{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:4px;text-align:right}
+.tc-specialty i{font-style:normal;color:var(--muted)}.tc-specialty.inactive small{color:var(--warn)}
+@container (max-width:440px){.cab-groups{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){.cab-details>summary{min-height:36px;align-content:center}.coach-attributes .pf-attribute-row{min-height:30px}.tc-specialty{gap:6px 10px}.tc-top>div:first-child{flex:1 1 100%}.tc-btns{flex-wrap:wrap}}

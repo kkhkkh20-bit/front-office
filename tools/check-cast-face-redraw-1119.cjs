@@ -1,6 +1,6 @@
 /* 중계 화면 얼굴 다시 그리기(11-19: 중계를 처음 열면 얼굴 시트를 받는 동안 선수단 얼굴이 실루엣이고, 다 받은 뒤에도 다른 조작을 할 때까지 실루엣으로 남던 문제).
-   얼굴 시트 응답을 붙잡아 둔 채 중계를 열고(원정 구단은 파일로 받는 시트를 쓴다), 풀어 준 뒤 아무것도 누르지 않아도 얼굴이 나오는지 본다.
-   1. 멈춘 중계(선수단 보기): 선수단 줄(원정)·미니 구장·좌우 카드·대결·경기 전 라인업에 실루엣이 있다 → 시트를 풀면 10초 안에 모두 실제 얼굴.
+   얼굴 시트 응답을 붙잡아 둔 채 중계를 열고(실제로 파일 시트를 기다리는 선수단을 고른다), 풀어 준 뒤 아무것도 누르지 않아도 얼굴이 나오는지 본다.
+   1. 멈춘 중계(선수단 보기): 선수단 줄·미니 구장·좌우 카드·대결·경기 전 라인업에 실루엣이 있다 → 시트를 풀면 10초 안에 모두 실제 얼굴.
       그동안 장면 번호·재생 여부·재생 토큰·선택한 구단·선수단 줄 스크롤·열린 상자·중계 DOM(같은 노드)·castMount 호출 수가 그대로다(중계를 다시 만들지 않는다).
    2. 재생 중인 중계(다른 경기): 시트를 풀어도 재생이 끊기지 않는다(토큰·재생 상태 그대로, 장면이 뒤로 가지 않고 계속 나아간다). 얼굴은 실제 얼굴.
    3. 중계를 닫은 뒤에는 castFaceRefresh가 아무것도 바꾸지 않는다. PC 화면 세로 스크롤 없음, 390px 가로 넘침 없음, 페이지 오류 없음.
@@ -39,11 +39,20 @@ try{for(const [W,H] of [[1440,900],[390,844]]){const pc=W>=1100,tag=`${W}x${H}`,
   /* 1. 멈춘 중계 */
   await p.evaluate(()=>{A.cast(0);const g=G.games[UI.cast.g],L=g.pbp;let k=L.findIndex((x,i)=>i>=6&&typeof x[1]==='number');castJump(k<0?0:k,false);A.castTeam('a');A.castView('teams');/* 선수단 보기: 두 구단 얼굴(미니 구장) */
     window.__cast=document.querySelector('.cast');window.__roster=document.getElementById('md-roster');const ro=window.__roster;if(ro&&ro.scrollWidth>ro.clientWidth+30)ro.scrollLeft=30;});
-  await p.waitForTimeout(2500);/* HTML에 든 시트는 이 사이에 다 읽힌다: 남는 실루엣은 붙잡아 둔 시트 몫 */
+  await p.waitForTimeout(2500);/* 내장 시트가 읽힐 시간을 주되, 아래에서 실제 붙잡힌 파일 시트만 고른다. */
+  /* 얼굴 배정에 따라 한쪽 선수단은 HTML 안 시트만 쓸 수 있다. 실제로 붙잡힌 파일 시트를 쓰는 선수를 골라 같은 다시 그리기 계약을 검사한다. */
+  const delayed=await p.evaluate(urls=>{const blocked=new Set(urls);for(const side of ['a','h']){A.castTeam(side);for(const im of document.querySelectorAll('#md-roster img.av')){if(im.getAttribute('src')!==F6WAIT)continue;const id=im.closest('[data-a="castPlayer"]').dataset.v,p=G.players[id],cut=faceCut;let address=null;
+    try{faceCut=function(a,b){const u=cut(a,b);if(u===F6WAIT)address=a;return u;};face6Src(p);}finally{faceCut=cut;}
+    const sheets=address?faceSheets(address,false).filter(x=>!x.im.ok&&!x.im.bad).map(x=>x.im.src):[];if(!sheets.some(src=>blocked.has(src)))continue;
+    window.__cast=document.querySelector('.cast');window.__roster=document.getElementById('md-roster');const ro=window.__roster;if(ro&&ro.scrollWidth>ro.clientWidth+30)ro.scrollLeft=30;
+    return {side,id:p.id,name:p.name,address,sheets};}}return null;},held.map(r=>r.request().url()));
   const f0=await p.evaluate(FACES),s0=await p.evaluate(STATE);
   assert.ok(held.length>=1,`${tag}: 붙잡아 둔 얼굴 시트 요청이 없다`);
+  assert.ok(delayed,`${tag}: 파일 시트를 기다리는 선수단이 없다 ${JSON.stringify(f0)}`);
+  assert.ok(delayed.sheets.some(src=>held.some(r=>r.request().url()===src)),`${tag}: 선택한 선수의 실제 얼굴 시트 요청이 붙잡혀 있어야 한다 ${JSON.stringify(delayed)}`);
+  console.log(`${tag} 지연 얼굴: ${JSON.stringify(delayed)}`);
   assert.ok(f0.roster[0]>=9&&f0.roster[1]>=1,`${tag}: 시트를 받기 전 선수단 줄에 실루엣이 있어야 한다 ${JSON.stringify(f0)}`);
-  assert.equal(s0.play,false,`${tag}: 멈춘 중계`);assert.equal(s0.team,'a');assert.equal(s0.view,'teams');assert.ok(s0.same);assert.ok(f0.shown>=9,`${tag}: 선수단 보기에 보이는 얼굴 ${f0.shown}`);
+  assert.equal(s0.play,false,`${tag}: 멈춘 중계`);assert.equal(s0.team,delayed.side);assert.equal(s0.view,'teams');assert.ok(s0.same);assert.ok(f0.shown>=9,`${tag}: 선수단 보기에 보이는 얼굴 ${f0.shown}`);
   await p.screenshot({path:path.join(OUT,`${W}-1-wait.png`)});
   const n1=await release(),f1=await settle(),s1=await p.evaluate(STATE);
   await p.screenshot({path:path.join(OUT,`${W}-2-loaded.png`)});

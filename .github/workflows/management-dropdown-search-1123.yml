@@ -40,7 +40,7 @@ jobs:
           npm ci --no-audit --no-fund
           npx playwright install --with-deps chromium
           node -e 'require("node:fs").appendFileSync(process.env.GITHUB_ENV,"CHROMIUM_EXECUTABLE_PATH="+require("playwright").chromium.executablePath()+"\n")'
-      - name: Build and prove unchanged engine
+      - name: Build and verify UI or mixed engine contract
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
@@ -48,7 +48,11 @@ jobs:
           bash build.sh
           bash build.sh --engine-out dist/engine.js
           node tools/check-static.js
-          node -e 'const fs=require("node:fs"),base=require("./tools/check-ui-ci-scope.cjs").engineAtRef(process.cwd(),process.env.BASE_SHA);if(base!==fs.readFileSync("dist/engine.js","utf8"))throw Error("Engine changed in UI PR")'
+          if git diff --quiet "$BASE_SHA" HEAD -- src/engine src/core src/modules.json; then
+            node -e 'const fs=require("node:fs"),base=require("./tools/check-ui-ci-scope.cjs").engineAtRef(process.cwd(),process.env.BASE_SHA);if(base!==fs.readFileSync("dist/engine.js","utf8"))throw Error("Engine changed without declared engine inputs")'
+          else
+            node -e 'const r=require("./tools/check-ui-ci-scope.cjs").execute();if(r.mode!=="full")throw Error("Mixed engine changes require the full rules and simulation route")'
+          fi
           node --test tools/test/modules.test.cjs
       - name: Native dropdowns, global results and input safety
         run: |

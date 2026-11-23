@@ -4,6 +4,11 @@
 # 사용: bash tools/check.sh        빠르게(시뮬 1시즌·화면은 시즌 준비만): QUICK=1 bash tools/check.sh
 set -uo pipefail
 cd "$(dirname "$0")/.."
+# CI partitions only the existing Node invocations. Unset keeps the local command unchanged.
+if [ "${CHECK_BROWSER_SHARD+x}" = x ]; then
+  command node tools/lib/check-command-shard.cjs --validate || exit 1
+  node(){ command node tools/lib/check-command-shard.cjs "$@"; }
+fi
 fail=0
 step(){ echo; echo "== $1"; }
 step "빌드"; bash build.sh || exit 1
