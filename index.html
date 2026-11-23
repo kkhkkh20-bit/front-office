@@ -16559,7 +16559,7 @@ let HOME_ADV=1.5;
 let RSP0=false;
 /* 타석의 의미는 엔진이 한 번 정해 둔다. 18번 칸이 없는 옛 기록은 저장된 번트 공·주자 아웃만 읽는다. */
 function gamePA(row){const o=row?.[3],m=row?.[18]&&typeof row[18]==='object'?row[18]:{},pitch=row?.[15]?.pitches?.slice(-1)[0],bip=typeof row?.[17]==='string'?row[17].split(':'):[],error=m.error??!!row?.[9],out=(row?.[14]||[]).find(x=>x.result==='out'),fc=m.fc??(!error&&o==='OUT'&&(!!row?.[16]||row?.[5]?.[0]===row?.[1]));let bunt=m.bunt||null;if(!bunt&&(o==='SAC'||row?.[16]||pitch?.res==='번트'))bunt=o==='SAC'?'sac':o==='1B'?'hit':fc?'fc':'out';
-  const outBase=m.outBase??(fc?(out?.to??null):bunt&&bunt!=='hit'?1:null),outRunner=m.outRunner??(fc?(row?.[16]??out?.id??null):bunt&&bunt!=='hit'?row?.[1]:null),sf=row?.[13]||0;return {...m,bunt,kind:bunt?'bunt':error?'error':fc?'fc':'ordinary',outcome:bunt?({sac:'sac',hit:'hit',out:'batterOut',fc:'force'})[bunt]:null,fc,error,fielder:m.fielder??bip[1]??null,bipType:m.bipType??bip[0]??null,outBase,outRunner,ab:m.ab??(['BB','HBP','SAC'].includes(o)||sf?0:1),bb:o==='BB'?1:0,hbp:o==='HBP'?1:0,sf};}
+  const outBase=m.outBase??(fc?(out?.to??null):bunt&&bunt!=='hit'?1:null),outRunner=m.outRunner??(fc?(row?.[16]??out?.id??null):bunt&&bunt!=='hit'?row?.[1]:null),sf=row?.[13]||0;return {...m,bunt,kind:bunt?'bunt':error?'error':fc?'fc':'ordinary',outcome:bunt?({sac:'sac',hit:'hit',out:'batterOut',fc:'force'})[bunt]:null,fc,error,fielder:m.fielder??bip[1]??(Array.isArray(row?.[19])?row[19][3]:null)??null,bipType:m.bipType??bip[0]??(Array.isArray(row?.[19])?row[19][2]:null)??null,spray:Array.isArray(row?.[19])?{a:row[19][0],d:row[19][1]}:null,outBase,outRunner,ab:m.ab??(['BB','HBP','SAC'].includes(o)||sf?0:1),bb:o==='BB'?1:0,hbp:o==='HBP'?1:0,sf};}
 /* 실책을 아웃으로 바꾼 이닝의 주자 진행. 실제 주루 판단만 재사용하며 가상의 주루 난수를 새로 뽑지 않는다.
    key는 같은 선수가 한 이닝에 다시 타석에 서도 서로 다른 주자임을 구별한다. */
 function earnedBasesStep(previous,play){const B=previous.slice(),scored=[],score=r=>{if(r)scored.push(r);},move=(r,from,to)=>r&&(play.moves||[]).find(m=>m.id===r.id&&m.from===from&&m.to===to),forced=()=>{if(B[0]){if(B[1]){score(B[2]);B[2]=B[1];}B[1]=B[0];}B[0]=play.b;};
@@ -16695,7 +16695,7 @@ function simGame0(day,hid,aid,ps,options){ const CALON=!(WORLD_BUILD>0); let cal
       CLUTCH=Math.min(1.1,((base[1]||base[2])?.5:0)+(inn>=7&&Math.abs(before)<=2?.4:0)+(ps?.4:0)); /* 득점권 · 7회 이후 2점 차 이내 · 포스트시즌 */
       o=outcome(b,p,fs.defv,Math.max(0,xp.pc-(PW.ft0+p.r.sta*PW.fts))/PW.ftd-PW.fm+ttoPen(p,xp.bf),fs);let eFld=0,ePos=null,paFC=false,paOutBase=null,paOutRunner=null;
       const rec=trace(half,b,p,o,xp.pc-pc0);xp.pc=pc0+(rec?rec.pitches.length:Math.max(o==='BB'?4:o==='K'?3:1,xp.pc-pc0)); /* 공별 기록을 꺼도 볼넷 4구·삼진 3구 최소 투구 수는 같게(buildPitchSequence와 같은 규칙): 기록 옵션이 경기 결과를 바꾸지 않게(검수 11-09zt) */
-      let chg=null,chgE=null,rbiN=0,sfN=0;const moves=[];const PB=()=>{if(pbp.length<1000){const r=[half,b.id,p.id,dp?'DP':o,outs,base.map(x=>x?x.id:0),sc.length,score.a,score.h];if(eFld||chg)r.push(eFld||0);if(chg)r.push(chg,chgE,rbiN,sfN);if(moves.length)r[14]=moves;if(rec)r[15]=rec;if(options&&options.bipLog&&LBIP&&o!=='K'&&o!=='BB'&&o!=='HBP')r[17]=LBIP.t+':'+LBIP.pos;if(o==='OUT')r[18]={fc:paFC,error:eRun,fielder:ePos||LBIP?.pos||null,bipType:LBIP?.t||null,outBase:paFC?paOutBase:!eRun&&!dp?1:null,outRunner:paFC?paOutRunner:!eRun&&!dp?b.id:null,ab:sfN?0:1};pbp.push(r);}};
+      let chg=null,chgE=null,rbiN=0,sfN=0;const moves=[];const PB=()=>{if(pbp.length<1000){const r=[half,b.id,p.id,dp?'DP':o,outs,base.map(x=>x?x.id:0),sc.length,score.a,score.h];if(eFld||chg)r.push(eFld||0);if(chg)r.push(chg,chgE,rbiN,sfN);if(moves.length)r[14]=moves;if(rec)r[15]=rec;if(options&&options.bipLog&&LBIP&&o!=='K'&&o!=='BB'&&o!=='HBP')r[17]=LBIP.t+':'+LBIP.pos;if(LBIP&&!(WORLD_BUILD>0)&&!['K','BB','HBP','SAC'].includes(o)){if(LBIP.a==null){const q=sprGeo(LBIP,dp?'DP':o,rngHash('spr1123',G.year,G.day,b.id,p.id,pbp.length,outs));LBIP.a=q[0];LBIP.d=q[1];}r[19]=[LBIP.a,LBIP.d,LBIP.t,LBIP.pos];} /* 타구 좌표(사용자 11-23): 중계 화면이 이 각도·거리로 공을 보낸다(기록용 별도 난수) */if(o==='OUT')r[18]={fc:paFC,error:eRun,fielder:ePos||LBIP?.pos||null,bipType:LBIP?.t||null,outBase:paFC?paOutBase:!eRun&&!dp?1:null,outRunner:paFC?paOutRunner:!eRun&&!dp?b.id:null,ab:sfN?0:1};pbp.push(r);}};
       const b0=base.slice(); /* 타석 전 주자 위치: 끝내기 결승 주자가 몇 루에서 출발했는지 */ const advanceRunner=(r,from,to,chance,spd)=>{if(isBot&&inn>=9&&score[bk]+sc.length>score[opp(bk)])return 'hold'; /* 결승점이 들어오면 경기 끝: 뒤 주자의 추가 진루·아웃은 없다(검수 11-09k) */const z=runAdvance(r,fs,{base:chance,from,to,spd,outs});if(!z.send)return 'hold';const result=z.safe?'safe':'out';moves.push({id:r.id,from,to,result});if(!z.safe){outs++;xp.outs++;}if(ev.length<400)ev.push({h:half,t:`주루 판단: ${r.name} ${from}루 → ${to===4?'홈':to+'루'} ${z.safe?'진루':'아웃'}`});return result;};
       if(o==='BB'||o==='HBP'){ const key=o==='HBP'?'hbp':'bb';xb[key]++; xp[key]++; if(base[0]){ if(base[1]){ if(base[2])sc.push(base[2]); base[2]=base[1]; } base[1]=base[0]; } base[0]=b; }
       else { xb.ab++;
@@ -18137,6 +18137,9 @@ function faClose(){
     /* 연봉 하한에 못 미치는 구단은 남은 FA로 채운다 */
     { const fl=floorOf(G.year); const lt=G.teams.filter(x=>x.id!==ME()&&x.id!==from&&capPay(x.id)<fl&&rosterN(x.id)<ROSTER_MAX&&!faOutBlocked(x.id,p)).sort((a,b)=>capPay(a.id)-capPay(b.id))[0];
       if(ready&&lt&&p.age<=35&&ovr(p)>=42){ const an=round5(Math.max(low,Math.min(p.ask.annual,(fl-capPay(lt.id))*.6))); faSign(p,[{tid:lt.id,annual:an,years:p.age<=31?2:1}]); if(p.team===lt.id){ floorN++; continue; } } }
+    /* 카페 11-23 마인2라: 우리 제안이 있었는데 계약 없이 은퇴·무적이 되면 까닭을 알린다(난수 없음) */
+    { const uo=G.unemp?null:F.offers[id]; if(uo){ const fa=freeAsk(p), why=faOutBlocked(G.user,p)?`이번 겨울 외부 FA 영입 한도(${faCapN()}명)를 채웠습니다.`:!ready?'선수가 시장 확인을 끝내지 못한 채 시장이 닫혔습니다.':uo.rej&&uo.annual<fa?`선수가 이미 거절한 조건(${uo.years}년 연 ${money(uo.annual)})이었고, 마감 때 받아들일 최소 조건(연 ${money(fa)})에도 못 미쳤습니다.`:(faUserBlock(p,{tid:G.user,...uo})||'계약 조건을 맞추지 못했습니다.');
+      stop('FA',`${p.name}에게 제안해 두었지만 FA 시장이 닫힐 때까지 계약하지 못했습니다. ${why} ${p.name}은(는) ${(p.age<=35||!retireVetRule(p))&&ovr(p)>=33?'무적 선수로 남습니다(선수 시장에서 다시 영입할 수 있습니다).':'은퇴합니다.'}`,id); } }
     /* 아무도 찾지 않은 선수: 유니폼을 벗는다 */
     F.pool=F.pool.filter(x=>x!==id);
     p.agBad=G.year; /* 미계약은 나쁜 협상: 다음 겨울에 에이전트를 바꾸기도 한다 */ if((p.age<=35||!retireVetRule(p))&&ovr(p)>=33){ mvLog('FA 미계약',p,from,null,'FA 시장 종료 · 무적 선수'); /* 저니맨(11-20 사용자): 36세 이상도 은퇴 기준에 안 걸리면 무적 선수로 다른 구단을 기다리고, 아무도 데려가지 않으면 새해에 은퇴한다(freeYear) */ toFree(p,'FA 미계약 · 무적 선수'); gone++; continue; } /* 2년 동안 다른 구단을 기다린다 */
@@ -20073,6 +20076,10 @@ function preFAPremium(p,base){ return round5(Math.max(base,Math.min(preCap(p),Ma
 const NONFA_F=[.16,.21,.34,.5];
 function nonFaF(p,skip){ if(p.faC||p.ext)return 1; if(skip)return NONFA_F[3]; return p.svc<3?NONFA_F[0]:p.svc<6?NONFA_F[1]:p.svc<faSvc(p)?NONFA_F[2]:1; }
 function preCap(p){ return PRE_CAP[clamp(p.svc||0,0,PRE_CAP.length-1)]; }
+/* FA 자존심 하한(카페 11-23 클리파스: 화면 58 베테랑이 FA 마지막 날 최저 연봉 3,300만원에 계약). 시장가는 원하는 구단이 없으면 최저 연봉까지 내려가지만(08_market_engine mktClear),
+   선수는 기량 시장가의 25% 또는 무적 선수 하한(freeAsk: 시장가 35%와 직전 연봉 60% 중 작은 값) 아래로는 FA 계약하지 않는다. 우리·AI 같은 규칙, 난수 없음.
+   아무도 이 값을 내지 않으면 마감 때 원소속 헐값 계약·무적·은퇴 경로(기존 faClose)를 탄다 */
+function faResv(p){ const mv=marketSal(ovr(p)+pvShift(p)), ps=p.faPrevSal??p.sal??MIN_SAL; return round5(Math.max(MIN_SAL,mv*.25,Math.min(mv*.35,ps*.6))); }
 function faAsk(p){
   const pf=perfOvr(p,3); const base=(pf==null?ovr(p):pf*.7+ovr(p)*.3)+(p.foreign?0:pvShift(p));
   const af=p.age<30?1.15:p.age<=30?1.05:p.age<=31?.97:p.age<=33?.9:p.age<=34?.8:.65; /* 31세는 전성기 끝 해라 30세보다 낮게(커뮤니티 피드백 11-08) */
@@ -20087,6 +20094,7 @@ function faAsk(p){
      예전에는 능력표(tab)의 0.45~2배로 묶어 선수가 스스로 매긴 값이 남았다. 이제 국내 선수는 시장가 그대로이고, 최저 연봉과 리그 상한의 25%(salCeil)만 넘지 않는다. 표는 외국인(시장 엔진 밖)에만 쓴다 */
   let ann=tab; if(!p.foreign&&typeof mktPrice==='function'){ try{ ann=mktPrice(p); }catch(e){ ann=tab; } }
   ann*=domPrem(p.team??p.faFrom); /* 우승 프리미엄: 독주 구단 선수는 시장에서 더 부른다 */
+  if(!p.foreign&&!(WORLD_BUILD>0))ann=Math.max(ann,faResv(p)); /* 자존심 하한(카페 11-23 클리파스): 찾는 구단이 없어도 기량 있는 베테랑이 최저 연봉으로 내려가지 않는다 */
   return {annual:round5(clamp(ann,MIN_SAL,salCeil())),years};
 }
 /* 한 선수 연평균 상한: 리그 연봉 상한의 25%(실제 KBO 최고 연봉은 상한의 20~25%). 시장가·다년계약 요구·연봉 협상 요구가 모두 넘지 않는 안전선(우리·AI 같은 값) */
@@ -21584,7 +21592,14 @@ function faAcceptCounter(id,offer){ { const p0=G.players[id]; if(!p0||p0.team!=n
   { const mk=agMk(p); if(mk&&!mk.done){ n.log.push({d:G.day,w:agNeg(p).self?'선수':'에이전트',t:'조건은 받았습니다. 선수가 시장 반응을 끝까지 본 뒤 결정합니다.'}); return `역제안 조건을 우리 제안으로 걸어 두었습니다. ${p.name} 측은 시장 확인을 마친 뒤 ${mk.next?dsh(mk.next):'다음 시장일'}에 다른 구단 제안과 함께 비교해 결정합니다.`; } } /* 시장 보는 대어는 그 자리에서 사인하지 않는다(공략 방지: 시장이 서기 전에 낚아채던 것) */
   if(!rival||faScore(p,mine)>=faScore(p,rival)){ n.log.push({d:G.day,w:agNeg(p).self?'선수':'에이전트',t:'감사합니다. 선수가 바로 사인하겠다고 합니다.'}); faSign(p,[mine]); if(p.team===G.user)return `역제안을 받아들였습니다. ${p.name}이(가) 바로 계약서에 사인했습니다.`; n.log.push({d:G.day,w:agNeg(p).self?'선수':'에이전트',t:'계약이 성사되지 않았습니다.'}); return `역제안을 받아들였지만 계약이 성사되지 않았습니다. ${p.name}은(는) 아직 FA 시장에 있습니다.`; } /* 실제 계약을 확인한 뒤에만 '사인 완료' */
   n.log.push({d:G.day,w:agNeg(p).self?'선수':'에이전트',t:`감사합니다. 다만 ${rival.tid===p.faFrom?'원소속 구단':'다른 구단'} 조건과 비교해 최종 결정하겠습니다.`}); return `역제안을 받아들였습니다. 다만 ${p.name} 측은 다른 구단 조건과 비교해 최종 결정하겠다고 합니다.`; }
-function faAgentPing(id){ const n=negOf(id); const p=G.players[id]; if(n.warned||!G.fa.offers[id]||n.closed||agShopN(p))return; /* 대어는 시장 보고 라운드로 알린다 */ faPruneAi(id); const ai=Object.values(G.fa.ai[id]||{}); if(!ai.length)return; const b=ai.sort((a,c)=>offScore(c)-offScore(a))[0];
+function faAgentPing(id){ const n=negOf(id); const p=G.players[id]; const w0=n.warned; if(!w0&&G.fa.offers[id]&&!n.closed&&!agShopN(p))faAgentPing0(id,n,p); faOutbidPing(id,n,p,!w0&&n.warned); } /* 같은 날 돈 알림이 이미 나갔으면 이번 상태만 기억한다(중복 메일 방지) */
+/* 카페 11-23 마인2라: 보고는 '가장 좋은 제안'이었는데 다른 구단과 계약. 위 알림(faAgentPing0)은 돈(offScore)만 보고 한 번만 울린다. 선수가 실제로 고르는 점수(faScore: 원소속 정·구단 매력·친분 포함)로 우리 제안이 밀리면,
+   상대 조건이 바뀔 때마다 다시 알린다. 난수 없음(주 난수 흐름 불변). 대어(시장 보고 라운드)도 보고 사이에 다른 구단이 올리면 알린다 */
+function faOutbidPing(id,n,p,quiet){ const F=G.fa, mo=F&&F.offers[id]; if(!p||!mo||mo.rej||n.closed||G.unemp||!faOfferLive(id))return; const ai=Object.entries(F.ai[id]||{}).filter(([tid,o])=>o&&+tid!==G.user).map(([tid,o])=>({tid:+tid,annual:o.annual,years:o.years})).filter(o=>!faOutBlocked(o.tid,p)&&!faRosterFull(o.tid)&&!faFundsCheck(p,o,o.tid)&&faAiCapOk(o.tid,p,o)); /* 사인 관문(faSignRun)과 같은 거름(난수 쓰는 faInterest는 빼고) */ const rv=faBestOf(p,ai); if(!rv){ delete n.obK; return; }
+  const mine={tid:G.user,annual:mo.annual,years:mo.years,...(mo.terms?{terms:mo.terms}:{})}; if(faScore(p,mine)>=faScore(p,rv)){ delete n.obK; return; } const k=[rv.tid,rv.annual,rv.years,mo.annual,mo.years].join(':'); if(n.obK===k)return; n.obK=k; if(quiet)return;
+  const ag=agNeg(p), why=faLostWhy(p,mine,rv,true)||(()=>{ const need=Math.ceil(mo.annual*faScore(p,rv)/Math.max(1,faScore(p,mine))/5)*5; return mo.terms?'':` ${mo.years}년 계약이면 연 ${money(need)} 이상이어야 앞섭니다.`; })(); const t=`지금은 ${tname(rv.tid)} 제안(${rv.years}년 연 ${money(rv.annual)})이 우리 제안보다 앞섭니다.${why}`;
+  n.log.push({d:G.day,w:ag.self?'선수':'에이전트',t}); mail(ag.self?p.name:`${ag.name} 에이전트`,`${p.name} 건: 다른 구단 제안이 앞서고 있습니다`,`${t}\n\n조건을 올리지 않으면 선수가 그쪽과 계약할 수 있습니다.`,{imp:true,kind:'FA',ref:id,acts:[{l:'선수 보기',a:'player',v:id}]}); }
+function faAgentPing0(id,n,p){ /* 대어는 시장 보고 라운드로 알린다 */ faPruneAi(id); const ai=Object.values(G.fa.ai[id]||{}); if(!ai.length)return; const b=ai.sort((a,c)=>offScore(c)-offScore(a))[0];
   if(offScore(b)>offScore(G.fa.offers[id])){ n.warned=true; const ag=agNeg(p); const mo=G.fa.offers[id]; const ea=round5(b.annual*rnd(.97,1.03)); const why=b.years>mo.years&&b.annual<=mo.annual?'연봉은 비슷하지만 계약 기간이 더 깁니다':'조건이 더 좋습니다'; const cmp=`다른 구단 약 ${b.years}년 총 ${money(ea*b.years)}(연 ${money(ea)}) / 우리 ${mo.terms?termsTxt(mo.terms,true):`${mo.years}년 총 ${money(mo.annual*mo.years)}(연 ${money(mo.annual)})`}`; /* 세부 조건은 환산값이 아니라 실제 연봉·계약금·옵션으로(검수 11-08) */
     n.log.push({d:G.day,w:ag.self?'선수':'에이전트',t:`다른 구단 제안이 ${why}. ${cmp}.`});
     mail(ag.self?p.name:`${ag.name} 에이전트`,`${p.name} 건: 경쟁 제안이 들어왔습니다`,`${ag.self?`${p.name}입니다. 저에게`:`${ag.firm} ${ag.name}입니다. ${p.name}에게`} 들어온 다른 구단 제안이 ${why}.\n${cmp}\n\n조건을 올리실지 알려 주십시오.`,{imp:true,kind:'FA',ref:id,acts:[{l:'선수 보기',a:'player',v:id}]}); } }
@@ -27551,9 +27566,22 @@ function bipResolve(b,p,babip,qb,qp,fs){ const M=bipMix(b,p); let x=R(), t='PU';
   const hw=k=>M[k]*BIP_TF[k]; const E=(hw('GB')*BIP_XB.GB+hw('LD')*BIP_XB.LD+hw('FB')*BIP_XB.FB)/norm; const xm=(qp&&qp.x2)||1;
   const xbP=clamp(BIP_XB[t]*((qb.d2+qb.d3)*xm)/Math.max(.01,E),0,.92); if(R()<xbP){ const tr=qb.d3/Math.max(.001,qb.d2+qb.d3); return t!=='GB'&&R()<tr*(t==='FB'?1.55:1)?'3B':'2B'; } return '1B'; }
 function bipHR(b,p){ const side=bipSide(b,p); const d=PARK!=null?parkHRDir(PARK,side):(x=>x<.6?'pull':x<.88?'mid':'oppo')(R()); return {t:'FB',pos:bipPos('FB',d,side),side,hr:true}; }
+/* 타구 좌표(사용자 11-23 '타구 방향이 너무 뻔하다': 분포도가 수비 자리 9곳 둘레에만 찍혀 좌·중·우 세 덩어리였고 홈런도 담장 안에 찍혔다).
+   각도(도, 왼쪽 파울선 -45 ~ 오른쪽 +45)와 거리(담장 1.0 기준)를 맡은 자리 구역 안에서 정한다. 아웃은 야수 정면 쪽, 안타는 빈틈(유격·3루 사이, 투수 옆 가운데, 1·2루 사이, 좌·우중간, 파울선) 쪽.
+   거리는 유형·결과로: 땅볼 아웃은 내야, 땅볼 안타는 외야 잔디 앞, 외야 단타는 얕게, 2루타는 깊게, 3루타는 펜스 앞, 홈런은 담장 너머.
+   기록용 별도 난수(withRng)라 주 난수·경기 결과는 바뀌지 않는다. 세계 만들기 중에는 예전 모양 그대로 둔다 */
+const SPRA_Z={'3B':[-45,-29,-37],SS:[-29,-6,-17],P:[-6,6,0],'2B':[6,29,17],'1B':[29,45,37],C:[-30,30,0],LF:[-45,-16,-30],CF:[-16,16,0],RF:[16,45,30]};
+const SPRA_GAP={'3B':[-44,-29],SS:[-29,-3],P:[-4,4],'2B':[3,29],'1B':[29,44],C:[-25,25],LF:[-43,-18],CF:[-18,18],RF:[18,43]};
+function sprPt(b,L,o,S){ if(WORLD_BUILD>0)return [L.pos,o]; if(L.a!=null&&L.d!=null)return [L.pos,o,L.a,L.d]; /* 경기 기록(pbp)에 이미 정한 좌표가 있으면 그대로: 중계 화면과 분포도가 같은 공 */
+  let n=0; for(const k in S.z)n+=S.z[k][0]; const g=sprGeo(L,o,rngHash('spr1123',b.id,G.year,G.day,n)); return [L.pos,o,g[0],g[1]]; }
+function sprGeo(L,o,seed){ return withRng(seed,()=>{ const u=()=>R(), Z=SPRA_Z[L.pos]||[-45,45,0], hit=o!=='OUT'&&o!=='DP', t=L.t||'FB';
+    let a; if(o==='HR'||!hit){ const w=(Z[1]-Z[0])/2; a=Z[2]+(u()+u()-1)*w*(o==='HR'?1:.75); } else { const g=SPRA_GAP[L.pos]||[Z[0],Z[1]], e=g[u()<.5?0:1]; a=u()<.6?e+(u()-.5)*8:Z[0]+u()*(Z[1]-Z[0]); }
+    a=clamp(a,-44.5,44.5); /* 거리는 그 방향 담장까지를 1.0으로 */
+    const d=o==='HR'?1.04+u()*.16:o==='3B'?.86+u()*.12:o==='2B'?.72+u()*.24:t==='GB'?(hit?.38+u()*.3:.2+u()*.18):t==='PU'?(L.pos==='C'?.03+u()*.08:.16+u()*.18):hit?.42+u()*.36:L.pos==='LF'||L.pos==='CF'||L.pos==='RF'?.58+u()*.32:.25+u()*.15;
+    return [Math.round(a),Math.round(d*100)]; }); }
 /* 방향별 타구 기록(정규시즌 1군): 타자 spr.z[자리]=[타구, 안타, 장타, 홈런], 유형 spr.t[유형]=[타구, 안타]. 투수는 맞은 타구 유형만 */
 function sprAdd(b,p,o,L){ if(!L)return; const y=G.year; const ini=x=>{ if(!x.spr||x.spr.y!==y){ if(x.spr&&x.spr.y===y-1)x.sprP=x.spr; x.spr={y,z:{},t:{}}; } return x.spr; };
-  const hit=o!=='OUT', xb=o==='2B'||o==='3B'||o==='HR'; const S=ini(b); const PT=S.points=S.points||[]; PT.push([L.pos,o]); if(PT.length>250)PT.shift(); /* 저장 크기: 분포도는 최근 250타구만(구역 집계 z는 시즌 전체) */ const z=S.z[L.pos]||(S.z[L.pos]=[0,0,0,0]); z[0]++; if(hit)z[1]++; if(xb)z[2]++; if(o==='HR')z[3]++;
+  const hit=o!=='OUT', xb=o==='2B'||o==='3B'||o==='HR'; const S=ini(b); const PT=S.points=S.points||[]; PT.push(sprPt(b,L,o,S)); if(PT.length>250)PT.shift(); /* 저장 크기: 분포도는 최근 250타구만(구역 집계 z는 시즌 전체) */ const z=S.z[L.pos]||(S.z[L.pos]=[0,0,0,0]); z[0]++; if(hit)z[1]++; if(xb)z[2]++; if(o==='HR')z[3]++;
   const tt=S.t[L.t]||(S.t[L.t]=[0,0]); tt[0]++; if(hit)tt[1]++; const P=ini(p); const pt=P.t[L.t]||(P.t[L.t]=[0,0]); pt[0]++; if(hit)pt[1]++; }
 /* ===== 감독 유형: 공격 작전(스몰볼·빅볼), 수비 중시·타격 중시, 투수 운용, 투수 관리, 기조 =====
    수비 중시 감독은 수비가 좋은 선수를 주전으로 쓰고, 8회 이후 근소하게 앞서면 수비 강화 교체를 한다.
@@ -44222,7 +44250,7 @@ function cContactPlan(g,k,b,scene3d0=false){
  const x=g.pbp[k],o=x[3],f=gamePA(x),rnd=mulberry((g.day*977+k*131+(g.home*7+g.away))|0);
  let spot=null,arc=false,flight=650,kind='',opos=null,gb=false,errPos=null,infHit=false;
  if(f.bunt){opos=CFP[f.fielder]?f.fielder:'P';const v=CFP[opos],d=Math.hypot(v[0]-50,v[1]-89)||1;spot=[50+(v[0]-50)/d*14,89+(v[1]-89)/d*14];gb=true;flight=420;kind=({sac:'희생번트',hit:'번트 안타',out:'번트 실패',fc:'번트 실패 · 포스아웃'})[f.bunt];infHit=f.bunt==='hit';}
- else if(o==='HR'){spot=cPolar(-38+rnd()*76,96);arc=true;flight=1100;kind='홈런';}
+ else if(o==='HR'){const sp=f.spray;spot=sp?cPolar(sp.a,Math.min(104,sp.d*.92)):cPolar(-38+rnd()*76,96);arc=true;flight=1100;kind='홈런';}
  else if(['1B','2B','3B'].includes(o)){
   const bp=G.players[x[1]],inf=o==='1B'&&!f.bipType&&!f.fielder&&bp&&bp.r.spd>=64&&pcH(g,k,'if')<.25;
   if(inf){opos=pcPick(g,k,'ip',['SS','3B','2B']);const v=CFP[opos],j=pcH(g,k,'ifj')*2-1;spot=[v[0]*.62+50*.38+j*2,v[1]*.62+89*.38];gb=true;infHit=true;kind='내야 안타';}
@@ -44237,7 +44265,7 @@ function cContactPlan(g,k,b,scene3d0=false){
   const r1=rnd(),r2=rnd();if(CIF.includes(opos)){const s3=scene3d0,U=1.15,toM=s3?FrontOfficeCore.fieldMetres:p=>[(50-p[0])*U,(89-p[1])*U],toC=s3?FrontOfficeCore.fieldCoord:(X,Z)=>[50-X/U,89-Z/U],m=toM(cFieldStart(g,b,opos,s3)),d=Math.hypot(m[0],m[1])||1,ux=m[0]/d,uz=m[1]/d,side=r1*2-1,
     lat=side*(gb?(opos==='P'?2.4:4.2):arc?4.2:2.3),fwd=gb?(opos==='P'?r2*2:.3+r2*3.2):arc?(1-r2*2)*4.2:(r2-.5)*.8; /* fwd: 홈 쪽으로 나오는 거리(m), 뜬공만 음수(뒤로) */
    spot=toC(m[0]-uz*lat-ux*fwd,m[1]+ux*lat-uz*fwd);}
-  else spot=[v[0]+r1*6-3,v[1]+r2*5-2.5];
+  else spot=f.spray&&['LF','CF','RF'].includes(opos)?cPolar(f.spray.a,Math.min(90,f.spray.d*.9)):[v[0]+r1*6-3,v[1]+r2*5-2.5]; /* 외야 뜬공 아웃도 엔진 타구 좌표로(사용자 11-23) */
   kind=f.error?'실책':f.fc?'야수선택 · 포스아웃':o==='DP'?'병살타':f.sf?'희생플라이':typ==='LD'?'직선타 아웃':arc?'뜬공 아웃':f.bipType?'땅볼 아웃':'아웃';
  }
  return {spot:spot?cFair(spot):null,arc,flight,kind,opos,gb,errPos,infHit};
@@ -47799,8 +47827,12 @@ function analysisBar(label,value,pc,fmt,note){ const valid=value!=null&&Number.i
 function analysisDots(p,a){ const points=(a.s&&a.s.points)||[], hits=points.filter(x=>['1B','2B','3B','HR'].includes(x[1])); if(!hits.length)return `<p class="small muted keep">${points.length?'집계된 안타가 없습니다.':'안타 분포는 업데이트 이후 1군 경기부터 쌓입니다. 그 전 타구는 개별 결과가 남아 있지 않습니다.'}</p>`; /* 타구 유형 카드는 위 칸에 이미 있다(검수 11-09zg) */
   const colors={'1B':'#84939e','2B':'#329c50','3B':'#dc681d',HR:'#ce4276'}, labels={'1B':'단타','2B':'2루타','3B':'3루타',HR:'홈런'};
   const angles={LF:-34,CF:0,RF:34,'3B':-36,SS:-16,'2B':16,'1B':36,P:0,C:0};
-  const dots=hits.map(([pos,o],i)=>{ const jitter=k=>(hn('analysis-dot'+k,p.id+':'+a.y+':'+i)+3)/6; const angle=((angles[pos]||0)+(jitter('a')-.5)*14)*Math.PI/180; const out=['LF','CF','RF'].includes(pos); const r=(out?175:70)+jitter('r')*(out?90:65); const x=180+Math.sin(angle)*r,y=320-Math.cos(angle)*r; return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${o==='HR'?4.5:3.5}" fill="${colors[o]}" opacity=".8"><title>${labels[o]} · ${POSS[pos]||pos} 방향</title></circle>`; }).join('');
-  return `<svg class="an-field" viewBox="0 0 360 350" role="img" aria-label="안타 결과와 방향 분포도, 방향 내 위치는 도식 배치"><path d="M25 175L180 25 335 175 180 330z" fill="rgba(78,155,88,.12)" stroke="var(--line)"/><path d="M25 175Q180 -8 335 175" fill="none" stroke="#25768a" stroke-width="3"/><path d="M180 320l-45-45 45-45 45 45z" fill="none" stroke="var(--line)"/>${dots}</svg><div class="an-legend">${Object.keys(colors).map(k=>`<span><i style="background:${colors[k]}"></i>${labels[k]} ${hits.filter(x=>x[1]===k).length}</span>`).join('')}<span class="muted">${points.length>=250?'최근 250타구':`이번 시즌 ${points.length}타구`}</span></div><p class="small muted keep">${a.s.points.length}타구 중 안타 ${hits.length}개.</p>`; }
+  const H=[180,330], R0=160, fR=a=>R0*(1+.13*(1-Math.abs(a)/45)), at=(a,r)=>[H[0]+Math.sin(a*Math.PI/180)*r,H[1]-Math.cos(a*Math.PI/180)*r]; /* 담장: 가운데가 깊다(그 방향 담장까지 거리 1.0) */
+  const fence='M'+[...Array(19)].map((_,i)=>at(-45+i*5,fR(-45+i*5)).map(v=>v.toFixed(1)).join(' ')).join('L');
+  const dots=hits.map((pt,i)=>{ const [pos,o]=pt; let ang=pt[2], d=pt[3]; if(ang==null){ const jitter=k=>(hn('analysis-dot'+k,p.id+':'+a.y+':'+i)+3)/6; const out=['LF','CF','RF'].includes(pos); ang=(angles[pos]||0)+(jitter('a')-.5)*20; d=o==='HR'?108:((out?.6:.3)+jitter('r')*(out?.35:.3))*100; } /* 옛 기록(자리만 남음)은 자리 둘레에 도식 배치 */
+    const [x,y]=at(ang,fR(ang)*d/100); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${o==='HR'?4.5:3.5}" fill="${colors[o]}" opacity=".8"><title>${labels[o]} · ${POSS[pos]||pos} 방향</title></circle>`; }).join('');
+  const old=hits.some(pt=>pt[2]==null);
+  return `<svg class="an-field" viewBox="0 92 360 252" role="img" aria-label="안타 결과와 방향 분포도"><path d="M${H[0]} ${H[1]}L${at(-45,fR(-45)).map(v=>v.toFixed(1)).join(' ')}${fence.replace(/^M/,'L')}Z" fill="rgba(78,155,88,.12)" stroke="var(--line)"/><path d="${fence}" fill="none" stroke="#25768a" stroke-width="3"/><path d="M180 330l-48-48 48-48 48 48z" fill="none" stroke="var(--line)"/>${dots}</svg><div class="an-legend">${Object.keys(colors).map(k=>`<span><i style="background:${colors[k]}"></i>${labels[k]} ${hits.filter(x=>x[1]===k).length}</span>`).join('')}<span class="muted">${points.length>=250?'최근 250타구':`이번 시즌 ${points.length}타구`}</span></div><p class="small muted keep">${a.s.points.length}타구 중 안타 ${hits.length}개.${old?' 업데이트 전 타구는 방향(수비 자리)만 남아 있어 그 둘레에 도식으로 찍었습니다.':''}</p>`; }
 function playerAnalysisTab(p){
   const years=[...new Set([G.year,...(p.hist||[]).filter(h=>h.lvl==='1군'&&!h.y2).map(h=>h.y)])].sort((a,b)=>b-a);
   const y=years.includes(+UI.analysisY)?+UI.analysisY:(years.includes(statY())?statY():G.year), a=playerAnalysis(p,y), h=a.h;
@@ -49705,7 +49737,8 @@ function pcDpPat(g,k){const f=gamePA(g.pbp[k]).fielder,p=dpPats().find(p=>p[0]==
 /* 안타 타구 모양(사용자 11-17: 라디오 중계처럼 정확하게). 해설 문장과 3D 화면이 같은 결정을 쓴다: 각도 th(음수=왼쪽), 거리 r(cPolar 칸), 뜬공 arc, 땅볼 gb, 해설 구절 */
 function hitShape(g,k,o){ const h=t=>pcH(g,k,t), j=h('hsj')*2-1;
   const fact=gamePA(g.pbp[k]);if(fact.bunt==='hit')return {th:fact.fielder==='1B'?35:-35,r:13,arc:false,gb:true,c:'짧게 댄 번트, 1루 세이프! 번트 안타'};
-  if(['1B','2B','3B'].includes(o)&&PC_POS[fact.fielder]&&fact.bipType){const th=({P:0,C:0,'1B':37,'2B':17,SS:-17,'3B':-37,LF:-29,CF:0,RF:29})[fact.fielder],gb=fact.bipType==='GB',arc=['FB','PU'].includes(fact.bipType),how=gb?'땅볼':fact.bipType==='LD'?'직선 타구':'뜬 타구';return {th,r:o==='3B'?87:o==='2B'?78:58,arc,gb,c:`${PC_POS[fact.fielder]} 쪽 ${how}${o==='1B'?' 안타':''}`};}
+  if(['1B','2B','3B'].includes(o)&&PC_POS[fact.fielder]&&fact.bipType){const sp=fact.spray,th=sp?sp.a:({P:0,C:0,'1B':37,'2B':17,SS:-17,'3B':-37,LF:-29,CF:0,RF:29})[fact.fielder],gb=fact.bipType==='GB',arc=['FB','PU'].includes(fact.bipType),how=gb?'땅볼':fact.bipType==='LD'?'직선 타구':'뜬 타구';const zone=sp?(Math.abs(sp.a)>=38?(sp.a<0?'3루 선상':'1루 선상'):sp.a<=-12&&sp.a>=-24&&!gb?'좌중간':sp.a>=12&&sp.a<=24&&!gb?'우중간':null):null; /* 엔진이 정한 타구 각도·거리(사용자 11-23) */
+  return {th,r:sp?Math.min(92,sp.d*.9):o==='3B'?87:o==='2B'?78:58,arc,gb,c:zone?`${zone} ${how}${o==='1B'?' 안타':''}`:`${PC_POS[fact.fielder]} 쪽 ${how}${o==='1B'?' 안타':''}`};}
   if(o==='2B'){ const where=pcPick(g,k,'t2',['lc','rc','lc','rc','ll','rl','wall']), kind=h('t2a');
     if(where==='lc'||where==='rc'){ const sd=where==='lc'?-1:1, side=where==='lc'?'좌중간':'우중간'; return kind<.5?{th:sd*(15+j*4),r:78+h('t2r')*8,arc:false,gb:false,c:pcPick(g,k,'t2l',[`빨랫줄 같은 타구가 ${side}을 가릅니다`,`쭉 뻗는 라인드라이브, ${side}을 꿰뚫습니다`])}:{th:sd*(15+j*4),r:80+h('t2r')*8,arc:true,gb:false,c:`높이 뜬 타구, ${side} 깊숙한 곳에 떨어집니다`}; }
     if(where==='ll'||where==='rl'){ const sd=where==='ll'?-1:1, base=where==='ll'?'3루':'1루', line=where==='ll'?'좌익선상':'우익선상'; return kind<.55?{th:sd*(41+j*2),r:66+h('t2r')*8,arc:false,gb:true,c:`${base} 선상을 타고 빠지는 타구, ${line} 끝까지 굴러갑니다`}:{th:sd*(40+j*2),r:66+h('t2r')*8,arc:false,gb:false,c:`${line}에 떨어지는 날카로운 타구`}; }
@@ -53746,6 +53779,18 @@ Object.assign(A,{
    - 게임 화면에 들어왔을 때 아직 안 본 패치가 있으면 한 번 띄운다(본 기록은 이 기기의 브라우저에만 남는다).
    - 처음 화면과 게임 설정에서 언제든 다시 볼 수 있다 */
 const PATCH=[
+  {id:'2026-11-23-fa-negotiation-status',d:'11월 23일',t:'FA 협상 경과와 마감 결과를 더 자세히 안내합니다',items:[
+    '다른 구단의 조건이 선수의 실제 평가에서 우리 제안을 앞서면 경쟁 조건과 이유, 앞서기 위해 필요한 연봉을 소식함으로 알려 줍니다.',
+    '우리 제안이 있었지만 시장 마감까지 계약하지 못한 선수는 외부 FA 정원·협상 조건·상한이나 자금 등 미계약 이유를 안내합니다.']},
+  {id:'2026-11-23-financial-surplus-support',d:'11월 23일',t:'흑자 성과가 다음 시즌 모기업 지원 한도에 반영됩니다',items:[
+    '결산 영업 흑자의 30%를 다음 시즌 모기업 지원 한도에 더합니다. 포스팅 수입도 흑자에 포함하며, 모기업 지원·부채 정리·자본금은 제외합니다.',
+    '성과 증액은 기본 최대 40억에 경제 지수를 적용하며 구단주 신뢰와 별도로 계산합니다. 모기업 지원이 없는 독립구단은 기존 재정 규칙을 유지합니다.']},
+  {id:'2026-11-23-coach-salary-premium',d:'11월 23일',t:'코치 영입 경쟁에서 연봉을 더 제안할 수 있습니다',items:[
+    '코치 계약 카드의 연봉 얹기에서 요구 연봉과 +10%·+20%·+30% 조건을 고를 수 있습니다. 경쟁 구단과의 선택에 실제 제안 연봉이 반영됩니다.',
+    '추가 연봉으로 합의하면 선택한 금액으로 계약합니다. 경쟁에서 밀린 경우 더 필요한 제안 수준도 안내합니다.']},
+  {id:'2026-11-23-scout-trait-read',d:'11월 23일',t:'스카우트가 선수 성향을 말로 설명합니다',items:[
+    '관찰 보고서와 선수 상세의 스카우트 보고에서 프로의식·야망·예민도·부상 성향을 문장으로 확인할 수 있습니다.',
+    '다른 구단 선수와 드래프트 후보의 평에는 관찰 출처와 신뢰도가 표시됩니다. 담당 스카우트나 자료가 부족하면 아직 알려진 내용이 없다고 안내합니다.']},
   {id:'2026-11-23-global-search-dropdown',d:'11월 23일',t:'상단 통합검색과 간결한 목록 필터',items:[
     '상단 통합검색에서 선수·스태프·구단·메뉴를 찾아 바로 이동할 수 있습니다. 휴대폰은 검색 아이콘으로 엽니다.',
     '화면마다 있던 이름 검색을 통합하고, 목록의 조건은 드롭다운으로 모았습니다. 선수단 정원 내역은 펼쳐 보고, 보기와 열 구성도 한 곳에서 고릅니다.',
