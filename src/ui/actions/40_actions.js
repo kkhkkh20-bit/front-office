@@ -489,6 +489,8 @@ homeTasks(){UI.homePanel='work';UI.homePage=0;UI.homeFocus={view:'work',index:0}
   faLL(v){ const r=agLastLook(+v); note('FA',r); UI.faMsg={id:+v,t:r}; save(); render(); },
   faMatch(v){ const id=+v; const o=agMatchOffer(id); UI.faSel=id; if(!o){ UI.faMsg={id,t:'맞출 다른 구단 제안이 없습니다.'}; A.go('transfer:fa'); return; } const r=faNegotiate(id,o); UI.faMsg={id,t:r.msg}; save(); A.go('transfer:fa'); },
   faOpen(v){ UI.faSel=+v; UI.offer=null; A.go('transfer:fa'); },
+  sntYes(v){ toast(sntAnswer(+v,true)); save(); render(); }, sntNo(v){ toast(sntAnswer(+v,false)); save(); render(); }, /* sign-and-trade mail (09c) */
+  sntReq(v){ const r=sntAsk(+v); UI.faMsg={id:+v,t:r.msg}; toast(r.msg); save(); render(); },
   myRos(){ UI.myRos=true; renderSheet(); },
   csort(v){ UI.csort=v; render(); },
   protTog(v){ const [cid,pid]=String(v).split(':'); const c=(G.comp||[]).find(x=>x.id===cid); if(!c)return; const L=protOf(c), i=L.indexOf(+pid); if(i>=0)L.splice(i,1); else L.push(+pid); render(); }, /* 명단은 카드별(검수 11-09r) */

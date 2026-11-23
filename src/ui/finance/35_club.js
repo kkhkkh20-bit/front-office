@@ -147,7 +147,7 @@ function clubBody(s){
       if(g==='info'){ /* 정보: 카페·버전 | 패치 노트 | 대회 기록·크레딧·플레이 기록·관리자. 관리자 들어가는 길은 '설정 › 정보 › 관리자' 그대로(docs) */
         const pn=fmOn()?patchCard():`<section class="card"><details class="mfold"><summary>패치 노트</summary>${patchCard()}</details></section>`;
         return wrap(col('공식 카페',fb)+col('패치 노트',pn)+col('기록·개인정보',cupHofCard()+`<section class="card">${creditsLine()}</section>`+teleCard()+cupAdminLink()),'setp-info'); }
-      const run=advSetCard()+stopCard()+guideCfgCard(), rule=psc+ivf+dif+ret, view=fullCard()+actModeCard()+decorPhotosCard()+scl+teamNameCard()+cosmCard()+bdayCfgCard(); /* 이름·얼굴 일괄 수정(72_cosmetic.js, 구단주 11-17) */
+      const run=advSetCard()+stopCard()+guideCfgCard(), rule=psc+ivf+dif+ret+trHintCfgCard(), view=fullCard()+actModeCard()+decorPhotosCard()+scl+teamNameCard()+cosmCard()+bdayCfgCard(); /* 이름·얼굴 일괄 수정(72_cosmetic.js, 구단주 11-17) */
       if(!fmOn()){ /* 휴대폰·좁은 창: 게임 설정 안은 안쪽 탭 세 개(진행·경기·규칙·표시). 저장·정보는 위 하위 탭으로 옮겼다(사용자 11-17) */
         const it=inTabs('setg',[['run','진행'],['rule','경기·규칙'],['view','표시']],'run');
         return wrap(`<div class="setc">${{run,rule,view}[it.cur]}</div>`,'set-tabs',it.bar); }
@@ -179,9 +179,9 @@ function tradeMood(tid,give,get,cash,pk){
   return {...lv,w:Math.round(clamp((x+14)/20,0.03,1)*100),sd};
 }
 function tContract(p){ if(!p.faC&&!p.extNext&&p.team==null&&G.fa&&(G.fa.pool||[]).includes(p.id))return 'FA 시장'; const t=ctText(p); return t==='올 시즌 뒤 FA'&&G.last&&G.last.y>=G.year?'FA 자격 취득':t; }
-function trow(p,side,on,hot,tid){ const rp=scoutReport(p); const tag=(hot?`<em class="good">상대 관심 · ${esc(hot)}</em>`:'')+tradeTags(p,tid); /* 매물·급매·트레이드 불가 표시(국사왕 11-15) */
+function trow(p,side,on,hot,tid,hint){ const rp=scoutReport(p); const tag=(hot?`<em class="good">상대 관심 · ${esc(hot)}</em>`:'')+tradeTags(p,tid); /* 매물·급매·트레이드 불가 표시(국사왕 11-15) */
   const flags=(p.injOut>0?' · <b class="bad">부상</b>':'')+(p.mor!=null&&p.mor<35?' · <b class="warn">불만</b>':'');
-  return `<div class="trw${on?' on':''}"><button class="mr-p" data-a="player" data-v="${p.id}">${avImg(p)}<span><b>${esc(p.name)} <small>${posLabel(p)} · ${p.age}세</small></b><i>${money(p.sal)} · ${tContract(p)}${flags}</i>${tag?`<i>${tag}</i>`:''}</span></button><span class="trw-r">${rchipG(rp.cur,rp.exact)}${potChip(rp,p)}</span><button class="tc-i trw-b${on?' on':''}" data-a="tpick" data-v="${side}:${p.id}">${on?'빼기':(side==='give'?'보내기':'받기')}</button></div>`; }
+  return `<div class="trw${on?' on':''}"><button class="mr-p" data-a="player" data-v="${p.id}">${avImg(p)}<span><b>${esc(p.name)} <small>${posLabel(p)} · ${p.age}세</small></b><i>${money(p.sal)} · ${tContract(p)}${flags}</i>${tag?`<i>${tag}</i>`:''}${hint?`<i class="trh-i">${hint}</i>`:''}</span></button><span class="trw-r">${rchipG(rp.cur,rp.exact)}${potChip(rp,p)}</span><button class="tc-i trw-b${on?' on':''}" data-a="tpick" data-v="${side}:${p.id}">${on?'빼기':(side==='give'?'보내기':'받기')}</button></div>`; }
 function tmini(p,side,tid){ const rp=scoutReport(p);
   return `<div class="tmini">${avImg(p)}<div class="tm-id"><b>${esc(p.name)}</b><span>${posLabel(p)} · ${p.age}세 · ${money(p.sal)}</span>${tradeTags(p,tid)?`<span class="tm-tags">${tradeTags(p,tid)}</span>`:''}</div><span class="tm-r">${rchipG(rp.cur,rp.exact)}${potChip(rp,p)}</span><button class="x" data-a="tpick" data-v="${side}:${p.id}" aria-label="${esc(p.name)} 빼기">×</button></div>`; }
 /* 협상 선수 목록 정렬: 상대·우리 선수 모두 같은 목록·같은 정렬(제보 11-17). 정렬은 쪽마다 따로 기억한다 */
@@ -241,12 +241,12 @@ function tradeView(){
   let pool=pool0.filter(p=>side!=='get'||tradeFindOk(p,'')||tr.get.includes(p.id)).map(p=>({p,rp:scoutReport(p)})); const nHid=pool0.length-pool.length, fk=side==='get'?(UI.findBlk==='blk'?'b':'')+(UI.findNT==='show'?'s':''):''; /* 상대 선수: 매물만·트레이드 불가 숨김(기본). 우리 선수는 숨기지 않고 표시만 */
   const sf={cur:(a,b)=>(b.rp.cur??-1)-(a.rp.cur??-1)||(b.rp.ofp??0)-(a.rp.ofp??0),fut:(a,b)=>(b.rp.ofp??0)-(a.rp.ofp??0)||(b.rp.cur??-1)-(a.rp.cur??-1),sal:(a,b)=>b.p.sal-a.p.sal,salLo:(a,b)=>a.p.sal-b.p.sal,age:(a,b)=>a.p.age-b.p.age,ageHi:(a,b)=>b.p.age-a.p.age,pos:(a,b)=>tposIx(a.p)-tposIx(b.p)||(b.rp.cur??-1)-(a.rp.cur??-1)}[sort]||((a,b)=>(b.rp.cur??-1)-(a.rp.cur??-1));
   pool.sort(sf); const INT=side==='give'&&interestKnown(tr.tid)?aiInterest(tr.tid):[]; if(INT.length)pool.sort((a,b)=>(INT.includes(b.p.id)?1:0)-(INT.includes(a.p.id)?1:0));
-  const sel=tr[side]; const PGt=pager('tpool'+side+seg+sort+tr.tid+fk,pool,innerWidth<700?tradeListSize():wide()?16:8);
+  const sel=tr[side]; const PGt=pager('tpool'+side+seg+sort+tr.tid+fk,pool,innerWidth<700?tradeListSize():wide()?16:8); let HN={}; try{ HN=trHintsFor(tr.tid,side,PGt.items.map(x=>x.p.id),tr); }catch(e){ HN={}; } /* 카페 11-23 FC서울: 보이는 줄만, 단계로만(숫자 없음), 설정에서 끔 */
   const poolCard=`<section class="card">
     <div class="tpool-head"><div class="seg tpool-pick" id="tpick" role="group" aria-label="협상 선수 고르기">${[['get','bat','상대 야수'],['get','pit','상대 투수'],['give','bat','우리 야수'],['give','pit','우리 투수']].map(([a,b,l])=>`<button data-a="tpool" data-v="${a}:${b}" class="${side===a&&seg===b?'on':''}" aria-pressed="${side===a&&seg===b}">${l}</button>`).join('')}</div>
     <div class="trade-pool-options"><div class="seg tpool-sort" role="group" aria-label="${side==='get'?'상대':'우리'} 선수 정렬"><span class="tpool-sl">정렬</span>${TPOOL_SORTS.map(([v,l])=>`<button data-a="tsort" data-v="${v}" class="${sort===v?'on':''}" aria-pressed="${sort===v}">${l}</button>`).join('')}</div>${side==='get'?tradeFindBar():''}</div></div>
-    <p class="small muted">"${side==='get'?'받기':'보내기'}"를 누르면 위 협상안에 올라갑니다. 이름을 누르면 선수 정보가 열립니다. 현재 능력은 정확한 값이고, 잠재력은 우리 선수와 프로 담당 스카우트가 있는 지역 구단만 보입니다. 외국인 선수와 올해 입단 신인은 제외됩니다.${nHid?` 트레이드 불가 ${nHid}명 숨김.`:''}</p>
-    <div class="trws" data-pg="tpool${side}${seg}${sort}${tr.tid}${fk}"><div class="trw-h"><span>선수</span><span>현재 · 잠재력</span><span></span></div>${PGt.items.map(({p})=>trow(p,side,sel.includes(p.id),INT.includes(p.id)?interestWhy(tr.tid,p):'',tr.tid)).join('')||`<p class="small muted">${side==='get'&&UI.findBlk==='blk'?'이 구단 매물이 없습니다.':'대상 선수가 없습니다.'}</p>`}</div>${PGt.bar}
+    <p class="small muted">"${side==='get'?'받기':'보내기'}"를 누르면 위 협상안에 올라갑니다. 이름을 누르면 선수 정보가 열립니다. 현재 능력은 정확한 값이고, 잠재력은 우리 선수와 프로 담당 스카우트가 있는 지역 구단만 보입니다. 외국인 선수와 올해 입단 신인은 제외됩니다.${nHid?` 트레이드 불가 ${nHid}명 숨김.`:''}${trHintOn()?` 선수 밑 반응(${side==='get'?'상대 구단 태도':'상대가 원하는 정도'}·▲▼ 지금 안에 넣으면 성사 쪽인지)은 대략적인 분위기입니다. 설정 › 경기·규칙에서 끌 수 있습니다.`:''}</p>
+    <div class="trws" data-pg="tpool${side}${seg}${sort}${tr.tid}${fk}"><div class="trw-h"><span>선수</span><span>현재 · 잠재력</span><span></span></div>${PGt.items.map(({p})=>trow(p,side,sel.includes(p.id),INT.includes(p.id)?interestWhy(tr.tid,p):'',tr.tid,trHintHtml(HN[p.id]))).join('')||`<p class="small muted">${side==='get'&&UI.findBlk==='blk'?'이 구단 매물이 없습니다.':'대상 선수가 없습니다.'}</p>`}</div>${PGt.bar}
   </section>`;
   const basket=`<div class="trade-basket"><span>보냄 <b>${gv.length}</b> · 받음 <b>${gt.length}</b></span><button class="btn small primary" data-a="tradeReview" ${gv.length||gt.length?'':'disabled'}>제안 확인</button></div>`;
   return strip+(innerWidth<700?(tr.stage==='review'?`<button class="btn small" data-a="tradePick">‹ 선수 다시 고르기</button>${board}`:basket+poolCard):`<div class="tlay">${board}${poolCard}</div>`);
