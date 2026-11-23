@@ -11302,6 +11302,7 @@ T('[친분·화면 후속 11-22 회귀] 연수 결과의 사용자·AI 코치 �
 T('[친분·화면 후속 11-22 회귀] 결정전 뒤 팀 카드의 패자는 공동 순위로 되돌아가지 않는다',()=>{
   fresh();const u=eval(__contactCoach1122Ui()),me=G.user,other=G.teams.find(t=>t.id!==me).id;G.day=G.cal.end+1;G.rsEnd=true;G.history=[];const order=[other,me,...G.teams.map(t=>t.id).filter(t=>t!==me&&t!==other)].map((tid,i)=>({tid,w:i<2?80:70-i,l:i<2?64:74+i,t:0}));G.ps={order,done:false,tbRes:[{pos:1,w:other,l:me}]};const d=u.tcData();ok(d.st.rk===2&&d.st.rk===u.stRank(order,me),'결정전 패자가 '+d.st.rk+'위');
 });
+T('[카페 11-23 은퇴 감독 후임] 계약이 끝난(은퇴 예정) 감독의 후임 선임은 경질이 아니다: 구단주 반대와 상관없이 선임되고 정산금·경질 기록이 없다',()=>{ fresh(); const A=G.mgr[G.user]; A.hD=G.day-10; team(G.user).trust=50; const r=mgrFireAsk(); ok(r.k==='no','준비 실패: '+r.k); A.yrs=1; ok(/반대/.test(mgrHireBlk()),'계약이 남은 감독은 여전히 막혀야 함'); A.yrs=0; A.age=71; delete A.cs; G.rolled=G.year; ok(mgrDone(A),'계약 끝 판정'); ok(mgrHireBlk()==='','계약이 끝난 감독인데 후임 선임이 막힘: '+mgrHireBlk()); const c=(G.mmarket||[])[0]; ok(c,'후보 준비'); const f0=meInit().mgrFire||0, sp0=(G.spend&&G.spend.mgr)||0; const err=hireMgr(c.id,2,false,[]); ok(!err,'선임 실패: '+err); ok(G.mgr[G.user]&&G.mgr[G.user].id===c.id&&!G.mgr[G.user].interim,'후임이 앉지 않음'); ok((meInit().mgrFire||0)===f0,'은퇴 감독 교대가 경질로 셈'); ok(((G.spend&&G.spend.mgr)||0)===sp0,'계약 끝난 감독에게 정산금 '+(((G.spend&&G.spend.mgr)||0)-sp0)); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
