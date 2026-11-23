@@ -94,8 +94,8 @@ function entryVal(tid,p,lean){ const f=p.sf&&p.sf.y===G.year?(p.sf.v+(p.sf.m||0)
 function setEntry(tid){ for(const p of playersOf(tid))p.e1=false; const lean=teamLean(tid);
   const ps=playersOf(tid).filter(p=>!p.ys&&healthy(p)&&psOk(p)&&!(p.joinY>G.year)&&!(p.isP&&rpPlanOf(tid,p)==='sp2')); const v=p=>entryVal(tid,p,lean); /* 개막 엔트리도 등록 가능 선수만(검수 11-07) */
   const bats=ps.filter(p=>!p.isP).sort((a,b)=>v(b)-v(a)), pits=ps.filter(p=>p.isP);
-  const sp=[...pits].sort((a,b)=>(spV(b)+roleBias(tid,b)+roleKeepSP(b))-(spV(a)+roleBias(tid,a)+roleKeepSP(a))).slice(0,5);
-  const rp=pits.filter(p=>!sp.includes(p)).sort((a,b)=>v(b)-v(a)).slice(0,10);
+  const sp=[...pits].sort((a,b)=>(spV(b)+roleBias(tid,b)+roleKeepSP(b))-(spV(a)+roleBias(tid,a)+roleKeepSP(a))).slice(0,spRotationSize(tid));
+  const rp=pits.filter(p=>!sp.includes(p)).sort((a,b)=>v(b)-v(a)).slice(0,spRotationSize(tid)===6?9:10);
   const ln=makeLineupFrom(tid,bats); const st=new Set(Object.values(ln).map(p=>p.id));
   const bench=bats.filter(p=>!st.has(p.id)); const c=bench.find(p=>p.pos==='C');
   const bsel=(c?[c]:[]).concat(bench.filter(p=>p!==c)).slice(0,5);
@@ -185,7 +185,7 @@ const ysOver=()=>ysList(G.user).filter(p=>!(p.joinY>G.year)).length>YS_MAX;
 function fromYS(id){ const p=G.players[id]; if(!p||!p.ys||p.team!==G.user||G.unemp)return '대상이 아닙니다.'; if(period()==='season'&&G.day<KD(5,1)&&!ysOver())return '육성선수는 5월 1일부터 정식 선수로 등록할 수 있습니다.'; /* over the limit (old trade bug, cafe 11-22): early registration is the way out besides release */ if(period()==='post'||preSettle())return '포스트시즌과 결산 전에는 정식 선수로 새로 등록할 수 없습니다.'; const d=milServing(p)?p.mil.until:G.day; if(milRosterAt(G.user,d)>=ROSTER_MAX||(!milOn(p,rosterOpenDay())&&rosterProj(G.user)>=ROSTER_MAX))return `정식 로스터가 전역·합류 예정 인원을 포함해 ${ROSTER_MAX}명으로 꽉 찼습니다.`;
   ysUnset(p); addLog(`${p.name}을(를) 정식 선수로 등록했습니다.`); return ''; }
 function makeLineupFrom(tid,bats){ const save=G.entryY; G.entryY=-1; const ln=makeLineup(tid,bats); G.entryY=save; return ln; }
-function depth(tid){
+function depth(tid,rotation=spRotationSize(tid)){
   const ps=playersOf(tid); const act=actOf(tid); const actIds=new Set(act.map(p=>p.id));
   const ln=makeLineup(tid); const startIds=new Set(Object.values(ln).map(p=>p.id));
   const lean=teamLean(tid); const PB=new Map(); const pb=p=>{ let v=PB.get(p.id); if(v==null){ v=polBonus(tid,p,lean); PB.set(p.id,v); } return v; };
@@ -193,7 +193,7 @@ function depth(tid){
   const bat=by(act.filter(p=>!p.isP&&healthy(p)&&!startIds.has(p.id)),p=>ovr(p)+pb(p));
   const futB0=by(ps.filter(p=>!p.isP&&healthy(p)&&!actIds.has(p.id)),ovr), futP0=by(ps.filter(p=>p.isP&&healthy(p)&&!actIds.has(p.id)),ovr);
   const pit=act.filter(p=>p.isP&&healthy(p));
-  const spF=p=>spV(p)+roleBias(tid,p)+roleKeepSP(p)+pb(p)+rpB(tid,p,'SP')-rpB(tid,p,'RP'), sp5=[...by(pit.filter(p=>rpPlanOf(tid,p)!=='rp'),spF),...by(pit.filter(p=>rpPlanOf(tid,p)==='rp'),spF)].slice(0,5), spN=p=>spF(p)-spAskB(tid,p), sp=[...spOrder(tid,sp5.filter(p=>rpPlanOf(tid,p)!=='rp'),spN),...sp5.filter(p=>rpPlanOf(tid,p)==='rp')]; /* 요청·약속은 다섯 명에 드는 데만 쓰고 순번은 감독 평가로, 쉽게 바뀌지 않게(77_pitch_role spOrder, 카페 11-19) */ /* 계투로 정한 투수는 선발 자리가 남을 때만(검수 11-08: 계투 요청을 받아들였는데 선발 등판) */ /* 보직 저장은 roleSync에서만: 화면 조회가 보직·부하 한도를 바꾸지 않게(검수 11-09zh) */
+  const spF=p=>spV(p)+roleBias(tid,p)+roleKeepSP(p)+pb(p)+rpB(tid,p,'SP')-rpB(tid,p,'RP'), selected=[...by(pit.filter(p=>rpPlanOf(tid,p)!=='rp'),spF),...by(pit.filter(p=>rpPlanOf(tid,p)==='rp'),spF)].slice(0,rotation===6?6:5), spN=p=>spF(p)-spAskB(tid,p), sp=[...spOrder(tid,selected.filter(p=>rpPlanOf(tid,p)!=='rp'),spN),...selected.filter(p=>rpPlanOf(tid,p)==='rp')]; /* Requests affect membership in the selected five/six; order keeps the existing manager evaluation and stability rules. Cup exports explicitly request five. */ /* 계투로 정한 투수는 선발 자리가 남을 때만(검수 11-08: 계투 요청을 받아들였는데 선발 등판) */ /* 보직 저장은 roleSync에서만: 화면 조회가 보직·부하 한도를 바꾸지 않게(검수 11-09zh) */
   const rest=penArrange(tid,by(pit.filter(p=>!sp.includes(p)),p=>penV(p)+roleKeepPen(p)+pb(p)*.6+rpB(tid,p,'RP'))); /* 단장이 정한 불펜 역할(마무리·필승조·추격조·롱릴리프) 순서 반영 */ /* 감독이 받아들인 역할 약속(61_contract_terms mgrUseAsk) */
   const start=ORDER.filter(k=>ln[k]).map(k=>ln[k]);
   const on=entryOn();

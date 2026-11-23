@@ -39,6 +39,8 @@ function mgrUseStats(){ const ps=playersOf(G.user); const sp=ps.filter(p=>isSPr(
   const tired=ps.filter(p=>(p.fat||0)>=60).length; const inj=ps.filter(p=>p.injOut>0).length; const injY=ps.reduce((a,p)=>a+(p.injHist||[]).filter(h=>h.y===G.year).length,0);
   const heavy=ps.filter(p=>p.isP&&healthy(p)).map(p=>({p,w:pc7(p,G.day),c:consecDays(p,G.day),a:armRatio(p)})).filter(x=>x.w>=60||x.c>=2||x.a>=.8).sort((a,b)=>(b.a-a.a)||(b.w-a.w)).slice(0,4);
   return {avgPc:pc.length?Math.round(sum(pc)/pc.length):null,n:pc.length,tired,inj,injY,heavy}; }
+function spRotationView(){ if(G.unemp)return ''; const n=spRotationSize(G.user), have=depth(G.user).sp.length;
+  return `<div class="mdir"><div><label for="spRotationSize"><b>선발 로테이션</b></label><span class="small muted">${n}선발 요청 · 현재 ${have}명${have<n?' · 가능한 투수 부족':''}</span></div><select id="spRotationSize" data-list-action="spRotationSize" aria-label="선발 로테이션"${UI.advRun?' disabled':''}><option value="5"${n===5?' selected':''}>5선발</option><option value="6"${n===6?' selected':''}>6선발</option></select></div><p class="small muted">6선발은 불펜 한 자리를 선발로 돌립니다. 부상·말소 후 재등록과 휴식 기준을 지키며, 포스트시즌은 기존 3선발로 운영합니다.</p>`; }
 function mgrBondView(){ const m=G.mgr[G.user]; if(!m||m.interim)return ''; mgrAttr(m); const d=mgrDir(); const u=mgrUseStats(); const bo=mgrRelBoost({team:G.user});
   const dirBox=(k,l,desc,cur)=>{ const x=d[k]; const st=!x?'지시 없음':x.mid!==m.id?'지시 없음':x.ok?'따르는 중':'거부함'; return `<div class="mdir"><div><b>${l} ${hiI(desc+'.')}</b><span class="small muted">감독 본래 ${cur}</span></div><span class="pill ${x&&x.mid===m.id?(x.ok?'good':'bad'):''}">${st}</span>${(()=>{ const w=mgrDirWait(k); return w?`<button class="btn small" disabled title="${esc(w)}">${esc(w)}</button>`:`<button class="btn small ${x&&x.mid===m.id&&x.ok?'':'primary'}" data-a="mgrDir" data-v="${k}:${x&&x.mid===m.id&&x.ok?0:1}">${x&&x.mid===m.id&&x.ok?'지시 해제':'지시하기'}</button>`; })()}</div>`; };
   const P=G.mpick&&G.mpick.y===G.year&&G.mpick.mid===m.id?G.mpick:null; const picks=P?P.ids.map(id=>G.players[id]).filter(Boolean):[];
@@ -48,6 +50,7 @@ function mgrBondView(){ const m=G.mgr[G.user]; if(!m||m.interim)return ''; mgrAt
     <div class="eyebrow" style="margin-top:8px">감독이 미는 선수</div>${picks.length?`<div class="intl">${picks.map(p=>`<button class="pill ${P.back?'good':''}" data-a="player" data-v="${p.id}">${esc(p.name)} · ${posLabel(p)} ${p.age}세</button>`).join('')}</div><p class="small">${P.back?'함께 밀어주는 중 · 올해 성장이 빨라집니다':P.back===false?'단장이 성적을 우선했습니다':'답변 대기'}</p>`:'<p class="small muted">시즌이 시작되면 감독이 올해 키우고 싶은 젊은 선수를 고릅니다.</p>'}
     ${log.length?`<p class="small muted">지난 안목 기록: ${log.map(x=>`${x.y} ${esc(x.txt)}${x.back?' (함께 밀어줌)':''}`).join(' / ')} (겨울 종합 능력 변화)</p>`:''}
     <div class="eyebrow" style="margin-top:8px">운용 성향과 단장 지시</div>
+    ${spRotationView()}
     ${dirBox('rest','주전 휴식 보장','피로한 주전을 일찍 쉬게 해 부상을 줄입니다. 대신 쉬는 날은 벤치가 나갑니다',m.rest>=65?"휴식을 잘 챙김":m.rest<=40?"주전을 잘 쉬게 하지 않음":"휴식 관리 보통")}
     ${dirBox('arm','투수 관리(혹사 금지)','선발 투구 수와 불펜 연투를 줄여 투수 부상을 막습니다. 접전에서 필승조를 덜 씁니다',m.arm>=65?"투수를 많이 씀":m.arm<=40?"투수를 아끼는 편":"투수 운용 보통")}
     <p class="small">${u.n?`최근 ${u.n}경기 선발 평균 투구 수 <b>${u.avgPc}</b>${u.n<5?' (경기 수가 적어 참고만)':''}`:'아직 집계할 경기가 없습니다'} · 피로 60 이상 ${u.tired}명 · 지금 부상 ${u.inj}명 · 올해 부상 ${u.injY}건</p>

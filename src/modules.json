@@ -64,6 +64,7 @@
       "src/engine/market/35d_ovs_act.js",
       "src/engine/market/35e_world_players.js",
       "src/engine/market/35f_world_scout.js",
+      "src/engine/market/35g_overseas_rosters.js",
       "src/engine/staff/36_relations.js",
       "src/engine/finance/37_stadium.js",
       "src/engine/finance/37b_stadium_expand.js",

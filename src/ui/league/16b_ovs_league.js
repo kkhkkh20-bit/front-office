@@ -11,56 +11,57 @@ function ovlView(){ if(!G.ovl||OVL_LGS.some(l=>!G.ovl[l]))return csec('해외 �
   return t.bar+ovlAlumView(); }
 /* 해외 리그 허브(사용자 11-21): 리그를 고르고 순위·주요 선수·기록 순위·우승 역대. 경기를 새로 돌리지 않고 있는 기록(G.ovl·해외파·후보·세계 주목 선수)만 읽는다 */
 const OVL_TABS=[['MLB','MLB'],['AAA','트리플A'],['NPB','NPB'],['CPBL','CPBL'],['LMB','멕시코리그']];
-function ovlHubView(){ const e=inTabs('ovls',OVL_TABS,'MLB'), lg=e.cur, s=inTabs('ovlh',[['stand','순위'],['pl','주요 선수'],['rec','기록 순위'],['hist','우승·역대']],'stand');
-  return e.bar+ovlHubHead(lg)+s.bar+(s.cur==='pl'?ovlPlView(lg):s.cur==='rec'?ovlRecView(lg):s.cur==='hist'?ovlHistView(lg):ovlStandView(lg)); }
+function ovlHubView(){ const e=inTabs('ovls',OVL_TABS,'MLB'), lg=e.cur, s=inTabs('ovlh',[['stand','순위'],['clubs','구단·선수단'],['pl','주요 선수'],['rec','기록 순위'],['hist','우승·역대']],'stand');
+  return e.bar+ovlHubHead(lg)+s.bar+(s.cur==='clubs'?ovlClubsView(lg):s.cur==='pl'?ovlPlView(lg):s.cur==='rec'?ovlRecView(lg):s.cur==='hist'?ovlHistView(lg):ovlStandView(lg)); }
 function ovlHubHead(lg){ const L=G.ovl[lg], y=G.year, fr=ovlFrac(y), h=(L.h||[])[0], nA=new Set(Object.values(ovlAlumMap(lg,y)).flat().map(a=>a.id)).size;
   const st=L.cur&&L.cur.y===y?(fr>0?`${y} 시즌 ${fr<1?`진행 중 ${Math.round(fr*100)}%`:'정규시즌 끝'}`:`${y} 시즌 개막 전`):`${y} 시즌`;
   return `<p class="small ovh-hd"><b>${esc(OVL_LBL[lg])}</b> ${OVL_C[lg].length}개 구단 · 팀당 ${OVL_G[lg]}경기 · ${st}${h?` · ${h.y} 우승 ${esc(ovlNm(lg,h.ch))}`:''} · KBO 출신 ${nA}명${hiI(OVL_HELP[lg]||'')}</p>`; }
 /* 선수 이름·나이(주목 선수·리그 허브 공통). r.pool 해외 후보군 · r.wps 세계 주목 선수 · r.abr 해외파 · 그 밖은 외국인 시장 선수 */
 function ovlWho(r){ if(r.pool||r.wps)return {av:{id:r.id,name:r.name,age:r.age,isP:r.isP,foreign:'용병'},age:r.age}; if(!r.abr){ const p=G.players[r.id]; return {av:p,age:p.age}; } const a=(G.abroad||[]).find(z=>String(z.id)===String(r.id))||{}; let pj=null; try{ pj=a.pj?JSON.parse(a.pj):null; }catch(e){}
   const av=G.players[a.id]||pj||{id:a.id,name:a.name,age:a.age,isP:a.isP,foreign:a.foreign}; return {av,age:a.foreign?a.age+(G.year-a.y):av.age}; }
-const ovlLnk=r=>`<button class="lnk" data-a="${r.pool||r.wps?'ovlPlayer':r.abr?'person':'player'}" data-v="${esc(String(r.abr?'abr:'+r.id:r.id))}">${esc(r.name)}</button>`;
-/* 리그 한 곳의 기록 선수: ovlTopPool(해외파·외국인 후보·해외 후보군) + 우리 스카우트에게 보이는 세계 주목 선수. NPB 2군은 뺀다 */
-function ovlLgPool(lg){ const P=ovlTopPool(), K=l=>l==='NPB 2군'?'':ovlKey(l), R=P.R.filter(r=>K(r.lvl)===lg), seen=new Set(R.map(r=>String(r.id))), KN={};
-  for(const e of (G.wps&&G.wps.L)||[]){ if(seen.has(String(e.i)))continue; const l=wpsLines(e).find(z=>z.y===P.y&&(!P.last||!z.live)); if(!l||K(l.lvl)!==lg)continue; if(KN[e.lg]==null)KN[e.lg]=wkKnow(G.user,e.lg); if(wkView(G.user,e,KN[e.lg]).s==='hide')continue;
-    seen.add(String(e.i)); R.push({id:e.i,wps:1,name:e.n,isP:!!e.P,pos:wpsPos(e),age:e.a,tag:'세계 주목',lvl:l.lvl,club:l.c!=null?ovlNm(lg,l.c):OVL_LBL[lg],h:l}); }
+const ovlLnk=r=>`<button class="lnk" data-a="ovlPlayer" data-v="${esc(String(r.id))}">${esc(r.name)}</button>`;
+function ovlClubsView(lg){const counts=Object.fromEntries(OVL_C[lg].map((_,c)=>[c,ovClubPlayers(lg,c,G.year).length]));return csec(`${esc(OVL_LBL[lg])} 구단·선수단`,`<p class="small muted">구단을 선택하면 전체 선수단과 공개 시즌 기록을 볼 수 있습니다. 능력은 스카우트가 파악한 범위로 표시합니다.</p><div class="ov-club-browser">${OVL_C[lg].map((c,i)=>{const r=ovlTeamRec(lg,i,G.year);return `<button class="ov-club-entry" data-a="ovlClub" data-v="${lg}:${i}"><b>${esc(ovlNm(lg,i))}</b><span>${r?`${r.dn} · ${r.rk}위 · ${r.w}승 ${r.l}패`:esc(OVL_LBL[lg])}</span><small>선수단 ${counts[i]||0}명 · 선수 보기 →</small></button>`;}).join('')}</div>`);}
+/* 리그 한 곳의 기록 선수: ovlTopPool(해외파·외국인 후보·해외 후보군) + 전체 리그 선수단. NPB 2군은 뺀다 */
+function ovlLgPool(lg){ const P=ovlTopPool(), K=l=>l==='NPB 2군'?'':ovlKey(l), R=P.R.filter(r=>K(r.lvl)===lg), seen=new Set(R.map(r=>String(r.id)));
+  for(const e of [...ovPublicRows(),...(G.ovr?.A||[])]){ if(seen.has(String(e.i)))continue; const l=wpsLines(e).find(z=>z.y===P.y&&(!P.last||!z.live)); if(!l||K(l.lvl)!==lg)continue;
+    seen.add(String(e.i)); R.push({id:e.i,wps:1,name:e.n,isP:!!e.P,pos:wpsPos(e),age:e.a,tag:e.rr?'리그 선수':'세계 주목',lvl:l.lvl,club:l.c!=null?ovlNm(lg,l.c):OVL_LBL[lg],h:l}); }
   return Object.assign({},P,{R}); }
 const ovlTagC=t=>t==='KBO 출신'?'acc':'good';
-/* 주요 선수: 타자·투수 카드. 공개 기록 가치(ovsVal) 순, KBO 출신을 먼저 */
+/* 주요 선수: 타자·투수 카드. 공개 기록 가치(ovsVal) 순 */
 function ovlPlView(lg){ const P=ovlLgPool(lg), N=30, C={};
   for(const r of P.R)C[r.tag]=(C[r.tag]||0)+1;
-  const side=isP=>{ const L=P.R.filter(r=>r.isP===isP).map(r=>({r,v:ovsVal(r.h,isP)})).sort((a,b)=>(b.r.tag==='KBO 출신')-(a.r.tag==='KBO 출신')||b.v-a.v), S=L.slice(0,N);
+  const side=isP=>{ const L=P.R.filter(r=>r.isP===isP).map(r=>({r,v:ovsVal(r.h,isP)})).sort((a,b)=>b.v-a.v), S=L.slice(0,N);
     const cells=r=>{ const h=r.h; if(isP){ const s=pRate(h); return [h.g||0,ipStr(h.outs||0),h.outs?s.era.toFixed(2):'-',h.so||0,h.outs?s.whip.toFixed(2):'-']; } const s=bRate(h); return [h.g||0,h.pa||0,fmt3(s.avg),h.hr||0,fmt3(s.ops)]; };
     const head=isP?['경기','이닝','ERA','삼진','WHIP']:['경기','타석','타율','홈런','OPS'];
     return `<div class="am-lc"><div class="am-lc-h">${isP?'투수':'타자'} ${L.length}명${L.length>N?` <span class="small muted">기록 상위 ${N}명</span>`:''}</div>${S.length?`<table class="am-lt ovh-pt"><thead><tr><th>선수</th>${head.map(h=>`<th class="num">${h}</th>`).join('')}</tr></thead><tbody>${S.map(({r})=>{ const w=ovlWho(r); return `<tr><td class="n">${ovlLnk(r)}${r.tag==='세계 주목'?'':` <span class="pill ${ovlTagC(r.tag)}">${esc(r.tag)}</span>`}<span class="am-sc">${w.age??'-'}세 · ${esc(r.pos)} · ${esc(r.club||'')}</span></td>${cells(r).map(c=>`<td class="num">${c}</td>`).join('')}</tr>`; }).join('')}</tbody></table>`:'<p class="small muted am-none">기록 없음</p>'}</div>`; };
   const cnt=Object.entries(C).map(([t,n])=>`${esc(t)} ${n}`).join(' · ');
-  return csec(`${P.y} ${esc(OVL_LBL[lg])} 주요 선수`,`<p class="small muted ovh-note">${P.last?'시즌 초반이라 지난 시즌 기록 · ':''}기록이 있는 선수만(${cnt||'없음'}). 세계 주목 선수는 우리 스카우트가 확인한 선수만 표시합니다.</p><div class="am-grid ovh-pg">${side(false)}${side(true)}</div>`); }
+  return csec(`${P.y} ${esc(OVL_LBL[lg])} 주요 선수`,`<p class="small muted ovh-note">${P.last?'시즌 초반이라 지난 시즌 기록 · ':''}기록이 있는 선수만(${cnt||'없음'}). 선수 이름과 시즌 기록은 공개 정보입니다.</p><div class="am-grid ovh-pg">${side(false)}${side(true)}</div>`); }
 /* 기록 순위: 부문별 5위까지(KBO 기록 화면처럼). 비율 기록은 최소 타석·이닝(진행 비율만큼). 가벼운 기록 줄(ovpLineE)에는 타점·득점·승·세이브가 없어 그 부문은 없다 */
 const OVL_RC=[['타율',0,h=>h.ab?h.h/h.ab:0,fmt3,1],['출루율',0,h=>bRate(h).obp,fmt3,1],['OPS',0,h=>bRate(h).ops,fmt3,1],['홈런',0,h=>h.hr||0],['안타',0,h=>h.h||0],['도루',0,h=>h.sb||0],
   ['평균자책',1,h=>-pRate(h).era,v=>(-v).toFixed(2),1],['WHIP',1,h=>-pRate(h).whip,v=>(-v).toFixed(2),1],['탈삼진',1,h=>h.so||0],['이닝',1,h=>h.outs||0,ipStr]];
 function ovlRecView(lg){ const P=ovlLgPool(lg);
   const card=([t,isP,f,fm,q])=>{ const L=P.R.filter(r=>!!r.isP===!!isP&&(!q||(isP?(r.h.outs||0)>=P.minOuts:(r.h.pa||0)>=P.minPA))).map(r=>({r,v:f(r.h)})).filter(x=>q||x.v>0).sort((a,b)=>b.v-a.v).slice(0,5);
     return `<div class="am-lc"><div class="am-lc-h">${t}</div>${L.length?`<table class="am-lt"><tbody>${L.map(({r,v},i)=>`<tr><td class="r">${i+1}</td><td class="n">${ovlLnk(r)} <span class="am-sc">${esc(r.club||'')}</span></td><td class="num">${fm?fm(v):v}</td></tr>`).join('')}</tbody></table>`:'<p class="small muted am-none">기록 없음</p>'}</div>`; };
-  return csec(`${P.y} ${esc(OVL_LBL[lg])} 기록 순위`,`<p class="small muted ovh-note">${P.last?'시즌 초반이라 지난 시즌 기록 · ':''}KBO 출신·외국인 후보·해외 후보군·세계 주목 선수의 기록을 집계합니다. 비율 기록은 ${P.minPA}타석·${ipStr(P.minOuts)}이닝 이상.</p><div class="am-lg ovh-lg">${OVL_RC.map(card).join('')}</div>`); }
+  return csec(`${P.y} ${esc(OVL_LBL[lg])} 기록 순위`,`<p class="small muted ovh-note">${P.last?'시즌 초반이라 지난 시즌 기록 · ':''}리그 선수단 전체와 해외파·후보군의 공개 시즌 기록을 집계합니다. 비율 기록은 ${P.minPA}타석·${ipStr(P.minOuts)}이닝 이상.</p><div class="am-lg ovh-lg">${OVL_RC.map(card).join('')}</div>`); }
 /* 우승·역대: 최근 10시즌 우승·준우승·정규시즌 최고 승률, 최다 우승, KBO 출신 시상 */
 function ovlHistView(lg){ const H=G.ovl[lg].h||[], g=OVL_G[lg], C={};
   const best=h=>{ let i=0; h.w.forEach((w,k)=>{ if(w>h.w[i])i=k; }); return i; };
   const rows=H.map(h=>{ C[h.ch]=(C[h.ch]||0)+1; const b=best(h); return `<tr><td>${h.y}</td><td><b>${ovqTeamBtn(lg,h.ch,ovlNm(lg,h.ch),h.y)}</b> <span class="small muted">${esc(h.sr||'')}</span><span class="small muted ovh-sub">준우승 ${ovqTeamBtn(lg,h.ru,ovlNm(lg,h.ru),h.y)}</span></td><td>${ovqTeamBtn(lg,b,ovlNm(lg,b),h.y)}<span class="small muted ovh-sub">${h.w[b]}승 ${g-h.w[b]}패${b===h.ch?' · 통합 우승':''}</span></td></tr>`; }).join('');
   const most=Object.entries(C).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([i,n])=>`${esc(ovlNm(lg,+i))} ${n}회`).join(' · ');
   const AW=[]; for(const a of G.abroad||[])for(const l of a.lines||[]){ if((l.aw||[]).length&&l.lvl!=='NPB 2군'&&ovlKey(l.lvl)===lg)AW.push({a,l}); } AW.sort((x,z)=>z.l.y-x.l.y);
-  const aw=AW.length?`<div class="eyebrow">KBO 출신 시상</div><ul class="ovh-aw small">${AW.slice(0,12).map(({a,l})=>`<li>${l.y} <button class="lnk" data-a="person" data-v="abr:${a.id}">${esc(a.name)}</button> ${ovsAwPills(l,lg)}${ovsClubNm(l)?` <span class="muted">${esc(ovsClubNm(l))}</span>`:''}</li>`).join('')}</ul>`:'';
+  const aw=AW.length?`<div class="eyebrow">KBO 출신 시상</div><ul class="ovh-aw small">${AW.slice(0,12).map(({a,l})=>`<li>${l.y} <button class="lnk" data-a="ovlPlayer" data-v="${a.id}">${esc(a.name)}</button> ${ovsAwPills(l,lg)}${ovsClubNm(l)?` <span class="muted">${esc(ovsClubNm(l))}</span>`:''}</li>`).join('')}</ul>`:'';
   return csec(`${esc(OVL_LBL[lg])} 우승·역대${hiI(`최근 ${OVL_KEEP}시즌까지 남깁니다. 정규시즌 1위는 리그 전체 최다승 구단입니다.`)}`,H.length?`<div class="tbl-wrap"><table class="tbl ovh-ht"><thead><tr><th>시즌</th><th>${esc(OVL_PS[lg])} 우승 · 준우승</th><th>정규시즌 1위</th></tr></thead><tbody>${rows}</tbody></table></div><p class="small muted">최다 우승 · ${most}</p>${aw}`:emptyState('아직 끝난 시즌이 없습니다.')+aw); }
 /* 주목 선수: 게임이 기록을 쌓는 선수(KBO 출신 해외파·외국인 후보·관찰 명단)의 리그별 TOP 10. 공개 기록만 보인다(ovlTop) */
-function ovlTopView(){ const P=ovlTopPool(), K=[['MLB','MLB'],['AAA','트리플A'],['NPB','NPB'],['etc','기타']], BB={}; for(const [k] of K)BB[k]=ovlTop(k,P);
+function ovlTopView(){ const pools=OVL_TABS.map(([lg])=>ovlLgPool(lg)),seen=new Set(),P={...pools[0],R:pools.flatMap(p=>p.R).filter(r=>{const key=r.id+':'+r.lvl+':'+(r.h?.c??'');if(seen.has(key))return false;seen.add(key);return true;})}, K=[['MLB','MLB'],['AAA','트리플A'],['NPB','NPB'],['etc','기타']], BB={}; for(const [k] of K)BB[k]=ovlTop(k,P);
   const lt=inTabs('ovlt',K.map(([k,l])=>[k,`${l} ${BB[k].bat.length+BB[k].pit.length}`]),K.map(([k])=>k).sort((a,b)=>(BB[b].bat.length+BB[b].pit.length)-(BB[a].bat.length+BB[a].pit.length))[0]), B=BB[lt.cur];
   const who=ovlWho;
   const tg=r=>`<span class="pill${r.tag==='KBO 출신'?' acc':r.tag==='관찰 중'||ovqWatched(r.id)?' good':''}">${esc(ovqWatched(r.id)&&r.tag!=='관찰 중'?r.tag+' · 관찰':r.tag)}</span>`;
   const clubC=r=>{ const q=r.h||{}; return q.c!=null&&q.c>=0&&r.lvl!=='NPB 2군'&&OVL_C[ovlKey(r.lvl)]?ovqTeamBtn(r.lvl,q.c,r.club):esc(r.club); };
-  const row=(r,i,cells)=>{ const w=who(r); return `<tr${rowTap(r.pool||r.wps?'ovlPlayer':r.abr?'person':'player',r.abr?'abr:'+r.id:r.id,r.name)}><td>${i+1}</td><td class="ovt-n"><span class="pm-n">${avImg(Object.assign({},w.av,{name:r.name}))}<span><b>${esc(r.name)}</b><i>${w.age??'-'}세 · ${esc(r.pos)} · ${clubC(r)}</i></span></span></td><td>${tg(r)}</td>${cells.map((c,k)=>`<td${k===0?' class="key"':''}>${c}</td>`).join('')}<td class="ovq-td">${ovqBtns(r.id,'ovq-tbl')}</td></tr>`; };
+  const row=(r,i,cells)=>{ const w=who(r); return `<tr${rowTap('ovlPlayer',r.id,r.name)}><td>${i+1}</td><td class="ovt-n"><span class="pm-n">${ovPlayerData(r.id)?ovPortrait(ovPlayerData(r.id).e,false):'<span class="av ini">'+esc(r.name.slice(0,1))+'</span>'}<span><b>${esc(r.name)}</b><i>${w.age??'-'}세 · ${esc(r.pos)} · ${clubC(r)}</i></span></span></td><td>${tg(r)}</td>${cells.map((c,k)=>`<td${k===0?' class="key"':''}>${c}</td>`).join('')}<td class="ovq-td">${ovqBtns(r.id,'ovq-tbl')}</td></tr>`; };
   const tb=(ttl,head,L,cell,none)=>csec(ttl,L.length?`<div class="tw ovt-w"><table class="tbl ovt-t"><thead><tr><th>#</th><th>선수</th><th>구분</th>${head.map(h=>`<th>${h}</th>`).join('')}<th>할 일</th></tr></thead><tbody>${L.map((r,i)=>row(r,i,cell(r))).join('')}</tbody></table></div>`:`<div class="muted ovt-e">${none}</div>`);
   const bat=tb(`타자 TOP 10 <span class="small muted">${B.minPA}타석 이상</span>`,['OPS','타율','홈런','타석'],B.bat,r=>[fmt3(r.s.ops),fmt3(r.s.avg),r.h.hr||0,r.h.pa],'기준 타석을 채운 타자가 없습니다.');
   const pit=tb(`투수 TOP 10 <span class="small muted">${ipStr(B.minOuts)}이닝 이상</span>`,['ERA','이닝','삼진','WHIP'],B.pit,r=>[r.s.era.toFixed(2),ipStr(r.h.outs),r.h.so||0,r.s.whip.toFixed(2)],'기준 이닝을 채운 투수가 없습니다.');
-  const note=`<div class="note ovt-h">${B.last?`시즌 초반이라 ${B.y} 시즌 기록입니다.`:`${B.y} 시즌 진행 중 기록입니다.`} KBO 출신 해외파·외국인 후보·관찰 명단·해외 후보군 선수만 집계합니다.${hiI('기록이 있는 선수만 순위에 오릅니다. 해외 후보군은 트리플A·NPB·CPBL 등에서 뛰며 해마다 기록을 쌓다가 외국인 시장에 나오는 선수입니다. 기록은 시장 화면과 같은 공개 기록이고, 다른 구단도 똑같이 봅니다. 관찰 등록을 하면 해외 소식에 먼저 오르고, 외국인 시장에 나오면 시장 관찰 명단으로 옮깁니다. 영입 문의는 MLB 밖에서 뛰는 선수를 외국인 시장으로 불러 영입 협상 창을 엽니다. 겨울 시장(12월 1일~)과 시즌 중 교체 기간(8월 15일까지, 교체 횟수가 남았을 때)에 기간마다 3번까지 할 수 있고, 다른 구단도 같은 조건으로 문의합니다.')}</div>`;
+  const note=`<div class="note ovt-h">${B.last?`시즌 초반이라 ${B.y} 시즌 기록입니다.`:`${B.y} 시즌 진행 중 기록입니다.`} 리그 선수단과 해외파·후보군의 공개 기록을 집계합니다.${hiI('기록이 있는 선수만 순위에 오릅니다. 해외 후보군은 트리플A·NPB·CPBL 등에서 뛰며 해마다 기록을 쌓다가 외국인 시장에 나오는 선수입니다. 기록은 시장 화면과 같은 공개 기록이고, 다른 구단도 똑같이 봅니다. 관찰 등록을 하면 해외 소식에 먼저 오르고, 외국인 시장에 나오면 시장 관찰 명단으로 옮깁니다. 영입 문의는 MLB 밖에서 뛰는 선수를 외국인 시장으로 불러 영입 협상 창을 엽니다. 겨울 시장(12월 1일~)과 시즌 중 교체 기간(8월 15일까지, 교체 횟수가 남았을 때)에 기간마다 3번까지 할 수 있고, 다른 구단도 같은 조건으로 문의합니다.')}</div>`;
   return lt.bar+note+bat+pit; }
 function ovlYears(lg){ const L=G.ovl[lg]; const S=new Set([...(L.cur?[L.cur.y]:[]),...(L.h||[]).map(h=>h.y)]); return [...S].sort((a,b)=>b-a); }
 const OVL_HELP={MLB:'30개 구단, 팀당 162경기. 지구 1위 3팀과 승률 상위 3팀이 리그마다 가을야구에 나갑니다(와일드카드 3전 2승 → 디비전 5전 3승 → 챔피언십 7전 4승 → 월드시리즈). 구단 전력은 해마다 조금씩 바뀝니다.',
@@ -75,7 +76,7 @@ function ovlStandView(lg){ const ys=ovlYears(lg), nm=OVL_LBL[lg]; if(!ys.length)
   const pnL=lg==='LMB'?'지구 우승':lg==='CPBL'?'결승':'리그 우승';
   const card=d=>{ const rows=d.L.map((r,i)=>{ const A=AL[r.i]||[]; const tag=T.live?'':S.ch===r.i?' <span class="pill warn">우승</span>':(S.pn||[]).includes(r.i)?` <span class="pill acc">${pnL}</span>`:(S.po||[]).includes(r.i)?' <span class="pill">PS</span>':'';
       return `<tr class="${A.length?'me':''}${hi===lg+':'+r.i?' hl':''}"><td class="r">${i+1}</td><td class="n">${ovqTeamBtn(lg,r.i,ovlNm(lg,r.i),y)}${tag}${lg==='AAA'?`<span class="am-sc">${esc(OVL_C.MLB[r.i][1])} 산하</span>`:''}</td><td class="num">${r.w+r.l}</td><td class="num">${r.w}</td><td class="num">${r.l}</td><td class="num key">${pct(r)}</td><td class="num">${i?r.gb.toFixed(1):'-'}</td><td class="num">${A.length||''}</td></tr>`; }).join('');
-    const al=d.L.flatMap(r=>(AL[r.i]||[]).map(a=>`<button class="lnk" data-a="person" data-v="abr:${a.id}">${esc(a.name)}</button> <span class="muted">${esc(OVL_C[lg][r.i][1])}</span>`));
+    const al=d.L.flatMap(r=>(AL[r.i]||[]).map(a=>`<button class="lnk" data-a="ovlPlayer" data-v="${a.id}">${esc(a.name)}</button> <span class="muted">${esc(OVL_C[lg][r.i][1])}</span>`));
     return `<div class="am-lc"><div class="am-lc-h">${esc(d.nm)}</div><table class="am-lt am-st ovh-st"><thead><tr><th class="r">#</th><th>구단</th><th class="num">경기</th><th class="num">승</th><th class="num">패</th><th class="num">승률</th><th class="num">차</th><th class="num" title="그 시즌 이 구단에서 뛴 KBO 출신 선수">KBO</th></tr></thead><tbody>${rows}</tbody></table>${al.length?`<p class="small ovh-al">KBO 출신 · ${al.join(' · ')}</p>`:''}</div>`; };
   return yt.bar+csec(`${y} ${esc(nm)} 순위`,`<p class="small">${head}</p><div class="am-grid${T.div.length>2?' am-g3':''} ovh-sg">${T.div.map(card).join('')}</div>`); }
 /* KBO 출신 해외파: 지금 해외에 있는 선수(국내 선수·KBO를 떠난 외국인·관찰하던 후보) */
@@ -91,13 +92,13 @@ function ovlAlumView(){ const FT=inTabs('ovla',[['all','전체'],['mine','우리
     const mv=(a.mv||[]).slice(-1)[0], mvT=mv&&mv.y>=G.year-1?`<span class="small muted">${mv.y} ${esc(mv.f)} → ${esc(mv.t)} 이적</span>`:'';
     const club=hc&&h.lvl==='트리플A'?`<b>${ovqTeamBtn('트리플A',h.c,ovsClubNm(h))}</b> (트리플A · ${esc(a.club||a.lg)} 산하)`:`<b>${a.ci!=null&&a.ci>=0&&OVL_C[ovlKey(a.lg)]?ovqTeamBtn(a.lg,a.ci,a.club||a.lg):esc(a.club||a.lg)}</b>${a.club&&a.club!==a.lg?` (${esc(a.lg)})`:''}`;
     const act=a.foreign||a.cand?ovqRowActs(a.id):'';
-    return `<div class="abr" data-a="person" data-v="abr:${a.id}" role="button" tabindex="0">${a.from!=null?badge(a.from,26):''}<div><b>${esc(a.name)} <span class="small muted">${esc(a.pos)}${a.foreign?' · 외국인':''}${a.cand?' · 관찰했던 후보':''}</span></b>
+    return `<div class="abr" data-a="ovlPlayer" data-v="${a.id}" role="button" tabindex="0">${a.from!=null?badge(a.from,26):''}<div><b>${esc(a.name)} <span class="small muted">${esc(a.pos)}${a.foreign?' · 외국인':''}${a.cand?' · 관찰했던 후보':''}</span></b>
       <span class="small">${club}</span>${mvT}${ln}${tm}${ovsBackTag(a)?`<span class="small"><b>${esc(ovsBackTag(a))}</b></span>`:''}${act}</div></div>`; };
   const list=csec(`KBO 출신 해외파 ${A.length}명${hiI('해외로 간 국내 선수, KBO를 떠나 해외에서 뛰는 외국인, 우리가 관찰하다 놓친 후보의 해외 성적입니다. KBO 출신 외국인·관찰했던 후보는 MLB 밖에서 뛰면 영입 문의로 외국인 시장에 부를 수 있고, 국내 선수가 돌아오면 이 화면 위에 복귀 협상이 보입니다. MLB 구단 소속이라도 실력이 모자라면 산하 트리플A에서 뜁니다. 시즌 중에는 지금까지의 기록이고, 시즌을 마치면 확정됩니다. 해외 기록은 외국인 영입·복귀 협상에서 우리와 다른 구단이 똑같이 참고합니다.')}`,
     ft+ovqBackList()+(L.length?`<div class="abl">${L.map(row).join('')}</div>`:emptyState('해외에서 뛰는 KBO 출신 선수가 없습니다.')));
   return list+`<div class="ovs-side">${ovsSumCard()}${ovsFeedCard()}</div>`; } /* 작업 화면 두 칸(PC는 나란히, 휴대폰은 칸 넘김): 해외파 목록 · 시즌 요약과 소식 */
 /* 해외파 시즌 요약(사용자 11-17): 국내 선수 해외파의 리그별 인원 · 부문 1위 · 소속 구단 순위. 이름을 누르면 인물 카드 */
-function ovsSumCard(){ const S=ovsSeasonSum(), nmB=a=>`<button class="lnk" data-a="person" data-v="abr:${a.id}">${esc(a.name)}</button>`;
+function ovsSumCard(){ const S=ovsSeasonSum(), nmB=a=>`<button class="lnk" data-a="ovlPlayer" data-v="${a.id}">${esc(a.name)}</button>`;
   const chip=(l,n)=>`<span class="ovs-chip${n?'':' muted'}"><b>${n}</b>${l}</span>`;
   const ld=(l,r,v)=>r?`<div class="ovs-ld"><span class="small muted">${l}</span>${nmB(r.a)}<b>${v}</b></div>`:'';
   const lds=[ld('홈런',S.hrL,S.hrL&&S.sb(S.hrL,'hr')+'개'),ld('OPS',S.opsL,S.opsL&&fmt3(bRate(S.opsL.l).ops)),ld('ERA',S.eraL,S.eraL&&pRate(S.eraL.l).era.toFixed(2)),ld('탈삼진',S.soL,S.soL&&S.sb(S.soL,'so')+'개')].join('');
@@ -123,7 +124,7 @@ function ovqTeamBtn(lvl,c,label,y){ const k=ovlKey(lvl); if(!OVL_C[k]||c==null||
 function ovqBackList(){ if(G.unemp)return ''; const R=[]; for(const a of G.abroad||[]){ if(!a.back||a.foreign||a.cand)continue; const p=G.players[a.id]; if(!p||p.team!=null)continue;
     if(p.retAsk&&p.retFrom===G.user){ const e=(G.evs||[]).find(x=>x.k==='ovsback'&&!x.done&&x.data&&x.data.pid===p.id); R.push({a,p,t:`원소속 ${p.retAsk.post?'보류권':'우선협상'} · 요구 ${p.retAsk.yrs}년 연 ${money(p.retAsk.sal)}`,b:e&&e.mid!=null?`<button class="tc-i ovq-b" data-a="openMail" data-v="${esc(String(e.mid))}">복귀 협상</button>`:''}); }
     else if(!p.retAsk&&p.freeSince!=null&&a.backY>=G.year-1)R.push({a,p,t:`자유계약 선수 · ${p.retMin?`복귀 요구액 근처 ${money(p.retMin.sal)} 이상`:'누구나 계약 가능'}`,b:`<button class="tc-i ovq-b" data-a="go" data-v="transfer:free">영입 협상</button>`}); }
-  if(!R.length)return ''; return `<div class="ovq-back"><div class="eyebrow">국내 복귀 협상</div>${R.map(x=>`<div class="abr" data-a="person" data-v="abr:${x.a.id}" role="button" tabindex="0">${x.a.from!=null?badge(x.a.from,26):''}<div><b>${esc(x.p.name)} <span class="small muted">${esc(x.a.pos)} · ${x.p.age}세 · ${esc(x.a.lg)} ${(x.a.lines||[]).length}시즌</span></b><span class="small">${esc(x.t)}</span><span class="ovq-row">${x.b}</span></div></div>`).join('')}</div>`; }
+  if(!R.length)return ''; return `<div class="ovq-back"><div class="eyebrow">국내 복귀 협상</div>${R.map(x=>`<div class="abr" data-a="ovlPlayer" data-v="${x.a.id}" role="button" tabindex="0">${x.a.from!=null?badge(x.a.from,26):''}<div><b>${esc(x.p.name)} <span class="small muted">${esc(x.a.pos)} · ${x.p.age}세 · ${esc(x.a.lg)} ${(x.a.lines||[]).length}시즌</span></b><span class="small">${esc(x.t)}</span><span class="ovq-row">${x.b}</span></div></div>`).join('')}</div>`; }
 /* 해외파 한 줄(인물 창·선수 기록 공통): 연도 · 수준 · 구단 · 기록 · 시상. 시즌 중 오르내린 다른 수준(x)은 뒤에 붙인다 */
 function ovsLineRow(a,l){ const one=q=>`${esc(ovsLvlL(q.lvl))}${ovsClubNm(q)?` · ${esc(ovsClubNm(q))}`:''}: ${lineTxt(q,a.isP)}`;
   return `${l.y}${l.live?' 진행 중':''} ${one(l)}${l.aw?' '+ovsAwPills(l,ovlKey(l.lvl)):''}${l.x?` / ${one(l.x)}`:''}`; }

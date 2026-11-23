@@ -89,7 +89,7 @@ function peopleInfo(k,groups){
 function peopleCurrent(){return UI.sheet!=null?'p:'+UI.sheet:UI.person||((UI.meet?.k==='pl'?'p:':UI.meet?.k==='gm'?'gm:':'')+(UI.meet?.id??''));}
 function relNav(k,gs){const info=peopleInfo(k,gs);if(!info||info.L.length<2)return '';const {L,i,label}=info;
   const button=(d,text)=>{const p=L[(i+d+L.length)%L.length];return `<button type="button" class="btn small" data-a="peopleStep" data-v="${d}" title="${text}: ${esc(p.name)}" aria-label="${text}: ${esc(p.name)}">${d<0?'‹ ':''}${text}${d>0?' ›':''}</button>`;};
-  return `<nav class="ps-nav" aria-label="같은 목록 인물 이동">${button(-1,'이전')}<span class="people-position"><span title="${esc(label)}">${esc(L[i].name)}</span><b>${i+1} / ${L.length}</b></span>${button(1,'다음')}</nav>`;
+  return `<nav class="ps-nav" aria-label="같은 목록 인물 이동">${button(-1,'이전')}<span class="people-position${staffPerson(k)?' nolink':''}"><span title="${esc(label)}">${esc(L[i].name)}</span><b>${i+1} / ${L.length}</b></span>${button(1,'다음')}</nav>`;
 }
 function peopleStep(d){
   d=+d;if(d!==1&&d!==-1)return;const k=peopleCurrent(),info=peopleInfo(k);if(!info||info.L.length<2)return;
@@ -164,7 +164,7 @@ function personSheet(k){ if(String(k).startsWith('ovp:'))return ovPlayerSheet(St
   const d=relDelta(k); /* 관계를 움직이는 것·주는 영향은 본문 대신 i 설명으로 */ const relTip=moves.length||fx.length?hiI([moves.length?'관계를 움직이는 것\n'+moves.map(s=>'· '+s).join('\n'):'',fx.length?'관계가 주는 영향\n'+fx.map(s=>'· '+s).join('\n'):''].filter(Boolean).join('\n\n')):'';
   const PF=personProfileOf(k); if(PF&&k==='mgr')info=''; else if(PF&&infoPF!=null)info=infoPF; /* 감독·코치: 선수 카드와 같은 큰 사진 카드·능력 차트·세부 능력(사진·나이·계약이 카드 안에 있다) */
   return `<div class="scrim" data-a="closeSheet"><div class="sheet gut ps${PF?' ps-pc':''}" data-stop="1" role="dialog" aria-label="인물 정보">
-    <div class="sheet-head"><div class="row" style="flex-wrap:nowrap">${PF?'':phWrap(avImg(x.av,true),cimgKey(x.av))}<div><div class="eyebrow">${esc(x.role)}</div><h2 class="sec">${esc(x.name)}</h2><span class="small muted">${esc(x.sub||'')}</span></div></div><button class="x" data-a="closeSheet" aria-label="닫기">×</button></div>
+    <div class="sheet-head"><div class="row" style="flex-wrap:nowrap">${PF?'':phWrap(avImg(x.av,true),cimgKey(x.av))}<div><div class="eyebrow">${esc(x.role)}</div><h2 class="sec${staffPerson(k)?' nolink':''}">${esc(x.name)}</h2><span class="small muted">${esc(x.sub||'')}</span></div></div><button class="x" data-a="closeSheet" aria-label="닫기">×</button></div>
     ${x.rel!=null?`<div class="ps-rel"><b class="num" style="color:${relCol(x.rel)}">${(x.k==='fan'||x.k==='press')?x.rel:''}</b><div>${relBar(x.rel)}<span>${esc(x.rl)} · ${esc(x.lab)}${d?` · 최근 4주 ${(k==='fan'||k==='press')?(d>0?'+':'')+d:d>0?'가까워짐':'멀어짐'}`:''}${relTip}</span></div></div>`:`<div class="ps-rel"><span class="rp-tag">${esc(x.lab)}</span>${relTip}</div>`}
     ${PF?personTabs(k,PF,info,recent,sec):personTop(k)+info+relLikesCard(k)+(()=>{ try{ return personTimelineBox(relPlKey(k),'경력 이력'); }catch(e){ return ''; } })()+sec('최근',recent)}
     <div class="btns">${acts.join('')}</div>${UI.personMsg?`<p class="note">${esc(UI.personMsg)}</p>`:''}</div></div>`; }

@@ -19,7 +19,7 @@ const {chromium}=require('playwright'),{buildSite}=require('./build-site.cjs'),{
     const w=G.wps.L.find(e=>e.lg==='MLB'&&e.c===0&&wkView(G.user,e).s!=='hide');
     const p=G.ovp.L.find(e=>e.l==='트리플A'&&Number.isInteger(e.c));
     if(!w||!p)throw Error('Missing real overseas fixtures');
-    return {world:w.i,name:w.n,club:ovlNm(w.lg,w.c),pool:p.i,poolName:p.n,hidden:G.wps.L.filter(e=>wkView(G.user,e).s==='hide').map(e=>e.i)};
+    return {world:w.i,name:w.n,club:ovlNm(w.lg,w.c),pool:p.i,poolName:p.n,publicClub:[...G.wps.L,...ovrAll()].filter(e=>e.lg==='MLB'&&e.c===0).map(e=>e.i)};
    });
    await page.locator(`.wps-player-link[data-v="${data.world}"]`).click();
    assert.ok(await page.locator('.ov-player-card').isVisible(),`${width}: world list opens player card`);
@@ -36,12 +36,12 @@ const {chromium}=require('playwright'),{buildSite}=require('./build-site.cjs'),{
    if(expected.state==='stat')assert.ok((await page.locator('.ov-card-report').innerText()).includes('기록만'));
    await page.locator('.ov-player-card [data-a="ovwT"]').click();
    assert.ok(await page.evaluate(id=>G.ovw.some(w=>String(w.id)===String(id)),data.world),'Watch action uses the real watch list');
-   await page.locator('.ov-card-facts [data-a="ovlClub"]').click();
+   await page.locator('.ov-player-hero [data-a="ovlClub"]').click();
    assert.equal(await page.locator('.ov-club-card h2').innerText(),data.club);
    assert.ok(await page.locator(`.ov-club-card [data-a="ovlPlayer"][data-v="${data.world}"]`).isVisible(),'Known current roster is available before opening day');
    if(process.env.SHOT)await page.screenshot({path:path.join(process.env.SHOT,`overseas-club-${width}.png`)});
    const rosterIds=await page.locator('.ov-club-card [data-a="ovlPlayer"]').evaluateAll(nodes=>nodes.map(n=>n.dataset.v));
-   assert.ok(!data.hidden.some(id=>rosterIds.includes(String(id))),'Club roster does not expose hidden players');
+   assert.ok(data.publicClub.length>=28&&data.publicClub.every(id=>rosterIds.includes(String(id))),'Club roster exposes every public player identity at normal scouting');
    await page.locator(`.ov-club-card [data-a="ovlPlayer"][data-v="${data.world}"]`).click();
    await page.locator('#sheet [data-a="detailBack"]').click();assert.ok(await page.locator('.ov-club-card').isVisible());
    await page.locator('#sheet [data-a="detailBack"]').click();assert.ok(await page.locator('.ov-player-card').isVisible());
@@ -53,7 +53,7 @@ const {chromium}=require('playwright'),{buildSite}=require('./build-site.cjs'),{
    assert.ok(await poolLink.isVisible(),'Overseas candidates have clickable names');await poolLink.click();
    assert.equal(await page.locator('.ov-player-card h2').innerText(),data.poolName);
    assert.equal(await page.locator('.ov-player-card [data-a="ovqAsk"]').count(),1,'Candidate inquiry remains available');
-   await page.locator('.ov-card-facts [data-a="ovlClub"]').click();
+   await page.locator('.ov-player-hero [data-a="ovlClub"]').click();
    assert.match(await page.locator('.ov-club-card').innerText(),/MLB.*산하/s);
    await page.locator('.ov-club-card p [data-a="ovlClub"]').first().click();assert.match(await page.locator('.ov-club-card .eyebrow').innerText(),/MLB/);
    await page.locator('.ov-card-actions [data-a="ovlTeam"]').click();assert.equal(await page.locator('#sheet .sheet').count(),0);

@@ -1,0 +1,63 @@
+name: 연봉·직원 인물·6선발 제보 회귀
+on:
+  pull_request:
+    paths:
+      - 'src/engine/**'
+      - 'src/core/**'
+      - 'src/ui/actions/40_actions.js'
+      - 'src/ui/media/18_mail_status.js'
+      - 'src/ui/career/07_relation_map.js'
+      - 'src/ui/career/49_person_cards.js'
+      - 'src/ui/components/30_card_common.js'
+      - 'src/ui/components/53_person_card.js'
+      - 'src/ui/contracts/10_requests.js'
+      - 'src/ui/staff/**'
+      - 'src/modules.json'
+      - 'tools/check-salary-hold-mail-1124.cjs'
+      - 'tools/check-staff-person-links-1124.cjs'
+      - 'tools/check-six-starter-1124.cjs'
+      - 'tools/build*.cjs'
+      - 'tools/package*.json'
+      - '.github/workflows/reported-feedback-1124.yml'
+permissions:
+  contents: read
+concurrency:
+  group: reported-feedback-1124-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  feedback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        script:
+          - check-salary-hold-mail-1124.cjs
+          - check-staff-person-links-1124.cjs
+          - check-six-starter-1124.cjs
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install pinned browser tools
+        working-directory: tools
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          node -e 'require("node:fs").appendFileSync(process.env.GITHUB_ENV,"CHROMIUM_EXECUTABLE_PATH="+require("playwright").chromium.executablePath()+"\n")'
+      - name: Actual engine and browser regressions
+        env:
+          STAFF_LINK_OUT: artifacts/feedback-1124/staff
+          SALARY_HOLD_OUT: artifacts/feedback-1124/salary
+        run: node tools/${{ matrix.script }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reported-feedback-1124-${{ matrix.script }}
+          path: |
+            artifacts/feedback-1124/**/*.png
+            artifacts/feedback-1124/**/results.json
+          if-no-files-found: ignore
