@@ -9696,7 +9696,7 @@ T('[코치 채용 성능] 카페 11-17 렉: 빈자리 후보 고르기(cvacPick)
 T('[코치 채용 성능] 카페 11-17 채용 렉: 코치 시장 비교 표를 20명씩 쪽으로 나눠도, 쪽을 이어 붙이면 예전 한 장 목록(보직·이름·정렬)과 같은 후보가 같은 순서로 나오고 본 난수를 쓰지 않는다',()=>{ fresh(); const F=eval(globalThis.__cmkSrc()); const M=G.cmarket; ok(M&&M.length>5,'시장 후보가 없음');
   for(const c of M.slice(0,30))M.push(Object.assign({},c,{id:c.id+'_tie'})); /* 같은 능력·연봉 후보(동점)도 순서가 같아야 한다 */ while(M.length<130)M.push(Object.assign({},M[M.length%40],{id:'cmkx'+M.length,sk:(M.length*7)%60+30}));
   const SF={tot:c=>-(c.sk+c.dv),sk:c=>-c.sk,dv:c=>-c.dv,sal:c=>c.sal}, r0=globalThis.__rngState(), nm=M[3].name.slice(0,1);
-  for(const role of ['all',...CKEYS])for(const srt of Object.keys(SF))for(const cq of ['',nm]){ const old=M.filter(c=>(role==='all'||c.role===role)&&(!cq||c.name.includes(cq))).sort((a,b)=>SF[srt](a)-SF[srt](b)); const L=F.cmkList(M,role,cq,srt);
+  for(const role of ['all',...CKEYS])for(const srt of Object.keys(SF))for(const cq of ['',nm]){ const old=M.filter(c=>role==='all'||c.role===role).sort((a,b)=>SF[srt](a)-SF[srt](b)); const L=F.cmkList(M,role,cq,srt); /* Removed name search: stale cq must not filter candidates. */
     ok(L.length===old.length&&L.every((c,i)=>c===old[i]),role+'/'+srt+'/'+cq+' 목록이 다름'); const key='cmt'+role+srt; const n=Math.max(1,Math.ceil(L.length/F.CMK_ROWS)); let all=[];
     for(let i=0;i<n+1;i++){ F.UI.pg={[key]:i}; const P=F.pager(key,L,F.CMK_ROWS); ok(P.items.length<=F.CMK_ROWS,'한 쪽이 '+F.CMK_ROWS+'명을 넘음'); if(i<n)all=all.concat(P.items); else ok(P.i===n-1,'마지막 쪽 뒤로 넘어감'); }
     ok(all.length===old.length&&all.every((c,i)=>c===old[i]),role+'/'+srt+' 쪽을 이어 붙인 목록이 다름'); }

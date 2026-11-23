@@ -21,6 +21,6 @@ function yrDTag(p,cls){ const D=yrDelta(p); if(!D||!D.x)return ''; const up=D.x>
 /* 목록 줄의 능력 칸(카페 11-19): 색 꼬리표 · 컨디션 · 1년 전 대비 증감을 저마다 폭이 정해진 자리에 놓는다. 증감·컨디션이 없는 줄도 자리는 남아 꼬리표가 한 줄로 선다.
    선수 명단 '현재' 열 · 엔트리 관리 · 트라이아웃이 같이 쓴다. solo는 컨디션·증감이 있을 수 없는 목록(계약 전 선수)용: 꼬리표 자리만 */
 function abilSlots(tag,cond,delta,solo){ return `<span class="abc${solo?' abc-solo':''}"><span class="abc-t">${tag}</span>${solo?'':`<span class="abc-c">${cond||''}</span><span class="abc-d">${delta||''}</span>`}</span>`; }
-function abilCell(p,rp){ rp=rp||scoutReport(p); return abilSlots(rchipG(rp.cur,rp.exact),condChip(p),yrDTag(p)); }
+function abilCell(p,rp,showCondition=true){ rp=rp||scoutReport(p); return abilSlots(rchipG(rp.cur,rp.exact),showCondition?condChip(p):'',yrDTag(p)); }
 /* 꼬리표 + 잠재력 별(이름 옆에 붙이는 묶음) */
 function abilPot(p,rp){ rp=rp||scoutReport(p); return `<span class="abp">${abilCell(p,rp)}${potChip(rp,p)}</span>`; }
