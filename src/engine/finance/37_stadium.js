@@ -130,12 +130,12 @@ const NEWSTAD=[{k:'mid',l:'실속형',cap:21000,cost:9000,d:'개장 때 실제 �
 /* 초대형 신구장(사용자 11-15: "2차 구장 2.5만 석 너무 적어요"). 실제 국내 야구장은 2만5천 석 안팎이 가장 크다. 3만 석은 큰 시장에서 관중이 몇 해째 넘칠 때만 시가 검토한다는 게임 설정(실측 근거 없음).
    mk 연고 시장 크기, occ·so 최근 yrs시즌 각 시즌 점유율 또는 매진 비율, mx 대형(2만5천)을 넘는 5천 석 가운데 넘치는 수요만 채우는 좌석(관중 수요 기준에서 뺀다), up 연 유지비, rv 시 추가 검토 일수.
    공략 방지: 대형과 같은 수요에 좌석만 많아 관중이 줄면 빈자리가 늘고 회수가 길어진다(측정 11-15, 개장 후 20년 평균: 대형 대비 추가 분담금 120억을 늘어난 입장·매점 수입에서 유지비 13억을 뺀 돈으로 회수하는 데 조건을 채운 큰 시장 구단 약 8~14년(모기업 출자를 뺀 구단 실부담 30%만 보면 2.5~4년), 인기가 식으면(팬 인기 -15%) 11~20년. 작은 시장 구단이면 적자라 조건으로 막는다) */
-const NEWSTAD_MEGA={mk:1.15,occ:.9,so:.5,yrs:3,mx:5000,up:1300,rv:60};
+const NEWSTAD_MEGA={mk:1.05, /* 카페 11-23 마인2라·구단주: 대구 같은 광역시 흥행 구단도 초대형 가능(시장 1.15 → 1.05: 서울·부산·대구). 관중 90% 3시즌·시 승인 조건은 그대로 */occ:.9,so:.5,yrs:3,mx:5000,up:1300,rv:60};
 function newStadMegaSet(S,k){ if(k==='mega'){ S.mega=true; S.mx=NEWSTAD_MEGA.mx; } else { delete S.mega; delete S.mx; } }
 /* 초대형 조건: 큰 시장, 최근 3시즌 연속 관중석 90% 이상(또는 홈경기 절반 이상 매진). 빈 문자열이면 가능. 사람·AI 같은 조건 */
 function newStadMegaWhy(tid){ const t=team(tid), S=stadOf(tid), M=NEWSTAD_MEGA, N=S.proj;
   if(N&&N.noMega)return '시가 초대형 규모를 거절했습니다. 다른 규모를 고르세요.';
-  if((t.market||1)<M.mk)return '연고 시장이 큰 구단(수도권·대도시)만 지을 수 있습니다.';
+  if((t.market||1)<M.mk)return '연고 시장이 큰 구단(서울·부산·대구 등 대도시)만 지을 수 있습니다.';
   const H=stadOccHist(S).slice(-M.yrs), ok=x=>x.occ>=M.occ||(x.so||0)/Math.max(1,x.n)>=M.so, last=H.length?H[H.length-1].y:null;
   const run=H.length===M.yrs&&last>=G.year-1&&H.every((x,i)=>i===0||x.y===H[i-1].y+1)&&H.every(ok);
   if(!run)return `최근 ${M.yrs}시즌 연속 관중석 ${Math.round(M.occ*100)}% 이상이 필요합니다.${H.length?` (${H.map(x=>`${x.y}년 ${Math.round(x.occ*100)}%`).join(' · ')})`:' (아직 시즌 기록이 없습니다)'}`;
