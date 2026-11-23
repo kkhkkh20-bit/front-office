@@ -11363,6 +11363,71 @@ T('[카페 11-23 신생 우선지명] 창단 첫 신인 드래프트: 신생 구
   ok(Q.length===4&&Q.map(k=>k.tid).join()===[o[0],o[1],o[0],o[1]].join()&&Q.map(k=>k.no).join()==='1,2,3,4','두 구단 우선지명 번갈아: '+JSON.stringify(Q.map(k=>[k.tid,k.no])));
   /* 다음 해(창단 2년차)에는 없음 */
   team(a).born=G.year-1; team(b).born=G.year-1; ok(!draftPlan().some(k=>k.pri),'창단 2년차에도 우선지명');
+const sntFx=(o)=>{ o=o||{}; fresh(); G.day=o.day||KD(12,11); G.fa={pool:[],offers:{},ai:{},open:true,openDay:KD(11,6),closed:false,results:[],cap:3,outN:{},y0:G.year,dry:{}}; const U=G.user;
+  const home=o.home!=null?o.home:G.teams.find(t=>t.id!==U&&!t.indie).id; const p=newPlayer({age:o.age||29,isP:false,base:o.base||60,pot:o.base||60,team:home}); p.team=null; p.faFrom=home; p.faGrade=o.grade||'A'; p.faPrevSal=o.prev||600; p.sal=p.faPrevSal;
+  const a=faAsk(p); p.ask={annual:o.ask!=null?o.ask:a.annual,years:a.years}; p.ask0=p.ask.annual; p.agId=agInit().findIndex(x=>x.style==='rel'&&x.size!=='big'); G.fa.pool=[p.id]; G.fa.ai[p.id]={}; return p; };
+T('[카페 11-23 FA 경쟁 가격] 입찰 구단이 있으면 주간 요구액은 내려가지 않고, AI끼리도 입찰 경쟁으로 값이 오르며, 계약 연봉은 2위 제안 이상이다(난수 없음)',()=>{
+  const p=sntFx({grade:'C',prev:MIN_SAL,base:55}); const U=G.user, F=G.fa; const tg=faAsk(p).annual; p.ask.annual=p.ask0=round5(tg*1.2);
+  const W=G.teams.filter(t=>t.id!==U&&t.id!==p.faFrom&&!t.indie).map(t=>({t,w:faWorth(t,p)})).filter(x=>!x.t.indie&&x.w>=tg*.6&&faAiOk(x.t.id,p,{annual:round5(x.w*.5),years:2})).sort((a,b)=>b.w-a.w);
+  ok(W.length>=2,'two outside bidders '+W.length); const [b,c]=W; F.ai[p.id]={[b.t.id]:{annual:round5(b.w*.5),years:2},[c.t.id]:{annual:round5(c.w*.55),years:2}};
+  const a1=p.ask.annual; faWeek(35); ok(p.id in F.ai&&Object.keys(F.ai[p.id]).length===2,'bidders kept'); ok(p.ask.annual>=a1,'2 bidders: ask never lowered '+a1+' -> '+p.ask.annual+' (market '+tg+')');
+  const ai=F.ai[p.id]; ok(ai[b.t.id].annual>round5(b.w*.5),'AI vs AI bidding war raised the lower bid '+round5(b.w*.5)+' -> '+ai[b.t.id].annual);
+  const L=Object.entries(ai).map(([k,o])=>({tid:+k,annual:o.annual,years:o.years})), bids=L.map(o=>o.annual).sort((x,y)=>y-x);
+  faSign(p,L); ok(p.team!=null,'signed'); const r=F.results[0]; ok(r&&r.annual>=bids[1],'winning salary '+(r&&r.annual)+' >= runner-up bid '+bids[1]);
+  const q=sntFx({grade:'C',prev:MIN_SAL,base:55}); const tq=faAsk(q).annual; q.ask.annual=q.ask0=round5(tq*1.2); G.fa.ai[q.id]={[b.t.id]:{annual:round5(b.w*.5),years:2}}; ok(faAiOk(b.t.id,q,G.fa.ai[q.id][b.t.id]),'one bidder live'); const q1=q.ask.annual; faWeek(35); ok(q.ask.annual>=q1,'1 bidder: ask never lowered '+q1+' -> '+q.ask.annual);
+  const s=__fnSrc1122('src/engine/contracts/09_stoveleague.js','faWeek'); ok(s.includes('Math.max(p.ask.annual,mid)')&&s.includes('WORLD_BUILD'),'live: only up, gated in buildWorld'); });
+T('[카페 11-23 FA 수요 없음] 찾는 구단이 없으면 3주 뒤부터 예전 하한(최초 요구 40~75%) 아래로 계속 낮춰 자존심 하한(max 최저 연봉, faResv)까지 내려가고, 낮아진 값에 관심 구단이 늘어난다',()=>{
+  const p=sntFx({grade:'C',prev:MIN_SAL,base:55,age:31}); const F=G.fa; p.ask.annual=p.ask0=round5(faAsk(p).annual); const a0=p.ask0, fl=clamp(.4+(ovr(p)-52)*.04,.4,.75), old=round5(Math.max(a0*fl,MIN_SAL)), lo=Math.max(MIN_SAL,faResv(p));
+  const want=()=>sum(G.teams.filter(t=>t.id!==G.user&&t.id!==p.faFrom).map(t=>faInterest(t,p))); /* daily bid chance is faInterest-driven: a cheaper ask raises it (faBargain, room checks) */ const xs=[];
+  for(let s=7;s<=77;s+=7){ F.ai[p.id]={}; const a=p.ask.annual; faWeek(s); ok(p.ask.annual<=a,'no demand: ask never rises '+a+' -> '+p.ask.annual); xs.push(p.ask.annual); if(s===21){ ok(F.dry[p.id]===3,'3 dry weeks'); } }
+  ok(p.ask.annual<old,'drops past the old floor '+old+' (a0 '+a0+'): '+xs.join(','));
+  ok(p.ask.annual>=round5(lo)-5&&p.ask.annual<=round5(lo*1.25)+5,'ends near max(MIN_SAL,faResv) '+lo+': '+xs.join(',')+' tg '+faAsk(p).annual);
+  const nNew=want(); p.ask.annual=old; const nOld=want(); p.ask.annual=xs[xs.length-1]; ok(nNew>nOld*1.05,'lower ask: more demand (sum of club interest) '+nOld.toFixed(2)+' -> '+nNew.toFixed(2)); });
+T('[카페 11-23 사인 앤 트레이드] 보상 부담으로 아무도 안 데려간 A등급 FA는 마감 때 원하는 AI 구단으로 사인 앤 트레이드(보상 없음·원소속에 소액 현금·거래 기록·트레이드 잠금), 우리 구단은 메일 동의·FA 방에서 제안, 주 난수 불변',()=>{
+  const mkA=dd=>{ const p=sntFx({grade:'A',prev:900,base:58,age:36}); if(dd!=null)G.day=KD(11,6)+dd; return p; };
+  /* 1) AI home club, market close */
+  let p=mkA(35); const F=G.fa, home=p.faFrom; const k=sntPick(p); ok(k&&k.tid!==home&&k.tid!==G.user,'an AI club wants him without compensation '+JSON.stringify(k));
+  const pre=G.teams.filter(t=>t.id!==home&&t.id!==G.user).map(t=>faInterest(t,p)); ok(Math.max(...pre)<faInterest(team(k.tid),p,true),'compensation is what deters the buyer');
+  const hc=team(home).cash, bc=team(k.tid).cash, n0=__rngCalls(), comp0=(G.comp||[]).length, lg0=(G.lgTrades||[]).length;
+  faClose(); ok(p.team===k.tid,'sign-and-trade to '+tname(k.tid)+' got '+(p.team==null?'unsigned':tname(p.team)));
+  ok(__rngCalls()===n0,'no main RNG '+(__rngCalls()-n0)); ok((G.comp||[]).length===comp0&&!(G.comp||[]).some(c=>c.pid===p.id),'no FA compensation entry');
+  ok(team(home).cash-hc>=k.ret-1&&k.ret>0&&k.ret<=round5(900*2*.25),'home club got the small cash return '+k.ret+' ('+(team(home).cash-hc)+')');
+  const r=F.results.find(x=>x.id===p.id); ok(r&&r.kind==='snt'&&r.snt&&r.snt.from===home&&r.from===home&&r.to===k.tid,'result recorded as sign-and-trade');
+  ok((G.lgTrades||[]).length===lg0+1&&G.lgTrades[0].snt&&G.lgTrades[0].ag[0]===p.id&&G.lgTrades[0].b===home,'league trade log');
+  ok(recentTr(p),'post-trade lock'); ok((G.moves||[]).some(m=>m.pid===p.id&&m.t==='트레이드'&&m.note.includes('사인 앤 트레이드')&&m.from===home&&m.to===k.tid),'move log says sign-and-trade'); ok(r.annual===k.annual&&k.annual<=faWorth(team(k.tid),p)&&k.annual>=faResv(p),'priced at min(ask, buyer worth), not under the pride floor');
+  /* 2) our FA: mail decision */
+  p=mkA(42); p.faFrom=G.user; G.fa.dry[p.id]=3; const k2=sntPick(p); ok(k2,'buyer for our FA'); const ti0=(G.spend&&G.spend.tradeIn)||0;
+  sntMail(); ok(G.fa.snt&&G.fa.snt[p.id]&&G.fa.snt[p.id].st==='ask','asked us'); const m=(G.mail||[]).find(x=>(x.acts||[]).some(a=>a.a==='sntYes'&&+a.v===p.id)); ok(m,'mail with accept/decline');
+  sntMail(); ok((G.mail||[]).filter(x=>(x.acts||[]).some(a=>a.a==='sntYes'&&+a.v===p.id)).length===1,'asked once');
+  const tr0=(G.trades||[]).length; const msg=sntAnswer(p.id,true); ok(p.team===k2.tid,'accepted: traded '+msg); ok(G.fa.snt[p.id].st==='yes'&&sntAnswer(p.id,true).includes('이미'),'answered once');
+  const t=G.trades[G.trades.length-1]; ok(G.trades.length===tr0+1&&t.snt&&t.go[0]===p.id&&t.cash===-k2.ret&&t.with===k2.tid,'our trade record '+JSON.stringify({go:t.go,cash:t.cash}));
+  ok(((G.spend&&G.spend.tradeIn)||0)-ti0===k2.ret,'we got the cash return (trade income)'); ok(!(G.comp||[]).some(c=>c.pid===p.id),'no compensation');
+  p=mkA(42); p.faFrom=G.user; G.fa.dry[p.id]=3; sntMail(); ok(sntAnswer(p.id,false).includes('거절')&&p.team==null&&G.fa.snt[p.id].st==='no','declined: nothing moves');
+  /* 3) we ask an AI club for its unsigned FA */
+  p=mkA(10); ok(sntUserWhy(p).includes('21일'),'not before day 21: '+sntUserWhy(p));
+  G.day=KD(11,6)+28; G.fa.ai[p.id]={[G.teams.find(x=>x.id!==G.user&&x.id!==p.faFrom).id]:{annual:300,years:1}}; ok(sntUserWhy(p).includes('제안이 있는'),'not while a club bids');
+  G.fa.ai[p.id]={}; ok(sntUserWhy(p)==='','eligible: '+sntUserWhy(p)); const h3=p.faFrom, kk=sntUserTerms(p), hc3=team(h3).cash, tr1=(G.trades||[]).length;
+  const rr=sntAsk(p.id); ok(rr.ok&&p.team===G.user,'sign-and-trade to us '+rr.msg); const t3=G.trades[G.trades.length-1]; ok(G.trades.length===tr1+1&&t3.snt&&t3.gi[0]===p.id&&t3.cash===kk.ret,'trade record');
+  ok(team(h3).cash-hc3>=kk.ret-1&&!(G.comp||[]).some(c=>c.pid===p.id),'home club cash, no compensation'); ok(G.fa.outN[G.user]===1,'counts as our outside FA');
+  const src=__src1122('src/engine/contracts/09c_sign_trade.js'); ok(!src.includes('R()')&&!src.includes('rnd(')&&src.includes("withRng(rngHash('snt1123'"),'no main RNG in sign-and-trade');
+  const ui=__src1122('src/ui/contracts/06_fa.js'); ok(ui.includes('data-a="sntReq"'),'FA room button'); });
+T('[카페 11-23 트레이드 힌트] 선수별 반응은 단계로만, 같은 평가(evalTrade)로 방향을 보이고, 난수를 쓰지 않으며, 설정을 끄면 숨는다',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+5); const B=otherT(), t=team(B);
+  ok(trHintTier('want',50)==='hot'&&trHintTier('want',6)==='hot'&&trHintTier('want',5.9)==='some'&&trHintTier('want',.5)==='some'&&trHintTier('want',.4)==='none'&&trHintTier('want',.1,{hit:true})==='hot','관심 단계 '+[trHintTier('want',5.9),trHintTier('want',.4)]);
+  ok(trHintTier('stance',30)==='keep'&&trHintTier('stance',5)==='open'&&trHintTier('stance',5,{starter:true})==='keep'&&trHintTier('stance',1,{core:true})==='keep'&&trHintTier('stance',30,{listed:true})==='sell'&&trHintTier('stance',.4)==='sell','태도 단계');
+  ok(trHintTier('dir',1.5)==='up'&&trHintTier('dir',1.4)==='flat'&&trHintTier('dir',-1.4)==='flat'&&trHintTier('dir',-1.5)==='down','방향 단계(넓은 무시 구간)');
+  const mine=domestic(G.user).filter(p=>!p.ys&&!(p.joinY>G.year)&&!p.foreign), byIn=mine.map(p=>({p,v:tval(t,p,'in')})).sort((a,b)=>b.v-a.v); const star=byIn[0].p, junk=byIn[byIn.length-1].p;
+  const theirs=domestic(B).filter(p=>!p.ys&&!p.foreign&&!(p.joinY>G.year)).sort((a,b)=>tval(t,b,'out')-tval(t,a,'out')); const S=startersOf(B), want=theirs.filter(p=>!S.has(p.id)&&!p.aiListed)[0]; ok(want,'준비 실패: 비주전');
+  const tr={give:[],get:[want.id],cash:0,pk:null};
+  const r0=__rngState(), c0=__rngCalls(), g0=JSON.stringify(G);
+  const H=trHintsFor(B,'give',[star.id,junk.id],tr), gIds=[...new Set([want.id,...theirs.slice(0,11).map(p=>p.id)])], H2=trHintsFor(B,'get',gIds,tr);
+  ok(__rngState()===r0&&__rngCalls()===c0,'힌트 계산이 본 난수를 씀 '+(__rngCalls()-c0)); ok(JSON.stringify(G)===g0,'힌트 계산이 저장 상태를 바꿈');
+  ok(H[star.id].d==='up','값진 우리 선수가 성사 쪽이 아님 '+H[star.id].d+' '+tval(t,star,'in')); ok(H[junk.id].d!=='up','쓸모없는 선수가 성사 쪽 '+H[junk.id].d); ok(H[star.id].t==='hot'&&H[junk.id].t==='none','관심 단계 '+H[star.id].t+'/'+H[junk.id].t);
+  const e0=evalTrade(B,[],[want.id]), e1=evalTrade(B,[star.id],[want.id]); ok(e1.gain-e1.need>e0.gain-e0.need+1.5,'같은 평가로 본 방향과 다름');
+  ok(Object.keys(H2).length===gIds.length&&Object.values(H2).every(h=>['keep','open','sell'].includes(h.t)&&['up','flat','down'].includes(h.d)),'상대 선수 태도 단계');
+  ok(H2[want.id].d==='down','받기로 넣은 선수는 성사에서 멀어지는 쪽이어야 '+H2[want.id].d);
+  const H3=trHintsFor(B,'give',[star.id,junk.id],tr); ok(JSON.stringify(H3)===JSON.stringify(H),'같은 상황에서 단계가 흔들림');
+  const html=trHintHtml(H[star.id]); ok(html.includes('크게 원함')&&html.includes('성사 쪽')&&html.indexOf('▲')<html.indexOf('크게 원함')&&!/[0-9]/.test(html.replace('trh','')),'힌트 문구에 숫자 '+html);
+  delete G.cfg; ok(trHintOn(),'옛 저장(설정 없음)은 켜짐'); G.cfg={trHintOff:true}; ok(trHintHtml(H[star.id])===''&&JSON.stringify(trHintsFor(B,'give',[star.id],tr))==='{}','끄면 힌트가 남음'); G.cfg.trHintOff=false; ok(trHintHtml(H[star.id])!=='','다시 켜도 안 보임');
 });
 T('[카페 11-23 아시아쿼터 상한] 아시아쿼터 선수는 시장·스카우트(사람·AI 같은 규칙) 모두 대개 50~60이고 골든글러브급(62 이상)은 나오지 않으며 잠재력도 62를 넘지 않는다. 용병은 그대로, 상한 계산은 난수를 쓰지 않는다',()=>{ fresh(); const sy0=G.startY; G.startY=G.year-1; /* the cap starts after the first preseason (new worlds match main) */ try{
   const top=(kind,o,n)=>{ let mx=0,pm=0,s=0; for(let i=0;i<n;i++){ const p=newForeign(kind,o); const v=ovr(p); mx=Math.max(mx,v); pm=Math.max(pm,p.pot); s+=v; delete G.players[p.id]; } return {mx,pm,avg:s/n}; };

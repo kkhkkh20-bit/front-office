@@ -57,3 +57,5 @@
 .tri-clubs{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 8px}.tri-dest{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}.tri-dest .btn{min-width:0;padding:2px 8px}
 .trw.tri-row{grid-template-columns:minmax(0,1fr) auto auto}.tri-leg .tri-dest{justify-content:flex-start;margin-top:3px}.tri-verdict{display:grid;gap:6px;margin:8px 0}
 @media(min-width:980px){.tri-cols{grid-template-columns:minmax(0,1fr)}}@media(max-width:700px){.tri-cols{grid-template-columns:minmax(0,1fr)}.trw.tri-row .trw-r{display:none}}
+/* 카페 11-23 트레이드 선수별 반응 힌트 (.mr-p span{display:grid} 덮어쓰기) */
+.trw .mr-p i.trh-i{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.trw .mr-p span.trh{display:inline;min-width:0}.trw .mr-p span.trh>span{display:inline}.trw .mr-p .trh .trh-t{margin:0 0 0 5px;padding-top:0;padding-bottom:0}.trh-d{font-size:var(--ui-caption);color:var(--muted)}.trh-d.trh-up{color:var(--good)}.trh-d.trh-down{color:var(--bad)}.trh-d em{font-style:normal}@media(max-width:700px){.trh-d em{display:none}}
