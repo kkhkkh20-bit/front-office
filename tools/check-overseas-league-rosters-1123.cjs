@@ -12,7 +12,10 @@ const root=path.resolve(__dirname,'..');
 const checksum=x=>crypto.createHash('sha256').update(JSON.stringify(x)).digest('hex');
 
 function checkEngine(engine){
- new Function('assert','checksum',engine+String.raw`
+ // These UI modules only declare functions and register actions at top level.
+ // Execute their real record/card selectors without constructing or mocking a DOM.
+ const recordUI=['16b_ovs_league.js','16d_world_view.js','16e_overseas_cards.js'].map(f=>fs.readFileSync(path.join(root,'src/ui/league',f),'utf8')).join('\n');
+ new Function('assert','checksum',engine+'\nconst UI={it:{}},A={};\n'+recordUI+String.raw`
 const clone=x=>JSON.parse(JSON.stringify(x));
 const small=()=>{worldReset();G={year:2026,day:dnum(2026,1,2),user:0,teams:[{id:0,name:'기준 서울'},{id:1,name:'기준 부산'}],players:{17:{id:17,name:'김기준',team:0}},nextId:18,ob:[],ovp:{L:[]},abroad:[],ovw:[]};_nmSet=new Set(['김기준','기준 보존']);_nmDay=G.day;};
 const noMain=fn=>{const previous=FO_RNG;FO_RNG=()=>{throw Error('overseas operation consumed main RNG');};try{return fn();}finally{FO_RNG=previous;}};
@@ -74,6 +77,29 @@ test('supplemental stages catch up when the legacy stage already completed in a 
  reset();delete G.ovr;delete G.ovl;G.wps.y=G.year;for(const e of G.wps.L)delete e.cu;const legacy=JSON.stringify(G.wps);noMain(()=>wpsMigrate());assert.equal(G.ovr.y,G.year,'legacy completed marker is authoritative without league history');assert.equal(JSON.stringify(G.wps),legacy);assert.ok(ovrAll().every(e=>!e.cu&&e.L.at(-1).y===G.year));
  reset();G.wps.y=G.year;const wps=JSON.stringify(G.wps),e=ovrAll()[0],year=G.year;assert.equal(e.cu.y,year);assert.equal(noMain(()=>wpsSeasonEnd()),0,'legacy return count preserved');assert.equal(G.ovr.y,year);assert.equal(e.cu,undefined);assert.equal(e.L.at(-1).y,year);assert.equal(JSON.stringify(G.wps),wps,'legacy records are not rerun');
  G.year++;G.day=dnum(G.year,1,2);G.wps.ny=G.year;const wpsYear=JSON.stringify(G.wps),age=e.a;assert.equal(noMain(()=>wpsNewYear()),0);assert.equal(G.ovr.ny,G.year);assert.equal(e.a,age+1);assert.equal(e.cu.y,G.year);assert.equal(JSON.stringify(G.wps),wpsYear,'legacy yearly growth is not rerun');
+});
+
+test('a real supplemental league leader keeps its exact recorded season after retirement and January rollover',()=>{
+ reset();G.day=KD(9,28);let fixture;
+ for(const lg of WPS_LGS){const ranked=ovlLgPool(lg).R.filter(r=>!r.isP&&r.h.pa>=200).sort((a,b)=>bRate(b.h).ops-bRate(a.h).ops),index=ranked.findIndex((r,i)=>i<5&&ovrGet(r.id));if(index>=0){fixture={lg,rank:index+1,row:ranked[index]};break;}}
+ assert.ok(fixture,'actual generated supplemental top5 OPS player with at least200PA');const e=ovrGet(fixture.row.id),id=e.i,year=G.year,c=e.c,line=clone(e.cu),name=e.n;assert.ok(id>=3000001);assert.ok(ovlLgPool(fixture.lg).R.some(r=>r.id===id));
+ e.a=40;noMain(()=>wpsSeasonEnd());assert.equal(ovrGet(id).ret,year);assert.deepEqual(ovrGet(id).L.find(l=>l.y===year),line);const atEnd=ovlLgPool(fixture.lg);assert.equal(atEnd.y,year);assert.deepEqual(atEnd.R.find(r=>r.id===id)?.h,wpsH(line,false),'completed season record survives immediate retirement');
+ G.year++;G.day=KD(1,2);noMain(()=>wpsNewYear());const pool=noMain(()=>ovlLgPool(fixture.lg));assert.equal(pool.y,year);assert.equal(pool.last,true);assert.equal(pool.R.filter(r=>r.id===id).length,1,'retired leader appears exactly once');assert.deepEqual(pool.R.find(r=>r.id===id).h,wpsH(line,false),'ranking retains every actual season stat');
+ assert.ok(ovClubPlayers(fixture.lg,c,year).some(p=>p.id===id));assert.ok(!ovClubPlayers(fixture.lg,c,G.year).some(p=>p.id===id));const card=noMain(()=>ovPlayerData(id));assert.equal(card.e.n,name);assert.deepEqual(card.lines.find(l=>l.y===year),wpsH(line,false));
+ G=clone(G);worldReset();assert.deepEqual(ovlLgPool(fixture.lg).R.find(r=>r.id===id)?.h,wpsH(line,false),'saved archive rankings reload with the same actual line');assert.equal(ovPlayerData(id).e.n,name);
+});
+
+test('actual legacy retirement and spotlight demotion preserve identities, seasons and one contract settlement',()=>{
+ reset();G.day=KD(9,28);const originals=new Map(G.wps.L.map(e=>[e.i,clone(e)])),retired=[],demoted=[],retire=ovrRetireSpotlight,demote=ovrDemoteSpotlight,contractFn=wpsCt,renewals=new Map(),names=_nmSet,day=_nmDay,next=G.nextId;
+ // Observe the actual old lifecycle branches; neither their random decisions nor stats are replaced.
+ try{wpsCt=e=>{const result=contractFn(e);if(e.fromWps){const prior=renewals.get(e.i)||[];prior.push(clone(result));renewals.set(e.i,prior);}return result;};ovrRetireSpotlight=e=>{retired.push({id:e.i,entry:clone(e)});return retire(e);};ovrDemoteSpotlight=e=>{demoted.push({id:e.i,entry:clone(e)});return demote(e);};noMain(()=>wpsSeasonEnd());}finally{ovrRetireSpotlight=retire;ovrDemoteSpotlight=demote;wpsCt=contractFn;}
+ assert.ok(retired.length>0&&demoted.length>0,'fixed real world exercises both legacy removal branches');assert.equal(checksum(G.wps),'deb36f2028f573ce5e712b778f814ba7978f7260b2db808acac2839e5921fd54','actual pre-expansion final WPS bytes unchanged');assert.equal(_nmSet,names);assert.equal(_nmDay,day);assert.equal(G.nextId,next);
+ const r=retired.find(x=>!originals.get(x.id).P&&G.wps.ev.some(ev=>ev.id===x.id&&/은퇴/.test(ev.t))),d=demoted.find(x=>x.entry.a<=30&&ovrAll().some(e=>e.i===x.id)),continuing=demoted.find(x=>x.entry.ct?.y>0&&ovrAll().some(e=>e.i===x.id));assert.ok(r&&d&&continuing,'actual retired batter, young expired-contract demotion and continuing-contract demotion');
+ for(const x of [r,d,continuing]){const before=originals.get(x.id),e=ovrGet(x.id);assert.ok(x.id>=2000001&&x.id<3000001,'transfer retains legacy spotlight ID');assert.ok(!G.wps.L.some(p=>p.i===x.id));assert.equal(wpsGet(x.id),e);assert.equal(e.n,before.n);assert.deepEqual(e.r,before.r);assert.equal(e.L.filter(l=>l.y===G.year).length,1);assert.deepEqual(e.L.find(l=>l.y===G.year),before.cu,'actual legacy season retained exactly');if(x===r||x.entry.ct?.y>0){assert.deepEqual(e.ct,x.entry.ct,'supplemental loop does not charge the legacy contract a second time');assert.equal((renewals.get(x.id)||[]).length,0);}else{assert.equal((renewals.get(x.id)||[]).length,1,'expired legacy contract renews exactly once');assert.ok(e.ct.y>0);assert.deepEqual(e.ct,renewals.get(x.id)[0]);}assert.equal(e.cu,undefined);}
+ const re=ovrGet(r.id),de=ovrGet(d.id);assert.equal(re.ret,G.year);assert.ok(G.ovr.A.some(e=>e.i===r.id));assert.ok(G.wps.ev.some(ev=>ev.id===r.id&&/은퇴/.test(ev.t)),'real legacy retirement event');assert.equal(de.rr,1);assert.equal(de.fromWps,1);assert.equal(ovrGet(continuing.id).fromWps,1);assert.ok(ovrAll().some(e=>e.i===d.id));assert.equal(de.ret,undefined);assert.equal(de.a,originals.get(d.id).a);
+ const once=JSON.stringify(G.ovr);noMain(()=>wpsSeasonEnd());assert.equal(JSON.stringify(G.ovr),once);const year=G.year,age=de.a;G.year++;G.day=KD(1,2);noMain(()=>wpsNewYear());assert.equal(checksum(G.wps),'eaf7eae36aceebdac673a892899fdaff0c7c01714da692c7946484117ab7655c','actual pre-expansion next-year WPS bytes unchanged');assert.equal(de.a,age+1,'demoted player ages once in the normal supplemental year hook');assert.equal(de.cu.y,G.year);
+ for(const x of [r,d,continuing]){const old=originals.get(x.id),pool=noMain(()=>ovlLgPool(old.lg));assert.equal(pool.y,year);assert.deepEqual(pool.R.find(p=>p.id===x.id)?.h,wpsH(old.cu,!!old.P));assert.ok(ovClubPlayers(old.lg,old.c,year).some(p=>p.id===x.id));assert.equal(ovPlayerData(x.id).e.n,old.n);}
+ assert.ok(!ovClubPlayers(originals.get(r.id).lg,originals.get(r.id).c,G.year).some(p=>p.id===r.id));assert.ok(ovClubPlayers(de.lg,de.c,G.year).some(p=>p.id===d.id));
 });
 
 test('ten seasons bound active rosters and stored history while keeping watched archive cards',()=>{

@@ -25906,8 +25906,8 @@ function wpsSeasonEnd(){ const W=G.wps; if(!W)return 0;if(W.y>=G.year){ovrSeason
       if(e.ct){ e.ct.y--; if(e.ct.y<=0)e.fa=1; }
       const o=wpsOvr(e), st=wpsSt(e.lg), sd=wpsSd(e.lg);
       const retP=e.a>=39?.85:e.a>=37?.45:e.a>=35?.2:e.a>=33?.06:0, dropP=o<st-sd*1.6?(watched.has(String(e.i))?.0:.35):0;
-      if(R()<retP){ out.add(e); wpsEv(`${e.n}(${e.a}세, ${OVL_LBL[e.lg]} ${ovlNm(e.lg,e.c)}) 은퇴`,e.i); continue; }
-      if(R()<dropP){ out.add(e); continue; } /* 주목 선수 명단에서 빠진다(관찰 중이면 남긴다) */
+      if(R()<retP){ out.add(e);ovrRetireSpotlight(e); wpsEv(`${e.n}(${e.a}세, ${OVL_LBL[e.lg]} ${ovlNm(e.lg,e.c)}) 은퇴`,e.i); continue; }
+      if(R()<dropP){ out.add(e);ovrDemoteSpotlight(e); continue; } /* 주목 선수 명단에서 빠진다(관찰 중이면 남긴다) */
       if(e.lg==='AAA'&&o>=60.5&&e.a<=31&&R()<.4&&room('MLB',e.c)){ mv(e,'MLB',e.c); delete e.fa; e.ct=wpsCt(e); wpsEv(`${e.n}, 트리플A ${ovlNm('AAA',e.c)}에서 MLB ${wpsJ(ovlNm('MLB',e.c),'으로','로')} 승격`,e.i); ch++; continue; } /* 산하 구단 번호 = 모구단 번호 */
       if(e.lg==='MLB'&&o<st-sd*1.1&&e.a<=33&&R()<.4&&room('AAA',e.c)){ mv(e,'AAA',e.c); e.ct={y:1,amt:ri(15,60),mi:1}; delete e.fa; wpsEv(`${e.n}, MLB ${ovlNm('MLB',e.c)}에서 트리플A ${wpsJ(ovlNm('AAA',e.c),'으로','로')} 강등`,e.i); ch++; continue; }
       if(e.fa&&e.lg==='MLB'&&e.a>=32&&o<st-sd*.4&&R()<.35){ const lg=o>=56?'NPB':'LMB', c=ri(0,OVL_C[lg].length-1); if(room(lg,c)){ wpsEv(`${e.n}, MLB 계약을 마치고 ${OVL_LBL[lg]} ${wpsJ(ovlNm(lg,c),'과','와')} 계약`,e.i); mv(e,lg,c); delete e.fa; e.ct=wpsCt(e); ch++; continue; } }
@@ -26029,6 +26029,15 @@ function ovrNames(){
   return new Set([...Object.values(G.players||{}).map(p=>p.name),...(G.wps?.L||[]).map(e=>e.n),...(G.ovp?.L||[]).map(e=>e.n),...(G.abroad||[]).map(e=>e.name),...ovrAll().map(e=>e.n),...(G.ovr?.A||[]).map(e=>e.n)]);
 }
 const ovrRole=e=>e.P?(e.ro==='SP'?'SP':'RP'):e.ps;
+/* Spotlight removal is not person removal in the complete league model. */
+function ovrRetireSpotlight(e){
+  const S=G?.ovr;if(!S||[...S.L,...S.A].some(p=>p.i===e.i))return;
+  e.ret=G.year;S.A.push(e);
+}
+function ovrDemoteSpotlight(e){
+  const S=G?.ovr;if(!S||[...S.L,...S.A].some(p=>p.i===e.i))return;
+  e.rr=1;e.fromWps=1;e.ovrY=G.year;S.L.push(e);
+}
 function ovrMake(lg,c,role,used,ids){
   const S=G.ovr,isP=role==='SP'||role==='RP',nk=wpick(WPS_NAT[lg]),young=R()<.25,age=young?ri(20,24):ri(25,33),st=wpsSt(lg),sd=wpsSd(lg);
   const o=clamp(st+sd*N(young?-.8:-.45,.65),25,76);
@@ -26079,6 +26088,9 @@ function ovrSeasonEnd(){
   withRng(rngHash('ovr-end',G.year,S.nid,S.L.length),()=>{
     const active=[],used=ovrNames(),ids=ovrIds();
     for(const e of S.L){
+      // A newly demoted spotlight already closed this year in its original loop.
+      if(e.ovrY===G.year){delete e.ovrY;if(!e.ct||e.ct.y<=0)e.ct=wpsCt(e);delete e.fa;active.push(e);continue;}
+      delete e.ovrY;
       const l=e.cu?.y===G.year?e.cu:ovrLine(e,G.year,1);delete e.cu;
       if(!e.L.some(h=>h.y===G.year))e.L.push(l);if(e.L.length>OVR.keep)e.L.splice(0,e.L.length-OVR.keep);wpsWatchLog(e,l);
       if(e.ct)e.ct.y--;
@@ -43336,7 +43348,7 @@ const ovlLnk=r=>`<button class="lnk" data-a="ovlPlayer" data-v="${esc(String(r.i
 function ovlClubsView(lg){const counts=Object.fromEntries(OVL_C[lg].map((_,c)=>[c,ovClubPlayers(lg,c,G.year).length]));return csec(`${esc(OVL_LBL[lg])} 구단·선수단`,`<p class="small muted">구단을 선택하면 전체 선수단과 공개 시즌 기록을 볼 수 있습니다. 능력은 스카우트가 파악한 범위로 표시합니다.</p><div class="ov-club-browser">${OVL_C[lg].map((c,i)=>{const r=ovlTeamRec(lg,i,G.year);return `<button class="ov-club-entry" data-a="ovlClub" data-v="${lg}:${i}"><b>${esc(ovlNm(lg,i))}</b><span>${r?`${r.dn} · ${r.rk}위 · ${r.w}승 ${r.l}패`:esc(OVL_LBL[lg])}</span><small>선수단 ${counts[i]||0}명 · 선수 보기 →</small></button>`;}).join('')}</div>`);}
 /* 리그 한 곳의 기록 선수: ovlTopPool(해외파·외국인 후보·해외 후보군) + 전체 리그 선수단. NPB 2군은 뺀다 */
 function ovlLgPool(lg){ const P=ovlTopPool(), K=l=>l==='NPB 2군'?'':ovlKey(l), R=P.R.filter(r=>K(r.lvl)===lg), seen=new Set(R.map(r=>String(r.id)));
-  for(const e of ovPublicRows()){ if(seen.has(String(e.i)))continue; const l=wpsLines(e).find(z=>z.y===P.y&&(!P.last||!z.live)); if(!l||K(l.lvl)!==lg)continue;
+  for(const e of [...ovPublicRows(),...(G.ovr?.A||[])]){ if(seen.has(String(e.i)))continue; const l=wpsLines(e).find(z=>z.y===P.y&&(!P.last||!z.live)); if(!l||K(l.lvl)!==lg)continue;
     seen.add(String(e.i)); R.push({id:e.i,wps:1,name:e.n,isP:!!e.P,pos:wpsPos(e),age:e.a,tag:e.rr?'리그 선수':'세계 주목',lvl:l.lvl,club:l.c!=null?ovlNm(lg,l.c):OVL_LBL[lg],h:l}); }
   return Object.assign({},P,{R}); }
 const ovlTagC=t=>t==='KBO 출신'?'acc':'good';
@@ -51457,7 +51469,7 @@ function globalSearchRows(query){
   for(const p of Object.values(G.players||{}))if(!p.persona)add('player:'+p.id,p.name,`${p.prospect?'드래프트 후보':p.team!=null&&team(p.team)?tname(p.team):'무적 선수'} · ${p.isP?'투수':POSK[p.pos]||'야수'}`,'player',p.id);
   for(const p of Object.values(G.arch||{}))if(p&&p.id!=null&&!G.players[p.id])add('player:'+p.id,p.name,'은퇴 선수','player',p.id);
   for(const e of G.ovp?.L||[])add('overseas:'+e.i,e.n,`${e.l||'해외'} · 해외 선수`,'ovlPlayer',e.i);
-  for(const e of [...(G.wps?.L||[]),...(typeof ovrAll==='function'?ovrAll():[])])add('overseas:'+e.i,e.n,`${OVL_LBL[e.lg]||e.lg} · ${ovlNm(e.lg,e.c)} · 해외 선수`,'ovlPlayer',e.i);
+  for(const e of [...(G.wps?.L||[]),...(typeof ovrAll==='function'?ovrAll():[]),...(G.ovr?.A||[])])add('overseas:'+e.i,e.n,`${OVL_LBL[e.lg]||e.lg} · ${ovlNm(e.lg,e.c)} · ${e.ret?'은퇴 선수':e.out?'이전 소속 선수':'해외 선수'}`,'ovlPlayer',e.i);
   for(const lg of (typeof WPS_LGS==='undefined'?[]:WPS_LGS))for(let c=0;c<(OVL_C[lg]||[]).length;c++)add('overseas-club:'+lg+':'+c,ovlNm(lg,c),`${OVL_LBL[lg]} · 해외 구단`,'ovlClub',lg+':'+c);
   for(const t of G.teams||[]){add('club:'+t.id,tname(t.id),'구단','lteamGo',t.id);const m=G.mgr?.[t.id];if(m)add('manager:'+t.id,m.name,`${tname(t.id)} · 감독`,'person',t.id===G.user?'mgr':'omgr:'+t.id);
     for(const [role,c]of Object.entries(G.coach?.[t.id]||{}))if(c&&typeof c==='object')add('coach:'+t.id+':'+role,c.name,`${tname(t.id)} · ${CROLE[role]?.l||'코치'}`,'person',t.id===G.user?'c:'+role:'oc:'+t.id+':'+role);
@@ -54143,6 +54155,7 @@ const PATCH=[
   {id:'2026-11-23-overseas-full-rosters',d:'11월 23일',t:'해외 리그도 구단 선수단과 선수 카드를 둘러보세요',items:[
     'MLB·트리플A·NPB·CPBL·멕시코리그에서 구단을 고르면 야수와 투수 명단을 볼 수 있습니다. 주목 선수 외의 일반 선수도 포지션별로 살펴보세요.',
     '선수 이름을 누르면 사진, 세부 능력과 능력 차트, 계약·시즌 기록을 한 카드에서 확인합니다. 관찰 자료가 부족해도 카드는 열리며, 아직 모르는 능력치는 미확인으로 구분합니다.',
+    '은퇴한 선수의 과거 성적도 해당 시즌 기록 순위와 선수 카드에 남습니다. 주목 선수 명단에서 빠진 선수도 일반 선수단에서 이어서 살펴볼 수 있습니다.',
     '구단과 선수 카드를 오가거나 상단 통합검색으로 해외 구단·선수를 바로 찾을 수 있습니다. 기존 저장의 해외 주목 선수와 관찰 기록도 이어집니다.']},
   {id:'2026-11-23-coach-depth',d:'11월 23일',t:'코치26자리와 분야별 세부 능력20개',items:[
     '보조 투수·내야·외야 코치, 2군 수석·주루·컨디셔닝, 잔류군 수비코치를 추가했습니다. 코치 시장도 보직마다4~6명으로 넓혔습니다.',

@@ -22,6 +22,15 @@ function ovrNames(){
   return new Set([...Object.values(G.players||{}).map(p=>p.name),...(G.wps?.L||[]).map(e=>e.n),...(G.ovp?.L||[]).map(e=>e.n),...(G.abroad||[]).map(e=>e.name),...ovrAll().map(e=>e.n),...(G.ovr?.A||[]).map(e=>e.n)]);
 }
 const ovrRole=e=>e.P?(e.ro==='SP'?'SP':'RP'):e.ps;
+/* Spotlight removal is not person removal in the complete league model. */
+function ovrRetireSpotlight(e){
+  const S=G?.ovr;if(!S||[...S.L,...S.A].some(p=>p.i===e.i))return;
+  e.ret=G.year;S.A.push(e);
+}
+function ovrDemoteSpotlight(e){
+  const S=G?.ovr;if(!S||[...S.L,...S.A].some(p=>p.i===e.i))return;
+  e.rr=1;e.fromWps=1;e.ovrY=G.year;S.L.push(e);
+}
 function ovrMake(lg,c,role,used,ids){
   const S=G.ovr,isP=role==='SP'||role==='RP',nk=wpick(WPS_NAT[lg]),young=R()<.25,age=young?ri(20,24):ri(25,33),st=wpsSt(lg),sd=wpsSd(lg);
   const o=clamp(st+sd*N(young?-.8:-.45,.65),25,76);
@@ -72,6 +81,9 @@ function ovrSeasonEnd(){
   withRng(rngHash('ovr-end',G.year,S.nid,S.L.length),()=>{
     const active=[],used=ovrNames(),ids=ovrIds();
     for(const e of S.L){
+      // A newly demoted spotlight already closed this year in its original loop.
+      if(e.ovrY===G.year){delete e.ovrY;if(!e.ct||e.ct.y<=0)e.ct=wpsCt(e);delete e.fa;active.push(e);continue;}
+      delete e.ovrY;
       const l=e.cu?.y===G.year?e.cu:ovrLine(e,G.year,1);delete e.cu;
       if(!e.L.some(h=>h.y===G.year))e.L.push(l);if(e.L.length>OVR.keep)e.L.splice(0,e.L.length-OVR.keep);wpsWatchLog(e,l);
       if(e.ct)e.ct.y--;

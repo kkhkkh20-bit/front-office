@@ -22,6 +22,10 @@ the global name cache. Seasonal closing, aging, growth, retirement and refill
 run once under independent seeds. Archive retention follows the four-season
 history window and preserves watched identities. Current rosters use active
 people; historical rosters require an actual matching season, league and club.
+Retired spotlight players also enter the archive. A player who only falls out
+of the spotlight list transfers into the ordinary roster with the same ID and
+already-closed season, without double-counting contract years or records.
+League record rankings include archived real lines for their displayed season.
 
 ## Presentation
 

@@ -37,7 +37,7 @@ function globalSearchRows(query){
   for(const p of Object.values(G.players||{}))if(!p.persona)add('player:'+p.id,p.name,`${p.prospect?'드래프트 후보':p.team!=null&&team(p.team)?tname(p.team):'무적 선수'} · ${p.isP?'투수':POSK[p.pos]||'야수'}`,'player',p.id);
   for(const p of Object.values(G.arch||{}))if(p&&p.id!=null&&!G.players[p.id])add('player:'+p.id,p.name,'은퇴 선수','player',p.id);
   for(const e of G.ovp?.L||[])add('overseas:'+e.i,e.n,`${e.l||'해외'} · 해외 선수`,'ovlPlayer',e.i);
-  for(const e of [...(G.wps?.L||[]),...(typeof ovrAll==='function'?ovrAll():[])])add('overseas:'+e.i,e.n,`${OVL_LBL[e.lg]||e.lg} · ${ovlNm(e.lg,e.c)} · 해외 선수`,'ovlPlayer',e.i);
+  for(const e of [...(G.wps?.L||[]),...(typeof ovrAll==='function'?ovrAll():[]),...(G.ovr?.A||[])])add('overseas:'+e.i,e.n,`${OVL_LBL[e.lg]||e.lg} · ${ovlNm(e.lg,e.c)} · ${e.ret?'은퇴 선수':e.out?'이전 소속 선수':'해외 선수'}`,'ovlPlayer',e.i);
   for(const lg of (typeof WPS_LGS==='undefined'?[]:WPS_LGS))for(let c=0;c<(OVL_C[lg]||[]).length;c++)add('overseas-club:'+lg+':'+c,ovlNm(lg,c),`${OVL_LBL[lg]} · 해외 구단`,'ovlClub',lg+':'+c);
   for(const t of G.teams||[]){add('club:'+t.id,tname(t.id),'구단','lteamGo',t.id);const m=G.mgr?.[t.id];if(m)add('manager:'+t.id,m.name,`${tname(t.id)} · 감독`,'person',t.id===G.user?'mgr':'omgr:'+t.id);
     for(const [role,c]of Object.entries(G.coach?.[t.id]||{}))if(c&&typeof c==='object')add('coach:'+t.id+':'+role,c.name,`${tname(t.id)} · ${CROLE[role]?.l||'코치'}`,'person',t.id===G.user?'c:'+role:'oc:'+t.id+':'+role);
