@@ -35,6 +35,23 @@ async function pure(page,label){
  const result=await page.evaluate(()=>({same:JSON.stringify(G)===window.__rosterSave,draws:window.__rosterDraws}));
  assert.deepEqual(result,{same:true,draws:0},label+' preserves the warmed save and main RNG');
 }
+async function rosterAssetsReady(page){
+ // The HTML-only server deliberately returns 404 for external asset files. Let real
+ // image loads/retries finish, including faceImg's 30ms redraw, before a pointer gesture.
+ const started=Date.now(),deadline=started+15000;
+ const status=()=>page.evaluate(()=>({keys:Object.keys(F6IMG).sort(),render:UI._rN,pending:Object.entries(F6IMG).filter(([,im])=>!im.ok&&!im.bad).map(([key,im])=>({key,retries:im._n||0,complete:im.complete}))}));
+ while(Date.now()<deadline){
+  await page.waitForFunction(()=>Object.values(F6IMG).every(im=>im.ok||im.bad),null,{timeout:Math.max(1,deadline-Date.now())});
+  const before=await status();
+  await page.evaluate(()=>new Promise(resolve=>setTimeout(()=>requestAnimationFrame(()=>requestAnimationFrame(resolve)),30)));
+  const after=await status();
+  if(!after.pending.length&&before.render===after.render&&JSON.stringify(before.keys)===JSON.stringify(after.keys))return {elapsedMs:Date.now()-started,images:after.keys.length,render:after.render};
+ }
+ throw Error('Roster image loads/redraws did not settle: '+JSON.stringify(await status()));
+}
+async function clickState(page){
+ return page.evaluate(()=>{const e=document.querySelector('table.rt tbody tr[data-a="player"]'),r=e?.getBoundingClientRect(),x=r?Math.max(0,r.left)+Math.min(innerWidth,r.width)/2:0,y=r?r.top+r.height/2:0,t=document.elementFromPoint(x,y),a=document.activeElement;return {now:performance.now(),clk:UI._clk,render:UI._rN,tab:UI.tab,sheet:UI.sheet,person:UI.person,adv:UI.advRun,active:{tag:a?.tagName,label:a?.getAttribute('aria-label')},row:r&&{id:e.dataset.v,left:r.left,top:r.top,width:r.width,height:r.height},hit:{tag:t?.tagName,action:t?.closest('[data-a]')?.dataset.a,value:t?.closest('[data-a]')?.dataset.v}};});
+}
 async function actualIDs(page,selector=rows){return page.locator(selector).evaluateAll(es=>[...new Set(es.map(e=>+e.dataset.v))].sort((a,b)=>a-b));}
 async function reveal(locator){
  await locator.scrollIntoViewIfNeeded();const fit=await locator.evaluate(e=>{const r=e.getBoundingClientRect(),p=e.closest('.fbar-inl')?.getBoundingClientRect();return r.width>0&&r.height>0&&r.left>=-1&&r.right<=innerWidth+1&&(!p||r.left>=p.left-1&&r.right<=p.right+1);});assert.ok(fit,'control is reachable within its horizontal scroll row');
@@ -96,7 +113,11 @@ async function exercise(page,fixture,width,height){
  const clear=page.locator('[data-fbar="roster"] [data-a="fbarReset"]:visible');await reveal(clear);await clear.click();assert.deepEqual(await page.evaluate(()=>({scope:UI.rscope,pos:UI.rpos.bat,season:UI.rsea||'cur',view:UI.rlayout})),{scope:'one',pos:'all',season:'cur',view:'table'},'reset restores the original filter defaults');
  await select(page,'rscope','all');await select(page,'rosterPreset','p:pay');assert.equal(await page.evaluate(()=>UI.rview.bat),'pay');assert.deepEqual(await page.evaluate(()=>rcolKeys(false)),['sal','ct','war','age','cur'],'salary column preset keeps its actual columns');await select(page,'rosterPreset','p:base');
  const columns=page.locator('.roster-list [data-a="rcolCfg"]:visible').first();await reveal(columns);const columnHit=await columns.evaluate(e=>{const r=e.getBoundingClientRect(),t=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return {hit:t===e||e.contains(t),target:t?.outerHTML,controls:[...e.closest('.fbar-inl').querySelectorAll('button,select')].map(x=>{const b=x.getBoundingClientRect(),s=getComputedStyle(x);return {action:x.dataset.a||x.dataset.listAction,left:b.left,top:b.top,width:b.width,height:b.height,position:s.position,order:s.order};})};});assert.ok(columnHit.hit,'column settings has an unobstructed target '+JSON.stringify(columnHit));await columns.click();assert.ok(await page.locator('.roster-list .rcp').isVisible(),'column configuration is reachable');await page.locator('.roster-list .rcp [data-a="rcolCfg"]').click();await pure(page,'filters, cards, presets and reset');
- await reset(page,fixture);const id=+(await page.locator(rows).first().getAttribute('data-v'));await page.locator(rows).first().click();assert.equal(await page.evaluate(()=>UI.sheet),id,'player row opens that exact player');await page.locator('#sheet [data-a="detailBack"]:visible').first().click();await page.locator(rows).first().waitFor();assert.deepEqual(await actualIDs(page),ids,'back restores the roster');await pure(page,'warmed player card and back');
+ await reset(page,fixture);await rosterAssetsReady(page);const id=+(await page.locator(rows).first().getAttribute('data-v')),beforeClick=await clickState(page);
+ await page.evaluate(()=>{window.__rosterGesture=[];window.__rosterGestureEvent=e=>{const a=e.target.closest?.('[data-a]');__rosterGesture.push({type:e.type,x:e.clientX,y:e.clientY,t:performance.now(),render:UI._rN,action:a?.dataset.a,value:a?.dataset.v});};for(const type of ['pointerdown','pointerup','click'])addEventListener(type,__rosterGestureEvent,true);});
+ await page.locator(rows).first().click();const opened=await page.evaluate(()=>{for(const type of ['pointerdown','pointerup','click'])removeEventListener(type,__rosterGestureEvent,true);return UI.sheet;});
+ if(opened!==id)console.error('ROSTER_CARD_CLICK '+JSON.stringify({width,expected:id,before:beforeClick,after:await clickState(page),events:await page.evaluate(()=>__rosterGesture)}));
+ assert.equal(opened,id,'player row opens that exact player');await page.locator('#sheet [data-a="detailBack"]:visible').first().click();await page.locator(rows).first().waitFor();assert.deepEqual(await actualIDs(page),ids,'back restores the roster');await pure(page,'warmed player card and back');
  await page.locator('[data-rcnt] .rcnt-tog:visible').click();assert.equal(await page.evaluate(()=>UI.rcntMore),true);assert.ok(await page.locator('[data-rcnt] .rcnt-parts').isVisible(),'capacity breakdown opens');await page.waitForFunction(()=>!UI._clk||performance.now()-UI._clk.t>=400);await page.locator('[data-rcnt] .rcnt-tog:visible').click();assert.equal(await page.evaluate(()=>UI.rcntMore),false);
  await page.locator('[data-a="noEditOpen"]:visible').click();assert.ok(await page.locator('.ne-sheet').isVisible(),'number editor is reachable');await page.locator('.ne-sheet [data-a="noEditClose"]').filter({hasText:'취소'}).click();await page.locator('[data-a="trimOn"]:visible').click();assert.ok(await page.locator('.trimc').isVisible(),'roster management remains reachable');await page.locator('[data-a="trimClose"]:visible').first().click();await pure(page,'capacity and non-destructive management entry points');
  await reset(page,fixture);
