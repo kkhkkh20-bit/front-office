@@ -1,7 +1,7 @@
 /* Owner-authorized narrow UI release route. Unknown changes always retain the full CI. */
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),crypto=require('node:crypto'),cp=require('node:child_process');
-const PRODUCTION=new Set(['src/ui/contracts/06_fa.js','src/ui/contracts/32_transfer.js','src/ui/market/14_trade_center.js','src/ui/players/36_roster_tab.js','src/ui/staff/34_staff.js','src/ui/staff/33_scouting_train.js','src/ui/shell/02_work_tabs.js','src/ui/career/84_personal_network.js','src/ui/assets/77_assets_ui.js','src/css/contracts/10_fa_and_patches.css']);
-const RELATED=['tools/check-remove-list-search-1122.cjs','tools/check-fa-grade-reason-1122.cjs','tools/check-fa-former-uniform-1122.cjs'];
+const PRODUCTION=new Set(['src/ui/contracts/06_fa.js','src/ui/contracts/32_transfer.js','src/ui/market/14_trade_center.js','src/ui/players/36_roster_tab.js','src/ui/staff/34_staff.js','src/ui/staff/33_scouting_train.js','src/ui/shell/01_layout.js','src/ui/shell/02_work_tabs.js','src/ui/career/84_personal_network.js','src/ui/assets/77_assets_ui.js','src/css/contracts/10_fa_and_patches.css','src/css/players/04_squad.css','src/ui/components/51_table_pager.js','src/ui/media/75_patch_notes.js']);
+const RELATED=['tools/check-remove-list-search-1122.cjs','tools/check-fa-grade-reason-1122.cjs','tools/check-fa-former-uniform-1122.cjs','tools/check-roster-dropdown-search-1123.cjs','tools/check-roster-count-ui-1120.cjs','tools/check-roster-ux-1123.cjs'];
 const SUPPORT=new Set(['index.html',...RELATED,'tools/check-ui.js','tools/check-experience.cjs','tools/check-ui-ci-scope.cjs','tools/check-ui-release-1122.sh','tools/test/ui-ci-scope.test.cjs','docs/claude/STATUS.md','.github/workflows/check.yml','.github/workflows/remove-list-search-1122.yml','.github/workflows/fa-grade-reason-1122.yml','.github/workflows/fa-former-uniform-1122.yml']);
 function safePath(p){return typeof p==='string'&&p!==''&&!/[\r\n\\\0]/.test(p)&&!path.posix.isAbsolute(p)&&path.posix.normalize(p)===p&&!p.startsWith('../');}
 function allowed(p){return PRODUCTION.has(p)||SUPPORT.has(p)||/^docs\/updates\/2026-11-22-(?:remove-list-search|fa-grade-reason|fa-former-uniform|ui-release)\/[A-Za-z0-9_./-]+$/.test(p);}
@@ -10,7 +10,7 @@ function classify(changes,{event,requiredPresent}={}){
  if(!requiredPresent)return {mode:'full',reason:'The complete related UI test bundle is not present.'};
  if(!changes.length||!changes.some(c=>PRODUCTION.has(c.path)))return {mode:'full',reason:'No recognized production UI change.'};
  for(const c of changes)if(!['A','M'].includes(c.status)||!safePath(c.path)||!allowed(c.path))return {mode:'full',reason:'Unknown, removed, moved, or non-UI file: '+c.path};
- return {mode:'ui',reason:'Only the explicitly reviewed FA/list UI release paths changed.'};
+ return {mode:'ui',reason:'Only the explicitly reviewed roster/FA/list UI release paths changed.'};
 }
 function parseChanges(buffer){const parts=buffer.toString('utf8').split('\0');if(parts.pop()!=='')throw Error('Truncated git status output');const out=[];for(let i=0;i<parts.length;){const status=parts[i++],p=parts[i++];if(!status||p===undefined)throw Error('Malformed git status output');out.push({status,path:p});if(/^[RC]/.test(status)){if(parts[i++]===undefined)throw Error('Malformed moved path');}}return out;}
 function terminalPass({scope,mode,rules,browser}){return scope==='success'&&browser==='success'&&(mode==='ui'?rules==='skipped':mode==='full'&&rules==='success');}

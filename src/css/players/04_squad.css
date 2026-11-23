@@ -259,6 +259,50 @@ table.rt.rt :is(th,td).rtc-cur{text-align:center;padding-right:26px!important}
 .rname-pos{display:none}
 @media(max-width:699px) and (min-height:600px){#app .roster-tools>.fbar-selects{position:static}#app .roster-list table.rt .rname-pos{display:block;font-size:12px;line-height:13px;font-weight:400;color:var(--muted)}#app .roster-list table.rt td{height:42px}}
 
+/* The phone reuses the existing title row for column paging. Keep every native
+   filter and desktop column, with scope/position visible before rarer options. */
+.roster-pager-slot{display:none}
+@media(max-width:699px) and (min-height:600px){
+ #app .roster-list .roster-caption{min-height:44px;gap:4px;margin-bottom:0;padding-block:0;align-items:center}
+ #app .roster-list.card.ws-panel>.roster-caption.row{margin:0;padding:0;min-height:44px;flex:none;box-sizing:border-box;overflow:visible;background:transparent}
+ #app .roster-list .roster-caption>h2.sec{order:-1;display:flex;align-items:center;justify-content:center;flex:0 0 36px;width:36px;min-width:0;margin:0}
+ #app .roster-list .roster-caption-title,#app .roster-list .roster-stat-basis{display:none}
+ #app .roster-list .roster-caption>h2.sec .hi-i{position:relative;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;padding:0;margin:0;font-size:12px}
+ #app .roster-list .roster-caption>h2.sec .hi-i::before{content:"";position:absolute;top:50%;left:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
+ #app .roster-list .roster-caption .rseg-cap{gap:0;min-width:0;margin:0}
+ #app .roster-list .roster-caption .rseg-cap button{position:relative;padding-inline:10px}
+ #app .roster-list .roster-caption .rseg-cap button::before{content:"";position:absolute;inset:-5px 0}
+ #app .roster-list .roster-pager-slot{display:flex;align-items:center;gap:4px;flex:none;min-width:0;margin-left:auto}
+ #app .roster-list .roster-pager-slot:not(:has(>.twpg)){display:none}
+ #app .roster-list .roster-pager-label{font-size:12px;color:var(--muted)}
+ #app main.ws-up .roster-list>.roster-caption:has(.roster-pager-slot>.twpg){display:flex!important}
+ #app .roster-pager-slot>.twpg{flex:none;gap:4px;margin:0;min-width:0}
+ #app .roster-pager-slot>.twpg>span{flex:none;min-width:36px;overflow:visible}
+ #app .roster-pager-slot>.twpg b{margin:0}
+ #app .roster-pager-slot>.twpg button{position:relative;width:44px;min-width:44px;height:44px;padding:0;border:0;background:none}
+ #app .roster-pager-slot>.twpg button::before{content:"";position:absolute;inset:4px;border:1px solid var(--line2,var(--line));border-radius:4px;pointer-events:none}
+ #app .roster-pager-slot .twpg-range{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+ #app .roster-list .roster-tools{flex-wrap:nowrap;gap:0;align-items:center}
+ #app .roster-list .roster-tools .fbar-selects>.fbar-inl{gap:8px;padding-block:4px;align-items:center}
+ #app .roster-list .roster-tools .roster-fbar.fbar-selects select{min-height:44px!important}
+ #app .roster-list .roster-tools .roster-filter-body{display:contents;padding:0}
+ #app .roster-list .roster-tools .rcp-bar{min-height:0;padding:0;margin:0;align-items:center}
+ #app .roster-list .roster-tools .rcp-view{min-height:44px;height:auto;padding:0;margin:0;align-items:center}
+ #app .roster-list .roster-tools .fbar-inl>.tc-i{position:relative;order:99;flex:none;min-width:44px;min-height:44px;padding:4px 10px}
+ #app .roster-list .roster-tools .tc-i{position:relative}
+ #app .roster-list .roster-tools .tc-i::before{content:"";position:absolute;inset:-5px 0}
+ /* Extend touch targets into unused vertical gutters without growing the bar
+    or overlapping neighboring buttons. Actual hit testing covers these areas. */
+ #app .roster-heading.row{row-gap:0}
+ #app .roster-heading .rh-tools{min-height:44px;align-items:center}
+ #app .roster-heading .rcnt-tog,#app .rh-tools>.btn.small{position:relative}
+ #app .roster-heading .rcnt-tog::before{content:"";position:absolute;top:50%;left:-6px;right:-6px;height:44px;transform:translateY(-50%)}
+ #app .rh-tools>.btn.small::before{content:"";position:absolute;inset:-5px 0}
+}
+@media(max-width:359px) and (min-height:600px){
+ #app .roster-list.card.ws-panel>.roster-caption.row{flex-wrap:wrap}
+}
+
 /* Low landscape screens keep every native filter reachable in one swipe row. */
 @media(max-height:520px){
  #app .roster-tools .fbar-selects>.fbar-inl{display:flex!important;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;gap:10px}
