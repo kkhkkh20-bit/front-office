@@ -61,6 +61,10 @@ function preFAPremium(p,base){ return round5(Math.max(base,Math.min(preCap(p),Ma
 const NONFA_F=[.16,.21,.34,.5];
 function nonFaF(p,skip){ if(p.faC||p.ext)return 1; if(skip)return NONFA_F[3]; return p.svc<3?NONFA_F[0]:p.svc<6?NONFA_F[1]:p.svc<faSvc(p)?NONFA_F[2]:1; }
 function preCap(p){ return PRE_CAP[clamp(p.svc||0,0,PRE_CAP.length-1)]; }
+/* FA 자존심 하한(카페 11-23 클리파스: 화면 58 베테랑이 FA 마지막 날 최저 연봉 3,300만원에 계약). 시장가는 원하는 구단이 없으면 최저 연봉까지 내려가지만(08_market_engine mktClear),
+   선수는 기량 시장가의 25% 또는 무적 선수 하한(freeAsk: 시장가 35%와 직전 연봉 60% 중 작은 값) 아래로는 FA 계약하지 않는다. 우리·AI 같은 규칙, 난수 없음.
+   아무도 이 값을 내지 않으면 마감 때 원소속 헐값 계약·무적·은퇴 경로(기존 faClose)를 탄다 */
+function faResv(p){ const mv=marketSal(ovr(p)+pvShift(p)), ps=p.faPrevSal??p.sal??MIN_SAL; return round5(Math.max(MIN_SAL,mv*.25,Math.min(mv*.35,ps*.6))); }
 function faAsk(p){
   const pf=perfOvr(p,3); const base=(pf==null?ovr(p):pf*.7+ovr(p)*.3)+(p.foreign?0:pvShift(p));
   const af=p.age<30?1.15:p.age<=30?1.05:p.age<=31?.97:p.age<=33?.9:p.age<=34?.8:.65; /* 31세는 전성기 끝 해라 30세보다 낮게(커뮤니티 피드백 11-08) */
@@ -75,6 +79,7 @@ function faAsk(p){
      예전에는 능력표(tab)의 0.45~2배로 묶어 선수가 스스로 매긴 값이 남았다. 이제 국내 선수는 시장가 그대로이고, 최저 연봉과 리그 상한의 25%(salCeil)만 넘지 않는다. 표는 외국인(시장 엔진 밖)에만 쓴다 */
   let ann=tab; if(!p.foreign&&typeof mktPrice==='function'){ try{ ann=mktPrice(p); }catch(e){ ann=tab; } }
   ann*=domPrem(p.team??p.faFrom); /* 우승 프리미엄: 독주 구단 선수는 시장에서 더 부른다 */
+  if(!p.foreign&&!(WORLD_BUILD>0))ann=Math.max(ann,faResv(p)); /* 자존심 하한(카페 11-23 클리파스): 찾는 구단이 없어도 기량 있는 베테랑이 최저 연봉으로 내려가지 않는다 */
   return {annual:round5(clamp(ann,MIN_SAL,salCeil())),years};
 }
 /* 한 선수 연평균 상한: 리그 연봉 상한의 25%(실제 KBO 최고 연봉은 상한의 20~25%). 시장가·다년계약 요구·연봉 협상 요구가 모두 넘지 않는 안전선(우리·AI 같은 값) */
