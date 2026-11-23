@@ -26,17 +26,20 @@ function fielderAt(fs,pos){ if(!fs)return null; if(pos==='P')return fs.cur||null
 function fdAdd(fs,q,pos,k,n){ if(!fs||!q||!pos)return; const M=fs.fd||(fs.fd=new Map()); let d=M.get(q.id); if(!d)M.set(q.id,d={}); const r=d[pos]||(d[pos]={o:0,po:0,a:0,e:0}); r[k]=(r[k]||0)+(n??1); } /* catcher also gets sb (steals allowed) and cs (caught stealing) */
 function fdAt(fs,pos,k,n){ fdAdd(fs,fielderAt(fs,pos),pos,k,n); }
 const FD_BASE={2:'SS',3:'3B',4:'C'}, FD_DP={SS:'2B','2B':'SS','3B':'2B','1B':'SS',P:'SS',C:'SS'}, FD_FC={SS:'2B','3B':'2B','2B':'SS','1B':'SS',P:'SS',C:'SS'};
+const RUNK={PK:'견제사',PKE:'견제 악송구',PB:'포일',SBE:'포수 송구 실책',OFE:'외야 처리 실책'}; /* 주자 기록 줄(SB/CS)의 6번째 칸 표시: 도루가 아닌 진루·아웃(수비 보정 11-22) */
+function runTag(x){ return x&&RUNK[x[5]]?x[5]:null; }
 function fdThrow(fs,from,to){ if(from===to)fdAt(fs,to,'po'); else { fdAt(fs,from,'a'); fdAt(fs,to,'po'); } }
 function fdCS(fs,toBase){ fdThrow(fs,'C',FD_BASE[toBase]); fdAt(fs,'C','cs'); }
 function fdBunt(fs,bunt,toBase){ if(bunt==='sac'||bunt==='out')fdThrow(fs,'3B','1B'); else if(bunt==='fc')fdThrow(fs,'3B',FD_BASE[toBase]||'SS'); }
 /* one plate appearance: o, dp, eRun (reached on error: no PO/A), paFC (force at 2nd, batter safe), moves (runner moves with results), L=LBIP */
-function fdPA(fs,o,dp,eRun,paFC,moves,L){ if(o==='K'){ fdAt(fs,'C','po'); return; }
+function fdR(fs,k){ return withRng(rngHash(k,fs.tid,SIMDAY,fs.fdN=(fs.fdN||0)+1),R); } /* 기록 귀속만 가르는 별도 난수: 경기 결과·본 난수와 무관 */
+function fdPA(fs,o,dp,eRun,paFC,moves,L){ if(o==='K'){ if(fdR(fs,'d3k')<.012)fdThrow(fs,'C','1B'); else fdAt(fs,'C','po'); return; } /* 낫아웃 송구 아웃(약 1%)은 포수 어시스트 */
   const X=(L&&L.pos)||'SS';
   if(o==='OUT'&&!eRun){ const BT=L&&L.t;
     if(dp){ const pv=FD_DP[X]||'2B'; fdAt(fs,X,'a'); fdAt(fs,pv,'po'); fdAt(fs,pv,'a'); fdAt(fs,'1B','po'); }
     else if((moves||[]).some(m=>m.from===1&&m.to===2)){ if(paFC)fdThrow(fs,X,FD_FC[X]||'SS'); else fdThrow(fs,X,'1B'); }
-    else if(BT==='GB')fdThrow(fs,X,'1B'); else fdAt(fs,X,'po'); }
-  for(const m of moves||[])if(m.result==='out'&&!(paFC&&m.from===1&&m.to===2)&&FD_BASE[m.to])fdThrow(fs,X,FD_BASE[m.to]); }
+    else if(BT==='GB'){ if(X==='1B'&&fdR(fs,'fd31')<.5)fdThrow(fs,'1B','P'); else fdThrow(fs,X,'1B'); } else fdAt(fs,X,'po'); } /* 1루수 땅볼의 절반 가까이는 투수가 1루 커버(3-1) */
+  for(const m of moves||[])if(m.result==='out'&&!(paFC&&m.from===1&&m.to===2)&&FD_BASE[m.to]){ fdThrow(fs,X,FD_BASE[m.to]); if(m.to>=3&&(X==='LF'||X==='CF'||X==='RF'))fdAt(fs,X==='RF'?'2B':'SS','a'); } } /* 외야에서 3루·홈 승부는 중계 내야수도 어시스트 */
 function fdOuts(fs,n){ if(!n||!fs)return; for(const q of fs.order||[]){ const pos=fs.posOf&&fs.posOf[q.id]; if(pos&&pos!=='DH'&&pos!=='P')fdAdd(fs,q,pos,'o',n); } }
 function bipResolve(b,p,babip,qb,qp,fs){ const M=bipMix(b,p); let x=R(), t='PU'; for(const k of ['GB','LD','FB','PU']){ x-=M[k]; if(x<=0){ t=k; break; } }
   const side=bipSide(b,p), pos=bipPos(t,bipDir(b),side), f=fielderAt(fs,pos); const base=ERRN[pos]||DEF0; const fv=f?rngV(f,pos):base; /* 수비 범위(투수는 견제·수비, 48_sim_traits rngV) */
