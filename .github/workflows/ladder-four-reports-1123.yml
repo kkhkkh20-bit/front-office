@@ -1,0 +1,41 @@
+name: 래더 점수·볼넷·친선 난수·루키 안내
+on:
+  pull_request:
+    paths:
+      - 'src/core/uladder.mjs'
+      - 'src/engine/uladder/01_uladder.js'
+      - 'src/engine/uladder/02_uladder_series.js'
+      - 'src/ui/uladder/02_uladder_pages.js'
+      - 'tools/check-ladder-four-reports-1123.cjs'
+      - 'tools/check-ladder-rookie-warning-1123.cjs'
+      - '.github/workflows/ladder-four-reports-1123.yml'
+permissions:
+  contents: read
+jobs:
+  related:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install pinned tools and browser
+        working-directory: tools
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          node -e 'require("node:fs").appendFileSync(process.env.GITHUB_ENV,"CHROMIUM_EXECUTABLE_PATH="+require("playwright").chromium.executablePath()+"\n")'
+      - name: Build and engine regressions
+        run: |
+          bash build.sh
+          bash build.sh --engine-out dist/engine.js
+          node tools/check-static.js
+          node tools/check-ladder-four-reports-1123.cjs
+          ONLY=래더 node tools/check-logic.js
+          ONLY='[유저 레더]' node tools/check-logic.js
+          node --test tools/test/ladder-records.test.cjs tools/test/ladder-live-1019.test.cjs tools/test/modules.test.cjs
+      - name: PC and phone ladder render regressions
+        run: |
+          node tools/check-ladder-rookie-warning-1123.cjs
+          node tools/check-ladder-display-988.cjs

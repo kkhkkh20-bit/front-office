@@ -8510,7 +8510,7 @@ T('[유저 레더] 재미 1단계: 리그 점수(단계×100+아래 팀 수×10)
   const on=h=>C.ulBadges(h).filter(x=>x.on).map(x=>x.k).sort().join(); ok(on([])==='','빈 기록 배지'); ok(on(H)==='back,legend,up1,up3,win','배지 '+on(H)); ok(on([0,1,2,3,4].map(()=>({tier:2,rank:5,to:2,move:'stay',d:7})))==='keep5','장기 집권');
   ulSetDeck(cupEntryNow({name:'와이'}),'now'); const L=ulMakeLeague({}).league; const V=ulVs(L.teams[0].e,L.teams[1].e); ok(V&&V.rows.length===6&&V.rows.every(x=>x.me>0&&x.op>0&&x.d===x.op-x.me),'덱 비교 '+JSON.stringify(V&&V.rows));
   while(L.next<L.sched.length)ulRunRound(L); ok(L.keys.length===3&&L.keys.every(k=>k.log.includes('[경기종료]')&&k.line&&k.tag&&k.opp)&&L.keys[0].dr>=L.keys[2].dr,'명경기 '+L.keys.map(k=>k.tag+k.dr));
-  const res=ulFinish(); ok(res.pts===C.ulPts(0,res.rank)&&G.uld.seas&&G.uld.seas.n===1&&G.uld.seas.top===res.pts&&G.uld.hist[0].s===G.uld.seas.id,'점수·시즌 '+JSON.stringify(G.uld.seas));
+  const res=ulFinish(); /* Postseason bonus now belongs to every displayed/stored score; retain the original scenario seed. */ ok(res.pts===C.ulPts(0,res.rank)+(res.ps?.my==='c'?30:res.ps?.my==='r'?10:0)&&res.psb===(res.ps?.my==='c'?30:res.ps?.my==='r'?10:0)&&G.uld.seas&&G.uld.seas.n===1&&G.uld.seas.top===res.pts&&G.uld.seas.sum===res.pts&&G.uld.hist[0].pts===res.pts&&G.uld.hist[0].s===G.uld.seas.id,'점수·시즌 '+JSON.stringify(G.uld.seas));
   ok(res.keys.length===3&&res.rec.h2h.length===9&&res.rec.h2h.reduce((s,x)=>s+x.w+x.l+x.t,0)===27&&res.rec.lead.some(x=>x.k==='홈런'),'기록 카드 '+JSON.stringify(res.rec.lead));
   ok(JSON.stringify(G.uld).length<200000,'G.uld 크기 '+JSON.stringify(G.uld).length); });
 T('[유저 레더] 서버 v1 상대(사용자 11-17): {e, pid, nick}로 받은 덱은 리그 팀에 플레이어 id·닉네임이 붙고, 엔트리만 받은 덱(예전 KV)은 id 없이 섞인다',()=>{ fresh();
@@ -9240,7 +9240,7 @@ T('[래더 3연전] 포스트시즌: 정규 1~4위가 1-4·2-3 준결승(3전 2�
   ok(new Set([P.S[2].a,P.S[2].b]).size===2&&[P.S[2].a,P.S[2].b].sort().join()===[P.S[0].w,P.S[1].w].sort().join()&&P.seeds.indexOf(P.S[2].a)<P.seeds.indexOf(P.S[2].b),'결승 = 준결승 승자, 높은 시드가 a');
   ok(P.champ===P.S[2].w&&P.runner===(P.S[2].w===P.S[2].a?P.S[2].b:P.S[2].a)&&P.S.every(s=>s.bx.length===s.g.length&&s.bx.every(b=>b.b&&b.p)),'우승·준우승·포스트시즌 박스');
   const rk=st.find(x=>x.key===0).rank, my=ulPsOf(P,0), res=ulFinish(); ok(res.rank===rk&&res.to===C.ulTierAfter(L.tier,rk,10,my).tier&&G.uld.tier===res.to&&(my!=='c'||res.move==='up'||L.tier===4),'승강은 정규 순위(래더 v4: 우승팀은 승격) '+JSON.stringify([rk,my,res.to]));
-  ok(res.ps&&res.ps.champ===P.champ&&res.ps.my===my&&res.ps.champN===L.teams[P.champ].name&&res.psb===(C.UL_PS_PTS[my]||0)&&res.pts===C.ulPts(L.tier,rk),'결과의 포스트시즌·리그 점수 '+JSON.stringify([res.ps.my,res.psb,res.pts]));
+  ok(res.ps&&res.ps.champ===P.champ&&res.ps.my===my&&res.ps.champN===L.teams[P.champ].name&&res.psb===(C.UL_PS_PTS[my]||0)&&res.pts===C.ulPts(L.tier,rk)+(C.UL_PS_PTS[my]||0),'결과의 포스트시즌·리그 점수 '+JSON.stringify([res.ps.my,res.psb,res.pts]));
   ok((G.uld.hist[0].ps||'')===my&&(my==='c')===!!C.ulBadges(G.uld.hist,G.uld.car).find(b=>b.k==='champ').on&&(G.uld.seas.ch|0)===(my==='c'?1:0)&&(G.uld.car.by[0].ch|0)===(my==='c'?1:0),'덱 기록·배지·시즌·통산 '+JSON.stringify([G.uld.hist[0].ps,G.uld.seas.ch]));
   ok(res.awards&&res.awards.hr&&res.awards.pit&&res.lg&&res.lg.post&&res.lg.series.length===45&&res.exp&&res.exp.rank>=1,'시상·다시 보기·예상 '+JSON.stringify(res.awards.hr));
   /* 정규 1위와 우승은 따로 센다 */ const H=[{tier:4,rank:3,to:4,move:'stay',ps:'c'},{tier:4,rank:1,to:4,move:'stay',ps:'r'}], on=C.ulBadges(H).filter(x=>x.on).map(x=>x.k).sort().join(); ok(on==='champ,king,kingc,legend,win','배지 '+on);
