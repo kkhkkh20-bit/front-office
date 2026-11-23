@@ -400,7 +400,7 @@ const QUICK=process.env.QUICK==='1';
   { where='선수 찾기 전체'; const r=await ev(()=>{ const K=['findName','findAge','findSal','findMil','findPos','findTeam','findSort','findT']; const keep={}; K.forEach(k=>keep[k]=UI[k]); Object.assign(UI,{findName:'',findAge:0,findSal:0,findMil:'all',findPos:'all',findTeam:'all',findSort:'cur',findT:null});
       const n=Object.values(G.players).filter(p=>p.team!=null&&p.team!==G.user&&!p.foreign&&!p.ys&&!(p.joinY>G.year)).length; const h=tcFind(); const m=h.match(/조건에 맞는 (\d+)명/);
       UI.findSort='velo'; tcFind(); const P=UI._findPool||[]; const allP=P.length>0&&P.every(p=>p.isP); let sorted=P.length>0; for(let i=1;i<P.length;i++)if(veloOf(P[i])>veloOf(P[i-1]))sorted=false;
-      K.forEach(k=>UI[k]=keep[k]); return {n,got:m?+m[1]:null,allP,sorted,opt:/data-v="velo"/.test(h)}; });
+      K.forEach(k=>UI[k]=keep[k]); return {n,got:m?+m[1]:null,allP,sorted,opt:/data-list-action="findSort"/.test(h)&&/<option value="velo"/.test(h)}; });
     if(r){ if(r.got!==r.n)add('선수 찾기',`조건에 맞는 전체 인원이 안 보임(${r.got}/${r.n})`); if(!r.opt||!r.allP||!r.sorted)add('선수 찾기','구속 순 정렬이 안 됨'); } }
   /* 다년계약 협상: 기간만 바꾸면 금액도 따라가고, 직접 고친 금액은 유지 표시. 병역·적용 시즌 */
   { where='다년계약 기간 변경'; const r=await ev(()=>{ closeSheets(); A.tab('roster'); const L=playersOf(G.user).filter(p=>canExtend(p)).sort((a,b)=>ovr(b)-ovr(a)); const p=L.find(q=>milFree(q))||L[0]; if(!p)return {skip:1};
@@ -454,7 +454,7 @@ const QUICK=process.env.QUICK==='1';
   { where='선수단 열·범위·시즌'; const r=await ev(()=>{ closeSheets(); const keep={seg:UI.seg,sc:UI.rscope,se:UI.rsea,rt:UI.rosterTeam}; UI.rosterTeam=G.user; UI.it=UI.it||{}; UI.it.roster='list';
       const abil=['t_stf','t_ctl','velo'].every(k=>rcolAll(true).some(x=>x[0]===k))&&['t_def','t_spd','t_pow'].every(k=>rcolAll(false).some(x=>x[0]===k));
       UI.seg='bat'; UI.rscope='one'; const h1=rosterView(); UI.rscope='all'; const h2=rosterView(); const f2=depth(G.user).futB.length; UI.rsea='prev'; const h3=rosterView();
-      Object.assign(UI,{seg:keep.seg,rscope:keep.sc,rsea:keep.se,rosterTeam:keep.rt}); return {abil,scope:/data-a="rscope"/.test(h1)&&(!f2||/2군 · \d+명/.test(h2)),sea:/data-a="rsea"/.test(h1)&&new RegExp((statY()-1)+'').test(h3)}; });
+      Object.assign(UI,{seg:keep.seg,rscope:keep.sc,rsea:keep.se,rosterTeam:keep.rt}); return {abil,scope:/data-list-action="rscope"/.test(h1)&&(!f2||/2군 · \d+명/.test(h2)),sea:/data-list-action="rsea"/.test(h1)&&new RegExp((statY()-1)+'').test(h3)}; });
     if(r){ if(!r.abil)add('선수단','열 설정에 능력 항목(구위·제구·구속·수비·주력·파워)이 없음'); if(!r.scope)add('선수단','1군/2군/전체 표시 범위가 없음'); if(!r.sea)add('선수단','성적 기준(올 시즌/지난 시즌/통산) 선택이 없음'); } }
   /* 선수 비교(같은 시즌·같은 군), 열 구성을 내 보기로 저장 */
   { where='선수 비교·보기 저장'; const r=await ev(()=>{ const L=playersOf(G.user).filter(p=>p.isP).slice(0,2); if(L.length<2||typeof pcmpView!=='function')return {cmp:false,sv:typeof rcolPanel==='function'&&/data-a="rvSave"/.test(rcolPanel(false))}; UI.pcmp=[]; L.forEach(p=>A.pcmpTg(String(p.id))); const h=pcmpView(); UI.pcmp=[];
