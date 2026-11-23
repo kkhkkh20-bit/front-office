@@ -31,10 +31,16 @@ jobs:
         run: node tools/check-ui-ci-scope.cjs --ensure-base
       - run: npm ci --no-audit --no-fund
         working-directory: tools
-      - name: 엔진·규칙·모듈 순서 불변
+      - name: UI 단독 또는 엔진 포함 변경의 검사 경로 확인
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: git diff --exit-code "$BASE_SHA" HEAD -- src/engine src/core src/modules.json
+        run: |
+          if git diff --quiet "$BASE_SHA" HEAD -- src/engine src/core src/modules.json; then
+            echo "UI change: protected engine inputs are unchanged"
+          else
+            node tools/check-ui-ci-scope.cjs --ensure-base
+            node -e 'const r=require("./tools/check-ui-ci-scope.cjs").execute();if(r.mode!=="full")throw Error("Mixed engine changes require the full rules and simulation route")'
+          fi
       - run: |
           bash build.sh
           bash build.sh --engine-out dist/engine.js

@@ -64,3 +64,16 @@ test('UI checkout is shallow while full browser history and exact-base verificat
  assert.match(s,/fetch-depth: \$\{\{ needs\.scope\.outputs\.mode == 'ui' && 2 \|\| 0 \}\}/);
  for(const name of ['fa-grade-reason-1122.yml','remove-list-search-1122.yml']){const y=fs.readFileSync(path.join(__dirname,'../../.github/workflows',name),'utf8');assert.match(y,/fetch-depth: 2/);assert.match(y,/node tools\/check-ui-ci-scope\.cjs --ensure-base/);assert.match(y,/BASE_SHA: \$\{\{ github\.event\.pull_request\.base\.sha \}\}/);}
 });
+
+test('related UI workflows retain strict UI proofs and require full CI for mixed engine changes',()=>{
+ const fs=require('node:fs'),path=require('node:path');
+ for(const name of ['management-dropdown-search-1123.yml','remove-list-search-1122.yml']){
+  const text=fs.readFileSync(path.join(__dirname,'../../.github/workflows',name),'utf8');
+  assert.match(text,/if git diff --quiet "\$BASE_SHA" HEAD -- src\/engine src\/core src\/modules\.json; then/);
+  assert.match(text,/r.mode!=="full"/);assert.match(text,/Mixed engine changes require the full rules and simulation route/);
+  assert.ok(!text.includes('|| true'));
+ }
+ const m=fs.readFileSync(path.join(__dirname,'../../.github/workflows/management-dropdown-search-1123.yml'),'utf8');
+ assert.match(m,/if\(base!==fs.readFileSync\("dist\/engine\.js","utf8"\)\)throw Error/);
+ for(const p of ['src/engine/staff/24_coaches.js','src/engine/matches/06_game.js','src/modules.json'])assert.equal(classify([entry('src/ui/staff/34_staff.js'),entry(p)],options).mode,'full');
+});
