@@ -124,7 +124,7 @@ function dplanOf(){ const P=G.dplan; return P&&P.y===G.year?P:(G.dplan={y:G.year
 function dplanCheck(){ const P=dplanOf(), SL=(G.shortlist||[]).map(id=>G.players[id]).filter(p=>p&&p.prospect); return DPLAN_G.filter(([g])=>P[g]).map(([g,l])=>{ const L=SL.filter(p=>dplanG(p)===g&&(G.dmemo&&G.dmemo[p.id]&&G.dmemo[p.id].rd||99)<=P[g]); return {g,l,r:P[g],ok:L.length>0,n:L.length}; }); }
 /* 자동 지명 가산: 목표 라운드 안이고 이번 드래프트에서 아직 그 자리를 못 뽑았으면 +4 */
 function dplanBonus(p,rd,picked){ const d=G.draft; if(rd==null){ if(!d||d.done)return 0; rd=d.picks[d.cur]?.rd; }
-  const P=dplanOf(), g=dplanG(p), r=P[g]; if(!r||!rd||rd>r)return 0;
+  const P=dplanOf(), g=dplanG(p), r=P[g]; if(!r||rd==null||rd>r)return 0; /* rd 0: 신생 구단 우선지명(1라운드 앞) */
   const L=picked??(d&&!d.done?d.picks.filter(k=>k.tid===G.user&&k.pid>0).map(k=>G.players[k.pid]).filter(Boolean):[]);
   return L.some(q=>dplanG(q)===g)?0:4; }
 function draftUserScore(p,rd,picked,rp){ const pol=draftPolK(); return draftVal(rp||scoutReport(p),p)+(pol&&draftFit(p,pol)?4:0)+dplanBonus(p,rd,picked); }
