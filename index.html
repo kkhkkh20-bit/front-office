@@ -16519,7 +16519,7 @@ function gameSide(tid,day,ps){
   const d=depth(tid); const ln=Object.assign({},d.ln); const bench=[...d.bench];
   const ov={}, rest=new Set();
   for(const pos of ORDER){ const p=ln[pos]; if(!p||ov[pos]===p.id||!bench.length)continue;
-    const m=mgrOf(tid), re=m.interim?50:mgrRestEff(m); const dh2=!ps&&rainDh2(tid,day); /* 더블헤더 2경기: 주전 포수는 대개 쉬고, 지친 주전도 더 쉽게 뺀다(93_rain, 모든 구단 같은 규칙) */ const fat=p.fat||0, thr=(pos==='C'?55:66)+(50-re)*.35-(dh2?12:0); if(R()<.004+re/4000+(re>=60?(re-55)/500:0)||(dh2&&pos==='C'&&R()<clamp(.72+(re-50)/250,.5,.92))||(fat>thr&&R()<clamp((fat-thr)/30+(re-50)/150,.12,.95))){ const bc=pos==='C'?bench.filter(q=>isC(q)&&!rest.has(q.id)):null; if(bc&&!bc.length)continue; /* 주전 포수 휴식은 백업 포수로만(외야수를 포수로 넣지 않는다, 검수 11-09t) */ let best=null,bs=-1e9; for(const q of (bc||bench)){ if(rest.has(q.id)||(!bc&&isC(q)&&bench.filter(isC).length<=1))continue; /* 하나뿐인 백업 포수는 다른 자리에 쓰지 않는다(검수 11-09zh) */ const s=posScore(q,pos); if(s>bs){bs=s;best=q}} if(!best)continue; rest.add(p.id); ln[pos]=best; bench.splice(bench.indexOf(best),1,p); } } /* 쉬는 주전은 벤치에 남아 대타·대수비로 나갈 수 있다(검수 11-08) */
+    const m=mgrOf(tid), re=m.interim?50:mgrRestEff(m); const dh2=!ps&&rainDh2(tid,day); /* 더블헤더 2경기: 주전 포수는 대개 쉬고, 지친 주전도 더 쉽게 뺀다(93_rain, 모든 구단 같은 규칙) */ const fat=p.fat||0, thr=(pos==='C'?55:66)+(50-re)*.35-(dh2?12:0); if(R()<.004+re/4000+(re>=60?(re-55)/500:0)||(dh2&&pos==='C'&&R()<clamp(.72+(re-50)/250,.5,.92))||(fat>thr&&R()<clamp((fat-thr)/30+(re-50)/150,.12,.95))||platRest(tid,day,p,pos,bench,rest,re,ps)){ const bc=pos==='C'?bench.filter(q=>isC(q)&&!rest.has(q.id)):null; if(bc&&!bc.length)continue; /* 주전 포수 휴식은 백업 포수로만(외야수를 포수로 넣지 않는다, 검수 11-09t) */ let best=null,bs=-1e9; for(const q of (bc||bench)){ if(rest.has(q.id)||(!bc&&isC(q)&&bench.filter(isC).length<=1))continue; /* 하나뿐인 백업 포수는 다른 자리에 쓰지 않는다(검수 11-09zh) */ const s=posScore(q,pos); if(s>bs){bs=s;best=q}} if(!best)continue; rest.add(p.id); ln[pos]=best; bench.splice(bench.indexOf(best),1,p); } } /* 쉬는 주전은 벤치에 남아 대타·대수비로 나갈 수 있다(검수 11-08) */
   const posOf={}; for(const k in ln)posOf[ln[k].id]=k;
   const order=orderList(ORDER.filter(k=>ln[k]).map(k=>ln[k]),tid); if(order.length<9)throw new Error('건강한 야수 9명 미만'); /* 8인 타순으로 경기하지 않는다: 감독이 엔트리를 고친 뒤 다시, 안 되면 연기(검수 11-09zh) */
   const ro={}, sp=pickStarter(tid,d,day,ps,ro);
@@ -16607,6 +16607,9 @@ function simGame0(day,hid,aid,ps,options){ const CALON=!(WORLD_BUILD>0); let cal
   /* 혹사 금지는 선발의 원래 목표·빌드업에 100구 상한만 더한다. 진행 중인 타석은 끝내고, 대체할 건강한 등록 투수가 없으면 명시된 비상 계속 투구로 전환한다. */
   const lim=(fs)=>{ const mm=mgrOf(fs.tid), managed=fs.curIsSP&&armDirOn(fs.tid); const ae=mgrPush(fs.tid,managed); if(fs.curIsSP){ let v=PW.l0+fs.cur.r.sta*PW.ls+(50-mm.pen)/6+(ae-50)/5-(fs.short?15:0); /* 감독 성향 폭: KBO 구단별 선발 평균 80~91구 수준 */ if(!ps){ const rc=spRampCap(fs.cur,day); if(rc!=null)v=Math.min(v,rc); } /* 선발 빌드업 */ return managed?Math.min(v,100):v; } return 18+fs.cur.r.sta*.3+(ae-50)/8+(fs.multi&&fs.multi[fs.cur.id]?12:0); };
   /* 이닝 도중의 기존 6구 여유는 유지하되, 관리 지시가 있으면 100구를 채운 타석 뒤에 새 타자를 받지 않는다. */
+  /* 이닝 중 대량 실점 교체(카페 11-23 지뇽이: 홈런·볼넷으로 5~6점을 내리 줘도 이닝 중에는 바꾸지 않는다). 지금 투수가 이번 이닝에 4점 이상 내주면 타석 사이에 바꾼다.
+     불펜을 일찍 쓰는 감독(pen 62 이상)은 1점 빨리. 난수 없음, 모든 구단 같은 규칙, 세계 만들기 중·퓨처스 제외 */
+  const blowHook=fs=>{ if(WORLD_BUILD>0||fs.farm||!fs.cur)return false; const x=fs.box.get(fs.cur.id); if(!x)return false; const H=fs.rH; if(!H||H.id!==fs.cur.id||H.h!==fs.hNow){ fs.rH={id:fs.cur.id,r:x.r,h:fs.hNow}; return false; } const mm=mgrOf(fs.tid), q=mm&&!mm.interim&&(mm.pen||50)>=62?1:0; return x.r-H.r>=4-q; };
   const overLimit=fs=>fs.box.get(fs.cur.id).pc>lim(fs)+6||(fs.curIsSP&&armDirOn(fs.tid)&&fs.box.get(fs.cur.id).pc>=100);
   function needChange(fs){ const x=fs.box.get(fs.cur.id); const mm=mgrOf(fs.tid);
     if(fs.curIsSP){ const hook=!mm.interim&&(mm.pen>=62||mgrPush(fs.tid)>=72)&&x.bf>=18&&x.er>=3; /* 선발 쪼개기: 세 번째 타순에 흔들리면 바로 내린다 */ return x.pc>=lim(fs)||x.er>=6||(x.er>=4&&x.pc>=lim(fs)-25)||hook; }
@@ -16650,7 +16653,7 @@ function simGame0(day,hid,aid,ps,options){ const CALON=!(WORLD_BUILD>0); let cal
   function half(bk,inn){
     const bs=S[bk], fs=S[opp(bk)], isBot=bk==='h', half=(inn-1)*2+(isBot?1:0);
     const lead=()=>score[bk]-score[opp(bk)];
-    if(fs.cur&&needChange(fs))bringIn(fs,inn,-lead(),half);
+    if(fs.cur&&needChange(fs))bringIn(fs,inn,-lead(),half); fs.hNow=half; if(fs.cur){ const x0=fs.box.get(fs.cur.id); fs.rH={id:fs.cur.id,r:x0?x0.r:0,h:half}; }
     if(inn>=8&&-lead()>=1&&-lead()<=3&&!fs.dsub){ fs.dsub=1; const n=defSub(fs); if(n){fs.changes.push({at:pbp.length,half,lineup:fs.order.map((p,o)=>({id:p.id,n:p.name,o,pos:fs.posOf[p.id]}))});if(ev.length<400)ev.push({h:half,t:`수비 강화: ${n}`});} }
     if(inn>=7&&Math.abs(lead())>=7&&!fs.bsub){ fs.bsub=1; const n=blowSub(fs); if(n){fs.changes.push({at:pbp.length,half,lineup:fs.order.map((p,o)=>({id:p.id,n:p.name,o,pos:fs.posOf[p.id]}))});if(ev.length<400)ev.push({h:half,t:`주전 휴식 교체: ${n}`});} }
     let outs=0,runs=0,hh=0,runnerSeq=0;const ueR=new Set(),base=[null,null,null],resp=new Map(),runnerRefs=new Map(),earnedViews=new Map(),pendingRuns=new Map();
@@ -16679,6 +16682,7 @@ function simGame0(day,hid,aid,ps,options){ const CALON=!(WORLD_BUILD>0); let cal
         const r=base[1],rb=bs.box.get(r.id);if(R()<clamp(.6+(r.r.spd-60)*.008+coachRunAdj(bs.tid)+stealAdj(r,fs)+(CALON?CAL.sbS:0),.4,.92)){rb.sb++;base[2]=r;base[1]=null;fdAt(fs,'C','sb');earnedPlay({o:'SB',runner:runnerRefs.get(r.id),from:2,to:3});if(pbp.length<1000)pbp.push([half,'SB',r.id,outs,base.map(x=>x?x.id:0)]);}else{rb.cs++;base[1]=null;outs++;fs.box.get(fs.cur.id).outs++;fdCS(fs,3);earnedPlay({o:'CS',runner:runnerRefs.get(r.id),from:2,to:3});if(pbp.length<1000)pbp.push([half,'CS',r.id,outs,base.map(x=>x?x.id:0)]);continue;}}
       if(base[0]&&!base[1]&&base[0].r.spd>=45&&R()<Math.min(.36,(base[0].r.spd-41)*.0105)*(.65+mgrOf(bs.tid).small/100*.9)*stealTry(fs)*(outs<2?.85:.45)*(CALON?CAL.sbT:1) /* 2아웃 도루도 시도(검수 11-09zt). 시즌 도루 수는 전과 같게 무게를 나눴다 */){
         const r=base[0],rb=bs.box.get(r.id);if(R()<clamp(.65+(r.r.spd-50)*.007+coachRunAdj(bs.tid)+stealAdj(r,fs)+(CALON?CAL.sbS:0),.35,.92)){rb.sb++;base[1]=r;base[0]=null;fdAt(fs,'C','sb');earnedPlay({o:'SB',runner:runnerRefs.get(r.id),from:1,to:2});if(pbp.length<1000)pbp.push([half,'SB',r.id,outs,base.map(x=>x?x.id:0)]);if(CALON&&!base[2]&&cR('sbe')<CAL.sbE*calSk(fs,'C'))calAdv('SBE',[[1,2]],'C');}else{rb.cs++;base[0]=null;outs++;fs.box.get(fs.cur.id).outs++;fdCS(fs,2);earnedPlay({o:'CS',runner:runnerRefs.get(r.id),from:1,to:2});if(pbp.length<1000)pbp.push([half,'CS',r.id,outs,base.map(x=>x?x.id:0)]);continue;}}
+      { const n=phSub(bs,inn,lead()); if(n){ bs.changes.push({at:pbp.length,half,lineup:bs.order.map((p,o)=>({id:p.id,n:p.name,o,pos:bs.posOf[p.id]}))}); if(ev.length<400)ev.push({h:half,t:`대타: ${n}`}); } } /* 대타(47_mgr_style phSub, 카페 11-23) */
       const b=bs.order[bs.idx%bs.order.length]; bs.idx++;
       const p=fs.cur; const xb=bs.box.get(b.id), xp=fs.box.get(p.id);
       const pc0=xp.pc;xb.pa++;xp.bf++;xp.pc+=Math.min(Math.max(1,Math.round(N(3.9-(cc(p.r.ctl,0)-.5)*PW.eff,1.3))),99);resp.set(b.id,p.id);let eRun=false;ueR.delete(b.id);const batterRef={id:b.id,key:++runnerSeq,q:p.id};runnerRefs.set(b.id,batterRef);if(!earnedViews.has(p.id))earnedViews.set(p.id,{base:earnedBase(),outs,error:false,scored:new Set()});
@@ -16731,6 +16735,7 @@ function simGame0(day,hid,aid,ps,options){ const CALON=!(WORLD_BUILD>0); let cal
         if(isBot&&inn>=9&&score.h>score.a){ walk=true; break; }
       }else{const correction=awardEarned();if(correction.length){chg=[];chgE=correction;}PB();}
       if(outs<3&&overLimit(fs))bringIn(fs,inn,-lead(),half,base.filter(Boolean).length);
+      else if(outs<3&&blowHook(fs)){ if(bringIn(fs,inn,-lead(),half,base.filter(Boolean).length)!==false&&ev.length<400)ev.push({h:half,t:'대량 실점: 이닝 중 투수 교체'}); } /* 이닝 중 대량 실점 교체(카페 11-23) */
       else if(outs<3&&inn>=8){ const nr=base.filter(Boolean).length, k=lateFire(fs,-lead(),nr); if(k&&bringIn(fs,inn,-lead(),half,nr,k)!==false&&ev.length<400)ev.push({h:half,t:k==='cl'?'마무리 강판: 리드를 지키지 못했습니다':'흔들리는 불펜을 내리고 필승조 투입'}); } /* 경기 후반 불 끄기(lateFire) */
     }
     fdOuts(fs,outs); line[bk].push(runs); hits[bk].push(hh);
@@ -27575,6 +27580,21 @@ function blowSub(fs){ const m=mgrOf(fs.tid); const re=!m||m.interim?50:mgrRestEf
     if(!best)break; const i=fs.order.indexOf(best.p); (fs.outI=fs.outI||{})[best.p.id]=i; (fs.subIn=fs.subIn||{})[best.q.id]=i; fs.order[i]=best.q; fs.posOf[best.q.id]=best.pos; fs.out.push(best.p); fs.bench.splice(fs.bench.indexOf(best.q),1); fs.box.set(best.q.id,bz());
     out.push(`${best.p.name} → ${best.q.name}(${POSS[best.pos]||best.pos})`); }
   if(out.length){ fs.defv=sideDefV(fs); sideTraits(fs); } return out.join(', '); }
+/* 대타(카페 11-23 지뇽이: 대타가 없다. 그날 무안타 타자에게 대타를 더 내 주면 좋겠다). 7회부터 4점 차 이내, 지금 타자가 그날 2타수 이상 무안타이고
+   벤치에 공격력이 확실히 나은 야수가 있으면 그 타석부터 바꾼다(그 자리 수비를 크게 못 하면 지명타자 자리만). 포수는 바꾸지 않고, 마지막 백업 포수는 쓰지 않는다. 한 경기 두 번까지.
+   감독 작전 성향(small)이 높을수록 더 자주. 난수 없음(경기 상태로만), 모든 구단 같은 규칙, 세계 만들기 중·퓨처스 제외 */
+function phSub(bs,inn,lead){ if(WORLD_BUILD>0||bs.farm||inn<7||lead<-4||lead>3||(bs.phN||0)>=2)return ''; const i=bs.idx%bs.order.length, p=bs.order[i], pos=bs.posOf[p.id]; if(!pos||pos==='C'||(bs.subIn&&bs.subIn[p.id]!=null))return '';
+  const x=bs.box.get(p.id); if(!x||x.ab<2||x.h>0)return ''; const m=mgrOf(bs.tid); const sm=!m||m.interim?50:(mgrAttr(m),m.small??50); const need=Math.max(2,6-(sm-50)/10);
+  const freeC=()=>bs.bench.filter(x=>isC(x)&&healthy(x)&&!bs.order.includes(x)&&!bs.out.includes(x)).length; let best=null;
+  for(const q of bs.bench){ if(q.isP||!healthy(q)||bs.order.includes(q)||bs.out.includes(q)||(isC(q)&&freeC()<=1))continue; if(pos!=='DH'&&defAt(q,pos)<defAt(p,pos)-15)continue; const g=offV(q)-offV(p); if(g>=need&&(!best||g>best.g))best={q,g}; }
+  if(!best)return ''; const q=best.q; (bs.outI=bs.outI||{})[p.id]=i; (bs.subIn=bs.subIn||{})[q.id]=i; bs.order[i]=q; bs.posOf[q.id]=pos; bs.out.push(p); bs.bench.splice(bs.bench.indexOf(q),1); bs.box.set(q.id,bz()); bs.phN=(bs.phN||0)+1;
+  bs.defv=sideDefV(bs); sideTraits(bs); return `${p.name} → ${q.name}(${POSS[pos]||pos})`; }
+/* 비슷한 백업과 나눠 쓰기(카페 11-23 지뇽이: 같은 자리에 비슷한 선수가 있어도 주전만 쓰고, 휴식 지시를 해도 로테이션을 안 돌린다).
+   그 자리에 주전과 3점 안쪽(posScore)인 백업이 있으면 체력과 별개로 가끔 쉬게 한다: 기본 8%, 휴식 중시 감독·단장 휴식 지시(mgrRestEff 70 이상)면 13% 안팎.
+   주 난수와 따로 정해진 난수(그날·선수별 고정), 가을야구·세계 만들기 중 제외, 모든 구단 같은 규칙 */
+function platRest(tid,day,p,pos,bench,rest,re,ps){ if(WORLD_BUILD>0||ps||!p||!pos)return false; const sp=posScore(p,pos); let best=-1e9;
+  for(const q of bench){ if(!q||q.isP||rest.has(q.id)||!healthy(q))continue; if(pos==='C'&&!isC(q))continue; if(pos!=='C'&&isC(q)&&bench.filter(isC).length<=1)continue; const v=posScore(q,pos); if(v>best)best=v; }
+  if(best<sp-3)return false; const ch=clamp(.08+(re-50)/400,.04,.2); return withRng(rngHash('plat1123',tid,day,p.id),R)<ch; }
 /* 유형 이름: 성향 조합으로 한 줄 요약 */
 const MTYPE={combo_d:['수비·작전 야구형','수비가 좋은 선수를 쓰고 번트·도루로 한 점을 짜냅니다. 앞서면 수비를 굳힙니다.'],combo_o:['공격 야구형','수비가 약해도 잘 치는 선수를 씁니다. 번트 없이 장타로 이깁니다.'],
   pen_all:['불펜 총력형','선발을 일찍 내리고 필승조를 연투·멀티이닝으로 쏟아붓습니다. 투수 부상 위험이 큽니다.'],sp_care:['선발 관리형','선발에게 긴 이닝을 맡기고 불펜 연투를 피합니다.'],
