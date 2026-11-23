@@ -226,10 +226,31 @@ function rosterTable(groups,pit,tail){
 /* 표 내보내기(개선 기획 P1-1): 화면에 보이는 열·순서·정렬·필터를 그대로 CSV로 만든다.
    값을 다시 계산하지 않고 그려진 표를 읽으므로 화면과 어긋나지 않는다. 난수·저장 구조와 무관하다 */
 function csvCell(t){ const s=String(t==null?'':t).replace(/\s+/g,' ').trim(); return /[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s; }
-function rosterCsvText(){ try{ const t=document.querySelector('.tw table.rt'); if(!t)return '';
-  const rows=[...t.querySelectorAll('tr')].filter(tr=>!tr.classList.contains('grp')&&!tr.classList.contains('r2tr')&&tr.children.length>1);
-  return rows.map(tr=>{ const pid=+tr.dataset.v, p=pid&&G&&G.players?G.players[pid]:null;
-    return [...tr.children].map((td,i)=>csvCell(i===0&&p?p.name:td.textContent)).join(','); }).join('\r\n'); }catch(e){ return ''; } }
+function rosterCsvText(){ try{
+  /* 화면 표가 아니라 선수 데이터에서 만든다: 1군·2군·육성을 모두 넣고, 잠재력은 별 그림 대신 숫자(0.5 단위)와 등급 말로 적는다 */
+  const seg=UI.seg==='pit'?'pit':'bat', isP=seg==='pit';
+  const ps=Object.values(G.players||{}).filter(p=>p&&p.team===G.user&&!!p.isP===isP);
+  const lv=p=>p.prospect?3:(rosterLv(p)==='1군'?1:2);
+  const cur=p=>{ try{ const v=scoutReport(p).cur; return v==null?0:v; }catch(e){ return 0; } };
+  /* 소속은 화면과 같은 기준(오늘의 선발·불펜·라인업, 2군 배치)으로 정한다. 엔트리 확정 전에는 1군/2군 표시가 비어 보이지 않게 */
+  const D=depth(G.user), ids=L=>new Set((L||[]).map(x=>x&&x.id));
+  const top=ids(Object.values(D.ln||{})), spn=ids(D.sp), pen=ids(D.pen), fut=new Set([...ids(D.futB),...ids(D.futP)]);
+  const rosterLv=p=>{ if(p.prospect)return '육성'; if(top.has(p.id)||spn.has(p.id)||pen.has(p.id))return '1군'; if(fut.has(p.id))return '2군'; return p.e1?'1군':'2군'; };
+  ps.sort((a,b)=>lv(a)-lv(b)||cur(b)-cur(a)||String(a.name).localeCompare(String(b.name),'ko'));
+  const g=(p,k)=>{ try{ const v=rstat(p,k); return v==null?'':v; }catch(e){ return ''; } };
+  const f=(p,k,d)=>{ const v=g(p,k); return typeof v==='number'?v.toFixed(d):v; };
+  const head=isP
+    ? ['이름','등번호','소속','포지션','나이','현재','잠재력','잠재 등급','구위','제구','체력','구속','사기','컨디션','피로','시즌','경기','선발','이닝','ERA','WHIP','탈삼진','세이브','홀드','WAR','연봉','계약','입단','부상','병역']
+    : ['이름','등번호','소속','포지션','나이','현재','잠재력','잠재 등급','컨택','파워','선구','주력','수비','사기','컨디션','피로','시즌','경기','타석','타율','출루율','장타율','OPS','홈런','타점','도루','WAR','연봉','계약','입단','부상','병역'];
+  const line=p=>{ let rp=null; try{ rp=scoutReport(p); }catch(e){}
+    const T=rp&&rp.ofp!=null?potTierP(rp,p):null, st=rp&&rp.ofp!=null?potStarN(potVal(rp)):'';
+    const ab=isP?[dv(p.r.stf),dv(p.r.ctl),dv(p.r.sta),p.velo||dv(p.velo||0)]:[dv(p.r.con),dv(p.r.pow),dv(p.r.eye),dv(p.r.spd),dv(p.r.def)];
+    const base=[p.name,jno(p),rosterLv(p),posLabel(p),p.age,rp?rp.cur??'':'',st,T?T.s:'',...ab,p.mor??'',condOf(p),Math.round((p.fat||0)*10)/10,G.year,g(p,'g')];
+    const stat=isP?[g(p,'gs'),(g(p,'ip')!==''?ipStr(g(p,'ip')):''),f(p,'era',2),f(p,'whip',2),g(p,'so'),g(p,'sv'),g(p,'hld'),f(p,'war',1)]
+                  :[g(p,'pa'),f(p,'avg',3),f(p,'obp',3),f(p,'slg',3),f(p,'ops',3),g(p,'hr'),g(p,'rbi'),g(p,'sb'),f(p,'war',1)];
+    const end=[money(p.sal),tContract(p),originOf(p),p.injOut>0?outTxt(p):(isAway(p)?'군 복무':''),(p.mil&&p.mil.until)?('전역 '+dsh(p.mil.until)):''];
+    return [...base,...stat,...end].map(csvCell).join(','); };
+  return [head.join(','),...ps.map(line)].join('\r\n'); }catch(e){ return ''; } }
 function posDiag(seg){
   const all=G.teams.map(t=>({t:t.id,d:depth(t.id)}));
   const rankOf=f=>{ const vs=all.map(x=>({t:x.t,v:f(x.d)})).sort((a,b)=>b.v-a.v); return vs.findIndex(x=>x.t===G.user)+1; };
