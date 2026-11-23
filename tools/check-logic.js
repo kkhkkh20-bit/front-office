@@ -11355,6 +11355,12 @@ T('[카페 11-24 6선발] 실제순번12경기·휴식·당일등판금지·가�
 T('[카페 11-24 6선발] 부족할때불법콜업없음·10일뒤보충·정원포수보호',()=>{fresh();G.day=G.cal.open+20;G.entryY=G.year;const U=G.user;setEntry(U);const pits=playersOf(U).filter(p=>p.isP),keep=depth(U).sp.slice(0,5),c=pits.find(p=>!keep.includes(p));G.prole={};for(const p of pits){p.injOut=30;p.e1=false;delete p.downDay;}for(const p of keep){p.injOut=0;p.e1=true;}c.injOut=0;c.downDay=G.day-9;
   const blocked=pits.filter(p=>!keep.includes(p)&&p!==c).slice(0,4);ok(blocked.length===4,'준비:후보부족');for(const p of blocked)p.injOut=0;blocked[0].ys=true;blocked[1].hold=true;blocked[2].susp=G.day+3;G.prole[blocked[3].id]={k:'sp2',tid:U,d:G.day};
   const msg=setSpRotationSize(6);ok(msg.includes('5명')&&depth(U).sp.length===5,'부족인원안내/제외실패');ok(!c.e1&&blocked.every(p=>!p.e1),'불법콜업');c.downDay=G.day-10;entryManage(U,false,true);ok(c.e1&&depth(U).sp.length===6,'합법후보보충실패');const ent=playersOf(U).filter(p=>p.e1);ok(ent.length<=entryLimit()&&cN(ent)>=2,'정원/포수보호실패'); });
+T('[구단주 11-24 기록 수신함] 우리 선수 사이클링 히트·통산 1000안타는 수신함 결정(꽃다발·메시지·넘김)으로 오고, 같은 날 같은 선수 기록은 한 통으로 묶이며, 꽃다발은 비용·기분을 바꾸고 난수를 쓰지 않는다',()=>{ fresh(); G.day=G.cal.open+10; const p=playersOf(G.user).find(q=>!q.isP); const m0=p.mor??60, f0=G.spend.fan||0;
+  featAdd('cyc',p,'사이클링 히트 (5타수 4안타)'); const c0=__rngCalls(); featAdd('mile',p,'통산 1000안타'); 
+  const E=(G.evs||[]).filter(e=>e.k==='flower'&&e.data.pid===p.id&&!e.done); ok(E.length===1,'기록 결정이 한 통이 아님: '+E.length); const e=E[0]; ok(e.data.recs.length===2&&e.title.includes('통산 1000안타')&&e.title.includes('사이클링 히트'),'묶인 기록 '+e.title); ok((G.mail||[]).some(m=>m.id===e.mid),'수신함 메일 없음');
+  const o=otherT(), q=playersOf(o).find(x=>!x.isP); const n0=(G.evs||[]).length; featAdd('cyc',q,'사이클링 히트 (4타수 4안타)'); ok((G.evs||[]).length===n0,'다른 구단 기록이 우리 수신함에 옴');
+  const s0=__rngState(), c1=__rngCalls(); evPick(e.id,0); ok(__rngCalls()===c1,'꽃다발 처리가 난수를 씀'); ok(p.mor===Math.min(100,m0+5),'기분 '+m0+' → '+p.mor); ok((G.spend.fan||0)>f0,'비용이 잡히지 않음'); void s0; void c0;
+  ok(!FEAT_MAIL_SKIP.has('mile')&&FEAT_MAIL_SKIP.has('gs'),'자주 나오는 만루 홈런은 수신함에 보내지 않는다'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
