@@ -13,6 +13,16 @@ function mentalRead(p,k){ if(!p||!p.pers)return {t:'알 수 없음',src:'',sd:99
   if(sd>=99)return {t:'알 수 없음',src:'정보원 없음',sd};
   const e=v+hn('mr'+k+(src||'')+halfK(),p.id)*sd; const t=k==='temp'?(e>=15.5?'매우 예민':e>=12?'예민한 편':e>=8.5?'보통':e>=5.5?'무던한 편':'매우 무던'):k==='amb'?(e>=15.5?'매우 강함':e>=12?'강한 편':e>=8.5?'보통':e>=5.5?'약한 편':'거의 없음'):(e>=15.5?'매우 좋음':e>=12?'좋은 편':e>=8.5?'보통':e>=5.5?'아쉬운 편':'나쁨');
   return {t:t+(sd>=4?' 같음':''),src,sd}; }
+/* 스카우트 성향 평(카페 11-23 날두날두맥도날두·구단주: 다른 구단 선수의 프로의식·야망·예민도·부상 빈도를 숫자 대신 스카우트 말로).
+   mentalRead와 같은 정보원·오차(담당 스카우트 실력, 반기마다 바뀌는 고정 난수)를 쓴다. 부상은 체질(p.inj)에 같은 오차를 줄여 얹고, 최근 3년 실제 부상 횟수도 본다. 주 난수 불변 */
+const SC_TR={pro:{'매우 좋음':'훈련장에 가장 먼저 나오는 성실한 선수라는 평','좋은 편':'성실한 편','아쉬운 편':'훈련 태도가 들쭉날쭉하다는 말이 있다','나쁨':'성실하지 않다는 평이 돈다'},
+  amb:{'매우 강함':'더 큰 무대와 대우를 강하게 원한다','강한 편':'욕심이 있는 편','약한 편':'지금 자리에 만족하는 편','거의 없음':'승부욕이 거의 안 보인다'},
+  temp:{'매우 예민':'작은 일에도 크게 흔들린다는 평','예민한 편':'예민한 편','무던한 편':'무던한 편','매우 무던':'어떤 상황에도 흔들리지 않는다'}};
+function scoutTraitRead(p){ if(!p)return null; initPers(p); const r=mentalRead(p,'pro'); if(r.sd>=99)return null;
+  const L=[]; for(const k of ['pro','amb','temp']){ const t=SC_TR[k][mentalRead(p,k).t.replace(' 같음','')]; if(t)L.push({k,t}); }
+  const y0=G.year-2, nI=(p.injHist||[]).filter(h=>(h.y??G.year)>=y0).length, e=(p.inj||0)+hn('mrinj'+r.src+halfK(),p.id)*r.sd/60+Math.max(0,nI-1)*.04;
+  const it=e>=.3?'부상이 잦은 체질이라는 평':e>=.2?'잔부상이 있는 편':e<=.08?'몸이 튼튼하다는 평':''; if(it)L.push({k:'inj',t:it});
+  return {src:r.src,conf:r.sd<=4?'높음':r.sd<=6.5?'보통':'낮음',L,txt:L.length?L.map(x=>x.t).join(' · '):'눈에 띄는 성향은 없다는 평'}; }
 function mentalSum(p){ const r=mentalRead(p,'pro'), t=mentalRead(p,'temp'); if(r.sd>=99)return '성향 정보 없음'; const a=mentalRead(p,'amb'); return `${r.src}: 프로의식 ${r.t} · 야망 ${a.t} · 예민도 ${t.t}`; }
 const moodLabel=m=>m>=80?'매우 좋음':m>=65?'좋음':m>=45?'보통':m>=30?'불만':'매우 불만';
 const moodClass=m=>m>=65?'good':m>=45?'':m>=30?'warn':'bad';
