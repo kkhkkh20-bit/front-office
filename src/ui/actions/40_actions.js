@@ -192,7 +192,10 @@ homeTasks(){UI.homePanel='work';UI.homePage=0;UI.homeFocus={view:'work',index:0}
   calOpen(){ const s=calKeepSel(); UI.calSel=s; UI.calYM=s!=null?(o=>({y:o.y,m:o.m}))(dobj(s)):null; closeSheets(); A.tab('cal'); workspaceReveal(s!=null?'.cal-detail':'.cal-grid'); }, /* 오른쪽 위 달력·F10도 왼쪽 일정 탭처럼 고른 날(또는 '이 날까지 진행' 목표일)을 지킨다. 지났거나 없으면 오늘(국사왕 11-18) */
   calMon(v){ const [y,m]=v.split(':').map(Number); UI.calYM={y,m}; UI.calSel=null; render(); },
   calWk(v){ UI.calSel=(UI.calSel??G.day)+(+v); const o=dobj(UI.calSel); UI.calYM={y:o.y,m:o.m}; render(); }, calAll(){ UI.calAll=!UI.calAll; render(); },
-  calDay(v){ UI.calSel=+v; render(); workspaceReveal('.cal-detail'); },
+  calDay(v){ UI.calNoteEdit=null; UI.calSel=+v; render(); workspaceReveal('.cal-detail'); },
+  calNoteEdit(v){ if(UI.advRun)return; UI.calNoteEdit=+v||null; render();workspaceReveal('.cal-notes'); },
+  calNoteSave(v){ if(UI.advRun){toast('진행을 멈춘 뒤 메모를 수정하세요.');return;} const text=document.getElementById('cal-note-text')?.value||'',repeat=document.getElementById('cal-note-repeat')?.value==='yearly',id=calNotesAt(+v).some(n=>n.id===UI.calNoteEdit)?UI.calNoteEdit:0,msg=calNoteSet(id,+v,text,repeat);if(msg){toast(msg);return;}UI.calNoteEdit=null;save();toast('메모를 저장했습니다.');render();workspaceReveal('.cal-notes'); },
+  calNoteDelete(v){ if(UI.advRun)return;const msg=calNoteDelete(+v);if(msg){toast(msg);return;}UI.calNoteEdit=null;save();toast('메모를 삭제했습니다.');render();workspaceReveal('.cal-notes'); },
   calJump(v){ const o=dobj(+v); closeSheets(); UI.tab='cal'; UI.calYM={y:o.y,m:o.m}; UI.calSel=+v; render(); workspaceReveal('.cal-detail'); },
   /* 이 날까지 진행: FM의 '~까지 진행'처럼 하루씩 넘기다가 중요한 소식·결정이 생기면 멈춘다 */
   advTo(v){if(UI.advRun){A.advStop();return;}const T=+v;if(!(T>G.day))return;UI.calTgt=T;if(G.res&&!G.live)G.res=null;const d0=G.day,rk0=userRank();return advRunStart(advToSteps(T),(paused)=>{if(G.matchAwait&&!paused){A.awaitGo();return;}if(paused)G.matchAwait=null;const stp=!G.live&&G.stops.length>0;if(stp){closeSheets();stopsOpen();}if(!G.live&&!stp&&wkGames(d0+1,G.day).length){G.res=null;closeSheets();UI.wkres={from:d0+1,to:G.day,rk0};}save();render();if(!paused&&G.day<T){const b=blocker();toast(G.day-d0>=200?`한 번에 200일까지 진행합니다. ${dmd(G.day)}에 멈췄습니다.`:b?`${dmd(G.day)}에 멈췄습니다. ${b}`:`${dmd(G.day)}에 멈췄습니다. 확인할 소식이 있습니다.`);}});},
