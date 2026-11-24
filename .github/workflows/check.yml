@@ -11,10 +11,18 @@ concurrency:
 
 jobs:
   scope:
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
       mode: ${{ steps.route.outputs.mode }}
+      reused_tree: ${{ steps.route.outputs.reused_tree }}
+      reused_commit: ${{ steps.route.outputs.reused_commit }}
+      reused_run_id: ${{ steps.route.outputs.reused_run_id }}
+      reused_run_attempt: ${{ steps.route.outputs.reused_run_attempt }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -24,12 +32,13 @@ jobs:
           node-version: 20
       - run: npm ci --no-audit --no-fund
         working-directory: tools
-      - run: node --test tools/test/ui-ci-scope.test.cjs
-      - name: Choose full CI unless the narrow UI release is proven
+      - run: node --test tools/test/ui-ci-scope.test.cjs tools/test/main-ci-reuse.test.cjs
+      - name: Choose full CI unless UI or main-merge reuse is proven
         id: route
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.sha }}
+          CI_READ_TOKEN: ${{ github.token }}
         run: node tools/check-ui-ci-scope.cjs
   rules:
     needs: scope
@@ -60,6 +69,7 @@ jobs:
           node tools/check-logic.js
   browser-and-sim:
     needs: scope
+    if: needs.scope.outputs.mode != 'reused'
     strategy:
       fail-fast: false
       matrix:
@@ -108,4 +118,8 @@ jobs:
           SCOPE_MODE: ${{ needs.scope.outputs.mode }}
           RULES_RESULT: ${{ needs.rules.result }}
           BROWSER_RESULT: ${{ needs.browser-and-sim.result }}
+          REUSED_TREE: ${{ needs.scope.outputs.reused_tree }}
+          REUSED_COMMIT: ${{ needs.scope.outputs.reused_commit }}
+          REUSED_RUN_ID: ${{ needs.scope.outputs.reused_run_id }}
+          REUSED_RUN_ATTEMPT: ${{ needs.scope.outputs.reused_run_attempt }}
         run: node tools/check-ui-ci-scope.cjs --final
