@@ -1,0 +1,42 @@
+name: 구단 기본 역사·가상 레전드
+on:
+  pull_request:
+    paths:
+      - 'src/engine/media/22*club*'
+      - 'src/ui/career/76_club_lore.js'
+      - 'src/ui/shell/01_layout.js'
+      - 'src/ui/actions/40_actions.js'
+      - 'src/ui/finance/35_club.js'
+      - 'src/ui/career/27_history.js'
+      - 'src/css/career/76_club_lore.css'
+      - 'src/modules.json'
+      - 'tools/check-club-lore-1124.cjs'
+      - '.github/workflows/club-lore-1124.yml'
+permissions:
+  contents: read
+concurrency:
+  group: club-lore-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  history:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci --no-audit --no-fund
+        working-directory: tools
+      - run: npx playwright install --with-deps chromium
+        working-directory: tools
+      - run: bash build.sh
+      - name: 기존·창단 구단·역사 인물·저장·실제 화면 검증
+        env:
+          CLUB_LORE_OUT: artifacts/club-lore-1124
+        run: node tools/check-club-lore-1124.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: club-lore-1124-screens
+          path: artifacts/club-lore-1124
