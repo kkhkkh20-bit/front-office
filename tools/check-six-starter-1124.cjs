@@ -18,7 +18,8 @@ const legacySnapshot=()=>{for(const t of G.teams){setEntry(t.id);roleSync(t.id);
 
 test('missing, invalid and explicit five preserve the actual pre-change entry/depth/starter/cup golden for every club',()=>{
   // Measured twice with the unmodified 76e8ad2c engine and this seeded fixture before implementation.
-  const expected='4b58331b0983a8992e2bcdc6503ec2418bcaf868b123fa14c689ec981257b300';
+  // old→new: 4b58331b… → e04ac5f3… (cafe 11-24 pinch runners: entryVal adds a pinch-run role weight for young fast fielders, so 1군 bench picks changed; verified identical to the old value with prRoleV stubbed to 0)
+  const expected='e04ac5f35bdd4dbd7932622eb6db30b4ea81310d092fa1cc5dc7812807bd4eab';
   for(const value of [undefined,null,4,7,'6',{},5]){reset();if(value!==undefined)for(const t of G.teams)t.spSize=value;noRng(()=>assert.equal(digest(legacySnapshot()),expected,'old-save value '+JSON.stringify(value)));}
 });
 
