@@ -1,4 +1,4 @@
-/* KBO 뉴스·해외 뉴스 (owner 11-24 living world): league feed with filters and links, overseas feed, layout at 1366 and 390.
+/* 리그 뉴스·해외 뉴스 (owner 11-24 living world): league feed with filters and links, overseas feed, layout at 1366 and 390.
    Builds in memory; never writes index.html or dist. KBO_NEWS_OUT=<dir> saves screenshots. */
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
@@ -37,11 +37,11 @@ async function checkBrowser(html){
         kbnAdd('pl',`${p.name}(${tshort(t.id)}), 20경기 연속 안타`,{tid:t.id,ref:p.id,b:'방망이가 뜨겁습니다. 아주 긴 본문이 들어와도 두 줄에서 잘려야 합니다. '.repeat(3)});
         kbnAdd('inc',`${ASSOC.s} 상벌위, ${q.name}(${tshort(t.id)})에 3경기 출장정지`,{tid:t.id,ref:q.id,b:'벤치 클리어링 징계'});
         kbnAdd('inj',`${p.name}(${tshort(t.id)}), 햄스트링으로 전열 이탈`,{tid:t.id,ref:p.id});
-        kbnWAdd('lg','MLB 5월 순위: 점검 구단 승률 1위(20승 10패)');
+        kbnWAdd('lg','미국 프로야구 5월 순위: 점검 구단 승률 1위(20승 10패)');
         G.ovsFeed=[{y:G.year,d:G.day,id:p.id,t:'점검 해외파, 시즌 10호 홈런',p:5}];
         A.go('league:wire'); return {tid:t.id,pid:p.id}; });
       await page.locator('.kbn-it').first().waitFor();
-      let txt=await page.locator('main').innerText(); assert.match(txt,/KBO 뉴스/); assert.match(txt,/20경기 연속 안타/);
+      let txt=await page.locator('main').innerText(); assert.match(txt,/리그 뉴스/); assert.match(txt,/20경기 연속 안타/);
       await layout(page,width,'all'); await shot(page,'kbo-news-'+width);
       /* category filter: 사건·징계 */
       await tap(page,'.kbn-chips [data-a="wk"][data-v="inc"]');
@@ -58,7 +58,7 @@ async function checkBrowser(html){
       const br=page.locator(`.kbn-it [data-a="lteamGo"][data-v="${ai.tid}"]`).first(); assert.ok(await br.count(),'club link badge');
       /* overseas feed */
       await page.evaluate(()=>A.go('league:world')); await page.locator('.kbn-it').first().waitFor();
-      txt=await page.locator('main').innerText(); assert.match(txt,/해외 뉴스/); assert.match(txt,/점검 해외파/); assert.match(txt,/MLB 5월 순위/);
+      txt=await page.locator('main').innerText(); assert.match(txt,/해외 뉴스/); assert.match(txt,/점검 해외파/); assert.match(txt,/미국 프로야구 5월 순위/) /* old→new: MLB→미국 프로야구 (owner 11-24 fictional league names) */;
       const first=await page.locator('.kbn-it').first().innerText(); assert.match(first,/점검 해외파/,'KBO alumni first');
       await tap(page,'[data-a="kwc"][data-v="lg"]'); txt=await page.locator('main').innerText(); assert.doesNotMatch(txt,/점검 해외파/);
       await layout(page,width,'world'); await shot(page,'world-news-'+width);

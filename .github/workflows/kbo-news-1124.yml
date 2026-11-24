@@ -1,4 +1,4 @@
-name: KBO 뉴스·해외 뉴스
+name: 리그 뉴스·해외 뉴스
 on:
   pull_request:
     paths:
@@ -31,7 +31,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
         working-directory: tools
       - run: bash build.sh
-      - name: KBO 뉴스 피드·필터·링크·해외 뉴스·1366/390 화면
+      - name: 리그 뉴스 피드·필터·링크·해외 뉴스·1366/390 화면
         env:
           KBO_NEWS_OUT: artifacts/kbo-news-1124
         run: node tools/check-kbo-news-1124.cjs

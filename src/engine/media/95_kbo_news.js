@@ -1,4 +1,4 @@
-/* ===== KBO 뉴스·해외 뉴스: 살아 있는 리그 (구단주 11-24) =====
+/* ===== 리그 뉴스·해외 뉴스: 살아 있는 리그 (구단주 11-24) =====
  Owner: "other clubs' player news must appear just like ours; learn the world through KBO news and overseas news; every person acts".
  - One league feed (kbnFeed) = this module's own items (G.kbn.n) + existing league one-liners (G.wire) + every article (G.news, user club and others).
  - Generators below run for EVERY club with the same rule (user club included). User-club items stay in the league feed only;
@@ -11,7 +11,7 @@
    Old saves: created lazily, no migration, no randomness. */
 const KBN={keep:260,wKeep:60,days:400,hs:[15,20,25,30,35,40],cold:28};
 const KBN_CATS=[['all','전체'],['team','구단별'],['pl','선수'],['rec','기록'],['mv','이적'],['inj','부상'],['inc','사건·징계']];
-const KBN_WCATS=[['all','전체'],['kr','KBO 출신'],['lg','해외 리그'],['mv','이적·포스팅']];
+const KBN_WCATS=[['all','전체'],['kr','국내 리그 출신'],['lg','해외 리그'],['mv','이적·포스팅']];
 function kbnOff(){ return typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD>0; }
 function kbnH(...a){ return rngHash('kbn',...a)/4294967296; }
 function kbnPick(L,...a){ return L[Math.floor(kbnH(...a)*L.length)%L.length]; }
@@ -61,7 +61,7 @@ function kbnBench(day,h,a,g,ev){ if(kbnOff())return null; const P=kbnBenchPlan(d
   if(lv===2){ hot.susp=base+gDays(n)+1; hot.mor=clamp((hot.mor??60)-8,0,100); cool.mor=clamp((cool.mor??60)-3,0,100); }
   else hot.mor=clamp((hot.mor??60)-3,0,100);
   const f1=lv===2?KBN_BC.fine2:KBN_BC.fine1, club=lv===2?KBN_BC.club:0;
-  if(club)try{ ledger(hot.team,'etc',club,{ho:'KBO 제재금'}); }catch(e){}
+  if(club)try{ ledger(hot.team,'etc',club,{ho:'KPBA 제재금'}); }catch(e){}
   let own=0; try{ if(fineTier(hot.team,'late'))own=fineCase(hot.team,hot,'late','벤치 클리어링',fineFor(hot.team,'late',0),false); }catch(e){}
   const pen=lv===2?`출장정지 ${n}경기와 제재금 ${fineWon(f1)}`:`제재금 ${fineWon(f1)}`;
   try{ story(hot,`${G.year} 벤치 클리어링 · ${A} ${pen}`,'inj'); }catch(e){}
@@ -89,7 +89,7 @@ function kbnDaily(day){ if(kbnOff()||!G.teams)return; const K=kbnStore(), S=K.s,
   if(o.d===1)try{ kbnWorldMonth(o); }catch(e){} }
 
 /* ---------- overseas leagues: leaders monthly, champions when the season closes ---------- */
-const KBN_LG={MLB:'MLB',NPB:'NPB',CPBL:'CPBL',LMB:'멕시칸리그'};
+const KBN_LG={MLB:'미국 프로야구',NPB:'일본 프로야구',CPBL:'대만 프로야구',LMB:'멕시코 리그'}; /* display names (fictional-league wording, owner 11-24); keys stay ovl league ids */
 function kbnWorldMonth(o){ if(typeof ovlTable!=='function'||!G.ovl)return; const K=kbnStore();
   for(const lg in KBN_LG){ const T=ovlTable(lg,G.year); if(!T)continue; const C=OVL_C[lg], nm=i=>C[i]?`${C[i][0]} ${C[i][1]}`:'';
     if(T.live&&o.m>=5&&o.m<=9){ const best=T.div.flatMap(D=>D.L).sort((x,y)=>(y.w-y.l)-(x.w-x.l))[0]; if(best&&best.w+best.l>=20)kbnWAdd('lg',`${KBN_LG[lg]} ${o.m}월 순위: ${nm(best.i)} 승률 1위(${best.w}승 ${best.l}패)`); }

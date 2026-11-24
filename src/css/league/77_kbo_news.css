@@ -1,4 +1,4 @@
-/* KBO 뉴스·해외 뉴스(16f_kbo_news.js): one row = club badge (club page) + title/body (player page) + category·date */
+/* 리그 뉴스·해외 뉴스(16f_kbo_news.js): one row = club badge (club page) + title/body (player page) + category·date */
 .kbn-chips{flex-wrap:wrap;gap:4px}
 .kbn-tms{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 6px}
 .kbn-tm{display:inline-flex;align-items:center;gap:4px;padding:3px 8px 3px 4px;border:1px solid var(--line);border-radius:999px;background:var(--panel);font-size:12px;cursor:pointer;min-width:0}

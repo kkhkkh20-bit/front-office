@@ -11571,12 +11571,12 @@ T('[구단주 11-24 AI 모기업 지원] 다른 구단 현금이 마이너스가
   t.bail={y:G.year,amt:999999}; t.cash=-500; aiOwnerBail(t,false); ok(t.cash===0,'보충 상한에 걸려도 적자는 메워야 함: '+t.cash); t.cash=0; ok(aiOwnerBail(t,true)===0,'상한을 넘어 보충'); t.bail={y:G.year,amt:0,debt:0}; t.cash=-20000; aiOwnerBail(t,false); ok(t.cash<0&&t.cash>=-20000+Math.round(6000*ecoIdx(sponSeason()))-1,'큰 빚은 연 상한까지만 메우고 나머지는 결산 부채 정리로: '+t.cash);
   const ind=G.teams.find(x=>x.id!==G.user&&x.indie); if(ind){ const c=ind.cash; ok(aiOwnerBail(ind,true)===0&&ind.cash===c,'독립구단이 모기업 지원을 받음'); }
   ok(__rngCalls()===r0,'모기업 지원이 본 난수를 씀'); ok(aiOwnerBail(team(G.user),true)===0,'우리 구단이 자동 지원을 받음'); });
-T('[구단주 11-24 KBO 뉴스] AI 구단 경기(연승·한 경기 3홈런·연속 안타)가 리그 뉴스로 나오고 우리 소식함·기사·여론은 그대로, 본 난수 없음 [AI 동등]',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+3);
+T('[구단주 11-24 리그 뉴스] AI 구단 경기(연승·한 경기 3홈런·연속 안타)가 리그 뉴스로 나오고 우리 소식함·기사·여론은 그대로, 본 난수 없음 [AI 동등]',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+3);
   const [h,a]=G.teams.filter(t=>t.id!==G.user).slice(0,2).map(t=>t.id), bh=depth(h).start[0], ba=depth(a).start[0], day=G.day; G.kbn=null;
   const game=(hs,as,hb,ab)=>({score:{h:hs,a:as},S:{h:{tid:h,box:new Map([[bh.id,hb]])},a:{tid:a,box:new Map([[ba.id,ab]])}},pbp:[]});
   const m0=G.mail.length, n0=(G.news||[]).length, pr0=JSON.stringify(G.pr), r0=__rngCalls();
   for(let i=0;i<5;i++)kbnGame(day,h,a,game(5,1,{ab:4,h:i===4?3:1,hr:i===4?3:0},{ab:4,h:0}));
-  ok(__rngCalls()===r0,'KBO 뉴스가 본 난수를 씀'); const N=G.kbn.n;
+  ok(__rngCalls()===r0,'리그 뉴스가 본 난수를 씀'); const N=G.kbn.n;
   ok(N.some(x=>x.c==='game'&&x.tid===h&&x.t.includes('5연승')),'AI 5연승 기사 없음: '+N.map(x=>x.t).join(' | ')); ok(N.some(x=>x.t.includes('5연패')&&x.tid===a),'AI 5연패 기사 없음');
   ok(N.some(x=>x.c==='rec'&&x.ref===bh.id&&x.t.includes('3홈런')),'AI 3홈런 기록 기사 없음'); ok(G.kbn.s.hs[bh.id]===5&&!G.kbn.s.hs[ba.id],'연속 안타 세기 오류');
   ok(G.mail.length===m0&&(G.news||[]).length===n0&&JSON.stringify(G.pr)===pr0,'AI 경기 소식이 우리 소식함·기사·여론을 건드림');
@@ -11585,8 +11585,8 @@ T('[구단주 11-24 KBO 뉴스] AI 구단 경기(연승·한 경기 3홈런·연
   const u=depth(G.user).start[0], o=h; G.kbn=null; const ug=(hb)=>({score:{h:3,a:2},S:{h:{tid:G.user,box:new Map([[u.id,hb]])},a:{tid:o,box:new Map()}},pbp:[]});
   for(let i=0;i<15;i++)kbnGame(day,G.user,o,ug({ab:4,h:1,hr:i===14?3:0})); ok(G.kbn.n.some(x=>x.ref===u.id&&x.t.includes('15경기 연속 안타')),'우리 선수 연속 안타가 리그 뉴스에 없음');
   ok(!G.kbn.n.some(x=>x.ref===u.id&&x.t.includes('3홈런')),'우리 3홈런이 중복 기사로 나옴(milestones가 이미 씀)'); ok(!G.kbn.n.some(x=>x.tid===G.user&&/연승|연패/.test(x.t)),'우리 연승 기사가 중복(prAfterGame이 이미 씀)'); });
-T('[구단주 11-24 KBO 뉴스] 피드 분류·구단별 필터, 부상·복귀와 트레이드설→실제 이적, 감독 거취 논란(경질 기준과 같은 선)',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+45); G.kbn=null; for(const x of Object.values(G.players))if(x.aiListed)x.aiListed=false;
-  const t=G.teams.find(x=>x.id!==G.user), p=depth(t.id).start[0]; p.injOut=25; p.injK=Object.keys(INJ)[0]; kbnDaily(G.day);
+T('[구단주 11-24 리그 뉴스] 피드 분류·구단별 필터, 부상·복귀와 트레이드설→실제 이적, 감독 거취 논란(경질 기준과 같은 선)',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+45); G.kbn=null; for(const x of Object.values(G.players))if(x.aiListed)x.aiListed=false;
+  const t=G.teams.find(x=>x.id!==G.user), p=depth(t.id).start.slice().sort((a,b)=>ovr(b)-ovr(a))[0]; /* best regular: the feed only reports ovr 60+ or 1군 ovr 50+ (start[0] can be weaker in some worlds) */ p.injOut=25; p.injK=Object.keys(INJ)[0]; kbnDaily(G.day);
   ok(G.kbn.n.some(x=>x.c==='inj'&&x.ref===p.id),'AI 주전 부상 기사 없음'); p.injOut=0; G.day++; kbnDaily(G.day); ok(G.kbn.n.some(x=>x.c==='inj'&&x.ref===p.id&&x.t.includes('복귀')),'복귀 기사 없음');
   wire('징계',tshort(t.id)+' 점검 징계 소식',{tid:t.id}); news('구단',tshort(G.user)+' 점검 우리 기사','본문',0);
   const inc=kbnFeed({c:'inc'}); ok(inc.length&&inc.every(x=>x.c==='inc')&&inc.some(x=>x.t.includes('점검 징계')),'사건·징계 필터 오류'); ok(kbnFeed({c:'inj'}).every(x=>x.c==='inj'),'부상 필터 오류');
@@ -11613,8 +11613,8 @@ T('[구단주 11-24 벤치 클리어링 징계] 협회 징계 출장정지는 AI
   let ud=null, UP=null; for(let i=0;i<400;i++){ const x=kbnBenchPlan(G.day+i,G.user,a,ug,ev); if(x&&x.lv===2){ ud=G.day+i; UP=x; break; } } ok(UP&&UP.hot===ub,'준비 실패: 우리 중징계 날 없음');
   const ai2={...ug}; ok(kbnBenchPlan(ud,G.user,a,ug,ev).lv===withRng(rngHash('kbn','bc',ud,G.user,a,0),()=>{ const u=R(), pf=clamp(.12+(19-10)*.03,.06,.4), pe=clamp(.3+(19-10)*.02,.15,.55); return u<pf?2:u<pf+pe?1:0; }),'우리 구단 징계 확률이 다른 규칙');
   G.day=ud; const um=G.mail.length; kbnBench(ud,G.user,a,ug,ev); ok(ub.susp>ud+UP.n-1,'우리 선수 출장정지 없음'); ok(G.mail.length===um+1&&/벤치 클리어링/.test(G.mail[0].subj||G.mail[G.mail.length-1].subj||''),'우리 선수 사건이 소식함에 없음');
-  /* WORLD_BUILD: off */ const W0=WORLD_BUILD; WORLD_BUILD=1; const s0=pit.susp; ok(kbnBench(d+50,h,a,g,ev)===null&&pit.susp===s0&&kbnAdd('pl','세계 생성 중 기사')===null,'세계 생성 중 KBO 뉴스·징계가 켜짐'); WORLD_BUILD=W0; });
-T('[구단주 11-24 KBO 뉴스] 옛 저장(G.kbn 없음)도 피드·하루 진행이 그대로 되고, 보관은 260건·400일로 잘린다. 해외 뉴스는 KBO 출신 먼저',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+5);
+  /* WORLD_BUILD: off */ const W0=WORLD_BUILD; WORLD_BUILD=1; const s0=pit.susp; ok(kbnBench(d+50,h,a,g,ev)===null&&pit.susp===s0&&kbnAdd('pl','세계 생성 중 기사')===null,'세계 생성 중 리그 뉴스·징계가 켜짐'); WORLD_BUILD=W0; });
+T('[구단주 11-24 리그 뉴스] 옛 저장(G.kbn 없음)도 피드·하루 진행이 그대로 되고, 보관은 260건·400일로 잘린다. 해외 뉴스는 KBO 출신 먼저',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+5);
   delete G.kbn; const r0=__rngCalls(); ok(Array.isArray(kbnFeed())&&Array.isArray(kbnWorld()),'옛 저장에서 피드 오류'); kbnDaily(G.day); ok(G.kbn&&G.kbn.v===1&&__rngCalls()===r0,'옛 저장 초기화가 난수를 쓰거나 실패');
   const j=JSON.stringify(G.kbn); ok(JSON.stringify(JSON.parse(j))===j,'저장 왕복 오류');
   for(let i=0;i<400;i++)kbnAdd('game','보관 점검 '+i); ok(G.kbn.n.length<=KBN.keep,'보관 한도 초과 '+G.kbn.n.length); G.kbn.n.push({i:-1,d:G.day-500,c:'game',t:'아주 옛 소식'}); kbnAdd('game','하나 더'); ok(!G.kbn.n.some(x=>x.t==='아주 옛 소식'),'400일 지난 소식이 남음');

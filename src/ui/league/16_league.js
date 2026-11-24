@@ -253,7 +253,7 @@ function scoreView(){
 }
 
 /* ---------- 리그: 뉴스 ---------- */
-/* KBO 뉴스(리그 소식)·해외 뉴스: 16f_kbo_news.js (wireView·wireFm·worldNewsView) */
+/* 리그 뉴스(리그 소식)·해외 뉴스: 16f_kbo_news.js (wireView·wireFm·worldNewsView) */
 /* 우리 구단 기사(구단 > 팬·언론) */
 function ourNewsView(){ G.newsSeen=Math.max(newsSeen(),...(G.news||[]).map(n=>n.id||0));
   const own=(G.news||[]).filter(n=>!n.oth); /* 다른 구단 기사는 빼고 우리 구단 기사만(플레이테스트 4 #18) */ const kinds=[...new Set(own.map(n=>n.k).filter(Boolean))]; const ns=own.filter(n=>!UI.nk||n.k===UI.nk);

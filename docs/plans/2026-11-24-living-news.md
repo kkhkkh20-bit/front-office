@@ -1,4 +1,4 @@
-# Living news: KBO 뉴스 · 해외 뉴스 · people act (owner 11-24)
+# Living news: 리그 뉴스 · 해외 뉴스 · people act (owner 11-24)
 
 Owner asks: other clubs' player news must appear like ours; users learn the world through KBO news and overseas news; every person exists and acts. Addition: AI players get into incidents (bench clears, ejections, off-field trouble) with real discipline, and the league office (KPBA, `ASSOC`) acts as a variable actor.
 
@@ -57,4 +57,4 @@ Determinism / save
 - League office (structural, announce one season ahead via feed, never mid-season): schedule format changes, roster size, salary-cap tier changes, foreign-player slot changes, replay/ABS review rules, investigations with retroactive record rulings. Each needs save compatibility and KBO rule tests first.
 - Umpire controversies: ABS is on, so ball/strike disputes are not grounded; check-swing/obstruction calls need engine data.
 - Overseas: per-league award races, KBO alumni milestones (career HR), posting window news per club.
-- UI: home card "KBO 뉴스 헤드라인", unread badge, per-player news tab in player sheet, filter by date.
+- UI: home card "리그 뉴스 헤드라인", unread badge, per-player news tab in player sheet, filter by date.
