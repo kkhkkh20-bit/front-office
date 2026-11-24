@@ -47,7 +47,7 @@ for(let id=0;id<200;id++){
 for(const [key,c] of Object.entries(contacts))images.push({name:'contact-'+key+'.png',data:c.toDataURL('image/png').split(',')[1]});
 return {sourceSHA,checked,changedSourcePixels:changed,skinChanged:skin,backgroundChanged:background,darkNeutralHairChanged:hair,realSamples:rows,sourceSheets:Object.keys(FACE21.h).length,newPortraitAssets:0,failures,images};`;
 (async()=>{let browser;try{
- browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||'/usr/bin/chromium',args:['--disable-dev-shm-usage','--no-sandbox','--disable-gpu','--disk-cache-size=0']});
+ browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||(fs.existsSync('/usr/bin/chromium')?'/usr/bin/chromium':chromium.executablePath()),args:['--disable-dev-shm-usage','--no-sandbox','--disable-gpu','--disk-cache-size=0']});
  const page=await browser.newPage();const result=await page.evaluate(async({FACE21,BADGE,sheets,config,sourceSHA,code,proof})=>{
   const decode=src=>new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(im,0,0);resolve(g);};im.onerror=()=>reject(Error('Required source image failed to decode'));im.src=src;});
   const sources={A:await decode(sheets.A),B:await decode(sheets.B)},marks={};for(const [key,K] of Object.entries(FACE21.photo.kits)){const g=await decode(BADGE[K.tid].l);if(g.canvas.width!==128||g.canvas.height!==128)throw Error('Unexpected canonical badge dimensions');marks[key]=g.getImageData(0,0,128,128).data;}

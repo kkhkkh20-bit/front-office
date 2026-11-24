@@ -22,7 +22,7 @@ function showRoster(){closeSheets();const p=G.players[photo21Ids[0]];UI.rosterTe
 function snapshot(){const p=G.players[photo21Ids[0]],u=faceSVG(p),a=F6B.get(u),im=document.querySelector('#sheet .pf-fm-face>img.av');return {id:p.id,team:p.team,fam:G.fam[p.id],adr:a,smallReady:u!==F6WAIT&&u?.startsWith('data:image/'),bigReady:!!(u&&faceBust(u)!==F6WAIT&&faceBust(u)!==u),image:im&&{complete:im.complete,w:im.naturalWidth,h:im.naturalHeight},overflow:document.documentElement.scrollWidth-innerWidth};}
 const check=(name,value)=>{assert.ok(value,name);checks.push(name);};
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;const report={sourceSHA,widths:{}};try{
- browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||'/usr/bin/chromium',args:['--disable-dev-shm-usage','--no-sandbox','--disable-gpu','--disk-cache-size=0','--media-cache-size=0']});
+ browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||(fs.existsSync('/usr/bin/chromium')?'/usr/bin/chromium':chromium.executablePath()),args:['--disable-dev-shm-usage','--no-sandbox','--disable-gpu','--disk-cache-size=0','--media-cache-size=0']});
  for(const width of [1366,390,320]){
   const context=await browser.newContext({viewport:{width,height:width===1366?768:844}}),p=await context.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.route('https://**/*',r=>r.abort());
   await p.goto('http://127.0.0.1:'+server.address().port+'/');await p.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length&&typeof buildWorld==='function');
