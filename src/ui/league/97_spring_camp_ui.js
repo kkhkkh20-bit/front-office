@@ -11,12 +11,13 @@ function sprcStatTable(st,isP){ const rows=lightRows(st,G.user).filter(x=>!!x.p.
   return legacy+`<div class="tw"><table class="mst"><thead><tr>${isP?'<th>투수</th><th>경기</th><th>이닝</th><th>ERA</th><th>삼진</th><th>볼넷</th>':'<th>타자</th><th>타석</th><th>타율</th><th>홈런</th><th>OPS</th>'}</tr></thead><tbody>${rows.map(({p,a})=>isP?`<tr><td><button class="lnk" data-a="player" data-v="${p.id}">${esc(p.name)}</button></td><td>${a[0]}</td><td>${ip(a[1])}</td><td>${exhEra(a).toFixed(2)}</td><td>${a[5]}</td><td>${a[4]}</td></tr>`:`<tr><td><button class="lnk" data-a="player" data-v="${p.id}">${esc(p.name)}</button></td><td>${a[1]}</td><td>${exhF3(exhAvg(a))}</td><td>${a[4]}</td><td>${exhF3(exhOps(a))}</td></tr>`).join('')}</tbody></table></div>`; }
 function sprcView(){ if(G.unemp)return csec('스프링캠프','<p class="small muted">구단을 맡고 있지 않습니다.</p>'); const c=sprcCal(); const pre=G.day<c.camp, inCamp=G.day>=c.camp&&G.day<c.campEnd; const out=[];
   const m=G.mgr[G.user]; const P=(pre&&!sprcOpen())?null:sprcPlan(G.user);
-  if(pre&&!sprcOpen())out.push(csec('스프링캠프 계획','<p class="small">캠프 장소 예약은 시즌 결산이 끝난 뒤(11월)부터 1월 24일까지 합니다. 좋은 곳은 다른 구단이 11~12월에 먼저 채웁니다.</p>'));
+  const who='<details class="sprc-attendance-help"><summary class="small keep">참가 명단·유망주 육성 안내</summary><p class="small keep">스프링캠프 훈련은 참가 가능한 1·2군 선수 전체가 대상이며, 별도 명단을 고르는 방식은 아닙니다. 부상·병역·해외 체류·합류 전 등 참가할 수 없는 상태는 제외됩니다. 1차·2차는 캠프 차수로, 1군·2군 구분이 아닙니다.</p><p class="small keep">연습경기 출전은 감독이 정하며 캠프 훈련 참가와 별개입니다. 유망주는 개인 훈련과 담당 2군 코치진, 같은 포지션의 경쟁 상황을 함께 살펴보세요. 잠재력 평가는 성장 보장이 아니며 선수별 성장 속도도 다릅니다.</p></details>';
+  if(pre&&!sprcOpen())out.push(csec('스프링캠프 계획','<p class="small">캠프 장소 예약은 시즌 결산이 끝난 뒤(11월)부터 1월 24일까지 합니다. 좋은 곳은 다른 구단이 11~12월에 먼저 채웁니다.</p>'+who));
   if(pre&&P){ const pref=sprcMgrPref(m), cap=sprcPgCap(P); const S=G.scp; const mates={}; for(const t of G.teams){ if(t.id===G.user)continue; const Q=S.t[t.id]; if(Q&&Q.s2)(mates[Q.s2]=mates[Q.s2]||[]).push(tshort(t.id)); }
     const left=c.camp-1-G.day; const d1=SPRC1[P.s1], d2=SPRC2[P.s2];
     out.push(csec('스프링캠프 계획',`${typeof UI.sprcMsg==='string'?`<div class="note bad">${esc(UI.sprcMsg)}</div>`:''}
       <p class="small">${dmd(c.camp)} 출국 · 1차 ${dmd(c.camp)}~2월 19일 · 2차 2월 20일~${dmd(c.campEnd)} 귀국. 비용은 기본 운영비(대만·국내 기준)보다 더 드는 돈입니다. 예약 성사와 값은 단장 명성(현지 네트워크)과 지난해에도 쓴 곳인지에 달렸습니다.</p>
-      <div class="eyebrow">1차 캠프 · 몸 만들기와 기술 훈련</div>${sprcSiteBtns(1)}${d1?`<p class="small muted">${esc(d1.l)}: ${esc(d1.d)}</p>`:''}
+      ${who}<div class="eyebrow">1차 캠프 · 몸 만들기와 기술 훈련</div>${sprcSiteBtns(1)}${d1?`<p class="small muted">${esc(d1.l)}: ${esc(d1.d)}</p>`:''}
       <div class="eyebrow">2차 캠프 · 실전과 연습경기</div>${sprcSiteBtns(2)}${d2?`<p class="small muted">${esc(d2.l)}: ${esc(d2.d)}${mates[P.s2]?` 같은 곳: ${esc(mates[P.s2].join(', '))}.`:''}</p>`:''}
       <div class="eyebrow">훈련 강도 · 감독과 함께</div><div class="talk">${SPRC_INTK.map(k=>`<button class="btn small ${P.int===k?'on':''}" data-a="sprcInt" data-v="${k}">${SPRC_INT[k].l}${k===pref?' · 감독 희망':''}</button>`).join('')}</div>
       <p class="small muted">${esc(SPRC_INT[P.int].d)}</p>
@@ -30,7 +31,7 @@ function sprcView(){ if(G.unemp)return csec('스프링캠프','<p class="small m
   if(!pre&&G.scp&&G.scp.y===G.year&&G.scp.t[G.user]&&(G.scp.t[G.user].s1||G.scp.t[G.user].dom1||G.scp.t[G.user].dom2)){ const Q=G.scp.t[G.user],a=SPRC1[Q.s1],b=SPRC2[Q.s2]; const R0=Q.pgR||[]; const w=R0.filter(x=>x.us>x.op).length, l=R0.filter(x=>x.us<x.op).length;
     const wx=v=>v>=1.04?'맑고 따뜻함':v>=.97?'무난함':'쌀쌀하고 비가 잦음';
     out.push((inCamp?campCard():'')+csec(`${G.year} 스프링캠프`,`<dl class="tsum"><div><dt>1차</dt><dd>${esc(sprcSiteLabel(Q,1))}${a&&Q.wx1?` · ${wx(Q.wx1/a.wx)}`:''}</dd></div><div><dt>2차</dt><dd>${esc(sprcSiteLabel(Q,2))}${b&&Q.wx2?` · ${wx(Q.wx2/b.wx)}`:''}</dd></div><div><dt>훈련 강도</dt><dd>${SPRC_INT[Q.int].l}${Q.gap?' · 감독과 이견':''}</dd></div><div><dt>연습경기</dt><dd>${w}승 ${l}패${R0.length-w-l?` ${R0.length-w-l}무`:''} · ${R0.length}/${(Q.pg||[]).length}경기</dd></div></dl>
-      <p class="small">${esc(sprcPgFxText(Q))}${inCamp?' (지금까지 치른 경기 기준)':''}</p>
+      ${who}<p class="small">${esc(sprcPgFxText(Q))}${inCamp?' (지금까지 치른 경기 기준)':''}</p>
       ${Q.dom1||Q.dom2?'<p class="small warn">예약 가능한 장소와 예산을 확보하지 못한 차수는 국내에서 일반 훈련합니다. 해외 캠프 추가 효과·비용·해당 차수 연습경기는 없습니다.</p>':''}
       ${(Q.pg||[]).length?`<div class="list">${Q.pg.map(g=>{ const r=R0.find(x=>x.d===g.d); const nm=sprcOppName(g); return `<div class="small">${dmd(g.d)} ${esc(nm)} ${r?`<b>${r.us}:${r.op}</b> ${r.us>r.op?'승':r.us<r.op?'패':'무'}`:'<span class="muted">예정</span>'}</div>`; }).join('')}</div>`:'<p class="small muted">잡힌 연습경기가 없습니다.</p>'}
       ${sprcStatTable(G.scp.pgS,false)}${sprcStatTable(G.scp.pgS,true)}`)); }
