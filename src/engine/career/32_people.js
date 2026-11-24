@@ -9,7 +9,7 @@ function moodMouth(m){ return m>=74?'smile':m>=62?'smile-closed':m>=46?null:m>=3
 const ageB=a=>a==null?0:a<=23?0:a<=29?1:a<=33?2:3;
 const ageP=a=>a==null?1:a<40?0:a<50?1:a<60?2:3; /* 단장·감독·코치 얼굴 나이 구간 */
 const grayB=a=>a==null||a<35?0:Math.min(a,41)-34; /* 35세부터 해마다 흰머리 단계 */
-function faceKey(o){ return o==='sec'?'sec':o.persona?'P:'+o.persona+':'+o.pid+':'+(o.team??'x')+':'+(o.expr||'')+(o.female?':f':'')+':a'+ageP(o.age)+(o.mod?':'+JSON.stringify(o.mod):''):o.id+':'+(o.team??'x')+':'+(moodMouth(o.mor??60)||'n')+':'+ageB(o.age)+':g'+grayB(o.age); }
+function faceKey(o){ return o==='sec'?'sec':o.persona?'P:'+o.persona+':'+o.pid+':'+(o.team??'x')+':'+(o.expr||'')+(o.female?':f':'')+':a'+ageP(o.age)+(o.mod?':'+JSON.stringify(o.mod):''):o.id+':'+(o.team??'x')+':'+(moodMouth(o.mor??60)||'n')+':'+ageB(o.age)+':g'+grayB(o.age)+(typeof bodyFat==='function'&&bodyFat(o)!=null?':b'+bodyFat(o):''); } /* :b = body fatness bucket (22e_body): face width follows weight */
 /* 머리색을 회색 쪽으로 섞는다(k: 0~1) */
 function grayMix(hex,k){ const m=/^#?([0-9a-f]{6})$/i.exec(hex||''); if(!m)return hex; const n=parseInt(m[1],16); const c=[n>>16&255,n>>8&255,n&255].map(v=>Math.round(v+(168-v)*k)); return '#'+c.map(v=>v.toString(16).padStart(2,'0')).join(''); }
 /* 촌스러워 보이는 부위(왕눈·주먹코·이 드러난 입·굵은 눈썹)를 자연스러운 모양으로 바꾸고 크기를 줄인다(같은 사람은 늘 같은 결과) */
@@ -70,7 +70,7 @@ function faceSVG(o){ { const k=cimgKey(o); if(k&&typeof G!=='undefined'&&G&&G.ci
       f.jersey={id:t?['baseball','baseball2','baseball3','baseball4'][t.id%4]:'baseball'};
       f.accessories={id:'hat'}; f.glasses={id:u01('gl',o.id)>.94?'glasses2-black':'none'};
       if(raceOf(o)==='asian'&&u01('fh',o.id)>.12)f.facialHair={id:'none'};
-      f.fatness=(f.fatness||.3)*.45;
+      { const bf=typeof bodyFat==='function'?bodyFat(o):null; f.fatness=bf!=null?bf:(f.fatness||.3)*.45; } /* lean players get lean faces, heavy players round faces (BMI, 22e_body) */
       const mm=moodMouth(o.mor??60); if(mm)f.mouth={id:mm,flip:false};
       /* 나이에 따라 얼굴이 변한다: 해가 갈수록 눈가·이마 주름이 생긴다 */
       const ab=ageB(o.age), ra=seededRand('age'+o.id);

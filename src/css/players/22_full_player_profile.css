@@ -23,6 +23,7 @@ body .sheet.psh.pf-screen{width:calc(100vw / var(--z,1));max-width:none}
 .pf-fm-no{position:absolute;left:10px;top:10px;font:700 26px/1 var(--f-num);color:#fff;text-shadow:0 2px 6px #000}
 .pf-fm-team{position:absolute;right:10px;top:10px}
 .pf-fm-name{display:grid;gap:2px;padding:0 12px;text-align:center}.pf-fm-name b{font-size:16px}.pf-fm-name span{font-size:12px;color:var(--muted)}
+.pf-fm-name .pf-body{display:block} /* height·weight on its own line under position·age·hands (owner 11-24) */
 .pf-fm-key{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0 10px}.pf-fm-key>div{display:grid;justify-items:center;background:#0b1014;border:1px solid var(--line);border-radius:3px;padding:6px 4px}
 .pf-fm-key span{font-size:var(--ui-caption);color:var(--muted)}.pf-fm-key b{font:700 26px/1.1 var(--f-num)}.pf-fm-key b.pf-fm-pot{font:700 15px/1.6 var(--f-ui)}.pf-fm-key small{font-size:var(--ui-micro);color:var(--muted)}
 .current-rating-stars{display:inline-flex;justify-content:center;align-items:center;line-height:1.6;white-space:nowrap}.pf-fm-key>div{align-content:start;gap:3px}.pf-contract-head>span:has(>.current-rating-stars){flex-wrap:wrap}.pf-contract-head>span>.current-rating-stars{flex-basis:100%;align-self:center}.kbar .current-rating-stars{display:block}
