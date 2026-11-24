@@ -1,0 +1,42 @@
+name: KBO 뉴스·해외 뉴스
+on:
+  pull_request:
+    paths:
+      - 'src/engine/media/95_kbo_news.js'
+      - 'src/ui/league/16f_kbo_news.js'
+      - 'src/ui/league/16_league.js'
+      - 'src/ui/league/37_league_tab.js'
+      - 'src/ui/shell/03_menu.js'
+      - 'src/ui/actions/40_actions.js'
+      - 'src/css/league/77_kbo_news.css'
+      - 'src/modules.json'
+      - 'tools/check-kbo-news-1124.cjs'
+      - '.github/workflows/kbo-news-1124.yml'
+permissions:
+  contents: read
+concurrency:
+  group: kbo-news-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  news:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci --no-audit --no-fund
+        working-directory: tools
+      - run: npx playwright install --with-deps chromium
+        working-directory: tools
+      - run: bash build.sh
+      - name: KBO 뉴스 피드·필터·링크·해외 뉴스·1366/390 화면
+        env:
+          KBO_NEWS_OUT: artifacts/kbo-news-1124
+        run: node tools/check-kbo-news-1124.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: kbo-news-1124-screens
+          path: artifacts/kbo-news-1124
