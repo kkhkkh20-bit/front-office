@@ -23,17 +23,17 @@ function draftCenter(all,mine){ const O=draftOdds(G.user), live=G.draft&&!G.draf
   const hi=L.filter(x=>x.o.av>=.7).slice(0,3), mid=L.filter(x=>x.o.av>=.3&&x.o.av<.7).slice(0,3), lo=L.filter(x=>x.o.av<.3).slice(0,3);
   const row=x=>`<div class="dc-r"><button class="dc-p" data-a="player" data-v="${x.p.id}">${avImg(x.p)}<span><b>${esc(x.p.name)}</b><i>${posLabel(x.p)} · ${x.p.college?'대졸':'고졸'} · 스카우트 #${x.rk} · 언론 #${x.p.press||'-'}</i><em>${x.o.top&&x.o.top.s>=.15?`${esc(tshort(x.o.top.tid))}이(가) 먼저 데려갈 수 있습니다(${doPct(x.o.top.s)})`:esc(x.rp.arch)}</em></span></button>${doChip(x.o)}${O.pick2?`<span class="small muted">2번째 차례 ${doPct(x.o.av2)}</span>`:'<span></span>'}${mine?`<button class="btn small primary" data-a="pick" data-v="${x.p.id}">지명</button>`:''}</div>`;
   const grp=[['우리 차례에도 남을 듯',hi],['반반',mid],['앞에서 데려갈 듯',lo]].filter(g=>g[1].length);
-  const where=pk?`${pk.rd}라운드 ${pk.no}순위`:'우리 차례';
+  const where=pk?`${dpkTxt(pk)}`:'우리 차례';
   const rec=`<div class="dc-rec"><div class="eyebrow">${esc(where)}까지 남을 확률</div>${grp.map(([t,G0])=>`<div class="small muted">${t}</div>${G0.map(row).join('')}`).join('')||'<p class="small muted">후보가 없습니다.</p>'}</div>`;
   const rum=(O.rum||[]).filter(r=>G.players[r.id]).slice(0,8);
   const rumH=`<div class="dc-mock"><div class="eyebrow">다른 구단 소문</div><ol>${rum.map(r=>{ const p=G.players[r.id]; return `<li>${badge(r.tid,16)}<span class="small">${esc(tshort(r.tid))}이(가) 노린다는 소문</span><button class="lnk" data-a="player" data-v="${p.id}">${esc(p.name)}</button><i>${esc(doRelL(r.q))}</i></li>`; }).join('')||'<li class="small muted">들리는 소문이 없습니다.</li>'}</ol><p class="small muted">소문은 그 구단 연고 지역 정보망이 좋을수록, 그 지역 프로 담당 스카우트가 있을수록 잘 맞습니다. 매주 새로 돕니다. 확률은 우리 평가·언론 순위·공개 기록·각 구단 로스터 사정·소문으로 ${DO_N}번 모의한 값입니다. 다른 구단 속마음은 모릅니다.</p></div>`;
   const sl=all.filter(x=>amSlump(x.p)).slice(0,4).map(x=>({...x,o:O.P[x.p.id]}));
-  const bet=sl.length?`<div class="dc-bet"><div class="eyebrow">3학년 부진 베팅</div>${sl.map(x=>{ const T=amTrend(x.p,!!x.p.isP).filter(t=>t.k); const a=T[T.length-2], b=T[T.length-1]; const f0=v=>x.p.isP?v.toFixed(2):fmt3(v); const h=amSlHint(x.p); const r=!x.o?'':x.o.av>=.6?`우리 ${pk?pk.rd+'R':''} 차례에도 남을 듯`:O.pick2&&x.o.av2>=.5?'2번째 차례까지 남을 수 있음':'앞에서 뽑힐 수 있음';
+  const bet=sl.length?`<div class="dc-bet"><div class="eyebrow">3학년 부진 베팅</div>${sl.map(x=>{ const T=amTrend(x.p,!!x.p.isP).filter(t=>t.k); const a=T[T.length-2], b=T[T.length-1]; const f0=v=>x.p.isP?v.toFixed(2):fmt3(v); const h=amSlHint(x.p); const r=!x.o?'':x.o.av>=.6?`우리 ${pk?(pk.rd===0?'우선':pk.rd+'R'):''} 차례에도 남을 듯`:O.pick2&&x.o.av2>=.5?'2번째 차례까지 남을 수 있음':'앞에서 뽑힐 수 있음';
       return `<div class="dc-r"><button class="dc-p" data-a="player" data-v="${x.p.id}">${avImg(x.p)}<span><b>${esc(x.p.name)}</b><i>${posLabel(x.p)} · ${esc(x.p.school||'')} · 언론 #${x.p.press||'-'}</i><em>${a&&b?`${x.p.isP?'ERA':'OPS'} ${f0(a.k.v)} → ${f0(b.k.v)}`:'졸업 학년 부진'} · ${h?`스카우트 귀띔: ${esc(h)}`:'귀띔 없음(관찰 5회 이상이면 이유를 듣습니다)'}</em></span></button><span class="small">${esc(r)}</span><span></span></div>`; }).join('')}</div>`:'';
   const rn=rosterN(G.user); const nw=Object.values(G.players).filter(p=>p.team===G.user&&p.joinY>G.year&&!p.ys).length; const tot=rn+nw;
   const rl=`<p class="small ${tot>ROSTER_MAX?'bad':'muted'}" style="margin:8px 0 0">지금 로스터 ${rn}명 + 내년 입단 ${nw}명 = ${tot}명 (상한 ${ROSTER_MAX}명).${tot>ROSTER_MAX?` 개막 전까지 ${tot-ROSTER_MAX}명을 줄여야 합니다. 계약 만료·방출로 정리하세요.`:''}</p>`;
   const lost=(live&&G.draft.lost||[]).slice(-3).reverse(); const left=live?(G.shortlist||[]).filter(id=>G.players[id]&&G.players[id].prospect).length:0;
-  const ll=lost.length?`<div class="note warn">${lost.map(x=>`관심 선수 <b>${esc(x.nm)}</b>을(를) ${esc(tshort(x.tid))}이(가) ${x.rd}-${x.no}에 지명`).join('<br>')}${live?` · 관심 목록 남은 선수 ${left}명`:''}</div>`:'';
+  const ll=lost.length?`<div class="note warn">${lost.map(x=>`관심 선수 <b>${esc(x.nm)}</b>을(를) ${esc(tshort(x.tid))}이(가) ${dpkS(x)}에 지명`).join('<br>')}${live?` · 관심 목록 남은 선수 ${left}명`:''}</div>`:'';
   const cal=G.dOddsC&&!live?`<p class="small muted">지난 드래프트 예상 점검: 확률을 매긴 ${G.dOddsC.n}명 · 브라이어 점수 ${G.dOddsC.brier} (0에 가까울수록 잘 맞음)</p>`:'';
   return `<section class="card dcenter">${ll}<div class="dc-g">${rec}${rumH}</div>${bet}${rl}${cal}</section>`;
 }
@@ -83,7 +83,7 @@ function careerStory(p){
   const wars=one.map(y=>wOf(seasonTotal(p,y,'1군'),p)); const best=wars.length>1?one[wars.indexOf(Math.max(...wars))]:null;
   const years=[...new Set(ev.map(e=>e.y).concat(one).concat(fut).concat(p.draft&&!ev.some(e=>e.k==='draft')?[p.draft.y]:[]))].sort((a,b)=>b-a);
   const row=y=>{ const h=seasonTotal(p,y,'1군'), f=seasonTotal(p,y,'퓨처스'); const es=ev.filter(e=>e.y===y).sort((a,b)=>b.d-a.d);
-    if(p.draft&&p.draft.y===y&&!es.some(e=>e.k==='draft'))es.push({t:`${y} 신인 드래프트 ${p.draft.rd}라운드 ${p.draft.no}순위`,k:'draft'});
+    if(p.draft&&p.draft.y===y&&!es.some(e=>e.k==='draft'))es.push({t:`${y} 신인 드래프트 ${dpkTxt(p.draft)}`,k:'draft'});
     const line=h?`${tshort(h.t)} · ${statLine(h,p)}`:f?`2군 · ${statLine(f,p)}`:'';
     const aw=(p.aw||[]).filter(a=>a.startsWith(String(y)));
     return `<li class="${y===best?'best':''}"><div class="sy"><b>${y}</b>${p.age!=null?`<i>${p.age-(G.year-y)}세</i>`:''}</div><div class="sb">${line?`<p class="sl">${esc(line)}${y===best?' <span class="pill warn">최고 시즌</span>':''}${aw.map(a=>` <span class="pill warn">${esc(a.replace(String(y)+' ',''))}</span>`).join('')}</p>`:''}${es.filter(e=>e.k!=='award').map(e=>`<p class="se"><span class="pill ${STC[e.k]||''}">${STK[e.k]||'소식'}</span> ${lk(e.t)}</p>`).join('')}</div></li>`; };

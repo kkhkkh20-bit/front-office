@@ -6,7 +6,7 @@ function growDelta(p){ const g=G.ovr0&&G.ovr0.y===G.year?G.ovr0.m[p.id]:null; re
 function originOf(p){ if(!p||p.team!==G.user)return ''; if(p.foreign)return '외국인'; const nm=tname(G.user);
   const S=(p.story||[]).slice().reverse().find(x=>x.t&&x.t.includes(nm)&&(x.k==='move'||x.k==='draft'));
   if(S){ const m=S.t.match(/(\d+)라운드/); if(S.t.includes('창단 드래프트'))return `창단 ${m?m[1]:''}R`; if(S.t.includes('신인 드래프트'))return `${String(S.y).slice(2)}신인 ${m?m[1]:''}R`; if(S.t.includes('트레이드'))return `${String(S.y).slice(2)} 트레이드`; if(S.t.includes('FA'))return `${String(S.y).slice(2)} FA`; }
-  if(p.draft&&p.draft.tid===G.user)return `${String(p.draft.y).slice(2)}신인 ${p.draft.rd}R`;
+  if(p.draft&&p.draft.tid===G.user)return `${String(p.draft.y).slice(2)}신인 ${p.draft.rd===0?'우선':p.draft.rd+'R'}`;
   if(G.fd&&(G.fd.all||[]).includes(p.id))return '창단 배분'; return '자체 영입'; }
 /* 앞으로 몇 년의 예상 능력: 어리면 잠재 쪽으로, 31세부터 하락 */
 /* 선수별 장기 연봉표(OOTP식): 선수와 시즌을 교차해 확정액·협상 예상·FA·미계약을 구분한다. 복무 중 시즌은 지급하지 않는 게임 규칙을 따른다 */

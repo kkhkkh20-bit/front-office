@@ -11341,6 +11341,30 @@ T('[소유자 11-23 삼각 트레이드 규칙] 세 구단 밖 선수·원소속
   ok(triTradeExec(x.spec).ok,'정상 안 실행 실패'); const back={a:f.B,b:f.A,legs:[{pid:x.r.id,to:f.B},{pid:domestic(f.B).filter(f.el)[0].id,to:f.A},{pid:domestic(f.A).filter(f.el)[0].id,to:f.U}]}; const e=triTradeEval(back); ok(!e.ok&&e.msg.includes('최근 트레이드'),'삼각으로 받은 선수를 바로 다시 삼각 트레이드 '+e.msg);
   const g=domestic(f.B).filter(f.el)[0]; const r2=proposeTrade(f.B,[x.r.id],[g.id]); ok(!r2.ok&&r2.msg.includes('최근 트레이드'),'삼각으로 받은 선수를 바로 일반 트레이드 '+r2.msg); ok(!tradeEligible(x.q,{tid:f.B}),'AI 사이로 옮긴 선수도 잠금이 없음'); });
 T('[카페 11-23 초대형 구장 대구] 시장 1.05 이상(서울·부산·대구)은 초대형 신구장 시장 조건을 통과하고, 그보다 작은 구단(인천·광주 등)은 막힌다',()=>{fresh();const by=c=>G.teams.find(t=>t.city===c);const mkOk=t=>!String(newStadMegaWhy(t.id)).includes('연고 시장');let n=0;for(const c of ['서울','부산','대구']){const t=by(c);if(t){n++;ok(mkOk(t),c+' market passes');}}for(const c of ['광주','창원','대전']){const t=by(c);if(t)ok(!mkOk(t),c+' blocked');}ok(n>=3,'cities found');});
+T('[카페 11-23 신생 우선지명] 창단 첫 신인 드래프트: 신생 구단이 1라운드 앞에서 2명을 먼저 뽑고, 기존 구단 라운드 수·보통 드래프트는 그대로',()=>{
+  fresh(); makeDraftClass(); const c0=__rngCalls(); const P0=draftPlan(); ok(__rngCalls()===c0,'순번표가 본게임 난수를 씀');
+  ok(P0&&P0.length===DRAFT_ROUNDS*G.teams.length&&!P0.some(k=>k.rd===0||k.pri),'신생 구단 없는 해에 우선지명이 생김: '+(P0&&P0.length));
+  startDraft(); ok(JSON.stringify(G.draft.picks)===JSON.stringify(P0),'보통 드래프트 순번이 바뀜');
+  const tid=expMake(false,'원주'); makeDraftClass(); ok(team(tid).born===G.year&&G.user!==tid,'준비 실패: 창단 1년차');
+  const c1=__rngCalls(); const PL=draftPlan(); ok(__rngCalls()===c1,'우선지명 순번표가 본게임 난수를 씀'); ok(draftNo(tid).first.rd===0,'신생 구단 첫 지명이 우선지명이 아님');
+  startDraft(); const P=G.draft.picks, pri=P.filter(k=>k.pri);
+  ok(pri.length===2&&pri.every(k=>k.tid===tid&&k.rd===0&&k.from==null)&&pri.map(k=>k.no).join()==='1,2','우선지명 2번이 아님: '+JSON.stringify(pri));
+  const i1=P.findIndex(k=>k.rd===1); ok(i1===2&&P.slice(0,i1).every(k=>k.pri)&&P.slice(i1).every(k=>!k.pri&&k.rd>=1),'우선지명이 1라운드보다 앞이 아님');
+  ok(P.length===DRAFT_ROUNDS*G.teams.length+2,'순번 수 '+P.length);
+  for(const t of G.teams){ const L=P.filter(k=>k.rd>=1&&(k.from??k.tid)===t.id).map(k=>k.rd); ok(L.length===DRAFT_ROUNDS&&new Set(L).size===DRAFT_ROUNDS,tshort(t.id)+' 라운드 수 '+L.length); }
+  ok(P.find(k=>k.rd===1).tid===tid,'신생 구단 1라운드 첫 순번이 아님');
+  ok(!G.mail.some(m=>String(m.subj).includes('우선지명')),'신생 구단이 아닌 사용자에게 우선지명 편지'); ok((G.news||[]).some(n=>String(n.title||n.t||'').includes('우선지명')),'우선지명 소식 없음');
+  advanceDraft(false); ok(G.draft.done,'드래프트가 끝나지 않음');
+  for(const k of pri){ const p=G.players[k.pid]; ok(k.pid>0&&p&&p.team===tid&&p.draft.rd===0&&p.draft.pri&&p.draft.bonus>=bonusOf(1,1),'우선지명 선수가 신생 구단에 합류하지 않음: '+JSON.stringify(k)); }
+  ok(G.dlog[G.draft.y].filter(x=>x.rd===0).length===2&&draftClass(G.draft.y).filter(x=>x.rd===0).every(x=>x.n<=2),'지명 기록·전체 순번');
+  /* 사용자가 신생 구단 단장: 편지, 우리 차례 지명 */
+  const u=expMake(true,'원주'); makeDraftClass(); ok(G.user===u,'준비 실패: 창단 단장'); startDraft(); ok(G.mail.some(m=>String(m.subj).includes('창단 우선지명')),'신생 구단 사용자에게 우선지명 편지 없음');
+  advanceDraft(true); const d=G.draft; ok(d.cur===0&&d.picks[0].tid===u&&d.picks[0].rd===0,'우리 우선지명 차례에서 멈추지 않음'); const id=userAutoPick(); ok(id&&!userPick(id)&&G.players[id].team===u&&G.players[id].draft.rd===0,'우선지명 직접 지명 실패');
+  /* 신생 구단 둘: 1라운드 순서대로 번갈아 */
+  const a=expMake(false,'원주'); const b=expAddOne('청주'); team(b).born=G.year; makeDraftClass(); const D=draftOrders(), Q=draftPlan().filter(k=>k.pri); const o=D.r1.filter(t=>t===a||t===b);
+  ok(Q.length===4&&Q.map(k=>k.tid).join()===[o[0],o[1],o[0],o[1]].join()&&Q.map(k=>k.no).join()==='1,2,3,4','두 구단 우선지명 번갈아: '+JSON.stringify(Q.map(k=>[k.tid,k.no])));
+  /* 다음 해(창단 2년차)에는 없음 */
+  team(a).born=G.year-1; team(b).born=G.year-1; ok(!draftPlan().some(k=>k.pri),'창단 2년차에도 우선지명'); });
 const sntFx=(o)=>{ o=o||{}; fresh(); G.day=o.day||KD(12,11); G.fa={pool:[],offers:{},ai:{},open:true,openDay:KD(11,6),closed:false,results:[],cap:3,outN:{},y0:G.year,dry:{}}; const U=G.user;
   const home=o.home!=null?o.home:G.teams.find(t=>t.id!==U&&!t.indie).id; const p=newPlayer({age:o.age||29,isP:false,base:o.base||60,pot:o.base||60,team:home}); p.team=null; p.faFrom=home; p.faGrade=o.grade||'A'; p.faPrevSal=o.prev||600; p.sal=p.faPrevSal;
   const a=faAsk(p); p.ask={annual:o.ask!=null?o.ask:a.annual,years:a.years}; p.ask0=p.ask.annual; p.agId=agInit().findIndex(x=>x.style==='rel'&&x.size!=='big'); G.fa.pool=[p.id]; G.fa.ai[p.id]={}; return p; };
