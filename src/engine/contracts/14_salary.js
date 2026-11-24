@@ -112,8 +112,21 @@ function extParts(p,years){ const ytf=Math.max(0,faSvc(p)-(p.svc||0)); const age
     disc=clamp(disc,.86,1.06); }
   const yadj=(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD>0)?(p.age<=29?1+.025*(years-1):p.age>=34?1-.025*(years-1):1-.01*(years-1)):1-extWill(p,years).w; /* 보장 기간 할인(구단주 11-21). 새 게임 세계를 만드는 동안은 예전 식(시작 세계가 main과 같게) */ /* 예전 식: 젊은 선수는 길수록 연평균을 더 불렀다 */ const mood=1-((p.mor??60)-60)/400;
   const lim=Math.min(Math.max(MIN_SAL,faAsk(p).annual)*1.1,salCeil()), raw=expFA*disc*yadj*mood; if(raw>lim)why.push(`시장가 상한 연 ${money(round5(lim))}(지금 FA 시장가의 110%, 리그 상한의 25% 이내)`);
-  return {ytf,mkt,expFA:round5(expFA),disc,elite,yadj,mood,why,lim:round5(lim),capped:raw>lim}; }
-function extDemand(p,years){ const x=extParts(p,years); const d=x.expFA*x.disc*x.yadj*x.mood; return round5(Math.min(d,x.lim)); } /* 초특급도 시장가 상한을 넘지 않는다(예전: 초특급만 상한이 없어 연 120억까지 불렀다) */
+  const F=extFut(p,years,ytf,yadj); if(F.v>0)why.push(F.txt);
+  return {ytf,mkt,expFA:round5(expFA),disc,elite,yadj,mood,why,lim:round5(lim),capped:raw>lim,fut:F.v,futPost:F.post}; }
+/* 성장 기대 몫(카페 11-25 노르디: 잠재력 큰 유망주가 10년을 최저 연봉에 받아 줬다). 선수는 FA 자격을 파는 값을 안다:
+   계약 해마다 '계약하지 않았으면 받았을 연봉'에서 성장 몫만 더한다 = 예상 능력(잠재력까지 남은 차이의 EXT_POT_R, 26세에 정점)으로 본 값 − 지금 능력으로 본 값.
+   FA 전 해는 보류권 연봉(NONFA_F 비율·연차 상한 PRE_CAP), FA 자격 이후 해는 시장가(능력표 × 1.05 × 나이 × 시장 분위기). 평균에 보장 할인의 절반을 곱한다(못 크는 위험은 실현 비율에 이미 들어 있다).
+   성장 여지가 없는 기존 주전·베테랑은 0(구단주 11-21 보장 할인 그대로), 잠재력이 낮은 유망주는 작다. 난수 없음, 사용자·AI 같은 함수(extDemand).
+   새 게임 세계를 만드는 동안(WORLD_BUILD)은 0: 시작 세계의 AI 다년계약을 main과 같게 */
+const EXT_POT_R=.7; /* 잠재력 실현 기대(못 크는 위험을 선수도 안다) */
+function extFut(p,years,ytf,yadj){ const Z={v:0,post:0,txt:''}; if(!p||p.foreign||(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD>0))return Z;
+  const o0=ovr(p)+pvShift(p), g=Math.max(0,(p.pot||0)-ovr(p))*EXT_POT_R; if(g<.5)return Z; const svc=p.svc||0, mk=faMktNow();
+  const val=(o,i)=>{ const a=p.age+i; if(i<=ytf){ const s=svc+i-1; return Math.min(PRE_CAP[clamp(s,0,PRE_CAP.length-1)],marketSal(o)*NONFA_F[s<3?0:s<6?1:2]); } return marketSal(o)*1.05*(a<30?1.15:a<=32?1:a<=34?.8:.6)*mk; };
+  let tot=0, post=0; for(let i=1;i<=years;i++){ const grow=g*Math.min(1,i/Math.max(1.5,26-p.age+1.5)); const ex=Math.max(0,val(o0+grow,i)-val(o0,i)); tot+=ex; if(i>ytf)post+=ex; }
+  const r5=x=>Math.round(x/5)*5, sk=1-(1-yadj)/2, v=r5(tot/years*sk); if(v<5)return Z; /* round5는 최저 연봉 바닥이 있어 쓰지 않는다 */ const n=Math.max(0,years-ytf);
+  return {v,post:r5(post/years*sk),txt:`성장 기대 반영 연 +${money(v)}(${n?`FA 자격 이후 ${n}년은 시장가 기준으로 요구`:'FA 전 연봉 인상 기대'}, 잠재력 실현 ${Math.round(EXT_POT_R*100)}%·보장 할인 절반)`}; }
+function extDemand(p,years){ const x=extParts(p,years); const d=x.expFA*x.disc*x.yadj*x.mood; return round5(Math.min(d,x.lim)+x.fut); } /* 초특급도 시장가 상한을 넘지 않는다(예전: 초특급만 상한이 없어 연 120억까지 불렀다) */
 function canExtend(p){ return p&&p.team===G.user&&!p.foreign&&!p.ys&&!p.extNext&&!(p.joinY>G.year)&&(!p.faC||p.yrs<=1)&&p.age<=34&&!p.prospect; } /* 연봉 협상 기간에도 다년계약은 따로 제안할 수 있다 */
 /* 다년계약(연장 협상)을 지금 열 수 없는 이유. 열 수 있으면 ''(canExtend와 같은 조건). 연장 요구 결정·면담 계약 이야기에서 버튼 대신 이유를 보여 준다(피드백 11-17 연장) */
 function extWhy(p){ if(!p)return '선수가 없습니다.'; if(G.unemp||p.team!==G.user)return `${p.name}은(는) 우리 구단 선수가 아닙니다.`;
