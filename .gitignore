@@ -7,3 +7,4 @@ site/
 __pycache__/
 
 .wrangler/
+tools/node_modules
