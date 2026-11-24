@@ -1,0 +1,31 @@
+name: 시설 몸상태·훈련 보조 회귀
+on:
+  pull_request:
+    paths:
+      - 'src/engine/development/39_facilities.js'
+      - 'src/engine/development/66_fac_ai.js'
+      - 'src/engine/league/08_season_events.js'
+      - 'tools/check-facility-health-1124.cjs'
+      - 'tools/check-club-facilities-history.cjs'
+      - 'tools/build*.cjs'
+      - '.github/workflows/facility-health-1124.yml'
+permissions:
+  contents: read
+concurrency:
+  group: facility-health-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  facilities:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --no-audit --no-fund
+        working-directory: tools
+      - run: node tools/build.cjs
+      - run: node tools/check-facility-health-1124.cjs
+      - run: node tools/check-club-facilities-history.cjs
+      - run: node tools/check-static.js
