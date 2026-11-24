@@ -22,9 +22,19 @@ function bodyFat(p){ if(!p||p.persona||p.id==null||(!p.r&&!(p.wt>0)))return null
 function bodyTiltR(r,pos,z){ const d=z*3.4; r.pow=clamp(r.pow+d,20,80); r.spd=clamp(r.spd-d*1.3,20,80); if(z>.5&&pos!=='C')r.def=clamp(r.def-(z-.5)*1.5,20,80);
   const lag={'1B':6,DH:6,C:9}[pos]; if(lag){ const cap=Math.min(52,(r.con+r.pow+r.eye)/3-lag); if(r.spd>cap)r.spd=Math.max(20,cap+(r.spd-cap)*.25); } } /* 1B/DH/C: feet always behind the bat (and never elite) */
 function bodyFit(p){ if(p.isP||!p.r||p.r.spd==null||!bodyOn())return; const r=p.r, o0=ovr(p);
-  const z=clamp(.35*(r.pow-r.spd-1)/11+.8*(BODY_POS[p.pos]||0)+.55*hn('bz',p.id),-2.2,2.6); bodyTiltR(r,p.pos,z); setOvr(p,o0); }
+  const z=clamp(.35*(r.pow-r.spd-1)/11+.8*(BODY_POS[p.pos]||0)+.55*hn('bz',p.id),-2.2,2.6); bodyTiltR(r,p.pos,z); setOvr(p,o0);
+  const sp=specRoll(p.id,p.pos); if(sp){ specTilt(r,sp,p.id); p.spec=sp; for(let i=0;i<4;i++){ const d=o0-ovr(p); for(const k in r)if(k!=='vit'&&!SPEC_LOCK[sp].includes(k))r[k]=clamp(r[k]+d*1.2,20,80); } roundR(p); } }
+/* Specialists (cafe 11-24 뚜땅 + owner: born-fast runners and glove-first players should exist before the draft, so pinch runners and defensive subs have real candidates).
+   A hashed share of new hitters at fitting positions get one elite tool (speed or glove, 70~80) and a weaker bat; the overall is kept by moving the other tools.
+   Never on 1B/DH (and no speed specialists at C). No main RNG; same gate as bodyFit (off while the world is built) */
+const SPEC_P={speed:{CF:.10,SS:.07,'2B':.08,LF:.07,RF:.05,'3B':.03},glove:{SS:.09,CF:.07,'2B':.07,C:.08,'3B':.05,RF:.03}}, SPEC_KEY={speed:'spd',glove:'def'}, SPEC_LOCK={speed:['spd'],glove:['def','spd']}; /* tools kept when the overall is rebalanced: a glove man keeps his feet too */
+function specU(k,id){ let h=rngHash(k,id)>>>0; h^=h>>>16; h=Math.imul(h,0x85ebca6b)>>>0; h^=h>>>13; h=Math.imul(h,0xc2b2ae35)>>>0; h^=h>>>16; return (h>>>0)/4294967296; } /* fmix32 so sequential ids spread evenly */
+function specRoll(id,pos){ const u=specU('spec1124',id); let acc=0; for(const sp of ['speed','glove']){ acc+=(SPEC_P[sp][pos]||0); if(u<acc)return sp; } return null; }
+function specTilt(r,sp,id){ const t=70+10*specU('spec1124v',id), k=SPEC_KEY[sp]; r[k]=Math.max(r[k],t); if(sp==='speed'){ r.pow=clamp(r.pow-6,20,80); } else { r.con=clamp(r.con-3,20,80); r.pow=clamp(r.pow-4,20,80); } }
 /* amateur entry (13_amateur_league amGenEntry): stored random height/weight + position build, then the graduation-year tools rS (before the
    planned growth tot is taken off) are pulled toward that body with amOvr kept, and e.r is rebuilt the same way as before (rS - tot) */
 function bodyFitAm(e,rS,tot){ if(e.P||!rS||rS.spd==null||!bodyOn())return; e.wt=Math.round(clamp(e.wt+(BODY_POS[e.pos]||0)*6,55,112));
   const z=clamp((e.wt/(e.ht/100)**2-22.6)/2,-2.2,2.6), r=Object.assign({},rS), o0=amOvr(false,r); bodyTiltR(r,e.pos,z);
-  for(let i=0;i<3;i++){ const d=o0-amOvr(false,r); for(const k in r)r[k]=clamp(r[k]+d,2,80); } for(const k in r)e.r[k]=Math.round((r[k]-tot)*10)/10; e.bz=1; }
+  for(let i=0;i<3;i++){ const d=o0-amOvr(false,r); for(const k in r)r[k]=clamp(r[k]+d,2,80); }
+  const sp=specRoll(e.id,e.pos); if(sp){ specTilt(r,sp,e.id); e.spec=sp; for(let i=0;i<5;i++){ const d=o0-amOvr(false,r); for(const k in r)if(!SPEC_LOCK[sp].includes(k))r[k]=clamp(r[k]+d*1.25,2,80); } } /* born-fast / glove-first amateurs (specialists) */
+  for(const k in r)e.r[k]=Math.round((r[k]-tot*(sp&&k===SPEC_KEY[sp]?.3:1))*10)/10; e.bz=1; } /* the specialist tool is mostly there already at entry (born fast / natural glove), it grows little */
