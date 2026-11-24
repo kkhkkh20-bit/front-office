@@ -11512,6 +11512,38 @@ T('[구단주 11-24 징계 선택] 사고가 나면 수신함에서 벌금(선�
   ok(scandLv('gamble',d)===scandLv('gamble',d),'사건 크기가 결정적이지 않음'); const r0=__rngCalls(); scandLv('drink',d); ok(__rngCalls()===r0,'사건 크기가 본게임 난수를 씀');
   const n0=F.n; leadDisc(U,d,2,'late','훈련 지각'); ok(F.n===n0,'선처했는데 내규 벌금'); const fl=F.fund; leadDisc(U,d,1,'late','훈련 지각'); ok(F.fund===fl+10,'내규 지각 벌금 10만원이 기금에 안 쌓임'); const dl=F.don; leadDisc(U,d,3,'late','훈련 지각'); ok(F.don===dl+10,'벌금 기부 미반영'); leadDisc(U,d,0,'late','훈련 지각'); ok(F.fund===fl+20&&d.susp>=G.day+5,'출장 정지에 내규 벌금이 같이 안 붙음');
   const eo=evNew('scandal','옛 결정','상황',[{l:'협회',fx:''},{l:'자체',fx:''},{l:'시즌 아웃',fx:''},{l:'방출',fx:''}],{data:{pid:o.id,ty:'gamble'},def:1}); evPick(eo.id,2); ok(o.team===U&&o.susp>=(G.cal.end+1),'옛 저장 결정의 시즌 아웃이 새 번호로 이어지지 않음'); });
+T('[구단주 11-24 체격] 모든 선수(투타·국내·외국인)에 키·몸무게가 있고 범위가 현실적이며, 무거울수록 파워가 세고 발이 느리다. 읽기는 난수·저장을 바꾸지 않는다',()=>{ fresh();
+  const all=Object.values(G.players); const s0=JSON.stringify(G), r0=__rngState(), c0=__rngCalls(); const B=new Map(all.map(p=>[p.id,bodyOf(p)]));
+  ok(JSON.stringify(G)===s0&&__rngState()===r0&&__rngCalls()===c0,'체격 읽기가 저장·난수를 바꿈');
+  for(const p of all){ const b=B.get(p.id); ok(Number.isInteger(b.ht)&&Number.isInteger(b.wt),'키·몸무게 정수 아님 '+p.id); const lo=p.prospect?[160,52]:p.isP?[166,68]:[166,65], hi=p.prospect?[198,115]:p.isP?[200,122]:[198,120];
+    ok(b.ht>=lo[0]&&b.ht<=hi[0]&&b.wt>=lo[1]&&b.wt<=hi[1],'범위 밖 '+p.pos+' '+b.ht+'/'+b.wt); }
+  ok(all.some(p=>p.foreign)&&all.filter(p=>p.foreign).every(p=>bodyOf(p).wt>0),'외국인 체격 없음');
+  const corr=(A,f,g)=>{ const x=A.map(f),y=A.map(g),mx=avg(x),my=avg(y); let a=0,b=0,c=0; for(let i=0;i<x.length;i++){ a+=(x[i]-mx)*(y[i]-my); b+=(x[i]-mx)**2; c+=(y[i]-my)**2; } return a/Math.sqrt(b*c); };
+  const H=all.filter(p=>!p.isP&&!p.prospect); ok(H.length>200,'타자 수 '+H.length); const cs=corr(H,p=>bodyOf(p).bmi,p=>p.r.spd), cp=corr(H,p=>bodyOf(p).bmi,p=>p.r.pow);
+  ok(cs<-.2&&cp>.3,'BMI-주력/파워 상관 방향 '+cs.toFixed(2)+' '+cp.toFixed(2));
+  const P=all.filter(p=>p.isP&&!p.prospect); ok(avg(P.map(p=>bodyOf(p).ht))>avg(H.map(p=>bodyOf(p).ht))+2,'투수가 타자보다 크지 않음');
+  const by=k=>H.filter(p=>p.pos===k); ok(avg(by('1B').map(p=>bodyOf(p).wt))>avg(by('SS').map(p=>bodyOf(p).wt))+5,'1루수가 유격수보다 무겁지 않음');
+  /* 예전 저장: 키·몸무게 없는 선수도 처음 읽을 때 같은 체격(난수 없음, 같은 값) */
+  const q=H[0]; const b1=bodyOf(q); delete q.ht; delete q.wt; const b2=bodyOf(q), b3=bodyOf(q); ok(JSON.stringify(b2)===JSON.stringify(b3)&&b2.ht>0&&b2.wt>0&&!('ht' in q),'예전 저장 체격이 결정적이지 않거나 저장을 바꿈'); void b1; });
+T('[구단주 11-24 체격] 새로 만든 외국인·신인 1루수는 발이 빠르고 힘이 약하게 나오지 않는다(주력은 늘 방망이 툴보다 아래, 유격·중견보다 느림). 종합 능력은 그대로',()=>{ fresh(); G.startY=G.year-1; ok(bodyOn(),'첫 시즌 뒤 체격 맞춤이 꺼져 있음');
+  const F=[]; for(let i=0;i<300;i++)F.push(newForeign('용병',{isP:false})); const D=[]; for(let i=0;i<500;i++){ const p=newPlayer({age:20,base:44,pot:55}); if(!p.isP)D.push(p); }
+  for(const L of [F,D]){ const by=k=>L.filter(p=>p.pos===k); const fb=by('1B'); ok(fb.length>=15,'1루수 표본 '+fb.length);
+    ok(fb.every(p=>p.r.spd<(p.r.con+p.r.pow+p.r.eye)/3),'방망이보다 빠른 1루수'); ok(!fb.some(p=>p.r.spd>=56&&p.r.pow<=50),'발 빠르고 힘 약한 1루수');
+    const fast=avg([...by('SS'),...by('CF')].map(p=>p.r.spd)); ok(avg(fb.map(p=>p.r.spd))<fast-8,'1루수 주력이 유격·중견보다 충분히 느리지 않음 '+avg(fb.map(p=>p.r.spd)).toFixed(1)+' vs '+fast.toFixed(1));
+    ok(avg(fb.map(p=>bodyOf(p).wt))>avg([...by('SS'),...by('CF')].map(p=>bodyOf(p).wt))+10,'1루수가 유격·중견보다 충분히 무겁지 않음'); }
+  const p=newPlayer({age:24,base:50,pot:50,pos:'1B'}); ok(Math.abs(ovr(p)-50)<.6,'체격 맞춤이 종합 능력을 바꿈 '+ovr(p));
+  /* 아마추어 신입(고1): 체격 → 툴, 종합(amOvr) 유지 */ const E=[]; for(let i=0;i<600;i++){ const e=amGenEntry(G.year+3,false,0); if(!e.P)E.push(e); }
+  ok(E.every(e=>e.bz===1),'아마추어 체격 맞춤 표시 없음'); const eb=k=>E.filter(e=>e.pos===k); ok(avg(eb('1B').map(e=>e.r.spd))<avg([...eb('SS'),...eb('CF')].map(e=>e.r.spd))-5,'아마추어 1루수가 유격·중견만큼 빠름 '+avg(eb('1B').map(e=>e.r.spd)).toFixed(1)+' '+avg([...eb('SS'),...eb('CF')].map(e=>e.r.spd)).toFixed(1)+' n'+eb('1B').length); });
+T('[구단주 11-24 체격] 체격 맞춤은 본게임 난수를 쓰지 않고, 새 세계를 만드는 동안·첫 시범경기까지는 꺼져 있다(시작 세계 능력치 = main)',()=>{ const f0=bodyFit; let on=0; bodyFit=p=>{ if(bodyOn())on++; return f0(p); };
+  try{ fresh(); } finally{ bodyFit=f0; } ok(on===0,'새 세계 생성 중 체격 맞춤이 켜짐 '+on); ok(!bodyOn(),'첫 시범경기 전에 켜짐');
+  G.startY=G.year-1; const s=__rngState(), g0=JSON.stringify(G); const run=off=>{ G=JSON.parse(g0); worldReset(); __seed(s); const b=bodyOn; if(off)bodyOn=()=>false; try{ newPlayer({age:19,base:40,pot:50,pos:'1B'}); newPlayer({age:19,base:40,pot:50,pos:'SS'}); amGenEntry(G.year+3,false,0); return [__rngState(),__rngCalls()]; } finally{ bodyOn=b; } };
+  const a=run(true), b=run(false); ok(a[0]===b[0]&&a[1]===b[1],'체격 맞춤이 본게임 난수 호출 수를 바꿈 '+a+' / '+b);
+  const p=Object.values(G.players).find(x=>!x.isP&&x.team!=null); const c=__rngCalls(); bodyFat(p); faceKey(p); ok(__rngCalls()===c,'얼굴 체격 계산이 난수를 씀'); });
+T('[구단주 11-24 체격] 얼굴: 마른 선수와 무거운 선수는 그림 얼굴 살집·사진 폭이 다르고 얼굴 캐시 열쇠에 체격이 들어간다',()=>{ fresh(); const H=Object.values(G.players).filter(p=>!p.isP&&!p.prospect&&p.team!=null).sort((a,b)=>bodyOf(a).bmi-bodyOf(b).bmi);
+  const lean=H[0], fat=H[H.length-1]; ok(bodyFat(lean)<bodyFat(fat),'체격별 얼굴 값 차이 없음 '+[bodyFat(lean),bodyFat(fat)]);
+  ok(bodyFat(fat)>=0&&bodyFat(fat)<=1,'얼굴 값 범위'); ok(typeof bodyW==='undefined','사진 얼굴 폭은 바꾸지 않는다(구단주 11-24)');
+  const k0=faceKey(fat); const r0=fat.r.pow, s0=fat.r.spd; fat.r.pow=20; fat.r.spd=80; const k1=faceKey(fat); fat.r.pow=r0; fat.r.spd=s0; ok(k0!==k1&&k0.includes(':b'),'체격이 바뀌어도 얼굴 캐시 열쇠가 같음');
+  ok(bodyFat({persona:'mgr',pid:1})==null,'인물 얼굴에 선수 체격 적용'); });
 T('[피드백 11-24 AI 육성] 다른 구단도 해외 연수·교육리그를 우리와 같은 참가비·정원·자격으로 채운다(돈이 넉넉하면 정원 가까이·일본 교육리그). 추가 배정과 그 결과는 본게임 난수를 쓰지 않는다 [AI 동등]',()=>{ fresh(); G.day=dnum(G.year,10,11); G.ovsHold=null; const ai=G.teams.filter(t=>t.id!==G.user&&planOf(t)!=='tight');
   for(const t of G.teams)if(t.id!==G.user)t.cash=6000; const c0={}; for(const t of G.teams)c0[t.id]=t.cash; const out=ovsAiPlan(); let sent=0, jp=0;
   for(const t of G.teams){ if(t.id===G.user)continue; const seen=new Set(); let fee=out.fall[t.id]?FALL[out.fall[t.id]].c:0;
@@ -11556,6 +11588,16 @@ T('[검토 11-24 기록 축하 공정] 다른 구단도 자기 선수 기록을 
   G.day++; ok(featAiCheer({k:'cyc',txt:'c',maj:true},q,op)===FLOWER[0]&&q.mor===57&&t.cash<c0,'대기록: 꽃다발(+5, 비용)이 아님'); G.day++; ok(featAiCheer({k:'gs',txt:'d',maj:false},q,op)===null,'메일 제외 종류도 축하');
   const u=playersOf(G.user).find(x=>!x.isP); ok(featAiCheer({k:'mile',txt:'e',maj:false},u,G.user)===null,'우리 구단 선수는 결정 메일로만'); ok(__rngCalls()===r0,'축하가 본 난수를 씀');
   ok(__src1122('src/engine/players/34_feats.js').includes('featAiCheer(f,p,tid)'),'기록 집계에서 부르지 않음'); });
+T('[카페 11-24 대주자·특화 선수] 7회 이후 접전에서 느린 주자를 빠른 벤치 야수로 바꾸고(스몰볼 감독일수록 자주, 본 난수 없음·세계 만들기 중 없음), 새로 만드는 선수 중 일부는 주루(주력 70+) 또는 수비(수비 70+) 특화로 종합은 그대로, 1루·지명타자는 특화 없음',()=>{ fresh(); const H=G.teams.map(t=>t.id); const run=sm=>{ for(const t of G.teams){ const m=G.mgr[t.id]; if(m){ mgrAttr(m); m.small=sm; } } let pr=0,games=0; for(let i=0;i<120;i++){ const a=H[i%H.length],b=H[(i+5)%H.length]; if(a===b)continue; __seed(7000+i); let g; try{ g=simGame(G.day,a,b,false); }catch(e){ continue; } games++; for(const e of (g.ev||[]))if(String(e.t).startsWith('대주자:'))pr++; } return {pr,games}; };
+  const S=run(85), B=run(20); console.log('STAT pr small',S.pr,'big',B.pr,'games',S.games); ok(S.games>=80,'games '+S.games); ok(S.pr>=3&&S.pr>B.pr*2,'small-ball managers should send pinch runners much more: '+S.pr+' vs '+B.pr); const src=__fnSrc1122('src/engine/staff/47_mgr_style.js','prSub'); ok(src.includes('WORLD_BUILD')&&!src.includes('R()'),'prSub no RNG, gated');
+  simTo(()=>period()==='season'&&G.day>=G.cal.open+5); const r0=__rngCalls(); let sp=0,gl=0,n=0,okO=true,bad=0; for(let i=0;i<600;i++){ const pos=['CF','SS','2B','C','1B','DH'][i%6]; const base=45; const p=newPlayer({age:24,base,pos}); delete G.players[p.id]; n++; if(Math.abs(ovr(p)-base)>1.6)okO=false; if(p.spec==='speed'){ sp++; if(p.r.spd<70)bad++; } if(p.spec==='glove'){ gl++; if(p.r.def<70)bad++; } if((pos==='1B'||pos==='DH')&&p.spec)bad++; if(pos==='C'&&p.spec==='speed')bad++; }
+  console.log('STAT spec speed',sp,'glove',gl,'of',n); ok(sp>=10&&gl>=10,'specialists too rare '+sp+'/'+gl); ok(bad===0,'specialist rule broken '+bad); ok(okO,'specialist changed overall');
+  WORLD_BUILD++; try{ const q=newPlayer({age:24,base:45,pos:'CF'}); delete G.players[q.id]; ok(!q.spec,'specialist during world build'); } finally{ WORLD_BUILD--; }
+  /* 엔트리: 감독이 발 빠르고 어린 기본기 선수를 1군 벤치에 둔다(prRoleV). 가산점이 없을 때보다 그런 벤치 선수가 있는 구단이 늘어난다 */
+  const r1=__rngCalls(); const t0=G.teams.find(t=>t.id!==G.user)||G.teams[0], lean=teamLean(t0.id); const c=playersOf(t0.id).find(p=>!p.isP&&p.r); const sv={spd:c.r.spd,def:c.r.def,age:c.age}; c.r.spd=74; c.r.def=52; c.age=23; const M=G.mgr[t0.id]; mgrAttr(M); const sm0=M.small; M.small=20; const vBig=prRoleV(t0.id,c); M.small=75;
+  const keep=prRoleV; const vOn=entryVal(t0.id,c,lean); prRoleV=()=>0; let vOff; try{ vOff=entryVal(t0.id,c,lean); } finally{ prRoleV=keep; } c.r.spd=sv.spd; c.r.def=sv.def; c.age=sv.age; M.small=sm0;
+  console.log('STAT entry role bonus',(vOn-vOff).toFixed(2),'big-ball',vBig.toFixed(2)); ok(vOn-vOff>=4,'young fast fielder gets too little 1군 entry weight '+(vOn-vOff)); ok(vBig<vOn-vOff,'big-ball manager values the pinch-run role as much'); const es=__fnSrc1122('src/engine/players/03_depth.js','setEntry'), em=__fnSrc1122('src/engine/players/03_depth.js','entryManage'); ok(es.includes('entryVal')&&em.includes('entryVal'),'entry choices do not use entryVal'); ok(__rngCalls()===r1,'entry role uses main RNG');
+  const yp=Object.values(G.players).find(p=>!p.isP&&p.r); const old=JSON.parse(JSON.stringify(yp)); Object.assign(yp,{age:30}); yp.r.spd=75; yp.r.def=60; ok(prRoleV(G.user,yp)===0,'veteran gets pinch-run role'); Object.assign(yp,{age:23}); ok(prRoleV(G.user,yp)>0,'young fast fielder gets no role'); yp.r.def=38; ok(prRoleV(G.user,yp)===0,'no basics but role'); Object.assign(yp,old); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

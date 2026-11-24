@@ -18,7 +18,8 @@ test('shard configuration is eager, strict, and cannot silently skip checks',()=
 test('the actual shell command list, including every dynamic loop, is covered exactly once',()=>{
  for(const settings of [{QUICK:'1',SKIP_RULE_CHECK:'1',LONG_PLAY:'0'},{QUICK:'0',SKIP_RULE_CHECK:'0',LONG_PLAY:'1'}]){
   const rows=commands(settings);assert.ok(rows.length>100);
-  for(const name of ['tools/check-audit-promises.cjs','tools/check-club-records.cjs','tools/check-ownership-ui.cjs','tools/check-manager-promises-conditions.cjs','tools/check-feedback-coach-layout-6395.cjs','tools/check-feedback-links-96125.cjs'])assert.ok(rows.some(args=>args[0]===name),name);
+  for(const name of ['tools/check-face21-photo-recolor-1124.cjs','tools/check-face21-photo-resolver-1124.cjs','tools/check-face21-photo-ui-1124.cjs','tools/check-audit-promises.cjs','tools/check-club-records.cjs','tools/check-ownership-ui.cjs','tools/check-manager-promises-conditions.cjs','tools/check-feedback-coach-layout-6395.cjs','tools/check-feedback-links-96125.cjs'])assert.ok(rows.some(args=>args[0]===name),name);
+  for(const name of ['tools/check-face21-photo-recolor-1124.cjs','tools/check-face21-photo-resolver-1124.cjs','tools/check-face21-photo-ui-1124.cjs'])assert.equal(rows.filter(args=>args[0]===name).length,1,name);
   for(const args of rows){assert.ok(!args.some(arg=>arg.includes('${audit}')),'loop variables must be expanded');const selected=[1,2,3,4,5,6].filter(index=>assignment(args,parseShard(index+'/6')).selected);assert.equal(selected.length,commandKey(args)?1:6,args.join(' '));}
   assert.equal(rows.filter(args=>args[0]==='tools/check-sim.js').length,settings.QUICK==='1'?1:3);
   assert.equal(rows.filter(args=>args[0]==='tools/check-ui.js').length,2,'Both desktop and mobile invocations remain');
