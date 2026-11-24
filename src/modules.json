@@ -45,6 +45,7 @@
       "src/engine/media/22c_club_lore_access.js",
       "src/engine/players/22c_cosmetic.js",
       "src/engine/players/22d_edited.js",
+      "src/engine/players/22e_body.js",
       "src/engine/media/23_notes_odds.js",
       "src/engine/staff/24_coaches.js",
       "src/engine/media/25_gm_events.js",
