@@ -2452,6 +2452,18 @@ td.num.warn{color:var(--warn,#d90)} td.num.bad{color:var(--bad,#c33)}
 @media (max-width:480px){.pab,.pc-li{grid-template-columns:90px 1fr 30px}.pc-li{grid-template-columns:90px 1fr}}
 .tcash{margin:8px 0;padding:8px 10px;border:1px dashed var(--line,#444);border-radius:8px;display:grid;gap:6px}
 /* 패치 노트 */
+/* 패치 노트 게시판(설정·처음 화면): 목록 → 글 보기 */
+.pnb-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.pnb-tools{display:flex;gap:6px;align-items:center;flex-wrap:wrap;min-width:0}
+.pnb-tools input{width:170px;max-width:100%;min-width:0}.pnb-hd,.pnb-r{display:grid;grid-template-columns:52px minmax(0,1fr) 86px 44px;gap:10px;align-items:center}
+.pnb-hd{margin-top:10px;padding:6px 8px;font-size:12px;color:var(--muted);border-bottom:2px solid var(--line)}
+.pnb-r{width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:9px 8px;color:var(--ink);font:inherit;cursor:pointer}.pnb-r:hover{background:var(--hover,rgba(127,127,127,.08))}
+.pnb-no,.pnb-n{font-size:12px;color:var(--muted);text-align:center}.pnb-d{font-size:12px;color:var(--muted);white-space:nowrap}.pnb-t{font-weight:600;overflow-wrap:anywhere}
+.pnb-r.is-new .pnb-t{font-weight:800}.pnb-new{font-style:normal;font-size:10px;font-weight:800;color:#fff;background:var(--acc,#d33);border-radius:4px;padding:1px 5px;margin-right:6px;vertical-align:1px}
+.pnb-pg{display:flex;gap:4px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:12px}.pnb-empty{padding:16px 8px}
+.pnb-ph{display:flex;justify-content:space-between;align-items:center;gap:10px}.pnb-pt{font-size:18px;font-weight:800;margin:12px 0 4px;overflow-wrap:anywhere}
+.pnb-pl{font-size:14.5px;line-height:1.7;margin-top:8px}.pnb-navs{display:grid;gap:6px;margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+.pnb-nav{display:flex;gap:10px;align-items:baseline;text-align:left;background:none;border:0;padding:6px 4px;font:inherit;color:var(--ink);cursor:pointer;min-width:0}.pnb-navt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+@media (max-width:600px){.pnb-hd,.pnb-r{grid-template-columns:minmax(0,1fr) 74px}.pnb-hd .pnb-no,.pnb-hd .pnb-n,.pnb-r .pnb-no,.pnb-r .pnb-n{display:none}.pnb-tools{width:100%}.pnb-tools input{flex:1;width:auto}}
 .pn{max-width:560px;max-height:calc(82vh / var(--z,1));overflow:auto}
 /* 업데이트 소식: PC에서는 넓게, 본문만 스크롤하고 확인 버튼은 아래 고정 */
 .rv.pn{width:min(880px,calc(94vw / var(--z,1)));max-width:none;max-height:calc(88vh / var(--z,1));padding:0;gap:0;display:flex;flex-direction:column;overflow:hidden;animation:pnIn .22s ease}@keyframes pnIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
@@ -57552,9 +57564,35 @@ function patchBlock(x,fold){ const body=`<ul class="pn-l">${x.items.map(t=>`<li>
 /* 게임 화면에서 한 번 띄우는 공지(자동화 점검에서는 UI.patchTest일 때만) */
 function patchPop(){ if(!G||UI.title||!PATCH.length)return ''; if(navigator.webdriver&&!UI.patchTest)return ''; if(UI.patchClosed)return ''; const L=patchUnseen(); if(!L.length)return '';
   return `<div class="rv-w pn-w"><div class="rv pn"><div class="pn-top"><span class="eyebrow">업데이트 소식</span><span class="small muted">새 업데이트 ${L.length}개 · 위에서부터 최신</span></div><div class="pn-body">${L.map((x,i)=>patchBlock(x,i>=3)).join('')}</div><a class="pn-cafe" href="${FEEDBACK_URL}" target="_blank" rel="noopener">${cafeMark(34)}<b>공식 카페 · 프런트야구</b><span>질문·건의·버그 제보는 네이버 카페에 남겨 주세요. 다음 업데이트에 반영합니다.</span><i>카페 가기 ›</i></a><div class="pn-foot"><button class="btn primary block" data-a="patchOk">확인</button></div></div></div>`; }
-/* 처음 화면·게임 설정용 카드 */
-function patchCard(){ const all=!!UI.patchAll; const L=all?PATCH:PATCH.slice(0,1); return `<section class="card pn-card"><div class="row between"><h2 class="sec">패치 노트</h2>${PATCH.length>1?`<button class="btn small" data-a="patchAll">${all?'접기':'지난 패치도 보기'}</button>`:''}</div>${L.map((x,i)=>patchBlock(x,all&&i>=3)).join('')}</section>`; }
-Object.assign(A,{ patchOk(){ patchMark(); UI.patchClosed=true; render(); }, patchAll(){ UI.patchAll=!UI.patchAll; render(); } });
+/* 처음 화면·게임 설정용: 게시판처럼(구단주 11-24). 목록(번호·제목·날짜·항목 수, 새 글 표시) → 글 보기(이전·다음 글), 월별 보기·검색·쪽 넘김.
+   읽은 위치는 이 화면 안에서만(UI). 저장·엔진과 무관 */
+const PN_PER=12;
+const pnYm=x=>{ const m=/^(\d{4})-(\d{2})/.exec(x.id||''); return m?m[1]+'-'+m[2]:'old'; };
+const pnYmL=k=>{ const m=/^(\d{4})-(\d{2})$/.exec(k); return m?`${m[1]}년 ${+m[2]}월`:'이전 업데이트'; };
+const pnDate=x=>{ const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(x.id||''); return m?`${m[1]}.${m[2]}.${m[3]}`:x.d; };
+function pnNewN(){ const s=patchSeen()||UI.patchSeenMem||''; const i=PATCH.findIndex(x=>x.id===s); return i<0?0:i; } /* 마지막으로 확인한 공지보다 새 글 */
+function pnList(){ const q=(UI.pnQ||'').trim(), mo=UI.pnMo||'all'; let L=PATCH.map((x,i)=>({x,i,no:PATCH.length-i}));
+  if(mo!=='all')L=L.filter(r=>pnYm(r.x)===mo); if(q)L=L.filter(r=>(r.x.t+' '+r.x.items.join(' ')).toLowerCase().includes(q.toLowerCase())); return L; }
+function pnView(id){ const i=PATCH.findIndex(x=>x.id===id); if(i<0)return ''; const x=PATCH[i], nw=i<pnNewN(); const prev=PATCH[i+1], next=PATCH[i-1];
+  const nav=(r,lab)=>r?`<button class="pnb-nav" data-a="pnOpen" data-v="${esc(r.id)}"><span class="small muted">${lab}</span><span class="pnb-navt">${esc(r.t)}</span></button>`:'';
+  return `<article class="pnb-post"><div class="pnb-ph"><button class="btn small" data-a="pnBack">‹ 목록</button><span class="small muted">No.${PATCH.length-i} · ${esc(pnDate(x))}</span></div>
+    <h3 class="pnb-pt">${nw?'<em class="pnb-new">NEW</em>':''}${esc(x.t)}</h3><ul class="pn-l pnb-pl">${x.items.map(t=>`<li>${pnItem(t)}</li>`).join('')}</ul>
+    <div class="pnb-navs">${nav(next,'다음 글 ▲')}${nav(prev,'이전 글 ▼')}</div></article>`; }
+function patchCard(){ if(!PATCH.length)return '';
+  if(UI.pnOpen&&PATCH.some(x=>x.id===UI.pnOpen))return `<section class="card pn-card pnb">${pnView(UI.pnOpen)}</section>`;
+  const L=pnList(), pages=Math.max(1,Math.ceil(L.length/PN_PER)), pg=Math.min(Math.max(1,UI.pnPg||1),pages), rows=L.slice((pg-1)*PN_PER,pg*PN_PER), nn=pnNewN();
+  const months=[]; for(const x of PATCH){ const k=pnYm(x); if(!months.includes(k))months.push(k); }
+  const row=r=>`<button class="pnb-r${r.i<nn?' is-new':''}" data-a="pnOpen" data-v="${esc(r.x.id)}"><span class="pnb-no">${r.no}</span><span class="pnb-t">${r.i<nn?'<em class="pnb-new">NEW</em>':''}${esc(r.x.t)}</span><span class="pnb-d">${esc(pnDate(r.x))}</span><span class="pnb-n">${r.x.items.length}건</span></button>`;
+  const win=[]; const a=Math.max(1,Math.min(pg-2,pages-4)); for(let p=a;p<=Math.min(pages,a+4);p++)win.push(p);
+  const pager=pages>1?`<div class="pnb-pg"><button class="btn small" data-a="pnPg" data-v="${pg-1}"${pg<=1?' disabled':''}>‹</button>${win.map(p=>`<button class="btn small${p===pg?' primary':''}" data-a="pnPg" data-v="${p}">${p}</button>`).join('')}<button class="btn small" data-a="pnPg" data-v="${pg+1}"${pg>=pages?' disabled':''}>›</button><span class="small muted">${pg} / ${pages}쪽</span></div>`:'';
+  return `<section class="card pn-card pnb"><div class="pnb-top"><h2 class="sec">패치 노트 <small class="muted">${PATCH.length}건${nn?` · 새 글 ${nn}`:''}</small></h2>
+    <div class="pnb-tools"><select data-a="pnMo" aria-label="월별 보기"><option value="all"${(UI.pnMo||'all')==='all'?' selected':''}>전체</option>${months.map(k=>`<option value="${k}"${UI.pnMo===k?' selected':''}>${pnYmL(k)}</option>`).join('')}</select>
+    <input id="pnQ" value="${esc(UI.pnQ||'')}" placeholder="제목·내용 검색" autocomplete="off" aria-label="패치 노트 검색"><button class="btn small" data-a="pnQ">찾기</button>${UI.pnQ?`<button class="btn small" data-a="pnQc">지우기</button>`:''}</div></div>
+    <div class="pnb-hd"><span class="pnb-no">번호</span><span class="pnb-t">제목</span><span class="pnb-d">날짜</span><span class="pnb-n">항목</span></div>
+    <div class="pnb-list">${rows.length?rows.map(row).join(''):'<p class="small muted pnb-empty">찾는 글이 없습니다.</p>'}</div>${pager}</section>`; }
+Object.assign(A,{ patchOk(){ patchMark(); UI.patchClosed=true; render(); }, patchAll(){ UI.patchAll=!UI.patchAll; render(); },
+  pnOpen(v){ UI.pnOpen=v; render(); }, pnBack(){ UI.pnOpen=null; render(); }, pnPg(v){ UI.pnPg=Math.max(1,+v||1); render(); }, pnMo(v){ UI.pnMo=v||'all'; UI.pnPg=1; render(); },
+  pnQ(){ const el=document.getElementById('pnQ'); UI.pnQ=el?el.value.trim():''; UI.pnPg=1; render(); }, pnQc(){ UI.pnQ=''; UI.pnPg=1; render(); } });
 /* Public domestic rosters share the dense table without using the user's filters or write tools. */
 function publicRosterState(tid){ const S=UI.publicRosters?.[tid]||{}; return {mode:S.mode==='depth'?'depth':'list',seg:S.seg==='pit'?'pit':'bat',scope:['one','two','all'].includes(S.scope)?S.scope:'one',season:['cur','prev','car','w1','w2','m1'].includes(S.season)?S.season:'cur',pos:{bat:S.pos?.bat||'all',pit:S.pos?.pit||'all'},preset:{bat:S.preset?.bat||'base',pit:S.preset?.pit||'base'},sort:{bat:S.sort?.bat||null,pit:S.sort?.pit||null}}; }
 function publicRosterColumns(seg,preset){ const pit=seg==='pit', base=pit?['pos','cur','age','fut','g','gs','ip','era','whip','so','war','sal']:['pos','cur','age','fut','g','pa','avg','ops','hr','war','sal'];

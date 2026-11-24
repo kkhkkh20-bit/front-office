@@ -469,6 +469,18 @@ td.num.warn{color:var(--warn,#d90)} td.num.bad{color:var(--bad,#c33)}
 @media (max-width:480px){.pab,.pc-li{grid-template-columns:90px 1fr 30px}.pc-li{grid-template-columns:90px 1fr}}
 .tcash{margin:8px 0;padding:8px 10px;border:1px dashed var(--line,#444);border-radius:8px;display:grid;gap:6px}
 /* 패치 노트 */
+/* 패치 노트 게시판(설정·처음 화면): 목록 → 글 보기 */
+.pnb-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.pnb-tools{display:flex;gap:6px;align-items:center;flex-wrap:wrap;min-width:0}
+.pnb-tools input{width:170px;max-width:100%;min-width:0}.pnb-hd,.pnb-r{display:grid;grid-template-columns:52px minmax(0,1fr) 86px 44px;gap:10px;align-items:center}
+.pnb-hd{margin-top:10px;padding:6px 8px;font-size:12px;color:var(--muted);border-bottom:2px solid var(--line)}
+.pnb-r{width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:9px 8px;color:var(--ink);font:inherit;cursor:pointer}.pnb-r:hover{background:var(--hover,rgba(127,127,127,.08))}
+.pnb-no,.pnb-n{font-size:12px;color:var(--muted);text-align:center}.pnb-d{font-size:12px;color:var(--muted);white-space:nowrap}.pnb-t{font-weight:600;overflow-wrap:anywhere}
+.pnb-r.is-new .pnb-t{font-weight:800}.pnb-new{font-style:normal;font-size:10px;font-weight:800;color:#fff;background:var(--acc,#d33);border-radius:4px;padding:1px 5px;margin-right:6px;vertical-align:1px}
+.pnb-pg{display:flex;gap:4px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:12px}.pnb-empty{padding:16px 8px}
+.pnb-ph{display:flex;justify-content:space-between;align-items:center;gap:10px}.pnb-pt{font-size:18px;font-weight:800;margin:12px 0 4px;overflow-wrap:anywhere}
+.pnb-pl{font-size:14.5px;line-height:1.7;margin-top:8px}.pnb-navs{display:grid;gap:6px;margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+.pnb-nav{display:flex;gap:10px;align-items:baseline;text-align:left;background:none;border:0;padding:6px 4px;font:inherit;color:var(--ink);cursor:pointer;min-width:0}.pnb-navt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+@media (max-width:600px){.pnb-hd,.pnb-r{grid-template-columns:minmax(0,1fr) 74px}.pnb-hd .pnb-no,.pnb-hd .pnb-n,.pnb-r .pnb-no,.pnb-r .pnb-n{display:none}.pnb-tools{width:100%}.pnb-tools input{flex:1;width:auto}}
 .pn{max-width:560px;max-height:calc(82vh / var(--z,1));overflow:auto}
 /* 업데이트 소식: PC에서는 넓게, 본문만 스크롤하고 확인 버튼은 아래 고정 */
 .rv.pn{width:min(880px,calc(94vw / var(--z,1)));max-width:none;max-height:calc(88vh / var(--z,1));padding:0;gap:0;display:flex;flex-direction:column;overflow:hidden;animation:pnIn .22s ease}@keyframes pnIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
