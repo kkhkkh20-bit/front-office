@@ -8480,6 +8480,8 @@ header.ibm-h>.ph-w>.av{width:76px;height:76px;border-radius:10px}
 .ldax .ldb-dn{overflow-wrap:anywhere}.ldax .ldb-dk .btns{margin:0}
 /* 처음 화면에서 연 관리자(게임 밖, main 없음): PC에서 페이지 대신 세 칸이 안에서만 스크롤되게 높이를 화면에 맞춘다 */
 @media(min-width:1100px){.wrap>.ldax.setx{height:calc(100vh - 60px);height:calc(100dvh - 60px)}}
+.ulx .ul-top,.ulx .ul-top-performance{min-width:0}.ulx .ul-top .ul-sc{grid-template-columns:repeat(2,minmax(0,1fr))}.ulx .ul-top .ul-top-small{font-size:13px;white-space:normal;overflow-wrap:anywhere}.ulx .ul-top-list{display:grid;gap:5px;margin:8px 0}.ulx .ul-top-list>div{display:grid;grid-template-columns:2.3em minmax(0,1fr) auto;gap:6px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line);font-size:12px}.ulx .ul-top-list span{min-width:0;overflow-wrap:anywhere}.ulx .ul-top-list small{display:block;color:var(--muted);font-size:10px}.ulx .ul-top-list>div>span:last-child{text-align:right;max-width:12em}.ulx .ul-top-report textarea{display:block;box-sizing:border-box;width:100%;min-height:220px;max-height:50vh;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.6 var(--f-ui,sans-serif);margin:6px 0}.ulx .ul-top-history,.ulx .ul-top-performance>details{margin:6px 0;border:1px solid var(--line);border-radius:6px;padding:6px;overflow-wrap:anywhere}.ulx .ul-top-performance summary,.ulx .ul-top-report summary{cursor:pointer;font-size:12px}.ulx .ul-top-performance{margin:10px 0;padding:8px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.ulx .ul-top-performance p{overflow-wrap:anywhere}.ulx .ul-top-lines{display:grid;gap:3px}.ulx .ul-top-lines p{margin:0}.ulx .ul-top-modes{margin:7px 0}.ulx .ul-top .btns{flex-wrap:wrap}
+@media(max-width:360px){.ulx .ul-top-list>div{grid-template-columns:2em minmax(0,1fr)}.ulx .ul-top-list>div>span:last-child{grid-column:2;text-align:left;max-width:none}.ulx .ul-top .ul-sc b{font-size:15px}}
 /* Keep routine controls compact and consistent across content workspaces. */
 :root{--content-control-height:32px;--content-control-font:13px}
 #app main.content :is(.btn,.tc-i),#sheet :is(.btn,.tc-i),
@@ -15325,7 +15327,10 @@ var FrontOfficeCore = (() => {
     };
     N.probe = async () => {
       const r = await N.call("GET", "/health", null, { auth: false, retries: 0 });
-      if (r.ok) N.season = r.data.season;
+      if (r.ok) {
+        N.season = r.data.season;
+        N.features = r.data.features || {};
+      }
       return N.status;
     };
     let ep = null;
@@ -15379,6 +15384,8 @@ var FrontOfficeCore = (() => {
     N.live = (body) => N.call("POST", "/ladder/live", body, { retries: 0 });
     N.opponents = (q) => N.call("GET", "/ladder/opponents?" + new URLSearchParams(Object.assign({ n: 9 }, q || {})));
     N.leaderboard = (tier, season) => N.call("GET", `/ladder/leaderboard?tier=${tier === "all" ? "all" : tier | 0}${season ? "&season=" + (season | 0) : ""}`, null, { auth: false });
+    N.topDecks = (tier) => N.call("GET", "/ladder/top-decks?tier=" + encodeURIComponent(tier === "all" ? "all" : tier | 0), null, { auth: false, retries: 1 });
+    N.deckPerformance = (pid) => N.call("GET", "/ladder/performance/" + encodeURIComponent(pid), null, { auth: false, retries: 1 });
     N.deckOf = (pid) => N.call("GET", "/ladder/deck/" + encodeURIComponent(pid), null, { auth: false, retries: 1 });
     N.near = () => N.call("GET", "/ladder/near", null, { retries: 1 });
     N.meta = (tier) => N.call("GET", `/ladder/meta?tier=${tier === "all" || tier == null ? "all" : tier | 0}`, null, { auth: false });
@@ -54976,6 +54983,9 @@ const PATCH=[
   {id:'2026-11-24-fa-final-decisions',d:'11월 24일',t:'FA 최종 입찰은 단장이 직접 결정하세요',items:[
     '최종 시장 보고가 오면 현재 제안 확정·조건 수정·영입 포기를 결정할 때까지 진행을 멈춥니다. 보고를 보기도 전에 같은 날 다른 구단과 계약되거나 마지막 제안의 답변 기한을 지나치는 일을 막습니다.',
     '추가 입찰을 하면 경쟁 구단도 실제 예산과 선수 평가 한도 안에서 재입찰합니다. 새 조건을 다시 보고받아 입찰을 올릴지, 현재 조건으로 경쟁을 마무리할지, 영입을 포기할지 직접 결정합니다.']},
+  {id:'2026-11-24-ladder-top-decks',d:'11월 24일',t:'상위 덱의 구성과 실제 시즌 성적을 살펴보세요',items:[
+    '래더 순위에서 단계별·전체 상위 덱의 현재 구성과 실제 제출된 시즌 성적을 분석하고, 카페 공지문으로 복사할 수 있습니다.',
+    '덱 구경에 시즌 승패무와 최근 리그의 선수 기록을 추가했습니다. 새로 제출한 결과는 종료 시점 구성을 함께 남기며, 과거 로스터가 없는 기록은 현재 덱과 구분해 안내합니다.']},
   {id:'2026-11-24-cafe-407-410',d:'11월 24일',t:'빈 코치 자리와 계약 불가 사유를 더 쉽게 확인하세요',items:[
     '코치 명단과 채용 보직 선택에서 빈자리를 먼저 보여 드립니다. 선수의 성격·관계 탭에서 코치진이 본 성격을 항목별로 확인할 수 있습니다.',
     '부상 대체 외국인은 등록할 수 없는 경우에도 조건과 사유를 확인할 수 있습니다. 대체 선수 고르기를 누르면 기존 포지션 필터를 풀고 후보 명단을 엽니다.',
@@ -58812,7 +58822,7 @@ Object.assign(A,{
      '순위' 탭: 내 시즌 카드(포인트·순위·칭호·라이벌), 단계별 순위표 50위(이름을 누르면 덱 구경, 구단주 11-19), 최근 소식. 상대 덱 칸에 그 유저와의 맞대결. 끄기: localStorage fo-net-v1=0 또는 ?net=kv.
    서버가 없거나 연결이 안 되면 이 기기에서 AI 덱으로 리그를 연다. 덱 고치기는 연전 사이 언제든, 다음 연전부터 적용된다 */
 const UL={view:null,feed:[],tiers:null,tiersSt:'',busy:false,msg:'',bad:false,srv:'',me:null,edit:null,src:'now',name:'',prog:'',opp:null,
-  v1:'',v1at:0,v1p:null,N:null,v1sync:'',sv:{me:null,meSt:'',board:{},bt:null,feed:null,feedSt:'',rv:null,h2h:{},near:null,dk:{},dv:null}};
+  v1:'',v1at:0,v1p:null,N:null,v1sync:'',sv:{me:null,meSt:'',board:{},bt:null,feed:null,feedSt:'',rv:null,h2h:{},near:null,dk:{},dv:null,top:{},perf:{},topView:false}};
 const ulApi=(p,o)=>cupFetchT('/api/ladder'+p,Object.assign({cache:'no-store',credentials:'same-origin'},o||{})).then(async r=>{ const j=await cupJson(r); return {r,j}; }); /* 12초 시간 제한(외부 검수 11-17) */
 /* 예전 KV 래더 단계 맞추기(외부 검수 11-17 #10): 결과에 상태를 적고, 실패하면 결과 카드에서 '다시 보내기' */
 function ulKvTier(res){ res.kv='sending'; return ulApi('/tier',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({wid:cupWid(),tier:res.to})}).then(({r})=>{ res.kv=r.ok?'ok':'fail'; },()=>{ res.kv='fail'; }).finally(()=>{ try{ ulSave(); render(); }catch(e){} }); }
@@ -58820,7 +58830,7 @@ function ulSay(m,bad){ UL.msg=m; UL.bad=!!bad; try{ render(); }catch(e){} }
 /* 저장 칸(게임)이 바뀌면 비동기 응답을 버린다(외부 검수 11-17 P1: 칸 A의 상대 응답이 칸 B 리그로 들어가던 것). 요청을 시작할 때 표를 받고, 응답을 쓰기 전에 같은 게임인지 본다 */
 const ulTok=()=>({g:G,n:UL.gen|0}), ulSame=t=>!!t&&t.g===G&&t.n===(UL.gen|0);
 function ulGameSwitch(){ UL.gen=(UL.gen|0)+1;ulRunClear(); if(typeof ULA!=='undefined')Object.assign(ULA,{busy:false,work:null,msg:'',bad:false}); Object.assign(UL,{me:null,srv:'',busy:false,msg:'',bad:false,prog:'',edit:null,feed:[],view:null,opp:null,drop:null,bx:null,tmT:'st',rec:null,src:'now',name:'',v1sync:'',ex:null,rv:null,reveal:null,meta:null,tiers:null,tiersSt:'',pick:false});
-  Object.assign(UL.sv,{me:null,meSt:'',board:{},feedSt:'',rv:null,h2h:{},near:null,dk:{},dv:null}); if(typeof CUP!=='undefined')Object.assign(CUP,{st:'',my:null,drop:null,mineOpen:false,msg:'',bad:false,busy:false,ents:null,entsSt:'',view:null,name:''}); }
+  Object.assign(UL.sv,{me:null,meSt:'',board:{},feedSt:'',rv:null,h2h:{},near:null,dk:{},dv:null,top:{},perf:{},topView:false,topText:false}); if(typeof CUP!=='undefined')Object.assign(CUP,{st:'',my:null,drop:null,mineOpen:false,msg:'',bad:false,busy:false,ents:null,entsSt:'',view:null,name:''}); }
 /* 래더·앨범이 G를 바꾸면 저장을 건다(외부 검수 11-17 P1: 저장을 걸지 않아 새로 고침하면 사라지던 것). 실패는 저장 쪽이 알린다 */
 const ulSave=()=>{ try{ save(); }catch(e){} };
 /* 진행 표는 서버 응답의 세계 표와 분리한다. 같은 세계에서 리그를 버려도 옛 계산은 멈춘다. */
@@ -58887,7 +58897,7 @@ async function ulSvMe(force){ const N=ulNet(), S=UL.sv, tk=ulTok(); if(!N.signed
 function ulSvBoard(t){ const S=UL.sv; if(S.board[t])return; S.board[t]={st:'loading'}; const sid=(S.me&&S.me.season&&S.me.season.id)||(ulNet().season&&ulNet().season.id)||0; if(t==='prev'&&sid<=1){ S.board[t]={st:'ok',rows:[],none:1}; return; } (t==='prev'?ulNet().leaderboard('all',sid-1):ulNet().leaderboard(t)).then(r=>{ S.board[t]=r.ok?Object.assign({st:'ok'},r.data):{st:'err'}; },()=>{ S.board[t]={st:'err'}; }).finally(()=>{ try{ render(); }catch(e){} }); }
 function ulSvFeed(){ const S=UL.sv; if(S.feedSt)return; S.feedSt='loading'; ulNet().feed().then(r=>{ S.feed=r.ok?r.data.items||[]:null; S.feedSt=r.ok?'ok':'err'; },()=>{ S.feedSt='err'; }).finally(()=>{ try{ render(); }catch(e){} }); }
 function ulSvH2h(pid){ const S=UL.sv; if(!pid||S.h2h[pid]||!ulNet().signedIn())return; S.h2h[pid]={st:'loading'}; ulNet().h2h(pid).then(r=>{ S.h2h[pid]=r.ok?Object.assign({st:'ok'},r.data):{st:'err'}; },()=>{ S.h2h[pid]={st:'err'}; }).finally(()=>{ try{ render(); }catch(e){} }); }
-function ulSvStale(){ Object.assign(UL.sv,{meSt:'',board:{},feedSt:'',h2h:{},near:null,dk:{}}); }
+function ulSvStale(){ Object.assign(UL.sv,{meSt:'',board:{},feedSt:'',h2h:{},near:null,dk:{},top:{},perf:{}}); }
 /* 덱 구경(구단주 11-19 "랭킹에 뜬 상위 팀들 덱도 관전"): 순위표에서 고른 한 팀의 덱을 그때 한 번 받는다(서버 120초 캐시). 이 화면에서는 최근 UL_DK_MAX팀만 들고 있는다.
    예전 서버(덱 구경 없음)는 404·401 → '받지 못했습니다' 안내. 덱을 내렸거나 숨긴 유저도 404(not_found). 자기 단계 상위 50위 밖이면 404 not_top(구단주 11-19) */
 const UL_DK_MAX=6;
@@ -58911,12 +58921,12 @@ function ulBdDeckHtml(pid){ const C=FrontOfficeCore, S=UL.sv, D=(S.dk||{})[pid],
     <p class="ul-dv-h">${ulEmblem(t,26)}<b>${esc(D.name||e.name||'')}</b> <span class="ul-k ul-k-user">${esc(D.nickname||'')}</span></p>
     <div class="ul-sc ul-dv-sc"><div><span>OVR 총</span><b class="num">${O&&O.t!=null?O.t|0:'-'}</b></div><div><span>투수</span><b class="num">${O&&O.p!=null?O.p|0:'-'}</b></div><div><span>타자</span><b class="num">${O&&O.b!=null?O.b|0:'-'}</b></div><div><span>시즌 포인트</span><b class="num">${E&&E.leagues?E.points|0:'-'}</b></div></div>
     <p class="small ul-dv-s">${esc(C.ulTierName(t))}${E&&E.leagues?` · 이번 시즌 리그 <b class="num">${E.leagues|0}</b> · 우승 <b class="num">${E.wins|0}</b>`:' · 이번 시즌 마친 리그 없음'}${e.mgr&&e.mgr.name?` · 감독 ${esc(e.mgr.name)}`:''}${D.year?` · ${D.year|0}년 로스터`:''}${D.at?` · ${ulAgo(D.at)} 등록`:''}</p>
-    ${sec('ln','타순',ln)}${sec('rot','선발',rot)}${sec('pen','불펜',pen)}${sec('bn','벤치',bn)}
+    ${typeof ulTopPerformanceHtml==='function'?ulTopPerformanceHtml(pid):''}<p class="dk-t">현재 등록 구성</p>${sec('ln','타순',ln)}${sec('rot','선발',rot)}${sec('pen','불펜',pen)}${sec('bn','벤치',bn)}
     <p class="small muted">이 유저가 래더에 올린 덱입니다. 보기만 할 수 있습니다. 오른쪽 숫자는 선수 능력(OVR), 아래 줄은 주요 능력입니다.</p></div>`; }
 /* 리그 결과 보내기: 상대 유저(pid 있는 팀)별 승패. 응답 단계를 내 단계로 쓴다. 끊기면 기기에 줄 세운다(연결부) */
 /* 결과 보내기(외부 검수 11-17 P1): 먼저 기기 줄에 넣고(플레이어 만들기가 실패해도 남는다) → 플레이어·토큰 확인 → 앞 결과부터 차례로. 401이면 토큰을 다시 만들고 한 번 더 */
 async function ulV1Result(L,res){ const N=ulNet(), U=uld(), tk=ulTok(); if(ulEdited())return; /* 편집된 저장의 리그 결과·기록실은 서버로 보내지 않는다 */ try{
-    const opps=((res.rec&&res.rec.h2h)||[]).map(x=>({pid:L.teams[x.i]&&L.teams[x.i].pid,w:x.w,l:x.l,d:x.t})).filter(x=>x.pid), sum={key:L.nk||(cupWid()+'.'+L.id),rank:res.rank,teams:L.teams.length,w:res.w,l:res.l,d:res.t,opps}; if(res.ps&&res.ps.my)sum.ps=res.ps.my; try{ Object.assign(sum,ulLiveSt(L,res)); }catch(e){} /* 래더 v4 관리자 한눈 보기: 순위표·우승·준우승(결과 대조) */ try{ sum.rec=ulRecUp(L,res); }catch(e){} /* 3연전 리그(사용자 11-18): 포스트시즌 결과(우승·준우승 포인트) · 기록실 줄(팀 요약 + 우리 선수 상위, 1~2KB) */
+    const opps=((res.rec&&res.rec.h2h)||[]).map(x=>({pid:L.teams[x.i]&&L.teams[x.i].pid,w:x.w,l:x.l,d:x.t})).filter(x=>x.pid), sum={key:L.nk||(cupWid()+'.'+L.id),rank:res.rank,teams:L.teams.length,w:res.w,l:res.l,d:res.t,opps}; if(res.ps&&res.ps.my)sum.ps=res.ps.my; try{ Object.assign(sum,ulLiveSt(L,res)); }catch(e){} /* 래더 v4 관리자 한눈 보기: 순위표·우승·준우승(결과 대조) */ try{ sum.rec=ulRecUp(L,res);if(N.features?.deckSnapshots){sum.deck=FrontOfficeCore.ulSlim(L.teams[0].e);sum.deckEdits=(L.edits||[]).length;} }catch(e){} /* 3연전 리그(사용자 11-18): 포스트시즌 결과(우승·준우승 포인트) · 기록실 줄(팀 요약 + 우리 선수 상위, 1~2KB) */
     const stored=N.enqueue(sum);
     if(!(await ulV1Player())){ res.srv={queued:1,mem:stored?0:1}; if(ulSame(tk)){ ulSave(); render(); } return; }
     let r=await N.result(sum); if(!r.ok&&N.authNeeded){ N.forget(); N.authNeeded=false; if(await ulV1Player())r=await N.result(sum); }
@@ -59032,7 +59042,7 @@ Object.assign(A,{
   ulKey(v,el){ const k=el&&el.dataset.k||'lg', i=+v; UL.view=UL.view&&UL.view.k===k&&UL.view.i===i?null:{k,i,tab:'log'}; render(); },
   ulKeyT(v){ if(UL.view){ UL.view.tab=v; render(); } },
   ulBoardT(v){ UL.sv.bt=v==='all'||v==='prev'?v:+v|0; UL.sv.dv=null; render(); },
-  ulBdDeck(v){ const pid=/^p[0-9a-f]{16}$/.test(String(v||''))?String(v):null; UL.sv.dv=pid; if(pid)ulSvDeck(pid); render(); try{ const el=document.querySelector('.ul-bd'); if(el&&el.scrollIntoView)el.scrollIntoView({block:'nearest'}); }catch(e){} },
+  ulBdDeck(v){ const pid=/^p[0-9a-f]{16}$/.test(String(v||''))?String(v):null; UL.sv.dv=pid; if(pid){ulSvDeck(pid);if(typeof ulTopPerformance==='function')ulTopPerformance(pid);} render(); try{ const el=document.querySelector('.ul-bd'); if(el&&el.scrollIntoView)el.scrollIntoView({block:'nearest'}); }catch(e){} },
   ulBdDeckRe(v){ const D=UL.sv.dk||{}; delete D[v]; A.ulBdDeck(v); },
   ulSvRe(){ ulSvStale(); render(); },
   /* 서버 기록 지우기(개인정보: docs/privacy.md, 사용자 11-17): v1 플레이어 전부 + 이 세계의 예전 KV 덱. 이 기기에서는 서버 래더를 끈다(자동으로 다시 만들지 않게) */
@@ -59087,7 +59097,7 @@ function ulRankHtml(U,msg){ const C=FrontOfficeCore, S=UL.sv; msg=ulSvDelPendHtm
   let nearH=''; if(rows&&!multi&&E&&E.rank&&bt===(E.tier|0)&&rows.length>=cap&&!rows.some(x=>x.pid===mypid)){ ulSvNear(); const NR=S.near; if(NR&&NR.st==='ok'&&NR.rows.length&&(NR.tier|0)===bt)nearH=`<p class="dk-t">내 순위 둘레 <small class="muted">덱은 상위 ${cap}위까지</small></p><table class="ul-st ul-lb">${bhead}${NR.rows.map(brow).join('')}</table>`; }
   const list=rows?rows.length?`<div class="ul-lbw"><table class="ul-st ul-lb">${bhead}${rows.map(brow).join('')}</table></div>${nearH}${rows.length<5&&bt!=='prev'?'<p class="small muted">아직 순위에 오른 유저가 적습니다. 리그를 하나 마치면 순위표에 오릅니다.</p>':''}`:`<p class="small muted">${bt==='prev'?'지난 시즌 기록이 없습니다.':'이번 시즌 여기에서 리그를 마친 유저가 아직 없습니다.'}</p>`:B&&B.st==='err'?'<div class="note bad">순위표를 받지 못했습니다. 연결을 확인한 뒤 새로고침을 눌러 주세요.</div><div class="btns"><button class="btn small" data-a="ulSvRe">새로고침</button></div>':'<p class="small">순위표를 받는 중입니다.</p>';
   const board=`<section class="card ul-bd"><h2 class="sec">순위표${S.dv?' <small>덱 구경</small>':''}</h2>${S.dv?ulBdDeckHtml(S.dv):`<div class="chips ul-bt">${ch.map(([k,n])=>`<button data-a="ulBoardT" data-v="${k}" class="${k===bt?'on':''}" aria-pressed="${k===bt}">${n}</button>`).join('')}</div>
-    ${list}
+    ${bt!=='prev'?'<div class="chips ul-top-modes"><button data-a="ulTopView" data-v="0" class="'+(!S.topView?'on':'')+'">순위표</button><button data-a="ulTopView" data-v="1" class="'+(S.topView?'on':'')+'">상위 덱 분석</button></div>':''}${S.topView&&bt!=='prev'?ulTopHtml(bt):list}
     <p class="small muted">${bt==='all'?`이번 시즌 전체 상위 ${cap}명(높은 단계 먼저, 같은 단계는 포인트 순).`:bt==='prev'?`지난 시즌 최종 상위 ${cap}명.`:`이번 시즌 ${C.ulTierName(bt)} 단계 상위 ${cap}명(시즌 포인트 순).`}${bt==='prev'?'':` 유저 이름을 누르면 그 팀의 덱을 봅니다. 덱은 자기 단계 상위 ${cap}위 안의 팀만 볼 수 있습니다.`}</p>`}</section>`;
   const F=S.feed;
   const feed=`<section class="card"><h2 class="sec">최근 소식</h2>${F?F.length?`<div class="ul-news">${F.map(x=>`<p class="small"><b>${esc(x.nickname)}</b> ${x.kind==='season_top'?`시즌 ${x.season} ${esc(C.ulTierName(x.tier_to))} ${(x.info&&x.info.rank)||''}위`:x.kind==='crown'?'레전드 리그 우승!':`${esc(C.ulTierName(x.tier_from))} → <b class="ul-up">${esc(C.ulTierName(x.tier_to))}</b> 승격`} <span class="muted">${ulAgo(x.at)}</span></p>`).join('')}</div>`:'<p class="small muted">아직 소식이 없습니다.</p>':`<p class="small muted">${S.feedSt==='err'?'소식을 받지 못했습니다.':'소식을 받는 중입니다.'}</p>`}
@@ -59736,6 +59746,40 @@ Object.assign(A,{
 });
 try{ setInterval(()=>{ ulAutoTick().catch(()=>{}); },60e3); setTimeout(()=>{ ulAutoTick().catch(()=>{}); },5e3);
   document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible')ulAutoTick().catch(()=>{}); }); }catch(e){}
+/* Public analysis and a reviewable, copyable café report. All figures come from
+   the selected server response; current composition and season results differ. */
+const ulTopDate=ms=>Number.isFinite(+ms)&&+ms>0?new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(+ms)):'시각 정보 없음';
+const ulTopPct=v=>typeof v==='number'&&Number.isFinite(v)?(v*100).toFixed(1)+'%':'기록 없음';
+const ulTopMetric=v=>typeof v==='number'&&Number.isFinite(v)&&v>0?v:'자료 없음';
+const ulTopWL=s=>s?`${s.w|0}승 ${s.l|0}패 ${s.d|0}무`:'기록 없음';
+function ulTopLoad(t){const S=UL.sv;S.top=S.top||{};if(S.top[t])return;const tk=ulTok(),ticket={st:'loading'};S.top[t]=ticket;
+ ulNet().topDecks(t).then(r=>{if(ulSame(tk)&&S.top[t]===ticket)S.top[t]=r.ok&&r.data?.ok?{st:'ok',...r.data}:{st:'err'};},()=>{if(ulSame(tk)&&S.top[t]===ticket)S.top[t]={st:'err'};}).finally(()=>{if(ulSame(tk))try{render();}catch(e){}});}
+function ulTopPerformance(pid){const S=UL.sv;S.perf=S.perf||{};if(S.perf[pid])return;const keys=Object.keys(S.perf);if(keys.length>=UL_DK_MAX)delete S.perf[keys[0]];const tk=ulTok(),ticket={st:'loading'};S.perf[pid]=ticket;
+ ulNet().deckPerformance(pid).then(r=>{if(ulSame(tk)&&S.perf[pid]===ticket)S.perf[pid]=r.ok&&r.data?.ok?{st:'ok',...r.data}:{st:'err'};},()=>{if(ulSame(tk)&&S.perf[pid]===ticket)S.perf[pid]={st:'err'};}).finally(()=>{if(ulSame(tk))try{render();}catch(e){}});}
+function ulTopReport(D){if(!D||D.st!=='ok')return '';const C=FrontOfficeCore,A=D.composition||{},S=D.stats||{},scope=D.tier==='all'?'전체 단계(높은 단계 우선)':C.ulTierName(D.tier),R=D.rows||[];
+ const out=[`[프런트야구 래더 상위 덱 분석]`,`${ulTopDate(D.at)} KST 기준 · 시즌 ${D.season.id}`,`기간: ${ulTopDate(D.season.starts)} ~ ${ulTopDate(D.season.ends-1)} KST`,`범위: ${scope} · 시즌 포인트 순 상위 ${D.sample}명(최대 ${D.limit}명)`,'상위 덱의 현재 구성과 이번 시즌 제출 성적을 함께 정리했습니다.',`현재 공개 구성 ${D.deckSample}덱 / 순위 표본 ${D.sample}명 · 시즌 승패 상세 확인 ${D.resultSample??D.sample}명`,``, `이번 시즌 제출된 성적: ${S.leagues|0}리그 · ${S.games|0}경기 · ${ulTopWL(S)} · 승률 ${ulTopPct(S.winRate)}(무승부 제외)`,`정규리그 1위 ${S.firsts|0}회. 누적 시즌 포인트 순이므로 많이 참여한 유저가 유리합니다.`,``, `현재 등록 덱 구성(${A.n|0}덱): 평균 OVR ${ulTopMetric(A.t?.avg)} · 투수 ${ulTopMetric(A.p?.avg)} · 타자 ${ulTopMetric(A.b?.avg)}`,`선발 평균 ${ulTopMetric(A.sp?.avg)} · 불펜 상위 5명 평균 ${ulTopMetric(A.rp?.avg)} · 덱별 평균 나이의 평균 ${ulTopMetric(A.aa)}세 · 덱당 외국인 ${A.frDeck??'-'}명`];
+ if(A.pf&&A.n){const label={pow:'장타',con:'컨택',spd:'주루',def:'수비',sp:'선발',pen:'불펜'},best=Object.entries(A.pf).filter(([k])=>label[k]).sort((a,b)=>b[1]-a[1]).slice(0,2);out.push('표시 능력 평균이 높은 항목: '+best.map(([k,v])=>`${label[k]} ${v}`).join(' · '));}
+ out.push('','상위 유저와 시즌 성적');for(const r of R)out.push(`${r.rank}위 ${r.nickname} · ${C.ulTierName(r.tier)} · ${r.team||'공개 덱 없음'} · ${r.points}점 · ${r.stats?.leagues|0}리그 · ${r.resultsAvailable===false?'시즌 승패 상세 기록 없음':ulTopWL(r.stats)+' · 승률 '+ulTopPct(r.stats?.winRate)}`);
+ out.push('','현재 등록 구성은 과거 모든 경기의 출전 덱이 아닙니다. 시즌 성적에는 이전 단계와 다른 구성으로 치른 리그가 포함됩니다.','구성 평균과 승률은 같은 표본을 설명하는 값이며, 특정 능력이 승리의 원인이라는 뜻은 아닙니다. 표본과 단계가 달라 단순 비교에 주의해 주세요.','리그는 유저 기기에서 진행하고 결과를 서버에 제출합니다. 진행 중 경기·미제출 결과·통산 전체 성적은 포함하지 않았습니다.','순위에서 유저 이름을 누르면 현재 타순·선발·불펜·벤치와 최근 리그의 실제 제출 기록을 볼 수 있습니다. 과거 로스터가 없는 기록은 없는 것으로 안내합니다.');return out.join('\n');}
+function ulTopHtml(t){ulTopLoad(t);const D=UL.sv.top?.[t];if(!D||D.st==='loading')return '<p class="small">상위 덱과 시즌 성적을 받는 중입니다.</p>';if(D.st!=='ok')return `<div class="note bad">상위 덱 분석을 받지 못했습니다. 이전 서버이거나 연결이 끊겼을 수 있습니다.</div><button class="btn small" data-a="ulTopRetry" data-v="${esc(t)}">다시 받기</button>`;
+ const A=D.composition||{},S=D.stats||{},label=D.tier==='all'?'전체 단계 · 높은 단계 우선':FrontOfficeCore.ulTierName(D.tier),report=ulTopReport(D);
+ return `<div class="ul-top"><p class="dk-t">${esc(label)} 상위 ${D.sample}명 <small>시즌 ${D.season.id}</small></p><p class="small muted keep">${esc(ulTopDate(D.at))} KST 기준 · 현재 구성 ${D.deckSample}/${D.sample}덱 · ${S.leagues|0}리그 ${S.games|0}경기</p>
+ <div class="ul-sc"><div><span>제출 승률 · 무 제외</span><b>${ulTopPct(S.winRate)}</b></div><div><span>시즌 승패무</span><b class="ul-top-small">${ulTopWL(S)}</b></div><div><span>현재 평균 OVR</span><b>${A.n?A.t?.avg:'-'}</b></div><div><span>평균 나이</span><b>${A.n?A.aa+'세':'-'}</b></div></div>
+ <p class="small">현재 구성 평균 · 선발 ${A.n?A.sp?.avg:'-'} · 불펜 ${A.n?A.rp?.avg:'-'} · 덱당 외국인 ${A.n?A.frDeck:'-'}명</p>
+ <div class="ul-top-list">${(D.rows||[]).map(r=>`<div><span class="ul-top-rank">${r.rank}위</span><span>${r.available?`<button class="lnk" data-a="ulBdDeck" data-v="${esc(r.pid)}"><b>${esc(r.nickname)}</b></button>`:`<b>${esc(r.nickname)}</b>`}<small>${esc(FrontOfficeCore.ulTierName(r.tier))} · ${esc(r.team||'공개 덱 없음')} · ${r.points}점</small></span><span>${r.resultsAvailable===false?'기록 없음':ulTopPct(r.stats?.winRate)}<small>${r.resultsAvailable===false?'시즌 승패 상세 없음':ulTopWL(r.stats)+' · '+(r.stats?.leagues|0)+'리그'}</small></span></div>`).join('')||'<p class="small muted keep">이번 시즌 이 범위에서 리그를 마친 유저가 없습니다.</p>'}</div>
+ <p class="small muted keep">시즌 포인트 순입니다. 성적은 이전 단계·다른 구성도 포함한 이번 시즌 유저 기록이며, 현재 덱 전용 승률이나 통산 성적이 아닙니다.</p>
+ <div class="btns"><button class="btn small" data-a="ulTopCopy" data-v="${esc(t)}">카페 공지문 복사</button><button class="btn small" data-a="ulTopRetry" data-v="${esc(t)}">분석 새로고침</button></div><details class="ul-top-report"${UL.sv.topText?' open':''}><summary>공지문 미리보기 · 직접 선택해 복사</summary><textarea readonly aria-label="카페 공지문">${esc(report)}</textarea></details></div>`;}
+function ulTopRosterHtml(e){const P=new Map((e.P||[]).map(p=>[p.id,p])),row=(id,role)=>{const p=P.get(id);return p?`${role} ${esc(p.name)}(${cupPOvr(p)})`:'';};const list=[['타순',(e.ln||[]).map(([id,pos],i)=>row(id,(i+1)+' '+(CUP_POSK[pos]||pos)))],['선발',(e.rot||[]).map((id,i)=>row(id,String(i+1)))],['불펜',(e.pen||[]).map((id,i)=>row(id,cupPenRole(e,id,i)))],['벤치',(e.bn||[]).map(id=>row(id,''))]];return list.map(([label,rows])=>`<p class="small"><b>${label}</b> ${rows.filter(Boolean).join(' · ')||'명단 없음'}</p>`).join('');}
+function ulTopPerformanceHtml(pid){const D=UL.sv.perf?.[pid];if(!D||D.st==='loading')return '<p class="small muted keep">시즌 성적을 받는 중입니다.</p>';if(D.st!=='ok')return '<p class="small muted keep">시즌 상세 성적을 받지 못했습니다. 현재 등록 덱만 표시합니다.</p>';
+ const S=D.stats||{},R=D.latestRecords||{},players=R.players||[],rate=p=>p.kind==='b'?(p.ab?(p.h/p.ab).toFixed(3).replace(/^0/,''):'-'):(p.outs?(p.er*27/p.outs).toFixed(2):'-');
+ return `<section class="ul-top-performance"><p class="dk-t">이번 서버 시즌 ${D.season.id} · 실제 제출 성적</p><p class="small">${D.resultsAvailable===false?'이번 시즌 승패 상세 기록이 없습니다.':`${S.leagues|0}리그 · ${ulTopWL(S)} · 승률 <b>${ulTopPct(S.winRate)}</b> · 정규 1위 ${S.firsts|0}회`}</p><p class="small muted keep">현재 덱 전용 기록이 아닙니다. 이전 단계와 다른 구성으로 치른 결과도 포함합니다.</p>
+ ${(D.recent||[]).map((r,i)=>`<details class="ul-top-history"><summary>최근 ${i+1} · ${esc(ulTopDate(r.at))} · ${esc(FrontOfficeCore.ulTierName(r.tier))} ${r.rank}/${r.teams}위 · ${ulTopWL(r)}</summary>${r.snapshot?`<p class="small muted keep">${esc(r.snapshot.e.name)} · 리그 종료 시점에 제출한 구성 · ${r.snapshot.edits?'리그 중 '+r.snapshot.edits+'회 편집 기록이 있어 모든 경기의 동일 구성은 아닙니다.':'리그 중 편집 보고 없음.'}</p>${ulTopRosterHtml(r.snapshot.e)}`:'<p class="small muted keep">이 기록에는 과거 로스터 스냅샷이 없습니다. 현재 등록 덱으로 대신 표시하지 않습니다.</p>'}</details>`).join('')||'<p class="small muted keep">이번 시즌 완료 기록이 없습니다.</p>'}
+ <details><summary>가장 최근 리그의 선수 제출 기록 ${players.length}명</summary>${R.team?`<p class="small">${esc(R.team.team)} · 득점 ${R.team.rs} · 실점 ${R.team.ra} · 홈런 ${R.team.hr}${R.team.ps==='c'?' · 포스트시즌 우승':''}</p>`:''}${players.length?`<div class="ul-top-lines">${players.map(p=>`<p class="small"><b>${esc(p.name)}</b> · ${p.g}경기 · ${p.kind==='b'?`타율 ${rate(p)} · 홈런 ${p.hr} · 타점 ${p.rbi}`:`${Math.floor(p.outs/3)}.${p.outs%3}이닝 · ERA ${rate(p)} · 삼진 ${p.so} · 세이브 ${p.sv}`}</p>`).join('')}</div><p class="small muted keep">해당 리그에 제출한 일부 선수의 기록입니다. 포스트시즌이 포함될 수 있으며 빠진 선수는 0으로 채우지 않습니다.</p>`:'<p class="small muted keep">이 리그에는 선수 세부 기록이 제출되지 않았습니다.</p>'}</details></section>`;}
+Object.assign(A,{
+ ulTopView(v){UL.sv.topView=v==='1';UL.sv.topText=false;render();},
+ ulTopRetry(t){if(UL.sv.top)delete UL.sv.top[t];UL.sv.topText=false;render();},
+ async ulTopCopy(t){const text=ulTopReport(UL.sv.top?.[t]);if(!text)return;try{await navigator.clipboard.writeText(text);toast('카페 공지문을 복사했습니다.');}catch(e){UL.sv.topText=true;const d=document.querySelector('.ul-top-report');if(d){d.open=true;if(d.dataset.readingKey)(UI.readingOpen=UI.readingOpen||{})[d.dataset.readingKey]=true;}render();const ta=document.querySelector('.ul-top-report textarea');if(ta){ta.focus();ta.select();}toast('공지문을 직접 선택해 복사해 주세요.');}}
+});
 /* ===== 부팅: 모든 화면 파일이 읽힌 뒤 맨 마지막에 실행 =====
  앞 번호 파일에서 첫 화면을 그리면, 뒤 번호 파일의 상수(const)가 아직 만들어지지 않아 'before initialization' 오류로 화면이 빈다.
  그래서 저장 불러오기와 첫 화면 그리기는 항상 이 파일(가장 뒤)에서 한다. */
