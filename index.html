@@ -41802,7 +41802,9 @@ function cmdCard(m){ if(!m||m.interim||G.unemp)return ''; const S=cmdActive(), c
   const lvTxt=x=>x.lv==='full'?'<span class="pill good">수용</span>':x.lv==='part'?'<span class="pill warn">부분 수용</span>':'<span class="pill bad">거절</span>';
   const cur=S.length?`<ul class="rec-w">${S.map(x=>{ const p=G.players[x.id]||{}; const d=cmdDelta(x); const rec=d&&(d.pa||d.outs)?(p.isP?`지시 후 ${ipStr(d.outs)}이닝`:`지시 후 ${d.pa}타석`):'아직 1군 기록 없음';
     return `<li><b>${esc(p.name||'')}</b> ${lvTxt(x)} ${esc(x.why)} <span class="small muted">${esc(rec)}</span> <button class="lnk small" data-a="cmdDrop" data-v="${x.id}">철회</button></li>`; }).join('')}</ul>`:'';
-  const pick=cands.length?`<div class="chips">${cands.map(p=>`<button data-a="cmdSel" data-v="${p.id}" class="${String(sel)===String(p.id)?'on':''}">${esc(p.name)} <i>${posLabel(p)} ${p.age}세</i></button>`).join('')}</div><div class="row"><button class="btn small primary" data-a="cmdGo" ${sel?'':'disabled'}>지시하기</button><span class="small muted">최대 3건</span></div>`:'<p class="small muted">지금은 지시할 선수가 없습니다.</p>';
+  const selP=sel?cands.find(p=>String(p.id)===String(sel)):(cands[0]||null);
+  const d=depth(G.user), st=selP?(pSlot(selP)==='SP'?(d.sp||[])[4]:pSlot(selP)==='RP'?(d.pen||[])[3]:(d.ln||{})[pSlot(selP)]):null;
+  const pick=cands.length?`<div class="row" style="gap:6px;flex-wrap:wrap"><select data-a="cmdPick" aria-label="지시할 선수"><option value="">선수를 고르세요</option>${cands.map(p=>`<option value="${p.id}"${String(sel)===String(p.id)?' selected':''}>${esc(p.name)} · ${esc(posLabel(p))} ${p.age}세${p.isP?'':' · '+esc(String(scoutReport(p).cur??''))}</option>`).join('')}</select><button class="btn small primary" data-a="cmdGo" ${selP?'':'disabled'}>지시하기</button><span class="small muted">최대 3건</span></div>${selP?`<p class="small muted">${esc(selP.name)} · ${esc(posLabel(selP))} ${selP.age}세 · 현재 ${scoutReport(selP).cur??'-'}${st&&st.id!==selP.id?` · 지금 주전 ${esc(st.name)}(${ovr(st)})`:''}</p>`:''}`:'<p class="small muted">지금은 지시할 선수가 없습니다.</p>';
   return `<section class="card"><div class="row between"><span class="eyebrow">단장 지시 · 기용</span><span class="small muted">친밀도 ${typeof bondTxt==='function'?bondTxt(m):relLabel(m.rel)} · 이번 달 +${Math.round(((m.bondLog||{}).g)||0)}/6</span></div>
     <p class="small expl">1군 주전이 아닌 선수를 "더 쓰라"고 지시합니다. 감독은 성향·관계·자리 격차를 보고 수용·부분 수용·거절로 답하고, 수용한 만큼만 실제 기용에 반영됩니다. 감독이 바뀌면 지시는 끝납니다.</p>
     ${cur}${UI.cmdMsg?`<div class="note">${esc(UI.cmdMsg)}</div>`:''}${pick}</section>`; }
@@ -49258,6 +49260,7 @@ homeTasks(){UI.homePanel='work';UI.homePage=0;UI.homeFocus={view:'work',index:0}
   repGo(){ UI.repMsg=mgrReportWeek(); save(); render(); },
   repWhy(v){ UI.repMsg=mgrAskWhy(+v); save(); render(); },
   cmdSel(v){ UI.cmdSel=String(v)===String(UI.cmdSel)?null:+v; render(); },
+  cmdPick(v){ UI.cmdSel=v?+v:null; render(); },
   cmdGo(){ if(!UI.cmdSel)return; UI.cmdMsg=cmdIssue(+UI.cmdSel); UI.cmdSel=null; save(); render(); },
   cmdDrop(v){ UI.cmdMsg=cmdDrop(v); save(); render(); },
   pactGo(){ UI.pactMsg=pactPropose(UI.pactSel||[]); UI.pactSel=[]; save(); render(); },

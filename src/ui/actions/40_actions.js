@@ -96,6 +96,7 @@ homeTasks(){UI.homePanel='work';UI.homePage=0;UI.homeFocus={view:'work',index:0}
   repGo(){ UI.repMsg=mgrReportWeek(); save(); render(); },
   repWhy(v){ UI.repMsg=mgrAskWhy(+v); save(); render(); },
   cmdSel(v){ UI.cmdSel=String(v)===String(UI.cmdSel)?null:+v; render(); },
+  cmdPick(v){ UI.cmdSel=v?+v:null; render(); },
   cmdGo(){ if(!UI.cmdSel)return; UI.cmdMsg=cmdIssue(+UI.cmdSel); UI.cmdSel=null; save(); render(); },
   cmdDrop(v){ UI.cmdMsg=cmdDrop(v); save(); render(); },
   pactGo(){ UI.pactMsg=pactPropose(UI.pactSel||[]); UI.pactSel=[]; save(); render(); },
