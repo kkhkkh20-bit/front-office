@@ -20,7 +20,7 @@ function sntPrice(p,w){ return round5(Math.max(MIN_SAL,faResv(p),Math.min(p.ask.
 function sntPick(p,tid){ if(!sntOk(p))return null; const from=p.faFrom, U=ME(), ret=sntRet(p); let best=null;
   for(const t of G.teams){ if(t.id===from||t.id===U||t.indie||(tid!=null&&t.id!==tid))continue; if(faOutBlocked(t.id,p)||faRosterFull(t.id))continue;
     const it=faInterest(t,p,true); if(it<SNT_IT)continue; const w=faWorth(t,p), an=sntPrice(p,w); if(an>w)continue;
-    const o={tid:t.id,annual:an,years:sntYears(p)}; if(!faAiCapOk(t.id,p,o)||(t.cash||0)-ret<-2500)continue;
+    const o={tid:t.id,annual:an,years:sntYears(p)},q={...o,snt:{from,ret}}; if(!faAiCapOk(t.id,p,o)||(t.cash||0)-ret<-2500||!WORLD_BUILD&&(faFundsCheck(p,q,t.id)||!aiMarketFaFunds(t,p,q)))continue;
     const sc=it*w; if(!best||sc>best.sc)best={...o,ret,sc}; }
   return best; }
 function sntExec(p,k){ const from=p.faFrom; withRng(rngHash('snt1123',G.year,G.day,p.id,k.tid),()=>faSign(p,[{tid:k.tid,annual:k.annual,years:k.years,snt:{from,ret:k.ret}}])); return p.team===k.tid; }
@@ -49,7 +49,7 @@ function sntAnswer(id,yes){ const F=G.fa, s=F&&F.snt&&F.snt[id], p=G.players[id]
   const k=sntPick(p,s.tid); if(!k){ s.st='gone'; return `${tname(s.tid)}이(가) 지금은 ${p.name}을(를) 받을 수 없어 사인 앤 트레이드가 무산됐습니다.`; }
   if(!sntExec(p,k)){ s.st='gone'; return '계약 조건이 맞지 않아 사인 앤 트레이드가 무산됐습니다.'; } s.st='yes'; return `사인 앤 트레이드 성사: ${p.name} → ${tname(k.tid)} (${k.years}년 연 ${money(k.annual)}), 현금 ${money(k.ret)}을(를) 받았습니다.`; }
 /* we ask an AI club for its unsigned A/B FA: same price rule (our side: his current ask), same return */
-function sntUserTerms(p){ return {tid:G.user,annual:sntPrice(p),years:sntYears(p),ret:sntRet(p)}; }
+function sntUserTerms(p){ const ret=sntRet(p); return {tid:G.user,annual:sntPrice(p),years:sntYears(p),ret,snt:{from:p.faFrom,ret}}; }
 function sntUserWhy(p){ const F=G.fa; if(G.unemp)return '단장으로 재임 중일 때만 할 수 있습니다.'; if(!F||F.closed||G.day<F.openDay)return 'FA 협상 기간이 아닙니다.';
   if(!sntOk(p)||p.faFrom===G.user)return '원소속 구단이 있는 다른 구단의 A·B등급 미계약 FA만 사인 앤 트레이드로 데려올 수 있습니다.';
   if(G.day-F.openDay<SNT_DAY)return `협상 시작 ${SNT_DAY}일 뒤부터 원소속 구단과 사인 앤 트레이드를 논의할 수 있습니다.`;

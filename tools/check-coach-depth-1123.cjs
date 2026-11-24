@@ -46,7 +46,9 @@ test('expanded generation preserves the actual pre-expansion crew, main RNG and 
   const person=c=>({id:c.id,name:c.name,age:c.age,role:c.role,sk:c.sk,dv:c.dv,sal:c.sal,yrs:c.yrs,cs:c.cs??null,ce:c.ce??null,jy:c.jy??null,car:c.car,ab:Object.fromEntries(oldTools.map(k=>[k,c.ab[k]]))});
   const snapshot=n=>({calls,crew:checksum(G.teams.map(t=>[t.id,roles.map(k=>person(G.coach[t.id][k]))])),market:checksum(G.cmarket.slice(0,n).map(person)),names:checksum([..._nmSet].sort())});
   const crew='de7b84c55af01831d9064eecc410d2a14b5505e887dd6543c8bf8e9f5ea67fb2';
-  try{
+  /* Native initial crew construction runs inside buildWorld's WORLD_BUILD scope.
+     Prospective market wages now differ only outside that scope (tested below). */
+  WORLD_BUILD++;try{
     coachInit();assert.deepEqual(snapshot(61),{calls:5197,crew,market:'c7894bcfa71cd0df253fdd92576fdddb16e2ea8e3ed7b8fff8db9c92d2e91d18',names:'7b448c937da7b3d5db5e8ab29ff239c8fa4831bdd1cbebc3fde70c16132172a1'},'legacy staff and original 61 market candidates');
     for(const t of G.teams)assert.equal(Object.values(G.coach[t.id]).filter(Boolean).length,26);
     refreshCoachMarket();assert.deepEqual(snapshot(49),{calls:7811,crew,market:'16a46f320cebda81c01bc196ae8cd20c8b4bb70d539f07c9ff349f41dcbe3632',names:'d9af3b44b0eaa2c4f58a8c949eedfb7308c1665a760319d5d3eddb011ec1678b'},'legacy market refresh and name cache');
@@ -57,7 +59,29 @@ test('expanded generation preserves the actual pre-expansion crew, main RNG and 
       const c=coachDepthMake('ap','generation-guard:'+populated+':'+candidate,coachDepthIds(),candidate);
       assert.equal(c.role,'ap');assert.equal(calls,before,'auxiliary coach generation consumes no main RNG');assert.equal(_nmSet,names,'name cache reference restored');assert.deepEqual(_nmSet?[..._nmSet].sort():null,values,'name cache contents restored');assert.equal(_nmDay,day,'name cache date restored');
     }
-  }finally{FO_RNG=prior;}
+  }finally{WORLD_BUILD--;FO_RNG=prior;}
+});
+
+test('prospective elite wages preserve generated people, abilities, names and every legacy draw',()=>{
+  const generate=initial=>{
+    G={year:2026,day:dnum(2026,1,2),user:0,teams:[{id:0,city:'서울',nick:'기준0'},{id:1,city:'부산',nick:'기준1'}],players:{1:{id:1,name:'김기준',team:0},2:{id:2,name:'이기준',team:1}},coach:{},cmarket:[],mgr:{0:{id:'guard-m0',fame:0},1:{id:'guard-m1',fame:0}},mmarket:[],ob:[],coachX:[],orgT:{}};
+    _nmSet=new Set(['김기준','이기준','기준 이름']);_nmDay=G.day;
+    const random=FrontOfficeCore.createSeededRandom(112336),prior=FO_RNG;let calls=0;FO_RNG=()=>{calls++;return random();};if(initial)WORLD_BUILD++;
+    const snapshot=()=>clone({calls,crew:Object.values(G.coach).flatMap(C=>Object.values(C)),market:G.cmarket,names:[..._nmSet].sort()});
+    try{coachInit();const first=snapshot();refreshCoachMarket();const second=snapshot(),name=genName(),next=R();return {first,second,name,next,calls};}
+    finally{if(initial)WORLD_BUILD--;FO_RNG=prior;}
+  };
+  const legacy=generate(true),market=generate(false);let changed=0;
+  for(const phase of ['first','second']){
+    assert.equal(market[phase].calls,legacy[phase].calls);assert.deepEqual(market[phase].names,legacy[phase].names);
+    for(const group of ['crew','market']){assert.equal(market[phase][group].length,legacy[phase][group].length);
+      for(let i=0;i<legacy[phase][group].length;i++){const old=legacy[phase][group][i],current=market[phase][group][i],withoutSalary=c=>Object.fromEntries(Object.entries(c).filter(([k])=>k!=='sal'));
+        assert.deepEqual(withoutSalary(current),withoutSalary(old),'same generated identity/abilities/contract '+old.id);
+        assert.equal(current.sal,staffMarketSal('coach',current,old.sal),'only the shared prospective wage floor '+old.id);if(current.sal!==old.sal)changed++;
+      }
+    }
+  }
+  assert.ok(changed>0,'fixture includes real premium wages');assert.equal(market.name,legacy.name);assert.equal(market.next,legacy.next);assert.equal(market.calls,legacy.calls);assert.equal(market.calls,7814);
 });
 
 test('clean market has 4–6 distinct candidates for every role',()=>{
