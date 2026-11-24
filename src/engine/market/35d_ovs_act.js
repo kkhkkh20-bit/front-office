@@ -20,6 +20,9 @@ function ovqRosterWhy(e){
   if(e.a>OVQ.ageMax)return `${e.n}은(는) ${e.a}세라 한국행을 생각하지 않습니다.`;
   const ct=e.ct,free=!!e.fa||ct&&ct.y<=0;
   if(!ct)return '원 소속구단 계약 상태를 확인할 수 없어 영입할 수 없습니다.';
+  /* Old MLB-to-AAA moves overwrote the remaining guarantee with mi:1. That
+     flag is not proof of release; require explicit expiry/FA for such careers. */
+  if(!free&&ct.mi&&((e.m||e.mlbG||0)>0||(e.L||[]).some(h=>(h.l||h.lvl)==='MLB')))return 'MLB 경력 선수의 기존 계약 해제를 확인할 수 없습니다. 보장 계약이 끝나 FA가 된 뒤 문의할 수 있습니다.';
   if(!free&&!(e.lg==='AAA'&&ct.mi))return '원 소속구단의 보장 계약이 남아 있습니다. 이적료를 내는 바이아웃은 지원하지 않으며, FA·방출 뒤 문의할 수 있습니다.';
   if((e.a<=24&&(e.pt||wpsOvr(e))>=58)||(wpsOvr(e)>=64&&e.a<=30))return '빅리그 진입을 우선하는 유망주라 한국행을 생각하지 않습니다.';
   const cap=(ovqRosterKind(e)==='아시아'?asiaCap():fNewCap())/USD;
