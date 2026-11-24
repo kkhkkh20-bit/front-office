@@ -390,8 +390,8 @@ function lgScrub(root){ if(!root||typeof lgTxt!=='function')return;
   if(root.nodeType===1)one(root); for(const el of els)one(el); }
 (function lgScrubStart(){ if(typeof document==='undefined'||typeof MutationObserver==='undefined')return;
   const go=()=>{ try{ lgScrub(document.body); }catch(e){}
-    try{ new MutationObserver(ms=>{ for(const m of ms){ try{ if(m.type==='childList')m.addedNodes.forEach(lgScrub); else if(m.type==='characterData')lgScrub(m.target); else if(m.type==='attributes'){ const v=m.target.getAttribute(m.attributeName); if(v&&LG_TM.test(v))m.target.setAttribute(m.attributeName,lgTxt(v)); } }catch(e){} } })
-      .observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:LG_ATTR}); }catch(e){} };
+    try{ (window.__lgMO=new MutationObserver(ms=>{ for(const m of ms){ try{ if(m.type==='childList')m.addedNodes.forEach(lgScrub); else if(m.type==='characterData')lgScrub(m.target); else if(m.type==='attributes'){ const v=m.target.getAttribute(m.attributeName); if(v&&LG_TM.test(v))m.target.setAttribute(m.attributeName,lgTxt(v)); } }catch(e){} } })
+      ).observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:LG_ATTR}); }catch(e){} };
   if(document.body)go(); else document.addEventListener('DOMContentLoaded',go); })();
 /* 창단 드래프트 등급: 숫자 대신 색 구간만. 우리 스카우트 추정이라 틀릴 수 있다 */
 const GCOL={S:'var(--r75)',A:'var(--r65)',B:'var(--r55)',C:'var(--r50)',D:'var(--r45)',E:'var(--r35)',F:'var(--r20)'}; const rcolG=v=>GCOL[GRD(v)]; /* 등급 글자와 같은 색 */

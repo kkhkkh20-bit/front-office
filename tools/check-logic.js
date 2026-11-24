@@ -9426,7 +9426,7 @@ T('[검수 11-17 #227] 프리미어12 소집일에 교육리그 파견 중인 �
   for(const p of [mine,ai])ok(!N.ids.includes(p.id)&&N.med.some(x=>x.id===p.id&&x.why==='교육리그 파견'&&x.rep),'파견 중인 선수가 대표팀에 남음: '+p.name); ok(N.ids.length===n0,'대체 발탁 인원 부족');
   ok(G.mail.some(m=>m.subj.includes('소집일 검사')&&m.body.includes(mine.name+'(교육리그 파견)')),'우리 구단 안내 없음'); ok(!(mine.ntAway>G.day),'파견 선수에 대표 소집 표시'); });
 T('[검수 11-17 #241] WBC 명단 발표 안내는 병역 특례 없음과 특례 기회 상실을 함께 쓰지 않는다(아시안게임은 그대로)',()=>{ fresh(); const b=domestic(G.user).filter(p=>!p.isP)[0]; for(const k in b.r)b.r[k]=80; b.mil=null; b.age=22;
-  G.year=2030; G.day=KD(1,20); ntAnnounce('wbc'); ok(G.nt.ids.includes(b.id),'준비: 우리 선수 발탁'); const m=G.mail.find(m=>m.subj.includes('WBC 대표팀 명단 발표')); ok(m&&m.body.includes('병역 특례는 없습니다')&&!m.body.includes('특례 기회'),'WBC 안내 문구 모순: '+(m&&m.body));
+  G.year=2030; G.day=KD(1,20); ntAnnounce('wbc'); ok(G.nt.ids.includes(b.id),'준비: 우리 선수 발탁'); const m=G.mail.find(m=>m.subj.includes('국가대항 야구대회 대표팀 명단 발표')); /* old→new: WBC → 국가대항 야구대회 (owner 11-24 fictional names) */ ok(m&&m.body.includes('병역 특례는 없습니다')&&!m.body.includes('특례 기회'),'WBC 안내 문구 모순: '+(m&&m.body));
   G.year=2026; G.day=KD(6,11); ntAnnounce('ag'); ok(G.nt.ids.includes(b.id),'준비: 아시안게임 발탁'); const m2=G.mail.find(m=>m.subj.includes('2026 아시안게임 대표팀 명단 발표')); ok(m2&&m2.body.includes('특례 기회를 잃어'),'아시안게임 미필 반발 안내가 빠짐'); });
 T('[검수 11-17 #243] 상무 지원 안내는 구단·기수마다 한 번: A→B→A로 돌아와도 다시 오지 않는다(옛 저장 표시도 옮긴다)',()=>{ fresh(); const A0=G.user, B=otherT(); G.day=KD(9,2); const N=()=>G.mail.filter(m=>m.subj.startsWith('상무 지원 기간입니다')).length;
   ok(sangmuNotice(),'준비: A 안내'); switchTeam(B); sangmuNotice(); ok(G.smMail.some(k=>k.endsWith(':'+B)),'B 안내 표시 없음'); const n1=N(); switchTeam(A0); ok(!sangmuNotice()&&N()===n1,'A로 돌아오자 같은 기수 안내가 또 옴');
@@ -11576,16 +11576,16 @@ T('[구단주 11-24 실제 리그 명칭] 표시 이름만 가상 명칭(lgName�
   ok(lgName('MLB')==='미국 프로야구'&&lgName('MLB',1)==='미국'&&lgName('NPB')==='일본 프로야구'&&lgName('NPB 1군')==='일본 1군'&&lgName('NPB 2군')==='일본 2군'&&lgName('CPBL')==='대만 프로야구'&&lgName('ABL')==='호주 리그'&&lgName('LMB')==='멕시코 리그'&&lgName('트리플A')==='트리플A','lgName 표시 이름');
   ok(ovsLvlL('NPB')==='일본 1군'&&OVL_LBL.MLB==='미국 프로야구'&&ovlKey('NPB 1군')==='NPB','해외 리그 표시 이름·키');
   const r0=__rngCalls();
-  for(const s of ['KBO 출신 해외파','MLB 콜업','NPB 2군에서','CPBL을 거쳐','ABL이 끝나면','메이저리그 도전','메이저리거','KBO 규정상','KBO 퇴단','(MLB)','MLB·NPB 구단','멕시칸리그']){ const t=lgTxt(s); ok(!LG_TM.test(t)&&lgTxt(t)===t,'lgTxt '+s+' → '+t); }
-  ok(lgTxt('CPBL을')==='대만 프로야구를'&&lgTxt('TABLE MLBL')==='TABLE MLBL','lgTxt 조사·단어 경계');
+  for(const s of ['KBO 출신 해외파','MLB 콜업','NPB 2군에서','CPBL을 거쳐','ABL이 끝나면','메이저리그 도전','메이저리거','KBO 규정상','KBO 퇴단','(MLB)','MLB·NPB 구단','멕시칸리그','한국시리즈 우승','WBC에만','재팬시리즈에서','타이완시리즈는','센트럴리그','퍼시픽리그','AL 동부','NL 서부','세리에 델 레이','월드시리즈']){ const t=lgTxt(s); ok(!LG_TM.test(t)&&lgTxt(t)===t,'lgTxt '+s+' → '+t); }
+  ok(lgTxt('CPBL을')==='대만 프로야구를'&&lgTxt('TABLE MLBL')==='TABLE MLBL','lgTxt 조사·단어 경계'); ok(lgTxt('한국시리즈 1차전')==='챔피언십 시리즈 1차전'&&lgTxt('재팬시리즈는')==='일본 챔피언십은'&&lgTxt('AL 동부')==='동부 리그 동지구'&&OVL_PS.NPB==='일본 챔피언십'&&NT_EV.wbc.n==='국가대항 야구대회'&&psRoundOf('한국시리즈 3차전')==='ks','대회·지구 이름(저장된 경기 종류 키는 그대로)');
   ok(lgTxt('알림: '+LG_DISCLAIMER)==='알림: '+LG_DISCLAIMER,'타이틀 면책 문구는 그대로');
   ok(__rngCalls()===r0,'표시 이름이 본 난수를 씀');
   /* a year of play: posting, overseas feed, foreign market, draft, tryout. Stored display text must be clean (old saves: render-time lgTxt) */
   const Y0=G.year; simTo(()=>G.year>Y0&&period()==='season'&&G.day>=G.cal.open+20);
-  const L=[]; const add=(w,s)=>{ if(typeof s==='string'&&LG_TM.test(s.split(LG_DISCLAIMER).join('')))L.push(w+': '+s.slice(0,90)); };
+  const L=[]; const add=(w,s)=>{ if(typeof s==='string'&&LG_TM.test(s.split(LG_DISCLAIMER).join('').replace(/한국시리즈/g,'')))L.push(w+': '+s.slice(0,90)); };
   for(const w of G.wire||[])add('wire',w.t); for(const n of G.news||[]){ add('news',n.t); add('news',n.b); } for(const m of G.mail||[]){ add('mail',m.subj); add('mail',m.body); }
   for(const x of G.ovsFeed||[])add('ovsFeed',x.t); for(const p of Object.values(G.players))for(const s of p.story||[])add('story',s.t);
-  ok(!L.length,'실제 리그 명칭이 저장 글에 남음 '+L.length+'건: '+L.slice(0,6).join(' | '));
+  /* engine '한국시리즈' stays in stored text (it is also the stored postseason game kind) and is converted at render */ ok(!L.length,'실제 리그 명칭이 저장 글에 남음 '+L.length+'건: '+L.slice(0,6).join(' | '));
   ok(!(G.abroad||[]).some(a=>/프로야구|일본 [12]군/.test(String(a.lg||'')+(a.lines||[]).map(l=>l.lvl).join(' '))),'해외파 리그 키(lg·lvl)가 표시 이름으로 바뀜'); });
 T('[검토 11-24 선수단 기금] 기금 쓰임새를 정하기 전에 단장이 다른 구단으로 옮기면 옛 구단(AI)이 같은 규칙으로 정해 닫고, 오래 안 닫힌 기금도 시즌 결산에서 닫는다(난수 없음)',()=>{ fresh(); const U=G.user, y=G.year, op=G.teams.find(t=>t.id!==U).id; G.deleg={};
   G.fineF={}; G.fineF[U]={y,fund:600,n:4,tot:{late:4},byM:{},log:[]}; const e=evNew('fineFund','기금','x',FINE_USE.map(([l,fx])=>({l,fx})),{data:{tid:U,y,fund:600,n:4},def:0,exp:7}); ok(!e.done,'준비 실패: 결정이 바로 끝남');

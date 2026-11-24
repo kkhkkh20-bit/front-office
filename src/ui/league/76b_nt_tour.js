@@ -32,7 +32,7 @@ function ntCardView(id){ const pl=ntFindPl(id); if(!pl)return ''; const c=String
   const lab=pl.P?[['구위',0],['제구',1],['체력',2]]:[['컨택',0],['파워',1],['선구',2],['주력',3],['수비',4]];
   const line=X=>X?(X.P||pl.P?`${X.g||0}경기 ${ntIP(X.outs)}이닝 평균자책 ${ntEra(X.er||0,X.outs||0)} 탈삼진 ${X.so||0} · ${X.w||0}승 ${X.l||0}패 ${X.sv||0}세`:`${X.g||0}경기 ${X.pa||0}타석 타율 ${ntAvg(X.h||0,X.ab||0)} ${X.hr||0}홈런 ${X.rbi||0}타점 OPS ${ntOps({h:X.h||0,bb:X.bb||0,pa:X.pa||0,ab:X.ab||0,d:X.d||0,tr:X.tr||0,hr:X.hr||0})}`):'';
   return `<div class="card nt-card"><div class="row between"><div><b style="font-size:1.15em">${esc(pl.nm)}</b> <span class="small muted">${esc(ntNm(c))} 대표 · ${pl.P?(pl.sp?'선발투수':'구원투수'):esc(POSS[pl.pos]||pl.pos)} · ${pl.a}세 · ${esc(pl.th||'')}투${esc(pl.bt||'')}타</span></div><button class="btn small" data-a="ntCard" data-v="">닫기</button></div>
-    <p class="small">소속: ${esc(ntClub(pl,c))}${pl.lv==='MLB'||pl.m?' · 빅리거는 WBC에만 나옵니다':''}</p>
+    <p class="small">소속: ${esc(ntClub(pl,c))}${pl.lv==='MLB'||pl.m?' · 빅리거는 국가대항 야구대회에만 나옵니다':''}</p>
     <dl class="tsum"><div><dt>종합</dt><dd>${Math.round(dv(ntPlO(pl)))}</dd></div>${lab.map(([l,j])=>`<div><dt>${l}</dt><dd>${Math.round(dv(pl.r[j]))}</dd></div>`).join('')}${pl.P&&pl.v?`<div><dt>구속</dt><dd>${pl.v>0?'+':''}${pl.v}</dd></div>`:''}</dl>
     ${S?`<p class="small"><b>이번 대회</b> ${line(Object.assign({P:pl.P},S))}</p>`:''}${cs?`<p class="small"><b>대표팀 통산</b> ${cs.ev||0}개 대회 · ${line(Object.assign({P:pl.P},cs))}</p>`:''}${pl.md&&pl.md.length?`<p class="small"><b>메달·입상</b> ${pl.md.map(esc).join(', ')}</p>`:''}</div>`; }
 /* 박스스코어 */

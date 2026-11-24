@@ -5,7 +5,7 @@
    to prove render-time conversion. PC: no page scroll; 390: no horizontal overflow. LEAGUE_NAMES_OUT=<dir> saves shots. */
 const assert=require('node:assert/strict'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
 const {chromium}=require('playwright'),{buildSite}=require('./build-site.cjs'),{startSiteServer}=require('./lib/site-server.cjs');
-const TM=/(?<![A-Za-z0-9])(KBO|MLB|NPB|CPBL|ABL)(?![A-Za-z0-9])|메이저리그|메이저리거|멕시칸 ?리그/;
+const TM=/(?<![A-Za-z0-9])(KBO|MLB|NPB|CPBL|ABL|WBC)(?![A-Za-z0-9])|메이저리그|메이저리거|멕시칸 ?리그|한국시리즈|재팬시리즈|타이완시리즈|월드시리즈|클라이맥스 ?시리즈|센트럴 ?리그|퍼시픽 ?리그|아메리칸 ?리그|내셔널 ?리그|세리에 델 레이|(?<![A-Za-z0-9])[AN]L (동|중|서)부/;
 const DISC='가상의 리그를 다룬 게임으로, KBO 및 실제 구단·선수와 관련이 없습니다.';
 (async()=>{
  const root=path.resolve(__dirname,'..'),out=fs.mkdtempSync(path.join(os.tmpdir(),'fronttime-lgnames-'));
@@ -27,11 +27,11 @@ const DISC='가상의 리그를 다룬 게임으로, KBO 및 실제 구단·선�
     hireMgr(G.mmarket[0].id,3);G.tut={done:true,step:99};G.medSet=true;try{ovlInit();}catch(e){}try{wpsMigrate();}catch(e){}UI.title=false;
     /* old-save display text: stored strings keep real names; screens must convert them */
     G.wire=G.wire||[];G.wire.unshift({d:G.day,k:'해외',t:'점검 해외파, MLB 콜업 · NPB 2군에서 이적 · KBO 출신',tid:null});
-    G.news=G.news||[];G.news.unshift({id:'lgn1',d:G.day,k:'선수',t:'점검 선수, 메이저리그 도전 공식화',b:'CPBL을 거쳐 KBO 복귀 추진',oth:true});
+    G.news=G.news||[];G.news.unshift({id:'lgn1',d:G.day,k:'선수',t:'점검 선수, 메이저리그 도전 공식화',b:'CPBL을 거쳐 KBO 복귀 추진',oth:true}); G.news.unshift({id:'lgn2',d:G.day,k:'선수',t:'점검 구단, 한국시리즈 우승 · WBC 대표 발탁',b:'재팬시리즈 MVP 출신',oth:true});
     mail('운영팀','점검 포스팅 결과: MLB 구단 선택','받은 제안:\nMLB 점검 구단: 2년\nNPB 점검 구단: 1년');
    });
-   const screens=[['home','tab:home'],['inbox','tab:inbox'],['ovs-stand','league:ovs'],['wire','league:wire'],['foreign','transfer:foreign'],['draft','transfer:draft'],['tryout','transfer:tryout'],['assoc','league:assoc'],['stand','league:stand']];
-   const ovsTabs=[['stand','MLB'],['stand','NPB'],['stand','CPBL'],['world',null],['top',null],['alum',null],['moves',null]];
+   const screens=[['home','tab:home'],['inbox','tab:inbox'],['ovs-stand','league:ovs'],['wire','league:wire'],['foreign','transfer:foreign'],['draft','transfer:draft'],['tryout','transfer:tryout'],['assoc','league:assoc'],['stand','league:stand'],['nt','league:nt'],['hist','league:hist']];
+   const ovsTabs=[['stand','MLB'],['stand','NPB'],['stand','CPBL'],['stand','LMB'],['world',null],['top',null],['alum',null],['moves',null]];
    const check=async name=>{ await page.waitForTimeout(30);
     const r=await page.evaluate(()=>{ const T=document.body.innerText; const attrs=[...document.querySelectorAll('[title],[data-tip],[aria-label],[placeholder]')].flatMap(e=>['title','data-tip','aria-label','placeholder'].map(a=>e.getAttribute(a)||''));
      const de=document.documentElement; return {T,attrs,sw:de.scrollWidth,iw:innerWidth,sh:de.scrollHeight,ih:innerHeight}; });

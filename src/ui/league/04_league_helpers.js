@@ -11,7 +11,7 @@ function standOrder(){ const per=period(); if(per==='season'||per==='post'||preS
 /* KBO 최종 순위로 볼 시즌(카페 11-21): 올해 한국시리즈가 끝났으면 올해(결산 전, 보던 중계가 없을 때), 아니면 가장 최근에 끝난 시즌. 한국시리즈 우승팀이 없으면 null(정규시즌 순서가 곧 최종) */
 function finalStandSrc(){ const P=G.ps; if(P&&P.done&&P.champ!=null&&(P.order||[]).length&&!(G.last&&G.last.y>=G.year)&&!(typeof spoilG==='function'&&spoilG()))return {y:G.year,order:P.order,champ:P.champ,runner:P.runner,ps:P.res||{},cur:true};
   const H=[...(G.history||[])].reverse().find(h=>h.order&&h.order.length); return H&&H.champ!=null?H:null; }
-function finalStandRows(h){ return kboFinalOrder(h).map((o,i)=>{ const tid=o.tid??o, reg=h.order.findIndex(x=>(x.tid??x)===tid)+1; return {o,tid,rank:i+1,reg,res:h.champ===tid?'한국시리즈 우승':h.runner===tid?'한국시리즈 준우승':(typeof clubSeasonResult==='function'?clubSeasonResult(h,tid):'').replace(/^(정규시즌 종료|포스트시즌 기록 없음)$/,'')}; }); }
+function finalStandRows(h){ return kboFinalOrder(h).map((o,i)=>{ const tid=o.tid??o, reg=h.order.findIndex(x=>(x.tid??x)===tid)+1; return {o,tid,rank:i+1,reg,res:h.champ===tid?'챔피언십 시리즈 우승':h.runner===tid?'챔피언십 시리즈 준우승':(typeof clubSeasonResult==='function'?clubSeasonResult(h,tid):'').replace(/^(정규시즌 종료|포스트시즌 기록 없음)$/,'')}; }); }
 /* 결산이 끝난 뒤(다음 시즌)와 개막 전에는 지난 시즌 대신 새 시즌 0승 0패와 예상 순위를 보인다(사용자 11-09). 그 시즌 연도, 아니면 0 */
 function preSeasonY(){ const per=period(); if(per==='pre')return G.year; if(per==='off'&&!preSettle()&&G.last&&G.last.y>=G.year)return G.year+1; return 0; }
 /* 화면 순위: 승률이 같으면 공동이지만, 순위 결정전으로 갈린 두 팀은 결정전 결과 순서(검수 11-09l) */

@@ -47,9 +47,11 @@ const lgKboHint=l=>{ const L=LEAGUE_LV[l]; return L&&L.st!=null&&l!=='KBO'&&dv20
 const LG_NM={KBO:['리그','리그'],MLB:['미국 프로야구','미국'],AAA:['트리플A','트리플A'],NPB:['일본 프로야구','일본'],'NPB 1군':['일본 1군','일본 1군'],'NPB 2군':['일본 2군','일본 2군'],
   CPBL:['대만 프로야구','대만'],ABL:['호주 리그','호주'],LMB:['멕시코 리그','멕시코'],'멕시코리그':['멕시코 리그','멕시코'],'멕시칸리그':['멕시코 리그','멕시코']};
 const LG_DISCLAIMER='가상의 리그를 다룬 게임으로, KBO 및 실제 구단·선수와 관련이 없습니다.';
-const LG_TM=/KBO|MLB|NPB|CPBL|ABL|메이저리그|메이저리거|멕시칸 ?리그/;
+const LG_TM=/KBO|MLB|NPB|CPBL|ABL|WBC|메이저리그|메이저리거|멕시칸 ?리그|한국시리즈|재팬시리즈|타이완시리즈|센트럴 ?리그|퍼시픽 ?리그|아메리칸 ?리그|내셔널 ?리그|세리에 델 레이|월드시리즈|클라이맥스 ?시리즈|(?<![A-Za-z0-9_])[AN]L (동부|중부|서부)/;
 /* consonant-final names (CPBL, ABL) become vowel-final names: fix the particle that follows */
 const _lgPt=nm=>(m,p)=>nm+({을:'를',은:'는',과:'와',이:'가'}[p]||p||'');
+/* vowel-final names (재팬시리즈) become consonant-final names (일본 챔피언십) */
+const _lgPtC=nm=>(m,p)=>nm+({를:'을',는:'은',와:'과',가:'이',로:'으로'}[p]||p||'');
 const _lgW=(s,f)=>new RegExp('(?<![A-Za-z0-9_])'+s+'(?![A-Za-z0-9_])',f||'g');
 const LG_RX=[
   [/KBO ?리그/g,'리그'],[/KBO (재?퇴단)/g,'국내 리그 $1'],[/KBO 복귀/g,'국내 복귀'],[/KBO (출신|경력|적응|환산|기록|통산|무대|타자|투수|선수|구단|팀|시절|데뷔|최종 순위)/g,'국내 리그 $1'],
@@ -60,7 +62,13 @@ const LG_RX=[
   [_lgW('MLB·NPB'),'미국·일본 프로야구'],[/(?<![A-Za-z0-9_])MLB 콜업/g,'빅리그 콜업'],[/(?<![A-Za-z0-9_])MLB 마이너/g,'미국 마이너'],
   [_lgW('MLB'),'미국 프로야구'],[_lgW('NPB'),'일본 프로야구'],
   [_lgW('CPBL(을|은|과|이(?![가-힣]))?'),_lgPt('대만 프로야구')],[_lgW('ABL(을|은|과|이(?![가-힣]))?'),_lgPt('호주 리그')],
-  [/멕시칸 ?리그/g,'멕시코 리그']];
+  [/멕시칸 ?리그/g,'멕시코 리그'],
+  /* competitions and divisions (owner 11-24 follow-up): display only; stored kinds such as '한국시리즈 1차전' keep their text */
+  [/한국시리즈/g,'챔피언십 시리즈'],[_lgW('WBC'),'국가대항 야구대회'],
+  [/재팬시리즈(?:(를|는|와|가|로)(?![가-힣]))?/g,_lgPtC('일본 챔피언십')],[/타이완시리즈(?:(를|는|와|가|로)(?![가-힣]))?/g,_lgPtC('대만 챔피언십')],
+  [/센트럴 ?리그/g,'일본 동부 리그'],[/퍼시픽 ?리그/g,'일본 서부 리그'],[/아메리칸 ?리그/g,'동부 리그'],[/내셔널 ?리그/g,'서부 리그'],
+  [/(?<![A-Za-z0-9_])AL (동|중|서)부/g,'동부 리그 $1지구'],[/(?<![A-Za-z0-9_])NL (동|중|서)부/g,'서부 리그 $1지구'],
+  [/세리에 델 레이/g,'카리브 챔피언십'],[/월드시리즈/g,'미국 챔피언십 시리즈'],[/클라이맥스 ?시리즈/g,'일본 플레이오프']];
 function lgTxt(s){ if(s==null)return s; s=String(s); if(!LG_TM.test(s))return s;
   const i=s.indexOf(LG_DISCLAIMER); if(i>=0)return lgTxt(s.slice(0,i))+LG_DISCLAIMER+lgTxt(s.slice(i+LG_DISCLAIMER.length));
   for(const [r,t] of LG_RX)s=s.replace(r,t); return s; }

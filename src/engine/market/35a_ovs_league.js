@@ -26,9 +26,9 @@ const OVL_C={MLB:[['뉴욕','나이츠',0],['보스턴','하버스',0],['토론�
   ['치와와','실버마이너스',0],['두랑고','마운틴호크스',0],['누에보라레도','리버크로서스',0],['아과스칼리엔테스','핫스프링스',0],['산루이스포토시','실버스타스',0],
   ['멕시코시티','볼케이노스',1],['푸에블라','탈라베라스',1],['오악사카','시에라스',1],['메리다','마야스',1],['칸쿤','터쿼이즈',1],
   ['캄페체','코르세어스',1],['비야에르모사','올멕스',1],['베라크루스','레드스내퍼스',1],['레온','레더워커스',1],['케레타로','아퀴덕츠',1]]};
-const OVL_D={MLB:['AL 동부','AL 중부','AL 서부','NL 동부','NL 중부','NL 서부'],AAA:['IL 동부','IL 서부','PCL 동부','PCL 서부'],NPB:['센트럴리그','퍼시픽리그'],CPBL:['대만 프로야구'],LMB:['북부','남부']};
+const OVL_D={MLB:['동부 리그 동지구','동부 리그 중지구','동부 리그 서지구','서부 리그 동지구','서부 리그 중지구','서부 리그 서지구'],AAA:['IL 동부','IL 서부','PCL 동부','PCL 서부'],NPB:['일본 동부 리그','일본 서부 리그'],CPBL:['대만 프로야구'],LMB:['북부','남부']};
 const OVL_G={MLB:162,AAA:150,NPB:143,CPBL:120,LMB:90}, OVL_SD={MLB:.06,AAA:.055,NPB:.045,CPBL:.05,LMB:.06}, OVL_KEEP=10;
-const OVL_PS={MLB:'월드시리즈',AAA:'트리플A 챔피언십',NPB:'재팬시리즈',CPBL:'타이완시리즈',LMB:'세리에 델 레이'}, OVL_LBL={MLB:lgName('MLB'),AAA:'트리플A',NPB:lgName('NPB'),CPBL:lgName('CPBL'),LMB:'멕시코리그'}; /* display only (owner 11-24: fictional names) */
+const OVL_PS={MLB:'미국 챔피언십 시리즈',AAA:'트리플A 챔피언십',NPB:'일본 챔피언십',CPBL:'대만 챔피언십',LMB:'카리브 챔피언십'}, OVL_LBL={MLB:lgName('MLB'),AAA:'트리플A',NPB:lgName('NPB'),CPBL:lgName('CPBL'),LMB:'멕시코리그'}; /* display only (owner 11-24: fictional names) */
 /* 기록 수준·계약 리그 문자열 → 리그 표 열쇠(트리플A→AAA, NPB 2군→NPB, 멕시코리그→LMB) */
 const ovlKey=l=>({'트리플A':'AAA','NPB 1군':'NPB','NPB 2군':'NPB','멕시코리그':'LMB'})[l]||l;
 const ovlNm=(lg,i)=>{ const L=OVL_C[ovlKey(lg)], c=L&&L[i]; return c?c[0]+' '+c[1]:''; };

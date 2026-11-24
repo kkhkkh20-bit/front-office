@@ -55,7 +55,7 @@ function schedView(){
   return csec(`${G.year} 정규시즌 일정`,`<p class="small">정규시즌 ${seasonG()}경기 중 <b>${played.length}</b>경기 · ${w}승 ${l}패${played.length-w-l?` ${played.length-w-l}무`:''} · 남은 경기 ${144-played.length}</p>
     <div class="chips">${ms.map(m=>`<button data-a="smon" data-v="${m}" class="${cm===m?'on':''}">${m}월</button>`).join('')}</div>
     <div class="sched">${rows||'<p class="small muted">이 달에는 경기가 없습니다.</p>'}</div>
-    <p class="small muted">월요일은 휴식일입니다. 결과를 누르면 박스스코어를 봅니다(최근 25경기 보관). ${hiI('정규시즌 1~5위가 와일드카드·준플레이오프·플레이오프·한국시리즈로 이어지는 가을야구에 나갑니다.')}</p>`)
+    <p class="small muted">월요일은 휴식일입니다. 결과를 누르면 박스스코어를 봅니다(최근 25경기 보관). ${hiI('정규시즌 1~5위가 와일드카드·준플레이오프·플레이오프·챔피언십 시리즈로 이어지는 가을야구에 나갑니다.')}</p>`)
    +(G.ps?csec('포스트시즌',psBody()):'');
 }
 function busView(){ const t=team(G.user); return csec('구단 버스',`<div class="tgrid">${(()=>{ const bl=busLv(); return `<div class="tcard fci" id="fci-bus" style="cursor:default"><div class="row between" style="flex-wrap:nowrap"><div><b>구단 버스</b><div class="small muted">${BUS[bl].l}</div></div><span class="fpip">${[1,2].map(i=>`<i class="${i<=bl?'on':''}"></i>`).join('')}<em>${bl}/2</em></span></div>${busIsoPic()}<p class="dnote">원정 이동 피로를 바꿉니다. 일반 버스는 피로가 꽤 늘고, 우등은 조금 늘고, 리무진은 조금 줄어듭니다. 다른 구단은 우등 버스를 씁니다.</p><div class="tc-ft">${bl>=2?'<span class="pill good">최고 등급</span>':`<span class="small">${BUS[bl+1].l} 구입 <b class="num">${money(BUS[bl+1].c)}</b> · 운영비 연 ${money(BUS[bl+1].up)}</span><button class="btn small primary" data-a="buyBus" data-v="${bl+1}" ${spendable(G.user)<BUS[bl+1].c?'disabled':''}>구입 · ${money(BUS[bl+1].c)}</button>`}</div></div>`; })()}</div>${UI.facMsg?`<div class="note bad">${esc(UI.facMsg)}</div>`:''}`); }

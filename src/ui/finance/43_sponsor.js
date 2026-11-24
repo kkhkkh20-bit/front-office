@@ -3,7 +3,7 @@
 function sponTerms(c,k,y){ const press=G.pr?(G.pr.press<30&&Math.round(G.pr.press)>=30?(Math.floor(G.pr.press*10)/10).toFixed(1):Math.round(G.pr.press)):null, /* 30 바로 밑(29.6 등)을 30으로 반올림해 기준을 넘은 것처럼 보이지 않게(검수 11-06) */ fan=G.pr?(G.pr.fan<25&&Math.round(G.pr.fan)>=25?(Math.floor(G.pr.fan*10)/10).toFixed(1):Math.round(G.pr.fan)):null; const L=[
   ['계약',`${c.y0??'-'}~${c.until}년 · 연 ${money(c.amt)}${c.y0===y&&c.first!=null&&c.first<1?` · 첫해는 남은 기간만큼 ${Math.round(c.first*100)}%`:''}`],
   ['가을야구 보너스',c.ps?`정규시즌 5위 안에 들면 그해 +${money(c.ps)}${c.y0===y&&c.psNo?' · 첫해는 가을야구 확정 뒤 계약이라 없음':c.y0===y&&c.bf!=null&&c.bf<1?` · 첫해는 ${Math.round(c.bf*100)}%(${money(Math.round(c.ps*c.bf))})`:''}`:'없음'],
-  ['우승 보너스',c.champ?`한국시리즈 우승하면 그해 +${money(c.champ)}${c.y0===y&&c.bf!=null&&c.bf<1?` · 첫해는 ${Math.round(c.bf*100)}%(${money(Math.round(c.champ*c.bf))})`:''}`:'없음'],
+  ['우승 보너스',c.champ?`챔피언십 시리즈 우승하면 그해 +${money(c.champ)}${c.y0===y&&c.bf!=null&&c.bf<1?` · 첫해는 ${Math.round(c.bf*100)}%(${money(Math.round(c.champ*c.bf))})`:''}`:'없음'],
   ['이미지 조항',c.img?`시즌 결산 때 언론 논조가 30 밑이면 다음 해 금액 20% 감액(지금 언론 논조 ${press??'-'})`:'없음'],
   ['해지 위험',`팬 여론이 25 밑이면 매달 약 6% 확률로 스폰서가 계약을 해지합니다(지금 팬 여론 ${fan??'-'}). 해지 전까지 몫은 받습니다`],
   ['정산','시즌 결산 때 기본 금액과 보너스를 함께 받습니다']];
