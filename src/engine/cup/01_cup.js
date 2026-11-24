@@ -62,10 +62,10 @@ function cupInstall(tid,e,k){ const off=k*1e6, get=id=>G.players[id+off];
 /* 시리즈(단판이면 best=1). o: {cup, round, match, best, all, tie, wc, home, ri}. 반환 {ok, key, a, b, wa, wb, t, win:'A'|'B'|'T', games:[…]}
    all: best경기를 모두 치른다(리그 연전). tie: 무승부 허용(리그 정규 규칙 11회, 와일드카드 15회). wc: 와일드카드(A가 1승을 안고 시작, 공용 cupSeriesState).
    home: 차전별 A 홈 여부(없으면 1차전 A 홈부터 번갈아). ri: [A, B] 앞서 치른 경기 수(선발 순번을 이어 간다) */
-function cupMatch(EA,EB,o){ o=o||{}; const Core=FrontOfficeCore; const best=Math.max(1,Math.min(9,o.best|0||1)), spec={best,wc:!!o.wc};
+function cupMatch(EA,EB,o,worldJson){ o=o||{}; const Core=FrontOfficeCore; const best=Math.max(1,Math.min(9,o.best|0||1)), spec={best,wc:!!o.wc};
   for(const [k,e] of [['A',EA],['B',EB]]){ const v=Core.cupValidate(e,{}); if(!v.ok)return {ok:false,side:k,errors:v.errors}; }
   const hA=Core.cupEntryHash(EA), hB=Core.cupEntryHash(EB), key=[o.cup||'cup',o.round||'',o.match||'',hA,hB].join(':');
-  const json=ladderWorldJson({season:'cup'}); const LG0=LRULE, PK0=PARK, SD0=SIMDAY, HA0=HOME_ADV;
+  const json=worldJson==null?ladderWorldJson({season:'cup'}):worldJson; const LG0=LRULE, PK0=PARK, SD0=SIMDAY, HA0=HOME_ADV;
   try{ HOME_ADV=0; return ladderSwap(JSON.parse(json),()=>{
     const kA=cupIdBase(EA), kB=cupIdBase(EB,kA), CA=cupInstall(0,EA,kA), CB=cupInstall(1,EB,kB); let day=G.day; const games=[];
     if(Array.isArray(o.ri)){ CA.ri=(o.ri[0]|0)%Math.max(1,CA.rot.length); CB.ri=(o.ri[1]|0)%Math.max(1,CB.rot.length); }

@@ -138,7 +138,16 @@ function ulAccum(U,L,st,se){ const C=FrontOfficeCore; U.ps=U.ps||{}; U.opp=U.opp
   const ks=Object.keys(U.opp); if(ks.length>C.UL_OPP_MAX)ks.sort((a,b)=>(U.opp[a].at||0)-(U.opp[b].at||0)).slice(0,ks.length-C.UL_OPP_MAX).forEach(k=>delete U.opp[k]); }
 /* 붙어 보기(래더 v3, 사용자 11-17 "명예의 전당 … 우승 덱"): 내 덱과 고른 덱(대회 우승 덱·도전 덱)의 3경기 친선전. 단계·기록·시즌에 남지 않는다(화면에만).
    경기는 리그와 같은 cupMatch(가벼운 세계를 잠깐 바꿔 끼움)라 커리어 G·본게임 난수를 건드리지 않는다 */
-function ulExhibit(me,op){ const C=FrontOfficeCore; if(!me||!op||!Array.isArray(me.P)||!Array.isArray(op.P))return {ok:false,msg:'덱이 없습니다.'};
+const UL_EX_V=1; let UL_EX_WORLD=null;
+/* Friendly setup has a fixed private stream, independent of the match seed and official ladder cache.
+   Derived world caches are invalidated by ladderSwap; active career roster/view memos stay suspended. */
+function ulExContext(seed,fn){ const state={LRULE,PARK,SIMDAY,HOME_ADV,CLUTCH,LBIP,RSP0,MIN_SAL,ros:_rosM,view:_rdM}; _rosM=null; _rdM=null; MIN_SAL=minSalOf(2026);
+  try{ if(!UL_EX_WORLD)UL_EX_WORLD=withRng(rngHash('ul-ex-world',UL_EX_V,LADDER_POOL_V),ladderWorldBuild);
+    return withRng(seed,()=>fn(UL_EX_WORLD)); }
+  finally{ LRULE=state.LRULE; PARK=state.PARK; SIMDAY=state.SIMDAY; HOME_ADV=state.HOME_ADV; CLUTCH=state.CLUTCH; LBIP=state.LBIP; RSP0=state.RSP0; MIN_SAL=state.MIN_SAL; _rosM=state.ros; _rdM=state.view; } }
+function ulExhibit(me,op,o){ const C=FrontOfficeCore; o=o||{}; if(!me||!op||!Array.isArray(me.P)||!Array.isArray(op.P))return {ok:false,msg:'덱이 없습니다.'};
   const a=C.ulSlim(me), b=C.ulSlim(op); a.h=C.cupEntryHash(a); b.h=C.cupEntryHash(b); if(a.h===b.h)return {ok:false,msg:'같은 덱끼리는 붙을 수 없습니다.'};
-  const r=cupMatch(a,b,{cup:'ex',round:'EX',match:String(Date.now()%1e7),best:3,all:1,tie:1}); if(!r.ok)return {ok:false,msg:(r.errors&&r.errors[0]&&r.errors[0].msg)||'경기를 돌리지 못했습니다.'};
-  return {ok:true,a:a.name,b:b.name,oa:a.ovr||cupOvr(a),ob:b.ovr||cupOvr(b),wa:r.wa,wb:r.wb,t:r.t,keys:r.games.map((g,i)=>({r:i+1,i,opp:b.name,sa:g.sa,sb:g.sb,inn:g.inn||9,walk:g.walk?1:0,tag:`${i+1}차전 ${ulGameTag(g.sa,g.sb,g)}`,mvp:g.mvp?`${g.mvp.name} ${g.mvp.txt}`:'',log:g.log,bat:g.bat,pit:g.pit,line:g.line}))}; }
+  if(o.seed!=null&&(!Number.isInteger(o.seed)||o.seed<0||o.seed>0xffffffff))return {ok:false,msg:'친선 경기 씨앗이 올바르지 않습니다.'};
+  const seed=o.seed==null?ulSeed32():o.seed, match=UL_EX_V+':'+seed;
+  const r=ulExContext(rngHash('ul-ex-match',UL_EX_V,seed,a.h,b.h),json=>cupMatch(a,b,{cup:'ex',round:'EX',match,best:3,all:1,tie:1},json)); if(!r.ok)return {ok:false,msg:(r.errors&&r.errors[0]&&r.errors[0].msg)||'경기를 돌리지 못했습니다.'};
+  return {ok:true,seed,a:a.name,b:b.name,oa:a.ovr||cupOvr(a),ob:b.ovr||cupOvr(b),wa:r.wa,wb:r.wb,t:r.t,keys:r.games.map((g,i)=>({r:i+1,i,opp:b.name,sa:g.sa,sb:g.sb,inn:g.inn||9,walk:g.walk?1:0,tag:`${i+1}차전 ${ulGameTag(g.sa,g.sb,g)}`,mvp:g.mvp?`${g.mvp.name} ${g.mvp.txt}`:'',log:g.log,bat:g.bat,pit:g.pit,line:g.line}))}; }

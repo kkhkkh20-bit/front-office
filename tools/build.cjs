@@ -1,6 +1,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const crypto = require('node:crypto');
 const esbuild = require('esbuild');
 const { loadManifest, validateManifest } = require('./lib/sources.cjs');
 const { buildMatch3d } = require('./build-match3d.cjs');
@@ -17,7 +18,10 @@ function build({ root = path.resolve(__dirname, '..'), manifest = loadManifest(r
   const actual = Object.keys(bundled.metafile.inputs).sort();
   if (JSON.stringify(actual) !== JSON.stringify([...manifest.bundles.core].sort())) throw new Error('공용 번들의 실제 입력과 소스 목록이 다름');
   const core = bundled.outputFiles[0].text;
-  const engine = "'use strict';\n" + core + concatenate(manifest.bundles.engine);
+  const engineBody = core + concatenate(manifest.bundles.engine);
+  // Friendly continuations require the exact outcome code, independent of UI edits.
+  const engineHash = crypto.createHash('sha256').update(engineBody).digest('hex');
+  const engine = "'use strict';\nconst FO_ENGINE_HASH=" + JSON.stringify(engineHash) + ";\n" + engineBody;
   const ui = concatenate([...manifest.bundles.graphics, ...manifest.bundles.ui]);
   new vm.Script(engine, { filename: 'dist/engine.js' });
   new vm.Script(ui, { filename: '화면 번들' });
@@ -47,7 +51,7 @@ function build({ root = path.resolve(__dirname, '..'), manifest = loadManifest(r
       finally { if (fs.existsSync(temporary)) fs.unlinkSync(temporary); }
     }
   }
-  return { engine, html, core };
+  return { engine, html, core, engineHash };
 }
 module.exports = { build };
 if (require.main === module) {

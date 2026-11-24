@@ -193,7 +193,8 @@
       "src/engine/cup/01_cup.js",
       "src/engine/uladder/01_uladder.js",
       "src/engine/uladder/02_uladder_series.js",
-      "src/engine/uladder/03_uladder_auto.js"
+      "src/engine/uladder/03_uladder_auto.js",
+      "src/engine/uladder/04_uladder_manager.js"
     ],
     "ui": [
       "src/ui/runtime/00_core.js",
@@ -373,6 +374,7 @@
       "src/ui/uladder/04_uladder_series_ui.js",
       "src/ui/uladder/05_uladder_auto.js",
       "src/ui/uladder/06_uladder_top_decks.js",
+      "src/ui/uladder/07_uladder_manager.js",
       "src/ui/runtime/99_boot.js"
     ],
     "styles": [
@@ -443,6 +445,7 @@
       "src/css/uladder/04_uladder_series.css",
       "src/css/uladder/05_uladder_auto.css",
       "src/css/uladder/06_uladder_top_decks.css",
+      "src/css/uladder/07_uladder_manager.css",
       "src/css/components/76_compact_controls.css"
     ],
     "graphics": [

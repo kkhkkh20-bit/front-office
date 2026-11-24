@@ -8482,6 +8482,19 @@ header.ibm-h>.ph-w>.av{width:76px;height:76px;border-radius:10px}
 @media(min-width:1100px){.wrap>.ldax.setx{height:calc(100vh - 60px);height:calc(100dvh - 60px)}}
 .ulx .ul-top,.ulx .ul-top-performance{min-width:0}.ulx .ul-top .ul-sc{grid-template-columns:repeat(2,minmax(0,1fr))}.ulx .ul-top .ul-top-small{font-size:13px;white-space:normal;overflow-wrap:anywhere}.ulx .ul-top-list{display:grid;gap:5px;margin:8px 0}.ulx .ul-top-list>div{display:grid;grid-template-columns:2.3em minmax(0,1fr) auto;gap:6px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line);font-size:12px}.ulx .ul-top-list span{min-width:0;overflow-wrap:anywhere}.ulx .ul-top-list small{display:block;color:var(--muted);font-size:10px}.ulx .ul-top-list>div>span:last-child{text-align:right;max-width:12em}.ulx .ul-top-report textarea{display:block;box-sizing:border-box;width:100%;min-height:220px;max-height:50vh;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.6 var(--f-ui,sans-serif);margin:6px 0}.ulx .ul-top-history,.ulx .ul-top-performance>details{margin:6px 0;border:1px solid var(--line);border-radius:6px;padding:6px;overflow-wrap:anywhere}.ulx .ul-top-performance summary,.ulx .ul-top-report summary{cursor:pointer;font-size:12px}.ulx .ul-top-performance{margin:10px 0;padding:8px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.ulx .ul-top-performance p{overflow-wrap:anywhere}.ulx .ul-top-lines{display:grid;gap:3px}.ulx .ul-top-lines p{margin:0}.ulx .ul-top-modes{margin:7px 0}.ulx .ul-top .btns{flex-wrap:wrap}
 @media(max-width:360px){.ulx .ul-top-list>div{grid-template-columns:2em minmax(0,1fr)}.ulx .ul-top-list>div>span:last-child{grid-column:2;text-align:left;max-width:none}.ulx .ul-top .ul-sc b{font-size:15px}}
+/* Friendly manager workspace: one field and compact controls, with native 3D mounted in place. */
+#app main.content .ulm{--content-control-height:32px;--content-control-font:12px}
+#app main.content #ulm-page :is(.btn,select){min-height:var(--content-control-height)!important}
+#app main.content .ulm select[data-a="ulMgrPos"]{padding-left:5px!important;padding-right:5px!important}
+.ulm{width:100%;max-width:1360px;margin:0 auto;min-width:0;padding:0 2px 12px}
+.ulm *{box-sizing:border-box}.ulm .card{min-width:0;margin:0;padding:12px}.ulm .btn,.ulm select{min-height:32px;min-width:32px;font-size:12px}.ulm .btn{padding:5px 10px}.ulm select{width:100%;min-width:0;max-width:100%;padding:4px 7px;border:1px solid var(--line);border-radius:6px;background:var(--panel2);color:var(--text);font:inherit;font-size:12px}.ulm button:disabled,.ulm select:disabled{opacity:.48}
+.ulm-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:5px 0}.ulm-header>div{min-width:0}.ulm-header h1{font-size:20px;line-height:1.3;margin:2px 0;overflow-wrap:anywhere}.ulm-header h1 small{font-size:13px;color:var(--muted);font-weight:500}.ulm-header .btn{flex:none}.ulm-friendly{margin:3px 0 10px}.ulm #ulm-msg{margin:6px 0 10px}.ulm [hidden]{display:none!important}
+.ulm-pregrid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(240px,1fr);gap:12px;align-items:start}.ulm-order{display:grid;gap:5px}.ulm-order-row{display:grid;grid-template-columns:18px minmax(0,1fr) 62px 32px 32px;gap:5px;align-items:center}.ulm-order-row>b{text-align:center;font-size:12px}.ulm-order-row .btn{width:32px;padding:2px}.ulm-label{display:grid;gap:4px;font-size:11px;font-weight:600;color:var(--muted);min-width:0}.ulm-pre-side .ulm-label{margin:12px 0}.ulm-pre-side .btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.ulm-live-grid{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(270px,1fr);gap:10px;align-items:start}.ulm-score{margin-bottom:10px!important}.ulm-scoreline{display:grid;grid-template-columns:minmax(0,1fr) 96px minmax(0,1fr);align-items:center;gap:8px}.ulm-score-team{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:10px;border-left:3px solid transparent;padding-left:8px}.ulm-score-team>span{grid-column:1;font-size:10px;color:var(--muted)}.ulm-score-team>b{grid-column:1;font-size:15px;overflow-wrap:anywhere;line-height:1.2}.ulm-score-team>strong{grid-column:2;grid-row:1/3;font-size:32px;line-height:1}.ulm-score-team.home{border-left:0;border-right:3px solid transparent;padding-left:0;padding-right:8px}.ulm-score-team.batting{border-color:var(--accent,#4f9dd9)}.ulm-count{display:grid;justify-items:center;gap:3px;font-size:12px}.ulm-count>span:not(.ulm-base-dots){font-size:11px;color:var(--muted)}.ulm-base-dots{display:flex;gap:4px;padding:3px}.ulm-base-dots i{display:block;width:8px;height:8px;border:1px solid var(--line);transform:rotate(45deg)}.ulm-base-dots i.on{background:var(--warn,#ebc25f);border-color:var(--warn,#ebc25f)}
+.ulm-stage{position:relative;isolation:isolate;width:100%;height:clamp(280px,45vh,470px);overflow:hidden;border-radius:7px;background:#102d29}.ulm-3d{position:absolute;inset:0;width:100%;height:100%;z-index:2}.ulm-3d canvas{display:block;width:100%;height:100%}.ulm-3d[data-state=fallback]{display:none}.ulm-2d{position:absolute;inset:0;z-index:1;background:radial-gradient(ellipse at 50% 92%,#9d754f 0 19%,transparent 19.4%),linear-gradient(45deg,transparent 23%,#327342 23.3% 76.7%,transparent 77%);font-size:10px}.ulm-stage[data-ulm-ready="1"] .ulm-2d{visibility:hidden}.ulm-field-lines{position:absolute;inset:4% 4% 1%;clip-path:polygon(50% 100%,0 40%,8% 11%,50% 0,92% 11%,100% 40%);border-radius:50%;background:repeating-linear-gradient(110deg,#337746 0 9%,#2a6b3d 9% 18%)}.ulm-field-lines i{position:absolute;width:33%;height:37%;left:33.5%;bottom:10%;border:2px solid #d7c48b;transform:rotate(45deg);background:#99774b}.ulm-field-player{position:absolute;transform:translate(-50%,-45%);display:grid;justify-items:center;gap:0;max-width:28%;white-space:nowrap;color:#fff;text-shadow:0 1px 2px #000;z-index:1}.ulm-field-player i{font-style:normal;font-size:9px;color:#b6d7ea;line-height:1.1}.ulm-field-player b{font-size:10px;line-height:1.25}.ulm-field-player.of b{color:#ffe39a}.ulm-scene-note{min-height:16px;margin-top:4px;font-size:10px}.ulm-scene-note:empty{display:none}
+.ulm-duel{display:grid;grid-template-columns:minmax(0,1fr) 24px minmax(0,1fr);align-items:center;gap:4px;padding:0 0 10px}.ulm-duel>div{display:grid;gap:2px;min-width:0}.ulm-duel>div:last-child{text-align:right}.ulm-duel span{font-size:10px;color:var(--muted)}.ulm-duel b{font-size:16px;overflow-wrap:anywhere}.ulm-vs{text-align:center}.ulm-runners{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px 0;margin-bottom:10px}.ulm-runners span{display:grid;font-size:11px;gap:1px;text-align:center;overflow-wrap:anywhere}.ulm-runners i{font-style:normal;font-size:9px;color:var(--muted)}.ulm-controls{display:grid;gap:8px}.ulm-command{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto;gap:5px;align-items:end}.ulm-command:not(:has([data-a="ulMgrPlayer"])){grid-template-columns:minmax(0,1fr) auto}.ulm-pending{min-height:28px;margin:0!important;font-size:11px;color:var(--muted);line-height:1.4}.ulm-advance{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.ulm-advance .btn{padding-left:3px;padding-right:3px}.ulm-save{display:flex;flex-wrap:wrap;gap:4px;border-top:1px solid var(--line);padding-top:8px}.ulm-save .btn{font-size:11px;padding:4px 7px}.ulm-log{grid-column:1/-1}.ulm-log ol{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}.ulm-log li{font-size:11px;line-height:1.5;border-top:1px solid var(--line);padding:4px 0;overflow-wrap:anywhere}.ulm-resume{margin:0 0 8px}
+@media(max-width:760px){#app main.content .ulm{--content-control-height:40px}.ulm-pregrid,.ulm-live-grid{grid-template-columns:minmax(0,1fr)}.ulm .card{padding:10px}.ulm-header h1{font-size:17px}.ulm-header h1 small{display:block;font-size:11px}.ulm .btn,.ulm select{min-height:40px;min-width:40px}.ulm-order-row{grid-template-columns:16px minmax(0,1fr) 55px 40px 40px;gap:4px}.ulm-order-row .btn{width:40px}.ulm-pregrid{gap:9px}.ulm-scoreline{grid-template-columns:minmax(0,1fr) 72px minmax(0,1fr);gap:4px}.ulm-score-team{column-gap:5px;padding-left:5px}.ulm-score-team.home{padding-right:5px}.ulm-score-team>b{font-size:12px}.ulm-score-team>strong{font-size:27px}.ulm-count{font-size:11px}.ulm-count>span:not(.ulm-base-dots){font-size:10px}.ulm-stage{height:clamp(210px,32vh,290px)}.ulm-dock{padding:10px!important}.ulm-duel{padding-bottom:7px}.ulm-duel b{font-size:15px}.ulm-log ol{grid-template-columns:minmax(0,1fr)}.ulm-command{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) auto}.ulm-command .btn{padding:5px 8px}.ulm-save .btn{font-size:11px}.ulm-advance .btn{font-size:11px}.ulm-friendly{font-size:10px}.ulm-header{gap:6px}.ulm-header>.btn{font-size:11px;padding:4px 7px}}
+@media(prefers-reduced-motion:reduce){.ulm *{scroll-behavior:auto!important}}
 /* Keep routine controls compact and consistent across content workspaces. */
 :root{--content-control-height:32px;--content-control-font:13px}
 #app main.content :is(.btn,.tc-i),#sheet :is(.btn,.tc-i),
@@ -13370,6 +13383,7 @@ three/build/three.module.js:
 </script>
 <script id="engine">
 'use strict';
+const FO_ENGINE_HASH="7007d764cea6c3cd45121107260bed7fe3e78528ce07d629a837b7e5c9ec224f";
 var FrontOfficeCore = (() => {
   var __defProp = Object.defineProperty;
   var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -16841,7 +16855,10 @@ let PARK=null; /* 지금 경기 구장(홈 팀) */
 let LRULE={ball:1,zone:0};
 /* Perf (11-21): one game never changes who is on a roster (team, joinY, military, national-team or sister-club leave), so roster lists are read once per game. */
 function simGame(day,hid,aid,ps,options){ if(_rosM)return simGame0(day,hid,aid,ps,options); rosterMemoOn(); try{ return simGame0(day,hid,aid,ps,options); } finally{ rosterMemoOff(); } }
-function simGame0(day,hid,aid,ps,options){ const CALON=!(WORLD_BUILD>0); let calN=0,calS=null; const cR=t=>{ if(calS==null)calS=rngHash(day,hid,aid,ps?1:0,...['h','a'].flatMap(k=>S[k].order.map(q=>(q.gc||0).toFixed(6)))); return withRng(rngHash('cal1122',calS,t,++calN),R); }; /* 경기마다 그날 컨디션(본 난수로 이미 정해진 값)을 씨앗에 섞어 같은 대진도 돌릴 때마다 다르게 */ try{ LRULE=lgRuleNow(); }catch(e){ LRULE={ball:1,zone:0}; } PARK=hid; SIMDAY=day; if(options&&options.sides){ for(const k of ['h','a']){ const s=options.sides[k]; for(const q of [...s.order,...s.bench,...s.pen,...(s.sp?[s.sp]:[])]){ q.gc=N(0,.55*volF(q)); q.gcD=day; } } } else for(const tid of [hid,aid])for(const q of playersOf(tid)){ q.gc=N(0,.55*volF(q)); q.gcD=day; } /* 그날 컨디션: 기복이 큰 선수일수록 흔들림이 크다 */
+/* Ordinary games drain the same resumable engine used by the friendly prototype.
+   A decision frame exists only when explicitly requested; yielding consumes no RNG. */
+function simGame0(day,hid,aid,ps,options){ const steps=simGameSteps0(day,hid,aid,ps,options); let next; do{next=steps.next();}while(!next.done);return next.value; }
+function* simGameSteps0(day,hid,aid,ps,options){ const CALON=!(WORLD_BUILD>0); let calN=0,calS=null; const cR=t=>{ if(calS==null)calS=rngHash(day,hid,aid,ps?1:0,...['h','a'].flatMap(k=>S[k].order.map(q=>(q.gc||0).toFixed(6)))); return withRng(rngHash('cal1122',calS,t,++calN),R); }; /* 경기마다 그날 컨디션(본 난수로 이미 정해진 값)을 씨앗에 섞어 같은 대진도 돌릴 때마다 다르게 */ try{ LRULE=lgRuleNow(); }catch(e){ LRULE={ball:1,zone:0}; } PARK=hid; SIMDAY=day; if(options&&options.sides){ for(const k of ['h','a']){ const s=options.sides[k]; for(const q of [...s.order,...s.bench,...s.pen,...(s.sp?[s.sp]:[])]){ q.gc=N(0,.55*volF(q)); q.gcD=day; } } } else for(const tid of [hid,aid])for(const q of playersOf(tid)){ q.gc=N(0,.55*volF(q)); q.gcD=day; } /* 그날 컨디션: 기복이 큰 선수일수록 흔들림이 크다 */
   const S=options&&options.sides?options.sides:{h:gameSide(hid,day,ps),a:gameSide(aid,day,ps)}; /* 퓨처스리그: 2군 라인업을 넘겨받는다(92_futures_league) */
   const broadcast=options?.pitchRecords===false?null:gameBroadcastContext(day,S,!ps);
   const psx=ps&&typeof ps==='object'?ps:null;
@@ -16869,10 +16886,19 @@ function simGame0(day,hid,aid,ps,options){ const CALON=!(WORLD_BUILD>0); let cal
     if(svs(L,nr)&&(!svs(e0,r0)||drop>=2))return 'sv';
     if(drop>=2&&L>=0&&L<=4)return 'run';
     return null; }
-  function bringIn(fs,inn,lead,half,nr,fire){
+  function pitchRoster(fs){
     const registered=fs.farm?[]:actOf(fs.tid).filter(p=>p.isP),roster=fs.farm?(fs.pitchPool||new Set([fs.sp,...fs.pen,...(fs.spAll||[])].filter(Boolean).map(p=>p.id))):new Set(registered.map(p=>p.id));
     const eligible=p=>p&&p.isP&&!mcfPitchRest(p,day)&&roster.has(p.id)&&p!==fs.cur&&!fs.used.has(p.id)&&p.lastApp!==day&&healthy(p)&&!(p.susp>day)&&!(p.boy>day)&&(fs.farm||psOk(p));
-    { const ace=psAceRelief(fs,inn,lead,day,psx); if(ace&&eligible(ace)&&(!armDirOn(fs.tid)||relAvail(ace,day,ps))){ fs.exit[fs.cur.id]=lead; fs.cur=ace; fs.curIsSP=false; fs.used.add(ace.id); (fs.multi=fs.multi||{})[ace.id]=1; fs.box.set(ace.id,pz()); fs.entry[ace.id]=lead; (fs.entryR=fs.entryR||{})[ace.id]=nr||0; fs.pitchers.push(ace.id); if(ev.length<400)ev.push({h:half,t:`총력전: 선발 ${ace.name} 불펜 등판`}); if(pbp.length<1000)pbp.push([half,'PC',ace.id]); return; } }
+    return {registered,eligible};
+  }
+  function pitcherEntry(fs,nxt,lead,nr,afterUsed){
+    fs.exit[fs.cur.id]=lead;fs.cur=nxt;fs.curIsSP=false;fs.used.add(nxt.id);if(afterUsed)afterUsed();
+    fs.box.set(nxt.id,pz());fs.entry[nxt.id]=lead;(fs.entryR=fs.entryR||{})[nxt.id]=nr||0;fs.pitchers.push(nxt.id);
+  }
+  function pitchChoices(fs){const {registered,eligible}=pitchRoster(fs);return [...new Map([...fs.pen,...(fs.spAll||[]),...registered].filter(Boolean).map(p=>[p.id,p])).values()].filter(p=>eligible(p)&&relAvail(p,day,ps)).map(p=>p.id);}
+  function bringIn(fs,inn,lead,half,nr,fire){
+    const {registered,eligible}=pitchRoster(fs);
+    { const ace=psAceRelief(fs,inn,lead,day,psx); if(ace&&eligible(ace)&&(!armDirOn(fs.tid)||relAvail(ace,day,ps))){ pitcherEntry(fs,ace,lead,nr,()=>{(fs.multi=fs.multi||{})[ace.id]=1;}); if(ev.length<400)ev.push({h:half,t:`총력전: 선발 ${ace.name} 불펜 등판`}); if(pbp.length<1000)pbp.push([half,'PC',ace.id]); return; } }
     let av=fs.pen.filter(p=>eligible(p)&&relAvail(p,day,ps));
     if(fire&&!av.length)return false; /* 불 끄기는 쉬어 있는 불펜이 있을 때만(비상 계속 투구·선발 대체로 넓히지 않는다) */
     if(!av.length&&armDirOn(fs.tid))av=[...new Map([...fs.pen,...(fs.spAll||[]),...registered].map(p=>[p.id,p])).values()].filter(p=>eligible(p)&&armReliefRest(p,day)); /* The reserve search retains hard rest rules; fully rested reserves may replace a starter at his cap. */
@@ -16893,10 +16919,17 @@ function simGame0(day,hid,aid,ps,options){ const CALON=!(WORLD_BUILD>0); let cal
     if(!nxt&&lead<0&&lead>=-3&&!psClose){ const M=av.find(p=>bproleOf(fs.tid,p)==='mr'); if(M)nxt=M; } /* 추격조: 따라가는 경기(가을야구 접전은 제외) */
     if(!nxt&&(lead<-3||lead>4)) nxt=[...av].reverse().find(p=>p!==closer);
     if(!nxt) nxt=av.find(p=>mid.includes(p))||av.find(p=>p!==closer)||av[0];
-    fs.exit[fs.cur.id]=lead; fs.cur=nxt; fs.curIsSP=false; fs.used.add(nxt.id); { const pu=mgrPush(fs.tid); if(nxt!==closer&&inn<=7&&R()<clamp((pu-52)/45,0,.6)*(Math.abs(lead)<=3?1:.5))(fs.multi=fs.multi||{})[nxt.id]=1; } /* 멀티이닝 */ fs.box.set(nxt.id,pz()); fs.entry[nxt.id]=lead; (fs.entryR=fs.entryR||{})[nxt.id]=nr||0; fs.pitchers.push(nxt.id);
+    pitcherEntry(fs,nxt,lead,nr,()=>{ const pu=mgrPush(fs.tid); if(nxt!==closer&&inn<=7&&R()<clamp((pu-52)/45,0,.6)*(Math.abs(lead)<=3?1:.5))(fs.multi=fs.multi||{})[nxt.id]=1; }); /* 멀티이닝 */
     if(ev.length<400)ev.push({h:half,t:`투수 교체: ${nxt.name}`}); if(pbp.length<1000)pbp.push([half,'PC',nxt.id]);
   }
-  function half(bk,inn){
+  const stepFrame=(kind,bk,inn,outs,base)=>JSON.parse(JSON.stringify({
+    v:1,kind,inning:inn,half:(inn-1)*2+(bk==='h'?1:0),batting:bk,outs,
+    bases:base.map(p=>p?p.id:0),score:{h:score.h,a:score.a},line,
+    batter:S[bk].order[S[bk].idx%S[bk].order.length].id,pitcher:S[opp(bk)].cur.id,
+    lineup:{h:S.h.order.map(p=>({id:p.id,pos:S.h.posOf[p.id]})),a:S.a.order.map(p=>({id:p.id,pos:S.a.posOf[p.id]}))},
+    pitchers:{h:S.h.pitchers.slice(),a:S.a.pitchers.slice()},defending:opp(bk),actions:kind==='decision'?{pitch:pitchChoices(S[opp(bk)]),ph:gameBatChoices(S[bk],S[bk].order[S[bk].idx%S[bk].order.length].id),pr:base.filter(Boolean).map(p=>({out:p.id,ids:gameBatChoices(S[bk],p.id)})),defense:S[opp(bk)].order.filter(p=>S[opp(bk)].posOf[p.id]!=='DH').map(p=>({out:p.id,ids:gameBatChoices(S[opp(bk)],p.id)})),hit:true,bunt:outs<2&&!!base[0]&&!base[2],steal:[base[0]&&!base[1]?base[0].id:0,base[1]&&!base[2]?base[1].id:0].filter(Boolean),ibb:true}:{pitch:[],ph:[],pr:[],defense:[],steal:[],hit:false,bunt:false,ibb:false},pbp,ev
+  }));
+  function* half(bk,inn){
     const bs=S[bk], fs=S[opp(bk)], isBot=bk==='h', half=(inn-1)*2+(isBot?1:0);
     const lead=()=>score[bk]-score[opp(bk)];
     if(fs.cur&&needChange(fs,-lead()))bringIn(fs,inn,-lead(),half); fs.hNow=half; if(fs.cur){ const x0=fs.box.get(fs.cur.id); fs.rH={id:fs.cur.id,r:x0?x0.r:0,h:half}; }
@@ -16916,38 +16949,70 @@ function simGame0(day,hid,aid,ps,options){ const CALON=!(WORLD_BUILD>0); let cal
     function awardEarned(){const q=[];for(const [key,r] of pendingRuns){if(!earnedViews.get(r.q)?.scored.has(key))continue;const box=fs.box.get(r.q);if(box){box.er++;q.push(r.q);}pendingRuns.delete(key);}return q;}
     const errAdv=()=>{for(const v of earnedViews.values()){if(v.outs>=3)continue;if(!v.error){v.base=earnedBase();v.outs=outs;}v.error=true;}}; /* 실책·포일로 한 베이스 더 간 주자: 실책이 없던 가상 이닝은 원래 베이스에 남긴다(자책점) */
     const calAdv=(tag,mv,pos)=>{ errAdv(); const lead=base[mv[0][0]]; for(const [f,t] of mv){ base[t]=base[f]; base[f]=null; } if(tag==='PB')fdAt(fs,'C','pb'); else { const q=fielderAt(fs,pos); if(q){ const eb=fs.box.get(q.id); if(eb)eb.e=(eb.e||0)+1; fdAdd(fs,q,pos,'e'); } } if(lead&&pbp.length<1000)pbp.push([half,'SB',lead.id,outs,base.map(x=>x?x.id:0),tag]); if(lead&&ev.length<400)ev.push({h:half,t:`${RUNK[tag]}: ${lead.name} 한 베이스 진루`}); };
+    function attemptSteal(from){
+      const r=base[from],rb=bs.box.get(r.id),to=from+1,u=R();
+      const chance=from===1?clamp(.6+(r.r.spd-60)*.008+coachRunAdj(bs.tid)+stealAdj(r,fs)+(CALON?CAL.sbS:0),.4,.92):clamp(.65+(r.r.spd-50)*.007+coachRunAdj(bs.tid)+stealAdj(r,fs)+(CALON?CAL.sbS:0),.35,.92);
+      if(u<chance){rb.sb++;base[to]=r;base[from]=null;fdAt(fs,'C','sb');earnedPlay({o:'SB',runner:runnerRefs.get(r.id),from:from+1,to:to+1});if(pbp.length<1000)pbp.push([half,'SB',r.id,outs,base.map(x=>x?x.id:0)]);if(from===0&&CALON&&!base[2]&&cR('sbe')<CAL.sbE*calSk(fs,'C'))calAdv('SBE',[[1,2]],'C');return true;}
+      rb.cs++;base[from]=null;outs++;fs.box.get(fs.cur.id).outs++;fdCS(fs,to+1);earnedPlay({o:'CS',runner:runnerRefs.get(r.id),from:from+1,to:to+1});if(pbp.length<1000)pbp.push([half,'CS',r.id,outs,base.map(x=>x?x.id:0)]);return false;
+    }
     let ofeP=null; /* 외야 안타 처리 실책(타자 2루까지): 그 타석 기록이 끝난 뒤 따로 붙인다 */
     while(outs<3){
+      let intent=null;
       if(CALON&&ofeP){ const q=ofeP; ofeP=null; if(base[0]&&base[0].id===q.id&&!base[1])calAdv('OFE',[[0,1]],q.pos); }
-      if(CALON&&base[0]&&!base[1]){ const u=cR('pk'), pk=calSk(fs,'P'), pO=CAL.pko/pk, pE=CAL.pkoE*pk; /* 견제: 1루 주자만 있을 때(2루가 비었을 때). 견제를 잘하는 투수는 견제사가 늘고 악송구가 준다 */
+      if(options?.stepFrames){
+        let command=yield stepFrame('decision',bk,inn,outs,base);
+        while(command){
+          const id=command.id,type=command.type,defense=type==='pitch'||type==='ibb'||type==='defense',rightSide=!options.controlledSide||options.controlledSide===(defense?opp(bk):bk);
+          const subSide=type==='defense'?fs:bs,outId=type==='ph'?bs.order[bs.idx%bs.order.length].id:command.out,runnerAt=base.findIndex(p=>p&&p.id===outId),sub=['ph','pr','defense'].includes(type);
+          const stealFrom=base.findIndex(p=>p&&p.id===id),legal=rightSide&&(sub?Number.isSafeInteger(id)&&(type!=='pr'||runnerAt>=0)&&(type!=='defense'||subSide.posOf[outId]!=='DH')&&gameBatChoices(subSide,outId).includes(id):type==='pitch'?Number.isSafeInteger(id)&&pitchChoices(fs).includes(id):type==='hit'||type==='ibb'||type==='bunt'&&outs<2&&!!base[0]&&!base[2]||type==='steal'&&Number.isSafeInteger(id)&&stealFrom>=0&&stealFrom<2&&!base[stealFrom+1]);
+          if(!legal){command=yield {...stepFrame('decision',bk,inn,outs,base),error:'지금 선택할 수 없는 작전입니다.'};continue;}
+          if(sub){
+            const previous=G.players[outId],next=G.players[id];if(!gameBatReplace(subSide,outId,id))throw Error('Validated batting substitution became unavailable');
+            if(type==='ph')bs.phN=(bs.phN||0)+1;
+            if(type==='pr'){
+              const ref=runnerRefs.get(outId);if(ref){ref.id=id;runnerRefs.set(id,ref);}resp.set(id,resp.get(outId)??fs.cur.id);if(ueR.has(outId)){ueR.delete(outId);ueR.add(id);}base[runnerAt]=next;
+              if(pbp.length<1000)pbp.push([half,'PR',outId,id,base.map(p=>p?p.id:0)]);
+            }
+            subSide.defv=sideDefV(subSide);sideTraits(subSide);subSide.changes.push({at:pbp.length,half,lineup:subSide.order.map((p,o)=>({id:p.id,n:p.name,o,pos:subSide.posOf[p.id]}))});
+            if(ev.length<400)ev.push({h:half,t:`감독 지시 · ${{ph:'대타',pr:'대주자',defense:'대수비'}[type]}: ${previous.name} → ${next.name}`});
+            command=yield stepFrame('decision',bk,inn,outs,base);continue;
+          }
+          if(type!=='pitch'){intent={type,id,from:stealFrom};break;}
+          const nxt=G.players[id];pitcherEntry(fs,nxt,-lead(),base.filter(Boolean).length,null);
+          if(ev.length<400)ev.push({h:half,t:`감독 지시 · 투수 교체: ${nxt.name}`});if(pbp.length<1000)pbp.push([half,'PC',nxt.id]);
+          command=yield stepFrame('decision',bk,inn,outs,base);
+        }
+      }
+      if(intent?.type!=='ibb'&&CALON&&base[0]&&!base[1]){ const u=cR('pk'), pk=calSk(fs,'P'), pO=CAL.pko/pk, pE=CAL.pkoE*pk; /* 견제: 1루 주자만 있을 때(2루가 비었을 때). 견제를 잘하는 투수는 견제사가 늘고 악송구가 준다 */
         if(u<pO){ const r=base[0]; base[0]=null; outs++; fs.box.get(fs.cur.id).outs++; fdThrow(fs,'P','1B'); fdAt(fs,'P','pko'); earnedPlay({o:'CS',runner:runnerRefs.get(r.id),from:1,to:2}); if(pbp.length<1000)pbp.push([half,'CS',r.id,outs,base.map(x=>x?x.id:0),'PK']); if(ev.length<400)ev.push({h:half,t:`견제사: ${r.name}`}); continue; }
         else if(u<pO+pE)calAdv('PKE',[[0,1]],'P'); }
-      if(CALON&&(base[0]||base[1])&&!base[2]&&cR('pb')<CAL.pb*calSk(fs,'C'))calAdv('PB',base[1]?(base[0]?[[1,2],[0,1]]:[[1,2]]):[[0,1]],'C'); /* 포일: 3루가 빈 때만(주자 득점 없이 한 베이스씩) */
+      if(intent?.type!=='ibb'&&CALON&&(base[0]||base[1])&&!base[2]&&cR('pb')<CAL.pb*calSk(fs,'C'))calAdv('PB',base[1]?(base[0]?[[1,2],[0,1]]:[[1,2]]):[[0,1]],'C'); /* 포일: 3루가 빈 때만(주자 득점 없이 한 베이스씩) */
+      if(intent?.type==='steal'&&base[intent.from]?.id!==intent.id)continue;
+      if(intent?.type==='bunt'&&(!base[0]||base[2]))continue;
       /* 도루: KBO 2024~25 구단 평균 시즌 120~140개, 성공률 72~75%, 1위 50~65개 수준에 맞춘다. 2루 도루가 대부분이고 빠른 주자는 3루도 노린다 */
-      if(base[1]&&!base[2]&&base[1].r.spd>=60&&R()<(base[1].r.spd-57)*.0045*(.65+mgrOf(bs.tid).small/100*.9)*stealTry(fs)*(outs<2?1:.3)*(CALON?CAL.sbT:1)){ /* 2아웃 3루 도루는 드물다(안타 하나면 2루에서도 홈인), 검수 11-09zt */
-        const r=base[1],rb=bs.box.get(r.id);if(R()<clamp(.6+(r.r.spd-60)*.008+coachRunAdj(bs.tid)+stealAdj(r,fs)+(CALON?CAL.sbS:0),.4,.92)){rb.sb++;base[2]=r;base[1]=null;fdAt(fs,'C','sb');earnedPlay({o:'SB',runner:runnerRefs.get(r.id),from:2,to:3});if(pbp.length<1000)pbp.push([half,'SB',r.id,outs,base.map(x=>x?x.id:0)]);}else{rb.cs++;base[1]=null;outs++;fs.box.get(fs.cur.id).outs++;fdCS(fs,3);earnedPlay({o:'CS',runner:runnerRefs.get(r.id),from:2,to:3});if(pbp.length<1000)pbp.push([half,'CS',r.id,outs,base.map(x=>x?x.id:0)]);continue;}}
-      if(base[0]&&!base[1]&&base[0].r.spd>=45&&R()<Math.min(.36,(base[0].r.spd-41)*.0105)*(.65+mgrOf(bs.tid).small/100*.9)*stealTry(fs)*(outs<2?.85:.45)*(CALON?CAL.sbT:1) /* 2아웃 도루도 시도(검수 11-09zt). 시즌 도루 수는 전과 같게 무게를 나눴다 */){
-        const r=base[0],rb=bs.box.get(r.id);if(R()<clamp(.65+(r.r.spd-50)*.007+coachRunAdj(bs.tid)+stealAdj(r,fs)+(CALON?CAL.sbS:0),.35,.92)){rb.sb++;base[1]=r;base[0]=null;fdAt(fs,'C','sb');earnedPlay({o:'SB',runner:runnerRefs.get(r.id),from:1,to:2});if(pbp.length<1000)pbp.push([half,'SB',r.id,outs,base.map(x=>x?x.id:0)]);if(CALON&&!base[2]&&cR('sbe')<CAL.sbE*calSk(fs,'C'))calAdv('SBE',[[1,2]],'C');}else{rb.cs++;base[0]=null;outs++;fs.box.get(fs.cur.id).outs++;fdCS(fs,2);earnedPlay({o:'CS',runner:runnerRefs.get(r.id),from:1,to:2});if(pbp.length<1000)pbp.push([half,'CS',r.id,outs,base.map(x=>x?x.id:0)]);continue;}}
-      { const n=phSub(bs,inn,lead()); if(n){ bs.changes.push({at:pbp.length,half,lineup:bs.order.map((p,o)=>({id:p.id,n:p.name,o,pos:bs.posOf[p.id]}))}); if(ev.length<400)ev.push({h:half,t:`대타: ${n}`}); } } /* 대타(47_mgr_style phSub, 카페 11-23) */
+      if(base[1]&&!base[2]&&(intent?.type==='steal'&&intent.from===1||!intent&&base[1].r.spd>=60&&R()<(base[1].r.spd-57)*.0045*(.65+mgrOf(bs.tid).small/100*.9)*stealTry(fs)*(outs<2?1:.3)*(CALON?CAL.sbT:1))){if(!attemptSteal(1))continue;}
+      if(base[0]&&!base[1]&&(intent?.type==='steal'&&intent.from===0||!intent&&base[0].r.spd>=45&&R()<Math.min(.36,(base[0].r.spd-41)*.0105)*(.65+mgrOf(bs.tid).small/100*.9)*stealTry(fs)*(outs<2?.85:.45)*(CALON?CAL.sbT:1))){if(!attemptSteal(0))continue;}
+      if(intent?.type==='steal')continue;
+      { const n=intent?'':phSub(bs,inn,lead()); if(n){ bs.changes.push({at:pbp.length,half,lineup:bs.order.map((p,o)=>({id:p.id,n:p.name,o,pos:bs.posOf[p.id]}))}); if(ev.length<400)ev.push({h:half,t:`대타: ${n}`}); } } /* 대타(47_mgr_style phSub, 카페 11-23) */
       const b=bs.order[bs.idx%bs.order.length]; bs.idx++;
       const p=fs.cur; const xb=bs.box.get(b.id), xp=fs.box.get(p.id);
-      const pc0=xp.pc;xb.pa++;xp.bf++;xp.pc+=Math.min(Math.max(1,Math.round(N(3.9-(cc(p.r.ctl,0)-.5)*PW.eff,1.3))),99);resp.set(b.id,p.id);let eRun=false;ueR.delete(b.id);const batterRef={id:b.id,key:++runnerSeq,q:p.id};runnerRefs.set(b.id,batterRef);if(!earnedViews.has(p.id))earnedViews.set(p.id,{base:earnedBase(),outs,error:false,scored:new Set()});
+      const pc0=xp.pc;xb.pa++;xp.bf++;if(intent?.type!=='ibb')xp.pc+=Math.min(Math.max(1,Math.round(N(3.9-(cc(p.r.ctl,0)-.5)*PW.eff,1.3))),99);resp.set(b.id,p.id);let eRun=false;ueR.delete(b.id);const batterRef={id:b.id,key:++runnerSeq,q:p.id};runnerRefs.set(b.id,batterRef);if(!earnedViews.has(p.id))earnedViews.set(p.id,{base:earnedBase(),outs,error:false,scored:new Set()});
       const before=lead();const sc=[];let dp=false,o=null,xFO=null,xFB=0,bunt=null;RSP0=!!(base[1]||base[2]);/* 모든 타석의 시작 상황. 번트도 직전 타석의 값을 쓰지 않는다. */
       /* 희생번트: 스몰볼 감독이 무사 1루(1·2루) 접전에서 하위 타선에게 시킨다. 빅볼 감독은 거의 대지 않는다 */
-      if(outs===0&&base[0]&&!base[2]&&inn<=10){ const mm=mgrOf(bs.tid), sm=mm.interim?50:mm.small, slot=(bs.idx-1)%9; const close=before>=-2&&before<=1;
+      if(intent?.type==='bunt'||!intent&&outs===0&&base[0]&&!base[2]&&inn<=10){ const mm=mgrOf(bs.tid), sm=mm.interim?50:mm.small, slot=(bs.idx-1)%9; const close=before>=-2&&before<=1;
         const pr=sm<=40?0:(sm-40)/60*(close?(inn>=7?.85:.36):.07)*(slot>=6||offV(b)<45?1:.25)*(base[1]?.7:1);
-        if(R()<pr){ const r=R()-coachBuntAdj(bs.tid,!!options?.farm);
+        if(intent?.type==='bunt'||R()<pr){ const r=R()-coachBuntAdj(bs.tid,!!options?.farm);
           if(r<.7){o='SAC';bunt='sac';outs++;xp.outs++;xb.sh=(xb.sh||0)+1;base[2]=base[1];base[1]=base[0];base[0]=null;}
           else if(r<.8){o='1B';bunt='hit';xb.ab++;xb.h++;xp.h++;hh++;base[2]=base[1];base[1]=base[0];base[0]=b;}
           else if(r<.9){o='OUT';bunt='out';xb.ab++;outs++;xp.outs++;}
           else{o='OUT';bunt='fc';xb.ab++;outs++;xp.outs++;const fo=base[1]||base[0],fb=base[1]?3:2;if(base[1])base[1]=base[0];base[0]=b;if(fo){resp.set(b.id,resp.get(fo.id)??p.id);if(ueR.has(fo.id)){ueR.delete(fo.id);ueR.add(b.id);}xFO=fo;xFB=fb;if(ev.length<400)ev.push({h:half,t:`${b.name} 번트 실패 · ${fo.name} ${fb}루 포스아웃`});}}}}
       if(o){fdBunt(fs,bunt,xFB);batterRef.q=resp.get(b.id)??p.id;earnedPlay({o,b:batterRef,bunt,fc:bunt==='fc',outBase:xFB||1,outRunner:xFO?.id});const correction=awardEarned();if(!ps){W.push([splAdd,b,p,o==='SAC'?'SAC':o,null,RSP0,b.team===PARK],[sprAdd,b,p,o==='1B'?'1B':'OUT',{pos:'3B',t:'GB'}]);}const rec=trace(half,b,p,'SAC',xp.pc-pc0);if(rec)xp.pc=pc0+rec.pitches.length;if(pbp.length<1000){const row=[half,b.id,p.id,o,outs,base.map(x=>x?x.id:0),0,score.a,score.h];if(correction.length){row[9]=0;row[10]=[];row[11]=correction;row[12]=row[13]=0;}if(rec)row[15]=rec;if(xFO){row[16]=xFO.id;row[14]=[{id:xFO.id,from:xFB-1,to:xFB,result:'out'}];}row[18]={bunt,fc:bunt==='fc',error:false,fielder:'3B',bipType:'GB',outBase:bunt==='hit'?null:xFB||1,outRunner:bunt==='hit'?null:xFO?.id??b.id,ab:o==='SAC'?0:1};pbp.push(row);}if(ev.length<400&&o==='SAC')ev.push({h:half,t:`${b.name} 희생번트`});if(outs<3&&overLimit(fs))bringIn(fs,inn,-lead(),half,base.filter(Boolean).length);continue;}
       CLUTCH=Math.min(1.1,((base[1]||base[2])?.5:0)+(inn>=7&&Math.abs(before)<=2?.4:0)+(ps?.4:0)); /* 득점권 · 7회 이후 2점 차 이내 · 포스트시즌 */
-      o=outcome(b,p,fs.defv,Math.max(0,xp.pc-(PW.ft0+p.r.sta*PW.fts))/PW.ftd-PW.fm+ttoPen(p,xp.bf),fs);let eFld=0,ePos=null,paFC=false,paOutBase=null,paOutRunner=null;
-      const rec=trace(half,b,p,o,xp.pc-pc0);xp.pc=pc0+(rec?rec.pitches.length:Math.max(o==='BB'?4:o==='K'?3:1,xp.pc-pc0)); /* 공별 기록을 꺼도 볼넷 4구·삼진 3구 최소 투구 수는 같게(buildPitchSequence와 같은 규칙): 기록 옵션이 경기 결과를 바꾸지 않게(검수 11-09zt) */
+      o=intent?.type==='ibb'?'BB':outcome(b,p,fs.defv,Math.max(0,xp.pc-(PW.ft0+p.r.sta*PW.fts))/PW.ftd-PW.fm+ttoPen(p,xp.bf),fs);let eFld=0,ePos=null,paFC=false,paOutBase=null,paOutRunner=null;
+      const rec=intent?.type==='ibb'?{v:1,pitches:[],intentionalWalk:true}:trace(half,b,p,o,xp.pc-pc0);xp.pc=pc0+(rec?rec.pitches.length:Math.max(o==='BB'?4:o==='K'?3:1,xp.pc-pc0)); /* 공별 기록을 꺼도 볼넷 4구·삼진 3구 최소 투구 수는 같게(buildPitchSequence와 같은 규칙): 기록 옵션이 경기 결과를 바꾸지 않게(검수 11-09zt) */
       let chg=null,chgE=null,rbiN=0,sfN=0;const moves=[];const PB=()=>{if(pbp.length<1000){const r=[half,b.id,p.id,dp?'DP':o,outs,base.map(x=>x?x.id:0),sc.length,score.a,score.h];if(eFld||chg)r.push(eFld||0);if(chg)r.push(chg,chgE,rbiN,sfN);if(moves.length)r[14]=moves;if(rec)r[15]=rec;if(options&&options.bipLog&&LBIP&&o!=='K'&&o!=='BB'&&o!=='HBP')r[17]=LBIP.t+':'+LBIP.pos;if(LBIP&&!(WORLD_BUILD>0)&&!['K','BB','HBP','SAC'].includes(o)){if(LBIP.a==null){const q=sprGeo(LBIP,dp?'DP':o,rngHash('spr1123',G.year,G.day,b.id,p.id,pbp.length,outs));LBIP.a=q[0];LBIP.d=q[1];}r[19]=[LBIP.a,LBIP.d,LBIP.t,LBIP.pos];} /* 타구 좌표(사용자 11-23): 중계 화면이 이 각도·거리로 공을 보낸다(기록용 별도 난수) */if(o==='OUT')r[18]={fc:paFC,error:eRun,fielder:ePos||LBIP?.pos||null,bipType:LBIP?.t||null,outBase:paFC?paOutBase:!eRun&&!dp?1:null,outRunner:paFC?paOutRunner:!eRun&&!dp?b.id:null,ab:sfN?0:1};pbp.push(r);}};
       const b0=base.slice(); /* 타석 전 주자 위치: 끝내기 결승 주자가 몇 루에서 출발했는지 */ const advanceRunner=(r,from,to,chance,spd)=>{if(isBot&&inn>=9&&score[bk]+sc.length>score[opp(bk)])return 'hold'; /* 결승점이 들어오면 경기 끝: 뒤 주자의 추가 진루·아웃은 없다(검수 11-09k) */const z=runAdvance(r,fs,{base:chance,from,to,spd,outs});if(!z.send)return 'hold';const result=z.safe?'safe':'out';moves.push({id:r.id,from,to,result});if(!z.safe){outs++;xp.outs++;}if(ev.length<400)ev.push({h:half,t:`주루 판단: ${r.name} ${from}루 → ${to===4?'홈':to+'루'} ${z.safe?'진루':'아웃'}`});return result;};
-      if(o==='BB'||o==='HBP'){ const key=o==='HBP'?'hbp':'bb';xb[key]++; xp[key]++; if(base[0]){ if(base[1]){ if(base[2])sc.push(base[2]); base[2]=base[1]; } base[1]=base[0]; } base[0]=b; }
+      if(o==='BB'||o==='HBP'){ const key=o==='HBP'?'hbp':'bb';xb[key]++; xp[key]++; if(intent?.type==='ibb'){xb.ibb=(xb.ibb||0)+1;xp.ibb=(xp.ibb||0)+1;if(ev.length<400)ev.push({h:half,t:`감독 지시 · ${b.name} 고의사구`});} if(base[0]){ if(base[1]){ if(base[2])sc.push(base[2]); base[2]=base[1]; } base[1]=base[0]; } base[0]=b; }
       else { xb.ab++;
         if(o==='K'){ xb.so++; xp.so++; outs++; xp.outs++; }
         else if(o==='OUT'){
@@ -16985,12 +17050,13 @@ function simGame0(day,hid,aid,ps,options){ const CALON=!(WORLD_BUILD>0); let cal
       else if(outs<3&&inn>=8){ const nr=base.filter(Boolean).length, k=lateFire(fs,-lead(),nr); if(k&&bringIn(fs,inn,-lead(),half,nr,k)!==false&&ev.length<400)ev.push({h:half,t:k==='cl'?'마무리 강판: 리드를 지키지 못했습니다':'흔들리는 불펜을 내리고 필승조 투입'}); } /* 경기 후반 불 끄기(lateFire) */
     }
     fdOuts(fs,outs); line[bk].push(runs); hits[bk].push(hh);
+    if(options?.stepFrames)yield stepFrame('half-end',bk,inn,outs,base);
   }
   const maxInn=ps?(ps.noTie?99:15):11; let inn=1; /* noTie: 무승부가 쌓인 포스트시즌 시리즈의 남은 경기는 승부가 날 때까지(검수 11-09zo) */
   while(true){
-    half('a',inn);
+    yield* half('a',inn);
     if(inn>=9&&score.h>score.a){ line.h.push('X'); break; }
-    half('h',inn);
+    yield* half('h',inn);
     if(walk)break;
     if(inn>=9&&score.h!==score.a)break;
     if(inn>=maxInn)break;
@@ -17093,7 +17159,7 @@ function gamePitchRecord(day,hid,aid,half,k,bid,pid,outcome,target,profile){
   return {v:1,pitches:FrontOfficeCore.buildPitchSequence({outcome,target,profile},FrontOfficeCore.createSeededRandom(seed))};
 }
 function storedPitchSequence(row){
-  const rec=row?.[15];if(rec?.v!==1||!Array.isArray(rec.pitches)||!rec.pitches.length)return null;
+  const rec=row?.[15];if(rec?.v===1&&rec.intentionalWalk===true&&row[3]==='BB'&&Array.isArray(rec.pitches)&&rec.pitches.length===0)return [];if(rec?.v!==1||!Array.isArray(rec.pitches)||!rec.pitches.length)return null;
   const valid=q=>q&&typeof q.t==='string'&&Number.isFinite(q.v)&&Number.isFinite(q.x)&&Number.isFinite(q.y)&&(q.res==='몸에 맞는 공'?q.x>=-2&&q.x<=3:q.x>=-.3&&q.x<=1.3)&&q.y>=-.3&&q.y<=1.3&&Number.isInteger(q.b)&&q.b>=0&&q.b<=3&&Number.isInteger(q.s)&&q.s>=0&&q.s<=2&&['볼','볼넷','스트라이크','헛스윙','파울','루킹 삼진','헛스윙 삼진','번트','타격','몸에 맞는 공'].includes(q.res);
   return rec.pitches.every(valid)?rec.pitches:null;
 }
@@ -28427,13 +28493,31 @@ const DEFW={C:.8,SS:1.4,'2B':1.1,CF:1.3,'3B':1,RF:.8,LF:.7,'1B':.5};
 function teamDefV(ln){ let s=0,w=0; for(const pos in DEFW){ const p=ln[pos]; if(!p)continue; s+=fieldV(p,pos)*DEFW[pos]; w+=DEFW[pos]; } return w?s/w:DEF0; }
 function sideDefV(fs){ const ln={}; for(const p of fs.order){ const k=fs.posOf[p.id]; if(k&&k!=='DH')ln[k]=p; } return teamDefV(ln); }
 function mgrDefW(tid){ const m=tid!=null?mgrOf(tid):null; if(!m||m.interim)return .38; mgrAttr(m); return clamp(.38+(m.dfn-50)*.005,.2,.6); }
+/* Shared batting-substitution bookkeeping. Choices are side-authoritative for
+   mixed exhibition/Futures squads; ordinary games also require club ownership.
+   Neither function draws randomness or refreshes tactical/fielding state. */
+function gameBatChoices(side,outId){
+  if(!side||outId==null||side.tid==null||!Array.isArray(side.order)||!Array.isArray(side.bench)||!Array.isArray(side.out)||!side.posOf||typeof side.posOf!=='object'||!(side.box instanceof Map))return [];
+  if([side.outI,side.subIn].some(x=>x!=null&&(typeof x!=='object'||Array.isArray(x))))return [];
+  for(const L of [side.order,side.bench,side.out])if(L.some(p=>!p||p.id==null)||new Set(L.map(p=>p.id)).size!==L.length)return [];
+  const p=side.order.find(p=>p.id===outId), gone=new Set(side.out.map(p=>p.id));
+  if(!p||p.isP||!ORDER.includes(side.posOf[outId])||gone.has(outId)||(side.outI&&side.outI[outId]!=null)||(!side.farm&&p.team!==side.tid))return [];
+  const active=new Set(side.order.map(p=>p.id));
+  return side.bench.filter(q=>!q.isP&&healthy(q)&&!active.has(q.id)&&!gone.has(q.id)&&(!side.outI||side.outI[q.id]==null)&&(!side.subIn||side.subIn[q.id]==null)&&!side.box.has(q.id)&&(side.farm||q.team===side.tid)).map(q=>q.id);
+}
+function gameBatReplace(side,outId,inId){
+  if(!gameBatChoices(side,outId).includes(inId))return false;
+  const i=side.order.findIndex(p=>p.id===outId), p=side.order[i], j=side.bench.findIndex(q=>q.id===inId), q=side.bench[j], pos=side.posOf[p.id];
+  (side.outI=side.outI||{})[p.id]=i; (side.subIn=side.subIn||{})[q.id]=i; side.order[i]=q; side.posOf[q.id]=pos; side.out.push(p); side.bench.splice(j,1); side.box.set(q.id,bz());
+  return true;
+}
 /* 8회 이후 1~3점 앞설 때 수비 강화 교체 */
 function defSub(fs){ const m=mgrOf(fs.tid); if(!m||m.interim)return ''; mgrAttr(m); if(R()>=(m.dfn-45)/40)return '';
   const need=m.dfn>=70?5:7, maxN=m.dfn>=70?2:1; const out=[];
   for(let k=0;k<maxN;k++){ let best=null;
     for(const p of fs.order){ const pos=fs.posOf[p.id]; if(!pos||pos==='DH'||pos==='C')continue;
       for(const q of fs.bench){ if(!healthy(q)||fs.order.includes(q)||fs.out.includes(q)||(isC(q)&&fs.bench.filter(x=>isC(x)&&healthy(x)&&!fs.order.includes(x)&&!fs.out.includes(x)).length<=1))continue; /* 하나뿐인 백업 포수는 대수비로 쓰지 않는다(검수 11-09zh) */ const g=defAt(q,pos)-defAt(p,pos); if(g>=need&&(!best||g>best.g))best={p,q,pos,g}; } }
-    if(!best)break; const i=fs.order.indexOf(best.p); (fs.outI=fs.outI||{})[best.p.id]=i; (fs.subIn=fs.subIn||{})[best.q.id]=i; fs.order[i]=best.q; fs.posOf[best.q.id]=best.pos; fs.out.push(best.p); fs.bench.splice(fs.bench.indexOf(best.q),1); fs.box.set(best.q.id,bz());
+    if(!best||!gameBatReplace(fs,best.p.id,best.q.id))break;
     out.push(`${best.p.name} → ${best.q.name}(${POSS[best.pos]||best.pos})`); }
   if(out.length){ fs.defv=sideDefV(fs); sideTraits(fs); } return out.join(', '); }
 /* 크게 벌어진 경기(7회 이후 7점 차 이상): 주전을 빼고 벤치 선수를 넣는다. 휴식 성향이 큰 감독일수록 많이 바꾼다(커뮤니티 11-12: 시즌 초반 벤치 출전이 거의 없다) */
@@ -28443,7 +28527,7 @@ function blowSub(fs){ const m=mgrOf(fs.tid); const re=!m||m.interim?50:mgrRestEf
     for(const p of fs.order){ const pos=fs.posOf[p.id]; if(!pos||pos==='C'||(fs.subIn&&fs.subIn[p.id]!=null))continue;
       for(const q of fs.bench){ if(q.isP||!healthy(q)||fs.order.includes(q)||fs.out.includes(q)||(isC(q)&&freeC()<=1))continue; if(pos!=='DH'&&defAt(q,pos)<defAt(p,pos)-12)continue;
         const sc=(p.fat||0)+(p.age>=32?6:0)+(ovr(q)-ovr(p))*.2+(debutOn()&&debutDue(q)?8:0); /* 확대 엔트리 첫 1군 기회(03_depth DEBUT_N): 크게 앞선 경기에 먼저 낸다 */ if(!best||sc>best.sc)best={p,q,pos,sc}; } }
-    if(!best)break; const i=fs.order.indexOf(best.p); (fs.outI=fs.outI||{})[best.p.id]=i; (fs.subIn=fs.subIn||{})[best.q.id]=i; fs.order[i]=best.q; fs.posOf[best.q.id]=best.pos; fs.out.push(best.p); fs.bench.splice(fs.bench.indexOf(best.q),1); fs.box.set(best.q.id,bz());
+    if(!best||!gameBatReplace(fs,best.p.id,best.q.id))break;
     out.push(`${best.p.name} → ${best.q.name}(${POSS[best.pos]||best.pos})`); }
   if(out.length){ fs.defv=sideDefV(fs); sideTraits(fs); } return out.join(', '); }
 /* 대타(카페 11-23 지뇽이: 대타가 없다. 그날 무안타 타자에게 대타를 더 내 주면 좋겠다). 7회부터 4점 차 이내, 지금 타자가 그날 2타수 이상 무안타이고
@@ -28453,7 +28537,7 @@ function phSub(bs,inn,lead){ if(WORLD_BUILD>0||bs.farm||inn<7||lead<-4||lead>3||
   const x=bs.box.get(p.id); if(!x||x.ab<2||x.h>0)return ''; const m=mgrOf(bs.tid); const sm=!m||m.interim?50:(mgrAttr(m),m.small??50); const need=Math.max(2,6-(sm-50)/10);
   const freeC=()=>bs.bench.filter(x=>isC(x)&&healthy(x)&&!bs.order.includes(x)&&!bs.out.includes(x)).length; let best=null;
   for(const q of bs.bench){ if(q.isP||!healthy(q)||bs.order.includes(q)||bs.out.includes(q)||(isC(q)&&freeC()<=1))continue; if(pos!=='DH'&&defAt(q,pos)<defAt(p,pos)-15)continue; const g=offV(q)-offV(p); if(g>=need&&(!best||g>best.g))best={q,g}; }
-  if(!best)return ''; const q=best.q; (bs.outI=bs.outI||{})[p.id]=i; (bs.subIn=bs.subIn||{})[q.id]=i; bs.order[i]=q; bs.posOf[q.id]=pos; bs.out.push(p); bs.bench.splice(bs.bench.indexOf(q),1); bs.box.set(q.id,bz()); bs.phN=(bs.phN||0)+1;
+  if(!best)return ''; const q=best.q; if(!gameBatReplace(bs,p.id,q.id))return ''; bs.phN=(bs.phN||0)+1;
   bs.defv=sideDefV(bs); sideTraits(bs); return `${p.name} → ${q.name}(${POSS[pos]||pos})`; }
 /* 비슷한 백업과 나눠 쓰기(카페 11-23 지뇽이: 같은 자리에 비슷한 선수가 있어도 주전만 쓰고, 휴식 지시를 해도 로테이션을 안 돌린다).
    그 자리에 주전과 3점 안쪽(posScore)인 백업이 있으면 체력과 별개로 가끔 쉬게 한다: 기본 8%, 휴식 중시 감독·단장 휴식 지시(mgrRestEff 70 이상)면 13% 안팎.
@@ -40096,13 +40180,15 @@ function ladderOrder(L){ const sc=p=>offV(p); const s=[...L].sort((a,b)=>sc(b[0]
 const LADDER_B_OFF=50000; /* 두 구단이 같은 풀 선수를 골라도 겹치지 않게 B 구단 선수 id에 더한다 */
 let LADDER_WORLD=null;
 function ladderWorldJson(pool){ const key=pool.season+':'+LADDER_POOL_V; if(LADDER_WORLD&&LADDER_WORLD.key===key)return LADDER_WORLD.json;
-  let json;
+  const json=ladderWorldBuild(); LADDER_WORLD={key,json}; return json; }
+/* World construction can be scoped separately from match RNG; friendly games keep their own cache. */
+function ladderWorldBuild(){ let json;
   ladderSwap(null,()=>{ buildWorld({lite:true});
     G.user=G.teams.length-1; G.year=2026; G.cal=G.cal||buildCalendar(2026); G.day=G.cal.open+10; G.entryY=null; G.coach=null; G.stops=[]; G.mail=[]; G.log=[];
     for(const p of Object.values(G.players))if(p.team!=null)delete G.players[p.id]; for(const t of G.teams)G.mgr[t.id]=null; /* 원래 선수는 모두 뺀다: 리그 팩은 구단 자리 10개를 쓴다 */
     try{ const t0=team(0); stadOf(0); t0.stad.dim=JSON.parse(JSON.stringify(stadDim(0))); for(const t of G.teams){ if(t.id===0)continue; t.stad=JSON.parse(JSON.stringify(t0.stad)); for(const k of ['pop','fac','trust','rel','market'])t[k]=t0[k]; } }catch(e){} /* 모든 자리 구장 규격·인기를 같게: 홈 구장 운이 없게 */
     json=JSON.stringify(G); });
-  LADDER_WORLD={key,json}; return json; }
+  return json; }
 /* 구단 하나를 세계의 tid 자리에 넣고, 경기용 명단 묶음을 돌려준다 */
 function ladderInstall(tid,snap,pool){ const off=tid*LADDER_B_OFF; /* 자리마다 id를 띄워 같은 풀 선수를 여러 구단이 골라도 겹치지 않게 */ const P=new Map(pool.players.map(p=>[p.id,p]));
   const get=id=>G.players[id+off];
@@ -40257,10 +40343,10 @@ function cupInstall(tid,e,k){ const off=k*1e6, get=id=>G.players[id+off];
 /* 시리즈(단판이면 best=1). o: {cup, round, match, best, all, tie, wc, home, ri}. 반환 {ok, key, a, b, wa, wb, t, win:'A'|'B'|'T', games:[…]}
    all: best경기를 모두 치른다(리그 연전). tie: 무승부 허용(리그 정규 규칙 11회, 와일드카드 15회). wc: 와일드카드(A가 1승을 안고 시작, 공용 cupSeriesState).
    home: 차전별 A 홈 여부(없으면 1차전 A 홈부터 번갈아). ri: [A, B] 앞서 치른 경기 수(선발 순번을 이어 간다) */
-function cupMatch(EA,EB,o){ o=o||{}; const Core=FrontOfficeCore; const best=Math.max(1,Math.min(9,o.best|0||1)), spec={best,wc:!!o.wc};
+function cupMatch(EA,EB,o,worldJson){ o=o||{}; const Core=FrontOfficeCore; const best=Math.max(1,Math.min(9,o.best|0||1)), spec={best,wc:!!o.wc};
   for(const [k,e] of [['A',EA],['B',EB]]){ const v=Core.cupValidate(e,{}); if(!v.ok)return {ok:false,side:k,errors:v.errors}; }
   const hA=Core.cupEntryHash(EA), hB=Core.cupEntryHash(EB), key=[o.cup||'cup',o.round||'',o.match||'',hA,hB].join(':');
-  const json=ladderWorldJson({season:'cup'}); const LG0=LRULE, PK0=PARK, SD0=SIMDAY, HA0=HOME_ADV;
+  const json=worldJson==null?ladderWorldJson({season:'cup'}):worldJson; const LG0=LRULE, PK0=PARK, SD0=SIMDAY, HA0=HOME_ADV;
   try{ HOME_ADV=0; return ladderSwap(JSON.parse(json),()=>{
     const kA=cupIdBase(EA), kB=cupIdBase(EB,kA), CA=cupInstall(0,EA,kA), CB=cupInstall(1,EB,kB); let day=G.day; const games=[];
     if(Array.isArray(o.ri)){ CA.ri=(o.ri[0]|0)%Math.max(1,CA.rot.length); CB.ri=(o.ri[1]|0)%Math.max(1,CB.rot.length); }
@@ -40497,10 +40583,19 @@ function ulAccum(U,L,st,se){ const C=FrontOfficeCore; U.ps=U.ps||{}; U.opp=U.opp
   const ks=Object.keys(U.opp); if(ks.length>C.UL_OPP_MAX)ks.sort((a,b)=>(U.opp[a].at||0)-(U.opp[b].at||0)).slice(0,ks.length-C.UL_OPP_MAX).forEach(k=>delete U.opp[k]); }
 /* 붙어 보기(래더 v3, 사용자 11-17 "명예의 전당 … 우승 덱"): 내 덱과 고른 덱(대회 우승 덱·도전 덱)의 3경기 친선전. 단계·기록·시즌에 남지 않는다(화면에만).
    경기는 리그와 같은 cupMatch(가벼운 세계를 잠깐 바꿔 끼움)라 커리어 G·본게임 난수를 건드리지 않는다 */
-function ulExhibit(me,op){ const C=FrontOfficeCore; if(!me||!op||!Array.isArray(me.P)||!Array.isArray(op.P))return {ok:false,msg:'덱이 없습니다.'};
+const UL_EX_V=1; let UL_EX_WORLD=null;
+/* Friendly setup has a fixed private stream, independent of the match seed and official ladder cache.
+   Derived world caches are invalidated by ladderSwap; active career roster/view memos stay suspended. */
+function ulExContext(seed,fn){ const state={LRULE,PARK,SIMDAY,HOME_ADV,CLUTCH,LBIP,RSP0,MIN_SAL,ros:_rosM,view:_rdM}; _rosM=null; _rdM=null; MIN_SAL=minSalOf(2026);
+  try{ if(!UL_EX_WORLD)UL_EX_WORLD=withRng(rngHash('ul-ex-world',UL_EX_V,LADDER_POOL_V),ladderWorldBuild);
+    return withRng(seed,()=>fn(UL_EX_WORLD)); }
+  finally{ LRULE=state.LRULE; PARK=state.PARK; SIMDAY=state.SIMDAY; HOME_ADV=state.HOME_ADV; CLUTCH=state.CLUTCH; LBIP=state.LBIP; RSP0=state.RSP0; MIN_SAL=state.MIN_SAL; _rosM=state.ros; _rdM=state.view; } }
+function ulExhibit(me,op,o){ const C=FrontOfficeCore; o=o||{}; if(!me||!op||!Array.isArray(me.P)||!Array.isArray(op.P))return {ok:false,msg:'덱이 없습니다.'};
   const a=C.ulSlim(me), b=C.ulSlim(op); a.h=C.cupEntryHash(a); b.h=C.cupEntryHash(b); if(a.h===b.h)return {ok:false,msg:'같은 덱끼리는 붙을 수 없습니다.'};
-  const r=cupMatch(a,b,{cup:'ex',round:'EX',match:String(Date.now()%1e7),best:3,all:1,tie:1}); if(!r.ok)return {ok:false,msg:(r.errors&&r.errors[0]&&r.errors[0].msg)||'경기를 돌리지 못했습니다.'};
-  return {ok:true,a:a.name,b:b.name,oa:a.ovr||cupOvr(a),ob:b.ovr||cupOvr(b),wa:r.wa,wb:r.wb,t:r.t,keys:r.games.map((g,i)=>({r:i+1,i,opp:b.name,sa:g.sa,sb:g.sb,inn:g.inn||9,walk:g.walk?1:0,tag:`${i+1}차전 ${ulGameTag(g.sa,g.sb,g)}`,mvp:g.mvp?`${g.mvp.name} ${g.mvp.txt}`:'',log:g.log,bat:g.bat,pit:g.pit,line:g.line}))}; }
+  if(o.seed!=null&&(!Number.isInteger(o.seed)||o.seed<0||o.seed>0xffffffff))return {ok:false,msg:'친선 경기 씨앗이 올바르지 않습니다.'};
+  const seed=o.seed==null?ulSeed32():o.seed, match=UL_EX_V+':'+seed;
+  const r=ulExContext(rngHash('ul-ex-match',UL_EX_V,seed,a.h,b.h),json=>cupMatch(a,b,{cup:'ex',round:'EX',match,best:3,all:1,tie:1},json)); if(!r.ok)return {ok:false,msg:(r.errors&&r.errors[0]&&r.errors[0].msg)||'경기를 돌리지 못했습니다.'};
+  return {ok:true,seed,a:a.name,b:b.name,oa:a.ovr||cupOvr(a),ob:b.ovr||cupOvr(b),wa:r.wa,wb:r.wb,t:r.t,keys:r.games.map((g,i)=>({r:i+1,i,opp:b.name,sa:g.sa,sb:g.sb,inn:g.inn||9,walk:g.walk?1:0,tag:`${i+1}차전 ${ulGameTag(g.sa,g.sb,g)}`,mvp:g.mvp?`${g.mvp.name} ${g.mvp.txt}`:'',log:g.log,bat:g.bat,pit:g.pit,line:g.line}))}; }
 /* ===== 래더 3연전 리그(사용자 11-18 "맞대결 3연전", docs/design/ladder-series-2026-11-18.md) =====
    정규: 9라운드, 라운드마다 10팀이 모두 다른 상대와 3연전(팀당 27경기). 화면은 라운드 하나씩('다음 3연전') 또는 '끝까지'로 보여 준다.
    경기는 리그 씨앗(L.seed, 리그를 만들 때 crypto로 한 번)과 연전 id로 정한 따로 난수(withRng)로 돈다: 같은 씨앗·같은 덱이면 같은 결과이고,
@@ -40654,6 +40749,154 @@ function ulAutoDone(p,r,msg,now,capturedU){ const U=capturedU||uld(); if(!U||!p|
   else { A.pend=0; A.err=r==='reject'?String(msg||''):''; if(r==='same')A.localAt=now; } }
 /* 직접 등록(내 덱 화면 '덱 등록·갱신', 설정 '지금 덱으로 다시 등록')을 했을 때: 하루 1회 표시, 뺀 선수 기억(지금 1군일 때) */
 function ulAutoManual(src,drop,now){ const U=uld(); if(!U)return; const A=U.ar||(U.ar={}); A.man=FrontOfficeCore.ulDayId(now??Date.now()); A.drop=src==='now'&&Array.isArray(drop)?drop.slice(0,26):[]; if(U.deck){ U.deck.auto=src==='now'?1:0; } }
+/* Local friendly manager prototype. No ranked state, server submission or career record writes.
+   A handle owns a live canonical generator; only its compact replay specification is serializable. */
+const UL_MANAGER_V=1, UL_MANAGER_SESSIONS=new WeakMap();
+const ulManagerCopy=x=>JSON.parse(JSON.stringify(x));
+const ulManagerError=(code,msg)=>({ok:false,code,msg});
+const ulManagerKeys=(x,keys)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).every(k=>keys.includes(k));
+function ulManagerEntry(e){
+  if(!e||!Array.isArray(e.P)||e.P.length>30)throw Error('deck');
+  const pick=(x,keys)=>Object.fromEntries(keys.filter(k=>x&&x[k]!=null).map(k=>[k,ulManagerCopy(x[k])]));
+  const q=pick(e,['v','kind','cup','name','year','seasons','pay','payRef','capRef','ln','bn','rot','pen','bp']);
+  q.club=pick(e.club,['tid','city','nick','code','hue','pal']);q.mgr=pick(e.mgr,CUP_MK);
+  q.P=e.P.map(p=>pick(p,[...CUP_PK,'fat','sal','no']));
+  if(q.P.some(p=>!Number.isSafeInteger(p.id)||p.id<1))throw Error('player');
+  const validation=FrontOfficeCore.cupValidate(q,{});if(!validation.ok)throw Error('deck');
+  q.h=FrontOfficeCore.cupEntryHash(q);return q;
+}
+function ulManagerOptions(o){
+  o=o==null?{}:o;
+  if(!ulManagerKeys(o,['seed','home','order','starter'])||(o.home!==undefined&&typeof o.home!=='boolean')||
+    (o.seed!==undefined&&(!Number.isInteger(o.seed)||o.seed<0||o.seed>0xffffffff)))throw Error('options');
+  const result={seed:o.seed==null?ulSeed32():o.seed,home:o.home==null?true:o.home};
+  if(o.order!=null){if(!Array.isArray(o.order))throw Error('order');result.order=ulManagerCopy(o.order);}
+  if(o.starter!=null){if(!Number.isSafeInteger(o.starter)||o.starter<1)throw Error('starter');result.starter=o.starter;}
+  return result;
+}
+function ulManagerPregame(entry,options){
+  const e=ulManagerCopy(entry),P=new Map(e.P.map(p=>[p.id,p]));
+  if(options.order){
+    if(options.order.length!==9||options.order.some(x=>!Array.isArray(x)||x.length!==2||!Number.isSafeInteger(x[0])||!P.has(x[0])||P.get(x[0]).isP||P.get(x[0]).injOut>0))throw Error('order');
+    e.ln=ulManagerCopy(options.order);const inLine=new Set(e.ln.map(x=>x[0]));e.bn=e.P.filter(p=>!p.isP&&!inLine.has(p.id)).map(p=>p.id);
+  }
+  if(options.starter!=null){
+    const p=P.get(options.starter);if(!p||!p.isP||p.injOut>0)throw Error('starter');
+    const old=e.rot.slice();e.rot=[p.id,...old.filter(id=>id!==p.id)].slice(0,5);
+    e.pen=[...e.pen.filter(id=>id!==p.id),...old.filter(id=>!e.rot.includes(id)&&!e.pen.includes(id))];
+  }
+  e.h=FrontOfficeCore.cupEntryHash(e);if(!FrontOfficeCore.cupValidate(e,{}).ok)throw Error('pregame');return e;
+}
+/* All resumes are synchronous. Install the private world/RNG/memo only for next(), then restore
+   the career context in nested finally blocks before returning any frame to the UI. */
+function ulManagerContext(s,fn){
+  return ulExContext(0,()=>ladderSwap(s.world,()=>{
+    const previous=FO_RNG;FO_RNG=s.random;_rosM=s.memo;_rdM=null;
+    if(s.context){LRULE=s.context.rules;PARK=s.context.park;SIMDAY=s.context.day;HOME_ADV=s.context.home;CLUTCH=s.context.clutch;LBIP=s.context.bip;RSP0=s.context.rsp;}
+    else{HOME_ADV=0;CLUTCH=0;LBIP=null;RSP0=false;}
+    try{return fn();}
+    finally{s.context={rules:LRULE,park:PARK,day:SIMDAY,home:HOME_ADV,clutch:CLUTCH,bip:LBIP,rsp:RSP0};s.world=G;s.memo=_rosM;FO_RNG=previous;}
+  }));
+}
+function ulManagerDigest(s){return FrontOfficeCore.cupHashStr(JSON.stringify({cursor:s.cursor,done:s.done,frame:s.frame,result:s.result||null,draws:s.draws,rng:s.randomHash}));}
+function ulManagerCheckpoint(s){s.checkpoint={cursor:s.cursor,done:s.done,digest:ulManagerDigest(s),draws:s.draws,rngHash:s.randomHash,logs:s.log.length};}
+function ulManagerRoster(session){
+  const s=UL_MANAGER_SESSIONS.get(session);if(!s)return ulManagerError('missing','친선 명단이 없습니다.');
+  const side=C=>({name:C.e.name,club:ulManagerCopy(C.e.club||{}),players:C.e.P.map(p=>({...ulManagerCopy(p),id:p.id+C.off,originalId:p.id,team:C.tid}))});
+  return {ok:true,controlled:s.controlled,sides:{h:side(s.options.home?s.CA:s.CB),a:side(s.options.home?s.CB:s.CA)}};
+}
+function ulManagerCommandShape(c){
+  const types={pitch:['type','id'],ph:['type','id'],pr:['type','id','out'],defense:['type','id','out'],hit:['type'],bunt:['type'],steal:['type','id'],ibb:['type']};
+  const keys=c&&Object.prototype.hasOwnProperty.call(types,c.type)?types[c.type]:null;return !!keys&&ulManagerKeys(c,keys)&&Object.keys(c).length===keys.length&&keys.every(k=>k==='type'||Number.isSafeInteger(c[k]));
+}
+function ulManagerCommandAllowed(s,c){
+  if(!ulManagerCommandShape(c)||s.done||s.frame.kind!=='decision')return false;
+  const f=s.frame,a=f.actions||{},attack=f.batting===s.controlled,defense=f.defending===s.controlled;
+  if(c.type==='pitch'||c.type==='ph'||c.type==='steal')return (c.type==='pitch'?defense:attack)&&Array.isArray(a[c.type])&&a[c.type].includes(c.id);
+  if(c.type==='pr'||c.type==='defense')return (c.type==='defense'?defense:attack)&&Array.isArray(a[c.type])&&a[c.type].some(x=>x.out===c.out&&x.ids.includes(c.id));
+  return (c.type==='ibb'?defense:attack)&&a[c.type]===true;
+}
+function ulManagerCommandIds(c,delta){const q={type:c.type};for(const k of ['id','out'])if(c[k]!==undefined)q[k]=c[k]+delta;return q;}
+function ulManagerView(s,session){
+  const frame=ulManagerCopy(s.frame);
+  if(frame){const a=frame.actions||{},attack=frame.kind==='decision'&&frame.batting===s.controlled,defense=frame.kind==='decision'&&frame.defending===s.controlled;
+    frame.actions={pitch:defense?a.pitch||[]:[],ph:attack?a.ph||[]:[],pr:attack?a.pr||[]:[],defense:defense?a.defense||[]:[],hit:attack&&a.hit===true,bunt:attack&&a.bunt===true,steal:attack?a.steal||[]:[],ibb:defense&&a.ibb===true};}
+  return {ok:true,...(session?{session,roster:ulManagerRoster(session)}:{}),cursor:s.cursor,frame,done:s.done,...(s.done?{result:ulManagerCopy(s.result)}:{})};
+}
+function ulManagerNext(s,command){
+  const next=s.steps.next(command);
+  if(next.done){s.done=true;s.game=next.value;s.result=cupGameOut(next.value,{i:0,aHome:s.options.home,CA:s.CA,CB:s.CB,key:s.key,best:1});}
+  else{s.frame=next.value;s.cursor++;}
+  return next;
+}
+function ulManagerStart(me,op,o){
+  let entries,options,prepared;
+  try{entries=[ulManagerEntry(me),ulManagerEntry(op)];options=ulManagerOptions(o);prepared=[ulManagerPregame(entries[0],options),ulManagerCopy(entries[1])];}
+  catch(e){return ulManagerError('invalid','친선 덱·타순·선발 또는 경기 설정을 확인해 주세요.');}
+  if(entries[0].h===entries[1].h)return ulManagerError('same','서로 다른 덱을 골라 주세요.');
+  if(typeof FO_ENGINE_HASH!=='string'||!/^[a-f0-9]{64}$/.test(FO_ENGINE_HASH))return ulManagerError('engine','경기 엔진 버전을 확인하지 못했습니다.');
+  const s={entries,options,prepared,engine:FO_ENGINE_HASH,world:null,memo:new Map(),context:null,cursor:0,done:false,frame:null,result:null,log:[],draws:0,randomHash:0,controlled:options.home?'h':'a'};
+  const random=FrontOfficeCore.createSeededRandom(rngHash('ul-manager-match',UL_MANAGER_V,options.seed,...entries.map(e=>e.h)));
+  s.random=()=>{const value=random();s.draws++;s.randomHash=rngHash(s.randomHash,value);return value;};
+  s.key=['ul-manager',UL_MANAGER_V,options.seed,...entries.map(e=>e.h)].join(':');
+  try{
+    ulExContext(0,json=>{s.world=JSON.parse(json);s.worldHash=FrontOfficeCore.cupHashStr(JSON.stringify(s.world,(k,v)=>k==='amBootMs'?undefined:v));});
+    ulManagerContext(s,()=>{
+      // The immutable source hashes keep original player identities stable when pregame order changes.
+      const ka=cupIdBase(entries[0]),kb=cupIdBase(entries[1],ka);s.CA=cupInstall(0,prepared[0],ka);s.CB=cupInstall(1,prepared[1],kb);s.mine=s.CA;
+      const H=options.home?s.CA:s.CB,A=options.home?s.CB:s.CA;s.day=G.day;
+      s.steps=simGameSteps0(s.day,H.tid,A.tid,false,{sides:{h:ladderSide(H,s.day),a:ladderSide(A,s.day)},pitchRecords:true,bipLog:true,stepFrames:true,controlledSide:s.controlled});
+      ulManagerNext(s,null);
+    });
+    const session=Object.freeze({v:UL_MANAGER_V,kind:'friendly-manager',seed:options.seed,home:options.home,a:entries[0].name,b:entries[1].name});
+    UL_MANAGER_SESSIONS.set(session,s);ulManagerCheckpoint(s);return ulManagerView(s,session);
+  }catch(e){return ulManagerError('failed','친선 경기를 준비하지 못했습니다. 커리어 상태는 유지됩니다.');}
+}
+function ulManagerAdvance(session,o){
+  const s=UL_MANAGER_SESSIONS.get(session);if(!s)return ulManagerError('missing','친선 경기를 먼저 열어 주세요.');
+  o=o==null?{to:'pa'}:o;
+  if(!ulManagerKeys(o,['to','command','cursor'])||!['pa','half','end','command'].includes(o.to)||
+    (o.cursor!==undefined&&(!Number.isSafeInteger(o.cursor)||o.cursor!==s.cursor)))return ulManagerError('stale','진행 방식 또는 현재 경기 지점을 확인해 주세요.');
+  if(s.failed)return ulManagerError('failed','마지막 저장 지점을 다시 불러와 주세요.');
+  const command=o.command==null?null:o.command;
+  if(command!==null&&!ulManagerCommandAllowed(s,command))return ulManagerError('command','지금 선택할 수 없는 작전입니다.');
+  if(o.to==='command'&&!command)return ulManagerError('command','먼저 적용할 작전을 골라 주세요.');
+  if(s.done)return ulManagerView(s);
+  const start=(s.frame.pbp||[]).filter(p=>typeof p[1]==='number').length;
+  try{
+    ulManagerContext(s,()=>{
+      let next=ulManagerNext(s,command);
+      while(!next.done){
+        const f=s.frame,pa=f.pbp.filter(p=>typeof p[1]==='number').length>start;
+        if(o.to==='command'||o.to==='pa'&&(pa||f.kind==='half-end')||o.to==='half'&&f.kind==='half-end')break;
+        next=ulManagerNext(s,null);
+      }
+    });
+    s.log.push({to:o.to,...(command?{command:ulManagerCommandIds(command,-s.mine.off)}:{})});
+    ulManagerCheckpoint(s);return ulManagerView(s);
+  }catch(e){s.failed=true;return ulManagerError('failed','친선 진행이 멈췄습니다. 마지막 저장 지점을 다시 불러와 주세요.');}
+}
+function ulManagerSave(session){
+  const s=UL_MANAGER_SESSIONS.get(session);if(!s)return ulManagerError('missing','저장할 친선 경기가 없습니다.');const c=s.checkpoint;
+  return {ok:true,spec:ulManagerCopy({v:UL_MANAGER_V,kind:'friendly-manager-replay',engine:s.engine,world:s.worldHash,entries:s.entries,options:s.options,inputHash:s.entries.map(e=>e.h),cursor:c.cursor,done:c.done,digest:c.digest,draws:c.draws,rngHash:c.rngHash,log:s.log.slice(0,c.logs)})};
+}
+function ulManagerRestore(spec){
+  const keys=['v','kind','engine','world','entries','options','inputHash','cursor','done','digest','draws','rngHash','log'];
+  try{
+    if(!ulManagerKeys(spec,keys)||JSON.stringify(spec).length>262144||spec.v!==UL_MANAGER_V||spec.kind!=='friendly-manager-replay'||spec.engine!==FO_ENGINE_HASH||
+      !Array.isArray(spec.entries)||spec.entries.length!==2||!Array.isArray(spec.inputHash)||spec.inputHash.length!==2||!Array.isArray(spec.log)||spec.log.length>4096||
+      !Number.isSafeInteger(spec.cursor)||spec.cursor<1||spec.cursor>65536||typeof spec.done!=='boolean'||!Number.isSafeInteger(spec.draws)||spec.draws<0||!Number.isSafeInteger(spec.rngHash)||
+      !spec.options||!Number.isInteger(spec.options.seed)||typeof spec.options.home!=='boolean'||
+      spec.entries.some((e,i)=>ulManagerEntry(e).h!==spec.inputHash[i]||e.h!==spec.inputHash[i]))return ulManagerError('incompatible','친선 저장 형식·덱 또는 엔진 버전이 맞지 않습니다.');
+    for(const item of spec.log)if(!ulManagerKeys(item,['to','command'])||!['pa','half','end','command'].includes(item.to)||item.command!==undefined&&!ulManagerCommandShape(item.command))return ulManagerError('invalid','친선 작전 기록을 확인해 주세요.');
+  }catch(e){return ulManagerError('invalid','친선 저장 내용을 읽지 못했습니다.');}
+  const started=ulManagerStart(spec.entries[0],spec.entries[1],spec.options);if(!started.ok)return started;
+  const session=started.session,s=UL_MANAGER_SESSIONS.get(session),reject=()=>{UL_MANAGER_SESSIONS.delete(session);return ulManagerError('mismatch','당시 경기 지점을 재현하지 못했습니다. 원본 저장은 유지됩니다.');};
+  if(s.worldHash!==spec.world)return reject();
+  for(const item of spec.log){const out=ulManagerAdvance(session,{to:item.to,...(item.command?{command:ulManagerCommandIds(item.command,s.mine.off)}:{})});if(!out.ok)return reject();}
+  const c=s.checkpoint;if(c.cursor!==spec.cursor||c.done!==spec.done||c.digest!==spec.digest||c.draws!==spec.draws||c.rngHash!==spec.rngHash||c.logs!==spec.log.length)return reject();
+  return ulManagerView(s,session);
+}
 </script>
 <script>
 /* 위에서 본 선수 그림: Kenney Sports Pack (CC0) — https://kenney.nl */
@@ -41544,7 +41787,7 @@ function fullCard(){ const ok=fullOk(), al=appAlone(); return `<section class="c
 if(typeof document!=='undefined'){ const fs=()=>{ document.querySelectorAll('[data-a="fullTg"]').forEach(b=>b.classList.toggle('on',fullOn())); }; document.addEventListener('fullscreenchange',fs); document.addEventListener('webkitfullscreenchange',fs); }
 function uiZ(){ return typeof document==='undefined'?1:(+document.documentElement.dataset.z||1); }
 function appZoom(){ if(typeof document==='undefined')return false; const r=document.documentElement,z=Math.min(innerWidth/1920,innerHeight/1080),v=z>1.05?Math.round(z*100)/100:1; if(uiZ()===v)return false; r.dataset.z=v; r.style.zoom=v>1?String(v):''; r.style.setProperty('--z',String(v)); return true; }
-function render(){let pagerFocus=null;try{if(typeof twPagerFocusKeep==='function')pagerFocus=twPagerFocusKeep();}catch(e){}let globalFocus=null;try{if(typeof globalSearchFocusKeep==='function')globalFocus=globalSearchFocusKeep();}catch(e){}let gpFocus=null;try{if(typeof gpFocusKeep==='function')gpFocus=gpFocusKeep();}catch(e){}const app=document.getElementById('app');try{uiSaveSync();}catch(e){}try{ if(G&&UI._msgDay!==G.day){ if(UI._msgDay!=null){ UI.deskMsg=null; UI.deskOk=null; UI.stamp=null; if(UI.trade){ UI.trade.msg=null; } /* 역제안 카드는 각자 유효 기한(7일)까지 남긴다(UI 리뷰 11-13) */ } UI._msgDay=G.day; } }catch(e){} /* 지난 날의 거래·영입 결과 안내는 날짜가 바뀌면 지운다(플레이 테스트 11-13: 1월 결과가 7월 화면에 남음) */try{spoilNews();}catch(e){}rememberReading(app);const _rv=new Set([...document.querySelectorAll('.rv-w>.rv,.rv-w>div')].map(e=>e.className.replace(/ ?still/,'')));try{ viewMemoReset(); }catch(e){} UI._rendering=(UI._rendering||0)+1;try{return render0();}finally{ if(UI._vmOwn&&UI._vmOwn===UI._rendering){ UI._vmOwn=0; try{ viewMemoOff(); }catch(e){} } UI._rendering--;try{ document.querySelectorAll('.rv-w>.rv,.rv-w>div').forEach(e=>{ if(_rv.has(e.className))e.classList.add('still'); }); }catch(e){} /* 이미 떠 있던 창은 다시 그려도 등장 효과를 되풀이하지 않는다(사용자 11-08: 첫 화면 팝업이 두 번 뜨듯 깜박임) */restoreReading(app);workspaceRefit();try{ fitPages(); }catch(e){}try{ guideMount(); }catch(e){}try{ if(typeof accountGisMount==='function')accountGisMount(); }catch(e){}try{ homeStandFit(); }catch(e){}try{champSceneShow();}catch(e){} try{ if(dayTick._until>Date.now()){ const bt=document.querySelector('.fmtop .goset>button.continue,.top .goset>button.continue')||document.querySelector('.fmtop .goset>button:last-child,.top .goset>button:last-child'); if(bt){ bt.classList.add('fm-busy'); bt.style.setProperty('--fmdur',(dayTick._until-Date.now())+'ms'); } } }catch(e){}try{if(pagerFocus&&typeof twPagerFocusRestore==='function')twPagerFocusRestore(pagerFocus);}catch(e){}try{if(gpFocus&&typeof gpFocusRestore==='function')gpFocusRestore(gpFocus);}catch(e){}try{if(globalFocus&&typeof globalSearchFocusRestore==='function')globalSearchFocusRestore(globalFocus);}catch(e){}}} /* 날짜 넘김 중에 결과 창이 열려 다시 그려도 진행 막대 유지(화면 점검 11-08) */
+function render(){let pagerFocus=null;try{if(typeof twPagerFocusKeep==='function')pagerFocus=twPagerFocusKeep();}catch(e){}let globalFocus=null;try{if(typeof globalSearchFocusKeep==='function')globalFocus=globalSearchFocusKeep();}catch(e){}let gpFocus=null;try{if(typeof gpFocusKeep==='function')gpFocus=gpFocusKeep();}catch(e){}const app=document.getElementById('app');try{uiSaveSync();}catch(e){}try{ if(G&&UI._msgDay!==G.day){ if(UI._msgDay!=null){ UI.deskMsg=null; UI.deskOk=null; UI.stamp=null; if(UI.trade){ UI.trade.msg=null; } /* 역제안 카드는 각자 유효 기한(7일)까지 남긴다(UI 리뷰 11-13) */ } UI._msgDay=G.day; } }catch(e){} /* 지난 날의 거래·영입 결과 안내는 날짜가 바뀌면 지운다(플레이 테스트 11-13: 1월 결과가 7월 화면에 남음) */try{spoilNews();}catch(e){}rememberReading(app);const _rv=new Set([...document.querySelectorAll('.rv-w>.rv,.rv-w>div')].map(e=>e.className.replace(/ ?still/,'')));try{ viewMemoReset(); }catch(e){} UI._rendering=(UI._rendering||0)+1;try{return render0();}finally{ if(UI._vmOwn&&UI._vmOwn===UI._rendering){ UI._vmOwn=0; try{ viewMemoOff(); }catch(e){} } UI._rendering--;try{ document.querySelectorAll('.rv-w>.rv,.rv-w>div').forEach(e=>{ if(_rv.has(e.className))e.classList.add('still'); }); }catch(e){} /* 이미 떠 있던 창은 다시 그려도 등장 효과를 되풀이하지 않는다(사용자 11-08: 첫 화면 팝업이 두 번 뜨듯 깜박임) */restoreReading(app);workspaceRefit();try{ fitPages(); }catch(e){}try{ guideMount(); }catch(e){}try{ if(typeof accountGisMount==='function')accountGisMount(); }catch(e){}try{if(typeof ulManagerMount==='function')ulManagerMount();}catch(e){}try{ homeStandFit(); }catch(e){}try{champSceneShow();}catch(e){} try{ if(dayTick._until>Date.now()){ const bt=document.querySelector('.fmtop .goset>button.continue,.top .goset>button.continue')||document.querySelector('.fmtop .goset>button:last-child,.top .goset>button:last-child'); if(bt){ bt.classList.add('fm-busy'); bt.style.setProperty('--fmdur',(dayTick._until-Date.now())+'ms'); } } }catch(e){}try{if(pagerFocus&&typeof twPagerFocusRestore==='function')twPagerFocusRestore(pagerFocus);}catch(e){}try{if(gpFocus&&typeof gpFocusRestore==='function')gpFocusRestore(gpFocus);}catch(e){}try{if(globalFocus&&typeof globalSearchFocusRestore==='function')globalSearchFocusRestore(globalFocus);}catch(e){}}} /* 날짜 넘김 중에 결과 창이 열려 다시 그려도 진행 막대 유지(화면 점검 11-08) */
 function render0(){if(UI.tab==='league'&&UI.lseg==='ovs'){UI.tab='overseas';UI.lseg='stand';}appZoom();document.documentElement.classList.toggle('meeting-page-open',!!(G&&!UI.title&&UI.meet)); UI._rN=(UI._rN||0)+1;
   const app=$('#app');
   if(!G||UI.title){ setTeamVars(null); app.innerHTML=startScreen(); renderSheet(); return; }
@@ -55023,6 +55266,10 @@ Object.assign(A,{
    - 게임 화면에 들어왔을 때 아직 안 본 패치가 있으면 한 번 띄운다(본 기록은 이 기기의 브라우저에만 남는다).
    - 처음 화면과 게임 설정에서 언제든 다시 볼 수 있다 */
 const PATCH=[
+  {id:'2026-11-24-friendly-manager',d:'11월 24일',t:'내 덱을 직접 지휘하는 친선 한 경기',items:[
+    '친선 경기에서 타순·수비 위치와 선발투수를 정하고, 한 타석씩 상황을 보며 감독의 선택을 내릴 수 있습니다.',
+    '투수 교체·대타·대주자·대수비와 강공·번트·도루·고의사구를 상황에 맞게 선택하세요. 진행한 상황은 기존 3D 경기장과 중계 기록에서 확인할 수 있습니다.',
+    '공수 끝까지 또는 경기 끝까지 진행하거나 작전을 AI에게 맡길 수 있습니다. 친선 경기를 이 기기에 저장하고 이어 할 수도 있습니다.']},
   {id:'2026-11-24-fa-final-decisions',d:'11월 24일',t:'FA 최종 입찰은 단장이 직접 결정하세요',items:[
     '최종 시장 보고가 오면 현재 제안 확정·조건 수정·영입 포기를 결정할 때까지 진행을 멈춥니다. 보고를 보기도 전에 같은 날 다른 구단과 계약되거나 마지막 제안의 답변 기한을 지나치는 일을 막습니다.',
     '추가 입찰을 하면 경쟁 구단도 실제 예산과 선수 평가 한도 안에서 재입찰합니다. 새 조건을 다시 보고받아 입찰을 올릴지, 현재 조건으로 경쟁을 마무리할지, 영입을 포기할지 직접 결정합니다.']},
@@ -59298,7 +59545,7 @@ function ulDeckPage(U){ const C=FrontOfficeCore, cur=U.deck, src=ulSrcOpts(), R=
   const M=C.ulDeckMeta(e), A=ulMetaFor(U.tier|0), pf=M&&M.pf, base=A&&A.agg&&A.agg.n?A.agg.pf:C.UL_ARCH_BASE;
   const prof=`<section class="card"><h2 class="sec">덱 성향</h2>${M?`<p><b class="ul-arch">${esc(C.UL_ARCH[M.a])}</b> <span class="small muted">외국인 ${M.fr}명 · 평균 나이 ${M.aa}세 · 선발 ${M.sp} · 불펜 ${M.rp}</span></p>${ulCmpBars([['pow','장타'],['con','컨택'],['spd','주루'],['def','수비'],['sp','선발'],['pen','불펜']].map(([k,n])=>({n,me:pf[k],av:Math.round(base[k])})),'평균')}<p class="small muted">평균: ${A&&A.agg&&A.agg.n?`${C.ulTierName(U.tier)} 등록 덱 ${A.agg.n}개`:'기준값(서버 집계가 없을 때)'}</p>`:''}</section>`;
   return [reg+prof,lineup,pit+ulChalHtml()]; }
-function ulChalHtml(){ const C=FrontOfficeCore, DK=ulDecks(); return ulExHtml('ul')+`<section class="card"><h2 class="sec">도전 덱</h2><p class="small muted">명예의 전당에서 가져온 우승 덱입니다. 리그 상대로 나오고, 내 덱으로는 등록할 수 없습니다.</p>${DK.map(x=>`<details class="hof-d"><summary class="small"><b>${esc(x.name)} ${esc(x.year)}</b> <span class="ul-k ul-k-cup">도전 덱</span> ${esc(x.src)} · OVR ${esc(C.cupOvrTxt(x.ovr))}</summary>${cupDeckHtml(x.e)}</details><div class="btns"><button class="btn small" data-a="ulEx" data-k="dk" data-v="${esc(x.h)}"${UL.busy?' disabled':''}>이 덱과 붙어 보기</button></div>`).join('')||'<p class="small muted">가져온 덱이 없습니다. 구단 › 프런트컵 명예의 전당에서 우승 덱을 가져오거나 바로 붙어 볼 수 있습니다.</p>'}</section>`; }
+function ulChalHtml(){ const C=FrontOfficeCore, DK=ulDecks(); return (typeof ulManagerResumeHtml==='function'?ulManagerResumeHtml():'')+ulExHtml('ul')+`<section class="card"><h2 class="sec">도전 덱</h2><p class="small muted">명예의 전당에서 가져온 우승 덱입니다. 리그 상대로 나오고, 내 덱으로는 등록할 수 없습니다.</p>${DK.map(x=>`<details class="hof-d"><summary class="small"><b>${esc(x.name)} ${esc(x.year)}</b> <span class="ul-k ul-k-cup">도전 덱</span> ${esc(x.src)} · OVR ${esc(C.cupOvrTxt(x.ovr))}</summary>${cupDeckHtml(x.e)}</details><div class="btns"><button class="btn small" data-a="ulEx" data-k="dk" data-v="${esc(x.h)}"${UL.busy?' disabled':''}>이 덱과 붙어 보기</button>${typeof ulManagerEntryButton==='function'?ulManagerEntryButton('dk',x.h):''}</div>`).join('')||'<p class="small muted">가져온 덱이 없습니다. 구단 › 프런트컵 명예의 전당에서 우승 덱을 가져오거나 바로 붙어 볼 수 있습니다.</p>'}</section>`; }
 /* 우리 vs 기준(평균) 막대: 가운데가 기준, 오른쪽으로 길면 우리가 앞섬 */
 function ulCmpBars(rows,lab){ return `<div class="ul-vs"><div class="ul-vr ul-vh"><span></span><b>우리</b><i></i><b>${esc(lab)}</b></div>${rows.map(x=>{ const d=(x.me||0)-(x.av||0), w=Math.min(50,Math.abs(d)*5); return `<div class="ul-vr"><span>${x.n}</span><b class="num">${x.me??'-'}</b><i class="ul-vb"><em class="${d>=0?'me':'op'}" style="${d>=0?'left:50%':'right:50%'};width:${w}%"></em></i><b class="num">${x.av??'-'}</b></div>`; }).join('')}</div>`; }
 /* ---- 덱 구성(메타): 서버 집계(10분 캐시)를 한 번 받아 둔다. 서버가 없으면 이 기기에서 만난 상대 덱으로 ---- */
@@ -59389,7 +59636,7 @@ function ulRankPage(U){ const h=ulRankHtml(U,ulMsgHtml()), C=FrontOfficeCore, L=
   const best=`<section class="card"><h2 class="sec">내 시즌 최고 기록</h2>${L.length?`<table class="ul-st"><tr><th>시즌</th><th>최고 단계</th><th>최고 점수</th><th>리그</th><th>우승</th></tr>${L.map((x,i)=>`<tr class="${i===0?'me':''}"><td>${esc(x.label)}</td><td><span class="ul-tier ul-t${x.best}">${C.ulTierName(x.best)}</span></td><td class="num">${x.top}</td><td class="num">${x.n}</td><td class="num">${x.win||0}</td></tr>`).join('')}</table>`:'<p class="small muted">아직 시즌 기록이 없습니다.</p>'}<p class="small muted">이 기기 기록 · 리그 점수 = 단계 × 100 + 아래에 둔 팀 수 × 10.</p></section>`;
   return h.length>=3?[h[0],h[1],h[2]+best]:[h[0],best,'']; }
 /* ---- 화면 ---- */
-function ulView(){ if(!G)return ''; ulProbe(); const U=ulDisplayState(uld()), pg=ulPage(); let cols, wide=false;
+function ulView(){ if(!G)return ''; if(UL.manager?.visible&&typeof ulManagerPage==='function')return ulManagerPage(); ulProbe(); const U=ulDisplayState(uld()), pg=ulPage(); let cols, wide=false;
   if(pg==='lobby')cols=ulLobby(U); else if(pg==='league')cols=ulLeaguePage(U); else if(pg==='deck')cols=ulDeckPage(U); else if(pg==='data'){ cols=ulDataPage(U); wide=true; } else if(pg==='rec')cols=ulRecPage(U); else cols=ulRankPage(U);
   { const ed=ulEdited(); if(ed&&cols&&cols.length)cols[0]=`<div class="note bad ul-edited" role="status">${esc(ed)}</div>`+(cols[0]||''); } /* 편집된 저장: 래더 등록을 막은 이유(22d_edited). 편집 안 한 저장에는 아무것도 보이지 않는다 */
   if((pg==='lobby'||pg==='rank')&&cols&&cols.length&&typeof ulNickNudge==='function'){ const nk=ulNickNudge(); if(nk)cols[0]=nk+(cols[0]||''); } /* 닉네임 권유(구단주 11-19): 자동 이름 그대로일 때만, 로비·순위 */
@@ -59473,7 +59720,7 @@ function ulMyDeckForEx(){ const U=uld(); if(U&&U.deck)return U.deck.e; try{ if(G
 function ulExHtml(where){ const X=UL.ex; if(!X||X.where!==where)return ''; const r=X.res;
   return `<div class="ulx ul-exw"><section class="card ul-ex"><h2 class="sec">붙어 보기 <small>친선 3경기 · 기록에 남지 않음</small></h2><p class="ul-exh"><b>${esc(r.a)}</b> <span class="num">${FrontOfficeCore.cupOvrTxt(r.oa)}</span> <b class="num ul-exs">${r.wa}-${r.wb}${r.t?`-${r.t}`:''}</b> <b>${esc(r.b)}</b> <span class="num">${FrontOfficeCore.cupOvrTxt(r.ob)}</span></p>
     <p class="small ${r.wa>r.wb?'ul-up':r.wb>r.wa?'ul-dn':''}">${r.wa>r.wb?'우리 덱이 이겼습니다.':r.wb>r.wa?'우승 덱이 한 수 위였습니다.':'팽팽했습니다.'} 다시 붙으면 결과가 달라집니다(공은 둥그니까).</p>
-    ${ulKeysHtml(r.keys,'ex').replace('명경기 · 이 경기 보기','경기 보기').replace(/ <span class="muted">\d+R<\/span>/g,'')}<div class="btns"><button class="btn small primary" data-a="ulEx" data-k="${esc(X.k)}" data-v="${esc(X.v)}"${UL.busy?' disabled':''}>다시 붙기</button><button class="btn small" data-a="ulExClose">닫기</button></div></section></div>`; }
+    ${ulKeysHtml(r.keys,'ex').replace('명경기 · 이 경기 보기','경기 보기').replace(/ <span class="muted">\d+R<\/span>/g,'')}<div class="btns"><button class="btn small primary" data-a="ulEx" data-k="${esc(X.k)}" data-v="${esc(X.v)}"${UL.busy?' disabled':''}>다시 붙기</button>${typeof ulManagerEntryButton==='function'?ulManagerEntryButton(X.k,X.v):''}<button class="btn small" data-a="ulExClose">닫기</button></div></section></div>`; }
 function ulExTarget(k,v){ if(k==='hof'){ const c=(HOF.data&&HOF.data.cups||[]).find(x=>x.id===v); return c&&c.champ&&c.champ.deck?Object.assign({},c.champ.deck,{name:c.champ.deck.name||c.champ.name}):null; } const d=ulDecks().find(x=>x.h===v); return d?d.e:null; }
 Object.assign(A,{
   ulSeenS(v){ const U=uld(); if(U&&v!=null&&v!==''){ U.seenS=String(v); ulSave(); render(); } }, /* 시즌 id는 'S22' 같은 글자: 숫자로 바꾸면 NaN이 되어 '확인'이 먹지 않았다(외부 검수 11-17) */
@@ -59822,6 +60069,85 @@ Object.assign(A,{
  ulTopView(v){UL.sv.topView=v==='1';UL.sv.topText=false;render();},
  ulTopRetry(t){if(UL.sv.top)delete UL.sv.top[t];UL.sv.topText=false;render();},
  async ulTopCopy(t){const text=ulTopReport(UL.sv.top?.[t]);if(!text)return;try{await navigator.clipboard.writeText(text);toast('카페 공지문을 복사했습니다.');}catch(e){UL.sv.topText=true;const d=document.querySelector('.ul-top-report');if(d){d.open=true;if(d.dataset.readingKey)(UI.readingOpen=UI.readingOpen||{})[d.dataset.readingKey]=true;}render();const ta=document.querySelector('.ul-top-report textarea');if(ta){ta.focus();ta.select();}toast('공지문을 직접 선택해 복사해 주세요.');}}
+});
+/* Friendly manager UI: the session adapter owns play. Only authorized snapshots and resolved frames are rendered here. */
+const ULM_SAVE_KEY='fo-friendly-manager-v1';
+const ULM_POS=['C','1B','2B','3B','SS','LF','CF','RF','DH'];
+const ULM_FIELD={C:[50,97],'1B':[74,66],'2B':[62,50],SS:[38,50],'3B':[26,66],LF:[18,31],CF:[50,17],RF:[82,31],P:[50,72]};
+const ULM_BASES=[[68,73],[50,56],[32,73]];
+const ULM_SCENE={host:null,token:0};
+const ulmCopy=x=>JSON.parse(JSON.stringify(x));
+const ulmState=()=>UL.manager;
+function ulmSaved(){try{const s=localStorage.getItem(ULM_SAVE_KEY);return s&&s.length<=262144?JSON.parse(s):null;}catch(e){return null;}}
+function ulManagerEntryButton(k,v){return typeof ulManagerStart==='function'?`<button class="btn small" data-a="ulMgrOpen" data-k="${esc(k)}" data-v="${esc(v)}"${UL.busy?' disabled':''}>감독으로 한 경기</button>`:'';}
+function ulManagerResumeHtml(){const m=ulmState();return typeof ulManagerStart==='function'&&(m?.session||ulmSaved())?`<div class="ulm-resume"><button class="btn small" data-a="ulMgrResume" data-v="${m?.session?'live':'saved'}">감독 친선 이어 하기</button></div>`:'';}
+function ulmPlayers(m){return new Map(['h','a'].flatMap(s=>m.roster?.sides?.[s]?.players||[]).map(p=>[p.id,p]));}
+function ulmName(m,id){return ulmPlayers(m).get(id)?.name||'선수';}
+function ulmSide(m,s){return m.roster?.sides?.[s]?.name||(s==='h'?m.me?.name:m.op?.name)||'구단';}
+function ulmInning(f){return `${f?.inning||1}회 ${f?.half%2?'말':'초'}`;}
+function ulmMessage(){const m=ulmState(),el=document.getElementById('ulm-msg');if(el){el.textContent=m?.msg||'';el.classList.toggle('bad',!!m?.bad);el.hidden=!m?.msg;}}
+function ulmRender(){render();requestAnimationFrame(()=>ulManagerMount());}
+function ulmAccept(m,r){m.session=r.session||m.session;m.roster=r.roster||m.roster;m.frame=r.frame;m.cursor=r.cursor;m.done=!!r.done;m.result=r.result||null;m.pending=null;m.commandType='';}
+function ulmOptions(P,id){return P.map(p=>`<option value="${p.id}"${p.id===id?' selected':''}>${esc(p.name)}${p.pos?' · '+esc(p.pos):''}</option>`).join('');}
+function ulmPregame(m){
+  const bat=m.me.P.filter(p=>!p.isP&&!(p.injOut>0)),pit=m.me.P.filter(p=>p.isP&&!(p.injOut>0));
+  return `<div class="ulm-pregrid"><section class="card"><h2 class="sec">타순과 수비</h2><div class="ulm-order">${m.order.map(([id,pos],i)=>`<div class="ulm-order-row"><b class="num">${i+1}</b><select data-a="ulMgrLine" data-row="${i}" aria-label="${i+1}번 타자">${ulmOptions(bat,id)}</select><select data-a="ulMgrPos" data-row="${i}" aria-label="${i+1}번 수비 위치">${ULM_POS.map(p=>`<option${p===pos?' selected':''}>${p}</option>`).join('')}</select><button class="btn small" data-a="ulMgrMove" data-v="${i}:-1" aria-label="${i+1}번 타자 위로"${i===0?' disabled':''}>↑</button><button class="btn small" data-a="ulMgrMove" data-v="${i}:1" aria-label="${i+1}번 타자 아래로"${i===8?' disabled':''}>↓</button></div>`).join('')}</div></section><section class="card ulm-pre-side"><h2 class="sec">${esc(m.me.name)} <small>vs ${esc(m.op.name)}</small></h2><label class="ulm-label">선발 투수<select data-a="ulMgrStarter">${ulmOptions(pit,m.starter)}</select></label><p class="small muted">한 타석씩 지휘하거나, 공수 또는 경기 끝까지 AI에 맡길 수 있습니다.</p><div class="btns"><button class="btn primary" data-a="ulMgrStart"${m.busy?' disabled':''}>${m.busy?'경기 준비 중…':'경기 시작'}</button>${ulmSaved()?'<button class="btn" data-a="ulMgrResume" data-v="saved">저장 불러오기</button>':''}</div></section></div>`;
+}
+function ulmScoreHtml(m){const f=m.frame;return `<div class="ulm-scoreline"><div class="ulm-score-team${f.batting==='a'&&!m.done?' batting':''}"><span>원정</span><b>${esc(ulmSide(m,'a'))}</b><strong class="num">${f.score.a}</strong></div><div class="ulm-count"><b>${m.done?'경기 종료':ulmInning(f)}</b><span>${m.done?'':`${f.outs}아웃`}</span><span class="ulm-base-dots" aria-label="${f.bases.map((id,i)=>id?`${i+1}루 ${ulmName(m,id)}`:'').filter(Boolean).join(', ')||'주자 없음'}">${[2,1,0].map(i=>`<i class="${f.bases[i]?'on':''}"></i>`).join('')}</span></div><div class="ulm-score-team home${f.batting==='h'&&!m.done?' batting':''}"><span>홈</span><b>${esc(ulmSide(m,'h'))}</b><strong class="num">${f.score.h}</strong></div></div>`;}
+function ulmDuelHtml(m){const f=m.frame;return `<div class="ulm-duel"><div><span>${m.done?'마지막 공격':'타자'}</span><b>${m.done?esc(ulmSide(m,f.batting)):esc(ulmName(m,f.batter))}</b></div><span class="ulm-vs">VS</span><div><span>투수</span><b>${esc(ulmName(m,f.pitcher))}</b></div></div><div class="ulm-runners">${f.bases.map((id,i)=>`<span><i>${i+1}루</i>${id?esc(ulmName(m,id)):'—'}</span>`).join('')}</div>`;}
+function ulmCommands(m){
+  const a=m.frame.actions||{},P=ulmPlayers(m),name=id=>P.get(id)?.name||'선수',list=[];
+  for(const [type,label] of [['hit','강공'],['bunt','번트'],['steal','도루'],['ibb','고의사구'],['ph','대타'],['pr','대주자'],['defense','대수비'],['pitch','투수 교체']]){
+    if(!a[type]||Array.isArray(a[type])&&!a[type].length)continue;
+    const choices=Array.isArray(a[type])?a[type].flatMap(x=>typeof x==='number'?[{value:String(x),label:name(x),id:x}]:x.ids.map(id=>({value:x.out+':'+id,label:name(x.out)+' → '+name(id),id,out:x.out}))):null;
+    if(choices&&!choices.length)continue;list.push({type,label,choices});
+  }
+  return list;
+}
+function ulmControlsHtml(m){const f=m.frame,disabled=m.busy||m.done,manual=m.mode!=='ai',commands=ulmCommands(m),selected=commands.find(x=>x.type===m.commandType),pending=m.pending,value=pending?.out!=null?pending.out+':'+pending.id:pending?.id!=null?String(pending.id):'',text=pending?`${selected?.label||'작전'}${pending.out!=null?' · '+ulmName(m,pending.out)+' → '+ulmName(m,pending.id):pending.id!=null?' · '+ulmName(m,pending.id):''} 대기`:m.done?'친선 경기를 마쳤습니다.':f.kind==='half-end'?'공수가 끝났습니다. 다음 진행에서 이어갑니다.':f.batting===m.roster.controlled?'공격 중입니다.':'수비 중입니다.';
+  return `<div class="ulm-controls"><label class="ulm-label">지휘<select data-a="ulMgrMode"${disabled?' disabled':''}><option value="manual"${manual?' selected':''}>직접 선택</option><option value="ai"${!manual?' selected':''}>작전은 AI에 맡기기</option></select></label><div class="ulm-command"><label class="ulm-label">작전<select data-a="ulMgrAction"${disabled||!manual||!commands.length?' disabled':''}><option value="">${commands.length?'작전 선택':'선택 가능한 작전 없음'}</option>${commands.map(x=>`<option value="${x.type}"${selected===x?' selected':''}>${x.label}</option>`).join('')}</select></label>${selected?.choices?`<label class="ulm-label">선수<select data-a="ulMgrPlayer"${disabled||!manual?' disabled':''}><option value="">선수 선택</option>${selected.choices.map(x=>`<option value="${x.value}"${x.value===value?' selected':''}>${esc(x.label)}</option>`).join('')}</select></label>`:''}<button class="btn" data-a="ulMgrApply"${disabled||!manual||!pending?' disabled':''}>실행</button></div><p class="small ulm-pending">${esc(text)}${pending?' · 다음 진행에도 적용됩니다.':''}</p><div class="ulm-advance"><button class="btn primary" data-a="ulMgrAdvance" data-v="pa"${disabled?' disabled':''}>한 타석</button><button class="btn" data-a="ulMgrAdvance" data-v="half"${disabled?' disabled':''}>공수 끝까지</button><button class="btn" data-a="ulMgrAdvance" data-v="end"${disabled?' disabled':''}>경기 끝까지</button></div><div class="ulm-save"><button class="btn small" data-a="ulMgrSave"${m.busy?' disabled':''}>친선 저장</button><button class="btn small" data-a="ulMgrResume" data-v="saved"${m.busy||!ulmSaved()?' disabled':''}>저장 불러오기</button><button class="btn small" data-a="ulMgrReset"${m.busy?' disabled':''}>다시 준비</button></div></div>`;
+}
+function ulmLogHtml(m){const rows=(m.frame.pbp||[]).map(x=>{const t=`${Math.floor(x[0]/2)+1}회 ${x[0]%2?'말':'초'}`;if(typeof x[1]==='number')return `${t} · ${ulmName(m,x[1])} ${paK(x)[0]}${x[6]?` · ${x[6]}타점`:''}`;if(x[1]==='PC')return `${t} · 투수 교체 ${ulmName(m,x[2])}`;if(x[1]==='PR')return `${t} · 대주자 ${ulmName(m,x[2])} → ${ulmName(m,x[3])}`;if(x[1]==='SB'||x[1]==='CS')return `${t} · ${ulmName(m,x[2])} ${x[1]==='SB'?'진루 성공':'주루 아웃'}`;return null;}).filter(Boolean).slice(-7).reverse();return `<h2 class="sec">최근 중계</h2>${rows.length?`<ol>${rows.map(t=>`<li>${esc(t)}</li>`).join('')}</ol>`:'<p class="small muted">첫 타석을 기다리고 있습니다.</p>'}`;}
+function ulmFieldHtml(m){return `<div class="ulm-field-lines" aria-hidden="true"><i></i></div>${ulmSceneData(m).targets.map(t=>`<span class="ulm-field-player ${t.cls}" style="left:${t.pt[0]}%;top:${Math.min(93,t.pt[1])}%"><i>${esc(t.lab)}</i><b>${esc(t.name)}</b></span>`).join('')}`;}
+function ulmLiveHtml(m){return `<div id="ulm-live"><section class="card ulm-score" id="ulm-score">${ulmScoreHtml(m)}</section><div class="ulm-live-grid"><section class="card ulm-field-card"><div class="ulm-stage"><div class="ulm-2d" id="ulm-field">${ulmFieldHtml(m)}</div><div class="ulm-3d" id="ulm-3d" aria-label="친선 경기장"></div></div><div id="ulm-scene-note" class="small muted ulm-scene-note">경기장을 준비하고 있습니다.</div></section><section class="card ulm-dock"><div id="ulm-duel">${ulmDuelHtml(m)}</div><div id="ulm-controls">${ulmControlsHtml(m)}</div></section><section class="card ulm-log" id="ulm-log" aria-live="polite">${ulmLogHtml(m)}</section></div></div>`;}
+function ulManagerPage(){const m=ulmState();if(!m?.visible)return '';return `<div class="ulx ulm" id="ulm-page"><header class="ulm-header"><div><span class="eyebrow">친선 감독 모드</span><h1>${esc(m.me.name)} <small>vs ${esc(m.op.name)}</small></h1></div><button class="btn small" data-a="ulMgrClose">잠시 나가기</button></header><p class="small muted ulm-friendly">친선 한 경기 · 래더 점수와 기록에 반영되지 않습니다.</p><p id="ulm-msg" class="note${m.bad?' bad':''}" role="status"${m.msg?'':' hidden'}>${esc(m.msg||'')}</p>${m.session?ulmLiveHtml(m):ulmPregame(m)}</div>`;}
+function ulmRefresh(){const m=ulmState();if(!m?.visible||UI.tab!=='uld')return;if(!m.session||!document.getElementById('ulm-live'))return ulmRender();for(const [id,html] of [['ulm-score',ulmScoreHtml(m)],['ulm-duel',ulmDuelHtml(m)],['ulm-controls',ulmControlsHtml(m)],['ulm-field',ulmFieldHtml(m)],['ulm-log',ulmLogHtml(m)]]){const el=document.getElementById(id);if(el)el.innerHTML=html;}ulmMessage();ulManagerMount();}
+function ulmSceneData(m){
+  const f=m.frame,P=ulmPlayers(m),def=f.defending,bat=f.batting,club=s=>m.roster.sides[s].club||{},pal=s=>club(s).pal||['#245d91','#173553','#d7e6f5'],uni=s=>s==='h'?{S:'#f2f4f6',D:pal(s)[0],H:pal(s)[0]}:{S:pal(s)[0],D:pal(s)[2]||'#ffffff',H:pal(s)[2]||'#ffffff'};
+  const targets=[],add=(id,pos,pt,cls,lab,side)=>{const p=P.get(id);if(!p)return;const left=pos==='bat'&&(p.bt==='좌'||p.bt==='양'&&P.get(f.pitcher)?.th!=='좌');targets.push({k:(side===def?'d':'o')+id,id,pt,cls:cls+(pos==='P'&&p.th==='좌'?' lhp':'')+(pos==='bat'?(left?' lhb':' rhb'):''),lab,col:pal(side)[0],u:{...uni(side),glove:p.th==='좌'?'R':'L',...(pos==='P'?{pose:'set'}:{}),...(side===bat?{helm:uni(side).H}:{}),...(pos==='bat'?{bat:left?'L':'R'}:{})},rot:pos==='P'?90:pos==='C'?-90:pos==='bat'?0:Math.round(Math.atan2(89-pt[1],50-pt[0])*180/Math.PI),name:p.name,back:p.name,no:p.no??null,delivery:pos==='P'?(p.delivery||'overhand'):null,position:lab,orig:p.nat||'kr'});};
+  for(const x of f.lineup[def]||[])if(x.pos!=='DH'&&x.pos!=='P'&&ULM_FIELD[x.pos])add(x.id,x.pos,ULM_FIELD[x.pos],'df'+(x.pos==='C'?' ctch':''),x.pos,def);
+  add(f.pitcher,'P',ULM_FIELD.P,'df pit','투수',def);f.bases.forEach((id,i)=>{if(id)add(id,'run',ULM_BASES[i],'of run',`${i+1}루`,bat);});
+  if(!m.done&&f.kind==='decision'){const p=P.get(f.batter),left=p&&(p.bt==='좌'||p.bt==='양'&&P.get(f.pitcher)?.th!=='좌');add(f.batter,'bat',left?[60,89]:[40,89],'of bat','타자',bat);}
+  const hits={a:0,h:0},errors={a:0,h:0};for(const x of f.pbp||[])if(typeof x[1]==='number'){const s=x[0]%2?'h':'a';if(['1B','2B','3B','HR'].includes(x[3]))hits[s]++;if(x[9])errors[s==='h'?'a':'h']++;}
+  const board={intro:null,away:ulmSide(m,'a'),home:ulmSide(m,'h'),sa:f.score.a,sh:f.score.h,half:f.half,inning:ulmInning(f),outs:f.outs,innings:f.line,hits,errors,batter:m.done?'':ulmName(m,f.batter),pitcher:ulmName(m,f.pitcher),b:0,s:0,pitch:null,playText:m.done?'경기 종료':f.kind==='half-end'?'공수 교대':'감독 지휘 대기'};
+  return {targets,half:f.half,away:board.away,home:board.home,sa:f.score.a,sh:f.score.h,inning:board.inning,outs:f.outs,board};
+}
+function ulManagerMount(force=false){
+  const m=ulmState(),host=document.getElementById('ulm-3d');
+  if(!host||!m?.session||!m.visible||UI.tab!=='uld'||UI.cast){if(ULM_SCENE.host&&!UI.cast&&typeof Match3D!=='undefined')try{Match3D.dispose();}catch(e){}ULM_SCENE.host=null;ULM_SCENE.token++;return;}
+  if(typeof Match3D==='undefined'){const note=document.getElementById('ulm-scene-note');if(note)note.textContent='기본 경기장';return;}
+  const data=ulmSceneData(m);if(ULM_SCENE.host===host&&!force){Match3D.sync(data);return;}
+  const token=++ULM_SCENE.token;ULM_SCENE.host=host;const stage=host.parentElement;stage.dataset.ulmReady='0';
+  let mounted;try{mounted=Match3D.mount(host,{day:true});Match3D.sync(data);}catch(e){mounted=Promise.resolve(false);}
+  Promise.resolve(mounted).then(ok=>{if(token!==ULM_SCENE.token||!host.isConnected||m!==ulmState())return;stage.dataset.ulmReady=ok?'1':'0';const note=document.getElementById('ulm-scene-note');if(note)note.innerHTML=ok?'':`기본 경기장 <button class="lnk small" data-a="ulMgrSceneRetry">3D 다시 열기</button>`;if(ok)Match3D.sync(ulmSceneData(m));}).catch(()=>{if(token===ULM_SCENE.token){stage.dataset.ulmReady='0';const note=document.getElementById('ulm-scene-note');if(note)note.textContent='기본 경기장';}});
+}
+Object.assign(A,{
+  ulMgrOpen(v,el){if(UL.busy)return;const k=el?.dataset.k||'dk',me=ulMyDeckForEx(),op=ulExTarget(k,v);if(!me)return toast('내 덱을 먼저 준비해 주세요.');if(!op)return toast('상대 덱을 찾지 못했습니다.');const origin={tab:UI.tab,sub:UI.sub?.uld};UL.manager={visible:true,me:ulmCopy(me),op:ulmCopy(op),order:ulmCopy(me.ln||[]),starter:me.rot?.[0],mode:'manual',origin,msg:'',busy:false};UI.tab='uld';ulmRender();},
+  ulMgrLine(v,el){const m=ulmState(),i=+el.dataset.row,id=+v;if(!m||m.session||!m.order[i])return;const old=m.order[i][0],j=m.order.findIndex(x=>x[0]===id);if(j>=0)m.order[j][0]=old;m.order[i][0]=id;ulmRender();},
+  ulMgrPos(v,el){const m=ulmState(),i=+el.dataset.row;if(!m||m.session||!m.order[i]||!ULM_POS.includes(v))return;const old=m.order[i][1],j=m.order.findIndex(x=>x[1]===v);if(j>=0)m.order[j][1]=old;m.order[i][1]=v;ulmRender();},
+  ulMgrMove(v){const m=ulmState(),[i,d]=String(v).split(':').map(Number),j=i+d;if(!m||m.session||!m.order[i]||!m.order[j])return;[m.order[i],m.order[j]]=[m.order[j],m.order[i]];ulmRender();},
+  ulMgrStarter(v){const m=ulmState();if(m&&!m.session)m.starter=+v;},
+  async ulMgrStart(){const m=ulmState();if(!m||m.busy||m.session)return;m.busy=true;m.msg='';ulmRender();await new Promise(r=>setTimeout(r,0));if(m!==ulmState()||!m.visible||UI.tab!=='uld'){m.busy=false;return;}let out;try{out=ulManagerStart(m.me,m.op,{seed:Date.now()>>>0,home:true,order:m.order,starter:m.starter});}catch(e){out={ok:false,msg:'경기를 준비하지 못했습니다.'};}m.busy=false;if(!out.ok){m.msg=out.msg||'경기를 준비하지 못했습니다.';m.bad=true;return ulmRender();}ulmAccept(m,out);m.bad=false;ulmRender();},
+  ulMgrMode(v){const m=ulmState();if(!m||m.busy||!['manual','ai'].includes(v))return;m.mode=v;m.pending=null;m.commandType='';ulmRefresh();},
+  ulMgrAction(v){const m=ulmState();if(!m||m.busy)return;const action=ulmCommands(m).find(x=>x.type===v);m.commandType=action?v:'';m.pending=action&&!action.choices?{type:v}:null;ulmRefresh();},
+  ulMgrPlayer(v){const m=ulmState();if(!m||m.busy)return;const action=ulmCommands(m).find(x=>x.type===m.commandType),choice=action?.choices?.find(x=>x.value===v);m.pending=choice?{type:action.type,id:choice.id,...(choice.out!=null?{out:choice.out}:{})}:null;ulmRefresh();},
+  ulMgrApply(){return A.ulMgrAdvance('command');},
+  async ulMgrAdvance(to){const m=ulmState();if(!m?.session||m.busy||m.done||!['pa','half','end','command'].includes(to))return;m.busy=true;ulmRefresh();await new Promise(r=>setTimeout(r,0));if(m!==ulmState()||!m.visible||UI.tab!=='uld'){m.busy=false;return;}let out;try{out=ulManagerAdvance(m.session,{to,cursor:m.cursor,...(m.pending&&m.mode!=='ai'?{command:ulmCopy(m.pending)}:{})});}catch(e){out={ok:false,msg:'친선 진행을 마치지 못했습니다. 저장한 경기를 불러올 수 있습니다.'};}m.busy=false;if(!out.ok){m.msg=out.msg;m.bad=true;return ulmRefresh();}ulmAccept(m,out);m.msg=m.done?'경기를 마쳤습니다.':to==='command'?'작전을 적용했습니다.':'';m.bad=false;ulmRefresh();},
+  ulMgrSave(){const m=ulmState();if(!m?.session||m.busy)return;const out=ulManagerSave(m.session);if(!out.ok){m.msg=out.msg;m.bad=true;}else try{localStorage.setItem(ULM_SAVE_KEY,JSON.stringify(out.spec));m.msg='이 기기에 친선 경기를 저장했습니다.';m.bad=false;}catch(e){m.msg='저장 공간을 확인해 주세요. 현재 친선 경기는 그대로 이어갈 수 있습니다.';m.bad=true;}ulmRefresh();},
+  async ulMgrResume(v){const old=ulmState();if(old?.busy)return;if(v==='live'&&old?.session){old.visible=true;UI.tab='uld';return ulmRender();}const spec=ulmSaved();if(!spec)return toast('저장한 친선 경기가 없습니다.');const origin=old?.origin||{tab:UI.tab,sub:UI.sub?.uld};let out;try{out=ulManagerRestore(spec);}catch(e){out={ok:false,msg:'친선 저장을 불러오지 못했습니다.'};}if(!out.ok){if(old){old.msg=out.msg;old.bad=true;ulmRefresh();}return toast(out.msg);}const m=UL.manager={visible:true,me:ulmCopy(spec.entries[0]),op:ulmCopy(spec.entries[1]),order:ulmCopy(spec.options.order||spec.entries[0].ln),starter:spec.options.starter||spec.entries[0].rot?.[0],mode:'manual',origin,msg:'저장한 친선 경기를 이어갑니다.',bad:false,busy:false};ulmAccept(m,out);UI.tab='uld';ulmRender();},
+  ulMgrReset(){const m=ulmState();if(!m||m.busy)return;m.session=null;m.frame=null;m.roster=null;m.result=null;m.done=false;m.pending=null;m.msg='';m.bad=false;ulmRender();},
+  ulMgrClose(){const m=ulmState();if(!m)return;m.visible=false;UI.tab=m.origin?.tab||'uld';if(m.origin?.sub&&UI.sub)UI.sub.uld=m.origin.sub;ulmRender();},
+  ulMgrSceneRetry(){ulManagerMount(true);}
 });
 /* ===== 부팅: 모든 화면 파일이 읽힌 뒤 맨 마지막에 실행 =====
  앞 번호 파일에서 첫 화면을 그리면, 뒤 번호 파일의 상수(const)가 아직 만들어지지 않아 'before initialization' 오류로 화면이 빈다.
