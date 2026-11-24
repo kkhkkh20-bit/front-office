@@ -93,6 +93,8 @@ homeTasks(){UI.homePanel='work';UI.homePage=0;UI.homeFocus={view:'work',index:0}
   annClose(){ (UI.annQ||[]).shift(); annRender(); },
   annPlayer(v){ (UI.annQ||[]).shift(); annRender(); A.player(+v); },
   pactSel(v){ const id=+v; let L=UI.pactSel||[]; L=L.includes(id)?L.filter(x=>x!==id):L.concat(id).slice(-2); UI.pactSel=L; render(); },
+  repGo(){ UI.repMsg=mgrReportWeek(); save(); render(); },
+  repWhy(v){ UI.repMsg=mgrAskWhy(+v); save(); render(); },
   cmdSel(v){ UI.cmdSel=String(v)===String(UI.cmdSel)?null:+v; render(); },
   cmdGo(){ if(!UI.cmdSel)return; UI.cmdMsg=cmdIssue(+UI.cmdSel); UI.cmdSel=null; save(); render(); },
   cmdDrop(v){ UI.cmdMsg=cmdDrop(v); save(); render(); },

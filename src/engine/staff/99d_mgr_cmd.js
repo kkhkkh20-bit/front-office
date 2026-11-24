@@ -33,6 +33,7 @@ function cmdIssue(id){ if(G.unemp)return '구단을 맡고 있지 않습니다.'
   /* 받아 주면 신뢰가 조금 쌓이고, 거절당하면 서운함이 남는다. 밀어붙이는 데도 값이 있다 */
   M.rel=clamp(M.rel+(lv==='no'?-2:1),0,100);
   if(typeof bondAdd==='function')bondAdd(M,lv==='full'?2:lv==='part'?1:0,lv==='no'?'기용 지시 거절':'기용 지시 수용');
+  if(typeof interfAdd==='function')interfAdd(M,lv==='no'?12:8,`${p.name} 기용 지시`); /* 요구 자체가 권한 경계를 넘는 일: 거절당하면 더 크게 남는다 */
   return `${p.name}: ${CMD_LV[lv].l} · ${why}`; }
 function cmdDrop(id){ const S=G.cmd; if(!S||!S.t)return ''; const i=S.t.findIndex(x=>String(x.id)===String(id)); if(i<0)return '지시가 없습니다.';
   const nm=(G.players[id]||{}).name||'선수'; S.t.splice(i,1); return `${nm} 지시를 거뒀습니다.`; }
@@ -69,3 +70,52 @@ function bondNow(m){ return clamp(bondOf(m)-bondSeen(m)*3,0,100); }
 function bondTxt(m){ const s=bondStage(m), lost=bondSeen(m); return `${s.n}(${Math.round(bondNow(m))})${lost?` · ${lost*30}일 넘게 못 봐 ${lost*3} 줄었습니다`:''}`; }
 /* 친밀도가 문턱에 못 미치면 큰 부탁은 아예 꺼내지 못한다 */
 function bondGate(m,need){ return bondNow(m)>=need; }
+
+/* ===== 주간 보고: 감독은 자기 판단을 골라 보고하고, 단장은 모르는 것을 캐묻는다 =====
+   보고의 정확도는 친밀도·기강·관계로 정해진다. 낮으면 근거가 흐려지고, 중요한 한 줄이 빠진다.
+   "왜?"를 물으면 근거가 드러나지만, 반복하면 감독이 보고를 줄인다(자율성 하락). */
+function mgrReport() { const M=G.mgr&&G.mgr[G.user]; return M&&M.rpt&&M.rpt.v===1?M.rpt:null; }
+function mgrReportDays(){ const R=mgrReport(); return R?Math.max(0,7-(G.day-R.d)):0; }
+/* 지난 경기에서 감독이 설명할 판단 한 건: 우리 구단이 나온 가장 최근 경기 기록의 교체·작전 */
+function mgrLastCall(){ const L=(G.games||[]).filter(g=>g&&(g.home===G.user||g.away===G.user)); const g=L[L.length-1]; if(!g||!g.ev)return null;
+  const mine=g.home===G.user?'h':g.away===G.user?'a':null, B=(g.box||{})[mine]||{}; const has=nm=>[...(B.pit||[]),...(B.bat||[])].some(x=>x.n&&nm.includes(x.n));
+  for(const e of g.ev){ if(!e||typeof e.t!=='string'||!/투수 교체|대타:|수비 강화|주전 휴식 교체|총력전|강판|필승조 투입/.test(e.t))continue; if(!has(e.t))continue;
+    const inn=e.h==null?null:Math.floor(e.h/2)+1, half=e.h==null?'':e.h%2?'말':'초'; return {t:e.t,inn,half}; }
+  return null; }
+function mgrReportWeek() { if(G.unemp)return '구단을 맡고 있지 않습니다.'; const M=G.mgr&&G.mgr[G.user]; if(!M||M.interim)return '감독이 없어 보고를 받을 수 없습니다.';
+  if(mgrReportDays()>0)return `이번 주 보고는 이미 받았습니다. 다음 보고는 ${mgrReportDays()}일 뒤입니다.`;
+  const acc=Math.round(clamp(55+(bondNow(M)-50)*.5+(M.disc-50)*.3+(M.rel-60)*.2,38,92));
+  const items=[];
+  const call=mgrLastCall();
+  items.push(call?{k:'판단',t:`${call.inn?`${call.inn}회${call.half} `:''}${call.t}`,
+      real: M.pen>=62?'불펜을 아끼려면 그 타이밍이었습니다.':M.small>=62?'점수를 짜내려는 작전이었습니다.':'선수 상태를 보고 바꿨습니다.'}
+    :{k:'판단',t:'지난 경기에서 크게 손댈 장면은 없었습니다.',real:'기록상 교체·작전이 없었습니다.'});
+  const P=playersOf(G.user), tired=P.filter(p=>(p.fat||0)>=60).length, low=P.filter(p=>(p.mor??60)<48).length, inj=P.filter(p=>p.injOut>0).length;
+  items.push({k:'상태',t:acc>=60?`체력이 떨어진 선수 ${tired}명, 기분이 가라앉은 선수 ${low}명, 부상 ${inj}명입니다.`:'선수단은 대체로 괜찮습니다.',real:`체력 ${tired}명 · 불만 ${low}명 · 부상 ${inj}명`});
+  const need=acc>=55?(()=>{try{ const r=slotRanks(G.user), w=Object.entries(r).filter(([k])=>k!=='SP'&&k!=='RP').sort((a,b)=>b[1].rank-a[1].rank)[0]; return w?`${SLOTK[w[0]]||w[0]} 자리가 리그 ${w[1].rank}위입니다. 보강이나 기용 변화가 필요합니다.`:'지금은 큰 요청이 없습니다.'; }catch(e){ return '보강 요청은 다음 주에 정리하겠습니다.'; }})():'요청은 다음 주에 정리하겠습니다.';
+  items.push({k:'요청',t:need,real:need});
+  M.rpt={v:1,d:G.day,acc,asked:0,items}; save();
+  return `주간 보고를 받았습니다(정확도 ${acc}%). ${items.map(x=>`${x.k}: ${x.t}`).join(' / ')}`; }
+/* "왜?" 한 번: 근거를 드러낸다. 두 번까지, 세 번째는 감독이 보고를 줄인다 */
+function mgrAskWhy(i){ const M=G.mgr&&G.mgr[G.user], R=mgrReport(); if(!M||!R)return '받은 보고가 없습니다.';
+  const it=R.items[i]; if(!it)return '그 항목이 없습니다.';
+  if(R.asked>=2){ M.rel=clamp(M.rel-1,0,100); R.asked++; return `${M.name} 감독: "같은 이야기를 또 꺼내시면 다음 보고는 줄여야겠습니다."`; }
+  R.asked++; const add=Math.round(6+ (M.disc-50)/20); R.acc=clamp(R.acc+add,0,99);
+  if(it.k==='판단')M.rel=clamp(M.rel+1,0,100); /* 근거를 인정해 주면 조금 풀린다 */
+  save(); return `${M.name} 감독: "${it.real}" (정확도 ${R.acc}%)`; }
+
+/* ===== 권한 침범: 기용·엔트리에 손대는 데는 값이 붙는다 ===== */
+const INTF_ST=[[85,'파국','구단주가 직접 나섭니다'],[65,'경질 요구','감독이 공개적으로 선을 긋습니다'],[40,'공개 발언','기자 앞에서 불편함을 말합니다'],[18,'이견','속으로 삭입니다'],[0,'정상','현장을 존중합니다']];
+function interfOf(m){ if(!m)return 0; if(m.interf==null)m.interf=0; return m.interf; }
+function interfStage(m){ const v=interfOf(m); const t=INTF_ST.find(x=>v>=x[0])||INTF_ST[INTF_ST.length-1]; return {v,n:t[1],d:t[2]}; }
+function interfAdd(m,n,why){ if(!m||!n)return ''; const before=interfStage(m).n;
+  m.interf=clamp(interfOf(m)+n,0,100); const after=interfStage(m);
+  if(before!==after.n&&after.v>=18){ try{
+    const subj=after.n==='이견'?'감독이 불편을 비쳤습니다':after.n==='공개 발언'?'감독이 기자 앞에서 말했습니다':after.n==='경질 요구'?'감독이 경질을 요구했습니다':'구단주가 개입했습니다';
+    const body=(m.name||'감독')+' 감독과의 사이에서 권한 문제가 커졌습니다.\n'+(why?'사유: '+why+'\n':'')+'지금 상태: '+after.n+' — '+after.d+'.\n기용·엔트리는 감독 고유 권한입니다. 지시를 거두거나, 면담으로 합의 범위를 다시 정하는 것이 좋습니다.';
+    mail('감독실',subj,body,{kind:'감독'});
+  }catch(e){} }
+  return after.n; }
+/* 시간이 지나면 서운함도 줄어든다(한 달에 6) */
+function interfCool(){ const M=G.mgr&&G.mgr[G.user]; if(!M||!M.interf)return 0; const last=M.interfD??G.day; const d=Math.floor((G.day-last)/30); if(!d)return 0;
+  M.interf=clamp(M.interf-d*6,0,100); M.interfD=G.day; return d*6; }
