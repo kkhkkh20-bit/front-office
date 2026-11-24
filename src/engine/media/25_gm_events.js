@@ -48,8 +48,9 @@ function evResult(evId,txt){ const L=(G.evlog||[]).find(x=>x.id===evId); if(L)L.
 function evDaily(){ if(!G.evs)return;
   for(const e of G.evs)if(!e.done&&G.day>e.exp)evPick(e.id,e.def,true); /* 안내한 기한 날짜까지는 고를 수 있고, 다음 날 처리를 시작할 때 기본안(검수 11-06) */
   const due=(G.evf||[]).filter(f=>f.day<=G.day); if(due.length){ G.evf=G.evf.filter(f=>f.day>G.day); for(const f of due){ try{ EVH[f.k]&&EVH[f.k].follow&&EVH[f.k].follow(f.data,f.tid??G.user); }catch(err){} } } }
-function aiScandalWeek(){ if(period()!=='season'||R()>.025)return; const t=pick(G.teams.filter(x=>x.id!==G.user)); const L=playersOf(t.id).filter(p=>!(p.susp>G.day)); if(!L.length)return; const p=pick(L); if(fineTier(t.id,'priv')&&rngHash('fine1124','scand',G.day,t.id,p.id)/4294967296>=fineScandMul(t.id))return; /* 사생활 내규 억제: 우리 구단과 같은 배수, 따로 씨앗(93b_fines) */ const ty=wpick({gamble:.3,drink:.35,sns:.35}); const S=SCAND[ty]; fineHit(t.id,p,'priv',S.t);
-  if(S.kbo)p.susp=G.day+gDays(S.kbo+(R()<.5?S.club:0)); story(p,`${S.t}로 징계`,'inj'); wire('징계',`${tshort(t.id)} ${p.name}, ${S.t}로 ${S.kbo?`출장정지 ${S.kbo}경기`:'제재금'} 징계`,{tid:t.id,ref:p.id}); }
+function aiScandalWeek(){ if(period()!=='season'||R()>.025)return; const t=pick(G.teams.filter(x=>x.id!==G.user)); const L=playersOf(t.id).filter(p=>!(p.susp>G.day)); if(!L.length)return; const p=pick(L); if(fineTier(t.id,'priv')&&rngHash('fine1124','scand',G.day,t.id,p.id)/4294967296>=fineScandMul(t.id))return; /* 사생활 내규 억제: 우리 구단과 같은 배수, 따로 씨앗(93b_fines) */ const ty=wpick({gamble:.25,drink:.3,sns:.3,dui:.15}); const S=SCAND[ty]; const cl=ty!=='sns'?R()<.5:false; /* same main R() calls as before (club roll only for the old kbo>0 kinds) */
+  const v=scandLv(ty,p), LV=S.lv[v], kt=scandKbo(p,LV), pr=prOf(t.id), dn=!!(pr&&pr.fan<45); fineCase(t.id,p,'priv',LV.t,fineFor(t.id,'priv',S.cf[v]),dn); if(cl)p.susp=Math.max(p.susp||0,G.day)+gDays(S.club[v]); /* AI: same options as the user's decision (fine, fine+suspension, donation) */
+  story(p,`${LV.t}로 징계`,'inj'); wire('징계',`${tshort(t.id)} ${p.name}, ${LV.t}로 ${ASSOC.s} ${kt}${cl?` · 구단 출장정지 ${S.club[v]}경기`:''}${dn?' · 구단 벌금 전액 기부':''}`,{tid:t.id,ref:p.id}); }
 function evWeek(){ try{ aiScandalWeek(); }catch(err){} try{ aiTeamWeek(); }catch(err){} if(period()!=='season'||G.gameOver||!G.mgr[G.user])return; evInit(); if(evOpen().length)return; if(R()>.8)return;
   const recent=new Set(G.evlog.filter(x=>x.d>G.day-35&&x.y===G.year).map(x=>x.k));
   /* 같은 선수에게 같은 종류 일이 90일 안에 또 생기지 않게, 어떤 선수든 개인 일상 사건은 45일에 한 번 */
@@ -59,9 +60,22 @@ function evWeek(){ try{ aiScandalWeek(); }catch(err){} try{ aiTeamWeek(); }catch
 const evP=id=>G.players[id];
 const evLine=p=>{ const h=curLine(p); return h?yrTag(h)+' '+statLine(h,p):'기록 없음'; };
 function evSince(day){ return playersOf(G.user).filter(p=>(p.story||[]).some(s=>s.k==='move'&&s.y===G.year&&s.d>=day&&/이적|입단/.test(s.t))); }
-const SCAND={gamble:{t:'해외 원정 도박',kbo:30,club:20,sp:400,fan:9,press:12,d:'시즌 전 해외 전지훈련 기간에 원정 도박을 한 사실이 보도됐습니다.'},
-  drink:{t:'음주 소란',kbo:10,club:10,sp:150,fan:6,press:8,d:'원정 숙소 근처 술집에서 시비 끝에 소란을 피워 경찰이 출동했습니다.'},
-  sns:{t:'SNS 막말',kbo:0,club:5,sp:50,fan:5,press:5,d:'개인 SNS에 팬을 비하하는 글을 올렸다가 지웠지만 캡처가 퍼졌습니다.'}};
+/* Player scandals. lv[0..2]: the same kind grows with the size of the case; KBO (상벌위, 규약 151조 품위손상) penalty follows real rulings:
+   gamble: casino visits at camp 50G (2026), overseas gambling 72G (2016). drink: fine 300~500 + service (2018, 2023 WBC), leaving the hotel for a drinking party 36G (2021),
+   group party breaking quarantine 72G + 10M KRW (NC 2021). sns: strict warning (2021), service 120h (2015). dui: licence suspension 70G, revocation 1-year ban.
+   kbo: games, dq: ban days, kf: KBO fine (만원, paid by the player), svc: service hours. club[v]: suggested club suspension, cf[v]: club fine fallback (만원). */
+const SCAND={gamble:{t:'도박',kbo:30,club:[10,20,30],cf:[500,1000,2000],sp:400,fan:9,press:12,d:'시즌 전 해외 전지훈련 기간에 원정 도박을 한 사실이 보도됐습니다.',
+    lv:[{kbo:30,kf:500,svc:40,t:'도박장 출입',d:'전지훈련지에서 도박장에 드나든 사실이 보도됐습니다.'},{kbo:50,kf:1000,svc:80,t:'상습 도박장 출입',d:'전지훈련 기간 여러 차례 도박장에 드나든 사실이 드러났습니다.'},{kbo:72,kf:1000,svc:120,t:'해외 원정 도박',d:'거액의 해외 원정 도박 혐의로 수사를 받고 있습니다.'}]},
+  drink:{t:'음주 소란',kbo:10,club:[5,15,20],cf:[300,700,1000],sp:150,fan:6,press:8,d:'원정 숙소 근처 술집에서 시비 끝에 소란을 피워 경찰이 출동했습니다.',
+    lv:[{kbo:0,kf:300,svc:40,t:'음주 소란',d:'원정 숙소 근처 술집에서 시비 끝에 소란을 피워 경찰이 출동했습니다.'},{kbo:36,kf:500,svc:0,t:'숙소 무단 이탈 술자리',d:'원정 숙소를 무단으로 빠져나가 외부인과 새벽까지 술자리를 가졌습니다.'},{kbo:72,kf:1000,svc:0,t:'집단 숙소 이탈 술자리',d:'동료들과 숙소 규정을 어기고 외부인과 술자리를 가진 사실이 드러나 리그 전체가 들끓고 있습니다.'}]},
+  sns:{t:'SNS 막말',kbo:0,club:[5,15,50],cf:[100,500,2000],sp:50,fan:5,press:5,d:'개인 SNS에 팬을 비하하는 글을 올렸다가 지웠지만 캡처가 퍼졌습니다.',
+    lv:[{kbo:0,kf:0,svc:0,warn:1,t:'SNS 논란',d:'개인 SNS에 올린 부적절한 글이 논란이 됐습니다.'},{kbo:0,kf:0,svc:80,t:'SNS 막말',d:'개인 SNS에 팬을 비하하는 글을 올렸다가 지웠지만 캡처가 퍼졌습니다.'},{kbo:0,kf:0,svc:120,t:'메신저 비하 유출',d:'동료·구단 관계자를 비하한 메신저 대화가 통째로 유출됐습니다.'}]},
+  dui:{t:'음주운전',kbo:70,club:[10,20,30],cf:[1000,2000,3000],sp:500,fan:12,press:14,d:'음주운전으로 적발됐습니다.',
+    lv:[{kbo:70,kf:0,svc:0,t:'음주운전(면허 정지)',d:'음주운전 단속에 걸려 면허 정지 처분을 받았습니다.'},{dq:365,kf:0,svc:0,t:'음주운전(면허 취소)',d:'면허 취소 수준의 음주운전으로 적발됐습니다.'},{dq:365,kf:0,svc:120,t:'음주운전 사고·은폐',d:'음주운전 사고를 내고도 구단에 알리지 않은 사실이 뒤늦게 드러났습니다.'}]}};
+const SCX=[.7,1,1.6]; /* fan/press/sponsor hit by case size */
+function scandLv(ty,p){ const h=rngHash('scand1124',ty,G.day,p?p.id:0)%100; return h<60?0:h<90?1:2; } /* own seed: main RNG untouched */
+function scandKbo(p,L){ if(L.dq)p.susp=Math.max(p.susp||0,G.day+L.dq); else if(L.kbo)p.susp=Math.max(p.susp||0,G.day+gDays(L.kbo));
+  const a=[]; if(L.dq)a.push(`실격 ${Math.round(L.dq/365)}년`); if(L.kbo)a.push(`출장정지 ${L.kbo}경기`); if(L.kf)a.push(`제재금 ${fineWon(L.kf)}`); if(L.svc)a.push(`사회봉사 ${L.svc}시간`); if(L.warn&&!a.length)a.push('엄중 경고'); return a.join(' · ')||'엄중 경고'; }
 const gDays=g=>Math.round(g*1.15);
 const EVH={
   /* 선수 물의: KBO 징계는 자동, 구단 자체 징계는 단장이 정한다 */
@@ -70,20 +84,27 @@ const EVH={
       const w=L.map(p=>(p.pers.pro<=6?4:p.pers.pro<=9?1.5:.25)*(p.pers.temp>=14?2:1)); /* 프로의식 낮고 다혈질인 선수가 사고를 낸다. 성실한 선수단은 거의 없다 */
       if(R()>.2*clamp(sum(w)/L.length,.15,1.5)*fineScandMul(G.user))return null; /* 사생활 내규가 있으면 덜 생긴다(93b_fines) */ /* 선수단 성향에 따라 0.03~0.3 */
       let x=R()*sum(w), pk=L[0]; for(let i=0;i<L.length;i++){ x-=w[i]; if(x<=0){ pk=L[i]; break; } }
-      return {p:pk,ty:wpick({gamble:.15,drink:.4,sns:.45})}; },
-    make(d){ const p=d.p, S=SCAND[d.ty]; fineHit(G.user,p,'priv',S.t); prInit(); G.pr.fan=clamp(G.pr.fan-S.fan,0,100); G.pr.press=clamp(G.pr.press-S.press,0,100); ledgerMe('etc',S.sp);
-      if(S.kbo)p.susp=G.day+gDays(S.kbo); story(p,`${S.t}로 ${ASSOC.s} 징계${S.kbo?` (출장정지 ${S.kbo}경기)`:' (제재금)'}`,'inj'); news('구단',`${tshort(G.user)} ${p.name}, ${S.t} 파문`,`${S.d} ${ASSOC.s} 상벌위원회는 ${S.kbo?`출장정지 ${S.kbo}경기와 `:''}제재금을 부과했습니다. 후원사 일부가 광고를 중단해 약 ${money(S.sp)}의 손실이 예상됩니다.`,-3,{ref:p.id});
-      evNew('scandal',`${p.name} ${S.t}: 구단 징계를 정해 주세요`,`${p.name}(${posLabel(p)}, ${p.age}세) ${S.d}\n${ASSOC.s} 징계: ${S.kbo?`출장정지 ${S.kbo}경기 + 제재금`:'제재금'}\n후원 손실 약 ${money(S.sp)}, 팬 여론 악화, 언론 논조 악화가 이미 반영됐습니다. 구단 자체 징계 수위에 따라 여론과 후원사 반응이 달라집니다.`,
+      return {p:pk,ty:wpick({gamble:.12,drink:.36,sns:.4,dui:.12})}; },
+    make(d){ const p=d.p, S=SCAND[d.ty], v=d.v??scandLv(d.ty,p), L=S.lv[v], x=SCX[v], sp=Math.round(S.sp*x), cg=S.club[v], fa=fineFor(G.user,'priv',S.cf[v]); prInit(); G.pr.fan=clamp(G.pr.fan-Math.round(S.fan*x),0,100); G.pr.press=clamp(G.pr.press-Math.round(S.press*x),0,100); ledgerMe('etc',sp);
+      const kt=scandKbo(p,L); story(p,`${L.t}로 ${ASSOC.s} 징계 (${kt})`,'inj'); news('구단',`${tshort(G.user)} ${p.name}, ${L.t} 파문`,`${L.d} ${ASSOC.s} 상벌위원회는 규약 151조(품위손상행위)를 들어 ${kt} 징계를 내렸습니다. 후원사 일부가 광고를 중단해 약 ${money(sp)}의 손실이 예상됩니다.`,-3,{ref:p.id});
+      const rule=fineTier(G.user,'priv')?' (구단 내규)':'';
+      evNew('scandal',`${p.name} ${L.t}: 구단 징계를 정해 주세요`,`${p.name}(${posLabel(p)}, ${p.age}세) ${L.d}\n${ASSOC.s} 징계: ${kt}\n후원 손실 약 ${money(sp)}, 팬 여론 악화, 언론 논조 악화가 이미 반영됐습니다. 구단 자체 징계 수위에 따라 여론과 후원사 반응이 달라집니다. 벌금은 선수단 기금으로 쌓거나, 실제 구단들처럼 전액 기부할 수 있습니다.`,
         [{l:'협회 징계만 따르기',fx:'선수 기분은 지키지만 "봐주기" 비판으로 팬 여론과 언론 논조가 더 떨어집니다.'},
-         {l:`자체 징계 추가 (벌금·출장정지 ${S.club}경기)`,fx:'여론은 조금 더 떨어지고 선수 기분이 내려갑니다. 무난한 선택입니다.'},
+         {l:`벌금 ${fineWon(fa)}${rule} + 출장정지 ${cg}경기`,fx:'여론은 조금 더 떨어지고 선수 기분이 내려갑니다. 무난한 선택입니다. 벌금은 선수단 기금으로 갑니다.'},
+         {l:`벌금 ${fineWon(fa)} 전액 기부 + 출장정지 ${cg}경기`,fx:'벌금을 사회에 기부합니다. 같은 징계보다 팬 여론과 언론 논조가 낫습니다.'},
+         {l:`벌금 ${fineWon(fa)}${rule}만 (출장정지 없음)`,fx:'선수는 계속 뜁니다. 가볍다는 말이 조금 나옵니다.'},
          {l:'시즌 아웃 (무기한 출장정지)',fx:'올 시즌 더 쓸 수 없습니다. 여론이 회복되고, 후원사 일부가 돌아올 수 있습니다.'},
-         {l:'방출',fx:'남은 연봉은 그대로 주고 팀을 떠납니다. 여론은 가장 빨리 회복됩니다.'}],{ref:p.id,face:p.id,from:'운영팀',data:{pid:p.id,ty:d.ty},def:1,exp:4}); },
+         {l:'방출',fx:'남은 연봉은 그대로 주고 팀을 떠납니다. 여론은 가장 빨리 회복됩니다.'}],{ref:p.id,face:p.id,from:'운영팀',data:{pid:p.id,ty:d.ty,v,sp,fa,cg},def:1,exp:4}); },
     pick(e,i){ const p=evP(e.data.pid); const S=SCAND[e.data.ty]; if(!p||p.team!==G.user)return '이미 팀을 떠난 선수입니다.'; initPers(p); const base=Math.max(G.day,p.susp||0);
-      if(i===0){ G.pr.fan=clamp(G.pr.fan-4,0,100); G.pr.press=clamp(G.pr.press-6,0,100); p.mor=clamp((p.mor??60)+4,0,100); evFollow(21,'scandal',{pid:p.id,ty:e.data.ty,c:0}); return '팬 여론 악화, 언론 논조 크게 악화. 선수는 구단에 고마워합니다.'; }
-      if(i===1){ p.susp=base+gDays(S.club); G.pr.fan=clamp(G.pr.fan-1,0,100); p.mor=clamp((p.mor??60)-8,0,100); evFollow(21,'scandal',{pid:p.id,ty:e.data.ty,c:1}); return `${p.name} 출장정지가 ${S.club}경기 늘었습니다. 선수 기분 크게 하락.`; }
-      if(i===2){ p.susp=Math.max(base,G.cal?G.cal.end+1:base+120); G.pr.fan=clamp(G.pr.fan+3,0,100); G.pr.press=clamp(G.pr.press+4,0,100); p.mor=clamp((p.mor??60)-20,0,100); evFollow(21,'scandal',{pid:p.id,ty:e.data.ty,c:2}); return `${p.name}은(는) 올 시즌 뛸 수 없습니다. 팬 여론 호전, 언론 논조 호전.`; }
-      const nm=p.name; if(p.foreign)releaseForeign(p.id); else releasePlayer(p.id); G.pr.fan=clamp(G.pr.fan+4,0,100); G.pr.press=clamp(G.pr.press+5,0,100); evFollow(21,'scandal',{pid:null,ty:e.data.ty,c:3,nm}); return `${nm}을(를) 방출했습니다. 팬 여론 호전, 언론 논조 호전.`; },
-    follow(d,tid){ const S=SCAND[d.ty], here=!G.unemp&&tid===G.user; if(!here&&d.c<2)return; if(d.c>=2){ const back=Math.round(S.sp*.5), led=here?Math.min(back,(G.spend&&G.spend.etc)||0):0; if(led)ledgerMe('etc',-led); if(back>led)ledger(tid,'etc',-(back-led),{me:false,ho:[[['후원사 복귀',back-led]],[]]}); /* 이직으로 손실이 옛 장부에서 구단 현금으로 넘어갔으면 만회도 구단 현금으로(검수 11-09za) */ if(here)mail('마케팅팀','후원사 일부 복귀',`강한 자체 징계 뒤 광고를 중단했던 후원사 일부가 돌아왔습니다. 손실 ${money(back)}을(를) 만회했습니다.`,{kind:'재정'}); }
+      const D=e.data; if(D.v==null&&i>=2)i+=2; /* old saves: 4 options (follow, club, season out, release) */ const v=D.v??0, cg=D.cg??(S.club[v]), fa=D.fa??fineFor(G.user,'priv',S.cf[v]), what=(S.lv[v]||{}).t||S.t, f={pid:p.id,ty:D.ty,sp:D.sp};
+      if(i===0){ G.pr.fan=clamp(G.pr.fan-4,0,100); G.pr.press=clamp(G.pr.press-6,0,100); p.mor=clamp((p.mor??60)+4,0,100); evFollow(21,'scandal',{...f,c:0}); return '팬 여론 악화, 언론 논조 크게 악화. 선수는 구단에 고마워합니다.'; }
+      if(i===1||i===2){ const dn=i===2; p.susp=base+gDays(cg); fineCase(G.user,p,'priv',what,fa,dn); G.pr.fan=clamp(G.pr.fan+(dn?1:-1),0,100); if(dn)G.pr.press=clamp(G.pr.press+2,0,100); p.mor=clamp((p.mor??60)-8,0,100); evFollow(21,'scandal',{...f,c:1});
+        if(dn)news('구단',`${tshort(G.user)}, ${p.name} 벌금 ${fineWon(fa)} 전액 기부`,`구단은 ${p.name}에게 출장정지 ${cg}경기와 벌금 ${fineWon(fa)}의 자체 징계를 내리고 벌금 전액을 기부하기로 했습니다.`,1,{ref:p.id});
+        return `${p.name} 출장정지가 ${cg}경기 늘고 벌금 ${fineWon(fa)}을(를) 물렸습니다${dn?'. 벌금은 전액 기부해 여론이 조금 나아졌습니다':' (선수단 기금)'}. 선수 기분 크게 하락.`; }
+      if(i===3){ fineCase(G.user,p,'priv',what,fa,false); G.pr.fan=clamp(G.pr.fan-2,0,100); G.pr.press=clamp(G.pr.press-3,0,100); p.mor=clamp((p.mor??60)-3,0,100); evFollow(21,'scandal',{...f,c:1}); return `${p.name}에게 벌금 ${fineWon(fa)}만 물렸습니다(선수단 기금). 징계가 가볍다는 말이 조금 나옵니다.`; }
+      if(i===4){ p.susp=Math.max(base,G.cal?G.cal.end+1:base+120); G.pr.fan=clamp(G.pr.fan+3,0,100); G.pr.press=clamp(G.pr.press+4,0,100); p.mor=clamp((p.mor??60)-20,0,100); evFollow(21,'scandal',{...f,c:2}); return `${p.name}은(는) 올 시즌 뛸 수 없습니다. 팬 여론 호전, 언론 논조 호전.`; }
+      const nm=p.name; if(p.foreign)releaseForeign(p.id); else releasePlayer(p.id); G.pr.fan=clamp(G.pr.fan+4,0,100); G.pr.press=clamp(G.pr.press+5,0,100); evFollow(21,'scandal',{...f,pid:null,c:3,nm}); return `${nm}을(를) 방출했습니다. 팬 여론 호전, 언론 논조 호전.`; },
+    follow(d,tid){ const S=SCAND[d.ty], here=!G.unemp&&tid===G.user; if(!here&&d.c<2)return; if(d.c>=2){ const back=Math.round((d.sp??S.sp)*.5), led=here?Math.min(back,(G.spend&&G.spend.etc)||0):0; if(led)ledgerMe('etc',-led); if(back>led)ledger(tid,'etc',-(back-led),{me:false,ho:[[['후원사 복귀',back-led]],[]]}); /* 이직으로 손실이 옛 장부에서 구단 현금으로 넘어갔으면 만회도 구단 현금으로(검수 11-09za) */ if(here)mail('마케팅팀','후원사 일부 복귀',`강한 자체 징계 뒤 광고를 중단했던 후원사 일부가 돌아왔습니다. 손실 ${money(back)}을(를) 만회했습니다.`,{kind:'재정'}); }
       else if(d.c===0){ G.pr.fan=clamp(G.pr.fan-2,0,100); mail('마케팅팀','징계 논란이 이어집니다',`"구단이 감싼다"는 비판이 계속되고 있습니다. 팬 여론이 조금 더 떨어졌습니다.`,{kind:'재정'}); } } },
   /* 출전 시간 불만: 시즌 100경기가 지난 뒤에만 생긴다. 선수는 먼저 감독에게 따지고, 그게 기사로 나오면 단장이 후속 조치를 정한다.
      감독이 스스로 수습하면(자존심이 낮을수록) 단장에게 올라오지 않고 '기회 약속' 기사로 끝난다 */
