@@ -24,7 +24,7 @@ function cupAdminLink(){ if(!xfAvail())return ''; admCheck();
   if(ADM.chk==='ok')return `<p class="adm-link"><button class="btn small" data-a="admOpen">관리자 페이지</button> <button class="lnk small" data-a="admOut">관리자 키 지우기</button></p>`;
   if(!ADM.ask)return `<p class="adm-link"><button class="lnk small muted" data-a="admAsk">관리자</button>${ADM.chk==='off'&&ADM.key?' <span class="small muted">서버 연결 안 됨</span>':''}</p>`;
   return `<p class="adm-link row"><input id="admKey" type="password" placeholder="관리자 키" autocomplete="off" style="max-width:16em"><button class="btn small" data-a="admKeyOk">확인</button>${ADM.chk==='bad'?'<span class="small muted">키가 맞지 않습니다.</span>':''}</p>`; }
-const ADM_DAYS=[[1,'1일차 · 참가팀·전력표'],[2,'2일차 · 리그 1~3라운드'],[3,'3일차 · 리그 4~6라운드'],[4,'4일차 · 리그 7~9라운드·최종 순위'],[5,'5일차 · 와일드카드·준PO'],[6,'6일차 · PO'],[7,'7일차 · 챔피언십 시리즈·최종 결과']];
+const ADM_DAYS=[[1,'1일차 · 참가팀·전력표'],[2,'2일차 · 리그 1~3라운드'],[3,'3일차 · 리그 4~6라운드'],[4,'4일차 · 리그 7~9라운드·최종 순위'],[5,'5일차 · 와일드카드·준PO'],[6,'6일차 · PO'],[7,'7일차 · 한국시리즈·최종 결과']];
 const admLd=(p,o)=>{ o=o||{}; return fetch('/api/ladder/admin'+p,Object.assign({cache:'no-store',credentials:'same-origin'},o,{headers:Object.assign({Authorization:'Bearer '+ADM.key},o.body!=null?{'Content-Type':'application/json'}:{})})).then(async r=>{ const j=await cupJson(r); return {r,j}; }); };
 Object.assign(A,{
   /* 6) 유저 래더 관리: 등록 덱 검색, 부적절한 팀명 숨김(상대 목록에서 빠짐)·삭제 */
@@ -83,7 +83,7 @@ Object.assign(A,{
     try{ navigator.clipboard.writeText(t).then(done,()=>{ admShowText(t); }); }catch(e){ admShowText(t); } },
   admPng(v){ const R=ADM.run; if(!R)return; try{ const c=admDraw(R,v); const a=document.createElement('a'); a.href=c.toDataURL('image/png'); a.download=`frontcup-${R.id}-${v}.png`; document.body.appendChild(a); a.click(); setTimeout(()=>a.remove(),500); }catch(e){ admSay('그림을 만들지 못했습니다.',true); } },
   /* 5) 명예의 전당 등록 */
-  async admHof(){ const R=ADM.run; if(!R||R.day<7)return admSay('7일차(챔피언십 시리즈)까지 공개한 뒤 등록합니다.',true); const q=id=>{ const el=document.getElementById(id); return el?el.value.trim():''; };
+  async admHof(){ const R=ADM.run; if(!R||R.day<7)return admSay('7일차(한국시리즈)까지 공개한 뒤 등록합니다.',true); const q=id=>{ const el=document.getElementById(id); return el?el.value.trim():''; };
     const gm=FrontOfficeCore.cupName(q('admGm')), rgm=FrontOfficeCore.cupName(q('admRgm')); if(gm&&FrontOfficeCore.cupBadName(gm)||rgm&&FrontOfficeCore.cupBadName(rgm))return admSay('쓸 수 없는 말이 들어 있습니다.',true);
     ADM.busy=true; let H={v:1,cups:[]}; try{ const t=await fetch('/api/cup/results',{cache:'no-store'}); if(t.ok){ const j=await cupJson(t); if(j&&Array.isArray(j.cups))H=j; } }catch(e){}
     const c=admHallOf(R,gm,rgm); H.cups=H.cups.filter(x=>x.id!==c.id).concat([c]);
@@ -128,7 +128,7 @@ function admPosts(R,stats){ const C=FrontOfficeCore, T=R.title, L=h=>admLab(R,h)
   const power=R.seeds.map((h,i)=>{ const e=R.ents[h], M=new Map(e.P.map(p=>[p.id,p])), o=p=>cupPOvr(p);
     return `${i+1}. ${L(h)}${e.ai?' (AI)':''} · OVR ${C.cupOvrTxt(e.ovr)}${e.mgr&&e.mgr.name?` · 감독 ${e.mgr.name}`:''}\n   타순: ${e.ln.map(([id,pos],k)=>`${k+1}.${(M.get(id)||{}).name}(${POSN[pos]||pos} ${o(M.get(id))})`).join(' ')}\n   선발: ${e.rot.map(id=>`${(M.get(id)||{}).name} ${o(M.get(id))}`).join(' · ')}`; }).join('\n\n');
   P[1]=[`[${T}] 참가팀과 진행 방식`,'',`${T}에 ${R.seeds.length-no.length}팀이 참가했습니다.${no.length?` 빈자리 ${no.length}곳은 리그 평균 전력의 AI 구단이 채웁니다(AI는 개인 타이틀·칭호를 받지 않습니다).`:''}`,'',
-    '■ 진행',`- 정규리그: ${R.seeds.length}팀이 서로 3연전씩, 팀당 ${(R.seeds.length-1)*3}경기. 모든 구장 같은 규격, 홈 어드밴티지 없음.`,'- 순위: 승률 → 동률 팀끼리 맞대결 → 득실차.','- 가을야구: 와일드카드(4위 vs 5위, 4위가 1승을 안고 시작) → 준플레이오프(3위, 5전3선승) → 플레이오프(2위, 5전3선승) → 챔피언십 시리즈(1위, 7전4선승).','','■ 전력표 (OVR 총|투수 타자)',power].join('\n');
+    '■ 진행',`- 정규리그: ${R.seeds.length}팀이 서로 3연전씩, 팀당 ${(R.seeds.length-1)*3}경기. 모든 구장 같은 규격, 홈 어드밴티지 없음.`,'- 순위: 승률 → 동률 팀끼리 맞대결 → 득실차.','- 가을야구: 와일드카드(4위 vs 5위, 4위가 1승을 안고 시작) → 준플레이오프(3위, 5전3선승) → 플레이오프(2위, 5전3선승) → 한국시리즈(1위, 7전4선승).','','■ 전력표 (OVR 총|투수 타자)',power].join('\n');
   const lg=R.series.filter(s=>s.kind==='L');
   for(let part=1;part<=3;part++){ const ser=lg.filter(s=>s.day===part+1); if(!ser.length)continue; const from=Math.min(...ser.map(s=>s.r)), upto=Math.max(...ser.map(s=>s.r));
     const st=C.cupStandings(R.seeds,lg.filter(s=>s.r<=upto).flatMap(s=>s.games.map(g=>({a:s.a,b:s.b,sa:g.sa,sb:g.sb})))); const S=stats['P'+part], mvp=C.cupMvp(Object.values(S.bat),Object.values(S.pit),no);
@@ -139,7 +139,7 @@ function admPosts(R,stats){ const C=FrontOfficeCore, T=R.title, L=h=>admLab(R,h)
     P[part+1]=post.join('\n'); }
   for(const d of [5,6,7]){ const L2=[]; for(const s of R.series.filter(x=>x.day===d&&x.kind!=='L')){ const PP=C.CUP_POST.find(x=>x.id===s.kind), st=C.cupSeriesState(PP,s.games);
       L2.push(`■ ${PP.name}: ${PP.hi}위 ${L(s.a)} vs ${L(s.b)}`,...s.games.map((g,i)=>`  ${i+1}차전 ${L(s.a)} ${g.sa}:${g.sb} ${L(s.b)}${g.walk?' (끝내기)':g.inn>9?` (${g.inn}회)`:''}${g.mvp?` · MVP ${g.mvp.name}`:''}`),`  → ${L(s.win)} ${PP.wc?'진출':`${Math.max(st.wa,st.wb)}승 ${Math.min(st.wa,st.wb)}패로 ${PP.id==='KS'?'우승':'진출'}`} · 경기 보기 ${R.id}-${s.id}`,''); }
-    if(L2.length)P[d]=[`[${T} 가을야구] ${d===5?'와일드카드 결정전 · 준플레이오프':d===6?'플레이오프':'챔피언십 시리즈'}`,'',...L2].join('\n'); }
+    if(L2.length)P[d]=[`[${T} 가을야구] ${d===5?'와일드카드 결정전 · 준플레이오프':d===6?'플레이오프':'한국시리즈'}`,'',...L2].join('\n'); }
   if(R.champ){ const e=R.ents[R.champ], M=new Map(e.P.map(p=>[p.id,p]));
     P[7]=(P[7]||'')+['',`[${T} 최종 결과]`,`우승 ${L(R.champ)} · OVR ${C.cupOvrTxt(e.ovr)}`,`준우승 ${L(R.runner)}`,'','■ 우승 로스터',...e.ln.map(([id,pos],k)=>`${k+1}. ${POSN[pos]||pos} ${(M.get(id)||{}).name}`),`선발: ${e.rot.map(id=>(M.get(id)||{}).name).join(' · ')}`,'','■ 정규리그 최종 순위',admStandTxt(R,R.stand)].join('\n'); }
   return P; }

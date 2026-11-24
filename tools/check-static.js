@@ -69,15 +69,13 @@ parsed.forEach((P,gi)=>{ const lexPos={}, fnBody={}; for(const d of decls)if(d.g
    - an internal key (exact key literal, or a literal compared with ===/!==/switch/includes/test): renderers show lgName/lgTxt,
    - the title-screen disclaimer (LG_DISCLAIMER), or the mapping table itself (01b_league_lv.js LG_* declarations),
    - data: URIs (images). Comments are not scanned. Fix: write the fictional name, or show a key through lgName(key). */
-{ const TM=/(?<![A-Za-z0-9+/])(KBO|MLB|NPB|CPBL|ABL|WBC)(?![A-Za-z0-9+/])|메이저리그|메이저리거|멕시칸 ?리그|한국시리즈|재팬시리즈|타이완시리즈|월드시리즈|클라이맥스 ?시리즈|센트럴 ?리그|퍼시픽 ?리그|아메리칸 ?리그|내셔널 ?리그|세리에 델 레이|(?<![A-Za-z0-9_])[AN]L (동|중|서)부/;
-  /* competition names (owner follow-up 11-24) are checked too. Engine-side '한국시리즈' stays allowed: it is part of stored
-     postseason game kinds ('한국시리즈 1차전', psRoundOf/startsWith matching) and is converted at render (lk, lgScrub) */
-  const KS_ENGINE=(file,t)=>/^src\/engine\//.test(file)&&!TM.test(t.replace(/한국시리즈/g,''));
+{ const TM=/(?<![A-Za-z0-9+/])(KBO|MLB|NPB|CPBL|ABL|WBC)(?![A-Za-z0-9+/])|메이저리그|메이저리거|멕시칸 ?리그|재팬시리즈|타이완시리즈|월드시리즈|클라이맥스 ?시리즈|센트럴 ?리그|퍼시픽 ?리그|아메리칸 ?리그|내셔널 ?리그|세리에 델 레이|(?<![A-Za-z0-9_])[AN]L (동|중|서)부/;
+  /* competition names (owner follow-up 11-24) are checked too; 한국시리즈 is kept by owner decision */
   const KEYS=new Set(['MLB','NPB','CPBL','ABL','KBO','NPB 1군','NPB 2군','KBO 퇴단','KBO 재퇴단','MLB 콜업','NPB 계약']);
   const DISC='가상의 리그를 다룬 게임으로, KBO 및 실제 구단·선수와 관련이 없습니다.';
   const MAP_DECL=new Set(['LG_NM','LG_DISCLAIMER','LG_TM','LG_RX','_lgW','_lgPt']);
   parsed.forEach(P=>{ walk.fullAncestor(P.ast,(n,st,anc)=>{ let v=null; if(n.type==='Literal'&&typeof n.value==='string')v=n.value; else if(n.type==='TemplateElement')v=n.value.cooked; if(v==null||v.startsWith('data:'))return;
-    const t=v.split(DISC).join(''); if(!TM.test(t))return; if(KS_ENGINE(P.fileOf(n.start),t))return; if(KEYS.has(v))return;
+    const t=v.split(DISC).join(''); if(!TM.test(t))return; if(KEYS.has(v))return;
     const par=anc[anc.length-2]||{};
     if(par.type==='Property'&&par.key===n)return; if(par.type==='BinaryExpression'&&/^[=!]==?$/.test(par.operator))return; if(par.type==='SwitchCase')return;
     if(par.type==='CallExpression'&&par.callee.property&&/^(includes|indexOf|startsWith|endsWith|test|has)$/.test(par.callee.property.name))return;

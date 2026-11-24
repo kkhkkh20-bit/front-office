@@ -5,7 +5,7 @@ function champHomeCard(){ const c=G.champNew; if(!c||c.seen||G.unemp||(c.tid!=nu
   const FAN=['평생 응원한 보람이 있다 오늘은 그냥 울자','단장님 그동안 욕해서 죄송합니다','퍼레이드 어디서 하냐 연차 쓴다','이 멤버 그대로 내년에도 가자','MVP 유니폼 품절이다 벌써'];
   const fans=FAN.map((x,i)=>[x,hn('cf'+c.y+i,G.user)]).sort((a,b)=>a[1]-b[1]).slice(0,3).map(x=>x[0]);
   sceneProbe(); const ban=SCENE_OK===true?champPic('banner',c.y):''; /* 배너·장면 사진은 사이트에서만(한 파일 앱은 예전 카드) */
-  return `<section class="card champ${ban?' ch16':''}"><div class="ch-top"${ban?` style="background-image:linear-gradient(90deg,rgba(6,9,14,.92),rgba(6,9,14,.68) 55%,rgba(6,9,14,.1) 88%),url('${ban}')"`:''}>${trophyImg(112)}<div><div class="eyebrow">${c.y} 챔피언십 시리즈</div><h2>${esc(tname(G.user))} 우승</h2><p class="ch-tag">${esc(c.tag)}${c.ks?` · ${esc(tshort(c.opp))}에 ${c.ks[0]}승 ${c.ks[1]}패`:''}</p></div></div>
+  return `<section class="card champ${ban?' ch16':''}"><div class="ch-top"${ban?` style="background-image:linear-gradient(90deg,rgba(6,9,14,.92),rgba(6,9,14,.68) 55%,rgba(6,9,14,.1) 88%),url('${ban}')"`:''}>${trophyImg(112)}<div><div class="eyebrow">${c.y} 한국시리즈</div><h2>${esc(tname(G.user))} 우승</h2><p class="ch-tag">${esc(c.tag)}${c.ks?` · ${esc(tshort(c.opp))}에 ${c.ks[0]}승 ${c.ks[1]}패`:''}</p></div></div>
     ${c.mvp?`<button class="ch-mvp" data-a="player" data-v="${c.mvp.id}">${G.players[c.mvp.id]?avImg(G.players[c.mvp.id]):''}<span><i>시리즈 최우수선수</i><b>${esc(c.mvp.n)}</b><em>${esc(c.mvp.line)}</em></span></button>`:''}
     ${heads.length?`<div class="ch-news">${heads.map(n=>`<div><span class="pill">${esc(n.o||'')}</span> ${esc(n.t||'')}</div>`).join('')}</div>`:''}
     <div class="ch-fans"><span class="eyebrow">팬 커뮤니티</span>${fans.map(x=>`<p>"${esc(x)}"</p>`).join('')}</div>
@@ -25,7 +25,7 @@ const CM_STEP=[['moment','마지막 아웃','마지막 아웃이 잡히자 선�
 const CM_WO=['moment','끝내기','타석에서 방망이가 결승점을 뽑아낸 순간, 더그아웃의 선수들이 그라운드로 쏟아져 나왔습니다.'];
 function champMomentDraw(){ document.getElementById('champMoment')?.remove(); const M=UI.cm; if(!M)return; const [g,h,cap]=M.i===0&&champWo(M.y)?CM_WO:CM_STEP[M.i], last=M.i===CM_STEP.length-1;
   const el=document.createElement('div'); el.id='champMoment'; el.className='champ-moment'; el.setAttribute('role','dialog'); el.setAttribute('aria-label','우승 순간');
-  el.innerHTML=`<div class="cm-box"><span class="cm-eye">${M.y} 챔피언십 시리즈 우승 · ${esc(tname(G.user))}</span><img src="${champPic(g,M.y)}" width="1600" height="900" alt="${esc(h)}" decoding="async">
+  el.innerHTML=`<div class="cm-box"><span class="cm-eye">${M.y} 한국시리즈 우승 · ${esc(tname(G.user))}</span><img src="${champPic(g,M.y)}" width="1600" height="900" alt="${esc(h)}" decoding="async">
     <div class="cm-cap"><b>${esc(h)}</b><p>${esc(cap)}</p></div><div class="cm-nav"><span class="cm-dots">${CM_STEP.map((_,i)=>`<i class="${i===M.i?'on':''}"></i>`).join('')}</span>
     <button class="btn" data-a="champMomClose">닫기</button><button class="btn primary" data-a="champMomNext">${last?'마치기':'다음'}</button></div></div>`;
   el.querySelector('img').onerror=function(){ this.style.display='none'; }; document.body.appendChild(el); }
