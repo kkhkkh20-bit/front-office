@@ -45,7 +45,7 @@ function ovPortrait(e,big){
   if(src)return `<span class="ov-player-portrait${big?' big':''}" role="img" aria-label="${esc(name)} 사진"><img class="av ov-portrait-native" src="${src}" alt="" decoding="async"></span>`;
   if(G.f6off||typeof FACE17==='undefined')return `<span class="av ini${big?' big':''}">${esc(name.slice(0,1))}</span>`;
   const asia=['jp','tw','kr','au','ph'].includes(e.o)||/일본|대만|대한민국|한국|호주|필리핀/.test(e.na||'');
-  const c=face17Idx({id:e.i,team:null,foreign:asia?'아시아':'용병',nat:e.na,age:e.a});
+  const c=face17Choice({id:e.i,foreign:asia?'아시아':'용병',nat:e.na,orig:e.o});
   if(c==null)return `<span class="av ini">${esc(name.slice(0,1))}</span>`;
   src=faceCut({s:'f17',c},!!big)||faceCut({s:'f17',c},false)||F6WAIT;
   return `<span class="ov-player-portrait${big?' big':''}" role="img" aria-label="${esc(name)} 사진"><img class="av ov-portrait-native" src="${src}" alt="" decoding="async"></span>`;
