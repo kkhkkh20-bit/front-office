@@ -12,10 +12,14 @@ on:
       - 'src/ui/components/53_person_card.js'
       - 'src/ui/contracts/10_requests.js'
       - 'src/ui/staff/**'
+      - 'src/ui/league/27_calendar.js'
+      - 'src/ui/finance/38_finance_tab.js'
+      - 'src/css/foundation/11_readability.css'
       - 'src/modules.json'
       - 'tools/check-salary-hold-mail-1124.cjs'
       - 'tools/check-staff-person-links-1124.cjs'
       - 'tools/check-six-starter-1124.cjs'
+      - 'tools/check-cafe-404-406-1124.cjs'
       - 'tools/build*.cjs'
       - 'tools/package*.json'
       - '.github/workflows/reported-feedback-1124.yml'
@@ -35,6 +39,7 @@ jobs:
           - check-salary-hold-mail-1124.cjs
           - check-staff-person-links-1124.cjs
           - check-six-starter-1124.cjs
+          - check-cafe-404-406-1124.cjs
     steps:
       - uses: actions/checkout@v4
         with:
