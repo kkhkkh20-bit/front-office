@@ -1,0 +1,50 @@
+# Foreign market and direct overseas recruitment — 2026-11-24 (Asia/Seoul)
+
+## Evidence and limits
+
+These are official KBO regulations and club announcements checked on 2026-11-24. Announced player compensation is not automatically the entire employment cost if a separate transfer fee is undisclosed.
+
+| Source | Disclosed terms | Use |
+| --- | --- | --- |
+| [KBO, 2022 ninth board meeting](https://www.koreabaseball.com/MediaNews/Notice/View.aspx?bdSe=8542) | Initial foreign employment cap USD 1m; salaries, signing bonuses, transfer fees, and actually paid incentive options count. Three-player cap USD 4m, with USD 100k per renewal-year increase. | Keep the existing initial/team-cap and renewal paths separate. |
+| [KBO, 2025 first board meeting](https://www.koreabaseball.com/MediaNews/Notice/View.aspx?bdSe=11353) | Asian quota starts in 2026. Asian/BFA or Australian nationality, current/prior Asian-league affiliation, initial employment cap USD 200k including signing/salary/options/transfer fees; maximum USD 20k/month; renewal salary may rise USD 100k annually. | Do not price Asian quota as ordinary USD 1m foreigners. US-only Asian nationals use ordinary foreign slots in this new recruitment path. |
+| [KT, Sam Hilliard announcement](https://www.ktwiz.co.kr/media/wizpress/197667), 2025-12-04, for 2026 | USD 1m = signing USD 300k + salary USD 700k. | MLB/AAA track record can command the initial ceiling. |
+| [KIA, 2026 foreign roster completion](https://tigers.co.kr/contents/press/1036179), 2025-12-24 | Harold Castro: USD 1m = signing 200k + salary 700k + options 100k. Adam Oller renewal: USD 1.2m. | Compare full initial package, not base salary alone; renewals may exceed USD 1m. |
+| [LG, Tristan Beck announcement](https://www.lgtwins.com/twins/feed/news/detail?page=&snSeq=1810), 2026-11-05 | Announced player contract USD 878k = signing 300k + salary 578k. | Current example below USD 1m player compensation. The official announcement does not disclose a transfer fee; do not assert the all-in employment cost was only USD 878k. |
+| [KBO, Lotte announcement](https://www.koreabaseball.com/MediaNews/News/BreakingNews/View.aspx?bdSe=58268), 2024-12-13, for 2025 | New Tucker Davidson USD 950k = guaranteed 850k + incentives 100k; Charlie Barnes renewal USD 1.5m. | A credible new entrant can fall in USD 850k–1m rather than every player requiring exactly USD 1m. |
+| [KBO, Hanwha announcement](https://www.koreabaseball.com/medianews/news/breakingnews/View.aspx?bdSe=58269), 2024-12-13, for 2025 | Cody Ponce USD 1m (200k signing + 800k salary); Estevan Florial maximum USD 850k (50k signing + 700k salary + 100k incentives). | Strong but uncertain candidates can sit below the ceiling. |
+| [Kiwoom, foreign player announcement](https://m.heroesbaseball.co.kr/story/heroesNews/view.do?num=21966), 2024-11 | Ruben Cardenas USD 600k, following an injured prior KBO stint. | A risk/return case, not a first-ever KBO entrant or evidence that all new arrivals should cost USD 600k. |
+| [Samsung, Jurado/Diaz renewals](https://www.samsunglions.com/intro/intro02.asp?act=view&idx=1017136), 2025-11-25 | Jurado USD 1.7m, Diaz USD 1.6m for 2026. Both exceed the initial cap under renewal rules. | Do not clamp renewed players or old signed saves to USD 1m. |
+
+Several official club pages are JS shells when opened directly; their official indexed announcement text supplied the disclosed terms. The KBO notices and Samsung article were opened in full. No press estimate of an undisclosed transfer fee is treated as an official amount.
+
+## Pricing decision
+
+The old ordinary ask was ability-based, then discounted another 20% for Latin American origin and 12% for any flaw, often producing cheap candidates despite the existing comment claiming ceiling-level pricing. The new non-world-build formula uses the existing public-record estimate (`fRecEst`), league/MLB career and injury/age/adaptation risk. Representative ordinary AAA value 55 is USD 950k before risks; stronger evidence reaches USD 1m; weaker leagues/risky candidates remain cheaper. Nationality alone is never discounted. Rival interest and three-week scouting rumours still raise competitive offers through `foRivals`, with the same cap and terms for all clubs.
+
+The package's guaranteed component includes any signing bonus. Existing negotiation keeps guarantee and performance incentives separate and conservatively checks the full offered incentive maximum before signing; season-end payment still follows the existing earned-option rules. Actual KBO uses paid options; this patch does not rewrite the existing game's conservative commitment accounting. All supported direct recruitments have **zero transfer fee** because they are FA or explicitly consented free releases. Paid buyouts are not implemented and protected guaranteed contracts remain unavailable, so no undisclosed transfer fee is silently removed or allowed outside the cap.
+
+Asian-quota pricing, renewal negotiations, reserve rights, slot/mix limits, team caps, midseason replacement/proration and injury-temporary rules retain their existing paths. Old signed contracts, options, renewal terms and active negotiations are never repriced. Unsigned ordinary market candidates without an active negotiation receive an idempotent RNG-free load migration. Initial generated worlds remain identical; initial candidate quotes are refreshed on save loading, and subsequent/new direct candidates use the new quote immediately.
+
+## Actual recruitment and identity
+
+The existing fictional overseas universe already stores persistent WPS/OVR rosters, contracts, birthdates, attributes and season lines. This feature exposes those actual saved people through the real club/player UI; it does not import live MLB names or generate a replacement player whenever a screen opens.
+
+- FA/expired contracts can be approached within the existing recruitment window. Active AAA minor contracts require explicit free-release consent. Consent is fixed by player, current contract and year and shared by human/AI; reopening a page or switching club cannot reroll it.
+- The release consent rates (72% for 27+, 45% younger), prospect thresholds and age preference are gameplay modelling choices, not claimed real MLB release percentages. Young high-potential and prime high-end MLB-bound players refuse. MLB contracts and active guaranteed NPB/CPBL/LMB contracts remain protected.
+- Inquiry counts/windows remain common to human and AI. AI selects consenting actual overseas players by public overseas records when it has a vacancy, then uses the existing market/contract logic.
+- Inquiry creates the same ID/name/birthdate/tools and copies actual past lines plus only the observed current-year portion. Source membership stays until a successful contract. A failed/expired approach returns to the same source person, not a second OVP identity; the same recruitment period cannot be farmed repeatedly.
+- Signing rechecks source club and contract, removes the source from active WPS/OVR, preserves the overseas archive and records, and refills the club through isolated RNG. Domestic history stays separate from the overseas stint. A KBO-player button is available on the archived overseas card. Human and AI recruits keep the same portrait choice when converted.
+- New decisions use `rngHash`/`withRng`; no extra main `R()` draws. Nothing runs during `WORLD_BUILD`. `G.nextId` is unchanged by inquiry.
+
+## Validation
+
+- Initial full `newGame(6)` state matches main `16c369cd`, normalizing only the wall-clock profiling value `amBootMs` to zero: SHA-256 `86c1847edf0ccbc786cbb9e9b81e4c3a2f3f1d2875c44e07115db3585d35189e`; main RNG calls 1,511,372; next draw 0.6247502127662301.
+- Seed 112424 existing overseas universe: 2,752 active people, 464 consenting eligible AAA recruits, including 213 at USD 850k–1m. This measures saved rosters, not a newly generated recruitment-only pool.
+- New market regression scenarios: 9/9 pass (the initial batch of eight plus the midseason money/replacement scenario). They cover actual roster availability/price bands, shared eligibility/rejection, identity/current observations, failed offers, successful contracts/archive transition, expired approaches, old saves, Asian-league qualification, quotas/deadline/cap/source-contract changes, AI inquiries and prorated guarantee/options with one replacement charge.
+- Existing `ONLY="11-09b"`: 4/4 pass, including deterministic load behavior, foreign-list/competition checks, deadline protection and overseas departures.
+- Existing `node tools/check-foreign-audit-810.cjs`: 58/58 pass, covering money/options, renewals, reserve rights, exits/returns, migrations and combined flows.
+- Existing `node tools/check-overseas-league-rosters-1123.cjs --engine-only`: 11/11 pass, including actual ten-season compact-roster lifecycle, record retention, history membership and original WPS/RNG baselines.
+- Static check: 9,397 declarations, no issues. Committed `index.html` rebuilt from the final source.
+- Real Chromium flow at 1366×900, 390×844 and 320×740: actual overseas club list → pitcher card → watch → inquiry → ordinary negotiation inputs → confirmation → successful USD 1m guarantee → KBO player/yearly-record view. Same ID, name, date of birth, tools, past records and stored portrait are checked. Source roster removal/archive membership, G/RNG-pure reads, no JS errors, no horizontal overflow and no PC page scroll pass.
+- Browser evidence is under `/dev/shm/front-foreign-market-evidence/ui/`: `{1366,390,320}-overseas-player.png`, `-negotiation.png`, `-signed-records.png`. These local review captures are intentionally not repository assets.
