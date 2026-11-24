@@ -23,8 +23,9 @@ try{
  check(!started.result&&!raw(started.session).game&&started.frame.pbp.length===0,'start does not precompute or expose a future outcome');
  check(started.roster.ok&&started.roster.controlled==='h'&&started.roster.sides.h.players.every(p=>p.originalId&&p.id!==p.originalId),'authorized roster supplies private command IDs and original pregame IDs');
  check(json(entries)===input,'start leaves both original deck snapshots immutable');
- const first=ulManagerCopy(started.frame);started.frame.score.h=999;started.frame.pbp.push(['UI-only']);started.roster.sides.h.players[0].name='UI-only';
- check(json(raw(started.session).frame)===json(first)&&ulManagerRoster(started.session).sides.h.players[0].name!=='UI-only','UI edits to returned frame/roster cannot mutate live session');
+ const first=ulManagerCopy(started.frame),rawBeforeUi=json(raw(started.session).frame);started.frame.score.h=999;started.frame.pbp.push(['UI-only']);started.roster.sides.h.players[0].name='UI-only';
+ // The full canonical frame now has both clubs' tactics; the public frame intentionally masks rival commands.
+ check(json(raw(started.session).frame)===rawBeforeUi&&json(ulManagerView(raw(started.session)).frame)===json(first)&&ulManagerRoster(started.session).sides.h.players[0].name!=='UI-only','UI edits to returned frame/roster cannot mutate live session');
  const expected=native(77,true),s=raw(started.session);check(s.draws<expected.draws,'paused start consumes only setup/past draws');
  let out=ulManagerAdvance(started.session,{to:'pa',cursor:started.cursor});
  check(out.ok&&(count(out.frame)===1||out.frame.kind==='half-end'),'one-PA advancement resolves a real batter PA or inning end');unchanged(careerBefore,'one-PA resume restores career state before returning');
@@ -50,7 +51,7 @@ try{
    const final=ulManagerAdvance(a.session,{to:'end'}),record=raw(a.session);check(final.ok&&final.done&&json(record.game)===baseline.game&&record.randomHash===baseline.hash&&record.draws===baseline.draws,'interleaved PA/half/delegation equals native engine '+seed);
  }
  const active=ulManagerStart(...entries,{seed:21,home:true}),activeRecord=raw(active.session),beforeBad=JSON.stringify(ulManagerSave(active.session)),badContext=context();
- for(const options of [{to:'bad'},{to:'pa',extra:1},{to:'pa',cursor:0},{to:'command'},{to:'pa',command:false},{to:'pa',command:0},{to:'pa',command:'pitch'},{to:'pa',command:{}},{to:'pa',command:{type:'pitch',id:String(active.frame.actions.pitch[0])}},{to:'pa',command:{type:'unknown',id:1}},{to:'command',command:{type:'pitch',id:active.frame.pitcher}},{to:'command',command:{type:'pitch',id:active.frame.actions.pitch[0],extra:1}}])check(!ulManagerAdvance(active.session,options).ok,'invalid/stale command rejected '+JSON.stringify(options));
+ for(const options of [{to:'bad'},{to:'pa',extra:1},{to:'pa',cursor:0},{to:'command'},{to:'pa',command:false},{to:'pa',command:0},{to:'pa',command:'pitch'},{to:'pa',command:{}},{to:'pa',command:{type:'pitch',id:String(active.frame.actions.pitch[0])}},{to:'pa',command:{type:'unknown',id:1}},{to:'pa',command:{type:'constructor'}},{to:'pa',command:{type:'toString'}},{to:'command',command:{type:'pitch',id:active.frame.pitcher}},{to:'command',command:{type:'pitch',id:active.frame.actions.pitch[0],extra:1}}])check(!ulManagerAdvance(active.session,options).ok,'invalid/stale command rejected '+JSON.stringify(options));
  check(JSON.stringify(ulManagerSave(active.session))===beforeBad,'rejected commands change no log/cursor/frame/digest/RNG');unchanged(badContext,'rejected commands change no career context');
  const id=active.frame.actions.pitch[0],drawsBefore=activeRecord.draws,paBefore=count(active.frame),changed=ulManagerAdvance(active.session,{to:'command',command:{type:'pitch',id},cursor:active.cursor});
  check(changed.ok&&changed.frame.pitcher===id&&count(changed.frame)===paBefore&&activeRecord.draws===drawsBefore,'command-only legal pitch replacement resolves no PA and consumes no RNG');

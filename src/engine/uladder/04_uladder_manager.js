@@ -54,8 +54,22 @@ function ulManagerRoster(session){
   const side=C=>({name:C.e.name,club:ulManagerCopy(C.e.club||{}),players:C.e.P.map(p=>({...ulManagerCopy(p),id:p.id+C.off,originalId:p.id,team:C.tid}))});
   return {ok:true,controlled:s.controlled,sides:{h:side(s.options.home?s.CA:s.CB),a:side(s.options.home?s.CB:s.CA)}};
 }
+function ulManagerCommandShape(c){
+  const types={pitch:['type','id'],ph:['type','id'],pr:['type','id','out'],defense:['type','id','out'],hit:['type'],bunt:['type'],steal:['type','id'],ibb:['type']};
+  const keys=c&&Object.prototype.hasOwnProperty.call(types,c.type)?types[c.type]:null;return !!keys&&ulManagerKeys(c,keys)&&Object.keys(c).length===keys.length&&keys.every(k=>k==='type'||Number.isSafeInteger(c[k]));
+}
+function ulManagerCommandAllowed(s,c){
+  if(!ulManagerCommandShape(c)||s.done||s.frame.kind!=='decision')return false;
+  const f=s.frame,a=f.actions||{},attack=f.batting===s.controlled,defense=f.defending===s.controlled;
+  if(c.type==='pitch'||c.type==='ph'||c.type==='steal')return (c.type==='pitch'?defense:attack)&&Array.isArray(a[c.type])&&a[c.type].includes(c.id);
+  if(c.type==='pr'||c.type==='defense')return (c.type==='defense'?defense:attack)&&Array.isArray(a[c.type])&&a[c.type].some(x=>x.out===c.out&&x.ids.includes(c.id));
+  return (c.type==='ibb'?defense:attack)&&a[c.type]===true;
+}
+function ulManagerCommandIds(c,delta){const q={type:c.type};for(const k of ['id','out'])if(c[k]!==undefined)q[k]=c[k]+delta;return q;}
 function ulManagerView(s,session){
-  const frame=ulManagerCopy(s.frame);if(frame&&frame.defending!==s.controlled)frame.actions={pitch:[]};
+  const frame=ulManagerCopy(s.frame);
+  if(frame){const a=frame.actions||{},attack=frame.kind==='decision'&&frame.batting===s.controlled,defense=frame.kind==='decision'&&frame.defending===s.controlled;
+    frame.actions={pitch:defense?a.pitch||[]:[],ph:attack?a.ph||[]:[],pr:attack?a.pr||[]:[],defense:defense?a.defense||[]:[],hit:attack&&a.hit===true,bunt:attack&&a.bunt===true,steal:attack?a.steal||[]:[],ibb:defense&&a.ibb===true};}
   return {ok:true,...(session?{session,roster:ulManagerRoster(session)}:{}),cursor:s.cursor,frame,done:s.done,...(s.done?{result:ulManagerCopy(s.result)}:{})};
 }
 function ulManagerNext(s,command){
@@ -94,8 +108,7 @@ function ulManagerAdvance(session,o){
     (o.cursor!==undefined&&(!Number.isSafeInteger(o.cursor)||o.cursor!==s.cursor)))return ulManagerError('stale','진행 방식 또는 현재 경기 지점을 확인해 주세요.');
   if(s.failed)return ulManagerError('failed','마지막 저장 지점을 다시 불러와 주세요.');
   const command=o.command==null?null:o.command;
-  if(command!==null&&(!ulManagerKeys(command,['type','id'])||command.type!=='pitch'||!Number.isSafeInteger(command.id)||
-    s.done||s.frame.kind!=='decision'||s.frame.defending!==s.controlled||!s.frame.actions?.pitch?.includes(command.id)))return ulManagerError('command','지금 선택할 수 없는 투수 교체입니다.');
+  if(command!==null&&!ulManagerCommandAllowed(s,command))return ulManagerError('command','지금 선택할 수 없는 작전입니다.');
   if(o.to==='command'&&!command)return ulManagerError('command','먼저 적용할 작전을 골라 주세요.');
   if(s.done)return ulManagerView(s);
   const start=(s.frame.pbp||[]).filter(p=>typeof p[1]==='number').length;
@@ -108,7 +121,7 @@ function ulManagerAdvance(session,o){
         next=ulManagerNext(s,null);
       }
     });
-    s.log.push({to:o.to,...(command?{command:{type:'pitch',id:command.id-s.mine.off}}:{})});
+    s.log.push({to:o.to,...(command?{command:ulManagerCommandIds(command,-s.mine.off)}:{})});
     ulManagerCheckpoint(s);return ulManagerView(s);
   }catch(e){s.failed=true;return ulManagerError('failed','친선 진행이 멈췄습니다. 마지막 저장 지점을 다시 불러와 주세요.');}
 }
@@ -124,12 +137,12 @@ function ulManagerRestore(spec){
       !Number.isSafeInteger(spec.cursor)||spec.cursor<1||spec.cursor>65536||typeof spec.done!=='boolean'||!Number.isSafeInteger(spec.draws)||spec.draws<0||!Number.isSafeInteger(spec.rngHash)||
       !spec.options||!Number.isInteger(spec.options.seed)||typeof spec.options.home!=='boolean'||
       spec.entries.some((e,i)=>ulManagerEntry(e).h!==spec.inputHash[i]||e.h!==spec.inputHash[i]))return ulManagerError('incompatible','친선 저장 형식·덱 또는 엔진 버전이 맞지 않습니다.');
-    for(const item of spec.log)if(!ulManagerKeys(item,['to','command'])||!['pa','half','end','command'].includes(item.to)||item.command!==undefined&&(!ulManagerKeys(item.command,['type','id'])||item.command.type!=='pitch'||!Number.isSafeInteger(item.command.id)))return ulManagerError('invalid','친선 작전 기록을 확인해 주세요.');
+    for(const item of spec.log)if(!ulManagerKeys(item,['to','command'])||!['pa','half','end','command'].includes(item.to)||item.command!==undefined&&!ulManagerCommandShape(item.command))return ulManagerError('invalid','친선 작전 기록을 확인해 주세요.');
   }catch(e){return ulManagerError('invalid','친선 저장 내용을 읽지 못했습니다.');}
   const started=ulManagerStart(spec.entries[0],spec.entries[1],spec.options);if(!started.ok)return started;
   const session=started.session,s=UL_MANAGER_SESSIONS.get(session),reject=()=>{UL_MANAGER_SESSIONS.delete(session);return ulManagerError('mismatch','당시 경기 지점을 재현하지 못했습니다. 원본 저장은 유지됩니다.');};
   if(s.worldHash!==spec.world)return reject();
-  for(const item of spec.log){const out=ulManagerAdvance(session,{to:item.to,...(item.command?{command:{type:'pitch',id:item.command.id+s.mine.off}}:{})});if(!out.ok)return reject();}
+  for(const item of spec.log){const out=ulManagerAdvance(session,{to:item.to,...(item.command?{command:ulManagerCommandIds(item.command,s.mine.off)}:{})});if(!out.ok)return reject();}
   const c=s.checkpoint;if(c.cursor!==spec.cursor||c.done!==spec.done||c.digest!==spec.digest||c.draws!==spec.draws||c.rngHash!==spec.rngHash||c.logs!==spec.log.length)return reject();
   return ulManagerView(s,session);
 }
