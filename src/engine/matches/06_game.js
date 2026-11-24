@@ -177,10 +177,19 @@ function* simGameSteps0(day,hid,aid,ps,options){ const CALON=!(WORLD_BUILD>0); l
     if(svs(L,nr)&&(!svs(e0,r0)||drop>=2))return 'sv';
     if(drop>=2&&L>=0&&L<=4)return 'run';
     return null; }
-  function bringIn(fs,inn,lead,half,nr,fire){
+  function pitchRoster(fs){
     const registered=fs.farm?[]:actOf(fs.tid).filter(p=>p.isP),roster=fs.farm?(fs.pitchPool||new Set([fs.sp,...fs.pen,...(fs.spAll||[])].filter(Boolean).map(p=>p.id))):new Set(registered.map(p=>p.id));
     const eligible=p=>p&&p.isP&&!mcfPitchRest(p,day)&&roster.has(p.id)&&p!==fs.cur&&!fs.used.has(p.id)&&p.lastApp!==day&&healthy(p)&&!(p.susp>day)&&!(p.boy>day)&&(fs.farm||psOk(p));
-    { const ace=psAceRelief(fs,inn,lead,day,psx); if(ace&&eligible(ace)&&(!armDirOn(fs.tid)||relAvail(ace,day,ps))){ fs.exit[fs.cur.id]=lead; fs.cur=ace; fs.curIsSP=false; fs.used.add(ace.id); (fs.multi=fs.multi||{})[ace.id]=1; fs.box.set(ace.id,pz()); fs.entry[ace.id]=lead; (fs.entryR=fs.entryR||{})[ace.id]=nr||0; fs.pitchers.push(ace.id); if(ev.length<400)ev.push({h:half,t:`총력전: 선발 ${ace.name} 불펜 등판`}); if(pbp.length<1000)pbp.push([half,'PC',ace.id]); return; } }
+    return {registered,eligible};
+  }
+  function pitcherEntry(fs,nxt,lead,nr,afterUsed){
+    fs.exit[fs.cur.id]=lead;fs.cur=nxt;fs.curIsSP=false;fs.used.add(nxt.id);if(afterUsed)afterUsed();
+    fs.box.set(nxt.id,pz());fs.entry[nxt.id]=lead;(fs.entryR=fs.entryR||{})[nxt.id]=nr||0;fs.pitchers.push(nxt.id);
+  }
+  function pitchChoices(fs){const {registered,eligible}=pitchRoster(fs);return [...new Map([...fs.pen,...(fs.spAll||[]),...registered].filter(Boolean).map(p=>[p.id,p])).values()].filter(p=>eligible(p)&&relAvail(p,day,ps)).map(p=>p.id);}
+  function bringIn(fs,inn,lead,half,nr,fire){
+    const {registered,eligible}=pitchRoster(fs);
+    { const ace=psAceRelief(fs,inn,lead,day,psx); if(ace&&eligible(ace)&&(!armDirOn(fs.tid)||relAvail(ace,day,ps))){ pitcherEntry(fs,ace,lead,nr,()=>{(fs.multi=fs.multi||{})[ace.id]=1;}); if(ev.length<400)ev.push({h:half,t:`총력전: 선발 ${ace.name} 불펜 등판`}); if(pbp.length<1000)pbp.push([half,'PC',ace.id]); return; } }
     let av=fs.pen.filter(p=>eligible(p)&&relAvail(p,day,ps));
     if(fire&&!av.length)return false; /* 불 끄기는 쉬어 있는 불펜이 있을 때만(비상 계속 투구·선발 대체로 넓히지 않는다) */
     if(!av.length&&armDirOn(fs.tid))av=[...new Map([...fs.pen,...(fs.spAll||[]),...registered].map(p=>[p.id,p])).values()].filter(p=>eligible(p)&&armReliefRest(p,day)); /* The reserve search retains hard rest rules; fully rested reserves may replace a starter at his cap. */
@@ -201,7 +210,7 @@ function* simGameSteps0(day,hid,aid,ps,options){ const CALON=!(WORLD_BUILD>0); l
     if(!nxt&&lead<0&&lead>=-3&&!psClose){ const M=av.find(p=>bproleOf(fs.tid,p)==='mr'); if(M)nxt=M; } /* 추격조: 따라가는 경기(가을야구 접전은 제외) */
     if(!nxt&&(lead<-3||lead>4)) nxt=[...av].reverse().find(p=>p!==closer);
     if(!nxt) nxt=av.find(p=>mid.includes(p))||av.find(p=>p!==closer)||av[0];
-    fs.exit[fs.cur.id]=lead; fs.cur=nxt; fs.curIsSP=false; fs.used.add(nxt.id); { const pu=mgrPush(fs.tid); if(nxt!==closer&&inn<=7&&R()<clamp((pu-52)/45,0,.6)*(Math.abs(lead)<=3?1:.5))(fs.multi=fs.multi||{})[nxt.id]=1; } /* 멀티이닝 */ fs.box.set(nxt.id,pz()); fs.entry[nxt.id]=lead; (fs.entryR=fs.entryR||{})[nxt.id]=nr||0; fs.pitchers.push(nxt.id);
+    pitcherEntry(fs,nxt,lead,nr,()=>{ const pu=mgrPush(fs.tid); if(nxt!==closer&&inn<=7&&R()<clamp((pu-52)/45,0,.6)*(Math.abs(lead)<=3?1:.5))(fs.multi=fs.multi||{})[nxt.id]=1; }); /* 멀티이닝 */
     if(ev.length<400)ev.push({h:half,t:`투수 교체: ${nxt.name}`}); if(pbp.length<1000)pbp.push([half,'PC',nxt.id]);
   }
   const stepFrame=(kind,bk,inn,outs,base)=>JSON.parse(JSON.stringify({
@@ -209,7 +218,7 @@ function* simGameSteps0(day,hid,aid,ps,options){ const CALON=!(WORLD_BUILD>0); l
     bases:base.map(p=>p?p.id:0),score:{h:score.h,a:score.a},line,
     batter:S[bk].order[S[bk].idx%S[bk].order.length].id,pitcher:S[opp(bk)].cur.id,
     lineup:{h:S.h.order.map(p=>({id:p.id,pos:S.h.posOf[p.id]})),a:S.a.order.map(p=>({id:p.id,pos:S.a.posOf[p.id]}))},
-    pitchers:{h:S.h.pitchers.slice(),a:S.a.pitchers.slice()},pbp,ev
+    pitchers:{h:S.h.pitchers.slice(),a:S.a.pitchers.slice()},defending:opp(bk),actions:kind==='decision'?{pitch:pitchChoices(S[opp(bk)])}:{pitch:[]},pbp,ev
   }));
   function* half(bk,inn){
     const bs=S[bk], fs=S[opp(bk)], isBot=bk==='h', half=(inn-1)*2+(isBot?1:0);
@@ -234,7 +243,16 @@ function* simGameSteps0(day,hid,aid,ps,options){ const CALON=!(WORLD_BUILD>0); l
     let ofeP=null; /* 외야 안타 처리 실책(타자 2루까지): 그 타석 기록이 끝난 뒤 따로 붙인다 */
     while(outs<3){
       if(CALON&&ofeP){ const q=ofeP; ofeP=null; if(base[0]&&base[0].id===q.id&&!base[1])calAdv('OFE',[[0,1]],q.pos); }
-      if(options?.stepFrames)yield stepFrame('decision',bk,inn,outs,base);
+      if(options?.stepFrames){
+        let command=yield stepFrame('decision',bk,inn,outs,base);
+        while(command){
+          const id=command.id,legal=command.type==='pitch'&&Number.isSafeInteger(id)&&pitchChoices(fs).includes(id)&&(!options.controlledSide||options.controlledSide===opp(bk));
+          if(!legal){command=yield {...stepFrame('decision',bk,inn,outs,base),error:'지금 선택할 수 없는 교체입니다.'};continue;}
+          const nxt=G.players[id];pitcherEntry(fs,nxt,-lead(),base.filter(Boolean).length,null);
+          if(ev.length<400)ev.push({h:half,t:`감독 지시 · 투수 교체: ${nxt.name}`});if(pbp.length<1000)pbp.push([half,'PC',nxt.id]);
+          command=yield stepFrame('decision',bk,inn,outs,base);
+        }
+      }
       if(CALON&&base[0]&&!base[1]){ const u=cR('pk'), pk=calSk(fs,'P'), pO=CAL.pko/pk, pE=CAL.pkoE*pk; /* 견제: 1루 주자만 있을 때(2루가 비었을 때). 견제를 잘하는 투수는 견제사가 늘고 악송구가 준다 */
         if(u<pO){ const r=base[0]; base[0]=null; outs++; fs.box.get(fs.cur.id).outs++; fdThrow(fs,'P','1B'); fdAt(fs,'P','pko'); earnedPlay({o:'CS',runner:runnerRefs.get(r.id),from:1,to:2}); if(pbp.length<1000)pbp.push([half,'CS',r.id,outs,base.map(x=>x?x.id:0),'PK']); if(ev.length<400)ev.push({h:half,t:`견제사: ${r.name}`}); continue; }
         else if(u<pO+pE)calAdv('PKE',[[0,1]],'P'); }
