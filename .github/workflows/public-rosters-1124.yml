@@ -19,6 +19,11 @@ on:
       - 'src/modules.json'
       - 'tools/check-public-rosters-1124.cjs'
       - 'tools/check-feedback-military-96125.cjs'
+      - 'tools/check-calendar-plans-1119.cjs'
+      - 'tools/check-workspace-space.cjs'
+      - 'tools/check-ui-cafe-1119.cjs'
+      - 'tools/check-touch.cjs'
+      - 'tests/tools/check-club-profile-ui.cjs'
       - '.github/workflows/public-rosters-1124.yml'
 permissions:
   contents: read
@@ -28,7 +33,7 @@ concurrency:
 jobs:
   native-flows:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -41,6 +46,14 @@ jobs:
       - run: bash build.sh
       - name: 병역 자격·입대 일정·포지션 훈련 회귀
         run: node tools/check-feedback-military-96125.cjs
+      - name: 작은 화면의 목록 공간·캘린더 실제 조작
+        run: |
+          export CHROMIUM_EXECUTABLE_PATH="$(node -p "require('./tools/node_modules/playwright').chromium.executablePath()")"
+          node tools/check-calendar-plans-1119.cjs
+          node tools/check-workspace-space.cjs
+          CLUB_PROFILE_HTML="$PWD/index.html" node tests/tools/check-club-profile-ui.cjs
+          node tools/check-ui-cafe-1119.cjs
+          TOUCH_DEVICES=small node tools/check-touch.cjs
       - name: 공개 명단·선수 연결·엔트리·병역 조작·트레이드 작업안 보존
         env:
           PUBLIC_ROSTER_OUT: artifacts/public-rosters-1124

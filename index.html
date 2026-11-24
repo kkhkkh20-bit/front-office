@@ -7501,6 +7501,15 @@ html:has(.inbox-workspace),body:has(.inbox-workspace){height:100%;overflow:hidde
 .public-roster-depth .gl-r{width:100%;text-align:left}.public-roster-depth .gl-m{min-width:0}
 .roster-special{display:flex;flex-direction:column;min-width:0;min-height:0;gap:8px}
 .roster-special-body{min-height:0;overflow:auto;flex:1}.roster-special-body>.card{margin:0 0 12px}
+/* Short phones keep every filter reachable in one horizontal strip. */
+@media(max-width:699px) and (max-height:599px){
+ #app .roster-list .roster-fbar{flex:none;width:100%;min-width:0;max-width:100%;overflow-x:auto;padding-block:0!important}
+ #app .roster-list .roster-fbar>.fbar-inl{display:flex!important;flex-wrap:nowrap!important;align-items:center;gap:6px;width:max-content;max-width:none}
+ #app .roster-list .roster-fbar .fbar-ig{flex:none!important;width:auto!important;min-width:0;margin:0}
+ #app .roster-list .roster-fbar .roster-filter-body{flex:none;margin:0}
+ #app .roster-list .roster-fbar .rcp-bar{margin:0;flex-wrap:nowrap}
+ #app .roster-list .roster-fbar select{width:auto;max-width:160px}
+}
 @media(max-width:1099px){.public-roster-depth{grid-template-columns:minmax(0,1fr)}.public-roster-depth .gl1{max-height:none}.club-profile-body.roster-body{overflow:auto}.public-domestic-roster>.roster-list>.tw{max-height:60vh}.public-roster-heading{gap:6px}.public-roster-heading .seg button{padding:7px 10px}.roster-special-body{overflow:visible}.roster-special{overflow:auto}}
 
 /* Keep decisions on screen; column paging would hide the apply/cancel controls. */
@@ -7539,6 +7548,10 @@ html:has(.inbox-workspace),body:has(.inbox-workspace){height:100%;overflow:hidde
 .trade-task-tools>.btn{flex:none;margin-left:auto}
 .trade-draft-heading{flex-wrap:wrap;justify-content:flex-start;margin:6px 0 8px;gap:6px 12px}
 .trade-draft-heading>.btn{margin-left:auto}
+.trade-task-tools>.trade-extra{position:relative;flex:none;margin:0}
+.trade-task-tools>.trade-extra>summary{min-height:var(--content-control-height);padding:0 8px;white-space:nowrap}
+.trade-extra-menu{position:absolute;right:0;top:100%;z-index:20;display:grid;gap:4px;min-width:150px;padding:6px;background:var(--panel2);border:1px solid var(--line);border-radius:4px;box-shadow:0 5px 18px #0008}
+.trade-extra-menu>.btn{margin:0!important;text-align:left}
 .trade-rec-form{flex-wrap:wrap;gap:8px;align-items:flex-end;margin:8px 0}
 .trade-rec-form>label{display:grid;gap:4px;min-width:0;font-size:12px;color:var(--muted)}
 .trade-rec-form select{width:100%;min-width:0;max-width:100%;min-height:32px;padding:4px 8px;border:1px solid var(--line2);border-radius:4px;background:var(--panel2);color:var(--ink);font:inherit}
@@ -7559,6 +7572,14 @@ html:has(.inbox-workspace),body:has(.inbox-workspace){height:100%;overflow:hidde
  .trade-sell-actions{grid-column:2;grid-row:1/3;display:grid;gap:4px}
  .trade-sell-actions>.btn{padding:5px 7px!important;font-size:12px!important;white-space:nowrap!important}
  .trade-workspace .trade-sell-row .pmini{max-width:100%;overflow:hidden}
+}
+@media(max-width:699px) and (max-height:499px){
+ .trade-task-tools{flex-wrap:nowrap;align-items:center;margin:2px 0 4px}
+ .trade-task-tools>.small{display:none}
+ .trade-mode-select{display:flex;flex:1;align-items:center;gap:6px;white-space:nowrap}
+ .trade-mode-select select{width:190px;flex:0 1 190px}
+ .trade-task-tools>.btn{white-space:nowrap;max-width:none}
+ #app .trade-workspace .ws-panel{padding:4px 8px!important}
 }
 /* 개인 생활·인맥: 요약 타일, 활동 카드(비용·상태·효과 칩), 선수·단장 고르기 칩 */
 .pl-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0 0 8px}
@@ -43330,9 +43351,9 @@ function tcReport(){ const my=(G.trades||[]).filter(t=>t.gi).slice().reverse(); 
   return `  <section class="card"><div class="row between"><h2 class="sec">우리 트레이드 성적표</h2><span class="small muted">평점은 거래 당시 언론 평가, WAR은 이후 실제 성적 차이</span></div>${my.some(t=>!t.snap?.byTeam)?'<p class="small muted">옛 거래 일부는 거래 전 기여가 섞여 있을 수 있습니다. '+hiI('옛 거래는 기준 기록이 없어 거래 전 기여가 포함될 수 있습니다. 새 거래는 거래 이후의 구단별 기여만 집계합니다.')+'</p>':''}${my.length?my.map(row).join(''):'<p class="small muted">아직 트레이드 기록이 없습니다.</p>'}</section>
   <section class="card"><h2 class="sec">리그 트레이드</h2>${lg?`<div class="feed">${lg}</div>`:'<p class="small muted">아직 없습니다.</p>'}</section>`; }
 function tradeCenter(){faCelebrate();const s=curSub('trade'),BODY={block:()=>blockCenter('off'),market:tcMarket,sell:tcSell,fa:faCenter,find:()=>tcFind('buy'),table:tradeView,offers:()=>blockCenter('off'),gms:tcGms,report:tcReport};
- const extra=s==='table'?`<div class="trade-back trade-draft-heading"><b>협상 작업안</b><span class="small muted">선수·현금·지명권을 고른 뒤 제안하세요.</span><button class="btn small" data-a="go" data-v="trade:sell">우리 선수 고르기</button></div>`:s==='gms'||s==='report'?`<div class="trade-back"><button class="btn small" data-a="go" data-v="trade:${s==='gms'?'table':'block'}">‹ ${s==='gms'?'협상 작업안으로':'받은 제안으로'}</button><b>${s==='gms'?'상대 단장':'거래 기록'}</b></div>`:s==='block'||s==='offers'?`<div class="trade-back trade-task-tools"><span class="small muted">상대 구단이 보낸 조건을 확인하고 답하세요.</span><button class="btn small" data-a="itab" data-v="blkv:mine">우리 매물 관리</button></div>`:'';
- const tools=s==='block'?`<details class="trade-extra"><summary>거래 기록·시장 소식</summary><button class="btn small" data-a="go" data-v="trade:report">거래 기록</button><button class="btn small" data-a="tradeNews">시장 소식</button></details>`:'';
- return `<div class="trade-workspace" data-route="${s}">${subTabs('trade')}${extra}${s==='table'?deadlineBanner():''}${(BODY[s]||tcMarket)()}${tools}</div>`;
+ const tools=s==='block'?`<details class="trade-extra"><summary>거래 기록·시장 소식</summary><div class="trade-extra-menu"><button class="btn small" data-a="go" data-v="trade:report">거래 기록</button><button class="btn small" data-a="tradeNews">시장 소식</button></div></details>`:'';
+ const extra=s==='table'?`<div class="trade-back trade-draft-heading"><b>협상 작업안</b><span class="small muted">선수·현금·지명권을 고른 뒤 제안하세요.</span><button class="btn small" data-a="go" data-v="trade:sell">우리 선수 고르기</button></div>`:s==='gms'||s==='report'?`<div class="trade-back"><button class="btn small" data-a="go" data-v="trade:${s==='gms'?'table':'block'}">‹ ${s==='gms'?'협상 작업안으로':'받은 제안으로'}</button><b>${s==='gms'?'상대 단장':'거래 기록'}</b></div>`:s==='block'||s==='offers'?`<div class="trade-back trade-task-tools"><span class="small muted">상대 구단이 보낸 조건을 확인하고 답하세요.</span><button class="btn small" data-a="itab" data-v="blkv:mine">우리 매물 관리</button>${tools}</div>`:'';
+ return `<div class="trade-workspace" data-route="${s}">${subTabs('trade')}${extra}${s==='table'?deadlineBanner():''}${(BODY[s]||tcMarket)()}</div>`;
 }
 function stampView(){ const s=UI.stamp; return `<div class="stamp-w" data-a="stampOff"><div class="stamp"><b>${esc(s.title||'거래 성사')}</b><span>${esc(s.msg)}</span>${s.extra?`<div class="sg st-extra">종합 ${s.extra}</div>`:''}${s.grade?`<div class="sg">언론 평점 <i class="grade g${s.grade}">${s.grade}</i></div>`:''}${s.fans&&s.fans.length?fanLinesHtml(s.fans,'팬 게시판 반응'):''}<em>눌러서 닫기</em></div></div>`; }
 function unempView(){ const J=(G.jobs||[]).filter(j=>!j.done); const U=G.unemp; const days=G.day-(U.since??G.day); const mo=Math.floor(days/30);
@@ -48251,9 +48272,9 @@ const RCOL_P=[['g','경기'],['gs','선발'],['ip','이닝'],['era','ERA'],['whi
 function rSeaY(season=UI.rsea){ return season==='prev'?statY()-1:statY(); }
 function carLine(p,lvl){ const hs=(p.hist||[]).filter(h=>h.lvl===lvl&&!h.y2); if(!hs.length)return null; const t=Object.assign({},hs[0]); for(const h of hs.slice(1))addTo(t,h); t.y=hs[hs.length-1].y; t.car=true; return t; }
 function rline(p,season=UI.rsea){ { const R=rseaRecent(season); if(R)return statY()===G.year?glLine(p,R[1]):null; } if(season==='car')return carLine(p,'1군')||carLine(p,'퓨처스'); const y=rSeaY(season); return seasonTotal(p,y,'1군')||seasonTotal(p,y,'퓨처스'); }
-function rstat(p,k,season=UI.rsea){ const h=rline(p,season); if(!h)return null;
+function rstat(p,k,season=UI.rsea,readOnly=false){ const h=rline(p,season); if(!h)return null;
   if(h.recent&&['war','wrc','rbi','sb','gs','w','l','sv','hld','r','cs'].includes(k))return null; /* 경기별 기록에 없는 값 */
-  if(k==='war')return wOf(h,p);
+  if(k==='war')return wOf(h,readOnly?{...p,pw:{...(p.pw||{})}}:p);
   if(p.isP){ const r=pRate(h); return {g:h.g||0,gs:h.gs||0,ip:h.outs,era:h.outs?r.era:null,whip:h.outs?r.whip:null,w:h.w||0,l:h.l||0,sv:h.sv||0,hld:h.hld||0,so:h.so,bb:h.bb,k9:h.outs?r.k9:null,bb9:h.outs?r.bb9:null,h:h.h||0,hra:h.hr||0,fip:h.outs?(13*(h.hr||0)+3*((h.bb||0)+(h.hbp||0))-2*h.so)/(h.outs/3)+3.2:null}[k]; }
   if(k==='wrc')return h.pa?wrcPlus(h,h.y):null; const r=bRate(h); return {g:h.g||0,pa:h.pa,avg:h.pa?r.avg:null,obp:h.pa?r.obp:null,slg:h.pa?r.slg:null,ops:h.pa?r.ops:null,hr:h.hr,rbi:h.rbi,sb:h.sb,bb:h.bb,so:h.so,bbk:h.so?h.bb/h.so:(h.bb?9:null),h:h.h||0,d:h.d||0,r:h.r||0,cs:h.cs||0}[k]; }
 function rfmt(k,v,p){ if(v==null)return '-';
@@ -48298,14 +48319,14 @@ function rosterTable(groups,pit,tail,context){
       case 'mor':case 'cond':case 'fat':return `<td>${mine?playerStateIcon(p,k):'-'}</td>`; case 'arm':{ if(pub)return '<td>-</td>'; const r=armRatio(p), cd=consecDays(p,G.day+1); return `<td class="num ${r>=1.3?'bad':r>=1.1?'warn':''}" title="${esc(loadText(p))}">${Math.round(r*100)}%${cd>=2?` <i class="f">${cd}연투</i>`:''}</td>`; }
       case 'velo':return `<td class="num">${p.isP?veloOf(p):'-'}</td>`; case 'conf':return `<td class="small">${esc(rp.conf||'-')}</td>`;
       case 'inj':return `<td class="small">${p.injOut>0?`${p.injOut}일 · ${dmd(G.day+p.injOut)} 복귀`:'-'}</td>`; case 'ct':return `<td class="small">${esc(tContract(p))}</td>`; case 'org':return `<td class="small"><span class="org">${esc(originOf(p))}</span></td>`;
-      default:if(k.startsWith('t_')){ const v=rTool(rp,k.slice(2)); return `<td>${v==null?'-':rchipG(v,rp.exact)}</td>`; } return `<td>${rfmt(k,rstat(p,k,season),p)}${fut&&k===(pit?'era':'ops')?' <i class="f">F</i>':''}</td>`; } };
+      default:if(k.startsWith('t_')){ const v=rTool(rp,k.slice(2)); return `<td>${v==null?'-':rchipG(v,rp.exact)}</td>`; } return `<td>${rfmt(k,rstat(p,k,season,pub),p)}${fut&&k===(pit?'era':'ops')?' <i class="f">F</i>':''}</td>`; } };
     return `<tr class="click${fut?' fut':''}" data-rowtap tabindex="0" role="button" data-a="player" data-v="${p.id}"><td class="rta-l rtc-name"><span class="pn">${pub?clubProfileAvatar(p):avImg(p)}<span>${p.team!=null&&(pub?noAt(p,p.team)!=null:true)?`<i class="jn">${pub?noAt(p,p.team):jno(p)}</i>`:''}${esc(p.name)} ${tags}<small class="rname-pos">${esc(pos||posLabel(p))}</small></span></span></td>${keys.map(td).join('')}</tr>`; };
   const n=keys.length+1; const tr2=tail?`<tr class="r2tr"><td colspan="${n}">${tail}</td></tr>`:'';
   const cfg=pub?(ctx.controls||''):`<div class="row between rcp-bar">${UI._own?rviewBar(pit):'<span></span>'}<button class="tc-i${UI.rcolOpen?' on':''}" data-a="rcolCfg">열 설정</button></div>${UI.rcolOpen?rcolPanel(pit):''}`;
   if(!sk){ return cfg+`<div class="tw"><table class="sqt rt"><thead>${head}</thead><tbody>${groups.filter(g=>g[1].length).map(([g,arr,posf])=>`<tr class="grp"><td colspan="${n}">${g} · ${arr.length}명</td></tr>`+arr.map(p=>row(p,posf?posf(p):null)).join('')).join('')}${tr2}</tbody></table></div>`; }
   const allR=[]; for(const [g,arr,posf] of groups)for(const p of arr)allR.push({p,g,pos:posf?posf(p):null});
   const rpC=new Map(); const rpv=p=>{ if(!rpC.has(p.id))rpC.set(p.id,scoutReport(p)); return rpC.get(p.id); };
-  const val=x=>{ const p=x.p; switch(sk.k){ case 'name':return p.name; case 'pos':return x.pos||posLabel(p); case 'age':return p.age; case 'cur':return rpv(p).cur; case 'fut':return rpv(p).ofp??0; case 'mor':return p.mor??60; case 'cond':return p.team===G.user?condOf(p):null; case 'fat':return p.fat||0; case 'arm':return armRatio(p); case 'sal':return p.sal; case 'inj':return p.injOut||0; case 'velo':return p.isP?veloOf(p):null; case 'conf':return -(rpv(p).sd||99); default:{ if(sk.k.startsWith('t_'))return rTool(rpv(p),sk.k.slice(2)); const v=rstat(p,sk.k,season); return v==null?null:v; } } };
+  const val=x=>{ const p=x.p; switch(sk.k){ case 'name':return p.name; case 'pos':return x.pos||posLabel(p); case 'age':return p.age; case 'cur':return rpv(p).cur; case 'fut':return rpv(p).ofp??0; case 'mor':return p.mor??60; case 'cond':return p.team===G.user?condOf(p):null; case 'fat':return p.fat||0; case 'arm':return armRatio(p); case 'sal':return p.sal; case 'inj':return p.injOut||0; case 'velo':return p.isP?veloOf(p):null; case 'conf':return -(rpv(p).sd||99); default:{ if(sk.k.startsWith('t_'))return rTool(rpv(p),sk.k.slice(2)); const v=rstat(p,sk.k,season,pub); return v==null?null:v; } } };
   const asc=['era','whip','l','bb9','fip','hra'].includes(sk.k)&&pit;
   allR.sort((a,b)=>{ const va=val(a),vb=val(b); if(va==null&&vb==null)return 0; if(va==null)return 1; if(vb==null)return -1; const c=typeof va==='string'?va.localeCompare(vb):va-vb; let s=sk.dir<0?-c:c; if(asc)s=-s; return s; });
   return cfg+`<div class="row between"><span class="small muted">${allR.length}명 · ${sk.k==='name'?'선수':lab(sk.k)} 기준 정렬</span><button class="tc-i" data-a="${pub?'publicRosterSort':'rsort'}" data-v="">기본 배치로</button></div>
