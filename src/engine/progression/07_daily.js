@@ -84,6 +84,7 @@ const GAME_VER='0.9'; const DEMO={on:false,seasons:1}; /* 무료 정식 공개: 
 function demoOver(){ return DEMO.on&&G.year>=(G.startY||2026)+DEMO.seasons-1&&!G.unemp; }
 function processDay(){ if(faDecisionBlock())return; syncMinSal(); try{ leaveSweep(); }catch(e){} if(G.day%7===0&&G.agV===2)try{ agCapFix(); }catch(e){ console.error(e); } /* 에이전트 정원(15명·구단당 3명): 트레이드·FA 이적 뒤 넘친 고객을 한 주에 한 번 정리(난수 안 씀) */
   if(G.demoEnd)return;
+  if(!WORLD_BUILD)clubPotObserveAll();
   try{ plogDaily(); }catch(e){} /* 날짜를 넘기기 전에: 오늘 단장이 바꾼 감독·코치 자리를 오늘 날짜로 인물 이력에 적는다(검수 11-17 #201) */
   G.day++; const day=G.day, o=dobj(day);
   try{ bdMigrate(); }catch(e){} /* 생년월일: 새로 생긴 선수의 월일을 번호가 정해진 뒤 채운다(번호 해시, 난수 없음, 04b_birth) */

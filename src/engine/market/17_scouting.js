@@ -30,6 +30,35 @@ function roleOf(ofp,p){
    진짜 잠재력이 그대로여도 반년마다 별이 크게 뒤집혔다. 이제 '우리 구단이 이 선수에게 받은 인상'은 하나로 고정하고(평가자가 바뀌거나 육성 등록을 바꿔도 같다),
    관찰이 쌓여 오차 폭(sd)이 줄어드는 만큼 추정이 실제 잠재력 쪽으로 다가간다. 해시 값이라 난수 흐름을 건드리지 않는다 */
 function potZ(p){ return clamp(hn('pz'+G.user,p.id),-2.2,2.2); }
+/* Club reports use one persistent impression, not a new roll when staff or saves change.
+   Queries are pure. Only explicit observation/day advancement writes report anchors. */
+const CLUB_POT_V=1;
+function clubPotEvidence(tid,p,draft){let use=0,ownYears=new Set(),first=0;for(const h of p.hist||[]){if(h.y>G.year)continue;const n=p.isP?(h.outs||0):(h.pa||0);if(h.lvl==='1군'){use+=n;first+=n;}else if(h.lvl==='퓨처스')use+=n*.6;if(h.y>=G.year-2&&h.t===tid&&n>=(p.isP?90:100))ownYears.add(h.y);}
+  const obs=draft?obsCount(p,tid):0,last=draft?obsLast(p,tid):null,cur=draft?null:Math.round(ovr(p)*2)/2;
+  return {use:Math.round(use),obs,last: Number.isFinite(last)?last:null,cur,years:ownYears.size,reveal:!!p.hidR&&first>=(p.isP?180:150)};}
+function clubPotStaff(tid,p,draft){const L=(tid===G.user&&!G.unemp?G.scouts:G.lgStaff?.[tid]?.sc)||[],reg=draft?p.region:teamScoutReg(p.team??p.faFrom),role=draft?'am':'pro';
+  const fit=L.filter(s=>(s.role||'am')===role&&s.region===reg),pool=fit.length?fit:L.filter(s=>s.role!=='intl'),S=pool.map(s=>{const sk=clamp(effSkill(s)+(s.spec&&((s.spec==='P')===!!p.isP)?1:0),0,5);return {s,sd:SCOUT_SD[sk]*staffScoutFactor(s,p,tid)};}).sort((a,b)=>a.sd-b.sd);
+  return {sc:S[0]?.s||null,base:S[0]?.sd??team(tid)?.scoutSd??6};}
+function clubPotSd(tid,p,draft,E){const S=clubPotStaff(tid,p,draft);let sd=1.4+S.base*.18;
+  if(draft){const n=netSdM(p,tid)*draftVis(p)*obsF(E.obs)*obsTwoM(p,tid);sd*=clamp(n,.65,1.25);}
+  else {sd*=p.age<=20?1.1:p.age>=27?.9:1;sd*=1-Math.min(.2,E.use/(p.isP?600:900)*.2);sd*=1-Math.min(.12,E.years*.04);}
+  return clamp(sd,1.5,4.5);}
+function clubPotSeed(tid,p,draft,E){const owner=p.potReports?.[p.team??p.faFrom],S=clubPotStaff(tid,p,draft),fresh=owner&&(E.use-owner.use>=(p.isP?30:40)||draft&&E.obs>owner.obs||(E.cur!=null&&owner.cur!=null&&E.cur!==owner.cur)||E.reveal&&!owner.reveal);
+  const pot=owner&&!fresh?owner.pot:(p.potBase?.y===G.year&&p.potBase.v!=null&&!Object.keys(p.potReports||{}).length?p.potBase.v:p.pot),hidden=owner&&!fresh?owner.hidden:(E.reveal?0:p.hidT||0);
+  const gap=Math.max(0,pot-ovr(p)),taste=draft?clamp(clubLean({id:'club-potential:'+tid},p,k=>(p.r[k]||0)+gap)*.25,-1.25,1.25):0;
+  return {v:CLUB_POT_V,pot,hidden,taste,cur:E.cur,use:E.use,obs:E.obs,last:E.last,years:E.years,reveal:E.reveal,d:G.day};}
+function clubPotEstimate(tid,p,o={}){if(!p||tid==null)return {value:null,sd:99,asOf:null,observed:false};const draft=o.draft??!!p.prospect,E=clubPotEvidence(tid,p,draft),saved=p.potReports?.[tid],r=saved?.v===CLUB_POT_V?saved:clubPotSeed(tid,p,draft,E),sd=clubPotSd(tid,p,draft,{...E,use:r.use,obs:r.obs,years:r.years}),S=clubPotStaff(tid,p,draft);
+  const detect=clamp(.28+(8-S.base)*.065+Math.min(.12,r.years*.06),.25,.72),miss=r.hidden&&u01('clubPotHidden:'+tid,p.id)>=detect?r.hidden*(p.team===tid?Math.max(0,1-r.years*.5):1):0;
+  const z=clamp(hn('pz'+tid,p.id),-2.2,2.2),floor=draft?20:Math.min(80,Math.round(ovr(p))),value=clamp(r.pot-miss+z*sd+(r.taste||0),floor,80);
+  return {value,sd,asOf:r.d,observed:!!saved};}
+function clubPotObserve(tid,p,o={}){if(WORLD_BUILD||!p||p.foreign||tid==null)return false;const draft=o.draft??!!p.prospect,E=clubPotEvidence(tid,p,draft),R=p.potReports||(p.potReports={}),r=R[tid];
+  if(r?.v===CLUB_POT_V){const played=E.use-r.use>=(p.isP?30:40),visited=draft&&E.obs-r.obs>=1,grown=E.cur!=null&&r.cur!=null&&E.cur!==r.cur,revealed=E.reveal&&!r.reveal;if(!(played||visited||grown||revealed))return false;
+    R[tid]={...r,pot:p.pot,hidden:E.reveal?0:p.hidT||0,cur:E.cur,use:E.use,obs:E.obs,last:E.last,years:E.years,reveal:E.reveal,d:G.day};return true;}
+  R[tid]=clubPotSeed(tid,p,draft,E);return true;}
+function clubPotObserveAll(){if(WORLD_BUILD||!G?.teams)return 0;const ids=new Set(G.teams.map(t=>t.id));let n=0;for(const p of Object.values(G.players||{})){if(!p||p.foreign)continue;const live=p.team!=null||p.prospect||isFree(p)||p.faC&&p.team==null;
+    if(!live){if(p.potReports)delete p.potReports;continue;}const R=p.potReports||{};for(const k of Object.keys(R))if(!ids.has(+k))delete R[k];
+    const targets=new Set(Object.keys(R).map(Number)),owner=p.team??p.faFrom;if(owner!=null&&ids.has(owner))targets.add(owner);if(p.prospect)for(const k of Object.keys(p.amObs||{}))if(p.amObs[k]>0&&ids.has(+k))targets.add(+k);
+    for(const tid of targets)if(clubPotObserve(tid,p,{draft:!!p.prospect}))n++;}return n;}
 const sdConf=sd=>sd<=2.5?'매우 높음':sd<=4.5?'높음':sd<=7?'보통':'낮음';
 function halfK(){ return dobj(G.day).m>=7?'h':''; }
 /* 합산 줄은 실제 출전했던 연도만 남긴다. 옛 합산 줄의 빈 연도를 추측해 관찰을 만들지 않는다. */
