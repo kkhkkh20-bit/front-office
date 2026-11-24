@@ -11,6 +11,11 @@ ONLY='11-09b' node tools/check-logic.js
 node tools/check-remove-list-search-1122.cjs
 node tools/check-fa-grade-reason-1122.cjs
 node tools/check-fa-former-uniform-1122.cjs
+python3 tools/gen-faces-v21.py
+git diff --exit-code -- src/ui/assets/00m_faces_v21_data.js
+node tools/check-face21-photo-recolor-1124.cjs
+node tools/check-face21-photo-resolver-1124.cjs
+node tools/check-face21-photo-ui-1124.cjs
 node tools/check-roster-dropdown-search-1123.cjs
 node tools/check-roster-count-ui-1120.cjs
 ROSTER_UX_OUT="${ROSTER_UX_OUT:-artifacts/roster-ux-1123}" node tools/check-roster-ux-1123.cjs
