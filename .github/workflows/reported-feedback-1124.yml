@@ -21,6 +21,8 @@ on:
       - 'tools/check-six-starter-1124.cjs'
       - 'tools/check-cafe-404-406-1124.cjs'
       - 'tools/check-cafe-407-410-1124.cjs'
+      - 'tools/check-camp-squads-1124.cjs'
+      - 'tools/check-camp-squads-ui-1124.cjs'
       - 'src/ui/contracts/06_fa.js'
       - 'src/ui/contracts/32_transfer.js'
       - 'src/ui/contracts/66_foreign_neg.js'
@@ -49,6 +51,7 @@ jobs:
           - check-six-starter-1124.cjs
           - check-cafe-404-406-1124.cjs
           - check-cafe-407-410-1124.cjs
+          - check-camp-squads-ui-1124.cjs
     steps:
       - uses: actions/checkout@v4
         with:
@@ -66,7 +69,9 @@ jobs:
         env:
           STAFF_LINK_OUT: artifacts/feedback-1124/staff
           SALARY_HOLD_OUT: artifacts/feedback-1124/salary
-        run: node tools/${{ matrix.script }}
+        run: |
+          if [ "${{ matrix.script }}" = "check-camp-squads-ui-1124.cjs" ]; then node tools/check-camp-squads-1124.cjs; fi
+          node tools/${{ matrix.script }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
