@@ -284,7 +284,7 @@ function* simGameSteps0(day,hid,aid,ps,options){ const CALON=!(WORLD_BUILD>0); l
       if(base[1]&&!base[2]&&(intent?.type==='steal'&&intent.from===1||!intent&&base[1].r.spd>=60&&R()<(base[1].r.spd-57)*.0045*(.65+mgrOf(bs.tid).small/100*.9)*stealTry(fs)*(outs<2?1:.3)*(CALON?CAL.sbT:1))){if(!attemptSteal(1))continue;}
       if(base[0]&&!base[1]&&(intent?.type==='steal'&&intent.from===0||!intent&&base[0].r.spd>=45&&R()<Math.min(.36,(base[0].r.spd-41)*.0105)*(.65+mgrOf(bs.tid).small/100*.9)*stealTry(fs)*(outs<2?.85:.45)*(CALON?CAL.sbT:1))){if(!attemptSteal(0))continue;}
       if(intent?.type==='steal')continue;
-      { const n=intent?.type==='ibb'?'':phSub(bs,inn,lead()); if(n){ bs.changes.push({at:pbp.length,half,lineup:bs.order.map((p,o)=>({id:p.id,n:p.name,o,pos:bs.posOf[p.id]}))}); if(ev.length<400)ev.push({h:half,t:`대타: ${n}`}); } } /* 대타(47_mgr_style phSub, 카페 11-23) */
+      { const n=intent?'':phSub(bs,inn,lead()); if(n){ bs.changes.push({at:pbp.length,half,lineup:bs.order.map((p,o)=>({id:p.id,n:p.name,o,pos:bs.posOf[p.id]}))}); if(ev.length<400)ev.push({h:half,t:`대타: ${n}`}); } } /* 대타(47_mgr_style phSub, 카페 11-23) */
       const b=bs.order[bs.idx%bs.order.length]; bs.idx++;
       const p=fs.cur; const xb=bs.box.get(b.id), xp=fs.box.get(p.id);
       const pc0=xp.pc;xb.pa++;xp.bf++;if(intent?.type!=='ibb')xp.pc+=Math.min(Math.max(1,Math.round(N(3.9-(cc(p.r.ctl,0)-.5)*PW.eff,1.3))),99);resp.set(b.id,p.id);let eRun=false;ueR.delete(b.id);const batterRef={id:b.id,key:++runnerSeq,q:p.id};runnerRefs.set(b.id,batterRef);if(!earnedViews.has(p.id))earnedViews.set(p.id,{base:earnedBase(),outs,error:false,scored:new Set()});
