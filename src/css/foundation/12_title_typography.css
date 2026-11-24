@@ -81,3 +81,9 @@ svg.campus .cpp{cursor:pointer}svg.campus .cpp:hover .cpn{fill:#ffd24d}
 .fci.flash{box-shadow:0 0 0 2px var(--warn)}
 .clbar{position:relative;height:10px;border-radius:5px;margin:14px 0 18px;background:linear-gradient(90deg,#d6333f 0%,#d6333f 30%,#8a8f96 40%,#1fa463 45%,#1fa463 65%,#8a8f96 70%,#e0a100 80%,#e0a100 100%)}
 .clbar i{position:absolute;top:-4px;width:4px;height:18px;margin-left:-2px;background:#fff;border-radius:2px;box-shadow:0 0 0 1px #000}.clbar .z{position:absolute;top:13px;font-size:var(--ui-caption);color:var(--muted)}.clbar .l{left:0}.clbar .g{left:55%;transform:translateX(-50%)}.clbar .r{right:0}
+/* 구단 내규 · 벌금 카드(33f_fines_ui) */
+.fine-card .fine-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px;padding:6px 0;border-bottom:1px solid var(--line)}
+.fine-card .fine-l{display:flex;flex-direction:column;min-width:0;flex:1 1 220px}.fine-card .fine-l b{overflow-wrap:anywhere}
+.fine-card .fine-t{flex-wrap:wrap;max-width:100%}.fine-card .fine-t button{white-space:nowrap}
+.fine-card .fine-pre{flex-wrap:wrap;gap:6px;margin:8px 0 4px}.fine-card .fine-fx{margin:4px 0}.fine-card .fine-log{margin:4px 0}
+.fine-card .fine-more table{width:100%}.fine-card .fine-more ul{margin:6px 0;padding-left:18px}
