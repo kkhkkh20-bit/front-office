@@ -301,6 +301,7 @@ function renderSheet0(){
   const meas=p.isP?`직구 평균 ${veloOf(p)}km/h · 최고 ${veloMax(p)}km/h`:`타구속도 평균 ${evOf(p)}km/h · 홈→1루 ${runOf(p)}초`;
   const tiles=h?(p.isP?[['ERA',h.outs?pRate(h).era.toFixed(2):'-',1],['FIP',h.outs?((13*(h.hr||0)+3*((h.bb||0)+(h.hbp||0))-2*(h.so||0))/(h.outs/3)+3.2).toFixed(2):'-',1] /* 카페 11-11: 요약 탭까지 가지 않고 FIP를 본다 */,['WAR',wOf(h,p).toFixed(1),1],['이닝',ipStr(h.outs)],['탈삼진',h.so],[h.sv?'세이브':h.hld?'홀드':'승',h.sv||h.hld||h.w]]
     :[['OPS',h.pa?fmt3(bRate(h).ops):'-',1],['wRC+',h.pa?(wrcPlus(h,h.y)??'-'):'-',1],['WAR',wOf(h,p).toFixed(1),1],['타율',fmt3(bRate(h).avg)],['홈런',h.hr]]):null;
+  const statAction=label=>{ const k=({OPS:'ops',WAR:'war','wRC+':'wrc',타율:'avg',홈런:'hr',타점:'rbi',ERA:'era',이닝:'ip',탈삼진:'so',세이브:'sv',홀드:'hld',승:'w'})[label]; return k?` data-a="recGo" data-v="${p.isP?'pit':'bat'}:${k}" role="button" tabindex="0" title="리그 순위 보기"`:''; };
   const where=p.prospect?`드래프트 대상 · ${p.region}`:p.fdPool?`창단 드래프트 후보${p.fdFrom!=null?` · 전 ${tshort(p.fdFrom)}`:''}`:p.foreign&&p.team==null?`외국인 영입 후보 · ${p.nat}`:p.joinY>G.year?`${tname(p.team)} 입단 예정`:tname(p.team??p.faFrom);
   const pt=p.team!=null?team(p.team):null; const pst=pt?`--pt:${tpal(pt)[2]};--pt2:${tpal(pt)[3]}`:'';
   const ownP=p.team===G.user&&!(p.joinY>G.year); const st=careerStory(p);
@@ -323,6 +324,7 @@ function renderSheet0(){
    ${fullProfile?'</div>':''}
    ${T==='abil'?`${fullProfile?playerProfileOverview(p,rp,h,tiles,injBox):`
    ${injBox}${pitcherRepertoireCard(p,rp)}${mgrOpinion(p)}${detailCard(p)}${p.isP?'':trackCard(p)}${reportCard(p)}
+   ${tiles?`<section class="card pf-candidate-season"><h3>${h.y} ${h.lvl==='퓨처스'?'2군':'1군'} 공개 성적</h3><div class="pf-season-grid">${tiles.map(t=>`<div${statAction(t[0])}><span>${t[0]}</span><b>${t[1]}</b></div>`).join('')}</div></section>`:''}
    ${!p.isP?posCard(p,true):''}
    ${hasM?'':growthCard(p)}
    ${p.prospect?`<section class="card"><div class="row between"><span class="eyebrow">아마추어 프로필</span><button class="btn small${(G.shortlist||[]).includes(p.id)?' primary':''}" data-a="star" data-v="${p.id}">${(G.shortlist||[]).includes(p.id)?'★ 관심 선수':'☆ 관심 표시'}</button></div><dl class="kv"><dt>학교</dt><dd>${esc(p.school||'-')} (${p.college?'대학 4년':'고교 3년'})</dd><dt>체격</dt><dd>${p.ht||'-'}cm · ${p.wt||'-'}kg</dd><dt>${p.isP?'최고 구속':'1루 도달'}</dt><dd>${p.isP?amVmax(p)+'km/h <span class="small muted">(아마 대회 측정)</span>':(p.amRun||runOf(p))+'초'}</dd><dt>언론 순위</dt><dd>${p.press||'-'}위</dd><dt>의료 기록</dt><dd>${p.amInj?esc(p.amInj):'특이 사항 없음'}</dd>${p.amSim?`<dt>학년별</dt><dd>${amTrendHtml(p,!!p.isP,!!p.college,true)}${amSlTag(p)}${amSlHint(p)?`<br><span class="small">스카우트: ${esc(amSlHint(p))}</span>`:''}</dd>`:''}${amObsN(p)?`<dt>경기 관찰</dt><dd>${esc(amObsTxt(p))}</dd>`:''}${(()=>{const sc=bestScout(p.region,p); return sc&&sc.skill>=3?`<dt>면담 평가</dt><dd>${esc(mentalSum(p))}</dd>`:'';})()}</dl><div class="eyebrow">학년별 기록</div>${amYearTable(p)}${amNotes(p).map(t=>`<p class="small amn">${esc(t)}</p>`).join('')}</section>`:''}

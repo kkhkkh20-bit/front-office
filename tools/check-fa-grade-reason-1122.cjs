@@ -42,7 +42,10 @@ async function playerCategories(page,width){
  await page.waitForFunction(()=>!UI._clk||performance.now()-UI._clk.t>=400);await page.locator('main.content [data-a="fdBegin"]:visible').first().click();
  const started=await page.evaluate(()=>({waiting:!!G.fdWait,pool:G.fd?.pool?.length||0,open:G.fd?.open,done:G.fd?.done}));check(width+' native founding begin opens candidate preview',!started.waiting&&started.pool>0&&started.open===false&&!started.done,started);
  await page.waitForFunction(()=>!UI._clk||performance.now()-UI._clk.t>=400);await page.locator('[data-a="fdOpen"]:visible').first().click();
- const founding=page.locator('main.content .fdnm[data-a="player"]:visible').first(),did=+(await founding.getAttribute('data-v'));await founding.click();await tabs('founding candidate');
+ const did=await page.locator('main.content .fdnm[data-a="player"]:visible').evaluateAll(es=>es.map(e=>+e.dataset.v).find(id=>{const p=G.players[id];return p.fdPool&&!p.isP&&(p.hist||[]).some(h=>h.lvl==='1군'&&h.pa>=100);}));assert.ok(did,'real founding batter has public professional records');
+ const founding=page.locator('main.content .fdnm[data-a="player"][data-v="'+did+'"]:visible').first();await founding.click();await tabs('founding candidate');
+ const season=await page.evaluate(()=>{const h=curLine(G.players[UI.sheet]);return {year:h.y,wrc:String(wrcPlus(h,h.y)??'-')};});
+ const wrc=page.locator('#sheet .pf-candidate-season [data-a="recGo"][data-v="bat:wrc"]');check(width+' founding ability retains actual public wRC+ and its season',await wrc.count()===1&&(await wrc.locator('b').innerText())===season.wrc&&(await page.locator('#sheet .pf-candidate-season h3').innerText()).includes(String(season.year)),season);
  const fd=await page.evaluate(()=>{const p=G.players[UI.sheet];return {pool:!!p.fdPool,team:p.team,expected:fdScoutTools(p).L.map(t=>String(dv(t.raw))),star:(G.shortlist||[]).includes(p.id)};});
  check(width+' founding ability keeps scouted tools rather than true ratings',fd.pool&&fd.team==null&&JSON.stringify(await page.locator('#sheet .fdop .fdtv').allInnerTexts())===JSON.stringify(fd.expected));
  check(width+' founding draft choice remains enabled',await page.locator('#sheet [data-a="fdPick"][data-v="'+did+'"]:visible').count()===1&&await page.locator('#sheet [data-a="fdPick"][data-v="'+did+'"]:visible').isEnabled());
@@ -69,11 +72,18 @@ async function playerCategories(page,width){
   check(width+' legacy saves do not invent a ranking',unit.legacy?.label==='기준 미보관'&&!unit.legacy.detail.includes('9999')&&unit.legacy.detail.includes('순위 기록이 없습니다'),unit.legacy);
   check(width+' age, repeated C and legacy FA history stay supported',unit.exceptions.length===4&&unit.exceptions[0].label==='35세 이상'&&unit.exceptions[1].label==='3번째 FA 이상'&&unit.exceptions[2].detail.includes('이전 C등급')&&unit.exceptions[3].label==='재FA',unit.exceptions);
   check(width+' rendering preserves save and RNG',unit.pure);
-  if(unit.info.length){const chip=page.locator('[data-fa-grade]').filter({hasText:'재FA'}).first();
-   const badge=await chip.evaluate(el=>{const s=getComputedStyle(el),r=el.getBoundingClientRect();return {border:Math.max(...['Top','Right','Bottom','Left'].map(k=>parseFloat(s['border'+k+'Width']))),height:r.height,tag:el.tagName,tab:el.tabIndex,label:el.getAttribute('aria-label')};});
+  if(unit.info.length){const chip=page.locator('[data-fa-grade]:visible').filter({hasText:'재FA'}).first();
+   // Keep connected badge geometry and computed styles in the same browser task.
+   const badgeReady=await page.waitForFunction(()=>{
+    const el=[...document.querySelectorAll('[data-fa-grade]')].find(e=>{const r=e.getBoundingClientRect();return e.isConnected&&e.textContent.includes('재FA')&&r.width>0&&r.height>0&&getComputedStyle(e).visibility!=='hidden';});if(!el)return false;
+    const s=getComputedStyle(el),r=el.getBoundingClientRect(),border=['Top','Right','Bottom','Left'].map(k=>parseFloat(s['border'+k+'Width']));if(!border.every(Number.isFinite))return false;
+    const v=[r.x,r.y,r.width,r.height],prev=el._faGradeReady,same=prev&&v.every((n,i)=>Math.abs(n-prev.box[i])<.1),frames=same?prev.frames+1:1;el._faGradeReady={box:v,frames};if(frames<3)return false;
+    const text=el.querySelector('.fa-grade-label'),ts=text&&getComputedStyle(text),plain=!!ts&&parseFloat(ts.borderTopWidth)===0&&parseFloat(ts.paddingLeft)===0&&ts.backgroundColor==='rgba(0, 0, 0, 0)';
+    return {border:Math.max(...border),height:r.height,tag:el.tagName,tab:el.tabIndex,label:el.getAttribute('aria-label'),plain,connected:el.isConnected,frames};
+   });const badge=await badgeReady.jsonValue();await badgeReady.dispose();
    check(width+' grade badge has no native button frame and remains compact',badge.border===0&&badge.height<=32,badge);
    check(width+' compact grade control remains accessible',badge.tag==='BUTTON'&&badge.tab>=0&&!!badge.label);
-   check(width+' grade reason stays plain text beside its badge',await chip.locator('.fa-grade-label').evaluate(el=>{const s=getComputedStyle(el);return parseFloat(s.borderTopWidth)===0&&parseFloat(s.paddingLeft)===0&&s.backgroundColor==='rgba(0, 0, 0, 0)';}));
+   check(width+' grade reason stays plain text beside its badge',badge.plain);
    await page.screenshot({path:path.join(out,'grades-clean-'+width+'.png')});
    await chip.click();check(width+' touch/click opens reason without starting negotiation',await page.evaluate(()=>document.body.textContent.includes('두 번째 FA')&&UI.faSel==null));await page.keyboard.press('Escape');
    await page.evaluate(()=>{UI.faPos='gA';render();});check(width+' A filter keeps its real membership',await page.evaluate(()=>{const ids=faListIds();return ids.includes(gradeIds.low)&&!ids.includes(gradeIds.high)&&!ids.includes(gradeIds.middle);}));

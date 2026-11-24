@@ -100,8 +100,19 @@ const out=process.env.PUBLIC_ROSTER_OUT||'/tmp/public-rosters-1124',results=[];
     G.mgr[G.user]=null;UI.seg='bat';A.go('roster:ent');return {id:target.id,day:G.day};
    });
    const scrollBody=()=>page.locator('[data-roster-mode="entry"] .roster-special-body'),touch=width<700,cdp=touch?await context.newCDPSession(page):null;
+   // A queued redraw can detach a resolved handle; snapshot the stable current box atomically.
+   const entryViewport=async()=>{
+    let ready;try{ready=await page.waitForFunction(()=>{
+     const e=document.querySelector('[data-roster-mode="entry"] .roster-special-body');if(!e?.isConnected)return false;
+     const r=e.getBoundingClientRect(),v=[r.x,r.y,r.width,r.height];
+     if(r.width<=0||r.height<=0||getComputedStyle(e).visibility==='hidden'){e._entryViewportReady=null;return false;}
+     const prev=e._entryViewportReady,same=prev&&v.every((n,i)=>Math.abs(n-prev.box[i])<.1);const frames=same?prev.frames+1:1;e._entryViewportReady={box:v,frames};
+     return frames>=3?{x:r.x,y:r.y,width:r.width,height:r.height,connected:e.isConnected,frames}:false;
+    });}catch(error){error.message='entry viewport did not settle WIDTH='+width+' '+error.message;throw error;}
+    const box=await ready.jsonValue();await ready.dispose();assert.ok(box&&box.height>120,'entry exposes a useful scroll viewport '+JSON.stringify({width,box}));return box;
+   };
    const gesture=async down=>{
-    const box=await scrollBody().boundingBox();assert.ok(box&&box.height>120,'entry exposes a useful scroll viewport');
+    const box=await entryViewport();
     const x=Math.round(box.x+box.width*.55),y=Math.round(Math.max(70,Math.min(box.y+box.height*.73,900)-30));
     if(touch){
      const start=down?y:Math.max(70,box.y+60);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y:start}]});
@@ -115,7 +126,7 @@ const out=process.env.PUBLIC_ROSTER_OUT||'/tmp/public-rosters-1124',results=[];
    const lastTwoHit=async()=>lastButtons().evaluateAll(es=>es.length>=2&&es.slice(-2).every(e=>{const r=e.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,t=document.elementFromPoint(x,y);return r.width>0&&r.height>0&&r.top>=0&&r.bottom<=innerHeight&&!!t&&(t===e||e.contains(t));}));
    for(const seg of ['bat','pit']){
     await page.locator('[data-roster-mode="entry"] [data-list-action="seg"]').selectOption(seg);
-    assert.ok(await scrollBody().evaluate(e=>e.clientHeight>120&&e.scrollHeight>e.clientHeight+200),'real '+seg+' roster overflows inside its constrained entry viewport');
+    await entryViewport();assert.ok(await scrollBody().evaluate(e=>e.clientHeight>120&&e.scrollHeight>e.clientHeight+200),'real '+seg+' roster overflows inside its constrained entry viewport');
     for(let n=0;n<22&&!await lastTwoHit();n++)await gesture(true);
     assert.ok(await lastTwoHit(),width+' '+seg+' last two futures rows and call-up buttons reached by '+(touch?'touch':'wheel'));
     const target=page.locator('.roster-special-body>.card').last().locator('.ent-r [data-a="reqUp"]:not([disabled])').last();
@@ -142,7 +153,7 @@ const out=process.env.PUBLIC_ROSTER_OUT||'/tmp/public-rosters-1124',results=[];
    assert.equal(await up().isDisabled(),true,'real ten-day re-registration cooldown disables the call-up');
    const why=await page.evaluate(id=>upWhy(G.players[id]),entry.id);assert.ok((await page.locator('.ent-r').filter({has:up()}).innerText()).includes(why),'disabled call-up retains the exact engine reason');
    await fit('entry requests');await shot('entry-requests');
-   await page.evaluate(()=>{UI.entMsg=null;render();});for(let n=0;n<30&&await scrollBody().evaluate(e=>e.scrollTop)>0;n++)await gesture(false);await shot('entry-top-tabs');
+   await page.evaluate(()=>{UI.entMsg=null;render();});await entryViewport();for(let n=0;n<30&&await scrollBody().evaluate(e=>e.scrollTop)>0;n++)await gesture(false);await shot('entry-top-tabs');
    for(const seg of ['bat','pit']){await page.locator('[data-roster-mode="entry"] [data-list-action="seg"]').selectOption(seg);for(let n=0;n<22&&!await lastTwoHit();n++)await gesture(true);assert.ok(await lastTwoHit(),'normal manager '+seg+' last rows stay reachable after request/redraw');await shot('entry-final-'+seg);}
 
    await page.evaluate(()=>{FO_RNG=_entryRng;G=JSON.parse(_entryBefore);worldReset();uiSaveSync();UI.entMsg=null;});
