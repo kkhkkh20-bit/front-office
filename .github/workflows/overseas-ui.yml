@@ -2,7 +2,7 @@ name: 해외 리그 UI 점검
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, codex/fa-decision-system-1124, codex/ai-team-building-1124, codex/separate-spring-camps-1124, codex/counsel-morale-limit-1124, codex/foreign-market-1124]
     paths:
       - '.github/workflows/overseas-ui.yml'
       - 'src/ui/league/16b_ovs_league.js'
