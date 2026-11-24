@@ -11598,6 +11598,22 @@ T('[카페 11-24 대주자·특화 선수] 7회 이후 접전에서 느린 주�
   const keep=prRoleV; const vOn=entryVal(t0.id,c,lean); prRoleV=()=>0; let vOff; try{ vOff=entryVal(t0.id,c,lean); } finally{ prRoleV=keep; } c.r.spd=sv.spd; c.r.def=sv.def; c.age=sv.age; M.small=sm0;
   console.log('STAT entry role bonus',(vOn-vOff).toFixed(2),'big-ball',vBig.toFixed(2)); ok(vOn-vOff>=4,'young fast fielder gets too little 1군 entry weight '+(vOn-vOff)); ok(vBig<vOn-vOff,'big-ball manager values the pinch-run role as much'); const es=__fnSrc1122('src/engine/players/03_depth.js','setEntry'), em=__fnSrc1122('src/engine/players/03_depth.js','entryManage'); ok(es.includes('entryVal')&&em.includes('entryVal'),'entry choices do not use entryVal'); ok(__rngCalls()===r1,'entry role uses main RNG');
   const yp=Object.values(G.players).find(p=>!p.isP&&p.r); const old=JSON.parse(JSON.stringify(yp)); Object.assign(yp,{age:30}); yp.r.spd=75; yp.r.def=60; ok(prRoleV(G.user,yp)===0,'veteran gets pinch-run role'); Object.assign(yp,{age:23}); ok(prRoleV(G.user,yp)>0,'young fast fielder gets no role'); yp.r.def=38; ok(prRoleV(G.user,yp)===0,'no basics but role'); Object.assign(yp,old); });
+/* Cafe 11-25 (리아네트): a regular sent down for discipline/injury must come back once eligible, not wait behind the weekly swap queue. [2군복귀] */
+const RC1125=()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+10); ok(period()==='season'&&entryOn(),'setup: not in season'); };
+const RC1125Down=(tid,why)=>{ const d=depth(tid); const p=d.sp[0]; ok(p&&p.e1,'setup: no rotation SP '+tid); if(why==='susp')p.susp=G.day+gDays(3); else { p.injOut=8; } entryManage(tid,false,true); ok(!p.e1&&p.downDay===G.day,'setup: SP not sent down ('+why+')'); ok(playersOf(tid).filter(x=>x.e1).length===entryLimit(),'setup: slot not refilled'); return p; };
+T('[카페 11-25] 징계(출장 정지)로 내려간 AI 1선발은 10일 뒤 바로 1군에 돌아온다(주간 정리를 기다리지 않음) [2군복귀] [징계] [콜업] [엔트리]',()=>{ RC1125(); const tid=G.teams.find(t=>t.id!==G.user).id; const p=RC1125Down(tid,'susp');
+  p.susp=G.day; p.downDay=G.day-9; entryManage(tid,false,true); ok(!p.e1,'10-day rule broken: recalled on day 9');
+  p.downDay=G.day-10; const r=globalThis.__rngState(); entryManage(tid,false,true); ok(p.e1,'healthy eligible ace stuck in 2군 after suspension ended (daily recall)'); ok(globalThis.__rngState()===r,'recall used main R()');
+  ok(depth(tid).sp.some(x=>x.id===p.id),'recalled ace not back in rotation'); ok(playersOf(tid).filter(x=>x.e1).length<=entryLimit(),'entry over limit'); });
+T('[카페 11-25] 징계가 남아 있으면 올리지 않고, 끝나면 실제 진행으로 돌아온다 [2군복귀] [징계] [콜업]',()=>{ RC1125(); const tid=G.teams.find(t=>t.id!==G.user).id; const p=RC1125Down(tid,'susp'); p.susp=G.day+12;
+  const d0=G.day; simTo(()=>G.day>=d0+11); ok(!p.e1,'recalled while still suspended'); ok(p.susp>G.day,'suspension has no end date');
+  simTo(()=>p.e1||G.day>=d0+16); ok(p.e1,'not recalled after the suspension ended ('+(G.day-d0)+' days)'); });
+T('[카페 11-25] 부상에서 돌아온 사용자 구단 1선발도 같은 규칙으로 감독이 다시 올린다 [2군복귀] [부상] [콜업]',()=>{ RC1125(); const tid=G.user; const p=RC1125Down(tid,'inj');
+  p.injOut=0; p.downDay=G.day-10; entryManage(tid,false,true); ok(p.e1,'user club ace stuck in 2군 after injury (parity)');
+  const q=playersOf(tid).filter(x=>!x.e1&&x.isP&&canUp(x)).sort((a,b)=>ovr(a)-ovr(b))[0]; if(q){ const e0=playersOf(tid).filter(x=>x.e1).map(x=>x.id).join(); entryManage(tid,false,true); ok(!q.e1,'weak 2군 pitcher recalled daily'); ok(playersOf(tid).filter(x=>x.e1).map(x=>x.id).join()===e0,'daily recall churns a full, settled entry'); } });
+T('[카페 11-25] 옛 저장: 지난 시위 표시·미래 말소일 정리는 멱등이고 난수를 쓰지 않는다 [2군복귀] [11-09b]',()=>{ RC1125(); const p=playersOf(G.teams[1].id).find(x=>!x.e1&&!x.isP); ok(p,'setup');
+  p.boy=G.day-3; p.downDay=G.day+400; const r=globalThis.__rngState(); const n=entryStaleFix(); ok(n>=2&&p.boy==null&&p.downDay===G.day,'stale flags kept '+n); const j=JSON.stringify(G); ok(entryStaleFix()===0&&JSON.stringify(G)===j,'not idempotent'); ok(globalThis.__rngState()===r,'migration used RNG');
+  const q=playersOf(G.teams[1].id).find(x=>x!==p); q.boy=G.day+3; entryStaleFix(); ok(q.boy===G.day+3,'active boycott cleared'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
