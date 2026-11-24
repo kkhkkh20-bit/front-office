@@ -31980,11 +31980,11 @@ function clubEconDaily(){ if(!G||!G.teams)return; const E=G.ceco=G.ceco||{}; con
   if(!aiWB())for(const t of G.teams){ if(t.id===ME())continue; try{ aiOwnerBail(t,o.d===1); }catch(e){} } }
 /* Owner 11-24: parent companies back other clubs a little more generously than the rules a user must ask through ("slightly favourable" by request).
    Negative cash: the parent company clears it at once and adds 30% of the reserve. 1st of each month: tops up half of what is missing below half the reserve.
-   Debt is always cleared; the cushion and monthly top-ups share a yearly cap of 4000 (economy index). Independent clubs have no parent company. Off during world building; no randomness */
+   In-season debt is cleared up to 6000 a year (bigger debts go to the settlement's debt relief); the cushion and monthly top-ups share a yearly cap of 4000 (economy index). Independent clubs have no parent company. Off during world building; no randomness */
 function aiWB(){ return typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD>0; }
-function aiOwnerBail(t,month){ if(!t||t.indie||t.id===ME())return 0; const EI=ecoIdx(sponSeason()), buf=aiBuffer(t), cash=t.cash||0, B=t.bail&&t.bail.y===G.year?t.bail:(t.bail={y:G.year,amt:0}), room=Math.max(0,Math.round(4000*EI)-B.amt);
-  let amt=0; if(cash<0)amt=-cash+Math.min(Math.round(buf*.3),room); /* debt is always cleared (owner 11-24); only the extra cushion counts against the cap */ else if(month&&cash<buf*.5)amt=Math.min(Math.round((buf*.5-cash)*.5),room); amt=Math.round(amt); if(amt<=0)return 0;
-  ledger(t.id,'sup',amt,{inc:true,ho:'모기업 운영자금 지원'}); B.amt+=amt; if(cash<0)try{ wire('구단',`${tfull(t)} 모기업, 운영자금 ${money(amt)} 긴급 지원`,{tid:t.id}); }catch(e){} return amt; }
+function aiOwnerBail(t,month){ if(!t||t.indie||t.id===ME())return 0; const EI=ecoIdx(sponSeason()), buf=aiBuffer(t), cash=t.cash||0, B=t.bail&&t.bail.y===G.year?t.bail:(t.bail={y:G.year,amt:0}), room=Math.max(0,Math.round(4000*EI)-B.amt), droom=Math.max(0,Math.round(6000*EI)-(B.debt||0));
+  let amt=0, dpart=0; if(cash<0){ dpart=Math.min(-cash,droom); amt=dpart+(dpart>=-cash?Math.min(Math.round(buf*.3),room):0); } /* in-season debt is cleared up to its own yearly cap; anything bigger is left to the settlement's debt relief (부채 정리) */ else if(month&&cash<buf*.5)amt=Math.min(Math.round((buf*.5-cash)*.5),room); amt=Math.round(amt); if(amt<=0)return 0;
+  ledger(t.id,'sup',amt,{inc:true,ho:'모기업 운영자금 지원'}); B.debt=(B.debt||0)+dpart; B.amt+=amt-dpart; if(cash<0)try{ wire('구단',`${tfull(t)} 모기업, 운영자금 ${money(amt)} 긴급 지원`,{tid:t.id}); }catch(e){} return amt; }
 /* ---------- 스카우트팀장: 시기에 맞게 스카우트 배치를 제안하고, 맡기면 매달 1일 직접 배치한다 ----------
    3~9월(드래프트 시즌): 아마추어 3개 지역이 먼저. 10~2월(외국인·FA 시즌): 해외(미국·중남미)와 프로 담당이 먼저.
    프로 담당은 그 지역 다른 구단 수만큼 무게를 준다. 업무를 바꾸면 30일 적응 기간이 있어, 지금 자리도 필요한 자리면 그대로 둔다 */

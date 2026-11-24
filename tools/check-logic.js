@@ -11533,7 +11533,7 @@ T('[피드백 11-24 AI FA] 구단주가 찍는 FA는 그 구단에 승수를 가
 T('[구단주 11-24 AI 모기업 지원] 다른 구단 현금이 마이너스가 되면 모기업이 바로 메우고 완충액을 더하며, 매달 1일에는 완충액 절반 아래 부족분의 절반을 채운다(연 상한, 독립구단 제외, 본 난수 없음)',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+10); const t=G.teams.find(x=>x.id!==G.user&&!x.indie); ok(t,'준비 실패: AI 구단 없음');
   const r0=__rngCalls(); t.bail=null; t.cash=-3000; const a=aiOwnerBail(t,false); ok(t.cash>=0&&a>=3000,'적자를 메우지 않음: '+t.cash); const b=aiBuffer(t); ok(t.cash<=Math.round(b*.3)+1,'완충액보다 많이 넣음');
   t.cash=0; const m0=aiOwnerBail(t,false); ok(m0===0,'1일이 아닌데 채움'); const m1=aiOwnerBail(t,true); ok(m1>0&&t.cash<=b*.5,'매달 보충 오류: '+m1);
-  t.bail={y:G.year,amt:999999}; t.cash=-500; aiOwnerBail(t,false); ok(t.cash===0,'상한에 걸려도 적자는 메워야 함: '+t.cash); t.cash=0; ok(aiOwnerBail(t,true)===0,'상한을 넘어 보충');
+  t.bail={y:G.year,amt:999999}; t.cash=-500; aiOwnerBail(t,false); ok(t.cash===0,'보충 상한에 걸려도 적자는 메워야 함: '+t.cash); t.cash=0; ok(aiOwnerBail(t,true)===0,'상한을 넘어 보충'); t.bail={y:G.year,amt:0,debt:0}; t.cash=-20000; aiOwnerBail(t,false); ok(t.cash<0&&t.cash>=-20000+Math.round(6000*ecoIdx(sponSeason()))-1,'큰 빚은 연 상한까지만 메우고 나머지는 결산 부채 정리로: '+t.cash);
   const ind=G.teams.find(x=>x.id!==G.user&&x.indie); if(ind){ const c=ind.cash; ok(aiOwnerBail(ind,true)===0&&ind.cash===c,'독립구단이 모기업 지원을 받음'); }
   ok(__rngCalls()===r0,'모기업 지원이 본 난수를 씀'); ok(aiOwnerBail(team(G.user),true)===0,'우리 구단이 자동 지원을 받음'); });
 `);
