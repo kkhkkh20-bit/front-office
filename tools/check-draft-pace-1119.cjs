@@ -5,11 +5,17 @@ const path=require('node:path'),{chromium}=require('playwright'),{startHtmlServe
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||'/usr/bin/chromium'});const page=await browser.newPage({viewport:{width:1366,height:768}});const errs=[];page.on('pageerror',e=>errs.push(String(e)));
  await page.goto(server.url);await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);await page.waitForSelector('[data-a="tsGo"][data-v="mode"]');await page.waitForTimeout(300);
  const r=await page.evaluate(()=>{DEMO.on=false;newGame(6);fdStart();fdAdvance(false);let n=0;while(G.fd&&!G.fd.done&&n++<500)fdAdvance(true);G.tut={done:true,step:99};G.medSet=true;UI.title=false;startDraft();
-   const d=G.draft;if(d.picks[0].tid===G.user){const id=userAutoPick();userPick(id);} /* 다른 구단 차례에서 시작 */
+   const d=G.draft;
+   // Exercise the AI-to-user boundary: the slow sample must prepare its own AI turn.
+   let prep=0;while(d.picks[d.cur+1]&&!(d.picks[d.cur].tid!==G.user&&d.picks[d.cur+1].tid===G.user)&&prep++<30){if(d.picks[d.cur].tid===G.user){const error=userPick(userAutoPick());if(error)throw Error(error);}else amStep();}
+   if(!d.picks[d.cur+1]||d.picks[d.cur].tid===G.user||d.picks[d.cur+1].tid!==G.user)throw Error('AI-to-user draft fixture unavailable');
    const st0=window.setTimeout,r0=render;const waits=[];window.setTimeout=(f,ms)=>{waits.push(ms);return 0;}; /* 예약만 적고 실행하지 않는다 */
    const burn=ms=>{const t=performance.now();while(performance.now()-t<ms);};const out={};
    try{ UI.df={pos:'all',typ:'all',reg:'all',star:false,sort:'rk',seg:'board',more:20};A.go('transfer:draft');r0();waits.length=0;
-     const one=(sp,ms)=>{UI.dl=null;UI.dspeed=sp;render=()=>{r0();burn(ms);};const c0=d.cur;waits.length=0;dliveStart('am');render=r0;const pk=d.picks[c0];const w=waits.filter(x=>x!==800&&x!==30); /* 800: 자동 시작 예약, 30: 얼굴 그림 */
+     const one=(sp,ms)=>{UI.dl=null;UI.dspeed=sp;
+       if(d.picks[d.cur]&&d.picks[d.cur].tid===G.user){const error=userPick(userAutoPick());if(error)throw Error(error);}
+       if(!d.picks[d.cur]||d.picks[d.cur].tid===G.user)throw Error('Pacing sample requires an actual AI pick');
+       render=()=>{r0();burn(ms);};const c0=d.cur;waits.length=0;dliveStart('am');render=r0;const pk=d.picks[c0];const w=waits.filter(x=>x!==800&&x!==30); /* 800: 자동 시작 예약, 30: 얼굴 그림 */
        return {w:w[w.length-1],moved:d.cur===c0+1,feed:UI.dl.feed[0]&&UI.dl.feed[0].pid===pk.pid,gone:pk.pid>0?!document.querySelector('.draft-candidates [data-a="player"][data-v="'+pk.pid+'"]'):true,shown:pk.pid>0?document.body.textContent.includes(G.players[pk.pid].name):true};};
      out.fast=one('fast',200);out.slow=one('slow',300);out.wait=[dlWait(550,0),dlWait(550,300),dlWait(180,900),dlWait(1100,-5)];
      let nP=0;const p0=rosterProj;rosterProj=(...a)=>{nP++;return p0(...a);};try{_doc=null;draftOdds(G.user);}finally{rosterProj=p0;}out.nP=nP;
