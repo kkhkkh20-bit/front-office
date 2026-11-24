@@ -1,0 +1,462 @@
+[
+  {
+    "batch": "01",
+    "sha256": "39ed6d1d5734e2bf7e47fc9f274f78ec71134e1a5f73b35f975d0f7569bc658e",
+    "nations": [
+      "JP",
+      "JP",
+      "JP",
+      "JP",
+      "JP",
+      "JP"
+    ],
+    "ages": [
+      20,
+      24,
+      28,
+      32,
+      36,
+      40
+    ],
+    "visualReviewed": true,
+    "path": "foreign120/batch-01.png"
+  },
+  {
+    "batch": "02",
+    "sha256": "87c060000cff94fed60d6a5b882fe15a5e3128fd085abca4684820afc57e3ace",
+    "nations": [
+      "TW",
+      "TW",
+      "TW",
+      "TW",
+      "TW",
+      "TW"
+    ],
+    "ages": [
+      19,
+      23,
+      27,
+      30,
+      35,
+      39
+    ],
+    "visualReviewed": true,
+    "path": "foreign120/batch-02.png"
+  },
+  {
+    "batch": "03",
+    "nations": [
+      "JP",
+      "JP",
+      "JP",
+      "JP",
+      "JP",
+      "JP"
+    ],
+    "ages": [
+      22,
+      25,
+      29,
+      34,
+      38,
+      42
+    ],
+    "details": "SIX CLEARLY DIFFERENT FICTIONAL JAPANESE MEN. Row1: age22 warm tan skin, very round broad face, broad flat nose, full lips, thick horizontal eyebrows, tight short curly hair and thick neck; age25 very elongated narrow head, large protruding ears, sharp aquiline nose, thin lips, high forehead with slicked-back black hair, very slender shoulders; age29 diamond head, deep cleft chin and dimple, full cheeks, very short almost shaved hair. Row2: age34 completely bald with full black beard, very angular thin face and long neck; age38 rectangular head, prominent crooked nose, close salt-pepper crewcut and unusually broad cheekbones, muscular shoulders; age42 wider round heavy face, thin small moustache, very short greying buzz hair, wide-set eyes and stocky shoulders. No messy fringes, no familiar generic handsome headshots.",
+    "prompt": "Create EXACTLY 1536x1024 pixels: 3 equal columns x 2 equal rows, six 512x512 camera-photorealistic studio portraits of six entirely new invented unrelated adult male professional baseball players. Full head/hair and upper shoulders inside each cell; realistic skin, minor irregularities, soft studio lighting and muted slate grey backdrop. Own unique photographed neck/body/shoulder proportions. Plain navy training shirts, no caps no logos no text no margins no grid lines. No real people or celebrities. Maximize facial identity difference: SIX CLEARLY DIFFERENT FICTIONAL JAPANESE MEN. Row1: age22 warm tan skin, very round broad face, broad flat nose, full lips, thick horizontal eyebrows, tight short curly hair and thick neck; age25 very elongated narrow head, large protruding ears, sharp aquiline nose, thin lips, high forehead with slicked-back black hair, very slender shoulders; age29 diamond head, deep cleft chin and dimple, full cheeks, very short almost shaved hair. Row2: age34 completely bald with full black beard, very angular thin face and long neck; age38 rectangular head, prominent crooked nose, close salt-pepper crewcut and unusually broad cheekbones, muscular shoulders; age42 wider round heavy face, thin small moustache, very short greying buzz hair, wide-set eyes and stocky shoulders. No messy fringes, no familiar generic handsome headshots.",
+    "replacesEarlierBatch": true,
+    "sha256": "2fa1c54296f08d66d68070f66ba6fb620b5cc55252d3f5f9db14ddc02832593e",
+    "path": "foreign120/batch-03.png"
+  },
+  {
+    "batch": "04",
+    "nations": [
+      "JP",
+      "JP",
+      "JP",
+      "JP",
+      "JP",
+      "JP"
+    ],
+    "ages": [
+      20,
+      24,
+      28,
+      31,
+      35,
+      40
+    ],
+    "details": "six fictional Japanese male professional baseball players: row1 a short broad forehead slim face straight cropped hair age20; age24 a narrow oval face with large ears and medium side part; age28 a very broad jaw muscular neck with curly short hair; row2 age31 elongated cheekbones cropped beard; age35 full round face close buzz cut; age40 wide angular face receding hair and weathered eyes. Distinct individual features from one another.",
+    "prompt": "Create a photorealistic photography atlas EXACTLY 1536 pixels wide by 1024 high. Exactly 3 equal columns and 2 equal rows, six separate square 512x512 studio baseball player head-and-shoulder portraits, edge-to-edge seamless cells, NO lines NO margins NO labels NO text NO logos NO caps. Soft muted slate grey studio backdrop in each cell, realistic camera skin texture, subtle asymmetric features, neutral expressions looking at camera, soft diffused realistic light. All wear unbranded dark navy or charcoal athletic training jerseys with individually fitting realistic photographic shoulders and necks, not a common template body. Entire head and hair comfortably inside each 512 square. No real or famous people, all adults. six fictional Japanese male professional baseball players: row1 a short broad forehead slim face straight cropped hair age20; age24 a narrow oval face with large ears and medium side part; age28 a very broad jaw muscular neck with curly short hair; row2 age31 elongated cheekbones cropped beard; age35 full round face close buzz cut; age40 wide angular face receding hair and weathered eyes. Distinct individual features from one another.",
+    "sha256": "78d5f0e6c6a9a87c94f83df0fc55432e10aa85b69e335814ab378c855c4d316b",
+    "path": "foreign120/batch-04.png"
+  },
+  {
+    "batch": "05",
+    "nations": [
+      "JP",
+      "JP",
+      "JP",
+      "JP",
+      "JP",
+      "JP"
+    ],
+    "ages": [
+      19,
+      23,
+      27,
+      32,
+      37,
+      42
+    ],
+    "details": "six fictional Japanese male professional baseball players: row1 age19 a long slender face with straight black hair to eyebrows; age23 a compact diamond face and large asymmetrical ears with crew cut; age27 stocky round face and brushed-up wavy hair; row2 age32 narrow pointed chin heavy eyebrows and close cropped hair; age37 broad rectangular head and light salt-pepper stubble short hair; age42 lean long face high forehead swept thinning hair. Each is a different person.",
+    "prompt": "Create a photorealistic photography atlas EXACTLY 1536 pixels wide by 1024 high. Exactly 3 equal columns and 2 equal rows, six separate square 512x512 studio baseball player head-and-shoulder portraits, edge-to-edge seamless cells, NO lines NO margins NO labels NO text NO logos NO caps. Soft muted slate grey studio backdrop in each cell, realistic camera skin texture, subtle asymmetric features, neutral expressions looking at camera, soft diffused realistic light. All wear unbranded dark navy or charcoal athletic training jerseys with individually fitting realistic photographic shoulders and necks, not a common template body. Entire head and hair comfortably inside each 512 square. No real or famous people, all adults. six fictional Japanese male professional baseball players: row1 age19 a long slender face with straight black hair to eyebrows; age23 a compact diamond face and large asymmetrical ears with crew cut; age27 stocky round face and brushed-up wavy hair; row2 age32 narrow pointed chin heavy eyebrows and close cropped hair; age37 broad rectangular head and light salt-pepper stubble short hair; age42 lean long face high forehead swept thinning hair. Each is a different person.",
+    "sha256": "28257b5cac78ac374dbcbabfa73b917f1c8ac4337fc65e21de0c76c41b4657ad",
+    "path": "foreign120/batch-05.png"
+  },
+  {
+    "batch": "06",
+    "nations": [
+      "TW",
+      "TW",
+      "TW",
+      "TW",
+      "TW",
+      "TW"
+    ],
+    "ages": [
+      20,
+      24,
+      28,
+      33,
+      36,
+      41
+    ],
+    "details": "six fictional Taiwanese male professional baseball players with varied East Asian facial features: row1 age20 round head athletic small build short tousled hair; age24 long diamond face strong cheekbones straight side parted hair; age28 broad square head thick neck crew cut; row2 age33 oval face deep set eyes short wavy hair moustache; age36 tall forehead angular jaw receding buzz cut; age41 broad weathered face salt-pepper cropped hair sturdy build. All unrelated.",
+    "prompt": "Create a photorealistic photography atlas EXACTLY 1536 pixels wide by 1024 high. Exactly 3 equal columns and 2 equal rows, six separate square 512x512 studio baseball player head-and-shoulder portraits, edge-to-edge seamless cells, NO lines NO margins NO labels NO text NO logos NO caps. Soft muted slate grey studio backdrop in each cell, realistic camera skin texture, subtle asymmetric features, neutral expressions looking at camera, soft diffused realistic light. All wear unbranded dark navy or charcoal athletic training jerseys with individually fitting realistic photographic shoulders and necks, not a common template body. Entire head and hair comfortably inside each 512 square. No real or famous people, all adults. six fictional Taiwanese male professional baseball players with varied East Asian facial features: row1 age20 round head athletic small build short tousled hair; age24 long diamond face strong cheekbones straight side parted hair; age28 broad square head thick neck crew cut; row2 age33 oval face deep set eyes short wavy hair moustache; age36 tall forehead angular jaw receding buzz cut; age41 broad weathered face salt-pepper cropped hair sturdy build. All unrelated.",
+    "sha256": "e6c218d42916a819216d48bec2bea889807ceb763cd6c724a911ab5e314d3f81",
+    "path": "foreign120/batch-06.png"
+  },
+  {
+    "batch": "07",
+    "nations": [
+      "AU",
+      "AU",
+      "AU",
+      "AU",
+      "AU",
+      "AU"
+    ],
+    "ages": [
+      21,
+      25,
+      29,
+      32,
+      36,
+      40
+    ],
+    "details": "six fictional Australian adult male professional baseball players, diverse people: row1 age21 white freckled redhead long narrow face; age25 a tall dark-haired Mediterranean Australian with broad jaw and olive skin; age29 Pacific Islander Australian with very broad face, thick neck and short curls; row2 age32 East Asian Australian with slim triangular face and straight side part; age36 fair white Australian bald with reddish stubble; age40 light-brown-skinned Aboriginal Australian with weathered broad cheekbones and wavy salt-pepper hair. Individual athletic bodies.",
+    "prompt": "Photorealistic camera photography atlas EXACTLY 1536x1024 pixels, 3 columns by 2 rows, SIX equal 512x512 square studio head-and-shoulder portraits. No grid lines, no margins, no text, no logos, no caps. Plain muted slate-grey backdrop in every cell. Real skin pores and subtle imperfections, neutral expressions, soft diffused studio lighting. Individually fitting plain dark navy or charcoal baseball training shirts. Full head and hair comfortably framed, own neck and shoulders and build, no copied body template. All invented unrelated adult men, nobody famous or real. six fictional Australian adult male professional baseball players, diverse people: row1 age21 white freckled redhead long narrow face; age25 a tall dark-haired Mediterranean Australian with broad jaw and olive skin; age29 Pacific Islander Australian with very broad face, thick neck and short curls; row2 age32 East Asian Australian with slim triangular face and straight side part; age36 fair white Australian bald with reddish stubble; age40 light-brown-skinned Aboriginal Australian with weathered broad cheekbones and wavy salt-pepper hair. Individual athletic bodies.",
+    "sha256": "29a047227587286d236af0e99a15972b8531a25373ca83d45bb555fce7fb084e",
+    "path": "foreign120/batch-07.png"
+  },
+  {
+    "batch": "08",
+    "nations": [
+      "TW",
+      "TW",
+      "TW",
+      "AU",
+      "AU",
+      "PH"
+    ],
+    "ages": [
+      22,
+      30,
+      38,
+      23,
+      34,
+      28
+    ],
+    "details": "six different fictional male baseball professionals. Row1 three Taiwanese men: age22 slim high narrow forehead and straight fringe, age30 short broad head angular jaw with crew cut and muscular shoulders, age38 thin long face with deep eye lines and slightly receding wavy hair. Row2 age23 white Australian man curly blond hair freckles long neck, age34 Black Australian man broad cheekbones close shaved hair and short beard, age28 Filipino man tan skin wide square head and thick black side part. No repeated faces.",
+    "prompt": "Photorealistic camera photography atlas EXACTLY 1536x1024 pixels, 3 columns by 2 rows, SIX equal 512x512 square studio head-and-shoulder portraits. No grid lines, no margins, no text, no logos, no caps. Plain muted slate-grey backdrop in every cell. Real skin pores and subtle imperfections, neutral expressions, soft diffused studio lighting. Individually fitting plain dark navy or charcoal baseball training shirts. Full head and hair comfortably framed, own neck and shoulders and build, no copied body template. All invented unrelated adult men, nobody famous or real. six different fictional male baseball professionals. Row1 three Taiwanese men: age22 slim high narrow forehead and straight fringe, age30 short broad head angular jaw with crew cut and muscular shoulders, age38 thin long face with deep eye lines and slightly receding wavy hair. Row2 age23 white Australian man curly blond hair freckles long neck, age34 Black Australian man broad cheekbones close shaved hair and short beard, age28 Filipino man tan skin wide square head and thick black side part. No repeated faces.",
+    "sha256": "7e155605c2cd5023c8f9e44524f89e4a72dc736a4af2516b6dccfd83185282e5",
+    "path": "foreign120/batch-08.png"
+  },
+  {
+    "batch": "09",
+    "nations": [
+      "US",
+      "US",
+      "US",
+      "US",
+      "US",
+      "CA"
+    ],
+    "ages": [
+      20,
+      24,
+      29,
+      33,
+      37,
+      41
+    ],
+    "details": "six fictional North American adult male pro baseball players. Row1 age20 African American lean long face with short tight curls, age24 African American broad square head athletic thick neck low fade, age29 white American long angular face brown wavy side-part hair and stubble. Row2 age33 Latino American medium tan broad head moustache cropped hair, age37 African American dark skin narrow face bald with short neat beard, age41 white Canadian weathered round face short salt-pepper hair heavy build. All distinct people.",
+    "prompt": "Photorealistic camera photography atlas EXACTLY 1536x1024 pixels, 3 columns by 2 rows, SIX equal 512x512 square studio head-and-shoulder portraits. No grid lines, no margins, no text, no logos, no caps. Plain muted slate-grey backdrop in every cell. Real skin pores and subtle imperfections, neutral expressions, soft diffused studio lighting. Individually fitting plain dark navy or charcoal baseball training shirts. Full head and hair comfortably framed, own neck and shoulders and build, no copied body template. All invented unrelated adult men, nobody famous or real. six fictional North American adult male pro baseball players. Row1 age20 African American lean long face with short tight curls, age24 African American broad square head athletic thick neck low fade, age29 white American long angular face brown wavy side-part hair and stubble. Row2 age33 Latino American medium tan broad head moustache cropped hair, age37 African American dark skin narrow face bald with short neat beard, age41 white Canadian weathered round face short salt-pepper hair heavy build. All distinct people.",
+    "sha256": "d4f6e97546914bb5ea032589353ab26a8ba953ea9b85e0b0955f9358478f5db4",
+    "path": "foreign120/batch-09.png"
+  },
+  {
+    "batch": "10",
+    "nations": [
+      "US",
+      "US",
+      "CA",
+      "US",
+      "US",
+      "CA"
+    ],
+    "ages": [
+      21,
+      26,
+      30,
+      34,
+      38,
+      42
+    ],
+    "details": "row1 age21 white American man red-blond curls pale freckles narrow triangular face; age26 Black American with tall head clean-shaven short twists and lean neck; age30 white French Canadian broad round face brown buzz cut stocky build; row2 age34 white American with very broad square jaw black short hair and thick moustache; age38 Korean American long angular face straight cropped hair light stubble; age42 Black Canadian broad weathered face bald with salt-pepper beard and muscular shoulders.",
+    "prompt": "Create a photographic game portrait atlas EXACTLY 1536x1024, three equal columns and two equal rows, six square 512px portraits. Six distinct fictional adult male baseball professionals, head and shoulders, all unrelated and not real or famous. Plain muted slate grey studio backdrop, soft even camera lighting, natural asymmetry and skin pores, neutral expressions looking straight ahead. Individually fitted unbranded navy/charcoal baseball training jerseys, no hat, no logo, no lettering, no margins, no grid separators. Entire head/hair within each cell, differing head shapes and own photographed neck/shoulders/body builds. row1 age21 white American man red-blond curls pale freckles narrow triangular face; age26 Black American with tall head clean-shaven short twists and lean neck; age30 white French Canadian broad round face brown buzz cut stocky build; row2 age34 white American with very broad square jaw black short hair and thick moustache; age38 Korean American long angular face straight cropped hair light stubble; age42 Black Canadian broad weathered face bald with salt-pepper beard and muscular shoulders.",
+    "sha256": "b327b2e06f27879451ee26906ffc0a6b477ef11e94874340dca97d8fc7ca38de",
+    "path": "foreign120/batch-10.png"
+  },
+  {
+    "batch": "11",
+    "nations": [
+      "US",
+      "CA",
+      "US",
+      "US",
+      "CA",
+      "US"
+    ],
+    "ages": [
+      20,
+      25,
+      29,
+      32,
+      36,
+      40
+    ],
+    "details": "row1 age20 Latino American lean oval face thick eyebrows short dark curls; age25 white Canadian very tall forehead angular long face fair skin and reddish side parted hair; age29 Black American wide compact head muscular jaw close low fade; row2 age32 white American heavy square head dirty blond short hair and light beard; age36 Indigenous Canadian tan skin pronounced cheekbones broad face long dark hair tied neatly back; age40 Black American narrow long head receding short hair and grey stubble.",
+    "prompt": "Create a photographic game portrait atlas EXACTLY 1536x1024, three equal columns and two equal rows, six square 512px portraits. Six distinct fictional adult male baseball professionals, head and shoulders, all unrelated and not real or famous. Plain muted slate grey studio backdrop, soft even camera lighting, natural asymmetry and skin pores, neutral expressions looking straight ahead. Individually fitted unbranded navy/charcoal baseball training jerseys, no hat, no logo, no lettering, no margins, no grid separators. Entire head/hair within each cell, differing head shapes and own photographed neck/shoulders/body builds. row1 age20 Latino American lean oval face thick eyebrows short dark curls; age25 white Canadian very tall forehead angular long face fair skin and reddish side parted hair; age29 Black American wide compact head muscular jaw close low fade; row2 age32 white American heavy square head dirty blond short hair and light beard; age36 Indigenous Canadian tan skin pronounced cheekbones broad face long dark hair tied neatly back; age40 Black American narrow long head receding short hair and grey stubble.",
+    "sha256": "a438abac6bcddde5a6aef6de930534ed33cd704029b95c3258ee0d7983a9db73",
+    "path": "foreign120/batch-11.png"
+  },
+  {
+    "batch": "12",
+    "nations": [
+      "US",
+      "US",
+      "CA",
+      "US",
+      "CA",
+      "US"
+    ],
+    "ages": [
+      22,
+      27,
+      31,
+      35,
+      39,
+      24
+    ],
+    "details": "row1 age22 white American slim long narrow head short blond spiky hair freckles; age27 African American broad rounded head short natural coils dark skin clean-shaven; age31 Japanese Canadian angular oval head straight black side part and narrow shoulders; row2 age35 Latino American medium-brown skin tall long head thick moustache very short dark hair; age39 white Canadian very broad face thinning auburn hair and broad shoulders; age24 African American medium brown skin diamond-shaped face natural short curls lean athletic build.",
+    "prompt": "Create a photographic game portrait atlas EXACTLY 1536x1024, three equal columns and two equal rows, six square 512px portraits. Six distinct fictional adult male baseball professionals, head and shoulders, all unrelated and not real or famous. Plain muted slate grey studio backdrop, soft even camera lighting, natural asymmetry and skin pores, neutral expressions looking straight ahead. Individually fitted unbranded navy/charcoal baseball training jerseys, no hat, no logo, no lettering, no margins, no grid separators. Entire head/hair within each cell, differing head shapes and own photographed neck/shoulders/body builds. row1 age22 white American slim long narrow head short blond spiky hair freckles; age27 African American broad rounded head short natural coils dark skin clean-shaven; age31 Japanese Canadian angular oval head straight black side part and narrow shoulders; row2 age35 Latino American medium-brown skin tall long head thick moustache very short dark hair; age39 white Canadian very broad face thinning auburn hair and broad shoulders; age24 African American medium brown skin diamond-shaped face natural short curls lean athletic build.",
+    "sha256": "0ab35d2ebb98113cfc276dfd29b5c89cbccf09e83ab9b04f2a4a009086319658",
+    "path": "foreign120/batch-12.png"
+  },
+  {
+    "batch": "13",
+    "nations": [
+      "US",
+      "CA",
+      "US",
+      "US",
+      "CA",
+      "US"
+    ],
+    "ages": [
+      21,
+      26,
+      30,
+      34,
+      38,
+      42
+    ],
+    "details": "SIX CLEARLY DIFFERENT FICTIONAL MEN. Row1: age21 dark-skinned African American with thin angular triangle head, short cornrows braided close to scalp, small pointed chin, long slim neck; age26 pale white Canadian man with shoulder-length straight auburn hair tucked behind large ears, freckles, long aquiline nose and slender face; age30 white American man with enormous thick black beard and buzz cut, broad flat forehead and square head, thick neck. Row2: age34 light-brown Mexican American with round wide face, complete bald head, narrow moustache, large rounded nose and broad shoulders; age38 white Canadian man thin elongated face, receding hairline, light brown short hair, long narrow pointed reddish goatee, narrow shoulders; age42 African American medium brown skin, grey short afro and very thick salt-pepper moustache, broad diamond cheekbones and heavy build. No repeated generic handsome people.",
+    "prompt": "Create EXACTLY 1536x1024 pixels: 3 equal columns x 2 equal rows, six 512x512 camera-photorealistic studio portraits of six entirely new invented unrelated adult male professional baseball players. Full head/hair and upper shoulders inside each cell; realistic skin, minor irregularities, soft studio lighting and muted slate grey backdrop. Own unique photographed neck/body/shoulder proportions. Plain navy training shirts, no caps no logos no text no margins no grid lines. No real people or celebrities. Maximize facial identity difference: SIX CLEARLY DIFFERENT FICTIONAL MEN. Row1: age21 dark-skinned African American with thin angular triangle head, short cornrows braided close to scalp, small pointed chin, long slim neck; age26 pale white Canadian man with shoulder-length straight auburn hair tucked behind large ears, freckles, long aquiline nose and slender face; age30 white American man with enormous thick black beard and buzz cut, broad flat forehead and square head, thick neck. Row2: age34 light-brown Mexican American with round wide face, complete bald head, narrow moustache, large rounded nose and broad shoulders; age38 white Canadian man thin elongated face, receding hairline, light brown short hair, long narrow pointed reddish goatee, narrow shoulders; age42 African American medium brown skin, grey short afro and very thick salt-pepper moustache, broad diamond cheekbones and heavy build. No repeated generic handsome people.",
+    "replacesEarlierBatch": true,
+    "sha256": "c5beb052c2f6ca06be5a1efbda76372df4def29449f0afa84cd02aa7175c5e5e",
+    "path": "foreign120/batch-13.png"
+  },
+  {
+    "batch": "14",
+    "nations": [
+      "US",
+      "US",
+      "US",
+      "CA",
+      "US",
+      "US"
+    ],
+    "ages": [
+      20,
+      24,
+      28,
+      32,
+      36,
+      40
+    ],
+    "details": "row1 age20 white American man light brown curly hair long diamond face and slender neck; age24 Black American broad strong jaw with dense short high top curls; age28 Mexican American broad tan round face short black flat top; row2 age32 white Canadian large red beard with short reddish hair and broad oval face; age36 Vietnamese American narrow long face short dark wavy hair athletic shoulders; age40 white American tall receding forehead angular very lean head salt-pepper stubble. Distinct head shapes and builds.",
+    "prompt": "Generate EXACTLY a 1536 by 1024 pixel photographic portrait atlas: 3 equal columns x 2 equal rows, six equal 512 square head-and-shoulder portraits of six different fictional adult male baseball players. Camera-real skin texture and natural asymmetry, relaxed neutral front-facing expressions, soft studio light, muted slate-grey backgrounds. Different own necks, athletic builds and shoulder widths. Plain unbranded navy or charcoal training jerseys, no caps, no logos, no text, no grid or borders or margins. Keep all head/hair within each cell. No existing or famous people. row1 age20 white American man light brown curly hair long diamond face and slender neck; age24 Black American broad strong jaw with dense short high top curls; age28 Mexican American broad tan round face short black flat top; row2 age32 white Canadian large red beard with short reddish hair and broad oval face; age36 Vietnamese American narrow long face short dark wavy hair athletic shoulders; age40 white American tall receding forehead angular very lean head salt-pepper stubble. Distinct head shapes and builds.",
+    "sha256": "2806df01c8dc8b2e1a297c5b337445ca5c98c9dd03959d8f7c8ee7ed9649c6fe",
+    "path": "foreign120/batch-14.png"
+  },
+  {
+    "batch": "15",
+    "nations": [
+      "DO",
+      "DO",
+      "VE",
+      "VE",
+      "CU",
+      "MX"
+    ],
+    "ages": [
+      20,
+      25,
+      29,
+      33,
+      37,
+      41
+    ],
+    "details": "six invented Latin American professional baseball players: row1 age20 Dominican man dark brown skin narrow face short tight curls; age25 Dominican very broad face deep dark skin muscular neck buzz cut; age29 Venezuelan man light tan skin tall angular face short wavy sidepart. Row2 age33 Venezuelan medium brown skin round face short curly hair full neat beard; age37 Cuban man very dark skin narrow weathered face receding shaved hair; age41 Mexican light tan very broad square face heavy black moustache grey hair. Individually photographed bodies, no stereotypes.",
+    "prompt": "Generate EXACTLY a 1536 by 1024 pixel photographic portrait atlas: 3 equal columns x 2 equal rows, six equal 512 square head-and-shoulder portraits of six different fictional adult male baseball players. Camera-real skin texture and natural asymmetry, relaxed neutral front-facing expressions, soft studio light, muted slate-grey backgrounds. Different own necks, athletic builds and shoulder widths. Plain unbranded navy or charcoal training jerseys, no caps, no logos, no text, no grid or borders or margins. Keep all head/hair within each cell. No existing or famous people. six invented Latin American professional baseball players: row1 age20 Dominican man dark brown skin narrow face short tight curls; age25 Dominican very broad face deep dark skin muscular neck buzz cut; age29 Venezuelan man light tan skin tall angular face short wavy sidepart. Row2 age33 Venezuelan medium brown skin round face short curly hair full neat beard; age37 Cuban man very dark skin narrow weathered face receding shaved hair; age41 Mexican light tan very broad square face heavy black moustache grey hair. Individually photographed bodies, no stereotypes.",
+    "sha256": "3870c9e4d79b389f3cb22c995775d0ceee9d97161854f2b8a8a07b594c5e7879",
+    "path": "foreign120/batch-15.png"
+  },
+  {
+    "batch": "16",
+    "nations": [
+      "DO",
+      "DO",
+      "VE",
+      "VE",
+      "CU",
+      "PR"
+    ],
+    "ages": [
+      21,
+      26,
+      30,
+      34,
+      38,
+      42
+    ],
+    "details": "row1 age21 Dominican dark skin broad round head tight curls lean neck; age26 Dominican light brown skin long angular face short curly hair clean shaven; age30 Venezuelan tan square jaw wavy short hair muscular shoulders. Row2 age34 Venezuelan light olive skin narrow oval face black beard and cropped hair; age38 Cuban medium brown very broad face thinning curls and moustache; age42 Puerto Rican weathered tan diamond face dark grey close buzz and slim neck.",
+    "prompt": "Make a realistic photography atlas EXACTLY 1536x1024, THREE columns and TWO rows, six separate 512x512 square baseball player headshots. Six unrelated invented adult male pro players; never actual or famous people. Slate grey plain backgrounds, soft diffused portrait lighting, natural skin texture and pores, asymmetric believable faces, neutral expressions facing camera. Plain unbranded dark navy/charcoal training jerseys, each person's own realistic neck, build and shoulders. No hats no text no logo no borders no grid no margins. Entire hair/head comfortably visible. row1 age21 Dominican dark skin broad round head tight curls lean neck; age26 Dominican light brown skin long angular face short curly hair clean shaven; age30 Venezuelan tan square jaw wavy short hair muscular shoulders. Row2 age34 Venezuelan light olive skin narrow oval face black beard and cropped hair; age38 Cuban medium brown very broad face thinning curls and moustache; age42 Puerto Rican weathered tan diamond face dark grey close buzz and slim neck.",
+    "sha256": "89cff079fca4a9b829ccf1837de4f4a79a8c4050ccae02187125267bc0e6bb94",
+    "path": "foreign120/batch-16.png"
+  },
+  {
+    "batch": "17",
+    "nations": [
+      "DO",
+      "DO",
+      "VE",
+      "CU",
+      "MX",
+      "PR"
+    ],
+    "ages": [
+      20,
+      25,
+      29,
+      33,
+      37,
+      41
+    ],
+    "details": "row1 age20 Dominican dark brown slim long face neat short coils; age25 Dominican tan broad rectangular head short black wavy hair and thick neck; age29 Venezuelan light brown very round face thick eyebrows cropped hair. Row2 age33 Cuban dark skin high forehead angular narrow head with beard and short natural hair; age37 Mexican tan broad cheekbones receding black hair and moustache; age41 Puerto Rican pale olive long face thinning grey curls and stubble.",
+    "prompt": "Make a realistic photography atlas EXACTLY 1536x1024, THREE columns and TWO rows, six separate 512x512 square baseball player headshots. Six unrelated invented adult male pro players; never actual or famous people. Slate grey plain backgrounds, soft diffused portrait lighting, natural skin texture and pores, asymmetric believable faces, neutral expressions facing camera. Plain unbranded dark navy/charcoal training jerseys, each person's own realistic neck, build and shoulders. No hats no text no logo no borders no grid no margins. Entire hair/head comfortably visible. row1 age20 Dominican dark brown slim long face neat short coils; age25 Dominican tan broad rectangular head short black wavy hair and thick neck; age29 Venezuelan light brown very round face thick eyebrows cropped hair. Row2 age33 Cuban dark skin high forehead angular narrow head with beard and short natural hair; age37 Mexican tan broad cheekbones receding black hair and moustache; age41 Puerto Rican pale olive long face thinning grey curls and stubble.",
+    "sha256": "1a12c55f46853ce40ed58ad9b44516ecd0dbaa83f52b0fd414ea0c9beef269fe",
+    "path": "foreign120/batch-17.png"
+  },
+  {
+    "batch": "18",
+    "nations": [
+      "DO",
+      "DO",
+      "VE",
+      "VE",
+      "MX",
+      "PR"
+    ],
+    "ages": [
+      22,
+      27,
+      31,
+      35,
+      39,
+      24
+    ],
+    "details": "row1 age22 Dominican deep brown skin narrow oval face and medium short natural curls; age27 Dominican dark skin broad heavy square head close shaved hair thick muscular neck; age31 Venezuelan olive skin narrow angular long face straight black swept side-part. Row2 age35 Venezuelan medium brown round head short tight curls moustache; age39 Mexican weathered light tan very broad face greying cropped hair and full short beard; age24 Puerto Rican warm brown skin diamond face with thick wavy dark hair lean build.",
+    "prompt": "Make a realistic photography atlas EXACTLY 1536x1024, THREE columns and TWO rows, six separate 512x512 square baseball player headshots. Six unrelated invented adult male pro players; never actual or famous people. Slate grey plain backgrounds, soft diffused portrait lighting, natural skin texture and pores, asymmetric believable faces, neutral expressions facing camera. Plain unbranded dark navy/charcoal training jerseys, each person's own realistic neck, build and shoulders. No hats no text no logo no borders no grid no margins. Entire hair/head comfortably visible. row1 age22 Dominican deep brown skin narrow oval face and medium short natural curls; age27 Dominican dark skin broad heavy square head close shaved hair thick muscular neck; age31 Venezuelan olive skin narrow angular long face straight black swept side-part. Row2 age35 Venezuelan medium brown round head short tight curls moustache; age39 Mexican weathered light tan very broad face greying cropped hair and full short beard; age24 Puerto Rican warm brown skin diamond face with thick wavy dark hair lean build.",
+    "sha256": "8ea283b4a091dfa46a5048e96c8375d2a2f307790ab4d73c2f343699f8df88a0",
+    "path": "foreign120/batch-18.png"
+  },
+  {
+    "batch": "19",
+    "nations": [
+      "DO",
+      "DO",
+      "VE",
+      "CU",
+      "MX",
+      "PR"
+    ],
+    "ages": [
+      21,
+      26,
+      30,
+      34,
+      38,
+      42
+    ],
+    "details": "Row1 age21 Dominican very dark skin long slender face short coiled hair large ears; age26 Dominican medium brown compact broad head cropped black hair clean shaven; age30 Venezuelan light olive skin long rectangular face short wavy hair and stubble. Row2 age34 Cuban dark brown very broad jaw shaved head neatly trimmed full beard strong neck; age38 Mexican tan oval face greying wavy sidepart and moustache; age42 Puerto Rican weathered medium brown slim high-cheekboned head receding salt pepper hair.",
+    "prompt": "EXACT 1536x1024 photorealistic studio portrait atlas. Three equal columns, two equal rows, six 512x512 square photographs of six unrelated imaginary adult male professional baseball players. Head and shoulders front-facing, full head and hair inside each cell. Muted slate grey backgrounds, realistic soft photographic lighting, natural skin pores, small asymmetries, neutral expressions. Different body builds, necks and shoulder shapes; plain navy or charcoal training jerseys photographed on each person. NO caps NO logos NO text NO borders NO grid lines NO margins. Not real or famous people. Row1 age21 Dominican very dark skin long slender face short coiled hair large ears; age26 Dominican medium brown compact broad head cropped black hair clean shaven; age30 Venezuelan light olive skin long rectangular face short wavy hair and stubble. Row2 age34 Cuban dark brown very broad jaw shaved head neatly trimmed full beard strong neck; age38 Mexican tan oval face greying wavy sidepart and moustache; age42 Puerto Rican weathered medium brown slim high-cheekboned head receding salt pepper hair.",
+    "sha256": "90f457b667abcf73376bad7853b9eb08f00cf2af12c1b9a6e2398ee1016a927a",
+    "path": "foreign120/batch-19.png"
+  },
+  {
+    "batch": "20",
+    "nations": [
+      "DO",
+      "VE",
+      "NL-CW",
+      "NL-CW",
+      "DE",
+      "ZA"
+    ],
+    "ages": [
+      22,
+      28,
+      25,
+      35,
+      31,
+      40
+    ],
+    "details": "Row1 age22 Dominican dark brown skin round broad head short black tight curls and thick neck; age28 Venezuelan tan angular slim face short wavy hair moustache; age25 Curaçaoan man deep dark skin long oval head natural short curls athletic lean shoulders. Row2 age35 Curaçaoan medium brown very broad square head low buzz short beard stocky build; age31 white German man very long angular face blond short side part pale freckles lean shoulders; age40 mixed-race South African man warm brown skin receding tight curls grey moustache broad rounded face. Each unrelated, distinctive.",
+    "prompt": "EXACT 1536x1024 photorealistic studio portrait atlas. Three equal columns, two equal rows, six 512x512 square photographs of six unrelated imaginary adult male professional baseball players. Head and shoulders front-facing, full head and hair inside each cell. Muted slate grey backgrounds, realistic soft photographic lighting, natural skin pores, small asymmetries, neutral expressions. Different body builds, necks and shoulder shapes; plain navy or charcoal training jerseys photographed on each person. NO caps NO logos NO text NO borders NO grid lines NO margins. Not real or famous people. Row1 age22 Dominican dark brown skin round broad head short black tight curls and thick neck; age28 Venezuelan tan angular slim face short wavy hair moustache; age25 Curaçaoan man deep dark skin long oval head natural short curls athletic lean shoulders. Row2 age35 Curaçaoan medium brown very broad square head low buzz short beard stocky build; age31 white German man very long angular face blond short side part pale freckles lean shoulders; age40 mixed-race South African man warm brown skin receding tight curls grey moustache broad rounded face. Each unrelated, distinctive.",
+    "sha256": "13945c88e7b965716e50b58b99c212a6370fdeb72bf6e2a6d5213b71fb0d3435",
+    "path": "foreign120/batch-20.png"
+  }
+]
