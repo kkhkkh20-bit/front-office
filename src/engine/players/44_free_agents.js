@@ -42,6 +42,7 @@ function freeWhy(p,tid=G.user){ if(!isFree(p))return '계약할 수 없는 선�
 function signFree(id,tid){ tid=tid??G.user; const p=G.players[id], why=freeWhy(p,tid); if(why)return why;
   const sal=freeAsk(p), cc=domesticCapCheck(p,tid,sal,'free'+p.id); /* 상한 결재(13_roster capOwnerCheck) */ p.team=tid; p.sal=sal; p.yrs=1; p.joinY=undefined; delete p.tryK; const yrs=G.year-p.freeSince; delete p.freeSince; delete p.freeDay; p.mor=clamp((p.mor??55)+8,0,100); mvLog('무적 영입',p,null,tid,`연 ${money(sal)}`,sal);
   story(p,`${tname(tid)}와(과) 계약 (무적 선수, 연 ${money(sal)})`,'move');
+  if(!WORLD_BUILD&&tid!==ME())aiMarketSigned(team(tid),p);
   milLate(p,tid); /* 무적으로 해를 넘겨 새해 입대 검사를 피한 선수(검수 11-08) */
   if(cc)capOwnerOk(cc,`무적 선수 ${p.name} 영입`);
   if(tid===G.user)addLog(`무적 선수 ${p.name}(${posLabel(p)}, ${p.age}세)과(와) 연 ${money(sal)}에 계약했습니다.`); else if(ovr(p)>=50)wire('이적',`${tname(tid)}, 무적 선수 ${p.name} 영입`,{tid,ref:p.id});
@@ -65,7 +66,7 @@ function freeAiMonthly(){ if(!freeOpen())return; const L=freeList().sort((a,b)=>
     const c=L.find(p=>basic(p)&&!freeWhy(p,t.id)); if(!c)continue;
     /* AI 판단 점검 #14: 그 자리(투수/야수)가 실제로 비었을 때만 데려온다. 같은 쪽 부상자가 둘 이상이거나, 정원 여유가 많고 같은 쪽 국내 선수가 46%에 못 미치거나, 확실히 나은 선수(기준선 +4)일 때 */
     const side=playersOf(t.id).filter(p=>p.isP===c.isP), hs=side.filter(p=>p.injOut>14).length, D=domestic(t.id).filter(p=>!p.ys), thin=D.filter(p=>p.isP===c.isP).length<D.length*.46;
-    if(hs>=2||(n<ROSTER_MAX-6&&thin)||ovr(c)>=bar+4){if(!signFree(c.id,t.id))signed.add(t.id);} }
+    if((hs>=2||(n<ROSTER_MAX-6&&thin)||ovr(c)>=bar+4)&&(WORLD_BUILD||aiMarketAffordable(t,freeAsk(c)))){if(!signFree(c.id,t.id))signed.add(t.id);} }
   if(!WORLD_BUILD)for(const t of G.teams)if(!signed.has(t.id))aiFreeUpgrade(t.id);
 }
 /* A nearly full roster still scouts clear first-team upgrades. This pass has its
@@ -74,16 +75,13 @@ function aiFreeUpgrade(tid,maxN=1){
   if(WORLD_BUILD||tid===ME()||!freeOpen())return 0; const t=team(tid); if(!t||(t.cash||0)<-3000)return 0;
   return withRng(rngHash('free-upgrade-1124',tid,G.day),()=>{let count=0;
     for(let i=0;i<maxN;i++){
-      const D=depth(tid),core=new Set([...D.start,...D.sp,...D.pen.slice(0,5)].map(p=>p.id));
-      const fits=p=>{ const own=domestic(tid).filter(q=>!q.ys&&q.isP===p.isP&&(!p.isP?q.pos===p.pos:isSP(q)===isSP(p))).map(ovr).sort((a,b)=>b-a);
-        const slot=p.isP?(isSP(p)?Math.min(4,Math.max(0,own.length-1)):Math.min(3,Math.max(0,own.length-1))):0;
-        return ovr(p)>=52&&ovr(p)>=(own[slot]||35)+4; };
-      const L=freeList().filter(p=>fits(p)&&(p.age<=35||!retireVetRule(p))).sort((a,b)=>ovr(b)-ovr(a)||a.id-b.id); let chosen=null,cut=null;
+      const fits=p=>aiMarketUpgrade(t,p);
+      const L=freeList().filter(p=>fits(p)&&(p.age<=35||!retireVetRule(p))).sort((a,b)=>aiMarketGain(t,b)-aiMarketGain(t,a)||aiMarketBase(b)-aiMarketBase(a)||freeAsk(a)-freeAsk(b)||a.id-b.id); let chosen=null,cut=null;
       for(const p of L){
         let q=null;
-        if(rosterN(tid)>=ROSTER_MAX){q=domestic(tid).filter(q=>!core.has(q.id)&&!q.ys&&!q.faC&&!q.ext&&!q.extNext&&!q.hold&&!isAway(q)&&!isRookie(q)&&q.age>=25&&q.pot<ovr(p)&&q.sal<=freeAsk(p)&&!sdLock(q)).sort((a,b)=>keepScore(a)-keepScore(b)||a.id-b.id)[0];if(!q)continue;}
+        if(rosterN(tid)>=ROSTER_MAX){q=aiMarketCut(t,p);if(!q)continue;}
         let why; if(q){const old=q.team;try{q.team=null;worldReset();why=freeWhy(p,tid);}finally{q.team=old;worldReset();}}else why=freeWhy(p,tid);
-        if(why)continue;const cost=q?relCost(q).tot:0;if(cost>Math.max(0,(t.cash||0)-1000))continue;chosen=p;cut=q;break;
+        if(why)continue;const cost=q?relCost(q).tot:0;if(!aiMarketAffordable(t,freeAsk(p),cost))continue;chosen=p;cut=q;break;
       }
       if(!chosen)break;
       const undo=cut?settlementUndo():null;

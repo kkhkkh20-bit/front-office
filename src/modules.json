@@ -185,6 +185,8 @@
       "src/engine/staff/99b_ai_people.js",
       "src/engine/staff/99c_playing_coach.js",
       "src/engine/staff/99d_ai_development.js",
+      "src/engine/staff/99e_ai_recruitment.js",
+      "src/engine/staff/99f_staff_finance.js",
       "src/engine/staff/94_owner_push.js",
       "src/engine/league/93_rain.js",
       "src/engine/players/94_tryout.js",

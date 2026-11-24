@@ -73,6 +73,12 @@ const actGM=()=>{ const o=dobj(G.day), per=period(); if(R()>.15)return; const me
 /* Simulate an explicit GM reply at each required report; never skip the guard
    by forcing the calendar. Hold the submitted maximum, withdraw invalid bids. */
 const replyFA=()=>{for(let i=0;i<(G.fa?.pool?.length||0)*2+2;i++){const x=faFinalWait();if(x){const turn=x.q.turn||0;faFinalAnswer(x.p.id,'keep');const after=faFinalRecord(x.p.id);if(after&&(after.q.turn||0)===turn)faFinalAnswer(x.p.id,'drop');continue;}const ll=faLastLookWait();if(ll){faLastLookDrop(ll.p.id);continue;}break;}};
+/* A required staff reply is a real GM decision, like the FA reply above. Match
+   the offer when the shared funds check permits it; otherwise explicitly release.
+   Never bypass the deadline, edit the queue, or move the calendar to clear it. */
+const replyStaff=()=>{if(G.unemp)return;for(const r of [...(G.cmRaid||[])]){if(!cmOurs(r)||r.exp>G.day)continue;const token=cmRaidValue(r);cmKeep(token,true);if((G.cmRaid||[]).includes(r))cmLet(token);}
+  if(!autoOn('raid'))for(const r of [...(G.stRaid||[])]){if(r.exp>G.day)continue;stKeep(r.id,true);if((G.stRaid||[]).includes(r))stLeave(r);}
+  const why=staffRaidBlock();if(why)throw Error('Unanswered staff decision: '+why);};
 const step=()=>{ G.live=null; G.res=null; G.stops=[];
   if(G.draft&&!G.draft.done)try{ advanceDraft(false); }catch(e){ errs.push('draft '+e.message); }
   if(G.offers&&G.offers.length)try{ answerOffer(G.offers[0].id,ACT&&R()<.4); }catch(e){ errs.push('offer '+e.message); }
@@ -86,6 +92,7 @@ const step=()=>{ G.live=null; G.res=null; G.stops=[];
   try{ const n=rosterN(G.user), up=Math.max(0,rosterN(G.user,G.day+1)-n); if(n+up>ROSTER_MAX)trimRoster(G.user,ROSTER_MAX-up); }catch(e){ errs.push('trim '+e.message); } /* 내일 전역해 돌아오는 선수 자리도 미리 비운다(blocker의 전역일 검사와 같은 기준, 실제 게임은 7일 전 경고 메일) */
   try{ if(!G.unemp&&!G.mgr[G.user]){ if(!G.mmarket||!G.mmarket.length)refreshMgrMarket(); hireMgr(G.mmarket[0].id,2); } }catch(e){ errs.push('mgr '+e.message); }
   try{replyFA();}catch(e){errs.push('FA reply '+e.message);}
+  try{replyStaff();}catch(e){errs.push('staff reply '+e.message);}
   try{ advance('day'); }catch(e){ errs.push('advance '+dstr(G.day)+' '+e.message); G.day++; } try{ invDay(); }catch(e){ INV('검사 오류',e.message); } };
 /* 옵션: 신인·기존 선수·외국인을 분리해 같은 시점(매년 1월 1일) 능력치 분포를 기록한다. 조회는 난수를 쓰지 않는다. */
 const _simInitialIds=collectRatings?new Set(Object.values(G.players).filter(p=>p.team!=null).map(p=>p.id)):null;
