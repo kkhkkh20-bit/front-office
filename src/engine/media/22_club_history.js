@@ -124,23 +124,26 @@ function climateWeekT(tid){ const me=tid===ME(); const cl=climateOf(tid); const 
   if(cl.band==='good'){ for(const p of ps)if((p.mor??60)<70)p.mor=clamp((p.mor??60)+.4,0,100); }
   fineWeekMood(tid,ps); /* 엄격한 내규를 싫어하는 선수(93b_fines) */
   const ch=(cl.band==='loose'?.05+.18*(40-cl.S)/40:cl.band==='ok'&&cl.S<45?.03:.01)*fineChMul(tid); if(R()>=ch)return; /* 내규가 있으면 사고 확률이 준다(난수 호출 수는 그대로) */
-  const cand=ps.filter(p=>((p.pers&&p.pers.pro)||10)<=11).sort(()=>R()-.5); const p=cand[0]||pick(ps); const kinds=[['늦은 귀가','원정 숙소 통금 시간을 넘겨 들어왔습니다'],['SNS 논란','개인 SNS에 올린 글이 팬들 사이에서 논란이 됐습니다'],['훈련 지각','팀 훈련에 늦게 나왔습니다'],['더그아웃 언쟁','경기 중 더그아웃에서 동료와 언성을 높였습니다']]; const [k,d]=pick(kinds); fineHit(tid,p,FINE_KIND[k],k); /* 내규 벌금은 구단 징계와 별개로 자동 */
+  const cand=ps.filter(p=>((p.pers&&p.pers.pro)||10)<=11).sort(()=>R()-.5); const p=cand[0]||pick(ps); const kinds=[['늦은 귀가','원정 숙소 통금 시간을 넘겨 들어왔습니다'],['SNS 논란','개인 SNS에 올린 글이 팬들 사이에서 논란이 됐습니다'],['훈련 지각','팀 훈련에 늦게 나왔습니다'],['더그아웃 언쟁','경기 중 더그아웃에서 동료와 언성을 높였습니다']]; const [k,d]=pick(kinds); const fk=FINE_KIND[k]; /* 내규 벌금은 징계 선택(벌금·출장 정지·기부·선처)에 따라 물린다(구단주 11-24) */
   if(me)prInit(); const pr=prOf(tid); if(pr)pr.fan=clamp(pr.fan-(k==='SNS 논란'?3:1),0,100);
-  if(!me){ const i=aiLeadPick(tid,p,cl); leadDisc(tid,p,i); (G.leadLogT=G.leadLogT||[]).push([G.day,tid,p.id,i]); if(G.leadLogT.length>60)G.leadLogT.shift(); if(i===0)try{ wire('구단',`${tshort(tid)}, ${p.name} 출장 정지 5일 자체 징계`,{tid,ref:p.id}); }catch(e){} return; }
+  if(!me){ const i=aiLeadPick(tid,p,cl); leadDisc(tid,p,i,fk,k); (G.leadLogT=G.leadLogT||[]).push([G.day,tid,p.id,i]); if(G.leadLogT.length>60)G.leadLogT.shift(); if(i===0)try{ wire('구단',`${tshort(tid)}, ${p.name} 출장 정지 5일 자체 징계`,{tid,ref:p.id}); }catch(e){} return; }
   const m=G.mgr[tid]; const mr=m&&!m.interim?(m.disc>=65?`${m.name} 감독은 엄하게 다스려야 한다는 입장입니다.`:m.disc<40?`${m.name} 감독은 선수를 감싸고 싶어 합니다.`:`${m.name} 감독은 구단 판단에 따르겠다고 합니다.`):'';
-  evNew('lead',`${p.name} ${k}`,`${p.name}(${posLabel(p)})이(가) ${d}. 선수단 기강이 느슨하다는 말이 나옵니다(기강 지수 ${cl.S}). ${mr} 구단 차원의 징계를 정해 주세요.`,[{l:'구단 징계: 출장 정지 5일',fx:'선수 기분이 크게 내려가고 그 기간 못 뜁니다. 선수단이 한동안 바짝 긴장합니다.'},{l:'구단 징계: 벌금',fx:'선수 기분이 내려가고 한동안 기강이 조금 잡힙니다.'},{l:'선처하고 감독에게 맡기기',fx:'선수 기분은 지킵니다. 감독이 엄한 편이면 감독이 직접 다잡습니다.'}],{ref:p.id,data:{pid:p.id},from:'운영팀',def:1}); }
+  evNew('lead',`${p.name} ${k}`,`${p.name}(${posLabel(p)})이(가) ${d}. 선수단 기강이 느슨하다는 말이 나옵니다(기강 지수 ${cl.S}). ${mr} 구단 차원의 징계를 정해 주세요.`,(()=>{ const ft=fineTier(tid,fk), fa=leadFineAmt(tid,p,fk), r=ft?' (구단 내규)':''; return [{l:`구단 징계: 출장 정지 5일${ft?` + 벌금 ${fineWon(fa)}`:''}`,fx:'선수 기분이 크게 내려가고 그 기간 못 뜁니다. 선수단이 한동안 바짝 긴장합니다.'},{l:`구단 징계: 벌금 ${fineWon(fa)}${r}`,fx:`선수 기분이 내려가고 한동안 기강이 조금 잡힙니다.${ft?' 벌금은 선수단 기금으로 갑니다.':''}`},{l:'선처하고 감독에게 맡기기',fx:'선수 기분은 지킵니다. 감독이 엄한 편이면 감독이 직접 다잡습니다. 내규가 있어도 벌금을 물리지 않습니다.'},{l:`구단 징계: 벌금 ${fineWon(fa)} 전액 기부`,fx:'벌금과 같은 징계에 벌금을 기부해 팬 여론이 조금 오릅니다.'}]; })(),{ref:p.id,data:{pid:p.id,fk,w:k},from:'운영팀',def:1}); }
+/* 사고 징계 벌금: 내규가 있으면 내규 액수, 없으면 연봉 1%(우리·AI 같은 식) */
+function leadFineAmt(tid,p,fk){ return fk&&fineTier(tid,fk)?fineAmt(fk,fineTier(tid,fk)):pdDiscFine(p); }
 /* 징계 효과(우리·다른 구단 같은 값). 0 출장 정지 5일, 1 벌금, 2 선처(감독 규율 60 이상이면 감독이 다잡는다) */
-function leadDisc(tid,p,i){const m=G.mgr[tid];
-  if(i===0){ p.mor=clamp((p.mor??60)-12,0,100);p.susp=Math.max(p.susp||0,G.day+5);leadAdjBoost(tid,6,45);return 'susp'; }
-  if(i===1){ p.mor=clamp((p.mor??60)-6,0,100);leadAdjBoost(tid,3,30);pdDiscipline(p,'lead:'+G.day+':'+p.id,{fine:true});return 'fine'; }
+function leadDisc(tid,p,i,fk,w){const m=G.mgr[tid]; const rule=!!(fk&&fineTier(tid,fk)); /* 내규가 있으면 벌금은 내규 액수로 선수단 기금(또는 기부), 없으면 예전처럼 연봉 1%를 구단이 걷는다 */
+  if(i===0){ p.mor=clamp((p.mor??60)-12,0,100);p.susp=Math.max(p.susp||0,G.day+5);leadAdjBoost(tid,6,45);if(rule)fineHit(tid,p,fk,w);return 'susp'; }
+  if(i===1||i===3){ const dn=i===3; p.mor=clamp((p.mor??60)-6,0,100);leadAdjBoost(tid,3,30); if(rule||dn)fineCase(tid,p,fk||'late',w,leadFineAmt(tid,p,fk),dn); else pdDiscipline(p,'lead:'+G.day+':'+p.id,{fine:true}); if(dn){ const pr=prOf(tid); if(pr)pr.fan=clamp(pr.fan+1,0,100); } return dn?'donate':'fine'; }
   p.mor=clamp((p.mor??60)+2,0,100);if(m&&!m.interim&&m.disc>=60){leadAdjBoost(tid,3,30);return 'mgr';}return 'free';}
 /* AI 단장의 징계 선택: 사람 단장이 화면에서 보는 것(기강 지수·감독 규율 성향·주전 여부)만으로.
    감독이 엄하면 선처해도 기강이 잡히니 선처, 기강이 많이 무너졌고 주전이 아니면 출장 정지, 그 밖에는 벌금 */
 function aiLeadPick(tid,p,cl){ const m=G.mgr[tid]; if(m&&!m.interim&&m.disc>=60)return 2; let reg=false; try{ reg=isRegular(p); }catch(e){}
   return cl.S<30&&!reg?0:1; }
-const EVH_LEAD={ pick(e,i){ const p=G.players[e.data.pid]; if(!p)return ''; const r=leadDisc(G.user,p,i);
+const EVH_LEAD={ pick(e,i){ const p=G.players[e.data.pid]; if(!p)return ''; const fk=e.data.fk, fa=leadFineAmt(G.user,p,fk), r=leadDisc(G.user,p,i,fk,e.data.w);
+    if(r==='donate'){ news('구단',`${tshort(G.user)}, ${p.name} 벌금 전액 기부`,`구단은 ${p.name}에게 벌금 ${fineWon(fa)}을(를) 물리고 전액을 기부하기로 했습니다.`,1,{ref:p.id}); return `${p.name}에게 벌금 ${fineWon(fa)}을(를) 물리고 전액 기부했습니다. 기강이 조금 잡히고 팬 여론이 조금 올랐습니다.`; }
     if(r==='susp'){news('구단',`${tshort(G.user)}, ${p.name} 출장 정지 자체 징계`,`구단이 ${p.name}에게 자체 징계를 내렸습니다. 출장 정지는 ${dmd(p.susp)}까지입니다.`,0,{ref:p.id});return `${p.name}에게 자체 징계를 내렸습니다. 출장 정지는 ${dmd(p.susp)}까지이며 기존의 더 긴 정지 기간은 유지합니다. 선수단이 바짝 긴장했습니다.`;}
-    if(r==='fine')return `${p.name}에게 벌금 ${money(pdDiscFine(p))}을 물렸습니다. 기강이 조금 잡혔습니다.`;
+    if(r==='fine')return fk&&fineTier(G.user,fk)?`${p.name}에게 내규 벌금 ${fineWon(fa)}을 물렸습니다(선수단 기금). 기강이 조금 잡혔습니다.`:`${p.name}에게 벌금 ${money(pdDiscFine(p))}을 물렸습니다. 기강이 조금 잡혔습니다.`;
     const m=G.mgr[G.user]; if(r==='mgr')return `구단은 선처했고, ${m.name} 감독이 선수단 미팅을 열어 직접 다잡았습니다.`; return `${p.name}을(를) 선처했습니다. 감독도 크게 문제 삼지 않았습니다.`; } };
 /* 조회는 현재 현장 대표만 반환한다. 선출·이탈 처리는 이적/복무/하루 진행의 변경 경로에서 한다. */
 const _capC=new Map();
