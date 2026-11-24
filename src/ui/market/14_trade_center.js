@@ -21,7 +21,16 @@ function tradeTags(p,tid){ if(!p)return ''; const T=[];
   if(p.team!==G.user&&p.aiListed)T.push(p.aiUrg?['급매','good','소속 구단이 급하게 정리하려는 매물입니다. 일반 매물보다 싸게 데려올 수 있습니다.']:['매물','acc','소속 구단이 트레이드 매물 목록에 올린 선수입니다.']);
   else if(p.team===G.user&&p.listed)T.push([p.urgent?'급매':'매물','acc','우리가 트레이드 매물 목록에 올린 선수입니다.']);
   const b=tradeBar(p,tid); if(b)T.push([b.l,b.hard?'bad':'warn',b.why]);
+  if(p.ys&&!milServing(p))T.push(['육성','warn',`육성선수입니다. 받는 구단의 육성선수가 ${YS_MAX}명을 넘지 않을 때만 트레이드할 수 있고, 넘으면 받는 구단이 자기 육성선수를 정리(정식 등록·방출)해야 합니다.`]); /* 카페 11-25: 누가 육성선수인지 트레이드 화면에서 보이게 */
   return T.map(([l,c,w])=>`<span class="pill ${c} trtag" data-tip="${esc(w)}" title="${esc(w)}" tabindex="0">${l}</span>`).join(''); }
+/* 트레이드 작업안의 육성선수 안내(카페 11-25 마스터쉐프): 받는 구단의 육성 n/15, 상대가 자리를 만들고 받는지, 막히면 누가 육성선수이고 무엇을 바꿀지. 우리 쪽 정리는 단장이 버튼으로 확인할 때만 */
+function tradeYsNotes(tr){ if(tr.tid==null||tr.tid===G.user)return ''; const give=tr.give||[], get=tr.get||[]; if(!ysInL(give).length&&!ysInL(get).length)return '';
+  const me=ysRoomPlan(G.user,give,get), th=ysRoomPlan(tr.tid,get,give), nm=L=>L.map(id=>esc(G.players[id].name)).join(', '), out=[];
+  if(th.need)out.push(th.ok?`<div class="note good tys">${esc(ysRoomTxt(th))}</div>`:`<div class="note warn tys">${esc(ysBlockMsg(th,G.user,{}))}</div>`);
+  else if(th.inYs.length)out.push(`<p class="small muted tys">${esc(tshort(tr.tid))} 육성선수 ${th.n0}/${YS_MAX}명 → ${th.after}명 · 보내는 육성선수 ${nm(th.inYs)}</p>`);
+  if(me.need)out.push(`<div class="note warn tys">${esc(ysBlockMsg(me,G.user,{}))}${me.ok?` <button class="btn small" data-a="tpropose" data-v="ys">우리 육성선수 ${me.need}명 정리하고 제안</button>`:''}</div>`);
+  else if(me.inYs.length)out.push(`<p class="small muted tys">우리 육성선수 ${me.n0}/${YS_MAX}명 → ${me.after}명 · 받는 육성선수 ${nm(me.inYs)}</p>`);
+  return out.join(''); }
 /* 검색 조건: 매물만 · 트레이드 불가 숨기기(기본 숨김). 이름으로 찾을 때는 숨기지 않는다 */
 function tradeFindOk(p,nm,blkOnly){ if(UI.findBlk==='blk'&&!p.aiListed)return false; if(!blkOnly&&!nm&&UI.findNT!=='show'&&tradeHard(p))return false; return true; }
 function tradeFindBar(){ return `<div class="trade-position trade-blk"><span>보기</span><span class="trade-blk-o">${optRow('findBlk',UI.findBlk==='blk'?'blk':'all',[['all','전체'],['blk','매물만']])}${optRow('findNT',UI.findNT==='show'?'show':'hide',[['hide','트레이드 불가 숨김'],['show','트레이드 불가 포함']])}</span></div>`; }
