@@ -1,0 +1,28 @@
+/* Tasks occupy the shell row; finding methods and listing tools stay compact. */
+.trade-task-tools{flex-wrap:wrap;justify-content:space-between;gap:6px 12px;margin:6px 0 8px}
+.trade-mode-select{display:flex;align-items:center;gap:8px;min-width:0;max-width:100%;font-size:12px;color:var(--muted)}
+.trade-mode-select select{min-width:0;max-width:100%;width:210px;min-height:32px;padding:4px 8px;border:1px solid var(--line2);border-radius:4px;background:var(--panel2);color:var(--ink);font:inherit;font-size:13px}
+.trade-task-tools>.btn{flex:none;margin-left:auto}
+.trade-draft-heading{flex-wrap:wrap;justify-content:flex-start;margin:6px 0 8px;gap:6px 12px}
+.trade-draft-heading>.btn{margin-left:auto}
+.trade-rec-form{flex-wrap:wrap;gap:8px;align-items:flex-end;margin:8px 0}
+.trade-rec-form>label{display:grid;gap:4px;min-width:0;font-size:12px;color:var(--muted)}
+.trade-rec-form select{width:100%;min-width:0;max-width:100%;min-height:32px;padding:4px 8px;border:1px solid var(--line2);border-radius:4px;background:var(--panel2);color:var(--ink);font:inherit}
+.trade-workspace .flr.trade-sell-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;align-items:center}
+.trade-workspace .trade-sell-row>.pmini{grid-column:1;grid-row:1;min-width:0}
+.trade-workspace .trade-sell-row>.small{grid-column:1;grid-row:2;padding-left:0}
+.trade-sell-actions{grid-column:2;grid-row:1/3;display:flex;gap:5px;align-items:center}
+@media(max-width:699px){
+ .trade-workspace .subtabs button{white-space:normal;word-break:keep-all;line-height:1.25}
+ .trade-task-tools{align-items:flex-end;gap:6px}
+ .trade-mode-select{flex:1 1 150px;display:grid;gap:3px}
+ .trade-mode-select select{width:100%}
+ .trade-task-tools>.btn{max-width:145px;font-size:12px;white-space:normal}
+ .trade-draft-heading>.small{flex:1 1 180px}
+ .trade-rec-form>label{flex:1 1 calc(50% - 8px)}
+ .trade-rec-form>.btn{margin-left:auto}
+ .trade-workspace .flr.trade-sell-row{grid-template-columns:minmax(0,1fr) auto;gap:4px 6px}
+ .trade-sell-actions{grid-column:2;grid-row:1/3;display:grid;gap:4px}
+ .trade-sell-actions>.btn{padding:5px 7px!important;font-size:12px!important;white-space:nowrap!important}
+ .trade-workspace .trade-sell-row .pmini{max-width:100%;overflow:hidden}
+}

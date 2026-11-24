@@ -1,0 +1,49 @@
+name: 구단 선수단·병역·트레이드 화면
+on:
+  pull_request:
+    paths:
+      - 'src/ui/finance/35_club.js'
+      - 'src/ui/players/36_roster_tab.js'
+      - 'src/ui/players/76_public_domestic_roster.js'
+      - 'src/ui/league/16e_overseas_cards.js'
+      - 'src/ui/career/29_owner_media.js'
+      - 'src/ui/market/14_trade_center.js'
+      - 'src/ui/market/28_trade_block.js'
+      - 'src/ui/actions/40_actions.js'
+      - 'src/ui/actions/41_guard_boot.js'
+      - 'src/ui/shell/03_menu.js'
+      - 'src/css/players/76_roster_management.css'
+      - 'src/css/components/76_compact_controls.css'
+      - 'src/css/league/76_public_overseas_roster.css'
+      - 'src/css/market/76_trade_navigation.css'
+      - 'src/modules.json'
+      - 'tools/check-public-rosters-1124.cjs'
+      - '.github/workflows/public-rosters-1124.yml'
+permissions:
+  contents: read
+concurrency:
+  group: public-rosters-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  native-flows:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci --no-audit --no-fund
+        working-directory: tools
+      - run: npx playwright install --with-deps chromium
+        working-directory: tools
+      - run: bash build.sh
+      - name: 공개 명단·선수 연결·엔트리·병역 조작·트레이드 작업안 보존
+        env:
+          PUBLIC_ROSTER_OUT: artifacts/public-rosters-1124
+        run: node tools/check-public-rosters-1124.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: public-rosters-1124-screens
+          path: artifacts/public-rosters-1124
