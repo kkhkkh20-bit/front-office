@@ -24662,13 +24662,21 @@ function ovsRefund(x){ const o=OVS[x.prog]; if(!o)return 0; const c=x.c??o.c; G.
 function ovsAbroad(p){ if(!p)return false; if((G.ovs||[]).some(x=>x.pid===p.id&&x.go))return true; const A=G.ovsAi; if(!A||p.team==null)return false; const o=dobj(G.day), md=o.m*100+o.d;
   for(const k of OVSK){ const L=A[k]&&A[k][p.team]; if(!L||!L.includes(p.id))continue; const g=OVS[k].go[0]*100+OVS[k].go[1], e=OVS[k].end[0]*100+OVS[k].end[1]; if(g<=e?(md>=g&&md<e):(md>=g||md<e))return true; } return false; }
 const ovsEndD=k=>{ const o=OVS[k]; return dnum(G.year+(o.end[0]<o.go[0]?1:0),o.end[0],o.end[1]); };
+/* Reservation eligibility is shared by direct GM and AI signups. The caller
+   supplies this club's paid program roster; switching excludes the same player. */
+function ovsEntryWhy(p,k,tid,ids){ const o=OVS[k]; if(!o||!p)return '없는 프로그램입니다.';
+  if(!ovsOpen(k))return `${o.l} 신청 기간이 아닙니다(9월 1일~${o.close[0]}월 ${o.close[1]}일).`;
+  if(p.team!==tid)return '우리 구단 선수만 보낼 수 있습니다.';
+  if(ovsEnlBlock(p,k))return `${p.name}은(는) 연수 기간 중 입대(${dmd(p.mil.from)})가 잡혀 있어 보낼 수 없습니다.`;
+  if(!ovsElig(p,k)||isAway(p)||milServing(p))return '보낼 수 없는 선수입니다(30세 이하 국내 선수, 부상·입대 예정·차출·합류 전·연봉 미계약 제외).';
+  if(new Set((ids||[]).filter(id=>id!==p.id)).size>=ovsLim(o,tid))return `${o.l}은(는) ${ovsLim(o,tid)}명까지입니다(아카데미 제휴 단계로 늘릴 수 있습니다).`;
+  return ''; }
 function setOvs(id,prog){ const prev=(G.ovs||[]).find(x=>x.pid===id); if(prev&&prev.go)return '이미 떠났습니다.';
   const refund=()=>{ if(prev&&OVS[prev.prog]){ const c=ovsRefund(prev); if(!prog&&c)addLog(`${(G.players[id]||{}).name||'선수'} ${OVS[prev.prog].l} 예약을 취소했습니다. 참가비 ${money(c)}${prev.fy!=null&&prev.fy!==fyNow()?'은 지난 결산에 이미 지출로 잡혀 이번 회계연도 환급 수입으로 돌려받습니다':'은 예정 지출에서 뺐습니다'}.`); } G.ovs=(G.ovs||[]).filter(x=>x.pid!==id); }; /* 떠나기 전에 바꾸거나 취소하면 돌려받는다 */
   if(!prog){ refund(); return ''; } if(prev&&prev.prog===prog)return '';
   /* 새 신청이 되는지 먼저 확인: 안 되면 기존 예약과 비용은 그대로 둔다 */
   const keep=prev?' 기존 예약은 그대로 둡니다.':'';
-  const o=OVS[prog], p=G.players[id]; if(!o||!p)return '없는 프로그램입니다.'; if(!ovsOpen(prog))return `${o.l} 신청 기간이 아닙니다(9월 1일~${o.close[0]}월 ${o.close[1]}일).${keep}`; if(p.team!==G.user)return `우리 구단 선수만 보낼 수 있습니다.${keep}`; if(ovsEnlBlock(p,prog))return `${p.name}은(는) 연수 기간 중 입대(${dmd(p.mil.from)})가 잡혀 있어 보낼 수 없습니다.${keep}`; if(!ovsElig(p,prog))return `보낼 수 없는 선수입니다(30세 이하 국내 선수, 부상·입대 예정·합류 전·연봉 미계약 제외).${keep}`; /* 소속 검증(검수 11-06) */
-  if((G.ovs||[]).filter(x=>x.prog===prog&&x.pid!==id).length>=ovsLim(o))return `${o.l}은(는) ${ovsLim(o)}명까지입니다(아카데미 제휴 단계로 늘릴 수 있습니다).${keep}`;
+  const o=OVS[prog], p=G.players[id], why=ovsEntryWhy(p,prog,G.user,(G.ovs||[]).filter(x=>x.prog===prog).map(x=>x.pid)); if(why)return why+keep;
   refund();
   G.ovs.push({pid:id,tid:G.user,prog,c:o.c,fy:fyNow()}); /* 참가 보상은 실제 출국 때: 신청·취소만으로는 기분이 오르지 않는다 */ ledgerMe('dev',o.c); addLog(`${p.name}을(를) ${o.l}에 보냅니다(1인 ${money(o.c)}, 동행 코치·직원 비용 ${money(o.fix)}은 출발 때 한 번).`); return ''; }
 /* 일괄 보내기(커뮤니티 11-17 랄프111112): 한 프로그램에 여러 명을 한 번에 신청한다. 비용·정원·자격은 한 명씩 보낼 때(setOvs)와 같다.
@@ -24752,13 +24760,13 @@ function fallRollLegacy(tid,k,chosen){ const F=FALL[k]; const L=[]; const ps=cho
 /* 교육리그 참가자는 개막 때 확정한다. 기존 종료일 명단의 난수는 그대로 소비하되 실제 참가일만 반영한다. */
 function fallRoll(tid,k){campAttendanceMigrate();const P=G.campA?.y===G.year&&G.campA.league;if(!P)return fallRollLegacy(tid,k);if(P.results?.[tid])return JSON.parse(JSON.stringify(P.results[tid]));const old=fallPool(tid),seen=new Set(old.map(p=>p.id)),extra=Object.keys(P.t[tid]||{}).map(id=>G.players[id]).filter(p=>p&&p.team===tid&&!seen.has(p.id)),hot=[];let n=0,unknown=0;for(const p of [...old,...extra]){const f=campAttendanceFraction(p,tid,'league');if(f===1&&seen.has(p.id)){const x=fallRollLegacy(tid,k,[p]);n++;if(P.t[tid]?.[p.id]?.compatFull)unknown++;hot.push(...x.hot);continue;}const q=JSON.parse(JSON.stringify(p)),run=()=>fallRollLegacy(tid,k,[q]),result=seen.has(p.id)?run():withRng(rngHash('campLeagueGrow',G.year,tid,p.id),run);if(f<=0)continue;n++;if(P.t[tid]?.[p.id]?.compatFull)unknown++;for(const key in p.r)p.r[key]=clamp(Math.round((p.r[key]+(q.r[key]-p.r[key])*f)*10)/10,20,80);if(u01('campLeagueHot'+G.year,p.id)<f)hot.push(...result.hot);}P.results=P.results||{};const result={n,hot,...(unknown?{unknown}:{})};P.results[tid]=result;return result;}
 /* 다른 구단: 구단마다 육성 투자 성향이 있고, 그해 형편(현금·리빌딩)에 따라 정한다. 안 보내는 구단도 있다 */
-function ovsAiPlan(){ const out={fall:{}}; for(const k of OVSK)out[k]={};
+function ovsAiPlan(){ const prior=!WORLD_BUILD&&G.ovsAi?.y===G.year?G.ovsAi:null,out={fall:{...(prior?.fall||{})}}; for(const k of OVSK)out[k]=prior?Object.fromEntries(Object.entries(prior[k]||{}).map(([tid,ids])=>[tid,[...ids]])):{}; if(!WORLD_BUILD)out.y=G.year;
   for(const t of G.teams){ if(t.id===ME())continue; const lean=hn('ovsL',t.id)*.6+(t.mode==='rebuild'?.25:0)+(t.cash>3000?.15:t.cash<0?-.35:0)+N(0,.15);
-    const pre=fallDecision(t.id); const fk=pre?pre.k:fallFit(t.id,lean>.15?(hn('ovsF',t.id)>0?'jp':'ul'):lean>-.25?'ul':null); /* 돈·참가 선수 기준은 우리 구단 자동 신청과 같은 함수 */ if(fk){ out.fall[t.id]=fk; if(!pre)ledger(t.id,'dev',FALL[fk].c); } /* 전 단장이 신청·결제한 교육리그는 그대로 */
-    const H=G.ovsHold&&G.ovsHold.y===G.year?G.ovsHold:null; const used=new Set(OVSK.flatMap(k=>H&&H[k]&&H[k][t.id]||[])); /* 전 단장이 이미 예약·결제한 선수는 새 AI 계획에서 다른 연수에 중복 배정하지 않는다. */ const young=domestic(t.id).filter(p=>p.age<=25&&ovsElig(p)).sort((a,b)=>(b.pot-ovr(b))-(a.pot-ovr(a)));
-    const ac=acadLv(t.id); const pickN=(k,n)=>{ if(n<=0)return; const o=OVS[k]; if(ac)n+=ri(0,ac); n=Math.min(n,Math.max(0,ovsLim(o,t.id)-new Set(((H&&H[k]&&H[k][t.id])||[]).filter(id=>G.players[id]&&G.players[id].team===t.id)).size)); /* 이미 결제한 예약도 같은 정원 안에 포함합니다. */ const L=young.filter(p=>!used.has(p.id)&&(k!=='us'||p.isP||R()<.3)).slice(0,n).map(p=>p.id); if(L.length){ L.forEach(i=>used.add(i)); out[k][t.id]=L; ledger(t.id,'dev',o.c*L.length+o.fix); } };
+    const pre=fallDecision(t.id); const fk=pre?pre.k:fallFit(t.id,lean>.15?(hn('ovsF',t.id)>0?'jp':'ul'):lean>-.25?'ul':null); /* 돈·참가 선수 기준은 우리 구단 자동 신청과 같은 함수 */ if(fk&&(WORLD_BUILD||pre)){ out.fall[t.id]=fk; if(!pre)ledger(t.id,'dev',FALL[fk].c); } /* 전 단장이 신청·결제한 교육리그는 그대로 */
+    const H=G.ovsHold&&G.ovsHold.y===G.year?G.ovsHold:null; const used=new Set(OVSK.flatMap(k=>[...(H&&H[k]&&H[k][t.id]||[]),...(!WORLD_BUILD&&out[k][t.id]||[])])); /* 전 단장이 이미 예약·결제한 선수는 새 AI 계획에서 다른 연수에 중복 배정하지 않는다. */ const young=domestic(t.id).filter(p=>p.age<=25&&ovsElig(p)).sort((a,b)=>(b.pot-ovr(b))-(a.pot-ovr(a)));
+    const ac=acadLv(t.id); const pickN=(k,n)=>{ if(n<=0)return; const o=OVS[k]; if(ac)n+=ri(0,ac); n=Math.min(n,Math.max(0,ovsLim(o,t.id)-new Set(((H&&H[k]&&H[k][t.id])||[]).filter(id=>G.players[id]&&G.players[id].team===t.id)).size)); /* 이미 결제한 예약도 같은 정원 안에 포함합니다. */ const L=young.filter(p=>!used.has(p.id)&&(k!=='us'||p.isP||R()<.3)).slice(0,n).map(p=>p.id); if(L.length){ if(WORLD_BUILD){ L.forEach(i=>used.add(i)); out[k][t.id]=L; ledger(t.id,'dev',o.c*L.length+o.fix); } else if(prior?.planned!==G.year)for(const id of L)if(aiDevEnroll(t,k,id,out))used.add(id); } };
     pickN('abl',lean>-.1?ri(2,6):0); pickN('us',lean>.25?ri(2,5):0); pickN('jpl',lean>.35&&R()<.5?ri(2,3):0); pickN('cnd',lean>.3&&R()<.4?ri(1,3):0); pickN('kac',lean>-.2&&R()<.5?ri(2,4):0); }
-  return out; }
+  if(!WORLD_BUILD){out.planned=G.year;G.ovsAi=out;} return out; }
 const md=(d,a)=>d.m===a[0]&&d.d===a[1];
 /* 이직: 이미 떠난 연수는 그 구단에서 마무리(옛 구단 AI 목록으로 넘김), 출발 전 예약은 옛 구단이 정리. 새 구단이 보낸 연수는 우리 목록으로 이어받는다 */
 /* 그 연수가 이미 출국했는가(10월~2월 주기 기준) */
@@ -24787,7 +24795,7 @@ function ovsFin(k){ const y=G.year; const out=[]; const cd=ovsCoachDv(k,G.user);
   if(hot.length)news('리그',`${OVS[k].l}에서 돌아온 선수들`,hot.slice(0,5).join('\n'),0); }
 /* 날짜: 10/11 교육리그 개막 · 11/15 교육리그 결과·호주 출국 · 12/1 미국·일본 연수 출발 · 1/5 미국·일본 결과 · 2/1 호주 결과 */
 function tabDaily(day){ const d=dobj(day); const y=G.year;
-  if(md(d,[10,11])){ G.ovsAi=ovsAiPlan(); G.ovsAi.y=y; { const H=G.ovsHold; if(H&&H.y===y){ for(const k of OVSK)for(const t in (H[k]||{})){ if((G.ovsAi[k][t]||[]).length&&G.ovsOwe)delete G.ovsOwe[k+':'+t]; /* AI 계획이 동행비를 이미 냈다 */ G.ovsAi[k][t]=[...new Set([...(G.ovsAi[k][t]||[]),...H[k][t]])]; } } G.ovsHold=null; } /* 이직 전에 결제한 예약은 그대로 */ campAttendanceStart('league');const f=G.ovsAi.fall; const jp=Object.keys(f).filter(t=>f[t]==='jp').map(t=>tshort(+t)), ul=Object.keys(f).filter(t=>f[t]==='ul').map(t=>tshort(+t));
+  if(md(d,[10,11])){ G.ovsAi=ovsAiPlan(); G.ovsAi.y=y; { const H=G.ovsHold; if(H&&H.y===y){ for(const k of OVSK)for(const t in (H[k]||{})){ if(WORLD_BUILD&&(G.ovsAi[k][t]||[]).length&&G.ovsOwe)delete G.ovsOwe[k+':'+t]; /* AI 계획이 동행비를 이미 냈다 */ G.ovsAi[k][t]=[...new Set([...(G.ovsAi[k][t]||[]),...H[k][t]])]; } } G.ovsHold=null; } /* 이직 전에 결제한 예약은 그대로 */ campAttendanceStart('league');const f=G.ovsAi.fall; const jp=Object.keys(f).filter(t=>f[t]==='jp').map(t=>tshort(+t)), ul=Object.keys(f).filter(t=>f[t]==='ul').map(t=>tshort(+t));
     const me=!G.unemp&&G.fall&&G.fall.y===y&&G.fall.k; if(me==='jp')jp.push(tshort(G.user)); if(me==='ul')ul.push(tshort(G.user)); const rest=G.teams.length-jp.length-ul.length;
     news('리그','가을 교육리그 개막',[jp.length?`일본 미야자키 피닉스 교육리그: ${jp.join(', ')}.`:'',ul.length?`국내 울산 교육리그: ${ul.join(', ')}.`:'',rest>0?`나머지 ${rest}개 구단은 자체 마무리 훈련을 합니다.`:''].filter(Boolean).join(' '),0); }
   if(md(d,[11,15])){ try{ ovsGoCheck('abl'); }catch(e){} /* 출국 자격 확인 뒤 기사 */ const A=G.ovsAi&&G.ovsAi.y===y?G.ovsAi:null;
@@ -24796,7 +24804,7 @@ function tabDaily(day){ const d=dobj(day); const y=G.year;
     const me=!G.unemp&&G.fall&&G.fall.y===y&&G.fall.k; if(me){ const r=fallRoll(G.user,me); mail('육성팀',`${FALL[me].l} 결과`,`${r.unknown?`기존 저장에 참가일 기록이 없는 ${r.unknown}명은 기존 성장 규칙을 이어 적용했습니다.`:`${r.n}명이 ${FALL[me].l}에 참가했습니다. 실제 참가한 날짜만 반영했습니다.`} 대부분 실전 감각을 이어 가는 정도의 작은 성장입니다.${r.hot.length?`\n눈에 띄게 좋아진 선수: ${r.hot.join(', ')}.`:''}`,{kind:'연수'}); }
     const L=A?Object.entries(A.abl).map(([t,ids])=>`${tshort(+t)} ${ids.length}명`):[]; const mine=(G.ovs||[]).filter(x=>x.prog==='abl'); if(mine.length)L.push(`${tshort(G.user)} ${mine.length}명`);
     if(L.length)news('리그','호주리그 파견 선수단 출국',`${L.join(', ')}이(가) 호주 프로리그로 떠났습니다. 약 10주 동안 실전을 치르고 돌아옵니다.`,0); }
-  for(const k in OVS)if(md(d,OVS[k].go)){ try{ ovsGoCheck(k); }catch(e){} const mine=(G.ovs||[]).filter(x=>x.prog===k); const feeDone=mine.some(x=>x.paid); mine.forEach(x=>{ if(!x.go){ const p=G.players[x.pid]; if(p)p.mor=clamp((p.mor??60)+2,0,100); } x.goD=x.goD??day; x.goFy=x.goFy??fyNow(); x.go=true; }); if(mine.length&&!feeDone)ledgerMe('dev',OVS[k].fix); /* 같은 프로그램 동행 비용은 한 번만: 이어받은 예약이 이미 냈으면 새로 더한 선수가 있어도 다시 내지 않는다(검수 11-06) */ /* 이어받은 AI 예약은 동행 비용을 이미 냈다 */
+  for(const k in OVS)if(md(d,OVS[k].go)){ try{ ovsGoCheck(k); }catch(e){} const mine=(G.ovs||[]).filter(x=>x.prog===k); const feeDone=mine.some(x=>x.paid); mine.forEach(x=>{ if(!x.go){ const p=G.players[x.pid]; if(p)p.mor=clamp((p.mor??60)+2,0,100); } x.goD=x.goD??day; x.goFy=x.goFy??fyNow(); x.go=true; }); if(mine.length&&!feeDone)ledgerMe('dev',OVS[k].fix); if(!WORLD_BUILD)for(const x of mine)x.paid=1; /* 같은 프로그램 동행 비용은 한 번만: 이어받은 예약이 이미 냈으면 새로 더한 선수가 있어도 다시 내지 않는다(검수 11-06) */ /* 이어받은 AI 예약은 동행 비용을 이미 냈다 */
     const A=G.ovsAi; if(A&&A[k])for(const t in A[k]){ const T=team(+t); A[k][t]=A[k][t].filter(id=>{ const p=G.players[id]; const ok=!ovsWhy(p,k,+t); /* 우리 구단과 같은 기준: 연수 기간 중 입대도 뺀다 */ if(!ok&&T)T.cash+=OVS[k].c; return ok; }); if(G.ovsOwe&&G.ovsOwe[k+':'+t]){ if(A[k][t].length&&T)T.cash-=OVS[k].fix; delete G.ovsOwe[k+':'+t]; } } } /* AI도 출국일에 부상·복무·이적 선수는 빼고 참가비를 돌려받는다 */
   for(const k of OVSK)if(md(d,OVS[k].end))ovsFin(k); }
 
@@ -31686,20 +31694,21 @@ function aiFacPlan(t,S,summer,o){ o=o||{}; const nb=Object.keys(S.bld).length; i
   const maps=[]; if(rich)maps.push({lab:2.2,rehab:1.8}); if(tight)maps.push({weight:1.8,rehab:1.3});
   maps.push(pl==='build'?{fut:2.6,dorm:2.4,indoor:1.6}:pl==='tight'?{weight:1.3}:pl==='win'?{rehab:2,weight:1.8,lab:1.6}:pl==='star'?{indoor:1.4,rehab:1.3}:t.mode==='rebuild'?{fut:2.2,dorm:2.2}:{rehab:1.8,weight:1.8});
   if(tr==='data')maps.push({lab:1.6}); else if(tr==='prospect')maps.push({fut:1.4,dorm:1.4}); else if(tr==='gambler')maps.push({rehab:1.3,weight:1.2});
-  const reserve=o.reserve??(pl==='build'?1500:rich?2000:2500);
-  const C=FACK.filter(k=>!facCanStart(t.id,k)).map(k=>{ const lv=S.it[k]||0, c=FACI[k].c[lv+1]; let w=((S.pf&&S.pf[k])||1)*(1+(2-lv)*.25); for(const M of maps)w*=M[k]||1;
-      if(tight&&c>1500)w=0; if(o.budget!=null&&c>o.budget*1.6)w*=.15; return {k,lv,c,w}; }).filter(x=>x.w>0);
+  const reserve=WORLD_BUILD?o.reserve??(pl==='build'?1500:rich?2000:2500):Math.max(o.reserve??(pl==='build'?1500:rich?2000:2500),aiDevReserve(t)+(o.development?0:aiDevHold(t)));
+  const C=FACK.filter(k=>(!o.keys||o.keys.includes(k))&&!facCanStart(t.id,k)).map(k=>{ const lv=S.it[k]||0, c=FACI[k].c[lv+1]; let w=((S.pf&&S.pf[k])||1)*(1+(2-lv)*.25); for(const M of maps)w*=M[k]||1;
+      if(tight&&c>1500)w=0; if(o.strict&&c>o.budget)w=0; if(o.budget!=null&&c>o.budget*1.6)w*=.15; return {k,lv,c,w}; }).filter(x=>x.w>0);
   if(!C.length)return null;
   /* 먼저 하고 싶은 공사를 고르고, 돈은 그다음에 본다: 모기업 요청 → 명명권·지자체 → 적립금, 안 되면 작은 공사로 바꾸거나 접는다 */
   let r=facU(key,'pick')*sum(C.map(x=>x.w)), x=C[C.length-1]; for(const y of C){ r-=y.w; if(r<=0){ x=y; break; } }
-  const go=(x)=>{ const I=facRouteInfo(t.id,x.k), cashOk=cash-x.c>=reserve;
-    if(I.cap.ok){ t.capexD=G.day; /* 사람 단장처럼 먼저 모기업에 요청해 본다(같은 승인 식·간격) */ if(facU(key,'cap'+x.k)<I.cap.p){ t.capexY=sponSeason(); t.capN=(t.capN||0)+1; return 'cap'; } t.trust=clamp((t.trust??55)-1,0,100); if(typeof aiPushTry==='function'&&aiPushTry(t,{k:'cap',amt:x.c})){ t.capexY=sponSeason(); t.capN=(t.capN||0)+1; return 'cap'; } } /* 반려되면 다시 설득(94_owner_push) */
+  const upkeep=x=>!WORLD_BUILD&&!o.development?Math.max(0,FACI[x.k].up[x.lv+1]-FACI[x.k].up[x.lv])*2:0;
+  const go=(x)=>{ const I=facRouteInfo(t.id,x.k), cashOk=cash-x.c>=reserve+upkeep(x);
+    if(I.cap.ok&&!o.cashOnly&&(WORLD_BUILD||cash>=aiDevReserve(t)+upkeep(x))){ t.capexD=G.day; /* 사람 단장처럼 먼저 모기업에 요청해 본다(같은 승인 식·간격) */ if(facU(key,'cap'+x.k)<I.cap.p){ t.capexY=sponSeason(); t.capN=(t.capN||0)+1; return 'cap'; } t.trust=clamp((t.trust??55)-1,0,100); if(typeof aiPushTry==='function'&&aiPushTry(t,{k:'cap',amt:x.c})){ t.capexY=sponSeason(); t.capN=(t.capN||0)+1; return 'cap'; } } /* 반려되면 다시 설득(94_owner_push) */
     if(o.capOnly)return null;
-    for(const rt of ['spon','city'])if(I[rt].ok&&cash-x.c*(1-(rt==='spon'?FAC_SPON.share:FAC_CITY.share))>=reserve&&(x.c>=2000||!cashOk)){ (t.facAsk=t.facAsk||{})[rt]=G.day; if(facU(key,rt+x.k)<I[rt].p)return rt; }
+    for(const rt of ['spon','city'])if(!o.cashOnly&&I[rt].ok&&cash-x.c*(1-(rt==='spon'?FAC_SPON.share:FAC_CITY.share))>=reserve+upkeep(x)&&(x.c>=2000||!cashOk)){ (t.facAsk=t.facAsk||{})[rt]=G.day; if(facU(key,rt+x.k)<I[rt].p)return rt; }
     return cashOk?'cash':null; };
   let src=go(x);
   if(!src&&o.capOnly)return null;
-  if(!src){ const sm=C.filter(y=>y!==x&&cash-y.c>=reserve).sort((a,b)=>a.c-b.c)[0]; if(!sm||(!o.force&&facU(key,'fb')>=.5))return null; x=sm; src='cash'; } /* 큰 공사가 막히면 절반은 적립금으로 되는 작은 공사로 바꾼다 */
+  if(!src){ const sm=C.filter(y=>y!==x&&cash-y.c>=reserve+upkeep(y)).sort((a,b)=>a.c-b.c)[0]; if(!sm||(!o.force&&facU(key,'fb')>=.5))return null; x=sm; src='cash'; } /* 큰 공사가 막히면 절반은 적립금으로 되는 작은 공사로 바꾼다 */
   if(src==='spon'||src==='city'){ facFundGo(t.id,x.k,src,x.c); t.facN=(t.facN||0)+1; return x.k; }
   if(src==='cash')t.cash-=x.c;
   const b=facStartBuild(t.id,x.k,{src}); if(src==='cap')b.cap=true;
@@ -31912,7 +31921,7 @@ function aiOwnerYear(h){ const ord=h.order||[]; const EI=ecoIdx(h.y);
 const AI_SPEND={win:{fac:.45,stad:.15,st:.3,fan:.1},next:{fac:.5,stad:.2,st:.2,fan:.1},build:{fac:.7,stad:.05,st:.25,fan:0},star:{fac:.3,stad:.4,st:.1,fan:.2},tight:{fac:0,stad:0,st:0,fan:0}};
 const AI_STAD_PREF={win:['turf','seat','vis'],next:['seat','fnb','turf'],build:['fnb','seat'],star:['seat','vis','fnb','prem'],tight:[]};
 function aiBuffer(t){ const EI=ecoIdx(sponSeason()); return Math.round((1500+(t.owner==='profit'?1500:0)+(t.owner==='win'?-500:0))*EI)+(t.indie?2000+newStadDue(t.id):0)+champFundReserve(t.id); }
-function aiSpend(t,winter){ if(t.id===ME())return null; const pl=planOf(t)||'next', W=AI_SPEND[pl]||AI_SPEND.next; const buf=aiBuffer(t); let ex=(t.cash||0)-buf-stadXpHold(t.id); /* 시와 협의 중인 관중석 증설 구단 부담분은 남겨 둔다(37b) */
+function aiSpend(t,winter){ if(t.id===ME())return null; const pl=planOf(t)||'next', W=AI_SPEND[pl]||AI_SPEND.next; const buf=WORLD_BUILD?aiBuffer(t):aiDevReserve(t)+aiDevHold(t); let ex=(t.cash||0)-buf-(WORLD_BUILD?stadXpHold(t.id):0); /* 시와 협의 중인 관중석 증설 구단 부담분은 남겨 둔다(37b) */
   let ops=null; if(winter){ try{ ops=aiOpsPlan(t,ex,W); ex-=ops.cash; }catch(e){} } /* 겨울: 사람 단장이 쓰는 운영 수단(부상 방지·병원·육성 방침·아카데미·응원단·버스)부터 같은 값으로 정한다(99_ai_parity) */
   if(ex<800||pl==='tight')return null;
   if(!winter)ex*=.5; /* 시즌 중에는 절반만 */ const L={y:G.year,w:winter?1:0,ex:Math.round(ex),fac:0,stad:0,st:0,fan:0,ops:ops?Math.round(ops.cash):0};
@@ -31926,6 +31935,7 @@ function aiSpend(t,winter){ if(t.id===ME())return null; const pl=planOf(t)||'nex
 function clubEconDaily(){ if(!G||!G.teams)return; const E=G.ceco=G.ceco||{}; const H=G.history||[], h=H[H.length-1];
   if(h&&h.y!=null&&E.yr!==h.y&&G.last&&G.last.y===h.y){ E.yr=h.y; try{ aiOwnerYear(h); }catch(e){} for(const t of G.teams)try{ facDealsYear(t); }catch(e){} for(const t of G.teams){ if(t.id!==ME())try{ aiPriceYear(t); }catch(e){} } }
   const o=dobj(G.day); const winter=o.m===11&&o.d===20, summer=o.m===7&&o.d===1;
+  if(!WORLD_BUILD)aiDevDaily();
   if(winter||summer){ const k=G.year+(winter?'w':'s'); if(E.sp!==k){ E.sp=k; for(const t of G.teams){ if(t.id===ME())continue; try{ aiSpend(t,winter); }catch(e){} if(summer)try{ aiOwnerAsk(t,'mid'); }catch(e){} } } }
   /* FA 시장이 열린 날: 다른 구단 단장도 구단주에게 영입 자금을 요청한다(우리와 같은 승인 식·간격·신뢰 비용) */
   if(G.fa&&G.fa.open&&!G.fa.closed&&G.day>=G.fa.openDay&&E.oa!==sponSeason()){ E.oa=sponSeason(); for(const t of G.teams){ if(t.id===ME())continue; try{ aiOwnerAsk(t,'fa'); }catch(e){} } }
@@ -35518,12 +35528,13 @@ function cmRivals(c){ if(!c)return []; const m=dobj(G.day).m, off=m>=11||m<=2, o
    우리가 제안할 때는 그 코치를 실제로 데려갈 수 있는 구단(cmRivals: 화면의 '노리는 구단'과 같은 목록)이 경쟁자가 되고, 매달 AI 영입도 같은 함수로 승자를 정한다. 주 난수는 쓰지 않는다 */
 const CM_CONTEST_SD=6;
 /* 연봉 얹기(카페 11-23 일고회장: 하위권 구단은 위상에 밀려 코치를 못 데려온다, 연봉으로 붙을 수 없다). 어느 구단이든 후보 요구 연봉에 0·10·20·30%를 얹어 제안할 수 있다(같은 규칙).
-   AI 구단은 요구 연봉 그대로 제안한다(정책). 경쟁 점수는 각 구단이 실제로 제시한 연봉으로 본다(stScore: 요구 대비 10% = 12점, 위상 10점 차이 ≈ 6점) */
+   일반 월간 영입은 요구 연봉을, 별도 육성 보강은 예산 안에서 경쟁에 필요한 최소 가산을 제안한다. 경쟁 점수는 각 구단이 실제로 제시한 연봉으로 본다(stScore: 요구 대비 10% = 12점, 위상 10점 차이 ≈ 6점) */
 const CM_PREM=[0,.1,.2,.3];
 const cmPremSal=(c,prem)=>round5((c.sal||0)*(1+(CM_PREM.includes(prem)?prem:0)));
 function cmContest(c,tids,offer){ const key=G.year*100+dobj(G.day).m; const rows=tids.map(tid=>{ const v=cmScore(c,tid,offer&&offer[tid]!=null?offer[tid]:c.sal,c.role,false); return {tid,v,s:v+withRng(rngHash('cmContest',c.id,key,tid),()=>N(0,CM_CONTEST_SD))}; }); const w=rows.slice().sort((a,b)=>b.s-a.s||a.tid-b.tid)[0]; return {win:w?w.tid:null,rows}; }
 /* AI 구단이 시장 코치와 계약한다(월간 영입·경쟁 승리 공통 절차) */
-function cmAiTake(tid,c,cur){ const C=G.coach[tid]; G.cmarket=G.cmarket.filter(x=>x!==c); if(cur)coachRelease(tid,cur); /* 계약 중인 코치를 바꾸면 AI도 잔여 연봉 절반을 정산한다(검수 11-09zv #11) */
+function cmAiTake(tid,c,cur,sal){ const C=G.coach[tid]; G.cmarket=G.cmarket.filter(x=>x!==c); if(cur)coachRelease(tid,cur); /* 계약 중인 코치를 바꾸면 AI도 잔여 연봉 절반을 정산한다(검수 11-09zv #11) */
+  if(!WORLD_BUILD){const m=G.year*100+dobj(G.day).m;team(tid).coachHireM=m;const A=G.cmTaken?.m===m?G.cmTaken:(G.cmTaken={m,top:0});if(cmVal(c)>=128)A.top++;} if(sal!=null)c.sal=sal;
   c.clan=null; delete c.res; delete c.folM; delete c.gmFol; staffCt(c,Math.min(ri(1,3),coachMaxYrs(c)),ctStartS()); C[c.role]=c; /* 우리 영입(hireCoach)과 같은 합류 시즌 규칙: 정규시즌이 끝난 뒤 계약은 다음 시즌 합류 */ staffHistory('coach',c,'영입',tid,`${c.yrs}년 · 연 ${money(c.sal)}`); stAttr(c); c.loy=20; if(typeof schStaffJoined==='function')schStaffJoined(c,tid); try{ if(c.ob)obTaken(c.ob,c); }catch(e){}
   return `${tshort(tid)}, ${CROLE[c.role].l}(으)로 ${c.name} 영입${c.star?' (스타 코치)':''}`; }
 /* 우리 제안이 경쟁에서 졌는가: 졌으면 그 코치는 이긴 구단과 계약하고, 누구에게 왜 졌는지 돌려준다(빈 문자열이면 우리가 데려온다) */
@@ -35533,15 +35544,15 @@ function cmUserContest(c,prem){ if(!c||G.unemp||!G.coach)return ''; prem=CM_PREM
   const need=CM_PREM.find(x=>x>prem&&cmContest(c,tids,{[G.user]:cmPremSal(c,x)}).win===G.user); /* 같은 달 고정 편차라 미리 계산 가능: 얼마를 얹었으면 이겼는지 */
   const msg=`${c.name} 코치는 같은 날 제안한 ${tname(w)}을(를) 골랐습니다. ${why}. 우리 제안 연 ${money(mySal)}${prem?`(요구 연봉 +${Math.round(prem*100)}%)`:''} · ${tshort(w)} 연 ${money(c.sal)} 조건에서 코치가 본 선호 점수는 ${tshort(w)} ${Math.round(ot.s)} · 우리 ${Math.round(me.s)}였습니다.${need!=null?` 연봉을 ${Math.round(need*100)}% 얹었다면 우리를 골랐을 것입니다.`:prem<.3?' 연봉을 30%까지 얹어도 이기기 어려웠습니다.':''}`; addLog(msg); try{ wire('코치',`${tshort(w)}, ${CROLE[c.role].l}(으)로 ${c.name} 영입 · ${tshort(G.user)}과(와) 경쟁`,{tid:w}); }catch(e){} return msg; }
 /* 매달 1일: AI 구단 코치 영입. 비시즌에 활발하고, 리그 전체에서 한 달에 스타급(지도+육성 128 이상)은 두 명까지만 */
-function cmAiMonthly(){ if(!G.coach||!G.cmarket)return []; const m=dobj(G.day).m, off=m>=11||m<=2; const moved=[]; let top=0;
+function cmAiMonthly(){ if(!G.coach||!G.cmarket)return []; const m=dobj(G.day).m, off=m>=11||m<=2; const moved=[]; let top=!WORLD_BUILD&&G.cmTaken?.m===G.year*100+m?G.cmTaken.top:0;
   try{ coachVacRound('코치진 공백 보강'); }catch(e){} /* 빈자리부터: AI와 (맡겼으면) 우리 구단이 같은 규칙으로(89c_coach_vacancy) */
   const ids=G.teams.map(t=>t.id).filter(id=>id!==ME()).sort(()=>R()-.5); /* 사임했으면 전 구단도 후임 단장이 채용(검수 11-09zw #20) */
-  const took=new Set(); /* 한 달에 구단마다 한 명 */ for(let tid of ids){ const t=team(tid), C=G.coach[tid]; if(!C)continue; R(); if(took.has(tid))continue; /* 경쟁에서 이겨 이미 이번 달 영입을 마친 구단(난수 자리는 그대로) */ /* 예전 무작위(비시즌 55%·시즌 12%) 자리: 난수 순서만 지킨다. AI 판단 점검 #19: 비시즌에는 매달 시장을 보고, 시즌 중에는 빈자리이거나 확실히 나은(값 +16) 코치만 데려온다. 계약이 남은 코치를 바꾸면 잔여 연봉 절반을 내니(coachPaySev) 비시즌에도 +14 이상일 때만 */
+  const took=new Set(); /* 한 달에 구단마다 한 명 */ for(let tid of ids){ const t=team(tid), C=G.coach[tid]; if(!C)continue; R(); if(took.has(tid)||(!WORLD_BUILD&&t.coachHireM===G.year*100+m))continue; /* 경쟁에서 이겨 이미 이번 달 영입을 마친 구단(난수 자리는 그대로) */ /* 예전 무작위(비시즌 55%·시즌 12%) 자리: 난수 순서만 지킨다. AI 판단 점검 #19: 비시즌에는 매달 시장을 보고, 시즌 중에는 빈자리이거나 확실히 나은(값 +16) 코치만 데려온다. 계약이 남은 코치를 바꾸면 잔여 연봉 절반을 내니(coachPaySev) 비시즌에도 +14 이상일 때만 */
     let best=null; for(const c of G.cmarket){ const cur=C[c.role], gain=cmVal(c)-cmVal(cur);
       if(!cmMarketCanHire(tid,c,cur,off)||(top>=2&&cmVal(c)>=128))continue; /* 공통 규칙(89d): 다른 구단 우선 협상 후보·합류 전 코치가 있는 자리·연봉 여력(검수 11-17 #256·#258) */ const sc=gain*2+cmScore(c,tid,c.sal,c.role,false)*.3+relHireBias(tid,c,'coach'); /* 단장과의 관계(84b_person_rels) */ if(!best||sc>best.sc)best={c,cur,sc}; }
     if(!best)continue; const {c}=best; if(cmVal(c)>=128)top++;
     /* 같은 코치를 데려갈 수 있는 다른 구단(이번 달 아직 영입하지 않은 구단)이 있으면 코치가 고른다: 우리 제안 때와 같은 cmContest */
-    const riv=ids.filter(o=>o!==tid&&!took.has(o)&&G.coach[o]&&cmMarketCanHire(o,c,G.coach[o][c.role],off)); const win=riv.length?cmContest(c,[tid,...riv]).win:tid; took.add(win);
+    const riv=ids.filter(o=>o!==tid&&!took.has(o)&&(WORLD_BUILD||team(o).coachHireM!==G.year*100+m)&&G.coach[o]&&cmMarketCanHire(o,c,G.coach[o][c.role],off)); const win=riv.length?cmContest(c,[tid,...riv]).win:tid; took.add(win);
     const txt=cmAiTake(win,c,G.coach[win][c.role]); tid=win; moved.push(txt); if(c.star||cmVal(c)>=122)try{ wire('코치',txt,{tid}); }catch(e){} }
   /* 계약 정리 기간: 부유한 구단이 다른 AI 구단 코치를 한 단계 높은 자리로 빼 간다. 1월 1일은 기간 밖이라 coachCanHire(from)가 모두 막는다(주 난수 자리는 그대로) */
   if(m>=11||m<=1)for(const tid of ids){ const t=team(tid), P=stAiPlan(t); if(poachN(tid)>=POACH_MAX||R()>(P.rich>=.4?.2:P.rich>=0?.1:.04))continue; /* 비시즌 2건 한도(우리와 같게) */ /* 우리와 같은 조건: 돈이 적어도 승격 자리를 내걸면 빼 갈 수 있다 */ const C=G.coach[tid]; const pool=[];
@@ -39213,7 +39224,7 @@ function aiOpsPlan(t,ex,W){ const out={cash:0,fanY:0}; const pl=planOf(t)||'next
   t.trnPol=AI_TRNPOL[pl]||'bal';
   aiMedPlan(t,ex,W);
   const academyNeed=!WORLD_BUILD&&pl!=='tight'&&domestic(t.id).filter(p=>p.age<=25&&ovsElig(p)&&p.pot-ovr(p)>=5).length>=3;
-  if((pl==='build'||pl==='next'||academyNeed)&&left>0){ const lv=acadLv(t.id), n=ACAD[lv+1]; if(n&&left>=(WORLD_BUILD?n.c*3:n.c+n.y*2)){ pay(n.c); acadSetT(t.id,{lv:lv+1,d:G.day}); const S=facSt(t.id); if(S){ S.inv=(S.inv||0)+n.c; (S.hist=S.hist||[]).push({y:G.year,d:G.day,k:'acad',lv:lv+1,c:n.c,src:'cash'}); if(S.hist.length>40)S.hist.shift(); } } }
+  if((pl==='build'||pl==='next'||academyNeed)&&left>0&&(WORLD_BUILD||!t.devPlan?.actions?.some(a=>a.k==='academy'&&t.devPlan.y===aiDevYear()))){ const lv=acadLv(t.id), n=ACAD[lv+1]; if(n&&left>=(WORLD_BUILD?n.c*3:n.c+n.y*2)&&(WORLD_BUILD||aiDevRoom(t)>=n.c+Math.max(0,n.y-acadFee(t.id))*2)){ pay(n.c); acadSetT(t.id,{lv:lv+1,d:G.day}); if(!WORLD_BUILD)aiDevRecord(t,'academy',n.c,{lv:lv+1,annual:n.y}); const S=facSt(t.id); if(S){ S.inv=(S.inv||0)+n.c; (S.hist=S.hist||[]).push({y:G.year,d:G.day,k:'acad',lv:lv+1,c:n.c,src:'cash'}); if(S.hist.length>40)S.hist.shift(); } } }
   if((pl==='win'||pl==='star')&&busLv(t.id)<2&&left>=BUS[2].c*4){ pay(BUS[2].c); busSetT(t.id,2); try{ clubFacilityHistory('fac',t.id,`구단 버스 ${BUS[2].l}`,'교체',{lv:2,c:BUS[2].c,costLabel:'구입비'}); }catch(e){} }
   out.fanY=aiFanPlan(t,left,W,pay);
   return out; }
@@ -39556,6 +39567,106 @@ function pcAiYear(){ if(!G.teams||!G.coach||G.pcAiY===G.year)return; G.pcAiY=G.y
     const L=playersOf(t.id).filter(p=>p.age>=PC_AGE&&!p.foreign&&!pcWhy(p,t.id)).map(p=>({p,a:pcAbility(p)})).sort((x,y)=>y.a.dv-x.a.dv).slice(0,3);
     for(const x of L){ if(pcAnswer(x.p,t.id).ok){ pcStart(x.p,t.id); break; } x.p.pcNo=pcSeason(); } } }
 function pcDaily(){ try{ pcSweep(); }catch(e){} const o=dobj(G.day); if(o.m===12&&o.d===10)try{ pcAiYear(); }catch(e){} }
+/* Continuing AI club development. A budget is an earmark of existing cash,
+   never income. Review all clubs monthly; weak/rebuilding clubs devote more of
+   their surplus to the next generation, and contenders keep a smaller share.
+   WORLD_BUILD never creates this state or changes its legacy decisions. */
+function aiDevYear(){ const d=dobj(G.day); return d.y-(d.m<9?1:0); }
+function aiDevPolicy(t){ const pl=planOf(t)||'next',weak=rankNowT(t.id)>=7;
+  const build=pl==='build'||(weak&&pl!=='win'&&pl!=='tight');
+  return {pl,build,share:pl==='tight'?.18:build?.7:pl==='next'?.5:.35,
+    youth:pl==='tight'?1:build?4:pl==='next'?3:2,program:pl==='tight'?3:build?16:pl==='next'?12:8}; }
+/* Reserve normal liquidity, promised stadium/trade cash and two seasons of
+   incremental facility/academy costs. Pending escort fees are real obligations.
+   New player/coach salaries below are committed before another investment. */
+function aiDevEscort(tid,A=G.ovsAi){ if(!A||A.y!==G.year)return 0; return sum(OVSK.map(k=>!ovsGone(k)&&(((A[k]||{})[tid]||[]).length||(G.ovsHold?.y===G.year&&(G.ovsHold[k]?.[tid]||[]).length))&&G.ovsOwe?.[k+':'+tid]?OVS[k].fix:0)); }
+function aiDevReserve(t){ const S=facSt(t.id),future=sum(Object.entries(S?.bld||{}).map(([k,b])=>FACI[k]?Math.max(0,FACI[k].up[b.lv]-FACI[k].up[S.it[k]||0]):0));
+  const upkeep=Math.max(0,facUpOf(S?.it||{})-(S?.up0??facUpOf(S?.it||{})))+Math.max(0,BUS[busLv(t.id)].up-BUS[1].up)+facCityUp(t);
+  const C=t.devSalary||{},coaches=Object.values(G.coach?.[t.id]||{}).filter(Boolean),salaries=sum((C.players||[]).map(id=>G.players[id]?.team===t.id?G.players[id].sal||0:0))+sum((C.coaches||[]).map(id=>coaches.find(c=>c.id===id)?.sal||0));
+  return aiBuffer(t)+stadXpHold(t.id)+Math.max(0,(t.cash||0)-spendable(t.id))+2*(upkeep+future+acadFee(t.id))+salaries+aiDevEscort(t.id); }
+function aiDevPlan(t){ if(WORLD_BUILD||!t||t.id===ME())return null; const P=aiDevPolicy(t),y=aiDevYear(); let D=t.devPlan;
+  if(!D||D.y!==y){ D=t.devPlan={y,limit:0,spent:0,actions:[],reviews:{},policy:P.pl}; }
+  /* Earnings can add room; spending cannot manufacture a new budget each month. */
+  D.limit=Math.max(D.limit,Math.floor(Math.max(0,(t.cash||0)-aiDevReserve(t)+D.spent)*P.share)); D.policy=P.pl;
+  return D; }
+function aiDevRoom(t){ const D=aiDevPlan(t); return D?Math.max(0,Math.min(D.limit-D.spent,(t.cash||0)-aiDevReserve(t))):0; }
+function aiDevHold(t){ const D=aiDevPlan(t); return D?Math.max(0,Math.min(D.limit-D.spent,(t.cash||0)-aiDevReserve(t))):0; }
+function aiDevRecord(t,k,c,extra){ const D=aiDevPlan(t); if(!D)return; D.spent+=c; D.actions.push({d:G.day,k,c,...(extra||{})}); if(k==='youth'||k==='coach'){const C=t.devSalary=t.devSalary||{players:[],coaches:[]},live=Object.values(G.coach?.[t.id]||{}).filter(Boolean);C.players=(C.players||[]).filter(id=>G.players[id]?.team===t.id);C.coaches=(C.coaches||[]).filter(id=>live.some(c=>c.id===id));const ids=k==='youth'?C.players:C.coaches,id=k==='youth'?extra.pid:extra.id;if(!ids.includes(id))ids.push(id);} if(D.actions.length>80)D.actions.shift(); }
+function aiDevYoung(t){ return domestic(t.id).filter(p=>p.age<=25&&ovsElig(p)&&!isAway(p)&&!milServing(p)&&p.pot-ovr(p)>=3).sort((a,b)=>(b.pot-ovr(b))-(a.pot-ovr(a))||a.age-b.age||a.id-b.id); }
+/* One progressive academy step per development year. Like acadUp: same tier,
+   exact fee, org storage and facility history; recurring fees use aiOpsDaily. */
+function aiDevAcademy(t){ const D=aiDevPlan(t),P=aiDevPolicy(t),n=ACAD[acadLv(t.id)+1]; if(!D||!n||P.pl==='tight'||aiDevYoung(t).length<3||D.actions.some(a=>a.k==='academy'))return false;
+  if(aiDevRoom(t)<n.c+Math.max(0,n.y-acadFee(t.id))*2+aiDevProgramReserve(t))return false;
+  ledgerPay(t.id,'facB',n.c); const lv=acadLv(t.id)+1; acadSetT(t.id,{lv,d:G.day}); const S=facSt(t.id); S.inv=(S.inv||0)+n.c;
+  (S.hist=S.hist||[]).push({y:G.year,d:G.day,k:'acad',lv,c:n.c,src:'cash'}); if(S.hist.length>40)S.hist.shift();
+  aiDevRecord(t,'academy',n.c,{lv,annual:n.y}); clubFacilityHistory('fac',t.id,'특수 아카데미 · '+n.l,'제휴',{lv,c:n.c,costLabel:'가입비'}); return true; }
+/* Keep inexpensive training attainable while saving for a larger facility. */
+function aiDevProgramReserve(t){ if(dobj(G.day).m>=12)return 0; const n=Math.min(aiDevYoung(t).length,aiDevPolicy(t).program); return n?Math.min(600,20+n*12):0; }
+function aiDevFacility(t){ if(WORLD_BUILD||!t||t.id===ME())return null; return withRng(rngHash('aiDevFacility',t.id,G.day),()=>aiDevFacility0(t)); }
+function aiDevFacility0(t){ const D=aiDevPlan(t),P=aiDevPolicy(t),S=facSt(t.id); if(!D||!S||D.actions.filter(a=>a.k==='facility').length>=2)return null;
+  const room=aiDevRoom(t)-aiDevProgramReserve(t); if(room<500)return null;
+  const keys=P.build?['fut','dorm','indoor','lab']:P.pl==='win'?['lab','indoor','dorm','fut']:['dorm','lab','fut','indoor'];
+  const choices=keys.filter(k=>!facCanStart(t.id,k)).map((k,i)=>{const lv=S.it[k]||0,c=FACI[k].c[lv+1],up=FACI[k].up[lv+1]-FACI[k].up[lv];return {k,lv,c,up,v:(4-Math.min(lv,3))*(P.build&&['fut','dorm'].includes(k)?1.8:1)+(keys.length-i)*.1};}).filter(x=>x.c+x.up*2<=room).sort((a,b)=>b.v-a.v||a.c-b.c);
+  const x=choices[0]; if(!x)return null; const c0=t.cash;
+  const k=aiFacPlan(t,S,false,{force:true,budget:x.c,reserve:aiDevReserve(t)+x.up*2+aiDevProgramReserve(t),keys:[x.k],cashOnly:true,strict:true,development:true});
+  if(k)aiDevRecord(t,'facility',c0-t.cash,{item:k,lv:x.lv+1,annual:x.up}); return k; }
+/* Actual youth contracts: use the ordinary freeWhy/signFree path, including
+   current AND projected opening-day 68, cap, waivers and registration windows. */
+function aiDevYouth(t){ if(WORLD_BUILD||!t||t.id===ME())return null; return withRng(rngHash('aiDevYouth',t.id,G.day),()=>aiDevYouth0(t)); }
+function aiDevYouth0(t){ const D=aiDevPlan(t),P=aiDevPolicy(t); if(!D||!freeOpen()||D.actions.filter(a=>a.k==='youth').length>=P.youth)return null;
+  const own=domestic(t.id),young=own.filter(p=>p.age<=25),room=aiDevRoom(t)-aiDevProgramReserve(t),d=depth(t.id),core=new Set([...d.start,...d.sp,...d.pen.slice(0,5)].map(p=>p.id));
+  const L=freeList().filter(p=>p.age<=25&&healthy(p)&&!isAway(p)&&!ovsBulkSkip(p)&&!p.hold&&p.pot+potSeenIn(t,p)-ovr(p)>=5&&freeAsk(p)*2<=room).map(p=>{const same=young.filter(q=>q.isP===p.isP&&(p.isP||q.pos===p.pos)).sort((a,b)=>(b.pot+potSeenIn(t,b))-(a.pot+potSeenIn(t,a)));return {p,v:p.pot+potSeenIn(t,p)+Math.max(0,25-p.age)*.6-(same.length>=3?8:0),bar:same[2]?same[2].pot:0};}).filter(x=>x.v>=x.bar+2&&x.v>=44).sort((a,b)=>b.v-a.v||a.p.id-b.p.id);
+  for(const x of L){ const p=x.p,sal=freeAsk(p);let cut=null,why;
+    if(domesticRegN(t.id)>=ROSTER_MAX){cut=own.filter(q=>q.age>=29&&!q.ys&&!q.hold&&!isAway(q)&&!q.faC&&!q.ext&&!q.extNext&&!isRookie(q)&&!sdLock(q)&&!core.has(q.id)&&q.pot+6<x.v&&relCost(q).tot+sal*2<=room).sort((a,b)=>keepScore(a)-keepScore(b)||a.id-b.id)[0];if(!cut)continue;
+      const tid=cut.team;try{cut.team=null;worldReset();why=freeWhy(p,t.id);}finally{cut.team=tid;worldReset();}
+    }else why=freeWhy(p,t.id);if(why)continue;
+    const undo=cut?settlementUndo():null,cost=cut?relCost(cut).tot:0;
+    try{if(cut){if(cost)ledger(t.id,'rel',cost);toFree(cut,`${tname(t.id)}에서 다음 세대 선수단 구성을 위해 방출`,cost);worldReset();}
+      const err=withRng(rngHash('aiDevYouth',t.id,G.day,p.id),()=>signFree(p.id,t.id));if(err){if(undo){undo();worldReset();}continue;}
+      aiDevRecord(t,'youth',sal+cost,{pid:p.id,annual:sal,...(cut?{released:cut.id,severance:cost}:{})});worldReset();return p.id;
+    }catch(e){if(undo){undo();worldReset();}throw e;}
+  }return null; }
+/* Development coaching uses the real monthly coach market, its candidate
+   competition and ordinary replacement severance. Supplemental offers prefer
+   Futures/development seats and can use the same 0..30% salary offers as a GM. */
+function aiDevCoach(t){ if(WORLD_BUILD||!t||t.id===ME())return null; return withRng(rngHash('aiDevCoach',t.id,G.day),()=>aiDevCoach0(t)); }
+function aiDevCoach0(t){ const D=aiDevPlan(t),P=aiDevPolicy(t),C=G.coach?.[t.id]; if(!D||!C||P.pl==='tight'||t.coachHireM===G.year*100+dobj(G.day).m||!aiDevYoung(t).length||D.actions.some(a=>a.k==='coach'))return null;
+  const keys=P.build?['fm','fp','fb','dc','pc','bc']:['fp','fb','dc','fm','pc','bc'],room=aiDevRoom(t)-aiDevProgramReserve(t);
+  const L=(G.cmarket||[]).filter(c=>keys.includes(c.role)).map(c=>{const cur=C[c.role],gain=effC({...c,clan:null},t.id,'dv',1)-effC(cur,t.id,'dv',1),sev=cur?coachSev(cur):0;return {c,cur,gain,sev};}).filter(x=>x.gain>=(P.build?6:10)&&cmMarketCanHire(t.id,x.c,x.cur,dobj(G.day).m>=11||dobj(G.day).m<=2)&&!(cmVal(x.c)>=128&&G.cmTaken?.m===G.year*100+dobj(G.day).m&&G.cmTaken.top>=2)&&x.sev+x.c.sal*2<=room).sort((a,b)=>(b.gain*3+(keys.length-keys.indexOf(b.c.role)))-(a.gain*3+(keys.length-keys.indexOf(a.c.role)))||a.c.id-b.c.id);
+  for(const x of L){ const riv=cmRivals(x.c).map(r=>r.tid).filter(id=>id!==t.id),tids=[t.id,...riv];
+    const prem=CM_PREM.find(p=>{const sal=cmPremSal(x.c,p);return cmCanPay(t,{sal},x.cur)&&x.sev+sal*2<=room&&cmContest(x.c,tids,{[t.id]:sal}).win===t.id;}); if(prem==null)continue;
+    const sal=cmPremSal(x.c,prem); if(!coachCanHire(t.id,x.c,{auto:true,cur:x.cur,sal}))continue;
+    withRng(rngHash('aiDevCoach',t.id,G.day,x.c.id),()=>cmAiTake(t.id,x.c,x.cur,sal));
+    aiDevRecord(t,'coach',x.sev+sal,{id:x.c.id,role:x.c.role,annual:sal,premium:prem}); return x.c.id; }
+  return null; }
+function aiDevReview(t){ if(WORLD_BUILD||!t||t.id===ME())return null; const D=aiDevPlan(t),m=dobj(G.day).m,key=(G.year*100+m)+(m===11&&dobj(G.day).d===20?':settled':''); if(D.reviews[key])return D; D.reviews[key]=G.day;
+  if(aiDevRoom(t)<=0)return D;
+  /* Training signups happen before capital work; an affordable local program
+     remains available to a solvent small club before an expensive upgrade. */
+  aiDevPrograms(t); if(m>=9||m<=2){aiDevAcademy(t);aiDevFacility(t);aiDevCoach(t);} aiDevYouth(t); return D; }
+function aiDevDaily(){ if(WORLD_BUILD||!G?.teams)return; const d=dobj(G.day),review=d.d===1||(d.m===11&&d.d===20),deadline=(d.m===10&&d.d===10)||(d.m===11&&[10,30].includes(d.d))||(d.m===12&&d.d===10);
+  if(!review&&!deadline)return; for(const t of G.teams){if(t.id===ME())continue;if(review)aiDevReview(t);else aiDevPrograms(t);} }
+/* AI registration stores only actual paid reservations. Escort costs are paid
+   once on departure, exactly like the player's setOvs/tabDaily flow. */
+function aiDevOvsState(){ const A=G.ovsAi; if(A?.y===G.year)return A; if(dobj(G.day).m<9)return null;
+  const N=G.ovsAi={y:G.year,fall:{}};for(const k of OVSK)N[k]={};return N; }
+function aiDevEnroll(t,k,pid,A){ if(WORLD_BUILD||!t||t.id===ME())return false; A=A||aiDevOvsState(); if(!A)return false; const p=G.players[pid],ids=(A[k]||{})[t.id]||[];
+  if(OVSK.some(x=>((A[x]||{})[t.id]||[]).includes(pid))||(G.ovsHold?.y===G.year&&OVSK.some(x=>(G.ovsHold[x]?.[t.id]||[]).includes(pid))))return false;
+  const held=G.ovsHold?.y===G.year?(G.ovsHold[k]?.[t.id]||[]).filter(id=>G.players[id]?.team===t.id):[],existing=[...ids,...held];
+  const why=ovsEntryWhy(p,k,t.id,existing); if(why)return false; const o=OVS[k],fix=existing.length?0:o.fix;
+  if(aiDevRoom(t)<o.c+fix||(t.cash||0)-aiDevReserve(t)-Math.max(0,aiDevEscort(t.id,A)-aiDevEscort(t.id))<o.c+fix)return false; ledger(t.id,'dev',o.c); ((A[k]=A[k]||{})[t.id]=ids).push(pid);
+  if(!existing.length)(G.ovsOwe=G.ovsOwe||{})[k+':'+t.id]=1;
+  aiDevRecord(t,'overseas',o.c+fix,{pid,program:k,fee:o.c,escort:fix}); return true; }
+function aiDevPrograms(t){ if(WORLD_BUILD||t.id===ME()||dobj(G.day).m<9)return; const A=aiDevOvsState(),P=aiDevPolicy(t); if(!A)return;
+  if(fallOpen()&&!fallDecision(t.id)){ const pool=fallPool(t.id),room=aiDevRoom(t),want=P.build&&room>=FALL.jp.c+200?'jp':'ul'; const k=pool.length&&!fallEntryWhy(t.id,want)&&room>=FALL[want].c?want:null;
+    if(k){ledger(t.id,'dev',FALL[k].c);(G.fallT=G.fallT||{})[t.id]={y:G.year,tid:t.id,k,paid:1};A.fall[t.id]=k;aiDevRecord(t,'fall',FALL[k].c,{program:k,n:pool.length});} }
+  const young=aiDevYoung(t); if(!young.length)return;
+  const order=P.build?['kac','abl','jpl','us','cnd']:['kac','jpl','us','abl','cnd'];
+  let used=new Set(OVSK.flatMap(k=>(A[k]||{})[t.id]||[])),n=used.size;
+  for(const k of order){ if(!ovsOpen(k))continue; const target=Math.min(ovsLim(OVS[k],t.id),P.build?6:4);let count=((A[k]||{})[t.id]||[]).length;
+    const L=young.filter(p=>!used.has(p.id)&&!ovsEnlBlock(p,k)).sort((a,b)=>{const fit=p=>{const ks=p.isP?OVS[k].P:OVS[k].B;return (p.pot-ovr(p))*2+(25-p.age)*.3+(60-sum(ks.map(x=>p.r[x]))/ks.length)*.15;};return fit(b)-fit(a)||a.id-b.id;});
+    for(const p of L){if(n>=P.program||count>=target)break;if(aiDevEnroll(t,k,p.id,A)){used.add(p.id);n++;count++;}} }
+}
 /* ===== 구단주에게 다시 들이박기(사용자 11-14: "구단주가 안 된다고 해도 라이벌 핑계든 뭐든 이야기하고, 몇 번 반복하면 사퇴할 수도") =====
    자금 요청(ownerAsk·ownerPitch)이나 모기업 시설 투자(capexAsk)가 반려되면, 7일 안에 근거 하나를 들고 한 번 더 찾아갈 수 있다.
    근거는 실제 데이터가 받쳐 줄 때만 나오고(라이벌 비교·팬 여론·우승 기회·숫자), 성적 약속과 사퇴 카드는 언제나 꺼낼 수 있다.
@@ -54974,6 +55085,9 @@ const PATCH=[
     '1군 캠프와 2군 캠프를 따로 운영합니다. 참가 명단에서 키우고 싶은 선수의 배정을 바꿔 보세요. 정규시즌 엔트리는 그대로 유지됩니다.',
     '2군 캠프도 장소·훈련 강도·육성 방향을 정하고, 담당 코치진의 훈련과 별도 연습경기로 시즌을 준비합니다. 연습경기 성적과 실제 참가일을 확인할 수 있습니다.',
     '장소와 명단은 작은 드롭다운으로 골라 보세요. 부상·군 복무 등 참가할 수 없는 이유도 명단에 함께 표시합니다. 이미 진행 중인 이전 저장의 캠프는 기존 방식으로 마치고 다음 캠프부터 나눕니다.']},
+  {id:'2026-11-24-ai-team-building',d:'11월 24일',t:'다른 구단도 다음 세대를 꾸준히 준비합니다',items:[
+    '하위권·리빌딩 구단은 어린 선수 영입과 육성 코치, 2군·훈련 시설에 더 많은 여유 자금을 배정합니다. 우승 경쟁 구단도 다음 세대에 투자하며, 형편에 맞는 작은 투자부터 이어 갑니다.',
+    'AI 구단도 신청 기간에 교육리그와 해외 연수·아카데미를 적극적으로 이용합니다. 선수 자격과 정원, 참가비·동행비·연간 유지비를 같은 규칙으로 확인하며 운영 자금을 남깁니다.']},
   {id:'2026-11-24-cafe-407-410',d:'11월 24일',t:'빈 코치 자리와 계약 불가 사유를 더 쉽게 확인하세요',items:[
     '코치 명단과 채용 보직 선택에서 빈자리를 먼저 보여 드립니다. 선수의 성격·관계 탭에서 코치진이 본 성격을 항목별로 확인할 수 있습니다.',
     '부상 대체 외국인은 등록할 수 없는 경우에도 조건과 사유를 확인할 수 있습니다. 대체 선수 고르기를 누르면 기존 포지션 필터를 풀고 후보 명단을 엽니다.',
