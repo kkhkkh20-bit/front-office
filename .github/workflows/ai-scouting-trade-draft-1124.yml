@@ -18,6 +18,7 @@ on:
       - 'tools/check-scout-judgment-1124.cjs'
       - 'tools/check-draft-scouted-potential-1124.cjs'
       - 'tools/check-trade-balance-1124.cjs'
+      - 'tools/check-trade-role-history-1124.cjs'
       - 'tools/check-logic.js'
       - 'tools/build*.cjs'
       - 'tools/package*.json'
@@ -50,7 +51,9 @@ jobs:
       - name: Scouted rookie choices and pitcher roles
         run: node tools/check-draft-scouted-potential-1124.cjs
       - name: Native fair trades and asset recycling controls
-        run: node tools/check-trade-balance-1124.cjs
+        run: |
+          node tools/check-trade-balance-1124.cjs
+          node tools/check-trade-role-history-1124.cjs
       - name: Shared trade information policy
         env:
           ONLY: AI 잠재력 판단 11-24
