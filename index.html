@@ -21354,9 +21354,9 @@ function potZ(p){ return clamp(hn('pz'+G.user,p.id),-2.2,2.2); }
 /* Club reports use one persistent impression, not a new roll when staff or saves change.
    Queries are pure. Only explicit observation/day advancement writes report anchors. */
 const CLUB_POT_V=1;
-function clubPotEvidence(tid,p,draft){let use=0,ownYears=new Set(),first=0;for(const h of p.hist||[]){if(h.y>G.year)continue;const n=p.isP?(h.outs||0):(h.pa||0);if(h.lvl==='1군'){use+=n;first+=n;}else if(h.lvl==='퓨처스')use+=n*.6;if(h.y>=G.year-2&&h.t===tid&&n>=(p.isP?90:100))ownYears.add(h.y);}
+function clubPotEvidence(tid,p,draft){let use=0,ownYears=new Map(),first=0;for(const h of p.hist||[]){if(h.y>G.year)continue;const n=p.isP?(h.outs||0):(h.pa||0);if(h.lvl==='1군'){use+=n;first+=n;}else if(h.lvl==='퓨처스')use+=n*.6;if(h.t===tid){const ys=histObsYears(h),span=(h.y2??h.y)>h.y?Math.max(1,ys.length):1;for(const y of ys)if(y>=G.year-2&&y<=G.year)ownYears.set(y,(ownYears.get(y)||0)+n/span);}}
   const obs=draft?obsCount(p,tid):0,last=draft?obsLast(p,tid):null,cur=draft?null:Math.round(ovr(p)*2)/2;
-  return {use:Math.round(use),obs,last: Number.isFinite(last)?last:null,cur,years:ownYears.size,reveal:!!p.hidR&&first>=(p.isP?180:150)};}
+  return {use:Math.round(use),obs,last: Number.isFinite(last)?last:null,cur,years:[...ownYears.values()].filter(n=>n>=(p.isP?90:100)).length,reveal:!!p.hidR&&first>=(p.isP?180:150)};}
 function clubPotStaff(tid,p,draft){const L=(tid===G.user&&!G.unemp?G.scouts:G.lgStaff?.[tid]?.sc)||[],reg=draft?p.region:teamScoutReg(p.team??p.faFrom),role=draft?'am':'pro';
   const fit=L.filter(s=>(s.role||'am')===role&&s.region===reg),pool=fit.length?fit:L.filter(s=>s.role!=='intl'),S=pool.map(s=>{const sk=clamp(effSkill(s)+(s.spec&&((s.spec==='P')===!!p.isP)?1:0),0,5);return {s,sd:SCOUT_SD[sk]*staffScoutFactor(s,p,tid)};}).sort((a,b)=>a.sd-b.sd);
   return {sc:S[0]?.s||null,base:S[0]?.sd??team(tid)?.scoutSd??6};}
