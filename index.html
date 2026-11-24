@@ -2609,6 +2609,12 @@ svg.campus .cpp{cursor:pointer}svg.campus .cpp:hover .cpn{fill:#ffd24d}
 .fci.flash{box-shadow:0 0 0 2px var(--warn)}
 .clbar{position:relative;height:10px;border-radius:5px;margin:14px 0 18px;background:linear-gradient(90deg,#d6333f 0%,#d6333f 30%,#8a8f96 40%,#1fa463 45%,#1fa463 65%,#8a8f96 70%,#e0a100 80%,#e0a100 100%)}
 .clbar i{position:absolute;top:-4px;width:4px;height:18px;margin-left:-2px;background:#fff;border-radius:2px;box-shadow:0 0 0 1px #000}.clbar .z{position:absolute;top:13px;font-size:var(--ui-caption);color:var(--muted)}.clbar .l{left:0}.clbar .g{left:55%;transform:translateX(-50%)}.clbar .r{right:0}
+/* 구단 내규 · 벌금 카드(33f_fines_ui) */
+.fine-card .fine-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px;padding:6px 0;border-bottom:1px solid var(--line)}
+.fine-card .fine-l{display:flex;flex-direction:column;min-width:0;flex:1 1 220px}.fine-card .fine-l b{overflow-wrap:anywhere}
+.fine-card .fine-t{flex-wrap:wrap;max-width:100%}.fine-card .fine-t button{white-space:nowrap}
+.fine-card .fine-pre{flex-wrap:wrap;gap:6px;margin:8px 0 4px}.fine-card .fine-fx{margin:4px 0}.fine-card .fine-log{margin:4px 0}
+.fine-card .fine-more table{width:100%}.fine-card .fine-more ul{margin:6px 0;padding-left:18px}
 /* ===== 화면비 점검 반영 ===== */
 /* 폰 상단바: 날짜·시즌 문구가 버튼 밑으로 겹치지 않게 */
 .top .club>div{min-width:0;overflow:hidden}
@@ -17020,6 +17026,7 @@ function applyGame(day,hid,aid,g,ps){
         if(sOut||s.order.some(q=>q.id===id)){ p.fat=clamp((p.fat||0)+((s.posOf[id]==='C'?15:s.posOf[id]==='DH'?6:10)-(p.r.vit||52)*.04)*bm*(sIn?.3:sOut?.85:1),0,100); if(!ps&&!sIn)p.wear=(p.wear||0)+1; if(!ps&&(!sIn||(x.pa||0)>0)){ (p.l10=p.l10||[]).push([x.ab,x.h,x.hr,x.bb,x.rbi,x.d+x.tr*2+x.hr*3,x.sf||0,x.hbp||0]); if(p.l10.length>10)p.l10.shift(); } } /* 교체 출전도 타석에 섰으면 최근 경기에 넣는다 */
         const injured=R()<p.inj*.026*injMult(p)*turfM*(1+Math.max(0,(p.fat||0)-60)/60)*(sIn?.3:sOut?.85:1); if(injGameRisk(p,day)||injured)injure(p,day,{hbp:x.hbp||0});
         else if(p.injFx){ p.injPlay=day; injRecover(p,x.pa??((x.ab||0)+(x.bb||0))); } /* 사구·희생타도 실전 타석(검수 11-06) */
+        try{ hfGame(p,day,x,s.tid,hid+':'+aid); }catch(e){ console.error(e); } /* 헤드퍼스트 슬라이딩(구단 내규, 따로 씨앗) */
       }
     }
   }
@@ -17032,7 +17039,7 @@ function applyGame(day,hid,aid,g,ps){
 }
 function injure(p,day,ctx){ ctx=ctx||{}; day=day??G.day;
   const reg=p.team===G.user&&(period()==='season'||period()==='post')&&!(p.injOut>0)&&isRegular(p); /* 경고와 결정 모두 진단 전에 본 주전 여부를 쓴다. */
-  const k=injPick(p,ctx); const I=INJ[k]; let days=ri(I.d[0],I.d[1]); days=Math.max(3,Math.round(days*(I.d[0]>=240?Math.sqrt(recMult(p)):recMult(p))));
+  const k=ctx.k&&INJ[ctx.k]?ctx.k:injPick(p,ctx); const I=INJ[k]; /* ctx.k: 원인이 정해진 부상(헤드퍼스트 슬라이딩, 93b_fines) */ let days=ri(I.d[0],I.d[1]); days=Math.max(3,Math.round(days*(I.d[0]>=240?Math.sqrt(recMult(p)):recMult(p))));
   const episode=injStart(p,{days,day,k,hosp:p.team!=null&&!milServing(p)?medOf(p.team).hosp:'none',extra:{farm:!!ctx.farm}}); if(days>=40)p.inj=Math.min(.45,p.inj+.02); /* 퓨처스 소급 진단도 실제 다친 날을 쓴다. */
   if(I.ucl)p.ucl=1; if(I.tj)delete p.ucl; delete p.reInj;
   const fx=injApply(p,k,days);fx.injId=episode.id;
@@ -17273,6 +17280,7 @@ function processDay(){ syncMinSal(); try{ leaveSweep(); }catch(e){} if(G.day%7==
   if(day===KD(1,31)&&G.contract&&!G.contract.done){ { let g=0; while(fReCapInfo().over>0&&g++<4){ const C=G.contract; const k=C.foreignEnd.map(id=>G.players[id]).filter(p=>p&&p.foreign==='용병'&&!C.foreignDrop.includes(p.id)).sort((a,b)=>b.newSal-a.newSal)[0]; if(!k)break; C.foreignDrop.push(k.id); (G._fDropAuto=G._fDropAuto||[]).push(k.name); } } confirmContracts(true); { const L=G._fDropAuto||[]; delete G._fDropAuto; if(L.length)mail('운영팀','연봉 마감: 외국인 총액 한도로 결별',`외국인 재계약 합계가 총액 한도를 넘어 연봉이 가장 높은 선수부터 결별했습니다: ${L.join(', ')}. 나머지 선수는 합의한 조건으로 계약했습니다.`,{imp:true,kind:'연봉'}); } { const h=Object.values(G.players).filter(p=>p.hold&&p.team===G.user).length; stop('연봉',`연봉 계약 마감일입니다. 남은 선수는 제시안대로 계약했습니다.${h?` 요구액과 차이가 큰 ${h}명은 사인하지 않아 미계약입니다.`:''}`); } }
   if(day===c.camp)campStart();
   if(day===c.campEnd)campEnd();
+  try{ fineDaily(day); }catch(e){ console.error(e); } /* 구단 내규 벌금(93b_fines) */
   try{ sprcDaily(day); }catch(e){ console.error(e); } try{ sisDaily(day); }catch(e){ console.error(e); } /* 해외 자매결연(98_sister_club.js) */ /* 스프링캠프 장소 예약·캠프 부상·연습경기·시범경기(97_spring_camp.js) */
   if(day===c.open-1){ G.entryY=G.year; for(const t of G.teams){ setEntry(t.id); t.rot=0; } for(const p of Object.values(G.players))if(p.isP)delete p.lastStart; stop('일정',`내일(${dmd(c.open)}) ${G.year} 시즌이 개막합니다. 개막 엔트리가 정해졌습니다. 선수단 구성은 오늘까지 점검하세요.`); }
   if(day===c.exh&&c.exh<c.open)try{ goalsPreseason(); }catch(e){ console.error(e); }
@@ -17301,7 +17309,7 @@ function processDay(){ syncMinSal(); try{ leaveSweep(); }catch(e){} if(G.day%7==
   try{ if(cwOn()&&G.cal)cwOrdDaily(); }catch(e){}
   if(day===KD(10,1)&&!G.unemp){ try{ const t=team(G.user); if(!t.indie){ const ear=G.faFund&&!G.faFund.done&&!G.faFund.used&&G.faFund.tid===t.id?(G.faFund.amt||0):0, T=Math.round(RES_CAP*ecoIdx(sponSeason()))+ear; if(t.cash>T)mail('재무팀','결산 때 유보금 회수 예정',`보유 현금 ${money(t.cash)}이(가) 유보금 상한 ${money(T)}을(를) 넘습니다. 시즌 결산 때 모기업이 넘은 돈의 60%를 회수합니다. 결산 전에 시설·선수 투자에 쓰면 회수되지 않습니다.\n\n${FIN_RET_NOTE}`,{kind:'재정',imp:true}); } }catch(e){} } /* 회수 전에 미리 알린다(플레이 테스트 11-13) */ /* 구단주 지시 판정은 그날 경기를 치른 뒤: 기한 당일 경기 결과·관중·타석까지 넣는다(검수 11-09zzd) */
   try{ cheerDaily(); }catch(e){} /* 응원단 휴식은 그날 경기(무대)를 다 치른 뒤(검수 11-09zza) */
-  if(G.ps&&G.ps.done&&G.ps.finDay<=day&&!(G.last&&G.last.y===G.year)){ settlement(); try{ relsSeason(G.last&&G.last.y||G.year); }catch(e){} try{ cpromSeason(G.last&&G.last.y||G.year); }catch(e){} /* 계약 약속 확인(계약 2단계). 늦게 복구한 가을 저장도 원래 결산일을 유지하며 한 번 결산(검수 11-18 #548). 지난 결산일의 저장도 한 번 마친다(검수 11-18 #566). */ try{ stadSeasonNote(); }catch(e){} try{ draftRetro(); }catch(e){} }
+  if(G.ps&&G.ps.done&&G.ps.finDay<=day&&!(G.last&&G.last.y===G.year)){ settlement(); try{ fineSeasonEnd(); }catch(e){ console.error(e); } try{ relsSeason(G.last&&G.last.y||G.year); }catch(e){} try{ cpromSeason(G.last&&G.last.y||G.year); }catch(e){} /* 계약 약속 확인(계약 2단계). 늦게 복구한 가을 저장도 원래 결산일을 유지하며 한 번 결산(검수 11-18 #548). 지난 결산일의 저장도 한 번 마친다(검수 11-18 #566). */ try{ stadSeasonNote(); }catch(e){} try{ draftRetro(); }catch(e){} }
   /* 스토브리그는 결산이 끝난 뒤에만 연다(포스트시즌이 길어져 결산이 11월로 밀려도 순서가 뒤집히지 않게) */
   if(day>=KD(11,1)&&dobj(day).m>=11&&G.rolled!==G.year&&G.last&&G.last.y===G.year){ offseason(); offseasonMgr(); try{ stadAI(); }catch(e){} }
   if(day>=KD(11,2)&&G.rolled===G.year&&G.fa&&!G.fa.open&&!G.fa.closed&&G.faAnnY!==G.year){ G.faAnnY=G.year; faAnnounce(); } /* 결산(스토브리그 시작)이 11월 2일보다 늦어도 공시한다 */
@@ -17416,7 +17424,7 @@ function monthReport(m){
   prMonth(m);
   try{ const mg=G.mgr[G.user]; if(mg&&!mg.interim&&!G.unemp){ const w0=G.mgrTalkW; G.mgrTalkW=Math.floor(G.day/7); const a1=mgrTalk('now').a, a2=mgrTalk('need').a; G.mgrTalkW=w0;
     mail(`${mg.name} 감독`,`${m}월 감독 면담`,`${a1.replace(/^.*?감독: /,'')}\n\n급한 자리: ${a2.replace(/^.*?감독: /,'')}`,{kind:'감독',acts:[{l:'감독실로',a:'goWork',v:'감독'}]}); } }catch(e){}
-  const mt=(r.t||0)-(prev.t||0), st=standingsNow(), rk=tieRank(st,G.user), co=st.some(x=>x.tid!==G.user&&tieRank(st,x.tid)===rk); /* 공동 순위·무승부 포함(검수 11-09zn) */ const nm=note('월간',`${m}월 ${mw}승 ${ml}패${mt?` ${mt}무`:''}. 시즌 ${r.w}승 ${r.l}패${r.t?` ${r.t}무`:''} ${co?'공동 ':''}${rk}위.${best?` 팀 내 WAR 1위 ${best.p.name}.`:''}`); if(nm&&nm.id&&!nm.rep)try{ nm.rep=trpSnap(nm.day); }catch(e){}
+  const mt=(r.t||0)-(prev.t||0), st=standingsNow(), rk=tieRank(st,G.user), co=st.some(x=>x.tid!==G.user&&tieRank(st,x.tid)===rk); /* 공동 순위·무승부 포함(검수 11-09zn) */ const nm=note('월간',`${m}월 ${mw}승 ${ml}패${mt?` ${mt}무`:''}. 시즌 ${r.w}승 ${r.l}패${r.t?` ${r.t}무`:''} ${co?'공동 ':''}${rk}위.${best?` 팀 내 WAR 1위 ${best.p.name}.`:''}${fineMonthTxt(G.user,m)}`); if(nm&&nm.id&&!nm.rep)try{ nm.rep=trpSnap(nm.day); }catch(e){}
 }
 /* 순위(KBO): 승률(무승부 제외) → 같으면 상대 전적 → 다득점 → 전년도 순위. 1위·5위 동률은 시즌 뒤 결정전(seasonEnd) */
 function h2hPct(a,b){ const L=((G.sea&&G.sea.tl)||[])[a]||[]; let w=0,l=0; for(const x of L)if(x[4]===b){ if(x[0]>0)w++; else if(x[0]<0)l++; } return w+l?w/(w+l):.5; }
@@ -22150,7 +22158,7 @@ function proDrift(p){ if(p.team==null||p.foreign||p.age>27)return 0; initPers(p)
   if(d>=3&&R()<.3*c.w){ p.pers.pro++; return 1; } if(d<=-3&&R()<.22*c.w){ p.pers.pro--; return -1; } return 0; }
 function climateOf(tid){ if(!G._cl||G._cl.d!==G.day)G._cl={d:G.day,v:{}}; const C=G._cl.v;
   const t=team(tid); const c=captainOf(tid); const m=G.mgr[tid]; const md=m&&m.disc!=null?m.disc:45;
-  const L=c?leadOf(c):{str:9,cha:6}; const adj=(leadAdjOf(tid)||{v:0}).v; /* 구단 징계로 잡힌 기강: 모든 구단 같은 식(AI는 G.leadAdjT) */
+  const L=c?leadOf(c):{str:9,cha:6}; const adj=(leadAdjOf(tid)||{v:0}).v+fineAdjS(tid); /* 구단 내규(93b_fines): 모든 구단 같은 가산 */ /* 구단 징계로 잡힌 기강: 모든 구단 같은 식(AI는 G.leadAdjT) */
   const tc=t&&t.cap, mid=m&&m.id; { const x=C[tid]; if(x&&x.cap===c&&x.k&&x.k[0]===tc&&x.k[1]===(c&&c.team)&&x.k[2]===L.str&&x.k[3]===L.cha&&x.k[4]===mid&&x.k[5]===md&&x.k[6]===adj)return x; } /* 성능: 타석마다 불리므로 열쇠 문자열을 만들지 않고 값을 그대로 견준다(조건은 예전 열쇠와 같다) */
   const key=[tc,c&&c.id,c&&c.team,L.str,L.cha,mid,md,adj].join(':');
   const S=clamp(Math.round(L.str*5*.6+md*.4+adj),0,100); const w=clamp(L.cha/14,.35,1.3);
@@ -22168,8 +22176,9 @@ function climateWeek(){ if(period()==='off'||!G.teams)return; if(G.leadAdjT)for(
 function climateWeekT(tid){ const me=tid===ME(); const cl=climateOf(tid); const ps=domestic(tid).filter(p=>!p.ys&&healthy(p)&&!isAway(p)); if(!ps.length)return;
   if(cl.band==='rigid'){ for(const p of ps)if(p.age<=25||((p.pers&&p.pers.temp)||10)>=14)p.mor=clamp((p.mor??60)-.8,0,100); }
   if(cl.band==='good'){ for(const p of ps)if((p.mor??60)<70)p.mor=clamp((p.mor??60)+.4,0,100); }
-  const ch=cl.band==='loose'?.05+.18*(40-cl.S)/40:cl.band==='ok'&&cl.S<45?.03:.01; if(R()>=ch)return;
-  const cand=ps.filter(p=>((p.pers&&p.pers.pro)||10)<=11).sort(()=>R()-.5); const p=cand[0]||pick(ps); const kinds=[['늦은 귀가','원정 숙소 통금 시간을 넘겨 들어왔습니다'],['SNS 논란','개인 SNS에 올린 글이 팬들 사이에서 논란이 됐습니다'],['훈련 지각','팀 훈련에 늦게 나왔습니다'],['더그아웃 언쟁','경기 중 더그아웃에서 동료와 언성을 높였습니다']]; const [k,d]=pick(kinds);
+  fineWeekMood(tid,ps); /* 엄격한 내규를 싫어하는 선수(93b_fines) */
+  const ch=(cl.band==='loose'?.05+.18*(40-cl.S)/40:cl.band==='ok'&&cl.S<45?.03:.01)*fineChMul(tid); if(R()>=ch)return; /* 내규가 있으면 사고 확률이 준다(난수 호출 수는 그대로) */
+  const cand=ps.filter(p=>((p.pers&&p.pers.pro)||10)<=11).sort(()=>R()-.5); const p=cand[0]||pick(ps); const kinds=[['늦은 귀가','원정 숙소 통금 시간을 넘겨 들어왔습니다'],['SNS 논란','개인 SNS에 올린 글이 팬들 사이에서 논란이 됐습니다'],['훈련 지각','팀 훈련에 늦게 나왔습니다'],['더그아웃 언쟁','경기 중 더그아웃에서 동료와 언성을 높였습니다']]; const [k,d]=pick(kinds); fineHit(tid,p,FINE_KIND[k],k); /* 내규 벌금은 구단 징계와 별개로 자동 */
   if(me)prInit(); const pr=prOf(tid); if(pr)pr.fan=clamp(pr.fan-(k==='SNS 논란'?3:1),0,100);
   if(!me){ const i=aiLeadPick(tid,p,cl); leadDisc(tid,p,i); (G.leadLogT=G.leadLogT||[]).push([G.day,tid,p.id,i]); if(G.leadLogT.length>60)G.leadLogT.shift(); if(i===0)try{ wire('구단',`${tshort(tid)}, ${p.name} 출장 정지 5일 자체 징계`,{tid,ref:p.id}); }catch(e){} return; }
   const m=G.mgr[tid]; const mr=m&&!m.interim?(m.disc>=65?`${m.name} 감독은 엄하게 다스려야 한다는 입장입니다.`:m.disc<40?`${m.name} 감독은 선수를 감싸고 싶어 합니다.`:`${m.name} 감독은 구단 판단에 따르겠다고 합니다.`):'';
@@ -23138,7 +23147,7 @@ function evResult(evId,txt){ const L=(G.evlog||[]).find(x=>x.id===evId); if(L)L.
 function evDaily(){ if(!G.evs)return;
   for(const e of G.evs)if(!e.done&&G.day>e.exp)evPick(e.id,e.def,true); /* 안내한 기한 날짜까지는 고를 수 있고, 다음 날 처리를 시작할 때 기본안(검수 11-06) */
   const due=(G.evf||[]).filter(f=>f.day<=G.day); if(due.length){ G.evf=G.evf.filter(f=>f.day>G.day); for(const f of due){ try{ EVH[f.k]&&EVH[f.k].follow&&EVH[f.k].follow(f.data,f.tid??G.user); }catch(err){} } } }
-function aiScandalWeek(){ if(period()!=='season'||R()>.025)return; const t=pick(G.teams.filter(x=>x.id!==G.user)); const L=playersOf(t.id).filter(p=>!(p.susp>G.day)); if(!L.length)return; const p=pick(L); const ty=wpick({gamble:.3,drink:.35,sns:.35}); const S=SCAND[ty];
+function aiScandalWeek(){ if(period()!=='season'||R()>.025)return; const t=pick(G.teams.filter(x=>x.id!==G.user)); const L=playersOf(t.id).filter(p=>!(p.susp>G.day)); if(!L.length)return; const p=pick(L); if(fineTier(t.id,'priv')&&rngHash('fine1124','scand',G.day,t.id,p.id)/4294967296>=fineScandMul(t.id))return; /* 사생활 내규 억제: 우리 구단과 같은 배수, 따로 씨앗(93b_fines) */ const ty=wpick({gamble:.3,drink:.35,sns:.35}); const S=SCAND[ty]; fineHit(t.id,p,'priv',S.t);
   if(S.kbo)p.susp=G.day+gDays(S.kbo+(R()<.5?S.club:0)); story(p,`${S.t}로 징계`,'inj'); wire('징계',`${tshort(t.id)} ${p.name}, ${S.t}로 ${S.kbo?`출장정지 ${S.kbo}경기`:'제재금'} 징계`,{tid:t.id,ref:p.id}); }
 function evWeek(){ try{ aiScandalWeek(); }catch(err){} try{ aiTeamWeek(); }catch(err){} if(period()!=='season'||G.gameOver||!G.mgr[G.user])return; evInit(); if(evOpen().length)return; if(R()>.8)return;
   const recent=new Set(G.evlog.filter(x=>x.d>G.day-35&&x.y===G.year).map(x=>x.k));
@@ -23158,10 +23167,10 @@ const EVH={
   scandal:{ w:.5, check(){ if((G.evlog||[]).some(x=>x.k==='scandal'&&x.y>=G.year-1))return null; /* 사건 다음 해는 쉰다(커뮤니티 피드백 11-11: 매 시즌 반복) */
       const L=playersOf(G.user).filter(p=>!(p.susp>G.day)&&!(p.joinY>G.year)); if(!L.length)return null; L.forEach(initPers);
       const w=L.map(p=>(p.pers.pro<=6?4:p.pers.pro<=9?1.5:.25)*(p.pers.temp>=14?2:1)); /* 프로의식 낮고 다혈질인 선수가 사고를 낸다. 성실한 선수단은 거의 없다 */
-      if(R()>.2*clamp(sum(w)/L.length,.15,1.5))return null; /* 선수단 성향에 따라 0.03~0.3 */
+      if(R()>.2*clamp(sum(w)/L.length,.15,1.5)*fineScandMul(G.user))return null; /* 사생활 내규가 있으면 덜 생긴다(93b_fines) */ /* 선수단 성향에 따라 0.03~0.3 */
       let x=R()*sum(w), pk=L[0]; for(let i=0;i<L.length;i++){ x-=w[i]; if(x<=0){ pk=L[i]; break; } }
       return {p:pk,ty:wpick({gamble:.15,drink:.4,sns:.45})}; },
-    make(d){ const p=d.p, S=SCAND[d.ty]; prInit(); G.pr.fan=clamp(G.pr.fan-S.fan,0,100); G.pr.press=clamp(G.pr.press-S.press,0,100); ledgerMe('etc',S.sp);
+    make(d){ const p=d.p, S=SCAND[d.ty]; fineHit(G.user,p,'priv',S.t); prInit(); G.pr.fan=clamp(G.pr.fan-S.fan,0,100); G.pr.press=clamp(G.pr.press-S.press,0,100); ledgerMe('etc',S.sp);
       if(S.kbo)p.susp=G.day+gDays(S.kbo); story(p,`${S.t}로 ${ASSOC.s} 징계${S.kbo?` (출장정지 ${S.kbo}경기)`:' (제재금)'}`,'inj'); news('구단',`${tshort(G.user)} ${p.name}, ${S.t} 파문`,`${S.d} ${ASSOC.s} 상벌위원회는 ${S.kbo?`출장정지 ${S.kbo}경기와 `:''}제재금을 부과했습니다. 후원사 일부가 광고를 중단해 약 ${money(S.sp)}의 손실이 예상됩니다.`,-3,{ref:p.id});
       evNew('scandal',`${p.name} ${S.t}: 구단 징계를 정해 주세요`,`${p.name}(${posLabel(p)}, ${p.age}세) ${S.d}\n${ASSOC.s} 징계: ${S.kbo?`출장정지 ${S.kbo}경기 + 제재금`:'제재금'}\n후원 손실 약 ${money(S.sp)}, 팬 여론 악화, 언론 논조 악화가 이미 반영됐습니다. 구단 자체 징계 수위에 따라 여론과 후원사 반응이 달라집니다.`,
         [{l:'협회 징계만 따르기',fx:'선수 기분은 지키지만 "봐주기" 비판으로 팬 여론과 언론 논조가 더 떨어집니다.'},
@@ -35467,9 +35476,9 @@ function gmReformStaff(t,run){ const m=G.mgr&&G.mgr[t.id]; if(!m||m.hireY===G.ye
  - 감독 불화설: 예상보다 크게 처진 구단의 고집 센 감독. 시즌 중 경질 가능성이 커진다.
  리그 소식(구단 사정)에 쌓이고, 우리 전략에 쓸 만한 큰 일(트레이드 요청, 불화설)은 소식함으로도 온다 */
 function aiTeamWeek(){ if(period()!=='season'||!G.cal||G.day<G.cal.open+14)return; for(const t of G.teams){ if(t.id===ME())continue; try{ aiDisc(t); }catch(e){} try{ aiGripe(t); }catch(e){} try{ aiRift(t); }catch(e){} } }
-function aiDisc(t){ const cl=climateOf(t.id); const ch=cl.band==='loose'?.04+.1*(40-cl.S)/40:clamp(.01+(62-cl.S)*.0015,.006,.035); if(R()>=ch)return; /* 느슨할수록 잦고, 보통 구단도 한 시즌에 한두 번은 생긴다 */
+function aiDisc(t){ const cl=climateOf(t.id); const ch=cl.band==='loose'?.04+.1*(40-cl.S)/40:clamp(.01+(62-cl.S)*.0015,.006,.035); if(R()>=ch*fineChMul(t.id))return; /* 구단 내규(93b_fines) */ /* 느슨할수록 잦고, 보통 구단도 한 시즌에 한두 번은 생긴다 */
   const ps=domestic(t.id).filter(p=>!p.ys&&healthy(p)&&!isAway(p)&&((p.pers&&p.pers.pro)||10)<=11); const p=ps.length?pick(ps):null; if(!p)return;
-  const k=pick([['늦은 귀가','벌금'],['SNS 논란','벌금'],['훈련 불참','3일 출장 정지']]); p.mor=clamp((p.mor??60)-4,0,100); if(k[1]!=='벌금')p.susp=Math.max(p.susp||0,G.day+gDays(3));
+  const k=pick([['늦은 귀가','벌금'],['SNS 논란','벌금'],['훈련 불참','3일 출장 정지']]); p.mor=clamp((p.mor??60)-4,0,100); fineHit(t.id,p,FINE_KIND[k[0]],k[0]); if(k[1]!=='벌금')p.susp=Math.max(p.susp||0,G.day+gDays(3));
   story(p,`${G.year} ${k[0]}로 구단 징계(${k[1]})`,'inj'); wire('구단 사정',`${tshort(t.id)} ${p.name}, ${k[0]}로 구단 징계(${k[1]}) · 선수단 기강 ${cl.S}`,{tid:t.id,ref:p.id}); }
 function aiGripe(t){ const d=depth(t.id); const reg=new Set([...d.start,...d.sp,...d.pen.slice(0,4)].map(p=>p.id));
   const wasReg=q=>{ const h=seasonTotalT(q,G.year-1,'1군',t.id); return !!h&&((h.pa||0)>=300||(h.outs||0)>=240); }; /* 작년 주전이었는데 올해 밀린 선수, 또는 주전급 능력인데 기회가 없는 선수 */
@@ -37041,6 +37050,92 @@ function mcfRelGain(m,v){ if(!(v>0))return v; const n=(m.tkD||[]).filter(d=>G.da
 /* 이벤트 처리 등록 */
 if(typeof EVH!=='undefined'){ EVH.mplan={pick:(e,i)=>mcfPlanPick(e,i)}; EVH.magd={pick:(e,i)=>mcfAgdPick(e,i)}; EVH.mmedia={pick:(e,i)=>mcfMediaPick(e,i)}; EVH.owncut={pick:(e,i)=>ownCutPick(e,i),follow:(d,tid)=>ownCutFollow(d,tid)}; EVH.ownfav={pick:(e,i)=>ownFavPick(e,i)}; }
 if(typeof EV_NAME!=='undefined'){ EV_NAME.magd='주간 회의 안건(감독에게 일임)'; EV_NAME.mplan='감독 시즌 구상'; EV_NAME.mmedia='감독 언론 발언 대응'; EV_NAME.ownfav='구단주 기용 요구'; }
+/* ===== 구단 내규 벌금 제도 (구단주 11-24) =====
+ Same rules for the user club and AI clubs. Amounts follow press reports (sources in the PR):
+ - KIA banned head-first slides into first base for injury prevention; Kim Do-yeong texted the GM that the game mattered more than the 10M KRW fine (2024-08).
+   KBSA bans head-first slides into first/home in U12/U15 play since 2024 (runner is out) for injury prevention.
+ - Doosan internal rule: up to 1M KRW for poor self-management (2010). Samsung manager Ryu: 100k KRW per lazy grounder, pooled and returned to players (2011).
+ - Kiwoom curfew/drinking breach: Han Hyun-hee 10M KRW + 15 games, Ahn Woo-jin 5M KRW, fines donated (2021).
+ Units here: 만원. The fund belongs to the players (선수단 기금), not to club cash.
+ Effects: discipline (climateOf S), incident chance (climateWeekT, aiDisc, scandal), weekly mood cost for players who dislike strict rules,
+ head-first slide attempts/injuries (hfGame, regular season and postseason only).
+ New randomness only through rngHash('fine1124',...). Everything is off during WORLD_BUILD. Missing fields (old saves) mean "no rules". */
+const FINE_R=[
+  {k:'hf',l:'1루·홈 헤드퍼스트 슬라이딩 금지',s:'헤드퍼스트',d:'부상 방지. 손가락·어깨·손목 부상이 잦은 플레이를 막습니다.',amt:[0,100,1000],src:'KIA: 1루 헤드퍼스트 금지, 벌금 1,000만원(2024 보도) · 협회 유소년 대회 1루·홈 금지'},
+  {k:'late',l:'지각·훈련·미팅 불참·규율 위반',s:'지각·규율',d:'기강이 서고 훈련 지각·더그아웃 언쟁이 줄어듭니다.',amt:[0,10,100],src:'두산 내규: 자기 관리 소홀 100만원 이하(2010) · 삼성: 성의 없는 플레이 10만원(2011)'},
+  {k:'priv',l:'음주·통금·SNS 등 사생활 사고',s:'사생활',d:'늦은 귀가·음주 소란·SNS 물의가 줄어듭니다. 음주운전은 따로 KBO 징계를 받습니다.',amt:[0,500,1000],src:'키움: 숙소 무단 이탈 술자리 1,000만원·500만원(2021, 벌금은 기부)'}];
+const FINE_TIER=['없음','낮음','높음'];
+const FINE_KIND={'늦은 귀가':'priv','SNS 논란':'priv','훈련 지각':'late','더그아웃 언쟁':'late','훈련 불참':'late'};
+const FINE_USE=[['선수단 회식','선수 기분이 오릅니다.'],['기부','팬 여론이 오릅니다.'],['장비 구입(슬라이딩 장갑 등)','다음 시즌 헤드퍼스트 슬라이딩 부상 위험이 줄어듭니다.']];
+function fineOff(){ return typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD>0; }
+function fineTier(tid,k){ const r=G.fineR&&G.fineR[tid], v=r&&r[k]; return v===1||v===2?v:0; }
+function fineAny(tid){ return FINE_R.some(x=>fineTier(tid,x.k)>0); }
+function fineAmt(k,t){ const x=FINE_R.find(r=>r.k===k); return x?x.amt[t]||0:0; }
+function fineWon(m){ m=Math.round(m||0); if(m>=10000){ const e=Math.floor(m/10000), r=m%10000; return e+'억'+(r?' '+r.toLocaleString('ko-KR')+'만원':'원'); } return m.toLocaleString('ko-KR')+'만원'; }
+function fineCanEdit(){ if(G.unemp)return false; const p=period(); return p==='pre'||p==='off'; }
+/* 기강 지수 가산: 지각·규율 2점/단계, 사생활 1점/단계(최대 +6). climateOf가 타석마다 부르므로 가볍게 */
+function fineAdjS(tid){ const r=G.fineR&&G.fineR[tid]; if(!r)return 0; return 2*fineTier(tid,'late')+fineTier(tid,'priv'); }
+/* 사고 확률 배수: 기강 사고(지각·늦은 귀가·SNS·언쟁)와 큰 물의(음주·도박·SNS 막말) */
+function fineChMul(tid){ return (1-.1*fineTier(tid,'late'))*(1-.1*fineTier(tid,'priv')); }
+function fineScandMul(tid){ return 1-.15*fineTier(tid,'priv'); }
+function fineFund(tid){ const F=G.fineF=G.fineF||{}; let f=F[tid]; if(!f||typeof f!=='object')f=F[tid]={y:G.year,fund:0,n:0,tot:{},byM:{},log:[]}; return f; }
+/* 위반 한 건: 내규가 있으면 벌금을 걷어 기금에 넣는다. 선수 기분 조금 하락 */
+function fineHit(tid,p,k,what){ if(fineOff()||!p||tid==null)return 0; const t=fineTier(tid,k); if(!t)return 0; const amt=fineAmt(k,t), F=fineFund(tid), m=dobj(G.day).m;
+  F.fund+=amt; F.n++; F.tot[k]=(F.tot[k]||0)+1; const b=F.byM[m]=F.byM[m]||[0,0]; b[0]++; b[1]+=amt;
+  F.log.unshift([G.day,p.id,k,amt,what||'']); if(F.log.length>30)F.log.length=30;
+  p.mor=clamp((p.mor??60)-1,0,100); story(p,`${G.year} 구단 내규 위반(${what||FINE_R.find(x=>x.k===k).s}) 벌금 ${fineWon(amt)}`,''); return amt; }
+/* 엄격한 내규를 싫어하는 선수: 프로의식 낮은 선수·베테랑(32세 이상), 헤드퍼스트 금지는 승부욕 강한 선수. 프로의식 14 이상은 개의치 않는다.
+   감독이 엄하면(규율 65 이상) 선수들이 이미 익숙해 덜 반발하고, 느슨한 감독(40 미만)과 엇갈리면 더 반발한다. 정규시즌 매주 */
+function fineMoodCost(tid,p){ const st=fineTier(tid,'late')+fineTier(tid,'priv')+.5*fineTier(tid,'hf'); if(!st||!p.pers)return 0; const pro=p.pers.pro??10; if(pro>=14)return 0;
+  let dis=pro<=8?1:.5; if(p.age>=32)dis+=.5; if(fineTier(tid,'hf')&&(p.pers.temp??10)>=14&&!p.isP)dis+=.25;
+  const m=G.mgr&&G.mgr[tid], mf=m&&!m.interim&&m.disc!=null?(m.disc>=65?.7:m.disc<40?1.3:1):1; return .06*st*dis*mf; }
+function fineWeekMood(tid,ps){ if(fineOff()||period()!=='season'||!fineAny(tid))return; for(const p of ps){ const c=fineMoodCost(tid,p); if(c>0)p.mor=clamp((p.mor??60)-c,0,100); } }
+/* 헤드퍼스트 슬라이딩: 경기 엔진에는 슬라이딩 장면이 없어 경기 뒤 타자마다 따로 씨앗을 둔 판정으로 센다(본 난수 그대로).
+   시도율은 타석당 0.25% × 성향(주력·다혈질·야망). 평균 주전 시즌 1회 안팎, 빠르고 다혈질이면 3~4회. 시도 5%가 부상(손가락 골절·어깨 탈구·손목·뇌진탕).
+   금지 내규: 낮음이면 시도 절반, 높음이면 5분의 1(그래도 승부처에서는 한다: 김도영 사례). 장비(기금 사용)는 시도당 부상 30% 감소 */
+const HF_PA=.0025, HF_INJ=.05, HF_COMPLY=[1,.5,.2];
+function hfLean(p){ const spd=(p.r&&p.r.spd)||50, ps=p.pers||{}, temp=ps.temp??10, amb=ps.amb??10; return clamp((spd-40)/20,.25,2)*(temp>=14?1.6:temp<=7?.6:1)*(amb>=15?1.2:1); }
+function hfChance(p,tid,pa){ return HF_PA*hfLean(p)*pa*HF_COMPLY[fineTier(tid,'hf')]; }
+function fineEqOn(tid){ return !!(G.fineEq&&G.fineEq[tid]===G.year); }
+function hfInjP(tid){ return HF_INJ*(fineEqOn(tid)?.7:1); }
+function hfGame(p,day,x,tid,gk){ if(fineOff()||!p||p.isP||!x||p.injOut>0)return null; const per=period(); if(per!=='season'&&per!=='post')return null;
+  const pa=x.pa??((x.ab||0)+(x.bb||0)); if(!(pa>0))return null; if(rngHash('fine1124','hf',G.year,day,gk,p.id)/4294967296>=hfChance(p,tid,pa))return null;
+  const F=fineFund(tid); F.hfA=(F.hfA||0)+1; if(fineTier(tid,'hf'))fineHit(tid,p,'hf','헤드퍼스트 슬라이딩');
+  if(rngHash('fine1124','hfi',G.year,day,gk,p.id)/4294967296>=hfInjP(tid))return 'slide';
+  F.hfI=(F.hfI||0)+1; withRng(rngHash('fine1124','hfk',G.year,day,gk,p.id),()=>{ injure(p,day,{k:wpick({finger:.5,shDis:.25,wrist:.1,concus:.15})}); }); story(p,`${G.year} 헤드퍼스트 슬라이딩 중 부상`,'inj'); return 'inj'; }
+/* AI 구단 내규(결정적, 난수 없음): 감독 규율과 단장 성향. 빠르고 다혈질인 주축 타자가 있으면 헤드퍼스트를 더 막는다 */
+function fineAiRules(tid){ const m=G.mgr&&G.mgr[tid], d=m&&m.disc!=null?m.disc:45, tr=typeof gmTrait==='function'?gmTrait(tid):null;
+  let hf=d>=60?1:0; if(tr==='data'||tr==='prospect')hf=Math.max(hf,1);
+  try{ const top=domestic(tid).filter(p=>!p.isP).sort((a,b)=>ovr(b)-ovr(a)||a.id-b.id).slice(0,3); if(top.some(p=>hfLean(p)>=1.5))hf=d>=50?2:Math.max(hf,1); }catch(e){}
+  return {hf,late:d>=65?2:d>=40?1:0,priv:d>=55?2:1}; }
+function fineAiSet(){ if(fineOff()||!G.teams)return; const R0=G.fineR=G.fineR||{}; for(const t of G.teams){ if(t.id===ME())continue; R0[t.id]={...fineAiRules(t.id),y:G.year,ai:1}; } G._cl=null; }
+function fineSet(k,t){ if(!fineCanEdit())return '내규는 시즌 전(스토브리그·시즌 준비 기간)에만 바꿀 수 있습니다.'; if(!FINE_R.some(x=>x.k===k)||![0,1,2].includes(t))return '고를 수 없는 항목입니다.';
+  const R0=G.fineR=G.fineR||{}, r=R0[G.user]={...(R0[G.user]||{hf:0,late:0,priv:0}),[k]:t,y:G.year,d:G.day}; delete r.ai; G._cl=null; G.fineMailY=G.year; return ''; }
+function fineSetAll(pre){ const v={none:[0,0,0],rec:[1,1,1],strict:[2,2,2]}[pre]; if(!v)return '고를 수 없는 항목입니다.'; for(let i=0;i<FINE_R.length;i++){ const w=fineSet(FINE_R[i].k,v[i]); if(w)return w; } return ''; }
+/* 미리 보기: 지금 선수단 기준 기강 변화, 사고 확률, 싫어할 선수 수 */
+function finePreview(tid){ const ps=domestic(tid).filter(p=>!p.ys); ps.forEach(initPers); const unhappy=ps.filter(p=>fineMoodCost(tid,p)>=.1).length; /* 주당 0.1 이상(시즌 약 2.5 이상) 기분이 깎이는 선수 */
+  const hit=domestic(tid).filter(p=>!p.isP&&!p.ys); return {S:fineAdjS(tid),ch:fineChMul(tid),sc:fineScandMul(tid),unhappy,hf:HF_COMPLY[fineTier(tid,'hf')],lean:hit.filter(p=>hfLean(p)>=1.5).map(p=>p.id)}; }
+function fineMonthTxt(tid,m){ const F=G.fineF&&G.fineF[tid], b=F&&F.byM&&F.byM[m]||[0,0]; if(!fineAny(tid)&&!b[0])return ''; return ` 내규 벌금 ${b[0]}건 · 선수단 기금 ${fineWon(F?F.fund:0)}.`; }
+/* 시즌 결산 뒤: 기금 쓰임새. 우리 구단은 결정 메일, AI는 결정적으로 고른다(같은 효과) */
+function fineUse(tid,i,fund){ const amt=Math.max(0,fund||0), k=Math.min(5,1+amt/500);
+  if(i===0){ for(const p of playersOf(tid))p.mor=clamp((p.mor??60)+Math.round(k),0,100); return `선수단 회식: 선수 기분 +${Math.round(k)}.`; }
+  if(i===1){ if(tid===G.user)prInit(); const pr=prOf(tid); if(pr)pr.fan=clamp(pr.fan+Math.round(k),0,100); return `기부: 팬 여론 +${Math.round(k)}.`; }
+  (G.fineEq=G.fineEq||{})[tid]=G.year+1; return `장비 구입: ${G.year+1} 시즌 헤드퍼스트 슬라이딩 부상 위험 30% 감소.`; }
+function fineClose(tid,y,i,fund,n){ const F=G.fineF&&G.fineF[tid]; const H=(G.fineH=G.fineH||{})[tid]=(G.fineH[tid]||[]).filter(x=>x.y!==y); H.push({y,n,fund,use:i,tot:F&&F.y===y?{...F.tot}:{},hfA:F&&F.y===y?F.hfA||0:0,hfI:F&&F.y===y?F.hfI||0:0}); if(H.length>8)H.shift();
+  if(F&&F.y===y)G.fineF[tid]={y:y+1,fund:0,n:0,tot:{},byM:{},log:[]}; }
+function fineAiUse(tid){ const F=G.fineF[tid], pr=prOf(tid); return (F.hfI||0)>=1&&F.fund>=300?2:pr&&pr.fan<45?1:0; }
+function fineSeasonEnd(){ if(fineOff()||!G.fineF)return; const y=G.year; if(G.fineEndY===y)return; G.fineEndY=y;
+  for(const t of G.teams){ const F=G.fineF[t.id]; if(!F||F.y!==y)continue; if(!(F.fund>0)){ fineClose(t.id,y,-1,0,F.n); continue; }
+    if(t.id===ME()){ const fund=F.fund,n=F.n;
+      evNew('fineFund',`선수단 기금 ${fineWon(fund)}: 쓰임새를 정해 주세요`,`${y} 시즌 구단 내규 벌금 ${n}건 · 선수단 기금 ${fineWon(fund)}가 모였습니다(${FINE_R.map(x=>`${x.s} ${F.tot[x.k]||0}건`).join(', ')}). 실제 구단들은 벌금을 선수단 회식·보너스로 돌려주거나 기부합니다.`,FINE_USE.map(([l,fx])=>({l,fx})),{data:{tid:t.id,y,fund,n},def:0,from:'운영팀',exp:7}); }
+    else{ const i=fineAiUse(t.id); fineUse(t.id,i,F.fund); fineClose(t.id,y,i,F.fund,F.n); } } }
+EVH.fineFund={ pick(e,i){ const d=e.data||{}; if(d.tid!==G.user)return '이미 떠난 구단의 기금입니다.'; const r=fineUse(d.tid,i,d.fund); fineClose(d.tid,d.y,i,d.fund,d.n); return r; } };
+/* 하루: 시즌 준비 기간 안내 메일(우리), 캠프 출국 날 AI 구단 내규 */
+function fineDaily(day){ if(fineOff()||!G.cal)return; const c=G.cal, o=dobj(day);
+  if(day===c.camp)fineAiSet();
+  if(!G.unemp&&period()==='pre'&&o.m===1&&o.d===6&&G.fineMailY!==G.year){ G.fineMailY=G.year; const cur=FINE_R.map(x=>`${x.s} ${FINE_TIER[fineTier(G.user,x.k)]}`).join(' · ');
+    mail('운영팀','시즌 전 구단 내규(벌금)를 정해 주세요',`개막 전에 선수단 내규를 정합니다. 지금: ${cur}.\n${FINE_R.map(x=>`· ${x.l}: 낮음 ${fineWon(x.amt[1])} / 높음 ${fineWon(x.amt[2])}. ${x.d}`).join('\n')}\n엄격할수록 기강이 서고 사고가 줄지만, 프로의식이 낮은 선수와 베테랑은 불만이 쌓입니다. 걷은 벌금은 선수단 기금으로 모아 시즌 뒤 쓰임새를 정합니다. 개막 뒤에는 바꿀 수 없습니다.`,
+      {kind:'감독',acts:[{l:'권장안(모두 낮음)',a:'fineMail',v:'rec'},{l:'엄격안(모두 높음)',a:'fineMail',v:'strict'},{l:'내규 없이',a:'fineMail',v:'none'},{l:'리더십 화면에서 정하기',a:'goWork',v:'구단내규'}]}); } }
 /* ===== 드래프트 후보 설명: 확인된 기록 · 관찰 의견 · 성장 전망 / 위험 원인 =====
  - 최고 구속은 아마추어 대회 측정값(amVelo) 하나로 모든 화면에 같은 숫자를 쓴다.
  - 관찰 의견(스카우트가 지금 좋게 본 툴)이 기록과 반대면, 그 사실과 근거가 부족하다는 점을 그대로 적는다.
@@ -47492,7 +47587,7 @@ function leadCard(){if(G.unemp)return '';const cl=climateOf(G.user),c=cl.cap,m=G
       <dl class="tsum"><div><dt>리더십 성향</dt><dd>${LEADSTY(ld.str)}</dd></div><div><dt>선수단 영향력</dt><dd>${ld.cha>=14?'큼':ld.cha>=9?'보통':'작음'}</dd></div><div><dt>감독 규율</dt><dd>${m&&m.disc!=null?(m.disc>=65?'엄격':m.disc>=40?'보통':'느슨'):'-'}</dd></div></dl>`:'<p class="small muted">주장이 없습니다. 스프링캠프 때 선수단 투표로 뽑습니다.</p>'}
     <div class="clbar"><i style="left:${cl.S}%"></i><span class="z l">느슨</span><span class="z g">알맞음</span><span class="z r">엄격</span></div>
     <p class="small">${band[2]}.${adj?` 최근 구단 징계로 기강이 ${adj.v>0?'잡혀 있습니다':'흐트러져 있습니다'} · ${dmd(adj.until)}까지`:''}</p>
-    <p class="small muted">선수단 기강은 주장과 감독이 관리합니다. 단장이 할 수 있는 일은 두 가지입니다: 규율 성향이 맞는 감독을 고르는 것, 그리고 사고가 나면 구단 차원의 징계(벌금·출장 정지)를 정하는 것.</p>${(()=>{ const H=clubChron(G.user).filter(c=>c.k==='cap'||c.k==='mgr').slice(-6).reverse(); return H.length?`<div class="small" style="margin:8px 0"><b>리더십 변화</b>${H.map(c=>`<div><span class="muted">${c.y} ${c.d==null?'일자 기록 없음':dsh(c.d)}</span> ${esc(c.t)}</div>`).join('')}</div>`:''; })()}<div class="row"><button class="btn small" data-a="go" data-v="staff:mgr">감독 장악력 보기</button></div></section>`; }
+    <p class="small muted">선수단 기강은 주장과 감독이 관리합니다. 단장이 할 수 있는 일은 세 가지입니다: 규율 성향이 맞는 감독을 고르는 것, 시즌 전에 구단 내규(벌금)를 정하는 것, 그리고 사고가 나면 구단 차원의 징계(벌금·출장 정지)를 정하는 것.</p>${(()=>{ const H=clubChron(G.user).filter(c=>c.k==='cap'||c.k==='mgr').slice(-6).reverse(); return H.length?`<div class="small" style="margin:8px 0"><b>리더십 변화</b>${H.map(c=>`<div><span class="muted">${c.y} ${c.d==null?'일자 기록 없음':dsh(c.d)}</span> ${esc(c.t)}</div>`).join('')}</div>`:''; })()}<div class="row"><button class="btn small" data-a="go" data-v="staff:mgr">감독 장악력 보기</button></div></section>`; }
 function campAfter(){ const svg=document.querySelector('#campst svg.campus'); if(svg&&UI.cz)svg.setAttribute('viewBox',UI.cz.join(' ')); cpMark(); }
 function campZoomTo(to){ const svg=document.querySelector('#campst svg.campus'); const fr=UI.cz||[0,0,1000,690]; UI.cz=to; if(!svg){ render(); return; } const t0=performance.now(); const tgt=to||[0,0,1000,690];
   (function step(t){ const k=Math.min(1,(t-t0)/320), e=1-Math.pow(1-k,3); svg.setAttribute('viewBox',fr.map((a,i)=>a+(tgt[i]-a)*e).join(' ')); if(k<1)requestAnimationFrame(step); else render(); })(t0); }
@@ -47541,7 +47636,7 @@ function staffView(){
     sc:sprcView,
     data:dataPage,
     fac:facView,
-    lead:()=>chemCard(G.user)+leadCard(),
+    lead:()=>chemCard(G.user)+leadCard()+fineCard(),
     mil:milView,
     med:()=>fmOn()?medFM():csec('부상 방지·병원',medArtSummary()+medBody(),`<span class="small muted">${PREV[G.med.prev].l} · ${esc(HOSP[G.med.hosp].name)}</span>`)}; const h=mergedBody('staff',s,H0);
   return subTabs('staff')+h;
@@ -53632,6 +53727,24 @@ function tripBox(){ if(G.unemp)return ''; const sc=clubAmScouts(G.user); if(!sc.
     <p class="small muted">출장한 대회 경기에 나온 선수만 관찰이 쌓입니다. 출장이 없는 주에는 학교를 찾아 1~3학년을 봅니다. ${tripAutoOn()?'팀장이 매주 월요일 출장을 정해 보냅니다(출장 안 메일 없음, 일요일 현장 보고만).':'매주 월요일 팀장 출장 안이 메일로 옵니다. [팀장에게 맡기기]를 누르면 메일 없이 팀장이 정합니다.'}</p></div>`; }
 Object.assign(A,{ tripSel(v){ UI.tripSel=UI.tripSel===String(v)?null:String(v); render(); }, tripSet(v){ const [id,k]=String(v).split('|'); toast(tripSet(id,k)); UI.tripSel=null; save(); render(); },
   tripAuto(){ if(tripAutoOn()){ if(G.scoutAuto)toast(takeBack('scout')+' 출장 안은 매주 메일로 옵니다.'); else { G.tripAuto=false; toast('출장을 직접 정합니다. 매주 월요일 팀장 출장 안이 메일로 옵니다.'); } } else { G.tripAuto=true; const w0=tripPendNow()?G.tripPend.w0:tripWk0(G.day); tripApply(G.user,tripPlanWeek(G.user,w0),w0); delete G.tripPend; toast('출장을 팀장에게 맡겼습니다. 출장 안 메일 없이 팀장이 정합니다.'); } save(); render(); } /* 배치를 맡긴 상태에서 출장만 끄는 길은 없앤다: 끄면 배치도 가져온다(사용자 11-17: 두 설정이 어긋나 결정 메일이 왔다) */, tripPlanGo(v){ const why=tripGoWhy(v); const t=tripPlanGo(v); UI.actRes=t; if(why)UI.actFail=true; toast(t); save(); render(); } });
+/* ---------- 스태프·육성 > 훈련·육성 > 리더십: 구단 내규(벌금) 카드 (93b_fines) ---------- */
+function fineCard(){ if(G.unemp)return ''; const U=G.user, can=fineCanEdit(), pv=finePreview(U), F=(G.fineF||{})[U], H=((G.fineH||{})[U]||[]).slice(-1)[0];
+  const rows=FINE_R.map(x=>{ const t=fineTier(U,x.k); return `<div class="fine-row"><div class="fine-l"><b>${esc(x.l)}</b><span class="small muted">${esc(x.d)}</span></div><span class="chips fine-t" role="group" aria-label="${esc(x.s)} 벌금">${FINE_TIER.map((l,i)=>`<button type="button" class="${t===i?'on':''}" aria-pressed="${t===i}" data-a="fineSet" data-v="${x.k}:${i}" ${can?'':'disabled'}>${l}${i?` ${fineWon(x.amt[i])}`:''}</button>`).join('')}</span></div>`; }).join('');
+  const mul=v=>v===1?'그대로':`${Math.round((1-v)*100)}% 감소`;
+  const fx=`<p class="small fine-fx">기강 +${pv.S} · 기강 사고 ${mul(pv.ch)} · 음주·SNS 물의 ${mul(pv.sc)} · 헤드퍼스트 시도 ${mul(pv.hf)}${pv.lean.length?` (잦은 선수 ${pv.lean.length}명)`:''} · 크게 불만 예상 ${pv.unhappy}명(2군 포함)</p>`;
+  const log=F&&F.log&&F.log.length?`<div class="small fine-log">${F.log.slice(0,3).map(([d,pid,k,a,w])=>{ const p=G.players[pid]; return `<div><span class="muted">${dsh(d)}</span> ${p?`<button class="lnk" data-a="player" data-v="${pid}">${esc(p.name)}</button>`:'선수'} ${esc(w)} · ${fineWon(a)}</div>`; }).join('')}</div>`:'';
+  const ai=G.teams.filter(t=>t.id!==U).map(t=>`<tr><td>${esc(tshort(t.id))}</td>${FINE_R.map(x=>`<td>${FINE_TIER[fineTier(t.id,x.k)]}</td>`).join('')}</tr>`).join('');
+  return `<section class="card fine-card"><div class="row between"><h2 class="sec">구단 내규 · 벌금</h2><span class="pill ${can?'good':''}">${can?'시즌 전 설정':'개막 뒤 잠김'}</span></div>
+    ${rows}
+    <div class="row fine-pre">${[['none','내규 없음'],['rec','권장안(모두 낮음)'],['strict','엄격안(모두 높음)']].map(([v,l])=>`<button class="btn small" data-a="fineMail" data-v="${v}" ${can?'':'disabled'}>${l}</button>`).join('')}</div>
+    ${fx}
+    <p class="small">올 시즌 벌금 ${F&&F.y===G.year?F.n:0}건 · 선수단 기금 ${fineWon(F&&F.y===G.year?F.fund:0)}${F&&F.y===G.year&&F.hfA?` · 헤드퍼스트 ${F.hfA}회(부상 ${F.hfI||0})`:''}${H&&H.use>=0?` · 지난 기금(${H.y}) ${fineWon(H.fund)} → ${esc(FINE_USE[H.use][0])}`:''}${fineEqOn(U)?' · 슬라이딩 장비 효과 중':''}</p>${log}
+    <details class="fine-more" data-k="fine-more"><summary>다른 구단 내규 · 실제 사례</summary><div class="tw"><table class="mst"><thead><tr><th>구단</th>${FINE_R.map(x=>`<th>${esc(x.s)}</th>`).join('')}</tr></thead><tbody>${ai}</tbody></table></div>
+      <ul class="small muted">${FINE_R.map(x=>`<li>${esc(x.src)}</li>`).join('')}<li>엄격한 내규는 프로의식 낮은 선수·베테랑이 싫어합니다. 감독이 엄하면 덜 반발하고, 느슨한 감독과 엇갈리면 더 반발합니다. 걷은 벌금은 시즌 뒤 회식·기부·장비 가운데 쓰임새를 정합니다.</li></ul></details></section>`; }
+Object.assign(A,{
+  fineSet(v){ const [k,t]=String(v).split(':'); const r=fineSet(k,+t); if(r){ UI.actFail=true; UI.actRes=r; toast(r); } else { UI.actRes='내규를 바꿨습니다.'; save(); } render(); },
+  fineMail(v){ const r=fineSetAll(v); if(r){ UI.actFail=true; UI.actRes=r; toast(r); } else { UI.actRes={none:'내규 없이 시즌을 치릅니다.',rec:'권장안(모두 낮음)으로 정했습니다.',strict:'엄격안(모두 높음)으로 정했습니다.'}[v]; toast(UI.actRes); save(); } render(); } });
+GW.구단내규=['staff','lead'];
 /* ===== 아마추어 야구 화면(13_amateur_league): 시즌 요약·주말리그·전국대회·대학·선수·학교 =====
    스카우트 화면의 하위 탭. 학교를 누르면 학교 페이지, 저학년 선수를 누르면 선수 카드(능력 수치 없이 기록과 말)로 간다 */
 function amSeasonOf(){ const y=G.year; if(G.amL&&G.amL.y===y)return G.amL; if(G.amLp)return G.amLp; return null; }

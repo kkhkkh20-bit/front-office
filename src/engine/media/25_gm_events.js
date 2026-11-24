@@ -48,7 +48,7 @@ function evResult(evId,txt){ const L=(G.evlog||[]).find(x=>x.id===evId); if(L)L.
 function evDaily(){ if(!G.evs)return;
   for(const e of G.evs)if(!e.done&&G.day>e.exp)evPick(e.id,e.def,true); /* 안내한 기한 날짜까지는 고를 수 있고, 다음 날 처리를 시작할 때 기본안(검수 11-06) */
   const due=(G.evf||[]).filter(f=>f.day<=G.day); if(due.length){ G.evf=G.evf.filter(f=>f.day>G.day); for(const f of due){ try{ EVH[f.k]&&EVH[f.k].follow&&EVH[f.k].follow(f.data,f.tid??G.user); }catch(err){} } } }
-function aiScandalWeek(){ if(period()!=='season'||R()>.025)return; const t=pick(G.teams.filter(x=>x.id!==G.user)); const L=playersOf(t.id).filter(p=>!(p.susp>G.day)); if(!L.length)return; const p=pick(L); const ty=wpick({gamble:.3,drink:.35,sns:.35}); const S=SCAND[ty];
+function aiScandalWeek(){ if(period()!=='season'||R()>.025)return; const t=pick(G.teams.filter(x=>x.id!==G.user)); const L=playersOf(t.id).filter(p=>!(p.susp>G.day)); if(!L.length)return; const p=pick(L); if(fineTier(t.id,'priv')&&rngHash('fine1124','scand',G.day,t.id,p.id)/4294967296>=fineScandMul(t.id))return; /* 사생활 내규 억제: 우리 구단과 같은 배수, 따로 씨앗(93b_fines) */ const ty=wpick({gamble:.3,drink:.35,sns:.35}); const S=SCAND[ty]; fineHit(t.id,p,'priv',S.t);
   if(S.kbo)p.susp=G.day+gDays(S.kbo+(R()<.5?S.club:0)); story(p,`${S.t}로 징계`,'inj'); wire('징계',`${tshort(t.id)} ${p.name}, ${S.t}로 ${S.kbo?`출장정지 ${S.kbo}경기`:'제재금'} 징계`,{tid:t.id,ref:p.id}); }
 function evWeek(){ try{ aiScandalWeek(); }catch(err){} try{ aiTeamWeek(); }catch(err){} if(period()!=='season'||G.gameOver||!G.mgr[G.user])return; evInit(); if(evOpen().length)return; if(R()>.8)return;
   const recent=new Set(G.evlog.filter(x=>x.d>G.day-35&&x.y===G.year).map(x=>x.k));
@@ -68,10 +68,10 @@ const EVH={
   scandal:{ w:.5, check(){ if((G.evlog||[]).some(x=>x.k==='scandal'&&x.y>=G.year-1))return null; /* 사건 다음 해는 쉰다(커뮤니티 피드백 11-11: 매 시즌 반복) */
       const L=playersOf(G.user).filter(p=>!(p.susp>G.day)&&!(p.joinY>G.year)); if(!L.length)return null; L.forEach(initPers);
       const w=L.map(p=>(p.pers.pro<=6?4:p.pers.pro<=9?1.5:.25)*(p.pers.temp>=14?2:1)); /* 프로의식 낮고 다혈질인 선수가 사고를 낸다. 성실한 선수단은 거의 없다 */
-      if(R()>.2*clamp(sum(w)/L.length,.15,1.5))return null; /* 선수단 성향에 따라 0.03~0.3 */
+      if(R()>.2*clamp(sum(w)/L.length,.15,1.5)*fineScandMul(G.user))return null; /* 사생활 내규가 있으면 덜 생긴다(93b_fines) */ /* 선수단 성향에 따라 0.03~0.3 */
       let x=R()*sum(w), pk=L[0]; for(let i=0;i<L.length;i++){ x-=w[i]; if(x<=0){ pk=L[i]; break; } }
       return {p:pk,ty:wpick({gamble:.15,drink:.4,sns:.45})}; },
-    make(d){ const p=d.p, S=SCAND[d.ty]; prInit(); G.pr.fan=clamp(G.pr.fan-S.fan,0,100); G.pr.press=clamp(G.pr.press-S.press,0,100); ledgerMe('etc',S.sp);
+    make(d){ const p=d.p, S=SCAND[d.ty]; fineHit(G.user,p,'priv',S.t); prInit(); G.pr.fan=clamp(G.pr.fan-S.fan,0,100); G.pr.press=clamp(G.pr.press-S.press,0,100); ledgerMe('etc',S.sp);
       if(S.kbo)p.susp=G.day+gDays(S.kbo); story(p,`${S.t}로 ${ASSOC.s} 징계${S.kbo?` (출장정지 ${S.kbo}경기)`:' (제재금)'}`,'inj'); news('구단',`${tshort(G.user)} ${p.name}, ${S.t} 파문`,`${S.d} ${ASSOC.s} 상벌위원회는 ${S.kbo?`출장정지 ${S.kbo}경기와 `:''}제재금을 부과했습니다. 후원사 일부가 광고를 중단해 약 ${money(S.sp)}의 손실이 예상됩니다.`,-3,{ref:p.id});
       evNew('scandal',`${p.name} ${S.t}: 구단 징계를 정해 주세요`,`${p.name}(${posLabel(p)}, ${p.age}세) ${S.d}\n${ASSOC.s} 징계: ${S.kbo?`출장정지 ${S.kbo}경기 + 제재금`:'제재금'}\n후원 손실 약 ${money(S.sp)}, 팬 여론 악화, 언론 논조 악화가 이미 반영됐습니다. 구단 자체 징계 수위에 따라 여론과 후원사 반응이 달라집니다.`,
         [{l:'협회 징계만 따르기',fx:'선수 기분은 지키지만 "봐주기" 비판으로 팬 여론과 언론 논조가 더 떨어집니다.'},
