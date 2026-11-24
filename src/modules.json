@@ -192,7 +192,8 @@
       "src/engine/cup/01_cup.js",
       "src/engine/uladder/01_uladder.js",
       "src/engine/uladder/02_uladder_series.js",
-      "src/engine/uladder/03_uladder_auto.js"
+      "src/engine/uladder/03_uladder_auto.js",
+      "src/engine/uladder/04_uladder_manager.js"
     ],
     "ui": [
       "src/ui/runtime/00_core.js",
