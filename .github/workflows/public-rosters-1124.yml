@@ -18,6 +18,7 @@ on:
       - 'src/css/market/76_trade_navigation.css'
       - 'src/modules.json'
       - 'tools/check-public-rosters-1124.cjs'
+      - 'tools/check-feedback-military-96125.cjs'
       - '.github/workflows/public-rosters-1124.yml'
 permissions:
   contents: read
@@ -38,6 +39,8 @@ jobs:
       - run: npx playwright install --with-deps chromium
         working-directory: tools
       - run: bash build.sh
+      - name: 병역 자격·입대 일정·포지션 훈련 회귀
+        run: node tools/check-feedback-military-96125.cjs
       - name: 공개 명단·선수 연결·엔트리·병역 조작·트레이드 작업안 보존
         env:
           PUBLIC_ROSTER_OUT: artifacts/public-rosters-1124
