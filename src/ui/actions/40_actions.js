@@ -497,6 +497,9 @@ homeTasks(){UI.homePanel='work';UI.homePage=0;UI.homeFocus={view:'work',index:0}
   faPos(v){ UI.faPos=v; render(); },
   agSel(v){ UI.agSel=+v; if(UI.tab==='transfer'&&curSub('transfer')==='agents'){ render(); return; } A.go('transfer:agents'); }, /* 에이전트 명단에서 담당자 고르기 */
   agPitchOk(v){ const r=agPitchOk(+v); note('FA',r); UI.faMsg={id:+v,t:r}; save(); render(); },
+  faFinalKeep(v){const r=faFinalAnswer(+v,'keep');UI.faMsg={id:+v,t:r};note('FA',r);save();render();},
+  faFinalDrop(v){const r=faFinalAnswer(+v,'drop');UI.faMsg={id:+v,t:r};note('FA',r);save();render();},
+  faLLDrop(v){const r=faLastLookDrop(+v);UI.faMsg={id:+v,t:r};note('FA',r);save();render();},
   faLL(v){ const r=agLastLook(+v); note('FA',r); UI.faMsg={id:+v,t:r}; save(); render(); },
   faMatch(v){ const id=+v; const o=agMatchOffer(id); UI.faSel=id; if(!o){ UI.faMsg={id,t:'맞출 다른 구단 제안이 없습니다.'}; A.go('transfer:fa'); return; } const r=faNegotiate(id,o); UI.faMsg={id,t:r.msg}; save(); A.go('transfer:fa'); },
   faOpen(v){ UI.faSel=+v; UI.offer=null; A.go('transfer:fa'); },
