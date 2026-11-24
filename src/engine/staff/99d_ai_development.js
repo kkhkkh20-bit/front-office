@@ -81,20 +81,20 @@ function aiDevDaily(){ if(WORLD_BUILD||!G?.teams)return; const d=dobj(G.day),rev
    once on departure, exactly like the player's setOvs/tabDaily flow. */
 function aiDevOvsState(){ const A=G.ovsAi; if(A?.y===G.year)return A; if(dobj(G.day).m<9)return null;
   const N=G.ovsAi={y:G.year,fall:{}};for(const k of OVSK)N[k]={};return N; }
-function aiDevEnroll(t,k,pid,A){ if(WORLD_BUILD||!t||t.id===ME())return false; A=A||aiDevOvsState(); if(!A)return false; const p=G.players[pid],ids=(A[k]||{})[t.id]||[];
+function aiDevEnroll(t,k,pid,A,opt={}){ if(WORLD_BUILD||!t||t.id===ME())return false; A=A||aiDevOvsState(); if(!A)return false; const p=G.players[pid],ids=(A[k]||{})[t.id]||[];
   if(OVSK.some(x=>((A[x]||{})[t.id]||[]).includes(pid))||(G.ovsHold?.y===G.year&&OVSK.some(x=>(G.ovsHold[x]?.[t.id]||[]).includes(pid))))return false;
   const held=G.ovsHold?.y===G.year?(G.ovsHold[k]?.[t.id]||[]).filter(id=>G.players[id]?.team===t.id):[],existing=[...ids,...held];
   const why=ovsEntryWhy(p,k,t.id,existing); if(why)return false; const o=OVS[k],fix=existing.length?0:o.fix;
-  if(aiDevRoom(t)<o.c+fix||(t.cash||0)-aiDevReserve(t)-Math.max(0,aiDevEscort(t.id,A)-aiDevEscort(t.id))<o.c+fix)return false; ledger(t.id,'dev',o.c); ((A[k]=A[k]||{})[t.id]=ids).push(pid);
+  if(opt.budget!=null&&o.c+fix>opt.budget||aiDevRoom(t)<o.c+fix||(t.cash||0)-aiDevReserve(t)-Math.max(0,aiDevEscort(t.id,A)-aiDevEscort(t.id))<o.c+fix)return false; ledger(t.id,'dev',o.c); ((A[k]=A[k]||{})[t.id]=ids).push(pid);
   if(!existing.length)(G.ovsOwe=G.ovsOwe||{})[k+':'+t.id]=1;
+  if(opt.extra){ovsAiTopUpMeta(A);(A.xr[k]=A.xr[k]||[]).push(pid);A.xc[t.id]=(A.xc[t.id]||0)+o.c;}
   aiDevRecord(t,'overseas',o.c+fix,{pid,program:k,fee:o.c,escort:fix}); return true; }
-function aiDevPrograms(t){ if(WORLD_BUILD||t.id===ME()||dobj(G.day).m<9)return; const A=aiDevOvsState(),P=aiDevPolicy(t); if(!A)return;
-  if(fallOpen()&&!fallDecision(t.id)){ const pool=fallPool(t.id),room=aiDevRoom(t),want=P.build&&room>=FALL.jp.c+200?'jp':'ul'; const k=pool.length&&!fallEntryWhy(t.id,want)&&room>=FALL[want].c?want:null;
-    if(k){ledger(t.id,'dev',FALL[k].c);(G.fallT=G.fallT||{})[t.id]={y:G.year,tid:t.id,k,paid:1};A.fall[t.id]=k;aiDevRecord(t,'fall',FALL[k].c,{program:k,n:pool.length});} }
-  const young=aiDevYoung(t); if(!young.length)return;
-  const order=P.build?['kac','abl','jpl','us','cnd']:['kac','jpl','us','abl','cnd'];
-  let used=new Set(OVSK.flatMap(k=>(A[k]||{})[t.id]||[])),n=used.size;
-  for(const k of order){ if(!ovsOpen(k))continue; const target=Math.min(ovsLim(OVS[k],t.id),P.build?6:4);let count=((A[k]||{})[t.id]||[]).length;
-    const L=young.filter(p=>!used.has(p.id)&&!ovsEnlBlock(p,k)).sort((a,b)=>{const fit=p=>{const ks=p.isP?OVS[k].P:OVS[k].B;return (p.pot-ovr(p))*2+(25-p.age)*.3+(60-sum(ks.map(x=>p.r[x]))/ks.length)*.15;};return fit(b)-fit(a)||a.id-b.id;});
-    for(const p of L){if(n>=P.program||count>=target)break;if(aiDevEnroll(t,k,p.id,A)){used.add(p.id);n++;count++;}} }
-}
+/* Only AI-created, paid fall choices may be upgraded. Explicit inherited GM
+   choices stay intact; registration is still restricted to the human deadline. */
+function aiDevFallEnroll(t,k,A,budget=Infinity){ if(WORLD_BUILD||!t||t.id===ME()||!fallOpen()||!FALL[k])return false;
+  const prev=fallDecision(t.id),cur=prev?prev.k:A.fall[t.id]||null;if(cur===k)return false;const D=aiDevPlan(t),owned=D.actions.some(a=>a.k==='fall'&&a.program===cur&&dobj(a.d).y===G.year);
+  if((prev||cur)&&!owned||cur&&(!FALL[cur]||FALL[k].g<=FALL[cur].g)||fallEntryWhy(t.id,k,true))return false;
+  const c=FALL[k].c-(cur?FALL[cur].c:0);if(c<0||c>budget||aiDevRoom(t)<c)return false;
+  ledger(t.id,'dev',c);(G.fallT=G.fallT||{})[t.id]={y:G.year,tid:t.id,k,paid:1,fx:1};A.fall[t.id]=k;ovsAiTopUpMeta(A);if(!A.fx[t.id])A.fx[t.id]={was:cur};A.xc[t.id]=(A.xc[t.id]||0)+c;
+  aiDevRecord(t,'fall',c,{program:k,n:fallPool(t.id).length,...(cur?{from:cur}:{})});return true; }
+function aiDevPrograms(t){ if(WORLD_BUILD||!t||t.id===ME()||dobj(G.day).m<9)return;const A=aiDevOvsState();if(A)ovsAiTopUpClub(A,t); }
