@@ -18,7 +18,6 @@ function bodyOf(p){ const ht=bodyHt(p), m=(ht/100)**2; const wt=p.wt>0&&(p.prosp
 const bodyTxt=p=>{ const b=bodyOf(p); return b.ht+'cm '+b.wt+'kg'; };
 /* portraits: drawn face fatness (faces.js 0..1) and photo width factor, both bucketed so face caches stay small */
 function bodyFat(p){ if(!p||p.persona||p.id==null||(!p.r&&!(p.wt>0)))return null; const b=bodyOf(p); return Math.round(clamp((b.bmi-21.5)/9.5,0,1)*9)/10; }
-function bodyW(p){ if(!p||p.persona||p.id==null||(!p.r&&!(p.wt>0)))return 1; const b=bodyOf(p); return Math.round((1+clamp((b.bmi-25.6)/4.5,-1,1.3)*.08)*50)/50; } /* 0.92 (very lean) ~ 1.10 (very heavy) */
 /* pull a hitter's tools toward body type z (keeps ovr when o0 given). Slugger spots (1B/DH/C) never keep elite speed */
 function bodyTiltR(r,pos,z){ const d=z*3.4; r.pow=clamp(r.pow+d,20,80); r.spd=clamp(r.spd-d*1.3,20,80); if(z>.5&&pos!=='C')r.def=clamp(r.def-(z-.5)*1.5,20,80);
   const lag={'1B':6,DH:6,C:9}[pos]; if(lag){ const cap=Math.min(52,(r.con+r.pow+r.eye)/3-lag); if(r.spd>cap)r.spd=Math.max(20,cap+(r.spd-cap)*.25); } } /* 1B/DH/C: feet always behind the bat (and never elite) */

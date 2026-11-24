@@ -11538,12 +11538,12 @@ T('[구단주 11-24 체격] 체격 맞춤은 본게임 난수를 쓰지 않고, 
   try{ fresh(); } finally{ bodyFit=f0; } ok(on===0,'새 세계 생성 중 체격 맞춤이 켜짐 '+on); ok(!bodyOn(),'첫 시범경기 전에 켜짐');
   G.startY=G.year-1; const s=__rngState(), g0=JSON.stringify(G); const run=off=>{ G=JSON.parse(g0); worldReset(); __seed(s); const b=bodyOn; if(off)bodyOn=()=>false; try{ newPlayer({age:19,base:40,pot:50,pos:'1B'}); newPlayer({age:19,base:40,pot:50,pos:'SS'}); amGenEntry(G.year+3,false,0); return [__rngState(),__rngCalls()]; } finally{ bodyOn=b; } };
   const a=run(true), b=run(false); ok(a[0]===b[0]&&a[1]===b[1],'체격 맞춤이 본게임 난수 호출 수를 바꿈 '+a+' / '+b);
-  const p=Object.values(G.players).find(x=>!x.isP&&x.team!=null); const c=__rngCalls(); bodyFat(p); bodyW(p); faceKey(p); ok(__rngCalls()===c,'얼굴 체격 계산이 난수를 씀'); });
+  const p=Object.values(G.players).find(x=>!x.isP&&x.team!=null); const c=__rngCalls(); bodyFat(p); faceKey(p); ok(__rngCalls()===c,'얼굴 체격 계산이 난수를 씀'); });
 T('[구단주 11-24 체격] 얼굴: 마른 선수와 무거운 선수는 그림 얼굴 살집·사진 폭이 다르고 얼굴 캐시 열쇠에 체격이 들어간다',()=>{ fresh(); const H=Object.values(G.players).filter(p=>!p.isP&&!p.prospect&&p.team!=null).sort((a,b)=>bodyOf(a).bmi-bodyOf(b).bmi);
-  const lean=H[0], fat=H[H.length-1]; ok(bodyFat(lean)<bodyFat(fat)&&bodyW(lean)<1&&bodyW(fat)>1,'체격별 얼굴 값 차이 없음 '+[bodyFat(lean),bodyFat(fat),bodyW(lean),bodyW(fat)]);
-  ok(bodyFat(fat)>=0&&bodyFat(fat)<=1&&bodyW(lean)>=.92&&bodyW(fat)<=1.1,'얼굴 값 범위');
+  const lean=H[0], fat=H[H.length-1]; ok(bodyFat(lean)<bodyFat(fat),'체격별 얼굴 값 차이 없음 '+[bodyFat(lean),bodyFat(fat)]);
+  ok(bodyFat(fat)>=0&&bodyFat(fat)<=1,'얼굴 값 범위'); ok(typeof bodyW==='undefined','사진 얼굴 폭은 바꾸지 않는다(구단주 11-24)');
   const k0=faceKey(fat); const r0=fat.r.pow, s0=fat.r.spd; fat.r.pow=20; fat.r.spd=80; const k1=faceKey(fat); fat.r.pow=r0; fat.r.spd=s0; ok(k0!==k1&&k0.includes(':b'),'체격이 바뀌어도 얼굴 캐시 열쇠가 같음');
-  ok(bodyFat({persona:'mgr',pid:1})==null&&bodyW({persona:'mgr',pid:1})===1,'인물 얼굴에 선수 체격 적용'); });
+  ok(bodyFat({persona:'mgr',pid:1})==null,'인물 얼굴에 선수 체격 적용'); });
 T('[피드백 11-24 AI 육성] 다른 구단도 해외 연수·교육리그를 우리와 같은 참가비·정원·자격으로 채운다(돈이 넉넉하면 정원 가까이·일본 교육리그). 추가 배정과 그 결과는 본게임 난수를 쓰지 않는다 [AI 동등]',()=>{ fresh(); G.day=dnum(G.year,10,11); G.ovsHold=null; const ai=G.teams.filter(t=>t.id!==G.user&&planOf(t)!=='tight');
   for(const t of G.teams)if(t.id!==G.user)t.cash=6000; const c0={}; for(const t of G.teams)c0[t.id]=t.cash; const out=ovsAiPlan(); let sent=0, jp=0;
   for(const t of G.teams){ if(t.id===G.user)continue; const seen=new Set(); let fee=out.fall[t.id]?FALL[out.fall[t.id]].c:0;
