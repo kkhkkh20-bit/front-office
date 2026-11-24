@@ -105,6 +105,15 @@ function pactCard(m){ const P=G.pact&&G.pact.y===G.year&&G.pact.on&&G.pact.mid==
   return `<section class="card"><div class="row between"><span class="eyebrow">유망주 기회 합의</span><span class="small muted">감독 관계 ${relLabel(m.rel)} · ${mgrYouthWord(m.youth)}</span></div>
     <p class="small expl">${mplOn('youth')?'영입 때 유망주 기회 보장을 약속받아 합의가 잘 됩니다. ':''}1군 기회를 줄 유망주를 2명까지 정해 감독과 합의합니다. 감독은 실력 차이와 성향을 보고 전부 또는 일부만 받아들이고, 매달 근거와 함께 보고합니다. ${hiI('결과만으로 감독을 자동 평가하지 않습니다.')}</p>
     ${cur}${P?`<div class="eyebrow" style="margin-top:8px">대상 다시 정하기</div>`:''}${pick}${UI.pactMsg?`<div class="note">${esc(UI.pactMsg).replace(/\n/g,'<br>')}</div>`:''}</section>`; }
+/* 단장 지시(기용): 감독과 합의해 특정 선수를 더 쓴다. 수용도에 따라 실제 기용 가산이 붙는다(개선 기획 P0-1 확장) */
+function cmdCard(m){ if(!m||m.interim||G.unemp)return ''; const S=cmdActive(), cands=cmdCand(); const sel=UI.cmdSel;
+  const lvTxt=x=>x.lv==='full'?'<span class="pill good">수용</span>':x.lv==='part'?'<span class="pill warn">부분 수용</span>':'<span class="pill bad">거절</span>';
+  const cur=S.length?`<ul class="rec-w">${S.map(x=>{ const p=G.players[x.id]||{}; const d=cmdDelta(x); const rec=d&&(d.pa||d.outs)?(p.isP?`지시 후 ${ipStr(d.outs)}이닝`:`지시 후 ${d.pa}타석`):'아직 1군 기록 없음';
+    return `<li><b>${esc(p.name||'')}</b> ${lvTxt(x)} ${esc(x.why)} <span class="small muted">${esc(rec)}</span> <button class="lnk small" data-a="cmdDrop" data-v="${x.id}">철회</button></li>`; }).join('')}</ul>`:'';
+  const pick=cands.length?`<div class="chips">${cands.map(p=>`<button data-a="cmdSel" data-v="${p.id}" class="${String(sel)===String(p.id)?'on':''}">${esc(p.name)} <i>${posLabel(p)} ${p.age}세</i></button>`).join('')}</div><div class="row"><button class="btn small primary" data-a="cmdGo" ${sel?'':'disabled'}>지시하기</button><span class="small muted">최대 3건</span></div>`:'<p class="small muted">지금은 지시할 선수가 없습니다.</p>';
+  return `<section class="card"><div class="row between"><span class="eyebrow">단장 지시 · 기용</span><span class="small muted">친밀도 ${typeof bondTxt==='function'?bondTxt(m):relLabel(m.rel)} · 이번 달 +${Math.round(((m.bondLog||{}).g)||0)}/6</span></div>
+    <p class="small expl">1군 주전이 아닌 선수를 "더 쓰라"고 지시합니다. 감독은 성향·관계·자리 격차를 보고 수용·부분 수용·거절로 답하고, 수용한 만큼만 실제 기용에 반영됩니다. 감독이 바뀌면 지시는 끝납니다.</p>
+    ${cur}${UI.cmdMsg?`<div class="note">${esc(UI.cmdMsg)}</div>`:''}${pick}</section>`; }
 /* 감독 중도 재계약: 연장 기간별 요구 연봉과 경질 정산금 변화 */
 function mgrExtBox(m){ const T1=mgrExtTerms(1); if(!T1)return ''; const re=m.yrs<=0; const L=[1,2,3].map(a=>mgrExtTerms(a)).filter(T=>T&&!(T.why&&/최대/.test(T.why)));
   if(T1.why&&!/최대/.test(T1.why))return `<p class="small muted">${esc(T1.why)}</p>`; if(!L.length)return '<p class="small muted">감독 계약은 남은 기간 합계 최대 5년까지라 더 연장할 수 없습니다.</p>';
@@ -125,7 +134,7 @@ function mgrCandidatePage(){
 }
 function mgrBody(){
   const m=G.mgr[G.user];
-  const pol=m?policyCard(m)+(m.interim?'':pactCard(m)):'';
+  const pol=m?policyCard(m)+(m.interim?'':pactCard(m)+cmdCard(m)):'';
   /* 첫 화면은 "어떤 감독인가": 선수 카드와 같은 큰 사진 카드·능력 차트·세부 능력, 그 아래 계약·추구하는 야구·대화(사용자 11-15) */
   const mgrClan=m&&G.coach?CKEYS.filter(r=>coachesOf(G.user)[r]&&coachesOf(G.user)[r].clan===m.id).map(r=>coachesOf(G.user)[r].name):[];
   const cur=m?mgrProfileView(m,{own:true,tid:G.user,eyebrow:m.interim?'감독대행':'1군 감독',rel:[['단장 관계',relLabel(m.rel)],...(mgrClan.length?[['감독 사단',mgrClan.join(', ')]]:[])]})+`<div class="pcx-below"><section class="card pc-ct"><h3>계약</h3>${mgrCtBox(m)}</section><section class="card pc-fit">${mgrFitBox(m,true)}</section>${m.interim?'':mgrChatCard(false)}</div>`:'<div class="note bad">감독이 없습니다. 개막 전까지 반드시 선임해야 합니다.</div>';
