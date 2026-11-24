@@ -20780,6 +20780,9 @@ function genBalance(){ const T=G.teams.map(t=>t.id);
    determines starter eligibility and starter value; batter durability is not
    part of batting OVR and needs no special exclusion. */
 function trAbility(p){ return p.isP&&!isSPr(p)?penV(p):ovr(p); }
+/* Potential and development budgets are stored on generic OVR. Translate the
+   reported ceiling into today's role without granting extra growth headroom. */
+function trRolePot(p,dp=0){ const core=trAbility(p);return clamp(Math.max(core,p.pot+(dp||0)+core-ovr(p)),20,80); }
 let _lkC={k:'',m:new Map()};
 function statLuck(p){ const k=G.year+':'+G.day; if(_lkC.k!==k||_lkC.g!==G)_lkC={k,g:G,m:new Map()}; if(_lkC.m.has(p.id))return _lkC.m.get(p.id); let r=null;
   try{ let num=0,num2=0,den=0; const o=trAbility(p);
@@ -20820,11 +20823,15 @@ function seasonWorth(o){ return Math.pow(Math.max(0,o-40),1.6)/6; }
 /* Forecast readiness without reading hidden development type or realK.
    Growth has limited time before an ordinary age-29 plateau and cannot exceed
    the engine's +5/year cap. Projected gains persist after the growth window. */
-function trGrowthMomentum(p){ if(p.devLog&&p.devLog.y>=G.year-1&&p.devLog.y<=G.year&&(p.devLog.reasons||[]).includes('bloom'))return true; const h=(p.oh||[]).filter(h=>h.y===G.year-1&&Number.isFinite(h.o))[0];return !!h&&trAbility(p)-h.o>=2; }
+/* Legacy oh.o is rounded generic OVR, recorded after develop and before the
+   calendar advances. Compare the same basis and retain the recent annual
+   trend across that advance; RP stamina must not create a scale mismatch. */
+function trGrowthHistory(p){ return (p.oh||[]).filter(h=>h.y>=G.year-2&&h.y<=G.year&&Number.isFinite(h.o)).sort((a,b)=>a.y-b.y); }
+function trGrowthMomentum(p){ if(p.devLog&&p.devLog.y>=G.year-1&&p.devLog.y<=G.year&&(p.devLog.reasons||[]).includes('bloom'))return true; const h=trGrowthHistory(p).find(h=>h.y<G.year);return !!h&&Math.round(ovr(p))-h.o>=2; }
 function trGrowthEvidence(p){ if(p.age<24||trGrowthMomentum(p))return 1;
-  const H=(p.oh||[]).filter(h=>h.y>=G.year-2&&h.y<=G.year&&Number.isFinite(h.o)).sort((a,b)=>a.y-b.y); if(new Set(H.map(h=>h.y)).size<2)return 1;
-  const pace=(trAbility(p)-H[0].o)/Math.max(1,G.year-H[0].y);return clamp(.4+Math.max(0,pace)*.4,.4,1); }
-function trGrowthGain(p,years,dp){ const cur=trAbility(p),gap=Math.max(0,p.pot+(dp||0)-cur),end=trGrowthMomentum(p)?Math.min(33,Math.max(29,p.age+3)):29,n=Math.min(Math.max(0,years),Math.max(0,end-p.age)); return Math.min(gap,gap*n/Math.max(3,30.5-p.age),YEAR_GROW_CAP*n)*trGrowthEvidence(p); }
+  const H=trGrowthHistory(p); if(new Set(H.map(h=>h.y)).size<2)return 1;
+  const pace=(Math.round(ovr(p))-H[0].o)/Math.max(1,G.year-H[0].y);return clamp(.4+Math.max(0,pace)*.4,.4,1); }
+function trGrowthGain(p,years,dp){ const cur=trAbility(p),gap=Math.max(0,trRolePot(p,dp)-cur),end=trGrowthMomentum(p)?Math.min(33,Math.max(29,p.age+3)):29,n=Math.min(Math.max(0,years),Math.max(0,end-p.age)); return Math.min(gap,gap*n/Math.max(3,30.5-p.age),YEAR_GROW_CAP*n)*trGrowthEvidence(p); }
 function trExpectedGrowth(p,years=3,observer){ const t=observer||(p.team!=null?team(p.team):null);return trGrowthGain(p,years,t?potSeenIn(t,p):0)*.6; }
 function projO(p,i,dp){ const o=trAbility(p)+pvShift(p)+(i===0?condOf(p)*.3:0),per=period(),k=i+(per==='off'||per==='post'?1:0); if(k<=0)return o;
   const old=Math.max(0,Math.min(k,p.age+k-30)); return o+trGrowthGain(p,k,dp)-old*1.3; }
@@ -20848,7 +20855,7 @@ function tradeRoleAt(t,p,k,open){ const L=leagueSlots()[t.id], sl=L&&L[k]; if(!s
 /* A package can upgrade each real job once. Reserves also compete with the
    retained roster and the other incoming players for playing time. Future
    competition uses the club's current potential report, never future realization. */
-function trRoleScore(t,p,k){ const o=trAbility(p), growth=p.age<=24?Math.max(0,p.pot+potSeenIn(t,p)-o)*.55:0; return slotGain(k,p)+seenDelta(t,p)+growth; }
+function trRoleScore(t,p,k){ const o=trAbility(p), growth=p.age<=24?Math.max(0,trRolePot(p,potSeenIn(t,p))-o)*.55:0; return slotGain(k,p)+seenDelta(t,p)+growth; }
 function tradeDepthAt(t,p,k,give,get){ const sl=(leagueSlots()[t.id]||{})[k], base=p.age<=23?.85:.6; if(!sl||!sl.ps.length)return base;
   const excluded=new Set(get), incoming=new Set(give), qv=trRoleScore(t,p,k), ahead=q=>q.id!==p.id&&tradeSlotsOf(q).includes(k)&&(trRoleScore(t,q,k)>qv+1e-9||Math.abs(trRoleScore(t,q,k)-qv)<1e-9&&String(q.id)<String(p.id));
   const retained=playersOf(t.id).filter(q=>!excluded.has(q.id)&&!incoming.has(q.id)&&healthy(q)&&ahead(q)).length;
@@ -20864,7 +20871,7 @@ function tradeRolePlan(t,give,get,mid){ const L=leagueSlots()[t.id]||{}, front={
     for(const q of ps)ops.push({k,n:1,f:p=>{const up=slotGain(k,p)-slotGain(k,q);return up>0?1+Math.min(.35,up/20):0;}});
     const jobs=k==='SP'?5:k==='RP'?4:1, n=Math.max(0,jobs-(sl.ps||[]).length); if(n)ops.push({k,n,f:p=>tradeRoleAt(t,p,k)}); }
   const ps=[...new Set(give)].map(id=>G.players[id]).filter(Boolean).sort((a,b)=>String(a.id)<String(b.id)?-1:String(a.id)>String(b.id)?1:0), cap=ops.map(x=>x.n), memo=new Map();
-  const base=ps.map(p=>Math.max(...tradeSlotsOf(p).map(k=>tradeDepthAt(t,p,k,give,get)),0)), weights=ps.map(p=>Math.max(1,seasonWorth(trAbility(p)+Math.max(0,p.pot+potSeenIn(t,p)-trAbility(p))*(p.age<=24?.55:0))));
+  const base=ps.map(p=>Math.max(...tradeSlotsOf(p).map(k=>tradeDepthAt(t,p,k,give,get)),0)), weights=ps.map(p=>Math.max(1,seasonWorth(trAbility(p)+Math.max(0,trRolePot(p,potSeenIn(t,p))-trAbility(p))*(p.age<=24?.55:0))));
   /* The UI permits large packages. Use polynomial assignment for those,
      rather than an exponential search over every starter job. Dummy jobs
      represent remaining in the reserve/development pool. */
@@ -20893,7 +20900,7 @@ function roleFactor(t,p,dir){ const L=leagueSlots()[t.id]; if(!L)return 1;
 function tvCore6(tid){ const pick6=()=>new Set(domestic(tid).filter(q=>!q.ys).sort((a,b)=>trAbility(b)-trAbility(a)).slice(0,6).map(q=>q.id)); const H=typeof _slHold!=='undefined'?_slHold:null; if(!H)return pick6();
   const k0=G.year+':'+G.day+':'+(G.trades||[]).length+':'+(G.mvN||0); if(!H.c6||H.c6.k0!==k0||H.c6.g!==G)H.c6={k0,g:G,m:{}}; return H.c6.m[tid]||(H.c6.m[tid]=pick6()); }
 function tval(t,p,dir){ return _slHold?tvalM(t,p,dir):slotsHold(()=>tvalM(t,p,dir)); } /* 성능(외부 검수 11-20 ①): 평가 하나 동안 리그 자리표 열쇠는 한 번만(읽기 전용) */
-function tvalM(t,p,dir){ if(!_rosM||!p||!t||!_rosM.get('tvOK')||t.id===G.user||((_evOut||_evRole)&&!_evKey))return tval0(t,p,dir); /* 거래 평가 중(evalTrade의 _evOut·_evRole)에는 값이 그 거래 묶음에 따라 달라 묶음 열쇠(_evKey)까지 붙여 기억한다(묶음 없이 기억하면 다른 묶음 값이 쓰여 기억을 끈 계산과 결과가 달랐다, AI 규칙 동등 11-19) */ let W=_rosM.get('tv'); if(!W){ W=new WeakMap(); _rosM.set('tv',W); } let M=W.get(t); if(!M){ M=new Map(); W.set(t,M); } const known=p.pot+(dir==='in'?potSeenIn(t,p):potSeenD(t,p)), k=p.id+':'+dir+':'+known+':'+p.age+':'+trAbility(p)+':'+p.sal+':'+ctrlYears(p)+':'+(p.extNext?.annual||0)+':'+trGrowthEvidence(p)+':'+trGrowthMomentum(p)+((_evOut||_evRole)?'|'+_evKey:''); let v=M.get(k); if(v===undefined){ v=tval0(t,p,dir); M.set(k,v); } return v; } /* AI끼리 트레이드 평가 구간(aiTradeTryRun)에서만 같은 구단·선수·방향 값을 한 번만 계산(성능 11-18). 우리 구단이 끼는 평가(묶음 찾기)는 계산 중 값이 바뀔 수 있어 기억하지 않는다 */
+function tvalM(t,p,dir){ if(!_rosM||!p||!t||!_rosM.get('tvOK')||t.id===G.user||((_evOut||_evRole)&&!_evKey))return tval0(t,p,dir); /* 거래 평가 중(evalTrade의 _evOut·_evRole)에는 값이 그 거래 묶음에 따라 달라 묶음 열쇠(_evKey)까지 붙여 기억한다(묶음 없이 기억하면 다른 묶음 값이 쓰여 기억을 끈 계산과 결과가 달랐다, AI 규칙 동등 11-19) */ let W=_rosM.get('tv'); if(!W){ W=new WeakMap(); _rosM.set('tv',W); } let M=W.get(t); if(!M){ M=new Map(); W.set(t,M); } const known=trRolePot(p,dir==='in'?potSeenIn(t,p):potSeenD(t,p)), k=p.id+':'+dir+':'+known+':'+p.age+':'+trAbility(p)+':'+p.sal+':'+ctrlYears(p)+':'+(p.extNext?.annual||0)+':'+trGrowthEvidence(p)+':'+trGrowthMomentum(p)+((_evOut||_evRole)?'|'+_evKey:''); let v=M.get(k); if(v===undefined){ v=tval0(t,p,dir); M.set(k,v); } return v; } /* AI끼리 트레이드 평가 구간(aiTradeTryRun)에서만 같은 구단·선수·방향 값을 한 번만 계산(성능 11-18). 우리 구단이 끼는 평가(묶음 찾기)는 계산 중 값이 바뀔 수 있어 기억하지 않는다 */
 function tval0(t,p,dir){ if(!p)return 0; const c=teamCtx(t); const ny=ctrlYears(p); let v=0; const sd=seenDelta(t,p), dp=dir==='in'?potSeenIn(t,p):potSeenD(t,p); /* Both incoming and outgoing value use the same signed institutional report. */ const cur=trAbility(p)+sd; /* sd: AI 단장 눈에 보이는 능력(성적의 운 반영), dp: 남의 선수 잠재력은 스카우트 추정 */
   const pw=trProsMul(p,dp)>1?TR_TUNE.prosW:0; /* 11-18 4차: 고잠재 유망주는 성장 반영을 +0.1, 내다보는 기간 +1년 */ for(let i=0;i<c.H+(pw?1:0);i++){ let o=projO(p,i,dp)+sd; if(o>cur){ const rb=t.mode==='rebuild'; o=cur+(o-cur)*Math.min(1,(i===0?(rb?.85:.8):i<=1?(rb?.7:.62):(rb?.6:.5))+pw); } /* 먼 미래 성장일수록 더 불확실하다 */ const d=Math.pow(.85,i); const w=seasonWorth(o)*(i===0?c.now:1)*d; /* KBO 구단은 먼 미래보다 지금을 더 친다 */
     if(i>=ny){ v+=w*.55; continue; }
@@ -21029,14 +21036,14 @@ function trNeedAs(t,outV,bench,relOv,mid){ const n=tradeNeed(t,outV,relOv); retu
    ③ 주전을 내주는 거래에서 받는 선수가 그 구단의 빈 자리(내주는 주전 자리 말고 다른 자리)를 메우면(그 자리 가장 약한 주전보다 3 이상) 기본 요구치 ×0.5·독주 견제 웃돈 ×0.75.
       받는 값이 내주는 값보다 커야 하는 조건(최소 마진)은 그대로. 우리·AI 같은 식(27_other_gms aiTradeTryRun도 이 함수를 쓴다) */
 const TR_TUNE={lstDay:.02,prosW:.1,midSlot:.9,prosGap:10,prosLo:.05,prosHi:.15,pk:1.15,midAge:23,midGap:4,midOld:28,midNeed:.75,midMin:.1,midMargin:.01,fitUp:3,fitNeed:.5,fitDom:.75,futureQual:47};
-function trProsMul(p,dp){ if(!p||p.age>24)return 1; const g=(p.pot||0)+(dp||0)-trAbility(p); return g>=TR_TUNE.prosGap?1+Math.min(TR_TUNE.prosHi,TR_TUNE.prosLo+(g-TR_TUNE.prosGap)*.01):1; }
-function trMid(tid,p){ if(!p)return false; if(p.age>=TR_TUNE.midOld)return true; if(p.age<TR_TUNE.midAge)return false; return (p.pot||0)+potSeenD(team(tid),p)-trAbility(p)<=TR_TUNE.midGap; }
+function trProsMul(p,dp){ if(!p||p.age>24)return 1; const g=trRolePot(p,dp)-trAbility(p); return g>=TR_TUNE.prosGap?1+Math.min(TR_TUNE.prosHi,TR_TUNE.prosLo+(g-TR_TUNE.prosGap)*.01):1; }
+function trMid(tid,p){ if(!p)return false; if(p.age>=TR_TUNE.midOld)return true; if(p.age<TR_TUNE.midAge)return false; return trRolePot(p,potSeenD(team(tid),p))-trAbility(p)<=TR_TUNE.midGap; }
 function trMidOnly(tid,ids){ return !!(ids&&ids.length)&&ids.every(id=>trMid(tid,G.players[id])); }
 function trFills(tid,p,skip){ if(!p)return false; const L=leagueSlots()[tid]; return tradeSlotsOf(p).some(k=>k!=='DH'&&!(skip&&skip.has(k))&&L&&L[k]&&slotGain(k,p)-slotBase(tid,k)>=TR_TUNE.fitUp); }
 /* Controlled youth with useful estimated position-adjusted upside remains a
    future asset even when already near readiness. Low-quality reserves retain
    small-trade concessions; the classification never reads hidden true pot. */
-function trScarce(t,p){ if(!p||p.age>24||ctrlYears(p)<3)return false; const cur=trAbility(p),pt=p.pot+potSeenD(t,p),fixed=p.extNext?p.extNext.annual:p.faC||p.ext?p.sal:0; /* A burdensome guaranteed deal is salary relief, not scarce cheap control. */ return pt+pvShift(p)>=TR_TUNE.futureQual&&fixed/100<=seasonWorth(cur+pvShift(p)+Math.max(0,pt-cur)*.6); }
+function trScarce(t,p){ if(!p||p.age>24||ctrlYears(p)<3)return false; const cur=trAbility(p),pt=trRolePot(p,potSeenD(t,p)),fixed=p.extNext?p.extNext.annual:p.faC||p.ext?p.sal:0; /* A burdensome guaranteed deal is salary relief, not scarce cheap control. */ return pt+pvShift(p)>=TR_TUNE.futureQual&&fixed/100<=seasonWorth(cur+pvShift(p)+Math.max(0,pt-cur)*.6); }
 /* Resale option over the actual remaining control: the same uncertain growth
    curve, annual salary cost and .85 discount as ordinary value. It grants no
    guaranteed peak or extra control, and ends at six seasons. */
@@ -35515,7 +35522,7 @@ function aiPlanDaily(){ const o=dobj(G.day); if(o.m===7&&o.d===1&&G.aiPlanM!==G.
 function aiPlanOff(){ if(G.aiPlanY===G.year)return; G.aiPlanY=G.year; aiPlanYear(false); try{ domNews(); }catch(e){} } /* 독주 구단이 있으면 견제 소식(86b_dynasty) */
 /* ----- 계획별 판단 값(다른 파일이 여기서 읽는다) ----- */
 /* 트레이드 가치 배율: 유망주 수집 구단은 어린 선수를 훨씬 높게, 스물아홉 넘은 주전은 훨씬 낮게 본다. 우승 도전은 반대 */
-function planTradeMul(t,p,dir){ const pl=planOf(t); if(!pl)return 1; const a=p.age, o=trAbility(p), gap=Math.max(0,p.pot+(dir==='in'?potSeenIn(t,p):potSeenD(t,p))-o); /* 남의 선수 잠재력은 스카우트 추정(16_trade potSeenD) */
+function planTradeMul(t,p,dir){ const pl=planOf(t); if(!pl)return 1; const a=p.age, o=trAbility(p), gap=Math.max(0,trRolePot(p,dir==='in'?potSeenIn(t,p):potSeenD(t,p))-o); /* 남의 선수 잠재력은 스카우트 추정(16_trade potSeenD) */
   if(pl==='build'){ if(dir==='in')return a<=23?(gap>=6?1.35:1.2):a<=25?1.18:a<=28?1:a<=31?.6:.4; return a<=25?1.2:a>=30?.8:1; }
   if(pl==='tight'){ if(dir==='in')return (p.sal>=500?.5:p.sal>=200?.75:1)*(a<=25?1.12:a>=31?.8:1); return p.sal>=500?.75:1; }
   if(pl==='win'){ const hot=t.allIn===sponSeason()||despOf(t)>=.5; /* 올인·벼랑 끝: 검증된 주전에 확실성 웃돈, 유망주는 더 싸게 본다(86b_dynasty) */

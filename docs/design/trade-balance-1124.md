@@ -1,6 +1,6 @@
 # Trade balance candidate — 2026-11-24
 
-Release base: `3965d4cb54e5353d767bd4141db026e4781b4fba` (`codex/fa-decision-system-1124`). This branch integrates the reviewed scouting commits `617a83ad` / `0728f287`, trade commit `57b0fb0f`, and draft consumer `ffcd9f77`. Generated HTML is rebuilt from these actual sources. The original local calibration used `aaa08f8e`; that aggregate ancestry is not imported. The two additional replay/search fixture commits change tests only.
+Release base: actual `main` commit `586792f0e3d1bc5f828c83f251c939a255f91450`, whose tree is identical to the reviewed FA commit `3965d4cb54e5353d767bd4141db026e4781b4fba`. This branch integrates the reviewed scouting commits `617a83ad` / `0728f287`, trade commit `57b0fb0f`, and draft consumer `ffcd9f77`. Generated HTML is rebuilt from these actual sources. The original local calibration used `aaa08f8e`; that aggregate ancestry is not imported. The two additional replay/search fixture commits change tests only.
 
 AI potential judgement follows the user's final preference: sharp, fallible, two-sided institutional reports for both own and other players. `potSeenD` and `potSeenIn` consume `clubPotEstimate(tid,p)` without extra noise or clipping optimistic reports. WORLD_BUILD retains its old information evaluator. Reports stay anchored until meaningful observation updates them; hidden potential-only changes and future `realK` never enter valuation. No generation, player growth, ratings or history is changed here.
 
