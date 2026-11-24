@@ -80,6 +80,10 @@ test('an actual tiny Git normal merge proves parent order and exact source tree'
   const r=mergeSnapshot({root:dir,sha:merge,event:{before,after:merge,forced:false,deleted:false}});
   assert.equal(r.head,head);assert.equal(r.tree,git(['rev-parse',head+'^{tree}']));
   assert.throws(()=>mergeSnapshot({root:dir,sha:merge,event:{before:head,after:merge,forced:false,deleted:false}}));
+  git(['checkout','-b','main-with-new-ci',before]);fs.mkdirSync(path.join(dir,'.github/workflows'),{recursive:true});fs.writeFileSync(path.join(dir,'.github/workflows/check.yml'),'new CI policy');git(['add','.github/workflows/check.yml']);git(['commit','-m','main CI policy']);
+  const policyBase=git(['rev-parse','HEAD']);git(['merge','--no-ff','feature','-m','merge old source after CI policy']);const policyMerge=git(['rev-parse','HEAD']);
+  assert.throws(()=>mergeSnapshot({root:dir,sha:policyMerge,event:{before:policyBase,after:policyMerge,forced:false,deleted:false}}),/source-tree/,'CI-only files are part of exact tree equality');
+
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
 test('unmerged, ambiguous, mismatched or fork PR metadata cannot attest a normal merge',async()=>{
