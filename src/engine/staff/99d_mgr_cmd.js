@@ -115,7 +115,15 @@ function interfAdd(m,n,why){ if(!m||!n)return ''; const before=interfStage(m).n;
     const body=(m.name||'감독')+' 감독과의 사이에서 권한 문제가 커졌습니다.\n'+(why?'사유: '+why+'\n':'')+'지금 상태: '+after.n+' — '+after.d+'.\n기용·엔트리는 감독 고유 권한입니다. 지시를 거두거나, 면담으로 합의 범위를 다시 정하는 것이 좋습니다.';
     mail('감독실',subj,body,{kind:'감독'});
   }catch(e){} }
+  try{ (m.interfSay=m.interfSay||[]).unshift({d:G.day,n:n,why:why||'',st:after.n}); if(m.interfSay.length>12)m.interfSay.length=12; }catch(e){}
   return after.n; }
+/* 감독 탭 '최근 기록': 친밀도·권한·약속이 한 줄씩 섞여 시간순으로 보인다 */
+function mgrTimeline(m){ if(!m)return []; const L=[];
+  for(const x of (m.bondSay||[]))L.push({d:x.d,k:'친밀도',t:`+${x.n} ${x.why||''}`});
+  for(const x of (m.interfSay||[]))L.push({d:x.d,k:'권한',t:`+${x.n} ${x.why||''} · ${x.st||''}`});
+  try{ for(const x of cmdActive()){ const p=G.players[x.id]||{}; L.push({d:x.day||0,k:'약속',t:`${p.name||''} 기용 ${x.lv==='full'?'수용':x.lv==='part'?'부분 수용':'거절'}`}); } }catch(e){}
+  try{ const P=G.pact; if(P&&P.y===G.year&&P.mid===m.id)for(const x of (P.t||[])){ const p=G.players[x.id]||{}; L.push({d:P.day||0,k:'합의',t:`${p.name||''} 유망주 기회 ${x.lv==='full'?'합의':x.lv==='part'?'부분 합의':'거절'}`}); } }catch(e){}
+  return L.sort((a,b)=>b.d-a.d).slice(0,6); }
 /* 시간이 지나면 서운함도 줄어든다(한 달에 6) */
 function interfCool(){ const M=G.mgr&&G.mgr[G.user]; if(!M||!M.interf)return 0; const last=M.interfD??G.day; const d=Math.floor((G.day-last)/30); if(!d)return 0;
   M.interf=clamp(M.interf-d*6,0,100); M.interfD=G.day; return d*6; }

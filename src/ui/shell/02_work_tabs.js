@@ -105,6 +105,20 @@ function pactCard(m){ const P=G.pact&&G.pact.y===G.year&&G.pact.on&&G.pact.mid==
   return `<section class="card"><div class="row between"><span class="eyebrow">유망주 기회 합의</span><span class="small muted">감독 관계 ${relLabel(m.rel)} · ${mgrYouthWord(m.youth)}</span></div>
     <p class="small expl">${mplOn('youth')?'영입 때 유망주 기회 보장을 약속받아 합의가 잘 됩니다. ':''}1군 기회를 줄 유망주를 2명까지 정해 감독과 합의합니다. 감독은 실력 차이와 성향을 보고 전부 또는 일부만 받아들이고, 매달 근거와 함께 보고합니다. ${hiI('결과만으로 감독을 자동 평가하지 않습니다.')}</p>
     ${cur}${P?`<div class="eyebrow" style="margin-top:8px">대상 다시 정하기</div>`:''}${pick}${UI.pactMsg?`<div class="note">${esc(UI.pactMsg).replace(/\n/g,'<br>')}</div>`:''}</section>`; }
+/* 감독 탭 요약: 관계·권한·이번 주 상태를 한 카드로 모으고, 대화 진입을 하나로 */
+function mgrDeskCard(m){ if(!m||m.interim||G.unemp)return ''; const S=typeof interfStage==='function'?interfStage(m):{v:0,n:'정상',d:''};
+  const R=typeof mgrReport==='function'?mgrReport():null, wait=typeof mgrReportDays==='function'?mgrReportDays():0;
+  const talks=(G.mgrChat||[]).filter(c=>G.day-c.d<=7).length;
+  const items=[]; if(!R)items.push('이번 주 보고를 아직 못 받았습니다'); else if(R.asked<2)items.push(`보고 정확도 ${R.acc}% — 궁금한 항목은 '왜?'로 확인`);
+  if(S.v>=18)items.push(`권한 침범 ${S.n} 단계입니다 — 지시를 거두거나 면담으로 합의를 다시 정하세요`);
+  if(!talks)items.push('이번 주 감독과 대화가 없습니다 — 하루 한 번, 주간 대화');
+  return `<section class="card mgr-desk"><div class="row between"><span class="eyebrow">감독실</span><span class="small muted">${esc(m.name)} 감독 · ${esc(mgrType(m).n)}</span></div>
+    <div class="mgr-desk-g"><span><b>${typeof bondTxt==='function'?bondTxt(m):'-'}</b><i>친밀도</i></span><span><b>${Math.round(S.v)}/100</b><i>권한 침범 · ${esc(S.n)}</i></span><span><b>${R?R.acc+'%':'—'}</b><i>보고 정확도</i></span><span><b>${talks}회</b><i>이번 주 대화</i></span></div>
+    ${items.length?`<ul class="rec-w" style="margin-top:8px">${items.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:'<p class="small muted" style="margin-top:8px">이번 주 할 일이 남지 않았습니다.</p>'}
+    <div class="row" style="margin-top:8px"><button class="btn small primary" data-a="meetOpen" data-v="mgr">감독과 대화하기</button>${!R?`<button class="btn small" data-a="repGo">주간 보고 받기</button>`:''}</div>${UI.repMsg?`<div class="note">${esc(UI.repMsg)}</div>`:''}</section>`; }
+/* 최근 기록: 친밀도·권한·약속이 한 줄씩 시간순으로 */
+function mgrTimelineCard(m){ if(!m||m.interim||G.unemp)return ''; const L=typeof mgrTimeline==='function'?mgrTimeline(m):[]; if(!L.length)return '';
+  return `<section class="card"><div class="row between"><span class="eyebrow">최근 기록</span><span class="small muted">최근 ${L.length}건</span></div><ul class="rec-w" style="margin-top:6px">${L.map(x=>`<li><span class="small muted">${esc(dsh?dsh(x.d):'')}</span> <b>${esc(x.k)}</b> ${esc(x.t)}</li>`).join('')}</ul></section>`; }
 /* 단장 지시(기용): 감독과 합의해 특정 선수를 더 쓴다. 수용도에 따라 실제 기용 가산이 붙는다(개선 기획 P0-1 확장) */
 function cmdCard(m){ if(!m||m.interim||G.unemp)return ''; const S=cmdActive();
   const lvTxt=x=>x.lv==='full'?'<span class="pill good">수용</span>':x.lv==='part'?'<span class="pill warn">부분 수용</span>':'<span class="pill bad">거절</span>';
@@ -115,12 +129,11 @@ function cmdCard(m){ if(!m||m.interim||G.unemp)return ''; const S=cmdActive();
     ${cur}<div class="row" style="margin-top:6px"><button class="btn small primary" data-a="meetOpen" data-v="mgr">감독과 이야기하기</button><span class="small muted">선수 기용 건의 · 주간 대화</span></div>${UI.cmdMsg?`<div class="note">${esc(UI.cmdMsg)}</div>`:''}</section>`; }
 /* 주간 보고 + 권한 침범: 감독이 스스로 보고하고, 단장은 모르는 것을 캐묻는다(개선 기획 · KBO 사례 반영) */
 function mgrReportCard(m){ if(!m||m.interim||G.unemp)return ''; const R=typeof mgrReport==='function'?mgrReport():null;
-  const S=typeof interfStage==='function'?interfStage(m):{v:0,n:'정상',d:''};
-  const head=`<div class="row between"><span class="eyebrow">감독 주간 보고</span><span class="small muted">친밀도 ${typeof bondTxt==='function'?bondTxt(m):'-'} · 권한 ${S.n}</span></div>`;
-  const gauge=`<div class="small muted" style="margin:4px 0 6px">권한 침범 ${Math.round(S.v)}/100 — ${esc(S.d)}</div><div style="height:6px;background:rgba(255,255,255,.08);border-radius:3px;overflow:hidden"><div style="height:100%;width:${Math.max(2,Math.round(S.v))}%;background:${S.v>=65?'#e0564a':S.v>=40?'#e0a34a':'#4a9ae0'}"></div></div>`;
-  if(!R){ return `<section class="card">${head}<p class="small expl">감독이 일주일에 한 번, 지난주 판단과 선수단 상태를 보고합니다. 보고에는 빠지는 것도 있습니다 — 캐물으면 근거가 드러나지만, 자주 캐물으면 보고가 줄어듭니다.</p>${gauge}<div class="row" style="margin-top:8px"><button class="btn small primary" data-a="repGo">이번 주 보고 받기</button></div>${UI.repMsg?`<div class="note">${esc(UI.repMsg)}</div>`:''}</section>`; }
+  const head=`<div class="row between"><span class="eyebrow">주간 보고</span><span class="small muted">${R?`정확도 ${R.acc}% · 캐묻기 ${R.asked}/2`:'일주일에 한 번'}</span></div>`;
+  if(!R){ return `<section class="card">${head}<p class="small expl">감독이 판단·선수단 상태·요청을 올립니다. 빠지는 것도 있으니 궁금하면 캐물으세요.</p><div class="row" style="margin-top:8px"><button class="btn small primary" data-a="repGo">이번 주 보고 받기</button></div>${UI.repMsg?`<div class="note">${esc(UI.repMsg)}</div>`:''}</section>`; }
   const items=R.items.map((x,i)=>`<li><b>${esc(x.k)}</b> ${esc(x.t)} <button class="lnk small" data-a="repWhy" data-v="${i}">왜?</button></li>`).join('');
-  return `<section class="card">${head}${gauge}<ul class="rec-w" style="margin-top:8px">${items}</ul><div class="row between"><span class="small muted">보고 정확도 ${R.acc}% · 캐묻기 ${R.asked}/2</span><span class="small muted">${typeof mgrReportDays==='function'&&mgrReportDays()>0?`다음 보고까지 ${mgrReportDays()}일`:''}</span></div>${UI.repMsg?`<div class="note">${esc(UI.repMsg)}</div>`:''}</section>`; }
+  const left=typeof mgrReportDays==='function'?mgrReportDays():0;
+  return `<section class="card">${head}<ul class="rec-w" style="margin-top:8px">${items}</ul><div class="row between"><span class="small muted">${left>0?`다음 보고까지 ${left}일`:'다음 주에 새로 받습니다'}</span></div>${UI.repMsg?`<div class="note">${esc(UI.repMsg)}</div>`:''}</section>`; }
 /* 감독 중도 재계약: 연장 기간별 요구 연봉과 경질 정산금 변화 */
 function mgrExtBox(m){ const T1=mgrExtTerms(1); if(!T1)return ''; const re=m.yrs<=0; const L=[1,2,3].map(a=>mgrExtTerms(a)).filter(T=>T&&!(T.why&&/최대/.test(T.why)));
   if(T1.why&&!/최대/.test(T1.why))return `<p class="small muted">${esc(T1.why)}</p>`; if(!L.length)return '<p class="small muted">감독 계약은 남은 기간 합계 최대 5년까지라 더 연장할 수 없습니다.</p>';
@@ -141,7 +154,7 @@ function mgrCandidatePage(){
 }
 function mgrBody(){
   const m=G.mgr[G.user];
-  const pol=m?policyCard(m)+(m.interim?'':mgrReportCard(m)+pactCard(m)+cmdCard(m)):'';
+  const pol=m?policyCard(m)+(m.interim?'':mgrDeskCard(m)+mgrReportCard(m)+pactCard(m)+cmdCard(m)+mgrTimelineCard(m)):'';
   /* 첫 화면은 "어떤 감독인가": 선수 카드와 같은 큰 사진 카드·능력 차트·세부 능력, 그 아래 계약·추구하는 야구·대화(사용자 11-15) */
   const mgrClan=m&&G.coach?CKEYS.filter(r=>coachesOf(G.user)[r]&&coachesOf(G.user)[r].clan===m.id).map(r=>coachesOf(G.user)[r].name):[];
   const cur=m?mgrProfileView(m,{own:true,tid:G.user,eyebrow:m.interim?'감독대행':'1군 감독',rel:[['단장 관계',relLabel(m.rel)],...(mgrClan.length?[['감독 사단',mgrClan.join(', ')]]:[])]})+`<div class="pcx-below"><section class="card pc-ct"><h3>계약</h3>${mgrCtBox(m)}</section><section class="card pc-fit">${mgrFitBox(m,true)}</section>${m.interim?'':mgrChatCard(false)}</div>`:'<div class="note bad">감독이 없습니다. 개막 전까지 반드시 선임해야 합니다.</div>';

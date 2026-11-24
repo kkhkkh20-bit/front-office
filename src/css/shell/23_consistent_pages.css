@@ -309,3 +309,9 @@ body .fx-g b{white-space:normal!important;word-break:break-all;overflow:visible!
 /* 정리 모드 육성선수 칸(카페 11-18): 몇 명이어도 위 추천 후보 카드와 같은 폭 */
 .trimc .trim-q{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 8px}#app .trimc .trim-q .btn.small.small.small{min-height:40px!important;white-space:nowrap}.trimc .trim-q .trim-qn{flex:1 1 240px;min-width:0}
 .trimc .trim-ys+.tgrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr))}.trimc .trim-ys{margin-top:12px}
+/* 감독실 요약(개선 11-24): 관계·권한·보고·대화 네 수치를 한 줄에 */
+.mgr-desk-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
+.mgr-desk-g>span{background:rgba(255,255,255,.04);border-radius:8px;padding:6px 8px;display:grid;gap:2px}
+.mgr-desk-g b{font-size:14px;line-height:1.2}
+.mgr-desk-g i{font-style:normal;font-size:10.5px;color:var(--muted)}
+@media(max-width:600px){.mgr-desk-g{grid-template-columns:repeat(2,minmax(0,1fr))}}

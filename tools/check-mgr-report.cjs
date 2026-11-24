@@ -19,7 +19,7 @@ const assert=require('node:assert/strict'),path=require('node:path');const {chro
     const before=R?R.acc:0, why=mgrAskWhy(0), after=mgrReport().acc;
     const cands=cmdCand(); const c=cands[0]; const ir0=interfOf(M); const im=cmdIssue(c.id); const ir1=interfOf(M), st=interfStage(M);
     const html=mgrReportCard(M);
-    return {ok:true,msg,items:R?R.items.length:0,acc:before,again,why,after,ir0,ir1,stage:st.n,html:html.slice(0,400),hasCard:/감독 주간 보고/.test(html),hasGauge:/권한 침범/.test(html)};});
+    return {ok:true,msg,items:R?R.items.length:0,acc:before,again,why,after,ir0,ir1,stage:st.n,html:html.slice(0,400),hasCard:/주간 보고/.test(html),hasGauge:/감독실|권한 침범/.test(mgrDeskCard(M))};});
   assert.equal(out.ok,true,'실패');
   assert.ok(/주간 보고를 받았습니다/.test(out.msg),'보고 생성 실패 '+out.msg);
   assert.equal(out.items,3,'보고 항목 수 '+out.items);
