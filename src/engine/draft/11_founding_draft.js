@@ -222,13 +222,14 @@ function draftNeed(tid){ const k=['C','IF','OF','SP','RP'], share={C:.08,IF:.27,
   for(const g of k){ const c=L.filter(p=>dGrp(p)===g).length; o[g]=clamp((share[g]*n-c)*.6,-2,3); } return o; }
 /* 이름난 후보일수록 모든 구단 스카우트가 여러 번 봐서 평가가 덜 갈린다(언론 상위·완성형). 상위 지명이 하위 지명보다 확실히 낫게(사용자 11-13: 우승팀 10순위가 실제 손해가 되게) */
 function draftVis(p){ return p.ready?.5:p.press<=10?.6:p.press<=30?.8:1; }
-/* AI 구단의 후보 잠재력 추정(스카우트 1단계): 우리 스카우트 보고서와 같은 재료. 구단 스카우트 오차 × 권역 정보망·학교 친분·관찰 횟수(obsF)·이름난 정도,
-   그리고 그 지역 담당 스카우트의 좋아하는 툴 버릇(clubLean, 우리와 같은 식). 지명 평가(aiDraftScore)와 저학년 관심 명단(amEstP)이 같이 쓴다 */
+/* 11-24: AI도 구단의 좋은 스카우트가 만든 유한 오차의 판단을 쓴다. 오차·관찰·취향·옛 보고서 처리는 17_scouting 한 곳에서 한다. */
 function aiDraftSd(tid,p){ return ((team(tid)||{}).scoutSd||6)*netSdM(p,tid)*draftVis(p)*obsF(obsCount(p,tid))*obsTwoM(p,tid); }
-function aiDraftEst(tid,p){ const sd=aiDraftSd(tid,p); const gap=Math.max(0,p.pot-ovr(p))*(p.age<=26?1:0); const sc=clubScoutFor(tid,p);
-  const lean=clubLean(sc,p,k=>k&&p.r[k]!=null?p.r[k]+gap+hn('t'+k+'ai'+tid+G.year,p.id)*sd*.8:0);
-  return {v:p.pot-(p.hidT&&u01('aih'+tid,p.id)>=.2?p.hidT:0)+ /* 숨은 재능은 AI 구단도 대부분 놓친다 */hn('ai'+tid+G.year,p.id)*sd+lean,sd}; }
-function aiDraftScore(tid,p,need){ const t=team(tid); return aiDraftEst(tid,p).v+(ovr(p)-35)*({win:.55,next:.4,star:.4,build:.12,tight:.25}[planOf(t)]??(t.mode==='contend'?.5:.25))+(planOf(t)==='build'&&p.age<=19?1.5:0)+(need[dGrp(p)]||0)+amDraftAdj(p); } /* 공개 아마 성적도 조금(우리 스카우트 순위 draftVal과 같은 amDraftAdj, 카페 11-15) */ /* 운영 전략: 우승 도전은 바로 쓸 대졸·완성형, 유망주 수집은 고졸 원석 */
+function draftCoreNow(p){ return p.isP&&!isSPr(p)?penV(p):ovr(p); }
+function draftCorePot(p,estimate){ const core=draftCoreNow(p); return clamp(Math.max(core,estimate+core-ovr(p)),20,80); }
+function aiDraftEst(tid,p){
+  if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD>0){ const sd=aiDraftSd(tid,p), gap=Math.max(0,p.pot-ovr(p))*(p.age<=26?1:0), sc=clubScoutFor(tid,p), lean=clubLean(sc,p,k=>k&&p.r[k]!=null?p.r[k]+gap+hn('t'+k+'ai'+tid+G.year,p.id)*sd*.8:0); return {v:p.pot-(p.hidT&&u01('aih'+tid,p.id)>=.2?p.hidT:0)+hn('ai'+tid+G.year,p.id)*sd+lean,sd}; }
+  const r=clubPotEstimate(tid,p,{draft:true}); return {v:draftCorePot(p,r.value),sd:r.sd}; }
+function aiDraftScore(tid,p,need){ const t=team(tid), core=typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD>0?ovr(p):draftCoreNow(p); return aiDraftEst(tid,p).v+(core-35)*({win:.55,next:.4,star:.4,build:.12,tight:.25}[planOf(t)]??(t.mode==='contend'?.5:.25))+(planOf(t)==='build'&&p.age<=19?1.5:0)+(need[dGrp(p)]||0)+amDraftAdj(p); } /* 공개 기록·준비도·구단 계획·자리 필요도 함께 본다. */
 /* AI 지명: 평가 순으로 보되, 로스터가 찬 3라운드 이후에는 최하위 선수보다 나은 후보만 뽑는다.
    기준을 넘는 후보가 하나라도 있으면 그중 평가 1위를 뽑고, 아무도 없을 때만 건너뛴다(검수 11-09d: 1위만 보고 패스). 모의 지명도 같은 판단 */
 function aiDraftChoose(tid,ids,rd,proj){ const t=team(tid); const need=draftNeed(tid);
