@@ -6,13 +6,31 @@ const DEFW={C:.8,SS:1.4,'2B':1.1,CF:1.3,'3B':1,RF:.8,LF:.7,'1B':.5};
 function teamDefV(ln){ let s=0,w=0; for(const pos in DEFW){ const p=ln[pos]; if(!p)continue; s+=fieldV(p,pos)*DEFW[pos]; w+=DEFW[pos]; } return w?s/w:DEF0; }
 function sideDefV(fs){ const ln={}; for(const p of fs.order){ const k=fs.posOf[p.id]; if(k&&k!=='DH')ln[k]=p; } return teamDefV(ln); }
 function mgrDefW(tid){ const m=tid!=null?mgrOf(tid):null; if(!m||m.interim)return .38; mgrAttr(m); return clamp(.38+(m.dfn-50)*.005,.2,.6); }
+/* Shared batting-substitution bookkeeping. Choices are side-authoritative for
+   mixed exhibition/Futures squads; ordinary games also require club ownership.
+   Neither function draws randomness or refreshes tactical/fielding state. */
+function gameBatChoices(side,outId){
+  if(!side||outId==null||side.tid==null||!Array.isArray(side.order)||!Array.isArray(side.bench)||!Array.isArray(side.out)||!side.posOf||typeof side.posOf!=='object'||!(side.box instanceof Map))return [];
+  if([side.outI,side.subIn].some(x=>x!=null&&(typeof x!=='object'||Array.isArray(x))))return [];
+  for(const L of [side.order,side.bench,side.out])if(L.some(p=>!p||p.id==null)||new Set(L.map(p=>p.id)).size!==L.length)return [];
+  const p=side.order.find(p=>p.id===outId), gone=new Set(side.out.map(p=>p.id));
+  if(!p||p.isP||!ORDER.includes(side.posOf[outId])||gone.has(outId)||(side.outI&&side.outI[outId]!=null)||(!side.farm&&p.team!==side.tid))return [];
+  const active=new Set(side.order.map(p=>p.id));
+  return side.bench.filter(q=>!q.isP&&healthy(q)&&!active.has(q.id)&&!gone.has(q.id)&&(!side.outI||side.outI[q.id]==null)&&(!side.subIn||side.subIn[q.id]==null)&&!side.box.has(q.id)&&(side.farm||q.team===side.tid)).map(q=>q.id);
+}
+function gameBatReplace(side,outId,inId){
+  if(!gameBatChoices(side,outId).includes(inId))return false;
+  const i=side.order.findIndex(p=>p.id===outId), p=side.order[i], j=side.bench.findIndex(q=>q.id===inId), q=side.bench[j], pos=side.posOf[p.id];
+  (side.outI=side.outI||{})[p.id]=i; (side.subIn=side.subIn||{})[q.id]=i; side.order[i]=q; side.posOf[q.id]=pos; side.out.push(p); side.bench.splice(j,1); side.box.set(q.id,bz());
+  return true;
+}
 /* 8회 이후 1~3점 앞설 때 수비 강화 교체 */
 function defSub(fs){ const m=mgrOf(fs.tid); if(!m||m.interim)return ''; mgrAttr(m); if(R()>=(m.dfn-45)/40)return '';
   const need=m.dfn>=70?5:7, maxN=m.dfn>=70?2:1; const out=[];
   for(let k=0;k<maxN;k++){ let best=null;
     for(const p of fs.order){ const pos=fs.posOf[p.id]; if(!pos||pos==='DH'||pos==='C')continue;
       for(const q of fs.bench){ if(!healthy(q)||fs.order.includes(q)||fs.out.includes(q)||(isC(q)&&fs.bench.filter(x=>isC(x)&&healthy(x)&&!fs.order.includes(x)&&!fs.out.includes(x)).length<=1))continue; /* 하나뿐인 백업 포수는 대수비로 쓰지 않는다(검수 11-09zh) */ const g=defAt(q,pos)-defAt(p,pos); if(g>=need&&(!best||g>best.g))best={p,q,pos,g}; } }
-    if(!best)break; const i=fs.order.indexOf(best.p); (fs.outI=fs.outI||{})[best.p.id]=i; (fs.subIn=fs.subIn||{})[best.q.id]=i; fs.order[i]=best.q; fs.posOf[best.q.id]=best.pos; fs.out.push(best.p); fs.bench.splice(fs.bench.indexOf(best.q),1); fs.box.set(best.q.id,bz());
+    if(!best||!gameBatReplace(fs,best.p.id,best.q.id))break;
     out.push(`${best.p.name} → ${best.q.name}(${POSS[best.pos]||best.pos})`); }
   if(out.length){ fs.defv=sideDefV(fs); sideTraits(fs); } return out.join(', '); }
 /* 크게 벌어진 경기(7회 이후 7점 차 이상): 주전을 빼고 벤치 선수를 넣는다. 휴식 성향이 큰 감독일수록 많이 바꾼다(커뮤니티 11-12: 시즌 초반 벤치 출전이 거의 없다) */
@@ -22,7 +40,7 @@ function blowSub(fs){ const m=mgrOf(fs.tid); const re=!m||m.interim?50:mgrRestEf
     for(const p of fs.order){ const pos=fs.posOf[p.id]; if(!pos||pos==='C'||(fs.subIn&&fs.subIn[p.id]!=null))continue;
       for(const q of fs.bench){ if(q.isP||!healthy(q)||fs.order.includes(q)||fs.out.includes(q)||(isC(q)&&freeC()<=1))continue; if(pos!=='DH'&&defAt(q,pos)<defAt(p,pos)-12)continue;
         const sc=(p.fat||0)+(p.age>=32?6:0)+(ovr(q)-ovr(p))*.2+(debutOn()&&debutDue(q)?8:0); /* 확대 엔트리 첫 1군 기회(03_depth DEBUT_N): 크게 앞선 경기에 먼저 낸다 */ if(!best||sc>best.sc)best={p,q,pos,sc}; } }
-    if(!best)break; const i=fs.order.indexOf(best.p); (fs.outI=fs.outI||{})[best.p.id]=i; (fs.subIn=fs.subIn||{})[best.q.id]=i; fs.order[i]=best.q; fs.posOf[best.q.id]=best.pos; fs.out.push(best.p); fs.bench.splice(fs.bench.indexOf(best.q),1); fs.box.set(best.q.id,bz());
+    if(!best||!gameBatReplace(fs,best.p.id,best.q.id))break;
     out.push(`${best.p.name} → ${best.q.name}(${POSS[best.pos]||best.pos})`); }
   if(out.length){ fs.defv=sideDefV(fs); sideTraits(fs); } return out.join(', '); }
 /* 대타(카페 11-23 지뇽이: 대타가 없다. 그날 무안타 타자에게 대타를 더 내 주면 좋겠다). 7회부터 4점 차 이내, 지금 타자가 그날 2타수 이상 무안타이고
@@ -32,7 +50,7 @@ function phSub(bs,inn,lead){ if(WORLD_BUILD>0||bs.farm||inn<7||lead<-4||lead>3||
   const x=bs.box.get(p.id); if(!x||x.ab<2||x.h>0)return ''; const m=mgrOf(bs.tid); const sm=!m||m.interim?50:(mgrAttr(m),m.small??50); const need=Math.max(2,6-(sm-50)/10);
   const freeC=()=>bs.bench.filter(x=>isC(x)&&healthy(x)&&!bs.order.includes(x)&&!bs.out.includes(x)).length; let best=null;
   for(const q of bs.bench){ if(q.isP||!healthy(q)||bs.order.includes(q)||bs.out.includes(q)||(isC(q)&&freeC()<=1))continue; if(pos!=='DH'&&defAt(q,pos)<defAt(p,pos)-15)continue; const g=offV(q)-offV(p); if(g>=need&&(!best||g>best.g))best={q,g}; }
-  if(!best)return ''; const q=best.q; (bs.outI=bs.outI||{})[p.id]=i; (bs.subIn=bs.subIn||{})[q.id]=i; bs.order[i]=q; bs.posOf[q.id]=pos; bs.out.push(p); bs.bench.splice(bs.bench.indexOf(q),1); bs.box.set(q.id,bz()); bs.phN=(bs.phN||0)+1;
+  if(!best)return ''; const q=best.q; if(!gameBatReplace(bs,p.id,q.id))return ''; bs.phN=(bs.phN||0)+1;
   bs.defv=sideDefV(bs); sideTraits(bs); return `${p.name} → ${q.name}(${POSS[pos]||pos})`; }
 /* 비슷한 백업과 나눠 쓰기(카페 11-23 지뇽이: 같은 자리에 비슷한 선수가 있어도 주전만 쓰고, 휴식 지시를 해도 로테이션을 안 돌린다).
    그 자리에 주전과 3점 안쪽(posScore)인 백업이 있으면 체력과 별개로 가끔 쉬게 한다: 기본 8%, 휴식 중시 감독·단장 휴식 지시(mgrRestEff 70 이상)면 13% 안팎.
