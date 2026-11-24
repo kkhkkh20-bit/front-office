@@ -16,6 +16,25 @@ const GM_TOURN=[[3,25,4,10,'이마트배 전국고교야구'],[4,25,5,15,'황금
 function gmTourn(d){ const o=dobj(d); for(const t of GM_TOURN){ const a=dnum(o.y,t[0],t[1]), b=dnum(o.y,t[2],t[3]); if(d>=a&&d<=b)return t[4]; } const w=o.w; if(o.m>=3&&o.m<=10&&(w===0||w===6))return '고교야구 주말리그'; return null; }
 function gmPlans(){ return G.gmPlan=G.gmPlan||{}; }
 function gmPlanAt(d){ return gmPlans()[d]||null; }
+/* Personal reminders persist with the GM. Reads and identifiers never use RNG. */
+function calNoteDay(n,y){ if(!n||!Number.isInteger(n.d))return null; const o=dobj(n.d); if(!n.repeat)return o.y===y?n.d:null; if(y<o.y)return null; const last=dnum(o.m===12?y+1:y,o.m===12?1:o.m+1,1)-1; return Math.min(dnum(y,o.m,o.d),last); }
+function calNotesAt(d){ const y=dobj(d).y; return (G.calNotes||[]).filter(n=>calNoteDay(n,y)===d); }
+function calNoteSet(id,d,text,repeat){
+  text=String(text??'').trim(); if(!text)return '메모 내용을 입력하세요.'; if(text.length>200)return '메모는 200자까지 입력할 수 있습니다.';
+  if(!Number.isInteger(d)||d<dnum(1900,1,1)||d>dnum(3000,12,31))return '날짜를 다시 선택하세요.';
+  if(!repeat&&d<G.day)return '한 번만 알림은 오늘 이후 날짜로 등록하세요.';
+  const L=G.calNotes||[], old=id?L.find(n=>n.id===id):null; if(id&&!old)return '이미 삭제된 메모입니다.';
+  if(!old&&L.length>=100)return '메모는 100개까지 등록할 수 있습니다.';
+  const n=old||{id:Math.max(0,...L.map(n=>Number(n.id)||0))+1}; Object.assign(n,{d:old&&old.repeat&&repeat?old.d:d,text,repeat:!!repeat});
+  if(!old)(G.calNotes=G.calNotes||[]).push(n); calNotesDaily(); return '';
+}
+function calNoteDelete(id){ const L=G.calNotes||[],i=L.findIndex(n=>n.id===id); if(i<0)return '이미 삭제된 메모입니다.'; L.splice(i,1); return ''; }
+function calNotesDaily(){
+  if(G._away)return;
+  for(const n of calNotesAt(G.day)){ if(n.sent===G.day)continue; n.sent=G.day;
+    const m=mail(G.unemp?'야인':`비서 ${SEC}`,`메모 알림: ${n.text.slice(0,35)}`,`${dstr(G.day)}의 메모입니다.\n\n${n.text}${n.repeat?'\n\n매년 반복하는 메모입니다.':''}`,{imp:true,cat:'must',kind:'일정',acts:[{l:'캘린더에서 보기',a:'calJump',v:G.day}]});m.calNote=n.id;
+  }
+}
 /* 예약은 실제 편성 순서의 한 경기에 붙인다. 조회는 난수·저장 상태를 바꾸지 않는다. */
 function gmGameRows(d){ return typeof rainGames==='function'?rainGames(+d):dayGames(+d).map(([h,a],j,L)=>({h,a,ordinal:L.slice(0,j+1).filter(m=>m[0]===h&&m[1]===a).length})); }
 function gmGameKey(d,h,a,i=1){ return {d:+d,h,a,i}; }
