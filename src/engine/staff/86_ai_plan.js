@@ -67,15 +67,15 @@ function aiPlanDaily(){ const o=dobj(G.day); if(o.m===7&&o.d===1&&G.aiPlanM!==G.
 function aiPlanOff(){ if(G.aiPlanY===G.year)return; G.aiPlanY=G.year; aiPlanYear(false); try{ domNews(); }catch(e){} } /* 독주 구단이 있으면 견제 소식(86b_dynasty) */
 /* ----- 계획별 판단 값(다른 파일이 여기서 읽는다) ----- */
 /* 트레이드 가치 배율: 유망주 수집 구단은 어린 선수를 훨씬 높게, 스물아홉 넘은 주전은 훨씬 낮게 본다. 우승 도전은 반대 */
-function planTradeMul(t,p,dir){ const pl=planOf(t); if(!pl)return 1; const a=p.age, gap=Math.max(0,p.pot+(dir==='in'?potSeenIn(t,p):potSeenD(t,p))-ovr(p)); /* 남의 선수 잠재력은 스카우트 추정(16_trade potSeenD) */
+function planTradeMul(t,p,dir){ const pl=planOf(t); if(!pl)return 1; const a=p.age, o=trAbility(p), gap=Math.max(0,trRolePot(p,dir==='in'?potSeenIn(t,p):potSeenD(t,p))-o); /* 남의 선수 잠재력은 스카우트 추정(16_trade potSeenD) */
   if(pl==='build'){ if(dir==='in')return a<=23?(gap>=6?1.35:1.2):a<=25?1.18:a<=28?1:a<=31?.6:.4; return a<=25?1.2:a>=30?.8:1; }
   if(pl==='tight'){ if(dir==='in')return (p.sal>=500?.5:p.sal>=200?.75:1)*(a<=25?1.12:a>=31?.8:1); return p.sal>=500?.75:1; }
   if(pl==='win'){ const hot=t.allIn===sponSeason()||despOf(t)>=.5; /* 올인·벼랑 끝: 검증된 주전에 확실성 웃돈, 유망주는 더 싸게 본다(86b_dynasty) */
-    if(dir==='in')return a>=27&&ovr(p)>=54?(hot?1.22:1.12):a<=23&&ovr(p)<48?(hot?.72:.8):1; return a<=24&&ovr(p)<52?(hot?.8:.9):1; }
+    if(dir==='in')return a>=27&&o>=54?(hot?1.22:1.12):a<=23&&o<48?(hot?.72:.8):1; return a<=24&&o<52?(hot?.8:.9):1; }
   if(pl==='next'){ return dir==='in'?(a>=25&&a<=30?1.1:a>=33?.8:1):1; }
-  if(pl==='star'){ return dir==='in'&&planStar(t,p)?1.2:1; } return 1; }
+  if(pl==='star'){ return dir==='in'&&planStar(t,p,o)?1.2:1; } return 1; }
 /* 흥행 구단이 웃돈을 주는 선수: 최근 수상·대기록으로 이름값이 있거나 연고 출신 주전급 */
-function planStar(t,p){ try{ return !!p&&!p.foreign&&(starPower(p)>=15||(!!t.region&&p.region===t.region&&ovr(p)>=56)); }catch(e){ return false; } }
+function planStar(t,p,ability){ try{ return !!p&&!p.foreign&&(starPower(p)>=15||(!!t.region&&p.region===t.region&&(ability??ovr(p))>=56)); }catch(e){ return false; } }
 /* 지명권 값 배율: 우승 도전 구단도 지명권을 헐값에 넘기지 않는다(사용자 11-13: 지명권을 소중히). 싸게 내주는 건 올인·벼랑 끝 구단뿐이다 */
 const planPickMul=t=>{ const m={build:1.5,tight:1.3,win:.9,next:1,star:.95}[planOf(t)]; if(!m)return null; return t.allIn===sponSeason()?Math.min(m,.7):despOf(t)>=.5?Math.min(m,.8):m; };
 /* FA 평가액 배율 */

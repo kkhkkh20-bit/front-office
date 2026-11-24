@@ -1,0 +1,60 @@
+name: AI 스카우트·트레이드·신인 지명
+on:
+  pull_request:
+    paths:
+      - 'src/engine/market/16_trade.js'
+      - 'src/engine/market/16b_trade_rules.js'
+      - 'src/engine/market/17_scouting.js'
+      - 'src/engine/draft/11_founding_draft.js'
+      - 'src/engine/players/64_pot_tier.js'
+      - 'src/engine/progression/07_daily.js'
+      - 'src/engine/career/27_other_gms.js'
+      - 'src/engine/staff/86_ai_plan.js'
+      - 'src/engine/staff/86b_dynasty.js'
+      - 'src/ui/players/35_full_player_profile.js'
+      - 'src/ui/players/39_player_sheet.js'
+      - 'src/ui/media/75_patch_notes.js'
+      - 'src/modules.json'
+      - 'tools/check-scout-judgment-1124.cjs'
+      - 'tools/check-draft-scouted-potential-1124.cjs'
+      - 'tools/check-trade-balance-1124.cjs'
+      - 'tools/check-trade-role-history-1124.cjs'
+      - 'tools/check-logic.js'
+      - 'tools/build*.cjs'
+      - 'tools/package*.json'
+      - '.github/workflows/ai-scouting-trade-draft-1124.yml'
+permissions:
+  contents: read
+concurrency:
+  group: ai-scouting-trade-draft-1124-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  balance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NODE_OPTIONS: --max-old-space-size=1536
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install pinned tools
+        working-directory: tools
+        run: npm ci --no-audit --no-fund
+      - name: Build actual source and check declarations
+        run: |
+          bash build.sh --engine-out dist/engine.js
+          node tools/check-static.js
+      - name: Sharp fallible reports and observation lifecycle
+        run: node tools/check-scout-judgment-1124.cjs
+      - name: Scouted rookie choices and pitcher roles
+        run: node tools/check-draft-scouted-potential-1124.cjs
+      - name: Native fair trades and asset recycling controls
+        run: |
+          node tools/check-trade-balance-1124.cjs
+          node tools/check-trade-role-history-1124.cjs
+      - name: Shared trade information policy
+        env:
+          ONLY: AI 잠재력 판단 11-24
+        run: node tools/check-logic.js
