@@ -16254,7 +16254,10 @@ const DEBUT_N=ENTRY_EXP; /* 확대 엔트리 인원만큼(KBO 9월 확대 5명) 
 const debutOn=()=>period()==='season'&&entryLimit()>=ENTRY_BASE+ENTRY_EXP;
 function debutDue(p){ if(p.d1g||p.foreign||p.age>26||p.ys)return false; const y0=p.draft?p.draft.y:p.tryS?p.tryS.y:p.joinY; if(y0==null||G.year-y0>6)return false;
   if((p.hist||[]).some(h=>h.lvl==='1군'&&(h.g||0)>0)){ p.d1g=1; return false; } return true; }
-function entryVal(tid,p,lean){ const f=p.sf&&p.sf.y===G.year?(p.sf.v+(p.sf.m||0))*.6:0; const yb=tid===G.user&&p.age<=24&&mplOn('youth')&&!p.e1&&(()=>{ const h=seasonTotalT(p,G.year,'퓨처스',tid); /* 이 구단 퓨처스 기록만(검수 11-09zx) */ return h&&(p.isP?h.outs>=30&&pRate(h).era<=3.8:h.pa>=40&&bRate(h).ops>=.76); })()?3:0; return yb+entryPerf(tid,p)+(p.isP?(isSPr(p)?spV(p)+2:penV(p)):offV(p)*(1-mgrDefW(tid)*.74)+p.r.def*mgrDefW(tid)*.74)+polBonus(tid,p,lean)+(p.roleProm&&rpromK(tid,p)?30:0)+f-(p.fat||0)/25 }
+function entryVal(tid,p,lean){ const f=p.sf&&p.sf.y===G.year?(p.sf.v+(p.sf.m||0))*.6:0; const yb=tid===G.user&&p.age<=24&&mplOn('youth')&&!p.e1&&(()=>{ const h=seasonTotalT(p,G.year,'퓨처스',tid); /* 이 구단 퓨처스 기록만(검수 11-09zx) */ return h&&(p.isP?h.outs>=30&&pRate(h).era<=3.8:h.pa>=40&&bRate(h).ops>=.76); })()?3:0; return yb+entryPerf(tid,p)+(p.isP?(isSPr(p)?spV(p)+2:penV(p)):offV(p)*(1-mgrDefW(tid)*.74)+p.r.def*mgrDefW(tid)*.74)+polBonus(tid,p,lean)+(p.roleProm&&rpromK(tid,p)?30:0)+f-(p.fat||0)/25+prRoleV(tid,p) }
+/* 대주자 요원(카페 11-24·구단주: 대주자로 뽑는 게 아니라 발 빠르고 어리고 기본기 있는 선수를 1군 벤치에 둔다). 27세 이하·주력 58 이상·수비 42 이상 야수에게
+   1군 등록 점수를 더 준다(최대 약 6, 작전 성향 높은 감독일수록). 세계 만들기 중 없음, 난수 없음, 모든 구단 같은 규칙 */
+function prRoleV(tid,p){ if(p.isP||!p.r||WORLD_BUILD>0||p.age>27||(p.r.spd??0)<58||(p.r.def??0)<42)return 0; const m=G.mgr&&G.mgr[tid]; const sm=!m||m.interim?50:(mgrAttr(m),m.small??50); return clamp((p.r.spd-55)*.5,0,6)*clamp(.6+(sm-50)/80,.3,1.1); }
 function setEntry(tid){ for(const p of playersOf(tid))p.e1=false; const lean=teamLean(tid);
   const ps=playersOf(tid).filter(p=>!p.ys&&healthy(p)&&psOk(p)&&!(p.joinY>G.year)&&!(p.isP&&rpPlanOf(tid,p)==='sp2')); const v=p=>entryVal(tid,p,lean); /* 개막 엔트리도 등록 가능 선수만(검수 11-07) */
   const bats=ps.filter(p=>!p.isP).sort((a,b)=>v(b)-v(a)), pits=ps.filter(p=>p.isP);
@@ -22717,14 +22720,14 @@ function bodyTiltR(r,pos,z){ const d=z*3.4; r.pow=clamp(r.pow+d,20,80); r.spd=cl
   const lag={'1B':6,DH:6,C:9}[pos]; if(lag){ const cap=Math.min(52,(r.con+r.pow+r.eye)/3-lag); if(r.spd>cap)r.spd=Math.max(20,cap+(r.spd-cap)*.25); } } /* 1B/DH/C: feet always behind the bat (and never elite) */
 function bodyFit(p){ if(p.isP||!p.r||p.r.spd==null||!bodyOn())return; const r=p.r, o0=ovr(p);
   const z=clamp(.35*(r.pow-r.spd-1)/11+.8*(BODY_POS[p.pos]||0)+.55*hn('bz',p.id),-2.2,2.6); bodyTiltR(r,p.pos,z); setOvr(p,o0);
-  const sp=specRoll(p.id,p.pos); if(sp){ specTilt(r,sp,p.id); p.spec=sp; for(let i=0;i<4;i++){ const d=o0-ovr(p); for(const k in r)if(k!=='vit'&&!SPEC_LOCK[sp].includes(k))r[k]=clamp(r[k]+d*1.2,20,80); } roundR(p); } }
+  const sp=p.age<=25?specRoll(p.id,p.pos):null; if(sp){ /* specialists are young: born-fast or natural-glove prospects, not veterans signed for one tool */ specTilt(r,sp,p.id); p.spec=sp; for(let i=0;i<4;i++){ const d=o0-ovr(p); for(const k in r)if(k!=='vit'&&!SPEC_LOCK[sp].includes(k))r[k]=clamp(r[k]+d*1.2,20,80); } roundR(p); } }
 /* Specialists (cafe 11-24 뚜땅 + owner: born-fast runners and glove-first players should exist before the draft, so pinch runners and defensive subs have real candidates).
    A hashed share of new hitters at fitting positions get one elite tool (speed or glove, 70~80) and a weaker bat; the overall is kept by moving the other tools.
    Never on 1B/DH (and no speed specialists at C). No main RNG; same gate as bodyFit (off while the world is built) */
 const SPEC_P={speed:{CF:.10,SS:.07,'2B':.08,LF:.07,RF:.05,'3B':.03},glove:{SS:.09,CF:.07,'2B':.07,C:.08,'3B':.05,RF:.03}}, SPEC_KEY={speed:'spd',glove:'def'}, SPEC_LOCK={speed:['spd'],glove:['def','spd']}; /* tools kept when the overall is rebalanced: a glove man keeps his feet too */
 function specU(k,id){ let h=rngHash(k,id)>>>0; h^=h>>>16; h=Math.imul(h,0x85ebca6b)>>>0; h^=h>>>13; h=Math.imul(h,0xc2b2ae35)>>>0; h^=h>>>16; return (h>>>0)/4294967296; } /* fmix32 so sequential ids spread evenly */
 function specRoll(id,pos){ const u=specU('spec1124',id); let acc=0; for(const sp of ['speed','glove']){ acc+=(SPEC_P[sp][pos]||0); if(u<acc)return sp; } return null; }
-function specTilt(r,sp,id){ const t=70+10*specU('spec1124v',id), k=SPEC_KEY[sp]; r[k]=Math.max(r[k],t); if(sp==='speed'){ r.pow=clamp(r.pow-6,20,80); } else { r.con=clamp(r.con-3,20,80); r.pow=clamp(r.pow-4,20,80); } }
+function specTilt(r,sp,id){ const t=70+10*specU('spec1124v',id), k=SPEC_KEY[sp]; r[k]=Math.max(r[k],t); if(sp==='speed'){ r.pow=clamp(r.pow-6,20,80); r.def=Math.max(r.def,48); /* a usable pinch runner has the basics in the field */ } else { r.con=clamp(r.con-3,20,80); r.pow=clamp(r.pow-4,20,80); } }
 /* amateur entry (13_amateur_league amGenEntry): stored random height/weight + position build, then the graduation-year tools rS (before the
    planned growth tot is taken off) are pulled toward that body with amOvr kept, and e.r is rebuilt the same way as before (rS - tot) */
 function bodyFitAm(e,rS,tot){ if(e.P||!rS||rS.spd==null||!bodyOn())return; e.wt=Math.round(clamp(e.wt+(BODY_POS[e.pos]||0)*6,55,112));

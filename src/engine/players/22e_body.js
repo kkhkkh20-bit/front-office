@@ -23,14 +23,14 @@ function bodyTiltR(r,pos,z){ const d=z*3.4; r.pow=clamp(r.pow+d,20,80); r.spd=cl
   const lag={'1B':6,DH:6,C:9}[pos]; if(lag){ const cap=Math.min(52,(r.con+r.pow+r.eye)/3-lag); if(r.spd>cap)r.spd=Math.max(20,cap+(r.spd-cap)*.25); } } /* 1B/DH/C: feet always behind the bat (and never elite) */
 function bodyFit(p){ if(p.isP||!p.r||p.r.spd==null||!bodyOn())return; const r=p.r, o0=ovr(p);
   const z=clamp(.35*(r.pow-r.spd-1)/11+.8*(BODY_POS[p.pos]||0)+.55*hn('bz',p.id),-2.2,2.6); bodyTiltR(r,p.pos,z); setOvr(p,o0);
-  const sp=specRoll(p.id,p.pos); if(sp){ specTilt(r,sp,p.id); p.spec=sp; for(let i=0;i<4;i++){ const d=o0-ovr(p); for(const k in r)if(k!=='vit'&&!SPEC_LOCK[sp].includes(k))r[k]=clamp(r[k]+d*1.2,20,80); } roundR(p); } }
+  const sp=p.age<=25?specRoll(p.id,p.pos):null; if(sp){ /* specialists are young: born-fast or natural-glove prospects, not veterans signed for one tool */ specTilt(r,sp,p.id); p.spec=sp; for(let i=0;i<4;i++){ const d=o0-ovr(p); for(const k in r)if(k!=='vit'&&!SPEC_LOCK[sp].includes(k))r[k]=clamp(r[k]+d*1.2,20,80); } roundR(p); } }
 /* Specialists (cafe 11-24 뚜땅 + owner: born-fast runners and glove-first players should exist before the draft, so pinch runners and defensive subs have real candidates).
    A hashed share of new hitters at fitting positions get one elite tool (speed or glove, 70~80) and a weaker bat; the overall is kept by moving the other tools.
    Never on 1B/DH (and no speed specialists at C). No main RNG; same gate as bodyFit (off while the world is built) */
 const SPEC_P={speed:{CF:.10,SS:.07,'2B':.08,LF:.07,RF:.05,'3B':.03},glove:{SS:.09,CF:.07,'2B':.07,C:.08,'3B':.05,RF:.03}}, SPEC_KEY={speed:'spd',glove:'def'}, SPEC_LOCK={speed:['spd'],glove:['def','spd']}; /* tools kept when the overall is rebalanced: a glove man keeps his feet too */
 function specU(k,id){ let h=rngHash(k,id)>>>0; h^=h>>>16; h=Math.imul(h,0x85ebca6b)>>>0; h^=h>>>13; h=Math.imul(h,0xc2b2ae35)>>>0; h^=h>>>16; return (h>>>0)/4294967296; } /* fmix32 so sequential ids spread evenly */
 function specRoll(id,pos){ const u=specU('spec1124',id); let acc=0; for(const sp of ['speed','glove']){ acc+=(SPEC_P[sp][pos]||0); if(u<acc)return sp; } return null; }
-function specTilt(r,sp,id){ const t=70+10*specU('spec1124v',id), k=SPEC_KEY[sp]; r[k]=Math.max(r[k],t); if(sp==='speed'){ r.pow=clamp(r.pow-6,20,80); } else { r.con=clamp(r.con-3,20,80); r.pow=clamp(r.pow-4,20,80); } }
+function specTilt(r,sp,id){ const t=70+10*specU('spec1124v',id), k=SPEC_KEY[sp]; r[k]=Math.max(r[k],t); if(sp==='speed'){ r.pow=clamp(r.pow-6,20,80); r.def=Math.max(r.def,48); /* a usable pinch runner has the basics in the field */ } else { r.con=clamp(r.con-3,20,80); r.pow=clamp(r.pow-4,20,80); } }
 /* amateur entry (13_amateur_league amGenEntry): stored random height/weight + position build, then the graduation-year tools rS (before the
    planned growth tot is taken off) are pulled toward that body with amOvr kept, and e.r is rebuilt the same way as before (rS - tot) */
 function bodyFitAm(e,rS,tot){ if(e.P||!rS||rS.spd==null||!bodyOn())return; e.wt=Math.round(clamp(e.wt+(BODY_POS[e.pos]||0)*6,55,112));
