@@ -106,19 +106,16 @@ function pactCard(m){ const P=G.pact&&G.pact.y===G.year&&G.pact.on&&G.pact.mid==
     <p class="small expl">${mplOn('youth')?'영입 때 유망주 기회 보장을 약속받아 합의가 잘 됩니다. ':''}1군 기회를 줄 유망주를 2명까지 정해 감독과 합의합니다. 감독은 실력 차이와 성향을 보고 전부 또는 일부만 받아들이고, 매달 근거와 함께 보고합니다. ${hiI('결과만으로 감독을 자동 평가하지 않습니다.')}</p>
     ${cur}${P?`<div class="eyebrow" style="margin-top:8px">대상 다시 정하기</div>`:''}${pick}${UI.pactMsg?`<div class="note">${esc(UI.pactMsg).replace(/\n/g,'<br>')}</div>`:''}</section>`; }
 /* 단장 지시(기용): 감독과 합의해 특정 선수를 더 쓴다. 수용도에 따라 실제 기용 가산이 붙는다(개선 기획 P0-1 확장) */
-function cmdCard(m){ if(!m||m.interim||G.unemp)return ''; const S=cmdActive(), cands=cmdCand(); const sel=UI.cmdSel;
+function cmdCard(m){ if(!m||m.interim||G.unemp)return ''; const S=cmdActive();
   const lvTxt=x=>x.lv==='full'?'<span class="pill good">수용</span>':x.lv==='part'?'<span class="pill warn">부분 수용</span>':'<span class="pill bad">거절</span>';
   const cur=S.length?`<ul class="rec-w">${S.map(x=>{ const p=G.players[x.id]||{}; const d=cmdDelta(x); const rec=d&&(d.pa||d.outs)?(p.isP?`지시 후 ${ipStr(d.outs)}이닝`:`지시 후 ${d.pa}타석`):'아직 1군 기록 없음';
-    return `<li><b>${esc(p.name||'')}</b> ${lvTxt(x)} ${esc(x.why)} <span class="small muted">${esc(rec)}</span> <button class="lnk small" data-a="cmdDrop" data-v="${x.id}">철회</button></li>`; }).join('')}</ul>`:'';
-  const selP=sel?cands.find(p=>String(p.id)===String(sel)):(cands[0]||null);
-  const d=depth(G.user), st=selP?(pSlot(selP)==='SP'?(d.sp||[])[4]:pSlot(selP)==='RP'?(d.pen||[])[3]:(d.ln||{})[pSlot(selP)]):null;
-  const pick=cands.length?`<div class="row" style="gap:6px;flex-wrap:wrap"><select data-a="cmdPick" aria-label="지시할 선수"><option value="">선수를 고르세요</option>${cands.map(p=>`<option value="${p.id}"${String(sel)===String(p.id)?' selected':''}>${esc(p.name)} · ${esc(posLabel(p))} ${p.age}세${p.isP?'':' · '+esc(String(scoutReport(p).cur??''))}</option>`).join('')}</select><button class="btn small primary" data-a="cmdGo" ${selP?'':'disabled'}>지시하기</button><span class="small muted">최대 3건</span></div>${selP?`<p class="small muted">${esc(selP.name)} · ${esc(posLabel(selP))} ${selP.age}세 · 현재 ${scoutReport(selP).cur??'-'}${st&&st.id!==selP.id?` · 지금 주전 ${esc(st.name)}(${ovr(st)})`:''}</p>`:''}`:'<p class="small muted">지금은 지시할 선수가 없습니다.</p>';
-  return `<section class="card"><div class="row between"><span class="eyebrow">단장 지시 · 기용</span><span class="small muted">친밀도 ${typeof bondTxt==='function'?bondTxt(m):relLabel(m.rel)} · 이번 달 +${Math.round(((m.bondLog||{}).g)||0)}/6</span></div>
-    <p class="small expl">1군 주전이 아닌 선수를 "더 쓰라"고 지시합니다. 감독은 성향·관계·자리 격차를 보고 수용·부분 수용·거절로 답하고, 수용한 만큼만 실제 기용에 반영됩니다. 감독이 바뀌면 지시는 끝납니다.</p>
-    ${cur}${UI.cmdMsg?`<div class="note">${esc(UI.cmdMsg)}</div>`:''}${pick}</section>`; }
+    return `<li><b>${esc(p.name||'')}</b> ${lvTxt(x)} ${esc(x.why)} <span class="small muted">${esc(rec)}</span> <button class="lnk small" data-a="cmdDrop" data-v="${x.id}">철회</button></li>`; }).join('')}</ul>`:'<p class="small muted">아직 감독과 맞춘 기용 약속이 없습니다.</p>';
+  return `<section class="card"><div class="row between"><span class="eyebrow">기용 약속</span><span class="small muted">친밀도 ${typeof bondTxt==='function'?bondTxt(m):relLabel(m.rel)}</span></div>
+    <p class="small expl">기용 요청은 감독과의 대화에서 합니다. 감독은 친밀도·성향·자리 격차를 보고 수용·부분 수용·거절로 답하고, 받아 준 만큼만 실제 기용에 반영됩니다. 요구가 거듭되면 권한 침범이 쌓입니다.</p>
+    ${cur}<div class="row" style="margin-top:6px"><button class="btn small primary" data-a="meetOpen" data-v="mgr">감독과 이야기하기</button><span class="small muted">선수 기용 건의 · 주간 대화</span></div>${UI.cmdMsg?`<div class="note">${esc(UI.cmdMsg)}</div>`:''}</section>`; }
 /* 주간 보고 + 권한 침범: 감독이 스스로 보고하고, 단장은 모르는 것을 캐묻는다(개선 기획 · KBO 사례 반영) */
 function mgrReportCard(m){ if(!m||m.interim||G.unemp)return ''; const R=typeof mgrReport==='function'?mgrReport():null;
-  const wait=typeof mgrReportDays==='function'?mgrReportDays():0, S=typeof interfStage==='function'?interfStage(m):{v:0,n:'정상',d:''};
+  const S=typeof interfStage==='function'?interfStage(m):{v:0,n:'정상',d:''};
   const head=`<div class="row between"><span class="eyebrow">감독 주간 보고</span><span class="small muted">친밀도 ${typeof bondTxt==='function'?bondTxt(m):'-'} · 권한 ${S.n}</span></div>`;
   const gauge=`<div class="small muted" style="margin:4px 0 6px">권한 침범 ${Math.round(S.v)}/100 — ${esc(S.d)}</div><div style="height:6px;background:rgba(255,255,255,.08);border-radius:3px;overflow:hidden"><div style="height:100%;width:${Math.max(2,Math.round(S.v))}%;background:${S.v>=65?'#e0564a':S.v>=40?'#e0a34a':'#4a9ae0'}"></div></div>`;
   if(!R){ return `<section class="card">${head}<p class="small expl">감독이 일주일에 한 번, 지난주 판단과 선수단 상태를 보고합니다. 보고에는 빠지는 것도 있습니다 — 캐물으면 근거가 드러나지만, 자주 캐물으면 보고가 줄어듭니다.</p>${gauge}<div class="row" style="margin-top:8px"><button class="btn small primary" data-a="repGo">이번 주 보고 받기</button></div>${UI.repMsg?`<div class="note">${esc(UI.repMsg)}</div>`:''}</section>`; }
