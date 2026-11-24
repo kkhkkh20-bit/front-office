@@ -1,0 +1,50 @@
+name: 래더 상위 덱·시즌 성적 공개
+on:
+  pull_request:
+    paths:
+      - 'worker/v1/**'
+      - 'src/core/net.mjs'
+      - 'src/ui/uladder/**'
+      - 'src/css/uladder/**'
+      - 'src/modules.json'
+      - 'tools/check-ladder-top-decks-1124.cjs'
+      - 'tools/lib/topdecks-fixture.cjs'
+      - 'tools/test/ladder-*.test.cjs'
+      - 'tools/test/server-*.test.cjs'
+      - 'tools/build*.cjs'
+      - 'tools/package*.json'
+      - '.github/workflows/ladder-top-decks-1124.yml'
+permissions:
+  contents: read
+concurrency:
+  group: ladder-top-decks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  public-decks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --no-audit --no-fund
+        working-directory: tools
+      - name: Require real SQLite and install Chromium
+        working-directory: tools
+        run: |
+          node -e 'require("node:sqlite")'
+          npx playwright install --with-deps chromium
+          node -e 'require("node:fs").appendFileSync(process.env.GITHUB_ENV,"CHROMIUM_EXECUTABLE_PATH="+require("playwright").chromium.executablePath()+"\n")'
+      - name: Actual API visibility, result storage and compatibility
+        run: node --test tools/test/ladder-top-decks-1124.test.cjs tools/test/ladder-ranks-1119.test.cjs tools/test/ladder-records.test.cjs tools/test/ladder-client.test.cjs tools/test/ladder-auto.test.cjs tools/test/ladder-live-1019.test.cjs tools/test/server-harden.test.cjs tools/test/server-v1.test.cjs
+      - run: node tools/build.cjs
+      - name: PC and phone analysis, real records and complete report copying
+        env:
+          TOPDECK_SHOTS: artifacts/ladder-top-decks-1124
+        run: node tools/check-ladder-top-decks-1124.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ladder-top-decks-1124
+          path: artifacts/ladder-top-decks-1124
