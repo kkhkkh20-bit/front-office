@@ -130,7 +130,7 @@ function obSupport(S=personalState(),m=1){obInit();const L=G.ob.filter(obMine); 
 /* 해외 프런트 견학: 스토브리그에 1년 한 번, 2주 출장. 실무 교육을 한 단계 올린다(이미 5단계면 명성 +2) */
 /* 견학 공통 효과: 실무 교육 +study, 이미 5단계면 대신 명성 +done */
 const TOUR_FX={study:1,done:2};
-const TOUR={mlb:{l:'MLB 프런트 견학',cost:50,rep:1},npb:{l:'NPB 프런트 견학',cost:30,rep:0}};
+const TOUR={mlb:{l:'미국 프로야구 프런트 견학',cost:50,rep:1},npb:{l:'일본 프로야구 프런트 견학',cost:30,rep:0}};
 function personalTour(k){const T=TOUR[k];if(!T||G.unemp)return '지금은 갈 수 없습니다.';const S=personalState();if(period()!=='off')return '프런트 견학은 스토브리그(포스트시즌이 끝난 뒤)에만 갈 수 있습니다.';if(S.tourY===G.year)return '올해는 이미 견학을 다녀왔습니다(1년 한 번).';if(S.cash<T.cost)return `개인 잔액이 부족합니다(${money(T.cost)} 필요). 구단 돈은 사용하지 않습니다.`;
  S.cash-=T.cost;S.spent+=T.cost;S.tourY=G.year;S.trips=personalTripSpans(S);S.trip={from:G.day,to:G.day+14,l:T.l};S.trips.push({from:G.day,to:G.day+14});S.tours=(S.tours||0)+1;let gain='';if((S.study||0)<5){S.study=Math.min(5,(S.study||0)+TOUR_FX.study);gain=`실무 교육 ${S.study}/5`;}const rep=plRepAdd(S,T.rep+(gain?0:TOUR_FX.done));
  /* 자리를 비우는 값(11-13): FA 시장이 열린 동안 떠나면 성적을 바라는 구단주가 못마땅해한다 */ let away='';{const t=team(G.user);if(G.fa&&G.fa.open&&!G.fa.closed&&!t.indie){if(t.owner==='win')t.trust=clamp(t.trust-1,0,100);cwRapAdd('own',-1);away=' FA 시장이 열린 때 자리를 비워 구단주실 눈치가 보입니다.';}}

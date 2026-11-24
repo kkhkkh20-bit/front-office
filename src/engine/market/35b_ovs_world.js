@@ -39,7 +39,7 @@ function ovsSeedKr(){ G.abroad=G.abroad||[]; const T=G.teams.map(t=>t.id); const
 function ovsMove(a,lg,yrs,amt,NW,why,stay){ const f=a.lg, fc=a.club; const CL=OVL_C[ovlKey(lg)]; const ci=Math.floor(R()*CL.length);if(stay)return null; /* 복귀 예고로 거절한 이적도 기존 제안 추첨 슬롯은 유지한다. */
   (a.mv=a.mv||[]).push({y:G.year,f,t:lg}); if(a.mv.length>4)a.mv.splice(0,a.mv.length-4); a.lg=lg; a.ci=ci; a.club=ovlNm(lg,ci); delete a.bn; delete a.cur;
   if(!a.foreign&&!a.cand){ const y1=a.y1??a.y+1; a.yrs=G.year-y1+1+yrs; a.amt=amt; }
-  const t=`${a.foreign?'KBO 출신 ':''}${a.name}, ${f} ${String(fc||f).split(' ')[0]}에서 ${lg} ${a.club}로 이적${yrs?` · ${yrs}년 연 ${usdKw(amt)}`:''}${why?`(${why})`:''}`;
+  const t=`${a.foreign?'국내 리그 출신 ':''}${a.name}, ${lgName(f)} ${String(fc||lgName(f)).split(' ')[0]}에서 ${lgName(lg)} ${a.club}로 이적${yrs?` · ${yrs}년 연 ${usdKw(amt)}`:''}${why?`(${why})`:''}`;
   if(NW)NW.push({pr:(lg==='MLB'?6:4)+(a.from===G.user?2:0)+(a.foreign||a.cand?-2:0),t,a}); return t; }
 /* 국내 선수: 계약이 끝난 해(또는 NPB에서 2년 넘게 잘한 해) 다음 행선지. 돌아오기로 한 선수는 home 그대로 */
 function ovsMoveKr(a,p,ok,yrsIn,home,NW,promised=!!(a.bn&&a.bn.y===G.year&&a.bn.v)){ const o=ovr(p), A=ovsAgeT(p.age);
@@ -98,9 +98,9 @@ function ovpYear(){ const O=G.ovp||ovpInit(); if(O.y===G.year)return; O.y=G.year
   for(const e of O.L){ if((e.L||[]).some(l=>l.y===G.year&&l.l===e.l))continue;const extra=(e.L||[]).some(l=>l.y===G.year),run=()=>{const fr=ovpFr(e), lv=e.l; const c=ovpCurrent(e,1);delete e.cur;delete e.obs;(e.L=e.L||[]).push(c&&c.y===G.year&&c.l===lv?c:ovpGen(e,G.year)); e.L=ovsKeepSeasons(e.L,OVP.keep);
     const o=ovr(fr); if(lv==='트리플A'||lv==='MLB')e.m=(e.m||0)+(lv==='MLB'?(fr.isP?ri(10,30):ri(30,90)):o>=56&&R()<.3?ri(5,30):0); /* 트리플A 선수도 짧게 콜업된다(MLB 통산 경기 수) */
     if(e.a>=36?R()<.6:e.a>=34?R()<.25:o<44?R()<.3:R()<.05){ out.push(e);return; }
-    if(lv==='트리플A'&&o>=58.5&&e.a<=31&&R()<.2){ out.push(e); if(e.s)NW.push(`예전 외국인 후보 ${e.n}, MLB 콜업 뒤 빅리그에 자리`);return; } /* 빅리그에 자리 잡으면 후보군을 떠난다 */
+    if(lv==='트리플A'&&o>=58.5&&e.a<=31&&R()<.2){ out.push(e); if(e.s)NW.push(`예전 외국인 후보 ${e.n}, 콜업 뒤 빅리그에 자리`);return; } /* 빅리그에 자리 잡으면 후보군을 떠난다 */
     if(lv==='NPB 2군'&&o>=55&&R()<.3)e.l='NPB 1군'; else if(lv==='NPB 1군'&&o<52&&R()<.5)e.l='NPB 2군'; else if(lv==='트리플A'&&e.a>=32&&o<50&&R()<.3){ e.l='멕시코리그'; delete e.c; } else if(lv==='더블A'&&o>=54&&R()<.4){ e.l='트리플A'; e.c=ovlHashIdx('aaa',e.i,OVL_C.AAA.length); }
-    if(lv==='NPB 1군'&&e.l==='NPB 1군'&&o>=60&&e.a<=31&&R()<.15){ out.push(e); if(e.s)NW.push(`예전 외국인 후보 ${e.n}, NPB 활약 뒤 MLB 계약`); }};if(extra){withRng(rngHash('ovpExtraYear',e.i,G.year,e.l),run);if(out.includes(e))auxOut.push(e);}else run();}
+    if(lv==='NPB 1군'&&e.l==='NPB 1군'&&o>=60&&e.a<=31&&R()<.15){ out.push(e); if(e.s)NW.push(`예전 외국인 후보 ${e.n}, 일본 프로야구 활약 뒤 미국 프로야구 계약`); }};if(extra){withRng(rngHash('ovpExtraYear',e.i,G.year,e.l),run);if(out.includes(e))auxOut.push(e);}else run();}
   O.L=O.L.filter(e=>!out.includes(e));let g=0;/* 새 추가 재임의 이탈 자리는 기존 보충 난수 슬롯에 포함하지 않는다. */while(O.L.length+auxOut.length<OVP.n&&g++<OVP.n){const e=ovpFresh();if(e)O.L.push(e);}for(const left of auxOut){if(O.L.length>=OVP.n)break;const target=Math.min(OVP.n,O.L.length+1);withRng(rngHash('ovpExtraFill',left.i,G.year),()=>{let n=0;while(O.L.length<target&&n++<OVP.n){const e=ovpFresh();if(e)O.L.push(e);}});}
   for(const t of NW.slice(0,2))wire('해외',t,{}); return out.length; }
 const ovpFr=e=>({id:e.i,isP:!!e.P,age:e.a,r:e.r,role:e.ro,velo:e.v,th:e.th,bt:e.bt,pos:e.ps,addP:e.ap});

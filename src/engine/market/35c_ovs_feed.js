@@ -17,7 +17,7 @@ function ovfPlan(a,L){ if(_ovfG!==G){_ovfC.clear();_ovfG=G;} let p=null; try{p=a
   else if(ovfH('oil',id,y)<.18){ const s=3+Math.floor(ovfH('ois',id,y)*16), n=2+Math.floor(ovfH('oin',id,y)*4); for(let j=s;j<Math.min(nw,s+n);j++)w[j]=0; ev.push({j:s,k:'il',t:`부상자 명단에 올라 ${n}주쯤 쉽니다`}); if(s+n<nw)ev.push({j:s+n,k:'ret',t:'부상을 털고 복귀'}); }
   const m=Array(nw).fill(1), x=L.x?Array(nw).fill(0):null;
   if(L.x){ const h=ovfH('osw',id,y); let sw, upF; /* upF: 앞쪽이 다른 수준(x) */
-    if(L.lvl==='MLB'){ sw=2+Math.floor(h*10); upF=true; ev.push({j:sw,k:'up',t:`${ovsLvlL(L.x.lvl)}에서 MLB 콜업`}); }
+    if(L.lvl==='MLB'){ sw=2+Math.floor(h*10); upF=true; ev.push({j:sw,k:'up',t:`${ovsLvlL(L.x.lvl)}에서 빅리그 콜업`}); }
     else if(ovfH('oup',id,y)<.5){ sw=2+Math.floor(h*6); upF=true; ev.push({j:sw,k:'dn',t:`${ovsLvlL(L.x.lvl)}에서 ${ovsLvlL(L.lvl)}로 강등`}); }
     else { sw=nw-3-Math.floor(h*4); upF=false; ev.push({j:sw,k:'up',t:`${ovsLvlL(L.lvl)}에서 ${ovsLvlL(L.x.lvl)} 콜업(시즌 막판)`}); }
     for(let j=0;j<nw;j++){ const front=j<sw; m[j]=front===upF?0:1; x[j]=1-m[j]; } }
@@ -45,7 +45,7 @@ const ovfClub=(a,q)=>{ const c=ovsClubNm(q)||a.club||a.lg; return String(c).spli
 /* 매주(aiWeekly): 지난번부터 이번 주까지 해외파의 눈에 띄는 일. 주 4건까지, 중요한 것부터(우리 구단 출신 우선) */
 function ovsFeedWeek(){ const d1=G.day, d0=G.ovfD!=null&&G.ovfD<d1&&d1-G.ovfD<=21?G.ovfD:d1-7; G.ovfD=d1; const t0=ovfWeek(d0), t1=ovfWeek(d1); if(t1<=t0)return;
   const out=[], y=G.year, asD=KD(7,6);
-  for(const a of G.abroad||[]){ const fo=ovsFoF(a); if(!(ovsKr(a)||fo)||!a.cur||a.cur.y!==y)continue; const L=a.cur, P=ovfPlan(a,L), A=ovfCum(a,L,t0), B=ovfCum(a,L,t1), nm=fo?(a.cand?'관찰했던 후보 ':'KBO 출신 ')+a.name:a.name;
+  for(const a of G.abroad||[]){ const fo=ovsFoF(a); if(!(ovsKr(a)||fo)||!a.cur||a.cur.y!==y)continue; const L=a.cur, P=ovfPlan(a,L), A=ovfCum(a,L,t0), B=ovfCum(a,L,t1), nm=fo?(a.cand?'관찰했던 후보 ':'국내 리그 출신 ')+a.name:a.name;
     if(fo){ const adj=ovfFoAdj(a); for(const e of P.ev)if(e.k==='up'&&e.j>t0&&e.j<=t1)out.push({a,pr:7+adj,t:`${nm}(${ovfClub(a,B)}) ${e.t}`}); /* 외국인은 콜업·홈런 고지·무실점·탈삼진 고지만 */
       if(!a.isP){ const H=ovsParts(B).reduce((s,q)=>s+(q.hr||0),0), H0=ovsParts(A).reduce((s,q)=>s+(q.hr||0),0), ms=[10,20,30,40].find(m=>H>=m&&H0<m); if(ms)out.push({a,pr:4+adj+(ovsBig(B.lvl)?1:0),t:`${nm}(${ovfClub(a,B)}), 시즌 ${ms}호 홈런`}); }
       else { const K=ovsParts(B).reduce((s,q)=>s+(q.so||0),0), K0=ovsParts(A).reduce((s,q)=>s+(q.so||0),0), ms=[100,150,200].find(m=>K>=m&&K0<m), o=ovsParts(B).reduce((s,q)=>s+(q.outs||0),0)-ovsParts(A).reduce((s,q)=>s+(q.outs||0),0), er=ovsParts(B).reduce((s,q)=>s+(q.er||0),0)-ovsParts(A).reduce((s,q)=>s+(q.er||0),0);

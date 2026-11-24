@@ -49,7 +49,7 @@ function trnIBox(p){ const cur=trnI(p), gm=trnIByGm(p), a=trnIAuto(p); const lv=
   <details class="trn-adv"${gm||(UI.trnMsg&&UI.trnMsg.id===p.id)?' open':''}><summary class="small">코치에게 강도 건의(예외)</summary>
   <div class="seg trn-seg">${TRNI.map((t,i)=>`<button data-a="trnISet" data-v="${p.id}:${i}" class="${gm&&cur===i?'on':''}">${t.l}</button>`).join('')}</div>${gm?`<div class="talk"><button class="btn small" data-a="trnISet" data-v="${p.id}:coach">코치진 판단으로 돌리기</button></div>`:''}
   ${TRNI.map((t,i)=>`<div class="small muted">${t.l} · 성장 ×${t.g.toFixed(2)} · 부상 위험 ${lv(i)}${i===0?' · 피로·재활 회복 빠름':i>=2?' · 피로 회복 느림':''}</div>`).join('')}
-  <div class="small muted">강할수록 주중 집중 훈련과 겨울 성장이 커지지만 경기·2군 부상이 늘고 피로가 덜 풀립니다. 시즌 중 고강도 개인 훈련은 KBO에서 드문 편이라 코치진은 보통 몸이 받쳐 주는 선수만 올립니다.</div></details></div>`; }
+  <div class="small muted">강할수록 주중 집중 훈련과 겨울 성장이 커지지만 경기·2군 부상이 늘고 피로가 덜 풀립니다. 시즌 중 고강도 개인 훈련은 국내 리그에서 드문 편이라 코치진은 보통 몸이 받쳐 주는 선수만 올립니다.</div></details></div>`; }
 /* 성장 환경: 일반 훈련 속도를 정하는 것들 */
 function trnEnvBox(p){ const f=tbFactors(p,isRegular(p)?new Set([p.id]):null); const g=potGapEst(p); const lv=(v,a,b)=>v>=a?'좋음':v>=b?'보통':'아쉬움';
   const m=G.mgr[G.user]; const tg=p.tg&&p.tg.y===G.year?p.tg.s:0;

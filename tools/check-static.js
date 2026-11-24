@@ -64,6 +64,22 @@ parsed.forEach((P,gi)=>{ const lexPos={}, fnBody={}; for(const d of decls)if(d.g
     walk.recursive(n,null,{ Function(){}, CallExpression(node,st,c){ if(node.callee.type==='Identifier')calls.add(node.callee.name); c(node.callee,st); for(const a of node.arguments)c(a,st); } });
     const hit=new Set(); for(const f of calls)for(const id of reach(f)){ const p=lexPos[id]; if(p!=null&&p>n.start)hit.add(id); }
     if(hit.size)errors.push(`[초기화 전 사용 가능성] ${P.fileOf(n.start)}의 맨 위 코드가 부르는 함수(${[...calls].filter(f=>fnBody[f]).join(', ')})가 뒤 파일의 상수 ${[...hit].slice(0,6).join(', ')}${hit.size>6?' 외':''}를 씁니다. 부팅은 99_boot.js에서 하세요`); } });
+/* 3) Real league trademarks in display text (owner 11-24: fictional league, no license). Every string literal and template
+   text in the engine/UI bundles is scanned; KBO/MLB/NPB/CPBL/ABL/메이저리그/멕시칸리그 may appear only as
+   - an internal key (exact key literal, or a literal compared with ===/!==/switch/includes/test): renderers show lgName/lgTxt,
+   - the title-screen disclaimer (LG_DISCLAIMER), or the mapping table itself (01b_league_lv.js LG_* declarations),
+   - data: URIs (images). Comments are not scanned. Fix: write the fictional name, or show a key through lgName(key). */
+{ const TM=/(?<![A-Za-z0-9+/])(KBO|MLB|NPB|CPBL|ABL)(?![A-Za-z0-9+/])|메이저리그|메이저리거|멕시칸 ?리그/;
+  const KEYS=new Set(['MLB','NPB','CPBL','ABL','KBO','NPB 1군','NPB 2군','KBO 퇴단','KBO 재퇴단','MLB 콜업','NPB 계약']);
+  const DISC='가상의 리그를 다룬 게임으로, KBO 및 실제 구단·선수와 관련이 없습니다.';
+  const MAP_DECL=new Set(['LG_NM','LG_DISCLAIMER','LG_TM','LG_RX','_lgW','_lgPt']);
+  parsed.forEach(P=>{ walk.fullAncestor(P.ast,(n,st,anc)=>{ let v=null; if(n.type==='Literal'&&typeof n.value==='string')v=n.value; else if(n.type==='TemplateElement')v=n.value.cooked; if(v==null||v.startsWith('data:'))return;
+    const t=v.split(DISC).join(''); if(!TM.test(t))return; if(KEYS.has(v))return;
+    const par=anc[anc.length-2]||{};
+    if(par.type==='Property'&&par.key===n)return; if(par.type==='BinaryExpression'&&/^[=!]==?$/.test(par.operator))return; if(par.type==='SwitchCase')return;
+    if(par.type==='CallExpression'&&par.callee.property&&/^(includes|indexOf|startsWith|endsWith|test|has)$/.test(par.callee.property.name))return;
+    if(anc.some(a=>a.type==='VariableDeclarator'&&a.id.type==='Identifier'&&MAP_DECL.has(a.id.name)))return;
+    errors.push(`[실제 리그 명칭] ${P.fileOf(n.start)}: "${t.match(TM)[0]}" in ${JSON.stringify(v.slice(0,80))} — 가상 명칭을 쓰거나 키는 lgName(key)로 보여 주세요`); }); }); }
 /* 결과 */
 const nDecl=decls.length;
 if(warns.length)console.log(warns.join('\n'));

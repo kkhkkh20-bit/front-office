@@ -11,7 +11,7 @@ function fKfit(p){ if(!p||!p.foreign)return 0; if(p.kfit==null)p.kfit=Math.round
 function fBoost(p){ if(!p||!p.foreign||p.team==null)return 0; let k=fKfit(p); const ad=p.adapt??50; if(k<0)k*=1-clamp((ad-50)/70,0,.5); if(p.fslk&&p.fslk.until>G.day)k+=p.fslk.b; return k*4; } /* boostOf 값은 능력치에 .35~.55만 실려서(기세용 단위) 4배로 넣는다: 적합도 -3이면 평균자책점 약 +0.9, -6이면 +1.8 안팎 */
 /* 영입 전 전망(시장 후보): 우리 해외 스카우트·분석원 수준이 좋을수록 정확하다. 끝내 확신할 수는 없다 */
 function fFitHint(p,sd){ if(!p||!p.foreign)return ''; const k=fKfit(p); const e=k+hn('kf'+G.year,p.id)*Math.max(1.4,(sd??7)*.45);
-  return e>=1.5?'한국 무대 궁합: 구종·스타일이 KBO 타자(투수)에 잘 통할 것으로 봅니다. 확신은 어렵습니다.':e<=-2?'한국 무대 궁합: 우려가 있습니다. 능력치만큼 성적이 안 나올 수 있습니다.':'한국 무대 궁합: 뚜렷한 신호가 없습니다. 뛰어 봐야 압니다.'; }
+  return e>=1.5?'한국 무대 궁합: 구종·스타일이 국내 리그 타자(투수)에 잘 통할 것으로 봅니다. 확신은 어렵습니다.':e<=-2?'한국 무대 궁합: 우려가 있습니다. 능력치만큼 성적이 안 나올 수 있습니다.':'한국 무대 궁합: 뚜렷한 신호가 없습니다. 뛰어 봐야 압니다.'; }
 /* 매달 1일: 적응 변화와 적합도 학습 */
 function fAdaptMonthly(){ const per=period(); if(per!=='season'&&per!=='pre')return;
   for(const p of Object.values(G.players)){ if(!p.foreign||p.team==null||p.adapt==null)continue; fPers(p);
