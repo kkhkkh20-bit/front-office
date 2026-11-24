@@ -21,6 +21,7 @@ on:
       - 'tools/check-six-starter-1124.cjs'
       - 'tools/check-cafe-404-406-1124.cjs'
       - 'tools/check-cafe-407-410-1124.cjs'
+      - 'tools/check-counsel-morale-1124.cjs'
       - 'tools/check-camp-squads-1124.cjs'
       - 'tools/check-camp-squads-ui-1124.cjs'
       - 'tools/check-fa-final-1124.cjs'
@@ -52,6 +53,7 @@ jobs:
           - check-six-starter-1124.cjs
           - check-cafe-404-406-1124.cjs
           - check-cafe-407-410-1124.cjs
+          - check-counsel-morale-1124.cjs
           - check-camp-squads-ui-1124.cjs
           - check-fa-final-1124.cjs
     steps:

@@ -24185,6 +24185,8 @@ function mgrOnForeign(p,short){ const m=G.mgr[G.user]; if(!m||!p)return '...'; m
   return short?`${fit?'원하던 유형, ':''}${lv}`:`${src}${head}${sty}${opin}${age}\n\n${mvForeignView(m,p,fit)}`; }
 /* 면담 제한: 고민 묻기(상태 확인)는 언제든, 칭찬·분발 촉구는 함께 한 주에 한 번, 출전 건의·계약 이야기는 각자 한 주에 한 번 */
 const TALK_MOR_CAP=85;
+/* Routine conversations may restore mood, but cannot manufacture perfect morale. */
+const talkMoraleLimit=(p,d)=>d>0?Math.max(0,Math.min(d,TALK_MOR_CAP-(p.mor??60))):d;
 const TALK_GRP={praise:'pp',push:'pp',promise:'promise',futreq:'futreq',contract:'contract',ask:null};
 const TALK_GRPL={pp:'칭찬·분발 촉구',promise:'출전 기회 건의',futreq:'2군 주전 기용 요청',contract:'계약 이야기'};
 function talkUsed(p,kind){ const g=TALK_GRP[kind]; return !!(g&&p&&p.tk&&p.tk[g]===Math.floor(G.day/7)); }
@@ -24241,9 +24243,9 @@ function talkOutcome(p,kind,o){ o=o||{}; initPers(p); const askAgain=!!o.askAgai
     if(ev){ line=eventLine(p,ev)+(plain?'':` 그리고 ${why}`); if(ev.k==='bad'&&p.pers.temp>=15&&d)d=1; } else line=why;
  }
   if(d<0&&p.pers.temp>=15)d*=1.4;
-  /* 면담만으로 기분 100 만들기 막기(카페 11-11 고양스톰 20년차): 칭찬·고민 묻기의 기분 상승은 최근 4주 안에 기분이 오른 면담 횟수만큼 줄고(1·0.6·0.35·0.2배), 85를 넘기지 못한다.
+  /* 면담만으로 기분 100 만들기 막기(카페 11-11 고양스톰 20년차): 칭찬·고민·계약·분발·2군 기용 상담의 기분 상승은 최근 4주 안에 기분이 오른 면담 횟수만큼 줄고(1·0.6·0.35·0.2배), 85를 넘기지 못한다.
      출전 기회 건의는 감독 요청·약속 이행이 따르는 일이라 그대로 둔다 */
-  if(d>0&&(kind==='praise'||kind==='ask')){ p.tkH=(p.tkH||[]).filter(x=>G.day-x<28); const n=p.tkH.length; const f=[1,.6,.35,.2][Math.min(n,3)]; const cap=TALK_MOR_CAP;
+  if(d>0&&kind!=='promise'){ p.tkH=(p.tkH||[]).filter(x=>G.day-x<28); const n=p.tkH.length; const f=[1,.6,.35,.2][Math.min(n,3)]; const cap=TALK_MOR_CAP;
     let d2=Math.round(d*f*10)/10; if(p.mor>=cap)d2=0; else d2=Math.min(d2,cap-p.mor); if(d2>0)p.tkH.push(G.day);
     /* 줄어든 효과는 숫자 안내 대신 선수의 말투로 드러난다(사용자 11-13) */
     if(d2<d){ if(kind==='praise'){ line=p.mor>=cap?'말씀은 감사합니다. 지금도 충분히 좋습니다.':n>=2?'자꾸 그러시면 민망합니다. 경기로 보여 드리겠습니다.':n?line+' 지난번에도 같은 말씀을 해 주셨습니다.':line; rep=p.mor>=cap?'cap':n>=2?'rep2':n?'rep1':''; } } d=d2; }
@@ -36466,8 +36468,8 @@ function fxSoftText(t){ return String(t||'').split(' · ').map(s=>{ let m;
   return s; }).filter(Boolean).join(' · '); }
 function mgrScnFx(m,fx,X){if(!m||G.unemp||G.mgr?.[G.user]?.id!==m.id)return ['현재 구단의 감독과 나눈 대화가 아니라 아무것도 변경하지 않습니다.'];if(Object.prototype.hasOwnProperty.call(fx,'req')){const why=mgrReqBlock(fx.req);if(why)return [why+' 추가 보강 약속은 만들지 않습니다.'];}const out=[]; const P=w=>X[w]&&X[w].team===G.user?X[w]:null;
   if(fx.rel){ const rv=typeof mcfRelGain==='function'?mcfRelGain(m,fx.rel):fx.rel; m.rel=clamp(m.rel+rv,0,100); if(rv)out.push(fxSoft('rel',rv)); } /* 면담 체감(11-12) */
-  if(fx.mor){ for(const p of playersOf(G.user))p.mor=clamp((p.mor??60)+fx.mor,0,100); out.push(fxSoft('team',fx.mor)); }
-  if(fx.pm){ const p=P(fx.pm[0]); if(p){ p.mor=clamp((p.mor??60)+fx.pm[1],0,100); out.push(fxSoft('pm',fx.pm[1],p.name)); } }
+  if(fx.mor){ const ds=playersOf(G.user).map(p=>{const d=fx.cash>0?fx.mor:talkMoraleLimit(p,fx.mor);p.mor=clamp((p.mor??60)+d,0,100);return d;});const d=ds.length?sum(ds)/ds.length:0;if(d)out.push(fxSoft('team',Math.round(d*10)/10));else if(ds.length&&fx.mor>0)out.push('선수단은 이미 충분히 안정돼 있어 대화만으로 기분이 더 오르지는 않습니다.'); }
+  if(fx.pm){ const p=P(fx.pm[0]); if(p){ const d=fx.cash>0?fx.pm[1]:talkMoraleLimit(p,fx.pm[1]);p.mor=clamp((p.mor??60)+d,0,100);if(d)out.push(fxSoft('pm',d,p.name));else if(fx.pm[1]>0)out.push(`${p.name}: 대화만으로 기분이 더 오르지는 않습니다.`); } }
   if(fx.pref&&MPREF[fx.pref[0]]){ const [k,d]=fx.pref; mgrAttr(m); m[k]=clamp((m[k]??50)+d,20,90); out.push(`감독 기용 성향: ${MPREF[k]} ${d>0?'늘림':'줄임'}`); }
   if(fx.rest){ const p=P(fx.rest); if(p){ const f0=p.fat||0; p.fat=Math.max(0,f0-20); out.push(`${p.name} 휴식`); } }
   if(fx.hint){ const p=P(fx.hint); if(p){ mgrAttr(m); const err=hn('mgrhint'+m.id,p.id)*Math.max(0,90-(m.eye||50))/8; const v=Math.round(clamp((p.pot||ovr(p))+err,20,99)/5)*5; out.push(`감독 귀띔: ${p.name}(${p.age}세) 잠재력 추정 ${dvG(v)}점 안팎으로 봅니다(지금 능력 ${dv(ovr(p))}점, 감독 눈 기준).`); } }
@@ -49625,7 +49627,7 @@ function topTitleSync(){ if(typeof document==='undefined'||wide())return; const 
   b.innerHTML=l?esc(l):b.dataset.loc; }
 /* ===== 기분 이유 목록·팀 분위기 화면(엔진: 30_chemistry) =====
  한 줄에 한 가지, 오른쪽에 방향과 크기만 말로. 숫자는 보이지 않는다. 설명은 ⓘ 안에 */
-const MOR_TIP='출전·팀 성적·분위기·주장·수석코치는 매주 기분에 영향을 줍니다. 면담·약속·연봉·부상은 즉시 영향을 줍니다. 최근 5주간 실제 변화만 표시합니다. 불만은 별개로 쌓이며, 커지면 언론 플레이나 트레이드 요구로 이어집니다.';
+const MOR_TIP='출전·팀 성적·분위기·주장·수석코치는 매주 기분에 영향을 줍니다. 면담·약속·연봉·부상은 즉시 영향을 줍니다. 무료 일상 상담은 반복할수록 효과가 줄고, 기분85를 넘겨 올리지 못합니다. 최근 5주간 실제 변화만 표시합니다. 불만은 별개로 쌓이며, 커지면 언론 플레이나 트레이드 요구로 이어집니다.';
 const MOR_TIP_SC='맡은 프로 스카우트가 그 구단 주변에서 들은 이야기입니다. 출전 상황·팀 성적·팀 분위기·밖으로 알려진 일만 들립니다.';
 function morMark(x,scout){ if(x.wait)return ['','대기']; if(x.grv)return ['warn','불만']; const c=x.v>0?'good':'bad'; return [c,scout?(x.v>0?'좋게':'나쁘게'):`${x.big?'크게':'조금'} ${x.v>0?'좋게':'나쁘게'}`]; }
 function morRows(L,scout){ return `<ul class="mrl">${L.map(x=>{ const [c,m]=morMark(x,scout); return `<li><span>${esc(x.t)}</span><em class="${c}">${m}</em></li>`; }).join('')}</ul>`; }
