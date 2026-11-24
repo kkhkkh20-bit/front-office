@@ -69,7 +69,7 @@ function ovPlayerSheet(id){
   const report=`<section class="ov-card-section"><h3>계약·관찰</h3><div class="ov-card-report">${d.v?wpsEstH(d.v):''}<span>${esc(contract)}</span></div><p class="small muted">${e.ret||e.out?'이전 소속의 보관 기록입니다. ':''}${S.known?'능력과 종합 평가는 스카우트 추정 범위입니다.':'이름·소속·시즌 기록은 공개 정보입니다. 능력 평가는 관찰 자료가 더 필요합니다.'}</p>${t.k==='wps'?`<div class="ov-card-flags">${wpsFlagH(e)}</div>${wpsDeepH(e,d.v)}`:''}</section>`;
   const records=`<section class="ov-card-section"><h3>시즌 기록</h3>${wpsHistT({P:isP,lg:d.lg},lines)}</section>`;
   const back=OVL_C[d.lg]&&Number.isInteger(d.c)?`<button class="btn" data-a="ovlClub" data-v="${d.lg}:${d.c}">구단 선수단</button>`:'',actions=t.k==='wps'&&!e.ret&&!e.out?ovqRowActs(e.i):t.k!=='wps'?ovqRowActs(e.i):'';
-  return ovCardShell(e.n,'해외 선수',hero+ovAbilityCard(d,S)+report+records+`<div class="ov-card-actions">${back}${ovReturnActions(d)}${actions}${t.k==='wps'&&!e.ret&&!e.out?`<p class="small muted keep">${!ovqRosterWhy(e)?`요구 총액 약 ${usdT(ovqRosterQuote(e))} · ${e.fa||e.ct.y<=0?'FA':'원 구단 무상 방출 동의'} · 이적료 없음. `:''}FA와 무상 방출에 동의한 트리플A 마이너 계약 선수를 직접 문의할 수 있습니다. 보장 계약의 유료 바이아웃은 지원하지 않습니다.</p>`:''}</div>`,'ov-player-card');
+  return ovCardShell(e.n,'해외 선수',hero+ovAbilityCard(d,S)+report+records+`<div class="ov-card-actions">${back}${ovReturnActions(d)}${actions}${t.k==='wps'&&!e.ret&&!e.out?`<p class="small muted keep">${!ovqRosterWhy(e)?`요구 총액 약 ${usdT(ovqRosterQuote(e))} · ${e.fa||e.ct.y<=0?'FA':`원 구단 무상 방출 동의 · ${dmd(e.kop.end)}까지`} · 이적료 없음. `:''}FA와 원 구단의 해외 이적 검토 기간이 열린 트리플A 마이너 계약 선수를 직접 문의할 수 있습니다. 관찰 중인 선수의 기회가 열리면 소식으로 알려 드립니다. 보장 계약의 유료 바이아웃은 지원하지 않습니다.</p>`:''}</div>`,'ov-player-card');
 }
 function ovClubPlayers(lg,c,y){
   const rows=new Map(),current=y===G.year,match=h=>h&&h.y===y&&h.lvl!=='NPB 2군'&&ovlKey(h.lvl)===lg&&h.c===c;
@@ -84,9 +84,9 @@ function ovClubPlayers(lg,c,y){
   return [...rows.values()].sort((a,b)=>Number(a.isP)-Number(b.isP)||a.name.localeCompare(b.name,'ko'));
 }
 /* Preserve missing public fields as missing; the player-card normalizer pads them with zero. */
-function ovClubPublicLines(e){const out=(e.L||[]).map(l=>({...l,lvl:l.lvl??l.l})),f=ovlFrac(G.year);if(e.cu&&e.cu.y===G.year&&f>0){const h=ovsPart(e.cu,f);out.push({...h,y:e.cu.y,lvl:h.lvl??h.l});}return out;}
+function ovClubPublicLines(e){const out=(e.L||[]).map(l=>({...l,lvl:l.lvl??l.l})),f=ovlFrac(G.year);if(e.cu&&e.cu.y===G.year&&f>0){const h=ovrObserved(e,f);out.push({...h,y:e.cu.y,lvl:h.lvl??h.l});}return out;}
 function ovReturnActions(d){if(d.t.k==='wps'&&d.e.toKbo!=null&&G.players[d.e.i])return `<button class="btn" data-a="player" data-v="${d.e.i}">KBO 선수 정보</button>`;if(d.t.k!=='abr')return '';const a=d.t.a,p=G.players[a.id];let buttons=typeof pgRecBtn==='function'?pgRecBtn(a.id,p?'국내 선수 정보':'국내 시절 기록'):'';if(!a.back||a.foreign||a.cand||!p||p.team!=null)return buttons;if(p.retAsk&&p.retFrom===G.user){const e=(G.evs||[]).find(e=>e.k==='ovsback'&&!e.done&&e.data?.pid===p.id);if(e?.mid!=null)buttons+=`<button class="btn" data-a="openMail" data-v="${e.mid}">복귀 협상</button>`;}else if(!p.retAsk&&p.freeSince!=null)buttons+='<button class="btn" data-a="go" data-v="transfer:free">영입 협상</button>';return buttons;}
-/* Public roster views deliberately have no lineup, fitness, morale or potential model. */
+/* Public coach roles never reveal hidden fitness, morale or potential. */
 function ovClubRosterPerson(p,y){
   const d=ovPlayerData(p.id),e=d?.e||{i:p.id,n:p.name},S=y===G.year&&d?ovScoutData(d):null;
   return {...p,d,e,S,displayAge:y===G.year?(p.age??e.a):null};
@@ -118,6 +118,11 @@ function ovClubRosterComposition(players,kind){
   const depth=positions.concat(groups['?'].length?['?']:[]).map(k=>`<section class="ov-public-depth-group"><h4>${label(k)} <span>${groups[k].length}명</span></h4>${groups[k].map(p=>`<div class="ov-public-depth-row">${ovClubRosterName(p,true)}<span>${p.isP?ovClubRosterStat(p,'ip')+'이닝':ovClubRosterStat(p,'pa')+'타석'}</span></div>`).join('')||'<p class="muted">—</p>'}</section>`).join('');
   return `<p class="small muted ov-public-composition-note">공개 포지션으로 추린 구성입니다. 이름순이며 실제 선발 명단·타순·깊이 순서는 확인되지 않았습니다.</p><div class="ov-public-composition">${field}<div class="ov-public-depth" role="region" tabindex="0" aria-label="포지션별 선수 명단">${depth}</div></div>`;
 }
+function ovClubRosterLineup(players,kind,lg,c,y){
+  if(y!==G.year)return emptyState('실제 선발 명단은 현재 시즌만 확인할 수 있습니다. 지난 시즌은 구단 기록과 포지션 구성을 확인하세요.');
+  const L=ovrClubLineup(lg,c),people=new Map(players.map(p=>[String(p.id),p])),group=(title,rows)=>`<section class="ov-public-depth-group"><h4>${title}</h4>${rows.map(r=>{const p=people.get(String(r.id));return p?`<div class="ov-public-depth-row"><b>${r.order?r.order+'번':esc(r.role)}</b>${ovClubRosterName(p,true)}<span>${esc(r.pos?POSK[r.pos]||r.pos:p.pos)}</span></div>`:'';}).join('')||'<p class="muted">명단 없음</p>'}</section>`;
+  return `<p class="small muted">구단이 매주 정하는 기본 선발 타순·투수 보직입니다. 능력은 관찰한 범위만 표시하며, 승격·강등·트레이드도 같은 선수 번호로 이어집니다.</p><div class="ov-public-depth" data-overseas-lineup="${lg}:${c}">${kind!=='P'?group('선발 타순',L.batting):''}${kind!=='B'?group('선발 로테이션',L.rotation)+group('불펜 보직',L.bullpen):''}</div>`;
+}
 function ovClubSheet(value){
   const [lg,rawC,rawY]=String(value).split(':'),c=Number(rawC),years=OVL_C[lg]&&G.ovl?.[lg]?ovlYears(lg):[];
   if(!OVL_C[lg]||!Number.isInteger(c)||c<0||c>=OVL_C[lg].length)return ovCardShell('해외 구단','구단 정보',emptyState('구단을 찾을 수 없습니다.'));
@@ -128,8 +133,8 @@ function ovClubSheet(value){
   const select=(label,action,opts,current)=>`<label><span>${label}</span><select data-list-action="${action}" aria-label="${label}">${opts.map(([v,l])=>`<option value="${esc(String(v))}"${String(v)===String(current)?' selected':''}>${esc(String(l))}</option>`).join('')}</select></label>`;
   const seg=`<div class="seg ov-public-kind" role="group" aria-label="타자·투수">${[['B','타자'],['P','투수'],['all','전체']].map(([k,l])=>`<button type="button" data-a="ovClubKind" data-v="${k}" class="${f.kind===k?'on':''}" aria-pressed="${f.kind===k}">${l} <span>${players.filter(p=>k==='all'||p.isP===(k==='P')).length}</span></button>`).join('')}</div>`;
   const opts=(f.kind==='P'?['SP','RP']:f.kind==='B'?['C','1B','2B','3B','SS','LF','CF','RF','DH']:['C','1B','2B','3B','SS','LF','CF','RF','DH','SP','RP']).map(p=>[p,POSK[p]||(p==='SP'?'선발':'불펜')]);
-  const filters=`<div class="ov-roster-filters ov-public-filters">${seg}<div class="ov-public-selects">${select('포지션','ovClubPos',[['all','전체 포지션'],...opts],f.pos)}${select('시즌','ovClubYear',[...new Set([G.year,...years,y])].sort((a,b)=>b-a).map(y=>[y,y+'년']),y)}${select('열 구성','ovClubView',[['record','공개 시즌 기록'],['tools','스카우트 추정'],['bio','선수 정보']],f.view)}${select('보기','ovClubLayout',[['list','선수 명단'],['composition','포지션 구성']],f.layout)}</div></div>`;
-  const list=f.layout==='composition'?ovClubRosterComposition(shown,f.kind):ovClubRosterList(shown,f.kind,f.view,y),note=`<p class="small muted ov-public-note">${y===G.year?'현재 소속 기준 · 기록은 선택한 시즌·구단 몫입니다.':'해당 시즌·구단의 보관 기록 · 당시 나이·능력 자료는 —로 표시합니다.'} 공개되지 않은 정보는 —입니다.${y===G.year?' 능력은 스카우트 추정 범위입니다.':''}</p>`;
+  const filters=`<div class="ov-roster-filters ov-public-filters">${seg}<div class="ov-public-selects">${select('포지션','ovClubPos',[['all','전체 포지션'],...opts],f.pos)}${select('시즌','ovClubYear',[...new Set([G.year,...years,y])].sort((a,b)=>b-a).map(y=>[y,y+'년']),y)}${select('열 구성','ovClubView',[['record','공개 시즌 기록'],['tools','스카우트 추정'],['bio','선수 정보']],f.view)}${select('보기','ovClubLayout',[['list','선수 명단'],['lineup','기본 선발·보직'],['composition','포지션 구성']],f.layout)}</div></div>`;
+  const list=f.layout==='lineup'?ovClubRosterLineup(players.map(p=>ovClubRosterPerson(p,y)),f.kind,lg,c,y):f.layout==='composition'?ovClubRosterComposition(shown,f.kind):ovClubRosterList(shown,f.kind,f.view,y),note=`<p class="small muted ov-public-note">${y===G.year?'현재 소속 기준 · 기록은 선택한 시즌·구단 몫입니다.':'해당 시즌·구단의 보관 기록 · 당시 나이·능력 자료는 —로 표시합니다.'} 공개되지 않은 정보는 —입니다.${y===G.year?' 능력은 스카우트 추정 범위입니다.':''}</p>`;
   const body=`<div class="ov-public-club-summary">${facts}${affiliates}<p class="small muted">${titles.length?'우승 · '+titles.join(', '):'보관된 우승 기록이 없습니다.'}</p></div><section class="ov-card-section ov-public-roster"><h3>${y} 선수단 <span class="small muted">전체 ${players.length}명 · 표시 ${shown.length}명</span></h3>${filters}${note}${list}</section><div class="ov-card-actions"><button class="btn" data-a="ovlTeam" data-v="${lg}:${c}:${y}">리그 순위 보기</button></div>`;
   return ovCardShell(ovlNm(lg,c),`${OVL_LBL[lg]} · 구단 정보`,body,'ov-club-card');
 }
@@ -140,7 +145,7 @@ Object.assign(A,{
   ovClubKind(v){ovClubRosterFilter('kind',['all','B','P'].includes(v)?v:'B',true);},
   ovClubPos(v){ovClubRosterFilter('pos',['all','C','1B','2B','3B','SS','LF','CF','RF','DH','SP','RP'].includes(v)?v:'all');},
   ovClubView(v){ovClubRosterFilter('view',['record','tools','bio'].includes(v)?v:'record');},
-  ovClubLayout(v){ovClubRosterFilter('layout',v==='composition'?v:'list');},
+  ovClubLayout(v){ovClubRosterFilter('layout',['composition','lineup'].includes(v)?v:'list');},
   ovClubYear(v){const y=Number(v);if(!Number.isInteger(y)||y<1||y>G.year)return;const key=String(UI.person||'').slice(4).split(':').slice(0,2).join(':');UI.person='ovc:'+key+':'+y;if(UI.ovCardTrail)UI.ovCardTrail.current=UI.person;renderSheet();document.querySelector('.ov-club-card [data-list-action="ovClubYear"]')?.focus({preventScroll:true});}
 });
 function ovClubRosterFilter(k,v,resetPos=false){

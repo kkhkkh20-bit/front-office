@@ -82,14 +82,14 @@ function ovrSeasonEnd(){
     const active=[],used=ovrNames(),ids=ovrIds();
     for(const e of S.L){
       // A newly demoted spotlight already closed this year in its original loop.
-      if(e.ovrY===G.year){delete e.ovrY;if(!e.ct||e.ct.y<=0)e.ct=wpsCt(e);delete e.fa;active.push(e);continue;}
+      if(e.ovrY===G.year){delete e.ovrY;ovrRenewContract(e);delete e.fa;active.push(e);continue;}
       delete e.ovrY;
-      const l=e.cu?.y===G.year?e.cu:ovrLine(e,G.year,1);delete e.cu;
-      if(!e.L.some(h=>h.y===G.year))e.L.push(l);if(e.L.length>OVR.keep){ovqKeepMlbProof(e,e.L.slice(-OVR.keep));e.L.splice(0,e.L.length-OVR.keep);}wpsWatchLog(e,l);
+      const l=e.cu?.y===G.year?ovrObserved(e,1):ovrLine(e,G.year,1);delete e.cu;delete e.osf;delete e.osn;
+      if(!e.L.some(h=>ovrLineKey(h)===ovrLineKey(l)))e.L.push(l);ovrKeepLines(e);wpsWatchLog(e,l);
       if(e.ct)e.ct.y--;
       const retire=e.a>=40?1:e.a>=38?.55:e.a>=36?.2:0;
       if(R()<retire){e.ret=G.year;S.A.push(e);changes++;continue;}
-      if(!e.ct||e.ct.y<=0)e.ct=wpsCt(e);
+      ovrRenewContract(e);
       active.push(e);
     }
     S.L=active;
@@ -106,8 +106,96 @@ function ovrNewYear(){
       e.a++;ovqRosterAgeSync(e);const o=wpsOvr(e),age=e.a<=24?1:e.a<=27?.4:e.a<=30?0:e.a<=33?-.7:-1.7,up=e.a<=28?Math.min(Math.max(0,(e.pt||o)-o),rnd(0,1.4)):0,z=N(0,.45);
       for(const k in e.r)e.r[k]=Math.round(clamp(e.r[k]+age+up+z,20,80)*10)/10;
       e.pt=Math.max(e.pt||0,wpsOvr(e));if(e.a>=34)e.t='v';else if(e.a>=26)e.t='r';
-      e.cu=ovrLine(e,G.year,wpsInjRoll(e));
+      delete e.osf;delete e.osn;e.cu=ovrLine(e,G.year,wpsInjRoll(e));ovrRecruitSnapshotSync(e);
     }
   });
   return S.L.length;
 }
+
+/* Foreign opportunity windows are actual club decisions, persisted on the same
+   person. These rates/durations are gameplay choices, not real release rates. */
+function ovrMlbReleased(e){return !!(e?.mlbRelease&&e.mlbRelease.y<=G.year&&e.mlbRelease.ct===JSON.stringify(e.ct));}
+function ovrOpportunityActive(e){const w=e?.kop;return !!(w&&w.start<=G.day&&G.day<=w.end&&w.lg===e.lg&&w.c===e.c&&w.ct===JSON.stringify(e.ct)&&w.consent===1);}
+/* A ready minor leaguer with a clear five-point MLB upgrade is held for that
+   route; otherwise the existing affiliate starter/depth can block promotion.
+   Clubs know their own tools. The public UI exposes the depth, not exact grades. */
+function ovrPromotionBlocked(e){if(e?.lg!=='AAA')return false;const role=ovrRole(e),L=ovrLineupPeople('MLB',e.c).filter(p=>ovrRole(p)===role).sort((a,b)=>wpsOvr(b)-wpsOvr(a)||a.i-b.i);if(!L.length)return false;const cutoff=L[Math.min(L.length-1,role==='SP'?4:role==='RP'?7:0)];return wpsOvr(e)<wpsOvr(cutoff)+5;}
+function ovrOpportunityWeek(){
+  const S=G?.ovr;if(WORLD_BUILD||!S)return 0;const week=G.year+':'+Math.floor(G.day/7);if(S.opWeek===week)return 0;S.opWeek=week;
+  const clubs=new Map();
+  for(const e of [...(G.wps?.L||[]),...ovrAll()]){
+    if(e.lg!=='AAA'||e.a<26||e.fa||!e.ct||e.ct.y<=0||ovqRosterContractWhy(e)||!ovrPromotionBlocked(e)||ovrOpportunityActive(e)||e.kop&&G.day<(e.kop.next??e.kop.end+56))continue;
+    const k=e.c+':'+(e.P?'P':'B');if(!clubs.has(k))clubs.set(k,[]);clubs.get(k).push(e);
+  }
+  let n=0;
+  for(const [k,L]of clubs){
+    const active=[...(G.wps?.L||[]),...ovrAll()].some(e=>e.lg==='AAA'&&e.c===L[0].c&&!!e.P===!!L[0].P&&ovrOpportunityActive(e));if(active)continue;
+    const roll=withRng(rngHash('ovr-opportunity-club',week,k),()=>R());if(roll>=.6)continue;
+    const score=e=>ovqRosterQuote(e)/USD+withRng(rngHash('ovr-opportunity-person',week,e.i),()=>rnd(0,18));
+    const e=L.map(e=>({e,s:score(e)})).sort((a,b)=>b.s-a.s||a.e.i-b.e.i)[0].e;
+    const days=withRng(rngHash('ovr-opportunity-duration',week,e.i),()=>ri(14,27)),id=week+':'+e.i;
+    e.kop={id,y:G.year,start:G.day,end:G.day+days,next:G.day+84,lg:e.lg,c:e.c,ct:JSON.stringify(e.ct),consent:1,reason:'빅리그 자리 경쟁 · 원 구단 해외 이적 검토'};n++;
+    if((G.ovw||[]).some(w=>String(w.id)===String(e.i)))try{ovfPush({id:e.i,from:null},e.n+', 원 구단이 '+dmd(e.kop.end)+'까지 해외 이적 검토 · 무상 방출 동의',7);}catch(x){}
+  }
+  return n;
+}
+
+/* Midseason compact-world stints conserve already observed statistics. A new
+   projection is generated once on the actual move, never on a screen read. */
+const ovrLineKey=l=>[l.y,ovlKey(l.l||l.lvl),l.c??'',l.stint??0].join(':');
+function ovrObserved(e,f=ovlFrac(G.year)){if(!e?.cu||e.cu.y!==G.year)return null;return ovsPart(e.cu,clamp(f-(e.osf??0),0,1));}
+function ovrKeepLines(e){const min=G.year-OVR.keep+1,kept=e.L.filter(l=>l.y>=min);ovqKeepMlbProof(e,kept);e.L=kept;}
+function ovrSaveObserved(e,f=ovlFrac(G.year)){
+  const raw=ovrObserved(e,f);if(!raw||!((raw.pa||0)+(raw.outs||0)))return null;const L={...raw,stint:e.osn??0};delete L.live;
+  const key=ovrLineKey(L),i=e.L.findIndex(l=>ovrLineKey(l)===key);if(i<0)e.L.push(L);else e.L[i]=L;ovrKeepLines(e);wpsWatchLog(e,L);return L;
+}
+function ovrCanMove(e,lg,c){return !!(!WORLD_BUILD&&G.ovr&&e&&e.r&&!e.ret&&!e.out&&OVL_C[lg]?.[c]&&!(e.lg===lg&&e.c===c)&&(lg===e.lg||['MLB','AAA'].includes(lg)&&['MLB','AAA'].includes(e.lg)));}
+function ovrMove(e,lg,c,why){
+  if(!ovrCanMove(e,lg,c))return false;
+  const from=e.lg,fc=e.c,f=ovlFrac(G.year);ovrSaveObserved(e,f);e.osf=f;e.osn=(e.osn||0)+1;e.lg=lg;e.c=c;delete e.kop;
+  if(from==='AAA'&&lg==='MLB'&&e.ct?.mi){e.ct={y:Math.max(1,e.ct.y||1),amt:Math.max(74,e.ct.amt||0)};e.mlbContract={y:G.year,lg:'MLB',c,kind:'40인 명단 승격'};delete e.mlbRelease;}
+  else if(from==='MLB'&&lg==='AAA'&&e.ct?.y>0){e.mlbContract={y:G.year,lg:'MLB',c:fc,kind:'옵션 강등 · 보장계약 유지'};}
+  e.cu=withRng(rngHash('ovr-move-line',e.i,G.year,G.day,lg,c,e.osn),()=>ovrLine(e,G.year,1));e.cu.stint=e.osn;
+  (e.moves=e.moves||[]).push({y:G.year,d:G.day,from,fc,to:lg,tc:c,why});if(e.moves.length>12)e.moves.splice(0,e.moves.length-12);
+  if(G.wps)wpsEv(e.n+', '+ovlNm(from,fc)+' → '+ovlNm(lg,c)+' · '+why,e.i);delete G.ovr.lineups;return true;
+}
+function ovrSwap(a,b,why){if(!a||!b||a===b||ovrRole(a)!==ovrRole(b))return false;const [al,ac,bl,bc]=[a.lg,a.c,b.lg,b.c];if(al===bl&&ac===bc||!ovrCanMove(a,bl,bc)||!ovrCanMove(b,al,ac))return false;if(!ovrMove(a,bl,bc,why))return false;if(!ovrMove(b,al,ac,why))throw Error('overseas reciprocal move failed');return true;}
+function ovrYearLine(e,y,lg,endedOnly=false){
+  const L=wpsLines(e).filter(h=>h.y===y&&ovlKey(h.lvl)===lg&&(!endedOnly||!h.live));if(!L.length)return null;
+  const out={...L[L.length-1]};if(L.length===1)return out;
+  for(const k of ['g','pa','ab','h','d','tr','hr','r','rbi','sb','cs','bb','hbp','sf','so','outs','er','w','l','sv','hld'])if(L.every(h=>Number.isFinite(h[k])))out[k]=L.reduce((n,h)=>n+h[k],0);else delete out[k];
+  out.stints=L.length;out.live=L.some(h=>h.live)?1:0;return out;
+}
+/* Coaches choose actual roles; the UI exposes the resulting names/order only,
+   with the same restricted scouting grades as every other overseas card. */
+function ovrLineupPeople(lg,c){
+  const out=[...(G.wps?.L||[]),...ovrAll()].filter(e=>!e.ret&&!e.out&&e.lg===lg&&e.c===c),ids=new Set(out.map(e=>String(e.i)));
+  for(const a of G.abroad||[]){if(a.back||a.end!=null||ovlKey(a.lg)!==lg||a.ci!==c||ids.has(String(a.id)))continue;let p=G.players[a.id]||a.fr;if(!p&&a.pj)try{p=JSON.parse(a.pj);}catch(x){}if(!p?.r)continue;out.push({i:a.id,n:a.name,P:a.isP?1:0,r:p.r,ps:p.pos,ro:p.role||(p.r.sta>=48?'SP':'RP')});ids.add(String(a.id));}return out;
+}
+function ovrDeriveLineup(lg,c){
+  const people=ovrLineupPeople(lg,c),bat=e=>(e.r.con||0)*.4+(e.r.pow||0)*.4+(e.r.eye||0)*.2,pit=e=>(e.r.stf||0)*.45+(e.r.ctl||0)*.35+(e.r.sta||0)*.2,used=new Set(),field=[];
+  for(const pos of ['C','SS','2B','CF','3B','RF','LF','1B','DH']){const L=people.filter(e=>!e.P&&!used.has(e.i)&&(pos==='DH'||e.ps===pos)).sort((a,b)=>bat(b)-bat(a)||a.i-b.i);if(L.length){const e=L[0];used.add(e.i);field.push({id:e.i,pos,e});}}
+  const pool=field.slice(),take=score=>{pool.sort((a,b)=>score(b.e)-score(a.e)||a.id-b.id);return pool.shift();},order=[];order[0]=take(e=>(e.r.con||0)*.3+(e.r.eye||0)*.45+(e.r.spd||0)*.25);order[3]=take(e=>(e.r.pow||0)*.7+bat(e)*.3);order[2]=take(bat);order[1]=take(e=>(e.r.con||0)*.5+(e.r.eye||0)*.4+(e.r.spd||0)*.1);for(let i=4;i<9;i++)order[i]=take(bat);
+  const batting=order.filter(Boolean).map((p,i)=>({id:p.id,pos:p.pos,order:i+1})),rotation=people.filter(e=>e.P&&e.ro==='SP').sort((a,b)=>pit(b)-pit(a)||a.i-b.i).slice(0,5).map((e,i)=>({id:e.i,role:(i+1)+'선발'}));
+  const starters=new Set(rotation.map(e=>e.id)),bullpen=people.filter(e=>e.P&&!starters.has(e.i)).sort((a,b)=>pit(b)-pit(a)||a.i-b.i).map((e,i)=>({id:e.i,role:i===0?'마무리':i<=2?'셋업':'중간계투'}));return {y:G.year,d:G.day,pool:people.map(e=>e.i).sort((a,b)=>a-b).join(','),batting,rotation,bullpen};
+}
+function ovrClubLineup(lg,c){const saved=G.ovr?.lineups?.[lg+':'+c],ids=new Set(ovrLineupPeople(lg,c).map(e=>e.i));return saved&&saved.y===G.year&&saved.pool===[...ids].sort((a,b)=>a-b).join(',')&&[...saved.batting,...saved.rotation,...saved.bullpen].every(p=>ids.has(p.id))?saved:ovrDeriveLineup(lg,c);}
+function ovrLineupsUpdate(){if(WORLD_BUILD||!G.ovr)return 0;G.ovr.lineups=Object.fromEntries(WPS_LGS.flatMap(lg=>OVL_C[lg].map((_,c)=>[lg+':'+c,ovrDeriveLineup(lg,c)])));return Object.keys(G.ovr.lineups).length;}
+function ovrLifecycleWeek(){
+  const S=G?.ovr;if(WORLD_BUILD||!S)return 0;const week=G.year+':'+Math.floor(G.day/7);if(S.lifeWeek===week)return 0;S.lifeWeek=week;let n=0;const f=ovlFrac(G.year);
+  if(f>=.12&&f<=.92){
+    const movable=e=>!e.ret&&!e.out&&!ovrOpportunityActive(e)&&!G.players[e.i]?.ovRecruit&&e.ct?.y>0;
+    for(let c=0;c<OVL_C.MLB.length;c++){
+      if(withRng(rngHash('ovr-affiliate-week',week,c),()=>R())>=.2)continue;
+      const people=[...(G.wps?.L||[]),...ovrAll()],down=people.filter(e=>e.lg==='MLB'&&e.c===c&&movable(e)).filter(e=>{const h=ovrObserved(e);return h&&(e.P?h.outs>=30&&h.er*27/Math.max(1,h.outs)>=5.5:h.pa>=45&&bRate(wpsH(h,false)).ops<.66);}).sort((a,b)=>wpsOvr(a)-wpsOvr(b)||a.i-b.i);
+      for(const d of down){const up=people.filter(e=>e.lg==='AAA'&&e.c===c&&movable(e)&&ovrRole(e)===ovrRole(d)&&e.a<=32&&wpsOvr(e)>=Math.max(59,wpsOvr(d)+5)).sort((a,b)=>wpsOvr(b)-wpsOvr(a)||a.i-b.i)[0];if(up&&ovrSwap(d,up,'같은 산하 구단 승격·강등')){n++;break;}}
+    }
+    if(withRng(rngHash('ovr-trade-week',week),()=>R())<.35){const people=[...(G.wps?.L||[]),...ovrAll()].filter(e=>movable(e)&&e.lg==='AAA'&&e.ct.mi),rank=e=>rngHash('ovr-trade-person',week,e.i);people.sort((a,b)=>rank(a)-rank(b)||a.i-b.i);const a=people[0],b=a&&people.find(e=>e.c!==a.c&&ovrRole(e)===ovrRole(a));if(b&&ovrSwap(a,b,'해외 구단 간 트레이드 · 기존 계약 승계'))n++;}
+  }
+  n+=ovrOpportunityWeek();ovrLineupsUpdate();return n;
+}
+
+function ovrRenewContract(e){if(e.ct&&e.ct.y>0)return false;const expired=!!(e.ct&&e.mlbContract);e.ct=wpsCt(e);if(!WORLD_BUILD&&expired&&e.lg==='AAA')e.mlbRelease={y:G.year,ct:JSON.stringify(e.ct),reason:'보존된 MLB 계약 만료 뒤 마이너 계약'};return true;}
+/* This is one saved person's actual January development, not a new roll or an
+   agency rebalance. Accepted quote/talk terms and already signed people stay. */
+function ovrRecruitSnapshotSync(e){const p=G.players?.[e.i];if(WORLD_BUILD||!p?.ovRecruit||p.ovRecruit.joined||p.team!=null)return false;p.age=e.a;p.r={...e.r};p.pot=Math.max(wpsOvr(e),e.pt||0);return true;}

@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/overseas-ui.yml'
       - 'src/engine/contracts/12_foreign.js'
+      - 'src/engine/contracts/71_foreign_neg.js'
       - 'src/engine/contracts/72_foreign_temp.js'
       - 'src/engine/draft/10_draft.js'
       - 'src/engine/market/35b_ovs_world.js'
@@ -27,6 +28,8 @@ on:
       - 'tools/check-overseas-abilities-ui.cjs'
       - 'tools/check-overseas-cards-ui.cjs'
       - 'tools/check-foreign-market-1124-ui.cjs'
+      - 'tools/check-overseas-ecosystem-1124.cjs'
+      - 'tools/check-import-balance-1124.cjs'
       - 'tools/check-foreign-market-baseline-1124.cjs'
       - 'tools/check-ovs-hub-1121.cjs'
       - 'src/modules.json'
@@ -75,6 +78,8 @@ jobs:
         env:
           FOREIGN_MARKET_OUT: artifacts/overseas/recruitment
         run: |
+          node tools/check-import-balance-1124.cjs
+          node tools/check-overseas-ecosystem-1124.cjs
           node tools/check-foreign-market-baseline-1124.cjs
           node tools/check-foreign-market-1124-ui.cjs
       - name: Browser screenshots
