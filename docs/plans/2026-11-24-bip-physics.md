@@ -109,6 +109,24 @@ DP/G, SB/CS, SF/G, E/G, OF assists, plus a new infield-hit share. `tools/probe-b
 on identical batter/pitcher/defence inputs in seconds; FAST / season modes play real games; DEF=1 runs a controlled defence/speed
 experiment). Knobs are all in `BP`.
 
+Result (11-24, one full 2026 regular season each, seeds 7/11/23, 1군 only; old = same seeds with CAL.phys 0):
+
+| stat | old | physics | | stat | old | physics |
+|---|---|---|---|---|---|---|
+| AVG | .266 | .267 | | R/G | 4.68 | 4.62 |
+| OBP | .334 | .335 | | DP/G (team) | .754 | .792 |
+| SLG | .409 | .407 | | SB/G | .662 | .647 |
+| BABIP | .315 | .318 | | CS/G | .222 | .217 |
+| HR/PA | .0257 | .0254 | | SF/G | .281 | .280 |
+| 2B/PA | .0432 | .0418 | | E/G | .653 | .630 |
+| 3B/PA | .0036 | .0034 | | OF assists/G | .078 | .101 |
+| GB/LD/FB/PU | .429/.210/.275/.087 | .425/.222/.261/.091 | | infield hits / non-HR hits | – | .097 |
+
+Defence and speed (MICRO DEFM, same batted balls, runs per team-season by linear weights, hits only): +15 defence at SS 23.6
+(old 12.1), 2B 18.3 (11.5), CF 27.4 (15.9), 3B 17.0 (5.9), LF 13.3 (13.6), RF 13.4 (8.7), 1B 8.0 (5.9); +15 speed for all batters
++33 runs (old 0 on the same balls; the old engine only had speed inside BABIP). simGame time unchanged (11.2 vs 11.7 ms/game,
+interleaved); pbp grows ~2.2 KB per game (saves keep pbp for the last 8 games).
+
 ## 8. Phase 2 (steppable engine for manager mode) needs
 
 - Split `simGame0`'s half-inning loop into `gameStep(state) -> state` per PA with an explicit state object (inning, outs, bases with runner

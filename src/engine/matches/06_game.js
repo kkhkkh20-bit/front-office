@@ -9,7 +9,7 @@ const DP_GB=.38, FC_GB=.3;
 /* 수비 보정(11-22): KBO 2026 팀 평균(시즌 실책 97 · 병살 121 · 도루 시도 119, 성공률 74% · 견제사 6 · 포일 8)에 맞춘다. 견제·포일·송구 실책은 본 난수를 쓰지 않는 별도 난수(cR)로 정하고, 새 게임 세계(사전 경기)에서는 모두 끈다. 득점 환경(경기당 득점·타율·출루율·장타율)은 그대로 둔다 */
 /* 보정 장면의 수비 실력 배수: 실책 확률과 같은 식(보통 수비=1, 잘하면 0.4배까지, 못하면 2.2배까지). 투수는 견제 능력(holdOf). 실력과 상관없는 같은 확률이면 강팀·약팀 차이가 줄어든다 */
 function calSk(fs,pos){ const q=fielderAt(fs,pos); return q?clamp(1+((ERRN[pos]||DEF0)-errV(q,pos,false))/20,.4,2.2):1; }
-const CAL={dp:.465,sbT:.845,sbS:.06,gbE:1.35,pko:.0042,pkoE:.0021,sbE:.08,pb:.0036,ofE:.018,phys:0}; /* phys: batted-ball physics (46c_bip_phys, 11-24) */
+const CAL={dp:.465,sbT:.845,sbS:.06,gbE:1.35,pko:.0042,pkoE:.0021,sbE:.08,pb:.0036,ofE:.018,phys:1}; /* phys: batted-ball physics (46c_bip_phys, 11-24) */
 const ERRW={SS:1.5,'3B':1.2,'2B':1,'1B':.5,C:.5,LF:.35,CF:.35,RF:.35}, ERRN={SS:60,'2B':60,CF:63,C:56,'3B':52,'1B':49,LF:47,RF:46}; /* 실제 KBO 자리별 실책 비율에 맞춘 무게, 자리별 보통 수비력 */
 /* 실책: 먼저 공이 어느 자리로 갔는지(자리별 실책 비율 무게) 고르고, 그 자리 수비수의 실력으로 실책 확률을 정한다. 수비가 약한 유격수는 실책이 크게 는다 */
 function errLoc(fs){ const L=[]; let t=0; for(const p of fs.order){ const k=fs.posOf[p.id]; if(!k||!ERRW[k])continue; L.push([p,k,ERRW[k]]); t+=ERRW[k]; } if(!t)return null; let x=R()*t; for(const e of L){ x-=e[2]; if(x<=0)return e; } return L[L.length-1]; }
