@@ -6078,6 +6078,19 @@ body .cs-prep-teams>section.cs-bcard{display:block;width:min(100%,900px);height:
  .pgb-info{font-size:11.5px;gap:4px 12px}
 }
 @media(max-width:700px){body .cs-prep-teams>section.cs-bcard{align-self:stretch}}
+
+/* 감독의 판단(개선 기획 P0-1): 경기 중 교체·작전과 결과 3줄 카드 */
+.pgb-mgr{margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08)}
+.pgb-mgr h3{margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:.02em;color:var(--fg,#e9eef2)}
+.pgb-mgr h3 span{margin-left:6px;font-size:11px;font-weight:600;color:var(--muted,#8a97a3)}
+.pgb-mgr ol{margin:0;padding:0;list-style:none;display:grid;gap:5px}
+.pgb-mgr li{display:grid;grid-template-columns:56px 1fr auto;gap:8px;align-items:baseline;font-size:12px}
+.pgb-mgr li>b{font-size:11px;font-weight:700;color:var(--muted,#8a97a3);white-space:nowrap}
+.pgb-mgr li>span{color:var(--fg,#e9eef2);line-height:1.45}
+.pgb-mgr li>em{font-style:normal;font-size:11px;color:var(--muted,#8a97a3);white-space:nowrap}
+.pgb-mgr-n{margin:7px 0 0;font-size:11px;color:var(--muted,#8a97a3)}
+@media(max-width:600px){.pgb-mgr li{grid-template-columns:44px 1fr;row-gap:2px}.pgb-mgr li>em{grid-column:2;font-size:10.5px}}
+.pgb-mgr li>span .pgb-mgr-c{font-style:normal;font-size:10.5px;color:var(--muted,#8a97a3);margin-left:4px}
 /* 본문 높이는 메뉴·필수 알림을 제외한 실제 남은 화면에 맞춘다. */
 
   .fm-home .fmmain{height:calc(calc(100dvh / var(--z,1)) - var(--fm-top-height));display:flex;flex-direction:column;overflow:hidden}
@@ -44629,7 +44642,7 @@ function cEndCard(g,on){ const el=document.getElementById('cs-endcard'); if(!el)
     const pl=q=>`${ipStr(q.outs)}이닝 ${q.r??q.er}실점 · 삼진 ${q.so}`;
     return `<div class="cs-pl" style="--tc:${col}"><header>${badge(tid,40)}<div><b>${esc(tname(tid))}</b><small>${side==='a'?'원정':'홈'} · ${res} · 안타 ${H} · 실책 ${E}</small></div><strong class="cs-rs">${sc}</strong></header><div class="cs-pl-h"><span>#</span><span>선수</span><span>포지션</span><span>타수</span><span>안타</span><span>타점</span></div><ol>${bats.map((x,i)=>`<li><i>${i+1}</i><b>${esc(G.players[x.id]?.name||x.n||'')}${x.hr?`<small>홈런${x.hr>1?' '+x.hr:''}</small>`:''}</b><span>${esc(POSK[pos.get(x.id)]||pos.get(x.id)||'')}</span><em>${x.ab||0}</em><em>${x.h||0}</em><em>${x.rbi||0}</em></li>`).join('')}</ol>${dec?`<div class="cs-pl-sp"><span>${dec.d==='승'?'승리투수':dec.d==='패'?'패전투수':'선발투수'}</span><b>${esc(G.players[dec.id]?.name||dec.n||'')}</b><em>${pl(dec)}${sv?` · 세이브 ${esc(sv.n)}`:''}</em></div>`:''}</div>`; };
   const talk=[tie?`${tshort(g.away)} ${g.as} : ${g.hs} ${tshort(g.home)}, 무승부로 끝났습니다.`:`${tshort(win)}이(가) ${Math.max(g.as,g.hs)} : ${Math.min(g.as,g.hs)}로 이겼습니다.`, key.gw?`결승 장면: ${key.gw}`:'', key.dec||''].filter(Boolean);
-  el.innerHTML=`<div class="cs-prep cs-result" role="dialog" aria-label="경기 결과" data-tab="board"><div class="cs-prep-heading"><b>경기 결과</b><span>${esc(stadName(g.home))} · ${dstr(g.day)}</span><span class="cs-rtabs"><button data-a="castEndTab" data-v="board" class="on">전광판</button><button data-a="castEndTab" data-v="box">결과</button><button data-a="castEndTab" data-v="num">숫자</button></span></div><div class="cs-prep-teams"><section class="cs-bcard">${typeof pgBoard==='function'?pgBoard(g,{cls:'cs-pgb'}):''}</section><section class="cs-pcard cs-rcard">${panel('a')}${panel('h')}</section><section class="cs-ncard">${cEndNums(g)}</section></div><div class="cs-prep-foot"><div class="cs-prep-talk"><span>해설</span>${talk.map(t=>`<p>${esc(t)}</p>`).join('')}${m?`<button class="cs-rmvp" data-a="castPlayer" data-v="${m.p.id}">${G.players[m.p.id]?avImg(m.p):''}<span><em>오늘의 선수</em><b>${esc(m.p.name)}</b><i>${cToday(g,g.pbp.length,m.p.id,!!m.p.isP)}</i></span></button>`:''}</div><div class="cs-prep-go"><button class="btn" data-a="castBox">박스스코어</button><button class="btn primary cs-prep-start cs-endbtn" id="cs-endbtn" data-a="castClose">나가기</button></div></div></div>`; }
+  el.innerHTML=`<div class="cs-prep cs-result" role="dialog" aria-label="경기 결과" data-tab="board"><div class="cs-prep-heading"><b>경기 결과</b><span>${esc(stadName(g.home))} · ${dstr(g.day)}</span><span class="cs-rtabs"><button data-a="castEndTab" data-v="board" class="on">전광판</button><button data-a="castEndTab" data-v="box">결과</button><button data-a="castEndTab" data-v="num">숫자</button></span></div><div class="cs-prep-teams"><section class="cs-bcard">${typeof pgBoard==='function'?pgBoard(g,{cls:'cs-pgb',noMgr:true}) /* 중계 마지막 카드는 높이가 정해져 있어 감독 판단은 박스스코어·문자 중계에서 본다 */:''}</section><section class="cs-pcard cs-rcard">${panel('a')}${panel('h')}</section><section class="cs-ncard">${cEndNums(g)}</section></div><div class="cs-prep-foot"><div class="cs-prep-talk"><span>해설</span>${talk.map(t=>`<p>${esc(t)}</p>`).join('')}${m?`<button class="cs-rmvp" data-a="castPlayer" data-v="${m.p.id}">${G.players[m.p.id]?avImg(m.p):''}<span><em>오늘의 선수</em><b>${esc(m.p.name)}</b><i>${cToday(g,g.pbp.length,m.p.id,!!m.p.isP)}</i></span></button>`:''}</div><div class="cs-prep-go"><button class="btn" data-a="castBox">박스스코어</button><button class="btn primary cs-prep-start cs-endbtn" id="cs-endbtn" data-a="castClose">나가기</button></div></div></div>`; }
 /* 연출 */
 function cFx(t,cls,stay){ if(t==='삼진')umpCall('스트라이크 아웃'); else if(/아웃$|병살$/.test(t||''))umpCall('아웃'); const el=document.getElementById('cs-fx'); if(!el)return; el.className='cs-fx'; void el.offsetWidth; if(!t){ el.textContent=''; return; } el.textContent=t; el.className='cs-fx on '+(cls||'')+(stay?' stay':''); el.style.animationDuration=(1.5/cSpd())+'s'; }
 /* 홈런 축포: 구장 위 하늘에 폭죽 몇 발(사용자 피드백 11-06). 2.6초 뒤 스스로 지운다. 움직임 줄이기 설정이면 생략 */
@@ -45535,9 +45548,31 @@ function pgBoard(g,opts){ if(!g||!g.line||!g.box)return ''; opts=opts||{};
   const st=tie?'무승부':xi>9?`연장 ${xi}회 · 경기 종료`:'경기 종료';
   const tm=k=>`<div class="pgb-tm ${k}${win===k?' w':win?' l':''}" style="--tc:${pgbCol(tid(k))}">${badge(tid(k),opts.small?28:40)}<span><b>${esc(tname(tid(k)))}</b><small>${k==='a'?'원정':'홈'}${win===k?' · 승리':win?' · 패배':''}</small></span></div>`;
   const head=opts.slim?'':`<header class="pgb-head">${tm('a')}<div class="pgb-sc"><span class="pgb-led${win==='a'?' w':''}">${g.as}</span><i>:</i><span class="pgb-led${win==='h'?' w':''}">${g.hs}</span><em>${esc(st)}</em></div>${tm('h')}</header>${meta?`<div class="pgb-meta">${g.kind?`<b>${esc(g.kind)}</b> · `:''}${meta}</div>`:''}`;
-  return `<section class="pgb${opts.slim?' slim':''}${opts.cls?' '+opts.cls:''}" aria-label="경기 결과 전광판">${head}${grid}${decs?`<div class="pgb-decs">${decs}</div>`:''}${info.length&&!opts.noInfo?`<div class="pgb-info">${info.join('')}</div>`:''}</section>`;
+  return `<section class="pgb${opts.slim?' slim':''}${opts.cls?' '+opts.cls:''}" aria-label="경기 결과 전광판">${head}${grid}${decs?`<div class="pgb-decs">${decs}</div>`:''}${info.length&&!opts.noInfo?`<div class="pgb-info">${info.join('')}</div>`:''}${opts.slim||opts.noMgr?'':pgMgrCard(g)}</section>`;
   }catch(e){ console.error(e); return typeof lineScore==='function'?lineScore(g,null):''; }
 }
+/* ---------- 감독의 판단(개선 기획 P0-1) ----------
+   경기 기록의 사건(g.ev)과 박스스코어만 읽어, 감독이 경기 중 내린 교체·작전과 그 결과를 3줄 카드로 보여 준다.
+   엔진·난수를 건드리지 않고 이미 남은 기록만 쓴다. 우리 구단 감독의 판단만 모은다 */
+const PGB_MGR=/투수 교체|대타:|수비 강화|주전 휴식 교체|총력전|강판|필승조 투입|비상 계속 투구|희생번트/;
+function pgMgrLog(g){
+  if(!g||!g.ev||!g.box||G.user==null)return []; const mine=g.home===G.user?'h':g.away===G.user?'a':null; if(!mine)return [];
+  const B=g.box[mine]||{}, who=nm=>{ const P=(B.pit||[]).find(x=>x.n&&nm.includes(x.n)); if(P)return {k:'pit',x:P}; const T=(B.bat||[]).find(x=>x.n&&nm.includes(x.n)); return T?{k:'bat',x:T}:null; };
+  /* 그 이닝에 들어갈 때의 점수: 이닝 점수 누계로 센다(선수 기록만 읽고 경기 흐름은 건드리지 않는다) */
+  const ln=g.line||{a:[],h:[]};
+  const prev=h=>{ let a=0,b=0; for(let i=0;i<Math.floor(h/2);i++){ a+=ln.a[i]||0; b+=ln.h[i]||0; } return {a,h:b}; };
+  const scoreTxt=h=>{ const s=prev(h), o=mine==='h'?(s.h-s.a):(s.a-s.h); const t=`${s.a}-${s.h}`; return o>0?`${t} 리드`:o<0?`${t} 열세`:`${t} 동점`; };
+  const L=[];
+  for(const e of g.ev){ if(!e||typeof e.t!=='string'||!PGB_MGR.test(e.t))continue;
+    const w=who(e.t); if(!w)continue; /* 이름을 박스에서 찾지 못한 사건은 우리 쪽으로 단정하지 않는다 */
+    let res='';
+    if(w.k==='pit')res=`${w.x.outs?ipStr(w.x.outs):'0'}이닝 ${w.x.er||0}자책`;
+    else res=`${w.x.ab||0}타수 ${w.x.h||0}안타${w.x.rbi?` ${w.x.rbi}타점`:''}`;
+    L.push({inn:e.h==null?null:e.h,ctx:e.h==null?'':scoreTxt(e.h),t:e.t,res}); if(L.length>=8)break; }
+  return L; }
+function pgMgrCard(g){
+  const L=pgMgrLog(g); if(!L.length)return '';
+  return `<section class="pgb-mgr" aria-label="감독의 판단"><h3>감독의 판단 <span>${L.length}건</span></h3><ol>${L.map(x=>`<li><b>${x.inn==null?'':esc(pgbInn(x.inn))}</b><span>${esc(x.t)}${x.ctx?` <i class="pgb-mgr-c">${esc(x.ctx)}</i>`:''}</span><em>${esc(x.res)}</em></li>`).join('')}</ol><p class="pgb-mgr-n">교체와 작전은 감독 권한입니다. 결과와 근거를 여기서 봅니다.</p></section>`; }
 function pgbCol(tid){ try{ const t=G.teams[tid]; return t?tpal(t)[3]:'#888'; }catch(e){ return '#888'; } }
 /* ---------- C: 트레이드 비교판 ---------- */
 function tradeInsight(tid,give,get){

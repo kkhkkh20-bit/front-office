@@ -44,7 +44,29 @@ function pgBoard(g,opts){ if(!g||!g.line||!g.box)return ''; opts=opts||{};
   const st=tie?'무승부':xi>9?`연장 ${xi}회 · 경기 종료`:'경기 종료';
   const tm=k=>`<div class="pgb-tm ${k}${win===k?' w':win?' l':''}" style="--tc:${pgbCol(tid(k))}">${badge(tid(k),opts.small?28:40)}<span><b>${esc(tname(tid(k)))}</b><small>${k==='a'?'원정':'홈'}${win===k?' · 승리':win?' · 패배':''}</small></span></div>`;
   const head=opts.slim?'':`<header class="pgb-head">${tm('a')}<div class="pgb-sc"><span class="pgb-led${win==='a'?' w':''}">${g.as}</span><i>:</i><span class="pgb-led${win==='h'?' w':''}">${g.hs}</span><em>${esc(st)}</em></div>${tm('h')}</header>${meta?`<div class="pgb-meta">${g.kind?`<b>${esc(g.kind)}</b> · `:''}${meta}</div>`:''}`;
-  return `<section class="pgb${opts.slim?' slim':''}${opts.cls?' '+opts.cls:''}" aria-label="경기 결과 전광판">${head}${grid}${decs?`<div class="pgb-decs">${decs}</div>`:''}${info.length&&!opts.noInfo?`<div class="pgb-info">${info.join('')}</div>`:''}</section>`;
+  return `<section class="pgb${opts.slim?' slim':''}${opts.cls?' '+opts.cls:''}" aria-label="경기 결과 전광판">${head}${grid}${decs?`<div class="pgb-decs">${decs}</div>`:''}${info.length&&!opts.noInfo?`<div class="pgb-info">${info.join('')}</div>`:''}${opts.slim||opts.noMgr?'':pgMgrCard(g)}</section>`;
   }catch(e){ console.error(e); return typeof lineScore==='function'?lineScore(g,null):''; }
 }
+/* ---------- 감독의 판단(개선 기획 P0-1) ----------
+   경기 기록의 사건(g.ev)과 박스스코어만 읽어, 감독이 경기 중 내린 교체·작전과 그 결과를 3줄 카드로 보여 준다.
+   엔진·난수를 건드리지 않고 이미 남은 기록만 쓴다. 우리 구단 감독의 판단만 모은다 */
+const PGB_MGR=/투수 교체|대타:|수비 강화|주전 휴식 교체|총력전|강판|필승조 투입|비상 계속 투구|희생번트/;
+function pgMgrLog(g){
+  if(!g||!g.ev||!g.box||G.user==null)return []; const mine=g.home===G.user?'h':g.away===G.user?'a':null; if(!mine)return [];
+  const B=g.box[mine]||{}, who=nm=>{ const P=(B.pit||[]).find(x=>x.n&&nm.includes(x.n)); if(P)return {k:'pit',x:P}; const T=(B.bat||[]).find(x=>x.n&&nm.includes(x.n)); return T?{k:'bat',x:T}:null; };
+  /* 그 이닝에 들어갈 때의 점수: 이닝 점수 누계로 센다(선수 기록만 읽고 경기 흐름은 건드리지 않는다) */
+  const ln=g.line||{a:[],h:[]};
+  const prev=h=>{ let a=0,b=0; for(let i=0;i<Math.floor(h/2);i++){ a+=ln.a[i]||0; b+=ln.h[i]||0; } return {a,h:b}; };
+  const scoreTxt=h=>{ const s=prev(h), o=mine==='h'?(s.h-s.a):(s.a-s.h); const t=`${s.a}-${s.h}`; return o>0?`${t} 리드`:o<0?`${t} 열세`:`${t} 동점`; };
+  const L=[];
+  for(const e of g.ev){ if(!e||typeof e.t!=='string'||!PGB_MGR.test(e.t))continue;
+    const w=who(e.t); if(!w)continue; /* 이름을 박스에서 찾지 못한 사건은 우리 쪽으로 단정하지 않는다 */
+    let res='';
+    if(w.k==='pit')res=`${w.x.outs?ipStr(w.x.outs):'0'}이닝 ${w.x.er||0}자책`;
+    else res=`${w.x.ab||0}타수 ${w.x.h||0}안타${w.x.rbi?` ${w.x.rbi}타점`:''}`;
+    L.push({inn:e.h==null?null:e.h,ctx:e.h==null?'':scoreTxt(e.h),t:e.t,res}); if(L.length>=8)break; }
+  return L; }
+function pgMgrCard(g){
+  const L=pgMgrLog(g); if(!L.length)return '';
+  return `<section class="pgb-mgr" aria-label="감독의 판단"><h3>감독의 판단 <span>${L.length}건</span></h3><ol>${L.map(x=>`<li><b>${x.inn==null?'':esc(pgbInn(x.inn))}</b><span>${esc(x.t)}${x.ctx?` <i class="pgb-mgr-c">${esc(x.ctx)}</i>`:''}</span><em>${esc(x.res)}</em></li>`).join('')}</ol><p class="pgb-mgr-n">교체와 작전은 감독 권한입니다. 결과와 근거를 여기서 봅니다.</p></section>`; }
 function pgbCol(tid){ try{ const t=G.teams[tid]; return t?tpal(t)[3]:'#888'; }catch(e){ return '#888'; } }

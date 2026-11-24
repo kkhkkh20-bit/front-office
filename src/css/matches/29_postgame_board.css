@@ -83,3 +83,16 @@ body .cs-prep-teams>section.cs-bcard{display:block;width:min(100%,900px);height:
  .pgb-info{font-size:11.5px;gap:4px 12px}
 }
 @media(max-width:700px){body .cs-prep-teams>section.cs-bcard{align-self:stretch}}
+
+/* 감독의 판단(개선 기획 P0-1): 경기 중 교체·작전과 결과 3줄 카드 */
+.pgb-mgr{margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08)}
+.pgb-mgr h3{margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:.02em;color:var(--fg,#e9eef2)}
+.pgb-mgr h3 span{margin-left:6px;font-size:11px;font-weight:600;color:var(--muted,#8a97a3)}
+.pgb-mgr ol{margin:0;padding:0;list-style:none;display:grid;gap:5px}
+.pgb-mgr li{display:grid;grid-template-columns:56px 1fr auto;gap:8px;align-items:baseline;font-size:12px}
+.pgb-mgr li>b{font-size:11px;font-weight:700;color:var(--muted,#8a97a3);white-space:nowrap}
+.pgb-mgr li>span{color:var(--fg,#e9eef2);line-height:1.45}
+.pgb-mgr li>em{font-style:normal;font-size:11px;color:var(--muted,#8a97a3);white-space:nowrap}
+.pgb-mgr-n{margin:7px 0 0;font-size:11px;color:var(--muted,#8a97a3)}
+@media(max-width:600px){.pgb-mgr li{grid-template-columns:44px 1fr;row-gap:2px}.pgb-mgr li>em{grid-column:2;font-size:10.5px}}
+.pgb-mgr li>span .pgb-mgr-c{font-style:normal;font-size:10.5px;color:var(--muted,#8a97a3);margin-left:4px}
