@@ -1,0 +1,63 @@
+name: 출전 기회·선수 불만·팀 분위기
+on:
+  pull_request:
+    paths:
+      - 'src/core/**'
+      - 'src/engine/**'
+      - 'src/ui/players/39b_morale.js'
+      - 'src/ui/media/75_patch_notes.js'
+      - 'src/modules.json'
+      - 'tools/check-morale-balance-1124.cjs'
+      - 'tools/check-counsel-morale-1124.cjs'
+      - 'tools/check-logic.js'
+      - 'tools/build*.cjs'
+      - 'tools/lib/**'
+      - 'tools/package*.json'
+      - '.github/workflows/player-opportunity-morale-1124.yml'
+permissions:
+  contents: read
+concurrency:
+  group: player-opportunity-morale-1124-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  opportunity-morale:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci --no-audit --no-fund
+        working-directory: tools
+      - run: bash build.sh
+      - run: bash build.sh --engine-out dist/engine.js
+      - name: Read the canonical PR-base engine
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          MORALE_BASELINE: ${{ runner.temp }}/morale-baseline-engine.js
+        run: |
+          node <<'NODE'
+          const assert=require('node:assert/strict'),fs=require('node:fs'),cp=require('node:child_process');
+          assert.match(process.env.BASE_SHA,/^[0-9a-f]{40}$/);
+          const html=cp.execFileSync('git',['show',process.env.BASE_SHA+':index.html'],{encoding:'utf8',maxBuffer:128*1024*1024});
+          const match=html.match(/<script id="engine">\n([\s\S]*?)<\/script>/);
+          assert.ok(match,'canonical base engine script');
+          fs.writeFileSync(process.env.MORALE_BASELINE,match[1]);
+          NODE
+      - name: Seventeen opportunity cases and exact normal-world proof
+        env:
+          MORALE_BASELINE: ${{ runner.temp }}/morale-baseline-engine.js
+        run: node tools/check-morale-balance-1124.cjs --world
+      - name: Existing chemistry and visible-reason rules
+        run: |
+          ONLY='팀 분위기·사기' node tools/check-logic.js
+          ONLY='사기 이유' node tools/check-logic.js
+      - name: Preserve counsel, promises and paid activities
+        run: node tools/check-counsel-morale-1124.cjs
+      - name: Static declarations and canonical artifact
+        run: |
+          node tools/check-static.js
+          git diff --exit-code -- index.html

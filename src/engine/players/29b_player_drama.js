@@ -15,8 +15,8 @@ function grvHeat(p){ if(!p||!p.grv)return 0; initPers(p); const s=sum(Object.val
   const k=1+(P.amb-10)*.06+(P.temp-10)*.05-(P.loy-10)*.05-(P.pro-10)*.03+(agt?.1:0); return Math.round(s*clamp(k,.4,1.8)*10)/10; }
 function grvTop(p){ const g=p.grv||{}; let b=null; for(const k in g)if(g[k]>0&&(!b||g[k]>g[b]))b=k; return b; }
 /* 2군에서 1군을 원하는 선수(팀 공통 규칙): 2군에서 잘하고, 1군 같은 자리와 견줄 만하고, 욕심이 있거나 나이가 찼거나 1군에서 뛰던 선수 */
-function wantUp(p){ if(!p||p.team==null||p.e1||p.prospect||p.ys||p.foreign||period()!=='season')return null; if(!healthy(p)||isAway(p)||(p.joinY>G.year)||(p.boy>G.day))return null; if(p.downDay!=null&&G.day-p.downDay<10)return null; initPers(p);
-  const h=seasonTotal(p,G.year,'퓨처스'); const was=(()=>{ const a=seasonTotal(p,G.year-1,'1군'); return !!a&&(p.isP?(a.outs||0)>=150:(a.pa||0)>=250); })();
+function wantUp(p){ if(!p||p.team==null||p.e1||p.prospect||p.ys||p.foreign||period()!=='season')return null; if(!healthy(p)||isAway(p)||(p.joinY>G.year)||(p.boy>G.day))return null; if(p.downDay!=null&&G.day-p.downDay<10)return null; if(!WORLD_BUILD&&(opportunityGrace(p)||p.isP&&rpPlanOf(p.team,p)==='sp2'))return null; initPers(p);
+  const h=WORLD_BUILD?seasonTotal(p,G.year,'퓨처스'):seasonTotalT(p,G.year,'퓨처스',p.team); const was=(()=>{ const a=seasonTotal(p,G.year-1,'1군'); return !!a&&(p.isP?(a.outs||0)>=150:(a.pa||0)>=250); })();
   const good=!!h&&(p.isP?(h.outs>=45&&pRate(h).era<=3.4):(h.pa>=50&&bRate(h).ops>=.8)); if(!good&&!(was&&h&&(p.isP?h.outs>=30:h.pa>=40)))return null;
   if(!(p.pers.amb>=11||p.age>=24||was))return null; let gap=0; try{ const sl=slotRanks(p.team)[pSlot(p)]; const worst=sl&&sl.ps&&sl.ps.length?Math.min(...sl.ps.map(q=>ovr(q))):0; gap=ovr(p)-worst; }catch(e){} if(gap<-5)return null;
   const t=h?(p.isP?`2군 ERA ${pRate(h).era.toFixed(2)}, ${ipStr(h.outs)}이닝`:`2군 OPS ${fmt3(bRate(h).ops)}, ${h.pa}타석`):'2군 기록 적음';
@@ -41,25 +41,28 @@ function pdWeek(){ if(G.gameOver)return; const per=period(); if(per!=='season'&&
     const capPro=cap&&cap.pers?cap.pers.pro:10, capHeat=cap?grvHeat(cap):0; const damp=cap&&capPro>=14&&capHeat<8?.5:1; /* 프로의식 강한 주장은 동요를 반으로 */
     const L=playersOf(t.id); let boy=null;
     for(const p of L){ if(p.ys||p.foreign&&p.foreign!=='용병'&&p.foreign!=='아시아')continue; initPers(p); grvCut(p,.88); const g=grvOf(p);
-      if(per==='season'){ const r=reg.has(p.id); const star=ovr(p)>=55||p.sal>=500;
+      if(per==='season'){ const r=opportunityRegular(p,reg.has(p.id)); const issue=opportunityIssue(p,r); const star=ovr(p)>=55||p.sal>=500;
         if(r){ if(g.pt)g.pt=Math.max(0,g.pt-1.5); if(g.demo)g.demo=Math.max(0,g.demo-1); }
-        else if(healthy(p)&&!isAway(p)&&!(p.joinY>G.year)){ if(star)grvAdd(p,'pt',1.8); else if(p.e1&&p.age>=26&&ovr(p)>=46&&p.pers.amb>=11)grvAdd(p,'pt',.6); }
+        else if(healthy(p)&&!isAway(p)&&!(p.joinY>G.year)&&(WORLD_BUILD||!!issue)){ if(star&&(WORLD_BUILD||issue?.k==='pt'))grvAdd(p,'pt',1.8); else if(p.e1&&p.age>=26&&ovr(p)>=46&&p.pers.amb>=11)grvAdd(p,'pt',.6); else if(issue?.k==='farm'&&(p.opBlocked||0)>=2)grvAdd(p,'pt',(p.opBlocked||0)>=6?1.2:.8); }
         const w=wantUp(p); if(w){ p.upW=(p.upW||0)+1; if(p.upW>=3)grvAdd(p,'up',1+(p.upW>=6?.6:0)); if(t.id===G.user&&!G.unemp)pdUpVoice(p,w); } else if(p.e1&&p.upW){ p.upW=0; if(g.up)g.up=Math.round(g.up*.4*10)/10; }
         if(p._e1w&&!p.e1&&healthy(p)&&p.downDay!=null&&G.day-p.downDay<=7&&ovr(p)>=50&&!(p.boy>G.day))grvAdd(p,'demo',2.5+(star?1.5:0));
-        p._e1w=!!p.e1; }
+        p._e1w=!!p.e1; if(!WORLD_BUILD)opportunityTrack(p,issue); }
       if(p.boy>G.day)boy=p; }
     /* 번지는 불만: 시위 중인 선수, 불만 가득한 주장 */
     if(boy||capHeat>=12){ for(const q of L){ if(q===boy||q===cap||!q.pers||q.pers.amb<12)continue; q.mor=clamp((q.mor??60)-(boy?.7:.4)*damp,0,100); } }
     /* 2군 동요: 1군을 원하는데 오래 묵힌 선수가 있으면 2군 선수단 분위기도 처진다 */
     const longUp=L.filter(p=>!p.e1&&(p.upW||0)>=6).length; if(longUp)for(const q of L)if(!q.e1&&!q.ys&&q.pers&&q.pers.amb>=12&&!(q.upW>=6))q.mor=clamp((q.mor??60)-.3*Math.min(2,longUp)*damp,0,100);
-    if(per==='season')pdEscalate(t,L); }
+    if(per==='season'){if(!WORLD_BUILD)pdClubVoice(t,L);pdEscalate(t,L);} }
   pdBoyDaily(true); }
+/* A sustained group issue reaches the press without requiring repetitive chats. */
+function pdClubVoice(t,L){const b=chemBlocked(t.id,L),c=pdCnt(t.id);if(b.n<3||b.w<1.5||G.day-(c.clubD??-999)<42)return;
+  c.clubD=G.day;withRng(rngHash('blocked-club-press',G.year,t.id,G.day),()=>news('선수',`${tshort(t.id)}, 출전 기회 막힌 선수들의 답답함`,`${b.names.slice(0,3).join(', ')} 등 여러 선수가 실제 출전 기회를 기다리고 있습니다. 2군에서도 뛰지 못하거나 1군 기회가 오래 막힌 선수들의 불만이 더그아웃에 번진다는 이야기입니다. 감독과 기용을 조정하고, 육성 선수에게 2군 실전을 주거나 트레이드로 자리를 열어 주는 방안이 거론됩니다.`,-1,{tid:t.id,ref:b.ids[0]}));}
 /* 단계 오르기: 언론 플레이(열기 10) → 트레이드 요구(열기 16, 발언 3주 뒤) → 시위(요구가 묵살되면) */
-function pdEscalate(t,L){ const me=t.id===G.user&&!G.unemp; if(me&&!G.mgr[G.user])return; /* 야인일 때 옛 구단은 AI 규칙으로(코드 리뷰 11-13) */ const c=pdCnt(t.id);
+function pdEscalate(t,L){ const me=t.id===G.user&&!G.unemp; if(me&&!G.mgr[G.user])return; /* 야인일 때 옛 구단은 AI 규칙으로(코드 리뷰 11-13) */ const c=pdCnt(t.id),publicLimit=WORLD_BUILD?(me?4:3):3,demandLimit=WORLD_BUILD?(me?2:1):2; /* per club-season; historical simulations keep their original limits */
   const C=L.filter(p=>!p.ys&&healthy(p)&&!(p.boy>G.day)&&!(p.joinY>G.year)).map(p=>({p,h:grvHeat(p)})).filter(x=>x.h>=10).sort((a,b)=>b.h-a.h);
   for(const {p,h} of C){ const D=p.pd||(p.pd={st:0,d:-999}); if(G.day-D.d<21)continue; if(p.listed||p.aiListed&&p.aiWhy==='mood')continue;
-    if(D.st>=1&&h>=16&&G.day-D.d>=21&&c.dm<(me?2:1)){ if(me&&evOpen().some(e=>e.k==='pdem'||e.k==='pboy'))continue; c.dm++; D.st=2; D.d=G.day; pdDemand(p); return; }
-    if(D.st===0&&c.st<(me?4:3)&&R()<.55){ if(me&&evOpen().some(e=>e.k==='pmed'||e.k==='pdem'||e.k==='pboy'))continue; c.st++; D.st=1; D.d=G.day; pdStatement(p); return; } } }
+    if(D.st>=1&&h>=16&&G.day-D.d>=21&&c.dm<demandLimit){ if(me&&evOpen().some(e=>e.k==='pdem'||e.k==='pboy'))continue; c.dm++; D.st=2; D.d=G.day; pdDemand(p); return; }
+    if(D.st===0&&c.st<publicLimit&&R()<.55){ if(me&&evOpen().some(e=>e.k==='pmed'||e.k==='pdem'||e.k==='pboy'))continue; c.st++; D.st=1; D.d=G.day; pdStatement(p); return; } } }
 /* 1단계: 언론 플레이 */
 function pdStatement(p){ const k=grvTop(p)||'pt', me=p.team===G.user, tn=tshort(p.team); initPers(p); let agt=false; try{ agt=hasAgent(p)&&p.pers.amb>=13&&R()<.4; }catch(e){}
   const via=agt?'에이전트 측':p.pers.temp>=14?'개인 SNS':'측근';
