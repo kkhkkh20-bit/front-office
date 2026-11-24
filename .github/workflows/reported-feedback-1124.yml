@@ -24,6 +24,7 @@ on:
       - 'tools/check-counsel-morale-1124.cjs'
       - 'tools/check-camp-squads-1124.cjs'
       - 'tools/check-camp-squads-ui-1124.cjs'
+      - 'tools/check-fa-final-1124.cjs'
       - 'src/ui/contracts/06_fa.js'
       - 'src/ui/contracts/32_transfer.js'
       - 'src/ui/contracts/66_foreign_neg.js'
@@ -54,6 +55,7 @@ jobs:
           - check-cafe-407-410-1124.cjs
           - check-counsel-morale-1124.cjs
           - check-camp-squads-ui-1124.cjs
+          - check-fa-final-1124.cjs
     steps:
       - uses: actions/checkout@v4
         with:
