@@ -313,8 +313,8 @@ function fxSoftText(t){ return String(t||'').split(' · ').map(s=>{ let m;
   return s; }).filter(Boolean).join(' · '); }
 function mgrScnFx(m,fx,X){if(!m||G.unemp||G.mgr?.[G.user]?.id!==m.id)return ['현재 구단의 감독과 나눈 대화가 아니라 아무것도 변경하지 않습니다.'];if(Object.prototype.hasOwnProperty.call(fx,'req')){const why=mgrReqBlock(fx.req);if(why)return [why+' 추가 보강 약속은 만들지 않습니다.'];}const out=[]; const P=w=>X[w]&&X[w].team===G.user?X[w]:null;
   if(fx.rel){ const rv=typeof mcfRelGain==='function'?mcfRelGain(m,fx.rel):fx.rel; m.rel=clamp(m.rel+rv,0,100); if(rv)out.push(fxSoft('rel',rv)); } /* 면담 체감(11-12) */
-  if(fx.mor){ for(const p of playersOf(G.user))p.mor=clamp((p.mor??60)+fx.mor,0,100); out.push(fxSoft('team',fx.mor)); }
-  if(fx.pm){ const p=P(fx.pm[0]); if(p){ p.mor=clamp((p.mor??60)+fx.pm[1],0,100); out.push(fxSoft('pm',fx.pm[1],p.name)); } }
+  if(fx.mor){ const ds=playersOf(G.user).map(p=>{const d=fx.cash>0?fx.mor:talkMoraleLimit(p,fx.mor);p.mor=clamp((p.mor??60)+d,0,100);return d;});const d=ds.length?sum(ds)/ds.length:0;if(d)out.push(fxSoft('team',Math.round(d*10)/10));else if(ds.length&&fx.mor>0)out.push('선수단은 이미 충분히 안정돼 있어 대화만으로 기분이 더 오르지는 않습니다.'); }
+  if(fx.pm){ const p=P(fx.pm[0]); if(p){ const d=fx.cash>0?fx.pm[1]:talkMoraleLimit(p,fx.pm[1]);p.mor=clamp((p.mor??60)+d,0,100);if(d)out.push(fxSoft('pm',d,p.name));else if(fx.pm[1]>0)out.push(`${p.name}: 대화만으로 기분이 더 오르지는 않습니다.`); } }
   if(fx.pref&&MPREF[fx.pref[0]]){ const [k,d]=fx.pref; mgrAttr(m); m[k]=clamp((m[k]??50)+d,20,90); out.push(`감독 기용 성향: ${MPREF[k]} ${d>0?'늘림':'줄임'}`); }
   if(fx.rest){ const p=P(fx.rest); if(p){ const f0=p.fat||0; p.fat=Math.max(0,f0-20); out.push(`${p.name} 휴식`); } }
   if(fx.hint){ const p=P(fx.hint); if(p){ mgrAttr(m); const err=hn('mgrhint'+m.id,p.id)*Math.max(0,90-(m.eye||50))/8; const v=Math.round(clamp((p.pot||ovr(p))+err,20,99)/5)*5; out.push(`감독 귀띔: ${p.name}(${p.age}세) 잠재력 추정 ${dvG(v)}점 안팎으로 봅니다(지금 능력 ${dv(ovr(p))}점, 감독 눈 기준).`); } }
