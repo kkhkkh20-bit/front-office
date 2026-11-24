@@ -73,7 +73,7 @@ function ovPlayerSheet(id){
 }
 function ovClubPlayers(lg,c,y){
   const rows=new Map(),current=y===G.year,match=h=>h&&h.y===y&&h.lvl!=='NPB 2군'&&ovlKey(h.lvl)===lg&&h.c===c;
-  const add=(base,lines,active)=>{if(current&&!active)return;const parts=lines.flatMap(l=>ovsParts(l).map(h=>({...h,y:l.y,lvl:h.lvl??h.l??l.lvl??l.l}))).filter(match);if(!current&&!parts.length)return;
+  const add=(base,lines,active)=>{if(current&&!active)return;const parts=lines.flatMap(l=>ovsParts(l).map(h=>ovpFill({...h,y:l.y,lvl:h.lvl??h.l??l.lvl??l.l},!!base.isP))).filter(match);if(!current&&!parts.length)return;
     let h=parts[0]||null;if(parts.length>1){h={...h};for(const k of ['g','pa','ab','h','d','tr','hr','r','rbi','sb','cs','bb','hbp','sf','so','outs','er','w','l','sv','hld']){if(parts.every(x=>Number.isFinite(x[k])))h[k]=parts.reduce((n,x)=>n+x[k],0);else delete h[k];}}
     rows.set(String(base.id),{...base,lvl:lg,h});};
   /* A current roster follows affiliation, not an earlier stint in the same year's statistics. */

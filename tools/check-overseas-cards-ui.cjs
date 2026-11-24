@@ -38,6 +38,8 @@ const {chromium}=require('playwright'),{buildSite}=require('./build-site.cjs'),{
    assert.ok(await page.evaluate(id=>G.ovw.some(w=>String(w.id)===String(id)),data.world),'Watch action uses the real watch list');
    await page.locator('.ov-player-hero [data-a="ovlClub"]').click();
    assert.equal(await page.locator('.ov-club-card h2').innerText(),data.club);
+   /* The roster now starts with batters; choose all players before testing complete club membership. */
+   await page.locator('.ov-public-kind [data-a="ovClubKind"][data-v="all"]').click();
    assert.ok(await page.locator(`.ov-club-card [data-a="ovlPlayer"][data-v="${data.world}"]`).isVisible(),'Known current roster is available before opening day');
    if(process.env.SHOT)await page.screenshot({path:path.join(process.env.SHOT,`overseas-club-${width}.png`)});
    const rosterIds=await page.locator('.ov-club-card [data-a="ovlPlayer"]').evaluateAll(nodes=>nodes.map(n=>n.dataset.v));

@@ -21,6 +21,16 @@ const out=process.env.PUBLIC_ROSTER_OUT||'/tmp/public-rosters-1124',results=[];
     A.teamInspect(0);A.teamInspectTab('roster');
     return {mil:p.id,own,year:G.year,foreign:ovClubPlayers('MLB',0,G.year).length};
    });
+   const records=await page.evaluate(()=>{
+    const y=G.year-1,e=ovrAll().find(e=>e.lg==='MLB'&&e.c===0&&!e.P&&(e.L||[]).some(l=>l.y===y&&l.c===0&&l.ab>0&&!l.x));if(!e)throw Error('No actual compact historical batter fixture');
+    const row=ovClubPlayers('MLB',0,y).find(p=>String(p.id)===String(e.i)),line=wpsLines(e).find(l=>l.y===y&&l.c===0);
+    const target={id:900000001,name:'사진 표시 검증',team:0,age:25},source=document.querySelector('[data-public-roster] img.av')?.getAttribute('src');if(!source)throw Error('No real rendered portrait source');
+    const read=()=>new DOMParser().parseFromString(clubProfileAvatar(target),'text/html').querySelector('img')?.getAttribute('src');
+    const old=G.cimg;G.cimg={...(old||{}),[cimgKey(target)]:source};let before=JSON.stringify(G),custom=read()===source,pure=before===JSON.stringify(G);if(old===undefined)delete G.cimg;else G.cimg=old;
+    const key=faceKey(target),prior=FACEC.get(key);FACEC.set(key,source);before=JSON.stringify(G);const cached=read()===source;pure=pure&&before===JSON.stringify(G);if(prior===undefined)FACEC.delete(key);else FACEC.set(key,prior);
+    return {ops:ovClubRosterStat(row,'ops'),expected:fmt3(bRate(line).ops),custom,cached,pure};
+   });
+   assert.equal(records.ops,records.expected,'compact zero fields restore the same public OPS as the player card');assert.ok(records.custom&&records.cached&&records.pure,'retained custom/cached portraits stay visible without save mutation');
    const check=(name)=>results.push({width,name,pass:true});
    const shot=async name=>page.screenshot({path:path.join(out,name+'-'+width+'.webp'),type:'webp'});
    const fit=async name=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),name+' outer viewport width '+width);
@@ -43,6 +53,7 @@ const out=process.env.PUBLIC_ROSTER_OUT||'/tmp/public-rosters-1124',results=[];
    await pub.locator('[data-a="publicRosterMode"][data-v="depth"]').click();await pub.locator('.public-roster-depth').waitFor();await fit('domestic depth');await shot('domestic-depth');
    const field=pub.locator('.public-roster-field [data-a="player"]').first(),fieldId=await field.getAttribute('data-v');await field.click();assert.equal(await page.evaluate(()=>String(UI.sheet)),fieldId);await page.keyboard.press('Escape');
    check('Domestic photo list, independent dropdowns, private-state limits, exact links, depth');
+   assert.equal(await page.evaluate(()=>{const old=G.unemp,ins=UI.clubInspect;try{G.unemp={from:G.user};UI.clubInspect=G.user;return publicRosterCurrentTid()===G.user&&publicDomesticRoster(G.user).includes('data-public-roster=\"'+G.user+'\"');}finally{G.unemp=old;UI.clubInspect=ins;}}),true,'former club remains viewable while unemployed');
 
    await page.evaluate(()=>A.ovlClub('MLB:0:'+G.year));const ov=page.locator('.ov-club-card');await ov.waitFor();assert.ok(fixture.foreign>0);
    assert.ok(await ov.locator('.ov-public-player').count()>0);assert.ok(await ov.locator('.ov-public-player .ov-player-portrait img').count()>0,'overseas rows have actual portrait components');
