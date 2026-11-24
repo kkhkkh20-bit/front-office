@@ -48,3 +48,11 @@ The existing fictional overseas universe already stores persistent WPS/OVR roste
 - Static check: 9,397 declarations, no issues. Committed `index.html` rebuilt from the final source.
 - Real Chromium flow at 1366×900, 390×844 and 320×740: actual overseas club list → pitcher card → watch → inquiry → ordinary negotiation inputs → confirmation → successful USD 1m guarantee → KBO player/yearly-record view. Same ID, name, date of birth, tools, past records and stored portrait are checked. Source roster removal/archive membership, G/RNG-pure reads, no JS errors, no horizontal overflow and no PC page scroll pass.
 - Browser evidence is under `/dev/shm/front-foreign-market-evidence/ui/`: `{1366,390,320}-overseas-player.png`, `-negotiation.png`, `-signed-records.png`. These local review captures are intentionally not repository assets.
+
+## Integration with latest main
+
+Merged main `247168bb30c8786b17a6cc015a276b60eddf237b` normally (no rebase, no autostash). The appended `check-logic.js` conflict retains both the nine foreign-market scenarios and main's disciplinary-choice regression. The assets link remains an unstaged local dependency.
+
+Canonical `bash build.sh` and `bash build.sh --engine-out dist/engine.js` succeeded; static checks passed with 9,403 declarations. The initial full-world/RNG baseline still matches after integration. The nine focused foreign-market regressions and actual Chromium 1366/390/320 recruitment flows were rerun after the merge. No optional 234-scenario overseas sweep was repeated.
+
+The new UI checker was not previously invoked by CI. The existing `overseas-ui.yml` now runs the complete-initial-world baseline followed by `check-foreign-market-1124-ui.cjs`, stores its captures in the existing overseas artifact, and watches the recruitment dependencies and both checker files explicitly. The nine engine scenarios remain in the regular sharded rules suite.
