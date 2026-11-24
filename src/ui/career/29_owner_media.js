@@ -13,16 +13,38 @@ function milPanel(){ const D=milData(), serving=[...D.serving].sort((a,b)=>a.mil
   const row=(p,pill)=>`<div class="item milp-r" style="cursor:default"><button class="nm lnk" data-a="player" data-v="${p.id}">${esc(p.name)} <span class="small muted">${posLabel(p)} · ${p.age}세</span></button><span class="sub">${pill} ${esc(milText(p))}</span></div>`;
   const grp=(l,L,f)=>L.length?`<div class="eyebrow">${l} ${L.length}명</div>${L.map(p=>row(p,f(p))).join('')}`:'';
   return `<div class="milp" data-milp><div class="row between milp-h"><h2 class="sec">병역 현황</h2><button class="tc-i" data-a="itab" data-v="roster:mil">병역 탭 ›</button></div><p class="small muted milp-sum">복무 중 ${serving.length}명 · 입대 예정 ${pending.length}명 · 미필 ${D.free.length}명</p>${grp('복무 중 · 전역 빠른 순',serving,milUnitPill)+grp('입대 예정',pending,milUnitPill)+grp('올해 입대해야 함',must,()=>'<span class="pill bad">올해 입대해야 함</span>')||'<p class="small muted">복무 중이거나 입대가 잡힌 선수가 없습니다.</p>'}</div>`; }
+/* A single compact queue keeps deadlines and decisions beside each player. */
+function milRosterState(p){
+  if(milServing(p))return 'serving';
+  if(p.mil&&p.mil.until&&p.mil.from>G.day)return 'pending';
+  if(milFree(p))return p.mil?.app?'applied':'free';
+  return 'done';
+}
 function milView(){
-  const {free:free0,serving,pending}=milData(); const free=[...free0].sort((a,b)=>(b.mil&&b.mil.app?1:0)-(a.mil&&a.mil.app?1:0)); /* 상무 지원자를 맨 앞에(취소 단추가 '더 보기' 뒤로 숨지 않게, 카페 11-20) */
-  const W=sangmuPeriod(),w=W.open?W.wave:null;
-  const card=milFreeCard;
-  return csec('병역 관리',`<p class="small muted">국내 선수는 군 복무를 해야 합니다. 상무(국군체육부대)는 1년 6개월 동안 퓨처스리그에서 뛰며 기량을 유지하고, 현역은 야구를 거의 못 해 기량이 떨어집니다. 상무 접수는 3월 1일~4월 14일, 9월 1일~10월 14일이며 입대 연도에 27세까지 지원할 수 있습니다. 상무는 지원자 중 기량 순으로 한 번에 ${SANGMU_SLOTS}명만 합격합니다. 28세가 되는 해까지 입대하지 않으면 현역으로 갑니다. 복무 중인 선수는 로스터에서 빠졌다가 전역하면 돌아옵니다. 미필 선수가 토미존처럼 재활이 300일 넘게 걸리는 큰 수술을 받으면 사회복무요원(1년 9개월)으로 복무하고, 복무와 재활이 함께 갑니다.</p>
-    <dl class="tsum"><div><dt>미필</dt><dd class="num">${free.length}명</dd></div><div><dt>복무 중</dt><dd class="num">${serving.length}명</dd></div><div><dt>상무 지원</dt><dd>${w?(w==='dec'?'지금 가능 · 12월 입대':'지금 가능 · 6월 입대'):'접수 종료·대기 · 3/1~4/14, 9/1~10/14'}</dd></div></dl>
-    ${UI.milMsg&&UI.milMsgD===G.day?`<div class="note">${esc(UI.milMsg)}</div>`:""}`)
-   +(serving.length||pending.length?csec('복무 중 · 입대 예정',`<div class="tgrid">${serving.concat(pending).map(milServCard).join('')}</div>`):'')
-   +csec('미필 선수',free.length?`<div class="tgrid">${(UI.milAll?free:free.slice(0,8)).map(card).join('')}</div>${free.length>8?`<button class="btn block" data-a="milAll" style="margin-top:8px">${UI.milAll?'접기':`나머지 ${free.length-8}명 더 보기 (나이 어린 순)`}</button>`:''}`:'<p class="small muted">미필 선수가 없습니다.</p>')
-   +csec('국가대표',`<p class="small muted">${G.agExOff?`올림픽 3위 이내면 대표팀의 미필 선수는 병역 특례를 받습니다(아시안게임 금메달 특례는 ${G.agExOff}년 대표팀 선발 논란으로 지금 불인정).`:'아시안게임 금메달·올림픽 3위 이내면 대표팀의 미필 선수는 병역 특례를 받습니다.'}</p><p class="small">${esc(agExTxt())}</p><button class="btn small" data-a="go" data-v="league:nt">국가대표 보기</button>`);
+  if(G.unemp)return csec('병역 관리','<p class="muted">구단에 취임하면 병역 일정을 관리할 수 있습니다.</p>');
+  const W=sangmuPeriod(), all=Object.values(G.players).filter(p=>p.team===G.user&&!p.foreign&&!(p.joinY>G.year));
+  const state=p=>milRosterState(p), due=p=>G.year+Math.max(0,27-p.age);
+  const count=k=>all.filter(p=>k==='urgent'?state(p)==='free'&&p.age>=27:state(p)===k).length;
+  const f=UI.milRoster||{}, group=f.group||'needs', pos=f.pos||'all', sort=f.sort||'priority';
+  let shown=all.filter(p=>(group==='all'||group==='needs'&&state(p)!=='done'||group==='urgent'&&state(p)==='free'&&p.age>=27||state(p)===group)&&(pos==='all'||!!p.isP===(pos==='pit')));
+  const priority=p=>state(p)==='free'?(p.age>=27?0:3):state(p)==='applied'?1:state(p)==='pending'?2:state(p)==='serving'?4:5;
+  shown.sort((a,b)=>sort==='name'?a.name.localeCompare(b.name,'ko'):sort==='age'?b.age-a.age:sort==='return'?(a.mil?.until??Infinity)-(b.mil?.until??Infinity)||b.age-a.age:priority(a)-priority(b)||(a.mil?.until??due(a)*366)-(b.mil?.until??due(b)*366)||b.age-a.age);
+  const select=(label,action,opts,v)=>'<label><span>'+label+'</span><select data-list-action="'+action+'">'+opts.map(([k,l])=>'<option value="'+k+'"'+(v===k?' selected':'')+'>'+l+'</option>').join('')+'</select></label>';
+  const controls=select('상태','milRosterGroup',[['needs','미필·입대·복무'],['urgent','올해 입대 필요 ('+count('urgent')+')'],['free','미필 ('+count('free')+')'],['applied','상무 지원 중 ('+count('applied')+')'],['pending','입대 예정 ('+count('pending')+')'],['serving','복무 중 ('+count('serving')+')'],['done','군필·면제'],['all','전체']],group)+select('포지션','milRosterPos',[['all','전체'],['bat','야수'],['pit','투수']],pos)+select('정렬','milRosterSort',[['priority','조치 우선'],['return','전역 빠른 순'],['age','나이 많은 순'],['name','이름순']],sort);
+  const actions=p=>{
+    const k=state(p),m=p.mil||{},button=(a,l,cls='')=>'<button type="button" class="btn small '+cls+'" data-a="'+a+'" data-v="'+p.id+'">'+l+'</button>';
+    if(k==='free'||k==='applied')return (sangmuCanApply(p)?button('sangmu','상무 지원','primary'):'')+(m.app&&sangmuWave()===m.app?button('sangmuCancel','지원 취소'):'')+button('enlist','현역 입대 예약');
+    if(k==='pending'&&m.byGM)return button('enlistCancel','입대 예약 취소');
+    return '<span class="muted">—</span>';
+  };
+  const rows=shown.map(p=>{
+    const k=state(p),m=p.mil||{},ad=(k==='free'||k==='applied')?milAdvice(p):null,tag=ad&&MIL_ADV[ad.k];
+    const when=k==='serving'?dmdY(m.until)+' '+milEnd(m.unit):k==='pending'?dmdY(m.from)+' 입대 · '+dmdY(m.until)+' 전역':k==='applied'?(m.app==='dec'?'10월 15일':'4월 15일')+' 합격 발표':k==='free'?due(p)+'년까지 입대':'—';
+    const note=ad?.why?'<details class="mil-roster-advice"><summary>'+(tag?esc(tag[1]):'검토 의견')+'</summary><p>'+esc(ad.who+': '+ad.why)+'</p></details>':'';
+    return '<tr data-mil-player="'+p.id+'"><td><button class="lnk mil-roster-player" data-a="player" data-v="'+p.id+'">'+avImg(p)+'<span><b>'+esc(p.name)+'</b><small>'+esc(posLabel(p))+' · '+p.age+'세</small></span></button></td><td><span class="'+(k==='free'&&p.age>=27?'bad':'')+'">'+esc(milText(p))+'</span>'+note+'</td><td>'+esc(when)+'</td><td class="mil-roster-actions">'+actions(p)+'</td></tr>';
+  }).join('');
+  const periodText=W.open?'상무 접수 중 · '+dmdY(W.end)+' 마감 · '+dmdY(W.from)+' 입대':'다음 상무 접수 '+dmdY(W.start)+'~'+dmd(W.end)+' · '+dmdY(W.from)+' 입대';
+  return '<section class="card mil-roster-page"><div class="row between wrapr"><h2 class="sec">병역 관리</h2><span class="small muted">'+shown.length+' / '+all.length+'명</span></div><div class="mil-roster-summary"><b class="'+(count('urgent')?'bad':'')+'">올해 입대 필요 '+count('urgent')+'명</b><span>상무 지원 '+count('applied')+'명</span><span>입대 예정 '+count('pending')+'명</span><span>복무 중 '+count('serving')+'명</span></div><p class="small mil-roster-window">'+periodText+'</p>'+(UI.milMsg&&UI.milMsgD===G.day?'<div class="note" role="status">'+esc(UI.milMsg)+'</div>':'')+'<div class="mil-roster-filters">'+controls+'</div><div class="mil-roster-scroll" tabindex="0" role="region" aria-label="병역 선수 명단"><table class="sqt mil-roster-table"><thead><tr><th>선수</th><th>병역 상태·검토 의견</th><th>입대·전역 일정</th><th>조치</th></tr></thead><tbody>'+ (rows||'<tr><td colspan="4" class="muted">조건에 맞는 선수가 없습니다.</td></tr>')+'</tbody></table></div><details class="mil-roster-rules"><summary>복무·상무 지원·국가대표 특례 안내</summary><p>상무는 1년 6개월 동안 퓨처스리그에서 뛰며, 현역은 야구 훈련이 어려워 기량이 떨어집니다. 상무 접수는 3월 1일~4월 14일, 9월 1일~10월 14일이며 입대 연도 27세까지 지원할 수 있습니다. 한 기수 '+SANGMU_SLOTS+'명 선발이며, 28세가 되는 해까지 입대하지 않으면 현역으로 갑니다.</p><p>복무 중에는 정식 로스터에서 빠지고 전역하면 복귀합니다. 단장이 예약한 현역 입대는 입대 전 취소할 수 있습니다. 큰 수술에 따른 사회복무요원 복무는 재활과 함께 진행됩니다.</p><p>'+ (G.agExOff?'올림픽 3위 이내 병역 특례 적용 · 아시안게임 금메달 특례는 현재 불인정':'아시안게임 금메달·올림픽 3위 이내 병역 특례 적용')+'</p><p>'+esc(agExTxt())+'</p><button class="btn small" data-a="go" data-v="league:nt">국가대표 보기</button></details></section>';
 }
 /* 소유권은 구단별 순수 API에서만 읽는다. 현재 인물로 과거 사건을 다시 쓰지 않는다. */
 function ownershipDate(e){ return e.d!=null?`${dobj(e.d).y}년 ${dmd(e.d)}`:e.y!=null?`${e.y}년 · 일자 기록 없음`:'일자 기록 없음'; }

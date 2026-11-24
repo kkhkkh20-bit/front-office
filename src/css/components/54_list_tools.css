@@ -43,15 +43,15 @@
   .fbar{margin:2px 0 6px}
   .fbar-row{flex-wrap:nowrap}
   :is(#app,#sheet) .fbar .fbar-q{max-width:none;flex:1 1 0;min-height:44px}
-  :is(#app,#sheet) .fbar .fbar-b{min-height:44px!important;min-width:64px;justify-content:center}
+  :is(#app,#sheet) .fbar .fbar-b{min-height:var(--content-control-height,44px)!important;min-width:64px;justify-content:center}
   /* 칩은 같은 줄에서 옆으로 밀어 본다(줄이 늘지 않게) */
   .fbar-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;flex:0 1 auto;max-width:45%}
   .fbar-chips::-webkit-scrollbar{display:none}
   :is(#app,#sheet) .fbar-chip{min-height:44px;border-radius:22px}
   .fbar-p{inset:auto 0 var(--app-footer-h,0px) 0;width:auto;max-height:75vh;border-radius:14px 14px 0 0;border-width:1px 0 0;box-shadow:0 0 0 100vmax #0009,0 -8px 24px #000a;padding-bottom:16px}
   .fbar-g .chips button,.fbar-g .seg button{min-height:44px}
-  :is(#app,#sheet) .fbar-x{min-height:44px!important}
-  .fbar-g select{min-height:44px;width:100%}
+  :is(#app,#sheet) .fbar-x{min-height:var(--content-control-height,44px)!important}
+  .fbar-g select{min-height:var(--content-control-height,44px);width:100%}
 }
 /* 선수 명단: 열 설정·열 묶음은 필터 칸 안(넘침 자르기 없이) */
 #app .fbar-p .roster-filter-body{max-height:none;overflow:visible;padding:0}
@@ -67,7 +67,7 @@
 @media(max-width:700px){:is(#app,#sheet) .fbar .free-search{max-width:none;flex:1 1 0}}
 .fbar-side .seg{flex-wrap:nowrap;margin:0}.fbar-side .seg button{white-space:nowrap}
 @media(max-width:700px){.fbar-side .seg button{padding-inline:8px}}
-@media(max-width:700px){#app .fbar .fbar-row .fbar-b.btn.small,#sheet .fbar .fbar-row .fbar-b.btn.small{min-height:44px!important;height:44px}#app .fbar .fbar-row .fbar-q,#sheet .fbar .fbar-row .fbar-q{min-height:44px!important;height:44px}}
+@media(max-width:700px){#app .fbar .fbar-row .fbar-b.btn.small,#sheet .fbar .fbar-row .fbar-b.btn.small{min-height:var(--content-control-height,44px)!important;height:44px}#app .fbar .fbar-row .fbar-q,#sheet .fbar .fbar-row .fbar-q{min-height:var(--content-control-height,44px)!important;height:44px}}
 
 /* PC 목록 쪽 나눔(UI 3단계 3-0, 57_fit_pages.js): 상자 안 스크롤 대신 들어가는 줄만, 아래 '‹ 1/4 ›' */
 .fp-on{overflow-y:hidden!important} /* 가로는 원래대로(넓은 표는 옆으로) */
@@ -133,7 +133,7 @@
 .fbar-selects>.fbar-row:empty{display:none}
 .fbar-selects .fbar-ig{display:inline-flex;align-items:center;gap:6px;min-width:0}
 .fbar-selects select{min-height:32px;max-width:190px;width:auto;padding:4px 26px 4px 9px;border:1px solid var(--line);border-radius:4px;background:var(--panel2);color:var(--ink);font:inherit;cursor:pointer}
-@media(max-width:700px){.fbar-selects .fbar-ig{flex:1 1 42%}.fbar-selects select{flex:1;min-width:0;max-width:100%;min-height:44px}.fbar-selects .fbar-gl{font-size:12px}}
+@media(max-width:700px){.fbar-selects .fbar-ig{flex:1 1 42%}.fbar-selects select{flex:1;min-width:0;max-width:100%;min-height:var(--content-control-height,44px)}.fbar-selects .fbar-gl{font-size:12px}}
 
 .gsearch{position:relative;flex:0 1 290px;min-width:36px;margin-inline:auto}
 .gsearch-toggle{display:flex;align-items:center;gap:8px;width:100%;min-height:34px;padding:4px 10px;border:1px solid #ffffff24;border-radius:5px;background:#0003;color:var(--muted);font:inherit;cursor:pointer;white-space:nowrap}
