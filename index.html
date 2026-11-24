@@ -694,6 +694,7 @@ table.rt.rt :is(th,td).rtc-cur{text-align:center;padding-right:26px!important}
  #app .roster-filter-body .rcp-bar{flex:0 0 auto}
  #app .roster-filter-body .rcp-view select{flex:none;width:auto;min-width:100px}
 }
+/* CSV 내보내기(개선 기획 P1-1)는 열 설정 패널 안에 둔다: 필터 줄 폭을 건드리지 않아 좁은 화면 레이아웃이 그대로다 */
 /* 홈 대시보드 */
 .homeg{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:10px;align-items:start}
 .homeg .col{display:grid;gap:10px;min-width:0}
@@ -48164,7 +48165,8 @@ function rcolPanel(pit){ const on=rcolKeys(pit); const all=rcolAll(pit); const l
   return `<div class="rcp"><div class="row between"><b class="small">보이는 열 · 순서</b><span class="row"><button class="tc-i" data-a="rcolReset">기본값</button><button class="tc-i" data-a="rcolCfg">닫기</button></span></div>
     <div class="rcp-on">${on.map((k,i)=>`<span class="rcp-c"><button class="rcp-m" data-a="rcolMv" data-v="${k}:-1" ${i?'':'disabled'} aria-label="${lab(k)} 앞으로">◀</button><b>${lab(k)}</b><button class="rcp-m" data-a="rcolMv" data-v="${k}:1" ${i<on.length-1?'':'disabled'} aria-label="${lab(k)} 뒤로">▶</button><button class="rcp-x" data-a="rcolTg" data-v="${k}" aria-label="${lab(k)} 숨기기">×</button></span>`).join('')}</div>
     ${off.length?`<div class="rcp-off"><span class="small muted">숨긴 열(누르면 맨 뒤에 추가)</span>${off.map(([k,l])=>`<button class="chipn" data-a="rcolTg" data-v="${k}">+ ${l}</button>`).join('')}</div>`:''}
-    <div class="row" style="gap:6px;margin-top:6px"><input type="text" id="rvName" maxlength="12" placeholder="지금 열 구성을 내 보기로 저장(이름)" aria-label="보기 이름" style="flex:1;min-width:120px"><button class="tc-i go" data-a="rvSave">저장</button></div></div>`; }
+    <div class="row" style="gap:6px;margin-top:6px"><input type="text" id="rvName" maxlength="12" placeholder="지금 열 구성을 내 보기로 저장(이름)" aria-label="보기 이름" style="flex:1;min-width:120px"><button class="tc-i go" data-a="rvSave">저장</button></div>
+    <div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap"><span class="small muted">표 내보내기</span><select data-a="rcolScope" aria-label="CSV 범위"><option value="me"${UI.rcolScope!=='all'?' selected':''}>우리 구단</option><option value="all"${UI.rcolScope==='all'?' selected':''}>리그 전체</option></select><button class="tc-i" data-a="rcolDL" title="보이는 열·정렬 그대로 CSV로 내려받습니다. 범위는 옆에서 고릅니다">CSV 내려받기</button></div></div>`; }
 const RT_LEFT=new Set(['name','pos','ct','org','inj','conf']);
 function rosterTable(groups,pit,tail){
   const statL=(pit?RCOL_P:RCOL_B).concat(pit?RCOL_X_P:RCOL_X_B); const rs=UI.rs||{}; const sk=rs[pit?'pit':'bat']; const keys=rcolKeys(pit); const all=rcolAll(pit); const lab=k=>(all.find(x=>x[0]===k)||[k,k])[1];
@@ -48182,7 +48184,7 @@ function rosterTable(groups,pit,tail){
       default:if(k.startsWith('t_')){ const v=rTool(rp,k.slice(2)); return `<td>${v==null?'-':rchipG(v,rp.exact)}</td>`; } return `<td>${rfmt(k,rstat(p,k),p)}${fut&&k===(pit?'era':'ops')?' <i class="f">F</i>':''}</td>`; } };
     return `<tr class="click${fut?' fut':''}" data-rowtap tabindex="0" role="button" data-a="player" data-v="${p.id}"><td class="rta-l rtc-name"><span class="pn">${avImg(p)}<span>${p.team!=null?`<i class="jn">${jno(p)}</i>`:''}${esc(p.name)} ${tags}<small class="rname-pos">${esc(pos||posLabel(p))}</small></span></span></td>${keys.map(td).join('')}</tr>`; };
   const n=keys.length+1; const tr2=tail?`<tr class="r2tr"><td colspan="${n}">${tail}</td></tr>`:'';
-  const cfg=`<div class="row between rcp-bar">${UI._own?rviewBar(pit):'<span></span>'}<span class="row" style="gap:6px"><select data-a="rcolScope" aria-label="CSV 범위" title="우리 구단만 받을지, 리그 전체(다른 구단·외국인 포함)를 받을지 고릅니다"><option value="me"${UI.rcolScope!=='all'?' selected':''}>우리 구단</option><option value="all"${UI.rcolScope==='all'?' selected':''}>리그 전체</option></select><button class="tc-i" data-a="rcolDL" title="선수단 표를 CSV로 내려받습니다. 범위(우리 구단·리그 전체)를 고를 수 있고, 엑셀에서 바로 열립니다.">CSV 내보내기</button><button class="tc-i${UI.rcolOpen?' on':''}" data-a="rcolCfg">열 설정</button></span></div>${UI.rcolOpen?rcolPanel(pit):''}`;
+  const cfg=`<div class="row between rcp-bar">${UI._own?rviewBar(pit):'<span></span>'}<button class="tc-i${UI.rcolOpen?' on':''}" data-a="rcolCfg">열 설정</button></span></div>${UI.rcolOpen?rcolPanel(pit):''}`;
   if(!sk){ return cfg+`<div class="tw"><table class="sqt rt"><thead>${head}</thead><tbody>${groups.filter(g=>g[1].length).map(([g,arr,posf])=>`<tr class="grp"><td colspan="${n}">${g} · ${arr.length}명</td></tr>`+arr.map(p=>row(p,posf?posf(p):null)).join('')).join('')}${tr2}</tbody></table></div>`; }
   const allR=[]; for(const [g,arr,posf] of groups)for(const p of arr)allR.push({p,g,pos:posf?posf(p):null});
   const rpC=new Map(); const rpv=p=>{ if(!rpC.has(p.id))rpC.set(p.id,scoutReport(p)); return rpC.get(p.id); };
