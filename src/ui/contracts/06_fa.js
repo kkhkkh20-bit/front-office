@@ -29,7 +29,7 @@ function faBig(p){ const o=G.fa.offers[p.id]; const ai=Object.keys(G.fa.ai[p.id]
     <button class="btn small" data-a="faSel" data-v="${p.id}">${UI.faSel===p.id?'닫기':'협상'}</button></div>`; }
 /* 다른 구단 최고 조건 풀이(42_agents faRivalView): 기간 · 총액 · 연평균(상한 반영) · 계약금+연봉 나눔, 우리 요구 조건과 앞서는 데 필요한 환산 연봉을 한 기준으로(제보 11-20) */
 function faRivalHtml(p,btn){ let V=null; try{ V=faRivalView(p.id); }catch(e){} if(!V)return ''; const pc=x=>Math.max(1,Math.round(x*100));
-  const who=V.named?esc(tname(V.tid)):V.own?'원소속 구단':'다른 구단 한 곳'; const why=V.why.slice(0,btn?3:2).map(w=>`${esc(w[1])} +${pc(w[0])}%`).join(', ');
+  const who=(V.named?esc(tname(V.tid)):V.own?'원소속 구단':'다른 구단 한 곳')+(V.own?' <span class="pill">원소속 구단 · 잔류 선호 반영</span>':''); const why=V.why.slice(0,btn?3:2).map(w=>`${esc(w[1])} +${pc(w[0])}%`).join(', ');
   const rv=`<b>다른 구단 최고 조건</b> ${who} · ${V.years}년 총액 ${money(V.tot)} · 연평균 ${money(V.avg)}${V.bonus?`<span class="small muted">(계약금 ${money(V.bonus)} + 연봉 ${money(V.sal)})</span>`:''}`;
   const dem=`요구 ${p.ask.years}년 연 ${money(p.ask.annual)}(에이전트 환산 연 ${money(V.dem)})`;
   if(!btn)return `<div class="note small ${V.dBeats?'':'warn'} fa-rv">${rv} · ${dem}으로는 ${V.dBeats?'앞섭니다':'<b class="bad">밀립니다</b>'} · 앞서려면 ${V.needY}년 환산 연 <b>${money(V.need)}</b> 이상${why?` <span class="muted">(${why})</span>`:''}</div>`;
@@ -44,7 +44,7 @@ function faRoom(p){ const ag=agNeg(p); const n=G.fa.neg&&G.fa.neg[p.id]; const e
       return `<div class="faap"><span class="eyebrow">${esc(p.name)}이(가) 보는 우리 구단</span>${A.parts.map(([l,v])=>`<span class="pill ${v>0?'good':v<0?'bad':''}">${esc(l)} ${v?`${effWord(v,.1,.04)} ${v>0?'유리':'불리'}`:'보통'}</span>`).join('')}<span class="small ${d>=0?'good':'bad'}">같은 돈이면 다른 구단보다 ${d?`${effWord(d,10,4)} ${d>0?'유리':'불리'}`:'비슷'}</span></div>`; })()}
     <div class="note ${mk&&mk.ll?'warn':''}">${mkTxt}${need?` <span class="small muted">· ${agTier(p)==='star'?'대어':'준척'} FA는 바로 사인하지 않고 다른 구단 제안을 받아 본 뒤 결정합니다</span>`:''}</div>
     ${ai.length&&!(mk&&mk.done)&&G.day>=G.fa.openDay?faRivalHtml(p,true):''}
-    ${mk&&mk.ll&&(mk.ll.tid==null||mk.ll.tid===G.user)&&G.day<=mk.ll.until?`<div class="row"><button class="btn primary" data-a="faLL" data-v="${p.id}">라스트 룩 맞추기 (${mk.ll.years}년 연 ${money(mk.ll.annual)})</button></div>`:''}
+    ${mk&&mk.ll&&(mk.ll.tid==null||mk.ll.tid===G.user)&&G.day<=mk.ll.until?(()=>{ const why=agLastLookBlock(p.id); return `<div class="row"><button class="btn primary" data-a="faLL" data-v="${p.id}" ${why?'disabled':''}>라스트 룩 맞추기 (${mk.ll.years}년 연 ${money(mk.ll.annual)})</button></div>${why?`<p class="small bad" role="status">${esc(why)}</p>`:''}`; })():''}
     ${G.fa.pitch&&G.fa.pitch[p.id]&&G.day<=G.fa.pitch[p.id].until?`<div class="row"><button class="btn primary" data-a="agPitchOk" data-v="${p.id}">우선 제안 수락 (${G.fa.pitch[p.id].years}년 연 ${money(G.fa.pitch[p.id].annual)})</button></div>`:''}
     ${p.faFrom!==G.user&&!sntUserWhy(p)?(()=>{ const k=sntUserTerms(p); return `<div class="note small fa-snt">사인 앤 트레이드: 다른 구단 제안이 없어 ${esc(tshort(p.faFrom))}이(가) ${k.years}년 연 ${money(k.annual)}에 계약해 넘겨줄 수 있습니다. 우리는 현금 ${money(k.ret)}을(를) 주고, FA 보상(보상선수·보상금)은 없습니다.</div><div class="row"><button class="btn" data-a="sntReq" data-v="${p.id}">사인 앤 트레이드 제안</button></div>`; })():''}
     ${(()=>{ if(UI.faMsg&&UI.faMsg.d==null)UI.faMsg.d=G.day; return UI.faMsg&&UI.faMsg.id===p.id&&UI.faMsg.d===G.day?`<div class="note">${esc(UI.faMsg.t)}</div>`:''; })()}
