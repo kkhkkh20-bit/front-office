@@ -1,105 +1,49 @@
-# Friendly manager mode: read-only architecture and prototype boundary
+# Friendly manager prototype — current implementation
 
-Base: released main `20b6298116fd11b76437d694f02c659a31aba019`. Local branch: `local/friendly-manager-prototype-1124`. The initial architecture commit was read-only. The subsequent local phase-0 patch fixes friendly RNG/context isolation only; it adds no manager controls, UI, ranked result, submission or backend behavior.
+This change adds a single-game manager mode to the ladder's existing friendly entry points. Official ladder schedules, results, rankings and scores do not consume these sessions. A manager may choose the batting order, defensive positions and starting pitcher, then resolve one plate appearance, a half-inning or the rest of the game. Automatic tactics can be delegated to the AI.
 
-## Product boundary
+## One outcome engine
 
-Add an explicitly experimental friendly single game using an existing local/publicly visible deck. Before play, choose the legal batting order, defensive lineup and starting pitcher from the selected registered roster. During play, offer pitcher changes, pinch hitting/running, defensive replacements, bunting, stealing and intentional walks; advance a plate appearance/half inning or delegate to the existing manager. Keep the current 3D broadcast.
+`simGameSteps0` in `src/engine/matches/06_game.js` is the canonical generator. Ordinary synchronous `simGame0` drains it without decision frames. A friendly session pauses that same generator before unresolved native decisions; it never simulates a completed result and then presents a recording as an interactive game.
 
-Official ladder seasons, rankings, reward/progress records and server submissions remain disconnected. A completed friendly result cannot be submitted through the ranked path. The session uses immutable copies of the already authorized deck snapshots, not a full career save or additional public player/account data. No new API/storage migration is needed for the prototype.
+Frames contain only resolved score, outs, bases, lineups, pitching use, PBP prefix and legal actions. Substitution bookkeeping is shared with the existing automatic paths in `47_mgr_style.js`. Manual intentional walks use the existing walk/run accounting and are represented as zero-pitch intentional walks in `07_pitch_records.js`.
 
-## Existing seams and measured gap
+Supported commands are normal hitting, bunt, steal, intentional walk, pitching change, pinch hitter, pinch runner and defensive replacement. Eligibility comes from the native frame, including side/phase, availability and no re-entry. Substitutions do not consume a plate appearance or outcome RNG. A steal resolves a runner play; a pickoff or passed ball may precede the intended action.
 
-- `src/engine/uladder/01_uladder.js:ulExhibit`: current three-game friendly entry, using `ulSlim` and `cupMatch`. `src/ui/uladder/03_uladder_v3.js` selects the displayed opponent and renders friendly results.
-- `src/engine/cup/01_cup.js:cupMatch/cupInstall`: validates entries, maps player IDs, installs teams into the isolated lightweight world, invokes the real `simGame` with `options.sides` and restores the career world.
-- `src/engine/ladder/01_ladder_pool.js:ladderSwap` restores `G` and spoiler state. `02_ladder_series.js:ladderWorldJson/ladderSide` builds/caches the common world and supplies real side/order/bench/pitcher structures.
-- `src/engine/matches/06_game.js:simGame0`: synchronous full-game function. `half` owns outs, runners, inherited/earned-run ledgers and related closures; its `while(outs<3)` is the PA loop. The outer inning loop calls both halves. No resumable boundary exists.
-- Existing automatic helpers include the local `bringIn`, `47_mgr_style` substitutions and ordinary steal/bunt/BB resolution. These remain the authoritative baseball mechanics.
-- `src/ui/matches/21_cast.js`, commentary/pitch-board panels and `src/scene3d` render the current game's PBP. They are presentation seams, not an alternate outcome engine.
+## Private context and continuation
 
-The current `ulExhibit` comment claims it avoids career RNG, but it calls `cupMatch` without a private RNG scope. A controlled cold-cache friendly consumed 170007 draws from the usual source while preserving the career `G` JSON. This is a source audit measurement, not a public ladder result. `friendly-manager-architecture-audit.json` in the external evidence directory records the sample. World preparation and match draws must both be isolated before adding interaction.
+`04_uladder_manager.js` owns each generator, private world, seeded RNG and caches in a WeakMap behind an opaque public handle. Every start, advance and replay installs its private context synchronously and restores the career context in `finally`. Nothing remains installed while the browser waits for a click or loads a scene.
 
-## One canonical outcome engine
+The friendly baseline has a separately scoped fixed world seed. It neither reads nor replaces `LADDER_WORLD`. The ordinary three-game `ulExhibit` path uses the same isolation boundary. Preserved context includes G, main RNG, active roster/view memos, rules, park, simulation day, home/clutch/BIP settings, RSP0, minimum salary and spoiler state. Derived caches retain their existing world/object identity guards.
 
-Use a canonical resumable generator for the existing simulation statements, and keep `simGame`/`simGame0` synchronous return contracts by draining it in ordinary calls. The automatic lane must retain every existing decision, random draw and statement ordering. A yield itself must consume no randomness or mutate stats. Do not add an independent PA/outcome simulator, change a finished result or recompute a future game after showing it.
+Public APIs:
 
-The first proof should expose PA/half-end frames with every control delegated. It must match the frozen ordinary simulator exactly before tactical controls are added. No existing career/ladder caller opts into interactive mode by default. WORLD_BUILD continues through the ordinary drain path with byte-identical initial world and RNG counts.
+- `ulManagerStart(me, opponent, {seed, home, order, starter})`
+- `ulManagerAdvance(session, {to, cursor, command})`, where `to` is `command`, `pa`, `half` or `end`
+- `ulManagerRoster(session)`
+- `ulManagerSave(session)` and `ulManagerRestore(spec)`
 
-Timing needs particular care: automatic pitcher selection, steals that can end a half without a PA, pinch hitting and batter-order advancement already have a specific order. Do not move them to provide an earlier UI preview. A control boundary must describe what is actually known; if the next scheduled hitter may be pinch-hit for, label that fact. Early `continue`, caught stealing, walk-offs, skipped bottom halves, extra innings and emergency pitching all need explicit frame coverage.
+Deck inputs and returned frames/rosters are independent snapshots. Only authorized cup snapshot fields enter the private world. Commands reject extra keys, invalid types, wrong-side choices, unknown IDs, stale cursors and re-entry before consuming progress or RNG.
 
-## Session isolation and persistence
+A save contains immutable authorized entries, seed/options, original-player-ID command log, cursor, resolved-prefix digest, RNG count/hash and the canonical build's complete 64-character `FO_ENGINE_HASH`. It contains no future result or live generator. Restore reconstructs and verifies only the accepted past boundary. Tampered or incompatible saves fail without changing the career or the stored specification.
 
-Every resume is synchronous inside a private session context. Install its world and private RNG only for that call, then restore career `G`, its RNG source and all mutated match globals/caches in `finally`. Never leave the career world swapped while waiting for a click, animation or Promise. Inventory at least `LRULE`, `PARK`, `SIMDAY`, `HOME_ADV`, `CLUTCH`, `LBIP`, roster memo lifetime, side memo ownership, deferred split/spray writes and any temporary PA context.
+## Interface and rendering
 
-World setup must use a separately fixed seed/cache from match progression. A cold world cache must not consume the match stream or replace the official ladder's cache. A paused friendly must survive a career game played between resumes without changing either game's state or draws. `createRandom` uses no cached Gaussian spare; its injected `FO_RNG` source still needs exact scoped restoration.
+The existing challenge-deck and friendly-result screens open the manager interface. The pregame screen edits nine unique players/positions and the starting pitcher. In play, one compact action selector offers native legal choices, with player choices where needed. Local saving, replay restore, delegation, reset and return are available.
 
-A JS generator cannot be serialized. Persist a compact friendly specification instead:
+The existing Match3D scene receives explicit authorized rosters and resolved current-state positions. It does not look up or temporarily replace career players/games. Current scene integration updates the field at resolved boundaries; a full animated pitch/batted-ball playback bridge is a later step. A fallback field remains available when 3D cannot initialize.
 
-- protocol/engine version and immutable deck hashes/snapshots;
-- stable seed, home side, rules and pregame lineup/SP choices;
-- ordered accepted decisions with side, stable boundary number and original roster player IDs;
-- delegation settings, current boundary cursor and a prefix digest.
+Controls are scoped to this interface: 32px on desktop, 40px on narrow screens. Position labels remain readable at 320px. Recent commentary uses the existing native PA classifier and labels the PBP RBI field as RBI.
 
-On reload, reconstruct the private match and run the same engine through the accepted log to the saved boundary. Compare its prefix digest; reject incompatible or corrupted continuation without altering the stored log. This replay restores an unfinished simulation, not a precomputed final result. Invalid/stale commands must change neither cursor nor RNG. Never fetch a newer opponent deck for an existing session.
+## Verified source evidence
 
-## Tactical mechanics and legality
+- Frozen released simulator versus ordinary drain and paused frames: 24 actual games, complete game/world objects and every RNG value identical, including extra innings, walk-offs and runner outs before a PA.
+- Native pitching, eight tactics, shared batting replacements and pinch-runner inherited-run accounting are covered by separate regression suites.
+- Session tests cover alternating private games, real career interleaving, legal pregame choices, invalid inputs, replay/version tampering and throwing setup/resume recovery.
+- Actual Chromium UI: 38 checks at 1366×768, 390px and 320px, all eight commands, real Match3D actors, exact local save/restore and unchanged career/main RNG through reset/return.
+- Initial normal world on integrated main039: 1,533,544 draws and SHA256 `01d1484edf4586aa57b8ace5078a8afe19c99850abc05c86b7de747d06bd6f5d`, excluding only the observed `amBootMs` timing measurement.
+- Canonical HTML/engine equality, static checks and source-module checks pass locally. The dedicated workflow runs all eight native suites and the actual UI check; these local results do not claim production deployment or complete remote CI.
 
-Introduce small shared intent/transition seams, not copies of scoring code. Manual pitcher entry must reuse the real entry/exit/used/box bookkeeping and preserve inherited runners. PH/PR/defensive substitutions must maintain batting slots, one player per position, bench/out/used sets, no re-entry and current runner identity/responsibility. Validate roster membership, health and action phase before accepting a command.
+Screenshots and raw local evidence are kept outside Git under `/dev/shm/front-feedback-1124-evidence/manager-ui-final039`. The portable browser check exports its screenshots to `artifacts/friendly-manager` in CI.
 
-Manual bunt/steal requests should use the existing resolution probabilities after the intent is chosen. Intentional walks should share ordinary walk/base-advance/scoring logic with appropriate zero-pitch and intentional-walk metadata. Do not force outcomes by changing ratings, RNG return values or a finished PBP row. An unchanged automatic/delegated game must retain the old draw sequence; an explicit tactical command may naturally alter later draws and outcomes.
-
-The first control slice is pregame lineup/SP plus pitcher changes. Add PH, PR and defensive replacements after substitution/earned-run tests pass; add bunt/steal/IBB after their shared resolution and PA-boundary tests pass. All requested controls remain on the prototype roadmap, with no claim that the first slice implements them all.
-
-## Existing 3D, without future information
-
-Feed the existing renderer only committed PBP/pitch/event prefixes and current score/lineup snapshots. A paused match has no final box, final score or unseen event list to expose. Animation completion must not advance the simulation by itself unless auto mode was chosen; render speed must never affect decisions, RNG or score. A UI adapter can translate a committed frame to existing broadcast structures, but cannot choose or rewrite results.
-
-## Staged proof gates
-
-1. Freeze released-main ordinary-game fixtures and initial-world/RNG fingerprints. Measure isolation on both warm and cold caches.
-2. Private friendly context: career JSON/main-source draws unchanged, globals restored on success/error, cache independence and stable matchup across reload.
-3. Delegated generator vs old synchronous engine: exact score, box, innings, pitching/fielding decisions, PBP, pitch counts and RNG draw sequence over diverse seeds/rules; include all early exits and pitch-record options.
-4. Persistence: uninterrupted vs save/reload vs interleaved career play reach the same boundary and final result. Invalid/out-of-phase/re-entry commands are side-effect free.
-5. Each tactical action: legal IDs/slots, pitcher responsibility, runner/earned-run attribution, strikeouts/walks/pitches, walk-off and inning-end behavior. No-action and explicit auto/delegation continue to match the old engine.
-6. UI at 1366/390/320: pregame choices, legal action availability, PA/inning/auto progress, pause/reload and3D prefix rendering, without PC page scroll or horizontal overflow.
-7. Only after the independent friendly prototype is reviewable should any wider ladder design be proposed. Official competitive integration is a separate decision and is outside this branch.
-
-
-## Phase 0: implemented isolation proof
-
-`ulExhibit(me, op, {seed})` retains its existing result shape and adds the actual unsigned32 seed for replay. The existing two-argument UI call chooses a fresh device seed through `ulSeed32`, never the career source. A protocol/hash-scoped match stream includes both immutable deck hashes and the seed. A deterministic match key replaces wall-clock formatting variation. This does not promise identical outcomes between engine versions.
-
-`ladderWorldBuild` extracts the existing lightweight preparation without changing its statement/RNG order for ordinary callers. The friendly context caches its own serialized baseline under a fixed, separately scoped world seed, then supplies it as the optional internal fourth argument of `cupMatch`. It never reads or replaces `LADDER_WORLD`. No official pool, season, ranking or result code opts into this cache.
-
-`ulExContext` suspends active career roster/view memos and restores them plus LRULE/PARK/SIMDAY/HOME_ADV/CLUTCH/LBIP in `finally`. The existing `ladderSwap` owns the G/spoiler swap and derived world-cache invalidation. The context is synchronous; it does not leave a world installed while waiting for UI. It currently starts a private stream for the whole friendly. A future resumable adapter must install a session-owned stateful RNG per resume instead of restarting this seed every PA. No06 game engine changes are included in this phase.
-
-`node tools/check-friendly-isolation-1124.cjs` exercises45 assertions against actual three-game simulations: seed extremes, cold/warm/evicted setup, official-cache identity, immutable snapshots, invalid rosters/seeds, device-seed replay, active career memos/nondefault globals, setup/game exceptions and no loaded career. It also runs actual simGame+applyGame career games with and without intervening cold/warm friendlies: the complete games, postgame career JSON and all1,710 main RNG values match exactly. Every friendly path consumes zero main-source draws. This is local test evidence, not a live ladder result.
-
-The frozen released source comparison and native build/static evidence are stored outside the repository under `/dev/shm/front-feedback-1124-evidence/friendly-*`; fixtures and reports are small and source-only in Git. Existing official cup tests remain authoritative.
-
-Frozen20b comparison: normal buildWorld/claimTeam(6)/hireMgr(first,3) consumes1,533,544 draws and retains SHA256 `01d1484edf4586aa57b8ace5078a8afe19c99850abc05c86b7de747d06bd6f5d` after removing onlyamBootMs. The unmodified official three-game cup path retains its full result hash `cbf53518b812f3d3a5c304b9bd2f468c7befb48a76c3384dee8d814835c37531` and167,994 draws including its cold preparation. These are exact frozen-source comparisons, not substitute simulation engines.
-
-
-A follow-up context inventory found two additional proven writes:06 assigns `RSP0` at each PA, and cold2026 world preparation calls `syncMinSal`, otherwise leaking30 into a2027+ career expecting33. The friendly context now preserves both and installs `minSalOf(2026)` consistently for cold/warm private worlds. The future-career regression starts in2028 with an active RSP0 marker, and thrown setup/game callbacks deliberately replace both values before failing.
-
-Other inspected match-helper caches do not require speculative snapshots: `_sideMemo` and `_mtC` are WeakMaps keyed by the private side/manager objects; `_ak` (arsenal bonus) and `_pn` (pitch count) are invalidated by the existing worldReset before/after each swap; `_rkC` checks world identity plus year/day; `_pkN` checks world identity and stadium dimensions. Deferred split/spray writes stay inside the returned private game's W and are never applied to career players. The existing G/spoiler finally owner remains ladderSwap; no global reset strategy or06 statements are changed here.
-
-
-## Private session adapter (source prototype)
-
-`src/engine/uladder/04_uladder_manager.js` adds a friendly single-game adapter around the same `simGameSteps0` generator. It does not compute a finished game before showing a frame. The public handle is a frozen metadata object; its private world, generator, stateful RNG, memo and temporary match globals live in a WeakMap. Every start/resume/replay enters and leaves the isolated context synchronously. Only actual resolved prefixes cross the UI boundary.
-
-Public API:
-
-- `ulManagerStart(meEntry, opEntry, {seed?, home?, order?, starter?})` returns `{ok, session, roster, cursor, frame, done}`. Home is a boolean, seed an unsigned32 integer. Order is nine `[originalPlayerId, position]` pairs; starter is an original authorized roster pitcher ID. Duplicate/unknown/injured explicit selections are rejected using common entry validation. Input decks remain immutable.
-- `ulManagerAdvance(session, {to, command?, cursor?})` supports `pa`, `half`, `end` and explicit `command`. PA means an actual numeric-batter PBP event or a half-end when a runner out ends the inning before a PA. PC/CS-only yields do not masquerade as a PA. Command-only applies one intent: substitutions pause again without a PA/draw; steals resolve only their runner play; hit/bunt/IBB resolve their PA. Intent can be preempted by an actual native pickoff/passed-ball play. The UI labels each action explicitly.
-- Manual commands are pitch/PH/steal `{type,id}`, PR/defense `{type,id,out}`, and hit/bunt/IBB `{type}`. IDs are private frame IDs; choices come exclusively from canonical `frame.actions`. Pitch/defense/IBB require our defending phase; PH/PR/hit/bunt/steal require our attacking phase. Unknown keys/types, stale cursors, wrong-side and re-entry choices are rejected before `.next`, leaving cursor, accepted log and RNG unchanged. The public frame masks rival commands.
-- `ulManagerRoster(session)` returns `{ok, controlled, sides:{h:{name,club,players}, a:{name,club,players}}}`. Each player contains only the authorized cup snapshot fields, a private simulation `id`, and its `originalId`. Start/restore includes the same roster. UI labels and3D can use this map directly without swapping or consulting career G. Unknown entry/account/history fields and photos are excluded. Returned roster/frames are independent JSON copies.
-- `ulManagerSave(session)` returns `{ok,spec}`. `ulManagerRestore(spec)` returns the same shape as start. The specification pins the full64hex `FO_ENGINE_HASH` supplied by the canonical build, protocol, separately prepared world checksum, both immutable entry hashes, seed/home/pregame choices, accepted progress and original-ID command log, cursor, prefix digest and RNG count/stream hash. It contains no live career/private world, generator or future result. World checksum excludes onlyamBootMs, an observed setup timing measurement.
-
-Restore reconstructs the same actual game only through the saved cursor and compares the resolved digest/RNG state before publishing a handle. Incompatible/tampered input is rejected without editing the stored specification or current career. An unexpected generator error leaves the last successful checkpoint exportable/reloadable. A completed advance is idempotent. Completed results use the existing `cupGameOut` box/broadcast format; no ranked path consumes them.
-
-`node tools/check-friendly-manager-session-1124.cjs` passes116 native assertions covering full native automatic equivalence, cold reload after a real career game, alternating private sessions, actual DH/opener selections, legal manual pitching, invalid commands, immutable snapshots/returned frames, version/hash/cursor/log tampering, and throwing resume recovery. The root's separate canonical-generator tests compare frozen20b vs ordinary drain vs paused frames, including every main RNG value. This adapter adds no second outcome engine and no06 or07 edits.
-
-
-The tactical adapter follow-up stores both `id` and `out` as original authorized IDs and maps them back only in the reconstructed private game. `tools/check-friendly-manager-tactics-1124.cjs` passes117 additional native assertions across all eight command types, including zero-PA/zero-draw substitutions, real PR events/base replacement, actual native bunt and steal records, zero-pitch intentional walks, wrong-phase/unknown/prototype-type rejection, and per-type uninterrupted versus replayed complete game/RNG equivalence. The existing45 isolation assertions still pass. Existing immutability checks capture the raw canonical frame and its public masked view separately; rival-action masking must not be mistaken for UI mutation.
+Before ranked use, measure manual-versus-automatic competitive advantage and define server authority/timeout rules. Pitch-level instructions, advanced shifts and the full animation bridge remain outside this friendly prototype.
