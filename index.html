@@ -16258,7 +16258,10 @@ const DEBUT_N=ENTRY_EXP; /* 확대 엔트리 인원만큼(KBO 9월 확대 5명) 
 const debutOn=()=>period()==='season'&&entryLimit()>=ENTRY_BASE+ENTRY_EXP;
 function debutDue(p){ if(p.d1g||p.foreign||p.age>26||p.ys)return false; const y0=p.draft?p.draft.y:p.tryS?p.tryS.y:p.joinY; if(y0==null||G.year-y0>6)return false;
   if((p.hist||[]).some(h=>h.lvl==='1군'&&(h.g||0)>0)){ p.d1g=1; return false; } return true; }
-function entryVal(tid,p,lean){ const f=p.sf&&p.sf.y===G.year?(p.sf.v+(p.sf.m||0))*.6:0; const yb=tid===G.user&&p.age<=24&&mplOn('youth')&&!p.e1&&(()=>{ const h=seasonTotalT(p,G.year,'퓨처스',tid); /* 이 구단 퓨처스 기록만(검수 11-09zx) */ return h&&(p.isP?h.outs>=30&&pRate(h).era<=3.8:h.pa>=40&&bRate(h).ops>=.76); })()?3:0; return yb+entryPerf(tid,p)+(p.isP?(isSPr(p)?spV(p)+2:penV(p)):offV(p)*(1-mgrDefW(tid)*.74)+p.r.def*mgrDefW(tid)*.74)+polBonus(tid,p,lean)+(p.roleProm&&rpromK(tid,p)?30:0)+f-(p.fat||0)/25 }
+function entryVal(tid,p,lean){ const f=p.sf&&p.sf.y===G.year?(p.sf.v+(p.sf.m||0))*.6:0; const yb=tid===G.user&&p.age<=24&&mplOn('youth')&&!p.e1&&(()=>{ const h=seasonTotalT(p,G.year,'퓨처스',tid); /* 이 구단 퓨처스 기록만(검수 11-09zx) */ return h&&(p.isP?h.outs>=30&&pRate(h).era<=3.8:h.pa>=40&&bRate(h).ops>=.76); })()?3:0; return yb+entryPerf(tid,p)+(p.isP?(isSPr(p)?spV(p)+2:penV(p)):offV(p)*(1-mgrDefW(tid)*.74)+p.r.def*mgrDefW(tid)*.74)+polBonus(tid,p,lean)+(p.roleProm&&rpromK(tid,p)?30:0)+f-(p.fat||0)/25+prRoleV(tid,p) }
+/* 대주자 요원(카페 11-24·구단주: 대주자로 뽑는 게 아니라 발 빠르고 어리고 기본기 있는 선수를 1군 벤치에 둔다). 27세 이하·주력 58 이상·수비 42 이상 야수에게
+   1군 등록 점수를 더 준다(최대 약 6, 작전 성향 높은 감독일수록). 세계 만들기 중 없음, 난수 없음, 모든 구단 같은 규칙 */
+function prRoleV(tid,p){ if(p.isP||!p.r||WORLD_BUILD>0||p.age>27||(p.r.spd??0)<58||(p.r.def??0)<42)return 0; const m=G.mgr&&G.mgr[tid]; const sm=!m||m.interim?50:(mgrAttr(m),m.small??50); return clamp((p.r.spd-55)*.5,0,6)*clamp(.6+(sm-50)/80,.3,1.1); }
 function setEntry(tid){ for(const p of playersOf(tid))p.e1=false; const lean=teamLean(tid);
   const ps=playersOf(tid).filter(p=>!p.ys&&healthy(p)&&psOk(p)&&!(p.joinY>G.year)&&!(p.isP&&rpPlanOf(tid,p)==='sp2')); const v=p=>entryVal(tid,p,lean); /* 개막 엔트리도 등록 가능 선수만(검수 11-07) */
   const bats=ps.filter(p=>!p.isP).sort((a,b)=>v(b)-v(a)), pits=ps.filter(p=>p.isP);
@@ -16929,6 +16932,8 @@ function simGame0(day,hid,aid,ps,options){ const CALON=!(WORLD_BUILD>0); let cal
         if(u<pO){ const r=base[0]; base[0]=null; outs++; fs.box.get(fs.cur.id).outs++; fdThrow(fs,'P','1B'); fdAt(fs,'P','pko'); earnedPlay({o:'CS',runner:runnerRefs.get(r.id),from:1,to:2}); if(pbp.length<1000)pbp.push([half,'CS',r.id,outs,base.map(x=>x?x.id:0),'PK']); if(ev.length<400)ev.push({h:half,t:`견제사: ${r.name}`}); continue; }
         else if(u<pO+pE)calAdv('PKE',[[0,1]],'P'); }
       if(CALON&&(base[0]||base[1])&&!base[2]&&cR('pb')<CAL.pb*calSk(fs,'C'))calAdv('PB',base[1]?(base[0]?[[1,2],[0,1]]:[[1,2]]):[[0,1]],'C'); /* 포일: 3루가 빈 때만(주자 득점 없이 한 베이스씩) */
+      if(inn>=7){ const d=prSub(bs,inn,lead(),base); if(d){ const {k,p:o,q}=d; base[k]=q; for(const M of [resp,runnerRefs,pendingRuns])if(M.has(o.id))M.set(q.id,M.get(o.id)); if(ueR.has(o.id))ueR.add(q.id); /* the pinch runner inherits the runner's scoring responsibility (pitcher, earned/unearned) */
+        bs.changes.push({at:pbp.length,half,lineup:bs.order.map((p,o2)=>({id:p.id,n:p.name,o:o2,pos:bs.posOf[p.id]}))}); if(ev.length<400)ev.push({h:half,t:`대주자: ${o.name} → ${q.name}`}); } } /* 대주자(47_mgr_style prSub, 카페 11-24) */
       /* 도루: KBO 2024~25 구단 평균 시즌 120~140개, 성공률 72~75%, 1위 50~65개 수준에 맞춘다. 2루 도루가 대부분이고 빠른 주자는 3루도 노린다 */
       if(base[1]&&!base[2]&&base[1].r.spd>=60&&R()<(base[1].r.spd-57)*.0045*(.65+mgrOf(bs.tid).small/100*.9)*stealTry(fs)*(outs<2?1:.3)*(CALON?CAL.sbT:1)){ /* 2아웃 3루 도루는 드물다(안타 하나면 2루에서도 홈인), 검수 11-09zt */
         const r=base[1],rb=bs.box.get(r.id);if(R()<clamp(.6+(r.r.spd-60)*.008+coachRunAdj(bs.tid)+stealAdj(r,fs)+(CALON?CAL.sbS:0),.4,.92)){rb.sb++;base[2]=r;base[1]=null;fdAt(fs,'C','sb');earnedPlay({o:'SB',runner:runnerRefs.get(r.id),from:2,to:3});if(pbp.length<1000)pbp.push([half,'SB',r.id,outs,base.map(x=>x?x.id:0)]);}else{rb.cs++;base[1]=null;outs++;fs.box.get(fs.cur.id).outs++;fdCS(fs,3);earnedPlay({o:'CS',runner:runnerRefs.get(r.id),from:2,to:3});if(pbp.length<1000)pbp.push([half,'CS',r.id,outs,base.map(x=>x?x.id:0)]);continue;}}
@@ -22719,12 +22724,22 @@ function bodyFat(p){ if(!p||p.persona||p.id==null||(!p.r&&!(p.wt>0)))return null
 function bodyTiltR(r,pos,z){ const d=z*3.4; r.pow=clamp(r.pow+d,20,80); r.spd=clamp(r.spd-d*1.3,20,80); if(z>.5&&pos!=='C')r.def=clamp(r.def-(z-.5)*1.5,20,80);
   const lag={'1B':6,DH:6,C:9}[pos]; if(lag){ const cap=Math.min(52,(r.con+r.pow+r.eye)/3-lag); if(r.spd>cap)r.spd=Math.max(20,cap+(r.spd-cap)*.25); } } /* 1B/DH/C: feet always behind the bat (and never elite) */
 function bodyFit(p){ if(p.isP||!p.r||p.r.spd==null||!bodyOn())return; const r=p.r, o0=ovr(p);
-  const z=clamp(.35*(r.pow-r.spd-1)/11+.8*(BODY_POS[p.pos]||0)+.55*hn('bz',p.id),-2.2,2.6); bodyTiltR(r,p.pos,z); setOvr(p,o0); }
+  const z=clamp(.35*(r.pow-r.spd-1)/11+.8*(BODY_POS[p.pos]||0)+.55*hn('bz',p.id),-2.2,2.6); bodyTiltR(r,p.pos,z); setOvr(p,o0);
+  const sp=p.age<=25?specRoll(p.id,p.pos):null; if(sp){ /* specialists are young: born-fast or natural-glove prospects, not veterans signed for one tool */ specTilt(r,sp,p.id); p.spec=sp; for(let i=0;i<4;i++){ const d=o0-ovr(p); for(const k in r)if(k!=='vit'&&!SPEC_LOCK[sp].includes(k))r[k]=clamp(r[k]+d*1.2,20,80); } roundR(p); } }
+/* Specialists (cafe 11-24 뚜땅 + owner: born-fast runners and glove-first players should exist before the draft, so pinch runners and defensive subs have real candidates).
+   A hashed share of new hitters at fitting positions get one elite tool (speed or glove, 70~80) and a weaker bat; the overall is kept by moving the other tools.
+   Never on 1B/DH (and no speed specialists at C). No main RNG; same gate as bodyFit (off while the world is built) */
+const SPEC_P={speed:{CF:.10,SS:.07,'2B':.08,LF:.07,RF:.05,'3B':.03},glove:{SS:.09,CF:.07,'2B':.07,C:.08,'3B':.05,RF:.03}}, SPEC_KEY={speed:'spd',glove:'def'}, SPEC_LOCK={speed:['spd'],glove:['def','spd']}; /* tools kept when the overall is rebalanced: a glove man keeps his feet too */
+function specU(k,id){ let h=rngHash(k,id)>>>0; h^=h>>>16; h=Math.imul(h,0x85ebca6b)>>>0; h^=h>>>13; h=Math.imul(h,0xc2b2ae35)>>>0; h^=h>>>16; return (h>>>0)/4294967296; } /* fmix32 so sequential ids spread evenly */
+function specRoll(id,pos){ const u=specU('spec1124',id); let acc=0; for(const sp of ['speed','glove']){ acc+=(SPEC_P[sp][pos]||0); if(u<acc)return sp; } return null; }
+function specTilt(r,sp,id){ const t=70+10*specU('spec1124v',id), k=SPEC_KEY[sp]; r[k]=Math.max(r[k],t); if(sp==='speed'){ r.pow=clamp(r.pow-6,20,80); r.def=Math.max(r.def,48); /* a usable pinch runner has the basics in the field */ } else { r.con=clamp(r.con-3,20,80); r.pow=clamp(r.pow-4,20,80); } }
 /* amateur entry (13_amateur_league amGenEntry): stored random height/weight + position build, then the graduation-year tools rS (before the
    planned growth tot is taken off) are pulled toward that body with amOvr kept, and e.r is rebuilt the same way as before (rS - tot) */
 function bodyFitAm(e,rS,tot){ if(e.P||!rS||rS.spd==null||!bodyOn())return; e.wt=Math.round(clamp(e.wt+(BODY_POS[e.pos]||0)*6,55,112));
   const z=clamp((e.wt/(e.ht/100)**2-22.6)/2,-2.2,2.6), r=Object.assign({},rS), o0=amOvr(false,r); bodyTiltR(r,e.pos,z);
-  for(let i=0;i<3;i++){ const d=o0-amOvr(false,r); for(const k in r)r[k]=clamp(r[k]+d,2,80); } for(const k in r)e.r[k]=Math.round((r[k]-tot)*10)/10; e.bz=1; }
+  for(let i=0;i<3;i++){ const d=o0-amOvr(false,r); for(const k in r)r[k]=clamp(r[k]+d,2,80); }
+  const sp=specRoll(e.id,e.pos); if(sp){ specTilt(r,sp,e.id); e.spec=sp; for(let i=0;i<5;i++){ const d=o0-amOvr(false,r); for(const k in r)if(!SPEC_LOCK[sp].includes(k))r[k]=clamp(r[k]+d*1.25,2,80); } } /* born-fast / glove-first amateurs (specialists) */
+  for(const k in r)e.r[k]=Math.round((r[k]-tot*(sp&&k===SPEC_KEY[sp]?.3:1))*10)/10; e.bz=1; } /* the specialist tool is mostly there already at entry (born fast / natural glove), it grows little */
 /* ===== 예고 선발 · 순위 기록 · 트레이드 비교 · 모의 지명 · 스태프 의견 ===== */
 /* 앞으로의 경기: 엔진이 치를 순서 그대로(미룬 경기·같은 날 두 경기·지금 포스트시즌 시리즈의 남은 차전). 다음 경기 목록·예고 선발이 같은 목록을 읽어 상대가 어긋나지 않게(검수 11-09zo) */
 function teamGames(tid,from,n){ const c=G.cal; const L=[]; if(!c||!c.sched)return L; for(let d=from;d<=c.end&&L.length<n;d++){ const D=dayGames(d), nm=D.length-((c.sched[d]||[]).length); D.forEach((m,i)=>{ if(m.includes(tid))L.push({d,home:m[0]===tid,op:m[0]===tid?m[1]:m[0],...(i<nm?{mk:true}:{})}); }); } /* mk: 미룬 보충 경기(dayGames 앞쪽) */
@@ -28494,6 +28509,19 @@ function phSub(bs,inn,lead){ if(WORLD_BUILD>0||bs.farm||inn<7||lead<-4||lead>3||
   for(const q of bs.bench){ if(q.isP||!healthy(q)||bs.order.includes(q)||bs.out.includes(q)||(isC(q)&&freeC()<=1))continue; if(pos!=='DH'&&defAt(q,pos)<defAt(p,pos)-15)continue; const g=offV(q)-offV(p); if(g>=need&&(!best||g>best.g))best={q,g}; }
   if(!best)return ''; const q=best.q; (bs.outI=bs.outI||{})[p.id]=i; (bs.subIn=bs.subIn||{})[q.id]=i; bs.order[i]=q; bs.posOf[q.id]=pos; bs.out.push(p); bs.bench.splice(bs.bench.indexOf(q),1); bs.box.set(q.id,bz()); bs.phN=(bs.phN||0)+1;
   bs.defv=sideDefV(bs); sideTraits(bs); return `${p.name} → ${q.name}(${POSS[pos]||pos})`; }
+/* 대주자(카페 11-24 뚜땅·구단주: 주력이 빠른 대주자 요원이 쓰이면 좋겠다). 7회부터 동점·역전 주자가 걸린 접전(1점 앞섬~2점 뒤짐)에서
+   2루(먼저)·1루의 느린 주자(주력 46 미만)를 벤치의 빠른 야수(55 이상, 12 이상 빠름)로 바꾼다. 그 자리 수비를 크게 못 하면(지명타자 제외) 쓰지 않고,
+   포수 주자는 바꾸지 않으며 마지막 백업 포수는 쓰지 않는다. 한 경기 두 번까지, 감독 작전 성향(small)에 따라 쓰는 빈도가 다르다: 스몰볼 감독은 거의 늘(주력 차 10부터), 보통 감독은 절반쯤, 빅볼 감독은 드물게(따로 정한 해시 굴림).
+   난수 없음(경기 상태로만), 모든 구단 같은 규칙, 세계 만들기 중·퓨처스 제외. 결정만 돌려주고 베이스·책임 주자 교체는 경기 쪽(06_game)에서 한다 */
+function prSub(bs,inn,lead,base){ if(WORLD_BUILD>0||bs.farm||inn<7||lead<-2||lead>1||(bs.prN||0)>=2)return null;
+  const m=mgrOf(bs.tid); const sm=!m||m.interim?50:(mgrAttr(m),m.small??50); const gap=sm>=65?10:12;
+  const freeC=()=>bs.bench.filter(x=>isC(x)&&healthy(x)&&!bs.order.includes(x)&&!bs.out.includes(x)).length;
+  for(const k of [1,0]){ const p=base[k]; if(!p||!p.r||(p.r.spd??50)>=46)continue; const i=bs.order.indexOf(p); if(i<0)continue; const pos=bs.posOf[p.id]; if(!pos||pos==='C')continue;
+    let best=null; for(const q of bs.bench){ if(q.isP||!healthy(q)||bs.order.includes(q)||bs.out.includes(q)||(isC(q)&&freeC()<=1)||!q.r)continue; const s=q.r.spd??0; if(s<55||s-p.r.spd<gap)continue;
+      if(pos!=='DH'&&defAt(q,pos)<defAt(p,pos)-15)continue; if(!best||s>best.r.spd)best=q; }
+    if(!best)continue; { const u=specU('pr1124',[G.day,bs.tid,inn,p.id,best.id].join(':')); if(u>=clamp(.55+(sm-50)/60,.08,1))return null; } /* manager style: small-ball managers almost always send the runner, big-ball managers rarely (separate hashed roll, no main RNG) */ const q=best; (bs.outI=bs.outI||{})[p.id]=i; (bs.subIn=bs.subIn||{})[q.id]=i; bs.order[i]=q; bs.posOf[q.id]=pos; bs.out.push(p); bs.bench.splice(bs.bench.indexOf(q),1); bs.box.set(q.id,bz()); bs.prN=(bs.prN||0)+1;
+    bs.defv=sideDefV(bs); sideTraits(bs); return {k,p,q}; }
+  return null; }
 /* 비슷한 백업과 나눠 쓰기(카페 11-23 지뇽이: 같은 자리에 비슷한 선수가 있어도 주전만 쓰고, 휴식 지시를 해도 로테이션을 안 돌린다).
    그 자리에 주전과 3점 안쪽(posScore)인 백업이 있으면 체력과 별개로 가끔 쉬게 한다: 기본 8%, 휴식 중시 감독·단장 휴식 지시(mgrRestEff 70 이상)면 13% 안팎.
    주 난수와 따로 정해진 난수(그날·선수별 고정), 가을야구·세계 만들기 중 제외, 모든 구단 같은 규칙 */
