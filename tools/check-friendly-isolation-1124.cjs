@@ -5,8 +5,8 @@ const suite=String.raw`
 const checks=[],evidence=[],check=(ok,label)=>{if(!ok)throw Error(label);checks.push(label);},json=x=>JSON.stringify(x);
 DEMO.on=false;withRng(11242551,()=>{buildWorld({lite:true});claimTeam(6);hireMgr(G.mmarket[0].id,3);});
 const original=G,entries=[cupEntryNow({tid:G.user,name:'친선 격리 우리'}),cupEntryNow({tid:0,name:'친선 격리 상대'})],decks=json(entries),career=json(G);
-const snapshot=()=>({G,career:json(G),source:FO_RNG,rules:LRULE,park:PARK,day:SIMDAY,home:HOME_ADV,clutch:CLUTCH,bip:LBIP,spoiler:SPOIL_SNAP,official:LADDER_WORLD,ros:_rosM,view:_rdM});
-const unchanged=(s,label)=>check(G===s.G&&json(G)===s.career&&FO_RNG===s.source&&LRULE===s.rules&&PARK===s.park&&SIMDAY===s.day&&HOME_ADV===s.home&&CLUTCH===s.clutch&&LBIP===s.bip&&SPOIL_SNAP===s.spoiler&&LADDER_WORLD===s.official&&_rosM===s.ros&&_rdM===s.view,label);
+const snapshot=()=>({G,career:json(G),source:FO_RNG,rules:LRULE,park:PARK,day:SIMDAY,home:HOME_ADV,clutch:CLUTCH,bip:LBIP,rsp:RSP0,minSal:MIN_SAL,spoiler:SPOIL_SNAP,official:LADDER_WORLD,ros:_rosM,view:_rdM});
+const unchanged=(s,label)=>check(G===s.G&&json(G)===s.career&&FO_RNG===s.source&&LRULE===s.rules&&PARK===s.park&&SIMDAY===s.day&&HOME_ADV===s.home&&CLUTCH===s.clutch&&LBIP===s.bip&&RSP0===s.rsp&&MIN_SAL===s.minSal&&SPOIL_SNAP===s.spoiler&&LADDER_WORLD===s.official&&_rosM===s.ros&&_rdM===s.view,label);
 let draws=0;const realSource=FO_RNG,source=FrontOfficeCore.createSeededRandom(11242552);FO_RNG=()=>{draws++;return source();};
 try{
   UL_EX_WORLD=null;LADDER_WORLD=null;const before=snapshot(),cold=ulExhibit(...entries,{seed:42});
@@ -27,14 +27,19 @@ try{
   for(const seed of [-1,0x100000000,1.5,NaN,'42'])check(!ulExhibit(...entries,{seed}).ok,'invalid replay seed rejected '+seed);
   const invalid=JSON.parse(decks);invalid[0].ln.pop();check(!ulExhibit(...invalid,{seed:1}).ok,'invalid eight-player lineup cannot run a friendly');unchanged(bad,'invalid requests leave career, RNG, globals and official cache unchanged');
   check(draws===0,'invalid requests consume zero main-source draws');
+  const future={year:G.year,cal:G.cal,day:G.day,minSal:MIN_SAL,rsp:RSP0};
+  try{G.year=2028;G.cal=withRng(112428,()=>buildCalendar(2028));G.day=G.cal.open+11;syncMinSal();RSP0=true;UL_EX_WORLD=null;const later=snapshot(),lateCold=ulExhibit(...entries,{seed:42});
+    check(MIN_SAL===33&&RSP0===true,'cold friendly preserves a later-year minimum salary and active PA tendency');unchanged(later,'2028 cold friendly restores career context');
+    const lateWarm=ulExhibit(...entries,{seed:42});check(json(lateCold)===json(cold)&&json(lateWarm)===json(cold),'private2026 world is identical from2028 career on cold and warm paths');unchanged(later,'2028 warm friendly restores career context');
+  }finally{G.year=future.year;G.cal=future.cal;G.day=future.day;MIN_SAL=future.minSal;RSP0=future.rsp;}
   const nativeSeed=ulSeed32;try{ulSeed32=()=>123456;const auto=ulExhibit(...entries);check(auto.ok&&auto.seed===123456&&json(auto)===json(ulExhibit(...entries,{seed:123456})),'existing two-argument UI call uses device seed and can be replayed');}finally{ulSeed32=nativeSeed;}
-  const keep={rules:LRULE,park:PARK,day:SIMDAY,home:HOME_ADV,clutch:CLUTCH,bip:LBIP,spoiler:SPOIL_SNAP};
-  LRULE={ball:.93,zone:1};PARK=9;SIMDAY=123;HOME_ADV=.7;CLUTCH=.8;LBIP={t:'GB',pos:'SS',marker:1};SPOIL_SNAP={marker:2};
+  const keep={rules:LRULE,park:PARK,day:SIMDAY,home:HOME_ADV,clutch:CLUTCH,bip:LBIP,rsp:RSP0,minSal:MIN_SAL,spoiler:SPOIL_SNAP};
+  LRULE={ball:.93,zone:1};PARK=9;SIMDAY=123;HOME_ADV=.7;CLUTCH=.8;LBIP={t:'GB',pos:'SS',marker:1};RSP0=true;MIN_SAL=33;SPOIL_SNAP={marker:2};
   viewMemoOn();playersOf(G.user);const memo=snapshot();
   try{const active=ulExhibit(...entries,{seed:42});check(json(active)===json(cold),'active career roster/view memo cannot contaminate friendly sides');unchanged(memo,'active career memo references and nondefault match globals are restored');check(playersOf(G.user).every(p=>p.team===G.user),'career roster memo still contains career players after friendly');
-    const game=simGame,boom=new Error('intentional friendly game failure');try{simGame=()=>{LRULE={ball:7};PARK=1;SIMDAY=888;HOME_ADV=9;CLUTCH=1;LBIP={marker:'failed'};throw boom;};let caught;try{ulExhibit(...entries,{seed:77});}catch(e){caught=e;}check(caught===boom,'real game exception is propagated without a fabricated result');unchanged(memo,'game exception restores career/RNG/globals/active memos and official cache');}finally{simGame=game;}
-    const build=ladderWorldBuild;try{UL_EX_WORLD=null;ladderWorldBuild=()=>ladderSwap(null,()=>{G={temporary:1};LRULE={ball:8};CLUTCH=.9;LBIP={marker:'setup'};R();throw boom;});let caught;try{ulExhibit(...entries,{seed:77});}catch(e){caught=e;}check(caught===boom&&UL_EX_WORLD===null,'failed private setup publishes no partial friendly cache');unchanged(memo,'setup exception restores career/RNG/globals/active memos and official cache');}finally{ladderWorldBuild=build;}
-  }finally{viewMemoOff();LRULE=keep.rules;PARK=keep.park;SIMDAY=keep.day;HOME_ADV=keep.home;CLUTCH=keep.clutch;LBIP=keep.bip;SPOIL_SNAP=keep.spoiler;}
+    const game=simGame,boom=new Error('intentional friendly game failure');try{simGame=()=>{LRULE={ball:7};PARK=1;SIMDAY=888;HOME_ADV=9;CLUTCH=1;LBIP={marker:'failed'};RSP0=false;MIN_SAL=999;throw boom;};let caught;try{ulExhibit(...entries,{seed:77});}catch(e){caught=e;}check(caught===boom,'real game exception is propagated without a fabricated result');unchanged(memo,'game exception restores career/RNG/globals/active memos and official cache');}finally{simGame=game;}
+    const build=ladderWorldBuild;try{UL_EX_WORLD=null;ladderWorldBuild=()=>ladderSwap(null,()=>{G={temporary:1};LRULE={ball:8};CLUTCH=.9;LBIP={marker:'setup'};RSP0=false;MIN_SAL=888;R();throw boom;});let caught;try{ulExhibit(...entries,{seed:77});}catch(e){caught=e;}check(caught===boom&&UL_EX_WORLD===null,'failed private setup publishes no partial friendly cache');unchanged(memo,'setup exception restores career/RNG/globals/active memos and official cache');}finally{ladderWorldBuild=build;}
+  }finally{viewMemoOff();LRULE=keep.rules;PARK=keep.park;SIMDAY=keep.day;HOME_ADV=keep.home;CLUTCH=keep.clutch;LBIP=keep.bip;RSP0=keep.rsp;MIN_SAL=keep.minSal;SPOIL_SNAP=keep.spoiler;}
   check(draws===0,'all successful, rejected and thrown friendlies leave main source untouched');
   evidence.push({phase:'friendly',mainSourceDraws:draws,seeds:seedResults.length,coldWarmIdentical:true,careerUnchanged:career===json(G)});
 }finally{FO_RNG=realSource;}

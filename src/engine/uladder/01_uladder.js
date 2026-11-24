@@ -141,10 +141,10 @@ function ulAccum(U,L,st,se){ const C=FrontOfficeCore; U.ps=U.ps||{}; U.opp=U.opp
 const UL_EX_V=1; let UL_EX_WORLD=null;
 /* Friendly setup has a fixed private stream, independent of the match seed and official ladder cache.
    Derived world caches are invalidated by ladderSwap; active career roster/view memos stay suspended. */
-function ulExContext(seed,fn){ const state={LRULE,PARK,SIMDAY,HOME_ADV,CLUTCH,LBIP,ros:_rosM,view:_rdM}; _rosM=null; _rdM=null;
+function ulExContext(seed,fn){ const state={LRULE,PARK,SIMDAY,HOME_ADV,CLUTCH,LBIP,RSP0,MIN_SAL,ros:_rosM,view:_rdM}; _rosM=null; _rdM=null; MIN_SAL=minSalOf(2026);
   try{ if(!UL_EX_WORLD)UL_EX_WORLD=withRng(rngHash('ul-ex-world',UL_EX_V,LADDER_POOL_V),ladderWorldBuild);
     return withRng(seed,()=>fn(UL_EX_WORLD)); }
-  finally{ LRULE=state.LRULE; PARK=state.PARK; SIMDAY=state.SIMDAY; HOME_ADV=state.HOME_ADV; CLUTCH=state.CLUTCH; LBIP=state.LBIP; _rosM=state.ros; _rdM=state.view; } }
+  finally{ LRULE=state.LRULE; PARK=state.PARK; SIMDAY=state.SIMDAY; HOME_ADV=state.HOME_ADV; CLUTCH=state.CLUTCH; LBIP=state.LBIP; RSP0=state.RSP0; MIN_SAL=state.MIN_SAL; _rosM=state.ros; _rdM=state.view; } }
 function ulExhibit(me,op,o){ const C=FrontOfficeCore; o=o||{}; if(!me||!op||!Array.isArray(me.P)||!Array.isArray(op.P))return {ok:false,msg:'덱이 없습니다.'};
   const a=C.ulSlim(me), b=C.ulSlim(op); a.h=C.cupEntryHash(a); b.h=C.cupEntryHash(b); if(a.h===b.h)return {ok:false,msg:'같은 덱끼리는 붙을 수 없습니다.'};
   if(o.seed!=null&&(!Number.isInteger(o.seed)||o.seed<0||o.seed>0xffffffff))return {ok:false,msg:'친선 경기 씨앗이 올바르지 않습니다.'};
