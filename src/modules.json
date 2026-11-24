@@ -355,6 +355,7 @@
       "src/ui/players/73_team_build.js",
       "src/ui/matches/74_game_results.js",
       "src/ui/media/75_patch_notes.js",
+      "src/ui/players/76_public_domestic_roster.js",
       "src/ui/career/76_club_lore.js",
       "src/ui/league/76_national.js",
       "src/ui/league/76b_nt_tour.js",
@@ -417,6 +418,9 @@
       "src/css/shell/29_desktop_viewport.css",
       "src/css/foundation/30_design_system.css",
       "src/css/shell/30_mobile_workspace.css",
+      "src/css/players/76_roster_management.css",
+      "src/css/league/76_public_overseas_roster.css",
+      "src/css/market/76_trade_navigation.css",
       "src/css/career/31_personal_life.css",
       "src/css/career/84_personal_network.css",
       "src/css/career/85_bulk_relations.css",
@@ -435,7 +439,8 @@
       "src/css/uladder/02_uladder_v2.css",
       "src/css/uladder/03_uladder_v3.css",
       "src/css/uladder/04_uladder_series.css",
-      "src/css/uladder/05_uladder_auto.css"
+      "src/css/uladder/05_uladder_auto.css",
+      "src/css/components/76_compact_controls.css"
     ],
     "graphics": [
       "src/gfx/matches/kart.js",

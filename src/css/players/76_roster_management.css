@@ -1,0 +1,37 @@
+.mil-roster-page{min-width:0}.mil-roster-summary{display:flex;flex-wrap:wrap;gap:6px 20px;padding:10px 0;font-size:13px;border-bottom:1px solid var(--line,#30404c)}.mil-roster-window{margin:10px 0;color:var(--acc,#80b9ff)}.mil-roster-filters{display:flex;flex-wrap:wrap;gap:10px 18px;padding:10px 0}.mil-roster-filters label{display:flex;align-items:center;gap:8px;font-size:13px}.mil-roster-filters select{max-width:220px;min-width:100px}.mil-roster-scroll{max-height:57vh;overflow:auto;min-width:0}.mil-roster-table{width:100%;min-width:740px}.mil-roster-table th{position:sticky;top:0;z-index:2}.mil-roster-table td{vertical-align:top;padding:10px 12px}.mil-roster-player{display:flex;align-items:center;gap:10px;text-align:left;white-space:nowrap}.mil-roster-player .av{width:34px;height:42px;flex-shrink:0}.mil-roster-player small{display:block;color:var(--muted);font-size:12px;margin-top:3px}.mil-roster-advice{max-width:340px;font-size:12px;margin-top:4px}.mil-roster-advice summary{cursor:pointer;color:var(--acc,#80b9ff)}.mil-roster-advice p{white-space:normal;line-height:1.6}.mil-roster-actions{min-width:170px}.mil-roster-actions .btn{margin:0 4px 4px 0}.mil-roster-rules{font-size:12px;line-height:1.7;margin-top:12px;color:var(--muted)}.mil-roster-rules summary{cursor:pointer;color:var(--text)}@media(max-width:600px){.mil-roster-filters{gap:8px}.mil-roster-filters label{gap:5px}.mil-roster-filters select{max-width:180px}.mil-roster-summary{gap:5px 12px}.mil-roster-scroll{max-height:62vh}.mil-roster-page{overflow:hidden}}
+
+/* Public club profiles keep the same compact rows, with independent filters. */
+.club-profile-body.roster-body{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.public-domestic-roster{display:flex;flex-direction:column;min-width:0;min-height:0;gap:8px;flex:1}
+.public-roster-heading{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.public-roster-heading h2{margin:0}.public-roster-notice{font-size:12px;color:var(--muted);flex:none}
+.public-roster-notice summary{cursor:pointer}.public-roster-notice p{line-height:1.6;margin:6px 0}
+.public-domestic-roster>.roster-list{display:flex;flex-direction:column;min-height:0;overflow:hidden;flex:1;margin:0}
+.public-domestic-roster>.roster-list>.tw{flex:1;min-height:90px;overflow:auto}
+.public-domestic-roster .rt .rtc-name .pn .av{width:32px;height:40px}
+.public-roster-depth{display:grid;grid-template-columns:minmax(300px,1fr) minmax(260px,1fr) minmax(220px,.8fr);gap:12px;min-height:0;overflow:auto;align-items:start}
+.public-roster-depth>.card{min-width:0;margin:0}.public-roster-depth .gl1{max-height:65vh;overflow:auto;min-width:0}
+.public-roster-depth .gl-r{width:100%;text-align:left}.public-roster-depth .gl-m{min-width:0}
+.roster-special{display:flex;flex-direction:column;min-width:0;min-height:0;gap:8px}
+.roster-special-body{min-height:0;overflow:auto;flex:1}.roster-special-body>.card{margin:0 0 12px}
+/* Short phones keep every filter reachable in one horizontal strip. */
+@media(max-width:699px) and (max-height:599px){
+ #app .roster-list .roster-fbar{flex:none;width:100%;min-width:0;max-width:100%;overflow-x:auto;padding-block:0!important}
+ #app .roster-list .roster-fbar>.fbar-inl{display:flex!important;flex-wrap:nowrap!important;align-items:center;gap:6px;width:max-content;max-width:none}
+ #app .roster-list .roster-fbar .fbar-ig{flex:none!important;width:auto!important;min-width:0;margin:0}
+ #app .roster-list .roster-fbar .roster-filter-body{flex:none;margin:0}
+ #app .roster-list .roster-fbar .rcp-bar{margin:0;flex-wrap:nowrap}
+ #app .roster-list .roster-fbar select{width:auto;max-width:160px}
+}
+@media(max-width:1099px){.public-roster-depth{grid-template-columns:minmax(0,1fr)}.public-roster-depth .gl1{max-height:none}.club-profile-body.roster-body{overflow:auto}.public-domestic-roster>.roster-list>.tw{max-height:60vh}.public-roster-heading{gap:6px}.public-roster-heading .seg button{padding:7px 10px}.roster-special-body{overflow:visible}.roster-special{overflow:auto}}
+
+/* Keep decisions on screen; column paging would hide the apply/cancel controls. */
+@media(max-width:600px){
+ .mil-roster-table{min-width:0;width:100%}.mil-roster-table thead{display:none}
+ .mil-roster-table tbody{display:block}.mil-roster-table tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(110px,.9fr);gap:4px 8px;padding:10px 0;border-bottom:1px solid var(--line)}
+ .mil-roster-table td{display:block;min-width:0;padding:0!important;border:0;text-align:left!important;font-size:12px}
+ .mil-roster-table td:nth-child(3){grid-column:1/-1;color:var(--muted)}.mil-roster-table td:nth-child(3)::before{content:'일정 · '}
+ .mil-roster-table .mil-roster-actions{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px;min-width:0}
+ .mil-roster-table .mil-roster-actions .btn{margin:0;font-size:12px;padding:5px 8px}
+ .mil-roster-table .mil-roster-player{white-space:normal;gap:7px}.mil-roster-advice{max-width:100%;font-size:11px}
+}

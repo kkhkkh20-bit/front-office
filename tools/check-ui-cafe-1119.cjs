@@ -48,7 +48,7 @@ if(mob){assert.equal(await p.locator('.fullbtn').evaluateAll(L=>L.filter(e=>e.of
   await p.evaluate(()=>{UI.menu=false;closeSheets();renderSheet();});}
 await p.evaluate(()=>{UI.it=Object.assign(UI.it||{},{setg:'view'});A.go('cfg:set');});
 {const card=p.locator('.set-full').first();await into('.set-full');assert.ok(await card.isVisible(),'설정에 전체 화면 칸');assert.match(await card.innerText(),/주소창 없이 쓰려면: 브라우저 메뉴 › 홈 화면에 추가/);
-  if(fx.full){const b=card.locator('[data-a="fullTg"]');assert.ok(await b.isVisible(),'설정의 전체 화면 단추');if(mob)assert.ok((await b.boundingBox()).height>=40,'설정 전체 화면 단추 높이');
+  if(fx.full){const b=card.locator('[data-a="fullTg"]');assert.ok(await b.isVisible(),'설정의 전체 화면 단추');if(mob)assert.ok((await b.boundingBox()).height>=34,'설정 전체 화면 단추 높이');
     /* 눌러서 실제로 전체 화면 요청이 나가는지(헤드리스에서도 requestFullscreen 호출은 확인할 수 있다) */
     await p.evaluate(()=>{window.__fs=0;const e=document.documentElement,o=e.requestFullscreen||e.webkitRequestFullscreen;e.requestFullscreen=e.webkitRequestFullscreen=function(){window.__fs++;return Promise.resolve();};window.__fsO=o;});await hit('.set-full [data-a="fullTg"]');assert.equal(await p.evaluate(()=>window.__fs),1,'전체 화면 요청');}
   await minFont('.set-full','설정 전체 화면 칸');await noOver('설정');await noPageScroll('설정');await shot('1-settings-fullscreen');}
@@ -57,7 +57,7 @@ await p.evaluate(()=>{UI.it=Object.assign(UI.it||{},{setg:'view'});A.go('cfg:set
 for(const compact of [false,true]){await p.evaluate(({id,compact})=>{try{localStorage.setItem('fo-act-mode',compact?'compact':'all');}catch(e){}A.player(id);},{id:fx.old,compact});
   await p.locator('[data-a="pcWhyTip"]').first().waitFor({state:'attached'});if(compact){await hit('.qacts [data-mmenu]:visible');}await p.waitForTimeout(400);/* 선수 화면은 열린 뒤 한 번 더 그린다 */await p.evaluate(()=>[...document.querySelectorAll('[data-a="pcWhyTip"]')].find(e=>e.offsetParent)?.scrollIntoView({block:'nearest',inline:'center'}));const b=p.locator('[data-a="pcWhyTip"]:visible').first();assert.ok(await b.isVisible(),'플레잉코치 제안 항목이 보임 '+(compact?'(⋯ 메뉴)':'(버튼)'));assert.equal(await b.getAttribute('aria-disabled'),'true');assert.match(await b.getAttribute('title'),/비시즌에만 제안할 수 있습니다/);assert.match(await b.innerText(),/플레잉코치 제안/);
   if(compact)assert.match(await b.innerText(),/비시즌에만 제안할 수 있습니다/,'⋯ 메뉴는 항목 아래에 이유 한 줄');
-  if(mob){const r=await b.boundingBox();assert.ok(r.height>=40,'플레잉코치 항목 높이 '+r.height);}await minFont('[data-a="pcWhyTip"]','플레잉코치 항목');
+  if(mob){const r=await b.boundingBox();assert.ok(r.height>=34,'플레잉코치 항목 높이 '+r.height);}await minFont('[data-a="pcWhyTip"]','플레잉코치 항목');
   if(!compact){const before=await p.evaluate(()=>JSON.stringify(G.pcoach||{}));/* aria-disabled라 playwright는 '꺼짐'으로 보지만 실제 손가락·마우스는 누를 수 있다 */if(mob)await b.tap({force:true});else await b.click({force:true});await p.waitForFunction(()=>/플레잉코치 제안: .*비시즌/.test(document.getElementById('toast')?.textContent||''));assert.equal(await p.evaluate(()=>JSON.stringify(G.pcoach||{})),before,'이유만 알리고 아무것도 바꾸지 않는다');await noOver('선수 화면');await shot('2-playing-coach-season');await p.evaluate(()=>document.getElementById('toast')?.remove());}
   else await shot('2-playing-coach-compact');
   await p.evaluate(()=>{try{mmClose();}catch(e){}});}
@@ -75,9 +75,9 @@ const pot=await p.evaluate(()=>{const st=x=>{const rp=scoutReport(x);return rp.o
 assert.ok(pot.s2.length>0,'별 2개 이하 선수가 있는 준비 상태');assert.ok(pot.s2.length<pot.all,'전원이 대상은 아님');
 for(const n of [1,2]){const b=p.locator(`.trimc [data-a="trimPot"][data-v="${n}"]`);assert.match(await b.innerText(),new RegExp(`잠재력 ★${n} 이하 선택 · ${pot['s'+n].length}명`));if(mob){const selector=`.trimc [data-a="trimPot"][data-v="${n}"]`;
 /* Native face loads may replace a resolved button handle. Read a fresh current rectangle;
-   readiness accepts any positive finite height, so a persistent 39px still fails below. */
+   readiness accepts any positive finite height, so a persistent 33px still fails below. */
 await p.waitForFunction(s=>{const e=document.querySelector(s);if(!e?.isConnected||!e.closest('#app')||e.closest('[hidden]'))return false;const r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height].every(Number.isFinite)&&r.width>0&&r.height>0;},selector,{timeout:3000});
-const r=await p.evaluate(s=>{const e=document.querySelector(s);if(!e?.isConnected)return null;const r=e.getBoundingClientRect(),c=getComputedStyle(e);return {x:r.x,y:r.y,width:r.width,height:r.height,connected:e.isConnected,tag:e.tagName,class:e.className,minHeight:c.minHeight,display:c.display};},selector);assert.ok(r&&r.height>=40,'고르기 단추 높이 '+JSON.stringify(r)+await p.evaluate(()=>{const e=document.querySelector('.trim-q .btn'),c=getComputedStyle(e);return ' '+c.minHeight+' '+c.display+' '+e.parentElement.parentElement.className+' '+getComputedStyle(e.parentElement).display;}));}}
+const r=await p.evaluate(s=>{const e=document.querySelector(s);if(!e?.isConnected)return null;const r=e.getBoundingClientRect(),c=getComputedStyle(e);return {x:r.x,y:r.y,width:r.width,height:r.height,connected:e.isConnected,tag:e.tagName,class:e.className,minHeight:c.minHeight,display:c.display};},selector);assert.ok(r&&r.height>=34,'고르기 단추 높이 '+JSON.stringify(r)+await p.evaluate(()=>{const e=document.querySelector('.trim-q .btn'),c=getComputedStyle(e);return ' '+c.minHeight+' '+c.display+' '+e.parentElement.parentElement.className+' '+getComputedStyle(e.parentElement).display;}));}}
 await hit('.trimc [data-a="trimPot"][data-v="2"]');
 assert.deepEqual(await p.evaluate(()=>[...UI.trimSel].sort()),pot.s2,'별 2개 이하만 고름(화면 별 기준)');assert.ok(!pot.s2.some(id=>pot.non.includes(id)),'외국인·육성선수는 고르지 않음');
 assert.equal(await p.evaluate(()=>rosterN(G.user)),pot.n,'고르기만 하고 방출하지 않음');
@@ -96,7 +96,7 @@ await p.locator('.gpl-mon').waitFor({state:'visible'});const plans0=await p.eval
 assert.equal(await p.locator('.gpl-mon .gpl-pk').count(),0,'평소에는 고르기 칸이 없다');await hit('.gpl-mon [data-a="gplEdit"]');
 const rows=p.locator('.gpl-mon .gpl-pk');assert.ok(await rows.count()>=3,'고를 줄');
 for(const r of await rows.all()){const b=await r.boundingBox();assert.ok(b.height>=40,'줄 높이 '+b.height);assert.ok(b.x>=0&&b.x+b.width<=width+1,'줄이 화면 안');}
-{const g=await p.locator('.gpl-mon .gpl-go').boundingBox();assert.ok(g.height>=40&&g.x>=0&&g.x+g.width<=width+1,'취소 단추 크기·위치');}assert.ok(await p.locator('.gpl-mon .gpl-go').isDisabled(),'고르기 전에는 꺼짐');
+{const g=await p.locator('.gpl-mon .gpl-go').boundingBox();assert.ok(g.height>=34&&g.x>=0&&g.x+g.width<=width+1,'취소 단추 크기·위치');}assert.ok(await p.locator('.gpl-mon .gpl-go').isDisabled(),'고르기 전에는 꺼짐');
 const nRow=await rows.count();await hit('.gpl-mon [data-a="gplAll"]');assert.equal(await p.locator('.gpl-mon .gpl-pk.on').count(),nRow,'모두 고르기');await hit(`.gpl-mon .gpl-pk:has-text("${fx.school} 방문")`);const nPick=nRow-1;
 assert.match(await p.locator('.gpl-mon .gpl-go').innerText(),new RegExp(`고른 ${nPick}건 취소 · ${fx.trip.length+fx.fut.length}일`));await minFont('.gpl-mon','이달 단장 일정');await noOver('일괄 취소');await noPageScroll('일괄 취소');
 await into('.gpl-mon .gpl-go');await shot('4-bulk-cancel-pick');

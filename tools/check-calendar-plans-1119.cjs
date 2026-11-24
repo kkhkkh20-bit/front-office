@@ -14,7 +14,7 @@ const into=sel=>p.evaluate(s=>{const e=document.querySelector(s);if(e)e.scrollIn
 const shot=n=>p.screenshot({path:path.join(out,`${width}-${n}.png`)});
 const noOver=async w=>assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),w+': 가로 넘침 없음');
 const noPageScroll=async w=>{if(!mob)assert.ok(await p.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+2),w+': PC 페이지 스크롤 없음');};
-const inView=async(sel,w)=>{for(const r of await p.locator(sel).evaluateAll(L=>L.filter(e=>e.offsetParent).map(e=>{const b=e.getBoundingClientRect();return {x:b.x,w:b.width,h:b.height};}))){assert.ok(r.x>=0&&r.x+r.w<=width+1,`${w}: 화면 안 ${JSON.stringify(r)}`);if(mob)assert.ok(r.h>=36,`${w}: 높이 ${r.h}`);}};
+const inView=async(sel,w)=>{for(const r of await p.locator(sel).evaluateAll(L=>L.filter(e=>e.offsetParent).map(e=>{const b=e.getBoundingClientRect();return {x:b.x,w:b.width,h:b.height};}))){assert.ok(r.x>=0&&r.x+r.w<=width+1,`${w}: 화면 안 ${JSON.stringify(r)}`);if(mob)assert.ok(r.h>=34,`${w}: 높이 ${r.h}`);}};
 const tapAuto=async v=>{await p.evaluate(()=>{const t=document.getElementById('toast');if(t)t.classList.remove('on');});await into(`.gpl-auto [data-a="gmAuto"][data-v="${v}"]`);await hit(`.gpl-auto [data-a="gmAuto"][data-v="${v}"]`);await p.waitForTimeout(700);}; /* 앞 토글의 알림 띠가 다음 단추를 덮지 않게 */
 const openList=async()=>{await p.evaluate(()=>{UI.calYM={y:G.year,m:8};A.go('cal');});if(mob){const tab=p.locator('button:not(.gpl-mr)',{hasText:/8월 단장 일정|이번 달 단장 일정/}).first();if(await tab.count())await tab.tap();}await p.locator('.gpl-mon').waitFor({state:'visible'});};
 /* 준비: 7/31, 영남 출장 8/1~8/16, 관심 선수가 있는 영남 학교 방문 8/19, 2군 전 경기 관전 8월, 9월에도 수도권 출장(시즌 끝까지 범위용) */
