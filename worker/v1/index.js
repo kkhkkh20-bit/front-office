@@ -28,10 +28,12 @@ import { cloudPublic, cloudRoute, _cloudReset } from './cloud.js';
 import { records, _recReset } from './records.js';
 import { cacheGen } from './ladder.js';
 import { autoSet, livePut, _autoReset } from './ladauto.js';
+import {topDecks,deckPerformance} from './topdecks.js';
+import {resetSnapshots} from './deck-public.js';
 import { googlePublic, googleRoute, _googleReset } from './google.js';
 
 let schemaOk = false, fetcher = (...a) => fetch(...a);
-export function _v1Reset() { schemaOk = false; _cloudReset(); _recReset(); _autoReset(); _googleReset(); }
+export function _v1Reset() { schemaOk = false; resetSnapshots(); _cloudReset(); _recReset(); _autoReset(); _googleReset(); }
 export function _setFetch(f) { fetcher = f || ((...a) => fetch(...a)); }
 
 async function schemaVersion(db) {
@@ -57,14 +59,16 @@ async function route(req, env, url, now) {
       return await handleAdmin(rest.slice(6), req, url, db, now, env);
     }
     if (!(await ensureSchema(db))) return err(503, 'schema_missing');
-    if (rest === 'health' && req.method === 'GET') { const s = await currentSeason(db, now); return json(200, { ok: true, schema: SCHEMA_VERSION, season: { id: s.id, starts: s.starts, ends: s.ends }, platforms: PLATFORMS }); }
+    if (rest === 'health' && req.method === 'GET') { const s = await currentSeason(db, now); return json(200, { ok: true, schema: SCHEMA_VERSION, features:{topDecks:1,deckSnapshots:1}, season: { id: s.id, starts: s.starts, ends: s.ends }, platforms: PLATFORMS }); }
     if (rest === 'auth/google' && req.method === 'GET') return googlePublic(env);
     /* 공개 읽기 */
-    if (req.method === 'GET' && (rest === 'ladder/leaderboard' || rest === 'ladder/feed' || rest === 'ladder/meta' || rest === 'ladder/records')) {
+    if (req.method === 'GET' && (rest === 'ladder/leaderboard' || rest === 'ladder/feed' || rest === 'ladder/meta' || rest === 'ladder/records' || rest === 'ladder/top-decks')) {
       if (await limited(env, 'read', await ipKey(req, env), now)) return err(429, 'rate_limited');
+      if(rest==='ladder/top-decks')return await topDecks(url,db,now);
       if (rest === 'ladder/records') return await records(url, db, now, await currentSeason(db, now), await cacheGen(db, now)); /* 래더 기록실(사용자 11-18) */
       return rest === 'ladder/feed' ? await feed(url, db, now) : rest === 'ladder/meta' ? await meta(url, db, now) : await leaderboard(url, db, now);
     }
+    {const pm=req.method==='GET'&&rest.match(/^ladder\/performance\/([^/]+)$/);if(pm){if(await limited(env,'read',await ipKey(req,env),now))return err(429,'rate_limited');let pid='';try{pid=decodeURIComponent(pm[1]);}catch(e){}return await deckPerformance(url,db,now,pid);}}
     { const dm = req.method === 'GET' && rest.match(/^ladder\/deck\/([^/]+)$/); /* 덱 구경(구단주 11-19): 순위표에서 고른 한 팀의 덱. 공개 읽기 · 120초 캐시 */
       if (dm) { if (await limited(env, 'read', await ipKey(req, env), now)) return err(429, 'rate_limited'); let pid = ''; try { pid = decodeURIComponent(dm[1]); } catch (e) {} return await deckView(url, db, now, pid); } }
     if (rest === 'player' && req.method === 'POST') return await postPlayer(req, env, db, now);

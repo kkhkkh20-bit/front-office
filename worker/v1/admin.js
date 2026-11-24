@@ -1,3 +1,4 @@
+import {ensureSnapshots,SNAP_SQL} from './deck-public.js';
 /* v1 관리자(Authorization: Bearer CUP_ADMIN): 래더 현황 집계·플레이어 찾기·숨김·삭제·시즌 끊기·표 만들기.
    집계는 하루 단위 daily_stats(쓸 때마다 몇 줄 더하기) + 가벼운 D1 쿼리. 관리자 화면: src/ui/cup/03_ladder_admin.js */
 import { UL_TIERS } from '../../src/core/uladder.mjs';
@@ -119,9 +120,11 @@ export async function handleAdmin(rest, req, url, db, now, env) {
    한 batch(트랜잭션)라 동시에 온 결과·덱 등록과 섞여도 반쯤 지워진 상태가 없다(그쪽 쓰기는 플레이어가 있을 때만 들어간다: srv2 #61). 공개 캐시 세대도 올린다 */
 export async function deletePlayer(db, pid, env) {
   await deleteCloud(env, db, pid); /* 클라우드 저장: R2 본문과 cloud_* 줄(먼저: 실패하면 플레이어도 남아 다시 지울 수 있다) */
+  const snapshots=await ensureSnapshots(db);
   const meta = await ensureMeta(db), rec = await ensureRec(db), au = await ensureAuto(db); /* 기록실 줄·자동 등록 줄도 지운다(사용자 11-18) */
   await ensureGoogle(db);
   await db.batch((meta ? [db.prepare('DELETE FROM deck_meta WHERE player_id = ?').bind(pid)] : []).concat(rec ? recDelete(db, pid) : [], au ? autoDelete(db, pid) : [])
+    .concat(snapshots?[db.prepare('DELETE FROM ladder_deck_snapshots WHERE player_id = ?').bind(pid)]:[])
     .concat(['devices', 'identities', 'google_nonces', 'decks', 'ladder_entries', 'league_results', 'events'].map(t => db.prepare(`DELETE FROM ${t} WHERE player_id = ?`).bind(pid)))
     .concat([db.prepare('DELETE FROM h2h WHERE player_id = ? OR opp_id = ?').bind(pid, pid), db.prepare('DELETE FROM players WHERE id = ?').bind(pid), bumpStmt(db)]));
   _genReset();
@@ -134,6 +137,6 @@ export async function deleteDeck(db, pid) {
 }
 /* 표 만들기: 같은 SQL을 문장별로(여러 번 해도 안전) */
 export async function migrate(db) {
-  const L = schemaStatements().concat([META_SQL], cloudStatements(), recStatements(), autoStatements(), googleStatements()); /* Google nonce table is additive; old accounts and saves remain unchanged. */ await db.batch(L.map(q => db.prepare(q))); /* ladder_lines·ladder_teams: migrations/0004_ladder_records.sql(래더 기록실) */ /* deck_meta: migrations/0002_deck_meta.sql(래더 v2), cloud_*: migrations/0003_cloud_saves.sql(클라우드 저장) */
+  const L = schemaStatements().concat([META_SQL,SNAP_SQL], cloudStatements(), recStatements(), autoStatements(), googleStatements()); /* Google nonce table is additive; old accounts and saves remain unchanged. */ await db.batch(L.map(q => db.prepare(q))); /* ladder_lines·ladder_teams: migrations/0004_ladder_records.sql(래더 기록실) */ /* deck_meta: migrations/0002_deck_meta.sql(래더 v2), cloud_*: migrations/0003_cloud_saves.sql(클라우드 저장) */
   return json(200, { ok: true, schema: SCHEMA_VERSION, statements: L.length });
 }
