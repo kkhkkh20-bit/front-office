@@ -117,6 +117,19 @@ const postPull=p=>clamp((ovr(p)-POST_T.o)*4,0,32); /* 해외 구단이 부르는
    측정(씨앗 5·7·11·23, 2026~2029): 62부터 주면 포스팅이 해마다 0.75건(실제 1~3건)이라 60부터로 내렸다 */
 const postStar=p=>clamp((ovr(p)-59)*5,0,30);
 function postWant(p){ return mlbOf(p)+postPull(p)+postStar(p)>=52; }
+/* Proven elite players preserve a real overseas window in NEW extensions.
+   Existing signed contracts and posting permissions remain binding. Read-only. */
+const postCareerFA=p=>postDone(p)||(p.svc||0)>=9;
+function postCareerNeed(p,years){
+  if(WORLD_BUILD||!p||p.foreign||p.prospect||ovsBeen(p)||p.age>33||p.age<23||(p.svc||0)<5||milServing(p)||ovr(p)<60)return 0;
+  const want=(p.mlb??clamp(((p.pers?.amb??10)-4)*3,0,70))+postPull(p)+postStar(p);if(want<52)return 0;
+  let proven=false;for(const y of [G.year,G.year-1]){const h=seasonTotal(p,y,'1군');if(h&&(p.isP?(h.outs||0)>=270:(h.pa||0)>=300)&&warOf(h,p)>=3){proven=true;break;}}if(!proven)return 0;
+  /* A former FA can test overseas FA, not the pre-FA posting request path.
+     Do not let another non-FA extension erase that coming market decision. */
+  const fa=postCareerFA(p),n=Math.max(1,(fa?9:7)-(p.svc||0));return (fa?p.age+Math.max(0,n-1)<=33:p.age+n<=33)&&years>=(fa?n:n+2)?n:0;
+}
+function postCareerWhy(p,years,T){const n=postCareerNeed(p,years);if(!n)return 0;if(postCareerFA(p))return n;const po=T?.pm?.po;if(po>0&&po<=n||postClause(p)&&p.postPromise<=G.year+n)return 0;return n;}
+
 /* 포스팅 예상(해외 활성화 2-3): 실제 결과 식(postPm·postAmt0·postYrs·ovsAgeT)의 기대 범위. 미국 스카우트가 보는 능력에 공개 오차(선수·해마다 고정)를 얹어 우리와 AI 구단이 같은 값을 본다.
    n: 관심 구단 수 범위, amt: 보장 연봉 범위(만 달러), yrs: 기간 범위, fee: 포스팅 비용 범위(만 달러), lv: 관심 정도 */
 function postEst(p){ const o=ovr(p)+hn('post'+G.year,p.id)*1.2, A=ovsAgeT(p.age), pM=postPm(o)*A.m*mlbFullF(o), Y=postYrs(o).map(y=>Math.min(A.y,y));if(!A.m&&!A.n)return {pM:0,n:[0,0],amt:[0,0],yrs:[0,0],fee:[0,0],lv:'없음',none:true};
