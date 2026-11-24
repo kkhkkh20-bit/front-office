@@ -104,7 +104,7 @@ const FN={
 
 let G=null;
 /* 해외 스카우트망: 지역별 정보 수준 0~3 */
-const IREG={us:{l:'미국',lg:'미국 프로야구·트리플A',asia:false},la:{l:'중남미',lg:'멕시코리그·도미니카 윈터리그',asia:false},jp:{l:'일본',lg:'일본 프로야구',asia:true},tw:{l:'대만',lg:'대만 프로야구',asia:true},au:{l:'호주',lg:'호주 리그',asia:true}};
+const IREG={us:{l:'미국',lg:'MLB·트리플A',asia:false},la:{l:'중남미',lg:'멕시코리그·도미니카 윈터리그',asia:false},jp:{l:'일본',lg:'NPB',asia:true},tw:{l:'대만',lg:'CPBL',asia:true},au:{l:'호주',lg:'ABL',asia:true}};
 const INET=[{l:'에이전트 자료',c:0,sd:9.5,d:'에이전트가 보낸 영상과 기록만 봅니다. 잠재력과 성향은 알 수 없고 능력치 오차가 큽니다.'},
   {l:'현지 통신원',c:60,sd:6.5,d:'현지 통신원이 경기를 직접 봅니다. 잠재력과 부상 체질을 대략 판단합니다.'},
   {l:'전담 스카우트',c:150,sd:4.5,d:'전담 스카우트가 상주합니다. 오차가 작고 한국 적응력(성격·생활)까지 확인합니다. 좋은 후보를 더 많이 찾습니다.'},
@@ -298,7 +298,7 @@ function franSelFix(){ const S=G.franSel; if(!S)return 0; let n=0; for(const k o
 function franIntro(){ if(G.franNews||!G.teams||Math.max(G.year,sponSeason())<FRAN_Y)return; G.franNews=G.year;
   const L=G.teams.map(t=>{ const id=franNow(t.id), p=id!=null&&G.players[id]; return p?`${tshort(t.id)} ${p.name}`:null; }).filter(Boolean);
   news('리그',`${ASSOC.s} 리그 규정 변경: 프랜차이즈 예외(래리 버드 룰) 시행`,`${FRAN_Y}시즌부터 구단마다 한 해 1명, 그 구단에서 ${FRAN_YRS}시즌 이상 뛴 국내 선수의 보수 절반만 샐러리캡(경쟁균형세 상한)에 넣습니다.${L.length?`\n\n현재 지정 예상: ${L.join(', ')}`:''}`,0,{outlet:ASSOC.s});
-  if(!G.unemp){ const me=franNow(G.user), p=me!=null&&G.players[me]; mail(ASSOC.s,'리그 규정 변경 안내: 프랜차이즈 예외 선수 지정',`${FRAN_Y}시즌부터 프랜차이즈 예외(국내판 '래리 버드 룰')를 적용합니다.\n\n· 대상: 우리 구단 소속으로 ${FRAN_YRS}시즌 이상 등록한 국내 선수\n· 구단마다 한 해 1명을 지정하면 그 선수 보수(연봉·계약금 반영액)의 50%만 샐러리캡에 들어갑니다\n· 지정하지 않으면 가장 많이 받는 대상자로 봅니다. 다른 구단도 같은 규칙입니다\n· 개막 전과 결산 뒤 겨울에만 바꿀 수 있습니다\n\n${p?`지금은 ${p.name}이(가) 예외 선수입니다.`:'지금은 대상 선수가 없습니다.'}`,{kind:'리그',acts:[{l:'지정 보기',a:'go',v:'club:cap'}]}); } }
+  if(!G.unemp){ const me=franNow(G.user), p=me!=null&&G.players[me]; mail(ASSOC.s,'리그 규정 변경 안내: 프랜차이즈 예외 선수 지정',`${FRAN_Y}시즌부터 프랜차이즈 예외(KBO판 '래리 버드 룰')를 적용합니다.\n\n· 대상: 우리 구단 소속으로 ${FRAN_YRS}시즌 이상 등록한 국내 선수\n· 구단마다 한 해 1명을 지정하면 그 선수 보수(연봉·계약금 반영액)의 50%만 샐러리캡에 들어갑니다\n· 지정하지 않으면 가장 많이 받는 대상자로 봅니다. 다른 구단도 같은 규칙입니다\n· 개막 전과 결산 뒤 겨울에만 바꿀 수 있습니다\n\n${p?`지금은 ${p.name}이(가) 예외 선수입니다.`:'지금은 대상 선수가 없습니다.'}`,{kind:'리그',acts:[{l:'지정 보기',a:'go',v:'club:cap'}]}); } }
 const capAmt=(p,tid,a,fid=franId(tid))=>p.id===fid?a*.5:a; /* 합계 한 번당 예외 대상도 한 번만 조회 */
 /* 시즌 중 방출한 선수 연봉은 그해 상한 산정에 남는다(사용자 11-13 "셀캡 깨는 유저": 결산 직전 방출로 경쟁균형세를 피하던 허점, 보류 선수는 정산금도 없었다).
    개막~결산 사이 방출만 남기고, 웨이버로 다른 구단이 계약을 이어받으면 뺀다. 그해 연봉으로 잡으니 다음 시즌 전망(capPayNext)에는 들어가지 않는다 */

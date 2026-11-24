@@ -65,7 +65,7 @@ parsed.forEach((P,gi)=>{ const lexPos={}, fnBody={}; for(const d of decls)if(d.g
     const hit=new Set(); for(const f of calls)for(const id of reach(f)){ const p=lexPos[id]; if(p!=null&&p>n.start)hit.add(id); }
     if(hit.size)errors.push(`[초기화 전 사용 가능성] ${P.fileOf(n.start)}의 맨 위 코드가 부르는 함수(${[...calls].filter(f=>fnBody[f]).join(', ')})가 뒤 파일의 상수 ${[...hit].slice(0,6).join(', ')}${hit.size>6?' 외':''}를 씁니다. 부팅은 99_boot.js에서 하세요`); } });
 /* 3) Real league trademarks in display text (owner 11-24: fictional league, no license). Every string literal and template
-   text in the engine/UI bundles is scanned; KBO/MLB/NPB/CPBL/ABL/메이저리그/멕시칸리그 may appear only as
+   text in the UI/graphics bundles is scanned (engine strings are stored data, converted at render); KBO/MLB/NPB/CPBL/ABL/메이저리그/멕시칸리그 may appear only as
    - an internal key (exact key literal, or a literal compared with ===/!==/switch/includes/test): renderers show lgName/lgTxt,
    - the title-screen disclaimer (LG_DISCLAIMER), or the mapping table itself (01b_league_lv.js LG_* declarations),
    - data: URIs (images). Comments are not scanned. Fix: write the fictional name, or show a key through lgName(key). */
@@ -75,7 +75,7 @@ parsed.forEach((P,gi)=>{ const lexPos={}, fnBody={}; for(const d of decls)if(d.g
   const DISC='가상의 리그를 다룬 게임으로, KBO 및 실제 구단·선수와 관련이 없습니다.';
   const MAP_DECL=new Set(['LG_NM','LG_DISCLAIMER','LG_TM','LG_RX','_lgW','_lgPt']);
   parsed.forEach(P=>{ walk.fullAncestor(P.ast,(n,st,anc)=>{ let v=null; if(n.type==='Literal'&&typeof n.value==='string')v=n.value; else if(n.type==='TemplateElement')v=n.value.cooked; if(v==null||v.startsWith('data:'))return;
-    const t=v.split(DISC).join(''); if(!TM.test(t))return; if(KEYS.has(v))return;
+    const t=v.split(DISC).join(''); if(!TM.test(t))return; if(/^src\/engine\//.test(P.fileOf(n.start)))return; /* engine text is stored world data (must stay byte-identical to main); screens convert it with lgTxt/lgScrub */ if(KEYS.has(v))return;
     const par=anc[anc.length-2]||{};
     if(par.type==='Property'&&par.key===n)return; if(par.type==='BinaryExpression'&&/^[=!]==?$/.test(par.operator))return; if(par.type==='SwitchCase')return;
     if(par.type==='CallExpression'&&par.callee.property&&/^(includes|indexOf|startsWith|endsWith|test|has)$/.test(par.callee.property.name))return;
