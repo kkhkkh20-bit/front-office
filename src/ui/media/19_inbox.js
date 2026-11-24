@@ -18,8 +18,9 @@ function mailDone(m){return !!mailStatus(m);}
 const ibSpon=m=>/^스폰서 제안/.test(m.subj||'')?((G.spon&&G.spon.off)||[]).filter(x=>(m.ctx&&m.ctx.spon?m.ctx.spon.includes(x.id):x.day===(m.day0??m.day))&&x.exp>=G.day):null; /* 마감일 당일까지 수락할 수 있다(sponAccept와 같은 기준, 검수 11-09za) */ /* 기한 있는 기회(사용자 피드백 11-05): 3주 안에 답하지 않으면 사라지는 스폰서 제안 */
 function ibDecide(m){ if(mailDone(m))return false; { const sp=ibSpon(m); if(sp)return sp.length>0; } if(m.oid)return (G.offers||[]).some(o=>o.id===m.oid); if(/^\[인터뷰 요청\]/.test(m.subj))return !!(G.iv&&!G.iv.done&&m.day>=G.iv.day); return (m.acts||[]).some(a=>a.a==='evPick'||(IB_ANS.has(a.a)&&!mailActionStatus(m,a))); }
 /* 읽어도 답할 때까지 남는 기한 있는 제안: 직원·코치 영입 제안, 단장직 제의(검수 11-09za) */
-const IB_ANS=new Set(['stKeep','stLet','cmKeep','cmLet','jobYes','jobNo']);
+const IB_ANS=new Set(['stKeep','stLet','cmKeep','cmLet','jobYes','jobNo','sntYes','sntNo']);
 function ibAnsDue(m){ const a=(m.acts||[]).find(x=>IB_ANS.has(x.a)); if(!a)return null; const id=String(a.v).split(':')[0], c=m.ctx||{};
+  if(a.a.startsWith('snt'))return KD(1,24)>=G.day?KD(1,24):dnum(G.year+1,1,24); /* sign-and-trade ask: answer before the FA market closes */
   if(a.a[0]==='s'){ const r=(G.stRaid||[]).find(x=>x.id===id&&(c.raid==null||x.exp===c.raid)); return r?r.exp:null; }
   if(a.a[0]==='c')return +String(a.v).split(':')[2]||null;
   const j=jobMailOffer(m,a); return j&&!j.done?j.exp-1:null; } /* 단장직 제의는 기한 전날까지 답할 수 있다 */

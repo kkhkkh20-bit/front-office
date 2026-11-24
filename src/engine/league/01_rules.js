@@ -27,7 +27,7 @@ const DRAFT_ROUNDS=11, DRAFT_POOL=140;
    2라운드 1.5~1.6억, 3라운드 1.2억, 4라운드 9천만, 이후 1천만 원씩 내려가 10라운드 이후 3천만 원. 신인 연봉은 최저 연봉 */
 const BONUS1=[500,500,400,300,300,260,220,220,200,200];
 const BONUS=[250,155,115,85,75,65,55,50,40,30,30];
-function bonusOf(rd,no,p){ if(rd===1){ let b=BONUS1[(no||10)-1]??200; if(no===1&&p&&p.press&&p.press<=2)b*=1.3; return round5(b); } return round5((BONUS[rd-1]??30)*(rd<=3?1+(5-(no||5))*.008:1)); }
+function bonusOf(rd,no,p){ if(rd===0){ rd=1; no=1; } /* 신생 구단 우선지명(10_draft): 1라운드 1순위 수준(최대어면 1.3배) */ if(rd===1){ let b=BONUS1[(no||10)-1]??200; if(no===1&&p&&p.press&&p.press<=2)b*=1.3; return round5(b); } return round5((BONUS[rd-1]??30)*(rd<=3?1+(5-(no||5))*.008:1)); }
 const SCOUT_SAL=[0,60,90,130,180,250];
 const SCOUT_SD=[13,9.5,7.5,5.5,4.2,3];
 const USD=14;                // 1만 달러 = 약 1,400만원 (100만 달러 = 약 14억)
