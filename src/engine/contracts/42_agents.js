@@ -201,7 +201,7 @@ function agTell(ag,b){ const r=agRel(ag); if(!b)return '아직 다른 구단 제
   return '다른 구단에서 더 나은 조건이 들어왔다고만 말씀드리겠습니다.'; }
 function agShopTick(p,mk,ai,day){ const F=G.fa, o=F.offers&&F.offers[p.id]; const rj=mk.round<mk.need&&mk.next!=null&&day>=mk.next&&!Object.keys(ai||{}).length&&!G.unemp&&!!(o&&o.rej)&&!faOutBlocked(G.user,p);
   return rj?withRng(rngHash('mkrej',p.id,day),()=>agShopTick0(p,mk,ai,day,true)):agShopTick0(p,mk,ai,day,false); } /* cafe 11-22: a rejected user offer is still a market. Without counting it the round never advanced, the player was never ready at 1-25 close and fell to the free list, then signed for the cheaper free-agent ask. That round runs on its own stream so main R() calls stay unchanged */
-function agShopTick0(p,mk,ai,day,rj){ const F=G.fa; const id=p.id;
+function agShopTick0(p,mk,ai,day,rj){ const F=G.fa; const id=p.id;if(faFinalRecord(id)){mk.done=false;return;}
   if(mk.round>=mk.need){ mk.round=mk.need; if(!mk.ll||day>mk.ll.until)mk.done=true; return; } /* 라스트 룩은 완료한 시장 보고의 답변 기한이며 추가 라운드가 아니다. 옛 저장의 초과 횟수도 정리한다. */
   if(mk.next==null){ mk.next=day+ri(3,5); return; } if(day<mk.next)return;
   faPruneAi(id);
@@ -216,20 +216,20 @@ function agShopTick0(p,mk,ai,day,rj){ const F=G.fa; const id=p.id;
   const last=mk.round>=mk.need; const uoRaw=F.offers[id]; const mine=uoRaw||p.faFrom===G.user;
   const uoWhy=uo?faUserBlock(p,{tid:G.user,...uo}):''; const myO=uo&&!uoWhy?{tid:G.user,...uo}:null; const ahead=!!myO&&(!best||faScore(p,myO)>=faScore(p,best)); const tell=agTell(ag,best)+(best&&best.tid===p.faFrom?' 원소속 구단이라 선수 마음도 그쪽으로 조금 기웁니다.':'');
   if(mine&&!G.unemp){
-    const n=negOf(id); const body=`${ag.firm} ${ag.name}입니다. ${p.name} 건 시장 보고(${mk.round}/${mk.need}라운드)입니다.\n\n${ahead?'지금은 단장님 제안이 가장 좋습니다.':tell+(myO&&best?faLostWhy(p,myO,best,true):'')}\n${uo?`우리 구단 제안: ${uo.terms?termsTxt(uo.terms):`${uo.years}년 총 ${money(uo.annual*uo.years)}(연 ${money(uo.annual)})`}${uoWhy?`\n다만 지금 그대로는 계약할 수 없어 비교에서 뺐습니다. ${uoWhy}`:''}`:uoRaw?(uoRaw.rej?'단장님 제안은 선수가 이미 거절한 조건이라 비교에서 뺐습니다. 조건을 올려 다시 제안해 주십시오.':'단장님 구단은 외부 FA 영입 한도를 채워 제안이 효력이 없습니다.'):'우리 구단은 아직 제안하지 않았습니다.'}\n\n${last?(ahead?'선수와 상의해 곧 결정하겠습니다.':'이번이 마지막 라운드입니다. 곧 결정합니다.'):(ahead?'다른 구단 반응을 한 번 더 보겠습니다. 조건을 지키시면 유리합니다.':`다음 보고는 ${dsh(mk.next)}입니다. 조건을 올리실지 알려 주십시오.`)}`;
+    const n=negOf(id), final=last&&faFinalArm(p,mk,day); const body=`${ag.firm} ${ag.name}입니다. ${p.name} 건 시장 보고(${mk.round}/${mk.need}라운드)입니다.\n\n${ahead?'지금은 단장님 제안이 가장 좋습니다.':tell+(myO&&best?faLostWhy(p,myO,best,true):'')}\n${uo?`우리 구단 제안: ${uo.terms?termsTxt(uo.terms):`${uo.years}년 총 ${money(uo.annual*uo.years)}(연 ${money(uo.annual)})`}${uoWhy?`\n다만 지금 그대로는 계약할 수 없어 비교에서 뺐습니다. ${uoWhy}`:''}`:uoRaw?(uoRaw.rej?'단장님 제안은 선수가 이미 거절한 조건이라 비교에서 뺐습니다. 조건을 올려 다시 제안해 주십시오.':'단장님 구단은 외부 FA 영입 한도를 채워 제안이 효력이 없습니다.'):'우리 구단은 아직 제안하지 않았습니다.'}\n\n${last?(ahead?'선수와 상의해 곧 결정하겠습니다.':'이번이 마지막 라운드입니다. 곧 결정합니다.'):(ahead?'다른 구단 반응을 한 번 더 보겠습니다. 조건을 지키시면 유리합니다.':`다음 보고는 ${dsh(mk.next)}입니다. 조건을 올리실지 알려 주십시오.`)}`;
     n.log.push({d:day,w:'에이전트',t:`시장 보고 ${mk.round}/${mk.need}: ${ahead?'우리 제안이 가장 좋음':tell}`});
-    const acts=[{l:'협상실 열기',a:'faOpen',v:id}]; if(!ahead&&best&&agRel(ag)>=40)acts.push({l:'최고 조건에 맞추기',a:'faMatch',v:id});
-    mail(`${ag.name} 에이전트`,`${p.name} 건: 시장 보고 ${mk.round}/${mk.need}`,body,{imp:!ahead,kind:'FA',ref:id,acts}); }
+    const acts=[{l:'협상실 열기',a:'faOpen',v:id}];if(final)acts.push({l:'현재 제안으로 최종 답변',a:'faFinalKeep',v:id+':'+(mk.final?.turn||0)},{l:'영입 포기',a:'faFinalDrop',v:id+':'+(mk.final?.turn||0)}); if(!ahead&&best&&agRel(ag)>=40)acts.push({l:'최고 조건에 맞추기',a:'faMatch',v:id});
+    mail(`${ag.name} 에이전트`,`${p.name} 건: 시장 보고 ${mk.round}/${mk.need}`,body+(final?'\n\n최종 입찰에 답해주세요. 조건을 수정하거나 현재 제안을 확정하거나 영입을 포기하기 전에는 날짜가 진행되지 않습니다.':''),{imp:final||!ahead,kind:'FA',ref:id,acts}); }
   if(!last)return;
   /* 라스트 룩: 친한 에이전트는 마지막에 우리에게 같은 조건을 맞출 기회를 준다(대형은 친분 60, 그 외 55 이상) */
   if(myO&&best&&!mk.ll&&!ahead&&faScore(p,myO)>=faScore(p,best)*.9&&agRel(ag)>=(ag.size==='big'?56:48)&&!G.unemp){
     mk.ll={tid:G.user,until:Math.min(day+2,faDL()),annual:round5(best.annual*faScore(p,best)/Math.max(1,faScore(p,{tid:G.user,annual:best.annual,years:best.years}))*1.01),years:best.years}; mk.next=mk.ll.until+1; /* 마감 당일에도 안내한 조건을 수락할 수 있다. */
-    mail(`${ag.name} 에이전트`,`[라스트 룩] ${p.name} 건`,`${ag.firm} ${ag.name}입니다. 그동안의 관계를 생각해 마지막 기회를 드립니다.\n${dsh(mk.ll.until)}까지 ${mk.ll.years}년 연 ${money(mk.ll.annual)}(총 ${money(mk.ll.annual*mk.ll.years)})을 맞춰 주시면 단장님 구단과 사인하겠습니다.`,{imp:true,kind:'FA',ref:id,acts:[{l:'이 조건으로 맞추기',a:'faLL',v:id},{l:'협상실 열기',a:'faOpen',v:id}]}); return; }
-  mk.done=true; }
+    mail(`${ag.name} 에이전트`,`[라스트 룩] ${p.name} 건`,`${ag.firm} ${ag.name}입니다. 그동안의 관계를 생각해 마지막 기회를 드립니다.\n${dsh(mk.ll.until)}까지 ${mk.ll.years}년 연 ${money(mk.ll.annual)}(총 ${money(mk.ll.annual*mk.ll.years)})을 맞춰 주시면 단장님 구단과 사인하겠습니다.`,{imp:true,kind:'FA',ref:id,acts:[{l:'이 조건으로 맞추기',a:'faLL',v:id},{l:'협상실 열기',a:'faOpen',v:id},{l:'마지막 제안 거절',a:'faLLDrop',v:id}]}); return; }
+  mk.done=!faFinalRecord(id); }
 /* Last-look validity is shared by the old mail action and the negotiation room.
    A blocked action must explain the cause before any offer, money or relation changes. */
 function agLastLookBlock(id){ const F=G.fa, p=G.players[id], mk=F&&F.mk&&F.mk[id];
-  if(!p||p.team!=null||!mk||!mk.ll)return '이미 끝난 제안입니다.';
+  if(!p||p.team!=null||!mk||!mk.ll)return mk?.llEnd||'이미 끝난 제안입니다.';
   if(G.unemp)return '구단을 맡고 있지 않아 이 제안을 수락할 수 없습니다.';
   if(mk.ll.tid!=null&&mk.ll.tid!==G.user)return '이전 구단에서 받은 라스트 룩입니다. 지금 구단에는 효력이 없습니다.';
   if(G.day>mk.ll.until)return '라스트 룩 답변 기한이 지났습니다.';
@@ -239,7 +239,7 @@ function agLastLookBlock(id){ const F=G.fa, p=G.players[id], mk=F&&F.mk&&F.mk[id
 function agLastLook(id){ const blocked=agLastLookBlock(id); if(blocked)return blocked; const F=G.fa, p=G.players[id], mk=F.mk[id];
   if(faOutBlocked(G.user,p))return `다른 구단 FA는 ${faCapN()}명까지만 영입할 수 있습니다.`;
   { const why=faUserBlock(p,{tid:G.user,annual:mk.ll.annual,years:mk.ll.years}); if(why)return `${p.name}과(와) 지금은 계약할 수 없습니다. ${why} 라스트 룩 조건은 그대로 남아 있습니다.`; const cc=faCapCheck(p,{annual:mk.ll.annual,years:mk.ll.years}); if(cc&&!cc.ok)return `${cc.msg} 라스트 룩 조건은 그대로 남아 있습니다.`; }
-  const o={annual:mk.ll.annual,years:mk.ll.years}, o0=F.offers[id]; F.offers[id]=o; faSign(p,[{tid:G.user,...o}]); if(p.team!==G.user){ if(o0)F.offers[id]=o0; else delete F.offers[id]; return `${p.name}과(와) 계약이 성사되지 않았습니다. 라스트 룩 조건은 그대로 남아 있습니다.`; } delete mk.ll; mk.done=true; agRelAdd(agentOf(p),2,'라스트 룩 수용'); return `${p.name}과(와) ${o.years}년 연 ${money(o.annual)}에 계약했습니다.`; }
+  const o={annual:mk.ll.annual,years:mk.ll.years}, o0=F.offers[id]; F.offers[id]=o; faSign(p,[{tid:G.user,...o}]); if(p.team!==G.user){ if(o0)F.offers[id]=o0; else delete F.offers[id]; return `${p.name}과(와) 계약이 성사되지 않았습니다. 라스트 룩 조건은 그대로 남아 있습니다.`; } delete mk.ll;if(mk.final?.tid===G.user){mk.final.state='signed';mk.final.answered=G.day;} mk.done=true; agRelAdd(agentOf(p),2,'라스트 룩 수용'); return `${p.name}과(와) ${o.years}년 연 ${money(o.annual)}에 계약했습니다.`; }
 /* 지금 최고 조건에 맞추기: 다른 구단 최고 제안보다 조금 높게(같은 기간) 다시 제시한다 */
 function agMatchOffer(id){ const p=G.players[id]; { const n0=G.fa&&G.fa.neg&&G.fa.neg[id]; if(n0&&n0.closed)return null; } /* 결렬된 협상은 맞출 수 없다(점수 음수로 터무니없는 금액, 검수 11-08) */ const L=p?Object.entries(G.fa.ai[id]||{}).map(([tid,o])=>({tid:+tid,annual:o.annual,years:o.years})).filter(o=>faAiOk(o.tid,p,o)):[]; const rv=faBestOf(p,L); /* 정원·한도로 더 계약할 수 없는 구단 제안은 맞출 대상이 아니다(검수 11-09r) */ if(!p||!rv)return null;
   /* 같은 기간으로 점수가 앞서는 최소 연봉(원소속 정까지 감안), 에이전트 역제안이 있으면 그 이상 */
