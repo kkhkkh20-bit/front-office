@@ -16789,7 +16789,7 @@ function gameSide(tid,day,ps){
   if(sp)s.box.set(sp.id,pz()); order.forEach(p=>s.box.set(p.id,bz())); sideTraits(s);
   return s;
 }
-function boostOf(p){ const tm=milServing(p)?null:p.team; /* 상무 복무 중에는 원소속 구단 코치·감독·분위기를 받지 않는다(검수 11-09zk) */ let b=(tm!=null&&G.coach)?coachBoost(p):0; if(SIMDAY!=null&&p.gcD===SIMDAY)b+=p.gc||0; if(tm!=null)b+=mgrRelBoost(p); const f=G.form; if(f&&tm!=null&&tm===G.user&&!G.unemp&&G.day<=f.until)b+=f.b; else if(tm!=null&&tm!==ME()){ const tf=G.teams[tm]&&G.teams[tm].form; if(tf&&G.day<=tf.until)b+=tf.b; } /* 다른 구단도 캠프 실전 감각 효과(사용자 11-13) */ if(tm!=null&&p.form&&G.day<=p.form.until)b+=p.form.b; if(p.mor!=null)b+=clamp((p.mor-60)/36,-1.1,.8); /* 사기: 이기는 팀일수록 오르므로 효과가 크면 강팀이 더 강해진다(되먹임). 폭을 줄였다 */ if(tm!=null){ b+=(mgrOf(tm).tac-50)/60; b+=climateOf(tm).boost; } if(p.foreign&&p.fy===G.year&&p.adapt!=null)b+=(p.adapt-50)/22; if(p.foreign)b+=fBoost(p); /* 숨은 KBO 적합도·태업(73_foreign_drama) */
+function boostOf(p){ const tm=milServing(p)?null:p.team; /* 상무 복무 중에는 원소속 구단 코치·감독·분위기를 받지 않는다(검수 11-09zk) */ let b=(tm!=null&&G.coach)?coachBoost(p):0; if(SIMDAY!=null&&p.gcD===SIMDAY)b+=p.gc||0; if(tm!=null)b+=mgrRelBoost(p); const f=G.form; if(f&&tm!=null&&tm===G.user&&!G.unemp&&G.day<=f.until)b+=f.b; else if(tm!=null&&tm!==ME()){ const tf=G.teams[tm]&&G.teams[tm].form; if(tf&&G.day<=tf.until)b+=tf.b; } /* 다른 구단도 캠프 실전 감각 효과(사용자 11-13) */ if(tm!=null&&p.form&&G.day<=p.form.until)b+=p.form.b; if(p.mor!=null)b+=moraleMatchBoost(p);if(tm!=null)b+=chemMatchBoost(p); /* 사기: 이기는 팀일수록 오르므로 효과가 크면 강팀이 더 강해진다(되먹임). 폭을 줄였다 */ if(tm!=null){ b+=(mgrOf(tm).tac-50)/60; b+=climateOf(tm).boost; } if(p.foreign&&p.fy===G.year&&p.adapt!=null)b+=(p.adapt-50)/22; if(p.foreign)b+=fBoost(p); /* 숨은 KBO 적합도·태업(73_foreign_drama) */
   if(p.sf&&p.sf.y===G.year)b+=p.sf.v+(p.sf.m||0);
   if(p.fat>45)b-=(p.fat-45)/18;
   if(p.wear){ const cap=p.isP?40+p.r.sta*1.7:70+(p.r.vit||52)*1.0; if(p.wear>cap)b-=Math.min(3,(p.wear-cap)/25); }
@@ -24062,6 +24062,31 @@ function playPromiseTick(){playPromiseFix();for(const p of Object.values(G.playe
 function isRegular(p){ if(p.team==null)return false; const d=depth(p.team); return [...d.start,...d.sp,...d.pen.slice(0,4)].some(x=>x.id===p.id); }
 function playedReg(p){ if(p.team==null)return false; const r=G.sea&&G.sea.rec[p.team]; const g=r?r.w+r.l+(r.t||0):0; if(g<10)return false; const h=seasonTotalT(p,G.year,'1군',p.team); if(!h)return false;
   return p.isP?((h.gs||0)>=g/7||(h.g||0)>=g/3):(h.pa||0)>=g*2.5; }
+/* Opportunity uses actual club PA/outs, with a rolling 2–4 week window once observed.
+   Potential never creates an entitlement. New arrivals and returning injured players get four weeks. */
+function opportunityGrace(p){ if(!p||!healthy(p)||isAway(p)||p.prospect||p.ys||p.joinY>G.year||p.boy>G.day||p.hold||p.frehab)return true;
+  if(p.mvD!=null&&G.day-p.mvD<28)return true; const back=typeof promiseInjBack==='function'?promiseInjBack(p):null; return back!=null&&G.day-back<28; }
+function opportunityNow(p){ const a=seasonTotalT(p,G.year,'1군',p.team)||{},b=seasonTotalT(p,G.year,'퓨처스',p.team)||{},f=G.fl?.y===G.year?G.fl.rec?.[p.team]:null;
+  return {y:G.year,tid:p.team,d:G.day,gp:teamGP(p.team),fgp:f?(f.w||0)+(f.l||0)+(f.d||0):0,pa:a.pa||0,outs:a.outs||0,g:a.g||0,gs:a.gs||0,fpa:b.pa||0,fouts:b.outs||0,fg:b.g||0,fgs:b.gs||0}; }
+function opportunityUse(p){ const n=opportunityNow(p),S=(p.oppUse||[]).filter(x=>x.y===G.year&&x.tid===p.team&&G.day-x.d>=14&&G.day-x.d<=28),b=S[0];
+  if(b)for(const k of ['gp','fgp','pa','outs','g','gs','fpa','fouts','fg','fgs'])n[k]=Math.max(0,n[k]-(b[k]||0));
+  const starter=p.isP&&(isSPr(p)||rpPlanOf(p.team,p)==='sp2');
+  n.reg=n.gp>=6&&(p.isP?(starter?n.gs>=n.gp/7||n.outs>=n.gp*1.8:n.outs>=n.gp*.5||n.g>=n.gp/3):n.pa>=n.gp*2.5);
+  n.farm=n.fgp>=5&&(p.isP?(starter?n.fgs>=n.fgp/7||n.fouts>=n.fgp*1.8:n.fouts>=n.fgp*.6||n.fg>=n.fgp/3):n.fpa>=n.fgp*1.8); return n; }
+function opportunityTrack(p,issue){ const n=opportunityNow(p),S=(p.oppUse||[]).filter(x=>x.y===G.year&&x.tid===p.team&&G.day-x.d<=28); if(S.some(x=>x.d===G.day))return;
+  p.oppUse=[...S,n].slice(-5); p.opBlocked=issue?Math.min(20,(p.opBlocked||0)+1):0; }
+function opportunityIssue(p,regular){ if(WORLD_BUILD||period()!=='season'||opportunityGrace(p))return null; initPers(p); const u=opportunityUse(p),o=ovr(p)+1e-6;
+  if(teamGP(p.team)<20||u.gp<6)return null; const reg=u.reg; if(reg)return null;
+  const promised=!!p.roleProm&&rpLive(p)&&!promKept(p,p.roleProm,depth(p.team));
+  const star=o>=55||p.sal>=500,course=!p.e1&&p.isP&&rpPlanOf(p.team,p)==='sp2'&&!promised; if(course&&u.farm)return null;
+  if(star&&!course||promised)return {k:'pt',d:-3*(p.pers.temp>=14?1.3:1),t:'주전을 기대하지만 실제 출전 기회가 부족합니다'};
+  if(!p.e1&&(p.age<=25||course)&&u.fgp>=8&&!u.farm&&(p.age>=20&&o>=43&&p.pers.amb>=11||o>=48&&p.pers.amb>=14))return {k:'farm',d:(p.opBlocked||0)>=2?((p.opBlocked||0)>=6?-1.7:-1.2):0,t:'2군에서도 실제 출전 기회가 부족합니다'};
+  if(!p.e1&&(p.upW||0)>=3&&wantUp(p))return {k:'up',d:(p.upW||0)>=6?-1.3:-.8,t:'2군에서 보여 줬지만 1군 기회를 기다리고 있습니다'};
+  if(!p.e1&&p.isP&&rpPlanOf(p.team,p)==='sp2')return null;
+  if(p.age>=27&&o>=46)return {k:'pt',d:-1,t:'나이가 있어 실제 1군 기회를 더 원합니다'}; return null; }
+function opportunityRegular(p,fallback){ if(WORLD_BUILD)return fallback;const u=opportunityUse(p);return u.gp>=6?u.reg:fallback; }
+/* Ordinary mood retains the existing small bonus. Sustained severe unhappiness has a bounded extra cost. */
+function moraleMatchBoost(p){ const m=p.mor??60,old=clamp((m-60)/36,-1.1,.8);return old-(WORLD_BUILD?0:clamp((45-m)/30,0,1)*1.2); }
 /* 팀 안에서의 역할 한 줄: 감독 배치(depth)와 능력 성향으로 */
 function squadRole(p){ if(!p||p.team==null||p.prospect)return ''; if(p.mil&&p.mil.from<=G.day&&p.mil.until>G.day)return '군 복무 중'; if(p.injOut>0)return `부상 회복 중(${p.injOut}일)`; if(isAway(p))return '국가대표 차출 중';
   let d=null; try{ d=depth(p.team); }catch(e){ return ''; } const has=L=>L.some(x=>x.id===p.id);
@@ -24074,19 +24099,20 @@ function keepWhy(p){ if(!p||p.team==null||p.prospect)return ''; const per=period
   if(p.mil&&p.mil.from<=G.day&&p.mil.until>G.day)return '군 복무 중입니다. 전역하면 다시 전력에 들어옵니다.';
   if(p.injOut>0)return `부상으로 빠져 있습니다(복귀까지 ${p.injOut}일).`;
   if(p.hold)return '연봉 미계약으로 계약할 때까지 훈련·경기(퓨처스 포함)에 나설 수 없습니다.';
-  if(p.age<=24&&(p.pot||0)-ovr(p)>=6)return '성장 여지가 커서 2군에서 출전 시간을 받으며 키우는 중입니다.';
+  if(p.age<=24&&(p.pot||0)-ovr(p)>=6)return !WORLD_BUILD&&opportunityIssue(p)?.k==='farm'?'2군 육성 계획이지만 실제 출전이 부족합니다. 2군 주전 기용을 요청하거나 자리를 정리할 수 있습니다.':'성장 여지가 커서 2군에서 출전 시간을 받으며 키우는 중입니다.';
   if(p.pos==='C'&&!p.isP)return '포수 부상에 대비한 셋째 포수입니다.';
   if(p.sal>=300)return `계약(연봉 ${money(p.sal)})이 남아 있어 쉽게 정리하기 어렵습니다. 반등을 기다리거나 트레이드를 검토할 수 있습니다.`;
   return '1군 자리가 막혀 있습니다. 부상 대비 자원이지만, 트레이드·방출 후보로 검토할 수 있습니다.'; }
 /* 기분과 출전 기회 만족은 다르다: 기회 만족은 기대(주전급·나이)와 실제 기용으로만 본다 */
-function oppSat(p){ if(!p||p.team==null||p.prospect)return null; const per=period(); if(!(per==='season'||per==='post'))return null; const reg=isRegular(p)||playedReg(p); const star=ovr(p)>=55||p.sal>=500; const m=p.mor??60; let lv,why;
-  if(p.promise&&playPromKept(p)){lv='만족';why='약속한 출전 기회를 받았습니다';}else if(p.promise){ lv='기다리는 중'; why='약속한 출전 기회를 기다립니다'; } else if(!healthy(p)||isAway(p)){ lv='보류'; why=isAway(p)?'국가대표 차출로 빠져 있어 기회를 따지지 않습니다':'부상·징계로 빠져 있어 기회를 따지지 않습니다'; } else if(star&&!reg){ lv='불만'; why='주전을 기대하는데 주전이 아닙니다'; } else if(!reg&&p.age>=27){ lv='아쉬움'; why='나이가 있어 1군 기회를 더 원합니다'; } else { lv='만족'; why=reg?'원하는 만큼 뛰고 있습니다':'지금 위치를 받아들이고 있습니다'; }
+function oppSat(p){ if(!p||p.team==null||p.prospect)return null; const per=period(); if(!(per==='season'||per==='post'))return null; const reg=opportunityRegular(p,isRegular(p)||playedReg(p)); const star=ovr(p)>=55||p.sal>=500; const m=p.mor??60,O=opportunityIssue(p,reg); let lv,why;
+  if(p.promise&&playPromKept(p)){lv='만족';why='약속한 출전 기회를 받았습니다';}else if(p.promise){ lv='기다리는 중'; why='약속한 출전 기회를 기다립니다'; } else if(!healthy(p)||isAway(p)){ lv='보류'; why=isAway(p)?'국가대표 차출로 빠져 있어 기회를 따지지 않습니다':'부상·징계로 빠져 있어 기회를 따지지 않습니다'; } else if(!WORLD_BUILD&&opportunityGrace(p)){lv='보류';why='합류·복귀 뒤 기용 계획을 맞추는 중입니다';} else if(O){lv=O.d<=-2?'불만':'아쉬움';why=O.t;} else if(star&&!reg){ lv='불만'; why='주전을 기대하는데 주전이 아닙니다'; } else if(!reg&&p.age>=27){ lv='아쉬움'; why='나이가 있어 1군 기회를 더 원합니다'; } else { lv='만족'; why=reg?'원하는 만큼 뛰고 있습니다':'지금 위치를 받아들이고 있습니다'; }
   const gap=lv==='만족'&&m<45?'기분이 나쁜 이유는 출전 기회가 아닙니다(위 이유 참고).':(lv==='불만'||lv==='아쉬움')&&m>=65?'지금 기분은 좋지만 기회가 계속 없으면 떨어집니다.':''; return {lv,why,gap}; }
 function moraleWhy(p){
   const per=period(); const live=per==='season'||per==='post';
-  const reg=!live||isRegular(p)||playedReg(p); const star=ovr(p)>=55||p.sal>=500;
+  const reg=!live||opportunityRegular(p,isRegular(p)||playedReg(p)); const star=ovr(p)>=55||p.sal>=500;
   if(p.promise)return playPromKept(p)?'약속한 출전 기회를 받았습니다.':'건의해 주신 출전 기회를 기다리고 있습니다.';
   const ok=healthy(p)&&!isAway(p);
+  const O=opportunityIssue(p,reg); if(O)return O.t+'.'; if(!WORLD_BUILD&&live&&ok&&opportunityGrace(p))return '합류·복귀 뒤 기용 계획을 맞추는 중입니다.';
   if(star&&!reg&&ok)return '주전으로 뛰지 못해 답답합니다.';
   if(!reg&&p.age>=27&&ok)return '나이가 있어서 더 많은 기회가 필요합니다.';
   const r=G.sea.rec[p.team]; if(r&&r.w+r.l>20&&r.w/(r.w+r.l)<.44)return '팀 성적이 좋지 않아 분위기가 무겁습니다.';
@@ -24112,7 +24138,7 @@ function moraleWeek(){
     const cap=captainOf(t.id); /* 주장 효과는 모든 구단(사용자 11-13) */ const capB=cap&&healthy(cap)?((cap.pers&&cap.pers.pro)||10)>=14?.4:.2:0;
     const hcC=G.coach&&coachesOf(t.id).hc; const comB=hcC?(cAb(hcC).com-50)/80:-.1; /* 수석코치 소통: 주에 ±0.3 안팎 */
     for(const p of playersOf(t.id)){ initPers(p); const cb=captainAvailable(p,t.id)?capB:0;let dd=cb+comB; const star=ovr(p)>=55||p.sal>=500; const r=reg.has(p.id)||(per==='season'&&playedReg(p)); const MP={}; if(cb){MP.cap=cb;MP.capSrc={id:cap.id,n:cap.name,t:t.id,d:G.day,acting:team(t.id).cap!==cap.id};} if(comB)MP.hc=Math.round(comB*100)/100; /* 이번 주에 실제로 더한 몫(기분 이유 목록, 30_chemistry) */
-      if(per==='season'){ let a=0; if(star&&!r&&healthy(p))a=-3*(p.pers.temp>=14?1.3:1); else if(!r&&healthy(p)&&p.age>=27&&ovr(p)>=46)a=-1; else if(r)a=1; const b=wp>.56?1:wp<.44?-1:0; dd+=a+b; if(a)MP.pt=a; if(b)MP.res=b; }
+      if(per==='season'){ let a=0; if(star&&!r&&healthy(p))a=-3*(p.pers.temp>=14?1.3:1); else if(!r&&healthy(p)&&p.age>=27&&ovr(p)>=46)a=-1; else if(r)a=1; if(!WORLD_BUILD){const O=opportunityIssue(p,r);a=O?O.d:opportunityRegular(p,r)?1:0;if(O&&a)MP.opp=O.k;} const b=wp>.56?1:wp<.44?-1:0; dd+=a+b; if(a)MP.pt=a; if(b)MP.res=b; }
       if(Object.keys(MP).length)p.morP=MP; else delete p.morP;
       if(p.promise&&playPromKept(p))dd+=playPromFinish(p,true);
       if(p.promise&&G.day>=p.promise.until&&!healthy(p)&&per==='season'){ p.promise.until=G.day+Math.min(30,Math.max(7,p.injOut||7)); p.promise.inj=(p.promise.inj||0)+1; } /* 아직 채우지 못한 약속만 부상으로 평가를 미룬다 */
@@ -29341,8 +29367,8 @@ function grvHeat(p){ if(!p||!p.grv)return 0; initPers(p); const s=sum(Object.val
   const k=1+(P.amb-10)*.06+(P.temp-10)*.05-(P.loy-10)*.05-(P.pro-10)*.03+(agt?.1:0); return Math.round(s*clamp(k,.4,1.8)*10)/10; }
 function grvTop(p){ const g=p.grv||{}; let b=null; for(const k in g)if(g[k]>0&&(!b||g[k]>g[b]))b=k; return b; }
 /* 2군에서 1군을 원하는 선수(팀 공통 규칙): 2군에서 잘하고, 1군 같은 자리와 견줄 만하고, 욕심이 있거나 나이가 찼거나 1군에서 뛰던 선수 */
-function wantUp(p){ if(!p||p.team==null||p.e1||p.prospect||p.ys||p.foreign||period()!=='season')return null; if(!healthy(p)||isAway(p)||(p.joinY>G.year)||(p.boy>G.day))return null; if(p.downDay!=null&&G.day-p.downDay<10)return null; initPers(p);
-  const h=seasonTotal(p,G.year,'퓨처스'); const was=(()=>{ const a=seasonTotal(p,G.year-1,'1군'); return !!a&&(p.isP?(a.outs||0)>=150:(a.pa||0)>=250); })();
+function wantUp(p){ if(!p||p.team==null||p.e1||p.prospect||p.ys||p.foreign||period()!=='season')return null; if(!healthy(p)||isAway(p)||(p.joinY>G.year)||(p.boy>G.day))return null; if(p.downDay!=null&&G.day-p.downDay<10)return null; if(!WORLD_BUILD&&(opportunityGrace(p)||p.isP&&rpPlanOf(p.team,p)==='sp2'))return null; initPers(p);
+  const h=WORLD_BUILD?seasonTotal(p,G.year,'퓨처스'):seasonTotalT(p,G.year,'퓨처스',p.team); const was=(()=>{ const a=seasonTotal(p,G.year-1,'1군'); return !!a&&(p.isP?(a.outs||0)>=150:(a.pa||0)>=250); })();
   const good=!!h&&(p.isP?(h.outs>=45&&pRate(h).era<=3.4):(h.pa>=50&&bRate(h).ops>=.8)); if(!good&&!(was&&h&&(p.isP?h.outs>=30:h.pa>=40)))return null;
   if(!(p.pers.amb>=11||p.age>=24||was))return null; let gap=0; try{ const sl=slotRanks(p.team)[pSlot(p)]; const worst=sl&&sl.ps&&sl.ps.length?Math.min(...sl.ps.map(q=>ovr(q))):0; gap=ovr(p)-worst; }catch(e){} if(gap<-5)return null;
   const t=h?(p.isP?`2군 ERA ${pRate(h).era.toFixed(2)}, ${ipStr(h.outs)}이닝`:`2군 OPS ${fmt3(bRate(h).ops)}, ${h.pa}타석`):'2군 기록 적음';
@@ -29367,25 +29393,28 @@ function pdWeek(){ if(G.gameOver)return; const per=period(); if(per!=='season'&&
     const capPro=cap&&cap.pers?cap.pers.pro:10, capHeat=cap?grvHeat(cap):0; const damp=cap&&capPro>=14&&capHeat<8?.5:1; /* 프로의식 강한 주장은 동요를 반으로 */
     const L=playersOf(t.id); let boy=null;
     for(const p of L){ if(p.ys||p.foreign&&p.foreign!=='용병'&&p.foreign!=='아시아')continue; initPers(p); grvCut(p,.88); const g=grvOf(p);
-      if(per==='season'){ const r=reg.has(p.id); const star=ovr(p)>=55||p.sal>=500;
+      if(per==='season'){ const r=opportunityRegular(p,reg.has(p.id)); const issue=opportunityIssue(p,r); const star=ovr(p)>=55||p.sal>=500;
         if(r){ if(g.pt)g.pt=Math.max(0,g.pt-1.5); if(g.demo)g.demo=Math.max(0,g.demo-1); }
-        else if(healthy(p)&&!isAway(p)&&!(p.joinY>G.year)){ if(star)grvAdd(p,'pt',1.8); else if(p.e1&&p.age>=26&&ovr(p)>=46&&p.pers.amb>=11)grvAdd(p,'pt',.6); }
+        else if(healthy(p)&&!isAway(p)&&!(p.joinY>G.year)&&(WORLD_BUILD||!!issue)){ if(star&&(WORLD_BUILD||issue?.k==='pt'))grvAdd(p,'pt',1.8); else if(p.e1&&p.age>=26&&ovr(p)>=46&&p.pers.amb>=11)grvAdd(p,'pt',.6); else if(issue?.k==='farm'&&(p.opBlocked||0)>=2)grvAdd(p,'pt',(p.opBlocked||0)>=6?1.2:.8); }
         const w=wantUp(p); if(w){ p.upW=(p.upW||0)+1; if(p.upW>=3)grvAdd(p,'up',1+(p.upW>=6?.6:0)); if(t.id===G.user&&!G.unemp)pdUpVoice(p,w); } else if(p.e1&&p.upW){ p.upW=0; if(g.up)g.up=Math.round(g.up*.4*10)/10; }
         if(p._e1w&&!p.e1&&healthy(p)&&p.downDay!=null&&G.day-p.downDay<=7&&ovr(p)>=50&&!(p.boy>G.day))grvAdd(p,'demo',2.5+(star?1.5:0));
-        p._e1w=!!p.e1; }
+        p._e1w=!!p.e1; if(!WORLD_BUILD)opportunityTrack(p,issue); }
       if(p.boy>G.day)boy=p; }
     /* 번지는 불만: 시위 중인 선수, 불만 가득한 주장 */
     if(boy||capHeat>=12){ for(const q of L){ if(q===boy||q===cap||!q.pers||q.pers.amb<12)continue; q.mor=clamp((q.mor??60)-(boy?.7:.4)*damp,0,100); } }
     /* 2군 동요: 1군을 원하는데 오래 묵힌 선수가 있으면 2군 선수단 분위기도 처진다 */
     const longUp=L.filter(p=>!p.e1&&(p.upW||0)>=6).length; if(longUp)for(const q of L)if(!q.e1&&!q.ys&&q.pers&&q.pers.amb>=12&&!(q.upW>=6))q.mor=clamp((q.mor??60)-.3*Math.min(2,longUp)*damp,0,100);
-    if(per==='season')pdEscalate(t,L); }
+    if(per==='season'){if(!WORLD_BUILD)pdClubVoice(t,L);pdEscalate(t,L);} }
   pdBoyDaily(true); }
+/* A sustained group issue reaches the press without requiring repetitive chats. */
+function pdClubVoice(t,L){const b=chemBlocked(t.id,L),c=pdCnt(t.id);if(b.n<3||b.w<1.5||G.day-(c.clubD??-999)<42)return;
+  c.clubD=G.day;withRng(rngHash('blocked-club-press',G.year,t.id,G.day),()=>news('선수',`${tshort(t.id)}, 출전 기회 막힌 선수들의 답답함`,`${b.names.slice(0,3).join(', ')} 등 여러 선수가 실제 출전 기회를 기다리고 있습니다. 2군에서도 뛰지 못하거나 1군 기회가 오래 막힌 선수들의 불만이 더그아웃에 번진다는 이야기입니다. 감독과 기용을 조정하고, 육성 선수에게 2군 실전을 주거나 트레이드로 자리를 열어 주는 방안이 거론됩니다.`,-1,{tid:t.id,ref:b.ids[0]}));}
 /* 단계 오르기: 언론 플레이(열기 10) → 트레이드 요구(열기 16, 발언 3주 뒤) → 시위(요구가 묵살되면) */
-function pdEscalate(t,L){ const me=t.id===G.user&&!G.unemp; if(me&&!G.mgr[G.user])return; /* 야인일 때 옛 구단은 AI 규칙으로(코드 리뷰 11-13) */ const c=pdCnt(t.id);
+function pdEscalate(t,L){ const me=t.id===G.user&&!G.unemp; if(me&&!G.mgr[G.user])return; /* 야인일 때 옛 구단은 AI 규칙으로(코드 리뷰 11-13) */ const c=pdCnt(t.id),publicLimit=WORLD_BUILD?(me?4:3):3,demandLimit=WORLD_BUILD?(me?2:1):2; /* per club-season; historical simulations keep their original limits */
   const C=L.filter(p=>!p.ys&&healthy(p)&&!(p.boy>G.day)&&!(p.joinY>G.year)).map(p=>({p,h:grvHeat(p)})).filter(x=>x.h>=10).sort((a,b)=>b.h-a.h);
   for(const {p,h} of C){ const D=p.pd||(p.pd={st:0,d:-999}); if(G.day-D.d<21)continue; if(p.listed||p.aiListed&&p.aiWhy==='mood')continue;
-    if(D.st>=1&&h>=16&&G.day-D.d>=21&&c.dm<(me?2:1)){ if(me&&evOpen().some(e=>e.k==='pdem'||e.k==='pboy'))continue; c.dm++; D.st=2; D.d=G.day; pdDemand(p); return; }
-    if(D.st===0&&c.st<(me?4:3)&&R()<.55){ if(me&&evOpen().some(e=>e.k==='pmed'||e.k==='pdem'||e.k==='pboy'))continue; c.st++; D.st=1; D.d=G.day; pdStatement(p); return; } } }
+    if(D.st>=1&&h>=16&&G.day-D.d>=21&&c.dm<demandLimit){ if(me&&evOpen().some(e=>e.k==='pdem'||e.k==='pboy'))continue; c.dm++; D.st=2; D.d=G.day; pdDemand(p); return; }
+    if(D.st===0&&c.st<publicLimit&&R()<.55){ if(me&&evOpen().some(e=>e.k==='pmed'||e.k==='pdem'||e.k==='pboy'))continue; c.st++; D.st=1; D.d=G.day; pdStatement(p); return; } } }
 /* 1단계: 언론 플레이 */
 function pdStatement(p){ const k=grvTop(p)||'pt', me=p.team===G.user, tn=tshort(p.team); initPers(p); let agt=false; try{ agt=hasAgent(p)&&p.pers.amb>=13&&R()<.4; }catch(e){}
   const via=agt?'에이전트 측':p.pers.temp>=14?'개인 SNS':'측근';
@@ -29499,6 +29528,11 @@ const chemWord=v=>CHEM_B[chemBand(v)][1];
 const chemCls=v=>CHEM_B[chemBand(v)][2];
 const chemPred=v=>CHEM_B[chemBand(v)][3];
 const chR1=x=>Math.round(x*10)/10;
+/* Only established, sustained opportunity grievances carry clubhouse influence.
+   One mildly unhappy teenage reserve cannot create a club-wide performance penalty. */
+function chemBlocked(tid,L=playersOf(tid)){let w=0;const ids=[],names=[];for(const p of L){if(grvHeat(p)<6||!((p.opBlocked||0)>=3||(p.upW||0)>=5)||opportunityGrace(p)||!opportunityIssue(p))continue;
+  const influence=team(tid).cap===p.id?1.4:ovr(p)>=55||playedReg(p)?1:p.age>=23?.6:.3;w+=influence*clamp(grvHeat(p)/12,.5,1.5);ids.push(p.id);names.push(p.name);}return {n:ids.length,w:chR1(w),ids,names};}
+function chemMatchBoost(p){if(WORLD_BUILD||p.team==null||milServing(p))return 0;const u=clamp(G.chem?.[p.team]?.unrest||0,0,6);return u?-u*.1:0;}
 function chemCalc(tid){ const t=team(tid), f={}; if(!t)return {T:50,f}; const per=period(), live=per==='season'||per==='post';
   const L=playersOf(tid).filter(p=>!p.ys&&!(p.joinY>G.year)); if(!L.length)return {T:50,f};
   let reg=new Set(); try{ const d=depth(tid); reg=new Set([...d.start,...d.sp,...d.pen.slice(0,4)].map(p=>p.id)); }catch(e){}
@@ -29514,12 +29548,13 @@ function chemCalc(tid){ const t=team(tid), f={}; if(!t)return {T:50,f}; const pe
   const m=G.mgr&&G.mgr[tid];if(!m||m.interim){f.mgr=-2;f.mgrState=m?'acting':'vacant';}else{let b='ok';try{b=climateOf(tid).band;}catch(e){}f.mgr={good:2.5,ok:0,loose:-3,rigid:-2}[b]||0;f.cl=b;}
   let ds=0; for(const p of L){ const h=p.grv?grvHeat(p):0; ds+=h>=12?2:h>=6?1:0; } f.dsp=-clamp(ds,0,5);
   const M=core.length?sum(core.map(p=>p.mor??60))/core.length:60; f.mood=chR1(clamp((M-65)*.15,-3,3)); /* 리그 평균 기분(65 안팎)을 기준으로 */
-  const T=clamp(50+f.lead+f.trb+(f.res||0)+f.chn+f.mgr+f.dsp+f.mood,5,95); return {T:chR1(T),f}; }
+  if(!WORLD_BUILD&&live){const b=chemBlocked(tid,L);f.blockN=b.n;f.blockW=b.w;f.block=-chR1(clamp(b.w*damp,0,6));if(b.n)f.blockP=b.ids.slice(0,3);}
+  const T=clamp(50+f.lead+f.trb+(f.res||0)+f.chn+f.mgr+f.dsp+f.mood+(f.block||0),5,95); return {T:chR1(T),f}; }
 /* 화면·판단용: 저장된 값이 없으면(옛 저장·창단 직후) 지금 목표값으로 시작한다. 난수를 쓰지 않는다 */
 function clubChem(tid){ const C=G.chem=G.chem||{}; let c=C[tid]; if(!c||c.v==null){ const x=chemCalc(tid); c=C[tid]={v:x.T,T:x.T,f:x.f,d:G.day,wb:chemBand(x.T)}; } return c; }
 /* 분위기가 선수 기분에 주는 몫(한 주): 비시즌 절반 */
 function chemMoodD(tid){ const c=clubChem(tid), live=period()==='season'||period()==='post'; return clamp((c.v-50)/50,-1,1)*.5*(live?1:.5); }
-function chemWeek(){ if(!G||!G.teams)return; for(const t of G.teams){ const x=chemCalc(t.id), c=clubChem(t.id), b0=chemBand(c.v); c.v=chR1(c.v+(x.T-c.v)*.25); c.T=x.T; c.f=x.f; c.d=G.day;
+function chemWeek(){ if(!G||!G.teams)return; for(const t of G.teams){ const x=chemCalc(t.id), c=clubChem(t.id), b0=chemBand(c.v); c.v=chR1(c.v+(x.T-c.v)*.25); c.T=x.T; c.f=x.f; c.d=G.day;if(!WORLD_BUILD){const target=x.f.blockN>=2&&x.f.blockW>=1.5?-(x.f.block||0):0;const next=(c.unrest||0)+(target-(c.unrest||0))*.25;c.unrest=next<.05?0:Math.round(next*100)/100;}
     const d=chemMoodD(t.id); for(const p of playersOf(t.id)){ if(p.morL&&p.morL.some(x=>G.day-x[0]>MOR_KEEP)){ p.morL=p.morL.filter(x=>G.day-x[0]<=MOR_KEEP); if(!p.morL.length)delete p.morL; } if(Math.abs(d)<.05||p.ys||p.mor==null)continue; p.mor=clamp(p.mor+d,0,100); (p.morP=p.morP||{}).chem=Math.round(d*100)/100; }
     chemNews(t.id,c,b0); } }
 /* 분위기가 크게 바뀌면 가끔 알린다: 우리 구단은 마지막으로 알린 단계에서 두 칸 움직이거나 양 끝에 닿을 때(35일에 한 번까지), 다른 구단은 양 끝에 닿을 때만 소식 한 줄(120일에 한 번까지) */
@@ -29534,6 +29569,7 @@ function chemWhy(tid,me){ const c=clubChem(tid), f=c.f||{}, L=[]; const add=(k,v
   add('res',f.res,'최근 성적이 좋습니다','최근 성적이 나쁩니다');
   if(f.chn<=-1)L.push({k:'chn',v:f.chn,t:'새 얼굴이 많아 아직 어색합니다'});
   if(f.mgr)L.push({k:'mgr',v:f.mgr,t:f.cl==null?(G.mgr?.[tid]?.interim?'감독대행 체제로 선수단을 이끌고 있습니다':G.mgr?.[tid]?'감독 선임 뒤 선수단이 적응하고 있습니다':'감독 자리가 비어 있습니다'):f.cl==='good'?'기강이 알맞습니다':f.cl==='loose'?'기강이 느슨합니다':'기강이 너무 엄격합니다'});
+  if(f.block<=-1)L.push({k:'block',v:f.block,t:'여러 선수의 막힌 출전 기회가 선수단에 영향을 줍니다'});
   if(f.dsp<=-1)L.push({k:'dsp',v:f.dsp,t:'출전 시간 불만이 쌓여 있습니다'});
   add('mood',f.mood,'주축 선수들 기분이 좋습니다','주축 선수들 기분이 처져 있습니다');
   return L.sort((a,b)=>Math.abs(b.v)-Math.abs(a.v)); }
@@ -29585,7 +29621,7 @@ const MOR_EV={'talk:praise':['칭찬 면담이 힘이 됐습니다','칭찬이 �
   dorm:['숙소 생활이 편합니다','숙소 생활이 불편합니다'],mreq:['감독 요청이 정리됐습니다','감독 요청 건으로 마음이 쓰입니다'],ev:['구단 결정이 마음에 듭니다','구단 결정에 서운합니다']};
 function moraleList(p){ if(!p||p.team==null)return []; const P=p.morP||{}, out=[]; const add=(k,t,v,wk,o)=>out.push({k,t,v:chR1(v||0),big:Math.abs(v||0)>=(wk?2:5),...(o||{})});
   if(p.promise&&p.promise.until>=G.day&&!playPromKept(p))add('wait','출전 기회 약속을 기다리고 있습니다',0,1,{wait:true});
-  if(P.pt){ let r=''; try{ r=squadRole(p); }catch(e){} add('pt',P.pt>0?`${r||'지금'} 역할에 만족합니다`:P.pt<=-2?'주전으로 뛰지 못해 답답합니다':'1군 기회가 더 필요합니다',P.pt,1); }
+  if(P.pt){ let r=''; try{ r=squadRole(p); }catch(e){} add('pt',P.pt>0?`${r||'지금'} 역할에 만족합니다`:P.opp==='farm'?'2군에서도 출전 기회가 부족합니다':P.opp==='up'?'2군 활약 뒤에도 1군 기회를 기다립니다':P.pt<=-2?'주전으로 뛰지 못해 답답합니다':'1군 기회가 더 필요합니다',P.pt,1); }
   if(P.res)add('res',P.res>0?'팀 성적이 좋아 즐겁습니다':'팀 성적이 나빠 마음이 무겁습니다',P.res,1);
   if(P.chem){ const v=clubChem(p.team).v; if(chemBand(v)!==2)add('chem',`팀 분위기가 ${chemPred(v)}`,P.chem,1); }
   if(P.cap){const s=P.capSrc,k=s?.acting?'주장 대행':'주장',club=s&&s.t!==p.team?`${tshort(s.t)}에서 `:'';add('cap',s?club+(s.id===p.id?`${k}으로서 책임감을 느낍니다`:`${k} ${s.n}이(가) 선수단을 잘 이끕니다`):'당시 주장의 리더십으로 사기가 올랐습니다',P.cap,1);}
@@ -34037,13 +34073,13 @@ function mplApply(m,ks){ ks=[...new Set(ks||[])].filter(k=>MPL[k]); if(!ks.lengt
   m.sal=mplSal(m,ks); m.pl={}; for(const k of ks)m.pl[k]=true;
   const d=mgrDir(); for(const k of ks)if(k==='arm'||k==='rest')d[k]={ok:true,mid:m.id,day:G.day}; G._push=null; return ''; }
 /* 1군에 올려 달라는 2군 선수: 2군에서 잘 치거나 잘 던지고, 1군 같은 자리와 비교해 해볼 만하며, 욕심이 있거나 나이가 찬 선수 */
-function callWish(p,rk){ if(!entryOn()||p.team!==G.user||p.prospect||p.foreign||!canUp(p))return null; if(p.isP&&rpPlanOf(G.user,p)==='sp2')return null; if(p.downDay!=null&&G.day-p.downDay<10)return null; /* 재등록 가능일 전에는 요청하지 않는다(검수 11-09) */
+function callWish(p,rk){ if(!entryOn()||p.team!==G.user||p.prospect||p.foreign||!canUp(p))return null; if(p.isP&&rpPlanOf(G.user,p)==='sp2')return null; if(!WORLD_BUILD&&opportunityGrace(p))return null; if(p.downDay!=null&&G.day-p.downDay<10)return null; /* 재등록 가능일 전에는 요청하지 않는다(검수 11-09) */
   const h=seasonTotal(p,G.year,'퓨처스'); if(!h)return null; initPers(p);
   const good=p.isP?(h.outs>=45&&pRate(h).era<=3.3):(h.pa>=50&&bRate(h).ops>=.82); if(!good)return null;
   if(!(p.pers.amb>=11||p.age>=26))return null; let gap=0; try{ rk=rk||slotRanks(G.user); const sl=rk[pSlot(p)]; const worst=sl&&sl.ps&&sl.ps.length?Math.min(...sl.ps.map(q=>ovr(q))):0; gap=ovr(p)-worst; }catch(e){} if(gap<-4)return null;
   return {t:p.isP?`2군 ERA ${pRate(h).era.toFixed(2)}, ${ipStr(h.outs)}이닝`:`2군 OPS ${fmt3(bRate(h).ops)}, ${h.pa}타석`,gap}; }
 /* 매주: 올려 달라고 했는데 3주 넘게 2군이면 기분이 조금씩 떨어진다 */
-function callWishWeek(){ if(period()!=='season'||G.unemp)return; let rk=null; try{ rk=slotRanks(G.user); }catch(e){} for(const p of playersOf(G.user)){ const w=callWish(p,rk); if(w){ p.wishW=(p.wishW||0)+1; if(p.wishW===1)note('선수',`${p.name}(${posLabel(p)})이(가) 1군에 올려 달라고 합니다. ${w.t}. 선수단 > 2군에서 감독에게 콜업을 건의할 수 있습니다.`); if(p.wishW>3){ initPers(p); p.mor=clamp(p.mor-.6,0,100); } } else if(p.wishW)p.wishW=0; } }
+function callWishWeek(){ if(period()!=='season'||G.unemp)return; let rk=null; try{ rk=slotRanks(G.user); }catch(e){} for(const p of playersOf(G.user)){ const w=callWish(p,rk); if(w){ p.wishW=(p.wishW||0)+1; if(p.wishW===1)note('선수',`${p.name}(${posLabel(p)})이(가) 1군에 올려 달라고 합니다. ${w.t}. 선수단 > 2군에서 감독에게 콜업을 건의할 수 있습니다.`); if(WORLD_BUILD&&p.wishW>3){ initPers(p); p.mor=clamp(p.mor-.6,0,100); } } else if(p.wishW)p.wishW=0; } }
 /* ===== 약속 위반: 성적이 급하면 감독도 약속을 어긴다 =====
  압박: 30경기 이상 치르고 승률 .420 미만이거나, 최근 10경기 3승 이하.
  - 단장 건의 존중: 압박 중이면 건의를 35% 확률로 거절한다.
@@ -49627,7 +49663,7 @@ function topTitleSync(){ if(typeof document==='undefined'||wide())return; const 
   b.innerHTML=l?esc(l):b.dataset.loc; }
 /* ===== 기분 이유 목록·팀 분위기 화면(엔진: 30_chemistry) =====
  한 줄에 한 가지, 오른쪽에 방향과 크기만 말로. 숫자는 보이지 않는다. 설명은 ⓘ 안에 */
-const MOR_TIP='출전·팀 성적·분위기·주장·수석코치는 매주 기분에 영향을 줍니다. 면담·약속·연봉·부상은 즉시 영향을 줍니다. 무료 일상 상담은 반복할수록 효과가 줄고, 기분85를 넘겨 올리지 못합니다. 최근 5주간 실제 변화만 표시합니다. 불만은 별개로 쌓이며, 커지면 언론 플레이나 트레이드 요구로 이어집니다.';
+const MOR_TIP='출전·팀 성적·분위기·주장·수석코치는 매주 기분에 영향을 줍니다. 면담·약속·연봉·부상은 즉시 영향을 줍니다. 무료 일상 상담은 반복할수록 효과가 줄고, 기분85를 넘겨 올리지 못합니다. 최근 5주간 실제 변화만 표시합니다. 불만은 별개로 쌓이며, 커지면 언론 플레이나 트레이드 요구로 이어집니다. 기분이 낮으면 경기력이 떨어지고, 여러 선수의 오래 막힌 기회는 선수단에도 영향을 줍니다. 2군 실전·1군 기용 조정·트레이드로 원인을 풀 수 있습니다.';
 const MOR_TIP_SC='맡은 프로 스카우트가 그 구단 주변에서 들은 이야기입니다. 출전 상황·팀 성적·팀 분위기·밖으로 알려진 일만 들립니다.';
 function morMark(x,scout){ if(x.wait)return ['','대기']; if(x.grv)return ['warn','불만']; const c=x.v>0?'good':'bad'; return [c,scout?(x.v>0?'좋게':'나쁘게'):`${x.big?'크게':'조금'} ${x.v>0?'좋게':'나쁘게'}`]; }
 function morRows(L,scout){ return `<ul class="mrl">${L.map(x=>{ const [c,m]=morMark(x,scout); return `<li><span>${esc(x.t)}</span><em class="${c}">${m}</em></li>`; }).join('')}</ul>`; }
@@ -49637,7 +49673,7 @@ function moraleBox(p,max){ if(!p||p.team==null||p.prospect)return ''; const mine
   const L=moraleScout(p); return `<div class="mrl-box"><div class="mrl-h">들리는 이야기${hiI(MOR_TIP_SC)}</div>${L.length?morRows(L,true):`<p class="small muted">${(()=>{ try{ return coverOf(p.team).sc; }catch(e){ return null; } })()?'특별히 들리는 이야기는 없습니다.':'이 구단을 맡은 프로 스카우트가 없어 들리는 이야기가 없습니다.'}</p>`}</div>`; }
 /* 팀 분위기 한 단어 + ⓘ(이유를 말로). 우리 구단은 이름까지, 다른 구단은 보도로 알려진 정도 */
 function chemTip(tid){ const me=tid===G.user&&!G.unemp; const W=chemWhy(tid,me).slice(0,me?4:2).map(x=>`${x.t}(${x.v>0?'좋게':'나쁘게'})`);
-  return `${me?'':'언론 보도와 소문으로 본 분위기입니다. '}${W.length?W.join(' · '):'눈에 띄는 이유는 없습니다.'} · 분위기는 주장·고참, 분위기를 흐리는 선수, 성적, 선수단 변화, 감독·기강, 출전 불만, 선수들 기분으로 정해지고 선수 기분에 조금씩 영향을 줍니다.`; }
+  return `${me?'':'언론 보도와 소문으로 본 분위기입니다. '}${W.length?W.join(' · '):'눈에 띄는 이유는 없습니다.'} · 분위기는 주장·고참, 분위기를 흐리는 선수, 성적, 선수단 변화, 감독·기강, 출전 불만, 선수들 기분으로 정해지고 선수 기분에 조금씩 영향을 줍니다. 여러 선수의 오래 막힌 출전 기회는 경기력에도 작게 영향을 줍니다.`; }
 function chemLine(tid){ const c=clubChem(tid); return `<span class="pill ${chemCls(c.v)}">${chemWord(c.v)}</span>${hiI(chemTip(tid))}`; }
 /* 리더십 탭 카드: 분위기 단어, 흐름, 이유 몇 줄 */
 function chemCard(tid){ if(G.unemp||tid==null)return ''; const c=clubChem(tid), me=tid===G.user; const W=chemWhy(tid,me).slice(0,5);
@@ -55161,6 +55197,10 @@ Object.assign(A,{
    - 게임 화면에 들어왔을 때 아직 안 본 패치가 있으면 한 번 띄운다(본 기록은 이 기기의 브라우저에만 남는다).
    - 처음 화면과 게임 설정에서 언제든 다시 볼 수 있다 */
 const PATCH=[
+  {id:'2026-11-24-player-opportunities',d:'11월 24일',t:'출전 기회와 선수 불만이 구단에 이어집니다',items:[
+    '1군과 퓨처스의 실제 타석·이닝을 보고 출전 기회에 대한 만족을 판단합니다. 어린 선수의 성장 과정과 재활·합류 직후를 고려하며, 준비가 덜 된 유망주는 잠재력만으로 1군을 요구하지 않습니다.',
+    '기회를 오래 받지 못한 선수는 불만이 쌓이고 경기 집중력에도 영향을 받습니다. 영향력 있는 선수 여럿의 불만이 이어지면 팀 분위기와 관련 보도에도 반영됩니다.',
+    '선수의 기분 화면에서 이유를 확인하고 실제 출전·적절한 육성 배정으로 해결할 수 있습니다. 같은 기준을 모든 구단에 적용하며, 매주 면담을 반복할 필요는 없습니다.']},
   {id:'2026-11-24-first-futures-camps',d:'11월 24일',t:'유망주도 자기 캠프에서, 1군·2군 스프링캠프',items:[
     '1군 캠프와 2군 캠프를 따로 운영합니다. 참가 명단에서 키우고 싶은 선수의 배정을 바꿔 보세요. 정규시즌 엔트리는 그대로 유지됩니다.',
     '2군 캠프도 장소·훈련 강도·육성 방향을 정하고, 담당 코치진의 훈련과 별도 연습경기로 시즌을 준비합니다. 연습경기 성적과 실제 참가일을 확인할 수 있습니다.',
