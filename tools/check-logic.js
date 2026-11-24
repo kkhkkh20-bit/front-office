@@ -11362,7 +11362,7 @@ T('[카페 11-23 신생 우선지명] 창단 첫 신인 드래프트: 신생 구
   const a=expMake(false,'원주'); const b=expAddOne('청주'); team(b).born=G.year; makeDraftClass(); const D=draftOrders(), Q=draftPlan().filter(k=>k.pri); const o=D.r1.filter(t=>t===a||t===b);
   ok(Q.length===4&&Q.map(k=>k.tid).join()===[o[0],o[1],o[0],o[1]].join()&&Q.map(k=>k.no).join()==='1,2,3,4','두 구단 우선지명 번갈아: '+JSON.stringify(Q.map(k=>[k.tid,k.no])));
   /* 다음 해(창단 2년차)에는 없음 */
-  team(a).born=G.year-1; team(b).born=G.year-1; ok(!draftPlan().some(k=>k.pri),'창단 2년차에도 우선지명');
+  team(a).born=G.year-1; team(b).born=G.year-1; ok(!draftPlan().some(k=>k.pri),'창단 2년차에도 우선지명'); });
 const sntFx=(o)=>{ o=o||{}; fresh(); G.day=o.day||KD(12,11); G.fa={pool:[],offers:{},ai:{},open:true,openDay:KD(11,6),closed:false,results:[],cap:3,outN:{},y0:G.year,dry:{}}; const U=G.user;
   const home=o.home!=null?o.home:G.teams.find(t=>t.id!==U&&!t.indie).id; const p=newPlayer({age:o.age||29,isP:false,base:o.base||60,pot:o.base||60,team:home}); p.team=null; p.faFrom=home; p.faGrade=o.grade||'A'; p.faPrevSal=o.prev||600; p.sal=p.faPrevSal;
   const a=faAsk(p); p.ask={annual:o.ask!=null?o.ask:a.annual,years:a.years}; p.ask0=p.ask.annual; p.agId=agInit().findIndex(x=>x.style==='rel'&&x.size!=='big'); G.fa.pool=[p.id]; G.fa.ai[p.id]={}; return p; };
