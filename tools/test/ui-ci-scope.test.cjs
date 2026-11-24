@@ -79,3 +79,17 @@ test('related UI workflows retain strict UI proofs and require full CI for mixed
  assert.match(m,/if\(base!==fs.readFileSync\("dist\/engine\.js","utf8"\)\)throw Error/);
  for(const p of ['src/engine/staff/24_coaches.js','src/engine/matches/06_game.js','src/modules.json'])assert.equal(classify([entry('src/ui/staff/34_staff.js'),entry(p)],options).mode,'full');
 });
+
+// Photo recolor may change these exact UI data/generator paths, never sibling inputs.
+test('FACE21 photo route requires exact paths and keeps mixed or unknown inputs full',()=>{
+ const prod='src/ui/assets/00m_faces_v21_data.js';
+ const support=['tools/check.sh','tools/test/check-command-shard.test.cjs','tools/gen-faces-v21.py','tools/data/face21-neutral-photo-1124.json','tools/check-face21-photo-recolor-1124.cjs','tools/check-face21-photo-resolver-1124.cjs','tools/check-face21-photo-ui-1124.cjs','docs/design/expansion-uniform-asset-request-1124.md','docs/updates/2026-11-24-expansion-photo.md'];
+ assert.equal(classify([entry(prod),...support.map(p=>entry(p,'A'))],options).mode,'ui');
+ for(const p of ['tools/gen-faces-v23.py','tools/data/other.json','tools/data/face21-neutral-photo-1124.json.bak','src/ui/assets/00other_data.js','docs/updates/other.md','src/engine/players/01_players.js','src/core/math.mjs','src/modules.json','src/worker/other.js','assets/v21/anything.webp','tools/build.cjs','tools/lib/sources.cjs','tools/package.json'])assert.equal(classify([entry(prod),entry(p)],options).mode,'full',p);
+ for(const event of ['push','workflow_dispatch'])assert.equal(classify([entry(prod),...support.map(p=>entry(p))],{...options,event}).mode,'full');
+ for(const status of ['D','R100','C100','T'])assert.equal(classify([entry(prod),entry(support[0],status)],options).mode,'full');
+ assert.equal(classify([entry(prod)],{...options,requiredPresent:false}).mode,'full');
+ const fs=require('node:fs'),path=require('node:path'),release=fs.readFileSync(path.join(__dirname,'../check-ui-release-1122.sh'),'utf8');
+ for(const c of ['python3 tools/gen-faces-v21.py','git diff --exit-code -- src/ui/assets/00m_faces_v21_data.js','check-face21-photo-recolor-1124.cjs','check-face21-photo-resolver-1124.cjs','check-face21-photo-ui-1124.cjs'])assert.ok(release.includes(c),c);
+ assert.ok(release.indexOf('check-fa-former-uniform-1122.cjs')<release.indexOf('check-face21-photo-recolor-1124.cjs'));
+});
