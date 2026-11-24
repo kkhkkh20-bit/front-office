@@ -90,7 +90,7 @@ function rosterView(){
   if(it.cur==='field')return head+bar+fieldC;
   if(it.cur==='diag')return head+bar+posDiag('bat')+posDiag('pit');
   if(it.cur==='ent'||rv==='growth'){ const entry=it.cur==='ent', mode=entry?'entry':'growth', k=seg==='pit'?'pit':'bat', es=UI.entSort?.[k]||(k==='pit'?'era':'ops'), controls=filterBar({id:'roster-special',inline:true,reset:false,groups:entry?[{l:'선수',a:'seg',cur:seg,def:'bat',opts:[['bat','야수'],['pit','투수']]},{l:'2군 정렬',a:'entSort',cur:k+':'+es,def:k+':'+(k==='pit'?'era':'ops'),opts:ENT_SORT[k].map(([v,l])=>[k+':'+v,l])}]:[{l:'보기',a:'rviewMode',cur:rv,def:'table',opts:rosterLayoutOptions()}]});
-    return `<div class="roster-special ws-own" data-roster-mode="${mode}">${head}${bar}${controls}<div class="roster-special-body ws-scroll" tabindex="0" role="region" aria-label="${entry?'엔트리 편집':'성장 추이'}">${entry?entView(true):teamGrowCard()||csec('팀 성장 추이','<p class="small muted">두 달 이상 기록이 쌓이면 1군 전력과 유망주 잠재의 변화를 보여 줍니다.</p>')}</div></div>`; }
+    return `<div class="roster-special ws-own" data-roster-mode="${mode}">${head}${bar}${controls}<div class="roster-special-body" tabindex="0" role="region" aria-label="${entry?'엔트리 편집':'성장 추이'}">${entry?entView(true):teamGrowCard()||csec('팀 성장 추이','<p class="small muted">두 달 이상 기록이 쌓이면 1군 전력과 유망주 잠재의 변화를 보여 줍니다.</p>')}</div></div>`; }
   const posOf={}; for(const k in d.ln)posOf[d.ln[k].id]=k;
   let groups;
   if(seg==='bat'){

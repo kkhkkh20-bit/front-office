@@ -7,7 +7,7 @@ const out=process.env.PUBLIC_ROSTER_OUT||'/tmp/public-rosters-1124',results=[];
  try{
   browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH});
   for(const width of (process.env.PUBLIC_ROSTER_WIDTHS?process.env.PUBLIC_ROSTER_WIDTHS.split(',').map(Number):[1366,1920,390,320])){
-   const context=await browser.newContext({viewport:{width,height:width===1920?1080:width<700?844:900},isMobile:width<600,hasTouch:width<600}),page=await context.newPage(),errors=[];
+   const context=await browser.newContext({viewport:{width,height:width===1920?1080:width<700?844:768},isMobile:width<600,hasTouch:width<600}),page=await context.newPage(),errors=[];
    page.setDefaultTimeout(15000);page.on('pageerror',e=>errors.push(e.message));await page.route('https://**/*',r=>r.abort());
    await page.goto(server.url);await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length);
    const fixture=await page.evaluate(()=>{
@@ -33,7 +33,7 @@ const out=process.env.PUBLIC_ROSTER_OUT||'/tmp/public-rosters-1124',results=[];
    assert.equal(records.ops,records.expected,'compact zero fields restore the same public OPS as the player card');assert.ok(records.custom&&records.cached&&records.pure,'retained custom/cached portraits stay visible without save mutation');
    const check=(name)=>results.push({width,name,pass:true});
    const shot=async name=>page.screenshot({path:path.join(out,name+'-'+width+'.webp'),type:'webp'});
-   const fit=async name=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),name+' outer viewport width '+width);
+   const fit=async name=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2&&(innerWidth<1100||document.documentElement.scrollHeight<=innerHeight+2)),name+' outer viewport fits '+width);
    const pub=page.locator('[data-public-roster="0"]');await pub.waitFor();
    const controlHeights=await pub.locator('select').evaluateAll(es=>es.filter(e=>e.getBoundingClientRect().height).map(e=>e.getBoundingClientRect().height));assert.ok(controlHeights.length>=4&&controlHeights.every(h=>h>=24&&h<=36),'routine dropdowns use compact heights: '+controlHeights.join(','));
    assert.ok(await pub.locator('.rt tbody [data-a="player"]').count()>0,'domestic public roster has dense photo rows');
@@ -122,9 +122,11 @@ const out=process.env.PUBLIC_ROSTER_OUT||'/tmp/public-rosters-1124',results=[];
     assert.ok(await target.count()>0,'season-valid '+seg+' candidate remains available');const id=+(await target.getAttribute('data-v'));await target.click();
     assert.equal(await page.evaluate(()=>UI.entMsg.id),id,'last eligible '+seg+' call-up receives the actual native click');assert.match(await page.evaluate(()=>UI.entMsg.t),/감독이 없습니다/,'real manager authority remains in force');
     for(let n=0;n<3;n++)await gesture(false);
+    await page.waitForFunction(()=>{const e=document.querySelector('.roster-special-body'),y=e.scrollTop,s=e._entryScrollStable||(e._entryScrollStable={y,n:0});s.n=Math.abs(s.y-y)<.1?s.n+1:0;s.y=y;return s.n>=10;});
     const kept=await scrollBody().evaluate(e=>e.scrollTop);assert.ok(kept>0,'reading position remains inside a long '+seg+' roster');
     await rosterTab('list').click();await rosterTab('ent').click();
-    assert.ok(Math.abs(await scrollBody().evaluate(e=>e.scrollTop)-kept)<3,'entry tab/back restores '+seg+' reading position');
+    await page.waitForFunction(()=>{const e=document.querySelector('.roster-special-body'),y=e.scrollTop,s=e._entryBackStable||(e._entryBackStable={y,n:0});s.n=Math.abs(s.y-y)<.1?s.n+1:0;s.y=y;return s.n>=10;});
+    const restored=await scrollBody().evaluate(e=>e.scrollTop);assert.ok(Math.abs(restored-kept)<3,'entry tab/back restores '+seg+' reading position '+JSON.stringify({width,kept,restored}));
     for(let n=0;n<22&&!await lastTwoHit();n++)await gesture(true);
     assert.ok(await lastTwoHit(),'entry tab/back never traps the '+seg+' last rows');await fit('entry '+seg+' scroll');await shot('entry-scroll-'+seg);
    }
@@ -135,11 +137,14 @@ const out=process.env.PUBLIC_ROSTER_OUT||'/tmp/public-rosters-1124',results=[];
    assert.equal(await page.evaluate(id=>G.players[id].e1,entry.id),false,'request never bypasses a missing manager');assert.match(await page.locator('.ent-r').filter({has:up()}).innerText(),/감독이 없습니다/);
    await page.evaluate(()=>{G.mgr[G.user]=_entryManager;_entryManager.ego=10;_entryManager.rel=95;let seed=1;while(FrontOfficeCore.createSeededRandom(seed)()>.1)seed++;window._entrySeed=seed;FO_RNG=FrontOfficeCore.createSeededRandom(seed);render();});
    await up().click();assert.deepEqual(await page.evaluate(id=>({active:G.players[id].e1,day:G.players[id].upDay}),entry.id),{active:true,day:entry.day},'manager-approved native request registers the actual player');
-   const down=page.locator('[data-a="reqDown"][data-v="'+entry.id+'"]');await page.evaluate(()=>{FO_RNG=FrontOfficeCore.createSeededRandom(_entrySeed);});await down.click();
+   const down=page.locator('[data-a="reqDown"][data-v="'+entry.id+'"]');await page.waitForFunction(()=>!UI._clk||performance.now()-UI._clk.t>=400);await page.evaluate(()=>{FO_RNG=FrontOfficeCore.createSeededRandom(_entrySeed);});await down.click();
    assert.deepEqual(await page.evaluate(id=>({active:G.players[id].e1,day:G.players[id].downDay}),entry.id),{active:false,day:entry.day},'native removal request uses the existing manager decision');
    assert.equal(await up().isDisabled(),true,'real ten-day re-registration cooldown disables the call-up');
    const why=await page.evaluate(id=>upWhy(G.players[id]),entry.id);assert.ok((await page.locator('.ent-r').filter({has:up()}).innerText()).includes(why),'disabled call-up retains the exact engine reason');
    await fit('entry requests');await shot('entry-requests');
+   await page.evaluate(()=>{UI.entMsg=null;render();});for(let n=0;n<30&&await scrollBody().evaluate(e=>e.scrollTop)>0;n++)await gesture(false);await shot('entry-top-tabs');
+   for(const seg of ['bat','pit']){await page.locator('[data-roster-mode="entry"] [data-list-action="seg"]').selectOption(seg);for(let n=0;n<22&&!await lastTwoHit();n++)await gesture(true);assert.ok(await lastTwoHit(),'normal manager '+seg+' last rows stay reachable after request/redraw');await shot('entry-final-'+seg);}
+
    await page.evaluate(()=>{FO_RNG=_entryRng;G=JSON.parse(_entryBefore);worldReset();uiSaveSync();UI.entMsg=null;});
    check('Season-valid native reqUp/reqDown, manager authority and exact cooldown reason');
 

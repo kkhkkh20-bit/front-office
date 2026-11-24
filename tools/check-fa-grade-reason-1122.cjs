@@ -9,7 +9,9 @@ async function playerCategories(page,width){
   check(width+' '+label+' starts with ability and has no summary',values[0]==='abil'&&!values.includes('sum')&&await page.evaluate(()=>UI.ptab==='abil'));
   check(width+' '+label+' contains visible information',await page.locator('#sheet .psh').isVisible()&&(await page.locator('#sheet .psh').innerText()).length>150);
  };
- await page.evaluate(()=>{closeSheets();UI.trimHidden=true;UI.rscope='all';UI.seg='bat';UI.rlayout='table';UI.rpos={bat:'all',pit:'all'};A.go('roster:list');});
+ // Lite worlds omit completed season lines. Use the real record constructor so the
+ // wRC+/FIP navigation boundary is visible without running unrelated season simulation.
+ await page.evaluate(()=>{closeSheets();for(const p of playersOf(G.user)){const h=lineFor(p,G.year,G.user,'1군');Object.assign(h,p.isP?{g:8,outs:90,bf:128,h:24,hr:3,bb:8,hbp:1,so:27,er:9}:{g:30,pa:120,ab:100,h:30,d:6,tr:1,hr:5,bb:16,hbp:2,so:22,r:18,rbi:20,sb:2,cs:1,sf:2});}UI.trimHidden=true;UI.rscope='all';UI.seg='bat';UI.rlayout='table';UI.rpos={bat:'all',pit:'all'};A.go('roster:list');});
  await page.locator('main.content .roster-list tr[data-a="player"]:visible').first().locator('.rtc-name').click();await tabs('own professional');
  const rank=page.locator('#sheet [data-a="recGo"][data-v="bat:wrc"]:visible').first();
  check(width+' compact ability statistics retain wRC+ rank link',await rank.count()===1);await rank.click();
@@ -35,8 +37,11 @@ async function playerCategories(page,width){
  const amText=await page.locator('#sheet .psh').innerText();check(width+' school and school-year records survive summary removal',amText.includes(am.school)&&amText.includes('학년별 기록')&&await page.locator('#sheet table tbody tr').count()>=Math.min(am.years,3));
  await page.locator('#sheet [data-a="star"][data-v="'+aid+'"]:visible').first().click();check(width+' amateur interest action remains functional',await page.evaluate(({id,old})=>amFollowing(G.user,id)!==old,{id:aid,old:am.following}));
  await page.screenshot({path:path.join(out,'amateur-ability-'+width+'.png')});
- await page.evaluate(()=>{closeSheets();withRng(11243903,()=>{G.fdOrd=[G.user,...G.teams.filter(t=>t.id!==G.user).map(t=>t.id)];fdStart();});A.go('home');});
- await page.locator('main.content [data-a="fdOpen"]:visible').first().click();
+ // Founding drafts require the real new-game historical records and waiting flow.
+ await page.evaluate(()=>{closeSheets();withRng(11243903,()=>newGame(6));G.tut={done:true,step:99};G.medSet=true;UI.title=false;fdWelcome();G.fdOrd=[G.user,...G.teams.filter(t=>t.id!==G.user).map(t=>t.id)];A.go('home');});
+ await page.waitForFunction(()=>!UI._clk||performance.now()-UI._clk.t>=400);await page.locator('main.content [data-a="fdBegin"]:visible').first().click();
+ const started=await page.evaluate(()=>({waiting:!!G.fdWait,pool:G.fd?.pool?.length||0,open:G.fd?.open,done:G.fd?.done}));check(width+' native founding begin opens candidate preview',!started.waiting&&started.pool>0&&started.open===false&&!started.done,started);
+ await page.waitForFunction(()=>!UI._clk||performance.now()-UI._clk.t>=400);await page.locator('[data-a="fdOpen"]:visible').first().click();
  const founding=page.locator('main.content .fdnm[data-a="player"]:visible').first(),did=+(await founding.getAttribute('data-v'));await founding.click();await tabs('founding candidate');
  const fd=await page.evaluate(()=>{const p=G.players[UI.sheet];return {pool:!!p.fdPool,team:p.team,expected:fdScoutTools(p).L.map(t=>String(dv(t.raw))),star:(G.shortlist||[]).includes(p.id)};});
  check(width+' founding ability keeps scouted tools rather than true ratings',fd.pool&&fd.team==null&&JSON.stringify(await page.locator('#sheet .fdop .fdtv').allInnerTexts())===JSON.stringify(fd.expected));
@@ -47,8 +52,8 @@ async function playerCategories(page,width){
 }
 (async()=>{const server=await startHtmlServer(path.join(root,'index.html'));let browser;try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||(fs.existsSync('/usr/bin/chromium')?'/usr/bin/chromium':chromium.executablePath())});
- for(const width of [1366,390,320]){const ctx=await browser.newContext({viewport:{width,height:width<600?844:768},isMobile:width<600,hasTouch:width<600}),page=await ctx.newPage();await page.route('https://**/*',r=>r.abort());await page.addInitScript(()=>{const original=Math.random;let calls=0;Math.random=()=>{calls++;return original();};window.gradeRngCalls=()=>calls;});await page.goto(server.url);await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length&&UI.title===true);
-  const unit=await page.evaluate(()=>{withRng(1122,()=>{DEMO.on=false;buildWorld({lite:true});claimTeam(6);hireMgr(G.mmarket[0].id,3);});G.tut={done:true,step:99};G.medSet=true;UI.title=false;G.day=KD(11,1);G.comp=[];
+ for(const width of (process.env.FAGRADE_WIDTHS?process.env.FAGRADE_WIDTHS.split(",").map(Number):[1366,390,320])){const ctx=await browser.newContext({viewport:{width,height:width<600?844:768},isMobile:width<600,hasTouch:width<600}),page=await ctx.newPage();const pageErrors=[];page.on('pageerror',e=>{pageErrors.push(e.message);console.error('PAGEERROR',e.message);});await page.route('https://**/*',r=>r.abort());await page.addInitScript(()=>{const original=Math.random;let calls=0;Math.random=()=>{calls++;return original();};window.gradeRngCalls=()=>calls;});await page.goto(server.url);await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length&&UI.title===true);
+  const unit=await page.evaluate(()=>{withRng(1122,()=>{DEMO.on=false;buildWorld({lite:true});claimTeam(6);hireMgr(G.mmarket[0].id,3);});G.tut={done:true,step:99};G.medSet=true;UI.title=false;G.day=KD(11,1);G.comp=[];const sc=G.scouts[0];if(sc){sc.role='pro';sc.region=teamScoutReg(1);sc.skill=5;}
    const make=(name,sal,prior)=>{const p=newPlayer({age:28,isP:false,pos:'3B',base:55,pot:65,team:1});Object.assign(p,{name,sal,salH:[{y:2024,s:sal},{y:2025,s:sal},{y:2026,s:sal}],faN:prior,faPrevGrade:'A'});return p;};
    const high=make('고액재FA',2245,1),low=make('첫FA투수',650,0),middle=make('첫FAB',575,0),others=Array.from({length:31},(_,i)=>{const p=make('비교선수'+i,600,0);p.team=i%10;return p;});
    high.lastFA=2022;G.startY=2026;const pool=[high,low,middle,...others];for(const p of [high,low,middle]){p.faGrade=faGradeOf(p,pool);p.faFrom=p.team;p.team=null;p.faPrevSal=p.sal;p.ask={annual:p.sal*1.2,years:4};p.ask0=p.ask.annual;}
@@ -77,7 +82,7 @@ async function playerCategories(page,width){
    const marketPlayer=page.locator('main.content [data-a="player"][data-v="'+await page.evaluate(()=>gradeIds.high)+'"]:visible').first();
    await marketPlayer.click();
    check(width+' native FA name opens ability first',await page.evaluate(()=>UI.sheet===gradeIds.high&&UI.ptab==='abil'));
-   check(width+' ability includes portrait/current and detailed ratings',await page.locator('#sheet .pf-overview').isVisible()&&await page.locator('#sheet .psh img').count()>0&&await page.locator('#sheet .pf-attribute-grid').innerText().then(t=>/\d/.test(t))&&await page.locator('#sheet .pf-core-grid').innerText().then(t=>/\d/.test(t)));
+   check(width+' ability includes portrait/current and detailed ratings',await page.locator('#sheet .pf-overview').isVisible()&&await page.locator('#sheet .psh .av').count()>0&&await page.locator('#sheet .pf-attribute-grid').innerText().then(t=>/\d/.test(t))&&await page.locator('#sheet .pf-core-grid').innerText().then(t=>/\d/.test(t)));
    await page.screenshot({path:path.join(out,'fa-ability-'+width+'.png')});
    const ptab=k=>page.locator('[data-a="ptab"][data-v="'+k+'"]:visible').first(),next=d=>page.locator('#sheet .detail-navigation [data-a="peopleStep"][data-v="'+d+'"]:visible');
    check(width+' redundant summary tab is absent',await page.locator('[data-a="ptab"][data-v="sum"]').count()===0);
@@ -86,10 +91,11 @@ async function playerCategories(page,width){
    const first=await page.evaluate(()=>UI.sheet);await next(1).click();const second=await page.evaluate(()=>UI.sheet);check(width+' FA next preserves chosen records',second!==first&&await page.evaluate(()=>UI.ptab==='rec'));
    await next(-1).click();check(width+' FA previous restores player and chosen records',await page.evaluate(id=>UI.sheet===id&&UI.ptab==='rec',first));
    await ptab('abil').click();await next(1).click();check(width+' next also preserves explicit ability',await page.evaluate(id=>UI.sheet===id&&UI.ptab==='abil',second)&&await page.locator('#sheet .pf-overview').isVisible());
-   await page.locator('#sheet [data-a="negOpen"][data-v="fa:'+second+'"]:visible').first().click();check(width+' FA negotiation remains available',await page.locator('#sheet .negw').isVisible()&&await page.evaluate(id=>UI.negWin.k==='fa'&&UI.negWin.id===id,second));
+   await page.locator('[data-a="negOpen"][data-v="fa:'+second+'"]:visible').first().click();check(width+' FA negotiation remains available',await page.locator('#sheet .negw').isVisible()&&await page.evaluate(id=>UI.negWin.k==='fa'&&UI.negWin.id===id,second));
    await page.keyboard.press('Escape');
    check(width+' no document overflow',await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2&&(innerWidth<1100||document.documentElement.scrollHeight<=innerHeight+2)));await page.screenshot({path:path.join(out,'grades-'+width+'.png')});}
   await playerCategories(page,width);
+  check(width+' profile routes avoid runtime errors',pageErrors.length===0,pageErrors);
   await ctx.close();
  }
 }finally{await browser?.close();await server.close();fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(checks,null,2));}assert.ok(checks.every(x=>x.ok));console.log('FA grade reason checks passed: '+checks.length);
