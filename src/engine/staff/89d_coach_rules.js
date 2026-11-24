@@ -40,7 +40,8 @@ function coachHireWhy(tid,c,o){ o=o||{}; if(!c||typeof c!=='object')return '후�
     if(poachN(tid)>=POACH_MAX)return `${team(tid)?tshort(tid):'그 구단'}은(는) 이번 겨울에 이미 코치 ${POACH_MAX}명을 데려왔습니다.`; }
   const C=G.coach&&G.coach[tid], cur=o.cur!==undefined?o.cur:C?C[to]:null;
   if(o.auto&&cur&&cur!==c&&staffPending(cur))return `${CROLE[to]?CROLE[to].l:'그 자리'}에는 다음 시즌 합류할 ${cur.name} 코치가 이미 계약돼 있습니다.`;
-  if(o.auto&&tid!==ME()&&team(tid)&&!cmCanPay(team(tid),{sal:o.sal??c.sal},cur))return `${tshort(tid)}은(는) 연봉 여력이 없습니다.`;
+  if(o.auto&&tid!==ME()&&team(tid)&&!cmCanPay(team(tid),{...c,sal:o.sal??c.sal},cur))return `${tshort(tid)}은(는) 연봉 여력이 없습니다.`;
+  const funds=staffFundsWhy(tid,o.sal??c.sal,cur||0,(cur&&cur!==c?coachSev(cur):0)+(o.from!=null?coachPoachComp(c):0)); if(funds)return funds;
   return ''; }
 const coachCanHire=(tid,c,o)=>!coachHireWhy(tid,c,o);
 const coachSeatId=(tid,k)=>{ const x=G.coach&&G.coach[tid]&&G.coach[tid][k]; return x?x.id:null; };
@@ -50,7 +51,7 @@ function coachCompPay(payer,recv,amt){ if(!(amt>0))return 0; payOut(payer,amt,'c
   if(payer!==ME())try{ hoBook(payer,[],[['코치 보상금',amt]]); }catch(e){} if(recv!==ME())try{ hoBook(recv,[['코치 보상금',amt]],[]); }catch(e){} return amt; }
 /* 자리에 있던 코치를 내보내는 정산: 잔여 연봉 절반, 기록, 시장으로(mkt: 시장에 내놓는 조건). 감독대행이었으면 대행도 다시 정한다 */
 function coachRelease(tid,cur,why,mkt){ if(!cur)return 0; staffHistory('coach',cur,'계약 종료',tid,why||'후임 코치 영입'); const pay=coachPaySev(tid,cur);
-  cur.yrs=0; cur.clan=null; cur.from=tid; cur.fromY=G.year; G.cmarket=(G.cmarket||[]).filter(x=>x!==cur); if(mkt??(cur.age<64&&!cur.ob))G.cmarket.push(cur); const C=G.coach&&G.coach[tid]; if(C)for(const k of CKEYS)if(C[k]===cur)C[k]=null; coachInterimLeft(tid,cur); return pay; }
+  cur.yrs=0; cur.clan=null; cur.from=tid; cur.fromY=G.year; G.cmarket=(G.cmarket||[]).filter(x=>x!==cur); if(mkt??(cur.age<64&&!cur.ob))G.cmarket.push(staffPriceNew(cur,'coach')); const C=G.coach&&G.coach[tid]; if(C)for(const k of CKEYS)if(C[k]===cur)C[k]=null; coachInterimLeft(tid,cur); return pay; }
 /* 감독대행이던 코치가 떠나면 그 구단 대행을 다시 정한다(우리는 interimLeft, AI 구단도 같게: 단장이 떠난 구단에 남은 대행) */
 function coachInterimLeft(tid,c){ if(!c||!G.mgr)return; return interimLeft(c,tid); }
 /* 다른 구단 제안(G.cmRaid)이 아직 유효한가: 그 구단 한도·자리 사정이 바뀌면 없던 일(검수 #261·#263·#266) */

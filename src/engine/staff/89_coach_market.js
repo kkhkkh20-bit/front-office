@@ -10,7 +10,7 @@ const cmVal=c=>c?(c.sk||45)+(c.dv||45):80;
 /* 코치가 어느 구단·보직 제안을 더 좋게 보는가: 스태프 공통 점수(연봉·구단 위상·야망·충성도) + 보직 승격 */
 function cmScore(c,tid,sal,role,cur){ if(!c||typeof c!=='object'||!CKEYS.includes(c.role))return -Infinity; stAttr(c); return stScore(c,tid,sal,cur,coachLoyalty(c,tid))+((CM_TIER[role]||2)-(CM_TIER[c.role]||2))*14; }
 /* AI 구단이 이 코치를 원할까: 그 자리 현직보다 확실히 낫고, 연봉을 감당할 수 있어야 한다 */
-function cmCanPay(t,c,cur){ const P=stAiPlan(t); return (c.sal||0)<=Math.max(140,170+P.rich*90+(cur?cur.sal*.5:0)); }
+function cmCanPay(t,c,cur){ const P=stAiPlan(t); return (c.sal||0)<=Math.max(140,170+P.rich*90+(cur?cur.sal*.5:0),(P.rich>0?staffMarketSal('coach',c,0)*(1+clamp(P.rich/5,0,.3)):0))&&!staffFundsWhy(t.id,c.sal||0,cur||0,cur?coachSev(cur):0); }
 /* 화면의 경쟁 구단과 월간 채용이 같은 후보·교체 기준을 본다. 월간 스타급 두 명 한도는 그 달 실제 영입 때만 적용한다. */
 function cmMarketCanHire(tid,c,cur,off){ if(!c||(typeof schMarketWhy==='function'&&schMarketWhy(c))||c.age>=66||(c.from===tid&&c.fromY===G.year)||(c.bid&&c.bid.exp>=G.day))return false;
   const gain=cmVal(c)-cmVal(cur); return gain>=8&&(!cur||(off?(cur.yrs||0)<=0||gain>=14:gain>=16))&&coachCanHire(tid,c,{auto:true,cur}); }
@@ -27,7 +27,7 @@ const CM_PREM=[0,.1,.2,.3];
 const cmPremSal=(c,prem)=>round5((c.sal||0)*(1+(CM_PREM.includes(prem)?prem:0)));
 function cmContest(c,tids,offer){ const key=G.year*100+dobj(G.day).m; const rows=tids.map(tid=>{ const v=cmScore(c,tid,offer&&offer[tid]!=null?offer[tid]:c.sal,c.role,false); return {tid,v,s:v+withRng(rngHash('cmContest',c.id,key,tid),()=>N(0,CM_CONTEST_SD))}; }); const w=rows.slice().sort((a,b)=>b.s-a.s||a.tid-b.tid)[0]; return {win:w?w.tid:null,rows}; }
 /* AI 구단이 시장 코치와 계약한다(월간 영입·경쟁 승리 공통 절차) */
-function cmAiTake(tid,c,cur,sal){ const C=G.coach[tid]; G.cmarket=G.cmarket.filter(x=>x!==c); if(cur)coachRelease(tid,cur); /* 계약 중인 코치를 바꾸면 AI도 잔여 연봉 절반을 정산한다(검수 11-09zv #11) */
+function cmAiTake(tid,c,cur,sal){ const C=G.coach[tid]; if(!C||C[c.role]!==cur||!coachCanHire(tid,c,{auto:true,cur,sal:sal??c.sal}))return ''; G.cmarket=G.cmarket.filter(x=>x!==c); if(cur)coachRelease(tid,cur); /* 계약 중인 코치를 바꾸면 AI도 잔여 연봉 절반을 정산한다(검수 11-09zv #11) */
   if(!WORLD_BUILD){const m=G.year*100+dobj(G.day).m;team(tid).coachHireM=m;const A=G.cmTaken?.m===m?G.cmTaken:(G.cmTaken={m,top:0});if(cmVal(c)>=128)A.top++;} if(sal!=null)c.sal=sal;
   c.clan=null; delete c.res; delete c.folM; delete c.gmFol; staffCt(c,Math.min(ri(1,3),coachMaxYrs(c)),ctStartS()); C[c.role]=c; /* 우리 영입(hireCoach)과 같은 합류 시즌 규칙: 정규시즌이 끝난 뒤 계약은 다음 시즌 합류 */ staffHistory('coach',c,'영입',tid,`${c.yrs}년 · 연 ${money(c.sal)}`); stAttr(c); c.loy=20; if(typeof schStaffJoined==='function')schStaffJoined(c,tid); try{ if(c.ob)obTaken(c.ob,c); }catch(e){}
   return `${tshort(tid)}, ${CROLE[c.role].l}(으)로 ${c.name} 영입${c.star?' (스타 코치)':''}`; }
@@ -63,9 +63,9 @@ const CM_RAID_M=[11,12], CM_RAID_K=.5; /* 구단주 11-19: 계약 정리 기간(
 function cmRaid(){ if(G.unemp||!G.coach||!G.coach[G.user]||!staffMoveOpen())return []; /* 계약 정리 기간에만(89d) */ const C=G.coach[G.user], um=G.mgr[G.user]; G.cmRaid=G.cmRaid||[]; const out=[];
   const L=CKEYS.map(k=>[k,C[k]]).filter(([k,c])=>c&&!(c.raidSafe>G.day)&&!staffPending(c)&&!staffSignedThisYear(c)&&cmVal(c)>=104&&!(um&&c.clan&&c.clan===um.id)&&!G.cmRaid.some(r=>r.id===c.id)).filter(([k,c])=>{ stAttr(c); return R()<clamp((cmVal(c)-98)/70,0,.45)*(c.amb/55)*(1-coachLoyalty(c,G.user)/150)*CM_RAID_K; }); /* 비시즌 매달(11~2월 네 번)로 늘린 만큼 한 번 확률은 절반: 해마다 1~3건 안팎 그대로 */ /* 사용자 11-13: 타 구단에 코치도 뺏겨야 한다. 코치 값 104 이상부터 노리는 구단이 생기고, 확률은 (값-98)/70(최대 45%)에 야망·충성도를 곱한다(전에는 112·연 0.3~0.9건) */
   for(const [k,c] of L.sort(()=>R()-.5).slice(0,3)){ const opts=[]; for(const t of G.teams){ if(t.id===G.user)continue; const TC=G.coach[t.id]; if(!TC)continue; const to=PROMO[k]&&cmVal(TC[PROMO[k]])<cmVal(c)?PROMO[k]:k; if(to===k&&cmVal(TC[k])>=cmVal(c))continue; if(clubPrestige(t.id)<clubPrestige(G.user)-12&&to===k)continue; if(poachN(t.id)>=POACH_MAX||G.cmRaid.some(r=>r.tid===t.id)||staffPending(TC[to]))continue; opts.push({t,to}); }
-    if(!opts.length)continue; const {t,to}=pick(opts); const sal=round5(c.sal*(to!==k?1.2:rnd(1.25,1.4))); if(!coachCanHire(t.id,c,{from:G.user,to,years:coachContractYears(c,2),sal,auto:true}))continue; const r={key:'cr'+(G.cmRaidSeq=(G.cmRaidSeq||0)+1),id:c.id,role:k,tid:t.id,to,sal,exp:G.day+7,from:G.user,occ:coachSeatId(t.id,to)}; /* occ: 제안 때 그 자리 코치. 바뀌면 제안은 없던 일(검수 11-17 #263) */ G.cmRaid.push(r); out.push(r);
-    mail('운영팀',`${tshort(t.id)}, 우리 ${CROLE[k].l} ${c.name}에게 영입 제안`,`${tname(t.id)}이(가) ${c.name}(기본 지도 ${dv(c.sk)} · 기본 육성 ${dv(c.dv)})에게 ${to!==k?`${CROLE[to].l} 자리(승격)와 `:''}연 ${money(sal)}을 제시했습니다(현재 ${money(c.sal)}).\n${(()=>{ const d=clubPrestige(t.id)-clubPrestige(G.user); return d>=8?`${tshort(t.id)}의 위상이 우리보다 높습니다.`:d<=-8?`위상은 우리가 더 높습니다.`:'두 구단 위상은 비슷합니다.'; })()} ${staffLoyWord(coachLoyalty(c,G.user))}${coachSupportView(c,G.user).bonus>0?', 구단 연수 지원 인연도 있습니다':''}.\n\n7일 안에 답하지 않으면 본인이 결정합니다.`,
-      {imp:true,kind:'코치',acts:[{l:`연봉 맞춰 붙잡기(연 ${money(sal)})`,a:'cmKeep',v:cmRaidValue(r,'1')},{l:'조금 올려 설득(+10%)',a:'cmKeep',v:cmRaidValue(r,'0')},{l:'보내 주기',a:'cmLet',v:cmRaidValue(r)}]}); }
+    if(!opts.length)continue; const {t,to}=pick(opts); const sal=staffMarketSal('coach',c,round5(c.sal*(to!==k?1.2:rnd(1.25,1.4)))); if(!coachCanHire(t.id,c,{from:G.user,to,years:coachContractYears(c,2),sal,auto:true}))continue; const r={key:'cr'+(G.cmRaidSeq=(G.cmRaidSeq||0)+1),id:c.id,role:k,tid:t.id,to,sal,exp:G.day+7,from:G.user,occ:coachSeatId(t.id,to)}; /* occ: 제안 때 그 자리 코치. 바뀌면 제안은 없던 일(검수 11-17 #263) */ G.cmRaid.push(r); out.push(r);
+    mail('운영팀',`${tshort(t.id)}, 우리 ${CROLE[k].l} ${c.name}에게 영입 제안`,`${tname(t.id)}이(가) ${c.name}(기본 지도 ${dv(c.sk)} · 기본 육성 ${dv(c.dv)})에게 ${to!==k?`${CROLE[to].l} 자리(승격)와 `:''}연 ${money(sal)}을 제시했습니다(현재 ${money(c.sal)}).\n${(()=>{ const d=clubPrestige(t.id)-clubPrestige(G.user); return d>=8?`${tshort(t.id)}의 위상이 우리보다 높습니다.`:d<=-8?`위상은 우리가 더 높습니다.`:'두 구단 위상은 비슷합니다.'; })()} ${staffLoyWord(coachLoyalty(c,G.user))}${coachSupportView(c,G.user).bonus>0?', 구단 연수 지원 인연도 있습니다':''}.\n\n7일 안에 붙잡거나 보내 줄지 정하세요. 기한에 답하지 않으면 진행을 멈추고 결정을 기다립니다.`,
+      {imp:true,kind:'코치',acts:[{l:`연봉 맞춰 붙잡기(연 ${money(sal)})`,a:'cmKeep',v:cmRaidValue(r,'1')},{l:`잔류 조건으로 설득(연 ${money(staffRenewPrice('coach',c,round5(c.sal*1.1)))})`,a:'cmKeep',v:cmRaidValue(r,'0')},{l:'보내 주기',a:'cmLet',v:cmRaidValue(r)}]}); }
   return out; }
 /* 메일은 고유 제안 번호와 구단·보직·조건·기한·당시 현직까지 묶는다. 같은 날 같은 조건을 다시 내도 옛 메일은 새 제안에 적용되지 않는다(#502). */
 const cmRaidValue=(r,f='')=>[r.id,f,r.exp,r.tid,r.from??G.user,r.to,r.sal,r.occ??'',r.key??''].join(':');
@@ -83,13 +83,13 @@ function cmLeave(r){ G.cmRaid=(G.cmRaid||[]).filter(x=>x!==r); const c=cmMine(r)
 /* full: 상대 연봉에 맞춘다(단장이 직접 붙잡아 +12). 아니면 10%만 올려 설득 */
 function cmKeep(id,full){ const r=cmRaidFind(id); if(!r||G.unemp||!cmOurs(r))return '이미 끝난 일입니다.'; const c=cmMine(r); if(!c){ G.cmRaid=G.cmRaid.filter(x=>x!==r); return '이미 끝난 일입니다.'; }
   { const st=cmRaidStale(r,c); if(st){ G.cmRaid=G.cmRaid.filter(x=>x!==r); return `${st} 제안은 없던 일이 됐고 ${c.name} 코치는 남습니다.`; } }
-  const sal=full?Math.max(c.sal,r.sal):round5(c.sal*1.1); const stay=cmScore(c,G.user,sal,r.role,true)+(full?12:0), go=cmScore(c,r.tid,r.sal,r.to,false);
+  const sal=staffRenewPrice('coach',c,full?Math.max(c.sal,r.sal):round5(c.sal*1.1)); const funds=staffFundsWhy(G.user,sal,c);if(funds)return funds; const stay=cmScore(c,G.user,sal,r.role,true)+(full?12:0), go=cmScore(c,r.tid,r.sal,r.to,false);
   if(stay>=go){ c.sal=sal; c.raidSafe=G.day+365; /* 붙잡은 뒤 1년은 다른 구단이 다시 흔들지 않는다(커뮤니티 11-15: 재계약·잔류 뒤에도 두 달 새 다섯 번 제안) */ staffHistory('coach',c,'잔류 계약',G.user,`타 구단 영입 제안 대응 · 연 ${money(sal)}`); c.loy=clamp((c.loy||20)+10,0,100); G.cmRaid=G.cmRaid.filter(x=>x!==r); addLog(`${CROLE[r.role].l} ${c.name}을(를) 연 ${money(sal)}에 붙잡았습니다.`); return `${c.name}: "믿어 주셔서 감사합니다. 남겠습니다." 연 ${money(sal)}.`; }
   return `${c.name}: "${r.to!==r.role?`${CROLE[r.to].l} 자리는 쉽게 오지 않는 기회라서요.`:'죄송합니다. 마음이 이미 기울었습니다.'}" `+cmLeave(r); }
 function cmLet(id){ const r=cmRaidFind(id); return r&&cmOurs(r)?cmLeave(r):'이미 끝난 일입니다.'; }
 /* 우리가 다른 구단 코치를 빼 올 때의 역제안: poachCoach가 성공 판정을 받은 뒤 원 소속 구단이 붙잡으려 할 수 있다 */
 function cmCounter(tid,c,T){ const t=team(tid), P=stAiPlan(t); stAttr(c); if(T.ctr||cmVal(c)<110||P.rich<-.3)return null; if(R()>clamp(.6+P.rich*.1+(coachLoyalty(c,tid)-20)/200,.5,.8))return null; /* 좋은 코치는 원 소속 구단이 잘 놓아주지 않는다(공략 방지: 예전 .1~.5) */
-  const keep=round5(c.sal*1.12); const need=round5(T.sal*1.15); (G.poachCtr=G.poachCtr||{})[c.id]={tid,keep,need,exp:G.day+5,by:G.user,to:T.toRole}; /* 협상 조건과 실제 계약은 별개(#505). 역제안은 그 구단·그 보직 제의에만(검수 11-09zv #15·16) */ t.rel=clamp((t.rel??50)-1,0,100);
+  const keep=staffRenewPrice('coach',c,round5(c.sal*1.12));if(staffFundsWhy(tid,keep,c))return null; const need=round5(Math.max(T.sal,keep)*1.15); (G.poachCtr=G.poachCtr||{})[c.id]={tid,keep,need,exp:G.day+5,by:G.user,to:T.toRole}; /* 협상 조건과 실제 계약은 별개(#505). 역제안은 그 구단·그 보직 제의에만(검수 11-09zv #15·16) */ t.rel=clamp((t.rel??50)-1,0,100);
   return `${tshort(tid)}이(가) ${c.name} 코치에게 연 ${money(keep)}로 역제안해 붙잡으려 합니다. ${dmd(G.day+5)}까지 연 ${money(need)}로 다시 제의하면 우리 쪽으로 옵니다.`; }
 function cmCtrOf(c){ const X=G.poachCtr&&c&&G.poachCtr[c.id]; return X&&X.exp>=G.day?X:null; }
 /* 매일: 코치 시장 경쟁 */
@@ -101,7 +101,7 @@ function cmDaily(){ try{ coachDedupe(); }catch(e){} try{ pcDaily(); }catch(e){} 
   if(o.d===1)try{ cmAiMonthly(); }catch(e){}
   if(CM_RAID_M.includes(o.m)&&o.d===20&&poachOff())try{ cmRaid(); }catch(e){} /* 비시즌 매달(공략 방지: 11·12월 두 번만 피하면 끝나던 것) */
   try{ staffMoveClean(); }catch(e){} /* 계약 정리 기간이 끝나면 걸려 있던 제안은 없던 일(89d) */
-  for(const r of (G.cmRaid||[]).filter(r=>r.exp<G.day)){ const c=cmMine(r); if(!c){ G.cmRaid=G.cmRaid.filter(x=>x!==r); continue; } const mine=cmOurs(r); /* 단장이 떠나도 제안은 그 구단에서 기한에 본인이 정한다(검수 11-09zv #14) */
+  for(const r of (G.cmRaid||[]).filter(r=>r.exp<G.day)){ const c=cmMine(r); if(!c){ G.cmRaid=G.cmRaid.filter(x=>x!==r); continue; } const mine=cmOurs(r); if(!WORLD_BUILD&&mine&&!cmRaidStale(r,c))continue; /* 단장이 떠나도 제안은 그 구단에서 기한에 본인이 정한다(검수 11-09zv #14) */
     if(cmScore(c,r.from??G.user,c.sal,r.role,true)>=cmScore(c,r.tid,r.sal,r.to,false)){ G.cmRaid=G.cmRaid.filter(x=>x!==r); if(mine)note('코치',`${c.name} 코치는 고민 끝에 남기로 했습니다.`); } else { const s=cmLeave(r); if(mine)note('코치',s); } }
   if(G.poachCtr)for(const k in G.poachCtr)if(G.poachCtr[k].exp<G.day)delete G.poachCtr[k]; }
 /* 옛 저장: AI 구단 스카우트가 4명보다 적으면 채운다(스카우트 정원이 늘었다) */

@@ -42,16 +42,23 @@ function aiOpsPlan(t,ex,W){ const out={cash:0,fanY:0}; const pl=planOf(t)||'next
   return out; }
 /* 운영 비용 연간 단가(우리 구단과 같은 값): 부상 방지·병원·보조 코치 연봉·응원단. 다음 시즌부터인 코치 계약은 빼고(coachSal now와 같은 기준) */
 function aiOpsCost(t){ const M=medOf(t.id), L=[['부상 방지 프로그램',PREV[M.prev].c],['병원 제휴',HOSP[M.hosp].c]];
+  if(!WORLD_BUILD){const m=G.mgr?.[t.id],S=G.lgStaff?.[t.id];L.push(['감독 연봉',m&&!(m.cs!=null&&m.cs>G.year&&period()!=='post')?m.sal||0:0],['코치진 연봉',sum(Object.values(G.coach?.[t.id]||{}).filter(c=>c&&!(c.cs!=null&&c.cs>G.year)).map(c=>c.sal||0))],['스카우트 운영',sum((S?.sc||[]).map(s=>s.sal||0))],['전력분석원 연봉',sum((S?.an||[]).map(s=>s.sal||0))]);}
   { const af=acadFee(t.id); if(af>0)L.push(['특수 아카데미 제휴비',af]); } /* 우리와 같은 연 제휴비 */
   L.push(['보조 코치 연봉',Math.round(sum(axOf(t.id).filter(c=>c&&!(c.cs!=null&&c.cs>G.year)).map(c=>c.sal||0))+pcSalOf(t.id,true))]); /* 플레잉코치 수당 포함 */
   const F=t.fanOps; if(F&&!(G.fanYrT&&G.fanYrT[t.id]))L.push(['팬 마케팅·구단 이벤트',(FAN_OPS.cheer.m[F.cheer||0]||0)*12]);
   return L; }
 /* 매일(dailyCost): 사람 단장이 날마다 1/365씩 내는 것처럼, AI가 맡은 날만 쌓는다(t.opsA, 결산 연도 fy별).
    시즌 중 이직·야인·재부임 때도 맡은 날수만큼만: 떠난 구단은 떠난 날부터, 새로 맡은 구단은 그 전 AI 기간 몫을 결산에서 낸다. 보조 코치도 고용한 날만큼 */
-function aiOpsDaily(){ if(!G||!G.teams)return; const fy=fyNow(), me=ME(); for(const t of G.teams){ if(t.id===me)continue; let A=t.opsA; if(!A||A.fy!==fy)A=t.opsA={fy,v:{}};
-    for(const [l,v] of aiOpsCost(t))if(v>0)A.v[l]=(A.v[l]||0)+v/365; } }
+function aiOpsDaily(){ if(!G||!G.teams)return; const fy=fyNow(), me=ME(); for(const t of G.teams){ if(t.id===me)continue; let A=t.opsA;const legacy=!!(A&&A.fy===fy&&!A.staffPay&&Object.keys(A.v||{}).length); if(!A||A.fy!==fy)A=t.opsA={fy,v:{}};if(!WORLD_BUILD){A.staffPay=1;if(legacy)A.staffLegacy=1;}
+    for(const [l,v] of aiOpsCost(t))if(v>0&&!(A.staffLegacy&&(l==='스카우트 운영'||l==='전력분석원 연봉')))A.v[l]=(A.v[l]||0)+v/365; } }
 /* 결산: 그해 AI가 맡은 기간에 쌓인 운영 비용(옛 저장은 기록이 없으면 불러온 날부터만 쌓인다) */
-function aiOpsDue(t,y){ const A=t.opsA; return A&&A.fy===y?Object.entries(A.v).map(([l,v])=>[l,Math.round(v)]).filter(x=>x[1]>0):[]; }
+function aiOpsDue(t,y){ const A=t.opsA;if(!A||A.fy!==y)return [];const L=Object.entries(A.v).map(([l,v])=>[l,Math.round(v)]).filter(x=>x[1]>0);
+  /* 08's legacy scoutCost already includes the CURRENT sc+an full annual pay.
+     With a worked-day ledger, replace that estimate, never charge it twice.
+     The final merged scout row is actual scout days +600, analysts are separate.
+     A club now managed by the user has only its own daily cost in scoutCost;
+     its earlier AI period is added normally. Old saves keep the old estimate. */
+  if(!WORLD_BUILD&&A.staffPay&&!A.staffLegacy&&t.id!==ME()){const legacy=G.lgStaff?.[t.id]?stAiPay(G.lgStaff[t.id]):900;if(legacy)L.push(['스카우트 운영',-legacy]);}return L; }
 
 /* --- 티켓 가격: 결산 직후 지난 시즌 점유율을 보고 한 단계씩. 수익형 구단주·긴축 구단은 조금 일찍 올리고, 흥행 구단은 비싸게 받지 않는다 --- */
 function aiPriceYear(t){ const A=G.sea&&G.sea.att&&G.sea.att[t.id]; if(!A||!A.cap||!A.n)return; const occ=A.sum/A.cap, S=stadOf(t.id), pl=planOf(t); let p=PRICE[S.price]?S.price:1; const p0=p;

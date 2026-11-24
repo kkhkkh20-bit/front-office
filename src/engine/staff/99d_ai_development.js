@@ -13,8 +13,8 @@ function aiDevPolicy(t){ const pl=planOf(t)||'next',weak=rankNowT(t.id)>=7;
 function aiDevEscort(tid,A=G.ovsAi){ if(!A||A.y!==G.year)return 0; return sum(OVSK.map(k=>!ovsGone(k)&&(((A[k]||{})[tid]||[]).length||(G.ovsHold?.y===G.year&&(G.ovsHold[k]?.[tid]||[]).length))&&G.ovsOwe?.[k+':'+tid]?OVS[k].fix:0)); }
 function aiDevReserve(t){ const S=facSt(t.id),future=sum(Object.entries(S?.bld||{}).map(([k,b])=>FACI[k]?Math.max(0,FACI[k].up[b.lv]-FACI[k].up[S.it[k]||0]):0));
   const upkeep=Math.max(0,facUpOf(S?.it||{})-(S?.up0??facUpOf(S?.it||{})))+Math.max(0,BUS[busLv(t.id)].up-BUS[1].up)+facCityUp(t);
-  const C=t.devSalary||{},coaches=Object.values(G.coach?.[t.id]||{}).filter(Boolean),salaries=sum((C.players||[]).map(id=>G.players[id]?.team===t.id?G.players[id].sal||0:0))+sum((C.coaches||[]).map(id=>coaches.find(c=>c.id===id)?.sal||0));
-  return aiBuffer(t)+stadXpHold(t.id)+Math.max(0,(t.cash||0)-spendable(t.id))+2*(upkeep+future+acadFee(t.id))+salaries+aiDevEscort(t.id); }
+  const C=t.devSalary||{},salaries=sum((C.players||[]).map(id=>G.players[id]?.team===t.id?G.players[id].sal||0:0));
+  return aiBuffer(t)+stadXpHold(t.id)+Math.max(0,(t.cash||0)-spendable(t.id))+2*(upkeep+future+acadFee(t.id))+salaries+staffOperatingReserve(t.id)+aiDevEscort(t.id); }
 function aiDevPlan(t){ if(WORLD_BUILD||!t||t.id===ME())return null; const P=aiDevPolicy(t),y=aiDevYear(); let D=t.devPlan;
   if(!D||D.y!==y){ D=t.devPlan={y,limit:0,spent:0,actions:[],reviews:{},policy:P.pl}; }
   /* Earnings can add room; spending cannot manufacture a new budget each month. */
