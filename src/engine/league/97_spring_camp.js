@@ -99,7 +99,7 @@ function sprcAiBook(force){ const m=dobj(G.day).m; const pr=force?1:m===11?.03:m
 function sprcAutoUser(){ if(G.unemp)return; const P=sprcPlan(G.user); const L=[]; for(const lvl of [1,2]){ const key=lvl===1?'s1':'s2'; if(P[key])continue; const T=lvl===1?SPRC1:SPRC2; const k=Object.keys(T).filter(x=>(sprcTaken(lvl,x)<T[x].sl||sisSite(G.user,lvl,x))&&sprcOdds(G.user,lvl,x).c<=Math.max(0,spendable(G.user))).sort((a,b)=>T[a].c-T[b].c||T[b].fq-T[a].fq)[0]; if(!k)continue; sprcCharge(G.user,P,lvl,k,sprcOdds(G.user,lvl,k).c); L.push(`${lvl}차 ${T[k].l}`); }
   if(L.length)mail('운영팀','스프링캠프 장소를 운영팀이 정했습니다',`캠프 출국 전까지 장소가 정해지지 않아 남은 곳 중 비용이 적은 곳으로 잡았습니다: ${L.join(', ')}.\n\n좋은 장소는 다른 구단이 먼저 채웁니다. 다음 해에는 11~12월에 미리 예약하세요.`,{kind:'캠프',acts:[{l:'캠프 계획',a:'goWork',v:'스프링캠프'}]}); }
 /* 캠프 효과 배수(79_camps.js campGrow가 스프링캠프 성장에 곱한다). 계획이 없는 옛 저장은 1 */
-function sprcGrowMul(tid){ const S=G.scp; const P=S&&S.y===G.year&&S.t[tid]; if(!P||!P.eff)return 1; return P.eff; }
+function sprcGrowMul(tid){ if(SPRC_GROW_CTX?.tid===tid)return SPRC_GROW_CTX.eff||1;const S=G.scp; const P=S&&S.y===G.year&&S.t[tid]; if(!P||!P.eff)return 1; return P.eff; }
 /* 연습경기 일정: 1차 장소 2월 8~18일, 2차 장소 2월 21일~3월 4일. 잡을 수 있는 수는 장소에 따라 다르고, 경기마다 성사 여부를 굴린다 */
 function sprcPgCap(P){ const a=SPRC1[P.s1], b=SPRC2[P.s2]; return (a?a.pg:0)+(b?b.pg*2:0); }
 /* 상대 구단의 요청을 받는 경기에도 같은 차수별 장소 한도를 적용한다. */
@@ -130,7 +130,7 @@ const lightLegacyCount=st=>Object.values(st&&st._teams?st._legacy||{}:st||{}).fi
 function lightTotal(st,id,n){const a=Array(n).fill(0),old=st._legacy&&st._legacy[id];if(old&&old.length===n)old.forEach((v,i)=>a[i]+=v);for(const L of Object.values(st._teams))if(L[id]&&L[id].length===n)L[id].forEach((v,i)=>a[i]+=v);st[id]=a;}
 /* 가벼운 경기 모형: 선발 9명 3타석 + 교체 3명 2타석, 선발 투수가 정한 아웃만큼 던지고 나머지는 계투(젊은 투수 포함)가 한 이닝씩.
    득점 = 우리 타자 득점 추정과 상대 투수 자책을 반씩. 연장 없음(비기면 무승부). 기록은 정규 기록(hist)에 남지 않는다 */
-function lightSide(tid,b,spOuts,rotKey,store){ const d=depth(tid); const ok=p=>p&&healthy(p)&&!isAway(p)&&!ovsAbroad(p)&&!(p.joinY>G.year); const st=d.start.filter(ok).slice(0,9); const subs=d.bench.concat(d.futB||[]).filter(ok).sort((x,y)=>x.age-y.age).slice(0,3);
+function lightSide(tid,b,spOuts,rotKey,store,selection){ if(selection)return lightSquadSide(tid,b,spOuts,rotKey,store,selection);const d=depth(tid); const ok=p=>p&&healthy(p)&&!isAway(p)&&!ovsAbroad(p)&&!(p.joinY>G.year); const st=d.start.filter(ok).slice(0,9); const subs=d.bench.concat(d.futB||[]).filter(ok).sort((x,y)=>x.age-y.age).slice(0,3);
   const sps=d.sp.filter(ok); const R0=G.exhRot=G.exhRot||{}; const ri0=(R0[rotKey+tid]||0); R0[rotKey+tid]=ri0+1; const sp=sps.length?sps[ri0%sps.length]:null;
   const pen=d.pen.concat(d.futP||[]).filter(p=>ok(p)&&p!==sp); shuffle(pen); let r=0, er=0; const all=store||{};if(!all._teams)all._legacy=Object.fromEntries(Object.entries(all).filter(([,a])=>Array.isArray(a)).map(([id,a])=>[id,a.slice()]));const teams=all._teams=all._teams||{},L=teams[tid]=teams[tid]||{},people=all._people=all._people||{}; for(const p of st.concat(subs,sps,pen))people[tid+':'+p.id]={id:p.id,name:p.name,isP:p.isP,pos:p.pos,role:p.role,team:tid};
   const addB=(p,pa)=>{ const o=simBat(p,pa,b); r+=o.r; const a=L[p.id]||(L[p.id]=[0,0,0,0,0,0,0,0]); a[0]++; a[1]+=o.pa; a[2]+=o.ab; a[3]+=o.h; a[4]+=o.hr; a[5]+=o.bb; a[6]+=o.so; a[7]+=o.h+o.d+2*o.tr+3*o.hr; lightTotal(all,p.id,8); /* 루타 */ };
@@ -171,7 +171,7 @@ function sprcCampStart(){ const S=sprcInit(); for(const t of G.teams)sprcPlan(t.
 function sprcCampDay(day){ const c=G.cal; const len=Math.max(20,c.campEnd-c.camp);
   for(const t of G.teams){ const P=G.scp&&G.scp.t[t.id]; if(!P||!P.int)continue; const rate=(SPRC_INT[P.int].inj+((SPRC1[P.s1]||{}).tr||0)*.002)/len;
     campInjuryDay(t.id,rate,day); }
-  const S=G.scp;if(!S||S.y!==G.year)return; for(const t of G.teams){const P=S.t[t.id];if(!P||(P.pgR||[]).some(r=>r.d===day))continue;const g=(P.pg||[]).find(x=>x.d===day);if(!g)continue;
+  const S=G.scp;if(!S||S.y!==G.year)return;if(G.camp?.squadV&&!sprcSquadWorld())return sprcSquadPracticeDay(day); for(const t of G.teams){const P=S.t[t.id];if(!P||(P.pgR||[]).some(r=>r.d===day))continue;const g=(P.pg||[]).find(x=>x.d===day);if(!g)continue;
     const strong=!!SPRC_STRONG[g.k], side=(P0,tid,b)=>strong&&P0?sprcStrongTrack(P0,tid,S.pgS,()=>lightSide(tid,b,6,'pg',S.pgS)):lightSide(tid,b,6,'pg',S.pgS); /* 강팀 경기 출전 선수 기록(평가·사기) */
     const me=side(P,t.id,g.k==='kbo'?0:SPRC_OPP[g.k].b);let them;
     if(g.k==='kbo')them=side(S.t[g.tid],g.tid,0);else{const b=SPRC_OPP[g.k].b;them={r:Math.max(0,4.4-b*.35+N(0,1.6)),er:Math.max(0,4.4-b*.35+N(0,1.6))};}
@@ -180,14 +180,14 @@ function sprcCampDay(day){ const c=G.cal; const len=Math.max(20,c.campEnd-c.camp
     if(!G.unemp&&(t.id===G.user||g.k==='kbo'&&g.tid===G.user)){const mine=t.id===G.user;addLog(`연습경기 ${mine?nm:tshort(t.id)}전 ${mine?us:op}:${mine?op:us} ${(mine?us>op:op>us)?'승':us===op?'무':'패'}`);}
   } }
 /* 캠프 끝: 개막 컨디션(강도·이동·실전 수) 반영, 감독의 캠프 총평 */
-function sprcCampEnd(){ const S=G.scp; if(!S||S.y!==G.year)return;
+function sprcCampEnd(){ const S=G.scp; if(!S||S.y!==G.year)return;sprcFuturesEnd();
   for(const t of G.teams){ const P=S.t[t.id]; if(!P||!P.int)continue; const nPg=(P.pgR||[]).length; const cond=SPRC_INT[P.int].cond-((SPRC1[P.s1]||{}).tr||0)*.12-((SPRC2[P.s2]||{}).tr||0)*.06+Math.min(8,nPg)*.04+sprcPgFx(P).c; /* 연습 상대 방침: 실전 감각 위주면 더 좋고 강팀 위주면 약간 늦다 */
     P.cond=Math.round(cond*100)/100; sprcCampEval(t.id,P); sprcCampMorale(t.id,P); } /* 강팀 위주: 평가 정확도·많이 졌을 때 사기(우리·AI 같은 함수) */
   const P=S.t[G.user], m=G.mgr[G.user]; if(G.unemp||!P||!m||m.interim)return; const R0=P.pgR||[]; const w=R0.filter(x=>x.us>x.op).length, l=R0.filter(x=>x.us<x.op).length;
   const top=exhLeaders(S.pgS,G.user,8,9); const cd=P.cond>=.2?'몸이 일찍 올라왔습니다. 개막 초반 컨디션이 좋을 겁니다.':P.cond<=-.3?'훈련량이 많았고 이동도 길어 선수들 몸이 무겁습니다. 4월 초반엔 감이 늦게 올라올 수 있습니다.':'개막에 맞춰 몸 상태는 무난합니다.';
   mail(`${m.name} 감독`,`캠프 총평: 연습경기 ${w}승 ${l}패${R0.length-w-l?` ${R0.length-w-l}무`:''}`,`${sprcSiteLabel(P,1)} · ${sprcSiteLabel(P,2)} 캠프를 마쳤습니다. 훈련 강도 ${SPRC_INT[P.int].l}.\n${cd}\n${sprcPgFxText(P)}.${P.morY===G.year?' 강팀에게 많이 져서 나간 선수들 사기가 조금 떨어졌습니다.':''}\n${(()=>{ const V=sprcVerdicts(G.user,P); return V.length?`\n강팀 상대 평가\n${V.map(x=>`${x.p.name}(${posLabel(x.p)}): ${x.v} · ${x.t}`).join('\n')}\n`:''; })()}\n${R0.length?`연습경기\n${R0.map(x=>`${dmd(x.d)} ${x.o} ${x.us}:${x.op}`).join('\n')}\n\n`:'연습경기는 없었습니다.\n\n'}${top.b.length?`방망이가 좋았던 선수: ${top.b.map(x=>`${x.p.name}(${x.t})`).join(', ')}\n`:''}${top.p.length?`공이 좋았던 투수: ${top.p.map(x=>`${x.p.name}(${x.t})`).join(', ')}`:''}`,{kind:'감독',acts:[{l:'캠프·시범경기',a:'goWork',v:'스프링캠프'}]}); }
 /* 개막 전날: 캠프에서 만든 몸 상태를 개막 컨디션(주간 기세 sf.m)에 싣는다. 몇 주 지나면 원래대로 돌아온다 */
-function sprcOpenCond(){ const S=G.scp; if(!S||S.y!==G.year||S.condY===G.year)return; S.condY=G.year; for(const t of G.teams){ const P=S.t[t.id]; if(!P||P.cond==null)continue; for(const p of playersOf(t.id))if(p.sf&&p.sf.y===G.year)p.sf.m=clamp((p.sf.m||0)+P.cond+N(0,.2),-2.5,2.5); } }
+function sprcOpenCond(){ const S=G.scp; if(!S||S.y!==G.year||S.condY===G.year)return; S.condY=G.year;if(G.campA?.spring?.squadV&&!sprcSquadWorld()){for(const p of Object.values(G.players))if(p.sf?.y===G.year){const c=sprcSquadCond(p);if(c==null)continue;p.sf.m=clamp((p.sf.m||0)+c+withRng(rngHash('springSquadCond',G.year,p.id),()=>N(0,.2)),-2.5,2.5);}return;} for(const t of G.teams){ const P=S.t[t.id]; if(!P||P.cond==null)continue; for(const p of playersOf(t.id))if(p.sf&&p.sf.y===G.year)p.sf.m=clamp((p.sf.m||0)+P.cond+N(0,.2),-2.5,2.5); } }
 /* 기록 정리: 타자 [경기,타석,타수,안타,홈런,볼넷,삼진,루타], 투수 [경기,아웃,피안타,자책,볼넷,삼진] */
 const exhOps=a=>{ const obp=(a[3]+a[5])/Math.max(1,a[2]+a[5]); return obp+a[7]/Math.max(1,a[2]); };
 const exhEra=a=>a[1]?a[3]*27/a[1]:99;
