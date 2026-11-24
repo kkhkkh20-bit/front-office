@@ -82,7 +82,7 @@ export function netCreate(o) {
       await wait(400 * Math.pow(3, i));
     }
   };
-  N.probe = async () => { const r = await N.call('GET', '/health', null, { auth: false, retries: 0 }); if (r.ok) N.season = r.data.season; return N.status; };
+  N.probe = async () => { const r = await N.call('GET', '/health', null, { auth: false, retries: 0 }); if (r.ok){N.season = r.data.season;N.features=r.data.features||{};} return N.status; };
   /* 처음이면 익명 플레이어를 만든다. 닉네임은 처음 한 번 */
   let ep = null; /* 동시에 불려도 플레이어는 하나만 만든다(외부 검수 11-17 #45) */
   N.ensurePlayer = (nickname, extra) => { if (token()) return Promise.resolve({ ok: true, data: { player: N.player() } }); if (ep) return ep; const p = ep = mkPlayer(nickname, extra); const clr = () => { if (ep === p) ep = null; }; p.then(clr, clr); return p; };
@@ -103,6 +103,8 @@ export function netCreate(o) {
   N.live = body => N.call('POST', '/ladder/live', body, { retries: 0 }); /* 진행 중 리그(관리자 한눈 보기). 실패해도 그만 */
   N.opponents = q => N.call('GET', '/ladder/opponents?' + new URLSearchParams(Object.assign({ n: 9 }, q || {})));
   N.leaderboard = (tier, season) => N.call('GET', `/ladder/leaderboard?tier=${tier === 'all' ? 'all' : tier | 0}${season ? '&season=' + (season | 0) : ''}`, null, { auth: false });
+  N.topDecks = tier => N.call('GET','/ladder/top-decks?tier='+encodeURIComponent(tier==='all'?'all':tier|0),null,{auth:false,retries:1});
+  N.deckPerformance = pid => N.call('GET','/ladder/performance/'+encodeURIComponent(pid),null,{auth:false,retries:1});
   N.deckOf = pid => N.call('GET', '/ladder/deck/' + encodeURIComponent(pid), null, { auth: false, retries: 1 }); /* 덱 구경(구단주 11-19): 순위표에서 고른 한 팀. 예전 서버는 404·401 */
   N.near = () => N.call('GET', '/ladder/near', null, { retries: 1 }); /* 내 순위 둘레(순위표 밖일 때) */
   N.meta = tier => N.call('GET', `/ladder/meta?tier=${tier === 'all' || tier == null ? 'all' : tier | 0}`, null, { auth: false }); /* 덱 구성 집계(래더 v2, 10분 캐시) */
