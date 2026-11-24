@@ -1,6 +1,6 @@
 /* Same-person opportunities and protected overseas career transitions. LOCAL follow-up. */
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const engine=fs.readFileSync(path.join(__dirname,'../dist/engine.js'),'utf8');
+const engine=fs.readFileSync(process.env.OVERSEAS_ECOSYSTEM_ENGINE||path.join(__dirname,'../dist/engine.js'),'utf8');
 new Function('assert',engine+String.raw`
 DEMO.on=false;withRng(112424,()=>{buildWorld({lite:true});claimTeam(6);});wpsMigrate();G.day=KD(1,5);for(const p of foreignOf(G.user))delete G.players[p.id];G.sea.repl[G.user]=0;G.sea.asiaRepl[G.user]=0;G.fmarket=[];G.ovsInq=null;G.ovw=[];G.fwatch=[];G.fwNo=[];const ecoSaved=JSON.stringify(G);
 const ecoClone=x=>JSON.parse(JSON.stringify(x)),ecoAll=()=>[...G.wps.L,...ovrAll()];let ecoPassed=0;
@@ -56,5 +56,12 @@ ecoTest('known supplemental MLB guarantee expiry creates real provenance before 
 ecoTest('a real December approval retains its published January deadline, consent and the same person actual age/tools',()=>{
  G.day=KD(12,5);ecoNoRng(()=>wpsSeasonEnd());G.day=KD(12,20);const e=ecoPick();assert.ok(e);const p=ecoNoRng(()=>ovsInquire(G.user,e.i)).p,deadline=e.kop.end,approval=e.kop.id,ask=p.ask,a=p.age;assert.ok(p);G.year++;G.day=KD(1,1);G.cal=withRng(112477,()=>buildCalendar(G.year));ecoNoRng(()=>wpsNewYear());assert.equal(e.kop.end,deadline);assert.equal(e.kop.id,approval);assert.equal(ovrOpportunityActive(e),true);assert.equal(ovqRosterWhy(e),'');assert.equal(p.age,a+1);assert.equal(p.age,e.a);assert.deepEqual(p.r,e.r);assert.ok(p.pot>=wpsOvr(e));assert.equal(p.ask,ask);const raw=JSON.stringify(G);ecoNoRng(()=>wpsNewYear());assert.equal(JSON.stringify(G),raw);assert.equal(ecoNoRng(()=>signForeignT(G.user,p.id,foCap(p),0)),'');assert.equal(p.team,G.user);assert.deepEqual(p.r,e.r);
 });
-console.log(JSON.stringify({passed:ecoPassed,total:13}));
+ecoTest('an expired failed inquiry cannot freeze the same retained watched person; active approval stays protected and later MLB movement blocks stale signing',()=>{
+ G.day=KD(6,15);const week=G.year+':'+Math.floor(G.day/7),all=ecoAll(),c=OVL_C.MLB.findIndex((_,i)=>withRng(rngHash('ovr-affiliate-week',week,i),()=>R())<.2&&withRng(rngHash('ovr-opportunity-club',week,i+':P'),()=>R())<.6&&all.some(e=>e.lg==='AAA'&&e.c===i&&e.P&&e.ro==='SP'&&e.ct?.mi&&!e.m&&!e.mlbG&&!e.mlbPast&&!e.L.some(l=>(l.l||l.lvl)==='MLB')));assert.ok(c>=0);
+ const d=all.find(e=>e.lg==='MLB'&&e.c===c&&e.P&&e.ro==='SP'),u=all.find(e=>e.lg==='AAA'&&e.c===c&&e.P&&e.ro==='SP'&&e.ct?.mi&&!e.m&&!e.mlbG&&!e.mlbPast&&!e.L.some(l=>(l.l||l.lvl)==='MLB'));assert.ok(d&&u);const spotlight=new Set(G.wps.L);G.wps.L=[d,u].filter(e=>spotlight.has(e));G.ovr.L=[d,u].filter(e=>!spotlight.has(e));
+ d.r={stf:68,ctl:68,sta:65};d.ct={y:3,amt:200};u.r={stf:60,ctl:60,sta:65};u.a=27;u.pt=62;u.ct={y:1,amt:30,mi:1};assert.equal(ecoNoRng(()=>ovrOpportunityWeek()),1);assert.equal(ovrOpportunityActive(u),true);ecoNoRng(()=>ovwToggle(u.i));const p=ecoNoRng(()=>ovsInquire(G.user,u.i)).p;assert.ok(p);const id=p.id,bd=p.bd,tools=JSON.stringify(u.r);assert.ok(fwatchOn(id)&&G.fmarket.includes(id));
+ d.r={stf:42,ctl:42,sta:60};d.cu={y:G.year,l:'MLB',c,g:30,outs:300,h:170,bb:70,so:100,er:100,hr:30};ecoNoRng(()=>ovrLifecycleWeek());assert.equal(u.lg,'AAA','active original-club consent must protect negotiation');assert.equal(d.lg,'MLB');
+ G.day=u.kop.end+1;while(withRng(rngHash('ovr-affiliate-week',G.year+':'+Math.floor(G.day/7),c),()=>R())>=.2)G.day++;assert.ok(G.day<foreignDL());assert.equal(ovrOpportunityActive(u),false);assert.equal(G.players[id],p);const expired=JSON.stringify(G);assert.match(ecoNoRng(()=>signForeignT(G.user,id,foCap(p),0)),/검토 기한/);assert.equal(JSON.stringify(G),expired);ecoNoRng(()=>ovrLifecycleWeek());assert.equal(u.lg,'MLB','expired watched market copy froze real overseas career');assert.equal(d.lg,'AAA');assert.equal(u.i,id);assert.equal(u.bd,bd);assert.equal(JSON.stringify(u.r),tools);assert.equal(G.players[id],p);assert.ok(fwatchOn(id)&&G.fmarket.includes(id));assert.deepEqual(d.ct,{y:3,amt:200});const raw=JSON.stringify(G);assert.match(ecoNoRng(()=>signForeignT(G.user,id,foCap(p),0)),/원 소속|계약이 바뀌|MLB/);assert.equal(JSON.stringify(G),raw);
+});
+console.log(JSON.stringify({passed:ecoPassed,total:14}));
 `)(assert);
