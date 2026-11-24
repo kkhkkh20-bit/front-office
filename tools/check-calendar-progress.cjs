@@ -14,7 +14,9 @@ await reset();await p.evaluate(()=>{const start=G.day;processDay=function(){_cal
 // not finish the batch before Space arrives, and the prior mandatory-stop fixture
 // must not make a broken Space handler pass by stopping automatically on day2.
 await reset();await p.emulateMedia({reducedMotion:'reduce'});
-const keyboardTime=new Date();await p.clock.install({time:keyboardTime});await p.clock.pauseAt(new Date(keyboardTime.getTime()+1000));
+// Freeze the wall clock before pausing timers: protocol round trips can exceed
+// a relative +1s deadline on busy runners. Restore ticking Date while still paused.
+const keyboardTime=new Date();await p.clock.install({time:keyboardTime});await p.clock.setFixedTime(keyboardTime);await p.clock.pauseAt(keyboardTime);await p.clock.setSystemTime(keyboardTime);
 await p.evaluate(()=>{processDay=function(){_calendarProcess();G.stops=[];for(const e of G.evs||[])e.done=true;G.offers=[];};window._spaceStart=G.day;void A.adv('week');if(!UI.advRun)throw Error('keyboard fixture did not start actual advance');});
 await p.waitForSelector('#adv-progress');await p.keyboard.press('Space');await p.clock.runFor(3000);
 const keyboardStop=await p.evaluate(()=>({running:!!UI.advRun,day:G.day,days:G.lastAdv.days,from:_spaceStart}));
