@@ -18660,6 +18660,7 @@ function answerOffer(id,yes){
   { const oc=tradeOwnerCheck(o.get,o.give,+(o.cash||0)); if(oc&&!oc.ok){ G.offers.unshift(o); return {ok:false,owner:true,msg:oc.msg}; } if(oc&&oc.ok)tradeOwnerOk(oc); }
   if(cc&&cc.ok)capOwnerOk(cc,`${tname(o.from)} 트레이드 제안 수락`); /* AI 제안은 우리가 o.get을 보내고 o.give를 받는다 */
   const t=team(o.from); const mv=mgrTradeView(o.from,o.get,o.give); const snap=tradeSnap([...o.give,...o.get]); const cash=+(o.cash||0),pk=pkNorm(o.pk); const grade=tradeGrade(o.from,o.get,o.give,cash,pk);
+  { const yr=ysRoomPlan(o.from,o.give,o.get); if(yr.need&&yr.ok){ addLog(ysRoomTxt(yr)); ysRoomApply(yr); } } /* 받는 AI 구단의 육성선수 자리(카페 11-25, 16b ysRoomPlan): 우리 제안과 같게 받아들이면서 정리 */
   o.give.forEach(id=>{ tradeTerms(G.players[id],G.user); G.players[id].team=G.user; story(G.players[id],`트레이드로 ${tname(G.user)} 이적`,'move'); }); o.get.forEach(id=>{tradeTerms(G.players[id],o.from); G.players[id].team=o.from; delete G.players[id].listed; /* 트레이드는 계약 양도: 계약 조항은 새 구단이 잇고 구두 약속만 끝난다(tradeTerms) */ story(G.players[id],`트레이드로 ${tname(o.from)} 이적`,'move');});
   for(const k in G.lineup) if(o.get.includes(G.lineup[k]))delete G.lineup[k];
   const diff=sum(o.give.map(id=>trueVal(G.players[id])))-sum(o.get.map(id=>trueVal(G.players[id])))-cashVal(t,cash)+cashCost(t,cash);
@@ -21075,14 +21076,14 @@ function tradeCtrOk(tid,c){ const give=c.give||[], get=c.get||[], cash=Math.roun
   const oc=tradeOwnerCheck(give,get,cash); if(oc&&!oc.ok)return false; const cc=tradeCapCheck(give,get); return !(cc&&!cc.ok); }
 
 /* 실제 제출·추천·역제안이 공유하는 자격 검사. 예산 승인은 값 판정 뒤 검사할 수 있다. */
-function tradePreflight(tid,give,get,cash,pk,budget=true){ cash=Math.round(cash||0); pk=pkNorm(pk); return tradeLegal({from:G.user,to:tid,give,get,cash,pk},{path:'user',budget}); } /* 검사 목록·문구는 16b_trade_rules(TRADE_RULES.user) */
+function tradePreflight(tid,give,get,cash,pk,budget=true,ysMine=false){ cash=Math.round(cash||0); pk=pkNorm(pk); return tradeLegal({from:G.user,to:tid,give,get,cash,pk},{path:'user',budget,ysMine}); } /* 검사 목록·문구는 16b_trade_rules(TRADE_RULES.user) */
 /* 조회 때가 아닌 실제 협상 제출 때만 견제로 바뀐 결과를 집계한다. */
 function tradeEvalLog(tid,get,e){ if(!e||!e.dom||tid===G.user||!get.length)return; const k=G.user+':'+tid+':'+get.join(','); if(e.dom.refuse&&e.gain>=e.need)domLog('ref',k); else if(!e.ok&&e.gain>=e.need-e.dom.v)domLog('over',k); }
 /* 한 번 협상에서 역제안을 주고받는 횟수: 이만큼 오가면 상대 단장이 협상을 접는다(강경파는 2번) */
 const TRADE_ROUNDS=3;
-function proposeTrade(tid,give,get,cash,pk){
+function proposeTrade(tid,give,get,cash,pk,opt){
   const t=team(tid); cash=Math.round(cash||0); pk=pkNorm(pk);
-  const valid=tradePreflight(tid,give,get,cash,pk); if(!valid.ok)return valid; const {oc0,cc0}=valid;
+  const valid=tradePreflight(tid,give,get,cash,pk,true,!!(opt&&opt.ysRoom)); if(!valid.ok)return valid; const {oc0,cc0}=valid; /* opt.ysRoom: 단장이 확인한 우리 육성선수 정리(ysRoomPlan)를 성사될 때 함께 한다 */
   const gmn=`${tfull(t)} ${gmOf(tid).name} 단장`; const nt=negTurn(tid); const ni=negInfo(tid); const sig=tsig(give,get,cash)+pkSig(pk);
   const isCtr=!!(nt.ctr&&nt.ctr[sig]!=null&&nt.ctr[sig]<=G.day&&G.day-nt.ctr[sig]<=7); /* 상대가 직접 낸 역제안·보완안은 일주일 동안 횟수·중복 제한 없이 받는다 */
   if(!isCtr&&nt.seen[sig]!=null)return {ok:false,msg:`${gmn}: 그 안은 ${dsh(nt.seen[sig])}에 이미 답을 드렸습니다. 조건을 바꿔서 오시죠.`,dup:true};
@@ -21093,7 +21094,7 @@ function proposeTrade(tid,give,get,cash,pk){
   if(e.pkGate)return {ok:false,gate:true,msg:`${gmn}: ${e.pkGate}${aiQ(tid,'no')}`}; /* 상위 지명권 관문: 친분을 깎지 않고 역제안도 하지 않는다 */
   if(isCtr&&!e.ok&&!(e.dom&&e.dom.refuse)&&!(e.capT&&e.capT.hard)&&e.gain>=e.need-Math.max(1.5,e.outV)*.15)e.ok=true; /* 자기가 낸 조건을 맞춰 오면 그날그날 기분(일일 변동)으로 뒤집지 않는다(커뮤니티 피드백 11-07) */
   tradeEvalLog(tid,get,e);
-  if(e.ok){ const mv=mgrTradeView(tid,give,get); const grade=tradeGrade(tid,give,get,cash,pk); const snap=tradeSnap([...give,...get]);
+  if(e.ok){ const ysTx=ysRoomTxt(valid.ysTh); ysRoomApply(valid.ysMe); ysRoomApply(valid.ysTh); /* 받는 쪽 육성선수 자리(카페 11-25): 성사될 때만, 선수를 옮기기 전에 */ const mv=mgrTradeView(tid,give,get); const grade=tradeGrade(tid,give,get,cash,pk); const snap=tradeSnap([...give,...get]);
     give.forEach(id=>{ tradeTerms(G.players[id],tid); G.players[id].team=tid; story(G.players[id],`트레이드로 ${tname(tid)} 이적`,'move'); }); get.forEach(id=>{ tradeTerms(G.players[id],G.user); G.players[id].team=G.user; story(G.players[id],`트레이드로 ${tname(G.user)} 이적`,'move'); }); try{ leaveSweep(); }catch(e){} /* 보낸 선수에게 붙인 우리 구단 약속·명단 표시 정리 */
     for(const k in G.lineup) if(give.includes(G.lineup[k]))delete G.lineup[k];
     const diff=sum(get.map(id=>trueVal(G.players[id])))-sum(give.map(id=>trueVal(G.players[id])))-cashVal(t,cash)+cashCost(t,cash); /* 상대가 받은·준 현금도 손익에(검수 11-08b) */
@@ -21106,7 +21107,7 @@ function proposeTrade(tid,give,get,cash,pk){
     addLog(`${tname(tid)}와(과) 트레이드: ${give.map(id=>G.players[id].name).join(', ')||'없음'}${cash>0?` + 현금 ${money(cash)}`:''}${pkG} ↔ ${get.map(id=>G.players[id].name).join(', ')||'없음'}${cash<0?` + 현금 ${money(-cash)}`:''}${pkR}`);
     if(cc0&&cc0.ok)capOwnerOk(cc0,`${tname(tid)}와(과) 트레이드`);
     if(oc0&&oc0.ok&&oc0.over>0)tradeOwnerOk(oc0); /* 승인 판정은 거래 전 한 번으로(검수 11-06: 거래 뒤 다시 계산하면 승인 대상이 사라져 신뢰 차감이 빠짐) */
-    offerDropMoved([...give,...get]); offerDropCool(); /* 직접 거래로 옮긴 선수가 걸린 받은 제안·메일은 닫는다(검수 11-08c) */ mgrTradeApply(mv); churnCheck(); mpickTraded(give); return {ok:true,grade,msg:`${gmn}이 제안을 받아들였습니다.${e.capT?` 상한을 넘겨 경쟁균형세 약 ${money(e.capT.tax)}를 감수합니다.`:''}${aiQ(tid,'yes')}${mv&&mv.r?` ${mv.r>0?'감독은 반깁니다':'감독은 못마땅해합니다'}.`:''}`};
+    offerDropMoved([...give,...get]); offerDropCool(); /* 직접 거래로 옮긴 선수가 걸린 받은 제안·메일은 닫는다(검수 11-08c) */ mgrTradeApply(mv); churnCheck(); mpickTraded(give); return {ok:true,grade,msg:`${gmn}이 제안을 받아들였습니다.${ysTx?` ${ysTx}`:''}${e.capT?` 상한을 넘겨 경쟁균형세 약 ${money(e.capT.tax)}를 감수합니다.`:''}${aiQ(tid,'yes')}${mv&&mv.r?` ${mv.r>0?'감독은 반깁니다':'감독은 못마땅해합니다'}.`:''}`};
   }
   const gap=e.need-e.gain; if(!isCtr)nt.neg++; /* 맞대결 기간도 횟수를 센다(그 기간은 한도 +2, negInfo) */ nt.seen[sig]=G.day; nt.ask=nt.ask||{}; for(const id of get){ if(tradeUrgent(tid,G.players[id]))continue; const a=nt.ask[id]||{m:0,until:0}; a.m=Math.min(.25,(a.until>=G.day?a.m:0)+.04); a.until=G.day+7; nt.ask[id]=a; }
   for(const id of give){ const q=G.players[id]; if(q&&R()<.12){ q.mor=clamp((q.mor??60)-4,0,100); if(R()<.5)wire('루머',`${q.name}, ${tfull(t)}와(과) 트레이드 대상으로 거론됐다는 소문`,{ref:q.id}); } } if(gmTrait(tid)==='hard'&&nt.neg>=3)t.rel=clamp(t.rel-1,0,100);
@@ -21202,8 +21203,9 @@ const TRADE_RULE={
   cashParse:(d,c,x)=>{ x.cash=d.cash==null?0:+d.cash; x.pk=pkNorm(d.pk); }, /* 받은 제안은 저장된 조건을 여기서 읽는다(간격 검사는 저장된 값 그대로) */
   cashInt:(d,c,x)=>{ if(!Number.isSafeInteger(x.cash)||Math.abs(x.cash)>3000)return {ok:false,msg:'현금 조건이 올바르지 않습니다(최대 30억 원).'}; },
   cashAi:(d,c,x)=>{ const A=team(d.from), B=team(d.to); if((x.cash>0&&(!d.get.length||x.cash>(A.cash||0)-AI_CASH_BUF))||(x.cash<0&&(!d.give.length||-x.cash>(B.cash||0)-AI_CASH_BUF)))return {ok:false}; },
-  ys:d=>{ const ys=ids=>ids.map(id=>G.players[id]).filter(q=>q&&q.ys&&!milServing(q)).length, inU=ys(d.get), inT=ys(d.give); /* development players may be traded, but not past the receiver's limit (cafe 11-22: an AI club moved an offered youngster to its development list before the user accepted; he arrived as a 16th and blocked progress) */
-    if(inU>inT&&ysN(d.from)-inT+inU>YS_MAX)return {ok:false,msg:`육성선수가 ${YS_MAX}명을 넘게 됩니다. 받는 육성선수를 줄이거나 육성선수를 먼저 정리하세요.`}; if(inT>inU&&ysN(d.to)-inU+inT>YS_MAX)return {ok:false,msg:`${tshort(d.to)} 육성선수가 ${YS_MAX}명을 넘게 됩니다.`}; },
+  ys:(d,c,x)=>{ const me=ysRoomPlan(d.from,d.give,d.get), th=ysRoomPlan(d.to,d.get,d.give); /* development players may be traded within the receiver's limit (cafe 11-22). Cafe 11-25: the receiver makes room (register/release its own lowest-value development players, ysRoomPlan) - the AI does it as part of accepting, the user only after confirming (c.ysMine). Same plan for both */
+    if(me.need){ if(!(c.ysMine&&me.ok))return {ok:false,ysRoom:me.ok?me:null,msg:ysBlockMsg(me,d.from,c)}; x.ysMe=me; }
+    if(th.need){ if(!th.ok)return {ok:false,msg:ysBlockMsg(th,d.from,c)}; x.ysTh=th; } },
   foreign:d=>{ if([...d.give,...d.get].some(id=>G.players[id].foreign))return {ok:false,msg:'외국인 선수는 트레이드할 수 없습니다.'}; },
   pk:(d,c,x)=>{ const pe=pkCheck(d.to,d.give,d.get,x.pk); if(pe)return {ok:false,msg:pe}; },
   cool:(d,c,x)=>{ const t=team(d.to), gmn=`${tfull(t)} ${gmOf(d.to).name} 단장`; const cd=tradeCool(d.to,d.get,x.cash,x.pk); if(cd)return {ok:false,cool:true,msg:cd.cap?`${gmn}: 올해 귀 구단과는 벌써 ${cd.n}번 거래했습니다. 팬 여론도 있고, 받은 선수들이 적응하는 것부터 봐야 합니다. 내년에 다시 이야기합시다.`:`${gmn}: 지난번 거래(${dsh(cd.d)}) 뒤 여론과 받은 선수들이 자리 잡는 걸 먼저 보겠습니다. ${dsh(cd.until)}부터 다시 이야기합시다.`}; },
@@ -21228,8 +21230,38 @@ const TRADE_RULE={
 /* AI끼리 거래가 성사되면 결재 대가를 우리 구단과 같게(예산 초과 승인 신뢰 -2, 상한 초과 결재 신뢰 -1~3) */
 function tradeApproveAI(e,A,B){ if(!e)return; if(e.ocA&&e.ocA.ok&&e.ocA.over>0)tradeOwnerOk(e.ocA,A); if(e.ocB&&e.ocB.ok&&e.ocB.over>0)tradeOwnerOk(e.ocB,B); if(e.ccA&&e.ccA.ok)capOwnerOk(e.ccA,'트레이드',A); if(e.ccB&&e.ccB.ok)capOwnerOk(e.ccB,'트레이드',B); }
 function tradeLegal(deal,ctx){ const c=ctx||{}, x={cash:deal.cash,pk:deal.pk,res:{ok:true}};
-  for(const k of TRADE_RULES[c.path]){ const r=TRADE_RULE[k](deal,c,x); if(r)return r; }
-  return x.res; }
+  for(const k of TRADE_RULES[c.path]){ const r=TRADE_RULE[k](deal,c,x); if(r)return ysRoomAttach(r,x); }
+  return ysRoomAttach(x.res,x); }
+const ysRoomAttach=(r,x)=>r&&r.ok&&(x.ysMe||x.ysTh)?{...r,ysMe:x.ysMe,ysTh:x.ysTh}:r; /* 거래가 성사될 때 실행할 육성 자리 만들기 계획(proposeTrade·answerOffer) */
+
+/* ===== 육성선수 자리 만들기(카페 11-25 마스터쉐프) =====
+ KBO처럼 육성선수를 받는 구단은 자리가 있거나 자리를 만든다. 받는 쪽(tid)이 out을 보내고 in을 받은 뒤 육성선수가 한도(이미 넘었으면 지금 인원)를 넘으면,
+ 자기 육성선수(보내는 선수·입단 전 신인·외국인 제외) 중 가치(keepScore)가 높은 선수부터 정식 등록(fromYS와 같은 시기·정원 조건)하고, 모자라면 가치가 낮은 선수부터 방출한다.
+ YS_ROOM_MAX명까지만 정리한다(그보다 많으면 거래를 막고 무엇을 바꿀지 알려 준다). 사람·AI 같은 계획, 난수 없음. AI는 받아들이면서 바로 하고, 우리 구단은 확인한 뒤에만 한다 */
+const YS_ROOM_MAX=2;
+const ysInL=ids=>(ids||[]).map(id=>G.players[id]).filter(q=>q&&q.ys&&!milServing(q));
+function ysRegOpen(){ return !(period()==='season'&&G.day<KD(5,1))&&period()!=='post'&&!preSettle(); }
+function ysRoomPlan(tid,out,inn){ out=out||[]; inn=inn||[]; const yo=ysInL(out).length, inY=ysInL(inn), n0=ysN(tid), after=n0-yo+inY.length;
+  const need=inY.length>yo?Math.max(0,after-Math.max(YS_MAX,n0)):0; const P={tid,n0,after,need,inYs:inY.map(p=>p.id),outYs:ysInL(out).map(p=>p.id),reg:[],rel:[],ok:true}; if(!need)return P;
+  const C=ysList(tid).filter(p=>!p.foreign&&!out.includes(p.id)&&!(p.joinY>G.year)).sort((a,b)=>keepScore(b)-keepScore(a)||a.id-b.id);
+  const cnt=ids=>ids.filter(id=>{ const q=G.players[id]; return q&&tradeCntN(id); }).length; const regRoom=ysRegOpen()?Math.max(0,ROSTER_MAX-(rosterN(tid)-cnt(out)+cnt(inn))):0;
+  const nReg=Math.min(need,regRoom,C.length); P.reg=C.slice(0,nReg).map(p=>p.id); P.rel=C.slice(nReg).reverse().slice(0,need-nReg).map(p=>p.id);
+  P.ok=need<=YS_ROOM_MAX&&P.reg.length+P.rel.length===need; return P; }
+/* 계획 설명: "KIA이(가) 육성선수 1명을 정리하고 받습니다(홍길동 방출)" */
+function ysRoomTxt(P){ if(!P||!P.need)return ''; const nm=ids=>ids.map(id=>G.players[id]?G.players[id].name:'?').join(', ');
+  const how=[P.reg.length?`${nm(P.reg)} 정식 등록`:'',P.rel.length?`${nm(P.rel)} 방출`:''].filter(Boolean).join(', ');
+  return `${P.tid===G.user?'우리 구단':tshort(P.tid)}이(가) 육성선수 ${P.need}명을 정리하고 받습니다(${how}).`; }
+/* 막힐 때: 어느 선수가 육성선수인지, 지금 몇 명인지, 무엇을 바꾸면 되는지 */
+function ysBlockMsg(P,from,c){ const nm=ids=>ids.map(id=>G.players[id]?G.players[id].name:'?').join(', '), mine=P.tid===from;
+  const head=`${mine?'우리':tshort(P.tid)} 육성선수가 ${YS_MAX}명을 넘게 됩니다(지금 ${P.n0}/${YS_MAX}명 → ${P.after}명).`;
+  if(mine)return `${head} 받는 ${nm(P.inYs)}은(는) 육성선수입니다 — 빼거나, 우리 육성선수 ${P.need}명을 먼저 정리(정식 등록·방출)하세요.${P.ok&&c&&c.path==='user'?' 트레이드 화면에서 정리하고 제안할 수도 있습니다.':''}`;
+  return `${head} 보내는 ${nm(P.inYs)}은(는) 육성선수입니다 — 정식 등록 후 보내거나 빼세요.${P.need>YS_ROOM_MAX?` (${tshort(P.tid)}은(는) 한 번에 ${YS_ROOM_MAX}명까지만 정리합니다)`:''}`; }
+/* 거래가 성사될 때 계획대로 정리한다. 우리 구단은 일반 방출(releasePlayer: 정산·웨이버)과 정식 등록 기록, AI는 겨울 정리(aiYsPrune·trimRoster)와 같은 방출 */
+function ysRoomApply(P){ if(!P||!P.need||!P.ok)return; withRng(rngHash('ysRoom',G.year,G.day,P.tid,...P.reg,...P.rel),()=>ysRoomApply0(P)); } /* 방출 경로(웨이버·소식)가 쓰는 난수는 따로: 본게임 난수 흐름은 그대로 */
+function ysRoomApply0(P){ const me=P.tid===G.user;
+  for(const id of P.reg){ const p=G.players[id]; if(!p||p.team!==P.tid||!p.ys)continue; ysUnset(p); story(p,`${tname(P.tid)} 정식 선수 등록(트레이드로 육성선수 자리 정리)`,'move'); if(me)addLog(`${p.name}을(를) 정식 선수로 등록했습니다(트레이드로 받는 육성선수 자리).`); }
+  for(const id of P.rel){ const p=G.players[id]; if(!p||p.team!==P.tid||!p.ys)continue; if(me){ releasePlayer(id); continue; }
+    const cst=relCost(p).tot; if(cst>0)ledger(P.tid,'rel',cst); if(p.age<=35&&ovr(p)>=30)toFree(p,`${tname(P.tid)}에서 방출(트레이드로 육성선수 자리 정리)`,cst); else retireOut(p,`${tname(P.tid)}에서 방출된 뒤 은퇴`); } }
 /* ===== Three-way trade (삼각 트레이드): our club + two AI clubs in one atomic deal (owner decision 11-23) =====
  Each player moves ONCE, straight from his current club to his final club, so the normal 30-day re-trade lock (recentTr, set by tradeTerms)
  stays intact: no same-day re-trade is needed and AI-to-AI flipping stays closed.
@@ -43609,7 +43641,16 @@ function tradeTags(p,tid){ if(!p)return ''; const T=[];
   if(p.team!==G.user&&p.aiListed)T.push(p.aiUrg?['급매','good','소속 구단이 급하게 정리하려는 매물입니다. 일반 매물보다 싸게 데려올 수 있습니다.']:['매물','acc','소속 구단이 트레이드 매물 목록에 올린 선수입니다.']);
   else if(p.team===G.user&&p.listed)T.push([p.urgent?'급매':'매물','acc','우리가 트레이드 매물 목록에 올린 선수입니다.']);
   const b=tradeBar(p,tid); if(b)T.push([b.l,b.hard?'bad':'warn',b.why]);
+  if(p.ys&&!milServing(p))T.push(['육성','warn',`육성선수입니다. 받는 구단의 육성선수가 ${YS_MAX}명을 넘지 않을 때만 트레이드할 수 있고, 넘으면 받는 구단이 자기 육성선수를 정리(정식 등록·방출)해야 합니다.`]); /* 카페 11-25: 누가 육성선수인지 트레이드 화면에서 보이게 */
   return T.map(([l,c,w])=>`<span class="pill ${c} trtag" data-tip="${esc(w)}" title="${esc(w)}" tabindex="0">${l}</span>`).join(''); }
+/* 트레이드 작업안의 육성선수 안내(카페 11-25 마스터쉐프): 받는 구단의 육성 n/15, 상대가 자리를 만들고 받는지, 막히면 누가 육성선수이고 무엇을 바꿀지. 우리 쪽 정리는 단장이 버튼으로 확인할 때만 */
+function tradeYsNotes(tr){ if(tr.tid==null||tr.tid===G.user)return ''; const give=tr.give||[], get=tr.get||[]; if(!ysInL(give).length&&!ysInL(get).length)return '';
+  const me=ysRoomPlan(G.user,give,get), th=ysRoomPlan(tr.tid,get,give), nm=L=>L.map(id=>esc(G.players[id].name)).join(', '), out=[];
+  if(th.need)out.push(th.ok?`<div class="note good tys">${esc(ysRoomTxt(th))}</div>`:`<div class="note warn tys">${esc(ysBlockMsg(th,G.user,{}))}</div>`);
+  else if(th.inYs.length)out.push(`<p class="small muted tys">${esc(tshort(tr.tid))} 육성선수 ${th.n0}/${YS_MAX}명 → ${th.after}명 · 보내는 육성선수 ${nm(th.inYs)}</p>`);
+  if(me.need)out.push(`<div class="note warn tys">${esc(ysBlockMsg(me,G.user,{}))}${me.ok?` <button class="btn small" data-a="tpropose" data-v="ys">우리 육성선수 ${me.need}명 정리하고 제안</button>`:''}</div>`);
+  else if(me.inYs.length)out.push(`<p class="small muted tys">우리 육성선수 ${me.n0}/${YS_MAX}명 → ${me.after}명 · 받는 육성선수 ${nm(me.inYs)}</p>`);
+  return out.join(''); }
 /* 검색 조건: 매물만 · 트레이드 불가 숨기기(기본 숨김). 이름으로 찾을 때는 숨기지 않는다 */
 function tradeFindOk(p,nm,blkOnly){ if(UI.findBlk==='blk'&&!p.aiListed)return false; if(!blkOnly&&!nm&&UI.findNT!=='show'&&tradeHard(p))return false; return true; }
 function tradeFindBar(){ return `<div class="trade-position trade-blk"><span>보기</span><span class="trade-blk-o">${optRow('findBlk',UI.findBlk==='blk'?'blk':'all',[['all','전체'],['blk','매물만']])}${optRow('findNT',UI.findNT==='show'?'show':'hide',[['hide','트레이드 불가 숨김'],['show','트레이드 불가 포함']])}</span></div>`; }
@@ -48283,6 +48324,7 @@ function tradeView(){
     ${(()=>{ const d=capDeadRel(G.user); return d>0?`<p class="small muted tcap-dead">트레이드 후 캡에는 방출 선수 잔여 연봉 ${money(d)}이 포함됩니다. 시즌 중 방출한 선수의 그해 연봉은 그 시즌 상한 합계에 남고(웨이버로 다른 구단이 데려가면 빠짐), 다음 시즌 합계에서는 빠집니다.</p>`:''; })()}
     ${(gv.length||gt.length)&&(capAfter>cap&&capAfter>my0||thT)?`<p class="small muted tcap-n">${capAfter>cap&&capAfter>my0?`우리: 상한 ${esc(capStateTxt(capAfter))}. `:''}${thT?(thT.hard?`상대: 구단주 허용 한도(${money(thT.lim)})를 넘어 받을 수 없습니다.`:`상대: 상한을 넘겨 세금 약 ${money(thT.tax)}를 내야 해 그만큼 값을 더 요구합니다.`):''}</p>`:''}
     ${mood?`<div class="tmood"><div class="row between"><span class="small muted">상대 단장 반응 예상</span><b style="color:${mood.c}">${mood.l}</b></div><p class="small" style="margin:2px 0">${mood.s}</p><div class="tbarm"><span style="width:${mood.w}%;background:${mood.c}"></span><i></i></div><p class="small muted">관계 ${relLabel(t.rel)} 기준 예측입니다. ${mood.sd>3.5?'관계가 낮아 오차가 큽니다.':'비교적 정확합니다.'}</p>${gt.some(p=>tradeUrgent(tr.tid,p))?`<p class="small muted">급매 선수는 싸게 데려올 수 있습니다. ${hiI('급매 선수는 일반 매물보다 낮게 평가하고, 거절 이력이나 거래 횟수에 따른 웃돈도 붙이지 않습니다. 함께 받는 일반 선수·지명권·현금은 따로 평가합니다. 받는 선수가 모두 급매이면 같은 구단과 연간 2건, 30일 간격 제한이 풀립니다. 월별 협상 횟수는 남아 있어야 합니다. 맞대결 기간에는 두 번 더 협상할 수 있고, 유효한 역제안은 예외입니다. 선수 옆 금액은 연봉이며 이적료가 아닙니다.')}</p>`:''}</div>`:''}
+    ${tradeYsNotes(tr)}
     ${tr.tid!=null&&tr.tid!==G.user?(tr.give||[]).map(id=>G.players[id]).filter(p=>p&&hasNtc(p)).map(p=>ntcFor(p,tr.tid)?`<div class="note warn"><b>${esc(p.name)}</b>: 트레이드 거부권(${p.ntc}년까지) — ${esc(tshort(tr.tid))}행 동의가 필요합니다. <button class="btn small" data-a="ntcAsk" data-v="${p.id}:${tr.tid}:0">선수에게 동의 구하기</button> <button class="btn small" data-a="ntcAsk" data-v="${p.id}:${tr.tid}:1" title="연봉의 30%를 거부권 포기 대가로 주고 묻습니다. 동의할 때만 냅니다">포기 대가 ${money(round5(Math.max(MIN_SAL,p.sal*NTC_BONUS_F)))} 걸고 묻기</button></div>`:`<div class="note good"><b>${esc(p.name)}</b>: ${esc(tshort(tr.tid))}행 동의(${dmd(p.ntcOk.until)}까지)</div>`).join(''):''}
     ${tr.msg?`<div class="note ${tr.ok?'good':''}">${esc(tr.msg)}</div>`:''}
     ${tr.counters&&tr.counters.length?`<div class="ctr"><span class="eyebrow">${esc(tshort(tr.tid))} 단장의 수정 제안</span>${tr.counters.map((c,i)=>{ const nt=negTurn(tr.tid), d0=nt.ctr&&nt.ctr[tsig(c.give,c.get,c.cash||0)+pkSig(c.pk)], live=d0!=null&&G.day-d0<=7; const K=pkNorm(c.pk), cs=c.cash||0; /* 현금·지명권도 카드에서 보이게, 유효기간(엔진 isCtr와 같은 7일)이 지나면 수락 버튼을 내린다(검수 11-09v) */
@@ -50078,7 +50120,7 @@ homeTasks(){UI.homePanel='work';UI.homePage=0;UI.homeFocus={view:'work',index:0}
   treset(){UI.trade.give=[];UI.trade.get=[];UI.trade.pk=null;UI.trade.cash=0;UI.trade.counters=null; /* 현금·지난 역제안도 비운다(검수 11-08c) */UI.trade.msg='';UI.trade.want=null;render();},
   tcash(v){ UI.trade.cash=+v||0; render(); },
   ntcAsk(v){ const [id,tid,b]=String(v).split(':'); const r=ntcAsk(+id,+tid,b==='1'); toast(r); if(UI.trade)UI.trade.msg=r; save(); render(); },
-  tpropose(){const tr=UI.trade;const r=proposeTrade(tr.tid,tr.give,tr.get,tr.cash||0,tr.pk);tr.msg=r.msg;tr.ok=r.ok;tr.counters=r.counters||null;if(r.ok){tr.give=[];tr.get=[];tr.cash=0;tr.pk=null;UI.stamp={fans:(()=>{ try{ return tradeFanLines(); }catch(e){ return []; } })(),msg:r.msg,grade:r.grade};sfx('cheer_hit',.5);sfx('confirm',.7);G.tsug=null;} else sfx('mitt',.4); save();render();},
+  tpropose(v){const tr=UI.trade;const r=proposeTrade(tr.tid,tr.give,tr.get,tr.cash||0,tr.pk,v==='ys'?{ysRoom:true}:null); /* v='ys': 우리 육성선수 정리를 확인하고 제안(카페 11-25) */tr.msg=r.msg;tr.ok=r.ok;tr.counters=r.counters||null;if(r.ok){tr.give=[];tr.get=[];tr.cash=0;tr.pk=null;UI.stamp={fans:(()=>{ try{ return tradeFanLines(); }catch(e){ return []; } })(),msg:r.msg,grade:r.grade};sfx('cheer_hit',.5);sfx('confirm',.7);G.tsug=null;} else sfx('mitt',.4); save();render();},
   tctrNo(){ const tr=UI.trade; tr.counters=null; tr.ok=false; tr.msg=`${tshort(tr.tid)} 단장의 수정 제안을 거절했습니다. 조건을 바꿔 다시 제안할 수 있습니다.`; render(); },
   tctrEdit(v){ const tr=UI.trade; const c=(tr.counters||[])[+v]; if(!c)return; tr.give=[...c.give]; tr.get=[...c.get]; tr.cash=c.cash||0; tr.pk=c.pk||null; tr.counters=null; tr.ok=false; tr.msg='상대 단장의 수정 제안을 불러왔습니다. 고쳐서 다시 제안하세요(그대로 내면 그 조건을 수락하는 것과 같습니다).'; render(); }, /* 상대 조건을 출발점으로 다시 짠다 */
   tcounter(v){ const tr=UI.trade; const c=(tr.counters||[])[+v]; if(!c)return; const bk={give:[...tr.give],get:[...tr.get],cash:tr.cash,pk:tr.pk,counters:tr.counters,msg:tr.msg,ok:tr.ok,want:tr.want}; tr.give=[...c.give]; tr.get=[...c.get]; if(c.cash!=null)tr.cash=c.cash; if(c.pk)tr.pk=c.pk; tr.counters=null; A.tpropose();
@@ -50596,7 +50638,7 @@ const pnm=id=>{ const p=G.players[id]; return p?`${p.name}(${posLabel(p)}, ${p.a
 function tradeDoc(tid,give,get,cash,pk){ cash=Math.round(cash||0); pk=pkNorm(pk); give=give.filter(id=>G.players[id]); get=get.filter(id=>G.players[id]); if(!give.length&&!get.length)return null;
   const ra=roomAfter(give,get), cw=catcherLeftWhy(G.user,give,get); /* 치명 실수 경고(사용자 11-21): 포수를 모두 내보내는 트레이드 */
   const sc=tradeSalChg(give,get); const cp0=capInfo(G.user).pay /* 겨울엔 다음 시즌 기준(cp1과 같게, 검수 11-09v) */, cp1=capPayAs(G.user,get,give), cap=capOf(sponSeason()); if(cash){ ra.after-=cash; } /* 얹는 현금도 예산 여유에서 나간다 */
-  return {subj:`${tshort(tid)}와(과) 트레이드`,kind:'트레이드',lines:[`보내는 선수: ${give.map(pnm).join(', ')||'없음'}`,`받는 선수: ${get.map(pnm).join(', ')||'없음'}`,pk.give.length?`보내는 지명권: ${pk.give.map(pkName).join(', ')}`:'',pk.get.length?`받는 지명권: ${pk.get.map(pkName).join(', ')}`:'',`${cash>0?`현금 ${money(cash)} 얹음 · `:cash<0?`현금 ${money(-cash)} 받음 · `:''}${sc.nx?'다음 시즌 연봉':'연봉'} ${sc.d>=0?'+':''}${money(sc.d)}/년 · 예산 여유 ${money(ra.before)} → ${money(ra.after)}`,Math.abs(ra.dI)>=10?`예산 여유 변화 = 올해 지출 ${ra.dE>=0?'+':'-'}${money(Math.abs(ra.dE))}, 예상 수입 ${ra.dI>=0?'+':'-'}${money(Math.abs(ra.dI))} (전력이 바뀌면 관중·광고 수입 전망도 바뀝니다)`:'',tradeRosterTxt(give,get),cp1>cap&&cp1>cp0?`샐러리캡: 상위 40명 연봉 ${money(cp1)} / 상한 ${money(cap)} · ${capStateTxt(cp1)} (시즌 끝까지 넘으면 결산 때 냅니다)`:''],cw,ok:cw?'그래도 제안':undefined,warn:(cw?`이 트레이드로 ${cw} `:'')+'상대가 받아들이면 바로 성사되고 되돌릴 수 없습니다.',chk:()=>(G.trades||[]).length}; }
+  return {subj:`${tshort(tid)}와(과) 트레이드`,kind:'트레이드',lines:[`보내는 선수: ${give.map(pnm).join(', ')||'없음'}`,`받는 선수: ${get.map(pnm).join(', ')||'없음'}`,pk.give.length?`보내는 지명권: ${pk.give.map(pkName).join(', ')}`:'',pk.get.length?`받는 지명권: ${pk.get.map(pkName).join(', ')}`:'',`${cash>0?`현금 ${money(cash)} 얹음 · `:cash<0?`현금 ${money(-cash)} 받음 · `:''}${sc.nx?'다음 시즌 연봉':'연봉'} ${sc.d>=0?'+':''}${money(sc.d)}/년 · 예산 여유 ${money(ra.before)} → ${money(ra.after)}`,Math.abs(ra.dI)>=10?`예산 여유 변화 = 올해 지출 ${ra.dE>=0?'+':'-'}${money(Math.abs(ra.dE))}, 예상 수입 ${ra.dI>=0?'+':'-'}${money(Math.abs(ra.dI))} (전력이 바뀌면 관중·광고 수입 전망도 바뀝니다)`:'',tradeRosterTxt(give,get),(()=>{ const P=ysRoomPlan(tid,get,give); return P.need&&P.ok?`육성선수: ${ysRoomTxt(P)}`:''; })(),cp1>cap&&cp1>cp0?`샐러리캡: 상위 40명 연봉 ${money(cp1)} / 상한 ${money(cap)} · ${capStateTxt(cp1)} (시즌 끝까지 넘으면 결산 때 냅니다)`:''],cw,ok:cw?'그래도 제안':undefined,warn:(cw?`이 트레이드로 ${cw} `:'')+'상대가 받아들이면 바로 성사되고 되돌릴 수 없습니다.',chk:()=>(G.trades||[]).length}; }
 const GUARD={
   /* 카페 11-19: 지명 건너뛰기는 너무 쉽게 눌렸다. 이번 지명은 확인 창 1단계, 남은 지명 전부는 확인 버튼이 2초 뒤에 켜지는 확인 창. 저장·자동 진행 로직은 그대로(확인 뒤 원래 동작) */
   passPick(){ const d=G.draft, pk=d&&!d.done&&d.picks[d.cur]; if(!pk||pk.tid!==G.user)return null; if(draftColMust(G.user))return null; /* 막히는 건너뛰기는 확인 창 없이 바로 안내(A.passPick toast) */ const left=d.picks.slice(d.cur).filter(x=>x.tid===G.user).length;
@@ -50610,7 +50652,7 @@ const GUARD={
   signF(v){ return GUARD.signFc(v); },
   tsugGo(v){ const [src,i]=v.split(':'); const x=(src==='k'?UI._tsugK:src==='f'?UI._find:src==='r'?((UI._rec&&UI._rec.list)||[]):UI._tsug||[])[+i]; if(!x||!tsugValid(x))return null; return tradeDoc(x.tid,x.give,[x.id]); },
   mktGo(v){ const x=(UI._mkt||[])[+v]; const m=UI.findM; if(!x||m==null)return null; return tradeDoc(x.tid,[m],x.give); },
-  tpropose(){ const tr=UI.trade; if(!tr||(!tr.give.length&&!tr.get.length))return null; return tradeDoc(tr.tid,tr.give,tr.get,tr.cash,tr.pk); },
+  tpropose(v){ const tr=UI.trade; if(!tr||(!tr.give.length&&!tr.get.length))return null; const d=tradeDoc(tr.tid,tr.give,tr.get,tr.cash,tr.pk); if(d&&v==='ys'){ const P=ysRoomPlan(G.user,tr.give,tr.get); if(P.need&&P.ok){ d.subj+=' · 우리 육성선수 정리'; d.lines.push(`육성선수 정리: ${ysRoomTxt(P)} 상대가 받아들일 때만 정리하고, 거절하면 그대로입니다.`); } } return d; },
   offerYes(v){ const o=(G.offers||[]).find(x=>x.id===v); if(!o)return null; const d=tradeDoc(o.from,o.get,o.give,o.cash,o.pk); if(d){ d.subj=`${tshort(o.from)} 제안 수락`; d.ok=d.cw?'그래도 수락':undefined; d.warn=(d.cw?`이 트레이드로 ${d.cw} `:'')+'수락하면 바로 성사되고 되돌릴 수 없습니다.'; if(offerMedStale(o))d.lines.push('메디컬 확인 뒤 받는 선수 몸 상태가 바뀌었습니다. 스카우트·메디컬을 다시 확인하세요.'); } return d; },
   confirmContracts(){ const C=G.contract; if(!C)return null; { const f=fReCapInfo(); if(f&&(f.over>0||f.mix))return null; } const V=confirmPreview(); if(!V)return null; /* 실제 확정과 같은 계산(confirmPreview) */ if(V.arb.length&&G.day<dnum((C.y??G.year)+1,1,20))return null; /* 1월 20일 전 조정 중이면 실제 확정이 막히므로 결재 문서 대신 그 안내가 나오게(검수 11-09s) */
     return {subj:'연봉 계약 일괄 확정',kind:'연봉',lines:[`계약 확정 ${V.fix.length}명 · 연봉 합계 ${V.dFix>=0?'+':''}${money(V.dFix)}`,...V.fix.sort((a,b)=>Math.abs(b.to-b.from)-Math.abs(a.to-a.from)).slice(0,5).map(x=>`${x.p.name}: ${money(x.from)} → ${money(x.to)}`),
