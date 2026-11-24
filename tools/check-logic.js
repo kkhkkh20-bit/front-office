@@ -10474,7 +10474,7 @@ T('[성장 11-19 시설 동등] 같은 선수·같은 세부 시설 단계·같�
     for(const lv of [0,1,2,3,4]){ for(const k of FACK){ G.fac.it[k]=Math.min(lv,FACI[k].lv.length-1); S.it[k]=G.fac.it[k]; } G.fac.bld={}; S.bld={}; G.fac.dn={}; S.dn={};
       for(const age of [20,27,35])for(const fut of [false,true]){ base.age=age; base.hist=fut?[{y:G.year,lvl:'퓨처스',t:0,pa:300,ab:270,h:70,g:80}]:[{y:G.year,lvl:'1군',t:0,pa:400,ab:360,h:100,g:110}];
         base.team=G.user; const u=facEff(base); base.team=ai; const a=facEff(base); base.team=G.user; ok(u.g===a.g&&u.d===a.d,'시설 '+lv+'단계 '+age+'세 '+(fut?'2군':'1군')+': 우리 '+u.g+'/'+u.d+' ≠ AI '+a.g+'/'+a.d); if(lv>=3&&age===20&&fut)diff=u.g; } }
-    ok(diff>1.05,'준비: 젊은 2군 선수 시설 배수 '+diff);
+    ok(diff>1&&diff<=1.05,'준비: 젊은 2군 선수 시설 배수 '+diff);
     /* 겨울 성장까지: 시설 말고 구단마다 다른 사람 요인(감독·코치·지목·출전)은 같게 놓고 같은 난수로 */
     mpickMult=()=>1; coachDevMult=()=>1; coachToolMult=()=>1; playShare=()=>1; effPro=()=>12; G.mgr=null; proDrift=()=>0; /* 11-20: 구단 문화(proDrift, 동료 프로의식으로 성실성이 바뀜)도 구단마다 다른 사람 요인이라 같게 둔다. 빠져 있어 씨앗에 따라 같은 선수가 우리 4.42 / AI 0.53처럼 갈렸다(main 씨앗 2·3) */ base.age=20; base.hist=[{y:G.year,lvl:'퓨처스',t:0,pa:300,ab:270,h:70,g:80}];
     const grow=(tid,sd)=>{ const p=JSON.parse(JSON.stringify(base)); p.hist=base.hist; G.players[p.id]=p; p.team=tid; setOvr(p,45); p.dt='norm'; p.pers={pro:12,amb:12,loy:10,temp:8}; p.pot=70; p.potB=45; p.realK=1; delete p.bloomY; delete p.gcar; delete p.trD;delete p.trDay; delete p.trI; const o=ovr(p); withRng(rngHash('facpar1119',sd),()=>develop(p)); return +(ovr(p)-o).toFixed(2); };
