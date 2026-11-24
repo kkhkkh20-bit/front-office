@@ -10,6 +10,7 @@ import { ladderKvPool, ladderKvTier } from '../uladder.js';
 import { ensureRec, recParse, recStmts, PS_BONUS } from './records.js';
 import { ensureAuto, regGet, regCheck, regStmt, leagueStmts } from './ladauto.js';
 import { deckGuard, guardStatus } from './guard.js';
+import { publicDeck, ensureSnapshots, snapshotStmts } from './deck-public.js';
 
 export const DECK_MAX = 40 * 1024, OPP_MAX = 9, BOARD_N = 50, FEED_N = 30, STALE = 45 * 86400e3;
 /* 순위 규칙 하나(srv2 #36): 포인트 많은 순 → 우승(리그 1위) 많은 순 → 그 점수에 먼저 도달한 순(updated 이른 순) → 플레이어 id.
@@ -122,7 +123,10 @@ export async function opponents(url, db, me, now, env) {
 
 /* 리그 결과 요약. 본문 {key(리그 id, 같은 key는 한 번만), rank, teams, w, l, d, opps:[{pid, w, l, d}], ps?('c'|'r'|'s'), rec?(기록실: records.js recParse)} */
 export async function postResult(req, db, me, now) {
-  const { body: b, error } = await readJson(req, 16 * 1024); if (error) return err(error === 'too_large' ? 413 : 400, error);
+  const { body: b, error } = await readJson(req, 64 * 1024); if (error) return err(error === 'too_large' ? 413 : 400, error);
+  if(byteLen(JSON.stringify({...b,deck:undefined}))>16*1024)return err(413,'too_large');
+  let snap=null;if(b.deck!=null){if(!cupValidate(b.deck,{}).ok)return err(400,'bad_deck');snap=publicDeck(b.deck);if(!snap||byteLen(JSON.stringify(snap))>DECK_MAX||!cupValidate(snap,{}).ok)return err(400,'bad_deck');const an=deckGuard(snap,b,'snapshot',me.id);if(an)return err(guardStatus(an),an.code,{errors:an.errors});}
+  const snapOn=!!snap&&await ensureSnapshots(db);
   const key = String(b.key || ''), teams = int(b.teams ?? UL_TEAMS, 2, 20), rank = teams && int(b.rank, 1, teams);
   const w = int(b.w ?? 0, 0, 999), l = int(b.l ?? 0, 0, 999), d = int(b.d ?? 0, 0, 999);
   if (!/^[\w.:-]{4,64}$/.test(key) || !teams || !rank || w == null || l == null || d == null) return err(400, 'bad_result');
@@ -157,6 +161,7 @@ export async function postResult(req, db, me, now) {
     for (const o of opps) st.push(db.prepare('INSERT INTO h2h (player_id, opp_id, n, w, l, d, at) SELECT ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM players WHERE id = ?) ON CONFLICT (player_id, opp_id) DO UPDATE SET n = n + excluded.n, w = w + excluded.w, l = l + excluded.l, d = d + excluded.d, at = excluded.at')
       .bind(me.id, o.pid, o.w + o.l + o.d, o.w, o.l, o.d, now, o.pid));
     if (recOn) st.push(...recStmts(db, { pid: me.id, season: s.id, tier: en.tier, key, rank, w, l, d, ps, rec, now }));
+    if(snapOn)st.push(...snapshotStmts(db,me.id,key,snap,b.deckEdits,now));
     if (lgOn) st.push(...leagueStmts(db, { pid: me.id, season: s.id, tier: en.tier, key, rank, teams, w, l, d, ps, st: b.st, champ: b.champ, runner: b.runner, now }));
     const ev = crown ? 'crown' : up ? 'promo' : down ? 'demote' : '';
     if (ev) st.push(db.prepare('INSERT INTO events (season, kind, player_id, nickname, tier_from, tier_to, info, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(s.id, ev, me.id, me.nickname, en.tier, mv.tier, JSON.stringify({ rank, teams }), now));
@@ -231,13 +236,7 @@ export async function near(db, me, now) {
    상위 BOARD_N명만(구단주 11-19): 지금 자기 단계 순위표에 있는 플레이어의 덱만 준다(boardTop: 순위표와 같은 질의). 아니면 404 not_top.
    200만 캐시하므로 순위표에서 밀려난 뒤에도 길게는 DECK_SEC초 동안 그 덱이 보일 수 있다(받아들인 지연). 본문은 아는 칸만 골라 낸다(세계 id·기기·등록 정보는 원래 덱에 없지만 한 번 더 거른다) */
 export const DECK_SEC = 120;
-const DECK_KEYS = Object.freeze(['v', 'kind', 'name', 'club', 'year', 'seasons', 'mgr', 'P', 'ln', 'bn', 'rot', 'pen', 'bp', 'ovr']);
-export function deckPublic(e) {
-  if (!e || typeof e !== 'object' || !Array.isArray(e.P)) return null; const x = {};
-  for (const k of DECK_KEYS) if (e[k] !== undefined) x[k] = e[k];
-  x.P = e.P.filter(p => p && typeof p === 'object').map(p => { const q = Object.assign({}, p); delete q.f; return q; });
-  return x;
-}
+export const deckPublic = publicDeck;
 export async function deckView(url, db, now, pid) {
   if (!PID.test(pid)) return err(400, 'bad_json');
   const s = await currentSeason(db, now), g = await cacheGen(db, now);
