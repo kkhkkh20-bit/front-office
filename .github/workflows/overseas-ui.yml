@@ -30,6 +30,7 @@ on:
       - 'tools/check-foreign-market-1124-ui.cjs'
       - 'tools/check-overseas-ecosystem-1124.cjs'
       - 'tools/check-import-balance-1124.cjs'
+      - 'tools/check-foreign-audit-810.cjs'
       - 'tools/check-foreign-market-baseline-1124.cjs'
       - 'tools/check-ovs-hub-1121.cjs'
       - 'src/modules.json'
@@ -62,6 +63,15 @@ jobs:
           bash build.sh
           bash build.sh --engine-out dist/engine.js
           node tools/check-static.js
+      - name: Saved careers, prices and shared contract rules
+        run: |
+          node tools/check-import-balance-1124.cjs
+          node tools/check-overseas-ecosystem-1124.cjs
+          node tools/check-foreign-audit-810.cjs
+          ONLY='외국인시장 11-24' node tools/check-logic.js
+          ONLY='외국인 보호계약 11-24' node tools/check-logic.js
+          ONLY='외국인 연령 11-24' node tools/check-logic.js
+          ONLY='외국인 보호이력 11-24' node tools/check-logic.js
       - name: Overseas ability and navigation regression
         env:
           SHOT: artifacts/overseas/abilities
@@ -78,8 +88,6 @@ jobs:
         env:
           FOREIGN_MARKET_OUT: artifacts/overseas/recruitment
         run: |
-          node tools/check-import-balance-1124.cjs
-          node tools/check-overseas-ecosystem-1124.cjs
           node tools/check-foreign-market-baseline-1124.cjs
           node tools/check-foreign-market-1124-ui.cjs
       - name: Browser screenshots
