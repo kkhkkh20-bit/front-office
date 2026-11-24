@@ -241,7 +241,10 @@ function faPosPrem(t,p){ const F=G.fa; if(!F||!F.pool||t.id===ME())return 1; con
 function faTgtPick(){ const F=G.fa; if(!F||!F.pool||F.tgt)return; F.tgt={}; const pool=F.pool.map(i=>G.players[i]).filter(p=>p&&p.team==null&&p.age<=33).sort((a,b)=>ovr(b)-ovr(a)).slice(0,10);
   for(const t of G.teams){ if(t.id===ME()||t.indie||t.cash<0)continue; const allIn=t.allIn===sponSeason();
     const ch=(allIn?.9:0)+(t.owner==='win'?.35:t.owner==='profit'?.05:.18)+(t.mode==='contend'?.15:0)+despOf(t)*.3; if(R()>=ch)continue; /* 자리가 위태로운 단장도 대어를 찍는다(86b_dynasty) */
-    const rk=faRanks(t.id); const p=pool.find(q=>((rk[pSlot(q)]||{}).rank||0)>=6&&!Object.values(F.tgt).includes(q.id)); if(p)F.tgt[t.id]=p.id; } }
+    const rk=faRanks(t.id), free=q=>((rk[pSlot(q)]||{}).rank||0)>=6&&!Object.values(F.tgt).includes(q.id); const p=WORLD_BUILD>0?pool.find(free):faTgtBest(t,pool.filter(free)); if(p)F.tgt[t.id]=p.id; } }
+/* Owner 11-24 (AI must sign FAs like a strong GM): the owner's target is the top-10 FA that adds the most wins at that club (market engine mktWins: gain over its current starter), a little more for players who will not decline during the deal,
+   and only one the club can fit under its payroll limit (same check as faInterest). Old rule (first top-10 FA at a weak slot) stays for buildWorld. No randomness */
+function faTgtBest(t,L){ const cap=capOf(sponSeason())*1.08*aiCapMul(t), pay=capPay(t.id); let best=null, bv=0; for(const q of L){ if(!q.ask||pay+q.ask.annual*.9>cap||faOutBlocked(t.id,q))continue; const v=mktWins(t,q)*(q.age<=29?1.1:q.age>=32?.85:1); if(v>bv){ bv=v; best=q; } } return best; }
 /* 시장 개장 스카우트 보고: 자리별 수요·공급과 구단주가 찍은 선수 소문(스카우트 귀가 닿는 만큼만, 숫자 없이) */
 function faMoodTxt(top){ try{ const L=[]; for(const p of top.slice(0,5)){ const x=faSD(p), pos=posLabel(p); if(x.d>=3&&x.s===0)L.push(`${p.name}: ${pos} 매물이 귀하고 찾는 구단이 많아 몸값이 뛸 것 같습니다.`); else if(x.s>=2||x.d===0)L.push(`${p.name}: 비슷한 ${pos} 매물이 많아 시간이 갈수록 값이 내려갈 수 있습니다.`); }
   const T=G.fa.tgt||{}; for(const [tid,pid] of Object.entries(T)){ if(R()<.55&&G.players[pid])L.push(`${tshort(+tid)} 구단주가 ${G.players[pid].name} 영입을 직접 챙긴다는 얘기가 돕니다. 붙으면 값이 크게 오를 수 있습니다.`); }
