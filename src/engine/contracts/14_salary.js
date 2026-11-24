@@ -120,8 +120,11 @@ function extParts(p,years){ const ytf=Math.max(0,faSvc(p)-(p.svc||0)); const age
    성장 여지가 없는 기존 주전·베테랑은 0(구단주 11-21 보장 할인 그대로), 잠재력이 낮은 유망주는 작다. 난수 없음, 사용자·AI 같은 함수(extDemand).
    새 게임 세계를 만드는 동안(WORLD_BUILD)은 0: 시작 세계의 AI 다년계약을 main과 같게 */
 const EXT_POT_R=.7; /* 잠재력 실현 기대(못 크는 위험을 선수도 안다) */
+/* 선수 스스로 보는 잠재력(구단주 11-25: 요구액이 진짜 잠재력을 그대로 드러내지 않게). 선수마다 고정된 오차(선수 번호 해시, 최대 ±5, 난수·저장 없음).
+   성장 여지가 작을수록 오차도 작다(여지 5 이상이면 전부): 잠재력=능력인 자리 잡은 선수는 0 그대로. 사용자·AI 같은 값 */
+function extPotSelf(p){ const gap=Math.max(0,(p.pot||0)-ovr(p)); if(gap<=0)return p.pot||0; return ovr(p)+Math.max(0,gap+clamp(hn('extSelf',p.id)*2.5,-5,5)*Math.min(1,gap/5)); }
 function extFut(p,years,ytf,yadj){ const Z={v:0,post:0,txt:''}; if(!p||p.foreign||(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD>0))return Z;
-  const o0=ovr(p)+pvShift(p), g=Math.max(0,(p.pot||0)-ovr(p))*EXT_POT_R; if(g<.5)return Z; const svc=p.svc||0, mk=faMktNow();
+  const o0=ovr(p)+pvShift(p), g=Math.max(0,extPotSelf(p)-ovr(p))*EXT_POT_R; if(g<.5)return Z; const svc=p.svc||0, mk=faMktNow();
   const val=(o,i)=>{ const a=p.age+i; if(i<=ytf){ const s=svc+i-1; return Math.min(PRE_CAP[clamp(s,0,PRE_CAP.length-1)],marketSal(o)*NONFA_F[s<3?0:s<6?1:2]); } return marketSal(o)*1.05*(a<30?1.15:a<=32?1:a<=34?.8:.6)*mk; };
   let tot=0, post=0; for(let i=1;i<=years;i++){ const grow=g*Math.min(1,i/Math.max(1.5,26-p.age+1.5)); const ex=Math.max(0,val(o0+grow,i)-val(o0,i)); tot+=ex; if(i>ytf)post+=ex; }
   const r5=x=>Math.round(x/5)*5, sk=1-(1-yadj)/2, v=r5(tot/years*sk); if(v<5)return Z; /* round5는 최저 연봉 바닥이 있어 쓰지 않는다 */ const n=Math.max(0,years-ytf);
