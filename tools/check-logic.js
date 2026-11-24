@@ -11571,6 +11571,22 @@ T('[구단주 11-24 AI 모기업 지원] 다른 구단 현금이 마이너스가
   t.bail={y:G.year,amt:999999}; t.cash=-500; aiOwnerBail(t,false); ok(t.cash===0,'보충 상한에 걸려도 적자는 메워야 함: '+t.cash); t.cash=0; ok(aiOwnerBail(t,true)===0,'상한을 넘어 보충'); t.bail={y:G.year,amt:0,debt:0}; t.cash=-20000; aiOwnerBail(t,false); ok(t.cash<0&&t.cash>=-20000+Math.round(6000*ecoIdx(sponSeason()))-1,'큰 빚은 연 상한까지만 메우고 나머지는 결산 부채 정리로: '+t.cash);
   const ind=G.teams.find(x=>x.id!==G.user&&x.indie); if(ind){ const c=ind.cash; ok(aiOwnerBail(ind,true)===0&&ind.cash===c,'독립구단이 모기업 지원을 받음'); }
   ok(__rngCalls()===r0,'모기업 지원이 본 난수를 씀'); ok(aiOwnerBail(team(G.user),true)===0,'우리 구단이 자동 지원을 받음'); });
+T('[구단주 11-24 실제 리그 명칭] 표시 이름만 가상 명칭(lgName·lgTxt): 키·저장 글은 main과 같고, 한 해 동안 쌓인 소식·메일·선수 이야기는 화면 변환(lgTxt) 뒤 KBO·MLB·NPB·CPBL·메이저리그 없음, 난수 없음',()=>{ fresh();
+  /* display mapping: keys stay, names are fictional; tight labels use the short form */
+  ok(lgName('MLB')==='미국 프로야구'&&lgName('MLB',1)==='미국'&&lgName('NPB')==='일본 프로야구'&&lgName('NPB 1군')==='일본 1군'&&lgName('NPB 2군')==='일본 2군'&&lgName('CPBL')==='대만 프로야구'&&lgName('ABL')==='호주 리그'&&lgName('LMB')==='멕시코 리그'&&lgName('트리플A')==='트리플A','lgName 표시 이름');
+  ok(ovsLvlL('NPB')==='NPB 1군'&&OVL_LBL.MLB==='MLB'&&OVL_PS.NPB==='재팬시리즈'&&NT_EV.wbc.n==='WBC'&&ovlKey('NPB 1군')==='NPB','엔진 저장 글·라벨은 그대로(세계 바이트 동일)'); ok(lgTxt(ovsLvlL('NPB'))==='일본 1군'&&lgTxt(OVL_PS.NPB)==='일본 챔피언십'&&lgTxt(NT_EV.wbc.n)==='국가대항 야구대회'&&lgTxt('창원 다이노스')==='창원 스톰즈','화면 변환');
+  const r0=__rngCalls();
+  for(const s of ['KBO 출신 해외파','MLB 콜업','NPB 2군에서','CPBL을 거쳐','ABL이 끝나면','메이저리그 도전','메이저리거','KBO 규정상','KBO 퇴단','(MLB)','MLB·NPB 구단','멕시칸리그','WBC에만','재팬시리즈에서','타이완시리즈는','센트럴리그','퍼시픽리그','AL 동부','NL 서부','세리에 델 레이','월드시리즈']){ const t=lgTxt(s); ok(!LG_TM.test(t)&&lgTxt(t)===t,'lgTxt '+s+' → '+t); }
+  ok(lgTxt('CPBL을')==='대만 프로야구를'&&lgTxt('TABLE MLBL')==='TABLE MLBL','lgTxt 조사·단어 경계'); ok(lgTxt('한국시리즈 1차전')==='한국시리즈 1차전'&&lgTxt('재팬시리즈는')==='일본 챔피언십은'&&lgTxt('AL 동부')==='동부 리그 동지구'&&psRoundOf('한국시리즈 3차전')==='ks','대회·지구 이름(저장된 경기 종류 키는 그대로)');
+  ok(lgTxt('알림: '+LG_DISCLAIMER)==='알림: '+LG_DISCLAIMER,'타이틀 면책 문구는 그대로');
+  ok(__rngCalls()===r0,'표시 이름이 본 난수를 씀');
+  /* a year of play: posting, overseas feed, foreign market, draft, tryout. Stored text keeps engine wording; what the screen shows (lgTxt) must be clean */
+  const Y0=G.year; simTo(()=>G.year>Y0&&period()==='season'&&G.day>=G.cal.open+20);
+  const L=[]; const add=(w,s)=>{ if(typeof s==='string'&&LG_TM.test(lgTxt(s).split(LG_DISCLAIMER).join('')))L.push(w+': '+s.slice(0,90)); };
+  for(const w of G.wire||[])add('wire',w.t); for(const n of G.news||[]){ add('news',n.t); add('news',n.b); } for(const m of G.mail||[]){ add('mail',m.subj); add('mail',m.body); }
+  for(const x of G.ovsFeed||[])add('ovsFeed',x.t); for(const p of Object.values(G.players))for(const s of p.story||[])add('story',s.t);
+  ok(!L.length,'화면 변환 뒤에도 실제 리그 명칭이 남음 '+L.length+'건: '+L.slice(0,6).join(' | '));
+  ok(!(G.abroad||[]).some(a=>/프로야구|일본 [12]군/.test(String(a.lg||'')+(a.lines||[]).map(l=>l.lvl).join(' '))),'해외파 리그 키(lg·lvl)가 표시 이름으로 바뀜'); });
 T('[카페 11-25 비FA 다년 유망주] 잠재력 큰 유망주는 10년을 최저 연봉에 받지 않고 FA 자격 이후 해를 시장가로 요구한다 · 잠재력 낮은 유망주와 자리 잡은 스타(구단주 11-21 보장 할인)는 그대로 · AI 같은 판정 · 난수 없음',()=>{ fresh();
   const set=(q,age,pot,svc,sal)=>{ q.age=age; q.pot=pot; q.svc=svc; q.sal=sal; q.agId=null; q.inj=.05; q.hist=[]; q.mor=60; initPers(q); q.pers.loy=10; q.pers.amb=12; delete q.extNg; delete q.extCounter; delete q.extLast; };
   const p=domestic(G.user).filter(x=>canExtend(x)&&!x.faC&&!x.ext&&!x.isP).sort((a,b)=>Math.abs(ovr(a)-40)-Math.abs(ovr(b)-40))[0]; ok(p,'준비 실패');

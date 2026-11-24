@@ -27,7 +27,7 @@ function calEvents(d){ const o=dobj(d); const out=[]; const c=G.cal;
       out.push({k:'lg',span:d!==x.from,t:d===x.from?`${x.n} 소집${N?` · 우리 선수 ${n}명 이탈`:' 예정'}`:`${x.n} 대표 소집 중${N&&n?` · 우리 ${n}명 이탈`:''}`}); } }catch(e){}
   try{ out.push(...rainCalEv(d)); }catch(e){} /* 우천 취소·순연·더블헤더(93_rain) */
   if(typeof psRainAt==='function')for(const r of psRainAt(d))out.push({k:'lg',t:`${ROUNDK[r.round]||'포스트시즌'} ${r.n}차전 우천 취소 → ${rainWhere(r.rd)}`});
-  { const y=o.m<=1?o.y-1:o.y; if(d===tryAnnD(y))out.push({k:'lg',t:'공개 트라이아웃 명단 공개'}); if(d===tryDayD(y))out.push({k:'lg',t:'KBO 공개 트라이아웃'}); if(d===tryCloseD(y))out.push({k:'dl',t:'트라이아웃·육성 계약 마감'}); } /* 94_tryout */
+  { const y=o.m<=1?o.y-1:o.y; if(d===tryAnnD(y))out.push({k:'lg',t:'공개 트라이아웃 명단 공개'}); if(d===tryDayD(y))out.push({k:'lg',t:'KPBA 공개 트라이아웃'}); if(d===tryCloseD(y))out.push({k:'dl',t:'트라이아웃·육성 계약 마감'}); } /* 94_tryout */
   /* 우리 일: 결정 기한, 트레이드 제안 기한, 우선 제안·라스트 룩 기한 */
   for(const e of (G.evs||[]))if(!e.done&&e.exp===d)out.push({k:'me',t:`결정 기한: ${e.title}`});
   for(const of of (G.offers||[]))if(of.exp===d)out.push({k:'me',t:`트레이드 제안 기한: ${tshort(of.from)}`});
@@ -185,7 +185,7 @@ function gmPlanBox(d,g){ const pl=gmPlanAt(d); const T=gmTourn(d); const B=[]; c
     if(cur)B.push(`<div class="gpl-r"><span class="small">${esc(cur)} 학교</span>${S.filter(s=>s.reg===cur).sort((a,b)=>(W.has(b.n)?1:0)-(W.has(a.n)?1:0)||(a.n<b.n?-1:1)).map(s=>`<button class="btn small gpl-sch${W.has(s.n)?' watch':''}${pl&&pl.k==='school'&&pl.x===s.n?' primary':''}" data-a="gmPlan" data-v="${d}:school:${esc(s.n)}"${F.sch[s.n]?' title="올해 다녀온 학교입니다. 다시 가면 새로 알게 되는 것이 적습니다."':W.has(s.n)?' title="관심 선수가 있는 학교입니다."':''}>${W.has(s.n)?'★ ':''}${esc(s.n)}${F.sch[s.n]?' · 다녀옴':''}</button>`).join('')}<button class="btn small" data-a="gmPlanBulk" data-v="${d}:${cur}:school">이 날까지 주 한 곳씩</button></div>`); } }
   if(fg)B.push(`<div class="gpl-r"><span class="small">2군 경기 관전</span><button class="btn small${pl&&pl.k==='fut'?' primary':''}" data-a="gmPlan" data-v="${d}:fut:">${fg.home?'vs':'@'} ${esc(flName(fg.op))}</button><button class="btn small" data-a="gmPlanBulk" data-v="${d}:home:fut">이 날까지 홈 경기</button><button class="btn small" data-a="gmPlanBulk" data-v="${d}:all:fut">이 날까지 전 경기</button></div>`);
   else if(dobj(d).m>=4&&dobj(d).m<=9)B.push(`<div class="gpl-r"><span class="small">2군 훈련장 방문</span><button class="btn small${pl&&pl.k==='farm'?' primary':''}" data-a="gmPlan" data-v="${d}:farm:">훈련장 방문</button></div>`);
-  if(tryIsDay(d))B.push(`<div class="gpl-r"><span class="small">KBO 공개 트라이아웃</span><button class="btn small${pl&&pl.k==='tryout'?' primary':''}" data-a="gmPlan" data-v="${d}:tryout:">직접 참관</button></div>`); /* 94_tryout: 직접 보면 평가 오차가 준다 */
+  if(tryIsDay(d))B.push(`<div class="gpl-r"><span class="small">KPBA 공개 트라이아웃</span><button class="btn small${pl&&pl.k==='tryout'?' primary':''}" data-a="gmPlan" data-v="${d}:tryout:">직접 참관</button></div>`); /* 94_tryout: 직접 보면 평가 오차가 준다 */
   if(!B.length)return '';
   return `<div class="gpl"><div class="row between"><span class="eyebrow">단장 일정</span>${pl?`<span class="row"><span class="pill acc">${esc(lab)}</span><button class="btn small" data-a="gmPlan" data-v="${d}:">취소</button></span>`:'<span class="small muted">경기는 결과 보고로 받습니다. 볼 경기나 출장, 방문을 잡아 두세요.</span>'}</div>${B.join('')}<p class="small muted">2군 선수단 기분은 한 달에 두 번까지만 오릅니다. 학교 방문은 한 주에 한 번입니다.</p></div>`; }
 /* 단장 일정 한눈에 보기: 종류별 색·짧은 이름, 여러 날 묶음은 띠(gmPlanSpans), 이달 목록 */
