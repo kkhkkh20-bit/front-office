@@ -4,7 +4,7 @@
    데이터팀: 최근 3년 실제 기록을 같은 리그 후보와 비교한 백분위(삼진·볼넷·장타·생산력 / 탈삼진·볼넷·피홈런·실점 억제).
              표본이 작으면 믿지 말라고 표시하고, 타구 운(BABIP·ERA−FIP)도 짚는다. 수비와 발은 기록으로 잘 안 보인다.
    둘 다 '이 선수가 좋다'는 종합 점수는 내지 않는다 */
-function bodyOf(p){ if(!p.ht){ p.ht=Math.round(clamp((p.isP?184:179)+hn('ht',p.id)*5+(p.isP?(p.r.stf-50)*.08:(p.r.pow-50)*.06),166,198)); p.wt=Math.round(clamp(p.ht-100+hn('wt',p.id)*6+(p.isP?0:(p.r.pow-50)*.2)-(p.isP?1:3),62,118)); } return {ht:p.ht,wt:p.wt}; }
+/* bodyOf(p): 22e_body.js (height/weight that agree with the tools) */
 const FD_TOOLS={B:[['pow','파워',1],['con','컨택',0],['eye','선구',0],['spd','주력',1],['def','수비',1]],P:[['stf','구위',1],['ctl','제구',0],['sta','체력',1]]};
 function fdScoutSd(){ const sk=(G.scouts||[]).reduce((a,s)=>Math.max(a,s.skill||0),0); return [11,10,9,8,7,6][clamp(sk,0,5)]; }
 /* 스카우트 평가: 눈으로 본 툴(실전 감각은 못 봄) + 스카우트 버릇(툴마다 일정하게 후하거나 짠 정도) + 오차 → 등급(S·A·B·C·D·E·F) */
