@@ -40014,13 +40014,15 @@ function ladderOrder(L){ const sc=p=>offV(p); const s=[...L].sort((a,b)=>sc(b[0]
 const LADDER_B_OFF=50000; /* 두 구단이 같은 풀 선수를 골라도 겹치지 않게 B 구단 선수 id에 더한다 */
 let LADDER_WORLD=null;
 function ladderWorldJson(pool){ const key=pool.season+':'+LADDER_POOL_V; if(LADDER_WORLD&&LADDER_WORLD.key===key)return LADDER_WORLD.json;
-  let json;
+  const json=ladderWorldBuild(); LADDER_WORLD={key,json}; return json; }
+/* World construction can be scoped separately from match RNG; friendly games keep their own cache. */
+function ladderWorldBuild(){ let json;
   ladderSwap(null,()=>{ buildWorld({lite:true});
     G.user=G.teams.length-1; G.year=2026; G.cal=G.cal||buildCalendar(2026); G.day=G.cal.open+10; G.entryY=null; G.coach=null; G.stops=[]; G.mail=[]; G.log=[];
     for(const p of Object.values(G.players))if(p.team!=null)delete G.players[p.id]; for(const t of G.teams)G.mgr[t.id]=null; /* 원래 선수는 모두 뺀다: 리그 팩은 구단 자리 10개를 쓴다 */
     try{ const t0=team(0); stadOf(0); t0.stad.dim=JSON.parse(JSON.stringify(stadDim(0))); for(const t of G.teams){ if(t.id===0)continue; t.stad=JSON.parse(JSON.stringify(t0.stad)); for(const k of ['pop','fac','trust','rel','market'])t[k]=t0[k]; } }catch(e){} /* 모든 자리 구장 규격·인기를 같게: 홈 구장 운이 없게 */
     json=JSON.stringify(G); });
-  LADDER_WORLD={key,json}; return json; }
+  return json; }
 /* 구단 하나를 세계의 tid 자리에 넣고, 경기용 명단 묶음을 돌려준다 */
 function ladderInstall(tid,snap,pool){ const off=tid*LADDER_B_OFF; /* 자리마다 id를 띄워 같은 풀 선수를 여러 구단이 골라도 겹치지 않게 */ const P=new Map(pool.players.map(p=>[p.id,p]));
   const get=id=>G.players[id+off];
@@ -40175,10 +40177,10 @@ function cupInstall(tid,e,k){ const off=k*1e6, get=id=>G.players[id+off];
 /* 시리즈(단판이면 best=1). o: {cup, round, match, best, all, tie, wc, home, ri}. 반환 {ok, key, a, b, wa, wb, t, win:'A'|'B'|'T', games:[…]}
    all: best경기를 모두 치른다(리그 연전). tie: 무승부 허용(리그 정규 규칙 11회, 와일드카드 15회). wc: 와일드카드(A가 1승을 안고 시작, 공용 cupSeriesState).
    home: 차전별 A 홈 여부(없으면 1차전 A 홈부터 번갈아). ri: [A, B] 앞서 치른 경기 수(선발 순번을 이어 간다) */
-function cupMatch(EA,EB,o){ o=o||{}; const Core=FrontOfficeCore; const best=Math.max(1,Math.min(9,o.best|0||1)), spec={best,wc:!!o.wc};
+function cupMatch(EA,EB,o,worldJson){ o=o||{}; const Core=FrontOfficeCore; const best=Math.max(1,Math.min(9,o.best|0||1)), spec={best,wc:!!o.wc};
   for(const [k,e] of [['A',EA],['B',EB]]){ const v=Core.cupValidate(e,{}); if(!v.ok)return {ok:false,side:k,errors:v.errors}; }
   const hA=Core.cupEntryHash(EA), hB=Core.cupEntryHash(EB), key=[o.cup||'cup',o.round||'',o.match||'',hA,hB].join(':');
-  const json=ladderWorldJson({season:'cup'}); const LG0=LRULE, PK0=PARK, SD0=SIMDAY, HA0=HOME_ADV;
+  const json=worldJson==null?ladderWorldJson({season:'cup'}):worldJson; const LG0=LRULE, PK0=PARK, SD0=SIMDAY, HA0=HOME_ADV;
   try{ HOME_ADV=0; return ladderSwap(JSON.parse(json),()=>{
     const kA=cupIdBase(EA), kB=cupIdBase(EB,kA), CA=cupInstall(0,EA,kA), CB=cupInstall(1,EB,kB); let day=G.day; const games=[];
     if(Array.isArray(o.ri)){ CA.ri=(o.ri[0]|0)%Math.max(1,CA.rot.length); CB.ri=(o.ri[1]|0)%Math.max(1,CB.rot.length); }
@@ -40415,10 +40417,19 @@ function ulAccum(U,L,st,se){ const C=FrontOfficeCore; U.ps=U.ps||{}; U.opp=U.opp
   const ks=Object.keys(U.opp); if(ks.length>C.UL_OPP_MAX)ks.sort((a,b)=>(U.opp[a].at||0)-(U.opp[b].at||0)).slice(0,ks.length-C.UL_OPP_MAX).forEach(k=>delete U.opp[k]); }
 /* 붙어 보기(래더 v3, 사용자 11-17 "명예의 전당 … 우승 덱"): 내 덱과 고른 덱(대회 우승 덱·도전 덱)의 3경기 친선전. 단계·기록·시즌에 남지 않는다(화면에만).
    경기는 리그와 같은 cupMatch(가벼운 세계를 잠깐 바꿔 끼움)라 커리어 G·본게임 난수를 건드리지 않는다 */
-function ulExhibit(me,op){ const C=FrontOfficeCore; if(!me||!op||!Array.isArray(me.P)||!Array.isArray(op.P))return {ok:false,msg:'덱이 없습니다.'};
+const UL_EX_V=1; let UL_EX_WORLD=null;
+/* Friendly setup has a fixed private stream, independent of the match seed and official ladder cache.
+   Derived world caches are invalidated by ladderSwap; active career roster/view memos stay suspended. */
+function ulExContext(seed,fn){ const state={LRULE,PARK,SIMDAY,HOME_ADV,CLUTCH,LBIP,ros:_rosM,view:_rdM}; _rosM=null; _rdM=null;
+  try{ if(!UL_EX_WORLD)UL_EX_WORLD=withRng(rngHash('ul-ex-world',UL_EX_V,LADDER_POOL_V),ladderWorldBuild);
+    return withRng(seed,()=>fn(UL_EX_WORLD)); }
+  finally{ LRULE=state.LRULE; PARK=state.PARK; SIMDAY=state.SIMDAY; HOME_ADV=state.HOME_ADV; CLUTCH=state.CLUTCH; LBIP=state.LBIP; _rosM=state.ros; _rdM=state.view; } }
+function ulExhibit(me,op,o){ const C=FrontOfficeCore; o=o||{}; if(!me||!op||!Array.isArray(me.P)||!Array.isArray(op.P))return {ok:false,msg:'덱이 없습니다.'};
   const a=C.ulSlim(me), b=C.ulSlim(op); a.h=C.cupEntryHash(a); b.h=C.cupEntryHash(b); if(a.h===b.h)return {ok:false,msg:'같은 덱끼리는 붙을 수 없습니다.'};
-  const r=cupMatch(a,b,{cup:'ex',round:'EX',match:String(Date.now()%1e7),best:3,all:1,tie:1}); if(!r.ok)return {ok:false,msg:(r.errors&&r.errors[0]&&r.errors[0].msg)||'경기를 돌리지 못했습니다.'};
-  return {ok:true,a:a.name,b:b.name,oa:a.ovr||cupOvr(a),ob:b.ovr||cupOvr(b),wa:r.wa,wb:r.wb,t:r.t,keys:r.games.map((g,i)=>({r:i+1,i,opp:b.name,sa:g.sa,sb:g.sb,inn:g.inn||9,walk:g.walk?1:0,tag:`${i+1}차전 ${ulGameTag(g.sa,g.sb,g)}`,mvp:g.mvp?`${g.mvp.name} ${g.mvp.txt}`:'',log:g.log,bat:g.bat,pit:g.pit,line:g.line}))}; }
+  if(o.seed!=null&&(!Number.isInteger(o.seed)||o.seed<0||o.seed>0xffffffff))return {ok:false,msg:'친선 경기 씨앗이 올바르지 않습니다.'};
+  const seed=o.seed==null?ulSeed32():o.seed, match=UL_EX_V+':'+seed;
+  const r=ulExContext(rngHash('ul-ex-match',UL_EX_V,seed,a.h,b.h),json=>cupMatch(a,b,{cup:'ex',round:'EX',match,best:3,all:1,tie:1},json)); if(!r.ok)return {ok:false,msg:(r.errors&&r.errors[0]&&r.errors[0].msg)||'경기를 돌리지 못했습니다.'};
+  return {ok:true,seed,a:a.name,b:b.name,oa:a.ovr||cupOvr(a),ob:b.ovr||cupOvr(b),wa:r.wa,wb:r.wb,t:r.t,keys:r.games.map((g,i)=>({r:i+1,i,opp:b.name,sa:g.sa,sb:g.sb,inn:g.inn||9,walk:g.walk?1:0,tag:`${i+1}차전 ${ulGameTag(g.sa,g.sb,g)}`,mvp:g.mvp?`${g.mvp.name} ${g.mvp.txt}`:'',log:g.log,bat:g.bat,pit:g.pit,line:g.line}))}; }
 /* ===== 래더 3연전 리그(사용자 11-18 "맞대결 3연전", docs/design/ladder-series-2026-11-18.md) =====
    정규: 9라운드, 라운드마다 10팀이 모두 다른 상대와 3연전(팀당 27경기). 화면은 라운드 하나씩('다음 3연전') 또는 '끝까지'로 보여 준다.
    경기는 리그 씨앗(L.seed, 리그를 만들 때 crypto로 한 번)과 연전 id로 정한 따로 난수(withRng)로 돈다: 같은 씨앗·같은 덱이면 같은 결과이고,

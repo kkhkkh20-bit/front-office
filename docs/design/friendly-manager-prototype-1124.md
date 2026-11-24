@@ -1,6 +1,6 @@
 # Friendly manager mode: read-only architecture and prototype boundary
 
-Base: released main `20b6298116fd11b76437d694f02c659a31aba019`. Local branch: `local/friendly-manager-prototype-1124`. This first change is a design/audit only: no engine, UI, ranked result, submission or backend behavior changes.
+Base: released main `20b6298116fd11b76437d694f02c659a31aba019`. Local branch: `local/friendly-manager-prototype-1124`. The initial architecture commit was read-only. The subsequent local phase-0 patch fixes friendly RNG/context isolation only; it adds no manager controls, UI, ranked result, submission or backend behavior.
 
 ## Product boundary
 
@@ -63,3 +63,18 @@ Feed the existing renderer only committed PBP/pitch/event prefixes and current s
 5. Each tactical action: legal IDs/slots, pitcher responsibility, runner/earned-run attribution, strikeouts/walks/pitches, walk-off and inning-end behavior. No-action and explicit auto/delegation continue to match the old engine.
 6. UI at 1366/390/320: pregame choices, legal action availability, PA/inning/auto progress, pause/reload and3D prefix rendering, without PC page scroll or horizontal overflow.
 7. Only after the independent friendly prototype is reviewable should any wider ladder design be proposed. Official competitive integration is a separate decision and is outside this branch.
+
+
+## Phase 0: implemented isolation proof
+
+`ulExhibit(me, op, {seed})` retains its existing result shape and adds the actual unsigned32 seed for replay. The existing two-argument UI call chooses a fresh device seed through `ulSeed32`, never the career source. A protocol/hash-scoped match stream includes both immutable deck hashes and the seed. A deterministic match key replaces wall-clock formatting variation. This does not promise identical outcomes between engine versions.
+
+`ladderWorldBuild` extracts the existing lightweight preparation without changing its statement/RNG order for ordinary callers. The friendly context caches its own serialized baseline under a fixed, separately scoped world seed, then supplies it as the optional internal fourth argument of `cupMatch`. It never reads or replaces `LADDER_WORLD`. No official pool, season, ranking or result code opts into this cache.
+
+`ulExContext` suspends active career roster/view memos and restores them plus LRULE/PARK/SIMDAY/HOME_ADV/CLUTCH/LBIP in `finally`. The existing `ladderSwap` owns the G/spoiler swap and derived world-cache invalidation. The context is synchronous; it does not leave a world installed while waiting for UI. It currently starts a private stream for the whole friendly. A future resumable adapter must install a session-owned stateful RNG per resume instead of restarting this seed every PA. No06 game engine changes are included in this phase.
+
+`node tools/check-friendly-isolation-1124.cjs` exercises41 assertions against actual three-game simulations: seed extremes, cold/warm/evicted setup, official-cache identity, immutable snapshots, invalid rosters/seeds, device-seed replay, active career memos/nondefault globals, setup/game exceptions and no loaded career. It also runs actual simGame+applyGame career games with and without intervening cold/warm friendlies: the complete games, postgame career JSON and all1,710 main RNG values match exactly. Every friendly path consumes zero main-source draws. This is local test evidence, not a live ladder result.
+
+The frozen released source comparison and native build/static evidence are stored outside the repository under `/dev/shm/front-feedback-1124-evidence/friendly-*`; fixtures and reports are small and source-only in Git. Existing official cup tests remain authoritative.
+
+Frozen20b comparison: normal buildWorld/claimTeam(6)/hireMgr(first,3) consumes1,533,544 draws and retains SHA256 `01d1484edf4586aa57b8ace5078a8afe19c99850abc05c86b7de747d06bd6f5d` after removing onlyamBootMs. The unmodified official three-game cup path retains its full result hash `cbf53518b812f3d3a5c304b9bd2f468c7befb48a76c3384dee8d814835c37531` and167,994 draws including its cold preparation. These are exact frozen-source comparisons, not substitute simulation engines.
