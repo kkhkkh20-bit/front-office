@@ -77,11 +77,14 @@ function fineClose(tid,y,i,fund,n){ const F=G.fineF&&G.fineF[tid]; const H=(G.fi
   if(F&&F.y===y)G.fineF[tid]={y:y+1,fund:0,n:0,tot:{},byM:{},log:[]}; }
 function fineAiUse(tid){ const F=G.fineF[tid], pr=prOf(tid); return (F.hfI||0)>=1&&F.fund>=300?2:pr&&pr.fan<45?1:0; }
 function fineSeasonEnd(){ if(fineOff()||!G.fineF)return; const y=G.year; if(G.fineEndY===y)return; G.fineEndY=y;
-  for(const t of G.teams){ const F=G.fineF[t.id]; if(!F||F.y!==y)continue; if(!(F.fund>0)){ fineClose(t.id,y,-1,0,F.n); continue; }
+  for(const t of G.teams){ let F=G.fineF[t.id]; if(F&&F.y<y&&!(G.evs||[]).some(e=>e.k==='fineFund'&&!e.done&&e.data&&e.data.tid===t.id))F.y=y; /* stale fund never closed (see fineFundAway): fold it into this season's close */ if(!F||F.y!==y)continue; if(!(F.fund>0)){ fineClose(t.id,y,-1,0,F.n); continue; }
     if(t.id===ME()){ const fund=F.fund,n=F.n;
       evNew('fineFund',`선수단 기금 ${fineWon(fund)}: 쓰임새를 정해 주세요`,`${y} 시즌 구단 내규 벌금 ${n}건 · 선수단 기금 ${fineWon(fund)}가 모였습니다(${FINE_R.map(x=>`${x.s} ${F.tot[x.k]||0}건`).join(', ')}). 실제 구단들은 벌금을 선수단 회식·보너스로 돌려주거나 기부합니다.`,FINE_USE.map(([l,fx])=>({l,fx})),{data:{tid:t.id,y,fund,n},def:0,from:'운영팀',exp:7}); }
     else{ const i=fineAiUse(t.id); fineUse(t.id,i,F.fund); fineClose(t.id,y,i,F.fund,F.n); } } }
-EVH.fineFund={ pick(e,i){ const d=e.data||{}; if(d.tid!==G.user)return '이미 떠난 구단의 기금입니다.'; const r=fineUse(d.tid,i,d.fund); fineClose(d.tid,d.y,i,d.fund,d.n); return r; } };
+/* Review 11-24: a fund decision left open when the GM moves to another club (job change marks pending events done without pick) or answered late
+   used to leave that club's fund unclosed for good (F.y stays old: never closed again, fines keep piling up). The old club (now AI) decides it like any AI club. No RNG. */
+function fineFundAway(d){ const F=G.fineF&&G.fineF[d.tid]; if(!F||F.y!==d.y)return ''; const i=fineAiUse(d.tid); fineUse(d.tid,i,d.fund); fineClose(d.tid,d.y,i,d.fund,d.n); return `${tshort(d.tid)} 새 단장이 선수단 기금 쓰임새를 정했습니다(${FINE_USE[i][0]}).`; }
+EVH.fineFund={ pick(e,i){ const d=e.data||{}; if(d.tid!==G.user)return fineFundAway(d)||'이미 떠난 구단의 기금입니다.'; const r=fineUse(d.tid,i,d.fund); fineClose(d.tid,d.y,i,d.fund,d.n); return r; } };
 /* 하루: 시즌 준비 기간 안내 메일(우리), 캠프 출국 날 AI 구단 내규 */
 function fineDaily(day){ if(fineOff()||!G.cal)return; const c=G.cal, o=dobj(day);
   if(day===c.camp)fineAiSet();
