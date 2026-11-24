@@ -85,7 +85,7 @@ function ovrSeasonEnd(){
       if(e.ovrY===G.year){delete e.ovrY;if(!e.ct||e.ct.y<=0)e.ct=wpsCt(e);delete e.fa;active.push(e);continue;}
       delete e.ovrY;
       const l=e.cu?.y===G.year?e.cu:ovrLine(e,G.year,1);delete e.cu;
-      if(!e.L.some(h=>h.y===G.year))e.L.push(l);if(e.L.length>OVR.keep)e.L.splice(0,e.L.length-OVR.keep);wpsWatchLog(e,l);
+      if(!e.L.some(h=>h.y===G.year))e.L.push(l);if(e.L.length>OVR.keep){ovqKeepMlbProof(e,e.L.slice(-OVR.keep));e.L.splice(0,e.L.length-OVR.keep);}wpsWatchLog(e,l);
       if(e.ct)e.ct.y--;
       const retire=e.a>=40?1:e.a>=38?.55:e.a>=36?.2:0;
       if(R()<retire){e.ret=G.year;S.A.push(e);changes++;continue;}

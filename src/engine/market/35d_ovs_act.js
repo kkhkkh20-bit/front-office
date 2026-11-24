@@ -22,7 +22,7 @@ function ovqRosterWhy(e){
   if(!ct)return '원 소속구단 계약 상태를 확인할 수 없어 영입할 수 없습니다.';
   /* Old MLB-to-AAA moves overwrote the remaining guarantee with mi:1. That
      flag is not proof of release; require explicit expiry/FA for such careers. */
-  if(!free&&ct.mi&&((e.m||e.mlbG||0)>0||(e.L||[]).some(h=>(h.l||h.lvl)==='MLB')))return 'MLB 경력 선수의 기존 계약 해제를 확인할 수 없습니다. 보장 계약이 끝나 FA가 된 뒤 문의할 수 있습니다.';
+  if(!free&&ct.mi&&((e.mlbPast||e.m||e.mlbG||0)>0||(e.L||[]).some(h=>(h.l||h.lvl)==='MLB')))return 'MLB 경력 선수의 기존 계약 해제를 확인할 수 없습니다. 보장 계약이 끝나 FA가 된 뒤 문의할 수 있습니다.';
   if(!free&&!(e.lg==='AAA'&&ct.mi))return '원 소속구단의 보장 계약이 남아 있습니다. 이적료를 내는 바이아웃은 지원하지 않으며, FA·방출 뒤 문의할 수 있습니다.';
   if((e.a<=24&&(e.pt||wpsOvr(e))>=58)||(wpsOvr(e)>=64&&e.a<=30))return '빅리그 진입을 우선하는 유망주라 한국행을 생각하지 않습니다.';
   const cap=(ovqRosterKind(e)==='아시아'?asiaCap():fNewCap())/USD;
@@ -30,6 +30,9 @@ function ovqRosterWhy(e){
   if(!free&&ovqH('ovq-release',e.i,G.year,ct.y,ct.amt)>=(e.a>=27?.72:.45))return '원 소속구단이 마이너 계약 선수의 무상 방출에 동의하지 않았습니다. 다음 시즌 계약 상태를 다시 확인하세요.';
   return '';
 }
+/* A compact history limit must not erase the only real MLB-contract warning.
+   Keep actual career evidence, never infer a missing guarantee/release date. */
+function ovqKeepMlbProof(e,kept){if(WORLD_BUILD||e.lg!=='AAA'||!e.ct?.mi||e.ct.y<=0||e.fa)return;const mlb=l=>(l.l||l.lvl)==='MLB';if(e.L.some(mlb)&&!kept.some(mlb))e.mlbPast=1;}
 /* Unsigned foreign market snapshots skip domestic winter development. Their
    actual overseas source still ages in January; keep the same person at the
    same age before a later trim/re-inquiry. Signed players use normal aging. */
