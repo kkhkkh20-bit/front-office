@@ -226,8 +226,17 @@ function agShopTick0(p,mk,ai,day,rj){ const F=G.fa; const id=p.id;
     mk.ll={tid:G.user,until:Math.min(day+2,faDL()),annual:round5(best.annual*faScore(p,best)/Math.max(1,faScore(p,{tid:G.user,annual:best.annual,years:best.years}))*1.01),years:best.years}; mk.next=mk.ll.until+1; /* 마감 당일에도 안내한 조건을 수락할 수 있다. */
     mail(`${ag.name} 에이전트`,`[라스트 룩] ${p.name} 건`,`${ag.firm} ${ag.name}입니다. 그동안의 관계를 생각해 마지막 기회를 드립니다.\n${dsh(mk.ll.until)}까지 ${mk.ll.years}년 연 ${money(mk.ll.annual)}(총 ${money(mk.ll.annual*mk.ll.years)})을 맞춰 주시면 단장님 구단과 사인하겠습니다.`,{imp:true,kind:'FA',ref:id,acts:[{l:'이 조건으로 맞추기',a:'faLL',v:id},{l:'협상실 열기',a:'faOpen',v:id}]}); return; }
   mk.done=true; }
-/* 라스트 룩 수락 */
-function agLastLook(id){ const F=G.fa; const p=G.players[id]; const mk=F&&F.mk&&F.mk[id]; if(!p||p.team!=null||!mk||!mk.ll)return '이미 끝난 제안입니다.'; if(mk.ll.tid!=null&&mk.ll.tid!==G.user)return '이전 구단에서 받은 라스트 룩입니다. 지금 구단에는 효력이 없습니다.'; /* 검수 11-08 */ if(G.day>mk.ll.until)return '기한이 지났습니다.';
+/* Last-look validity is shared by the old mail action and the negotiation room.
+   A blocked action must explain the cause before any offer, money or relation changes. */
+function agLastLookBlock(id){ const F=G.fa, p=G.players[id], mk=F&&F.mk&&F.mk[id];
+  if(!p||p.team!=null||!mk||!mk.ll)return '이미 끝난 제안입니다.';
+  if(G.unemp)return '구단을 맡고 있지 않아 이 제안을 수락할 수 없습니다.';
+  if(mk.ll.tid!=null&&mk.ll.tid!==G.user)return '이전 구단에서 받은 라스트 룩입니다. 지금 구단에는 효력이 없습니다.';
+  if(G.day>mk.ll.until)return '라스트 룩 답변 기한이 지났습니다.';
+  if(F.closed||!(F.pool||[]).includes(p.id))return 'FA 시장이 마감됐거나 이 선수가 FA 명단에서 빠져 이 제안으로 계약할 수 없습니다.';
+  if(F.neg&&F.neg[id]&&F.neg[id].closed)return '이 선수와의 협상이 이미 결렬되어 라스트 룩을 수락할 수 없습니다. 협상실의 결렬 안내를 확인해 주세요. 금액만 높여도 결렬 상태가 풀리지는 않습니다.';
+  return ''; }
+function agLastLook(id){ const blocked=agLastLookBlock(id); if(blocked)return blocked; const F=G.fa, p=G.players[id], mk=F.mk[id];
   if(faOutBlocked(G.user,p))return `다른 구단 FA는 ${faCapN()}명까지만 영입할 수 있습니다.`;
   { const why=faUserBlock(p,{tid:G.user,annual:mk.ll.annual,years:mk.ll.years}); if(why)return `${p.name}과(와) 지금은 계약할 수 없습니다. ${why} 라스트 룩 조건은 그대로 남아 있습니다.`; const cc=faCapCheck(p,{annual:mk.ll.annual,years:mk.ll.years}); if(cc&&!cc.ok)return `${cc.msg} 라스트 룩 조건은 그대로 남아 있습니다.`; }
   const o={annual:mk.ll.annual,years:mk.ll.years}, o0=F.offers[id]; F.offers[id]=o; faSign(p,[{tid:G.user,...o}]); if(p.team!==G.user){ if(o0)F.offers[id]=o0; else delete F.offers[id]; return `${p.name}과(와) 계약이 성사되지 않았습니다. 라스트 룩 조건은 그대로 남아 있습니다.`; } delete mk.ll; mk.done=true; agRelAdd(agentOf(p),2,'라스트 룩 수용'); return `${p.name}과(와) ${o.years}년 연 ${money(o.annual)}에 계약했습니다.`; }

@@ -99,7 +99,7 @@ function careerHub(p){
 /* 능력 탭 보고서 아래 성격(카페 11-17): 관리 탭(선수와의 관계 · 성향)과 같은 정보·같은 공개 범위. 우리 선수만, 감독·코치진이 본 훈련 태도로(평판 · 오차 있음) */
 function pfPersBox(p){ if(!p||G.unemp||p.team!==G.user||p.joinY>G.year)return ''; initPers(p); const r=mentalRead(p,'pro'); if(r.sd>=99)return '';
   const row=(l,k)=>`<div class="pf-fact"><span>${l}</span><b>${esc(mentalRead(p,k).t)}</b></div>`;
-  return `<div class="pf-rp-pers"><h3>성격 <button class="tc-i" data-a="ptab" data-v="mgmt" title="관리 탭 · 선수와의 관계">관리 탭</button></h3>${row('프로의식','pro')}${row('야망','amb')}${row('예민도','temp')}<p class="small muted keep">${esc(r.src)} · 관리 탭과 같은 평입니다.</p></div>`; }
+  return `<div class="pf-rp-pers"><h3>성격 <button class="tc-i" data-a="ptab" data-v="mgmt" title="성격·관계 탭 열기">성격·관계 보기</button></h3>${row('프로의식','pro')}${row('야망','amb')}${row('예민도','temp')}<p class="small muted keep">${esc(r.src)} · 관찰에 따른 추정이며 실제 성격과 다를 수 있습니다.</p></div>`; }
 const PF_FIT_ORDER=['.pf-career','.pf-pos-mini','.pf-pitch-head','.pf-attributes .pf-trend','.pf-report .pf-rp-why','.pf-report .pf-rp-mop','.pf-ctc','.pf-ident','.pf-season-table'];
 function pfFit(){ if(typeof document==='undefined')return; const o=document.querySelector('#sheet .pf-overview'),sh=o&&o.closest('.sheet'); if(!o||!sh)return;
   o.querySelectorAll('.pf-off').forEach(e=>e.classList.remove('pf-off')); sh.classList.remove('pf-scroll'); if(innerWidth<1100)return;
