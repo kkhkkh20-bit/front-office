@@ -11494,6 +11494,12 @@ T('[구단주 11-24 벌금 제도] 내규 필드가 없는 옛 저장은 내규 
   ok(FINE_R.every(x=>fineTier(U,x.k)===0)&&!fineAny(U)&&fineAdjS(U)===0&&fineChMul(U)===1,'옛 저장에 내규가 생김'); ok(fineMonthTxt(U,4)==='','옛 저장 월간 문구'); const c=climateOf(U); ok(Number.isFinite(c.S),'기강 계산 오류');
   ok(__rngState()===r0,'옛 저장 읽기가 난수를 씀'); const j=JSON.stringify(G); finePreview(U); fineWeekMood(U,domestic(U)); ok(JSON.stringify(G)===j,'내규 없는 옛 저장을 바꿈');
   fineSeasonEnd(); ok(!(G.evs||[]).some(e=>e.k==='fineFund'),'빈 기금 결정 메일'); const p=domestic(U).find(q=>!q.isP); for(let i=0;i<400;i++){ hfGame(p,G.day,{pa:4},U,'old'+i); p.injOut=0; } const F=(G.fineF||{})[U]; ok(!F||F.fund===0&&F.n===0,'옛 저장 헤드퍼스트 판정 장부 오류'); });
+T('[구단주 11-24 기록 수신함] 우리 선수 사이클링 히트·통산 1000안타는 수신함 결정(꽃다발·메시지·넘김)으로 오고, 같은 날 같은 선수 기록은 한 통으로 묶이며, 꽃다발은 비용·기분을 바꾸고 난수를 쓰지 않는다',()=>{ fresh(); G.day=G.cal.open+10; const p=playersOf(G.user).find(q=>!q.isP); const m0=p.mor??60, f0=G.spend.fan||0;
+  featAdd('cyc',p,'사이클링 히트 (5타수 4안타)'); const c0=__rngCalls(); featAdd('mile',p,'통산 1000안타'); 
+  const E=(G.evs||[]).filter(e=>e.k==='flower'&&e.data.pid===p.id&&!e.done); ok(E.length===1,'기록 결정이 한 통이 아님: '+E.length); const e=E[0]; ok(e.data.recs.length===2&&e.title.includes('통산 1000안타')&&e.title.includes('사이클링 히트'),'묶인 기록 '+e.title); ok((G.mail||[]).some(m=>m.id===e.mid),'수신함 메일 없음');
+  const o=otherT(), q=playersOf(o).find(x=>!x.isP); const n0=(G.evs||[]).length; featAdd('cyc',q,'사이클링 히트 (4타수 4안타)'); ok((G.evs||[]).length===n0,'다른 구단 기록이 우리 수신함에 옴');
+  const s0=__rngState(), c1=__rngCalls(); evPick(e.id,0); ok(__rngCalls()===c1,'꽃다발 처리가 난수를 씀'); ok(p.mor===Math.min(100,m0+5),'기분 '+m0+' → '+p.mor); ok((G.spend.fan||0)>f0,'비용이 잡히지 않음'); void s0; void c0;
+  ok(!FEAT_MAIL_SKIP.has('mile')&&FEAT_MAIL_SKIP.has('gs'),'자주 나오는 만루 홈런은 수신함에 보내지 않는다'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
