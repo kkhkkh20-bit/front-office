@@ -3,9 +3,51 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-server.cjs');
 const root=path.resolve(__dirname,'..'),out=process.env.FAGRADE_OUT||path.join(root,'artifacts/fa-grade-reason-1122');fs.mkdirSync(out,{recursive:true});
 const checks=[];function check(name,ok,data){checks.push({name,ok:!!ok,data});console.log((ok?'PASS ':'FAIL ')+name+' '+JSON.stringify(data));}
+async function playerCategories(page,width){
+ const tabs=async label=>{
+  const values=await page.locator('#sheet [data-a="ptab"]').evaluateAll(es=>es.map(e=>e.dataset.v));
+  check(width+' '+label+' starts with ability and has no summary',values[0]==='abil'&&!values.includes('sum')&&await page.evaluate(()=>UI.ptab==='abil'));
+  check(width+' '+label+' contains visible information',await page.locator('#sheet .psh').isVisible()&&(await page.locator('#sheet .psh').innerText()).length>150);
+ };
+ await page.evaluate(()=>{closeSheets();UI.trimHidden=true;UI.rscope='all';UI.seg='bat';UI.rlayout='table';UI.rpos={bat:'all',pit:'all'};A.go('roster:list');});
+ await page.locator('main.content .roster-list tr[data-a="player"]:visible').first().locator('.rtc-name').click();await tabs('own professional');
+ const rank=page.locator('#sheet [data-a="recGo"][data-v="bat:wrc"]:visible').first();
+ check(width+' compact ability statistics retain wRC+ rank link',await rank.count()===1);await rank.click();
+ check(width+' wRC+ native link opens wRC+ instead of WAR',await page.evaluate(()=>UI.tab==='league'&&curSub('league')==='rec'&&UI.lrec==='bat'&&UI.ls.bat.k==='wrc'));
+ await page.evaluate(()=>{closeSheets();UI.seg='pit';A.go('roster:list');});
+ await page.locator('main.content .roster-list tr[data-a="player"]:visible').first().locator('.rtc-name').click();
+ const fip=page.locator('#sheet .pf-fm-stats>div,#sheet .pf-season-grid>div').filter({has:page.locator('span').filter({hasText:/^FIP$/})});
+ check(width+' FIP remains informational without a league-rank action',await fip.count()>0&&await fip.evaluateAll(es=>es.every(e=>!e.hasAttribute('data-a'))));
+ check(width+' own pitcher retains unique load explanation',(await page.locator('#sheet .pf-state').innerText()).includes(await page.evaluate(()=>loadText(G.players[UI.sheet]))));
+ await page.evaluate(()=>{closeSheets();UI.it={...(UI.it||{}),fview:'market'};UI.ff={t:'yb',r:'all',s:'rk'};if(!(G.fmarket||[]).some(id=>G.players[id]&&G.players[id].foreign==='용병'))withRng(11243901,()=>{const p=newForeign('용병',{market:true});G.fmarket.push(p.id);});A.go('transfer:foreign');});
+ const foreign=page.locator('main.content [data-a="player"]:visible').first(),fid=+(await foreign.getAttribute('data-v'));
+ check(width+' foreign opens from the real candidate list',await page.evaluate(id=>!!G.players[id].foreign&&G.players[id].team==null,fid));await foreign.click();await tabs('foreign candidate');
+ const masked=await page.evaluate(()=>{const p=G.players[UI.sheet],r=scoutReport(p),f=fScout(p,r);return {exact:r.exact,mid:f.mid,lo:f.lo,hi:f.hi};});
+ const current=await page.locator('#sheet .pf-current-score').innerText();
+ check(width+' foreign rating retains the existing scouted range',!masked.exact&&(masked.mid==null?/[?미확인]/.test(current):current.replace(/\s/g,'').includes(masked.lo+'~'+masked.hi)),{masked,current});
+ await page.locator('#sheet [data-a="negOpen"][data-v="fm:'+fid+'"]:visible').first().click();
+ check(width+' foreign negotiation remains reachable',await page.locator('#sheet .negw').isVisible()&&await page.evaluate(id=>UI.negWin.k==='fm'&&UI.negWin.id===id,fid));
+ await page.locator('#sheet .negw [data-a="negClose"]:visible').first().click();await page.screenshot({path:path.join(out,'foreign-ability-'+width+'.png')});
+ await page.evaluate(()=>{closeSheets();if(!(G.draftClass||[]).length)withRng(11243902,()=>makeDraftClass());UI.df={pos:'all',typ:'all',reg:'all',star:false,sort:'rk',seg:'board',more:20};UI.drv=null;UI.dview='table';A.go('transfer:draft');});
+ const amateur=page.locator('main.content [data-a="player"]:visible').first(),aid=+(await amateur.getAttribute('data-v'));await amateur.click();await tabs('amateur candidate');
+ const am=await page.evaluate(()=>{const p=G.players[UI.sheet],r=scoutReport(p);return {id:p.id,prospect:!!p.prospect,exact:r.exact,current:String(dvG(r.cur,r.exact)??'?'),school:p.school,years:(p.amY||[]).length,following:amFollowing(G.user,p.id)};});
+ check(width+' amateur ability keeps its masked scouting estimate',am.prospect&&!am.exact&&(await page.locator('#sheet .kbar .kb').first().locator('b').first().innerText())===am.current);
+ const amText=await page.locator('#sheet .psh').innerText();check(width+' school and school-year records survive summary removal',amText.includes(am.school)&&amText.includes('학년별 기록')&&await page.locator('#sheet table tbody tr').count()>=Math.min(am.years,3));
+ await page.locator('#sheet [data-a="star"][data-v="'+aid+'"]:visible').first().click();check(width+' amateur interest action remains functional',await page.evaluate(({id,old})=>amFollowing(G.user,id)!==old,{id:aid,old:am.following}));
+ await page.screenshot({path:path.join(out,'amateur-ability-'+width+'.png')});
+ await page.evaluate(()=>{closeSheets();withRng(11243903,()=>{G.fdOrd=[G.user,...G.teams.filter(t=>t.id!==G.user).map(t=>t.id)];fdStart();});A.go('home');});
+ await page.locator('main.content [data-a="fdOpen"]:visible').first().click();
+ const founding=page.locator('main.content .fdnm[data-a="player"]:visible').first(),did=+(await founding.getAttribute('data-v'));await founding.click();await tabs('founding candidate');
+ const fd=await page.evaluate(()=>{const p=G.players[UI.sheet];return {pool:!!p.fdPool,team:p.team,expected:fdScoutTools(p).L.map(t=>String(dv(t.raw))),star:(G.shortlist||[]).includes(p.id)};});
+ check(width+' founding ability keeps scouted tools rather than true ratings',fd.pool&&fd.team==null&&JSON.stringify(await page.locator('#sheet .fdop .fdtv').allInnerTexts())===JSON.stringify(fd.expected));
+ check(width+' founding draft choice remains enabled',await page.locator('#sheet [data-a="fdPick"][data-v="'+did+'"]:visible').count()===1&&await page.locator('#sheet [data-a="fdPick"][data-v="'+did+'"]:visible').isEnabled());
+ await page.locator('#sheet [data-a="star"][data-v="'+did+'"]:visible').first().click();check(width+' founding interest action remains functional',await page.evaluate(({id,old})=>(G.shortlist||[]).includes(id)!==old,{id:did,old:fd.star}));
+ await page.screenshot({path:path.join(out,'founding-ability-'+width+'.png')});
+ check(width+' all profile types avoid viewport overflow',await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2&&(innerWidth<1100||document.documentElement.scrollHeight<=innerHeight+2)));
+}
 (async()=>{const server=await startHtmlServer(path.join(root,'index.html'));let browser;try{
  browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||(fs.existsSync('/usr/bin/chromium')?'/usr/bin/chromium':chromium.executablePath())});
- for(const width of [1366,390]){const ctx=await browser.newContext({viewport:{width,height:width===390?844:768}}),page=await ctx.newPage();await page.route('https://**/*',r=>r.abort());await page.addInitScript(()=>{const original=Math.random;let calls=0;Math.random=()=>{calls++;return original();};window.gradeRngCalls=()=>calls;});await page.goto(server.url);await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length&&UI.title===true);
+ for(const width of [1366,390,320]){const ctx=await browser.newContext({viewport:{width,height:width<600?844:768},isMobile:width<600,hasTouch:width<600}),page=await ctx.newPage();await page.route('https://**/*',r=>r.abort());await page.addInitScript(()=>{const original=Math.random;let calls=0;Math.random=()=>{calls++;return original();};window.gradeRngCalls=()=>calls;});await page.goto(server.url);await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length&&UI.title===true);
   const unit=await page.evaluate(()=>{withRng(1122,()=>{DEMO.on=false;buildWorld({lite:true});claimTeam(6);hireMgr(G.mmarket[0].id,3);});G.tut={done:true,step:99};G.medSet=true;UI.title=false;G.day=KD(11,1);G.comp=[];
    const make=(name,sal,prior)=>{const p=newPlayer({age:28,isP:false,pos:'3B',base:55,pot:65,team:1});Object.assign(p,{name,sal,salH:[{y:2024,s:sal},{y:2025,s:sal},{y:2026,s:sal}],faN:prior,faPrevGrade:'A'});return p;};
    const high=make('고액재FA',2245,1),low=make('첫FA투수',650,0),middle=make('첫FAB',575,0),others=Array.from({length:31},(_,i)=>{const p=make('비교선수'+i,600,0);p.team=i%10;return p;});
@@ -31,7 +73,23 @@ const checks=[];function check(name,ok,data){checks.push({name,ok:!!ok,data});co
    await chip.click();check(width+' touch/click opens reason without starting negotiation',await page.evaluate(()=>document.body.textContent.includes('두 번째 FA')&&UI.faSel==null));await page.keyboard.press('Escape');
    await page.evaluate(()=>{UI.faPos='gA';render();});check(width+' A filter keeps its real membership',await page.evaluate(()=>{const ids=faListIds();return ids.includes(gradeIds.low)&&!ids.includes(gradeIds.high)&&!ids.includes(gradeIds.middle);}));
    await page.evaluate(()=>{UI.faPos='gB';render();});check(width+' B filter keeps its real membership',await page.evaluate(()=>{const ids=faListIds();return ids.includes(gradeIds.high)&&ids.includes(gradeIds.middle)&&!ids.includes(gradeIds.low);}));
+   await page.evaluate(()=>{UI.faPos='all';UI.faSel=null;render();});
+   const marketPlayer=page.locator('main.content [data-a="player"][data-v="'+await page.evaluate(()=>gradeIds.high)+'"]:visible').first();
+   await marketPlayer.click();
+   check(width+' native FA name opens ability first',await page.evaluate(()=>UI.sheet===gradeIds.high&&UI.ptab==='abil'));
+   check(width+' ability includes portrait/current and detailed ratings',await page.locator('#sheet .pf-overview').isVisible()&&await page.locator('#sheet .psh img').count()>0&&await page.locator('#sheet .pf-attribute-grid').innerText().then(t=>/\d/.test(t))&&await page.locator('#sheet .pf-core-grid').innerText().then(t=>/\d/.test(t)));
+   await page.screenshot({path:path.join(out,'fa-ability-'+width+'.png')});
+   const ptab=k=>page.locator('[data-a="ptab"][data-v="'+k+'"]:visible').first(),next=d=>page.locator('#sheet .detail-navigation [data-a="peopleStep"][data-v="'+d+'"]:visible');
+   check(width+' redundant summary tab is absent',await page.locator('[data-a="ptab"][data-v="sum"]').count()===0);
+   await page.evaluate(()=>{UI.ptab='sum';renderSheet();});check(width+' legacy summary resolves to ability',await page.evaluate(()=>UI.ptab==='abil')&&await page.locator('#sheet .pf-overview').isVisible());
+   await ptab('rec').click();await page.evaluate(()=>renderSheet());check(width+' explicit records survive redraw',await page.evaluate(()=>UI.ptab==='rec')&&await page.locator('#sheet .pf-rec-season').count()===1);
+   const first=await page.evaluate(()=>UI.sheet);await next(1).click();const second=await page.evaluate(()=>UI.sheet);check(width+' FA next preserves chosen records',second!==first&&await page.evaluate(()=>UI.ptab==='rec'));
+   await next(-1).click();check(width+' FA previous restores player and chosen records',await page.evaluate(id=>UI.sheet===id&&UI.ptab==='rec',first));
+   await ptab('abil').click();await next(1).click();check(width+' next also preserves explicit ability',await page.evaluate(id=>UI.sheet===id&&UI.ptab==='abil',second)&&await page.locator('#sheet .pf-overview').isVisible());
+   await page.locator('#sheet [data-a="negOpen"][data-v="fa:'+second+'"]:visible').first().click();check(width+' FA negotiation remains available',await page.locator('#sheet .negw').isVisible()&&await page.evaluate(id=>UI.negWin.k==='fa'&&UI.negWin.id===id,second));
+   await page.keyboard.press('Escape');
    check(width+' no document overflow',await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2&&(innerWidth<1100||document.documentElement.scrollHeight<=innerHeight+2)));await page.screenshot({path:path.join(out,'grades-'+width+'.png')});}
+  await playerCategories(page,width);
   await ctx.close();
  }
 }finally{await browser?.close();await server.close();fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(checks,null,2));}assert.ok(checks.every(x=>x.ok));console.log('FA grade reason checks passed: '+checks.length);
