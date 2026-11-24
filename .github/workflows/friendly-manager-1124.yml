@@ -1,0 +1,63 @@
+name: Friendly manager prototype
+on:
+  pull_request:
+    paths:
+      - 'src/engine/matches/**'
+      - 'src/engine/uladder/**'
+      - 'src/engine/ladder/**'
+      - 'src/engine/cup/**'
+      - 'src/engine/staff/47_mgr_style.js'
+      - 'src/ui/uladder/**'
+      - 'src/ui/shell/01_layout.js'
+      - 'src/css/uladder/**'
+      - 'src/modules.json'
+      - 'tools/build.cjs'
+      - 'tools/check-friendly-*.cjs'
+      - 'tools/check-game-stepper*.cjs'
+      - 'tools/check-game-bat-replace-1124.cjs'
+      - '.github/workflows/friendly-manager-1124.yml'
+concurrency:
+  group: friendly-manager-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --no-audit --no-fund
+        working-directory: tools
+      - run: |
+          node tools/check-game-stepper-1124.cjs
+          node tools/check-game-stepper-pitch-1124.cjs
+          node tools/check-game-stepper-tactics-1124.cjs
+          node tools/check-game-stepper-subs-1124.cjs
+          node tools/check-game-bat-replace-1124.cjs
+          node tools/check-friendly-isolation-1124.cjs
+          node tools/check-friendly-manager-session-1124.cjs
+          node tools/check-friendly-manager-tactics-1124.cjs
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+        working-directory: tools
+      - run: |
+          bash build.sh
+          node tools/check-friendly-manager-ui-1124.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: friendly-manager-screenshots
+          path: artifacts/friendly-manager/
