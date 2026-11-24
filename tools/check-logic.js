@@ -11500,6 +11500,15 @@ T('[구단주 11-24 기록 수신함] 우리 선수 사이클링 히트·통산 
   const o=otherT(), q=playersOf(o).find(x=>!x.isP); const n0=(G.evs||[]).length; featAdd('cyc',q,'사이클링 히트 (4타수 4안타)'); ok((G.evs||[]).length===n0,'다른 구단 기록이 우리 수신함에 옴');
   const s0=__rngState(), c1=__rngCalls(); evPick(e.id,0); ok(__rngCalls()===c1,'꽃다발 처리가 난수를 씀'); ok(p.mor===Math.min(100,m0+5),'기분 '+m0+' → '+p.mor); ok((G.spend.fan||0)>f0,'비용이 잡히지 않음'); void s0; void c0;
   ok(!FEAT_MAIL_SKIP.has('mile')&&FEAT_MAIL_SKIP.has('gs'),'자주 나오는 만루 홈런은 수신함에 보내지 않는다'); });
+T('[구단주 11-24 징계 선택] 사고가 나면 수신함에서 벌금(선수단 기금)·벌금 기부·출장정지·선처를 고르고, 협회 징계는 사건 크기에 따라 실제 수준(36경기·72경기·실격 1년·엄중 경고)으로 나온다',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+20); const U=G.user; G.fineR={[U]:{hf:0,late:1,priv:2}}; G.fineF={}; G.evs=G.evs||[]; prInit();
+  const ps=domestic(U).filter(p=>!p.ys&&!(p.susp>G.day)); ok(ps.length>=5,'준비 실패: 선수 부족'); const [a,b,c,d,o]=ps;
+  EVH.scandal.make({p:a,ty:'drink',v:1}); let e=G.evs.find(x=>x.k==='scandal'&&!x.done&&x.data.pid===a.id); ok(e&&e.opts.length===6,'징계 선택지 6개가 아님'); ok(a.susp>=G.day+gDays(36),'숙소 이탈 술자리인데 협회 36경기가 아님: '+(a.susp-G.day)); ok(/36경기/.test(e.sit)&&/1,000만원/.test(e.opts[2].l),'안내에 협회 징계·내규 벌금이 없음');
+  const s0=a.susp, f0=fineFund(U).fund; evPick(e.id,2); const F=fineFund(U); ok(F.don===1000&&F.fund===f0,'기부한 벌금이 기금으로 감: '+JSON.stringify([F.don,F.fund,f0])); ok(a.susp===s0+gDays(15),'구단 출장정지 15경기 미적용');
+  EVH.scandal.make({p:b,ty:'dui',v:1}); ok(b.susp>=G.day+365,'면허 취소 음주운전이 실격 1년이 아님'); e=G.evs.find(x=>x.k==='scandal'&&!x.done&&x.data.pid===b.id); const f1=F.fund; evPick(e.id,3); ok(F.fund===f1+1000,'벌금만 고른 결정이 선수단 기금에 안 쌓임');
+  const sc0=c.susp||0; EVH.scandal.make({p:c,ty:'sns',v:0}); ok((c.susp||0)===sc0,'가벼운 SNS 논란에 출장정지'); e=G.evs.find(x=>x.k==='scandal'&&!x.done&&x.data.pid===c.id); ok(/엄중 경고/.test(e.sit),'가벼운 SNS 논란이 엄중 경고가 아님'); evPick(e.id,0);
+  ok(scandLv('gamble',d)===scandLv('gamble',d),'사건 크기가 결정적이지 않음'); const r0=__rngCalls(); scandLv('drink',d); ok(__rngCalls()===r0,'사건 크기가 본게임 난수를 씀');
+  const n0=F.n; leadDisc(U,d,2,'late','훈련 지각'); ok(F.n===n0,'선처했는데 내규 벌금'); const fl=F.fund; leadDisc(U,d,1,'late','훈련 지각'); ok(F.fund===fl+10,'내규 지각 벌금 10만원이 기금에 안 쌓임'); const dl=F.don; leadDisc(U,d,3,'late','훈련 지각'); ok(F.don===dl+10,'벌금 기부 미반영'); leadDisc(U,d,0,'late','훈련 지각'); ok(F.fund===fl+20&&d.susp>=G.day+5,'출장 정지에 내규 벌금이 같이 안 붙음');
+  const eo=evNew('scandal','옛 결정','상황',[{l:'협회',fx:''},{l:'자체',fx:''},{l:'시즌 아웃',fx:''},{l:'방출',fx:''}],{data:{pid:o.id,ty:'gamble'},def:1}); evPick(eo.id,2); ok(o.team===U&&o.susp>=(G.cal.end+1),'옛 저장 결정의 시즌 아웃이 새 번호로 이어지지 않음'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
