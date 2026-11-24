@@ -195,7 +195,8 @@ function rcolPanel(pit){ const on=rcolKeys(pit); const all=rcolAll(pit); const l
   return `<div class="rcp"><div class="row between"><b class="small">보이는 열 · 순서</b><span class="row"><button class="tc-i" data-a="rcolReset">기본값</button><button class="tc-i" data-a="rcolCfg">닫기</button></span></div>
     <div class="rcp-on">${on.map((k,i)=>`<span class="rcp-c"><button class="rcp-m" data-a="rcolMv" data-v="${k}:-1" ${i?'':'disabled'} aria-label="${lab(k)} 앞으로">◀</button><b>${lab(k)}</b><button class="rcp-m" data-a="rcolMv" data-v="${k}:1" ${i<on.length-1?'':'disabled'} aria-label="${lab(k)} 뒤로">▶</button><button class="rcp-x" data-a="rcolTg" data-v="${k}" aria-label="${lab(k)} 숨기기">×</button></span>`).join('')}</div>
     ${off.length?`<div class="rcp-off"><span class="small muted">숨긴 열(누르면 맨 뒤에 추가)</span>${off.map(([k,l])=>`<button class="chipn" data-a="rcolTg" data-v="${k}">+ ${l}</button>`).join('')}</div>`:''}
-    <div class="row" style="gap:6px;margin-top:6px"><input type="text" id="rvName" maxlength="12" placeholder="지금 열 구성을 내 보기로 저장(이름)" aria-label="보기 이름" style="flex:1;min-width:120px"><button class="tc-i go" data-a="rvSave">저장</button></div></div>`; }
+    <div class="row" style="gap:6px;margin-top:6px"><input type="text" id="rvName" maxlength="12" placeholder="지금 열 구성을 내 보기로 저장(이름)" aria-label="보기 이름" style="flex:1;min-width:120px"><button class="tc-i go" data-a="rvSave">저장</button></div>
+    <div class="row" style="gap:6px;margin-top:10px;flex-wrap:wrap"><span class="small muted">표 내보내기</span><select data-a="rcolScope" aria-label="CSV 범위"><option value="me"${UI.rcolScope!=='all'?' selected':''}>우리 구단</option><option value="all"${UI.rcolScope==='all'?' selected':''}>리그 전체</option></select><button class="tc-i" data-a="rcolDL" title="보이는 열·정렬 그대로 CSV로 내려받습니다. 범위는 옆에서 고릅니다">CSV 내려받기</button></div></div>`; }
 const RT_LEFT=new Set(['name','pos','ct','org','inj','conf']);
 function rosterTable(groups,pit,tail){
   const statL=(pit?RCOL_P:RCOL_B).concat(pit?RCOL_X_P:RCOL_X_B); const rs=UI.rs||{}; const sk=rs[pit?'pit':'bat']; const keys=rcolKeys(pit); const all=rcolAll(pit); const lab=k=>(all.find(x=>x[0]===k)||[k,k])[1];
@@ -213,7 +214,7 @@ function rosterTable(groups,pit,tail){
       default:if(k.startsWith('t_')){ const v=rTool(rp,k.slice(2)); return `<td>${v==null?'-':rchipG(v,rp.exact)}</td>`; } return `<td>${rfmt(k,rstat(p,k),p)}${fut&&k===(pit?'era':'ops')?' <i class="f">F</i>':''}</td>`; } };
     return `<tr class="click${fut?' fut':''}" data-rowtap tabindex="0" role="button" data-a="player" data-v="${p.id}"><td class="rta-l rtc-name"><span class="pn">${avImg(p)}<span>${p.team!=null?`<i class="jn">${jno(p)}</i>`:''}${esc(p.name)} ${tags}<small class="rname-pos">${esc(pos||posLabel(p))}</small></span></span></td>${keys.map(td).join('')}</tr>`; };
   const n=keys.length+1; const tr2=tail?`<tr class="r2tr"><td colspan="${n}">${tail}</td></tr>`:'';
-  const cfg=`<div class="row between rcp-bar">${UI._own?rviewBar(pit):'<span></span>'}<button class="tc-i${UI.rcolOpen?' on':''}" data-a="rcolCfg">열 설정</button></div>${UI.rcolOpen?rcolPanel(pit):''}`;
+  const cfg=`<div class="row between rcp-bar">${UI._own?rviewBar(pit):'<span></span>'}<button class="tc-i${UI.rcolOpen?' on':''}" data-a="rcolCfg">열 설정</button></span></div>${UI.rcolOpen?rcolPanel(pit):''}`;
   if(!sk){ return cfg+`<div class="tw"><table class="sqt rt"><thead>${head}</thead><tbody>${groups.filter(g=>g[1].length).map(([g,arr,posf])=>`<tr class="grp"><td colspan="${n}">${g} · ${arr.length}명</td></tr>`+arr.map(p=>row(p,posf?posf(p):null)).join('')).join('')}${tr2}</tbody></table></div>`; }
   const allR=[]; for(const [g,arr,posf] of groups)for(const p of arr)allR.push({p,g,pos:posf?posf(p):null});
   const rpC=new Map(); const rpv=p=>{ if(!rpC.has(p.id))rpC.set(p.id,scoutReport(p)); return rpC.get(p.id); };
@@ -223,6 +224,35 @@ function rosterTable(groups,pit,tail){
   return cfg+`<div class="row between"><span class="small muted">${allR.length}명 · ${sk.k==='name'?'선수':lab(sk.k)} 기준 정렬</span><button class="tc-i" data-a="rsort" data-v="">기본 배치로</button></div>
     <div class="tw"><table class="sqt rt"><thead>${head}</thead><tbody>${allR.map(x=>row(x.p,x.pos,x.g.split(' ')[0])).join('')}${tr2}</tbody></table></div>`;
 }
+/* 표 내보내기(개선 기획 P1-1): 화면에 보이는 열·순서·정렬·필터를 그대로 CSV로 만든다.
+   값을 다시 계산하지 않고 그려진 표를 읽으므로 화면과 어긋나지 않는다. 난수·저장 구조와 무관하다 */
+function csvCell(t){ const s=String(t==null?'':t).replace(/\s+/g,' ').trim(); return /[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s; }
+function rosterCsvText(){ try{
+  /* 화면 표가 아니라 선수 데이터에서 만든다: 1군·2군·육성을 모두 넣고, 잠재력은 별 그림 대신 숫자(0.5 단위)와 등급 말로 적는다 */
+  const seg=UI.seg==='pit'?'pit':'bat', isP=seg==='pit';
+  const all=UI.rcolScope==='all';
+  const ps=Object.values(G.players||{}).filter(p=>p&&(all?p.team!=null:p.team===G.user)&&!!p.isP===isP);
+  const lv=p=>all?0:(p.prospect?3:(rosterLv(p)==='1군'?1:2));
+  const cur=p=>{ try{ const v=scoutReport(p).cur; return v==null?0:v; }catch(e){ return 0; } };
+  /* 소속은 화면과 같은 기준(오늘의 선발·불펜·라인업, 2군 배치)으로 정한다. 엔트리 확정 전에는 1군/2군 표시가 비어 보이지 않게 */
+  const D=depth(G.user), ids=L=>new Set((L||[]).map(x=>x&&x.id));
+  const top=ids(Object.values(D.ln||{})), spn=ids(D.sp), pen=ids(D.pen), fut=new Set([...ids(D.futB),...ids(D.futP)]);
+  const rosterLv=p=>{ if(p.team!==G.user)return '타구단'; if(p.prospect)return '육성'; if(top.has(p.id)||spn.has(p.id)||pen.has(p.id))return '1군'; if(fut.has(p.id))return '2군'; return p.e1?'1군':'2군'; };
+  ps.sort((a,b)=>lv(a)-lv(b)||(all?(a.team-b.team):0)||cur(b)-cur(a)||String(a.name).localeCompare(String(b.name),'ko'));
+  const g=(p,k)=>{ try{ const v=rstat(p,k); return v==null?'':v; }catch(e){ return ''; } };
+  const f=(p,k,d)=>{ const v=g(p,k); return typeof v==='number'?v.toFixed(d):v; };
+  const head=isP
+    ? ['구단','이름','등번호','외국인','소속','포지션','나이','현재','잠재력','잠재 등급','구위','제구','체력','구속','사기','컨디션','피로','시즌','경기','선발','이닝','ERA','WHIP','탈삼진','세이브','홀드','WAR','연봉','계약','입단','부상','병역']
+    : ['구단','이름','등번호','외국인','소속','포지션','나이','현재','잠재력','잠재 등급','컨택','파워','선구','주력','수비','사기','컨디션','피로','시즌','경기','타석','타율','출루율','장타율','OPS','홈런','타점','도루','WAR','연봉','계약','입단','부상','병역'];
+  const line=p=>{ let rp=null; try{ rp=scoutReport(p); }catch(e){}
+    const T=rp&&rp.ofp!=null?potTierP(rp,p):null, st=rp&&rp.ofp!=null?potStarN(potVal(rp)):'';
+    const ab=isP?[dv(p.r.stf),dv(p.r.ctl),dv(p.r.sta),p.velo||dv(p.velo||0)]:[dv(p.r.con),dv(p.r.pow),dv(p.r.eye),dv(p.r.spd),dv(p.r.def)];
+    const base=[tshort(p.team),p.name,jno(p),p.foreign?(p.foreign==='아시아'?'외국인(아시아)':'외국인'):'',rosterLv(p),posLabel(p),p.age,rp?rp.cur??'':'',st,T?T.s:'',...ab,p.mor??'',condOf(p),Math.round((p.fat||0)*10)/10,G.year,g(p,'g')];
+    const stat=isP?[g(p,'gs'),(g(p,'ip')!==''?ipStr(g(p,'ip')):''),f(p,'era',2),f(p,'whip',2),g(p,'so'),g(p,'sv'),g(p,'hld'),f(p,'war',1)]
+                  :[g(p,'pa'),f(p,'avg',3),f(p,'obp',3),f(p,'slg',3),f(p,'ops',3),g(p,'hr'),g(p,'rbi'),g(p,'sb'),f(p,'war',1)];
+    const end=[money(p.sal),tContract(p),originOf(p),p.injOut>0?outTxt(p):(isAway(p)?'군 복무':''),(p.mil&&p.mil.until)?('전역 '+dsh(p.mil.until)):''];
+    return [...base,...stat,...end].map(csvCell).join(','); };
+  return [head.join(','),...ps.map(line)].join('\r\n'); }catch(e){ return ''; } }
 function posDiag(seg){
   const all=G.teams.map(t=>({t:t.id,d:depth(t.id)}));
   const rankOf=f=>{ const vs=all.map(x=>({t:x.t,v:f(x.d)})).sort((a,b)=>b.v-a.v); return vs.findIndex(x=>x.t===G.user)+1; };

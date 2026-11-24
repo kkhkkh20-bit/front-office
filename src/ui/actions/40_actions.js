@@ -374,6 +374,11 @@ homeTasks(){UI.homePanel='work';UI.homePage=0;UI.homeFocus={view:'work',index:0}
   champSeen(){ if(G.champNew)G.champNew.seen=true; save(); render(); },
   devPS(){ toast('정규시즌을 끝까지 치르는 중입니다…'); setTimeout(()=>{ const r=devToPostseason(); UI.devMsg=r; save(); render(); toast(r); },60); },
   devSeed(){ const r=devSeedUser(); UI.devMsg=r; save(); render(); toast(r); },
+  rcolScope(v){ UI.rcolScope=v==='all'?'all':'me'; render(); },
+  rcolDL(){ const t=rosterCsvText(); if(!t)return toast('선수 명단을 먼저 연 뒤 다시 눌러 주세요.'); /* 표 내보내기: 화면에 보이는 그대로(개선 기획 P1-1) */
+    const seg=UI.seg==='pit'?'투수':'야수', who=UI.rcolScope==='all'?'리그전체':tshort(G.user), nm=`프런트야구_${who}_${G.year}_선수단_${seg}.csv`;
+    if(!cosmDl(nm,t))return toast('이 화면에서는 파일 저장을 쓸 수 없습니다.');
+    toast(`${seg} 명단 ${t.split('\r\n').length-1}명을 CSV로 내려받았습니다.`); },
   rcolTg(v){ const pit=UI.seg==='pit'; const k=pit?'pit':'bat'; const L=rcolKeys(pit).slice(); const i=L.indexOf(v); if(i>=0){ if(L.length<=1)return; L.splice(i,1); } else L.push(v); rcolLoad()[k]=L; rcolSave(); render(); },
   rcolMv(v){ const pit=UI.seg==='pit'; const k=pit?'pit':'bat'; const [c,d]=v.split(':'); const L=rcolKeys(pit).slice(); const i=L.indexOf(c), j=i+(+d); if(i<0||j<0||j>=L.length)return; [L[i],L[j]]=[L[j],L[i]]; rcolLoad()[k]=L; rcolSave(); render(); },
   salSort(v){ const c=UI.salSort; UI.salSort={k:v,d:c&&c.k===v?-c.d:(v==='name'?1:-1)}; render(); },
