@@ -24782,7 +24782,7 @@ const OVS_AI_SHARE={build:.55,next:.4,win:.35,star:.3,tight:.12};
 function ovsAiVal(p,k,tid){ const f=ovsForecast(p,OVS[k],ovsCoachDv(k,tid)); return f.big*4+f.good*1.5-f.inj*3-f.form*1.5; }
 function ovsAiTopUp(out){ out.xr={}; out.fx={}; out.xc={}; /* xr: added picks by program · fx: fall entries changed here ({was}) · xc: what the top-up charged each club */ const H=G.ovsHold&&G.ovsHold.y===G.year?G.ovsHold:null;
   for(const t of G.teams){ if(t.id===ME()||t.indie&&(t.cash||0)<0)continue; const pl=planOf(t)||'next';
-    const cash=t.cash||0; let bud=Math.round(Math.max((cash-aiBuffer(t))*(OVS_AI_SHARE[pl]||.35),cash>=800&&pl!=='tight'?Math.min(450,(cash-500)*.25):0)); if(bud<=0)continue; /* cheap, high-return programs get a small floor budget even near the reserve, as a careful GM would */
+    const cash=t.cash||0; let bud=Math.round(Math.max((cash-aiBuffer(t))*(OVS_AI_SHARE[pl]||.35),cash>=800&&pl!=='tight'?Math.min(450,(cash-500)*.25):0)); bud=Math.min(bud,Math.max(0,Math.round(cash-aiBuffer(t)*.6))); /* never dig below 60% of the reserve (same floor as stadium ROI spending), so AI clubs do not end seasons in debt */ if(bud<=0)continue; /* cheap, high-return programs get a small floor budget even near the reserve, as a careful GM would */
     if(!fallDecision(t.id)){ const cur=out.fall[t.id]||null, want=bud>=FALL.jp.c+400&&pl!=='tight'?'jp':'ul';
       if(cur!==want&&(!cur||want==='jp')){ const fk=fallFit(t.id,want); if(fk&&fk!==cur&&(!cur||FALL[fk].g>FALL[cur].g)){ const d=FALL[fk].c-(cur?FALL[cur].c:0); if(d<=bud){ ledger(t.id,'dev',d); bud-=d; out.xc[t.id]=(out.xc[t.id]||0)+d; out.fx[t.id]={was:cur}; out.fall[t.id]=fk; } } } }
     const used=new Set(OVSK.flatMap(k=>[...(out[k][t.id]||[]),...((H&&H[k]&&H[k][t.id])||[])]));
@@ -31705,23 +31705,24 @@ function aiFacDone(t,S){ for(const k of Object.keys(S.bld)){ const b=S.bld[k]; i
   clubFacilityHistory('fac',t.id,FACI[k].l,'완공',b); wire('시설',`${t.city} ${FAC_NEWS[k][lv]} ${lv>=4?'개관':'완공'}`,{tid:t.id}); } }
 /* 불러오기 수리(제보 11-16): 완공일이 지났는데 남은 공사는 우리·다른 구단 모두 바로 완공한다 */
 function facOverdueFix(){ try{ facDaily(); }catch(e){} for(const t of G.teams||[]){ if(t.id===G.user)continue; const S=t.fi&&t.fi.it?aiFacInit(t):null; if(S)try{ aiFacDone(t,S); }catch(e){} } }
-function aiFacDaily(){ if(!G||!G.teams)return; const o=dobj(G.day); const plan=(o.m===12&&o.d===1)||(o.m===6&&o.d===15);
+function aiFacDaily(){ if(!G||!G.teams)return; const o=dobj(G.day); const plan=(o.m===12&&o.d===1)||(o.m===6&&o.d===15); const xtra=!aiWB()&&((o.m===2&&o.d===1)||(o.m===9&&o.d===15)); /* owner 11-24: two more planning dates so AI clubs start builds like an active GM (off during world building) */
   for(const t of G.teams){ const mine=t.id===G.user; if(mine&&!G.unemp)continue; const S=mine?facSt(t.id):aiFacInit(t); if(!S)continue;
     if(!mine)aiFacDone(t,S);
-    if(plan)try{ aiFacPlan(t,S,o.m===6); }catch(e){} }
+    if(plan)try{ aiFacPlan(t,S,o.m===6); }catch(e){}
+    if(xtra&&!mine)try{ aiFacPlan(t,S,o.m===9,{tag:o.m===2?'f':'p'}); }catch(e){} }
   try{ clubEconDaily(); }catch(e){} }
 /* AI 시설 투자 결정. o={force,budget,reserve}: 지출 정책(57_club_econ)이 남는 돈을 쓸 때는 굴림 없이 정하고, 예산 안에서 고른다.
    우리 구단과 같은 규칙: 선행 조건·큰 공사 한 곳·인허가(facCanStart·facStartBuild), 모기업 투자는 같은 승인 식과 120일 간격(capexOddsT), 명명권·지자체 보조도 같은 조건 */
 function aiFacPlan(t,S,summer,o){ o=o||{}; const nb=Object.keys(S.bld).length; if(nb>=2)return null;
-  const key='fai'+facWK()+':'+t.id+':'+G.year+(summer?'s':'w')+(o.force?'f'+nb:''); const tr=gmTrait(t.id);
+  const key='fai'+facWK()+':'+t.id+':'+G.year+(summer?'s':'w')+(o.force?'f'+nb:'')+(o.tag||''); const tr=gmTrait(t.id);
   const cash=spendable(t.id); /* 독립구단은 결산 때 낼 신구장 분담금을 남긴다(검수 11-09zza) */ const tight=cash<1500||(t.indie&&cash<3000), rich=!tight&&(cash>=6000||(t.market>=1.1&&cash>=4500));
   const pl=planOf(t);
-  if(!o.force){ let p=tight?.15:rich?.7:.5; p+={win:.08,pr:.03,profit:-.08}[t.owner]||0; if(t.mode==='contend')p+=.04; if(tr==='miser')p*=.6; if(pl==='build')p+=.25; /* 유망주 수집 구단은 남는 돈을 육성 시설에 돌린다 */ if(pl==='tight')p*=.3; if(summer)p*=pl==='build'?.6:.3; if(nb)p*=.5;
+  if(!o.force){ let p=tight?.15:rich?.7:.5; p+={win:.08,pr:.03,profit:-.08}[t.owner]||0; if(t.mode==='contend')p+=.04; if(tr==='miser')p*=.6; if(pl==='build')p+=.25; /* 유망주 수집 구단은 남는 돈을 육성 시설에 돌린다 */ if(pl==='tight')p*=.3; if(!aiWB()&&!tight)p+=.15; /* owner 11-24: AI clubs build more eagerly (off during world building) */ if(summer)p*=pl==='build'?.6:.3; if(nb)p*=.5;
     if(facU(key,'go')>=p){ if(t.indie||capexWait(t.id))return null; o.capOnly=true; } } /* 직접 지을 생각이 없어도 모기업 투자 요청은 해 본다(사람 단장처럼, 같은 승인 식·120일 간격) */
   const maps=[]; if(rich)maps.push({lab:2.2,rehab:1.8}); if(tight)maps.push({weight:1.8,rehab:1.3});
   maps.push(pl==='build'?{fut:2.6,dorm:2.4,indoor:1.6}:pl==='tight'?{weight:1.3}:pl==='win'?{rehab:2,weight:1.8,lab:1.6}:pl==='star'?{indoor:1.4,rehab:1.3}:t.mode==='rebuild'?{fut:2.2,dorm:2.2}:{rehab:1.8,weight:1.8});
   if(tr==='data')maps.push({lab:1.6}); else if(tr==='prospect')maps.push({fut:1.4,dorm:1.4}); else if(tr==='gambler')maps.push({rehab:1.3,weight:1.2});
-  const reserve=o.reserve??(pl==='build'?1500:rich?2000:2500);
+  const reserve=o.reserve??(aiWB()?(pl==='build'?1500:rich?2000:2500):(pl==='build'?1000:rich?1500:2000)); /* owner 11-24: parent-company backing (aiOwnerBail) lets AI keep a smaller reserve */
   const C=FACK.filter(k=>!facCanStart(t.id,k)).map(k=>{ const lv=S.it[k]||0, c=FACI[k].c[lv+1]; let w=((S.pf&&S.pf[k])||1)*(1+(2-lv)*.25); for(const M of maps)w*=M[k]||1;
       if(tight&&c>1500)w=0; if(o.budget!=null&&c>o.budget*1.6)w*=.15; return {k,lv,c,w}; }).filter(x=>x.w>0);
   if(!C.length)return null;
@@ -31975,7 +31976,15 @@ function clubEconDaily(){ if(!G||!G.teams)return; const E=G.ceco=G.ceco||{}; con
   /* FA 시장이 열린 날: 다른 구단 단장도 구단주에게 영입 자금을 요청한다(우리와 같은 승인 식·간격·신뢰 비용) */
   if(G.fa&&G.fa.open&&!G.fa.closed&&G.day>=G.fa.openDay&&E.oa!==sponSeason()){ E.oa=sponSeason(); for(const t of G.teams){ if(t.id===ME())continue; try{ aiOwnerAsk(t,'fa'); }catch(e){} } }
   /* 매달 1일: 우리처럼 언제든 찾아갈 수 있다(같은 달력이 횟수를 막는다). 목적 있는 지원금은 그때 판정 */
-  if(o.d===1&&E.om!==G.day){ E.om=G.day; const faOn=G.fa&&G.fa.open&&!G.fa.closed; for(const t of G.teams){ if(t.id===ME())continue; try{ aiGrantCheck(t); }catch(e){} try{ aiOwnerAsk(t,faOn?'fa':'mid'); }catch(e){} } } }
+  if(o.d===1&&E.om!==G.day){ E.om=G.day; const faOn=G.fa&&G.fa.open&&!G.fa.closed; for(const t of G.teams){ if(t.id===ME())continue; try{ aiGrantCheck(t); }catch(e){} try{ aiOwnerAsk(t,faOn?'fa':'mid'); }catch(e){} } }
+  if(!aiWB())for(const t of G.teams){ if(t.id===ME())continue; try{ aiOwnerBail(t,o.d===1); }catch(e){} } }
+/* Owner 11-24: parent companies back other clubs a little more generously than the rules a user must ask through ("slightly favourable" by request).
+   Negative cash: the parent company clears it at once and adds 30% of the reserve. 1st of each month: tops up half of what is missing below half the reserve.
+   Debt is always cleared; the cushion and monthly top-ups share a yearly cap of 4000 (economy index). Independent clubs have no parent company. Off during world building; no randomness */
+function aiWB(){ return typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD>0; }
+function aiOwnerBail(t,month){ if(!t||t.indie||t.id===ME())return 0; const EI=ecoIdx(sponSeason()), buf=aiBuffer(t), cash=t.cash||0, B=t.bail&&t.bail.y===G.year?t.bail:(t.bail={y:G.year,amt:0}), room=Math.max(0,Math.round(4000*EI)-B.amt);
+  let amt=0; if(cash<0)amt=-cash+Math.min(Math.round(buf*.3),room); /* debt is always cleared (owner 11-24); only the extra cushion counts against the cap */ else if(month&&cash<buf*.5)amt=Math.min(Math.round((buf*.5-cash)*.5),room); amt=Math.round(amt); if(amt<=0)return 0;
+  ledger(t.id,'sup',amt,{inc:true,ho:'모기업 운영자금 지원'}); B.amt+=amt; if(cash<0)try{ wire('구단',`${tfull(t)} 모기업, 운영자금 ${money(amt)} 긴급 지원`,{tid:t.id}); }catch(e){} return amt; }
 /* ---------- 스카우트팀장: 시기에 맞게 스카우트 배치를 제안하고, 맡기면 매달 1일 직접 배치한다 ----------
    3~9월(드래프트 시즌): 아마추어 3개 지역이 먼저. 10~2월(외국인·FA 시즌): 해외(미국·중남미)와 프로 담당이 먼저.
    프로 담당은 그 지역 다른 구단 수만큼 무게를 준다. 업무를 바꾸면 30일 적응 기간이 있어, 지금 자리도 필요한 자리면 그대로 둔다 */

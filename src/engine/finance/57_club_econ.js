@@ -189,4 +189,12 @@ function clubEconDaily(){ if(!G||!G.teams)return; const E=G.ceco=G.ceco||{}; con
   /* FA 시장이 열린 날: 다른 구단 단장도 구단주에게 영입 자금을 요청한다(우리와 같은 승인 식·간격·신뢰 비용) */
   if(G.fa&&G.fa.open&&!G.fa.closed&&G.day>=G.fa.openDay&&E.oa!==sponSeason()){ E.oa=sponSeason(); for(const t of G.teams){ if(t.id===ME())continue; try{ aiOwnerAsk(t,'fa'); }catch(e){} } }
   /* 매달 1일: 우리처럼 언제든 찾아갈 수 있다(같은 달력이 횟수를 막는다). 목적 있는 지원금은 그때 판정 */
-  if(o.d===1&&E.om!==G.day){ E.om=G.day; const faOn=G.fa&&G.fa.open&&!G.fa.closed; for(const t of G.teams){ if(t.id===ME())continue; try{ aiGrantCheck(t); }catch(e){} try{ aiOwnerAsk(t,faOn?'fa':'mid'); }catch(e){} } } }
+  if(o.d===1&&E.om!==G.day){ E.om=G.day; const faOn=G.fa&&G.fa.open&&!G.fa.closed; for(const t of G.teams){ if(t.id===ME())continue; try{ aiGrantCheck(t); }catch(e){} try{ aiOwnerAsk(t,faOn?'fa':'mid'); }catch(e){} } }
+  if(!aiWB())for(const t of G.teams){ if(t.id===ME())continue; try{ aiOwnerBail(t,o.d===1); }catch(e){} } }
+/* Owner 11-24: parent companies back other clubs a little more generously than the rules a user must ask through ("slightly favourable" by request).
+   Negative cash: the parent company clears it at once and adds 30% of the reserve. 1st of each month: tops up half of what is missing below half the reserve.
+   Debt is always cleared; the cushion and monthly top-ups share a yearly cap of 4000 (economy index). Independent clubs have no parent company. Off during world building; no randomness */
+function aiWB(){ return typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD>0; }
+function aiOwnerBail(t,month){ if(!t||t.indie||t.id===ME())return 0; const EI=ecoIdx(sponSeason()), buf=aiBuffer(t), cash=t.cash||0, B=t.bail&&t.bail.y===G.year?t.bail:(t.bail={y:G.year,amt:0}), room=Math.max(0,Math.round(4000*EI)-B.amt);
+  let amt=0; if(cash<0)amt=-cash+Math.min(Math.round(buf*.3),room); /* debt is always cleared (owner 11-24); only the extra cushion counts against the cap */ else if(month&&cash<buf*.5)amt=Math.min(Math.round((buf*.5-cash)*.5),room); amt=Math.round(amt); if(amt<=0)return 0;
+  ledger(t.id,'sup',amt,{inc:true,ho:'모기업 운영자금 지원'}); B.amt+=amt; if(cash<0)try{ wire('구단',`${tfull(t)} 모기업, 운영자금 ${money(amt)} 긴급 지원`,{tid:t.id}); }catch(e){} return amt; }

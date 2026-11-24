@@ -153,7 +153,7 @@ const OVS_AI_SHARE={build:.55,next:.4,win:.35,star:.3,tight:.12};
 function ovsAiVal(p,k,tid){ const f=ovsForecast(p,OVS[k],ovsCoachDv(k,tid)); return f.big*4+f.good*1.5-f.inj*3-f.form*1.5; }
 function ovsAiTopUp(out){ out.xr={}; out.fx={}; out.xc={}; /* xr: added picks by program · fx: fall entries changed here ({was}) · xc: what the top-up charged each club */ const H=G.ovsHold&&G.ovsHold.y===G.year?G.ovsHold:null;
   for(const t of G.teams){ if(t.id===ME()||t.indie&&(t.cash||0)<0)continue; const pl=planOf(t)||'next';
-    const cash=t.cash||0; let bud=Math.round(Math.max((cash-aiBuffer(t))*(OVS_AI_SHARE[pl]||.35),cash>=800&&pl!=='tight'?Math.min(450,(cash-500)*.25):0)); if(bud<=0)continue; /* cheap, high-return programs get a small floor budget even near the reserve, as a careful GM would */
+    const cash=t.cash||0; let bud=Math.round(Math.max((cash-aiBuffer(t))*(OVS_AI_SHARE[pl]||.35),cash>=800&&pl!=='tight'?Math.min(450,(cash-500)*.25):0)); bud=Math.min(bud,Math.max(0,Math.round(cash-aiBuffer(t)*.6))); /* never dig below 60% of the reserve (same floor as stadium ROI spending), so AI clubs do not end seasons in debt */ if(bud<=0)continue; /* cheap, high-return programs get a small floor budget even near the reserve, as a careful GM would */
     if(!fallDecision(t.id)){ const cur=out.fall[t.id]||null, want=bud>=FALL.jp.c+400&&pl!=='tight'?'jp':'ul';
       if(cur!==want&&(!cur||want==='jp')){ const fk=fallFit(t.id,want); if(fk&&fk!==cur&&(!cur||FALL[fk].g>FALL[cur].g)){ const d=FALL[fk].c-(cur?FALL[cur].c:0); if(d<=bud){ ledger(t.id,'dev',d); bud-=d; out.xc[t.id]=(out.xc[t.id]||0)+d; out.fx[t.id]={was:cur}; out.fall[t.id]=fk; } } } }
     const used=new Set(OVSK.flatMap(k=>[...(out[k][t.id]||[]),...((H&&H[k]&&H[k][t.id])||[])]));

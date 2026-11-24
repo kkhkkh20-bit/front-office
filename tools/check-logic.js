@@ -11530,6 +11530,12 @@ T('[피드백 11-24 AI 구장] 다른 구단은 4년 안에 본전을 뽑는 구
 T('[피드백 11-24 AI FA] 구단주가 찍는 FA는 그 구단에 승수를 가장 많이 더하는 선수(시장 엔진 mktWins)이고, 연봉 한도에 못 넣는 선수는 찍지 않는다. 난수 없음 [AI 동등]',()=>{ fresh(); const t=G.teams.find(x=>x.id!==G.user); const L=G.teams.filter(x=>x.id!==t.id&&x.id!==G.user).flatMap(x=>domestic(x.id).sort((a,b)=>ovr(b)-ovr(a)).slice(0,2)).slice(0,8);
   const val=q=>mktWins(t,q)*(q.age<=29?1.1:q.age>=32?.85:1); for(const q of L)q.ask={annual:300,years:2}; const top=[...L].sort((a,b)=>val(b)-val(a)); ok(val(top[0])>val(top[1]),'준비 실패: 가치 동률');
   const r0=__rngCalls(); ok(faTgtBest(t,L)===top[0],'승수를 가장 많이 더하는 선수를 안 찍음'); top[0].ask={annual:capOf(sponSeason())*2,years:2}; ok(faTgtBest(t,L)===top[1],'연봉 한도에 못 넣는 선수를 찍음'); ok(__rngCalls()===r0,'FA 표적 고르기가 난수를 씀'); });
+T('[구단주 11-24 AI 모기업 지원] 다른 구단 현금이 마이너스가 되면 모기업이 바로 메우고 완충액을 더하며, 매달 1일에는 완충액 절반 아래 부족분의 절반을 채운다(연 상한, 독립구단 제외, 본 난수 없음)',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+10); const t=G.teams.find(x=>x.id!==G.user&&!x.indie); ok(t,'준비 실패: AI 구단 없음');
+  const r0=__rngCalls(); t.bail=null; t.cash=-3000; const a=aiOwnerBail(t,false); ok(t.cash>=0&&a>=3000,'적자를 메우지 않음: '+t.cash); const b=aiBuffer(t); ok(t.cash<=Math.round(b*.3)+1,'완충액보다 많이 넣음');
+  t.cash=0; const m0=aiOwnerBail(t,false); ok(m0===0,'1일이 아닌데 채움'); const m1=aiOwnerBail(t,true); ok(m1>0&&t.cash<=b*.5,'매달 보충 오류: '+m1);
+  t.bail={y:G.year,amt:999999}; t.cash=-500; aiOwnerBail(t,false); ok(t.cash===0,'상한에 걸려도 적자는 메워야 함: '+t.cash); t.cash=0; ok(aiOwnerBail(t,true)===0,'상한을 넘어 보충');
+  const ind=G.teams.find(x=>x.id!==G.user&&x.indie); if(ind){ const c=ind.cash; ok(aiOwnerBail(ind,true)===0&&ind.cash===c,'독립구단이 모기업 지원을 받음'); }
+  ok(__rngCalls()===r0,'모기업 지원이 본 난수를 씀'); ok(aiOwnerBail(team(G.user),true)===0,'우리 구단이 자동 지원을 받음'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
