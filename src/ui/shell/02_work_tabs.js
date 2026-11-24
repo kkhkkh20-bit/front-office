@@ -130,8 +130,8 @@ function cmdCard(m){ if(!m||m.interim||G.unemp)return ''; const S=cmdActive();
 /* 주간 보고 + 권한 침범: 감독이 스스로 보고하고, 단장은 모르는 것을 캐묻는다(개선 기획 · KBO 사례 반영) */
 function mgrReportCard(m){ if(!m||m.interim||G.unemp)return ''; const R=typeof mgrReport==='function'?mgrReport():null;
   const head=`<div class="row between"><span class="eyebrow">주간 보고</span><span class="small muted">${R?`정확도 ${R.acc}% · 캐묻기 ${R.asked}/2`:'일주일에 한 번'}</span></div>`;
-  if(!R){ return `<section class="card">${head}<p class="small expl">감독이 판단·선수단 상태·요청을 올립니다. 빠지는 것도 있으니 궁금하면 캐물으세요.</p><div class="row" style="margin-top:8px"><button class="btn small primary" data-a="repGo">이번 주 보고 받기</button></div>${UI.repMsg?`<div class="note">${esc(UI.repMsg)}</div>`:''}</section>`; }
-  const items=R.items.map((x,i)=>`<li><b>${esc(x.k)}</b> ${esc(x.t)} <button class="lnk small" data-a="repWhy" data-v="${i}">왜?</button></li>`).join('');
+  if(!R){ return `<section class="card">${head}<p class="small expl">감독이 판단·선수단 상태·요청을 올립니다. 항목마다 '근거 보기'로 배경을 들을 수 있고, 한 보고에 두 번까지는 부담 없이 물어볼 수 있습니다.</p><div class="row" style="margin-top:8px"><button class="btn small primary" data-a="repGo">이번 주 보고 받기</button></div>${UI.repMsg?`<div class="note">${esc(UI.repMsg)}</div>`:''}</section>`; }
+  const items=R.items.map((x,i)=>`<li><b>${esc(x.k)}</b> ${esc(x.t)} <button class="lnk small" data-a="repWhy" data-v="${i}">근거 보기</button></li>`).join('');
   const left=typeof mgrReportDays==='function'?mgrReportDays():0;
   return `<section class="card">${head}<ul class="rec-w" style="margin-top:8px">${items}</ul><div class="row between"><span class="small muted">${left>0?`다음 보고까지 ${left}일`:'다음 주에 새로 받습니다'}</span></div>${UI.repMsg?`<div class="note">${esc(UI.repMsg)}</div>`:''}</section>`; }
 /* 감독 중도 재계약: 연장 기간별 요구 연봉과 경질 정산금 변화 */

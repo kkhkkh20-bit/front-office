@@ -99,7 +99,7 @@ function mgrReportWeek() { if(G.unemp)return '구단을 맡고 있지 않습니�
 /* "왜?" 한 번: 근거를 드러낸다. 두 번까지, 세 번째는 감독이 보고를 줄인다 */
 function mgrAskWhy(i){ const M=G.mgr&&G.mgr[G.user], R=mgrReport(); if(!M||!R)return '받은 보고가 없습니다.';
   const it=R.items[i]; if(!it)return '그 항목이 없습니다.';
-  if(R.asked>=2){ M.rel=clamp(M.rel-1,0,100); R.asked++; return `${M.name} 감독: "같은 이야기를 또 꺼내시면 다음 보고는 줄여야겠습니다."`; }
+  if(R.asked>=2){ M.rel=clamp(M.rel-1,0,100); R.asked++; return `${M.name} 감독: "오늘은 여기까지 하시죠. 다음 보고는 핵심만 간추려 올리겠습니다."`; }
   R.asked++; const add=Math.round(6+ (M.disc-50)/20); R.acc=clamp(R.acc+add,0,99);
   if(it.k==='판단')M.rel=clamp(M.rel+1,0,100); /* 근거를 인정해 주면 조금 풀린다 */
   save(); return `${M.name} 감독: "${it.real}" (정확도 ${R.acc}%)`; }
