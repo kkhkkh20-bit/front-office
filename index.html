@@ -55094,6 +55094,8 @@ Object.assign(A,{
    - 게임 화면에 들어왔을 때 아직 안 본 패치가 있으면 한 번 띄운다(본 기록은 이 기기의 브라우저에만 남는다).
    - 처음 화면과 게임 설정에서 언제든 다시 볼 수 있다 */
 const PATCH=[
+  {id:'2026-11-24-staff-photo-hd',d:'11월 24일',t:'감독과 스태프의 큰 사진을 더 선명하게',items:[
+    '감독·코치·스카우트·분석원 등 인물의 큰 사진을 같은 인물의 고해상도 원본으로 보여 줍니다. 목록 사진은 가볍게 유지하고, 상세 화면을 열 때 필요한 사진만 불러옵니다. 직접 올린 사진은 그대로 유지됩니다.']},
   {id:'2026-11-24-expansion-current-photo',d:'11월 24일',t:'창단구단 신인의 사진도 현재 구단을 따라 표시합니다',items:[
     '창단구단 신인 선수의 사진에 이전 구단 모자가 나오던 문제를 수정했습니다. 선수의 기존 실사 얼굴과 모자 핏은 유지하면서 11·12구단 색상과 엠블럼을 적용합니다. 단장 교체·이직 뒤에도 현재 소속을 따라 표시합니다.']},
   {id:'2026-11-24-entry-tab-restore',d:'11월 24일',t:'엔트리 관리를 별도 탭에서 확인하세요',items:[
@@ -57975,6 +57977,18 @@ function obPhotoSrc(o){ if(!G||G.f6off||!o||o.pid==null||typeof FACE6==='undefin
  - 작은 자리 결과는 F6B(그림 → 주소)에 남겨, 큰 자리(faceBust: 32_people.js)가 같은 주소의 흉상을 찾는다 */
 function faceImg(k,src,o){ if(F6IMG[k])return F6IMG[k]; if(!src)return null; const im=new Image(); F6IMG[k]=im; f6Retry(im); if(o&&o.f6)im.f6=true; if(o&&o.pitch){ im.pitch=o.pitch; im.off=8; }
   im.onload=()=>{ im.ok=true; clearTimeout(faceImg.t); /* 캐시는 어느 시트로 잘랐는지 함께 적어 두므로(faceCut) 더 선명한 시트가 오면 그 얼굴만 다시 자른다: 전부 지우지 않는다(성능 11-18) */ faceImg.t=setTimeout(()=>{ try{ render(); renderSheet&&UI.sheet!=null&&renderSheet(); }catch(e){} faceCastRefresh(); },30); }; im.src=src; return im; }
+/* Existing 256px staff photographs, fetched per person only for a large portrait.
+   The assigned face and the lightweight list image keep their original identity. */
+function staffPhotoHdPath(a){
+  if(!a||!Number.isInteger(a.c)||a.c<0)return null;
+  const base='assets/staff-photo-hd/v1/';
+  if(a.s==='f7c'){ const t=+a.t; return Number.isInteger(t)&&t>=0&&t<10&&a.c<60?base+'coach/'+t+'/'+a.c+'.webp':null; }
+  if(a.s!=='f8'||typeof FACE8==='undefined')return null;
+  const e=FACE8.ids[a.c]; if(!e||(e.z||128)!==128)return null;
+  const family=e.v==='9'?'gm':e.v==='10'?'women':e.v==='12'?(e.r==='gmage'?'gm-age':e.r==='cheer'?'cheer':'front'):!e.v&&(e.p===0||e.p===1)?'v8-'+e.p:null;
+  return family&&Number.isInteger(e.c)&&e.c>=0&&e.c<100?base+family+'/'+e.c+'.webp':null;
+}
+function staffPhotoHd(a){ const src=staffPhotoHdPath(a); return src?faceImg('staff-hd:'+src,src,{big:1}):null; }
 function faceSheets(a,b){ const L=[], add=(im,cs,cell,x,y,w,o,pad,fc)=>{ if(im)L.push({im,cs,cell,cr:[x,y,w,o,pad||0],fc:fc??null}); }, s=a.s, c=a.c;
   if(s==='p'){ const tid=a.t, T=String(tid);
     if(f23Key(tid)){ f23P(a,b,add); return L.length&&!L.every(x=>x.im.bad)?L:f23Fb(a,b,L); } /* 신생 구단 전용 시트(v23) */
@@ -57994,9 +58008,9 @@ function faceSheets(a,b){ const L=[], add=(im,cs,cell,x,y,w,o,pad,fc)=>{ if(im)L
     if(b){ add(hd,256,c,36,0,184,464,0); add(lo,128,c,18,0,92,232,0); } else { add(hd,256,c,52,0,152,256,0); add(lo,128,c,26,0,76,128,0); } return L; }
   if(s==='f7c'){ if(typeof FACE7==='undefined')return L; if(f23Key(a.t)){ const hd=f23Img('staff',256,a.t), lo=f23Img('staff',128,a.t); /* 신생 구단 감독·코치(v23 전용 상의, 256이 있으면 더 선명하게) */
       if(b){ add(hd,256,c,36,0,184,464,0); add(lo,128,c,18,0,92,232,0); } else { add(hd,256,c,52,0,152,256,0); add(lo,128,c,26,0,76,128,0); } return L.length&&!L.every(x=>x.im.bad)?L:f23Fb(a,b,L); }
-    const im=faceImg('c7'+a.t,FACE7.coach.sheet[String(a.t)]); if(b)add(im,128,c,18,0,92,232,0); else add(im,128,c,26,0,76,128,0); return L; }
+    const im=faceImg('c7'+a.t,FACE7.coach.sheet[String(a.t)]); if(b){ add(staffPhotoHd(a),256,0,36,0,184,464,0); add(im,128,c,18,0,92,232,0); } else add(im,128,c,26,0,76,128,0); return L; }
   if(s==='f8'){ const e=typeof FACE8!=='undefined'&&FACE8.ids[c]; if(!e)return L; const im=faceImg('v8_'+e.p,FACE8.s128[e.p]), z=e.z||128; /* z: 칸 크기(v15 단원은 256px, 얼굴이 커서 어깨까지 넓게) */
-    if(b)add(im,z,e.c,18*z/128,0,92*z/128,232,0); else if(e.v==='15')add(im,z,e.c,z/16,0,z*7/8,z,0); else add(im,128,e.c,26,0,76,128,0); return L; }
+    if(b){ add(staffPhotoHd(a),256,0,36,0,184,464,0); add(im,z,e.c,18*z/128,0,92*z/128,232,0); } else if(e.v==='15')add(im,z,e.c,z/16,0,z*7/8,z,0); else add(im,128,e.c,26,0,76,128,0); return L; }
   if(s==='f19'){ if(typeof FACE19==='undefined')return L; const ld=cs=>faceImg('19s'+cs,FACE19.base+cs+'.webp?v='+FACE19.h[cs],{f6:1,pitch:FACE19.pitch[cs],big:cs>128});
     if(b){ add(ld(256),256,c,8,0,240,464,0); add(ld(128),128,c,4,0,120,232,0); } else add(ld(128),128,c,20,2,88,128,0); /* 작은 자리 머리~어깨 위, 큰 자리 거의 칸 전체 */ return L; }
   return L; }

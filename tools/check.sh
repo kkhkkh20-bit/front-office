@@ -126,6 +126,7 @@ step "창단구단 실사 사진·인물/소속·PC/휴대폰"
 node tools/check-face21-photo-recolor-1124.cjs || fail=1
 node tools/check-face21-photo-resolver-1124.cjs || fail=1
 node tools/check-face21-photo-ui-1124.cjs || fail=1
+node tools/check-staff-photo-hd-1124.cjs || fail=1
 step "중계 얼굴(시트 늦게 도착)"; node tools/check-cast-face-redraw-1119.cjs || fail=1
 step "중계 수비 연출(타구 자리·처리 야수)"; node tools/check-cast-fielding.cjs || fail=1
 step "사이트 배포·파일 크기·3D 재시도"; node tools/check-site.cjs || fail=1
