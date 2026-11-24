@@ -30,6 +30,10 @@ function ovqRosterWhy(e){
   if(!free&&ovqH('ovq-release',e.i,G.year,ct.y,ct.amt)>=(e.a>=27?.72:.45))return '원 소속구단이 마이너 계약 선수의 무상 방출에 동의하지 않았습니다. 다음 시즌 계약 상태를 다시 확인하세요.';
   return '';
 }
+/* Unsigned foreign market snapshots skip domestic winter development. Their
+   actual overseas source still ages in January; keep the same person at the
+   same age before a later trim/re-inquiry. Signed players use normal aging. */
+function ovqRosterAgeSync(e){if(WORLD_BUILD||!e||!Number.isFinite(e.a))return 0;const p=G.players?.[e.i];if(!p?.ovRecruit||p.ovRecruit.joined||p.team!=null||p.age===e.a)return 0;p.age=e.a;return 1;}
 function ovqRosterQuote(e){const L=e.L||[],last=L.slice(-1)[0],prev=L.slice(-2,-1)[0],p={...wpsFr(e),foreign:ovqRosterKind(e),mlbG:e.m||0,prevLvl:ovsCandLvlOf(last?.l||WPS_LV[e.lg]),prev:last?wpsH(last,!!e.P):null,prev2:prev&&prev.l===last?.l?wpsH(prev,!!e.P):null};if(e.ij&&e.ij.y>=G.year-1){p.flaw='inj';p.inj=.3;}return fAsk(p);}
 function ovqRosterPlayer(e){
   const p=wpsExpand(e);if(!p)return null;p.foreign=ovqRosterKind(e);

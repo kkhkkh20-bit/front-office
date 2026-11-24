@@ -26222,6 +26222,10 @@ function ovqRosterWhy(e){
   if(!free&&ovqH('ovq-release',e.i,G.year,ct.y,ct.amt)>=(e.a>=27?.72:.45))return '원 소속구단이 마이너 계약 선수의 무상 방출에 동의하지 않았습니다. 다음 시즌 계약 상태를 다시 확인하세요.';
   return '';
 }
+/* Unsigned foreign market snapshots skip domestic winter development. Their
+   actual overseas source still ages in January; keep the same person at the
+   same age before a later trim/re-inquiry. Signed players use normal aging. */
+function ovqRosterAgeSync(e){if(WORLD_BUILD||!e||!Number.isFinite(e.a))return 0;const p=G.players?.[e.i];if(!p?.ovRecruit||p.ovRecruit.joined||p.team!=null||p.age===e.a)return 0;p.age=e.a;return 1;}
 function ovqRosterQuote(e){const L=e.L||[],last=L.slice(-1)[0],prev=L.slice(-2,-1)[0],p={...wpsFr(e),foreign:ovqRosterKind(e),mlbG:e.m||0,prevLvl:ovsCandLvlOf(last?.l||WPS_LV[e.lg]),prev:last?wpsH(last,!!e.P):null,prev2:prev&&prev.l===last?.l?wpsH(prev,!!e.P):null};if(e.ij&&e.ij.y>=G.year-1){p.flaw='inj';p.inj=.3;}return fAsk(p);}
 function ovqRosterPlayer(e){
   const p=wpsExpand(e);if(!p)return null;p.foreign=ovqRosterKind(e);
@@ -26460,7 +26464,7 @@ function wpsSeasonEnd(){ const W=G.wps; if(!W)return 0;if(W.y>=G.year){ovrSeason
   ovrSeasonEnd();return ch; }
 /* 새해(ovlNewYear): 나이·가벼운 성장 곡선 → 올해 부상 추첨 → 올해 기록 미리 만들기 */
 function wpsNewYear(){ const W=G.wps; if(!W)return 0;if(W.ny>=G.year){ovrNewYear();return 0;} W.ny=G.year;
-  withRng(wpsSeed('year',W.nid,W.L.length),()=>{ for(const e of W.L){ e.a++; const o=wpsOvr(e);
+  withRng(wpsSeed('year',W.nid,W.L.length),()=>{ for(const e of W.L){ e.a++;ovqRosterAgeSync(e); const o=wpsOvr(e);
       const d=e.a<=24?1.2:e.a<=27?.6:e.a<=30?0:e.a<=32?-.8:e.a<=34?-1.6:-2.5, up=e.pt>o&&e.a<=28?Math.min(e.pt-o,rnd(.5,2.5)):0, back=e.ij&&e.ij.y===G.year-1?rnd(0,1.5):0, z=N(0,.8);
       for(const k in e.r)e.r[k]=clamp(Math.round((e.r[k]+d+up+back+z)*10)/10,20,80); if(e.pt<wpsOvr(e))e.pt=Math.round(wpsOvr(e)*10)/10;
       if(e.t==='p'&&e.a>=26)e.t='r'; if(e.t!=='v'&&e.a>=34)e.t='v';
@@ -26649,7 +26653,7 @@ function ovrNewYear(){
   const S=G?.ovr;if(!S||S.ny>=G.year)return 0;S.ny=G.year;
   withRng(rngHash('ovr-year',G.year,S.nid,S.L.length),()=>{
     for(const e of S.L){
-      e.a++;const o=wpsOvr(e),age=e.a<=24?1:e.a<=27?.4:e.a<=30?0:e.a<=33?-.7:-1.7,up=e.a<=28?Math.min(Math.max(0,(e.pt||o)-o),rnd(0,1.4)):0,z=N(0,.45);
+      e.a++;ovqRosterAgeSync(e);const o=wpsOvr(e),age=e.a<=24?1:e.a<=27?.4:e.a<=30?0:e.a<=33?-.7:-1.7,up=e.a<=28?Math.min(Math.max(0,(e.pt||o)-o),rnd(0,1.4)):0,z=N(0,.45);
       for(const k in e.r)e.r[k]=Math.round(clamp(e.r[k]+age+up+z,20,80)*10)/10;
       e.pt=Math.max(e.pt||0,wpsOvr(e));if(e.a>=34)e.t='v';else if(e.a>=26)e.t='r';
       e.cu=ovrLine(e,G.year,wpsInjRoll(e));
