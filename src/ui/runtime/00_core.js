@@ -376,7 +376,23 @@ const NOLINK='a,button,[data-a],select,option,textarea,input,svg,script,style,.n
 function glossTh(root){ if(typeof GLOSS==='undefined')return; for(const th of root.querySelectorAll('th')){ if(th.title)continue; const t=th.textContent.trim(); if(t==='WAR'||t==='OPS')th.title=GLOSS[t]; } }
 function autoLink(root){ try{ josaFix(root); }catch(e){} try{ glossTh(root); }catch(e){} if(!G||!root||UI.cast)return; const L=linkMap(); const W=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{ const v=n.nodeValue; if(!v||v.length<2||!/[가-힣A-Za-z]/.test(v))return NodeFilter.FILTER_REJECT; const pe=n.parentElement; if(!pe||pe.closest(NOLINK))return NodeFilter.FILTER_REJECT; return L.re1.test(v)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT; }});
   const list=[]; let n; while((n=W.nextNode()))list.push(n); for(const t of list){ const sp=document.createElement('span'); const pe=t.parentElement; sp.innerHTML=linkify(esc(t.nodeValue),!!(pe&&(pe.closest('[data-person]')||(UI.tab==='staff'&&!pe.closest('[data-player-ctx]')))),L); const f=document.createDocumentFragment(); while(sp.firstChild)f.appendChild(sp.firstChild); t.parentNode.replaceChild(f,t); } }
-const lk=t=>linkify(esc(t));
+const lk=t=>linkify(esc(lgTxt(t))); /* stored news/wire/mail text from old saves may hold real league names: show fictional names (owner 11-24) */
+/* Display-only scrub of real league trademarks (owner 11-24, lgTxt in 01b_league_lv). Old saves keep display text and keys
+   (lvl, a.lg, a.how) that renderers interpolate in many places; this converts text nodes and tooltip attributes as they reach
+   the page, so every screen, modal and toast shows fictional names. Keys in data-* actions are untouched. Idempotent. */
+const LG_ATTR=['title','data-tip','aria-label','placeholder','alt'];
+function lgScrub(root){ if(!root||typeof lgTxt!=='function')return;
+  if(root.nodeType===3){ const v=root.nodeValue; if(v&&LG_TM.test(v)){ const pe=root.parentElement; if(!pe||!/^(SCRIPT|STYLE|TEXTAREA)$/.test(pe.tagName)){ const nv=lgTxt(v); if(nv!==v)root.nodeValue=nv; } } return; }
+  if(root.nodeType!==1&&root.nodeType!==9&&root.nodeType!==11)return;
+  if(LG_TM.test(root.textContent||'')){ const W=document.createTreeWalker(root,NodeFilter.SHOW_TEXT); let n; const L=[]; while((n=W.nextNode()))if(LG_TM.test(n.nodeValue))L.push(n); for(const t of L)lgScrub(t); }
+  const els=root.querySelectorAll?root.querySelectorAll('[title],[data-tip],[aria-label],[placeholder],[alt]'):[];
+  const one=el=>{ for(const a of LG_ATTR){ const v=el.getAttribute&&el.getAttribute(a); if(v&&LG_TM.test(v)){ const nv=lgTxt(v); if(nv!==v)el.setAttribute(a,nv); } } };
+  if(root.nodeType===1)one(root); for(const el of els)one(el); }
+(function lgScrubStart(){ if(typeof document==='undefined'||typeof MutationObserver==='undefined')return;
+  const go=()=>{ try{ lgScrub(document.body); }catch(e){}
+    try{ (window.__lgMO=new MutationObserver(ms=>{ for(const m of ms){ try{ if(m.type==='childList')m.addedNodes.forEach(lgScrub); else if(m.type==='characterData')lgScrub(m.target); else if(m.type==='attributes'){ const v=m.target.getAttribute(m.attributeName); if(v&&LG_TM.test(v))m.target.setAttribute(m.attributeName,lgTxt(v)); } }catch(e){} } })
+      ).observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:LG_ATTR}); }catch(e){} };
+  if(document.body)go(); else document.addEventListener('DOMContentLoaded',go); })();
 /* 창단 드래프트 등급: 숫자 대신 색 구간만. 우리 스카우트 추정이라 틀릴 수 있다 */
 const GCOL={S:'var(--r75)',A:'var(--r65)',B:'var(--r55)',C:'var(--r50)',D:'var(--r45)',E:'var(--r35)',F:'var(--r20)'}; const rcolG=v=>GCOL[GRD(v)]; /* 등급 글자와 같은 색 */
 function fdGrade(p){ if(!G.fd||!p)return null; const S=fdSeenBy(G.user,p); return {g:GRD(S.o),c:rcolG(S.o),up:p.age<=26&&S.pot-S.o>=6,o:S.o}; }

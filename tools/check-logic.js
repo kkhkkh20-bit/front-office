@@ -11571,6 +11571,41 @@ T('[구단주 11-24 AI 모기업 지원] 다른 구단 현금이 마이너스가
   t.bail={y:G.year,amt:999999}; t.cash=-500; aiOwnerBail(t,false); ok(t.cash===0,'보충 상한에 걸려도 적자는 메워야 함: '+t.cash); t.cash=0; ok(aiOwnerBail(t,true)===0,'상한을 넘어 보충'); t.bail={y:G.year,amt:0,debt:0}; t.cash=-20000; aiOwnerBail(t,false); ok(t.cash<0&&t.cash>=-20000+Math.round(6000*ecoIdx(sponSeason()))-1,'큰 빚은 연 상한까지만 메우고 나머지는 결산 부채 정리로: '+t.cash);
   const ind=G.teams.find(x=>x.id!==G.user&&x.indie); if(ind){ const c=ind.cash; ok(aiOwnerBail(ind,true)===0&&ind.cash===c,'독립구단이 모기업 지원을 받음'); }
   ok(__rngCalls()===r0,'모기업 지원이 본 난수를 씀'); ok(aiOwnerBail(team(G.user),true)===0,'우리 구단이 자동 지원을 받음'); });
+T('[구단주 11-24 실제 리그 명칭] 표시 이름만 가상 명칭(lgName·lgTxt): 키·저장 글은 main과 같고, 한 해 동안 쌓인 소식·메일·선수 이야기는 화면 변환(lgTxt) 뒤 KBO·MLB·NPB·CPBL·메이저리그 없음, 난수 없음',()=>{ fresh();
+  /* display mapping: keys stay, names are fictional; tight labels use the short form */
+  ok(lgName('MLB')==='미국 프로야구'&&lgName('MLB',1)==='미국'&&lgName('NPB')==='일본 프로야구'&&lgName('NPB 1군')==='일본 1군'&&lgName('NPB 2군')==='일본 2군'&&lgName('CPBL')==='대만 프로야구'&&lgName('ABL')==='호주 리그'&&lgName('LMB')==='멕시코 리그'&&lgName('트리플A')==='트리플A','lgName 표시 이름');
+  ok(ovsLvlL('NPB')==='NPB 1군'&&OVL_LBL.MLB==='MLB'&&OVL_PS.NPB==='재팬시리즈'&&NT_EV.wbc.n==='WBC'&&ovlKey('NPB 1군')==='NPB','엔진 저장 글·라벨은 그대로(세계 바이트 동일)'); ok(lgTxt(ovsLvlL('NPB'))==='일본 1군'&&lgTxt(OVL_PS.NPB)==='일본 챔피언십'&&lgTxt(NT_EV.wbc.n)==='국가대항 야구대회'&&lgTxt('창원 다이노스')==='창원 스톰즈','화면 변환');
+  const r0=__rngCalls();
+  for(const s of ['KBO 출신 해외파','MLB 콜업','NPB 2군에서','CPBL을 거쳐','ABL이 끝나면','메이저리그 도전','메이저리거','KBO 규정상','KBO 퇴단','(MLB)','MLB·NPB 구단','멕시칸리그','WBC에만','재팬시리즈에서','타이완시리즈는','센트럴리그','퍼시픽리그','AL 동부','NL 서부','세리에 델 레이','월드시리즈']){ const t=lgTxt(s); ok(!LG_TM.test(t)&&lgTxt(t)===t,'lgTxt '+s+' → '+t); }
+  ok(lgTxt('CPBL을')==='대만 프로야구를'&&lgTxt('TABLE MLBL')==='TABLE MLBL','lgTxt 조사·단어 경계'); ok(lgTxt('한국시리즈 1차전')==='한국시리즈 1차전'&&lgTxt('재팬시리즈는')==='일본 챔피언십은'&&lgTxt('AL 동부')==='동부 리그 동지구'&&psRoundOf('한국시리즈 3차전')==='ks','대회·지구 이름(저장된 경기 종류 키는 그대로)');
+  ok(lgTxt('알림: '+LG_DISCLAIMER)==='알림: '+LG_DISCLAIMER,'타이틀 면책 문구는 그대로');
+  ok(__rngCalls()===r0,'표시 이름이 본 난수를 씀');
+  /* a year of play: posting, overseas feed, foreign market, draft, tryout. Stored text keeps engine wording; what the screen shows (lgTxt) must be clean */
+  const Y0=G.year; simTo(()=>G.year>Y0&&period()==='season'&&G.day>=G.cal.open+20);
+  const L=[]; const add=(w,s)=>{ if(typeof s==='string'&&LG_TM.test(lgTxt(s).split(LG_DISCLAIMER).join('')))L.push(w+': '+s.slice(0,90)); };
+  for(const w of G.wire||[])add('wire',w.t); for(const n of G.news||[]){ add('news',n.t); add('news',n.b); } for(const m of G.mail||[]){ add('mail',m.subj); add('mail',m.body); }
+  for(const x of G.ovsFeed||[])add('ovsFeed',x.t); for(const p of Object.values(G.players))for(const s of p.story||[])add('story',s.t);
+  ok(!L.length,'화면 변환 뒤에도 실제 리그 명칭이 남음 '+L.length+'건: '+L.slice(0,6).join(' | '));
+  ok(!(G.abroad||[]).some(a=>/프로야구|일본 [12]군/.test(String(a.lg||'')+(a.lines||[]).map(l=>l.lvl).join(' '))),'해외파 리그 키(lg·lvl)가 표시 이름으로 바뀜'); });
+T('[카페 11-25 비FA 다년 유망주] 잠재력 큰 유망주는 10년을 최저 연봉에 받지 않고 FA 자격 이후 해를 시장가로 요구한다 · 잠재력 낮은 유망주와 자리 잡은 스타(구단주 11-21 보장 할인)는 그대로 · AI 같은 판정 · 난수 없음',()=>{ fresh();
+  const set=(q,age,pot,svc,sal)=>{ q.age=age; q.pot=pot; q.svc=svc; q.sal=sal; q.agId=null; q.inj=.05; q.hist=[]; q.mor=60; initPers(q); q.pers.loy=10; q.pers.amb=12; delete q.extNg; delete q.extCounter; delete q.extLast; };
+  const p=domestic(G.user).filter(x=>canExtend(x)&&!x.faC&&!x.ext&&!x.isP).sort((a,b)=>Math.abs(ovr(a)-40)-Math.abs(ovr(b)-40))[0]; ok(p,'준비 실패');
+  set(p,19,ovr(p)+35,1,MIN_SAL); extDemandAll(p,4); /* FA 시장 분위기는 처음 한 번 정해진다 */ const r0=__rngState();
+  const d4=extDemandAll(p,4), d10=extDemandAll(p,10), x=extParts(p,10);
+  ok(d10>=MIN_SAL*5,'잠재력 큰 19세 유망주의 10년 요구가 최저 연봉 근처: '+d10); ok(d10>=d4*3,'FA 자격 이후 해를 포함한 10년 요구가 FA 전만 묶는 4년보다 충분히 높지 않음: '+d4+'/'+d10);
+  ok(x.futPost>0&&x.why.some(w=>w.includes('FA 자격 이후')&&w.includes('시장가 기준')),'요구 근거에 FA 자격 이후 시장가가 없음: '+x.why.join(' · '));
+  ok(extDemandAll(p,10)===d10&&extDemandAll(JSON.parse(JSON.stringify(p)),10)===d10,'같은 선수의 요구가 부를 때마다·저장 뒤 달라짐'); /* 구단주 11-25: 자기 평가 오차는 선수 번호 해시(저장 필드 없음) */
+  { const Q=domestic(G.user).filter(o=>!o.foreign&&!o.ys).slice(0,12), D=Q.map(o=>{ const sv={pot:o.pot}; o.pot=ovr(o)+30; const e=extPotSelf(o)-o.pot; o.pot=sv.pot; return e; });
+    ok(D.some(e=>Math.abs(e)>=1)&&D.every(e=>Math.abs(e)<=5.001)&&new Set(D.map(e=>e.toFixed(2))).size>=4,'요구 근거 잠재력이 진짜 잠재력과 1:1(또는 ±5 밖): '+D.map(e=>e.toFixed(1)).join('/')); }
+  ok(extJudge(p,MIN_SAL,10,G.user,false).st!=='ok','유망주 10년 최저 연봉을 판정이 받음'); const r=offerExtension(p.id,MIN_SAL,10); ok(!r.ok&&!p.extNext&&!(p.faC&&p.yrs===10),'유망주가 10년 최저 연봉에 합의: '+r.st+' '+r.msg);
+  const t=G.teams.find(o=>o.id!==G.user); const q=domestic(t.id).find(o=>!o.foreign&&!o.ys&&!o.faC&&!o.ext&&!o.extNext&&!o.isP); ok(q,'준비 실패: AI 선수'); set(q,19,ovr(q)+35,1,MIN_SAL);
+  ok(extJudge(q,MIN_SAL,10,t.id,false).st!=='ok','AI 구단 유망주는 10년 최저 연봉을 받음(사용자와 다름)'); const n=aiExtNeg(q,t,10,99999); ok(!n||n.a>=extDemand(q,10)*.9,'AI가 요구보다 크게 낮은 유망주 10년에 합의: '+(n&&n.a));
+  set(p,21,ovr(p)+4,2,MIN_SAL); ok(extDemandAll(p,10)<=MIN_SAL*1.5&&extDemandAll(p,10)*4<=d10,'잠재력 낮은 유망주의 10년 요구가 비싸짐: '+extDemandAll(p,10)+'/'+d10);
+  set(p,19,ovr(p)+35,1,MIN_SAL); WORLD_BUILD++; try{ ok(extParts(p,10).fut===0,'새 게임 세계 만들기 중에도 성장 몫(새 게임 세계가 main과 달라짐)'); } finally{ WORLD_BUILD--; }
+  const s=domestic(G.user).filter(o=>canExtend(o)&&o!==p&&!o.faC&&!o.ext&&!o.isP).sort((a,b)=>ovr(b)-ovr(a))[0]; ok(s,'준비 실패: 스타'); set(s,25,ovr(s),faSvc(s)-1,2535);
+  ok(extPotSelf(s)===s.pot&&extParts(s,10).fut===0&&extFloor(s,10)===round5(2535*(1-extWill(s,10).w)),'자리 잡은 스타(잠재력=능력)의 10년 보장 할인이 바뀜'); ok(__rngState()===r0,'다년 요구 계산이 난수를 씀');
+  delete p.extNg; const ok10=offerExtension(p.id,d10,10); ok(ok10.ok,'성장 몫까지 맞춘 유망주 10년을 거절: '+ok10.st+' '+ok10.msg);
+  const c=relCost(p); ok(c.tot>=Math.round(d10*9*REL_FUT),'유망주 장기계약을 방출해도 남은 보장액이 남지 않음: '+c.tot+'/'+d10); delete s.extNg; const rs=offerExtension(s.id,extFloor(s,10),10); ok(rs.ok,'스타의 10년 보장 할인 하한 제안을 거절(구단주 11-21): '+rs.st+' '+rs.msg); });
 T('[검토 11-24 선수단 기금] 기금 쓰임새를 정하기 전에 단장이 다른 구단으로 옮기면 옛 구단(AI)이 같은 규칙으로 정해 닫고, 오래 안 닫힌 기금도 시즌 결산에서 닫는다(난수 없음)',()=>{ fresh(); const U=G.user, y=G.year, op=G.teams.find(t=>t.id!==U).id; G.deleg={};
   G.fineF={}; G.fineF[U]={y,fund:600,n:4,tot:{late:4},byM:{},log:[]}; const e=evNew('fineFund','기금','x',FINE_USE.map(([l,fx])=>({l,fx})),{data:{tid:U,y,fund:600,n:4},def:0,exp:7}); ok(!e.done,'준비 실패: 결정이 바로 끝남');
   ok(__src1122('src/engine/career/27_other_gms.js').includes("e.k==='fineFund'")&&__src1122('src/engine/career/27_other_gms.js').includes('fineFundAway('),'이직 처리에서 기금 결정을 넘기지 않음');
@@ -11598,6 +11633,33 @@ T('[카페 11-24 대주자·특화 선수] 7회 이후 접전에서 느린 주�
   const keep=prRoleV; const vOn=entryVal(t0.id,c,lean); prRoleV=()=>0; let vOff; try{ vOff=entryVal(t0.id,c,lean); } finally{ prRoleV=keep; } c.r.spd=sv.spd; c.r.def=sv.def; c.age=sv.age; M.small=sm0;
   console.log('STAT entry role bonus',(vOn-vOff).toFixed(2),'big-ball',vBig.toFixed(2)); ok(vOn-vOff>=4,'young fast fielder gets too little 1군 entry weight '+(vOn-vOff)); ok(vBig<vOn-vOff,'big-ball manager values the pinch-run role as much'); const es=__fnSrc1122('src/engine/players/03_depth.js','setEntry'), em=__fnSrc1122('src/engine/players/03_depth.js','entryManage'); ok(es.includes('entryVal')&&em.includes('entryVal'),'entry choices do not use entryVal'); ok(__rngCalls()===r1,'entry role uses main RNG');
   const yp=Object.values(G.players).find(p=>!p.isP&&p.r); const old=JSON.parse(JSON.stringify(yp)); Object.assign(yp,{age:30}); yp.r.spd=75; yp.r.def=60; ok(prRoleV(G.user,yp)===0,'veteran gets pinch-run role'); Object.assign(yp,{age:23}); ok(prRoleV(G.user,yp)>0,'young fast fielder gets no role'); yp.r.def=38; ok(prRoleV(G.user,yp)===0,'no basics but role'); Object.assign(yp,old); });
+/* 카페 11-25 마스터쉐프: 육성선수를 받는 구단이 한도(15명)에 걸리면 자리를 만든다(AI는 받아들이면서, 우리는 확인한 뒤만). 순(net) 인원으로 세고, 계획은 사람·AI 같은 함수, 본게임 난수 없음 */
+const ys1125Set=(tid,n,keep)=>{ const K=keep||[]; ysList(tid).filter(p=>!K.includes(p.id)).forEach(p=>{ if(ysN(tid)>n){ p.ys=false; } }); const C=domestic(tid).filter(p=>!p.ys&&!p.foreign&&!(p.joinY>G.year)&&!milServing(p)&&!K.includes(p.id)&&ysOk(p)).sort((a,b)=>a.id-b.id); while(ysN(tid)<n&&C.length)ysSet(C.shift()); ok(ysN(tid)===n,'준비: '+tid+' 육성 '+ysN(tid)+'/'+n); if(tid!==G.user&&rosterN(tid)<56)fillRoster(tid,56); };
+const ys1125Pick=(tid,ex)=>domestic(tid).filter(x=>!x.ys&&!x.foreign&&!(ex||[]).includes(x.id)&&tradeEligible(x,{tid})&&!hasNtc(x)&&x.sal<=300&&ysOk(x)).sort((a,b)=>a.sal-b.sal||a.id-b.id);
+T('[카페 11-25 육성 트레이드] AI 구단이 육성 15명이면 자기 육성선수를 정리하고 받는다(정원 여유: 정식 등록, 정원 꽉: 가치 낮은 선수 방출) [트레이드검수]',()=>{ fresh(); ok(tradeOpen(),'트레이드 기간'); const ai=1;
+  const [y]=ys1125Pick(G.user), [m]=ys1125Pick(ai); ok(y&&m,'대상 선수'); ysSet(y); ys1125Set(ai,YS_MAX,[m.id]); ok(y.ys&&ysN(ai)===YS_MAX,'준비');
+  const r0=__rngCalls(); const P=ysRoomPlan(ai,[m.id],[y.id]); ok(__rngCalls()===r0,'계획이 본게임 난수를 씀'); ok(P.need===1&&P.ok&&P.reg.length===1&&!P.rel.length,'정원 여유가 있으면 정식 등록 '+JSON.stringify(P));
+  const v=tradePreflight(ai,[y.id],[m.id],0,null,false); ok(v.ok&&v.ysTh&&v.ysTh.need===1,'AI가 자리를 만들지 않고 막음 '+JSON.stringify(v).slice(0,200)); ok(ysRoomTxt(v.ysTh).includes('육성선수 1명을 정리하고 받습니다'),'안내 문구 '+ysRoomTxt(v.ysTh));
+  const reg=G.players[P.reg[0]]; const r=evOK(()=>proposeTrade(ai,[y.id],[m.id],0)); ok(r.ok,'거래 실패 '+r.msg); ok(y.team===ai&&m.team===G.user,'선수 이동'); ok(!reg.ys&&reg.team===ai,'정식 등록 안 됨'); ok(ysN(ai)===YS_MAX,'AI 육성 '+ysN(ai)); ok(r.msg.includes('정리하고 받습니다'),'결과 문구 '+r.msg);
+  fresh(); const [y2]=ys1125Pick(G.user), [m2]=ys1125Pick(ai); ysSet(y2); ys1125Set(ai,YS_MAX,[m2.id]); fillRoster(ai,ROSTER_MAX); ok(rosterN(ai)>=ROSTER_MAX,'준비: 정원 꽉 '+rosterN(ai));
+  const n2=ys1125Pick(G.user,[y2.id])[0]; const P2=ysRoomPlan(ai,[m2.id],[y2.id,n2.id]); ok(P2.need===1&&P2.ok&&!P2.reg.length&&P2.rel.length===1,'정원이 차면(정식 1명 주고 1명 받음) 방출 '+JSON.stringify(P2)); ok(ysRoomTxt(P2).includes('방출'),'방출 안내'); const low=ysList(ai).filter(p=>!(p.joinY>G.year)).sort((a,b)=>keepScore(a)-keepScore(b)||b.id-a.id)[0]; ok(P2.rel[0]===low.id,'가치가 가장 낮은 육성선수를 고르지 않음');
+  const r1=__rngCalls(); ysRoomApply(P2); ok(__rngCalls()===r1,'정리가 본게임 난수를 씀'); ok((!G.players[low.id]||G.players[low.id].team!==ai)&&ysN(ai)===YS_MAX-1,'방출(또는 은퇴) 안 됨 '+low.team+' '+ysN(ai)+' '+JSON.stringify(P2)); });
+T('[카페 11-25 육성 트레이드] 육성 인원은 양쪽 순인원으로 센다(육성 맞교환은 15명이어도 그대로) · 한 번에 2명 넘게는 정리하지 않고 누가 육성선수인지 알려 준다 [트레이드검수]',()=>{ fresh(); const ai=1;
+  const [y]=ys1125Pick(G.user), [z]=ys1125Pick(ai); ysSet(y); ysSet(z); ys1125Set(ai,YS_MAX,[z.id]); ys1125Set(G.user,YS_MAX,[y.id]);
+  const a=ysRoomPlan(ai,[z.id],[y.id]), b=ysRoomPlan(G.user,[y.id],[z.id]); ok(!a.need&&!b.need&&a.after===YS_MAX&&b.after===YS_MAX,'맞교환인데 자리 정리 '+JSON.stringify([a,b])); const v=tradePreflight(ai,[y.id],[z.id],0,null,false); ok(v.ok&&!v.ysTh&&!v.ysMe,'맞교환이 막힘 '+JSON.stringify(v).slice(0,200));
+  fresh(); const U=ys1125Pick(G.user).slice(0,3), [m]=ys1125Pick(ai); U.forEach(p=>ysSet(p)); ys1125Set(ai,YS_MAX,[m.id]); const P=ysRoomPlan(ai,[m.id],U.map(p=>p.id)); ok(P.need===3&&!P.ok,'3명 정리를 받아들임 '+JSON.stringify(P));
+  const w=tradePreflight(ai,U.map(p=>p.id),[m.id],0,null,false); ok(!w.ok&&U.every(p=>w.msg.includes(p.name))&&w.msg.includes('정식 등록 후 보내거나 빼세요')&&w.msg.includes(YS_MAX+'/'+YS_MAX),'막힘 안내에 육성선수·인원·할 일이 없음: '+w.msg); });
+T('[카페 11-25 육성 트레이드] 우리 구단이 받는 쪽이면 막고 안내하며, 단장이 확인할 때만 우리 육성선수를 정리한다(사람·AI 같은 계획) [트레이드검수]',()=>{ fresh(); const ai=1;
+  const [z]=ys1125Pick(ai), [m]=ys1125Pick(G.user); ysSet(z); ys1125Set(G.user,YS_MAX,[m.id]); const mine0=ysList(G.user).map(p=>p.id);
+  const v=tradePreflight(ai,[m.id],[z.id],0,null,false); ok(!v.ok&&v.ysRoom&&v.ysRoom.need===1&&v.msg.includes(z.name)&&v.msg.includes(YS_MAX+'/'+YS_MAX),'안내 '+JSON.stringify(v).slice(0,240));
+  const r0=evOK(()=>proposeTrade(ai,[m.id],[z.id],0)); ok(!r0.ok&&z.team===ai&&ysList(G.user).map(p=>p.id).join()===mine0.join(),'확인 없이 우리 선수를 정리함');
+  const P=ysRoomPlan(G.user,[m.id],[z.id]); G.offers=[]; ys1125Set(ai,YS_MAX,[z.id]); const Q=ysRoomPlan(ai,[z.id],[m.id]); ok(P.need===1&&P.ok,'우리 계획');
+  const r=evOK(()=>proposeTrade(ai,[m.id],[z.id],0,null,{ysRoom:true})); ok(r.ok,'확인한 정리 뒤 거래 실패 '+r.msg); ok(z.team===G.user&&ysN(G.user)<=YS_MAX,'우리 육성 '+ysN(G.user)); ok([...P.reg,...P.rel].every(id=>!G.players[id]||!G.players[id].ys||G.players[id].team!==G.user),'계획대로 정리 안 됨');
+  { fresh(); const [z2]=ys1125Pick(ai), [m2]=ys1125Pick(G.user); ysSet(m2); ys1125Set(G.user,YS_MAX,[m2.id]); ysSet(z2); ys1125Set(ai,YS_MAX,[z2.id]); const A=ysRoomPlan(ai,[z2.id],[m2.id]), B=ysRoomPlan(G.user,[m2.id],[z2.id]); ok(!A.need&&!B.need,'맞교환'); }
+  fresh(); const [u]=ys1125Pick(G.user), [k]=ys1125Pick(ai); ysSet(u); ys1125Set(ai,YS_MAX,[k.id]); const pA=ysRoomPlan(ai,[k.id],[u.id]); fresh(); const [k2]=ys1125Pick(ai), [u2]=ys1125Pick(G.user); ysSet(k2); ys1125Set(G.user,YS_MAX,[u2.id]); const pU=ysRoomPlan(G.user,[u2.id],[k2.id]);
+  ok(pA.need===pU.need&&pA.ok===pU.ok&&pA.reg.length+pA.rel.length===pU.reg.length+pU.rel.length,'사람·AI 계획이 다름 '+JSON.stringify([pA,pU])); });
+T('[카페 11-25 육성 트레이드] 받은 제안을 수락할 때도 AI 구단이 육성선수 자리를 만들고 받는다 [트레이드검수]',()=>{ fresh(); const ai=1; const [y]=ys1125Pick(G.user), [q]=ys1125Pick(ai); ysSet(y); ys1125Set(ai,YS_MAX,[q.id]);
+  const o={id:'ys1125',from:ai,give:[q.id],get:[y.id],cash:0,exp:G.day+5}; G.offers=[o]; { const w=evOK(()=>offerBlockMsg(o)); ok(!w,'수락 전 막힘 '+w); } const r=evOK(()=>answerOffer(o.id,true)); ok(r.ok&&y.team===ai&&q.team===G.user,'수락 실패 '+JSON.stringify(r)); ok(ysN(ai)<=YS_MAX,'AI 육성 초과 '+ysN(ai)); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

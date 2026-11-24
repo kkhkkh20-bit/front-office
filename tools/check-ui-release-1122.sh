@@ -17,6 +17,7 @@ node tools/check-face21-photo-recolor-1124.cjs
 node tools/check-face21-photo-resolver-1124.cjs
 node tools/check-face21-photo-ui-1124.cjs
 node tools/check-staff-photo-hd-1124.cjs
+node tools/check-foreign-photo-1124.cjs
 node tools/check-roster-dropdown-search-1123.cjs
 node tools/check-roster-count-ui-1120.cjs
 ROSTER_UX_OUT="${ROSTER_UX_OUT:-artifacts/roster-ux-1123}" node tools/check-roster-ux-1123.cjs
