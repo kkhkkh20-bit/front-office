@@ -70,6 +70,9 @@ const actGM=()=>{ const o=dobj(G.day), per=period(); if(R()>.15)return; const me
   else if(r<.8&&per!=='post'){ fireMgr(); if(!G.mmarket||!G.mmarket.length)refreshMgrMarket(); hireMgr(G.mmarket[0].id,2); }
   else if(r<.85&&per==='season'){ const p=pickR(dom.filter(x=>!x.isP&&x.age<33)); const pos=pickR(['1B','LF','RF','3B']); if(p)posConv(p.id,pos); }
   else if(r<.9){ const p=pickR(dom); if(p)trnSet(p.id,pickR(Object.keys(TRN[trnG(p)]))); } };
+/* Simulate an explicit GM reply at each required report; never skip the guard
+   by forcing the calendar. Hold the submitted maximum, withdraw invalid bids. */
+const replyFA=()=>{for(let i=0;i<(G.fa?.pool?.length||0)*2+2;i++){const x=faFinalWait();if(x){const turn=x.q.turn||0;faFinalAnswer(x.p.id,'keep');const after=faFinalRecord(x.p.id);if(after&&(after.q.turn||0)===turn)faFinalAnswer(x.p.id,'drop');continue;}const ll=faLastLookWait();if(ll){faLastLookDrop(ll.p.id);continue;}break;}};
 const step=()=>{ G.live=null; G.res=null; G.stops=[];
   if(G.draft&&!G.draft.done)try{ advanceDraft(false); }catch(e){ errs.push('draft '+e.message); }
   if(G.offers&&G.offers.length)try{ answerOffer(G.offers[0].id,ACT&&R()<.4); }catch(e){ errs.push('offer '+e.message); }
@@ -82,6 +85,7 @@ const step=()=>{ G.live=null; G.res=null; G.stops=[];
   /* 단장이 직접 해야 하는 정리(로스터 초과)는 사람이 하듯 처리 */
   try{ const n=rosterN(G.user), up=Math.max(0,rosterN(G.user,G.day+1)-n); if(n+up>ROSTER_MAX)trimRoster(G.user,ROSTER_MAX-up); }catch(e){ errs.push('trim '+e.message); } /* 내일 전역해 돌아오는 선수 자리도 미리 비운다(blocker의 전역일 검사와 같은 기준, 실제 게임은 7일 전 경고 메일) */
   try{ if(!G.unemp&&!G.mgr[G.user]){ if(!G.mmarket||!G.mmarket.length)refreshMgrMarket(); hireMgr(G.mmarket[0].id,2); } }catch(e){ errs.push('mgr '+e.message); }
+  try{replyFA();}catch(e){errs.push('FA reply '+e.message);}
   try{ advance('day'); }catch(e){ errs.push('advance '+dstr(G.day)+' '+e.message); G.day++; } try{ invDay(); }catch(e){ INV('검사 오류',e.message); } };
 /* 옵션: 신인·기존 선수·외국인을 분리해 같은 시점(매년 1월 1일) 능력치 분포를 기록한다. 조회는 난수를 쓰지 않는다. */
 const _simInitialIds=collectRatings?new Set(Object.values(G.players).filter(p=>p.team!=null).map(p=>p.id)):null;
