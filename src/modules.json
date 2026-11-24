@@ -76,6 +76,7 @@
       "src/engine/staff/40_analysts.js",
       "src/engine/contracts/41_salary_talks.js",
       "src/engine/contracts/42_agents.js",
+      "src/engine/contracts/42b_fa_final_rounds.js",
       "src/engine/staff/43_mgr_voice.js",
       "src/engine/staff/44_mgr_dialogue.js",
       "src/engine/players/44_free_agents.js",

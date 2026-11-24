@@ -28,10 +28,14 @@ function fineChMul(tid){ return (1-.1*fineTier(tid,'late'))*(1-.1*fineTier(tid,'
 function fineScandMul(tid){ return 1-.15*fineTier(tid,'priv'); }
 function fineFund(tid){ const F=G.fineF=G.fineF||{}; let f=F[tid]; if(!f||typeof f!=='object')f=F[tid]={y:G.year,fund:0,n:0,tot:{},byM:{},log:[]}; return f; }
 /* 위반 한 건: 내규가 있으면 벌금을 걷어 기금에 넣는다. 선수 기분 조금 하락 */
-function fineHit(tid,p,k,what){ if(fineOff()||!p||tid==null)return 0; const t=fineTier(tid,k); if(!t)return 0; const amt=fineAmt(k,t), F=fineFund(tid), m=dobj(G.day).m;
-  F.fund+=amt; F.n++; F.tot[k]=(F.tot[k]||0)+1; const b=F.byM[m]=F.byM[m]||[0,0]; b[0]++; b[1]+=amt;
-  F.log.unshift([G.day,p.id,k,amt,what||'']); if(F.log.length>30)F.log.length=30;
-  p.mor=clamp((p.mor??60)-1,0,100); story(p,`${G.year} 구단 내규 위반(${what||FINE_R.find(x=>x.k===k).s}) 벌금 ${fineWon(amt)}`,''); return amt; }
+function fineHit(tid,p,k,what){ if(fineOff()||!p||tid==null)return 0; const t=fineTier(tid,k); if(!t)return 0; return fineCase(tid,p,k,what,fineAmt(k,t),false); }
+/* One club fine with an explicit amount. dn: donated (Kiwoom 2021 donated its fines) instead of going to the players' fund. Same for user and AI clubs. */
+function fineCase(tid,p,k,what,amt,dn){ if(fineOff()||!p||tid==null||!(amt>0))return 0; const F=fineFund(tid), m=dobj(G.day).m;
+  if(dn)F.don=(F.don||0)+amt; else F.fund+=amt; F.n++; F.tot[k]=(F.tot[k]||0)+1; const b=F.byM[m]=F.byM[m]||[0,0]; b[0]++; b[1]+=amt;
+  F.log.unshift([G.day,p.id,k,amt,(what||'')+(dn?' · 전액 기부':'')]); if(F.log.length>30)F.log.length=30;
+  p.mor=clamp((p.mor??60)-1,0,100); story(p,`${G.year} 구단 징계(${what||FINE_R.find(x=>x.k===k).s}) 벌금 ${fineWon(amt)}${dn?'(전액 기부)':''}`,''); return amt; }
+/* Club fine amount for a decision: the club rule amount when the rule is on, else the given fallback */
+function fineFor(tid,k,fb){ const t=fineTier(tid,k); return t?fineAmt(k,t):fb; }
 /* 엄격한 내규를 싫어하는 선수: 프로의식 낮은 선수·베테랑(32세 이상), 헤드퍼스트 금지는 승부욕 강한 선수. 프로의식 14 이상은 개의치 않는다.
    감독이 엄하면(규율 65 이상) 선수들이 이미 익숙해 덜 반발하고, 느슨한 감독(40 미만)과 엇갈리면 더 반발한다. 정규시즌 매주 */
 function fineMoodCost(tid,p){ const st=fineTier(tid,'late')+fineTier(tid,'priv')+.5*fineTier(tid,'hf'); if(!st||!p.pers)return 0; const pro=p.pers.pro??10; if(pro>=14)return 0;
