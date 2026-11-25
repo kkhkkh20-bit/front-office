@@ -109,6 +109,7 @@ step "선수단 정리 모드 실행·종료"; node tools/check-roster-cleanup.c
 step "등번호 정리 창과 정리 모드·뒤로·이동(카페 11-25)"; node tools/check-jersey-modal-1125.cjs || fail=1
 step "선수 화면 연봉·연장 협상 입구와 시즌 통계 가로 밀기(카페 11-25)"; node tools/check-player-profile-1125.cjs || fail=1
 step "병역 관리 표의 현재 능력·잠재력 열과 정렬(카페 11-26)"; node tools/check-military-page-1126.cjs || fail=1
+step "3군(잔류군) 태그: 선수 명단·선수 창·직원 화면 담당 표시(구단주 11-25)"; node tools/check-third-squad-1125.cjs || fail=1
 step "긴 대화·관전 보고·읽기 위치"; node tools/check-reading-navigation.cjs || fail=1
 step "트레이드 제안 카드 레이아웃"; node tools/check-trade-layout.cjs || fail=1
 step "트레이드 선수별 반응 힌트(카페 11-23)"; node tools/check-trade-hint-1123.cjs || fail=1
@@ -135,6 +136,7 @@ step "중계 얼굴(시트 늦게 도착)"; node tools/check-cast-face-redraw-11
 step "중계 수비 연출(타구 자리·처리 야수)"; node tools/check-cast-fielding.cjs || fail=1
 step "사이트 배포·파일 크기·3D 재시도"; node tools/check-site.cjs || fail=1
 step "인게임 동작·이름·수비·전광판"; node tools/check-gameplay.cjs || fail=1
+step "래더 감독 모드(직접 운영·작전·재실행·결과 제출, PC/휴대폰)"; node tools/check-ladder-manager-1125.cjs || fail=1
 step "3D 경기장·동작·오프라인"; node tools/check-match3d.cjs || fail=1
 step "계약 금액 직접 입력"; node tools/check-contract-input.cjs || fail=1
 step "계약 조항 화면(포스팅 허용·트레이드 승계)"; node tools/check-contract-clauses-1121.cjs || fail=1

@@ -31,10 +31,10 @@ function bpAb(fs,pos){ let M=_bpAb.get(fs); if(!M){ M=new Map(); _bpAb.set(fs,M)
   a={q,pos,of:!!BP_OF[pos],dR,spd:q&&q.r&&q.r.spd!=null&&!q.isP?q.r.spd:45,arm:(BP_OF[pos]?BP.armOF:pos==='P'?30:BP.armIF)+bpArmRel(q,pos)*BP.armK,
     gl:q?clamp(errV(q,pos,false)-norm,-30,30):0,dp:q&&(pos==='SS'||pos==='2B')?clamp(dpV(q,pos)-norm,-30,30):0};
   M.set(key,a); return a; }
-/* where each fielder starts: default depth, plus the manager-mode alignment hook fs.align={ifIn:0|1, shift:-1..1 (toward pull side), of:+-m} */
+/* where each fielder starts: default depth, plus the manager-mode alignment hook fs.align={ifIn, dp, cin, ln, hrun, shift:-1..1 (toward pull side), of:+-m} (06m_mgr_mode mgAlign) */
 function bpStart(fs,pos,D,side){ const s=BP_POS[pos]; let r=s[0], a=s[1]; const A=fs&&fs.align;
   if(BP_OF[pos])r=BP.ofD*fenceAt(D,a)+(A&&A.of||0);
-  if(A&&!BP_OF[pos]&&pos!=='P'&&pos!=='C'){ if(A.ifIn&&pos!=='1B'&&pos!=='3B')r-=8; else if(A.ifIn)r-=5; if(A.shift)a+=(side==='R'?-1:1)*A.shift*12; }
+  if(A&&!BP_OF[pos]&&pos!=='P'&&pos!=='C'){ if(A.ifIn&&pos!=='1B'&&pos!=='3B')r-=8; else if(A.ifIn)r-=5; if(A.shift)a+=(side==='R'?-1:1)*A.shift*12; if(A.dp&&(pos==='SS'||pos==='2B')){ r-=2.5; a+=pos==='SS'?3:-3; } if(A.cin&&(pos==='1B'||pos==='3B'))r-=7; if(A.ln&&(pos==='1B'||pos==='3B'))a+=pos==='1B'?7:-7; if(A.hrun&&pos===(side==='R'?'2B':'SS')){ r-=6; a+=pos==='2B'?-9:9; } } /* manager mode (06m mgAlign): dp = double-play depth, cin = corners in, ln = guard the lines, hrun = a middle infielder breaks to cover 2B on the hit-and-run */
   if(pos==='C')return [0,-1.2]; return xyA(r,a); }
 /* distance a fielder covers in t seconds after contact (reaction, ~1 s to top speed) */
 function bpReach(ab,t,fly){ const re=(ab.of?BP.reOF:fly?BP.reIFf:BP.reIF)-ab.dR*BP.rRng; const tt=t-re; if(tt<=0)return 0; const v=(ab.of?BP.vOF:fly?BP.vIFf:BP.vIF)+(ab.spd-(ab.pos==="C"?42:55))*BP.vSpd+ab.dR*BP.vRng; return tt<1?v*tt*tt/2:v*(tt-.5); }
