@@ -291,8 +291,15 @@ homeTasks(){UI.homePanel='work';UI.homePage=0;UI.homeFocus={view:'work',index:0}
   fmBack(){ fmBack(); }, fmFwd(){ fmFwd(); }, fmKeysX(){ UI.fmKeys=false; render(); }, fmKeysOpen(){ UI.fmKeys=true; render(); }, fmPlan(){ UI.tab='roster'; UI.rosterTeam=null; UI.it=UI.it||{}; UI.it.roster='depth'; UI.it.rdepth='glance'; closeSheets(); render(); },
   retNo(v){ note('기록',retireNumber(v)); save(); render(); },
   pEditOpen(v){ UI.pEdit=v===''||v==null?null:+v; UI.pEditErr=''; UI.pEditD=null; renderSheet(); },
-  noEditOpen(){ if(UI.trimOn){ UI.trimOn=false; UI.trimHidden=true; UI.trimSel=[]; UI.trimN=0; } closeSheets(); UI.noEdit=true; UI.noDraft={}; UI.noErr=''; render(); },
-  noEditClose(){ UI.noEdit=false; UI.noDraft=null; UI.noErr=''; render(); },
+  noEditOpen(){ if(UI.trimOn){ UI.trimOn=false; UI.trimHidden=true; UI.trimSel=[]; UI.trimN=0; } closeSheets(); UI.noEdit=true; UI.noDraft={}; UI.noErr=''; UI.noMsg=''; UI.noSel=null; render(); },
+  noEditClose(){ UI.noEdit=false; UI.noDraft=null; UI.noErr=''; UI.noMsg=''; UI.noSel=null; render(); },
+  /* 빈 번호 칩·선호 번호(카페 11-25): 고치는 중인 칸 값을 먼저 모아 두고 다시 그린다(목록 스크롤 유지) */
+  noCollect(){ const M=Object.assign({},UI.noDraft||{}); document.querySelectorAll('.ne-in').forEach(el=>{ M[el.dataset.pid]=el.value; }); UI.noDraft=M; return M; },
+  noRedraw(){ const el=document.querySelector('.ne-list'), st=el?el.scrollTop:0; render(); const e2=document.querySelector('.ne-list'); if(e2)e2.scrollTop=st; },
+  noSel(v){ UI.noSel=v; document.querySelectorAll('.ne-r.sel').forEach(e=>e.classList.remove('sel')); const r=document.querySelector(`.ne-r[data-v="${CSS.escape(String(v))}"]`); if(!r)return; r.classList.add('sel'); const i=r.querySelector('.ne-in'); if(i&&document.activeElement!==i)try{ i.focus({preventScroll:true}); }catch(e){} const h=document.querySelector('.ne-fh .muted'), p=G.players[v]; if(h&&p)h.textContent=`${p.name}에게 넣을 번호를 누르세요`; },
+  noPick(v){ if(UI.noSel==null||!document.querySelector(`.ne-in[data-pid="${CSS.escape(String(UI.noSel))}"]`)){ toast('먼저 번호를 바꿀 선수 칸을 누르세요.'); return; } const M=A.noCollect(); M[UI.noSel]=String(+v); UI.noErr=''; UI.noMsg=''; A.noRedraw(); },
+  noPrefFill(){ const M=A.noCollect(); const ch=noPrefPlan(G.user,{draft:M}); for(const c of ch)M[c.p.id]=String(c.to); UI.noErr=''; UI.noMsg=ch.length?`${ch.length}명에게 선호 번호를 넣었습니다. '모두 저장'을 눌러야 바뀝니다.`:'선호 번호로 바꿀 선수가 없습니다(이미 그 번호이거나 원하는 번호를 다른 선수가 씁니다).'; A.noRedraw(); },
+  noAutoTog(){ A.noCollect(); G.noPrefOff=!G.noPrefOff; save(); A.noRedraw(); },
   noEditSave(){ const M={}; document.querySelectorAll('.ne-in').forEach(el=>{ M[el.dataset.pid]=el.value; }); UI.noDraft=M; const r=setPlayerNos(M); if(r.err){ UI.noErr=r.err; render(); return; } UI.noEdit=false; UI.noDraft=null; UI.noErr=''; note('선수',`등번호 ${r.n}명을 바꿨습니다.`); save(); render(); },
   pEditSave(v){ const id=+v, p=G.players[id]||(G.arch&&G.arch[id]); if(!p)return; const nm=$('#pe-nm'), no=$('#pe-no'); /* 이름·등번호만(능력 에디터 없음, 구단주 결정 11-17). 얼굴은 고르는 즉시 저장(cosmFace) */
     /* 모두 먼저 검사하고, 통과하면 한꺼번에 바꾼다: 등번호가 틀렸는데 이름만 바뀌던 문제(외부 검수 11-17) */
