@@ -11823,14 +11823,15 @@ T('[검수3 11-25 성능] 엔트리 관리 구간의 명단 기억(pofHold)은 �
     const q=domestic(otherT()).filter(p=>!p.isP&&!p.foreign&&healthy(p)).sort((a,b)=>ovr(b)-ovr(a))[0]; const pos=mgrPlanPos(q); ok(/^주전/.test(pos)&&pos===pofOut,'잠시 옮겨 본 선수의 기용 위치가 기억 밖과 다름(기억된 명단을 씀) '+pos+' / '+pofOut); ok(q.team===otherT(),'잠시 옮긴 선수가 돌아오지 않음');
     ok(playersOf(G.user).length===L0.length,'옮겨 본 뒤 기억 명단이 바뀜'); });
   ok(_pofM===null,'구간 밖에서 기억이 남음'); });
-T('[검수3 11-25 포수] 건강한 포수가 있으면 포수 아닌 야수는 포수로 나가지 않는다(우리·AI 같음, 포수 전환 훈련생·세계 생성 중은 예전 식) [검수3-1125]',()=>{ fresh();
-  /* long saves (main 6a5c232): a SS/1B caught 20~83 games a season when the 1군 catchers rated ~28 and the catcher sat (bench or DH); the catching then raised his C experience (penalty 40 -> 1). Here main puts the utility man at C and benches the catcher */
+T('[검수3 11-25 포수] 건강한 포수가 있으면 포수 아닌 야수는 포수로 나가지 않는다(우리·AI 같음, 전환 훈련생 포함, 세계 생성 중은 예전 식) [검수3-1125]',()=>{ __seed(1125); fresh();
+  /* long saves (main 6a5c232): a SS/1B caught 20~83 games a season when the 1군 catchers rated ~28 and the catcher sat (bench or DH); the catching then raised his C experience (penalty 40 -> 1).
+     Here every other bat in the pool has learned C (60), so the old rule puts one of them at C and the 25-rated catcher sits */
   for(const tid of [G.user,otherT()]){ const A=actOf(tid).filter(p=>!p.isP&&healthy(p)), L0=makeLineup(tid), c=L0.C; ok(c&&c.pos==='C','준비 실패: 주전 포수 '+tid);
     const regs=Object.values(L0).filter(p=>p!==c&&p.pos!=='C'), u=A.find(p=>!Object.values(L0).includes(p)&&p.pos!=='C'); ok(u&&regs.length===8,'준비 실패: 후보 야수 '+tid);
-    for(const k in c.r)c.r[k]=25; pexpEnsure(u).C=60; delete u.pconv; const pool=[...regs,c,u];
+    const pool=[...regs,c,u]; for(const k in c.r)c.r[k]=25; for(const q of [...regs,u]){ pexpEnsure(q).C=60; delete q.pconv; }
     const L=makeLineup(tid,pool); ok(L.C===c,'포수 자리에 '+(L.C&&L.C.pos)+' (구단 '+tid+')');
-    const W0=WORLD_BUILD; WORLD_BUILD=1; let Lw; try{ Lw=makeLineup(tid,pool); } finally{ WORLD_BUILD=W0; } ok(Lw.C===u,'세계 생성 중에는 예전 식이어야 함 '+(Lw.C&&Lw.C.pos));
-    u.pconv={pos:'C',d:G.day}; ok(makeLineup(tid,pool).C===u,'포수 전환 훈련생은 예전처럼 포수로 나갈 수 있음'); delete u.pconv;
+    const W0=WORLD_BUILD; WORLD_BUILD=1; let Lw; try{ Lw=makeLineup(tid,pool); } finally{ WORLD_BUILD=W0; } ok(Lw.C&&Lw.C.pos!=='C','세계 생성 중에는 예전 식이어야 함 '+(Lw.C&&Lw.C.pos));
+    for(const q of [...regs,u])q.pconv={pos:'C',d:G.day}; ok(makeLineup(tid,pool).C===c,'포수 전환 훈련생도 진짜 포수가 있으면 포수로 나가지 않음'); for(const q of [...regs,u])delete q.pconv; /* 10-season sims: a SS trainee caught 66 games beside two healthy catchers */
     const Ln=makeLineup(tid,[...regs,u]); ok(Ln.C&&Ln.C.pos!=='C','건강한 포수가 없으면 다른 야수가 포수'); }
 });
 `);
