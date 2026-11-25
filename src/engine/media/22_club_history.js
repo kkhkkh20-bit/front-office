@@ -315,14 +315,38 @@ function playerNoPermit(p,r){ const a=p.retNoPermit; return !!(a&&a.tid===p.team
 /* 등번호 검사만(바꾸지 않는다). 쓸 수 있으면 '' — 여러 칸을 한꺼번에 저장할 때 먼저 검사(외부 검수 11-17) */
 function playerNoErr(id,v){ const p=G.players[id]; if(!p)return '선수를 찾을 수 없습니다.'; const s=String(v??'').trim(); if(!/^\d{1,2}$/.test(s))return '등번호는 0~99 숫자로 입력하세요.'; const n=+s; if(p.team==null)return '소속 구단이 있는 선수만 등번호를 정할 수 있습니다.'; if(playerReservedNos(p.team).some(r=>r.no===n&&!playerNoPermit(p,r)))return `${n}번은 ${p.team===G.user?'우리 구단':tshort(p.team)} 영구결번입니다.`;
   const o=Object.values(G.players).find(q=>q!==p&&q.team===p.team&&jno(q)===n); if(o)return `${n}번은 ${o.name} 선수가 쓰고 있습니다.`; return ''; }
-function setPlayerNo(id,v){ const e=playerNoErr(id,v); if(e)return e; const p=G.players[id], n=+String(v??'').trim(); jno(p); /* 옛 구단 번호를 noBy에 남긴 뒤 바꾼다 */ p.no=n; p.noT=p.team; return ''; }
+function setPlayerNo(id,v){ const e=playerNoErr(id,v); if(e)return e; const p=G.players[id], n=+String(v??'').trim(); jno(p); /* 옛 구단 번호를 noBy에 남긴 뒤 바꾼다 */ p.no=n; p.noT=p.team; p.noLk=p.team; /* 직접 정한 번호: 시즌 초 선호 번호 맞추기가 건드리지 않는다(11-25) */ return ''; }
 /* 등번호 한 번에 바꾸기(커뮤니티 피드백 11-11): 바꿀 번호를 모두 받아, 바꾼 뒤 모습 전체로 겹침·영구결번을 확인하고 한꺼번에 적용한다(서로 맞바꾸기 가능) */
 function setPlayerNos(M){ const tid=G.user; if(G.unemp||tid==null)return {err:'맡은 구단이 없습니다.'}; const L=playersOf(tid); const fin=new Map(L.map(p=>[p.id,jno(p)])); const errs=[]; let n=0;
   for(const k in M){ const p=G.players[k]; if(!p||p.team!==tid)continue; const s=String(M[k]??'').trim(); if(s==='')continue; if(!/^\d{1,2}$/.test(s)){ errs.push(`${p.name}: 0~99 숫자로 입력하세요.`); continue; } const v=+s; if(v===jno(p))continue;
     if(playerReservedNos(tid).some(r=>r.no===v&&!playerNoPermit(p,r))){ errs.push(`${p.name}: ${v}번은 영구결번입니다.`); continue; } fin.set(p.id,v); n++; }
   const by=new Map(); for(const [id,v] of fin){ if(!by.has(v))by.set(v,[]); by.get(v).push(id); } for(const [v,ids] of by)if(ids.length>1)errs.push(`${v}번이 겹칩니다: ${ids.map(id=>G.players[id].name).join(', ')}`);
   if(errs.length)return {err:errs.join('\n')}; if(!n)return {err:'바뀐 번호가 없습니다.'};
-  for(const p of L){ const v=fin.get(p.id); if(v!==jno(p)){ p.no=v; p.noT=tid; } } return {n}; }
+  for(const p of L){ const v=fin.get(p.id); if(v!==jno(p)){ p.no=v; p.noT=tid; p.noLk=tid; } } return {n}; }
+/* 빈 등번호(카페 11-25): 0~99 중 우리 구단 선수(고치는 중인 값 D 포함)가 안 쓰고 결번도 아닌 번호. ret는 결번(영구결번·구단 전통 번호) */
+function freeNos(tid,D){ D=D||{}; const used=new Set(); for(const p of Object.values(G.players))if(p&&p.team===tid){ const v=D[p.id]!=null&&String(D[p.id]).trim()!==''?+D[p.id]:jno(p); used.add(v); } const ret=[...new Set(playerReservedNos(tid).map(r=>r.no))].sort((a,b)=>a-b); const R0=new Set(ret); const free=[]; for(let n=0;n<100;n++)if(!used.has(n)&&!R0.has(n))free.push(n); return {free,ret}; }
+/* 선호 등번호(구단주 11-25, FM처럼): 저장하지 않고 난수 없이 정한다. 가장 오래 뛴 구단에서 단 번호(같으면 지금 구단 번호), 뛴 기록이 없는 신인(작년·올해 지명)이나 번호가 없던 선수는 포지션에 흔한 번호 하나(선수 id 해시) */
+const NO_PREF_POS={P:[1,11,13,15,17,18,19,20,21,26,28,29,30,38,40,41,43,45,46,47,48,49,54,55,59,61,63,66],C:[2,10,12,22,27,32,42,44,52,62],I:[2,3,4,5,6,7,8,9,10,13,14,16,24,25,36,53],O:[0,23,24,31,33,34,35,37,39,50,51,57]};
+function noPrefSeas(p,tid){ const S=new Set(); for(const h of p.hist||[])if(h&&h.t===tid)S.add(h.y); return S.size; }
+function noPref(p){ if(!p)return null; const C=[]; if(p.no!=null&&p.noT!=null)C.push([p.noT,p.no]); for(const k in p.noBy||{}){ const v=p.noBy[k]; if(v!=null&&!C.some(c=>String(c[0])===k))C.push([+k,v]); }
+  let best=null,bs=0; for(const [t,n] of C){ const s=noPrefSeas(p,t); if(s>bs){ best=n; bs=s; } } if(best!=null)return best; /* 첫 줄이 지금 번호라 같은 시즌 수면 지금 번호 */
+  if(C.length&&!(p.draft&&p.draft.y>=G.year-1))return C[0][1]; /* 기록이 없어도 신인이 아니면 지금(또는 마지막) 번호 */
+  const L=NO_PREF_POS[p.isP?'P':p.pos==='C'?'C':['1B','2B','3B','SS'].includes(p.pos)?'I':'O']; return L[rngHash('jpref',p.id)%L.length]; }
+/* 선호 번호 맞추기 계획: 오래 뛴(그 구단 시즌 수)·잘하는 선수 먼저. 비어 있는 선호 번호만 가져가고(누가 쓰는 번호는 뺏지 않음), 결번은 쓰지 않는다. 직접 정한 번호(noLk)는 o.locks일 때 그대로.
+   D는 고치는 중인 값(등번호 정리 창). 결과 [{p,from,to}] — 적용은 부르는 쪽 */
+function noPrefPlan(tid,o){ o=o||{}; const D=o.draft||{}; const L=Object.values(G.players).filter(p=>p&&p.team===tid); const cur=new Map(), cnt=new Map();
+  for(const p of L){ const v=D[p.id]!=null&&String(D[p.id]).trim()!==''&&/^\d{1,2}$/.test(String(D[p.id]).trim())?+D[p.id]:jno(p); cur.set(p.id,v); cnt.set(v,(cnt.get(v)||0)+1); }
+  const RS=playerReservedNos(tid), pref=new Map(L.map(p=>[p.id,noPref(p)])), seas=new Map(L.map(p=>[p.id,noPrefSeas(p,tid)]));
+  const ord=L.filter(p=>!(o.locks&&p.noLk===tid)).sort((a,b)=>seas.get(b.id)-seas.get(a.id)||ovr(b)-ovr(a)||String(a.id).localeCompare(String(b.id)));
+  const from=new Map(cur); for(let pass=0;pass<4;pass++){ let any=false; for(let i=0;i<ord.length;i++){ const p=ord[i], w=pref.get(p.id), c=cur.get(p.id); if(w==null||w===c||cnt.get(w))continue;
+      const rr=RS.filter(r=>r.no===w); if(rr.length&&!rr.every(r=>playerNoPermit(p,r)))continue;
+      if(ord.slice(0,i).some(q=>pref.get(q.id)===w&&cur.get(q.id)!==w))continue; /* 먼저인 선수가 같은 번호를 원하면 양보 */
+      cnt.set(c,cnt.get(c)-1); cnt.set(w,1); cur.set(p.id,w); any=true; } if(!any)break; }
+  return L.filter(p=>cur.get(p.id)!==from.get(p.id)).map(p=>({p,from:from.get(p.id),to:cur.get(p.id)})); }
+/* 시즌 초(스프링캠프 시작) 모든 구단이 같은 규칙으로 맞춘다. 우리 구단은 끌 수 있고(G.noPrefOff), 직접 정한 번호는 그대로 둔다. 창단(buildWorld) 중에는 하지 않는다 */
+function noPrefSeason(){ if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD)return []; let mine=[]; for(const t of G.teams){ const tid=t.id, own=tid===G.user&&!G.unemp; if(own&&G.noPrefOff)continue; const ch=noPrefPlan(tid,{locks:true}); for(const c of ch){ c.p.no=c.to; c.p.noT=tid; } if(own)mine=ch; }
+  if(mine.length){ const s=mine.slice(0,8).map(c=>`${c.p.name} ${c.from}→${c.to}번`).join(', ')+(mine.length>8?` 외 ${mine.length-8}명`:''); mail('운영팀','새 시즌 등번호 정리',`선수들이 원하던 번호(선호 등번호)가 비어 있어 ${mine.length}명의 등번호를 바꿨습니다: ${s}. 직접 정한 번호는 그대로 둡니다. 선수단 → 등번호 정리에서 자동 맞추기를 끌 수 있습니다.`,{imp:false,kind:'일반',acts:[{l:'등번호 정리',a:'noEditOpen'}]}); }
+  return mine; }
 /* 영구결번 후보: 지금 맡은 구단 후보만(이직하면 옛 구단 후보는 그 구단 것, 검수 11-09zp) */
 /* 이미 은퇴한 선수도 지금 기준으로 다시 본다(전영준 11-17 '영구결번 나중에 지정'): 은퇴 때 남긴 우리 구단 기록(mine: 시즌·WAR)이 지금 영구결번 기준을 채우면 후보가 된다.
    기준을 낮추면 예전에 못 미쳤던 선수도 후보로 올라온다. 이미 후보이거나 지정된 선수, 다른 구단 후보는 그대로 */
