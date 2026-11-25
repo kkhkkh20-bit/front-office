@@ -16834,7 +16834,7 @@ const DP_GB=.38, FC_GB=.3;
 /* 수비 보정(11-22): KBO 2026 팀 평균(시즌 실책 97 · 병살 121 · 도루 시도 119, 성공률 74% · 견제사 6 · 포일 8)에 맞춘다. 견제·포일·송구 실책은 본 난수를 쓰지 않는 별도 난수(cR)로 정하고, 새 게임 세계(사전 경기)에서는 모두 끈다. 득점 환경(경기당 득점·타율·출루율·장타율)은 그대로 둔다 */
 /* 보정 장면의 수비 실력 배수: 실책 확률과 같은 식(보통 수비=1, 잘하면 0.4배까지, 못하면 2.2배까지). 투수는 견제 능력(holdOf). 실력과 상관없는 같은 확률이면 강팀·약팀 차이가 줄어든다 */
 function calSk(fs,pos){ const q=fielderAt(fs,pos); return q?clamp(1+((ERRN[pos]||DEF0)-errV(q,pos,false))/20,.4,2.2):1; }
-const CAL={dp:.465,sbT:.845,sbS:.06,gbE:1.35,pko:.0042,pkoE:.0021,sbE:.08,pb:.0036,ofE:.018};
+const CAL={dp:.465,sbT:.845,sbS:.06,gbE:1.35,pko:.0042,pkoE:.0021,sbE:.08,pb:.0036,ofE:.018,phys:1}; /* phys: batted-ball physics (46c_bip_phys, 11-24) */
 const ERRW={SS:1.5,'3B':1.2,'2B':1,'1B':.5,C:.5,LF:.35,CF:.35,RF:.35}, ERRN={SS:60,'2B':60,CF:63,C:56,'3B':52,'1B':49,LF:47,RF:46}; /* 실제 KBO 자리별 실책 비율에 맞춘 무게, 자리별 보통 수비력 */
 /* 실책: 먼저 공이 어느 자리로 갔는지(자리별 실책 비율 무게) 고르고, 그 자리 수비수의 실력으로 실책 확률을 정한다. 수비가 약한 유격수는 실책이 크게 는다 */
 function errLoc(fs){ const L=[]; let t=0; for(const p of fs.order){ const k=fs.posOf[p.id]; if(!k||!ERRW[k])continue; L.push([p,k,ERRW[k]]); t+=ERRW[k]; } if(!t)return null; let x=R()*t; for(const e of L){ x-=e[2]; if(x<=0)return e; } return L[L.length-1]; }
@@ -16961,17 +16961,17 @@ function outcome(b,p,dv,fp,fs){ /* fp: 경기 중 피로(투구 수와 체력, �
   const SM=fs?sideMemo(fs):null; const lead=fs?((fs.cLead??CL0)-CL0)*CLW+chemOf(p,fs.cId)+SM.cbp:0; /* 포수 리드·블로킹·배터리 호흡 */ const cb=CLUTCH?CLUTCH*2.0*mentalOf(b):0, cp=CLUTCH?CLUTCH*2.0*mentalOf(p):0; /* 승부처: 멘탈 */ const ha=fs&&PARK!=null&&HOME_ADV?(fs.tid===PARK?-HOME_ADV:HOME_ADV):0; /* 홈 어드밴티지(사용자 11-11): 수비 쪽이 홈이면 투수에, 아니면 타자에 */
   const qb=shrinkQ(batProbs(b,boostOf(b)+platB(b,p)*.5+cb+Math.max(0,ha)),TWB,QCB,QOF), qp=shrinkQ(pitProbs(p,boostOf(p)+platP(p,b)*.5-(fp||0)+lead+cp+Math.max(0,-ha)),TWP,QCP,QOF);
   const bb=comb(qb.bb,qp.bb,LGP.bb)*(1-LRULE.zone*.06), k=comb(qb.k,qp.k,LGP.k)*(1+LRULE.zone*.04), /* ABS 존(88_league_rules) */ hr=comb(qb.hr,qp.hr,LGP.hr), babip=comb(qb.babip,qp.babip,LGP.babip)-(G.coach&&p.team!=null?((SM&&fs.tid===p.team?SM.def:coachDefenseV(p.team))-55)*.0006:0)-(p.team!=null?sideAna(SM,p.team).bab-.0016:0)+(b.team!=null?sideAna(SM,b.team).bat-.0012:0); /* 전력분석: 수비 위치·투구 계획. 야수 수비력이 인플레이 타구 안타 확률을 바꾼다 */
-  LBIP=null; const pm=parkHRM(PARK,bipSide(b,p))*LRULE.ball, hrA=hr*pm; /* 공인구 반발계수(88_league_rules)도 홈런 지수에 곱한다 */ /* 구장: 담장 거리·높이에 따른 홈런 지수 */ const x=R(); if(x<bb)return 'BB'; if(x<bb+k)return 'K'; if(x<bb+k+hrA){ LBIP=bipHR(b,p); return 'HR'; }
+  LBIP=null; const pm=parkHRM(PARK,bipSide(b,p))*LRULE.ball, hrA=hr*pm*(BPH?BP.hrK:1); /* physics: HR band trimmed so league HR/PA stays on target over full seasons (robbed HRs included) */ /* 공인구 반발계수(88_league_rules)도 홈런 지수에 곱한다 */ /* 구장: 담장 거리·높이에 따른 홈런 지수 */ const x=R(); if(x<bb)return 'BB'; if(x<bb+k)return 'K'; if(x<bb+k+hrA){ LBIP=bipHR(b,p); if(BPH&&fs){ const r=bpHRBall(LBIP,fs,rngHash('bphr1124',x,b.id,p.id)), L=bpLBIP(r,LBIP.side,fs,b); LBIP=L; if(r.ct===BCT.ROBBED)return 'OUT'; } return 'HR'; }
   const hbp=clamp(.0085+(50-(p.r.ctl||50))*.00010+(fp||0)*.00008,.004,.014);
   if(x>=bb+k+Math.max(hr,hrA)&&x<bb+k+Math.max(hr,hrA)+hbp)return 'HBP'; /* 제구·피로에 따른 사구. 볼넷/삼진/홈런 구간과 분리 */
-  if(pm<1&&x<bb+k+hr){ const side=bipSide(b,p); LBIP={t:'FB',pos:bipPos('FB',parkHRDir(PARK,side),side),side,wall:true}; return '2B'; } /* 담장에 막힌 타구는 2루타 */
+  if(pm<1&&x<bb+k+hr){ const side=bipSide(b,p); LBIP={t:'FB',pos:bipPos('FB',parkHRDir(PARK,side),side),side,wall:true}; if(BPH&&fs){ LBIP=bpLBIP(bpWallBall(LBIP,rngHash('bpwall1124',x,b.id,p.id)),side,fs,b); LBIP.wall=true; } return '2B'; } /* 담장에 막힌 타구는 2루타 */
   return bipResolve(b,p,babip,qb,qp,fs); /* 인플레이: 타구 유형·방향 → 그 자리 야수 수비(46b_bip) */
 }
 let PARK=null; /* 지금 경기 구장(홈 팀) */
 let LRULE={ball:1,zone:0};
 /* Perf (11-21): one game never changes who is on a roster (team, joinY, military, national-team or sister-club leave), so roster lists are read once per game. */
-function simGame(day,hid,aid,ps,options){ if(_rosM)return simGame0(day,hid,aid,ps,options); rosterMemoOn(); try{ return simGame0(day,hid,aid,ps,options); } finally{ rosterMemoOff(); } }
-function simGame0(day,hid,aid,ps,options){ const CALON=!(WORLD_BUILD>0); let calN=0,calS=null; const cR=t=>{ if(calS==null)calS=rngHash(day,hid,aid,ps?1:0,...['h','a'].flatMap(k=>S[k].order.map(q=>(q.gc||0).toFixed(6)))); return withRng(rngHash('cal1122',calS,t,++calN),R); }; /* 경기마다 그날 컨디션(본 난수로 이미 정해진 값)을 씨앗에 섞어 같은 대진도 돌릴 때마다 다르게 */ try{ LRULE=lgRuleNow(); }catch(e){ LRULE={ball:1,zone:0}; } PARK=hid; SIMDAY=day; if(options&&options.sides){ for(const k of ['h','a']){ const s=options.sides[k]; for(const q of [...s.order,...s.bench,...s.pen,...(s.sp?[s.sp]:[])]){ q.gc=N(0,.55*volF(q)); q.gcD=day; } } } else for(const tid of [hid,aid])for(const q of playersOf(tid)){ q.gc=N(0,.55*volF(q)); q.gcD=day; } /* 그날 컨디션: 기복이 큰 선수일수록 흔들림이 크다 */
+function simGame(day,hid,aid,ps,options){ if(_rosM)return simGame0(day,hid,aid,ps,options); rosterMemoOn(); try{ return simGame0(day,hid,aid,ps,options); } finally{ rosterMemoOff(); BPH=0; } }
+function simGame0(day,hid,aid,ps,options){ const CALON=!(WORLD_BUILD>0); BPH=CAL.phys&&CALON?1:0; let calN=0,calS=null; const cR=t=>{ if(calS==null)calS=rngHash(day,hid,aid,ps?1:0,...['h','a'].flatMap(k=>S[k].order.map(q=>(q.gc||0).toFixed(6)))); return withRng(rngHash('cal1122',calS,t,++calN),R); }; /* 경기마다 그날 컨디션(본 난수로 이미 정해진 값)을 씨앗에 섞어 같은 대진도 돌릴 때마다 다르게 */ try{ LRULE=lgRuleNow(); }catch(e){ LRULE={ball:1,zone:0}; } PARK=hid; SIMDAY=day; if(options&&options.sides){ for(const k of ['h','a']){ const s=options.sides[k]; for(const q of [...s.order,...s.bench,...s.pen,...(s.sp?[s.sp]:[])]){ q.gc=N(0,.55*volF(q)); q.gcD=day; } } } else for(const tid of [hid,aid])for(const q of playersOf(tid)){ q.gc=N(0,.55*volF(q)); q.gcD=day; } /* 그날 컨디션: 기복이 큰 선수일수록 흔들림이 크다 */
   const S=options&&options.sides?options.sides:{h:gameSide(hid,day,ps),a:gameSide(aid,day,ps)}; /* 퓨처스리그: 2군 라인업을 넘겨받는다(92_futures_league) */
   const broadcast=options?.pitchRecords===false?null:gameBroadcastContext(day,S,!ps);
   const psx=ps&&typeof ps==='object'?ps:null;
@@ -17077,18 +17077,18 @@ function simGame0(day,hid,aid,ps,options){ const CALON=!(WORLD_BUILD>0); let cal
       CLUTCH=Math.min(1.1,((base[1]||base[2])?.5:0)+(inn>=7&&Math.abs(before)<=2?.4:0)+(ps?.4:0)); /* 득점권 · 7회 이후 2점 차 이내 · 포스트시즌 */
       o=outcome(b,p,fs.defv,Math.max(0,xp.pc-(PW.ft0+p.r.sta*PW.fts))/PW.ftd-PW.fm+ttoPen(p,xp.bf),fs);let eFld=0,ePos=null,paFC=false,paOutBase=null,paOutRunner=null;
       const rec=trace(half,b,p,o,xp.pc-pc0);xp.pc=pc0+(rec?rec.pitches.length:Math.max(o==='BB'?4:o==='K'?3:1,xp.pc-pc0)); /* 공별 기록을 꺼도 볼넷 4구·삼진 3구 최소 투구 수는 같게(buildPitchSequence와 같은 규칙): 기록 옵션이 경기 결과를 바꾸지 않게(검수 11-09zt) */
-      let chg=null,chgE=null,rbiN=0,sfN=0;const moves=[];const PB=()=>{if(pbp.length<1000){const r=[half,b.id,p.id,dp?'DP':o,outs,base.map(x=>x?x.id:0),sc.length,score.a,score.h];if(eFld||chg)r.push(eFld||0);if(chg)r.push(chg,chgE,rbiN,sfN);if(moves.length)r[14]=moves;if(rec)r[15]=rec;if(options&&options.bipLog&&LBIP&&o!=='K'&&o!=='BB'&&o!=='HBP')r[17]=LBIP.t+':'+LBIP.pos;if(LBIP&&!(WORLD_BUILD>0)&&!['K','BB','HBP','SAC'].includes(o)){if(LBIP.a==null){const q=sprGeo(LBIP,dp?'DP':o,rngHash('spr1123',G.year,G.day,b.id,p.id,pbp.length,outs));LBIP.a=q[0];LBIP.d=q[1];}r[19]=[LBIP.a,LBIP.d,LBIP.t,LBIP.pos];} /* 타구 좌표(사용자 11-23): 중계 화면이 이 각도·거리로 공을 보낸다(기록용 별도 난수) */if(o==='OUT')r[18]={fc:paFC,error:eRun,fielder:ePos||LBIP?.pos||null,bipType:LBIP?.t||null,outBase:paFC?paOutBase:!eRun&&!dp?1:null,outRunner:paFC?paOutRunner:!eRun&&!dp?b.id:null,ab:sfN?0:1};pbp.push(r);}};
-      const b0=base.slice(); /* 타석 전 주자 위치: 끝내기 결승 주자가 몇 루에서 출발했는지 */ const advanceRunner=(r,from,to,chance,spd)=>{if(isBot&&inn>=9&&score[bk]+sc.length>score[opp(bk)])return 'hold'; /* 결승점이 들어오면 경기 끝: 뒤 주자의 추가 진루·아웃은 없다(검수 11-09k) */const z=runAdvance(r,fs,{base:chance,from,to,spd,outs});if(!z.send)return 'hold';const result=z.safe?'safe':'out';moves.push({id:r.id,from,to,result});if(!z.safe){outs++;xp.outs++;}if(ev.length<400)ev.push({h:half,t:`주루 판단: ${r.name} ${from}루 → ${to===4?'홈':to+'루'} ${z.safe?'진루':'아웃'}`});return result;};
+      let chg=null,chgE=null,rbiN=0,sfN=0;const moves=[];const PB=()=>{if(pbp.length<1000){const r=[half,b.id,p.id,dp?'DP':o,outs,base.map(x=>x?x.id:0),sc.length,score.a,score.h];if(eFld||chg)r.push(eFld||0);if(chg)r.push(chg,chgE,rbiN,sfN);if(moves.length)r[14]=moves;if(rec)r[15]=rec;if(options&&options.bipLog&&LBIP&&o!=='K'&&o!=='BB'&&o!=='HBP')r[17]=LBIP.t+':'+LBIP.pos;if(LBIP&&!(WORLD_BUILD>0)&&!['K','BB','HBP','SAC'].includes(o)){if(LBIP.a==null){const q=sprGeo(LBIP,dp?'DP':o,rngHash('spr1123',G.year,G.day,b.id,p.id,pbp.length,outs));LBIP.a=q[0];LBIP.d=q[1];}r[19]=[LBIP.a,LBIP.d,LBIP.t,LBIP.pos];if(LBIP.ph){const q=LBIP.ph;if(LBIP.rn)q[13]=LBIP.rn;r[20]=q;}} /* r[20]: physics record (46c_bip_phys bpLBIP) for the broadcast */ /* 타구 좌표(사용자 11-23): 중계 화면이 이 각도·거리로 공을 보낸다(기록용 별도 난수) */if(o==='OUT')r[18]={fc:paFC,error:eRun,fielder:ePos||LBIP?.pos||null,bipType:LBIP?.t||null,outBase:paFC?paOutBase:!eRun&&!dp?1:null,outRunner:paFC?paOutRunner:!eRun&&!dp?b.id:null,ab:sfN?0:1};pbp.push(r);}};
+      const b0=base.slice(); /* 타석 전 주자 위치: 끝내기 결승 주자가 몇 루에서 출발했는지 */ const advanceRunner=(r,from,to,chance,spd)=>{if(isBot&&inn>=9&&score[bk]+sc.length>score[opp(bk)])return 'hold'; /* 결승점이 들어오면 경기 끝: 뒤 주자의 추가 진루·아웃은 없다(검수 11-09k) */let ph=0;if(BPH&&LBIP&&LBIP.k){const c=bpAdv(LBIP,r,from,to,outs);if(c!=null){chance=c;spd=0;ph=1;}} /* physics: runner time vs throw time */const z=runAdvance(r,fs,{base:chance,from,to,spd,outs,phys:ph});if(!z.send)return 'hold';const result=z.safe?'safe':'out';moves.push({id:r.id,from,to,result});if(!z.safe){outs++;xp.outs++;}if(ev.length<400)ev.push({h:half,t:`주루 판단: ${r.name} ${from}루 → ${to===4?'홈':to+'루'} ${z.safe?'진루':'아웃'}`});return result;};
       if(o==='BB'||o==='HBP'){ const key=o==='HBP'?'hbp':'bb';xb[key]++; xp[key]++; if(base[0]){ if(base[1]){ if(base[2])sc.push(base[2]); base[2]=base[1]; } base[1]=base[0]; } base[0]=b; }
       else { xb.ab++;
         if(o==='K'){ xb.so++; xp.so++; outs++; xp.outs++; }
         else if(o==='OUT'){
-          const BT=LBIP&&LBIP.t; const eL=LBIP&&(ERRW[LBIP.pos]||LBIP.pos==='P')&&fielderAt(fs,LBIP.pos)?[fielderAt(fs,LBIP.pos),LBIP.pos]:errLoc(fs); if(R()<errChance(eL,BT==='GB')*(BT?({GB:CALON?1.75*CAL.gbE:1.75,LD:.27,FB:.44,PU:.27})[BT]:1)){ xp.roe=(xp.roe||0)+1;eRun=true;ueR.add(b.id);{ const ef=eL; if(ef){eFld=ef[0].id;ePos=ef[1]; const eb=fs.box.get(ef[0].id); if(eb)eb.e=(eb.e||0)+1; fdAdd(fs,ef[0],ef[1],'e'); if(ev.length<400)ev.push({h:half,t:`실책: ${POSK[ef[1]]||(ef[1]==='P'?'투수':ef[1])} ${ef[0].name}`}); } } if(base[2])sc.push(base[2]); base[2]=base[1]; base[1]=base[0]; base[0]=b; }
-          else if(base[0]&&outs<2&&(!BT||BT==='GB')&&R()<(BT?(CALON?CAL.dp:DP_GB):.11)*dpF(b,p,fs)){ dp=true; outs+=2; xp.outs+=2; base[0]=null; if(outs<3){ if(base[2])sc.push(base[2]); base[2]=base[1]; base[1]=null; } } /* 2루·1루 병살(6-4-3): 3루 주자는 홈인, 2루 주자는 3루로(병살 득점은 타점 아님, 9.04(b)) */
+          const BT=LBIP&&LBIP.t; const eL=LBIP&&(ERRW[LBIP.pos]||LBIP.pos==='P')&&fielderAt(fs,LBIP.pos)?[fielderAt(fs,LBIP.pos),LBIP.pos]:errLoc(fs); if(R()<errChance(eL,BT==='GB')*(BT?({GB:CALON?1.75*CAL.gbE:1.75,LD:.27,FB:.44,PU:.27})[BT]:1)*(BPH&&LBIP&&LBIP.k?(LBIP.k.eM||1)/(BP.eNorm[BT]||1):1)){ xp.roe=(xp.roe||0)+1;eRun=true;ueR.add(b.id);{ const ef=eL; if(ef){eFld=ef[0].id;ePos=ef[1]; const eb=fs.box.get(ef[0].id); if(eb)eb.e=(eb.e||0)+1; fdAdd(fs,ef[0],ef[1],'e'); if(ev.length<400)ev.push({h:half,t:`실책: ${POSK[ef[1]]||(ef[1]==='P'?'투수':ef[1])} ${ef[0].name}`}); } } if(base[2])sc.push(base[2]); base[2]=base[1]; base[1]=base[0]; base[0]=b; }
+          else if(base[0]&&outs<2&&(!BT||BT==='GB')&&R()<(BPH&&LBIP&&LBIP.k?bpDP(LBIP,base[0],b,fs):(BT?(CALON?CAL.dp:DP_GB):.11)*dpF(b,p,fs))){ dp=true; outs+=2; xp.outs+=2; base[0]=null; if(outs<3){ if(base[2])sc.push(base[2]); base[2]=base[1]; base[1]=null; } } /* 2루·1루 병살(6-4-3): 3루 주자는 홈인, 2루 주자는 3루로(병살 득점은 타점 아님, 9.04(b)) */
           else if(outs<2&&BT==='GB'&&base[0]){ outs++; xp.outs++; const r1=base[0]; /* 땅볼 아웃의 1루 주자는 포스: 2루로 가거나(타자 1루 아웃), 2루에서 잡히고 타자가 1루에 남는다(야수 선택). 11-15 전에는 1루에 그대로 서 있었다 */
             if(base[1]){ if(base[2]){ sc.push(base[2]); moves.push({id:base[2].id,from:3,to:4,result:'safe'}); } moves.push({id:base[1].id,from:2,to:3,result:'safe'}); base[2]=base[1]; base[1]=null; } /* 1·2루(만루)면 앞 주자도 밀려 간다 */
             else if(base[2]){ const z=advanceRunner(base[2],3,4,.22,.003); if(z==='safe')sc.push(base[2]); if(z!=='hold')base[2]=null; } /* 1·3루: 3루 주자는 포스가 아니라 예전처럼 판단 */
-            if(R()<FC_GB){paFC=true;paOutBase=2;paOutRunner=r1.id;resp.set(b.id,resp.get(r1.id)??p.id);if(ueR.has(r1.id)){ueR.delete(r1.id);ueR.add(b.id);}moves.push({id:r1.id,from:1,to:2,result:'out'});base[0]=b;}
+            if(R()<(BPH&&LBIP&&LBIP.k?bpFC(LBIP,fs):FC_GB)){paFC=true;paOutBase=2;paOutRunner=r1.id;resp.set(b.id,resp.get(r1.id)??p.id);if(ueR.has(r1.id)){ueR.delete(r1.id);ueR.add(b.id);}moves.push({id:r1.id,from:1,to:2,result:'out'});base[0]=b;}
             else { moves.push({id:r1.id,from:1,to:2,result:'safe'}); base[1]=r1; base[0]=null; } }
           else { outs++; xp.outs++; if(outs<3&&base[2]&&(BT!=='PU'||!G.coach)){const z=advanceRunner(base[2],3,4,BT==='PU'?0:BT==='GB'?.22:BT==='LD'?.6:BT?.9:.4,.003);if(z==='safe'){sc.push(base[2]);if(BT!=='GB'){xb.ab--;xb.sf=(xb.sf||0)+1;sfN=1;}}if(z!=='hold')base[2]=null;} /* 희생플라이는 실제 득점한 때만 기록한다. 태그업 아웃은 추가 수비 아웃 */ if(outs<3&&base[1]&&!base[2]&&(BT!=='PU'||!G.coach)){const z=advanceRunner(base[1],2,3,.3,.003);if(z==='safe')base[2]=base[1];if(z!=='hold')base[1]=null;} }
         } else { xb.h++; xp.h++; hh++;
@@ -17141,7 +17141,7 @@ function simGame0(day,hid,aid,ps,options){ const CALON=!(WORLD_BUILD>0); let cal
   }
   /* 홀드: 세이브 조건을 채우고 리드를 지킨 채 내려간 중간 투수. 무승부 경기에도 기록한다(KBO 사례) */
   { dec.hld=[]; for(const k of ['h','a']){ const s=S[k]; s.pitchers.slice(1).forEach(id=>{ if(id===dec.w||id===dec.l||id===dec.sv||id===s.pitchers[s.pitchers.length-1])return; /* 패전투수는 홀드 없음 */ const xl=s.exit[id]; if(svQ(s,id)&&xl!=null&&xl>=1&&!(s.blown&&s.blown[id]))dec.hld.push(id); }); } }
-  CLUTCH=0; return {S,score,line,hits,ev,dec,inn,walk,pbp,broadcast,W}; /* W(좌우·타구 기록)는 applyGame에서 쓴다 */
+  CLUTCH=0; BPH=0; return {S,score,line,hits,ev,dec,inn,walk,pbp,broadcast,W}; /* W(좌우·타구 기록)는 applyGame에서 쓴다 */
 }
 /* 실제 수비 위치는 선발·교체표 전체에서 경기당 한 번씩 센다. 선발 g/pos/slot 장부는 그대로 둔다. */
 function gameFieldPositions(s){ const M=new Map(),add=(id,pos)=>{ const p=G.players[id]; if(!p||p.isP||!s.box.has(id)||!ORDER.includes(pos))return; if(!M.has(id))M.set(id,new Set()); M.get(id).add(pos); }; for(const x of s.start||[])add(x.id,x.pos); for(const c of s.changes||[])for(const x of c.lineup||[])add(x.id,x.pos); for(const p of s.order||[])add(p.id,s.posOf[p.id]); return M; }
@@ -28690,7 +28690,10 @@ function fdPA(fs,o,dp,eRun,paFC,moves,L){ if(o==='K'){ if(fdR(fs,'d3k')<.012)fdT
     else if(BT==='GB'){ if(X==='1B'&&fdR(fs,'fd31')<.5)fdThrow(fs,'1B','P'); else fdThrow(fs,X,'1B'); } else fdAt(fs,X,'po'); } /* 1루수 땅볼의 절반 가까이는 투수가 1루 커버(3-1) */
   for(const m of moves||[])if(m.result==='out'&&!(paFC&&m.from===1&&m.to===2)&&FD_BASE[m.to]){ fdThrow(fs,X,FD_BASE[m.to]); if(m.to>=3&&(X==='LF'||X==='CF'||X==='RF'))fdAt(fs,X==='RF'?'2B':'SS','a'); } } /* 외야에서 3루·홈 승부는 중계 내야수도 어시스트 */
 function fdOuts(fs,n){ if(!n||!fs)return; for(const q of fs.order||[]){ const pos=fs.posOf&&fs.posOf[q.id]; if(pos&&pos!=='DH'&&pos!=='P')fdAdd(fs,q,pos,'o',n); } }
-function bipResolve(b,p,babip,qb,qp,fs){ const M=bipMix(b,p); let x=R(), t='PU'; for(const k of ['GB','LD','FB','PU']){ x-=M[k]; if(x<=0){ t=k; break; } }
+/* Physics (46c_bip_phys, CAL.phys): the old draw sequence still runs on the main stream (same R() calls) and its first draw seeds the physics stream */
+let BIP_X=0;
+function bipResolve(b,p,babip,qb,qp,fs){ const o=bipResolve0(b,p,babip,qb,qp,fs); if(!BPH||!fs)return o; const side=LBIP.side; const rec=bpPlay(b,p,babip,qb,qp,fs,rngHash('bph1124',BIP_X,b.id,p.id)); LBIP=bpLBIP(rec,side,fs,b); return rec.res; }
+function bipResolve0(b,p,babip,qb,qp,fs){ const M=bipMix(b,p); let x=R(), t='PU'; BIP_X=x; for(const k of ['GB','LD','FB','PU']){ x-=M[k]; if(x<=0){ t=k; break; } }
   const side=bipSide(b,p), pos=bipPos(t,bipDir(b),side), f=fielderAt(fs,pos); const base=ERRN[pos]||DEF0; const fv=f?rngV(f,pos):base; /* 수비 범위(투수는 견제·수비, 48_sim_traits rngV) */
   const norm=M.GB*BIP_TF.GB+M.LD*BIP_TF.LD+M.FB*BIP_TF.FB+M.PU*BIP_TF.PU; const ff=clamp(1-(fv-base)*BIP_FK[t],.7,1.35);
   const ph=clamp(babip*BIP_TF[t]/norm*ff*BIP_K,0,.95); LBIP={t,pos,side,fid:f?f.id:null};
@@ -28715,6 +28718,142 @@ function sprGeo(L,o,seed){ return withRng(seed,()=>{ const u=()=>R(), Z=SPRA_Z[L
 function sprAdd(b,p,o,L){ if(!L)return; const y=G.year; const ini=x=>{ if(!x.spr||x.spr.y!==y){ if(x.spr&&x.spr.y===y-1)x.sprP=x.spr; x.spr={y,z:{},t:{}}; } return x.spr; };
   const hit=o!=='OUT', xb=o==='2B'||o==='3B'||o==='HR'; const S=ini(b); const PT=S.points=S.points||[]; PT.push(sprPt(b,L,o,S)); if(PT.length>250)PT.shift(); /* 저장 크기: 분포도는 최근 250타구만(구역 집계 z는 시즌 전체) */ const z=S.z[L.pos]||(S.z[L.pos]=[0,0,0,0]); z[0]++; if(hit)z[1]++; if(xb)z[2]++; if(o==='HR')z[3]++;
   const tt=S.t[L.t]||(S.t[L.t]=[0,0]); tt[0]++; if(hit)tt[1]++; const P=ini(p); const pt=P.t[L.t]||(P.t[L.t]=[0,0]); pt[0]++; if(hit)pt[1]++; }
+/* ===== Batted-ball physics (11-24, docs/plans/2026-11-24-bip-physics.md) =====
+ Behind CAL.phys (06_game). Each ball in play gets exit velocity (EV), launch angle (LA) and spray; the flight/roll decides where and when it
+ lands; the nine fielders (default depth, optional fs.align for the manager mode) race it with their own reaction, speed and range; the glove,
+ arm and runner speed decide infield hits, double plays, tag-ups and extra bases. Type (GB/LD/FB/PU) is read from LA.
+ RNG: bipResolve still runs the old draw sequence on the main stream (same number of R() calls as before) and seeds this model's own stream
+ from it, so main R() call counts never change. Off during buildWorld (WORLD_BUILD), so a new-game world is identical to the old engine.
+ Units: metres, seconds, m/s. x: toward 1B side, y: toward CF. Spray a: degrees, -45 = LF line, +45 = RF line (same as pbp r[19]). */
+let BPH=0; /* physics on for the game being simulated (set by simGame0) */
+const BP={la0:18,laPow:16,laBgb:4,laGb:3.4,laSd:22.6,laSdL:30,laCon:7,laCtl:150,
+  ev0:39.15,evLa:18,evMisL:.006,evPow:4.2,evBab:32,pcCtl:1.6,ctl0:.512,ctlQ:.045,evGap:16,evSd:7,evSdH:4.6,evMis:.004,evMin:13,
+  sp0:3,spPow:22,spH:5,spSd:23,spGB:6,spFB:-5,
+  drag:.62,dragLa:.003,hang:.93,gbK:.85,gbF:6,chop:120,ldH:2.9,ofD:.775,bncL:.75,bncF:.7,pick:.55,cut:.5,gbO:.75,rly:.7,carom:5,
+  reIF:.42,reIFf:.5,vIFf:7.4,reOF:.55,rRng:.002,vIF:4.55,vOF:7,vSpd:.02,vRng:.01,dvIF:1.6,dvOF:2.1,glIF:.75,glOF:1.0,
+  run1:4.35,runB:3.75,runSpd:.006,lhb:.08,armIF:37,armOF:27,armK:.22,xfer:.5,piv:.5,relay:55,
+  xb2:1.25,xb3:-.2,xbN:.22,advB:.25,advS:.42,tagB:-1.2,ifhS:.07,dpS:.12,hrK:.97,eNorm:{GB:1.25,LD:1,FB:.83,PU:.75}};
+const BASE_XY=[[0,0],[19.4,19.4],[0,38.8],[-19.4,19.4],[0,0]]; /* home, 1B, 2B, 3B, home */
+const BP_POS={P:[18.4,0],C:[1.2,180],'1B':[33,34],'2B':[45,13],SS:[45,-13],'3B':[34,-33],LF:[0,-28],CF:[0,0],RF:[0,28]}; /* [r, a]; outfield r = BP.ofD x fence at a */
+const BP_IDX={P:1,C:2,'1B':3,'2B':4,'3B':5,SS:6,LF:7,CF:8,RF:9};
+const BP_OF={LF:1,CF:1,RF:1};
+const BCT={HIT:0,ROUTINE:1,RUNNING:2,DIVING:3,WALL:4,ROBBED:5,FIELDED:6,STOP:7,HR:8,OFFWALL:9}; /* catch / play type in the per-PA record */
+const xyA=(r,a)=>{ const t=a*Math.PI/180; return [r*Math.sin(t),r*Math.cos(t)]; };
+const dist2=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]);
+function bpDim(){ return PARK!=null&&G&&G.teams?stadDim(PARK):{lf:99,cf:122,rf:99,wl:3,wc:3,wr:3}; }
+function fenceAt(D,a){ const t=Math.min(1,Math.abs(a)/45), ln=a<0?D.lf:D.rf; return D.cf+(ln-D.cf)*Math.pow(t,1.3); }
+function wallAt(D,a){ const t=Math.min(1,Math.abs(a)/45), w=a<0?D.wl:D.wr; return (D.wc??3)+((w??3)-(D.wc??3))*t; }
+/* fielder abilities, once per game side and fielder (WeakMap on the side object, never saved) */
+const _bpAb=new WeakMap();
+function bpArmRel(q,pos){ if(!q||pos==='P'||pos==='C')return 0; return (DEF_SPLIT?defBase(q,pos)+dsubRel(q,pos,'arm'):defAt(q,pos)+trt(q,'arm'))-(ERRN[pos]||DEF0); }
+function bpAb(fs,pos){ let M=_bpAb.get(fs); if(!M){ M=new Map(); _bpAb.set(fs,M); } const q=fielderAt(fs,pos), key=pos+':'+(q?q.id:0); let a=M.get(key); if(a)return a;
+  const norm=pos==='P'?DEF0:(ERRN[pos]||DEF0); const dR=q?clamp(rngV(q,pos)-norm,-30,30):0;
+  a={q,pos,of:!!BP_OF[pos],dR,spd:q&&q.r&&q.r.spd!=null&&!q.isP?q.r.spd:45,arm:(BP_OF[pos]?BP.armOF:pos==='P'?30:BP.armIF)+bpArmRel(q,pos)*BP.armK,
+    gl:q?clamp(errV(q,pos,false)-norm,-30,30):0,dp:q&&(pos==='SS'||pos==='2B')?clamp(dpV(q,pos)-norm,-30,30):0};
+  M.set(key,a); return a; }
+/* where each fielder starts: default depth, plus the manager-mode alignment hook fs.align={ifIn:0|1, shift:-1..1 (toward pull side), of:+-m} */
+function bpStart(fs,pos,D,side){ const s=BP_POS[pos]; let r=s[0], a=s[1]; const A=fs&&fs.align;
+  if(BP_OF[pos])r=BP.ofD*fenceAt(D,a)+(A&&A.of||0);
+  if(A&&!BP_OF[pos]&&pos!=='P'&&pos!=='C'){ if(A.ifIn&&pos!=='1B'&&pos!=='3B')r-=8; else if(A.ifIn)r-=5; if(A.shift)a+=(side==='R'?-1:1)*A.shift*12; }
+  if(pos==='C')return [0,-1.2]; return xyA(r,a); }
+/* distance a fielder covers in t seconds after contact (reaction, ~1 s to top speed) */
+function bpReach(ab,t,fly){ const re=(ab.of?BP.reOF:fly?BP.reIFf:BP.reIF)-ab.dR*BP.rRng; const tt=t-re; if(tt<=0)return 0; const v=(ab.of?BP.vOF:fly?BP.vIFf:BP.vIF)+(ab.spd-(ab.pos==="C"?42:55))*BP.vSpd+ab.dR*BP.vRng; return tt<1?v*tt*tt/2:v*(tt-.5); }
+function bpRunT(ab,d){ const re=(ab.of?BP.reOF:BP.reIF)-ab.dR*BP.rRng, v=(ab.of?BP.vOF:BP.vIF)+(ab.spd-(ab.pos==="C"?42:55))*BP.vSpd+ab.dR*BP.vRng; return re+(d<v/2?Math.sqrt(2*d/v):d/v+.5); }
+function bpCatchP(m,ab,wall){ const dv=ab.of?BP.dvOF:BP.dvIF; if(m>=1.5)return 1; if(m>=0)return clamp(.975+ab.gl*.0008,.95,.995)*(wall?.85:1); if(m<-dv)return 0; const k=1+m/dv; return clamp((.08+.72*k*k)*(1+ab.gl*.012),0,.92)*(wall?.6:1); }
+/* flight: carry distance and hang time (simple drag factor), ground-ball travel time */
+function bpCarry(v,la){ const t=la*Math.PI/180; return v*v*Math.sin(2*t)/9.8*(BP.drag+.0015*v+(30-la)*BP.dragLa)+1.2*Math.cos(t); } /* drag keeps ~2/3 of the vacuum carry; backspin lifts hard-hit balls a little more */
+function bpHang(v,la){ return Math.max(.3,2*v*Math.sin(la*Math.PI/180)/9.8*BP.hang+.12); }
+function bpGbV(v,la){ return v*Math.cos(la*Math.PI/180)*BP.gbK*(la<0?clamp(1+la/BP.chop,.5,1):1); }
+function bpGbT(vg,s){ return s/vg*(1+s/(vg*BP.gbF)); }
+function bpRunner(p){ return clamp(((p&&p.r&&p.r.spd)||45),15,95); }
+function bpBat1(b){ return BP.run1-(bpRunner(b)-50)*BP.runSpd-(b&&b.bt==='좌'?BP.lhb:0); }
+const bpSig=x=>1/(1+Math.exp(-x));
+/* EV / LA / spray from batter, pitcher and the matchup's in-play quality (babip already holds batter, pitcher, coaches, analysts, momentum) */
+/* pitcher control = weak contact (check-sens '맞춰 잡기'): the old path turned the control part of the matchup BABIP into fewer hits almost 1:1, but EV alone
+   carries only ~1/6 of a BABIP change. dq is that control part (BABIP units, ~0 for a league-average control pitcher): a fine-control pitcher (dq<0) gets more topped
+   balls and pop-ups (wider LA spread), a wild one (dq>0) more balls just out of reach (lower catch chance). Only control: stuff keeps its K/HR role. */
+function bpCtlQ(p){ return -(cc(p.r.ctl,0)-BP.ctl0)*BP.ctlQ; }
+function bpDraw(b,p,babip,qb,qp,side,u,n){ const pw=cc(b.r.pow,0), cn=cc(b.r.con,0);
+  const la=BP.la0+(pw-.5)*BP.laPow-hn('bgb',b.id)*BP.laBgb-gbT(p)*BP.laGb+(z=>z*((z<0?BP.laSdL:BP.laSd)-(cn-.5)*BP.laCon-Math.min(0,bpCtlQ(p))*BP.laCtl))(n()); /* split normal: a long tail of topped balls, a shorter one of pop-ups */
+  const gap=((qb.d2||.2)+(qb.d3||.015))*((qp&&qp.x2)||1)-.215;
+  let ev=BP.ev0+(pw-.5)*BP.evPow+(babip-LGP.babip)*BP.evBab+gap*BP.evGap; { const z=n(); ev+=z*(z>0?BP.evSdH:BP.evSd); } /* left-skewed: a long tail of weak contact, a short tail of barrels */ ev-=(la<BP.evLa?BP.evMisL:BP.evMis)*(la-BP.evLa)*(la-BP.evLa); /* squared-up contact peaks near 18 deg: topped grounders and pop-ups come off softer */ ev=Math.max(BP.evMin,ev);
+  let s=BP.sp0+(pw-.5)*BP.spPow+hn('pull',b.id)*BP.spH+(la<10?BP.spGB:la>25?BP.spFB:0)+n()*BP.spSd; let k=0; while(Math.abs(s)>44&&k++<4)s=BP.sp0+n()*BP.spSd; s=clamp(s,-44,44);
+  return {ev,la:clamp(la,-75,85),a:side==='R'?-s:s}; }
+const bpType=la=>la<10?'GB':la<25?'LD':la<50?'FB':'PU';
+/* the whole play for one ball in play. Returns '1B'|'2B'|'3B'|'OUT' and fills LBIP (t,pos,side,fid,a,d,k,ph) */
+function bpPlay(b,p,babip,qb,qp,fs,seed){ return withRng(seed,()=>{ const u=()=>R(), n=()=>{ let s=0; for(let i=0;i<4;i++)s+=R(); return (s-2)*1.732; };
+  const side=bipSide(b,p), D=bpDim(); let B=bpDraw(b,p,babip,qb,qp,side,u,n), t=bpType(B.la); let fd=fenceAt(D,B.a);
+  if(t!=='GB'){ let k=0; while(bpCarry(B.ev,B.la)>fd-.5&&k++<5){ B=bpDraw(b,p,babip,qb,qp,side,u,n); t=bpType(B.la); fd=fenceAt(D,B.a); if(t==='GB')break; } } /* home runs are decided before (outcome): a ball in play stays in the park */
+  const out=bpResolveBall(B,t,b,fs,D,fd,side,u,n,clamp(1-Math.max(0,bpCtlQ(p))*BP.pcCtl,.9,1)); return out; }); }
+function bpResolveBall(B,t,b,fs,D,fd,side,u,n,cq){ /* cq: catch-chance factor from the pitcher's control (bpCtlQ) */ const v=B.ev, a=B.a, la=B.la, dir=xyA(1,a); const POS=['P','C','1B','2B','3B','SS','LF','CF','RF'];
+  const st={}; for(const q of POS)st[q]={ab:bpAb(fs,q),xy:bpStart(fs,q,D,side)};
+  const rec={t,ev:B.ev,la,a,ct:BCT.HIT,pos:null,fx:0,fy:0,lx:0,ly:0,T:0,tp:0,rp:null,arm:30,tg:0,tm:0,ifh:0,eM:1,out:false};
+  const fin=(pos,o)=>{ const f=st[pos]; rec.pos=pos; rec.fx=f.xy[0]; rec.fy=f.xy[1]; rec.arm=f.ab.arm; rec.res=o; return rec; };
+  if(t==='GB'){ const vg=bpGbV(v,la); /* infielders in the order the ball reaches them */
+    const IF=['P','3B','1B','SS','2B'].map(q=>{ const f=st[q], proj=f.xy[0]*dir[0]+f.xy[1]*dir[1]; return {q,f,proj}; }).filter(x=>x.proj>-2).sort((x,y)=>x.proj-y.proj);
+    const b1=BASE_XY[1], tOutAt=(q,f,pt,tf)=>{ const dB=dist2(pt,b1); return q==='1B'&&dB<14?tf+.25+dB/7.2:tf+BP.xfer-f.ab.gl*.004+dB/f.ab.arm; };
+    for(const {q,f,proj} of IF){ const sMax=q==='P'?24:52; let best=-99,bs=0,bt=1e9; /* earliest feasible intercept that gives the quickest out; else the closest dive */
+      for(let s=3;s<=Math.min(sMax,proj+9);s+=2.5){ const pt=[s*dir[0],s*dir[1]], tb=bpGbT(vg,s), m=bpReach(f.ab,tb)+BP.glIF-dist2(f.xy,pt);
+        if(m>=0){ const to=tOutAt(q,f,pt,tb+(m<1?.2:0)); if(bt>1e8||to<bt){ bt=to; best=Math.max(m,best<0?m:best); bs=s; best=m; } } else if(bt>1e8&&m>best){ best=m; bs=s; } }
+      if(best<-BP.dvIF)continue; const pc=Math.min(1,bpCatchP(best,f.ab,false)*cq); if(u()>=pc)continue; /* got a glove on it, or dove and missed: the ball goes on */
+      const pt=[bs*dir[0],bs*dir[1]], tf=bpGbT(vg,bs)+(best<0?.85:best<1?.2:0); rec.lx=pt[0]; rec.ly=pt[1]; rec.T=tf; rec.ct=best<0?BCT.STOP:BCT.FIELDED;
+      /* throw to first: the first baseman takes it himself near the bag (or flips to the pitcher) */
+      const dB=dist2(pt,b1), tOut=tOutAt(q,f,pt,tf);
+      const tR=bpBat1(b)+(la<-15?.1:0); rec.tg=1; rec.tm=tR-tOut; rec.tp=tf; rec.rp=pt; rec.eM=(best<0?1.9:best<1?1.25:.85)*(1+Math.max(0,dB-28)/45);
+      if(u()<bpSig(rec.tm/BP.ifhS)){ rec.out=true; return fin(q,'OUT'); }
+      rec.ifh=1; return fin(q,'1B'); }
+    /* through the infield: the outfielder who can get to its path first cuts it off */
+    const c=bpChase(st,['LF','CF','RF'],dir,40,bpGbT(vg,40),vg*BP.gbO,fd,u); rec.lx=c.pt[0]; rec.ly=c.pt[1]; rec.T=c.tb; rec.tp=c.tp; rec.rp=c.pt; if(c.wall)rec.ct=BCT.OFFWALL; fin(c.q,null); rec.res=bpExtra(rec,st[c.q].ab,b,u,n); return rec; }
+  /* in the air */
+  const carry=bpCarry(v,la), T=bpHang(v,la), land=Math.min(carry,fd-.4), Lp=[land*dir[0],land*dir[1]], wall=carry>=fd-4; rec.T=T; rec.lx=Lp[0]; rec.ly=Lp[1];
+  if(t==='LD'){ /* infielders snag liners they can reach before the ball gets over them */
+    const th=la*Math.PI/180, vx=v*Math.cos(th);
+    for(const q of ['P','3B','1B','SS','2B']){ const f=st[q], proj=f.xy[0]*dir[0]+f.xy[1]*dir[1]; if(proj<3||proj>carry)continue; const tc=proj/vx*(1+proj/400), h=1+proj*Math.tan(th)-9.8*tc*tc/2;
+      if(h>BP.ldH)continue; const lat=Math.abs(f.xy[0]*dir[1]-f.xy[1]*dir[0]), m=bpReach(f.ab,tc)+BP.glIF+.3-lat; if(m<-BP.dvIF)continue;
+      if(u()<Math.min(1,bpCatchP(m,f.ab,false)*cq)*.97){ rec.ct=m<0?BCT.DIVING:BCT.ROUTINE; rec.T=tc; rec.lx=proj*dir[0]; rec.ly=proj*dir[1]; rec.tp=tc; rec.rp=[rec.lx,rec.ly]; rec.eM=m<0?1.6:.6; rec.out=true; return fin(q,'OUT'); } } }
+  let bq=null,bm=-99; for(const q of ['P','C','1B','2B','3B','SS','LF','CF','RF']){ const f=st[q]; if(q==='C'&&(t!=='PU'||land>30))continue; /* the catcher takes pop-ups only (the broadcast draws catcher plays behind the plate) */ if(q==='P'&&t!=='PU')continue; const m=bpReach(f.ab,T,1)+(f.ab.of?BP.glOF:BP.glIF)-dist2(f.xy,Lp)+(BP_OF[q]&&land>50?.4:0)+(q==='CF'?.25:0); if(m>bm){ bm=m; bq=q; } }
+  const f=st[bq], pc=Math.min(1,bpCatchP(bm,f.ab,wall)*cq); rec.tp=T; rec.rp=Lp;
+  if(u()<pc){ rec.ct=wall&&bm<1.5?BCT.WALL:bm>=1.5?BCT.ROUTINE:bm>=0?BCT.RUNNING:BCT.DIVING; rec.eM=rec.ct===BCT.ROUTINE?.75:rec.ct===BCT.RUNNING?1.3:2.1; rec.out=true; return fin(bq,'OUT'); }
+  /* falls in: it skips on along its line and the fielder who can get to its path first picks it up (or it reaches the wall) */
+  const vh=v*Math.cos(la*Math.PI/180); const c=bpChase(st,land<45?['LF','CF','RF','1B','2B','SS','3B']:['LF','CF','RF'],dir,land,T,Math.max(3,vh*(t==='LD'?BP.bncL:t==='PU'?.15:BP.bncF)),fd,u);
+  if(carry>=fd-1.5||c.wall)rec.ct=BCT.OFFWALL; rec.rp=c.pt; rec.tp=c.tp; fin(c.q,null); rec.res=bpExtra(rec,st[c.q].ab,b,u,n); return rec; }
+/* chase a rolling ball from s0 (time t0, speed v0) along dir: earliest point a fielder reaches before the ball; else the wall (carom) */
+function bpChase(st,qs,dir,s0,t0,v0,fd,u){ for(let s=s0;s<fd-1;s+=3){ const pt=[s*dir[0],s*dir[1]], tb=t0+bpGbT(v0,s-s0); let bq=null; for(const q of qs){ if(bpRunT(st[q].ab,dist2(st[q].xy,pt))<=tb-BP.cut){ bq=q; break; } } if(bq)return {q:bq,pt,tb,tp:tb+BP.pick}; }
+  const pt=[(fd-1)*dir[0],(fd-1)*dir[1]], tb=t0+bpGbT(v0,Math.max(0,fd-1-s0)); let bq=qs[0], bt=1e9; for(const q of qs){ const x=bpRunT(st[q].ab,dist2(st[q].xy,pt)); if(x<bt){ bt=x; bq=q; } }
+  const back=[(fd-1-BP.carom)*dir[0],(fd-1-BP.carom)*dir[1]]; return {q:bq,pt:back,tb,tp:Math.max(tb+.5,bt)+BP.pick+.3*u(),wall:true}; }
+/* how far the batter goes on a hit: base times vs the throw from where the ball was picked up */
+function bpExtra(rec,ab,b,u,n){ const t1=bpBat1(b), bt=BP.runB-(bpRunner(b)-50)*BP.runSpd; const thr=k=>{ const d=dist2(rec.rp,BASE_XY[k]); return rec.tp+d/ab.arm+(d>BP.relay?BP.rly:0)+.12; };
+  const m3=thr(3)-(t1+2*bt+.25), m2=thr(2)-(t1+bt+.1); if(m3>BP.xb3+n()*BP.xbN){ rec.tg=3; rec.tm=-m3; return '3B'; } if(m2>BP.xb2+n()*BP.xbN){ rec.tg=2; rec.tm=-m2; return '2B'; } return '1B'; }
+/* runner decisions the engine asks about (06_game advanceRunner): the chance the send is favourable, from runner time vs throw time */
+function bpAdv(L,r,from,to,outs){ const K=L&&L.k; if(!K||!K.rp)return null; const bt=BP.runB-(bpRunner(r)-50)*BP.runSpd, tgt=BASE_XY[to], d=dist2(K.rp,tgt);
+  let tRun, tThr;
+  if(K.out){ if(K.t==='GB'){ tRun=.3+(to-from)*bt*.98-(from===3?.35:.2); /* runner goes on contact */
+      if(from===2&&!(L.pos==='3B'||L.pos==='SS'||L.pos==='P')){ const d1=dist2(K.rp,BASE_XY[1]); tThr=K.tp+BP.xfer+d1/K.arm+.25+38.8/BP.armIF+.15; } /* ball to the right side: the out is taken at first, then the throw across */
+      else tThr=K.tp+BP.xfer+d/K.arm+.15; }
+    else { tRun=K.T+(to-from)*bt*.97; tThr=K.T+(K.ct===BCT.DIVING?1.0:K.ct===BCT.RUNNING?.4:K.ct===BCT.WALL?.6:.15)+d/K.arm+(d>BP.relay?BP.rly:0)+.15; } } /* tag-up */
+  else { const delay=outs===2?.1:K.t==='GB'?.15:K.t==='LD'?.45:Math.min(1.6,K.T*.4); tRun=delay+(to-from)*bt+(to-from-1)*.15-(from===1?.25:from===2?.45:.3); tThr=K.tp+d/K.arm+(d>BP.relay?BP.rly:0)+.15; }
+  const m=tThr-tRun; (L.rn||(L.rn=[])).push([from,to,Math.round(m*10)]); return clamp(bpSig((m-(K.out&&K.t!=='GB'?BP.tagB:BP.advB))/BP.advS),.01,.99); }
+/* double play on a ground ball fielded cleanly by an infielder: feed to second, pivot, relay to first vs the batter */
+function bpDP(L,r1,b,fs){ const K=L&&L.k; if(!K||K.t!=='GB'||!K.rp||K.ifh)return 0; if(K.ct===BCT.STOP)return .04; const pos=L.pos; const b2=BASE_XY[2], d2=dist2(K.rp,b2);
+  const piv=pos==='SS'||pos==='3B'||pos==='P'||pos==='C'?'2B':'SS'; const pa=bpAb(fs,piv), fa=bpAb(fs,pos);
+  const self=(pos==='SS'||pos==='2B')&&d2<7; const tFeed=K.tp+(self?d2/6.5:BP.xfer-fa.dp*.004+d2/fa.arm); const tPiv=self?.4:BP.piv-pa.dp*.006; const tOut=tFeed+tPiv+27.4/(self?fa.arm:pa.arm);
+  const m=bpBat1(b)-tOut; return clamp(bpSig(m/BP.dpS)*.96,0,.96); }
+/* fielder's choice share among non-DP force grounders: lead-runner out when the feed to second is quick */
+function bpFC(L,fs){ const K=L&&L.k; if(!K||!K.rp)return FC_GB; const d2=dist2(K.rp,BASE_XY[2]); return clamp(.55-d2/80+(K.ct===BCT.STOP?-.15:0),.05,.6); }
+/* home run trajectory (the HR itself is decided in outcome); a ball just over a low wall can be robbed by a rangy outfielder */
+function bpHRBall(L,fs,seed){ return withRng(seed,()=>{ const D=bpDim(), side=L.side, z=SPRA_Z[L.pos]||[-16,16,0]; const a=clamp(z[0]+R()*(z[1]-z[0]),-44,44), fd=fenceAt(D,a), over=-Math.log(1-R()*.999)*11, d=fd+over;
+  const la=22+R()*14; let v=40; for(let i=0;i<4;i++){ const c=bpCarry(v,la); v*=Math.sqrt(d/c); } const rec={t:'FB',ev:v,la,a,ct:BCT.HR,pos:L.pos,T:bpHang(v,la),lx:0,ly:0,fx:0,fy:0,tg:0,tm:0,ifh:0,rp:null,arm:30};
+  const P=xyA(d,a); rec.lx=P[0]; rec.ly=P[1]; if(fs&&BP_OF[L.pos]){ const ab=bpAb(fs,L.pos), st=bpStart(fs,L.pos,D,side); rec.fx=st[0]; rec.fy=st[1]; const W=xyA(fd-.5,a);
+    const m=bpReach(ab,rec.T)+BP.glOF-dist2(st,W); if(over<1.2&&wallAt(D,a)<=3.6&&m>0&&R()<clamp(.3+ab.dR*.012,.05,.6)){ rec.ct=BCT.ROBBED; rec.lx=W[0]; rec.ly=W[1]; rec.rp=W; rec.tp=rec.T; rec.arm=ab.arm; rec.out=true; rec.eM=.5; } }
+  return rec; }); }
+/* wall double in a deep park (outcome's park check): the ball hits the wall */
+function bpWallBall(L,seed){ return withRng(seed,()=>{ const D=bpDim(), z=SPRA_Z[L.pos]||[-16,16,0]; const a=clamp(z[0]+R()*(z[1]-z[0]),-44,44), fd=fenceAt(D,a), la=20+R()*12; let v=40; for(let i=0;i<4;i++)v*=Math.sqrt((fd+2)/bpCarry(v,la)); const P=xyA(fd-.5,a);
+  return {t:'FB',ev:v,la,a,ct:BCT.OFFWALL,pos:L.pos,T:bpHang(v,la)*.9,lx:P[0],ly:P[1],fx:0,fy:0,tg:2,tm:0,ifh:0,rp:xyA(fd-6,a),arm:BP.armOF,tp:bpHang(v,la)*.9+1.0}; }); }
+/* LBIP from a physics record. ph = compact per-PA record kept in pbp r[20]:
+   [EV km/h, LA deg, spray deg, hang/ball time x10, land-or-fielded x, y (m), fielder 1-9, play type CT, fielder start x, y, throw target base, throw margin x10 (runner - ball, + = out), infield hit 1/0] (+ runner margins appended at r[20][13]) */
+function bpLBIP(rec,side,fs,b){ const D=bpDim(), fd=fenceAt(D,rec.a), dd=Math.hypot(rec.lx,rec.ly); const R1=x=>Math.round(x);
+  const ph=[R1(rec.ev*3.6),Math.floor(rec.la) /* floor keeps the GB/LD/FB/PU bucket of bpType */,R1(rec.a),R1((rec.T||0)*10),R1(rec.lx),R1(rec.ly),BP_IDX[rec.pos]||0,rec.ct,R1(rec.fx),R1(rec.fy),rec.tg||0,R1((rec.tm||0)*10),rec.ifh?1:0];
+  return {t:rec.t,pos:rec.pos,side,fid:(fielderAt(fs,rec.pos)||{}).id??null,a:R1(rec.a),d:R1(dd/fd*100),k:rec,ph}; }
 /* ===== 감독 유형: 공격 작전(스몰볼·빅볼), 수비 중시·타격 중시, 투수 운용, 투수 관리, 기조 =====
    수비 중시 감독은 수비가 좋은 선수를 주전으로 쓰고, 8회 이후 근소하게 앞서면 수비 강화 교체를 한다.
    타격 중시 감독은 수비가 약해도 잘 치는 선수를 쓴다. 야수 수비력은 경기에서 인플레이 타구 안타 확률과 실책에 반영된다 */
@@ -29396,8 +29535,9 @@ function coachRunAdj(tid){if(tid==null||!G.coach?.[tid])return 0;const f=c=>{if(
 /* 진루는 보내기/정지와 송구 승부를 분리한다. 강제 진루·홈런에는 적용하지 않는다. */
 function runAdvance(r,fs,ctx,roll){
   /* 사전 기록 생성처럼 코치진 구성 전인 단계는 검증된 중립 진루 모형을 유지한다. */
-  if(!G.coach){const chance=ctx.from===3?ctx.base+runAdj(r,fs):ctx.from===2&&ctx.to===3?ctx.base:ctx.base+(r.r.spd-50)*(ctx.spd??.006)+runAdj(r,fs);return {send:(roll||R)()<chance,safe:true};}
-  const next=roll||R,op=clamp(ctx.base+(r.r.spd-50)*(ctx.spd??.006)+runAdj(r,fs)+(ctx.outs===2&&ctx.to===4?.015:0),0,1),coach=coachRunAdj(r.team);
+  const ra=ctx.phys?trt(r,'br')*.004:runAdj(r,fs); /* physics (46c): speed and the fielder's arm are already in ctx.base */
+  if(!G.coach){const chance=ctx.phys?ctx.base+ra:ctx.from===3?ctx.base+ra:ctx.from===2&&ctx.to===3?ctx.base:ctx.base+(r.r.spd-50)*(ctx.spd??.006)+ra;return {send:(roll||R)()<chance,safe:true};}
+  const next=roll||R,op=clamp(ctx.base+(r.r.spd-50)*(ctx.spd??.006)+ra+(ctx.outs===2&&ctx.to===4?.015:0),0,1),coach=coachRunAdj(r.team);
   /* 유리한 송구 승부를 읽고 보낸다. 낮은 판단력은 불리한 기회도 드물게 잘못 보낸다. */
   const favourable=next()<op,send=next()<clamp(favourable?.97+coach:.025-coach,.002,.995);
   if(!send)return {send:false,safe:false};
@@ -50594,7 +50734,7 @@ Object.assign(A,{attrHelp(){ UI.attrHelpOpen=!UI.attrHelpOpen; render(); try{ if
    저장은 계정이 아니라 기기·브라우저마다 따로 남는다(카페 11-17: A→B→A로 돌아오면 A의 옛 저장이 열림). 그래서 받은 저장이 이 기기의 같은 게임(세계 번호 G.wid) 슬롯과 겹치면
    게임 날짜·저장 시각을 나란히 보여 주고 고르게 한다: 받은 쪽이 더 나중이면 '그 슬롯을 받은 저장으로 바꾸기'를 먼저, 같거나 앞이면 경고하고 '새 슬롯에 넣기'를 먼저. 말없이 덮어쓰지 않는다 */
 const XF={st:'',probing:false,busy:false,out:null,inData:null,inAt:null,ask:null,fail:0,until:0,msg:'',bad:false,overAsk:false};
-const XF_ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789', XF_MAX=8*1024*1024;
+const XF_ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789', XF_MAX=24*1024*1024; /* KV 값 한도 25MiB 안쪽. 8MB는 오래 한 저장에 모자랐다(카페 11-25) */
 function xfAvail(){ try{ return /^https?:$/.test(location.protocol)&&typeof fetch==='function'; }catch(e){ return false; } }
 function xfNorm(s){ const c=String(s||'').toUpperCase().replace(/[\s-]/g,''); return c.length===8&&[...c].every(ch=>XF_ABC.includes(ch))?c:''; }
 const xfFmt=c=>c.slice(0,4)+'-'+c.slice(4);
@@ -50622,7 +50762,7 @@ function transferCard(){ if(!xfAvail())return ''; xfProbe(); if(!XF.st)return ''
   ${XF.msg?`<div class="note${XF.bad?' bad':''}">${esc(XF.msg)}</div>`:''}</section>`; }
 Object.assign(A,{
   async xfUp(){ if(XF.busy||!G)return; let t; try{ if(!G.wid&&typeof cupWid==='function'){ cupWid(); save(); } /* 세계 번호: 받는 기기·돌아온 기기에서 같은 게임 슬롯을 알아보게(이 기기 슬롯에도 저장) */ t=LZString.compressToBase64(prepG()); }catch(e){ return xfSay('저장을 준비하지 못했습니다. 파일로 내보내기를 써 주세요.',true); }
-    if(t.length>XF_MAX)return xfSay('저장이 너무 커서 올릴 수 없습니다(8MB 이하). 파일로 내보내기를 써 주세요.',true);
+    if(t.length>XF_MAX)return xfSay('저장이 너무 커서 올릴 수 없습니다(24MB 이하). 파일로 내보내기를 써 주세요.',true);
     const g0=G; XF.busy=true; xfSay('코드를 만드는 중입니다.');
     try{ const r=await fetch('/api/transfer',{method:'POST',body:t,headers:{'Content-Type':'text/plain'},cache:'no-store',credentials:'same-origin'}), j=await xfJson(r);
       if(r.status===201&&xfNorm(j.code)){ XF.out={code:xfNorm(j.code),g:g0,exp:j.expiresAt}; xfExpiry(); XF.busy=false; xfSay('코드를 만들었습니다. 다른 기기의 "다른 기기에서 옮겨 오기"에 넣으세요.'); return; }
@@ -55523,6 +55663,9 @@ const PATCH=[
     '새 게임 첫해부터 아마추어 졸업반에도 대주자감 준족과 대수비감 수비 특화 유망주가 해마다 나옵니다(방망이는 약한 편). 드래프트와 트라이아웃에서 찾아보세요.',
     '이미 리그에 있는 선수의 능력은 바뀌지 않습니다. 우리·AI 구단 모두 같은 기준입니다.'
   ]},
+  {id:'2026-11-24-bip-physics',d:'11월 24일',t:'타구 속도·발사각과 수비수 위치·어깨로 결과를 정하는 물리 타구',items:[
+    '인플레이 타구마다 타구 속도·발사각·방향이 정해지고, 수비수 9명이 반응·속도·수비 범위로 공을 쫓습니다. 수비 범위가 넓은 유격수·중견수는 안타를 더 많이 막고, 발 빠른 타자는 내야안타와 추가 진루가 늘어납니다.',
+    '병살·태그업·추가 진루·외야 보살도 주자 속도와 야수 어깨의 송구 시간으로 정합니다. 리그 평균 기록(타율·장타율·득점)은 그대로 유지했습니다.']},
   {id:'2026-11-25-jersey-numbers',d:'11월 25일',t:'등번호 정리에 빈 번호 표시, 선수마다 선호 등번호',items:[
     '선수단 > 등번호 정리 창 위쪽에 지금 비어 있는 번호가 보입니다. 선수 칸을 누른 뒤 빈 번호를 누르면 그 번호가 바로 들어가고, 영구결번은 줄을 그어 쓸 수 없게 표시합니다.',
     '선수마다 선호 등번호가 생겼습니다(가장 오래 뛴 구단에서 단 번호, 신인은 포지션에 흔한 번호). 선수 화면에서 볼 수 있습니다.',

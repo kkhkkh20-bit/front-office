@@ -38,6 +38,7 @@ const {build}=require('./build.cjs'),{chromium}=require('playwright'),{startHtml
    await roster();const ret=await page.evaluate(()=>{const n=freeNos(G.user).free[0];G.retNos=[{name:'전설',no:n,y:2020}];return n;});await openNo();
    const exp=await page.evaluate(()=>freeNos(G.user).free.length);assert.equal(await page.locator('#sheet button.ne-fn[data-a=noPick]').count(),exp,'free chips = free numbers');
    assert.equal(await page.locator(`#sheet span.ne-fn.ret`,{hasText:new RegExp('^'+ret+'$')}).count(),1,'retired number shown as unavailable');assert.equal(await page.locator(`#sheet button.ne-fn[data-v="${ret}"]`).count(),0,'retired number not tappable');
+   await page.locator('#sheet .ne-sheet').waitFor({state:'visible',timeout:15000}); /* the sheet may not be laid out yet right after openNo (CI 11-25: boundingBox null) */
    const box=await page.locator('#sheet .ne-sheet').boundingBox(),vh=mobile?844:768;assert.ok(box.y>=-1&&box.y+box.height<=vh+2,'jersey sheet fits the viewport: '+JSON.stringify(box));
    if(!mobile)assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+2),'PC has no page scroll');
    fs.mkdirSync(OUT,{recursive:true});await page.screenshot({path:path.join(OUT,`jersey-free-${width}.png`)});
