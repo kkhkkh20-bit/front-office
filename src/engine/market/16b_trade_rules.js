@@ -56,8 +56,9 @@ const TRADE_RULE={
   cashParse:(d,c,x)=>{ x.cash=d.cash==null?0:+d.cash; x.pk=pkNorm(d.pk); }, /* 받은 제안은 저장된 조건을 여기서 읽는다(간격 검사는 저장된 값 그대로) */
   cashInt:(d,c,x)=>{ if(!Number.isSafeInteger(x.cash)||Math.abs(x.cash)>3000)return {ok:false,msg:'현금 조건이 올바르지 않습니다(최대 30억 원).'}; },
   cashAi:(d,c,x)=>{ const A=team(d.from), B=team(d.to); if((x.cash>0&&(!d.get.length||x.cash>(A.cash||0)-AI_CASH_BUF))||(x.cash<0&&(!d.give.length||-x.cash>(B.cash||0)-AI_CASH_BUF)))return {ok:false}; },
-  ys:d=>{ const ys=ids=>ids.map(id=>G.players[id]).filter(q=>q&&q.ys&&!milServing(q)).length, inU=ys(d.get), inT=ys(d.give); /* development players may be traded, but not past the receiver's limit (cafe 11-22: an AI club moved an offered youngster to its development list before the user accepted; he arrived as a 16th and blocked progress) */
-    if(inU>inT&&ysN(d.from)-inT+inU>YS_MAX)return {ok:false,msg:`육성선수가 ${YS_MAX}명을 넘게 됩니다. 받는 육성선수를 줄이거나 육성선수를 먼저 정리하세요.`}; if(inT>inU&&ysN(d.to)-inU+inT>YS_MAX)return {ok:false,msg:`${tshort(d.to)} 육성선수가 ${YS_MAX}명을 넘게 됩니다.`}; },
+  ys:(d,c,x)=>{ const me=ysRoomPlan(d.from,d.give,d.get), th=ysRoomPlan(d.to,d.get,d.give); /* development players may be traded within the receiver's limit (cafe 11-22). Cafe 11-25: the receiver makes room (register/release its own lowest-value development players, ysRoomPlan) - the AI does it as part of accepting, the user only after confirming (c.ysMine). Same plan for both */
+    if(me.need){ if(!(c.ysMine&&me.ok))return {ok:false,ysRoom:me.ok?me:null,msg:ysBlockMsg(me,d.from,c)}; x.ysMe=me; }
+    if(th.need){ if(!th.ok)return {ok:false,msg:ysBlockMsg(th,d.from,c)}; x.ysTh=th; } },
   foreign:d=>{ if([...d.give,...d.get].some(id=>G.players[id].foreign))return {ok:false,msg:'외국인 선수는 트레이드할 수 없습니다.'}; },
   pk:(d,c,x)=>{ const pe=pkCheck(d.to,d.give,d.get,x.pk); if(pe)return {ok:false,msg:pe}; },
   cool:(d,c,x)=>{ const t=team(d.to), gmn=`${tfull(t)} ${gmOf(d.to).name} 단장`; const cd=tradeCool(d.to,d.get,x.cash,x.pk); if(cd)return {ok:false,cool:true,msg:cd.cap?`${gmn}: 올해 귀 구단과는 벌써 ${cd.n}번 거래했습니다. 팬 여론도 있고, 받은 선수들이 적응하는 것부터 봐야 합니다. 내년에 다시 이야기합시다.`:`${gmn}: 지난번 거래(${dsh(cd.d)}) 뒤 여론과 받은 선수들이 자리 잡는 걸 먼저 보겠습니다. ${dsh(cd.until)}부터 다시 이야기합시다.`}; },
@@ -82,5 +83,35 @@ const TRADE_RULE={
 /* AI끼리 거래가 성사되면 결재 대가를 우리 구단과 같게(예산 초과 승인 신뢰 -2, 상한 초과 결재 신뢰 -1~3) */
 function tradeApproveAI(e,A,B){ if(!e)return; if(e.ocA&&e.ocA.ok&&e.ocA.over>0)tradeOwnerOk(e.ocA,A); if(e.ocB&&e.ocB.ok&&e.ocB.over>0)tradeOwnerOk(e.ocB,B); if(e.ccA&&e.ccA.ok)capOwnerOk(e.ccA,'트레이드',A); if(e.ccB&&e.ccB.ok)capOwnerOk(e.ccB,'트레이드',B); }
 function tradeLegal(deal,ctx){ const c=ctx||{}, x={cash:deal.cash,pk:deal.pk,res:{ok:true}};
-  for(const k of TRADE_RULES[c.path]){ const r=TRADE_RULE[k](deal,c,x); if(r)return r; }
-  return x.res; }
+  for(const k of TRADE_RULES[c.path]){ const r=TRADE_RULE[k](deal,c,x); if(r)return ysRoomAttach(r,x); }
+  return ysRoomAttach(x.res,x); }
+const ysRoomAttach=(r,x)=>r&&r.ok&&(x.ysMe||x.ysTh)?{...r,ysMe:x.ysMe,ysTh:x.ysTh}:r; /* 거래가 성사될 때 실행할 육성 자리 만들기 계획(proposeTrade·answerOffer) */
+
+/* ===== 육성선수 자리 만들기(카페 11-25 마스터쉐프) =====
+ KBO처럼 육성선수를 받는 구단은 자리가 있거나 자리를 만든다. 받는 쪽(tid)이 out을 보내고 in을 받은 뒤 육성선수가 한도(이미 넘었으면 지금 인원)를 넘으면,
+ 자기 육성선수(보내는 선수·입단 전 신인·외국인 제외) 중 가치(keepScore)가 높은 선수부터 정식 등록(fromYS와 같은 시기·정원 조건)하고, 모자라면 가치가 낮은 선수부터 방출한다.
+ YS_ROOM_MAX명까지만 정리한다(그보다 많으면 거래를 막고 무엇을 바꿀지 알려 준다). 사람·AI 같은 계획, 난수 없음. AI는 받아들이면서 바로 하고, 우리 구단은 확인한 뒤에만 한다 */
+const YS_ROOM_MAX=2;
+const ysInL=ids=>(ids||[]).map(id=>G.players[id]).filter(q=>q&&q.ys&&!milServing(q));
+function ysRegOpen(){ return !(period()==='season'&&G.day<KD(5,1))&&period()!=='post'&&!preSettle(); }
+function ysRoomPlan(tid,out,inn){ out=out||[]; inn=inn||[]; const yo=ysInL(out).length, inY=ysInL(inn), n0=ysN(tid), after=n0-yo+inY.length;
+  const need=inY.length>yo?Math.max(0,after-Math.max(YS_MAX,n0)):0; const P={tid,n0,after,need,inYs:inY.map(p=>p.id),outYs:ysInL(out).map(p=>p.id),reg:[],rel:[],ok:true}; if(!need)return P;
+  const C=ysList(tid).filter(p=>!p.foreign&&!out.includes(p.id)&&!(p.joinY>G.year)).sort((a,b)=>keepScore(b)-keepScore(a)||a.id-b.id);
+  const cnt=ids=>ids.filter(id=>{ const q=G.players[id]; return q&&tradeCntN(id); }).length; const regRoom=ysRegOpen()?Math.max(0,ROSTER_MAX-(rosterN(tid)-cnt(out)+cnt(inn))):0;
+  const nReg=Math.min(need,regRoom,C.length); P.reg=C.slice(0,nReg).map(p=>p.id); P.rel=C.slice(nReg).reverse().slice(0,need-nReg).map(p=>p.id);
+  P.ok=need<=YS_ROOM_MAX&&P.reg.length+P.rel.length===need; return P; }
+/* 계획 설명: "KIA이(가) 육성선수 1명을 정리하고 받습니다(홍길동 방출)" */
+function ysRoomTxt(P){ if(!P||!P.need)return ''; const nm=ids=>ids.map(id=>G.players[id]?G.players[id].name:'?').join(', ');
+  const how=[P.reg.length?`${nm(P.reg)} 정식 등록`:'',P.rel.length?`${nm(P.rel)} 방출`:''].filter(Boolean).join(', ');
+  return `${P.tid===G.user?'우리 구단':tshort(P.tid)}이(가) 육성선수 ${P.need}명을 정리하고 받습니다(${how}).`; }
+/* 막힐 때: 어느 선수가 육성선수인지, 지금 몇 명인지, 무엇을 바꾸면 되는지 */
+function ysBlockMsg(P,from,c){ const nm=ids=>ids.map(id=>G.players[id]?G.players[id].name:'?').join(', '), mine=P.tid===from;
+  const head=`${mine?'우리':tshort(P.tid)} 육성선수가 ${YS_MAX}명을 넘게 됩니다(지금 ${P.n0}/${YS_MAX}명 → ${P.after}명).`;
+  if(mine)return `${head} 받는 ${nm(P.inYs)}은(는) 육성선수입니다 — 빼거나, 우리 육성선수 ${P.need}명을 먼저 정리(정식 등록·방출)하세요.${P.ok&&c&&c.path==='user'?' 트레이드 화면에서 정리하고 제안할 수도 있습니다.':''}`;
+  return `${head} 보내는 ${nm(P.inYs)}은(는) 육성선수입니다 — 정식 등록 후 보내거나 빼세요.${P.need>YS_ROOM_MAX?` (${tshort(P.tid)}은(는) 한 번에 ${YS_ROOM_MAX}명까지만 정리합니다)`:''}`; }
+/* 거래가 성사될 때 계획대로 정리한다. 우리 구단은 일반 방출(releasePlayer: 정산·웨이버)과 정식 등록 기록, AI는 겨울 정리(aiYsPrune·trimRoster)와 같은 방출 */
+function ysRoomApply(P){ if(!P||!P.need||!P.ok)return; withRng(rngHash('ysRoom',G.year,G.day,P.tid,...P.reg,...P.rel),()=>ysRoomApply0(P)); } /* 방출 경로(웨이버·소식)가 쓰는 난수는 따로: 본게임 난수 흐름은 그대로 */
+function ysRoomApply0(P){ const me=P.tid===G.user;
+  for(const id of P.reg){ const p=G.players[id]; if(!p||p.team!==P.tid||!p.ys)continue; ysUnset(p); story(p,`${tname(P.tid)} 정식 선수 등록(트레이드로 육성선수 자리 정리)`,'move'); if(me)addLog(`${p.name}을(를) 정식 선수로 등록했습니다(트레이드로 받는 육성선수 자리).`); }
+  for(const id of P.rel){ const p=G.players[id]; if(!p||p.team!==P.tid||!p.ys)continue; if(me){ releasePlayer(id); continue; }
+    const cst=relCost(p).tot; if(cst>0)ledger(P.tid,'rel',cst); if(p.age<=35&&ovr(p)>=30)toFree(p,`${tname(P.tid)}에서 방출(트레이드로 육성선수 자리 정리)`,cst); else retireOut(p,`${tname(P.tid)}에서 방출된 뒤 은퇴`); } }
