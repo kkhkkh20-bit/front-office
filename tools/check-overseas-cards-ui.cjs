@@ -56,8 +56,8 @@ const {chromium}=require('playwright'),{buildSite}=require('./build-site.cjs'),{
    assert.equal(await page.locator('.ov-player-card h2').innerText(),data.poolName);
    assert.equal(await page.locator('.ov-player-card [data-a="ovqAsk"]').count(),1,'Candidate inquiry remains available');
    await page.locator('.ov-player-hero [data-a="ovlClub"]').click();
-   assert.match(await page.locator('.ov-club-card').innerText(),/MLB.*산하/s);
-   await page.locator('.ov-club-card p [data-a="ovlClub"]').first().click();assert.match(await page.locator('.ov-club-card .eyebrow').innerText(),/MLB/);
+   assert.match(await page.locator('.ov-club-card').innerText(),/미국 프로야구.*산하/s); /* old→new: fictional league names (owner 11-24) */
+   await page.locator('.ov-club-card p [data-a="ovlClub"]').first().click();assert.match(await page.locator('.ov-club-card .eyebrow').innerText(),/미국 프로야구/); /* old→new: fictional league names (owner 11-24) */
    await page.locator('.ov-card-actions [data-a="ovlTeam"]').click();assert.equal(await page.locator('#sheet .sheet').count(),0);
    assert.equal(await page.evaluate(()=>UI.it.ovlh),'stand');
    await page.locator('#app [data-a="ovlClub"]').first().click();assert.ok(await page.locator('.ov-club-card').isVisible(),'Standings open club card');
