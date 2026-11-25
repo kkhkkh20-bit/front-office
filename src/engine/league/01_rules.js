@@ -194,6 +194,9 @@ const fUnproven=p=>!!p&&!!p.foreign&&(()=>{ const L=(p.hist||[]).filter(h=>h.lvl
 /* 성능(11-18): 세계를 바꾸지 않는 평가 구간(AI 트레이드 후보 계산 등)에서는 구단 명단을 한 번만 걸러 쓴다. 구간 밖에서는 늘 새로 거른다(결과 동일). 돌려줄 때는 사본이라 호출한 쪽이 정렬·수정해도 기억이 바뀌지 않는다 */
 let _rosM=null; function rosterMemoOn(){ _rosM=new Map(); } function rosterMemoOff(){ _rosM=null; }
 function rosterMemo(k,f){ if(!_rosM)return f(); let v=_rosM.get(k); if(v===undefined){ v=f(); _rosM.set(k,v); } return Array.isArray(v)?v.slice():v; }
+/* Perf (review3 11-25): playersOf-only memo for engine regions where roster membership (team, joinY, away) is fixed but other player fields
+   (e1, role) change, so the wider rosterMemo (leaders, pay) could go stale. Same scan, same order; off whenever players are moved temporarily. */
+let _pofM=null; function pofHold(fn){ if(_pofM||_rosM)return fn(); _pofM=new Map(); try{ return fn(); } finally{ _pofM=null; } }
 /* Perf (11-21): read memo for ONE screen draw (UI render only; never on during day processing/AI, so engine results are unchanged).
    Pure reads (budget, capInfo, payYear, slotsRosterKey, roster lists) are computed once per draw. It is bypassed whenever the roster memo
    is suspended (roomAfter/mgrPlanPos/roomWith move players temporarily and set _rosM=null), when G is swapped, and inside masks (viewMemoHold).
@@ -205,7 +208,8 @@ function viewMemoReset(){ if(_rdM&&_rosM===_rdM.ros){ rosterMemoOn(); _rdM.ros=_
 function viewMemoHold(fn){ const m=_rdM, r=_rosM; if(!m)return fn(); _rdM=null; _rosM=null; try{ return fn(); } finally{ _rdM=m; _rosM=r; } }
 const _vmC=v=>v&&typeof v==='object'?structuredClone(v):v;
 function viewMemo(k,f){ const M=_rdM; if(!M||_rosM!==M.ros||G!==M.g)return f(); if(M.m.has(k))return _vmC(M.m.get(k)); const v=f(); try{ M.m.set(k,_vmC(v)); }catch(e){} return v; }
-const playersOf=tid=>rosterMemo('p'+tid+':'+(PROJ_LENS?1:0)+(PROJ_FX?1:0),()=>{ const jy=G.year+(PROJ_LENS&&period()==='off'?1:0); const P=G.players, L=[]; for(const k in P){ const p=P[k]; if(p.team===tid&&!(p.joinY>jy)&&!isAway(p)&&!(PROJ_FX&&fUnproven(p)))L.push(p); } return L; }); /* 전체 배열을 만들지 않고 한 번에 거른다(순서는 Object.values와 같다) */ /* 스토브리그 예상 전력(PROJ_LENS)은 다음 시즌 전력: 내년 합류할 신인·외국인도 넣는다 */
+const playersOf0=tid=>{ const jy=G.year+(PROJ_LENS&&period()==='off'?1:0); const P=G.players, L=[]; for(const k in P){ const p=P[k]; if(p.team===tid&&!(p.joinY>jy)&&!isAway(p)&&!(PROJ_FX&&fUnproven(p)))L.push(p); } return L; };
+const playersOf=tid=>{ const k='p'+tid+':'+(PROJ_LENS?1:0)+(PROJ_FX?1:0); if(_pofM&&!_rosM){ let v=_pofM.get(k); if(v===undefined){ v=playersOf0(tid); _pofM.set(k,v); } return v.slice(); } return rosterMemo(k,()=>playersOf0(tid)); }; /* 전체 배열을 만들지 않고 한 번에 거른다(순서는 Object.values와 같다) */ /* 스토브리그 예상 전력(PROJ_LENS)은 다음 시즌 전력: 내년 합류할 신인·외국인도 넣는다 */
 const awayOf=tid=>Object.values(G.players).filter(p=>p.team===tid&&!(p.joinY>G.year)&&isAway(p));
 const domestic=tid=>playersOf(tid).filter(p=>!p.foreign);
 /* 구단이 돈을 주는 선수(계약 기준): 국가대표 차출로 잠시 빠진 선수도 소속 선수로 연봉·샐러리캡·선수 수에 넣는다. 군 복무 중인 선수만 지급에서 뺀다.

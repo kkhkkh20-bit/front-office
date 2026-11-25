@@ -11974,6 +11974,29 @@ T('[검수2 11-25 은퇴 예고] 시즌 중 은퇴 예고 비율은 LAST_PV(37�
   ok(LAST_PV.every((v,i)=>v<LAST_P[i])&&LAST_PV[0]===.05&&LAST_PV[3]===.25,'비율 '+LAST_PV); ok(String(lastSeasonDecl).includes("(WORLD_BUILD?LAST_P:LAST_PV)[k]")&&String(lastSeasonDecl).includes("rngHash('lastY',G.year,p.id)"),'세계 생성 분기·고정 난수 없음');
   const me=domestic(G.user).find(q=>!q.isP&&!q.faC&&!q.ys), y=G.year; me.hist=(me.hist||[]).filter(h=>h.lvl!=='1군'); for(let k=1;k<=12;k++)me.hist.push({...bz(),y:y-k,t:me.team,lvl:'1군',pa:400,ab:350,g:100}); setOvr(me,50);
   let hit=0; try{ for(let t=0;t<60;t++){ me.age=37; delete me.lastY; G.year=y+t; lastSeasonDecl(); if(me.lastY===G.year)hit++; } } finally{ G.year=y; delete me.lastY; } ok(hit<=9,'37세 예고 '+hit+'/60'); });
+T('[검수3 11-25 성능] 엔트리 관리 구간의 명단 기억(pofHold)은 결과를 바꾸지 않는다: 같은 1군 이동·같은 명단 순서, 선수를 잠시 옮겨 보는 계산(mgrPlanPos) 중에는 기억을 끈다 [검수3-1125]',()=>{ fresh();
+  G.day=G.cal.open+30; G.entryY=G.year; for(const t of G.teams)setEntry(t.id); ok(entryOn()&&period()==='season','준비 실패: 시즌 엔트리 아님 '+period());
+  for(const t of G.teams){ const L=playersOf(t.id).filter(p=>p.e1&&!p.isP); L.slice(0,2).forEach((p,i)=>{ p.injOut=i?2:12; }); }
+  const base=JSON.stringify(G), sig=()=>JSON.stringify(Object.values(G.players).filter(p=>p.team!=null).map(p=>[p.id,!!p.e1,p.upDay??null,p.downDay??null]));
+  const run=hold=>{ G=JSON.parse(base); worldReset(); __seed(77); const f=()=>{ for(const t of G.teams)entryManage(t.id,true,true); }; if(hold)pofHold(f); else f(); return [sig(),__rngCalls()]; };
+  const a=run(false), b=run(true); ok(a[0]===b[0],'pofHold로 1군 이동이 달라짐'); ok(a[1]===b[1],'난수 호출 수 다름 '+a[1]+' '+b[1]);
+  ok(a[0]!==(G=JSON.parse(base),worldReset(),sig()),'준비 실패: 엔트리 이동이 하나도 없음');
+  const pofOut=mgrPlanPos(domestic(otherT()).filter(p=>!p.isP&&!p.foreign&&healthy(p)).sort((a,b)=>ovr(b)-ovr(a))[0]);
+  pofHold(()=>{ const L0=playersOf(G.user), L1=playersOf(G.user); ok(L0!==L1&&L0.length===L1.length&&L0.every((p,i)=>p===L1[i]),'기억한 명단이 같은 순서의 새 배열이 아님');
+    const q=domestic(otherT()).filter(p=>!p.isP&&!p.foreign&&healthy(p)).sort((a,b)=>ovr(b)-ovr(a))[0]; const pos=mgrPlanPos(q); ok(/^주전/.test(pos)&&pos===pofOut,'잠시 옮겨 본 선수의 기용 위치가 기억 밖과 다름(기억된 명단을 씀) '+pos+' / '+pofOut); ok(q.team===otherT(),'잠시 옮긴 선수가 돌아오지 않음');
+    ok(playersOf(G.user).length===L0.length,'옮겨 본 뒤 기억 명단이 바뀜'); });
+  ok(_pofM===null,'구간 밖에서 기억이 남음'); });
+T('[검수3 11-25 포수] 건강한 포수가 있으면 포수 아닌 야수는 포수로 나가지 않는다(우리·AI 같음, 전환 훈련생 포함, 세계 생성 중은 예전 식) [검수3-1125]',()=>{ __seed(1125); fresh();
+  /* long saves (main 6a5c232): a SS/1B caught 20~83 games a season when the 1군 catchers rated ~28 and the catcher sat (bench or DH); the catching then raised his C experience (penalty 40 -> 1).
+     Here every other bat in the pool has learned C (60), so the old rule puts one of them at C and the 25-rated catcher sits */
+  for(const tid of [G.user,otherT()]){ const A=actOf(tid).filter(p=>!p.isP&&healthy(p)), L0=makeLineup(tid), c=L0.C; ok(c&&c.pos==='C','준비 실패: 주전 포수 '+tid);
+    const regs=Object.values(L0).filter(p=>p!==c&&p.pos!=='C'), u=A.find(p=>!Object.values(L0).includes(p)&&p.pos!=='C'); ok(u&&regs.length===8,'준비 실패: 후보 야수 '+tid);
+    const pool=[...regs,c,u]; for(const k in c.r)c.r[k]=25; for(const q of [...regs,u]){ pexpEnsure(q).C=60; delete q.pconv; }
+    const L=makeLineup(tid,pool); ok(L.C===c,'포수 자리에 '+(L.C&&L.C.pos)+' (구단 '+tid+')');
+    const W0=WORLD_BUILD; WORLD_BUILD=1; let Lw; try{ Lw=makeLineup(tid,pool); } finally{ WORLD_BUILD=W0; } ok(Lw.C&&Lw.C.pos!=='C','세계 생성 중에는 예전 식이어야 함 '+(Lw.C&&Lw.C.pos));
+    for(const q of [...regs,u])q.pconv={pos:'C',d:G.day}; ok(makeLineup(tid,pool).C===c,'포수 전환 훈련생도 진짜 포수가 있으면 포수로 나가지 않음'); for(const q of [...regs,u])delete q.pconv; /* 10-season sims: a SS trainee caught 66 games beside two healthy catchers */
+    const Ln=makeLineup(tid,[...regs,u]); ok(Ln.C&&Ln.C.pos!=='C','건강한 포수가 없으면 다른 야수가 포수'); }
+});
 /* Cafe 11-25 (뚜땅): import bats were faster than domestic hitters and drafts had few born-fast players. [주력분포] */
 T('[카페 11-25 주력 분포] 새로 만드는 용병 타자는 방망이로 뽑는다: 주력 70+는 5% 미만, 1루·지명은 95% 이상 55 이하, 중견·2루·유격이 코너보다 빠르고, 드문 준족(65+)은 있다. 종합 유지·본 난수 없음·세계 생성과 첫 시범경기 동안 꺼짐 [주력분포] [용병] [외국인]',()=>{ fresh();
   const mk=(pos,spd)=>({id:0,isP:false,foreign:'용병',pos,r:{con:55,pow:58,eye:52,spd,def:50,vit:50}}); let id=G.nextId+5000; while(specU('fspd1125',id)<.07)id++; const x=mk('CF',75); x.id=id;
