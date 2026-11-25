@@ -57,6 +57,10 @@ function pwatchDaily(){ if(G.unemp||!G.pwatch||!G.pwatch.length)return; const S=
 /* 관심 선수가 은퇴하면 표시해 둔다(국내 선수는 은퇴와 함께 명단에서 빠져 다음 날 비교로는 은퇴인지 알 수 없다) */
 (function(){ try{ const f=retireRecord; retireRecord=function(p){ try{ if(p&&!G.unemp&&(G.pwatch||[]).includes(p.id)){ const S=G.pwSt=G.pwSt||{}; if(S[p.id]&&S[p.id].ret==null)S[p.id]=Object.assign({},S[p.id],{ret:G.year,n:p.name}); } }catch(e){} return f.apply(this,arguments); }; }catch(e){} })();
 
+/* 은퇴 예고 만류 결정(09r_retire_plan) */
+EVH.retPlan={ pick(e,i){ const p=G.players[e.data.pid]; if(!p||p.team!==G.user)return '이제 우리 선수가 아닙니다.'; if(e.data.y!==G.year||!retNoticed(p))return '지난 시즌의 은퇴 예고입니다.';
+  if(i===2){ p.mor=clamp((p.mor??60)+3,0,100); try{ story(p,`${G.year} 은퇴 뜻을 구단이 존중`,'move'); }catch(x){} return `${p.name}의 뜻을 존중했습니다. 시즌 뒤 은퇴합니다.`; }
+  const r=retPersuade(p,i===1); return r.msg; } };
 /* 은퇴 면담 결정 */
 EVH.retTalk={ pick(e,i){ const p=G.players[e.data.pid]; if(!p||p.team!==G.user)return '이제 우리 선수가 아닙니다.'; (G.evlog=G.evlog||[]).push({k:'retTalk',y:G.year});
   if(i!==0){ p.mor=clamp((p.mor??60)+5,0,100); story(p,`${G.year} 은퇴 의사를 밝혀 구단이 뜻을 존중`,'move'); return `${p.name}의 뜻을 존중하기로 했습니다. 시즌 뒤 은퇴식 여부를 다시 여쭙겠습니다.`; }

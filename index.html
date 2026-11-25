@@ -16669,6 +16669,7 @@ function develop(p){
     if(x<dn){ const s=age<=YOUNG_NOISE_AGE?-rnd(YOUNG_SLUMP[0],YOUNG_SLUMP[1]):-rnd(1.5,4.5); base+=s; p.slumpY=G.year+1; p.devLog.reasons.push('slump'); } else if(x<dn+up){ base+=rnd(1.5,4); p.boomY=G.year+1; } }
   if(age<=29&&!svc)base+=N(age<=YOUNG_NOISE_AGE?YOUNG_NOISE_MU:-.25,.9); /* 젊은 선수도 해마다 들쭉날쭉: 성장 구간에서도 정체·후퇴가 섞인다 */
   if(base>0&&!p.prospect){ const lf=growLevelF(); if(lf!==1)base*=lf; } if(base>0&&!p.prospect)base*=eliteGrowF(o,p); /* 정상급 꼬리 억제(10_draft) */ /* 리그 수준 유지(커뮤니티 피드백 11-11: 상향 평준화) */
+  let renC=false; if(ageNew()&&club&&!p.foreign&&!p.prospect){ const ra=retRenAdj(p,age); if(ra>0){ base+=ra; p.pot=Math.max(p.pot,o+ra+1); story(p,`${G.year} 늦게 찾아온 전성기: 기량이 다시 올랐다 (${RET_ARCH_L.ren})`); } else if(ra<0){ base+=ra; renC=true; story(p,`${G.year} 급격한 노쇠: 기량이 크게 떨어졌다`); } } /* fmkorea 11-25 retirement archetype 'ren' (09_stoveleague): bump then cliff, no RNG; renC skips the elite soft decline that year */
   /* FA로이드: FA를 한 해 앞둔 첫 FA 후보는 동기부여로 한 번 더 큰다(대어가 시장에 나오게) */
   if(!p.foreign&&p.team!=null&&p.lastFA==null&&p.svc===faSvc(p)-1&&age>=23&&age<=33&&age>T.grow)base+=rnd(.4,1.8)*play;
   const tc=svc?(delete p.trD,null):typeof trnCost==='function'?trnCost(p):null; /* 복무 중 겨울에는 입대 전 집중 훈련 비용을 매기지 않는다(검수 11-09zy) */ /* 훈련 방향 비용: 한 항목에 집중한 만큼 다른 항목의 성장 기회가 준다 */
@@ -16684,7 +16685,7 @@ function develop(p){
     if(dk>0&&k==='sta'&&p.isP)dk*=staUseF(p); /* 체력은 길게 던져야 붙는다: 계투로만 던진 투수는 체력이 덜 큰다 */
     if(svc==='현역')dk=Math.min(dk,0); /* 현역: 야구를 하지 못해 늘지 않는다(아래에서 조금씩 떨어진다) */
     if(tc&&tc[k]&&dk>0){dk=Math.max(0,dk-tc[k]);if(!p.devLog.reasons.includes('training-opportunity'))p.devLog.reasons.push('training-opportunity');} /* 성장 기회만 줄인다. 이미 퇴보 중인 능력은 더 깎지 않는다. */
-    if(dk<0&&age>=T.fall-1&&svc!=='현역'){{ const nv=AN&&pw(k)<1; dk*=agK*(age>=34&&o>=(nv?AGE_ELITE_OV:AGE_ELITE_O)?(nv?AGE_ELITE_FV:AGE_ELITE_F):1); }if(!p.devLog.reasons.includes('aging'))p.devLog.reasons.push('aging');}
+    if(dk<0&&age>=T.fall-1&&svc!=='현역'){{ const nv=AN&&pw(k)<1; dk*=agK*(age>=34&&!renC&&o>=(nv?AGE_ELITE_OV:AGE_ELITE_O)?(nv?AGE_ELITE_FV:AGE_ELITE_F):1); }if(!p.devLog.reasons.includes('aging'))p.devLog.reasons.push('aging');}
     if(AN&&svc!=='현역'){ dP=-pw(k)*agePhys(a1,am)*fac.d*phK; if(pw(k)>=1){ const cap=agePhysCap(a1), v=p.r[k]+dk+dP; if(v>cap)dP-=Math.min(AGE_CAP_STEP,(v-cap)*AGE_CAP_PULL); } if(dP<0){ dk+=dP; if(!p.devLog.reasons.includes('aging'))p.devLog.reasons.push('aging'); } } /* 카페 11-21 신체 노화·나이 천장(엘리트 완만 하락 없음) */
     if(dk<0&&(age>=T.fall-1||dP<0)&&svc!=='현역'){ const h=dk*.5; dk-=h; (p.declP=p.declP||{})[k]=(p.declP[k]||0)+h; } /* 노화 하락은 절반만 새해에, 나머지는 6월 1일에: 겨울에 영입한 베테랑이 계약 직후 한꺼번에 무너지지 않게(커뮤니티 피드백 11-08) */
     p.r[k]=clamp(p.r[k]+dk,20,80);
@@ -17456,7 +17457,7 @@ function processDay(){ if(faDecisionBlock())return; syncMinSal(); try{ leaveSwee
   if(day===KD(12,1)){ contractStart(); aiCapAll(); try{ aiDebtDump(); }catch(e){} capWarnUser(); }
   try{ salTalkDaily(day); }catch(e){} try{ holdDaily(day); }catch(e){}
   if(day===KD(12,10)){ try{ capCouncil(); }catch(e){} }
-  try{ assocDaily(day); }catch(e){} try{ lgrDaily(day); }catch(e){} try{ plogDaily(); }catch(e){} try{ expDaily(day); }catch(e){} try{ pwatchDaily(); }catch(e){} try{ devQDaily(); }catch(e){} try{ devRemindDaily(); }catch(e){} try{ gmHofDaily(day); }catch(e){} { const od=dobj(day); if(od.m===9&&od.d===1)try{ retireNotice(); }catch(e){} if(od.m===2&&od.d===1)try{ lastSeasonDecl(); }catch(e){} } try{ tabDaily(day); }catch(e){} try{ ppDaily(); }catch(e){} try{ aiPressDaily(); }catch(e){} { const od=dobj(day); if(od.d===1&&od.m>=6&&od.m<=8)try{ mgrMidSeason(); }catch(e){} if(od.d===1)try{ unempStaff(); }catch(e){} if(od.d===1)try{ mplMonth(); }catch(e){} } try{ autoDaily(day); }catch(e){} /* 업무 맡기기 */ /* 협회: 협회장 선거 후보 발표(11/10)·실행위원회 소집(12/3)·이사회 선거(12/15) */
+  try{ assocDaily(day); }catch(e){} try{ lgrDaily(day); }catch(e){} try{ plogDaily(); }catch(e){} try{ expDaily(day); }catch(e){} try{ pwatchDaily(); }catch(e){} try{ devQDaily(); }catch(e){} try{ devRemindDaily(); }catch(e){} try{ gmHofDaily(day); }catch(e){} { const od=dobj(day); if(od.m===9&&od.d===1)try{ retireNotice(); }catch(e){} if(od.m===2&&od.d===1)try{ lastSeasonDecl(); }catch(e){} try{ retConsiderDaily(day); }catch(e){} } try{ tabDaily(day); }catch(e){} try{ ppDaily(); }catch(e){} try{ aiPressDaily(); }catch(e){} { const od=dobj(day); if(od.d===1&&od.m>=6&&od.m<=8)try{ mgrMidSeason(); }catch(e){} if(od.d===1)try{ unempStaff(); }catch(e){} if(od.d===1)try{ mplMonth(); }catch(e){} } try{ autoDaily(day); }catch(e){} /* 업무 맡기기 */ /* 협회: 협회장 선거 후보 발표(11/10)·실행위원회 소집(12/3)·이사회 선거(12/15) */
   if(day===KD(12,15)){ try{ milWarn(); }catch(e){} }
   if(day===KD(1,31)||day===G.cal.open-2)aiCapAll();
   if(o.w===0){ try{ pwrWeek(); }catch(e){} } /* 주간 파워랭킹 */
@@ -18078,7 +18079,25 @@ const RET_CAP=45, RET_OLD_STEP=2; const retOldO=a=>RET_VET_O+(a-RET_AGE+1)*RET_O
    체력·구위가 떨어져도 제구·멘탈이 좋은 노장은 더 뛴다. 우리·AI 같은 식, 난수 없음. 새 게임 세계를 만드는 동안은 예전 값(종합 능력) 그대로 */
 const RET_MENT_B=4, RET_SKILL_B=3;
 function retO(p,o){ o=o??ovr(p); if((typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD>0)||!p||!p.r)return o; const r=p.r, sk=p.isP?r.ctl:((r.con??o)+(r.eye??o))/2; return o+RET_MENT_B*Math.max(0,ageMent(p))+Math.min(RET_SKILL_B,Math.max(0,(sk??o)-o)*.4); }
-function retireVetRule(p,o){ o=o??ovr(p); const v=p.age>=RET_VET_AGE&&p.age<RET_CAP?retO(p,o):o; return p.age>=RET_CAP||(p.age>=RET_AGE&&v<retOldO(p.age))||(p.age>=RET_VET_AGE&&v<RET_VET_O); } /* 나이·기량 은퇴(계약과 무관): FA 자격의 은퇴 예상도 같은 함수 */
+/* fmkorea 11-25 (Robos: a beloved veteran just under the permanent-number line retired while still good; more varied careers).
+   Retirement archetype per player from a fixed hash of the id (seededRand, no main R()): 'iron' 12% (plays to the age limit while useful: +RET_IRON_B on the age/skill line, farewell notice x LAST_IRON_F),
+   'ren' 12% (late-career bump at 33-35 then a sharp drop over the next two winters, 04_growth retRenAdj), 'walk' 8% (may leave on top: farewell notice from 35, ability barely lowers it), default 68%.
+   Milestone chasers: a veteran who played this season in 1군 and is within reach of a MILE_W goal (next goal inside its 'near' window) or of the permanent-number line for his club (WAR within RET_NO_NEAR, seasons within 2)
+   gets +RET_MILE_B on the line (bounded: only within 3 points, before RET_MILE_AGE) and a lower farewell rate. All clubs and players, no RNG. Off while the new-game world is built (start world unchanged). */
+const RET_ARCH=[['iron',.12],['ren',.12],['walk',.08]], RET_ARCH_L={iron:'철인형',ren:'회춘형',walk:'박수 칠 때 떠나는 형'};
+const RET_IRON_B=3, RET_MILE_B=3, RET_MILE_AGE=43, RET_NO_NEAR=10;
+const retNewOn=()=>!(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD>0);
+function retArch(p){ if(!p||p.foreign||p.id==null)return ''; const x=seededRand('retArch:'+p.id)(); let a=0; for(const [k,w] of RET_ARCH){ a+=w; if(x<a)return k; } return ''; }
+function retPlayedY(p){ if(!p.hist)return false; const f=y=>{ const a=seasonTotal(p,y,'1군')||{}; return p.isP?(a.outs||0)>=90:(a.pa||0)>=100; }; return f(G.year)||f(G.year-1); } /* this season, or last season before this one has games (Feb 1 notice, new-year free agents) */
+function retMileNear(p){ if(!p||p.foreign||!p.hist)return null; let c; try{ c=careerOf(p); }catch(e){ return null; }
+  for(const [k,l,goals,near,isP] of MILE_W){ if(!!p.isP!==isP)continue; const v=c[k]||0, g=goals.find(x=>x>v); if(v>0&&g!=null&&g-v<=near)return {k,t:`통산 ${g}${l}`,left:g-v}; }
+  if(p.team!=null){ try{ const rule=retNoRule(), s=retNoStats(p,p.team); if(s.war<rule.war&&s.war>=rule.war-RET_NO_NEAR&&s.ys>=rule.seasons-2)return {k:'retNo',t:`${tshort(p.team)} 영구결번 기준(WAR ${rule.war})`,left:+(rule.war-s.war).toFixed(1)}; }catch(e){} }
+  return null; }
+function retKeepB(p,v,thr){ if(!retNewOn()||p.age>=RET_CAP)return 0; let b=retArch(p)==='iron'?RET_IRON_B:0; if(v+b>=thr)return b; if(p.age<RET_MILE_AGE&&v+b+RET_MILE_B>=thr&&retPlayedY(p)&&retMileNear(p))b+=RET_MILE_B; return b; }
+const REN_UP=3.5, REN_DN=3.5; /* 'ren': winter at age a0 (33-35 by id hash) base +REN_UP (pot raised to fit), winters a0+2 and a0+3 base -REN_DN */
+function retRenAge(p){ return 33+Math.floor(seededRand('retRen:'+p.id)()*3); }
+function retRenAdj(p,age){ if(retArch(p)!=='ren')return 0; const a0=retRenAge(p); return age===a0?REN_UP:(age===a0+2||age===a0+3)?-REN_DN:0; }
+function retireVetRule(p,o){ o=o??ovr(p); if(p.age>=RET_CAP)return true; if(p.age<RET_VET_AGE)return false; const v=retO(p,o), thr=p.age>=RET_AGE?retOldO(p.age):RET_VET_O; if(v>=thr)return false; return v+retKeepB(p,v,thr)<thr; } /* same line as before (40+: retOldO > RET_VET_O), plus retKeepB */ /* 나이·기량 은퇴(계약과 무관): FA 자격의 은퇴 예상도 같은 함수 */
 /* KBO 비율 기준(11-20 구단주 결정, 2026 최고령 최형우 42세·40대 현역이 시즌마다 몇 명): 35~36세(RET_FREE_AGE~RET_VET_AGE-1)는 능력으로 강제 은퇴하지 않는다. 이 나이는 FA 미계약·무적 기간만으로 은퇴한다.
    베테랑 기준 40(RET_VET_O)은 37세부터(예전 35세부터), 계약 없는 약체 기준 34(RET_MID_O)는 32~34세에만. 우리·AI 같음 */
 function retireRule(p,o){ o=o??ovr(p); return retireVetRule(p,o)||(p.age>=RET_MID_AGE&&p.age<RET_FREE_AGE&&o<RET_MID_O&&!p.faC); }
@@ -18098,19 +18117,27 @@ const LAST_AGE=37, LAST_TEN=10, LAST_P=[.15,.25,.35,.5]; /* Review 11-25 (D2): w
    In-season rates now LAST_PV (37 5%, 38 10%, 39 15%, 40+ 25%), same hashed draw per player and year. Old rates while the new-game world is built. */ const LAST_PV=[.05,.1,.15,.25];
 const lastSeason=p=>!!p&&p.lastY===G.year;
 function lastTen(p){ return new Set((p.hist||[]).filter(h=>h.lvl==='1군'&&!h.y2).map(h=>h.y)).size; }
-function lastSeasonDecl(){ for(const p of Object.values(G.players)){ if(p.foreign||p.team==null||p.prospect||p.age<LAST_AGE||p.lastY!=null||(p.joinY>G.year)||retireRule(p)||lastTen(p)<LAST_TEN)continue;
-    const k=Math.min(LAST_P.length-1,p.age-LAST_AGE),value=WORLD_BUILD?1:1-.75*clamp((ovr(p)-55)/10,0,1); if(withRng(rngHash('lastY',G.year,p.id),()=>R())>=(WORLD_BUILD?LAST_P:LAST_PV)[k]*value)continue; p.lastY=G.year; withRng(rngHash('lastYMsg',G.year,p.id),()=>{
+/* fmkorea 11-25: farewell notice weighs ability through retO (mental/skill bonus): from retO LAST_O0 the rate falls to 1-LAST_OK at LAST_O0+LAST_OW (display ~70 keeps ~10% of the rate; old: 1-.75 from ovr 55 to 65),
+   near a milestone x LAST_MILE_F, iron x LAST_IRON_F, walk from age 35 at LAST_WALK_F x the rate with ability barely counted. Same hashed draw per player and year. */
+const LAST_O0=46, LAST_OW=8, LAST_OK=.9, LAST_MILE_F=.3, LAST_REG_F=.5, LAST_IRON_F=.3, LAST_WALK_F=2, LAST_WALK_AGE=35;
+function lastSeasonF(p){ const a=retArch(p), vk=clamp((retO(p)-LAST_O0)/LAST_OW,0,1), ok=clamp(LAST_OK-.1*(p.age-38),.5,LAST_OK); let f=a==='walk'?LAST_WALK_F*(1-.25*vk):1-ok*vk; /* the ability discount shrinks after 38 (40: .7, 42+: .5) so good 40-somethings still say goodbye now and then */ if(a==='iron')f*=LAST_IRON_F; if(retMileNear(p))f*=LAST_MILE_F; if(retReg(p,G.year-1))f*=LAST_REG_F; return f; } /* 지난 시즌 1군 주전(retReg, 09r)은 드물게만 은퇴를 예고한다 */
+/* Archetype hints in the player's story (once, from 34): iron and walk speak about how they want to finish. No RNG */
+function retArchHint(p){ if(p.archH||p.age<34)return; const a=retArch(p); if(a==='iron'&&p.age>=36){ p.archH=1; story(p,`${G.year} "몸이 허락하는 한 끝까지 뛰겠다" (${RET_ARCH_L.iron})`,'move'); } else if(a==='walk'){ p.archH=1; story(p,`${G.year} "박수 칠 때 떠나고 싶다" (${RET_ARCH_L.walk})`,'move'); } }
+function lastSeasonDecl(){ const NW=!WORLD_BUILD; for(const p of Object.values(G.players)){ if(p.foreign||p.team==null||p.prospect||p.lastY!=null||(p.joinY>G.year))continue; if(NW)try{ retArchHint(p); }catch(e){}
+    if(p.age<(NW&&retArch(p)==='walk'?LAST_WALK_AGE:LAST_AGE)||retireRule(p)||lastTen(p)<LAST_TEN)continue;
+    const k=clamp(p.age-LAST_AGE,0,LAST_P.length-1),value=WORLD_BUILD?1:lastSeasonF(p); if(withRng(rngHash('lastY',G.year,p.id),()=>R())>=(WORLD_BUILD?LAST_P:LAST_PV)[k]*value)continue; p.lastY=G.year; withRng(rngHash('lastYMsg',G.year,p.id),()=>{
     try{ story(p,`${G.year} "올해가 마지막 시즌" 은퇴 예고`,'move'); }catch(e){}
     try{ news('리그',`${tshort(p.team)} ${p.name}(${p.age}세), "올해가 마지막 시즌"`,`${p.name}이(가) 구단에 이번 시즌을 끝으로 은퇴하겠다고 알렸습니다. 올해는 평소처럼 뛰고 시즌이 끝나면 유니폼을 벗습니다.`,p.team===G.user?1:0,{tid:p.team,ref:p.id}); }catch(e){}
-    if(p.team===G.user&&!G.unemp)try{ mail(p.name,'올해가 마지막 시즌입니다',`${p.name}(${posLabel(p)}, ${p.age}세)이(가) 단장실을 찾아와 이번 시즌을 끝으로 은퇴하겠다고 말했습니다.\n\n"마지막 해도 똑같이 준비하겠습니다. 끝까지 팀에 보탬이 되고 싶습니다."\n\n시즌은 평소처럼 뛰고, 시즌이 끝나면 은퇴합니다. 9월에 은퇴 투어를 열지 묻습니다.`,{kind:'선수',ref:p.id,face:p.id}); }catch(e){} }); } }
+    if(p.team===G.user&&!G.unemp&&!NW)try{ mail(p.name,'올해가 마지막 시즌입니다',`${p.name}(${posLabel(p)}, ${p.age}세)이(가) 단장실을 찾아와 이번 시즌을 끝으로 은퇴하겠다고 말했습니다.\n\n"마지막 해도 똑같이 준비하겠습니다. 끝까지 팀에 보탬이 되고 싶습니다."\n\n시즌은 평소처럼 뛰고, 시즌이 끝나면 은퇴합니다. 9월에 은퇴 투어를 열지 묻습니다.`,{kind:'선수',ref:p.id,face:p.id}); }catch(e){} }); } }
 /* 노장의 은퇴 요청(11-20 사용자, 실제 사례: 김강민·박병호·오승환은 출전 감소·부상·기량 저하로 시즌 중·뒤 구단에 은퇴 의사를 전했다): 2군 장기 체류 노장이 은퇴를 고르는 경우(vetFarmPick)도 은퇴 유력으로 보고,
    우리 구단이면 9월 은퇴 면담(retTalk)으로 받아들일지·한 해 더 설득할지 고른다. AI는 같은 규칙으로 비시즌에 은퇴한다 */
 const vetRetAsk=p=>vetFarmLong(p,G.year)&&vetFarmPick(p)==='ret';
-function retireLikely(p){ if(!p||p.foreign||p.team==null)return false; if(lastSeason(p))return true; if(retDelayOk(p))return false; return retireRule(p)||vetRetAsk(p); }
+function retireLikely(p){ if(!p||p.foreign||p.team==null)return false; if(retPlanOn())return retPlanRetire(p); if(lastSeason(p))return true; if(retDelayOk(p))return false; return retireRule(p)||vetRetAsk(p); }
 /* 선수단 표시 태그(커뮤니티 건의 11-11): 원클럽맨·FA 예정·은퇴 유력·포스팅 후보 */
 function lifeTags(p){ const T=[]; if(!p||p.foreign)return T; try{ const R=(p.hist||[]).filter(h=>h.lvl==='1군'&&!h.y2); const ys=new Set(R.map(h=>h.y)); if(p.team!=null&&ys.size>=10&&R.every(h=>h.t===p.team))T.push({l:'원클럽맨',c:'good',d:`한 구단에서만 1군 ${ys.size}시즌`}); }catch(e){}
   try{ if(p.team!=null&&!p.prospect&&faUpcoming(p).length)T.push({l:'FA 예정',c:'warn',d:'이번 시즌이 끝나면 FA 자격'}); }catch(e){}
-  if(retireLikely(p))T.push({l:'은퇴 유력',c:'bad',d:'나이·능력으로 보아 이번 시즌 뒤 은퇴할 가능성이 큽니다'});
+  if(retireLikely(p))T.push(retPlanOn()?{l:'은퇴 예고',c:'bad',d:retCanPers(p)&&p.team===G.user?'이번 시즌 뒤 은퇴 예정 · 소식함 결정에서 한 번 만류할 수 있습니다':'이번 시즌 뒤 은퇴 예정'}:{l:'은퇴 유력',c:'bad',d:'나이·능력으로 보아 이번 시즌 뒤 은퇴할 가능성이 큽니다'});
+  else if(retPlanOn()&&retNoticed(p)&&p.retN.keep)T.push({l:'은퇴 보류',c:'warn',d:'은퇴를 예고했다가 구단의 만류로 한 해 더 뜁니다'});
   if(p.team!=null&&p.lastFA==null&&!p.ovsY&&(p.svc||0)>=6&&p.age<=32&&ovr(p)>=58)T.push({l:'포스팅 후보',c:'acc',d:'7년차·종합 상위권이면 해외 포스팅을 요청할 수 있습니다'});
   return T; }
 /* 9월 1일: 이번 시즌 뒤 은퇴가 유력한 우리 선수 미리 알림. 오래 뛴 선수에게는 은퇴 투어를 제안한다 */
@@ -18130,11 +18157,13 @@ function retSuggest(id){ const p=G.players[id], why=retSugWhy(p); if(why)return 
   if(retSugNow()){ try{ story(p,`${G.year} 구단과 면담 끝에 은퇴`,'move'); }catch(e){} try{ news('구단',`${tshort(G.user)} ${nm}, 현역 은퇴`,`${nm}(${p.age}세)이(가) 구단과 면담한 뒤 유니폼을 벗기로 했습니다. 남은 계약은 은퇴와 함께 끝납니다.`,1,{tid:G.user}); }catch(e){} retireNowUser(p); return {ok:true,acc:true,now:true,msg:`${nm}이(가) 은퇴 권유를 받아들여 은퇴했습니다. 남은 계약 연봉은 없습니다.`}; }
   p.lastY=G.year; try{ story(p,`${G.year} 구단과 면담 끝에 이번 시즌을 끝으로 은퇴 결정`,'move'); }catch(e){} try{ news('구단',`${tshort(G.user)} ${nm}, 올 시즌 끝으로 은퇴`,`${nm}(${p.age}세)이(가) 구단과 면담한 뒤 이번 시즌을 마지막으로 뛰기로 했습니다.`,1,{tid:G.user,ref:p.id}); }catch(e){}
   return {ok:true,acc:true,now:false,msg:`${nm}이(가) 은퇴 권유를 받아들였습니다. 이번 시즌을 마치고 은퇴합니다(남은 계약 연봉은 없습니다).`}; }
+const retTalkTen=p=>new Set((p.hist||[]).filter(h=>h.lvl==='1군'&&h.t===G.user).map(h=>h.y)).size;
+function retTalkNew(q){ const ten=retTalkTen, pr=retTalkP(q);
+      evNew('retTalk',`${q.name}: "이번 시즌을 끝으로 은퇴하고 싶습니다"`,`${q.name}(${posLabel(q)}, ${q.age}세, 우리 구단 ${(()=>{ let n=ten(q); try{ const c=careerOf(q); if(!G.fd&&c.teams.size<=1)n=Math.max(n,q.svc||0); }catch(e){} return n; })()}시즌)이(가) 면담을 청해 이번 시즌을 끝으로 유니폼을 벗고 싶다고 말했습니다. 말려 볼 수도 있고, 뜻을 존중할 수도 있습니다. (말리면 마음을 바꿀 가능성 약 ${Math.round(pr*100)}% · 기분·능력·나이에 따라 다름)`,[{l:'한 해 더 뛰자고 말린다',fx:'마음을 바꾸면 이번 겨울 은퇴하지 않습니다. 실패하면 기분 하락'},{l:'뜻을 존중한다',fx:'선수 기분 상승. 시즌 뒤 은퇴하고, 은퇴식은 그때 다시 묻습니다'}],{def:1,exp:14,data:{pid:q.id},from:q.name,ref:q.id}); }
 function retireNotice(){ if(G.unemp)return; const L=playersOf(G.user).filter(retireLikely); if(!L.length)return; mail('운영팀',`시즌 뒤 은퇴가 유력한 선수 ${L.length}명`,L.map(p=>`· ${p.name}(${posLabel(p)}, ${p.age}세, 연봉 ${money(p.sal)})`).join('\n')+'\n\n나이와 능력으로 보아 이번 시즌이 끝나면 유니폼을 벗을 가능성이 큽니다.',{kind:'선수'});
   const star=L.filter(p=>{ const ys=new Set((p.hist||[]).filter(h=>h.lvl==='1군'&&h.t===G.user).map(h=>h.y)); return ys.size>=8||p.fr; }).sort((a,b)=>(b.svc||0)-(a.svc||0))[0];
   { const ten=p=>new Set((p.hist||[]).filter(h=>h.lvl==='1군'&&h.t===G.user).map(h=>h.y)).size; /* 선수가 먼저 은퇴 의사를 밝힌다(사용자 11-11): 우리 구단 1군 3시즌 이상 뛴 선수, 많아야 3명 */
-    for(const q of L.filter(p=>p.age<RET_CAP&&p.retDelay!==G.year&&!lastSeason(p)&&ten(p)>=3).sort((a,b)=>ten(b)-ten(a)).slice(0,3)){ if((G.evs||[]).some(x=>x.k==='retTalk'&&!x.done&&x.data&&x.data.pid===q.id))continue; const pr=retTalkP(q);
-      evNew('retTalk',`${q.name}: "이번 시즌을 끝으로 은퇴하고 싶습니다"`,`${q.name}(${posLabel(q)}, ${q.age}세, 우리 구단 ${(()=>{ let n=ten(q); try{ const c=careerOf(q); if(!G.fd&&c.teams.size<=1)n=Math.max(n,q.svc||0); }catch(e){} return n; })()}시즌)이(가) 면담을 청해 이번 시즌을 끝으로 유니폼을 벗고 싶다고 말했습니다. 말려 볼 수도 있고, 뜻을 존중할 수도 있습니다. (말리면 마음을 바꿀 가능성 약 ${Math.round(pr*100)}% · 기분·능력·나이에 따라 다름)`,[{l:'한 해 더 뛰자고 말린다',fx:'마음을 바꾸면 이번 겨울 은퇴하지 않습니다. 실패하면 기분 하락'},{l:'뜻을 존중한다',fx:'선수 기분 상승. 시즌 뒤 은퇴하고, 은퇴식은 그때 다시 묻습니다'}],{def:1,exp:14,data:{pid:q.id},from:q.name,ref:q.id}); } } /* 은퇴 면담 */
+    for(const q of L.filter(p=>!retPlanOn()&&p.age<RET_CAP&&p.retDelay!==G.year&&!lastSeason(p)&&ten(p)>=3).sort((a,b)=>ten(b)-ten(a)).slice(0,3)){ if(q.retTalkY===G.year||(G.evs||[]).some(x=>x.k==='retTalk'&&!x.done&&x.data&&x.data.pid===q.id))continue; retTalkNew(q); } } /* 은퇴 면담 */
   if(star&&!(G.evlog||[]).some(x=>x.k==='retTour'&&x.y===G.year)){ const c=Math.round(150*ecoIdx()); evNew('retTour',`${star.name} 은퇴 투어를 열까요?`,`${star.name}(${star.age}세)이(가) 이번 시즌을 끝으로 은퇴를 고민하고 있습니다. 구단에서 오래 뛴 선수라 마지막 원정 경기마다 상대 구단과 함께 작별 행사를 여는 은퇴 투어를 제안합니다.`,[{l:'은퇴 투어',fx:`행사비 ${money(c)} · 팬 여론 호전 · 선수 기분 크게 상승`},{l:'시즌 뒤 은퇴식만',fx:'따로 행사를 열지 않습니다'}],{def:1,exp:10,data:{pid:star.id,c},from:'홍보팀'}); } }
 function offseason(){ try{ if(G.startY&&G.year>=G.startY+2&&!G.fdRev&&!G.unemp)fdReview(); }catch(e){} for(const t of G.teams){ if(t.id!==ME()&&t.cash<-5000)try{ aiPlanSet(t,'tight','빚 누적'); }catch(e){ t.mode='rebuild'; } }
   const retired=[], declared=[], obs=[];
@@ -18143,8 +18172,11 @@ function offseason(){ try{ if(G.startY&&G.year>=G.startY+2&&!G.fdRev&&!G.unemp)f
     if(p.foreign&&p.team!=null&&(p.age>=40||(p.age>=37&&ovr(p)<52))){ retired.push({name:p.name,team:p.team,age:p.age}); try{ story(p,`${p.age}세로 은퇴`,'move'); }catch(e){} try{ retireRecord(p); }catch(e){} /* 국내 선수와 같이 은퇴 기록·명예의 전당 심사(검수 11-09zp) */ for(const k in G.lineup)if(G.lineup[k]===p.id)delete G.lineup[k]; p.team=null; p.fleft=true; p.retY=G.year; continue; }
     if(p.team==null||p.foreign||p.joinY>G.year)continue;
     const o=ovr(p);
-    const vf=lastSeason(p)?'ret':!retDelayOk(p)&&!retireRule(p,o)&&vetFarmLong(p,G.year)?vetFarmPick(p):null; /* 은퇴 예고 선수는 시즌 뒤 은퇴 */ if(vf==='treq')vetFarmTreq(p); /* 노장 2군 장기 체류 */
-    if((retireRule(p,o)&&!retDelayOk(p))||vf==='ret'){ /* 은퇴 면담으로 한 해 더 뛰기로 한 선수는 올해 은퇴하지 않는다(45세 전까지) */ if(vf==='ret'&&!lastSeason(p)&&!retireRule(p,o))withRng(rngHash('vetFarmMsg',G.year,p.id),()=>{ try{ story(p,`${G.year} 출전 기회가 줄어 스스로 은퇴`,'move'); }catch(e){} }); try{ legendRetire(p); }catch(e){} retired.push({name:p.name,team:p.team,age:p.age}); const rec=retireRecord(p); try{ obs.push(obFromPlayer(p,rec)); }catch(e){} for(const k in G.lineup)if(G.lineup[k]===p.id)delete G.lineup[k]; dropP(p.id); }
+    const vf=lastSeason(p)?'ret':!retDelayOk(p)&&!retireRule(p,o)&&vetFarmLong(p,G.year)?vetFarmPick(p):null; /* 은퇴 예고 선수는 시즌 뒤 은퇴 */
+    const PN=retPlanOn(), out=PN?retPlanRetire(p):((retireRule(p,o)&&!retDelayOk(p))||vf==='ret'); /* 은퇴 예고 제도(09r): 예고하고 만류되지 않은 선수와 나이 한계만 은퇴. 예고 없는 2군 장기 체류 노장은 은퇴하지 않고 트레이드를 요청한다 */
+    const vfa=PN?(out?(retNoticed(p)&&p.retN.k==='farm'?'ret':null):(vf==='treq'||vf==='ret')?'treq':null):vf;
+    if(vfa==='treq')vetFarmTreq(p); /* 노장 2군 장기 체류 */
+    if(out){ /* 은퇴 면담으로 한 해 더 뛰기로 한 선수는 올해 은퇴하지 않는다(45세 전까지) */ if(vfa==='ret'&&!lastSeason(p)&&!retireRule(p,o))withRng(rngHash('vetFarmMsg',G.year,p.id),()=>{ try{ story(p,`${G.year} 출전 기회가 줄어 스스로 은퇴`,'move'); }catch(e){} }); try{ legendRetire(p); }catch(e){} retired.push({name:p.name,team:p.team,age:p.age}); const rec=retireRecord(p); try{ obs.push(obFromPlayer(p,rec)); }catch(e){} for(const k in G.lineup)if(G.lineup[k]===p.id)delete G.lineup[k]; dropP(p.id); }
   }
   const all=Object.values(G.players).filter(p=>p.team!=null&&!(p.joinY>G.year));
   /* FA 등록일수(실제는 시즌 145일 이상 1군 등록): 게임에서는 1군에서 시즌 대부분을 보낸 해를 인정(야수 85경기·260타석, 투수 40경기·90이닝·선발 16경기 중 하나). 팀당 한 해 16명 안팎이 채운다 */
@@ -18804,6 +18836,62 @@ function answerOffer(id,yes){
   offerDropCool(); return {ok:true,grade,msg:'트레이드가 성사되었습니다.'};
 }
 
+/* ===== 은퇴 예고·만류 (fmkorea 11-25 Robos + owner additions 11-25) =====
+   Timing: on Feb 1 (camp, after the winter aging and the farewell draw lastSeasonDecl) every domestic player who will retire after this season announces it:
+   farewell (lastY, 'fw'), below the age/skill line (retireRule, 'dec') or at the age limit RET_CAP ('cap'). Later notices only when something new and clear happens:
+   Jun 2 (after the second half of the winter decline) a player far below the line (RET_LATE_M) ('late'), Sep 1 a veteran who spent the season in 2군 and chose to retire (vetRetAsk, 'farm').
+   From the notice to the season-end decision the club can ask him to stay (만류): odds retPersP (ability vs the line, 1군 role, age, archetype, morale, milestone, retention bonus offer).
+   One attempt per player and season, drawn from a fixed hash (rngHash('retPers',year,id)), so the user and AI clubs get the same odds and the same draw. AI clubs ask players they still use (regulars or top 14).
+   Season end (offseason): with the plan active this season (G.retPlanY), only announced players who were not persuaded retire, plus the age limit; an unannounced player below the line plays one more year (no surprise retirements).
+   Old saves that load after Feb 1 keep the old season-end rule until the next Feb 1. Off while the new-game world is built. No main R() calls. */
+const RET_LATE_M=4, RET_REG_PA=300, RET_REG_OUTS=150, RET_TOP=14;
+const retPlanOn=()=>retNewOn()&&!!G&&G.retPlanY===G.year;
+function retReg(p,y){ const a=seasonTotal(p,y,'1군')||{}; return p.isP?(a.outs||0)>=RET_REG_OUTS:(a.pa||0)>=RET_REG_PA; }
+const retRegNow=p=>retReg(p,G.year-1)||retReg(p,G.year);
+const retNoticed=p=>!!(p&&p.retN&&p.retN.y===G.year);
+function retPlanRetire(p){ return p.age>=RET_CAP||lastSeason(p)||(retNoticed(p)&&!p.retN.keep); }
+function retLine(p){ return p.age>=RET_AGE?retOldO(p.age):RET_VET_O; }
+function retPersP(p,offer){ const k=(p.retN&&p.retN.k)||'dec', a=retArch(p), v=retO(p);
+  const x=.35+clamp((v-retLine(p))*.03,-.2,.25)+(retRegNow(p)?.15:0)-Math.max(0,p.age-37)*.06+(a==='iron'?.2:a==='walk'?-.25:0)+((p.mor??60)-60)/150+(offer?.12:0)+(k==='fw'?-.15:k==='farm'?-.05:0)+(retMileNear(p)?.12:0);
+  return clamp(x,.05,.85); }
+const retOfferCost=p=>Math.max(30,Math.round((p.sal||0)*.1));
+const retCanPers=p=>retNoticed(p)&&!p.retN.keep&&p.retN.tr==null&&p.retN.k!=='cap'&&p.age<RET_CAP;
+/* 만류 시도(우리·AI 같은 함수). 성공하면 한 해 더(retDelay, 은퇴 예고 취소), 보전 약속 비용은 성공했을 때만 */
+function retPersuade(p,offer){ if(!retCanPers(p))return {ok:false,msg:'지금은 만류할 수 없습니다.'}; const pr=retPersP(p,offer), x=withRng(rngHash('retPers',G.year,p.id),()=>R()), yes=x<pr, tid=p.team;
+  p.retN.tr={by:tid,offer:offer?1:0,pr:+pr.toFixed(3),ok:yes?1:0,d:G.day};
+  if(!yes){ p.mor=clamp((p.mor??60)-3,0,100); try{ story(p,`${G.year} 구단의 은퇴 만류에도 뜻을 굽히지 않음`,'move'); }catch(e){} return {ok:true,yes:false,pr,msg:`${p.name}: "마음을 굳혔습니다. 마지막 시즌을 잘 마치겠습니다." 은퇴 뜻을 굽히지 않았습니다.`}; }
+  const c=offer?retOfferCost(p):0; if(c){ if(tid===ME())ledgerMe('etc',c); else ledger(tid,'etc',c); }
+  p.retN.keep=1; p.retDelay=G.year; if(p.lastY===G.year)delete p.lastY; p.mor=clamp((p.mor??60)+3,0,100);
+  try{ story(p,`${G.year} 구단의 만류로 은퇴를 미루고 한 해 더`,'move'); }catch(e){}
+  try{ withRng(rngHash('retPersMsg',G.year,p.id),()=>news(tid===G.user?'구단':'리그',`${tshort(tid)} ${p.name}(${p.age}세), 은퇴 미루고 한 시즌 더`,`구단의 만류에 ${p.name}이(가) 은퇴 뜻을 거두고 다음 시즌에도 뛰기로 했습니다.${c?` 구단은 ${money(c)}의 보전을 약속했습니다.`:''}`,tid===G.user?1:0,{tid,ref:p.id})); }catch(e){}
+  return {ok:true,yes:true,pr,cost:c,msg:`${p.name}이(가) 은퇴를 미루고 한 시즌 더 뛰기로 했습니다.${c?` 보전 약속 ${money(c)}.`:''}`}; }
+function retAiWants(p){ if(!retCanPers(p))return false; if(retRegNow(p))return true; const L=domestic(p.team).slice().sort((a,b)=>ovr(b)-ovr(a)); return L.indexOf(p)>=0&&L.indexOf(p)<RET_TOP; }
+const RET_K_L={fw:'"올해가 마지막 시즌"',dec:'기량 저하로 은퇴 고민',cap:'나이 한계(45세)',late:'시즌 중 기량 급락으로 은퇴 고민',farm:'2군 생활 끝에 은퇴 결심'};
+function retNotice(p,k){ p.retN={y:G.year,k,d:G.day}; const tid=p.team, mine=tid===G.user&&!G.unemp;
+  withRng(rngHash('retPlanMsg',G.year,p.id),()=>{
+    if(k!=='fw')try{ story(p,`${G.year} 은퇴 예고: ${RET_K_L[k]}`,'move'); }catch(e){}
+    if(k!=='fw'&&(ovr(p)>=45||retRegNow(p)||teamTenure(p,tid).n>=8))try{ news('리그',`${tshort(tid)} ${p.name}(${p.age}세), 올 시즌 뒤 은퇴 예고`,`${p.name}이(가) 구단에 ${RET_K_L[k]} 뜻을 전했습니다. 구단은 시즌이 끝나기 전까지 만류할 수 있습니다.`,mine?1:0,{tid,ref:p.id}); }catch(e){} });
+  if(mine)retNoticeUser(p); else if(tid!=null&&retAiWants(p))retPersuade(p,retRegNow(p)); }
+function retNoticeUser(p){ const k=p.retN.k, M=retMileNear(p), d=dv(ovr(p)), core=retRegNow(p)||ovr(p)>=45||retTalkTen(p)>=3;
+  const why=k==='fw'?'이번 시즌이 마지막이라고 구단에 알렸습니다.':k==='cap'?`${RET_CAP}세가 되어 이번 시즌을 끝으로 은퇴합니다.`:k==='farm'?'올해 거의 한 시즌을 2군에서 보내 시즌 뒤 은퇴하겠다고 합니다.':k==='late'?'시즌 중 기량이 크게 떨어져 시즌 뒤 은퇴를 고민하고 있습니다.':'나이와 기량으로 보아 시즌 뒤 은퇴하겠다고 합니다.';
+  const info=`${p.name}(${posLabel(p)}, ${p.age}세, 능력 ${d}${M?`, ${M.t}까지 ${M.left}`:''})${retRegNow(p)?' · 1군 주전':''}`;
+  if(!retCanPers(p)||!core){ mail('운영팀',`은퇴 예고: ${p.name}`,`${info}이(가) ${why}\n\n시즌은 평소처럼 뛰고 시즌이 끝나면 은퇴합니다.${retCanPers(p)?'':' 만류할 수 없는 은퇴입니다.'}`,{kind:'선수',cat:'retire',imp:true,ref:p.id,face:p.id,acts:[{l:'선수 보기',a:'player',v:p.id}]}); return; }
+  const p0=retPersP(p,false), p1=retPersP(p,true), c=retOfferCost(p), exp=Math.max(G.day+14,KD(9,30))-G.day;
+  evNew('retPlan',`${p.name}: 은퇴 예고 · 만류할까요?`,`${info}이(가) ${why} 시즌이 끝나기 전까지 만류해 볼 수 있습니다(한 번). 정하지 않으면 뜻을 존중합니다.`,
+    [{l:'한 해 더 뛰자고 만류',fx:`성공 가능성 약 ${Math.round(p0*100)}% · 실패하면 기분 조금 하락`},{l:`연봉 보전을 약속하며 만류 (${money(c)})`,fx:`성공 가능성 약 ${Math.round(p1*100)}% · 성공했을 때만 비용`},{l:'뜻을 존중한다',fx:'시즌 뒤 은퇴합니다. 은퇴 투어·은퇴식은 그때 정합니다'}],
+    {def:2,exp,cat:'retire',data:{pid:p.id,y:G.year},from:p.name,ref:p.id,face:p.id}); }
+/* Feb 1: all clubs. Jun 2 / Sep 1: late notices. Day hook in 07_daily */
+function retPlanStart(){ if(!retNewOn())return; G.retPlanY=G.year; for(const p of Object.values(G.players)){ if(p.foreign||p.team==null||p.prospect||(p.joinY>G.year)||retNoticed(p))continue;
+    const k=p.age>=RET_CAP?'cap':lastSeason(p)?'fw':retireRule(p)?'dec':null; if(k)retNotice(p,k); } }
+function retPlanLate(sep){ for(const p of Object.values(G.players)){ if(p.foreign||p.team==null||p.prospect||(p.joinY>G.year)||retNoticed(p)||retDelayOk(p))continue;
+    if(lastSeason(p)){ if(p.retSugY===G.year)p.retN={y:G.year,k:'fw',d:G.day,tr:{sug:1}}; else retNotice(p,'fw'); continue; } /* 우리가 은퇴를 권해 받아들인 선수는 만류 대상이 아니다 */
+    if(retireRule(p)&&p.age>=RET_VET_AGE&&retO(p)<retLine(p)-RET_LATE_M){ retNotice(p,'late'); continue; }
+    if(sep&&vetRetAsk(p))retNotice(p,'farm'); } }
+function retConsiderDaily(day){ if(!retNewOn())return; const o=dobj(day); if(o.m===2&&o.d===1)retPlanStart(); else if(retPlanOn()&&((o.m===6&&o.d===2)||(o.m===9&&o.d===1)))retPlanLate(o.m===9); }
+/* AI 은퇴식(우리 구단 은퇴식 EVH.ret의 기본안과 같은 기준·비용): 그 구단에서 5시즌 이상 또는 레전드 급(8시즌 또는 WAR 12)이면 은퇴식, 결번이 지정되면 결번 행사(비용 1억·5천만·2천만). 소식·구단 연대기에 남긴다. 난수 없음 */
+function aiRetCeremony(p,rec){ if(!retNewOn()||!p||p.foreign)return; const tid=p.team; if(tid==null||tid===ME()||!team(tid))return; const T=teamTenure(p,tid), leg=T.war>=12||T.n>=8, rn=((rec&&rec.retNos)||[]).find(r=>r.tid===tid); if(!(rn||leg||T.n>=5))return;
+  const cost=rn?100:leg?50:20; ledger(tid,'etc',cost); p.cerT=tid; const t=`${tshort(tid)} ${p.name} ${leg?'레전드 ':''}은퇴식${rn?` · ${rn.no}번 영구결번`:''}`;
+  try{ wire('은퇴식',t,{tid,ref:p.id}); }catch(e){} if(leg||rn)try{ chron('honor',`${p.name} ${leg?'레전드 ':''}은퇴식${rn?` · ${rn.no}번 영구결번`:''}`,p.id,tid,{source:'aicer:'+p.id+':'+G.year}); }catch(e){} }
 /* ===== Sign-and-trade (사인 앤 트레이드, owner request cafe 11-23) =====
  A FA who would otherwise go unsigned because outside clubs are deterred by the FA compensation (A/B grade) is signed by his home club
  and traded at once to a club that wants him. The buyer owes no compensation (no 보상선수·보상금); the home club gets a small cash return
@@ -22548,6 +22636,7 @@ function retireRecord(p){ const c=careerOf(p);p.retY=G.year;legendRetire(p);reco
   if(hof){ rec.hof=true; mail('홍보팀',`${rec.name}, 명예의 전당 헌액`,`${rec.name}이(가) 은퇴와 함께 명예의 전당에 올랐습니다. 통산 ${rec.seasons}시즌 · WAR ${rec.war}${rec.isP?` · ${rec.w}승 ${rec.sv}세이브`:` · ${rec.h}안타 ${rec.hr}홈런`}${rec.mvp?` · MVP ${rec.mvp}회`:''}${rec.gg?` · 골든글러브 ${rec.gg}회`:''}.`,{kind:'기록'}); if(rec.mine&&rec.mine.ys>=5)news('선수',`${tshort(G.user)} 레전드 ${rec.name}, 명예의 전당으로`,`구단 역사에 남을 선수가 명예의 전당에 올랐습니다.`,2,{fanW:2}); }
   const basis=retNoStats(p,G.user),rule=retNoRule(),ownNo=noAt(p,G.user);if(basis.ys>=rule.seasons&&basis.war>=rule.war&&Number.isInteger(ownNo)&&ownNo>=0&&ownNo<=99){rec.retNoBasis={war:+basis.war.toFixed(1),ys:basis.ys,...(basis.ovs?{ovs:+basis.ovs.toFixed(1)}:{})};rec.retNoRule={...rule};rec.mine={...rec.retNoBasis}; rec.canRetNo=true; rec.tid=G.user; rec.pid=rec.pid??p.id; rec.no=ownNo; /* 결번은 그 구단에서 단 번호(검수 11-09zp) */ if(!G.ob){ mail('홍보팀',`${rec.name} 영구결번 검토`,`${rec.name}이(가) 우리 구단에서 ${rec.mine.ys}시즌 동안 WAR ${rec.mine.war}를 남기고 은퇴합니다. 등번호 ${rec.no}번을 영구결번으로 지정하면 팬들이 크게 반길 것입니다.`,{imp:true,kind:'기록',acts:[{l:`${rec.no}번 영구결번 지정`,a:'retNo',v:'p'+rec.pid}]}); }  }
   aiRetireNumbers(p,c,rec);
+  try{ aiRetCeremony(p,rec); }catch(e){} /* AI 은퇴식(09r) */
   return rec; }
 /* AI도 실제 구단별 공헌으로만 결번을 지정한다. 통산 추정 WAR·귀속 불명 번호는 심사에 쓰지 않는다. */
 function aiRetireNumbers(p,c,rec){
@@ -24212,8 +24301,8 @@ const GOTO={구장:'구장',연봉:'연봉협상',드래프트:'신인드래프�
 /* ===== 진행 멈춤 조건(위임과 별개, 리뷰 2026-11-01 5번) =====
    중요한 소식(imp)이 와도, 플레이어가 끈 분류면 소식함에만 남기고 진행은 멈추지 않는다(결정은 기한이 지나면 기본안으로 처리).
    계약·협상·등록·규정·구단주 주문·드래프트·포스트시즌(must)은 항상 멈춘다. 일반 소식(일정·시상식·결산 알림)은 기본으로 멈추지 않는다 */
-const STOP_CATS=[['must','계약·협상·등록·규정·구단주 주문','항상 멈춤: 정하지 않으면 손해가 크거나 규정 문제가 생기는 일'],['trade','트레이드 제안','다른 구단이 보낸 제안'],['inj','부상·복귀','선수 이탈·복귀 소식'],['mgr','감독 요청','보강·기용·미디어데이 등 감독이 묻는 일'],['squad','선수단 사건','지각·징계·충돌·슬럼프 등 선수단 관리'],['owner','구단주 초대·행사','관전 초대 등 구단주와의 일정'],['gm','다른 구단 단장 초대','식사·통화 초대(정하지 않으면 기한 뒤 정중히 거절. 업무 권한에서 비서에게 맡길 수도 있음)'],['spon','스폰서·팬 행사','스폰서 제안·팬 행사 제안'],['press','언론 인터뷰 요청','인터뷰·후속 질문'],['info','일반 소식','일정·시상식·결산·캠프 결산 알림(결정할 것이 없는 소식)']];
-const STOP_DEF={trade:true,inj:true,mgr:true,squad:true,owner:true,gm:true,spon:true,press:true,info:false};
+const STOP_CATS=[['must','계약·협상·등록·규정·구단주 주문','항상 멈춤: 정하지 않으면 손해가 크거나 규정 문제가 생기는 일'],['trade','트레이드 제안','다른 구단이 보낸 제안'],['inj','부상·복귀','선수 이탈·복귀 소식'],['mgr','감독 요청','보강·기용·미디어데이 등 감독이 묻는 일'],['squad','선수단 사건','지각·징계·충돌·슬럼프 등 선수단 관리'],['retire','선수가 은퇴를 고려할 때','우리 선수가 은퇴를 예고할 때(시즌 전 2월 1일·드물게 시즌 중). 만류할 수 있는 기간이 시작됩니다'],['owner','구단주 초대·행사','관전 초대 등 구단주와의 일정'],['gm','다른 구단 단장 초대','식사·통화 초대(정하지 않으면 기한 뒤 정중히 거절. 업무 권한에서 비서에게 맡길 수도 있음)'],['spon','스폰서·팬 행사','스폰서 제안·팬 행사 제안'],['press','언론 인터뷰 요청','인터뷰·후속 질문'],['info','일반 소식','일정·시상식·결산·캠프 결산 알림(결정할 것이 없는 소식)']];
+const STOP_DEF={trade:true,inj:true,mgr:true,squad:true,retire:false,owner:true,gm:true,spon:true,press:true,info:false};
 const STOP_INFO=new Set(['일정','새해','포스트시즌알림','기록','캠프','스토브리그','업무','결산','월간','경기','연수']);
 function stopCat(m){ if(m&&m.cat)return m.cat; const k=m&&m.kind, f=m&&m.from||'';
   if(k==='부상'||k==='복귀'||k==='의무')return 'inj'; if(k==='트레이드')return 'trade'; if(k==='스폰서'||f==='마케팅팀')return 'spon'; if(k==='언론')return 'press'; if(k==='면담')return 'squad';
@@ -36584,6 +36673,10 @@ function pwatchDaily(){ if(G.unemp||!G.pwatch||!G.pwatch.length)return; const S=
 /* 관심 선수가 은퇴하면 표시해 둔다(국내 선수는 은퇴와 함께 명단에서 빠져 다음 날 비교로는 은퇴인지 알 수 없다) */
 (function(){ try{ const f=retireRecord; retireRecord=function(p){ try{ if(p&&!G.unemp&&(G.pwatch||[]).includes(p.id)){ const S=G.pwSt=G.pwSt||{}; if(S[p.id]&&S[p.id].ret==null)S[p.id]=Object.assign({},S[p.id],{ret:G.year,n:p.name}); } }catch(e){} return f.apply(this,arguments); }; }catch(e){} })();
 
+/* 은퇴 예고 만류 결정(09r_retire_plan) */
+EVH.retPlan={ pick(e,i){ const p=G.players[e.data.pid]; if(!p||p.team!==G.user)return '이제 우리 선수가 아닙니다.'; if(e.data.y!==G.year||!retNoticed(p))return '지난 시즌의 은퇴 예고입니다.';
+  if(i===2){ p.mor=clamp((p.mor??60)+3,0,100); try{ story(p,`${G.year} 은퇴 뜻을 구단이 존중`,'move'); }catch(x){} return `${p.name}의 뜻을 존중했습니다. 시즌 뒤 은퇴합니다.`; }
+  const r=retPersuade(p,i===1); return r.msg; } };
 /* 은퇴 면담 결정 */
 EVH.retTalk={ pick(e,i){ const p=G.players[e.data.pid]; if(!p||p.team!==G.user)return '이제 우리 선수가 아닙니다.'; (G.evlog=G.evlog||[]).push({k:'retTalk',y:G.year});
   if(i!==0){ p.mor=clamp((p.mor??60)+5,0,100); story(p,`${G.year} 은퇴 의사를 밝혀 구단이 뜻을 존중`,'move'); return `${p.name}의 뜻을 존중하기로 했습니다. 시즌 뒤 은퇴식 여부를 다시 여쭙겠습니다.`; }
@@ -55638,6 +55731,13 @@ Object.assign(A,{
    - 게임 화면에 들어왔을 때 아직 안 본 패치가 있으면 한 번 띄운다(본 기록은 이 기기의 브라우저에만 남는다).
    - 처음 화면과 게임 설정에서 언제든 다시 볼 수 있다 */
 const PATCH=[
+  {id:'2026-11-25-retire-plan',d:'11월 25일',t:'은퇴 예고와 만류, 노장 은퇴 유형, AI 은퇴식',items:[
+    '은퇴는 시즌 전에 알립니다. 2월 1일(캠프 무렵) 시즌 뒤 은퇴할 선수가 모두 예고하고, 시즌 중에는 기량이 크게 떨어지거나 2군 생활 끝에 은퇴를 결심한 경우만 새로 알립니다. 예고하지 않은 선수가 시즌 뒤 갑자기 은퇴하지 않습니다(45세 한계는 예외).',
+    '예고한 우리 선수는 시즌이 끝나기 전까지 한 번 만류할 수 있습니다. 그냥 말리거나 연봉 보전(성공했을 때만 비용)을 약속하며 말릴 수 있고, 기량·1군 역할·나이·기분·기록 도전에 따라 받아들이기도 거절하기도 합니다. AI 구단도 아직 쓰는 선수를 같은 확률로 만류합니다.',
+    '설정 > 진행 멈춤에 \'선수가 은퇴를 고려할 때\'를 추가했습니다(기본은 멈추지 않음). 켜면 우리 선수가 은퇴를 예고하는 날 진행이 멈춥니다.',
+    '아직 잘하는 노장(능력 70 안팎 이상)과 1군 주전은 은퇴 예고가 크게 줄었습니다. 통산 기록(안타·홈런·승·세이브 등)이나 영구결번 기준을 눈앞에 둔 1군 노장은 은퇴 기준에 조금 못 미쳐도 한 해 더 뜁니다.',
+    '선수마다 은퇴 유형이 생겼습니다: 몸이 허락하는 한 뛰는 철인형, 30대 중반에 다시 전성기를 맞았다가 1~2년 사이 급격히 떨어지는 회춘형, 박수 칠 때 떠나는 형. 선수 이야기에 드러납니다.',
+    'AI 구단도 오래 뛴 선수(5시즌 이상·레전드 급)에게 은퇴식을 열고, 결번이 지정되면 결번 행사를 함께 엽니다. 소식과 구단 연대기에 남습니다.']},
   {id:'2026-11-24-bip-physics',d:'11월 24일',t:'타구 속도·발사각과 수비수 위치·어깨로 결과를 정하는 물리 타구',items:[
     '인플레이 타구마다 타구 속도·발사각·방향이 정해지고, 수비수 9명이 반응·속도·수비 범위로 공을 쫓습니다. 수비 범위가 넓은 유격수·중견수는 안타를 더 많이 막고, 발 빠른 타자는 내야안타와 추가 진루가 늘어납니다.',
     '병살·태그업·추가 진루·외야 보살도 주자 속도와 야수 어깨의 송구 시간으로 정합니다. 리그 평균 기록(타율·장타율·득점)은 그대로 유지했습니다.']},
