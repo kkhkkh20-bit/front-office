@@ -1,0 +1,722 @@
+[
+  {
+    "batch": "01",
+    "path": "caps180/batch-01.png",
+    "sha256": "0c0c98202df43c16cc7b53c6ae1cb81693d0050d3fb8a279fe4eaee27d7ff060",
+    "nations": [
+      "JP",
+      "JP",
+      "JP",
+      "JP",
+      "JP",
+      "JP"
+    ],
+    "ages": [
+      20,
+      24,
+      28,
+      32,
+      36,
+      40
+    ],
+    "originalSHA256": "39ed6d1d5734e2bf7e47fc9f274f78ec71134e1a5f73b35f975d0f7569bc658e",
+    "originalSource": "foreign120/batch-01.png",
+    "gitBlob": "4db175e0c866910bf0bb1fceb3d88e35a0a22410"
+  },
+  {
+    "batch": "02",
+    "path": "caps180/batch-02.png",
+    "sha256": "100dd2438914acd5bfe4656c8ae7cd0b66d7994cc3e99c4cd1f4472ff7183195",
+    "nations": [
+      "TW",
+      "TW",
+      "TW",
+      "TW",
+      "TW",
+      "TW"
+    ],
+    "ages": [
+      19,
+      23,
+      27,
+      30,
+      35,
+      39
+    ],
+    "originalSHA256": "87c060000cff94fed60d6a5b882fe15a5e3128fd085abca4684820afc57e3ace",
+    "originalSource": "foreign120/batch-02.png",
+    "gitBlob": "d391d4d6e6ef49d915e03b623fb6bab8463ed648"
+  },
+  {
+    "batch": "03",
+    "path": "caps180/batch-03.png",
+    "sha256": "ef6c82777149e1f18949b00ddff1a93f755b7cb3bf52ddceb9fa050686364f51",
+    "nations": [
+      "JP",
+      "JP",
+      "JP",
+      "JP",
+      "JP",
+      "JP"
+    ],
+    "ages": [
+      22,
+      25,
+      29,
+      34,
+      38,
+      42
+    ],
+    "originalSHA256": "2fa1c54296f08d66d68070f66ba6fb620b5cc55252d3f5f9db14ddc02832593e",
+    "originalSource": "foreign120/batch-03.png",
+    "gitBlob": "19480f6ba8dac723199133a66525356ba60fa31d"
+  },
+  {
+    "batch": "04",
+    "path": "caps180/batch-04.png",
+    "sha256": "b39057e6aec0ed50251ed602795e3562e19e080e016a25783b13a94d617a9f65",
+    "nations": [
+      "JP",
+      "JP",
+      "JP",
+      "JP",
+      "JP",
+      "JP"
+    ],
+    "ages": [
+      20,
+      24,
+      28,
+      31,
+      35,
+      40
+    ],
+    "originalSHA256": "78d5f0e6c6a9a87c94f83df0fc55432e10aa85b69e335814ab378c855c4d316b",
+    "originalSource": "foreign120/batch-04.png",
+    "gitBlob": "6745ffb958aeb1676ecfc4aca3231e75b6246d54"
+  },
+  {
+    "batch": "05",
+    "path": "caps180/batch-05.png",
+    "sha256": "7bb26235ca78f4b7a12953f682ab5e7560c378ae32f77344c2df699c912b7b0f",
+    "nations": [
+      "JP",
+      "JP",
+      "JP",
+      "JP",
+      "JP",
+      "JP"
+    ],
+    "ages": [
+      19,
+      23,
+      27,
+      32,
+      37,
+      42
+    ],
+    "originalSHA256": "28257b5cac78ac374dbcbabfa73b917f1c8ac4337fc65e21de0c76c41b4657ad",
+    "originalSource": "foreign120/batch-05.png",
+    "gitBlob": "f2d2f3ed5beeabac94d9919c053e5aaadce7d5c4"
+  },
+  {
+    "batch": "06",
+    "path": "caps180/batch-06.png",
+    "sha256": "34b7bfcfb5b8561b5941574c0c65389d3b59c3518967c872eaf650692c3a1c5b",
+    "nations": [
+      "TW",
+      "TW",
+      "TW",
+      "TW",
+      "TW",
+      "TW"
+    ],
+    "ages": [
+      20,
+      24,
+      28,
+      33,
+      36,
+      41
+    ],
+    "originalSHA256": "e6c218d42916a819216d48bec2bea889807ceb763cd6c724a911ab5e314d3f81",
+    "originalSource": "foreign120/batch-06.png",
+    "gitBlob": "75cb2a517508be87085343f8ba84c8647e5812fe"
+  },
+  {
+    "batch": "07",
+    "path": "caps180/batch-07.png",
+    "sha256": "7f5e67c72f68d2f75f4d9b97d4ff7ac3c524709807a91d6462b9970cb79ff422",
+    "nations": [
+      "AU",
+      "AU",
+      "AU",
+      "AU",
+      "AU",
+      "AU"
+    ],
+    "ages": [
+      21,
+      25,
+      29,
+      32,
+      36,
+      40
+    ],
+    "originalSHA256": "29a047227587286d236af0e99a15972b8531a25373ca83d45bb555fce7fb084e",
+    "originalSource": "foreign120/batch-07.png",
+    "gitBlob": "e4361993dd9b9e28ce474e8a23a8570587d0920a"
+  },
+  {
+    "batch": "08",
+    "path": "caps180/batch-08.png",
+    "sha256": "663d28ab8b8d272e70cdd5b0291dfba790c8a912cd83559381089ae1543e2458",
+    "nations": [
+      "TW",
+      "TW",
+      "TW",
+      "AU",
+      "AU",
+      "PH"
+    ],
+    "ages": [
+      22,
+      30,
+      38,
+      23,
+      34,
+      28
+    ],
+    "originalSHA256": "7e155605c2cd5023c8f9e44524f89e4a72dc736a4af2516b6dccfd83185282e5",
+    "originalSource": "foreign120/batch-08.png",
+    "gitBlob": "1eabd2e36abc30c3af8d0da30dc68cc18e7465e7"
+  },
+  {
+    "batch": "09",
+    "path": "caps180/batch-09.png",
+    "sha256": "eddbf89e4c72e8850bab3410c4b4bbf20005ba405e2216cbd2af51641f1a2e05",
+    "nations": [
+      "US",
+      "US",
+      "US",
+      "US",
+      "US",
+      "CA"
+    ],
+    "ages": [
+      20,
+      24,
+      29,
+      33,
+      37,
+      41
+    ],
+    "originalSHA256": "d4f6e97546914bb5ea032589353ab26a8ba953ea9b85e0b0955f9358478f5db4",
+    "originalSource": "foreign120/batch-09.png",
+    "gitBlob": "328f4bd81e2242b7fe58a561c15123097070afab"
+  },
+  {
+    "batch": "10",
+    "path": "caps180/batch-10.png",
+    "sha256": "3f77f6616c3d732c819b1edea3904226dda7c9329e51964b006962aee467862e",
+    "nations": [
+      "US",
+      "US",
+      "CA",
+      "US",
+      "US",
+      "CA"
+    ],
+    "ages": [
+      21,
+      26,
+      30,
+      34,
+      38,
+      42
+    ],
+    "originalSHA256": "b327b2e06f27879451ee26906ffc0a6b477ef11e94874340dca97d8fc7ca38de",
+    "originalSource": "foreign120/batch-10.png",
+    "gitBlob": "3d43f8409514bc75d76e25d9478bbc0bc0eede83"
+  },
+  {
+    "batch": "11",
+    "path": "caps180/batch-11.png",
+    "sha256": "78e8a7e4f4f9279f7e9071dcb4b47c9c4259e9d3d653d3f13f83476c52734184",
+    "nations": [
+      "US",
+      "CA",
+      "US",
+      "US",
+      "CA",
+      "US"
+    ],
+    "ages": [
+      20,
+      25,
+      29,
+      32,
+      36,
+      40
+    ],
+    "originalSHA256": "a438abac6bcddde5a6aef6de930534ed33cd704029b95c3258ee0d7983a9db73",
+    "originalSource": "foreign120/batch-11.png",
+    "gitBlob": "d1ee9172ae87cd913537976a733099a9f7184a75"
+  },
+  {
+    "batch": "12",
+    "path": "caps180/batch-12.png",
+    "sha256": "8499fb8aa743aa7c1e9793cfc33dd678d52e2213448a10b8ef64b556e420bc06",
+    "nations": [
+      "US",
+      "US",
+      "CA",
+      "US",
+      "CA",
+      "US"
+    ],
+    "ages": [
+      22,
+      27,
+      31,
+      35,
+      39,
+      24
+    ],
+    "originalSHA256": "0ab35d2ebb98113cfc276dfd29b5c89cbccf09e83ab9b04f2a4a009086319658",
+    "originalSource": "foreign120/batch-12.png",
+    "gitBlob": "438449e080b1287409bae29378c56f0587302e98"
+  },
+  {
+    "batch": "13",
+    "path": "caps180/batch-13.png",
+    "sha256": "3d09f9a5bb67feec8f2f0f8c4c600bef52c0a964c46d08dff67436386e931548",
+    "nations": [
+      "US",
+      "CA",
+      "US",
+      "US",
+      "CA",
+      "US"
+    ],
+    "ages": [
+      21,
+      26,
+      30,
+      34,
+      38,
+      42
+    ],
+    "originalSHA256": "c5beb052c2f6ca06be5a1efbda76372df4def29449f0afa84cd02aa7175c5e5e",
+    "originalSource": "foreign120/batch-13.png",
+    "gitBlob": "4b2e43fdef0f91ff01c0ffe300bacb206636f8b1"
+  },
+  {
+    "batch": "14",
+    "path": "caps180/batch-14.png",
+    "sha256": "5f963238b552dcee860e0f37371d7a970072b06da118f944724e66fb5da9b958",
+    "nations": [
+      "US",
+      "US",
+      "US",
+      "CA",
+      "US",
+      "US"
+    ],
+    "ages": [
+      20,
+      24,
+      28,
+      32,
+      36,
+      40
+    ],
+    "originalSHA256": "2806df01c8dc8b2e1a297c5b337445ca5c98c9dd03959d8f7c8ee7ed9649c6fe",
+    "originalSource": "foreign120/batch-14.png",
+    "gitBlob": "5d1d5228ec7e03d091981b65944e8a83d67d4fae"
+  },
+  {
+    "batch": "15",
+    "path": "caps180/batch-15.png",
+    "sha256": "3bd59e7182ac92f006f9e409aa917b00ed4bc7630e3fc9fd8f6d7c61499afc09",
+    "nations": [
+      "DO",
+      "DO",
+      "VE",
+      "VE",
+      "CU",
+      "MX"
+    ],
+    "ages": [
+      20,
+      25,
+      29,
+      33,
+      37,
+      41
+    ],
+    "originalSHA256": "3870c9e4d79b389f3cb22c995775d0ceee9d97161854f2b8a8a07b594c5e7879",
+    "originalSource": "foreign120/batch-15.png",
+    "gitBlob": "1da5eed24edea79d175d148bdd2fc7f6d59b9d80"
+  },
+  {
+    "batch": "16",
+    "path": "caps180/batch-16.png",
+    "sha256": "bdec309c3dc79f232a28904a2b6abc7b3bc297d0cc7ff97916dba0ccdfda77d7",
+    "nations": [
+      "DO",
+      "DO",
+      "VE",
+      "VE",
+      "CU",
+      "PR"
+    ],
+    "ages": [
+      21,
+      26,
+      30,
+      34,
+      38,
+      42
+    ],
+    "originalSHA256": "89cff079fca4a9b829ccf1837de4f4a79a8c4050ccae02187125267bc0e6bb94",
+    "originalSource": "foreign120/batch-16.png",
+    "gitBlob": "7012ceb0ff8db3ef8f1d74641dc1ac24508ddea8"
+  },
+  {
+    "batch": "17",
+    "path": "caps180/batch-17.png",
+    "sha256": "1854f9d58e4aeb5eaee7aa223a4391cb91fd025c8dac3272c10631102d76bdf4",
+    "nations": [
+      "DO",
+      "DO",
+      "VE",
+      "CU",
+      "MX",
+      "PR"
+    ],
+    "ages": [
+      20,
+      25,
+      29,
+      33,
+      37,
+      41
+    ],
+    "originalSHA256": "1a12c55f46853ce40ed58ad9b44516ecd0dbaa83f52b0fd414ea0c9beef269fe",
+    "originalSource": "foreign120/batch-17.png",
+    "gitBlob": "bcc2cd350bc321f6808a88e383c1244a6cdcd7e5"
+  },
+  {
+    "batch": "18",
+    "path": "caps180/batch-18.png",
+    "sha256": "69d2cbcdcb7176f643f7e706b73f053787e9c99b77cd8098c3db7063a972eee4",
+    "nations": [
+      "DO",
+      "DO",
+      "VE",
+      "VE",
+      "MX",
+      "PR"
+    ],
+    "ages": [
+      22,
+      27,
+      31,
+      35,
+      39,
+      24
+    ],
+    "originalSHA256": "8ea283b4a091dfa46a5048e96c8375d2a2f307790ab4d73c2f343699f8df88a0",
+    "originalSource": "foreign120/batch-18.png",
+    "gitBlob": "fd4d0dac786b93765179278d3ad8f0e5407be364"
+  },
+  {
+    "batch": "19",
+    "path": "caps180/batch-19.png",
+    "sha256": "252583ae41b33342f67dd804664e2ca35fc01879d1a5bbccbbb457a922e32941",
+    "nations": [
+      "DO",
+      "DO",
+      "VE",
+      "CU",
+      "MX",
+      "PR"
+    ],
+    "ages": [
+      21,
+      26,
+      30,
+      34,
+      38,
+      42
+    ],
+    "originalSHA256": "90f457b667abcf73376bad7853b9eb08f00cf2af12c1b9a6e2398ee1016a927a",
+    "originalSource": "foreign120/batch-19.png",
+    "gitBlob": "3179beadf161816ebfb9fd1ce7cbcba8e836c1b9"
+  },
+  {
+    "batch": "20",
+    "path": "caps180/batch-20.png",
+    "sha256": "cd0271005f2d1e27525ffdcbfe7a38dd717e0333b877efe85d94537a060e1497",
+    "nations": [
+      "DO",
+      "VE",
+      "NL-CW",
+      "NL-CW",
+      "DE",
+      "ZA"
+    ],
+    "ages": [
+      22,
+      28,
+      25,
+      35,
+      31,
+      40
+    ],
+    "originalSHA256": "13945c88e7b965716e50b58b99c212a6370fdeb72bf6e2a6d5213b71fb0d3435",
+    "originalSource": "foreign120/batch-20.png",
+    "gitBlob": "6831dc76e3bc6f9a9b8244e483b4f3decbd5afe2"
+  },
+  {
+    "batch": "31",
+    "path": "caps180/batch-31.png",
+    "sha256": "a10469c2df18f084a7a5d6c1c9ca79911320a8effca76cf2cc4cc2a7b7cf9841",
+    "nations": [
+      "US",
+      "US",
+      "US",
+      "US",
+      "US",
+      "US"
+    ],
+    "ages": [
+      35,
+      30,
+      30,
+      22,
+      36,
+      34
+    ],
+    "originalSHA256": "e74d93e292c7bd2bf244b6154da7ef9714450e01632d4f74abc259495139ba42",
+    "originalSource": "main@2d8ce9cf:src/ui/assets/00i_foreign17_data.js",
+    "gitBlob": "961e642da9f0214ca29c8caae7949e591469c196"
+  },
+  {
+    "batch": "32",
+    "path": "caps180/batch-32.png",
+    "sha256": "8db2dda878dfa992027aa20661b51f3f2c3d1289ac0c4a8e5c9e9ebc2b3124d3",
+    "nations": [
+      "US",
+      "US",
+      "US",
+      "CA",
+      "CA",
+      "CA"
+    ],
+    "ages": [
+      35,
+      26,
+      34,
+      35,
+      35,
+      32
+    ],
+    "originalSHA256": "30c578ae04004d7928d75dcb7cc8e7044584fd19ea3171a2ae207b9220111c92",
+    "originalSource": "main@2d8ce9cf:src/ui/assets/00i_foreign17_data.js",
+    "gitBlob": "b9fa0a9024c4cb287d9ba572ef8e2a86a9a90c22"
+  },
+  {
+    "batch": "33",
+    "path": "caps180/batch-33.png",
+    "sha256": "ddacec8931143d66c059d9ebf695a7d49b01fb7de3305b45f6ffa17e9ec09a85",
+    "nations": [
+      "US",
+      "US",
+      "US",
+      "US",
+      "US",
+      "US"
+    ],
+    "ages": [
+      32,
+      30,
+      29,
+      25,
+      34,
+      22
+    ],
+    "originalSHA256": "5515eccb7718e174cde548ecc6f1a9d544afd8771afdac2e03354d9b14ffb1e3",
+    "originalSource": "main@2d8ce9cf:src/ui/assets/00i_foreign17_data.js",
+    "gitBlob": "7ac1182f9d6951e564a93b3a8db7fdc6418bdee4"
+  },
+  {
+    "batch": "34",
+    "path": "caps180/batch-34.png",
+    "sha256": "d57b73aeb49f774ec00049565acf2c8bddbd0b1075c6d4f21bd80a3bbc378cd6",
+    "nations": [
+      "CA",
+      "CA",
+      "US",
+      "US",
+      "US",
+      "CA"
+    ],
+    "ages": [
+      35,
+      33,
+      30,
+      33,
+      29,
+      27
+    ],
+    "originalSHA256": "cf96e9e035e4ac0126df6069115ed4f2d98dd3984b2f13723bbca41f5f9c60b4",
+    "originalSource": "main@2d8ce9cf:src/ui/assets/00i_foreign17_data.js",
+    "gitBlob": "f934f506ad5ea7b4bc5845d61386f78b2a187fb2"
+  },
+  {
+    "batch": "35",
+    "path": "caps180/batch-35.png",
+    "sha256": "def853824f08d13cc7017432000b4c937c1ff04acd66e4fe5d6a26c676a2f8b1",
+    "nations": [
+      "DO",
+      "DO",
+      "DO",
+      "DO",
+      "DO",
+      "VE"
+    ],
+    "ages": [
+      24,
+      22,
+      29,
+      32,
+      30,
+      29
+    ],
+    "originalSHA256": "3424d7ebb489044f4a4d57ef3c3db8b0c6fa9de9cbad3ff521d31ceaacd79e7c",
+    "originalSource": "main@2d8ce9cf:src/ui/assets/00i_foreign17_data.js",
+    "gitBlob": "287e80aeb4f64cb7b98765d841c0521cf9ff155f"
+  },
+  {
+    "batch": "36",
+    "path": "caps180/batch-36.png",
+    "sha256": "4c481705d5146e17619294fcb12093d253a8309d697fa85a2299b81863089bc7",
+    "nations": [
+      "VE",
+      "VE",
+      "VE",
+      "CU",
+      "CU",
+      "CU"
+    ],
+    "ages": [
+      30,
+      23,
+      25,
+      28,
+      31,
+      32
+    ],
+    "originalSHA256": "4e874b7b38595b4395ee6d2427ac780c8a85406504281db326902e342e5f214d",
+    "originalSource": "main@2d8ce9cf:src/ui/assets/00i_foreign17_data.js",
+    "gitBlob": "d6a296ea4258eb4612f9a6ed76ee155fda2f7171"
+  },
+  {
+    "batch": "37",
+    "path": "caps180/batch-37.png",
+    "sha256": "cab567721b738ab4f9bfa3ef1d79b6a51ed0c509acdeb2795cd8b51cee44f83b",
+    "nations": [
+      "MX",
+      "MX",
+      "MX",
+      "PR",
+      "PR",
+      "PR"
+    ],
+    "ages": [
+      34,
+      34,
+      25,
+      26,
+      24,
+      35
+    ],
+    "originalSHA256": "e1c2db9e1415d9db095ffe88797432a319f395d260090925fa0aafea4d0ce1f3",
+    "originalSource": "main@2d8ce9cf:src/ui/assets/00i_foreign17_data.js",
+    "gitBlob": "59218892bd34f62261581d948c69cd1a8fc41fa6"
+  },
+  {
+    "batch": "38",
+    "path": "caps180/batch-38.png",
+    "sha256": "b47c311ae8d3c5482eb221ba1fffe38349fa5aac35abd96b047f45795cc83798",
+    "nations": [
+      "JP",
+      "JP",
+      "JP",
+      "JP",
+      "JP",
+      "JP"
+    ],
+    "ages": [
+      26,
+      27,
+      26,
+      23,
+      27,
+      30
+    ],
+    "originalSHA256": "f47d7250f0b6301ce17901295cf9428d47b43750e222b32349009d857a52b18c",
+    "originalSource": "main@2d8ce9cf:src/ui/assets/00i_foreign17_data.js",
+    "gitBlob": "1b9dc0d5fc17fc436f4f6654988d092bce6697b4"
+  },
+  {
+    "batch": "39",
+    "path": "caps180/batch-39.png",
+    "sha256": "ecae02e28c6d2ba078ab77e2578acf811999204e3f5aa591285d99c8968d1158",
+    "nations": [
+      "TW",
+      "TW",
+      "TW",
+      "AU",
+      "AU",
+      "PH"
+    ],
+    "ages": [
+      27,
+      31,
+      26,
+      26,
+      25,
+      32
+    ],
+    "originalSHA256": "7776bb4c6cac95eb8a5cad98ddd19470032c7e147677ad80bb3d813d7dfd37b2",
+    "originalSource": "main@2d8ce9cf:src/ui/assets/00i_foreign17_data.js",
+    "gitBlob": "58a736bfdb7e5c169c2b8f9e9135f02e9ddc0a65"
+  },
+  {
+    "batch": "40",
+    "path": "caps180/batch-40.png",
+    "sha256": "cc5b15d84b6b45925c99498b10bf4ac83008eed1ecd0fb0ad122518c406cb960",
+    "nations": [
+      "NL-CW",
+      "NL-CW",
+      "ZA",
+      "ZA",
+      "DE",
+      "IT"
+    ],
+    "ages": [
+      28,
+      25,
+      26,
+      33,
+      26,
+      32
+    ],
+    "originalSHA256": "020d8f9f7869f5414d966c84fab10e6c31fd9110e8135e00d6549fe47e072e15",
+    "originalSource": "main@2d8ce9cf:src/ui/assets/00i_foreign17_data.js",
+    "gitBlob": "8eb9ee77c9520d62dc2d43378bedc0aabfbb3eaf"
+  }
+]
