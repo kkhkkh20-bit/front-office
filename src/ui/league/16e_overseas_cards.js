@@ -37,17 +37,18 @@ function ovPortrait(e,big){
   let src=p?.img||G.cimg?.['p:'+e.i],address=null;
   if(!src&&!G.f6off&&typeof faceCut==='function'){
     const am=G.fam?.[e.i],c=G.f6?.[e.i],tid=p?.team??a?.from??(p?.hist||[]).filter(h=>h.t!=null).slice(-1)[0]?.t;
-    if(G.f17?.[e.i]!=null)address={s:'f17',c:G.f17[e.i]};
+    if(G.f17?.[e.i]!=null||p&&face17SignedDefault(p))address=face17Address(p,G.f17?.[e.i]??face17Choice(p));
     else if(am?.k==='21'&&p&&typeof amVar==='function'){const t=amVar(p);if(t)address={s:'am',t,c:am.c};}
     else if(c!=null&&tid!=null&&typeof f6T==='function'&&f6T(tid)!=null)address={s:'p',t:f6T(tid),c};
     if(address)src=faceCut(address,!!big)||faceCut(address,false);
   }
   if(src)return `<span class="ov-player-portrait${big?' big':''}" role="img" aria-label="${esc(name)} 사진"><img class="av ov-portrait-native" src="${src}" alt="" decoding="async"></span>`;
   if(G.f6off||typeof FACE17==='undefined')return `<span class="av ini${big?' big':''}">${esc(name.slice(0,1))}</span>`;
-  const asia=['jp','tw','kr'].includes(e.o)||/일본|대만|대한민국|한국/.test(e.na||''),nations=typeof F17N!=='undefined'?F17N[e.na]||[]:[],all=FACE17.ids.map((x,i)=>i).filter(i=>!!FACE17.ids[i].q===asia),match=all.filter(i=>nations.includes(FACE17.ids[i].n)),pool=match.length?match:all;
-  const stored=G.f17?.[e.i],c=stored!=null&&FACE17.ids[stored]?stored:pool.slice().sort((a,b)=>Math.abs(FACE17.ids[a].a-(e.a||28))-Math.abs(FACE17.ids[b].a-(e.a||28))||hn('ovPortrait'+a,e.i)-hn('ovPortrait'+b,e.i))[0];
-  if(c==null)return `<span class="av ini">${esc(name.slice(0,1))}</span>`;const pitch=typeof FACE6!=='undefined'&&FACE6.pitch?.[256]||256,off=typeof FACE6!=='undefined'&&FACE6.off||0,crop=228,x=c%10*pitch+off+14,y=Math.floor(c/10)*pitch+off+14;
-  return `<span class="ov-player-portrait${big?' big':''}" role="img" aria-label="${esc(name)} 사진"><img class="av ov-portrait-sheet" src="${ovPortraitSheet()}" alt="" style="width:${pitch*10/crop*100}%;left:${-x/crop*100}%;top:${-y/crop*100}%" decoding="async"></span>`;
+  const asia=['jp','tw','kr','au','ph'].includes(e.o)||/일본|대만|대한민국|한국|호주|필리핀/.test(e.na||'');
+  const c=face17Choice({id:e.i,foreign:asia?'아시아':'용병',nat:e.na,orig:e.o});
+  if(c==null)return `<span class="av ini">${esc(name.slice(0,1))}</span>`;
+  src=faceCut({s:'f17',c},!!big)||faceCut({s:'f17',c},false)||F6WAIT;
+  return `<span class="ov-player-portrait${big?' big':''}" role="img" aria-label="${esc(name)} 사진"><img class="av ov-portrait-native" src="${src}" alt="" decoding="async"></span>`;
 }
 function ovScoutData(d){
   const {e,t,isP}=d,keys=isP?[['stf','구위'],['ctl','제구'],['sta','스태미나']]:[['con','컨택'],['pow','파워'],['eye','선구안'],['spd','주루'],['def','수비']],known=keys.every(([k])=>Number.isFinite(e.r?.[k]))&&(!d.v||!['stat','hide'].includes(d.v.s));
