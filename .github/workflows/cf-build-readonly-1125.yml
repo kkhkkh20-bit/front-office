@@ -30,6 +30,23 @@ jobs:
               s=re.sub(r"[A-Za-z0-9_+/=-]{45,}","[LONG_VALUE]",s)
               return s[:600]
           builds=[("photo-pr","d6595383-93c2-4d3b-81ea-c265a7f70335"),("current-main","9d755422-5d99-479a-bd29-721148b62469"),("previous-main-success","b851be5a-44ce-4ad9-ba92-a9e834f7ab11")]
+          def getinfo(path):
+              req=urllib.request.Request("https://api.cloudflare.com/client/v4/accounts/"+account+path,headers={"Authorization":"Bearer "+token,"Accept":"application/json"},method="GET")
+              try:
+                  with urllib.request.urlopen(req,timeout=30) as r:return json.load(r).get("result",{})
+              except urllib.error.HTTPError as e:
+                  try:d=json.load(e)
+                  except Exception:d={}
+                  return {"http":e.code,"errors":[{"code":x.get("code"),"message":clean(x.get("message",""))} for x in d.get("errors",[])]}
+              except Exception as e:return {"request_error":clean(e)}
+          limits=getinfo("/builds/account/limits")
+          print(json.dumps({"kind":"build-minute-availability","data":limits},ensure_ascii=False))
+          for label,bid in builds:
+              meta=getinfo("/builds/builds/"+bid)
+              info={k:v for k,v in meta.items() if k in ("status","build_outcome","created_on","initializing_on","running_on","stopped_on","http") or re.search(r"error|failure|reason",k,re.I)}
+              info=json.loads(clean(json.dumps(info,ensure_ascii=False))) if len(json.dumps(info))<550 else {k:clean(json.dumps(v,ensure_ascii=False)) for k,v in info.items()}
+              trigger=meta.get("build_trigger_metadata") or {}
+              print(json.dumps({"kind":"build-metadata","build":label,"id":bid,"data":info,"keys":sorted(meta),"branch":trigger.get("branch"),"commit":trigger.get("commit_hash")},ensure_ascii=False))
           for label,bid in builds:
               rows=[];cursor=None;visited=set()
               for page in range(8):
