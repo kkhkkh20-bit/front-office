@@ -17,13 +17,14 @@ const {build}=require('./build.cjs'),{chromium}=require('playwright'),{startHtml
    worldReset();UI.title=false;UI.trimHidden=true;UI.patchClosed=true;closeSheets();});
   const t=async(name,fn)=>{try{await fn();console.log('PASS '+width+' '+name);}catch(e){fails++;console.error('FAIL '+width+' '+name+': '+e.message.split('\n')[0]);}};
   const fit=async()=>{ if(!mobile)assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+2),'PC has no page scroll'); else assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'390: no horizontal overflow'); };
+  const settle=()=>page.evaluate(()=>Promise.all(document.getAnimations().filter(a=>a.effect?.getTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>0))));
   const tabStyle=async k=>{ await page.evaluate(k=>{UI.it=UI.it||{};UI.it.roster=k;A.go('roster');},k);
-   const on=page.locator(`.rt-tabs>button.on[data-v="roster:${k}"]`).first();await on.waitFor({state:'visible'});
+   const on=page.locator(`.rt-tabs>button.on[data-v="roster:${k}"]`).first();await on.waitFor({state:'visible'});await settle();
    return on.evaluate(e=>{const s=getComputedStyle(e);return {shadow:s.boxShadow,border:s.borderBottomColor,bg:s.backgroundColor,team:getComputedStyle(document.documentElement).getPropertyValue('--team-hi').trim()};}); };
   await t('roster sub-tabs: 포지션 진단 active indicator neutral and same as other tabs',async()=>{
    const diag=await tabStyle('diag');await fit();await page.screenshot({path:path.join(OUT,`diag-${width}.png`)});
    const ent=await tabStyle('ent'),list=await tabStyle('list');
-   assert.deepEqual({s:diag.shadow,b:diag.border,g:diag.bg},{s:ent.shadow,b:ent.border,g:ent.bg},'diag active == ent active');
+   assert.deepEqual({s:diag.shadow,b:diag.border,g:diag.bg},{s:ent.shadow,b:ent.border,g:ent.bg},'diag active == ent active '+JSON.stringify([diag,ent]));
    assert.deepEqual({s:diag.shadow,b:diag.border,g:diag.bg},{s:list.shadow,b:list.border,g:list.bg},'diag active == list active');
    assert.ok(!/rgb\(255, 74, 92\)/.test(diag.shadow+diag.border),'no red team colour on the indicator: '+diag.shadow);
    assert.match(diag.shadow,/inset/,'still has an underline indicator');
@@ -32,7 +33,7 @@ const {build}=require('./build.cjs'),{chromium}=require('playwright'),{startHtml
    await page.screenshot({path:path.join(OUT,`diag-${width}.png`)});});
   if(width!==1024)await t('patch popup: unseen expanded + collapsed past history',async()=>{
    const info=await page.evaluate(()=>{try{localStorage.setItem(PATCH_KEY,PATCH[2].id);}catch(e){UI.patchSeenMem=PATCH[2].id;}UI.patchTest=true;UI.patchClosed=false;UI.pnPast={};UI.pnPastOn=false;A.go('home');return {n:PATCH.length,id:PATCH[2].id};});
-   const pop=page.locator('.rv.pn');await pop.waitFor({state:'visible'});await page.evaluate(()=>Promise.all(document.getAnimations().filter(a=>a.effect?.getTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>0))));
+   const pop=page.locator('.rv.pn');await pop.waitFor({state:'visible'});await settle();
    assert.equal(await page.locator('.pn-body>div.pn-i').count(),2,'two unseen entries expanded');
    assert.ok(await page.locator('.pn-body>div.pn-i .pn-l').first().isVisible(),'unseen body visible');
    const past=page.locator('.pn-body>details.pn-past');assert.equal(await past.count(),1,'past section');
