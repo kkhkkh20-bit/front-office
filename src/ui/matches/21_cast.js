@@ -277,6 +277,10 @@ function cOutTarget(g,k){
  if(id==null||!Number.isInteger(base)||base<1||base>4)return null;
  return {id,base,pos:['','1B','2B','3B','C'][base],point:CPATH[base]};
 }
+/* 물리 타구 기록(pbp r[20], 46c bpLBIP)의 처리 자리(m: x 1루 쪽, y 중견수 쪽)를 화면 칸 좌표로. 기록이 없으면 null */
+function cPhSpot(x,s3){ const ph=Array.isArray(x&&x[20])?x[20]:null; if(!ph||ph.length<13)return null; const X=-ph[4],Z=ph[5]; return s3&&typeof FrontOfficeCore!=='undefined'&&FrontOfficeCore.fieldCoord?FrontOfficeCore.fieldCoord(X,Z):[50-X/1.15,89-Z/1.15]; }
+/* 물리 내야 안타(사용자 카페 11-26 '포수 앞 좌익수 땅볼 안타'): 엔진이 내야에서 잡은 야수·자리를 그대로 그린다. 예전에는 안타라서 가장 가까운 외야수가 내야까지 달려 들어왔다 */
+function cPhIfh(x,f){ const ph=Array.isArray(x&&x[20])?x[20]:null; return !!(ph&&ph[12]===1&&x[3]==='1B'&&CFP[f.fielder]&&!['LF','CF','RF'].includes(f.fielder)); }
 /* 기록된 타구·번트 정보를 2D와 3D가 함께 사용한다. 시각 효과의 난수는 경기 RNG와 분리한다. */
 function cContactPlan(g,k,b,scene3d0=false){
  const x=g.pbp[k],o=x[3],f=gamePA(x),rnd=mulberry((g.day*977+k*131+(g.home*7+g.away))|0);
@@ -285,7 +289,8 @@ function cContactPlan(g,k,b,scene3d0=false){
  else if(o==='HR'){const sp=f.spray;spot=sp?cPolar(sp.a,Math.min(104,sp.d*.92)):cPolar(-38+rnd()*76,96);arc=true;flight=1100;kind='홈런';}
  else if(['1B','2B','3B'].includes(o)){
   const bp=G.players[x[1]],inf=o==='1B'&&!f.bipType&&!f.fielder&&bp&&bp.r.spd>=64&&pcH(g,k,'if')<.25;
-  if(inf){opos=pcPick(g,k,'ip',['SS','3B','2B']);const v=CFP[opos],j=pcH(g,k,'ifj')*2-1;spot=[v[0]*.62+50*.38+j*2,v[1]*.62+89*.38];gb=true;infHit=true;kind='내야 안타';}
+  if(cPhIfh(x,f)){opos=f.fielder;spot=cPhSpot(x,scene3d0);if(CIF.includes(opos)){const s3=scene3d0,U=1.15,toM=s3?FrontOfficeCore.fieldMetres:p=>[(50-p[0])*U,(89-p[1])*U],toC=s3?FrontOfficeCore.fieldCoord:(X,Z)=>[50-X/U,89-Z/U],m=toM(cFieldStart(g,b,opos,s3)),q=toM(spot),dq=Math.hypot(q[0],q[1])||1,lim=Math.hypot(m[0],m[1])+1;if(dq>lim)spot=toC(q[0]*lim/dq,q[1]*lim/dq);} /* 깊은 곳에서 잡은 내야 안타는 야수가 서 있던 깊이까지만(물러나며 잡지 않는다) */gb=f.bipType==='GB';arc=!gb&&f.bipType!=='LD';infHit=true;kind='내야 안타';}
+  else if(inf){opos=pcPick(g,k,'ip',['SS','3B','2B']);const v=CFP[opos],j=pcH(g,k,'ifj')*2-1;spot=[v[0]*.62+50*.38+j*2,v[1]*.62+89*.38];gb=true;infHit=true;kind='내야 안타';}
   else{const hs=hitShape(g,k,o);spot=cPolar(hs.th,hs.r);arc=hs.arc;gb=hs.gb;opos=['LF','CF','RF'].reduce((q,a)=>!q||cDist(CFP[a],spot)<cDist(CFP[q],spot)?a:q,null); /* 내야를 빠져나간 안타는 그 자리에 가장 가까운 외야수가 잡는다(사용자 11-19). 기록의 타구 방향이 내야수 쪽(2루수 쪽 땅볼 안타)이어도 2루수가 외야까지 쫓아가지 않는다 */kind=o==='1B'?'안타':o==='2B'?'2루타':'3루타';}flight=o==='3B'?900:o==='2B'?800:650;
  }
  else if(['OUT','DP'].includes(o)){
@@ -296,7 +301,9 @@ function cContactPlan(g,k,b,scene3d0=false){
      물러나며 잡는 공은 높이 뜬 내야 뜬공뿐이다. 예전에는 기본 자리 주변 칸 좌표로 잡아 3D에서 2루수·유격수 뒤 15m 외야 잔디가 되었다 */
   const r1=rnd(),r2=rnd();if(CIF.includes(opos)){const s3=scene3d0,U=1.15,toM=s3?FrontOfficeCore.fieldMetres:p=>[(50-p[0])*U,(89-p[1])*U],toC=s3?FrontOfficeCore.fieldCoord:(X,Z)=>[50-X/U,89-Z/U],m=toM(cFieldStart(g,b,opos,s3)),d=Math.hypot(m[0],m[1])||1,ux=m[0]/d,uz=m[1]/d,side=r1*2-1,
     lat=side*(gb?(opos==='P'?2.4:4.2):arc?4.2:2.3),fwd=gb?(opos==='P'?r2*2:.3+r2*3.2):arc?(1-r2*2)*4.2:(r2-.5)*.8; /* fwd: 홈 쪽으로 나오는 거리(m), 뜬공만 음수(뒤로) */
-   spot=toC(m[0]-uz*lat-ux*fwd,m[1]+ux*lat-uz*fwd);}
+   spot=toC(m[0]-uz*lat-ux*fwd,m[1]+ux*lat-uz*fwd);
+   if(gb&&!errPos&&o==='OUT'){const q=cPhSpot(x,s3),qm=q&&toM(q);if(qm&&Math.hypot(qm[0],qm[1])<d-3)spot=q;} /* 느린 땅볼에 달려 나와 잡은 공(11-26): 엔진이 잡은 자리 */}
+  else if(opos==='C'&&gb){const q=cPhSpot(x,scene3d0);spot=q&&q[1]<=89?q:[50+(r1-.5)*4,89-1.5-r2*4];} /* 포수 앞 땅볼(11-26): 홈 앞에서 잡는다(예전에는 포수 자리 둘레, 홈 뒤) */
   else spot=f.spray&&['LF','CF','RF'].includes(opos)?cPolar(f.spray.a,Math.min(90,f.spray.d*.9)):[v[0]+r1*6-3,v[1]+r2*5-2.5]; /* 외야 뜬공 아웃도 엔진 타구 좌표로(사용자 11-23) */
   kind=f.error?'실책':f.fc?'야수선택 · 포스아웃':o==='DP'?'병살타':f.sf?'희생플라이':typ==='LD'?'직선타 아웃':arc?'뜬공 아웃':f.bipType?'땅볼 아웃':'아웃';
  }

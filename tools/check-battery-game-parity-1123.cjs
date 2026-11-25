@@ -2,7 +2,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const root=path.resolve(__dirname,'..'),source=fs.readFileSync(path.join(root,'dist/engine.js'),'utf8'),before=fs.readFileSync(process.env.COACH_BASE_ENGINE,'utf8');
 /* Active battery parity freezes intentionally changed non-battery coach effects.
    Current-engine future/vacancy comparisons below retain every new specialty. */
-const acorn=require('acorn'),freeze=new Set(['coachBoost','coachCondMult']);
+const acorn=require('acorn'),freeze=new Set(['coachBoost','coachCondMult','bpResolveBall','bpReach','bpCatchP','bpChase']); /* 11-26 dribbler physics (intended, not battery): the base lacks it */
 const controls=acorn.parse(before,{ecmaVersion:'latest'}).body.filter(n=>n.type==='FunctionDeclaration'&&freeze.has(n.id.name)).map(n=>before.slice(n.start,n.end)).join('\n')+String.raw`
 /* 11-25: the coachDefenseV/coachBuntAdj and CAL.phys=0 freezes were for a base engine without those intended changes (11-23 coach specialties, #444 physics). The PR base (main) now contains them, so freezing them on the new engine alone made main differ from itself; removed. Add new freezes here only for intended changes the base lacks. */
 `;
