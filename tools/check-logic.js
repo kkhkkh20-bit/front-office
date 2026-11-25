@@ -11578,10 +11578,10 @@ T('[구단주 11-24 체격] 얼굴: 마른 선수와 무거운 선수는 그림 
   ok(bodyFat(fat)>=0&&bodyFat(fat)<=1,'얼굴 값 범위'); ok(typeof bodyW==='undefined','사진 얼굴 폭은 바꾸지 않는다(구단주 11-24)');
   const k0=faceKey(fat); const r0=fat.r.pow, s0=fat.r.spd; fat.r.pow=20; fat.r.spd=80; const k1=faceKey(fat); fat.r.pow=r0; fat.r.spd=s0; ok(k0!==k1&&k0.includes(':b'),'체격이 바뀌어도 얼굴 캐시 열쇠가 같음');
   ok(bodyFat({persona:'mgr',pid:1})==null,'인물 얼굴에 선수 체격 적용'); });
-T('[피드백 11-24 AI 육성] 다른 구단도 해외 연수·교육리그를 우리와 같은 참가비·정원·자격으로 채운다(돈이 넉넉하면 정원 가까이·일본 교육리그). 추가 배정과 그 결과는 본게임 난수를 쓰지 않는다 [AI 동등]',()=>{ fresh(); G.day=dnum(G.year,10,11); G.ovsHold=null; const ai=G.teams.filter(t=>t.id!==G.user&&planOf(t)!=='tight');
+T('[피드백 11-24 AI 육성] 다른 구단도 해외 연수·교육리그를 우리와 같은 참가비·정원·자격으로 채운다(돈이 넉넉하면 정원 가까이·일본 교육리그). 추가 배정과 그 결과는 본게임 난수를 쓰지 않는다 [AI 동등]',()=>{ fresh(); G.day=fallApplicationDates(G.year).close; /* old->new (merge 11-25 with #421): fall entries are taken only while registration is open, like our club; plan on the last registration day (10/10) instead of the 10/11 opening */ G.ovsHold=null; const ai=G.teams.filter(t=>t.id!==G.user&&planOf(t)!=='tight');
   for(const t of G.teams)if(t.id!==G.user)t.cash=6000; const c0={}; for(const t of G.teams)c0[t.id]=t.cash; const out=ovsAiPlan(); let sent=0, jp=0;
   for(const t of G.teams){ if(t.id===G.user)continue; const seen=new Set(); let fee=out.fall[t.id]?FALL[out.fall[t.id]].c:0;
-    for(const k of OVSK){ const L=out[k][t.id]||[]; if(!L.length)continue; ok(L.length<=ovsLim(OVS[k],t.id),'정원 초과 '+tshort(t.id)+' '+k+' '+L.length); fee+=OVS[k].c*L.length+OVS[k].fix;
+    for(const k of OVSK){ const L=out[k][t.id]||[]; if(!L.length)continue; ok(L.length<=ovsLim(OVS[k],t.id),'정원 초과 '+tshort(t.id)+' '+k+' '+L.length); fee+=OVS[k].c*L.length+(G.ovsOwe&&G.ovsOwe[k+':'+t.id]?0:OVS[k].fix); /* old->new (merge 11-25 with #421): registrations made through aiDevEnroll owe the escort fee on the departure day (G.ovsOwe), like our club */
       for(const id of L){ const p=G.players[id]; ok(p&&p.team===t.id&&ovsElig(p,k)&&!seen.has(id),'자격 없는 선수·중복 배정 '+tshort(t.id)+' '+k+' '+id); seen.add(id); } }
     ok(Math.abs(c0[t.id]-t.cash-fee)<.01,'참가비가 우리 구단 값과 다름 '+tshort(t.id)+' 낸 돈 '+(c0[t.id]-t.cash)+' / 같은 값 '+fee);
     if(ai.includes(t)){ sent+=seen.size; if(out.fall[t.id]==='jp')jp++; } }
