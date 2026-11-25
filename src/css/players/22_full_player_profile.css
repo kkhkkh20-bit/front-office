@@ -21,6 +21,7 @@ body .sheet.psh.pf-screen{width:calc(100vw / var(--z,1));max-width:none}
 .pf-fm-face{position:relative;background:linear-gradient(160deg,var(--pt,var(--team-dk)),#0d1217 85%);display:grid;place-items:center;padding:14px 10px 8px}
 .pf-fm-face>.av{width:120px;height:120px;border:0;background:none}
 .pf-fm-no{position:absolute;left:10px;top:10px;font:700 26px/1 var(--f-num);color:#fff;text-shadow:0 2px 6px #000}
+.pf-fm-pref{position:absolute;left:8px;top:48px;z-index:1;padding:1px 6px;border-radius:4px;background:rgba(5,8,12,.62);color:#fff;font-size:var(--ui-caption,11px);line-height:1.4;white-space:nowrap}
 .pf-fm-team{position:absolute;right:10px;top:10px}
 .pf-fm-name{display:grid;gap:2px;padding:0 12px;text-align:center}.pf-fm-name b{font-size:16px}.pf-fm-name span{font-size:12px;color:var(--muted)}
 .pf-fm-name .pf-body{display:block} /* height·weight on its own line under position·age·hands (owner 11-24) */

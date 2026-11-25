@@ -42,7 +42,7 @@ test('7일이 지나면 사라지고, 올린 사람이 먼저 지울 수 있다'
 test('크기·형식·같은 출처를 확인한다',async()=>{
  const {handle,MAX_BYTES}=await W; const clock={now:1e12}; const env={SAVE_KV:fakeKV(clock)};
  const big=save(); const huge='N4IgbgpgTiBcAs'+'A'.repeat(MAX_BYTES-12);
- const r1=await handle(req('POST','/api/transfer',huge),env,clock.now); assert.equal(r1.status,413); assert.match((await r1.json()).message,/8MB/);
+ const r1=await handle(req('POST','/api/transfer',huge),env,clock.now); assert.equal(r1.status,413); assert.match((await r1.json()).message,/24MB/); /* 8MB -> 24MB (cafe 11-25) */
  const r1b=await handle(req('POST','/api/transfer','x',{'Content-Length':String(MAX_BYTES+1)}),env,clock.now); assert.equal(r1b.status,413,'Content-Length만 보고도 거절');
  for(const bad of ['','hello world',LZ.compressToBase64(JSON.stringify({not:'a save',x:'y'.repeat(200)})),big.slice(0,-1),'<html>'+big])
   assert.equal((await handle(req('POST','/api/transfer',bad),env,clock.now)).status,400,'저장 형식 아님: '+bad.slice(0,20));
