@@ -1,0 +1,268 @@
+{
+  "coordinateSize": 256,
+  "reference": "existing photographed home caps",
+  "clubs": {
+    "seoul_comets": {
+      "rgb": [
+        105,
+        33,
+        48
+      ],
+      "stockCap": "#A50034",
+      "samplePixels": 54223,
+      "source": "assets/v18/production200/sheets/A/256/seoul_comets.webp",
+      "photoCells": 25,
+      "region": [
+        80,
+        18,
+        96,
+        39
+      ],
+      "excludeLogoX": [
+        112,
+        145
+      ],
+      "sourceSHA256": "d2c0689d577994ebca4872e9782782e3e669734c065b576af6a590d11fb37138"
+    },
+    "seoul_hounds": {
+      "rgb": [
+        38,
+        36,
+        54
+      ],
+      "stockCap": "#131230",
+      "samplePixels": 52078,
+      "source": "assets/v18/production200/sheets/A/256/seoul_hounds.webp",
+      "photoCells": 25,
+      "region": [
+        80,
+        18,
+        96,
+        39
+      ],
+      "excludeLogoX": [
+        112,
+        145
+      ],
+      "sourceSHA256": "495b93ee151d280711e3c002404d44e295fa8e19c68bd0148ab097b9147e5a39"
+    },
+    "incheon_seagulls": {
+      "rgb": [
+        150,
+        21,
+        35
+      ],
+      "stockCap": "#CE0E2D",
+      "samplePixels": 53946,
+      "source": "assets/v18/production200/sheets/A/256/incheon_seagulls.webp",
+      "photoCells": 25,
+      "region": [
+        80,
+        18,
+        96,
+        39
+      ],
+      "excludeLogoX": [
+        112,
+        145
+      ],
+      "sourceSHA256": "5ad031198e6bdbd283dea588a77f78c215a8949aa93f0d6a9d86ade4bf38c807"
+    },
+    "suwon_sparks": {
+      "rgb": [
+        40,
+        38,
+        40
+      ],
+      "stockCap": "#141414",
+      "samplePixels": 54033,
+      "source": "assets/v18/production200/sheets/A/256/suwon_sparks.webp",
+      "photoCells": 25,
+      "region": [
+        80,
+        18,
+        96,
+        39
+      ],
+      "excludeLogoX": [
+        112,
+        145
+      ],
+      "sourceSHA256": "63fc9e842a5e85f987f03bf942ed5606b152b64506090d7bb132d6f6d5ef48f9"
+    },
+    "goyang_storm": {
+      "rgb": [
+        86,
+        21,
+        31
+      ],
+      "stockCap": "#570514",
+      "samplePixels": 36676,
+      "source": "assets/v18/production200/sheets/A/256/goyang_storm.webp",
+      "photoCells": 25,
+      "region": [
+        80,
+        18,
+        96,
+        39
+      ],
+      "excludeLogoX": [
+        112,
+        145
+      ],
+      "sourceSHA256": "834d24a9da68f9bed259b51b061906b084812606990dd547e975714bdacb1da7"
+    },
+    "daejeon_redfox": {
+      "rgb": [
+        220,
+        97,
+        41
+      ],
+      "stockCap": "#F37321",
+      "samplePixels": 46767,
+      "source": "assets/v18/production200/sheets/A/256/daejeon_redfox.webp",
+      "photoCells": 25,
+      "region": [
+        80,
+        18,
+        96,
+        39
+      ],
+      "excludeLogoX": [
+        112,
+        145
+      ],
+      "sourceSHA256": "8e369be5ae83947b905061275437f2c7fc3e0306cd133fc12bf5361122a2c13a"
+    },
+    "gwangju_blazes": {
+      "rgb": [
+        182,
+        12,
+        40
+      ],
+      "stockCap": "#EA0029",
+      "samplePixels": 53250,
+      "source": "assets/v18/production200/sheets/A/256/gwangju_blazes.webp",
+      "photoCells": 25,
+      "region": [
+        80,
+        18,
+        96,
+        39
+      ],
+      "excludeLogoX": [
+        112,
+        145
+      ],
+      "sourceSHA256": "523e99309a47b9afdd92ec2dc6afe22c5426b37170225a244a0ab05dc49e781e"
+    },
+    "daegu_thunders": {
+      "rgb": [
+        12,
+        63,
+        137
+      ],
+      "stockCap": "#074CA1",
+      "samplePixels": 44225,
+      "source": "assets/v18/production200/sheets/A/256/daegu_thunders.webp",
+      "photoCells": 25,
+      "region": [
+        80,
+        18,
+        96,
+        39
+      ],
+      "excludeLogoX": [
+        112,
+        145
+      ],
+      "sourceSHA256": "3fc89fb2d8e84405ebdf22e58981ae5fa8d2c9330a5dd7e91b7dcd8c9beae48c"
+    },
+    "busan_waves": {
+      "rgb": [
+        37,
+        42,
+        61
+      ],
+      "stockCap": "#041E42",
+      "samplePixels": 41716,
+      "source": "assets/v18/production200/sheets/A/256/busan_waves.webp",
+      "photoCells": 25,
+      "region": [
+        80,
+        18,
+        96,
+        39
+      ],
+      "excludeLogoX": [
+        112,
+        145
+      ],
+      "sourceSHA256": "a22ee8a7397565481db39f77776ee13ce6527a6ed5386c8fc0606694886a3c93"
+    },
+    "changwon_anchors": {
+      "rgb": [
+        31,
+        56,
+        96
+      ],
+      "stockCap": "#1D467B",
+      "samplePixels": 54191,
+      "source": "assets/v18/production200/sheets/A/256/changwon_anchors.webp",
+      "photoCells": 25,
+      "region": [
+        80,
+        18,
+        96,
+        39
+      ],
+      "excludeLogoX": [
+        112,
+        145
+      ],
+      "sourceSHA256": "5bbe6789d9e5cddbc65595f8eb63248e0b5f62461679c09201acf24a935e951b"
+    },
+    "expansion_a": {
+      "rgb": [
+        21,
+        57,
+        48
+      ],
+      "samplePixels": 53945,
+      "source": "assets/v23b/expansion_kits/sheets/v18A/256/expansion_a.webp",
+      "photoCells": 25,
+      "region": [
+        80,
+        18,
+        96,
+        39
+      ],
+      "excludeLogoX": [
+        112,
+        145
+      ],
+      "sourceSHA256": "2f7cd3c7f5ecb9aac9c646a75ffc963a0b768ee6b0c80c83c20c93554ef8b924"
+    },
+    "expansion_b": {
+      "rgb": [
+        63,
+        35,
+        85
+      ],
+      "samplePixels": 55078,
+      "source": "assets/v23b/expansion_kits/sheets/v18A/256/expansion_b.webp",
+      "photoCells": 25,
+      "region": [
+        80,
+        18,
+        96,
+        39
+      ],
+      "excludeLogoX": [
+        112,
+        145
+      ],
+      "sourceSHA256": "842e8eef80b8095689b06cda479b33079d8add557e8b6c1b3f3ea60dbb79c07f"
+    }
+  }
+}
