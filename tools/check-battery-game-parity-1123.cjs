@@ -4,6 +4,7 @@ const root=path.resolve(__dirname,'..'),source=fs.readFileSync(path.join(root,'d
    Current-engine future/vacancy comparisons below retain every new specialty. */
 const acorn=require('acorn'),freeze=new Set(['coachBoost','coachCondMult','bpResolveBall','bpReach','bpCatchP','bpChase']); /* 11-26 dribbler physics (intended, not battery): the base lacks it */
 const controls=acorn.parse(before,{ecmaVersion:'latest'}).body.filter(n=>n.type==='FunctionDeclaration'&&freeze.has(n.id.name)).map(n=>before.slice(n.start,n.end)).join('\n')+String.raw`
+/* 11-26: the per-game tracking side data (bx/bxL, #468 def 2nd stats) is new output the base engine lacks; it is left out of the JSON compare. Play, box and the full RNG draw list are still compared. */
 /* 11-25: the coachDefenseV/coachBuntAdj and CAL.phys=0 freezes were for a base engine without those intended changes (11-23 coach specialties, #444 physics). The PR base (main) now contains them, so freezing them on the new engine alone made main differ from itself; removed. Add new freezes here only for intended changes the base lacks. */
 `;
 const fixture=new Function(source+String.raw`
@@ -11,7 +12,7 @@ withRng(112352,()=>{DEMO.on=false;buildWorld({lite:true});claimTeam(6);hireMgr(G
 `)();
 const play=(text,tid,mode,isolate=false)=>new Function('saved','tid','mode',text+(isolate?'\n'+controls:'')+String.raw`
 G=JSON.parse(saved);worldReset();const me=G.user,op=G.teams.find(t=>t.id!==me).id,c=G.coach[tid].cc;delete c.jy;delete c.cs;delete c.sisAway;if(mode==='future'){c.jy=G.year+1;c.cs=G.year+1;}if(mode==='empty')G.coach[tid].cc=null;
-const random=FrontOfficeCore.createSeededRandom(112320),draws=[];FO_RNG=()=>{const v=random();draws.push(v);return v;};const g=simGame(G.day,me,op,false),json=JSON.stringify(g,(_,v)=>v instanceof Map?[...v]:v instanceof Set?[...v]:v);return {json,draws};
+const random=FrontOfficeCore.createSeededRandom(112320),draws=[];FO_RNG=()=>{const v=random();draws.push(v);return v;};const g=simGame(G.day,me,op,false),json=JSON.stringify(g,(k,v)=>k==='bx'||k==='bxL'?undefined:v instanceof Map?[...v]:v instanceof Set?[...v]:v);return {json,draws};
 `)(fixture,tid,mode);
 const me=JSON.parse(fixture).user,op=JSON.parse(fixture).teams.find(t=>t.id!==me).id;
 for(const tid of [me,op]){const active=play(source,tid,'active',true),legacy=play(before,tid,'active');assert.equal(active.json,legacy.json,'Battery-only controlled full-game result changed for club '+tid);assert.deepEqual(active.draws,legacy.draws,'Battery-only controlled RNG stream changed');const future=play(source,tid,'future'),empty=play(source,tid,'empty');assert.equal(future.json,empty.json,'Unjoined coach changes an actual game for club '+tid);assert.deepEqual(future.draws,empty.draws,'Unjoined coach changes actual-game RNG stream');console.log('PASS full game + complete RNG stream',JSON.stringify({tid,activeDraws:active.draws.length,emptyDraws:empty.draws.length}));}
