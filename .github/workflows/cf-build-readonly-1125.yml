@@ -1,0 +1,63 @@
+name: Cloudflare build read-only diagnosis
+on:
+  push:
+    branches: [codex/cf-build-readonly-1125]
+    paths: ['.github/workflows/cf-build-readonly-1125.yml']
+permissions:
+  contents: read
+jobs:
+  read-build-logs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Read existing failed builds without deployment
+        env:
+          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          python - <<'PY'
+          import os,json,re,urllib.request,urllib.error,urllib.parse
+          token=os.environ.get("CF_API_TOKEN","")
+          account=os.environ.get("CF_ACCOUNT_ID","")
+          if not token or not account:
+              print(json.dumps({"configured":False,"reason":"existing deployment credentials unavailable"}))
+              raise SystemExit(1)
+          def clean(s):
+              s=str(s).replace(token,"[REDACTED]").replace(account,"[ACCOUNT]")
+              s=re.sub(r"\x1b\[[0-9;]*m","",s)
+              s=re.sub(r"(?i)(authorization|bearer|password|secret|api[_ -]?key|api[_ -]?token)\s*[:=]\s*\S+",r"\1 [REDACTED]",s)
+              s=re.sub(r"(?i)(https?://[^?\s]+)\?[^\s]+",r"\1?[REDACTED]",s)
+              s=re.sub(r"[A-Za-z0-9_+/=-]{45,}","[LONG_VALUE]",s)
+              return s[:600]
+          builds=[("photo-pr","d6595383-93c2-4d3b-81ea-c265a7f70335"),("current-main","9d755422-5d99-479a-bd29-721148b62469"),("previous-main-success","b851be5a-44ce-4ad9-ba92-a9e834f7ab11")]
+          for label,bid in builds:
+              rows=[];cursor=None;visited=set()
+              for page in range(8):
+                  url=f"https://api.cloudflare.com/client/v4/accounts/{account}/builds/builds/{bid}/logs"
+                  if cursor:url+="?"+urllib.parse.urlencode({"cursor":cursor})
+                  req=urllib.request.Request(url,headers={"Authorization":"Bearer "+token,"Accept":"application/json"},method="GET")
+                  try:
+                      with urllib.request.urlopen(req,timeout=30) as r:
+                          data=json.load(r);status=r.status
+                  except urllib.error.HTTPError as e:
+                      try:data=json.load(e)
+                      except Exception:data={}
+                      print(json.dumps({"build":label,"id":bid,"http":e.code,"errors":[{"code":x.get("code"),"message":clean(x.get("message",""))} for x in data.get("errors",[])]}))
+                      break
+                  except Exception as e:
+                      print(json.dumps({"build":label,"request_error":clean(e)}));break
+                  if not data.get("success",True):
+                      print(json.dumps({"build":label,"http":status,"errors":[{"code":x.get("code"),"message":clean(x.get("message",""))} for x in data.get("errors",[])]}));break
+                  result=data.get("result",data)
+                  for row in result.get("lines",[]):
+                      rows.append(" ".join(str(x) for x in row if isinstance(x,str)) if isinstance(row,list) else str(row))
+                  nxt=result.get("cursor")
+                  if not result.get("truncated") or not nxt or nxt in visited:break
+                  visited.add(nxt);cursor=nxt
+              pattern=re.compile(r"error|fail|quota|limit|credit|minute|permission|denied|unauthoriz|exceed|invalid|cancel|terminat|command|token|bill|payment",re.I)
+              selected=set()
+              for i,row in enumerate(rows):
+                  if pattern.search(row):selected.update(range(max(0,i-1),min(len(rows),i+3)))
+              indices=sorted(selected)[-22:] if selected else list(range(max(0,len(rows)-12),len(rows)))
+              print(json.dumps({"build":label,"id":bid,"log_lines":len(rows),"excerpts":[clean(rows[i]) for i in indices]},ensure_ascii=False))
+          PY
