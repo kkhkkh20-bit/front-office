@@ -3,6 +3,7 @@ const owner=fs.readFileSync(path.join(root,'src/ui/career/29_owner_media.js'),'u
 const dev=fs.readFileSync(path.join(root,'src/ui/staff/69_dev_plan.js'),'utf8'),posUI=dev.slice(dev.indexOf('function posCard('),dev.indexOf('/* 한 번 누르면 끝나는 메일 버튼'));
 try{new Function('assert','force','rngCalls',build({root,write:false}).engine+String.raw`
 const UI={},esc=x=>String(x),csec=(t,x)=>t+x,pcard=(p,o)=>p.name+Object.values(o).join(' '),rosterFoot=()=>'',avImg=()=>'',hideOvr=()=>false,rchip=x=>String(x),rchipG=x=>String(x);
+/* 11-26 (#467): milView now shows 현재/잠재력 columns via the roster UI helpers (58_pot_tier.js, not in this slice); stub them like pcard */const abilCell=(p,rp)=>'<span class="abil">'+(rp&&rp.ovr!=null?rp.ovr:'')+'</span>',potChip=()=>'<span class="ptier"></span>';
 `+milUI+posUI+String.raw`
 DEMO.on=false;newGame(6);fdStart();fdAdvance(false);let n=0;while(G.fd&&!G.fd.done&&n++<500)fdAdvance(true);hireMgr(G.mmarket[0].id,3);const base=JSON.stringify(G);let count=0;
 const test=(name,run)=>{force(null);G=JSON.parse(base);worldReset();G.day=KD(6,1);try{run();count++;console.log('PASS '+name);}finally{force(null);}};
