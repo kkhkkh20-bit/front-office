@@ -825,3 +825,4 @@ button.ne-fn:hover{border-color:var(--acc,#6aa8ff)}.ne-fn.ret{opacity:.45;text-d
 .wl-bar{display:block;height:6px;border-radius:3px;background:var(--line,#2a333e);overflow:hidden}.wl-bar b{display:block;height:100%;width:0;background:var(--acc,#4a7dff);transition:width .3s}
 .tmk-wait .tp-sum{margin:0}
 .fdpk-dr1{flex-basis:100%}.fdpk-now .fdpk-dr1 em{font-weight:400;color:var(--muted)}
+/* 3군(잔류군) 태그 11-25 */ .pill.sq3{color:#c9b4f0;background:#8a6bd226;white-space:nowrap} .pill.sq3.rehab{color:#f0b48a;background:#d2876b26} .sq3-why{overflow-wrap:anywhere} .sq3-cov{white-space:normal}

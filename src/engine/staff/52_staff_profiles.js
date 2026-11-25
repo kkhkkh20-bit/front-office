@@ -57,6 +57,9 @@ function coachToolV(p,k){
   else if(k==='spd'){first=v('rc','spd')*.8+v('r1','spd')*.2;farm=v('fr','spd')*.6+v('fd','spd')*.2+v('fm','spd')*.1+v('fh','spd')*.1;}
   else if(k==='vit'||k==='sta'){first=v('cn','sta')*.75+v('hc','sta')*.25;farm=v('fn','sta')*.7+v('fm','sta')*.2+v('fh','sta')*.1;}
   else{first=v('bc',k)*.8+v('ab',k)*.2;farm=v('fb',k)*.7+v('rb',k)*.15+v('fm',k)*.05+v('fh',k)*.1;}
+  { /* 11-25 3군·육성 (03c_third_squad): the 잔류군 coach of the field leads (rs pitching, rb batting, rd fielding); 체력·주루 stay with the 2군 coaches. 0 share without that coach */
+    const tool=['LF','CF','RF'].includes(p.pos)?'ofd':'ifd', role=p.isP?(k==='sta'?null:'rs'):k==='def'?'rd':['spd','vit','sta'].includes(k)?null:'rb', f3=role?sq3DevShare(p,role):0;
+    if(f3>0){ const f3v=role==='rs'?v('rs',k)*.7+v('fp',k)*.1+v('fm',k)*.1+v('fh',k)*.1:role==='rd'?(p.pos==='C'?v('fc','cat')*.5+v('rd','def')*.3+v('fm','def')*.1+v('fh','def')*.1:v('rd',tool)*.6+v('fd',tool)*.2+v('fm','def')*.1+v('fh','def')*.1):v('rb',k)*.7+v('fb',k)*.1+v('fm',k)*.1+v('fh',k)*.1; farm=farm*(1-f3)+f3v*f3; } }
   return clamp(first*share+farm*(1-share),25,90);
 }
 /* 세부 능력은 실제 근무 중인 담당자만 반영한다. 미합류·연수 중은 빈자리45. */

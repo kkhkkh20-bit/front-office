@@ -54,6 +54,10 @@ function fieldSVG(tid,interactive,inline){
   </svg>`;
 }
 /* 선수단 하위 탭(사용자 11-17: 엔트리 관리가 너무 아래). PC는 위 두 번째 줄(fm-sub)에 걸고, 수·버튼·야수/투수는 본문 첫 줄 하나로 */
+/* 3군(잔류군) 태그(03c_third_squad sq3Tag): 1군 밖에서 2군 출전이 거의 없는 선수(육성)와 장기 부상 선수(재활). long: 선수 창에서 이유까지 */
+function sq3Pill(p,long){ let t=null; try{ t=sq3Tag(p); }catch(e){} if(!t)return ''; const C=coachesOf(p.team), who=t.k==='rehab'?'재활군 코치':p.isP?'잔류군 투수코치':'잔류군 타격·수비코치', has=t.k==='rehab'?coachActiveNow(C.rh):coachActiveNow(C[p.isP?'rs':'rb']);
+  const tip=`3군(잔류군) · ${SQ3_TAG[t.k]}: ${t.why}. ${has?who+'가 맡습니다':t.k==='rehab'?'재활군 코치가 없어 1군·2군 컨디셔닝코치가 회복을 돕습니다':'잔류군 코치가 없어 2군 코치진이 그대로 맡습니다'}.`;
+  return `<span class="pill sq3 ${t.k}" title="${esc(tip)}">3군·${SQ3_TAG[t.k]}</span>${long?`<span class="small muted sq3-why"> ${esc(t.why)} · ${has?who+' 담당':'2군 코치진 담당'}</span>`:''}`; }
 function rosterTabs(){ const tid=UI.rosterTeam??G.user; const own=tid===G.user;
   /* 포지션별 리그 전력 진단은 전력 구성 아래에서 독립 탭으로 분리한다. */
   { UI.it=UI.it||{}; if(own&&UI.rlayout==='entry'){ UI.it.roster='ent'; UI.rlayout='table'; } const r=UI.it.roster; if(r==='bat'||r==='pit'){ UI.seg=r; UI.it.roster='list'; } else if(r==='field'||r==='glance'||r==='fut'){ UI.it.roster='depth'; } else if(r==='st'||r==='sal'){ UI.it.roster='list'; UI.rlayout=r==='st'?'growth':'table'; if(r==='sal'){ const k=UI.seg==='pit'?'pit':'bat'; UI.rview={...(UI.rview||{}),[k]:'pay'}; UI.rcols={...rcolLoad(),[k]:RVIEW.pay[1][k].slice()}; } } else if(r==='cmp')UI.it.roster='list'; }
@@ -205,7 +209,7 @@ function rosterTable(groups,pit,tail,context){
   const al=k=>RT_LEFT.has(k)?'rta-l':'rta-c', th=(k,l)=>`<th data-a="${pub?'publicRosterSort':'rsort'}" data-v="${k}" class="sortable ${al(k)} rtc-${k}${sk&&sk.k===k?' on':''}">${l}${sk&&sk.k===k?(sk.dir<0?' ▼':' ▲'):''}</th>`;
   const head=`<tr>${th('name','선수')}${keys.map(k=>['ct','org'].includes(k)?`<th class="${al(k)} rtc-${k}">${lab(k)}</th>`:th(k,lab(k))).join('')}</tr>`;
   const row=(p,pos,grp)=>{ const rp=scoutReport(p); const m=p.mor??60; const h=rline(p,season); const fut=h&&h.lvl==='퓨처스'; const mine=p.team===G.user;
-    const tags=[p.injOut>0||p.susp>G.day?`<span class="pill bad">${outTxt(p)}</span>`:'',p.foreign?'<span class="pill">외국인</span>':'',isRookie(p)?'<span class="pill acc">신인</span>':'',...lifeTags(p).map(x=>`<span class="pill ${x.c}" title="${esc(x.d)}">${x.l}</span>`)].join('');
+    const tags=[p.injOut>0||p.susp>G.day?`<span class="pill bad">${outTxt(p)}</span>`:'',p.foreign?'<span class="pill">외국인</span>':'',isRookie(p)?'<span class="pill acc">신인</span>':'',pub?'':sq3Pill(p),...lifeTags(p).map(x=>`<span class="pill ${x.c}" title="${esc(x.d)}">${x.l}</span>`)].join('');
     const td=k=>td0(k).replace(/^<td(?: class="([^"]*)")?/,(m,c)=>`<td class="${al(k)} rtc-${k}${c?' '+c:''}"`);
     const td0=k=>{ switch(k){ case 'cur':return `<td class="abtd">${pub?rchipG(rp.cur,rp.exact):abilCell(p,rp,!keys.includes('cond'))}</td>`; /* 1년 전 대비 증감(카페 11-18) */ case 'sal':return `<td class="num">${money(p.sal)}${!pub&&extSoon(p)?`<button class="tc-i rt-ext" data-a="extOpen" data-v="${p.id}" title="비FA 다년계약(연장 협상) 열기">연장</button>`:''}</td>`; /* 카페 11-25: 계약 마지막 해 선수는 명단 연봉 칸에서 바로 연장 협상(canExtend와 같은 조건, 휴대폰은 연봉 칸이 첫 쪽) */
       case 'pos':return `<td class="rtpos">${grp?`<span class="muted">${grp}</span> `:''}${pos||posLabel(p)}${!p.isP&&subsOf(p).length?` <i class="f">${subsOf(p).map(k=>POSS[k]).join('·')}</i>`:''}</td>`; case 'age':return `<td>${p.age}</td>`; case 'fut':return `<td>${potChip(rp,p)}</td>`;

@@ -10,10 +10,12 @@
       "src/engine/league/02_records.js",
       "src/engine/players/03_depth.js",
       "src/engine/players/03b_def_sub.js",
+      "src/engine/players/03c_third_squad.js",
       "src/engine/players/04_growth.js",
       "src/engine/players/04b_birth.js",
       "src/engine/league/05_calendar.js",
       "src/engine/matches/06_game.js",
+      "src/engine/matches/06m_mgr_mode.js",
       "src/engine/matches/07_pitch_records.js",
       "src/engine/matches/08_atmosphere.js",
       "src/engine/matches/09_broadcast_context.js",
@@ -196,7 +198,8 @@
       "src/engine/cup/01_cup.js",
       "src/engine/uladder/01_uladder.js",
       "src/engine/uladder/02_uladder_series.js",
-      "src/engine/uladder/03_uladder_auto.js"
+      "src/engine/uladder/03_uladder_auto.js",
+      "src/engine/uladder/04_uladder_mgr.js"
     ],
     "ui": [
       "src/ui/runtime/00_core.js",
@@ -379,6 +382,7 @@
       "src/ui/uladder/04_uladder_series_ui.js",
       "src/ui/uladder/05_uladder_auto.js",
       "src/ui/uladder/06_uladder_top_decks.js",
+      "src/ui/uladder/07_uladder_mgr.js",
       "src/ui/runtime/99_boot.js"
     ],
     "styles": [
@@ -450,6 +454,7 @@
       "src/css/uladder/04_uladder_series.css",
       "src/css/uladder/05_uladder_auto.css",
       "src/css/uladder/06_uladder_top_decks.css",
+      "src/css/uladder/07_uladder_mgr.css",
       "src/css/components/76_compact_controls.css"
     ],
     "graphics": [

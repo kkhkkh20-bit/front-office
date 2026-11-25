@@ -38,3 +38,22 @@ function bodyFitAm(e,rS,tot){ if(e.P||!rS||rS.spd==null||!bodyOn())return; e.wt=
   for(let i=0;i<3;i++){ const d=o0-amOvr(false,r); for(const k in r)r[k]=clamp(r[k]+d,2,80); }
   const sp=specRoll(e.id,e.pos); if(sp){ specTilt(r,sp,e.id); e.spec=sp; for(let i=0;i<5;i++){ const d=o0-amOvr(false,r); for(const k in r)if(!SPEC_LOCK[sp].includes(k))r[k]=clamp(r[k]+d*1.25,2,80); } } /* born-fast / glove-first amateurs (specialists) */
   for(const k in r)e.r[k]=Math.round((r[k]-tot*(sp&&k===SPEC_KEY[sp]?.3:1))*10)/10; e.bz=1; } /* the specialist tool is mostly there already at entry (born fast / natural glove), it grows little */
+/* Cafe 11-25 (뚜땅: few fast domestic runners in drafts). Amateur cohorts made while the world was built (and in saves from before 11-24) never got the
+   specialist roll, so the first three draft classes of a new game had no born-fast or glove-first players. Each Jan 1 (amYearStart, after the winter growth)
+   those entries get the same hashed roll as new entries, on their graduation-year tools (current + planned growth), overall kept. RNG-free, flagged (spl) so it
+   runs once per entry; gated by bodyOn, so the new world and its first preseason stay as on main. */
+function amSpecLate(){ if(!bodyOn())return 0; const U=amPipe(); let n=0; for(const e of Object.values(U.L)){ if(e.P||e.bz||e.spl||!e.r||e.r.spd==null)continue; e.spl=1;
+    const sp=specRoll(e.id,e.pos); if(!sp)continue; const rem=(e.gp||[]).reduce((a,x)=>a+(x||0),0), r={}; for(const k in e.r)r[k]=e.r[k]+rem; const o0=amOvr(false,r); specTilt(r,sp,e.id);
+    for(let i=0;i<5;i++){ const d=o0-amOvr(false,r); for(const k in r)if(!SPEC_LOCK[sp].includes(k))r[k]=clamp(r[k]+d*1.25,2,80); }
+    const cut=k=>r[k]-rem*(k===SPEC_KEY[sp]?.3:1); if(Math.abs(amOvr(false,r)-o0)>1||Object.keys(r).some(k=>cut(k)<2))continue; /* too raw to carry an elite tool with the overall kept (tools at the floor): no specialist */
+    for(const k in r)e.r[k]=Math.round(Math.min(80,cut(k))*10)/10; e.spec=sp; n++; } return n; }
+/* Cafe 11-25 (뚜땅): foreign hitters were faster than domestic ones (20-80 speed on rosters: mean 58 vs 42, a third at 70+), because every tool follows the
+   overall and import bats are better hitters. KBO imports are bought for the bat: speed is set by position, not by the overall (1B/DH/C slow, CF/2B/SS a bit
+   above average), and only a hashed few (7%, never 1B/DH/C) are real speedsters (64~76, the bat a little weaker). Others are only pulled down (a slow bat stays
+   slow); the overall is kept by moving the difference into power/contact/eye. RNG-free (hashed by id); same gate as bodyFit, so the new world and its first preseason are unchanged. */
+const F_SPD_POS={'1B':38,DH:36,C:36,LF:44,RF:44,'3B':42,CF:52,'2B':49,SS:49};
+function fSpdShape(p){ if(p.isP||!p.r||p.r.spd==null||p.foreign!=='용병'||!bodyOn())return 0; const r=p.r, o0=ovr(p), s0=r.spd;
+  const fast=!['1B','DH','C'].includes(p.pos)&&specU('fspd1125',p.id)<.07, t=fast?64+12*specU('fspd1125v',p.id):(F_SPD_POS[p.pos]??44)+5*hn('fspd1125',p.id);
+  if(!fast&&s0<=t)return 0; r.spd=fast?Math.max(s0,t):clamp(t+(s0-t)*.2,20,80);
+  for(let i=0;i<6;i++){ const d=o0-ovr(p); if(Math.abs(d)<.01)break; r.pow=clamp(r.pow+d*1.6,20,80); r.con=clamp(r.con+d,20,80); r.eye=clamp(r.eye+d*.8,20,80); }
+  roundR(p); return s0-r.spd; }
