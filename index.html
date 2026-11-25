@@ -23203,9 +23203,10 @@ function coachBoost(p){ const C=coachesOf(p.team); if(!C)return 0; const tid=p.t
   let b=z(C.hc)*.1+z(C.tc)*.05; if(p.isP)b+=(isSPr(p)?z(C.pc)*.35+z(C.ap)*.1:z(C.pc)*.23+z(C.bp)*.15+z(C.ap)*.07)+z(C.cc)*.15;else b+=z(C.bc)*.34+z(C.ab)*.11;return b; }
 /* 올해 출전 중 1군 비율(타자 타석, 투수 아웃카운트). 기록이 없으면 2군에서 보낸 것으로 본다 */
 function oneShare(p){ const y=G.year; const a=seasonTotalT(p,y,'1군',p.team), f=seasonTotalT(p,y,'퓨처스',p.team); const k=p.isP?'outs':'pa'; const x=(a&&a[k])||0, z=(f&&f[k])||0; return x+z>0?x/(x+z):0; }
+/* 11-25: rd (잔류군 수비코치) was read nowhere. Non-catcher fielders' farm defense share (.15) is now fd .1 + rd .05 (same 2:1 fd:rd ratio as coachToolV farm def). Catchers keep fc .15; pitchers unchanged. */
 function coachDevMult(p){ if(p.team==null)return 1;const C=coachesOf(p.team),tid=p.team,s=oneShare(p),v=c=>effC(c,tid,'dv');
   const v1=(p.isP?(isSPr(p)?v(C.pc)*.45+v(C.ap)*.1+v(C.bp)*.1:v(C.pc)*.3+v(C.ap)*.1+v(C.bp)*.25)+v(C.cc)*.1:v(C.bc)*.55+v(C.ab)*.2)+v(C.hc)*.25;
-  const v2=(p.isP?v(C.fp)*.5+v(C.rs)*.1:v(C.fb)*.35+v(p.pos==='C'?C.fc:C.fd)*.15+v(C.rb)*.1)+v(C.fm)*.3+v(C.fh)*.1;
+  const v2=(p.isP?v(C.fp)*.5+v(C.rs)*.1:v(C.fb)*.35+(p.pos==='C'?v(C.fc)*.15:v(C.fd)*.1+v(C.rd)*.05)+v(C.rb)*.1)+v(C.fm)*.3+v(C.fh)*.1;
   return clamp(1+((v1*s+v2*(1-s))-55)/110,.7,1.35)*axBoost(p)*(p.age<=24&&activeMentor(p.team)?1.05:1); }
 /* 계약 시작 시즌: 정규시즌이 끝난 뒤(9월 이후) 맺은 계약은 다음 시즌부터 센다. 그래서 이번 겨울 차감에서 빠진다(cs: 시작 시즌) */
 function ctStartS(){ return (dobj(G.day).m>=9&&G.cal&&G.day>G.cal.end)?G.year+1:G.year; }
@@ -55437,6 +55438,9 @@ Object.assign(A,{
    - 게임 화면에 들어왔을 때 아직 안 본 패치가 있으면 한 번 띄운다(본 기록은 이 기기의 브라우저에만 남는다).
    - 처음 화면과 게임 설정에서 언제든 다시 볼 수 있다 */
 const PATCH=[
+  {id:'2026-11-25-farm-defense-coach',d:'11월 25일',t:'잔류군 수비코치가 2군 야수 수비 성장을 돕습니다',items:[
+    '잔류군 수비코치의 육성력이 2군에서 주로 뛴 야수(포수 제외)의 성장에 반영됩니다. 2군 수비·주루코치와 함께 2군 수비 지도 몫을 나눠 맡습니다(포수는 2군 배터리코치, 투수는 그대로).',
+  ]},
   {id:'2026-11-25-player-contract-records',d:'11월 25일',t:'선수 화면에서 연봉·연장 협상을 바로, 시즌 통계는 끝까지',items:[
     '우리 선수의 연봉 옆에 \'연장 협상\' 단추가 생겼습니다. 누르면 연봉·계약 표(연봉·계약 기간·등록 연차·샐러리캡)와 비FA 다년계약 협상 칸이 함께 열립니다.',
     '선수단 > 선수 명단의 연봉 칸에서 계약 마지막 해 선수는 \'연장\'을 눌러 바로 다년계약을 제안할 수 있습니다. 열 구성 \'연봉 정리\'를 고르면 연봉과 계약이 앞에 나옵니다.',

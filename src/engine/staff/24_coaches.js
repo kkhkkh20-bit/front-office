@@ -108,9 +108,10 @@ function coachBoost(p){ const C=coachesOf(p.team); if(!C)return 0; const tid=p.t
   let b=z(C.hc)*.1+z(C.tc)*.05; if(p.isP)b+=(isSPr(p)?z(C.pc)*.35+z(C.ap)*.1:z(C.pc)*.23+z(C.bp)*.15+z(C.ap)*.07)+z(C.cc)*.15;else b+=z(C.bc)*.34+z(C.ab)*.11;return b; }
 /* 올해 출전 중 1군 비율(타자 타석, 투수 아웃카운트). 기록이 없으면 2군에서 보낸 것으로 본다 */
 function oneShare(p){ const y=G.year; const a=seasonTotalT(p,y,'1군',p.team), f=seasonTotalT(p,y,'퓨처스',p.team); const k=p.isP?'outs':'pa'; const x=(a&&a[k])||0, z=(f&&f[k])||0; return x+z>0?x/(x+z):0; }
+/* 11-25: rd (잔류군 수비코치) was read nowhere. Non-catcher fielders' farm defense share (.15) is now fd .1 + rd .05 (same 2:1 fd:rd ratio as coachToolV farm def). Catchers keep fc .15; pitchers unchanged. */
 function coachDevMult(p){ if(p.team==null)return 1;const C=coachesOf(p.team),tid=p.team,s=oneShare(p),v=c=>effC(c,tid,'dv');
   const v1=(p.isP?(isSPr(p)?v(C.pc)*.45+v(C.ap)*.1+v(C.bp)*.1:v(C.pc)*.3+v(C.ap)*.1+v(C.bp)*.25)+v(C.cc)*.1:v(C.bc)*.55+v(C.ab)*.2)+v(C.hc)*.25;
-  const v2=(p.isP?v(C.fp)*.5+v(C.rs)*.1:v(C.fb)*.35+v(p.pos==='C'?C.fc:C.fd)*.15+v(C.rb)*.1)+v(C.fm)*.3+v(C.fh)*.1;
+  const v2=(p.isP?v(C.fp)*.5+v(C.rs)*.1:v(C.fb)*.35+(p.pos==='C'?v(C.fc)*.15:v(C.fd)*.1+v(C.rd)*.05)+v(C.rb)*.1)+v(C.fm)*.3+v(C.fh)*.1;
   return clamp(1+((v1*s+v2*(1-s))-55)/110,.7,1.35)*axBoost(p)*(p.age<=24&&activeMentor(p.team)?1.05:1); }
 /* 계약 시작 시즌: 정규시즌이 끝난 뒤(9월 이후) 맺은 계약은 다음 시즌부터 센다. 그래서 이번 겨울 차감에서 빠진다(cs: 시작 시즌) */
 function ctStartS(){ return (dobj(G.day).m>=9&&G.cal&&G.day>G.cal.end)?G.year+1:G.year; }

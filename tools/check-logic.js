@@ -11752,6 +11752,19 @@ T('[카페 11-25 선수 화면] 선수 창 안의 그 선수 이름은 이름으
   const css=__src1122('src/css/players/22_full_player_profile.css'); ok(!/pf-season-table :is[(]th,td[)]:nth-child[(]n[+][0-9]+[)][{]display:none/.test(css),'시즌 통계 열을 숨김(홈런·타점·탈삼진이 안 보임)');
   ok(css.includes('#sheet .pf-season-table .tw{overflow-x:auto')&&css.includes('#sheet .pf-season-table .tw table{min-width:max-content}'),'시즌 통계 표가 옆으로 밀리지 않음');
   const gb=__src1122('src/ui/actions/41_guard_boot.js'); ok(gb.includes("addEventListener('click',e=>{ if(!swAt)return;")&&gb.includes('e.changedTouches'),'가로로 민 뒤 클릭을 막는 처리 없음'); });
+T('[잔류군수비 11-25] 잔류군 수비코치(rd)가 2군 야수(포수 제외) 성장 배율에 반영되고 투수·포수는 그대로, 우리·AI 같은 식',()=>{ fresh(); const y=G.year, ai=G.teams.find(t=>t.id!==G.user).id;
+  const far=q=>{ q.hist=q.hist.filter(h=>h.y!==y); if(q.isP)q.hist.push({y,lvl:'퓨처스',t:q.team,g:20,gs:10,outs:240,h:60,er:25,r:28,bb:20,so:50,hr:5,w:5,l:4}); else q.hist.push({y,lvl:'퓨처스',t:q.team,pos:q.pos,g:100,pa:400,ab:350,h:90,d:15,tr:1,hr:8,bb:40,so:70,rbi:40,r:40,sb:5,cs:2,hbp:4,sf:4,e:5}); };
+  const pick=(tid,f)=>playersOf(tid).find(q=>!q.foreign&&f(q));
+  const res=tid=>{ const C=G.coach[tid]; ok(C&&C.rd&&C.fd,'준비 실패: rd/fd 코치 없음 '+tid); const F=pick(tid,q=>!q.isP&&q.pos!=='C'), K=pick(tid,q=>!q.isP&&q.pos==='C'), P=pick(tid,q=>q.isP); ok(F&&K&&P,'준비 실패: 선수'); [F,K,P].forEach(far);
+    const d0=C.rd.dv, m=[F,K,P]; C.rd.dv=30; const a=m.map(coachDevMult); C.rd.dv=88; const b=m.map(coachDevMult); C.rd.dv=d0; return {F,a,b,C}; };
+  const U=res(G.user), A=res(ai);
+  ok(U.b[0]>U.a[0]+.02,'잔류군 수비코치 30→88에도 2군 야수 배율 변화 없음: '+U.a[0].toFixed(3)+' → '+U.b[0].toFixed(3));
+  ok(Math.abs(U.b[1]-U.a[1])<1e-9,'포수가 잔류군 수비코치 영향을 받음(배터리코치 몫)'); ok(Math.abs(U.b[2]-U.a[2])<1e-9,'투수가 잔류군 수비코치 영향을 받음');
+  ok(Math.abs((A.b[0]-A.a[0])/A.a[0]-(U.b[0]-U.a[0])/U.a[0])<.03,'AI 구단 야수의 잔류군 수비코치 효과가 우리와 다름: AI '+(A.b[0]-A.a[0]).toFixed(3)+' 우리 '+(U.b[0]-U.a[0]).toFixed(3));
+  const p=U.F, C=U.C, snap=JSON.stringify(p), d0=C.rd.dv; p.age=21; p.potB=ovr(p); p.pot=p.potB+8; p.realK=1; delete p.bloomY; delete p.gcar; const sn2=JSON.stringify(p);
+  const run=v=>{ for(const k of Object.keys(p))delete p[k]; Object.assign(p,JSON.parse(sn2)); C.rd.dv=v; globalThis.__seed(91); develop(p); return [p.devLog.env,sum(Object.values(p.r))]; };
+  let lo,hi; try{ run(55); lo=run(30); hi=run(88); } finally { C.rd.dv=d0; for(const k of Object.keys(p))delete p[k]; Object.assign(p,JSON.parse(snap)); }
+  ok(hi[0]>lo[0]&&hi[1]>lo[1],'잔류군 수비코치가 2군 야수의 겨울 성장에 반영되지 않음: 환경 '+lo[0]+' / '+hi[0]+' · 능력 합 '+lo[1].toFixed(1)+' / '+hi[1].toFixed(1)); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
