@@ -42,7 +42,7 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
         check(y===0,'협상 화면의 스크롤 위치가 F1 안내에 섞임');await page.keyboard.press('Escape');check(await page.locator('#sheet .ngt.detail-page').count()===1,'F1 안내에서 협상 화면으로 복귀 실패');await page.locator('.detail-back').click();
         check(await page.locator('#sheet .pf-overview').count()===1,'협상 화면에서 선수 상세로 복귀 실패');
       }
-      await page.locator('.detail-back').click({timeout:500}).catch(()=>{});
+      await page.locator('.detail-back').click({timeout:5000}); /* Photo completion can rerender this button; let Playwright reacquire it and report actual click errors. */
       r=await page.evaluate(()=>({sheet:!!document.querySelector('#sheet .sheet'),tab:UI.tab,y:scrollY}));
       check(!r.sheet&&r.tab==='roster'&&Math.abs(r.y-returnY)<3,`${size.width}: 목록·스크롤 복귀 실패 (${r.y}/${returnY})`);
     }
