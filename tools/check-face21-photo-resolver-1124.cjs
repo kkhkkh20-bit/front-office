@@ -112,7 +112,7 @@ return (()=>{
  eq(pure('manual portrait',()=>face6Src(p)),{s:'p',t:10,c:n},'manual professional choice wins');
  // Previously foreign portraits had only {s,c}; the new cap adds current-club kit data while preserving the same identity slot.
  const foreign=Object.values(G.players).find(q=>q.foreign&&q.team!=null);G.f17=G.f17||{};G.f17[foreign.id]=FACE17.ids.findIndex(x=>x.q===(foreign.foreign==='아시아'?1:0));
- const foreignAddress=pure('foreign identity with current club cap',()=>face6Src(foreign));eq({s:foreignAddress.s,c:foreignAddress.c},{s:'f17',c:G.f17[foreign.id]},'foreign identity unchanged');eq(foreignAddress.t,FACE21.teams[String(foreign.team)],'foreign cap follows the actual current club');ok(/^photo-kit25:\d+,\d+,\d+$/.test(foreignAddress.v),'foreign photo kit version is explicit');
+ const foreignAddress=pure('foreign identity with current club cap',()=>face6Src(foreign));eq({s:foreignAddress.s,c:foreignAddress.c},{s:'f17',c:G.f17[foreign.id]},'foreign identity unchanged');eq(foreignAddress.t,FACE21.teams[String(foreign.team)],'foreign cap follows the actual current club');ok(/^photo-kit26:\d+,\d+,\d+$/.test(foreignAddress.v),'foreign photo kit version is explicit');
  G.f6off=true;eq(pure('photos disabled',()=>face6Src(p)),null,'no-photo setting unchanged');
  return {checks,year:G.year,teams:G.teams.length,user:G.user,gmLine:G.gmLine.length,rookie:ids[0],old:formerAddress,new:before,preservedAmateur:oldFam};
 })();

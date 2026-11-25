@@ -8,6 +8,10 @@
 /* 11-20 노장 비율(구단주 결정 "다시 맞춰 줘": 40세 이상 현역 3~5명·38세 이상 주전급 3~6명): 기술형 베테랑은 전성기·하락 시작을 한 해·두 해 늦추고(33·35) 기술 능력이 느는 나이를 36→38세(VET_SKILL_AGE)로.
    능력 높은 노장(34세 이상·종합 AGE_ELITE_O 이상)은 노화 하락 폭을 AGE_ELITE_F배로(엘리트 완만 하락). 모든 구단·모든 선수 같은 식, 배수만 바꿔 난수 호출 수는 그대로 */
 const VET_SKILL_AGE=38, AGE_ELITE_O=50, AGE_ELITE_F=.6;
+/* Review 11-25 (item A, measured main bd0e25a, 5 seeds x 3-5 seasons: only ~1 regular aged 38+ per season vs KBO 5-10; retirements were all weak players (ovr 33-40), the cause was skill decline).
+   Skill aging only: pure body abilities (stamina, speed, vitality: AGE_PW 1) keep the old rates and agePhys/age caps are unchanged; decline slope .4->.3 (AGE_DECL_KV), extra 37+ step .8->.4 (AGE_37_V), gentle elite decline from ovr 48 (AGE_ELITE_OV) at .4x (AGE_ELITE_FV).
+   Probe (4 start worlds, 8 winters, players 31-34 at start): ovr>=47 share at 38 15%->21%, 39 7%->14%, 40 2%->7%. All clubs and players, same RNG calls. Old values while the new-game world is built (start world unchanged). */
+const AGE_DECL_KV=.3, AGE_37_V=.4, AGE_ELITE_OV=48, AGE_ELITE_FV=.4;
 const AGE_DECL_K=.4, AGE_PHYS_K=.16, AGE_SLUMP_F=1/3, PEAK_MU=.3, POT_TIDY_PEAK=2;
 const DT={norm:{l:'정상 성장형',grow:28,peak:31,fall:33},early:{l:'조기 완성형',grow:25,peak:29,fall:31},late:{l:'대기만성형',grow:30,peak:33,fall:35},stall:{l:'정체형',grow:26,peak:30,fall:32},vet:{l:'기술형 베테랑',grow:28,peak:33,fall:35}}; /* KBO 전성기는 29세 전후부터: 모든 유형을 2년 늦췄다(사용자 11-07) */
 const PHYS={vit:.9,con:.1,pow:.5,eye:-.3,spd:.9,def:.5,stf:.6,ctl:-.2,sta:.7}; // 나이 들 때 신체 의존도(높을수록 먼저 떨어짐)
@@ -94,7 +98,7 @@ function develop(p){
      게임은 지명 때 잠재력이 결과를 거의 정해 특급의 80% 넘게 1라운드였다. 26세가 지나면 없어진다 */
   let bl=false; if(p.bloomY!=null){ if(age>26)delete p.bloomY; else if(G.year>=p.bloomY){ bl=true; p.pot=Math.min(78,Math.max(p.pot+ri(4,8),rnd(60,68))); p.realK=Math.max(p.realK??0,Math.round(rnd(.85,1)*100)/100); delete p.bloomY; p.devLog.reasons.push('bloom'); story(p,`${G.year} 늦게 터진 재능: 잠재력이 크게 올랐다`); } }
   const potEff=p.realK!=null?p.potB+Math.max(0,p.pot-p.potB)*p.realK:p.pot;
-  const gap=Math.max(0,potEff-o); let base=0;
+  const gap=Math.max(0,potEff-o); let base=0, dB=0;
   if(age<=T.grow){
     const tf=p.dt==='early'?1.25:p.dt==='late'?(T.vl&&age<=28?.35:.85):p.dt==='stall'?.35:1; const rate=clamp(tf/(T.grow-age+1.5),tf>=.85?GROW_RATE_LO:.04,GROW_RATE_HI); /* 남은 성장 연수에 맞춰 조금씩: 18세 1순위도 20대 중반에 정점(예전엔 남은 잠재력의 20~34%를 해마다 채워 20~21세에 리그 정상급이 됐다) */
     const env0=play*fac.g*yf*(club&&G.coach?coachDevMult(p):1)*(club?mpickMult(p):1)*ti, env=Math.min(Math.min(env0,GROW_ENV_CAP)*pg,GROW_ENV_CAP); p.devLog.env=+(env0*pg).toFixed(3); if(env0>GROW_ENV_CAP||env0*pg>GROW_ENV_CAP)p.devLog.reasons.push('env-cap'); base=gap*rate*(p.ovsEnv?1:WINTER_F)*rnd(.65,1.35)*(p.dt==='stall'?Math.pow(env,.3):env)+N(0,1); /* 겨울(1월 1일) 성장. 일부는 스프링·마무리캠프로 옮겼다(WINTER_F). 해외파(ovsEnv)는 우리 캠프에 가지 않으니 한 해 몫을 겨울에 다 받는다(11-17: 캠프 몫 30%를 통째로 잃어 해외 유망주·젊은 빅리거가 국내 또래보다 덜 컸다) */ /* 정체형: 환경을 아무리 갖춰 줘도 효과가 작다 */
@@ -106,7 +110,7 @@ function develop(p){
     if(p.dt==='late'&&age>=27)p.pot+=rnd(0,1.5);
     if(T.vl&&svc!=='현역'&&age>=30&&gap>=3&&R()<.22*pg){ base+=gap*rnd(.35,.7); p.boomY=G.year+1; story(p,`${G.year} ${age}세에 늦깎이로 터짐`); } /* 30대 초반에 터지는 대기만성형 */
   } else if(age<=T.peak){ base=N(PEAK_MU,1.1)+(p.dt==='late'?gap*.25*play*fac.g*pg:0); }
-  else { base=-(age-T.fall+1)*AGE_DECL_K*fac.d*(club&&G.coach?1.15-.15*coachDevMult(p):1)-.2+N(0,1.1); base=Math.max(base,age<=36?-2.4:-3.6)-(age>=37?.8:0); if(age<T.fall)base=N(-.2,1); }
+  else { const AV=ageNew(), cf=club&&G.coach?1.15-.15*coachDevMult(p):1, nz=N(0,1.1), bf=(K,st)=>Math.max(-(age-T.fall+1)*K*fac.d*cf-.2+nz,age<=36?-2.4:-3.6)-(age>=37?st:0); base=bf(AV?AGE_DECL_KV:AGE_DECL_K,AV?AGE_37_V:.8); if(AV)dB=bf(AGE_DECL_K,.8)-base; if(age<T.fall){ base=N(-.2,1); dB=0; } } /* dB: pure body abilities (AGE_PW 1) keep the old skill-decline share, so body aging is unchanged (review2 11-25) */
   if(bl)base+=gap*rnd(.25,.4)*eliteGrowF(o+gap*.4); /* 늦게 터진 재능: 그해 한꺼번에(정상급 수 억제는 같은 식) */
   /* 해마다 같은 방향으로 크지 않는다: 11%는 퇴보(슬럼프·나쁜 습관·폼 붕괴), 6%는 각성. 정체형은 퇴보가 더 잦다.
      퇴보해도 잠재력은 남아 있어서 젊으면 다음 해에 일부 되찾는다 */
@@ -120,7 +124,7 @@ function develop(p){
   const stam0=(p.isP?p.r.sta:p.r.vit)??50; initPers(p); const agK=clamp(1-(stam0-50)*.012-((p.pers.pro??10)-10)*.025,.7,1.4); /* 노화 하락 폭: 체력이 높고 프로의식이 강하면 덜 떨어진다(사용자 11-08). 부상 후유증 하락은 따로(injury) */
   const AN=ageNew(), a1=age+1, pw=k=>AGE_PW[k]??.5, am=ageMent(p), phK=clamp(1-am*AGE_MENT_PH,.6,1.4); /* 카페 11-21: 신체 노화는 멘탈(프로의식·예민도)만 본다(체력이 높다고 체력이 덜 늙지 않는다). 후속: ±25%→±40% */
   for(const k in p.r){
-    let dk=base+N(0,(k==='eye'||k==='ctl'?.6:1)), dP=0;
+    let dk=base+(pw(k)>=1?dB:0)+N(0,(k==='eye'||k==='ctl'?.6:1)), dP=0;
     if(age>=T.fall-1){ // 노화: 신체 능력이 먼저 떨어진다
       if(AN){ if(base<0)dk-=base*(AGE_MENT_F+AGE_MENT_SK*Math.max(0,am))*(1-pw(k)); } else dk-=PHYS[k]*(age-T.fall+2)*AGE_PHYS_K*fac.d; /* 카페 11-21: 기술 몫은 공통 하락을 덜 받는다 */
       if(p.dt==='vet'&&PHYS[k]<=0&&age<=VET_SKILL_AGE)dk=Math.abs(dk)*.5+rnd(.3,1.3); // 기술형: 컨택·선구안·제구는 오히려 는다
@@ -129,7 +133,7 @@ function develop(p){
     if(dk>0&&k==='sta'&&p.isP)dk*=staUseF(p); /* 체력은 길게 던져야 붙는다: 계투로만 던진 투수는 체력이 덜 큰다 */
     if(svc==='현역')dk=Math.min(dk,0); /* 현역: 야구를 하지 못해 늘지 않는다(아래에서 조금씩 떨어진다) */
     if(tc&&tc[k]&&dk>0){dk=Math.max(0,dk-tc[k]);if(!p.devLog.reasons.includes('training-opportunity'))p.devLog.reasons.push('training-opportunity');} /* 성장 기회만 줄인다. 이미 퇴보 중인 능력은 더 깎지 않는다. */
-    if(dk<0&&age>=T.fall-1&&svc!=='현역'){dk*=agK*(age>=34&&o>=AGE_ELITE_O?AGE_ELITE_F:1);if(!p.devLog.reasons.includes('aging'))p.devLog.reasons.push('aging');}
+    if(dk<0&&age>=T.fall-1&&svc!=='현역'){{ const nv=AN&&pw(k)<1; dk*=agK*(age>=34&&o>=(nv?AGE_ELITE_OV:AGE_ELITE_O)?(nv?AGE_ELITE_FV:AGE_ELITE_F):1); }if(!p.devLog.reasons.includes('aging'))p.devLog.reasons.push('aging');}
     if(AN&&svc!=='현역'){ dP=-pw(k)*agePhys(a1,am)*fac.d*phK; if(pw(k)>=1){ const cap=agePhysCap(a1), v=p.r[k]+dk+dP; if(v>cap)dP-=Math.min(AGE_CAP_STEP,(v-cap)*AGE_CAP_PULL); } if(dP<0){ dk+=dP; if(!p.devLog.reasons.includes('aging'))p.devLog.reasons.push('aging'); } } /* 카페 11-21 신체 노화·나이 천장(엘리트 완만 하락 없음) */
     if(dk<0&&(age>=T.fall-1||dP<0)&&svc!=='현역'){ const h=dk*.5; dk-=h; (p.declP=p.declP||{})[k]=(p.declP[k]||0)+h; } /* 노화 하락은 절반만 새해에, 나머지는 6월 1일에: 겨울에 영입한 베테랑이 계약 직후 한꺼번에 무너지지 않게(커뮤니티 피드백 11-08) */
     p.r[k]=clamp(p.r[k]+dk,20,80);
