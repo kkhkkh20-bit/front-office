@@ -2,9 +2,21 @@ name: 해외 리그 UI 점검
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, codex/fa-decision-system-1124, codex/ai-team-building-1124, codex/separate-spring-camps-1124, codex/counsel-morale-limit-1124, codex/foreign-market-1124]
     paths:
       - '.github/workflows/overseas-ui.yml'
+      - 'src/engine/contracts/12_foreign.js'
+      - 'src/engine/contracts/71_foreign_neg.js'
+      - 'src/engine/contracts/72_foreign_temp.js'
+      - 'src/engine/draft/10_draft.js'
+      - 'src/engine/market/35b_ovs_world.js'
+      - 'src/engine/market/35d_ovs_act.js'
+      - 'src/engine/market/35e_world_players.js'
+      - 'src/engine/market/35g_overseas_rosters.js'
+      - 'src/ui/assets/77_assets_ui.js'
+      - 'src/ui/contracts/32_transfer.js'
+      - 'src/ui/contracts/66_foreign_neg.js'
+      - 'src/ui/league/16c_ovs_act.js'
       - 'src/ui/league/16b_ovs_league.js'
       - 'src/ui/league/16e_overseas_cards.js'
       - 'src/css/league/55_overseas_cards.css'
@@ -15,6 +27,11 @@ on:
       - 'src/ui/actions/40_actions.js'
       - 'tools/check-overseas-abilities-ui.cjs'
       - 'tools/check-overseas-cards-ui.cjs'
+      - 'tools/check-foreign-market-1124-ui.cjs'
+      - 'tools/check-overseas-ecosystem-1124.cjs'
+      - 'tools/check-import-balance-1124.cjs'
+      - 'tools/check-foreign-audit-810.cjs'
+      - 'tools/check-foreign-market-baseline-1124.cjs'
       - 'tools/check-ovs-hub-1121.cjs'
       - 'src/modules.json'
       - 'tools/package.json'
@@ -46,6 +63,15 @@ jobs:
           bash build.sh
           bash build.sh --engine-out dist/engine.js
           node tools/check-static.js
+      - name: Saved careers, prices and shared contract rules
+        run: |
+          node tools/check-import-balance-1124.cjs
+          node tools/check-overseas-ecosystem-1124.cjs
+          node tools/check-foreign-audit-810.cjs
+          ONLY='외국인시장 11-24' node tools/check-logic.js
+          ONLY='외국인 보호계약 11-24' node tools/check-logic.js
+          ONLY='외국인 연령 11-24' node tools/check-logic.js
+          ONLY='외국인 보호이력 11-24' node tools/check-logic.js
       - name: Overseas ability and navigation regression
         env:
           SHOT: artifacts/overseas/abilities
@@ -58,6 +84,12 @@ jobs:
         env:
           OVS_HUB_OUT: artifacts/overseas/hub
         run: node tools/check-ovs-hub-1121.cjs
+      - name: Actual overseas roster recruitment and contract flow
+        env:
+          FOREIGN_MARKET_OUT: artifacts/overseas/recruitment
+        run: |
+          node tools/check-foreign-market-baseline-1124.cjs
+          node tools/check-foreign-market-1124-ui.cjs
       - name: Browser screenshots
         if: always()
         uses: actions/upload-artifact@v4

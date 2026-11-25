@@ -1,7 +1,7 @@
 name: 정규 1위 반응 점검
 on:
   pull_request:
-    branches: [main]
+    branches: [main, codex/fa-decision-system-1124, codex/ai-team-building-1124, codex/separate-spring-camps-1124, codex/counsel-morale-limit-1124, codex/foreign-market-1124]
     paths:
       - '.github/workflows/regular-title-reactions.yml'
       - 'src/engine/media/52_interviews.js'
