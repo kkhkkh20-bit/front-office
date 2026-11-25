@@ -164,6 +164,7 @@ step "연수·의료 에셋 실제 연결"; node tools/check-operations-art.cjs 
 step "해외 리그 허브·리그별 기록·역대 화면"; node tools/check-ovs-hub-1121.cjs || fail=1
 step "해외 선수·구단 카드·공개 정보·장식 사진 설정"; node tools/check-overseas-cards-ui.cjs || fail=1
 step "해외 리그 전체 선수단·스카우트 경계·선수 카드"; node tools/check-overseas-league-rosters-1123.cjs || fail=1
+step "구단주 11-26: 선수단 하위 탭 중립색 선택 표시·업데이트 소식 창 지난 패치노트"; node tools/check-ui-owner-1126.cjs || fail=1
 echo
 if [ $fail = 0 ]; then echo "전체 점검: 통과"; else echo "전체 점검: 실패 — 위 내용을 확인하세요"; fi
 exit $fail

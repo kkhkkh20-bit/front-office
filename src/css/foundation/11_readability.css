@@ -494,6 +494,9 @@ td.num.warn{color:var(--warn,#d90)} td.num.bad{color:var(--bad,#c33)}
 .pn-i{margin:10px 0 4px}
 .pn-l{margin:6px 0 0;padding-left:18px;display:grid;gap:5px;font-size:13.5px;line-height:1.5}
 .pn-card .pn-i+.pn-i{border-top:1px solid var(--line,rgba(255,255,255,.08));padding-top:10px}
+/* 공지 창의 지난 패치노트(구단주 11-26): 접힌 목록, 펼친 글만 본문 */
+.pn-body .pn-past{margin:6px 0 4px;border-top:2px solid var(--line)}.pn-past>summary.pn-past-h{cursor:pointer;list-style:none;padding:12px 0 8px;font-size:15px;font-weight:800;color:var(--ink);display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.pn-past>summary.pn-past-h::before{content:'▸';color:var(--muted)}.pn-past[open]>summary.pn-past-h::before{content:'▾'}
+.pn-body .pn-past .pn-old{padding:9px 0}.pn-past .pn-old .pn-t{flex:1 1 auto;font-size:14px;font-weight:700;min-width:0;overflow-wrap:anywhere}.pn-past summary::-webkit-details-marker,details.pn-i>summary::-webkit-details-marker{display:none}
 
 /* 경기 후 보고 판단 단계 */
 .gm-t{flex-wrap:wrap}.gm-sg{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
