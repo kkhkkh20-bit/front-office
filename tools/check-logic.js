@@ -11871,6 +11871,21 @@ T('[검수2 11-25 은퇴 예고] 시즌 중 은퇴 예고 비율은 LAST_PV(37�
   ok(LAST_PV.every((v,i)=>v<LAST_P[i])&&LAST_PV[0]===.05&&LAST_PV[3]===.25,'비율 '+LAST_PV); ok(String(lastSeasonDecl).includes("(WORLD_BUILD?LAST_P:LAST_PV)[k]")&&String(lastSeasonDecl).includes("rngHash('lastY',G.year,p.id)"),'세계 생성 분기·고정 난수 없음');
   const me=domestic(G.user).find(q=>!q.isP&&!q.faC&&!q.ys), y=G.year; me.hist=(me.hist||[]).filter(h=>h.lvl!=='1군'); for(let k=1;k<=12;k++)me.hist.push({...bz(),y:y-k,t:me.team,lvl:'1군',pa:400,ab:350,g:100}); setOvr(me,50);
   let hit=0; try{ for(let t=0;t<60;t++){ me.age=37; delete me.lastY; G.year=y+t; lastSeasonDecl(); if(me.lastY===G.year)hit++; } } finally{ G.year=y; delete me.lastY; } ok(hit<=9,'37세 예고 '+hit+'/60'); });
+T('[타구 물리 11-26 느린 땅볼] 홈 앞에서 죽는 땅볼은 포수·투수·1루수·3루수가 달려 나와 잡고(카페 댄싱고구마 "포수 앞 좌익수 땅볼 안타"), 내야에서 멈춘 공은 외야수가 잡지 않으며, 내야 안타 비율은 현실 범위, 본 난수 호출 수는 그대로',()=>{ fresh();
+  simTo(()=>period()==='season'&&((G.sea.tl||[])[G.user]||[]).length>=2); const pr=(G.cal.sched[G.day]||G.cal.sched[G.day-1]||[])[0]; ok(pr,'준비 실패: 경기 없음'); const g=simGame(G.day,pr[0],pr[1],false);
+  const fs=g.S.h, b=g.S.a.order[0], p=fs.cur, qb={d2:.2,d3:.02}, qp={x2:1}, D={lf:99,cf:122,rf:99,wl:3,wc:3,wr:3}, OF=['LF','CF','RF'];
+  const ball=(ev,la,a,i)=>withRng(rngHash('t1126',i),()=>{ const u=()=>R(), n=()=>{ let s=0; for(let j=0;j<4;j++)s+=R(); return (s-2)*1.732; }; return bpResolveBall({ev,la,a},bpType(la),b,fs,D,fenceAt(D,a),'R',u,n,1); });
+  /* 1) dribblers: 9-14 m/s off the bat, topped (-45..-15 deg), anywhere between the lines */
+  const who={}; let near=0, nearC=0; for(let i=0;i<600;i++){ const ev=9+(i%6), la=-45+(i*7)%31, a=-40+(i*13)%81, r=ball(ev,la,a,i); who[r.pos]=(who[r.pos]||0)+1; const d=Math.hypot(r.rp[0],r.rp[1]); if(d<=6){ near++; if(r.pos==='C')nearC++; } ok(d<25,'느린 땅볼을 홈에서 '+d.toFixed(1)+'m 떨어진 곳에서 처리: '+JSON.stringify([ev,la,a,r.pos])); }
+  ok(Object.keys(who).every(q=>['C','P','1B','3B'].includes(q)),'느린 땅볼을 포수·투수·1·3루수 말고 다른 야수가 처리: '+JSON.stringify(who)); ok(who.C>0&&who.P>0&&(who['1B']||0)+(who['3B']||0)>0,'포수·투수·코너 내야수가 고루 잡지 않음: '+JSON.stringify(who)); ok(near>0&&nearC>=near*.5,'홈 앞 6m 안의 공을 포수가 잡지 않음: '+nearC+'/'+near);
+  /* 2) every kind of ground ball: an outfielder only ever picks one up on the grass, and a slow roller that dies on the infield is never his */
+  let ofN=0; for(let i=0;i<3000;i++){ const ev=8+(i%38), la=-60+(i*11)%70, a=-44+(i*17)%89, r=ball(ev,la,a,1e4+i), vg=bpGbV(ev,la); if(OF.includes(r.pos)){ ofN++; ok(!bpInDirt(r.rp),'외야수가 내야 흙에서 땅볼을 잡음: '+JSON.stringify([ev,la,a,r.pos,r.rp.map(Math.round)])); ok(bpGbStop(vg)>20,'내야에서 멈출 느린 땅볼을 외야수가 잡음: '+JSON.stringify([ev,la,a,r.pos])); } }
+  ok(ofN>100,'준비 실패: 내야를 빠지는 땅볼이 거의 없음 '+ofN);
+  /* 3) all balls in play from the real draw: outfielders only take balls on the grass; infield-hit share of ground balls stays in a real-game band */
+  let gb=0, ifh=0; for(let i=0;i<6000;i++){ const r=bpPlay(b,p,.30,qb,qp,fs,rngHash('t1126b',i)); if(OF.includes(r.pos)&&r.rp)ok(!bpInDirt(r.rp),'외야수가 내야에서 공을 처리: '+JSON.stringify([r.t,r.pos,r.rp.map(Math.round)])); if(r.ifh)ok(!OF.includes(r.pos),'외야수 내야 안타'); if(r.t==='GB'){ gb++; if(r.ifh)ifh++; } }
+  ok(ifh/gb>=.03&&ifh/gb<=.12,'땅볼 중 내야 안타 비율이 현실 범위(3~12%) 밖: '+(ifh/gb*100).toFixed(1)+'%');
+  /* 4) main RNG: same number of draws per bipResolve with the physics on and off */
+  const calls=on=>{ BPH=on; __seed(11); const c0=__rngCalls(); try{ for(let i=0;i<300;i++)bipResolve(b,p,.30,qb,qp,fs); }finally{ BPH=0; } return __rngCalls()-c0; }; ok(calls(1)===calls(0),'물리 타구가 본 난수 호출 수를 바꿈'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
