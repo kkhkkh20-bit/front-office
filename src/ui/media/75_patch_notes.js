@@ -14,6 +14,10 @@ const PATCH=[
     '트레이드 화면의 상대 단장 반응 막대가 선수별 힌트(▲ 성사 쪽 · ▼ 멀어짐)와 반대로 움직이던 문제를 고쳤습니다. 선수를 넣고 뺄 때마다 예측 오차가 새로 바뀌던 탓으로, 이제 오차는 구단마다 하나로 고정돼 막대가 실제 평가가 바뀐 만큼만 움직입니다.',
     '관계가 낮으면 막대의 전체 위치는 여전히 부정확할 수 있지만, 선수를 넣었을 때 오르는지 내리는지는 힌트와 같습니다. AI가 실제로 수락·거절하는 기준은 바뀌지 않았습니다.'
   ]},
+  {id:'2026-11-26-patch-history',d:'11월 26일',t:'업데이트 소식 창에서 지난 패치노트 보기',items:[
+    '업데이트 뒤 처음 들어오면 뜨는 업데이트 소식 창 아래에 지난 패치노트 전체가 접힌 목록으로 붙습니다. 제목과 날짜를 누르면 그 글이 펼쳐집니다.',
+    '선수단 하위 탭(선수 명단·엔트리 관리·포지션 진단 등)의 선택 표시를 구단색 대신 중립색 밑줄로 바꿨습니다.',
+  ]},
   {id:'2026-11-25-speed-dist',d:'11월 25일',t:'용병 타자는 방망이, 발 빠른 선수는 국내 유망주에서',items:[
     '새로 나오는 용병 타자 후보는 방망이(장타·컨택)로 뽑힌 선수가 대부분입니다. 주력은 실력과 상관없이 포지션을 따라 1루·지명타자는 느리고, 중견수·2루·유격수가 조금 빠른 정도입니다. 발로 승부하는 준족 용병은 가끔만 나옵니다.',
     '새 게임 첫해부터 아마추어 졸업반에도 대주자감 준족과 대수비감 수비 특화 유망주가 해마다 나옵니다(방망이는 약한 편). 드래프트와 트라이아웃에서 찾아보세요.',
@@ -2547,9 +2551,15 @@ function patchUnseen(){ const s=patchSeen()||UI.patchSeenMem||''; const i=PATCH.
 function pnItem(t){ const m=t.match(/^(.{6,60}?)(\.\s|:\s|,\s)/); return m?`<b>${esc(m[1])}</b>${esc(t.slice(m[1].length))}`:esc(t); }
 function patchBlock(x,fold){ const body=`<ul class="pn-l">${x.items.map(t=>`<li>${pnItem(t)}</li>`).join('')}</ul>`; const head=`<span class="pn-t">${esc(x.t)}</span><span class="pn-d">${esc(x.d)} · ${x.items.length}건</span>`;
   return fold?`<details class="pn-i"><summary class="pn-h">${head}</summary>${body}</details>`:`<div class="pn-i"><div class="pn-h">${head}</div>${body}</div>`; }
+/* 공지 창 아래 지난 패치노트(구단주 11-26): 새 글 다음 것부터 전부, 접어서. 514건 본문을 매번 그리지 않도록 펼칠 때 채운다(UI.pnPast=펼친 id) */
+function patchPast(n){ const P=PATCH.slice(n); if(!P.length)return ''; const op=UI.pnPast||{};
+  return `<details class="pn-past"${UI.pnPastOn?' open':''}><summary class="pn-past-h">지난 패치노트 <span class="small muted">${P.length}건 · 눌러서 펼치기</span></summary>${P.map(x=>`<details class="pn-i pn-old" data-pn="${esc(x.id)}"${op[x.id]?' open':''}><summary class="pn-h"><span class="pn-t">${esc(x.t)}</span><span class="pn-d">${esc(x.d)} · ${x.items.length}건</span></summary>${op[x.id]?pnBody(x):''}</details>`).join('')}</details>`; }
+function pnBody(x){ return `<ul class="pn-l">${x.items.map(t=>`<li>${pnItem(t)}</li>`).join('')}</ul>`; }
+document.addEventListener('toggle',e=>{ const d=e.target; if(!d||!d.matches)return; if(d.matches('details.pn-past'))UI.pnPastOn=d.open;
+  else if(d.matches('details.pn-old')){ const id=d.dataset.pn, x=PATCH.find(y=>y.id===id); (UI.pnPast=UI.pnPast||{})[id]=d.open; if(d.open&&x&&!d.querySelector('.pn-l'))d.insertAdjacentHTML('beforeend',pnBody(x)); } },true);
 /* 게임 화면에서 한 번 띄우는 공지(자동화 점검에서는 UI.patchTest일 때만) */
 function patchPop(){ if(!G||UI.title||!PATCH.length)return ''; if(navigator.webdriver&&!UI.patchTest)return ''; if(UI.patchClosed)return ''; const L=patchUnseen(); if(!L.length)return '';
-  return `<div class="rv-w pn-w"><div class="rv pn"><div class="pn-top"><span class="eyebrow">업데이트 소식</span><span class="small muted">새 업데이트 ${L.length}개 · 위에서부터 최신</span></div><div class="pn-body">${L.map((x,i)=>patchBlock(x,i>=3)).join('')}</div><a class="pn-cafe" href="${FEEDBACK_URL}" target="_blank" rel="noopener">${cafeMark(34)}<b>공식 카페 · 프런트야구</b><span>질문·건의·버그 제보는 네이버 카페에 남겨 주세요. 다음 업데이트에 반영합니다.</span><i>카페 가기 ›</i></a><div class="pn-foot"><button class="btn primary block" data-a="patchOk">확인</button></div></div></div>`; }
+  return `<div class="rv-w pn-w"><div class="rv pn"><div class="pn-top"><span class="eyebrow">업데이트 소식</span><span class="small muted">새 업데이트 ${L.length}개 · 위에서부터 최신</span></div><div class="pn-body">${L.map(x=>patchBlock(x,false)).join('')}${patchPast(L.length)}</div><a class="pn-cafe" href="${FEEDBACK_URL}" target="_blank" rel="noopener">${cafeMark(34)}<b>공식 카페 · 프런트야구</b><span>질문·건의·버그 제보는 네이버 카페에 남겨 주세요. 다음 업데이트에 반영합니다.</span><i>카페 가기 ›</i></a><div class="pn-foot"><button class="btn primary block" data-a="patchOk">확인</button></div></div></div>`; }
 /* 처음 화면·게임 설정용: 게시판처럼(구단주 11-24). 목록(번호·제목·날짜·항목 수, 새 글 표시) → 글 보기(이전·다음 글), 월별 보기·검색·쪽 넘김.
    읽은 위치는 이 화면 안에서만(UI). 저장·엔진과 무관 */
 const PN_PER=12;

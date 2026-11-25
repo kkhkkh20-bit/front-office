@@ -2477,6 +2477,9 @@ td.num.warn{color:var(--warn,#d90)} td.num.bad{color:var(--bad,#c33)}
 .pn-i{margin:10px 0 4px}
 .pn-l{margin:6px 0 0;padding-left:18px;display:grid;gap:5px;font-size:13.5px;line-height:1.5}
 .pn-card .pn-i+.pn-i{border-top:1px solid var(--line,rgba(255,255,255,.08));padding-top:10px}
+/* 공지 창의 지난 패치노트(구단주 11-26): 접힌 목록, 펼친 글만 본문 */
+.pn-body .pn-past{margin:6px 0 4px;border-top:2px solid var(--line)}.pn-past>summary.pn-past-h{cursor:pointer;list-style:none;padding:12px 0 8px;font-size:15px;font-weight:800;color:var(--ink);display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.pn-past>summary.pn-past-h::before{content:'▸';color:var(--muted)}.pn-past[open]>summary.pn-past-h::before{content:'▾'}
+.pn-body .pn-past .pn-old{padding:9px 0}.pn-past .pn-old .pn-t{flex:1 1 auto;font-size:14px;font-weight:700;min-width:0;overflow-wrap:anywhere}.pn-past summary::-webkit-details-marker,details.pn-i>summary::-webkit-details-marker{display:none}
 
 /* 경기 후 보고 판단 단계 */
 .gm-t{flex-wrap:wrap}.gm-sg{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
@@ -7563,6 +7566,9 @@ html:has(.inbox-workspace),body:has(.inbox-workspace){height:100%;overflow:hidde
  .mil-roster-table .mil-roster-actions .btn{margin:0;font-size:12px;padding:5px 8px}
  .mil-roster-table .mil-roster-player{white-space:normal;gap:7px}.mil-roster-advice{max-width:100%;font-size:11px}
 }
+/* 선수단 하위 탭(선수 명단·엔트리 관리·포지션 진단…): 선택 표시는 중립색 밑줄. 붉은 구단색이 포지션 진단에서 경고처럼 읽혀서(구단주 11-26) */
+#app :is(nav.subtabs,.seg.itabs).rt-tabs>button.on{box-shadow:inset 0 -2px 0 var(--ink)}
+#app:has(.rt-tabs) main .ws-pages>.ws-page.on{border-color:color-mix(in srgb,var(--ink) 45%,transparent);background:color-mix(in srgb,var(--ink) 8%,var(--panel2))} /* 휴대폰 포지션 진단 아래 야수·투수 묶음 버튼도 같은 중립색 */
 /* Public overseas club sheets share the compact domestic roster rhythm. */
 .ov-club-card.ov-card{width:min(1360px,calc(100vw - 32px));max-width:1360px;min-width:0;max-height:calc(100dvh - 32px);display:flex;flex-direction:column;overflow:hidden}
 .ov-club-card>.sheet-head{flex:none;margin-bottom:4px}.ov-club-card .ov-public-club-summary{flex:none}.ov-club-card .ov-card-facts{gap:8px;margin:6px 0;padding:10px 12px}.ov-club-card .ov-card-facts dt{margin-bottom:2px}.ov-club-card .ov-card-facts dd{font-size:14px}.ov-club-card .ov-public-club-summary>p{margin:5px 0}
@@ -21729,11 +21735,6 @@ function trHintTier(kind,v,o){ o=o||{};
   return v>=TRH_DZ?'up':v<=-TRH_DZ?'down':'flat'; }
 function trHintSafe(tid,fn){ return withRng(rngHash('trhint',tid,G.year,G.day),()=>slotsHold(fn)); }
 function trHintMargin(tid,give,get,cash,pk){ const e=evalTrade(tid,give,get,cash,pk); return e.gain-e.need; }
-/* Reaction bar read (tradeMood): margin + one read error per club per year, scaled by relation.
-   The error used to be keyed by the package (give|get), so adding a player re-rolled it (sd 1.2~8.7) and the bar could move against
-   the hint (cafe 11-25 마스터쉐프: 6.9% of shown up/down hints disagreed with the bar on seeded worlds). Now bar delta == margin delta. */
-function trMoodRead(tid,e){ const t=team(tid), sd=1.2+Math.max(0,75-((t&&t.rel)??50))/10; return {x:e.gain-e.need+hn('tm'+tid,G.year)*sd,sd}; }
-function trMoodW(x){ return Math.round(clamp((x+14)/20,0.03,1)*100); }
 /* hints for the given players (one side), current proposal {give,get,cash,pk}. Returns {id:{t,d}} */
 function trHintsFor(tid,side,ids,tr){ if(!trHintOn()||tid==null||tid===G.user||!ids.length)return {};
   const give=(tr&&tr.give)||[], get=(tr&&tr.get)||[], cash=(tr&&tr.cash)||0, pk=tr&&tr.pk; const t=team(tid);
@@ -49016,13 +49017,15 @@ function tradeMood(tid,give,get,cash,pk){
   { let cd=null; try{ cd=tradeCool(tid,get); }catch(e){} if(cd)return {k:'no',l:'거래 제한',s:cd.cap?`올해 이 구단과 거래 한도(${cd.max}번)를 채웠습니다`:`최근 거래해 ${dsh(cd.until)}부터 다시 거래할 수 있습니다`,c:'var(--bad)',w:3,sd:0}; } /* 보내기 전에 거래 제한을 반응 막대에(플레이 테스트 11-13) */
   { const m=sdLockMsg([...give,...get]); if(m)return {k:'no',l:'트레이드 불가',s:m,c:'var(--bad)',w:3,sd:0}; }
   if(faLockMsg([...give,...get]))return {k:'no',l:'트레이드 불가',s:[...give,...get].some(id=>faSignLock(G.players[id]))?'FA로 계약한 선수는 다음 시즌 개막 전까지 트레이드할 수 없습니다':'FA 신청을 앞둔 선수는 FA 공시 전까지 트레이드할 수 없습니다',c:'var(--bad)',w:3,sd:0};
-  const e=evalTrade(tid,give,get,cash,pk);
+  const t=team(tid); const e=evalTrade(tid,give,get,cash,pk);
   if(e.pkGate)return {k:'no',l:'상위 지명권',s:'1라운드 1~5순번 지명권은 리그 A급 선수(1순위는 특급)를 받고 그 자리가 필요할 때만 검토합니다',c:'var(--bad)',w:3,sd:0};
   if(e.capT&&e.capT.hard)return {k:'no',l:'연봉 한도',s:'상대 구단 연봉이 구단주 허용 한도를 넘습니다',c:'var(--bad)',w:3,sd:0};
-  const {x,sd}=trMoodRead(tid,e); /* 관계가 좋을수록 상대 속내를 정확히 읽는다. 읽기 오차는 구단마다 하나라 선수를 넣고 빼도 막대가 실제 평가만큼만 움직인다(카페 11-25 마스터쉐프: 힌트와 막대가 반대로 움직임) */
+  const sd=1.2+Math.max(0,75-t.rel)/10; // 관계가 좋을수록 상대 속내를 정확히 읽는다
+  const key=[...give].sort((a,b)=>a-b).join('-')+'|'+[...get].sort((a,b)=>a-b).join('-');
+  const x=e.gain-e.need+hn('tm'+tid+'|'+key,G.year)*sd;
   /* 세 단계로만: 수락 가능 · 추가 대가 필요 · 거절 가능. 경계 근처(0~3)는 예측 오차 때문에 추가 대가 쪽으로 본다 */
   const lv=x>=3?{k:'ok',l:'수락 가능',s:'이 조건이면 받아들일 것 같습니다',c:'var(--good)'}:x>=-12?{k:'more',l:'추가 대가 필요',s:e.cashFull&&x>=-4?`현금은 ${money(Math.max(10,e.cashUse||0))}어치까지만 칩니다. 더 얹어도 그대로라 선수를 바꾸거나 더해야 합니다`:x>=0?'조금만 더 얹으면 됩니다':x>=-4?'선수 한 명 정도 더 원할 것 같습니다':'차이가 커서 큰 대가가 필요합니다',c:x>=-4?'var(--warn)':'var(--r35)'}:{k:'no',l:'거절 가능',s:'불쾌하게 여길 수 있습니다',c:'var(--bad)'};
-  return {...lv,w:trMoodW(x),sd};
+  return {...lv,w:Math.round(clamp((x+14)/20,0.03,1)*100),sd};
 }
 function tContract(p){ if(!p.faC&&!p.extNext&&p.team==null&&G.fa&&(G.fa.pool||[]).includes(p.id))return 'FA 시장'; const t=ctText(p); return t==='올 시즌 뒤 FA'&&G.last&&G.last.y>=G.year?'FA 자격 취득':t; }
 function trow(p,side,on,hot,tid,hint){ const rp=scoutReport(p); const tag=(hot?`<em class="good">상대 관심 · ${esc(hot)}</em>`:'')+tradeTags(p,tid); /* 매물·급매·트레이드 불가 표시(국사왕 11-15) */
@@ -49297,9 +49300,10 @@ function rosterTabs(){ const tid=UI.rosterTeam??G.user; const own=tid===G.user;
   /* 포지션별 리그 전력 진단은 전력 구성 아래에서 독립 탭으로 분리한다. */
   { UI.it=UI.it||{}; if(own&&UI.rlayout==='entry'){ UI.it.roster='ent'; UI.rlayout='table'; } const r=UI.it.roster; if(r==='bat'||r==='pit'){ UI.seg=r; UI.it.roster='list'; } else if(r==='field'||r==='glance'||r==='fut'){ UI.it.roster='depth'; } else if(r==='st'||r==='sal'){ UI.it.roster='list'; UI.rlayout=r==='st'?'growth':'table'; if(r==='sal'){ const k=UI.seg==='pit'?'pit':'bat'; UI.rview={...(UI.rview||{}),[k]:'pay'}; UI.rcols={...rcolLoad(),[k]:RVIEW.pay[1][k].slice()}; } } else if(r==='cmp')UI.it.roster='list'; }
   const RT=[['list','선수 명단'],...(own?[['ent','엔트리 관리'],['diag','포지션 진단']]:[]),['depth','전력 구성'],...(own?[['plan','선수단 계획'],['mil','병역']]:[])]; /* 카페 11-20: 포지션 진단을 앞쪽으로 */
-  return {RT,it:inTabs('roster',RT,'list')}; }
+  const it=inTabs('roster',RT,'list'); it.bar=it.bar.replace('class="seg itabs','class="seg itabs rt-tabs'); /* 구단주 11-26: 빨간 구단색 밑줄이 진단 경고처럼 보여 선수단 탭 선택 표시는 중립색 */
+  return {RT,it}; }
 function rosterSubRow(){ const tid=UI.rosterTeam??G.user; if(G.unemp||tid===G.user&&(UI.trimOn||trimNeed()&&!UI.trimHidden))return ''; /* 정리 모드는 단일 패널: 탭 대신 제목 */
-  const {RT,it}=rosterTabs(); return `<nav class="subtabs" aria-label="선수단 하위 메뉴">${RT.map(([k,l])=>`<button data-a="itab" data-v="roster:${k}" class="${it.cur===k?'on':''}">${l}</button>`).join('')}</nav>`; }
+  const {RT,it}=rosterTabs(); return `<nav class="subtabs rt-tabs" aria-label="선수단 하위 메뉴">${RT.map(([k,l])=>`<button data-a="itab" data-v="roster:${k}" class="${it.cur===k?'on':''}">${l}</button>`).join('')}</nav>`; }
 function rosterView(){
   const tid=UI.rosterTeam??G.user; const own=tid===G.user; const t=team(tid);
   if(!own)return publicDomesticRoster(tid);
@@ -55955,9 +55959,9 @@ Object.assign(A,{
    - 게임 화면에 들어왔을 때 아직 안 본 패치가 있으면 한 번 띄운다(본 기록은 이 기기의 브라우저에만 남는다).
    - 처음 화면과 게임 설정에서 언제든 다시 볼 수 있다 */
 const PATCH=[
-  {id:'2026-11-25-trade-odds',d:'11월 25일',t:'트레이드 반응 막대가 선수별 힌트와 같은 방향으로',items:[
-    '트레이드 화면의 상대 단장 반응 막대가 선수별 힌트(▲ 성사 쪽 · ▼ 멀어짐)와 반대로 움직이던 문제를 고쳤습니다. 선수를 넣고 뺄 때마다 예측 오차가 새로 바뀌던 탓으로, 이제 오차는 구단마다 하나로 고정돼 막대가 실제 평가가 바뀐 만큼만 움직입니다.',
-    '관계가 낮으면 막대의 전체 위치는 여전히 부정확할 수 있지만, 선수를 넣었을 때 오르는지 내리는지는 힌트와 같습니다. AI가 실제로 수락·거절하는 기준은 바뀌지 않았습니다.'
+  {id:'2026-11-26-patch-history',d:'11월 26일',t:'업데이트 소식 창에서 지난 패치노트 보기',items:[
+    '업데이트 뒤 처음 들어오면 뜨는 업데이트 소식 창 아래에 지난 패치노트 전체가 접힌 목록으로 붙습니다. 제목과 날짜를 누르면 그 글이 펼쳐집니다.',
+    '선수단 하위 탭(선수 명단·엔트리 관리·포지션 진단 등)의 선택 표시를 구단색 대신 중립색 밑줄로 바꿨습니다.',
   ]},
   {id:'2026-11-25-speed-dist',d:'11월 25일',t:'용병 타자는 방망이, 발 빠른 선수는 국내 유망주에서',items:[
     '새로 나오는 용병 타자 후보는 방망이(장타·컨택)로 뽑힌 선수가 대부분입니다. 주력은 실력과 상관없이 포지션을 따라 1루·지명타자는 느리고, 중견수·2루·유격수가 조금 빠른 정도입니다. 발로 승부하는 준족 용병은 가끔만 나옵니다.',
@@ -58475,9 +58479,15 @@ function patchUnseen(){ const s=patchSeen()||UI.patchSeenMem||''; const i=PATCH.
 function pnItem(t){ const m=t.match(/^(.{6,60}?)(\.\s|:\s|,\s)/); return m?`<b>${esc(m[1])}</b>${esc(t.slice(m[1].length))}`:esc(t); }
 function patchBlock(x,fold){ const body=`<ul class="pn-l">${x.items.map(t=>`<li>${pnItem(t)}</li>`).join('')}</ul>`; const head=`<span class="pn-t">${esc(x.t)}</span><span class="pn-d">${esc(x.d)} · ${x.items.length}건</span>`;
   return fold?`<details class="pn-i"><summary class="pn-h">${head}</summary>${body}</details>`:`<div class="pn-i"><div class="pn-h">${head}</div>${body}</div>`; }
+/* 공지 창 아래 지난 패치노트(구단주 11-26): 새 글 다음 것부터 전부, 접어서. 514건 본문을 매번 그리지 않도록 펼칠 때 채운다(UI.pnPast=펼친 id) */
+function patchPast(n){ const P=PATCH.slice(n); if(!P.length)return ''; const op=UI.pnPast||{};
+  return `<details class="pn-past"${UI.pnPastOn?' open':''}><summary class="pn-past-h">지난 패치노트 <span class="small muted">${P.length}건 · 눌러서 펼치기</span></summary>${P.map(x=>`<details class="pn-i pn-old" data-pn="${esc(x.id)}"${op[x.id]?' open':''}><summary class="pn-h"><span class="pn-t">${esc(x.t)}</span><span class="pn-d">${esc(x.d)} · ${x.items.length}건</span></summary>${op[x.id]?pnBody(x):''}</details>`).join('')}</details>`; }
+function pnBody(x){ return `<ul class="pn-l">${x.items.map(t=>`<li>${pnItem(t)}</li>`).join('')}</ul>`; }
+document.addEventListener('toggle',e=>{ const d=e.target; if(!d||!d.matches)return; if(d.matches('details.pn-past'))UI.pnPastOn=d.open;
+  else if(d.matches('details.pn-old')){ const id=d.dataset.pn, x=PATCH.find(y=>y.id===id); (UI.pnPast=UI.pnPast||{})[id]=d.open; if(d.open&&x&&!d.querySelector('.pn-l'))d.insertAdjacentHTML('beforeend',pnBody(x)); } },true);
 /* 게임 화면에서 한 번 띄우는 공지(자동화 점검에서는 UI.patchTest일 때만) */
 function patchPop(){ if(!G||UI.title||!PATCH.length)return ''; if(navigator.webdriver&&!UI.patchTest)return ''; if(UI.patchClosed)return ''; const L=patchUnseen(); if(!L.length)return '';
-  return `<div class="rv-w pn-w"><div class="rv pn"><div class="pn-top"><span class="eyebrow">업데이트 소식</span><span class="small muted">새 업데이트 ${L.length}개 · 위에서부터 최신</span></div><div class="pn-body">${L.map((x,i)=>patchBlock(x,i>=3)).join('')}</div><a class="pn-cafe" href="${FEEDBACK_URL}" target="_blank" rel="noopener">${cafeMark(34)}<b>공식 카페 · 프런트야구</b><span>질문·건의·버그 제보는 네이버 카페에 남겨 주세요. 다음 업데이트에 반영합니다.</span><i>카페 가기 ›</i></a><div class="pn-foot"><button class="btn primary block" data-a="patchOk">확인</button></div></div></div>`; }
+  return `<div class="rv-w pn-w"><div class="rv pn"><div class="pn-top"><span class="eyebrow">업데이트 소식</span><span class="small muted">새 업데이트 ${L.length}개 · 위에서부터 최신</span></div><div class="pn-body">${L.map(x=>patchBlock(x,false)).join('')}${patchPast(L.length)}</div><a class="pn-cafe" href="${FEEDBACK_URL}" target="_blank" rel="noopener">${cafeMark(34)}<b>공식 카페 · 프런트야구</b><span>질문·건의·버그 제보는 네이버 카페에 남겨 주세요. 다음 업데이트에 반영합니다.</span><i>카페 가기 ›</i></a><div class="pn-foot"><button class="btn primary block" data-a="patchOk">확인</button></div></div></div>`; }
 /* 처음 화면·게임 설정용: 게시판처럼(구단주 11-24). 목록(번호·제목·날짜·항목 수, 새 글 표시) → 글 보기(이전·다음 글), 월별 보기·검색·쪽 넘김.
    읽은 위치는 이 화면 안에서만(UI). 저장·엔진과 무관 */
 const PN_PER=12;
