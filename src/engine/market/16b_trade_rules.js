@@ -46,7 +46,8 @@ const TRADE_RULE={
     if(off?bad(d.get,d.to)||bad(d.give,d.from):bad(d.give,d.from)||bad(d.get,d.to))return {ok:false,msg:off?'선수 상황이 바뀌어 성사되지 않았습니다.':'선수 소속이 바뀌었습니다. 목록을 다시 확인하세요.'}; }, /* 우리 선수만 보내고 그 구단 선수만 받는다 */
   ntcOut:(d,c)=>{ const nt=ntcOfFor(d.give,d.to); if(!nt)return; if(c.path==='offer')return {ok:false,msg:`${nt.name}은(는) 트레이드 거부권이 있어 보낼 수 없습니다. 선수에게 ${tshort(d.to)}행 동의를 구할 수 있습니다.`};
     return {ok:false,ntc:nt.id,msg:`${nt.name}은(는) 계약서에 트레이드 거부권이 있어 동의 없이 보낼 수 없습니다(${nt.ntc}년까지). 선수에게 ${tshort(d.to)}행 동의를 구할 수 있습니다.`}; },
-  ntcIn:(d,c)=>{ const nt=ntcOf(d.get); if(!nt)return; return {ok:false,msg:c.path==='offer'?`${tname(d.to)} ${nt.name}은(는) 트레이드 거부권이 있어 데려올 수 없습니다.`:`${tname(d.to)} ${nt.name}은(는) 계약서에 트레이드 거부권이 있어 데려올 수 없습니다(${nt.ntc}년까지).`}; },
+  ntcIn:(d,c)=>{ const ask=c.path==='user'&&c.ntcAsk!==false; const nt=d.get.map(id=>G.players[id]).find(p=>p&&(ask?!ntcAskable(p,d.from):ntcFor(p,d.from))); if(!nt)return; if(ask)return {ok:false,msg:`${tname(d.to)} ${nt.name}은(는) 트레이드 거부권으로 ${dmd(nt.ntcAsk[d.from])}에 ${tshort(d.from)}행을 거절했습니다. 30일 뒤 다시 물을 수 있습니다.`};
+    return {ok:false,msg:c.path==='offer'?`${tname(d.to)} ${nt.name}은(는) 트레이드 거부권이 있어 데려올 수 없습니다.`:`${tname(d.to)} ${nt.name}은(는) 계약서에 트레이드 거부권이 있어 선수 동의 없이 데려올 수 없습니다(${nt.ntc}년까지).`}; }, /* AI 구단끼리처럼(27 aiTradeFinal) 우리 제안도 상대 구단이 자기 선수에게 우리 구단행 동의를 묻는다: 제안 단계는 물어볼 수 있는 선수까지, 동의는 proposeTrade가 묻는다(조항 감사 11-25 동등) */
   cashMax:(d,c,x)=>{ if(Math.abs(x.cash)>3000)return c.path==='ai'?{ok:false}:{ok:false,msg:'현금은 한 번에 30억 원까지 주고받을 수 있습니다.'}; },
   cashInNoGive:(d,c,x)=>{ if(x.cash<0&&!d.give.length)return {ok:false,msg:'선수를 보내지 않고 현금만 받는 거래는 할 수 없습니다.'}; },
   cashOutNoGet:(d,c,x)=>{ if(x.cash>0&&!d.get.length)return {ok:false,msg:'현금만 주고 선수를 받지 않는 거래는 할 수 없습니다.'}; },
