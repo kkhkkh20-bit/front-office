@@ -73,7 +73,10 @@ function cupMatch(EA,EB,o){ o=o||{}; const Core=FrontOfficeCore; const best=Math
       const aHome=Array.isArray(o.home)&&o.home[i]!=null?!!o.home[i]:i%2===0, H=aHome?CA:CB, W=aHome?CB:CA; G.day=day;
       const need=st.need||2, elim=o.all?[]:[...(st.wb===need-1||best===1||o.wc?[CB.tid]:[]),...(st.wa===need-1||best===1||(o.wc&&i>0)?[CA.tid]:[])];
       const ps=o.all&&o.tie?false:{noTie:!o.tie,elimT:elim,cup:1};
-      const g=simGame(day,H.tid,W.tid,ps,{sides:{h:ladderSide(H,day),a:ladderSide(W,day)},pitchRecords:false,bipLog:true});
+      const sd={h:ladderSide(H,day),a:ladderSide(W,day)}, lg=o.mgr&&o.mgr.g?o.mgr.g[i]:null; let MG=null; /* 감독 모드(래더 직접 운영): 이 경기의 결정 기록. 없으면 예전 그대로 */
+      if(lg){ const mk=aHome===(o.mgr.side==='A')?'h':'a', mC=mk==='h'?H:W; MG=mgNew(lg,mk,o.mgr.stop,{gi:i,pol:o.mgr.pol||null}); try{ const pre=mgAsk(MG,{pt:'pre',gi:i},()=>mgPreSnap(MG,mC,sd[mk],sd[mk==='h'?'a':'h'])); if(pre)mgLineup(sd[mk],mC,pre); }catch(e){ if(e&&e.mgPause)e.games=games.map(x=>[x.sa,x.sb]); throw e; } }
+      let g; try{ g=simGame(day,H.tid,W.tid,ps,MG?{sides:sd,pitchRecords:false,bipLog:true,mgr:MG}:{sides:sd,pitchRecords:false,bipLog:true}); }catch(e){ if(e&&e.mgPause)e.games=games.map(x=>[x.sa,x.sb]); throw e; }
+      if(lg)lg.r=aHome?[g.score.h,g.score.a]:[g.score.a,g.score.h];
       games.push(cupGameOut(g,{i,aHome,CA,CB,key,best})); ladderAfter(g,day); day++; ladderRest(); }
     const wa=games.filter(g=>g.sa>g.sb).length, wb=games.filter(g=>g.sb>g.sa).length, t=games.length-wa-wb, fin=Core.cupSeriesState(spec,games);
     const win=o.all?(wa>wb?'A':wb>wa?'B':'T'):fin.win||(wa>=wb?'A':'B');
@@ -121,7 +124,7 @@ function cupGameOut(g,c){ const {aHome,CA,CB,key,i}=c; const kOf=k=>(k==='h')===
     const head=`투수 ${p?p.name:'-'}(${dvO(p)}) ${slot?slot+'번타자':'대타'} ${b?b.name:'-'}(${dvO(b)}), `;
     const lead0=score[bk]-score[fk], b0=before.slice(), o0=outs;
     let body;
-    if(o==='K')body=`${u<.27?'루킹':'헛스윙'} 삼진 아웃.`; else if(o==='BB')body='볼넷 출루.'; else if(o==='HBP')body='몸에 맞는 공 출루.';
+    if(o==='K')body=`${u<.27?'루킹':'헛스윙'} 삼진 아웃.`; else if(o==='BB')body=pa.ibb?'고의4구 출루.':'볼넷 출루.'; else if(o==='HBP')body='몸에 맞는 공 출루.';
     else if(pa.bunt)body='타격.\n'+(pa.bunt==='fc'?`번트 실패, 앞 주자 ${pa.outBase||2}루 포스아웃. 타자는 1루 세이프.`:pa.bunt==='sac'?'희생번트 성공.':pa.bunt==='hit'?'번트 안타로 출루.':`번트 실패, 타자 ${pa.outBase||1}루 아웃.`);
     else { const err=o==='OUT'&&!!x[9]; body='타격.\n'+(err?`${POSK[String(x[17]||'').split(':')[1]]||'야수'} 실책으로 출루.`:cupBipTxt(o,x[17],u,n,b)); if(o==='OUT'&&n>0&&x[13])body=body.replace(/플라이 아웃\./,'희생플라이 아웃.'); }
     score.a=x[7]; score.h=x[8]; outs=x[4];

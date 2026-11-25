@@ -275,12 +275,12 @@ const TRADE_ADD_MIN=.5;
 function tradeAddable(tid,give,p){ return !!p&&!give.includes(p.id)&&tradeEligible(p,{tid:G.user,ntc:tid}); }
 /* 상대가 낸 역제안을 그대로 수락하면 proposeTrade의 모든 검사(FA 잠금·소속·거부권·외국인·현금·지명권·간격·구단주·연봉 상한·로스터)를 통과하고 받아들여지는지 */
 function tradeCtrOk(tid,c){ const give=c.give||[], get=c.get||[], cash=Math.round(c.cash||0), pk=pkNorm(c.pk);
-  if(!tradePreflight(tid,give,get,cash,pk,false).ok)return false;
+  if(!tradePreflight(tid,give,get,cash,pk,false,false,false).ok)return false; /* 역제안은 그대로 받으면 성사돼야 하므로 거부권 선수는 동의가 이미 있어야 한다 */
   const e=evalTrade(tid,give,get,cash,pk); if(!(e.ok&&tradeSizeOk(e)))return false; /* 값 판정을 먼저(구단주 검사는 예산을 다시 계산해 무겁다) */
   const oc=tradeOwnerCheck(give,get,cash); if(oc&&!oc.ok)return false; const cc=tradeCapCheck(give,get); return !(cc&&!cc.ok); }
 
 /* 실제 제출·추천·역제안이 공유하는 자격 검사. 예산 승인은 값 판정 뒤 검사할 수 있다. */
-function tradePreflight(tid,give,get,cash,pk,budget=true,ysMine=false){ cash=Math.round(cash||0); pk=pkNorm(pk); return tradeLegal({from:G.user,to:tid,give,get,cash,pk},{path:'user',budget,ysMine}); } /* 검사 목록·문구는 16b_trade_rules(TRADE_RULES.user) */
+function tradePreflight(tid,give,get,cash,pk,budget=true,ysMine=false,ntcAsk=true){ cash=Math.round(cash||0); pk=pkNorm(pk); return tradeLegal({from:G.user,to:tid,give,get,cash,pk},{path:'user',budget,ysMine,ntcAsk}); } /* 검사 목록·문구는 16b_trade_rules(TRADE_RULES.user) */
 /* 조회 때가 아닌 실제 협상 제출 때만 견제로 바뀐 결과를 집계한다. */
 function tradeEvalLog(tid,get,e){ if(!e||!e.dom||tid===G.user||!get.length)return; const k=G.user+':'+tid+':'+get.join(','); if(e.dom.refuse&&e.gain>=e.need)domLog('ref',k); else if(!e.ok&&e.gain>=e.need-e.dom.v)domLog('over',k); }
 /* 한 번 협상에서 역제안을 주고받는 횟수: 이만큼 오가면 상대 단장이 협상을 접는다(강경파는 2번) */
@@ -292,6 +292,7 @@ function proposeTrade(tid,give,get,cash,pk,opt){
   const isCtr=!!(nt.ctr&&nt.ctr[sig]!=null&&nt.ctr[sig]<=G.day&&G.day-nt.ctr[sig]<=7); /* 상대가 직접 낸 역제안·보완안은 일주일 동안 횟수·중복 제한 없이 받는다 */
   if(!isCtr&&nt.seen[sig]!=null)return {ok:false,msg:`${gmn}: 그 안은 ${dsh(nt.seen[sig])}에 이미 답을 드렸습니다. 조건을 바꿔서 오시죠.`,dup:true};
   if(!isCtr&&!ni.left)return {ok:false,msg:`${gmn}: 이번 달은 더 시간을 내기 어렵습니다. ${ni.next}에 다시 연락 주십시오.${ni.free?'':' (우리와 맞대결하는 기간에는 경기장에서 따로 만날 수 있습니다)'}`,closed:true};
+  for(const id of get){ const q=G.players[id]; if(q&&q.team===tid&&ntcFor(q,G.user)&&!ntcAskAI(q,G.user))return {ok:false,ntcNo:q.id,msg:`${gmn}: ${q.name} 선수가 트레이드 거부권을 행사했습니다. ${tshort(G.user)}행에 동의하지 않습니다(30일 뒤 다시 물을 수 있습니다).`}; } /* 상대 거부권 선수: AI 구단끼리와 같은 동의 절차·확률(ntcAskAI, 따로 된 난수) */
   const e=evalTrade(tid,give,get,cash,pk);
   if(!tradeSizeOk(e))return {ok:false,msg:e.theirN>ROSTER_MAX?`${tfull(t)} 로스터가 ${ROSTER_MAX}명을 넘게 됩니다(지금 ${e.theirN0}명 → ${e.theirN}명). 받을 선수를 늘리거나 보낼 선수를 줄여 주세요.`:`${tfull(t)} 로스터가 ${ROSTER_MIN}명 아래로 내려갑니다(지금 ${e.theirN0}명 → ${e.theirN}명).`};
   if(e.capT&&e.capT.hard)return {ok:false,cap:true,msg:aiCapMsg(t,e.capT)};
