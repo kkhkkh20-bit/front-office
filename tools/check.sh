@@ -135,6 +135,7 @@ step "중계 얼굴(시트 늦게 도착)"; node tools/check-cast-face-redraw-11
 step "중계 수비 연출(타구 자리·처리 야수)"; node tools/check-cast-fielding.cjs || fail=1
 step "사이트 배포·파일 크기·3D 재시도"; node tools/check-site.cjs || fail=1
 step "인게임 동작·이름·수비·전광판"; node tools/check-gameplay.cjs || fail=1
+step "래더 감독 모드(직접 운영·작전·재실행·결과 제출, PC/휴대폰)"; node tools/check-ladder-manager-1125.cjs || fail=1
 step "3D 경기장·동작·오프라인"; node tools/check-match3d.cjs || fail=1
 step "계약 금액 직접 입력"; node tools/check-contract-input.cjs || fail=1
 step "계약 조항 화면(포스팅 허용·트레이드 승계)"; node tools/check-contract-clauses-1121.cjs || fail=1
