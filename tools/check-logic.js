@@ -11574,11 +11574,12 @@ T('[구단주 11-24 AI 모기업 지원] 다른 구단 현금이 마이너스가
 T('[구단주 11-24 실제 리그 명칭] 표시 이름만 가상 명칭(lgName·lgTxt): 키·저장 글은 main과 같고, 한 해 동안 쌓인 소식·메일·선수 이야기는 화면 변환(lgTxt) 뒤 KBO·MLB·NPB·CPBL·메이저리그 없음, 난수 없음',()=>{ fresh();
   /* display mapping: keys stay, names are fictional; tight labels use the short form */
   ok(lgName('MLB')==='미국 프로야구'&&lgName('MLB',1)==='미국'&&lgName('NPB')==='일본 프로야구'&&lgName('NPB 1군')==='일본 1군'&&lgName('NPB 2군')==='일본 2군'&&lgName('CPBL')==='대만 프로야구'&&lgName('ABL')==='호주 리그'&&lgName('LMB')==='멕시코 리그'&&lgName('트리플A')==='트리플A','lgName 표시 이름');
-  ok(ovsLvlL('NPB')==='NPB 1군'&&OVL_LBL.MLB==='MLB'&&OVL_PS.NPB==='재팬시리즈'&&NT_EV.wbc.n==='WBC'&&ovlKey('NPB 1군')==='NPB','엔진 저장 글·라벨은 그대로(세계 바이트 동일)'); ok(lgTxt(ovsLvlL('NPB'))==='일본 1군'&&lgTxt(OVL_PS.NPB)==='일본 챔피언십'&&lgTxt(NT_EV.wbc.n)==='국가대항 야구대회'&&lgTxt('창원 다이노스')==='창원 스톰즈','화면 변환');
+  ok(ovsLvlL('NPB')==='NPB 1군'&&OVL_LBL.MLB==='MLB'&&OVL_PS.NPB==='재팬시리즈'&&NT_EV.wbc.n==='WBC'&&ovlKey('NPB 1군')==='NPB','엔진 저장 글·라벨은 그대로(세계 바이트 동일)'); ok(lgTxt(ovsLvlL('NPB'))==='일본 1군'&&lgTxt(OVL_PS.NPB)==='일본 챔피언십'&&lgTxt(NT_EV.wbc.n)==='국가대항 야구대회'&&lgTxt('창원 다이노스')==='창원 다이노스','화면 변환'); /* 다이노스 old→new: '창원 스톰즈' → unchanged (cafe 11-25: club names never rewritten) */
   const r0=__rngCalls();
   for(const s of ['KBO 출신 해외파','MLB 콜업','NPB 2군에서','CPBL을 거쳐','ABL이 끝나면','메이저리그 도전','메이저리거','KBO 규정상','KBO 퇴단','(MLB)','MLB·NPB 구단','멕시칸리그','WBC에만','재팬시리즈에서','타이완시리즈는','센트럴리그','퍼시픽리그','AL 동부','NL 서부','세리에 델 레이','월드시리즈']){ const t=lgTxt(s); ok(!LG_TM.test(t)&&lgTxt(t)===t,'lgTxt '+s+' → '+t); }
   ok(lgTxt('CPBL을')==='대만 프로야구를'&&lgTxt('TABLE MLBL')==='TABLE MLBL','lgTxt 조사·단어 경계'); ok(lgTxt('한국시리즈 1차전')==='한국시리즈 1차전'&&lgTxt('재팬시리즈는')==='일본 챔피언십은'&&lgTxt('AL 동부')==='동부 리그 동지구'&&psRoundOf('한국시리즈 3차전')==='ks','대회·지구 이름(저장된 경기 종류 키는 그대로)');
   ok(lgTxt('알림: '+LG_DISCLAIMER)==='알림: '+LG_DISCLAIMER,'타이틀 면책 문구는 그대로');
+  ok(['NC 다이노스','KT 위즈','키움 히어로즈','SSG 랜더스'].every(n=>lgTxt(n)===n&&lgTxt(n+' 승리')===n+' 승리'),'구단 이름(유저가 정한 이름 포함)은 화면에서 바꾸지 않음 (카페 11-25)');
   ok(__rngCalls()===r0,'표시 이름이 본 난수를 씀');
   /* a year of play: posting, overseas feed, foreign market, draft, tryout. Stored text keeps engine wording; what the screen shows (lgTxt) must be clean */
   const Y0=G.year; simTo(()=>G.year>Y0&&period()==='season'&&G.day>=G.cal.open+20);
