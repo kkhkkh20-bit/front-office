@@ -37,7 +37,7 @@ function ovPortrait(e,big){
   let src=p?.img||G.cimg?.['p:'+e.i],address=null;
   if(!src&&!G.f6off&&typeof faceCut==='function'){
     const am=G.fam?.[e.i],c=G.f6?.[e.i],tid=p?.team??a?.from??(p?.hist||[]).filter(h=>h.t!=null).slice(-1)[0]?.t;
-    if(G.f17?.[e.i]!=null)address={s:'f17',c:G.f17[e.i]};
+    if(G.f17?.[e.i]!=null||p&&face17SignedDefault(p))address=face17Address(p,G.f17?.[e.i]??face17Choice(p));
     else if(am?.k==='21'&&p&&typeof amVar==='function'){const t=amVar(p);if(t)address={s:'am',t,c:am.c};}
     else if(c!=null&&tid!=null&&typeof f6T==='function'&&f6T(tid)!=null)address={s:'p',t:f6T(tid),c};
     if(address)src=faceCut(address,!!big)||faceCut(address,false);

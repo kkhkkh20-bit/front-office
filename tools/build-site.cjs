@@ -9,7 +9,7 @@ function sceneFiles(root){ const M=JSON.parse(fs.readFileSync(path.join(root,'as
 /* Only the opened foreign player's 384px detail photograph is fetched. */
 function foreignPhotoFiles(root){
  const base='assets/v24/foreign120/',m=JSON.parse(fs.readFileSync(path.join(root,base,'manifest.json'),'utf8'));
- if(m.count!==120||m.sourceCell!==512||m.detailSize!==384||m.files.length!==120)throw Error('Invalid foreign photo manifest');
+ if(m.version!==2||m.outfit!=='photographic-cap'||m.count!==180||m.newCount!==120||m.sourceCell!==512||m.detailSize!==384||m.files.length!==180)throw Error('Invalid foreign photo manifest');
  const seen=new Set();return m.files.map(f=>{if(!/^\d{3}\.webp$/.test(f.path)||seen.has(f.path))throw Error('Invalid foreign photo path');seen.add(f.path);
  const data=fs.readFileSync(path.join(root,base,f.path));if(data.length!==f.bytes||crypto.createHash('sha256').update(data).digest('hex')!==f.sha256)throw Error('Foreign photo hash mismatch');return {filename:base+f.path,data};});
 }

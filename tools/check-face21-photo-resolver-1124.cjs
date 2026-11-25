@@ -110,9 +110,9 @@ return (()=>{
  const n=cosmFace(p).L.find(i=>i!==persisted);ok(cosmSetFace(p,n),'real manual selection');
  eq(G.fam[p.id],undefined,'explicit manual override clears amateur family');
  eq(pure('manual portrait',()=>face6Src(p)),{s:'p',t:10,c:n},'manual professional choice wins');
- // Foreign training portraits and no-photo setting are outside this fix.
+ // Previously foreign portraits had only {s,c}; the new cap adds current-club kit data while preserving the same identity slot.
  const foreign=Object.values(G.players).find(q=>q.foreign&&q.team!=null);G.f17=G.f17||{};G.f17[foreign.id]=FACE17.ids.findIndex(x=>x.q===(foreign.foreign==='아시아'?1:0));
- eq(pure('foreign training identity',()=>face6Src(foreign)),{s:'f17',c:G.f17[foreign.id]},'foreign portrait unchanged');
+ const foreignAddress=pure('foreign identity with current club cap',()=>face6Src(foreign));eq({s:foreignAddress.s,c:foreignAddress.c},{s:'f17',c:G.f17[foreign.id]},'foreign identity unchanged');eq(foreignAddress.t,FACE21.teams[String(foreign.team)],'foreign cap follows the actual current club');ok(/^photo-kit25:\d+,\d+,\d+$/.test(foreignAddress.v),'foreign photo kit version is explicit');
  G.f6off=true;eq(pure('photos disabled',()=>face6Src(p)),null,'no-photo setting unchanged');
  return {checks,year:G.year,teams:G.teams.length,user:G.user,gmLine:G.gmLine.length,rookie:ids[0],old:formerAddress,new:before,preservedAmateur:oldFam};
 })();
