@@ -28589,10 +28589,10 @@ function bpResolveBall(B,t,b,fs,D,fd,side,u,n){ const v=B.ev, a=B.a, la=B.la, di
   const rec={t,ev:B.ev,la,a,ct:BCT.HIT,pos:null,fx:0,fy:0,lx:0,ly:0,T:0,tp:0,rp:null,arm:30,tg:0,tm:0,ifh:0,eM:1,out:false};
   const fin=(pos,o)=>{ const f=st[pos]; rec.pos=pos; rec.fx=f.xy[0]; rec.fy=f.xy[1]; rec.arm=f.ab.arm; rec.res=o; return rec; };
   if(t==='GB'){ const vg=bpGbV(v,la); /* infielders in the order the ball reaches them */
-    const IF=['C','P','3B','1B','SS','2B'].map(q=>{ const f=st[q], proj=f.xy[0]*dir[0]+f.xy[1]*dir[1]; return {q,f,proj}; }).filter(x=>x.proj>-2).sort((x,y)=>x.proj-y.proj);
+    const IF=['P','3B','1B','SS','2B'].map(q=>{ const f=st[q], proj=f.xy[0]*dir[0]+f.xy[1]*dir[1]; return {q,f,proj}; }).filter(x=>x.proj>-2).sort((x,y)=>x.proj-y.proj);
     const b1=BASE_XY[1], tOutAt=(q,f,pt,tf)=>{ const dB=dist2(pt,b1); return q==='1B'&&dB<14?tf+.25+dB/7.2:tf+BP.xfer-f.ab.gl*.004+dB/f.ab.arm; };
-    for(const {q,f,proj} of IF){ if(q==='C'&&vg>9)continue; const sMax=q==='C'?8:q==='P'?24:52; let best=-99,bs=0,bt=1e9; /* earliest feasible intercept that gives the quickest out; else the closest dive */
-      for(let s=q==='C'?1:3;s<=Math.min(sMax,proj+9);s+=2.5){ const pt=[s*dir[0],s*dir[1]], tb=bpGbT(vg,s), m=bpReach(f.ab,tb)+BP.glIF-dist2(f.xy,pt);
+    for(const {q,f,proj} of IF){ const sMax=q==='P'?24:52; let best=-99,bs=0,bt=1e9; /* earliest feasible intercept that gives the quickest out; else the closest dive */
+      for(let s=3;s<=Math.min(sMax,proj+9);s+=2.5){ const pt=[s*dir[0],s*dir[1]], tb=bpGbT(vg,s), m=bpReach(f.ab,tb)+BP.glIF-dist2(f.xy,pt);
         if(m>=0){ const to=tOutAt(q,f,pt,tb+(m<1?.2:0)); if(bt>1e8||to<bt){ bt=to; best=Math.max(m,best<0?m:best); bs=s; best=m; } } else if(bt>1e8&&m>best){ best=m; bs=s; } }
       if(best<-BP.dvIF)continue; const pc=bpCatchP(best,f.ab,false); if(u()>=pc)continue; /* got a glove on it, or dove and missed: the ball goes on */
       const pt=[bs*dir[0],bs*dir[1]], tf=bpGbT(vg,bs)+(best<0?.85:best<1?.2:0); rec.lx=pt[0]; rec.ly=pt[1]; rec.T=tf; rec.ct=best<0?BCT.STOP:BCT.FIELDED;
@@ -28610,7 +28610,7 @@ function bpResolveBall(B,t,b,fs,D,fd,side,u,n){ const v=B.ev, a=B.a, la=B.la, di
     for(const q of ['P','3B','1B','SS','2B']){ const f=st[q], proj=f.xy[0]*dir[0]+f.xy[1]*dir[1]; if(proj<3||proj>carry)continue; const tc=proj/vx*(1+proj/400), h=1+proj*Math.tan(th)-9.8*tc*tc/2;
       if(h>BP.ldH)continue; const lat=Math.abs(f.xy[0]*dir[1]-f.xy[1]*dir[0]), m=bpReach(f.ab,tc)+BP.glIF+.3-lat; if(m<-BP.dvIF)continue;
       if(u()<bpCatchP(m,f.ab,false)*.97){ rec.ct=m<0?BCT.DIVING:BCT.ROUTINE; rec.T=tc; rec.lx=proj*dir[0]; rec.ly=proj*dir[1]; rec.tp=tc; rec.rp=[rec.lx,rec.ly]; rec.eM=m<0?1.6:.6; rec.out=true; return fin(q,'OUT'); } } }
-  let bq=null,bm=-99; for(const q of ['P','C','1B','2B','3B','SS','LF','CF','RF']){ const f=st[q]; if(q==='C'&&land>30)continue; if(q==='P'&&t!=='PU')continue; const m=bpReach(f.ab,T,1)+(f.ab.of?BP.glOF:BP.glIF)-dist2(f.xy,Lp)+(BP_OF[q]&&land>50?.4:0)+(q==='CF'?.25:0); if(m>bm){ bm=m; bq=q; } }
+  let bq=null,bm=-99; for(const q of ['P','C','1B','2B','3B','SS','LF','CF','RF']){ const f=st[q]; if(q==='C'&&(t!=='PU'||land>30))continue; /* the catcher takes pop-ups only (the broadcast draws catcher plays behind the plate) */ if(q==='P'&&t!=='PU')continue; const m=bpReach(f.ab,T,1)+(f.ab.of?BP.glOF:BP.glIF)-dist2(f.xy,Lp)+(BP_OF[q]&&land>50?.4:0)+(q==='CF'?.25:0); if(m>bm){ bm=m; bq=q; } }
   const f=st[bq], pc=bpCatchP(bm,f.ab,wall); rec.tp=T; rec.rp=Lp;
   if(u()<pc){ rec.ct=wall&&bm<1.5?BCT.WALL:bm>=1.5?BCT.ROUTINE:bm>=0?BCT.RUNNING:BCT.DIVING; rec.eM=rec.ct===BCT.ROUTINE?.75:rec.ct===BCT.RUNNING?1.3:2.1; rec.out=true; return fin(bq,'OUT'); }
   /* falls in: it skips on along its line and the fielder who can get to its path first picks it up (or it reaches the wall) */
@@ -28651,7 +28651,7 @@ function bpWallBall(L,seed){ return withRng(seed,()=>{ const D=bpDim(), z=SPRA_Z
 /* LBIP from a physics record. ph = compact per-PA record kept in pbp r[20]:
    [EV km/h, LA deg, spray deg, hang/ball time x10, land-or-fielded x, y (m), fielder 1-9, play type CT, fielder start x, y, throw target base, throw margin x10 (runner - ball, + = out), infield hit 1/0] (+ runner margins appended at r[20][13]) */
 function bpLBIP(rec,side,fs,b){ const D=bpDim(), fd=fenceAt(D,rec.a), dd=Math.hypot(rec.lx,rec.ly); const R1=x=>Math.round(x);
-  const ph=[R1(rec.ev*3.6),R1(rec.la),R1(rec.a),R1((rec.T||0)*10),R1(rec.lx),R1(rec.ly),BP_IDX[rec.pos]||0,rec.ct,R1(rec.fx),R1(rec.fy),rec.tg||0,R1((rec.tm||0)*10),rec.ifh?1:0];
+  const ph=[R1(rec.ev*3.6),Math.floor(rec.la) /* floor keeps the GB/LD/FB/PU bucket of bpType */,R1(rec.a),R1((rec.T||0)*10),R1(rec.lx),R1(rec.ly),BP_IDX[rec.pos]||0,rec.ct,R1(rec.fx),R1(rec.fy),rec.tg||0,R1((rec.tm||0)*10),rec.ifh?1:0];
   return {t:rec.t,pos:rec.pos,side,fid:(fielderAt(fs,rec.pos)||{}).id??null,a:R1(rec.a),d:R1(dd/fd*100),k:rec,ph}; }
 /* ===== 감독 유형: 공격 작전(스몰볼·빅볼), 수비 중시·타격 중시, 투수 운용, 투수 관리, 기조 =====
    수비 중시 감독은 수비가 좋은 선수를 주전으로 쓰고, 8회 이후 근소하게 앞서면 수비 강화 교체를 한다.
