@@ -11854,7 +11854,7 @@ T('[감독 모드 11-25 래더 흐름] 다음 3연전 경기마다 직접/자동
   ok(other(Lb)===other(L)&&Lb.series.length===L.series.length,'다른 연전이 달라짐'); ok(!Lb.series.some(s=>s.mg),'계획 없는 연전에 꾸러미'); });
 T('[감독 모드 11-25 옛 리그] 감독 모드 칸이 없는 예전 리그도 그대로 이어 가고(칸을 만들지 않음), 계획 조회는 난수·저장을 바꾸지 않는다 [감독모드] [11-09b]',()=>{
   const L=mg25Lg(925201); delete L.mgp; delete L.mgl; const raw=JSON.stringify(L), rng=__rngState(); ulMgNext(L); ulMgNeed(L); ulMgPlan(L,'LX'); ulMgBusy(L); ulMgSum(L);
-  ok(JSON.stringify(L)===raw&&__rngState()===rng,'조회가 리그·난수를 바꿈'); ulRunRound(L); ok(!('mgp' in L)&&!('mgl' in L)&&L.series.every(s=>!s.mg),'예전 리그에 감독 모드 칸이 생김'); });
+  ok(JSON.stringify(L)===raw&&__rngState()===rng,'조회가 리그·난수를 바꿈'); { const L2=JSON.parse(raw); delete L2.cnt; L2.next=L2.sched.findIndex(x=>x.a===0||x.b===0); ulMgUnit(L2); ulMgNeed(L2); ulMgNext(L2); ok(true,''); } /* 선발 순번 칸(cnt)이 없는 옛·손으로 만든 리그도 리그 화면이 깨지지 않는다(check-ladder-cross-978) */ ulRunRound(L); ok(!('mgp' in L)&&!('mgl' in L)&&L.series.every(s=>!s.mg),'예전 리그에 감독 모드 칸이 생김'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

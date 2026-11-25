@@ -5,11 +5,11 @@
    자동 경기와 직접 경기의 '맡김'(결정 없음)은 예전 경기 그대로라 자동만 고른 연전은 예전과 한 글자도 다르지 않다.
    연전이 끝나면(마지막 직접 경기까지) 평소처럼 ulRunSeries/ulRunPost가 같은 기록으로 한 번 더 돌려 결과를 남긴다(그 실행이 곧 검증). */
 const UL_MG_V=1;
-/* 다음에 치를 단위(정규 연전 또는 포스트시즌 시리즈)가 우리 경기면 그 정보. L을 바꾸지 않는다 */
+/* 다음에 치를 단위(정규 연전 또는 포스트시즌 시리즈)가 우리 경기면 그 정보. L을 바꾸지 않는다(카운터 칸이 없는 옛·손으로 만든 리그도 화면이 깨지지 않게) */
 function ulMgUnit(L){ if(!L)return null; const C=FrontOfficeCore;
-  if(L.next<L.sched.length){ const s=L.sched[L.next]; if(s.a!==0&&s.b!==0)return null; return {key:'L'+s.id,kind:'L',s,a:s.a,b:s.b,side:s.a===0?'A':'B',best:3,rk:s.id,opts:{cup:'ul',round:'L'+s.r,match:s.id,best:3,all:1,tie:1,home:s.home,ri:[L.cnt[s.a],L.cnt[s.b]]}}; }
+  if(L.next<L.sched.length){ const s=L.sched[L.next]; if(s.a!==0&&s.b!==0)return null; return {key:'L'+s.id,kind:'L',s,a:s.a,b:s.b,side:s.a===0?'A':'B',best:3,rk:s.id,opts:{cup:'ul',round:'L'+s.r,match:s.id,best:3,all:1,tie:1,home:s.home,ri:[(L.cnt||[])[s.a]|0,(L.cnt||[])[s.b]|0]}}; }
   const P=L.post; if(!P||P.next>=P.S.length)return null; const s=P.S[P.next]; let a=s.a, b=s.b; if(s.k==='f'&&a==null){ const f=C.ulPsFinal(P.seeds,P.S[0].w,P.S[1].w); if(!f)return null; a=f[0]; b=f[1]; }
-  if(a!==0&&b!==0)return null; return {key:'P'+s.id,kind:'P',s,a,b,side:a===0?'A':'B',best:s.best,rk:'P'+s.id,opts:{cup:'ul',round:'PS',match:s.id,best:s.best,ri:[L.cnt[a],L.cnt[b]]}}; }
+  if(a!==0&&b!==0)return null; return {key:'P'+s.id,kind:'P',s,a,b,side:a===0?'A':'B',best:s.best,rk:'P'+s.id,opts:{cup:'ul',round:'PS',match:s.id,best:s.best,ri:[(L.cnt||[])[a]|0,(L.cnt||[])[b]|0]}}; }
 /* 계획을 고를 우리 다음 단위: 정규면 남은 일정에서 우리 첫 연전, 포스트시즌이면 지금 시리즈(우리 경기일 때) */
 function ulMgNext(L){ if(!L)return null; if(L.next<L.sched.length){ const s=L.sched.slice(L.next).find(x=>x.a===0||x.b===0); return s?{key:'L'+s.id,best:3,r:s.r,opp:s.a===0?s.b:s.a}:null; } const u=ulMgUnit(L); return u?{key:u.key,best:u.best,ps:1,opp:u.a===0?u.b:u.a}:null; }
 const ulMgPlan=(L,key)=>(L&&L.mgp&&L.mgp[key])||[];

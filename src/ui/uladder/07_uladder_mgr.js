@@ -101,7 +101,8 @@ function ulmHtml(){ const r=ULM.r, L=ulmL(); if(!r||!L)return `<div class="ulm-t
       ${tab==='pbp'?ulmPbp(s):tab==='off'?(s.off?ulmOff(s):'<p class="small muted">상대 공격 중입니다. 수비 작전은 \'수비\'에서.</p>'):(def?ulmDef(s):'<p class="small muted">우리 공격 중입니다. 공격 작전은 \'공격\'에서.</p>')}${tab!=='pbp'?ulmPbp(s):''}</div></div>`; }
 function ulmRender(){ if(!ULM.on)return; const el=ulmRoot(); el.innerHTML=ulmHtml(); }
 /* 리그 화면 카드: 다음 우리 연전의 경기별 직접/자동 */
-function ulmPlanHtml(L){ const n=ulMgNext(L); if(!n)return ''; const P=ulMgPlan(L,n.key), op=L.teams[n.opp], need=ulMgNeed(L);
+function ulmPlanHtml(L){ try{ return ulmPlanHtml0(L); }catch(e){ console.error(e); return ''; } } /* 리그 카드가 이 칸 때문에 깨지지 않게 */
+function ulmPlanHtml0(L){ const n=ulMgNext(L); if(!n)return ''; const P=ulMgPlan(L,n.key), op=L.teams[n.opp], need=ulMgNeed(L);
   return `<div class="ul-mgp"><p class="dk-t">감독 모드 · ${n.ps?'다음 시리즈':'다음 3연전'} vs ${esc(op?op.name:'')}</p><div class="ulm-cs">${Array.from({length:n.best},(_,i)=>{ const on=!!P[i], st=ulMgStarted(L,n.key,i); return `<span class="ul-mgg">${i+1}차전 ${ulmChip('ulmPlan',i+':0',!on,'자동',st)}${ulmChip('ulmPlan',i+':1',on,'직접',st)}</span>`; }).join('')}</div>${need&&ulMgBusy(L)?'<p class="small"><button class="btn small primary" data-a="ulmResume">직접 운영 이어 하기</button></p>':''}<p class="small muted">직접: 타석마다 작전·투수 교체·대타를 지시합니다. 자동: 지금처럼 감독(AI)이 치릅니다.</p></div>`; }
 Object.assign(A,{
   ulmPlan(v){ const L=ulmL(), n=ulMgNext(L); if(!n)return; const [i,on]=String(v).split(':').map(Number); const m=ulMgSetPlan(L,n.key,i,on); if(m)return ulSay(m,true); ulSave(); render(); },

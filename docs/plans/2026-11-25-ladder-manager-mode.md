@@ -100,7 +100,23 @@ an all-null manager, physics on and off, and the step-by-step replay (pause at e
   type) and progress buttons | tabs 공격 / 수비 / 중계 (tactics, bullpen with warm-up state, bench, play-by-play).
 - 자동으로 마치기 hands the rest of the series to the AI; 결과 반영하고 계속 commits and continues the round.
 
-## 7. Left for later
+## 7. Unifying with the friendly prototype (PR #437)
+
+Owner 11-25: this branch is the official ranked ladder; #437 (friendly-only, resumable `simGameSteps0` generator with live sessions)
+stays separate for now and the UIs are unified later. Both touch `06_game.js`. To keep that merge easy this branch's hook stays minimal:
+every change in `simGame0` is either `MG&&...` guarded or an `mgSt(MG, …, thunk)` wrapper whose `MG == null` branch is the original
+expression, and all tactic logic lives in `06m_mgr_mode.js`. Plan for one engine hook:
+
+- One decision point per PA-loop step. With #437's generator, `mgAsk` becomes "yield a frame, receive the answer"; with replay it is
+  "answer from the log or pause". The answer format (`{pl, st, ph, pr, pc, ibb, al, …}`) is the shared contract; #437's commands map onto
+  it (bunt -> `pl:'sac'`, steal -> `st`, IBB -> `ibb`, pitching change -> `pc`, PH/PR/defence -> `ph`/`pr`/`ds`).
+- Friendly = live session (no verification needed); official = the same answers recorded in the replay log and re-run from the seed at
+  commit. The decision log format is the same in both, so a friendly can be exported/replayed and the official screen can reuse #437's
+  live stepping for responsiveness while still committing through replay.
+- One screen (`07_uladder_mgr.js` / #437's `07_uladder_manager.js`) with a mode flag: friendly (no commit, no server) vs official
+  (plan per game, commit, `mg` summary to the server).
+
+## 8. Left for later
 
 - Full 3D broadcast (match3d) replay of managed plays (the 2D field uses `r[20]`), pitch-by-pitch counts (decisions are per PA).
 - Server-side storage of replay packages (only the hash is sent now).
