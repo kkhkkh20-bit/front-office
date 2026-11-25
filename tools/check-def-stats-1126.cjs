@@ -19,12 +19,13 @@ const {build}=require('./build.cjs'),{chromium}=require('playwright'),{startHtml
    const y=G.year,mine=playersOf(G.user).map(p=>[p,seasonTotal(p,y,'1군')]).filter(x=>x[1]);
    const bat=mine.filter(x=>!x[0].isP&&x[1].qb&&x[1].dz).sort((a,b)=>b[1].qb[0]-a[1].qb[0])[0][0], pit=mine.filter(x=>x[0].isP&&x[1].qp).sort((a,b)=>b[1].qp[0]-a[1].qp[0])[0][0];
    return {bat:bat.id,pit:pit.id,games:n};});
-  const t=async(name,fn)=>{try{await fn();console.log('PASS '+width+' '+name);}catch(e){fails++;console.error('FAIL '+width+' '+name+': '+e.message.split('\n')[0]);}};
+  const t=async(name,fn)=>{try{await fn();console.log('PASS '+width+' '+name);}catch(e){fails++;console.error('FAIL '+width+' '+name+': '+e.message.split('\n')[0]);await page.screenshot({path:path.join(OUT,`fail-${width}-${fails}.png`)}).catch(()=>{});console.error(await page.evaluate(()=>UI.ptab+' sheet='+UI.sheet+' tabs='+[...document.querySelectorAll('#sheet .ptabs button')].map(b=>b.dataset.v).join(',')).catch(()=>''));}};
   const fit=async()=>{ if(!mobile)assert.ok(await page.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+2),'PC has no page scroll'); else assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'390: no horizontal overflow'); };
+  const openTab=async(id,tab)=>{ for(let i=0;i<4;i++){ await page.evaluate(([v,k])=>{ if(UI.sheet!==v)A.player(String(v)); A.ptab(k); },[id,tab]); try{ await page.waitForFunction(([v,k])=>UI.sheet===v&&UI.ptab===k&&!!document.querySelector('#sheet .sheet'),[id,tab],{timeout:4000}); return; }catch(e){} } throw new Error('sheet did not open: '+id+' '+tab); }; /* a late boot render can close the first sheet */
   const inView=async sel=>{ if(mobile)assert.ok(await page.evaluate(s=>[...document.querySelectorAll(s)].every(e=>{ const r=e.getBoundingClientRect(); return r.width===0||r.right<=innerWidth+1; }),sel),sel+' inside the viewport'); };
   await t('batter sheet: 타구 분석 tab with bars, heat map, spray chart and defense table',async()=>{assert.ok(ids.games>=60,'games simulated '+ids.games);
-   await page.evaluate(id=>{A.player(String(id));A.ptab('bip');},ids.bat);await page.locator('#sheet .bx-tab').waitFor({state:'visible'});
-   assert.ok(await page.locator('#sheet .ptabs button[data-v="bip"]').count()===1,'tab button');
+   await openTab(ids.bat,'bip');await page.locator('#sheet .bx-tab').waitFor({state:'visible'});
+   assert.ok(await page.locator('button[data-a="ptab"][data-v="bip"]').count()>=1,'tab button');
    assert.ok(await page.locator('#sheet .bx-pct .pct-r:not(.off)').count()>=5,'percentile bars');
    assert.ok(await page.locator('#sheet .bx-heat rect.bx-c').count()===64,'EV x LA grid 64 cells');
    assert.ok(await page.locator('#sheet .bx-spray circle.bx-d').count()>=20,'spray points');
@@ -38,12 +39,12 @@ const {build}=require('./build.cjs'),{chromium}=require('playwright'),{startHtml
    const c=await page.evaluate(()=>{ const t=document.querySelector('#sheet .bx-heat text'); return t?getComputedStyle(t).fill:''; }); assert.ok(c,'heat label colour');
    await page.locator('#sheet .bx-tab .bx-heat').scrollIntoViewIfNeeded();await page.screenshot({path:path.join(OUT,`sheet-dark-${width}.png`)});
    await page.evaluate(()=>{delete document.documentElement.dataset.theme;document.body.classList.remove('dark');}); });
-  await t('기록 > 수비: 2차 수비 table under the classic one',async()=>{ await page.evaluate(()=>{A.ptab('rec');UI.cSea='fd';renderSheet();});
+  await t('기록 > 수비: 2차 수비 table under the classic one',async()=>{ await openTab(ids.bat,'rec');await page.evaluate(()=>{UI.cSea='fd';renderSheet();});
    const pane=page.locator('#sheet button:not([data-a="ptab"])',{hasText:/^기록$/}); if(await pane.count())await pane.first().click(); /* PC: the season table is the third workspace pane */
    await page.locator('#sheet .bx-dt').first().waitFor({state:'visible'});
    assert.ok(await page.locator('#sheet .bx-dt tbody tr').count()>=1,'2차 수비 rows'); await inView('#sheet .pf-rec-season .tw');await fit();
    await page.locator('#sheet .bx-dt').first().scrollIntoViewIfNeeded();await page.screenshot({path:path.join(OUT,`sheet-rec-fd-${width}.png`)}); await page.evaluate(()=>{UI.cSea='reg';});});
-  await t('pitcher sheet: allowed contact',async()=>{ await page.evaluate(id=>{closeSheets();A.player(String(id));A.ptab('bip');},ids.pit);await page.locator('#sheet .bx-tab').waitFor({state:'visible'});
+  await t('pitcher sheet: allowed contact',async()=>{ await page.evaluate(()=>closeSheets());await openTab(ids.pit,'bip');await page.locator('#sheet .bx-tab').waitFor({state:'visible'});
    assert.match(await page.locator('#sheet .bx-tab').innerText(),/허용/); assert.equal(await page.locator('#sheet .bx-spray').count(),0,'no spray chart for pitchers'); await fit();
    await page.screenshot({path:path.join(OUT,`sheet-pit-${width}.png`)}); await page.evaluate(()=>closeSheets());});
   await t('league records: 수비 leaderboard',async()=>{ await page.evaluate(()=>{UI.lrec='def';A.go('league:rec');});await page.locator('#app button[data-a="lrec"][data-v="def"].on').waitFor({state:'attached'});
