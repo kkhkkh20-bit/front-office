@@ -110,6 +110,7 @@ step "등번호 정리 창과 정리 모드·뒤로·이동(카페 11-25)"; node
 step "선수 화면 연봉·연장 협상 입구와 시즌 통계 가로 밀기(카페 11-25)"; node tools/check-player-profile-1125.cjs || fail=1
 step "병역 관리 표의 현재 능력·잠재력 열과 정렬(카페 11-26)"; node tools/check-military-page-1126.cjs || fail=1
 step "3군(잔류군) 태그: 선수 명단·선수 창·직원 화면 담당 표시(구단주 11-25)"; node tools/check-third-squad-1125.cjs || fail=1
+step "타구 분석·2차 수비: 선수 창 탭·기록 수비 표·리그 순위표(구단주 11-26)"; node tools/check-def-stats-1126.cjs || fail=1
 step "긴 대화·관전 보고·읽기 위치"; node tools/check-reading-navigation.cjs || fail=1
 step "트레이드 제안 카드 레이아웃"; node tools/check-trade-layout.cjs || fail=1
 step "트레이드 선수별 반응 힌트(카페 11-23)"; node tools/check-trade-hint-1123.cjs || fail=1

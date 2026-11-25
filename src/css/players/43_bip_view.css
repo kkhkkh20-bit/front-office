@@ -1,0 +1,23 @@
+/* 타구 분석 · 2차 수비 (11-26, src/ui/players/39c_bip_view.js) */
+.bx-tab .bx-facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px;margin:6px 0 10px}
+.bx-tab .bx-facts>div{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:4px 8px;min-width:0}
+.bx-tab .bx-facts span{display:block;font-size:var(--ui-micro);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bx-tab .bx-facts b{font-variant-numeric:tabular-nums;font-size:13px}
+.bx-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,320px);gap:16px;align-items:start}
+@media (max-width:760px){.bx-grid{grid-template-columns:minmax(0,1fr)}}
+.bx-spray,.bx-heat{width:100%;max-width:320px;display:block;margin:4px auto 2px}
+.bx-fld{fill:var(--good);fill-opacity:.10;stroke:var(--line2);stroke-width:1}
+.bx-inf{fill:var(--warn);fill-opacity:.12;stroke:var(--line2);stroke-width:1}
+.bx-fence{fill:none;stroke:var(--muted);stroke-width:1.5}
+.bx-d{stroke:var(--panel);stroke-width:.6}
+.bx-d.out{fill:var(--muted);fill-opacity:.55}.bx-d.h1{fill:var(--acc)}.bx-d.xb{fill:var(--warn)}.bx-d.hr{fill:var(--bad)}
+.bx-leg{display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:center;font-size:var(--ui-micro)}
+.bx-leg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:3px;vertical-align:middle}
+.bx-leg i.out{background:var(--muted)}.bx-leg i.h1{background:var(--acc)}.bx-leg i.xb{background:var(--warn)}.bx-leg i.hr{background:var(--bad)}
+.bx-c{fill:var(--bad);stroke:var(--line);stroke-width:.5}
+.bx-sw{fill:none;stroke:var(--acc);stroke-width:1.2;stroke-dasharray:3 2}
+.bx-heat text{font-size:8px;fill:var(--ink);text-anchor:middle;pointer-events:none}
+.bx-heat text.s{font-size:7px;fill:var(--muted)}.bx-heat text.e{text-anchor:end}
+.bx-h{margin-top:10px}
+.bx-dt td,.bx-dt th{font-size:12px;white-space:nowrap}
+.bx-gl{margin-top:8px}.bx-gl dd{margin:2px 0 2px 0}
