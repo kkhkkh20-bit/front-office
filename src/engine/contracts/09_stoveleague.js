@@ -24,11 +24,12 @@ function vetFarmTreq0(p){ if(p.team===G.user&&!G.unemp){ if(p.listed||(p.treq&&!
 /* 은퇴 예고 시즌(11-20 사용자, 알림·소식도 따로 된 난수로 만들어 주 난수 흐름을 바꾸지 않는다, 실제 사례: 박용택 2020·이대호 2022·추신수 2024는 시즌 전에 "올해가 마지막"이라고 밝히고 시즌 뒤 은퇴했다).
    2월 1일, 37세 이상·1군 10시즌 이상 국내 선수 중 아직 은퇴 기준에 걸리지 않은 선수가 나이에 따라(37세 15%·38세 25%·39세 35%·40세 이상 50%) 이번 시즌이 마지막이라고 구단에 알린다.
    그 시즌은 평소처럼 뛰고 시즌 뒤 은퇴한다(은퇴 투어·은퇴식은 기존 장치). 선수·해마다 고정 난수(주 난수 R() 호출 수 불변). 우리·AI 같은 규칙 */
-const LAST_AGE=37, LAST_TEN=10, LAST_P=[.15,.25,.35,.5];
+const LAST_AGE=37, LAST_TEN=10, LAST_P=[.15,.25,.35,.5]; /* Review 11-25 (D2): with 10+ 1군 seasons (every veteran of a long save; start-world careers reach it from 2031) these rates retired about a third of healthy 37-40 veterans a year, far above KBO (one or two farewell seasons a year, 박용택 41·이대호 40·추신수 42).
+   In-season rates now LAST_PV (37 5%, 38 10%, 39 15%, 40+ 25%), same hashed draw per player and year. Old rates while the new-game world is built. */ const LAST_PV=[.05,.1,.15,.25];
 const lastSeason=p=>!!p&&p.lastY===G.year;
 function lastTen(p){ return new Set((p.hist||[]).filter(h=>h.lvl==='1군'&&!h.y2).map(h=>h.y)).size; }
 function lastSeasonDecl(){ for(const p of Object.values(G.players)){ if(p.foreign||p.team==null||p.prospect||p.age<LAST_AGE||p.lastY!=null||(p.joinY>G.year)||retireRule(p)||lastTen(p)<LAST_TEN)continue;
-    const k=Math.min(LAST_P.length-1,p.age-LAST_AGE),value=WORLD_BUILD?1:1-.75*clamp((ovr(p)-55)/10,0,1); if(withRng(rngHash('lastY',G.year,p.id),()=>R())>=LAST_P[k]*value)continue; p.lastY=G.year; withRng(rngHash('lastYMsg',G.year,p.id),()=>{
+    const k=Math.min(LAST_P.length-1,p.age-LAST_AGE),value=WORLD_BUILD?1:1-.75*clamp((ovr(p)-55)/10,0,1); if(withRng(rngHash('lastY',G.year,p.id),()=>R())>=(WORLD_BUILD?LAST_P:LAST_PV)[k]*value)continue; p.lastY=G.year; withRng(rngHash('lastYMsg',G.year,p.id),()=>{
     try{ story(p,`${G.year} "올해가 마지막 시즌" 은퇴 예고`,'move'); }catch(e){}
     try{ news('리그',`${tshort(p.team)} ${p.name}(${p.age}세), "올해가 마지막 시즌"`,`${p.name}이(가) 구단에 이번 시즌을 끝으로 은퇴하겠다고 알렸습니다. 올해는 평소처럼 뛰고 시즌이 끝나면 유니폼을 벗습니다.`,p.team===G.user?1:0,{tid:p.team,ref:p.id}); }catch(e){}
     if(p.team===G.user&&!G.unemp)try{ mail(p.name,'올해가 마지막 시즌입니다',`${p.name}(${posLabel(p)}, ${p.age}세)이(가) 단장실을 찾아와 이번 시즌을 끝으로 은퇴하겠다고 말했습니다.\n\n"마지막 해도 똑같이 준비하겠습니다. 끝까지 팀에 보탬이 되고 싶습니다."\n\n시즌은 평소처럼 뛰고, 시즌이 끝나면 은퇴합니다. 9월에 은퇴 투어를 열지 묻습니다.`,{kind:'선수',ref:p.id,face:p.id}); }catch(e){} }); } }
@@ -238,6 +239,13 @@ function faSD(p){ const d=faDemand(p), s=faSupply(p); return {d,s,m:clamp(1+.06*
 function faPosPrem(t,p){ const F=G.fa; if(!F||!F.pool||t.id===ME())return 1; const rk=(faRanks(t.id)[pSlot(p)]||{}).rank||0; return faSD(p).m*(rk>=9?1.12:rk>=7?1.08:1); }
 /* 구단주가 찍은 FA(꼭 필요한 자리 + 구단주 의지): 시장이 열릴 때 AI 구단마다 많아야 한 명. 우승형 구단주·올인·우승 도전일수록 잘 찍는다.
    찍힌 선수에게는 성적 상한을 넘겨 웃돈(올인 1.35배·우승형 1.25배·그 밖 1.15배)을 주고, 경쟁이 붙으면 끝까지 따라간다(오버페이) */
+/* Review 11-25 (item C): a fully delegated GM never signs FAs (FA is not delegable, 72_delegate), so the club drifts far under the cap/floor while losing.
+   On FA opening day, if we finished in the bottom three and next season's payroll is under the floor or half the cap, the front office says so once a year and points to the FA market and the delegation screen.
+   Mail only (no automatic signing), no RNG; the same club data the cap screen shows (capInfo0). */
+function faRoomHint(){ if(G.unemp||G.faHintY===G.year)return; const F=G.fa; if(!F||Object.keys(F.offers||{}).length)return; const nT=G.teams.length; let rk=0; try{ rk=rankOf(G.user); }catch(e){} if(!(rk>=nT-2))return;
+  const c=capInfo0(G.user), fl=c.floor||0, low=fl>0&&c.pay<fl, half=c.pay<c.cap*.5; if(!low&&!half)return; G.faHintY=G.year;
+  const pct=Math.round(c.pay/Math.max(1,c.cap)*100), ys=sponSeason();
+  mail('운영팀',`연봉 여력 안내: FA 영입은 단장이 직접 합니다`,`올해 ${rk}위로 시즌을 마쳤습니다. ${ys}시즌 상위 40명 연봉은 ${money(c.pay)}, 상한 ${money(c.cap)}의 ${pct}%입니다.${low?` 하한 ${money(fl)}에 ${money(fl-c.pay)} 모자랍니다. 이대로 시즌을 마치면 미달분의 30% 이상을 발전기금으로 냅니다.`:''}\n\nFA 영입은 비서에게 맡길 수 없는 업무입니다. 업무를 모두 맡겨 두어도 FA 시장에서는 누구에게도 제안하지 않습니다. 영입·계약 → FA 시장에서 조건을 제시하거나, 주축 선수와 다년계약을 검토해 보세요. 맡긴 업무는 설정 › 업무 권한에서 확인할 수 있습니다.`,{kind:'FA',imp:true,acts:[{l:'FA 시장',a:'goWork',v:'FA시장'},{l:'권한 설정',a:'go',v:'cfg:auth'}]}); }
 function faTgtPick(){ const F=G.fa; if(!F||!F.pool||F.tgt)return; F.tgt={}; const pool=F.pool.map(i=>G.players[i]).filter(p=>p&&p.team==null&&p.age<=33).sort((a,b)=>ovr(b)-ovr(a)).slice(0,10);
   for(const t of G.teams){ if(t.id===ME()||t.indie||t.cash<0)continue; const allIn=t.allIn===sponSeason();
     const ch=(allIn?.9:0)+(t.owner==='win'?.35:t.owner==='profit'?.05:.18)+(t.mode==='contend'?.15:0)+despOf(t)*.3; if(R()>=ch)continue; /* 자리가 위태로운 단장도 대어를 찍는다(86b_dynasty) */
@@ -320,6 +328,7 @@ function faDayRun(day){if(faDecisionBlock())return;
   if(day===F.openDay){ const mine=F.pool.filter(id=>G.players[id]&&G.players[id].faFrom===ME()&&G.players[id].team==null); stop('FA',`오늘부터 모든 구단과 FA 협상이 열립니다.${mine.length?` 우리 FA ${mine.length}명(${mine.slice(0,4).map(id=>G.players[id].name).join(', ')}${mine.length>4?' 등':''})에게 다른 구단도 제안할 수 있습니다.`:''} 영입·계약 → FA 시장에서 조건을 제시하세요.`); }
   F.warned=F.warned||{};
   if(day>=F.openDay)faTgtPick();
+  if(day===F.openDay)try{ faRoomHint(); }catch(e){}
   if(day===F.openDay&&!G.unemp){ const top=F.pool.map(id=>G.players[id]).filter(p=>p&&p.team==null&&p.faFrom!==G.user).sort((a,b)=>ovr(b)-ovr(a)).slice(0,5);
     if(top.length)mail('스카우트팀장',`FA 시장 개장: 주요 선수 ${top.length}명`,top.map((p,i)=>`${i+1}. ${p.name} (${posLabel(p)}, ${p.age}세, ${p.faGrade}등급, 원소속 ${tshort(p.faFrom)}) · 요구 연 ${money(p.ask.annual)} ${p.ask.years}년`).join('\n')+faMoodTxt(top)+'\n\n관심 선수로 별표를 해 두면 다른 구단이 제안할 때 바로 알려 드립니다.',{kind:'FA',acts:[{l:'FA 시장',a:'goWork',v:'FA시장'}]}); }
   /* 찾는 구단이 없으면 요구액이 매주 내려간다(최초 요구의 40%까지) */
@@ -533,7 +542,7 @@ function contractStart(){
   G.contract={y:G.year,tid:G.user,ended,foreignEnd,foreignDrop:[],released:[],done:false}; for(const id of foreignEnd)initPers(G.players[id]); salTalkInit();
   for(const p of aiSal){ let r=null; try{ r=aiSalNeg(p); }catch(e){} if(r&&r.st==='hold'&&p.team!==G.user)holdStart(p,r.sal,r.ask,true); else { p.sal=Math.max(MIN_SAL,r?r.sal:p.newSal); delete p.newSal; } } /* AI도 같은 요구·판정으로 협상하고, 차이가 크면 미계약(계약 2단계) */
   /* AI 구단: 기량이 크게 떨어진 고액 연봉 베테랑은 정리한다 */
-  for(const t of G.teams){ if(t.id===ME())continue; /* 야인 기간에는 AI가 맡은 전 소속 구단도 정리한다 */ for(const p of domestic(t.id)){ if(p.age>=32&&retO(p)<VET_REL_O&&p.sal>=800&&!p.ys){ wire('방출',`${tname(t.id)}, 베테랑 ${p.name} 방출`,{tid:t.id,ref:p.id}); const c=relCost(p).tot; payOut(t.id,c,'rel'); /* 일반 방출과 같은 보장계약 정산(검수 11-09g) */ if(p.age<=35&&ovr(p)>=30)toFree(p,`${tname(t.id)}에서 방출`,c); else retireOut(p,`${tname(t.id)}에서 방출된 뒤 은퇴`); } } }
+  for(const t of G.teams){ if(t.id===ME())continue; /* 야인 기간에는 AI가 맡은 전 소속 구단도 정리한다 */ for(const p of domestic(t.id)){ if(p.age>=32&&retO(p)<VET_REL_O&&p.sal>=800&&!p.ys){ wire('방출',`${tname(t.id)}, 베테랑 ${p.name} 방출`,{tid:t.id,ref:p.id}); const c=relCost(p).tot; payOut(t.id,c,'rel'); /* 일반 방출과 같은 보장계약 정산(검수 11-09g) */ if(relGoFree(p))toFree(p,`${tname(t.id)}에서 방출`,c); else retireOut(p,`${tname(t.id)}에서 방출된 뒤 은퇴`); } } }
   for(const t of G.teams) if(t.id!==ME()) trimRoster(t.id,60);
   for(const t of G.teams)fAiReYB(t.id,G.year+1); /* 카페 11-21: AI 아시아쿼터 재계약 → 일반 외국인 */
   refreshFMarket(12,99);

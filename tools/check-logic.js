@@ -10788,10 +10788,10 @@ T('[은퇴 11-20] KBO 비율 기준: 35~36세는 능력으로 강제 은퇴하�
   const mk=(a)=>{ const q=domestic(otherT()).find(x=>x!==ai&&!x.faC&&!x.ys&&!x.foreign&&x.team!=null); q.age=a; setOvr(q,50); toFree(q,'점검'); q.freeSince=G.year; delete q.wv; ok(isFree(q),'준비 실패: 무적 아님'); return q; };
   /* Old: age37 alone ended the market after120days. New: a useful veteran retains the ordinary2year window; only a declining veteran expires early. */
   const y36=mk(36), y37=mk(37), y38=mk(38), weak=mk(37);setOvr(weak,30); y36.freeDay=y37.freeDay=weak.freeDay=G.day-FREE_VET_DAYS-1; y38.freeDay=G.day-30; freeYear(); ok(G.players[y36.id]&&isFree(y36),'36세 무적 선수가 바로 은퇴'); ok(G.players[y37.id]&&isFree(y37),'기량이 남은 37세 무적 노장을 나이만으로 은퇴');ok(!G.players[weak.id],'넉 달 넘게 아무도 안 데려간 기량 저하 노장이 은퇴하지 않음'); ok(G.players[y38.id]&&isFree(y38),'방금 풀린 38세 노장이 다른 구단을 기다리지 못하고 은퇴(저니맨)'); });
-T('[은퇴 11-20] 은퇴 예고 시즌: 37세 이상·1군 10시즌 이상 노장이 2월 1일 "올해가 마지막"을 알리고 시즌 뒤 은퇴한다(고정 난수, 우리·AI 같음). 2군 노장의 은퇴 요청은 9월 은퇴 면담으로 온다',()=>{ fresh(); ok(LAST_AGE===37&&LAST_TEN===10&&LAST_P.join()==='0.15,0.25,0.35,0.5','상수 '+LAST_P);
+T('[은퇴 11-20] 은퇴 예고 시즌: 37세 이상·1군 10시즌 이상 노장이 2월 1일 "올해가 마지막"을 알리고 시즌 뒤 은퇴한다(고정 난수, 우리·AI 같음). 2군 노장의 은퇴 요청은 9월 은퇴 면담으로 온다',()=>{ fresh(); ok(LAST_AGE===37&&LAST_TEN===10&&LAST_P.join()==='0.15,0.25,0.35,0.5'&&LAST_PV.join()==='0.05,0.1,0.15,0.25','상수 '+LAST_P+' / '+LAST_PV); /* review2 11-25: in-season rates LAST_PV (40+ .5 -> .25); LAST_P stays for world build */
   const me=domestic(G.user).find(q=>!q.isP&&!q.faC&&!q.ys), ai=domestic(otherT()).find(q=>!q.isP&&!q.faC&&!q.ys); ok(me&&ai,'준비 실패'); const y=G.year;
   for(const p of [me,ai]){ p.hist=(p.hist||[]).filter(h=>h.lvl!=='1군'); for(let k=1;k<=12;k++)p.hist.push({...bz(),y:y-k,t:p.team,lvl:'1군',pa:400,ab:350,g:100}); setOvr(p,55); delete p.lastY; }
-  const rng=FO_RNG; let n=0, hit=0; try{ FO_RNG=()=>{ n++; return FO_RNG0(); }; for(let t=0;t<40;t++){ for(const p of [me,ai]){ p.age=40; delete p.lastY; } G.year=y+t; lastSeasonDecl(); hit+=[me,ai].filter(p=>p.lastY===G.year).length; } }finally{ FO_RNG=rng; G.year=y; } ok(n===0,'주 난수 '+n+'번 씀'); ok(hit>=20&&hit<=60,'40세 은퇴 예고 비율 '+hit+'/80');
+  const rng=FO_RNG; let n=0, hit=0; try{ FO_RNG=()=>{ n++; return FO_RNG0(); }; for(let t=0;t<40;t++){ for(const p of [me,ai]){ p.age=40; delete p.lastY; } G.year=y+t; lastSeasonDecl(); hit+=[me,ai].filter(p=>p.lastY===G.year).length; } }finally{ FO_RNG=rng; G.year=y; } ok(n===0,'주 난수 '+n+'번 씀'); ok(hit>=8&&hit<=32,'40세 은퇴 예고 비율 '+hit+'/80'); /* review2 11-25: expected 40/80 (range 20-60) -> 20/80 (range 8-32) with LAST_PV 40+ .25 */
   for(const p of [me,ai]){ const w=p.team===G.user?'우리':'AI'; delete p.lastY; p.age=36; lastSeasonDecl(); ok(p.lastY==null,w+' 36세가 은퇴 예고'); p.lastY=G.year; p.age=38; setOvr(p,60); ok(retireLikely(p)&&!retireRule(p),w+' 은퇴 예고 선수가 은퇴 유력으로 안 보임'); p.retDelay=G.year; ok(retireLikely(p),w+' 은퇴 예고 선수가 면담 유예로 빠짐'); delete p.retDelay; }
   ok(String(offseason).includes("const vf=lastSeason(p)?'ret'"),'은퇴 예고 선수가 시즌 뒤 은퇴하지 않음'); ok(String(retireNotice).includes('!lastSeason(p)'),'은퇴 예고 선수에게 은퇴 면담을 또 엶');
   ok(__daily1120Src().includes('if(od.m===2&&od.d===1)try{ lastSeasonDecl(); }'),'2월 1일에 은퇴 예고를 보지 않음');
@@ -10805,9 +10805,9 @@ T('[은퇴 11-20] 노장 2군 장기 체류: 35세 이상이 한 시즌을 거�
   me.listed=false; delete me.treq; const m0=(G.mail||[]).length; vetFarmTreq(me); ok(me.treq&&(G.mail||[]).length===m0+1&&G.mail.some(x=>x.t==='트레이드 요청'||x.title==='트레이드 요청'||JSON.stringify(x).includes('트레이드 요청')),'우리 노장 트레이드 요청이 소식함에 안 옴');
   delete ai.aiListed; vetFarmTreq(ai); ok(ai.aiListed&&ai.aiWhy==='mood','AI 노장이 트레이드 블록에 안 오름');
   ok(String(offseason).includes('vetFarmLong(p,G.year)?vetFarmPick(p)')&&String(offseason).includes("vf==='ret'"),'비시즌에 노장 2군 체류를 보지 않음'); });
-T('[성장 11-20] 노장 비율: 기술형 베테랑 전성기 33·하락 35·기술 성장 38세까지, 34세 이상 능력 50 이상은 노화 하락 0.6배(같은 난수로 비교, 우리·AI 같음)',()=>{ fresh(); ok(DT.vet.peak===33&&DT.vet.fall===35&&VET_SKILL_AGE===38&&AGE_ELITE_O===50&&AGE_ELITE_F===.6,'상수 다름');
+T('[성장 11-20] 노장 비율: 기술형 베테랑 전성기 33·하락 35·기술 성장 38세까지, 34세 이상 능력 50 이상은 노화 하락 0.6배(같은 난수로 비교, 우리·AI 같음)',()=>{ fresh(); ok(DT.vet.peak===33&&DT.vet.fall===35&&VET_SKILL_AGE===38&&AGE_ELITE_O===50&&AGE_ELITE_F===.6&&AGE_ELITE_OV===48&&AGE_ELITE_FV===.4,'상수 다름'); /* review2 11-25: in-season elite threshold 50->48 (AGE_ELITE_OV, x.4); 50/.6 stay for world build */
   for(const tid of [G.user,otherT()]){ const base=domestic(tid).find(q=>!q.isP&&!q.prospect&&!q.foreign&&!q.mil); ok(base,'준비 실패'); const run=(o)=>{ const p=JSON.parse(JSON.stringify(base)); p.dt='norm'; p.age=37; initPers(p); p.pers.pro=10; setOvr(p,o); delete p.declP; G.players[p.id]=p; const s0=__rngState(); __seed(11); const b=ovr(p); develop(p); const d=ovr(p)-b+Object.values(p.declP||{}).reduce((a,x)=>a+x,0)*.3; G.players[base.id]=base; return d; };
-    const hi=run(52), lo=run(48); ok(hi<0&&lo<0&&Math.abs(hi)<Math.abs(lo),(tid===G.user?'우리':'AI')+' 능력 높은 노장 하락이 완만하지 않음 '+hi.toFixed(2)+'/'+lo.toFixed(2)); }
+    const hi=run(52), lo=run(46); /* review2 11-25: below-threshold sample 48->46 (in-season threshold is now 48) */ ok(hi<0&&lo<0&&Math.abs(hi)<Math.abs(lo),(tid===G.user?'우리':'AI')+' 능력 높은 노장 하락이 완만하지 않음 '+hi.toFixed(2)+'/'+lo.toFixed(2)); }
   ok(/age<=VET_SKILL_AGE/.test(String(develop)),'기술형 기술 성장 나이 상수 미사용'); });
 T('[카페 11-21 정원 초과 구단 트레이드] 이미 정원(68)을 넘은 구단도 인원을 줄이는 트레이드는 받을 수 있고, 늘리는 트레이드와 정원 안 구단이 넘게 되는 트레이드는 그대로 막는다(AI끼리도 같은 규칙)',()=>{ fresh();
   const tid=G.teams.find(t=>t.id!==G.user).id, other=G.teams.find(t=>t.id!==G.user&&t.id!==tid).id;
@@ -11765,6 +11765,39 @@ T('[잔류군수비 11-25] 잔류군 수비코치(rd)가 2군 야수(포수 제�
   const run=v=>{ for(const k of Object.keys(p))delete p[k]; Object.assign(p,JSON.parse(sn2)); C.rd.dv=v; globalThis.__seed(91); develop(p); return [p.devLog.env,sum(Object.values(p.r))]; };
   let lo,hi; try{ run(55); lo=run(30); hi=run(88); } finally { C.rd.dv=d0; for(const k of Object.keys(p))delete p[k]; Object.assign(p,JSON.parse(snap)); }
   ok(hi[0]>lo[0]&&hi[1]>lo[1],'잔류군 수비코치가 2군 야수의 겨울 성장에 반영되지 않음: 환경 '+lo[0]+' / '+hi[0]+' · 능력 합 '+lo[1].toFixed(1)+' / '+hi[1].toFixed(1)); });
+T('[검수2 11-25 FA 안내] 하위권인데 연봉이 하한·상한 절반 아래면 FA 개장일에 한 해 한 번 안내 메일(자동 영입 없음, 난수 없음) [검수2-1125]',()=>{ fresh(); const rk0=rankOf;
+  try{ const N=G.teams.length; rankOf=()=>N; G.fa=G.fa||{}; G.fa.offers={}; for(const p of playersOf(G.user))if(!p.foreign)p.sal=MIN_SAL; G.faHintY=null;
+    const subj=m=>m&&String(m.subj).includes('FA 영입은 단장이 직접'), pool0=JSON.stringify(G.fa.pool||[]), team0=playersOf(G.user).length, r0=__rngState(); faRoomHint();
+    const m=G.mail.find(subj); ok(m,'안내 메일 없음'); ok(__rngState()===r0,'난수를 썼음'); ok(playersOf(G.user).length===team0&&JSON.stringify(G.fa.pool||[])===pool0,'안내가 선수를 영입함');
+    ok(m&&(m.acts||[]).some(a=>a.v==='cfg:auth')&&(m.acts||[]).some(a=>a.v==='FA시장'),'FA 시장·권한 설정 단추 없음');
+    const n1=G.mail.filter(subj).length; faRoomHint(); ok(G.mail.filter(subj).length===n1,'같은 해 두 번');
+    G.mail=G.mail.filter(x=>!subj(x)); G.faHintY=null; rankOf=()=>3; faRoomHint(); ok(!G.mail.some(subj),'중위권에도 안내');
+    rankOf=()=>N; G.fa.offers={x:{annual:1}}; faRoomHint(); ok(!G.mail.some(subj),'이미 FA 제안을 냈는데 안내'); }
+  finally{ rankOf=rk0; } });
+T('[검수2 11-25 노장] 기술(정신) 노화만 완만히: 34세 주전급 타자·투수가 40세까지 우리·AI 똑같이 덜 떨어지고, 몸(주력·체력)은 계속 늙으며, 세계 생성 중에는 예전 식(난수 호출 수 같음) [검수2-1125]',()=>{ fresh();
+  const mk=(src,age,r,pro)=>{ const p=JSON.parse(JSON.stringify(src)); p.dt='norm'; p.age=age; Object.assign(p.r,r); initPers(p); p.pers.pro=pro; p.pers.amb=10; p.pers.temp=10; p.velo=2; delete p.declP; delete p.gcar; delete p.mil; p.hist=[]; G.players[p.id]=p; return p; };
+  const step=p=>{ develop(p); for(const k in (p.declP||{}))p.r[k]=clamp(p.r[k]+p.declP[k],20,80); delete p.declP; }; const res={};
+  for(const tid of [G.user,otherT()]){ const P=domestic(tid).find(q=>q.isP&&!q.prospect&&!q.foreign&&!q.mil), B=domestic(tid).find(q=>!q.isP&&!q.prospect&&!q.foreign&&!q.mil); ok(P&&B,'준비 실패');
+    for(const [src,r] of [[B,{con:62,pow:60,eye:60,spd:55,def:55,vit:60}],[P,{stf:62,ctl:62,sta:62}]]){ let o40=0, sk=0, bd=0;
+      for(let i=0;i<40;i++){ const q=mk(src,34,r,12); __seed(500+i); for(let y=34;y<40;y++){ const e0=q.isP?q.r.ctl:q.r.eye, s0=q.isP?q.r.sta:q.r.spd; step(q); if(y===37){ sk+=(q.isP?q.r.ctl:q.r.eye)-e0; bd+=(q.isP?q.r.sta:q.r.spd)-s0; } } o40+=ovr(q); }
+      G.players[src.id]=src; res[tid+(src.isP?'P':'B')]=[o40/40,sk/40,bd/40]; } }
+  for(const k in res){ const [o,sk,bd]=res[k]; /* main bd0e25a -> this change: hitter 40 ovr 48.5 -> 51.1, pitcher 50.5 -> 52.8; skill (eye/ctl) 37->38 -0.73 -> -0.32; body (spd/sta) 37->38 -4.55 -> -4.55 (unchanged) */
+    ok(o>=(k.endsWith('P')?52.2:50.5),k+' 40세 종합 '+o.toFixed(1)); ok(sk>-.5,k+' 37→38 기술 하락 '+sk.toFixed(2)); ok(bd<=-4,k+' 37→38 몸 하락이 줄어듦 '+bd.toFixed(2)); }
+  for(const t of ['B','P'])ok(res[G.user+t].every((v,i)=>Math.abs(v-res[otherT()+t][i])<.5),'우리·AI 차이가 시설·코치 차이보다 큼 '+JSON.stringify(res)); /* same formula; clubs differ only by facilities/coaches */
+  const P=domestic(G.user).find(q=>!q.isP&&!q.prospect&&!q.foreign&&!q.mil), W0=WORLD_BUILD, o=[], c=[]; for(const wb of [0,1]){ const q=mk(P,38,{con:62,pow:60,eye:60,spd:55,def:55,vit:60},12); WORLD_BUILD=wb; try{ __seed(31); develop(q); c.push(__rngCalls()); o.push(q.r.eye); } finally{ WORLD_BUILD=W0; } } G.players[P.id]=P;
+  ok(c[0]===c[1]&&c[0]>0,'난수 호출 수 다름 '+c); ok(o[0]>o[1],'세계 생성 중에도 새 식 '+o); });
+T('[검수2 11-25 노장 방출] AI 방출·정리도 사용자 방출처럼: 나이·기량 은퇴 기준에 걸리지 않는 36세 이상은 무적 시장으로(바로 은퇴하지 않음), 35세 이하 기준·세계 생성 중은 그대로 [검수2-1125]',()=>{ fresh();
+  const p=domestic(otherT()).find(q=>!q.isP&&!q.prospect&&!q.foreign); ok(p,'준비 실패'); const r0={...p.r}, a0=p.age, W0=WORLD_BUILD;
+  try{ p.age=37; setOvr(p,50); ok(!retireVetRule(p)&&relGoFree(p),'37세 종합 50은 무적 시장으로 가야 함'); setOvr(p,34); ok(retireVetRule(p)&&!relGoFree(p),'37세 기준 미달은 은퇴');
+    p.age=36; setOvr(p,45); ok(relGoFree(p),'36세 종합 45'); WORLD_BUILD=1; ok(!relGoFree(p),'세계 생성 중에는 예전처럼 은퇴'); WORLD_BUILD=W0;
+    p.age=30; setOvr(p,29); ok(!relGoFree(p),'30세 종합 29'); setOvr(p,31); ok(relGoFree(p),'30세 종합 31'); }
+  finally{ WORLD_BUILD=W0; p.r=r0; p.age=a0; }
+  for(const f of ['src/engine/players/13_roster.js','src/engine/contracts/09_stoveleague.js','src/engine/market/16b_trade_rules.js']){ const x=__src1122(f); ok(!x.includes('age<=35&&ovr(p)>=30')&&!x.includes('age<=35&&ovr(c)>=30'),f+' 예전 방출 기준이 남음'); ok(x.includes('relGoFree('),f+' relGoFree 안 씀'); }
+  const q=domestic(otherT()).find(x=>!x.isP&&!x.prospect&&!x.foreign&&x!==p); q.age=37; setOvr(q,50); const tid=q.team; toFree(q,'시험 방출'); ok(G.players[q.id]&&q.team==null,'무적 처리 실패'); });
+T('[검수2 11-25 은퇴 예고] 시즌 중 은퇴 예고 비율은 LAST_PV(37세 5%·38 10%·39 15%·40+ 25%), 세계 생성 중에는 예전 LAST_P, 같은 고정 난수 [검수2-1125]',()=>{ fresh();
+  ok(LAST_PV.every((v,i)=>v<LAST_P[i])&&LAST_PV[0]===.05&&LAST_PV[3]===.25,'비율 '+LAST_PV); ok(String(lastSeasonDecl).includes("(WORLD_BUILD?LAST_P:LAST_PV)[k]")&&String(lastSeasonDecl).includes("rngHash('lastY',G.year,p.id)"),'세계 생성 분기·고정 난수 없음');
+  const me=domestic(G.user).find(q=>!q.isP&&!q.faC&&!q.ys), y=G.year; me.hist=(me.hist||[]).filter(h=>h.lvl!=='1군'); for(let k=1;k<=12;k++)me.hist.push({...bz(),y:y-k,t:me.team,lvl:'1군',pa:400,ab:350,g:100}); setOvr(me,50);
+  let hit=0; try{ for(let t=0;t<60;t++){ me.age=37; delete me.lastY; G.year=y+t; lastSeasonDecl(); if(me.lastY===G.year)hit++; } } finally{ G.year=y; delete me.lastY; } ok(hit<=9,'37세 예고 '+hit+'/60'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
