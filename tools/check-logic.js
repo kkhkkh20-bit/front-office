@@ -11685,6 +11685,25 @@ T('[카페 11-25 육성 트레이드] 우리 구단이 받는 쪽이면 막고 �
   ok(pA.need===pU.need&&pA.ok===pU.ok&&pA.reg.length+pA.rel.length===pU.reg.length+pU.rel.length,'사람·AI 계획이 다름 '+JSON.stringify([pA,pU])); });
 T('[카페 11-25 육성 트레이드] 받은 제안을 수락할 때도 AI 구단이 육성선수 자리를 만들고 받는다 [트레이드검수]',()=>{ fresh(); const ai=1; const [y]=ys1125Pick(G.user), [q]=ys1125Pick(ai); ysSet(y); ys1125Set(ai,YS_MAX,[q.id]);
   const o={id:'ys1125',from:ai,give:[q.id],get:[y.id],cash:0,exp:G.day+5}; G.offers=[o]; { const w=evOK(()=>offerBlockMsg(o)); ok(!w,'수락 전 막힘 '+w); } const r=evOK(()=>answerOffer(o.id,true)); ok(r.ok&&y.team===ai&&q.team===G.user,'수락 실패 '+JSON.stringify(r)); ok(ysN(ai)<=YS_MAX,'AI 육성 초과 '+ysN(ai)); });
+T('[카페 11-25 선수 화면] 연장 협상 입구는 canExtend와 같은 조건(우리 국내 선수만), 관리 탭은 연봉·계약 표를 다시 보이고 연장 협상 단추가 그 칸으로 간다 [선수화면1125]',()=>{ fresh(); const D='$'+'{';
+  const F=new Function('canExtend','G','faLeft',__fnSrc1122('src/ui/market/23_trade_compare.js','extSoon')+';'+__fnSrc1122('src/ui/players/35_full_player_profile.js','pfExtBtn')+';return {extSoon,pfExtBtn};')(canExtend,G,faLeft);
+  const own=playersOf(G.user).find(p=>canExtend(p)), ai=playersOf(1).find(p=>!p.foreign&&!p.prospect), fr=playersOf(G.user).find(p=>p.foreign);
+  ok(own&&F.pfExtBtn(own).includes('data-a="jump" data-v="ext"'),'우리 선수 연장 협상 단추 없음');
+  ok(ai&&F.pfExtBtn(ai)==='','다른 구단 선수에게 연장 협상 단추'); if(fr)ok(F.pfExtBtn(fr)==='','외국인 선수에게 연장 협상 단추');
+  const sh=__src1122('src/ui/players/39_player_sheet.js'), i=sh.indexOf('<div id="s-ext"></div>'), j=sh.indexOf('if(canExtend(p))parts.push(',i);
+  ok(i>0&&j>i&&sh.slice(i,j).includes('pf-ct-kv')&&sh.slice(i,j).includes('ctKvHtml(p)'),'관리 탭 연봉·계약 표가 다년계약 칸 앞(s-ext)에 없음');
+  ok(!sh.includes("['sum','요약']"),'요약 탭이 다시 생김');
+  const rt=__src1122('src/ui/players/36_roster_tab.js'), ct=rt.slice(rt.indexOf("case 'sal':return"),rt.indexOf("case 'ct':return")); ok(ct.includes('!pub&&extSoon(p)')&&ct.includes('data-a="extOpen" data-v="'+D+'p.id}"'),'선수 명단 연봉 칸에 연장 협상 단추 없음'); });
+T('[카페 11-25 선수 화면] 선수 창 안의 그 선수 이름은 이름으로(동명이인) 잇지 않고, 능력 탭 시즌 통계는 열을 숨기지 않고 옆으로 민다 [선수화면1125]',()=>{ const D='$'+'{';
+  const L={names:{'김하율':5,'박서준':9},dup:new Set(),pplT:{},ppl:{},teams:{'테스트구단':1}}; L.re=new RegExp('(테스트구단)|(^|[^가-힣A-Za-z])(박서준|김하율)(⁣[​‌]+⁤)?','g'); L.re1=new RegExp(L.re.source);
+  const lk=new Function('G','linkMap','pnmId',__fnSrc1122('src/ui/runtime/00_core.js','linkify')+';return linkify;')({},()=>L,()=>null);
+  ok(lk('김하율 선수',false,L).includes('data-a="player" data-v="5"'),'준비 실패: 이름 잇기');
+  const own=lk('김하율 선수와 박서준',false,L,'김하율'); ok(!own.includes('data-v="5"')&&own.includes('data-v="9"'),'선수 창의 자기 이름이 같은 이름의 다른 선수로 이어짐: '+own);
+  const al=__fnSrc1122('src/ui/runtime/00_core.js','autoLink'); ok(al.includes("pe.closest('[data-self-name]')?.dataset.selfName"),'autoLink가 선수 창 이름을 넘기지 않음');
+  ok(__src1122('src/ui/players/39_player_sheet.js').includes('data-self-name="'+D+'esc(p.name)}"'),'선수 창에 data-self-name 없음');
+  const css=__src1122('src/css/players/22_full_player_profile.css'); ok(!/pf-season-table :is[(]th,td[)]:nth-child[(]n[+][0-9]+[)][{]display:none/.test(css),'시즌 통계 열을 숨김(홈런·타점·탈삼진이 안 보임)');
+  ok(css.includes('#sheet .pf-season-table .tw{overflow-x:auto')&&css.includes('#sheet .pf-season-table .tw table{min-width:max-content}'),'시즌 통계 표가 옆으로 밀리지 않음');
+  const gb=__src1122('src/ui/actions/41_guard_boot.js'); ok(gb.includes("addEventListener('click',e=>{ if(!swAt)return;")&&gb.includes('e.changedTouches'),'가로로 민 뒤 클릭을 막는 처리 없음'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
