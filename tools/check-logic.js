@@ -11571,6 +11571,54 @@ T('[구단주 11-24 AI 모기업 지원] 다른 구단 현금이 마이너스가
   t.bail={y:G.year,amt:999999}; t.cash=-500; aiOwnerBail(t,false); ok(t.cash===0,'보충 상한에 걸려도 적자는 메워야 함: '+t.cash); t.cash=0; ok(aiOwnerBail(t,true)===0,'상한을 넘어 보충'); t.bail={y:G.year,amt:0,debt:0}; t.cash=-20000; aiOwnerBail(t,false); ok(t.cash<0&&t.cash>=-20000+Math.round(6000*ecoIdx(sponSeason()))-1,'큰 빚은 연 상한까지만 메우고 나머지는 결산 부채 정리로: '+t.cash);
   const ind=G.teams.find(x=>x.id!==G.user&&x.indie); if(ind){ const c=ind.cash; ok(aiOwnerBail(ind,true)===0&&ind.cash===c,'독립구단이 모기업 지원을 받음'); }
   ok(__rngCalls()===r0,'모기업 지원이 본 난수를 씀'); ok(aiOwnerBail(team(G.user),true)===0,'우리 구단이 자동 지원을 받음'); });
+T('[구단주 11-24 리그 뉴스] AI 구단 경기(연승·한 경기 3홈런·연속 안타)가 리그 뉴스로 나오고 우리 소식함·기사·여론은 그대로, 본 난수 없음 [AI 동등]',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+3);
+  const [h,a]=G.teams.filter(t=>t.id!==G.user).slice(0,2).map(t=>t.id), bh=depth(h).start[0], ba=depth(a).start[0], day=G.day; G.kbn=null;
+  const game=(hs,as,hb,ab)=>({score:{h:hs,a:as},S:{h:{tid:h,box:new Map([[bh.id,hb]])},a:{tid:a,box:new Map([[ba.id,ab]])}},pbp:[]});
+  const m0=G.mail.length, n0=(G.news||[]).length, pr0=JSON.stringify(G.pr), r0=__rngCalls();
+  for(let i=0;i<5;i++)kbnGame(day,h,a,game(5,1,{ab:4,h:i===4?3:1,hr:i===4?3:0},{ab:4,h:0}));
+  ok(__rngCalls()===r0,'리그 뉴스가 본 난수를 씀'); const N=G.kbn.n;
+  ok(N.some(x=>x.c==='game'&&x.tid===h&&x.t.includes('5연승')),'AI 5연승 기사 없음: '+N.map(x=>x.t).join(' | ')); ok(N.some(x=>x.t.includes('5연패')&&x.tid===a),'AI 5연패 기사 없음');
+  ok(N.some(x=>x.c==='rec'&&x.ref===bh.id&&x.t.includes('3홈런')),'AI 3홈런 기록 기사 없음'); ok(G.kbn.s.hs[bh.id]===5&&!G.kbn.s.hs[ba.id],'연속 안타 세기 오류');
+  ok(G.mail.length===m0&&(G.news||[]).length===n0&&JSON.stringify(G.pr)===pr0,'AI 경기 소식이 우리 소식함·기사·여론을 건드림');
+  const F=kbnFeed(); ok(F.some(x=>x.src==='k'&&x.tid===h),'리그 피드에 AI 구단 소식 없음');
+  /* the same rule for the user club: hitting streaks count for our hitter too; our single-game feats stay with milestones() (no duplicate) */
+  const u=depth(G.user).start[0], o=h; G.kbn=null; const ug=(hb)=>({score:{h:3,a:2},S:{h:{tid:G.user,box:new Map([[u.id,hb]])},a:{tid:o,box:new Map()}},pbp:[]});
+  for(let i=0;i<15;i++)kbnGame(day,G.user,o,ug({ab:4,h:1,hr:i===14?3:0})); ok(G.kbn.n.some(x=>x.ref===u.id&&x.t.includes('15경기 연속 안타')),'우리 선수 연속 안타가 리그 뉴스에 없음');
+  ok(!G.kbn.n.some(x=>x.ref===u.id&&x.t.includes('3홈런')),'우리 3홈런이 중복 기사로 나옴(milestones가 이미 씀)'); ok(!G.kbn.n.some(x=>x.tid===G.user&&/연승|연패/.test(x.t)),'우리 연승 기사가 중복(prAfterGame이 이미 씀)'); });
+T('[구단주 11-24 리그 뉴스] 피드 분류·구단별 필터, 부상·복귀와 트레이드설→실제 이적, 감독 거취 논란(경질 기준과 같은 선)',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+45); G.kbn=null; for(const x of Object.values(G.players))if(x.aiListed)x.aiListed=false;
+  const t=G.teams.find(x=>x.id!==G.user), p=depth(t.id).start.slice().sort((a,b)=>ovr(b)-ovr(a))[0]; /* best regular: the feed only reports ovr 60+ or 1군 ovr 50+ (start[0] can be weaker in some worlds) */ p.injOut=25; p.injK=Object.keys(INJ)[0]; kbnDaily(G.day);
+  ok(G.kbn.n.some(x=>x.c==='inj'&&x.ref===p.id),'AI 주전 부상 기사 없음'); p.injOut=0; G.day++; kbnDaily(G.day); ok(G.kbn.n.some(x=>x.c==='inj'&&x.ref===p.id&&x.t.includes('복귀')),'복귀 기사 없음');
+  wire('징계',tshort(t.id)+' 점검 징계 소식',{tid:t.id}); news('구단',tshort(G.user)+' 점검 우리 기사','본문',0);
+  const inc=kbnFeed({c:'inc'}); ok(inc.length&&inc.every(x=>x.c==='inc')&&inc.some(x=>x.t.includes('점검 징계')),'사건·징계 필터 오류'); ok(kbnFeed({c:'inj'}).every(x=>x.c==='inj'),'부상 필터 오류');
+  const tf=kbnFeed({c:'team',tid:t.id}); ok(tf.length&&tf.every(x=>x.tid===t.id||(x.tid==null&&G.players[x.ref]?.team===t.id)),'구단별 필터 오류'); ok(kbnFeed().some(x=>x.t.includes('점검 우리 기사')),'우리 구단 기사가 리그 피드에 없음');
+  /* trade rumor comes from the real AI trade block and reports the real later move */
+  const q=domestic(t.id).filter(x=>!x.foreign).sort((x,y)=>ovr(y)-ovr(x))[0]; q.aiListed=true; q.aiWhy='rebuild';
+  while(dobj(G.day).w!==2)G.day++; kbnDaily(G.day); ok(G.kbn.n.some(x=>x.c==='mv'&&x.ref===q.id&&x.t.includes('트레이드설')),'트레이드설이 AI 매물에서 안 나옴'); ok(!G.kbn.n.some(x=>x.t.includes('트레이드설')&&x.ref!==q.id),'매물이 아닌 선수 트레이드설');
+  const to=G.teams.find(x=>x.id!==G.user&&x.id!==t.id).id; q.team=to; rosterMemoOff&&rosterMemoOff(); G.day++; kbnDaily(G.day); ok(G.kbn.n.some(x=>x.ref===q.id&&x.t.includes('루머가 현실로')),'트레이드설 뒤 실제 이적 기사 없음'); q.team=t.id;
+  /* hot seat: bottom two, 40+ games, under .420 */
+  const st=standingsNow(), last=st[st.length-1].tid; G.sea.rec[last]={...G.sea.rec[last],w:12,l:30}; G.kbn.s.hot={}; while(dobj(G.day).w!==1)G.day++; kbnDaily(G.day);
+  const hs=G.kbn.n.filter(x=>x.c==='mgr'&&x.t.includes('거취')); ok(hs.every(x=>{ const r=G.sea.rec[x.tid]; return r.w+r.l>=40&&r.w/(r.w+r.l)<.42; }),'경질 기준 밖 구단에 거취 기사'); });
+T('[구단주 11-24 벤치 클리어링 징계] 협회 징계 출장정지는 AI 선수를 실제 경기에서 빼고, 우리 선수도 같은 규칙(같은 시드·성격이면 같은 처분)으로 받으며 소식함에도 온다. 해시 결정, 본 난수 없음',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+10); G.kbn=null;
+  const ais=G.teams.filter(x=>x.id!==G.user).map(x=>x.id), [h,a]=ais; const bat=depth(h).start[0], pit=depth(a).sp[0]; initPers(bat); initPers(pit); bat.pers.temp=19; pit.pers.temp=4;
+  const g={pbp:[[0,bat.id,pit.id]]}, ev={k:0}; let d=G.day, P=null; for(let i=0;i<400;i++){ const x=kbnBenchPlan(G.day+i,h,a,g,ev); if(x&&x.lv===2){ d=G.day+i; P=x; break; } } ok(P&&P.hot===bat,'준비 실패: 중징계 날 없음');
+  const r0=__rngCalls(), P2=kbnBenchPlan(d,h,a,g,ev); ok(P2.lv===P.lv&&P2.n===P.n,'같은 경기 징계가 달라짐(결정적이지 않음)');
+  G.day=d; const c0=team(bat.team).cash, m0=G.mail.length; kbnBench(d,h,a,g,ev); ok(__rngCalls()===r0,'징계가 본 난수를 씀');
+  ok(bat.susp>d+P.n-1,'출장정지 일수 부족: '+(bat.susp-d)); ok(team(h).cash<c0,'구단 제재금이 AI 구단 현금에서 안 나감'); ok(G.mail.length===m0,'AI끼리 사건이 우리 소식함에 옴');
+  ok(G.kbn.n.some(x=>x.c==='inc'&&x.ref===bat.id&&x.t.includes(P.n+'경기 출장정지')),'징계 기사 없음'); ok((G.wire||[]).some(w=>w.k==='징계'&&w.ref===bat.id),'리그 소식 징계 줄 없음');
+  G.day=d+1; entryManage(h,false); ok(!depth(h).start.some(x=>x.id===bat.id),'출장정지 선수가 선발 명단에 남음');
+  const gm=simGame(G.day,h,a,false); ok(![...gm.S.h.box.keys()].includes(bat.id),'출장정지 선수가 실제 경기에 나옴');
+  G.day=bat.susp; entryManage(h,false); ok(!(bat.susp>G.day),'징계가 끝나지 않음');
+  /* user club: same plan function and the same thresholds; our hot player gets the same sanction and a mail */
+  const ub=depth(G.user).start[0], up=depth(a).sp[0]; initPers(ub); initPers(up); ub.pers.temp=19; up.pers.temp=4; const ug={pbp:[[0,ub.id,up.id]]};
+  let ud=null, UP=null; for(let i=0;i<400;i++){ const x=kbnBenchPlan(G.day+i,G.user,a,ug,ev); if(x&&x.lv===2){ ud=G.day+i; UP=x; break; } } ok(UP&&UP.hot===ub,'준비 실패: 우리 중징계 날 없음');
+  const ai2={...ug}; ok(kbnBenchPlan(ud,G.user,a,ug,ev).lv===withRng(rngHash('kbn','bc',ud,G.user,a,0),()=>{ const u=R(), pf=clamp(.12+(19-10)*.03,.06,.4), pe=clamp(.3+(19-10)*.02,.15,.55); return u<pf?2:u<pf+pe?1:0; }),'우리 구단 징계 확률이 다른 규칙');
+  G.day=ud; const um=G.mail.length; kbnBench(ud,G.user,a,ug,ev); ok(ub.susp>ud+UP.n-1,'우리 선수 출장정지 없음'); ok(G.mail.length===um+1&&/벤치 클리어링/.test(G.mail[0].subj||G.mail[G.mail.length-1].subj||''),'우리 선수 사건이 소식함에 없음');
+  /* WORLD_BUILD: off */ const W0=WORLD_BUILD; WORLD_BUILD=1; const s0=pit.susp; ok(kbnBench(d+50,h,a,g,ev)===null&&pit.susp===s0&&kbnAdd('pl','세계 생성 중 기사')===null,'세계 생성 중 리그 뉴스·징계가 켜짐'); WORLD_BUILD=W0; });
+T('[구단주 11-24 리그 뉴스] 옛 저장(G.kbn 없음)도 피드·하루 진행이 그대로 되고, 보관은 260건·400일로 잘린다. 해외 뉴스는 KBO 출신 먼저',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+5);
+  delete G.kbn; const r0=__rngCalls(); ok(Array.isArray(kbnFeed())&&Array.isArray(kbnWorld()),'옛 저장에서 피드 오류'); kbnDaily(G.day); ok(G.kbn&&G.kbn.v===1&&__rngCalls()===r0,'옛 저장 초기화가 난수를 쓰거나 실패');
+  const j=JSON.stringify(G.kbn); ok(JSON.stringify(JSON.parse(j))===j,'저장 왕복 오류');
+  for(let i=0;i<400;i++)kbnAdd('game','보관 점검 '+i); ok(G.kbn.n.length<=KBN.keep,'보관 한도 초과 '+G.kbn.n.length); G.kbn.n.push({i:-1,d:G.day-500,c:'game',t:'아주 옛 소식'}); kbnAdd('game','하나 더'); ok(!G.kbn.n.some(x=>x.t==='아주 옛 소식'),'400일 지난 소식이 남음');
+  G.ovsFeed=[{y:G.year,d:G.day,id:-5,t:'점검 해외파 소식',p:3}]; kbnWAdd('lg','점검 해외 리그 순위'); const W=kbnWorld(); ok(W[0].c==='kr'&&W.some(x=>x.c==='lg'),'해외 뉴스 순서·구성 오류'); ok(kbnWorld({c:'lg'}).every(x=>x.c==='lg'),'해외 뉴스 필터 오류'); });
 T('[카페 11-22 고양스톰 후속] 낮춰 부른 우리 제안에 협상을 접은 FA도 시장이 닫혀 가면(개장 45일 뒤) 남은 최선의 조건인 그 제안을 받고, 그보다 싼 무적 계약으로 떨어지지 않습니다 [FA협상검수]',()=>{const p=FAN_FA();p.faFrom=G.teams.find(t=>t.id!==G.user).id;const n=negOf(p.id);n.mood=30;const o={annual:round5(faWantFor(p,G.user)*.6/(1+.06*(p.ask.years-1))),years:p.ask.years};const r=faNegotiate(p.id,o);ok(n.closed&&!G.fa.offers[p.id],'준비 실패: 낮춘 제안에 협상이 접히지 않음 '+r.msg);ok(o.annual>=freeAsk(p),'준비 실패: 우리 제안이 무적 요구('+freeAsk(p)+')보다 낮음 '+o.annual);
   G.day=G.fa.openDay+30;faRejRevive(p);ok(n.closed&&!G.fa.offers[p.id],'개장 45일 전에 접은 협상을 되살림');
   G.day=G.fa.openDay+50;const c0=__rngCalls();faRejRevive(p);ok(__rngCalls()===c0,'다시 보기에 본 난수 사용');ok(!n.closed&&faOfferLive(p.id)&&G.fa.offers[p.id].annual===o.annual,'다른 제안이 없는데 접은 협상의 우리 제안을 다시 보지 않음');
