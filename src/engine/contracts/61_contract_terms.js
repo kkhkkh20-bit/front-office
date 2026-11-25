@@ -50,12 +50,16 @@ function termsTxt(t,short){ const L=[`${t.years}년${t.cOpt?`+구단 옵션 ${t.
 function guarLeft(p){ if(!p||p.foreign)return 0; return (p.faC?p.sal*Math.max(1,p.yrs||1):0)+(p.extNext?p.extNext.annual*p.extNext.years:0); }
 /* 트레이드로 이적하면 없어지는 조건(화면 안내용): 계약서 밖 약속만 끝난다. 계약금 상한 반영액은 낸 구단에 남는다(조항 점검 11-21: 계약 조항은 승계) */
 function termsLostTxt(p){ if(!p)return ''; const L=[]; if(ctOn(p)){ if(p.capB)L.push(`계약금 상한 반영(연 ${money(p.capB.a)}, 낸 구단에 남음)`); if(p.roleProm)L.push('역할 약속'); if(p.cprom)L.push('출전·보강 약속'); }
-  if(p.postPromise&&!postClause(p)&&p.postPromiseT===p.team)L.push('포스팅 약속'); { const X=p.extNext&&p.extNext.terms; if(X&&X.role===0)L.push('다음 시즌 계약의 역할 약속'); }
+  if(p.postPromise&&!postClause(p)&&p.postPromiseT===p.team)L.push('포스팅 약속'); { const X=p.extNext&&p.extNext.terms; if(X&&X.role===0)L.push('다음 시즌 계약의 역할 약속'); if(X&&X.pm&&(X.pm.pt>0||X.pm.sg))L.push('다음 시즌 계약의 출전·보강 약속'); }
   return L.join(' · '); }
 /* 트레이드해도 새 구단으로 이어지는 계약 조항(KBO 선수계약 양도) */
-function termsKeepTxt(p){ if(!p)return ''; const L=[]; if(ctOn(p)){ if(p.opt)L.push(`성과 옵션(연 최대 ${money(p.opt.a)})`); if(p.ntc)L.push(`트레이드 거부권(${p.ntc}년까지)`); if(p.cOpt&&!p.cOpt.used)L.push(`구단 연장 옵션 ${p.cOpt.y}년`); if(p.pOut&&!p.pOut.used)L.push(`선수 옵트아웃(${p.pOut.y}시즌 뒤)`); }
+function termsKeepTxt(p){ if(!p)return ''; const L=[]; if(ctOn(p)){ if(p.opt&&p.opt.until>=ctSeason())L.push(`성과 옵션(연 최대 ${money(p.opt.a)})`); if(hasNtc(p))L.push(`트레이드 거부권(${p.ntc}년까지)`); /* 끝난 계약의 옵션·거부권은 승계 안내에 넣지 않는다(조항 감사 11-25: 계약이 끝난 보류 선수에게 옛 옵션이 보였다) */ if(p.cOpt&&!p.cOpt.used)L.push(`구단 연장 옵션 ${p.cOpt.y}년`); if(p.pOut&&!p.pOut.used)L.push(`선수 옵트아웃(${p.pOut.y}시즌 뒤)`); }
   if(postClause(p))L.push(`포스팅 허용(${p.postPromise}년 겨울)`);
-  { const X=p.extNext&&p.extNext.terms, N=[]; if(X){ if(X.opt>0)N.push('성과 옵션'); if(X.ntc)N.push('트레이드 거부권'); if(X.cOpt>0)N.push(`구단 연장 옵션 ${X.cOpt}년`); if(X.pOut>0)N.push('선수 옵트아웃'); } if(N.length)L.push(`다음 시즌 계약의 ${N.join('·')}`); }
+  { const X=p.extNext&&p.extNext.terms, N=[]; if(X){ if(X.opt>0)N.push('성과 옵션'); if(X.ntc)N.push('트레이드 거부권'); if(X.cOpt>0)N.push(`구단 연장 옵션 ${X.cOpt}년`); if(X.pOut>0)N.push('선수 옵트아웃'); if(X.pm&&X.pm.po>0)N.push('포스팅 허용'); } if(N.length)L.push(`다음 시즌 계약의 ${N.join('·')}`); }
+  return L.join(' · '); }
+/* 선수 카드 '계약 조항' 줄: 거부권·포스팅 허용(계약서 조항)과 합의한 다음 시즌 계약의 조항. 구단 옵션·옵트아웃은 계약 줄, 성과 옵션은 옵션 줄에 따로 나온다(조항 감사 11-25) */
+function ctClauseTxt(p){ if(!p||p.foreign)return ''; const L=[]; if(hasNtc(p))L.push(`트레이드 거부권(${p.ntc}년까지)`); if(postClause(p)&&p.postPromise>=G.year)L.push(`포스팅 허용(${p.postPromise}년 겨울)`);
+  { const X=p.extNext&&p.extNext.terms, N=[]; if(X){ if(X.opt>0)N.push(`성과 옵션 연 최대 ${money(X.opt)}`); if(X.ntc)N.push('트레이드 거부권'); if(X.cOpt>0)N.push(`구단 연장 옵션 ${X.cOpt}년`); if(X.pOut>0)N.push(`${X.pOut}년 뒤 옵트아웃`); if(X.pm&&X.pm.po>0)N.push(`${X.pm.po}년 뒤 포스팅 허용`); } if(N.length)L.push(`다음 시즌 계약: ${N.join(' · ')}`); }
   return L.join(' · '); }
 /* 계약의 현금 지급 연도: 계약금은 합의할 때 바로 나가 지금 결산 연도(sponSeason)에 잡히고, 연봉은 계약 적용 시즌마다. '계약 적용 시즌'과 '돈이 나가는 해'를 나눈다 */
 function ctCashYears(T,s0){ const py=sponSeason(), yrs=Math.max(1,T.years||1), s1=s0+yrs-1; const out=[]; for(let y=Math.min(py,s0);y<=s1;y++){ const sal=y>=s0?(T.annual||0):0, bon=y===py?(T.bonus||0):0; if(sal||bon)out.push({y,sal,bon,v:sal+bon}); } return out; }
@@ -76,7 +80,7 @@ function optLedDone(y){ if(G.optLed)G.optLed=G.optLed.filter(x=>x.y>y||(x.paid&&
 /* 계약을 승계하는 2차 지명·복귀: 선지급 계약금과 지난 시즌 수상 옵션은 낸 구단에 남긴다. */
 function termsCarry(p,to){ const keep=ctOn(p); capDeadBonus(p); optLedKeep(p);
   if(keep&&optEarned(p)&&p.opt.paidY!==G.year){ optPaid(p.team,p.opt.a); p.opt.paidY=G.year; }
-  delete p.capB; delete p.roleProm; p.team=to; if(keep)p.ctT=to; else termsClear(p); }
+  delete p.capB; delete p.roleProm; if(keep&&postClause(p))p.postPromiseT=to; /* 포스팅 허용 조항도 계약과 함께(트레이드와 같게, 조항 감사 11-25: 2차 드래프트에서 사라졌다) */ p.team=to; if(keep)p.ctT=to; else termsClear(p); }
 function termsClear(p){ optLedKeep(p); delete p.milPause; delete p.milClausePause; delete p.milPauseY; delete p.ntcOk; delete p.cprom; delete p.capB; delete p.opt; delete p.ntc; delete p.roleProm; delete p.ctT; delete p.cOpt; delete p.pOut; delete p.ctB; delete p.cOptAdd; }
 /* 옵트아웃을 넣을 수 있는 해: 그 시즌을 마쳤을 때 FA 자격(등록 연수)이 생기는 해부터. 비FA 다년계약에서 자격 전 옵트아웃은 FA로 나갈 수 없어 막는다.
    st: 계약 첫 시즌(지금 시즌이면 0, 다음 시즌 시작이면 1을 더한다) */

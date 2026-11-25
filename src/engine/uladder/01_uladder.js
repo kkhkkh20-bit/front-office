@@ -39,7 +39,7 @@ function ulMakeLeague(o){ o=o||{}; const C=FrontOfficeCore, U=uld(); if(!U||!U.d
     seed:o.seed!=null?(o.seed>>>0):ulSeed32(),te:T.map(()=>0),news:[],post:null,pbat:{},ppit:{},exp:C.ulExpect(T.map(t=>(t.e.ovr&&t.e.ovr.t)||0))}; /* 3연전 리그(사용자 11-18): 리그 씨앗·실책·소식·포스트시즌·예상 성적 */
   return {ok:true,league:U.league}; }
 /* 리그 중 내 덱 고치기: 다음 연전부터 */
-function ulEditDeck(e){ const C=FrontOfficeCore, U=uld(), L=U&&U.league; if(!L)return '진행 중인 리그가 없습니다.'; if(e&&e.ro)return '가져온 덱은 쓸 수 없습니다.';
+function ulEditDeck(e){ const C=FrontOfficeCore, U=uld(), L=U&&U.league; if(!L)return '진행 중인 리그가 없습니다.'; if(e&&e.ro)return '가져온 덱은 쓸 수 없습니다.'; if(ulMgBusy(L))return '직접 운영 중인 3연전이 끝난 뒤에 덱을 고칠 수 있습니다.';
   const x=C.ulSlim(e), registered=C.ulSlim(e); { const cur=new Map(L.teams[0].e.P.map(p=>[String(p.id),p])), reg=new Map(((U.deck&&U.deck.e&&U.deck.e.P)||[]).map(p=>[String(p.id),p]));
     for(const p of x.P||[]){ const c=cur.get(String(p.id)); if(c)p.injOut=c.injOut||0; }
     for(const p of registered.P||[]){ const r=reg.get(String(p.id)); if(r)p.injOut=r.injOut||0; } } /* 타순 편집은 현재 리그의 회복과 다음 리그 등록 기준을 각각 보존한다. 새 선수만 입력한 기준을 쓴다. */
@@ -48,13 +48,14 @@ function ulEditDeck(e){ const C=FrontOfficeCore, U=uld(), L=U&&U.league; if(!L)r
   L.teams[0].e=x; L.teams[0].name=x.name; L.edits.push({at:L.next,h:x.h}); if(U.deck){ U.deck.e=registered; } return ''; }
 /* 연전 하나 */
 function ulRunSeries(L){ulNewsRepair(L,true);const s=L.sched[L.next];if(!s)return null;const A=L.teams[s.a],B=L.teams[s.b],enc=s.a===0||s.b===0?[ulProfile(A.e),ulProfile(B.e,cupIdBase(A.e))]:null;
-  const res=ulRng(L,s.id,()=>cupMatch(A.e,B.e,{cup:'ul',round:'L'+s.r,match:s.id,best:3,all:1,tie:1,home:s.home,ri:[L.cnt[s.a],L.cnt[s.b]]})); if(!res.ok)throw new Error('경기 실패: '+((res.errors&&res.errors[0]&&res.errors[0].msg)||'')); /* 씨앗 난수(3연전 리그, 사용자 11-18): 본게임 난수 흐름을 쓰지 않는다 */
+  const mk='L'+s.id, mo=(s.a===0||s.b===0)?ulMgOpt(L,mk):null; /* 감독 모드(04_uladder_mgr): 직접으로 고른 경기의 결정 기록. 없으면 예전 그대로 */
+  const res=ulRng(L,s.id,()=>cupMatch(A.e,B.e,{cup:'ul',round:'L'+s.r,match:s.id,best:3,all:1,tie:1,home:s.home,ri:[L.cnt[s.a],L.cnt[s.b]],mgr:mo})); if(!res.ok)throw new Error('경기 실패: '+((res.errors&&res.errors[0]&&res.errors[0].msg)||'')); /* 씨앗 난수(3연전 리그, 사용자 11-18): 본게임 난수 흐름을 쓰지 않는다 */
   ulStatAdd(L,L.bat,L.pit,res,s.a,s.b); /* 검수 11-17 #182: 우리 선수는 기록할 때의 포지션·나이를 같이 남긴다(02_uladder_series.js) */
   L.cnt[s.a]+=res.games.length; L.cnt[s.b]+=res.games.length;
   ulInjTick(L,s.a,res.games.length); ulInjTick(L,s.b,res.games.length);
   const mine=s.a===0||s.b===0, bx=res.games.map(g=>ulBox(g,mine)); if(Array.isArray(L.te))for(const b of bx){ L.te[s.a]+=b.e[0]; L.te[s.b]+=b.e[1]; } /* 경기마다 박스(우리 경기는 타자·투수 줄까지) · 팀 실책 */
   const x={id:s.id,r:s.r,a:s.a,b:s.b,ha:res.a.h,hb:res.b.h,nm:[A.name,B.name],g:res.games.map(g=>[g.sa,g.sb,g.inn||9,g.walk?1:0]),mvp:res.games.map(g=>g.mvp&&g.mvp.name||''),bx,...(enc?{pr:enc}:{})};
-  if(mine)ulKeep(L,s,res.games); L.series.push(x); L.next++; if(Array.isArray(L.news)&&(!L.sched[L.next]||L.sched[L.next].r!==s.r)){ulNewsPrepare(L,s.r);ulNewsRepair(L,true);} return x; }
+  if(mo){ x.mg=ulMgPack(L,mk,mo,res); ulMgClear(L,mk); } if(mine)ulKeep(L,s,res.games); L.series.push(x); L.next++; if(Array.isArray(L.news)&&(!L.sched[L.next]||L.sched[L.next].r!==s.r)){ulNewsPrepare(L,s.r);ulNewsRepair(L,true);} return x; }
 /* 검수 11-17 #186: 연전을 치른 만큼(경기 수 = 날 수) 리그 덱 사본의 부상 남은 날을 줄인다. 연전마다 덱을 새로 깔아서, 줄이지 않으면 3일 부상이 연전마다 3일로 돌아왔다. 난수 없음 */
 function ulInjTick(L,i,n){ const T=L.teams[i]; if(!T||!T.e||!Array.isArray(T.e.P)||!(n>0))return; for(const p of T.e.P)if(p.injOut>0)p.injOut=Math.max(0,p.injOut-n); }
 /* 명경기: 우리 경기 가운데 끝내기·연장·역전·접전 점수(공용 cupDrama)가 높은 3경기만 중계·박스·줄 점수를 남긴다('이 경기 보기') */
@@ -116,7 +117,7 @@ function ulFinish(){ const C=FrontOfficeCore, U=uld(), L=U&&U.league; if(!L||L.n
   /* 3연전 리그(사용자 11-18): 포스트시즌(정규 1위와 우승·준우승을 따로) · 시상 · 예상 대비 실제 · 다시 보는 전체 기록 */
   const ex=L.exp||C.ulExpect(L.teams.map(t=>(t.e.ovr&&t.e.ovr.t)||0));
   res.ps=P?{seeds:P.seeds,S:P.S.map(x=>({id:x.id,k:x.k,a:x.a,b:x.b,best:x.best,g:x.g,w:x.w})),champ:P.champ,runner:P.runner,my:myPs,fmvp:P.fmvp||null,champN:L.teams[P.champ].name,runnerN:L.teams[P.runner].name}:null;
-  res.psb=C.UL_PS_PTS[myPs]||0; res.awards=ulAwards(L); res.exp={w:ex.w[0],rank:ex.rank[0],luck:Math.round((me.w+me.t/2-ex.w[0])*10)/10}; res.lg=ulLgPack(L);
+  res.psb=C.UL_PS_PTS[myPs]||0; res.awards=ulAwards(L); res.exp={w:ex.w[0],rank:ex.rank[0],luck:Math.round((me.w+me.t/2-ex.w[0])*10)/10}; res.lg=ulLgPack(L); { const mg=ulMgSum(L); if(mg)res.mg=mg; } /* 감독 모드: 직접 경기 요약(04_uladder_mgr) */
   const now=Date.now();
   const bg0=C.ulBadges(U.hist,U.car).filter(x=>x.on).map(x=>x.k), hrow={tier:L.tier,rank:me.rank,to:mv.tier,move:mv.move,d:L.deck,name:res.name,at:G.day,y:G.year,s:se.id,w:me.w,l:me.l,t:me.t,rd:me.diff,pts,ts:now}; if(myPs)hrow.ps=myPs; /* 덱 기록: 우승 c · 준우승 r · 4강 s */
   ulAccum(U,L,st,se); U.hist.push(hrow); U.car=C.ulCareerAdd(U.car||C.ulCareerInit(U.hist.slice(0,-1),U.best),hrow); U.car.bg=C.ulBadges(U.hist,U.car).filter(x=>x.on).map(x=>x.k); res.nbg=U.car.bg.filter(k=>!bg0.includes(k)); if(U.hist.length>200)U.hist.splice(0,U.hist.length-200);
