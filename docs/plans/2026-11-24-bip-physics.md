@@ -40,6 +40,7 @@ target (measured drift +4% over three full seasons, robbed HRs included). Park "
 | Batter speed `r.spd`, hand | time to first / bases (infield hits, extra bases, DP) |
 | Pitcher GB tendency `gbT` | LA mean (-) |
 | Pitcher stuff / count / fatigue | already inside the matchup probabilities (BB/K/HR and babip -> EV) |
+| Pitcher control `r.ctl` (pitch to contact) | `bpCtlQ` = -(cc(ctl) - `ctl0`) x `ctlQ` in BABIP units: fine control widens the LA spread (`laCtl`), poor control lowers catch chances (`pcCtl`). EV alone carried ~1/6 of a BABIP change, so check-sens '맞춰 잡기' (control +10 -> opponent BABIP) fell to -0.003; now -0.006 like the old engine, league averages unchanged |
 | Park `stadDim` (lf/cf/rf, wall heights) | fence distance by angle, outfield depth, wall plays, robbery |
 
 EV is left-skewed (`evSd` below, `evSdH` above the mean) and peaks near LA 18 (topped balls and pop-ups come off softer). LA is a split normal
