@@ -259,7 +259,7 @@ test('unjoined new staff equal vacancies in complete seeded games for the user a
   const saved=JSON.stringify(G),op=G.teams.find(t=>t.id!==G.user).id,me=G.user;
   const run=(tid,mode)=>{
     G=JSON.parse(saved);worldReset();for(const role of addedRoles){if(mode==='empty')G.coach[tid][role]=null;else {const c=G.coach[tid][role];c.jy=G.year+1;c.cs=G.year+1;}}
-    const random=FrontOfficeCore.createSeededRandom(112331),draws=[],prior=FO_RNG,calls={defense:0,bunt:0},defense=coachDefenseV,bunt=coachBuntAdj;FO_RNG=()=>{const v=random();draws.push(v);return v;};
+    const random=FrontOfficeCore.createSeededRandom(112332)/* 11-24 batted-ball physics changed the game flow: seed 112331 no longer reaches a sacrifice-bunt spot (bunt hook 0 calls). Scenario seed 112331 -> 112332, same assertions */,draws=[],prior=FO_RNG,calls={defense:0,bunt:0},defense=coachDefenseV,bunt=coachBuntAdj;FO_RNG=()=>{const v=random();draws.push(v);return v;};
     coachDefenseV=t=>{calls.defense++;return defense(t);};coachBuntAdj=t=>{calls.bunt++;return bunt(t);};
     try{const game=simGame(G.day,me,op,false);assert.ok(calls.defense>0&&calls.bunt>0,'live game must consult defense and bunt specialties');return {json:JSON.stringify(game,(_,v)=>v instanceof Map?[...v]:v instanceof Set?[...v]:v),draws,calls};}finally{FO_RNG=prior;coachDefenseV=defense;coachBuntAdj=bunt;}
   };

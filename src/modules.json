@@ -84,6 +84,7 @@
       "src/engine/players/45_injuries.js",
       "src/engine/players/46_workload.js",
       "src/engine/matches/46b_bip.js",
+      "src/engine/matches/46c_bip_phys.js",
       "src/engine/staff/47_mgr_style.js",
       "src/engine/players/48_sim_traits.js",
       "src/engine/finance/49_sponsors.js",

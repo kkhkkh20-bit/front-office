@@ -20,7 +20,7 @@ import { readText } from './v1/http.js';
 export const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // 0·O·1·I·L 없음, 31자 → 8자리 약 39.6비트
 export const CODE_LEN = 8;
 export const TTL = 604800; // 7일
-export const MAX_BYTES = 8 * 1024 * 1024;
+export const MAX_BYTES = 24 * 1024 * 1024; // KV value cap is 25 MiB; 8MB was too small for long saves (cafe 11-25)
 export const MIN_CHARS = 64;
 export const RL_MAX = 10; // IP당 시간당 올리기
 export const RL_WINDOW = 3600;
@@ -32,7 +32,7 @@ const KEY = c => 'x:' + c;
 const MSG = {
   bad_json: '요청 본문(JSON)을 읽지 못했습니다.', /* 깨진 본문은 서버 오류(500)가 아니라 400(외부 검수 11-17) */
   not_configured: '기기 옮기기가 아직 준비되지 않았습니다. 파일로 내보내기를 써 주세요.',
-  too_large: '저장이 너무 커서 올리지 못했습니다(8MB 이하). 파일로 내보내기를 써 주세요.',
+  too_large: '저장이 너무 커서 올리지 못했습니다(24MB 이하). 파일로 내보내기를 써 주세요.',
   bad_format: '게임 저장 코드가 아니어서 받지 않았습니다.',
   rate_limited: '한 시간에 10번까지만 만들 수 있습니다. 잠시 뒤 다시 시도해 주세요.',
   not_found: '코드를 찾지 못했습니다. 이미 불러왔거나 7일이 지나 삭제됐을 수 있습니다.',
