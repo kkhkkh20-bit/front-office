@@ -10,6 +10,7 @@ Updated 2026-11-24 (Claude session). Deploy = merge to main; owner verifies rele
 
 ## Open
 - claude/ai-recall-1125 (draft): daily '주축 복귀' recall in entryManage (entryRecall, 03_depth) + entryStaleFix migration. Cafe 리아네트 11-25 (AI ace stuck in 2군 after suspension/injury). Tests [2군복귀].
+- claude/third-squad-1125 (pushed, no PR yet; built on #457 claude/ability-drop-1125): derived 3군(잔류군) tag 육성/재활 (03c_third_squad, nothing persisted), 잔류군 coaches primary for tagged players' farm development, roster/sheet pill, staff coverage. Tests [3군 11-25], tools/check-third-squad-1125.cjs. Plan docs/plans/2026-11-25-third-squad.md.
 
 ## Known CI
 - browser-and-sim fails on every PR (known). `related` (remove-list-search) fails on any engine diff (prints the diff). Merge rule: rules 16/16.
