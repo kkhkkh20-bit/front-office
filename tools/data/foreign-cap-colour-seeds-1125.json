@@ -1,0 +1,38 @@
+{
+  "150": {
+    "foreground384": [
+      150,
+      55,
+      75,
+      39
+    ],
+    "reason": "Reviewed crown interior; navy cap and dark studio background have overlapping colors."
+  },
+  "130": {
+    "foreground384": [
+      150,
+      50,
+      75,
+      35
+    ],
+    "reason": "Reviewed frontal crown; dark navy panels otherwise under-segment."
+  },
+  "152": {
+    "foreground384": [
+      150,
+      55,
+      75,
+      35
+    ],
+    "reason": "Reviewed frontal crown; dark navy panels otherwise under-segment."
+  },
+  "169": {
+    "foreground384": [
+      150,
+      48,
+      75,
+      38
+    ],
+    "reason": "Reviewed crown interior against a near-identical navy background."
+  }
+}
