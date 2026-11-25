@@ -20,7 +20,9 @@ const {build}=require('./build.cjs'),{chromium}=require('playwright'),{startHtml
   const settle=()=>page.evaluate(()=>Promise.all(document.getAnimations().filter(a=>a.effect?.getTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>0))));
   const tabStyle=async k=>{ await page.evaluate(k=>{UI.it=UI.it||{};UI.it.roster=k;A.go('roster');},k);
    const on=page.locator(`.rt-tabs>button.on[data-v="roster:${k}"]`).first();await on.waitFor({state:'visible'});await settle();
-   return on.evaluate(e=>{const s=getComputedStyle(e);return {shadow:s.boxShadow,border:s.borderBottomColor,bg:s.backgroundColor,team:getComputedStyle(document.documentElement).getPropertyValue('--team-hi').trim()};}); };
+   /* CI 11-26: a late re-render right after load detached the located button, so getComputedStyle read empty strings. Re-query a connected .on button inside the page and read it there. */
+   const h=await page.waitForFunction(k=>{const e=document.querySelector(`.rt-tabs>button.on[data-v="roster:${k}"]`);if(!e||!e.isConnected)return false;const s=getComputedStyle(e);if(!s.boxShadow)return false;return {shadow:s.boxShadow,border:s.borderBottomColor,bg:s.backgroundColor,team:getComputedStyle(document.documentElement).getPropertyValue('--team-hi').trim()};},k,{timeout:15000});
+   const v=await h.jsonValue();await h.dispose();return v; };
   await t('roster sub-tabs: 포지션 진단 active indicator neutral and same as other tabs',async()=>{
    const diag=await tabStyle('diag');await fit();await page.screenshot({path:path.join(OUT,`diag-${width}.png`)});
    const ent=await tabStyle('ent'),list=await tabStyle('list');
