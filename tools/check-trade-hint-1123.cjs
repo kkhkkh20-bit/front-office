@@ -19,7 +19,7 @@ try{browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABL
    if(process.env.SHOT_DIR)await p.screenshot({path:path.join(process.env.SHOT_DIR,'trhint-'+width+'-'+side+'.png')}); }
   /* 카페 11-25 마스터쉐프: ▲/▼ 힌트가 붙은 선수를 넣으면 반응 막대가 그 방향으로(또는 꽉 차/비어 그대로) 움직인다 */
   { let seen=0; for(const side of ['give','get'])for(const seg of ['bat','pit'])for(const d of ['up','down']){ await p.evaluate(([t,s,g])=>{ const th=domestic(t).filter(q=>!q.ys&&!q.foreign&&!(q.joinY>G.year)); A.go('trade:table'); UI.trade={tid:t,give:[],get:[th[Math.floor(th.length/2)].id],msg:'',seg:g,side:s,sort:'cur'}; render(); },[tid,side,seg]); await p.waitForTimeout(250);
-    { const w=()=>p.evaluate(()=>{ const s=document.querySelector('.tbarm span'); return s?parseFloat(s.style.width):null; });
+    { const w=()=>p.evaluate(()=>{ const s=document.querySelector('.tbarm span'); if(s)return parseFloat(s.style.width); const tr=UI.trade, m=tradeMood(tr.tid,tr.give,tr.get,tr.cash||0,tr.pk); return m?m.w:null; }); /* 390px 목록 화면에는 막대가 안 그려진다: 같은 tradeMood 값으로 */
       const row=p.locator('.trws .trw:not(.on)').filter({has:p.locator('.trh-'+d)}).first(); if(!(await row.count()))continue;
       const w0=await w(); await row.locator('.trw-b').click(); await p.waitForTimeout(250); const w1=await w(); seen++;
       assert.ok(w0!=null&&w1!=null&&(d==='up'?w1>=w0:w1<=w0),width+' '+side+' '+seg+': '+d+' 힌트인데 막대 '+w0+'→'+w1); } }

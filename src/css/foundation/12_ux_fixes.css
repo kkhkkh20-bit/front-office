@@ -779,6 +779,13 @@ header.ibm-h>.av,header.ibm-h>.ob-av{width:76px;height:76px;border-radius:10px}
 .ne-r{display:flex;align-items:center;gap:8px;padding:3px 6px;border-radius:6px;border:1px solid transparent}.ne-r.ch{border-color:#3b82f6}.ne-r.dup{border-color:#e06464}
 .ne-in{width:46px;text-align:center;font-weight:700;font-size:15px}.ne-r span{display:flex;flex-direction:column;min-width:0}.ne-r i{font-style:normal;font-size:var(--ui-caption);color:var(--muted,#9aa7b4)}.ne-r em{font-style:normal;font-size:var(--ui-caption);color:#e06464;margin-left:auto}
 .ne-foot{justify-content:flex-end;gap:8px}
+.ne-r{cursor:pointer}.ne-r.sel{border-color:var(--acc,#6aa8ff);background:rgba(106,168,255,.12)}
+.ne-free{margin:6px 0;padding:6px 8px;border:1px solid var(--line,#2a3440);border-radius:6px;min-width:0}.ne-fh{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;font-size:12px;margin-bottom:4px}.ne-fh .muted{font-size:var(--ui-caption)}
+.ne-fg{display:flex;flex-wrap:wrap;gap:4px 8px;max-height:96px;overflow-y:auto}.ne-dg{display:flex;flex-wrap:wrap;gap:3px}
+.ne-fn{min-width:30px;height:26px;padding:0 4px;border-radius:5px;border:1px solid var(--line,#2a3440);background:transparent;color:inherit;font-weight:700;font-size:13px;font-variant-numeric:tabular-nums;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+button.ne-fn:hover{border-color:var(--acc,#6aa8ff)}.ne-fn.ret{opacity:.45;text-decoration:line-through;cursor:not-allowed}
+@media(max-width:600px){.ne-list{max-height:36vh}.ne-fg{max-height:70px}}
+.ne-pref{gap:6px;margin-top:6px;flex-wrap:wrap}.ne-pref .btn.on{border-color:var(--acc,#6aa8ff)}
 .scn-home{display:block;font-size:var(--ui-micro);font-weight:500;color:var(--muted,#9aa7b4)}.scn-home.on{color:#5fc77a}
 /* 퓨처스리그 최근 경기·박스스코어 */
 .fl-g{display:grid;gap:6px}.fl-r{border:1px solid var(--line);border-radius:6px;padding:6px 10px;background:var(--panel)}.fl-r>summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
