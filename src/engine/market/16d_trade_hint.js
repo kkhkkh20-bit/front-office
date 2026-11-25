@@ -16,6 +16,11 @@ function trHintTier(kind,v,o){ o=o||{};
   return v>=TRH_DZ?'up':v<=-TRH_DZ?'down':'flat'; }
 function trHintSafe(tid,fn){ return withRng(rngHash('trhint',tid,G.year,G.day),()=>slotsHold(fn)); }
 function trHintMargin(tid,give,get,cash,pk){ const e=evalTrade(tid,give,get,cash,pk); return e.gain-e.need; }
+/* Reaction bar read (tradeMood): margin + one read error per club per year, scaled by relation.
+   The error used to be keyed by the package (give|get), so adding a player re-rolled it (sd 1.2~8.7) and the bar could move against
+   the hint (cafe 11-25 마스터쉐프: 6.9% of shown up/down hints disagreed with the bar on seeded worlds). Now bar delta == margin delta. */
+function trMoodRead(tid,e){ const t=team(tid), sd=1.2+Math.max(0,75-((t&&t.rel)??50))/10; return {x:e.gain-e.need+hn('tm'+tid,G.year)*sd,sd}; }
+function trMoodW(x){ return Math.round(clamp((x+14)/20,0.03,1)*100); }
 /* hints for the given players (one side), current proposal {give,get,cash,pk}. Returns {id:{t,d}} */
 function trHintsFor(tid,side,ids,tr){ if(!trHintOn()||tid==null||tid===G.user||!ids.length)return {};
   const give=(tr&&tr.give)||[], get=(tr&&tr.get)||[], cash=(tr&&tr.cash)||0, pk=tr&&tr.pk; const t=team(tid);

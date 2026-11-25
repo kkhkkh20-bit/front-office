@@ -11785,6 +11785,32 @@ T('[검수2 11-25 은퇴 예고] 시즌 중 은퇴 예고 비율은 LAST_PV(37�
   ok(LAST_PV.every((v,i)=>v<LAST_P[i])&&LAST_PV[0]===.05&&LAST_PV[3]===.25,'비율 '+LAST_PV); ok(String(lastSeasonDecl).includes("(WORLD_BUILD?LAST_P:LAST_PV)[k]")&&String(lastSeasonDecl).includes("rngHash('lastY',G.year,p.id)"),'세계 생성 분기·고정 난수 없음');
   const me=domestic(G.user).find(q=>!q.isP&&!q.faC&&!q.ys), y=G.year; me.hist=(me.hist||[]).filter(h=>h.lvl!=='1군'); for(let k=1;k<=12;k++)me.hist.push({...bz(),y:y-k,t:me.team,lvl:'1군',pa:400,ab:350,g:100}); setOvr(me,50);
   let hit=0; try{ for(let t=0;t<60;t++){ me.age=37; delete me.lastY; G.year=y+t; lastSeasonDecl(); if(me.lastY===G.year)hit++; } } finally{ G.year=y; delete me.lastY; } ok(hit<=9,'37세 예고 '+hit+'/60'); });
+T('[카페 11-25 트레이드 힌트·반응 막대] 선수별 ▲/▼ 힌트와 반응 막대가 같은 방향으로 움직이고(모든 구단), 묶음을 바꾸면 힌트도 새 묶음 기준으로 다시 계산된다 [트레이드]',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+5);
+  /* 예전: 막대 읽기 오차를 묶음(give|get)마다 새로 뽑아 선수를 넣을 때마다 오차가 다시 굴러 6.9%(69/1004)가 힌트와 반대로 움직였다 */
+  const src=__src1122('src/ui/finance/35_club.js'), f=src.slice(src.indexOf('function tradeMood('),src.indexOf('function tContract('));
+  ok(f.includes('trMoodRead(tid,e)')&&!f.includes("hn('tm'+tid+'|'"),'반응 막대가 묶음마다 다른 오차를 씀');
+  const bar=(tid,g,t)=>trMoodRead(tid,evalTrade(tid,g,t,0,null));
+  let N=0,bad=0,moved=0,cand=0,flat=0,re=0,reN=0; const r0=__rngState(), c0=__rngCalls();
+  for(const tm of G.teams){ if(tm.id===G.user)continue; const B=tm.id;
+    const theirs=domestic(B).filter(p=>!p.ys&&!p.foreign&&!(p.joinY>G.year)), mine=domestic(G.user).filter(p=>!p.ys&&!p.foreign&&!(p.joinY>G.year));
+    const S=startersOf(B), want=theirs.filter(p=>!S.has(p.id))[0]; ok(want&&mine.length>4,'준비 실패 '+B);
+    { const a=bar(B,[],[want.id]), b=bar(B,[mine[2].id],[want.id]), ea=evalTrade(B,[],[want.id],0,null), eb=evalTrade(B,[mine[2].id],[want.id],0,null); ok(Math.abs((a.x-b.x)-((ea.gain-ea.need)-(eb.gain-eb.need)))<1e-9,'막대 오차가 묶음에 따라 달라짐 '+B); }
+    for(const base of [{give:[],get:[want.id]},{give:[mine[3].id],get:[want.id]},{give:[mine[0].id],get:[theirs[2].id]}]){
+      const tr={give:base.give,get:base.get,cash:0,pk:null};
+      for(const side of ['give','get']){ const ids=(side==='give'?mine:theirs).map(p=>p.id).filter(id=>!tr[side].includes(id)).slice(0,24);
+        const H=trHintsFor(B,side,ids,tr), a=bar(B,tr.give,tr.get);
+        for(const id of ids){ const h=H[id]; if(!h)continue; const g2=side==='give'?tr.give.concat(id):tr.give, t2=side==='get'?tr.get.concat(id):tr.get, b=bar(B,g2,t2);
+          if(h.d==='flat'){ flat++; continue; } N++; const dw=trMoodW(b.x)-trMoodW(a.x), dx=b.x-a.x;
+          if((h.d==='up'&&(dx<0||dw<0))||(h.d==='down'&&(dx>0||dw>0)))bad++;
+          if(trMoodW(a.x)>3&&trMoodW(a.x)<100){ cand++; if((h.d==='up'&&dw>0)||(h.d==='down'&&dw<0))moved++; } }
+        /* 하나 넣은 뒤: 남은 선수 힌트는 새 묶음 기준(넣기 전 힌트와 달라질 수 있고, 새 묶음으로 계산한 값과 같다) */
+        const pick=ids.find(id=>H[id]&&H[id].d==='up')||ids[0]; const tr2={...tr,[side]:tr[side].concat(pick)}; const rest=ids.filter(id=>id!==pick).slice(0,8);
+        const H2=trHintsFor(B,side,rest,tr2), b2=bar(B,tr2.give,tr2.get);
+        for(const id of rest){ reN++; const g3=side==='give'?tr2.give.concat(id):tr2.give, t3=side==='get'?tr2.get.concat(id):tr2.get, dx=bar(B,g3,t3).x-b2.x, want2=trHintTier('dir',dx); if(H2[id].d!==want2)re++; } } } }
+  ok(__rngState()===r0&&__rngCalls()===c0,'힌트·막대 계산이 본 난수를 씀');
+  ok(N>300,'표본이 적음 '+N); ok(bad===0,'힌트와 막대가 반대로 움직임 '+bad+'/'+N+' (flat '+flat+')'); ok(moved===cand,'막대가 꽉 차거나 비지 않았는데 ▲/▼ 힌트대로 안 움직임 '+moved+'/'+cand);
+  ok(reN>100&&re===0,'묶음을 바꾼 뒤 힌트가 새 묶음 기준이 아님 '+re+'/'+reN);
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
