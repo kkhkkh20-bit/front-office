@@ -13,7 +13,7 @@ const BP={la0:18,laPow:16,laBgb:4,laGb:3.4,laSd:22.6,laSdL:30,laCon:7,laCtl:150,
   reIF:.42,reIFf:.5,vIFf:7.4,reOF:.55,rRng:.002,vIF:4.55,vOF:7,vSpd:.02,vRng:.01,dvIF:1.6,dvOF:2.1,glIF:.75,glOF:1.0,
   run1:4.35,runB:3.75,runSpd:.006,lhb:.08,armIF:37,armOF:27,armK:.22,xfer:.5,piv:.5,relay:55,
   xb2:1.25,xb3:-.2,xbN:.22,advB:.25,advS:.42,tagB:-1.2,ifhS:.07,dpS:.12,hrK:.97,eNorm:{GB:1.25,LD:1,FB:.83,PU:.75},
-  gbA:2.5,dirt:29,vCh:6,vChPC:-.8,reCh:.42,reChPC:.7,cMax:8,chopL:-20,chopE:.35,chopV:.7,reP:.78,dvP:.9};
+  gbA:2.5,dirt:29,vCh:6,vChPC:-.8,reCh:.42,reChPC:.7,cMax:8,chopL:-20,chopE:.35,chopV:.7,reP:.78,dvP:.9,ifHold:.25};
 const BASE_XY=[[0,0],[19.4,19.4],[0,38.8],[-19.4,19.4],[0,0]]; /* home, 1B, 2B, 3B, home */
 const BP_POS={P:[18.4,0],C:[1.2,180],'1B':[33,34],'2B':[45,13],SS:[45,-13],'3B':[34,-33],LF:[0,-28],CF:[0,0],RF:[0,28]}; /* [r, a]; outfield r = BP.ofD x fence at a */
 const BP_IDX={P:1,C:2,'1B':3,'2B':4,'3B':5,SS:6,LF:7,CF:8,RF:9};
@@ -82,7 +82,7 @@ function bpResolveBall(B,t,b,fs,D,fd,side,u,n,cq){ /* cq: catch-chance factor fr
     const b1=BASE_XY[1], tOutAt=(q,f,pt,tf)=>{ const dB=dist2(pt,b1); return q==='1B'&&dB<14?tf+.25+dB/7.2:tf+BP.xfer-f.ab.gl*.004+dB/f.ab.arm; };
     const tR=bpBat1(b)+(la<-15?.1:0);
     const field=(q,pt,tf,m)=>{ const f=st[q]; rec.lx=pt[0]; rec.ly=pt[1]; rec.T=tf; rec.ct=m<0?BCT.STOP:BCT.FIELDED; /* throw to first: the first baseman takes it himself near the bag (or flips to the pitcher) */
-      const dB=dist2(pt,b1), tOut=tOutAt(q,f,pt,tf); rec.tg=1; rec.tm=tR-tOut; rec.tp=tf; rec.rp=pt; rec.eM=(m<0?1.9:m<1?1.25:.85)*(1+Math.max(0,dB-28)/45);
+      const dB=dist2(pt,b1), tOut=tOutAt(q,f,pt,tf+(fs&&fs.align&&fs.align.ifIn?BP.ifHold:0)); /* infield in (runner on third): he looks the runner back before the throw to first (rec.tp, the time he has the ball, is unchanged) */ rec.tg=1; rec.tm=tR-tOut; rec.tp=tf; rec.rp=pt; rec.eM=(m<0?1.9:m<1?1.25:.85)*(1+Math.max(0,dB-28)/45);
       if(u()<bpSig(rec.tm/BP.ifhS)){ rec.out=true; return fin(q,'OUT'); } rec.ifh=1; return fin(q,'1B'); };
     if(bpInDirt(Sp)){ /* a slow roller that dies on the infield (dribbler, swinging bunt, topped ball): whoever gets to it first (catcher, pitcher or a charging infielder) picks it up;
        on the way he takes it rolling where he can, else he waits for it or picks it up where it stopped. Never an outfielder */
