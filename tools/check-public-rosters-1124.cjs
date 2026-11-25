@@ -6,8 +6,8 @@ const out=process.env.PUBLIC_ROSTER_OUT||'/tmp/public-rosters-1124',results=[];
  fs.mkdirSync(out,{recursive:true});const server=await startHtmlServer(path.resolve(__dirname,'../index.html'));let browser;
  try{
   browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH});
-  for(const width of (process.env.PUBLIC_ROSTER_WIDTHS?process.env.PUBLIC_ROSTER_WIDTHS.split(',').map(Number):[1366,390,320])){
-   const context=await browser.newContext({viewport:{width,height:900},isMobile:width<600,hasTouch:width<600}),page=await context.newPage(),errors=[];
+  for(const width of (process.env.PUBLIC_ROSTER_WIDTHS?process.env.PUBLIC_ROSTER_WIDTHS.split(',').map(Number):[1366,1920,390,320])){
+   const context=await browser.newContext({viewport:{width,height:width===1920?1080:width<700?844:768},isMobile:width<600,hasTouch:width<600}),page=await context.newPage(),errors=[];
    page.setDefaultTimeout(15000);page.on('pageerror',e=>errors.push(e.message));await page.route('https://**/*',r=>r.abort());
    await page.goto(server.url);await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length);
    const fixture=await page.evaluate(()=>{
@@ -33,7 +33,7 @@ const out=process.env.PUBLIC_ROSTER_OUT||'/tmp/public-rosters-1124',results=[];
    assert.equal(records.ops,records.expected,'compact zero fields restore the same public OPS as the player card');assert.ok(records.custom&&records.cached&&records.pure,'retained custom/cached portraits stay visible without save mutation');
    const check=(name)=>results.push({width,name,pass:true});
    const shot=async name=>page.screenshot({path:path.join(out,name+'-'+width+'.webp'),type:'webp'});
-   const fit=async name=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),name+' outer viewport width '+width);
+   const fit=async name=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2&&(innerWidth<1100||document.documentElement.scrollHeight<=innerHeight+2)),name+' outer viewport fits '+width);
    const pub=page.locator('[data-public-roster="0"]');await pub.waitFor();
    const controlHeights=await pub.locator('select').evaluateAll(es=>es.filter(e=>e.getBoundingClientRect().height).map(e=>e.getBoundingClientRect().height));assert.ok(controlHeights.length>=4&&controlHeights.every(h=>h>=24&&h<=36),'routine dropdowns use compact heights: '+controlHeights.join(','));
    assert.ok(await pub.locator('.rt tbody [data-a="player"]').count()>0,'domestic public roster has dense photo rows');
@@ -65,12 +65,99 @@ const out=process.env.PUBLIC_ROSTER_OUT||'/tmp/public-rosters-1124',results=[];
    await page.keyboard.press('Escape');check('Overseas portraits, exact player/back links, public composition, list controls');
 
    await page.evaluate(()=>{UI.rosterTeam=null;A.go('roster:list');});
-   assert.equal(await page.locator('.fm-sub [data-v="roster:sal"],.subtabs [data-v="roster:sal"],.fm-sub [data-v="roster:st"],.subtabs [data-v="roster:st"],.fm-sub [data-v="roster:ent"],.subtabs [data-v="roster:ent"]').count(),0,'redundant top tabs removed');
-   await page.locator('[data-list-action="rviewMode"]').selectOption('entry');await page.locator('[data-roster-mode="entry"]').waitFor();
-   assert.equal(await page.locator('[data-a="seg"]:visible').count(),0,'entry mode does not duplicate player switch');
-   await page.locator('[data-list-action="rviewMode"]').selectOption('growth');assert.equal(await page.locator('[data-roster-mode="growth"]').count(),1);
-   for(const [old,mode] of [['ent','entry'],['st','growth'],['sal','table']]){await page.evaluate(old=>A.go('roster:'+old),old);assert.equal(await page.evaluate(()=>UI.rlayout),mode,'legacy roster link '+old+' resolves on first render');}
-   check('Removed redundant tabs, integrated entry/growth views, legacy links');
+   assert.equal(await page.locator('.fm-sub [data-v="roster:sal"],.subtabs [data-v="roster:sal"],.fm-sub [data-v="roster:st"],.subtabs [data-v="roster:st"]').count(),0,'salary and growth retain their compact selectors');
+   const rosterTab=k=>page.locator('[data-a="itab"][data-v="roster:'+k+'"]:visible').first();
+   assert.deepEqual(await page.locator('[data-list-action="rviewMode"] option').evaluateAll(es=>es.map(e=>e.value)),['table','card','growth'],'view selector keeps list/cards/growth while entry has its own tab');
+   await rosterTab('ent').click();await page.locator('[data-roster-mode="entry"]').waitFor();
+   assert.equal(await page.evaluate(()=>UI.it.roster),'ent','native entry tab remains the selected route');
+   assert.equal(await page.locator('[data-a="seg"]:visible').count(),0,'entry view does not duplicate the native player switch');
+   assert.equal(await page.locator('[data-list-action="rviewMode"]:visible').count(),0,'entry controls contain only player segment and futures sorting');
+   for(const [seg,sort] of [['pit','era'],['bat','ops']]){
+    await page.locator('[data-roster-mode="entry"] [data-list-action="seg"]').selectOption(seg);
+    await page.locator('[data-roster-mode="entry"] [data-list-action="entSort"]').selectOption(seg+':cur');
+    const actual=await page.locator('.roster-special-body>.card').last().locator('.ent-r [data-a="player"]').evaluateAll(es=>es.map(e=>+e.dataset.v));
+    const ordered=await page.evaluate(({actual,pit})=>actual.length>0&&actual.every((id,i)=>!!G.players[id].isP===pit&&(!i||ovr(G.players[actual[i-1]])>=ovr(G.players[id]))),{actual,pit:seg==='pit'});
+    assert.ok(ordered,'native '+seg+' selector and futures ability sort control actual players');
+    await page.locator('[data-roster-mode="entry"] [data-list-action="entSort"]').selectOption(seg+':'+sort);
+   }
+   await fit('entry');await shot('entry');
+   await rosterTab('list').click();await page.locator('[data-list-action="rviewMode"]').selectOption('growth');assert.equal(await page.locator('[data-roster-mode="growth"]').count(),1);
+   for(const [old,mode] of [['ent','entry'],['st','growth'],['sal','table']]){
+    await page.evaluate(old=>A.go('roster:'+old),old);
+    if(old==='ent')assert.equal(await page.evaluate(()=>UI.it.roster),'ent','legacy entry link stays on its separate tab');
+    else assert.equal(await page.evaluate(()=>UI.rlayout),mode,'legacy roster link '+old+' resolves on first render');
+   }
+   await page.evaluate(()=>{UI.rlayout='entry';A.go('roster:list');});
+   assert.deepEqual(await page.evaluate(()=>({tab:UI.it.roster,layout:UI.rlayout})),{tab:'ent',layout:'table'},'saved entry layout migrates once to the entry tab');
+   await rosterTab('list').click();assert.equal(await page.evaluate(()=>UI.it.roster),'list','list remains reachable after one-time migration');assert.ok(await page.locator('.roster-list table.rt').count()>0,'ordinary roster table remains available');
+   check('Separate native entry tab, player/sort controls, list/cards/growth and one-time legacy routes');
+
+   const entry=await page.evaluate(()=>{
+    window._entryBefore=JSON.stringify(G);G.day=G.cal.open+10;G.entryY=G.year;G.fOkY=G.year;G.ps=null;G.last={y:G.year-1};
+    if(!G.mgr[G.user])hireMgr(G.mmarket[0].id,3);setEntry(G.user);
+    const target=playersOf(G.user).find(p=>!p.isP&&!p.foreign&&canUp(p)&&hn('req'+G.day,p.id)>-1.2);if(!target)throw Error('No season-valid futures request candidate');
+    window._entryManager=G.mgr[G.user];window._entryRng=FO_RNG;
+    G.mgr[G.user]=null;UI.seg='bat';A.go('roster:ent');return {id:target.id,day:G.day};
+   });
+   const scrollBody=()=>page.locator('[data-roster-mode="entry"] .roster-special-body'),touch=width<700,cdp=touch?await context.newCDPSession(page):null;
+   // A queued redraw can detach a resolved handle; snapshot the stable current box atomically.
+   const entryViewport=async()=>{
+    let ready;try{ready=await page.waitForFunction(()=>{
+     const e=document.querySelector('[data-roster-mode="entry"] .roster-special-body');if(!e?.isConnected)return false;
+     const r=e.getBoundingClientRect(),v=[r.x,r.y,r.width,r.height];
+     if(r.width<=0||r.height<=0||getComputedStyle(e).visibility==='hidden'){e._entryViewportReady=null;return false;}
+     const prev=e._entryViewportReady,same=prev&&v.every((n,i)=>Math.abs(n-prev.box[i])<.1);const frames=same?prev.frames+1:1;e._entryViewportReady={box:v,frames};
+     return frames>=3?{x:r.x,y:r.y,width:r.width,height:r.height,connected:e.isConnected,frames}:false;
+    });}catch(error){error.message='entry viewport did not settle WIDTH='+width+' '+error.message;throw error;}
+    const box=await ready.jsonValue();await ready.dispose();assert.ok(box&&box.height>120,'entry exposes a useful scroll viewport '+JSON.stringify({width,box}));return box;
+   };
+   const gesture=async down=>{
+    const box=await entryViewport();
+    const x=Math.round(box.x+box.width*.55),y=Math.round(Math.max(70,Math.min(box.y+box.height*.73,900)-30));
+    if(touch){
+     const start=down?y:Math.max(70,box.y+60);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y:start}]});
+     for(let j=1;j<=12;j++){await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:start+j*(down?-32:20)}]});await page.waitForTimeout(16);}
+     await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    }
+    else{await page.mouse.move(x,y);await page.mouse.wheel(0,down?700:-240);}
+    await page.waitForTimeout(60);
+   };
+   const lastButtons=()=>page.locator('.roster-special-body>.card').last().locator('.ent-r [data-a="reqUp"]');
+   const lastTwoHit=async()=>lastButtons().evaluateAll(es=>es.length>=2&&es.slice(-2).every(e=>{const r=e.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,t=document.elementFromPoint(x,y);return r.width>0&&r.height>0&&r.top>=0&&r.bottom<=innerHeight&&!!t&&(t===e||e.contains(t));}));
+   for(const seg of ['bat','pit']){
+    await page.locator('[data-roster-mode="entry"] [data-list-action="seg"]').selectOption(seg);
+    await entryViewport();assert.ok(await scrollBody().evaluate(e=>e.clientHeight>120&&e.scrollHeight>e.clientHeight+200),'real '+seg+' roster overflows inside its constrained entry viewport');
+    for(let n=0;n<22&&!await lastTwoHit();n++)await gesture(true);
+    assert.ok(await lastTwoHit(),width+' '+seg+' last two futures rows and call-up buttons reached by '+(touch?'touch':'wheel'));
+    const target=page.locator('.roster-special-body>.card').last().locator('.ent-r [data-a="reqUp"]:not([disabled])').last();
+    assert.ok(await target.count()>0,'season-valid '+seg+' candidate remains available');const id=+(await target.getAttribute('data-v'));await target.click();
+    assert.equal(await page.evaluate(()=>UI.entMsg.id),id,'last eligible '+seg+' call-up receives the actual native click');assert.match(await page.evaluate(()=>UI.entMsg.t),/감독이 없습니다/,'real manager authority remains in force');
+    for(let n=0;n<3;n++)await gesture(false);
+    await page.waitForFunction(()=>{const e=document.querySelector('.roster-special-body'),y=e.scrollTop,s=e._entryScrollStable||(e._entryScrollStable={y,n:0});s.n=Math.abs(s.y-y)<.1?s.n+1:0;s.y=y;return s.n>=10;});
+    const kept=await scrollBody().evaluate(e=>e.scrollTop);assert.ok(kept>0,'reading position remains inside a long '+seg+' roster');
+    await rosterTab('list').click();await rosterTab('ent').click();
+    await page.waitForFunction(()=>{const e=document.querySelector('.roster-special-body'),y=e.scrollTop,s=e._entryBackStable||(e._entryBackStable={y,n:0});s.n=Math.abs(s.y-y)<.1?s.n+1:0;s.y=y;return s.n>=10;});
+    const restored=await scrollBody().evaluate(e=>e.scrollTop);assert.ok(Math.abs(restored-kept)<3,'entry tab/back restores '+seg+' reading position '+JSON.stringify({width,kept,restored}));
+    for(let n=0;n<22&&!await lastTwoHit();n++)await gesture(true);
+    assert.ok(await lastTwoHit(),'entry tab/back never traps the '+seg+' last rows');await fit('entry '+seg+' scroll');await shot('entry-scroll-'+seg);
+   }
+   await page.locator('[data-roster-mode="entry"] [data-list-action="seg"]').selectOption('bat');
+   check('PC wheel/mobile touch reaches final two futures rows, clickable requests and tab/back reading position');
+   const up=()=>page.locator('[data-a="reqUp"][data-v="'+entry.id+'"]');
+   assert.equal(await up().isDisabled(),false,'season-valid futures candidate exposes a real call-up request');await up().click();
+   assert.equal(await page.evaluate(id=>G.players[id].e1,entry.id),false,'request never bypasses a missing manager');assert.match(await page.locator('.ent-r').filter({has:up()}).innerText(),/감독이 없습니다/);
+   await page.evaluate(()=>{G.mgr[G.user]=_entryManager;_entryManager.ego=10;_entryManager.rel=95;let seed=1;while(FrontOfficeCore.createSeededRandom(seed)()>.1)seed++;window._entrySeed=seed;FO_RNG=FrontOfficeCore.createSeededRandom(seed);render();});
+   await up().click();assert.deepEqual(await page.evaluate(id=>({active:G.players[id].e1,day:G.players[id].upDay}),entry.id),{active:true,day:entry.day},'manager-approved native request registers the actual player');
+   const down=page.locator('[data-a="reqDown"][data-v="'+entry.id+'"]');await page.waitForFunction(()=>!UI._clk||performance.now()-UI._clk.t>=400);await page.evaluate(()=>{FO_RNG=FrontOfficeCore.createSeededRandom(_entrySeed);});await down.click();
+   assert.deepEqual(await page.evaluate(id=>({active:G.players[id].e1,day:G.players[id].downDay}),entry.id),{active:false,day:entry.day},'native removal request uses the existing manager decision');
+   assert.equal(await up().isDisabled(),true,'real ten-day re-registration cooldown disables the call-up');
+   const why=await page.evaluate(id=>upWhy(G.players[id]),entry.id);assert.ok((await page.locator('.ent-r').filter({has:up()}).innerText()).includes(why),'disabled call-up retains the exact engine reason');
+   await fit('entry requests');await shot('entry-requests');
+   await page.evaluate(()=>{UI.entMsg=null;render();});await entryViewport();for(let n=0;n<30&&await scrollBody().evaluate(e=>e.scrollTop)>0;n++)await gesture(false);await shot('entry-top-tabs');
+   for(const seg of ['bat','pit']){await page.locator('[data-roster-mode="entry"] [data-list-action="seg"]').selectOption(seg);for(let n=0;n<22&&!await lastTwoHit();n++)await gesture(true);assert.ok(await lastTwoHit(),'normal manager '+seg+' last rows stay reachable after request/redraw');await shot('entry-final-'+seg);}
+
+   await page.evaluate(()=>{FO_RNG=_entryRng;G=JSON.parse(_entryBefore);worldReset();uiSaveSync();UI.entMsg=null;});
+   check('Season-valid native reqUp/reqDown, manager authority and exact cooldown reason');
 
    await page.evaluate(()=>{UI.milRoster={group:'needs',pos:'all',sort:'priority'};A.go('roster:mil');});await page.locator('.mil-roster-table').waitFor();
    const mr=page.locator('[data-mil-player="'+fixture.mil+'"]');await mr.locator('[data-a="sangmu"]').click();

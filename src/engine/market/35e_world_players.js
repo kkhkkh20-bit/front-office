@@ -87,7 +87,7 @@ function wpsSeasonEnd(){ const W=G.wps; if(!W)return 0;if(W.y>=G.year){ovrSeason
       if(e.fa&&e.lg==='MLB'&&e.a>=32&&o<st-sd*.4&&R()<.35){ const lg=o>=56?'NPB':'LMB', c=ri(0,OVL_C[lg].length-1); if(room(lg,c)){ wpsEv(`${e.n}, MLB 계약을 마치고 ${OVL_LBL[lg]} ${wpsJ(ovlNm(lg,c),'과','와')} 계약`,e.i); mv(e,lg,c); delete e.fa; e.ct=wpsCt(e); ch++; continue; } }
       if(e.lg==='NPB'&&o>=61&&e.a<=31&&(e.fa||e.o==='jp')&&R()<.15){ const c=ri(0,OVL_C.MLB.length-1); if(room('MLB',c)){ wpsEv(`${e.n}, NPB ${ovlNm('NPB',e.c)}에서 ${e.o==='jp'&&!e.fa?'포스팅으로 ':''}MLB ${wpsJ(ovlNm('MLB',c),'과','와')} 계약`,e.i); mv(e,'MLB',c); delete e.fa; e.ct=wpsCt(e); ch++; continue; } }
       if(e.fa&&R()<.45){ const c=ri(0,OVL_C[e.lg].length-1); if(c!==e.c&&room(e.lg,c)){ wpsEv(`${e.n}, FA로 ${OVL_LBL[e.lg]} ${ovlNm(e.lg,e.c)}에서 ${wpsJ(ovlNm(e.lg,c),'으로','로')} 이적`,e.i); mv(e,e.lg,c); ch++; } }
-      if(e.fa){ const expired=e.ct&&e.ct.y<=0&&e.mlbContract;delete e.fa; e.ct=wpsCt(e);if(!WORLD_BUILD&&expired&&e.lg==='AAA')e.mlbRelease={y:G.year,ct:JSON.stringify(e.ct),reason:'보존된 MLB 계약 만료 뒤 마이너 계약'}; } }
+      if(e.fa){ const expired=e.ct&&e.ct.y<=0&&e.mlbContract,prior=e.ct;delete e.fa; e.ct=wpsCt(e);if(!WORLD_BUILD&&expired&&e.lg==='AAA')e.mlbRelease={y:G.year,ct:JSON.stringify(e.ct),reason:'보존된 MLB 계약 만료 뒤 마이너 계약'}; if(wpsKboFaHold(e,e.ct))e.ct={y:0,amt:prior?prior.amt:e.ct.amt}; } }
     if(out.size){ W.L=W.L.filter(e=>!out.has(e)); ch+=out.size; }
     /* 빈자리: 구단마다 최소 인원까지 새 얼굴(신인·반등·새로 뜬 선수). 번호는 저장소 번호로 */
     const cnt={}; for(const e of W.L){ const k=e.lg+':'+e.c; cnt[k]=(cnt[k]||0)+1; }
@@ -118,4 +118,4 @@ function wpsFlags(e){ const F=[], isP=!!e.P, L=wpsLines(e), v=l=>l?ovsVal(l,isP)
   else if(e.ij&&e.ij.y===G.year-1&&last&&last.y===G.year-1)F.push(['부상 후 부진','bad']);
   return F; }
 /* 알려진 계약: 남은 해(올해 포함)·연봉. 스카우트 지식(k)이 모자라면 일부만 */
-function wpsCtTxt(e,k){ const c=e.ct; if(!c||k<20)return '계약 알 수 없음'; const yrs=c.mi?'마이너 계약':c.y<=1?'올 시즌 뒤 FA':`계약 ${c.y}년 남음`; return k>=55?`${yrs} · 연 약 ${c.amt.toLocaleString('ko-KR')}만 달러`:yrs; }
+function wpsCtTxt(e,k){ const c=e.ct; if(!c||k<20)return '계약 알 수 없음'; if(e.fa||c.y<=0)return 'FA · 새 팀을 찾는 중'; const yrs=c.mi?'마이너 계약':c.y<=1?'올 시즌 뒤 FA':`계약 ${c.y}년 남음`; return k>=55?`${yrs} · 연 약 ${c.amt.toLocaleString('ko-KR')}만 달러`:yrs; }

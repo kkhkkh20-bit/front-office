@@ -37,15 +37,15 @@ function foYBOk(q){ return !!(q&&q.foreign==='아시아'&&q.team==null)&&!fAsYB(
 function foListErr(q){ const e=foListErr0(q); return e&&foYBOk(q)?'':e; }
 /* 경쟁 구단 제안(가장 강한 순) */
 /* 경쟁 구단 제시액: 관심 구단이 많을수록 값이 오른다(실제 KBO: S급 신규 외국인은 대부분 상한 100만 달러 근처). 3주 넘게 지켜본 구단(우리·AI 같은 규칙, 사용자 11-17 관찰 소문)도 관심 구단으로 센다. 예전: 우리가 관찰만 하면 한 곳 더 */
-function foRivals(q){ const cap=foCap(q); let T=foRivalTeams(q), R=[]; const Wt=fWatchers(q);
+function foRivals(q){ const cap=foCap(q); let T=foRivalTeams(q), R=[]; const Wt=fWatchers(q); for(const tid of foEliteTeams(q))if(!T.includes(tid))T.push(tid); /* owner 11-25: an elite-rated candidate draws every club with a matching need */
   for(let g=0;g<10;g++){ const n=new Set([...T,...Wt]).size; const up=1+.07*Math.max(0,n-1);
-    R=T.map(tid=>{ const tot=Math.min(cap,Math.round(q.ask*up*(1+.03*hn('fr'+tid,q.id)))); { const a0=q.ask; q.ask=tot; const e=foreignCheck(tid,q,foUp(tid,q)); q.ask=a0; if(e)return null; } /* 제시 총액으로 계약할 수 없는 구단은 경쟁자가 아니다(검수 11-09b) */ const g=Math.round(tot*.85/USD)*USD, i=Math.max(0,tot-g); const A=foAppeal(q,tid); return {tid,g,i,f:A.f,parts:A.parts,v:foVal(g,i)*A.f}; }).filter(Boolean);
+    R=T.map(tid=>{ const tot=Math.min(cap,Math.max(Math.round(q.ask*up*(1+.03*hn('fr'+tid,q.id))),foEliteBid(tid,q))); /* value bid for elite-rated candidates (owner 11-25) */ { const a0=q.ask; q.ask=tot; const e=foreignCheck(tid,q,foUp(tid,q)); q.ask=a0; if(e)return null; } /* 제시 총액으로 계약할 수 없는 구단은 경쟁자가 아니다(검수 11-09b) */ const g=Math.round(tot*.85/USD)*USD, i=Math.max(0,tot-g); const A=foAppeal(q,tid); return {tid,g,i,f:A.f,parts:A.parts,v:foVal(g,i)*A.f}; }).filter(Boolean);
     if(R.length===T.length)break; T=R.map(r=>r.tid); } /* 감당 못 해 빠진 구단은 다른 구단 제시액도 올리지 않는다: 남은 구단 수로 다시 계산(검수 11-09zl) */
   return R.sort((a,b)=>b.v-a.v); }
 /* 선수가 받아들이는 기준: 요구액을 보통 구단에서 보장 85% + 인센티브 15%로 받는 정도 */
 /* Personal cash terms bound appeal discounts; this is a quoted player demand,
    not a KBO regulation. Old active talks, renewals and Asia quota retain terms. */
-function foPackageMin(q){if(q?.fpkg!==1||q.foreign!=='용병'||q.team!=null)return 0;const ask=Math.min(q.ask||0,foCap(q)),ratio=ask>=foCap(q)*.85?.93:.88;return Math.ceil(ask*ratio/USD)*USD;}
+function foPackageMin(q){if(q?.fpkg!==1||q.foreign!=='용병'||q.team!=null)return 0;const ask=Math.min(q.ask||0,foCap(q)),ratio=kboWillFloor(q.ovRecruit?.will,ask>=foCap(q)*.85?.93:.88);return Math.ceil(ask*ratio/USD)*USD;}
 function foPackageWhy(q,g,i){const min=foPackageMin(q);return g+i<min?`선수 측이 요구하는 보장·인센티브 총액은 최소 ${usdT(min)}(${money(min)})입니다. 구단 선호와 보장 비중을 함께 비교합니다.`:'';}
 function foFloor(q){ return foVal(q.ask*.85,q.ask*.15)*.98; }
 function foNeg(q){if(!q.fneg&&!WORLD_BUILD&&q.foreign==='용병'){if(q.fprice!==1){q.ask=fAsk(q);q.sal=q.ask;q.fprice=1;}q.fpkg=1;} q.fneg=q.fneg||{n:0,mood:70,since:G.day,wk:G.day}; if(G.day-q.fneg.wk>=7){ q.fneg.wk=G.day; q.fneg.n=0; } return q.fneg; }

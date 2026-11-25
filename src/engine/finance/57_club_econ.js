@@ -161,12 +161,22 @@ function aiOwnerYear(h){ const ord=h.order||[]; const EI=ecoIdx(h.y);
 const AI_SPEND={win:{fac:.45,stad:.15,st:.3,fan:.1},next:{fac:.5,stad:.2,st:.2,fan:.1},build:{fac:.7,stad:.05,st:.25,fan:0},star:{fac:.3,stad:.4,st:.1,fan:.2},tight:{fac:0,stad:0,st:0,fan:0}};
 const AI_STAD_PREF={win:['turf','seat','vis'],next:['seat','fnb','turf'],build:['fnb','seat'],star:['seat','vis','fnb','prem'],tight:[]};
 function aiBuffer(t){ const EI=ecoIdx(sponSeason()); return Math.round((1500+(t.owner==='profit'?1500:0)+(t.owner==='win'?-500:0))*EI)+(t.indie?2000+newStadDue(t.id):0)+champFundReserve(t.id); }
+/* Stadium ROI (owner 11-24: other clubs must invest like a strong GM). Next-season net stadium income (stadProj: tickets+F&B+premium+ads-upkeep) with one item one level up,
+   against the same cost table. Upgrades that pay back within 6 seasons come first (cheapest payback first), then the plan's wish list. Read-only forecast, no randomness */
+function stadAiRoi(tid,k){ const S=stadOf(tid), lv=S.lv[k]; if(lv>=STAD_MAX||(S.build||[]).some(b=>b.k===k))return null; const net=P=>P.ticket+P.fnb+P.prem+P.ad-P.up, keep=S.lv; let a,b;
+  try{ a=net(stadProj(tid,true)); S.lv={...keep,[k]:lv+1}; b=net(stadProj(tid,true)); } finally{ S.lv=keep; } const c=STAD_COST[lv+1], g=b-a; return {k,c,g,pb:g>0?c/g:Infinity}; }
+function stadAiOrder(t,pl){ if(pl==='tight')return {L:[],n:0}; const R0=[]; for(const x of STAD_ITEMS){ try{ const r=stadAiRoi(t.id,x.k); if(r&&r.pb<=6)R0.push(r); }catch(e){} }
+  R0.sort((a,b)=>a.pb-b.pb||a.c-b.c); const L=R0.map(r=>r.k), n=L.length; for(const k of AI_STAD_PREF[pl]||[])if(!L.includes(k))L.push(k); return {L,n,hi:R0.filter(r=>r.pb<=4).slice(0,2)}; }
+/* Upgrades that pay back within 4 seasons are worth dipping into part of the reserve (keeps 60% of it), as a careful GM would. City cost sharing first, same as below */
+function aiStadHi(t,pl,buf){ const St=stadOf(t.id), lo=Math.round(buf*.6); let paid=0; for(const r of stadAiOrder(t,pl).hi){ if((St.build||[]).some(b=>b.k===r.k))continue;
+    let pay=t.cash-Math.round(r.c/2)>=lo?stadCityAI(t,r.k,r.c):null; if(pay==null){ if(t.cash-r.c<lo)continue; pay=r.c; } paid+=pay; stadStartAI(t,r.k,r.c,pay); } return paid; }
 function aiSpend(t,winter){ if(t.id===ME())return null; const pl=planOf(t)||'next', W=AI_SPEND[pl]||AI_SPEND.next; const buf=WORLD_BUILD?aiBuffer(t):aiDevReserve(t)+aiDevHold(t); let ex=(t.cash||0)-buf-(WORLD_BUILD?stadXpHold(t.id):0); /* 시와 협의 중인 관중석 증설 구단 부담분은 남겨 둔다(37b) */
   let ops=null; if(winter){ try{ ops=aiOpsPlan(t,ex,W); ex-=ops.cash; }catch(e){} } /* 겨울: 사람 단장이 쓰는 운영 수단(부상 방지·병원·육성 방침·아카데미·응원단·버스)부터 같은 값으로 정한다(99_ai_parity) */
+  const hiPay=winter&&!(WORLD_BUILD>0)&&pl!=='tight'&&stadWindow()?aiStadHi(t,pl,buf):0; ex-=hiPay;
   if(ex<800||pl==='tight')return null;
   if(!winter)ex*=.5; /* 시즌 중에는 절반만 */ const L={y:G.year,w:winter?1:0,ex:Math.round(ex),fac:0,stad:0,st:0,fan:0,ops:ops?Math.round(ops.cash):0};
   /* 시설: 계획 비중만큼, 많아야 두 건 */ const S=t.id===G.user?facSt(t.id):aiFacInit(t); /* 야인 기간 전 구단 시설은 G.fac에 있다(66_fac_ai): 따로 t.fi를 만들면 공사가 성장에 안 쓰이고 불러올 때 지워졌다(안정화 점검) */ let fb=ex*W.fac; for(let i=0;i<2&&fb>300;i++){ const c0=t.cash; const k=aiFacPlan(t,S,!winter,{force:true,budget:fb,reserve:buf}); if(!k)break; const used=Math.max(0,c0-t.cash); L.fac+=used||(S.bld[k]?S.bld[k].c-(S.bld[k].help||0):0); /* 계획 목록 밖 시설(보수 등)이면 쓴 돈만(숨은 오류 'reading c', 11-15 장기 시뮬) */ fb-=Math.max(used,300); }
-  /* 구장: 겨울에만, 계획에 맞는 항목 */ if(winter&&stadWindow()){ const St=stadOf(t.id); let sb=ex*W.stad; for(const k of AI_STAD_PREF[pl]||[]){ const lv=St.lv[k]; if(lv>=STAD_MAX||(St.build||[]).some(b=>b.k===k))continue; const c=STAD_COST[lv+1], half=Math.round(c/2); if(half>sb*2||t.cash-half<buf)continue; /* 몫의 두 배까지는 한 건(먼저 구단 부담분 기준) */ let pay=stadCityAI(t,k,c); /* 우리처럼 지자체 분담부터 협의(55_capex, AI 규칙 동등 11-19) */ if(pay==null){ if(c>sb*2||t.cash-c<buf)continue; pay=c; } sb-=pay; L.stad+=pay; stadStartAI(t,k,c,pay); } }
+  /* 구장: 겨울에만, 계획에 맞는 항목 */ if(winter&&stadWindow()){ const St=stadOf(t.id), O=WORLD_BUILD>0?null:stadAiOrder(t,pl); let sb=ex*Math.max(W.stad,O&&O.n?.4:0); L.stad+=hiPay; for(const k of O?O.L:AI_STAD_PREF[pl]||[]){ const lv=St.lv[k]; if(lv>=STAD_MAX||(St.build||[]).some(b=>b.k===k))continue; const c=STAD_COST[lv+1], half=Math.round(c/2); if(half>sb*2||t.cash-half<buf)continue; /* 몫의 두 배까지는 한 건(먼저 구단 부담분 기준) */ let pay=stadCityAI(t,k,c); /* 우리처럼 지자체 분담부터 협의(55_capex, AI 규칙 동등 11-19) */ if(pay==null){ if(c>sb*2||t.cash-c<buf)continue; pay=c; } sb-=pay; L.stad+=pay; stadStartAI(t,k,c,pay); } }
   /* 스태프: 다음 시즌 스카우트·분석원 인건비 여유(stAiPlan이 읽는다). 겨울에 다시 정한다 */ if(winter){ t.stBoost=Math.round(clamp(ex*W.st/2,0,800)); L.st=t.stBoost; }
   /* 팬 행사·지역 공헌: 인기 조금, 지역 관계 조금 */ const fb2=Math.round(Math.min(ex*W.fan-(ops?ops.fanY:0),1500)); /* 응원단 운영비로 쓴 만큼 뺀다 */ if(fb2>=200){ t.cash-=fb2; t.pop=clamp((t.pop||1)+fb2/60000,.7,1.45); cityRelAdd(t.id,fb2/500); L.fan=fb2; }
   (t.spendLog=t.spendLog||[]).push(L); if(t.spendLog.length>12)t.spendLog.shift(); return L; }
@@ -180,4 +190,12 @@ function clubEconDaily(){ if(!G||!G.teams)return; const E=G.ceco=G.ceco||{}; con
   /* FA 시장이 열린 날: 다른 구단 단장도 구단주에게 영입 자금을 요청한다(우리와 같은 승인 식·간격·신뢰 비용) */
   if(G.fa&&G.fa.open&&!G.fa.closed&&G.day>=G.fa.openDay&&E.oa!==sponSeason()){ E.oa=sponSeason(); for(const t of G.teams){ if(t.id===ME())continue; try{ aiOwnerAsk(t,'fa'); }catch(e){} } }
   /* 매달 1일: 우리처럼 언제든 찾아갈 수 있다(같은 달력이 횟수를 막는다). 목적 있는 지원금은 그때 판정 */
-  if(o.d===1&&E.om!==G.day){ E.om=G.day; const faOn=G.fa&&G.fa.open&&!G.fa.closed; for(const t of G.teams){ if(t.id===ME())continue; try{ aiGrantCheck(t); }catch(e){} try{ aiOwnerAsk(t,faOn?'fa':'mid'); }catch(e){} } } }
+  if(o.d===1&&E.om!==G.day){ E.om=G.day; const faOn=G.fa&&G.fa.open&&!G.fa.closed; for(const t of G.teams){ if(t.id===ME())continue; try{ aiGrantCheck(t); }catch(e){} try{ aiOwnerAsk(t,faOn?'fa':'mid'); }catch(e){} } }
+  if(!aiWB())for(const t of G.teams){ if(t.id===ME())continue; try{ aiOwnerBail(t,o.d===1); }catch(e){} } }
+/* Owner 11-24: parent companies back other clubs a little more generously than the rules a user must ask through ("slightly favourable" by request).
+   Negative cash: the parent company clears it at once and adds 30% of the reserve. 1st of each month: tops up half of what is missing below half the reserve.
+   In-season debt is cleared up to 6000 a year (bigger debts go to the settlement's debt relief); the cushion and monthly top-ups share a yearly cap of 4000 (economy index). Independent clubs have no parent company. Off during world building; no randomness */
+function aiWB(){ return typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD>0; }
+function aiOwnerBail(t,month){ if(!t||t.indie||t.id===ME())return 0; const EI=ecoIdx(sponSeason()), buf=aiBuffer(t), cash=t.cash||0, B=t.bail&&t.bail.y===G.year?t.bail:(t.bail={y:G.year,amt:0}), room=Math.max(0,Math.round(4000*EI)-B.amt), droom=Math.max(0,Math.round(6000*EI)-(B.debt||0));
+  let amt=0, dpart=0; if(cash<0){ dpart=Math.min(-cash,droom); amt=dpart+(dpart>=-cash?Math.min(Math.round(buf*.3),room):0); } /* in-season debt is cleared up to its own yearly cap; anything bigger is left to the settlement's debt relief (부채 정리) */ else if(month&&cash<buf*.5)amt=Math.min(Math.round((buf*.5-cash)*.5),room); amt=Math.round(amt); if(amt<=0)return 0;
+  ledger(t.id,'sup',amt,{inc:true,ho:'모기업 운영자금 지원'}); B.debt=(B.debt||0)+dpart; B.amt+=amt-dpart; if(cash<0)try{ wire('구단',`${tfull(t)} 모기업, 운영자금 ${money(amt)} 긴급 지원`,{tid:t.id}); }catch(e){} return amt; }

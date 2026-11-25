@@ -31,7 +31,7 @@ function standView0(){
 /* 지난 시즌 최종 순위(커뮤니티 제안 11-11): 시즌 중에도 지난해 순위를 본다. KBO 최종 순위(한국시리즈 우승 1위·준우승 2위, 나머지는 정규시즌 순서, 카페 11-21)와 정규시즌 순위를 함께 */
 function lastStandCard(){ const H=[...(G.history||[])].reverse().find(h=>h.order&&h.order.length); return H?finalStandCard(H):''; /* 가장 최근에 끝난 시즌 */ }
 function finalStandCard(H){ const rows=finalStandRows(H).map(r=>{ const w=r.o.w, l=r.o.l, t=r.o.t||0; return `<tr class="${r.tid===G.user?'me':''}"><td class="num">${r.rank}</td><td style="text-align:left">${badge(r.tid,16)} ${esc(tshort(r.tid,H.y))}</td><td class="num">${w!=null?`${w}승 ${l}패${t?` ${t}무`:''}`:'-'}</td><td class="num">${w!=null&&w+l?fmt3(w/(w+l)):'-'}</td><td class="num">${r.reg}위</td><td>${esc(r.res.replace('한국시리즈 ','KS ').replace(/^(와일드카드|준플레이오프|플레이오프) 진출$/,(m,k)=>k))||'-'}</td></tr>`; }).join('');
-  return `<section class="card fin-stand"><div class="row between"><h2 class="sec">${H.y} 최종 순위</h2><span class="small muted">KBO 기준 · 한국시리즈 우승 1위, 준우승 2위, 나머지는 정규시즌 순서</span></div><div class="tw"><table class="tbl"><thead><tr><th>순위</th><th style="text-align:left">구단</th><th>성적</th><th>승률</th><th>정규시즌</th><th>가을야구</th></tr></thead><tbody>${rows}</tbody></table></div><p class="small muted">신인 드래프트 지명 순서는 이 최종 순위의 역순입니다(우승팀이 마지막).</p></section>`; }
+  return `<section class="card fin-stand"><div class="row between"><h2 class="sec">${H.y} 최종 순위</h2><span class="small muted">리그 기준 · 한국시리즈 우승 1위, 준우승 2위, 나머지는 정규시즌 순서</span></div><div class="tw"><table class="tbl"><thead><tr><th>순위</th><th style="text-align:left">구단</th><th>성적</th><th>승률</th><th>정규시즌</th><th>가을야구</th></tr></thead><tbody>${rows}</tbody></table></div><p class="small muted">신인 드래프트 지명 순서는 이 최종 순위의 역순입니다(우승팀이 마지막).</p></section>`; }
 function teamRecCard(){
   const per=period(); const y=per==='season'||per==='post'||(G.sea&&G.sea.y===G.year&&G.cal&&G.day>G.cal.open)?G.year:G.year-1; const T=teamStats(y);
   const cols=[{k:'tm',l:'구단',v:r=>tshort(r.tid),f:r=>`${badge(r.tid,16)} ${tshort(r.tid)}`,cls:'stk'},
@@ -253,10 +253,7 @@ function scoreView(){
 }
 
 /* ---------- 리그: 뉴스 ---------- */
-/* 리그 소식: 다른 구단 외국인 교체·감독 선임·FA 이적 */
-function wireView(){ if(fmOn())return wireFm(); const all=G.wire||[]; const ks=[...new Set(all.map(w=>w.k))]; const W=UI.wk?all.filter(w=>w.k===UI.wk):all;
-  const kc=ks.length>1?`<div class="chips"><button data-a="wk" data-v="" class="${!UI.wk?'on':''}">전체</button>${ks.map(k=>`<button data-a="wk" data-v="${esc(k)}" class="${UI.wk===k?'on':''}">${esc(k)}</button>`).join('')}</div>`:'';
-  return csec('리그 소식',kc+(W.length?(()=>{ const P=pager('wire',W.slice(0,120),20); return `<div class="list">${P.items.map(w=>`<div class="item wa" ${pAttr(w.ref)||'style="cursor:default"'}>${w.tid!=null?badge(w.tid,24):w.ref!=null&&G.players[w.ref]&&w.k==='아마'?avImg(G.players[w.ref]):`<span class="av ini wire-assoc">${ASSOC.s}</span>`}<span class="nm">${lk(w.t)}</span><span class="sub"><span class="pill">${esc(w.k)}</span> ${dsh(w.d)}</span></div>`).join('')}</div>${P.bar}`; })():'<p class="small muted">다른 구단의 외국인 교체, 감독 선임, FA 이적 소식이 여기에 쌓입니다.</p>')); }
+/* 리그 뉴스(리그 소식)·해외 뉴스: 16f_kbo_news.js (wireView·wireFm·worldNewsView) */
 /* 우리 구단 기사(구단 > 팬·언론) */
 function ourNewsView(){ G.newsSeen=Math.max(newsSeen(),...(G.news||[]).map(n=>n.id||0));
   const own=(G.news||[]).filter(n=>!n.oth); /* 다른 구단 기사는 빼고 우리 구단 기사만(플레이테스트 4 #18) */ const kinds=[...new Set(own.map(n=>n.k).filter(Boolean))]; const ns=own.filter(n=>!UI.nk||n.k===UI.nk);
@@ -310,15 +307,6 @@ function recFm(rows,y){ const me=G.user, C=leaderCats(rows,y), by=l=>C.find(c=>c
   const col=(cls,t,s,ls,foot,extra)=>fxBox('fxr '+cls,fxHead(t,s),ls.map(by).filter(Boolean).map(cat).join('')+(extra||''),foot);
   return `<div class="fmx fmx-fit fmx-rec nolink ws-own">${col('fxr-b1',`${y} 타격 · 정확성 ${hiI('타율·OPS·wRC+는 규정타석을 채운 타자만 봅니다.')}`,'',['타율','안타','OPS','wRC+'],fxBtn('lrec','bat','타자 기록'))}${col('fxr-b2',`${y} 타격 · 힘과 발`,'',['홈런','타점','도루','타자 WAR'],fxBtn('go','league:stat','리그 통계'))}${col('fxr-p1',`${y} 투수 · 실점 억제 ${hiI('평균자책점·WHIP는 규정이닝을 채운 투수만 봅니다.')}`,'',['평균자책점','승리','탈삼진','WHIP'],fxBtn('lrec','pit','투수 기록'))}${col('fxr-p2',`${y} 투수 · 불펜과 종합`,'',['세이브','홀드','투수 WAR'],fxBtn('lrec','team','팀 기록'),ours)}</div>`; }
 
-/* ---------- PC(FM 뉴스 배치): 리그 소식 ----------
-   왼쪽 전체 소식 한 줄 목록(분류 버튼), 오른쪽 이적·계약과 감독·스태프 소식을 따로 */
-const WIRE_G={mv:['트레이드','FA','외국인','이적','계약','방출','은퇴','해외'],st:['감독','코치','스태프','단장']};
-function wireFm(){ const all=G.wire||[], ks=[...new Set(all.map(w=>w.k))], W=UI.wk?all.filter(w=>w.k===UI.wk):all;
-  const line=w=>`<div class="fx-wr"${pAttr(w.ref)}><span>${dsh(w.d)}</span><span class="pill">${esc(w.k)}</span>${w.tid!=null?badge(w.tid,16):w.k==='아마'&&w.ref!=null&&G.players[w.ref]?avImg(G.players[w.ref]):`<span class="av ini">${ASSOC.s}</span>`}<b>${lk(w.t)}</b></div>`; /* 본문 안 이름 링크(lk)가 있어 버튼 대신 div */
-  const kc=ks.length>1?`<div class="chips fx-chips"><button data-a="wk" data-v="" class="${!UI.wk?'on':''}">전체 ${all.length}</button>${ks.map(k=>`<button data-a="wk" data-v="${esc(k)}" class="${UI.wk===k?'on':''}">${esc(k)} ${all.filter(w=>w.k===k).length}</button>`).join('')}</div>`:'';
-  const side=(cls,t,g,none)=>{ const L=all.filter(w=>WIRE_G[g].includes(w.k)); return fxBox(cls,fxHead(t,L.length?`${L.length}건`:'소식 없음'),L.length?`<div class="fx-scr">${L.slice(0,40).map(line).join('')}</div>`:`<p class="fx-none">${none}</p>`); };
-  return `<div class="fmx fmx-fit fmx-wire nolink ws-own">${fxBox('fxw-all',fxHead('리그 소식',`${W.length}건${UI.wk?' · '+esc(UI.wk):''}`),kc+(W.length?`<div class="fx-scr">${W.slice(0,150).map(line).join('')}</div>`:'<p class="fx-none">다른 구단의 외국인 교체, 감독 선임, FA 이적 소식이 여기에 쌓입니다.</p>'),fxBtn('go','transfer:moves','이적 현황')+fxBtn('go','club:fans','우리 구단 기사'))}${side('fxw-mv','이적·계약','mv','트레이드·FA·외국인 계약 소식이 쌓입니다.')}${side('fxw-st','감독·스태프','st','감독 선임·코치·스태프 변동 소식이 쌓입니다.')}</div>`; }
-
 /* ===== 퓨처스리그 화면(92_futures_league): 북부·남부 순위, 우리 2군 최근 경기와 박스스코어 ===== */
 function flTeamCell(t){ return t==='sm'?`<span class="tname"><b>상무</b></span>`:`<button class="lnk tname" data-a="lteamGo" data-v="${t}">${badge(t,16)}${esc(tshort(t))}</button>`; }
 function futStandView(){ const F=G.fl; if(!F)return '<p class="small muted">퓨처스리그 기록이 아직 없습니다.</p>';
@@ -337,7 +325,7 @@ function flBox(x){ const side=k=>{ const B=x.box[k]; const nm=(id,n)=>G.players[
 
 /* 주간 파워랭킹(OOTP Power Rankings 참고) */
 function pwrView(){ const P=G.pwr; if(!P||P.y!==G.year){ let R0=[]; try{ R0=projNow().map(x=>({t:x.tid,r:x.r})); }catch(e){} /* 홈·구단주 목표 예상 순위와 같은 줄(전력 + 그 시즌 고정 잡음, 검수 11-14: 이 화면만 잡음 없이 줄 세워 순위가 달랐다) */ if(!R0.length)return csec('파워랭킹','<p class="small muted">정규시즌 매주 월요일에 발표합니다.</p>'); /* 지금 전력으로 다시 줄 세운다(저장된 개막 예상은 그때 기준이라 지수와 어긋날 수 있다) */
-    const J=R0.map(x=>x.t), rt=R0.map(x=>x.r); return csec('개막 전 전력 예상',`<p class="small muted">지금 선수단 전력으로 본 예상 순위입니다. 개막하면 매주 월요일 파워랭킹으로 바뀝니다. ${hiI('외국인 빈자리는 채운다고 보고, KBO 경력이 없는 외국인은 평균과의 차이를 절반만 반영합니다. 구단주 목표의 기준인 예상 순위는 목표를 정할 때의 전력이라 이 순위와 다를 수 있습니다.')}</p><div class="tw"><table class="sqt"><thead><tr><th>예상</th><th class="stk">구단</th><th>전력 지수</th></tr></thead><tbody>${J.map((t,i)=>`<tr class="${t===G.user?'me':''}"><td>${i+1}</td><td class="stk"><button class="lnk tname" data-a="lteamGo" data-v="${t}">${badge(t,16)} ${esc(tshort(t))}</button></td><td class="num">${rt[i].toFixed(1)}</td></tr>`).join('')}</tbody></table></div>`); }
+    const J=R0.map(x=>x.t), rt=R0.map(x=>x.r); return csec('개막 전 전력 예상',`<p class="small muted">지금 선수단 전력으로 본 예상 순위입니다. 개막하면 매주 월요일 파워랭킹으로 바뀝니다. ${hiI('외국인 빈자리는 채운다고 보고, 국내 리그 경력이 없는 외국인은 평균과의 차이를 절반만 반영합니다. 구단주 목표의 기준인 예상 순위는 목표를 정할 때의 전력이라 이 순위와 다를 수 있습니다.')}</p><div class="tw"><table class="sqt"><thead><tr><th>예상</th><th class="stk">구단</th><th>전력 지수</th></tr></thead><tbody>${J.map((t,i)=>`<tr class="${t===G.user?'me':''}"><td>${i+1}</td><td class="stk"><button class="lnk tname" data-a="lteamGo" data-v="${t}">${badge(t,16)} ${esc(tshort(t))}</button></td><td class="num">${rt[i].toFixed(1)}</td></tr>`).join('')}</tbody></table></div>`); }
   const arr=r=>r.prev==null?'<span class="small muted">new</span>':r.prev>r.rk?`<span class="pos">▲${r.prev-r.rk}</span>`:r.prev<r.rk?`<span class="neg">▼${r.rk-r.prev}</span>`:'<span class="small muted">-</span>';
   const rows=P.rows.map(r=>`<tr class="${r.tid===G.user?'me':''}"><td>${r.rk}</td><td>${arr(r)}</td><td class="stk"><button class="lnk tname" data-a="lteamGo" data-v="${r.tid}">${badge(r.tid,16)} ${esc(tshort(r.tid))}</button></td><td class="key">${r.s.toFixed(1)}</td><td>${r.w}-${r.l}-${r.t}</td><td>${r.r10}</td><td class="${r.rd>0?'pos':r.rd<0?'neg':''}">${r.rd>0?'+':''}${r.rd}</td><td>${r.py.toFixed(3).replace(/^0/,'')}</td></tr>`).join('');
   return csec('파워랭킹',`<p class="small muted">${dmd(P.d)} 발표 · 화살표는 지난주 대비 변동입니다. ${hiI('시즌 승률, 득실점으로 본 기대 승률(피타고리안), 최근 10경기, 지금 전력을 합친 점수입니다. 시즌 초에는 전력 비중이 큽니다.')}</p><div class="tw"><table class="sqt"><thead><tr><th>#</th><th>변동</th><th class="stk">구단</th><th>점수</th><th>승-패-무</th><th>최근10</th><th>득실</th><th>기대승률</th></tr></thead><tbody>${rows}</tbody></table></div>`); }

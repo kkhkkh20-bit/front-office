@@ -36,6 +36,7 @@ def coach(ident,kit,chest,capmark,capRGB):
     return Image.fromarray(np.clip(out+.5,0,255).astype(np.uint8),'RGB')
 I=M7['identities']; CO=sorted([x for x in I if x['role_group']=='manager_coach'],key=lambda x:x['cell_index']); CV=sorted([x for x in I if x['sheet_group']=='civilian'],key=lambda x:x['cell_index'])
 assert len(CO)==60 and len(CV)==66
+HD_OUT=os.environ.get('STAFF_PHOTO_HD_EXPORT')
 sheets={}
 for t in M5['teams']:
     if t['key']=='korea': continue
@@ -45,9 +46,17 @@ for t in M5['teams']:
     capmark=np.asarray(Image.open(os.path.join(D5B,A5[K['cap']]['png']['512'])).convert('RGBA').resize((256,256),Image.LANCZOS)).astype(np.float32)
     h=K['cap_color'].lstrip('#'); capRGB=[int(h[i:i+2],16) for i in (0,2,4)]
     sh=Image.new('RGB',(1280,1280))
-    for x in CO: i=x['cell_index']; sh.paste(coach(x,kit,chest,capmark,capRGB).resize((128,128),Image.LANCZOS),((i%10)*128,(i//10)*128))
+    for x in CO:
+        i=x['cell_index']; portrait=coach(x,kit,chest,capmark,capRGB)
+        if HD_OUT:
+            dest=os.path.join(HD_OUT,str(tid[0])); os.makedirs(dest,exist_ok=True)
+            portrait.save(os.path.join(dest,str(i)+'.webp'),'WEBP',quality=90,method=6)
+        else: sh.paste(portrait.resize((128,128),Image.LANCZOS),((i%10)*128,(i//10)*128))
     o=io.BytesIO(); sh.save(o,'WEBP',quality=80,method=6); sheets[str(tid[0])]='data:image/webp;base64,'+base64.b64encode(o.getvalue()).decode()
     if os.environ.get('PREVIEW'): sh.save(os.path.join(os.environ['PREVIEW'],'coach_'+t['key']+'.png'))
+if HD_OUT:
+    print('Exported existing 256px coach photographs for 10 clubs')
+    sys.exit(0)
 def raw(rel): return 'data:image/webp;base64,'+base64.b64encode(open(os.path.join(D7,rel),'rb').read()).decode()
 data={'coach':{'ids':[{'c':x['cell_index'],'a':x['age'],'g':int(bool(x['tags'].get('glasses')))} for x in CO],'sheet':sheets},
       'civ':{'ids':[{'c':x['cell_index'],'r':x['role_group'],'a':x['age'],'f':int(x['sex']=='female')} for x in CV],'s128':raw('sheets/civilian/128/staff01.webp'),'s256':raw('sheets/civilian/256/staff01.webp')}}

@@ -23,6 +23,7 @@ body .sheet.psh.pf-screen{width:calc(100vw / var(--z,1));max-width:none}
 .pf-fm-no{position:absolute;left:10px;top:10px;font:700 26px/1 var(--f-num);color:#fff;text-shadow:0 2px 6px #000}
 .pf-fm-team{position:absolute;right:10px;top:10px}
 .pf-fm-name{display:grid;gap:2px;padding:0 12px;text-align:center}.pf-fm-name b{font-size:16px}.pf-fm-name span{font-size:12px;color:var(--muted)}
+.pf-fm-name .pf-body{display:block} /* height·weight on its own line under position·age·hands (owner 11-24) */
 .pf-fm-key{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0 10px}.pf-fm-key>div{display:grid;justify-items:center;background:#0b1014;border:1px solid var(--line);border-radius:3px;padding:6px 4px}
 .pf-fm-key span{font-size:var(--ui-caption);color:var(--muted)}.pf-fm-key b{font:700 26px/1.1 var(--f-num)}.pf-fm-key b.pf-fm-pot{font:700 15px/1.6 var(--f-ui)}.pf-fm-key small{font-size:var(--ui-micro);color:var(--muted)}
 .current-rating-stars{display:inline-flex;justify-content:center;align-items:center;line-height:1.6;white-space:nowrap}.pf-fm-key>div{align-content:start;gap:3px}.pf-contract-head>span:has(>.current-rating-stars){flex-wrap:wrap}.pf-contract-head>span>.current-rating-stars{flex-basis:100%;align-self:center}.kbar .current-rating-stars{display:block}
@@ -320,7 +321,6 @@ body .sheet.psh.pf-screen{width:calc(100vw / var(--z,1));max-width:none}
 @media(min-width:1100px) and (max-width:1599px){
   #sheet .pf-overview{grid-template-columns:210px minmax(0,1.3fr) minmax(0,1fr) 230px}
   #sheet .pf-overview :is(.pf-fm-info,.pf-career){display:none!important}
-  #sheet .pf-overview .pf-season-table :is(th,td):nth-child(n+14){display:none} /* 좁은 폭은 앞 열만(전체는 기록 탭) */
 }
 @media(min-width:1100px) and (max-height:850px){
   #sheet .pf-overview .pf-attribute-row{min-height:23px;padding-block:1px}
@@ -409,3 +409,13 @@ body .sheet.psh.pf-screen{width:calc(100vw / var(--z,1));max-width:none}
 @media(max-width:1099px){.pf-screen .pf-name>.ph-w>img.av.big{width:clamp(96px,28vw,112px);height:clamp(96px,28vw,112px);border-radius:8px;object-fit:cover;object-position:50% 10%;border:1px solid var(--pt2,var(--line2))}}
 /* 나이·생년월일(구단주 11-19): 만 나이는 흐리게, 생년월일은 줄바꿈 없이 */
 .p-man{color:var(--muted);font-weight:400}.p-bd{white-space:nowrap}
+/* 카페 11-25: 능력 탭 시즌 통계는 모든 열(홈런·타점·탈삼진…)을 표 안에서 옆으로 밀어 본다. 시즌 열은 고정, 가로 밀기가 화면이나 다른 칸으로 새지 않게 */
+#sheet .pf-season-table .tw{overflow-x:auto;overscroll-behavior-x:contain;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch}
+#sheet .pf-season-table .tw table{min-width:max-content}
+#sheet .pf-season-table .tw :is(th,td){white-space:nowrap}
+#sheet .pf-season-table .tw :is(th,td):first-child{position:sticky;left:0;z-index:1;background:var(--panel)}
+#sheet .pf-season-table .tw thead th:first-child{z-index:2}
+.pf-ext-b{white-space:nowrap}
+.pf-contract-head .pf-ext-b{align-self:flex-start;font-size:var(--ui-micro,11px);padding:1px 6px;min-height:0;margin-top:2px}
+.pf-ext-b.on{border-color:var(--acc,#4c8dff);color:var(--ink)}
+.rt .rt-ext{margin-left:6px;padding:0 6px;min-height:0;font-size:var(--ui-micro,11px);white-space:nowrap}

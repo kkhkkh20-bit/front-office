@@ -107,6 +107,8 @@ function faWantFor(p,tid){ const ag=agNeg(p); const ai=Object.entries((G.fa&&G.f
 function faDL(){ return G.day<=KD(1,24)?KD(1,24):dnum(G.year+1,1,24); }
 /* 잠금 해제 권유: 모두 잠가 역제안을 낼 수 없을 때 어떤 잠금을 풀면 되는지 */
 function ctUnlockTip(ag,lk){ const pref=agPref(ag); const f=pref==='bonus'?'bonus':'annual'; const L={annual:'연봉',bonus:'계약금',years:'계약 기간',cOpt:'구단 연장 옵션',ntc:'트레이드 거부권',role:'역할 약속'}; return `${L[lk.includes(f)?f:lk.find(k=>k==='annual'||k==='bonus')||f]} 잠금을 풀어 주시면 그 항목으로 맞춰 드리겠습니다.`; }
+/* A broken-off talk keeps our last terms on the side (n.cutO, not a live offer): faRejRevive may take them back late in the market if nothing better is left (cafe 11-22 follow-up). A new offer or a withdrawal clears it */
+function faCutKeep(n,o){ if(!n)return; if(!o){ delete n.cutO; return; } n.cutO={annual:o.annual,years:o.years,...(o.terms?{terms:o.terms}:{})}; }
 function faNegotiate(id,o){ const F=G.fa; const p=G.players[id]; if(!F||F.closed||!p||p.team!=null||G.unemp)return {msg:'이미 계약했거나 협상할 수 없는 선수입니다.'}; const ag=agNeg(p), me=!!ag.self, W=me?'선수':'에이전트'; const n=negOf(id); /* 에이전트가 없으면 선수 본인이 답한다(수수료·시장 확인 없음) */
   const lk=Array.isArray(o.lock)?o.lock.filter(k=>typeof k==='string').slice(0,8):[];
   const T=o.terms?{...o.terms}:null; if(T)delete T.ov; const D=T?termsDemand(p,'fa',{annual:faWantA(p),years:p.ask.years}):null; if(T)o={annual:Math.round(termsVal(T,D)),years:T.years,terms:T};
@@ -132,7 +134,7 @@ function faNegotiate(id,o){ const F=G.fa; const p=G.players[id]; if(!F||F.closed
   const want=faWantFor(p,G.user); const mk=agMk(p); const shop=mk&&!mk.done;
   /* 요구 기준과 다른 구단 최고 제안(원소속 정·친분까지 반영한 점수)을 모두 넘어야 한다 */
   const rv=faBestOf(p,Object.entries(F.ai[id]||{}).map(([tid,x])=>({tid:+tid,annual:x.annual,years:x.years}))); const rw=offScore(o)/(want*.97); const sU=faScore(p,{tid:G.user,...o}), sR=rv?faScore(p,rv):0; const beats=!!rv&&sU>=sR; const r0=faBeatFloor(Math.min(rw,rv?sU/(sR*1.01):9),beats), r=faBeatFloor(Math.min(rw,rv?faRivalR(sU,sR):9),beats); /* r0: 옛 판정(난수 흐름 보존용), r: 다른 구단에 밀리는 것만으로는 역제안 대역 아래로 내려가지 않는다(faRivalR) */ let t; /* 다른 구단이 실제로 낸 가장 좋은 조건보다 나은 제안은 요구에 못 미쳐도 거절·모욕으로 보지 않는다(faBeatFloor) */
-  const prevO=F.offers[id]; F.offers[id]={annual:o.annual,years:o.years,...(T?{terms:T}:{}),...(lk.length?{lock:lk}:{})}; if(r<.9)F.offers[id].rej=true; /* 선수가 거절한 조건(역제안도 없음)은 그대로 계약되지 않는다 */
+  const prevO=F.offers[id]; delete n.cutO; F.offers[id]={annual:o.annual,years:o.years,...(T?{terms:T}:{}),...(lk.length?{lock:lk}:{})}; if(r<.9)F.offers[id].rej=true; /* 선수가 거절한 조건(역제안도 없음)은 그대로 계약되지 않는다 */
   const seed=id*31+(n.log.length||0); const ctx=agCtxTxt(p,ai.length,faDL()); let res='no';
   const band=faBand(r), hit=faMoodHit(band,ag); /* 분위기 변화는 제안 전 경고(faPreview)와 같은 표 */
   if(r>=1){ n.hot=true; n.counter=null; n.mood=clamp(n.mood+hit,0,100); res='wait'; ctReset(n); /* 요구를 채우면 이번 협상 라운드는 끝 */
@@ -153,10 +155,10 @@ function faNegotiate(id,o){ const F=G.fa; const p=G.players[id]; if(!F||F.closed
   if(res==='counter')t+=` 원래 제안도 그대로 남아 있어, 다른 구단보다 나으면 그 조건으로 계약될 수도 있습니다.`; /* 역제안에 답하지 않아도 원제안이 유효하다(검수 11-08) */
   if(n.mood<FA_CLOSE_MOOD&&faGraceOk(p,G.user)){ /* 원소속 구단 유예: 그 겨울 한 번은 결렬 대신 14일 냉각(접음과 같음). 요구의 75% 이상인 제안은 남기고, 아니면 그 전에 걸어 둔 75% 이상 제안으로 되돌리거나 지운다 */
     faGraceUse(p,G.user); ctFold(n); n.counter=null; n.mood=FA_GRACE_MOOD; n.grace=n.fold;
-    if(rw<.75){ if(prevO&&!prevO.rej&&offScore(prevO)/(want*.97)>=.75)F.offers[id]=prevO; else delete F.offers[id]; }
+    if(rw<.75){ if(prevO&&!prevO.rej&&offScore(prevO)/(want*.97)>=.75)F.offers[id]=prevO; else { faCutKeep(n,F.offers[id]); delete F.offers[id]; } }
     const kept=!!(F.offers[id]&&!F.offers[id].rej); t+=` 원래라면 여기서 협상을 접어야 합니다. 다만 원소속 구단이라 한 번 더 기회를 주겠다고 합니다. ${dmd(n.fold)}부터 다시 제안해 주십시오.${kept?' 걸어 두신 제안은 그대로 두겠습니다.':' 이번 조건은 받지 않겠습니다.'} 이번 겨울 또 이러시면 그때는 협상을 접겠습니다.`;
     p.mor=clamp((p.mor??60)-5,0,100); agRelAdd(ag,-3,`${p.name} 협상 결렬 직전(원소속 유예)`); agMemSet(ag,G.user,'fold',p.id); res='grace'; }
-  else if(n.mood<FA_CLOSE_MOOD){ n.closed=true; delete F.offers[id]; t+=' 우리 구단과의 협상을 접겠다고 합니다.'; p.mor=clamp((p.mor??60)-10,0,100); agRelAdd(ag,-6,`${p.name} 협상 결렬`); agMemSet(ag,G.user,'close',p.id); if(!me)p.agBad=G.year; res='closed'; } /* 결렬은 나쁜 협상: 다음 겨울 에이전트를 바꾸기도 한다 */
+  else if(n.mood<FA_CLOSE_MOOD){ n.closed=true; faCutKeep(n,F.offers[id]); delete F.offers[id]; t+=' 우리 구단과의 협상을 접겠다고 합니다.'; p.mor=clamp((p.mor??60)-10,0,100); agRelAdd(ag,-6,`${p.name} 협상 결렬`); agMemSet(ag,G.user,'close',p.id); if(!me)p.agBad=G.year; res='closed'; } /* 결렬은 나쁜 협상: 다음 겨울 에이전트를 바꾸기도 한다 */
   else if(res!=='wait'){ if(res==='no'&&(n.rounds||0)>=RM&&!isCtr){ ctFold(n); agMemSet(ag,G.user,'fold',p.id); n.mood=clamp(n.mood-5,0,100); t+=` 정해 둔 협상 횟수(${RM}회)를 다 썼습니다. ${dmd(n.fold)}부터 다시 제안해 주십시오.`; res='fold'; } else t+=ctLastTxt(n,RM); }
   n.log.push({d:G.day,w:W,t}); if(n.log.length>24)n.log.splice(0,n.log.length-24);faFinalOnOffer(p,mk,prevO);faFinalReopen(id); return {msg:`${agTag(ag)}: ${t}`,st:res==='wait'?'wait':res==='counter'?'counter':res==='closed'?'closed':res==='fold'?'fold':res==='grace'?'grace':'no',shop:r>=1&&shop?(mk.next||null):null}; }
 function faAcceptCounter(id,offer){ { const p0=G.players[id]; if(!p0||p0.team!=null||!G.fa||G.fa.closed||G.unemp)return '이미 계약했거나 협상할 수 없는 선수입니다.'; if(faOutBlocked(G.user,p0))return `이번 겨울 다른 구단 FA는 ${faCapN()}명까지만 영입할 수 있어 ${p0.name}의 역제안을 받아들일 수 없습니다(${ASSOC.s} 규약 제173조). 역제안은 그대로 둡니다.`; if(faRosterFull(G.user))return `${p0.name}의 역제안을 받아들일 수 없습니다. ${rosterFullMsg(G.user)} 역제안은 그대로 둡니다.`; } /* 한도 검사를 상태를 바꾸기 전에 */ const n=negOf(id); if(!n.counter)return '역제안이 없습니다.'; const c=offer||n.counter; const p=G.players[id]; { const cc=faCapCheck(p,c); if(cc&&!cc.ok)return cc.msg+' 역제안은 그대로 둡니다.'; const fc=faFundsCheck(p,c); if(fc)return fc.msg+' 역제안은 그대로 둡니다.'; } const previous=G.fa.offers[id];G.fa.offers[id]={annual:c.annual,years:c.years,...(c.terms?{terms:c.terms}:{})}; n.log.push({d:G.day,w:'구단',a:c.annual,y:c.years,acc:true,...(c.terms?{tm:c.terms}:{})}); n.counter=null; n.deal=true; n.hot=true; ctReset(n); agRelAdd(agentOf(p),2,`${p.name} 역제안 수용`);

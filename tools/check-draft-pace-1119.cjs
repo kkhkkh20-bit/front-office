@@ -9,7 +9,7 @@ const path=require('node:path'),{chromium}=require('playwright'),{startHtmlServe
    const st0=window.setTimeout,r0=render;const waits=[];window.setTimeout=(f,ms)=>{waits.push(ms);return 0;}; /* 예약만 적고 실행하지 않는다 */
    const burn=ms=>{const t=performance.now();while(performance.now()-t<ms);};const out={};
    try{ UI.df={pos:'all',typ:'all',reg:'all',star:false,sort:'rk',seg:'board',more:20};A.go('transfer:draft');r0();waits.length=0;
-     const one=(sp,ms)=>{UI.dl=null;UI.dspeed=sp;render=()=>{r0();burn(ms);};const c0=d.cur;waits.length=0;dliveStart('am');render=r0;const pk=d.picks[c0];const w=waits.filter(x=>x!==800&&x!==30); /* 800: 자동 시작 예약, 30: 얼굴 그림 */
+     const one=(sp,ms)=>{UI.dl=null; /* Each speed measures an AI pick; the preceding pick can hand the turn to the user. */ let turns=0;while(d.picks[d.cur]?.tid===G.user&&turns++<3)userPick(userAutoPick());if(d.picks[d.cur]?.tid===G.user)throw Error('AI-turn fixture not prepared');UI.dspeed=sp;render=()=>{r0();burn(ms);};const c0=d.cur;waits.length=0;dliveStart('am');render=r0;const pk=d.picks[c0];const w=waits.filter(x=>x!==800&&x!==30); /* 800: 자동 시작 예약, 30: 얼굴 그림 */
        return {w:w[w.length-1],moved:d.cur===c0+1,feed:UI.dl.feed[0]&&UI.dl.feed[0].pid===pk.pid,gone:pk.pid>0?!document.querySelector('.draft-candidates [data-a="player"][data-v="'+pk.pid+'"]'):true,shown:pk.pid>0?document.body.textContent.includes(G.players[pk.pid].name):true};};
      out.fast=one('fast',200);out.slow=one('slow',300);out.wait=[dlWait(550,0),dlWait(550,300),dlWait(180,900),dlWait(1100,-5)];
      let nP=0;const p0=rosterProj;rosterProj=(...a)=>{nP++;return p0(...a);};try{_doc=null;draftOdds(G.user);}finally{rosterProj=p0;}out.nP=nP;

@@ -40,3 +40,40 @@ const LG_LV={}; for(const k in LEAGUE_LV)if(LEAGUE_LV[k].lb)LG_LV[k]=LEAGUE_LV[k
 const lgLv=l=>(LG_LV[l]||['',''])[0];
 /* 20-80(KBO 기준) 표기일 때만: 그 리그 주전 평균을 KBO 기준으로 환산한 말(카드·명단의 리그 맥락 풍선 도움말). st는 대략값이라 '약'을 붙인다 */
 const lgKboHint=l=>{ const L=LEAGUE_LV[l]; return L&&L.st!=null&&l!=='KBO'&&dv20()?`KBO 환산: 이 리그 주전 평균 약 ${dvKbo(L.st)}`:''; };
+/* ===== Display names for real league trademarks (owner 11-24: the game is a fictional league; no license).
+   Internal keys AND engine-generated/stored text never change (lvl 'MLB'/'NPB 1군', a.lg, a.how 'KBO 퇴단', G.wps/G.news/G.wire/story text,
+   team names): the world stays byte-identical to main. Renderers show lgName(key);
+   stored display text (old saves: news, wire, mail, story, records) goes through lgTxt at render time (lk, and the UI text
+   scrub lgScrub in 00_core). The only user-visible 'KBO' allowed is the title-screen disclaimer (LG_DISCLAIMER). Pure, RNG-free. */
+const LG_NM={KBO:['리그','리그'],MLB:['미국 프로야구','미국'],AAA:['트리플A','트리플A'],NPB:['일본 프로야구','일본'],'NPB 1군':['일본 1군','일본 1군'],'NPB 2군':['일본 2군','일본 2군'],
+  CPBL:['대만 프로야구','대만'],ABL:['호주 리그','호주'],LMB:['멕시코 리그','멕시코'],'멕시코리그':['멕시코 리그','멕시코'],'멕시칸리그':['멕시코 리그','멕시코']};
+const LG_DISCLAIMER='가상의 리그를 다룬 게임으로, KBO 및 실제 구단·선수와 관련이 없습니다.';
+const LG_TM=/(두산 내규|KIA|키움|삼성): |KBO|MLB|NPB|CPBL|ABL|WBC|메이저리그|메이저리거|멕시칸 ?리그|재팬시리즈|타이완시리즈|센트럴 ?리그|퍼시픽 ?리그|아메리칸 ?리그|내셔널 ?리그|세리에 델 레이|월드시리즈|클라이맥스 ?시리즈|(?<![A-Za-z0-9_])[AN]L (동부|중부|서부)/;
+/* consonant-final names (CPBL, ABL) become vowel-final names: fix the particle that follows */
+const _lgPt=nm=>(m,p)=>nm+({을:'를',은:'는',과:'와',이:'가'}[p]||p||'');
+/* vowel-final names (재팬시리즈) become consonant-final names (일본 챔피언십) */
+const _lgPtC=nm=>(m,p)=>nm+({를:'을',는:'은',와:'과',가:'이',로:'으로'}[p]||p||'');
+const _lgW=(s,f)=>new RegExp('(?<![A-Za-z0-9_])'+s+'(?![A-Za-z0-9_])',f||'g');
+const LG_RX=[
+  [/KBO ?리그/g,'리그'],[/KBO (재?퇴단)/g,'국내 리그 $1'],[/KBO 복귀/g,'국내 복귀'],[/KBO (출신|경력|적응|환산|기록|통산|무대|타자|투수|선수|구단|팀|시절|데뷔|최종 순위)/g,'국내 리그 $1'],
+  [/KBO (신인 드래프트|골든글러브|올스타|포스트시즌|한국시리즈)/g,'$1'],[/KBO (규정|규약|규칙|기준|제도)/g,'리그 $1'],
+  [/KBO (징계|사무국|총재|이사회|상벌위원회|제재금|공개 트라이아웃|트라이아웃)/g,'KPBA $1'],[/KBO판/g,'국내판'],[/KBO식/g,'국내식'],[/KBO에서/g,'국내 리그에서'],[/KBO에/g,'국내 리그에'],
+  [_lgW('KBO'),'리그'],
+  [/(?<![A-Za-z0-9_])NPB ?([12])군/g,'일본 $1군'],[/메이저리거/g,'빅리거'],[/메이저리그/g,'미국 프로야구'],
+  [_lgW('MLB·NPB'),'미국·일본 프로야구'],[/(?<![A-Za-z0-9_])MLB 콜업/g,'빅리그 콜업'],[/(?<![A-Za-z0-9_])MLB 마이너/g,'미국 마이너'],
+  [_lgW('MLB'),'미국 프로야구'],[_lgW('NPB'),'일본 프로야구'],
+  [_lgW('CPBL(을|은|과|이(?![가-힣]))?'),_lgPt('대만 프로야구')],[_lgW('ABL(을|은|과|이(?![가-힣]))?'),_lgPt('호주 리그')],
+  [/멕시칸 ?리그/g,'멕시코 리그'],
+  /* competitions and divisions (owner 11-24 follow-up): display only */
+  [_lgW('WBC'),'국가대항 야구대회'], /* 한국시리즈 stays (owner 11-24) */
+  [/재팬시리즈(?:(를|는|와|가|로)(?![가-힣]))?/g,_lgPtC('일본 챔피언십')],[/타이완시리즈(?:(를|는|와|가|로)(?![가-힣]))?/g,_lgPtC('대만 챔피언십')],
+  [/센트럴 ?리그/g,'일본 동부 리그'],[/퍼시픽 ?리그/g,'일본 서부 리그'],[/아메리칸 ?리그/g,'동부 리그'],[/내셔널 ?리그/g,'서부 리그'],
+  [/(?<![A-Za-z0-9_])AL (동|중|서)부/g,'동부 리그 $1지구'],[/(?<![A-Za-z0-9_])NL (동|중|서)부/g,'서부 리그 $1지구'],
+  [/세리에 델 레이/g,'카리브 챔피언십'],
+  /* club names are never rewritten: user-chosen names must show as typed (cafe 11-25) */
+  [/(두산 내규|KIA|키움|삼성)(: )/g,'실제 구단 사례$2'],[/월드시리즈/g,'미국 챔피언십 시리즈'],[/클라이맥스 ?시리즈/g,'일본 플레이오프']];
+function lgTxt(s){ if(s==null)return s; s=String(s); if(!LG_TM.test(s))return s;
+  const i=s.indexOf(LG_DISCLAIMER); if(i>=0)return lgTxt(s.slice(0,i))+LG_DISCLAIMER+lgTxt(s.slice(i+LG_DISCLAIMER.length));
+  for(const [r,t] of LG_RX)s=s.replace(r,t); return s; }
+/* key → display name; short gives '미국'·'일본'·'대만' for tight labels. Unknown keys pass through lgTxt ('트리플A', '독립리그' stay) */
+function lgName(k,short){ if(k==null)return ''; const v=LG_NM[k]; return v?v[short?1:0]:lgTxt(String(k)); }

@@ -1,0 +1,62 @@
+/* ===== KBO willingness and elite scarcity (owner 11-25) =====
+   - Willingness (kboWillOf): whether an overseas roster player would consider a KBO move, from his PUBLIC situation only:
+     age, current level, recent MLB demotion, AAA tenure, blocked promotion, injuries, slump, contract/release status and fame
+     (MLB games, franchise-player status). Hidden tools never enter it, so it leaks nothing through the scouting fog.
+     Every club reads the same value (no club argument): inquiry refusal, ask premium/discount and the package floor
+     are shared by the user and AI clubs. Pure read: no RNG, no save writes.
+   - Elite scarcity (fEliteCap): agency proposals and scout reports rarely carry an elite (display 80+) player in his
+     prime; elite talent is mainly reached by browsing overseas rosters and approaching the player directly.
+     Hash-only, off during world build and the first preseason (fImportFutureOn), so new worlds stay identical.
+   - Elite bidding (foEliteBid): clubs that rate a candidate as elite bid on value (up to the cap), not just the ask,
+     and every interested club with a matching need joins. The player compares money x club appeal (role, stature). */
+const KW={faHold:50,faAge:31,elite:62.5,no:15,agentKeep:.1,scoutKeep:.15,scoutLv:.03,bidAt:61};
+/* Same rule as ovrPromotionBlocked; affiliate depth is memoized only inside one batch read (kwBatch) where rosters cannot move. */
+let KW_M=null;
+function kwBatch(fn){ const o=KW_M; KW_M=o||new Map(); try{ return fn(); } finally{ KW_M=o; } }
+function kwBlocked(e){ if(e?.lg!=='AAA'||typeof ovrLineupPeople!=='function')return false; const role=ovrRole(e),k=e.c+':'+role; let L=KW_M&&KW_M.get(k);
+  if(!L){ L=ovrLineupPeople('MLB',e.c).filter(p=>ovrRole(p)===role).sort((a,b)=>wpsOvr(b)-wpsOvr(a)||a.i-b.i); if(KW_M)KW_M.set(k,L); }
+  if(!L.length)return false; const cut=L[Math.min(L.length-1,role==='SP'?4:role==='RP'?7:0)]; return wpsOvr(e)<wpsOvr(cut)+5; }
+function kwLines(e){ return (e&&e.L||[]).map(l=>({...l,l:l.l??l.lvl})); }
+function kboWillOf(e){ if(!e)return null; const W=[],add=(t,d)=>{ if(d)W.push([t,d]); }, a=e.a??0, lg=e.lg, L=kwLines(e), y=G.year, ct=e.ct||null;
+  add(a<=24?'빅리그 꿈을 키우는 나이':a<=27?'아직 빅리그에 도전할 나이':a<=30?'전성기 · 새 무대도 검토':a<=33?'30대 · 안정된 대우를 원함':'선수 생활 말년',a<=24?-18:a<=27?-8:a<=30?4:a<=33?12:18);
+  const free=!!e.fa||ct&&ct.y<=0;
+  if(lg==='MLB')add(free?'빅리그 FA · 빅리그 잔류를 먼저 노림':'빅리그 로스터 소속',free?-15:-35); else if(lg==='NPB')add('일본 1군 소속',-4); else if(lg==='CPBL'||lg==='LMB')add('더 좋은 대우를 찾는 리그',10); else if(lg==='AAA')add('트리플A 소속',6);
+  const mlbRecent=L.some(l=>l.l==='MLB'&&l.y>=y-1), mlbEver=L.some(l=>l.l==='MLB')||(e.m||e.mlbPast||0)>0;
+  if(lg==='AAA'&&mlbRecent)add('빅리그에서 내려옴',10); else if(lg==='AAA'&&!mlbEver&&a>=27)add('트리플A 장기 체류',8);
+  try{ if(lg==='AAA'&&a>=27&&kwBlocked(e))add('빅리그 승격 길이 막힘',6); }catch(x){}
+  if(e.ij&&e.ij.y>=y-1)add((e.ij.d||0)>=90?'큰 부상 뒤 재기 무대가 필요':'최근 부상 이력',(e.ij.d||0)>=90?14:6);
+  try{ const F=typeof wpsFlags==='function'?wpsFlags({...e,L:e.L||[]}):[]; if(F.some(f=>/부진/.test(f[0])))add('최근 부진',8); }catch(x){}
+  if(free)add('FA · 새 팀을 찾는 중',10); else if(ct&&ct.mi)add('마이너 계약',4);
+  if(!free&&typeof ovrOpportunityActive==='function'&&ovrOpportunityActive(e))add('원 구단이 해외 이적을 허락',8);
+  if(ct&&!ct.mi&&!free&&ct.amt>(typeof fNewCap==='function'?fNewCap():F_NEW_CAP)/USD)add('지금 연봉이 KBO 신규 상한보다 많음',-15);
+  const mg=e.m||0; if(mg>=300&&a<=31)add('빅리그 주전급 명성',-14); else if(mg>=100)add(a>=32?'빅리그 경력 · 마지막 기회를 찾음':'빅리그 경력 · 복귀를 노림',a>=32?4:-6);
+  if(e.t==='s'&&a<=31)add('리그 간판 선수',-12);
+  const v=clamp(Math.round(40+W.reduce((s,x)=>s+x[1],0)),0,100);
+  const lv=v>=70?['매우 적극적','good']:v>=50?['긍정적','acc']:v>=30?['반반','warn']:v>=KW.no?['소극적','warn']:['관심 없음','bad'];
+  return {v,l:lv[0],cls:lv[1],why:W.slice().sort((p,q)=>Math.abs(q[1])-Math.abs(p[1]))}; }
+/* Ask premium for a reluctant player, small discount for an eager one. */
+function kboWillAsk(v){ return v==null?1:v>=70?.94:v>=50?1:v>=30?1.08:v>=KW.no?1.15:1.2; }
+/* Package floor: share of the ask a player needs in total. Old saves (no stored will) keep #425 ratios. */
+function kboWillFloor(v,ratio){ return v==null?ratio:Math.min(1,ratio+(v<30?.05:v<50?.02:v>=70?-.03:0)); }
+const kboWillTxt=W=>W?`한국행 의향 ${W.l}(${W.v})${W.why.length?' · '+W.why.slice(0,3).map(x=>x[0]).join(' · '):''}`:'';
+/* Elite cap for agency/scout pools. Keep rate: agency 10%, scout reports 15% (+3% per finder scouting level, max 30%). */
+function fEliteRedo(p,key){ for(const k of ['prev','prev2']){const old=p[k];if(!old)continue;const lv=old.lvl||p.prevLvl,A=lgAdjF(lv);p[k]=withRng(rngHash(key,p.id,k),()=>{const env=N(0,lgEnv(lv)??2),h=p.isP?simPit(p,old.outs,A[1]+env*1.6):simBat(p,old.pa,A[0]+env);return {...h,lvl:lv,g:old.g,...(old.y!=null?{y:old.y}:{}),...(old.c!=null?{c:old.c}:{})};});} }
+function fEliteCap(p,src,flv){ if(!p||!fImportFutureOn()||p.foreign!=='용병'||!(src==='agent'||src==='scout'))return 0; const o=ovr(p); if(o<KW.elite)return 0;
+  const keep=src==='agent'?KW.agentKeep:Math.min(.3,KW.scoutKeep+KW.scoutLv*Math.max(0,flv||0)); if(rngHash('f-elite-keep',p.id,src)/4294967296<keep)return 0;
+  const to=KW.elite-.5-rngHash('f-elite-to',p.id)/4294967296*3; setOvr(p,to); p.pot=Math.max(ovr(p),Math.min(p.pot,ovr(p)+2.5));
+  fEliteRedo(p,'f-elite-record'); p.ask=fAsk(p); p.sal=p.ask; return o-ovr(p); }
+/* Value bidding for an elite-rated candidate (new package market only). */
+function foEliteOn(q){ return !!(q&&!WORLD_BUILD&&q.fpkg===1&&q.foreign==='용병'&&q.team==null); }
+function foEliteBid(tid,q){ if(!foEliteOn(q))return 0; const est=fAiEst(tid,q); return est>=KW.bidAt?Math.round(foCap(q)*clamp(.9+(est-KW.bidAt)*.04,.9,1)):0; }
+function foEliteTeams(q){ if(!foEliteOn(q))return []; const L=[]; for(const t of G.teams){ if(t.id===G.user||!fKnows(t.id,q))continue; const nd=fNeed(t.id); if(!nd||nd.kind!==q.foreign||(nd.isP!=null&&nd.isP!==q.isP))continue; if(foEliteBid(t.id,q)>0)L.push(t.id); } return L; }
+/* AI signing of an elite-rated candidate is a real contest: every interested club bids (foRivals) and the player picks the
+   best money x appeal offer, exactly the rule the user's offers face. Others sign at the ask as before. */
+function foAiContest(tid,q){ if(!foEliteOn(q))return aiForeignSign(tid,q); const R0=foRivals(q); if(!R0.length)return aiForeignSign(tid,q);
+  for(const r of R0){ aiForeignSign(r.tid,q,'',r); if(q.team===r.tid)return ''; } return '경쟁 구단 모두 계약 조건을 맞추지 못했습니다.'; }
+/* Elite via direct scouting: at season end (inside wpsSeasonEnd's own hashed stream) a veteran whose MLB/NPB deal just ended
+   and whose public situation makes Korea attractive stays an unsigned FA through the winter market. The deal he would have
+   signed is drawn exactly as before (same stream, same draws) and applied in the first season week. Off in world build. */
+function wpsKboFaHold(e,next){ if(WORLD_BUILD||!e||!(e.lg==='MLB'||e.lg==='NPB')||(e.a??0)<KW.faAge||!next)return false;
+  if(kboWillOf({...e,fa:1,ct:{y:0,amt:next.amt}}).v<KW.faHold)return false; e.ctN=next; e.faK=G.year; e.fa=1; return true; }
+function wpsKboFaSign(){ if(WORLD_BUILD||!G?.wps||period()!=='season')return 0; let n=0;
+  for(const e of G.wps.L){ if(e.faK==null)continue; if(e.ctN)e.ct=e.ctN; delete e.ctN; delete e.faK; delete e.fa; n++; } return n; }
