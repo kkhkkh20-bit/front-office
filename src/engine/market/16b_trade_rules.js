@@ -114,4 +114,4 @@ function ysRoomApply(P){ if(!P||!P.need||!P.ok)return; withRng(rngHash('ysRoom',
 function ysRoomApply0(P){ const me=P.tid===G.user;
   for(const id of P.reg){ const p=G.players[id]; if(!p||p.team!==P.tid||!p.ys)continue; ysUnset(p); story(p,`${tname(P.tid)} 정식 선수 등록(트레이드로 육성선수 자리 정리)`,'move'); if(me)addLog(`${p.name}을(를) 정식 선수로 등록했습니다(트레이드로 받는 육성선수 자리).`); }
   for(const id of P.rel){ const p=G.players[id]; if(!p||p.team!==P.tid||!p.ys)continue; if(me){ releasePlayer(id); continue; }
-    const cst=relCost(p).tot; if(cst>0)ledger(P.tid,'rel',cst); if(p.age<=35&&ovr(p)>=30)toFree(p,`${tname(P.tid)}에서 방출(트레이드로 육성선수 자리 정리)`,cst); else retireOut(p,`${tname(P.tid)}에서 방출된 뒤 은퇴`); } }
+    const cst=relCost(p).tot; if(cst>0)ledger(P.tid,'rel',cst); if(relGoFree(p))toFree(p,`${tname(P.tid)}에서 방출(트레이드로 육성선수 자리 정리)`,cst); else retireOut(p,`${tname(P.tid)}에서 방출된 뒤 은퇴`); } }
