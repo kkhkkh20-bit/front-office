@@ -11934,6 +11934,47 @@ T('[3군 11-25] 창단 세계·본게임 난수 그대로: 창단 중 3군 비�
   const snap=JSON.stringify(q), run=()=>{ for(const k of Object.keys(q))delete q[k]; Object.assign(q,JSON.parse(snap)); globalThis.__seed(77); const r0=__rngCalls(); develop(q); return [sum(Object.values(q.r)),__rngCalls()-r0]; };
   const a=run(); const sh0=sq3DevShare; sq3DevShare=()=>0; let b; try{ b=run(); } finally{ sq3DevShare=sh0; for(const k of Object.keys(q))delete q[k]; Object.assign(q,JSON.parse(snap)); }
   ok(a[0]===b[0]&&a[1]===b[1],'2군 정규 선수 겨울 성장이 바뀜 또는 난수 횟수 다름: '+a+' / '+b); });
+T('[타구 추적 11-26] 공마다 물리 기록(r[20])을 그대로 모아 시즌 줄에 쌓는다: 타자·투수·수비 집계가 pbp와 같고, 본 난수 호출·경기 결과는 그대로, 2군도 쌓고, 세계 만들기에서는 안 쌓는다',()=>{ fresh();
+  simTo(()=>period()==='season'&&((G.sea.tl||[])[G.user]||[]).length>=3); const pr=(G.cal.sched[G.day]||G.cal.sched[G.day-1]||[])[0]; ok(pr,'준비 실패: 경기 없음'); const y=G.year;
+  ok(G.bxLg&&G.bxLg[y]&&G.bxLg[y]['1군']&&G.bxLg[y]['퓨처스'],'1군·퓨처스 리그 기준표가 없음'); ok(Object.values(G.players).some(p=>(p.hist||[]).some(h=>h.y===y&&h.lvl==='퓨처스'&&h.qb&&h.dz)),'퓨처스 시즌 줄에 타구·수비 집계 없음');
+  const hashOf=g=>JSON.stringify([g.score,[...g.S.h.box],[...g.S.a.box]]);
+  __seed(1126); let r0=__rngCalls(); const g=simGame(G.day,pr[0],pr[1],false); const c1=__rngCalls()-r0, h1=hashOf(g);
+  const keep=bxPA; let c0,h0; bxPA=()=>{}; try{ __seed(1126); r0=__rngCalls(); const g0=simGame(G.day,pr[0],pr[1],false); c0=__rngCalls()-r0; h0=hashOf(g0); ok(!g0.S.h.bx&&!g0.S.a.bx,'집계를 끄면 비어야 함'); } finally{ bxPA=keep; }
+  ok(c1===c0,'집계가 본 난수 호출 수를 바꿈 '+c0+' → '+c1); ok(h1===h0,'집계가 경기 결과를 바꿈');
+  const rows=g.pbp.filter(r=>Array.isArray(r)&&Array.isArray(r[20])); ok(rows.length>=25,'물리 기록이 적음 '+rows.length);
+  const B=new Map(), P=new Map(), inc=(m,id)=>m.set(id,(m.get(id)||0)+1); let ev=0, ch=0, outs=0, ifh=0, dec=0;
+  for(const r of rows){ const q=r[20]; inc(B,r[1]); inc(P,r[2]); ev+=q[0]; if(r[3]!=='HR'){ ch++; if((r[3]==='OUT'||r[3]==='DP')&&!(r[18]&&r[18].error))outs++; if(q[12])ifh++; if(q[13]&&[0,0,0,0,0,0,1,1,1][q[6]-1])dec+=q[13].length; } }
+  const bx=id=>(g.S.h.bx&&g.S.h.bx.get(id))||(g.S.a.bx&&g.S.a.bx.get(id))||{}; let evS=0;
+  for(const [id,n] of B){ const q=bx(id).qb; ok(q&&q[0]===n,'타자 타구 수가 pbp와 다름 '+id+' '+(q&&q[0])+'/'+n); evS+=q[1]; } ok(evS===ev,'타구 속도 합이 pbp와 다름 '+evS+'/'+ev);
+  for(const [id,n] of P){ const q=bx(id).qp; ok(q&&q[0]===n,'투수 허용 타구 수가 pbp와 다름 '+id); }
+  let dch=0, ddm=0, dih=0, dad=0, lgn=0; for(const s of [g.S.h,g.S.a]){ for(const [,o] of s.bx||[])for(const pos in o.dz||{}){ const a=o.dz[pos]; for(let i=0;i<12;i++)dch+=a[i]; ddm+=a[12]; dih+=a[17]; dad+=a[20]; } for(const pos in (s.bxL||{d:{}}).d)for(let i=0;i<12;i++)lgn+=s.bxL.d[pos][i]; }
+  ok(dch===ch&&lgn===ch,'수비 기회 합이 pbp 인플레이 타구 수와 다름 '+dch+'/'+lgn+'/'+ch); ok(ddm===outs,'처리(아웃) 합이 pbp 아웃과 다름 '+ddm+'/'+outs); ok(dih===ifh,'내야안타 허용 합이 다름'); ok(dad===dec,'외야 진루 판단 수가 r[20][13]과 다름 '+dad+'/'+dec);
+  const pre=new Map([...B.keys()].map(id=>[id,((seasonTotal(G.players[id],y,'1군')||{}).qb||[0])[0]||0])), T0=G.bxLg[y]['1군'].d, n0=Object.values(T0).reduce((s,a)=>s+a.slice(0,12).reduce((x,v)=>x+v,0),0);
+  applyGame(G.day,pr[0],pr[1],g,false);
+  for(const [id,n] of B)ok(((seasonTotal(G.players[id],y,'1군')||{}).qb||[0])[0]-pre.get(id)===n,'시즌 줄 타구 수 증가가 경기와 다름 '+id);
+  const n1=Object.values(G.bxLg[y]['1군'].d).reduce((s,a)=>s+a.slice(0,12).reduce((x,v)=>x+v,0),0); ok(n1-n0===ch,'리그 기준표 기회 증가가 경기와 다름 '+(n1-n0)+'/'+ch);
+  const lg0=JSON.stringify(G.bxLg); WORLD_BUILD++; let gw; try{ gw=simGame(G.day,pr[0],pr[1],false); bxFlush(g,y,'1군',(p,s)=>lineFor(p,y,s.tid,'1군')); } finally{ WORLD_BUILD--; }
+  ok(!gw.S.h.bx&&!gw.S.a.bx&&!gw.S.h.bxL&&!gw.S.a.bxL,'세계 만들기 경기에서 집계함'); ok(JSON.stringify(G.bxLg)===lg0,'세계 만들기 중 시즌 줄·기준표를 씀');
+  ok(!/[^a-zA-Z_.]R[(]/.test(String(bxPA)+String(bxFlush)+String(dzCalc)+String(bxStats)),'집계·계산이 본 난수를 부름'); });
+T('[타구 추적 11-26] 모든 구단 같은 기준·리그 보정: 기대 타율≈타율, 아웃·송구·도루 저지 기여 리그 합 0, 수비 능력과 상관, 저장·불러오기, 시즌 끝 격자 정리, 예전 저장, 선수·시즌당 저장 크기',()=>{ fresh(); simTo(()=>period()==='season'); const y=G.year, d0=G.day; let n=0;
+  for(let d=G.cal.open;d<G.cal.open+60&&n<200;d++){ const S=G.cal.sched[d]||[]; if(!S.length)continue; G.day=d; for(const [h,a] of S){ applyGame(d,h,a,simGame(d,h,a,false),false); n++; } } G.day=Math.max(G.day,d0); ok(n>=150,'준비 실패: 경기 '+n);
+  const L=Object.values(G.players).map(p=>[p,seasonTotal(p,y,'1군')]).filter(x=>x[1]);
+  for(const t of G.teams){ const m=L.filter(x=>x[1].t===t.id); ok(m.filter(x=>!x[0].isP&&x[1].qb&&x[1].dz).length>=9&&m.filter(x=>x[0].isP&&x[1].qp).length>=5,'구단 '+t.id+' 선수 집계 부족(모든 구단 같은 기준)'); }
+  let H=0,AB=0,TB=0,XH=0,XT=0; for(const [p,h] of L){ if(p.isP)continue; H+=h.h||0; AB+=h.ab||0; TB+=(h.h||0)+(h.d||0)+2*(h.tr||0)+3*(h.hr||0); const x=bxXOf(h,false); if(x){ XH+=x[0]; XT+=x[1]; } }
+  ok(Math.abs(H/AB-XH/AB)<.006,'리그 기대 타율이 타율과 다름 '+(H/AB).toFixed(3)+' / '+(XH/AB).toFixed(3)); ok(Math.abs(TB/AB-XT/AB)<.012,'리그 기대 장타율이 장타율과 다름 '+(TB/AB).toFixed(3)+' / '+(XT/AB).toFixed(3));
+  const D=L.map(x=>[x[0],dzSeason(x[1])]).filter(x=>x[1]); const S={}; for(const [,d] of D)for(const r of d.rows){ S[r.pos]=(S[r.pos]||0)+r.oaa; S.arm=(S.arm||0)+r.arm; S.cr=(S.cr||0)+r.cr; }
+  for(const k in S)ok(Math.abs(S[k])<.05,'리그 합이 0이 아님 '+k+' '+S[k].toFixed(3));
+  const Q=[]; for(const [p,d] of D)for(const r of d.rows)if(r.pos!=='P'&&r.ch>=30)Q.push([defAt(p,r.pos),r.oaa/r.ch,r.runs]); ok(Q.length>=60,'준비 실패: 기준 야수 '+Q.length);
+  const corr=(A,B2)=>{ const k=A.length, ma=A.reduce((s,v)=>s+v,0)/k, mb=B2.reduce((s,v)=>s+v,0)/k; let c=0,va=0,vb=0; for(let i=0;i<k;i++){ c+=(A[i]-ma)*(B2[i]-mb); va+=(A[i]-ma)**2; vb+=(B2[i]-mb)**2; } return c/Math.sqrt(va*vb); };
+  const cr=corr(Q.map(x=>x[0]),Q.map(x=>x[1])); ok(cr>.3,'수비 능력과 아웃 기여의 상관이 약함 '+cr.toFixed(3)); const sd=Math.sqrt(Q.reduce((s,x)=>s+x[2]*x[2],0)/Q.length); ok(sd>.8&&sd<12,'수비 기여 퍼짐이 이상함 '+sd.toFixed(2));
+  const B0=L.filter(x=>!x[0].isP&&x[1].qb&&x[1].qb[0]>=40).map(x=>[x[0],bxStats(x[1],false)]); ok(corr(B0.map(x=>x[0].r.pow),B0.map(x=>x[1].ev))>.3,'파워와 평균 타구 속도 상관 약함');
+  let kept=0,grid=0,lines=0,mx=0; for(const p of Object.values(G.players))for(const h of p.hist||[])if(h.y===y&&(h.dz||h.qb||h.qp)){ lines++; let k=0; for(const z of ['dz','qb','qp'])if(h[z])k+=JSON.stringify(h[z]).length+z.length+4; kept+=k; mx=Math.max(mx,k); for(const z of ['qg','qh'])if(h[z])grid+=JSON.stringify(h[z]).length+z.length+4; }
+  ok(kept/lines<260&&mx<700&&grid/lines<260,'선수·시즌당 저장 크기 초과: 보관 '+(kept/lines).toFixed(0)+'B(최대 '+mx+') · 격자 '+(grid/lines).toFixed(0)+'B'); ok(JSON.stringify(G.bxLg[y]).length<6000,'리그 기준표 크기 초과');
+  const p=B0.sort((a,b)=>b[1].n-a[1].n)[0][0], st=JSON.stringify([bxStats(seasonTotal(p,y,'1군'),false),dzSeason(seasonTotal(p,y,'1군'))]); const G0=G; G=JSON.parse(JSON.stringify(G));
+  try{ const q=G.players[p.id]; ok(JSON.stringify([bxStats(seasonTotal(q,y,'1군'),false),dzSeason(seasonTotal(q,y,'1군'))])===st,'저장·불러오기 뒤 기록이 달라짐'); } finally{ G=G0; }
+  const x0=bxXOf(seasonTotal(p,y,'1군'),false); G.year=y+1; try{ bxSeasonEnd(); } finally{ G.year=y; } const h1=seasonTotal(p,y,'1군'); ok(!h1.qg&&h1.qx&&!G.bxLg[y]['1군'].g,'시즌이 끝난 격자를 기대 합계로 줄이지 않음');
+  const x1=bxXOf(h1,false); ok(Math.abs(x1[0]-x0[0])<.01&&Math.abs(x1[2]-x0[2])<.01,'격자 정리 뒤 기대 기록이 바뀜'); bxSeasonEnd(); ok(JSON.stringify(bxXOf(seasonTotal(p,y,'1군'),false))===JSON.stringify(x1),'두 번 정리하면 바뀜');
+  ok(dzSeason({y,lvl:'1군',pa:10})===null&&bxStats({y,lvl:'1군',pa:10},false)===null,'예전 저장(집계 없는 줄)에서 오류'); const a={y,t:0,lvl:'1군',ab:3}; bxLine(a,{qb:[1,150,150,20,0,0,1,0,1,0,0,0,1,0],qg:[0,1]}); ok(a.qb[0]===1&&a.qg.length===2,'빈 줄에 처음 쌓기 실패'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

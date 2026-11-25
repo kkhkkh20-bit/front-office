@@ -7910,6 +7910,29 @@ nav.subtabs.dfocus-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;o
 .cosm-t th.num,.cosm-t td.num,.cosm-pvt th.num,.cosm-pvt td.num{text-align:right;white-space:nowrap}
 .cosm-t td:nth-child(2){width:40%}
 .cosm-pvt td:nth-child(3){width:60%}
+/* 타구 분석 · 2차 수비 (11-26, src/ui/players/39c_bip_view.js) */
+.bx-tab .bx-facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px;margin:6px 0 10px}
+.bx-tab .bx-facts>div{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:4px 8px;min-width:0}
+.bx-tab .bx-facts span{display:block;font-size:var(--ui-micro);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bx-tab .bx-facts b{font-variant-numeric:tabular-nums;font-size:13px}
+.bx-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,320px);gap:16px;align-items:start}
+@media (max-width:760px){.bx-grid{grid-template-columns:minmax(0,1fr)}}
+.bx-spray,.bx-heat{width:100%;max-width:320px;display:block;margin:4px auto 2px}
+.bx-fld{fill:var(--good);fill-opacity:.10;stroke:var(--line2);stroke-width:1}
+.bx-inf{fill:var(--warn);fill-opacity:.12;stroke:var(--line2);stroke-width:1}
+.bx-fence{fill:none;stroke:var(--muted);stroke-width:1.5}
+.bx-d{stroke:var(--panel);stroke-width:.6}
+.bx-d.out{fill:var(--muted);fill-opacity:.55}.bx-d.h1{fill:var(--acc)}.bx-d.xb{fill:var(--warn)}.bx-d.hr{fill:var(--bad)}
+.bx-leg{display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:center;font-size:var(--ui-micro)}
+.bx-leg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:3px;vertical-align:middle}
+.bx-leg i.out{background:var(--muted)}.bx-leg i.h1{background:var(--acc)}.bx-leg i.xb{background:var(--warn)}.bx-leg i.hr{background:var(--bad)}
+.bx-c{fill:var(--bad);stroke:var(--line);stroke-width:.5}
+.bx-sw{fill:none;stroke:var(--acc);stroke-width:1.2;stroke-dasharray:3 2}
+.bx-heat text{font-size:8px;fill:var(--ink);text-anchor:middle;pointer-events:none}
+.bx-heat text.s{font-size:7px;fill:var(--muted)}.bx-heat text.e{text-anchor:end}
+.bx-h{margin-top:10px}
+.bx-dt td,.bx-dt th{font-size:12px;white-space:nowrap}
+.bx-gl{margin-top:8px}.bx-gl dd{margin:2px 0 2px 0}
 /* ⋯ 더보기 메뉴(src/ui/components/52_more_menu.js): PC는 버튼 아래 펼침, 휴대폰(700px 이하)은 바텀시트. 누르는 곳은 44px */
 .mmenu{position:relative;display:inline-flex;flex:0 0 auto}
 :is(#app,#sheet,body) .mmenu-b{display:inline-flex;align-items:center;justify-content:center;min-width:var(--ui-control,32px);padding-inline:8px}.mmenu-ico{display:block;fill:currentColor}
@@ -17139,6 +17162,7 @@ function simGame0(day,hid,aid,ps,options){ const CALON=!(WORLD_BUILD>0); BPH=CAL
       }
       fdPA(fs,o,dp,eRun,paFC,moves,LBIP);
       if(sc.length&&isBot&&inn>=9&&o!=='HR'){ const need=score[opp(bk)]-score[bk]+1; { const hb={'1B':1,'2B':2,'3B':3}[o], wr=need>=1&&sc[need-1], adv=wr?3-b0.indexOf(wr):9; if(hb>adv){ if(o==='2B')xb.d--; else xb.tr--; o=adv>=2?'2B':'1B'; if(o==='2B')xb.d++; const k=adv>=2?2:1, home=sc.slice(0,need); base[0]=base[1]=base[2]=null; b0.forEach((r,i)=>{ if(r&&!home.includes(r))base[Math.min(2,i+k)]=r; }); base[k-1]=b; for(const m of moves)if(m.to===4&&!home.includes(G.players[m.id]))m.to=Math.min(3,m.from+k); } } /* 타자는 정정한 루타의 베이스에, 뒤 주자는 같은 만큼만 진루(검수 11-09zt) */ /* 끝내기 안타: 결승 주자가 전진한 베이스 수까지만 타자 루타(KBO·MLB 기록규칙 9.06(f), 검수 11-09k) */ if(need>=1&&sc.length>need){ sc.length=need; const kept=new Set(sc.map(r=>r.id)); for(let i=moves.length-1;i>=0;i--){ const m=moves[i]; if(m.to===4&&m.result==='safe'&&!kept.has(m.id)){ m.to=Math.min(3,m.from+1); if(m.to<=m.from)moves.splice(i,1); } } } } /* 결승점 뒤 주자의 홈 질주 기록도 정리: 문자·그래픽 중계가 같은 경로(검수 11-08) */ /* 홈런이 아닌 끝내기는 결승점까지만 인정 */
+      bxPA(fs,bs,b,p,o,dp,eRun,moves,LBIP); /* batted-ball season aggregates (46d), read-only */
       if(!ps){ if(LBIP)W.push([sprAdd,b,p,o,LBIP]); W.push([splAdd,b,p,o,sfN?'SF':null,RSP0,b.team===PARK]); } /* 타구 지도도 끝내기 루타 조정 뒤(검수 11-09zf) */ /* 박스스코어와 같은 기준으로 좌우 기록(끝내기 루타 조정 뒤) */
       batterRef.q=resp.get(b.id)??p.id;earnedPlay({o,b:batterRef,error:eRun,dp,fc:paFC,outBase:paOutBase,outRunner:paOutRunner,sf:sfN,bipType:LBIP?.t,moves,actualScored:sc.map(r=>runnerRefs.get(r.id))});
       if(sc.length){
@@ -17205,6 +17229,7 @@ function applyGame(day,hid,aid,g,ps){
       }
     }
   }
+  if(!ps)bxFlush(g,y,'1군',(p,s)=>lineFor(p,y,s.tid,'1군')); /* 2nd-order defense + contact quality (46d) */
   if(ps)hypePostGame(g); /* 공개 띄우기 평가는 포스트시즌 실전 기록도 포함 */
   for(const [f,...a] of g.W||[])f(...a); for(const k of ['h','a'])if(g.S[k].rot!=null)team(g.S[k].tid).rot=g.S[k].rot; /* 좌우·타구 기록과 선발 순번은 선수 반영이 끝난 뒤: 반영 중 오류로 미룬 경기(boxSnap 되돌림)에 남지 않게(검수 11-09zt) */
   if(!ps){ try{ featGame(day,g); }catch(e){} }
@@ -17663,7 +17688,7 @@ function campEnd(){
   const hd=campHeads(up,dn,cev.ev);
   mail('코칭스태프',`스프링캠프 결산: ${hd.length?hd[0].split(':')[1].trim().split('(')[0]+' 등 주목할 선수 '+hd.length+'명':up.length?`${up.length}명 능력 상승`:'능력 변화 적음'}`,`${hd.length?`주목할 선수\n${hd.join('\n')}\n\n`:''}훈련 방향: ${CAMP[f]}. ${eff}${G.camp.join?`\n(캠프 도중 ${dsh(G.camp.join)}에 합류해, 능력 변화는 합류일부터 비교합니다.)`:''}\n\n${cev.length?`눈에 띈 일\n${cev.slice(0,10).join('\n')}\n\n`:''}${up.length?`능력이 오른 선수 ${up.length}명\n${up.slice(0,12).map(line).join('\n')}${up.length>12?`\n외 ${up.length-12}명`:''}`:'능력이 눈에 띄게 오른 선수는 없습니다.'}${dn.length?`\n\n능력이 내린 선수 ${dn.length}명\n${dn.slice(0,6).map(line).join('\n')}`:''}\n\n실제 캠프 참가 기간에 받은 성장만 비교한 수치입니다.`,{kind:'캠프',imp:true,acts:[{l:'선수단 보기',a:'go',v:'roster:glance'}]});
 }
-function seasonEnd(){ for(const p of Object.values(G.players))if(p.team==null&&p.gl)delete p.gl; /* 소속 없는 선수의 경기별 기록은 지운다(저장 크기, 코드 리뷰 11-13) */
+function seasonEnd(){ try{ bxSeasonEnd(); }catch(e){ console.error(e); } for(const p of Object.values(G.players))if(p.team==null&&p.gl)delete p.gl; /* 소속 없는 선수의 경기별 기록은 지운다(저장 크기, 코드 리뷰 11-13) */
   updateLg(G.year); try{ rainSeasonEnd(); }catch(e){} try{ warFreeze(G.year); }catch(e){} /* 정규시즌 끝: 시상·기록과 같은 WAR로 고정(마무리캠프 능력 변화로 바뀌지 않게, 검수 11-08) */ try{ _pjC={}; projFit(true); projFit(false); }catch(e){} /* 올 시즌 능력→성적 식을 시즌 끝 상태로 남긴다(다음 시즌 초 예측용) */ try{ cOptAsk(); }catch(e){} /* 구단 연장 옵션 결정(스토브리그 전) */
   const st=standingsNow(); const s=st.map(x=>x.tid); const two0=pctEq(st[0],st[1])&&!(st[2]&&pctEq(st[1],st[2]));
   stop('일정',`정규시즌이 끝났습니다. 우리 구단 ${tieRank(st,G.user)}위. ${two0?`1위는 ${tname(s[0])}·${tname(s[1])} 결정전으로 정합니다.`:`1위 ${tname(s[0])}.`}`); /* 공동 1위면 결정전 전에 1위를 발표하지 않는다(검수 11-07) */
@@ -20558,8 +20583,8 @@ function perfOf(h,isP){
   if(h.pa<120)return null; return clamp(35+(bRate(h).ops-.55)/.35*30,20,80);
 }
 /* 한 구단에서 낸 기록만(이적 전후를 나눈다) */
-function seasonTotalT(p,y,lvl,tid){ const hs=p.hist.filter(h=>h.y===y&&!h.y2&&(!lvl||h.lvl===lvl)&&h.t===tid); if(!hs.length)return null; const tot=Object.assign({},hs[0]); for(const h of hs.slice(1))addTo(tot,h); tot.pp=hs.reduce((o,h)=>ppMerge(o,h.pp),undefined); tot.pos=tot.pp?ppTop(tot.pp):hs[hs.length-1].pos; tot.t=tid; return tot; }
-function seasonTotal(p,y,lvl){ const hs=p.hist.filter(h=>h.y===y&&!h.y2&&(!lvl||h.lvl===lvl)); if(!hs.length)return null; const tot=Object.assign({},hs[0]); for(const h of hs.slice(1))addTo(tot,h); tot.pp=hs.reduce((o,h)=>ppMerge(o,h.pp),undefined); tot.pos=tot.pp?ppTop(tot.pp):hs[hs.length-1].pos; tot.t=hs[hs.length-1].t; if(hs.some(h=>h.fd))tot.fd=fdMerge(hs.map(h=>h.fd)); if(lvl&&hs.length>1)Object.defineProperty(tot,'parts',{value:hs}); /* 구단별 줄: 시즌 WAR = 구단별 WAR 합(통산과 같게, 검수 11-09zf) */ return tot; }
+function seasonTotalT(p,y,lvl,tid){ const hs=p.hist.filter(h=>h.y===y&&!h.y2&&(!lvl||h.lvl===lvl)&&h.t===tid); if(!hs.length)return null; const tot=Object.assign({},hs[0]); for(const h of hs.slice(1))addTo(tot,h); tot.pp=hs.reduce((o,h)=>ppMerge(o,h.pp),undefined); tot.pos=tot.pp?ppTop(tot.pp):hs[hs.length-1].pos; tot.t=tid; if(hs.some(h=>h.dz||h.qb||h.qp))bxMergeTot(tot,hs); return tot; }
+function seasonTotal(p,y,lvl){ const hs=p.hist.filter(h=>h.y===y&&!h.y2&&(!lvl||h.lvl===lvl)); if(!hs.length)return null; const tot=Object.assign({},hs[0]); for(const h of hs.slice(1))addTo(tot,h); tot.pp=hs.reduce((o,h)=>ppMerge(o,h.pp),undefined); tot.pos=tot.pp?ppTop(tot.pp):hs[hs.length-1].pos; tot.t=hs[hs.length-1].t; if(hs.some(h=>h.fd))tot.fd=fdMerge(hs.map(h=>h.fd)); if(hs.some(h=>h.dz||h.qb||h.qp))bxMergeTot(tot,hs); if(lvl&&hs.length>1)Object.defineProperty(tot,'parts',{value:hs}); /* 구단별 줄: 시즌 WAR = 구단별 WAR 합(통산과 같게, 검수 11-09zf) */ return tot; }
 function perfOvr(p,n){
   const ys=[...new Set(p.hist.filter(h=>h.lvl==='1군').map(h=>h.y))].slice(-n);
   /* 표본이 적은 시즌은 능력치 쪽으로 당긴다: 투수 이닝/(이닝+60), 타자 타석/(타석+250) */
@@ -28375,7 +28400,7 @@ function archLine(r){ const h=archFull(r); return Object.assign(bRate(h),{era:h.
 /* 보관 카드 투수 보직: 정해진 보직이 있으면 그대로, 비어 있으면 1군 기록(선발 등판이 절반 이상이면 선발), 기록도 없으면 선발 자원 판정(isSP). 보직이 비었다고 불펜으로 두지 않는다(검수 11-23) */
 function archPRole(p,H){ if(p.role==='SP')return '선발'; if(p.role)return '불펜'; let g=0,gs=0; for(const h of H||[]){ g+=h.g||0; gs+=h.gs||0; } return g?(gs*2>=g?'선발':'불펜'):(isSP(p)?'선발':'불펜'); }
 function archPlayer(p){ if(!p||!p.hist)return; const H=p.hist.filter(h=>h.lvl==='1군'&&!h.y2&&((h.pa||0)+(h.outs||0)+(h.bf||0)+(h.er||0)+(h.g||0))>0); /* 아웃 없이 실점한 등판도 남긴다(리그 합계 유지) */ if(!H.length&&!Object.values(p.psY||{}).some(h=>h&&typeof h==='object'&&(h.g||h.pa||h.outs||h.bf)))return; const A=G.arch=G.arch||{};
-  const rows=H.map(h=>{ const o={y:h.y,t:h.t}; for(const k of ARCH_K)if(h[k])o[k]=h[k]; if(!p.isP&&h.pos)o.pos=h.pos; if(h.pp)o.pp=h.pp; /* 그 시즌 수비 포지션(골든글러브 판정) */ if(h.fd)o.fd=JSON.parse(JSON.stringify(h.fd)); /* 포지션별 수비 기록(PO·A·E·이닝): 은퇴·방출 뒤에도 보관 카드에서 본다(검수 11-23) */ if(p.use&&p.use.y===h.y&&p.use.pos)o.up=Object.assign({},p.use.pos); if(p.use&&p.use.y===h.y&&p.use.fpos){o.fp=Object.assign({},p.use.fpos);o.fOf=p.use.fOf??['LF','CF','RF'].reduce((n,k)=>n+(p.use.fpos[k]||0),0);} /* 포지션별 출장 수: 떠나도 골든글러브 자격이 바뀌지 않게(검수 11-07) */ let w=0; try{ w=warOf(h,p); }catch(e){} o.war=w; if(!p.isP&&h.y===G.year&&h.pa)try{ o.wn=w-warBat(h,lgOf(h.y)); }catch(e){} /* 리그 평균이 바뀌면 다시 계산할 몫(검수 11-09zf) */ /* 구단별로 반올림하면 합계 순서가 뒤집힌다: 반올림 없이(검수 11-09l) */ return o; });
+  const rows=H.map(h=>{ const o={y:h.y,t:h.t}; for(const k of ARCH_K)if(h[k])o[k]=h[k]; if(!p.isP&&h.pos)o.pos=h.pos; if(h.pp)o.pp=h.pp; /* 그 시즌 수비 포지션(골든글러브 판정) */ if(h.fd)o.fd=JSON.parse(JSON.stringify(h.fd)); if(h.dz||h.qb||h.qp){ const c=JSON.parse(JSON.stringify(h)); bxFin(c); for(const k of ['dz','qb','qp','qx','qy'])if(c[k])o[k]=c[k]; } /* 2차 수비·타구 기록(46d): 격자는 기대 합계로 줄여 보관 */ /* 포지션별 수비 기록(PO·A·E·이닝): 은퇴·방출 뒤에도 보관 카드에서 본다(검수 11-23) */ if(p.use&&p.use.y===h.y&&p.use.pos)o.up=Object.assign({},p.use.pos); if(p.use&&p.use.y===h.y&&p.use.fpos){o.fp=Object.assign({},p.use.fpos);o.fOf=p.use.fOf??['LF','CF','RF'].reduce((n,k)=>n+(p.use.fpos[k]||0),0);} /* 포지션별 출장 수: 떠나도 골든글러브 자격이 바뀌지 않게(검수 11-07) */ let w=0; try{ w=warOf(h,p); }catch(e){} o.war=w; if(!p.isP&&h.y===G.year&&h.pa)try{ o.wn=w-warBat(h,lgOf(h.y)); }catch(e){} /* 리그 평균이 바뀌면 다시 계산할 몫(검수 11-09zf) */ /* 구단별로 반올림하면 합계 순서가 뒤집힌다: 반올림 없이(검수 11-09l) */ return o; });
   const last=(p.story||[]).slice(-1)[0]; A[p.id]={id:p.id,name:p.name,isP:!!p.isP,pos:p.isP?archPRole(p,H):p.pos,foreign:p.foreign||null,age:p.age,y:G.year,...(p.retY!=null?{retY:p.retY}:{}),t:p.team??(rows[rows.length-1]||{}).t,why:last&&last.y===G.year?last.t:'',rows,...(Number.isInteger(+p.joinY)&&+p.joinY>0?{joinY:+p.joinY}:{}),...(p.draft?{draft:{...p.draft}}:{}),...(p.draft&&p.draft.y!=null?{dy:p.draft.y}:{}),...(p.draft&&p.draft.tid!=null?{dt:p.draft.tid}:{}),...(p.svc?{svc:p.svc}:{}),...(p.ovsExp?{ovsExp:p.ovsExp}:{}), /* 해외 프로 경험: 은퇴 뒤에도 신인왕 자격이 같게(검수 11-09zz) */fy:Math.min(...p.hist.map(h=>h.y).concat([G.year])), /* 입단 연도·등록 연차·첫 기록 연도: 보관 뒤에도 신인 자격이 같게(검수 11-06) */...(p.aw&&p.aw.length?{aw:p.aw.slice()}:{}),...(p.psY&&Object.keys(p.psY).length?{psY:JSON.parse(JSON.stringify(p.psY))}:{}),...(()=>{ const F=(p.feats||[]).filter(f=>FEAT_PONLY.has(f.k)||!(G.feats||[]).some(x=>x.id===f.i)); return F.length?{feats:F}:{}; })()}; /* 리그 연표에 없는 선수 기록: 선수 전용(만루 홈런·끝내기 안타, 검수 11-09zp)과 600건 한도로 리그 연표에서 밀려난 기록(검수 11-09zz) */
 }
 /* 보관 선수의 누락 PS 연도만 실제 시리즈 원기록에서 복구한다. 기존 합계와 정규시즌 행은 바꾸지 않는다. */
@@ -28875,6 +28900,90 @@ function bpWallBall(L,seed){ return withRng(seed,()=>{ const D=bpDim(), z=SPRA_Z
 function bpLBIP(rec,side,fs,b){ const D=bpDim(), fd=fenceAt(D,rec.a), dd=Math.hypot(rec.lx,rec.ly); const R1=x=>Math.round(x);
   const ph=[R1(rec.ev*3.6),Math.floor(rec.la) /* floor keeps the GB/LD/FB/PU bucket of bpType */,R1(rec.a),R1((rec.T||0)*10),R1(rec.lx),R1(rec.ly),BP_IDX[rec.pos]||0,rec.ct,R1(rec.fx),R1(rec.fy),rec.tg||0,R1((rec.tm||0)*10),rec.ifh?1:0];
   return {t:rec.t,pos:rec.pos,side,fid:(fielderAt(fs,rec.pos)||{}).id??null,a:R1(rec.a),d:R1(dd/fd*100),k:rec,ph}; }
+/* ===== Batted-ball season aggregates (11-26): 2nd-order defense (dz) and contact quality (qb/qp) =====
+ Read-only on the game: built from the physics record of each ball in play (LBIP.ph = pbp r[20], 46c bpLBIP; runner margins LBIP.rn = r[20][13])
+ right after the PA is settled (06_game bxPA). No R() call, nothing written to the box rows or results. Off in buildWorld (no physics there anyway).
+ Collected on the side objects during a game (s.bx: id -> lines, s.bxL: league partial), written in applyGame (1군 regular season) / applyFarm (퓨처스).
+ Season line (p.hist row) keys, all integer arrays:
+   dz={pos:[c0..c11, dm,oz,dv,rn,wl,ih,rg,ho,ad,as,ak]}  c = chances by bucket (0-5 ground balls by lateral reach, 6-11 air balls by required speed),
+     dm plays made (outs), oz out-of-zone plays, dv diving/stop, rn running catches, wl wall/robbed, ih infield hits allowed, rg metres covered on plays
+     made, ho outs on hard buckets (3-5, 9-11), ad/as/ak outfield runner decisions faced / runners sent / runners thrown out.
+   qb (as batter) / qp (allowed, pitcher) = [n, sum EV km/h, max EV, sum LA, hard-hit EV>=152, barrels, sweet spot LA 8-32, GB, LD, FB, PU, pull, centre, oppo]
+   qg / qh = EV x LA grid counts (64 cells) for the expected stats, kept for the current and last season only; older seasons keep qx / qy = expected
+     [hits, total bases, wOBA-on-contact] x1000 computed with that season's league table (bxFin).
+ League baselines: G.bxLg[y][lvl] = {d:{pos:[n0..n11,o0..o11]}, g:[n,h,tb,w x64] (g dropped after the season is finalized), a:[ad,as,ak] x LF/CF/RF, c:[sb,cs]}. */
+const BX_POS=['P','C','1B','2B','3B','SS','LF','CF','RF'];
+const BX_GBQ=[1.5,3,4.5,6,8], BX_AQ=[1,2.5,3.8,5,6.2]; /* bucket edges: GB lateral metres x EV/130, air metres per second needed */
+const BX_EV=[100,120,135,145,152,160,170], BX_LA=[-10,5,12,20,28,36,50];
+const BX_TB={'1B':1,'2B':2,'3B':3,HR:4}, BX_W={'1B':890,'2B':1270,'3B':1620,HR:2100}; /* wOBA weights x1000 (BB .69, HBP .72) */
+const DZN=23, QBN=14;
+const bxBk=(v,E)=>{ let i=0; while(i<E.length&&v>=E[i])i++; return i; };
+const bxCell=(ev,la)=>bxBk(ev,BX_EV)*8+bxBk(la,BX_LA);
+function bxBarrel(ev,la){ if(ev<158)return false; const w=(ev-158)*1.1; return la>=Math.max(8,26-w)&&la<=Math.min(50,30+w); } /* 158 km/h (98 mph) at 26-30 deg, the band widens with EV */
+function bxOf(s,id){ const M=s.bx||(s.bx=new Map()); let o=M.get(id); if(!o)M.set(id,o={}); return o; }
+function bxArr(o,k,n){ return o[k]||(o[k]=new Array(n).fill(0)); }
+function bxQ(o,k,gk,ph,side,gi){ const q=bxArr(o,k,QBN), ev=ph[0], la=ph[1], a=ph[2]; q[0]++; q[1]+=ev; q[2]=Math.max(q[2],ev); q[3]+=la; if(ev>=152)q[4]++; if(bxBarrel(ev,la))q[5]++; if(la>=8&&la<=32)q[6]++;
+  q[la<10?7:la<25?8:la<50?9:10]++; const pull=side==='R'?a<-15:a>15, oppo=side==='R'?a>15:a<-15; q[pull?11:oppo?13:12]++; bxArr(o,gk,64)[gi]++; }
+/* one ball in play (06_game, after the PA and the walk-off correction). fs fielding side, bs batting side */
+function bxPA(fs,bs,b,p,o,dp,eRun,moves,L){ if(WORLD_BUILD>0||!L||!L.ph||!fs||!bs||o==='K'||o==='BB'||o==='HBP'||o==='SAC')return; try{
+  const ph=L.ph, ev=ph[0], la=ph[1], a=ph[2], ct=ph[7], gi=bxCell(ev,la), tb=BX_TB[o]||0;
+  bxQ(bxOf(bs,b.id),'qb','qg',ph,L.side,gi); bxQ(bxOf(fs,p.id),'qp','qh',ph,L.side,gi);
+  const LG=fs.bxL||(fs.bxL={d:{},g:new Array(256).fill(0),a:new Array(9).fill(0)}); LG.g[gi*4]++; if(tb){ LG.g[gi*4+1]++; LG.g[gi*4+2]+=tb; LG.g[gi*4+3]+=BX_W[o]; }
+  if(o==='HR')return; /* over the fence: not a fielding chance (a robbed one comes back as OUT) */
+  const xp=BX_POS[ph[6]-1]; if(!xp)return; const out=o==='OUT'&&!eRun, gb=la<10, Lp=[ph[4],ph[5]], D=bpDim(), st=q=>bpStart(fs,q,D,L.side), dir=xyA(1,a);
+  let z=null, bm=1e9; if(gb){ for(const q of ['3B','SS','2B','1B']){ const s=st(q); if(s[0]*dir[0]+s[1]*dir[1]<-2)continue; const pd=Math.abs(s[0]*dir[1]-s[1]*dir[0]); if(pd<bm){ bm=pd; z=q; } } }
+  else for(const q of BX_POS){ if((q==='C'||q==='P')&&!(la>=50&&Math.hypot(Lp[0],Lp[1])<30))continue; const d=dist2(st(q),Lp); if(d<bm){ bm=d; z=q; } } /* zone owner: nearest default fielder (lateral for grounders) */
+  const cp=out||eRun||ph[12]?xp:(z||xp), fq=fielderAt(fs,cp); /* the fielder who made the play (or erred / allowed the infield hit) is credited; a ball that gets through is the zone owner's */
+  if(fq){ const s0=st(cp), qv=gb?Math.abs(s0[0]*dir[1]-s0[1]*dir[0])*ev/130:dist2(s0,Lp)/Math.max(.6,ph[3]/10), bk=(gb?0:6)+bxBk(qv,gb?BX_GBQ:BX_AQ);
+    const dzo=bxOf(fs,fq.id), D0=dzo.dz||(dzo.dz={}), r=D0[cp]||(D0[cp]=new Array(DZN).fill(0)); r[bk]++;
+    if(out){ r[12]++; if(z&&cp!==z)r[13]++; if(ct===BCT.DIVING||ct===BCT.STOP)r[14]++; else if(ct===BCT.RUNNING)r[15]++; else if(ct===BCT.WALL||ct===BCT.ROBBED)r[16]++; r[18]+=Math.round(dist2(s0,Lp)); if(bk%6>=3)r[19]++; }
+    if(ph[12])r[17]++;
+    const ld=LG.d[cp]||(LG.d[cp]=new Array(24).fill(0)); ld[bk]++; if(out)ld[12+bk]++; }
+  if(BP_OF[xp]&&L.rn&&L.rn.length){ const tq=fielderAt(fs,xp); if(tq){ const to=bxOf(fs,tq.id), D1=to.dz||(to.dz={}), r=D1[xp]||(D1[xp]=new Array(DZN).fill(0));
+    const ai=(BX_POS.indexOf(xp)-6)*3; for(const [f,t] of L.rn){ r[20]++; LG.a[ai]++; const m=(moves||[]).find(m=>m.from===f&&m.to===t); if(m){ r[21]++; LG.a[ai+1]++; if(m.result==='out'){ r[22]++; LG.a[ai+2]++; } } } } }
+  }catch(e){ console.error(e); } }
+const bxAdd=(A,B)=>{ for(let i=0;i<B.length;i++)A[i]=(A[i]||0)+(B[i]||0); return A; };
+const bxAddQ=(A,B)=>{ for(let i=0;i<B.length;i++)A[i]=i===2?Math.max(A[i]||0,B[i]||0):(A[i]||0)+(B[i]||0); return A; };
+const bxTrim=A=>{ let n=A.length; while(n&&!A[n-1])n--; A.length=n; return A; }; /* grids: drop trailing empty cells (save size) */
+function bxLine(h,o){ if(o.dz){ const D=h.dz||(h.dz={}); for(const pos in o.dz)D[pos]=bxAdd(D[pos]||[],o.dz[pos]); }
+  for(const k of ['qb','qp'])if(o[k])h[k]=bxAddQ(h[k]||[],o[k]); for(const k of ['qg','qh'])if(o[k])h[k]=bxTrim(bxAdd(h[k]||[],o[k])); }
+function bxLgOf(y,lvl){ const Y=(G.bxLg=G.bxLg||{})[y]||(G.bxLg[y]={}); return Y[lvl]||(Y[lvl]={d:{},g:[],a:new Array(9).fill(0),c:[0,0]}); }
+/* end of a game: lineOf(p) gives the season line, or null to skip (temporary farm players) */
+function bxFlush(g,y,lvl,lineOf){ if(WORLD_BUILD>0)return; const T=bxLgOf(y,lvl);
+  for(const k of ['h','a']){ const s=g.S[k]; if(s.bx)for(const [id,o] of s.bx){ const p=G.players[id]; const h=p&&lineOf(p,s); if(h)bxLine(h,o); }
+    const L=s.bxL; if(L){ for(const pos in L.d)T.d[pos]=bxAdd(T.d[pos]||[],L.d[pos]); T.g=bxAdd(T.g||[],L.g); bxAdd(T.a,L.a); }
+    if(s.bxL&&s.fd)for(const [,d] of s.fd)if(d.C){ T.c[0]+=d.C.sb||0; T.c[1]+=d.C.cs||0; } } }
+/* merged season total (seasonTotal / seasonTotalT): new arrays, never the line's own */
+function bxMergeTot(tot,hs){ for(const k of ['dz','qb','qp','qg','qh','qx','qy'])delete tot[k]; for(const h of hs)bxLine(tot,h); for(const k of ['qx','qy'])for(const h of hs)if(h[k])tot[k]=bxAdd(tot[k]||[],h[k]); }
+/* expected sums [hits, TB, wOBAcon] from a grid and the season's league table */
+function bxXs(grid,y,lvl){ const T=G.bxLg&&G.bxLg[y]&&G.bxLg[y][lvl||'1군'], g=T&&T.g; if(!grid||!g||!g.length)return null; const o=[0,0,0];
+  for(let i=0;i<grid.length;i++){ const c=grid[i]; if(!c)continue; const n=g[i*4]; if(!n)continue; o[0]+=c*g[i*4+1]/n; o[1]+=c*g[i*4+2]/n; o[2]+=c*g[i*4+3]/n/1000; } return o; }
+function bxXOf(h,isP){ const fin=h[isP?'qy':'qx']; if(fin&&!h[isP?'qh':'qg'])return fin.map(v=>v/1000); return bxXs(h[isP?'qh':'qg'],h.y,h.lvl); }
+function bxFin(h){ for(const [gk,xk] of [['qg','qx'],['qh','qy']]){ if(!h[gk])continue; const x=bxXs(h[gk],h.y,h.lvl); if(x)h[xk]=x.map(v=>Math.round(v*1000)); delete h[gk]; } }
+/* season end: grids older than the season just played become expected sums; league grids of finalized seasons are dropped (save size) */
+function bxSeasonEnd(){ const y=G.year; for(const p of Object.values(G.players||{}))for(const h of p.hist||[])if(h.y<y&&(h.qg||h.qh))bxFin(h); for(const k in G.bxLg||{})if(+k<y)for(const l in G.bxLg[k])delete G.bxLg[k][l].g; }
+/* ---------- derived (display only) ---------- */
+const BX_RPO=.8, BX_KR=.8, BX_HR=.2, BX_CSR=.65; /* runs: out instead of a hit, runner thrown out, extra base held, caught stealing vs steal */
+function dzLgRates(T,pos){ const i=Math.max(0,BX_POS.indexOf(pos)-6)*3, a=(T&&T.a||[]).slice(i,i+3), c=T&&T.c||[0,0]; return {s:a[0]?a[1]/a[0]:0,k:a[1]?a[2]/a[1]:0,cs:c[0]+c[1]?c[1]/(c[0]+c[1]):0}; } /* outfield send / kill rates of the same position */
+/* one position on a season line: r = dz[pos], fd = classic fielding row (catcher steals) */
+function dzCalc(r,pos,y,lvl,fd){ if(!r)return null; const T=G.bxLg&&G.bxLg[y]&&G.bxLg[y][lvl||'1군'], d=T&&T.d&&T.d[pos], R=dzLgRates(T,pos); let ch=0,xo=0,hc=0;
+  for(let i=0;i<12;i++){ const c=r[i]||0; ch+=c; if(i%6>=3)hc+=c; if(d&&d[i])xo+=c*d[12+i]/d[i]; }
+  const dm=r[12]||0, oaa=dm-xo, ad=r[20]||0, as=r[21]||0, ak=r[22]||0, arm=ad?BX_KR*(ak-as*R.k)+BX_HR*(ad*R.s-as):0;
+  const sb=pos==='C'&&fd?fd.sb||0:0, cs=pos==='C'&&fd?fd.cs||0:0, cr=pos==='C'&&sb+cs?BX_CSR*(cs-(sb+cs)*R.cs):0;
+  return {pos,ch,dm,xo,oaa,pm:ch?dm/ch:null,xpm:ch?xo/ch:null,hc,ho:r[19]||0,gp:(r[14]||0)+(r[15]||0)+(r[16]||0),dv:r[14]||0,rn:r[15]||0,wl:r[16]||0,oz:r[13]||0,ih:r[17]||0,rg:dm?(r[18]||0)/dm:null,ad,as,ak,hold:ad?1-as/ad:null,arm,sb,cs,cr,runs:BX_RPO*oaa+arm+cr}; }
+function dzSeason(h){ const fc=h&&h.fd&&h.fd.C, cOk=fc&&(fc.sb||0)+(fc.cs||0)>0&&G.bxLg&&G.bxLg[h.y]; if(!h||!h.dz&&!cOk)return null; const D=Object.assign({},h.dz); if(cOk&&!D.C)D.C=new Array(DZN).fill(0); /* a catcher with no tracked ball still has steals to judge */
+  const L=Object.keys(D).filter(k=>BX_POS.includes(k)).sort((a,b)=>BX_POS.indexOf(a)-BX_POS.indexOf(b)).map(pos=>dzCalc(D[pos],pos,h.y,h.lvl,h.fd&&h.fd[pos])).filter(Boolean);
+  if(!L.length)return null; const t={pos:L.slice().sort((a,b)=>b.ch+(b.sb+b.cs)*3-a.ch-(a.sb+a.cs)*3)[0].pos,rows:L}; for(const k of ['ch','dm','xo','oaa','hc','ho','gp','dv','rn','wl','oz','ih','ad','as','ak','arm','sb','cs','cr','runs'])t[k]=L.reduce((s,x)=>s+(x[k]||0),0);
+  t.pm=t.ch?t.dm/t.ch:null; t.xpm=t.ch?t.xo/t.ch:null; const rg=L.reduce((s,x)=>s+(x.rg||0)*x.dm,0); t.rg=t.dm?rg/t.dm:null; t.hold=t.ad?1-t.as/t.ad:null; return t; }
+/* contact quality of a line: batter (isP false: qb) or allowed (pitcher: qp) */
+function bxStats(h,isP){ const q=h&&h[isP?'qp':'qb']; if(!q||!q[0])return null; const n=q[0], x=bxXOf(h,isP);
+  const ab=isP?Math.max(0,(h.bf||0)-(h.bb||0)-(h.hbp||0)):(h.ab||0), bb=h.bb||0, hbp=h.hbp||0, sf=isP?0:(h.sf||0), den=ab+bb+sf+hbp;
+  const o={n,ev:q[1]/n,evM:q[2],la:q[3]/n,hh:q[4]/n,brl:q[5]/n,sw:q[6]/n,gb:q[7]/n,ld:q[8]/n,fb:q[9]/n,pu:q[10]/n,pull:q[11]/n,cent:q[12]/n,oppo:q[13]/n,brlPA:den?q[5]/den:null};
+  if(x&&ab){ o.xba=x[0]/ab; o.xslg=x[1]/ab; o.xwoba=den?(x[2]+.69*bb+.72*hbp)/den:null; }
+  if(!isP&&den){ const s1=(h.h||0)-(h.d||0)-(h.tr||0)-(h.hr||0); o.woba=(.69*bb+.72*hbp+.89*s1+1.27*(h.d||0)+1.62*(h.tr||0)+2.1*(h.hr||0))/den; }
+  return o; }
+/* sprint-speed-like figure from the runner model (46c bpBat1/bpRunner): metres per second between bases */
+function bxSprint(p){ if(!p||!p.r||p.isP)return null; return 27.43/(BP.runB-(bpRunner(p)-50)*BP.runSpd); }
 /* ===== 감독 유형: 공격 작전(스몰볼·빅볼), 수비 중시·타격 중시, 투수 운용, 투수 관리, 기조 =====
    수비 중시 감독은 수비가 좋은 선수를 주전으로 쓰고, 8회 이후 근소하게 앞서면 수비 강화 교체를 한다.
    타격 중시 감독은 수비가 약해도 잘 치는 선수를 쓴다. 야수 수비력은 경기에서 인플레이 타구 안타 확률과 실책에 반영된다 */
@@ -38110,7 +38219,8 @@ function applyFarm(d,g){ const y=G.year;
         if(!(p.injOut>0)&&R()<p.inj*(sp?.075*(x.pc||0)/95:.026*(x.pc||0)/17)*injMult(p)*loadMult(p,cd,d)/LOAD_NORM)injure(p,d,{sp,pc:x.pc||0,farm:1}); }
       else { const h=lineFor(p,y,t,'퓨처스'); addTo(h,Object.assign({g:1},x)); const pos=s.posOf[id]||null; futUse(p,pos,1,{mil,days:[d]}); { const u=p.fuse; const top=Object.entries(u.pos).sort((a,b)=>b[1]-a[1])[0]; h.pos=top?top[0]:(pos||p.pos); }
         const inLn=flFarmBatterUse(p,s,id,pos,d,x);
-        if(p.injFx)injRecover(p,x.pa??((x.ab||0)+(x.bb||0))); if(R()<p.inj*.026*injMult(p)*(inLn?1:.3))injure(p,d,{farm:1,hbp:x.hbp||0}); } } } }
+        if(p.injFx)injRecover(p,x.pa??((x.ab||0)+(x.bb||0))); if(R()<p.inj*.026*injMult(p)*(inLn?1:.3))injure(p,d,{farm:1,hbp:x.hbp||0}); } } }
+  bxFlush(g,y,'퓨처스',p=>p.flTemp||p.team==null?null:lineFor(p,y,p.team,'퓨처스')); } /* batted-ball aggregates (46d) */
 function flRecord(F,d,h,a,g,round=F.round-1){ const hs=g.score.h, as=g.score.a; const R0=F.rec; const add=(t,w,l,tt,rs,ra)=>{ const r=R0[t]||(R0[t]={w:0,l:0,d:0,rs:0,ra:0}); r.w+=w; r.l+=l; r.d+=tt; r.rs+=rs; r.ra+=ra; };
   if(hs>as){ add(h,1,0,0,hs,as); add(a,0,1,0,as,hs); } else if(as>hs){ add(a,1,0,0,as,hs); add(h,0,1,0,hs,as); } else { add(h,0,0,1,hs,as); add(a,0,0,1,as,hs); }
   const nm=id=>(G.players[id]||{}).name||''; const x={d,h,a,r:round,hs,as,inn:g.inn,w:g.dec.w??null,l:g.dec.l??null,sv:g.dec.sv??null,hr:[]};
@@ -44380,10 +44490,11 @@ function stbl(id,cols,rows,o){
 function recView(){ if(spoilG()&&period()==='season')return `<section class="card"><h2 class="sec">기록</h2><p class="small">보던 중계를 마치면 오늘 경기 기록까지 반영해 보여 드립니다. 지금 기록을 보면 중계 중인 경기 결과가 드러납니다.</p>${UI.castRet&&UI.castRet.parked?'<button class="btn small primary" data-a="castResume">중계 이어 보기</button>':''}</section>`; /* 플레이테스트 4 #1 */
   const per=period(); const y=per==='pre'||per==='off'?(per==='off'?G.year:G.year-1):G.year;
   const seg=UI.lrec||'top';
-  const head=`<div class="seg">${[['top','부문별 1위'],['bat','타자 기록'],['pit','투수 기록'],['team','팀 기록']].map(([k,l])=>`<button data-a="lrec" data-v="${k}" class="${seg===k?'on':''}">${l}</button>`).join('')}</div>`;
+  const head=`<div class="seg">${[['top','부문별 1위'],['bat','타자 기록'],['pit','투수 기록'],['def','수비'],['bbe','타구 분석'],['team','팀 기록']].map(([k,l])=>`<button data-a="lrec" data-v="${k}" class="${seg===k?'on':''}">${l}</button>`).join('')}</div>`;
   const rows=playerRows(y,true);
   if(!rows.length)return head+csec(`${y} 기록`,'<p class="small muted">아직 기록이 없습니다.</p>');
   if(seg==='team')return head+teamRecCard();
+  if(seg==='def'||seg==='bbe')return head+bxRecView(y,rows,seg); /* 2차 수비·타구 분석(39c_bip_view) */
   if(seg==='top')return head+(fmOn()?recFm(rows,y):leaderTiles(rows,y));
   const pit=seg==='pit'; const f=UI.lrf||{q:true,t:'all'};
   let R=(f.t==='all'?rows:playerRowsT(y,f.t==='me'?G.user:+f.t,true)).filter(x=>x.p.isP===pit); /* 구단 필터는 그 구단 성적만(검수 11-08) */
@@ -49699,7 +49810,7 @@ function fdTable(p){ const rows=[]; const car={}; const hs=(p.hist||[]).filter(h
 function ctKvHtml(p){ return `<dl class="kv"><dt>연봉</dt><dd>${money(p.sal)}</dd><dt>계약</dt><dd>${p.extNext?`다년 합의(${p.extNext.years}년, 다음 시즌부터)`:p.faC?`${ctText(p)} · ${ctSeason()+Math.max(1,p.yrs)-1}시즌까지`:p.foreign?'1년':`단년 · ${ctText(p)}`}</dd>${ctMoneyKv(p)}${(()=>{ let t=''; try{ t=ctClauseTxt(p); }catch(e){} return t?`<dt>계약 조항</dt><dd>${esc(t)}</dd>`:''; })()}${p.foreign?'':`<dt>등록 연차</dt><dd>${p.svc}년 (FA 자격 ${faSvc(p)}시즌 · ${p.college?'대졸':'고졸'})</dd><dt>샐러리캡 산정</dt><dd>${franCapTxt(p)}</dd>`}</dl>`; }
 function seasonStatsBlock(p,head,lvHead){ const ps=UI.cSea==='ps', fdv=UI.cSea==='fd'&&!p.prospect, n=p.psY?Object.keys(p.psY).length:0;
   const tabs=p.prospect?'':`<div class="st-sea" role="group" aria-label="시즌 구분">${optRow('cSea',fdv?'fd':ps?'ps':'reg',[['reg','정규시즌'],['ps',`포스트시즌${n?` ${n}`:''}`],['fd','수비']])}</div>`;
-  const body=fdv?fdTable(p):ps&&!p.prospect?(n?psTable(p).replace(/^<div class="eyebrow"[^>]*>포스트시즌<\/div>/,''):'<p class="small muted keep">포스트시즌 기록이 없습니다. 포스트시즌 기록은 2026-11-12 업데이트 이후 치른 가을야구부터 따로 쌓입니다.</p>'):statTable0(p);
+  const body=fdv?fdTable(p)+dzTable(p):ps&&!p.prospect?(n?psTable(p).replace(/^<div class="eyebrow"[^>]*>포스트시즌<\/div>/,''):'<p class="small muted keep">포스트시즌 기록이 없습니다. 포스트시즌 기록은 2026-11-12 업데이트 이후 치른 가을야구부터 따로 쌓입니다.</p>'):statTable0(p);
   const lv=ps||fdv?'':statLvlBar(p);
   return `<div class="st-head">${head||''}${lvHead?lv:''}${tabs}</div><div class="tw">${body}</div>${lvHead?'':lv}`; }
 function statLvl(p){ const v=UI.cLvl||'1'; return p&&p.hist&&p.hist.some(h=>h.lvl==='퓨처스')?v:'all'; }
@@ -49988,7 +50099,7 @@ function renderSheet0(){
   const pt=p.team!=null?team(p.team):null; const pst=pt?`--pt:${tpal(pt)[2]};--pt2:${tpal(pt)[3]}`:'';
   const ownP=p.team===G.user&&!(p.joinY>G.year); const st=careerStory(p);
   const hasM=ownP;
-  const tabs=[['abil','능력'],...(hasM?[['dev','육성']]:[]),['rec','기록'],...(!p.prospect&&!p.fdPool&&!isFM?[['analysis','분석']]:[]),...(st||!p.prospect&&!p.fdPool&&(p.hist||[]).length?[['story','경력·수상']]:[]),...(hasM?[['mgmt','성격·관계']]:[])]; /* 능력(정보) 다음에 육성(보직·훈련·전환·연수) */
+  const tabs=[['abil','능력'],...(hasM?[['dev','육성']]:[]),['rec','기록'],...(!p.prospect&&!p.fdPool&&bxYears(p).length?[['bip','타구 분석']]:[]),...(!p.prospect&&!p.fdPool&&!isFM?[['analysis','분석']]:[]),...(st||!p.prospect&&!p.fdPool&&(p.hist||[]).length?[['story','경력·수상']]:[]),...(hasM?[['mgmt','성격·관계']]:[])]; /* 능력(정보) 다음에 육성(보직·훈련·전환·연수) */
   let T=UI.ptab||'abil'; if(!tabs.some(t=>t[0]===T))T='abil'; UI.ptab=T;
   const fullProfile=!p.prospect&&!p.fdPool; /* 외국인 후보도 우리 선수와 같은 상황판(모르는 능력은 범위) */
   const tabBar=`<div class="seg ptabs">${tabs.map(([k,l])=>`<button data-a="ptab" data-v="${k}" class="${T===k?'on':''}">${l}</button>`).join('')}</div>`;
@@ -50014,6 +50125,7 @@ function renderSheet0(){
    `}${!hasM&&!isFM&&!(p.team!=null&&p.team!==G.user)?actions:''}`:''}
    ${T==='dev'?devTab(p)+personalAdviceBox(p,'training'):''}
    ${T==='analysis'?playerAnalysisTab(p):''}
+   ${T==='bip'?bipTab(p):''}
    ${T==='rec'?`
    ${pctCard(p)}${hideOvr(p)?'':splitCard(p)}${hideOvr(p)?'':sprayCard(p)}${rollCard(p)}<div class="pf-rec-season" data-wsw="2">${seasonStatsBlock(p,'<span class="eyebrow">기록</span><span class="small muted">F는 2군</span>')}</div>
    ${p.injHist.length?`<p class="small"><b>부상 이력</b> ${p.injHist.map(i=>`${i.y}년 ${i.k?esc(injName(i.k))+' ':''}${i.days}일`).join(' · ')}</p>`:''}
@@ -50131,6 +50243,79 @@ function chemCard(tid){ if(G.unemp||tid==null)return ''; const c=clubChem(tid), 
   const tr=c.T-c.v>=3?'좋아지는 중':c.T-c.v<=-3?'나빠지는 중':'';
   return `<section class="card chem-card"><div class="row between"><h2 class="sec">팀 분위기${hiI('주장·고참과 분위기를 흐리는 선수, 팀 성적·선수단 변화·감독·기강·출전 불만·선수 기분을 반영합니다. 분위기는 매주 조금씩 바뀌며 선수 기분에도 영향을 줍니다. 다른 구단도 같습니다.')}</h2><span><span class="pill ${chemCls(c.v)}">${chemWord(c.v)}</span>${tr?` <span class="small muted">${tr}</span>`:''}</span></div>
     ${W.length?morRows(W.map(x=>({t:x.t,v:x.v,big:Math.abs(x.v)>=4}))):'<p class="small muted">눈에 띄는 이유는 없습니다.</p>'}</section>`; }
+/* ===== 타구 분석 · 2차 수비 (11-26): engine 46d_bip_stats. Player sheet tab 'bip', 기록 > 수비 table, league records 'def' / 'bbe' =====
+ Everything here is computed on display from the season lines (dz / qb / qp / grids) and the season's league table (G.bxLg). */
+const BX_TIP={ch:'기회: 이 야수에게 돌아간 인플레이 타구. 아웃을 잡은 야수, 실책·내야안타를 낸 야수, 빠져나간 타구는 그 구역(기본 위치에서 가장 가까운) 야수',dm:'처리: 기회 중 아웃으로 만든 타구(병살·야수 선택 포함)',
+  xo:'기대 처리: 같은 시즌 리그에서 같은 포지션·같은 난도(땅볼은 옆으로 움직일 거리×타구 속도, 뜬공은 낙구 지점까지 필요한 초속) 타구가 아웃이 된 비율로 계산한 기대 아웃',
+  oaa:'아웃 기여: 처리 − 기대 처리. 리그 평균 야수는 0, +5면 평균보다 아웃 5개를 더 잡음',pm:'처리율: 처리 ÷ 기회 (괄호는 기대 처리율)',hard:'어려운 타구: 난도 상위 구간(땅볼 옆 거리 4.5m×속도 이상, 뜬공 초속 5m 이상) 타구 중 처리한 수',
+  gp:'호수비: 다이빙·러닝 캐치, 담장 앞·홈런 훔치기로 잡은 아웃',rg:'범위: 아웃으로 만든 타구까지 기본 위치에서 움직인 평균 거리(m)',oz:'구역 밖 처리: 다른 야수 구역 타구를 대신 잡은 아웃',ih:'내야안타 허용: 잡았지만 1루에서 못 잡은 타구',
+  arm:'송구(외야): 보살 = 진루하다 송구에 잡힌 주자, 억제 = 진루 기회에 주자가 멈춘 비율. 송구 기여 = 0.8×(보살 − 같은 포지션 리그 평균 보살) + 0.2×(같은 포지션 리그 평균만큼 막아야 할 진루 − 실제 진루)',
+  cs:'포수: 도루 저지 기여 = 0.65×(저지 − 시도×리그 저지율)',runs:'수비 기여(점): 0.8×아웃 기여 + 송구 기여 + 도루 저지 기여. 리그 평균 0, 포지션끼리 같은 저울'};
+const BXB_TIP={n:'인플레이 타구와 홈런(물리 기록이 있는 타구)',ev:'평균 타구 속도(km/h)',evM:'최고 타구 속도(km/h)',la:'평균 발사각(도)',hh:'강한 타구: 152km/h(95마일) 이상',brl:'배럴: 158km/h 이상에서 26~30도(속도가 빠를수록 각도 폭이 넓어짐)',sw:'스윗스팟: 발사각 8~32도',
+  xba:'기대 타율: 타구 속도·발사각 구간별 리그 안타 비율로 계산(삼진은 0)',xslg:'기대 장타율: 같은 구간의 리그 평균 루타',xwoba:'기대 wOBA: 같은 구간의 리그 타구 가치 + 볼넷·사구',woba:'wOBA: 출루 가치 가중 평균(볼넷 .69, 사구 .72, 1루타 .89, 2루타 1.27, 3루타 1.62, 홈런 2.10)',gb:'땅볼 비율',pull:'당겨 친 타구 비율',spd:'주력: 주루 모델의 베이스 사이 초속(m/s, 능력 기반 측정값)'};
+const bxTh=(l,t)=>`<span title="${esc(t||'')}">${l}</span>`;
+const bxF1=v=>v==null||!isFinite(v)?'-':v.toFixed(1), bxF0=v=>v==null||!isFinite(v)?'-':Math.round(v), bxPc=v=>v==null||!isFinite(v)?'-':(v*100).toFixed(1)+'%', bxF3=v=>v==null||!isFinite(v)?'-':fmt3(v), bxSg=v=>v==null||!isFinite(v)?'-':(v>0?'+':'')+v.toFixed(1);
+function bxYears(p){ const S=new Set(); for(const h of p.hist||[])if(h.lvl==='1군'&&!h.y2&&(h.dz||h.qb||h.qp))S.add(h.y); return [...S].sort((a,b)=>b-a); }
+/* league pools for percentiles: same season 1군, batters / pitchers with 40+ tracked balls, fielders with 40+ chances */
+let _bxPool={k:null};
+function bxPool(y){ const k=y+':'+G.day+':'+(G.games||[]).length+':'+Object.keys(G.arch||{}).length; if(_bxPool.k===k&&_bxPool.g===G)return _bxPool.v; const B=[],P=[],D=[];
+  const add=(p,isP)=>{ const h=seasonTotal(p,y,'1군'); if(!h)return; const s=bxStats(h,isP); if(s&&s.n>=40)(isP?P:B).push(s); if(!isP){ const d=dzSeason(h); if(d&&d.ch>=40)D.push(d); } };
+  for(const p of Object.values(G.players))add(p,!!p.isP); for(const id in (G.arch||{})){ if(G.players[id])continue; const a=G.arch[id]; add(archP(a),!!a.isP); }
+  const v={B,P,D}; _bxPool={k,v,g:G}; return v; }
+const bxRank=(L,k,v,dir)=>{ const A=L.map(x=>x[k]).filter(x=>x!=null&&isFinite(x)); if(A.length<15||v==null||!isFinite(v))return null; const lo=A.filter(x=>dir>0?x<v:x>v).length, eq=A.filter(x=>x===v).length; return Math.round((lo+eq/2)/A.length*100); };
+function bxPctBars(p,y,h){ const isP=!!p.isP, s=bxStats(h,isP), d=isP?null:dzSeason(h), Pl=bxPool(y); const col=v=>{ const t=(v-50)/50; const a=[59,111,182],m=[178,178,178],b=[210,59,59]; const c=t<0?a.map((x,i)=>Math.round(m[i]+(x-m[i])*-t)):b.map((x,i)=>Math.round(m[i]+(x-m[i])*t)); return `rgb(${c.join(',')})`; };
+  const M=isP?[['ev','평균 타구속도 허용',-1,bxF1],['hh','강한 타구 허용',-1,bxPc],['brl','배럴 허용',-1,bxPc],['gb','땅볼 비율',1,bxPc],['xba','기대 피안타율',-1,bxF3],['xslg','기대 피장타율',-1,bxF3],['xwoba','기대 wOBA 허용',-1,bxF3]]
+    :[['ev','평균 타구속도',1,bxF1],['evM','최고 타구속도',1,bxF0],['hh','강한 타구%',1,bxPc],['brl','배럴%',1,bxPc],['sw','스윗스팟%',1,bxPc],['xba','기대 타율',1,bxF3],['xslg','기대 장타율',1,bxF3],['xwoba','기대 wOBA',1,bxF3]];
+  const row=(l,v,pc,f,tip)=>pc==null?`<div class="pct-r off" title="${esc(tip||'')}"><span>${l}</span><span class="pct-b"></span><b>${f(v)}</b><i>${v==null?'':'표본 부족'}</i></div>`:`<div class="pct-r" title="${esc(tip||'')}"><span>${l}</span><span class="pct-b"><i style="width:${pc}%;background:${col(pc)}"></i><em style="left:${pc}%;background:${col(pc)}">${pc}</em></span><b>${f(v)}</b><i></i></div>`;
+  const q=s&&s.n>=40; let out=M.map(([k,l,dir,f])=>row(l,s&&s[k],q?bxRank(isP?Pl.P:Pl.B,k,s&&s[k],dir):null,f,(isP?'맞은 타구 기준 · ':'')+(BXB_TIP[k]||''))).join('');
+  if(!isP){ const dq=d&&d.ch>=40; out+=`<div class="pct-g"><b>수비</b> <span class="small muted">기회 40개 이상 야수 ${Pl.D.length}명 기준</span></div>`+[['runs','수비 기여(점)',bxSg,BX_TIP.runs],['oaa','아웃 기여',bxSg,BX_TIP.oaa],['arm','송구 기여',bxSg,BX_TIP.arm]].map(([k,l,f,t])=>row(l,d&&d[k],dq?bxRank(Pl.D,k,d&&d[k],1):null,f,t)).join('');
+    const sp=bxSprint(p); out+=row('주력(m/s)',sp,null,bxF1,BXB_TIP.spd).replace('<i>표본 부족</i>','<i>측정값</i>'); }
+  return `<div class="pct bx-pct"><div class="row between"><span class="eyebrow">${y} 리그 백분위</span><span class="small muted">${isP?'투수':'타자'} 타구 40개 이상 ${(isP?Pl.P:Pl.B).length}명 기준</span></div>${out}</div>`; }
+/* spray chart: landing points of the season's balls (p.spr.points: [자리, 결과, 방향, 거리% of fence], the same ball the broadcast shows) */
+function bxSpray(p,y){ const S=p.spr&&p.spr.y===y?p.spr:p.sprP&&p.sprP.y===y?p.sprP:null; const L=S&&(S.points||[]).filter(x=>x&&x[2]!=null&&x[3]!=null); if(!L||!L.length)return `<p class="small muted">${y} 타구 위치 기록이 없습니다(1군 정규시즌 최근 250타구).</p>`;
+  const W=300,H=196,cx=150,cy=190,R=140, P=(a,d)=>{ const t=a*Math.PI/180, r=R*Math.min(d,125)/100; return [cx+r*Math.sin(t),cy-r*Math.cos(t)]; }, f=v=>v.toFixed(1);
+  const arc=(d,cls)=>{ const a=P(-45,d), b=P(45,d), r=R*d/100; return `<path class="${cls}" d="M${f(a[0])} ${f(a[1])} A${f(r)} ${f(r)} 0 0 1 ${f(b[0])} ${f(b[1])}"/>`; };
+  const cls=o=>o==='HR'?'hr':o==='2B'||o==='3B'?'xb':o==='1B'?'h1':'out'; const n={out:0,h1:0,xb:0,hr:0}; for(const x of L)n[cls(x[1])]++;
+  const dots=L.map(x=>{ const q=P(x[2],x[3]); return `<circle class="bx-d ${cls(x[1])}" cx="${f(q[0])}" cy="${f(q[1])}" r="2.6"/>`; }).join('');
+  const fl=P(-45,127), fr=P(45,127), ia=P(-45,30), ib=P(45,30);
+  return `<svg class="bx-spray" viewBox="0 0 ${W} ${H}" role="img" aria-label="${y} 타구 위치"><path class="bx-fld" d="M${cx} ${cy} L${f(fl[0])} ${f(fl[1])} A${f(R*1.27)} ${f(R*1.27)} 0 0 1 ${f(fr[0])} ${f(fr[1])} Z"/>${arc(100,'bx-fence')}<path class="bx-inf" d="M${cx} ${cy} L${f(ia[0])} ${f(ia[1])} A${f(R*.3)} ${f(R*.3)} 0 0 1 ${f(ib[0])} ${f(ib[1])} Z"/>${dots}</svg>
+    <div class="bx-leg"><span><i class="bx-d out"></i>아웃 ${n.out}</span><span><i class="bx-d h1"></i>1루타 ${n.h1}</span><span><i class="bx-d xb"></i>2·3루타 ${n.xb}</span><span><i class="bx-d hr"></i>홈런 ${n.hr}</span><span class="muted">${L.length}타구</span></div>`; }
+/* EV x LA heat map (grid kept for the current and last season) */
+function bxHeat(h,isP,y){ const g=h&&h[isP?'qh':'qg']; if(!g||!g.length)return `<p class="small muted">타구 속도·발사각 분포는 이번 시즌과 지난 시즌만 보관합니다.</p>`;
+  const T=G.bxLg&&G.bxLg[y]&&G.bxLg[y]['1군'], LG=T&&T.g; let mx=0; for(const c of g)mx=Math.max(mx,c||0); const evL=['~100','100','120','135','145','152','160','170~'], laL=['~-10','-10','5','12','20','28','36','50~'];
+  const cw=30,ch=19,x0=34,y0=4; let cells=''; for(let e=0;e<8;e++)for(let l=0;l<8;l++){ const i=e*8+l, c=g[i]||0, n=LG&&LG[i*4], hp=n?LG[i*4+1]/n:null; const x=x0+e*cw, yy=y0+(7-l)*ch;
+    cells+=`<rect class="bx-c" x="${x}" y="${yy}" width="${cw-1}" height="${ch-1}" style="fill-opacity:${c?(.15+.85*c/mx).toFixed(2):0}"><title>타구 속도 ${evL[e]} · 발사각 ${laL[l]} · ${c}개${hp!=null?` · 리그 안타 ${Math.round(hp*100)}%`:''}</title></rect>${c?`<text x="${x+cw/2-.5}" y="${yy+ch/2+3.5}">${c}</text>`:''}`; }
+  const ax=evL.map((t,e)=>`<text class="s" x="${x0+e*cw+cw/2}" y="${y0+8*ch+11}">${t}</text>`).join('')+laL.map((t,l)=>`<text class="s e" x="${x0-3}" y="${y0+(7-l)*ch+ch/2+3}">${t}</text>`).join('');
+  return `<svg class="bx-heat" viewBox="0 0 ${x0+8*cw+4} ${y0+8*ch+26}" role="img" aria-label="타구 속도와 발사각 분포"><rect class="bx-sw" x="${x0}" y="${y0+(7-5)*ch}" width="${8*cw-1}" height="${3*ch-1}"/>${cells}${ax}<text class="s" x="${x0+4*cw}" y="${y0+8*ch+23}">타구 속도(km/h) →</text></svg><p class="small muted">세로: 발사각(도), 가로: 타구 속도. 진한 칸일수록 많이 친(맞은) 구간, 테두리 띠는 스윗스팟(8~32도 부근). 칸에 손을 올리면 리그 안타 비율.</p>`; }
+/* defense block: one row per position (season line h) */
+function bxDefTable(d){ if(!d)return '<p class="small muted">2차 수비 기록이 없습니다.</p>'; const anyOF=d.rows.some(r=>BP_OF[r.pos]), anyC=d.rows.some(r=>r.pos==='C');
+  const tr=(r,lab,cls)=>`<tr${cls?` class="${cls}"`:''}><td>${lab}</td><td class="num">${r.ch}</td><td class="num">${r.dm}</td><td class="num">${bxF1(r.xo)}</td><td class="num"><b>${bxSg(r.oaa)}</b></td><td class="num">${r.pm==null?'-':Math.round(r.pm*100)+'%'} <span class="muted">(${r.xpm==null?'-':Math.round(r.xpm*100)+'%'})</span></td><td class="num">${r.ho}/${r.hc}</td><td class="num">${r.gp}</td><td class="num">${bxF1(r.rg)}</td><td class="num">${r.ih}</td>${anyOF?`<td class="num">${r.ad?r.ak:'-'}</td><td class="num">${r.hold==null?'-':Math.round(r.hold*100)+'%'}</td>`:''}${anyC?`<td class="num">${r.sb+r.cs?r.cs+'/'+(r.sb+r.cs):'-'}</td>`:''}<td class="num"><b>${bxSg(r.runs)}</b></td></tr>`;
+  return `<table class="sqt rt lst bx-dt"><thead><tr><th>포지션</th><th class="num">${bxTh('기회',BX_TIP.ch)}</th><th class="num">${bxTh('처리',BX_TIP.dm)}</th><th class="num">${bxTh('기대',BX_TIP.xo)}</th><th class="num">${bxTh('아웃 기여',BX_TIP.oaa)}</th><th class="num">${bxTh('처리율',BX_TIP.pm)}</th><th class="num">${bxTh('어려운 타구',BX_TIP.hard)}</th><th class="num">${bxTh('호수비',BX_TIP.gp)}</th><th class="num">${bxTh('범위',BX_TIP.rg)}</th><th class="num">${bxTh('내야안타',BX_TIP.ih)}</th>${anyOF?`<th class="num">${bxTh('보살',BX_TIP.arm)}</th><th class="num">${bxTh('억제',BX_TIP.arm)}</th>`:''}${anyC?`<th class="num">${bxTh('도루 저지',BX_TIP.cs)}</th>`:''}<th class="num">${bxTh('수비 기여',BX_TIP.runs)}</th></tr></thead><tbody>${d.rows.map(r=>tr(r,esc(POSK[r.pos]||(r.pos==='P'?'투수':r.pos)))).join('')}${d.rows.length>1?tr(d,'합계','tot'):''}</tbody></table>`; }
+/* 기록 > 수비: season rows (1군 and 퓨처스) under the classic fielding table */
+function dzTable(p){ const hs=(p.hist||[]).filter(h=>!h.y2&&h.dz).map(h=>h.y+':'+h.lvl).filter((v,i,A)=>A.indexOf(v)===i).map(k=>{ const [y,l]=k.split(':'); return seasonTotal(p,+y,l); }).filter(Boolean).sort((a,b)=>b.y-a.y||(a.lvl==='1군'?-1:1));
+  if(!hs.length)return '<p class="small muted keep">2차 수비 기록(아웃 기여·범위·송구)은 2026-11-26 업데이트 이후 경기부터 쌓입니다.</p>';
+  const rows=[]; for(const h of hs){ const d=dzSeason(h); if(d)for(const r of d.rows)rows.push([h,r]); }
+  return `<div class="eyebrow bx-h">2차 수비 · 타구 추적${hiI(BX_TIP.oaa+'. '+BX_TIP.runs)}</div><table class="sqt rt lst bx-dt"><thead><tr><th>시즌</th><th>포지션</th><th class="num">${bxTh('기회',BX_TIP.ch)}</th><th class="num">${bxTh('처리',BX_TIP.dm)}</th><th class="num">${bxTh('아웃 기여',BX_TIP.oaa)}</th><th class="num">${bxTh('처리율',BX_TIP.pm)}</th><th class="num">${bxTh('어려운 타구',BX_TIP.hard)}</th><th class="num">${bxTh('호수비',BX_TIP.gp)}</th><th class="num">${bxTh('범위',BX_TIP.rg)}</th><th class="num">${bxTh('보살',BX_TIP.arm)}</th><th class="num">${bxTh('수비 기여',BX_TIP.runs)}</th></tr></thead><tbody>${rows.map(([h,r])=>`<tr><td>${h.y}${h.lvl==='퓨처스'?' F':''}</td><td>${esc(POSK[r.pos]||(r.pos==='P'?'투수':r.pos))}</td><td class="num">${r.ch}</td><td class="num">${r.dm}</td><td class="num"><b>${bxSg(r.oaa)}</b></td><td class="num">${r.pm==null?'-':Math.round(r.pm*100)+'%'}</td><td class="num">${r.ho}/${r.hc}</td><td class="num">${r.gp}</td><td class="num">${bxF1(r.rg)}</td><td class="num">${r.ad?r.ak:'-'}</td><td class="num"><b>${bxSg(r.runs)}</b></td></tr>`).join('')}</tbody></table><p class="small muted">F는 2군 · 리그 평균 0 · 같은 시즌·같은 리그 같은 포지션 기준</p>`; }
+/* player sheet tab */
+function bipTab(p){ const Y=bxYears(p); if(!Y.length)return `<section class="card"><p class="small muted keep">타구 분석 기록이 없습니다. 타구 속도·발사각·수비 추적 기록은 2026-11-26 업데이트 이후 1군 정규시즌 경기부터 쌓입니다.</p></section>`;
+  const y=Y.includes(+UI.bxY)?+UI.bxY:Y[0], h=seasonTotal(p,y,'1군'), isP=!!p.isP, s=bxStats(h,isP), d=isP?null:dzSeason(h);
+  const ysel=Y.length>1?optRow('bxY',y,Y.map(v=>[v,v+'']),null,'wsx'):'';
+  const facts=s?[['타구',s.n],['평균 속도',bxF1(s.ev)+'km/h'],['최고 속도',bxF0(s.evM)+'km/h'],['평균 발사각',bxF1(s.la)+'°'],['강한 타구',bxPc(s.hh)],['배럴',bxPc(s.brl)],['땅볼/라인/뜬공/팝',[s.gb,s.ld,s.fb,s.pu].map(v=>Math.round(v*100)).join('/')+'%'],['당겨/가운데/밀어',[s.pull,s.cent,s.oppo].map(v=>Math.round(v*100)).join('/')+'%'],['기대 타율',bxF3(s.xba)],['기대 장타율',bxF3(s.xslg)],['기대 wOBA',bxF3(s.xwoba)],...(isP?[]:[['wOBA',bxF3(s.woba)]])]:[];
+  return `<section class="card bx-tab"><div class="row between"><h3 class="sec">${y} 타구 분석${hiI('경기 엔진이 공마다 계산한 타구 속도·발사각·방향과 야수의 움직임을 시즌 동안 모은 기록입니다. 기대 기록은 같은 시즌 리그 전체에서 같은 속도·각도 구간 타구가 낸 결과로 계산합니다.')}</h3>${ysel}</div>
+    ${s?`<div class="bx-facts">${facts.map(([l,v])=>`<div><span>${l}</span><b>${v}</b></div>`).join('')}</div>`:`<p class="small muted">${isP?'맞은':'친'} 타구 기록이 없습니다.</p>`}
+    <div class="bx-grid"><div>${bxPctBars(p,y,h)}</div><div><div class="eyebrow">${isP?'맞은 타구':'타구'} 속도 × 발사각</div>${bxHeat(h,isP,y)}${isP?'':`<div class="eyebrow">타구 위치</div>${bxSpray(p,y)}`}</div></div>
+    ${isP?'':`<div class="eyebrow bx-h">수비 추적${hiI(BX_TIP.runs)}</div><div class="tw">${bxDefTable(d)}</div>`}
+    <details class="bx-gl"><summary class="small">용어 설명</summary><dl class="small">${[...Object.entries(BXB_TIP).map(([k,v])=>v),...Object.values(BX_TIP)].map(v=>`<dd>${esc(v)}</dd>`).join('')}</dl></details></section>`; }
+/* league records: 수비 / 타구 leaderboards */
+function bxRecView(y,rows,seg){ const g=qualOf(G.user)||1, nameC={k:'name',l:'선수',v:x=>x.p.name,f:x=>`<span class="pn">${wide()?avImg(x.p):''}<span>${esc(x.p.name)}</span></span>`,cls:'stk'}, tmC={k:'tm',l:'팀',v:x=>tshort(x.h.t??x.p.team),f:x=>badge(x.h.t??x.p.team,18)};
+  if(seg==='def'){ const R=rows.filter(x=>!x.p.isP&&(x.h.dz||x.h.fd&&x.h.fd.C)).map(x=>Object.assign({},x,{d:dzSeason(x.h)})).filter(x=>x.d&&(x.d.ch>=Math.max(20,Math.round(g*1.2))||x.d.pos==='C'&&x.d.sb+x.d.cs>=Math.max(5,Math.round(g*.4)))); /* 포수는 도루 시도로도 자격 */
+    const cols=[nameC,tmC,{k:'pos',l:'포지션',v:x=>POSS[x.d.pos]||x.d.pos},{k:'ch',l:bxTh('기회',BX_TIP.ch),v:x=>x.d.ch},{k:'dm',l:bxTh('처리',BX_TIP.dm),v:x=>x.d.dm},{k:'xo',l:bxTh('기대',BX_TIP.xo),v:x=>x.d.xo,f:x=>bxF1(x.d.xo)},{k:'oaa',l:bxTh('아웃 기여',BX_TIP.oaa),v:x=>x.d.oaa,f:x=>bxSg(x.d.oaa)},{k:'pm',l:bxTh('처리율',BX_TIP.pm),v:x=>x.d.pm,f:x=>Math.round(x.d.pm*100)+'%'},{k:'ho',l:bxTh('어려운',BX_TIP.hard),v:x=>x.d.ho},{k:'gp',l:bxTh('호수비',BX_TIP.gp),v:x=>x.d.gp},{k:'rg',l:bxTh('범위',BX_TIP.rg),v:x=>x.d.rg,f:x=>bxF1(x.d.rg)},{k:'ak',l:bxTh('보살',BX_TIP.arm),v:x=>x.d.ad?x.d.ak:null,f:x=>x.d.ad?x.d.ak:'-'},{k:'arm',l:bxTh('송구',BX_TIP.arm),v:x=>x.d.ad?x.d.arm:null,f:x=>x.d.ad?bxSg(x.d.arm):'-'},{k:'cr',l:bxTh('도루 저지',BX_TIP.cs),v:x=>x.d.sb+x.d.cs?x.d.cr:null,f:x=>x.d.sb+x.d.cs?bxSg(x.d.cr):'-'},{k:'runs',l:bxTh('수비 기여',BX_TIP.runs),v:x=>x.d.runs,f:x=>`<b>${bxSg(x.d.runs)}</b>`}];
+    return `<section class="card"><div class="row between"><h2 class="sec">${y} 수비 기록${hiI(BX_TIP.oaa+'. '+BX_TIP.runs)}</h2><span class="small muted">${R.length}명 · 기회 ${Math.max(20,Math.round(g*1.2))}개 이상(포수는 도루 시도 ${Math.max(5,Math.round(g*.4))}번 이상)</span></div>${stbl('bxdef',cols,R,{def:{k:'runs',dir:-1},num:true,limit:UI.lrAll?9999:25,me:x=>(x.h.t??x.p.team)===G.user,click:x=>` data-a="player" data-v="${x.p.id}"`})}${R.length>25?`<button class="btn small" data-a="lrAll">${UI.lrAll?'25명만 보기':`전체 ${R.length}명 보기`}</button>`:''}<p class="small muted">타구 추적(2026-11-26 업데이트 이후 1군 정규시즌). 리그 평균 0. 머리글에 손을 올리면 설명.</p></section>`; }
+  const pit=UI.bxSide==='p', R=rows.filter(x=>!!x.p.isP===pit).map(x=>Object.assign({},x,{s:bxStats(x.h,pit)})).filter(x=>x.s&&x.s.n>=Math.max(30,Math.round(g*(pit?1.2:1.5))));
+  const c=(k,l,f,tip)=>({k,l:bxTh(l,tip||BXB_TIP[k]),v:x=>x.s[k],f:x=>f(x.s[k])});
+  const cols=[nameC,tmC,c('n','타구',v=>v),c('ev','평균 속도',bxF1),c('evM','최고 속도',bxF0),c('la','발사각',bxF1),c('hh','강한 타구',bxPc),c('brl','배럴',bxPc),c('sw','스윗스팟',bxPc),c('gb','땅볼',bxPc),c('pull','당겨',bxPc),c('xba',pit?'기대 피안타율':'기대 타율',bxF3),c('xslg',pit?'기대 피장타율':'기대 장타율',bxF3),c('xwoba','기대 wOBA',bxF3),...(pit?[]:[c('woba','wOBA',bxF3),{k:'dw',l:bxTh('차이','wOBA − 기대 wOBA: +면 기대보다 결과가 좋았음(운·구장·주력)'),v:x=>x.s.woba!=null&&x.s.xwoba!=null?x.s.woba-x.s.xwoba:null,f:x=>x.s.woba!=null&&x.s.xwoba!=null?((x.s.woba-x.s.xwoba)>0?'+':'')+fmt3(x.s.woba-x.s.xwoba):'-'}])];
+  return `<section class="card"><div class="row between"><h2 class="sec">${y} 타구 분석${hiI('경기 엔진이 공마다 계산한 타구 속도·발사각으로 모은 기록입니다. 기대 기록은 같은 시즌 리그 전체의 같은 속도·각도 구간 결과로 계산합니다.')}</h2>${optRow('bxSide',pit?'p':'b',[['b','타자'],['p','투수(허용)']])}</div><span class="small muted">${R.length}명 · 타구 ${Math.max(30,Math.round(g*(pit?1.2:1.5)))}개 이상</span>
+    ${stbl(pit?'bxp':'bxb',cols,R,{def:pit?{k:'xwoba',dir:1}:{k:'xwoba',dir:-1},num:true,limit:UI.lrAll?9999:25,me:x=>(x.h.t??x.p.team)===G.user,click:x=>` data-a="player" data-v="${x.p.id}"`})}${R.length>25?`<button class="btn small" data-a="lrAll">${UI.lrAll?'25명만 보기':`전체 ${R.length}명 보기`}</button>`:''}<p class="small muted">${pit?'투수는 맞은 타구 기준(낮을수록 좋음). ':''}2026-11-26 업데이트 이후 1군 정규시즌. 머리글에 손을 올리면 설명.</p></section>`; }
 /* ---------- 동작 ---------- */
 function roleLines(p){ const r=squadRole(p), k=keepWhy(p), o=oppSat(p); const L=[]; if(r)L.push(`<b>팀 내 역할</b> ${esc(r)}`); if(o)L.push(`<b>기회 만족</b> ${esc(o.lv)} · ${esc(o.why)}${o.gap?` <span class="muted">${esc(o.gap)}</span>`:''}`); if(k)L.push(`<b>보유 이유</b> ${esc(k)}`); return L.length?`<p class="small">${L.join('<br>')}</p>`:''; }
 function bondCard(p){
@@ -51379,7 +51564,7 @@ function selApply(el,e){ const a=el.dataset.a;
   if(a==='tdT'){ UI.tdT=+el.value; render(); }
   if(a==='dmemo'){ dmemoOf(+el.dataset.v).t=el.value.slice(0,40); save(); }
   if(a==='drd'){ dmemoOf(+el.dataset.v).rd=+el.value; save(); render(); }
-  if(a==='findName'||a==='findAge'||a==='findSal'||a==='findMil'||a==='findBlk'||a==='findNT'||a==='cLvl'||a==='cSea'){ UI[a]=el.value; render(); }
+  if(a==='findName'||a==='findAge'||a==='findSal'||a==='findMil'||a==='findBlk'||a==='findNT'||a==='cLvl'||a==='cSea'||a==='bxY'||a==='bxSide'){ UI[a]=el.value; render(); }
   if(a==='slotMemo'){ const m=meta(); const n=+el.dataset.v; if(m.slots[n]){ m.slots[n].memo=el.value.slice(0,30); if(!setMeta(m)){ UI.slotMsg='저장 공간이 가득 차 메모를 저장하지 못했습니다. 안 쓰는 슬롯을 지운 뒤 다시 적어 주세요.'; render(); } } } } /* 공간이 차면 메모 쓰기도 실패해 예전 메모가 남던 것(커뮤니티 11-12) */
 document.addEventListener('input',e=>{ const el=e.target.closest('[data-a]'); if(!el)return;
   if(el.dataset.a==='offA')A.offA(el.dataset.v,el);
@@ -55693,6 +55878,12 @@ Object.assign(A,{
    - 게임 화면에 들어왔을 때 아직 안 본 패치가 있으면 한 번 띄운다(본 기록은 이 기기의 브라우저에만 남는다).
    - 처음 화면과 게임 설정에서 언제든 다시 볼 수 있다 */
 const PATCH=[
+  {id:'2026-11-26-bip-stats',d:'11월 26일',t:'타구 분석과 2차 수비 기록',items:[
+    '경기 엔진이 공마다 계산하는 타구 속도·발사각·방향과 야수의 움직임을 시즌 기록으로 모읍니다. 모든 구단, 1군 정규시즌과 퓨처스 경기가 같은 기준으로 쌓입니다.',
+    '선수 창에 \'타구 분석\' 탭이 생겼습니다. 평균·최고 타구 속도, 강한 타구·배럴·스윗스팟 비율, 기대 타율·장타율·wOBA를 리그 백분위 막대로 보고, 타구 속도×발사각 분포와 타구 위치 그림도 봅니다. 투수는 맞은 타구 기준입니다.',
+    '수비는 아웃 기여(같은 난도 타구를 리그 평균보다 몇 개 더 잡았는지), 처리율, 어려운 타구 처리, 호수비, 범위, 외야 보살·진루 억제, 포수 도루 저지를 모아 하나의 \'수비 기여(점)\'로 보여 줍니다. 리그 평균은 0입니다.',
+    '선수 창 기록 > 수비에 시즌별 2차 수비 표가, 리그 > 기록에 \'수비\'·\'타구 분석\' 순위표가 추가됐습니다. 항목 이름에 손을 올리면 설명이 나옵니다.',
+  ]},
   {id:'2026-11-25-third-squad',d:'11월 25일',t:'3군(잔류군) 표시와 잔류군 코치의 실제 담당',items:[
     '1군 엔트리 밖에서 2군 경기에 거의 나가지 못하는 선수(2군에 내려온 뒤 팀 2군 경기의 25% 미만, 투수는 10% 미만 출전)는 \'3군·육성\', 14일 넘게 남은 부상 선수는 \'3군·재활\'로 선수 명단과 선수 창에 표시됩니다. 모든 구단 같은 규칙입니다.',
     '3군·육성 선수는 잔류군 코치(투수·타격·수비)가 2군 코치 대신 주로 키웁니다. 잔류군 코치가 없는 구단은 예전처럼 2군 코치진이 맡고, 2군에서 꾸준히 뛰는 선수의 성장은 그대로입니다.',
