@@ -19875,7 +19875,7 @@ function amGrowAll(){ const U=amPipe(); for(const e of Object.values(U.L)){ cons
 /* 해마다 1월 1일(makeDraftClass): 지난 시즌 정리(학교 전력 변화) → 겨울 성장 → 새 1학년 입학. 같은 해에 두 번 불러도 한 번만 */
 function amYearStart(Y){ const U=amPipe(); if(U.yr!=null&&U.yr>=Y)return false;
   if(G.amL&&G.amL.y<Y){ try{ if(!G.amL.done)amSeasonEnd(G.amL); amLvDrift(G.amL); }catch(e){ console.error(e); } amFKeep(G.amL); G.amLp=amLiteRes(G.amL); delete G.amL; }
-  if(U.yr!=null)amGrowAll(); U.yr=Y; try{ amFClean(Y); for(const a of AREA)for(const n of a.hs.concat(a.un))amFLv(n,Y,amLvOf(n),true); }catch(e){ console.error(e); } /* 부원 기록 보관·새 입학생의 학교 전력(13b_am_depth) */
+  if(U.yr!=null){ amGrowAll(); amSpecLate(); } U.yr=Y; try{ amFClean(Y); for(const a of AREA)for(const n of a.hs.concat(a.un))amFLv(n,Y,amLvOf(n),true); }catch(e){ console.error(e); } /* 부원 기록 보관·새 입학생의 학교 전력(13b_am_depth) */
   amGenCohort(Y+2,false,AM_NH()); amGenCohort(Y+3,true,AM_NC());
   for(const id in U.L)if(U.L[id].gy<Y)delete U.L[id]; return true; }
 /* 처음 세계(새 게임)·예전 저장: 3년 전부터 시즌을 실제로 돌려 지금 학년까지의 기록을 만든다(그때부터 경기가 있었던 것처럼) */
@@ -20103,7 +20103,7 @@ function amMat(e){ const ageS=e.c?22:18; const p=newPlayer({age:ageS,base:clamp(
   delete G.players[p.id]; p.id=e.id; G.players[p.id]=p; p.th=e.t; p.bt=e.b; p.velo=e.v; p.inj=e.inj;
   for(const k in e.r)p.r[k]=clamp(e.r[k],20,80); roundR(p); p.pot=clamp(Math.max(ovr(p),e.pot),20,80); p.prospect=true; p.school=e.s; p.area=e.a; p.region=(areaDef(e.a)||{}).reg||p.region; p.ht=e.ht; p.wt=e.wt;
   if(R()<AM_SL_P)p.amSl=R()<.5?'inj':'form'; /* 졸업 학년 부진(가벼운 부상·컨디션): 그해 아마 경기에서만 조금 못 하고, 능력·잠재력은 그대로. 어느 구단도 직접 보지 못한다 */
-  if(e.hidT)p.hidT=e.hidT; if(e.ai){ p.amInj=e.ai; if(e.ig===e.gy)p.amIg=e.gy; } if(e.ty)p.amTy=e.ty; if(e.amObs)p.amObs=e.amObs; if(e.sp)p.sp=e.sp; if(e.vm)p.vm=e.vm; if(e.obsD!=null)p.obsD=e.obsD; if(e.obsDT)p.obsDT={...e.obsDT}; if(e.obsDTid!=null)p.obsDTid=e.obsDTid; if(e.fw)p.amFw=e.fw; if(e.u18)p.u18=e.u18;
+  if(e.hidT)p.hidT=e.hidT; if(e.ai){ p.amInj=e.ai; if(e.ig===e.gy)p.amIg=e.gy; } if(e.ty)p.amTy=e.ty; if(e.amObs)p.amObs=e.amObs; if(e.sp)p.sp=e.sp; if(e.vm)p.vm=e.vm; if(e.obsD!=null)p.obsD=e.obsD; if(e.obsDT)p.obsDT={...e.obsDT}; if(e.obsDTid!=null)p.obsDTid=e.obsDTid; if(e.fw)p.amFw=e.fw; if(e.u18)p.u18=e.u18; if(e.spec)p.spec=e.spec; else delete p.spec; /* specialist tag follows the amateur entry (22e_body) */
   p.amR={}; for(const k in e.r)p.amR[k]=e.r[k]; p.amY=e.y.map(r=>amRowObj(e,r)).sort((a,b)=>a.y-b.y); for(const r of p.amY){ if(e.ig===r.y)r.inj=1; } amTotFix(p); p.amV=3; p.amSim=1;
   delete p.delivery; if(p.isP)p.delivery=pitchDelivery(p); p.schoolHue=Math.floor(u01('sh',p.school)*360); p.amLevel=''; return p; }
 /* 지명 준비가 끝난(완성형 등) 뒤: 1군 능력이 바뀐 항목은 아마 능력도 맞춘다(바닥 20 아래는 아마 능력 그대로) */
@@ -20325,6 +20325,7 @@ function newForeign(kind,opts){
      그래서 스카우트 평가만 믿으면 '툴은 좋은데 실전에서 약한 선수'를 고르기도 하고, 기록을 잘 읽으면 스카우트가 낮게 본 진짜를 건진다 */
   { const sx=Math.round(clamp(N(0,3.2),-6,6)*10)/10; if(sx){ for(const k in p.r)p.r[k]=clamp(p.r[k]+sx,20,80); p.pot=clamp(p.pot+sx,20,80); roundR(p); } p.sx=sx; }
   if(asia&&aqCapOn()){ const o=ovr(p); if(o>AQ_SOFT)setOvr(p,Math.min(AQ_HARD,AQ_SOFT+(o-AQ_SOFT)*.35)); p.pot=Math.min(p.pot,Math.max(ovr(p)+1,AQ_POT)); } /* cafe 11-23 (owner): Asian-quota players are mostly 50~60 on the 20-80 scale, but scouting found Golden-Glove-level ones (scout lv6: 1 in 8 above 60, max 67). Above 57 is squeezed hard and capped at 61, potential at 62; same for user and AI. No RNG; off through the first preseason (aqCapOn) so new worlds match */
+  if(!isP&&!asia)fSpdShape(p); /* import bats: speed by position, not by the overall (22e_body; cafe 11-25, RNG-free, off while the world is built) */
   p.orig=reg; p.adapt=Math.round(clamp(N(50,13),20,80)); if(flaw==='adapt')p.adapt=ri(16,30); if(flaw==='inj')p.inj=clamp(.3+R()*.12,.3,.42); if(flaw)p.flaw=flaw;
   p.prevLvl=lvl[0];
   /* MLB 출신은 대부분 백업·콜업 선수라 출전이 적다(경기 수와 타석·이닝을 맞춘다) */
@@ -23178,6 +23179,25 @@ function bodyFitAm(e,rS,tot){ if(e.P||!rS||rS.spd==null||!bodyOn())return; e.wt=
   for(let i=0;i<3;i++){ const d=o0-amOvr(false,r); for(const k in r)r[k]=clamp(r[k]+d,2,80); }
   const sp=specRoll(e.id,e.pos); if(sp){ specTilt(r,sp,e.id); e.spec=sp; for(let i=0;i<5;i++){ const d=o0-amOvr(false,r); for(const k in r)if(!SPEC_LOCK[sp].includes(k))r[k]=clamp(r[k]+d*1.25,2,80); } } /* born-fast / glove-first amateurs (specialists) */
   for(const k in r)e.r[k]=Math.round((r[k]-tot*(sp&&k===SPEC_KEY[sp]?.3:1))*10)/10; e.bz=1; } /* the specialist tool is mostly there already at entry (born fast / natural glove), it grows little */
+/* Cafe 11-25 (뚜땅: few fast domestic runners in drafts). Amateur cohorts made while the world was built (and in saves from before 11-24) never got the
+   specialist roll, so the first three draft classes of a new game had no born-fast or glove-first players. Each Jan 1 (amYearStart, after the winter growth)
+   those entries get the same hashed roll as new entries, on their graduation-year tools (current + planned growth), overall kept. RNG-free, flagged (spl) so it
+   runs once per entry; gated by bodyOn, so the new world and its first preseason stay as on main. */
+function amSpecLate(){ if(!bodyOn())return 0; const U=amPipe(); let n=0; for(const e of Object.values(U.L)){ if(e.P||e.bz||e.spl||!e.r||e.r.spd==null)continue; e.spl=1;
+    const sp=specRoll(e.id,e.pos); if(!sp)continue; const rem=(e.gp||[]).reduce((a,x)=>a+(x||0),0), r={}; for(const k in e.r)r[k]=e.r[k]+rem; const o0=amOvr(false,r); specTilt(r,sp,e.id);
+    for(let i=0;i<5;i++){ const d=o0-amOvr(false,r); for(const k in r)if(!SPEC_LOCK[sp].includes(k))r[k]=clamp(r[k]+d*1.25,2,80); }
+    const cut=k=>r[k]-rem*(k===SPEC_KEY[sp]?.3:1); if(Math.abs(amOvr(false,r)-o0)>1||Object.keys(r).some(k=>cut(k)<2))continue; /* too raw to carry an elite tool with the overall kept (tools at the floor): no specialist */
+    for(const k in r)e.r[k]=Math.round(Math.min(80,cut(k))*10)/10; e.spec=sp; n++; } return n; }
+/* Cafe 11-25 (뚜땅): foreign hitters were faster than domestic ones (20-80 speed on rosters: mean 58 vs 42, a third at 70+), because every tool follows the
+   overall and import bats are better hitters. KBO imports are bought for the bat: speed is set by position, not by the overall (1B/DH/C slow, CF/2B/SS a bit
+   above average), and only a hashed few (7%, never 1B/DH/C) are real speedsters (64~76, the bat a little weaker). Others are only pulled down (a slow bat stays
+   slow); the overall is kept by moving the difference into power/contact/eye. RNG-free (hashed by id); same gate as bodyFit, so the new world and its first preseason are unchanged. */
+const F_SPD_POS={'1B':38,DH:36,C:36,LF:44,RF:44,'3B':42,CF:52,'2B':49,SS:49};
+function fSpdShape(p){ if(p.isP||!p.r||p.r.spd==null||p.foreign!=='용병'||!bodyOn())return 0; const r=p.r, o0=ovr(p), s0=r.spd;
+  const fast=!['1B','DH','C'].includes(p.pos)&&specU('fspd1125',p.id)<.07, t=fast?64+12*specU('fspd1125v',p.id):(F_SPD_POS[p.pos]??44)+5*hn('fspd1125',p.id);
+  if(!fast&&s0<=t)return 0; r.spd=fast?Math.max(s0,t):clamp(t+(s0-t)*.2,20,80);
+  for(let i=0;i<6;i++){ const d=o0-ovr(p); if(Math.abs(d)<.01)break; r.pow=clamp(r.pow+d*1.6,20,80); r.con=clamp(r.con+d,20,80); r.eye=clamp(r.eye+d*.8,20,80); }
+  roundR(p); return s0-r.spd; }
 /* ===== 예고 선발 · 순위 기록 · 트레이드 비교 · 모의 지명 · 스태프 의견 ===== */
 /* 앞으로의 경기: 엔진이 치를 순서 그대로(미룬 경기·같은 날 두 경기·지금 포스트시즌 시리즈의 남은 차전). 다음 경기 목록·예고 선발이 같은 목록을 읽어 상대가 어긋나지 않게(검수 11-09zo) */
 function teamGames(tid,from,n){ const c=G.cal; const L=[]; if(!c||!c.sched)return L; for(let d=from;d<=c.end&&L.length<n;d++){ const D=dayGames(d), nm=D.length-((c.sched[d]||[]).length); D.forEach((m,i)=>{ if(m.includes(tid))L.push({d,home:m[0]===tid,op:m[0]===tid?m[1]:m[0],...(i<nm?{mk:true}:{})}); }); } /* mk: 미룬 보충 경기(dayGames 앞쪽) */
@@ -55932,6 +55952,11 @@ Object.assign(A,{
    - 게임 화면에 들어왔을 때 아직 안 본 패치가 있으면 한 번 띄운다(본 기록은 이 기기의 브라우저에만 남는다).
    - 처음 화면과 게임 설정에서 언제든 다시 볼 수 있다 */
 const PATCH=[
+  {id:'2026-11-25-speed-dist',d:'11월 25일',t:'용병 타자는 방망이, 발 빠른 선수는 국내 유망주에서',items:[
+    '새로 나오는 용병 타자 후보는 방망이(장타·컨택)로 뽑힌 선수가 대부분입니다. 주력은 실력과 상관없이 포지션을 따라 1루·지명타자는 느리고, 중견수·2루·유격수가 조금 빠른 정도입니다. 발로 승부하는 준족 용병은 가끔만 나옵니다.',
+    '새 게임 첫해부터 아마추어 졸업반에도 대주자감 준족과 대수비감 수비 특화 유망주가 해마다 나옵니다(방망이는 약한 편). 드래프트와 트라이아웃에서 찾아보세요.',
+    '이미 리그에 있는 선수의 능력은 바뀌지 않습니다. 우리·AI 구단 모두 같은 기준입니다.'
+  ]},
   {id:'2026-11-25-ladder-manager',d:'11월 25일',t:'래더 감독 모드: 경기마다 직접 지휘하거나 자동으로',items:[
     '래더 리그의 다음 3연전(포스트시즌 시리즈 포함)을 경기마다 \'직접\' 또는 \'자동\'으로 고를 수 있습니다. 자동은 지금처럼 감독이 치르고, 직접은 감독 화면이 열립니다.',
     '경기 전에는 타순·수비 위치·선발 투수를 정하고, 타석마다 강공·기다리기·히트 앤드 런·런 앤드 히트·희생번트·기습번트·스퀴즈·세이프티 스퀴즈·도루·더블 스틸·대타·대주자를 지시합니다.',

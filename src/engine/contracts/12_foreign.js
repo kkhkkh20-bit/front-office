@@ -40,6 +40,7 @@ function newForeign(kind,opts){
      그래서 스카우트 평가만 믿으면 '툴은 좋은데 실전에서 약한 선수'를 고르기도 하고, 기록을 잘 읽으면 스카우트가 낮게 본 진짜를 건진다 */
   { const sx=Math.round(clamp(N(0,3.2),-6,6)*10)/10; if(sx){ for(const k in p.r)p.r[k]=clamp(p.r[k]+sx,20,80); p.pot=clamp(p.pot+sx,20,80); roundR(p); } p.sx=sx; }
   if(asia&&aqCapOn()){ const o=ovr(p); if(o>AQ_SOFT)setOvr(p,Math.min(AQ_HARD,AQ_SOFT+(o-AQ_SOFT)*.35)); p.pot=Math.min(p.pot,Math.max(ovr(p)+1,AQ_POT)); } /* cafe 11-23 (owner): Asian-quota players are mostly 50~60 on the 20-80 scale, but scouting found Golden-Glove-level ones (scout lv6: 1 in 8 above 60, max 67). Above 57 is squeezed hard and capped at 61, potential at 62; same for user and AI. No RNG; off through the first preseason (aqCapOn) so new worlds match */
+  if(!isP&&!asia)fSpdShape(p); /* import bats: speed by position, not by the overall (22e_body; cafe 11-25, RNG-free, off while the world is built) */
   p.orig=reg; p.adapt=Math.round(clamp(N(50,13),20,80)); if(flaw==='adapt')p.adapt=ri(16,30); if(flaw==='inj')p.inj=clamp(.3+R()*.12,.3,.42); if(flaw)p.flaw=flaw;
   p.prevLvl=lvl[0];
   /* MLB 출신은 대부분 백업·콜업 선수라 출전이 적다(경기 수와 타석·이닝을 맞춘다) */
