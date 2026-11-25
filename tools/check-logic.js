@@ -12049,6 +12049,32 @@ T('[외국인 특급 경쟁 11-25] 특급 후보는 필요한 구단이 모두 �
   const S=JSON.parse(JSON.stringify(G));G=S;worldReset();ok(G.players[q.id].team===want,'저장/불러오기 후 계약 상태 변경');});
 T('[외국인 의향 11-25] 의향·특급 입찰은 저장/불러오기와 반복 조회에 같은 값이고 옛 문의 후보(의향 미저장)는 기존 기준을 유지한다 [해외][외국인]',()=>{const L=FS1125(),A=L.slice(0,300).map(e=>[e.i,kboWillOf(e).v,ovqRosterQuote(e)]);G=JSON.parse(JSON.stringify(G));worldReset();ok(A.every(([i,v,q])=>kboWillOf(wpsGet(i)).v===v&&ovqRosterQuote(wpsGet(i))===q),'불러오기 뒤 의향/요구액 변경');
   const e=L.find(e=>e.lg==='AAA'&&!ovqWhy(G.user,e.i));const p=ovsInquire(G.user,e.i).p;ok(p,'문의');p.ask=fNewCap();delete p.ovRecruit.will;ok(foPackageMin(p)===Math.ceil(fNewCap()*.93/USD)*USD,'옛 문의 후보 기준 변경');});
+T('[카페 11-25 트레이드 힌트·반응 막대] 선수별 ▲/▼ 힌트와 반응 막대가 같은 방향으로 움직이고(모든 구단), 묶음을 바꾸면 힌트도 새 묶음 기준으로 다시 계산된다 [트레이드]',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+5);
+  /* 예전: 막대 읽기 오차를 묶음(give|get)마다 새로 뽑아 선수를 넣을 때마다 오차가 다시 굴러 6.9%(69/1004)가 힌트와 반대로 움직였다 */
+  const src=__src1122('src/ui/finance/35_club.js'), f=src.slice(src.indexOf('function tradeMood('),src.indexOf('function tContract('));
+  ok(f.includes('trMoodRead(tid,e)')&&!f.includes("hn('tm'+tid+'|'"),'반응 막대가 묶음마다 다른 오차를 씀');
+  const bar=(tid,g,t)=>trMoodRead(tid,evalTrade(tid,g,t,0,null));
+  let N=0,bad=0,moved=0,cand=0,flat=0,re=0,reN=0; const r0=__rngState(), c0=__rngCalls();
+  for(const tm of G.teams){ if(tm.id===G.user)continue; const B=tm.id;
+    const theirs=domestic(B).filter(p=>!p.ys&&!p.foreign&&!(p.joinY>G.year)), mine=domestic(G.user).filter(p=>!p.ys&&!p.foreign&&!(p.joinY>G.year));
+    const S=startersOf(B), want=theirs.filter(p=>!S.has(p.id))[0]; ok(want&&mine.length>4,'준비 실패 '+B);
+    { const a=bar(B,[],[want.id]), b=bar(B,[mine[2].id],[want.id]), ea=evalTrade(B,[],[want.id],0,null), eb=evalTrade(B,[mine[2].id],[want.id],0,null); ok(Math.abs((a.x-b.x)-((ea.gain-ea.need)-(eb.gain-eb.need)))<1e-9,'막대 오차가 묶음에 따라 달라짐 '+B); }
+    for(const base of [{give:[],get:[want.id]},{give:[mine[3].id],get:[want.id]},{give:[mine[0].id],get:[theirs[2].id]}]){
+      const tr={give:base.give,get:base.get,cash:0,pk:null};
+      for(const side of ['give','get']){ const ids=(side==='give'?mine:theirs).map(p=>p.id).filter(id=>!tr[side].includes(id)).slice(0,24);
+        const H=trHintsFor(B,side,ids,tr), a=bar(B,tr.give,tr.get);
+        for(const id of ids){ const h=H[id]; if(!h)continue; const g2=side==='give'?tr.give.concat(id):tr.give, t2=side==='get'?tr.get.concat(id):tr.get, b=bar(B,g2,t2);
+          if(h.d==='flat'){ flat++; continue; } N++; const dw=trMoodW(b.x)-trMoodW(a.x), dx=b.x-a.x;
+          if((h.d==='up'&&(dx<0||dw<0))||(h.d==='down'&&(dx>0||dw>0)))bad++;
+          if(trMoodW(a.x)>3&&trMoodW(a.x)<100){ cand++; if((h.d==='up'&&dw>0)||(h.d==='down'&&dw<0))moved++; } }
+        /* 하나 넣은 뒤: 남은 선수 힌트는 새 묶음 기준(넣기 전 힌트와 달라질 수 있고, 새 묶음으로 계산한 값과 같다) */
+        const pick=ids.find(id=>H[id]&&H[id].d==='up')||ids[0]; const tr2={...tr,[side]:tr[side].concat(pick)}; const rest=ids.filter(id=>id!==pick).slice(0,8);
+        const H2=trHintsFor(B,side,rest,tr2), b2=bar(B,tr2.give,tr2.get);
+        for(const id of rest){ reN++; const g3=side==='give'?tr2.give.concat(id):tr2.give, t3=side==='get'?tr2.get.concat(id):tr2.get, dx=bar(B,g3,t3).x-b2.x, want2=trHintTier('dir',dx); if(H2[id].d!==want2)re++; } } } }
+  ok(__rngState()===r0&&__rngCalls()===c0,'힌트·막대 계산이 본 난수를 씀');
+  ok(N>300,'표본이 적음 '+N); ok(bad===0,'힌트와 막대가 반대로 움직임 '+bad+'/'+N+' (flat '+flat+')'); ok(moved===cand,'막대가 꽉 차거나 비지 않았는데 ▲/▼ 힌트대로 안 움직임 '+moved+'/'+cand);
+  ok(reN>100&&re===0,'묶음을 바꾼 뒤 힌트가 새 묶음 기준이 아님 '+re+'/'+reN);
+});
 /* Cafe 11-25 (뚜땅): import bats were faster than domestic hitters and drafts had few born-fast players. [주력분포] */
 T('[카페 11-25 주력 분포] 새로 만드는 용병 타자는 방망이로 뽑는다: 주력 70+는 5% 미만, 1루·지명은 95% 이상 55 이하, 중견·2루·유격이 코너보다 빠르고, 드문 준족(65+)은 있다. 종합 유지·본 난수 없음·세계 생성과 첫 시범경기 동안 꺼짐 [주력분포] [용병] [외국인]',()=>{ fresh();
   const mk=(pos,spd)=>({id:0,isP:false,foreign:'용병',pos,r:{con:55,pow:58,eye:52,spd,def:50,vit:50}}); let id=G.nextId+5000; while(specU('fspd1125',id)<.07)id++; const x=mk('CF',75); x.id=id;
