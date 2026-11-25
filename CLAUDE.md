@@ -28,5 +28,6 @@ Current state / open PRs / pending replies: `docs/claude/STATUS.md` (read it fir
 
 ## Token discipline
 - Do small fixes directly; use a subagent only for long independent work, give one complete brief, avoid repeated resume/interim reports.
+- Subagent model: sonnet for measurement, investigation, merges and simple fixes; haiku for lookups; opus only for core engine/game-rule work (physics, ladder sim, RNG/parity-sensitive changes). Subagents still read this file.
 - CI logs: download, then grep `FAIL |AssertionError|Error:` and section headers `== `; never read whole logs.
 - Read files by range/grep, not whole large files (`src/` files have very long lines).
