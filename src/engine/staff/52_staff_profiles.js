@@ -70,8 +70,9 @@ function coachRunAdj(tid){if(tid==null||!G.coach?.[tid])return 0;const f=c=>{if(
 /* 진루는 보내기/정지와 송구 승부를 분리한다. 강제 진루·홈런에는 적용하지 않는다. */
 function runAdvance(r,fs,ctx,roll){
   /* 사전 기록 생성처럼 코치진 구성 전인 단계는 검증된 중립 진루 모형을 유지한다. */
-  if(!G.coach){const chance=ctx.from===3?ctx.base+runAdj(r,fs):ctx.from===2&&ctx.to===3?ctx.base:ctx.base+(r.r.spd-50)*(ctx.spd??.006)+runAdj(r,fs);return {send:(roll||R)()<chance,safe:true};}
-  const next=roll||R,op=clamp(ctx.base+(r.r.spd-50)*(ctx.spd??.006)+runAdj(r,fs)+(ctx.outs===2&&ctx.to===4?.015:0),0,1),coach=coachRunAdj(r.team);
+  const ra=ctx.phys?trt(r,'br')*.004:runAdj(r,fs); /* physics (46c): speed and the fielder's arm are already in ctx.base */
+  if(!G.coach){const chance=ctx.phys?ctx.base+ra:ctx.from===3?ctx.base+ra:ctx.from===2&&ctx.to===3?ctx.base:ctx.base+(r.r.spd-50)*(ctx.spd??.006)+ra;return {send:(roll||R)()<chance,safe:true};}
+  const next=roll||R,op=clamp(ctx.base+(r.r.spd-50)*(ctx.spd??.006)+ra+(ctx.outs===2&&ctx.to===4?.015:0),0,1),coach=coachRunAdj(r.team);
   /* 유리한 송구 승부를 읽고 보낸다. 낮은 판단력은 불리한 기회도 드물게 잘못 보낸다. */
   const favourable=next()<op,send=next()<clamp(favourable?.97+coach:.025-coach,.002,.995);
   if(!send)return {send:false,safe:false};

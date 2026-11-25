@@ -1,0 +1,136 @@
+/* ===== Batted-ball physics (11-24, docs/plans/2026-11-24-bip-physics.md) =====
+ Behind CAL.phys (06_game). Each ball in play gets exit velocity (EV), launch angle (LA) and spray; the flight/roll decides where and when it
+ lands; the nine fielders (default depth, optional fs.align for the manager mode) race it with their own reaction, speed and range; the glove,
+ arm and runner speed decide infield hits, double plays, tag-ups and extra bases. Type (GB/LD/FB/PU) is read from LA.
+ RNG: bipResolve still runs the old draw sequence on the main stream (same number of R() calls as before) and seeds this model's own stream
+ from it, so main R() call counts never change. Off during buildWorld (WORLD_BUILD), so a new-game world is identical to the old engine.
+ Units: metres, seconds, m/s. x: toward 1B side, y: toward CF. Spray a: degrees, -45 = LF line, +45 = RF line (same as pbp r[19]). */
+let BPH=0; /* physics on for the game being simulated (set by simGame0) */
+const BP={la0:18,laPow:16,laBgb:4,laGb:3.4,laSd:22.6,laSdL:30,laCon:7,laCtl:150,
+  ev0:39.15,evLa:18,evMisL:.006,evPow:4.2,evBab:32,pcCtl:1.6,ctl0:.512,ctlQ:.045,evGap:16,evSd:7,evSdH:4.6,evMis:.004,evMin:13,
+  sp0:3,spPow:22,spH:5,spSd:23,spGB:6,spFB:-5,
+  drag:.62,dragLa:.003,hang:.93,gbK:.85,gbF:6,chop:120,ldH:2.9,ofD:.775,bncL:.75,bncF:.7,pick:.55,cut:.5,gbO:.75,rly:.7,carom:5,
+  reIF:.42,reIFf:.5,vIFf:7.4,reOF:.55,rRng:.002,vIF:4.55,vOF:7,vSpd:.02,vRng:.01,dvIF:1.6,dvOF:2.1,glIF:.75,glOF:1.0,
+  run1:4.35,runB:3.75,runSpd:.006,lhb:.08,armIF:37,armOF:27,armK:.22,xfer:.5,piv:.5,relay:55,
+  xb2:1.25,xb3:-.2,xbN:.22,advB:.25,advS:.42,tagB:-1.2,ifhS:.07,dpS:.12,hrK:.97,eNorm:{GB:1.25,LD:1,FB:.83,PU:.75}};
+const BASE_XY=[[0,0],[19.4,19.4],[0,38.8],[-19.4,19.4],[0,0]]; /* home, 1B, 2B, 3B, home */
+const BP_POS={P:[18.4,0],C:[1.2,180],'1B':[33,34],'2B':[45,13],SS:[45,-13],'3B':[34,-33],LF:[0,-28],CF:[0,0],RF:[0,28]}; /* [r, a]; outfield r = BP.ofD x fence at a */
+const BP_IDX={P:1,C:2,'1B':3,'2B':4,'3B':5,SS:6,LF:7,CF:8,RF:9};
+const BP_OF={LF:1,CF:1,RF:1};
+const BCT={HIT:0,ROUTINE:1,RUNNING:2,DIVING:3,WALL:4,ROBBED:5,FIELDED:6,STOP:7,HR:8,OFFWALL:9}; /* catch / play type in the per-PA record */
+const xyA=(r,a)=>{ const t=a*Math.PI/180; return [r*Math.sin(t),r*Math.cos(t)]; };
+const dist2=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]);
+function bpDim(){ return PARK!=null&&G&&G.teams?stadDim(PARK):{lf:99,cf:122,rf:99,wl:3,wc:3,wr:3}; }
+function fenceAt(D,a){ const t=Math.min(1,Math.abs(a)/45), ln=a<0?D.lf:D.rf; return D.cf+(ln-D.cf)*Math.pow(t,1.3); }
+function wallAt(D,a){ const t=Math.min(1,Math.abs(a)/45), w=a<0?D.wl:D.wr; return (D.wc??3)+((w??3)-(D.wc??3))*t; }
+/* fielder abilities, once per game side and fielder (WeakMap on the side object, never saved) */
+const _bpAb=new WeakMap();
+function bpArmRel(q,pos){ if(!q||pos==='P'||pos==='C')return 0; return (DEF_SPLIT?defBase(q,pos)+dsubRel(q,pos,'arm'):defAt(q,pos)+trt(q,'arm'))-(ERRN[pos]||DEF0); }
+function bpAb(fs,pos){ let M=_bpAb.get(fs); if(!M){ M=new Map(); _bpAb.set(fs,M); } const q=fielderAt(fs,pos), key=pos+':'+(q?q.id:0); let a=M.get(key); if(a)return a;
+  const norm=pos==='P'?DEF0:(ERRN[pos]||DEF0); const dR=q?clamp(rngV(q,pos)-norm,-30,30):0;
+  a={q,pos,of:!!BP_OF[pos],dR,spd:q&&q.r&&q.r.spd!=null&&!q.isP?q.r.spd:45,arm:(BP_OF[pos]?BP.armOF:pos==='P'?30:BP.armIF)+bpArmRel(q,pos)*BP.armK,
+    gl:q?clamp(errV(q,pos,false)-norm,-30,30):0,dp:q&&(pos==='SS'||pos==='2B')?clamp(dpV(q,pos)-norm,-30,30):0};
+  M.set(key,a); return a; }
+/* where each fielder starts: default depth, plus the manager-mode alignment hook fs.align={ifIn:0|1, shift:-1..1 (toward pull side), of:+-m} */
+function bpStart(fs,pos,D,side){ const s=BP_POS[pos]; let r=s[0], a=s[1]; const A=fs&&fs.align;
+  if(BP_OF[pos])r=BP.ofD*fenceAt(D,a)+(A&&A.of||0);
+  if(A&&!BP_OF[pos]&&pos!=='P'&&pos!=='C'){ if(A.ifIn&&pos!=='1B'&&pos!=='3B')r-=8; else if(A.ifIn)r-=5; if(A.shift)a+=(side==='R'?-1:1)*A.shift*12; }
+  if(pos==='C')return [0,-1.2]; return xyA(r,a); }
+/* distance a fielder covers in t seconds after contact (reaction, ~1 s to top speed) */
+function bpReach(ab,t,fly){ const re=(ab.of?BP.reOF:fly?BP.reIFf:BP.reIF)-ab.dR*BP.rRng; const tt=t-re; if(tt<=0)return 0; const v=(ab.of?BP.vOF:fly?BP.vIFf:BP.vIF)+(ab.spd-(ab.pos==="C"?42:55))*BP.vSpd+ab.dR*BP.vRng; return tt<1?v*tt*tt/2:v*(tt-.5); }
+function bpRunT(ab,d){ const re=(ab.of?BP.reOF:BP.reIF)-ab.dR*BP.rRng, v=(ab.of?BP.vOF:BP.vIF)+(ab.spd-(ab.pos==="C"?42:55))*BP.vSpd+ab.dR*BP.vRng; return re+(d<v/2?Math.sqrt(2*d/v):d/v+.5); }
+function bpCatchP(m,ab,wall){ const dv=ab.of?BP.dvOF:BP.dvIF; if(m>=1.5)return 1; if(m>=0)return clamp(.975+ab.gl*.0008,.95,.995)*(wall?.85:1); if(m<-dv)return 0; const k=1+m/dv; return clamp((.08+.72*k*k)*(1+ab.gl*.012),0,.92)*(wall?.6:1); }
+/* flight: carry distance and hang time (simple drag factor), ground-ball travel time */
+function bpCarry(v,la){ const t=la*Math.PI/180; return v*v*Math.sin(2*t)/9.8*(BP.drag+.0015*v+(30-la)*BP.dragLa)+1.2*Math.cos(t); } /* drag keeps ~2/3 of the vacuum carry; backspin lifts hard-hit balls a little more */
+function bpHang(v,la){ return Math.max(.3,2*v*Math.sin(la*Math.PI/180)/9.8*BP.hang+.12); }
+function bpGbV(v,la){ return v*Math.cos(la*Math.PI/180)*BP.gbK*(la<0?clamp(1+la/BP.chop,.5,1):1); }
+function bpGbT(vg,s){ return s/vg*(1+s/(vg*BP.gbF)); }
+function bpRunner(p){ return clamp(((p&&p.r&&p.r.spd)||45),15,95); }
+function bpBat1(b){ return BP.run1-(bpRunner(b)-50)*BP.runSpd-(b&&b.bt==='좌'?BP.lhb:0); }
+const bpSig=x=>1/(1+Math.exp(-x));
+/* EV / LA / spray from batter, pitcher and the matchup's in-play quality (babip already holds batter, pitcher, coaches, analysts, momentum) */
+/* pitcher control = weak contact (check-sens '맞춰 잡기'): the old path turned the control part of the matchup BABIP into fewer hits almost 1:1, but EV alone
+   carries only ~1/6 of a BABIP change. dq is that control part (BABIP units, ~0 for a league-average control pitcher): a fine-control pitcher (dq<0) gets more topped
+   balls and pop-ups (wider LA spread), a wild one (dq>0) more balls just out of reach (lower catch chance). Only control: stuff keeps its K/HR role. */
+function bpCtlQ(p){ return -(cc(p.r.ctl,0)-BP.ctl0)*BP.ctlQ; }
+function bpDraw(b,p,babip,qb,qp,side,u,n){ const pw=cc(b.r.pow,0), cn=cc(b.r.con,0);
+  const la=BP.la0+(pw-.5)*BP.laPow-hn('bgb',b.id)*BP.laBgb-gbT(p)*BP.laGb+(z=>z*((z<0?BP.laSdL:BP.laSd)-(cn-.5)*BP.laCon-Math.min(0,bpCtlQ(p))*BP.laCtl))(n()); /* split normal: a long tail of topped balls, a shorter one of pop-ups */
+  const gap=((qb.d2||.2)+(qb.d3||.015))*((qp&&qp.x2)||1)-.215;
+  let ev=BP.ev0+(pw-.5)*BP.evPow+(babip-LGP.babip)*BP.evBab+gap*BP.evGap; { const z=n(); ev+=z*(z>0?BP.evSdH:BP.evSd); } /* left-skewed: a long tail of weak contact, a short tail of barrels */ ev-=(la<BP.evLa?BP.evMisL:BP.evMis)*(la-BP.evLa)*(la-BP.evLa); /* squared-up contact peaks near 18 deg: topped grounders and pop-ups come off softer */ ev=Math.max(BP.evMin,ev);
+  let s=BP.sp0+(pw-.5)*BP.spPow+hn('pull',b.id)*BP.spH+(la<10?BP.spGB:la>25?BP.spFB:0)+n()*BP.spSd; let k=0; while(Math.abs(s)>44&&k++<4)s=BP.sp0+n()*BP.spSd; s=clamp(s,-44,44);
+  return {ev,la:clamp(la,-75,85),a:side==='R'?-s:s}; }
+const bpType=la=>la<10?'GB':la<25?'LD':la<50?'FB':'PU';
+/* the whole play for one ball in play. Returns '1B'|'2B'|'3B'|'OUT' and fills LBIP (t,pos,side,fid,a,d,k,ph) */
+function bpPlay(b,p,babip,qb,qp,fs,seed){ return withRng(seed,()=>{ const u=()=>R(), n=()=>{ let s=0; for(let i=0;i<4;i++)s+=R(); return (s-2)*1.732; };
+  const side=bipSide(b,p), D=bpDim(); let B=bpDraw(b,p,babip,qb,qp,side,u,n), t=bpType(B.la); let fd=fenceAt(D,B.a);
+  if(t!=='GB'){ let k=0; while(bpCarry(B.ev,B.la)>fd-.5&&k++<5){ B=bpDraw(b,p,babip,qb,qp,side,u,n); t=bpType(B.la); fd=fenceAt(D,B.a); if(t==='GB')break; } } /* home runs are decided before (outcome): a ball in play stays in the park */
+  const out=bpResolveBall(B,t,b,fs,D,fd,side,u,n,clamp(1-Math.max(0,bpCtlQ(p))*BP.pcCtl,.9,1)); return out; }); }
+function bpResolveBall(B,t,b,fs,D,fd,side,u,n,cq){ /* cq: catch-chance factor from the pitcher's control (bpCtlQ) */ const v=B.ev, a=B.a, la=B.la, dir=xyA(1,a); const POS=['P','C','1B','2B','3B','SS','LF','CF','RF'];
+  const st={}; for(const q of POS)st[q]={ab:bpAb(fs,q),xy:bpStart(fs,q,D,side)};
+  const rec={t,ev:B.ev,la,a,ct:BCT.HIT,pos:null,fx:0,fy:0,lx:0,ly:0,T:0,tp:0,rp:null,arm:30,tg:0,tm:0,ifh:0,eM:1,out:false};
+  const fin=(pos,o)=>{ const f=st[pos]; rec.pos=pos; rec.fx=f.xy[0]; rec.fy=f.xy[1]; rec.arm=f.ab.arm; rec.res=o; return rec; };
+  if(t==='GB'){ const vg=bpGbV(v,la); /* infielders in the order the ball reaches them */
+    const IF=['P','3B','1B','SS','2B'].map(q=>{ const f=st[q], proj=f.xy[0]*dir[0]+f.xy[1]*dir[1]; return {q,f,proj}; }).filter(x=>x.proj>-2).sort((x,y)=>x.proj-y.proj);
+    const b1=BASE_XY[1], tOutAt=(q,f,pt,tf)=>{ const dB=dist2(pt,b1); return q==='1B'&&dB<14?tf+.25+dB/7.2:tf+BP.xfer-f.ab.gl*.004+dB/f.ab.arm; };
+    for(const {q,f,proj} of IF){ const sMax=q==='P'?24:52; let best=-99,bs=0,bt=1e9; /* earliest feasible intercept that gives the quickest out; else the closest dive */
+      for(let s=3;s<=Math.min(sMax,proj+9);s+=2.5){ const pt=[s*dir[0],s*dir[1]], tb=bpGbT(vg,s), m=bpReach(f.ab,tb)+BP.glIF-dist2(f.xy,pt);
+        if(m>=0){ const to=tOutAt(q,f,pt,tb+(m<1?.2:0)); if(bt>1e8||to<bt){ bt=to; best=Math.max(m,best<0?m:best); bs=s; best=m; } } else if(bt>1e8&&m>best){ best=m; bs=s; } }
+      if(best<-BP.dvIF)continue; const pc=Math.min(1,bpCatchP(best,f.ab,false)*cq); if(u()>=pc)continue; /* got a glove on it, or dove and missed: the ball goes on */
+      const pt=[bs*dir[0],bs*dir[1]], tf=bpGbT(vg,bs)+(best<0?.85:best<1?.2:0); rec.lx=pt[0]; rec.ly=pt[1]; rec.T=tf; rec.ct=best<0?BCT.STOP:BCT.FIELDED;
+      /* throw to first: the first baseman takes it himself near the bag (or flips to the pitcher) */
+      const dB=dist2(pt,b1), tOut=tOutAt(q,f,pt,tf);
+      const tR=bpBat1(b)+(la<-15?.1:0); rec.tg=1; rec.tm=tR-tOut; rec.tp=tf; rec.rp=pt; rec.eM=(best<0?1.9:best<1?1.25:.85)*(1+Math.max(0,dB-28)/45);
+      if(u()<bpSig(rec.tm/BP.ifhS)){ rec.out=true; return fin(q,'OUT'); }
+      rec.ifh=1; return fin(q,'1B'); }
+    /* through the infield: the outfielder who can get to its path first cuts it off */
+    const c=bpChase(st,['LF','CF','RF'],dir,40,bpGbT(vg,40),vg*BP.gbO,fd,u); rec.lx=c.pt[0]; rec.ly=c.pt[1]; rec.T=c.tb; rec.tp=c.tp; rec.rp=c.pt; if(c.wall)rec.ct=BCT.OFFWALL; fin(c.q,null); rec.res=bpExtra(rec,st[c.q].ab,b,u,n); return rec; }
+  /* in the air */
+  const carry=bpCarry(v,la), T=bpHang(v,la), land=Math.min(carry,fd-.4), Lp=[land*dir[0],land*dir[1]], wall=carry>=fd-4; rec.T=T; rec.lx=Lp[0]; rec.ly=Lp[1];
+  if(t==='LD'){ /* infielders snag liners they can reach before the ball gets over them */
+    const th=la*Math.PI/180, vx=v*Math.cos(th);
+    for(const q of ['P','3B','1B','SS','2B']){ const f=st[q], proj=f.xy[0]*dir[0]+f.xy[1]*dir[1]; if(proj<3||proj>carry)continue; const tc=proj/vx*(1+proj/400), h=1+proj*Math.tan(th)-9.8*tc*tc/2;
+      if(h>BP.ldH)continue; const lat=Math.abs(f.xy[0]*dir[1]-f.xy[1]*dir[0]), m=bpReach(f.ab,tc)+BP.glIF+.3-lat; if(m<-BP.dvIF)continue;
+      if(u()<Math.min(1,bpCatchP(m,f.ab,false)*cq)*.97){ rec.ct=m<0?BCT.DIVING:BCT.ROUTINE; rec.T=tc; rec.lx=proj*dir[0]; rec.ly=proj*dir[1]; rec.tp=tc; rec.rp=[rec.lx,rec.ly]; rec.eM=m<0?1.6:.6; rec.out=true; return fin(q,'OUT'); } } }
+  let bq=null,bm=-99; for(const q of ['P','C','1B','2B','3B','SS','LF','CF','RF']){ const f=st[q]; if(q==='C'&&(t!=='PU'||land>30))continue; /* the catcher takes pop-ups only (the broadcast draws catcher plays behind the plate) */ if(q==='P'&&t!=='PU')continue; const m=bpReach(f.ab,T,1)+(f.ab.of?BP.glOF:BP.glIF)-dist2(f.xy,Lp)+(BP_OF[q]&&land>50?.4:0)+(q==='CF'?.25:0); if(m>bm){ bm=m; bq=q; } }
+  const f=st[bq], pc=Math.min(1,bpCatchP(bm,f.ab,wall)*cq); rec.tp=T; rec.rp=Lp;
+  if(u()<pc){ rec.ct=wall&&bm<1.5?BCT.WALL:bm>=1.5?BCT.ROUTINE:bm>=0?BCT.RUNNING:BCT.DIVING; rec.eM=rec.ct===BCT.ROUTINE?.75:rec.ct===BCT.RUNNING?1.3:2.1; rec.out=true; return fin(bq,'OUT'); }
+  /* falls in: it skips on along its line and the fielder who can get to its path first picks it up (or it reaches the wall) */
+  const vh=v*Math.cos(la*Math.PI/180); const c=bpChase(st,land<45?['LF','CF','RF','1B','2B','SS','3B']:['LF','CF','RF'],dir,land,T,Math.max(3,vh*(t==='LD'?BP.bncL:t==='PU'?.15:BP.bncF)),fd,u);
+  if(carry>=fd-1.5||c.wall)rec.ct=BCT.OFFWALL; rec.rp=c.pt; rec.tp=c.tp; fin(c.q,null); rec.res=bpExtra(rec,st[c.q].ab,b,u,n); return rec; }
+/* chase a rolling ball from s0 (time t0, speed v0) along dir: earliest point a fielder reaches before the ball; else the wall (carom) */
+function bpChase(st,qs,dir,s0,t0,v0,fd,u){ for(let s=s0;s<fd-1;s+=3){ const pt=[s*dir[0],s*dir[1]], tb=t0+bpGbT(v0,s-s0); let bq=null; for(const q of qs){ if(bpRunT(st[q].ab,dist2(st[q].xy,pt))<=tb-BP.cut){ bq=q; break; } } if(bq)return {q:bq,pt,tb,tp:tb+BP.pick}; }
+  const pt=[(fd-1)*dir[0],(fd-1)*dir[1]], tb=t0+bpGbT(v0,Math.max(0,fd-1-s0)); let bq=qs[0], bt=1e9; for(const q of qs){ const x=bpRunT(st[q].ab,dist2(st[q].xy,pt)); if(x<bt){ bt=x; bq=q; } }
+  const back=[(fd-1-BP.carom)*dir[0],(fd-1-BP.carom)*dir[1]]; return {q:bq,pt:back,tb,tp:Math.max(tb+.5,bt)+BP.pick+.3*u(),wall:true}; }
+/* how far the batter goes on a hit: base times vs the throw from where the ball was picked up */
+function bpExtra(rec,ab,b,u,n){ const t1=bpBat1(b), bt=BP.runB-(bpRunner(b)-50)*BP.runSpd; const thr=k=>{ const d=dist2(rec.rp,BASE_XY[k]); return rec.tp+d/ab.arm+(d>BP.relay?BP.rly:0)+.12; };
+  const m3=thr(3)-(t1+2*bt+.25), m2=thr(2)-(t1+bt+.1); if(m3>BP.xb3+n()*BP.xbN){ rec.tg=3; rec.tm=-m3; return '3B'; } if(m2>BP.xb2+n()*BP.xbN){ rec.tg=2; rec.tm=-m2; return '2B'; } return '1B'; }
+/* runner decisions the engine asks about (06_game advanceRunner): the chance the send is favourable, from runner time vs throw time */
+function bpAdv(L,r,from,to,outs){ const K=L&&L.k; if(!K||!K.rp)return null; const bt=BP.runB-(bpRunner(r)-50)*BP.runSpd, tgt=BASE_XY[to], d=dist2(K.rp,tgt);
+  let tRun, tThr;
+  if(K.out){ if(K.t==='GB'){ tRun=.3+(to-from)*bt*.98-(from===3?.35:.2); /* runner goes on contact */
+      if(from===2&&!(L.pos==='3B'||L.pos==='SS'||L.pos==='P')){ const d1=dist2(K.rp,BASE_XY[1]); tThr=K.tp+BP.xfer+d1/K.arm+.25+38.8/BP.armIF+.15; } /* ball to the right side: the out is taken at first, then the throw across */
+      else tThr=K.tp+BP.xfer+d/K.arm+.15; }
+    else { tRun=K.T+(to-from)*bt*.97; tThr=K.T+(K.ct===BCT.DIVING?1.0:K.ct===BCT.RUNNING?.4:K.ct===BCT.WALL?.6:.15)+d/K.arm+(d>BP.relay?BP.rly:0)+.15; } } /* tag-up */
+  else { const delay=outs===2?.1:K.t==='GB'?.15:K.t==='LD'?.45:Math.min(1.6,K.T*.4); tRun=delay+(to-from)*bt+(to-from-1)*.15-(from===1?.25:from===2?.45:.3); tThr=K.tp+d/K.arm+(d>BP.relay?BP.rly:0)+.15; }
+  const m=tThr-tRun; (L.rn||(L.rn=[])).push([from,to,Math.round(m*10)]); return clamp(bpSig((m-(K.out&&K.t!=='GB'?BP.tagB:BP.advB))/BP.advS),.01,.99); }
+/* double play on a ground ball fielded cleanly by an infielder: feed to second, pivot, relay to first vs the batter */
+function bpDP(L,r1,b,fs){ const K=L&&L.k; if(!K||K.t!=='GB'||!K.rp||K.ifh)return 0; if(K.ct===BCT.STOP)return .04; const pos=L.pos; const b2=BASE_XY[2], d2=dist2(K.rp,b2);
+  const piv=pos==='SS'||pos==='3B'||pos==='P'||pos==='C'?'2B':'SS'; const pa=bpAb(fs,piv), fa=bpAb(fs,pos);
+  const self=(pos==='SS'||pos==='2B')&&d2<7; const tFeed=K.tp+(self?d2/6.5:BP.xfer-fa.dp*.004+d2/fa.arm); const tPiv=self?.4:BP.piv-pa.dp*.006; const tOut=tFeed+tPiv+27.4/(self?fa.arm:pa.arm);
+  const m=bpBat1(b)-tOut; return clamp(bpSig(m/BP.dpS)*.96,0,.96); }
+/* fielder's choice share among non-DP force grounders: lead-runner out when the feed to second is quick */
+function bpFC(L,fs){ const K=L&&L.k; if(!K||!K.rp)return FC_GB; const d2=dist2(K.rp,BASE_XY[2]); return clamp(.55-d2/80+(K.ct===BCT.STOP?-.15:0),.05,.6); }
+/* home run trajectory (the HR itself is decided in outcome); a ball just over a low wall can be robbed by a rangy outfielder */
+function bpHRBall(L,fs,seed){ return withRng(seed,()=>{ const D=bpDim(), side=L.side, z=SPRA_Z[L.pos]||[-16,16,0]; const a=clamp(z[0]+R()*(z[1]-z[0]),-44,44), fd=fenceAt(D,a), over=-Math.log(1-R()*.999)*11, d=fd+over;
+  const la=22+R()*14; let v=40; for(let i=0;i<4;i++){ const c=bpCarry(v,la); v*=Math.sqrt(d/c); } const rec={t:'FB',ev:v,la,a,ct:BCT.HR,pos:L.pos,T:bpHang(v,la),lx:0,ly:0,fx:0,fy:0,tg:0,tm:0,ifh:0,rp:null,arm:30};
+  const P=xyA(d,a); rec.lx=P[0]; rec.ly=P[1]; if(fs&&BP_OF[L.pos]){ const ab=bpAb(fs,L.pos), st=bpStart(fs,L.pos,D,side); rec.fx=st[0]; rec.fy=st[1]; const W=xyA(fd-.5,a);
+    const m=bpReach(ab,rec.T)+BP.glOF-dist2(st,W); if(over<1.2&&wallAt(D,a)<=3.6&&m>0&&R()<clamp(.3+ab.dR*.012,.05,.6)){ rec.ct=BCT.ROBBED; rec.lx=W[0]; rec.ly=W[1]; rec.rp=W; rec.tp=rec.T; rec.arm=ab.arm; rec.out=true; rec.eM=.5; } }
+  return rec; }); }
+/* wall double in a deep park (outcome's park check): the ball hits the wall */
+function bpWallBall(L,seed){ return withRng(seed,()=>{ const D=bpDim(), z=SPRA_Z[L.pos]||[-16,16,0]; const a=clamp(z[0]+R()*(z[1]-z[0]),-44,44), fd=fenceAt(D,a), la=20+R()*12; let v=40; for(let i=0;i<4;i++)v*=Math.sqrt((fd+2)/bpCarry(v,la)); const P=xyA(fd-.5,a);
+  return {t:'FB',ev:v,la,a,ct:BCT.OFFWALL,pos:L.pos,T:bpHang(v,la)*.9,lx:P[0],ly:P[1],fx:0,fy:0,tg:2,tm:0,ifh:0,rp:xyA(fd-6,a),arm:BP.armOF,tp:bpHang(v,la)*.9+1.0}; }); }
+/* LBIP from a physics record. ph = compact per-PA record kept in pbp r[20]:
+   [EV km/h, LA deg, spray deg, hang/ball time x10, land-or-fielded x, y (m), fielder 1-9, play type CT, fielder start x, y, throw target base, throw margin x10 (runner - ball, + = out), infield hit 1/0] (+ runner margins appended at r[20][13]) */
+function bpLBIP(rec,side,fs,b){ const D=bpDim(), fd=fenceAt(D,rec.a), dd=Math.hypot(rec.lx,rec.ly); const R1=x=>Math.round(x);
+  const ph=[R1(rec.ev*3.6),Math.floor(rec.la) /* floor keeps the GB/LD/FB/PU bucket of bpType */,R1(rec.a),R1((rec.T||0)*10),R1(rec.lx),R1(rec.ly),BP_IDX[rec.pos]||0,rec.ct,R1(rec.fx),R1(rec.fy),rec.tg||0,R1((rec.tm||0)*10),rec.ifh?1:0];
+  return {t:rec.t,pos:rec.pos,side,fid:(fielderAt(fs,rec.pos)||{}).id??null,a:R1(rec.a),d:R1(dd/fd*100),k:rec,ph}; }
