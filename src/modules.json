@@ -14,6 +14,7 @@
       "src/engine/players/04b_birth.js",
       "src/engine/league/05_calendar.js",
       "src/engine/matches/06_game.js",
+      "src/engine/matches/06m_mgr_mode.js",
       "src/engine/matches/07_pitch_records.js",
       "src/engine/matches/08_atmosphere.js",
       "src/engine/matches/09_broadcast_context.js",
@@ -196,7 +197,8 @@
       "src/engine/cup/01_cup.js",
       "src/engine/uladder/01_uladder.js",
       "src/engine/uladder/02_uladder_series.js",
-      "src/engine/uladder/03_uladder_auto.js"
+      "src/engine/uladder/03_uladder_auto.js",
+      "src/engine/uladder/04_uladder_mgr.js"
     ],
     "ui": [
       "src/ui/runtime/00_core.js",
