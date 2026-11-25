@@ -7,8 +7,8 @@ const staffRetNow=c=>(c.age||0)>=STAFF_RET_AGE&&(c.yrs<=0||(c.age||0)>=STAFF_RET
 /* 코치 편제: 기존19자리에서26자리로 확장. 1군14명, 2군 감독·코치8명, 잔류·재활4명.
    추가 보직은 기존 담당자의 지도 비중을 나눠 가진다. 사람 수만으로 보너스를 중복 합산하지 않는다. */
 const CROLE={hc:{l:'수석코치',g:1,d:'감독 보좌 · 선수단 분위기'},pc:{l:'투수코치',g:1,d:'투수 경기력·성장(선발 중심)'},bp:{l:'불펜코치',g:1,d:'구원 투수 경기력·성장'},bc:{l:'타격코치',g:1,d:'타자 경기력·성장'},ab:{l:'보조 타격코치',g:1,d:'타자 경기력·성장 보조'},cc:{l:'배터리코치',g:1,d:'포수 수비 성장·볼 배합·투수 제구'},rc:{l:'작전·3루 주루코치',g:1,d:'주루 성장·도루·추가 진루 판단'},r1:{l:'1루 주루코치',g:1,d:'주루 판단 보조·도루 스타트'},dc:{l:'수비코치',g:1,d:'내외야 수비'},cn:{l:'컨디셔닝코치',g:1,d:'체력 관리 · 부상 예방'},tc:{l:'퀄리티컨트롤코치',g:1,d:'데이터로 경기 준비 · 1군 경기력 보조'},
-  fm:{l:'2군 감독',g:2,d:'2군 선수 전체 성장'},fp:{l:'2군 투수코치',g:2,d:'2군 투수 성장'},fb:{l:'2군 타격코치',g:2,d:'2군 타자 성장'},fd:{l:'2군 수비·주루코치',g:2,d:'2군 야수 수비·주루 성장'},fc:{l:'2군 배터리코치',g:2,d:'2군 포수 성장'},rs:{l:'잔류군 투수코치',g:2,d:'잔류군(3군) 투수 성장'},rb:{l:'잔류군 타격코치',g:2,d:'잔류군(3군) 타자 성장'},rh:{l:'재활군 코치',g:2,d:'부상 선수 재활 · 부상 예방 보조'}};
-Object.assign(CROLE,{ap:{l:'보조 투수코치',g:1,d:'선발·불펜 투구폼 교정과 개별 구종 지도'},ic:{l:'내야 수비코치',g:1,d:'내야수 수비 성장·경기 수비 준비'},oc:{l:'외야 수비코치',g:1,d:'외야수 수비 성장·경기 수비 준비'},fh:{l:'2군 수석코치',g:2,d:'2군 선수 지도 전달·육성 지원'},fr:{l:'2군 주루코치',g:2,d:'2군 주루 성장·번트 작전 지도'},fn:{l:'2군 컨디셔닝코치',g:2,d:'2군 체력 성장·부상 예방'},rd:{l:'잔류군 수비코치',g:2,d:'잔류군 야수의 수비 기초 지도'}});
+  fm:{l:'2군 감독',g:2,d:'2군 선수 전체 성장'},fp:{l:'2군 투수코치',g:2,d:'2군 투수 성장'},fb:{l:'2군 타격코치',g:2,d:'2군 타자 성장'},fd:{l:'2군 수비·주루코치',g:2,d:'2군 야수 수비·주루 성장'},fc:{l:'2군 배터리코치',g:2,d:'2군 포수 성장'},rs:{l:'잔류군 투수코치',g:2,d:'3군(2군 등판이 거의 없는) 투수 성장 주담당 · 2군 투수 성장 보조'},rb:{l:'잔류군 타격코치',g:2,d:'3군(2군 출전이 거의 없는) 타자 성장 주담당 · 2군 타자 성장 보조'},rh:{l:'재활군 코치',g:2,d:'3군 재활(장기 부상) 선수 회복 · 부상 후유증 회복 · 부상 예방 보조'}};
+Object.assign(CROLE,{ap:{l:'보조 투수코치',g:1,d:'선발·불펜 투구폼 교정과 개별 구종 지도'},ic:{l:'내야 수비코치',g:1,d:'내야수 수비 성장·경기 수비 준비'},oc:{l:'외야 수비코치',g:1,d:'외야수 수비 성장·경기 수비 준비'},fh:{l:'2군 수석코치',g:2,d:'2군 선수 지도 전달·육성 지원'},fr:{l:'2군 주루코치',g:2,d:'2군 주루 성장·번트 작전 지도'},fn:{l:'2군 컨디셔닝코치',g:2,d:'2군 체력 성장·부상 예방'},rd:{l:'잔류군 수비코치',g:2,d:'3군 야수 수비 성장 주담당 · 2군 야수(포수 제외) 수비 보조'}});
 const CKEYS=Object.keys(CROLE), COACH_EXTRA_ROLES=['ap','ic','oc','fh','fr','fn','rd'], CBASE=CKEYS.filter(k=>!COACH_EXTRA_ROLES.includes(k));
 const CCAR=['프랜차이즈 스타 출신','국가대표 코치 경력','미국 마이너리그 연수','일본 코치 연수','전력분석원 출신','2군에서 오래 지도','우승 코치진 출신','무명 선수 출신 지도자'];
 /* 코치 세부 능력(20~80): 자리마다 보는 능력이 다르다. 지도력(sk)·육성력(dv)은 맡은 자리의 세부 능력에서 나온다.
@@ -108,10 +108,13 @@ function coachBoost(p){ const C=coachesOf(p.team); if(!C)return 0; const tid=p.t
   let b=z(C.hc)*.1+z(C.tc)*.05; if(p.isP)b+=(isSPr(p)?z(C.pc)*.35+z(C.ap)*.1:z(C.pc)*.23+z(C.bp)*.15+z(C.ap)*.07)+z(C.cc)*.15;else b+=z(C.bc)*.34+z(C.ab)*.11;return b; }
 /* 올해 출전 중 1군 비율(타자 타석, 투수 아웃카운트). 기록이 없으면 2군에서 보낸 것으로 본다 */
 function oneShare(p){ const y=G.year; const a=seasonTotalT(p,y,'1군',p.team), f=seasonTotalT(p,y,'퓨처스',p.team); const k=p.isP?'outs':'pa'; const x=(a&&a[k])||0, z=(f&&f[k])||0; return x+z>0?x/(x+z):0; }
+/* 11-25: rd (잔류군 수비코치) was read nowhere. Non-catcher fielders' farm defense share (.15) is now fd .1 + rd .05 (same 2:1 fd:rd ratio as coachToolV farm def). Catchers keep fc .15; pitchers unchanged. */
 function coachDevMult(p){ if(p.team==null)return 1;const C=coachesOf(p.team),tid=p.team,s=oneShare(p),v=c=>effC(c,tid,'dv');
   const v1=(p.isP?(isSPr(p)?v(C.pc)*.45+v(C.ap)*.1+v(C.bp)*.1:v(C.pc)*.3+v(C.ap)*.1+v(C.bp)*.25)+v(C.cc)*.1:v(C.bc)*.55+v(C.ab)*.2)+v(C.hc)*.25;
-  const v2=(p.isP?v(C.fp)*.5+v(C.rs)*.1:v(C.fb)*.35+v(p.pos==='C'?C.fc:C.fd)*.15+v(C.rb)*.1)+v(C.fm)*.3+v(C.fh)*.1;
-  return clamp(1+((v1*s+v2*(1-s))-55)/110,.7,1.35)*axBoost(p)*(p.age<=24&&activeMentor(p.team)?1.05:1); }
+  const v2=(p.isP?v(C.fp)*.5+v(C.rs)*.1:v(C.fb)*.35+(p.pos==='C'?v(C.fc)*.15:v(C.fd)*.1+v(C.rd)*.05)+v(C.rb)*.1)+v(C.fm)*.3+v(C.fh)*.1;
+  /* 11-25 3군·육성 (03c_third_squad): for the farm time a player spent with little or no futures play, the club's 잔류군 coach is his primary farm coach (weights sum to 1 like v2). sq3DevShare is 0 without that coach, so such clubs keep v2 exactly. */
+  const f3=sq3DevShare(p), v3=f3>0?(p.isP?v(C.rs)*.6+v(C.fp)*.1:v(C.rb)*.45+(p.pos==='C'?v(C.fc)*.15+v(C.rd)*.05:v(C.rd)*.2)+v(C.fb)*.05)+v(C.fm)*.2+v(C.fh)*.1:0;
+  return clamp(1+((v1*s+(v2*(1-f3)+v3*f3)*(1-s))-55)/110,.7,1.35)*axBoost(p)*(p.age<=24&&activeMentor(p.team)?1.05:1); }
 /* 계약 시작 시즌: 정규시즌이 끝난 뒤(9월 이후) 맺은 계약은 다음 시즌부터 센다. 그래서 이번 겨울 차감에서 빠진다(cs: 시작 시즌) */
 function ctStartS(){ return (dobj(G.day).m>=9&&G.cal&&G.day>G.cal.end)?G.year+1:G.year; }
 function staffCt(x,years,start){ x.yrs=years; x.cs=start??ctStartS(); x.ce=x.cs+years-1; x.jy=x.cs; return x; } /* jy: 합류 시즌. 새 계약은 시작 시즌부터 일한다. 지금 일하는 사람의 재계약은 staffRenew */

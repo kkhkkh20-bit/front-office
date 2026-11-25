@@ -2,11 +2,9 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const root=path.resolve(__dirname,'..'),source=fs.readFileSync(path.join(root,'dist/engine.js'),'utf8'),before=fs.readFileSync(process.env.COACH_BASE_ENGINE,'utf8');
 /* Active battery parity freezes intentionally changed non-battery coach effects.
    Current-engine future/vacancy comparisons below retain every new specialty. */
-const acorn=require('acorn'),freeze=new Set(['coachBoost','coachCondMult']);
+const acorn=require('acorn'),freeze=new Set(['coachBoost','coachCondMult','bpResolveBall','bpReach','bpCatchP','bpChase']); /* 11-26 dribbler physics (intended, not battery): the base lacks it */
 const controls=acorn.parse(before,{ecmaVersion:'latest'}).body.filter(n=>n.type==='FunctionDeclaration'&&freeze.has(n.id.name)).map(n=>before.slice(n.start,n.end)).join('\n')+String.raw`
-function coachDefenseV(tid){return effC(coachesOf(tid).dc,tid);}
-function coachBuntAdj(){return 0;}
-CAL.phys=0; /* 11-24 batted-ball physics (PR #444) is an intended, owner-approved result change outside the battery; freeze it like the coach effects above so the comparison stays battery-only */
+/* 11-25: the coachDefenseV/coachBuntAdj and CAL.phys=0 freezes were for a base engine without those intended changes (11-23 coach specialties, #444 physics). The PR base (main) now contains them, so freezing them on the new engine alone made main differ from itself; removed. Add new freezes here only for intended changes the base lacks. */
 `;
 const fixture=new Function(source+String.raw`
 withRng(112352,()=>{DEMO.on=false;buildWorld({lite:true});claimTeam(6);hireMgr(G.mmarket[0].id,3);});G.day=G.cal.open+20;G.entryY=G.year;G.mgrDir={};G.ps=null;for(const t of G.teams)setEntry(t.id);for(const p of Object.values(G.players))if(p.team!=null){p.fat=0;p.injOut=0;p.frehab=false;if(p.isP){p.lastStart=G.day-6;p.lastApp=G.day-6;p.ld=[];p.lsD=[];}}return JSON.stringify(G);
