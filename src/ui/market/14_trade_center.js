@@ -12,7 +12,7 @@ function tradeBar(p,tid){ if(!p)return null; const H=why=>({l:'트레이드 불�
   if(p.joinY>G.year)return H('올해 입단한 신인은 트레이드할 수 없습니다.');
   try{ if(sdLock(p))return H(sdLockWhy(p)); }catch(e){}
   try{ if(faSignLock(p))return H('FA로 계약한 선수는 다음 시즌 개막 전까지 트레이드할 수 없습니다.'); if(faLock(p))return H('FA 신청 예정 선수는 스토브리그 시작 시 FA 공시가 나기 전까지 트레이드할 수 없습니다.'); }catch(e){}
-  if(p.team!==G.user){ try{ if(hasNtc(p))return H(`계약서에 트레이드 거부권(${p.ntc}년까지)이 있어 데려올 수 없습니다.`); }catch(e){} return null; }
+  if(p.team!==G.user){ try{ if(ntcFor(p,G.user)){ if(!ntcAskable(p,G.user))return H(`트레이드 거부권(${p.ntc}년까지)으로 ${dmd(p.ntcAsk[G.user])}에 우리 구단행을 거절했습니다. 30일 뒤 다시 물을 수 있습니다.`); return {l:'거부권',why:`트레이드 거부권(${p.ntc}년까지)이 있습니다. 제안하면 상대 구단이 선수에게 우리 구단행 동의를 묻습니다.`,hard:false}; } }catch(e){} return null; } /* 상대 거부권 선수도 AI 구단끼리처럼 동의를 물어 데려올 수 있다(조항 감사 11-25) */
   try{ if(tid!=null?ntcFor(p,tid):hasNtc(p))return {l:'거부권',why:`트레이드 거부권(${p.ntc}년까지)이 있어 선수 동의가 필요합니다.`,hard:false}; }catch(e){}
   if(p.noTrade)return {l:'트레이드 불가',why:'트레이드 불가 선수입니다. 다른 구단의 요청을 막지만, 우리가 먼저 제안할 수는 있습니다.',hard:false};
   return null; }

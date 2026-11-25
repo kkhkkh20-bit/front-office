@@ -25,6 +25,15 @@ for(const w of [1366,390]){await p.setViewportSize({width:w,height:w===390?844:7
   await p.evaluate(()=>{UI.tab='home';UI.trade=null;UI.sheet=_rid;render();});await p.waitForTimeout(150);
   const prof=await p.evaluate(()=>document.querySelector('#sheet')?.textContent||'');assert.ok(prof.includes('계약 조항')&&prof.includes('구단 연장 옵션')&&prof.includes('선수 옵트아웃'),w+': 선수 상세에 계약 조항이 없음');checks++;
   await noOverflow(w+' 선수 상세');if(w===1366)await noPageScroll('선수 상세');
+  /* 4) 조항 감사 11-25: 선수 화면 연봉·계약 표의 계약 조항 줄(거부권·포스팅 허용) */
+  await p.evaluate(()=>{window._pt0=UI.ptab;A.extOpen(_rid);});await p.waitForTimeout(200);
+  const kv=await p.evaluate(()=>{const el=document.querySelector('#sheet .pf-ct-kv');if(!el)return null;const b=el.getBoundingClientRect();return {t:el.textContent,r:b.right,iw:innerWidth};});
+  assert.ok(kv&&kv.t.includes('계약 조항')&&kv.t.includes('트레이드 거부권')&&kv.t.includes('포스팅 허용'),w+': 연봉·계약 표에 계약 조항 줄이 없음: '+(kv&&kv.t.slice(0,200)));assert.ok(kv.r<=kv.iw+1,w+': 연봉·계약 표가 화면 밖');checks++;
+  await noOverflow(w+' 연봉·계약 표');if(w===1366)await noPageScroll('연봉·계약 표');
+  await p.evaluate(()=>{UI.ptab=window._pt0;closeSheets();render();});
+  /* 5) 조항 감사 11-25: 상대 거부권 선수는 '트레이드 불가'가 아니라 동의를 묻는 '거부권' 표시 */
+  const tg=await p.evaluate(()=>{const tid=G.teams.find(t=>t.id!==G.user).id;const z=domestic(tid).find(x=>!x.foreign&&!x.ys&&!(x.joinY>G.year));z.ctT=tid;z.ntc=ctSeason()+1;delete z.ntcAsk;const b=tradeBar(z,tid);z.ntcAsk={[G.user]:G.day};const b2=tradeBar(z,tid);delete z.ntc;delete z.ntcAsk;return {b,b2};});
+  assert.ok(tg.b&&!tg.b.hard&&tg.b.l==='거부권'&&tg.b.why.includes('동의'),w+': 상대 거부권 선수가 동의 없이 막힘 '+JSON.stringify(tg.b));assert.ok(tg.b2&&tg.b2.hard&&tg.b2.why.includes('30일'),w+': 거절 직후 다시 물을 수 있게 보임');checks++;
   await p.evaluate(()=>{closeSheets();render();});
 }
 assert.deepEqual(errors,[],'페이지 오류: '+errors.join(' | '));console.log(`계약 조항 화면 점검 통과 (${checks}건)`);}
