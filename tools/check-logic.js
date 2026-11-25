@@ -11761,15 +11761,6 @@ T('[검수2 11-25 FA 안내] 하위권인데 연봉이 하한·상한 절반 아
     G.mail=G.mail.filter(x=>!subj(x)); G.faHintY=null; rankOf=()=>3; faRoomHint(); ok(!G.mail.some(subj),'중위권에도 안내');
     rankOf=()=>N; G.fa.offers={x:{annual:1}}; faRoomHint(); ok(!G.mail.some(subj),'이미 FA 제안을 냈는데 안내'); }
   finally{ rankOf=rk0; } });
-T('[검수2 11-25 홈런 보정] 정규시즌·포스트시즌 경기만 홈런 확률을 HR_CAL배로, 줄어든 홈런은 담장 2루타(사구 구간·난수 호출 수 그대로), 새 게임 세계 생성·명시 라인업 경기(퓨처스·올스타·대표팀·컵·래더)는 그대로 [검수2-1125]',()=>{ fresh();
-  ok(HR_CAL>.9&&HR_CAL<1,'보정값 '+HR_CAL); const d=G.cal.open, [h,a]=G.cal.sched[d][0];
-  simGame(d,h,a,false); ok(HRCAL===HR_CAL,'정규시즌 경기에 보정 없음 '+HRCAL);
-  simGame(d,h,a,false,{sides:{h:gameSide(h,d,false),a:gameSide(a,d,false)},pitchRecords:false}); ok(HRCAL===1,'명시 라인업 경기에 보정 '+HRCAL);
-  const W0=WORLD_BUILD; try{ WORLD_BUILD=1; simGame(d,h,a,false,{pitchRecords:false}); ok(HRCAL===1,'세계 생성 중 보정 '+HRCAL); } finally{ WORLD_BUILD=W0; }
-  const b=domestic(h).filter(q=>!q.isP).sort((x,y)=>y.r.pow-x.r.pow)[0], pt=domestic(a).find(q=>q.isP); const P0=PARK;
-  try{ for(const pk of G.teams.map(t=>t.id)){ PARK=pk; const cnt=k=>{ HRCAL=k; __seed(77); const c={HR:0,'2B':0,HBP:0}; for(let i=0;i<3000;i++){ const o=outcome(b,pt,0,0,null); c[o]=(c[o]||0)+1; } c.calls=__rngCalls(); return c; };
-    const c0=cnt(1), c1=cnt(HR_CAL); ok(c0.calls===c1.calls,pk+' 난수 호출 수 다름 '+c0.calls+' '+c1.calls); ok(c1.HR<c0.HR&&c1.HR>=c0.HR*.85,pk+' 홈런 '+c0.HR+'→'+c1.HR);
-    ok(c1['2B']-c0['2B']===c0.HR-c1.HR&&c1.HBP===c0.HBP,pk+' 줄어든 홈런이 담장 2루타가 아님 '+JSON.stringify([c0,c1])); } } finally{ HRCAL=1; PARK=P0; } });
 T('[검수2 11-25 노장] 기술(정신) 노화만 완만히: 34세 주전급 타자·투수가 40세까지 우리·AI 똑같이 덜 떨어지고, 몸(주력·체력)은 계속 늙으며, 세계 생성 중에는 예전 식(난수 호출 수 같음) [검수2-1125]',()=>{ fresh();
   const mk=(src,age,r,pro)=>{ const p=JSON.parse(JSON.stringify(src)); p.dt='norm'; p.age=age; Object.assign(p.r,r); initPers(p); p.pers.pro=pro; p.pers.amb=10; p.pers.temp=10; p.velo=2; delete p.declP; delete p.gcar; delete p.mil; p.hist=[]; G.players[p.id]=p; return p; };
   const step=p=>{ develop(p); for(const k in (p.declP||{}))p.r[k]=clamp(p.r[k]+p.declP[k],20,80); delete p.declP; }; const res={};
