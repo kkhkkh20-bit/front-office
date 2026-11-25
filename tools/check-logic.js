@@ -11752,6 +11752,32 @@ T('[카페 11-25 선수 화면] 선수 창 안의 그 선수 이름은 이름으
   const css=__src1122('src/css/players/22_full_player_profile.css'); ok(!/pf-season-table :is[(]th,td[)]:nth-child[(]n[+][0-9]+[)][{]display:none/.test(css),'시즌 통계 열을 숨김(홈런·타점·탈삼진이 안 보임)');
   ok(css.includes('#sheet .pf-season-table .tw{overflow-x:auto')&&css.includes('#sheet .pf-season-table .tw table{min-width:max-content}'),'시즌 통계 표가 옆으로 밀리지 않음');
   const gb=__src1122('src/ui/actions/41_guard_boot.js'); ok(gb.includes("addEventListener('click',e=>{ if(!swAt)return;")&&gb.includes('e.changedTouches'),'가로로 민 뒤 클릭을 막는 처리 없음'); });
+T('[등번호1125] 빈 번호 목록(결번 표시·고치는 중 값 반영)과 선호 등번호(난수 없음·저장 뒤 같은 값)',()=>{ fresh(); const tid=G.user, all=()=>Object.values(G.players).filter(p=>p.team===tid);
+  const used=new Set(all().map(jno)), F=freeNos(tid); ok(F.free.length>0,'준비: 빈 번호 없음'); ok(F.free.every(n=>!used.has(n)&&n>=0&&n<=99),'빈 번호 목록에 쓰는 번호');
+  ok([...Array(100).keys()].every(n=>used.has(n)||F.ret.includes(n)||F.free.includes(n)),'0~99 중 빠진 빈 번호');
+  const k=F.free[0]; G.retNos=[{name:'전설',no:k,y:2020}]; const F2=freeNos(tid); ok(!F2.free.includes(k)&&F2.ret.includes(k),'영구결번이 빈 번호에 나옴');
+  const a=all()[0], k2=F2.free[0], F3=freeNos(tid,{[a.id]:String(k2)}); ok(!F3.free.includes(k2)&&F3.free.includes(jno(a)),'고치는 중 값이 빈 번호에 반영 안 됨');
+  const ps=Object.values(G.players).filter(p=>p.team!=null); for(const p of ps)jno(p); const r0=__rngCalls(); const P1=ps.map(p=>noPref(p)); ok(__rngCalls()===r0,'선호 등번호가 본게임 난수를 씀');
+  ok(P1.every(n=>Number.isInteger(n)&&n>=0&&n<=99),'선호 등번호가 0~99 밖'); G=JSON.parse(JSON.stringify(G)); const P2=ps.map(p=>noPref(G.players[p.id])); ok(JSON.stringify(P1)===JSON.stringify(P2),'저장·불러오기 뒤 선호 등번호가 바뀜');
+  const p=all().find(q=>!q.noBy), n0=jno(p); p.hist=[{y:G.year-1,t:tid,lvl:1}]; ok(noPref(p)===n0,'한 구단만 뛴 선수의 선호 번호가 지금 번호가 아님');
+  const ot=G.teams.find(t=>t.id!==tid).id; p.noBy={[ot]:(n0+1)%100}; p.hist=[{y:G.year-3,t:ot,lvl:1},{y:G.year-2,t:ot,lvl:1},{y:G.year-1,t:tid,lvl:1}]; ok(noPref(p)===(n0+1)%100,'가장 오래 뛴 구단 번호가 선호가 아님');
+  p.hist=[]; p.noBy=null; const dr0=p.draft; p.draft=null; ok(noPref(p)===n0,'기록 없는 기존 선수의 선호 번호가 지금 번호가 아님'); p.draft={y:G.year-1}; const L0=NO_PREF_POS[p.isP?'P':p.pos==='C'?'C':['1B','2B','3B','SS'].includes(p.pos)?'I':'O']; ok(L0.includes(noPref(p))&&noPref(p)===noPref(p),'뛴 기록 없는 신인은 포지션 번호'); p.draft=dr0;
+  const html=__src1122('src/ui/players/36_roster_tab.js'); ok(html.includes('data-a="noPick"')&&html.includes('freeNos(tid,D)')&&html.includes('data-a="noPrefFill"')&&html.includes('data-a="noAutoTog"')&&html.includes('ne-fn ret'),'등번호 정리 창에 빈 번호·결번·선호 맞추기 없음'); });
+T('[등번호1125] 시즌 초 선호 번호 맞추기: 겹침 없음·결번·쓰는 번호 안 뺏음·오래 뛴 선수 먼저·직접 정한 번호 그대로·AI 동등·끄기',()=>{ fresh(); const tid=G.user, ot=G.teams.find(t=>t.id!==tid).id, of=t=>Object.values(G.players).filter(p=>p.team===t);
+  for(const p of Object.values(G.players))if(p.team!=null){ jno(p); p.hist=[{y:G.year-1,t:p.team,lvl:1}]; p.noBy=null; } /* 모두 지금 번호가 선호: 아래 선수만 바꾼다 */
+  const far=G.teams.find(t=>t.id!==tid&&t.id!==ot).id, want=(p,n,ys)=>{ p.noBy={[far]:n}; p.hist=[...Array(ys)].map((_,i)=>({y:G.year-10+i,t:far,lvl:1})); };
+  const U=of(tid), fr=()=>freeNos(tid).free; const [f1,f2,f3]=fr(); const [a,b,c,d,e,g]=U; const held=jno(e);
+  want(a,f1,3); want(b,f1,2); /* 같은 빈 번호: 오래 뛴 a 먼저 */ a.hist.push({y:G.year-1,t:tid,lvl:1},{y:G.year-2,t:tid,lvl:1}); want(c,held,5); /* e가 쓰는 번호는 안 뺏음 */
+  want(d,f2,4); d.noLk=tid; /* 직접 정한 번호 */ G.retNos=[{name:'전설',no:f3,y:2020}]; want(g,f3,6); /* 결번 */
+  const A0=of(ot), [h]=A0; const af=freeNos(ot).free[0]; want(h,af,3);
+  const nb=jno(b), nc=jno(c), nd=jno(d), ng=jno(g), r0=__rngCalls(); const ch=noPrefSeason(); ok(__rngCalls()===r0,'선호 번호 맞추기가 본게임 난수를 씀');
+  ok(jno(a)===f1&&jno(b)===nb,'오래 뛴 선수가 먼저 선호 번호를 받지 않음: '+jno(a)+'/'+jno(b)); ok(jno(c)===nc&&jno(e)===held,'다른 선수가 쓰는 번호를 가져감'); ok(jno(d)===nd,'직접 정한 번호를 바꿈'); ok(jno(g)===ng&&!of(tid).some(p=>jno(p)===f3),'결번을 줌');
+  ok(jno(h)===af,'AI 구단은 선호 번호를 안 맞춤(동등)'); ok(ch.some(x=>x.p===a),'우리 구단 바뀐 목록 없음'); ok(G.mail.some(m=>m.subj==='새 시즌 등번호 정리'&&m.body.includes(a.name)),'소식함 알림 없음');
+  for(const t of G.teams){ const L=of(t.id).map(jno); ok(new Set(L).size===L.length,tshort(t.id)+' 등번호 겹침'); }
+  ok(noPrefSeason().length===0,'두 번 돌리면 또 바뀜');
+  ok(setPlayerNo(b.id,String(freeNos(tid).free[0]))===''&&b.noLk===tid,'직접 고친 번호가 잠기지 않음');
+  const [i1]=freeNos(tid).free; const q=of(tid).find(p=>p.noLk==null&&p!==a); want(q,i1,3); G.noPrefOff=true; const nq=jno(q), [h2]=A0.slice(1), af2=freeNos(ot).free[0]; want(h2,af2,3); noPrefSeason(); ok(jno(q)===nq,'자동 맞추기를 꺼도 우리 구단이 바뀜'); ok(jno(h2)===af2,'우리가 끄면 AI도 안 맞춤');
+  const camp=String(campStart); ok(camp.includes('noPrefSeason()'),'스프링캠프 시작에 선호 번호 맞추기 없음'); ok(String(noPrefSeason).includes('WORLD_BUILD'),'창단 중에도 맞춤'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
