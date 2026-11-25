@@ -29,7 +29,7 @@ const STATE=()=>{const c=UI.cast,el=document.querySelector('.cast'),ro=document.
 try{for(const [W,H] of [[1440,900],[390,844]]){const pc=W>=1100,tag=`${W}x${H}`,c=await browser.newContext({viewport:{width:W,height:H},isMobile:!pc,hasTouch:!pc}),p=await c.newPage(),errors=[];p.setDefaultTimeout(300000);
   p.on('pageerror',e=>errors.push(e.message));await p.route('https://**',r=>r.fulfill({body:'',contentType:'text/css'}));
   /* 얼굴 시트(assets 아래 webp)는 문을 열 때까지 붙잡아 둔다 */
-  let gate=true;const held=[];await p.route('**/assets/**/*.webp*',r=>{if(gate)held.push(r);else r.continue();});
+  let gate=true;const held=[],seen=[];await p.route('**/assets/**/*.webp*',r=>{seen.push(r.request().url());if(gate)held.push(r);else r.continue();});
   const release=async()=>{gate=false;const n=held.length;for(const r of held.splice(0))await r.continue();return n;};
   const fit=async what=>{const r=await p.evaluate(()=>({v:document.scrollingElement.scrollHeight-innerHeight,h:document.documentElement.scrollWidth-innerWidth}));assert.ok(r.h<=1,`${tag} ${what}: 가로 넘침 ${r.h}`);if(pc)assert.ok(r.v<=1,`${tag} ${what}: 화면 세로 스크롤 ${r.v}`);};
   const settle=async()=>{let f;for(let i=0;i<50;i++){await p.waitForTimeout(200);f=await p.evaluate(FACES);if(!f.all[1]&&!f.broken)break;}return f;};
@@ -63,7 +63,12 @@ try{for(const [W,H] of [[1440,900],[390,844]]){const pc=W>=1100,tag=`${W}x${H}`,
 
   /* 2. 재생 중인 중계(다른 상대: 새 시트가 필요하다) */
   gate=true;
-  await p.evaluate(()=>{A.castClose(true);A.cast(1);const c=UI.cast;c.spd=3;A.castTeam('a');window.__cast=document.querySelector('.cast');window.__roster=document.getElementById('md-roster');});
+  /* 재생할 경기: 아직 한 번도 요청하지 않은 파일 시트를 쓰는 상대 구단(11-26). G.games[1] 상대의 시트가 1의 화면(홈의 지난 경기 MVP 얼굴 등)에서 이미 받아졌으면
+     재생 중에 요청할 시트가 없어 이 점검이 세계(경기 결과)에 따라 흔들렸다. 그런 경우 아직 시트를 받지 않은 상대와 한 경기를 더 치러 그 경기를 재생한다 */
+  const gi=await p.evaluate(seen=>{const V=FACE6.v18,nm=tid=>V&&V.teams&&V.teams[String(f6T(tid)??tid)],fresh=tid=>{const n=nm(tid);return !!n&&!seen.some(u=>u.includes('/'+n+'.webp'));};
+    for(let i=1;i<G.games.length;i++){const g=G.games[i],op=g.home===G.user?g.away:g.home;if(fresh(op))return i;}
+    const op=G.teams.map(t=>t.id).find(t=>t!==G.user&&fresh(t));if(op==null)return 1;G.day++;const g=simGame(G.day,G.user,op,false);applyGame(G.day,G.user,op,g,false);G.games.push(gameRecord(G.day,G.user,op,g,''));return G.games.length-1;},seen);
+  await p.evaluate(gi=>{A.castClose(true);A.cast(gi);const c=UI.cast;c.spd=3;A.castTeam('a');window.__cast=document.querySelector('.cast');window.__roster=document.getElementById('md-roster');},gi);
   await p.waitForFunction(()=>UI.cast&&!UI.cast.pre,null,{timeout:60000});
   await p.evaluate(()=>{const c=UI.cast;if(c.k>=G.games[c.g].pbp.length-30)castJump(0,false);if(!c.play)A.castPlay();});
   await p.waitForFunction(()=>UI.cast.play&&CT.run&&UI.cast.k>=1,null,{timeout:120000});
