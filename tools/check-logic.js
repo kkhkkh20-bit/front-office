@@ -4671,7 +4671,7 @@ T('[공통 점검] FA 보상: 제출 뒤 영입한 선수는 지명 불가, 중�
   const nw=newPlayer({age:24,isP:false,base:60,pot:65,team:op}); ok(!compCands(c2).some(q=>q.id===nw.id),'제출 뒤 영입한 선수가 후보'); ok(!compResolve(c2,nw.id),'제출 뒤 영입 선수 지명이 통과');
   G.day=c2.exp; compDaily(); ok(c2.stage==='pick','기한 날짜인데 이미 자동 처리'); const t=team(G.user); const cand=compCands(c2); for(const q of cand)q.r&&Object.keys(q.r).forEach(k=>q.r[k]=20); G.day=c2.exp+1; compDaily(); ok(c2.stage==='done','기한 다음 날 자동 처리 안 됨'); ok(!c2.cpid,'가치 낮은 후보인데 사용자 자동 처리가 지명함(AI는 현금)');
   const c3={id:'cpU',pid:fa.id,name:fa.name,grade:'A',from:G.user,to:op,prev:50000,day:G.day,stage:'pick',exp:G.day+3,prot:[],away0:[],pool0:compPool(op).map(q=>q.id)}; G.comp.unshift(c3); const q=compCands(c3)[0]; while(rosterN(G.user)>=ROSTER_MAX)toFree(domestic(G.user).sort((x,y)=>ovr(x)-ovr(y))[0],'테스트'); ok(compResolve(c3,q.id),'준비 실패: 지명'); ok(q.acq&&q.acq.k==='보상선수'&&q.acq.tid===G.user,'영입 정보가 갱신되지 않음 '+JSON.stringify(q.acq&&{k:q.acq.k,tid:q.acq.tid})); });
-T('[공통 점검] 연봉: 요구액을 그대로 주면 친분과 상관없이 합의, 조정 중 예산은 구단안, 1월 20일 전 일괄 확정은 조정을 끝내지 않음, 정확히 12% 차이도 보정',()=>{ fresh(); simTo(()=>G.contract&&!G.contract.done&&G.contract.neg&&Object.keys(G.contract.neg).length>=2); const C=G.contract; const ids=Object.keys(C.neg).filter(id=>C.neg[id].st==='open'&&G.players[id]&&G.players[id].team===G.user); ok(ids.length>=2,'준비 실패');
+T('[공통 점검] 연봉: 요구액을 그대로 주면 친분과 상관없이 합의, 조정 중 예산은 구단안, 1월 20일 전 일괄 확정은 조정을 끝내지 않음, 정확히 12% 차이도 보정',()=>{ fresh(); /* setup (11-26): since #463 this seed's GM is fired at season end (ME()=-99, 0 salary talks); keep owner trust >=40 like the FA scenarios so the user still runs the contract window */ simTo(()=>{ const u=team(G.user); if(u&&!G.unemp&&(u.trust??50)<40)u.trust=40; return G.contract&&!G.contract.done&&G.contract.neg&&Object.keys(G.contract.neg).length>=2; }); const C=G.contract; const ids=Object.keys(C.neg).filter(id=>C.neg[id].st==='open'&&G.players[id]&&G.players[id].team===G.user); ok(ids.length>=2,'준비 실패');
   const p=G.players[ids[0]], n=C.neg[ids[0]]; initPers(p); p.pers.loy=0; if(hasAgent(p)){ const ag=agentOf(p); ag.rel=0; } n.wk=null; const r=salOffer(p.id,n.ask,true); ok(n.st==='ok','요구액 그대로인데 거절: '+r);
   const q=G.players[ids[1]], m=C.neg[ids[1]]; q.newSal=50000; m.st='arb'; m.arb={club:45000,player:65000}; ok(salNext(q)===45000,'조정 중 예산이 '+salNext(q));
   G.day=dnum(C.y+1,1,11); const res=confirmContracts(); ok(typeof res==='string'&&/1월 20일/.test(res)&&m.st==='arb','1월 20일 전 일괄 확정이 조정을 끝냄: '+res);
@@ -11974,6 +11974,33 @@ T('[검수2 11-25 은퇴 예고] 시즌 중 은퇴 예고 비율은 LAST_PV(37�
   ok(LAST_PV.every((v,i)=>v<LAST_P[i])&&LAST_PV[0]===.05&&LAST_PV[3]===.25,'비율 '+LAST_PV); ok(String(lastSeasonDecl).includes("(WORLD_BUILD?LAST_P:LAST_PV)[k]")&&String(lastSeasonDecl).includes("rngHash('lastY',G.year,p.id)"),'세계 생성 분기·고정 난수 없음');
   const me=domestic(G.user).find(q=>!q.isP&&!q.faC&&!q.ys), y=G.year; me.hist=(me.hist||[]).filter(h=>h.lvl!=='1군'); for(let k=1;k<=12;k++)me.hist.push({...bz(),y:y-k,t:me.team,lvl:'1군',pa:400,ab:350,g:100}); setOvr(me,50);
   let hit=0; try{ for(let t=0;t<60;t++){ me.age=37; delete me.lastY; G.year=y+t; lastSeasonDecl(); if(me.lastY===G.year)hit++; } } finally{ G.year=y; delete me.lastY; } ok(hit<=9,'37세 예고 '+hit+'/60'); });
+/* Cafe 11-25 (뚜땅): import bats were faster than domestic hitters and drafts had few born-fast players. [주력분포] */
+T('[카페 11-25 주력 분포] 새로 만드는 용병 타자는 방망이로 뽑는다: 주력 70+는 5% 미만, 1루·지명은 95% 이상 55 이하, 중견·2루·유격이 코너보다 빠르고, 드문 준족(65+)은 있다. 종합 유지·본 난수 없음·세계 생성과 첫 시범경기 동안 꺼짐 [주력분포] [용병] [외국인]',()=>{ fresh();
+  const mk=(pos,spd)=>({id:0,isP:false,foreign:'용병',pos,r:{con:55,pow:58,eye:52,spd,def:50,vit:50}}); let id=G.nextId+5000; while(specU('fspd1125',id)<.07)id++; const x=mk('CF',75); x.id=id;
+  ok(period()==='pre'&&fSpdShape(x)===0&&x.r.spd===75,'shaped during the first preseason');
+  simTo(()=>period()==='season'&&G.day>=G.cal.open+3);
+  const W0=WORLD_BUILD; WORLD_BUILD=1; try{ ok(fSpdShape(x)===0&&x.r.spd===75,'shaped while the world is built'); } finally{ WORLD_BUILD=W0; }
+  const o0=ovr(x), r0=__rngCalls(); ok(fSpdShape(x)>0&&x.r.spd<62,'fast CF bat not pulled to position speed '+x.r.spd); ok(__rngCalls()===r0,'fSpdShape uses main R()'); ok(Math.abs(ovr(x)-o0)<.3,'overall changed '+o0+'→'+ovr(x)); ok(x.r.pow>58,'lost speed value should go to the bat');
+  const y=mk('1B',30); y.id=id; ok(fSpdShape(y)===0&&y.r.spd===30,'slow bat made faster');
+  ok(__fnSrc1122('src/engine/contracts/12_foreign.js','newForeign').includes('fSpdShape(p)'),'newForeign does not shape import bats');
+  const L=[]; for(let i=0;i<300;i++){ const p=newForeign('용병',{market:true,isP:false}); delete G.players[p.id]; L.push(p); }
+  const sh=f=>L.filter(f).length/L.length, mean=A=>avg(A.map(p=>p.r.spd)), fb=L.filter(p=>['1B','DH'].includes(p.pos)), mid=L.filter(p=>['CF','2B','SS'].includes(p.pos)), cor=L.filter(p=>['LF','RF','3B'].includes(p.pos));
+  console.log('STAT foreign spd mean',mean(L).toFixed(1),'70+',sh(p=>p.r.spd>=70).toFixed(3),'65+',sh(p=>p.r.spd>=65).toFixed(3),'1B/DH<=55',(fb.filter(p=>p.r.spd<=55).length/fb.length).toFixed(2),'mid',mean(mid).toFixed(1),'corner',mean(cor).toFixed(1));
+  ok(sh(p=>p.r.spd>=70)<.05,'too many fast import bats '+sh(p=>p.r.spd>=70)); ok(mean(L)<=48,'import bats faster than average '+mean(L));
+  ok(fb.length>=40&&fb.filter(p=>p.r.spd<=55).length/fb.length>=.95,'fast 1B/DH imports'); ok(mean(mid)>mean(cor)+4,'CF/2B/SS not faster than corners '+mean(mid)+' '+mean(cor));
+  const fast=L.filter(p=>p.r.spd>=65); ok(fast.length>=3&&fast.every(p=>!['1B','DH','C'].includes(p.pos)),'speedster imports missing or at 1B/DH/C '+fast.length); });
+T('[카페 11-25 주력 분포] 세계를 만들 때 생긴 아마 학년(새 게임 첫 3년 드래프트)도 1월 1일에 준족·수비 특화 판정을 받는다: 학년마다 준족이 나오고, 졸업 학년 종합 유지, 한 번만, 본 난수 없음, 첫 시범경기까지는 꺼짐 [주력분포] [드래프트] [아마]',()=>{ fresh();
+  const U=amPipe(), H0=Object.values(U.L).filter(e=>!e.P); ok(H0.length>100,'setup: amateur hitters '+H0.length); ok(H0.every(e=>!e.bz&&!e.spec),'setup: world-built amateurs already rolled (new world changed?)');
+  ok(amSpecLate()===0&&H0.every(e=>!e.spl),'specialists rolled during the first preseason');
+  ok(__fnSrc1122('src/engine/draft/13_amateur_league.js','amYearStart').includes('amSpecLate()'),'amYearStart does not roll late specialists'); ok(__fnSrc1122('src/engine/draft/13_amateur_league.js','amMat').includes('p.spec=e.spec'),'amMat drops the specialist tag');
+  simTo(()=>period()==='season'&&G.day>=G.cal.open+3);
+  const before=JSON.parse(JSON.stringify(U.L)), r0=__rngCalls(), n=amSpecLate(); ok(__rngCalls()===r0,'amSpecLate uses main R()'); ok(n>0,'no late specialists');
+  const s2=JSON.stringify(U.L); ok(amSpecLate()===0&&JSON.stringify(U.L)===s2,'not idempotent');
+  const H=Object.values(U.L).filter(e=>!e.P), gys=[...new Set(H.map(e=>e.gy))]; let tot=0;
+  for(const gy of gys){ const L=H.filter(e=>e.gy===gy), sp=L.filter(e=>e.spec==='speed'); tot+=sp.length; console.log('STAT am gy',gy,'hitters',L.length,'speed',sp.length,'glove',L.filter(e=>e.spec==='glove').length); if(L.length>=60)ok(sp.length>=1,'class '+gy+' has no born-fast player'); }
+  ok(tot>=5,'too few speed specialists '+tot);
+  for(const e of H){ const b=before[e.id]; ok(e.spl===1,'entry not flagged'); if(!e.spec){ ok(JSON.stringify(b.r)===JSON.stringify(e.r),'non-specialist changed'); continue; }
+    const k=e.spec==='speed'?'spd':'def'; ok(e.r[k]>=60,'specialist tool too low '+e.r[k]); ok(!['1B','DH'].includes(e.pos)&&!(e.pos==='C'&&e.spec==='speed'),'specialist at '+e.pos); const rem=(e.gp||[]).reduce((a,v)=>a+v,0), gr=(r,sk)=>amOvr(false,Object.fromEntries(Object.entries(r).map(([q,v])=>[q,v+rem*(q===sk?.3:1)]))); ok(Math.abs(gr(e.r,k)-gr(b.r,null))<=2,'graduation-year overall moved '+gr(b.r,null)+'→'+gr(e.r,k)); } });
 const SQ3S=()=>{ fresh(); G.day=G.cal.open+40; G.entryY=G.year; for(const t of G.teams)setEntry(t.id); const y=G.year;
   G.fl={y,games:[],rec:{},playedDays:{},byDay:{},rot:{},div:{}}; for(const t of G.teams)for(let i=0;i<20;i++)G.fl.games.push({d:G.cal.open+i,h:t.id,a:-99,r:i});
   const fut=(p,g)=>{ p.hist=(p.hist||[]).filter(h=>!(h.y===y&&h.lvl==='퓨처스')); if(g>0){ const h=lineFor(p,y,p.team,'퓨처스'); h.g=g; if(p.isP)h.outs=g*6; else h.pa=g*4; } };
