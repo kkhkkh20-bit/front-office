@@ -66,7 +66,10 @@ const assert=require('node:assert/strict'),path=require('node:path'),fs=require(
  log('1440 집중 모드: 후보 행 높이 60px 이하 · 10명 이상 보임',rows.focus&&rows.vis>=10&&rows.max<=60,JSON.stringify(rows));
  log('우리 지명 칸 220px 이상(6줄) · 능력 열',rows.my>=220&&rows.myTh.includes('능력'),JSON.stringify(rows));
  /* 시트를 연 채 다른 구단 지명 3번: 시트 DOM이 바뀌지 않는다(지명 진행 속도는 그대로) */
- await page.evaluate(()=>{G.draft.cur=G.draft.picks.findIndex((x,i)=>i>=G.draft.cur&&x.tid!==G.user);render();const id=draftRanked().find(x=>!(G.shortlist||[]).includes(x.p.id)).p.id;UI.sheet=id;renderSheet();window.__sh=document.querySelector('#sheet .sheet');window.__shId=id;UI.dspeed='fast';dliveStart('am');});
+ await page.evaluate(()=>{G.draft.cur=G.draft.picks.findIndex((x,i)=>i>=G.draft.cur&&x.tid!==G.user);render();const id=draftRanked().find(x=>!(G.shortlist||[]).includes(x.p.id)).p.id;UI.sheet=id;renderSheet();window.__shId=id;});
+ /* CI 11-25: a face sheet finishing its load redraws the open sheet (faceImg onload -> render+renderSheet), which replaced the DOM during the picks below. Let image loads and that redraw settle first. */
+ await page.waitForFunction(()=>{const s=document.querySelector('#sheet .sheet'),w=window.__shWait||(window.__shWait={s,n:0,t:performance.now()});if(s!==w.s){w.s=s;w.n=0;w.t=performance.now();}else w.n++;return !!s&&Object.values(F6IMG).every(im=>im.ok||im.bad)&&w.n>=10&&performance.now()-w.t>=300;},null,{timeout:20000}).catch(()=>{});
+ await page.evaluate(()=>{window.__sh=document.querySelector('#sheet .sheet');UI.dspeed='fast';dliveStart('am');});
  await page.waitForFunction(()=>UI.dl&&UI.dl.feed.filter(x=>!x.me).length>=3,null,{timeout:15000});await page.evaluate(()=>dliveStop());await page.waitForTimeout(200);
  const sh=await page.evaluate(()=>({same:document.querySelector('#sheet .sheet')===window.__sh,open:UI.sheet===window.__shId,n:UI.dl.feed.length,picks:G.draft.picks.filter(x=>x.pid>0).length}));
  log('시트 열린 채 다른 구단 지명 3번: 시트 DOM 교체·재생성 없음',sh.same&&sh.open&&sh.n>=3,JSON.stringify(sh));

@@ -19,7 +19,7 @@ for(const [width,height,touch] of [[1366,768,false],[390,844,true]]){
  // 파일 → 자르기
  await press(pen);await p.locator('#phdlg input[data-cimg]').setInputFiles(upload);await p.waitForSelector('#phdlg .phc-stage canvas');
  assert.equal(await p.locator('.ph-scrim').count(),1,'창은 하나만');assert.equal(await p.evaluate(k=>G.cimg?.[k]??null,key),null,'적용 전에는 저장하지 않음');
- const s0=await p.evaluate(()=>({x:PH.c.x,y:PH.c.y,s:PH.c.s,V:PH.c.V}));const box=await p.locator('#phdlg .phc-stage').boundingBox(),cx=box.x+box.width/2,cy=box.y+box.height/2;
+ const s0=await p.evaluate(()=>({x:PH.c.x,y:PH.c.y,s:PH.c.s,V:PH.c.V}));await p.locator('#phdlg .phc-stage').first().waitFor({state:'visible',timeout:15000});const box=await p.locator('#phdlg .phc-stage').boundingBox(),cx=box.x+box.width/2,cy=box.y+box.height/2;
  if(!touch){ await p.mouse.move(cx,cy);await p.mouse.down();await p.mouse.move(cx+10,cy+40,{steps:4});await p.mouse.move(cx+10,cy+90,{steps:4});await p.mouse.up();
    const s1=await p.evaluate(()=>({y:PH.c.y,s:PH.c.s}));assert.ok(s1.y>s0.y+30,'마우스로 끌어 옮김');
    await p.mouse.move(cx,cy);await p.mouse.wheel(0,-300);await p.waitForTimeout(50);assert.ok(await p.evaluate(s=>PH.c.s>s*1.2,s1.s),'휠로 확대');await p.mouse.wheel(0,600);await p.waitForTimeout(50); }

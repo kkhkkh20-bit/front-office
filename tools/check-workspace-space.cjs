@@ -35,7 +35,7 @@ if(!process.env.WEBKIT){
  for(const route of ['trade:market','transfer:foreign','staff:coach']){
   await p.evaluate(v=>{UI.open={};UI.readingOpen={};UI.it={};UI.workspacePages={};UI.pg={};UI.ff={t:'yb',r:'all',s:'rk'};A.go(v);},route);await p.waitForTimeout(100);
   if(route==='transfer:foreign'){ const h=p.locator('.ws-panel:not([hidden]) .candidate-help>summary'); if(await h.isVisible())await h.click(); } /* 휴대폰(700px 이하)에서는 읽는 법 안내를 숨기는 설계(10_fa_and_patches.css) */
-  const list=p.locator('.ws-panel:not([hidden])>.ws-scroll').first(),box=await list.boundingBox();
+  const list=p.locator('.ws-panel:not([hidden])>.ws-scroll').first();await list.waitFor({state:'visible',timeout:15000}); /* wait for layout before measuring (CI 11-25 boundingBox-null pattern) */const box=await list.boundingBox();
   const scrollable=await list.evaluate(el=>el.scrollHeight>el.clientHeight+10);assert.ok(scrollable,route+' 실제 터치로 확인할 긴 목록');
   const session=await p.context().newCDPSession(p),x=box.x+box.width*.8,y=box.y+box.height-12;
   await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});

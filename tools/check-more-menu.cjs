@@ -21,7 +21,7 @@ for(const [width,height,touch] of [[390,844,true],[1366,768,false]]){
  assert.equal(await p.locator(bar+' .act-main').innerText(),'면담','우리 선수 대표 동작은 면담');
  assert.equal(await p.locator(bar+' > .btn, '+bar+' > .mmenu').count(),2,'행동 줄은 대표 동작과 ⋯ 두 개');
  const b=p.locator(bar+' .mmenu-b');assert.equal(await b.getAttribute('aria-haspopup'),'menu');assert.equal(await b.getAttribute('aria-expanded'),'false');assert.ok(await b.getAttribute('aria-label'));
- if(touch){for(const s of [bar+' .act-main',bar+' .mmenu-b']){const r=await p.locator(s).boundingBox();assert.ok(r.width>=44&&r.height>=44,s+' 44px '+JSON.stringify(r));}}
+ if(touch){for(const s of [bar+' .act-main',bar+' .mmenu-b']){await p.locator(s).first().waitFor({state:'visible',timeout:15000});const r=await p.locator(s).boundingBox();assert.ok(r.width>=44&&r.height>=44,s+' 44px '+JSON.stringify(r));}}
  await tap(b);assert.equal(await b.getAttribute('aria-expanded'),'true','열림');assert.ok(await p.locator(bar+' .mmenu-p').isVisible());
  assert.ok(await p.locator(bar+' .mmenu-p').getAttribute('id')===await b.getAttribute('aria-controls'),'aria-controls');
  const labels=await p.locator(bar+' .mmenu-i').allInnerTexts();

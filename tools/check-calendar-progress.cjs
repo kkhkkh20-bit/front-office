@@ -14,7 +14,9 @@ await reset();await p.evaluate(()=>{const start=G.day;processDay=function(){_cal
 // not finish the batch before Space arrives, and the prior mandatory-stop fixture
 // must not make a broken Space handler pass by stopping automatically on day2.
 await reset();await p.emulateMedia({reducedMotion:'reduce'});
-const keyboardTime=new Date();await p.clock.install({time:keyboardTime});await p.clock.pauseAt(new Date(keyboardTime.getTime()+1000));
+const keyboardTime=new Date();await p.clock.install({time:keyboardTime});
+/* CI 11-25: on a loaded runner more than 1 s passed between install and pauseAt ("Cannot fast-forward to the past"). Pause 1 s after the page's current fake time instead. */
+for(let k=0;;k++){const now=await p.evaluate(()=>Date.now());try{await p.clock.pauseAt(new Date(now+1000));break;}catch(e){if(k>=4||!/past/.test(e.message))throw e;}}
 await p.evaluate(()=>{processDay=function(){_calendarProcess();G.stops=[];for(const e of G.evs||[])e.done=true;G.offers=[];};window._spaceStart=G.day;void A.adv('week');if(!UI.advRun)throw Error('keyboard fixture did not start actual advance');});
 await p.waitForSelector('#adv-progress');await p.keyboard.press('Space');await p.clock.runFor(3000);
 const keyboardStop=await p.evaluate(()=>({running:!!UI.advRun,day:G.day,days:G.lastAdv.days,from:_spaceStart}));

@@ -57,7 +57,7 @@ await p.evaluate(()=>{UI.it=Object.assign(UI.it||{},{setg:'view'});A.go('cfg:set
 for(const compact of [false,true]){await p.evaluate(({id,compact})=>{try{localStorage.setItem('fo-act-mode',compact?'compact':'all');}catch(e){}A.player(id);},{id:fx.old,compact});
   await p.locator('[data-a="pcWhyTip"]').first().waitFor({state:'attached'});if(compact){await hit('.qacts [data-mmenu]:visible');}await p.waitForTimeout(400);/* 선수 화면은 열린 뒤 한 번 더 그린다 */await p.evaluate(()=>[...document.querySelectorAll('[data-a="pcWhyTip"]')].find(e=>e.offsetParent)?.scrollIntoView({block:'nearest',inline:'center'}));const b=p.locator('[data-a="pcWhyTip"]:visible').first();assert.ok(await b.isVisible(),'플레잉코치 제안 항목이 보임 '+(compact?'(⋯ 메뉴)':'(버튼)'));assert.equal(await b.getAttribute('aria-disabled'),'true');assert.match(await b.getAttribute('title'),/비시즌에만 제안할 수 있습니다/);assert.match(await b.innerText(),/플레잉코치 제안/);
   if(compact)assert.match(await b.innerText(),/비시즌에만 제안할 수 있습니다/,'⋯ 메뉴는 항목 아래에 이유 한 줄');
-  if(mob){const r=await b.boundingBox();assert.ok(r.height>=34,'플레잉코치 항목 높이 '+r.height);}await minFont('[data-a="pcWhyTip"]','플레잉코치 항목');
+  if(mob){await b.first().waitFor({state:'visible',timeout:15000});const r=await b.boundingBox();assert.ok(r.height>=34,'플레잉코치 항목 높이 '+r.height);}await minFont('[data-a="pcWhyTip"]','플레잉코치 항목');
   if(!compact){const before=await p.evaluate(()=>JSON.stringify(G.pcoach||{}));/* aria-disabled라 playwright는 '꺼짐'으로 보지만 실제 손가락·마우스는 누를 수 있다 */if(mob)await b.tap({force:true});else await b.click({force:true});await p.waitForFunction(()=>/플레잉코치 제안: .*비시즌/.test(document.getElementById('toast')?.textContent||''));assert.equal(await p.evaluate(()=>JSON.stringify(G.pcoach||{})),before,'이유만 알리고 아무것도 바꾸지 않는다');await noOver('선수 화면');await shot('2-playing-coach-season');await p.evaluate(()=>document.getElementById('toast')?.remove());}
   else await shot('2-playing-coach-compact');
   await p.evaluate(()=>{try{mmClose();}catch(e){}});}
@@ -95,8 +95,8 @@ if(mob){const tab=p.locator('button:not(.gpl-mr)',{hasText:/8월 단장 일정|�
 await p.locator('.gpl-mon').waitFor({state:'visible'});const plans0=await p.evaluate(()=>Object.keys(G.gmPlan).length);
 assert.equal(await p.locator('.gpl-mon .gpl-pk').count(),0,'평소에는 고르기 칸이 없다');await hit('.gpl-mon [data-a="gplEdit"]');
 const rows=p.locator('.gpl-mon .gpl-pk');assert.ok(await rows.count()>=3,'고를 줄');
-for(const r of await rows.all()){const b=await r.boundingBox();assert.ok(b.height>=40,'줄 높이 '+b.height);assert.ok(b.x>=0&&b.x+b.width<=width+1,'줄이 화면 안');}
-{const g=await p.locator('.gpl-mon .gpl-go').boundingBox();assert.ok(g.height>=34&&g.x>=0&&g.x+g.width<=width+1,'취소 단추 크기·위치');}assert.ok(await p.locator('.gpl-mon .gpl-go').isDisabled(),'고르기 전에는 꺼짐');
+await rows.first().waitFor({state:'visible',timeout:15000});for(const r of await rows.all()){const b=await r.boundingBox();assert.ok(b.height>=40,'줄 높이 '+b.height);assert.ok(b.x>=0&&b.x+b.width<=width+1,'줄이 화면 안');}
+{await p.locator('.gpl-mon .gpl-go').first().waitFor({state:'visible',timeout:15000});const g=await p.locator('.gpl-mon .gpl-go').boundingBox();assert.ok(g.height>=34&&g.x>=0&&g.x+g.width<=width+1,'취소 단추 크기·위치');}assert.ok(await p.locator('.gpl-mon .gpl-go').isDisabled(),'고르기 전에는 꺼짐');
 const nRow=await rows.count();await hit('.gpl-mon [data-a="gplAll"]');assert.equal(await p.locator('.gpl-mon .gpl-pk.on').count(),nRow,'모두 고르기');await hit(`.gpl-mon .gpl-pk:has-text("${fx.school} 방문")`);const nPick=nRow-1;
 assert.match(await p.locator('.gpl-mon .gpl-go').innerText(),new RegExp(`고른 ${nPick}건 취소 · ${fx.trip.length+fx.fut.length}일`));await minFont('.gpl-mon','이달 단장 일정');await noOver('일괄 취소');await noPageScroll('일괄 취소');
 await into('.gpl-mon .gpl-go');await shot('4-bulk-cancel-pick');
