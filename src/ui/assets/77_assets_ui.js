@@ -234,7 +234,7 @@ function face7Idx(o){ if(!o||o.pid==null||(G&&G.f6off))return null; const pid=St
   if(o.persona==='staff'&&/^gm/.test(pid))return null; /* 그림 얼굴 후보 */
   const pl=face7Pool(o); if(!pl||!pl.ids.length)return null; const team=pl.k==='c'?(()=>{ const t0=o.team??G.user, ft=typeof faceTeamOf==='function'?faceTeamOf(t0):t0; return ft??t0; })():'L'; /* 감독·코치 사진도 구단 유니폼 시트: 신생 구단은 빌린 시트(그 구단 코치와 겹치지 않게 같은 범위) */ const scope=pl.k+team+(pl.k==='8'?face8Role(o):''); const t1=o.team??G.user, rt=pl.k==='c'&&typeof f23Key==='function'&&f23Key(t1)?+t1:team; /* 배정 범위는 빌린 시트 그대로(같은 사람), 그림은 신생 구단 전용 시트(v23) */
   const M=G.f7=G.f7||{}, Rv=G.f7r=G.f7r||{}, key=o.persona+':'+pid; const mf=String((G.gmP&&G.gmP.face)||''), mine=/^p[78]:/.test(mf)?+mf.slice(3):-1, mk=mf.startsWith('p8:')?'8':'v';
-  const cur=M[key]; if(cur!=null&&Rv[scope+':'+cur]===key&&!(pl.k===mk&&cur===mine))return {k:pl.k,c:cur,team:rt};
+  const cur=M[key]; if(cur!=null&&!(pl.k===mk&&cur===mine)&&(Rv[scope+':'+cur]===key||pl.k==='c'&&pl.ids.some(x=>x.c===cur))){ if(Rv[scope+':'+cur]==null)Rv[scope+':'+cur]=key; return {k:pl.k,c:cur,team:rt}; } /* A coach keeps the assigned person after a club move or an old-save reverse-map repair. */
   const free=x=>{ const h=Rv[scope+':'+x.c]; return (h==null||h===key)&&!(pl.k===mk&&x.c===mine); };
   let C=pl.ids.filter(free); if(!C.length)C=pl.ids.filter(x=>!(pl.k===mk&&x.c===mine)); if(!C.length)return null; /* 다 쓰면 겹치는 것을 허용 */
   const age=o.age||50; C=[...C].sort((a,b)=>Math.abs(a.a-age)-Math.abs(b.a-age)||hn('f7'+a.c,pid)-hn('f7'+b.c,pid)); const c=C[0].c; M[key]=c; Rv[scope+':'+c]=key; return {k:pl.k,c,team:rt}; }
@@ -307,7 +307,9 @@ function faceSheets(a,b){ const L=[], add=(im,cs,cell,x,y,w,o,pad,fc)=>{ if(im)L
     if(b){ add(ld(384),384,cc,6,0,372,576,0); add(ld(256),256,cc,4,0,248,464,0); } else add(ld(256),256,cc,38,18,180,128,0); /* 작은 자리 이마~턱, 큰 자리 머리~가슴 */ if(amPhotoKit(a.t)){const mark=amPhotoMark(a.t);for(const x of L)x.photo={key:a.t,id:c,mark};}return L; }
   if(s==='f7v'){ if(typeof FACE7==='undefined')return L; const hd=faceImg('v7b',FACE7.civ.s256,{big:1}), lo=faceImg('v7s',FACE7.civ.s128);
     if(b){ add(hd,256,c,36,0,184,464,0); add(lo,128,c,18,0,92,232,0); } else { add(hd,256,c,52,0,152,256,0); add(lo,128,c,26,0,76,128,0); } return L; }
-  if(s==='f7c'){ if(typeof FACE7==='undefined')return L; if(f23Key(a.t)){ const hd=f23Img('staff',256,a.t), lo=f23Img('staff',128,a.t); /* 신생 구단 감독·코치(v23 전용 상의, 256이 있으면 더 선명하게) */
+  if(s==='f7c'){ if(typeof FACE7==='undefined')return L;
+    if(typeof COACH25!=='undefined'&&Number.isInteger(c)&&c>=COACH25.offset&&c<COACH25.offset+COACH25.ids.length){ const n=c-COACH25.offset,lo=faceImg('coach25-small:'+n,COACH25.small[n]); if(b)add(faceImg('coach25-large:'+n,COACH25.base+String(n).padStart(2,'0')+'.webp?v='+COACH25.h[n],{big:1}),384,0,0,0,384,464,0); add(lo,128,0,0,0,128,b?232:128,0); return L; }
+    if(f23Key(a.t)){ const hd=f23Img('staff',256,a.t), lo=f23Img('staff',128,a.t); /* 신생 구단 감독·코치(v23 전용 상의, 256이 있으면 더 선명하게) */
       if(b){ add(hd,256,c,36,0,184,464,0); add(lo,128,c,18,0,92,232,0); } else { add(hd,256,c,52,0,152,256,0); add(lo,128,c,26,0,76,128,0); } return L.length&&!L.every(x=>x.im.bad)?L:f23Fb(a,b,L); }
     const im=faceImg('c7'+a.t,FACE7.coach.sheet[String(a.t)]); if(b){ add(staffPhotoHd(a),256,0,36,0,184,464,0); add(im,128,c,18,0,92,232,0); } else add(im,128,c,26,0,76,128,0); return L; }
   if(s==='f8'){ const e=typeof FACE8!=='undefined'&&FACE8.ids[c]; if(!e)return L; const im=faceImg('v8_'+e.p,FACE8.s128[e.p]), z=e.z||128; /* z: 칸 크기(v15 단원은 256px, 얼굴이 커서 어깨까지 넓게) */
