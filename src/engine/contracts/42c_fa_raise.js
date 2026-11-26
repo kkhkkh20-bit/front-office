@@ -26,9 +26,9 @@ function faRzPerWar(p){ const a=p.age, af=a<=27?1.2:a<=29?1.1:a<=30?1:a<=31?.92:
   const n=faRzInjN(p), jf=n===0?1.04:n===1?1:n===2?.92:.84;
   let sf=1; try{ sf=faRzScar(p); }catch(e){} const sl=pSlot(p); sf*=sl==='C'||sl==='SS'?1.05:sl==='SP'?1.03:1;
   return clamp(750*af*jf*sf,500,1000)*ecoIdx(sponSeason()); }
-/* market price (mktPrice) blended toward the WAR price, kept within 70-140% of the market so thin records do not explode */
+/* the WAR price weighs 60% against the market price (mktPrice: what clubs would pay), kept within 75-135% of the market so thin records do not explode */
 function faRzAskAdj(p,mkt){ if(p.foreign||p.team!=null||!faRzOn()||!(G.fa.pool||[]).includes(p.id))return mkt; const e=faExpWar(p); if(e==null)return mkt;
-  return clamp(e*faRzPerWar(p),mkt*.7,mkt*1.4); }
+  return clamp(e*faRzPerWar(p)*.6+mkt*.4,mkt*.75,mkt*1.35); }
 /* ---- Club valuation: normal/easy read the player through their scouts (fixed error per club/winter/player); hard after the first day sees the truth ---- */
 function faRzW(t,p,rec){ if(rec&&rec.wd!=null&&G.day-rec.wd<7)return rec.w; let w=faWorth(t,p); if(!(HARD()&&G.aiTruth)){ const sd=clamp(.05*(t.scoutSd||6)/6,.025,.09); w*=1+clamp(hn('rzW'+t.id+':'+(G.fa.y0??G.year),p.id),-2,2)*sd; }
   w=round5(w); if(rec){ rec.w=w; rec.wd=G.day; } return w; }
@@ -52,7 +52,7 @@ function faRzDaily(p,day){ const F=G.fa, Z=faRzS(), id=p.id; if(p.foreign)return
     const ag=agentOf(p), sty=ag?ag.style:'self';
     for(const k of Object.keys(I)){ if(+k===U||ai[k])continue; const t=team(+k); if(!t)continue; const rec=I[k]; const W=faRzW(t,p,rec), tg=faTgt(t,p), best=faRzBest(p,+k), y=clamp(rec.y||p.ask.years,1,6);
       if(!best){ const gap=p.ask.annual/Math.max(1,W), wait=day-rec.d; let pr=gap<=1?.45:gap<=1.1?.2:gap<=1.25&&wait>=14?.12:0; if(tg)pr+=gap<=1.35?.2:0; /* the ask is above what we think he is worth: wait for it to fall */
-        if(pr>0&&R()<pr){ const a=gap<=1?Math.min(W,p.ask.annual*rnd(.88,.98)):W*rnd(.9,.97); faRzOfferSet(p,t,a,y,day,'open',ev); } }
+        if(pr>0&&R()<pr){ const a=gap<=1?Math.max(W*rnd(.8,.9),Math.min(W,p.ask.annual*rnd(.92,1))):W*rnd(.9,.97); faRzOfferSet(p,t,a,y,day,'open',ev); } } /* opening price: near the ask, never under 80% of the club's own value (old bid rule), never above it */
       else { const need=faRzEq(best,y)*rnd(1.02,1.06); if(need<=W&&R()<(tg?.6:.35)){ if(faRzOfferSet(p,t,need,y,day,'raise',ev))rec.rd=day; } else if(need>W&&!rec.out){ rec.out=1; faRzLog(id,`${tname(t.id)}: 관심 접음(평가액 초과)`); } } }
     for(const k of Object.keys(ai)){ if(+k===U)continue; const t=team(+k), o=ai[k]; if(!t||!o)continue; const best=faRzBest(p,+k); if(!best||offScore(o)>=offScore(best))continue;
       const rec=I[k]||(I[k]={d:day}); if(rec.rd!=null&&day-rec.rd<2)continue; const W=faRzW(t,p,rec), need=faRzEq(best,o.years)*rnd(1.02,1.06);
