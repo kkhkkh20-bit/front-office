@@ -19,7 +19,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   news:
-    runs-on: ubuntu-latest
+    # Keep the supported browser ABI; the 26.04 runner mirror returned dependency URLs with 404.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
