@@ -12397,6 +12397,27 @@ T('[구단주 11-26 연봉 덤프] 셀캡이 꽉 찬 우승 도전 구단은 과
   B.plan={k:'win',y:sponSeason(),d:G.day,prev:'build'}; ok(aiTurnFA(B),'리빌딩 끝난 구단이 FA를 몰아 사지 않음'); B.plan.prev='next'; ok(!aiTurnFA(B),'리빌딩이 아닌데 몰아 사기'); });
 T('[카페 452 FA 자금 보상금] 구단주 FA 자금 요청은 보상금이 큰 선수면 보상금까지 요청할 수 있다(예전 상한: 연봉의 2배)',()=>{ fresh(); const p=Object.values(G.players).find(q=>q.team!=null&&q.team!==G.user&&!q.foreign&&!q.ys); p.faFrom=p.team; p.team=null; p.faGrade='C'; p.faPrevSal=2160; p.ask={annual:625,years:1}; team(G.user).cash=0;
   const comp=faGrantComp(p); ok(comp===Math.round(2160*COMP.C.cash),'보상금 계산 '+comp); const a=faGrantAmt(p,690); ok(a>690*2,'보상금이 큰데 연봉 2배에서 막힘 '+a); ok(a<=690+comp+5,'보상금보다 더 요청 '+a); });
+T('[검수4 11-26 결산 사본] 결산·FA 계약 되돌리기 사본(settlementUndo)은 빈칸 없는 배열을 통째 복사해도 되돌린 상태가 예전 방식과 같다: 빈칸 배열·덧붙인 키·길이·Map·Set·같은 객체 참조·새 최상위 키 [검수4-1126]',()=>{ fresh(); const before=JSON.stringify(G);
+  const shared={a:1}, holey=[1,,3], extra=[1,2]; extra.tag='x'; const m=new Map([['k',{v:1}]]), st=new Set([shared]), fr=Object.freeze([1,{q:1}]);
+  G._t4={holey,extra,shared,arr:[shared,[1,2,{z:3}]],m,st,fr}; const t4=G._t4, inner=t4.arr[1], p0=Object.values(G.players)[0], h0=p0.hist.length, g0=G;
+  const undo=settlementUndo();
+  holey[1]=2; holey.push(9); extra.tag='y'; extra.more=1; extra.length=0; inner[2].z=9; t4.arr.push({}); inner.length=1; m.get('k').v=2; m.set('n',1); st.add({}); shared.a=5; fr[1].q=2;
+  G.teams[0].name='바뀜'; p0.hist.push({y:1}); G.newKey4=1; G={};
+  undo();
+  ok(G===g0,'G 객체가 돌아오지 않음'); ok(holey.length===3&&!(1 in holey)&&holey[2]===3,'빈칸 배열 '+JSON.stringify(holey)+' '+(1 in holey));
+  ok(extra.length===2&&extra[1]===2&&extra.tag==='x'&&!Object.hasOwn(extra,'more'),'덧붙인 키 배열');
+  ok(t4.arr.length===2&&t4.arr[0]===shared&&t4.arr[1]===inner&&inner.length===3&&inner[2].z===3,'중첩 배열·참조'); ok(m.get('k').v===1&&!m.has('n')&&st.size===1&&st.has(shared)&&shared.a===1&&fr[1].q===1,'Map·Set·얼린 배열');
+  ok(p0.hist.length===h0&&!Object.hasOwn(G,'newKey4'),'선수 기록·새 키'); delete G._t4; ok(JSON.stringify(G)===before,'되돌린 저장이 처음과 다름');
+  ok(String(settlementUndo).includes("type:'array'"),'빠른 배열 사본 경로 없음'); });
+T('[검수4 11-26 등번호] 구단을 떠났다 돌아온 선수와 그사이 같은 번호를 받은 선수가 겹치지 않는다: 직접 정한 번호 > 그 구단 시즌 수 > id 순으로 한 명만 지키고, 부르는 순서와 상관없으며 주 난수를 쓰지 않는다(우리·AI 같음) [검수4-1126]',()=>{ fresh();
+  for(const tid of [G.user,G.teams.find(t=>t.id!==G.user).id]){ const L=Object.values(G.players).filter(p=>p.team===tid&&!p.foreign); const a=L[0], b=L[1]; const y=G.year;
+    const set=()=>{ a.hist=(a.hist||[]).filter(h=>h.t!==tid).concat([{y:y-3,t:tid,lvl:'1군'},{y:y-2,t:tid,lvl:'1군'}]); b.hist=(b.hist||[]).filter(h=>h.t!==tid); for(const q of [a,b]){ q.no=55; q.noT=tid; delete q.noLk; } for(const q of L)if(q!==a&&q!==b&&q.no===55&&q.noT===tid)q.no=98; };
+    const c0=__rngCalls();
+    set(); const b1=jno(b), a1=jno(a); set(); const a2=jno(a), b2=jno(b);
+    ok(a1===55&&a2===55,'오래 뛴 선수가 번호를 잃음 '+a1+'/'+a2); ok(b1!==55&&b2!==55&&b1===b2,'겹친 선수 번호 '+b1+'/'+b2+' (순서에 따라 다름)');
+    ok(new Set(L.map(jno)).size===L.length,'구단 안 등번호 겹침');
+    set(); b.noLk=tid; ok(jno(a)!==55&&jno(b)===55,'직접 정한 번호가 우선이 아님');
+    ok(__rngCalls()===c0,'등번호 정리가 주 난수를 씀'); } });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

@@ -1,0 +1,234 @@
+{
+  "version": 1,
+  "base": "assets/v25/coach12/",
+  "offset": 60,
+  "count": 12,
+  "listSize": 128,
+  "detailSize": 384,
+  "originals": [
+    {
+      "path": "source/batch-01.png",
+      "sha256": "563d71651399049b9070ac462d9bb2830f43783b9c870402ebed36f998479ba7",
+      "width": 1254,
+      "height": 1254
+    },
+    {
+      "path": "source/batch-02.png",
+      "sha256": "e079e9251a53ee6acd9c1b0c9b21f64206a9b39187c17bd37f0a107984b9af19",
+      "width": 1254,
+      "height": 1254
+    },
+    {
+      "path": "source/batch-03.png",
+      "sha256": "2b44542f4ee4846b97b6f6d496c85ead61853418da04f98b75f631a439727821",
+      "width": 1254,
+      "height": 1254
+    }
+  ],
+  "files": [
+    {
+      "path": "00.webp",
+      "identity": "coach25-01",
+      "slot": 60,
+      "age": 34,
+      "glasses": 0,
+      "source": "source/batch-01.png",
+      "crop": [
+        0,
+        0,
+        627,
+        627
+      ],
+      "bytes": 17762,
+      "sha256": "e400e108f76a14de16ff0c7a8d75fd1b928f0db35cf8270d4e6c948eeadbdb29",
+      "smallSHA256": "0707c10c8513cb3c20201ac41c3385b22b1d2d3a93ae9a8f7e0c4fd67392f44e"
+    },
+    {
+      "path": "01.webp",
+      "identity": "coach25-02",
+      "slot": 61,
+      "age": 39,
+      "glasses": 0,
+      "source": "source/batch-01.png",
+      "crop": [
+        627,
+        0,
+        627,
+        627
+      ],
+      "bytes": 19134,
+      "sha256": "2fda3c89d82e917f51a5bae3e5887193678a621c01ed4c3e11ed5ed6390f79c4",
+      "smallSHA256": "aa95813a3f003d6aeee7e8f86e2464a4d9f656c16c393eb76c367562d4d17ee7"
+    },
+    {
+      "path": "02.webp",
+      "identity": "coach25-03",
+      "slot": 62,
+      "age": 43,
+      "glasses": 1,
+      "source": "source/batch-01.png",
+      "crop": [
+        0,
+        627,
+        627,
+        627
+      ],
+      "bytes": 20330,
+      "sha256": "0c8d63e01834a2f3f472ca650ef416428dc55ab009d0e1285bc9abea34c15b07",
+      "smallSHA256": "a5d273e6ce32c73a8e3a3722e91f4fb227cb338c9165517b76472c40af04784b"
+    },
+    {
+      "path": "03.webp",
+      "identity": "coach25-04",
+      "slot": 63,
+      "age": 47,
+      "glasses": 0,
+      "source": "source/batch-01.png",
+      "crop": [
+        627,
+        627,
+        627,
+        627
+      ],
+      "bytes": 20276,
+      "sha256": "1421f5c15960dd944b393fd798848f4121e5b18967a2460665a4f6c58bbb2864",
+      "smallSHA256": "b20fc0bceb5117c9c85fce81251b6e4a81b49137c5d8283b047b7ff770569c08"
+    },
+    {
+      "path": "04.webp",
+      "identity": "coach25-05",
+      "slot": 64,
+      "age": 50,
+      "glasses": 0,
+      "source": "source/batch-02.png",
+      "crop": [
+        0,
+        0,
+        627,
+        627
+      ],
+      "bytes": 23500,
+      "sha256": "f1323637518c8e2dee72f9c675e1076348acd8be98c9c0eef1eaa0574d746f5f",
+      "smallSHA256": "1648fbc5c888303ff509d20b98b837acae2c8573f2460a4906211474aa370929"
+    },
+    {
+      "path": "05.webp",
+      "identity": "coach25-06",
+      "slot": 65,
+      "age": 53,
+      "glasses": 1,
+      "source": "source/batch-02.png",
+      "crop": [
+        627,
+        0,
+        627,
+        627
+      ],
+      "bytes": 21636,
+      "sha256": "4c16a4ecbd221a9f3e4e68d7df7d29ddd00e71e6739caf974c62de73d1d146b4",
+      "smallSHA256": "77a0709379afdc0f0162c6adf17380c37be3cb9b86aad6fe60a4f1ba7e5d46f2"
+    },
+    {
+      "path": "06.webp",
+      "identity": "coach25-07",
+      "slot": 66,
+      "age": 56,
+      "glasses": 0,
+      "source": "source/batch-02.png",
+      "crop": [
+        0,
+        627,
+        627,
+        627
+      ],
+      "bytes": 23580,
+      "sha256": "3b31f1a253f2c5ae1ea9527c6b97406844c1899ed46a4c10ab84e8f602ffd51d",
+      "smallSHA256": "c33cfe09a01bf2a02ae7336f695e33d4252b83d11c93d53510a956b52e6b7537"
+    },
+    {
+      "path": "07.webp",
+      "identity": "coach25-08",
+      "slot": 67,
+      "age": 59,
+      "glasses": 0,
+      "source": "source/batch-02.png",
+      "crop": [
+        627,
+        627,
+        627,
+        627
+      ],
+      "bytes": 24774,
+      "sha256": "eaa6fda0632d10297903ac420075b4ea6ed594d14951b516443ad5846fcb5fa8",
+      "smallSHA256": "92c470f1ec7dc20075ee8d8b54f77c72ce958f36b01f9564bcbcfa98a4dd0530"
+    },
+    {
+      "path": "08.webp",
+      "identity": "coach25-09",
+      "slot": 68,
+      "age": 61,
+      "glasses": 1,
+      "source": "source/batch-03.png",
+      "crop": [
+        0,
+        0,
+        627,
+        627
+      ],
+      "bytes": 24754,
+      "sha256": "4eab04bd1fa84fb7e2f90aaeb7206e4b70ec406a426fe4d95af1e657f36127cc",
+      "smallSHA256": "e6cd0eb27c5cbe57798594b64b6d30488109cd7e2d96414a55ae9039cdf62043"
+    },
+    {
+      "path": "09.webp",
+      "identity": "coach25-10",
+      "slot": 69,
+      "age": 64,
+      "glasses": 0,
+      "source": "source/batch-03.png",
+      "crop": [
+        627,
+        0,
+        627,
+        627
+      ],
+      "bytes": 21812,
+      "sha256": "87253d553090cdd0528a3744188f75730a5cd8a6d0dfdba1acf74f31ffce07ef",
+      "smallSHA256": "8a338b0fbc48f4f25f1e927535e504f8b64e8a2b054a57737efd70e94442758e"
+    },
+    {
+      "path": "10.webp",
+      "identity": "coach25-11",
+      "slot": 70,
+      "age": 66,
+      "glasses": 0,
+      "source": "source/batch-03.png",
+      "crop": [
+        0,
+        627,
+        627,
+        627
+      ],
+      "bytes": 24584,
+      "sha256": "eb1a79e0f9dcc24e5fd2d3bedbc949f035affec20382698f8e8bd53a75874370",
+      "smallSHA256": "14b256857210ce4df492df5d81b8b4ce58f585dc06f77f5d1dcb4af85bb53f4d"
+    },
+    {
+      "path": "11.webp",
+      "identity": "coach25-12",
+      "slot": 71,
+      "age": 69,
+      "glasses": 1,
+      "source": "source/batch-03.png",
+      "crop": [
+        627,
+        627,
+        627,
+        627
+      ],
+      "bytes": 24304,
+      "sha256": "1c83e2b5a2dc75dd8df11c0a3b223d615884a1ad8ec88f5c8563cbf4dc324286",
+      "smallSHA256": "a690d75bec0247371387444b34833dc336933c714c880c395db7e35010e2a504"
+    }
+  ]
+}
