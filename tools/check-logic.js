@@ -12342,6 +12342,20 @@ T('[구단주 11-26 해외 선수단 깊이 해마다] 은퇴·승격·새 얼�
     for(const lg of WPS_LGS)for(let c=0;c<OVL_C[lg].length;c++){ const n=(M[lg+':'+c]||[]).length; ok(DEEP1126[lg]?n>=30&&n<=32:n>=28&&n<=34,G.year+' '+lg+':'+c+' 인원 '+n); }
     up+=ovrAll().filter(e=>(e.moves||[]).some(m=>m.y===G.year-1&&m.why==='시즌 뒤 유망주 승격')).length; }
   ok(__rngCalls()===c0,'해마다 흐름이 주 난수를 씀'); ok(up>0,'트리플A 유망주가 한 번도 승격되지 않음'); ok(ovrAll().length<=98*32,'선수단이 끝없이 늘어남 '+ovrAll().length); });
+T('[구단주 11-26 유망주 장기계약] 보통·어려움 AI는 셀캡이 비면 잠재력 높은 자기 유망주(26세 이하)를 5~7년 미리 묶고, 쉬움·세계 생성은 그대로, 주 난수 무사용',()=>{ fresh(); G.aiTruth=1;
+  const t=G.teams.find(x=>x.id!==ME()); const ps=domestic(t.id).filter(q=>!q.ys&&!q.foreign); const p=ps.find(q=>q.age<=26&&!q.extNext&&!q.ext&&!q.faC&&faSvc(q)-(q.svc||0)>=2)||ps[0];
+  p.age=Math.min(p.age,23); p.pot=76; setOvr(p,58); delete p.extNext; delete p.ext; delete p.faC; p.svc=Math.min(p.svc||0,2); t.cash=50000;
+  for(const q of ps)if(q!==p&&q.pot>=64)q.pot=60; /* only the planted prospect qualifies */
+  const cap=capOf(G.year+1); ok(capPay(t.id)/cap<.97,'준비: 셀캡 여유 '+Math.round(capPay(t.id)/cap*100));
+  const all=Object.values(G.players); const r0=__rngCalls(); G.cfg=G.cfg||{}; G.cfg.soft=true; const d1=[]; if(!SOFT())aiExtYoung(all,d1); ok(!p.extNext,'쉬움인데 묶음');
+  G.cfg.soft=false; const d=[]; aiExtYoung(all,d); ok(p.extNext&&p.extNext.years>=5&&p.extNext.years<=7,'유망주를 장기계약하지 않음 '+JSON.stringify(p.extNext||null));
+  ok(p.extNext&&p.extNext.annual>p.sal,'연봉이 오르지 않음'); ok(d.some(x=>x.p===p&&x.young),'계약 목록에 없음');
+  ok(__rngCalls()===r0,'주 난수를 씀'); });
+T('[구단주 11-26 하드 외국인] 어려움 AI는 외국인 후보를 진짜 능력으로 보고 좋은 선수에 더 쓴다(첫 날 뒤만), 보통은 그대로',()=>{ fresh();
+  const q=(G.fmarket||[]).map(id=>G.players[id]).find(x=>x&&x.team==null&&x.foreign); ok(q,'준비: 외국인 후보'); const t=G.teams.find(x=>x.id!==ME());
+  G.cfg=G.cfg||{}; G.cfg.hard=true; G.aiTruth=0; const r0=__rngCalls(); const before=fAiHard(); G.aiTruth=1; ok(!before,'첫 날 전에 켜짐');
+  ok(fAiEst(t.id,q)===ovr(q),'어려움인데 진짜 능력이 아님'); ok(Math.abs(fScoreBy(t.id,q)-(ovr(q)-q.ask/800))<1e-9,'어려움 몸값 가중이 다름');
+  G.cfg.hard=false; ok(!fAiHard(),'보통인데 켜짐'); ok(Math.abs(fScoreBy(t.id,q)-(fAiEst(t.id,q)-q.ask/600))<1e-9,'보통 식이 바뀜'); ok(__rngCalls()===r0,'주 난수를 씀'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
