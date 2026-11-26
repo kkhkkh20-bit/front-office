@@ -17,7 +17,7 @@ let browser;
   const context=await browser.newContext({viewport:{width,height:844}}),page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.route('https://**/*',r=>r.abort());
   await page.goto('http://127.0.0.1:'+server.address().port+'/');await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
   await page.evaluate(()=>{DEMO.on=false;withRng(112626,()=>{buildWorld({lite:true});UI.world=G;UI.worldJ=true;G=null;UI.smode='take';A.startGo('0');hireMgr(G.mmarket[0].id,3);ovsWorldStart();wpsMigrate();});if(!G.f26||UI.photo26Fresh)throw Error('New-game action did not initialize photo catalog');G.tut={done:true,step:99};G.medSet=true;UI.title=false;uiSaveSync();A.go('league:ovs');});
-  check(width+' actual website has360 people and split list photo files',await page.evaluate(()=>FACE17.ids.length===360&&FOREIGN26.ids.length===180&&FOREIGN26.small.every(s=>s.startsWith('assets/images/')||s.startsWith('./assets/images/'))));
+  check(width+' actual website has480 people and split list photo files',await page.evaluate(()=>FACE17.ids.length===480&&FOREIGN26.ids.length===180&&FOREIGN26.small.every(s=>s.startsWith('assets/images/')||s.startsWith('./assets/images/'))));
   requests.length=0;await page.evaluate(()=>{for(let c=180;c<360;c++)faceCut({s:'f17',c});});
   await page.waitForFunction(()=>Array.from({length:180},(_,n)=>faceCut({s:'f17',c:180+n})).every(u=>u&&u!==F6WAIT));
   check(width+' all180 new list photos decode without detail downloads',!requests.some(p=>p.startsWith('/assets/v26/')));
@@ -33,7 +33,7 @@ let browser;
   if(pixels.skinChanged)console.log('SKIN '+JSON.stringify(pixels));check(width+' face hair background and jersey pixels remain untouched',pixels.outside===0&&pixels.skinChanged===0&&pixels.pure);
   check(width+' known ear-edge regression probes keep exact source pixels',await page.evaluate(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');return [[181,35,49],[192,92,43],[194,93,42],[220,94,45]].every(([n,x,y])=>{g.drawImage(F6IMG['f24-small:'+n],0,0);const raw=g.getImageData(0,0,128,128).data,painted=new Uint8ClampedArray(raw),m=foreignPhotoCapMask(raw,128,FOREIGN24.anchors[n],n),i=(y*128+x)*4;foreignPhotoPaint(painted,128,foreignPhotoKit('seoul_comets').rgb,FOREIGN24.anchors[n],null,0,0,n);return m[y*128+x]>0&&[0,1,2,3].every(k=>raw[i+k]===painted[i+k]);});}));
   const target=await page.evaluate(()=>{
-   const e=ovrAll().find(e=>e.na==='미국'&&face17Choice({id:e.i,nat:e.na,orig:e.o,foreign:'용병'})>=180);if(!e)throw Error('Actual new overseas portrait missing: '+JSON.stringify({rows:ovrAll().length,marker:G.f26,assigned:Object.keys(G.f17||{}).length,sample:ovrAll().slice(0,3).map(e=>[e.na,e.i,ovPortraitChoice(e)])}));
+   const e=ovrAll().find(e=>e.na==='미국'&&face17Choice({id:e.i,nat:e.na,orig:e.o,foreign:'용병'})>=180&&face17Choice({id:e.i,nat:e.na,orig:e.o,foreign:'용병'})<360);if(!e)throw Error('Actual new overseas portrait missing: '+JSON.stringify({rows:ovrAll().length,marker:G.f26,assigned:Object.keys(G.f17||{}).length,sample:ovrAll().slice(0,3).map(e=>[e.na,e.i,ovPortraitChoice(e)])}));
    window._photo26target=e.i;window._photo26slot=ovPortraitChoice(e);A.ovlPlayer(e.i);return {id:e.i,slot:_photo26slot,file:'/assets/v26/foreign180/'+String(FACE17.ids[_photo26slot].c-180).padStart(3,'0')+'.webp'};
   });
   await page.waitForFunction(()=>{const img=document.querySelector('.ov-player-hero img.ov-portrait-native'),n=FACE17.ids[_photo26slot].c;return img?.complete&&F6IMG['f24-large:'+n]?.ok;});
@@ -49,7 +49,7 @@ let browser;
   });
   check(width+'98 overseas clubs render valid portraits without changing players',rosters.clubs===98&&rosters.faces>2000&&rosters.pure);
   const signing=await page.evaluate(()=>{
-   let p=(G.fmarket||[]).map(id=>G.players[id]).find(p=>p?.nat==='미국'&&p.foreign!=='아시아'&&face17Choice(p)>=180);withRng(1126267,()=>{for(let k=0;k<120&&!p;k++){const q=newForeign('용병',{market:true,lvl:'트리플A'});(G.fmarket=G.fmarket||[]).push(q.id);if(q.nat==='미국'&&face17Choice(q)>=180)p=q;}for(const q of playersOf(G.user).filter(q=>q.foreign&&q.foreign!=='아시아'))releaseForeign(q.id);});if(!p)throw Error('Natural new foreign candidate missing');
+   let p=(G.fmarket||[]).map(id=>G.players[id]).find(p=>p?.nat==='미국'&&p.foreign!=='아시아'&&face17Choice(p)>=180&&face17Choice(p)<360);withRng(1126267,()=>{for(let k=0;k<120&&!p;k++){const q=newForeign('용병',{market:true,lvl:'트리플A'});(G.fmarket=G.fmarket||[]).push(q.id);if(q.nat==='미국'&&face17Choice(q)>=180&&face17Choice(q)<360)p=q;}for(const q of playersOf(G.user).filter(q=>q.foreign&&q.foreign!=='아시아'))releaseForeign(q.id);});if(!p)throw Error('Natural new foreign candidate missing');
    const c=face17Choice(p);withRng(1126268,()=>{const why=signForeign(G.user,p.id);if(why)throw Error(why);});
    if(face17Idx(p)!==c)throw Error('Signing changed face');window._photo26signed=p.id;window._photo26signedSlot=c;A.player(p.id);return {id:p.id,slot:c};
   });
