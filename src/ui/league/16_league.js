@@ -58,10 +58,11 @@ function stbl(id,cols,rows,o){
 function recView(){ if(spoilG()&&period()==='season')return `<section class="card"><h2 class="sec">기록</h2><p class="small">보던 중계를 마치면 오늘 경기 기록까지 반영해 보여 드립니다. 지금 기록을 보면 중계 중인 경기 결과가 드러납니다.</p>${UI.castRet&&UI.castRet.parked?'<button class="btn small primary" data-a="castResume">중계 이어 보기</button>':''}</section>`; /* 플레이테스트 4 #1 */
   const per=period(); const y=per==='pre'||per==='off'?(per==='off'?G.year:G.year-1):G.year;
   const seg=UI.lrec||'top';
-  const head=`<div class="seg">${[['top','부문별 1위'],['bat','타자 기록'],['pit','투수 기록'],['team','팀 기록']].map(([k,l])=>`<button data-a="lrec" data-v="${k}" class="${seg===k?'on':''}">${l}</button>`).join('')}</div>`;
+  const head=`<div class="seg">${[['top','부문별 1위'],['bat','타자 기록'],['pit','투수 기록'],['def','수비'],['bbe','타구 분석'],['team','팀 기록']].map(([k,l])=>`<button data-a="lrec" data-v="${k}" class="${seg===k?'on':''}">${l}</button>`).join('')}</div>`;
   const rows=playerRows(y,true);
   if(!rows.length)return head+csec(`${y} 기록`,'<p class="small muted">아직 기록이 없습니다.</p>');
   if(seg==='team')return head+teamRecCard();
+  if(seg==='def'||seg==='bbe')return head+bxRecView(y,rows,seg); /* 2차 수비·타구 분석(39c_bip_view) */
   if(seg==='top')return head+(fmOn()?recFm(rows,y):leaderTiles(rows,y));
   const pit=seg==='pit'; const f=UI.lrf||{q:true,t:'all'};
   let R=(f.t==='all'?rows:playerRowsT(y,f.t==='me'?G.user:+f.t,true)).filter(x=>x.p.isP===pit); /* 구단 필터는 그 구단 성적만(검수 11-08) */

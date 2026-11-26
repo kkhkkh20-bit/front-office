@@ -9,6 +9,7 @@ function pcDpPat(g,k){const f=gamePA(g.pbp[k]).fielder,p=dpPats().find(p=>p[0]==
 /* 안타 타구 모양(사용자 11-17: 라디오 중계처럼 정확하게). 해설 문장과 3D 화면이 같은 결정을 쓴다: 각도 th(음수=왼쪽), 거리 r(cPolar 칸), 뜬공 arc, 땅볼 gb, 해설 구절 */
 function hitShape(g,k,o){ const h=t=>pcH(g,k,t), j=h('hsj')*2-1;
   const fact=gamePA(g.pbp[k]);if(fact.bunt==='hit')return {th:fact.fielder==='1B'?35:-35,r:13,arc:false,gb:true,c:'짧게 댄 번트, 1루 세이프! 번트 안타'};
+  { const ph=g.pbp[k]&&g.pbp[k][20]; if(o==='1B'&&Array.isArray(ph)&&ph[12]===1&&PC_POS[fact.fielder]&&!['LF','CF','RF'].includes(fact.fielder)){ const sp=fact.spray; return {th:sp?sp.a:0,r:Math.max(4,Math.hypot(ph[4],ph[5])*.85),arc:false,gb:fact.bipType==='GB',c:`${PC_POS[fact.fielder]} 앞 내야 안타`}; } } /* 물리 내야 안타(11-26): 잡은 내야수 이름으로 */
   if(['1B','2B','3B'].includes(o)&&PC_POS[fact.fielder]&&fact.bipType){const sp=fact.spray,th=sp?sp.a:({P:0,C:0,'1B':37,'2B':17,SS:-17,'3B':-37,LF:-29,CF:0,RF:29})[fact.fielder],gb=fact.bipType==='GB',arc=['FB','PU'].includes(fact.bipType),how=gb?'땅볼':fact.bipType==='LD'?'직선 타구':'뜬 타구';const zone=sp?(Math.abs(sp.a)>=38?(sp.a<0?'3루 선상':'1루 선상'):sp.a<=-12&&sp.a>=-24&&!gb?'좌중간':sp.a>=12&&sp.a<=24&&!gb?'우중간':null):null; /* 엔진이 정한 타구 각도·거리(사용자 11-23) */
   return {th,r:sp?Math.min(92,sp.d*.9):o==='3B'?87:o==='2B'?78:58,arc,gb,c:zone?`${zone} ${how}${o==='1B'?' 안타':''}`:`${PC_POS[fact.fielder]} 쪽 ${how}${o==='1B'?' 안타':''}`};}
   if(o==='2B'){ const where=pcPick(g,k,'t2',['lc','rc','lc','rc','ll','rl','wall']), kind=h('t2a');

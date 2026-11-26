@@ -62,9 +62,10 @@ function rosterTabs(){ const tid=UI.rosterTeam??G.user; const own=tid===G.user;
   /* 포지션별 리그 전력 진단은 전력 구성 아래에서 독립 탭으로 분리한다. */
   { UI.it=UI.it||{}; if(own&&UI.rlayout==='entry'){ UI.it.roster='ent'; UI.rlayout='table'; } const r=UI.it.roster; if(r==='bat'||r==='pit'){ UI.seg=r; UI.it.roster='list'; } else if(r==='field'||r==='glance'||r==='fut'){ UI.it.roster='depth'; } else if(r==='st'||r==='sal'){ UI.it.roster='list'; UI.rlayout=r==='st'?'growth':'table'; if(r==='sal'){ const k=UI.seg==='pit'?'pit':'bat'; UI.rview={...(UI.rview||{}),[k]:'pay'}; UI.rcols={...rcolLoad(),[k]:RVIEW.pay[1][k].slice()}; } } else if(r==='cmp')UI.it.roster='list'; }
   const RT=[['list','선수 명단'],...(own?[['ent','엔트리 관리'],['diag','포지션 진단']]:[]),['depth','전력 구성'],...(own?[['plan','선수단 계획'],['mil','병역']]:[])]; /* 카페 11-20: 포지션 진단을 앞쪽으로 */
-  return {RT,it:inTabs('roster',RT,'list')}; }
+  const it=inTabs('roster',RT,'list'); it.bar=it.bar.replace('class="seg itabs','class="seg itabs rt-tabs'); /* 구단주 11-26: 빨간 구단색 밑줄이 진단 경고처럼 보여 선수단 탭 선택 표시는 중립색 */
+  return {RT,it}; }
 function rosterSubRow(){ const tid=UI.rosterTeam??G.user; if(G.unemp||tid===G.user&&(UI.trimOn||trimNeed()&&!UI.trimHidden))return ''; /* 정리 모드는 단일 패널: 탭 대신 제목 */
-  const {RT,it}=rosterTabs(); return `<nav class="subtabs" aria-label="선수단 하위 메뉴">${RT.map(([k,l])=>`<button data-a="itab" data-v="roster:${k}" class="${it.cur===k?'on':''}">${l}</button>`).join('')}</nav>`; }
+  const {RT,it}=rosterTabs(); return `<nav class="subtabs rt-tabs" aria-label="선수단 하위 메뉴">${RT.map(([k,l])=>`<button data-a="itab" data-v="roster:${k}" class="${it.cur===k?'on':''}">${l}</button>`).join('')}</nav>`; }
 function rosterView(){
   const tid=UI.rosterTeam??G.user; const own=tid===G.user; const t=team(tid);
   if(!own)return publicDomesticRoster(tid);

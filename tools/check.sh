@@ -108,7 +108,9 @@ step "신인 드래프트 지명 간격·남을 확률 계산(카페 11-19)"; no
 step "선수단 정리 모드 실행·종료"; node tools/check-roster-cleanup.cjs || fail=1
 step "등번호 정리 창과 정리 모드·뒤로·이동(카페 11-25)"; node tools/check-jersey-modal-1125.cjs || fail=1
 step "선수 화면 연봉·연장 협상 입구와 시즌 통계 가로 밀기(카페 11-25)"; node tools/check-player-profile-1125.cjs || fail=1
+step "병역 관리 표의 현재 능력·잠재력 열과 정렬(카페 11-26)"; node tools/check-military-page-1126.cjs || fail=1
 step "3군(잔류군) 태그: 선수 명단·선수 창·직원 화면 담당 표시(구단주 11-25)"; node tools/check-third-squad-1125.cjs || fail=1
+step "타구 분석·2차 수비: 선수 창 탭·기록 수비 표·리그 순위표(구단주 11-26)"; node tools/check-def-stats-1126.cjs || fail=1
 step "긴 대화·관전 보고·읽기 위치"; node tools/check-reading-navigation.cjs || fail=1
 step "트레이드 제안 카드 레이아웃"; node tools/check-trade-layout.cjs || fail=1
 step "트레이드 선수별 반응 힌트(카페 11-23)"; node tools/check-trade-hint-1123.cjs || fail=1
@@ -165,6 +167,8 @@ step "연수·의료 에셋 실제 연결"; node tools/check-operations-art.cjs 
 step "해외 리그 허브·리그별 기록·역대 화면"; node tools/check-ovs-hub-1121.cjs || fail=1
 step "해외 선수·구단 카드·공개 정보·장식 사진 설정"; node tools/check-overseas-cards-ui.cjs || fail=1
 step "해외 리그 전체 선수단·스카우트 경계·선수 카드"; node tools/check-overseas-league-rosters-1123.cjs || fail=1
+step "해외 선수단 카드·한국행 의향·관찰·문의"; node tools/check-foreign-scouting-1125.cjs || fail=1
+step "구단주 11-26: 선수단 하위 탭 중립색 선택 표시·업데이트 소식 창 지난 패치노트"; node tools/check-ui-owner-1126.cjs || fail=1
 echo
 if [ $fail = 0 ]; then echo "전체 점검: 통과"; else echo "전체 점검: 실패 — 위 내용을 확인하세요"; fi
 exit $fail

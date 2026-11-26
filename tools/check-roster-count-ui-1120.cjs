@@ -24,7 +24,7 @@ for(const [width,height] of [[1440,900],[390,844]]){const touch=width<1100,ctx=a
   const top=await P.locator('.rcnt-top').innerText(); assert.match(top,/지금 정식\s*60/); assert.match(top,new RegExp(`다음 개막\\s*${exp.next}\\s*/\\s*한도\\s*68`));
   if(exp.next>=68)assert.match(await P.locator('[data-rcnt-warn]').innerText(),/FA·무적·트라이아웃 계약이 막힙니다/);
   /* 숫자를 눌러 이름 보기 */ const it=P.locator('details[data-k="mx"]>summary'); await (touch?it.tap():it.click()); await p.waitForTimeout(150); const pop=P.locator('details[data-k="mx"] .rcnt-pop'); assert.ok(await pop.isVisible(),'명단이 펼쳐지지 않음'); assert.match(await pop.innerText(),new RegExp(exp.mxN[0]));
-  if(touch){ const h=(await it.boundingBox()).height; assert.ok(h>=40,'탭 크기 '+h); }
+  if(touch){ await it.first().waitFor({state:'visible',timeout:15000}); const h=(await it.boundingBox()).height; assert.ok(h>=40,'탭 크기 '+h); }
   const ov=()=>p.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth); assert.ok(await ov()<=1,'가로 넘침 '+width);
   if(!touch){ assert.ok(await p.evaluate(()=>document.documentElement.scrollHeight<=innerHeight+1),'PC 선수단 화면에 페이지 스크롤'); if(SHOT){ await P.locator('details[data-k="rk"]>summary').click(); await p.waitForTimeout(150); await p.screenshot({path:path.join(SHOT,'roster-1440.png')}); } }
   /* FA 협상실(390 포함)·무적 화면: 같은 한 줄 요약 */

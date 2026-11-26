@@ -86,7 +86,7 @@ const mil=await p.evaluate(ids=>{const m=document.querySelector('[data-milp]'),s
 assert.match(mil.h[0],/부상·재활/);assert.ok(mil.h.includes('병역 현황'),'병역 현황 제목');assert.ok(mil.below,'부상·재활 아래');
 assert.match(mil.serv,/상무 복무 중 · .*전역/);assert.match(mil.pend,/현역 입대 예정 · /);assert.ok(mil.text.includes(mil.serv),'복무 중 선수와 전역 날짜');assert.ok(mil.text.includes(mil.pend),'입대 예정 선수와 입대 날짜');
 assert.match(mil.text,/복무 중 1명 · 입대 예정 1명/);assert.ok(mil.rows>=2&&mil.pills.includes('상무')&&mil.pills.includes('현역'),'부대 꼬리표는 병역 탭과 같게 '+mil.pills);assert.ok(mil.rowH<=90,'한 선수 한 줄(높이 '+mil.rowH+')');
-if(!mob){const r=await p.locator('[data-milp]').boundingBox();assert.ok(r.y+Math.min(r.height,120)<=height,'병역 현황이 첫 화면 안에서 시작 '+JSON.stringify(r));}
+if(!mob){await p.locator('[data-milp]').first().waitFor({state:'visible',timeout:15000}); /* CI 11-25: boundingBox null while a deferred redraw (face sheet load) was replacing the panel */const r=await p.locator('[data-milp]').boundingBox();assert.ok(r.y+Math.min(r.height,120)<=height,'병역 현황이 첫 화면 안에서 시작 '+JSON.stringify(r));}
 await minFont('[data-milp]','병역 현황');await noOver('전력 구성');await noPageScroll('전력 구성');await shot('4-depth-military');
 
 /* ---- 5) 선수 기록: 이적한 해는 합계 → 옮긴 구단 → 떠난 구단, 통산은 한 번만 ---- */

@@ -162,15 +162,13 @@ function tradeMood(tid,give,get,cash,pk){
   { let cd=null; try{ cd=tradeCool(tid,get); }catch(e){} if(cd)return {k:'no',l:'거래 제한',s:cd.cap?`올해 이 구단과 거래 한도(${cd.max}번)를 채웠습니다`:`최근 거래해 ${dsh(cd.until)}부터 다시 거래할 수 있습니다`,c:'var(--bad)',w:3,sd:0}; } /* 보내기 전에 거래 제한을 반응 막대에(플레이 테스트 11-13) */
   { const m=sdLockMsg([...give,...get]); if(m)return {k:'no',l:'트레이드 불가',s:m,c:'var(--bad)',w:3,sd:0}; }
   if(faLockMsg([...give,...get]))return {k:'no',l:'트레이드 불가',s:[...give,...get].some(id=>faSignLock(G.players[id]))?'FA로 계약한 선수는 다음 시즌 개막 전까지 트레이드할 수 없습니다':'FA 신청을 앞둔 선수는 FA 공시 전까지 트레이드할 수 없습니다',c:'var(--bad)',w:3,sd:0};
-  const t=team(tid); const e=evalTrade(tid,give,get,cash,pk);
+  const e=evalTrade(tid,give,get,cash,pk);
   if(e.pkGate)return {k:'no',l:'상위 지명권',s:'1라운드 1~5순번 지명권은 리그 A급 선수(1순위는 특급)를 받고 그 자리가 필요할 때만 검토합니다',c:'var(--bad)',w:3,sd:0};
   if(e.capT&&e.capT.hard)return {k:'no',l:'연봉 한도',s:'상대 구단 연봉이 구단주 허용 한도를 넘습니다',c:'var(--bad)',w:3,sd:0};
-  const sd=1.2+Math.max(0,75-t.rel)/10; // 관계가 좋을수록 상대 속내를 정확히 읽는다
-  const key=[...give].sort((a,b)=>a-b).join('-')+'|'+[...get].sort((a,b)=>a-b).join('-');
-  const x=e.gain-e.need+hn('tm'+tid+'|'+key,G.year)*sd;
+  const {x,sd}=trMoodRead(tid,e); /* 관계가 좋을수록 상대 속내를 정확히 읽는다. 읽기 오차는 구단마다 하나라 선수를 넣고 빼도 막대가 실제 평가만큼만 움직인다(카페 11-25 마스터쉐프: 힌트와 막대가 반대로 움직임) */
   /* 세 단계로만: 수락 가능 · 추가 대가 필요 · 거절 가능. 경계 근처(0~3)는 예측 오차 때문에 추가 대가 쪽으로 본다 */
   const lv=x>=3?{k:'ok',l:'수락 가능',s:'이 조건이면 받아들일 것 같습니다',c:'var(--good)'}:x>=-12?{k:'more',l:'추가 대가 필요',s:e.cashFull&&x>=-4?`현금은 ${money(Math.max(10,e.cashUse||0))}어치까지만 칩니다. 더 얹어도 그대로라 선수를 바꾸거나 더해야 합니다`:x>=0?'조금만 더 얹으면 됩니다':x>=-4?'선수 한 명 정도 더 원할 것 같습니다':'차이가 커서 큰 대가가 필요합니다',c:x>=-4?'var(--warn)':'var(--r35)'}:{k:'no',l:'거절 가능',s:'불쾌하게 여길 수 있습니다',c:'var(--bad)'};
-  return {...lv,w:Math.round(clamp((x+14)/20,0.03,1)*100),sd};
+  return {...lv,w:trMoodW(x),sd};
 }
 function tContract(p){ if(!p.faC&&!p.extNext&&p.team==null&&G.fa&&(G.fa.pool||[]).includes(p.id))return 'FA 시장'; const t=ctText(p); return t==='올 시즌 뒤 FA'&&G.last&&G.last.y>=G.year?'FA 자격 취득':t; }
 function trow(p,side,on,hot,tid,hint){ const rp=scoutReport(p); const tag=(hot?`<em class="good">상대 관심 · ${esc(hot)}</em>`:'')+tradeTags(p,tid); /* 매물·급매·트레이드 불가 표시(국사왕 11-15) */

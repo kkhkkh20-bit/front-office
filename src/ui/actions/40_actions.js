@@ -466,7 +466,7 @@ homeTasks(){UI.homePanel='work';UI.homePage=0;UI.homeFocus={view:'work',index:0}
   milAll(){ UI.milAll=!UI.milAll; render(); },
   milRosterGroup(v){if(!['needs','urgent','free','applied','pending','serving','done','all'].includes(v))return;UI.milRoster={...(UI.milRoster||{}),group:v};render();},
   milRosterPos(v){if(!['all','bat','pit'].includes(v))return;UI.milRoster={...(UI.milRoster||{}),pos:v};render();},
-  milRosterSort(v){if(!['priority','return','age','name'].includes(v))return;UI.milRoster={...(UI.milRoster||{}),sort:v};render();},
+  milRosterSort(v){if(!['priority','cur','fut','return','age','name'].includes(v))return;UI.milRoster={...(UI.milRoster||{}),sort:v};render();},
   publicRosterMode(v){publicRosterChange('mode',v);},
   publicRosterSeg(v){publicRosterChange('seg',v);},
   publicRosterScope(v){publicRosterChange('scope',v);},

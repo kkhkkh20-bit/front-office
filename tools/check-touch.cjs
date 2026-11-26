@@ -34,7 +34,7 @@ async function assertTick(page,label){
  if(first.count>2&&!(await page.evaluate(()=>matchMedia('(prefers-reduced-motion:reduce)').matches))){assert.notEqual(first.flip,last,label+' 실제 날짜 프레임 변화');assert.ok(first.animations>0,label+' 실제 CSS 애니메이션');}
  await page.waitForFunction(()=>!document.querySelector('#dtick.on'));return first;
 }
-async function swipe(page,selector){const loc=page.locator(selector).first(),box=await loc.boundingBox();assert.ok(box&&box.height>=60,selector+' 터치 영역 '+JSON.stringify(box));const cdp=await page.context().newCDPSession(page);try{
+async function swipe(page,selector){const loc=page.locator(selector).first();await loc.waitFor({state:'visible',timeout:15000});const box=await loc.boundingBox();assert.ok(box&&box.height>=60,selector+' 터치 영역 '+JSON.stringify(box));const cdp=await page.context().newCDPSession(page);try{
  const x=box.x+box.width*.75,from=box.y+box.height*.8,to=box.y+box.height*.15;
  await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y:from}]});
  for(let i=1;i<=12;i++){await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:from+(to-from)*i/12}]});await page.waitForTimeout(24);}
