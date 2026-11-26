@@ -18686,6 +18686,8 @@ function aiExtEarly(all,done){ const got=new Set(done.map(x=>x.p.id));
    high-potential players (real pre-FA multi-year deals): age <=26, true potential (AI knows it, G.aiTruth) among the club's best, 5-7 years,
    priced by the same extDemand/aiExtNeg as user extensions (young players are valued at ovr+(pot-ovr)*.4). The lower the club's cap use,
    the more deals (<80%: 3, <90%: 2, <97%: 1). Room up to the cap. Seeded randomness only; off in world build and on easy. */
+/* Owner 11-26: a club that has just ended a rebuild (plan build -> win/next this or last offseason) spends its saved cap room in FA at once. */
+function aiTurnFA(t){ if(WORLD_BUILD||SOFT()||!t||t.id===ME()||!t.plan||t.plan.prev!=='build')return false; const k=t.plan.k; return (k==='win'||k==='next')&&sponSeason()-(t.plan.y??-9)<=1; }
 /* How a club reads its OWN young player's potential (owner 11-26): hard knows it (G.aiTruth); normal/easy read it through their own coaches and
    scouts, so a club can lock up a player who only looks like a future star. Error ~ club scouting x .6 (own player, seen every day), fixed per
    club/player/year (hn, no RNG); it narrows with pro experience (svc). */
@@ -18758,7 +18760,7 @@ function faInterest(t,p,nc){ /* nc: sign-and-trade view (cafe 11-23): the buyer 
   if(faOutBlocked(t.id,p))return 0;
   const pl=planOf(t); /* 운영 전략: 긴축 구단은 외부 FA를 잡지 않고, 유망주 수집 구단은 서른 넘은 외부 FA를 보지 않는다(자기 선수도 서른셋부터는 놓아준다) */
   const shortVeteran=!WORLD_BUILD&&p.age>=31&&ovr(p)>=60&&!retireVetRule(p)&&p.ask.years===1&&p.ask.annual<=marketSal(ovr(p)+pvShift(p))*1.15;
-  if(pl==='tight'&&(t.id!==p.faFrom||p.ask.annual>=600))return 0; if(pl==='build'&&p.age>=(t.id===p.faFrom||planYears(t)>=3?33:(!WORLD_BUILD&&!SOFT()&&capPay(t.id)<capOf(sponSeason())*.75?34:31))&&!shortVeteran)return 0; /* owner 11-26: a rebuilding club with a low payroll still signs prime-age FAs (up to 33) to anchor the young roster */
+  if(pl==='tight'&&(t.id!==p.faFrom||p.ask.annual>=600))return 0; if(pl==='build'&&p.age>=(t.id===p.faFrom||planYears(t)>=3?33:31)&&!shortVeteran)return 0; /* owner 11-26 (later): rebuilding clubs keep their cap room and use it for salary-dump trades that bring draft picks (27_other_gms aiSalaryDump), then spend big in FA when the rebuild ends (aiTurnFA) */
   const tg=faTgt(t,p); if(t.id!==ME()&&capPay(t.id)+p.ask.annual*.9>capOf(sponSeason())*((t.id===p.faFrom?1.02:1)+(t.mode==='contend'&&t.cash>3000?.04:0)+(tg?.08:0)+(vb>=.15?.06:0)+(hd?.08:0))*(hd?Math.max(1,aiCapMul(t)):aiCapMul(t)))return 0; /* 지난해 초과 구단은 더 아끼고, 올인 구단은 넘겨도 산다 */
   if(t.id!==p.faFrom&&t.cash<-3000&&!hd)return 0;
   if(t.id!==p.faFrom&&ovr(p)<47)return 0;
@@ -18770,7 +18772,7 @@ function faInterest(t,p,nc){ /* nc: sign-and-trade view (cafe 11-23): the buyer 
   if(p.ask.annual>room*1.15&&t.owner==='profit'&&!tg&&!hd)return 0;
   if(p.ask.annual>room*(tg||vb>=.15||hd?1.8:1.5)&&!(hd&&capPay(t.id)+p.ask.annual<=capOf(sponSeason())*1.08))return 0;
   /* 연봉 총액이 낮은 구단(하한 근처)은 돈을 쓸 이유가 있다 */
-  const capR=capPay(t.id)/Math.max(1,capOf(sponSeason())); const low=(WORLD_BUILD?(capR<.5?.22:capR<.65?.1:0):hd?(capR<.65?.45:capR<.8?.35:capR<.9?.2:capR<1?.1:0):(capR<.5?.35:capR<.65?.25:capR<.8?.15:0))+(t.cash>6000||hd?.08:0); /* owner 11-26: AI fills its cap room (was .22/.10 under 50%/65%; outside world build now .35/.25/.15 under 50/65/80%) */
+  const capR=capPay(t.id)/Math.max(1,capOf(sponSeason())); const turn=aiTurnFA(t); const low=(turn?.3:0)+(WORLD_BUILD?(capR<.5?.22:capR<.65?.1:0):hd?(capR<.65?.45:capR<.8?.35:capR<.9?.2:capR<1?.1:0):(capR<.5?.35:capR<.65?.25:capR<.8?.15:0))+(t.cash>6000||hd?.08:0); /* owner 11-26: AI fills its cap room (was .22/.10 under 50%/65%; outside world build now .35/.25/.15 under 50/65/80%) */
   /* 운영 방향: 우승 도전은 상한 92%까지 채우려 적극적, 내년 도전은 25~30세를, 리빌딩은 서른 넘은 외부 FA를 거의 보지 않는다 */
   const st=t.id===ME()||t.id===p.faFrom?null:stanceOf(t); const stB=st==='win'?(capPay(t.id)<capOf(sponSeason())*.92?.15:0):st==='next'?(p.age>=25&&p.age<=30?.08:p.age>=32?-.1:0):st==='rebuild'?(p.age<=27?.1:p.age>=28?-.2:0):0; const plB=pl==='star'&&t.id!==p.faFrom&&planStar(t,p)?.25:0; /* 흥행 구단은 이름값·연고 스타에 달려든다 */
   const dB=t.id!==ME()&&t.id!==p.faFrom&&domFaMul(t,p)>1?.15:0; /* 독주 구단 FA·노리는 FA에 경쟁 구단이 달려든다 */
@@ -24585,7 +24587,7 @@ function marketWeek(){ if(!tradeOpen()||G.gameOver)return; gmInit(); const per=p
       let pr=PB+gmHeat(t.id)*.1+Math.min(2,weak)*.03+(dl?.16:0); if(per!=='season')pr*=.75; if(R()<pr&&!aiTradeTry(t.id)&&R()<.06){ const B=pick(G.teams.filter(x=>x.id!==ME()&&x.id!==t.id)); wire('루머',`${tshort(t.id)}, ${tshort(B.id)}에 트레이드를 제안했지만 조건이 맞지 않았다는 소식입니다.`,{tid:t.id}); } }
     /* 맞트레이드: 서로 약한 자리를 남는 자원으로 바꾼다(AI끼리 밀어주기). 가치가 비슷한 선수끼리라 전력 쏠림 없이 시장만 활발해진다 */
     let swN=0; for(const t of G.teams){ if(lgTradeN()>=LGC)break; if(t.id===ME()||lgTradeN(t.id)>=SWC)continue; if(swN>=3)break; if(R()<(per==='season'?(dl?.2:.09):.06)){ swN++; aiTradeTry(t.id,{swap:1}); } /* 한 주 맞트레이드 시도 3번까지(코드 리뷰 11-13: 시도 한 번이 무겁다) */ } } }
-  try{ aiStanceBuy(); }catch(e){} try{ aiBuilderSell(); }catch(e){}
+  try{ aiStanceBuy(); }catch(e){} try{ aiBuilderSell(); }catch(e){} try{ aiSalaryDump(); }catch(e){} /* owner 11-26: rebuilding clubs buy draft picks with cap room */
   if(G.unemp)return;
   const teams=G.teams.filter(t=>t.id!==ME()); const t=pick(teams); const n=teamNeeds(t.id);
   if(n.weak.length&&R()<.6)wire('루머',`${tfull(t)} ${gmOf(t.id).name} 단장, ${SLOTK[n.weak[0]]} 보강을 추진 중이라는 소문입니다.`,{tid:t.id});
@@ -24785,6 +24787,28 @@ function switchTeam(tid){ try{ gmClubMigrate(); }catch(e){} draftClubInit(); rch
   if(previousGM)chron('gm',`${previousGM.name}${previousGM.interim?' 임무 종료':' 단장 퇴임'} · ${oldName} 단장에게 업무 인계`,null,tid);if(oldActive)chron('gm',`${oldName} 단장 이직 · ${tname(tid)}으로 이동`,null,old);if(oldNewGM)chron('join',`${oldNewGM.name} 단장 취임 · 전임 ${oldName} 퇴임 후 선임`,null,old);addLog(`${tname(old)}을(를) 떠나 ${tname(tid)} 단장으로 취임했습니다.`); chron('join',`${oldName} 단장 취임${oldActive?' · '+tname(old)+'에서 이직':''}`,null,tid); try{ G.tgrow=[]; ovrSnap(); growSnap(); }catch(e){}
   mail('구단주실',`${tfull(nt)} 단장 취임`,`${tname(tid)} 단장으로 취임하셨습니다. 선수단과 코치진, 감독은 그대로 이어받습니다. 재정과 목표는 이 구단 기준으로 새로 시작합니다.\n${needText(tid)}`,{kind:'경력'}); }
 
+
+/* ===== Salary-dump trades for draft picks (owner 11-26) =====
+   A contending club squeezed against the cap (win/next plan, payroll >= 93% of the cap) sends an overpaid veteran (salary >= 5억, age >= 29, under contract,
+   overpay x years >= 5억) plus its own next-draft pick to a rebuilding club with room (build plan, payroll + salary <= 88% of the cap, cash covers half the
+   overpay) for a cheap depth player. Overpay x years >= 15억 brings a 1st-round pick, otherwise a 2nd. One dump per club per season, three per league
+   season, weekly chance 20% per pair, seeded per club/day (never the main R()). Normal/hard only, never in world build; the user's club is not involved. */
+function aiSalaryDump(){ if(WORLD_BUILD||SOFT()||!G.aiTruth)return 0; const y=G.year, cap=capOf(sponSeason()), L=G.lgTrades=G.lgTrades||[];
+  if(L.filter(t=>t.y===y&&t.dump).length>=3)return 0; const done=new Set(L.filter(t=>t.y===y&&t.dump).flatMap(t=>[t.a,t.b])); let n=0;
+  const AI=G.teams.filter(t=>t.id!==ME()&&!t.indie&&!done.has(t.id));
+  for(const A of AI){ const pa=planOf(A); if(!(pa==='win'||pa==='next')||capPay(A.id)<cap*.93)continue;
+    const Q=domestic(A.id).filter(q=>!q.ys&&!q.foreign&&!hasNtc(q)&&!mvRecent(q)&&q.sal>=500&&q.age>=29&&(q.yrs||0)>=1&&!(q.injOut>30)).map(q=>({q,over:Math.round((q.sal-marketSal(ovr(q)+pvShift(q)))*(q.yrs||1))})).filter(x=>x.over>=500).sort((a,b)=>b.over-a.over);
+    if(!Q.length)continue; const {q,over}=Q[0], rd=over>=1500?1:2, pk=pkKey(rd,A.id,pkYear()); if(pkOwner(pkYear(),rd,A.id)!==A.id)continue;
+    for(const B of AI){ if(B.id===A.id||done.has(B.id)||planOf(B)!=='build'||capPay(B.id)+q.sal>cap*.88||B.cash<over*.5)continue;
+      if(!withRng(rngHash('salDump',G.day,A.id,B.id),()=>R()<.2))continue;
+      const back=domestic(B.id).filter(r=>!r.ys&&!r.foreign&&!hasNtc(r)&&!mvRecent(r)&&r.sal<=150&&r.age>=24&&!r.prospect&&ovr(r)<52).sort((a,b)=>ovr(a)-ovr(b))[0]; if(!back)continue;
+      tradeTerms(q,B.id); q.team=B.id; story(q,`트레이드로 ${tname(B.id)} 이적`,'move'); tradeTerms(back,A.id); back.team=A.id; story(back,`트레이드로 ${tname(A.id)} 이적`,'move'); delete q.aiListed; delete back.aiListed;
+      pkSet(pk,B.id); const tr=mvTr(); mvLog('트레이드',q,A.id,B.id,'',0,tr); mvLog('트레이드',back,B.id,A.id,'',0,tr);
+      L.unshift({y,d:G.day,a:B.id,b:A.id,ga:(B.gm||{}).id,gb:(A.gm||{}).id,ag:[q.id],bg:[back.id],an:[q.name,pkName(pk)+' 지명권'],bn:[back.name],dump:1}); if(L.length>60)L.length=60; try{ relTradeLog(L[0]); }catch(e){}
+      wire('트레이드',`${tshort(B.id)}, ${tshort(A.id)}의 ${q.name}(연봉 ${money(q.sal)}, ${q.yrs}년 남음)을 받고 ${pkName(pk)} 지명권까지 얻었습니다. ${tshort(A.id)}은(는) ${back.name}을(를) 받고 연봉 부담을 덜었습니다.`,{tid:B.id,ref:q.id});
+      done.add(A.id); done.add(B.id); n++; break; }
+    if(L.filter(t=>t.y===y&&t.dump).length>=3)break; }
+  return n; }
 /* ===== 메일 ===== */
 const SEC='서하린';
 const FROM={병역:'운영팀',엔트리:'감독실',언론:'홍보팀',구단주:'구단주실',부상:'팀 닥터 · 의무팀',복귀:'팀 닥터 · 의무팀',트레이드:'운영팀',일정:`비서 ${SEC}`,FA:'운영팀',연봉:'운영팀',결산:'구단주실',경기:'전력분석팀',기록:'홍보팀',월간:`비서 ${SEC}`,드래프트:'스카우트팀장',새해:`비서 ${SEC}`,캠프:'코칭스태프',스토브리그:`비서 ${SEC}`,외국인:'운영팀',포스트시즌:`비서 ${SEC}`,취임:`비서 ${SEC}`,면담:'선수단',감독:'운영팀',연수:'육성팀',의무:'팀 닥터 · 의무팀'};
@@ -57101,7 +57125,8 @@ const PATCH=[
   {id:'2026-11-26-parent-co',d:'11월 26일',t:'모기업 사정이 구단 살림에 영향을 줍니다',items:[
     '해마다 결산 뒤(11월 중순) 구단마다 모기업 사정이 바뀔 수 있습니다. 실적 악화(다음 시즌 구단 지원 약 30% 축소), 그룹 구조조정(약 55% 축소, 드묾), 투자 확대(약 20% 증가) 가운데 하나가 생기면 한 시즌 동안 적용됩니다.',
     '우리 구단은 구단주 메일로 알려 주고 영입 가능액·구단주 지원 요청에 그대로 반영됩니다. 다른 구단도 같은 규칙이라, 모기업이 어려운 구단은 FA 시장에서 지갑을 닫고 형편이 좋아진 구단은 더 씁니다.',
-    '하위권에서 유망주를 모으는 구단도 연봉 총액이 샐러리캡의 75%에 못 미치면 33세까지의 FA를 영입해 중심을 잡습니다(예전에는 30세까지만).',
+    '유망주를 모으는 하위권 구단은 비워 둔 샐러리캡을 무기로 씁니다. 샐러리캡이 꽉 찬 우승 도전 구단이 과한 연봉의 베테랑을 넘기면 그 연봉을 떠안는 대신 지명권(부담이 크면 1라운드, 아니면 2라운드)을 받아 옵니다. 리그 소식으로 볼 수 있습니다.',
+    '리빌딩을 끝내고 도전으로 돌아선 구단은 그동안 아껴 둔 돈으로 그해 FA 시장에서 크게 움직입니다.',
     '보통·쉬움에서 다른 구단은 자기 유망주의 잠재력도 자기 코치·스카우트 눈으로만 압니다. 특급으로 보이는 선수를 장기계약으로 묶지만, 판단이 틀릴 수도 있습니다(연차가 쌓일수록 정확해짐). 어려움은 정확히 압니다.']},
   {id:'2026-11-26-chem-perf',d:'11월 26일',t:'팀 분위기와 결속력이 경기력에 영향을 줍니다',items:[
     '팀 분위기가 이제 선수 기분뿐 아니라 1군 경기력에도 영향을 줍니다. 분위기가 좋은 팀과 나쁜 팀은 한 시즌 몇 승 차이가 날 만큼 다릅니다. 다만 팀 성적 자체는 경기력 몫에서 빼서, 이기는 팀이 계속 더 강해지지는 않습니다.',

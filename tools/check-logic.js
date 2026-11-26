@@ -12387,6 +12387,14 @@ T('[구단주 11-26 자기 유망주 판단] 보통은 자기 구단 스카우�
   G.cfg=G.cfg||{}; G.cfg.hard=false; const d=L.map(p=>aiOwnPot(t,p)-p.pot); ok(d.some(x=>Math.abs(x)>.5),'보통인데 정확히 앎'); ok(L.every(p=>aiOwnPot(t,p)===aiOwnPot(t,p)),'같은 날 값이 바뀜');
   const p=L[0], s0=p.svc; p.svc=0; const e0=Math.abs(aiOwnPot(t,p)-p.pot); p.svc=6; const e6=Math.abs(aiOwnPot(t,p)-p.pot); p.svc=s0; ok(e6<=e0+1e-9,'연차가 쌓여도 오차가 그대로 이상');
   G.cfg.hard=true; ok(L.every(p=>aiOwnPot(t,p)===p.pot),'어려움인데 정확히 모름'); G.cfg.hard=false; ok(__rngCalls()===r0,'주 난수를 씀'); });
+T('[구단주 11-26 연봉 덤프] 셀캡이 꽉 찬 우승 도전 구단은 과한 연봉의 베테랑과 지명권을, 셀캡이 빈 리빌딩 구단에 저연봉 선수와 바꿔 넘긴다(부담 15억 이상 1라운드). 리빌딩이 끝나면 FA를 몰아 산다. 주 난수 무사용',()=>{ fresh(); G.aiTruth=1; G.lgTrades=[];
+  const AI=G.teams.filter(t=>t.id!==G.user&&!t.indie); const A=AI[0], B=AI[1]; aiPlanSet(A,'win','점검',true); aiPlanSet(B,'build','점검',true); for(const t of AI.slice(2))aiPlanSet(t,'next','점검',true);
+  const cap=capOf(sponSeason()); const q=domestic(A.id).filter(x=>!x.ys&&!x.foreign&&!hasNtc(x)).sort((a,b)=>b.sal-a.sal)[0]; q.age=33; q.sal=1800; q.yrs=3; delete q.mvD; q.ntc=0; setOvr(q,50);
+  const pad=domestic(A.id).find(x=>x!==q&&!x.ys&&!x.foreign); let k=0; while(capPay(A.id)<cap*.95&&k++<50)pad.sal+=200; delete pad.mvD;
+  for(const x of domestic(B.id))if(x.sal>300)x.sal=300; B.cash=99999; const back0=domestic(B.id).filter(r=>!r.ys&&!r.foreign&&r.sal<=150&&r.age>=24&&!r.prospect&&ovr(r)<52); ok(back0.length,'준비: 돌려줄 선수 없음'); for(const r of back0)delete r.mvD;
+  const r0=__rngCalls(); let got=0; for(let i=0;i<60&&!got;i++){ G.day++; got=aiSalaryDump(); } ok(__rngCalls()===r0,'주 난수를 씀');
+  ok(got===1&&q.team===B.id,'덤프가 일어나지 않음'); ok(pkOwner(pkYear(),1,A.id)===B.id,'1라운드 지명권이 넘어가지 않음'); ok(G.lgTrades[0].dump===1&&G.lgTrades[0].an.some(x=>/지명권/.test(x)),'트레이드 기록에 지명권 없음');
+  B.plan={k:'win',y:sponSeason(),d:G.day,prev:'build'}; ok(aiTurnFA(B),'리빌딩 끝난 구단이 FA를 몰아 사지 않음'); B.plan.prev='next'; ok(!aiTurnFA(B),'리빌딩이 아닌데 몰아 사기'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
