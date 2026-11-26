@@ -59979,7 +59979,8 @@ function faceViewRefresh(){
 }
 function faceImageRefresh(){
   try{
-    if(UI.sheet==null&&(UI.tab==='staff'||document.querySelector('#app .st-list,#app [data-roster-mode="entry"]')))faceViewRefresh();
+    const rosterList=UI.tab==='roster'&&!UI.person; /* Preserve bound row controls while a player thumbnail arrives. */
+    if(UI.sheet==null&&(UI.tab==='staff'||rosterList||document.querySelector('#app .st-list,#app [data-roster-mode="entry"]')))faceViewRefresh();
     else{render();if(typeof renderSheet==='function'&&UI.sheet!=null)renderSheet();}
   }catch(e){}
   faceCastRefresh();
