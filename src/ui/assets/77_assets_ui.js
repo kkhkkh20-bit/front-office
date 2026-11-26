@@ -107,9 +107,38 @@ const F17N={'미국':['US','CA','DE','IT','ZA','NL-CW'],'도미니카공화국':
 /* A compact overseas report must not mutate the save. Stable ID-based defaults
    also survive ageing, a different browsing order, reload and materialization.
    Keep this v24 default set fixed; later catalogs must version selection separately. */
-function face17Choice(p){
+function face17LegacyChoice(p){
   if(typeof FACE17==='undefined'||!p||!p.foreign||p.id==null)return null;
   const q=p.foreign==='아시아'||p.fAsia||['jp','tw','kr','au','ph'].includes(p.orig)||/^(일본|대만|대한민국|한국|호주|필리핀)$/.test(p.nat||'')?1:0,N=F17N[p.nat]||[],all=FACE17.ids.slice(0,180).map((x,i)=>i).filter(i=>FACE17.ids[i].q===q),match=all.filter(i=>N.includes(FACE17.ids[i].n)),C=match.length?match:all;
+  if(!C.length)return null;const id=Number(p.id),n=Number.isSafeInteger(id)?((id%C.length)+C.length)%C.length:Math.floor(Math.abs(hn('f17',p.id))*1000003)%C.length;return C[n];
+}
+/* Catalog growth must not reinterpret the ID-modulo portraits of old saves.
+   Freeze those defaults once at the save lifecycle boundary, never on a read. */
+function foreign26Prepare(g,fresh=false){
+  if(!g||typeof FOREIGN26==='undefined'||g.f26?.v===1)return;
+  const portraits={...(g.f17||{})};
+  if(!fresh){
+    const add=(id,nat,orig,foreign)=>{
+      if(id==null||portraits[id]!=null||g.f6?.[id]!=null||g.fam?.[id])return;
+      const p=g.players?.[id];
+      if(p?.team!=null&&p.fjD==null&&!p.ovRecruit)return;
+      const asia=['jp','tw','kr','au','ph'].includes(orig)||/^(일본|대만|대한민국|한국|호주|필리핀)$/.test(nat||'');
+      const c=face17LegacyChoice({id,nat,orig,foreign:foreign||(asia?'아시아':'용병')});
+      if(c!=null)portraits[id]=c;
+    };
+    for(const p of Object.values(g.players||{}))if(p?.foreign)add(p.id,p.nat,p.orig,p.foreign);
+    for(const L of [g.ovp?.L,g.wps?.L,g.ovr?.L,g.ovr?.A])for(const e of Array.isArray(L)?L:[])add(e.i,e.na,e.o,e.k?'아시아':null);
+    for(const a of g.abroad||[]){let p=a.fr||g.players?.[a.id];if(!p&&a.pj)try{p=JSON.parse(a.pj);}catch(e){}add(a.id,p?.nat||a.nat,p?.orig||(!a.foreign?'kr':null),p?.foreign);}
+  }
+  g.f17=portraits;g.f26={v:1};
+}
+const FOREIGN26_NATIONS={'미국':['US','CA'],'캐나다':['CA','US'],'도미니카공화국':['DO'],'베네수엘라':['VE'],'멕시코':['MX'],'쿠바':['CU'],'푸에르토리코':['PR'],'퀴라소':['NL-CW'],'네덜란드':['NL-CW'],'일본':['JP'],'대만':['TW'],'호주':['AU'],'필리핀':['PH'],'대한민국':['JP','TW'],'한국':['JP','TW']};
+function face17Choice(p){
+  if(typeof FOREIGN26==='undefined'||!G?.f26||G.f26.v!==1)return face17LegacyChoice(p);
+  if(!p||!p.foreign||p.id==null)return null;
+  const saved=G.f17?.[p.id];if(saved!=null&&FACE17.ids[saved])return saved;
+  const q=p.foreign==='아시아'||p.fAsia||['jp','tw','kr','au','ph'].includes(p.orig)||/^(일본|대만|대한민국|한국|호주|필리핀)$/.test(p.nat||'')?1:0;
+  const all=FACE17.ids.map((x,i)=>i).filter(i=>FACE17.ids[i].q===q),N=FOREIGN26_NATIONS[p.nat]||({us:['US','CA'],la:['DO','PR','CU'],ve:['VE'],mx:['MX'],jp:['JP'],tw:['TW'],au:['AU'],ph:['PH']}[p.orig]||[]),exact=all.filter(i=>FACE17.ids[i].n===N[0]),match=exact.length?exact:all.filter(i=>N.includes(FACE17.ids[i].n)),C=match.length?match:all;
   if(!C.length)return null;const id=Number(p.id),n=Number.isSafeInteger(id)?((id%C.length)+C.length)%C.length:Math.floor(Math.abs(hn('f17',p.id))*1000003)%C.length;return C[n];
 }
 function face17SignedDefault(p){ return !!(G&&p&&p.foreign&&!p.persona&&p.id!=null&&p.team!=null&&(p.fjD!=null||!!p.ovRecruit)&&G.f6?.[p.id]==null&&G.f17?.[p.id]==null); }
@@ -200,7 +229,7 @@ function foreignPhotoCapMask(data,cs,anchor,id){
 }
 function foreignPhotoPaint(data,cs,rgb,anchor,mark,mw,mh,id){
   const mask=foreignPhotoCapMask(data,cs,anchor,id),levels=[];for(let k=0;k<mask.length;k++)if(mask[k]>.9){const i=k*4;levels.push(.2126*data[i]+.7152*data[i+1]+.0722*data[i+2]);}levels.sort((a,b)=>a-b);const base=levels.length?Math.max(12,levels[Math.floor(levels.length/2)]):40,scale=384/cs;
-  for(let y=0;y<cs;y++){const l=y*cs*4,r=(y*cs+cs-1)*4;let clothLeft=cs,clothRight=-1;if(y*scale>=245)for(let x=0;x<cs;x++){const i=(y*cs+x)*4,R=data[i],G=data[i+1],B=data[i+2];if(Math.min(R,G,B)>140&&Math.max(R,G,B)-Math.min(R,G,B)<36){clothLeft=Math.min(clothLeft,x);clothRight=Math.max(clothRight,x);}}for(let x=0;x<cs;x++){const i=(y*cs+x)*4,R=data[i],G=data[i+1],B=data[i+2],f=x/Math.max(1,cs-1),bg=[data[l]+(data[r]-data[l])*f,data[l+1]+(data[r+1]-data[l+1])*f,data[l+2]+(data[r+2]-data[l+2])*f],a=y*scale<245?mask[y*cs+x]:x>=clothLeft&&x<=clothRight?amPhotoMatte(R,G,B,x*scale,y*scale,anchor,bg):0;if(!a)continue;const Y=.2126*R+.7152*G+.0722*B,shade=1+.6*Math.tanh(Math.log(Math.max(1,Y)/base));for(let k=0;k<3;k++)data[i+k]=Math.round(clamp(data[i+k]*(1-a)+rgb[k]*shade*a,0,255));}}
+  for(let y=0;y<cs;y++){const l=y*cs*4,r=(y*cs+cs-1)*4;let clothLeft=cs,clothRight=-1;if(y*scale>=245)for(let x=0;x<cs;x++){const i=(y*cs+x)*4,R=data[i],G=data[i+1],B=data[i+2];if(Math.min(R,G,B)>140&&Math.max(R,G,B)-Math.min(R,G,B)<36){clothLeft=Math.min(clothLeft,x);clothRight=Math.max(clothRight,x);}}for(let x=0;x<cs;x++){const i=(y*cs+x)*4,R=data[i],G=data[i+1],B=data[i+2],f=x/Math.max(1,cs-1),bg=[data[l]+(data[r]-data[l])*f,data[l+1]+(data[r+1]-data[l+1])*f,data[l+2]+(data[r+2]-data[l+2])*f],a=y*scale<245?mask[y*cs+x]:id>=180?0:x>=clothLeft&&x<=clothRight?amPhotoMatte(R,G,B,x*scale,y*scale,anchor,bg):0;if(!a)continue;const Y=.2126*R+.7152*G+.0722*B,shade=1+.6*Math.tanh(Math.log(Math.max(1,Y)/base));for(let k=0;k<3;k++)data[i+k]=Math.round(clamp(data[i+k]*(1-a)+rgb[k]*shade*a,0,255));}}
   return amPhotoCrest(data,cs,anchor,mark,mw,mh);
 }
 function amPhotoMark(key){const k=amPhotoKit(key),b=k&&typeof BADGE_EXP!=='undefined'&&BADGE_EXP[k.tid];return b?faceImg('amPhotoMark:'+key,b.l||b.s):null;}
@@ -297,9 +326,10 @@ function faceSheets(a,b){ const L=[], add=(im,cs,cell,x,y,w,o,pad,fc)=>{ if(im)L
     if(b){ if(c6){ add(hd,256,c,14,14,228,464,0); add(faceImg(T,FACE6.sheet[T],{f6:1}),128,c,7,7,114,232,0); } else { add(hd,256,c,40,0,176,464,.1); add(faceImg(T,FACE6.sheet[T],{f6:1}),128,c,20,0,88,232,.1); } return L; }
     const aw=a.v==='a'; if(!aw&&c6)add(hd,256,c,52,50,152,256,0); /* 256px 시트가 있으면 작은 자리도 선명하게(사용자 11-06) */
     const lo=aw?faceImg('a'+tid,FACE6.away&&FACE6.away[T],{f6:1,big:1}):faceImg(T,FACE6.sheet[T],{f6:1}); if(c6)add(lo,128,c,26,25,76,128,0); else add(lo,128,c,26,0,76,128,.1); /* 작은 자리는 모자~턱 확대(턱이 잘리지 않게 모자 위쪽을 조금 자른다, 11-08) */ return L; }
-  if(s==='f17'&&typeof FOREIGN24!=='undefined'&&(FACE17.ids[c]?.v==='24'||c<60&&FOREIGN24.legacyOffset!=null)){
+  if(s==='f17'&&typeof FOREIGN24!=='undefined'&&(['24','26'].includes(FACE17.ids[c]?.v)||c<60&&FOREIGN24.legacyOffset!=null)){
     const n=c<60?FOREIGN24.legacyOffset+c:FACE17.ids[c].c,lo=faceImg('f24-small:'+n,FOREIGN24.small[n]),start=L.length;
-    if(b)add(faceImg('f24-large:'+n,FOREIGN24.base+String(n).padStart(3,'0')+'.webp?v='+FOREIGN24.h[n],{big:1}),384,0,0,0,384,464,0);
+    const url=FACE17.ids[c]?.v==='26'?FOREIGN26.base+String(n-FOREIGN26.offset).padStart(3,'0'):FOREIGN24.base+String(n).padStart(3,'0');
+    if(b)add(faceImg('f24-large:'+n,url+'.webp?v='+FOREIGN24.h[n],{big:1}),384,0,0,0,384,464,0);
     add(lo,128,0,0,0,128,b?232:128,0);if(a.t&&foreignPhotoKit(a.t))for(const x of L.slice(start))x.photo={key:a.t,id:n,mark:foreignPhotoMark(a.t),foreign:1};return L;
   }
   if(s==='f17'){ const im=typeof FACE17==='undefined'?null:faceImg('f17',FACE17.s256,{f6:1}); if(b)add(im,256,c,14,14,228,464,0); else add(im,256,c,52,50,152,256,0); return L; }

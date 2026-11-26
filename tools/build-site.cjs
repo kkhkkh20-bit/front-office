@@ -5,7 +5,7 @@ const {splitWebsite}=require('./lib/site-runtime.cjs');
 const {build}=require('./build.cjs'),{modelFiles,audioFiles}=require('./match3d-assets.cjs');
 const MAX_ASSET_BYTES=25*1024*1024;
 /* v14 장면 사진(응원 무대·행사·스카우트 출장): HTML에 넣지 않고 같은 경로로 따로 올린다. 화면은 받아지면 그리고 못 받으면 생략(77_assets_ui.js sceneImg) */
-function sceneFiles(root){ const M=JSON.parse(fs.readFileSync(path.join(root,'assets/v14/scene_manifest.json'),'utf8')); return [...M.scenes.map(x=>({filename:'assets/v14/'+x.file.path,data:fs.readFileSync(path.join(root,'assets/v14',x.file.path))})),...champFiles(root),{filename:'assets/v2_1/stadiums/city_night.webp',data:fs.readFileSync(path.join(root,'assets/v2_1/stadiums/city_night.webp'))},...v13Faces(root),...v18Faces(root),...v19People(root),...v23Faces(root),...v21Faces(root),...staffPhotoFiles(root),...foreignPhotoFiles(root),...operationsPhotos(root)]; }
+function sceneFiles(root){ const M=JSON.parse(fs.readFileSync(path.join(root,'assets/v14/scene_manifest.json'),'utf8')); return [...M.scenes.map(x=>({filename:'assets/v14/'+x.file.path,data:fs.readFileSync(path.join(root,'assets/v14',x.file.path))})),...champFiles(root),{filename:'assets/v2_1/stadiums/city_night.webp',data:fs.readFileSync(path.join(root,'assets/v2_1/stadiums/city_night.webp'))},...v13Faces(root),...v18Faces(root),...v19People(root),...v23Faces(root),...v21Faces(root),...staffPhotoFiles(root),...foreignPhotoFiles(root),...foreign26PhotoFiles(root),...operationsPhotos(root)]; }
 /* Only the opened foreign player's 384px detail photograph is fetched. */
 function foreignPhotoFiles(root){
  const base='assets/v24/foreign120/',m=JSON.parse(fs.readFileSync(path.join(root,base,'manifest.json'),'utf8'));
@@ -14,6 +14,12 @@ function foreignPhotoFiles(root){
  const data=fs.readFileSync(path.join(root,base,f.path));if(data.length!==f.bytes||crypto.createHash('sha256').update(data).digest('hex')!==f.sha256)throw Error('Foreign photo hash mismatch');return {filename:base+f.path,data};});
 }
 /* Large staff portraits are individual, versioned photographs. Lists keep embedded 128px sheets. */
+function foreign26PhotoFiles(root){
+ const base='assets/v26/foreign180/',m=JSON.parse(fs.readFileSync(path.join(root,base,'manifest.json'),'utf8'));
+ if(m.version!==1||m.base!==base||m.offset!==180||m.count!==180||m.listSize!==128||m.detailSize!==384||m.maskSize!==192||m.files.length!==180)throw Error('Invalid extended foreign photo manifest');
+ const seen=new Set();return m.files.map((f,n)=>{if(f.path!==String(n).padStart(3,'0')+'.webp'||f.slot!==180+n||seen.has(f.identity))throw Error('Invalid extended foreign photo identity');seen.add(f.identity);
+ const data=fs.readFileSync(path.join(root,base,f.path));if(data.length!==f.bytes||crypto.createHash('sha256').update(data).digest('hex')!==f.sha256)throw Error('Extended foreign photo hash mismatch');return {filename:base+f.path,data};});
+}
 function staffPhotoFiles(root){ const base='assets/staff-photo-hd/v1/', m=JSON.parse(fs.readFileSync(path.join(root,base,'manifest.json'),'utf8'));
  if(m.version!==1||m.base!==base||m.cellSize!==256||m.files.length!==920)throw Error('Invalid staff photo manifest');
  const seen=new Set(); return m.files.map(f=>{ if(!/^(?:coach\/[0-9]|v8-[01]|gm|women|front|cheer|gm-age)\/\d{1,2}\.webp$/.test(f.path)||seen.has(f.path))throw Error('Invalid staff photo path: '+f.path); seen.add(f.path);
@@ -60,5 +66,5 @@ function buildSite({root=path.resolve(__dirname,'..'),out=path.join(root,'site')
  try{fs.mkdirSync(staging,{recursive:true});for(const f of files){const target=path.join(staging,f.filename);fs.mkdirSync(path.dirname(target),{recursive:true});fs.writeFileSync(target,f.data);}fs.rmSync(out,{recursive:true,force:true});fs.renameSync(staging,out);}finally{fs.rmSync(staging,{recursive:true,force:true});}
  return {out,release};
 }
-module.exports={foreignPhotoFiles,staffPhotoFiles,appManifest,buildSite,MAX_ASSET_BYTES};
+module.exports={foreign26PhotoFiles,foreignPhotoFiles,staffPhotoFiles,appManifest,buildSite,MAX_ASSET_BYTES};
 if(require.main===module){try{const {release}=buildSite();console.log(`Cloudflare 배포 생성: ${release.build}; HTML ${release.files.find(f=>f.path==='index.html').bytes} bytes; 최대 ${Math.max(...release.files.map(f=>f.bytes))} bytes; 모든 파일 25 MiB 이하`);}catch(e){console.error(e);process.exitCode=1;}}
