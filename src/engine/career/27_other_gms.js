@@ -255,9 +255,9 @@ function aiStanceBuy(){ const per=period(), o=dobj(G.day); const win=per==='seas
   const key=G.year+(per==='season'?'s':'w'); if(G.aiBuyK===key)return 0; if((G.lgTrades||[]).filter(t=>t.y===G.year).length>=18)return 0; G.aiBuyK=key;
   const cap=capOf(sponSeason()); const TR={}; for(const t of G.teams)TR[t.id]=teamRating(t.id); const mean=avg(Object.values(TR)); /* 평준화(사용자 11-12): 이미 리그 평균보다 크게 센 구단(+1.0 이상)은 베테랑을 더 사 오지 않는다. 강팀이 해마다 더 강해져 승률 .700 시즌이 나오던 것 */
   /* 올인·벼랑 끝 구단(86b_dynasty)은 상한을 넘겨서라도 산다(대가는 세금·빚). 독주 구단은 여기서 더 사 오지 않는다 */
-  const sy=sponSeason(), L=domLead(), hot=t=>t.allIn===sy||despOf(t)>=.5;
-  const B=G.teams.filter(t=>t.id!==ME()&&t.mode!=='rebuild'&&(t.cash||0)>(hot(t)?-5000:-3000)&&capPay(t.id)<cap*(hot(t)?1.06:.96)&&TR[t.id]<mean+(hot(t)&&!(L&&L.tid===t.id)?1.6:1)).sort((a,b)=>(hot(a)?0:1)-(hot(b)?0:1)||(stanceOf(a)==='win'?0:1)-(stanceOf(b)==='win'?0:1)||capPay(a.id)-capPay(b.id)).slice(0,3);
-  let n=0; for(const b of B)n+=fdStrengthen({buyers:[b],per:hot(b)?2:1,wantF:.45})||0; return n; }
+  const sy=sponSeason(), L=domLead(), hot=t=>t.allIn===sy||despOf(t)>=.5, wn=t=>aiWinLv(t)===2&&!(L&&L.tid===t.id); /* owner 11-26: a club in its title window (86_ai_plan) buys like it means it, still under the cap unless all-in */
+  const B=G.teams.filter(t=>t.id!==ME()&&t.mode!=='rebuild'&&(t.cash||0)>(hot(t)?-5000:-3000)&&capPay(t.id)<cap*(hot(t)?1.06:wn(t)?.98:.96)&&TR[t.id]<mean+(hot(t)&&!(L&&L.tid===t.id)?1.6:wn(t)?1.4:1)).sort((a,b)=>(hot(a)?0:1)-(hot(b)?0:1)||(wn(a)?0:1)-(wn(b)?0:1)||(stanceOf(a)==='win'?0:1)-(stanceOf(b)==='win'?0:1)||capPay(a.id)-capPay(b.id)).slice(0,3);
+  let n=0; for(const b of B)n+=fdStrengthen({buyers:[b],per:hot(b)||wn(b)?2:1,wantF:.45})||0; return n; }
 /* 올해 AI끼리 거래 건수(tid 없으면 리그 전체) */
 const lgTradeN=tid=>(G.lgTrades||[]).filter(t=>t.y===G.year&&(tid==null||t.a===tid||t.b===tid)).length;
 function marketWeek(){ if(!tradeOpen()||G.gameOver)return; gmInit(); const per=period(); const dl=per==='season'&&G.day>=KD(7,1);

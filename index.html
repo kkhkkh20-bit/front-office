@@ -18787,7 +18787,8 @@ function faInterest(t,p,nc){ /* nc: sign-and-trade view (cafe 11-23): the buyer 
   /* 운영 방향: 우승 도전은 상한 92%까지 채우려 적극적, 내년 도전은 25~30세를, 리빌딩은 서른 넘은 외부 FA를 거의 보지 않는다 */
   const st=t.id===ME()||t.id===p.faFrom?null:stanceOf(t); const stB=st==='win'?(capPay(t.id)<capOf(sponSeason())*.92?.15:0):st==='next'?(p.age>=25&&p.age<=30?.08:p.age>=32?-.1:0):st==='rebuild'?(p.age<=27?.1:p.age>=28?-.2:0):0; const plB=pl==='star'&&t.id!==p.faFrom&&planStar(t,p)?.25:0; /* 흥행 구단은 이름값·연고 스타에 달려든다 */
   const dB=t.id!==ME()&&t.id!==p.faFrom&&domFaMul(t,p)>1?.15:0; /* 독주 구단 FA·노리는 FA에 경쟁 구단이 달려든다 */
-  return (WORLD_BUILD?(x=>x):(x=>Math.min(1,x)))(compF*clamp(.12+low+stB+plB+dB+agDealBonus(agentOf(p),t.id)+(po-50)*.03+(t.mode==='contend'?.12:0)+needScore(t.id,p)*.18+faBargain(t,p)+(t.id===p.faFrom?.45:0)-(t.id!==p.faFrom&&p.faGrade==='A'&&!nc?.12:0)-(rosterN(t.id)>=ROSTER_MAX-1?.25:0)+(tg?.35:0)+vb,0,WORLD_BUILD?1:1.6)*debt);
+  const wl=hd&&typeof aiWinLv==='function'?aiWinLv(t):0, wB=wl===2&&ovr(p)>=54&&p.age<=33?(HARD()?.15:.12):wl===1&&ovr(p)>=54&&p.age<=30?.06:0; /* owner 11-26: a club whose title window is now (or next season) chases proven regulars; same cap/cash lines as above */
+  return (WORLD_BUILD?(x=>x):(x=>Math.min(1,x)))(compF*clamp(.12+low+stB+plB+dB+wB+agDealBonus(agentOf(p),t.id)+(po-50)*.03+(t.mode==='contend'?.12:0)+needScore(t.id,p)*.18+faBargain(t,p)+(t.id===p.faFrom?.45:0)-(t.id!==p.faFrom&&p.faGrade==='A'&&!nc?.12:0)-(rosterN(t.id)>=ROSTER_MAX-1?.25:0)+(tg?.35:0)+vb,0,WORLD_BUILD?1:1.6)*debt);
 }
 /* 요구액이 내려와 예전에 거절한 우리 제안이 이제 요구를 채우면, 선수가 그 제안을 다시 받아들인다(제보 11-19: 다른 구단 제안이 끝내 없었는데 걸어 둔 제안을 끝까지 거절하고 마감 때 원소속 구단과 그 절반도 안 되는 조건에 계약).
    요구를 채운 제안은 협상실에서 바로 낸 제안과 같게 본다(faNegotiate r>=1: hot) */
@@ -24590,9 +24591,9 @@ function aiStanceBuy(){ const per=period(), o=dobj(G.day); const win=per==='seas
   const key=G.year+(per==='season'?'s':'w'); if(G.aiBuyK===key)return 0; if((G.lgTrades||[]).filter(t=>t.y===G.year).length>=18)return 0; G.aiBuyK=key;
   const cap=capOf(sponSeason()); const TR={}; for(const t of G.teams)TR[t.id]=teamRating(t.id); const mean=avg(Object.values(TR)); /* 평준화(사용자 11-12): 이미 리그 평균보다 크게 센 구단(+1.0 이상)은 베테랑을 더 사 오지 않는다. 강팀이 해마다 더 강해져 승률 .700 시즌이 나오던 것 */
   /* 올인·벼랑 끝 구단(86b_dynasty)은 상한을 넘겨서라도 산다(대가는 세금·빚). 독주 구단은 여기서 더 사 오지 않는다 */
-  const sy=sponSeason(), L=domLead(), hot=t=>t.allIn===sy||despOf(t)>=.5;
-  const B=G.teams.filter(t=>t.id!==ME()&&t.mode!=='rebuild'&&(t.cash||0)>(hot(t)?-5000:-3000)&&capPay(t.id)<cap*(hot(t)?1.06:.96)&&TR[t.id]<mean+(hot(t)&&!(L&&L.tid===t.id)?1.6:1)).sort((a,b)=>(hot(a)?0:1)-(hot(b)?0:1)||(stanceOf(a)==='win'?0:1)-(stanceOf(b)==='win'?0:1)||capPay(a.id)-capPay(b.id)).slice(0,3);
-  let n=0; for(const b of B)n+=fdStrengthen({buyers:[b],per:hot(b)?2:1,wantF:.45})||0; return n; }
+  const sy=sponSeason(), L=domLead(), hot=t=>t.allIn===sy||despOf(t)>=.5, wn=t=>aiWinLv(t)===2&&!(L&&L.tid===t.id); /* owner 11-26: a club in its title window (86_ai_plan) buys like it means it, still under the cap unless all-in */
+  const B=G.teams.filter(t=>t.id!==ME()&&t.mode!=='rebuild'&&(t.cash||0)>(hot(t)?-5000:-3000)&&capPay(t.id)<cap*(hot(t)?1.06:wn(t)?.98:.96)&&TR[t.id]<mean+(hot(t)&&!(L&&L.tid===t.id)?1.6:wn(t)?1.4:1)).sort((a,b)=>(hot(a)?0:1)-(hot(b)?0:1)||(wn(a)?0:1)-(wn(b)?0:1)||(stanceOf(a)==='win'?0:1)-(stanceOf(b)==='win'?0:1)||capPay(a.id)-capPay(b.id)).slice(0,3);
+  let n=0; for(const b of B)n+=fdStrengthen({buyers:[b],per:hot(b)||wn(b)?2:1,wantF:.45})||0; return n; }
 /* 올해 AI끼리 거래 건수(tid 없으면 리그 전체) */
 const lgTradeN=tid=>(G.lgTrades||[]).filter(t=>t.y===G.year&&(tid==null||t.a===tid||t.b===tid)).length;
 function marketWeek(){ if(!tradeOpen()||G.gameOver)return; gmInit(); const per=period(); const dl=per==='season'&&G.day>=KD(7,1);
@@ -25691,15 +25692,16 @@ function ovsAiPlan(){ const prior=!WORLD_BUILD&&G.ovsAi?.y===G.year?G.ovsAi:null
 const OVS_AI_SHARE={build:.55,next:.4,win:.35,star:.3,tight:.12};
 function ovsAiVal(p,k,tid){ const f=ovsForecast(p,OVS[k],ovsCoachDv(k,tid)); return f.big*4+f.good*1.5-f.inj*3-f.form*1.5; }
 function ovsAiTopUp(out){ out.xr={}; out.fx={}; out.xc={}; /* xr: added picks by program · fx: fall entries changed here ({was}) · xc: what the top-up charged each club */ const H=G.ovsHold&&G.ovsHold.y===G.year?G.ovsHold:null;
-  for(const t of G.teams){ if(t.id===ME()||t.indie&&(t.cash||0)<0)continue; const pl=planOf(t)||'next';
-    const cash=t.cash||0; let bud=Math.round(Math.max((cash-aiBuffer(t))*(OVS_AI_SHARE[pl]||.35),cash>=800&&pl!=='tight'?Math.min(450,(cash-500)*.25):0)); bud=Math.min(bud,Math.max(0,Math.round(cash-aiBuffer(t)*.6))); if(typeof aiDevReserve==='function')bud=Math.min(bud,Math.max(0,Math.round(cash-aiDevReserve(t)))); /* merge 11-25: never below the development reserve (#421) */ /* never dig below 60% of the reserve (same floor as stadium ROI spending), so AI clubs do not end seasons in debt */ if(bud<=0)continue; /* cheap, high-return programs get a small floor budget even near the reserve, as a careful GM would */
+  for(const t of G.teams){ if(t.id===ME()||t.indie&&(t.cash||0)<0)continue; const pl=planOf(t)||'next', wl=typeof aiWinLv==='function'?aiWinLv(t):0; /* owner 11-26: title-window clubs (86_ai_plan) spend more here and also send regulars up to the age limit */
+    const cash=t.cash||0; let bud=Math.round(Math.max((cash-aiBuffer(t))*(wl===2?.5:wl===1?.45:OVS_AI_SHARE[pl]||.35),cash>=800&&pl!=='tight'?Math.min(450,(cash-500)*.25):0)); bud=Math.min(bud,Math.max(0,Math.round(cash-aiBuffer(t)*.6))); if(typeof aiDevReserve==='function')bud=Math.min(bud,Math.max(0,Math.round(cash-aiDevReserve(t)))); /* merge 11-25: never below the development reserve (#421) */ /* never dig below 60% of the reserve (same floor as stadium ROI spending), so AI clubs do not end seasons in debt */ if(bud<=0)continue; /* cheap, high-return programs get a small floor budget even near the reserve, as a careful GM would */
     if(fallOpen()&&!fallDecision(t.id)){ const cur=out.fall[t.id]||null, /* merge 11-25: fall entries only while registration is open (same deadline as our club) */ want=bud>=FALL.jp.c+400&&pl!=='tight'?'jp':'ul';
       if(cur!==want&&(!cur||want==='jp')){ const fk=fallFit(t.id,want); if(fk&&fk!==cur&&(!cur||FALL[fk].g>FALL[cur].g)){ const d=FALL[fk].c-(cur?FALL[cur].c:0); if(d<=bud){ ledger(t.id,'dev',d); bud-=d; out.xc[t.id]=(out.xc[t.id]||0)+d; out.fx[t.id]={was:cur}; out.fall[t.id]=fk; } } } }
     const used=new Set(OVSK.flatMap(k=>[...(out[k][t.id]||[]),...((H&&H[k]&&H[k][t.id])||[])]));
     const held=k=>new Set(((H&&H[k]&&H[k][t.id])||[]).filter(id=>G.players[id]&&G.players[id].team===t.id)).size;
     const left={}; for(const k of OVSK)left[k]=Math.max(0,ovsLim(OVS[k],t.id)-held(k)-(out[k][t.id]||[]).length);
-    const C=domestic(t.id).filter(p=>p.age<=27&&!used.has(p.id)&&ovsElig(p)&&(p.pot||0)-ovr(p)>=2);
-    const opts=[]; for(const p of C)for(const k of OVSK){ if(!left[k]||!ovsElig(p,k))continue; const v=ovsAiVal(p,k,t.id); if(v>=.3)opts.push({p,k,v,e:v/(OVS[k].c+OVS[k].fix/OVS[k].lim)}); }
+    const C=domestic(t.id).filter(p=>p.age<=(wl?30:27)&&!used.has(p.id)&&ovsElig(p)&&(p.pot||0)-ovr(p)>=(wl&&p.age>=26?1:2));
+    const reg=wl?new Set(domestic(t.id).filter(p=>!p.ys).sort((a,b)=>ovr(b)-ovr(a)||a.id-b.id).slice(0,12).map(p=>p.id)):null; /* title window: a regular's gain counts this season */
+    const opts=[]; for(const p of C)for(const k of OVSK){ if(!left[k]||!ovsElig(p,k))continue; const v=ovsAiVal(p,k,t.id); if(v>=.3)opts.push({p,k,v,e:v/(OVS[k].c+OVS[k].fix/OVS[k].lim)*(reg&&reg.has(p.id)?1.6:1)}); }
     opts.sort((a,b)=>b.e-a.e||a.p.id-b.p.id||OVSK.indexOf(a.k)-OVSK.indexOf(b.k));
     for(const x of opts){ if(used.has(x.p.id)||!left[x.k])continue; const L=out[x.k][t.id]||[]; const c=OVS[x.k].c+(L.length?0:OVS[x.k].fix); if(c>bud)continue;
       ledger(t.id,'dev',c); bud-=c; out.xc[t.id]=(out.xc[t.id]||0)+c; L.push(x.p.id); out[x.k][t.id]=L; used.add(x.p.id); left[x.k]--; (out.xr[x.k]=out.xr[x.k]||[]).push(x.p.id); } } }
@@ -33255,11 +33257,12 @@ function aiFacDaily(){ if(!G||!G.teams)return; const o=dobj(G.day); const plan=(
 function aiFacPlan(t,S,summer,o){ o=o||{}; const nb=Object.keys(S.bld).length; if(nb>=2)return null;
   const key='fai'+facWK()+':'+t.id+':'+G.year+(summer?'s':'w')+(o.force?'f'+nb:'')+(o.tag||''); const tr=gmTrait(t.id);
   const cash=spendable(t.id); /* 독립구단은 결산 때 낼 신구장 분담금을 남긴다(검수 11-09zza) */ const tight=cash<1500||(t.indie&&cash<3000), rich=!tight&&(cash>=6000||(t.market>=1.1&&cash>=4500));
-  const pl=planOf(t);
-  if(!o.force){ let p=tight?.15:rich?.7:.5; p+={win:.08,pr:.03,profit:-.08}[t.owner]||0; if(t.mode==='contend')p+=.04; if(tr==='miser')p*=.6; if(pl==='build')p+=.25; /* 유망주 수집 구단은 남는 돈을 육성 시설에 돌린다 */ if(pl==='tight')p*=.3; if(!aiWB()&&!tight)p+=.15; /* owner 11-24: AI clubs build more eagerly (off during world building) */ if(summer)p*=pl==='build'?.6:.3; if(nb)p*=.5;
+  const pl=planOf(t), wl=!WORLD_BUILD&&typeof aiWinLv==='function'?aiWinLv(t):0; /* owner 11-26: title window (86_ai_plan) */
+  if(!o.force){ let p=tight?.15:rich?.7:.5; if(wl&&!tight)p+=.12; p+={win:.08,pr:.03,profit:-.08}[t.owner]||0; if(t.mode==='contend')p+=.04; if(tr==='miser')p*=.6; if(pl==='build')p+=.25; /* 유망주 수집 구단은 남는 돈을 육성 시설에 돌린다 */ if(pl==='tight')p*=.3; if(!aiWB()&&!tight)p+=.15; /* owner 11-24: AI clubs build more eagerly (off during world building) */ if(summer)p*=pl==='build'?.6:.3; if(nb)p*=.5;
     if(facU(key,'go')>=p){ if(t.indie||capexWait(t.id))return null; o.capOnly=true; } } /* 직접 지을 생각이 없어도 모기업 투자 요청은 해 본다(사람 단장처럼, 같은 승인 식·120일 간격) */
   const maps=[]; if(rich)maps.push({lab:2.2,rehab:1.8}); if(tight)maps.push({weight:1.8,rehab:1.3});
   maps.push(pl==='build'?{fut:2.6,dorm:2.4,indoor:1.6}:pl==='tight'?{weight:1.3}:pl==='win'?{rehab:2,weight:1.8,lab:1.6}:pl==='star'?{indoor:1.4,rehab:1.3}:t.mode==='rebuild'?{fut:2.2,dorm:2.2}:{rehab:1.8,weight:1.8});
+  if(wl)maps.push({rehab:1.6,weight:1.6,lab:1.3}); /* what helps the 1st team now */
   if(tr==='data')maps.push({lab:1.6}); else if(tr==='prospect')maps.push({fut:1.4,dorm:1.4}); else if(tr==='gambler')maps.push({rehab:1.3,weight:1.2});
   const base=o.reserve??(aiWB()?(pl==='build'?1500:rich?2000:2500):(pl==='build'?1000:rich?1500:2000)); /* owner 11-24: parent-company backing (aiOwnerBail) lets AI keep a smaller reserve */
   const reserve=WORLD_BUILD?base:Math.max(base,aiDevReserve(t)+(o.development?0:aiDevHold(t)));
@@ -36941,7 +36944,7 @@ function aiPlanSet(t,k,why,quiet){ if(!AIPLAN[k])return false; const had=!!(t.pl
     win:why==='arms'?[`${nm}, "더는 못 내준다" 우승 도전 선언`,`${fn} ${g}이 "한 팀이 계속 우승하는 걸 보고만 있을 수 없다"며 우승 도전에 나섰습니다. 유망주와 지명권을 내주더라도 당장 뛸 주전을 찾을 전망입니다.`]:why==='desp'?[`${nm}, 벼랑 끝 승부수… 우승 도전`,`${fn} ${g}이 올해 성적에 자리를 걸었다는 이야기가 나옵니다. FA 시장과 트레이드 마감 전에 크게 움직일 전망입니다.`]:old==='build'?[`${nm}, 리빌딩 끝… 우승 도전 선언`,`${fn} ${g}이 "모아 둔 선수들이 올라왔다. 이제 성적을 낼 때"라고 말했습니다${w}. 유망주와 지명권을 내주더라도 당장 뛸 주전을 찾을 전망입니다.`]:[`${nm}, "지금이 적기" 우승 도전`,`${fn} ${g}이 우승 도전으로 방향을 잡았습니다${w}. FA 시장과 트레이드 마감 전 보강에 적극적으로 나설 전망입니다.`],
     next:[`${nm}, 내년을 본다… 20대 후반 주전감 물색`,`${fn} ${g}이 "올해는 전력을 가다듬고 내년에 승부를 건다"고 밝혔습니다${w}. 지명권은 지키면서 25~30세 주전감을 찾는다는 이야기입니다.`],
     star:[`${nm}, 스타 영입으로 흥행 노린다`,`${fn} 구단주가 관중과 화제를 먼저 챙기라고 주문했다는 소식입니다${w}. 이름값 있는 선수와 연고 출신 스타에게 지갑을 열 전망입니다.`]}[k];
-  try{ news('리그',N[0],N[1],0,{tid:t.id}); }catch(e){} try{ wire('구단',N[0],{tid:t.id}); }catch(e){} return true; }
+  let wt=''; try{ wt=aiWinTxt(t); }catch(e){} try{ news('리그',N[0],N[1]+wt,0,{tid:t.id}); }catch(e){} try{ wire('구단',N[0],{tid:t.id}); }catch(e){} return true; }
 /* 계획이 아직 없는 AI 구단(새 게임에서 우리가 고르기 전 자리였던 구단, 예전 저장, 우리가 떠난 구단)은 지금 방침(mode)에서 조용히 이어받는다 */
 function aiPlanEnsure(){ if(G.user==null)return; for(const t of G.teams){ if(t.id===ME()||(t.plan&&AIPLAN[t.plan.k])||!t.mode)continue; const k=planOf(t); aiPlanSet(t,k==='next'&&t.owner==='pr'?'star':k,'',true); } }
 /* 예전 이름(contend/mid/rebuild)으로 부르는 곳과 점검용 */
@@ -36956,11 +36959,54 @@ function aiPlanCtx(t,mid,rate){ const n=G.teams.length; rate=rate||G.teams.map(x
   return {rk,rkL,rkS,age,cash:t.cash||0,owner:t.owner,tr:gmTrait(t.id),mid:!!mid,arms,desp,allInY:!!(t.allInY&&sponSeason()-t.allInY<=1)}; }
 function aiPlanYear(mid,quiet){ const rate=G.teams.map(x=>({id:x.id,r:teamRating(x.id)})).sort((a,b)=>b.r-a.r);
   for(const t of G.teams){ if(t.id===ME())continue; const had=!!(t.plan&&AIPLAN[t.plan.k]); const c=aiPlanCtx(t,mid,rate); const free=!had||(!mid&&!!t.plan.free); if(had&&!mid)delete t.plan.free; /* 새 단장은 시즌이 끝난 뒤 계획을 새로 짠다 */
-    const k=aiPlanChoose(c,had?t.plan.k:null,planYears(t),free,had?t.plan.prev:null);
-    let cause=null; if(k==='win'&&had&&t.plan.k!=='win'&&(c.arms>0||c.desp>=.3)&&aiPlanChoose({...c,arms:0,desp:0},t.plan.k,planYears(t),free,t.plan.prev)!=='win'){ cause=c.arms>0?'arms':'desp'; domLog(cause); } /* 견제·벼랑 끝 때문에 우승 도전으로 바꾼 구단 */
+    const k0=aiPlanChoose(c,had?t.plan.k:null,planYears(t),free,had?t.plan.prev:null), k=aiWinFollow(t,c,k0,mid,free); /* owner 11-26: the plan follows the club's title window */
+    let cause=null; if(k===k0&&k==='win'&&had&&t.plan.k!=='win'&&(c.arms>0||c.desp>=.3)&&aiPlanChoose({...c,arms:0,desp:0},t.plan.k,planYears(t),free,t.plan.prev)!=='win'){ cause=c.arms>0?'arms':'desp'; domLog(cause); } /* 견제·벼랑 끝 때문에 우승 도전으로 바꾼 구단 */
     aiPlanSet(t,k,cause||(mid?`${Math.round(c.rkL)}위`:''),quiet||!had); } }
 /* 시즌 뒤 FA 시장이 열리기 직전(FA 공시)과 7월 1일에 다시 본다 */
-function aiPlanDaily(){ const o=dobj(G.day); if(o.m===7&&o.d===1&&G.aiPlanM!==G.year){ G.aiPlanM=G.year; aiPlanYear(true); try{ domNews(); }catch(e){} } }
+/* ===== Title window (owner 11-26): every AI club aims at its own title season, like a real front office ("win in 3 years") =====
+   t.titleWin={s: first title season, n: window length 1-3, e: season it was last evaluated, why, ps: previous s}. Evaluated once a year with the offseason plan (aiPlanOff);
+   the July 1 check only moves it when the season clearly breaks the plan (surprise contender / collapse). The plan follows it: build until three seasons before s,
+   'next' the two seasons before (extra spending only the season right before), 'win' from s to s+n-1; when it closes the club extends (still strong, core not old) or rebuilds. 'tight' (money) always wins.
+   The estimate uses the club's OWN view of its young players (aiOwnPot), current strength, pre-FA regulars, cash, owner and GM trait. Pure: no RNG at all.
+   Off in world build, before the first processed day (G.aiTruth) and on easy, so the start world equals main and easy keeps the old plan logic. */
+const aiWinOn=()=>typeof WORLD_BUILD!=='undefined'&&!WORLD_BUILD&&!!G&&!!G.aiTruth&&!SOFT();
+/* The season the club is preparing for: from October (after the regular season) the next one. */
+function aiWinSeason(){ const s=sponSeason(); return s>G.year?s:dobj(G.day).m>=10?G.year+1:G.year; }
+function aiWinEst(t,c){ const ds=domestic(t.id).filter(p=>!p.ys), top=[...ds].sort((a,b)=>ovr(b)-ovr(a)).slice(0,8);
+  const yc=ds.filter(p=>p.age<=25).map(p=>({p,v:aiOwnPot(t,p)})).filter(x=>x.v>=58&&x.v-ovr(x.p)>=4).sort((a,b)=>b.v-a.v||a.p.id-b.p.id).slice(0,5); /* young core by the club's own estimate */
+  const ytp=yc.length?yc.reduce((a,x)=>a+Math.min(5,(x.v-ovr(x.p))/3.5),0)/yc.length:0; /* seasons until that core is ready */
+  const exp=top.filter(p=>!p.ext&&!p.extNext&&!(p.yrs>0)&&faSvc(p)-(p.svc||0)<=1).length; /* pre-FA regulars: win before they walk */
+  let x=(c.rk-2.5)*.55; if(yc.length>=3&&c.rk>=4)x=Math.max(x,ytp-.5); if(c.age>=30&&c.rk<=5)x-=.8; if(exp>=2&&c.rk<=5)x-=.6;
+  x+=(c.cash>=5000?-.4:c.cash<0?.5:0)+({win:-.5,profit:.3}[c.owner]||0)+({gambler:-.6,data:.3,prospect:.4,miser:.3}[c.tr]||0);
+  return {off:clamp(Math.round(x),0,4),n:c.age<=27&&yc.length>=2?3:c.age>=30?1:2,yc:yc.length,exp}; }
+function aiWinPhase(t,s){ if(!aiWinOn()||!t||t.id===ME())return null; const W=t.titleWin; if(!W||!(W.s>0))return null; s=s??aiWinSeason(); return s<W.s-2?'build':s===W.s-2?'dev':s===W.s-1?'prep':s<=W.s+(W.n||1)-1?'win':'after'; } /* dev: two seasons out, gather 25-30 regulars and keep picks ('next' plan, no extra spending) */
+/* Investment level for the levers below: 2 = title season, 1 = the season before it, 0 = otherwise (and for clubs in money trouble). */
+function aiWinLv(t){ const ph=aiWinPhase(t); return !ph||planOf(t)==='tight'?0:ph==='win'?2:ph==='prep'?1:0; }
+function aiWinSet(t,s,n,why,e){ const W=t.titleWin; t.titleWin={s,n:clamp(n||1,1,3),e,why,...(W&&W.s!==s?{ps:W.s}:W&&W.ps!=null?{ps:W.ps}:{})}; return t.titleWin; }
+/* Yearly evaluation (offseason). Stable: before the window it moves only by 2+ seasons (or to now for a clear contender); inside it holds unless the club collapses. */
+function aiWinEval(t,c,free){ const s=aiWinSeason(), W=t.titleWin, E=aiWinEst(t,c); if(W&&W.e===s&&!free)return W;
+  if(!W||!(W.s>0)||free)return aiWinSet(t,s+E.off,E.n,'new',s); const end=W.s+(W.n||1)-1;
+  if(W.why==='init'&&s>=W.s&&s<=end&&Math.abs(s+E.off-W.s)>=2)return aiWinSet(t,s+E.off,E.n,'late',s); /* a window only derived from the old plan label gets one real look */
+  if(s<W.s){ const ns=s+E.off; return Math.abs(ns-W.s)>=2||E.off===0?aiWinSet(t,ns,E.n,ns<W.s?'early':'late',s):aiWinSet(t,W.s,W.n,W.why,s); }
+  if(s<=end)return c.rk>=8?aiWinSet(t,s+Math.max(3,E.off),E.n,'reb',s):aiWinSet(t,W.s,W.n,W.why,s);
+  return c.rk<=4.5&&c.age<31&&c.cash>-3000?aiWinSet(t,s,E.off===0?E.n:1,'ext',s):aiWinSet(t,s+Math.max(3,E.off),E.n,'reb',s); }
+/* k0 = the classic choice (aiPlanChoose). Offseason: the window decides (money trouble first). July 1: the classic in-season rules stay, and the window follows a real break. */
+function aiWinFollow(t,c,k0,mid,free){ if(!aiWinOn())return k0; const s=aiWinSeason();
+  if(mid){ const W=t.titleWin, ph=aiWinPhase(t,s); if(!W)return k0;
+    if(k0==='win'&&ph!=='win')aiWinSet(t,s,1,'early',W.e); else if(planOf(t)==='win'&&k0!=='win'&&ph==='win')aiWinSet(t,s+Math.max(3,aiWinEst(t,c).off),2,'reb',W.e); return k0; }
+  aiWinEval(t,c,free); if(k0==='tight')return k0; let ph=aiWinPhase(t,s);
+  if(k0==='win'&&ph!=='win'){ aiWinSet(t,s,aiWinEst(t,c).n,'early',s); ph='win'; } /* never tear down a club the classic read sees as a contender: pull the window to now */
+  return ph==='win'?'win':ph==='prep'||ph==='dev'?(k0==='star'?'star':'next'):ph==='build'?'build':k0; }
+/* Old saves and clubs without a window (first processed day, a club we left): derive it quietly from the current plan, so nothing changes until the offseason review.
+   Idempotent and RNG-free (only fills a missing window). */
+function aiWinEnsure(){ if(!aiWinOn())return 0; const L=G.teams.filter(t=>t.id!==ME()&&!(t.titleWin&&t.titleWin.s>0)&&t.plan&&AIPLAN[t.plan.k]); if(!L.length)return 0;
+  const rate=G.teams.map(x=>({id:x.id,r:teamRating(x.id)})).sort((a,b)=>b.r-a.r), s=aiWinSeason();
+  for(const t of L){ const E=aiWinEst(t,aiPlanCtx(t,false,rate)), k=t.plan.k, off=k==='win'?0:k==='next'||k==='star'?1:k==='build'?Math.max(3,E.off):Math.max(1,E.off); aiWinSet(t,s+off,E.n,'init',s); } return L.length; }
+/* Korean line for the plan news and the GM talk ('구단 사정'). Subtle: a season, never numbers. */
+function aiWinTxt(t,talk){ const W=t&&t.titleWin, ph=aiWinPhase(t); if(!W||!ph||ph==='after'||planOf(t)==='tight')return ''; const s=aiWinSeason();
+  if(talk)return ph==='win'?(s>W.s?'우승 도전 연장':'올해가 승부처'):ph==='prep'?`${W.s}년 우승 겨냥`:`${W.s}년 우승이 목표`;
+  return ph==='win'?(W.why==='ext'?' 구단 안팎에서는 우승 도전 기간을 한 해 더 늘렸다고 봅니다.':' 구단 안팎에서는 올 시즌을 우승 적기로 봅니다.'):` 구단은 ${W.s}년 시즌을 우승 목표로 잡은 것으로 알려졌습니다.`; }
+function aiPlanDaily(){ try{ aiWinEnsure(); }catch(e){} const o=dobj(G.day); if(o.m===7&&o.d===1&&G.aiPlanM!==G.year){ G.aiPlanM=G.year; aiPlanYear(true); try{ domNews(); }catch(e){} } }
 function aiPlanOff(){ if(G.aiPlanY===G.year)return; G.aiPlanY=G.year; aiPlanYear(false); try{ domNews(); }catch(e){} } /* 독주 구단이 있으면 견제 소식(86b_dynasty) */
 /* ----- 계획별 판단 값(다른 파일이 여기서 읽는다) ----- */
 /* 트레이드 가치 배율: 유망주 수집 구단은 어린 선수를 훨씬 높게, 스물아홉 넘은 주전은 훨씬 낮게 본다. 우승 도전은 반대 */
@@ -36968,7 +37014,7 @@ function planTradeMul(t,p,dir){ const pl=planOf(t); if(!pl)return 1; const a=p.a
   if(pl==='build'){ if(dir==='in')return a<=23?(gap>=6?1.35:1.2):a<=25?1.18:a<=28?1:a<=31?.6:.4; return a<=25?1.2:a>=30?.8:1; }
   if(pl==='tight'){ if(dir==='in')return (p.sal>=500?.5:p.sal>=200?.75:1)*(a<=25?1.12:a>=31?.8:1); return p.sal>=500?.75:1; }
   if(pl==='win'){ const hot=t.allIn===sponSeason()||despOf(t)>=.5; /* 올인·벼랑 끝: 검증된 주전에 확실성 웃돈, 유망주는 더 싸게 본다(86b_dynasty) */
-    if(dir==='in')return a>=27&&ovr(p)>=54?(hot?1.22:1.12):a<=23&&ovr(p)<48?(hot?.72:.8):1; return a<=24&&ovr(p)<52?(hot?.8:.9):1; }
+    if(dir==='in')return a>=27&&ovr(p)>=54?(hot?1.22:aiWinLv(t)===2?1.17:1.12):a<=23&&ovr(p)<48?(hot?.72:.8):1; return a<=24&&ovr(p)<52?(hot?.8:.9):1; }
   if(pl==='next'){ return dir==='in'?(a>=25&&a<=30?1.1:a>=33?.8:1):1; }
   if(pl==='star'){ return dir==='in'&&planStar(t,p)?1.2:1; } return 1; }
 /* 흥행 구단이 웃돈을 주는 선수: 최근 수상·대기록으로 이름값이 있거나 연고 출신 주전급 */
@@ -36980,7 +37026,7 @@ function planFaMul(t,p){ const pl=planOf(t); return pl==='star'&&planStar(t,p)?1
 /* 구단 카드의 운영 방침 표시(예전부터 보이던 큰 갈래만: 세부 계획은 보여 주지 않는다). 예전에는 전력 정비(mid) 구단도 '리빌딩'으로 나왔다 */
 function modeLabel(t){ return t.mode==='contend'?'우승 경쟁':t.mode==='rebuild'?'리빌딩':'전력 정비'; }
 /* 단장 대화·트레이드 센터의 '구단 사정' 한마디 */
-function planTalk(t){ return {win:'올해 우승을 노림 · 당장 뛸 주전을 원함',next:'내년 승부 · 25~30세 주전감을 찾음',build:'몇 년 뒤를 봄 · 지명권과 어린 선수를 원함',tight:'지갑을 닫음 · 연봉 큰 선수는 사절',star:'흥행 우선 · 이름값 있는 선수에 관심'}[planOf(t)]||''; }
+function planTalk(t){ let w=''; try{ w=aiWinTxt(t,true); }catch(e){} const s={win:'올해 우승을 노림 · 당장 뛸 주전을 원함',next:'내년 승부 · 25~30세 주전감을 찾음',build:'몇 년 뒤를 봄 · 지명권과 어린 선수를 원함',tight:'지갑을 닫음 · 연봉 큰 선수는 사절',star:'흥행 우선 · 이름값 있는 선수에 관심'}[planOf(t)]||''; return s&&w?s+' · '+w:s; }
 /* AI 감독 선임: 후보 여럿 중 지금 선수단과 맞는 감독(원하는 역할을 이미 갖춘 정도)을 구단 설계 능력만큼 더 본다 */
 function aiMgrFit(tid,m){ const L=mgrRolesOf(m); if(!L.length)return .4; return L.reduce((a,k)=>a+Math.min(1,roleHaveAs(tid,k)/MROLE[k].tgt),0)/L.length; }
 function roleHaveAs(tid,k){ const R0=MROLE[k]; return playersOf(tid).filter(p=>!p.prospect&&!p.ys&&roleOk(p,k)).sort((a,b)=>ovr(b)-ovr(a)).slice(0,R0.bat?9:5).filter(p=>ovr(p)>=45).length; }
@@ -41295,9 +41341,9 @@ function pcDaily(){ try{ pcSweep(); }catch(e){} const o=dobj(G.day); if(o.m===12
    WORLD_BUILD never creates this state or changes its legacy decisions. */
 function aiDevYear(){ const d=dobj(G.day); return d.y-(d.m<9?1:0); }
 function aiDevPolicy(t){ const pl=planOf(t)||'next',weak=rankNowT(t.id)>=7;
-  const build=pl==='build'||(weak&&pl!=='win'&&pl!=='tight');
-  return {pl,build,share:pl==='tight'?.18:build?.7:pl==='next'?.5:.35,
-    youth:pl==='tight'?1:build?4:pl==='next'?3:2,program:pl==='tight'?3:build?16:pl==='next'?12:8}; }
+  const build=pl==='build'||(weak&&pl!=='win'&&pl!=='tight'), wl=typeof aiWinLv==='function'?aiWinLv(t):0; /* owner 11-26: a club in (or just before) its title window spends more of its surplus now (86_ai_plan) */
+  return {pl,build,wl,share:pl==='tight'?.18:build?.7:wl===2?.6:wl===1||pl==='next'?.5:.35,
+    youth:pl==='tight'?1:build?4:pl==='next'?3:2,program:pl==='tight'?3:build?16:wl===2?14:pl==='next'?12:8}; }
 /* Reserve normal liquidity, promised stadium/trade cash and two seasons of
    incremental facility/academy costs. Pending escort fees are real obligations.
    New player/coach salaries below are committed before another investment. */
@@ -41313,7 +41359,7 @@ function aiDevPlan(t){ if(WORLD_BUILD||!t||t.id===ME())return null; const P=aiDe
   return D; }
 function aiDevRoom(t){ const D=aiDevPlan(t); return D?Math.max(0,Math.min(D.limit-D.spent,(t.cash||0)-aiDevReserve(t))):0; }
 function aiDevHold(t){ const D=aiDevPlan(t); return D?Math.max(0,Math.min(D.limit-D.spent,(t.cash||0)-aiDevReserve(t))):0; }
-function aiDevRecord(t,k,c,extra){ const D=aiDevPlan(t); if(!D)return; D.spent+=c; D.actions.push({d:G.day,k,c,...(extra||{})}); if(k==='youth'||k==='coach'){const C=t.devSalary=t.devSalary||{players:[],coaches:[]},live=Object.values(G.coach?.[t.id]||{}).filter(Boolean);C.players=(C.players||[]).filter(id=>G.players[id]?.team===t.id);C.coaches=(C.coaches||[]).filter(id=>live.some(c=>c.id===id));const ids=k==='youth'?C.players:C.coaches,id=k==='youth'?extra.pid:extra.id;if(!ids.includes(id))ids.push(id);} if(D.actions.length>80)D.actions.shift(); }
+function aiDevRecord(t,k,c,extra){ const D=aiDevPlan(t); if(!D)return; D.spent+=c; D.actions.push({d:G.day,k,c,...(extra||{})}); if(k==='youth'||k==='coach'||k==='wcoach'){const C=t.devSalary=t.devSalary||{players:[],coaches:[]},live=Object.values(G.coach?.[t.id]||{}).filter(Boolean);C.players=(C.players||[]).filter(id=>G.players[id]?.team===t.id);C.coaches=(C.coaches||[]).filter(id=>live.some(c=>c.id===id));const ids=k==='youth'?C.players:C.coaches,id=k==='youth'?extra.pid:extra.id;if(!ids.includes(id))ids.push(id);} if(D.actions.length>80)D.actions.shift(); }
 function aiDevYoung(t){ return domestic(t.id).filter(p=>p.age<=25&&ovsElig(p)&&!isAway(p)&&!milServing(p)&&p.pot-ovr(p)>=3).sort((a,b)=>(b.pot-ovr(b))-(a.pot-ovr(a))||a.age-b.age||a.id-b.id); }
 /* One progressive academy step per development year. Like acadUp: same tier,
    exact fee, org storage and facility history; recurring fees use aiOpsDaily. */
@@ -41327,8 +41373,8 @@ function aiDevProgramReserve(t){ if(dobj(G.day).m>=12)return 0; const n=Math.min
 function aiDevFacility(t){ if(WORLD_BUILD||!t||t.id===ME())return null; return withRng(rngHash('aiDevFacility',t.id,G.day),()=>aiDevFacility0(t)); }
 function aiDevFacility0(t){ const D=aiDevPlan(t),P=aiDevPolicy(t),S=facSt(t.id); if(!D||!S||D.actions.filter(a=>a.k==='facility').length>=2)return null;
   const room=aiDevRoom(t)-aiDevProgramReserve(t); if(room<500)return null;
-  const keys=P.build?['fut','dorm','indoor','lab']:P.pl==='win'?['lab','indoor','dorm','fut']:['dorm','lab','fut','indoor'];
-  const choices=keys.filter(k=>!facCanStart(t.id,k)).map((k,i)=>{const lv=S.it[k]||0,c=FACI[k].c[lv+1],up=FACI[k].up[lv+1]-FACI[k].up[lv];return {k,lv,c,up,v:(4-Math.min(lv,3))*(P.build&&['fut','dorm'].includes(k)?1.8:1)+(keys.length-i)*.1};}).filter(x=>x.c+x.up*2<=room).sort((a,b)=>b.v-a.v||a.c-b.c);
+  const keys=P.build?['fut','dorm','indoor','lab']:P.wl?['rehab','weight','lab','indoor','dorm']:P.pl==='win'?['lab','indoor','dorm','fut']:['dorm','lab','fut','indoor']; /* owner 11-26: title-window clubs build what helps the 1st team this season (recovery, conditioning, lab) */
+  const choices=keys.filter(k=>!facCanStart(t.id,k)).map((k,i)=>{const lv=S.it[k]||0,c=FACI[k].c[lv+1],up=FACI[k].up[lv+1]-FACI[k].up[lv];return {k,lv,c,up,v:(4-Math.min(lv,3))*(P.build&&['fut','dorm'].includes(k)?1.8:P.wl&&['rehab','weight'].includes(k)?1.5:1)+(keys.length-i)*.1};}).filter(x=>x.c+x.up*2<=room).sort((a,b)=>b.v-a.v||a.c-b.c);
   const x=choices[0]; if(!x)return null; const c0=t.cash;
   const k=aiFacPlan(t,S,false,{force:true,budget:x.c,reserve:aiDevReserve(t)+x.up*2+aiDevProgramReserve(t),keys:[x.k],cashOnly:true,strict:true,development:true});
   if(k)aiDevRecord(t,'facility',c0-t.cash,{item:k,lv:x.lv+1,annual:x.up}); return k; }
@@ -41361,11 +41407,28 @@ function aiDevCoach0(t){ const D=aiDevPlan(t),P=aiDevPolicy(t),C=G.coach?.[t.id]
     withRng(rngHash('aiDevCoach',t.id,G.day,x.c.id),()=>cmAiTake(t.id,x.c,x.cur,sal));
     aiDevRecord(t,'coach',x.sev+sal,{id:x.c.id,role:x.c.role,annual:sal,premium:prem}); return x.c.id; }
   return null; }
+/* Win-now coaching (owner 11-26: "keep hiring good coaches; if a better one is available, replace the current one"). A club in its title window (or the season
+   before it) looks at every 1st-team seat each month and replaces a coach when a clearly better one is on the market. Same market, rules, contest, salary offers
+   (0..30%) and severance as our club (cmMarketCanHire, coachCanHire, cmCanPay, cmContest, cmAiTake); paid from the same cash-backed budget as development. */
+const AI_WIN_ROLES=['hc','pc','bc','bp','cc','dc','rc','cn','tc','ab','r1'];
+function aiWinCoach(t){ if(WORLD_BUILD||!t||t.id===ME())return null; return withRng(rngHash('aiWinCoach',t.id,G.day),()=>aiWinCoach0(t)); }
+function aiWinCoach0(t){ const D=aiDevPlan(t),lv=aiWinLv(t),C=G.coach?.[t.id],m=dobj(G.day).m,off=m>=11||m<=2,mk=G.year*100+m; if(!D||!C||!lv||t.coachHireM===mk)return null;
+  if(D.actions.filter(a=>a.k==='wcoach').length>=(lv===2?(HARD()?3:2):1))return null; const room=aiDevRoom(t)-aiDevProgramReserve(t); if(room<=0)return null;
+  const L=(G.cmarket||[]).filter(c=>AI_WIN_ROLES.includes(c.role)).map(c=>{const cur=C[c.role],gain=effC({...c,clan:null},t.id,'sk',1)-effC(cur,t.id,'sk',1),sev=cur?coachSev(cur):0;return {c,cur,gain,sev};})
+    .filter(x=>x.gain>=(HARD()?5:6)&&cmMarketCanHire(t.id,x.c,x.cur,off)&&!(cmVal(x.c)>=128&&G.cmTaken?.m===mk&&G.cmTaken.top>=2)&&x.sev+x.c.sal*2<=room)
+    .sort((a,b)=>b.gain*(CM_TIER[b.c.role]||2)-a.gain*(CM_TIER[a.c.role]||2)||a.c.id-b.c.id);
+  for(const x of L){ const riv=cmRivals(x.c).map(r=>r.tid).filter(id=>id!==t.id),tids=[t.id,...riv];
+    const prem=CM_PREM.find(p=>{const sal=cmPremSal(x.c,p);return cmCanPay(t,{sal},x.cur)&&x.sev+sal*2<=room&&cmContest(x.c,tids,{[t.id]:sal}).win===t.id;}); if(prem==null)continue;
+    const sal=cmPremSal(x.c,prem); if(!coachCanHire(t.id,x.c,{auto:true,cur:x.cur,sal}))continue; const was=x.cur?{id:x.cur.id,name:x.cur.name}:null;
+    const txt=withRng(rngHash('aiWinCoach',t.id,G.day,x.c.id),()=>cmAiTake(t.id,x.c,x.cur,sal));
+    aiDevRecord(t,'wcoach',x.sev+sal,{id:x.c.id,role:x.c.role,annual:sal,premium:prem,gain:Math.round(x.gain),...(was?{replaced:was.id}:{})});
+    try{ wire('코치',was?`${tshort(t.id)}, 우승 도전 위해 ${CROLE[x.c.role].l} 교체 · ${was.name} → ${x.c.name}`:txt,{tid:t.id}); }catch(e){} return x.c.id; }
+  return null; }
 function aiDevReview(t){ if(WORLD_BUILD||!t||t.id===ME())return null; const D=aiDevPlan(t),m=dobj(G.day).m,key=(G.year*100+m)+(m===11&&dobj(G.day).d===20?':settled':''); if(D.reviews[key])return D; D.reviews[key]=G.day;
-  if(aiDevRoom(t)<=0)return D;
+  if(aiDevRoom(t)<=0)return D; const P0=aiDevPolicy(t);
   /* Training signups happen before capital work; an affordable local program
      remains available to a solvent small club before an expensive upgrade. */
-  aiDevPrograms(t); if(m>=9||m<=2){aiDevAcademy(t);aiDevFacility(t);aiDevCoach(t);} aiDevYouth(t); return D; }
+  aiDevPrograms(t); if(P0.wl)aiWinCoach(t); if(m>=9||m<=2){aiDevAcademy(t);aiDevFacility(t);aiDevCoach(t);} aiDevYouth(t); return D; }
 function aiDevDaily(){ if(WORLD_BUILD||!G?.teams)return; const d=dobj(G.day),review=d.d===1||(d.m===11&&d.d===20),deadline=(d.m===10&&d.d===10)||(d.m===11&&[10,30].includes(d.d))||(d.m===12&&d.d===10);
   if(!review&&!deadline)return; for(const t of G.teams){if(t.id===ME())continue;if(review)aiDevReview(t);else aiDevPrograms(t);} }
 /* AI registration stores only actual paid reservations. Escort costs are paid
@@ -41382,11 +41445,11 @@ function aiDevEnroll(t,k,pid,A){ if(WORLD_BUILD||!t||t.id===ME())return false; A
 function aiDevPrograms(t){ if(WORLD_BUILD||t.id===ME()||dobj(G.day).m<9)return; const A=aiDevOvsState(),P=aiDevPolicy(t); if(!A)return;
   if(fallOpen()&&!fallDecision(t.id)){ const pool=fallPool(t.id),room=aiDevRoom(t),want=P.build&&room>=FALL.jp.c+200?'jp':'ul'; const k=pool.length&&!fallEntryWhy(t.id,want)&&room>=FALL[want].c?want:null;
     if(k){ledger(t.id,'dev',FALL[k].c);(G.fallT=G.fallT||{})[t.id]={y:G.year,tid:t.id,k,paid:1};A.fall[t.id]=k;aiDevRecord(t,'fall',FALL[k].c,{program:k,n:pool.length});} }
-  const young=aiDevYoung(t); if(!young.length)return;
+  const yg=aiDevYoung(t),yid=new Set(yg.map(p=>p.id)),young=P.wl?yg.concat(domestic(t.id).filter(p=>!yid.has(p.id)&&p.age>=26&&ovsElig(p)&&!isAway(p)&&!milServing(p)).sort((a,b)=>ovr(b)-ovr(a)||a.id-b.id).slice(0,10)):yg; if(!young.length)return; /* owner 11-26: title-window clubs also send regulars (system limit: age 30) when the program forecast is good */
   const order=P.build?['kac','abl','jpl','us','cnd']:['kac','jpl','us','abl','cnd'];
   let used=new Set(OVSK.flatMap(k=>(A[k]||{})[t.id]||[])),n=used.size;
   for(const k of order){ if(!ovsOpen(k))continue; const target=Math.min(ovsLim(OVS[k],t.id),P.build?6:4);let count=((A[k]||{})[t.id]||[]).length;
-    const L=young.filter(p=>!used.has(p.id)&&!ovsEnlBlock(p,k)).sort((a,b)=>{const fit=p=>{const ks=p.isP?OVS[k].P:OVS[k].B;return (p.pot-ovr(p))*2+(25-p.age)*.3+(60-sum(ks.map(x=>p.r[x]))/ks.length)*.15;};return fit(b)-fit(a)||a.id-b.id;});
+    const L=young.filter(p=>!used.has(p.id)&&!ovsEnlBlock(p,k)&&(yid.has(p.id)||ovsAiVal(p,k,t.id)>=.5)).sort((a,b)=>{const fit=p=>{const ks=p.isP?OVS[k].P:OVS[k].B;return (p.pot-ovr(p))*2+(25-p.age)*.3+(60-sum(ks.map(x=>p.r[x]))/ks.length)*.15;};return fit(b)-fit(a)||a.id-b.id;});
     for(const p of L){if(n>=P.program||count>=target)break;if(aiDevEnroll(t,k,p.id,A)){used.add(p.id);n++;count++;}} }
 }
 /* ===== 구단주에게 다시 들이박기(사용자 11-14: "구단주가 안 된다고 해도 라이벌 핑계든 뭐든 이야기하고, 몇 번 반복하면 사퇴할 수도") =====
@@ -57152,6 +57215,11 @@ const PATCH=[
   {id:'2026-11-26-fa-grant-comp',d:'11월 26일',t:'구단주 FA 영입 자금 요청에 보상금이 포함됩니다',items:[
     'FA 영입 자금을 요청할 때 보상금이 큰 선수(예: 직전 연봉이 높았던 C등급 베테랑)는 보상금까지 포함해 요청합니다. 예전에는 연봉의 두 배까지만 요청할 수 있어 승인을 받아도 보상금이 모자라 계약을 못 했습니다.',
     '요청 금액이 클수록 구단주가 승인할 가능성은 낮아집니다. 요청 문구에 보상금이 얼마 포함됐는지 함께 보입니다.']},
+  {id:'2026-11-26-ai-window',d:'11월 26일',t:'다른 구단도 저마다 우승 시기를 정하고 움직입니다',items:[
+    '다른 구단은 이제 "올해 승부", "내년 도전", "3년 뒤 우승"처럼 구단마다 우승 목표 시즌을 정합니다. 지금 전력, 어린 선수들이 자라는 속도(구단이 직접 본 평가), FA를 앞둔 주축, 현금, 구단주와 단장 성향을 보고 정하며, 한 해에 한 번만 다시 봅니다.',
+    '목표 시즌 두 해 전까지는 유망주를 모으고, 한 해 전에는 주전감을 모으고, 목표 시즌이 되면 우승에 도전합니다. 도전 기간이 끝나면 전력이 남아 있으면 한 해 더 이어 가고, 아니면 다시 팀을 짓습니다. 시즌 중 크게 어긋나면(뜻밖의 상위권·추락) 그때 바로잡습니다.',
+    '우승 도전 시즌의 구단은 가진 수단을 다 씁니다. FA·트레이드로 검증된 주전을 더 적극적으로 데려오고, 시장에 더 나은 코치가 나오면 지금 코치를 바꿔서라도 데려오며, 재활·컨디셔닝·랩 같은 1군에 바로 도움이 되는 시설을 올리고, 해외 연수·교육리그에 유망주뿐 아니라 주전급 선수도 보냅니다.',
+    '모두 우리 구단과 같은 규칙(연봉 상한, 코치 영입 경쟁과 위약금, 시설 공사비, 연수 정원·비용)으로 움직이고, 현금에서 운영 여유분을 남긴 범위 안에서만 씁니다. 다른 구단의 목표 시즌은 리그 소식과 단장 대화의 구단 사정에서 슬쩍 드러납니다. 쉬움 난이도에서는 예전처럼 움직입니다.']},
   {id:'2026-11-26-parent-co',d:'11월 26일',t:'모기업 사정이 구단 살림에 영향을 줍니다',items:[
     '해마다 결산 뒤(11월 중순) 구단마다 모기업 사정이 바뀔 수 있습니다. 실적 악화(다음 시즌 구단 지원 약 30% 축소), 그룹 구조조정(약 55% 축소, 드묾), 투자 확대(약 20% 증가) 가운데 하나가 생기면 한 시즌 동안 적용됩니다.',
     '우리 구단은 구단주 메일로 알려 주고 영입 가능액·구단주 지원 요청에 그대로 반영됩니다. 다른 구단도 같은 규칙이라, 모기업이 어려운 구단은 FA 시장에서 지갑을 닫고 형편이 좋아진 구단은 더 씁니다.',
