@@ -78,7 +78,7 @@ function faAsk(p){
   /* 요구액 = 시장가(구단주 원칙 11-19: 모든 값은 실제 시장 값). 원하는 구단이 적으면 잘하는 선수도 싸고, 많으면 덜한 선수도 비싸다.
      예전에는 능력표(tab)의 0.45~2배로 묶어 선수가 스스로 매긴 값이 남았다. 이제 국내 선수는 시장가 그대로이고, 최저 연봉과 리그 상한의 25%(salCeil)만 넘지 않는다. 표는 외국인(시장 엔진 밖)에만 쓴다 */
   let ann=tab; if(!p.foreign&&typeof mktPrice==='function'){ try{ ann=mktPrice(p); }catch(e){ ann=tab; } }
-  ann*=domPrem(p.team??p.faFrom); /* 우승 프리미엄: 독주 구단 선수는 시장에서 더 부른다 */
+  ann*=domPrem(p.team??p.faFrom); if(typeof faRzAskAdj==='function')ann=faRzAskAdj(p,ann); /* raise market (owner 11-26): about 5-10억 per expected WAR by age, injuries, scarcity (42c; FA pool only) */ /* 우승 프리미엄: 독주 구단 선수는 시장에서 더 부른다 */
   if(!p.foreign&&!(WORLD_BUILD>0))ann=Math.max(ann,faResv(p)); /* 자존심 하한(카페 11-23 클리파스): 찾는 구단이 없어도 기량 있는 베테랑이 최저 연봉으로 내려가지 않는다 */
   return {annual:round5(clamp(ann,MIN_SAL,salCeil())),years};
 }

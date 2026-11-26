@@ -353,3 +353,10 @@ a.pl,a.tl{color:inherit;text-decoration:underline;text-decoration-color:rgba(143
 @media(min-width:1441px){#app .foreign-candidates .tf-t td.fo-act .tc-i{display:inline-block;width:auto;margin:0 0 0 4px!important}#app .foreign-candidates .tf-t td.fo-act .tc-i:first-child{margin-left:0!important}} /* 넓은 PC: '관찰'을 협상 왼쪽에 나란히(카페 11-17) */
 .ag-cl{white-space:nowrap} /* 고객 이름·(구단)이 줄바꿈으로 갈라지면 구단 링크가 두 줄에 걸쳐 눌리는 자리가 겹친다(화면 비율 점검) */
 #app .ag-tw .sf-tw{overflow-x:auto;max-width:100%} /* 휴대폰 에이전트 표: 넓은 표를 칸 안에서 옆으로 밀어 본다(잘림 방지) */
+/* FA raise market panel (owner 11-26) */
+.fz{border:1px solid var(--line);border-radius:8px;background:var(--panel2);padding:8px;display:grid;gap:6px;min-width:0}
+.fz-k{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:6px}.fz-k span{display:flex;flex-direction:column;min-width:0}.fz-k i{font-style:normal;font-size:var(--ui-caption);color:var(--muted)}.fz-k b{font-size:13px;overflow-wrap:anywhere}
+.fz-cl{display:flex;flex-wrap:wrap;gap:4px}.fz-c{display:inline-flex;align-items:center;gap:3px;border:1px solid var(--line);border-radius:12px;padding:1px 7px 1px 3px;font-size:12px}.fz-c i{font-style:normal}.fz-c i.warn{color:var(--warn)}
+.fz-log{margin:0;padding:0;list-style:none;display:grid;gap:2px;font-size:12px}.fz-log i{font-style:normal;color:var(--muted);margin-right:6px}
+.fz-a{flex-wrap:wrap;gap:4px}
+@media (max-width:560px){.fz-k{grid-template-columns:repeat(2,minmax(0,1fr))}}
