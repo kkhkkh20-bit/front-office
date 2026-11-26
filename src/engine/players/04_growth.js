@@ -118,6 +118,7 @@ function develop(p){
     if(x<dn){ const s=age<=YOUNG_NOISE_AGE?-rnd(YOUNG_SLUMP[0],YOUNG_SLUMP[1]):-rnd(1.5,4.5); base+=s; p.slumpY=G.year+1; p.devLog.reasons.push('slump'); } else if(x<dn+up){ base+=rnd(1.5,4); p.boomY=G.year+1; } }
   if(age<=29&&!svc)base+=N(age<=YOUNG_NOISE_AGE?YOUNG_NOISE_MU:-.25,.9); /* 젊은 선수도 해마다 들쭉날쭉: 성장 구간에서도 정체·후퇴가 섞인다 */
   if(base>0&&!p.prospect){ const lf=growLevelF(); if(lf!==1)base*=lf; } if(base>0&&!p.prospect)base*=eliteGrowF(o,p); /* 정상급 꼬리 억제(10_draft) */ /* 리그 수준 유지(커뮤니티 피드백 11-11: 상향 평준화) */
+  let renC=false; if(ageNew()&&club&&!p.foreign&&!p.prospect){ const ra=retRenAdj(p,age); if(ra>0){ base+=ra; p.pot=Math.max(p.pot,o+ra+1); story(p,`${G.year} 늦게 찾아온 전성기: 기량이 다시 올랐다 (${RET_ARCH_L.ren})`); } else if(ra<0){ base+=ra; renC=true; story(p,`${G.year} 급격한 노쇠: 기량이 크게 떨어졌다`); } } /* fmkorea 11-25 retirement archetype 'ren' (09_stoveleague): bump then cliff, no RNG; renC skips the elite soft decline that year */
   /* FA로이드: FA를 한 해 앞둔 첫 FA 후보는 동기부여로 한 번 더 큰다(대어가 시장에 나오게) */
   if(!p.foreign&&p.team!=null&&p.lastFA==null&&p.svc===faSvc(p)-1&&age>=23&&age<=33&&age>T.grow)base+=rnd(.4,1.8)*play;
   const tc=svc?(delete p.trD,null):typeof trnCost==='function'?trnCost(p):null; /* 복무 중 겨울에는 입대 전 집중 훈련 비용을 매기지 않는다(검수 11-09zy) */ /* 훈련 방향 비용: 한 항목에 집중한 만큼 다른 항목의 성장 기회가 준다 */
@@ -133,7 +134,7 @@ function develop(p){
     if(dk>0&&k==='sta'&&p.isP)dk*=staUseF(p); /* 체력은 길게 던져야 붙는다: 계투로만 던진 투수는 체력이 덜 큰다 */
     if(svc==='현역')dk=Math.min(dk,0); /* 현역: 야구를 하지 못해 늘지 않는다(아래에서 조금씩 떨어진다) */
     if(tc&&tc[k]&&dk>0){dk=Math.max(0,dk-tc[k]);if(!p.devLog.reasons.includes('training-opportunity'))p.devLog.reasons.push('training-opportunity');} /* 성장 기회만 줄인다. 이미 퇴보 중인 능력은 더 깎지 않는다. */
-    if(dk<0&&age>=T.fall-1&&svc!=='현역'){{ const nv=AN&&pw(k)<1; dk*=agK*(age>=34&&o>=(nv?AGE_ELITE_OV:AGE_ELITE_O)?(nv?AGE_ELITE_FV:AGE_ELITE_F):1); }if(!p.devLog.reasons.includes('aging'))p.devLog.reasons.push('aging');}
+    if(dk<0&&age>=T.fall-1&&svc!=='현역'){{ const nv=AN&&pw(k)<1; dk*=agK*(age>=34&&!renC&&o>=(nv?AGE_ELITE_OV:AGE_ELITE_O)?(nv?AGE_ELITE_FV:AGE_ELITE_F):1); }if(!p.devLog.reasons.includes('aging'))p.devLog.reasons.push('aging');}
     if(AN&&svc!=='현역'){ dP=-pw(k)*agePhys(a1,am)*fac.d*phK; if(pw(k)>=1){ const cap=agePhysCap(a1), v=p.r[k]+dk+dP; if(v>cap)dP-=Math.min(AGE_CAP_STEP,(v-cap)*AGE_CAP_PULL); } if(dP<0){ dk+=dP; if(!p.devLog.reasons.includes('aging'))p.devLog.reasons.push('aging'); } } /* 카페 11-21 신체 노화·나이 천장(엘리트 완만 하락 없음) */
     if(dk<0&&(age>=T.fall-1||dP<0)&&svc!=='현역'){ const h=dk*.5; dk-=h; (p.declP=p.declP||{})[k]=(p.declP[k]||0)+h; } /* 노화 하락은 절반만 새해에, 나머지는 6월 1일에: 겨울에 영입한 베테랑이 계약 직후 한꺼번에 무너지지 않게(커뮤니티 피드백 11-08) */
     p.r[k]=clamp(p.r[k]+dk,20,80);
