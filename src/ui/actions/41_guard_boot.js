@@ -182,7 +182,7 @@ function foBackSig(){ return JSON.stringify([UI.sheet,UI.person,UI.meet&&1,UI.ne
 function foAppBack(){ const s0=foBackSig(); try{ document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true})); }catch(e){}
   if(foBackSig()!==s0)return true; try{ if(UI.navI>0&&A.fmBack){ A.fmBack(); if(foBackSig()!==s0)return true; } }catch(e){} return false; }
 window.addEventListener('pointerdown',()=>{ if(G&&!UI.title)foGuardPush(); },{capture:true});
-window.addEventListener('popstate',()=>{ try{ if(history.state&&history.state.foGuard){ if(UI.cast&&(UI.cast.view||'field')!=='field')A.castView('field',true); return; } /* 중계 기록·선수단 화면에서 휴대폰 뒤로 가기: 경기 화면으로(사용자 11-17) */
+window.addEventListener('popstate',()=>{ try{ if(UI._castPop){ UI._castPop=0; if(G&&!UI.title)foGuardPush(); return; } /* the cast view popped its own entry (castView 'field'), not the user */ if(history.state&&history.state.foGuard){ if(UI.cast&&(UI.cast.view||'field')!=='field')A.castView('field',true); return; } /* 중계 기록·선수단 화면에서 휴대폰 뒤로 가기: 경기 화면으로(사용자 11-17) */
   if(!G||UI.title)return; if(foAppBack()){ UI.backExit=0; foGuardPush(); return; }
   if(UI.backExit&&Date.now()-UI.backExit<2500){ UI.backExit=0; history.back(); return; } UI.backExit=Date.now(); toast('한 번 더 누르면 게임을 닫습니다'); foGuardPush(); }catch(e){} });
 document.addEventListener('keydown',e=>{if(!UI.advRun)return;e.stopImmediatePropagation();if(e.key==='Escape'||e.key===' '){e.preventDefault();if(!e.repeat)A.advStop();}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();saveNow();}},true);
