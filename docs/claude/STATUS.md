@@ -9,7 +9,8 @@ Updated 2026-11-26 (Claude session 2, after #474). Deploy = merge to main (deplo
 
 - #472: retirement (notice/persuasion/archetypes/AI ceremonies), coach study 2 at once, FA/무소속 관심 선수, FA final reply no longer blocks when our offer is gone during fold/breakdown.
 - #473 STATUS · #474 CI shards balanced by measured seconds (rules worst 21->~14.5 min, browser 24->~13+setup). Feature workflows (27 jobs/89 min) left as is: dropping duplicates loses coverage on the UI-only route.
-- #475 STATUS. #476 (owner 11-26, FM-style money): chip = 영입 가능액 (spendable) · 보유 현금 · 회수 예정 (budget().sweepEst); 예산 여유 moved to tooltip/finance; '선수 영입 자금' renamed '영입 가능액'; finance shows sweep warning. Phone portrait still hides the chip.
+- #475 STATUS. #476 (owner 11-26, FM-style money): chip = 영입 가능액 (spendable) · 보유 현금 · 회수 예정 (budget().sweepEst); 예산 여유 moved to tooltip/finance; '선수 영입 자금' renamed '영입 가능액'; finance shows sweep warning. Phone portrait still hides the chip. Also PC report keeps foreign 적응/궁합 lines.
+- Next PR: unemployed GM sees league (home: standings, league-info links, every club's manager/GM, league wire); offers more often (gmReplace 30-95%, monthly day-15 seeded inquiry after 30 days).
 
 ## Backlog (owner 11-26: deferred, large)
 - Ladder manager mode in 3D cast: cast reads G.players/G.teams/G.games (~150 refs) and replays finished pbp; ladder runs in a separate world -> needs adapter + incremental per-PA replay + castHold isolation.
