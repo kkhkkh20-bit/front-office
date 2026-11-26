@@ -17645,7 +17645,7 @@ function rankOf(tid){ const P=G.ps; if(P&&P.order){ const i=P.order.findIndex(x=
 /* 시즌 제한(현재 꺼 둠): 켜면 첫 시즌을 마치고 스토브리그 직전에서 멈춘다 */
 const GAME_VER='0.9'; const DEMO={on:false,seasons:1}; /* 무료 정식 공개: 시즌 제한 없음 */
 function demoOver(){ return DEMO.on&&G.year>=(G.startY||2026)+DEMO.seasons-1&&!G.unemp; }
-function processDay(){ if(faDecisionBlock())return; syncMinSal(); try{ leaveSweep(); }catch(e){} if(G.day%7===0&&G.agV===2)try{ agCapFix(); }catch(e){ console.error(e); } /* 에이전트 정원(15명·구단당 3명): 트레이드·FA 이적 뒤 넘친 고객을 한 주에 한 번 정리(난수 안 씀) */
+function processDay(){ if(faDecisionBlock())return; if(!G.aiTruth&&!WORLD_BUILD)G.aiTruth=1; /* owner 11-26: AI sees true potential from the first played day (16_trade potSeenD) */ syncMinSal(); try{ leaveSweep(); }catch(e){} if(G.day%7===0&&G.agV===2)try{ agCapFix(); }catch(e){ console.error(e); } /* 에이전트 정원(15명·구단당 3명): 트레이드·FA 이적 뒤 넘친 고객을 한 주에 한 번 정리(난수 안 씀) */
   if(G.demoEnd)return;
   try{ plogDaily(); }catch(e){} /* 날짜를 넘기기 전에: 오늘 단장이 바꾼 감독·코치 자리를 오늘 날짜로 인물 이력에 적는다(검수 11-17 #201) */
   G.day++; const day=G.day, o=dobj(day);
@@ -17658,6 +17658,7 @@ function processDay(){ if(faDecisionBlock())return; syncMinSal(); try{ leaveSwee
   if(o.m===1&&o.d===1)yearTurn(); /* 미결산 시즌이 있으면 새해 처리는 결산 뒤로 미룬다(검수 11-18 #566). */
   else if(o.d===1&&foreignOpen())refreshFMarket(12,3);
   calNotesDaily();
+  if(o.d===1||o.d===15)try{ faLeftAi(); }catch(e){} /* owner 11-26: 미계약 FA market */
   if(o.d===1)try{ freeAiMonthly(); sponMonthly(); }catch(e){}
   if(o.d===1)try{ scoutAutoMonthly(); }catch(e){}
   if(o.d===1)try{ stAiStaff(); }catch(e){}
@@ -18665,7 +18666,7 @@ function faOverpay(t){ return t.allIn===sponSeason()?1.35:t.owner==='win'||despO
 /* 값이 내려와 그 구단 평가액 아래가 되면 관심이 커진다(싸면 구단이 붙는다): 평가액이 요구액의 2배면 +0.25까지 */
 /* owner 11-26: last 1군 WAR per 10억 of asked salary, scaled by age (<=29 full, 30-31 .7, 32-33 .4, 34+ 0). 0..0.35, needs WAR>=1. Pure: no RNG */
 function faValueBuy(p){ if(!p||!p.ask||p.foreign)return 0; const w=Math.max(seasonWar(p,G.year),seasonWar(p,G.year-1)); if(!(w>=1))return 0; const af=p.age<=29?1:p.age<=31?.7:p.age<=33?.4:0; if(!af)return 0; const v=w/Math.max(.5,p.ask.annual/1000); return clamp((v-.8)*.2,0,.35)*af; }
-function faBargain(t,p){ if(t.id===ME()||p.foreign||!p.ask)return 0; return clamp((faWorth(t,p)/Math.max(MIN_SAL,p.ask.annual)-1)*.25,0,.25); }
+function faBargain(t,p){ if(t.id===ME()||p.foreign||!p.ask)return 0; return clamp((faWorth(t,p)/Math.max(MIN_SAL,p.ask.annual)-1)*.25,0,WORLD_BUILD?.25:.4); } /* owner 11-26: a falling ask should clear the market (cap .25 -> .4 outside world build) */
 function faInterest(t,p,nc){ /* nc: sign-and-trade view (cafe 11-23): the buyer owes no FA compensation, so the compensation factor, its cash check and the A-grade penalty are left out */
   const room=capOf(sponSeason())-capPay(t.id); const po=ovr(p)+hn('o'+t.id,p.id)*3; const vb=!WORLD_BUILD&&t.id!==ME()&&t.id!==p.faFrom?faValueBuy(p):0; const hd=!WORLD_BUILD&&!SOFT()&&t.id!==ME(); /* owner 11-26 (normal and hard; easy unchanged): AI clubs fill 80-100% of the cap, may go over it, and their owners cover the cash */ /* owner 11-26: value buys (cheap WAR, good age) are chased even over the usual cap/room lines */
   if(faOutBlocked(t.id,p))return 0;
@@ -18687,7 +18688,7 @@ function faInterest(t,p,nc){ /* nc: sign-and-trade view (cafe 11-23): the buyer 
   /* 운영 방향: 우승 도전은 상한 92%까지 채우려 적극적, 내년 도전은 25~30세를, 리빌딩은 서른 넘은 외부 FA를 거의 보지 않는다 */
   const st=t.id===ME()||t.id===p.faFrom?null:stanceOf(t); const stB=st==='win'?(capPay(t.id)<capOf(sponSeason())*.92?.15:0):st==='next'?(p.age>=25&&p.age<=30?.08:p.age>=32?-.1:0):st==='rebuild'?(p.age<=27?.1:p.age>=28?-.2:0):0; const plB=pl==='star'&&t.id!==p.faFrom&&planStar(t,p)?.25:0; /* 흥행 구단은 이름값·연고 스타에 달려든다 */
   const dB=t.id!==ME()&&t.id!==p.faFrom&&domFaMul(t,p)>1?.15:0; /* 독주 구단 FA·노리는 FA에 경쟁 구단이 달려든다 */
-  return compF*clamp(.12+low+stB+plB+dB+agDealBonus(agentOf(p),t.id)+(po-50)*.03+(t.mode==='contend'?.12:0)+needScore(t.id,p)*.18+faBargain(t,p)+(t.id===p.faFrom?.45:0)-(t.id!==p.faFrom&&p.faGrade==='A'&&!nc?.12:0)-(rosterN(t.id)>=ROSTER_MAX-1?.25:0)+(tg?.35:0)+vb,0,1)*debt;
+  return (WORLD_BUILD?(x=>x):(x=>Math.min(1,x)))(compF*clamp(.12+low+stB+plB+dB+agDealBonus(agentOf(p),t.id)+(po-50)*.03+(t.mode==='contend'?.12:0)+needScore(t.id,p)*.18+faBargain(t,p)+(t.id===p.faFrom?.45:0)-(t.id!==p.faFrom&&p.faGrade==='A'&&!nc?.12:0)-(rosterN(t.id)>=ROSTER_MAX-1?.25:0)+(tg?.35:0)+vb,0,WORLD_BUILD?1:1.6)*debt);
 }
 /* 요구액이 내려와 예전에 거절한 우리 제안이 이제 요구를 채우면, 선수가 그 제안을 다시 받아들인다(제보 11-19: 다른 구단 제안이 끝내 없었는데 걸어 둔 제안을 끝까지 거절하고 마감 때 원소속 구단과 그 절반도 안 되는 조건에 계약).
    요구를 채운 제안은 협상실에서 바로 낸 제안과 같게 본다(faNegotiate r>=1: hot) */
@@ -18890,10 +18891,10 @@ function faClose(){ if(faDecisionBlock())return;
     if(!(WORLD_BUILD>0)&&from!==ME()&&sntClose(p))continue; /* cafe 11-23: sign-and-trade before the player goes unsigned (09c). AI home club only; our FA needs our answer (sntYes). The agent's market check (ready) is about comparing offers, and this player has none */
     /* 카페 11-23 마인2라: 우리 제안이 있었는데 계약 없이 은퇴·무적이 되면 까닭을 알린다(난수 없음) */
     { const uo=G.unemp?null:F.offers[id]; if(uo){ const fa=freeAsk(p), why=faOutBlocked(G.user,p)?`이번 겨울 외부 FA 영입 한도(${faCapN()}명)를 채웠습니다.`:!ready?'선수가 시장 확인을 끝내지 못한 채 시장이 닫혔습니다.':uo.rej&&uo.annual<fa?`선수가 이미 거절한 조건(${uo.years}년 연 ${money(uo.annual)})이었고, 마감 때 받아들일 최소 조건(연 ${money(fa)})에도 못 미쳤습니다.`:(faUserBlock(p,{tid:G.user,...uo})||'계약 조건을 맞추지 못했습니다.');
-      stop('FA',`${p.name}에게 제안해 두었지만 FA 시장이 닫힐 때까지 계약하지 못했습니다. ${why} ${p.name}은(는) ${(p.age<=35||!retireVetRule(p))&&ovr(p)>=33?'무적 선수로 남습니다(선수 시장에서 다시 영입할 수 있습니다).':'은퇴합니다.'}`,id); } }
+      stop('FA',`${p.name}에게 제안해 두었지만 FA 시장이 닫힐 때까지 계약하지 못했습니다. ${why} ${p.name}은(는) ${(p.age<=35||!retireVetRule(p))&&ovr(p)>=33?(WORLD_BUILD?'무적 선수로 남습니다(선수 시장에서 다시 영입할 수 있습니다).':'미계약 FA로 남습니다. 시장에서 다시 영입할 수 있고, 다른 구단 출신이면 보상금 규정이 그대로 적용됩니다.'):'은퇴합니다.'}`,id); } }
     /* 아무도 찾지 않은 선수: 유니폼을 벗는다 */
     F.pool=F.pool.filter(x=>x!==id);
-    p.agBad=G.year; /* 미계약은 나쁜 협상: 다음 겨울에 에이전트를 바꾸기도 한다 */ if((p.age<=35||!retireVetRule(p))&&ovr(p)>=33){ mvLog('FA 미계약',p,from,null,'FA 시장 종료 · 무적 선수'); /* 저니맨(11-20 사용자): 36세 이상도 은퇴 기준에 안 걸리면 무적 선수로 다른 구단을 기다리고, 아무도 데려가지 않으면 새해에 은퇴한다(freeYear) */ toFree(p,'FA 미계약 · 무적 선수'); gone++; continue; } /* 2년 동안 다른 구단을 기다린다 */
+    p.agBad=G.year; /* 미계약은 나쁜 협상: 다음 겨울에 에이전트를 바꾸기도 한다 */ if((p.age<=35||!retireVetRule(p))&&ovr(p)>=33){ const fl=WORLD_BUILD?null:{from,g:p.faGrade||'C',prev:p.faPrevSal??p.sal??0,d0:G.day,ask0:(p.ask&&p.ask.annual)||0}; mvLog('FA 미계약',p,from,null,fl?'FA 시장 종료 · 미계약 FA':'FA 시장 종료 · 무적 선수'); /* 저니맨(11-20 사용자): 36세 이상도 은퇴 기준에 안 걸리면 무적 선수로 다른 구단을 기다리고, 아무도 데려가지 않으면 새해에 은퇴한다(freeYear) */ toFree(p,fl?'FA 미계약':'FA 미계약 · 무적 선수'); if(fl){ fl.ask0=Math.max(fl.ask0,freeAsk(p)); p.faLeft=fl; wire('FA',`${p.name}(${p.age}세)은(는) 계약하지 못한 채 미계약 FA로 남습니다. 데려가는 구단은 ${tshort(from)}에 ${fl.g}등급 보상금을 냅니다.`,{tid:from,ref:p.id}); } /* owner 11-26 (real KBO): an unsigned FA stays an FA, grade compensation still applies; the ask falls over time (faLeft, 44_free_agents) */ gone++; continue; } /* 2년 동안 다른 구단을 기다린다 */
     wire('FA',`${p.name}(${p.age}세)이(가) 새 팀을 찾지 못하고 은퇴했습니다.`,{ref:p.id}); if(from===ME())note('FA',`우리 구단 출신 FA ${p.name}이(가) 계약하지 못하고 은퇴했습니다.`);
     { let rec=null; try{ rec=retireRecord(p); }catch(e){} try{ p.team=from; obFromPlayer(p,rec); p.team=null; }catch(e){} } dropP(id); gone++; } /* 정상 은퇴와 같이 통산 기록·명예의 전당 심사 */
   F.closed=true; F.cheapN=cheap; F.retN=gone;
@@ -19807,7 +19808,7 @@ function draftVis(p){ return p.ready?.5:p.press<=10?.6:p.press<=30?.8:1; }
    그리고 그 지역 담당 스카우트의 좋아하는 툴 버릇(clubLean, 우리와 같은 식). 지명 평가(aiDraftScore)와 저학년 관심 명단(amEstP)이 같이 쓴다 */
 function aiDraftSd(tid,p){ return ((team(tid)||{}).scoutSd||6)*netSdM(p,tid)*draftVis(p)*obsF(obsCount(p,tid))*obsTwoM(p,tid); }
 function aiDraftEst(tid,p,ref){ const sd=aiDraftSd(tid,p); const gap=Math.max(0,p.pot-ovr(p))*(p.age<=26?1:0); const sc=clubScoutFor(tid,p);
-  if(!WORLD_BUILD&&!ref)return {v:p.pot,sd:1}; /* ref: the pick-class multiplier (96_pick_trade pkClassEst) keeps the scout-view estimate its reference table PK_CLS_REF was calibrated on */ /* owner 11-26: AI drafts on true potential incl. hidden talent (no scout noise); old noisy view only while the world is built */
+  if(!WORLD_BUILD&&!ref&&G.aiTruth)return {v:p.pot,sd:1}; /* ref: the pick-class multiplier (96_pick_trade pkClassEst) keeps the scout-view estimate its reference table PK_CLS_REF was calibrated on */ /* owner 11-26: AI drafts on true potential incl. hidden talent (no scout noise); old noisy view only while the world is built */
   const lean=clubLean(sc,p,k=>k&&p.r[k]!=null?p.r[k]+gap+hn('t'+k+'ai'+tid+G.year,p.id)*sd*.8:0);
   return {v:p.pot-(p.hidT&&u01('aih'+tid,p.id)>=.2?p.hidT:0)+ /* 숨은 재능은 AI 구단도 대부분 놓친다 */hn('ai'+tid+G.year,p.id)*sd+lean,sd}; }
 function aiDraftScore(tid,p,need){ const t=team(tid); return aiDraftEst(tid,p).v+(ovr(p)-35)*({win:.55,next:.4,star:.4,build:.12,tight:.25}[planOf(t)]??(t.mode==='contend'?.5:.25))+(planOf(t)==='build'&&p.age<=19?1.5:0)+(need[dGrp(p)]||0)+amDraftAdj(p); } /* 공개 아마 성적도 조금(우리 스카우트 순위 draftVal과 같은 amDraftAdj, 카페 11-15) */ /* 운영 전략: 우승 도전은 바로 쓸 대졸·완성형, 유망주 수집은 고졸 원석 */
@@ -21380,7 +21381,7 @@ function seenDelta(t,p){ if(!t||!p||t.id===G.user||t.id===ME())return 0; const L
 /* AI 단장이 보는 잠재력(사용자 11-16: AI도 유저와 같은 정보로 판단). 자기 선수는 매일 보니 실제 잠재력 그대로(우리도 우리 선수는 안다),
    남의 선수는 자기 스카우트 눈으로 본 추정: 구단 스카우트 오차(scoutSd, 드래프트·외국인 평가와 같은 값)만큼 어긋나고, 숨은 재능(hidT)은 지명 때처럼 대부분 놓친다.
    예전 tval(projO)은 남의 유망주 실제 잠재력을 그대로 읽었다. 구단·선수마다 고정된 값이라 난수 흐름을 건드리지 않는다 */
-function potSeenD(t,p){ if(!t||!p||t.id===G.user||t.id===ME()||p.team===t.id)return 0; if(!WORLD_BUILD)return 0; /* owner 11-26: AI clubs know every player's true potential (all difficulties; the 11-16 scout-noise view stays only while the new-game world is built) */ const sd=Math.max(2.5,(t.scoutSd||6)*.7);
+function potSeenD(t,p){ if(!t||!p||t.id===G.user||t.id===ME()||p.team===t.id)return 0; if(!WORLD_BUILD&&G.aiTruth)return 0; /* owner 11-26: AI clubs know every player's true potential (all difficulties) once the game is running (G.aiTruth, set by the first processed day). The 11-16 scout-noise view stays while the new game is built and set up (founding draft, 창단 보강), so the start world equals main */ const sd=Math.max(2.5,(t.scoutSd||6)*.7);
   const hid=p.hidT&&!p.hidR&&u01('aih'+t.id,p.id)>=.2?-p.hidT:0; /* 1군 기록으로 드러난 숨은 재능(hidR)은 모두가 안다: 우리 스카우트 평가(hidPen)도 그때부터 빼지 않는다 */ return clamp(hn('q'+t.id,p.id)*sd+hid,-12,8); }
 /* 데려올 때 쓰는 값: 스카우트가 좋게 본 몫은 믿지 않고(파는 구단이 자기 선수를 더 잘 안다: 사람 단장도 남이 내놓는 유망주의 장밋빛 보고는 깎아 듣는다), 나쁘게 본 몫은 그대로 믿는다.
    그래서 AI는 남의 유망주를 실제보다 좋게 보고 주전을 내주는 일은 없고(공략 방지), 숨은 재능이나 저평가된 유망주는 놓칠 수 있다 */
@@ -29034,7 +29035,11 @@ function toFree(p,why,paid,noWv){ if(!p)return; sdObEnd(p,'rel'); try{ if(p.team
 function isFree(p){ return !!p&&p.team==null&&p.freeSince!=null&&!p.retAsk&&!p.foreign&&!p.prospect&&!p.ovsWait&&!(G.fa&&!G.fa.closed&&(G.fa.pool||[]).includes(p.id)); } /* 해외 복귀 우선협상은 옛 무적 기록보다 먼저 적용한다. 계약·AI 영입·무적 은퇴가 같은 자격을 쓴다. */
 function freeList(){ return Object.values(G.players).filter(p=>isFree(p)&&!p.wv); } /* 웨이버 공시 중(7일)인 선수는 아직 자유계약이 아니다 */
 /* 무적 선수의 요구 연봉: 시장가의 35%와 직전 연봉의 60% 중 낮은 쪽, 최저연봉 이상 */
-function freeAsk(p){ const rm=p.retMin&&p.retMin.until>=G.day?p.retMin.sal:0; /* 해외 복귀 우선협상이 불발된 선수: 복귀 요구액에 가깝게 */ const mv=marketSal(ovr(p)+pvShift(p)), star=p.age<=33?clamp((ovr(p)-52)*.06,0,.7):0; return round5(Math.max(MIN_SAL,rm,Math.min(mv*.35,(p.sal||MIN_SAL)*.6),mv*star)); } /* 주전급 이상은 무적이 돼도 시장가의 일정 몫 아래로 내려가지 않는다: 보상금을 부풀려 FA를 막은 뒤 헐값에 다시 데려오는 우회 방지(커뮤니티 피드백 11-11) */
+/* owner 11-26 (real KBO): 미계약 FA (p.faLeft) keeps grade compensation. Ask falls 0.4%/day (about 12%/month) from the market ask, never below 55% of it
+   nor below the ordinary free-agent floor; the home club gets it 20% cheaper. Another club pays cash compensation at signing (A 300%, B 200%, C 150% of the last salary, KBO cash-only option) */
+function faLeftAsk(p,tid,base){ const L=p.faLeft; if(!L)return base; const dec=Math.max(.55,1-.004*Math.max(0,G.day-(L.d0??G.day))); let a=Math.max(base,round5((L.ask0||base)*dec)); if(tid!=null&&tid===L.from)a=Math.max(base,round5(a*.8)); return a; }
+function faLeftComp(p,tid){ const L=p&&p.faLeft; if(!L||tid==null||tid===L.from)return 0; return Math.round((L.prev||0)*((COMP[L.g]||{}).cash||0)); }
+function freeAsk(p,tid){ const rm=p.retMin&&p.retMin.until>=G.day?p.retMin.sal:0; /* 해외 복귀 우선협상이 불발된 선수: 복귀 요구액에 가깝게 */ const mv=marketSal(ovr(p)+pvShift(p)), star=p.age<=33?clamp((ovr(p)-52)*.06,0,.7):0; return faLeftAsk(p,tid,round5(Math.max(MIN_SAL,rm,Math.min(mv*.35,(p.sal||MIN_SAL)*.6),mv*star))); } /* 주전급 이상은 무적이 돼도 시장가의 일정 몫 아래로 내려가지 않는다: 보상금을 부풀려 FA를 막은 뒤 헐값에 다시 데려오는 우회 방지(커뮤니티 피드백 11-11) */
 function freeOpen(){ return period()!=='post'&&!preSettle(); } /* 국내 무적 선수는 정규시즌 종료일까지. 외국인 마감일과 PS 신규 등록 제한은 별개다. */
 /* 국내 신규 계약은 현재 정원과 다음 개막의 입단 예정·군 복귀를 함께 확인한다. */
 function domesticRegN(tid,nextOnly=false){ return nextOnly?rosterProj(tid):Math.max(rosterN(tid),rosterProj(tid)); }
@@ -29044,9 +29049,10 @@ function domesticCapCheck(p,tid,sal,key,s=sponSeason()){ const after=capPayWith(
 function domesticCapWhy(c){ return c&&(c.hard||c.ok===false)?(c.msg||'구단주 허용 한도를 넘거나 긴축 중이라 이 연봉으로 계약할 수 없습니다.'):''; }
 function freeWhy(p,tid=G.user){ if(!isFree(p))return '계약할 수 없는 선수입니다.'; if((p.relT===tid&&G.day-(p.relD??-999)<365)||(p.relBan&&p.relBan[tid]>G.day))return `방출한 구단은 1년 동안 ${p.name}과(와) 다시 계약할 수 없습니다.`;
   if(p.wv)return `${p.name}은(는) ${dmd(p.wv.end-1)}까지 웨이버 공시 중입니다. 영입·계약 → 웨이버·2차에서 양수를 신청하세요.`; if(!freeOpen())return '포스트시즌과 결산 전에는 국내 무적 선수를 새로 등록할 수 없습니다. 결산 후 다시 계약할 수 있습니다.';
-  return domesticRosterWhy(tid)||domesticCapWhy(domesticCapCheck(p,tid,freeAsk(p),'free'+p.id)); }
+  { const fc=faLeftComp(p,tid); if(fc>0&&tid===ME()&&!G.unemp&&spendable(tid)<fc+freeAsk(p,tid))return `미계약 FA ${p.name}을(를) 데려오려면 원소속 구단 ${tshort(p.faLeft.from)}에 보상금 ${money(fc)}(${p.faLeft.g}등급)도 내야 합니다. 영입 가능액이 모자랍니다.`; }
+  return domesticRosterWhy(tid)||domesticCapWhy(domesticCapCheck(p,tid,freeAsk(p,tid),'free'+p.id)); }
 function signFree(id,tid){ tid=tid??G.user; const p=G.players[id], why=freeWhy(p,tid); if(why)return why;
-  const sal=freeAsk(p), cc=domesticCapCheck(p,tid,sal,'free'+p.id); /* 상한 결재(13_roster capOwnerCheck) */ p.team=tid; p.sal=sal; p.yrs=1; p.joinY=undefined; delete p.tryK; const yrs=G.year-p.freeSince; delete p.freeSince; delete p.freeDay; p.mor=clamp((p.mor??55)+8,0,100); mvLog('무적 영입',p,null,tid,`연 ${money(sal)}`,sal);
+  const sal=freeAsk(p,tid), cc=domesticCapCheck(p,tid,sal,'free'+p.id); { const fc=faLeftComp(p,tid), L=p.faLeft; if(L){ if(fc>0){ payOut(tid,fc,'comp'); payIn(L.from,fc); wire('FA',`${tname(tid)}, 미계약 FA ${p.name}와(과) 계약 · ${tshort(L.from)}에 보상금 ${money(fc)}`,{tid,ref:p.id}); } else wire('FA',`${tname(tid)}, 미계약 FA ${p.name}와(과) 재계약`,{tid,ref:p.id}); delete p.faLeft; } } /* 상한 결재(13_roster capOwnerCheck) */ p.team=tid; p.sal=sal; p.yrs=1; p.joinY=undefined; delete p.tryK; const yrs=G.year-p.freeSince; delete p.freeSince; delete p.freeDay; p.mor=clamp((p.mor??55)+8,0,100); mvLog('무적 영입',p,null,tid,`연 ${money(sal)}`,sal);
   story(p,`${tname(tid)}와(과) 계약 (무적 선수, 연 ${money(sal)})`,'move');
   milLate(p,tid); /* 무적으로 해를 넘겨 새해 입대 검사를 피한 선수(검수 11-08) */
   if(cc)capOwnerOk(cc,`무적 선수 ${p.name} 영입`);
@@ -29063,6 +29069,14 @@ function freeYear(){ let n=0; for(const p of freeList()){ if(G.year-p.freeSince>
 const FREE_MIN=50, FREE_NEW=5, FREE_VET_DAYS=120;
 function freeIndie(){ const k=Math.max(FREE_NEW,FREE_MIN-freeList().length);
   for(let i=0;i<k;i++){ const age=ri(22,30), b=clamp(N(38,5),28,52); const p=newPlayer({age,base:b,pot:b+ri(0,age<=25?10:4)}); p.freeSince=G.year; p.tryK='indie'; /* 연말 공개 트라이아웃에도 나온다(94_tryout) */ story(p,R()<.6?'독립리그에서 뛰며 프로 입단을 준비':'구단 입단 테스트 응시','move'); } }
+/* owner 11-26: 미계약 FA on the 1st and 15th. Home club first (cheap re-sign when the player is worth it to them), then the club with the biggest surplus
+   (faWorth - ask - half the compensation) with a roster spot and cap room. Same rules as a human GM's signFree. No RNG */
+function faLeftAi(){ if(WORLD_BUILD||!freeOpen())return; withRng(rngHash('faLeftAi',G.year,G.day),faLeftAi0); } /* new path: any randomness inside signFree comes from a seeded stream, main R() untouched */
+function faLeftAi0(){ const L=freeList().filter(p=>p.faLeft).sort((a,b)=>ovr(b)-ovr(a));
+  for(const p of L){ const F=p.faLeft, home=team(F.from);
+    if(home&&F.from!==ME()&&G.day-(F.d0??G.day)>=7){ try{ if((aiVal(home,p)>=1&&faWorth(home,p)>=freeAsk(p,F.from)||ovr(p)>=wvBar(F.from))&&!freeWhy(p,F.from)){ /* real KBO: the home club re-signs a still-useful 미계약 FA cheaply (owner 11-26) */ if(!signFree(p.id,F.from))continue; } }catch(e){} }
+    let best=null; for(const t of G.teams){ if(t.id===ME()||t.id===F.from||freeWhy(p,t.id))continue; let w=0; try{ w=faWorth(t,p); }catch(e){ continue; } const s=w-freeAsk(p,t.id)-faLeftComp(p,t.id)/2; if(s>0&&(!best||s>best.s))best={t,s}; }
+    if(best)signFree(p.id,best.t.id); } }
 /* 매달 1일: 부상자가 많거나 자리가 빈 AI 구단은 쓸 만한 무적 선수를 데려간다 */
 function freeAiMonthly(){ if(!freeOpen())return; const L=freeList().sort((a,b)=>ovr(b)-ovr(a)); if(!L.length)return; const signed=new Set();
   for(const t of G.teams){ if(t.id===ME())continue; const n=rosterN(t.id); if(n>=ROSTER_MAX-1)continue; const hurt=playersOf(t.id).filter(p=>p.injOut>14).length;
@@ -56787,6 +56801,7 @@ const PATCH=[
     '우리가 직접 제안해 성사시킨 트레이드는 한 시즌(1월~12월) 어려움 6건·보통 8건까지입니다(쉬움 제한 없음). 급매 매물만 받는 거래와 다른 구단이 먼저 걸어 온 제안은 세지 않습니다. 잦은 거래 웃돈은 최근 1년 거래 수로 따지고, 백업끼리 거래도 그대로 붙습니다.',
     '다른 구단끼리 트레이드가 더 자주 일어납니다(한 해 상한 20건 → 32건).',
     '어려움: 다른 단장의 트레이드 요구 +25% → +40%, FA가 우리 제안을 덜 반깁니다(0.92 → 0.85), 우리 스카우트의 잠재력 평가 오차가 커집니다.',
+    'FA 시장이 닫혀도 계약하지 못한 FA는 무적 선수가 아니라 미계약 FA로 남습니다(실제 프로야구 규정처럼). 요구액은 시간이 지나며 내려가고(원소속 구단에는 더 싸게), 다른 구단이 데려가면 원소속 구단에 등급 보상금(직전 연봉의 A 300%·B 200%·C 150%)을 냅니다. 아직 쓸 만하면 원소속 구단이 먼저 싸게 재계약합니다.',
     '연봉 상한 인상 표결은 그대로이고, 너무 빨리 오르지 않게 직전 해 3% 이상 올렸으면 최대 2%, 2026년의 1.5배를 넘으면 최대 2%, 1.8배를 넘으면 동결합니다.']},
   {id:'2026-11-26-unemployed',d:'11월 26일',t:'야인 기간에도 리그를 지켜보고, 제의가 더 자주 옵니다',items:[
     '단장에서 물러난 뒤 홈에서 현재 순위, 구단별 감독·단장(대행 여부 포함), 리그 소식(FA 이적·트레이드·감독·단장 인사·기록)을 볼 수 있습니다. 순위표의 구단을 누르면 전 소속 구단도 구단 정보가 열립니다.',

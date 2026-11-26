@@ -315,7 +315,7 @@ function faOverpay(t){ return t.allIn===sponSeason()?1.35:t.owner==='win'||despO
 /* 값이 내려와 그 구단 평가액 아래가 되면 관심이 커진다(싸면 구단이 붙는다): 평가액이 요구액의 2배면 +0.25까지 */
 /* owner 11-26: last 1군 WAR per 10억 of asked salary, scaled by age (<=29 full, 30-31 .7, 32-33 .4, 34+ 0). 0..0.35, needs WAR>=1. Pure: no RNG */
 function faValueBuy(p){ if(!p||!p.ask||p.foreign)return 0; const w=Math.max(seasonWar(p,G.year),seasonWar(p,G.year-1)); if(!(w>=1))return 0; const af=p.age<=29?1:p.age<=31?.7:p.age<=33?.4:0; if(!af)return 0; const v=w/Math.max(.5,p.ask.annual/1000); return clamp((v-.8)*.2,0,.35)*af; }
-function faBargain(t,p){ if(t.id===ME()||p.foreign||!p.ask)return 0; return clamp((faWorth(t,p)/Math.max(MIN_SAL,p.ask.annual)-1)*.25,0,.25); }
+function faBargain(t,p){ if(t.id===ME()||p.foreign||!p.ask)return 0; return clamp((faWorth(t,p)/Math.max(MIN_SAL,p.ask.annual)-1)*.25,0,WORLD_BUILD?.25:.4); } /* owner 11-26: a falling ask should clear the market (cap .25 -> .4 outside world build) */
 function faInterest(t,p,nc){ /* nc: sign-and-trade view (cafe 11-23): the buyer owes no FA compensation, so the compensation factor, its cash check and the A-grade penalty are left out */
   const room=capOf(sponSeason())-capPay(t.id); const po=ovr(p)+hn('o'+t.id,p.id)*3; const vb=!WORLD_BUILD&&t.id!==ME()&&t.id!==p.faFrom?faValueBuy(p):0; const hd=!WORLD_BUILD&&!SOFT()&&t.id!==ME(); /* owner 11-26 (normal and hard; easy unchanged): AI clubs fill 80-100% of the cap, may go over it, and their owners cover the cash */ /* owner 11-26: value buys (cheap WAR, good age) are chased even over the usual cap/room lines */
   if(faOutBlocked(t.id,p))return 0;
@@ -337,7 +337,7 @@ function faInterest(t,p,nc){ /* nc: sign-and-trade view (cafe 11-23): the buyer 
   /* 운영 방향: 우승 도전은 상한 92%까지 채우려 적극적, 내년 도전은 25~30세를, 리빌딩은 서른 넘은 외부 FA를 거의 보지 않는다 */
   const st=t.id===ME()||t.id===p.faFrom?null:stanceOf(t); const stB=st==='win'?(capPay(t.id)<capOf(sponSeason())*.92?.15:0):st==='next'?(p.age>=25&&p.age<=30?.08:p.age>=32?-.1:0):st==='rebuild'?(p.age<=27?.1:p.age>=28?-.2:0):0; const plB=pl==='star'&&t.id!==p.faFrom&&planStar(t,p)?.25:0; /* 흥행 구단은 이름값·연고 스타에 달려든다 */
   const dB=t.id!==ME()&&t.id!==p.faFrom&&domFaMul(t,p)>1?.15:0; /* 독주 구단 FA·노리는 FA에 경쟁 구단이 달려든다 */
-  return compF*clamp(.12+low+stB+plB+dB+agDealBonus(agentOf(p),t.id)+(po-50)*.03+(t.mode==='contend'?.12:0)+needScore(t.id,p)*.18+faBargain(t,p)+(t.id===p.faFrom?.45:0)-(t.id!==p.faFrom&&p.faGrade==='A'&&!nc?.12:0)-(rosterN(t.id)>=ROSTER_MAX-1?.25:0)+(tg?.35:0)+vb,0,1)*debt;
+  return (WORLD_BUILD?(x=>x):(x=>Math.min(1,x)))(compF*clamp(.12+low+stB+plB+dB+agDealBonus(agentOf(p),t.id)+(po-50)*.03+(t.mode==='contend'?.12:0)+needScore(t.id,p)*.18+faBargain(t,p)+(t.id===p.faFrom?.45:0)-(t.id!==p.faFrom&&p.faGrade==='A'&&!nc?.12:0)-(rosterN(t.id)>=ROSTER_MAX-1?.25:0)+(tg?.35:0)+vb,0,WORLD_BUILD?1:1.6)*debt);
 }
 /* 요구액이 내려와 예전에 거절한 우리 제안이 이제 요구를 채우면, 선수가 그 제안을 다시 받아들인다(제보 11-19: 다른 구단 제안이 끝내 없었는데 걸어 둔 제안을 끝까지 거절하고 마감 때 원소속 구단과 그 절반도 안 되는 조건에 계약).
    요구를 채운 제안은 협상실에서 바로 낸 제안과 같게 본다(faNegotiate r>=1: hot) */
@@ -540,10 +540,10 @@ function faClose(){ if(faDecisionBlock())return;
     if(!(WORLD_BUILD>0)&&from!==ME()&&sntClose(p))continue; /* cafe 11-23: sign-and-trade before the player goes unsigned (09c). AI home club only; our FA needs our answer (sntYes). The agent's market check (ready) is about comparing offers, and this player has none */
     /* 카페 11-23 마인2라: 우리 제안이 있었는데 계약 없이 은퇴·무적이 되면 까닭을 알린다(난수 없음) */
     { const uo=G.unemp?null:F.offers[id]; if(uo){ const fa=freeAsk(p), why=faOutBlocked(G.user,p)?`이번 겨울 외부 FA 영입 한도(${faCapN()}명)를 채웠습니다.`:!ready?'선수가 시장 확인을 끝내지 못한 채 시장이 닫혔습니다.':uo.rej&&uo.annual<fa?`선수가 이미 거절한 조건(${uo.years}년 연 ${money(uo.annual)})이었고, 마감 때 받아들일 최소 조건(연 ${money(fa)})에도 못 미쳤습니다.`:(faUserBlock(p,{tid:G.user,...uo})||'계약 조건을 맞추지 못했습니다.');
-      stop('FA',`${p.name}에게 제안해 두었지만 FA 시장이 닫힐 때까지 계약하지 못했습니다. ${why} ${p.name}은(는) ${(p.age<=35||!retireVetRule(p))&&ovr(p)>=33?'무적 선수로 남습니다(선수 시장에서 다시 영입할 수 있습니다).':'은퇴합니다.'}`,id); } }
+      stop('FA',`${p.name}에게 제안해 두었지만 FA 시장이 닫힐 때까지 계약하지 못했습니다. ${why} ${p.name}은(는) ${(p.age<=35||!retireVetRule(p))&&ovr(p)>=33?(WORLD_BUILD?'무적 선수로 남습니다(선수 시장에서 다시 영입할 수 있습니다).':'미계약 FA로 남습니다. 시장에서 다시 영입할 수 있고, 다른 구단 출신이면 보상금 규정이 그대로 적용됩니다.'):'은퇴합니다.'}`,id); } }
     /* 아무도 찾지 않은 선수: 유니폼을 벗는다 */
     F.pool=F.pool.filter(x=>x!==id);
-    p.agBad=G.year; /* 미계약은 나쁜 협상: 다음 겨울에 에이전트를 바꾸기도 한다 */ if((p.age<=35||!retireVetRule(p))&&ovr(p)>=33){ mvLog('FA 미계약',p,from,null,'FA 시장 종료 · 무적 선수'); /* 저니맨(11-20 사용자): 36세 이상도 은퇴 기준에 안 걸리면 무적 선수로 다른 구단을 기다리고, 아무도 데려가지 않으면 새해에 은퇴한다(freeYear) */ toFree(p,'FA 미계약 · 무적 선수'); gone++; continue; } /* 2년 동안 다른 구단을 기다린다 */
+    p.agBad=G.year; /* 미계약은 나쁜 협상: 다음 겨울에 에이전트를 바꾸기도 한다 */ if((p.age<=35||!retireVetRule(p))&&ovr(p)>=33){ const fl=WORLD_BUILD?null:{from,g:p.faGrade||'C',prev:p.faPrevSal??p.sal??0,d0:G.day,ask0:(p.ask&&p.ask.annual)||0}; mvLog('FA 미계약',p,from,null,fl?'FA 시장 종료 · 미계약 FA':'FA 시장 종료 · 무적 선수'); /* 저니맨(11-20 사용자): 36세 이상도 은퇴 기준에 안 걸리면 무적 선수로 다른 구단을 기다리고, 아무도 데려가지 않으면 새해에 은퇴한다(freeYear) */ toFree(p,fl?'FA 미계약':'FA 미계약 · 무적 선수'); if(fl){ fl.ask0=Math.max(fl.ask0,freeAsk(p)); p.faLeft=fl; wire('FA',`${p.name}(${p.age}세)은(는) 계약하지 못한 채 미계약 FA로 남습니다. 데려가는 구단은 ${tshort(from)}에 ${fl.g}등급 보상금을 냅니다.`,{tid:from,ref:p.id}); } /* owner 11-26 (real KBO): an unsigned FA stays an FA, grade compensation still applies; the ask falls over time (faLeft, 44_free_agents) */ gone++; continue; } /* 2년 동안 다른 구단을 기다린다 */
     wire('FA',`${p.name}(${p.age}세)이(가) 새 팀을 찾지 못하고 은퇴했습니다.`,{ref:p.id}); if(from===ME())note('FA',`우리 구단 출신 FA ${p.name}이(가) 계약하지 못하고 은퇴했습니다.`);
     { let rec=null; try{ rec=retireRecord(p); }catch(e){} try{ p.team=from; obFromPlayer(p,rec); p.team=null; }catch(e){} } dropP(id); gone++; } /* 정상 은퇴와 같이 통산 기록·명예의 전당 심사 */
   F.closed=true; F.cheapN=cheap; F.retN=gone;
