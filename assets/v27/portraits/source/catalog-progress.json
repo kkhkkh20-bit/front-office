@@ -718,5 +718,253 @@
     "description": "Six completely unrelated fictional Venezuelan male pro baseball players. top left: age22, light tan skin, narrow oval face, clean shaved, slim frame; top middle: age25, dark brown Afro-Venezuelan skin, broad round face, close beard, stocky catcher; top right: age28, medium olive skin, angular jaw, thin moustache, tall pitcher frame; bottom left: age31, light freckled skin, long face, sports glasses, medium athletic build; bottom middle: age34, medium brown skin, broad nose and heavy jaw, dark beard, strong shoulders; bottom right: age38, mature tan skin, high cheekbones, gray sideburns, clean shaved, stocky body. All six in photographed real plain royal BLUE caps with NO logo and WHITE jerseys. Visor and crown fully inside each square, top12percent in every cell ONLY empty background.",
     "blob": "9e225fe2687e147d82430fc585da49583ad99c67",
     "path": "assets/v27/portraits/source/foreign/batch-ve-01.png"
+  },
+  {
+    "family": "pro",
+    "batch": "07",
+    "ages": [
+      19,
+      23,
+      26,
+      29,
+      34,
+      38
+    ],
+    "glasses": [
+      0,
+      0,
+      1,
+      0,
+      0,
+      0
+    ],
+    "traits": [
+      "small triangular face, slim runner frame",
+      "round freckled face, heavy catcher build",
+      "long oval face, rectangular sports glasses, tall lean pitcher",
+      "square wide jaw, thick neck, darker outdoor tan",
+      "narrow weathered face, thin moustache, medium body",
+      "broad mature face, receding temples, graying sideburns and stocky body"
+    ],
+    "description": "Six completely unrelated fictional Korean male baseball players. top left: age19, small triangular face, slim runner frame; top middle: age23, round freckled face, heavy catcher build; top right: age26, long oval face, rectangular sports glasses, tall lean pitcher; bottom left: age29, square wide jaw, thick neck, darker outdoor tan; bottom middle: age34, narrow weathered face, thin moustache, medium body; bottom right: age38, broad mature face, receding temples, graying sideburns and stocky body. All wear real royal BLUE baseball CAPS with absolutely NOlogo and WHITE baseball jerseys. Keep whole crown and visor inside each cell with gray margin above.",
+    "blob": "d600f5eb25a36db79604946e33cd1e3534c7c16e",
+    "path": "assets/v27/portraits/source/pro/batch-07.png"
+  },
+  {
+    "family": "pro",
+    "batch": "08",
+    "ages": [
+      20,
+      24,
+      27,
+      31,
+      35,
+      40
+    ],
+    "glasses": [
+      0,
+      1,
+      0,
+      0,
+      1,
+      0
+    ],
+    "traits": [
+      "wide cheekbones and high ears, slender frame",
+      "long narrow face, round glasses, muscular neck",
+      "soft round face, sparse stubble, stocky build",
+      "angular jaw, thick lips, tan skin, lean build",
+      "short square face, sports glasses, powerful broad shoulders",
+      "mature oval face, slightly drooping eyes, gray temples, medium body"
+    ],
+    "description": "Six completely unrelated fictional Korean male baseball players. top left: age20, wide cheekbones and high ears, slender frame; top middle: age24, long narrow face, round glasses, muscular neck; top right: age27, soft round face, sparse stubble, stocky build; bottom left: age31, angular jaw, thick lips, tan skin, lean build; bottom middle: age35, short square face, sports glasses, powerful broad shoulders; bottom right: age40, mature oval face, slightly drooping eyes, gray temples, medium body. All wear real royal BLUE baseball CAPS with absolutely NOlogo and WHITE baseball jerseys. Keep whole crown and visor inside each cell with gray margin above.",
+    "blob": "154f698a5e6d8b8c3ef4d22aeda4409d4b4f183e",
+    "path": "assets/v27/portraits/source/pro/batch-08.png"
+  },
+  {
+    "family": "pro",
+    "batch": "09",
+    "ages": [
+      21,
+      22,
+      25,
+      30,
+      33,
+      37
+    ],
+    "glasses": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "traits": [
+      "narrow face, rectangular sports eyeglasses, slim frame",
+      "square face with youthful acne, heavy catcher frame",
+      "rounded face with large ears, lean pitcher frame",
+      "long tanned face, thin metal glasses, medium body",
+      "broad angular jaw, small moustache, muscular neck",
+      "long mature face, weathered smile lines, stocky shoulders"
+    ],
+    "description": "Six completely unrelated fictional Korean male baseball players. top left: age21, narrow face, rectangular sports eyeglasses, slim frame; top middle: age22, square face with youthful acne, heavy catcher frame; top right: age25, rounded face with large ears, lean pitcher frame; bottom left: age30, long tanned face, thin metal glasses, medium body; bottom middle: age33, broad angular jaw, small moustache, muscular neck; bottom right: age37, long mature face, weathered smile lines, stocky shoulders. All wear real royal BLUE baseball CAPS with absolutely NOlogo and WHITE baseball jerseys. Keep whole crown and visor inside each cell with gray margin above.",
+    "blob": "443765301a40fdc014552a3135d6b76e0816ad09",
+    "path": "assets/v27/portraits/source/pro/batch-09.png"
+  },
+  {
+    "family": "pro",
+    "batch": "10",
+    "ages": [
+      20,
+      23,
+      28,
+      32,
+      36,
+      39
+    ],
+    "glasses": [
+      0,
+      0,
+      1,
+      0,
+      0,
+      0
+    ],
+    "traits": [
+      "round youthful face, broad forehead and lean body",
+      "long pointed face, close-set eyebrows and slim tall build",
+      "wide square face, sports eyeglasses, short neck and stocky body",
+      "oval face, dark freckles, thin moustache, muscular frame",
+      "rugged angular face, cropped beard, broad shoulders",
+      "round mature face, graying eyebrows, receding hairline, lean frame"
+    ],
+    "description": "Six completely unrelated fictional Korean male baseball players. top left: age20, round youthful face, broad forehead and lean body; top middle: age23, long pointed face, close-set eyebrows and slim tall build; top right: age28, wide square face, sports eyeglasses, short neck and stocky body; bottom left: age32, oval face, dark freckles, thin moustache, muscular frame; bottom middle: age36, rugged angular face, cropped beard, broad shoulders; bottom right: age39, round mature face, graying eyebrows, receding hairline, lean frame. All wear real royal BLUE baseball CAPS with absolutely NOlogo and WHITE baseball jerseys. Keep whole crown and visor inside each cell with gray margin above.",
+    "blob": "05cd9d5b69c0c9b23588ac5b77bd6f628597bee8",
+    "path": "assets/v27/portraits/source/pro/batch-10.png"
+  },
+  {
+    "family": "amateur",
+    "batch": "05",
+    "ages": [
+      17,
+      18,
+      17,
+      18,
+      20,
+      22
+    ],
+    "glasses": [
+      0,
+      1,
+      0,
+      0,
+      1,
+      0
+    ],
+    "traits": [
+      "very youthful round face, slim shoulders",
+      "long narrow youthful face, sports glasses, tall lean body",
+      "broad flat face with acne, stocky teenage catcher frame",
+      "angular young face, prominent ears, slender frame",
+      "college player with rectangular glasses, oval face and medium body",
+      "college player with wide cheekbones, tanned skin and broad neck"
+    ],
+    "description": "Six completely unrelated fictional Korean male baseball players. top left: age17, very youthful round face, slim shoulders; top middle: age18, long narrow youthful face, sports glasses, tall lean body; top right: age17, broad flat face with acne, stocky teenage catcher frame; bottom left: age18, angular young face, prominent ears, slender frame; bottom middle: age20, college player with rectangular glasses, oval face and medium body; bottom right: age22, college player with wide cheekbones, tanned skin and broad neck. All wear real royal BLUE baseball CAPS with absolutely NOlogo and WHITE baseball jerseys. Keep whole crown and visor inside each cell with gray margin above. Benign age-appropriate youth school sports directory photographs; all clean shaved.",
+    "blob": "4e44c4fc0a4ebdf163c72efc9863433ebf70e311",
+    "path": "assets/v27/portraits/source/amateur/batch-05.png"
+  },
+  {
+    "family": "amateur",
+    "batch": "06",
+    "ages": [
+      18,
+      17,
+      18,
+      18,
+      21,
+      20
+    ],
+    "glasses": [
+      0,
+      0,
+      1,
+      0,
+      0,
+      0
+    ],
+    "traits": [
+      "square youthful face, lean pitcher frame",
+      "soft round cheeks, small youthful nose, slim build",
+      "narrow face, sports glasses, average teenage frame",
+      "chubby youthful catcher with freckles and broad shoulders",
+      "college player with long oval face and slim runner frame",
+      "college player with angular cheekbones, thick brows and muscular frame"
+    ],
+    "description": "Six completely unrelated fictional Korean male baseball players. top left: age18, square youthful face, lean pitcher frame; top middle: age17, soft round cheeks, small youthful nose, slim build; top right: age18, narrow face, sports glasses, average teenage frame; bottom left: age18, chubby youthful catcher with freckles and broad shoulders; bottom middle: age21, college player with long oval face and slim runner frame; bottom right: age20, college player with angular cheekbones, thick brows and muscular frame. All wear real royal BLUE baseball CAPS with absolutely NOlogo and WHITE baseball jerseys. Keep whole crown and visor inside each cell with gray margin above. Benign age-appropriate youth school sports directory photographs; all clean shaved.",
+    "blob": "1e6b7800c0105e4521eea1e965c98c4b292a5874",
+    "path": "assets/v27/portraits/source/amateur/batch-06.png"
+  },
+  {
+    "family": "coach",
+    "batch": "03",
+    "ages": [
+      34,
+      36,
+      37,
+      39,
+      40,
+      42
+    ],
+    "glasses": [
+      0,
+      1,
+      0,
+      0,
+      1,
+      0
+    ],
+    "traits": [
+      "narrow long face, big ears, cropped hair and lean ex-pitcher",
+      "square face, rectangular spectacles, thick athletic neck",
+      "round broad face, receding hairline, heavy ex-catcher",
+      "angular tan face, thin moustache, medium frame",
+      "oval face, thin round glasses, graying sideburns and lean frame",
+      "broad mature face, cropped black hair, smile lines and stocky body"
+    ],
+    "description": "Six completely unrelated fictional Korean male baseball coaches. top left: age34, narrow long face, big ears, cropped hair and lean ex-pitcher; top middle: age36, square face, rectangular spectacles, thick athletic neck; top right: age37, round broad face, receding hairline, heavy ex-catcher; bottom left: age39, angular tan face, thin moustache, medium frame; bottom middle: age40, oval face, thin round glasses, graying sideburns and lean frame; bottom right: age42, broad mature face, cropped black hair, smile lines and stocky body. All wear real BLACK or charcoal zip-up baseball training jackets, NO CAPS, natural varied hairlines.",
+    "blob": "cf9c70457937f523f44404c41c29d487cd6cb804",
+    "path": "assets/v27/portraits/source/coach/batch-03.png"
+  },
+  {
+    "family": "coach",
+    "batch": "04",
+    "ages": [
+      35,
+      34,
+      36,
+      38,
+      41,
+      42
+    ],
+    "glasses": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "traits": [
+      "long narrow face, sports eyeglasses, slim ex-infielder",
+      "round freckled face, high forehead, broad shoulders",
+      "wide cheekbones, tan skin, short cropped hair, lean frame",
+      "square face, rectangular glasses, thick neck and stocky frame",
+      "rugged oval face, receding temples, faint stubble and muscular body",
+      "long mature face, gray temples, prominent ears, medium build"
+    ],
+    "description": "Six completely unrelated fictional Korean male baseball coaches. top left: age35, long narrow face, sports eyeglasses, slim ex-infielder; top middle: age34, round freckled face, high forehead, broad shoulders; top right: age36, wide cheekbones, tan skin, short cropped hair, lean frame; bottom left: age38, square face, rectangular glasses, thick neck and stocky frame; bottom middle: age41, rugged oval face, receding temples, faint stubble and muscular body; bottom right: age42, long mature face, gray temples, prominent ears, medium build. All wear real BLACK or charcoal zip-up baseball training jackets, NO CAPS, natural varied hairlines.",
+    "blob": "4033e869e1c4281b72349c3e0317cb49224df17f",
+    "path": "assets/v27/portraits/source/coach/batch-04.png"
   }
 ]
