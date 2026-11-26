@@ -485,7 +485,7 @@ td.num.warn{color:var(--warn,#d90)} td.num.bad{color:var(--bad,#c33)}
 /* 업데이트 소식: PC에서는 넓게, 본문만 스크롤하고 확인 버튼은 아래 고정 */
 .rv.pn{width:min(880px,calc(94vw / var(--z,1)));max-width:none;max-height:calc(88vh / var(--z,1));padding:0;gap:0;display:flex;flex-direction:column;overflow:hidden;animation:pnIn .22s ease}@keyframes pnIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .pn-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:16px 22px 10px;border-bottom:1px solid var(--line)}
-.pn-body{overflow:auto;padding:4px 22px 8px}.pn-foot{padding:12px 22px 16px;border-top:1px solid var(--line)}.pn-foot .btn{max-width:320px;margin:0 auto}
+.pn-body{overflow:auto;padding:4px 22px 8px}.pn-foot{padding:12px 22px 16px;border-top:1px solid var(--line);display:flex;justify-content:center}.pn-foot .btn{max-width:320px;margin:0 auto}
 .pn-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px;cursor:default}details.pn-i>summary.pn-h{cursor:pointer;list-style:none}details.pn-i>summary.pn-h::before{content:'▸';margin-right:6px;color:var(--muted)}details.pn-i[open]>summary.pn-h::before{content:'▾'}
 .pn-t{font-size:16px;font-weight:800;color:var(--ink)}.pn-d{font-size:12px;color:var(--muted);white-space:nowrap}
 .pn-body .pn-i{padding:14px 0;margin:0;border-bottom:1px solid var(--line)}.pn-body .pn-i:last-child{border-bottom:0}
