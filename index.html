@@ -19827,7 +19827,7 @@ function draftVis(p){ return p.ready?.5:p.press<=10?.6:p.press<=30?.8:1; }
    그리고 그 지역 담당 스카우트의 좋아하는 툴 버릇(clubLean, 우리와 같은 식). 지명 평가(aiDraftScore)와 저학년 관심 명단(amEstP)이 같이 쓴다 */
 function aiDraftSd(tid,p){ return ((team(tid)||{}).scoutSd||6)*netSdM(p,tid)*draftVis(p)*obsF(obsCount(p,tid))*obsTwoM(p,tid); }
 function aiDraftEst(tid,p,ref){ const sd=aiDraftSd(tid,p); const gap=Math.max(0,p.pot-ovr(p))*(p.age<=26?1:0); const sc=clubScoutFor(tid,p);
-  if(!WORLD_BUILD&&!ref&&G.aiTruth)return {v:p.pot,sd:1}; /* ref: the pick-class multiplier (96_pick_trade pkClassEst) keeps the scout-view estimate its reference table PK_CLS_REF was calibrated on */ /* owner 11-26: AI drafts on true potential incl. hidden talent (no scout noise); old noisy view only while the world is built */
+  if(!WORLD_BUILD&&!ref&&G.aiTruth&&HARD())return {v:p.pot,sd:1}; /* hard-only (owner 11-26, cafe 449) */ /* ref: the pick-class multiplier (96_pick_trade pkClassEst) keeps the scout-view estimate its reference table PK_CLS_REF was calibrated on */ /* owner 11-26: AI drafts on true potential incl. hidden talent (no scout noise); old noisy view only while the world is built */
   const lean=clubLean(sc,p,k=>k&&p.r[k]!=null?p.r[k]+gap+hn('t'+k+'ai'+tid+G.year,p.id)*sd*.8:0);
   return {v:p.pot-(p.hidT&&u01('aih'+tid,p.id)>=.2?p.hidT:0)+ /* 숨은 재능은 AI 구단도 대부분 놓친다 */hn('ai'+tid+G.year,p.id)*sd+lean,sd}; }
 function aiDraftScore(tid,p,need){ const t=team(tid); return aiDraftEst(tid,p).v+(ovr(p)-35)*({win:.55,next:.4,star:.4,build:.12,tight:.25}[planOf(t)]??(t.mode==='contend'?.5:.25))+(planOf(t)==='build'&&p.age<=19?1.5:0)+(need[dGrp(p)]||0)+amDraftAdj(p); } /* 공개 아마 성적도 조금(우리 스카우트 순위 draftVal과 같은 amDraftAdj, 카페 11-15) */ /* 운영 전략: 우승 도전은 바로 쓸 대졸·완성형, 유망주 수집은 고졸 원석 */
@@ -21402,7 +21402,7 @@ function seenDelta(t,p){ if(!t||!p||t.id===G.user||t.id===ME())return 0; const L
 /* AI 단장이 보는 잠재력(사용자 11-16: AI도 유저와 같은 정보로 판단). 자기 선수는 매일 보니 실제 잠재력 그대로(우리도 우리 선수는 안다),
    남의 선수는 자기 스카우트 눈으로 본 추정: 구단 스카우트 오차(scoutSd, 드래프트·외국인 평가와 같은 값)만큼 어긋나고, 숨은 재능(hidT)은 지명 때처럼 대부분 놓친다.
    예전 tval(projO)은 남의 유망주 실제 잠재력을 그대로 읽었다. 구단·선수마다 고정된 값이라 난수 흐름을 건드리지 않는다 */
-function potSeenD(t,p){ if(!t||!p||t.id===G.user||t.id===ME()||p.team===t.id)return 0; if(!WORLD_BUILD&&G.aiTruth)return 0; /* owner 11-26: AI clubs know every player's true potential (all difficulties) once the game is running (G.aiTruth, set by the first processed day). The 11-16 scout-noise view stays while the new game is built and set up (founding draft, 창단 보강), so the start world equals main */ const sd=Math.max(2.5,(t.scoutSd||6)*.7);
+function potSeenD(t,p){ if(!t||!p||t.id===G.user||t.id===ME()||p.team===t.id)return 0; if(!WORLD_BUILD&&G.aiTruth&&HARD())return 0; /* owner 11-26 (cafe 449): forced omniscience is hard-only */ /* owner 11-26: AI clubs know every player's true potential (all difficulties) once the game is running (G.aiTruth, set by the first processed day). The 11-16 scout-noise view stays while the new game is built and set up (founding draft, 창단 보강), so the start world equals main */ const sd=Math.max(2.5,(t.scoutSd||6)*.7);
   const hid=p.hidT&&!p.hidR&&u01('aih'+t.id,p.id)>=.2?-p.hidT:0; /* 1군 기록으로 드러난 숨은 재능(hidR)은 모두가 안다: 우리 스카우트 평가(hidPen)도 그때부터 빼지 않는다 */ return clamp(hn('q'+t.id,p.id)*sd+hid,-12,8); }
 /* 데려올 때 쓰는 값: 스카우트가 좋게 본 몫은 믿지 않고(파는 구단이 자기 선수를 더 잘 안다: 사람 단장도 남이 내놓는 유망주의 장밋빛 보고는 깎아 듣는다), 나쁘게 본 몫은 그대로 믿는다.
    그래서 AI는 남의 유망주를 실제보다 좋게 보고 주전을 내주는 일은 없고(공략 방지), 숨은 재능이나 저평가된 유망주는 놓칠 수 있다 */
@@ -21669,7 +21669,7 @@ function tradeEvalLog(tid,get,e){ if(!e||!e.dom||tid===G.user||!get.length)retur
 const TRADE_ROUNDS=3;
 /* owner 11-26 (cafe: trade spam): deals WE propose are capped per calendar season by difficulty (hard 6, normal 8, easy none).
    Not counted: urgent-sale (급매) deals that only take the other club's urgent players, and AI offers we accept. Old saves' records have no own flag, so the count starts fresh */
-function tradeOwnMax(){ return SOFT()?Infinity:HARD()?6:8; }
+function tradeOwnMax(){ return HARD()?6:Infinity; } /* owner 11-26 (cafe 449): forced limits are hard-only; old: easy unlimited, normal 8, hard 6 */
 function tradeOwnN(){ return (G.trades||[]).filter(x=>x&&x.own&&x.y===G.year&&(x.me??G.user)===G.user).length; }
 function tradeOwnFree(tid,get,cash,pk){ return !!(get&&get.length&&get.every(id=>tradeUrgent(tid,G.players[id]))&&(cash||0)>=0&&!pkNorm(pk).get.length); }
 function tradeOwnBlock(tid,get,cash,pk){ if(G.unemp||tradeOwnFree(tid,get,cash,pk))return ''; const m=tradeOwnMax(), n=tradeOwnN(); return n>=m?`이번 시즌 직접 제안한 트레이드 ${n}건으로 한도(${m}건, 난이도 ${HARD()?'어려움':'보통'})를 채웠습니다. 급매 매물 거래와 다른 구단이 먼저 걸어 온 제안은 계속 받을 수 있습니다. 내년 1월 1일에 다시 열립니다.`:''; }
@@ -56894,7 +56894,8 @@ const PATCH=[
   {id:'2026-11-26-ai-young-ext',d:'11월 26일',t:'다른 구단이 유망주를 일찍 장기계약으로 묶고, 어려움에서는 외국인도 잘 데려옵니다',items:[
     '보통·어려움에서 샐러리캡에 여유가 있는 구단은 26세 이하 잠재력 높은 자기 유망주와 5~7년 장기계약을 미리 맺습니다. 여유가 클수록 많이(한 해 최대 3명) 묶습니다. 쉬움은 그대로입니다.',
     '보통·어려움에서 주전급 선수의 비FA 다년계약을 FA 5시즌 전부터 맺을 수 있습니다(예전 3시즌 전).',
-    '어려움에서는 다른 구단이 외국인 후보의 실제 실력을 알고, 좋은 선수에게 몸값을 더 씁니다. 우리 스카우트가 먼저 찾은 후보는 공개되기 전까지 그대로 우리만 압니다.']},
+    '어려움에서는 다른 구단이 외국인 후보의 실제 실력을 알고, 좋은 선수에게 몸값을 더 씁니다. 우리 스카우트가 먼저 찾은 후보는 공개되기 전까지 그대로 우리만 압니다.',
+    '규칙으로 어렵게 만드는 장치는 어려움에서만 적용합니다. 다른 구단이 선수의 진짜 잠재력을 아는 것과 직접 제안 트레이드 횟수 제한(한 시즌 6건)은 이제 어려움 전용이고, 보통은 예전처럼 스카우트 추정·횟수 제한 없음으로 돌아갑니다.']},
   {id:'2026-11-26-diff-up',d:'11월 26일',t:'게임 중에 난이도를 올릴 수 있습니다(내리기는 없음)',items:[
     '보통으로 시작한 게임도 어려움으로 올릴 수 있습니다. 설정 → 경기·규칙 탭의 난이도에서 두 번 눌러 올리며, 한 번 올리면 되돌릴 수 없습니다. 쉬움에서는 보통이나 어려움으로 바로 올릴 수 있습니다.',
     '어려움을 보통으로 낮추는 버튼은 없앴습니다. 이미 낮춘 게임은 그대로 보통입니다.',

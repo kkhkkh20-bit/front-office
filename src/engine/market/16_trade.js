@@ -20,7 +20,7 @@ function seenDelta(t,p){ if(!t||!p||t.id===G.user||t.id===ME())return 0; const L
 /* AI 단장이 보는 잠재력(사용자 11-16: AI도 유저와 같은 정보로 판단). 자기 선수는 매일 보니 실제 잠재력 그대로(우리도 우리 선수는 안다),
    남의 선수는 자기 스카우트 눈으로 본 추정: 구단 스카우트 오차(scoutSd, 드래프트·외국인 평가와 같은 값)만큼 어긋나고, 숨은 재능(hidT)은 지명 때처럼 대부분 놓친다.
    예전 tval(projO)은 남의 유망주 실제 잠재력을 그대로 읽었다. 구단·선수마다 고정된 값이라 난수 흐름을 건드리지 않는다 */
-function potSeenD(t,p){ if(!t||!p||t.id===G.user||t.id===ME()||p.team===t.id)return 0; if(!WORLD_BUILD&&G.aiTruth)return 0; /* owner 11-26: AI clubs know every player's true potential (all difficulties) once the game is running (G.aiTruth, set by the first processed day). The 11-16 scout-noise view stays while the new game is built and set up (founding draft, 창단 보강), so the start world equals main */ const sd=Math.max(2.5,(t.scoutSd||6)*.7);
+function potSeenD(t,p){ if(!t||!p||t.id===G.user||t.id===ME()||p.team===t.id)return 0; if(!WORLD_BUILD&&G.aiTruth&&HARD())return 0; /* owner 11-26 (cafe 449): forced omniscience is hard-only */ /* owner 11-26: AI clubs know every player's true potential (all difficulties) once the game is running (G.aiTruth, set by the first processed day). The 11-16 scout-noise view stays while the new game is built and set up (founding draft, 창단 보강), so the start world equals main */ const sd=Math.max(2.5,(t.scoutSd||6)*.7);
   const hid=p.hidT&&!p.hidR&&u01('aih'+t.id,p.id)>=.2?-p.hidT:0; /* 1군 기록으로 드러난 숨은 재능(hidR)은 모두가 안다: 우리 스카우트 평가(hidPen)도 그때부터 빼지 않는다 */ return clamp(hn('q'+t.id,p.id)*sd+hid,-12,8); }
 /* 데려올 때 쓰는 값: 스카우트가 좋게 본 몫은 믿지 않고(파는 구단이 자기 선수를 더 잘 안다: 사람 단장도 남이 내놓는 유망주의 장밋빛 보고는 깎아 듣는다), 나쁘게 본 몫은 그대로 믿는다.
    그래서 AI는 남의 유망주를 실제보다 좋게 보고 주전을 내주는 일은 없고(공략 방지), 숨은 재능이나 저평가된 유망주는 놓칠 수 있다 */
@@ -287,7 +287,7 @@ function tradeEvalLog(tid,get,e){ if(!e||!e.dom||tid===G.user||!get.length)retur
 const TRADE_ROUNDS=3;
 /* owner 11-26 (cafe: trade spam): deals WE propose are capped per calendar season by difficulty (hard 6, normal 8, easy none).
    Not counted: urgent-sale (급매) deals that only take the other club's urgent players, and AI offers we accept. Old saves' records have no own flag, so the count starts fresh */
-function tradeOwnMax(){ return SOFT()?Infinity:HARD()?6:8; }
+function tradeOwnMax(){ return HARD()?6:Infinity; } /* owner 11-26 (cafe 449): forced limits are hard-only; old: easy unlimited, normal 8, hard 6 */
 function tradeOwnN(){ return (G.trades||[]).filter(x=>x&&x.own&&x.y===G.year&&(x.me??G.user)===G.user).length; }
 function tradeOwnFree(tid,get,cash,pk){ return !!(get&&get.length&&get.every(id=>tradeUrgent(tid,G.players[id]))&&(cash||0)>=0&&!pkNorm(pk).get.length); }
 function tradeOwnBlock(tid,get,cash,pk){ if(G.unemp||tradeOwnFree(tid,get,cash,pk))return ''; const m=tradeOwnMax(), n=tradeOwnN(); return n>=m?`이번 시즌 직접 제안한 트레이드 ${n}건으로 한도(${m}건, 난이도 ${HARD()?'어려움':'보통'})를 채웠습니다. 급매 매물 거래와 다른 구단이 먼저 걸어 온 제안은 계속 받을 수 있습니다. 내년 1월 1일에 다시 열립니다.`:''; }

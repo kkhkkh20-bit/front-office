@@ -12301,10 +12301,11 @@ T('[구단주 11-26 미계약 FA] FA 시장이 닫혀도 무적이 아니라 미
   const q=domestic(B).filter(x=>!x.ys&&!x.foreign).sort((a,b)=>ovr(b)-ovr(a))[1]; toFree(q,'시험',0,true); delete q.relT; delete q.relD; delete q.relBan; /* real faClose frees a player who already has no club, so no release ban */ q.faLeft={from:B,g:'A',prev:3000,d0:d0,ask0:900}; delete p.faLeft; p.team=A;
   const r0=__rngCalls(); faLeftAi(); ok(__rngCalls()===r0,'미계약 FA AI가 주 난수를 씀'); ok(q.team===B&&!q.faLeft,'쓸 만한 미계약 FA를 원구단이 재계약하지 않음 '+q.team);
   ok(String(faClose).includes('p.faLeft=fl'),'FA 마감이 미계약 FA로 남기지 않음'); });
-T('[구단주 11-26 AI 진짜 잠재력] 새 게임 준비까지는 예전 스카우트 추정(시작 세계 그대로), 첫 날짜를 진행하면 AI는 남의 선수와 드래프트 후보의 진짜 잠재력을 본다',()=>{ fresh(); ok(!G.aiTruth,'새 게임 준비 중에 이미 켜짐');
+T('[구단주 11-26 AI 진짜 잠재력] 새 게임 준비까지는 예전 스카우트 추정(시작 세계 그대로), 첫 날짜를 진행하면 어려움 AI만 남의 선수와 드래프트 후보의 진짜 잠재력을 본다(카페 449 뒤: 보통·쉬움은 스카우트 추정 그대로)',()=>{ fresh(); G.cfg=G.cfg||{}; G.cfg.hard=true; /* old: every difficulty; new (owner 11-26, cafe 449): forced omniscience is hard-only */ ok(!G.aiTruth,'새 게임 준비 중에 이미 켜짐');
   const t=G.teams.find(x=>x.id!==G.user); const L=Object.values(G.players).filter(p=>p.team!=null&&p.team!==t.id&&!p.foreign).slice(0,80); const before=L.some(p=>potSeenD(t,p)!==0);
   advance('day'); ok(G.aiTruth===1,'첫 날짜 뒤 꺼짐'); ok(L.every(p=>potSeenD(t,p)===0),'진짜 잠재력을 보지 않음'); ok(before,'준비: 예전 추정이 모두 0(비교 불가)');
-  const pr=Object.values(G.players).find(p=>p.prospect&&p.team==null); if(pr){ ok(aiDraftEst(t.id,pr).v===pr.pot,'드래프트 평가가 진짜 잠재력이 아님'); } });
+  const pr=Object.values(G.players).find(p=>p.prospect&&p.team==null); if(pr){ ok(aiDraftEst(t.id,pr).v===pr.pot,'드래프트 평가가 진짜 잠재력이 아님'); }
+  G.cfg.hard=false; ok(L.some(p=>potSeenD(t,p)!==0),'보통인데 진짜 잠재력을 봄'); ok(tradeOwnMax()===Infinity,'보통인데 트레이드 횟수 제한'); G.cfg.hard=true; ok(tradeOwnMax()===6,'어려움 트레이드 제한이 6이 아님'); });
 T('[카페 11-26 감독 보강 내부 해결] 보강 요청에 내부 해결로 답하면, 맡길 선수가 있으면 약속(30일 뒤 그 자리에 있으면 관계 개선·없으면 악화), 없으면 거절로 관계 악화. 난수 없음',()=>{ fresh(); G.day=G.cal.open+20; const m=G.mgr[G.user]; m.rel=50; m.youth=40;
   const d=depth(G.user), cur=d.start, fl=Math.min(...cur.map(ovr)); const bench=playersOf(G.user).filter(p=>!p.isP&&!cur.includes(p)&&!p.ys&&!p.foreign);
   for(const p of bench)setOvr(p,Math.max(20,fl-10)); const r0=__rngCalls();
