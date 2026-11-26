@@ -29,12 +29,14 @@ function cAb(c){ if(!c)return null; if(c.ab&&Object.keys(CAB).every(k=>Number.is
   for(const [k,v]of Object.entries(source))if(!Number.isFinite(a[k]))a[k]=clamp(Math.round(v+h('extra:'+k)*5),25,90);
   return a; /* 조회는 저장·난수를 바꾸지 않는다. coachFill이 옛 저장을 명시적으로 옮긴다. */ }
 function cGrow(c,d){ c.ab={...cAb(c)}; for(const k of new Set(CDOM[c.role].concat('yng')))c.ab[k]=clamp(c.ab[k]+d,25,90); c.sk=clamp(c.sk+d,30,90); c.dv=clamp(c.dv+d,30,90); }
-function mkCoach(role,o){ o=o||{}; const b=o.boost||0; const L=N(53,8)+b; const a={}; for(const k of CAB_BASE)a[k]=N(45,7); const D=CDOM[role];
+/* Owner 11-26: coaches were too good across the board. Once the game runs (not world build, after the first played day) every newly made coach is 5 points lower in his domain and 3 in youth work; arithmetic only, the RNG sequence is unchanged. Existing coaches stay; the league average drifts down as new ones replace them. */
+const CM_LOW=()=>typeof WORLD_BUILD!=='undefined'&&!WORLD_BUILD&&!!G&&!!G.aiTruth&&!G._cmOff?5:0; /* G._cmOff: test-only switch */
+function mkCoach(role,o){ o=o||{}; const b=o.boost||0, lo=CM_LOW(); const L=N(53,8)+b; const a={}; for(const k of CAB_BASE)a[k]=N(45,7); const D=CDOM[role];
   for(const k of D)a[k]=L+N(0,4); if(D.length>=2){ const s=pick(D); a[s]+=rnd(5,12); if(R()<.5){ const w=pick(D.filter(x=>x!==s)); a[w]-=rnd(3,9); } } else a[D[0]]+=rnd(0,6); /* 같은 자리라도 잘하는 분야가 다르다 */
   a.yng=N(CROLE[role].g===2?57:51,9)+b*.6; a.com=N(50,9)+(role==='hc'||role==='fm'?b*.4:0); a.ana=N(48,10)+(role==='hc'?b*.4:0);
   if(R()<.3){ const x=pick(CAB_BASE.filter(k=>!D.includes(k)&&k!=='yng')); a[x]+=rnd(8,15); } /* 자리 밖에도 강점이 있는 코치 */
   for(const k in a)a[k]=clamp(Math.round(a[k]),25,85);
-  const c={id:'c'+Math.floor(R()*1e9),name:genName(),age:ri(36,63),role,ab:a,car:exCareer(role)+' · '+pick(CCAR),yrs:0,clan:o.clan||null}; c.ab={...cAb(c)}; coachSync(c); c.sal=round5(clamp(60+(Math.max(c.sk,c.dv)-50)*4.5+N(0,12),45,320)); return staffAttach(c,'coach'); }
+  const c={id:'c'+Math.floor(R()*1e9),name:genName(),age:ri(36,63),role,ab:a,car:exCareer(role)+' · '+pick(CCAR),yrs:0,clan:o.clan||null}; c.ab={...cAb(c)}; coachSync(c); c.sal=round5(clamp(60+(Math.max(c.sk,c.dv)-50)*4.5+N(0,12),45,320)); staffAttach(c,'coach'); if(lo){ for(const k of D)c.ab[k]=clamp(c.ab[k]-lo,25,85); c.ab.yng=clamp(c.ab.yng-lo*.6,25,85); coachSync(c); c.sal=round5(clamp(c.sal-lo*4.5,45,320)); } /* lowered only after every random draw, so the RNG sequence is the same */ return c; }
 /* 제구는 투구폼, 구위는 구종 지도를 함께 본다. 연령별 육성은26~29세에 섞고30세부터 베테랑 관리를 쓴다. */
 /* 코치가 지금 일하는가: 자리에 있고(호출하는 쪽이 정함) 합류 시즌이 왔고(jy) 교육·연수로 떠나 있지 않다. 성장·세부 훈련·경기력·승격·내부 승격이 모두 이 기준을 쓴다(검수 11-17 #269~#271) */
 function coachActiveNow(c){ return !!c&&!staffPending(c)&&!(c.sisAway>G.day); }
@@ -84,6 +86,7 @@ function mkCandCoach(k){ const x=R(); const c=x<.1?mkCoach(k,{boost:ri(9,15)}):x
   if(x>=.78){ const o=obYoungCoach(k); if(o)return o; /* 자리를 찾는 은퇴 선수가 있으면 그 사람이 젊은 지도자로 */ c.age=ri(33,41); c.car=pick(['은퇴 2년 차 젊은 지도자','전력분석원 출신','2군 코치 경력 3년','해외 코치 연수 막 마침']); c.sal=round5(Math.max(40,c.sal*.7)); }
   if(x<.1){ c.car=pick(['우승 코치진 출신','국가대표 코치 경력','레전드 선수 출신','타 구단 수석코치 출신']); c.star=true; } return c; }
 function refreshCoachMarket(){ const L=[]; for(const k of CBASE){ const n=ri(2,4); /* 기존19분야·기본 후보는 예전과 같은 난수 순서로 만든다. */ for(let i=0;i<n;i++)L.push(mkCandCoach(k)); } const res=(G.cmarket||[]).filter(c=>c.res!=null||loyWait(c)); /* 우선권은 구단에 남고, 감독·단장을 기다리는 사람도 재생성 때 유지한다(검수 #516~517) */
+  if(CM_LOW())try{ withRng(rngHash('cmExtra',G.year,G.day),()=>{ for(const k of CBASE){ const n=ri(1,2); for(let i=0;i<n;i++)L.push(mkCoach(k,{boost:-ri(0,6)})); } }); }catch(e){} /* owner 11-26: a bigger market of mostly ordinary coaches (seeded, not the main RNG) */
   let obc=[]; try{ obc=G.ob?obCands('coach').filter(o=>!res.some(c=>c.ob===o.id)).map(obCoach):[]; }catch(e){} G.cmarket=[...res,...obc,...L];
   /* 기존 OB 후보까지 먼저 확정해 추가 후보가 같은 은퇴 선수를 다시 고르지 않게 한다. */
   const used=coachDepthIds(),anchor=L[0]?.id||res[0]?.id||'none';for(const k of CKEYS){const tag='market:'+G.user+':'+anchor+':'+k,target=withRng(rngHash('coach-depth-count',G.year,G.day,tag),()=>ri(4,6)),base=L.filter(c=>c.role===k).length;for(let i=base;i<target;i++)G.cmarket.push(coachDepthMake(k,tag+':'+i,used,true));} }

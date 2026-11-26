@@ -12462,6 +12462,8 @@ T('[구단주 11-26 우승 시기] 예전 저장: 목표 시즌이 없는 구단
   const r0=__rngCalls(); const n=aiWinEnsure(); ok(n===AI.length,'목표 시즌을 채우지 않음 '+n); const j=JSON.stringify(G); ok(aiWinEnsure()===0&&JSON.stringify(G)===j,'다시 하면 바뀜'); ok(__rngCalls()===r0,'주 난수를 씀');
   ok(AI.every(t=>t.titleWin&&t.titleWin.s>0&&t.titleWin.why==='init'),'목표 시즌 형식'); ok(AI.filter(t=>t.plan.k==='win').every(t=>aiWinPhase(t)==='win'),'우승 도전 구단의 목표가 올해가 아님'); ok(AI.filter(t=>t.plan.k==='build').every(t=>aiWinPhase(t)==='build'),'리빌딩 구단의 목표가 너무 가까움');
   ok(AI.every((t,i)=>t.plan.k===P[i%4]),'이어받으면서 계획이 바뀜'); });
+T('[구단주 11-26 코치 공급] 게임이 시작되면 새 코치는 전체적으로 덜 뛰어나고(분야 -5) 코치 시장 후보가 늘어난다',()=>{ fresh(); const g0=JSON.stringify(G); const run=on=>{ G=JSON.parse(g0); G.aiTruth=1; if(!on)G._cmOff=1; __seed(1126); const r0=__rngCalls(); G.cmarket=[]; refreshCoachMarket(); const L=G.cmarket.filter(c=>!c.ob&&c.res==null); return {n:L.length,calls:__rngCalls()-r0,avg:L.reduce((a,c)=>a+(c.sk||0),0)/Math.max(1,L.length)}; };
+  const a=run(false), b=run(true); /* main-RNG counts are not compared here: name generation keeps state outside G, so even identical runs differ (56/58/59/61 calls); the extra candidates are made inside withRng and the lowering happens after every draw */ ok(b.n>a.n,'시장 후보가 늘지 않음 '+a.n+' '+b.n); ok(b.avg<a.avg-2,'새 코치가 덜 뛰어나지 않음 '+a.avg.toFixed(1)+' '+b.avg.toFixed(1)); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
