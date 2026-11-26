@@ -221,7 +221,7 @@ function fdStrengthen(o){ o=o||{}; gmInit(); const U=ME(); const ai=G.teams.filt
     for(const B of Rb)for(const p of domestic(B.id)){ if(o.buyers&&lgTradeN(B.id)>=5)break; if(!tradeEligible(p,{foreign:false,joinY:false,ntc:false})||!ntcAskable(p,A.id)||(nx?p.age<26||p.age>30||ovr(p)<56:p.age<29||ovr(p)<54))continue; p.team=A.id; const d=teamRating(A.id)-base; p.team=B.id; if(d>=.15)cands.push({B,p,d}); }
     cands.sort((x,y)=>y.d-x.d); let done=false;
     for(const best of cands.slice(0,6)){ /* 가장 도움 되는 선수부터, 값이 안 맞으면 다음 후보 */
-    const B=best.B, p=best.p; const vOut=tval(B,p,'out'), vin=tval(A,p,'in'); const core=new Set(domestic(A.id).filter(q=>!q.ys).sort((a,b)=>ovr(b)-ovr(a)).slice(0,6).map(q=>q.id));
+    const B=best.B, p=best.p; const preFA=!!o.buyers&&!WORLD_BUILD&&!p.extNext&&faSvc(p)-(p.svc||0)<=1; /* owner 11-26 (real cases): a pre-FA veteran walks next winter, so a rebuilding seller lets him go 20% cheaper (Kiwoom sold pre-FA players for picks), and only a true contender (win plan) pays full price for the rental; others value him 15% lower (KIA's 2022 Park Dong-won trade was judged an overpay for a pre-FA catcher) */ const vOut=tval(B,p,'out')*(preFA&&planOf(B)==='build'?.8:1), vin=tval(A,p,'in')*(preFA&&planOf(A)!=='win'?.85:1); const core=new Set(domestic(A.id).filter(q=>!q.ys).sort((a,b)=>ovr(b)-ovr(a)).slice(0,6).map(q=>q.id));
     /* 보강 후보는 운영 방향에 맞춰 찾되, 실제 이동은 아래 공통 최종 심사를 통과해야 한다. */
     if(relTradeRefuse(B.id,A.id))continue; /* 사이가 아주 나쁜 단장과는 거래하지 않는다(aiTradeTry와 같게, 84b_person_rels) */
     const bchB=trBenchOnly(B.id,[p.id]); const DX=domTradeTax(B,A.id,false,bchB); if(DX.k>=.1)domLog('over',B.id+':'+p.id); const want0=vOut*(nx?.6:o.wantF||.3)+1+trDomBase(vOut,bchB)*DX.k; /* 독주 구단에는 리빌딩 구단도 비싸게 판다 */
