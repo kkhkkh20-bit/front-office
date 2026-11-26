@@ -12305,6 +12305,13 @@ T('[구단주 11-26 AI 진짜 잠재력] 새 게임 준비까지는 예전 스�
   const t=G.teams.find(x=>x.id!==G.user); const L=Object.values(G.players).filter(p=>p.team!=null&&p.team!==t.id&&!p.foreign).slice(0,80); const before=L.some(p=>potSeenD(t,p)!==0);
   advance('day'); ok(G.aiTruth===1,'첫 날짜 뒤 꺼짐'); ok(L.every(p=>potSeenD(t,p)===0),'진짜 잠재력을 보지 않음'); ok(before,'준비: 예전 추정이 모두 0(비교 불가)');
   const pr=Object.values(G.players).find(p=>p.prospect&&p.team==null); if(pr){ ok(aiDraftEst(t.id,pr).v===pr.pot,'드래프트 평가가 진짜 잠재력이 아님'); } });
+T('[카페 11-26 감독 보강 내부 해결] 보강 요청에 내부 해결로 답하면, 맡길 선수가 있으면 약속(30일 뒤 그 자리에 있으면 관계 개선·없으면 악화), 없으면 거절로 관계 악화. 난수 없음',()=>{ fresh(); G.day=G.cal.open+20; const m=G.mgr[G.user]; m.rel=50; m.youth=40;
+  const d=depth(G.user), cur=d.start, fl=Math.min(...cur.map(ovr)); const bench=playersOf(G.user).filter(p=>!p.isP&&!cur.includes(p)&&!p.ys&&!p.foreign);
+  for(const p of bench)setOvr(p,Math.max(20,fl-10)); const r0=__rngCalls();
+  EVH.reinf.make({area:'타선',rank:9}); let e=(G.evs||[]).find(x=>x.k==='reinf'&&!x.done); ok(e&&e.opts.length===3,'세 번째 답이 없음'); const msg=EVH.reinf.pick(e,2); ok(/보이지 않습니다/.test(msg)&&m.rel===43,'맡길 선수가 없는데 거절이 아님 '+msg+' '+m.rel);
+  const c=bench[0]; setOvr(c,fl); m.rel=50; const msg2=EVH.reinf.pick(e,2); ok(/맡겨 볼 만합니다/.test(msg2)&&m.rel===52,'맡길 선수가 있는데 약속이 아님 '+msg2);
+  const f={ev:e.id,day:G.day,area:'타선',mid:m.id,inner:c.id}; const dep=depth; try{ depth=()=>({...dep(G.user),start:[c]}); EVH.reinf.follow(f); ok(m.rel===57,'그 자리에 왔는데 관계 개선 없음 '+m.rel); depth=()=>({...dep(G.user),start:[]}); EVH.reinf.follow(f); ok(m.rel===49,'그 자리에 안 왔는데 관계 악화 없음 '+m.rel); } finally { depth=dep; }
+  ok(__rngCalls()===r0,'주 난수를 씀'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
