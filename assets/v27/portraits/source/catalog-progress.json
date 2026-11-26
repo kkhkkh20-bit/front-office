@@ -966,5 +966,317 @@
     "description": "Six completely unrelated fictional Korean male baseball coaches. top left: age35, long narrow face, sports eyeglasses, slim ex-infielder; top middle: age34, round freckled face, high forehead, broad shoulders; top right: age36, wide cheekbones, tan skin, short cropped hair, lean frame; bottom left: age38, square face, rectangular glasses, thick neck and stocky frame; bottom middle: age41, rugged oval face, receding temples, faint stubble and muscular body; bottom right: age42, long mature face, gray temples, prominent ears, medium build. All wear real BLACK or charcoal zip-up baseball training jackets, NO CAPS, natural varied hairlines.",
     "blob": "4033e869e1c4281b72349c3e0317cb49224df17f",
     "path": "assets/v27/portraits/source/coach/batch-04.png"
+  },
+  {
+    "batch": "mixed-01",
+    "nations": [
+      "US",
+      "US",
+      "US",
+      "US",
+      "TW",
+      "TW"
+    ],
+    "ages": [
+      22,
+      26,
+      30,
+      35,
+      23,
+      31
+    ],
+    "looks": [
+      "white American, narrow face, short sandy beard, lean frame",
+      "Black American, broad square face, no beard, stocky catcher",
+      "Latino American, long freckled face, rectangular sports glasses, slim pitcher",
+      "white American, round mature face, dark full beard, heavy shoulders",
+      "Taiwanese, oval face, short brows, clean shaved, athletic lean frame",
+      "Taiwanese, broad cheekbones, rectangular spectacles, stocky strong neck"
+    ],
+    "family": "foreign",
+    "glasses": [
+      0,
+      0,
+      1,
+      0,
+      0,
+      1
+    ],
+    "description": "Six unrelated fictional professional male baseball players. top left: age22, white American, narrow face, short sandy beard, lean frame; top middle: age26, Black American, broad square face, no beard, stocky catcher; top right: age30, Latino American, long freckled face, rectangular sports glasses, slim pitcher; bottom left: age35, white American, round mature face, dark full beard, heavy shoulders; bottom middle: age23, Taiwanese, oval face, short brows, clean shaved, athletic lean frame; bottom right: age31, Taiwanese, broad cheekbones, rectangular spectacles, stocky strong neck. All real plain royal BLUE baseball CAPS without ANY logo and WHITE baseball jerseys. No clipped caps: whole visor and crown below top12percent EMPTY gray margin in EVERY cell.",
+    "blob": "608f9e91ece8f5e5a725a1aa1d96aa1c3ab87738",
+    "path": "assets/v27/portraits/source/foreign/batch-mixed-01.png"
+  },
+  {
+    "batch": "mx-04",
+    "nations": [
+      "MX",
+      "MX",
+      "MX",
+      "MX",
+      "MX",
+      "MX"
+    ],
+    "ages": [
+      22,
+      25,
+      28,
+      31,
+      35,
+      39
+    ],
+    "looks": [
+      "Mexican medium brown skin, narrow face, clean shaved, slim frame",
+      "Mexican pale freckled skin, red moustache, broad square face, stocky body",
+      "Mexican olive skin, oval face, sports glasses, lanky pitcher frame",
+      "Mexican dark brown skin, high cheekbones, broad nose, heavy catcher body",
+      "Mexican tan skin, long face, short black beard, muscular shoulders",
+      "Mexican mature light brown skin, broad face, gray sideburns and strong neck"
+    ],
+    "family": "foreign",
+    "glasses": [
+      0,
+      0,
+      1,
+      0,
+      0,
+      0
+    ],
+    "description": "Six unrelated fictional professional male baseball players. top left: age22, Mexican medium brown skin, narrow face, clean shaved, slim frame; top middle: age25, Mexican pale freckled skin, red moustache, broad square face, stocky body; top right: age28, Mexican olive skin, oval face, sports glasses, lanky pitcher frame; bottom left: age31, Mexican dark brown skin, high cheekbones, broad nose, heavy catcher body; bottom middle: age35, Mexican tan skin, long face, short black beard, muscular shoulders; bottom right: age39, Mexican mature light brown skin, broad face, gray sideburns and strong neck. All real plain royal BLUE baseball CAPS without ANY logo and WHITE baseball jerseys. No clipped caps: whole visor and crown below top12percent EMPTY gray margin in EVERY cell.",
+    "blob": "b05d367f575fa2bd96d64622ce0283244d07eef7",
+    "path": "assets/v27/portraits/source/foreign/batch-mx-04.png"
+  },
+  {
+    "batch": "mx-05",
+    "nations": [
+      "MX",
+      "MX",
+      "MX",
+      "MX",
+      "MX",
+      "MX"
+    ],
+    "ages": [
+      21,
+      24,
+      27,
+      30,
+      34,
+      38
+    ],
+    "looks": [
+      "Mexican olive skin, round youthful face, slender runner frame",
+      "Mexican dark brown skin, long angular face, thin moustache, medium build",
+      "Mexican light tan skin, broad jaw, sports glasses, stocky frame",
+      "Mexican medium skin, small pointed face, dark beard, lean pitcher",
+      "Mexican freckled light skin, very round face, thick moustache, power hitter body",
+      "Mexican mature darker brown skin, high cheekbones, gray stubble and lean frame"
+    ],
+    "family": "foreign",
+    "glasses": [
+      0,
+      0,
+      1,
+      0,
+      0,
+      0
+    ],
+    "description": "Six unrelated fictional professional male baseball players. top left: age21, Mexican olive skin, round youthful face, slender runner frame; top middle: age24, Mexican dark brown skin, long angular face, thin moustache, medium build; top right: age27, Mexican light tan skin, broad jaw, sports glasses, stocky frame; bottom left: age30, Mexican medium skin, small pointed face, dark beard, lean pitcher; bottom middle: age34, Mexican freckled light skin, very round face, thick moustache, power hitter body; bottom right: age38, Mexican mature darker brown skin, high cheekbones, gray stubble and lean frame. All real plain royal BLUE baseball CAPS without ANY logo and WHITE baseball jerseys. No clipped caps: whole visor and crown below top12percent EMPTY gray margin in EVERY cell.",
+    "blob": "373f73f2d3c26411b061ff0cdd55965b30588ea3",
+    "path": "assets/v27/portraits/source/foreign/batch-mx-05.png"
+  },
+  {
+    "batch": "mixed-02",
+    "nations": [
+      "MX",
+      "MX",
+      "TW",
+      "TW",
+      "JP",
+      "JP"
+    ],
+    "ages": [
+      25,
+      34,
+      22,
+      30,
+      24,
+      33
+    ],
+    "looks": [
+      "Mexican medium brown skin, narrow angular face, clean shaved, lean body",
+      "Mexican light olive skin, wide square face, thick short beard, stocky body",
+      "Taiwanese round youthful face, sports glasses, slim frame",
+      "Taiwanese long tan face, strong eyebrows, heavy catcher frame",
+      "Japanese narrow oval face, prominent ears, clean shaved, lean pitcher frame",
+      "Japanese broad square face, thin moustache, thick neck and strong shoulders"
+    ],
+    "family": "foreign",
+    "glasses": [
+      0,
+      0,
+      1,
+      0,
+      0,
+      0
+    ],
+    "description": "Six unrelated fictional professional male baseball players. top left: age25, Mexican medium brown skin, narrow angular face, clean shaved, lean body; top middle: age34, Mexican light olive skin, wide square face, thick short beard, stocky body; top right: age22, Taiwanese round youthful face, sports glasses, slim frame; bottom left: age30, Taiwanese long tan face, strong eyebrows, heavy catcher frame; bottom middle: age24, Japanese narrow oval face, prominent ears, clean shaved, lean pitcher frame; bottom right: age33, Japanese broad square face, thin moustache, thick neck and strong shoulders. All real plain royal BLUE baseball CAPS without ANY logo and WHITE baseball jerseys. No clipped caps: whole visor and crown below top12percent EMPTY gray margin in EVERY cell.",
+    "blob": "4ab377502d910c94f9490c34ad96754b3579e199",
+    "path": "assets/v27/portraits/source/foreign/batch-mixed-02.png"
+  },
+  {
+    "batch": "do-03",
+    "nations": [
+      "DO",
+      "DO",
+      "DO",
+      "DO",
+      "DO",
+      "DO"
+    ],
+    "ages": [
+      22,
+      26,
+      28,
+      31,
+      34,
+      38
+    ],
+    "looks": [
+      "Dominican dark brown skin, long youthful face, slim outfielder",
+      "Dominican caramel skin, broad face, short dark beard, stocky catcher",
+      "Dominican very dark skin, high cheekbones, no beard, tall lean pitcher",
+      "Dominican light brown skin, oval face, sports glasses, medium body",
+      "Dominican dark skin, broad jaw, thick beard, massive power hitter body",
+      "Dominican tan skin, narrow mature face, gray moustache, lean body"
+    ],
+    "family": "foreign",
+    "glasses": [
+      0,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "description": "Six unrelated fictional professional male baseball players. top left: age22, Dominican dark brown skin, long youthful face, slim outfielder; top middle: age26, Dominican caramel skin, broad face, short dark beard, stocky catcher; top right: age28, Dominican very dark skin, high cheekbones, no beard, tall lean pitcher; bottom left: age31, Dominican light brown skin, oval face, sports glasses, medium body; bottom middle: age34, Dominican dark skin, broad jaw, thick beard, massive power hitter body; bottom right: age38, Dominican tan skin, narrow mature face, gray moustache, lean body. All real plain royal BLUE baseball CAPS without ANY logo and WHITE baseball jerseys. No clipped caps: whole visor and crown below top12percent EMPTY gray margin in EVERY cell.",
+    "blob": "a405b5bff0be1bb6aa29e97b1edeb2316e083115",
+    "path": "assets/v27/portraits/source/foreign/batch-do-03.png"
+  },
+  {
+    "batch": "do-04",
+    "nations": [
+      "DO",
+      "DO",
+      "DO",
+      "DO",
+      "DO",
+      "DO"
+    ],
+    "ages": [
+      21,
+      24,
+      27,
+      30,
+      35,
+      39
+    ],
+    "looks": [
+      "Dominican caramel skin, square youthful jaw, clean shaved, lean build",
+      "Dominican very dark skin, round face, neat goatee, athletic broad shoulders",
+      "Dominican light brown skin, long thin face, freckles, stocky body",
+      "Dominican dark brown skin, angular face, rectangular glasses, lanky pitcher",
+      "Dominican olive brown skin, broad jaw, thick dark moustache, heavy catcher",
+      "Dominican mature very dark skin, oval face, short gray beard, muscular neck"
+    ],
+    "family": "foreign",
+    "glasses": [
+      0,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "description": "Six unrelated fictional professional male baseball players. top left: age21, Dominican caramel skin, square youthful jaw, clean shaved, lean build; top middle: age24, Dominican very dark skin, round face, neat goatee, athletic broad shoulders; top right: age27, Dominican light brown skin, long thin face, freckles, stocky body; bottom left: age30, Dominican dark brown skin, angular face, rectangular glasses, lanky pitcher; bottom middle: age35, Dominican olive brown skin, broad jaw, thick dark moustache, heavy catcher; bottom right: age39, Dominican mature very dark skin, oval face, short gray beard, muscular neck. All real plain royal BLUE baseball CAPS without ANY logo and WHITE baseball jerseys. No clipped caps: whole visor and crown below top12percent EMPTY gray margin in EVERY cell.",
+    "blob": "6cd72df87a77e99e237810dca6042d5847401947",
+    "path": "assets/v27/portraits/source/foreign/batch-do-04.png"
+  },
+  {
+    "batch": "ve-02",
+    "nations": [
+      "VE",
+      "VE",
+      "VE",
+      "VE",
+      "VE",
+      "VE"
+    ],
+    "ages": [
+      21,
+      25,
+      28,
+      31,
+      35,
+      39
+    ],
+    "looks": [
+      "Venezuelan tan skin, narrow youthful face, slim runner body",
+      "Afro-Venezuelan dark skin, broad square face, neat beard, heavy catcher",
+      "Venezuelan olive skin, long face, rectangular glasses, lanky pitcher",
+      "Venezuelan light freckled skin, round face, thick moustache, strong neck",
+      "Venezuelan medium brown skin, angular jaw, clean shaved, muscular shoulders",
+      "Venezuelan mature tan skin, wide cheekbones, short gray beard, stocky body"
+    ],
+    "family": "foreign",
+    "glasses": [
+      0,
+      0,
+      1,
+      0,
+      0,
+      0
+    ],
+    "description": "Six unrelated fictional professional male baseball players. top left: age21, Venezuelan tan skin, narrow youthful face, slim runner body; top middle: age25, Afro-Venezuelan dark skin, broad square face, neat beard, heavy catcher; top right: age28, Venezuelan olive skin, long face, rectangular glasses, lanky pitcher; bottom left: age31, Venezuelan light freckled skin, round face, thick moustache, strong neck; bottom middle: age35, Venezuelan medium brown skin, angular jaw, clean shaved, muscular shoulders; bottom right: age39, Venezuelan mature tan skin, wide cheekbones, short gray beard, stocky body. All real plain royal BLUE baseball CAPS without ANY logo and WHITE baseball jerseys. No clipped caps: whole visor and crown below top12percent EMPTY gray margin in EVERY cell.",
+    "blob": "b2d79859694efcb499726a9bacb4f3337173c3f8",
+    "path": "assets/v27/portraits/source/foreign/batch-ve-02.png"
+  },
+  {
+    "batch": "jp-01",
+    "nations": [
+      "JP",
+      "JP",
+      "JP",
+      "JP",
+      "JP",
+      "JP"
+    ],
+    "ages": [
+      21,
+      24,
+      27,
+      30,
+      34,
+      38
+    ],
+    "looks": [
+      "Japanese narrow triangular youthful face, prominent ears, slim runner body",
+      "Japanese round broad face, close brows, stocky catcher",
+      "Japanese oval face, rectangular sports eyeglasses, lanky pitcher",
+      "Japanese square jaw, tan skin, faint moustache, muscular neck",
+      "Japanese long narrow face, receding temples under cap, clean shaved, lean body",
+      "Japanese mature broad round face, gray sideburns and strong shoulders"
+    ],
+    "family": "foreign",
+    "glasses": [
+      0,
+      0,
+      1,
+      0,
+      0,
+      0
+    ],
+    "description": "Six unrelated fictional professional male baseball players. top left: age21, Japanese narrow triangular youthful face, prominent ears, slim runner body; top middle: age24, Japanese round broad face, close brows, stocky catcher; top right: age27, Japanese oval face, rectangular sports eyeglasses, lanky pitcher; bottom left: age30, Japanese square jaw, tan skin, faint moustache, muscular neck; bottom middle: age34, Japanese long narrow face, receding temples under cap, clean shaved, lean body; bottom right: age38, Japanese mature broad round face, gray sideburns and strong shoulders. All real plain royal BLUE baseball CAPS without ANY logo and WHITE baseball jerseys. No clipped caps: whole visor and crown below top12percent EMPTY gray margin in EVERY cell.",
+    "blob": "4008c5c62e7f79b37108c9fd0438731d01e0e720",
+    "path": "assets/v27/portraits/source/foreign/batch-jp-01.png"
   }
 ]
