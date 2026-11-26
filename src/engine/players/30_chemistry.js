@@ -11,7 +11,7 @@
  효과(작게): 매주 그 구단 선수 기분이 최대 ±0.5(비시즌 절반). 기분이 평소로 돌아오는 힘(moraleWeek)과 맞물려 오래 이어지면 기분 몇 점 차이가 난다.
  AI 단장은 트레이드 값(tval)에서 분위기를 잡아 주는 고참 리더를 조금 더 아끼고, 말썽 선수는 조금 덜 쳐준다(chemTradeMul). 사람 단장은 화면의 팀 분위기·리더 표시로 같은 정보를 본다.
  기분 이유 목록: 매주 실제로 더한 몫(p.morP)과 기분을 움직인 일(p.morL: 면담·결정·연봉·부상·대표팀 등, 실제 변화량을 잰다)만 보여 준다. 없는 요인은 보이지 않는다 */
-const CHEM_K={a:.7,c:.5}; /* calibrated 11-26: 1 rating point on every 1st-team player ~ 4.75 wins/season (2 seeds x 10 clubs, SE 1.7). Best mood ~+0.95 (~+4.5 W); worst mood with a brand-new core ~-1.9 (~-9 W; hard x1.3 on the negative side) */
+const CHEM_K={a:.7,c:.5}; /* calibrated 11-26: 1 rating point on every 1st-team player ~ 4.75 wins/season (2 seeds x 10 clubs, SE 1.7). Best mood ~+0.67 (~+3.2 W; was +0.95); worst mood with a brand-new core ~-1.9 (~-9 W; hard x1.3 on the negative side) */
 const CHEM_B=[[72,'아주 좋음','good','아주 좋습니다'],[58,'좋음','good','좋습니다'],[42,'보통','','보통입니다'],[28,'어수선함','warn','어수선합니다'],[-1e9,'험악함','bad','험악합니다']];
 const chemBand=v=>CHEM_B.findIndex(x=>v>=x[0]);
 const chemWord=v=>CHEM_B[chemBand(v)][1];
@@ -44,7 +44,7 @@ const COH_DAYS=100, CHEM_KA=CHEM_K.a, CHEM_KC=CHEM_K.c;
 function chemV2(){ return typeof WORLD_BUILD!=='undefined'&&!WORLD_BUILD&&!!G&&!!G.aiTruth; }
 function cohCalc(tid){ let reg=[]; try{ const d=depth(tid); reg=[...d.start,...d.sp,...d.pen.slice(0,4)]; }catch(e){} reg=reg.filter(p=>p&&!p.ys); if(!reg.length)return 1;
   return Math.round(sum(reg.map(p=>p.mvD==null?1:clamp((G.day-p.mvD)/COH_DAYS,0,1)))/reg.length*1000)/1000; }
-function chemPerfCalc(tid,c){ const f=c.f||{}; const atm=(c.v-(f.res||0))-50; const a=clamp(atm/12,-1.6,1)*CHEM_KA; const co=clamp(((c.coh??1)-.85)/.3,-1.6,.5)*CHEM_KC; let b=a+co; if(b<0&&HARD())b*=1.3; return Math.round(b*100)/100; }
+function chemPerfCalc(tid,c){ const f=c.f||{}; const atm=(c.v-(f.res||0))-50; const a=clamp(atm/12,-1.6,.6)*CHEM_KA; const co=clamp(((c.coh??1)-.85)/.3,-1.6,.5)*CHEM_KC; /* upside capped lower (.6, was 1): a great clubhouse should not turn hitters into league leaders (11-26 wRC+ balance test: 5th place 174 vs real ~149) */ let b=a+co; if(b<0&&HARD())b*=1.3; return Math.round(b*100)/100; }
 function chemPerf(tid){ const c=G.chem&&G.chem[tid]; return c&&c.pb||0; }
 function cohWord(v){ return v>=.92?'단단함':v>=.8?'보통':v>=.65?'손발을 맞추는 중':'어수선함'; }
 /* 화면·판단용: 저장된 값이 없으면(옛 저장·창단 직후) 지금 목표값으로 시작한다. 난수를 쓰지 않는다 */

@@ -12365,7 +12365,7 @@ T('[구단주 11-26 분위기 A] 결속력(주전들이 함께 지낸 시간)과
   for(const p of reg.slice(0,8))p.mvD=G.day; chemWeek(); const coh2=G.chem[t.id].coh, pb2=G.chem[t.id].pb; ok(coh2<.6,'새 주전 8명인데 결속력 '+coh2); ok(pb2<pb1,'결속력이 떨어졌는데 경기력 그대로 '+pb1+' '+pb2);
   const p=reg.find(q=>q.e1); if(p){ const b1=boostOf(p); G.chem[t.id].pb=pb2+1; ok(Math.abs(boostOf(p)-b1-1)<1e-9,'1군 선수 경기력에 분위기가 안 들어감'); G.chem[t.id].pb=pb2; }
   G.chem[t.id].f.res=5; G.chem[t.id].v+=5; ok(Math.abs(chemPerfCalc(t.id,G.chem[t.id])-pb2)<.02,'성적 몫이 경기력에 들어감(되먹임)');
-  ok(G.chem[t.id].pb<=1+CHEM_KC*.5+1e-9,'상한 초과'); ok(__rngCalls()===r0,'주 난수를 씀'); });
+  ok(G.chem[t.id].pb<=.6*CHEM_KA+CHEM_KC*.5+1e-9,'상한 초과'); ok(__rngCalls()===r0,'주 난수를 씀'); });
 T('[구단주 11-26 해외 선수 전체 화면] 해외 선수 상세용 펼친 선수는 저장·G.players·선수 번호·주 난수를 바꾸지 않고, 같은 날 같은 사람이며 문의 때 만드는 사람과 같다 [해외]',()=>{ fresh();
   const w=G.wps.L.find(x=>x.P)||G.wps.L[0], o=ovrAll().find(x=>!x.P), q=(G.ovp&&G.ovp.L||[])[0]; const s0=JSON.stringify(G), r0=__rngState(), c0=__rngCalls(), n0=G.nextId, k0=Object.keys(G.players).length;
   const a=ovViewPlayer('wps',w), b=ovViewPlayer('wps',w), c=ovViewPlayer('wps',o), d=q?ovViewPlayer('pool',q):null;
