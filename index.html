@@ -59922,12 +59922,16 @@ function obPhotoSrc(o){ if(!G||G.f6off||!o||o.pid==null||typeof FACE6==='undefin
  - 작은 자리 결과는 F6B(그림 → 주소)에 남겨, 큰 자리(faceBust: 32_people.js)가 같은 주소의 흉상을 찾는다 */
 /* Avatar bindings stay in UI memory, never in a save or a DOM player-data payload.
    A late coach photograph must not replace the row a user is scrolling or pressing. */
-const FACE_VIEWS=new Map();let FACE_VIEW_G=null,FACE_VIEW_SEQ=0;
+const FACE_VIEWS=new Map(),FACE_VIEW_KEYS=new Map();let FACE_VIEW_G=null,FACE_VIEW_SEQ=0;
 function faceViewAttrs(o,big){
   if(!o||typeof G==='undefined'||!G)return '';
-  if(FACE_VIEW_G!==G){FACE_VIEWS.clear();FACE_VIEW_G=G;}
-  const key=String(++FACE_VIEW_SEQ);FACE_VIEWS.set(key,{o,big:!!big});
-  if(FACE_VIEWS.size>2000)FACE_VIEWS.delete(FACE_VIEWS.keys().next().value);
+  if(FACE_VIEW_G!==G){FACE_VIEWS.clear();FACE_VIEW_KEYS.clear();FACE_VIEW_G=G;}
+  /* Fresh metadata objects for the same portrait must produce identical markup.
+     Keep the identity tuple private; the DOM receives only the reusable token. */
+  const identity=JSON.stringify([faceKey(o),o.role,o.age,o.foreign,!!big]);
+  let key=FACE_VIEW_KEYS.get(identity);if(!key){key=String(++FACE_VIEW_SEQ);FACE_VIEW_KEYS.set(identity,key);}
+  FACE_VIEWS.set(key,{o,big:!!big,identity});
+  if(FACE_VIEWS.size>2000){const first=FACE_VIEWS.keys().next().value;FACE_VIEW_KEYS.delete(FACE_VIEWS.get(first).identity);FACE_VIEWS.delete(first);}
   return ` data-face-view="${key}"`;
 }
 function faceViewRefresh(){
@@ -59942,7 +59946,7 @@ function faceViewRefresh(){
 }
 function faceImageRefresh(){
   try{
-    if(UI.sheet==null&&(UI.tab==='staff'||document.querySelector('#app .st-list')))faceViewRefresh();
+    if(UI.sheet==null&&(UI.tab==='staff'||document.querySelector('#app .st-list,#app [data-roster-mode="entry"]')))faceViewRefresh();
     else{render();if(typeof renderSheet==='function'&&UI.sheet!=null)renderSheet();}
   }catch(e){}
   faceCastRefresh();

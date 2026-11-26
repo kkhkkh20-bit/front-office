@@ -24,6 +24,7 @@ let browser,server;
   });
   await page.waitForFunction(()=>F6IMG['coach25-small:0']&&!F6IMG['coach25-small:0'].ok);
   await page.waitForFunction(()=>Object.entries(F6IMG).every(([k,im])=>k==='coach25-small:0'||im.ok||im.bad));await page.waitForTimeout(80);
+  check(width+' repeated portrait markup keeps a stable private binding',await page.evaluate(()=>{const c=coachesOf(G.user)[_photoControlRole],o={persona:'coach',pid:c.id,name:c.name,age:c.age,team:G.user};const first=avImg(o),size=FACE_VIEWS.size;return first===avImg({...o})&&first===avImg(o)&&FACE_VIEWS.size===size;}));
   const selector='.st-list [data-a="cslotOpen"][data-v="'+role+'"]';const retained=await page.$(selector);
   await page.evaluate(selector=>{
    const node=document.querySelector(selector);node.scrollIntoView({block:'center'});node.focus({preventScroll:true});window._photoControlNode=node;
@@ -45,6 +46,16 @@ let browser,server;
   releaseDetail();await page.waitForFunction(()=>{const im=F6IMG['coach25-large:0'];return im.ok||im.bad;});await page.waitForTimeout(100);
   check(width+' detail completion preserves profile and underlying controls',await page.evaluate(()=>_photoHero.isConnected&&_photoHero===document.querySelector('#sheet .pc-hero')&&_photoRoleAfter.isConnected&&_photoHeroRender===UI._rN));
   check(width+' detail success or failure keeps the same person',await page.evaluate(width=>{const a={s:'f7c',t:G.user,c:60},u=faceCut(a,true),im=document.querySelector('#sheet .pc-hero img.av'),cached=F6C.get('B'+faceKeyOf(a));return G.f7['coach:'+_photoControlCoach]===60&&im?.getAttribute('src')===u&&cached?.im.naturalWidth===(width===1366?128:384);},width));
+  const entryThumb=await page.evaluate(()=>new URL(COACH25.small[1],location.href).pathname);let releaseEntry,entryHits=0;const entryGate=new Promise(r=>releaseEntry=r);
+  await page.route('**/'+entryThumb.split('/').pop()+'*',async r=>{entryHits++;await entryGate;await r.continue();});
+  await page.evaluate(()=>{A.detailBack();A.go('staff:coach');G.f7['coach:'+_photoControlCoach]=61;COACH25.small[1]+='?entry-photo-cold=1';delete F6IMG['coach25-small:1'];F6C.clear();F6B.clear();render();G.day=G.cal.open+2;UI.seg='bat';A.go('roster:ent');});
+  await page.waitForFunction(()=>F6IMG['coach25-small:1']&&!F6IMG['coach25-small:1'].ok);
+  await page.waitForFunction(()=>Object.entries(F6IMG).every(([k,im])=>k==='coach25-small:1'||im.ok||im.bad));await page.waitForTimeout(100);
+  await page.evaluate(()=>{const body=document.querySelector('[data-roster-mode="entry"] .roster-special-body');body.scrollTop=200;window._entryPhotoBody=body;window._entryPhotoY=body.scrollTop;window._entryPhotoRender=UI._rN;window._entryPhotoSave=JSON.stringify(G);});
+  check(width+' real pending coach response survives navigation to a scrollable entry list',entryHits===1&&await page.evaluate(()=>_entryPhotoY>0));
+  releaseEntry();await page.waitForFunction(()=>F6IMG['coach25-small:1'].ok);await page.waitForTimeout(100);
+  check(width+' late photograph keeps the actual entry scroll container connected',await page.evaluate(()=>_entryPhotoBody.isConnected&&_entryPhotoBody===document.querySelector('[data-roster-mode="entry"] .roster-special-body')&&_entryPhotoRender===UI._rN));
+  check(width+' late photograph preserves entry reading position and game state',await page.evaluate(()=>_entryPhotoBody.scrollTop===_entryPhotoY&&JSON.stringify(G)===_entryPhotoSave));
   assert.deepEqual(errors,[]);await context.close();
  }
  console.log('Staff photo stable controls PASS '+checks.length+' checks');
