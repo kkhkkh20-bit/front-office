@@ -7,7 +7,7 @@ Current state / open PRs / pending replies: `docs/claude/STATUS.md` (read it fir
 ## Build & check
 - Build: `bash build.sh && bash build.sh --engine-out dist/engine.js`. `index.html` is a committed build artifact: rebuild after any `src/` change.
 - Site for browser checks: `node -e "require('./tools/build-site.cjs').buildSite({root:process.cwd()})"`.
-- Static: `node tools/check-static.js`. Rules: `ONLY="<name part>" node tools/check-logic.js` (full run is slow; CI runs 16 shards).
+- Static: `node tools/check-static.js`. Rules: `ONLY="<name part>" node tools/check-logic.js` (full run is slow; CI runs 32 shards balanced by `tools/data/rule-test-seconds.json`; `RULE_SHARD=i/32 RULE_SHARD_LIST=1` lists a shard).
 - New rule tests go INSIDE the template string, right before "`);\ntry{ env(T); }". Helpers: `fresh()`, `ok(cond,msg)`.
 - Browser checks: `CHROMIUM_EXECUTABLE_PATH=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome`; in a worktree symlink `tools/node_modules`.
 
@@ -20,7 +20,7 @@ Current state / open PRs / pending replies: `docs/claude/STATUS.md` (read it fir
 - UI: PC has no page scroll; 390px has no horizontal overflow.
 
 ## Git / deploy
-- Branch per change, draft PR, CI = 16 `rules` shards + `browser-and-sim` (~70 min). No force-push/rebase; bring main in with `git merge origin/main`.
+- Branch per change, draft PR, CI = 32 `rules` shards + 6 `browser-and-sim` (~25-30 min, mostly runner queue). Refresh shard timings from CI logs with `node tools/rule-timings-update.cjs [--browser] <job logs>` when shards drift. No force-push/rebase; bring main in with `git merge origin/main`.
 - Merge only when rules 16/16 pass and browser failures are known ones (see STATUS). Set draft→ready before merge.
 - Deploy = merge to main; verify `https://fronttime.kkhkkh-20.workers.dev/release.json` `"commit"`.
 - No model IDs in commits/PRs/code. Never commit secrets; never change/hardcode the CUP_ADMIN secret.
