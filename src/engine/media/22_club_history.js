@@ -309,7 +309,11 @@ function teamNos(tid,exc){ const S=new Set(); if(tid==null)return S; for(const q
 function retNosOf(tid){ return tid===G.user?(G.retNos||[]):((G.orgT||{})[tid]||{}).retNos||[]; }
 /* 그 구단에서 단 등번호: 지금 구단이면 p.no, 떠난 구단이면 옮길 때 남긴 p.noBy */
 function noAt(p,tid){ return p.noT===tid&&p.no!=null?p.no:p.noBy&&p.noBy[tid]!=null?p.noBy[tid]:null; }
-function jno(p){ if(!p)return null; if(p.no!=null&&(p.noT===p.team||p.team==null)&&!clubLoreReservedNos(p.team).some(r=>r.no===p.no))return p.no;
+/* Two teammates can both hold a number for the club (review 4): a player who left to no club (FA unsigned, release, overseas) keeps p.no/noT, the club gives that number to someone else, then he comes back.
+   Order-free rule: the user-set number (noLk) keeps it, then more seasons with the club, then the lower id; the other one picks a new number below. */
+function jnoKeeps(p,q,tid){ const a=p.noLk===tid, b=q.noLk===tid; if(a!==b)return a; const sa=noPrefSeas(p,tid), sb=noPrefSeas(q,tid); if(sa!==sb)return sa>sb; return String(p.id)<String(q.id); }
+function jnoClash(p){ const tid=p.team; for(const q of Object.values(G.players))if(q&&q!==p&&q.team===tid&&q.no===p.no&&q.noT===tid&&!jnoKeeps(p,q,tid))return true; return false; }
+function jno(p){ if(!p)return null; if(p.no!=null&&(p.noT===p.team||p.team==null)&&!clubLoreReservedNos(p.team).some(r=>r.no===p.no)&&(p.team==null||!jnoClash(p)))return p.no;
   const used=teamNos(p.team,p); let n=p.no!=null&&!used.has(p.no)?p.no:1+Math.floor(u01('jno',p.id)*99); let g=0; while(used.has(n)&&g++<100)n=(n+1)%100; /* 0번까지 돌아본다(KBO 0~99, 검수 11-09zz) */ if(p.team!=null){ if(p.noT!=null&&p.no!=null)(p.noBy=p.noBy||{})[p.noT]=p.no; p.no=n; p.noT=p.team; } return n; }
 /* 등번호 고치기(유저 편집). 0~99, 같은 구단 선수와 겹치면 안 되고 그 구단 영구결번은 쓸 수 없다. 이름은 22c_cosmetic.js(setPlayerName). 능력·잠재력·나이 에디터는 없앴다(구단주 결정 11-17) */
 function playerNoPermit(p,r){ const a=p.retNoPermit; return !!(a&&a.tid===p.team&&a.no===r.no&&a.ob===p.father&&sonRetOwn(r,fatherOf(p))); }
