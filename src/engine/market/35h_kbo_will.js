@@ -24,7 +24,7 @@ function kboWillOf(e){ if(!e)return null; const W=[],add=(t,d)=>{ if(d)W.push([t
   const mlbRecent=L.some(l=>l.l==='MLB'&&l.y>=y-1), mlbEver=L.some(l=>l.l==='MLB')||(e.m||e.mlbPast||0)>0;
   if(lg==='AAA'&&mlbRecent)add('빅리그에서 내려옴',10); else if(lg==='AAA'&&!mlbEver&&a>=27)add('트리플A 장기 체류',8);
   try{ if(lg==='AAA'&&a>=27&&kwBlocked(e))add('빅리그 승격 길이 막힘',6); }catch(x){}
-  if(e.ij&&e.ij.y>=y-1)add((e.ij.d||0)>=90?'큰 부상 뒤 재기 무대가 필요':'최근 부상 이력',(e.ij.d||0)>=90?14:6);
+  if(e.ij&&e.ij.y>=y-1&&(WORLD_BUILD||wpsInjSeen(e)))add((e.ij.d||0)>=90?'큰 부상 뒤 재기 무대가 필요':'최근 부상 이력',(e.ij.d||0)>=90?14:6);
   try{ const F=typeof wpsFlags==='function'?wpsFlags({...e,L:e.L||[]}):[]; if(F.some(f=>/부진/.test(f[0])))add('최근 부진',8); }catch(x){}
   if(free)add('FA · 새 팀을 찾는 중',10); else if(ct&&ct.mi)add('마이너 계약',4);
   if(!free&&typeof ovrOpportunityActive==='function'&&ovrOpportunityActive(e))add('원 구단이 해외 이적을 허락',8);
@@ -60,3 +60,6 @@ function wpsKboFaHold(e,next){ if(WORLD_BUILD||!e||!(e.lg==='MLB'||e.lg==='NPB')
   if(kboWillOf({...e,fa:1,ct:{y:0,amt:next.amt}}).v<KW.faHold)return false; e.ctN=next; e.faK=G.year; e.fa=1; return true; }
 function wpsKboFaSign(){ if(WORLD_BUILD||!G?.wps||period()!=='season')return 0; let n=0;
   for(const e of G.wps.L){ if(e.faK==null)continue; if(e.ctN)e.ct=e.ctN; delete e.ctN; delete e.faK; delete e.fa; n++; } return n; }
+
+/* An injury in this year's pre-made overseas season counts only once it has happened (ovlFrac past its point), so the Korea-move will and its reasons do not reveal a future injury (owner 11-26). Off in world build so the start world is unchanged. */
+function wpsInjSeen(e){ return !!(e&&e.ij&&Number.isFinite(e.ij.y)&&(e.ij.y<G.year||e.ij.y===G.year&&ovlFrac(G.year)>0&&ovlFrac(G.year)>=(e.ij.f??0))); }

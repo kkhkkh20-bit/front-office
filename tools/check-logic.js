@@ -12374,6 +12374,9 @@ T('[구단주 11-26 해외 선수 전체 화면] 해외 선수 상세용 펼친 
   const x=wpsExpand(w); ovqRosterFill(x,w); ok(JSON.stringify(x)===JSON.stringify(a),'문의 때 만드는 사람과 다름');
   G.day++; const e2=ovViewPlayer('wps',w); G.day--; ok(e2!==a&&JSON.stringify(e2.r)===JSON.stringify(a.r),'날이 바뀌어도 이전 객체를 씀');
   const g0=G; G=JSON.parse(s0); ok(ovViewPlayer('wps',w)!==a,'다른 세계에서 이전 세계 객체를 씀'); G=g0; });
+T('[구단주 11-26 해외 부상 미리 보임] 올해 미리 만든 해외 시즌의 부상은 실제로 일어나기 전에는 한국행 의향 점수·이유에 나오지 않는다(화면 문구도 같은 공개 기준 ovInjPub)(지난해 부상은 그대로)',()=>{ fresh(); G.aiTruth=1; const e=G.wps.L.find(x=>!x.ij)||G.wps.L[0]; const has=()=>JSON.stringify(kboWillOf(e)).includes('부상');
+  e.ij={y:G.year,d:97,f:.6}; ok(ovlFrac(G.year)<.6,'준비: 시즌 전이어야 함'); ok(!has(),'아직 안 다쳤는데 부상이 의향에 들어감');
+  e.ij={y:G.year-1,d:97,f:.6}; ok(has(),'지난해 부상이 빠짐'); delete e.ij; });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
