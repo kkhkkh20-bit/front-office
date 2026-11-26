@@ -479,7 +479,7 @@ homeTasks(){UI.homePanel='work';UI.homePage=0;UI.homeFocus={view:'work',index:0}
   fbf(v){ UI.fbf=v; UI.fbo=null; render(); },
   nco(v){ UI.nco=UI.nco||{}; UI.nco[v]=!UI.nco[v]; render(); },
   lteam(v){ UI.clubInspect=null; if(v===''){UI.leagueTeam=null;render();return;} UI.rosterTeam=+v; closeSheets(); UI.tab='roster'; render(); window.scrollTo(0,0); },
-  lteamGo(v){ if(+v===G.user){ UI.rosterTeam=null; UI.tab='roster'; closeSheets(); render(); window.scrollTo(0,0); return; } closeSheets(); UI.teamSh=+v; renderSheet(); },
+  lteamGo(v){ if(+v===G.user&&!G.unemp){ UI.rosterTeam=null; UI.tab='roster'; closeSheets(); render(); window.scrollTo(0,0); return; } closeSheets(); UI.teamSh=+v; renderSheet(); },
   tradeNews(){UI.it=UI.it||{};UI.it.mkv='news';A.go('trade:market');},
   tradeReview(){UI.trade.stage='review';render();window.scrollTo(0,0);},
   tradePick(){UI.trade.stage='pick';render();window.scrollTo(0,0);},
