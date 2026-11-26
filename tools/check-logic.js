@@ -5800,7 +5800,7 @@ T('[검수 11-09w] 해가 바뀌어도 30일 거래 간격·한 달 세 건 동�
   G.trades.push({y:G.year-1,d:G.day-4,with:u,me:G.user,give:[],get:[]},{y:G.year,d:G.day,with:u,me:G.user,give:[],get:[]}); G.form=null; churnCheck(); ok(G.form&&G.form.b<0,'6일 안에 세 건인데 동요 없음');
   G.makeup=[{y:G.year,h:u,a:G.user,d:G.day-1}]; ok(seriesOpp()===u,'연기 경기 상대를 맞대결로 못 봄'); ok(negInfo(u).free,'연기 경기 상대 협상 횟수 예외 없음'); G.makeup=[]; });
 T('[검수 11-09w] AI 거래 한도: 한 주에 몰려도 리그 20건, 운영 방침 보강도 구단당 5건을 넘지 않는다',()=>{ fresh(); const ai=G.teams.filter(t=>t.id!==G.user); const at=aiTradeTry, sb=aiStanceBuy;
-  aiTradeTry=()=>{ G.lgTrades.unshift({y:G.year,d:G.day,a:-1,b:-2,ag:[],bg:[]}); return true; }; aiStanceBuy=()=>0; try{ G.lgTrades=[...Array(19)].map(()=>({y:G.year,d:G.day,a:-1,b:-2,ag:[],bg:[]})); for(let i=0;i<30;i++)marketWeek(); ok(lgTradeN()===20,'리그 상한을 넘김 '+lgTradeN()); } finally { aiTradeTry=at; aiStanceBuy=sb; }
+  aiTradeTry=()=>{ G.lgTrades.unshift({y:G.year,d:G.day,a:-1,b:-2,ag:[],bg:[]}); return true; }; aiStanceBuy=()=>0; try{ G.lgTrades=[...Array(31)].map(()=>({y:G.year,d:G.day,a:-1,b:-2,ag:[],bg:[]})); for(let i=0;i<30;i++)marketWeek(); ok(lgTradeN()===32,'리그 상한을 넘김 '+lgTradeN()); /* owner 11-26: livelier AI-AI market, league cap 20 -> 32 (preset 19 -> 31, expected 20 -> 32) */ } finally { aiTradeTry=at; aiStanceBuy=sb; }
   const aiC=[...ai].sort((x,y)=>capPay(x.id)-capPay(y.id)); /* 상한 여유가 있는 구단이 사는 쪽(상한 98% 넘으면 보강 안 함) */ for(const t of aiC.slice(5))t.mode='rebuild'; for(const t of aiC.slice(0,5)){ aiPlanSet(t,'win','',true); t.owner='win'; } /* 11-19 성장 상한(+5)으로 세계가 달라져 사는 쪽 다섯이 모두 '수익'·'홍보' 구단주(예산 초과 승인 폭 500·1000)가 됐고, 후보 거래가 전부 구단주 승인(ownerAi)에서 막혔다(main 세계는 '우승' 구단주 2번 구단이 사는 쪽에 있어 3건). 준비만 고침: 사는 쪽 구단주도 우승 성향(승인 폭 1500)으로 둔다 */ /* 사는 쪽은 우승 도전 방침으로 고정한다: 상한 여유가 큰 하위 구단이 리빌딩 방침이면(세계에 따라) 보강 후보가 사라져 준비가 깨졌다. 기대값·한도는 그대로 */ G.lgTrades=[]; const tm={}; for(const p of Object.values(G.players))tm[p.id]=p.team; ok(fdStrengthen({buyers:aiC.slice(0,5),per:1,wantF:.45})>0,'준비 실패: 보강이 없음'); const A=team(G.lgTrades[G.lgTrades.length-1].a);
   for(const p of Object.values(G.players))p.team=tm[p.id]; G.lgTrades=[...Array(5)].map(()=>({y:G.year,d:G.day,a:A.id,b:-2,ag:[],bg:[]})); ok(fdStrengthen({buyers:[A],per:1,wantF:.45})===0&&lgTradeN(A.id)===5,'5건 거래한 구단이 보강으로 6번째'); });
 T('[검수 11-09w] 거래 성적표: 지명권·현금을 보여 주고, 받은 지명권 신인의 WAR는 넣고, 제3 구단에서 낸 WAR는 빼고, 10월 결산 뒤 거래도 스토브리그 집계',()=>{ fresh(); const t=G.teams.find(x=>x.id!==G.user).id, th=G.teams.filter(x=>x.id!==G.user)[1].id;
@@ -7253,7 +7253,7 @@ const benchPair=(tid,gap,keep)=>{ const S=startersOf(tid), C=tvCore6(tid); const
 T('[피드백 11-18 트레이드] 독주 구단이라도 비주전끼리 값이 확실히 나은 맞교환은 받아 준다: 독주 견제·반복 거래 웃돈은 1/4, 최소 마진 1.5%',()=>{ fresh(); mkDyn(G.user); let n=0, ac=0;
   for(const t of G.teams){ if(t.id===G.user)continue; const pr=benchPair(t.id,5,p=>!trMidOnly(t.id,[p.id])); /* 11-20 준비 보정: 세계가 달라져 구단마다 40~47 최상위 비주전이 중간급으로 분류돼 거의 모두 건너뛰었다. 중간급이 아닌 비주전 중에서 고른다 */ if(!pr)continue; G.trades=[{y:G.year,d:G.day,with:-9,give:[],get:[],me:G.user},{y:G.year,d:G.day,with:-8,give:[],get:[],me:G.user},{y:G.year,d:G.day,with:-7,give:[],get:[],me:G.user}];
     ok(trBenchOnly(t.id,[pr.their.id])&&!trBenchOnly(t.id,[[...startersOf(t.id)][0]]),'비주전 판정이 틀림'); if(trMidOnly(t.id,[pr.their.id]))continue; /* 11-19 성장 상한(+5)으로 세계가 달라져 4번 구단 후보가 중간급끼리(11-18 4차, 최소 0.1·1%는 별도 점검) 거래가 됐다. 준비만 고침: 이 시나리오는 중간급이 아닌 비주전 맞교환만 본다 */const e=evalTrade(t.id,[pr.mine.id],[pr.their.id]); ok(e.parts&&e.parts.bench,'비주전 거래로 안 봄 '+t.id);
-    const full=domTradeTax(t,G.user,false).k0; /* 11-18 3차: 감면 없는 거래는 20% 상한(k)이 붙으니 감면 비율은 상한 전 비율(k0)로 잰다 */ ok(Math.abs(e.parts.dom-full*DOM_BENCH)<1e-9&&full>0,'독주 견제 감면이 1/4가 아님 '+e.parts.dom+' / '+full); ok(Math.abs(e.parts.rep-(.12*2)*TR_BENCH.rep)<1e-9,'반복 거래 웃돈 감면이 틀림 '+e.parts.rep);
+    const full=domTradeTax(t,G.user,false).k0; /* 11-18 3차: 감면 없는 거래는 20% 상한(k)이 붙으니 감면 비율은 상한 전 비율(k0)로 잰다 */ ok(Math.abs(e.parts.dom-full*DOM_BENCH)<1e-9&&full>0,'독주 견제 감면이 1/4가 아님 '+e.parts.dom+' / '+full); ok(Math.abs(e.parts.rep-(.12*2))<1e-9,'반복 거래 웃돈(시즌 건수 몫)이 틀림 '+e.parts.rep); /* owner 11-26 (trade spam): the season-count premium is no longer reduced for bench-only deals; old: (.12*2)*TR_BENCH.rep, new: .12*2 (same-club repeat premium still x TR_BENCH.rep) */
     ok(e.need>=Math.max(e.outV*TR_BENCH.margin,TR_BENCH.min)-1e-9,'최소 마진이 없음'); if(e.gain>=3+e.outV*.6){ n++; if(e.ok)ac++; } }
   G.trades=[]; ok(n>=3,'준비 실패: 값이 확실히 나은 비주전 맞교환 후보가 적음 '+n); ok(ac===n,'값이 확실히 나은 비주전 맞교환을 거절 '+ac+'/'+n); });
 T('[피드백 11-18 트레이드] 주전·상위 6명을 받아 가거나 지명권을 받아 가면 감면이 없다(독주 견제·반복 거래·3% 마진 그대로)',()=>{ fresh(); mkDyn(G.user); const t=G.teams.find(x=>x.id!==G.user&&domTradeTax(x,G.user,false).k>0);
@@ -12287,6 +12287,24 @@ T('[카페 11-26 야인 제의] 야인 30일이 지나면 매달 15일 하위권
   const t=team([...seen][0]); ok(t&&t.gm&&t.gm.interim,'연락한 구단이 단장대행 체제가 아님');
   G.jobs=[]; G.rep=70; G.day=KD(8,15); G._unD=null; const r1=__rngState(), c1=__rngCalls(); const ev=G.evs; G.evs=[]; const of=G.offers; G.offers=[]; try{ unempAuto(); }finally{ G.evs=ev; G.offers=of; } ok(__rngCalls()===c1&&__rngState()===r1,'매달 연락 경로가 주 난수를 씀 '+(__rngCalls()-c1));
   ok(String(unempAuto).includes("withRng(rngHash('unempJob'")&&String(gmReplace).includes('R()<clamp((G.rep+5)/60,.3,.95)'),'야인 제의 확률·씨앗 경로'); });
+T('[구단주 11-26 상한 인플레 브레이크] 위원회가 열려도 상한이 2026년의 1.8배를 넘으면 동결, 1.5배를 넘거나 직전 해 3% 이상 올렸으면 최대 2%',()=>{ fresh(); const b=capOf(2026), ids=G.teams.slice(0,6).map(t=>t.id);
+  const run=(g,prevFin)=>{ G.year=2030; G.capY={2030:Math.round(b*g)}; const A=asInit(); A.cmt=prevFin==null?[]:[{y:2030,held:true,fin:prevFin}]; A.cur={y:2031,near:ids,on:true}; capCouncil(); return G.capY[2031]/G.capY[2030]-1; };
+  const r18=run(1.85,null); ok(Math.abs(r18)<1e-3,'1.8배 넘는데 인상 '+r18);
+  const r15=run(1.6,null); ok(r15<=.0201,'1.5배 넘는데 2% 초과 '+r15);
+  const rp=run(1.1,.05); ok(rp<=.0201,'직전 해 5% 인상 뒤 2% 초과 '+rp); });
+T('[구단주 11-26 미계약 FA] FA 시장이 닫혀도 무적이 아니라 미계약 FA: 요구액은 서서히 내려가고(원구단 20% 할인), 다른 구단은 등급 보상금을 내며, 쓸 만하면 원구단이 먼저 재계약한다',()=>{ fresh(); G.day=KD(2,1);
+  const A=G.teams.find(t=>t.id!==G.user).id, B=G.teams.find(t=>t.id!==G.user&&t.id!==A).id;
+  const p=domestic(A).filter(q=>!q.ys&&!q.foreign).sort((a,b)=>ovr(b)-ovr(a))[0]; toFree(p,'시험',0,true); delete p.relT; delete p.relD; delete p.relBan; p.faLeft={from:A,g:'B',prev:1000,d0:G.day,ask0:2000};
+  ok(freeAsk(p)>=1995&&freeAsk(p,A)<freeAsk(p),'요구액·원구단 할인 '+freeAsk(p)+'/'+freeAsk(p,A)); ok(faLeftComp(p,G.user)===2000&&faLeftComp(p,A)===0,'보상금 '+faLeftComp(p,G.user));
+  const d0=G.day; G.day=d0+50; ok(Math.abs(freeAsk(p)-1600)<=5,'50일 뒤 요구액 '+freeAsk(p)); G.day=d0+400; ok(Math.abs(freeAsk(p)-1100)<=5,'바닥 55% '+freeAsk(p)); G.day=d0+50;
+  team(G.user).cash=-99999; ok(/보상금/.test(freeWhy(p,G.user)||''),'보상금 부족 안내 없음: '+freeWhy(p,G.user));
+  const q=domestic(B).filter(x=>!x.ys&&!x.foreign).sort((a,b)=>ovr(b)-ovr(a))[1]; toFree(q,'시험',0,true); delete q.relT; delete q.relD; delete q.relBan; /* real faClose frees a player who already has no club, so no release ban */ q.faLeft={from:B,g:'A',prev:3000,d0:d0,ask0:900}; delete p.faLeft; p.team=A;
+  const r0=__rngCalls(); faLeftAi(); ok(__rngCalls()===r0,'미계약 FA AI가 주 난수를 씀'); ok(q.team===B&&!q.faLeft,'쓸 만한 미계약 FA를 원구단이 재계약하지 않음 '+q.team);
+  ok(String(faClose).includes('p.faLeft=fl'),'FA 마감이 미계약 FA로 남기지 않음'); });
+T('[구단주 11-26 AI 진짜 잠재력] 새 게임 준비까지는 예전 스카우트 추정(시작 세계 그대로), 첫 날짜를 진행하면 AI는 남의 선수와 드래프트 후보의 진짜 잠재력을 본다',()=>{ fresh(); ok(!G.aiTruth,'새 게임 준비 중에 이미 켜짐');
+  const t=G.teams.find(x=>x.id!==G.user); const L=Object.values(G.players).filter(p=>p.team!=null&&p.team!==t.id&&!p.foreign).slice(0,80); const before=L.some(p=>potSeenD(t,p)!==0);
+  advance('day'); ok(G.aiTruth===1,'첫 날짜 뒤 꺼짐'); ok(L.every(p=>potSeenD(t,p)===0),'진짜 잠재력을 보지 않음'); ok(before,'준비: 예전 추정이 모두 0(비교 불가)');
+  const pr=Object.values(G.players).find(p=>p.prospect&&p.team==null); if(pr){ ok(aiDraftEst(t.id,pr).v===pr.pot,'드래프트 평가가 진짜 잠재력이 아님'); } });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
