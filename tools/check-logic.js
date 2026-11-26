@@ -12275,6 +12275,10 @@ T('[은퇴1125 은퇴식] AI 구단도 우리 기본안과 같은 기준으로 �
   const c1=t.cash; aiRetCeremony(p,{retNos:[{tid,no:7,y:G.year}]}); ok(c1-t.cash===100,'결번 은퇴식 비용 '+(c1-t.cash));
   const q=rt1125P(tid,null,36,40,400); q.hist=q.hist.filter(h=>h.lvl!=='1군'||h.y>=G.year-3); const c2=t.cash; aiRetCeremony(q,{}); ok(c2===t.cash,'짧게 뛴 선수 은퇴식');
   WORLD_BUILD++; try{ const c3=t.cash; aiRetCeremony(p,{}); ok(c3===t.cash,'세계 생성 중 은퇴식'); }finally{ WORLD_BUILD--; } ok(__fnSrc1122('src/engine/media/22_club_history.js','retireRecord').includes('aiRetCeremony(p,rec)'),'은퇴 기록에서 부르지 않음'); G.startY=sy; });
+T('[카페 11-26 FA 최종 입찰 막힘] 최종 답변 대기 중 협상이 멈추며 우리 제안이 지워지면 진행을 막지 않고, 멈춤이 끝나면 다시 답변을 묻는다 [FA협상검수]',()=>{const p=FAN_FA(true),mk=agMk(p);mk.round=mk.need;G.fa.offers[p.id]=FAN_O(p);ok(faFinalArm(p,mk,G.day),'최종 입찰 준비');ok(faFinalWait()&&faDecisionBlock(),'최종 답변 대기가 막지 않음');
+  const n=negOf(p.id);delete G.fa.offers[p.id];n.fold=G.day+14;ok(!faFinalWait()&&faDecisionBlock()==='','제안이 지워지고 협상이 멈췄는데 진행이 막힘: '+faDecisionBlock());
+  const d0=G.day;G.day=n.fold;try{ok(faFinalWait()&&faFinalWait().p===p,'멈춤이 끝난 뒤 다시 답변을 묻지 않음');}finally{G.day=d0;}
+  n.fold=null;n.closed=true;ok(!faFinalWait(),'결렬로 제안이 지워졌는데 진행이 막힘');n.closed=false;G.fa.offers[p.id]=FAN_O(p);n.fold=G.day+14;ok(faFinalWait(),'제안이 남아 있으면 그대로 답변을 묻는다');});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
