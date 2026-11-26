@@ -1,0 +1,24 @@
+/* 재정 보고서 · 대출 · 약정 지출 (owner 11-26) */
+.fr-t{width:100%;border-collapse:collapse;font-size:13px}
+.fr-t th,.fr-t td{padding:4px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+.fr-t td.stk{white-space:normal;min-width:120px}
+.fr-t .fr-h td{font-weight:700;color:var(--muted);background:var(--panel2);font-size:12px}
+.fr-t .fr-sub td{font-weight:700;border-top:1px solid var(--muted)}
+.fr-t .fr-sp td{border-bottom:none;padding-top:0}
+.fr-bar{display:block;height:8px;min-width:60px;background:var(--panel2);border-radius:2px}
+.fr-bar em{display:block;height:100%;background:var(--good);border-radius:2px}
+.fr-kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:4px 0 8px}
+.fr-kv>div{display:flex;flex-direction:column;gap:2px;padding:6px 8px;background:var(--panel2);border-radius:6px;min-width:0}
+.fr-kv span{font-size:12px;color:var(--muted)}.fr-kv b{font-size:16px}.fr-kv em{font-style:normal;font-size:11px;color:var(--muted)}
+.fr-pc{display:flex;gap:12px;align-items:center;margin-bottom:6px}
+.fr-pc p{margin:2px 0}
+.fr-grade{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;flex:0 0 44px;border-radius:8px;font-size:24px;background:var(--panel2);border:2px solid var(--line)}
+.fr-grade.gS,.fr-grade.gA{border-color:var(--good);color:var(--good)}
+.fr-grade.gC,.fr-grade.gD{border-color:var(--bad);color:var(--bad)}
+.lr-srcs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:8px}
+.lr-src{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:inherit;text-align:left;cursor:pointer;min-width:0}
+.lr-src.on{border-color:var(--good);box-shadow:inset 0 0 0 1px var(--good)}
+.lr-src span{font-size:12px;color:var(--muted)}.lr-src em{font-style:normal;font-size:11px;color:var(--bad)}
+.lr-f{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.lr-act{display:flex;gap:4px;flex-wrap:wrap}
+@media(max-width:520px){.fr-kv{grid-template-columns:minmax(0,1fr)}.lr-srcs{grid-template-columns:minmax(0,1fr)}.fr-t{font-size:12px}}

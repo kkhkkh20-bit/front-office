@@ -146,6 +146,7 @@ function aiOwnerYear(h){ const ord=h.order||[]; const EI=ecoIdx(h.y);
     if(h.champ===t.id)d+=5; else if(h.runner===t.id)d+=2;
     if(f){ d+=clamp((f.net+(f.back||0)-(f.capital||0))/2500,-3,3)*(owner==='profit'?1.5:1); if(f.supCap)d-=(f.support/f.supCap-.5)*3; }
     if((t.cash||0)<0)d-=3;
+    if(f&&f.debt)d+=loanTrustPen(f.debt,f.ownRev||0); /* heavy loan debt, same rule as our settlement (19b) */
     try{ d+=opPromSettle(t.id,h.y,rk); }catch(e){} /* 다시 설득하며 한 성적 약속(우리와 같은 +2/-8, 94_owner_push) */
     t.trust=clamp(Math.round((t.trust??55)+d+(55-(t.trust??55))*.1),5,95);
     /* 우승 포상: 우승을 바라거나 홍보를 중시하는 구단주는 FA 특별 자금을 낸다 */
@@ -170,7 +171,7 @@ function stadAiOrder(t,pl){ if(pl==='tight')return {L:[],n:0}; const R0=[]; for(
 /* Upgrades that pay back within 4 seasons are worth dipping into part of the reserve (keeps 60% of it), as a careful GM would. City cost sharing first, same as below */
 function aiStadHi(t,pl,buf){ const St=stadOf(t.id), lo=Math.round(buf*.6); let paid=0; for(const r of stadAiOrder(t,pl).hi){ if((St.build||[]).some(b=>b.k===r.k))continue;
     let pay=t.cash-Math.round(r.c/2)>=lo?stadCityAI(t,r.k,r.c):null; if(pay==null){ if(t.cash-r.c<lo)continue; pay=r.c; } paid+=pay; stadStartAI(t,r.k,r.c,pay); } return paid; }
-function aiSpend(t,winter){ if(t.id===ME())return null; const pl=planOf(t)||'next', W=AI_SPEND[pl]||AI_SPEND.next; const buf=WORLD_BUILD?aiBuffer(t):aiDevReserve(t)+aiDevHold(t); let ex=(t.cash||0)-buf-(WORLD_BUILD?stadXpHold(t.id):0); /* 시와 협의 중인 관중석 증설 구단 부담분은 남겨 둔다(37b) */
+function aiSpend(t,winter){ if(t.id===ME())return null; const pl=planOf(t)||'next', W=AI_SPEND[pl]||AI_SPEND.next; const buf=WORLD_BUILD?aiBuffer(t):aiDevReserve(t)+aiDevHold(t); let ex=(t.cash||0)-buf-(WORLD_BUILD?stadXpHold(t.id):0)-loanHold(t.id); /* loan principal due next settlement stays (19b) */ /* 시와 협의 중인 관중석 증설 구단 부담분은 남겨 둔다(37b) */
   let ops=null; if(winter){ try{ ops=aiOpsPlan(t,ex,W); ex-=ops.cash; }catch(e){} } /* 겨울: 사람 단장이 쓰는 운영 수단(부상 방지·병원·육성 방침·아카데미·응원단·버스)부터 같은 값으로 정한다(99_ai_parity) */
   const hiPay=winter&&!(WORLD_BUILD>0)&&pl!=='tight'&&stadWindow()?aiStadHi(t,pl,buf):0; ex-=hiPay;
   if(ex<800||pl==='tight')return null;
