@@ -15,7 +15,7 @@ const {build}=require('./build.cjs'),{chromium}=require('playwright'),{startHtml
   const ids=await page.evaluate(()=>{withRng(1126,()=>{DEMO.on=false;buildWorld({lite:true});claimTeam(6);hireMgr(G.mmarket[0].id,3);});G.tut={done:true,step:99};G.medSet=true;
    G.entryY=G.year;for(const t of G.teams)setEntry(t.id);
    let n=0;for(let d=G.cal.open;d<G.cal.open+40&&n<120;d++){const L=G.cal.sched[d]||[];if(!L.length)continue;G.day=d;for(const [h,a] of L){const g=simGame(d,h,a,false);applyGame(d,h,a,g,false);n++;}}
-   G.day++;worldReset();UI.title=false;UI.trimHidden=true;closeSheets();
+   G.day++;worldReset();UI.title=false;UI.trimHidden=true;closeSheets();render(); /* CI 11-26: the first render with a new G runs uiSaveSync, which resets per-game UI (UI.sheet=null). Without this render it came late (a face-image onload render) and closed the sheet the test had just opened */
    const y=G.year,mine=playersOf(G.user).map(p=>[p,seasonTotal(p,y,'1군')]).filter(x=>x[1]);
    const bat=mine.filter(x=>!x[0].isP&&x[1].qb&&x[1].dz).sort((a,b)=>b[1].qb[0]-a[1].qb[0])[0][0], pit=mine.filter(x=>x[0].isP&&x[1].qp).sort((a,b)=>b[1].qp[0]-a[1].qp[0])[0][0];
    return {bat:bat.id,pit:pit.id,games:n};});
