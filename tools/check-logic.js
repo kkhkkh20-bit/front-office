@@ -12395,6 +12395,50 @@ T('[구단주 11-26 연봉 덤프] 셀캡이 꽉 찬 우승 도전 구단은 과
   const r0=__rngCalls(); let got=0; for(let i=0;i<60&&!got;i++){ G.day++; got=aiSalaryDump(); } ok(__rngCalls()===r0,'주 난수를 씀');
   ok(got===1&&q.team===B.id,'덤프가 일어나지 않음'); ok(pkOwner(pkYear(),1,A.id)===B.id,'1라운드 지명권이 넘어가지 않음'); ok(G.lgTrades[0].dump===1&&G.lgTrades[0].an.some(x=>/지명권/.test(x)),'트레이드 기록에 지명권 없음');
   B.plan={k:'win',y:sponSeason(),d:G.day,prev:'build'}; ok(aiTurnFA(B),'리빌딩 끝난 구단이 FA를 몰아 사지 않음'); B.plan.prev='next'; ok(!aiTurnFA(B),'리빌딩이 아닌데 몰아 사기'); });
+function TW1126(pl,cash){ const t=AD1124fresh(cash||30000,pl||'win'); G.aiTruth=1; G.cfg=G.cfg||{}; G.cfg.hard=false; G.cfg.soft=false; return t; }
+T('[구단주 11-26 우승 시기] 구단마다 우승 목표 시즌을 정한다: 강팀은 올해, 약팀은 몇 년 뒤. 한 해에 한 번만 보고, 한 해 차이로는 흔들리지 않으며, 기간이 끝나면 연장하거나 다시 짓는다. 주 난수 무사용',()=>{ const t=TW1126('next'); G.day=KD(11,20); const S=aiWinSeason(), r0=__rngCalls();
+  const c=(rk,age)=>({rk,rkL:rk,rkS:rk,age:age||28,cash:2000,owner:'pr',tr:'loyal',mid:false});
+  const e1=aiWinEst(t,c(1)), e9=aiWinEst(t,c(9.5)); ok(e1.off===0,'1위 전력인데 올해가 아님 '+JSON.stringify(e1)); ok(e9.off>=3,'꼴찌 전력인데 곧 우승 목표 '+JSON.stringify(e9));
+  delete t.titleWin; const W=aiWinEval(t,c(6)); ok(W.s>=S+1&&W.e===S,'새 목표 '+JSON.stringify(W)); const s0=W.s; ok(aiWinEval(t,c(1)).s===s0,'같은 시즌에 다시 바뀜');
+  const near=aiWinEst(t,c(6)).off; t.titleWin={s:S+near+1,n:2,e:S-1}; aiWinEval(t,c(6)); ok(t.titleWin.s===S+near+1&&t.titleWin.e===S,'한 해 차이로 목표가 흔들림 '+JSON.stringify(t.titleWin));
+  t.titleWin={s:S+3,n:2,e:S-1}; aiWinEval(t,c(1)); ok(t.titleWin.s===S&&t.titleWin.why==='early'&&t.titleWin.ps===S+3,'확실한 우승권인데 앞당기지 않음 '+JSON.stringify(t.titleWin));
+  t.titleWin={s:S-2,n:2,e:S-1}; aiWinEval(t,c(3,28)); ok(t.titleWin.s===S&&t.titleWin.why==='ext','강한데 기간이 끝나자 연장하지 않음 '+JSON.stringify(t.titleWin));
+  t.titleWin={s:S-2,n:2,e:S-1}; aiWinEval(t,c(8.5,31)); ok(t.titleWin.s>=S+2&&t.titleWin.why==='reb','약한데 기간이 끝나자 다시 짓지 않음 '+JSON.stringify(t.titleWin));
+  t.titleWin={s:S-1,n:2,e:S-1}; aiWinEval(t,c(8.5,31)); ok(t.titleWin.s>=S+2,'기간 중 추락했는데 그대로');
+  ok(__rngCalls()===r0,'주 난수를 씀'); });
+T('[구단주 11-26 우승 시기] 계획이 목표 시즌을 따른다: 세 해 전까지 유망주 수집, 한두 해 전 내년 도전, 목표 시즌 우승 도전(지금 우승권이면 당김). 돈 문제(긴축)가 먼저고, 쉬움·첫 진행 전에는 예전 판단 그대로',()=>{ const t=TW1126('next'); G.day=KD(11,20); const S=aiWinSeason(); const c={rk:5,rkL:5,rkS:5,age:28,cash:2000,owner:'pr',tr:'loyal',mid:false};
+  const at=s=>{ t.titleWin={s,n:2,e:S}; return aiWinFollow(t,c,'next',false,false); };
+  ok(at(S+3)==='build','세 해 남았는데 리빌딩 아님'); ok(at(S+2)==='next'&&at(S+1)==='next','한두 해 전인데 내년 도전 아님'); t.titleWin={s:S+3,n:2,e:S}; ok(aiWinFollow(t,c,'win',false,false)==='win'&&aiWinPhase(t)==='win','지금 우승권 구단을 리빌딩시킴'); ok(at(S)==='win'&&at(S-1)==='win','목표 시즌인데 우승 도전 아님');
+  t.titleWin={s:S,n:2,e:S}; ok(aiWinFollow(t,c,'tight',false,false)==='tight','긴축보다 우승 시기를 먼저 봄');
+  t.titleWin={s:S+3,n:2,e:S}; delete t.plan.free; aiPlanYear(false,true); ok(t.plan.k==='build'&&t.mode==='rebuild','시즌 뒤 계획 판단이 목표 시즌을 따르지 않음 '+t.plan.k);
+  t.titleWin={s:S,n:2,e:S}; aiPlanYear(false,true); ok(t.plan.k==='win'&&t.stance==='win','목표 시즌인데 계획이 우승 도전 아님 '+t.plan.k); ok(/우승/.test(planTalk(t)),'단장 대화에 우승 시기가 없음 '+planTalk(t));
+  t.plan={k:'win',y:S,d:G.day}; t.titleWin={s:S,n:2,e:S}; const m0=aiWinFollow(t,{...c,mid:true,rkL:9.5,rk:9},'next',true,false); ok(m0==='next'&&t.titleWin.s>=S+2,'시즌 중 추락했는데 목표가 그대로');
+  t.plan={k:'build',y:S,d:G.day}; t.titleWin={s:S+3,n:2,e:S}; aiWinFollow(t,{...c,mid:true,rkL:1,rk:1},'win',true,false); ok(aiWinPhase(t)==='win','뜻밖의 우승권인데 목표를 당기지 않음');
+  G.cfg.soft=true; t.titleWin={s:S+3,n:2,e:S}; ok(aiWinFollow(t,c,'next',false,false)==='next'&&aiWinLv(t)===0,'쉬움인데 목표 시즌이 계획을 바꿈'); G.cfg.soft=false;
+  G.aiTruth=0; ok(aiWinFollow(t,c,'next',false,false)==='next'&&aiWinLv(t)===0&&!aiWinEnsure(),'첫 진행 전인데 목표 시즌이 움직임'); G.aiTruth=1; });
+T('[구단주 11-26 우승 시기] 우승 도전 시즌 구단은 시장에 더 나은 코치가 나오면 지금 코치를 바꿔서라도 데려온다(같은 시장·경쟁·위약금·연봉 가산 규칙). 리빌딩 구단은 1군 코치를 이렇게 바꾸지 않는다',()=>{ const t=TW1126('win',30000); G.day=KD(12,1); t.titleWin={s:aiWinSeason(),n:2,e:aiWinSeason()}; ok(aiWinLv(t)===2,'준비: 우승 시즌 아님');
+  const cur=G.coach[t.id].pc; cur.sk=40; cur.dv=40; cur.sal=80; cur.yrs=1; delete cur.cs; delete cur.clan;
+  const c=withRng(1126501,()=>mkCandCoach('pc')); Object.assign(c,{sk:72,dv:50,sal:120,age:45}); delete c.clan; delete c.res; G.cmarket=[c];
+  const cash=t.cash, sev=coachSev(cur), r0=__rngCalls(); const id=aiWinCoach(t);
+  ok(id===c.id&&G.coach[t.id].pc===c&&!G.cmarket.includes(c),'더 나은 코치로 바꾸지 않음'); ok(cash-t.cash===sev,'위약금 정산이 우리와 다름 '+(cash-t.cash)+' '+sev);
+  ok(CM_PREM.some(p=>cmPremSal({sal:120},p)===c.sal),'허용되지 않은 연봉 '+c.sal); ok(t.devPlan.actions.some(a=>a.k==='wcoach'&&a.replaced===cur.id),'교체 기록 없음');
+  ok(aiWinCoach(t)==null,'같은 달 두 번 채용'); ok(__rngCalls()===r0,'주 난수를 씀'); ok(t.cash>=aiDevReserve(t),'운영 여유분 아래로 씀');
+  const b=TW1126('build',30000); G.day=KD(12,1); b.titleWin={s:aiWinSeason()+3,n:2,e:aiWinSeason()}; const bc=G.coach[b.id].pc; bc.sk=40; bc.dv=40; const c2=withRng(1126502,()=>mkCandCoach('pc')); Object.assign(c2,{sk:72,dv:50,sal:120,age:45}); delete c2.clan; delete c2.res; G.cmarket=[c2];
+  ok(aiWinCoach(b)==null&&G.coach[b.id].pc===bc,'리빌딩 구단이 1군 코치를 우승용으로 교체'); });
+T('[구단주 11-26 우승 시기] 우승 도전 시즌 구단은 1군에 바로 도움이 되는 시설(재활·컨디셔닝·랩)을 현금 여유 안에서 올리고, 돈이 없으면 시설도 코치도 사지 않는다',()=>{ const t=TW1126('win',30000); G.day=KD(11,1); t.titleWin={s:aiWinSeason(),n:2,e:aiWinSeason()}; t.capexD=G.day; t.capexY=sponSeason(); t.facAsk={spon:G.day,city:G.day};
+  const r0=__rngCalls(), c0=t.cash; const k=aiDevFacility(t); ok(['rehab','weight','lab'].includes(k),'1군 시설이 아님 '+k); ok(t.fi.bld[k],'공사를 시작하지 않음'); ok(t.cash>=aiDevReserve(t)&&c0>t.cash,'현금 여유 밖에서 씀'); ok(__rngCalls()===r0,'주 난수를 씀');
+  const p=TW1126('win',0); G.day=KD(11,1); p.titleWin={s:aiWinSeason(),n:2,e:aiWinSeason()}; p.capexD=G.day; p.capexY=sponSeason(); p.facAsk={spon:G.day,city:G.day}; p.cash=aiDevReserve(p)+300; const pc=p.cash;
+  ok(aiDevFacility(p)==null&&p.cash===pc,'돈이 없는데 시설을 지음'); const cur=G.coach[p.id].pc; cur.sk=40; cur.dv=40; const c=withRng(1126503,()=>mkCandCoach('pc')); Object.assign(c,{sk:72,dv:50,sal:300,age:45}); delete c.clan; delete c.res; G.cmarket=[c]; G.day=KD(12,1);
+  ok(aiWinCoach(p)==null&&p.cash===pc,'돈이 없는데 코치를 바꿈'); });
+T('[구단주 11-26 우승 시기] 해외 연수: 우승 도전 시즌 구단은 같은 정원·비용·자격(30세 이하) 안에서 주전급도 보내고 더 많이 보낸다. 리빌딩 구단은 유망주(27세 이하)에 집중한다. 주 난수 무사용',()=>{ const t=TW1126('win',30000); G.day=KD(10,11);
+  const A=domestic(t.id).filter(p=>ovsElig(p)&&!p.ys).sort((a,b)=>ovr(b)-ovr(a)); A.forEach((p,i)=>{ if(i<8){ p.age=28; p.pot=ovr(p)+3; } else if(i>=14)p.age=31; }); /* 8 regulars, 6 prospects, the rest over the age limit */
+  const base=JSON.stringify(G), tid=t.id; const run=(pl,wl)=>{ G=JSON.parse(base); worldReset(); const x=G.teams.find(y=>y.id===tid); x.plan={k:pl,y:G.year,d:G.day}; x.mode=pl==='build'?'rebuild':'contend'; const S=aiWinSeason(); x.titleWin=wl?{s:S,n:2,e:S}:{s:S+3,n:2,e:S}; const out={fall:{}}; for(const k of OVSK)out[k]={}; const r0=__rngCalls(); ovsAiTopUp(out); ok(__rngCalls()===r0,'주 난수를 씀'); const ids=OVSK.flatMap(k=>out[k][tid]||[]); return {n:ids.length,old:ids.filter(id=>G.players[id].age>=26).length,lim:OVSK.every(k=>(out[k][tid]||[]).length<=ovsLim(OVS[k],tid)),cash:x.cash,res:aiBuffer(x)}; };
+  const w=run('win',true), n=run('win',false), b=run('build',false);
+  ok(w.old>0,'우승 도전 구단이 주전급을 보내지 않음 '+JSON.stringify(w)); ok(w.n>=n.n,'우승 도전 시즌인데 덜 보냄 '+w.n+' '+n.n); ok(b.old===0,'리빌딩 구단이 27세 넘는 선수를 보냄'); ok(w.lim&&b.lim,'정원 초과'); ok(w.cash>=w.res*.6,'운영 여유분 아래로 씀'); });
+T('[구단주 11-26 우승 시기] 예전 저장: 목표 시즌이 없는 구단은 지금 계획에서 조용히 이어받는다(우승 도전=올해, 유망주 수집=세 해 이상 뒤). 다시 해도 같고 주 난수 무사용 [11-09b 호환]',()=>{ fresh(); G.aiTruth=1; G.cfg=G.cfg||{}; G.cfg.soft=false; const AI=G.teams.filter(t=>t.id!==G.user), P=['win','build','next','tight']; AI.forEach((t,i)=>{ delete t.titleWin; aiPlanSet(t,P[i%4],'점검',true); });
+  const r0=__rngCalls(); const n=aiWinEnsure(); ok(n===AI.length,'목표 시즌을 채우지 않음 '+n); const j=JSON.stringify(G); ok(aiWinEnsure()===0&&JSON.stringify(G)===j,'다시 하면 바뀜'); ok(__rngCalls()===r0,'주 난수를 씀');
+  ok(AI.every(t=>t.titleWin&&t.titleWin.s>0&&t.titleWin.why==='init'),'목표 시즌 형식'); ok(AI.filter(t=>t.plan.k==='win').every(t=>aiWinPhase(t)==='win'),'우승 도전 구단의 목표가 올해가 아님'); ok(AI.filter(t=>t.plan.k==='build').every(t=>aiWinPhase(t)==='build'),'리빌딩 구단의 목표가 너무 가까움');
+  ok(AI.every((t,i)=>t.plan.k===P[i%4]),'이어받으면서 계획이 바뀜'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
