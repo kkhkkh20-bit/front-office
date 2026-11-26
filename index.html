@@ -7594,6 +7594,10 @@ html:has(.inbox-workspace),body:has(.inbox-workspace){height:100%;overflow:hidde
 @media(max-height:650px){.ov-club-card .ov-public-club-summary .ov-card-facts{margin:2px 0;padding:5px 8px}.ov-club-card .ov-public-club-summary>p{margin:2px 0}.ov-club-card .ov-public-roster{margin-top:5px}.ov-club-card .ov-public-note{max-height:34px;overflow:auto}}
 
 .ov-club-card .ov-public-rating{color:var(--ink);background:var(--panel2,var(--panel));border:1px solid var(--line);border-radius:3px;padding:2px 5px;font-size:12px}
+
+/* Depth groups (owner 11-26): 주전 / 백업·불펜 / 유망주 header rows inside the scrolling table. */
+.ov-club-card .ov-public-table tr.ov-tier-row th{width:auto;min-width:0;max-width:none;height:30px;padding:5px 9px;text-align:left;font-size:12px;font-weight:600;color:var(--ink);background:var(--panel2,var(--panel));border-top:1px solid var(--line);border-right:0}
+.ov-club-card .ov-public-table tr.ov-tier-row th>span{margin-left:6px;font-weight:400;color:var(--muted)}
 /* 리그 뉴스·해외 뉴스(16f_kbo_news.js): one row = club badge (club page) + title/body (player page) + category·date */
 .kbn-chips{flex-wrap:wrap;gap:4px}
 .kbn-tms{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 6px}
@@ -27167,8 +27171,8 @@ function wpsCt(e){ const o=wpsOvr(e), lg=e.lg;
   return {y:ri(1,2),amt:Math.round(clamp((o-40)*4+N(0,5),4,60))}; }
 /* 한 시즌 기록: 그 리그 수준(ovsAdj)·리그 환경 편차(lgEnv)·자리(주전/백업)·부상으로 못 뛴 몫(av) */
 const WPS_GF={MLB:1,AAA:.93,NPB:.88,CPBL:.75,LMB:.56}; /* 리그 경기 수 비(162·150·143·120·90경기) */
-function wpsLine(e,y,av){ const lv=WPS_LV[e.lg], A=ovsAdj(lv), env=N(0,lgEnv(lv)??2), fr=wpsFr(e); if(av<1){ fr.r={}; for(const k in e.r)fr.r[k]=clamp(e.r[k]-2.5,20,80); } /* 다친 시즌은 덜 뛰고 뛸 때도 몸이 무겁다 */ const sp=fr.isP&&isSPr(fr), full=e.t==='s'||ovr(fr)>=wpsSt(e.lg)-wpsSd(e.lg)*.3;
-  const n0=fr.isP?(sp?(full?ri(470,600):ri(250,420)):(full?ri(165,215):ri(100,165))):(full?ri(500,660):ri(240,450)); const n=Math.max(0,Math.round(n0*av*WPS_GF[e.lg]));
+function wpsLine(e,y,av){ const lv=WPS_LV[e.lg], A=ovsAdj(lv), env=N(0,lgEnv(lv)??2), fr=wpsFr(e); if(av<1){ fr.r={}; for(const k in e.r)fr.r[k]=clamp(e.r[k]-2.5,20,80); } /* 다친 시즌은 덜 뛰고 뛸 때도 몸이 무겁다 */ const sp=fr.isP&&isSPr(fr), dp=e.dp, full=dp!=null?dp===0:e.t==='s'||ovr(fr)>=wpsSt(e.lg)-wpsSd(e.lg)*.3; /* dp: 깊은 리그 보충 선수단의 자리(0 주전 · 1 백업·불펜 · 2 유망주, 35g ovrDepth). 주목 선수(G.wps)에는 없다 */
+  const n0=fr.isP?(sp?(full?ri(470,600):dp===2?ri(60,180):dp===1?ri(180,330):ri(250,420)):(full?ri(165,215):dp===2?ri(40,100):dp===1?ri(90,150):ri(100,165))):(full?ri(500,660):dp===2?ri(60,200):dp===1?ri(150,330):ri(240,450)); const n=Math.max(0,Math.round(n0*av*WPS_GF[e.lg]));
   const h=fr.isP?simPit(fr,n,A[1]+env*1.6):simBat(fr,n,A[0]+env); h.lvl=lv; h.g=n?(fr.isP?Math.max(1,Math.round(n/(sp?17.5:3.2))):Math.max(1,Math.round(n/4.1))):0;
   const L=ovpLineE(h,y); L.c=e.c; if(fr.isP&&!sp)L.rp=1; return L; }
 /* 올해 부상(새해에 정한다): 나이·최근 부상으로 확률이 오른다. f는 시즌 중 부상이 드러나는 시점(진행 비율) */
@@ -27305,7 +27309,7 @@ function wkDigestWeek(){ if(!G.wps||!wkDigOn())return 0; const W=G.wps; if(W.rcY
 /* Complete overseas club rosters supplement the existing spotlight players.
    Compact people and seasonal records stay outside G.players. Their independent
    RNG/IDs cannot change domestic games, legacy WPS draws or future names. */
-const OVR={v:1,nid0:3000001,keep:4};
+const OVR={v:2,nid0:3000001,keep:4};
 const OVR_SLOTS=[['C',2],['1B',2],['2B',2],['3B',1],['SS',2],['LF',1],['CF',2],['RF',1],['DH',1],['SP',5],['RP',9]];
 const ovrAll=()=>Array.isArray(G?.ovr?.L)?G.ovr.L:[];
 function ovrGet(id){
@@ -27361,7 +27365,7 @@ function ovrFill(y,used=ovrNames(),ids=ovrIds()){
     /* Spotlight position turnover must not grow every club forever. Surplus
        supplemental people leave the active roster; their real history remains. */
     let excess=group.length-34;
-    for(const e of group.filter(e=>e.rr).sort((a,b)=>wpsOvr(a)-wpsOvr(b)||b.a-a.a||a.i-b.i)){
+    for(const e of group.filter(e=>e.rr).sort((a,b)=>(a.dp===2)-(b.dp===2)||wpsOvr(a)-wpsOvr(b)||b.a-a.a||a.i-b.i)){ /* deep-league prospects (dp 2) leave last */
       if(excess<=0)break;const role=ovrRole(e);if((have[role]||0)<=(target[role]||0))continue;
       have[role]--;excess--;e.out=G.year;delete e.cu;S.A.push(e);remove.add(e.i);
     }
@@ -27369,13 +27373,69 @@ function ovrFill(y,used=ovrNames(),ids=ovrIds()){
   if(remove.size)S.L=S.L.filter(e=>!remove.has(e.i));
   return count;
 }
+/* Deep leagues (owner 11-26): MLB/AAA/NPB clubs carry about 30 people = 9 regulars + 5 SP + 4 key RP (the club's own
+   lineup) + bench/bullpen depth + 3-5 young prospects. CPBL/LMB keep the 28-slot fill above unchanged.
+   e.dp (supplemental people only): 0 regular, 1 bench/bullpen, 2 prospect; wpsLine gives depth fewer PA/IP. */
+const OVR_DEEP={MLB:1,AAA:1,NPB:1},OVR_DN={n:30,max:32,trim:30}; /* season end: trim surplus depth to 30, prospects may lift a club to 32 */
+const ovrDeepN=(lg,c)=>3+rngHash('ovr-depth-n',lg,c)%3; /* prospects per club, fixed per club (3-5) */
+function ovrTiers(lg,c,base){const L=ovrDeriveLineup(lg,c,base);return new Set([...L.batting.map(x=>x.id),...L.rotation.map(x=>x.id),...L.bullpen.slice(0,4).map(x=>x.id)]);}
+const ovrTierOf=(e,reg)=>reg.has(e.i)?0:e.a<=23?2:1;
+function ovrMakeDepth(lg,c,kind,used,ids){
+  const S=G.ovr,pro=kind==='p',st=wpsSt(lg),sd=wpsSd(lg),nk=wpick(WPS_NAT[lg]),isP=R()<.5;
+  const role=isP?(R()<(pro?.5:.3)?'SP':'RP'):wpick(pro?{C:.9,'1B':.5,'2B':1,'3B':.9,SS:1.4,LF:.7,CF:1.3,RF:.8}:{C:1.2,'1B':.6,'2B':1,'3B':.8,SS:1,LF:.7,CF:1,RF:.7});
+  const age=pro?ri(19,23):ri(24,34),o=clamp(st-sd*(pro?rnd(1.5,2.3):rnd(1,1.4)),25,76);
+  let id=Math.max(OVR.nid0,S.nid||OVR.nid0);while(ids.has(String(id)))id++;S.nid=id+1;ids.add(String(id));
+  const e={i:id,n:wpsName(nk,used),na:nk==='mx'?'멕시코':(FN[nk]||FN.us).nat,o:WPS_REG[nk]||'us',lg,c,t:pro?'p':age>=34?'v':'r',P:isP?1:0,a:age,r:wpsRat(isP,isP?null:role,isP?role:null,o),L:[],rr:1,dp:pro?2:1};
+  if(isP)e.ro=role;else e.ps=role;
+  e.pt=Math.round(clamp(Math.max(wpsOvr(e),o)+(pro?rnd(8,16):age<=27?rnd(0,3):0),20,80)*10)/10;
+  e.th=R()<.25?'좌':'우';e.bt=R()<.06?'양':R()<.3?'좌':'우';
+  e.ct=wpsCt(e);bdSetW(e);return e;
+}
+/* Season-end call-up: one ready AAA youngster replaces the weakest same-role MLB supplement (no RNG; contracts as ovrMove). */
+function ovrSeasonMove(e,lg,c,why){const from=e.lg,fc=e.c;e.lg=lg;e.c=c;delete e.kop;
+  if(from==='AAA'&&lg==='MLB'&&e.ct?.mi){e.ct={y:Math.max(1,e.ct.y||1),amt:Math.max(74,e.ct.amt||0)};e.mlbContract={y:G.year,lg:'MLB',c,kind:'40인 명단 승격'};delete e.mlbRelease;}
+  else if(from==='MLB'&&lg==='AAA'&&e.ct?.y>0){e.mlbContract={y:G.year,lg:'MLB',c:fc,kind:'옵션 강등 · 보장계약 유지'};}
+  (e.moves=e.moves||[]).push({y:G.year,d:G.day,from,fc,to:lg,tc:c,why});if(e.moves.length>12)e.moves.splice(0,e.moves.length-12);
+  if(G.wps)wpsEv(e.n+', '+ovlNm(from,fc)+' → '+ovlNm(lg,c)+' · '+why,e.i);}
+function ovrCallUps(){const S=G.ovr,st=wpsSt('MLB'),sd=wpsSd('MLB');let n=0;
+  for(let c=0;c<OVL_C.MLB.length;c++){const ok=e=>e.rr&&!e.ret&&!e.out&&e.r&&!ovrOpportunityActive(e);
+    const up=S.L.filter(e=>ok(e)&&e.lg==='AAA'&&e.c===c&&e.a<=25&&wpsOvr(e)>=st-sd).sort((a,b)=>wpsOvr(b)-wpsOvr(a)||a.i-b.i);
+    for(const u of up){const d=S.L.filter(e=>ok(e)&&e.lg==='MLB'&&e.c===c&&e.dp===1&&ovrRole(e)===ovrRole(u)&&wpsOvr(e)+3<=wpsOvr(u)).sort((a,b)=>wpsOvr(a)-wpsOvr(b)||a.i-b.i)[0];if(!d)continue;
+      ovrSeasonMove(u,'MLB',c,'시즌 뒤 유망주 승격');ovrSeasonMove(d,'AAA',c,'시즌 뒤 마이너 강등');n++;break;}}
+  if(n)delete S.lineups;return n;}
+/* Season end trims surplus depth to OVR_DN.trim; then prospects (up to OVR_DN.max) and depth (to OVR_DN.n) are topped up; tiers are stored last.
+   rebuild: a store made in this call -> regenerate its single build line/projection with the final tier. */
+function ovrDepth(y,used=ovrNames(),ids=ovrIds(),rebuild=false,seasonEnd=false){
+  const S=G.ovr;let n=0;if(!S)return 0;if(seasonEnd&&!WORLD_BUILD)n+=ovrCallUps();
+  const target=Object.fromEntries(OVR_SLOTS),wset=new Set(G.wps?.L||[]),clubs=new Map(),removed=new Set();
+  for(const e of [...(G.wps?.L||[]),...S.L]){if(e.ret||e.out||!OVR_DEEP[e.lg])continue;const k=e.lg+':'+e.c;if(!clubs.has(k))clubs.set(k,[]);clubs.get(k).push(e);}
+  for(const lg of WPS_LGS){if(!OVR_DEEP[lg])continue;for(let c=0;c<OVL_C[lg].length;c++){
+    const group=clubs.get(lg+':'+c)||[];
+    if(seasonEnd&&group.length>OVR_DN.trim){const have={};for(const e of group){const k=ovrRole(e);have[k]=(have[k]||0)+1;}let excess=group.length-OVR_DN.trim;
+      for(const e of group.filter(e=>!wset.has(e)&&e.dp!==2&&e.a>23&&!ovrOpportunityActive(e)).sort((a,b)=>wpsOvr(a)-wpsOvr(b)||b.a-a.a||a.i-b.i)){if(excess<=0)break;const r=ovrRole(e);if((have[r]||0)<=(target[r]||0))continue;have[r]--;excess--;e.out=G.year;delete e.cu;S.A.push(e);removed.add(e);n++;}
+      if(removed.size)for(let k=group.length-1;k>=0;k--)if(removed.has(group[k]))group.splice(k,1);}
+    const add=k=>{const e=ovrMakeDepth(lg,c,k,used,ids);e.L.push(ovrLine(e,y,1));if(y<G.year)e.cu=ovrLine(e,G.year,1);S.L.push(e);group.push(e);n++;};
+    const reg0=ovrTiers(lg,c,group);let pros=group.filter(e=>e.a<=23&&!reg0.has(e.i)).length;const nP=ovrDeepN(lg,c);
+    while(pros<nP&&group.length<OVR_DN.max){add('p');pros++;}
+    while(group.length<OVR_DN.n)add('d');
+    const reg=ovrTiers(lg,c,group);
+    for(const e of group){if(wset.has(e))continue;const t=ovrTierOf(e,reg),was=e.dp;e.dp=t;
+      if(rebuild&&was!==t){e.L=e.L.filter(l=>l.y!==y);e.L.push(ovrLine(e,y,1));if(y<G.year)e.cu=ovrLine(e,G.year,1);}}
+  }}
+  if(removed.size)S.L=S.L.filter(e=>!removed.has(e));
+  return n;
+}
 function ovrMigrate(){
   if(!G||!G.wps||!Array.isArray(G.wps.L))return null;
   if(G.ovr?.v>=OVR.v&&Array.isArray(G.ovr.L)&&Array.isArray(G.ovr.A))return G.ovr;
+  /* v1 save (28-slot fill everywhere): keep every person and line, top up MLB/AAA/NPB depth once. Seeded, no main RNG/nextId. */
+  if(G.ovr?.v===1&&Array.isArray(G.ovr.L)&&Array.isArray(G.ovr.A)){const S=G.ovr;withRng(rngHash('ovr-depth-up',G.year,S.nid,S.L.length),()=>ovrDepth(Number(S.y)||G.year));S.v=OVR.v;return S;}
   const previous=G.ovr;
   try{
     const y=wpsDone()||Number(G.wps.y)===G.year?G.year:G.year-1;G.ovr={v:OVR.v,y,ny:G.year,nid:OVR.nid0,L:[],A:[]};
     withRng(rngHash('ovr-build',G.year,G.wps.nid,(G.wps.L||[]).map(e=>e.i).join('|')),()=>ovrFill(y));
+    /* Separate seed after the unchanged fill: CPBL/LMB people stay byte-identical to the v1 build. */
+    withRng(rngHash('ovr-depth',G.year,G.ovr.nid,G.ovr.L.length),()=>ovrDepth(y,undefined,undefined,true));
     return G.ovr;
   }catch(e){if(previous===undefined)delete G.ovr;else G.ovr=previous;throw e;}
 }
@@ -27401,6 +27461,7 @@ function ovrSeasonEnd(){
     S.A=S.A.filter(e=>(e.ret??e.out)>=G.year-OVR.keep||watched.has(String(e.i)));
     changes+=ovrFill(G.year,used,ids);
   });
+  withRng(rngHash('ovr-depth-end',G.year,S.nid,S.L.length),()=>{changes+=ovrDepth(G.year,undefined,undefined,false,true);});
   return changes;
 }
 function ovrNewYear(){
@@ -27472,12 +27533,12 @@ function ovrYearLine(e,y,lg,endedOnly=false){
 }
 /* Coaches choose actual roles; the UI exposes the resulting names/order only,
    with the same restricted scouting grades as every other overseas card. */
-function ovrLineupPeople(lg,c){
-  const out=[...(G.wps?.L||[]),...ovrAll()].filter(e=>!e.ret&&!e.out&&e.lg===lg&&e.c===c),ids=new Set(out.map(e=>String(e.i)));
+function ovrLineupPeople(lg,c,base){
+  const out=base?base.slice():[...(G.wps?.L||[]),...ovrAll()].filter(e=>!e.ret&&!e.out&&e.lg===lg&&e.c===c),ids=new Set(out.map(e=>String(e.i)));
   for(const a of G.abroad||[]){if(a.back||a.end!=null||ovlKey(a.lg)!==lg||a.ci!==c||ids.has(String(a.id)))continue;let p=G.players[a.id]||a.fr;if(!p&&a.pj)try{p=JSON.parse(a.pj);}catch(x){}if(!p?.r)continue;out.push({i:a.id,n:a.name,P:a.isP?1:0,r:p.r,ps:p.pos,ro:p.role||(p.r.sta>=48?'SP':'RP')});ids.add(String(a.id));}return out;
 }
-function ovrDeriveLineup(lg,c){
-  const people=ovrLineupPeople(lg,c),bat=e=>(e.r.con||0)*.4+(e.r.pow||0)*.4+(e.r.eye||0)*.2,pit=e=>(e.r.stf||0)*.45+(e.r.ctl||0)*.35+(e.r.sta||0)*.2,used=new Set(),field=[];
+function ovrDeriveLineup(lg,c,base){
+  const people=ovrLineupPeople(lg,c,base),bat=e=>(e.r.con||0)*.4+(e.r.pow||0)*.4+(e.r.eye||0)*.2,pit=e=>(e.r.stf||0)*.45+(e.r.ctl||0)*.35+(e.r.sta||0)*.2,used=new Set(),field=[];
   for(const pos of ['C','SS','2B','CF','3B','RF','LF','1B','DH']){const L=people.filter(e=>!e.P&&!used.has(e.i)&&(pos==='DH'||e.ps===pos)).sort((a,b)=>bat(b)-bat(a)||a.i-b.i);if(L.length){const e=L[0];used.add(e.i);field.push({id:e.i,pos,e});}}
   const pool=field.slice(),take=score=>{pool.sort((a,b)=>score(b.e)-score(a.e)||a.id-b.id);return pool.shift();},order=[];order[0]=take(e=>(e.r.con||0)*.3+(e.r.eye||0)*.45+(e.r.spd||0)*.25);order[3]=take(e=>(e.r.pow||0)*.7+bat(e)*.3);order[2]=take(bat);order[1]=take(e=>(e.r.con||0)*.5+(e.r.eye||0)*.4+(e.r.spd||0)*.1);for(let i=4;i<9;i++)order[i]=take(bat);
   const batting=order.filter(Boolean).map((p,i)=>({id:p.id,pos:p.pos,order:i+1})),rotation=people.filter(e=>e.P&&e.ro==='SP').sort((a,b)=>pit(b)-pit(a)||a.i-b.i).slice(0,5).map((e,i)=>({id:e.i,role:(i+1)+'선발'}));
@@ -56199,12 +56260,16 @@ function ovClubRosterStat(p,key){
   if(key==='whip')return has('outs','h','bb')&&h.outs>0?pRate(h).whip.toFixed(2):'—';
   return n(key);
 }
-function ovClubRosterList(players,kind,view,y){
+/* Current-season depth groups from the club's public weekly lineup: 9 batters + 5 rotation + 4 leading relievers = 주전; other age<=23 = 유망주; rest 백업·불펜. */
+function ovClubTiers(lg,c){const L=ovrClubLineup(lg,c),reg=new Set([...L.batting,...L.rotation,...L.bullpen.slice(0,4)].map(r=>String(r.id)));return p=>reg.has(String(p.id))?0:Number.isFinite(p.displayAge)&&p.displayAge<=23?2:1;}
+function ovClubRosterList(players,kind,view,y,tierOf){
   const mixed=kind==='all',pit=kind==='P',stats=mixed?[['g','경기'],['mixedWork','타율 / 이닝'],['mixedPower','홈런 / ERA'],['mixedLast','OPS / 삼진']]:pit?[['g','경기'],['ip','이닝'],['w','승'],['l','패'],['era','ERA'],['whip','WHIP'],['so','삼진'],['sv','세이브']]:[['g','경기'],['pa','타석'],['avg','타율'],['hr','홈런'],['rbi','타점'],['sb','도루'],['ops','OPS']];
   const tools=pit?[['stf','구위'],['ctl','제구'],['sta','스태미나']]:[['con','컨택'],['pow','파워'],['eye','선구안'],['spd','주루'],['def','수비']],extra=view==='tools'?tools:view==='bio'?[['nationality','국적'],['hands','투타']]:stats;
   const value=(p,k)=>{if(k==='nationality')return esc(p.e.na||'—');if(k==='hands')return esc((p.e.th||'—')+'투 '+(p.e.bt||'—')+'타');if(view==='tools'){const t=p.S?.tools.find(t=>t.k===k);return t?`<span class="ov-public-rating">${t.lo}~${t.hi}</span>`:'<span class="muted">—</span>';}
     const keys={mixedWork:p.isP?'ip':'avg',mixedPower:p.isP?'era':'hr',mixedLast:p.isP?'so':'ops'};return ovClubRosterStat(p,keys[k]||k);};
-  return `<div class="ov-roster-scroll ov-public-scroll" role="region" tabindex="0" aria-label="${y}년 공개 선수단 표"><table class="tbl rt ov-roster-table ov-public-table"><thead><tr><th scope="col">선수</th><th scope="col">포지션</th><th scope="col">나이</th><th scope="col">종합 추정</th>${extra.map(([,l])=>`<th scope="col">${l}</th>`).join('')}</tr></thead><tbody>${players.map(p=>`<tr data-ov-player="${esc(String(p.id))}"><td>${ovClubRosterName(p)}</td><td><span class="pp">${esc(p.pos||'—')}</span></td><td>${Number.isFinite(p.displayAge)?p.displayAge:'—'}</td><td>${p.S?.overall?`<span class="ov-public-rating">${p.S.overall.lo}~${p.S.overall.hi}</span>`:'<span class="muted">—</span>'}</td>${extra.map(([k])=>`<td>${value(p,k)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${extra.length+4}" class="muted">조건에 맞는 선수가 없습니다.</td></tr>`}</tbody></table></div>`;
+  return `<div class="ov-roster-scroll ov-public-scroll" role="region" tabindex="0" aria-label="${y}년 공개 선수단 표"><table class="tbl rt ov-roster-table ov-public-table"><thead><tr><th scope="col">선수</th><th scope="col">포지션</th><th scope="col">나이</th><th scope="col">종합 추정</th>${extra.map(([,l])=>`<th scope="col">${l}</th>`).join('')}</tr></thead>${(()=>{const row=p=>`<tr data-ov-player="${esc(String(p.id))}"><td>${ovClubRosterName(p)}</td><td><span class="pp">${esc(p.pos||'—')}</span></td><td>${Number.isFinite(p.displayAge)?p.displayAge:'—'}</td><td>${p.S?.overall?`<span class="ov-public-rating">${p.S.overall.lo}~${p.S.overall.hi}</span>`:'<span class="muted">—</span>'}</td>${extra.map(([k])=>`<td>${value(p,k)}</td>`).join('')}</tr>`,empty=`<tbody><tr><td colspan="${extra.length+4}" class="muted">조건에 맞는 선수가 없습니다.</td></tr></tbody>`;
+    if(!players.length)return empty;if(!tierOf)return `<tbody>${players.map(row).join('')}</tbody>`;
+    return [['주전','선발 타순 9명 · 로테이션 5명 · 주요 불펜 4명'],['백업·불펜','벤치·불펜 뎁스'],['유망주','23세 이하']].map(([t,sub],k)=>{const L=players.filter(p=>tierOf(p)===k);return L.length?`<tbody class="ov-tier" data-ov-tier="${k}"><tr class="ov-tier-row"><th colspan="${extra.length+4}" scope="rowgroup">${t} <span>${L.length}명 · ${sub}</span></th></tr>${L.map(row).join('')}</tbody>`:'';}).join('');})()}</table></div>`;
 }
 function ovClubRosterComposition(players,kind){
   const known=['C','1B','2B','3B','SS','LF','CF','RF','DH','SP','RP'],key=p=>p.isP?(['SP','RP'].includes(p.posKey)?p.posKey:'?'):known.includes(p.posKey)?p.posKey:'?',groups=Object.fromEntries([...known,'?'].map(k=>[k,players.filter(p=>key(p)===k)]));
@@ -56230,7 +56295,7 @@ function ovClubSheet(value){
   const seg=`<div class="seg ov-public-kind" role="group" aria-label="타자·투수">${[['B','타자'],['P','투수'],['all','전체']].map(([k,l])=>`<button type="button" data-a="ovClubKind" data-v="${k}" class="${f.kind===k?'on':''}" aria-pressed="${f.kind===k}">${l} <span>${players.filter(p=>k==='all'||p.isP===(k==='P')).length}</span></button>`).join('')}</div>`;
   const opts=(f.kind==='P'?['SP','RP']:f.kind==='B'?['C','1B','2B','3B','SS','LF','CF','RF','DH']:['C','1B','2B','3B','SS','LF','CF','RF','DH','SP','RP']).map(p=>[p,POSK[p]||(p==='SP'?'선발':'불펜')]);
   const filters=`<div class="ov-roster-filters ov-public-filters">${seg}<div class="ov-public-selects">${select('포지션','ovClubPos',[['all','전체 포지션'],...opts],f.pos)}${select('시즌','ovClubYear',[...new Set([G.year,...years,y])].sort((a,b)=>b-a).map(y=>[y,y+'년']),y)}${select('열 구성','ovClubView',[['record','공개 시즌 기록'],['tools','스카우트 추정'],['bio','선수 정보']],f.view)}${select('보기','ovClubLayout',[['list','선수 명단'],['lineup','기본 선발·보직'],['composition','포지션 구성']],f.layout)}</div></div>`;
-  const list=f.layout==='lineup'?ovClubRosterLineup(players.map(p=>ovClubRosterPerson(p,y)),f.kind,lg,c,y):f.layout==='composition'?ovClubRosterComposition(shown,f.kind):ovClubRosterList(shown,f.kind,f.view,y),note=`<p class="small muted ov-public-note">${y===G.year?'현재 소속 기준 · 기록은 선택한 시즌·구단 몫입니다.':'해당 시즌·구단의 보관 기록 · 당시 나이·능력 자료는 —로 표시합니다.'} 공개되지 않은 정보는 —입니다.${y===G.year?' 능력은 스카우트 추정 범위입니다.':''}</p>`;
+  const list=f.layout==='lineup'?ovClubRosterLineup(players.map(p=>ovClubRosterPerson(p,y)),f.kind,lg,c,y):f.layout==='composition'?ovClubRosterComposition(shown,f.kind):ovClubRosterList(shown,f.kind,f.view,y,y===G.year?ovClubTiers(lg,c):null),note=`<p class="small muted ov-public-note">${y===G.year?'현재 소속 기준 · 기록은 선택한 시즌·구단 몫입니다.':'해당 시즌·구단의 보관 기록 · 당시 나이·능력 자료는 —로 표시합니다.'} 공개되지 않은 정보는 —입니다.${y===G.year?' 능력은 스카우트 추정 범위입니다.':''}</p>`;
   const body=`<div class="ov-public-club-summary">${facts}${affiliates}<p class="small muted">${titles.length?'우승 · '+titles.join(', '):'보관된 우승 기록이 없습니다.'}</p></div><section class="ov-card-section ov-public-roster"><h3>${y} 선수단 <span class="small muted">전체 ${players.length}명 · 표시 ${shown.length}명</span></h3>${filters}${note}${list}</section><div class="ov-card-actions"><button class="btn" data-a="ovlTeam" data-v="${lg}:${c}:${y}">리그 순위 보기</button></div>`;
   return ovCardShell(ovlNm(lg,c),`${OVL_LBL[lg]} · 구단 정보`,body,'ov-club-card');
 }
@@ -56810,6 +56875,11 @@ Object.assign(A,{
 const PATCH=[
   {id:'2026-11-26-mgr-inner',d:'11월 26일',t:'감독의 보강 요청에 "내부에서 해결하겠다"로 답할 수 있습니다',items:[
     '감독이 선발진·불펜·타선 보강을 요청할 때 2군 유망주·백업에게 그 자리를 맡기겠다고 답할 수 있습니다. 감독이 우리 선수단을 보고 맡길 만한 선수(지금 가장 약한 주전과 비슷하거나, 가까이 있고 잠재력이 높은 젊은 선수)가 있다고 보면 약속이 되고, 30일 안에 그 선수가 그 자리를 맡으면 관계가 좋아집니다. 맡길 선수가 없다고 보면 거절로 받아들여 관계가 내려갑니다.']},
+  {id:'2026-11-26-overseas-depth',d:'11월 26일',t:'미국·일본 프로야구와 트리플A 구단 선수단이 더 깊어졌습니다',items:[
+    '미국 프로야구·트리플A·일본 프로야구 구단은 이제 구단마다 약 30명입니다. 주전 타자·선발·필승조에 벤치·불펜 백업과 23세 이하 유망주 3~5명이 함께 뜁니다. 대만 프로야구와 멕시코 리그는 그대로입니다.',
+    '백업·유망주는 주전보다 덜 뛰어 시즌 기록(타석·이닝)도 적습니다. 시즌이 끝나면 트리플A에서 크게 성장한 유망주가 빅리그 백업과 자리를 바꾸고, 빈자리는 새 얼굴이 채웁니다.',
+    '해외 구단 정보의 선수 명단을 주전 / 백업·불펜 / 유망주로 나눠 보여 줍니다(이번 시즌, 구단의 기본 선발·보직 기준).',
+    '예전 저장도 불러오면 세 리그 구단의 빈 백업·유망주 자리를 한 번 채웁니다. 이미 있던 선수와 기록은 그대로입니다.']},
   {id:'2026-11-26-harder-ai',d:'11월 26일',t:'다른 구단이 훨씬 영리해졌습니다(전력 보강·장기계약·트레이드 제한)',items:[
     '다른 구단 단장은 모든 선수의 진짜 잠재력(숨은 재능 포함)을 압니다. 신인 드래프트에서 좋은 유망주를 먼저 가져가고, 트레이드에서 저평가된 유망주를 싸게 내주지 않습니다.',
     '보통·어려움: 다른 구단이 연봉 상한의 80~100%를 채우려 FA에 적극적으로 나서고, 작년 WAR 대비 연봉이 싸고 나이가 괜찮은 선수에게는 상한을 조금 넘겨서도 입찰합니다. 현금이 모자라면 구단주가 메워 줍니다.',
