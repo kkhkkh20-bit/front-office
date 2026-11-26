@@ -20,7 +20,7 @@ function seenDelta(t,p){ if(!t||!p||t.id===G.user||t.id===ME())return 0; const L
 /* AI 단장이 보는 잠재력(사용자 11-16: AI도 유저와 같은 정보로 판단). 자기 선수는 매일 보니 실제 잠재력 그대로(우리도 우리 선수는 안다),
    남의 선수는 자기 스카우트 눈으로 본 추정: 구단 스카우트 오차(scoutSd, 드래프트·외국인 평가와 같은 값)만큼 어긋나고, 숨은 재능(hidT)은 지명 때처럼 대부분 놓친다.
    예전 tval(projO)은 남의 유망주 실제 잠재력을 그대로 읽었다. 구단·선수마다 고정된 값이라 난수 흐름을 건드리지 않는다 */
-function potSeenD(t,p){ if(!t||!p||t.id===G.user||t.id===ME()||p.team===t.id)return 0; const sd=Math.max(2.5,(t.scoutSd||6)*.7);
+function potSeenD(t,p){ if(!t||!p||t.id===G.user||t.id===ME()||p.team===t.id)return 0; if(!WORLD_BUILD)return 0; /* owner 11-26: AI clubs know every player's true potential (all difficulties; the 11-16 scout-noise view stays only while the new-game world is built) */ const sd=Math.max(2.5,(t.scoutSd||6)*.7);
   const hid=p.hidT&&!p.hidR&&u01('aih'+t.id,p.id)>=.2?-p.hidT:0; /* 1군 기록으로 드러난 숨은 재능(hidR)은 모두가 안다: 우리 스카우트 평가(hidPen)도 그때부터 빼지 않는다 */ return clamp(hn('q'+t.id,p.id)*sd+hid,-12,8); }
 /* 데려올 때 쓰는 값: 스카우트가 좋게 본 몫은 믿지 않고(파는 구단이 자기 선수를 더 잘 안다: 사람 단장도 남이 내놓는 유망주의 장밋빛 보고는 깎아 듣는다), 나쁘게 본 몫은 그대로 믿는다.
    그래서 AI는 남의 유망주를 실제보다 좋게 보고 주전을 내주는 일은 없고(공략 방지), 숨은 재능이나 저평가된 유망주는 놓칠 수 있다 */
@@ -237,10 +237,10 @@ function evalTrade0(tid,give,get,cash,pk,actorTid,relOv){ const actor=actorTid??
   const capT=tid!==actor?aiCapTake(tid,theirPay,base.pay):null; if(capT&&!capT.hard)need+=cashCost(t,-capT.tax); /* 상한을 넘겨 떠안으면 낼 세금만큼 값을 더 요구한다(소프트캡, 13_roster aiCapTake) */
   const c=actor===G.user?((G.gmc||{})[tid]||{}):{}; let anc=0; for(const id of get){ if(tradeUrgent(tid,P(id)))continue; const a=c.ask&&c.ask[id]; if(a&&a.until>=G.day)anc+=a.m; } need+=Math.max(0,premiumV)*Math.min(.25,anc)+hn('gmday'+tid,G.day)*(lstOnly?TR_TUNE.lstDay*Math.max(1,outV):.06*Math.max(3,outV));
   /* 같은 구단과 올해 거래를 반복할수록, 상대 핵심 선수를 데려갈수록 웃돈을 요구한다 */
-  if(tid!==actor){ const trades=[...(G.trades||[]).flatMap(x=>trPairs(x).map(([a,b])=>({y:x.y,a,b}))),...(G.lgTrades||[])], mine=x=>x.y===G.year&&(x.a===actor||x.b===actor); /* 지금 구단이 한 거래만(이직 전 구단 거래 제외, 검수 11-08c) */ const nT=trades.filter(x=>mine(x)&&(x.a===tid||x.b===tid)).length; const urgentOnly=get.length&&get.every(id=>tradeUrgent(tid,P(id)))&&!pk.get.length&&cash>=0, repeatedV=urgentOnly||lstOnly?0:Math.max(1.5,premiumV); const rk=bench?TR_BENCH.rep:1; if(nT){ need+=repeatedV*.25*rk*nT; parts.repV+=repeatedV*.25*rk*nT; if(repeatedV)parts.rep+=.25*rk*nT; }
+  if(tid!==actor){ const trades=[...(G.trades||[]).flatMap(x=>trPairs(x).map(([a,b])=>({y:x.y,d:x.d,a,b}))),...(G.lgTrades||[])], mine=x=>x.y===G.year&&(x.a===actor||x.b===actor), mine365=x=>(x.a===actor||x.b===actor)&&(WORLD_BUILD?x.y===G.year:(x.d!=null?x.d>G.day-365:x.y===G.year)); /* 지금 구단이 한 거래만(이직 전 구단 거래 제외, 검수 11-08c) */ const nT=trades.filter(x=>mine(x)&&(x.a===tid||x.b===tid)).length; const urgentOnly=get.length&&get.every(id=>tradeUrgent(tid,P(id)))&&!pk.get.length&&cash>=0, repeatedV=urgentOnly||lstOnly?0:Math.max(1.5,premiumV); const rk=bench?TR_BENCH.rep:1; if(nT){ need+=repeatedV*.25*rk*nT; parts.repV+=repeatedV*.25*rk*nT; if(repeatedV)parts.rep+=.25*rk*nT; }
     /* 리그 전체 눈치: 한 시즌에 우리가 트레이드를 많이 할수록(세 번째부터) 다른 단장들도 값을 올린다. KBO는 구단당 한 해 트레이드가 몇 건 안 된다 */
-    { const nA=trades.filter(mine).length; if(nA>=2){ need+=repeatedV*.12*rk*(nA-1); parts.repV+=repeatedV*.12*rk*(nA-1); if(repeatedV)parts.rep+=.12*rk*(nA-1); } }
-    if(HARD())need+=Math.max(1.5,outV)*.25; /* 하드 모드: 다른 단장들이 25% 더 요구한다 */
+    { const nA=trades.filter(mine365).length, rA=WORLD_BUILD?rk:1; if(nA>=2){ need+=repeatedV*.12*rA*(nA-1); parts.repV+=repeatedV*.12*rA*(nA-1); if(repeatedV)parts.rep+=.12*rA*(nA-1); } } /* owner 11-26 (trade spam): the per-club count is the last 365 days (was the calendar year, reset on Jan 1) and bench-only deals pay it in full (was x.25). Same for every proposing club; old rule while the world is built */
+    if(HARD())need+=Math.max(1.5,outV)*.4; /* 하드 모드: 다른 단장들이 40% 더 요구한다(구단주 11-26: 25%→40%) */
     if(SOFT()&&actor===G.user)need-=Math.max(1.5,outV)*.15; /* 쉬움: 우리와의 거래만 15% 덜 요구한다. 아래 최소 이득(plainV 3%)·관문·독주 견제는 그대로라 공짜 거래는 안 된다 */
     { const S=startersOf(tid); const D=domTradeTax(t,actor,get.some(id=>S.has(id)&&!(P(id)&&P(id).aiListed)),bench); if(D.k>0&&!lstOnly){ const dv=trDomBase(premiumV,bench)*D.k*(fit?TR_TUNE.fitDom:1); need+=dv; domX={k:D.k,refuse:D.refuse,v:dv}; parts.dom=D.k; parts.domV=dv; } } /* 독주 견제(86b_dynasty): 우리가 독주 구단이면 경쟁 구단은 값을 올리고, 우승 경쟁 중인 구단은 주전을 내주지 않는다. 리빌딩 구단은 팔되 비싸게 */
     const core=new Set(domestic(tid).filter(q=>!q.ys&&!q.aiListed).sort((a,b)=>ovr(b)-ovr(a)).slice(0,3).map(q=>q.id)); if(get.some(id=>core.has(id))){ need+=Math.max(1,outV)*.2; parts.core=true; } }
@@ -285,12 +285,19 @@ function tradePreflight(tid,give,get,cash,pk,budget=true,ysMine=false,ntcAsk=tru
 function tradeEvalLog(tid,get,e){ if(!e||!e.dom||tid===G.user||!get.length)return; const k=G.user+':'+tid+':'+get.join(','); if(e.dom.refuse&&e.gain>=e.need)domLog('ref',k); else if(!e.ok&&e.gain>=e.need-e.dom.v)domLog('over',k); }
 /* 한 번 협상에서 역제안을 주고받는 횟수: 이만큼 오가면 상대 단장이 협상을 접는다(강경파는 2번) */
 const TRADE_ROUNDS=3;
+/* owner 11-26 (cafe: trade spam): deals WE propose are capped per calendar season by difficulty (hard 6, normal 8, easy none).
+   Not counted: urgent-sale (급매) deals that only take the other club's urgent players, and AI offers we accept. Old saves' records have no own flag, so the count starts fresh */
+function tradeOwnMax(){ return SOFT()?Infinity:HARD()?6:8; }
+function tradeOwnN(){ return (G.trades||[]).filter(x=>x&&x.own&&x.y===G.year&&(x.me??G.user)===G.user).length; }
+function tradeOwnFree(tid,get,cash,pk){ return !!(get&&get.length&&get.every(id=>tradeUrgent(tid,G.players[id]))&&(cash||0)>=0&&!pkNorm(pk).get.length); }
+function tradeOwnBlock(tid,get,cash,pk){ if(G.unemp||tradeOwnFree(tid,get,cash,pk))return ''; const m=tradeOwnMax(), n=tradeOwnN(); return n>=m?`이번 시즌 직접 제안한 트레이드 ${n}건으로 한도(${m}건, 난이도 ${HARD()?'어려움':'보통'})를 채웠습니다. 급매 매물 거래와 다른 구단이 먼저 걸어 온 제안은 계속 받을 수 있습니다. 내년 1월 1일에 다시 열립니다.`:''; }
 function proposeTrade(tid,give,get,cash,pk,opt){
   const t=team(tid); cash=Math.round(cash||0); pk=pkNorm(pk);
   const valid=tradePreflight(tid,give,get,cash,pk,true,!!(opt&&opt.ysRoom)); if(!valid.ok)return valid; const {oc0,cc0}=valid; /* opt.ysRoom: 단장이 확인한 우리 육성선수 정리(ysRoomPlan)를 성사될 때 함께 한다 */
   const gmn=`${tfull(t)} ${gmOf(tid).name} 단장`; const nt=negTurn(tid); const ni=negInfo(tid); const sig=tsig(give,get,cash)+pkSig(pk);
   const isCtr=!!(nt.ctr&&nt.ctr[sig]!=null&&nt.ctr[sig]<=G.day&&G.day-nt.ctr[sig]<=7); /* 상대가 직접 낸 역제안·보완안은 일주일 동안 횟수·중복 제한 없이 받는다 */
   if(!isCtr&&nt.seen[sig]!=null)return {ok:false,msg:`${gmn}: 그 안은 ${dsh(nt.seen[sig])}에 이미 답을 드렸습니다. 조건을 바꿔서 오시죠.`,dup:true};
+  { const ob=tradeOwnBlock(tid,get,cash,pk); if(ob)return {ok:false,msg:ob,ownCap:true}; }
   if(!isCtr&&!ni.left)return {ok:false,msg:`${gmn}: 이번 달은 더 시간을 내기 어렵습니다. ${ni.next}에 다시 연락 주십시오.${ni.free?'':' (우리와 맞대결하는 기간에는 경기장에서 따로 만날 수 있습니다)'}`,closed:true};
   for(const id of get){ const q=G.players[id]; if(q&&q.team===tid&&ntcFor(q,G.user)&&!ntcAskAI(q,G.user))return {ok:false,ntcNo:q.id,msg:`${gmn}: ${q.name} 선수가 트레이드 거부권을 행사했습니다. ${tshort(G.user)}행에 동의하지 않습니다(30일 뒤 다시 물을 수 있습니다).`}; } /* 상대 거부권 선수: AI 구단끼리와 같은 동의 절차·확률(ntcAskAI, 따로 된 난수) */
   const e=evalTrade(tid,give,get,cash,pk);
@@ -305,7 +312,7 @@ function proposeTrade(tid,give,get,cash,pk,opt){
     const diff=sum(get.map(id=>trueVal(G.players[id])))-sum(give.map(id=>trueVal(G.players[id])))-cashVal(t,cash)+cashCost(t,cash); /* 상대가 받은·준 현금도 손익에(검수 11-08b) */
     try{ frBacklash(give); }catch(e){}
     /* 선수별 양 구단 연대기는 아래 mvLog가 공통으로 남긴다. */
-    G.trades.push({y:G.year,d:G.day,with:tid,gw:(team(tid).gm||{}).id,give:give.map(id=>G.players[id].name),get:get.map(id=>G.players[id].name),diff,revealed:false,gi:[...get],go:[...give],snap,grade,me:G.user,...(cash?{cash}:{})}); /* me: 거래한 우리 구단(이직 뒤 시즌 평가 구분) */
+    G.trades.push({y:G.year,d:G.day,with:tid,gw:(team(tid).gm||{}).id,give:give.map(id=>G.players[id].name),get:get.map(id=>G.players[id].name),diff,revealed:false,gi:[...get],go:[...give],snap,grade,me:G.user,own:tradeOwnFree(tid,get,cash,pk)?0:1,...(cash?{cash}:{})}); /* me: 거래한 우리 구단(이직 뒤 시즌 평가 구분) */
     nt.chain=null; t.rel=clamp(t.rel+2,0,100); prTrade(give,get,tid); const tr=mvTr(), trNote=mvTradeNote(G.user,tid,cash,pk); give.forEach(id=>mvLog('트레이드',G.players[id],G.user,tid,trNote,0,tr)); try{ if(give.some(id=>ovr(G.players[id])>=55))ivRequest('trade',{}); }catch(e){} get.forEach(id=>mvLog('트레이드',G.players[id],tid,G.user,trNote,0,tr));
     if(cash>0)tradeCashPay(G.user,tid,cash); else if(cash<0)tradeCashPay(tid,G.user,-cash); /* 트레이드로 받은 현금은 보상금·양도금과 따로(검수 11-08d) */
     const pkT=(L,s)=>L.length?`${s}${L.map(pkName).join(', ')}`:''; const pkG=pkT(pk.give,' + 지명권 '), pkR=pkT(pk.get,' + 지명권 '); pkMove(pk,tid); if(pkG||pkR){ const T=G.trades[G.trades.length-1]; T.pk={give:pk.give.map(pkName),get:pk.get.map(pkName)}; T.pkk={y:pk.y,give:[...pk.give],get:[...pk.get]}; /* 실제 지명 선수를 찾는 열쇠(검수 11-09w) */ wire('트레이드',`${tshort(G.user)}·${tshort(tid)} 트레이드로 신인 지명권 이동: ${[...pk.give.map(k=>pkName(k)+' → '+tshort(tid)),...pk.get.map(k=>pkName(k)+' → '+tshort(G.user))].join(', ')}`,{tid}); }

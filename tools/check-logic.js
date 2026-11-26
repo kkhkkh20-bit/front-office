@@ -7253,7 +7253,7 @@ const benchPair=(tid,gap,keep)=>{ const S=startersOf(tid), C=tvCore6(tid); const
 T('[피드백 11-18 트레이드] 독주 구단이라도 비주전끼리 값이 확실히 나은 맞교환은 받아 준다: 독주 견제·반복 거래 웃돈은 1/4, 최소 마진 1.5%',()=>{ fresh(); mkDyn(G.user); let n=0, ac=0;
   for(const t of G.teams){ if(t.id===G.user)continue; const pr=benchPair(t.id,5,p=>!trMidOnly(t.id,[p.id])); /* 11-20 준비 보정: 세계가 달라져 구단마다 40~47 최상위 비주전이 중간급으로 분류돼 거의 모두 건너뛰었다. 중간급이 아닌 비주전 중에서 고른다 */ if(!pr)continue; G.trades=[{y:G.year,d:G.day,with:-9,give:[],get:[],me:G.user},{y:G.year,d:G.day,with:-8,give:[],get:[],me:G.user},{y:G.year,d:G.day,with:-7,give:[],get:[],me:G.user}];
     ok(trBenchOnly(t.id,[pr.their.id])&&!trBenchOnly(t.id,[[...startersOf(t.id)][0]]),'비주전 판정이 틀림'); if(trMidOnly(t.id,[pr.their.id]))continue; /* 11-19 성장 상한(+5)으로 세계가 달라져 4번 구단 후보가 중간급끼리(11-18 4차, 최소 0.1·1%는 별도 점검) 거래가 됐다. 준비만 고침: 이 시나리오는 중간급이 아닌 비주전 맞교환만 본다 */const e=evalTrade(t.id,[pr.mine.id],[pr.their.id]); ok(e.parts&&e.parts.bench,'비주전 거래로 안 봄 '+t.id);
-    const full=domTradeTax(t,G.user,false).k0; /* 11-18 3차: 감면 없는 거래는 20% 상한(k)이 붙으니 감면 비율은 상한 전 비율(k0)로 잰다 */ ok(Math.abs(e.parts.dom-full*DOM_BENCH)<1e-9&&full>0,'독주 견제 감면이 1/4가 아님 '+e.parts.dom+' / '+full); ok(Math.abs(e.parts.rep-(.12*2)*TR_BENCH.rep)<1e-9,'반복 거래 웃돈 감면이 틀림 '+e.parts.rep);
+    const full=domTradeTax(t,G.user,false).k0; /* 11-18 3차: 감면 없는 거래는 20% 상한(k)이 붙으니 감면 비율은 상한 전 비율(k0)로 잰다 */ ok(Math.abs(e.parts.dom-full*DOM_BENCH)<1e-9&&full>0,'독주 견제 감면이 1/4가 아님 '+e.parts.dom+' / '+full); ok(Math.abs(e.parts.rep-(.12*2))<1e-9,'반복 거래 웃돈(시즌 건수 몫)이 틀림 '+e.parts.rep); /* owner 11-26 (trade spam): the season-count premium is no longer reduced for bench-only deals; old: (.12*2)*TR_BENCH.rep, new: .12*2 (same-club repeat premium still x TR_BENCH.rep) */
     ok(e.need>=Math.max(e.outV*TR_BENCH.margin,TR_BENCH.min)-1e-9,'최소 마진이 없음'); if(e.gain>=3+e.outV*.6){ n++; if(e.ok)ac++; } }
   G.trades=[]; ok(n>=3,'준비 실패: 값이 확실히 나은 비주전 맞교환 후보가 적음 '+n); ok(ac===n,'값이 확실히 나은 비주전 맞교환을 거절 '+ac+'/'+n); });
 T('[피드백 11-18 트레이드] 주전·상위 6명을 받아 가거나 지명권을 받아 가면 감면이 없다(독주 견제·반복 거래·3% 마진 그대로)',()=>{ fresh(); mkDyn(G.user); const t=G.teams.find(x=>x.id!==G.user&&domTradeTax(x,G.user,false).k>0);
@@ -12287,6 +12287,11 @@ T('[카페 11-26 야인 제의] 야인 30일이 지나면 매달 15일 하위권
   const t=team([...seen][0]); ok(t&&t.gm&&t.gm.interim,'연락한 구단이 단장대행 체제가 아님');
   G.jobs=[]; G.rep=70; G.day=KD(8,15); G._unD=null; const r1=__rngState(), c1=__rngCalls(); const ev=G.evs; G.evs=[]; const of=G.offers; G.offers=[]; try{ unempAuto(); }finally{ G.evs=ev; G.offers=of; } ok(__rngCalls()===c1&&__rngState()===r1,'매달 연락 경로가 주 난수를 씀 '+(__rngCalls()-c1));
   ok(String(unempAuto).includes("withRng(rngHash('unempJob'")&&String(gmReplace).includes('R()<clamp((G.rep+5)/60,.3,.95)'),'야인 제의 확률·씨앗 경로'); });
+T('[구단주 11-26 상한 인플레 브레이크] 위원회가 열려도 상한이 2026년의 1.8배를 넘으면 동결, 1.5배를 넘거나 직전 해 3% 이상 올렸으면 최대 2%',()=>{ fresh(); const b=capOf(2026), ids=G.teams.slice(0,6).map(t=>t.id);
+  const run=(g,prevFin)=>{ G.year=2030; G.capY={2030:Math.round(b*g)}; const A=asInit(); A.cmt=prevFin==null?[]:[{y:2030,held:true,fin:prevFin}]; A.cur={y:2031,near:ids,on:true}; capCouncil(); return G.capY[2031]/G.capY[2030]-1; };
+  const r18=run(1.85,null); ok(Math.abs(r18)<1e-3,'1.8배 넘는데 인상 '+r18);
+  const r15=run(1.6,null); ok(r15<=.0201,'1.5배 넘는데 2% 초과 '+r15);
+  const rp=run(1.1,.05); ok(rp<=.0201,'직전 해 5% 인상 뒤 2% 초과 '+rp); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

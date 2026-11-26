@@ -50,7 +50,7 @@ const pkDisc=y=>PK_DISC[Math.max(0,Math.min(PK_DISC.length-1,y-G.year))];
 const PK_CLS_REF=[78.7,74.1,71.6,69.7,68.2,66.9,65.9,65,64.3,63.6,63,62.4,61.8,61.3,60.9,60.5,60.1,59.6,59.3,58.9,58.5,58.2];
 let _pkCls={k:null,g:null,m:{}};
 function pkClassEst(tid){ const k=G.year+':'+G.day+':'+(G.draftClass||[]).length; if(_pkCls.k!==k||_pkCls.g!==G)_pkCls={k,g:G,m:{}}; if(_pkCls.m[tid])return _pkCls.m[tid];
-  const L=(G.draftClass||[]).map(id=>G.players[id]).filter(p=>p&&p.prospect&&p.team==null).map(p=>{ try{ return aiDraftEst(tid,p).v; }catch(e){ return null; } }).filter(v=>Number.isFinite(v)).sort((a,b)=>b-a).slice(0,PK_CLS_REF.length); return _pkCls.m[tid]=L; }
+  const L=(G.draftClass||[]).map(id=>G.players[id]).filter(p=>p&&p.prospect&&p.team==null).map(p=>{ try{ return aiDraftEst(tid,p,true).v; }catch(e){ return null; } }).filter(v=>Number.isFinite(v)).sort((a,b)=>b-a).slice(0,PK_CLS_REF.length); return _pkCls.m[tid]=L; }
 function pkClassMul(t,rd,sl,y){ if(rd!==1||y!==G.year||!t||(G.draft&&G.draft.y===G.year))return 1; const L=pkClassEst(t.id); const i=Math.max(0,Math.min(PK_CLS_REF.length-3,Math.round(sl))); if(L.length<i+3)return 1;
   const e=(L[i]+L[i+1]+L[i+2])/3, r=(PK_CLS_REF[i]+PK_CLS_REF[i+1]+PK_CLS_REF[i+2])/3; return clamp(1+(e-r)*.04,.85,1.15); }
 /* 10구단 배율은 유지하고, 확장 리그는 4순번 이후 곡선을 늘린다. */
