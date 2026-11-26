@@ -23,20 +23,22 @@ let browser;
   check(width+' all180 new list photos decode without detail downloads',!requests.some(p=>p.startsWith('/assets/v26/')));
   const pixels=await page.evaluate(()=>{
    const before=JSON.stringify(G),rng=FO_RNG;FO_RNG=()=>{throw Error('Portrait read consumed gameplay RNG');};
-   try{let minimum=Infinity,outside=0;const canvas=document.createElement('canvas');canvas.width=canvas.height=128;const g=canvas.getContext('2d');
+   try{let minimum=Infinity,outside=0,skinChanged=0,skinSamples=[];const canvas=document.createElement('canvas');canvas.width=canvas.height=128;const g=canvas.getContext('2d');
     for(let n=180;n<360;n++){g.drawImage(F6IMG['f24-small:'+n],0,0,128,128);const raw=g.getImageData(0,0,128,128).data,painted=new Uint8ClampedArray(raw),mask=foreignPhotoCapMask(raw,128,FOREIGN24.anchors[n],n);foreignPhotoPaint(painted,128,foreignPhotoKit('seoul_comets').rgb,FOREIGN24.anchors[n],null,0,0,n);let changed=0;
-     for(let k=0;k<mask.length;k++){const i=k*4,d=raw[i]!==painted[i]||raw[i+1]!==painted[i+1]||raw[i+2]!==painted[i+2];if(d)changed++;if(mask[k]===0&&d)outside++;}minimum=Math.min(minimum,changed);}
-    return {minimum,outside,pure:before===JSON.stringify(G)};
+     for(let k=0;k<mask.length;k++){const i=k*4,d=raw[i]!==painted[i]||raw[i+1]!==painted[i+1]||raw[i+2]!==painted[i+2];if(d)changed++;if(mask[k]===0&&d)outside++;const x=k%128,y=Math.floor(k/128);if(d&&x>15&&x<113&&y>20&&y<105&&raw[i]>40&&raw[i]>raw[i+1]*1.05&&raw[i]>raw[i+2]*1.2){skinChanged++;if(skinSamples.length<16)skinSamples.push({n,x,y,raw:[raw[i],raw[i+1],raw[i+2]],mask:mask[k]});}}minimum=Math.min(minimum,changed);}
+    return {minimum,outside,skinChanged,skinSamples,pure:before===JSON.stringify(G)};
    }finally{FO_RNG=rng;}
   });
   check(width+' every new cap recolors with source cloth texture',pixels.minimum>50);
-  check(width+' face hair background and jersey pixels remain untouched',pixels.outside===0&&pixels.pure);
+  if(pixels.skinChanged)console.log('SKIN '+JSON.stringify(pixels));check(width+' face hair background and jersey pixels remain untouched',pixels.outside===0&&pixels.skinChanged===0&&pixels.pure);
+  check(width+' known ear-edge regression probes keep exact source pixels',await page.evaluate(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');return [[181,35,49],[192,92,43],[194,93,42],[220,94,45]].every(([n,x,y])=>{g.drawImage(F6IMG['f24-small:'+n],0,0);const raw=g.getImageData(0,0,128,128).data,painted=new Uint8ClampedArray(raw),m=foreignPhotoCapMask(raw,128,FOREIGN24.anchors[n],n),i=(y*128+x)*4;foreignPhotoPaint(painted,128,foreignPhotoKit('seoul_comets').rgb,FOREIGN24.anchors[n],null,0,0,n);return m[y*128+x]>0&&[0,1,2,3].every(k=>raw[i+k]===painted[i+k]);});}));
   const target=await page.evaluate(()=>{
    const e=ovrAll().find(e=>e.na==='미국'&&face17Choice({id:e.i,nat:e.na,orig:e.o,foreign:'용병'})>=180);if(!e)throw Error('Actual new overseas portrait missing: '+JSON.stringify({rows:ovrAll().length,marker:G.f26,assigned:Object.keys(G.f17||{}).length,sample:ovrAll().slice(0,3).map(e=>[e.na,e.i,ovPortraitChoice(e)])}));
-   window._photo26target=e.i;window._photo26slot=ovPortraitChoice(e);A.ovlPlayer(e.i);return {id:e.i,slot:_photo26slot};
+   window._photo26target=e.i;window._photo26slot=ovPortraitChoice(e);A.ovlPlayer(e.i);return {id:e.i,slot:_photo26slot,file:'/assets/v26/foreign180/'+String(FACE17.ids[_photo26slot].c-180).padStart(3,'0')+'.webp'};
   });
   await page.waitForFunction(()=>{const img=document.querySelector('.ov-player-hero img.ov-portrait-native'),n=FACE17.ids[_photo26slot].c;return img?.complete&&F6IMG['f24-large:'+n]?.ok;});
-  check(width+' actual overseas player card lazily loads384px photo',await page.evaluate(()=>{const n=FACE17.ids[_photo26slot].c;return F6IMG['f24-large:'+n].naturalWidth===384&&!!document.querySelector('.ov-player-hero');}));
+  const detailRequests=requests.filter(p=>p.startsWith('/assets/v26/'));check(width+' actual overseas player card lazily loads384px photo',detailRequests.length===1&&detailRequests[0]===target.file&&await page.evaluate(()=>{const n=FACE17.ids[_photo26slot].c;return F6IMG['f24-large:'+n].naturalWidth===384&&!!document.querySelector('.ov-player-hero');}));
+  check(width+'384px detail preserves photographed skin and background pixels',await page.evaluate(()=>{const n=FACE17.ids[_photo26slot].c,c=document.createElement('canvas');c.width=c.height=384;const g=c.getContext('2d');g.drawImage(F6IMG['f24-large:'+n],0,0);const raw=g.getImageData(0,0,384,384).data,painted=new Uint8ClampedArray(raw),m=foreignPhotoCapMask(raw,384,FOREIGN24.anchors[n],n);foreignPhotoPaint(painted,384,foreignPhotoKit('seoul_comets').rgb,FOREIGN24.anchors[n],null,0,0,n);for(let k=0;k<m.length;k++){const i=k*4,d=raw[i]!==painted[i]||raw[i+1]!==painted[i+1]||raw[i+2]!==painted[i+2],x=k%384,y=Math.floor(k/384),skin=x>45&&x<339&&y>60&&y<315&&raw[i]>40&&raw[i]>raw[i+1]*1.05&&raw[i]>raw[i+2]*1.2;if(d&&(m[k]===0||skin))return false;}return true;}));
   await page.screenshot({path:path.join(out,'overflow-debug-'+width+'.png')});const overflow=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth,elements:[...document.querySelectorAll('body *')].map(e=>({tag:e.tagName,cl:e.className,rect:e.getBoundingClientRect().toJSON()})).filter(e=>e.rect.width&&e.rect.right>innerWidth+2).slice(-20)}));if(overflow.scroll>overflow.width+2)console.log('OVERFLOW '+JSON.stringify(overflow));check(width+' website has no horizontal overflow',await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
   await page.screenshot({path:path.join(out,'overseas-'+width+'.png')});
   const rosters=await page.evaluate(()=>{
