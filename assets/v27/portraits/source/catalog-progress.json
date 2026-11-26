@@ -1278,5 +1278,129 @@
     "description": "Six unrelated fictional professional male baseball players. top left: age21, Japanese narrow triangular youthful face, prominent ears, slim runner body; top middle: age24, Japanese round broad face, close brows, stocky catcher; top right: age27, Japanese oval face, rectangular sports eyeglasses, lanky pitcher; bottom left: age30, Japanese square jaw, tan skin, faint moustache, muscular neck; bottom middle: age34, Japanese long narrow face, receding temples under cap, clean shaved, lean body; bottom right: age38, Japanese mature broad round face, gray sideburns and strong shoulders. All real plain royal BLUE baseball CAPS without ANY logo and WHITE baseball jerseys. No clipped caps: whole visor and crown below top12percent EMPTY gray margin in EVERY cell.",
     "blob": "4008c5c62e7f79b37108c9fd0438731d01e0e720",
     "path": "assets/v27/portraits/source/foreign/batch-jp-01.png"
+  },
+  {
+    "family": "amateur",
+    "batch": "07",
+    "ages": [
+      17,
+      18,
+      18,
+      17,
+      20,
+      22
+    ],
+    "glasses": [
+      1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "traits": [
+      "youthful long narrow face, sports glasses, lanky pitcher",
+      "round chubby youthful face, freckles, broad catcher shoulders",
+      "square jaw, prominent ears, clean shaved, slim runner",
+      "soft oval teenage face, round sports glasses, medium build",
+      "college player with wide cheekbones, tan skin, muscular neck",
+      "college catcher with broad round face and very stocky body"
+    ],
+    "description": "Six completely unrelated fictional Korean male teenage school or college baseball players. top left: age17, youthful long narrow face, sports glasses, lanky pitcher; top middle: age18, round chubby youthful face, freckles, broad catcher shoulders; top right: age18, square jaw, prominent ears, clean shaved, slim runner; bottom left: age17, soft oval teenage face, round sports glasses, medium build; bottom middle: age20, college player with wide cheekbones, tan skin, muscular neck; bottom right: age22, college catcher with broad round face and very stocky body. Benign age-appropriate school sports directory photographs. No beards, no glamour styling. All real plain royal BLUE baseball CAPS with NO LOGO and WHITE jerseys. Full cap crown and visor with plenty empty gray top margin in every cell.",
+    "blob": "9ae3c4ad312b596b79c68c979b98afa0b705142a",
+    "path": "assets/v27/portraits/source/amateur/batch-07.png"
+  },
+  {
+    "family": "amateur",
+    "batch": "08",
+    "ages": [
+      18,
+      17,
+      18,
+      18,
+      21,
+      22
+    ],
+    "glasses": [
+      0,
+      0,
+      1,
+      0,
+      1,
+      0
+    ],
+    "traits": [
+      "long youthful oval face, tall lean frame",
+      "small round face, slight acne, slim shoulders",
+      "square face, rectangular sports eyeglasses, sturdy teenage frame",
+      "broad youthful cheeks, short neck, heavy teenage catcher",
+      "college player, narrow face, clear sports glasses, lean body",
+      "college player, angular jaw, thick brows and broad shoulders"
+    ],
+    "description": "Six completely unrelated fictional Korean male teenage school or college baseball players. top left: age18, long youthful oval face, tall lean frame; top middle: age17, small round face, slight acne, slim shoulders; top right: age18, square face, rectangular sports eyeglasses, sturdy teenage frame; bottom left: age18, broad youthful cheeks, short neck, heavy teenage catcher; bottom middle: age21, college player, narrow face, clear sports glasses, lean body; bottom right: age22, college player, angular jaw, thick brows and broad shoulders. Benign age-appropriate school sports directory photographs. No beards, no glamour styling. All real plain royal BLUE baseball CAPS with NO LOGO and WHITE jerseys. Full cap crown and visor with plenty empty gray top margin in every cell.",
+    "blob": "a47ca85f2c7a23bfc1ce95ff4ba0649f7f0bce61",
+    "path": "assets/v27/portraits/source/amateur/batch-08.png"
+  },
+  {
+    "family": "amateur",
+    "batch": "09",
+    "ages": [
+      17,
+      18,
+      17,
+      18,
+      20,
+      21
+    ],
+    "glasses": [
+      0,
+      1,
+      0,
+      0,
+      0,
+      1
+    ],
+    "traits": [
+      "angular youthful face, big ears, lean runner frame",
+      "round face, thick sports glasses, stocky catcher shoulders",
+      "long narrow youthful face, soft eyebrows, lanky body",
+      "square young face, freckles, thick neck and medium athletic frame",
+      "college player with high cheekbones, broad nose and lean body",
+      "college player with oval face, rectangular glasses and sturdy frame"
+    ],
+    "description": "Six completely unrelated fictional Korean male teenage school or college baseball players. top left: age17, angular youthful face, big ears, lean runner frame; top middle: age18, round face, thick sports glasses, stocky catcher shoulders; top right: age17, long narrow youthful face, soft eyebrows, lanky body; bottom left: age18, square young face, freckles, thick neck and medium athletic frame; bottom middle: age20, college player with high cheekbones, broad nose and lean body; bottom right: age21, college player with oval face, rectangular glasses and sturdy frame. Benign age-appropriate school sports directory photographs. No beards, no glamour styling. All real plain royal BLUE baseball CAPS with NO LOGO and WHITE jerseys. Full cap crown and visor with plenty empty gray top margin in every cell.",
+    "blob": "04d47c63689cc118271a5483584a2a94e7684df4",
+    "path": "assets/v27/portraits/source/amateur/batch-09.png"
+  },
+  {
+    "family": "amateur",
+    "batch": "10",
+    "ages": [
+      18,
+      17,
+      18,
+      18,
+      22,
+      20
+    ],
+    "glasses": [
+      0,
+      0,
+      1,
+      0,
+      0,
+      0
+    ],
+    "traits": [
+      "very round youthful face, broad eyebrows and slim frame",
+      "long narrow youthful face, prominent ears, very lean shoulders",
+      "short square face, thin sports glasses and stocky teenage catcher",
+      "oval youthful face, acne scars, tall athletic pitcher",
+      "college player, angular face, tanned skin and muscular neck",
+      "college player with broad cheekbones, clean shaved and stocky body"
+    ],
+    "description": "Six completely unrelated fictional Korean male teenage school or college baseball players. top left: age18, very round youthful face, broad eyebrows and slim frame; top middle: age17, long narrow youthful face, prominent ears, very lean shoulders; top right: age18, short square face, thin sports glasses and stocky teenage catcher; bottom left: age18, oval youthful face, acne scars, tall athletic pitcher; bottom middle: age22, college player, angular face, tanned skin and muscular neck; bottom right: age20, college player with broad cheekbones, clean shaved and stocky body. Benign age-appropriate school sports directory photographs. No beards, no glamour styling. All real plain royal BLUE baseball CAPS with NO LOGO and WHITE jerseys. Full cap crown and visor with plenty empty gray top margin in every cell.",
+    "blob": "9fc64163291997738c6aee09e69058ad2868dbb0",
+    "path": "assets/v27/portraits/source/amateur/batch-10.png"
   }
 ]
