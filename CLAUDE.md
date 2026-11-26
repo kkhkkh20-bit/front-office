@@ -21,7 +21,7 @@ Current state / open PRs / pending replies: `docs/claude/STATUS.md` (read it fir
 
 ## Git / deploy
 - Branch per change, draft PR, CI = 32 `rules` shards + 6 `browser-and-sim` (~25-30 min, mostly runner queue). Refresh shard timings from CI logs with `node tools/rule-timings-update.cjs [--browser] <job logs>` when shards drift. No force-push/rebase; bring main in with `git merge origin/main`.
-- Merge only when rules 16/16 pass and browser failures are known ones (see STATUS). Set draft→ready before merge.
+- Merge only when all 32 rules shards pass and browser failures are known ones (see STATUS). Set draft→ready before merge.
 - Deploy = merge to main; verify `https://fronttime.kkhkkh-20.workers.dev/release.json` `"commit"`.
 - No model IDs in commits/PRs/code. Never commit secrets; never change/hardcode the CUP_ADMIN secret.
 - Ladder/transfer responses never expose account ids, tokens, device ids, emails or IPs.
