@@ -35,7 +35,7 @@ function merchOn(){ return !WORLD_BUILD&&!!G&&!!G.aiTruth; }
 /* o: {wp, champ, runner, ps} — season results. Same function for budget() and settlement, user and AI */
 function merchMul(tid,o){ o=o||{}; if(!merchOn())return {m:1,star:0,fan:0,res:0,v:0};
   const v=teamStar(tid).v, P=prOf(tid), fan=P?P.fan:50, wp=o.wp??.5;
-  const star=clamp((v-40)/260,-.12,.4), fanF=clamp((fan-50)/120,-.3,.3), res=clamp((wp-.5)*1.4,-.2,.2)+(o.champ?.25:o.runner?.12:o.ps?.05:0);
+  const star=clamp((v-70)/250,-.15,.35), fanF=clamp((fan-50)/120,-.3,.3), res=clamp((wp-.5)*1.4,-.2,.2)+(o.champ?.2:o.runner?.1:o.ps?.04:0); /* centred on the measured league average (top-3 star power ~70, seed 11, 5 seasons) */
   return {m:Math.round(clamp(1+star+fanF+res,.55,1.8)*1000)/1000,star,fan:fanF,res,v}; }
 /* base: the old '광고·상품' amount (unrounded). Returns the two ledger lines */
 function adMerch(tid,base,o){ const all=Math.round(base), ad=Math.round(base*(1-MERCH_SH)), M=merchMul(tid,o); const merch=merchOn()?Math.round(base*MERCH_SH*M.m):all-ad; return {ad,merch,M}; }
