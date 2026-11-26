@@ -1,14 +1,17 @@
 # Status
 
-Updated 2026-11-26 (Claude session 2). Deploy = merge to main (deploy.yml auto); verify release.json "commit".
+Updated 2026-11-26 (Claude session 2, after #472). Deploy = merge to main (deploy.yml auto); verify release.json "commit".
 
 ## Merged 11-25~26
 - #444 physics BIP · #454 CLAUDE.md accuracy-first · #455 jersey numbers · #456 contract terms · #459 transfer 24MB
 - #461 3군 derived tags · #462 ladder manager mode · #463 speed distribution · #470 salary-talk test setup (GM fired in seed)
 - Batch PR claude/batch-1126 (one CI run): #465 flaky checks, #458 foreign scouting, #464 trade odds, #466 roster tab neutral underline + patch history, #467 military table ability/pot, #468 def 2nd stats + 타구 분석 tab, #469 dribbler physics + cast fielder.
 
-## Open
-- Branch claude/jolly-gauss-l9m2w5 (draft PR): retirement (claude/retire-1125 merged in; rule tests 은퇴1125 6/6 + browser check pass locally), coach study two at once (cafe 폰세형 그립다), FA/무소속 관심 선수 button (cafe 부올). Merge after CI.
+- #472: retirement (notice/persuasion/archetypes/AI ceremonies), coach study 2 at once, FA/무소속 관심 선수, FA final reply no longer blocks when our offer is gone during fold/breakdown.
+
+## Backlog (owner 11-26: deferred, large)
+- Ladder manager mode in 3D cast: cast reads G.players/G.teams/G.games (~150 refs) and replays finished pbp; ladder runs in a separate world -> needs adapter + incremental per-PA replay + castHold isolation.
+- Roster salary summary (total, domestic top-40 vs cap) disappeared in 11-24 roster unify (salView in 36_roster_tab.js is dead code). Owner to decide whether to restore above the '연봉 정리' view.
 
 ## Paused (owner 11-25: fewer parallel agents)
 - Cap economy (claude/cap-economy-1125 never pushed; branch claude/cap-owner-approval exists): measurement sims main vs new. Not PR'd.
@@ -18,6 +21,8 @@ Updated 2026-11-26 (Claude session 2). Deploy = merge to main (deploy.yml auto);
 - Rule tests seed the world from the test NAME; world drift (e.g. #463) can fire the GM (ME()=-99) -> keep owner trust>=40 in simTo (pattern in FA/salary tests).
 - check-public-rosters-1124 (native-flows) intermittently loses entry scroll position (line 137/157) on CI only; locally scroll range >1000px. Root cause not found (suspect late re-render resetting .roster-special-body).
 - After merging main into a PR, rerun CI before merging (11-25 #463 lesson).
+- check-budget-chip '코치 영입으로 예산 여유가 바뀜' fails locally on main too (r0==r1); passes on CI.
 
 ## Pending replies (post-deploy)
-- 뚜땅 (def stats/Savant, keep original wording), Robos (retirement), 폰세형 그립다 (coach study), 부올 (FA watch); 폰세형 그립다 transfer size = already fixed by #459, 마스터쉐프 (trade bar), 안토 (잔류군), 노르디 (병역 표), 댄싱고구마 (dribbler), 리네르 (Samsung Internet menu: waiting for info).
+- 뚜땅 (def stats/Savant, keep original wording), 마스터쉐프 (trade bar), 노르디 (병역 표), 댄싱고구마 (dribbler), 리네르 (Samsung Internet menu: waiting for info).
+- 11-26 drafts given to owner: 폰세형 그립다 (coach study, transfer size), 부올 (FA watch), 안토 (잔류군), 총체적난국 (FA final stuck), 수영222 (foreign fit/adapt = accuracy gated; salary tab). Robos (retirement) can now be answered.
