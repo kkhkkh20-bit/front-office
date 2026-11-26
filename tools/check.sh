@@ -135,6 +135,7 @@ node tools/check-staff-photo-hd-1124.cjs || fail=1
 node tools/check-coach-photo-pool-1126.cjs || fail=1
 node tools/check-staff-photo-controls-1126.cjs || fail=1
 node tools/check-scout-photo-1127.cjs || fail=1
+node tools/check-portraits27-1127.cjs || fail=1
 node tools/check-foreign-photo-1124.cjs || fail=1
 node tools/check-foreign-photo-pool-1126.cjs || fail=1
 step "중계 얼굴(시트 늦게 도착)"; node tools/check-cast-face-redraw-1119.cjs || fail=1
