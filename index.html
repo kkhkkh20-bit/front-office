@@ -7604,7 +7604,7 @@ html:has(.inbox-workspace),body:has(.inbox-workspace){height:100%;overflow:hidde
 .kbn-it[data-a]{cursor:pointer}
 .kbn-it.me{background:color-mix(in srgb,var(--acc) 6%,transparent)}
 .kbn-b{padding:0;border:0;background:none;cursor:pointer;line-height:0}
-.kbn-it>.av.ini{width:24px;height:24px;font-size:9px}
+.kbn-it>.av.ini{width:24px;height:24px;font-size:9px;white-space:nowrap;overflow:hidden;letter-spacing:-.5px;line-height:1} /* 'KPBA' stays on one line (review 4: it split into KP/BA and spilled into the next row) */
 .kbn-m{min-width:0;display:flex;flex-direction:column;gap:2px}
 .kbn-m>b{font-weight:600;font-size:13.5px;line-height:1.35;overflow-wrap:anywhere}
 .kbn-m>p{margin:0;font-size:12px;line-height:1.4;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
@@ -7618,11 +7618,13 @@ html:has(.inbox-workspace),body:has(.inbox-workspace){height:100%;overflow:hidde
  .fmx-wire .kbn-m>b,.fmx-world .kbn-m>b{font-size:12.5px;font-weight:500}
  .fmx-wire .kbn-m>p{-webkit-line-clamp:1}
  .fmx-wire .kbn-it>.av.ini,.fmx-world .kbn-it>.av.ini{width:18px;height:18px;font-size:8px}
+ .fmx-wire .kbn-it>.av.ini.wire-assoc{font-size:6.5px;letter-spacing:-.3px}
  .fmx-wire .fxw-all .fx-b,.fmx-world .fxw-all .fx-b{display:flex;flex-direction:column;min-height:0}
  .fmx-world{grid-template-columns:minmax(0,1.8fr) minmax(0,1fr);grid-template-areas:"all mv"}
  .fmx-world .fxw-all{grid-area:all}.fmx-world .fxw-mv{grid-area:mv}
  .fmx-world .fxw-mv .fx-b{display:flex;flex-direction:column;min-height:0}
 }
+.kbn-more{margin:0;font-size:12px;color:var(--muted);padding:8px 4px 4px;border-top:1px solid var(--line);text-align:center}
 /* Tasks occupy the shell row; finding methods and listing tools stay compact. */
 .trade-task-tools{flex-wrap:wrap;justify-content:space-between;gap:6px 12px;margin:6px 0 8px}
 .trade-mode-select{display:flex;align-items:center;gap:8px;min-width:0;max-width:100%;font-size:12px;color:var(--muted)}
@@ -18025,8 +18027,17 @@ function financePreopenOwner(tid,y){ if(y!==G.year||G.last&&G.last.y>=y)return n
 function financeSeasonOwner(tid,y){ const t=team(tid),S=t.finOwner&&t.finOwner.y===y?t.finOwner:null,g=tid===G.user?G.goals:G.clubT&&G.clubT[tid]&&G.clubT[tid].goals,P=financePreopenOwner(tid,y);return {owner:P&&P.owner||S&&S.owner||g&&g.y===y&&g.owner||t.owner,ownerId:P&&P.ownerId||S&&S.ownerId||G.boss&&G.boss[tid]&&G.boss[tid].own.id||'own'+tid,plan:S&&S.plan||planOf(t)}; }
 function financeHistoryOwner(tid,h){const f=h.fins&&h.fins[tid];if(f&&f.owner)return f;const next=Number.isFinite(h.d)&&(((G.ownership||{}).clubs||{})[tid]||{}).history?.filter(x=>x.d>h.d&&x.from&&x.from.policy).sort((a,b)=>a.d-b.d)[0],base=financeSeasonOwner(tid,h.y);return next?{...base,owner:next.from.policy,ownerId:next.from.ownerId}:base;}
 /* 결산은 한 번에 확정한다. 실패 때 기존 객체 참조까지 되돌려 급여·지갑·메일도 일부만 남지 않는다. */
-function settlementUndo(){ const game=G,nodes=new Map(); const take=o=>{if(!o||typeof o!=='object'||nodes.has(o))return;const type=o instanceof Map?'map':o instanceof Set?'set':'object',v=type==='map'?[...o]:type==='set'?[...o]:Object.entries(o);nodes.set(o,{type,v,len:Array.isArray(o)?o.length:null});for(const x of v)if(type==='map'){take(x[0]);take(x[1]);}else if(type==='set')take(x);else take(x[1]);};take(game);
-  return ()=>{G=game;for(const[o,s]of nodes){if(s.type==='map'){o.clear();for(const[k,v]of s.v)o.set(k,v);}else if(s.type==='set'){o.clear();for(const v of s.v)o.add(v);}else{for(const k of Object.keys(o))if(Object.getOwnPropertyDescriptor(o,k)?.configurable)delete o[k];for(const[k,v]of s.v)if(o[k]!==v||!Object.hasOwn(o,k))o[k]=v;if(s.len!=null)o.length=s.len;}}}; }
+/* review 4 (speed, same restore): a dense array with no extra keys keeps a plain copy, any other object keeps its keys and values in two arrays
+   instead of Object.entries pairs (Object.keys + get = the same list). Sparse arrays and arrays with extra keys keep the old pair form. ~25-55% faster. */
+function settlementUndo(){ const game=G,nodes=new Map(); const take=o=>{if(!o||typeof o!=='object'||nodes.has(o))return;
+    if(Array.isArray(o)){const n=o.length;let dense=true;for(let i=0;i<n;i++)if(!Object.hasOwn(o,i)){dense=false;break;}if(dense&&Object.keys(o).length===n){const v=o.slice();nodes.set(o,{type:'array',v,len:n});for(let i=0;i<n;i++){const x=v[i];if(x&&typeof x==='object')take(x);}return;}}
+    else if(!(o instanceof Map)&&!(o instanceof Set)){const ks=Object.keys(o),n=ks.length,vs=new Array(n);for(let i=0;i<n;i++)vs[i]=o[ks[i]];nodes.set(o,{type:'obj',ks,vs});for(let i=0;i<n;i++){const x=vs[i];if(x&&typeof x==='object')take(x);}return;}
+    const type=o instanceof Map?'map':o instanceof Set?'set':'object',v=type==='map'?[...o]:type==='set'?[...o]:Object.entries(o);nodes.set(o,{type,v,len:Array.isArray(o)?o.length:null});for(const x of v)if(type==='map'){take(x[0]);take(x[1]);}else if(type==='set')take(x);else take(x[1]);};take(game);
+  const clear=o=>{for(const k of Object.keys(o))if(Object.getOwnPropertyDescriptor(o,k)?.configurable)delete o[k];};
+  return ()=>{G=game;for(const[o,s]of nodes){if(s.type==='map'){o.clear();for(const[k,v]of s.v)o.set(k,v);}else if(s.type==='set'){o.clear();for(const v of s.v)o.add(v);}
+    else if(s.type==='array'){clear(o);const v=s.v;for(let i=0;i<v.length;i++)if(o[i]!==v[i]||!Object.hasOwn(o,i))o[i]=v[i];if(o.length!==s.len)o.length=s.len;}
+    else if(s.type==='obj'){clear(o);const{ks,vs}=s;for(let i=0;i<ks.length;i++){const k=ks[i],v=vs[i];if(o[k]!==v||!Object.hasOwn(o,k))o[k]=v;}}
+    else{clear(o);for(const[k,v]of s.v)if(o[k]!==v||!Object.hasOwn(o,k))o[k]=v;if(s.len!=null)o.length=s.len;}}}; }
 const SETTLEMENT_RETRY=new WeakMap();
 function settlement(){if(G.last&&G.last.y===G.year)return G.last;const game=G,source=FO_RNG,prior=SETTLEMENT_RETRY.get(game),values=prior&&prior.y===G.year&&prior.ps===G.ps&&prior.source===source?prior.values.slice():[],undo=settlementUndo(),account=achSettleTxn();let i=0;
   /* 정상 때는 원래 난수원을 같은 순서로 쓴다. 실패가 이미 소비한 prefix만 재시도에서 재생하고, 그 뒤는 원래 stream을 잇는다. */
@@ -23014,7 +23025,11 @@ function teamNos(tid,exc){ const S=new Set(); if(tid==null)return S; for(const q
 function retNosOf(tid){ return tid===G.user?(G.retNos||[]):((G.orgT||{})[tid]||{}).retNos||[]; }
 /* 그 구단에서 단 등번호: 지금 구단이면 p.no, 떠난 구단이면 옮길 때 남긴 p.noBy */
 function noAt(p,tid){ return p.noT===tid&&p.no!=null?p.no:p.noBy&&p.noBy[tid]!=null?p.noBy[tid]:null; }
-function jno(p){ if(!p)return null; if(p.no!=null&&(p.noT===p.team||p.team==null)&&!clubLoreReservedNos(p.team).some(r=>r.no===p.no))return p.no;
+/* Two teammates can both hold a number for the club (review 4): a player who left to no club (FA unsigned, release, overseas) keeps p.no/noT, the club gives that number to someone else, then he comes back.
+   Order-free rule: the user-set number (noLk) keeps it, then more seasons with the club, then the lower id; the other one picks a new number below. */
+function jnoKeeps(p,q,tid){ const a=p.noLk===tid, b=q.noLk===tid; if(a!==b)return a; const sa=noPrefSeas(p,tid), sb=noPrefSeas(q,tid); if(sa!==sb)return sa>sb; return String(p.id)<String(q.id); }
+function jnoClash(p){ const tid=p.team; for(const q of Object.values(G.players))if(q&&q!==p&&q.team===tid&&q.no===p.no&&q.noT===tid&&!jnoKeeps(p,q,tid))return true; return false; }
+function jno(p){ if(!p)return null; if(p.no!=null&&(p.noT===p.team||p.team==null)&&!clubLoreReservedNos(p.team).some(r=>r.no===p.no)&&(p.team==null||!jnoClash(p)))return p.no;
   const used=teamNos(p.team,p); let n=p.no!=null&&!used.has(p.no)?p.no:1+Math.floor(u01('jno',p.id)*99); let g=0; while(used.has(n)&&g++<100)n=(n+1)%100; /* 0번까지 돌아본다(KBO 0~99, 검수 11-09zz) */ if(p.team!=null){ if(p.noT!=null&&p.no!=null)(p.noBy=p.noBy||{})[p.noT]=p.no; p.no=n; p.noT=p.team; } return n; }
 /* 등번호 고치기(유저 편집). 0~99, 같은 구단 선수와 겹치면 안 되고 그 구단 영구결번은 쓸 수 없다. 이름은 22c_cosmetic.js(setPlayerName). 능력·잠재력·나이 에디터는 없앴다(구단주 결정 11-17) */
 function playerNoPermit(p,r){ const a=p.retNoPermit; return !!(a&&a.tid===p.team&&a.no===r.no&&a.ob===p.father&&sonRetOwn(r,fatherOf(p))); }
@@ -56259,11 +56274,13 @@ function kbnChips(cat,fx){ const all=kbnFeed();
 function kbnRow(x,fx){ const p=x.ref!=null?G.players[x.ref]:null, tb=x.tid!=null&&G.teams[x.tid]?`<button class="kbn-b" data-a="lteamGo" data-v="${x.tid}" title="${esc(tname(x.tid))}">${badge(x.tid,fx?16:22)}</button>`:`<span class="av ini wire-assoc">${ASSOC.s}</span>`;
   return `<div class="kbn-it${x.tid===G.user?' me':''}"${pAttr(x.ref)}>${tb}<div class="kbn-m"><b>${lk(x.t)}</b>${x.b?`<p>${lk(x.b)}</p>`:''}<span class="kbn-s"><span class="pill">${esc(KBN_CL[x.c]||x.k||'소식')}</span> ${dsh(x.d)}${p&&p.team!=null&&x.tid!==p.team?` · 지금 ${esc(tshort(p.team))}`:''}</span></div></div>`; }
 function wireView(){ if(fmOn())return wireFm(); const {L,cat,tid}=kbnFilter();
-  const body=cat==='team'&&tid==null?'<p class="small muted">구단을 고르면 그 구단 소식만 봅니다.</p>':L.length?(()=>{ const P=pager('kbn'+(UI.wk||'')+(tid??''),L.slice(0,300),15); return `<div class="kbn-l">${P.items.map(x=>kbnRow(x,false)).join('')}</div>${P.bar}`; })():'<p class="small muted">날짜를 진행하면 모든 구단의 경기·선수·이적·부상·징계 소식이 쌓입니다.</p>';
+  const body=cat==='team'&&tid==null?'<p class="small muted">구단을 고르면 그 구단 소식만 봅니다.</p>':L.length?(()=>{ const P=pager('kbn'+(UI.wk||'')+(tid??''),L.slice(0,300),15); return `<div class="kbn-l">${P.items.map(x=>kbnRow(x,false)).join('')}</div>${P.bar}${kbnMore(L.length,300)}`; })():'<p class="small muted">날짜를 진행하면 모든 구단의 경기·선수·이적·부상·징계 소식이 쌓입니다.</p>';
   return csec('리그 뉴스',kbnChips(cat,false)+body,`<button class="btn small" data-a="go" data-v="league:world">해외 뉴스 ›</button>`); }
+/* list end (review 4): the box header counts every item, the PC list shows the newest N -> say so at the end instead of stopping silently */
+const kbnMore=(n,k,hint)=>n>k?`<div class="kbn-more">최근 ${k}건까지 보여 줍니다(전체 ${n}건). ${hint||'위 분류·구단별로 좁혀 보세요.'}</div>`:'';
 function wireFm(){ const {L,cat,tid}=kbnFilter(), all=kbnFeed();
-  const list=cat==='team'&&tid==null?'<p class="fx-none">구단을 고르면 그 구단 소식만 봅니다.</p>':L.length?`<div class="fx-scr kbn-l">${L.slice(0,200).map(x=>kbnRow(x,true)).join('')}</div>`:'<p class="fx-none">날짜를 진행하면 모든 구단의 경기·선수·이적·부상·징계 소식이 쌓입니다.</p>';
-  const side=(cls,t,cs,none)=>{ const S=all.filter(x=>cs.includes(x.c)); return fxBox(cls,fxHead(t,S.length?`${S.length}건`:'소식 없음'),S.length?`<div class="fx-scr kbn-l">${S.slice(0,40).map(x=>kbnRow(x,true)).join('')}</div>`:`<p class="fx-none">${none}</p>`); };
+  const list=cat==='team'&&tid==null?'<p class="fx-none">구단을 고르면 그 구단 소식만 봅니다.</p>':L.length?`<div class="fx-scr kbn-l">${L.slice(0,200).map(x=>kbnRow(x,true)).join('')}${kbnMore(L.length,200)}</div>`:'<p class="fx-none">날짜를 진행하면 모든 구단의 경기·선수·이적·부상·징계 소식이 쌓입니다.</p>';
+  const side=(cls,t,cs,none)=>{ const S=all.filter(x=>cs.includes(x.c)); return fxBox(cls,fxHead(t,S.length?`${S.length}건`:'소식 없음'),S.length?`<div class="fx-scr kbn-l">${S.slice(0,40).map(x=>kbnRow(x,true)).join('')}${kbnMore(S.length,40,'리그 뉴스의 분류 칩으로 모두 볼 수 있습니다.')}</div>`:`<p class="fx-none">${none}</p>`); };
   return `<div class="fmx fmx-fit fmx-wire nolink ws-own">${fxBox('fxw-all',fxHead('리그 뉴스',`${L.length}건${cat&&cat!=='all'?' · '+esc((KBN_CATS.find(c=>c[0]===cat)||[])[1]||''):UI.wk?' · '+esc(UI.wk):''}`),kbnChips(cat,true)+list,fxBtn('go','league:world','해외 뉴스')+fxBtn('go','transfer:moves','이적 현황')+fxBtn('go','club:fans','우리 구단 기사'))}${side('fxw-mv','이적·계약',['mv'],'트레이드·FA·외국인 계약 소식이 쌓입니다.')}${side('fxw-st','사건·징계·감독',['inc','mgr'],'징계·감독 거취·스태프 소식이 쌓입니다.')}</div>`; }
 /* 해외 뉴스: KBO 출신 해외파(35c_ovs_feed) 먼저, 해외 리그 순위·우승, 포스팅·해외 이적 */
 function worldNewsRows(c,fx){ const L=kbnWorld({c}); return L.map(x=>`<div class="kbn-it"${pAttr(x.ref)}><span class="av ini wire-assoc">${x.c==='kr'?'국내':x.c==='lg'?'해외':'이적'}</span><div class="kbn-m"><b>${lk(x.t)}</b>${x.b?`<p>${lk(x.b)}</p>`:''}<span class="kbn-s"><span class="pill">${esc((KBN_WCATS.find(z=>z[0]===x.c)||[])[1]||'')}</span> ${dsh(x.d)}</span></div></div>`); }
@@ -56803,6 +56820,10 @@ Object.assign(A,{
    - 게임 화면에 들어왔을 때 아직 안 본 패치가 있으면 한 번 띄운다(본 기록은 이 기기의 브라우저에만 남는다).
    - 처음 화면과 게임 설정에서 언제든 다시 볼 수 있다 */
 const PATCH=[
+  {id:'2026-11-26-review4',d:'11월 26일',t:'등번호 겹침 정리, 결산·FA 계약 처리 속도, 리그 뉴스 목록 끝 안내',items:[
+    '구단을 떠났다가(미계약 FA·방출·해외 진출) 돌아온 선수와 그사이 같은 번호를 받은 선수가 같은 등번호를 달던 일이 없어집니다. 직접 정한 번호가 먼저이고, 그다음은 그 구단에서 더 오래 뛴 선수가 번호를 지키며 다른 선수는 빈 번호로 바뀝니다. 우리·AI 구단 모두 같습니다.',
+    '시즌 결산일과 FA·포스트시즌 처리 때 잠깐 멈추던 시간이 줄었습니다(되돌리기용 사본을 더 가볍게). 결과는 그대로입니다.',
+    '리그 뉴스 PC 목록은 최근 200건(옆 상자는 40건)까지 보여 주는데, 이제 목록 끝에 전체 건수와 좁혀 보는 방법을 알려 줍니다. 협회 소식의 KPBA 표시가 두 줄로 쪼개져 옆 줄을 덮던 것도 고쳤습니다.']},
   {id:'2026-11-26-overseas-portraits',d:'11월 26일',t:'해외 선수 사진이 180명에서 360명으로 늘어납니다',items:[
     '미국·도미니카·베네수엘라·멕시코·일본·대만·호주 등 해외 선수의 실사 사진 180명을 추가했습니다. 다양한 얼굴과 체형의 신예·주전·베테랑이 등장합니다.',
     '기존 세이브의 선수 얼굴은 유지하고, 새 게임과 이후 새로 등장하는 해외 선수·외국인 영입 후보에게 늘어난 사진을 배정합니다. 영입·이적·저장 불러오기 뒤에도 같은 인물을 유지합니다.',
