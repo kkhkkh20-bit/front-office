@@ -164,3 +164,18 @@ function budgetSplit(){ const b=budget(), t=team(G.user), ci=b.ci, S=G.spend||{}
     buy:{avail:Math.max(0,Math.round(spendable(G.user))),cash:Math.max(0,Math.round(t.cash||0)),room:Math.round(spendRoom()),spent:bSp,yr:bSp},
     pay:{capLeft:ci.cap-ci.pay,floorGap:Math.max(0,ci.floor-ci.pay),pay:ci.pay,cap:ci.cap,floor:ci.floor,room:Math.round(b.roomGoal),fRoom:Math.round(b.fRoom||0),spent:Math.round(pY),yr:Math.round(pY)},
     ops:{budget:Math.round(oY),spent:oSp,left:Math.round(oY)-oSp,yr:Math.round(oY)}}; }
+
+/* ===== Parent-company events (owner 11-26): a club's backer can suddenly tighten or loosen its purse =====
+   Every Nov 12 (after the Nov 5 settlement, before the FA market) each non-independent club rolls once, seeded per club/year (never the main R()):
+   cut 9%  (parent-company results worsen: next season's owner support x0.7, AI clubs spend to 92% of their usual cap line),
+   freeze 3% (group restructuring: support x0.45, AI clubs to 85%), boost 7% (parent business booming: support x1.2, AI clubs to 105%).
+   Same rules for the user's club and AI clubs. The user gets a mail, AI clubs a wire line. Off in world build. */
+const PC_EV={cut:{p:.09,m:.7,cap:.92,t:'모기업 실적 악화',txt:'모기업 실적이 나빠져 다음 시즌 구단 지원이 줄어듭니다'},freeze:{p:.03,m:.45,cap:.85,t:'그룹 구조조정',txt:'그룹 구조조정으로 다음 시즌 구단 지원이 크게 줄어듭니다'},boost:{p:.07,m:1.2,cap:1.05,t:'모기업 투자 확대',txt:'모기업 사업이 잘돼 다음 시즌 구단 지원이 늘어납니다'}};
+function pcEvOf(t,y){ const e=t&&t.pcEv; return e&&e.y===(y??sponSeason())?e:null; }
+function pcSupMul(t){ const e=pcEvOf(t); return e?PC_EV[e.k].m:1; }
+function pcCapMul(t){ const e=pcEvOf(t); return e?PC_EV[e.k].cap:1; }
+function pcEvYear(){ if(WORLD_BUILD||!G||!G.teams)return; const y=G.year+1;
+  for(const t of G.teams){ if(t.indie||(t.pcEv&&t.pcEv.y===y))continue; const r=withRng(rngHash('pcEv',y,t.id),()=>R()); let acc=0,k=null; for(const [kk,v] of Object.entries(PC_EV)){ acc+=v.p; if(r<acc){ k=kk; break; } } if(!k)continue;
+    t.pcEv={y,k,d:G.day}; const E=PC_EV[k];
+    if(t.id===G.user&&!G.unemp){ try{ mail('구단주',`${E.t}: ${y}시즌 지원 ${E.m<1?'축소':'확대'}`,`${E.txt}(구단주 지원 한도 약 ${Math.round((E.m-1)*100)}%).\n\n이 변화는 ${y}시즌 한 해 동안 적용됩니다. 영입 가능액과 구단주 지원 요청에 그대로 반영되니 FA·연장 계획을 다시 점검하세요.`,{kind:'재정',imp:true}); }catch(e){} }
+    else { try{ wire('구단',`${tshort(t.id)}, ${E.t}로 ${y}시즌 ${E.m<1?'씀씀이를 줄일 듯':'지갑을 열 듯'}`,{tid:t.id}); }catch(e){} } } }

@@ -12377,6 +12377,15 @@ T('[구단주 11-26 해외 선수 전체 화면] 해외 선수 상세용 펼친 
 T('[구단주 11-26 해외 부상 미리 보임] 올해 미리 만든 해외 시즌의 부상은 실제로 일어나기 전에는 한국행 의향 점수·이유에 나오지 않는다(화면 문구도 같은 공개 기준 ovInjPub)(지난해 부상은 그대로)',()=>{ fresh(); G.aiTruth=1; const e=G.wps.L.find(x=>!x.ij)||G.wps.L[0]; const has=()=>JSON.stringify(kboWillOf(e)).includes('부상');
   e.ij={y:G.year,d:97,f:.6}; ok(ovlFrac(G.year)<.6,'준비: 시즌 전이어야 함'); ok(!has(),'아직 안 다쳤는데 부상이 의향에 들어감');
   e.ij={y:G.year-1,d:97,f:.6}; ok(has(),'지난해 부상이 빠짐'); delete e.ij; });
+T('[구단주 11-26 모기업 이벤트] 해마다 11월 12일 구단마다 한 번(씨앗 난수): 실적 악화·구조조정이면 다음 시즌 지원·AI 지출선이 줄고 호황이면 는다. 우리·AI 같은 규칙, 주 난수 무사용, 세계 만들기 중 없음',()=>{ fresh(); G.aiTruth=1; const r0=__rngCalls(); const y0=G.year; let n={cut:0,freeze:0,boost:0}, tot=0;
+  for(let k=0;k<40;k++){ G.year=y0+k; for(const t of G.teams)delete t.pcEv; pcEvYear(); for(const t of G.teams){ if(t.indie)continue; tot++; if(t.pcEv&&t.pcEv.y===G.year+1)n[t.pcEv.k]++; } }
+  G.year=y0; ok(__rngCalls()===r0,'주 난수를 씀'); const f=x=>x/tot; ok(f(n.cut)>.04&&f(n.cut)<.15&&f(n.freeze)>.005&&f(n.freeze)<.07&&f(n.boost)>.03&&f(n.boost)<.12,'빈도가 이상함 '+JSON.stringify(n)+' / '+tot);
+  const t=G.teams.find(x=>!x.indie&&x.id!==G.user); delete t.pcEv; const s0=supportCap(t), c0=aiCapMul(t); t.pcEv={y:sponSeason(),k:'cut'}; ok(supportCap(t)<s0&&Math.abs(aiCapMul(t)-c0*.92)<1e-9,'실적 악화가 지원·지출선에 안 들어감');
+  t.pcEv={y:sponSeason(),k:'boost'}; ok(supportCap(t)>s0&&aiCapMul(t)>c0,'호황이 안 들어감'); t.pcEv={y:sponSeason()+1,k:'cut'}; ok(supportCap(t)===s0,'다른 시즌 이벤트가 지금 적용됨'); delete t.pcEv; });
+T('[구단주 11-26 자기 유망주 판단] 보통은 자기 구단 스카우트·코치 눈으로 잠재력을 읽어(오차, 연차가 쌓이면 좁아짐) 특급으로 보이는 선수를 묶고, 어려움은 정확히 안다. 같은 해 같은 값, 주 난수 무사용',()=>{ fresh(); G.aiTruth=1; const t=G.teams.find(x=>x.id!==G.user); const L=domestic(t.id).filter(q=>!q.ys&&!q.foreign).slice(0,30); const r0=__rngCalls();
+  G.cfg=G.cfg||{}; G.cfg.hard=false; const d=L.map(p=>aiOwnPot(t,p)-p.pot); ok(d.some(x=>Math.abs(x)>.5),'보통인데 정확히 앎'); ok(L.every(p=>aiOwnPot(t,p)===aiOwnPot(t,p)),'같은 날 값이 바뀜');
+  const p=L[0], s0=p.svc; p.svc=0; const e0=Math.abs(aiOwnPot(t,p)-p.pot); p.svc=6; const e6=Math.abs(aiOwnPot(t,p)-p.pot); p.svc=s0; ok(e6<=e0+1e-9,'연차가 쌓여도 오차가 그대로 이상');
+  G.cfg.hard=true; ok(L.every(p=>aiOwnPot(t,p)===p.pot),'어려움인데 정확히 모름'); G.cfg.hard=false; ok(__rngCalls()===r0,'주 난수를 씀'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

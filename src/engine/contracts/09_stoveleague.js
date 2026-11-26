@@ -268,11 +268,15 @@ function aiExtEarly(all,done){ const got=new Set(done.map(x=>x.p.id));
    high-potential players (real pre-FA multi-year deals): age <=26, true potential (AI knows it, G.aiTruth) among the club's best, 5-7 years,
    priced by the same extDemand/aiExtNeg as user extensions (young players are valued at ovr+(pot-ovr)*.4). The lower the club's cap use,
    the more deals (<80%: 3, <90%: 2, <97%: 1). Room up to the cap. Seeded randomness only; off in world build and on easy. */
+/* How a club reads its OWN young player's potential (owner 11-26): hard knows it (G.aiTruth); normal/easy read it through their own coaches and
+   scouts, so a club can lock up a player who only looks like a future star. Error ~ club scouting x .6 (own player, seen every day), fixed per
+   club/player/year (hn, no RNG); it narrows with pro experience (svc). */
+function aiOwnPot(t,p){ if(HARD()&&G.aiTruth)return p.pot; const sd=Math.max(1.5,(t.scoutSd||6)*.6*(p.svc>=4?.6:p.svc>=2?.8:1)); return p.pot+hn('ownPot'+t.id+':'+G.year,p.id)*sd; }
 function aiExtYoung(all,done){ const got=new Set(done.map(x=>x.p.id));
   for(const t of G.teams)withRng(rngHash('aiExtYoung',G.year,t.id),()=>{ if(t.id===ME()||t.cash<-3000)return; const cap=capOf(G.year+1), use=capPay(t.id)/cap; let lim=use<.8?3:use<.9?2:use<.97?1:0; if(!lim)return; let room=cap-capPay(t.id);
-    const ps=domestic(t.id).filter(q=>!q.ys&&!q.foreign), potTop=ps.slice().sort((a,b)=>b.pot-a.pot).slice(0,6).map(q=>q.id), top=new Set(potTop);
-    const C=all.filter(p=>p.team===t.id&&!got.has(p.id)&&!p.foreign&&!p.ys&&!p.extNext&&!p.faC&&!p.ext&&p.age<=26&&ovr(p)>=50&&(p.pot>=70||(top.has(p.id)&&p.pot>=64))).filter(p=>faSvc(p)-(p.svc||0)>=2).sort((a,b)=>b.pot-a.pot||ovr(b)-ovr(a));
-    for(const p of C){ if(lim<=0)break; const years=Math.max(extMinY(p),p.pot>=72?7:p.pot>=68?6:5);
+    const ps=domestic(t.id).filter(q=>!q.ys&&!q.foreign), seen=q=>aiOwnPot(t,q), potTop=ps.slice().sort((a,b)=>seen(b)-seen(a)).slice(0,6).map(q=>q.id), top=new Set(potTop);
+    const C=all.filter(p=>p.team===t.id&&!got.has(p.id)&&!p.foreign&&!p.ys&&!p.extNext&&!p.faC&&!p.ext&&p.age<=26&&ovr(p)>=50&&(seen(p)>=70||(top.has(p.id)&&seen(p)>=64))).filter(p=>faSvc(p)-(p.svc||0)>=2).sort((a,b)=>seen(b)-seen(a)||ovr(b)-ovr(a));
+    for(const p of C){ if(lim<=0)break; const years=Math.max(extMinY(p),seen(p)>=72?7:seen(p)>=68?6:5);
       const d0=round5(Math.min(faTop(),Math.max(extFloor(p,years),extDemand(p,years)*(hasAgent(p)?agExtMul(p,t.id):1)))); if(d0<=p.sal||d0-p.sal>room)continue;
       const ng=aiExtNeg(p,t,years,room); if(!ng)continue; const d=ng.a; const AT=aiExtTerms(p,t,d,years);
       p.extNext={annual:AT?AT.annual:d,years,...(AT?{terms:AT}:{})}; room-=p.extNext.annual-p.sal; lim--; got.add(p.id);
@@ -336,7 +340,7 @@ function faInterest(t,p,nc){ /* nc: sign-and-trade view (cafe 11-23): the buyer 
   if(faOutBlocked(t.id,p))return 0;
   const pl=planOf(t); /* 운영 전략: 긴축 구단은 외부 FA를 잡지 않고, 유망주 수집 구단은 서른 넘은 외부 FA를 보지 않는다(자기 선수도 서른셋부터는 놓아준다) */
   const shortVeteran=!WORLD_BUILD&&p.age>=31&&ovr(p)>=60&&!retireVetRule(p)&&p.ask.years===1&&p.ask.annual<=marketSal(ovr(p)+pvShift(p))*1.15;
-  if(pl==='tight'&&(t.id!==p.faFrom||p.ask.annual>=600))return 0; if(pl==='build'&&p.age>=(t.id===p.faFrom||planYears(t)>=3?33:31)&&!shortVeteran)return 0;
+  if(pl==='tight'&&(t.id!==p.faFrom||p.ask.annual>=600))return 0; if(pl==='build'&&p.age>=(t.id===p.faFrom||planYears(t)>=3?33:(!WORLD_BUILD&&!SOFT()&&capPay(t.id)<capOf(sponSeason())*.75?34:31))&&!shortVeteran)return 0; /* owner 11-26: a rebuilding club with a low payroll still signs prime-age FAs (up to 33) to anchor the young roster */
   const tg=faTgt(t,p); if(t.id!==ME()&&capPay(t.id)+p.ask.annual*.9>capOf(sponSeason())*((t.id===p.faFrom?1.02:1)+(t.mode==='contend'&&t.cash>3000?.04:0)+(tg?.08:0)+(vb>=.15?.06:0)+(hd?.08:0))*(hd?Math.max(1,aiCapMul(t)):aiCapMul(t)))return 0; /* 지난해 초과 구단은 더 아끼고, 올인 구단은 넘겨도 산다 */
   if(t.id!==p.faFrom&&t.cash<-3000&&!hd)return 0;
   if(t.id!==p.faFrom&&ovr(p)<47)return 0;
