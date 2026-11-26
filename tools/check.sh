@@ -168,6 +168,7 @@ step "해외 리그 허브·리그별 기록·역대 화면"; node tools/check-o
 step "해외 선수·구단 카드·공개 정보·장식 사진 설정"; node tools/check-overseas-cards-ui.cjs || fail=1
 step "해외 리그 전체 선수단·스카우트 경계·선수 카드"; node tools/check-overseas-league-rosters-1123.cjs || fail=1
 step "해외 선수단 카드·한국행 의향·관찰·문의"; node tools/check-foreign-scouting-1125.cjs || fail=1
+step "구단주 11-26: 해외 리그 선수 전체 선수 정보 화면(탭·스카우트 범위·Esc 복귀)"; node tools/check-overseas-profile-1126.cjs || fail=1
 step "구단주 11-26: 선수단 하위 탭 중립색 선택 표시·업데이트 소식 창 지난 패치노트"; node tools/check-ui-owner-1126.cjs || fail=1
 echo
 if [ $fail = 0 ]; then echo "전체 점검: 통과"; else echo "전체 점검: 실패 — 위 내용을 확인하세요"; fi
