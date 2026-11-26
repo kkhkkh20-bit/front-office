@@ -12395,6 +12395,8 @@ T('[구단주 11-26 연봉 덤프] 셀캡이 꽉 찬 우승 도전 구단은 과
   const r0=__rngCalls(); let got=0; for(let i=0;i<60&&!got;i++){ G.day++; got=aiSalaryDump(); } ok(__rngCalls()===r0,'주 난수를 씀');
   ok(got===1&&q.team===B.id,'덤프가 일어나지 않음'); ok(pkOwner(pkYear(),1,A.id)===B.id,'1라운드 지명권이 넘어가지 않음'); ok(G.lgTrades[0].dump===1&&G.lgTrades[0].an.some(x=>/지명권/.test(x)),'트레이드 기록에 지명권 없음');
   B.plan={k:'win',y:sponSeason(),d:G.day,prev:'build'}; ok(aiTurnFA(B),'리빌딩 끝난 구단이 FA를 몰아 사지 않음'); B.plan.prev='next'; ok(!aiTurnFA(B),'리빌딩이 아닌데 몰아 사기'); });
+T('[카페 452 FA 자금 보상금] 구단주 FA 자금 요청은 보상금이 큰 선수면 보상금까지 요청할 수 있다(예전 상한: 연봉의 2배)',()=>{ fresh(); const p=Object.values(G.players).find(q=>q.team!=null&&q.team!==G.user&&!q.foreign&&!q.ys); p.faFrom=p.team; p.team=null; p.faGrade='C'; p.faPrevSal=2160; p.ask={annual:625,years:1}; team(G.user).cash=0;
+  const comp=faGrantComp(p); ok(comp===Math.round(2160*COMP.C.cash),'보상금 계산 '+comp); const a=faGrantAmt(p,690); ok(a>690*2,'보상금이 큰데 연봉 2배에서 막힘 '+a); ok(a<=690+comp+5,'보상금보다 더 요청 '+a); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
