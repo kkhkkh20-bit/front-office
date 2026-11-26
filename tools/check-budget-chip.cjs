@@ -10,7 +10,7 @@ const go=s=>p.evaluate(s=>{closeSheets();UI.cfm=null;cfmRender();const [t,x]=s.s
 const chip=()=>p.evaluate(()=>{const c=[...document.querySelectorAll('#app .chipn.bud')].filter(e=>e.offsetParent&&getComputedStyle(e).visibility!=='hidden');const e=c[0];if(!e)return {n:0};const r=e.getBoundingClientRect(),at=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
   const shown=[...e.querySelectorAll(':scope>span')].find(s=>getComputedStyle(s).display!=='none');const row=document.querySelector('#app main.content :is(.ws-tab-row,.subtabs,.ibx-tabs)');const rr=row&&row.getBoundingClientRect();
   return {n:c.length,r:[r.left,r.top,r.right,r.bottom].map(Math.round),hit:!!(at&&e.contains(at)),txt:(shown&&shown.querySelector('b')||{}).textContent||'',mini:!!(shown&&shown.classList.contains('bud-m')),inFm:!!e.closest('.fm2'),inSub:!!e.closest('.subhead'),
-    full:money(budget().roomGoal),short:moneyShort(budget().roomGoal),over:document.documentElement.scrollWidth>innerWidth+1,W:innerWidth,H:innerHeight,rowR:rr&&rr.top<r.bottom&&rr.bottom>r.top?Math.round(rr.right):null};});
+    full:money(Math.max(0,Math.round(spendable(G.user)))),short:moneyShort(Math.max(0,Math.round(spendable(G.user)))),over:document.documentElement.scrollWidth>innerWidth+1,W:innerWidth,H:innerHeight,rowR:rr&&rr.top<r.bottom&&rr.bottom>r.top?Math.round(rr.right):null};});
 for(const [w,h] of SIZES){await p.setViewportSize({width:w,height:h});await p.waitForTimeout(200);let pos=null;
  for(const s of SCREENS){await go(s);await p.waitForTimeout(60);const c=await chip(),m=w+' '+s+' '+JSON.stringify(c);
   if(w<700){ assert.equal(c.n,0,'휴대폰 세로는 예산 여유 칩을 빼고 탭 줄을 넓힌다(사용자 11-20: 탭이 잘릴 거면 남은 예산은 빼기) '+m); const tr=await p.evaluate(()=>{ const n=document.querySelector('#app main.content :is(.ws-tab-row,.subtabs,.ibx-tabs)'); return n?[Math.round(n.getBoundingClientRect().right),innerWidth]:null; }); if(tr!=null)assert.ok(tr[0]>=tr[1]-60,'탭 줄이 오른쪽 끝(물음표 단추 앞)까지 '+tr+' '+m); continue; }
@@ -25,9 +25,9 @@ for(const [w,h] of [[1366,768],[768,1024]]){await p.setViewportSize({width:w,hei
  await go('staff:smkt');const c0=await chip();
  const hired=await p.evaluate(()=>{const r0=budget().roomGoal;const c=(G.cmarket||[]).filter(x=>x.sal>0).sort((a,b)=>b.sal-a.sal)[0];if(!c)return null;A.hireCoach(c.id+':3');if(UI.cfm)A.cfmOk();return {r0,r1:budget().roomGoal,name:c.name,ok:!(G.cmarket||[]).some(x=>x.id===c.id)};});
  assert.ok(hired&&hired.ok&&hired.r1!==hired.r0,w+' 코치 영입으로 예산 여유가 바뀜 '+JSON.stringify(hired));
- const c1=await chip();assert.notEqual(c1.txt,c0.txt,w+' 코치 영입 뒤 칩이 바로 바뀜 '+JSON.stringify([c0.txt,c1.txt]));assert.equal(c1.txt,w>=1100?c1.full:c1.short,w+' 칩 = 새 예산 여유');
+ const c1=await chip();assert.notEqual(c1.txt,c0.txt,w+' 코치 영입 뒤 칩이 바로 바뀜 '+JSON.stringify([c0.txt,c1.txt]));assert.equal(c1.txt,w>=1100?c1.full:c1.short,w+' 칩 = 새 영입 가능액(owner 11-26: chip leads with 영입 가능액, which still drops when budget room is spent; old: 예산 여유)');
  await go('club:inv');const f=await p.evaluate(()=>{const k=STAD_ITEMS[0].k;const r0=budget().roomGoal;const c0=document.querySelector('#app .chipn.bud').textContent;try{A.stadBuild(k);}catch(e){return {err:e.message};}if(UI.cfm)A.cfmOk();return {k,r0,r1:budget().roomGoal,c0};});
- const c3=await chip();assert.equal(c3.txt,w>=1100?c3.full:c3.short,w+' 시설 공사 뒤 칩 = 예산 여유 '+JSON.stringify(f));
+ const c3=await chip();assert.equal(c3.txt,w>=1100?c3.full:c3.short,w+' 시설 공사 뒤 칩 = 영입 가능액 '+JSON.stringify(f));
  console.log(w,'코치 영입 뒤 칩',c0.txt,'→',c1.txt,'· 시설 공사',JSON.stringify(f),'→',c3.txt);
  await p.evaluate(()=>{closeSheets();UI.cfm=null;cfmRender();A.go('home');});}
 /* 코치 연수는 11월 1일~12월 15일에만 보낼 수 있어 날짜를 옮겨 따로 본다(창만 다시 그리는 지출) */
