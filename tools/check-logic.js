@@ -12357,6 +12357,14 @@ T('[구단주 11-26 하드 외국인] 어려움 AI는 외국인 후보를 진짜
   G.cfg=G.cfg||{}; G.cfg.hard=true; G.aiTruth=0; const r0=__rngCalls(); const before=fAiHard(); G.aiTruth=1; ok(!before,'첫 날 전에 켜짐');
   ok(fAiEst(t.id,q)===ovr(q),'어려움인데 진짜 능력이 아님'); ok(Math.abs(fScoreBy(t.id,q)-(ovr(q)-q.ask/800))<1e-9,'어려움 몸값 가중이 다름');
   G.cfg.hard=false; ok(!fAiHard(),'보통인데 켜짐'); ok(Math.abs(fScoreBy(t.id,q)-(fAiEst(t.id,q)-q.ask/600))<1e-9,'보통 식이 바뀜'); ok(__rngCalls()===r0,'주 난수를 씀'); });
+T('[구단주 11-26 분위기 A] 결속력(주전들이 함께 지낸 시간)과 분위기(성적 몫 제외)가 1군 경기력에 들어가고, 새 주전이 한꺼번에 들어오면 결속력·경기력이 떨어진다. 새 게임 준비 중엔 꺼짐, 주 난수 무사용',()=>{ fresh();
+  G.aiTruth=0; chemWeek(); const t=G.teams.find(x=>x.id!==G.user); ok(G.chem[t.id].coh==null&&G.chem[t.id].pb==null,'게임 시작 전에 켜짐');
+  G.aiTruth=1; const r0=__rngCalls(); chemWeek(); const c=G.chem[t.id]; ok(c.coh!=null&&c.pb!=null,'결속력·경기력 값이 없음');
+  const d=depth(t.id), reg=[...d.start,...d.sp,...d.pen.slice(0,4)].filter(p=>!p.ys); for(const p of reg)delete p.mvD; chemWeek(); const coh1=G.chem[t.id].coh, pb1=G.chem[t.id].pb; ok(coh1===1,'모두 오래 있었는데 결속력 '+coh1);
+  for(const p of reg.slice(0,8))p.mvD=G.day; chemWeek(); const coh2=G.chem[t.id].coh, pb2=G.chem[t.id].pb; ok(coh2<.6,'새 주전 8명인데 결속력 '+coh2); ok(pb2<pb1,'결속력이 떨어졌는데 경기력 그대로 '+pb1+' '+pb2);
+  const p=reg.find(q=>q.e1); if(p){ const b1=boostOf(p); G.chem[t.id].pb=pb2+1; ok(Math.abs(boostOf(p)-b1-1)<1e-9,'1군 선수 경기력에 분위기가 안 들어감'); G.chem[t.id].pb=pb2; }
+  G.chem[t.id].f.res=5; G.chem[t.id].v+=5; ok(Math.abs(chemPerfCalc(t.id,G.chem[t.id])-pb2)<.02,'성적 몫이 경기력에 들어감(되먹임)');
+  ok(G.chem[t.id].pb<=1+CHEM_KC*.5+1e-9,'상한 초과'); ok(__rngCalls()===r0,'주 난수를 씀'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
