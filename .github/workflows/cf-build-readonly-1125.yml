@@ -29,7 +29,7 @@ jobs:
               s=re.sub(r"(?i)(https?://[^?\s]+)\?[^\s]+",r"\1?[REDACTED]",s)
               s=re.sub(r"[A-Za-z0-9_+/=-]{45,}","[LONG_VALUE]",s)
               return s[:600]
-          builds=[("foreign-pr480-2876739","b26e2f19-4d94-4a20-b618-ef994cc1cc9b"),("current-main-9971a4f","bcf81def-f510-4d56-b084-08996cd1d0ab")]
+          builds=[("scout-pr483-3b1ee6c","59a53b47-df27-49ae-b3b1-2c81c21a672b"),("current-main-5bbc532","b0640192-90d4-41d8-bc61-1d3249649b8d")]
           def getinfo(path):
               req=urllib.request.Request("https://api.cloudflare.com/client/v4/accounts/"+account+path,headers={"Authorization":"Bearer "+token,"Accept":"application/json"},method="GET")
               try:
