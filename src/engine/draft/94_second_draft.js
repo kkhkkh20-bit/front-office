@@ -28,7 +28,7 @@ function spendRoom(){ const t=team(G.user); return t.indie?0:Math.max(0,spendabl
 /* 지출: 보유 현금에서 먼저, 모자란 몫은 단장 결정 지출로 장부에 올려 결산 때 구단주 지원(적자 보전)이 메운다 */
 function spendTxt(){ const t=team(G.user), a=Math.max(0,spendable(G.user)), r=typeof faCompReserve==='function'?faCompReserve(G.user):0;
   const held=(r?` · 미결 FA 보상금 ${money(r)} 유보`:'')+(champFundReserve(G.user)?` · 특별 자금 반환금 ${money(champFundReserve(G.user))} 유보`:'');
-  return t.indie?`선수 영입 자금(확정 지출을 뺀 가용 현금) ${money(a)}${newStadDue(G.user)?' · 신구장 분담금 제외':''}${held}`:`선수 영입 자금 ${money(a)} · 보유 현금 ${money(Math.max(0,t.cash||0))} · 구단주 지원 여유 ${money(spendRoom())}${held}`; }
+  return t.indie?`영입 가능액(확정 지출을 뺀 가용 현금) ${money(a)}${newStadDue(G.user)?' · 신구장 분담금 제외':''}${held}`:`영입 가능액 ${money(a)} · 보유 현금 ${money(Math.max(0,t.cash||0))} · 구단주 지원 여유 ${money(spendRoom())}${held}`; }
 
 function spendPay(c){ const t=team(G.user), k=t.indie?c:clamp(Math.min(t.cash||0,sdCash(G.user)),0,c); t.cash-=k; if(c>k)G.spend.etc=(G.spend.etc||0)+c-k; return k; } /* 돌려주는 값: 현금에서 낸 몫. 트레이드 약정 현금·양도금처럼 이미 장부에 잡힌 돈은 현금에서 다시 쓰지 않는다(검수 11-09zza) */
 const sdSubd=tid=>{ const S=G.sd2; return !!S&&(!!(S.subs&&S.subs[tid])||S.sub===tid); }; /* 구단별 제출 여부: 이직해도 전 구단 제출 명단이 남는다(검수 11-09f) */

@@ -9,13 +9,13 @@ Updated 2026-11-26 (Claude session 2, after #474). Deploy = merge to main (deplo
 
 - #472: retirement (notice/persuasion/archetypes/AI ceremonies), coach study 2 at once, FA/무소속 관심 선수, FA final reply no longer blocks when our offer is gone during fold/breakdown.
 - #473 STATUS · #474 CI shards balanced by measured seconds (rules worst 21->~14.5 min, browser 24->~13+setup). Feature workflows (27 jobs/89 min) left as is: dropping duplicates loses coverage on the UI-only route.
+- #475 STATUS. #476 (owner 11-26, FM-style money): chip = 영입 가능액 (spendable) · 보유 현금 · 회수 예정 (budget().sweepEst); 예산 여유 moved to tooltip/finance; '선수 영입 자금' renamed '영입 가능액'; finance shows sweep warning. Phone portrait still hides the chip.
 
 ## Backlog (owner 11-26: deferred, large)
 - Ladder manager mode in 3D cast: cast reads G.players/G.teams/G.games (~150 refs) and replays finished pbp; ladder runs in a separate world -> needs adapter + incremental per-PA replay + castHold isolation.
 - Roster salary summary (total, domestic top-40 vs cap) disappeared in 11-24 roster unify (salView in 36_roster_tab.js is dead code). Owner to decide whether to restore above the '연봉 정리' view.
 
 - Engine speed (C, owner 11-26 deferred): season sim profile = playersOf0 14% (116k calls x 838 players; slow property reads on dictionary-mode player objects, for-in->Object.values gave 0%), AI trade search 19% (tradeSlotsOf, payYear0), buildWorld 16% (87% of test fresh() = 6.7 s). Needs per-call-site memo with exact-output proof: hash G after newGame + draft + 135 days for seeds 11/22/33 (exclude G.amBootMs, wall-clock) before/after.
-- Top-right money chip: shows only '예산 여유' (no cash chip in history since 11-23). Cafe 카르텔 11-26 asks for 보유 현금 there too (they saw large negative room, then 83억 swept at season end). Owner to decide.
 
 ## Paused (owner 11-25: fewer parallel agents)
 - Cap economy (claude/cap-economy-1125 never pushed; branch claude/cap-owner-approval exists): measurement sims main vs new. Not PR'd.
@@ -25,8 +25,7 @@ Updated 2026-11-26 (Claude session 2, after #474). Deploy = merge to main (deplo
 - Rule tests seed the world from the test NAME; world drift (e.g. #463) can fire the GM (ME()=-99) -> keep owner trust>=40 in simTo (pattern in FA/salary tests).
 - check-public-rosters-1124 (native-flows) intermittently loses entry scroll position (line 137/157) on CI only; locally scroll range >1000px. Root cause not found (suspect late re-render resetting .roster-special-body).
 - After merging main into a PR, rerun CI before merging (11-25 #463 lesson).
-- check-budget-chip '코치 영입으로 예산 여유가 바뀜' fails locally on main too (r0==r1); passes on CI.
 
 ## Pending replies (post-deploy)
 - 뚜땅 (def stats/Savant, keep original wording), 마스터쉐프 (trade bar), 노르디 (병역 표), 댄싱고구마 (dribbler), 리네르 (Samsung Internet menu: waiting for info).
-- 11-26 drafts given to owner: 폰세형 그립다 (coach study, transfer size), 부올 (FA watch), 안토 (잔류군), 총체적난국 (FA final stuck), 수영222 (foreign fit/adapt = accuracy gated; salary tab). Robos (retirement) can now be answered. 카르텔 (cash chip): pending owner decision.
+- 11-26 drafts given to owner: 폰세형 그립다 (coach study, transfer size), 부올 (FA watch), 안토 (잔류군), 총체적난국 (FA final stuck), 수영222 (foreign fit/adapt = accuracy gated; salary tab). Robos (retirement) can now be answered. 카르텔 (cash chip): answer after deploy.

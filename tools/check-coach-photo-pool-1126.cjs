@@ -38,5 +38,5 @@ async function setup(page,saved){await page.route('https://**/*',r=>r.abort());a
   const custom=await page.evaluate(()=>{const o={persona:'coach',pid:'coach-custom-test',team:0,age:34},c=document.createElement('canvas');c.width=c.height=16;const u=c.toDataURL();(G.cimg=G.cimg||{})[cimgKey(o)]=u;return faceSVG(o)===u&&faceBust(u)===u;});check(width+' existing user-uploaded photographs retain priority',custom);
   assert.deepEqual(errors,[]);await context.close();console.log('PASS static coach portraits actual app '+width);
  }
- fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({base:'b0752dabcf2a',portraits:12,checks},null,2));console.log('Static coach photographs PASS '+checks.length+' checks');
+ fs.writeFileSync(path.join(out,'report.json'),JSON.stringify({portraits:12,checks},null,2));console.log('Static coach photographs PASS '+checks.length+' checks');
  }finally{await browser?.close();await new Promise(r=>server.close(r));}})().catch(e=>{console.error(e.stack);process.exitCode=1;});
