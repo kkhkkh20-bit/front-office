@@ -176,6 +176,7 @@ step "구단주 11-26: 선수단 하위 탭 중립색 선택 표시·업데이�
 step "구단주 11-26: 스쿼드 지위·불만 단계·면담 약속 선택지(1366·390)"; node tools/check-squad-status-1126.cjs || fail=1
 step "구단주 11-26: 재정 보고서·대출·약정 지출 화면(1366·1024·390)"; node tools/check-finance-1126.cjs || fail=1
 step "카페 449: 휴대폰 뒤로 가기는 게임 안에서 뒤로(창 닫기·이전 화면), 갈 곳이 없으면 한 번 더 눌러 종료"; node tools/check-back-button-1126.cjs || fail=1
+step "구단주 11-26: FA 레이즈 시장(관심 구단·최고 공개 조건·남은 기간·관심 등록·제시·레이즈·포기, 1366·390)"; node tools/check-fa-raise-1126.cjs || fail=1
 echo
 if [ $fail = 0 ]; then echo "전체 점검: 통과"; else echo "전체 점검: 실패 — 위 내용을 확인하세요"; fi
 exit $fail
