@@ -75,13 +75,16 @@ function capCouncil(){ const y=G.year+1; if(y<=2028)return; G.capY=G.capY||{}; i
   if(res>0&&!keep){ const i=CMT_OPT.indexOf(res);
     if(H.stance==='tight'&&res>=.05&&R()<.35){ fin=CMT_OPT[i-1]; adj='down'; }
     else if(H.stance==='grow'&&res<=.03&&R()<.35){ fin=CMT_OPT[i+1]; adj='up'; } }
+  /* owner 11-26: AI clubs now fill their cap, so the council meets most years. Inflation brake (no RNG): after a raise of 3%+ the next year allows at most 2%;
+     above 1.5x the 2026 cap at most 2%, above 1.8x frozen */
+  let brake=null; { const g=cap/capOf(2026), prev=(A.cmt||[]).find(c=>c&&c.held&&c.y===y-1), lim=g>=1.8?0:g>=1.5?.02:(prev&&(prev.fin||0)>=.03?.02:.05); if(fin>lim){ brake={from:fin,to:lim,g:Math.round(g*100)/100}; fin=lim; } }
   G.capY[y]=Math.round(cap*(1+fin));
-  const rec={y,n:C.near.length,held:true,vote,t1,run,res,fin,adj,head:H.name,uv:userVotes?C.uv:undefined,uvT:userVotes?vt:undefined,sw:swayed};
+  const rec={y,n:C.near.length,held:true,vote,t1,run,res,fin,adj,brake,head:H.name,uv:userVotes?C.uv:undefined,uvT:userVotes?vt:undefined,sw:swayed};
   A.cmt.unshift(rec); A.cmt.length=Math.min(A.cmt.length,15); A.cur=null;
   const t1s=CMT_OPT.filter(o=>t1[o]).map(o=>`${pctTxt(o)} ${t1[o]}표`).join(', ');
   const runs=run?` 과반이 없어 상위 두 안으로 결선을 치렀습니다: ${pctTxt(run.a)} ${run.ca}표, ${pctTxt(run.b)} ${run.cb}표.${run.tie?' 결선에서도 과반이 없어 이사회에 올릴 안이 없었고 상한은 동결됩니다.':''}`:'';
-  const adjs=run&&run.tie?'':adj?` 이사회에서 ${H.name} ${ASSOC.head}(${AS_STANCE[H.stance].l})의 의견으로 ${pctTxt(fin)}로 ${adj==='down'?'낮춰':'올려'} 의결했습니다.`:' 이사회는 실행위원회 안을 그대로 의결했습니다.';
-  news('리그',`${ASSOC.s} 이사회, ${y}년 경쟁균형세 상한 ${fin?`${money(G.capY[y])}으로 ${Math.round(fin*100)}% 인상`:'동결'}`,`실행위원회 1차 표결: ${t1s}.${runs}${adjs} 하한은 ${money(floorOf(y))}입니다.`,0);
+  const adjs=run&&run.tie?'':adj?` 이사회에서 ${H.name} ${ASSOC.head}(${AS_STANCE[H.stance].l})의 의견으로 ${pctTxt(fin)}로 ${adj==='down'?'낮춰':'올려'} 의결했습니다.`:' 이사회는 실행위원회 안을 그대로 의결했습니다.'; const brk=brake?` 다만 상한이 너무 빨리 오르지 않도록 ${brake.g>=1.8?'누적 인상 한도(2026년의 1.8배)에 닿아 동결':brake.g>=1.5?'누적 인상이 2026년의 1.5배를 넘어 최대 2%로':'직전 해 큰 인상에 이어 최대 2%로'} 조정했습니다.`:'';
+  news('리그',`${ASSOC.s} 이사회, ${y}년 경쟁균형세 상한 ${fin?`${money(G.capY[y])}으로 ${Math.round(fin*100)}% 인상`:'동결'}`,`실행위원회 1차 표결: ${t1s}.${runs}${adjs}${brk} 하한은 ${money(floorOf(y))}입니다.`,0);
   if(userVotes&&vt===G.user&&asEmp()){ const my=C.uv==null?'우리 구단은 기권했습니다.':`우리 구단은 ${pctTxt(C.uv)}에 표를 던졌고 ${C.uv===fin?'최종안과 같습니다':C.uv===res?'실행위원회는 통과했지만 이사회에서 조정됐습니다':'다른 안이 채택됐습니다'}.`;
     note('일정',`${y}년 경쟁균형세 상한이 ${money(G.capY[y])}으로 정해졌습니다(${pctTxt(fin)}). 1차 표결: ${t1s}.${runs}${adjs} ${my}${swayed.length?` 친분 덕에 ${swayed.map(tshort).join(', ')}이(가) 우리 안에 표를 보탰습니다.`:''} 구단별 표는 리그 > 협회에서 볼 수 있습니다.`); } }
 

@@ -10,7 +10,7 @@ function triNorm(spec){ const s=spec||{}, a=+s.a, b=+s.b, c=s.cash||{}; return {
 /* per club: players in (receives) and out (sends) */
 function triSides(S){ const U=G.user, side={[U]:{in:[],out:[]},[S.a]:{in:[],out:[]},[S.b]:{in:[],out:[]}}; for(const l of S.legs){ const p=G.players[l.pid]; if(!p||!side[p.team]||!side[l.to])continue; side[p.team].out.push(l.pid); side[l.to].in.push(l.pid); } return side; }
 /* leg validity (no valuation): ownership, destination, locks, NTC, cash, trade window, cooldowns, negotiation slots */
-function triLegal(S){ const U=G.user, P=id=>G.players[id], gmn=t=>`${tfull(team(t))} ${gmOf(t).name} 단장`;
+function triLegal(S){ const U=G.user, P=id=>G.players[id], gmn=t=>`${tfull(team(t))} ${gmOf(t).name} 단장`; { const ob=G.unemp?'':(tradeOwnN()>=tradeOwnMax()?tradeOwnBlock(-1,[],0,null):''); if(ob)return {ok:false,msg:ob,ownCap:true}; } /* owner 11-26: a three-way deal is always one we propose */
   if(G.unemp||!team(U))return {ok:false,msg:'지금은 트레이드를 할 수 없습니다.'};
   if(!tradeOpen())return {ok:false,msg:'트레이드 마감(7월 31일)이 지났습니다. 포스트시즌이 끝난 뒤 다시 할 수 있습니다.'};
   if(!(S.a>=0&&S.b>=0)||!team(S.a)||!team(S.b)||S.a===S.b||S.a===U||S.b===U)return {ok:false,msg:'서로 다른 상대 구단 두 곳을 골라 주세요.'};
@@ -63,7 +63,7 @@ function triTradeExec(spec){ const r=triTradeEval(spec); if(!r.ok)return r; cons
   const diff=sum(uGet.map(id=>trueVal(P(id))))-sum(uGive.map(id=>trueVal(P(id))))+sum([S.a,S.b].map(t=>-cashVal(team(t),S.cash[t])+cashCost(team(t),S.cash[t])));
   try{ frBacklash(uGive); }catch(e){}
   const ab=S.legs.some(l=>from[l.pid]!==U&&l.to!==U), to={}; for(const id of uGive)to[id]=S.legs.find(l=>l.pid===id).to;
-  G.trades.push({y:G.year,d:G.day,with:S.a,gw:(A.gm||{}).id,give:uGive.map(id=>P(id).name),get:uGet.map(id=>P(id).name),diff,revealed:false,gi:uGet,go:uGive,to,snap,grade,me:U,
+  G.trades.push({own:1,y:G.year,d:G.day,with:S.a,gw:(A.gm||{}).id,give:uGive.map(id=>P(id).name),get:uGet.map(id=>P(id).name),diff,revealed:false,gi:uGet,go:uGive,to,snap,grade,me:U,
     tri:{b:S.b,gwb:(B.gm||{}).id,ab:ab?1:0,legs:S.legs.map(l=>({id:l.pid,n:P(l.pid).name,f:from[l.pid],t:l.to})),cash:{[S.a]:S.cash[S.a],[S.b]:S.cash[S.b]}},...(tot?{cash:tot}:{})}); /* one record: with = club a, tri.b = club b; to: where each of our players went (trClub/tradeReport) */
   for(const t of [A,B]){ t.rel=clamp(t.rel+2,0,100); negTurn(t.id).chain=null; }
   prTrade(uGive,uGet,S.a,S.b);

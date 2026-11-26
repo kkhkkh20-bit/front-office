@@ -32,7 +32,11 @@ function toFree(p,why,paid,noWv){ if(!p)return; sdObEnd(p,'rel'); try{ if(p.team
 function isFree(p){ return !!p&&p.team==null&&p.freeSince!=null&&!p.retAsk&&!p.foreign&&!p.prospect&&!p.ovsWait&&!(G.fa&&!G.fa.closed&&(G.fa.pool||[]).includes(p.id)); } /* 해외 복귀 우선협상은 옛 무적 기록보다 먼저 적용한다. 계약·AI 영입·무적 은퇴가 같은 자격을 쓴다. */
 function freeList(){ return Object.values(G.players).filter(p=>isFree(p)&&!p.wv); } /* 웨이버 공시 중(7일)인 선수는 아직 자유계약이 아니다 */
 /* 무적 선수의 요구 연봉: 시장가의 35%와 직전 연봉의 60% 중 낮은 쪽, 최저연봉 이상 */
-function freeAsk(p){ const rm=p.retMin&&p.retMin.until>=G.day?p.retMin.sal:0; /* 해외 복귀 우선협상이 불발된 선수: 복귀 요구액에 가깝게 */ const mv=marketSal(ovr(p)+pvShift(p)), star=p.age<=33?clamp((ovr(p)-52)*.06,0,.7):0; return round5(Math.max(MIN_SAL,rm,Math.min(mv*.35,(p.sal||MIN_SAL)*.6),mv*star)); } /* 주전급 이상은 무적이 돼도 시장가의 일정 몫 아래로 내려가지 않는다: 보상금을 부풀려 FA를 막은 뒤 헐값에 다시 데려오는 우회 방지(커뮤니티 피드백 11-11) */
+/* owner 11-26 (real KBO): 미계약 FA (p.faLeft) keeps grade compensation. Ask falls 0.4%/day (about 12%/month) from the market ask, never below 55% of it
+   nor below the ordinary free-agent floor; the home club gets it 20% cheaper. Another club pays cash compensation at signing (A 300%, B 200%, C 150% of the last salary, KBO cash-only option) */
+function faLeftAsk(p,tid,base){ const L=p.faLeft; if(!L)return base; const dec=Math.max(.55,1-.004*Math.max(0,G.day-(L.d0??G.day))); let a=Math.max(base,round5((L.ask0||base)*dec)); if(tid!=null&&tid===L.from)a=Math.max(base,round5(a*.8)); return a; }
+function faLeftComp(p,tid){ const L=p&&p.faLeft; if(!L||tid==null||tid===L.from)return 0; return Math.round((L.prev||0)*((COMP[L.g]||{}).cash||0)); }
+function freeAsk(p,tid){ const rm=p.retMin&&p.retMin.until>=G.day?p.retMin.sal:0; /* 해외 복귀 우선협상이 불발된 선수: 복귀 요구액에 가깝게 */ const mv=marketSal(ovr(p)+pvShift(p)), star=p.age<=33?clamp((ovr(p)-52)*.06,0,.7):0; return faLeftAsk(p,tid,round5(Math.max(MIN_SAL,rm,Math.min(mv*.35,(p.sal||MIN_SAL)*.6),mv*star))); } /* 주전급 이상은 무적이 돼도 시장가의 일정 몫 아래로 내려가지 않는다: 보상금을 부풀려 FA를 막은 뒤 헐값에 다시 데려오는 우회 방지(커뮤니티 피드백 11-11) */
 function freeOpen(){ return period()!=='post'&&!preSettle(); } /* 국내 무적 선수는 정규시즌 종료일까지. 외국인 마감일과 PS 신규 등록 제한은 별개다. */
 /* 국내 신규 계약은 현재 정원과 다음 개막의 입단 예정·군 복귀를 함께 확인한다. */
 function domesticRegN(tid,nextOnly=false){ return nextOnly?rosterProj(tid):Math.max(rosterN(tid),rosterProj(tid)); }
@@ -42,9 +46,10 @@ function domesticCapCheck(p,tid,sal,key,s=sponSeason()){ const after=capPayWith(
 function domesticCapWhy(c){ return c&&(c.hard||c.ok===false)?(c.msg||'구단주 허용 한도를 넘거나 긴축 중이라 이 연봉으로 계약할 수 없습니다.'):''; }
 function freeWhy(p,tid=G.user){ if(!isFree(p))return '계약할 수 없는 선수입니다.'; if((p.relT===tid&&G.day-(p.relD??-999)<365)||(p.relBan&&p.relBan[tid]>G.day))return `방출한 구단은 1년 동안 ${p.name}과(와) 다시 계약할 수 없습니다.`;
   if(p.wv)return `${p.name}은(는) ${dmd(p.wv.end-1)}까지 웨이버 공시 중입니다. 영입·계약 → 웨이버·2차에서 양수를 신청하세요.`; if(!freeOpen())return '포스트시즌과 결산 전에는 국내 무적 선수를 새로 등록할 수 없습니다. 결산 후 다시 계약할 수 있습니다.';
-  return domesticRosterWhy(tid)||domesticCapWhy(domesticCapCheck(p,tid,freeAsk(p),'free'+p.id)); }
+  { const fc=faLeftComp(p,tid); if(fc>0&&tid===ME()&&!G.unemp&&spendable(tid)<fc+freeAsk(p,tid))return `미계약 FA ${p.name}을(를) 데려오려면 원소속 구단 ${tshort(p.faLeft.from)}에 보상금 ${money(fc)}(${p.faLeft.g}등급)도 내야 합니다. 영입 가능액이 모자랍니다.`; }
+  return domesticRosterWhy(tid)||domesticCapWhy(domesticCapCheck(p,tid,freeAsk(p,tid),'free'+p.id)); }
 function signFree(id,tid){ tid=tid??G.user; const p=G.players[id], why=freeWhy(p,tid); if(why)return why;
-  const sal=freeAsk(p), cc=domesticCapCheck(p,tid,sal,'free'+p.id); /* 상한 결재(13_roster capOwnerCheck) */ p.team=tid; p.sal=sal; p.yrs=1; p.joinY=undefined; delete p.tryK; const yrs=G.year-p.freeSince; delete p.freeSince; delete p.freeDay; p.mor=clamp((p.mor??55)+8,0,100); mvLog('무적 영입',p,null,tid,`연 ${money(sal)}`,sal);
+  const sal=freeAsk(p,tid), cc=domesticCapCheck(p,tid,sal,'free'+p.id); { const fc=faLeftComp(p,tid), L=p.faLeft; if(L){ if(fc>0){ payOut(tid,fc,'comp'); payIn(L.from,fc); wire('FA',`${tname(tid)}, 미계약 FA ${p.name}와(과) 계약 · ${tshort(L.from)}에 보상금 ${money(fc)}`,{tid,ref:p.id}); } else wire('FA',`${tname(tid)}, 미계약 FA ${p.name}와(과) 재계약`,{tid,ref:p.id}); delete p.faLeft; } } /* 상한 결재(13_roster capOwnerCheck) */ p.team=tid; p.sal=sal; p.yrs=1; p.joinY=undefined; delete p.tryK; const yrs=G.year-p.freeSince; delete p.freeSince; delete p.freeDay; p.mor=clamp((p.mor??55)+8,0,100); mvLog('무적 영입',p,null,tid,`연 ${money(sal)}`,sal);
   story(p,`${tname(tid)}와(과) 계약 (무적 선수, 연 ${money(sal)})`,'move');
   milLate(p,tid); /* 무적으로 해를 넘겨 새해 입대 검사를 피한 선수(검수 11-08) */
   if(cc)capOwnerOk(cc,`무적 선수 ${p.name} 영입`);
@@ -61,6 +66,14 @@ function freeYear(){ let n=0; for(const p of freeList()){ if(G.year-p.freeSince>
 const FREE_MIN=50, FREE_NEW=5, FREE_VET_DAYS=120;
 function freeIndie(){ const k=Math.max(FREE_NEW,FREE_MIN-freeList().length);
   for(let i=0;i<k;i++){ const age=ri(22,30), b=clamp(N(38,5),28,52); const p=newPlayer({age,base:b,pot:b+ri(0,age<=25?10:4)}); p.freeSince=G.year; p.tryK='indie'; /* 연말 공개 트라이아웃에도 나온다(94_tryout) */ story(p,R()<.6?'독립리그에서 뛰며 프로 입단을 준비':'구단 입단 테스트 응시','move'); } }
+/* owner 11-26: 미계약 FA on the 1st and 15th. Home club first (cheap re-sign when the player is worth it to them), then the club with the biggest surplus
+   (faWorth - ask - half the compensation) with a roster spot and cap room. Same rules as a human GM's signFree. No RNG */
+function faLeftAi(){ if(WORLD_BUILD||!freeOpen())return; withRng(rngHash('faLeftAi',G.year,G.day),faLeftAi0); } /* new path: any randomness inside signFree comes from a seeded stream, main R() untouched */
+function faLeftAi0(){ const L=freeList().filter(p=>p.faLeft).sort((a,b)=>ovr(b)-ovr(a));
+  for(const p of L){ const F=p.faLeft, home=team(F.from);
+    if(home&&F.from!==ME()&&G.day-(F.d0??G.day)>=7){ try{ if((aiVal(home,p)>=1&&faWorth(home,p)>=freeAsk(p,F.from)||ovr(p)>=wvBar(F.from))&&!freeWhy(p,F.from)){ /* real KBO: the home club re-signs a still-useful 미계약 FA cheaply (owner 11-26) */ if(!signFree(p.id,F.from))continue; } }catch(e){} }
+    let best=null; for(const t of G.teams){ if(t.id===ME()||t.id===F.from||freeWhy(p,t.id))continue; let w=0; try{ w=faWorth(t,p); }catch(e){ continue; } const s=w-freeAsk(p,t.id)-faLeftComp(p,t.id)/2; if(s>0&&(!best||s>best.s))best={t,s}; }
+    if(best)signFree(p.id,best.t.id); } }
 /* 매달 1일: 부상자가 많거나 자리가 빈 AI 구단은 쓸 만한 무적 선수를 데려간다 */
 function freeAiMonthly(){ if(!freeOpen())return; const L=freeList().sort((a,b)=>ovr(b)-ovr(a)); if(!L.length)return; const signed=new Set();
   for(const t of G.teams){ if(t.id===ME())continue; const n=rosterN(t.id); if(n>=ROSTER_MAX-1)continue; const hurt=playersOf(t.id).filter(p=>p.injOut>14).length;
