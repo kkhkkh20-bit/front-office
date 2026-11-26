@@ -169,6 +169,7 @@ step "해외 선수·구단 카드·공개 정보·장식 사진 설정"; node t
 step "해외 리그 전체 선수단·스카우트 경계·선수 카드"; node tools/check-overseas-league-rosters-1123.cjs || fail=1
 step "해외 선수단 카드·한국행 의향·관찰·문의"; node tools/check-foreign-scouting-1125.cjs || fail=1
 step "구단주 11-26: 선수단 하위 탭 중립색 선택 표시·업데이트 소식 창 지난 패치노트"; node tools/check-ui-owner-1126.cjs || fail=1
+step "카페 449: 휴대폰 뒤로 가기는 게임 안에서 뒤로(창 닫기·이전 화면), 갈 곳이 없으면 한 번 더 눌러 종료"; node tools/check-back-button-1126.cjs || fail=1
 echo
 if [ $fail = 0 ]; then echo "전체 점검: 통과"; else echo "전체 점검: 실패 — 위 내용을 확인하세요"; fi
 exit $fail
