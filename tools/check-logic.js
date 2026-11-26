@@ -12365,6 +12365,15 @@ T('[구단주 11-26 분위기 A] 결속력(주전들이 함께 지낸 시간)과
   const p=reg.find(q=>q.e1); if(p){ const b1=boostOf(p); G.chem[t.id].pb=pb2+1; ok(Math.abs(boostOf(p)-b1-1)<1e-9,'1군 선수 경기력에 분위기가 안 들어감'); G.chem[t.id].pb=pb2; }
   G.chem[t.id].f.res=5; G.chem[t.id].v+=5; ok(Math.abs(chemPerfCalc(t.id,G.chem[t.id])-pb2)<.02,'성적 몫이 경기력에 들어감(되먹임)');
   ok(G.chem[t.id].pb<=1+CHEM_KC*.5+1e-9,'상한 초과'); ok(__rngCalls()===r0,'주 난수를 씀'); });
+T('[구단주 11-26 해외 선수 전체 화면] 해외 선수 상세용 펼친 선수는 저장·G.players·선수 번호·주 난수를 바꾸지 않고, 같은 날 같은 사람이며 문의 때 만드는 사람과 같다 [해외]',()=>{ fresh();
+  const w=G.wps.L.find(x=>x.P)||G.wps.L[0], o=ovrAll().find(x=>!x.P), q=(G.ovp&&G.ovp.L||[])[0]; const s0=JSON.stringify(G), r0=__rngState(), c0=__rngCalls(), n0=G.nextId, k0=Object.keys(G.players).length;
+  const a=ovViewPlayer('wps',w), b=ovViewPlayer('wps',w), c=ovViewPlayer('wps',o), d=q?ovViewPlayer('pool',q):null;
+  ok(a&&a===b,'같은 날 다시 열면 다른 객체'); ok(a.id===w.i&&a.name===w.n&&JSON.stringify(a.r)===JSON.stringify(w.r)&&a.team==null,'기록과 다른 사람'); ok(c&&c.id===o.i&&(!q||d&&d.id===q.i&&JSON.stringify(d.r)===JSON.stringify(q.r)),'선수단·후보군 펼치기 실패');
+  ok(!G.players[w.i]&&!G.players[o.i]&&(!q||!G.players[q.i])&&Object.keys(G.players).length===k0,'펼친 선수가 G.players에 들어감');
+  ok(JSON.stringify(G)===s0&&__rngState()===r0&&__rngCalls()===c0&&G.nextId===n0,'상세 펼치기가 저장·주 난수·선수 번호를 바꿈');
+  const x=wpsExpand(w); ovqRosterFill(x,w); ok(JSON.stringify(x)===JSON.stringify(a),'문의 때 만드는 사람과 다름');
+  G.day++; const e2=ovViewPlayer('wps',w); G.day--; ok(e2!==a&&JSON.stringify(e2.r)===JSON.stringify(a.r),'날이 바뀌어도 이전 객체를 씀');
+  const g0=G; G=JSON.parse(s0); ok(ovViewPlayer('wps',w)!==a,'다른 세계에서 이전 세계 객체를 씀'); G=g0; });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
