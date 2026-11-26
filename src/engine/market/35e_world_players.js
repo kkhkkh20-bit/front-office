@@ -44,8 +44,8 @@ function wpsCt(e){ const o=wpsOvr(e), lg=e.lg;
   return {y:ri(1,2),amt:Math.round(clamp((o-40)*4+N(0,5),4,60))}; }
 /* 한 시즌 기록: 그 리그 수준(ovsAdj)·리그 환경 편차(lgEnv)·자리(주전/백업)·부상으로 못 뛴 몫(av) */
 const WPS_GF={MLB:1,AAA:.93,NPB:.88,CPBL:.75,LMB:.56}; /* 리그 경기 수 비(162·150·143·120·90경기) */
-function wpsLine(e,y,av){ const lv=WPS_LV[e.lg], A=ovsAdj(lv), env=N(0,lgEnv(lv)??2), fr=wpsFr(e); if(av<1){ fr.r={}; for(const k in e.r)fr.r[k]=clamp(e.r[k]-2.5,20,80); } /* 다친 시즌은 덜 뛰고 뛸 때도 몸이 무겁다 */ const sp=fr.isP&&isSPr(fr), full=e.t==='s'||ovr(fr)>=wpsSt(e.lg)-wpsSd(e.lg)*.3;
-  const n0=fr.isP?(sp?(full?ri(470,600):ri(250,420)):(full?ri(165,215):ri(100,165))):(full?ri(500,660):ri(240,450)); const n=Math.max(0,Math.round(n0*av*WPS_GF[e.lg]));
+function wpsLine(e,y,av){ const lv=WPS_LV[e.lg], A=ovsAdj(lv), env=N(0,lgEnv(lv)??2), fr=wpsFr(e); if(av<1){ fr.r={}; for(const k in e.r)fr.r[k]=clamp(e.r[k]-2.5,20,80); } /* 다친 시즌은 덜 뛰고 뛸 때도 몸이 무겁다 */ const sp=fr.isP&&isSPr(fr), dp=e.dp, full=dp!=null?dp===0:e.t==='s'||ovr(fr)>=wpsSt(e.lg)-wpsSd(e.lg)*.3; /* dp: 깊은 리그 보충 선수단의 자리(0 주전 · 1 백업·불펜 · 2 유망주, 35g ovrDepth). 주목 선수(G.wps)에는 없다 */
+  const n0=fr.isP?(sp?(full?ri(470,600):dp===2?ri(60,180):dp===1?ri(180,330):ri(250,420)):(full?ri(165,215):dp===2?ri(40,100):dp===1?ri(90,150):ri(100,165))):(full?ri(500,660):dp===2?ri(60,200):dp===1?ri(150,330):ri(240,450)); const n=Math.max(0,Math.round(n0*av*WPS_GF[e.lg]));
   const h=fr.isP?simPit(fr,n,A[1]+env*1.6):simBat(fr,n,A[0]+env); h.lvl=lv; h.g=n?(fr.isP?Math.max(1,Math.round(n/(sp?17.5:3.2))):Math.max(1,Math.round(n/4.1))):0;
   const L=ovpLineE(h,y); L.c=e.c; if(fr.isP&&!sp)L.rp=1; return L; }
 /* 올해 부상(새해에 정한다): 나이·최근 부상으로 확률이 오른다. f는 시즌 중 부상이 드러나는 시점(진행 비율) */
