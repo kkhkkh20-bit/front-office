@@ -33,7 +33,8 @@ function chemCalc(tid){ const t=team(tid), f={}; if(!t)return {T:50,f}; const pe
   const m=G.mgr&&G.mgr[tid];if(!m||m.interim){f.mgr=-2;f.mgrState=m?'acting':'vacant';}else{let b='ok';try{b=climateOf(tid).band;}catch(e){}f.mgr={good:2.5,ok:0,loose:-3,rigid:-2}[b]||0;f.cl=b;}
   let ds=0; for(const p of L){ const h=p.grv?grvHeat(p):0; ds+=h>=12?(v2?3:2):h>=6?(v2?1.5:1):0; } f.dsp=-clamp(ds,0,v2?8:5);
   const M=core.length?sum(core.map(p=>p.mor??60))/core.length:60; f.mood=chR1(clamp((M-65)*.15,-3,3)); /* 리그 평균 기분(65 안팎)을 기준으로 */
-  const T=clamp(50+f.lead+f.trb+(f.res||0)+f.chn+f.mgr+f.dsp+f.mood,5,95); return {T:chR1(T),f}; }
+  { const pb=typeof sqPubChem==='function'?sqPubChem(tid):0; if(pb)f.pub=pb; } /* public outbursts (30b_squad_status): only while the game runs */
+  const T=clamp(50+f.lead+f.trb+(f.res||0)+f.chn+f.mgr+f.dsp+f.mood+(f.pub||0),5,95); return {T:chR1(T),f}; }
 /* ===== Team cohesion and the dressing room's effect on games (owner 11-26, phase A) =====
    chemV2: on only once the game runs (not in world build, not before the first processed day), so a new game's start world is unchanged.
    Cohesion (0..1): how long the club's regulars (lineup, rotation, top 4 relievers) have been together: each counts min(1, days since joining / COH_DAYS).
@@ -62,11 +63,12 @@ function chemNews(tid,c,b0){ const b=chemBand(c.v); if(c.wb==null)c.wb=b0; if(b=
 /* 분위기 이유를 말로(크기 순). me=true면 우리 구단: 이름까지 */
 function chemWhy(tid,me){ const c=clubChem(tid), f=c.f||{}, L=[]; const add=(k,v,good,bad)=>{ if(Math.abs(v||0)>=1)L.push({k,v,t:v>0?good:bad}); };
   add('lead',f.lead,'주장·고참이 선수단을 잘 잡아 줍니다','고참들이 중심을 잡지 못합니다');
-  if(f.trb<=-1){ const nm=me&&(f.trbP||[]).map(id=>G.players[id]).filter(p=>p&&p.team===tid).map(p=>p.name); L.push({k:'trb',v:f.trb,t:`분위기를 흐리는 선수가 있습니다${nm&&nm.length?`(${nm.join(', ')})`:''}`}); }
+  if(f.trb<=-1){ const nm=me&&(f.trbP||[]).map(id=>G.players[id]).filter(p=>p&&p.team===tid).map(p=>p.name); L.push({k:'trb',v:f.trb,t:`더그아웃 분위기를 흐리는 선수가 있습니다${nm&&nm.length?`(${nm.join(', ')})`:''}`}); }
   add('res',f.res,'최근 성적이 좋습니다','최근 성적이 나쁩니다');
   if(f.chn<=-1)L.push({k:'chn',v:f.chn,t:'새 얼굴이 많아 아직 어색합니다'});
   if(f.mgr)L.push({k:'mgr',v:f.mgr,t:f.cl==null?(G.mgr?.[tid]?.interim?'감독대행 체제로 선수단을 이끌고 있습니다':G.mgr?.[tid]?'감독 선임 뒤 선수단이 적응하고 있습니다':'감독 자리가 비어 있습니다'):f.cl==='good'?'기강이 알맞습니다':f.cl==='loose'?'기강이 느슨합니다':'기강이 너무 엄격합니다'});
   if(f.dsp<=-1)L.push({k:'dsp',v:f.dsp,t:'출전 시간 불만이 쌓여 있습니다'});
+  if(f.pub<=-1)L.push({k:'pub',v:f.pub,t:'공개적으로 불만을 터뜨린 선수가 있습니다'});
   add('mood',f.mood,'주축 선수들 기분이 좋습니다','주축 선수들 기분이 처져 있습니다');
   if(c.coh!=null&&c.coh<.8)L.push({k:'coh',v:-chR1((.85-c.coh)*12),t:'주전들이 함께 뛴 시간이 짧아 손발이 덜 맞습니다'});
   return L.sort((a,b)=>Math.abs(b.v)-Math.abs(a.v)); }
