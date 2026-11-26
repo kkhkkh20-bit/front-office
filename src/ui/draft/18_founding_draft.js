@@ -201,7 +201,7 @@ function homeView(){
   if(G.gameOver)return gameOverView();
   if(G.fdWait)return fdWaitView();
   if(G.fd&&!G.fd.done)return fdView();
-  if(G.unemp)return psMainCard()+unempView()+[miniStand(),newsCard()].filter(Boolean).join('');
+  if(G.unemp)return psMainCard()+unempView()+[miniStand(),unempLeagueLinks(),unempStaffCard(),unempNewsCard()].filter(Boolean).join(''); /* owner 11-26: unemployed GM still follows the league: standings, every club's manager/GM, league-wide wire (FA moves, trades, staff) */
   faCelebrate();if(!G.live)return homeWorkspace(); const dO=UI.open.homeDesk??false;
   const desk=G.gameOver?'':`<details class="moreg" data-k="homeDesk" data-lazy="${dO?0:1}" ${dO?'open':''}><summary><span>전력 요약</span><i>자리별 전력 순위 · 추천 트레이드 · 사람들과의 관계</i></summary><div class="moreb">${dO?[deskCard(),relStrip()].filter(Boolean).join(''):''}</div></details>`;
   const today=[psMainCard(),champHomeCard(),cerHomeCard(),resultHome(),liveCard(),digestCard(),fdBudgetCard(),gapCard(),autoCard(),rebuildCard(),todoCard(),offPrepCard(),decisionCard(),tutCard(),reqHomeCard(),mgrChatCard(true),faHomeCard(),campCard(),nextCard(),upcomingGames(10),desk].filter(Boolean).join('');

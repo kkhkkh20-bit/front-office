@@ -12279,6 +12279,14 @@ T('[카페 11-26 FA 최종 입찰 막힘] 최종 답변 대기 중 협상이 멈
   const n=negOf(p.id);delete G.fa.offers[p.id];n.fold=G.day+14;ok(!faFinalWait()&&faDecisionBlock()==='','제안이 지워지고 협상이 멈췄는데 진행이 막힘: '+faDecisionBlock());
   const d0=G.day;G.day=n.fold;try{ok(faFinalWait()&&faFinalWait().p===p,'멈춤이 끝난 뒤 다시 답변을 묻지 않음');}finally{G.day=d0;}
   n.fold=null;n.closed=true;ok(!faFinalWait(),'결렬로 제안이 지워졌는데 진행이 막힘');n.closed=false;G.fa.offers[p.id]=FAN_O(p);n.fold=G.day+14;ok(faFinalWait(),'제안이 남아 있으면 그대로 답변을 묻는다');});
+T('[카페 11-26 야인 제의] 야인 30일이 지나면 매달 15일 하위권 구단 연락이 고정 씨앗으로 오고(명성 따라), 주 난수는 쓰지 않으며 전 구단·대행 구단은 고르지 않는다',()=>{ fresh(); G.day=KD(5,1); const A0=G.user; resignGM(); ok(G.unemp,'사임 실패'); G.jobs=[]; G.unemp.since=G.day-40; G.rep=70;
+  let got=0, seen=new Set(); for(let m=0;m<12&&!got;m++){ G.day=KD(5,15)+m*30; const o=dobj(G.day); if(o.d!==15)G.day+=15-o.d; if(dobj(G.day).m===7)continue; G._unD=null; const r0=__rngState(), c0=__rngCalls(); const jobs0=(G.jobs||[]).length;
+    const ev=G.evs; G.evs=[]; const of=G.offers; G.offers=[]; try{ unempAuto(); }finally{ G.evs=ev; G.offers=of; }
+    const J=(G.jobs||[]).slice(jobs0); if(J.length){ got++; for(const j of J){ seen.add(j.tid); ok(j.tid!==A0,'전 구단이 제의'); } } }
+  ok(got>0,'명성 70 야인에게 1년 동안 매달 연락이 한 번도 없음');
+  const t=team([...seen][0]); ok(t&&t.gm&&t.gm.interim,'연락한 구단이 단장대행 체제가 아님');
+  G.jobs=[]; G.rep=70; G.day=KD(8,15); G._unD=null; const r1=__rngState(), c1=__rngCalls(); const ev=G.evs; G.evs=[]; const of=G.offers; G.offers=[]; try{ unempAuto(); }finally{ G.evs=ev; G.offers=of; } ok(__rngCalls()===c1&&__rngState()===r1,'매달 연락 경로가 주 난수를 씀 '+(__rngCalls()-c1));
+  ok(String(unempAuto).includes("withRng(rngHash('unempJob'")&&String(gmReplace).includes('R()<clamp((G.rep+5)/60,.3,.95)'),'야인 제의 확률·씨앗 경로'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

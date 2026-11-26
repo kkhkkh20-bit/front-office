@@ -24467,7 +24467,7 @@ function gmTurnover(){ gmInit(); const st=G.last&&G.last.order?G.last.order:null
    o: fx(gmFireCheck 결과), rk·ten(기사용), chron(연표 문구), why(기사 사유, 없으면 성적 기사) */
 function gmReplace(t,g,o){ o=o||{}; const fx=o.fx||{}, old=g.name, rk=o.rk??5, ten=o.ten??(G.year-(g.since??G.year)); try{ gmLoyalAI(t.id,g,fx.age?'retire':'fire'); }catch(e){} /* 단장을 좋아하던 직원 동반 사임(89b_staff_loyalty) */
   const fn=(succ)=>{ try{ if(o.why)news('리그',`${tshort(t.id)}, ${old} 단장 경질${succ?` · 후임 ${succ.name}`:''}`,`${tname(t.id)}이(가) ${old} 단장과 결별했습니다. ${o.why}. ${succ?`새 단장은 ${succ.name}(${succ.car||'프런트 출신'}, ${GMT[succ.trait]?GMT[succ.trait].l:''})입니다.`:'후임을 물색 중이며, 다른 구단 출신이나 야인 단장에게도 연락하고 있다는 이야기가 나옵니다.'}`,0); else gmFireNews(t,old,rk,ten,g.age,succ); }catch(e){} };
-  chron('fired',o.chron||`${old} 단장 경질`,null,t.id); gmExAdd(g,t.id); const want=G.unemp?R()<clamp((G.rep-10)/60,.15,.85):(G.rep>=45&&R()<clamp((G.rep-35)/50,.2,.7)); /* 현직이어도 명성 45부터 다른 구단이 빼 오려 한다 */
+  chron('fired',o.chron||`${old} 단장 경질`,null,t.id); gmExAdd(g,t.id); const want=G.unemp?R()<clamp((G.rep+5)/60,.3,.95):(G.rep>=45&&R()<clamp((G.rep-35)/50,.2,.7)); /* 현직이어도 명성 45부터 다른 구단이 빼 오려 한다. 야인 확률은 구단주 11-26에 올렸다(15~85% → 30~95%, 같은 R() 한 번) */
   if(want&&!G.gameOver&&!(G.unemp&&G.unemp.from===t.id)&&!(G.jobs||[]).some(j=>!j.done)){ t.gm={...mkGM(t.id),name:'단장대행',interim:true};chron('join','단장대행 취임 · 정식 후임 물색',null,t.id); jobOffer(t.id,false); wire('단장',`${tfull(t)}, ${old} 단장 경질. 후임을 물색 중입니다.`,{tid:t.id}); fn(null); return null; }
   const og=fx.run?null:(()=>{ try{ return obAiGM(t.id); }catch(e){ return null; } })(); t.gm=gmAppoint(t.id,og||(fx.run?gmReformPick(t,fx.run):typeof ipGM==='function'?ipGM(t,mkGM(t.id)):mkGM(t.id))); /* 성적 경질이면 능력을 따져 개혁 단장을 데려온다 */chron('join',`${t.gm.name} 단장 취임${t.gm.inner?' · 내부 승격':''} · 전임 ${old} · ${GMT[t.gm.trait].l}`,null,t.id); if(!og)t.rel=clamp(Math.round(N(50,6)),35,65); if(t.plan)t.plan.free=1; /* 새 단장은 전임의 계획에 묶이지 않고 다음 점검 때 새로 짠다 */ wire('단장',`${tfull(t)}, ${old} 단장 후임으로 ${t.gm.inner?'내부 승격한 ':''}${t.gm.name} 단장 선임`,{tid:t.id}); fn(t.gm); try{ gmLoyalJoin(t.id,t.gm); }catch(e){} /* 새 단장을 따라오는 직원 */ if(fx.run){ t.reformY=G.year; try{ domLog('gmFire'); gmReformStaff(t,fx.run); }catch(e){} } return t.gm; }
 /* 제의는 구단이 아니라 당시 조건 한 건에 연결한다. 옛 숫자 버튼은 과거 제의와 구분할 수 있을 때만 호환한다. */
@@ -24565,7 +24565,14 @@ function unempAuto(){ if(!G.unemp)return; G.res=null;G.live=null; if(G._unD===G.
   G.medSet=true;
   const o=dobj(G.day); if(o.d===1){ G.rep=clamp((G.rep??40)+(G.rep<50?1:0),0,100); }
   /* 7월 1일: 하위권 구단이 단장을 바꾸며 연락해 오기도 한다 */
-  if(o.m===7&&o.d===1&&!(G.jobs||[]).some(j=>!j.done)){ const st=standingsNow(); const t=team(st[st.length-1-ri(0,2)].tid); if(t.id!==u&&R()<clamp((G.rep-15)/80,.08,.6)){ const og0=gmOf(t.id), og=og0.name; gmExAdd(og0,t.id); try{ gmLoyalAI(t.id,og0,'fire'); }catch(e){} t.gm={...mkGM(t.id),name:'단장대행',interim:true};chron('fired',`${og} 단장 시즌 중 경질 · 하위권 성적`,null,t.id);chron('join','단장대행 취임 · 정식 후임 물색',null,t.id); wire('단장',`${tfull(t)}, ${og} 단장 시즌 중 경질`,{tid:t.id}); try{ news('리그',`${tshort(t.id)}, ${og} 단장 시즌 중 경질`,`최하위권으로 처진 ${tname(t.id)}이(가) 시즌 도중 ${og} 단장을 경질했습니다. 후임을 물색 중입니다.`,0); }catch(e){} jobOffer(t.id,true); } } }
+  if(o.m===7&&o.d===1&&!(G.jobs||[]).some(j=>!j.done)){ const st=standingsNow(); const t=team(st[st.length-1-ri(0,2)].tid); if(t.id!==u&&R()<clamp((G.rep-15)/80,.08,.6)){ const og0=gmOf(t.id), og=og0.name; gmExAdd(og0,t.id); try{ gmLoyalAI(t.id,og0,'fire'); }catch(e){} t.gm={...mkGM(t.id),name:'단장대행',interim:true};chron('fired',`${og} 단장 시즌 중 경질 · 하위권 성적`,null,t.id);chron('join','단장대행 취임 · 정식 후임 물색',null,t.id); wire('단장',`${tfull(t)}, ${og} 단장 시즌 중 경질`,{tid:t.id}); try{ news('리그',`${tshort(t.id)}, ${og} 단장 시즌 중 경질`,`최하위권으로 처진 ${tname(t.id)}이(가) 시즌 도중 ${og} 단장을 경질했습니다. 후임을 물색 중입니다.`,0); }catch(e){} jobOffer(t.id,true); } }
+  /* 구단주 11-26 (카페 불꽃남자정대만): 야인 30일 이상이고 열린 제의가 없으면 매달 15일 하위권 구단이 쇄신을 이유로 연락한다. 확률은 명성 따라 20~70%.
+     새 난수는 고정 씨앗(withRng)만 써서 주 R() 흐름은 그대로. 7월 1일 경로와 같은 날이 겹치지 않는다 */
+  if(o.d===15&&G.day-(G.unemp.since??G.day)>=30&&!(G.jobs||[]).some(j=>!j.done)){ const ex=G.unemp.from;
+    const ord=(period()==='season'||period()==='post')?standingsNow().map(x=>x.tid):(G.last&&G.last.order?G.last.order.map(x=>x.tid):G.teams.map(t=>t.id));
+    const pool=ord.filter(tid=>tid!==u&&tid!==ex&&team(tid)&&!(gmOf(tid)||{}).interim).slice(-4);
+    const [hit,pick]=withRng(rngHash('unempJob',G.year,o.m,G.rep),()=>[R()<clamp((G.rep-5)/80,.2,.7),R()]);
+    if(hit&&pool.length)withRng(rngHash('unempJobGo',G.year,o.m),()=>{ const t=team(pool[Math.min(pool.length-1,Math.floor(pick*pool.length))]); const og0=gmOf(t.id), og=og0.name; gmExAdd(og0,t.id); try{ gmLoyalAI(t.id,og0,'fire'); }catch(e){} t.gm={...mkGM(t.id),name:'단장대행',interim:true};chron('fired',`${og} 단장과 결별 · 구단 쇄신`,null,t.id);chron('join','단장대행 취임 · 정식 후임 물색',null,t.id); wire('단장',`${tfull(t)}, ${og} 단장과 결별 · 쇄신`,{tid:t.id}); try{ news('리그',`${tshort(t.id)}, ${og} 단장과 결별`,`하위권에 머문 ${tname(t.id)}이(가) 구단 쇄신을 이유로 ${og} 단장과 결별했습니다. 야인 단장들에게도 연락하고 있다는 이야기가 나옵니다.`,0); }catch(e){} jobOffer(t.id,true); }); } } /* the whole hit branch (mkGM, jobOffer terms) draws from the seeded stream, never the main R() */
 /* 자진 사임: 남은 계약 연봉은 받지 않는다. 계약 기간 중이면 명성이 조금 깎인다(시즌 중이면 더). 야인이 되어 다른 구단 제의를 기다린다 */
 function resignGM(){ if(G.unemp)return '지금은 맡은 구단이 없습니다.'; const C=myCInit(); if(!C||C.tid==null)return '지금은 맡은 구단이 없습니다.'; const left=Math.max(0,C.y1-G.year); const mid=period()==='season'||period()==='post';
   const pen=(left>0?2:0)+(mid?3:0); G.rep=clamp((G.rep??50)-pen,0,100); try{ meInc('resign'); }catch(e){}
@@ -45177,10 +45184,19 @@ function unempView(){ const J=(G.jobs||[]).filter(j=>!j.done); const U=G.unemp; 
   return `<section class="card hero"><div class="eyebrow">야인 · ${mo?`${mo}개월째`:`${days}일째`}</div><h2 class="sec">${esc(tname(U.from??G.user))} 단장에서 물러났습니다</h2><p class="small">${esc(U.msg)}</p>
     <dl class="tsum"><div><dt>단장 명성</dt><dd class="num">${G.rep}</dd></div><div><dt>평판</dt><dd>${esc(repLabel(G.rep))}</dd></div><div><dt>제의 가능성</dt><dd>${odds}</dd></div></dl>
     ${(()=>{ const S=personalState(), c=LIVE_UNEMP[S.life||0]; return `<p class="small${personalBroke()?' bad':''}">개인 잔액 ${money(S.cash)} · 월 생활비 ${money(c)}(${esc(PERSONAL_LIFE[S.life||0].l)})${personalBroke()?' · 생활비가 바닥났습니다. 제의 연봉이 10% 낮게 들어옵니다.':''}</p>`; })()}
-    <p class="small sdesc">시간은 그대로 흐릅니다. 다른 구단이 단장을 바꿀 때(주로 시즌이 끝난 뒤, 가끔 7월) 명성을 보고 제의가 옵니다. 쉬는 동안 명성은 50까지 조금씩 회복됩니다. 오른쪽 위 계속을 누르며 기다리세요.</p>
+    <p class="small sdesc">시간은 그대로 흐릅니다. 다른 구단이 단장을 바꿀 때(주로 시즌이 끝난 뒤, 가끔 7월) 명성을 보고 제의가 옵니다. 쉬는 지 한 달이 지나면 매달 중순 하위권 구단이 쇄신을 이유로 연락해 오기도 합니다. 쉬는 동안 명성은 50까지 조금씩 회복됩니다. 오른쪽 위 계속을 누르며 기다리세요.</p>
     ${J.length?`<div class="eyebrow">받은 제의</div>${J.map(j=>`<div class="job">${badge(j.tid,36)}<div><b>${esc(tname(j.tid))}</b>${j.terms&&j.terms.broke?'<span class="small bad">생활비가 바닥 · 연봉을 낮춰 제시</span>':''}<span class="small muted">${j.terms?`연봉 ${money(j.terms.sal)} · ${j.terms.yrs}년 · `:''}${esc(needText(j.tid))} · ${dmd(j.exp)}까지 답변</span><span class="small">${esc(jobBrief(j.tid).join(' · '))}</span></div><button class="btn primary" data-a="jobYes" data-v="${jobRef(j)}">수락</button><button class="btn" data-a="jobNo" data-v="${jobRef(j)}">거절</button></div>`).join('')}`:'<p class="small">아직 받은 제의가 없습니다.</p>'}
-    <div class="row" style="margin-top:8px"><button class="btn small" data-a="retireGM">단장 경력 마치기</button></div></section>${(()=>{ const W=(G.wire||[]).filter(w=>w.k==='단장'||w.k==='감독').slice(0,8); return W.length?`<section class="card"><h2 class="sec">리그 인사 소식</h2><p class="small muted">단장이 바뀌거나 대행 체제인 구단에서 제의가 옵니다.</p><div class="list">${W.map(w=>`<div class="item">${w.tid!=null?badge(w.tid,20):''}<span class="small">${esc(w.t)}</span><span class="small muted">${dsh(w.d)}</span></div>`).join('')}</div></section>`:''; })()}`; }
+    <div class="row" style="margin-top:8px"><button class="btn small" data-a="retireGM">단장 경력 마치기</button></div></section>`; }
 
+/* 야인 리그 열람(구단주 11-26, 카페 불꽃남자정대만): 구단별 감독·단장과 리그 전체 소식. 읽기 전용 */
+function unempLeagueLinks(){ const L=[['stand','순위'],['score','일정·결과'],['rec','기록'],['stat','통계'],['wire','리그 뉴스'],['world','해외 뉴스'],['nt','국가대표'],['am','고교·대학'],['hist','역사']];
+  return `<section class="card"><div class="row between"><h2 class="sec">리그 정보</h2><span class="small muted">야인이어도 리그 정보는 모두 볼 수 있습니다</span></div><div class="row wrap" style="gap:6px">${L.map(([k,l])=>`<button class="btn small" data-a="go" data-v="league:${k}">${l}</button>`).join('')}<button class="btn small" data-a="tab" data-v="overseas">해외 리그</button></div></section>`; }
+function unempStaffCard(){ const {order}=standOrder(); const ids=(order&&order.length?order.map(o=>o.tid):G.teams.map(t=>t.id));
+  const row=tid=>{ const m=G.mgr&&G.mgr[tid], g=team(tid).gm; return `<tr><td><button class="lnk tname" data-a="lteamGo" data-v="${tid}">${badge(tid,16)} ${esc(tshort(tid))}</button></td><td>${m?esc(m.name)+(m.interim?' <span class="pill warn">대행</span>':''):'<span class="muted">공석</span>'}</td><td>${g?esc(g.name)+(g.interim?' <span class="pill warn">대행</span>':''):'-'}</td></tr>`; };
+  return `<section class="card"><div class="row between"><h2 class="sec">구단별 감독·단장</h2><span class="small muted">대행 체제 구단에서 제의가 오기 쉽습니다</span></div><div class="tw"><table class="mst"><thead><tr><th>구단</th><th>감독</th><th>단장</th></tr></thead><tbody>${ids.map(row).join('')}</tbody></table></div></section>`; }
+function unempNewsCard(){ const K=['FA','트레이드','이적','외국인','감독','단장','코치','구단','기록','포스트시즌','드래프트','징계','리그'];
+  const W=(G.wire||[]).filter(w=>K.includes(w.k)).slice(0,15); if(!W.length)return '';
+  return `<section class="card"><div class="row between"><h2 class="sec">리그 소식</h2><span class="small muted">FA 이적·트레이드·감독·단장 인사</span></div><div class="list">${W.map(w=>`<div class="item">${w.tid!=null?badge(w.tid,20):''}<span class="pill">${esc(w.k)}</span><span class="small">${esc(w.t)}</span><span class="small muted">${dsh(w.d)}</span></div>`).join('')}</div></section>`; }
 /* PC 선수 찾기: FM 선수 검색처럼 한 줄 표(얼굴·이름·소속·포지션·나이·종합·잠재·올해 기록·연봉·계약·병역·협상) */
 function findTable(L){ const st=p=>{ const h=curLine(p); return !h?'<span class="muted">기록 없음</span>':yrTag(h)+' '+(p.isP?(h.outs?`ERA ${pRate(h).era.toFixed(2)} · ${ipStr(h.outs)}이닝`:'-'):(h.pa?`OPS ${fmt3(bRate(h).ops)} · ${h.hr||0}홈런`:'-')); };
   return `<div class="tw fnd-w"><table class="fnd-t"><thead><tr><th>선수</th><th>소속</th><th>포지션</th><th>나이</th><th>종합</th><th>잠재력</th><th>기록</th><th>연봉</th><th>계약</th><th>병역</th><th></th></tr></thead><tbody>${L.map(p=>{ const rp=scoutReport(p), pot=rp.ofp==null?'?':`<span title="${esc(potTierP(rp,p).s)}">${potStars(potTierP(rp,p).st)}</span>`;
@@ -45992,7 +46008,7 @@ function homeView(){
   if(G.gameOver)return gameOverView();
   if(G.fdWait)return fdWaitView();
   if(G.fd&&!G.fd.done)return fdView();
-  if(G.unemp)return psMainCard()+unempView()+[miniStand(),newsCard()].filter(Boolean).join('');
+  if(G.unemp)return psMainCard()+unempView()+[miniStand(),unempLeagueLinks(),unempStaffCard(),unempNewsCard()].filter(Boolean).join(''); /* owner 11-26: unemployed GM still follows the league: standings, every club's manager/GM, league-wide wire (FA moves, trades, staff) */
   faCelebrate();if(!G.live)return homeWorkspace(); const dO=UI.open.homeDesk??false;
   const desk=G.gameOver?'':`<details class="moreg" data-k="homeDesk" data-lazy="${dO?0:1}" ${dO?'open':''}><summary><span>전력 요약</span><i>자리별 전력 순위 · 추천 트레이드 · 사람들과의 관계</i></summary><div class="moreb">${dO?[deskCard(),relStrip()].filter(Boolean).join(''):''}</div></details>`;
   const today=[psMainCard(),champHomeCard(),cerHomeCard(),resultHome(),liveCard(),digestCard(),fdBudgetCard(),gapCard(),autoCard(),rebuildCard(),todoCard(),offPrepCard(),decisionCard(),tutCard(),reqHomeCard(),mgrChatCard(true),faHomeCard(),campCard(),nextCard(),upcomingGames(10),desk].filter(Boolean).join('');
@@ -51645,7 +51661,7 @@ homeTasks(){UI.homePanel='work';UI.homePage=0;UI.homeFocus={view:'work',index:0}
   fbf(v){ UI.fbf=v; UI.fbo=null; render(); },
   nco(v){ UI.nco=UI.nco||{}; UI.nco[v]=!UI.nco[v]; render(); },
   lteam(v){ UI.clubInspect=null; if(v===''){UI.leagueTeam=null;render();return;} UI.rosterTeam=+v; closeSheets(); UI.tab='roster'; render(); window.scrollTo(0,0); },
-  lteamGo(v){ if(+v===G.user){ UI.rosterTeam=null; UI.tab='roster'; closeSheets(); render(); window.scrollTo(0,0); return; } closeSheets(); UI.teamSh=+v; renderSheet(); },
+  lteamGo(v){ if(+v===G.user&&!G.unemp){ UI.rosterTeam=null; UI.tab='roster'; closeSheets(); render(); window.scrollTo(0,0); return; } closeSheets(); UI.teamSh=+v; renderSheet(); },
   tradeNews(){UI.it=UI.it||{};UI.it.mkv='news';A.go('trade:market');},
   tradeReview(){UI.trade.stage='review';render();window.scrollTo(0,0);},
   tradePick(){UI.trade.stage='pick';render();window.scrollTo(0,0);},
@@ -56736,6 +56752,9 @@ Object.assign(A,{
    - 게임 화면에 들어왔을 때 아직 안 본 패치가 있으면 한 번 띄운다(본 기록은 이 기기의 브라우저에만 남는다).
    - 처음 화면과 게임 설정에서 언제든 다시 볼 수 있다 */
 const PATCH=[
+  {id:'2026-11-26-unemployed',d:'11월 26일',t:'야인 기간에도 리그를 지켜보고, 제의가 더 자주 옵니다',items:[
+    '단장에서 물러난 뒤 홈에서 현재 순위, 구단별 감독·단장(대행 여부 포함), 리그 소식(FA 이적·트레이드·감독·단장 인사·기록)을 볼 수 있습니다. 순위표의 구단을 누르면 전 소속 구단도 구단 정보가 열립니다.',
+    '구단이 단장을 바꿀 때 야인에게 제의가 오는 확률을 올렸습니다(명성에 따라 30~95%). 쉬는 지 한 달이 지나면 매달 15일 하위권 구단이 쇄신을 이유로 연락해 오기도 합니다(명성에 따라 20~70%).']},
   {id:'2026-11-26-cash-chip',d:'11월 26일',t:'오른쪽 위에 영입 가능액과 보유 현금, 결산 회수 예정액이 보입니다',items:[
     '오른쪽 위 칩이 지금 바로 쓸 수 있는 돈(영입 가능액)과 실제 가진 돈(보유 현금)을 보여 줍니다. 예산 여유(구단주 지출 목표까지 남은 폭, 결산 평가용)는 칩에 마우스를 올리거나 재정 화면에서 봅니다. 휴대폰 세로 화면은 예전처럼 칩을 숨깁니다.',
     '트레이드·FA·시설 화면의 \'선수 영입 자금\'은 \'영입 가능액\'으로 이름을 통일했습니다. 계산은 같습니다.',
