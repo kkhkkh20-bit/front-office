@@ -12290,8 +12290,18 @@ if(shard){
     console.log('실패  RULE_SHARD: 1부터 시작하는 번호/전체 조각 수가 필요합니다. 예: 1/8');
     process.exit(1);
   }
-  const selected=results.filter((_,i)=>i%count===index-1);
+  /* Balance by measured seconds (tools/data/rule-test-seconds.json, keyed by the FNV hash of the test name; refresh with tools/rule-timings-update.cjs):
+     longest first onto the lightest shard (ties: lower shard), then run each shard's tests in their original order. Unknown tests count as the median.
+     Every test still runs in exactly one shard; only the grouping changes (old: i%count round robin, 21 min worst shard vs 14 min balanced). */
+  let secs={}; try{ secs=JSON.parse(require('node:fs').readFileSync(require('node:path').join(__dirname,'data','rule-test-seconds.json'),'utf8')); }catch(e){}
+  const fnv=n=>{ let h=2166136261>>>0; for(let i=0;i<n.length;i++){ h^=n.charCodeAt(i); h=Math.imul(h,16777619)>>>0; } return h.toString(16); };
+  const known=Object.values(secs).sort((a,b)=>a-b), med=known.length?known[known.length>>1]:6;
+  const order=results.map((t,i)=>({i,s:secs[fnv(String(t&&t.name!=null?t.name:t))]??med})).sort((a,b)=>b.s-a.s||a.i-b.i);
+  const load=Array(count).fill(0), own=new Array(results.length);
+  for(const o of order){ let k=0; for(let j=1;j<count;j++)if(load[j]<load[k])k=j; load[k]+=o.s; own[o.i]=k; }
+  const selected=results.filter((_,i)=>own[i]===index-1);
   results.splice(0,results.length,...selected);
+  if(process.env.RULE_SHARD_LIST){ console.log(results.map(t=>t.name).join('\n')); process.exit(0); } /* list this shard's tests without running them (coverage check) */
 }
 let fail=0; const ONLY=process.env.ONLY; if(ONLY){ const L=results.filter(t=>t.name.includes(ONLY)); results.length=0; results.push(...L); if(!L.length){ console.log('실패  ONLY='+ONLY+' 에 해당하는 시나리오가 없습니다(0개 실행은 통과가 아님)'); process.exit(1); } } /* ONLY=문구: 이름에 그 문구가 든 시나리오만 */ const nameSeed=n=>{ let h=2166136261>>>0; for(let i=0;i<n.length;i++){ h^=n.charCodeAt(i); h=Math.imul(h,16777619)>>>0; } return h|0; }; /* 시나리오마다 이름으로 난수 시작점을 정한다: 앞에 시나리오를 더해도 뒤 시나리오의 세계가 바뀌지 않게 */
 for(const t of results){ try{ globalThis.__seed(nameSeed(t.name)); t.fn(); console.log('통과  '+t.name); }catch(e){ fail++; console.log('실패  '+t.name+'\n      → '+(process.env.STK?String(e.stack).slice(0,600):'')+String(e.message).slice(0,300)); } }
