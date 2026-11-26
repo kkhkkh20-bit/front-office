@@ -11,7 +11,7 @@
  효과(작게): 매주 그 구단 선수 기분이 최대 ±0.5(비시즌 절반). 기분이 평소로 돌아오는 힘(moraleWeek)과 맞물려 오래 이어지면 기분 몇 점 차이가 난다.
  AI 단장은 트레이드 값(tval)에서 분위기를 잡아 주는 고참 리더를 조금 더 아끼고, 말썽 선수는 조금 덜 쳐준다(chemTradeMul). 사람 단장은 화면의 팀 분위기·리더 표시로 같은 정보를 본다.
  기분 이유 목록: 매주 실제로 더한 몫(p.morP)과 기분을 움직인 일(p.morL: 면담·결정·연봉·부상·대표팀 등, 실제 변화량을 잰다)만 보여 준다. 없는 요인은 보이지 않는다 */
-const CHEM_K={a:1,c:1}; /* calibrated 11-26: see chemPerfCalc */
+const CHEM_K={a:.7,c:.5}; /* calibrated 11-26: 1 rating point on every 1st-team player ~ 4.75 wins/season (2 seeds x 10 clubs, SE 1.7). Best mood ~+0.95 (~+4.5 W); worst mood with a brand-new core ~-1.9 (~-9 W; hard x1.3 on the negative side) */
 const CHEM_B=[[72,'아주 좋음','good','아주 좋습니다'],[58,'좋음','good','좋습니다'],[42,'보통','','보통입니다'],[28,'어수선함','warn','어수선합니다'],[-1e9,'험악함','bad','험악합니다']];
 const chemBand=v=>CHEM_B.findIndex(x=>v>=x[0]);
 const chemWord=v=>CHEM_B[chemBand(v)][1];
