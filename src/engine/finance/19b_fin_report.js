@@ -36,7 +36,8 @@ function merchOn(){ return !WORLD_BUILD&&!!G&&!!G.aiTruth; }
 function merchMul(tid,o){ o=o||{}; if(!merchOn())return {m:1,star:0,fan:0,res:0,v:0};
   const v=teamStar(tid).v, P=prOf(tid), fan=P?P.fan:50, wp=o.wp??.5;
   const star=clamp((v-70)/250,-.15,.35), fanF=clamp((fan-50)/120,-.3,.3), res=clamp((wp-.5)*1.4,-.2,.2)+(o.champ?.2:o.runner?.1:o.ps?.04:0); /* centred on the measured league average (top-3 star power ~70, seed 11, 5 seasons) */
-  return {m:Math.round(clamp(1+star+fanF+res,.55,1.8)*1000)/1000,star,fan:fanF,res,v}; }
+  const pop=merchPopF(tid); /* cafe 11-28: popular players (스타성, 19c) sell shirts even without top stats */
+  return {m:Math.round(clamp(1+star+fanF+res+pop,.55,1.8)*1000)/1000,star,fan:fanF,res,pop,v}; }
 /* base: the old '광고·상품' amount (unrounded). Returns the two ledger lines */
 function adMerch(tid,base,o){ const all=Math.round(base), ad=Math.round(base*(1-MERCH_SH)), M=merchMul(tid,o); const merch=merchOn()?Math.round(base*MERCH_SH*M.m):all-ad; return {ad,merch,M}; }
 function merchResOf(tid,P){ /* season results for merch from a postseason record (G.ps or settlement ps) */ if(!P)return {}; const res=P.res||{}; const made=[P.champ,P.runner,res.po&&res.po[1],res.spo&&res.spo[1],res.wc&&res.wc[1],P.poLose,P.spoLose,P.wcLose].includes(tid); return {champ:P.champ===tid,runner:P.runner===tid,ps:made}; }

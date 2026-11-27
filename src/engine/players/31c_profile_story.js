@@ -141,8 +141,8 @@ function pfSat(p){ initPers(p); const g=p.grv||{}, m=p.mor??60, o={};
   o.club=(p.treq&&!p.treq.done)?['이적 요청','bad']:pfSatW(pfMorSum(p,PF_SAT_K.club)-((g.prom||0)>=4?1.5:0));
   o.mgr=pfSatW(pfMorSum(p,PF_SAT_K.mgr)-((g.crit||0)>=4?1.5:0)-((g.demo||0)>=4?1:0));
   let pt=null; const per=period(), live=per==='season'||per==='post';
-  if(p.injOut>0)pt=['부상','']; else if(milServing(p))pt=['군 복무','']; else { let I=null; try{ I=sqInfo(p); }catch(e){} const d=I&&I.share!=null?I.exp/100-I.share/100:null;
-    if(d!=null)pt=d>.3?['매우 불만','bad']:d>.1?['불만','warn']:d<-.05?['만족','good']:['보통',''];
+  if(p.injOut>0)pt=['부상','']; else if(milServing(p))pt=['군 복무','']; else { let I=null; try{ I=sqInfo(p); }catch(e){} const S=I&&I.share!=null?I.sat:null; /* rebuild 11-27: the same playing-time satisfaction as the squad 출전 시간 view (sqSat) */
+    if(S)pt=[S.l,S.c];
     else if(live){ const s=oppSat(p); pt=s?[s.lv==='기다리는 중'?'약속 대기':s.lv,s.lv==='만족'?'good':s.lv==='불만'?'bad':s.lv==='아쉬움'?'warn':'']:['보통','']; }
     else pt=['비시즌','']; if(((g.pt||0)>=4||(g.up||0)>=4)&&pt[1]!=='bad')pt=['불만','warn']; }
   o.pt=pt; let gr=0; try{ gr=sqGrade(p); }catch(e){} o.all=[sqGradeL(p),SQ_GC[gr]||'']; o.g=gr; return o; }

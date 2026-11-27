@@ -23,7 +23,7 @@ const {build}=require('./build.cjs'),{chromium}=require('playwright'),{startHtml
    assert.ok(/불만 단계: (아쉬움|불만|매우 불만|이적 요구|공개 불만)/.test(await pill.getAttribute('title')),'grade mark title');await fit();await page.screenshot({path:path.join(OUT,`roster-${width}.png`)});});
   await t('player sheet shows discontent grade and squad status',async()=>{
    await page.locator(`main [data-a="player"][data-v="${pid}"]`).first().click();const ov=page.locator('#sheet .pf-overview').first();await ov.waitFor({state:'visible'});await page.waitForTimeout(300);
-   const txt=await page.evaluate(()=>[...document.querySelectorAll('#sheet .pf-overview')].map(e=>e.innerText).join(' '));assert.ok(/불만 단계/.test(txt)&&/불만/.test(txt),'grade row');assert.ok(/스쿼드 지위/.test(txt)&&/(핵심|주전|로테이션|백업|유망주)/.test(txt),'status row');assert.ok(/출전 기대/.test(txt),'expected share row');
+   const txt=await page.evaluate(()=>[...document.querySelectorAll('#sheet .pf-overview')].map(e=>e.innerText).join(' '));assert.ok(/불만 단계/.test(txt)&&/불만/.test(txt),'grade row');/* old→new (rebuild 11-27): the row is now '동의한 위상' (was '스쿼드 지위') */ assert.ok(/동의한 위상/.test(txt)&&/(핵심|주전|로테이션|백업|유망주)/.test(txt),'status row');assert.ok(/출전 기대/.test(txt),'expected share row');
    await fit();await page.locator('#sheet .pf-state').first().scrollIntoViewIfNeeded().catch(()=>0);await page.screenshot({path:path.join(OUT,`sheet-${width}.png`)});await page.evaluate(()=>closeSheets());});
   await t('meeting room shows the request and promise options; answering records the promise',async()=>{
    await page.evaluate(id=>{A.meetOpen('pl:'+id);},pid);const mp=page.locator('main .meet-page');await mp.waitFor({state:'visible'});

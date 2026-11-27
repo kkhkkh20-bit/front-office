@@ -1,34 +1,29 @@
 # Status
 
-Updated 2026-11-26 (Claude session 2, after #474). Deploy = merge to main (deploy.yml auto); verify release.json "commit".
+Updated 2026-11-27 (cloud session, handing off to the owner's PC session).
 
-## Merged 11-25~26
-- #444 physics BIP · #454 CLAUDE.md accuracy-first · #455 jersey numbers · #456 contract terms · #459 transfer 24MB
-- #461 3군 derived tags · #462 ladder manager mode · #463 speed distribution · #470 salary-talk test setup (GM fired in seed)
-- Batch PR claude/batch-1126 (one CI run): #465 flaky checks, #458 foreign scouting, #464 trade odds, #466 roster tab neutral underline + patch history, #467 military table ability/pot, #468 def 2nd stats + 타구 분석 tab, #469 dribbler physics + cast fielder.
+## Working mode (GitHub account suspended, ticket 5064647)
+- No push / PR / CI. Work on the PC repo, commit locally.
+- Deploy from PC: build site (`node -e "require('./tools/build-site.cjs').buildSite({root:process.cwd()})"`), copy `site/ worker/ migrations/ src/core/*.mjs` + `wrangler.jsonc` WITHOUT the `"build"` block into a deploy folder, run `npx wrangler deploy` there (owner already did `npx wrangler login`). Verify `https://fronttime.kkhkkh-20.workers.dev/release.json` `"commit"`.
+- Checks (owner 11-27: targeted only, no CI-scale runs): `node tools/check-static.js`; start world `node tools/check-foreign-market-baseline-1124.cjs` (must print `PASS full newGame state and main RNG match`); old saves `ONLY="11-09b" node tools/check-logic.js`; plus `ONLY=` tags and browser checks for what changed.
 
-- #472: retirement (notice/persuasion/archetypes/AI ceremonies), coach study 2 at once, FA/무소속 관심 선수, FA final reply no longer blocks when our offer is gone during fold/breakdown.
-- #473 STATUS · #474 CI shards balanced by measured seconds (rules worst 21->~14.5 min, browser 24->~13+setup). Feature workflows (27 jobs/89 min) left as is: dropping duplicates loses coverage on the UI-only route.
-- #475 STATUS. #476 (owner 11-26, FM-style money): chip = 영입 가능액 (spendable) · 보유 현금 · 회수 예정 (budget().sweepEst); 예산 여유 moved to tooltip/finance; '선수 영입 자금' renamed '영입 가능액'; finance shows sweep warning. Phone portrait still hides the chip. Also PC report keeps foreign 적응/궁합 lines.
-- #477 unemployed GM sees league (home: standings, league-info links, every club's manager/GM, league wire); offers more often (gmReplace 30-95%, monthly day-15 seeded inquiry after 30 days).
+## Live: e958491 (satisfaction screen, player tabs, FM-style club pages, discontent hotfix b, two-way, GM spend/facilities, names, FA forgo, 영입 경쟁).
 
-- Next PR (owner 11-26 harder AI): AI true potential (potSeenD/aiDraftEst; pkClassEst keeps scout view), FA cap fill/value buy/owner cash (normal+hard), early long extensions (aiExtEarly, seeded-free), own-proposed trade cap 6/8/inf + 365-day count premium, AI-AI trades 32/yr, hard x1.4 trade/.85 FA/x1.35 scout sd, cap-council inflation brake; unsigned FA stays 미계약 FA (p.faLeft: grade cash comp A300/B200/C150%, ask -0.4%/day to 55%, home -20%, faLeftAi 1st/15th seeded); AI truth gated by G.aiTruth (first processed day) so the start world equals main. Measured FA-only change did not raise AI cap use (69-75% avg): next lever = trades absorbing salary.
+## Not yet deployed (in this repo, all targeted checks passed in cloud)
+1. Late-bloomer AI valuation (growth horizon 28; other clubs' story hides '잠재력' lines).
+2. Satisfaction cells: hover `title` shows reasons (39e_profile_tabs satWhy).
+3. FA phantom offer blocked without funds (faRzBlock); scout specialty label (+11 on specialty side).
+4. Squad status (위상) rebuild, FM-style (30b_squad_status.js, 39f_squad_status.js): agreed `p.sqA` / actual / target(5 games) / future; GM change (14-day cooldown, contract floor `sqFix`); discontent `p.sqD` builds slowly, manager talk at 4 (`sqMgrTalk`), GM escalation only at 6 after a talk; public discontent/transfer demand only after GM refusal or broken promise; FA "제안 위상" in appeal; `sqMigrate` for old saves. UI: 선수단 > 출전 시간 view, player 상황판 tab. Measured per club-season: GM escalations 0.8-1.4, public 0-0.2, manager talks 3-5.
+5. Trade screen: draft-pick chips folded into `<details class="pk-box">` (open state in `UI.pkOpen`).
+6. Cafe 11-28 (뤼롱): per-game log on record tab; offer any coach any role with like/ok/dislike preference (89e_coach_role_pref.js, AI same rule); per-player popularity + merchandise split (19c_merch_players.js); fan board poll threads every 2 weeks (81b_fan_polls.js). Checks: `ONLY="카페 11-28"`, `tools/check-cafe-1128.cjs`.
+   - NOT yet run for item 6 (agent stopped before): `ONLY="결산"`, `ONLY="기록"`, `ONLY="재정"`, `ONLY="코치"`. Run these first on PC.
+- Patch notes for 4 and 6 are on top (11-27 squad-status, 11-28 cafe). New entries go above them.
 
-## Backlog (owner 11-26: deferred, large)
-- Ladder manager mode in 3D cast: cast reads G.players/G.teams/G.games (~150 refs) and replays finished pbp; ladder runs in a separate world -> needs adapter + incremental per-PA replay + castHold isolation.
-- Roster salary summary (total, domestic top-40 vs cap) disappeared in 11-24 roster unify (salView in 36_roster_tab.js is dead code). Owner to decide whether to restore above the '연봉 정리' view.
+## Backlog
+- 뤼롱 #3 marketing unification (deferred).
+- check-cast-fielding rare flake (1/121), root cause unknown.
+- Owner trust 56->1 drop investigation; prospect-evaluation time axis; regional scouting; hard-mode trade cap removal.
+- Ladder manager mode in 3D cast; roster salary summary restore (owner decides); engine speed (needs exact-output proof).
 
-- Engine speed (C, owner 11-26 deferred): season sim profile = playersOf0 14% (116k calls x 838 players; slow property reads on dictionary-mode player objects, for-in->Object.values gave 0%), AI trade search 19% (tradeSlotsOf, payYear0), buildWorld 16% (87% of test fresh() = 6.7 s). Needs per-call-site memo with exact-output proof: hash G after newGame + draft + 135 days for seeds 11/22/33 (exclude G.amBootMs, wall-clock) before/after.
-
-## Paused (owner 11-25: fewer parallel agents)
-- Cap economy (claude/cap-economy-1125 never pushed; branch claude/cap-owner-approval exists): measurement sims main vs new. Not PR'd.
-
-## Known CI
-- `Workers Builds: fronttime` fails on every commit incl. main; ignore (deploy = deploy.yml).
-- Rule tests seed the world from the test NAME; world drift (e.g. #463) can fire the GM (ME()=-99) -> keep owner trust>=40 in simTo (pattern in FA/salary tests).
-- check-public-rosters-1124 (native-flows) intermittently loses entry scroll position (line 137/157) on CI only; locally scroll range >1000px. Root cause not found (suspect late re-render resetting .roster-special-body).
-- After merging main into a PR, rerun CI before merging (11-25 #463 lesson).
-
-## Pending replies (post-deploy)
-- 뚜땅 (def stats/Savant, keep original wording), 마스터쉐프 (trade bar), 노르디 (병역 표), 댄싱고구마 (dribbler), 리네르 (Samsung Internet menu: waiting for info).
-- 11-26 drafts given to owner: 폰세형 그립다 (coach study, transfer size), 부올 (FA watch), 안토 (잔류군), 총체적난국 (FA final stuck), 수영222 (foreign fit/adapt = accuracy gated; salary tab). Robos (retirement) can now be answered. 카르텔 (cash chip): answer after deploy.
+## Pending cafe replies (after deploy)
+- 고양스톰 20년차 (late bloomers), 471 특마리베라 (discontent), 472/473 마스터쉐프 (FA funds, scout label), 뤼롱 (items 1,2,4,5 done; 3 later). Owner's dev note on 위상 goes up after deploy.

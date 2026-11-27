@@ -389,3 +389,13 @@ button.st-n:hover b{text-decoration:underline}
 .tc-specialty i{font-style:normal;color:var(--muted)}.tc-specialty.inactive small{color:var(--warn)}
 @container (max-width:440px){.cab-groups{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:700px){.cab-details>summary{min-height:36px;align-content:center}.coach-attributes .pf-attribute-row{min-height:30px}.tc-specialty{gap:6px 10px}.tc-top>div:first-child{flex:1 1 100%}.tc-btns{flex-wrap:wrap}}
+/* 코치 보직 제안 (cmRoleBox, cafe 11-28) */
+.cmr{margin:4px 0 8px}
+.cmr-g{display:grid;grid-template-columns:72px minmax(0,1fr);gap:6px;align-items:start;margin-top:6px}
+.cmr-l{display:flex;flex-wrap:wrap;gap:4px;min-width:0}
+.cmr-c{display:inline-flex;flex-direction:column;align-items:flex-start;gap:0;padding:3px 7px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--text);font-size:12px;cursor:pointer;line-height:1.3}
+.cmr-c i{font-style:normal;font-size:12px;color:var(--muted)}
+.cmr-c.p-like i{color:var(--good)}.cmr-c.p-dislike{opacity:.7}.cmr-c.p-dislike i{color:var(--bad)}
+.cmr-c.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.cmr-no{color:var(--bad)}
+@media (max-width:420px){ .cmr-g{grid-template-columns:1fr} }

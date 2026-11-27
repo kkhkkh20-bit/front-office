@@ -18,7 +18,7 @@ function finRepView(){ const tid=G.user, b=budget(), B=finBreak(b.inc,b.exp), fy
   const note=`<p class="small muted">올해 예상은 ${dmd(finYearEnd())} 결산까지 연간 예상(재정 탭 '올해 예산'과 같은 장부)입니다. 확정 예산은 ${P?`${dsh(P.d)} 기록한 시즌 예산의 항목별 금액`:'시즌 예산이 확정되면 기록됩니다'}. 지난 시즌은 실제 결산이며 모기업 지원(적자 보전)이 수입에 들어 있습니다. 항목에 마우스를 올리면 세부 내역이 보입니다.</p>`;
   const r=G.sea&&G.sea.rec&&G.sea.rec[tid], wp=r&&r.w+r.l>=10?r.w/(r.w+r.l):.5, M=merchMul(tid,{wp,...(G.ps&&G.ps.champ!=null?merchResOf(tid,G.ps):{})}), pc=pcStrOf(team(tid)), t=team(tid);
   const pct=v=>`${v>=0?'+':''}${Math.round(v*100)}%`;
-  const drv=csec('수입원 분석',`<div class="fr-kv"><div><span>유니폼·상품 판매 배율</span><b>×${M.m.toFixed(2)}</b><em>스타 ${pct(M.star)} · 팬 여론 ${pct(M.fan)} · 성적 ${pct(M.res)}</em></div>
+  const drv=csec('수입원 분석',`<div class="fr-kv"><div><span>유니폼·상품 판매 배율</span><b>×${M.m.toFixed(2)}</b><em>스타 ${pct(M.star)} · 선수 인기 ${pct(M.pop||0)} · 팬 여론 ${pct(M.fan)} · 성적 ${pct(M.res)}</em></div>
     <div><span>스타 파워(상위 3명)</span><b>${Math.round(M.v||teamStar(tid).v)}</b><em>수상·대기록·WAR로 오릅니다</em></div>
     <div><span>시즌권 비중</span><b>${Math.round(finTicketShare(tid)*100)}%</b><em>팬 여론·인기·지난 성적</em></div>
     <div><span>팬 여론 · 인기</span><b>${Math.round((prOf(tid)||{fan:50}).fan)} · ${(t.pop||1).toFixed(2)}</b><em>관중·광고·상품·스폰서에 모두 영향</em></div></div>
@@ -28,7 +28,11 @@ function finRepView(){ const tid=G.user, b=budget(), B=finBreak(b.inc,b.exp), fy
     <p class="small muted">적자는 구단주 지원 한도 안에서 모기업이 메웁니다. 한도는 재력 등급 × 구단주 신뢰로 정해지고, 모기업 사정(실적 악화·구조조정·투자 확대)이 생기면 그 시즌만 더 줄거나 늘어납니다. 재력이 약한 모기업은 크게 메워 주지 못합니다. 한도를 넘는 적자는 구단 현금이 줄고, 현금이 모자라면 대출을 써야 합니다. 모든 구단이 같은 규칙입니다.</p>`);
   const mo=finMonthly(tid), mx=Math.max(1,...mo.map(x=>x.tk+x.fb)), fixI=Math.round(sum(b.inc.filter(x=>!['tkt','stad','ps','xfer','par'].includes(finCatI(x[0]))).map(x=>x[1]))/12), fixE=Math.round(B.E/12);
   const moB=csec('월별 추이',mo.length?`<div class="tw"><table class="fr-t fr-mo"><thead><tr><th>월</th><th class="num">홈경기</th><th class="num">관중</th><th class="num">입장 수입</th><th class="num">매점 수입</th><th>경기일 수입</th><th class="num">월 수지(환산)</th></tr></thead><tbody>${mo.map(x=>`<tr><td>${x.m}월</td><td class="num">${x.n}</td><td class="num">${Math.round(x.att).toLocaleString('ko-KR')}</td><td class="num">${money(x.tk)}</td><td class="num">${money(x.fb)}</td><td><i class="fr-bar"><em style="width:${((x.tk+x.fb)/mx*100).toFixed(1)}%"></em></i></td><td class="num">${finSg(x.tk+x.fb+fixI-fixE)}</td></tr>`).join('')}</tbody></table></div><p class="small muted">입장·매점은 실제 경기 기록입니다. 월 수지(환산)는 여기에 중계·광고·상품·스폰서 같은 연간 수입의 1/12(${money(fixI)})을 더하고 연간 예상 지출의 1/12(${money(fixE)})을 뺀 값입니다.</p>`:'<p class="small muted">홈경기를 치르면 달마다 관중·입장 수입이 쌓입니다.</p>');
-  return `<div class="fin-rep">${csec(`${fy} 재정 보고서`,tbl+note)}${fmCols(drv+pcB+moB)}</div>`; }
+  const mq=b.inc.find(x=>x[0]==='유니폼·상품 판매'), mchB=mq?csec('유니폼 판매 순위',merchRankHtml(merchRank(tid,G.year,8,mq[1]),true)+`<p class="small muted">올해 유니폼·상품 판매 예상 ${money(mq[1])}을 선수별로 나눈 값입니다. 선수 인기(스타성)·올해 활약·출전 비중으로 나뉘며 구단 합계는 위 표와 같습니다.</p>`):'';
+  return `<div class="fin-rep">${csec(`${fy} 재정 보고서`,tbl+note)}${fmCols(drv+mchB+pcB+moB)}</div>`; }
+/* 유니폼 판매 순위 rows (19c merchRank): name, share or amount, change vs last season */
+function merchRankHtml(L,est){ if(!L||!L.length)return '<p class="small muted">판매 기록이 없습니다.</p>';
+  return `<ol class="mch-l">${L.map(r=>`<li><span class="mch-rk">${r.rk}</span><button class="lnk mch-nm" data-a="player" data-v="${esc(String(r.id))}"${G.players[r.id]?'':' disabled'}>${esc(r.nm)}</button><span class="mch-v num">${money(r.v)}${est?` <i>${Math.round((r.sh||0)*100)}%</i>`:''}</span><span class="mch-ch ${r.ch==null?'muted':r.ch>=0?'good':'bad'}">${r.ch==null?'신규':`${r.ch>=0?'+':''}${r.ch}%`}</span></li>`).join('')}</ol>`; }
 
 function finLoanView(){ const tid=G.user, t=team(tid), L=loanList(tid), fy=sponSeason(), D=loanDue(tid,fy,finYearEnd()), rev=loanRevBase(tid), debt=loanDebt(tid), ratio=rev>0?debt/rev:0, pen=loanTrustPen(debt,rev);
   const F=UI.loanF=Object.assign({src:'bank',amt:3000,yrs:3},UI.loanF||{}), T=loanTerms(tid,F.src);

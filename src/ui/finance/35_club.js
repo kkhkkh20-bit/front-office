@@ -289,7 +289,7 @@ function resultBody0(){
     ${L.goals&&L.goals.length?`<div class="eyebrow">구단주 목표 평가</div><div class="list">${L.goals.map(g=>`<div class="item" style="cursor:default"><span class="nm">${esc(g)}</span></div>`).join('')}</div>`:''}${L.pr?`<p class="small">시즌 말 팬 여론 ${L.pr.fan} · 언론 논조 ${L.pr.press}</p>`:''}
     <div class="eyebrow">포스트시즌</div><div class="list">${psRow('와일드카드',ps.wc)}${psRow('준플레이오프',ps.spo)}${psRow('플레이오프',ps.po)}${psRow('한국시리즈',ps.ks)}</div>
     <p class="small muted">포스트시즌 입장 수입 ${money(L.gate)} 중 운영비를 뺀 ${money(L.pool)}을 배당. 정규시즌 1위 20%, 나머지는 우승 50%, 준우승 24%, 플레이오프 14%, 준플레이오프 9%, 와일드카드 3%.</p>
-    </div><div class="res2-b"><div class="eyebrow">결산</div>${finTable(f)}
+    </div><div class="res2-b"><div class="eyebrow">결산</div>${finTable(f)}${L.mch&&L.mch.length?`<div class="eyebrow">유니폼 판매 순위</div>${merchRankHtml(L.mch.slice(0,5))}`:''}
     </div><div class="res2-c"><div class="eyebrow">시즌 리더</div><div class="list">${L.leaders.map(l=>{const p=G.players[l.id]; return `<button class="item" data-a="player" data-v="${l.id}" ${p||(G.arch&&G.arch[l.id])?'':'disabled'}><span class="nm">${l.k} · ${esc(l.nm||(p?p.name:'은퇴 선수'))}</span><span class="sub">${l.t!=null&&G.teams[l.t]?tname(l.t):p&&p.team!=null?tname(p.team):''}</span><span class="rt num">${l.v}</span></button>`}).join('')}</div></div></div>`;
 }
 /* 결산 요약(11-20): 보유 현금 전후와 적자를 누가 메웠는지, 회수·다음 시즌 한도 축소 이유, 우승 특별 자금. 옛 결산 기록(cash0 없음)은 표만 */
@@ -361,9 +361,11 @@ function advSetCard(){ const on=!!G.advAsk; return `<section class="card"><div c
 function pkRow(tr){ if(G.draft&&!G.draft.done)return ''; const P=pkNorm(tr.pk);
   const chip=(side,k,on)=>{ const {rd,o}=pkParse(k); const own=side==='give'?G.user:tr.tid; const N=pkDispNo(k); return `<button data-a="pkT" data-v="${side}:${k}" class="${on?'on':''}" title="${esc(pkName(k)+' · '+N.why)}">${rd}R${o!==own?`(${esc(tshort(o))})`:''} <span class="pk-no${N.fixed?'':' muted'}">${N.fixed?'':'~'}${N.n}번</span></button>`; }; /* 카페 11-20 23152152: 상대 지명권이 몇 번째 순번인지 보이게(확정이면 그 순번, 아니면 예상 ~N번) */
   const rows=(side,tid)=>{ const H=pkHeldF(tid); return pkYears().map(y=>{ const L=H.filter(k=>pkParse(k).y===y); return `<div class="pk-y"><span class="small muted">${y}</span><div class="chips">${L.map(k=>chip(side,k,P[side].includes(k))).join('')||'<span class="small muted">없음</span>'}</div></div>`; }).join(''); };
+  /* owner 11-27: 지명권 버튼을 펼침 메뉴로 접어 둔다(고른 게 있으면 열린 채, 연 상태는 UI.pkOpen에 기억) */
+  const box=(side,lb,tid)=>{ const O=UI.pkOpen||(UI.pkOpen={}), n=P[side].length, open=O[side]!=null?O[side]:n>0; return `<details class="pk-box"${open?' open':''} ontoggle="(UI.pkOpen||(UI.pkOpen={}))['${side}']=this.open"><summary><span>${lb}</span><span class="small muted">${n?n+'장 고름':'펼쳐서 고르기'}</span></summary>${rows(side,tid)}</details>`; };
   const sel=[...P.give.map(k=>'보냄 '+pkName(k)),...P.get.map(k=>'받음 '+pkName(k))];
   return `<div class="tcash"><span class="small">신인 지명권 · ${pkYears().join('·')} 드래프트</span>
-    <div class="small muted">우리 지명권 보내기</div>${rows('give',G.user)}
-    <div class="small muted">상대 지명권 받기</div>${rows('get',tr.tid)}
+    ${box('give','우리 지명권 보내기',G.user)}
+    ${box('get','상대 지명권 받기',tr.tid)}
     ${sel.length?`<div class="small"><b>고른 지명권</b> ${esc(sel.join(' · '))}</div>`:''}
     <span class="small muted">리그 규약: 다음 드래프트와 그다음 드래프트 지명권까지 주고받을 수 있고(그다음 드래프트 자기 지명권은 구단당 ${PK_FUT_OUT}장까지), 지명권은 선수와 맞바꿀 때만 넘길 수 있습니다. 넘겨받은 지명권은 원래 구단 순번에 씁니다. 상위 순번일수록, 리빌딩 구단일수록 지명권을 높게 치고, 먼 해 지명권은 순번과 후보를 아직 몰라 낮게 칩니다.</span></div>`; }

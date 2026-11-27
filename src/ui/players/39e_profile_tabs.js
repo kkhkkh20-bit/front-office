@@ -97,3 +97,17 @@ Object.assign(A,{
   pfExt(){ if(UI.open)UI.open.pfcMenu=false; A.jump('ext'); },
   pfRel(v){ if(UI.open)UI.open.pfcMenu=false; A.relAsk(v); setTimeout(()=>{ const b=document.querySelector('#sheet [data-a="release"]'); if(b)b.scrollIntoView({block:'center'}); },0); },
   pfMut(){} });
+/* 최근 경기별 기록 (cafe 11-28 뤼롱): last 15 1군 games, newest first, from p.gl (02_records glAdd). Public record, so every club's player shows it. */
+function gameLogCard(p){ if(p.prospect||p.fdPool)return ''; const L=glRecent(p,15); const md=d=>{ const o=dobj(d); return `${o.m}월 ${o.d}일`; };
+  const row=r=>{ const t=glText(p,r), o=glOpp(p,r); const opp=o!=null&&G.teams[o]?`<span class="pgl-op">vs ${badge(o,14)}${esc(tshort(o,G.year))}</span>`:'<span class="pgl-op muted">-</span>';
+    const tag=t.dec?`<b class="pgl-dec d${r[10]}">${t.dec}</b>`:t.gs?'<span class="pgl-gs">선발</span>':'';
+    return `<li class="pgl-r"><span class="pgl-d">${md(r[0])}</span>${opp}<span class="pgl-m">${esc(t.main)}${t.extra?` <span class="muted">(${esc(t.extra)})</span>`:''}</span>${tag}</li>`; };
+  return `<section class="card pgl"><div class="row between"><h3>최근 경기별 기록</h3><span class="small muted">1군 · 최근 ${L.length}경기</span></div>${L.length?`<ul class="pgl-l">${L.map(row).join('')}</ul>`:'<p class="small muted keep">올해 1군 출장 기록이 아직 없습니다.</p>'}</section>`; }
+/* 인기(스타성)·유니폼 판매 (cafe 11-28, 19c_merch_players): popularity is public, so every club's player shows it. */
+function plPopCard(p){ if(p.prospect||p.fdPool||p.team==null)return ''; const P=plPopParts(p); if(!P)return '';
+  let rk=null; try{ const L=merchSplit(p.team,10000); const i=L.findIndex(x=>x.p===p); if(i>=0)rk={i:i+1,n:L.length,sh:L[i].sh}; }catch(e){}
+  const H=(p.mchH||[]).slice().reverse(), ch=(y,v)=>{ const pv=mchOf(p,y-1); return pv>0?` <span class="${v>=pv?'good':'bad'}">${v>=pv?'+':''}${Math.round((v/pv-1)*100)}%</span>`:''; };
+  return `<section class="card ppop"><div class="row between"><h3>인기·유니폼 판매</h3><span class="small muted">성적과 별개인 스타성</span></div>
+   <div class="ppop-top"><b class="ppop-v num">${P.v}</b><span>${esc(popWord(P.v))}</span>${rk?`<span class="small">${esc(tshort(p.team))} 유니폼 판매 예상 ${rk.i}위 / ${rk.n}명 · 비중 ${Math.round(rk.sh*100)}%</span>`:''}</div>
+   ${P.parts.length?`<div class="ppop-f">${P.parts.map(([k,v])=>`<span class="pill${v>0?' good':v<0?' bad':''}">${esc(k)} ${v>0?'+':''}${v}</span>`).join('')}</div>`:''}
+   ${H.length?`<p class="small">${H.map(([y,v])=>`${y} 판매 ${money(v)}${ch(y,v)}`).join(' · ')}</p>`:'<p class="small muted keep">시즌 결산 뒤 선수별 판매액이 기록됩니다.</p>'}</section>`; }

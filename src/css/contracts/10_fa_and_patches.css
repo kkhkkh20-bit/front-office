@@ -360,3 +360,9 @@ a.pl,a.tl{color:inherit;text-decoration:underline;text-decoration-color:rgba(143
 .fz-log{margin:0;padding:0;list-style:none;display:grid;gap:2px;font-size:12px}.fz-log i{font-style:normal;color:var(--muted);margin-right:6px}
 .fz-a{flex-wrap:wrap;gap:4px}
 @media (max-width:560px){.fz-k{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* 팬 게시판 여론 정리 (fpollBox, cafe 11-28) */
+.fpoll{margin-top:8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2)}
+.fpoll-r{display:grid;grid-template-columns:minmax(64px,120px) minmax(0,1fr) 40px;gap:8px;align-items:center;margin:4px 0;font-size:13px}
+.fpoll-l{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fpoll-b{height:8px;border-radius:4px;background:var(--line);overflow:hidden}.fpoll-b i{display:block;height:100%;background:var(--acc)}
+.fpoll-r b{text-align:right}

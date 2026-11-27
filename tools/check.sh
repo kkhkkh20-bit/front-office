@@ -115,6 +115,7 @@ step "선수 화면 연봉·연장 협상 입구와 시즌 통계 가로 밀기(
 step "선수 화면 보고서·역사·일대기·계약 업무·선수단 만족도(구단주 11-27)"; node tools/check-player-tabs-1127.cjs || fail=1
 step "다른 구단·해외 구단 개요·선수단 탭(구단주 11-27)"; node tools/check-club-views-1127.cjs || fail=1
 step "선수 능력 차트 크기·전력 구성 불펜 전원·부상 탭(카페 11-27)"; node tools/check-profile-depth-injury-1127.cjs || fail=1
+step "카페 11-28 제안(최근 경기별 기록·코치 보직·유니폼 판매·팬 게시판 여론)"; node tools/check-cafe-1128.cjs || fail=1
 step "병역 관리 표의 현재 능력·잠재력 열과 정렬(카페 11-26)"; node tools/check-military-page-1126.cjs || fail=1
 step "3군(잔류군) 태그: 선수 명단·선수 창·직원 화면 담당 표시(구단주 11-25)"; node tools/check-third-squad-1125.cjs || fail=1
 step "타구 분석·2차 수비: 선수 창 탭·기록 수비 표·리그 순위표(구단주 11-26)"; node tools/check-def-stats-1126.cjs || fail=1
@@ -184,6 +185,7 @@ step "해외 선수단 카드·한국행 의향·관찰·문의"; node tools/che
 step "구단주 11-26: 해외 리그 선수 전체 선수 정보 화면(탭·스카우트 범위·Esc 복귀)"; node tools/check-overseas-profile-1126.cjs || fail=1
 step "구단주 11-26: 선수단 하위 탭 중립색 선택 표시·업데이트 소식 창 지난 패치노트"; node tools/check-ui-owner-1126.cjs || fail=1
 step "구단주 11-26: 스쿼드 지위·불만 단계·면담 약속 선택지(1366·390)"; node tools/check-squad-status-1126.cjs || fail=1
+step "구단주 11-27: 위상(동의·실제·목표·미래)·출전 시간 표·선수 상황판(1366·390)"; node tools/check-squad-status-1127.cjs || fail=1
 step "카페 464: 포스트시즌 엔트리 시리즈마다 변경 가능·시리즈 중 잠금 표시(1366·390)"; node tools/check-ps-entry-464.cjs || fail=1
 step "구단주 11-26: 재정 보고서·대출·약정 지출 화면(1366·1024·390)"; node tools/check-finance-1126.cjs || fail=1
 step "카페 449: 휴대폰 뒤로 가기는 게임 안에서 뒤로(창 닫기·이전 화면), 갈 곳이 없으면 한 번 더 눌러 종료"; node tools/check-back-button-1126.cjs || fail=1

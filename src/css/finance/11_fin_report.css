@@ -22,3 +22,11 @@
 .lr-f{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 .lr-act{display:flex;gap:4px;flex-wrap:wrap}
 @media(max-width:520px){.fr-kv{grid-template-columns:minmax(0,1fr)}.lr-srcs{grid-template-columns:minmax(0,1fr)}.fr-t{font-size:12px}}
+/* 유니폼 판매 순위 (merchRankHtml, cafe 11-28) */
+.mch-l{list-style:none;margin:4px 0;padding:0}
+.mch-l li{display:grid;grid-template-columns:22px minmax(0,1fr) auto 52px;gap:6px;align-items:baseline;padding:3px 0;border-top:1px solid var(--line);font-size:13px}
+.mch-l li:first-child{border-top:0}
+.mch-rk{color:var(--muted);font-size:12px}
+.mch-nm{text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.mch-v i{font-style:normal;color:var(--muted);font-size:12px}
+.mch-ch{text-align:right;font-size:12px}

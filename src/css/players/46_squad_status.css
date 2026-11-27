@@ -1,0 +1,24 @@
+/* Squad status 11-27 (39f_squad_status): 선수단 > 출전 시간 table and the player 상황판 tab */
+.sqp-tools{gap:8px;flex-wrap:wrap;align-items:center}.sqp-tools .seg button{font-size:13px}
+.sqp-t th{padding:4px 6px}
+.sqp-sort{background:none;border:0;padding:2px 2px;font:inherit;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer;white-space:nowrap}
+.sqp-sort.on{color:var(--ink,inherit)}.sqp-sort:hover{text-decoration:underline}
+.sqp-t td{text-align:center}.sqp-t td:first-child,.sqp-t th:first-child{text-align:left}
+.sqp-sub{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.sqp-g{font-size:13px}
+.sqb{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;align-items:start}
+.sqb>.card,.sqb-col>.card{margin:0;min-width:0}.sqb-col{display:grid;gap:12px;min-width:0}
+.sqb h3{font-size:16px;margin:0 0 8px}.sqb h4{font-size:13px;font-weight:600;color:var(--muted);margin:10px 0 4px}
+.sqb-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}.sqb-two h4{margin-top:4px}
+.sqb-kv{margin:6px 0}.sqb-kv dd{font-weight:400;font-size:13px}.sqb-kv dd b{font-weight:700}
+.sqb-kv .good,.sqb-ag .good,.sqb-plan b.good{color:var(--good)}.sqb-kv .warn{color:var(--warn)}.sqb-kv .bad{color:var(--bad)}
+.sqb-ag{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-top:6px}
+.sqb-ag b{font-size:16px;margin-left:6px}
+.sqb-op{margin:6px 0 2px;color:var(--muted)}
+.sqb-pt{margin:10px 0 2px}.sqb-pt button{font-size:13px}
+.sqb-act{margin-top:10px}
+.sqb-menu>summary{font-size:13px}
+.sqb-grp li{font-size:13px}
+.sqb-act .sqb-menu>ul{left:0;right:auto}
+@media(max-width:600px){.sqb{grid-template-columns:minmax(0,1fr)}.sqb-col{display:contents}.sqb-sat{order:1}.sqb-plan{order:2}.sqb-rel{order:3}.sqb-pow{order:4}.sqb-menu>ul,.sqb-act .sqb-menu>ul{position:static;width:auto;max-width:none;margin-top:6px;box-shadow:none}.sqb-ag .sqb-menu{flex-basis:100%}}
+.sqp-sort.on::after{content:" ▼";font-size:12px}.sqp-sort.on.up::after{content:" ▲"}
