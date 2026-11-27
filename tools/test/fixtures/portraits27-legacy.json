@@ -1,0 +1,173 @@
+{
+  "sourceCommit": "5bbc532ed1e81d06e1e15fd9d38f3baec6406b83",
+  "rows": [
+    {
+      "id": 9000041,
+      "nat": "미국",
+      "orig": "us",
+      "foreign": "용병",
+      "slot": 5
+    },
+    {
+      "id": 9000173,
+      "nat": "미국",
+      "orig": "us",
+      "foreign": "용병",
+      "slot": 184
+    },
+    {
+      "id": 9000429,
+      "nat": "미국",
+      "orig": "us",
+      "foreign": "용병",
+      "slot": 135
+    },
+    {
+      "id": 9010041,
+      "nat": "멕시코",
+      "orig": "mx",
+      "foreign": "용병",
+      "slot": 279
+    },
+    {
+      "id": 9010173,
+      "nat": "멕시코",
+      "orig": "mx",
+      "foreign": "용병",
+      "slot": 286
+    },
+    {
+      "id": 9010429,
+      "nat": "멕시코",
+      "orig": "mx",
+      "foreign": "용병",
+      "slot": 160
+    },
+    {
+      "id": 9020041,
+      "nat": "도미니카공화국",
+      "orig": "la",
+      "foreign": "용병",
+      "slot": 226
+    },
+    {
+      "id": 9020173,
+      "nat": "도미니카공화국",
+      "orig": "la",
+      "foreign": "용병",
+      "slot": 229
+    },
+    {
+      "id": 9020429,
+      "nat": "도미니카공화국",
+      "orig": "la",
+      "foreign": "용병",
+      "slot": 227
+    },
+    {
+      "id": 9030041,
+      "nat": "베네수엘라",
+      "orig": "ve",
+      "foreign": "용병",
+      "slot": 259
+    },
+    {
+      "id": 9030173,
+      "nat": "베네수엘라",
+      "orig": "ve",
+      "foreign": "용병",
+      "slot": 267
+    },
+    {
+      "id": 9030429,
+      "nat": "베네수엘라",
+      "orig": "ve",
+      "foreign": "용병",
+      "slot": 147
+    },
+    {
+      "id": 9040041,
+      "nat": "일본",
+      "orig": "jp",
+      "foreign": "아시아",
+      "slot": 81
+    },
+    {
+      "id": 9040173,
+      "nat": "일본",
+      "orig": "jp",
+      "foreign": "아시아",
+      "slot": 81
+    },
+    {
+      "id": 9040429,
+      "nat": "일본",
+      "orig": "jp",
+      "foreign": "아시아",
+      "slot": 73
+    },
+    {
+      "id": 9050041,
+      "nat": "대만",
+      "orig": "tw",
+      "foreign": "아시아",
+      "slot": 49
+    },
+    {
+      "id": 9050173,
+      "nat": "대만",
+      "orig": "tw",
+      "foreign": "아시아",
+      "slot": 331
+    },
+    {
+      "id": 9050429,
+      "nat": "대만",
+      "orig": "tw",
+      "foreign": "아시아",
+      "slot": 335
+    },
+    {
+      "id": 9060041,
+      "nat": "호주",
+      "orig": "au",
+      "foreign": "아시아",
+      "slot": 99
+    },
+    {
+      "id": 9060173,
+      "nat": "호주",
+      "orig": "au",
+      "foreign": "아시아",
+      "slot": 98
+    },
+    {
+      "id": 9060429,
+      "nat": "호주",
+      "orig": "au",
+      "foreign": "아시아",
+      "slot": 345
+    },
+    {
+      "id": 9070041,
+      "nat": "쿠바",
+      "orig": "la",
+      "foreign": "용병",
+      "slot": 34
+    },
+    {
+      "id": 9070173,
+      "nat": "쿠바",
+      "orig": "la",
+      "foreign": "용병",
+      "slot": 148
+    },
+    {
+      "id": 9070429,
+      "nat": "쿠바",
+      "orig": "la",
+      "foreign": "용병",
+      "slot": 356
+    }
+  ]
+}

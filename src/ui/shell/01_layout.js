@@ -1,0 +1,408 @@
+/* ---------- 화면 조립 ---------- */
+/* 대형 화면: 1920×1080 기준 배치를 통째로 확대한다(게임처럼 비율 고정). 확대 중에는 CSS의 vh·vw를 --z로 나누고,
+   화면 좌표(getBoundingClientRect)를 스타일 px로 옮길 때도 uiZ()로 나눈다 */
+/* 전체 화면(PC·태블릿): 브라우저 주소창·탭을 숨긴다. 아이폰 사파리는 지원하지 않아 버튼을 감춘다 */
+function fullOk(){ if(typeof document==='undefined')return false; const e=document.documentElement; return !!(e.requestFullscreen||e.webkitRequestFullscreen)&&(document.fullscreenEnabled!==false); }
+function fullOn(){ return typeof document!=='undefined'&&!!(document.fullscreenElement||document.webkitFullscreenElement); }
+/* 전체 화면·주소창 숨기기 칸(카페 부올 11-19 '모바일 크롬 상단 주소창'): 휴대폰 위 줄에는 전체 화면 단추가 없어(699px 이하 숨김) 설정 › 표시와 전체 메뉴에 둔다.
+   홈 화면에 추가하면(사이트판 manifest, display:standalone) 주소창 없이 열린다. 이미 그렇게 열었으면 그 사실만 알린다 */
+function appAlone(){ try{ return !!(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true; }catch(e){ return false; } }
+function fullCard(){ const ok=fullOk(), al=appAlone(); return `<section class="card set-full"><h2 class="sec">전체 화면 · 주소창 숨기기</h2>${ok&&!al?`<div class="row"><button data-a="fullTg" class="btn fullset${fullOn()?' on':''}" aria-label="전체 화면 켜기·끄기">전체 화면 켜기·끄기</button></div>`:''}<p class="small keep set-full-hint">${al?'홈 화면 앱으로 열려 있어 주소창 없이 보입니다.':'주소창 없이 쓰려면: 브라우저 메뉴 › 홈 화면에 추가'}</p><p class="small muted">${al?'브라우저에서 열면 주소창이 다시 보입니다.':`홈 화면에 생긴 프런트야구 아이콘으로 열면 주소창 없이 열립니다.${ok?' 전체 화면은 이 버튼으로 켜고, 끌 때는 다시 누르거나 뒤로 가기를 씁니다.':' 이 브라우저는 전체 화면 버튼을 쓸 수 없어 홈 화면에 추가하는 방법만 됩니다.'}`}</p></section>`; }
+if(typeof document!=='undefined'){ const fs=()=>{ document.querySelectorAll('[data-a="fullTg"]').forEach(b=>b.classList.toggle('on',fullOn())); }; document.addEventListener('fullscreenchange',fs); document.addEventListener('webkitfullscreenchange',fs); }
+function uiZ(){ return typeof document==='undefined'?1:(+document.documentElement.dataset.z||1); }
+function appZoom(){ if(typeof document==='undefined')return false; const r=document.documentElement,z=Math.min(innerWidth/1920,innerHeight/1080),v=z>1.05?Math.round(z*100)/100:1; if(uiZ()===v)return false; r.dataset.z=v; r.style.zoom=v>1?String(v):''; r.style.setProperty('--z',String(v)); return true; }
+function render(){let pagerFocus=null;try{if(typeof twPagerFocusKeep==='function')pagerFocus=twPagerFocusKeep();}catch(e){}let globalFocus=null;try{if(typeof globalSearchFocusKeep==='function')globalFocus=globalSearchFocusKeep();}catch(e){}let gpFocus=null;try{if(typeof gpFocusKeep==='function')gpFocus=gpFocusKeep();}catch(e){}const app=document.getElementById('app');try{uiSaveSync();}catch(e){}try{ if(G&&UI._msgDay!==G.day){ if(UI._msgDay!=null){ UI.deskMsg=null; UI.deskOk=null; UI.stamp=null; if(UI.trade){ UI.trade.msg=null; } /* 역제안 카드는 각자 유효 기한(7일)까지 남긴다(UI 리뷰 11-13) */ } UI._msgDay=G.day; } }catch(e){} /* 지난 날의 거래·영입 결과 안내는 날짜가 바뀌면 지운다(플레이 테스트 11-13: 1월 결과가 7월 화면에 남음) */try{spoilNews();}catch(e){}rememberReading(app);const _rv=new Set([...document.querySelectorAll('.rv-w>.rv,.rv-w>div')].map(e=>e.className.replace(/ ?still/,'')));try{ viewMemoReset(); }catch(e){} UI._rendering=(UI._rendering||0)+1;try{return render0();}finally{ if(UI._vmOwn&&UI._vmOwn===UI._rendering){ UI._vmOwn=0; try{ viewMemoOff(); }catch(e){} } UI._rendering--;try{ document.querySelectorAll('.rv-w>.rv,.rv-w>div').forEach(e=>{ if(_rv.has(e.className))e.classList.add('still'); }); }catch(e){} /* 이미 떠 있던 창은 다시 그려도 등장 효과를 되풀이하지 않는다(사용자 11-08: 첫 화면 팝업이 두 번 뜨듯 깜박임) */restoreReading(app);workspaceRefit();try{ fitPages(); }catch(e){}try{ guideMount(); }catch(e){}try{ if(typeof accountGisMount==='function')accountGisMount(); }catch(e){}try{ homeStandFit(); }catch(e){}try{champSceneShow();}catch(e){} try{ if(dayTick._until>Date.now()){ const bt=document.querySelector('.fmtop .goset>button.continue,.top .goset>button.continue')||document.querySelector('.fmtop .goset>button:last-child,.top .goset>button:last-child'); if(bt){ bt.classList.add('fm-busy'); bt.style.setProperty('--fmdur',(dayTick._until-Date.now())+'ms'); } } }catch(e){}try{if(pagerFocus&&typeof twPagerFocusRestore==='function')twPagerFocusRestore(pagerFocus);}catch(e){}try{if(gpFocus&&typeof gpFocusRestore==='function')gpFocusRestore(gpFocus);}catch(e){}try{if(globalFocus&&typeof globalSearchFocusRestore==='function')globalSearchFocusRestore(globalFocus);}catch(e){}}} /* 날짜 넘김 중에 결과 창이 열려 다시 그려도 진행 막대 유지(화면 점검 11-08) */
+function render0(){if(UI.tab==='league'&&UI.lseg==='ovs'){UI.tab='overseas';UI.lseg='stand';}appZoom();document.documentElement.classList.toggle('meeting-page-open',!!(G&&!UI.title&&UI.meet)); UI._rN=(UI._rN||0)+1;
+  const app=$('#app');
+  if(!G||UI.title){ setTeamVars(null); app.innerHTML=startScreen(); renderSheet(); return; }
+  if(saveEmbedded()&&!UI._embWarn){ UI._embWarn=1; setTimeout(()=>{ try{ toast('다른 사이트 안에서 열린 화면이라 휴대폰에서는 저장이 사라질 수 있습니다. 처음 화면의 "새 창에서 열기"로 직접 열어 주세요.'); }catch(e){} },400); } /* 카페 11-13: 끼워 연 화면 저장 유실 */
+  try{ annCheck(); }catch(e){} try{ ibAutoRead(); }catch(e){}
+  setTimeout(()=>{ try{ document.querySelectorAll('nav.subtabs,.itabs,.tstrip').forEach(n=>{ const ov=n.scrollWidth>n.clientWidth+2; n.classList.toggle('ovx',ov); const b=n.querySelector('button.on'); if(ov&&b)n.scrollLeft=Math.max(0,b.offsetLeft-n.clientWidth/2+b.offsetWidth/2); }); }catch(e){} },0);
+  setTimeout(()=>{ try{ campAfter(); if(UI.facFocus){ const el=document.getElementById('fci-'+UI.facFocus); UI.facFocus=null; if(el){ el.scrollIntoView({block:'center'}); el.classList.add('flash'); } } }catch(e){} try{ document.querySelectorAll('.chips').forEach(el=>el.classList.toggle('ovf',el.scrollWidth>el.clientWidth+2)); }catch(e){} try{ document.querySelectorAll('[data-snap]').forEach(w=>{ const r=w.querySelector('tr.now'); if(r&&!w.scrollTop)w.scrollTop=Math.max(0,r.offsetTop-w.clientHeight/3); }); }catch(e){} },0); /* data-snap: PC 시즌 일정 표를 다음 경기 근처로 */
+  if(UI.tab==='roster'){ G.tutFlags=G.tutFlags||{}; G.tutFlags.roster=true; } if(G.tut&&!G.tut.done){ try{ tutTick(); }catch(e){} }
+  const t=team(G.user); setTeamVars(t);
+  if(!UI._vmOwn&&UI._rendering&&!(typeof UI.vmOff!=='undefined'&&UI.vmOff)&&viewMemoOn())UI._vmOwn=UI._rendering; /* perf (11-21): one read memo per screen draw (01_rules viewMemo); turned off at the end of render() */
+  const per=perShown(); const unread=G.mail.filter(mailNeeds).length; const b=blockNow();
+  /* 창단 드래프트 동안은 드래프트만: 날짜 진행·메뉴·예산 표시를 숨긴다 */
+  if(((G.fd&&!G.fd.done)||G.fdWait)&&UI.tab!=='inbox'){ const F=G.fd; const pk=F&&F.picks[F.cur];
+    const KS=['.fdt-w','#sheet .sheet']; const keep=KS.map(q=>{ const e=document.querySelector(q); return e?[e.scrollTop,e.scrollLeft]:null; });
+    app.innerHTML=`<div class="dshell"><header class="dtop"><div class="gut"><div class="wrap dtbar">${badge(G.user,30)}<div class="dti"><b>${esc(tfull(t))}</b><span>창단 드래프트${F?(F.open===false?' · 탐색 시간':pk?` · ${pk.rd}/${FD_ROUNDS}라운드`:''):' · 준비'}</span></div>
+      <button class="mailbtn" data-a="inbox" aria-label="소식함">${ICO.mail}${unread?`<i>${unread>99?'99+':unread}</i>`:''}</button><button class="btn small" data-a="toTitle">처음 화면</button></div>${F&&!G.fdWait?`<div class="wrap">${fdTicker()}</div>`:''}</div></header>
+      <div class="gut"><div class="wrap"><main class="content dcontent">${G.fdWait?fdWaitView():fdView()}</main></div></div></div>${patchPop()}`;
+    document.body.classList.toggle('help',helpOn()); markHints(app); renderSheet(); KS.forEach((q,i)=>{ const e=document.querySelector(q); if(e&&keep[i]){ e.scrollTop=keep[i][0]; e.scrollLeft=keep[i][1]; } }); const fw=document.querySelector('.fdt-w'); if(fw&&fdCompact())fw.onscroll=()=>{ if(fw.scrollTop+fw.clientHeight>=fw.scrollHeight-200&&document.querySelector('.fdmore')&&!UI._fdMoreT){ UI._fdMoreT=1; A.fdListMore(); setTimeout(()=>{ UI._fdMoreT=0; },500); } }; const pc=document.querySelector('.fpcs-m'), on=pc&&pc.querySelector('.fpc.on'); if(on){ const x=on.getBoundingClientRect().left-pc.getBoundingClientRect().left; if(x<0||x+on.offsetWidth>pc.clientWidth)pc.scrollLeft+=x-8; } /* 휴대폰: 끝까지 내리면 다음 60명 */ if(fw&&fdCompact())fdNoBounce(fw); return; }
+  if(fmOn()){ fmNavRec(); app.innerHTML=fmShell(t,per,unread,b); { const mc=app.querySelector('main.content'); if(mc){ mc.dataset.tab=UI.tab; if(UI.tab==='inbox')mc.classList.add('inbox-workspace'); } } /* perf (11-21): the inbox class (ibFit) is set before the first layout, not after it (every :has(.inbox-workspace) rule restyled the whole page once more) */ document.body.classList.toggle('help',helpOn()); document.body.classList.add('fm'); markHints(app); renderSheet(); try{ autoLink($('#app')); }catch(e){} if(UI.tab==='inbox')inboxWire(); if(UI.stamp&&!UI.stamp._t){ const st=UI.stamp; st._t=setTimeout(()=>{ if(UI.stamp===st){ UI.stamp=null; render(); } },4000); } return; }
+  document.body.classList.remove('fm');
+  const dk=draftTopOn(); const nav=NAV; const ic=i=>ICO[i]||ICO2[i]||ICO3[i]; const inMenu=!BNAV.includes(UI.tab); const menuAlert=NAV.some(([k])=>!BNAV.includes(k)&&tabAlert(k));
+  app.innerHTML=`<div class="shell${draftFocusOn()?' dfocus':''}">
+  <aside class="rail" aria-label="메뉴"><div class="brand" data-a="tab" data-v="home" role="button" tabindex="0" title="홈으로">${badge(G.user,38)}<b>${esc(tsplit(t)[0])}${tsplit(t)[0]?"<br>":""}${esc(tsplit(t)[1])}</b></div>${nav.map(([k,l,i])=>`<button data-a="tab" data-v="${k}" class="${UI.tab===k?'on':''}">${ic(i)}${l}${k==='inbox'&&unread?`<span class="cnt">${unread}</span>`:tabAlert(k)?'<i class="sdot"></i>':''}</button>`).join('')}<button class="railme ${UI.tab==='me'?'on':''}" data-a="tab" data-v="me">${avImg(meAv())}<span>${esc(meName()||'단장 프로필')}</span></button><button class="railset" data-a="go" data-v="cfg:set">${ICO2.cog}설정 · 권한</button></aside>
+  <div class="mainc">
+   <header class="top"><div class="gut"><div class="tbar wrap">
+     ${dk?draftTop():`<div class="club${G.unemp?'':' clubbtn'}" ${G.unemp?'':'data-a="myRos" role="button" tabindex="0" title="우리 팀 현황"'}>${G.unemp?'<span class="tdi">야</span>':`<span class="cb-logo" data-a="tab" data-v="home" role="button" tabindex="0" title="홈으로" aria-label="홈으로">${badge(G.user,30)}</span>`}<div><b>${G.unemp?`야인 · 명성 ${G.rep}`:(!wide()&&UI.tab!=='home'&&TITLE[UI.tab]?`${esc(TITLE[UI.tab])}<i class="cb-v">▾</i>`:`<i class="cb-c${UI.tab==='home'?' cb-hm':''}">${esc(tsplit(t)[0])} </i>${esc(tsplit(t)[1])}<i class="cb-v">▾</i>`)}</b><span>${wide()?dstr(G.day):`<i class="cb-y">${dobj(G.day).y}.</i>${dsh(G.day)} ${WD[dobj(G.day).w]}`}<i class="cb-p"> · ${PERIOD[per]}</i></span></div></div>`}
+     ${globalSearchHeader()}
+     ${fullOk()?`<button class="mailbtn fullbtn${fullOn()?' on':''}" data-a="fullTg" aria-label="전체 화면" title="전체 화면 켜기·끄기">${ICO.full}</button>`:''}${dk&&!UI.fromMail?`<button class="mailbtn tophelp${helpOn()?' on':''}" data-a="help" aria-label="설명 ${helpOn()?'숨기기':'보기'}" title="설명 ${helpOn()?'숨기기':'보기'}">?</button>`:''}${G.unemp?'':`<button class="mailbtn calbtn" data-a="calOpen" aria-label="캘린더" title="캘린더 · 마감과 일정">${ICO.cal}</button>`}${`<button class="mailbtn" data-a="inbox" aria-label="소식함${unread?` · 확인할 중요 소식 ${unread}건`:''}" title="소식함${unread?` · 확인할 중요 소식 ${unread}건`:''}">${ICO.mail}${unread?`<i>${unread>99?'99+':unread}</i>`:''}</button>`}${dk?draftGo():goSet(per,b)}
+   </div></div>${topBlocks(b)}</header>
+   <div class="gut"><div class="wrap">
+     ${dk&&!UI.fromMail?'':`<div class="subhead${!wide()&&UI.tab!=='home'&&!UI.fromMail?' notitle':''}">${UI.fromMail&&UI.tab!=='inbox'?'<button class="btn small back2ib" data-a="ibReturn">◀ 소식함으로</button>':''}<h1>${draftFocusOn()?'신인 드래프트':TITLE[UI.tab]}</h1><div class="meta">${UI.tab==='club'&&UI.clubInspect!=null?'<span class="small muted">공개 구단 자료</span>':metaChips()}<button class="helpbtn${helpOn()?' on':''}" data-a="help" aria-label="설명 ${helpOn()?'숨기기':'보기'}" title="설명 ${helpOn()?'숨기기':'보기'}">?</button></div></div>`}
+     <main class="content">${tabBody()}</main>${UI.stamp?stampView():''}${patchPop()} <!-- 도장(합의·거래 성사)은 어느 화면에서든 맨 위에 뜬다 -->
+   </div></div>
+  </div>
+  <nav class="bnav" aria-label="메뉴"><div class="in">${nav.filter(([k])=>BNAV.includes(k)).map(([k,l,i])=>`<button data-a="tab" data-v="${k}" class="${UI.tab===k?'on':''}">${ic(i)}<span>${l}</span>${k==='inbox'&&unread?`<span class="bcnt">${unread>99?'99+':unread}</span>`:k!=='inbox'&&tabAlert(k)?'<span class="dot"></span>':''}</button>`).join('')}<button data-a="menu" class="${inMenu?'on':''}">${ICO2.menu}<span>메뉴</span>${menuAlert?'<span class="dot"></span>':''}</button></div></nav>
+  </div>`;
+  { const mc=app.querySelector('main.content'); if(mc){ mc.dataset.tab=UI.tab; if(UI.tab==='inbox')mc.classList.add('inbox-workspace'); } } /* perf (11-21): the inbox class (ibFit) is set before the first layout, not after it (every :has(.inbox-workspace) rule restyled the whole page once more) */ /* workspaceFit이 다른 탭 화면을 감싸지 않게 */
+  document.body.classList.toggle('help',helpOn()); markHints(app);
+  metaFit();
+  renderSheet(); try{ autoLink($('#app')); }catch(e){}
+  if(UI.tab==='inbox')inboxWire();
+  /* 도장(거래 성사·지명)은 4초 뒤 저절로 닫혀 아래 버튼을 가리지 않는다 */
+  if(UI.stamp&&!UI.stamp._t){ const st=UI.stamp; st._t=setTimeout(()=>{ if(UI.stamp===st){ UI.stamp=null; render(); } },4000); }
+}
+/* 휴대폰·좁은 화면: 탭 줄 오른쪽 위에 떠 있는 [여유 ○억][?] 폭만큼 탭 줄을 비워 둔다(카페 11-18: 예산 여유가 늘 보이게) */
+/* CSS 변수는 값이 바뀔 때만 쓴다: 같은 값을 다시 써도 화면 전체 스타일을 다시 계산해 다음 위치 읽기가 배치를 처음부터 다시 했다(성능 11-18) */
+function cssVarSet(el,k,v){ if(!el)return; if(v==null){ if(el.style.getPropertyValue(k)!=='')el.style.removeProperty(k); return; } if(el.style.getPropertyValue(k)!==v)el.style.setProperty(k,v); }
+function metaFit(){ if(typeof document==='undefined')return; const app=document.getElementById('app'); if(!app)return; const m=app.querySelector('.subhead.notitle>.meta'); const w=m&&m.offsetWidth; cssVarSet(app,'--metaw',w?(w+8)+'px':null); }
+if(typeof addEventListener!=='undefined'){ let t=0; addEventListener('resize',()=>{ clearTimeout(t); t=setTimeout(()=>{ try{ metaFit(); }catch(e){} },160); }); }
+/* 위 예산 여유 칩을 그 자리에서 다시 쓴다: 코치 연수·인물 카드 영입처럼 창(시트)만 다시 그리는 지출에도 바로 바뀌게(카페 11-18). 첫 호출은 방금 그린 값을 기억만 한다 */
+function metaSync(){ if(typeof document==='undefined'||!G||UI.title||G.gameOver)return; const m=document.querySelector('#app .fm-meta,#app .subhead>.meta'); if(!m||(UI.tab==='club'&&UI.clubInspect!=null))return; const h=metaChips(); if(m._mh===undefined){ m._mh=h; return; } if(m._mh===h)return; m._mh=h; [...m.children].filter(e=>!e.classList.contains('helpbtn')).forEach(e=>e.remove()); const hb=m.querySelector('.helpbtn'); if(hb)hb.insertAdjacentHTML('beforebegin',h); else m.insertAdjacentHTML('beforeend',h); metaFit(); }
+/* 화면에 보이는 시즌 단계: 경기는 중계보다 먼저 계산돼 한국시리즈 마지막 경기 중계 중에도 엔진은 이미 시리즈 종료(스토브리그)다.
+   그 중계를 보는 동안에는 결과를 먼저 알리지 않게 '포스트시즌'으로 둔다 */
+function perShown(){ const P=G.ps, g=UI.cast&&G.games[UI.cast.g]; return P&&P.done&&g&&P.resD&&g.day===P.resD.ks&&G.day<(P.finDay??G.day+1)?'post':period(); }
+/* 휴대폰: 진행 버튼 보조 문구는 ' · ' 앞만(플레이 테스트 11-13: '최대 7일 · …'처럼 늘 잘렸다). 전체 문구는 title로 */
+const goSub=t=>typeof matchMedia==='function'&&matchMedia('(max-width:480px)').matches?String(t).split(' · ')[0]:t;
+function goSet(per,b){ if(UI.advRun)return `<div class="goset"><button class="continue fm-busy" data-a="advStop" aria-label="진행 멈추기"><span class="cl"><b>진행 멈추기</b><i>${esc(dmd(G.day))} · 일정 진행 중</i></span>Ⅱ</button></div>`;if(UI.cast)return ''; if(UI.castRet&&UI.castRet.parked&&G.games[UI.castRet.g]){ const g=G.games[UI.castRet.g]; return `<div class="goset"><button class="step" data-a="castExit" aria-label="중계 끝내고 결과 보기" title="중계를 끝내고 최종 결과를 봅니다"><span class="st-l">결과</span><span class="st-x"> 보기</span></button><button class="continue need" data-a="castResume"><span class="cl"><b>중계 이어 보기</b><i>${esc(tshort(g.away))} vs ${esc(tshort(g.home))} · 멈춘 장면부터</i></span>${ICO.ff}</button></div>`; } /* 중계 도중 다른 화면에 나와 있으면 이어 보기(플레이테스트 4 #3) */ /* 중계를 보는 동안 날짜 진행 버튼은 숨긴다(중계는 '나가기'로 닫는다, 사용자 피드백 11-07) */ /* UI 2단계 2-7: 진행 버튼은 하나(FM '계속'). 큰 버튼은 기본 진행(한 시리즈·최대 7일)이고 아래 작은 글씨는 다음 멈춤(다음 경기·일정, 확인할 소식이 있으면 그 수).
+     하루·다음 경기·길게·날짜 지정·중계 선택·멈춤 조건은 옆 ▾ 하나(moreMenu)에 모았다. 진행 중에는 '진행 멈추기' 하나만 */
+  const hint=G.unemp?'제의가 오거나 1주일이 지날 때까지':!G.unemp&&(per==='season'||nextGames(1).some(x=>x.d<=G.day+7))?'한 시리즈씩 · 예약한 경기만 관전':'최대 7일 · 중요한 소식까지';
+  const sub=b?nextLabel():contSub(advNextStop(per)||hint);
+  const tip=G.unemp?hint:per==='season'?'같은 팀과 치르는 한 시리즈(보통 3연전)를 이어서 진행합니다. 예약한 관전 경기와 설정한 멈춤 조건에서 멈추고, 확인할 소식이 있으면 먼저 엽니다':`${hint}. 확인할 소식이 있으면 먼저 엽니다`;
+  const d1=G.day+1, day=G.unemp?'':`<button class="step advday" data-a="adv" data-v="day" ${b?'disabled':''} aria-label="하루 진행" title="${esc(dmd(d1))}(${WD[dobj(d1).w]})까지 하루만 진행합니다"><span class="st-l">하루</span><span class="st-x"> 진행</span></button>`; /* 하루 진행은 한 번에 누르게 진행하기 왼쪽에 둔다(카페 11-18). 휴대폰은 자리가 없어 ▾ 메뉴에만 */
+  return `<div class="goset">${day}<button class="continue${!b&&ibNeedList().length?' need':''}" data-a="adv" data-v="event" ${b?'disabled':''}><span class="cl" title="${esc(tip)}"><b>진행하기</b><i title="${esc(sub)}">${esc(goSub(sub))}</i></span>${ICO.ff}</button>${advMenu(per,b)}</div>`; }
+/* 기본 진행이 멈출 다음 지점: 경기가 있으면 다음 경기, 없으면 7일 안의 일정이나 7일 뒤 날짜 */
+function advNextStop(per){ if(G.unemp)return ''; const g=nextGames(1)[0]; if(g&&(per==='season'||per==='post'||g.d<=G.day+7))return `${dsh(g.d)} ${g.home?'vs':'@'} ${tshort(g.op)}`;
+  const u=(upcoming()||[])[0]; return u&&u[0]<=G.day+7?`${dsh(u[0])} ${u[1]}`:`${dmd(G.day+7)}까지`; }
+/* 진행 ▾ 메뉴 항목: 지금 있는 진행 방법만(경기가 없으면 '다음 경기'·'중계 선택'은 빠진다) */
+function advMenu(per,b){ const game=!G.unemp&&(per==='season'||per==='post')&&nextGames(1).length>0, d1=G.day+1;
+  const L=[{a:'adv',v:'day',l:'하루',s:`${dmd(d1)}(${WD[dobj(d1).w]})까지`,disabled:!!b},
+    game&&{a:'adv',v:'next',l:'다음 경기',s:'한 경기만 진행',disabled:!!b},
+    !G.unemp&&{a:'advPick',v:'week',l:'1주일',s:`${dmd(G.day+7)}까지 · 중요한 소식이 오면 멈춤`,disabled:!!b},
+    !G.unemp&&{a:'advPick',v:'mon',l:'한 달',s:`${dmd(G.day+30)}까지 · 중요한 소식이 오면 멈춤`,disabled:!!b},
+    !G.unemp&&{a:'advMore',v:'',l:'주요 일정 전날',s:'드래프트·FA·개막 같은 일정 전날까지 고르기',disabled:!!b}, /* 카페 11-20: '길게' 안에 1주일·한 달을 넣어 두 번 눌러야 했다. 자주 쓰는 길이는 바로 고르게 꺼내 둔다 */
+    !G.unemp&&{a:'calOpen',v:'',l:'날짜 지정',s:'캘린더에서 고른 날까지'},
+    per==='season'&&game&&{a:'matchOpen',v:'',l:'중계 선택',s:'다음 경기를 중계로 볼지 고르기',disabled:!!b},
+    {a:'stopCfg',v:'',l:'멈춤 조건',s:'어떤 소식에서 멈출지'}];
+  return moreMenu(L,{label:'진행 방법',cls:'advmenu',bcls:'step advdrop',ico:MM_CHEV}); }
+/* 휴대폰·태블릿 신인 드래프트 진행 중: 선수 프로필 화면처럼 제목 줄 없이, 상단 바 구단명·날짜 자리에 지명 순서를 굵게, 아래 작게 로스터·지명 중인 구단.
+   배지는 구단 메뉴, 드래프트 정보는 더보기(건너뛰기·일괄 처리·지명 소식), '진행하기' 자리는 우리 차례면 추천 지명, 아니면 다른 구단 지명 보기 */
+function draftTopOn(){ const d=G.draft; return !wide()&&!G.unemp&&!!d&&!d.done&&!!d.picks[d.cur]&&UI.tab==='transfer'&&curSub('transfer')==='draft'&&!UI.meet; }
+function draftTop(){ const d=G.draft, pk=d.picks[d.cur], mine=pk.tid===G.user, op=!!UI.open?.draftMore;
+  return `<div class="club dclub"><button class="dc-b" data-a="myRos" aria-label="우리 팀 현황" title="우리 팀 현황">${badge(G.user,30)}</button><button class="dc-i" data-a="draftMore" aria-expanded="${op}" title="건너뛰기·일괄 처리·지명 소식"><b>${dpkTxt(pk)}<i class="cb-v">${op?'▴':'▾'}</i></b><span>${mine?`<i class="dc-me">우리 차례</i> · <i class="dc-rl">로스터 </i>${rosterProj(G.user)}/${ROSTER_MAX}`:`${esc(tnick(pk.tid))} 지명<i class="dc-rl"> 중</i> · <i class="dc-rl">로스터 </i>${rosterProj(G.user)}/${ROSTER_MAX}`}</span></button></div>`; }
+function draftGo(){ const mine=G.draft.picks[G.draft.cur].tid===G.user, on=!!(UI.dl&&UI.dl.on);
+  return `<div class="goset">${mine?'<button class="continue" data-a="autoPick" title="스카우트 추천 지명"><span class="cl"><b>추천 지명</b><i>스카우트 추천</i></span></button>':`<button class="continue" data-a="advDraft" ${on?'disabled':''}><span class="cl"><b>${on?'지명 중…':'지명 보기'}</b><i>다른 구단</i></span></button>`}</div>`; }
+function topBlocks(b){ return `${SAVE_ERR?`<div class="blk gut"><div class="wrap">${esc(SAVE_ERR)}<button data-a="tab" data-v="cfg">저장 설정</button></div></div>`:''}${wide()&&!fmOn()&&UI.tab!=='home'?`<div class="gut sbwrap"><div class="wrap">${stripBar()}</div></div>`:''}${b&&!(G.draft&&!G.draft.done&&UI.tab==='transfer'&&curSub('transfer')==='draft')?`<div class="blk gut"><div class="wrap">${esc(b)}${blkLink(b)}</div></div>`:''}${needBackup()?`<div class="blk bkn gut"><div class="wrap">itch처럼 다른 사이트 안에서 하면 브라우저 정리나 게임 업데이트로 저장이 지워질 수 있습니다. 가끔 파일로 내보내 두세요.<button data-a="expFile">파일로 내보내기</button><button data-a="bkLater">나중에</button></div></div>`:''}`; }
+function tabBody(){
+  if(UI.meet)return meetPage();
+  if(UI.tab==='club'&&UI.clubInspect!=null)return teamProfile(UI.clubInspect);
+  if(G.gameOver&&(UI.tab==='inbox'||UI.tab==='home'))return gameOverView();
+  if(UI.tab==='roster')G.tutFlags.roster=true;
+  if(!TITLE[UI.tab])UI.tab='home';
+  if(G.unemp&&UI.tab==='cfg')return unempCfg(); /* 야인이어도 저장·불러오기·내보내기는 쓸 수 있어야 한다 */
+  if(G.unemp&&!['home','inbox','league','overseas','me'].includes(UI.tab))return csec('야인입니다',`<p>지금은 맡은 구단이 없습니다. 리그 탭에서 판도를 보고, 제의가 오면 홈에서 답하세요. 내 경력과 재임 구단의 마지막 결산은 단장 탭에서 볼 수 있습니다.</p><div class="row"><button class="btn small" data-a="tab" data-v="me">내 경력·재임 결산</button><button class="btn small" data-a="tab" data-v="cfg">게임 설정</button></div><button class="btn primary" data-a="tab" data-v="home">홈으로</button>`);
+  const view={cal:calView,home:homeView,inbox:inboxView,roster:rosterView,trade:tradeCenter,transfer:transferView,scout:scoutView,train:trainView,staff:staffView,cfg:cfgView,me:meView,league:leagueView,overseas:ovlView,club:clubView,uld:ulView}[UI.tab]; /* uld: 래더(사용자 11-17) */
+  try{ return view(); }catch(e){ return tabFail(e,view); }
+}
+/* 화면 하나가 그리다 오류가 나면 render 전체가 멈춰 이전 화면(소식함 등)이 그대로 남고, 누른 버튼은 아무 반응이 없는 것처럼 보였다(제보 11-15).
+   그 화면의 작업 상태를 비우고 한 번 더 그려 보고, 그래도 안 되면 무엇이 안 되는지와 갈 곳을 보여 준다 */
+function tabUiReset(tab){ if(tab==='trade'){ UI.trade={tid:null,give:[],get:[],msg:'',seg:'bat',side:'get',sort:'cur'}; UI.findM=null; UI.findT=null; UI._mkt=null; UI._tsug=null; UI._find=null; UI._rec=null; } }
+function tabFail(e,view){ try{ console.error('화면 오류',UI.tab,e); }catch(x){}
+  if(!tabFail._busy){ tabFail._busy=true; try{ tabUiReset(UI.tab); return view(); }catch(e2){ e=e2; }finally{ tabFail._busy=false; } }
+  const nm=TITLE[UI.tab]||'이 화면'; setTimeout(()=>{ try{ toast(`${nm} 화면을 그리지 못했습니다. 다른 화면으로 갔다가 다시 열어 보세요.`); }catch(x){} throw e; },0); /* 오류는 감추지 않는다: 오류 기록·점검 도구(pageerror)에 그대로 잡히게 다시 던진다 */
+  return `<section class="card tab-fail" role="alert"><h2 class="sec">${esc(nm)} 화면을 그리지 못했습니다</h2><p>진행 상황은 그대로입니다. 아래 버튼으로 다른 화면에 갔다가 다시 열어 보세요. 계속되면 아래 문구를 알려 주세요.</p><p><code>${esc(String(e&&e.message||e).slice(0,160))}</code></p><div class="row"><button class="btn small primary" data-a="tab" data-v="inbox">소식함</button><button class="btn small" data-a="tab" data-v="home">홈</button></div></section>`; }
+function unempCfg(){ return patchCard()+`<section class="card"><div class="row between"><span class="small muted">버전 ${GAME_VER} · 진행 상황은 자동 저장됩니다.</span><button class="btn small" data-a="toTitle">처음 화면으로</button></div></section>`+slotsCard(false)+exportCard(); }
+function anySave(){ try{ return contSlot()!=null; }catch(e){ return false; } }
+function slotsCard(start){ const m=meta(); const used=SLOT_IDS.reduce((a,n)=>a+slotSize(n),0); const has={}; for(const n of SLOT_IDS)has[n]=slotHas(n); const sv=n=>has[n]?(m.slots[n]||{name:'(목록 정보 없음)',y:''}):m.slots[n]?Object.assign({},m.slots[n],{nobody:1}):null; /* 목록과 본문이 어긋나도 칸은 사용 중으로 센다: 새 게임·복사가 쓰는 slotUsed와 같은 기준(검수 11-07, 11-09 #13) */
+  const rows=SLOT_IDS.filter(n=>sv(n)||n===SLOT_IDS.find(k=>!sv(k))||UI.slotAll).map(n=>{ const s=sv(n); const cur=G&&curSlot()===n; /* 이 탭이 연 슬롯만 진행 중(검수 11-07: 다른 탭이 바꾼 활성 기록을 따르면 진행 중 슬롯에 삭제 버튼) */
+    return `<div class="slot ${cur?'on':''}"><div><b>슬롯 ${n}${cur?' · 진행 중':''}</b><div class="small muted">${s&&s.nobody?`${esc(s.name||'')} · <b class="bad">저장 본문이 사라져 불러올 수 없습니다.</b> 삭제하거나 덮어 저장할 수 있습니다.`:s?`${esc(s.name||'')} · ${esc(s.date||s.y+'년')}${s.lock?' · <b>보관</b>':''}${s.over?' · 경질됨':''}${s.fail?' · <b class="bad">마지막 저장 실패(내보내기로 백업하세요)</b>':''} · ${slotSize(n)}KB${s.at?` · 저장 ${new Date(s.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}`:''}`:'비어 있음'}</div>${s?`<input class="slot-memo" data-a="slotMemo" data-v="${n}" maxlength="30" placeholder="메모(예: 외국인 교체 전)" value="${esc(s.memo||'')}" aria-label="슬롯 ${n} 메모">`:''}</div>
+      <div class="row">${s&&cur?`<button class="btn small" data-a="slotCopy" title="지금 진행 상황을 빈 슬롯에 따로 저장해 둡니다. 계속 진행하는 곳은 이 슬롯입니다">빈 슬롯에 따로 저장</button>`:''}${s&&cur&&SAVE_CONFL&&has[n]?`<button class="btn small" data-a="slotLoad" data-v="${n}" title="다른 탭이 저장한 최신 진행을 엽니다">최신 저장 다시 열기</button>`:''}${s&&!cur&&has[n]&&!s.lock?`<button class="btn small primary" data-a="slotLoad" data-v="${n}" title="이 슬롯을 열고 앞으로의 자동 저장도 이 슬롯에 합니다">이 슬롯에 이어서 저장</button>`:''}${s&&!cur&&has[n]?`<button class="btn small${s.lock?' primary':''}" data-a="slotLoadNew" data-v="${n}" title="이 슬롯은 그대로 두고, 빈 슬롯에 사본을 만들어 그 사본으로 이어 합니다">새 슬롯에 이어하기</button>`:''}${s&&!cur&&has[n]?`<button class="btn small" data-a="slotLock" data-v="${n}" title="보관한 슬롯은 자동 저장·덮어쓰기·삭제로 바뀌지 않습니다">${s.lock?'보관 풀기':'보관'}</button>`:''}${s&&!cur&&!start&&G&&curSlot()!=null&&!s.lock?`<button class="btn small${UI.overAsk?.n===n?' danger':''}" data-a="slotOver" data-v="${n}" title="지금 진행을 이 슬롯에 덮어 저장합니다. 계속 진행하는 곳은 지금 슬롯입니다">${UI.overAsk?.n===n?'한 번 더 눌러 덮어쓰기':'여기에 덮어 저장'}</button>`:''}${start?`<button class="btn small" data-a="slotNew" data-v="${n}">${s?'덮어쓰고 새 게임':'새 게임'}</button>`:''}${s&&!cur&&!s.lock?`<button class="btn small danger" data-a="slotDel" data-v="${n}">삭제</button>`:''}</div></div>`; }).join('');
+  const filled=SLOT_IDS.filter(n=>sv(n)).length;
+  return `<section class="card"><div class="row between"><h2 class="sec">저장 슬롯</h2><span class="small muted">${filled}/${SLOTS} 사용 · 약 ${(used/1024).toFixed(1)}MB</span></div><div class="slots">${rows}</div>${filled+1<SLOTS?`<button class="btn small" data-a="slotAll">${UI.slotAll?'빈 슬롯 숨기기':'빈 슬롯 모두 보기'}</button>`:''}<p class="small muted sv-dev"><b>저장은 이 기기·이 브라우저에만 남습니다.</b> 계정(itch.io 계정 포함)과 연결되지 않아 다른 기기에서 자동으로 이어지지 않습니다. 다른 기기에서 이어 하려면 마지막으로 플레이한 기기에서 <b>기기 옮기기</b> 코드를 만들어 옮겨 오세요. 원래 기기로 돌아갈 때도 같습니다.</p><p class="small muted">브라우저 데이터를 지우면 저장도 사라집니다. 중요한 세이브는 "파일로 내보내기"로도 보관하세요. ${hiI(`슬롯은 ${SLOTS}개까지입니다. 기본 저장 공간(보통 5MB 안팎)이 차면 진행 중이 아닌 슬롯부터 브라우저의 보조 저장소(IndexedDB, 훨씬 큼)로 자동으로 옮겨 계속 저장합니다. 브라우저 데이터를 지우면 둘 다 사라집니다.`)}</p>${UI.slotMsg?`<div class="note">${esc(UI.slotMsg)}</div>`:''}</section>`; }
+function exportCard(noXf){ /* noXf: 설정 › 저장·기기는 기기 옮기기를 옆 칸에 따로 둔다(사용자 11-17) */ return `<section class="card"><h2 class="sec">내보내기 · 불러오기</h2>
+  <p class="small muted">진행 상황은 이 기기·이 브라우저에만 저장되고 계정과 연결되지 않습니다. 브라우저 데이터를 지우면 사라지니, 가끔 내보내 두세요. 다른 기기에서 이어 하려면 기기 옮기기(코드 8자리)나 내보낸 파일을 쓰세요.</p>
+  <div class="row"><button class="btn" data-a="expFile">파일로 내보내기</button><button class="btn" data-a="expCode">코드 만들기</button><label class="btn">파일 불러오기<input type="file" accept=".txt,.json" data-a="impFile" style="display:none"></label></div>
+  ${UI.expCode?`<textarea class="code" id="expCodeBox" readonly>${UI.expCode}</textarea><div class="row"><button class="btn" data-a="expCopy">코드 복사하기</button><span class="small muted">길이 ${Math.round(UI.expCode.length/1024)}KB · 복사해서 메모장·메신저 '나에게 보내기' 등에 보관하세요.</span></div>`:''}
+  <textarea class="code" id="impCode" placeholder="내보낸 코드를 여기에 붙여 넣으세요"></textarea>
+  <div class="row"><button class="btn" data-a="impPaste">붙여넣기</button><button class="btn" data-a="impCode">코드로 불러오기 (현재 슬롯에 덮어씀)</button></div>
+  ${UI.impMsg?`<div class="note">${esc(UI.impMsg)}</div>`:''}${SAVE_ERR?`<div class="note bad">${esc(SAVE_ERR)}</div>`:''}</section>`+(!noXf&&typeof accountCard==='function'?accountCard():'')+(!noXf&&typeof cloudCard==='function'?cloudCard():'')+(!noXf&&typeof transferCard==='function'?transferCard():''); } /* 기기 옮기기(01c_transfer.js): 내보내기 카드 바로 아래, 설정 저장·처음 화면 불러오기 모두 */
+/* 가져올 세이브 검사: 게임이 바로 읽는 필수 항목이 없으면 아무것도 바꾸기 전에 거절한다(검수 11-09: 시즌 기록·사용자 구단이 빠진 백업이 정상 세이브를 덮어씀) */
+function saveCalendarCheck(g){
+  const y=g.year, year=d=>Number.isSafeInteger(d)?dobj(d).y:NaN, date=d=>year(d)===y;
+  const extended=year(g.cal.end)===y+1&&(date(g.cal.end0)||date(g.cal.rE0));
+  const pending=!!g.ps&&typeof g.ps==='object'&&!Array.isArray(g.ps)&&!(g.last&&g.last.y>=y)||extended&&((Array.isArray(g.makeup)?g.makeup:[]).some(x=>x&&x.y===y)||Object.entries(g.cal.sched).some(([d,L])=>+d>=g.day&&L.length));
+  if(!Number.isInteger(y)||!(date(g.day)||year(g.day)===y+1&&pending)||g.cal.y!=null&&g.cal.y!==y||g.sea.y!=null&&g.sea.y!==y)return '날짜·시즌 연도';
+  for(const k of ['open','asg','end0','rE0','draft','camp','campEnd','exh'])if(g.cal[k]!=null&&!date(g.cal[k]))return '날짜·일정';
+  if(g.cal.end!=null&&!date(g.cal.end)&&!extended)return '날짜·일정';
+  if(g.cal.open!=null&&g.cal.end!=null&&g.cal.open>g.cal.end)return '일정 기간';
+  for(const [key,L] of Object.entries(g.cal.sched)){
+    const d=Number(key); if(!/^-?\d+$/.test(key)||String(d)!==key||!(date(d)||extended&&year(d)===y+1)||g.cal.open!=null&&d<g.cal.open||g.cal.end!=null&&d>g.cal.end)return '일정 날짜';
+    const clubs=new Map(), pairs=new Map();
+    for(const [h,a] of L){
+      if(h===a)return '자기 구단 대진';
+      const p=h+':'+a, n=(pairs.get(p)||0)+1; if(n>2)return '하루 경기 수'; pairs.set(p,n);
+      for(const t of [h,a]){if(clubs.has(t)&&clubs.get(t)!==p)return '같은 날 중복 대진';clubs.set(t,p);}
+    }
+  }
+  return '';
+}
+function saveCheck(g){ const o=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+  if(!o(g)||g.ver!==4)return '저장 형식';
+  if(!Array.isArray(g.teams)||!g.teams.length||!g.teams.every((t,i)=>o(t)&&t.id===i))return '구단 정보'; /* 구단은 번호 순서로 찾는다(G.teams[id]): 순서가 바뀌면 다른 구단을 고른다(검수 11-09zr #12) */
+  if(!o(g.players)||!Object.keys(g.players).length)return '선수 정보';
+  if(!o(g.cal)||!Number.isFinite(g.day)||!Number.isFinite(g.year))return '날짜·일정';
+  { const T=g.teams.length, S=g.cal.sched; if(!o(S)||!Object.keys(S).length||!Object.values(S).every(d=>Array.isArray(d)&&d.every(x=>Array.isArray(x)&&x.length===2&&x.every(t=>Number.isInteger(t)&&t>=0&&t<T))))return '일정표'; }
+  if(!g.teams.some(t=>t.id===g.user))return '사용자 구단';
+  if(!o(g.sea)||!Array.isArray(g.sea.rec)||g.sea.rec.length!==g.teams.length||!g.sea.rec.every(r=>o(r)&&Number.isFinite(r.w)&&Number.isFinite(r.l)))return '시즌 기록'; /* 상대 구단 전적이 빠져도 경기·순위 계산에서 오류(검수 11-09zr #12) */
+  { const bad=saveCalendarCheck(g); if(bad)return bad; }
+  if(g.games!=null&&!Array.isArray(g.games))return '경기 기록';
+  try{ rdgCheck(g); }catch(e){} /* 이주 전 원본의 능력치 지문이 다르면 게임 밖에서 고친 파일: 편집됨(22d_edited). 저장을 막지는 않는다 */
+  return ''; }
+/* 세이브가 바뀌면(G 객체가 달라지면) 이전 게임에서 하던 화면 상태를 비운다(검수 11-09: 백업 코드·훈련 대기·드래프트 타이머·비교 목록이 다른 세이브에 남음) */
+/* 슬롯 전환·백업 가져오기·새로고침의 공통 지점(render·저장 직전 prepG가 부른다): 중계 위치·경기 전 사본·경기 요약·소식함 돌아가기·확인 절차·동석 자동 열기도 이전 게임 것을 버린다(검수 11-09zzc #1·#2·#21·#28·#29·#30) */
+let _uiG; function uiSaveSync(){ if(_uiG===G)return; if(typeof foreign26Prepare==='function')foreign26Prepare(G,!!UI.photo26Fresh); _uiG=G; UI.globalSearch=null; UI.globalSearchEpoch=(UI.globalSearchEpoch||0)+1; UI.pEdit=null;UI.pEditD=null;UI.pEditErr=''; if(typeof pEditScope==='function')pEditScope(); UI.ovCardTrail=null; if(typeof ulGameSwitch==='function')ulGameSwitch(); /* 래더·대회 화면 상태도 게임마다(외부 검수 11-17 P1) */ UI.peopleBrowse=null;UI.expCode=null; UI.trnPend={}; UI.trnApplyMsg=''; UI.trnMsg=null; UI.pcmp=[]; if(UI.dl&&UI.dl.t)clearTimeout(UI.dl.t); UI.dl=null; UI.dlAuto=0;
+  if(UI.cast||UI.castRet){ try{ CT.tok++; CT.run=false; }catch(e){} } UI.cast=null; UI.castRet=null; UI._castHold=0; UI.cwAfter=null; UI.cwAuto=null; UI.cw=null; UI.game=null; UI.sheet=null; UI.posSheet=null; UI.fromMail=null; UI._ibJumpSig=null; UI._spoilD=null; try{ SPOIL_SNAP=null; }catch(e){}
+  UI.trade={tid:null,give:[],get:[],msg:'',seg:'bat',side:'get',sort:'cur'}; UI.findM=null; UI.findT=null; UI._mkt=null; UI._tsug=null; UI._tsugK=null; UI._find=null; UI._rec=null; UI.gmRes=null; UI.deskMsg=null; UI.deskOk=null; /* 트레이드 작업안은 그 게임 것: 새 게임·다른 슬롯에서 옛 상대 구단(이제 우리 구단일 수 있음)·선수 번호가 남아 트레이드 화면이 그려지지 않았다(제보 11-15: 새로 시작 뒤 트레이드 버튼 무반응) */
+  for(const k of ['obsSel','tripSel','clubInspect','leagueTeam','rosterTeam','faSel','scSel','amP','amSch','person','personMsg','teamSh','offer','ext','talkMsg','confirmRel','personalTarget','personalGmTarget','personalAt','coachStudy','mgrCandidate','entMsg','actRes','actFail','_msgDay','overAsk','delAsk','confLoad','confDrop','calSel','calYM','calTgt'])UI[k]=null; /* 달력에서 고른 날·보던 달·'이 날까지 진행' 목표일도 그 게임 것(374162b5부터 달력을 다시 열 때 고른 날을 지키므로, 다른 게임의 날짜가 남지 않게) */
+  for(const k of Object.keys(UI))if(/Msg2?$/.test(k)&&k!=='impMsg'&&k!=='slotMsg')UI[k]=null;
+  UI.fmsg='';UI.fmsg2='';UI.staffMsgs={};UI.readingOpen={};UI.readingScroll={};UI.readingScrollX={};UI._detailStack=[];UI._detailReturn=null;UI._detailKey=null;
+  UI.wkres=G&&G.wkHold?Object.assign({},G.wkHold):null; /* 확인 전의 경기 요약 창은 그 세이브 것으로 다시 연다(검수 11-09zzc #20) */
+  if(G&&Array.isArray(G.stops)&&Array.isArray(G.mail)){ const M=[...G.mail,...(G._mh||[])]; G.stops=G.stops.filter(x=>!(x&&/^m\d+$/.test(x.id||''))||M.some(m=>m.id===x.id)).map(x=>x&&x.id&&M.find(m=>m.id===x.id)||x); } } /* 저장하면 정지 알림이 원본 소식의 복사본이 된다: 원본으로 다시 잇고, 지워진 소식은 뺀다(검수 11-09zzc #25·#27) */
+/* to: 파일을 고른 시점의 대상({title,slot,g}). 읽는 사이 슬롯이 바뀌면 가져오지 않는다(검수 11-09: 다른 슬롯에 덮어씀) */
+/* 가져오기·슬롯 확인은 게임 객체와 진행 내용 모두에 귀속한다. 조회는 상태를 바꾸지 않는다. */
+function saveActionSource(){ return {g:G,slot:curSlot(),rev:SLOT_REV,title:!!UI.title,j:G?prepG():null}; }
+function saveActionSame(s,withRev=true){ return !!s&&s.g===G&&s.slot===curSlot()&&s.title===!!UI.title&&(!withRev||s.rev===SLOT_REV)&&s.j===(G?prepG():null); }
+/* 복원은 동기 구간에서만 임시 G로 검증한다. 저장을 기다리는 동안 화면과 G는 원래 게임이다. */
+function savePrepareGame(g){ const old=G,stage=_saveGStage; try{_saveGStage=true;G=g;migrateDraft();rdgStampSafe();return {g,data:packJ(JSON.stringify(g)),info:slotInfo()};}finally{G=old;_saveGStage=stage;try{worldReset();syncMinSal();}catch(e){}} }
+function saveOpenGame(g,n,m){ const old=G;try{G=old;closeSheets();}finally{G=g;}CUR_SLOT=n;slotRevSync(n,m);delete SLOT_BAD[n];delete SLOT_BAD_AT[n];try{worldReset();syncMinSal();}catch(e){}uiSaveSync();svMark();UI.overAsk=null;UI.confLoad=null;UI.title=false;UI.sstep='main';UI.tab='inbox';UI._ibFirst=true; }
+async function saveCanLeave(source,key){
+ if(G&&!meta().slots[source.slot]?.lock&&!(source.j===_svJ&&_svN===source.slot&&!SAVE_CONFL)){const ok=await saveCurrentConfirmed();if(!saveActionSame(source,false)){UI.slotMsg='저장을 기다리는 사이 게임이 바뀌어 옮기지 않았습니다.';render();return false;}if(!ok&&!SAVE_CONFL){UI.slotMsg=`지금 게임을 저장하지 못해 옮기지 않았습니다. ${SAVE_ERR||''}`.trim();render();return false;}}
+ if(G&&SAVE_CONFL){const ask=UI.confLoad;if(!ask||ask.key!==key||!saveActionSame(ask.source)){UI.confLoad={key,source:saveActionSource()};UI.slotMsg=`이 탭의 진행(${dstr(G.day)})은 다른 탭과 겹쳐 저장되지 않았습니다. 열면 이 진행은 사라집니다. 남기려면 먼저 "빈 슬롯에 따로 저장"을 누르세요. 그래도 열려면 한 번 더 누르세요.`;render();return false;}}
+ UI.confLoad=null;return true;
+}
+async function importText(t,to,opt={}){
+ if(opt.valid&&!opt.valid())return false;
+ let g=null;t=String(t||'').trim().replace(/^\uFEFF/,'');
+ if(t[0]==='{'){try{g=JSON.parse(t);}catch(e){}}
+ else for(const v of [t,t.replace(/[\r\n\t]/g,''),t.replace(/\s+/g,''),t.replace(/[\r\n\t]/g,'').replace(/ /g,'+')]){try{const j=LZString.decompressFromBase64(v);if(j){g=JSON.parse(j);break;}}catch(e){}}
+ const fail=msg=>{UI.impMsg=msg;try{toast(msg);}catch(e){}render();return false;};
+ if(!g||g.ver!==4||!Array.isArray(g.teams)||!g.players)return fail('저장 파일을 읽지 못했습니다. 게임에서 내보낸 .txt 또는 .json 파일인지 확인해 주세요.');
+ const bad=saveCheck(g);if(bad)return fail(`백업의 ${bad}이(가) 없거나 손상돼 가져오지 않았습니다. 기존 세이브와 진행 중인 게임은 그대로입니다.`);
+ if(to&&(to.title!==!!UI.title||to.g!==G||(!to.title&&to.slot!==curSlot())||to.rev!=null&&to.rev!==SLOT_REV||to.j!=null&&to.j!==prepG()))return fail('파일을 읽는 사이 슬롯(게임)이 바뀌어 가져오지 않았습니다. 가져올 곳에서 파일을 다시 골라 주세요.');
+ const source=saveActionSource(),m0=meta(),pick=SLOT_IDS.includes(opt.slot)?opt.slot:null,empty=!!UI.title||!!(opt.empty||pick),slot=pick||(empty?SLOT_IDS.find(n=>!slotUsed(n,m0)):curSlot());
+ if(!slot)return fail('빈 저장 슬롯이 없습니다. 보관할 저장을 내보내고 슬롯을 비운 뒤 불러와 주세요.');
+ if(m0.slots[slot]?.lock)return fail(`슬롯 ${slot}은(는) 보관 슬롯이라 바꾸지 않았습니다.`);
+ let exp=opt.rev??(empty?revOf(m0,slot):SLOT_REV),expected=Object.prototype.hasOwnProperty.call(opt,'body')?opt.body:sbGet(slot);
+ if(revOf(m0,slot)!==exp||Object.prototype.hasOwnProperty.call(opt,'body')&&sbGet(slot)!==expected)return fail(`슬롯 ${slot}이(가) 그사이 다시 저장돼 바꾸지 않았습니다. 다시 비교해 고르세요.`);
+ /* 앞서 예약된 저장은 확정까지 기다린다. 그 저장이 올린 판번호만 같은 게임의 대상으로 이어받는다. */
+ if(G&&!UI.title&&!m0.slots[source.slot]?.lock){const saved=await saveCurrentConfirmed();if(opt.valid&&!opt.valid())return false;if(!saved&&!SAVE_CONFL)return fail(`지금 게임을 저장하지 못해 가져오지 않았습니다. ${SAVE_ERR||''}`.trim());if(!saveActionSame(source,false))return fail('저장을 기다리는 사이 슬롯(게임)이 바뀌어 가져오지 않았습니다. 다시 골라 주세요.');if(slot===source.slot&&saved){exp=SLOT_REV;expected=sbGet(slot);}}
+ if(sbFlag(meta(),slot)&&!await sbRefresh([slot]))return fail(`슬롯 ${slot}의 최신 저장을 읽지 못해 가져오지 않았습니다.`);
+ if(opt.valid&&!opt.valid())return false;
+ if(!saveActionSame(source,false))return fail('슬롯(게임)이 바뀌어 가져오지 않았습니다. 다시 골라 주세요.');
+ let prepared;try{prepared=savePrepareGame(g);}catch(e){return fail('저장 데이터를 복원하지 못했습니다. 기존 게임은 유지했습니다.');}
+ UI.impMsg='저장소에 기록하는 중입니다. 완료될 때까지 기다려 주세요.';render();const liveBeforeWrite=JSON.stringify(G);
+ const ok=await writeSlotConfirmed(slot,prepared.data,prepared.info,exp,{replace:true,body:expected,activate:true,...(opt.valid?{valid:opt.valid}:{})});
+ if(opt.valid&&!opt.valid())return false;
+ if(!ok)return fail(`슬롯 ${slot}에 저장하지 못해 가져오지 않았습니다. 기존 세이브와 진행 중인 게임은 그대로입니다. ${SAVE_ERR||''}`.trim());
+ if(source.g!==G||source.slot!==curSlot()||source.title!==!!UI.title||JSON.stringify(G)!==liveBeforeWrite){if(meta().active===slot&&curSlot()!==slot&&slotHas(curSlot()))setActive(curSlot());return fail(`슬롯 ${slot}에는 백업을 저장했지만 진행 중인 게임이 바뀌어 자동으로 열지 않았습니다. 저장 슬롯에서 직접 열어 주세요.`);}
+ saveOpenGame(g,slot,meta());UI.tab='home';UI.readingOpen={};UI.readingScroll={};UI.impMsg='불러왔습니다.';render();return true;
+}
+
+/* 새 게임 리그 만들기(창단 드래프트·단장 취임 공용). 2025 시즌 144경기를 치르는 buildWorld가 화면 스레드를 PC 11초·휴대폰(CPU 4배 느림) 38초 멈춰
+   '새 게임' 뒤 버튼이 안 눌렸다(구단주 11-21). 같은 엔진 코드(worldForPick)를 Worker에서 돌리고, 화면은 그동안 구단·순번을 고를 수 있다.
+   Worker를 못 쓰면(file:// 등) 예전처럼 화면 스레드에서 만든다. 만드는 코드·난수 순서는 그대로다. __wbPre/__wbDone: 점검용(같은 씨앗으로 세계 비교) */
+function worldDone(W,err,fromJ){ UI.worldBusy=false; UI.worldW=null; if(err){ UI.worldErr=true; } else { UI.world=W; UI.worldJ=!!fromJ; UI.worldPct=1; }
+  const go=UI.gpWait; UI.gpWait=false; if(UI.title){ try{ if(UI.sstep==='prof'&&document.getElementById('gp-name'))gpSync(); }catch(e){} /* 단장 소개에 적던 이름을 다시 그리기 전에 담아 둔다(다 만든 순간 지워지지 않게) */ render(); if(go&&UI.sstep==='prof'&&!err)try{ A.gpStart(); }catch(e){ console.error(e); } } }
+function worldPctShow(f){ UI.worldPct=f; if(typeof document==='undefined')return; const pc=Math.max(1,Math.min(99,Math.round(f*100)));
+  document.querySelectorAll('[data-wpct]').forEach(el=>{ if(el.dataset.wpct==='bar')el.style.width=pc+'%'; else el.textContent=pc+'%'; }); }
+function worldSync(){ UI.worldBusy=true; setTimeout(()=>{ let W=null; try{ W=worldForPick(); }catch(e){ console.error(e); return worldDone(null,true); } worldDone(W); },60); }
+function worldWorker(){ try{ if(typeof Worker==='undefined'||typeof URL==='undefined'||!URL.createObjectURL||typeof Blob==='undefined')return false;
+    const el=document.getElementById('engine'); if(!el)return false; const urls=[];
+    const eng=el.src?new URL(el.src,location.href).href:(()=>{ const u=URL.createObjectURL(new Blob([el.textContent],{type:'text/javascript'})); urls.push(u); return u; })();
+    let tn=null; try{ tn=teamNamesPreset(); }catch(e){}
+    const src=(typeof window.__wbPre==='string'?window.__wbPre+'\n':'')+'var __TN=null;function teamNamesPreset(){return __TN;}\nimportScripts('+JSON.stringify(eng)+');\n'
+      +'onmessage=function(e){ __TN=e.data&&e.data.tn||null; var last=0; try{ var W=worldForPick(function(f){ var n=Date.now(); if(n-last>120){ last=n; postMessage({p:f}); } }); postMessage({j:JSON.stringify(W),nm:_nmSet?Array.from(_nmSet):null,nd:_nmDay,post:typeof __wbPost==="function"?__wbPost():null}); }catch(err){ postMessage({err:String(err&&err.stack||err)}); } };';
+    const u=URL.createObjectURL(new Blob([src],{type:'text/javascript'})); urls.push(u); const w=new Worker(u); UI.worldW=w; UI.worldBusy=true;
+    const end=()=>{ try{ w.terminate(); }catch(e){} urls.forEach(x=>{ try{ URL.revokeObjectURL(x); }catch(e){} }); };
+    w.onmessage=e=>{ if(UI.worldW!==w)return end(); const d=e.data||{}; if(d.p!=null)return worldPctShow(d.p);
+      end(); if(d.err!=null||typeof d.j!=='string'){ console.error(d.err); UI.worldW=null; return worldSync(); } /* Worker에서 실패하면 화면 스레드에서 한 번 더 */
+      let W=null; try{ W=JSON.parse(d.j); }catch(x){ UI.worldW=null; return worldSync(); } try{ worldReset(); _nmSet=d.nm?new Set(d.nm):null; _nmDay=d.nd??null; }catch(x){} /* 화면 스레드에서 만들 때와 같게: 엔진 캐시를 비우고, 그날 쓴 이름 목록(genName 중복 피하기)은 Worker 것을 이어받는다. 안 하면 취임 때 뽑는 이름·인물이 달라졌다 */
+      try{ if(typeof window.__wbDone==='function')window.__wbDone(d.post); }catch(x){} worldDone(W,false,true); };
+    w.onerror=ev=>{ try{ ev.preventDefault(); }catch(x){} if(UI.worldW!==w)return; end(); UI.worldW=null; worldSync(); };
+    w.postMessage({tn}); return true; }catch(e){ UI.worldW=null; return false; } }
+function ensureWorld(){ if(UI.world||UI.worldBusy)return; UI.worldErr=false; UI.worldPct=0; if(!worldWorker())worldSync(); }
+/* 저장이 하나도 없는 처음 방문자: 처음 화면에서 미리 만들어 둔다(새 게임을 누를 때쯤이면 끝나 있다). 자동 점검 브라우저(webdriver)는 __wbTitle을 켤 때만 */
+function worldEarly(){ try{ if(UI._wbE||UI.world||UI.worldBusy||typeof Worker==='undefined')return; UI._wbE=1; if(navigator.webdriver&&!window.__wbTitle)return; const m=meta(); if(SLOT_IDS.some(n=>slotUsed(n,m)))return; setTimeout(()=>{ if(UI.title&&!UI.world&&!UI.worldBusy)ensureWorld(); },1200); }catch(e){} }
+const SLK={C:'포수','1B':'1루','2B':'2루','3B':'3루',SS:'유격',LF:'좌익',CF:'중견',RF:'우익',DH:'지명',SP:'선발',RP:'불펜',P:'투수'};
+const G0Y=()=>2026; const eok=v=>`${Math.round(v/100)}억`;
+/* 창단 지명 순번 고르기(구단 고르기 전). 조건은 FD_SLOT(11_founding_draft.js) */
+/* 1년차 신인 드래프트 순번(구단주 11-21: 고르게 하니 다 1순위를 골랐다). 창단: 창단 지명 순번의 역순(1순위 → 10순위, 1·2라운드 같은 자리). 취임: 지난 시즌 순위의 역순(KBO 규칙). 모든 구단 같은 규칙 */
+function nTeams(){ return (UI.world&&UI.world.teams?UI.world.teams.length:TEAM_DEF.length)||10; }
+function dr1Of(k){ return k?nTeams()+1-k:0; }
+function fdSlotPick(){ if(typeof FD_SLOT==='undefined')return ''; const cur=UI.fdPk||0, pc=d=>d<0?`${Math.round(-d*100)}% 감액`:d>0?`${Math.round(d*100)}% 증액`:'그대로';
+  return `<section class="card fdpk${UI.fdNeed?' need':''}"><h2 class="sec">② 창단 지명 순번</h2><p class="small">${UI.fdNeed?`<b class="bad">${UI.fdTid!=null&&TEAM_DEF[UI.fdTid]?esc(tshortD(UI.fdTid))+'을(를) 골랐습니다. 이제 ':''}지명 순번(1~10순위)을 고르세요.</b> `:''}${UI.fdStr?'모든 라운드가 같은 순서입니다: 1R 1→10, 2R 1→10 … 앞 순번 이득이 쌓이므로 순번 조건이 두 배입니다. 앞 순번은 긴축, 뒤 순번은 지원 보너스':'라운드마다 순서가 뒤집힙니다: 1R 1→10, 2R 10→1, 3R 1→10 … 앞 순번은 긴축, 뒤 순번은 지원 보너스'}(${FD_AUST_Y}시즌). 첫 시즌 신인 드래프트는 반대 순서입니다: 창단 1순위 → 신인 ${nTeams()}순위, 창단 ${nTeams()}순위 → 신인 1순위(모든 구단). ${hiI('1순위는 전체 1번을 갖는 대신 2라운드는 맨 끝(전체 20번)입니다. 10순위는 10번과 11번을 연달아 뽑습니다. '+'1~3순위는 구단주가 수익 우선으로 바뀌고 시설·추가 지원 승인 가능성이 낮아집니다. 독립구단(고양)은 모기업 지원이 없어 시작 현금만 달라집니다. 나머지 구단은 예산 여유가 적은 구단부터 남은 자리를 채웁니다.')}</p>
+    <div class="chips optrow" role="group" aria-label="지명 방식"><button type="button" data-a="fdStr" data-v="0" class="${UI.fdStr?'':'on'}">지그재그</button><button type="button" data-a="fdStr" data-v="1" class="${UI.fdStr?'on':''}">같은 순서</button></div><div class="chips optrow" role="group">${Object.keys(FD_SLOT).map(k=>`<button type="button" data-a="fdPk" data-v="${k}" class="${+k===cur?'on':''}" aria-pressed="${+k===cur}">${k}순위</button>`).join('')}</div>
+    ${cur&&UI.world?(()=>{ const A=fdSlotA(cur,!!UI.fdStr), s0=((UI.world.preview.find(x=>!TEAM_DEF[x.tid].indie)||{}).fin||{}).sup||0, ds=Math.round(s0*A.d), dc=A.cash-4000, sg=v=>v>0?`+${eok(v)}`:v<0?`-${eok(-v)}`:'변화 없음';
+      return `<div class="fdpk-now"><b>${cur}순위 선택</b><span>모기업 지원 한도 <b>${eok(s0)} → ${eok(s0+ds)}</b> <em class="${ds<0?'bad':ds>0?'ok':''}">${sg(ds)}</em> · 해마다, ${FD_AUST_Y}시즌</span><span>시작 현금 <b>40억 → ${eok(A.cash)}</b> <em class="${dc<0?'bad':dc>0?'ok':''}">${sg(dc)}</em></span><span>${FD_AUST_Y}시즌 합계 <b class="${ds<0?'bad':ds>0?'ok':''}">${sg(ds*FD_AUST_Y+dc)}</b>${A.strict?' · 구단주 수익 우선':''}</span><span class="fdpk-dr1">1년차 신인 드래프트 <b>${dr1Of(cur)}순위</b> <em>창단 ${cur}순위의 반대 · 1·2라운드 모두</em></span><span class="fdpk-seq">우리 지명: ${[0,1,2,3,4].map(r=>{ const pos=r%2&&!UI.fdStr?11-cur:cur; return `${r+1}R <b>${pos}번째</b>(전체 ${r*10+pos})`; }).join(' · ')} …</span></div>`; })():''}<details class="frule"><summary class="small">순번별 조건 전체</summary><div class="tw"><table><thead><tr><th>순번</th><th>모기업 지원 한도(${FD_AUST_Y}시즌)</th><th>시작 현금</th><th>1년차 신인</th></tr></thead><tbody>${Object.keys(FD_SLOT).map(k=>[k,fdSlotA(k,!!UI.fdStr)]).map(([k,A])=>`<tr${+k===cur?' class="on"':''}><td>${k}순위${A.strict?' · 긴축':''}</td><td>${pc(A.d)}</td><td>${eok(A.cash)}</td><td>${dr1Of(+k)}순위</td></tr>`).join('')}</tbody></table></div></details></section>`; }
+function pickTeams(){ if(UI.worldErr)return `<div class="list">${TEAM_DEF.map((d,i)=>`<button class="item wa" data-a="start" data-v="${i}">${badge(i,34)}<span class="nm"><b>${tfull(d)}</b></span><span class="rt small muted">선택</span></button>`).join('')}</div>`;
+  if(!UI.world){ ensureWorld(); return worldWaitView(); }
+  const P=[...(UI.world.previewTake||UI.world.preview)].sort((a,b)=>a.proj-b.proj); /* 단장 취임: after the real-standings rebalance (worldForPick) */ const OL={win:'성적 우선',profit:'수익 우선',pr:'홍보 우선'};
+  const card=x=>{ const d=TEAM_DEF[x.tid]; const over=x.pay>x.cap; const mv=x.prev-x.proj; const tight=over||(x.room!=null&&x.room<0);
+    return `<div class="tmk${UI.teamOpen?.[x.tid]?' open':''}" role="button" tabindex="0" data-a="start" data-v="${x.tid}"><div class="tp-h">${badge(x.tid,38)}<div><b>${tfull(d)}</b><span>${d.indie?'독립구단':'모기업 구단'} · ${d.region} · ${gl('시장 규모')} ${Math.round(d.market*100)}</span></div>
+      ${UI.weakS?`<div class="tp-r lo"><i>예상</i><b>${nTeams()}<em>위</em></b><span>난이도 어려움 · 꼴찌 시작</span></div>`:`<div class="tp-r ${x.proj<=3?'hi':x.proj<=7?'mid':'lo'}"><i>예상</i><b>${x.proj}<em>위</em></b><span>난이도 ${x.proj<=3?'쉬움':x.proj<=7?'보통':'어려움'} · ${x.mode}</span></div>`}</div>
+      <div class="tp-g"><span><i>지난 시즌</i><b>${x.prev}위 · ${x.w}승 ${x.l}패</b>${mv?`<em class="${mv<0?'dn':'up'}">${mv>0?'▲':'▼'}${Math.abs(mv)}</em>`:''}</span><span><i>구단주</i><b>${OL[x.owner]}</b></span><span><i>시작 자금·시설</i><b>${eok(mktCash(x.tid))} · ${d.market>=1.15?'개발된 구장·시설':d.market<=.9||d.indie?'낡은 구장·시설':'보통'}</b></span>
+        <span><i>강점</i><b>${x.best.map(([k,r])=>`${SLK[k]} ${r}위`).join(' · ')}</b></span><span><i>약점</i><b class="wk">${x.worst.map(([k,r])=>`${SLK[k]} ${r}위`).join(' · ')}</b></span>
+        <span><i>간판</i><b>${x.top.map(p=>`${esc(p.name)}(${p.pos} ${dv(p.o)})`).join(', ')}</b></span><span><i>연봉 총액</i><b class="${over?'wk':''}">${money(x.pay)} / 캡 ${money(x.cap)}${over?' 초과':''}</b></span><span><i>첫해 예산 여유</i><b class="${tight?'wk':''}">${x.room==null?'-':x.room<0?`지원 한도 ${money(-x.room)} 초과`:`여유 ${money(x.room)}`}</b></span></div>
+      ${clubLorePreview(x.tid)}<div class="tp-t">${tight?'<span class="pill bad">재정 압박 구단</span>':''}<span class="pill" title="지난 시즌 ${x.prev}위의 역순(리그 규칙)">1년차 신인 ${dr1Of(x.prev)}순위</span>${[x.age<=27.8?'젊은 선수단':x.age>=28.8?'노장 위주':'', x.young?`24세 이하 1군급 ${x.young}명`:'', x.vets>=2?`33세 이상 주전급 ${x.vets}명`:'', x.faSoon?`FA 앞둔 주전 ${x.faSoon}명`:'', d.indie?'모기업 지원 없음':''].filter(Boolean).map(t=>`<span class="pill">${t}</span>`).join('')}<button class="lnk tp-more" data-a="tpOpen" data-v="${x.tid}" aria-expanded="${!!UI.teamOpen?.[x.tid]}">${UI.teamOpen?.[x.tid]?'접기':'자세히'}</button><button class="btn small" data-a="start" data-v="${x.tid}">이 구단 선택</button></div></div>`; };
+  if(UI.smode==='fd'){ const OLV={win:'성적 우선',profit:'수익 우선',pr:'홍보 우선'};
+    /* 고른 지명 순번의 조건(지원 한도 증감·시작 현금)을 구단 카드 숫자에 바로 반영한다 */
+    const fdAdj=x=>{ const f=x.fin||{}, A=UI.fdPk&&typeof FD_SLOT!=='undefined'?fdSlotA(UI.fdPk,!!UI.fdStr):null; if(!A)return f; const ds=TEAM_DEF[x.tid].indie?0:Math.round((f.sup||0)*A.d); return {...f,sup:(f.sup||0)+ds,avail:(f.avail||0)+ds,cash:A.cash}; };
+    const P2=[...UI.world.preview].sort((a,b)=>(fdAdj(b).avail||0)-(fdAdj(a).avail||0));
+    const fcard=x=>{ const d=TEAM_DEF[x.tid]; const f=fdAdj(x); const ri=P2.indexOf(x), ok=ri<3, mid=ri<7; /* 난이도는 10개 구단 안에서 자금 여유 순위로(모두 캡을 넘겨 다 '쉬움'으로 보이던 문제) */ const age=G0Y()-(STAD_BUILT[x.tid]||2000);
+      return `<div class="tmk${UI.teamOpen?.[x.tid]?' open':''}${UI.fdTid===x.tid?' sel':''}" role="button" tabindex="0" data-a="start" data-v="${x.tid}">${UI.fdTid===x.tid?'<em class="tp-sel">선택한 구단</em>':''}<div class="tp-h">${badge(x.tid,38)}<div><b>${tfull(d)}</b><span>${d.indie?'독립구단':'모기업 구단'} · ${d.region} · ${gl('시장 규모')} ${Math.round(d.market*100)}</span></div>
+        <div class="tp-r tp-rf ${ok?'hi':mid?'mid':'lo'}"><i>샐러리캡 대비 여유</i><b>${(f.avail||0)>=(f.cap||0)?'+':'-'}${eok(Math.abs((f.avail||0)-(f.cap||0)))}</b><span>연봉 예산 ${eok(Math.max(0,f.avail||0))} · 자금 ${ri+1}위</span></div></div>
+        <p class="tp-sum">${(()=>{ return [ok?'자금 넉넉':mid?'자금 보통':'자금 빠듯', d.market>=1.15?'큰 시장':d.market<=.9?'작은 시장':'', d.indie?'모기업 없음':OLV[x.owner]+' 구단주'].filter(Boolean).join(' · '); })()}</p>
+        <div class="tp-g"><span><i>구단주</i><b>${esc(x.ownN||'')} 회장 · ${OLV[x.owner]}</b></span><span><i>예상 수입</i><b>${eok(f.I||0)}</b></span>
+          <span><i>모기업 지원 한도</i><b class="${d.indie?'wk':''}">${d.indie?'없음':eok(f.sup||0)}</b></span><span><i>선수 연봉 외 지출</i><b>${eok(f.other||0)}</b></span>
+          <span><i>보유 현금</i><b>${eok(f.cash||0)}</b></span><span><i>홈구장</i><b>${(STAD_NM&&STAD_NM[x.tid])?esc(STAD_NM[x.tid])+' · ':''}${(STAD_CAP[x.tid]||0).toLocaleString()}석 · ${age}년 된 구장</b></span></div>${typeof uniRow==='function'?`<div class="tp-uni">${uniRow(x.tid,{sz:64})}</div>`:''}
+        <div class="tp-t">${d.indie?'<span class="pill">모기업 지원 없음</span>':''}<button class="lnk tp-more" data-a="tpOpen" data-v="${x.tid}" aria-expanded="${!!UI.teamOpen?.[x.tid]}">${UI.teamOpen?.[x.tid]?'접기':'자세히'}</button><button class="btn small" data-a="start" data-v="${x.tid}">${UI.fdTid===x.tid?'선택됨':'이 구단 선택'}</button></div></div>`; };
+    return `${fdSetSteps()}<p class="small muted">선수는 드래프트로 새로 뽑으므로 전력은 같은 출발선입니다. 구단마다 다른 것은 시장 크기와 구장(입장·광고 수입)이고, 고양은 모기업 지원이 없습니다. 카드의 돈은 고른 순번 조건을 반영한 값입니다. 구단과 순번은 어느 쪽을 먼저 골라도 됩니다.</p>${fdSlotPick()}<details class="frule"><summary class="small">예산 여유와 지명 순서 설명</summary><p class="small muted">우리 순번은 위에서 고르고, 나머지 구단은 예산 여유가 적은 구단부터 남은 자리를 채웁니다. 라운드마다 순서가 뒤집힙니다. 예산 여유는 예상 수입과 모기업 지원 한도에서 선수 연봉 외 지출을 뺀 값으로, 국내 선수 연봉에 쓸 수 있는 돈입니다. 큰 숫자는 샐러리캡(${eok((P2[0]&&P2[0].fin&&P2[0].fin.cap)||0)})까지 채웠을 때 남거나 모자라는 돈입니다. 예산 여유는 모기업 지원을 한도까지 받는다고 가정한 최대치입니다. 창단 뒤 화면 위 <b>예산 여유</b>는 구단주가 정한 지원 목표 기준이라 이보다 훨씬 작게 나옵니다.</p></details>
+    <div class="tpg cmp">${P2.map(fcard).join('')}</div><div class="row" style="margin-top:10px"><button class="btn" data-a="reroll">다른 리그로 다시 만들기</button></div>${fdGoBar()}`; }
+  return `${takeSteps()}<p class="small muted">구단마다 전력이 달라 난이도가 다릅니다(예상 1~3위 쉬움, 4~7위 보통, 8~10위 어려움). 외국인 선수와 감독은 취임 후 새로 데려옵니다. ${UI.world&&UI.world.previewTake?"전력은 실제 지난 시즌 순위를 따릅니다(우승팀이 가장 강하고 최하위 팀이 가장 약하게). ":""}${hiI('예상 순위는 전력분석팀 추정치로, 비슷한 수준의 외국인 선수를 데려온다고 보고 계산했습니다.')}</p>
+    ${weakPick()}<div class="tpg cmp">${P.map(card).join('')}</div><div class="row" style="margin-top:10px"><button class="btn" data-a="reroll">다른 리그로 다시 만들기</button><span class="small muted">선수단은 새 게임마다 무작위로 만들어집니다.</span></div>`; }
+/* 시작 순서 표시(구단주 11-21: 순번을 먼저 안 고르면 구단을 눌러도 아무 일이 없는 것 같았다). 구단·순번은 어느 쪽을 먼저 골라도 되고, 둘 다 고르면 '다음'이 켜진다 */
+function tshortD(tid){ const d=TEAM_DEF[tid]; return d?tfull(d):''; }
+function fdSetSteps(){ const t=UI.fdTid, k=UI.fdPk||0, S=[['① 구단',t!=null&&TEAM_DEF[t]?tshortD(t):'카드에서 고르기',t!=null],['② 지명 순번',k?`${k}순위 · 신인 ${dr1Of(k)}순위`:'1~10순위 고르기',!!k],['③ 단장 소개','이름 정하고 시작',false]];
+  const on=S.findIndex(x=>!x[2]); return `<ol class="fdset" aria-label="창단 준비 순서">${S.map((x,i)=>`<li class="${x[2]?'done':i===on?'on':''}"><b>${x[0]}</b><span>${esc(x[1])}</span></li>`).join('')}</ol>`; }
+function fdGoWhy(){ const t=UI.fdTid!=null&&TEAM_DEF[UI.fdTid], k=UI.fdPk; return !t&&!k?'구단과 지명 순번을 고르면 켜집니다':!t?'구단 카드를 눌러 고르세요':!k?'② 지명 순번(1~10순위)을 고르세요':''; }
+function fdGoBar(){ const why=fdGoWhy(); return `<div class="fdgo" role="region" aria-label="다음 단계"><span class="fdgo-s">${UI.fdTid!=null&&TEAM_DEF[UI.fdTid]?`${badge(UI.fdTid,18)} <b>${esc(tshortD(UI.fdTid))}</b>`:'<b>구단 미선택</b>'} · <b>${UI.fdPk?UI.fdPk+'순위':'순번 미선택'}</b></span><button class="btn primary fdgo-b${why?' off':''}" data-a="fdGo" aria-disabled="${!!why}">다음: 단장 소개</button>${why?`<span class="fdgo-why small">${why}</span>`:''}</div>`; }
+/* 꼴찌팀으로 시작(카페 건의, 구단주 11-27): 단장 취임에서만. 고른 구단이 주축을 내주고 리그 최약체로 시작한다(엔진 weakStartApply) */
+function weakPick(){ const on=!!UI.weakS; return `<div class="wkpick" role="group" aria-label="출발 전력"><div class="chips optrow"><button type="button" data-a="weakS" data-v="0" class="${on?'':'on'}" aria-pressed="${!on}">지금 선수단 그대로</button><button type="button" data-a="weakS" data-v="1" class="${on?'on':''}" aria-pressed="${on}">꼴찌팀으로 시작</button></div><p class="small muted">${on?`고른 구단이 지난겨울 주축 선수를 다른 구단에 내주고 그보다 약한 선수를 받은 상태로 시작합니다. 리그 최약체(예상 ${nTeams()}위) 전력이고 구단 인기·팬 여론·시작 자금도 낮습니다. 구단주는 당장 성적보다 재건을 봅니다. 카드의 간판·강점은 정리 전 선수단 기준입니다.`:'고른 구단의 지금 전력 그대로 시작합니다. 꼴찌팀으로 시작하면 어느 구단이든 리그 최약체에서 출발합니다.'}</p></div>`; }
+function takeSteps(){ return `<ol class="fdset" aria-label="취임 순서"><li class="on"><b>① 구단</b><span>카드를 누르면 바로 다음</span></li><li><b>② 단장 소개</b><span>이름 정하고 시작</span></li></ol>`; }
+/* 리그를 만드는 동안(Worker): 구단 카드(.tmk-wait, 완성 카드 .tmk와 구분)는 기본 정보만 보이고 바로 누를 수 있다. 창단은 순번도 먼저 고를 수 있다. 숫자는 다 만들면 채워진다 */
+function worldWaitView(){ const fd=UI.smode!=='take', pc=Math.max(1,Math.min(99,Math.round((UI.worldPct||0)*100)));
+  const card=(d,i)=>`<div class="tmk-wait${fd&&UI.fdTid===i?' sel':''}" role="button" tabindex="0" data-a="start" data-v="${i}">${fd&&UI.fdTid===i?'<em class="tp-sel">선택한 구단</em>':''}<div class="tp-h">${badge(i,38)}<div><b>${tfull(d)}</b><span>${d.indie?'독립구단':'모기업 구단'} · ${d.region} · ${gl('시장 규모')} ${Math.round((d.market||1)*100)}</span></div></div><p class="tp-sum muted">${fd?'예산 여유 계산 중…':'전력·예상 순위 계산 중…'}</p>${fd?'':clubLorePreview(i)}<div class="tp-t"><button class="btn small" data-a="start" data-v="${i}">${fd&&UI.fdTid===i?'선택됨':'이 구단 선택'}</button></div></div>`;
+  return `${fd?fdSetSteps():takeSteps()}<div class="worldload wl-run" role="status"><span class="spin"></span><div><p>리그를 만드는 중입니다 <b data-wpct="txt">${pc}%</b>. 기다리지 않고 ${fd?'구단과 순번을':'구단을'} 먼저 골라도 됩니다. ${fd?'예산':'전력'} 숫자는 다 만들면 나옵니다.</p><i class="wl-bar"><b data-wpct="bar" style="width:${pc}%"></b></i></div></div>
+    ${fd?fdSlotPick():weakPick()}<div class="tpg cmp">${TEAM_DEF.map(card).join('')}</div>${fd?fdGoBar():''}`; }
+function inFrame(){ try{ return window.self!==window.top; }catch(e){ return true; } }
+/* 백업 권유: 다른 사이트 안(itch 등)에서 실행 중이면, 마지막 백업(파일·코드 내보내기)에서 게임 날짜로 60일이 지날 때마다 상단에 띄운다. '나중에'는 30일 뒤 */
+function needBackup(){ try{ if(!G||!inFrame())return false; if(G.bkAt==null){ G.bkAt=G.day; return false; } return G.day-G.bkAt>=60; }catch(e){ return false; } }
+/* 아이폰·아이패드(새 아이패드는 Mac으로 표시되므로 터치 여부로 구분) */
+function isIOS(){ try{ const u=navigator.userAgent||''; return /iPhone|iPad|iPod/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1); }catch(e){ return false; } }
+const NOT_AFFIL='이 게임은 가상의 프로야구 단장 시뮬레이션입니다. 실제 프로야구 리그·구단·선수·스폰서와 관련이 없으며 승인이나 후원을 받지 않았습니다. 구단·선수·인물은 모두 가상입니다.';
+/* 서드파티 고지. 전문은 docs/licenses/*.txt — 단일 HTML은 빌드가 #lic-text 템플릿으로 싣고, 사이트판은 licenses/ 파일로 올린다(tools/build.cjs·build-site.cjs) */
+const CREDITS=[['faces.js (ZenGM)','Apache License 2.0, 이 게임에 맞게 수정한 사본','선수 얼굴'],['lz-string (pieroxy)','MIT','저장 압축'],['fflate (Arjun Barrett)','MIT','저장 압축'],
+  ['three.js','MIT','3D 중계'],['Claudeball (Taylor Beeston)','MIT','3D 선수·구장 모델과 애니메이션. 인체 메시·머리카락·피부 텍스처는 MakeHuman/MPFB2 에셋(CC0), 재질은 ambientCG(CC0), 애니메이션은 원작 자체 제작'],['CMU Graphics Lab Motion Capture Database','재배포 허가 불필요(CMU 안내)','번트 동작. The data used in this project was obtained from mocap.cs.cmu.edu.'],['Freesound 녹음 (martinimeniscus, craigsmith, Douglas711, ShangusBurger)','CC0','중계 타격음·미트·관중 웅성임·탄식·뜬공 반응'],
+  ['meshoptimizer (Arseny Kapoulkine)','MIT','3D 모델 압축 해제'],['Basis Universal (Binomial LLC)','Apache License 2.0','3D 텍스처 변환'],['Kenney Sports Pack','CC0','카드 중계 선수 그림'],['Lucide','ISC','아이콘'],
+  ['지도','통계청(KOSTAT) 행정구역경계, Natural Earth, 미국 인구조사국(공공 영역)','권역·해외 지도'],['Noto Sans KR, Black Han Sans, Barlow Condensed, Alfa Slab One','SIL Open Font License 1.1','글꼴·배지 글자'],['DejaVu Sans Condensed Bold','Bitstream Vera 라이선스','배지 글자 외곽선']];
+const LIC_FILES=['data-sources.txt','facesjs.txt','fflate.txt','fonts.txt','lucide.txt','lz-string.txt','match3d.txt'];
+function licBody(){ const t=document.getElementById('lic-text'), s=t&&t.content?t.content.textContent:'';
+  return s.trim()?`<pre class="lic-pre">${esc(s)}</pre>`:`<p class="small">${LIC_FILES.map(f=>`<a href="licenses/${f}" target="_blank" rel="noopener">${f}</a>`).join(' · ')}</p>`; }
+function creditsLine(noNote){ /* noNote: 바로 위에 비제휴 고지가 이미 보이는 곳(처음 화면 설정) */ return `<details class="credits"${UI.licOpen?' open':''}><summary class="small muted">크레딧·라이선스·개인정보</summary><div class="small muted cr-body">
+  ${noNote?'':`<p>${NOT_AFFIL}</p>`}<ul class="cr-list">${CREDITS.map(([n,l,u])=>`<li><b>${n}</b> · ${l}${u?` — ${u}`:''}</li>`).join('')}</ul>
+  <p>그 밖의 그림과 게임 코드는 이 게임을 위해 만들었습니다. 선수·스태프·팬 얼굴, 유니폼, 관중석 등 인물 그림은 이미지 생성 도구로 만든 가상 인물입니다.</p>
+  ${TELE.ga||TELE.ph?`<p><b>개인정보</b> · ${telePrivacyTxt()}</p>`:''}
+  <button class="lnk" data-a="licShow">${UI.licOpen?'라이선스 전문 닫기':'라이선스 전문 보기'}</button>${UI.licOpen?licBody():''}</div></details>`; }
+function startScreen(){ const h=startScreen0(); return (UI.sstep||'main')==='main'?saveEmbedBanner()+inappBanner()+h:h; }
+function startScreen0(){ const st=UI.sstep||'main'; const m=meta(); const live=G&&!SAVE_CONFL&&slotHas(curSlot())&&revOf(m,curSlot())===SLOT_REV, cs=live?null:G&&slotHas(curSlot())?curSlot():contSlot(m); /* 다른 탭이 그사이 저장하거나 지운 슬롯은 저장소 기준으로 표시(검수 11-09zr #6) */ /* 이어하기가 실제로 여는 것과 같은 대상을 표시한다(검수 11-09 #8): 이 탭 게임, 충돌 뒤엔 이 탭 슬롯의 최신 저장, 없으면 본문이 남은 슬롯 */
+  const act=live?{tid:G.user,date:dstr(G.day)}:cs!=null?(m.slots[cs]||{name:`슬롯 ${cs}`}):null; const canCont=!!act;
+  const foot=`<p class="small muted" style="margin-top:14px">${NOT_AFFIL} 일정 흐름, 샐러리캡, FA 등급과 보상, 외국인 선수 한도, 트레이드 마감, 포스트시즌 배당은 실제 한국 프로야구 규정을 단순화해 반영했습니다.</p>`;
+  const back=(v,l)=>`<button class="lnk tsback" data-a="tsGo" data-v="${v}">← ${l}</button>`;
+  if(st==='main'){ worldEarly(); const tn=act&&act.tid!=null&&TEAM_DEF[act.tid]?`${tfull(TEAM_DEF[act.tid])}`:(act&&act.name)||'';
+    return `<main class="fb-title" aria-label="프런트야구 시작 화면"><div class="fb-title-content">
+      <div class="fb-brand"><h1 class="fb-wordmark"><span class="fb-sr">프런트야구</span></h1></div>
+      <nav class="fb-menu" aria-label="시작 메뉴">
+        ${canCont?`<button class="fb-button primary" data-a="tsCont"><b>이어하기</b><span>${tn?esc(tn):`슬롯 ${cs}`}${act&&(act.date||act.y)?` · ${esc(act.date||act.y+'년')}`:''}</span></button>`:''}
+        <button class="fb-button ${canCont?'':'primary'}" data-a="tsGo" data-v="mode"><b>새 게임</b>${canCont?'':'<span>단장 취임 또는 창단 드래프트로 시작합니다</span>'}</button>
+        <button class="fb-button" data-a="tsGo" data-v="slots"><b>불러오기</b><span>이 기기 저장 · 클라우드 불러오기</span></button>${LADDER_ON?`<button class="fb-button" data-a="ladOpen"><b>단장 대전</b><span>같은 선수 풀로 구단을 만들어 다른 단장과 겨룹니다</span></button>`:''}
+        <button class="fb-button" data-a="accountOpen"><b>계정</b><span>Google 로그인 · 선택 사항</span></button>
+        ${cupEventOn()?CUP_HOF_BTN:''}
+        <button class="fb-button" data-a="tsGo" data-v="settings"><b>설정</b></button>
+      </nav>${UI.slotMsg?`<div class="note">${esc(UI.slotMsg)}</div>`:''}
+      ${inFrame()&&isIOS()?`<p class="small ts-warn">Safari에서는 설정의 '파일로 내보내기'로 가끔 백업해 두세요. <a href="${esc(location.href)}" target="_blank" rel="noopener">새 탭에서 열기</a></p>`:''}
+      </div><div><footer class="fb-footer"><span>프런트야구 <i>v${GAME_VER}</i></span><button class="lnk" data-a="tsGo" data-v="patch">패치 노트</button><a class="lnk fb-cafe" href="${FEEDBACK_URL}" target="_blank" rel="noopener">${cafeMark(22)}<span>공식 카페</span></a></footer><p class="fb-legal">가상의 리그를 다룬 게임으로, KBO 및 실제 구단·선수와 관련이 없습니다.</p></div></main>`; }
+  if(st==='cuphof')return `<div class="gut"><div class="wrap" style="max-width:760px">${back('main','처음 화면')}<h2 class="ts-h">프런트컵 명예의 전당</h2><section class="card"><p class="small muted">유저 대회 프런트컵의 역대 우승·준우승 팀과 로스터입니다. 참가하지 않았어도 볼 수 있습니다.</p>${cupHofBody()}</section></div></div>`;
+  if(st==='account')return `<div class="gut"><div class="wrap" style="max-width:760px">${back('main','처음 화면')}${accountCard()}${cloudCard()}</div></div>`;
+  if(st==='settings')return `<div class="gut"><div class="wrap" style="max-width:760px">${back('main','처음 화면')}<h2 class="ts-h">설정</h2><section class="card"><div class="row between"><h3 class="sec">화면 설명</h3><button class="btn" data-a="help">${helpOn()?'설명 접기':'설명 펼치기'}</button></div><p class="small muted">화면마다 기능 설명을 펼칠지 정합니다. 진행 방식과 구단 설정은 게임 안의 설정에서 바꿀 수 있습니다.</p></section>${accountCard()}${fullCard()}${teleCard()}${achStartLine()}<section class="card">${foot}${creditsLine(true)}${cupAdminLink()}</section></div></div>`;
+  if(st==='cupadmin')return `<div class="gut"><div class="wrap" style="max-width:1400px">${back('settings','설정')}${cupAdminView()}</div></div>`;
+  if(st==='ladder')return ladScreen(); /* 단장 대전 구단 만들기(숨김 플래그 LADDER_ON) */
+  if(st==='patch')return `<div class="gut"><div class="wrap" style="max-width:760px">${back('main','처음 화면')}${patchCard()}</div></div>`;
+  if(st==='slots')return `<div class="gut"><div class="wrap" style="max-width:760px">${back('main','처음 화면')}${slotsCard(true)}${exportCard()}</div></div>`;
+  if(st==='mode'){ ensureWorld();
+    return `<div class="gut"><div class="wrap" style="max-width:760px">${back('main','처음 화면')}
+    <h2 class="ts-h">${UI.newSlot?`슬롯 ${UI.newSlot} · `:''}어떻게 시작할까요</h2><div class="mbg">
+      <button class="mbig mfd" data-a="smode" data-v="fd"><em>추천</em><b>창단 드래프트</b><span>리그 선수 전원을 10개 구단이 새로 뽑습니다. 처음부터 내 팀을 만듭니다.</span></button>
+      <button class="mbig" data-a="smode" data-v="take"><em>바로 시작</em><b>단장 취임</b><span>10개 구단 중 하나를 맡아 지금 선수단 그대로 시작합니다.</span></button>
+    </div><div class="sdiff-row"><span class="sdiff-l">난이도</span><div class="sopt-seg">${[['soft','쉬움'],['norm','보통'],['hard','어려움']].map(([k,l])=>`<button data-a="sdiff" data-v="${k}" class="${(UI.diff||'norm')===k?'on':''}">${l}</button>`).join('')}</div><span class="sdiff-d">${({soft:'돈·트레이드·FA·구단주가 조금 너그럽습니다',norm:'기본 규칙',hard:'돈·트레이드·FA·구단주가 더 까다롭습니다'})[UI.diff||'norm']}</span></div>${foot}</div></div>`; }
+  if(st==='prof'&&UI.pickT!=null)return gpStartView();
+  if(UI.smode!=='take')UI.smode='fd'; const fd=UI.smode==='fd';
+  return `<div class="gut"><div class="wrap" style="max-width:760px">${back('mode','시작 방식')}
+  <h2 class="ts-h">${fd?'창단 드래프트 · 구단과 지명 순번을 고르세요':'단장 취임 · 맡을 구단을 고르세요'}</h2>
+
+  ${UI.slotMsg?`<div class="note">${esc(UI.slotMsg)} <button class="lnk" data-a="tsGo" data-v="slots">저장 슬롯 보기</button></div>`:''}<section class="card">${pickTeams()}</section>${foot}</div></div>`;
+}
+function gameOverView(){
+  return `<div class="card hero"><div class="eyebrow">${G.gameOver.y}시즌 종료</div><h2 class="sec">경질 통보</h2><p>${esc(G.gameOver.msg)}</p>
+  <p class="small muted">재임 ${G.history.filter(h=>h.user).length}시즌. 재정 탭에서 시즌별 기록을 볼 수 있습니다.</p>
+  <button class="btn primary" data-a="newgame">새 구단 맡기</button></div>`;
+}
+
+
+/* 창단 진행 표시: 구단 선택 → 창단 드래프트 → 시즌 준비 */
+function fdSteps(cur){ const S=['구단 선택','드래프트','시즌 준비']; return `<ol class="fdsteps">${S.map((l,i)=>`<li class="${i+1<cur?'done':i+1===cur?'on':''}"><b>${i+1}</b><span>${l}</span></li>`).join('')}</ol>`; }
+
+/* ===== 구단 이름 바꾸기(설정) ===== 기본은 가상 구단. 원하면 별칭·표시 이름·약칭을 직접 바꾼다(연고지는 지역·시장 규칙용이라 고정). '새 게임에도 쓰기'를 켜면 이 브라우저에 저장해 새 게임에도 적용 */
+const TN_KEY='fronttime-teamnames';
+function teamNamesPreset(){ try{ const o=JSON.parse(localStorage.getItem(TN_KEY)||'null'); return o&&o.on&&Array.isArray(o.L)?o.L:null; }catch(e){ return null; } }
+function teamNameCard(){ if(!G||!G.teams)return ''; let pre=null; try{ pre=JSON.parse(localStorage.getItem(TN_KEY)||'null'); }catch(e){}
+  return `<section class="card"><h2 class="sec">구단 이름·로고 바꾸기</h2><p class="small muted">기본은 가상 구단입니다. 별칭(10자)을 바꾸거나, 구단 표시 이름(14자, 선택)을 적으면 '연고지 별칭' 대신 그 이름이 화면에 나옵니다. 약칭(6자, 선택)은 순위표처럼 좁은 자리에 쓰고, 비우면 표시 이름의 마지막 낱말을 씁니다. 로고는 구단마다 '로고'를 눌러 상징·색·글자를 고르거나 이미지를 올립니다(색을 바꾸면 그 구단의 화면 강조색도 바뀝니다). 이미 나온 기사·기록의 이름은 바뀌지 않습니다.</p><p class="small tn-note">연고지(지역·시장 규모)는 게임 규칙에 그대로 쓰여 바뀌지 않습니다.</p>
+  <div class="tn-l">${G.teams.map(t=>{ const D=(UI.tnDraft||{})[t.id]||{}; /* 저장 전 입력값(로고 편집으로 다시 그려도 유지, 외부 검토 11-20) */ return `<div class="tn-r">${badge(t.id,24)}<b class="tn-c" title="기본 이름: ${TEAM_DEF[t.id]?esc(tfull(TEAM_DEF[t.id])):esc(t.city+' '+t.nick)}">${esc(t.city)}</b><input class="tn-n" data-tn="${t.id}" data-k="nick" value="${esc(D.nick??t.nick)}" maxlength="10" aria-label="별칭"><span class="tn-x"><input class="tn-d" data-tn="${t.id}" data-k="disp" value="${esc(D.disp??(t.disp||''))}" maxlength="14" placeholder="${esc(t.city+' '+t.nick)}" aria-label="구단 표시 이름(선택)" title="구단 표시 이름(선택, 14자)"><input class="tn-a" data-tn="${t.id}" data-k="abbr" value="${esc(D.abbr??(t.abbr||''))}" maxlength="6" placeholder="약칭" aria-label="약칭(선택)" title="약칭(선택, 6자): 순위표·일정처럼 좁은 자리"></span><span class="small muted">${TEAM_DEF[t.id]?esc(tfull(TEAM_DEF[t.id])):esc(tfull(t))}</span><button class="tc-i${UI.lgEdit===t.id?' on':''}" data-a="lgOpen" data-v="${t.id}">로고</button></div>${UI.lgEdit===t.id?lgEditor(t):''}`; }).join('')}</div>
+  <label class="chk"><input type="checkbox" data-a="tnPre" ${pre&&pre.on?'checked':''}> 새 게임에도 이 이름 쓰기(이 브라우저에 저장)</label>
+  <div class="row"><button class="btn" data-a="tnSave">이름 저장</button><button class="btn" data-a="tnReset">기본 이름으로</button></div>${UI.tnMsg?`<p class="small">${esc(UI.tnMsg)}</p>`:''}</section>`; }
+/* 로고 편집: 상징(원래 10개 구단 엠블럼 + 별·왕관·배트·산 + 글자), 주색·보조색·바탕색, 글자(3자), 이미지 올리기(192px 안에 자르지 않고 맞춰 저장, 마인2 11-16) */
+function lgPrev(t,k){ const keep=t.logo; t.logo=Object.assign({},keep||{},{emb:k}); delete t.logo.img; const h=badge(t.id,30); if(keep)t.logo=keep; else delete t.logo; return h; }
+function lgEditor(t){ const P=tpal(t); const L=t.logo||{}; const cur=L.emb||(TEAM_DEF[t.id]||t).nick;
+  return `<div class="lg-ed"><div class="row" style="gap:10px;align-items:center">${badge(t.id,56)}<div class="small muted">${L.img?'올린 이미지를 쓰는 중입니다. 상징을 고르려면 이미지를 지우세요.':'상징을 고르고 색을 바꾸면 바로 반영됩니다.'}</div></div>
+    <div class="lg-emb" role="group" aria-label="상징">${LOGO_EMB.map(k=>`<button class="lg-e${cur===k&&!L.img?' on':''}" data-a="lgEmb" data-v="${t.id}:${esc(k)}" title="${esc(k)}">${lgPrev(t,k)}<i>${esc(k)}</i></button>`).join('')}</div>
+    <div class="row wrapr lg-col"><label>주색 <input type="color" data-lg="${t.id}:c1" value="${P[0]}"></label><label>보조색 <input type="color" data-lg="${t.id}:c2" value="${P[1]}"></label><label>바탕색 <input type="color" data-lg="${t.id}:c3" value="${P[2]}"></label><label>글자 <input type="text" data-lg="${t.id}:code" value="${esc(L.code||t.code)}" maxlength="3" style="width:4.5em" aria-label="로고 글자"></label></div>
+    <div class="row wrapr lg-col"><label class="btn small">이미지 올리기<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-lgimg="${t.id}" hidden></label>${L.img?`<button class="btn small" data-a="lgImgDel" data-v="${t.id}">이미지 지우기</button>`:''}<button class="btn small" data-a="lgReset" data-v="${t.id}">기본 로고로</button></div>
+    ${UI.lgMsg?`<p class="small">${esc(UI.lgMsg)}</p>`:''}<p class="small muted">이미지는 자르지 않고 그대로 넣습니다(가로·세로가 달라도 됨, 투명 배경 유지). 올리면 192px 안에 맞춰 줄여 저장 파일에 넣습니다.</p></div>`; }
+function lgApply(tid,patch,msg){ tnKeep(); const r=setTeamLogo(tid,patch); UI.lgMsg=r||msg||''; if(!r){ if(tid===G.user)setTeamVars(team(G.user)); let on=false; try{ const o=JSON.parse(localStorage.getItem(TN_KEY)||'null'); on=!!(o&&o.on); }catch(e){} if(on)tnStore(true); save(); } render(); }
+/* 올린 로고 그림을 S px 정사각형 안에 자르지 않고 가운데 맞춘다(Math.min 배율, 남는 곳은 투명). webp(투명 유지)를 먼저, 못 만들면 png. 저장 한도(64KB)를 넘으면 조금씩 줄인다 */
+function lgFit(im){ for(const S of [192,160,128,96]){ const c=document.createElement('canvas'); c.width=S; c.height=S; const x=c.getContext('2d'); x.clearRect(0,0,S,S); const s=Math.min(S/im.width,S/im.height); const w=im.width*s, h=im.height*s; x.imageSmoothingQuality='high'; x.drawImage(im,(S-w)/2,(S-h)/2,w,h);
+    let u=''; try{ u=c.toDataURL('image/webp',.9); if(!/^data:image\/webp/.test(u))u=c.toDataURL('image/png'); }catch(e){ return ''; } if(u&&u.length<=64000)return u; } return ''; }
+function lgImgFile(tid,file){ if(!file)return; if(!/^image\/(png|jpeg|webp|gif)$/.test(file.type)){ UI.lgMsg='png·jpg·webp·gif 이미지만 올릴 수 있습니다.'; render(); return; }
+  const g0=G; /* 외부 검토 11-20: 읽는 동안 다른 슬롯으로 옮기면 그 슬롯 구단 로고가 바뀌었다. 시작한 게임(G)이 그대로일 때만 적용하고, 바뀌었으면 버린다 */
+  const rd=new FileReader(); rd.onload=()=>{ if(G!==g0)return; const im=new Image(); im.onload=()=>{ if(G!==g0)return; const u=lgFit(im); /* 192px 정사각형 안에 자르지 않고 맞춘다(contain, 남는 곳 투명) */ if(!u){ UI.lgMsg='이미지를 읽지 못했습니다.'; render(); return; } lgApply(tid,{img:u},'로고 이미지를 바꿨습니다.'); };
+    im.onerror=()=>{ UI.lgMsg='이미지를 읽지 못했습니다.'; render(); }; im.src=rd.result; }; rd.readAsDataURL(file); }
+if(typeof document!=='undefined')document.addEventListener('change',e=>{ const el=e.target; if(!el||!el.dataset)return;
+  if(el.dataset.lg){ const [tid,k]=el.dataset.lg.split(':'); lgApply(+tid,{[k]:el.value},k==='code'?'로고 글자를 바꿨습니다.':'로고 색을 바꿨습니다.'); }
+  else if(el.dataset.lgimg){ lgImgFile(+el.dataset.lgimg,el.files&&el.files[0]); } });
+function tnKeep(){ if(typeof document==='undefined'||!document.querySelector('input[data-tn]'))return; const L=tnRead(), D={}; for(const r of L)D[r.id]=r; UI.tnDraft=D; } /* 다시 그리기 전에 저장 전 이름 입력을 기억 */
+function tnRead(){ const L={}; document.querySelectorAll('input[data-tn]').forEach(el=>{ const id=+el.dataset.tn; (L[id]=L[id]||{id})[el.dataset.k]=el.value; }); return Object.values(L); }
+function tnStore(on){ try{ if(on===false){ const o=JSON.parse(localStorage.getItem(TN_KEY)||'null')||{}; o.on=false; localStorage.setItem(TN_KEY,JSON.stringify(o)); return; } localStorage.setItem(TN_KEY,JSON.stringify({on:true,L:G.teams.map(t=>({id:t.id,city:t.city,nick:t.nick,disp:t.disp||'',abbr:t.abbr||'',logo:t.logo||null}))})); }catch(e){} }
+
+/* 휴대폰 창단 드래프트 표: iOS에서 끝 너머로 당기면 표가 통째로 밀려 빈칸이 드러난다(overscroll-behavior가 안 먹는 웹뷰가 있음).
+   세로만 스크롤(touch-action:pan-y)하고 위·아래 끝에서 더 당기는 움직임을 막는다. 가로로 쓸면 열 묶음을 넘긴다(대각선으로 흔들리지 않게) */
+function fdNoBounce(el){ let x0=0,y0=0,ax=null;
+  el.addEventListener('touchstart',e=>{ const t=e.touches[0]; x0=t.clientX; y0=t.clientY; ax=null; el._sw=0; },{passive:true});
+  el.addEventListener('touchmove',e=>{ if(e.touches.length>1)return; const t=e.touches[0], dx=t.clientX-x0, dy=t.clientY-y0;
+    if(!ax){ if(Math.abs(dx)<6&&Math.abs(dy)<6)return; ax=Math.abs(dx)>Math.abs(dy)?'x':'y'; }
+    if(ax==='x'){ if(e.cancelable)e.preventDefault(); if(!el._sw&&Math.abs(dx)>50&&el._twGo){ el._sw=1; el._twGo(dx<0?1:-1); } return; }
+    const top=el.scrollTop<=0, bot=el.scrollTop+el.clientHeight>=el.scrollHeight-1; if(((dy>0&&top)||(dy<0&&bot))&&e.cancelable)e.preventDefault(); },{passive:false}); }
+
+/* 우승 장면: 한국시리즈 우승을 확정하면 한 번, 트로피를 든 기념 장면을 띄운다(중계로 볼 마지막 경기는 중계를 마친 뒤, 사용자 11-08) */
+function champSceneShow(){ const C=G&&G.champScene; let el=document.getElementById('champScene'); if(!C||C.seen||UI.cast||UI.castRet||UI._castHold||UI.wkres||(typeof spoilG==='function'&&spoilG())){ if(el)el.remove(); return; } if(el)return; /* 마지막 경기 중계·결과 창을 보는 동안은 걷어 두고, 닫으면 다시 띄운다(사용자 11-09: 우승 화면이 경기보다 먼저 뜸) */
+  sceneProbe(); const t=team(G.user), m=G.mgr&&G.mgr[G.user], pal=tpal(t); const top=playersOf(G.user).filter(p=>!p.prospect).map(p=>({p,w:(()=>{ const h=seasonTotal(p,C.y,'1군'); return h?warOf(h,p):0; })()})).sort((a,b)=>b.w-a.w||ovr(b.p)-ovr(a.p)).slice(0,5);
+  el=document.createElement('div'); el.id='champScene'; el.className='champ-scene'; el.style.setProperty('--c1',pal[0]); el.style.setProperty('--c2',pal[3]||pal[1]);
+  el.innerHTML=`<div class="cs-bg"></div><div class="cs-conf">${Array.from({length:60},(_,i)=>`<i style="left:${(i*37)%100}%;animation-delay:${(i%12)*.25}s;animation-duration:${3+(i%5)*.6}s;background:${['#ffd24d',pal[0],'#fff',pal[3]||'#e8ecf2'][i%4]}"></i>`).join('')}</div>
+    <div class="cs-card" role="dialog" aria-label="한국시리즈 우승"><span class="cs-eyebrow">${C.y} 한국시리즈</span><h1>우승</h1>
+      <div class="cs-trophy">${trophyImg(220)}</div><div class="cs-team">${badge(G.user,72)}<b>${esc(tname(G.user))}</b></div>
+      <p class="cs-sub">${esc(tname(C.op))}에 ${C.w}승 ${C.l}패${m&&!m.interim?` · ${esc(m.name)} 감독`:''}${meName()?` · ${esc(meName())} 단장`:''}</p>
+      <div class="cs-team-photo">${top.map(x=>`<figure>${avImg(x.p,true)}<figcaption>${esc(x.p.name)}${x.w?`<i>WAR ${x.w.toFixed(1)}</i>`:''}</figcaption></figure>`).join('')}</div>
+      <button class="btn primary" data-a="champSceneClose">${SCENE_OK===true?'우승 순간 보기':'기념 장면 닫기'}</button></div>`;
+  document.body.appendChild(el); try{ sfx('cheer_big',.9); }catch(e){} }

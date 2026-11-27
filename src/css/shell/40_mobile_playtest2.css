@@ -1,0 +1,92 @@
+/* ===== 휴대폰 화면 정리(플레이 테스트 2차, 11-13: 390×844) =====
+   1) 상단 제목·진행 버튼 문구가 잘림  2) 넘치는 탭 줄에 표시가 없음  3) 트레이드 '제안하기'가 깊은 내부 스크롤 끝에만 있음, 정렬 버튼 두 줄
+   4) 선수단 이름·배지 잘림  6) 감독 후보 페이지 버튼이 카드 내용을 덮음. 데스크톱(>600px)은 바꾸지 않는다 */
+
+/* 넘치는 탭 줄: 오른쪽·왼쪽에 더 있으면 가장자리를 흐린다(tabRowHints가 .hrow·.more-l·.more-r를 붙인다) */
+@media (max-width:700px){
+:is(#app,#sheet) .hrow.more-r{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent)}
+:is(#app,#sheet) .hrow.more-l{-webkit-mask-image:linear-gradient(to right,transparent,#000 28px);mask-image:linear-gradient(to right,transparent,#000 28px)}
+:is(#app,#sheet) .hrow.more-l.more-r{-webkit-mask-image:linear-gradient(to right,transparent,#000 28px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(to right,transparent,#000 28px,#000 calc(100% - 28px),transparent)}
+:is(#app,#sheet) .hrow{scroll-behavior:smooth;scrollbar-width:none}
+} /* 넘침 표시·스크롤바 숨김은 휴대폰만: PC에서 탭 줄 스크롤바가 사라지던 문제(UI 리뷰 11-13) */
+
+@media (max-width:480px){
+  /* 1) 상단: 화면 제목을 한 단계 줄여 '트레이…'처럼 잘리지 않게, 진행 버튼 보조 문구는 짧은 앞부분만(goSub) */
+  #app .top .club b{font-size:16px;letter-spacing:-.03em}
+  #app .goset .continue .cl i{max-width:96px}
+
+  /* 3) 트레이드 협상: 제안하기·비우기 줄을 스크롤 영역 아래에 붙여 늘 보이게, 정렬 버튼은 한 줄 */
+  #app .tprop-bar{position:sticky;bottom:0;z-index:3;background:var(--panel,var(--card,#1b2533));padding:8px 0;margin-bottom:0;box-shadow:0 -6px 10px -6px rgba(0,0,0,.45)}
+  #app .trade-pool-options .seg button,#app .pr-ctl .chips button,#app .tsort button{white-space:nowrap;word-break:keep-all}
+  #app .trade-pool-options .seg{overflow-x:auto;flex-wrap:nowrap}
+
+  /* 4) 선수단: 이름 칸을 넓히고 배지는 이름 아래 줄로(잘리지 않게), 보조 포지션은 숨겨 폭 확보 */
+  #app .roster-list .rt .pn{max-width:none;min-width:0}
+  #app .tw.twp .sqt .pn{max-width:150px}
+  #app .tw.twp .pn>span{white-space:normal;overflow:visible;text-overflow:clip;display:flex;flex-wrap:wrap;align-items:center;gap:1px 4px;line-height:1.25}
+  #app .tw.twp .pn>span .pill{font-size:var(--ui-micro);padding:0 4px;line-height:15px;white-space:nowrap}
+  #app .roster-list .rt td.rtpos i.f{display:none}
+
+  /* 6) 페이지 버튼이 카드 내용을 덮지 않게: 불투명 배경, 내용과 겹치지 않는 자리 */
+  #app .ws-panel>.pgr,#app .pgr{position:relative;z-index:2;background:var(--panel,var(--card,#1b2533));padding-block:4px}
+
+  /* 하단 탭바 높이만큼 본문 끝 여백: 마지막 버튼이 탭바에 가리지 않게. 홈·소식함은 바깥 틀이 이미 탭바 자리를 비우므로 빼야 화면 아래가 비지 않는다(사용자 11-14) */
+  #app main.content:not(.ws-frame):not(.inbox-workspace):not(:has(.home-workspace)){padding-bottom:calc(var(--bnav-h,58px) + env(safe-area-inset-bottom,0px) + 8px)}
+  #sheet .sheet .sh-foot,#sheet .sheet .pn-foot{padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+}
+
+/* ---------- 카페 11-19 신인 드래프트 화면 ---------- */
+/* 표 머리글: 고정 열(선수·행동)도 다른 머리글과 같은 회색 배경(가로 스크롤 때도) */
+.candidate-table thead th:first-child,.tw .candidate-table thead th:first-child,.tw .sqt.candidate-table thead th:first-child,.draft-candidates .candidate-table thead th:last-child,.fx-scr .sqt.candidate-table thead th{background:var(--head)}
+/* '남은 지명 건너뛰기'는 자동 지명 묶음 밖 보조 버튼(작게, 위험 색) */
+.drest-pass-row{margin-top:2px}.drest-pass-row .btn.text.danger{display:inline;padding:0 4px;min-height:0;font-size:12px;text-decoration:underline;text-underline-offset:2px;border:0;background:none}
+.drest-pass-row .btn.text.danger.primary{text-decoration:none;border:1px solid var(--bad);border-radius:4px;padding:1px 6px}
+/* 드래프트 집중 모드: 하위 탭 대신 '← 영입·계약' 한 줄, 왼쪽 메뉴는 접고 후보 표를 넓게 */
+nav.subtabs.dfocus-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;overflow:visible;margin:2px 0 8px;padding:0 0 6px;min-width:0;border-bottom:1px solid var(--line)}.dfocus-bar .dfocus-t{font-size:15px;white-space:nowrap}.dfocus-bar.off{margin:0 0 6px}
+.shell.dfocus{grid-template-columns:minmax(0,1fr)}.shell.dfocus>.rail{display:none}
+@media(min-width:1100px){
+  .fmsh.dfocus>.fmbody{grid-template-columns:52px minmax(0,1fr)}
+  .fmsh.dfocus .fm2{padding-left:64px}
+  #app .fmsh.dfocus .fmside button{justify-content:center;padding-inline:0;gap:0}
+  .fmsh.dfocus .fmside button span{display:none}
+  .fmsh.dfocus .fmside button .ico{width:18px;height:18px;flex-basis:18px;opacity:.9}
+  .fmsh.dfocus .fmside button .cnt{position:absolute;top:0;right:4px}
+  .fmsh.dfocus .fmside button .sdot{position:absolute;top:4px;right:8px}
+}
+/* 휴대폰(.tw.twp)에서는 머리글이 --card 배경이라 고정 열도 그 색으로 맞춘다 */
+.tw.twp .sqt.candidate-table thead th:first-child,.tw.twp .sqt.candidate-table thead th:last-child,.draft-candidates .tw.twp .candidate-table thead th:last-child{background:var(--card,#181b20)}
+
+/* 카페 11-19(2차): 후보 표 행 높이 축소 — 아마 기록은 올해 핵심 한 줄 + 학년 흐름 작은 한 줄, 잠재력 별 옆에 위험 한 줄 */
+.draft-candidates .candidate-table td{padding-block:4px}
+.draft-candidates .candidate-table .candidate-note{white-space:nowrap;max-width:300px;min-width:0;line-height:1.3;overflow:hidden;text-overflow:ellipsis}
+.draft-candidates .candidate-table .candidate-note .cn-l1{display:block;overflow:hidden;text-overflow:ellipsis}
+.draft-candidates .candidate-table small.block{line-height:1.3;max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.draft-candidates .candidate-table .cn-pot{white-space:nowrap}.draft-candidates .candidate-table .cn-risk{display:block;font-size:var(--ui-micro);line-height:1.3} /* 별 아래 한 줄(이름 칸과 같은 2줄 높이) */
+.candidate-table .cn-cur{font-size:var(--ui-caption);color:var(--muted);margin-right:2px;cursor:pointer}.candidate-table .cn-cur b{font-size:13px;font-weight:700} /* 현재 능력 추정(카페 11-21): 잠재력 별 바로 옆 */
+.draft-candidates .candidate-table .candidate-name small{line-height:1.3}
+.draft-candidates .candidate-table .candidate-name .av{width:28px;height:28px}
+.draft-candidates .candidate-table .am-tr{white-space:nowrap}
+@media(min-width:1100px){.drf-c>.candidate-list .candidate-table td{padding-block:3px}.drf-c .candidate-table th,.drf-c .candidate-table td{padding-inline:5px}.drf-c .candidate-table .candidate-note,.drf-c .candidate-table small.block{max-width:200px}
+  @media(min-width:1560px){.drf-c .candidate-table .candidate-note,.drf-c .candidate-table small.block{max-width:260px}}
+  /* 오른쪽: 진행 중에는 머리 칸(다른 구단 지명 진행)을 절반 아래로 묶고 우리 지명 칸을 넉넉하게 */
+  .drf .tf-r.drf-live>.drf-hd{max-height:calc((100dvh / var(--z,1) - 120px) * .46)}.drf .tf-r.drf-live>.drf-my{min-height:220px}} /* 백분율 max-height는 격자 줄 높이를 먼저 재는 동안 무시돼 빈칸이 생긴다 → 화면 높이 기준 절대값 */
+.dl-my{display:inline-flex;align-items:center;gap:5px;margin-left:6px;vertical-align:middle}.dl-my .rc{font-size:12px}
+.st-extra{display:flex;align-items:center;gap:6px}.dl-picked{margin:6px 0 2px}
+/* 휴대폰: 손가락 목표 36px(30_mobile_workspace)는 그대로 두고 칸 여백만 줄인다 */
+@media(max-width:699px){#app .shell .draft-candidates .candidate-table td{padding-block:2px}#app .shell .draft-candidates .candidate-table .tc-i{padding:3px 8px}.draft-candidates .candidate-table .candidate-name .av{width:26px;height:26px}}
+
+/* cafe 11-22 (phone clipping). Tryout: the 7-column table (about 1000px) sat in a non-scrolling box and the contract buttons were cut off. On phones each player becomes a card: name, contract buttons, then labelled estimates.
+   Draft: the current-ability tag next to the stars (11-21) widened the potential cell, so with large phone fonts the 지명 button was cut in the fit-to-page table (.twp hides overflow). Let that cell wrap */
+@media(max-width:699px){
+  #app .try-t,#app .try-t tbody{display:block;width:100%}#app .try-t thead{display:none}
+  #app .try-t tr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:8px 2px;border-bottom:1px solid var(--line)}
+  #app .try-t td{display:block;border:0;padding:0;white-space:normal;min-width:0;height:auto;max-height:none}
+  #app .try-t td:first-child,#app .try-t td.try-c{flex:1 1 100%}
+  #app .try-t .pm-n span{display:grid;line-height:1.3}#app .try-t .pm-n i{font-style:normal;color:var(--muted)}
+  #app .try-t .try-ct{flex-wrap:wrap}#app .try-t .try-why{max-width:none}
+  #app .try-t td[data-l]::before{content:attr(data-l);color:var(--muted);margin-right:4px;font-size:var(--ui-micro)}
+  #app .draft-candidates .candidate-table .cn-risk{white-space:normal;word-break:keep-all}
+  #app .draft-candidates .candidate-table td{padding-inline:4px}#app .draft-candidates .candidate-table td:last-child button{white-space:nowrap;word-break:keep-all}#app .draft-candidates .candidate-table .candidate-name small{white-space:normal;word-break:keep-all}
+}
+/* cafe 11-23: round-by-round draft results fit all clubs on wide screens (the table pager split 10-12 club columns into one club per page on PC). Phones (<=600px) keep the column pager */
+@media(min-width:601px){.tw>table.dres{table-layout:fixed;width:100%}.tw>table.dres th,.tw>table.dres td{padding:4px 5px;font-size:12px;line-height:1.25;white-space:normal;overflow-wrap:anywhere;vertical-align:top}.tw>table.dres tbody th,.tw>table.dres thead th:first-child{width:38px}.tw>table.dres td .lnk{display:block;font-size:12px;padding:0;text-align:left}.tw>table.dres td i{display:block;font-style:normal;font-size:11px;color:var(--mut)}}

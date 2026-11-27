@@ -1,0 +1,12 @@
+/* Partition existing check.sh Node commands; unknown commands remain mandatory. */
+const crypto=require('node:crypto'),fs=require('node:fs'),path=require('node:path'),cp=require('node:child_process');
+function parseShard(value){const m=/^([1-6])\/6$/.exec(value||'');if(!m)throw Error('CHECK_BROWSER_SHARD must be 1/6 through 6/6');return {index:Number(m[1]),total:6};}
+function commandKey(args){if(args[0]==='--test')return 'node:test:complete-bundle';const file=args[0];return typeof file==='string'&&/^(?:tools|tests\/tools)\/check-[\w-]+\.(?:cjs|mjs|js)$/.test(file)&&fs.existsSync(path.resolve(__dirname,'../..',file))?file:null;}
+/* Owners: scripts with measured seconds (tools/data/browser-check-seconds.json, refresh: node tools/rule-timings-update.cjs --browser <logs>) are
+   placed longest first onto the lightest shard; any other script keeps the old sha256 owner. Each script still has exactly one owner. */
+let LPT=null;function lptOwners(total){if(LPT&&LPT.total===total)return LPT.map;const map=new Map();let secs={};try{secs=JSON.parse(fs.readFileSync(path.resolve(__dirname,'../data/browser-check-seconds.json'),'utf8'));}catch(e){}
+ const load=Array(total).fill(0);for(const [k,v] of Object.entries(secs).sort((a,b)=>b[1]-a[1]||(a[0]<b[0]?-1:a[0]>b[0]?1:0))){let j=0;for(let i=1;i<total;i++)if(load[i]<load[j])j=i;load[j]+=v;map.set(k,j+1);}LPT={total,map};return map;}
+function assignment(args,shard){const key=commandKey(args),owner=key?(lptOwners(shard.total).get(key)??crypto.createHash('sha256').update(key).digest().readUInt32BE(0)%shard.total+1):null;return {key,owner,selected:owner===null||owner===shard.index};}
+function run(args,{env=process.env,spawn=cp.spawnSync,log=console.log}={}){const shard=parseShard(env.CHECK_BROWSER_SHARD);if(args.length===1&&args[0]==='--validate'){log(`[check-shard ${shard.index}/${shard.total}] valid`);return 0;}const a=assignment(args,shard);log(`[check-shard ${shard.index}/${shard.total}] ${a.selected?'SELECT':'SKIP'} ${a.key||args[0]||'(stdin)'} -> ${a.owner||'all'}`);if(!a.selected)return 0;const child=spawn(process.execPath,args,{env,stdio:'inherit'});if(child.error)throw child.error;if(child.signal){process.kill(process.pid,child.signal);return 1;}return child.status??1;}
+module.exports={parseShard,commandKey,assignment,run};
+if(require.main===module){try{process.exitCode=run(process.argv.slice(2));}catch(e){console.error(e.message);process.exitCode=1;}}

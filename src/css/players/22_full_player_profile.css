@@ -1,0 +1,523 @@
+/* FM식 전체 화면 프로필: 정보 밀도는 속성 표에 집중하고 반복 설명은 접는다. */
+.sheet.psh.pf-screen{position:fixed;inset:0;width:calc(100vw / var(--z,1));max-width:none;height:calc(100dvh / var(--z,1));box-sizing:border-box;padding:0 20px 20px;display:block;border:0;animation:none;overflow:auto;background:var(--bg)}
+.pf-topnav{position:sticky;top:0;z-index:5;background:var(--bg);margin:0 -20px 14px;padding:0 20px;border-bottom:1px solid var(--line2)}
+.pf-screen .pf-masthead{margin:0 -20px;padding:12px 20px;align-items:center;min-height:90px;gap:18px;box-sizing:border-box}.pf-name{display:flex;align-items:center;gap:14px;min-width:0;flex:1}.pf-name>.av{width:68px;height:68px;flex-shrink:0}.pf-name h2.sec{display:flex;align-items:center;gap:7px;margin:3px 0;font-size:25px}.pf-name .pinfo{margin:0;font-size:13px}.pf-name .eyebrow{font-size:12px}.pf-contract-head{display:flex;align-items:center;gap:26px}.pf-contract-head>span{display:flex;flex-direction:column;font-size:var(--ui-caption);color:#c6cdd3;gap:3px;min-width:64px}.pf-contract-head b{font-size:22px;color:white;line-height:1.1}.pf-contract-head small{font-size:var(--ui-micro);max-width:160px}.pf-window-actions{display:flex;align-items:center;gap:8px;align-self:flex-start}.pf-window-actions .x{font-size:25px}.pf-toolbar{display:flex;align-items:center;gap:12px;min-height:31px;padding:5px 0}.pf-toolbar>.row{gap:6px}.pf-toolbar .btn{font-size:var(--ui-caption);padding:4px 9px;min-height:25px}.pf-screen .ptabs{margin:0;border:0;border-radius:0;display:flex;gap:0;flex-wrap:nowrap;overflow-x:auto;min-height:35px}.pf-screen .ptabs button{flex:0 0 auto;padding:8px 22px;font-size:13px;border:0;border-bottom:3px solid transparent;border-radius:0}.pf-screen .ptabs button.on{border-bottom-color:var(--acc);background:var(--panel2)}
+.pf-overview{display:grid;grid-template-columns:210px minmax(0,1fr) 245px;gap:14px;align-items:start}.pf-overview .card{margin:0;padding:12px;border-radius:5px;min-width:0}.pf-sidebar,.pf-insights,.pf-main{display:grid;gap:12px;min-width:0}.pf-overview h3{margin:0 0 10px;font-size:14px;font-weight:700}.pf-overview .pf-state{border-top:2px solid var(--acc)}.pf-status{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0 10px}.pf-status .pill{font-size:var(--ui-caption)}.pf-fact{display:flex;justify-content:space-between;gap:10px;padding:5px 0;font-size:12px;border-bottom:1px solid var(--line)}.pf-fact>span{color:var(--muted);flex-shrink:0}.pf-fact b{text-align:right;font-weight:500}.pf-state .small,.pf-role .small{font-size:12px;margin:8px 0}.pf-availability{font-size:12px;margin:10px 0 0}.pf-section-title{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}.pf-section-title h3{margin:0}.pf-section-title>span{font-size:var(--ui-caption);color:var(--muted)}.pf-core-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}.pf-core-grid.pitcher{grid-template-columns:repeat(3,minmax(0,1fr))}.pf-core-grid .pr-tool{display:grid;grid-template-columns:1fr;gap:2px;padding:7px;background:var(--panel2);text-align:center;border-bottom:2px solid var(--line2)}.pf-core-cell>span{font-size:12px}.pf-core-cell strong{font-size:26px;text-align:center;line-height:1.2}.pf-core-cell small{font-size:var(--ui-micro);color:var(--muted)}
+.pf-attribute-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.pf-attribute-column{min-width:0}.pf-attribute-group{margin-bottom:14px}.pf-attribute-group h3{font-size:13px;color:var(--muted);padding:0 4px 7px;border-bottom:2px solid var(--line2);margin-bottom:2px}.pf-attribute-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px;min-height:27px;padding:3px 5px;box-sizing:border-box;font-size:13px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}.pf-attribute-row:nth-child(even){background:var(--panel2)}.pf-attribute-row>span{line-height:1.25;overflow-wrap:anywhere}.pf-score{font:700 17px var(--f-num);text-align:right;min-width:23px}.pf-attribute-row.text{grid-template-columns:minmax(0,1fr);font-size:var(--ui-caption);gap:1px}.pf-attribute-row.text .pf-score{font-size:12px;font-weight:500;text-align:left;overflow-wrap:anywhere;white-space:normal}.pf-attribute-legend{display:flex;flex-wrap:wrap;gap:5px 14px;font-size:var(--ui-micro);color:var(--muted);border-top:1px solid var(--line);padding-top:7px}.pf-radar .radar{display:block;width:100%;height:auto;max-height:200px}.pf-radar .small{font-size:var(--ui-micro);text-align:center;margin:4px 0 0}.pf-season-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.pf-season-grid>div{display:flex;justify-content:space-between;gap:8px;align-items:center}.pf-season-grid span{font-size:var(--ui-caption);color:var(--muted)}.pf-season-grid b{font:700 18px var(--f-num)}.pf-pitch-head .small{font-size:12px;margin:9px 0}.pf-more{grid-column:1/-1;border-top:1px solid var(--line2);padding-top:10px}.pf-more>summary{font-size:12px;color:var(--muted);cursor:pointer}.pf-more-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:12px}.pf-more-grid .dgrid{grid-template-columns:1fr}.pf-more-grid .dgroups{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:1700px){.pf-overview{grid-template-columns:240px minmax(0,1fr) 285px;gap:18px}.pf-attribute-row{font-size:15px;min-height:30px}.pf-score{font-size:19px}.pf-overview h3{font-size:16px}.pf-radar .radar{max-height:230px}.pf-fact{font-size:13px}}
+@media(max-width:1250px) and (min-width:901px){.pf-overview{grid-template-columns:180px minmax(0,1fr) 205px;gap:10px}.pf-overview .card{padding:10px}.pf-attribute-grid{gap:8px}.pf-attribute-row{font-size:12px;min-height:25px}.pf-contract-head{gap:15px}.pf-contract-head b{font-size:20px}.pf-core-cell strong{font-size:24px}.pf-attribute-legend{font-size:var(--ui-caption)}.pf-section-title>span{font-size:var(--ui-micro)}}
+@media(max-width:900px){.pf-overview{grid-template-columns:180px minmax(0,1fr)}.pf-insights{grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr))}.pf-contract-head{gap:12px}.pf-contract-head>span{min-width:45px}.pf-contract-head b{font-size:17px}.pf-contract-head small{display:none}.pf-attribute-grid{gap:8px}.pf-attribute-row{font-size:12px}.pf-name .pinfo{font-size:var(--ui-caption)}.pf-window-actions .tc-i{font-size:var(--ui-micro)}.pf-name h2.sec{font-size:22px}}
+@media(max-width:600px){.sheet.psh.pf-screen{padding:0 12px 20px}.pf-topnav{margin:0 -12px 12px;padding:0 12px;position:relative}.pf-screen .pf-masthead{margin:0 -12px;padding:10px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px}.pf-name{gap:9px}.pf-name>.av{width:64px;height:64px}.pf-name h2.sec{font-size:20px;flex-wrap:wrap;gap:4px}.pf-name .pe-b{font-size:var(--ui-micro)}.pf-name .pno{font-size:13px}.pf-name .pinfo{font-size:var(--ui-caption);line-height:1.5}.pf-contract-head{grid-column:1/-1;grid-row:2;justify-content:space-around;padding:6px 0;background:rgba(0,0,0,.15)}.pf-contract-head>span{flex-direction:row;align-items:center;gap:6px;font-size:var(--ui-micro)}.pf-contract-head b{font-size:18px}.pf-window-actions{grid-column:2;grid-row:1;gap:4px}.pf-window-actions .tc-i{display:none}.pf-toolbar .btn{font-size:var(--ui-micro);padding:5px 7px}.pf-toolbar{padding:7px 0;gap:5px}.pf-toolbar>.row{gap:4px}.pf-screen .ptabs button{font-size:12px;padding:8px 14px}.pf-overview{grid-template-columns:minmax(0,1fr);gap:12px}.pf-main{grid-row:1}.pf-sidebar{grid-row:2;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pf-sidebar .pf-state{grid-column:1/-1}.pf-state .pf-fact{display:inline-flex;width:calc(50% - 10px);margin-right:10px;box-sizing:border-box}.pf-insights{grid-column:auto;grid-template-columns:repeat(2,minmax(0,1fr))}.pf-pitch-head{grid-column:1/-1}.pf-core-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.pf-attribute-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.pf-attribute-column:last-child{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.pf-attribute-row{font-size:13px;min-height:29px}.pf-attribute-group h3{font-size:13px}.pf-section-title{align-items:flex-start}.pf-section-title>span{font-size:var(--ui-micro);max-width:170px;text-align:right}.pf-more-grid{grid-template-columns:minmax(0,1fr)}.pf-core-cell strong{font-size:26px}.pf-radar .radar{max-height:180px}.pf-bio,.pf-role{font-size:12px}.pf-fact{font-size:var(--ui-caption)}.pf-state h3{margin-bottom:6px}}
+/* 기존 FM 셸의 calc(84vw / var(--z,1)) 제한과 카드의 세로 grid 간격을 프로필에서 해제한다. */
+body .sheet.psh.pf-screen{width:calc(100vw / var(--z,1));max-width:none}
+.pf-screen .pf-overview .card{display:block}
+.pf-screen .pf-core-cell{line-height:1.15;padding:5px 6px;gap:2px}
+.pf-screen .pf-core-cell>span{line-height:1.2}.pf-screen .pf-core-cell strong{line-height:1.1}.pf-screen .pf-core-cell small{line-height:1.2}
+.pf-screen .pf-attribute-row{line-height:1.2}.pf-screen .pf-score{line-height:1.15}
+@media(min-width:1100px) and (max-height:800px){.pf-screen .pf-masthead{min-height:72px;padding-block:8px}.pf-name>.av{width:52px;height:52px}.pf-screen .pf-attribute-row{min-height:25px;padding-block:2px}.pf-attribute-group{margin-bottom:10px}.pf-screen .pf-overview .card{padding:10px}.pf-core-cell strong{font-size:24px}.pf-topnav{margin-bottom:10px}.pf-radar .radar{max-height:170px}.pf-screen .pf-attribute-row.text{grid-template-columns:minmax(0,1fr) auto}.pf-attribute-row.text .pf-score{max-width:100px;text-align:right}.pf-attribute-legend{font-size:var(--ui-caption)}.pf-screen .pf-attribute-group h3{padding-bottom:5px;font-size:12px;margin-bottom:2px}}
+
+/* FM 상황판식 선수 정보(PC): 왼쪽 인물 상자, 오른쪽 장점·약점·수비 위치, 주요 행동은 오른쪽 아래 행동 줄 */
+.pf-fmcard{display:grid!important;align-content:start;gap:8px;padding:0!important;overflow:hidden;border-color:var(--pt2,var(--team-hi))!important}
+.pf-fm-face{position:relative;background:linear-gradient(160deg,var(--pt,var(--team-dk)),#0d1217 85%);display:grid;place-items:center;padding:14px 10px 8px}
+.pf-fm-face>.av{width:120px;height:120px;border:0;background:none}
+.pf-fm-no{position:absolute;left:10px;top:10px;font:700 26px/1 var(--f-num);color:#fff;text-shadow:0 2px 6px #000}
+.pf-fm-pref{position:absolute;left:8px;top:48px;z-index:1;padding:1px 6px;border-radius:4px;background:rgba(5,8,12,.62);color:#fff;font-size:var(--ui-caption,11px);line-height:1.4;white-space:nowrap}
+.pf-fm-team{position:absolute;right:10px;top:10px}
+.pf-fm-name{display:grid;gap:2px;padding:0 12px;text-align:center}.pf-fm-name b{font-size:16px}.pf-fm-name span{font-size:12px;color:var(--muted)}
+.pf-fm-name .pf-body{display:block} /* height·weight on its own line under position·age·hands (owner 11-24) */
+.pf-fm-key{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0 10px}.pf-fm-key>div{display:grid;justify-items:center;background:#0b1014;border:1px solid var(--line);border-radius:3px;padding:6px 4px}
+.pf-fm-key span{font-size:var(--ui-caption);color:var(--muted)}.pf-fm-key b{font:700 26px/1.1 var(--f-num)}.pf-fm-key b.pf-fm-pot{font:700 15px/1.6 var(--f-ui)}.pf-fm-key small{font-size:var(--ui-micro);color:var(--muted)}
+.current-rating-stars{display:inline-flex;justify-content:center;align-items:center;line-height:1.6;white-space:nowrap}.pf-fm-key>div{align-content:start;gap:3px}.pf-contract-head>span:has(>.current-rating-stars){flex-wrap:wrap}.pf-contract-head>span>.current-rating-stars{flex-basis:100%;align-self:center}.kbar .current-rating-stars{display:block}
+/* 별의 두 층은 같은 글꼴·줄 높이·원점을 쓴다. 1.5줄로 글리프 높이를 확보해 금색 층만 위아래가 잘리지 않게 한다. */
+.pst{font-family:var(--f-ui);font-weight:400;line-height:1.5;padding:0;border:0;isolation:isolate}.pst>.pst-fill{position:absolute;left:0;top:0;display:block;height:100%;max-width:100%;margin:0;padding:0;border:0;font:inherit;line-height:inherit;letter-spacing:inherit;color:#ffc94d;text-align:left;white-space:nowrap;overflow:hidden}
+:is(#app,#sheet,body) .pst>.pst-fill{font-size:inherit!important} /* 채움별은 늘 바탕별과 같은 크기: 표마다 span·i 글자 크기 규칙이 달라 반별이 조각나던 문제(사용자 11-11 FA 목록) */
+.pf-fm-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:0 10px}.pf-fm-stats>div{display:grid;justify-items:center;padding:4px 2px;border-top:2px solid var(--pt2,var(--team-hi));background:#ffffff08}
+.pf-fm-stats span{font-size:var(--ui-caption);color:var(--muted)}.pf-fm-stats b{font:700 17px var(--f-num)}
+.pf-fm-pay{display:grid;justify-items:center;gap:1px;padding:0 10px 10px;font-size:12px;color:var(--muted)}.pf-fm-pay b{color:var(--ink);font-size:var(--ui-body,13px)}
+.pf-procon{display:grid!important;grid-template-columns:1fr 1fr;gap:8px}.pf-procon h3{margin:0 0 4px}.pf-procon p{display:flex;justify-content:space-between;font-size:12px;margin:2px 0}
+.pf-pro h3{color:var(--good)}.pf-con h3{color:var(--bad)}
+.pf-pos-mini>.card>p.small.muted:last-of-type{display:none}.pf-pos-mini .posfit{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:1099px){.pf-fmcard{display:none!important}}
+@media(min-width:1100px){
+  .pf-screen .pf-contract-head{display:none}
+  .pf-screen .pf-toolbar{position:fixed;right:16px;bottom:12px;z-index:30;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:70vw;padding:6px 8px;background:#0b1116e6;border:1px solid var(--line2);border-radius:6px;box-shadow:0 6px 18px #0009}
+  .pf-screen .pf-toolbar .btn,.pf-screen .pf-toolbar .tc-i{min-height:30px;border-radius:15px;padding-inline:14px}
+  .pf-screen .pf-overview{padding-bottom:64px}
+}
+@media(min-width:1100px){.pf-screen .pf-dup{display:none}.pf-screen .pf-name>.av{display:none}.pf-screen .pf-masthead{min-height:58px;padding-block:6px}}
+/* PC: 이름은 상단바 제목으로 올라가므로 본문 이름 띠는 숨긴다(이름 고치는 중에는 보임) */
+@media(min-width:1100px){.pf-screen .pf-masthead:not(:has(.pe-box)){display:none}.pf-fm-name .pe-b{font-size:var(--ui-caption);padding:1px 6px;margin-left:4px;vertical-align:2px}.pf-fm-pay .tc-i{margin:6px 2px 0}}
+/* PC: FM 시즌 통계처럼 연도·소속별 표(올해 핵심 숫자는 왼쪽 인물 상자에) */
+.pf-season-table{display:none!important}
+@media(min-width:1100px){.pf-screen .pf-mobile-only{display:none!important}.pf-screen .pf-season-table{display:block!important}.pf-season-table .tw{max-height:220px;overflow:auto;margin:0}.pf-season-table :is(table,th,td,td a){font-size:12px}.pf-season-table th,.pf-season-table td{padding:4px 6px}}
+/* PC: 선수 탭은 상단 하위 탭 줄로 올라간다(FM처럼) */
+@media(min-width:1100px){.fm-ptabs .pf-screen .pf-topnav .ptabs{display:none}}
+/* PC: FM 상황판처럼 한 화면에 꽉 맞춘다. 페이지는 스크롤하지 않고, 내용이 넘치는 열만 그 안에서 스크롤 */
+.pf-fm-role{display:grid;justify-items:center;gap:1px;padding:0 10px;font-size:var(--ui-caption);color:var(--muted);text-align:center}.pf-fm-role b{font-size:12px;color:var(--ink)}
+@media(min-width:1100px){
+  #sheet .sheet.pf-screen:has(.pf-overview){display:flex!important;flex-direction:column;height:var(--detail-height,100dvh)!important;min-height:0!important;max-height:var(--detail-height,100dvh);overflow:hidden!important;padding-bottom:0!important}
+  #sheet .sheet.pf-screen:has(.pf-overview)>*{flex:none}
+  #sheet .sheet.pf-screen:has(.pf-overview)>.pf-overview,#sheet .sheet.pf-screen:has(.pf-overview)>:has(>.pf-overview){flex:1 1 auto;min-height:0}
+  #sheet .pf-overview{height:100%;min-height:0;grid-template-rows:minmax(0,1fr);align-items:stretch;padding:0 0 58px!important;box-sizing:border-box}
+  #sheet .pf-overview>:is(.pf-sidebar,.pf-main,.pf-insights){min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;align-content:start}
+  #sheet .pf-overview .pf-bio,#sheet .pf-overview .pf-role{display:none!important}
+  #sheet .pf-main{display:flex;flex-direction:column;gap:10px}#sheet .pf-main>.pf-attributes{flex:none}#sheet .pf-main>.pf-season-table{flex:1 1 auto;min-height:120px;display:flex!important;flex-direction:column}#sheet .pf-season-table .tw{max-height:none;flex:1;min-height:0}
+  #sheet .pf-main>.pf-more{flex:none;margin:0}
+}
+@media(min-width:1100px){#sheet .sheet.pf-screen:has(.pf-overview){align-items:stretch!important}#sheet .sheet.pf-screen:has(.pf-overview)>*{width:auto;max-width:none;align-self:stretch}}
+.pf-fm-info{display:none!important}
+@media(min-width:1100px){#sheet .pf-overview .pf-fm-info{display:block!important}.pf-fm-info h3{font-size:12px;color:var(--muted);margin:8px 0 4px}.pf-fm-info h3:first-child{margin-top:0}.pf-fm-info .pf-fact{gap:8px}.pf-fm-info .pf-fact b{text-align:right;font-size:12px;font-weight:600}}
+@media(min-width:1100px){#sheet .pf-overview>:is(.pf-sidebar,.pf-insights,.pf-main)>*{flex-shrink:0}}
+@media(min-width:1100px){#sheet .pf-overview>:is(.pf-sidebar,.pf-insights,.pf-main)>*{min-height:min-content}}
+@media(min-width:1100px){#sheet .pf-overview>:is(.pf-sidebar,.pf-insights){display:flex;flex-direction:column;gap:10px}}
+/* PC: FM처럼 네 번째 열(계약·신분·경력)을 두어 한 화면에 다 보이게 */
+.pf-extra{display:none}
+@media(min-width:1100px){
+  #sheet .pf-overview{grid-template-columns:180px minmax(0,1fr) 205px 200px}
+  #sheet .pf-overview>.pf-extra{display:flex;flex-direction:column;gap:10px;min-height:0;overflow-y:auto;scrollbar-width:thin}
+  #sheet .pf-overview>.pf-extra>*{flex-shrink:0;min-height:min-content}
+}
+@media(min-width:1250px){#sheet .pf-overview{grid-template-columns:210px minmax(0,1fr) 240px 225px}}
+@media(min-width:1700px){#sheet .pf-overview{grid-template-columns:240px minmax(0,1fr) 280px 260px}}
+/* PC: 세부 능력은 2열(수비·체력·성격을 한 열로), 옆에 보고서 상자(최근 폼·스태프 의견·평가 근거) */
+.pf-main-top{display:contents}
+.pf-report{display:none}
+@media(min-width:1100px){
+  #sheet .pf-main-top{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:10px;flex:none;align-items:stretch}
+  #sheet .pf-main-top .pf-attribute-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #sheet .pf-report{display:flex!important;flex-direction:column;gap:8px;min-width:0}
+  .pf-report h3{margin:0}
+  .pf-rp-form{display:flex;justify-content:space-between;align-items:center;padding:6px 8px;background:#0b1014;border:1px solid var(--line);border-radius:3px;font-size:12px}.pf-rp-form span{color:var(--muted)}
+  .pf-rp-note{display:grid;grid-template-columns:62px minmax(0,1fr);gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:12px;line-height:1.5}.pf-rp-note span{color:var(--team-hi,#4fa3ff);font-weight:700}.pf-rp-note p{margin:0}
+  .pf-rp-why{margin:0;font-size:var(--ui-caption);line-height:1.5;color:var(--muted);padding-top:6px;border-top:1px dashed var(--line)}
+}
+@media(min-width:1100px){
+  #sheet .pf-overview .pf-attribute-row.text{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+  #sheet .pf-overview .pf-attribute-row.text .pf-score{max-width:160px;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #sheet .pf-main>.pf-season-table{min-height:190px}
+}
+/* 1500px 아래 PC: 보고서 상자는 세부 능력 아래로(세부 능력이 좁아져 길어지지 않게) */
+@media(min-width:1100px) and (max-width:1499px){#sheet .pf-main-top{grid-template-columns:minmax(0,1fr)}}
+/* 빈 칸 채우는 상자 */
+.pf-fm-box{display:none!important}.pf-track{display:none}
+@media(min-width:1100px){
+  #sheet .pf-overview .pf-fm-box{display:block!important}#sheet .pf-overview .pf-track{display:block}
+  .pf-fm-box h3{margin:0 0 6px}
+  .pf-gl{display:grid;grid-template-columns:44px auto minmax(0,1fr);gap:8px;align-items:baseline;padding:4px 0;border-top:1px solid var(--line);font-size:12px}.pf-gl:first-of-type{border-top:0}.pf-gl span{color:var(--muted)}.pf-gl i{font-style:normal;color:var(--muted);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pf-rp-mop .mop{display:grid;gap:4px;padding-top:8px;border-top:1px solid var(--line);font-size:12px;line-height:1.5}
+  .pf-track>.card .trk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}.pf-track>.card .row.between{flex-wrap:wrap}.pf-track>.card .row.between .small{font-size:var(--ui-micro)}
+  .pf-track .kb{display:grid;background:#0b1014;border:1px solid var(--line);border-radius:3px;padding:5px 7px}.pf-track .kb span{font-size:var(--ui-caption);color:var(--muted)}.pf-track .kb b{font:700 15px var(--f-num)}.pf-track .kb i{font-style:normal;font-size:var(--ui-micro);color:var(--muted)}
+  #sheet .pf-report{justify-content:flex-start}
+}
+@media(min-width:1100px){.pf-st{display:grid;grid-template-columns:38px minmax(0,1fr);gap:6px;padding:4px 0;border-top:1px solid var(--line);font-size:12px;line-height:1.45}.pf-st:first-of-type{border-top:0}.pf-st span{color:var(--muted)}.pf-st p{margin:0}}
+/* FM식 분할 배치(PC, 높이 860 이상): 화면을 위·아래로 나누고, 각 줄을 다시 좌우·상하로 나눠 상자로 빈틈없이 채운다.
+   모든 상자는 자기 칸에 꽉 맞고(가로·세로 끝선 일치), 내용이 넘치면 상자 안에서 스크롤한다.
+     | 인물 카드 | 세부 능력          | 보고서 | 능력 균형  | 계약·신분 |
+     |           |                    |        | 지표/구속  |           |
+     | 현재 상태 | 시즌 통계(넓게)              | 장점·약점  | 팀 내 위치 |
+     | 최근 경기 |                              | 수비 위치  | 경력·이력  |  */
+@media(min-width:1100px){
+  #sheet .pf-overview{display:grid;grid-template-columns:260px minmax(0,1.55fr) minmax(0,1fr) 270px 250px;grid-template-rows:minmax(0,1.6fr) minmax(0,1.6fr) minmax(0,auto) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:stretch}
+  #sheet .pf-overview :is(.pf-sidebar,.pf-main,.pf-main-top,.pf-insights,.pf-extra){display:contents!important}
+  #sheet .pf-overview>*>*,#sheet .pf-main-top>*{margin:0!important;min-height:0!important;min-width:0;overflow:auto;scrollbar-width:thin;box-sizing:border-box}
+  #sheet .pf-overview .pf-fmcard{grid-area:1/1/4/2}
+  #sheet .pf-overview .pf-state{grid-area:1/4/3/5} /* 현재 상태와 능력 차트 자리 바꿈(사용자 11-08) */
+  #sheet .pf-overview .pf-recent{grid-area:6/1/7/2}
+  #sheet .pf-overview .pf-attributes{grid-area:1/2/4/3}
+  #sheet .pf-overview .pf-report{grid-area:1/3/4/4}
+  #sheet .pf-overview .pf-season-table{grid-area:4/2/7/4;display:flex!important;flex-direction:column}
+  #sheet .pf-overview .pf-radar{grid-area:4/1/6/2}
+  #sheet .pf-overview :is(.pf-track,.pf-pitch-head){grid-area:3/4/4/5}
+  #sheet .pf-overview .pf-procon{grid-area:4/4/5/5}
+  #sheet .pf-overview .pf-pos-mini{grid-area:5/4/7/5}
+  #sheet .pf-overview .pf-fm-info.pf-ident{grid-area:1/5/4/6}
+  #sheet .pf-overview .pf-teampos{grid-area:4/5/6/6}
+  #sheet .pf-overview .pf-career{grid-area:5/5/7/6}
+  /* 빠진 상자가 있으면 이웃 상자가 그 칸까지 채운다 */
+  #sheet .pf-overview:not(:has(.pf-track,.pf-pitch-head)) .pf-state{grid-area:1/4/4/5}
+  #sheet .pf-overview:not(:has(.pf-pos-mini)) .pf-procon{grid-area:4/4/7/5}
+  #sheet .pf-overview:not(:has(.pf-teampos)) .pf-career{grid-area:4/5/7/6}
+  #sheet .pf-overview:not(:has(.pf-recent)) .pf-radar{grid-area:4/1/7/2} /* 외국인 후보: 최근 경기 칸이 없으면 스카우트 조사 칸이 아래까지 */
+  #sheet .pf-overview :is(.pf-bio,.pf-role,.pf-mobile-only){display:none!important}
+  #sheet .pf-overview .pf-pos-mini>.card,#sheet .pf-overview .pf-track>.card{height:100%;margin:0;box-sizing:border-box}
+  #sheet .pf-overview .pf-pos-mini,#sheet .pf-overview .pf-track{overflow:hidden}
+  #sheet .pf-overview .pf-pos-mini>.card,#sheet .pf-overview .pf-track>.card{overflow:auto}
+  #sheet .pf-season-table .tw{flex:1;min-height:0;max-height:none}
+  #sheet .pf-season-table>.pf-more{margin-top:8px}
+}
+@media(min-width:1100px){#sheet .pf-overview .pf-radar .pf-core-compact{display:none}#sheet .pf-overview .pf-radar{display:flex!important;flex-direction:column;justify-content:center}}
+@media(min-width:1100px){.fm-ptabs .pf-screen .pf-topnav:not(:has(.pe-box)){display:none}}
+/* 1100~1599 폭: 다섯 열은 좁아지므로 네 열로 다시 나눈다(계약·신분과 경력은 시즌 통계 옆 칸으로, 팀 내 위치는 생략) */
+@media(min-width:1100px) and (max-width:1599px){
+  #sheet .pf-overview{grid-template-columns:240px minmax(0,1.45fr) minmax(0,1fr) 240px}
+  #sheet .pf-overview .pf-fm-info.pf-ident{grid-area:4/3/6/4}
+  #sheet .pf-overview .pf-career,#sheet .pf-overview:not(:has(.pf-teampos)) .pf-career{grid-area:6/3/7/4}
+  #sheet .pf-overview .pf-teampos{display:none!important}
+  #sheet .pf-overview .pf-season-table{grid-area:4/2/7/3}
+}
+/* 수비 위치 야구장 그림 */
+.pf-posfield{display:flex!important;flex-direction:column;gap:4px}.pf-posfield h3{margin:0}
+.pf-field{flex:1;min-height:0;width:100%;max-height:100%}
+.pf-field .pfd-v{font:700 11px var(--f-num);fill:#071014}.pf-field .pfd-l{font:500 9px var(--f-ui);fill:#c7d1da}.pf-field .pfd.main .pfd-l{fill:#fff;font-weight:700}
+.pf-posfield>p{margin:0;font-size:var(--ui-caption)}
+.pf-field .pfd-v{font-size:14px}.pf-field .pfd-l{font-size:var(--ui-caption)}
+@media(min-width:1100px){#sheet .pf-overview .pf-posfield>p{display:none}#sheet .pf-overview .pf-posfield{overflow:hidden}.pf-field{height:100%}}
+.pf-field .pfd-v{font:700 10.5px var(--f-num);fill:#071014}.pf-field .pfd.main .pfd-v{font-size:12px}
+.pf-field .pfd-l{font:600 9px var(--f-ui);fill:#f2f5f7;paint-order:stroke;stroke:#0b1014;stroke-width:2.4px;stroke-linejoin:round}.pf-field .pfd:not(.main):not(.ok) .pfd-l{fill:#9fb0bd}
+.pf-posfield .pf-field{display:block;margin:0 auto;aspect-ratio:300/222;max-width:100%}
+@media(min-width:1100px){#sheet .pf-overview .pf-posfield .pf-field{width:100%;height:auto;max-height:100%;flex:1 1 0;min-height:0}}
+.pf-rg-s{display:block;font-size:12px;font-weight:600;opacity:.85}
+/* 경력·수상 탭: PC는 위 요약 띠 + 세 열(수상 연표 · 대기록 · 이정표·소속), 휴대폰은 한 줄 */
+.ch-grid{display:grid;gap:10px;margin-bottom:10px}.ch-grid .card{margin:0;min-width:0}.ch-grid h3{margin:0 0 8px;font-size:14px}.ch-grid h3+*{margin-top:0}.ch-side h3:not(:first-child){margin-top:14px}
+.ch-top{display:grid;gap:12px}.ch-sum{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.ch-sum-i{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:6px 8px;display:grid;line-height:1.2}.ch-sum-i span{font-size:var(--ui-caption);color:var(--muted)}.ch-sum-i b{font-size:20px;font-family:var(--f-num)}.ch-sum-i i{font-style:normal;font-size:var(--ui-caption);color:var(--muted)}
+.ch-shelf{display:flex;flex-wrap:wrap;gap:6px}.ch-tro{display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;column-gap:6px;align-items:center;padding:6px 10px;border:1px solid var(--line);border-radius:4px;background:linear-gradient(180deg,rgba(227,180,76,.12),transparent);min-width:96px}.ch-tro>:first-child{grid-row:1/3}.ch-tro b{font-size:20px;line-height:1;color:var(--warn)}.ch-tro span{font-size:var(--ui-caption);color:var(--muted)}.ch-tro .trophy-img,.ch-tro .art{width:34px;height:34px}
+.ch-tl{list-style:none;margin:0;padding:0 0 0 12px;border-left:2px solid var(--line);display:grid;gap:8px}.ch-tl li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;position:relative}.ch-tl li::before{content:'';position:absolute;left:-18px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--warn);border:2px solid var(--bg)}.ch-tl li>b{font-size:14px}.ch-tl li>div{display:flex;flex-wrap:wrap;gap:4px}
+.ch-aw{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:2px 7px 2px 4px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);white-space:nowrap}.ch-aw .art,.ch-aw .trophy-img{width:16px;height:16px}.ch-aw.k-mvp,.ch-aw.k-ring{border-color:var(--warn);color:var(--warn)}.ch-aw.k-gg{border-color:#b8862b}.ch-aw.k-roy{border-color:var(--good)}
+.ch-fl{display:grid;gap:5px}.ch-ft{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:8px;align-items:center;border:1px solid var(--line);background:var(--panel2);border-radius:4px;padding:6px 8px}.ch-ft .ft-i{width:28px;height:28px;font-size:12px}.ch-ft.maj .ft-i{background:#8b5cf6;color:#fff;border-color:#a78bfa}.ch-ft.maj{border-color:#8b5cf6}.ch-ft>div{display:grid;line-height:1.3;min-width:0}.ch-ft>div b{font-size:13px}.ch-ft>div span{font-size:12px;color:var(--muted)}.ch-ft>i{font-style:normal;font-size:var(--ui-caption);color:var(--muted);text-align:right;line-height:1.3}.ch-ft>em{grid-column:2/4;font-style:normal;font-size:var(--ui-caption);color:var(--muted);margin-top:-4px}
+.ch-mi{margin-bottom:8px}.ch-mi-h{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:var(--muted)}.ch-mi-h b{font-size:16px;color:var(--ink);font-family:var(--f-num)}.ch-mi-b{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
+.ch-mb{position:relative;display:inline-grid;font-size:12px;font-weight:700;padding:2px 8px;border-radius:3px;border:1px solid var(--line);font-family:var(--f-num);overflow:hidden;line-height:1.25}.ch-mb i{font-style:normal;font-weight:400;font-size:var(--ui-micro);color:var(--muted);font-family:var(--f-ui)}.ch-mb.on{border-color:var(--warn);color:var(--warn);background:rgba(227,180,76,.1)}.ch-mb.nx{color:var(--muted)}.ch-mb.nx u{position:absolute;left:0;bottom:0;height:3px;width:var(--w);background:var(--acc);text-decoration:none}
+.ch-cl{display:flex;flex-wrap:wrap;align-items:center;gap:4px}.ch-c{display:grid;grid-template-columns:auto auto;column-gap:6px;align-items:center;padding:4px 8px;border:1px solid var(--line);border-radius:4px;background:var(--panel2)}.ch-c>:first-child{grid-row:1/4}.ch-c b{font-size:13px}.ch-c span{font-size:var(--ui-caption);color:var(--muted)}.ch-c i{font-style:normal;font-size:var(--ui-micro);color:var(--muted)}.ch-c.now{border-color:var(--acc)}.ch-arr{width:10px;height:2px;background:var(--line2)}
+.ch-mvl{display:grid;gap:4px;margin-top:8px}.ch-mv{display:flex;flex-wrap:wrap;align-items:center;gap:5px;font-size:12px}.ch-mv>i{font-style:normal;color:var(--muted);font-size:var(--ui-caption)}.ch-ar{color:var(--muted)}
+.ch-dr{display:flex;gap:10px;align-items:center}.ch-dr>div{display:grid;line-height:1.3}.ch-dr b{font-size:13px}.ch-dr span{font-size:12px}.ch-dr i{font-style:normal;font-size:var(--ui-caption);color:var(--muted)}
+@media(min-width:1100px){.ch-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr)}.ch-grid.no-aw{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}.ch-top{grid-column:1/-1;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);align-items:start}.ch-aws,.ch-feats,.ch-side{max-height:calc(100dvh / var(--z,1) - 330px);overflow:auto}}
+@media(max-width:600px){.ch-sum{grid-template-columns:repeat(3,minmax(0,1fr))}.ch-shelf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.ch-tro{min-width:0;justify-content:start}}
+.pf-screen .ch-grid .card:not(.ch-top),.pf-screen .ch-grid~.card{display:block}.ch-tl li>div{align-items:flex-start;align-content:flex-start}
+/* 선수 화면 행동 버튼: PC(FM 탭)에서만 뒤로 줄 오른쪽(머리 줄이 숨겨질 때) */.detail-navigation .detail-acts{display:none}@media(min-width:1100px){.fm-ptabs .detail-navigation .detail-acts{display:flex;margin-left:auto;flex-wrap:nowrap;overflow-x:auto}.fm-ptabs .pf-screen:has(.pf-topnav .pe-box) .detail-acts{display:none}}
+/* 실사 얼굴 카드: 사진을 카드 폭 가득(정사각), 아래 어둡게 겹쳐 이름 */
+.pf-fmcard.ph .pf-fm-face{padding:0;display:block;background:#0d1217}
+.pf-fmcard.ph .pf-fm-face>.av{width:100%;height:auto;aspect-ratio:1/1;object-fit:cover;display:block;border-radius:0}
+.pf-fmcard.ph .pf-fm-face::after{content:"";position:absolute;inset:auto 0 0;height:38%;background:linear-gradient(transparent,rgba(5,8,12,.88));pointer-events:none}
+.pf-fm-ovn{position:absolute;left:0;right:0;bottom:8px;z-index:1;text-align:center;font:700 22px/1.1 var(--f-ui);letter-spacing:.02em;color:#f3d68a;text-shadow:0 2px 6px #000}
+.pf-fmcard.ph .pf-fm-name b{font-size:var(--ui-heading,16px)}.pf-fmcard.ph .pf-fm-name b .pe-b{font-size:12px}
+.pf-fmcard.ph .pf-fm-no,.pf-fmcard.ph .pf-fm-team{z-index:1}
+/* 휴대폰·좁은 화면 선수 상세: 실사 얼굴이면 머리말 사진을 크게(PC는 왼쪽 큰 카드) */
+@media(max-width:1099px){.pf-screen .pf-name>img.av:is([src^="data:image/webp"],[src^="data:image/jpeg"],[src^="data:image/png"]){width:112px!important;height:112px!important;border-radius:8px;object-fit:cover;border:1px solid var(--pt2,var(--line2))}}
+/* 사진 바꾸기 버튼: 사진 왼쪽 아래에 작게 */
+.pf-fm-face .cimg-b{position:absolute;left:6px;bottom:6px;z-index:3;display:flex;gap:4px;opacity:.9}
+.cimg-b .btn{min-height:22px;padding:2px 8px;font-size:var(--ui-caption)}
+.sheet-head .cimg-b{display:flex;flex-direction:column;gap:3px;margin-left:6px}
+.pf-photo-actions{display:flex;justify-content:center;padding:0 8px}.pf-name>div>.cimg-b{flex-direction:row;flex-wrap:wrap;margin:5px 0}
+/* 선수 상황판(PC): 상자 안에 스크롤바(드래그)가 생기지 않게 한다. 상자는 내용만큼 커지고, 줄 높이는 같은 줄 상자끼리 맞춘다.
+   화면이 넉넉하면 남는 높이를 줄끼리 나누고, 모자라면 화면 전체가 한 번에 내려간다(사용자 11-08). 창 높이와 상관없이 PC 전체에 적용(상자마다 스크롤하던 보통 높이 배치는 없앰, 사용자 11-09) */
+@media(min-width:1100px){
+  #sheet .sheet.pf-screen:has(.pf-overview){overflow-y:auto!important;overflow-x:hidden!important}
+  #sheet .sheet.pf-screen:has(.pf-overview)>.pf-overview,#sheet .sheet.pf-screen:has(.pf-overview)>:has(>.pf-overview){flex:1 0 auto}
+  #sheet .pf-overview{height:auto;min-height:100%;grid-template-rows:repeat(6,auto);align-content:stretch}
+  #sheet .pf-overview>*>*,#sheet .pf-main-top>*,#sheet .pf-overview .pf-pos-mini>.card,#sheet .pf-overview .pf-track>.card{overflow:visible!important}
+  #sheet .pf-overview .pf-pos-mini,#sheet .pf-overview .pf-track{overflow:visible}
+  #sheet .pf-season-table .tw{overflow-x:auto;overflow-y:visible;flex:none} /* 아주 좁은 화면에서만 표가 옆으로 남는다 */
+  #sheet .pf-season-table table{width:100%}
+}
+@media(min-width:1100px) and (max-width:1599px){
+  #sheet .pf-overview{grid-template-rows:repeat(8,auto)}
+  #sheet .pf-overview .pf-season-table{grid-area:4/2/7/4}
+  #sheet .pf-overview .pf-fm-info.pf-ident{grid-area:7/2/9/3}
+  #sheet .pf-overview .pf-career,#sheet .pf-overview:not(:has(.pf-teampos)) .pf-career{grid-area:7/3/9/4}
+}
+@media(min-width:1100px){#sheet .pf-fmcard.ph .pf-fm-face>.av{aspect-ratio:1/1;height:auto;object-fit:contain} /* 사진을 자르지 않고 통째로(사용자 11-08) */}
+@media(min-width:1100px) and (max-width:1919px){#sheet .pf-season-table :is(table,th,td,td a){font-size:var(--ui-caption)}#sheet .pf-season-table :is(th,td){padding:3px 3px;white-space:nowrap}}
+/* 능력 변화 표시(사용자 11-08) */
+.pf-attribute-row:has(>.pf-ar){grid-template-columns:minmax(0,1fr) auto auto}
+.pf-ar{display:inline-flex;align-items:center;justify-content:center;min-width:14px;gap:1px;height:14px;font-style:normal;vertical-align:middle;cursor:help}
+.pf-ar svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pf-ar>b{font:700 10px/1 var(--f-num)}td.ovc>.ovd.pf-dl{margin-left:16px;font:700 12px var(--f-num)}.pf-current-score>.ovd{font-size:12px;vertical-align:middle}.pf-ar.up{color:var(--good)}.pf-ar.dn{color:var(--bad)}.pf-ar.big svg{stroke-width:2.8;width:13px;height:13px}
+.pf-core-cell .pf-ar{margin-left:3px}
+.pf-dl{font-style:normal;font:700 12px var(--f-num);margin-left:4px;padding:0 3px;border-radius:3px}
+.pf-dl.up{color:var(--good);background:color-mix(in srgb,var(--good) 14%,transparent)}
+.pf-dl.dn{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent)}
+.pf-cmp{display:grid;gap:6px;margin:4px 0 8px}
+.pf-trend{display:flex;flex-wrap:wrap;gap:6px 14px}.pf-trend span{display:flex;align-items:center;gap:5px;font-size:12px}.pf-trend i{font-style:normal;color:var(--muted)}.pf-trend b{font:700 12px var(--f-num)}
+.pf-spark{display:block}
+.ovc .pf-dl{margin-left:2px}
+
+/* 선수 상황판 배치(사용자 11-08 3차): 7줄 격자. 환산 참고값·장점/약점 없음.
+     | 인물 카드 | 세부 능력 | 보고서 | 현재 상태  | 계약·신분 |
+     |           |           |        | 능력 차트  |           |
+     |           |           |        |            | 경력      |
+     |-----------| 시즌 통계          | 수비 위치  |           |
+     | 팀 내 위치|                    |            | 최근 경기 |  */
+@media(min-width:1100px){
+  #sheet .pf-overview :is(.pf-track,.pf-procon){display:none!important}
+  #sheet .pf-overview .pf-fmcard{grid-area:1/1/6/2}
+  #sheet .pf-overview .pf-teampos{display:block!important;grid-area:6/1/8/2}
+  #sheet .pf-overview:not(:has(.pf-teampos)) .pf-fmcard{grid-area:1/1/8/2}
+  #sheet .pf-overview .pf-attributes{grid-area:1/2/5/3}
+  #sheet .pf-overview .pf-report{grid-area:1/3/5/4}
+  #sheet .pf-overview .pf-season-table{grid-area:5/2/8/4}
+  #sheet .pf-overview .pf-state,#sheet .pf-overview:not(:has(.pf-track,.pf-pitch-head)) .pf-state{grid-area:1/4/2/5}
+  #sheet .pf-overview .pf-radar,#sheet .pf-overview:not(:has(.pf-recent)) .pf-radar{grid-area:2/4/5/5;display:flex!important;flex-direction:column}
+  #sheet .pf-overview:has(.pf-pitch-head) .pf-radar{grid-area:2/4/4/5}
+  #sheet .pf-overview .pf-pitch-head{grid-area:4/4/5/5}
+  #sheet .pf-overview .pf-pos-mini{grid-area:5/4/8/5}
+  #sheet .pf-overview .pf-fm-info.pf-ident{grid-area:1/5/3/6}
+  #sheet .pf-overview .pf-career,#sheet .pf-overview:not(:has(.pf-teampos)) .pf-career{grid-area:3/5/7/6}
+  #sheet .pf-overview .pf-recent{grid-area:7/5/8/6}
+  #sheet .pf-overview:not(:has(.pf-recent)) .pf-career{grid-area:3/5/8/6}
+  #sheet .pf-overview .pf-radar>h3{margin-bottom:0}
+  #sheet .pf-overview .pf-radar .radar{flex:1 0 auto;width:100%;height:clamp(230px,30vh,320px);max-height:none} /* 남는 높이에만 맞추면 위 칸(부상 태그 등)이 길어질 때 차트가 쪼그라든다: 높이를 정해 둔다(사용자 11-11) */
+}
+@media(min-width:1100px){#sheet .pf-overview{grid-template-rows:repeat(7,auto)}}
+@media(min-width:1100px) and (max-width:1599px){
+  #sheet .pf-overview .pf-season-table{grid-area:5/2/8/3}
+  #sheet .pf-overview .pf-fm-info.pf-ident{grid-area:5/3/7/4}
+  #sheet .pf-overview .pf-career,#sheet .pf-overview:not(:has(.pf-teampos)) .pf-career,#sheet .pf-overview:not(:has(.pf-recent)) .pf-career{grid-area:7/3/8/4}
+  #sheet .pf-overview .pf-pos-mini{grid-area:5/4/7/5}
+  #sheet .pf-overview .pf-recent{grid-area:7/4/8/5}
+  #sheet .pf-overview:not(:has(.pf-recent)) .pf-pos-mini{grid-area:5/4/8/5}
+}
+/* 큰 능력 차트 글자·범례 */
+.rd-big .rd-n{font-size:12px;fill:#aeb8c4;font-weight:600}.rd-big .rd-v{font:800 16px var(--f-num)}.rd-big .rd-v.rd-rg{font-size:12px}
+.pf-rd-key{display:flex;justify-content:center;align-items:center;gap:5px;margin:0;color:var(--muted)}
+.pf-rd-key i{display:inline-block;width:14px;height:0;border-top:2.5px solid #fff;margin-left:6px}.pf-rd-key i.k2{border-top:2px dashed #ffd85a}.pf-rd-key i.k3{border-top:1.5px dashed #c5ccd4}
+/* 좁은 머리말: 긴 외국인 종합 추정이 잠재력·연봉 라벨을 세로로 밀지 않게 세 칸을 고정한다. */
+@media(max-width:600px){.pf-contract-head{display:grid;grid-template-columns:minmax(0,1.35fr) repeat(2,minmax(0,1fr));align-items:start;gap:6px}.pf-contract-head>span{display:grid;justify-items:center;align-content:start;gap:3px;min-width:0;text-align:center;line-height:1.4}.pf-contract-head>span>b{font-size:17px;line-height:1.3;max-width:100%}.pf-contract-head>span>.current-rating-stars{flex-basis:auto}}
+/* ---------- 선수 상황판 PC: 한 화면에 맞춘다(UI 3단계 3-0, 구단주 11-16 "드래그 없게") ----------
+   페이지도, 상자 안도 스크롤하지 않는다. 줄은 위(내용만큼)·가운데(남는 높이)·아래(내용만큼) 세 줄.
+   들어가지 않는 상자는 pfFit()이 낮은 순서부터 접는다(.pf-off). 접힌 내용은 위 탭(기록·관리·경력·수상)에 그대로 있다.
+     | 인물 카드 | 세부 능력 | 보고서 | 현재 상태      | 계약·신분 |
+     |           |           |        | 능력 차트      |           |
+     |           | 시즌 통계(최근)    | 구속/수비 위치 | 경력      |   (1100~1599: 마지막 열 없음) */
+@media(min-width:1100px){
+  #sheet .sheet.pf-screen:has(.pf-overview){overflow:hidden!important}
+  #sheet .sheet.pf-screen:has(.pf-overview).pf-scroll{overflow-y:auto!important}
+  #sheet .sheet.pf-screen:has(.pf-overview)>.pf-overview,#sheet .sheet.pf-screen:has(.pf-overview)>:has(>.pf-overview){flex:1 1 auto;min-height:0}
+  #sheet .pf-overview{height:auto;min-height:0;padding:0 0 52px!important;grid-template-columns:250px minmax(0,1.5fr) minmax(0,1fr) 270px 250px;grid-template-rows:auto minmax(0,1fr) auto!important;gap:10px;align-content:stretch}
+  #sheet .pf-overview>*>*,#sheet .pf-main-top>*{overflow:auto!important;scrollbar-width:thin}
+  #sheet .pf-overview :is(.pf-teampos,.pf-recent,.pf-track,.pf-procon,.pf-story,.pf-more),#sheet .pf-overview .pf-off{display:none!important}
+  #sheet .pf-overview .pf-fmcard,#sheet .pf-overview:not(:has(.pf-teampos)) .pf-fmcard{grid-area:1/1/4/2}
+  #sheet .pf-overview .pf-attributes{grid-area:1/2/3/3}
+  #sheet .pf-overview .pf-report{grid-area:1/3/3/4}
+  #sheet .pf-overview .pf-season-table{grid-area:3/2/4/4}
+  #sheet .pf-overview .pf-state,#sheet .pf-overview:not(:has(.pf-track,.pf-pitch-head)) .pf-state{grid-area:1/4/2/5}
+  #sheet .pf-overview .pf-radar,#sheet .pf-overview:has(.pf-pitch-head) .pf-radar,#sheet .pf-overview:not(:has(.pf-recent)) .pf-radar{grid-area:2/4/3/5}
+  #sheet .pf-overview :is(.pf-pitch-head,.pf-pos-mini),#sheet .pf-overview:not(:has(.pf-recent)) .pf-pos-mini{grid-area:3/4/4/5}
+  #sheet .pf-overview:not(:has(:is(.pf-pitch-head,.pf-pos-mini):not(.pf-off))) .pf-radar{grid-area:2/4/4/5}
+  #sheet .pf-overview .pf-fm-info.pf-ident{grid-area:1/5/3/6}
+  #sheet .pf-overview .pf-career,#sheet .pf-overview:not(:has(.pf-teampos)) .pf-career,#sheet .pf-overview:not(:has(.pf-recent)) .pf-career{grid-area:3/5/4/6}
+  #sheet .pf-overview:has(.pf-career.pf-off) .pf-fm-info.pf-ident{grid-area:1/5/4/6}
+  #sheet .pf-overview:has(.pf-fm-info.pf-ident.pf-off) .pf-career{grid-area:1/5/4/6}
+  #sheet .pf-overview:has(.pf-fm-info.pf-ident.pf-off):has(.pf-career.pf-off){grid-template-columns:250px minmax(0,1.5fr) minmax(0,1fr) 270px}
+  /* 시즌 통계: 모든 시즌(국내·해외)을 연도 순서로 두고, 상자 높이를 넘는 지난 시즌은 표 안에서 내려 본다(제보 11-16: 통산과 최근 세 시즌만 남기고 줄을 숨겨 2024~2033 기록이 사라진 것처럼 보였다) */
+  #sheet .pf-overview .pf-season-table .tw{overflow:auto!important;max-height:156px;flex:none;scrollbar-width:thin}
+  #sheet .pf-overview .pf-season-table thead th{position:sticky;top:0;background:var(--panel);z-index:1}
+  #sheet .pf-overview .pf-season-table :is(th,td){padding:3px 4px;white-space:nowrap}
+  /* 인물 카드·현재 상태는 짧게: 사진 높이 상한, 기분 이유는 두 줄까지 */
+  #sheet .pf-overview .pf-fmcard{display:flex!important;flex-direction:column}
+  #sheet .pf-overview .pf-fm-face{max-height:clamp(150px,26vh,260px);overflow:hidden}
+  #sheet .pf-overview .pf-fmcard.ph .pf-fm-face>.av{height:100%;max-height:clamp(150px,26vh,260px);width:auto;max-width:100%;margin:0 auto;display:block}
+  #sheet .pf-overview .pf-state .mrl>li:nth-child(n+3){display:none}
+  #sheet .pf-overview .pf-state .pf-fact{display:inline-flex;flex-direction:column;align-items:flex-start;gap:2px;width:calc(50% - 5px);margin-right:5px;padding:3px 0;vertical-align:top;border:0}
+  #sheet .pf-overview .pf-state .pf-fact>b{text-align:left}
+  /* 능력 차트는 남는 높이만큼(위·아래 상자 높이를 먼저 정하고) */
+  /* 능력 차트가 다른 상자에 밀려 쪼그라들지 않게 최소 높이를 둔다(헬로봉쥬 11-16). 모자라면 pfFit()이 구속·수비 위치 같은 낮은 순서 상자를 접는다 */
+  #sheet .pf-overview .pf-radar{display:flex!important;flex-direction:column;min-height:clamp(240px,36vh,340px)}
+  #sheet .pf-overview .pf-radar .radar{flex:1 1 auto;min-height:200px;height:auto;max-height:100%;width:100%}
+  #sheet .pf-overview .pf-pos-mini :is(.pf-field,svg){max-height:150px}
+  /* 아래 줄(시즌 통계·수비 위치/구속·경력)은 내용만큼 키우지 않고 높이를 묶는다: 남는 높이를 세부 능력·능력 차트에 준다(구단주 11-17 '능력치는 한눈에, 하단 공간이 너무 남는다') */
+  #sheet .pf-overview :is(.pf-season-table,.pf-pos-mini,.pf-pitch-head,.pf-career){max-height:clamp(150px,24vh,230px)}
+  #sheet .pf-overview .pf-season-table .tw{max-height:none}
+  #sheet .pf-overview .pf-pos-mini :is(.pf-field,svg){max-height:clamp(100px,16vh,150px)}
+  body.fm #sheet .sheet.pf-screen:has(.detail-navigation .detail-acts) .pf-overview{padding-bottom:8px!important} /* 면담·⋯가 위 줄에 있으면 아래 여백이 필요 없다 */
+}
+@media(min-width:1100px) and (max-width:1599px){
+  #sheet .pf-overview{grid-template-columns:210px minmax(0,1.3fr) minmax(0,1fr) 230px}
+  #sheet .pf-overview :is(.pf-fm-info,.pf-career){display:none!important}
+}
+@media(min-width:1100px) and (max-height:850px){
+  #sheet .pf-overview .pf-attribute-row{min-height:23px;padding-block:1px}
+  #sheet .pf-overview .pf-attribute-group{margin-bottom:6px}
+  #sheet .pf-overview .pf-attribute-group h3{margin-bottom:4px}
+  #sheet .pf-overview .pf-section-title h3{margin-bottom:4px}
+  #sheet .pf-overview .pf-cmp{margin:0 0 4px}
+  #sheet .pf-overview .card{padding:9px}
+}
+/* 시즌 통계(카페 11-17): 표가 먼저, 1군만·2군 포함·2군만 단추는 표 아래. 칸이 낮으면 표만 안에서 스크롤해 단추가 늘 보이게 */
+@media(min-width:1100px){
+  #sheet .pf-overview .pf-season-table>.st-head,#sheet .pf-overview .pf-season-table>.st-lvl,#sheet .pf-overview .pf-season-table>.pf-more{flex:none}
+  #sheet .pf-overview .pf-season-table>.tw{flex:0 1 auto!important;min-height:60px;max-height:none!important;overflow:auto!important;scrollbar-width:thin}
+  #sheet .pf-overview .pf-season-table>.tw thead th{position:sticky;top:0;background:var(--panel);z-index:1}
+  #sheet .pf-rp-pers{border-top:1px solid var(--line);padding-top:8px;display:grid;gap:4px}
+  #sheet .pf-rp-pers h3{display:flex;align-items:center;gap:8px}
+  #sheet .pf-rp-pers .pf-fact{display:flex;justify-content:space-between;gap:8px;font-size:12.5px}
+  #sheet .pf-rp-pers .pf-fact span{color:var(--muted)}
+}
+/* 능력 탭 재배치(카페 국사왕 11-17, 1600px 이상 다섯 열): 계약은 왼쪽 인물 카드 아래(아래 줄), 오른쪽 열은 신분 → 경력.
+   아래 줄(시즌 통계·구속/수비 위치·경력·계약)을 더 높여 시즌 통계 표가 더 많은 줄을 보이게 한다. 1군만·2군 포함·2군만 단추는 시즌 통계 제목 줄에 */
+@media(min-width:1600px){
+  #sheet .pf-overview .pf-fmcard,#sheet .pf-overview:not(:has(.pf-teampos)) .pf-fmcard{grid-area:1/1/3/2}
+  #sheet .pf-overview .pf-ctc{grid-area:3/1/4/2}
+  #sheet .pf-overview:has(.pf-ctc.pf-off) .pf-fmcard{grid-area:1/1/4/2}
+  #sheet .pf-overview .pf-fm-face{max-height:clamp(140px,22vh,240px)}
+  #sheet .pf-overview .pf-fmcard.ph .pf-fm-face>.av{max-height:clamp(140px,22vh,240px)}
+}
+@media(min-width:1600px) and (min-height:850px){
+  #sheet .pf-overview :is(.pf-season-table,.pf-pos-mini,.pf-pitch-head,.pf-career,.pf-ctc){max-height:clamp(170px,31vh,340px)}
+  #sheet .pf-overview .pf-season-table{min-height:clamp(170px,31vh,340px)!important}
+}
+@media(min-width:1100px){
+  #sheet .pf-overview .pf-season-table>.st-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  #sheet .pf-overview .pf-season-table>.st-head>h3{margin:0 4px 0 0}
+  #sheet .pf-overview .pf-season-table>.st-head>.st-lvl{margin:0}
+  #sheet .pf-overview .pf-season-table>.st-head>.st-lvl :is(.chips,.seg){margin:0}
+}
+/* 능력 탭 오른쪽 열(1600px 이상, 카페 11-18): 늘 같은 크기인 신분은 아래 칸에 작게, 해마다 길어지는 경력이 위 큰 칸을 쓴다(경력 안 스크롤이 덜 생기게) */
+@media(min-width:1600px){
+  #sheet .pf-overview .pf-career,#sheet .pf-overview:not(:has(.pf-teampos)) .pf-career,#sheet .pf-overview:not(:has(.pf-recent)) .pf-career{grid-area:1/5/3/6;max-height:none}
+  #sheet .pf-overview .pf-fm-info.pf-ident{grid-area:3/5/4/6}
+  #sheet .pf-overview:has(.pf-career.pf-off) .pf-fm-info.pf-ident{grid-area:1/5/4/6}
+  #sheet .pf-overview:has(.pf-fm-info.pf-ident.pf-off) .pf-career{grid-area:1/5/4/6}
+}
+/* 인물 카드 얼굴 크게(카페 고기고 11-18 "선수 정보 창에서 사진이 작게 나온다", 구단주 11-18 "가운데 정렬, 더 크게"). PC 전체(1100px 이상) 같은 모양:
+   사진은 카드 폭 가득 채운 가운데 머리(구단주 11-18 "사진이 가득 차야 해": cover, 위쪽 기준으로 얼굴·상체를 남기고 아래를 자름), 등번호·구단은 사진 위 모서리 배지, 연필은 사진 오른쪽 아래. 이름·나이, 현재 능력·잠재력(좌우)은 사진 아래.
+   1600px 이상은 계약 상자가 카드 아래로 오면서(11-17) 카드가 낮아져 사진이 52px까지 눌렸다: 아래 줄(올해 성적·역할·연봉)을 한 줄씩으로 줄이고,
+   사진 칸이 남는 높이를 모두 쓴다(최대 clamp(190px,30vh,320px), 최소 120px) */
+@media(min-width:1100px){
+  #sheet .pf-overview .pf-fmcard:is(.ph,.card){display:flex!important;flex-direction:column;gap:6px}
+  #sheet .pf-overview .pf-fmcard:is(.ph,.card)>*{flex:none}
+  #sheet .pf-overview .pf-fmcard:is(.ph,.card)>.pf-fm-face{flex:1 1 0;min-height:120px;height:auto;max-height:clamp(190px,30vh,320px);padding:0;display:block;overflow:hidden;background:linear-gradient(160deg,var(--pt,var(--team-dk,#1a2430)),#0d1217 85%)}
+  #sheet .pf-overview .pf-fmcard:is(.ph,.card) .pf-fm-face>.av{position:absolute;inset:0;width:100%;height:100%;max-height:none;max-width:none;margin:0;aspect-ratio:auto;object-fit:cover;object-position:50% 35%;border:0;border-radius:0;background:none} /* 카드 내용이 길어 사진 칸이 납작해져도 얼굴이 남게 위가 아닌 얼굴 쪽을 기준으로 자른다(카페 11-20: 모자만 보임). 정사각형 칸에서는 같다 */
+  #sheet .pf-overview .pf-fmcard:is(.ph,.card) .pf-fm-face>.av.ini{display:grid;place-items:center;font-size:56px}
+  #sheet .pf-overview .pf-fmcard:is(.ph,.card) .pf-fm-face::after{height:22%}
+  #sheet .pf-overview .pf-fmcard:is(.ph,.card) .pf-fm-no{left:8px;top:8px;padding:2px 7px;border-radius:4px;background:rgba(5,8,12,.62);line-height:1.1}
+  #sheet .pf-overview .pf-fmcard:is(.ph,.card) .pf-fm-team{right:8px;top:8px;line-height:0}
+  #sheet .pf-overview .pf-fmcard:is(.ph,.card) .pf-fm-face>.ph-pen{right:8px;bottom:8px;width:30px;height:30px}
+  #sheet .pf-overview .pf-fmcard:is(.ph,.card)>.pf-fm-name{gap:0;line-height:1.25}
+  #sheet .pf-overview .pf-fmcard:is(.ph,.card)>.pf-fm-key>div{padding:4px 2px;gap:1px}
+  #sheet .pf-overview .pf-fmcard:is(.ph,.card)>.pf-fm-key b{line-height:1.05}
+  #sheet .pf-overview .pf-fmcard:is(.ph,.card)>.pf-fm-key b.pf-fm-pot,#sheet .pf-overview .pf-fmcard:is(.ph,.card)>.pf-fm-key .current-rating-stars{font-size:13px;line-height:1.3}
+  #sheet .pf-overview .pf-fmcard:is(.ph,.card)>.pf-fm-key .pf-rg-s{display:inline;margin-left:3px;font-size:11px}
+  /* 올해 성적: 이름과 숫자를 한 줄로 */
+  #sheet .pf-overview .pf-fmcard:is(.ph,.card)>.pf-fm-stats>div{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:0 4px;padding:3px 2px}
+  #sheet .pf-overview .pf-fmcard:is(.ph,.card)>.pf-fm-stats b{font-size:16px;line-height:1.2} /* 공통 글꼴 단계(12·13·16·20·24, UI 3단계)에 맞춤 */
+  /* 역할·장래 예상·학력: 한 문단(가운데 점으로 잇기) */
+  #sheet .pf-overview .pf-fmcard:is(.ph,.card)>.pf-fm-role{display:block;line-height:1.35;font-size:12px}
+  #sheet .pf-overview .pf-fmcard:is(.ph,.card)>.pf-fm-role>*{display:inline}
+  #sheet .pf-overview .pf-fmcard:is(.ph,.card)>.pf-fm-role>span::before{content:" · "}
+  /* 연봉·계약·비교에 담기: 한 줄(좁으면 두 줄) */
+  #sheet .pf-overview .pf-fmcard:is(.ph,.card)>.pf-fm-pay{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px 8px;padding-bottom:8px;line-height:1.3}
+  #sheet .pf-overview .pf-fmcard:is(.ph,.card)>.pf-fm-pay>small{white-space:nowrap}
+  #sheet .pf-overview .pf-fmcard:is(.ph,.card)>.pf-fm-pay>.tc-i{min-height:24px;padding-block:1px}
+}
+/* 1600px 이상·높이 1000px 미만(1600×900 등): 아래 줄 높이 31vh → 28vh. 인물 카드(위 두 줄)에 약 27px을 돌려 사진을 180px 이상으로(구단주 11-18) */
+@media(min-width:1600px) and (min-height:850px) and (max-height:999px){
+  #sheet .pf-overview :is(.pf-season-table,.pf-pos-mini,.pf-pitch-head,.pf-career,.pf-ctc){max-height:clamp(170px,28vh,340px)}
+  #sheet .pf-overview .pf-season-table{min-height:clamp(170px,28vh,340px)!important}
+  /* 능력 차트 칸이 내용보다 낮으면 가운데 정렬이 제목을 위로 밀어 잘랐다: 넘칠 때는 위부터 */
+  #sheet .pf-overview .pf-radar{justify-content:safe center}
+  #sheet .pf-overview .pf-radar .radar{min-height:170px}
+}
+/* 휴대폰·좁은 화면 머리말: 사진이 연필 버튼 틀(.ph-w)에 싸이면서 위 112px 규칙(.pf-name>img)이 빠져 84px로 작아졌다. 틀 안 사진도 크게 */
+@media(max-width:1099px){.pf-screen .pf-name>.ph-w>img.av.big{width:clamp(96px,28vw,112px);height:clamp(96px,28vw,112px);border-radius:8px;object-fit:cover;object-position:50% 10%;border:1px solid var(--pt2,var(--line2))}}
+/* 나이·생년월일(구단주 11-19): 만 나이는 흐리게, 생년월일은 줄바꿈 없이 */
+.p-man{color:var(--muted);font-weight:400}.p-bd{white-space:nowrap}
+/* 카페 11-25: 능력 탭 시즌 통계는 모든 열(홈런·타점·탈삼진…)을 표 안에서 옆으로 밀어 본다. 시즌 열은 고정, 가로 밀기가 화면이나 다른 칸으로 새지 않게 */
+#sheet .pf-season-table .tw{overflow-x:auto;overscroll-behavior-x:contain;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch}
+#sheet .pf-season-table .tw table{min-width:max-content}
+#sheet .pf-season-table .tw :is(th,td){white-space:nowrap}
+#sheet .pf-season-table .tw :is(th,td):first-child{position:sticky;left:0;z-index:1;background:var(--panel)}
+#sheet .pf-season-table .tw thead th:first-child{z-index:2}
+.pf-ext-b{white-space:nowrap}
+.pf-contract-head .pf-ext-b{align-self:flex-start;font-size:var(--ui-micro,11px);padding:1px 6px;min-height:0;margin-top:2px}
+.pf-ext-b.on{border-color:var(--acc,#4c8dff);color:var(--ink)}
+.rt .rt-ext{margin-left:6px;padding:0 6px;min-height:0;font-size:var(--ui-micro,11px);white-space:nowrap}
+/* Overseas full profile (owner 11-26, 16e_overseas_cards.js ovPlayerSheet): same pf-screen page as a domestic player.
+   PC: | person card | detail rows | ability report (radar + tool ranges) | scout survey |
+       |             |             |                                      | report       |
+       | contract    | season table (wide)                                | KBO interest |   (1600px+: identity/career column)
+   Phone/tablet: one column, person card first (the domestic person card is PC-only). */
+.ov-full .ov-hero-club{display:block;margin-top:2px}.ov-full .ov-hero-club .lnk{font-weight:700}
+.ov-full .ov-ability-body{grid-template-columns:minmax(0,1fr);gap:12px}
+.ov-full .ov-abilities{padding:0;border:0;background:none}.ov-full .ov-ability-head{margin-bottom:8px}.ov-full .ov-ability-head h3{font-size:var(--ui-heading,16px)}
+.ov-full .ov-ability-grid,.ov-full .ov-ability-grid.pitcher{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+.ov-full .ov-ability>b{font-size:18px}.ov-full .ov-player-radar .radar{max-width:260px}
+.ov-full .ov-radar-unknown{min-height:120px}
+.ov-full .ov-card-actions{margin-top:10px;gap:8px}.ov-full .ov-card-report{gap:8px}
+.ov-full .ov-will{margin:0}.ov-full .ov-will-why{grid-template-columns:minmax(0,1fr)}
+.ov-full .ov-story .pf-st,.ov-full .ov-story .row{margin-top:6px}.ov-full .ov-story .pf-st{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px;align-items:baseline}.ov-full .ov-story .pf-st p{margin:0}
+.ov-full .ov-rec,.ov-full .ov-analysis,.ov-full .ov-story{margin-top:12px}
+.ov-full .ov-st :is(th,td),.ov-full .ov-an :is(th,td){white-space:nowrap}.ov-full .ov-st td.wps-lc{white-space:normal;min-width:120px}
+.ov-full .pf-fmcard .pf-fm-face{position:relative;overflow:hidden}
+.ov-full .pf-fmcard .pf-fm-face>.ov-player-portrait.big{display:block;width:100%;height:100%;border-radius:0}
+.ov-full .pf-fmcard .pf-fm-face>.av.ini{display:grid;place-items:center;width:100%;height:100%;font-size:56px}
+@media(min-width:1100px){
+  #sheet .pf-overview.ov-overview{grid-template-columns:250px minmax(0,1.25fr) minmax(0,1fr) 270px}
+  #sheet .pf-overview.ov-overview .pf-fmcard.ov-player-hero{grid-area:1/1/3/2}
+  #sheet .pf-overview.ov-overview .pf-fmcard.ov-player-hero .pf-fm-face{min-height:140px}
+  #sheet .pf-overview.ov-overview .pf-ctc.ov-ctc{grid-area:3/1/4/2;display:block!important}
+  #sheet .pf-overview.ov-overview .pf-attributes{grid-area:1/2/3/3}
+  #sheet .pf-overview.ov-overview .pf-radar.ov-radar-card{grid-area:1/3/3/4;display:block!important}
+  #sheet .pf-overview.ov-overview .pf-season-table.ov-season{grid-area:3/2/4/4}
+  #sheet .pf-overview.ov-overview .pf-state.ov-scout{grid-area:1/4/2/5}
+  #sheet .pf-overview.ov-overview .pf-report.ov-report{grid-area:2/4/3/5}
+  #sheet .pf-overview.ov-overview .ov-will{grid-area:3/4/4/5;margin:0!important;padding:12px;border:1px solid var(--line);border-radius:5px;background:var(--panel)}
+  #sheet .pf-overview.ov-overview :is(.pf-season-table,.pf-ctc,.ov-will){max-height:clamp(170px,28vh,320px)}
+  #sheet .pf-overview.ov-overview .pf-extra>*{display:none!important}
+}
+@media(min-width:1600px){
+  #sheet .pf-overview.ov-overview{grid-template-columns:250px minmax(0,1.3fr) minmax(0,1fr) 270px 240px}
+  #sheet .pf-overview.ov-overview .pf-extra>*{display:block!important}
+  #sheet .pf-overview.ov-overview .pf-fm-info.pf-ident{grid-area:1/5/3/6}
+  #sheet .pf-overview.ov-overview .pf-career{grid-area:3/5/4/6}
+}
+@media(max-width:1099px){
+  #sheet .pf-overview.ov-overview{display:flex!important;flex-direction:column;gap:12px}
+  #sheet .pf-overview.ov-overview>:is(.pf-sidebar,.pf-main,.pf-main-top,.pf-insights,.pf-extra),#sheet .pf-overview.ov-overview .pf-main-top{display:contents!important}
+  #sheet .pf-overview.ov-overview .card,#sheet .pf-overview.ov-overview .ov-will{margin:0;min-width:0;width:100%;max-width:none;box-sizing:border-box;align-self:stretch;grid-column:auto}
+  #sheet .pf-overview.ov-overview .pf-fmcard.ov-player-hero{display:grid!important;order:1;grid-template-columns:104px minmax(0,1fr);gap:8px 12px;padding:10px!important;align-items:center}
+  #sheet .pf-overview.ov-overview .pf-fmcard.ov-player-hero>.pf-fm-face{grid-row:1/4;width:104px;height:104px}
+  #sheet .pf-overview.ov-overview .pf-fmcard.ov-player-hero>:not(.pf-fm-face){grid-column:2}
+  #sheet .pf-overview.ov-overview .pf-fmcard.ov-player-hero>.pf-fm-name{display:grid;gap:2px;text-align:left}
+  #sheet .pf-overview.ov-overview .pf-fmcard.ov-player-hero>.pf-fm-key{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  #sheet .pf-overview.ov-overview .pf-fmcard.ov-player-hero>.pf-fm-stats{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  #sheet .pf-overview.ov-overview .pf-fmcard.ov-player-hero>.pf-fm-role{display:none}
+  #sheet .pf-overview.ov-overview .ov-radar-card{order:2}
+  #sheet .pf-overview.ov-overview .ov-scout{order:3}
+  #sheet .pf-overview.ov-overview .pf-attributes{order:4}
+  #sheet .pf-overview.ov-overview .ov-report{order:5}
+  #sheet .pf-overview.ov-overview .pf-season-table.ov-season{order:6;display:block!important} /* the domestic phone page hides its table (it has an inline season card); overseas pages keep it */
+  #sheet .pf-overview.ov-overview .ov-will{order:7;padding:12px;border:1px solid var(--line);border-radius:5px;background:var(--panel)}
+  #sheet .pf-overview.ov-overview .ov-ctc{order:8;display:block!important}
+  #sheet .pf-overview.ov-overview .pf-extra>*{order:9;display:block!important}
+  #sheet .pf-overview.ov-overview .pf-attribute-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+}
+@media(max-width:600px){#sheet .pf-overview.ov-overview .pf-attribute-grid{grid-template-columns:minmax(0,1fr)}}
+.ov-full>.ov-will{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:5px;background:var(--panel)}
+/* Cafe 11-27 (다다고 "외인 능력치 그래프"): column 4 (현재 상태/스카우트 조사 -> 능력 차트 -> 구속·사용 구종 or 수비 위치) squeezed the chart to ~20px:
+   the chart's min-height above never applied (".pf-overview>*>*{min-height:0!important}" wins), the status box (row 1, auto) grew with long
+   scouting text, and the 구속 box was stretched to the bottom row height set by the season table (31vh at 1600+).
+   Now: 4 rows (top auto | middle 1fr | bottom split in two auto rows). The season table / contract / identity span both bottom rows, the 구속 or
+   수비 위치 box sits only in the last one (its own height), and the chart takes the middle row plus the freed bottom row. The status box is capped
+   by window height (it scrolls inside; owner 11-17 allows box scroll), the 구속 box is compact, and the chart keeps a real minimum. */
+@media(min-width:1100px){
+  #sheet .pf-overview{--pf-rmin:150px;grid-template-rows:auto minmax(var(--pf-rmin),1fr) auto auto!important}
+  #sheet .pf-overview .pf-fmcard,#sheet .pf-overview:not(:has(.pf-teampos)) .pf-fmcard{grid-area:1/1/5/2}
+  #sheet .pf-overview .pf-season-table{grid-area:3/2/5/4}
+  #sheet .pf-overview .pf-radar,#sheet .pf-overview:has(.pf-pitch-head) .pf-radar,#sheet .pf-overview:not(:has(.pf-recent)) .pf-radar{grid-area:2/4/4/5}
+  #sheet .pf-overview :is(.pf-pitch-head,.pf-pos-mini),#sheet .pf-overview:not(:has(.pf-recent)) .pf-pos-mini{grid-area:4/4/5/5}
+  #sheet .pf-overview:not(:has(:is(.pf-pitch-head,.pf-pos-mini):not(.pf-off))) .pf-radar{grid-area:2/4/5/5}
+  #sheet .pf-overview .pf-career,#sheet .pf-overview:not(:has(.pf-teampos)) .pf-career,#sheet .pf-overview:not(:has(.pf-recent)) .pf-career{grid-area:3/5/5/6}
+  #sheet .pf-overview:has(.pf-career.pf-off) .pf-fm-info.pf-ident{grid-area:1/5/5/6}
+  #sheet .pf-overview:has(.pf-fm-info.pf-ident.pf-off) .pf-career{grid-area:1/5/5/6}
+  #sheet .pf-overview .pf-state{max-height:clamp(150px,calc(100vh - 580px),440px)}
+  #sheet .pf-overview .pf-radar{min-height:var(--pf-rmin)!important;overflow:hidden!important;justify-content:flex-start}
+  #sheet .pf-overview .pf-radar>h3{flex:none}
+  #sheet .pf-overview .pf-radar .radar{flex:1 1 0;min-height:110px;height:auto;max-height:100%;width:100%}
+  #sheet .pf-overview .pf-radar .pf-rd-key{flex:none;margin:2px 0 0}
+  #sheet .pf-overview .pf-pitch-head>h3{margin-bottom:4px}
+  #sheet .pf-overview .pf-pitch-head .pf-fact{display:inline-flex;flex-direction:column;align-items:flex-start;gap:0;width:calc(50% - 4px);margin-right:4px;padding:0 0 3px;border:0;vertical-align:top;line-height:1.3}
+  #sheet .pf-overview .pf-pitch-head .pf-fact>b{text-align:left}
+  #sheet .pf-overview .pf-pos-mini{min-height:clamp(110px,17vh,180px)!important}
+  body.fm #sheet .sheet.pf-screen:not(:has(.qacts)) .pf-overview{padding-bottom:8px!important} /* no action buttons (foreign candidate): the 52px bottom gap was empty */
+}
+@media(min-width:1600px){
+  #sheet .pf-overview .pf-fmcard,#sheet .pf-overview:not(:has(.pf-teampos)) .pf-fmcard{grid-area:1/1/3/2}
+  #sheet .pf-overview .pf-ctc{grid-area:3/1/5/2}
+  #sheet .pf-overview:has(.pf-ctc.pf-off) .pf-fmcard{grid-area:1/1/5/2}
+  #sheet .pf-overview .pf-career,#sheet .pf-overview:not(:has(.pf-teampos)) .pf-career,#sheet .pf-overview:not(:has(.pf-recent)) .pf-career{grid-area:1/5/3/6}
+  #sheet .pf-overview .pf-fm-info.pf-ident{grid-area:3/5/5/6}
+}
+/* 부상 탭(카페 11-27): 요약 | 기록 표. PC는 두 칸, 좁은 화면은 한 줄 */
+.inj-tab{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}.inj-tab>.card{margin:0;min-width:0}.inj-tab h3{margin:0 0 8px;font-size:14px}
+.inj-tab .pf-status{margin-bottom:6px}.inj-t :is(th,td){text-align:left}.inj-t :is(th,td):nth-child(4){text-align:right}.inj-t td,.inj-t th{white-space:nowrap}.inj-t td:nth-child(3){white-space:normal;min-width:120px}.inj-t tr.inj-now td{background:color-mix(in srgb,var(--bad,#c33) 10%,transparent)}
+@media(min-width:900px){.inj-tab{grid-template-columns:minmax(260px,340px) minmax(0,1fr);align-items:start}}
+@media(min-width:1100px){.inj-tab .inj-list .tw{max-height:calc(100dvh / var(--z,1) - 260px);overflow:auto}.inj-tab .inj-list thead th{position:sticky;top:0;background:var(--panel);z-index:1}}

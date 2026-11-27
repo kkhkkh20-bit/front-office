@@ -1,0 +1,146 @@
+/* 목록 공통(UI 2단계 2-3·2-4): 줄 누르기와 필터 바. 목록 안에만 적용(.btn 기본 모양은 건드리지 않는다) */
+[data-rowtap]{cursor:pointer;-webkit-tap-highlight-color:transparent}
+:is(#app,#sheet) [data-rowtap]:hover{background:color-mix(in srgb,var(--acc) 9%,transparent)}
+:is(#app,#sheet) tr[data-rowtap]:hover>td{background:color-mix(in srgb,var(--acc) 9%,transparent)}
+:is(#app,#sheet) [data-rowtap]:focus-visible{outline:2px solid var(--acc);outline-offset:-2px;background:color-mix(in srgb,var(--acc) 12%,transparent)}
+:is(#app,#sheet) [data-rowtap]:active{background:color-mix(in srgb,var(--acc) 16%,transparent)}
+/* 줄 끝 › 표시: 누르면 상세가 열린다는 신호 */
+.rt-go{flex:none;margin-left:auto;color:var(--muted);font-size:18px;line-height:1;padding-left:4px}
+@media(max-width:700px){
+  /* 최소 높이만 44px. 줄 높이는 내용으로 정한다: 높이가 정해진 grid·flex 목록 안에서 44px로 눌려 다음 줄과 겹치던 문제(UI 3단계 3-1, 비시즌 FA 목록) */
+  :is(#app,#sheet) div[data-rowtap]{min-height:44px;box-sizing:border-box;flex-shrink:0}
+  :is(#app,#sheet) :has(>div[data-rowtap]){grid-auto-rows:max-content}
+  :is(#app,#sheet) tr[data-rowtap]>td{height:44px}
+}
+
+/* 필터 바: 검색 + 필터 버튼 + 적용 중인 조건 칩. 휴대폰은 한 줄 */
+.fbar{position:relative;min-width:0;margin:4px 0 8px}
+.fbar-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+:is(#app,#sheet) .fbar .fbar-q{flex:1 1 160px;min-width:0;max-width:280px;min-height:32px;box-sizing:border-box}
+:is(#app,#sheet) .fbar .fbar-b{flex:none;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.fbar .fbar-b.on,.fbar .fbar-b[aria-expanded="true"]{border-color:var(--acc)}
+.fbar-n{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--acc);color:#fff;font-size:var(--ui-caption);font-weight:700;box-sizing:border-box}
+.fbar-chips{display:flex;gap:6px;flex-wrap:wrap;min-width:0}
+:is(#app,#sheet) .fbar-chip{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:2px 8px 2px 10px;border:1px solid var(--acc);border-radius:14px;background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--ink);font:500 var(--ui-caption,12px)/1.2 var(--f-ui);cursor:pointer;white-space:nowrap;max-width:100%}
+.fbar-chip i{font-style:normal;color:var(--muted);font-size:var(--ui-caption)}
+.fbar-chip:hover i,.fbar-chip:focus-visible i{color:var(--ink)}
+.fbar-chip:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.fbar-side{display:inline-flex;align-items:center;gap:6px;margin-left:auto}
+/* 펼친 칸: PC는 필터 버튼 아래(화면 기준으로 띄워 칸 넘침에 잘리지 않게), 휴대폰은 바텀시트 */
+.fbar-p{position:fixed;z-index:70;width:min(420px,calc(100vw - 16px));max-height:min(70vh,560px);overflow:auto;overscroll-behavior:contain;padding:8px 12px 12px;box-sizing:border-box;background:var(--panel);border:1px solid var(--line2);border-radius:8px;box-shadow:0 10px 28px #000a;text-align:left}
+.fbar-p[hidden]{display:none}
+.fbar-ph{display:flex;align-items:center;gap:8px;position:sticky;top:-8px;z-index:1;margin:-8px -12px 6px;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+.fbar-ph>b{flex:1;font-size:var(--ui-body,13px)}
+:is(#app,#sheet) .fbar-clr{border:0;background:none;color:var(--acc-hi,var(--acc));font:500 var(--ui-caption,12px) var(--f-ui);cursor:pointer;padding:6px 4px}
+.fbar-body{display:grid;gap:10px}
+.fbar-g{display:grid;gap:4px;min-width:0}
+.fbar-gl{font-size:var(--ui-caption,12px);color:var(--muted)}
+.fbar-g .chips,.fbar-g .seg{flex-wrap:wrap;margin:0;overflow:visible}
+.fbar-g select{max-width:100%}
+.fbar-body .rcp-bar,.fbar-body .rcp{margin:0}
+#app main.ws-up .ws-panel>.fbar:has(>.fbar-p:not([hidden])){display:block!important}
+@media(max-width:700px){
+  .fbar{margin:2px 0 6px}
+  .fbar-row{flex-wrap:nowrap}
+  :is(#app,#sheet) .fbar .fbar-q{max-width:none;flex:1 1 0;min-height:44px}
+  :is(#app,#sheet) .fbar .fbar-b{min-height:var(--content-control-height,44px)!important;min-width:64px;justify-content:center}
+  /* 칩은 같은 줄에서 옆으로 밀어 본다(줄이 늘지 않게) */
+  .fbar-chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;flex:0 1 auto;max-width:45%}
+  .fbar-chips::-webkit-scrollbar{display:none}
+  :is(#app,#sheet) .fbar-chip{min-height:44px;border-radius:22px}
+  .fbar-p{inset:auto 0 var(--app-footer-h,0px) 0;width:auto;max-height:75vh;border-radius:14px 14px 0 0;border-width:1px 0 0;box-shadow:0 0 0 100vmax #0009,0 -8px 24px #000a;padding-bottom:16px}
+  .fbar-g .chips button,.fbar-g .seg button{min-height:44px}
+  :is(#app,#sheet) .fbar-x{min-height:var(--content-control-height,44px)!important}
+  .fbar-g select{min-height:var(--content-control-height,44px);width:100%}
+}
+/* 선수 명단: 열 설정·열 묶음은 필터 칸 안(넘침 자르기 없이) */
+#app .fbar-p .roster-filter-body{max-height:none;overflow:visible;padding:0}
+#app .fbar-p .roster-filter-body:empty{display:none}
+#app .roster-tools>.fbar{flex:none;min-width:0;margin:0 0 2px}
+@media(min-width:700px){#app .roster-tools .fbar :is(.fbar-q,.fbar-b){min-height:30px;height:30px;padding-block:2px}}
+@media(max-width:699px) and (min-height:600px){#app .roster-tools>.fbar{flex:1 1 0;margin:0}}
+/* 무적 선수: 검색 칸(폼)과 필터 칸의 선택 상자 */
+.free-workspace>.fbar{flex:none;margin:0}
+:is(#app,#sheet) .fbar .free-search{display:flex;flex:1 1 160px;min-width:0;max-width:280px}
+:is(#app,#sheet) .fbar .free-search input{flex:1;width:100%;max-width:none;min-width:0}
+.fbar .free-opt{display:block}.fbar .free-opt select{width:100%}
+@media(max-width:700px){:is(#app,#sheet) .fbar .free-search{max-width:none;flex:1 1 0}}
+.fbar-side .seg{flex-wrap:nowrap;margin:0}.fbar-side .seg button{white-space:nowrap}
+@media(max-width:700px){.fbar-side .seg button{padding-inline:8px}}
+@media(max-width:700px){#app .fbar .fbar-row .fbar-b.btn.small,#sheet .fbar .fbar-row .fbar-b.btn.small{min-height:var(--content-control-height,44px)!important;height:44px}#app .fbar .fbar-row .fbar-q,#sheet .fbar .fbar-row .fbar-q{min-height:var(--content-control-height,44px)!important;height:44px}}
+
+/* PC 목록 쪽 나눔(UI 3단계 3-0, 57_fit_pages.js): 상자 안 스크롤 대신 들어가는 줄만, 아래 '‹ 1/4 ›' */
+.fp-on{overflow-y:hidden!important} /* 가로는 원래대로(넓은 표는 옆으로) */
+.fp-off{display:none!important}
+.fp-bar{position:sticky;bottom:0;grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:10px;min-height:30px;padding:3px 4px 0;background:inherit;font-size:var(--ui-caption);color:var(--muted)}
+.fp-bar .tc-i{min-width:32px;min-height:26px;padding:0 8px;margin:0!important;flex:none}
+
+/* 첫 시즌 안내 띠(UI 3단계 3-7, 55_guide_bar.js): 화면 맨 위 한 줄. 덮개가 아니고 진행을 막지 않는다 */
+.guide-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:36px;margin:0 0 8px;padding:4px 6px 4px 12px;border:1px solid color-mix(in srgb,var(--acc) 45%,var(--line));border-left:3px solid var(--acc);border-radius:4px;background:color-mix(in srgb,var(--acc) 10%,var(--panel));font-size:var(--ui-body);flex:none}
+.guide-bar>b{color:var(--acc-hi,var(--acc));font-size:var(--ui-caption);white-space:nowrap}
+.guide-bar>span{flex:1 1 200px;min-width:0}
+.guide-bar>.btn.text{min-height:28px;white-space:nowrap}
+.guide-x{all:unset;cursor:pointer;width:28px;height:28px;display:grid;place-items:center;color:var(--muted);font-size:18px;border-radius:4px}.guide-x:hover{background:var(--panel2)}
+.hw-start .hw-ck li.hw-ck-done b{font-weight:500;color:var(--muted);text-decoration:none}
+
+/* 빈 상태·불러오는 중(UI 3단계 3-8, 56_states.js) */
+.empty-state{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:6px 0;padding:12px 14px;border:1px dashed var(--line2,var(--line));border-radius:4px;color:var(--muted)}
+.empty-state>p{margin:0;flex:1 1 220px;font-size:var(--ui-body)}
+.loading-state{display:flex;align-items:center;gap:5px;padding:10px 0;color:var(--muted);font-size:var(--ui-body)}
+.loading-state>i{width:6px;height:6px;border-radius:50%;background:currentColor;animation:ldot 1s infinite ease-in-out}.loading-state>i:nth-child(2){animation-delay:.15s}.loading-state>i:nth-child(3){animation-delay:.3s}.loading-state>span{margin-left:6px}
+@keyframes ldot{0%,80%,100%{opacity:.25}40%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.loading-state>i{animation:none;opacity:.6}}
+/* 펼친 필터(inline): 넓은 화면은 조건 칩을 목록 위에 바로 둔다. 휴대폰(700px 이하)과 낮은 가로 화면(높이 520px 이하, 휴대폰·태블릿 가로)은 기존 필터 버튼과 시트: 펼친 줄이 목록 칸을 다 먹어 표가 한 줄만 보였다(터치 점검 android 가로) */
+.fbar-inl{display:none}
+@media(min-width:701px) and (min-height:521px){
+  .fbar-inline .fbar-inl{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;min-width:0;margin-top:6px}
+  .fbar-inline .fbar-ig{display:inline-flex;align-items:center;gap:6px;min-width:0}
+  .fbar-inline .fbar-ig .chips,.fbar-inline .fbar-ig .seg{flex-wrap:wrap;margin:0;overflow:visible}
+  .fbar-inline .fbar-row>.fbar-b,.fbar-inline .fbar-row>.fbar-chips,.fbar-inline>.fbar-p{display:none!important}
+}
+
+/* 2차 드래프트 '명단 밖이 될 선수': PC에서 넓은 한 줄 대신 여러 칸으로(UI 3단계 3-9) */
+@media(min-width:1100px){.sd-out{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:6px}.sd-out>.market-player-row{margin:0}}
+/* 시즌 결산: PC는 성적·평가 / 결산표 / 시즌 리더 세 칸(UI 3단계 3-9) */
+@media(min-width:1100px){.res2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 24px;align-items:start}}
+/* 구단 일지: 넓은 PC에서 두 단으로(UI 3단계 3-9) */
+@media(min-width:1600px){.club-log:has(>p:nth-child(20)){display:block;column-count:2;column-gap:32px}.club-log>p{break-inside:avoid;margin:0 0 4px}}
+/* 탭 줄 줄이기·긴 화면(UI 3단계 3-9) */
+.ws-stack{display:flex;flex-direction:column;gap:12px;min-width:0}
+.ws-stack>.card{margin:0}
+.dview-menu{margin:0 0 8px}
+.dview-menu>summary{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:4px 12px;border:1px solid var(--line);border-radius:4px;background:var(--panel2);cursor:pointer;list-style:none}
+.dview-menu>summary::-webkit-details-marker{display:none}
+.dview-menu[open]>summary{border-color:var(--acc)}
+.dview-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.dview-list button{min-height:36px;padding:4px 12px;border:1px solid var(--line);border-radius:4px;background:var(--panel);color:inherit;font:inherit;font-size:13px;cursor:pointer}
+.dview-list button.on{border-color:var(--acc);color:var(--acc);font-weight:700}
+.tpool-pick{flex-wrap:wrap}
+.scm-tbl .scm-grp th{text-align:left;font-size:12px;color:var(--muted);background:var(--panel2);cursor:default}
+.sis-acts{margin-bottom:6px}
+.jump-bar{display:none}
+@media(max-width:699px){
+  .jump-bar{display:flex;flex:none;gap:6px;overflow-x:auto;scrollbar-width:none;position:sticky;top:0;z-index:4;margin:0 0 8px;padding:6px 0;background:var(--bg)}
+  .jump-bar::-webkit-scrollbar{display:none}
+  .jump-bar button{flex:0 0 auto;min-height:36px;padding:4px 12px;border:1px solid var(--line);border-radius:18px;background:var(--panel);color:inherit;font:inherit;font-size:13px;white-space:nowrap}
+  .card .jump-bar{background:var(--panel)}
+  .trn-bar{position:sticky;top:0;z-index:3;background:var(--panel);padding:6px 0}
+}
+
+/* Shared list conditions use compact, keyboard-native dropdowns. */
+#app .fbar-selects>.fbar-inl,#sheet .fbar-selects>.fbar-inl{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0}
+.fbar-selects>.fbar-row>.fbar-b,.fbar-selects>.fbar-row>.fbar-chips,.fbar-selects>.fbar-p{display:none!important}
+.fbar-selects>.fbar-row:empty{display:none}
+.fbar-selects .fbar-ig{display:inline-flex;align-items:center;gap:6px;min-width:0}
+.fbar-selects select{min-height:32px;max-width:190px;width:auto;padding:4px 26px 4px 9px;border:1px solid var(--line);border-radius:4px;background:var(--panel2);color:var(--ink);font:inherit;cursor:pointer}
+@media(max-width:700px){.fbar-selects .fbar-ig{flex:1 1 42%}.fbar-selects select{flex:1;min-width:0;max-width:100%;min-height:var(--content-control-height,44px)}.fbar-selects .fbar-gl{font-size:12px}}
+
+.gsearch{position:relative;flex:0 1 290px;min-width:36px;margin-inline:auto}
+.gsearch-toggle{display:flex;align-items:center;gap:8px;width:100%;min-height:34px;padding:4px 10px;border:1px solid #ffffff24;border-radius:5px;background:#0003;color:var(--muted);font:inherit;cursor:pointer;white-space:nowrap}
+.gsearch-toggle span{overflow:hidden;text-overflow:ellipsis}.gsearch-toggle kbd{margin-left:auto;font:inherit;opacity:.6}
+.gsearch-panel{position:fixed;z-index:150;top:72px;left:50%;transform:translateX(-50%);width:min(600px,calc(100vw - 24px));box-sizing:border-box;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);box-shadow:0 12px 36px #0008;color:var(--ink)}
+.gsearch-panel[hidden]{display:none!important}.gsearch-panel>label{display:block;padding-right:34px}.gsearch-panel input{width:100%;box-sizing:border-box;min-height:40px;padding:7px 10px;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:4px;font:inherit}
+.gsearch-close{position:absolute;right:10px;top:13px;width:30px;height:38px;border:0;background:none;color:var(--ink);font-size:24px;cursor:pointer}
+.gsearch-results{display:grid;max-height:min(60vh,480px);overflow-y:auto;margin-top:8px;overscroll-behavior:contain}.gsearch-results>button{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:8px 10px;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;cursor:pointer}.gsearch-results>button:hover,.gsearch-results>button:focus-visible{background:var(--panel2)}.gsearch-results>button>span{font-size:12px;color:var(--muted);text-align:right}.gsearch-results>p{padding:8px}
+@media(max-width:1200px){.gsearch{flex:0 0 36px;margin-inline:4px}.gsearch-toggle{justify-content:center;padding:4px;min-height:36px}.gsearch-toggle :is(span,kbd){display:none}}
+@media(max-width:700px){.gsearch-panel{top:64px;max-height:calc(100dvh - 88px)}.gsearch-toggle{min-height:40px}.gsearch-results{max-height:55dvh}}

@@ -1,0 +1,70 @@
+name: 선발 투구 관리
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/starter-arm-limit.yml
+      - src/engine/matches/**
+      - src/engine/players/46_workload.js
+      - src/engine/staff/30_manager.js
+      - src/engine/staff/36_relations.js
+      - src/engine/staff/47_mgr_style.js
+      - src/engine/staff/79_mgr_pledge.js
+      - src/core/**
+      - src/modules.json
+      - tools/check-starter-arm-limit-1121.cjs
+      - tools/check-starter-hooks-1124.cjs
+      - tools/check-starter-arm-season-1121.cjs
+      - tools/check-feedback-match-96125.cjs
+      - tools/check-logic.js
+      - tools/build*.cjs
+      - tools/package*.json
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/starter-arm-limit.yml
+      - src/engine/matches/**
+      - src/engine/players/46_workload.js
+      - src/engine/staff/30_manager.js
+      - src/engine/staff/36_relations.js
+      - src/engine/staff/47_mgr_style.js
+      - src/engine/staff/79_mgr_pledge.js
+      - src/core/**
+      - src/modules.json
+      - tools/check-starter-arm-limit-1121.cjs
+      - tools/check-starter-hooks-1124.cjs
+      - tools/check-starter-arm-season-1121.cjs
+      - tools/check-feedback-match-96125.cjs
+      - tools/check-logic.js
+      - tools/build*.cjs
+      - tools/package*.json
+
+permissions:
+  contents: read
+
+jobs:
+  starter-management:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: 점검 도구 설치
+        working-directory: tools
+        run: npm ci --no-audit --no-fund
+      - name: 엔진 빌드
+        run: bash build.sh --engine-out dist/engine.js
+      - name: 100구 경계·중복 감산 회귀
+        run: |
+          node --check tools/check-starter-arm-season-1121.cjs
+          node tools/check-starter-arm-limit-1121.cjs
+      - name: 정규시즌 선발 조기 강판 제보 회귀
+        run: node tools/check-starter-hooks-1124.cjs
+      - name: 실제 경기·대체 투수 회귀 16건
+        run: node tools/check-feedback-match-96125.cjs --engine=dist/engine.js
+      - name: 감독 지시 캐시·약속 규칙
+        env:
+          ONLY: 감독 지시와 약속
+        run: node tools/check-logic.js

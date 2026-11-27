@@ -1,0 +1,47 @@
+name: 코치 보직·세부 능력 확장
+
+on:
+  pull_request:
+    paths:
+      - 'src/engine/staff/**'
+      - 'src/engine/development/**'
+      - 'src/engine/matches/**'
+      - 'src/engine/players/45_injuries.js'
+      - 'src/engine/league/92_futures_league.js'
+      - 'src/ui/staff/**'
+      - 'src/ui/components/53_person_card.js'
+      - 'src/css/staff/**'
+      - 'tools/check-coach-depth-1123.cjs'
+      - '.github/workflows/coach-depth-1123.yml'
+
+concurrency:
+  group: coach-depth-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  focused:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install pinned browser tools
+        working-directory: tools
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          node -e 'require("node:fs").appendFileSync(process.env.GITHUB_ENV,"CHROMIUM_EXECUTABLE_PATH="+require("playwright").chromium.executablePath()+"\n")'
+      - name: Legacy migration, actual effects and desktop/mobile details
+        run: node tools/check-coach-depth-1123.cjs
+        env:
+          COACH_DEPTH_SHOTS: artifacts/coach-depth-1123
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coach-depth-1123
+          path: artifacts/coach-depth-1123

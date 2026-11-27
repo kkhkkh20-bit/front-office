@@ -1,0 +1,39 @@
+/* 유저 래더(구단 › 유저 래더): 설정 화면과 같은 세 줄 배치(.setx), PC는 칸 안에서만 스크롤 */
+.ulx .ul-head{margin:0 0 6px}.ul-tier{display:inline-block;padding:2px 10px;border-radius:999px;font-weight:800;font-size:13px;background:var(--panel2,rgba(127,127,127,.12))}
+.ul-t1{background:color-mix(in srgb,#4a9d5b 25%,transparent)}.ul-t2{background:color-mix(in srgb,#3b7dd8 25%,transparent)}.ul-t3{background:color-mix(in srgb,#8a4fd0 28%,transparent)}.ul-t4{background:#d4a017;color:#1b1400}
+.ulx .ul-st{width:100%;border-collapse:collapse;font-size:13px}.ulx .ul-st td,.ulx .ul-st th{padding:3px 5px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}.ulx .ul-st td:nth-child(2){white-space:normal}
+.ulx .ul-st tr.me{background:color-mix(in srgb,var(--accent,#3b7dd8) 14%,transparent);font-weight:700}.ulx .ul-st tr.up td:first-child{box-shadow:inset 3px 0 #4a9d5b}.ulx .ul-st tr.dn td:first-child{box-shadow:inset 3px 0 #c84a4a}
+.ul-k{display:inline-block;font-size:11px;padding:0 6px;border-radius:999px;background:var(--panel2,rgba(127,127,127,.12));color:var(--muted);font-weight:600}.ul-k-me{color:var(--accent,#3b7dd8)}.ul-k-cup{background:color-mix(in srgb,#d4a017 25%,transparent);color:inherit}
+.ul-up{color:#2f8a43}.ul-dn{color:#c33}.ulx .ul-res{font-size:16px;margin:4px 0}
+.ulx .ul-ec{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:4px 14px}.ulx .ul-er{display:grid;grid-template-columns:5.2em minmax(0,1fr) 2.2em;gap:6px;align-items:center;padding:2px 0}.ulx .ul-er select{min-width:0;width:100%}
+.ulx .ul-tiers{display:grid;gap:4px;margin:6px 0}.ulx .ul-trow{display:grid;grid-template-columns:6.5em 1fr auto;gap:8px;align-items:center;padding:6px;border-radius:8px;border:1px solid var(--line)}.ulx .ul-trow.on{border-color:var(--accent,#3b7dd8);background:color-mix(in srgb,var(--accent,#3b7dd8) 8%,transparent)}
+.ulx .ul-guide{margin:6px 0 10px;padding-left:1.4em;display:grid;gap:6px}.ulx .ul-guide b{margin-right:6px}.ulx .ul-big{font-size:16px;padding:10px 20px;min-width:14em}
+.ulx .ul-act{position:sticky;top:0;z-index:2;background:var(--card,var(--panel,#fff));padding:2px 0 6px;border-bottom:1px solid var(--line);margin-bottom:6px}.ulx .ul-sum{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}.ulx .ul-rank{font-size:20px}.ulx .ul-lineinfo{margin:2px 0 6px}
+.ulx .ul-st tr.ul-line td{padding:1px 5px;font-size:11px;font-weight:700;border-bottom:2px dashed}.ulx .ul-st tr.ul-line.up td{color:#2f8a43;border-color:#4a9d5b}.ulx .ul-st tr.ul-line.dn td{color:#c33;border-color:#c84a4a}
+.ulx .ul-next{margin:6px 0;padding:8px;border-radius:8px;background:var(--panel2,rgba(127,127,127,.08))}.ulx .ul-next p{margin:2px 0}
+.ulx .ul-feed{margin:6px 0;padding:6px 8px;border-radius:8px;border:1px solid var(--line);font:12px/1.5 var(--f-num,monospace);max-height:11em;overflow:hidden}.ulx .ul-feed p{margin:0;opacity:.75}.ulx .ul-feed p.me{opacity:1;font-weight:700}.ulx .ul-feed p.new{animation:ulIn .35s ease-out}
+@keyframes ulIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.ulx .ul-badge{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0 4px;padding:10px;border-radius:10px;font-size:18px}.ulx .ul-b-up{background:color-mix(in srgb,#4a9d5b 22%,transparent);animation:ulIn .5s ease-out}.ulx .ul-b-down{background:color-mix(in srgb,#c84a4a 18%,transparent)}.ulx .ul-b-stay{background:var(--panel2,rgba(127,127,127,.1))}.ulx .ul-badge b{font-size:22px}
+.ulx .ul-here{color:var(--accent,#3b7dd8)}
+@media (max-width:640px){.ulx .ul-big{width:100%}}
+/* 재미 1단계: 시즌·점수, 상대 덱 비교 막대, 명경기 보기, 리그 하이라이트, 배지 */
+.ulx .ul-seas{margin:0 0 6px}.ulx .ul-pts{margin:2px 0 6px;font-size:14px}.ulx .ul-pts b{font-size:18px}
+.ulx .ul-vs{margin:6px 0 2px;display:grid;gap:2px}.ulx .ul-vr{display:grid;grid-template-columns:3em 2.2em minmax(0,1fr) 2.2em;gap:6px;align-items:center;font-size:12px}.ulx .ul-vr b{text-align:center}.ulx .ul-vh b{font-size:11px;color:var(--muted)}
+.ulx .ul-vb{position:relative;height:8px;border-radius:4px;background:var(--line)}.ulx .ul-vb::after{content:'';position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--muted)}
+.ulx .ul-vb em{position:absolute;top:0;bottom:0;border-radius:4px}.ulx .ul-vb em.op{background:#c84a4a}.ulx .ul-vb em.me{background:#4a9d5b}
+.ulx .ul-keys{margin:8px 0}.ulx .ul-keys .chips button{font-size:12px}.ulx .ul-gv{margin-top:6px;display:grid;gap:6px}
+.ulx .ul-pre{max-height:min(50vh,420px);overflow:auto;white-space:pre-wrap;font:12px/1.5 var(--f-num,monospace);background:var(--panel2,rgba(127,127,127,.08));padding:8px;border-radius:6px;margin:0;tab-size:6}
+.ulx .ul-rcs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:4px;margin:4px 0 8px}.ulx .ul-rc{display:grid;grid-template-columns:auto 1fr auto;gap:0 6px;align-items:baseline;padding:6px 8px;border-radius:8px;border:1px solid var(--line)}
+.ulx .ul-rc>span:first-child{font-size:11px;color:var(--muted)}.ulx .ul-rc em{font-style:normal;font-weight:800}.ulx .ul-rc .small{grid-column:1/-1}.ulx .ul-rc.me{border-color:var(--accent,#3b7dd8);background:color-mix(in srgb,var(--accent,#3b7dd8) 8%,transparent)}
+.ulx .ul-h2s,.ulx .ul-bgs{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 8px}.ulx .ul-h2{font-size:12px;padding:1px 8px;border-radius:999px;border:1px solid var(--line)}.ulx .ul-h2.w{border-color:#4a9d5b}.ulx .ul-h2.l{border-color:#c84a4a}
+.ulx .ul-bg{font-size:12px;padding:2px 9px;border-radius:999px;border:1px dashed var(--line);color:var(--muted)}.ulx .ul-bg.on{border:1px solid #d4a017;color:inherit;background:color-mix(in srgb,#d4a017 18%,transparent);font-weight:700}.ulx .ul-newb{margin:4px 0}
+.ulx .ul-sc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:4px 0 6px}.ulx .ul-sc>div{display:grid;padding:6px;border-radius:8px;border:1px solid var(--line);text-align:center}.ulx .ul-sc span{font-size:11px;color:var(--muted)}.ulx .ul-sc b{font-size:18px}
+/* 서버 v1 조각(사용자 11-17): 내 시즌 카드·순위표·소식·맞대결 */
+.ulx .ul-bt{margin:0 0 6px}.ulx .ul-lb td:nth-child(2){white-space:normal}.ulx .ul-news p{margin:2px 0;padding:3px 0;border-bottom:1px solid var(--line)}.ulx .ul-hh{margin:4px 0;padding:4px 8px;border-radius:6px;background:var(--panel2,rgba(127,127,127,.08))}.ulx .ul-srv{margin:2px 0 6px}
+/* 순위표 50위 · 덱 구경(구단주 11-19): 이름 칸은 줄바꿈, 표는 칸 안에서만 옆으로 밀린다. 덱 구경은 순위표 자리에 그대로 */
+.ulx .ul-lbw{max-width:100%;overflow-x:auto;scrollbar-width:thin}.ulx .ul-lb .ul-lbn{white-space:normal;overflow-wrap:anywhere;min-width:0}.ulx .ul-lb th small{font-weight:500}.ulx .ul-lb .ul-bdn{color:var(--acc,#3d8bfd);text-decoration:underline;text-underline-offset:2px}.ulx .ul-lb tr.me .ul-bdn{color:inherit}
+.ulx .ul-lb .ul-bdn:focus-visible{outline:2px solid var(--acc,#3d8bfd);outline-offset:2px;border-radius:3px}
+/* 닉네임 권유(구단주 11-19): 한 줄 안내 + 단추 둘. 좁으면 단추가 아래로 내려간다. 내 순위표 줄의 작은 단추 */
+.ulx .ul-nkn{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0 0 8px;min-width:0;border-left-color:var(--accent,#3b7dd8)}.ulx .ul-nkn-t{flex:1 1 200px;min-width:0;overflow-wrap:anywhere}.ulx .ul-nkn-b{display:flex;flex-wrap:wrap;gap:6px;flex:none}
+.ulx .ul-lb .ul-nkb{font-size:11px;color:var(--accent,#3b7dd8);text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
+.ulx .ul-dv{display:grid;gap:6px;min-width:0}.ulx .ul-dv .btns{margin:0}.ulx .ul-dv-s{margin:0}.ulx .ul-dv-h{display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap;margin:0}.ulx .ul-dv-h b{font-size:17px;overflow-wrap:anywhere}.ulx .ul-dv-sc{margin:0}.ulx .ul-dv .dk-t{margin:4px 0 0}.ulx .ul-dv .ulp-s{overflow-wrap:anywhere}

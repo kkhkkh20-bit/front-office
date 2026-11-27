@@ -1,0 +1,10 @@
+*.log
+.DS_Store
+dist/
+node_modules/
+.claude/
+site/
+__pycache__/
+
+.wrangler/
+tools/node_modules

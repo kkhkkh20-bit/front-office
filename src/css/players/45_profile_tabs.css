@@ -1,0 +1,59 @@
+/* Player profile tabs 11-27 (39e_profile_tabs): 역사 table, 보고서 frame, 계약 frame, 일대기, 선수단 만족도 */
+.pfh-tw,.sat-tw{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
+.pfh-t,.sat-t{width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap}
+.pfh-t th,.sat-t th{font-size:12px;font-weight:600;color:var(--muted);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+.pfh-t td,.sat-t td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:middle;font-size:13px}
+.pfh-t td.key,.pfh-t th.key{font-weight:700}
+.pfh-r,.sat-r{cursor:pointer}.pfh-r:hover td,.sat-r:hover td{background:var(--panel2)}
+.pfh-r.on td{background:color-mix(in srgb,var(--acc) 18%,var(--panel))}
+.pfh-y{font-weight:700}
+.pfh-club{display:inline-flex;align-items:center;gap:6px}
+.pfh-nob{display:inline-block;width:18px;height:18px;border-radius:50%;border:1px dashed var(--line2)}
+.pfh-how{white-space:normal;min-width:120px;max-width:260px}.pfh-how b{display:block;font-size:13px}.pfh-how span{display:block;font-size:12px;color:var(--muted)}
+.pfh-awp{display:inline-block;font-size:12px;padding:1px 6px;margin:1px 2px;border-radius:8px;background:var(--panel2)}
+.pfh-aw{white-space:normal;min-width:80px}
+.pfh-t td:first-child,.pfh-t th:first-child,.sat-t td:first-child,.sat-t th:first-child{position:sticky;left:0;background:var(--panel);z-index:1}
+.pfh-sea{margin-top:12px;padding-top:8px;border-top:1px solid var(--line)}.pfh-sea h3{font-size:16px;margin:0}
+.pfr-head .pfr-vd{font-size:20px;font-weight:700;margin-bottom:2px}.pfr-vd.good{color:var(--good)}.pfr-vd.warn{color:var(--warn)}.pfr-vd.bad{color:var(--bad)}
+.pfr-stars{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:10px}
+.pfr-stars>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:16px;min-width:0}
+.pfr-k{font-size:12px;color:var(--muted);min-width:56px}.pfr-tx{font-size:13px}
+.pfr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:12px}.pfr-grid>.card{margin:0;min-width:0}
+.pfr-grid h3,.pfr-cmp h3{font-size:16px;margin:0 0 6px}
+.pfr-pc{list-style:none;margin:0;padding:0}.pfr-pc li{display:flex;gap:8px;align-items:center;padding:4px 0;font-size:13px}
+.pfr-pc i{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;font-style:normal;font-weight:700;font-size:13px;flex-shrink:0;color:var(--bg)}
+.pfr-pc.pro i{background:var(--good)}.pfr-pc.con i{background:var(--bad)}
+.pfr-cmp-l{display:flex;flex-direction:column;gap:2px}
+.pfr-cmp-r{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:8px;align-items:center;text-align:left;background:none;border:0;border-radius:6px;padding:5px 6px;font-size:13px;color:inherit;cursor:pointer}
+.pfr-cmp-r .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pfr-cmp-r.on{background:color-mix(in srgb,var(--acc) 20%,transparent);font-weight:700}
+.pfc-top{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:8px 0}
+.pfc-top>div{display:flex;flex-direction:column;gap:2px;padding:8px;border:1px solid var(--line);border-radius:8px;min-width:0}
+.pfc-top span{font-size:12px;color:var(--muted)}.pfc-top b{font-size:16px;overflow-wrap:anywhere}
+.pfc-menu{position:relative}.pfc-menu>summary{list-style:none;cursor:pointer;font-size:13px;padding:5px 12px;border:1px solid var(--line2);border-radius:8px}
+.pfc-menu>summary::-webkit-details-marker{display:none}.pfc-menu>summary::after{content:' ▾'}
+.pfc-menu>ul{position:absolute;right:0;top:calc(100% + 4px);z-index:20;list-style:none;margin:0;padding:6px;width:300px;max-width:calc(100vw - 32px);background:var(--panel);border:1px solid var(--line2);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.pfc-menu li{display:flex;flex-direction:column;padding:2px 0}
+.pfc-menu li button{text-align:left;background:none;border:0;padding:7px 8px;border-radius:6px;font-size:13px;color:inherit;cursor:pointer}
+.pfc-menu li button:hover:not([disabled]){background:var(--panel2)}
+.pfc-menu li.off button{opacity:.5;cursor:not-allowed}.pfc-menu li.off span{padding:0 8px 4px;white-space:normal}
+.pfb-p{display:grid;grid-template-columns:72px minmax(0,1fr);gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.pfb-p p{margin:0;font-size:13px;line-height:1.6}.pfb-k{font-size:12px;color:var(--muted);font-weight:600;padding-top:2px}
+.pfb-p.arch p{color:var(--muted)}
+.sat-h{gap:8px;flex-wrap:wrap}
+.sat-g th{background:var(--panel2);font-size:13px;color:inherit}
+.sat-nm b{display:block;font-size:13px}.sat-nm span{display:block}
+.sat-pr{white-space:normal;max-width:180px}.sat-pr .pill{font-size:12px;margin:1px}
+.sat-c{display:inline-block;min-width:56px;text-align:center;font-size:12px;font-weight:600;padding:2px 6px;border-radius:6px}
+.sat-c.good{background:color-mix(in srgb,var(--good) 22%,transparent);color:var(--good)}
+.sat-c.warn{background:color-mix(in srgb,var(--warn) 22%,transparent);color:var(--warn)}
+.sat-c.bad{background:color-mix(in srgb,var(--bad) 22%,transparent);color:var(--bad)}
+.sat-c.mid{background:var(--panel2)}
+@media(max-width:600px){.pfb-p{grid-template-columns:1fr;gap:2px}.pfr-stars>div{font-size:13px}.pfc-menu>ul{position:fixed;left:16px;right:16px;top:auto;width:auto;max-width:none}}
+.pfh-t td,.pfh-t th{text-align:right}.pfh-t td:nth-child(-n+4),.pfh-t th:nth-child(-n+4),.pfh-t td:last-child,.pfh-t th:last-child{text-align:left}
+.pfh-st td:nth-child(-n+2),.pfh-st th:nth-child(-n+2){text-align:left}.pfh-st td:nth-child(n+3),.pfh-st th:nth-child(n+3),.pfh-st td:last-child,.pfh-st th:last-child{text-align:right}
+.pfr-grid{align-items:start}.pfr-grid>.card{display:block}
+.pfr-kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;margin:0;font-size:13px}.pfr-kv dt{color:var(--muted);font-size:12px;padding-top:1px}.pfr-kv dd{margin:0;font-weight:600}
+.sat-t th,.sat-t td{text-align:center}.sat-t th:nth-child(-n+2),.sat-t td:nth-child(-n+2),.sat-g th{text-align:left}
+/* phone: release buttons now sit mid-tab (personality card follows); keep them clear of the bottom tab bar when scrolled to */
+@media(max-width:900px){#sheet :is([data-a=relAsk],[data-a=release],[data-a=relCancel],[data-a=retSugAsk]){scroll-margin-bottom:96px}}

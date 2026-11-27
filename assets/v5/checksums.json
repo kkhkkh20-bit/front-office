@@ -1,0 +1,1699 @@
+{
+  "algorithm": "SHA-256",
+  "path_base": "assets/v5/",
+  "excludes": [
+    "checksums.json"
+  ],
+  "file_count": 422,
+  "total_bytes": 44189879,
+  "files": {
+    "ASSET_PREVIEW.png": {
+      "bytes": 5441474,
+      "sha256": "38d8d4a456b8ef2a5043aa2997847a296aa974e8ccf3a3f8e6703de37f04d979"
+    },
+    "CLAUDE_HANDOFF.md": {
+      "bytes": 5631,
+      "sha256": "d1f21d3b2c2152e13a6fc0f4f95a67d72dd22f115ed4b8a7a7151b8eebcea816"
+    },
+    "README.md": {
+      "bytes": 13697,
+      "sha256": "fa2eea0c163d8ea69ffa74cad63d1660cf25055f500f19ade676b17d0e2edcd3"
+    },
+    "UNIFORM_REFERENCE_STUDY.md": {
+      "bytes": 8023,
+      "sha256": "4ff0658260bf6ac9cb1e20a53fc7894918e20ad708141e3286f9f63635b6978a"
+    },
+    "caps/png/128/busan_waves.png": {
+      "bytes": 8691,
+      "sha256": "480fd202c044736c53b59cc5263d22942aaa99d90d7fceea3a5ea0c094c1487e"
+    },
+    "caps/png/128/changwon_anchors.png": {
+      "bytes": 9397,
+      "sha256": "1a95275339ec8d862b8bbc2376dcaaf4228e23d450dafc0907b408ef8e2e7094"
+    },
+    "caps/png/128/daegu_thunders.png": {
+      "bytes": 9169,
+      "sha256": "a3627625c4cbbedfa2e421429e15c1d01a20b94383ddc1ea2cc3d400366e5e7f"
+    },
+    "caps/png/128/daejeon_redfox.png": {
+      "bytes": 8386,
+      "sha256": "87e770bd18641c94b11e623453c17cbc62a6a7985f767d52d118eac567d98c75"
+    },
+    "caps/png/128/goyang_storm.png": {
+      "bytes": 9232,
+      "sha256": "9465e49d004f18cb2dacd9378dd41597ed7147ff350ba23dfc4cd312736beed3"
+    },
+    "caps/png/128/gwangju_blazes.png": {
+      "bytes": 8318,
+      "sha256": "f1dfd1714c6031273a8a3baf4723ada3983cb87007d4483619232b8450186bd1"
+    },
+    "caps/png/128/incheon_seagulls.png": {
+      "bytes": 9020,
+      "sha256": "c6c694f251344577979d21de91b67be568c2f109e83cb1e8a2c1fbf83e6d0fb6"
+    },
+    "caps/png/128/korea.png": {
+      "bytes": 9196,
+      "sha256": "670ccf62b007a3a70627d9747e6adced87d684c56335ce09581d94ff08c5badf"
+    },
+    "caps/png/128/seoul_comets.png": {
+      "bytes": 9207,
+      "sha256": "3667876fdeb91f508a0edb31ebec3de5f5ef071c4b1379e6b6a1b3c7ec67af39"
+    },
+    "caps/png/128/seoul_hounds.png": {
+      "bytes": 8425,
+      "sha256": "59a38d142ccba005ece96673983455d1a6d247f2e7a7567e2225529085746bdc"
+    },
+    "caps/png/128/suwon_sparks.png": {
+      "bytes": 7888,
+      "sha256": "3fdbe249ac9549bf1ae4cbc3ff52889cb0902809eb744d866fab67b46ccb04d5"
+    },
+    "caps/png/256/busan_waves.png": {
+      "bytes": 24789,
+      "sha256": "8dac103b6cbcd6e0b724daad75a484889e9486ce0e01455aff4960a3b6ba0929"
+    },
+    "caps/png/256/changwon_anchors.png": {
+      "bytes": 27031,
+      "sha256": "9b4107967db6132e81397a712e7614b725ff74fb06225d24248928f6c82961b4"
+    },
+    "caps/png/256/daegu_thunders.png": {
+      "bytes": 26425,
+      "sha256": "3ade5312bb07dc4ebc00629e1f8e4f6c0e81479362f8b26a0a299287b276890d"
+    },
+    "caps/png/256/daejeon_redfox.png": {
+      "bytes": 23696,
+      "sha256": "8f029eab442b89ed07b21253e7658cde702c9c676d326f201a37bf8bbde1cde1"
+    },
+    "caps/png/256/goyang_storm.png": {
+      "bytes": 26215,
+      "sha256": "0c3c70f2b4c3475674912d60c2e0c87b9a2e581e4055305913138e71e9c839b6"
+    },
+    "caps/png/256/gwangju_blazes.png": {
+      "bytes": 23910,
+      "sha256": "3aba4b6163e1db74660d80098d66d8f010b1d131576cd0e1e1dc0c37cf898384"
+    },
+    "caps/png/256/incheon_seagulls.png": {
+      "bytes": 25877,
+      "sha256": "a18dd0ebc47a17b9a9562585fe6d05007b039c37bda07d1883514afe53e4fefe"
+    },
+    "caps/png/256/korea.png": {
+      "bytes": 26538,
+      "sha256": "439d456224312e7c69252bc96dfd39cb478a251da69d7540bf62aa4cc2731787"
+    },
+    "caps/png/256/seoul_comets.png": {
+      "bytes": 26734,
+      "sha256": "a3f3756e21104f64f143b6e74251fe9de06756fb9d2007373eca0ec4e5f37178"
+    },
+    "caps/png/256/seoul_hounds.png": {
+      "bytes": 24025,
+      "sha256": "3a100b1aabe6f36af7d5d6fad28b27c3b0c8851ad0cf46dd410a5f5f2518229f"
+    },
+    "caps/png/256/suwon_sparks.png": {
+      "bytes": 22113,
+      "sha256": "36b88aa0ab3af87b91608e8837b27968e41e602d346fc2c98a911c85bfe43834"
+    },
+    "caps/webp/128/busan_waves.webp": {
+      "bytes": 6290,
+      "sha256": "aea337c019150025466afc9d6cf5b55cfb7f842da9252da98b08bffae14ed2e2"
+    },
+    "caps/webp/128/changwon_anchors.webp": {
+      "bytes": 6956,
+      "sha256": "313a6a7ae8dae1445e4f44aa539fc8c36da296519980b4d59cb160287081f247"
+    },
+    "caps/webp/128/daegu_thunders.webp": {
+      "bytes": 6896,
+      "sha256": "eba7f9c78e534d716d0b68328f2536fd63ca062a5f4d3b631317b900b105f761"
+    },
+    "caps/webp/128/daejeon_redfox.webp": {
+      "bytes": 6856,
+      "sha256": "c36ac89a31b53b9f813fb491d2815bfbcf2a024f5d56b83845ab0bdd6b82871e"
+    },
+    "caps/webp/128/goyang_storm.webp": {
+      "bytes": 6310,
+      "sha256": "410f90ffb85071add3ff090d498b29a4572b61a5ce1afbd3d110017e12cc2522"
+    },
+    "caps/webp/128/gwangju_blazes.webp": {
+      "bytes": 6658,
+      "sha256": "9ec931cd7cf927b7fd0c81cda52ffe98a03e22a15afb5310a29dac2512a5a033"
+    },
+    "caps/webp/128/incheon_seagulls.webp": {
+      "bytes": 6926,
+      "sha256": "42285ff0c7285ba52a0c320881aff5d9d56753a5a417bd7dd48c898ced60a4ce"
+    },
+    "caps/webp/128/korea.webp": {
+      "bytes": 6804,
+      "sha256": "409bc3f4d2250b7a7869b4af43672a1f2afab4df243ede26cb47e6bbd1b26064"
+    },
+    "caps/webp/128/seoul_comets.webp": {
+      "bytes": 7064,
+      "sha256": "599b448b1089fccfa8aea5aa2fb4459f94c33672699755c9201d1323513a3eaa"
+    },
+    "caps/webp/128/seoul_hounds.webp": {
+      "bytes": 5938,
+      "sha256": "1b4d1109b5460cd74ff6df2e5bad83db75730428fa5921b8c985095d5930bb91"
+    },
+    "caps/webp/128/suwon_sparks.webp": {
+      "bytes": 5364,
+      "sha256": "3e2ecd09e635e6c64337777e1e006feec23af4c7cd432a3f247a77e28e01b7ca"
+    },
+    "caps/webp/256/busan_waves.webp": {
+      "bytes": 16500,
+      "sha256": "32e9d12fc2842275379b7b12d5561b2e28b22cda5ae144ca0dffc4ec3992db20"
+    },
+    "caps/webp/256/changwon_anchors.webp": {
+      "bytes": 18442,
+      "sha256": "c794a3fc1c8e0e176761717b4f1502b7bf353bdc302911bd512ee65ca9f0c2a1"
+    },
+    "caps/webp/256/daegu_thunders.webp": {
+      "bytes": 18122,
+      "sha256": "b0565c19aff2e85eaebb67d48c62a81b87328984434bd240191fa84a56b4d4e4"
+    },
+    "caps/webp/256/daejeon_redfox.webp": {
+      "bytes": 17168,
+      "sha256": "96f4c9bcb0262259231f80e0df6208c82bd6cb71595b15d245b5e6235ff16f90"
+    },
+    "caps/webp/256/goyang_storm.webp": {
+      "bytes": 16946,
+      "sha256": "7c822df26eb8bc7e323641091d4eff3236e0dd293bb535ff6846d0bb5cc29875"
+    },
+    "caps/webp/256/gwangju_blazes.webp": {
+      "bytes": 17340,
+      "sha256": "c59a0d13e4f3ccaa48046646d32889d9948573a3be8a3f101a5a0fa77ad89ef6"
+    },
+    "caps/webp/256/incheon_seagulls.webp": {
+      "bytes": 18130,
+      "sha256": "0f114ce2c33acbcd20342e54a126ce26cb971dcb6a742dadb68f23fa9d5c5df1"
+    },
+    "caps/webp/256/korea.webp": {
+      "bytes": 18442,
+      "sha256": "e1f4398e9657d34118961a3f28da01a2d4a5c67356451f7d6c29b41427cd5126"
+    },
+    "caps/webp/256/seoul_comets.webp": {
+      "bytes": 18322,
+      "sha256": "e5d75664f2fd289e64c9e3093633db6e81298ebf3609672f376217362e9fdc40"
+    },
+    "caps/webp/256/seoul_hounds.webp": {
+      "bytes": 15826,
+      "sha256": "ec1caf7008d2e6463849d560e2d6cec6bba81a984a600f8bd2f6df50105a489e"
+    },
+    "caps/webp/256/suwon_sparks.webp": {
+      "bytes": 14184,
+      "sha256": "de06f5ffbca29f6c824e2b976eacf9a125375d86211f4e054ac4cfaa813a6cc2"
+    },
+    "digits/png/256/0_fill.png": {
+      "bytes": 8981,
+      "sha256": "a6a4aa97d50067a1e4e3b9a5a74d0fb0de818544cdd8368b0cc64ff91fb32888"
+    },
+    "digits/png/256/0_outline.png": {
+      "bytes": 11144,
+      "sha256": "7eee0cab27a7eac0b9d5a56e6d128e55e7288195c5fa078ed0bc0ccdfbd36615"
+    },
+    "digits/png/256/1_fill.png": {
+      "bytes": 4499,
+      "sha256": "cdaeed8872698754abff3e8deb23e8e3040135405761d203046eac37723a3097"
+    },
+    "digits/png/256/1_outline.png": {
+      "bytes": 5706,
+      "sha256": "d53d2756508c5a29e3b1163ab42790fbfe36b0b68ff6685d617f602607de9757"
+    },
+    "digits/png/256/2_fill.png": {
+      "bytes": 6981,
+      "sha256": "28f444c3f155975011983528fa7325052f1902238f9643d69dd766f96fff13d8"
+    },
+    "digits/png/256/2_outline.png": {
+      "bytes": 8291,
+      "sha256": "21ad09233c363f671fe8a50d0b2e2aa56bba0dd5dc1a9550648bad07a3d6fd2b"
+    },
+    "digits/png/256/3_fill.png": {
+      "bytes": 8712,
+      "sha256": "62a45593630d6284d7bb5f400e80864fea5862b5400495cdae11d2e3561b60a0"
+    },
+    "digits/png/256/3_outline.png": {
+      "bytes": 10979,
+      "sha256": "1c12254cceb2a5bfc2de2e4f3388f23c86375c2cfab41966333a7a214a4faa63"
+    },
+    "digits/png/256/4_fill.png": {
+      "bytes": 6467,
+      "sha256": "b7ae6afe1827fe9ee4ac34138f66f35b55b5cd435a00172554910f9b423632bc"
+    },
+    "digits/png/256/4_outline.png": {
+      "bytes": 7786,
+      "sha256": "a9c267a2c48d4ccf93afd9d2f4f013f4051403de84da5f06fbb83e59f049c330"
+    },
+    "digits/png/256/5_fill.png": {
+      "bytes": 8433,
+      "sha256": "a7940cf53b0ef1d80b1ee54290242a6ed5cfdd3b4775fcc3bd926b16ce86c571"
+    },
+    "digits/png/256/5_outline.png": {
+      "bytes": 10103,
+      "sha256": "8dc16c0d56f8774c65be5c253874253d7f6f90ad16e958058d26f6ee6bcddb7f"
+    },
+    "digits/png/256/6_fill.png": {
+      "bytes": 9553,
+      "sha256": "2bf9433963855b29bc74d4918b31b7b72fbeb4eb64233e35c7b5dbe26283ab26"
+    },
+    "digits/png/256/6_outline.png": {
+      "bytes": 12083,
+      "sha256": "20c69a46a8448252bbf5de88584fbf1c4c4270cf7908598d70064e79d33b4df7"
+    },
+    "digits/png/256/7_fill.png": {
+      "bytes": 5799,
+      "sha256": "7411e9f136445d0b4c329fb56b30c0e6414d74cfb1727afe29444f071c3b6ef5"
+    },
+    "digits/png/256/7_outline.png": {
+      "bytes": 7407,
+      "sha256": "4ce64f3a6711547174f5636f9843a6c6d2888a59c683be6aab4f221852a0b467"
+    },
+    "digits/png/256/8_fill.png": {
+      "bytes": 10064,
+      "sha256": "9ea4469591270a4c960bce3ac71abca583309f943129b2191f5a5f2d3063c2e7"
+    },
+    "digits/png/256/8_outline.png": {
+      "bytes": 12453,
+      "sha256": "526be416b8e482e26d69312d14438e1970a7c5e19f3243304d3878fc8dcbd6dc"
+    },
+    "digits/png/256/9_fill.png": {
+      "bytes": 9855,
+      "sha256": "fd86b82ca476f7bfe5e5a0b5909b25063c2506adedbf20225b4dbe1ef1f20e81"
+    },
+    "digits/png/256/9_outline.png": {
+      "bytes": 12092,
+      "sha256": "a2667c95f2cba6d9ff1b0f52b3d44782133056eb7d496cd8f3c9bac5e59b47e2"
+    },
+    "digits/png/512/0_fill.png": {
+      "bytes": 34071,
+      "sha256": "f34e40d7467fa65121425326f3bdd667d50d63b4e1295d93c99ea7ea4885cde1"
+    },
+    "digits/png/512/0_outline.png": {
+      "bytes": 50203,
+      "sha256": "18f818ae7d7c55df6576867bf99df44bb6cc46da2235104fe602c18a1562e75e"
+    },
+    "digits/png/512/1_fill.png": {
+      "bytes": 20531,
+      "sha256": "8eb696fab7ef0980d96e717b2b8ac32179c199ed7384b67cf384b9222cdf4385"
+    },
+    "digits/png/512/1_outline.png": {
+      "bytes": 30573,
+      "sha256": "4906cd40ca4031801aeda27de91dfdaa31090a7db9713fca5af20609f820dc5b"
+    },
+    "digits/png/512/2_fill.png": {
+      "bytes": 28068,
+      "sha256": "e1446b03b41b81e1c2397b8d168d65bdfbf11672092c3688f86a1dee0cf7e1d4"
+    },
+    "digits/png/512/2_outline.png": {
+      "bytes": 41200,
+      "sha256": "cf4b46950d2307ce97497d3336acda44c1a8d006f571de30ed540cb35f211a31"
+    },
+    "digits/png/512/3_fill.png": {
+      "bytes": 33363,
+      "sha256": "70f31aa9cf81700c7aaa9ea180336d1af093496c656aecae2415d4a434ac50a4"
+    },
+    "digits/png/512/3_outline.png": {
+      "bytes": 49326,
+      "sha256": "16d42b72513dd68887bf1b724cbd1a34a4455003325698c304ad12d3ae9c7840"
+    },
+    "digits/png/512/4_fill.png": {
+      "bytes": 29485,
+      "sha256": "fa2cf71beceebec5529b75b6b45f31ce90b2439366c3a2508bd82fdd9c43a191"
+    },
+    "digits/png/512/4_outline.png": {
+      "bytes": 41033,
+      "sha256": "a53c515aedf01a0188ec0ccf66b945c5948101a5d30946ceba85e01aeba628f7"
+    },
+    "digits/png/512/5_fill.png": {
+      "bytes": 33077,
+      "sha256": "9eac8f498c5e5ef89c773e5dad93c953ad1f6a50d720f463a322b5fa652b025d"
+    },
+    "digits/png/512/5_outline.png": {
+      "bytes": 47626,
+      "sha256": "1f4f6227484ec6122a6389e6c7e99625a97b2210f6020e14663bbba703337384"
+    },
+    "digits/png/512/6_fill.png": {
+      "bytes": 35953,
+      "sha256": "81bb7079437bb877358d59dd9ece570deed2fcad024f5e83c04f2658b81894bb"
+    },
+    "digits/png/512/6_outline.png": {
+      "bytes": 54199,
+      "sha256": "325b7b29c314bf6a3f42a3243297a5fa08c545d3d89e8cef7133f80cee8b54a2"
+    },
+    "digits/png/512/7_fill.png": {
+      "bytes": 24858,
+      "sha256": "f44a461a9337c15082ad291c1de9840b2304a58df9f33f6a7d5575fd44bd867f"
+    },
+    "digits/png/512/7_outline.png": {
+      "bytes": 37827,
+      "sha256": "b0285c374fc8a6b25e73392179a5f40a50b08e33fe9fac4363e55a8727dba4e4"
+    },
+    "digits/png/512/8_fill.png": {
+      "bytes": 37484,
+      "sha256": "cf5d8167d9ef431a4fa54a1f58b19bcaf5457cefe77f12aa7654361d174479f0"
+    },
+    "digits/png/512/8_outline.png": {
+      "bytes": 54966,
+      "sha256": "8fb704fb4f9a019dcc57b23557efd821222f95dbec82ef647cbd619cfba6e6bb"
+    },
+    "digits/png/512/9_fill.png": {
+      "bytes": 36565,
+      "sha256": "d4d904370d079bc4d460ef4620f15dfb41c2d079b1341770431ad3c36aa4952d"
+    },
+    "digits/png/512/9_outline.png": {
+      "bytes": 53237,
+      "sha256": "6d88f4b5659d373f90e1958aa81f03e2c362e1618972a9cb3a2b66564b3e7a42"
+    },
+    "digits/webp/256/0_fill.webp": {
+      "bytes": 5502,
+      "sha256": "596b8b02e23ac2ef4cde496d895afd1b210ecd80b25454674cac44d3381f9c2e"
+    },
+    "digits/webp/256/0_outline.webp": {
+      "bytes": 7444,
+      "sha256": "f3af64db5d01d34839f92673b34873694c1fd7d3ffe84616db283c2bee9bbd26"
+    },
+    "digits/webp/256/1_fill.webp": {
+      "bytes": 2648,
+      "sha256": "5b0305a0ac7b82a0bb836192799be1ab1a3ff0dbf1930f0049bc695a9bfe43fc"
+    },
+    "digits/webp/256/1_outline.webp": {
+      "bytes": 4202,
+      "sha256": "b63132d217cf0c92a831fc0b02a58cf5250ac6a32bd259587ca76c10093ea31e"
+    },
+    "digits/webp/256/2_fill.webp": {
+      "bytes": 4216,
+      "sha256": "49cd4177d36f76c1767e37a367b4486e16f03bd7966e33f25daef4187df319ca"
+    },
+    "digits/webp/256/2_outline.webp": {
+      "bytes": 5814,
+      "sha256": "31ea86a42603d8de97dc4b8ebff70cfeecdb458a1f185d978071c29694ffcc48"
+    },
+    "digits/webp/256/3_fill.webp": {
+      "bytes": 5058,
+      "sha256": "fc207d74dcab36240cf139a0510941dd21b19e543335d4462804e89cb7aa721a"
+    },
+    "digits/webp/256/3_outline.webp": {
+      "bytes": 6970,
+      "sha256": "db2a955ad85e3b80a36a4e11879d66a2279ecd2506d356a3c8d2994bb3805b4c"
+    },
+    "digits/webp/256/4_fill.webp": {
+      "bytes": 3730,
+      "sha256": "cb43d42b598758ad8a27cf3c992890e2605569c079eddd5bc538f0923600f8bf"
+    },
+    "digits/webp/256/4_outline.webp": {
+      "bytes": 5668,
+      "sha256": "fc9e54779c2366d2e84ac18272f537dbb4d34aead90bd57d00df511cb481e086"
+    },
+    "digits/webp/256/5_fill.webp": {
+      "bytes": 5074,
+      "sha256": "0d0fc480f71966d1b65f5478ddad285fd30917d2c44281acf6257c3163326547"
+    },
+    "digits/webp/256/5_outline.webp": {
+      "bytes": 6826,
+      "sha256": "820923565ab65373df9ccb7e39bc3511fc72f78995f82e7c81380c21b8320033"
+    },
+    "digits/webp/256/6_fill.webp": {
+      "bytes": 5622,
+      "sha256": "c41d92b265bfa36dd949059b9ea4b333260f71d7e100460e5d06fee2bd82dbbc"
+    },
+    "digits/webp/256/6_outline.webp": {
+      "bytes": 7806,
+      "sha256": "5c017f15f9d2178c39790810d3328add582abe9edcf8ba23384a2cc282f5d47e"
+    },
+    "digits/webp/256/7_fill.webp": {
+      "bytes": 3282,
+      "sha256": "2fbb931afdb49ee284783e2d416578451c7df40e947ac9dc3c096e4cd4913b0c"
+    },
+    "digits/webp/256/7_outline.webp": {
+      "bytes": 4890,
+      "sha256": "b115e77fe7bda94c88b7f404ba92ad697d80c5d205a2601cf728569eff283458"
+    },
+    "digits/webp/256/8_fill.webp": {
+      "bytes": 5796,
+      "sha256": "e7018b2c6e80feb410e9266483e494eedd9cf4582ba75c4cdfc35eedd8d2eb2a"
+    },
+    "digits/webp/256/8_outline.webp": {
+      "bytes": 8042,
+      "sha256": "855f13fe3555c0e0f70f5a91bcc701ba827200c09de4da69a9a3bef7e37777f0"
+    },
+    "digits/webp/256/9_fill.webp": {
+      "bytes": 5868,
+      "sha256": "44ae82bb0565a806423541c5fdede6325033fe52b293b95c23cec2b6ccc54502"
+    },
+    "digits/webp/256/9_outline.webp": {
+      "bytes": 7736,
+      "sha256": "6ae9899f99865fd2686e039f49dfe8aa03a0329aaafc4423f8208e1cc12214d8"
+    },
+    "digits/webp/512/0_fill.webp": {
+      "bytes": 22062,
+      "sha256": "bd601bbd2b71fed8adc1084214ceadf5d5989b0f1010294f6af0bc0b73536e33"
+    },
+    "digits/webp/512/0_outline.webp": {
+      "bytes": 34690,
+      "sha256": "51052065371842fa281a41e943fe78cc855191fead1d9fb0000d1e608effe9bf"
+    },
+    "digits/webp/512/1_fill.webp": {
+      "bytes": 13204,
+      "sha256": "6ede22f433f8700922c6c85bfd340cbcf0517e36dfb17f4bd9fe7a1ed8525ce3"
+    },
+    "digits/webp/512/1_outline.webp": {
+      "bytes": 24912,
+      "sha256": "babb3cbd34502b87e0e329e9e470863e3cfa713f3628943901d4c527ed3f1c84"
+    },
+    "digits/webp/512/2_fill.webp": {
+      "bytes": 19094,
+      "sha256": "609b1b56036a54c1d8a3a2d5fa5d8de1fdc58cbd01b85da031695e7fd88c3237"
+    },
+    "digits/webp/512/2_outline.webp": {
+      "bytes": 29808,
+      "sha256": "1fdcf497e4d3617eafb97a03849383305748c5693d6d011f2aa9b731781846db"
+    },
+    "digits/webp/512/3_fill.webp": {
+      "bytes": 21754,
+      "sha256": "1d76ae7b08cf0ead0cad29f38f2680913e18b47917e53429831eed05b572eab1"
+    },
+    "digits/webp/512/3_outline.webp": {
+      "bytes": 33500,
+      "sha256": "77ee51780b317715faacf58e9ec429a4047e7fd81d29169f0900e043889cdc2a"
+    },
+    "digits/webp/512/4_fill.webp": {
+      "bytes": 19506,
+      "sha256": "abfc167142cfab70d864ff8aba28336ebe3de19a40752db08f63c53dd6519777"
+    },
+    "digits/webp/512/4_outline.webp": {
+      "bytes": 29888,
+      "sha256": "b5115831d8e3e81e2f288683a180492b959859c27ce93e2b0965bf4c443bef03"
+    },
+    "digits/webp/512/5_fill.webp": {
+      "bytes": 22048,
+      "sha256": "5e78f8e307149c89d69b8876479e6d996f0404c2a5dc42ca37ce85cbe0b186f2"
+    },
+    "digits/webp/512/5_outline.webp": {
+      "bytes": 33938,
+      "sha256": "41dea2c18e0de5c8395e76db7418077e230f3314b24e458242793bd537fe6c21"
+    },
+    "digits/webp/512/6_fill.webp": {
+      "bytes": 22908,
+      "sha256": "086140072837e14db9b95927dee836ec456f343f2aeacc6429ca957b099f9006"
+    },
+    "digits/webp/512/6_outline.webp": {
+      "bytes": 36496,
+      "sha256": "9cdd66e3dbca4c7bf9bd34216645b9326162c5d64316ebd666275bb449b074b3"
+    },
+    "digits/webp/512/7_fill.webp": {
+      "bytes": 15710,
+      "sha256": "1fbad52b7901f065cdade9afb9eb046e85a27cfd494c515521d86f2df355a687"
+    },
+    "digits/webp/512/7_outline.webp": {
+      "bytes": 25690,
+      "sha256": "a9fb9e63cfaaea745a4f64a5b99063251cc1e18956642fa77880e00768081040"
+    },
+    "digits/webp/512/8_fill.webp": {
+      "bytes": 24130,
+      "sha256": "2df672a2cef0e5bb7f48751b167e6049e675f14966d643938098e9a488320856"
+    },
+    "digits/webp/512/8_outline.webp": {
+      "bytes": 37710,
+      "sha256": "fcf5c52303672aa1ed8eff8ed4ffe8ce8f979ed3aebc0e71666911307a7e734f"
+    },
+    "digits/webp/512/9_fill.webp": {
+      "bytes": 23600,
+      "sha256": "c939644308b574104556b9809a8032c0f2eba5c3a3352f2542857c5f1d316170"
+    },
+    "digits/webp/512/9_outline.webp": {
+      "bytes": 35720,
+      "sha256": "a85ae689ffb8b0d397678fc06c021bb169d35400d0cca5c77b52d79a95842b00"
+    },
+    "face_marks/png/256/busan_waves_cap.png": {
+      "bytes": 1669,
+      "sha256": "0528d88be39f44b7a49188a423f942a727681830d07d5d77b4518b2de6e50a11"
+    },
+    "face_marks/png/256/busan_waves_chest.png": {
+      "bytes": 12213,
+      "sha256": "e5d7bb771191afb170ca45a3bd861034d95d0d6748b5dbfd6b3b8d92d36660d5"
+    },
+    "face_marks/png/256/changwon_anchors_cap.png": {
+      "bytes": 1932,
+      "sha256": "d8488e9a1d527fd263311dfda5f09c229b6f2776db6b552259576340329e668d"
+    },
+    "face_marks/png/256/changwon_anchors_chest.png": {
+      "bytes": 12958,
+      "sha256": "053ec84c8328508a905f774e1843422310fc453d62bcfef935de2058637f9112"
+    },
+    "face_marks/png/256/daegu_thunders_cap.png": {
+      "bytes": 1392,
+      "sha256": "7c9ce3ec57be74ff638879f44fbe56479e11161a55b8600dea31d892dd406939"
+    },
+    "face_marks/png/256/daegu_thunders_chest.png": {
+      "bytes": 12332,
+      "sha256": "34d1d3ba253b18cb0b038fba95e6081f73540fef44d30ab2ac4d01ce69c66bae"
+    },
+    "face_marks/png/256/daejeon_redfox_cap.png": {
+      "bytes": 1822,
+      "sha256": "3da2c564cb7ee456c5261d373959aa4c4c87ede6bf789e97a65f2aa026703c9a"
+    },
+    "face_marks/png/256/daejeon_redfox_chest.png": {
+      "bytes": 11916,
+      "sha256": "48d1542b5bb3111c54ab7336a121083c6079c26bca72b847a0e045cd9c69a1b8"
+    },
+    "face_marks/png/256/goyang_storm_cap.png": {
+      "bytes": 1822,
+      "sha256": "5e2dfe5efe6fee92242d6e69f5a96ff44c19f5abf40798d684567c6cf0773d91"
+    },
+    "face_marks/png/256/goyang_storm_chest.png": {
+      "bytes": 11975,
+      "sha256": "0385d88a5ca949db3bd718cfb8cf6321f7c6ea8514d86cbb35c26eda4b149437"
+    },
+    "face_marks/png/256/gwangju_blazes_cap.png": {
+      "bytes": 2197,
+      "sha256": "ffee60d788a4761ff19f5aab5d5bb72dc9d931c6eda1383aa110ac3d9171b41d"
+    },
+    "face_marks/png/256/gwangju_blazes_chest.png": {
+      "bytes": 11492,
+      "sha256": "269eb5acfa8836c334e30695878450cd63d802f66f11f1805d003cc7662c6fed"
+    },
+    "face_marks/png/256/incheon_seagulls_cap.png": {
+      "bytes": 1388,
+      "sha256": "4f9cd4c11e68bfa6ec4be1a17f24f169f8ecb3504b24574520e30a3027f1a913"
+    },
+    "face_marks/png/256/incheon_seagulls_chest.png": {
+      "bytes": 12244,
+      "sha256": "6f3fbd49f3e875ce27a86286d0d3eac39e6b3d265c41492fe55fd4490084b146"
+    },
+    "face_marks/png/256/korea_cap.png": {
+      "bytes": 2689,
+      "sha256": "7f9774462055728bc88e8eb49e8a8297a5fb5d20aadd6283ec59d7d04e169e97"
+    },
+    "face_marks/png/256/korea_chest.png": {
+      "bytes": 12015,
+      "sha256": "bf40e234c45ba484f11c9382851378fc285268aa63abb8f0dc0528a5083f6036"
+    },
+    "face_marks/png/256/seoul_comets_cap.png": {
+      "bytes": 1392,
+      "sha256": "e9542e8d736cd6ee376a6ef495cb85b9f77619e569e65df21cc4b4d246c785c7"
+    },
+    "face_marks/png/256/seoul_comets_chest.png": {
+      "bytes": 11894,
+      "sha256": "47fc4d2ef0af45edb84d1f9fade633da1de0efb981cb0053aa725b22432b3604"
+    },
+    "face_marks/png/256/seoul_hounds_cap.png": {
+      "bytes": 1550,
+      "sha256": "25d53149cd5cc32bc606e00e4429fb558b451133760c6fca161472f2b5fe2456"
+    },
+    "face_marks/png/256/seoul_hounds_chest.png": {
+      "bytes": 12437,
+      "sha256": "d7a2abf2d4d9c0be977a0773833ae7b16fe6d3aa54615b24f578fc63fdb66066"
+    },
+    "face_marks/png/256/suwon_sparks_cap.png": {
+      "bytes": 1445,
+      "sha256": "2536d12b7fe33536f746123dc7b0015f252998a8a7e807d7ebd6fb2b12bbebe0"
+    },
+    "face_marks/png/256/suwon_sparks_chest.png": {
+      "bytes": 12805,
+      "sha256": "07eeb33edbacff1c3ad66b84d92281596b0722ff4505aee8016b7011bc5fb0ab"
+    },
+    "face_marks/png/512/busan_waves_cap.png": {
+      "bytes": 9044,
+      "sha256": "47622d6c36a102f84f8eab9e185a7b45cd9733364a282f40978ddbe7114d0420"
+    },
+    "face_marks/png/512/busan_waves_chest.png": {
+      "bytes": 31297,
+      "sha256": "f68a2d59d4eb219aa110fbba5988e655202d52a01f0e62d6499992b5dbd63854"
+    },
+    "face_marks/png/512/changwon_anchors_cap.png": {
+      "bytes": 9995,
+      "sha256": "3dfa23d483fbee8ef42d778ff3ba0c7beac0129e71c0580ead0b0c0ab6726234"
+    },
+    "face_marks/png/512/changwon_anchors_chest.png": {
+      "bytes": 34386,
+      "sha256": "742ea36d02fd96930b85f1a6be5efd0f8590099978f39e5beba095ddbeebd739"
+    },
+    "face_marks/png/512/daegu_thunders_cap.png": {
+      "bytes": 7558,
+      "sha256": "5f0ac3e1fafec85d6ee3cb4676def9459a9386fb0a7be7c28157260ae3419cd3"
+    },
+    "face_marks/png/512/daegu_thunders_chest.png": {
+      "bytes": 33647,
+      "sha256": "327c05c6c73df1e18ea1b553d34a78a908e9bfb43c16a31094d4fb37bd559f5e"
+    },
+    "face_marks/png/512/daejeon_redfox_cap.png": {
+      "bytes": 8763,
+      "sha256": "61dda3facaac42349650a66413f882579bc2999f814c76c2866471384cf58ef5"
+    },
+    "face_marks/png/512/daejeon_redfox_chest.png": {
+      "bytes": 32775,
+      "sha256": "b679da9d8ae9ff524749cf706416c5cd8ccfa488fef49df98202e272cca4e667"
+    },
+    "face_marks/png/512/goyang_storm_cap.png": {
+      "bytes": 9669,
+      "sha256": "9f9b699f60798da4618ce3dea863352910954eb759b94ea4cf79312e4731076f"
+    },
+    "face_marks/png/512/goyang_storm_chest.png": {
+      "bytes": 31051,
+      "sha256": "dbb766c692b0b8e7691d8468d23660d4f5d6e47c0784a702c02e7ce98773a4f0"
+    },
+    "face_marks/png/512/gwangju_blazes_cap.png": {
+      "bytes": 9613,
+      "sha256": "b41bfa3e9b8002d221b711695757d21bc78119961a0afb13cda882e8e8cf41d6"
+    },
+    "face_marks/png/512/gwangju_blazes_chest.png": {
+      "bytes": 31933,
+      "sha256": "b446c4dca47f6b694def8dea0687c975da119188647105ca6aeccc42592604d0"
+    },
+    "face_marks/png/512/incheon_seagulls_cap.png": {
+      "bytes": 7910,
+      "sha256": "7e84df10302b0854e888745e43506ed02130e0b57a4ce954f3647c4e774dd843"
+    },
+    "face_marks/png/512/incheon_seagulls_chest.png": {
+      "bytes": 32967,
+      "sha256": "4323ad0783132970a46c9482859c763cad9c33984065f28e0eee96bd016a7ca9"
+    },
+    "face_marks/png/512/korea_cap.png": {
+      "bytes": 11819,
+      "sha256": "1e6c8318fd3137881d93dd1f377922ac0dae5cce695b64f937ce2d82bff02daa"
+    },
+    "face_marks/png/512/korea_chest.png": {
+      "bytes": 31804,
+      "sha256": "87e527b009b299946d9ce9b77b7eb3b66fbbae60d8f48e3f77ac7ea2fe227c76"
+    },
+    "face_marks/png/512/seoul_comets_cap.png": {
+      "bytes": 8201,
+      "sha256": "ea2a92f77730be7afe9545ee69012fd45f54f30c1ec6f24994ed6d759fbd0e63"
+    },
+    "face_marks/png/512/seoul_comets_chest.png": {
+      "bytes": 32096,
+      "sha256": "cec01fa145644587c4af72006509f0934d3f2497237f7827f164460596ddcc31"
+    },
+    "face_marks/png/512/seoul_hounds_cap.png": {
+      "bytes": 8319,
+      "sha256": "1406594a4524be87d83a6cb2d24cf6ee08d2c77c6c7371d128e7a999fc62fa15"
+    },
+    "face_marks/png/512/seoul_hounds_chest.png": {
+      "bytes": 32344,
+      "sha256": "4daf3fcbd5f29d6aebcbc7be75e25855c2a3ef88fc2892983377e812555e0e83"
+    },
+    "face_marks/png/512/suwon_sparks_cap.png": {
+      "bytes": 8221,
+      "sha256": "dbdce0e9aeaacc2cf955dcee341cbd6affa53cbb82ead7d22c9aa85b5b42e9c5"
+    },
+    "face_marks/png/512/suwon_sparks_chest.png": {
+      "bytes": 33089,
+      "sha256": "feef33e32ec9d8031f0215717072b10c0af0b94f077e8873449f3c90a4d17ca3"
+    },
+    "face_marks/webp/256/busan_waves_cap.webp": {
+      "bytes": 986,
+      "sha256": "1562893e51639d82e2a9ecdfef01c6d6ee0233815f1e00f739afd2570104c509"
+    },
+    "face_marks/webp/256/busan_waves_chest.webp": {
+      "bytes": 9218,
+      "sha256": "71fae5270f5550c7a1c728943f7cb015f66a1cdf3ffe00c037551bfc59ba77fb"
+    },
+    "face_marks/webp/256/changwon_anchors_cap.webp": {
+      "bytes": 1108,
+      "sha256": "63d271bd207cb7d253e0776292fd7549518ac98c06f9453714f0f61ff40dd8b3"
+    },
+    "face_marks/webp/256/changwon_anchors_chest.webp": {
+      "bytes": 10376,
+      "sha256": "a91fd4612b1a72476e195a656c951d856273914421ad6a9c81fca3a3722df721"
+    },
+    "face_marks/webp/256/daegu_thunders_cap.webp": {
+      "bytes": 782,
+      "sha256": "7968299e51ece0b4cc9339a6b737c654ff3d134ce5fa021a1a336a3474a328db"
+    },
+    "face_marks/webp/256/daegu_thunders_chest.webp": {
+      "bytes": 11178,
+      "sha256": "0b6a24b1e8630d2cab5f7deed7f2b3ee903f08820e45d386bca3c6b7f77366c2"
+    },
+    "face_marks/webp/256/daejeon_redfox_cap.webp": {
+      "bytes": 1084,
+      "sha256": "301f3b07cbdd4c6a0f02040b746886065033797fe9d4877ce547c526df4d0b12"
+    },
+    "face_marks/webp/256/daejeon_redfox_chest.webp": {
+      "bytes": 10798,
+      "sha256": "26362aa9ee45f186ac71750658d0951c149543789431de28e80016d40a8e1220"
+    },
+    "face_marks/webp/256/goyang_storm_cap.webp": {
+      "bytes": 1050,
+      "sha256": "bf25184c2c21cf8a6cdc42071bdc4463b7a0c0f16113db7a2ed1002cb05029ec"
+    },
+    "face_marks/webp/256/goyang_storm_chest.webp": {
+      "bytes": 9472,
+      "sha256": "af0a798dfd17884d6e49863e2802bbdf0aaab61c2473902f5984380a1abe8117"
+    },
+    "face_marks/webp/256/gwangju_blazes_cap.webp": {
+      "bytes": 1310,
+      "sha256": "c6ce890cefd9231faa7bd2b115c1acbfe04351b0bc98b9ffda4e27045713c6ae"
+    },
+    "face_marks/webp/256/gwangju_blazes_chest.webp": {
+      "bytes": 8956,
+      "sha256": "4d7d4e9b01fc3b4f42506eadc259ee6ab5f1aea937f5643670473267173f8cb2"
+    },
+    "face_marks/webp/256/incheon_seagulls_cap.webp": {
+      "bytes": 828,
+      "sha256": "4974a770d2a4e476782b373a6c92fa7aafe4cc9a541efed9f24cb4a99e8a5ef5"
+    },
+    "face_marks/webp/256/incheon_seagulls_chest.webp": {
+      "bytes": 10666,
+      "sha256": "6251c10555646aeeff7a4d30fccc423dc443b604e016b43d4879c93f6c243c0f"
+    },
+    "face_marks/webp/256/korea_cap.webp": {
+      "bytes": 1942,
+      "sha256": "4bcf4342eb05400ed04df60a0d39d39644025d715b81a621d34727bf8dab1465"
+    },
+    "face_marks/webp/256/korea_chest.webp": {
+      "bytes": 9492,
+      "sha256": "0a981f6b77959813fcfab8009bc92d0a7f6bc8936f99b16cb51f26e5ccb5df41"
+    },
+    "face_marks/webp/256/seoul_comets_cap.webp": {
+      "bytes": 792,
+      "sha256": "1d7b1eb9524e82a4d740b92ac68362fd16daf3365ab89d683636c43629cfec4e"
+    },
+    "face_marks/webp/256/seoul_comets_chest.webp": {
+      "bytes": 10430,
+      "sha256": "1beebbf70c3a3f61f513a9476b0fe1c5d54846c15d95bdacb5da9285c826fa20"
+    },
+    "face_marks/webp/256/seoul_hounds_cap.webp": {
+      "bytes": 918,
+      "sha256": "ff3580f7b419192413ecc467d75d6bf13c821b7f291d4079c4a120f5c7ebf78a"
+    },
+    "face_marks/webp/256/seoul_hounds_chest.webp": {
+      "bytes": 9114,
+      "sha256": "1d3ddb52566a590795685476f1786a51faf65ef09e8680780d7c88bcd3b782c0"
+    },
+    "face_marks/webp/256/suwon_sparks_cap.webp": {
+      "bytes": 854,
+      "sha256": "d5be31161e951092f8b66147d60034606ce494af4dca9bdb5d5c96b8a230766c"
+    },
+    "face_marks/webp/256/suwon_sparks_chest.webp": {
+      "bytes": 8106,
+      "sha256": "4ac22010624d6ca9c3a1fc360f34fccd38a995f8478069c712fff879c70d8113"
+    },
+    "face_marks/webp/512/busan_waves_cap.webp": {
+      "bytes": 5016,
+      "sha256": "a55abd60d7f2871119f81d22e625b0cb815e82010bfcbf55165d891040d13ea6"
+    },
+    "face_marks/webp/512/busan_waves_chest.webp": {
+      "bytes": 20376,
+      "sha256": "27418fa35b72eef6e6ca03d5993794ca9890147a67940b18e131db20558a0c3a"
+    },
+    "face_marks/webp/512/changwon_anchors_cap.webp": {
+      "bytes": 5526,
+      "sha256": "52c855d72dd07b7e3f1ff5a5e9aeb95e2c8f05c8aa9b99982e77ffcfe416fbff"
+    },
+    "face_marks/webp/512/changwon_anchors_chest.webp": {
+      "bytes": 22886,
+      "sha256": "9dfc515bb4634c0be753fc3fd05b3dc84f81cedfc2d6cf6acc98a4b70feb3183"
+    },
+    "face_marks/webp/512/daegu_thunders_cap.webp": {
+      "bytes": 4080,
+      "sha256": "fcc9c96da3030998aea11eece4ac1537e9447082868d49a922f428bfc11d5e7c"
+    },
+    "face_marks/webp/512/daegu_thunders_chest.webp": {
+      "bytes": 23122,
+      "sha256": "8dfa10ff165b354966faa37d10b0c12b9f9ecd0cfd10f0f00ef36094a7ef8830"
+    },
+    "face_marks/webp/512/daejeon_redfox_cap.webp": {
+      "bytes": 5196,
+      "sha256": "c8ab472203defbf1b45a306338a71e1a845e6997c703e2d4a377072b5c66ff42"
+    },
+    "face_marks/webp/512/daejeon_redfox_chest.webp": {
+      "bytes": 22556,
+      "sha256": "814bc2cd99d128beb09f0a2b9cfda42f86670ea31f2139348701bc19c89d6aba"
+    },
+    "face_marks/webp/512/goyang_storm_cap.webp": {
+      "bytes": 5456,
+      "sha256": "4d3299f888300268c1aff4d4ed0443284cf9898c34f2481b6956defef00f6c8e"
+    },
+    "face_marks/webp/512/goyang_storm_chest.webp": {
+      "bytes": 19976,
+      "sha256": "3d98139d0b27bc35c7306e0991fd0ced99bf4131a0b14ccbdab35a14ea05068d"
+    },
+    "face_marks/webp/512/gwangju_blazes_cap.webp": {
+      "bytes": 6074,
+      "sha256": "12c450c17bcdc90c5c3a9a9d0cff3e43e53d3f825b3701d48ade463cf991f46b"
+    },
+    "face_marks/webp/512/gwangju_blazes_chest.webp": {
+      "bytes": 22004,
+      "sha256": "de3559c22958175c1cd553d6b969f8931051e2919f0fead7820edffdc8f71873"
+    },
+    "face_marks/webp/512/incheon_seagulls_cap.webp": {
+      "bytes": 4340,
+      "sha256": "4b6991998ceec6704324f953e397dd2d57c880c362f8914aa2dea7c4f90c2d8f"
+    },
+    "face_marks/webp/512/incheon_seagulls_chest.webp": {
+      "bytes": 22808,
+      "sha256": "b79c620d47d9a5092137dbe688de476a6ee2ff3e8dffd6f8a234c863f28ea7aa"
+    },
+    "face_marks/webp/512/korea_cap.webp": {
+      "bytes": 7278,
+      "sha256": "95aa8a9fae97f71c9cc0eba292baba379b5704c86270e2d3965ab30ecacf7220"
+    },
+    "face_marks/webp/512/korea_chest.webp": {
+      "bytes": 20524,
+      "sha256": "2477f1432c00a0c1757837089b45e7929d119b1cbedf6b119f209e7303113434"
+    },
+    "face_marks/webp/512/seoul_comets_cap.webp": {
+      "bytes": 4488,
+      "sha256": "cc0081caac3b477029ce31568181a9289ddcc846785b1f39e30dbcb6b5e055a1"
+    },
+    "face_marks/webp/512/seoul_comets_chest.webp": {
+      "bytes": 21516,
+      "sha256": "0bb362abfab773a9b23bcc28e289c9f06ce2f9d02db5b94cf76dcce92fc8cef2"
+    },
+    "face_marks/webp/512/seoul_hounds_cap.webp": {
+      "bytes": 4546,
+      "sha256": "ae556f20b78c2800cb237c883b450971e14f0e1e6fc356e0cf40d94cdb857827"
+    },
+    "face_marks/webp/512/seoul_hounds_chest.webp": {
+      "bytes": 24362,
+      "sha256": "c297e3486bd8a7409654fa6c7c7dc01d5032fe4f3715d289491426300684399a"
+    },
+    "face_marks/webp/512/suwon_sparks_cap.webp": {
+      "bytes": 4482,
+      "sha256": "bc432694274cafdcd02f34e0666e3c69846c82053313673470b5b9dd3d169809"
+    },
+    "face_marks/webp/512/suwon_sparks_chest.webp": {
+      "bytes": 21604,
+      "sha256": "715b22a64766dd8519154f677145f525565d9613827dec8c2f88fab8d5208e64"
+    },
+    "faces_test/manifest.json": {
+      "bytes": 3857,
+      "sha256": "394dffac85b46c7545ce661ded28418f9046077575e9c0f0ba560ea930389c23"
+    },
+    "faces_test/masks/512/black_01_key_albedo.png": {
+      "bytes": 4532,
+      "sha256": "9cf95011c3574eaac2dcca1433728f744894058f994cd683d446831fd3451b8e"
+    },
+    "faces_test/masks/512/black_01_key_mask.png": {
+      "bytes": 2742,
+      "sha256": "14f87a7b13d10d5cd507eb2f2e675c530ae81de771a796034d251923e40333c1"
+    },
+    "faces_test/masks/512/black_01_key_shading.png": {
+      "bytes": 122982,
+      "sha256": "f640ccd5ce73c0020e8250837f6058ab8ad4647e7e30f92c94425612b168dbf5"
+    },
+    "faces_test/masks/512/ko_late20s_01_key_albedo.png": {
+      "bytes": 4678,
+      "sha256": "780fc4ff769af6af03bd40885a5bb9010f4477b33dfed51fcd41a6f95c7996ad"
+    },
+    "faces_test/masks/512/ko_late20s_01_key_mask.png": {
+      "bytes": 3038,
+      "sha256": "50dd83cb5cd2461ae15d08f3d1a3fae0b9164b63e21b33f5c37d92bc5fc5fedf"
+    },
+    "faces_test/masks/512/ko_late20s_01_key_shading.png": {
+      "bytes": 120972,
+      "sha256": "3ef42dceadff12883ec80bf856c3675f0bd7cef4a87b370963e6fa792d1aeb70"
+    },
+    "faces_test/png/512/black_01.png": {
+      "bytes": 350670,
+      "sha256": "e0f5ac4b6f1851953c46bdea8dbbfe446f2c40515d58ebaeb7e707510cf71918"
+    },
+    "faces_test/png/512/ko_late20s_01.png": {
+      "bytes": 346107,
+      "sha256": "7250a98e8404602f80aa398a656ad32dd2dee1e17e36ac6ba39c65895b056849"
+    },
+    "faces_test/webp/128/black_01.webp": {
+      "bytes": 2246,
+      "sha256": "b85eac74569604b57c9115678b8ce6dae4b2adb968123a09a22aef0f75c6b055"
+    },
+    "faces_test/webp/128/ko_late20s_01.webp": {
+      "bytes": 2406,
+      "sha256": "5f48df1ae0545e9a9b99c31a0a414fcbc2c432bdfe4be7cb4017993b38c64bdd"
+    },
+    "faces_test/webp/256/black_01.webp": {
+      "bytes": 5292,
+      "sha256": "cb2192db96c02da8e0a0b829dcf15122a0bbf94cf4accdd7c16e93a29c05b57d"
+    },
+    "faces_test/webp/256/ko_late20s_01.webp": {
+      "bytes": 5686,
+      "sha256": "92d7fea97237185eb8d4ce0b0d4ea19be3cf75f2ef401f0d18035c7d545142ec"
+    },
+    "manifest.json": {
+      "bytes": 187034,
+      "sha256": "f5ac84d70aea223498cc7300a20740413f0c07a5041b5661729da08385486b34"
+    },
+    "previews/base_plates.png": {
+      "bytes": 711954,
+      "sha256": "7628778d5da1de9141a1d1f12af7ec229f8a991f6dd0e74fd0df89635731a854"
+    },
+    "previews/caps.png": {
+      "bytes": 204195,
+      "sha256": "a979b7bb0a1c366b32fd1bc8f67c99f2d1abab837726d2de714066e99311ec8a"
+    },
+    "previews/composites_all_teams.png": {
+      "bytes": 1352191,
+      "sha256": "1d6f9745d4551d48b7377d798fcd92ebc67037fb2a235f40bdf7c5f2418f382a"
+    },
+    "previews/digits.png": {
+      "bytes": 90272,
+      "sha256": "1837b98155ed5aa68ef9078528721fdc658d67a313060099885a4c3267ab188c"
+    },
+    "previews/face_marks.png": {
+      "bytes": 254716,
+      "sha256": "eef4c7188fbb9953127427124c003b5972875bac16a0d022a7e8ab997f08d6fd"
+    },
+    "previews/text_slots.png": {
+      "bytes": 328400,
+      "sha256": "e4a7e3783920a04392551484291904b3ce93f3742bc36da0ef6b07e14512f964"
+    },
+    "previews/uniform_design_directions.png": {
+      "bytes": 1312535,
+      "sha256": "bba2cf925bf5e150d6d14787bd791b2f00e5f902ff0a6b121f3d1b5bef8c7fff"
+    },
+    "previews/uniforms_away.png": {
+      "bytes": 1036050,
+      "sha256": "2fc16e8d8c5e9106cd4d719432e14d49005477957a4fa5702cea315129521511"
+    },
+    "previews/uniforms_before_after.png": {
+      "bytes": 826671,
+      "sha256": "bd650aaf5014633286bed7f9de7774c43bee0888e3d51fcc5bcc3c3bffcbf26a"
+    },
+    "previews/uniforms_home.png": {
+      "bytes": 1046778,
+      "sha256": "24380b160b61cda991041375d1e8c0106ebdb4916b56c9b1d131ce81e5fad96a"
+    },
+    "previews/uniforms_light.png": {
+      "bytes": 1052232,
+      "sha256": "a8e35bb8f7772ec95ae840ac08bd5b7c2ebc005d07467cbca90bb4697f02ac8e"
+    },
+    "source/embroidery_studio.blend": {
+      "bytes": 5286849,
+      "sha256": "450ba0387b01d4abba2c63262935c435cf71565bf49d87b73ebace1a161463bb"
+    },
+    "source/render_metadata.json": {
+      "bytes": 13295,
+      "sha256": "8b6dcd71bac05a24c72c3b77d084f8b30c6e7de55eb5a97cd8117f0efc2b0e5a"
+    },
+    "uniforms/designs.json": {
+      "bytes": 11914,
+      "sha256": "e9c31306a424dd88515549125032db764d6247a87f9469518f20534709e95b70"
+    },
+    "uniforms/png/256/busan_waves_away_back.png": {
+      "bytes": 52994,
+      "sha256": "40d00bc5a925a80ab20de9dd4b992883e4bc3ea9c2ffa771edc097e4abaa4aa1"
+    },
+    "uniforms/png/256/busan_waves_away_front.png": {
+      "bytes": 62144,
+      "sha256": "ce53b8145156f4b2760a2825caae7d900ac4e0ffecc34771061ca8a1990957ee"
+    },
+    "uniforms/png/256/busan_waves_home_back.png": {
+      "bytes": 55098,
+      "sha256": "65828175c62d2aec4a3870560915e55155516d6cb0bddfd290c72eaadc1e35b8"
+    },
+    "uniforms/png/256/busan_waves_home_front.png": {
+      "bytes": 64999,
+      "sha256": "afbbbf88df995ab6860dd5fe94a2e429cc2f52eb1e653925db46d5e7b0528e05"
+    },
+    "uniforms/png/256/changwon_anchors_away_back.png": {
+      "bytes": 52387,
+      "sha256": "5a45b2125c90ddd86d4d8f2eead4a1325cb75521eba75aad3cc8f5dc30a38baf"
+    },
+    "uniforms/png/256/changwon_anchors_away_front.png": {
+      "bytes": 62114,
+      "sha256": "abf226fa03605f7c145d07f0cd0113a5abc1952fa365e86ae2e26cd0047a168c"
+    },
+    "uniforms/png/256/changwon_anchors_home_back.png": {
+      "bytes": 51629,
+      "sha256": "50ee94e74944492dcaa08c416afe28fe0be0232d3ce5bc0efff8d43a9cce1ec3"
+    },
+    "uniforms/png/256/changwon_anchors_home_front.png": {
+      "bytes": 57716,
+      "sha256": "06e8b3847d2fb34304ae06922f0919e6785c518c30d3ca25bacbc448b03f7ded"
+    },
+    "uniforms/png/256/daegu_thunders_away_back.png": {
+      "bytes": 61731,
+      "sha256": "fa308bb6f01b8f74a5a9998494342830af2e73effa3c13aff0c077f844beb495"
+    },
+    "uniforms/png/256/daegu_thunders_away_front.png": {
+      "bytes": 73464,
+      "sha256": "e764aaffb1d75434589ccd5ac7e42708fcdbba5023bd53e718a4c4f6656cf256"
+    },
+    "uniforms/png/256/daegu_thunders_home_back.png": {
+      "bytes": 61511,
+      "sha256": "dae7955c1ddcfb21c8ddbd403edf6d252c7cfe021a0f4e79f4d01bb6018846b7"
+    },
+    "uniforms/png/256/daegu_thunders_home_front.png": {
+      "bytes": 72512,
+      "sha256": "cb0bcabeab34c90588e2b80200986e18cceb3a59aef24dda59df8f12bd0bc969"
+    },
+    "uniforms/png/256/daejeon_redfox_away_back.png": {
+      "bytes": 55071,
+      "sha256": "70b4a02bc34431c4790532493c58cd893d2a8dd143cb6362986dce6a148119a1"
+    },
+    "uniforms/png/256/daejeon_redfox_away_front.png": {
+      "bytes": 64002,
+      "sha256": "e31833b6be296d52398ab6cf63c00018d6a640773ccc3cd814b1ee4e7b8d1242"
+    },
+    "uniforms/png/256/daejeon_redfox_home_back.png": {
+      "bytes": 54036,
+      "sha256": "0ffc29fc1936f211e7e673b3ac5b523cebcb791f7bc4dbe9de38e151c43006b3"
+    },
+    "uniforms/png/256/daejeon_redfox_home_front.png": {
+      "bytes": 65463,
+      "sha256": "9bf7336efdd97859a905c05a68ad41eca67ab0a8bf22ab51377387ff1a7b7e73"
+    },
+    "uniforms/png/256/goyang_storm_away_back.png": {
+      "bytes": 51486,
+      "sha256": "328a7c253d5bdd0d53e4749de752a2b1e57feff8dd38ac9225afd6c591739df0"
+    },
+    "uniforms/png/256/goyang_storm_away_front.png": {
+      "bytes": 63813,
+      "sha256": "428f1a70477fafe4e9fd1293345e756ea62e4fd567be313411460a70925efefd"
+    },
+    "uniforms/png/256/goyang_storm_home_back.png": {
+      "bytes": 53987,
+      "sha256": "6f4e4b2f9d04a6cc7f9f4e0f21837e2f346f9991c8bfe705b930bfc3e54670dd"
+    },
+    "uniforms/png/256/goyang_storm_home_front.png": {
+      "bytes": 66076,
+      "sha256": "9994a0516a19f3deeaee8451f51b273f2a8d5c03693f2208876fafc74ed9e9c1"
+    },
+    "uniforms/png/256/gwangju_blazes_away_back.png": {
+      "bytes": 54055,
+      "sha256": "d79974ac57a9f86a1497aa27f5ab0d3a1a1d900d11eb718b6c505694afcae47d"
+    },
+    "uniforms/png/256/gwangju_blazes_away_front.png": {
+      "bytes": 66608,
+      "sha256": "8545d55354b5c0b72d3045ac3fb1899f66f33eeb78bd3fcfc168bd5b48ec63f0"
+    },
+    "uniforms/png/256/gwangju_blazes_home_back.png": {
+      "bytes": 52475,
+      "sha256": "a3087430417b263fc98d2c8c6c8aa90a82513b746c71b13886289918d2703ced"
+    },
+    "uniforms/png/256/gwangju_blazes_home_front.png": {
+      "bytes": 64098,
+      "sha256": "c9956c6ad49f9df1b7867c50c6c6b5932275240b2bcf5077b83bdaaabb3b02b8"
+    },
+    "uniforms/png/256/incheon_seagulls_away_back.png": {
+      "bytes": 55097,
+      "sha256": "2e39d8e0bcefe6447d0b9172341892d56b1222f8ded169f4ec8c60f28a913291"
+    },
+    "uniforms/png/256/incheon_seagulls_away_front.png": {
+      "bytes": 66632,
+      "sha256": "6b543c4566df21398b502ecafe203333af7f98e89835d540d201f006c1844261"
+    },
+    "uniforms/png/256/incheon_seagulls_home_back.png": {
+      "bytes": 52708,
+      "sha256": "893a21746064179a61a3a5af8961e3be30924236dc343e5dbbf4f9b568ab311c"
+    },
+    "uniforms/png/256/incheon_seagulls_home_front.png": {
+      "bytes": 62619,
+      "sha256": "df946b6f1d5fce8e1c929ce80a6467c98455d1dba6f1f8ffcd12a55c4b7db5d5"
+    },
+    "uniforms/png/256/korea_away_back.png": {
+      "bytes": 50961,
+      "sha256": "cd457f09cb0a3ea1cc2c932fd48d5e23760b88920c92e7749281384ff10d3790"
+    },
+    "uniforms/png/256/korea_away_front.png": {
+      "bytes": 60716,
+      "sha256": "883dedc18a188b95201913992e25455d8fb75e19f849f7573adebc622ea9f248"
+    },
+    "uniforms/png/256/korea_home_back.png": {
+      "bytes": 54389,
+      "sha256": "39ad80edafc070caa891e84a3fe09a23cc3fe4475e5c96d6ae91134e32d44b8e"
+    },
+    "uniforms/png/256/korea_home_front.png": {
+      "bytes": 63635,
+      "sha256": "e0040f47219c18287e8081ef4c40121cad69375bed7ba1524f9d45a10144f7c0"
+    },
+    "uniforms/png/256/seoul_comets_away_back.png": {
+      "bytes": 53799,
+      "sha256": "dd6ea8fed0086a05dbfb7416e75ea63aa095afca358ac553567821781584ae55"
+    },
+    "uniforms/png/256/seoul_comets_away_front.png": {
+      "bytes": 66039,
+      "sha256": "fa87d3a574ec87a08cb52704e405cb58b32c22262216d9af984589ea4389b5ca"
+    },
+    "uniforms/png/256/seoul_comets_home_back.png": {
+      "bytes": 56807,
+      "sha256": "13291da58313fbd843f11dd70575997418994c81377774801df01c5a0da513b3"
+    },
+    "uniforms/png/256/seoul_comets_home_front.png": {
+      "bytes": 70137,
+      "sha256": "b2e3bebead0ef8439072d0e699b581f376f222fe3cfa6affcc3c6312b92b53d1"
+    },
+    "uniforms/png/256/seoul_hounds_away_back.png": {
+      "bytes": 50972,
+      "sha256": "7fcdb7c6d7c668a2abbc33394ed5a62f4c2da6b9c5040a6d6130325f6ffe9833"
+    },
+    "uniforms/png/256/seoul_hounds_away_front.png": {
+      "bytes": 60462,
+      "sha256": "81b080fc8cf0ce715f32aaf9f08cf9d2487d10c08a1c5cc61e6db0726ef512e7"
+    },
+    "uniforms/png/256/seoul_hounds_home_back.png": {
+      "bytes": 53693,
+      "sha256": "5d5eafbe6b58a6bc344b2988d4e7abc31094e34810d512752e156eeab3bfc089"
+    },
+    "uniforms/png/256/seoul_hounds_home_front.png": {
+      "bytes": 60529,
+      "sha256": "df45f9103fe143a8079ca2c5147fd2ec11c0e2baff2368c369a2110aad756674"
+    },
+    "uniforms/png/256/suwon_sparks_away_back.png": {
+      "bytes": 50426,
+      "sha256": "da87bd2bb3426ab05640bb418c7b16a587e9546d117eae3cef138cecac8a4aad"
+    },
+    "uniforms/png/256/suwon_sparks_away_front.png": {
+      "bytes": 64879,
+      "sha256": "caa355cdf3d8b646e3197bef48940fa09c10c81b7b70f7d77c2a35b6cc3bcfaa"
+    },
+    "uniforms/png/256/suwon_sparks_home_back.png": {
+      "bytes": 56905,
+      "sha256": "825cffedff3f94ce3c63afb207d117ca21a4f0fed06385ed350bc4fc6b1fb503"
+    },
+    "uniforms/png/256/suwon_sparks_home_front.png": {
+      "bytes": 68835,
+      "sha256": "7e4dc994dfbf5eef1cf2629ce94dc3e82bc8ba801a665291442dc0d1f8d85d7a"
+    },
+    "uniforms/png/512/busan_waves_away_back.png": {
+      "bytes": 203584,
+      "sha256": "18e515487592f8ef5670645b1bb781d5eda5b5c03371a1aa9dc2ceba441c9a83"
+    },
+    "uniforms/png/512/busan_waves_away_front.png": {
+      "bytes": 222144,
+      "sha256": "ddf7645d36ca39a0fc5306618f3fc1946c885b08cec0359ad3010aa6b36cbf5e"
+    },
+    "uniforms/png/512/busan_waves_home_back.png": {
+      "bytes": 207347,
+      "sha256": "3632a506454dcdc850237c08716f6001eca0af03405b49c88ddf65628a20060c"
+    },
+    "uniforms/png/512/busan_waves_home_front.png": {
+      "bytes": 228644,
+      "sha256": "50258d1fbb3197efd268c2b743060bbe1c9c4e811fb2689266d2909bc4c6e4e5"
+    },
+    "uniforms/png/512/changwon_anchors_away_back.png": {
+      "bytes": 204927,
+      "sha256": "d5d81c8f1edf25399cfe784457eafe3601dba736b4c878bcc102c125f23d2fbf"
+    },
+    "uniforms/png/512/changwon_anchors_away_front.png": {
+      "bytes": 229710,
+      "sha256": "28f7237b6a42aebc39b4297769dc21f2b8835477d19b4a37a1a4e3d71e780d50"
+    },
+    "uniforms/png/512/changwon_anchors_home_back.png": {
+      "bytes": 193009,
+      "sha256": "f5a449819e177f0a773880bed7c953c82ed1c44825404d0c79a1df7f223fb268"
+    },
+    "uniforms/png/512/changwon_anchors_home_front.png": {
+      "bytes": 210622,
+      "sha256": "1d4d223ccf4458e0bb484727e5c8322df56cd1a21b67ed4bea5a63506fd41444"
+    },
+    "uniforms/png/512/daegu_thunders_away_back.png": {
+      "bytes": 234171,
+      "sha256": "f608f0f5333e5faefcd073e93f964d95feb702f8566221b0b45da68af1385384"
+    },
+    "uniforms/png/512/daegu_thunders_away_front.png": {
+      "bytes": 261468,
+      "sha256": "959da9c12650a23649c198f1bcf5f16f9df1f49f3cd88d47e9e35bfaa2f0f9be"
+    },
+    "uniforms/png/512/daegu_thunders_home_back.png": {
+      "bytes": 227685,
+      "sha256": "e9e596bcf9858268c00bae9fd75c3a994ba55740561e6cad0c70ab16271ed2ef"
+    },
+    "uniforms/png/512/daegu_thunders_home_front.png": {
+      "bytes": 255774,
+      "sha256": "06b5a565ad916cb45486d0179cbc97968ee18a9bf53459e0d45f8ac0584a56e3"
+    },
+    "uniforms/png/512/daejeon_redfox_away_back.png": {
+      "bytes": 210197,
+      "sha256": "57445a99d48f81ad0633ab1b30961edd4c68fd8b571aed30cbd72cb25f85e772"
+    },
+    "uniforms/png/512/daejeon_redfox_away_front.png": {
+      "bytes": 233000,
+      "sha256": "d64bb1ffed0eac239a204e9bd693199ecdc0c5b5d28ce9052edbbcaa144fe8f0"
+    },
+    "uniforms/png/512/daejeon_redfox_home_back.png": {
+      "bytes": 199560,
+      "sha256": "8660e595f1ae03d774b289a4c1c4e88122ca582d43fbbb8e5924c4bc39575a1e"
+    },
+    "uniforms/png/512/daejeon_redfox_home_front.png": {
+      "bytes": 229230,
+      "sha256": "ed2f10efa274f75884308e26238a1a6dde8435457ce1eabdbde1d2b65900f6ba"
+    },
+    "uniforms/png/512/goyang_storm_away_back.png": {
+      "bytes": 199750,
+      "sha256": "839033016787e03a2324630696ef45e391108cf698372a76158c4dc85cab660d"
+    },
+    "uniforms/png/512/goyang_storm_away_front.png": {
+      "bytes": 234992,
+      "sha256": "fc822893c25ebee235b12a1f2d7945c3babcc1c7dc36c4a8aa299ee4a893347a"
+    },
+    "uniforms/png/512/goyang_storm_home_back.png": {
+      "bytes": 201248,
+      "sha256": "13a2d54b1d763208bf43c61ecd50079c3285fdc1cd87e69811f9aba01986279b"
+    },
+    "uniforms/png/512/goyang_storm_home_front.png": {
+      "bytes": 232284,
+      "sha256": "5212c087389bc7c59692f8a342268968ea948f6fc7e4da7c1ef15129fff7c26b"
+    },
+    "uniforms/png/512/gwangju_blazes_away_back.png": {
+      "bytes": 215612,
+      "sha256": "8ac70921ff2683251356b1becc9d276ad89ef7a9bb6be199a7049dfa036c6ea4"
+    },
+    "uniforms/png/512/gwangju_blazes_away_front.png": {
+      "bytes": 249936,
+      "sha256": "6d6f155255ed7aca2b6fc00ad38c0f8c7bf3fda085c39dc8bee7e2f5cccb5267"
+    },
+    "uniforms/png/512/gwangju_blazes_home_back.png": {
+      "bytes": 200070,
+      "sha256": "112ea98b2727c11f3c074b409149cd501e6a4d6b4fc3b506d807c1dd95397bb9"
+    },
+    "uniforms/png/512/gwangju_blazes_home_front.png": {
+      "bytes": 231740,
+      "sha256": "ab677c8ca20f2a7b3cb6c708c72e1d5cdbfb7a5b3cc1f918206361332d07aa53"
+    },
+    "uniforms/png/512/incheon_seagulls_away_back.png": {
+      "bytes": 212050,
+      "sha256": "35f10846bf903b71cb71e71c4f1efb942a262de078c3df31d226c58fc3776a83"
+    },
+    "uniforms/png/512/incheon_seagulls_away_front.png": {
+      "bytes": 241192,
+      "sha256": "20059f6e9db8e7d2482a4f32e3d6ec40538c2830c331275a70a5025b4348b6fa"
+    },
+    "uniforms/png/512/incheon_seagulls_home_back.png": {
+      "bytes": 193274,
+      "sha256": "4ebbfdfb87964492968cf96f9bd9136c681c07f6f4df054cea77159eaba7d36b"
+    },
+    "uniforms/png/512/incheon_seagulls_home_front.png": {
+      "bytes": 219702,
+      "sha256": "d15825669820c9b22f4dad90c90337a3811d010bc16df8ed98539e091e785cf9"
+    },
+    "uniforms/png/512/korea_away_back.png": {
+      "bytes": 189049,
+      "sha256": "2726a193d03b495d55cac3aa172bc6f19a443c22625aed1c4a53980e0d6aed74"
+    },
+    "uniforms/png/512/korea_away_front.png": {
+      "bytes": 212757,
+      "sha256": "9418bc2aa7afac193fc7237a17c8904ed0984ec4c1c2696698c52453322fa666"
+    },
+    "uniforms/png/512/korea_home_back.png": {
+      "bytes": 197163,
+      "sha256": "33388869079472eb488c15152a18b4e3e3e560b827e406caf42eaf72e2e6b9bf"
+    },
+    "uniforms/png/512/korea_home_front.png": {
+      "bytes": 220240,
+      "sha256": "c7c88fa1dec04f481a26f50f9f9dffd12e77e9ab3a13f1cc8b443e1fcc5ec6b9"
+    },
+    "uniforms/png/512/seoul_comets_away_back.png": {
+      "bytes": 202133,
+      "sha256": "c14ad3be48766c1dbf69f5f87796f5d6edd47f76b4da63703c4e2a62a9cdd375"
+    },
+    "uniforms/png/512/seoul_comets_away_front.png": {
+      "bytes": 235114,
+      "sha256": "9ec1acc00a8efcd740a50f93b5b1a162bb089983af19968ac0b3214bf6a2c0f6"
+    },
+    "uniforms/png/512/seoul_comets_home_back.png": {
+      "bytes": 208808,
+      "sha256": "5af7fe114a5219fde2e0c1e3593cb3728153036ac5026fc3f0e3a72ec80f7926"
+    },
+    "uniforms/png/512/seoul_comets_home_front.png": {
+      "bytes": 246340,
+      "sha256": "41b766f4879c8a6f944f9b795fb4152e5c0e05f728d3e61b7911d354851a7bbc"
+    },
+    "uniforms/png/512/seoul_hounds_away_back.png": {
+      "bytes": 194089,
+      "sha256": "259be6f21fac4b77f2a08d18cf4126c1612fd6c35d7c00cdefbc1f08600431c6"
+    },
+    "uniforms/png/512/seoul_hounds_away_front.png": {
+      "bytes": 217242,
+      "sha256": "218d97e4a1e098cff7133357d10804d082588f90b2b6e26ca31091781e839bfc"
+    },
+    "uniforms/png/512/seoul_hounds_home_back.png": {
+      "bytes": 202170,
+      "sha256": "4c12f51fc7c07734c1a0923c619c4d30bb1b19787c8953dbe8f36faa1d575317"
+    },
+    "uniforms/png/512/seoul_hounds_home_front.png": {
+      "bytes": 220789,
+      "sha256": "75cebad39e1fb9d94a96a3a3e06ddb22f90d24203d3ac5987c1fee4b7eb8c76b"
+    },
+    "uniforms/png/512/suwon_sparks_away_back.png": {
+      "bytes": 201624,
+      "sha256": "96a1672e95aa421fc062c48dc6058617557bcce291fc8e1d58f9ff4d1d246062"
+    },
+    "uniforms/png/512/suwon_sparks_away_front.png": {
+      "bytes": 242509,
+      "sha256": "5dd24b4d7115b3e997ced24dff2b6ded4078cd5064be6f1f8a94aed14b9d09eb"
+    },
+    "uniforms/png/512/suwon_sparks_home_back.png": {
+      "bytes": 213331,
+      "sha256": "a65953577a504a5020a68e0cfdca5a4a8fa30935c513592826fb0797c615f91e"
+    },
+    "uniforms/png/512/suwon_sparks_home_front.png": {
+      "bytes": 243934,
+      "sha256": "b12c526ce06358c614d9d15ceaf97083fc95e9a4ee559f9166802e9faa19ca11"
+    },
+    "uniforms/webp/256/busan_waves_away_back.webp": {
+      "bytes": 36988,
+      "sha256": "128a3d6380523977dd11cb66bfb4acef928f8067dd07a9e118ca73d142d9070f"
+    },
+    "uniforms/webp/256/busan_waves_away_front.webp": {
+      "bytes": 42966,
+      "sha256": "93763373c4a0e305e6ae6c7e76618492395d314b2ebfb1c057736fe9e1f5d522"
+    },
+    "uniforms/webp/256/busan_waves_home_back.webp": {
+      "bytes": 37700,
+      "sha256": "df7e0611d9ce81f506d25a0c10efdd649520c8dcd5e16ba05ff6e98c12a5e781"
+    },
+    "uniforms/webp/256/busan_waves_home_front.webp": {
+      "bytes": 45060,
+      "sha256": "7febe8664af36bf988588a1f8e2dbfeecbeacfd32bb6abf06d4ba2f100983e5c"
+    },
+    "uniforms/webp/256/changwon_anchors_away_back.webp": {
+      "bytes": 37170,
+      "sha256": "5c37e0efc479456ee02c3d0354d6624dbdf59b6a0ffde6f87bc309f9965e365e"
+    },
+    "uniforms/webp/256/changwon_anchors_away_front.webp": {
+      "bytes": 45292,
+      "sha256": "04bdcc11b85eb1acf823fc6fe5bae542f76b2cf4f12ef000807eb09fee4168fb"
+    },
+    "uniforms/webp/256/changwon_anchors_home_back.webp": {
+      "bytes": 35054,
+      "sha256": "071c7b64dea25df04b75f0c6974529501e954bcf9c929bf32824519f3bad84a1"
+    },
+    "uniforms/webp/256/changwon_anchors_home_front.webp": {
+      "bytes": 39092,
+      "sha256": "54656fd61c6265fefdb6301f4362da2fa6cfa3651fd596413b08c98f375d3238"
+    },
+    "uniforms/webp/256/daegu_thunders_away_back.webp": {
+      "bytes": 42914,
+      "sha256": "d5fc14ad540748604377be8ebb4a8151a11bad51303b0b335359ebe3f069b443"
+    },
+    "uniforms/webp/256/daegu_thunders_away_front.webp": {
+      "bytes": 51288,
+      "sha256": "9dc0ef7bdfe2312b14c311e45e7a89f914746f9b664ec8414ac2a8e453c905a9"
+    },
+    "uniforms/webp/256/daegu_thunders_home_back.webp": {
+      "bytes": 63004,
+      "sha256": "c7b4f9140656e67e9b007211befd5e352b1eb002750a23abfdf1f8fdf0d3866c"
+    },
+    "uniforms/webp/256/daegu_thunders_home_front.webp": {
+      "bytes": 52084,
+      "sha256": "fde6a3881614bbd8e9b100549a037d5cc467391c79e3593bfdf1041394e72f90"
+    },
+    "uniforms/webp/256/daejeon_redfox_away_back.webp": {
+      "bytes": 39202,
+      "sha256": "8a9b12e7301240e81a0dd68225219ee7a2260cc2615fee8f6e31874f3d7adaa9"
+    },
+    "uniforms/webp/256/daejeon_redfox_away_front.webp": {
+      "bytes": 47190,
+      "sha256": "f7e4641bf8fbdb7c81f2366e7d4bdd5f4c0538e7aef04d7144c2ac3b0c02f199"
+    },
+    "uniforms/webp/256/daejeon_redfox_home_back.webp": {
+      "bytes": 37464,
+      "sha256": "eafd320e723f8835163dd6c87ce22d423c644e827f38719431ed0f10fd7ca0ec"
+    },
+    "uniforms/webp/256/daejeon_redfox_home_front.webp": {
+      "bytes": 45616,
+      "sha256": "c2ca20104aa0864d9f0cff727cf16685b56109950acf8ace6c658625bacdd416"
+    },
+    "uniforms/webp/256/goyang_storm_away_back.webp": {
+      "bytes": 36050,
+      "sha256": "af3fa37802174e57245eb4cf399958642e5b6687168c7a5e1c7a049587e8a174"
+    },
+    "uniforms/webp/256/goyang_storm_away_front.webp": {
+      "bytes": 45866,
+      "sha256": "8a8d56c217b4f4bbfd3cb239951ddc2c07e4d5e8f36cf71e8a4a724d2e5f0442"
+    },
+    "uniforms/webp/256/goyang_storm_home_back.webp": {
+      "bytes": 36590,
+      "sha256": "5be88e0d189cab68c99594d472ffee6e7f960a32e284937f612936c4575a052b"
+    },
+    "uniforms/webp/256/goyang_storm_home_front.webp": {
+      "bytes": 45150,
+      "sha256": "c8c91799e49f96c554ab1fd8149d6d90affbb109dd660ae9604e0bc7b3cd6226"
+    },
+    "uniforms/webp/256/gwangju_blazes_away_back.webp": {
+      "bytes": 39394,
+      "sha256": "e231c3931d8de71a18abd68344cdfb1655101992ee4f6300e9dacb70b3a1e701"
+    },
+    "uniforms/webp/256/gwangju_blazes_away_front.webp": {
+      "bytes": 50452,
+      "sha256": "9f4d9ab75aef6fb1071bd506f3c66012ae2f499c01e82450cdaa0a8d5d217a41"
+    },
+    "uniforms/webp/256/gwangju_blazes_home_back.webp": {
+      "bytes": 38290,
+      "sha256": "aba3d679a4a8709484829062513f49f1742f410eb50f9fc129027fe463dc4071"
+    },
+    "uniforms/webp/256/gwangju_blazes_home_front.webp": {
+      "bytes": 47356,
+      "sha256": "d30c2bb7675c3889d6074493867db702fbb2d19e44a8392ae981aa466686433b"
+    },
+    "uniforms/webp/256/incheon_seagulls_away_back.webp": {
+      "bytes": 38958,
+      "sha256": "de87b32e0e4fbe6a0d95ad978dfee8a0a70e5724924f4d4c855759809cc4762e"
+    },
+    "uniforms/webp/256/incheon_seagulls_away_front.webp": {
+      "bytes": 47666,
+      "sha256": "4d3ec5560e033abd871ae63ce9e87338e1948b59cb285e539d57dd4955fe87e7"
+    },
+    "uniforms/webp/256/incheon_seagulls_home_back.webp": {
+      "bytes": 35476,
+      "sha256": "6f776c7ea9b0fadabd7b398c0aa81a1c214806df2039dd1cd05eed13426f5aa0"
+    },
+    "uniforms/webp/256/incheon_seagulls_home_front.webp": {
+      "bytes": 42756,
+      "sha256": "32bc88037068b51fb8ee2a56343d1863bd65c286b394e1b07c6027f240f4b731"
+    },
+    "uniforms/webp/256/korea_away_back.webp": {
+      "bytes": 36780,
+      "sha256": "a793b749bbe30fb656c2d1200accfb89edf35a3327f3a0e22b8e72a052f0b507"
+    },
+    "uniforms/webp/256/korea_away_front.webp": {
+      "bytes": 45096,
+      "sha256": "e50e5c2b43bc6a66a7bb53505903cc1b892a581559e485c4a0839f35a9235243"
+    },
+    "uniforms/webp/256/korea_home_back.webp": {
+      "bytes": 38400,
+      "sha256": "10c15a69340389330b6fe98db81d2f938ef6c9e6a12dc2b0796e558531b6ffe6"
+    },
+    "uniforms/webp/256/korea_home_front.webp": {
+      "bytes": 45374,
+      "sha256": "72889ff042c6516be852bab4089ccb5efbd2ef98cc59f5b995d3ad9f68578447"
+    },
+    "uniforms/webp/256/seoul_comets_away_back.webp": {
+      "bytes": 37298,
+      "sha256": "0a58cbcd61756845d819fa1ea5d8a6bc0073454f6cb7cb74604c9b034d40fd6f"
+    },
+    "uniforms/webp/256/seoul_comets_away_front.webp": {
+      "bytes": 46844,
+      "sha256": "82a1e7b5516513922ca9ebadd4bf21dc07ee7a8fba833824a5a9c1ca483982d0"
+    },
+    "uniforms/webp/256/seoul_comets_home_back.webp": {
+      "bytes": 41094,
+      "sha256": "3f14dc2385e5da6c3a8fdcbbf8709b87c6eddab76e9e90cb677361ea82ae2954"
+    },
+    "uniforms/webp/256/seoul_comets_home_front.webp": {
+      "bytes": 48546,
+      "sha256": "e3f34c3dedd2e81a4a615f4c081717c52dee00b846eb135cc82dc36a5ebeb2b2"
+    },
+    "uniforms/webp/256/seoul_hounds_away_back.webp": {
+      "bytes": 36562,
+      "sha256": "6853af120a5d35c7cdb5f8f87bf212b5908a666de1e17846c87e59748c5fd35a"
+    },
+    "uniforms/webp/256/seoul_hounds_away_front.webp": {
+      "bytes": 44622,
+      "sha256": "4e222c2929a12486a2ff5768fc3b5d3d526a2c7578ec5cc311961dfc4ef1952b"
+    },
+    "uniforms/webp/256/seoul_hounds_home_back.webp": {
+      "bytes": 39406,
+      "sha256": "c7c53351575c06a82c1a6e298f208c91ace86b703ae34d284b25365a1e55a3c3"
+    },
+    "uniforms/webp/256/seoul_hounds_home_front.webp": {
+      "bytes": 42212,
+      "sha256": "658b718c7b87a419ddb67fef54296f91874150839a56e921491c88b34df769c4"
+    },
+    "uniforms/webp/256/suwon_sparks_away_back.webp": {
+      "bytes": 38942,
+      "sha256": "ff3a231d8f44051d2cdea70d499df4b9068d3693b27ac79ec177cce1643a764f"
+    },
+    "uniforms/webp/256/suwon_sparks_away_front.webp": {
+      "bytes": 44572,
+      "sha256": "7dd0fb62bf27fc5d29e14226f820b01832051d572e6f7d62c3b50f06ce305e8a"
+    },
+    "uniforms/webp/256/suwon_sparks_home_back.webp": {
+      "bytes": 38564,
+      "sha256": "0a2a5003905485acb6b635c05e777a5618157a7d2079869a4e601090ae9d14af"
+    },
+    "uniforms/webp/256/suwon_sparks_home_front.webp": {
+      "bytes": 47536,
+      "sha256": "b388fefa60f30415b87ec2a03a423a8d73171fd867a35b83838da4e78ad2c0d5"
+    },
+    "uniforms/webp/512/busan_waves_away_back.webp": {
+      "bytes": 139842,
+      "sha256": "be33978676c71190737a38ec4a33e88d5a57b2849df2f3e7fab06ab653ce19af"
+    },
+    "uniforms/webp/512/busan_waves_away_front.webp": {
+      "bytes": 150604,
+      "sha256": "17a131ccd335264d2899e781eea12f1aff50ac6dae83aead1acb9430ee7f867d"
+    },
+    "uniforms/webp/512/busan_waves_home_back.webp": {
+      "bytes": 140738,
+      "sha256": "2522cb8ef79014342d062cb9c0d2a5f7a06a0d25a289f23cc70c3ebe2071b75a"
+    },
+    "uniforms/webp/512/busan_waves_home_front.webp": {
+      "bytes": 153858,
+      "sha256": "da73fd917ceed5cb43fd34c3d7092e6a6b156810a4f7d4add8ce975b1cb03bc0"
+    },
+    "uniforms/webp/512/changwon_anchors_away_back.webp": {
+      "bytes": 142742,
+      "sha256": "6132973ff711fdea434d8faeb642c17a131598a394adfad72cc38266b8aac294"
+    },
+    "uniforms/webp/512/changwon_anchors_away_front.webp": {
+      "bytes": 160872,
+      "sha256": "e3b2f1cddce89180bfd226bdd564dc486b291a219d575278baa71c3e1c0a3064"
+    },
+    "uniforms/webp/512/changwon_anchors_home_back.webp": {
+      "bytes": 127788,
+      "sha256": "7c631f293d4a728f0f25c61e6f3b44d578277aec068d1ad94f4e436318bb8bb5"
+    },
+    "uniforms/webp/512/changwon_anchors_home_front.webp": {
+      "bytes": 139234,
+      "sha256": "8c9ce76286727179c7f25ed604341e9e07de863a3a5c48c6a65b63488572d58d"
+    },
+    "uniforms/webp/512/daegu_thunders_away_back.webp": {
+      "bytes": 158758,
+      "sha256": "b6e43d53219ca172226ba74f243ae9237d80cc4c7ca0dc44ec386db2f641c3f3"
+    },
+    "uniforms/webp/512/daegu_thunders_away_front.webp": {
+      "bytes": 182918,
+      "sha256": "2cff6f54862358c14650f23b7962d8c7c9f64ad197c31fcb9522eecef82c5ee6"
+    },
+    "uniforms/webp/512/daegu_thunders_home_back.webp": {
+      "bytes": 162160,
+      "sha256": "9dff4f85a69928b625a30a054911c0417d36e98935511e4f2c5640e78136be15"
+    },
+    "uniforms/webp/512/daegu_thunders_home_front.webp": {
+      "bytes": 182850,
+      "sha256": "50a99c3997bb1ae89ab6fa868d801f1793edc53783445cfc22c4a9e608877029"
+    },
+    "uniforms/webp/512/daejeon_redfox_away_back.webp": {
+      "bytes": 155472,
+      "sha256": "1b4c1c9ab31bd36d72f84be96558a229de73e78ad8b8f26efa47c499c68c8c44"
+    },
+    "uniforms/webp/512/daejeon_redfox_away_front.webp": {
+      "bytes": 166570,
+      "sha256": "88f6c9915ba0472fa9a934114f6e7ffe892f930a7f7196f98b9f8cc6a08b62af"
+    },
+    "uniforms/webp/512/daejeon_redfox_home_back.webp": {
+      "bytes": 136372,
+      "sha256": "37d72b21fb7230cb3685d34c20f09c34d91a9807f352cdd3a86b5aef849f828f"
+    },
+    "uniforms/webp/512/daejeon_redfox_home_front.webp": {
+      "bytes": 158030,
+      "sha256": "8629f66832e8da3ca8b30790fef649fadbfbbd92e4f10119d9dad0ebdd410102"
+    },
+    "uniforms/webp/512/goyang_storm_away_back.webp": {
+      "bytes": 136996,
+      "sha256": "26d18d6ede52249e966329df5b6ce041223afe3c46dff4977fee7b6c9cc3160a"
+    },
+    "uniforms/webp/512/goyang_storm_away_front.webp": {
+      "bytes": 159052,
+      "sha256": "65795bc4eebb7bb411b5d26e4efda774fc3dec121e39222585fc3515ba60e1a0"
+    },
+    "uniforms/webp/512/goyang_storm_home_back.webp": {
+      "bytes": 132994,
+      "sha256": "9c12312b0c0d2d7172fb84fac044ae902eb09e1d0aa98b082d4dd4fbac721ded"
+    },
+    "uniforms/webp/512/goyang_storm_home_front.webp": {
+      "bytes": 153500,
+      "sha256": "49efc9de2bc086d6898e81f8847bb413314f73124d5efc1f7e50a723600a262d"
+    },
+    "uniforms/webp/512/gwangju_blazes_away_back.webp": {
+      "bytes": 152076,
+      "sha256": "52a6d5040999e5a0dab0aa63edf41868a110d3f2686a9c759a718b2e1d32365a"
+    },
+    "uniforms/webp/512/gwangju_blazes_away_front.webp": {
+      "bytes": 181048,
+      "sha256": "a1c56a940a0182139ea76be3707e7e3c955138ca3b2386f1bf38c5ba57622e97"
+    },
+    "uniforms/webp/512/gwangju_blazes_home_back.webp": {
+      "bytes": 141984,
+      "sha256": "fde6e400e0155a3f26042e24cbe4e8bfdc324385091ed1b96ae9eaac55522ce9"
+    },
+    "uniforms/webp/512/gwangju_blazes_home_front.webp": {
+      "bytes": 165622,
+      "sha256": "0f17f14f4d27ad732d7e0c94b06514c13d4376dd81c56dcc862dad8b3fbb2bd3"
+    },
+    "uniforms/webp/512/incheon_seagulls_away_back.webp": {
+      "bytes": 146780,
+      "sha256": "85a9d83b1290f12063fa193d707d84738f92f7c2aac4096e85e266fbb95c2185"
+    },
+    "uniforms/webp/512/incheon_seagulls_away_front.webp": {
+      "bytes": 166926,
+      "sha256": "0352ed1a09ed8ff43146077051d324e48a8fa10cbe53c2cfaa50614e43406ad6"
+    },
+    "uniforms/webp/512/incheon_seagulls_home_back.webp": {
+      "bytes": 127550,
+      "sha256": "88a5fdab27b0be03615d0dc95e337f6b16ce58e18801b2f57697a18be75f481d"
+    },
+    "uniforms/webp/512/incheon_seagulls_home_front.webp": {
+      "bytes": 148282,
+      "sha256": "97ef3339ca3993332bc2297a34eabfdca3d125552402522fe5c1fec804b4800f"
+    },
+    "uniforms/webp/512/korea_away_back.webp": {
+      "bytes": 132182,
+      "sha256": "efb0ccc08a043cc46866b6664053e799f19a62eceb7e1fb0c8997efb20a6ba24"
+    },
+    "uniforms/webp/512/korea_away_front.webp": {
+      "bytes": 150294,
+      "sha256": "6981b3dbad4922bba13f0d81eeb00897c24be4d6adae5a1546e0e5a7fc901f51"
+    },
+    "uniforms/webp/512/korea_home_back.webp": {
+      "bytes": 134308,
+      "sha256": "3116e903c0c87155c1afd68cb4a57017296d40f196920e922cb6ba79d49f8ad1"
+    },
+    "uniforms/webp/512/korea_home_front.webp": {
+      "bytes": 149478,
+      "sha256": "bc39c50dc8aeb25b1b02c9b5f7d168137c26ddf377aed733b85294eb55f943c6"
+    },
+    "uniforms/webp/512/seoul_comets_away_back.webp": {
+      "bytes": 136188,
+      "sha256": "09e683bd8d2f81ee2be4b28072df458f4ecba0ebd36f20a6610fefd5ef9f2038"
+    },
+    "uniforms/webp/512/seoul_comets_away_front.webp": {
+      "bytes": 159654,
+      "sha256": "9df9e912685ba5328845892c4ebbc3a993a8e5d31a2b2983b563814a046f009d"
+    },
+    "uniforms/webp/512/seoul_comets_home_back.webp": {
+      "bytes": 142842,
+      "sha256": "8e07aa2dd0d26a4d7efa95b781b0d7d6058482ae5347952d907ccc943ddb253f"
+    },
+    "uniforms/webp/512/seoul_comets_home_front.webp": {
+      "bytes": 167424,
+      "sha256": "6fcb5085e7522037c2303de3944e243a2339d25883a12e1c109cde4d150bfe98"
+    },
+    "uniforms/webp/512/seoul_hounds_away_back.webp": {
+      "bytes": 139806,
+      "sha256": "0b40933e9cd404993a79bc9e7821978d6fa5ae58a23b12188718b3ebee79d00a"
+    },
+    "uniforms/webp/512/seoul_hounds_away_front.webp": {
+      "bytes": 156246,
+      "sha256": "e91f41e31bb0f4764f0519bafee68f14f4b6241fd771f914b62e4fc239cbb24d"
+    },
+    "uniforms/webp/512/seoul_hounds_home_back.webp": {
+      "bytes": 140752,
+      "sha256": "68eecd5de427e636f5f2ef3944ffd77573bbfa5e2cbbccb477a214b4bafec96c"
+    },
+    "uniforms/webp/512/seoul_hounds_home_front.webp": {
+      "bytes": 150392,
+      "sha256": "1b3b3e907c13bfb32ba03c863f5c0351a4ef0d8f96b93565eb334ea4aeb85828"
+    },
+    "uniforms/webp/512/suwon_sparks_away_back.webp": {
+      "bytes": 144568,
+      "sha256": "f1133ed93ec8b10f2201a635a14fb6b5343405b90bd36e0016a40b54ed5ca72a"
+    },
+    "uniforms/webp/512/suwon_sparks_away_front.webp": {
+      "bytes": 163618,
+      "sha256": "9036c6214cbdfd2f126a411b457ad6fbdb0277d02390e2edb9cb45323ddca09c"
+    },
+    "uniforms/webp/512/suwon_sparks_home_back.webp": {
+      "bytes": 142990,
+      "sha256": "a030fab08ea1853a1503659d3a3fe7f481a58f24be228da7cc050e7b4744e46e"
+    },
+    "uniforms/webp/512/suwon_sparks_home_front.webp": {
+      "bytes": 164366,
+      "sha256": "78b381f8abc86b2f42f9800a54e37dfab604d8959b4b579324505bbf36167dfd"
+    },
+    "v6_face_spec.json": {
+      "bytes": 4056,
+      "sha256": "58429e1e05e41173d1428bf67b8c57e97203d26ad40370ee810eba7f82ce3b14"
+    },
+    "validation.json": {
+      "bytes": 3002,
+      "sha256": "74fe24007f7c442a28323183adfe53079ef3d42dc40422e8ce5b04755edb3476"
+    }
+  }
+}

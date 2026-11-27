@@ -1,0 +1,73 @@
+name: Google account and save safety
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/google-login.yml'
+      - 'src/core/net.mjs'
+      - 'src/modules.json'
+      - 'src/ui/runtime/00_core.js'
+      - 'src/ui/shell/01*_*.js'
+      - 'src/ui/finance/35_club.js'
+      - 'worker/v1/**'
+      - 'migrations/**'
+      - 'tools/test/*account*.test.cjs'
+      - 'tools/test/*google*.test.cjs'
+      - 'tools/test/server-*.test.cjs'
+      - 'tools/test/cloud-save.test.cjs'
+      - 'tools/test/ladder-client.test.cjs'
+      - 'tools/check-google-*.cjs'
+      - 'tools/check-cloud-save-ui.cjs'
+      - 'tools/check-startup.cjs'
+      - 'tools/check-save-import.cjs'
+      - 'tools/check-save-transfer-ui.cjs'
+      - 'tools/check-save-idb.cjs'
+      - 'tools/check-save-orphan-1121.cjs'
+      - 'tools/check-save-store-682.cjs'
+      - 'tools/build*.cjs'
+      - 'tools/lib/**'
+      - 'tools/package*.json'
+
+permissions:
+  contents: read
+
+jobs:
+  google-account-save:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: tools/package-lock.json
+      - name: Install test tools and Chromium
+        working-directory: tools
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: Build and static checks
+        run: |
+          bash build.sh
+          bash build.sh --engine-out dist/engine.js
+          node tools/check-static.js
+      - name: Account ownership, authentication, and save regressions
+        run: |
+          node --test tools/test/account-bound-client.test.cjs tools/test/account-save-guard.test.cjs tools/test/google-login.test.cjs tools/test/server-v1.test.cjs tools/test/server-harden.test.cjs tools/test/cloud-save.test.cjs tools/test/ladder-client.test.cjs
+          node tools/check-save-failure.cjs
+          node tools/check-save-slots.cjs
+          node tools/check-save-store-682.cjs
+      - name: Mock GIS and actual browser save boundaries
+        run: |
+          export CHROMIUM_EXECUTABLE_PATH="$(node -p "require('./tools/node_modules/playwright').chromium.executablePath()")"
+          node tools/check-google-account-ui-1121.cjs
+          node tools/check-google-disabled-guest-1122.cjs
+          node tools/check-startup.cjs
+          node tools/check-google-save-races-1121.cjs
+          node tools/check-cloud-save-ui.cjs
+          node tools/check-save-import.cjs
+          node tools/check-save-transfer-ui.cjs
+          node tools/check-save-idb.cjs
+          node tools/check-save-orphan-1121.cjs

@@ -1,0 +1,30 @@
+/* ===== 다른 구단 단장·감독 교체를 기사로 =====
+ 단장도 계약이 끝나고 다른 구단으로 옮기는 사람이라, 리그의 단장·감독 교체는 리그 소식(한 줄)뿐 아니라 기사로도 나온다.
+ AI 구단 감독은 계약 만료 말고도 성적이 나쁘면 시즌 뒤 경질되고, 시즌 중(6~8월 1일) 최하위권이면 감독대행 체제로 바뀌기도 한다.
+ (실제 리그에서도 성적 부진에 따른 시즌 중 감독 교체·자진 사퇴와 감독대행 체제는 드물지 않다) */
+function gmFireNews(t,old,rk,ten,age,succ){ const why=age>=64&&rk<6?`${age}세로 물러났습니다`:`지난 시즌 ${rk}위에 그친 책임을 물었습니다${ten>=4?`(재임 ${ten}년)`:''}`;
+  news('리그',`${tshort(t.id)}, ${old} 단장 ${age>=64&&rk<6?'퇴임':'경질'}${succ?` · 후임 ${succ.name}`:''}`,`${tname(t.id)}이(가) ${old} 단장과 결별했습니다. ${why}. ${succ?`새 단장은 ${succ.name}(${succ.car||'프런트 출신'}, ${GMT[succ.trait]?GMT[succ.trait].l:''})입니다.`:'후임을 물색 중이며, 다른 구단 출신이나 야인 단장에게도 연락하고 있다는 이야기가 나옵니다.'}`,0); }
+function mgrNew(tid,act,why){ const prev=G.mgr[tid]; try{ exMgrAdd(prev,tid); }catch(e){} const held0=coachHeld(tid); if(clanMgrOk(prev))try{ clanLeave(prev,tid,why||'fire'); }catch(e){} const held=held0.filter(k=>!coachesOf(tid)[k]); /* 사단이 떠나 빈 자리 */ /* 떠나는 감독의 사단 코치(89b_staff_loyalty) */ const n=(!act&&(()=>{ try{ return obAiMgr(tid)||aiMgrHire(team(tid)); }catch(e){ return null; } })())||mkMgr(); n.yrs=act?1:(n.yrs||ri(2,3)); if(act)n.act=true; G.mgr[tid]=n; staffHistory('mgr',n,act?'감독대행 선임':'선임',tid,`${n.yrs}년`);
+  if(!act){ n.clan=mgrClanFor(n); /* 내부 승격 감독은 사단을 데려오지 않는다: 함께 일하던 코치진을 그대로 둔다(검수 11-14). 함께 물러났던 사단 코치가 기다리면 그 사람들이 온다 */ try{ aiClanInstall(n,tid); }catch(e){} }
+  try{ aiCoachFill(tid,`${prev&&prev.name?prev.name+' 감독 사단 코치 후임':'코치진 공백 보강'}`,held); }catch(e){} return n; } /* 사단이 떠나 빈 자리만 채운다(내부 승격으로 빈 자리는 그대로) */
+/* AI 판단 점검 #17·#18: 감독 경질은 무작위가 아니라 계획 대비 성적으로 정한다(사람 단장이 따질 것).
+   기대 순위는 단장 생존 판정과 같은 gmExpRank(우승 도전·흥행 5위, 내년 도전 6위, 유망주 수집·긴축 처음 세 시즌 8위·그 뒤 6위).
+   시즌 뒤: 기대보다 세 계단 넘게 못했거나, 기대에 못 미쳤는데 단장 자리가 위태로우면(gmHot) 바꾼다. 남은 계약이 2년 넘으면(잔여 연봉) 네 계단 넘게 못했거나 단장이 위태로울 때만 */
+function mgrFireWant(t,m,rk){ const miss=rk-gmExpRank(t), hot=gmHot(t)>=1; if(miss>=1&&hot)return true; if((m.yrs||0)-1>=2)return miss>=4; return miss>=3; }
+/* 시즌 중: 계획 대비 기대 승률보다 크게 처지면 바꾼다. 유망주 수집 처음 세 시즌은 하위권이 예상한 결과라 불화가 없으면 두고 본다. 7월 전에는 기준보다 4푼 더 나쁠 때만 */
+function mgrMidWant(t,r,rift){ const pl=planOf(t), wp=r.w/(r.w+r.l); if(!rift&&pl==='build'&&planYears(t)<3)return false;
+  const thr=rift?.45:pl==='win'||pl==='star'?.42:pl==='next'?.40:.38; return wp<thr-(dobj(G.day).m<7?.04:0); }
+/* 시즌 뒤: 성적이 나쁜 AI 구단 감독 경질(계약 기간이 남아 있어도) */
+function mgrFireOff(){ const st=G.last&&G.last.order; if(!st)return; for(const t of G.teams){ if(t.id===ME())continue; const m=G.mgr[t.id]; if(!m)continue; const rk=st.findIndex(o=>o.tid===t.id)+1;
+    if(m.act){ if(rk>5)R(); /* 예전 무작위(35%) 자리: 난수 순서만 지킨다 */ if(rk<=Math.max(5,gmExpRank(t))){ /* AI 판단 점검 #17: 기대 순위(계획) 안에 들면 대행을 정식 감독으로 */ delete m.act; delete m.interim; m.yrs=3; staffHistory('mgr',m,'정식 감독 승격',t.id,`시즌 ${rk}위 · 2년 계약`); /* 아래 해마다 1년 빼는 처리 뒤 2년 */ news('리그',`${tshort(t.id)}, ${m.name} 감독대행 정식 감독 승격`,`시즌 중 지휘봉을 잡은 ${m.name} 감독대행이 ${rk}위로 시즌을 마치고 2년 계약으로 정식 감독이 됐습니다.`,0); } else { const old=m.name; staffHistory('mgr',m,'감독대행 임무 종료',t.id,`시즌 ${rk}위 · 정식 감독 선임`); const n=mgrNew(t.id,false); n.yrs++; news('리그',`${tshort(t.id)}, 새 감독에 ${n.name}`,`${old} 감독대행 체제로 ${rk}위에 그친 ${tname(t.id)}이(가) ${n.name} 감독을 선임했습니다(${n.yrs-1}년).`,0); wire('감독',`${tname(t.id)}이(가) ${n.name} 감독을 새로 선임했습니다.`,{tid:t.id,x:{mid:n.id,hire:1}}); } continue; }
+    if(m.yrs<=0||expYr(t.id)||m.hireY===G.year)continue; /* 창단 유예 중인 신생 구단은 성적으로 감독을 바꾸지 않는다. 새 단장이 막 데려온 감독도 그대로 */ const p=Math.max(rk>=9?.5:rk>=7?.22:0,rk>=6&&gmHot(t)>=1?.35:0); /* 자리가 위태로운 단장은 감독부터 바꾼다(86b_dynasty) */ if(p)R(); /* 예전 무작위 자리: 난수 순서만 지킨다 */ if(!mgrFireWant(t,m,rk))continue; const old=m.name; staffHistory('mgr',m,'경질',t.id,`시즌 ${rk}위 성적 부진`); mgrSevSettle(t.id,m); /* AI도 경질하면 우리와 같은 식으로 남은 계약 연봉을 낸다(mgrSevSettle, AI 규칙 동등 11-19) */ const n=mgrNew(t.id,false); n.yrs++; try{ gmInc(t.id,'mgrFire'); }catch(e){}
+    news('리그',`${tshort(t.id)}, ${old} 감독 경질 · 후임 ${n.name}`,`${rk}위로 시즌을 마친 ${tname(t.id)}이(가) 계약 기간이 남은 ${old} 감독을 경질하고 ${n.name} 감독(${n.yrs-1}년)을 선임했습니다.`,0); wire('감독',`${tname(t.id)}, ${old} 감독 경질 · ${n.name} 감독 선임`,{tid:t.id,x:{mid:n.id,hire:1}}); } }
+/* 시즌 중(6·7·8월 1일): 최하위권 AI 구단은 감독대행 체제로 바꾸기도 한다 */
+function mgrMidSeason(){ if(period()!=='season')return; const st=standingsNow(); for(const x of st.filter((y,i)=>i>=st.length-2||team(y.tid).riftY===G.year)){ const t=team(x.tid); if(t.id===ME()||expYr(t.id))continue; const m=G.mgr[t.id]; if(!m||m.act)continue; const r=G.sea.rec[t.id]; const rift=t.riftY===G.year; /* 불화설이 난 구단은 하위 2위 밖이어도 감독이 바뀔 수 있다 */ if(!r||r.w+r.l<40||r.w/(r.w+r.l)>=(rift?.5:.42))continue; R(); /* 예전 무작위(20%·불화 35%) 자리: 난수 순서만 지킨다 */ if(!mgrMidWant(t,r,rift))continue;
+    const old=m.name; const self=R()<.5; staffHistory('mgr',m,self?'자진 사퇴':'경질',t.id,rift?'구단 내 불화와 성적 부진':`성적 부진 ${r.w}승 ${r.l}패`); if(!self)mgrSevSettle(t.id,m); /* 시즌 중 경질 잔여 연봉(자진 사퇴는 없음): 우리 구단과 같은 함수(AI 규칙 동등 11-19) */ const n=mgrNew(t.id,true,self?'resign':'fire'); try{ gmInc(t.id,'mgrFire'); }catch(e){}
+    news('리그',`${tshort(t.id)} ${old} 감독 ${self?'자진 사퇴':'경질'}, ${n.name} 감독대행 체제`,`${r.w}승 ${r.l}패로 최하위권에 머문 ${tname(t.id)}의 ${old} 감독이 ${self?'성적 부진의 책임을 지고 물러났습니다':'경질됐습니다'}. 남은 시즌은 ${n.name} 감독대행이 이끕니다.`,0);
+    wire('감독',`${tname(t.id)}, ${old} 감독 ${self?'자진 사퇴':'경질'} · ${n.name} 감독대행`,{tid:t.id,x:{fire:1,nm:old}}); } }
+/* 야인 기간: 전 소속 구단 스카우트·분석원 빈자리를 채운다(다른 AI 구단처럼) */
+function unempStaff(){ const S=G.unemp&&G.lgStaff&&G.lgStaff[G.unemp.from]; if(!S)return; /* 숨은 명단(G.scouts) 대신 전 구단의 실제 명단을 채운다. 이직하면 버려지던 사람이 시장에서 사라지지 않게(검수 11-09zv #6) */
+  try{ const mk=scoutMkt(); while(S.sc.length<4&&mk.length){ const s=mk.sort((a,b)=>b.skill-a.skill).shift(); /* 후보 목록에서도 빼야 같은 사람을 다시 넣지 않는다 */ G.scoutMarket=G.scoutMarket.filter(x=>x!==s); s.since=G.day; s.role=s.role||'am'; stAttr(s); S.sc.push(s); staffHistory('scout',s,'영입',G.unemp.from,'후임 단장 인력 보강'); } }catch(e){}
+  try{ const am=anaMarket(); while(S.an.length<2&&am.length){ const a=am.sort((x,y)=>y.skill-x.skill).shift(); G.amarket=(G.amarket||[]).filter(x=>x!==a); a.since=G.day; stAttr(a); S.an.push(a); staffHistory('analyst',a,'영입',G.unemp.from,'후임 단장 인력 보강'); } }catch(e){} try{ stSync(G.unemp.from); }catch(e){} }

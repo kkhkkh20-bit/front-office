@@ -1,0 +1,111 @@
+name: 점검
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  scope:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      mode: ${{ steps.route.outputs.mode }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2 # Exact PR base is fetched by SHA only if missing from the merge commit's parents.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci --no-audit --no-fund
+        working-directory: tools
+      - run: node --test tools/test/ui-ci-scope.test.cjs
+      - name: Choose full CI unless the narrow UI release is proven
+        id: route
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.sha }}
+        run: node tools/check-ui-ci-scope.cjs
+  rules:
+    needs: scope
+    if: needs.scope.outputs.mode == 'full'
+    runs-on: ubuntu-latest
+    # Keep every rule; 32 independent groups halve the former 16-group critical path.
+    # Fresh worlds now include complete overseas rosters, so smaller groups also
+    # keep slower runners away from the 45-minute job limit.
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: 점검 도구 설치
+        working-directory: tools
+        run: npm ci --no-audit --no-fund
+      - name: 규칙 점검
+        env:
+          RULE_SHARD: ${{ matrix.shard }}/32
+          NODE_PATH: tools/node_modules
+        run: |
+          bash build.sh --engine-out dist/engine.js
+          node tools/check-logic.js
+  browser-and-sim:
+    needs: scope
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.scope.outputs.mode == 'full' && '[1,2,3,4,5,6]' || '[1]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ needs.scope.outputs.mode == 'ui' && 20 || 90 }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: ${{ needs.scope.outputs.mode == 'ui' && 2 || 0 }} # Full route keeps historical references.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: 점검 도구 설치
+        working-directory: tools
+        run: |
+          npm ci --no-audit --no-fund
+          npx playwright install --with-deps chromium
+      - name: 빌드·브라우저·시즌 시뮬레이션
+        if: needs.scope.outputs.mode == 'full'
+        env:
+          QUICK: "1"
+          SKIP_RULE_CHECK: "1"
+          CHECK_BROWSER_SHARD: ${{ matrix.shard }}/6
+          NODE_PATH: tools/node_modules
+        run: bash tools/check.sh
+      - name: Proven UI-only release checks
+        if: needs.scope.outputs.mode == 'ui'
+        env:
+          NODE_PATH: tools/node_modules
+        run: bash tools/check-ui-release-1122.sh
+      - uses: actions/upload-artifact@v4
+        if: always() && needs.scope.outputs.mode == 'ui'
+        with:
+          name: fa-ui-release-1122-screens
+          path: artifacts/
+  check:
+    if: always()
+    needs: [scope, rules, browser-and-sim]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 전체 점검 결과
+        env:
+          SCOPE_RESULT: ${{ needs.scope.result }}
+          SCOPE_MODE: ${{ needs.scope.outputs.mode }}
+          RULES_RESULT: ${{ needs.rules.result }}
+          BROWSER_RESULT: ${{ needs.browser-and-sim.result }}
+        run: node tools/check-ui-ci-scope.cjs --final

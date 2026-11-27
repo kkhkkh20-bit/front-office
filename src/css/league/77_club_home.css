@@ -1,0 +1,48 @@
+/* Other clubs (owner 11-27b, 16g_club_home.js + clubFm(tid)): our 구단 정보 cards (fxc-*) for KBO and overseas clubs.
+   PC: inside the club profile or the overseas card the grid keeps content height and the surrounding region scrolls.
+   Below 1100px the cards stack (our own page uses its mobile card list there; other clubs keep the same card frames). */
+.club-profile .fmx-club .fx-b,.ov-fmx .fx-b{flex:none}
+.club-profile-more{font-size:16px;margin:16px 0 8px}
+.club-profile-sub{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}.club-profile-sub .tc-i.on{font-weight:700;border-color:var(--acc)}
+.ov-fmx .ibd-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.ov-fmx .ibd-plist>div{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:6px;align-items:center;padding:2px 0;font-size:13px}.ov-fmx .ibd-plist .lnk{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.ch-op{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.ch-sched{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;align-items:start}
+.ch-tw{overflow-x:auto;max-width:100%}.ch-tw table{width:100%;font-size:13px}.ch-note{font-size:12px;color:var(--muted);white-space:normal;min-width:160px}
+.ch-sched .good b{color:var(--good)}.ch-sched .bad b{color:var(--bad)}
+.ov-club-card .ov-club-tabs{flex:none;margin:0 0 8px}
+.ov-club-card .ov-club-body{display:flex;flex-direction:column;flex:1;min-height:0;min-width:0}
+.ov-club-card .ov-club-body:not([data-ov-club-tab="roster"]){overflow:auto;overscroll-behavior:contain}
+.ov-club-card .ov-club-aff{flex:none}.ov-club-card .ov-club-aff p{margin:0 0 6px}
+.ov-club-card .ov-public-table tr.ov-tier-row th{top:auto;z-index:1}
+@media(max-width:1099px){
+ .fmx-club[data-club-view]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .fmx-club[data-club-view] .fbox{display:flex;flex-direction:column;min-width:0;background:var(--panel);border:1px solid var(--line2);border-radius:8px;overflow:hidden}
+ .fmx-club[data-club-view] .fx-h{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line2);background:var(--panel2)}
+ .fmx-club[data-club-view] .fx-h b{display:block;font-size:16px}.fmx-club[data-club-view] .fx-h span{display:block;font-size:12px;color:var(--muted)}
+ .fmx-club[data-club-view] .fx-b{display:flex;flex-direction:column;gap:8px;padding:8px 10px;min-width:0;font-size:13px}
+ .fmx-club[data-club-view] .fx-f{padding:0 10px 10px}.fmx-club[data-club-view] .fx-f .btn{width:100%}
+ .fmx-club[data-club-view] .fx-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .fmx-club[data-club-view] .fx-fact{display:flex;flex-direction:column;gap:2px;padding:6px 8px;background:var(--panel2);border-radius:6px;min-width:0}
+ .fmx-club[data-club-view] .fx-fact span{font-size:12px;color:var(--muted)}.fmx-club[data-club-view] .fx-fact b{font-size:13px;overflow-wrap:anywhere}.fmx-club[data-club-view] .fx-fact small{display:block;font-size:12px;color:var(--muted)}
+ .fmx-club[data-club-view] .fx-id{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center}.fmx-club[data-club-view] .fx-id svg{max-width:72px;height:auto}
+ .fmx-club[data-club-view] .fx-fac{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;padding:4px 0;border-bottom:1px solid var(--line);font-size:13px}.fmx-club[data-club-view] .fx-fac i{grid-column:1/-1;font-style:normal;font-size:12px;color:var(--muted)}.fmx-club[data-club-view] .fx-fac em{font-style:normal;font-size:12px;color:var(--warn)}
+ .fmx-club[data-club-view] .fx-who{all:unset;box-sizing:border-box;display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);cursor:pointer;width:100%}.fmx-club[data-club-view] .fx-who .av{width:44px;height:44px;flex:none}.fmx-club[data-club-view] .fx-who div{display:flex;flex-direction:column;font-size:13px}.fmx-club[data-club-view] .fx-who i{font-style:normal;font-size:12px;color:var(--bad)}.fmx-club[data-club-view] .fx-who span{font-size:12px;color:var(--muted)}
+ .fmx-club[data-club-view] .fx-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.fmx-club[data-club-view] .fx-col h4{font-size:12px;color:var(--muted);margin:0 0 4px}
+ .fmx-club[data-club-view] .fx-li{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;gap:6px;width:100%;padding:3px 0;font-size:13px;cursor:pointer}.fmx-club[data-club-view] .fx-li span{font-size:12px;color:var(--muted)}
+ .fmx-club[data-club-view] .fx-none{font-size:12px;color:var(--muted);margin:0}
+ .fmx-club[data-club-view] .fx-tros,.fmx-club[data-club-view] .fx-gs{display:flex;flex-wrap:wrap;gap:8px}.fmx-club[data-club-view] .fx-tro{display:flex;flex-direction:column;align-items:center;min-width:64px;font-size:12px}.fmx-club[data-club-view] .fx-tro b{font-size:16px}.fmx-club[data-club-view] .fx-tro i{font-style:normal;color:var(--muted)}
+ .fmx-club[data-club-view] .fx-g{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:64px;font-size:12px}.fmx-club[data-club-view] .fx-g b{font-size:13px}.fmx-club[data-club-view] .fx-g em{font-style:normal}.fmx-club[data-club-view] .fx-gs h4{width:100%;margin:0;font-size:12px;color:var(--muted)}
+ .fmx-club[data-club-view] .fx-pic svg,.fmx-club[data-club-view] .pf-field{max-width:100%;height:auto}
+ .fmx-club[data-club-view] .ibd-form{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+ .fmx-club[data-club-view] .fxc-info,.fmx-club[data-club-view] .fxc-pers{grid-column:1/-1}
+}
+@media(max-width:700px){
+ .fmx-club[data-club-view]{grid-template-columns:minmax(0,1fr)}.fmx-club[data-club-view] .fx-cols{grid-template-columns:minmax(0,1fr)}
+ .ov-club-card.ov-card{display:block;overflow-y:auto;overscroll-behavior:contain}
+ .ov-club-card .ov-club-body,.ov-club-card .ov-public-roster{display:block;overflow:visible;flex:none;min-height:0}
+ .ov-club-card .ov-public-scroll{max-height:none;overflow-x:auto;overflow-y:visible}
+ .ov-club-card .ov-public-table th,.ov-club-card .ov-public-table td{height:52px}
+ .ov-club-card .ov-public-player b{font-size:13px}.ov-club-card .ov-public-player small,.ov-club-card .ov-public-note,.ov-club-card .ov-card-facts dt,.ov-club-card .ov-public-club-summary>p{font-size:12px}
+ .ov-club-card .ov-public-roster>h3{font-size:16px}
+ .ov-club-card .ov-roster-table thead th{position:static}
+}

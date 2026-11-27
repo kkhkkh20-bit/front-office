@@ -1,0 +1,828 @@
+/* ===== 화면비 점검 반영 ===== */
+/* 폰 상단바: 날짜·시즌 문구가 버튼 밑으로 겹치지 않게 */
+.top .club>div{min-width:0;overflow:hidden}
+.top .club span{overflow:hidden;text-overflow:ellipsis}
+/* 가로로 넘치는 탭: 오른쪽 끝을 흐리게 해 더 있다는 걸 보여 준다 */
+nav.subtabs.ovx,.itabs.ovx,.tstrip.ovx{-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}
+nav.subtabs{-webkit-overflow-scrolling:touch}nav.subtabs button{flex:0 0 auto;white-space:nowrap}
+/* 넓은 표: 스크롤 그림자로 옆에 더 있다는 걸 보여 준다 */
+.tw{background:linear-gradient(90deg,var(--card,#181b20) 30%,rgba(0,0,0,0)) left/24px 100% no-repeat local,linear-gradient(270deg,var(--card,#181b20) 30%,rgba(0,0,0,0)) right/24px 100% no-repeat local,radial-gradient(farthest-side at 0 50%,rgba(0,0,0,.45),transparent) left/10px 100% no-repeat scroll,radial-gradient(farthest-side at 100% 50%,rgba(0,0,0,.45),transparent) right/10px 100% no-repeat scroll}
+/* 선수 명단 표 첫 열(이름) 고정 */
+.sqt.rt td:first-child,.sqt.rt th:first-child{position:sticky;left:0;z-index:1;background:var(--card,#181b20)}
+/* 1024 근처: 홈 2단이 좁아 표가 잘리므로 1180 아래에서는 1단 */
+@media (max-width:1180px){ .homeg{grid-template-columns:minmax(0,1fr)} .dtiles{grid-template-columns:repeat(4,minmax(0,1fr))} }
+/* 폰 캘린더: 날짜·홈원정 알약 줄바꿈 방지, 최소 글자 크기 */
+.cal-n,.cal-ha{white-space:nowrap}
+@media (max-width:420px){ .cal-ha{font-size:0;padding:0;width:8px;height:8px;border-radius:50%;display:inline-block} .cal-ha.a{background:transparent} .cal-nm,.cal-sc,.cal-plan{font-size:var(--ui-caption)} }
+/* 폰 터치 영역 36px 이상 */
+@media (max-width:620px){
+  .seg.itabs>button,.chips button,.tc-i,.btn.small,.chipn.lk,th.sortable,.helpbtn,li>button{min-height:36px}
+  button.ncm-b{min-height:32px;padding:6px 8px}
+  .itabs:not(.wrapt){flex-wrap:nowrap}
+}
+/* 탭 줄바꿈 때 마지막 줄에 하나만 남지 않게 균등 배치 */
+@media (max-width:600px){ .itabs.wrapt{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr))} .itabs.wrapt button{flex:none} }
+/* 드래프트 행·재정 막대 라벨 넘침 */
+.drw{max-width:100%;box-sizing:border-box}
+.bud-bar span.mk{white-space:nowrap}
+.bud-bar{overflow:visible}
+/* 보상선수 지명: 촘촘한 목록 */
+.cp-list{display:grid;gap:4px;margin-top:6px}
+.cp-r{display:grid;grid-template-columns:minmax(80px,1fr) minmax(120px,1.4fr) auto auto auto;gap:8px;align-items:center;padding:4px 0;border-top:1px solid var(--line,#2a2a2a)}
+.cp-r .cp-n{text-align:left;font-weight:700}
+@media (max-width:520px){ .cp-r{grid-template-columns:1fr auto auto;row-gap:2px} .cp-r .small.muted{grid-column:1/-1;order:5} }
+/* 휴대폰에서도 코치·직원 상세를 펼쳐 본다(사용자 11-06: 이름을 눌러도 상세로 가지 않음) */
+.top .club i.cb-c,.top .club i.cb-y,.top .club i.cb-p{font-style:normal}
+@media (max-width:420px){ .top .club i.cb-c,.top .club i.cb-y,.top .club i.cb-p{display:none} }
+@media (max-width:699px){ .top .club i.cb-c.cb-hm{display:inline} .top .club b:has(.cb-hm){font-size:14px;letter-spacing:-.04em;overflow:visible;text-overflow:clip} .top .club b:has(.cb-hm) .cb-v{display:none} } /* 홈에서는 '서울 하운즈' 전체 이름(아래 머리 줄을 없앤 대신) */
+.tgrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr))}
+.tgrid>*{min-width:0}
+@media (max-width:620px){
+  .seg.itabs>button,.chips button,.tc-i,.btn.small,.chipn.lk,th.sortable,.helpbtn,li>button,td>button.lnk,td.small>button.lnk{min-height:36px!important}
+  th.sortable{height:36px}
+}
+@media (max-width:600px){ .dtiles{grid-template-columns:repeat(2,minmax(0,1fr))} }
+.mvt td,.mvt th{text-align:left;white-space:normal;vertical-align:top}
+@media (max-width:620px){ .mvt{min-width:0!important;width:100%} .mvt thead{display:none} .mvt tr{display:grid;grid-template-columns:1fr;padding:6px 0;border-top:1px solid var(--line,#2a2a2a)} .mvt td{padding:2px 4px} .mvt td:nth-child(2)::before{content:'영입 ';opacity:.6} .mvt td:nth-child(3)::before{content:'이탈 ';opacity:.6} .mvt td:nth-child(4)::before{content:'FA 잔류 ';opacity:.6} }
+/* 트레이드 제안 의견 듣기 */
+.oadv{margin:10px 0;padding:10px;border:1px dashed var(--line,#444);border-radius:8px;display:grid;gap:8px}
+.oadv-b{display:grid;gap:6px}.oadv-r{display:flex;gap:8px;align-items:flex-start}.oadv-r .pill{flex:none}
+.oadv-r .small{white-space:pre-line;font-weight:400;line-height:1.5}
+@media (max-width:600px){.oadv-r{flex-direction:column;gap:4px}}
+.btn.tempty{margin:6px 0 0;padding:6px 10px;width:100%}
+/* 휴대폰 표 열 넘기기(ui/51_table_pager.js): 표 안 스크롤 없이 페이지 스크롤 하나로, 머리글은 화면 위에 고정 */
+.twh{display:none!important}
+.tw.twp,.fdt-w.twp{overflow:visible;background:none}
+.tw.twp>table,.fdt-w.twp>table{width:100%}
+.tw.twp thead th,.fdt-w.twp thead th{position:sticky;top:var(--toph,56px);z-index:2;background:var(--card,#181b20)}
+.tw.twp thead th:first-child{z-index:3}
+.twpg{display:flex;align-items:center;gap:8px;justify-content:space-between;margin:0 12px 6px;font-size:12px;color:var(--muted)}
+.twpg span{flex:1;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.twpg b{color:var(--ink);margin-right:4px}
+.twpg button{min-width:44px;height:34px;border:1px solid var(--line2,#334250);background:var(--panel2,#1a232c);color:var(--ink);border-radius:4px;font-size:13px;cursor:pointer}
+.twpg button:disabled{opacity:.35;cursor:default}
+@media (max-width:600px){ .chips{flex-wrap:wrap;overflow:visible} }
+/* 화면 밀림 방지: 끝까지 당겨도 앱 전체(상단 바·하단 메뉴)가 튕기거나 바깥 페이지로 스크롤이 넘어가지 않게, 옆으로도 밀리지 않게 */
+html,body{overscroll-behavior:none;overflow-x:clip;max-width:100%}
+.sheet,.sheet .sb,.ibx-list,.menu,.cfm{overscroll-behavior:contain}
+/* 휴대폰: 옆으로 밀어야 하는 줄을 없앤다 */
+@media (max-width:600px){
+  /* 하위 탭: 폭을 나눠 쓰고, 넘치면 줄을 바꾼다 */
+  nav.subtabs,nav.subtabs.ovx{flex-wrap:wrap;overflow:visible;-webkit-mask-image:none;mask-image:none}
+  nav.subtabs button{flex:1 1 auto;padding:9px 6px 10px;font-size:13.5px;text-align:center}
+  /* 홈 결과 띠: 지난 3경기만 세 칸으로(다음 경기는 아래 카드에 있다) */
+  .sbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible}
+  .sbar .sb-sep,.sbar .sb-i.nx{display:none}
+  .sbar .sb-i{display:grid;grid-template-columns:auto auto 1fr;gap:2px 5px;padding:5px 7px;min-width:0}
+  .sbar .sb-i>span:last-child{grid-column:1/-1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:var(--muted)}
+  /* 순위 그래프: 화면 폭에 맞춰 그린다 */
+  .rcw{overflow:visible}.rcw .rchart{min-width:0}
+}
+/* 감독 카드: 성향 눈금 · 능력 막대 */
+.mlab{margin:10px 0 4px}
+.msty{display:grid;gap:6px}
+.msty-r{display:grid;grid-template-columns:64px minmax(0,1fr) 64px;align-items:center;gap:8px;font-size:12px;color:var(--dim)}
+.msty-r span:last-child{text-align:right}
+.msty-r span.on{color:var(--ink);font-weight:600}
+.msty-t{position:relative;height:6px;border-radius:3px;background:linear-gradient(90deg,#ffffff1a,#ffffff08 50%,#ffffff1a)}
+.msty-t::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--line2)}
+.msty-t i{position:absolute;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--acc,#3d8bfd);box-shadow:0 0 0 2px var(--panel)}
+.mabil{display:grid;gap:6px}
+.mabil-r{display:grid;grid-template-columns:64px 40px minmax(0,1fr);align-items:center;gap:8px;font-size:13px}
+.mabil-r .track{height:6px;border-radius:3px;background:#ffffff10;position:relative;overflow:hidden}
+.mabil-r .track .now{position:absolute;left:0;top:0;bottom:0;border-radius:3px}
+.mpers{margin:8px 0 0}.mpers .bad{color:var(--bad)}
+/* 선수 능력치: FM처럼 '이름 … 숫자' 한 줄씩, 여러 칸으로 촘촘하게 */
+.dgroups{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px 20px}
+.dgroups>.dg{all:unset;box-sizing:border-box;display:grid;gap:0;align-content:start;min-width:0}
+.dgroups>.dg>.eyebrow{margin:0 0 3px;padding-bottom:3px;border-bottom:1px solid var(--line)}
+.dgroups .dt{display:grid;grid-template-columns:minmax(0,1fr) auto 56px;gap:8px;align-items:center;padding:3px 0;border:0;border-bottom:1px solid #ffffff07;background:none;border-radius:0;font-size:13px;min-height:24px}
+.dgroups .dt>span:first-child{color:#c9d1dc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dgroups .dt .rchip,.dgroups .dt>b{min-width:30px;text-align:center;font-size:12.5px;padding:1px 4px}
+.dgroups .dt-t{grid-column:2 / span 2;text-align:right;font-size:12.5px;color:var(--ink)}
+@media (max-width:600px){
+  .dgroups{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
+  .dgroups .dt{grid-template-columns:minmax(0,1fr) auto;gap:6px;font-size:12.5px;min-height:22px;padding:2px 0}
+  .dgroups .dt .track{display:none}
+  .dgroups .dt-t{grid-column:2}
+  .dradar svg.radar{max-width:240px}
+}
+/* 창단 드래프트: 운 표시 */
+.fdt td.lk{color:var(--warn)}.fdt td.ul{color:#7fb8ff}
+.fdt td.rk3{color:var(--bad);font-weight:700}.fdt td.rk2{color:var(--warn);font-weight:600}.fdt td.rk1{color:var(--muted)}
+.tk-rec,.tk-del{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}.tk-rec{color:var(--muted);font-size:12.5px}
+.fdpol{display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center;margin:0}.fdpol>i{font-style:normal;margin-right:2px}.fdlogt{margin:0}.fdage{margin:0}
+.tk2.risk{color:var(--warn)}.tk2.risk em{font-style:normal;font-weight:700;color:var(--bad);margin-left:2px}
+.r3{margin:10px 0}.r3t{width:100%;border-collapse:collapse;font-size:13px}.r3t th{font-weight:500;color:var(--dim);text-align:right;padding:3px 6px;border-bottom:1px solid var(--line)}.r3t th:first-child,.r3t th:nth-child(2){text-align:left}
+.r3t td{padding:4px 6px;border-bottom:1px solid #ffffff08;text-align:right}.r3t td:first-child,.r3t td:nth-child(2){text-align:left;color:var(--muted)}
+.r3t td.lk{color:var(--warn)}.r3t td.ul{color:#7fb8ff}
+.tk2.risk{flex-wrap:wrap}.tk2.risk button,.tk2.risk em{white-space:nowrap}
+.rk-i{white-space:nowrap;margin-right:10px}
+/* 중계 화면 배경 그림(조명 등)이 선수 카드 클릭을 가로채지 않게 */
+.cs-bg{pointer-events:none}
+/* 창단 드래프트: 스카우트(툴) · 데이터팀(기록) 칸, 포지션 현황판 */
+.fdsc,.fddt{white-space:nowrap;font-size:12px}
+.fdsc .velo{font-size:13px;margin-right:6px}.fdsc .velo i{font-style:normal;font-size:var(--ui-micro);color:var(--dim);margin-left:1px}
+.fdtg{display:inline-flex;align-items:baseline;gap:2px;margin-right:6px;color:var(--muted);font-size:var(--ui-caption)}.fdtg b{color:var(--c);font-size:12.5px}
+.fdtg.fz{opacity:.55}.fdtg.fz b{font-weight:500}
+.fdsc .bd{color:var(--dim);font-size:var(--ui-caption)}
+.dt-i{display:inline-flex;align-items:baseline;gap:3px;margin-right:7px}.dt-i i{font-style:normal;color:var(--dim);font-size:var(--ui-caption)}.dt-i b{font-size:12.5px}
+.fddt .tg{font-style:normal;font-size:var(--ui-micro);padding:0 4px;border-radius:2px;margin-left:2px;background:#ffffff10;color:var(--muted)}
+.fddt .tg.w{color:var(--warn)}.fddt .tg.l{color:var(--warn);background:#e3b44c1c}.fddt .tg.u{color:#7fb8ff;background:#7fb8ff1c}
+.fdpb{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:5px;margin:8px 0}.fdpb-k{grid-column:1/-1;margin:0}
+.fdpb-i{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:1px;padding:5px 8px;border:1px solid var(--line);border-radius:4px;background:var(--panel);font-size:var(--ui-caption);color:var(--muted)}
+.fdpb-i .r1{display:flex;justify-content:space-between;align-items:baseline}.fdpb-i .r1 b{color:var(--ink);font-size:13px}.fdpb-i .r1 i{font-style:normal;color:var(--dim)}
+.fdpb-i em{font-style:normal;color:var(--ink);font-weight:600}.fdpb-i u{text-decoration:none}.fdpb-i .hot{color:var(--warn);font-weight:700}.fdpb-i.on{border-color:var(--acc);background:var(--panel2)}
+.fdsort{font-size:12.5px;padding:5px 6px;max-width:200px}
+.fdop{display:flex;flex-wrap:wrap;gap:4px 2px;margin:6px 0 2px}
+@media (max-width:600px){.fdpb{grid-template-columns:repeat(3,minmax(0,1fr))}.fdpb-i{padding:5px 6px;font-size:var(--ui-caption)}}
+
+.fdt td.fdsc,.fdt td.fddt,.fdt th.fdsc-h,.fdt th.fddt-h{text-align:left}
+.kbar.fdk .kb b{font-size:15px;line-height:1.35;white-space:normal;word-break:keep-all}
+/* 휴대폰: 세 칸이 100px씩이면 데이터팀 문장이 한 줄 몇 글자로 길게 늘어진다. 데이터팀 칸을 아래 한 줄 전체로 */
+@media (max-width:600px){.kbar.fdk{grid-template-columns:1fr 1fr}.kbar.fdk .kb:nth-child(2){grid-column:1/-1;order:3}.kbar.fdk .kb:nth-child(2) b{font-size:13.5px}}
+@media (max-width:600px){.fdt td.fdsc,.fdt td.fddt{white-space:normal;min-width:150px;max-width:190px;line-height:1.5}}
+.fdpb-i .r0{font-size:var(--ui-caption);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fdpb-i .r0 .emp{color:var(--warn);font-weight:600}
+.fdpb-i.all{border-style:dashed;align-content:center}.fdgk{margin:8px 0 4px;font-size:14px}
+.fdab{align-items:center}.fdab>.small{margin-right:2px}
+.fdt thead tr.fdgrp th{font-size:var(--ui-caption);color:var(--dim);font-weight:500;text-align:center;border-bottom:1px solid var(--line);padding:4px 6px}
+.fdt thead tr.fdgrp th.g-sc{color:#9cc4f2}.fdt thead tr.fdgrp th.g-dt{color:#c9a7f2}
+.fdt td.fda b{color:var(--c);font-size:14px}.fdt td.fdtv{color:var(--c);font-weight:600}.fdt td.fdtv.fz{opacity:.6;font-weight:500}.fdt td.fdtv i{font-style:normal;font-size:var(--ui-micro);margin-left:1px}
+.fdt td.fdx-d b{font-size:13px}.fdt td.fdx-d .tg,.fdt td .tg{font-style:normal;font-size:var(--ui-micro);padding:0 4px;border-radius:2px;margin-left:3px;background:#ffffff10;color:var(--muted)}
+.fdt td .tg.w{color:var(--warn)}.fdt td .tg.l{color:var(--warn);background:#e3b44c1c}.fdt td .tg.u{color:#7fb8ff;background:#7fb8ff1c}
+@media (max-width:600px){.fdt thead tr.fdgrp{display:none}}
+.fdt-w.twp{max-height:none!important}
+/* 창단 드래프트 세 탭 표: 촘촘하게, 설명은 ⓘ */
+.fdt th,.fdt td{padding:5px 6px}
+.fdt thead th{white-space:nowrap}
+.fdt .ti{display:inline-grid;place-items:center;width:13px;height:13px;margin-left:3px;border-radius:50%;border:1px solid var(--line2);font:italic 600 12px/1 serif;color:var(--dim);cursor:help;vertical-align:1px}
+.fdt .ti:hover,.fdt .ti:focus{color:var(--ink);border-color:var(--acc)}
+.fdt td .sm{font-style:normal;font-size:var(--ui-micro);color:var(--dim);margin-left:1px}
+.fdt td.yr{color:var(--muted)}
+.fdt td.op{text-align:left;white-space:normal;min-width:180px;max-width:300px;font-size:12px;color:var(--muted);line-height:1.4}
+.fdt td.fdtv{color:var(--c);font-weight:600}
+.fdt tbody th{min-width:132px;max-width:160px}
+.fdnm i .lo{color:var(--bad)}
+.rkp{font-style:normal;font-size:var(--ui-micro);font-weight:700;margin-left:5px;padding:0 4px;border-radius:3px}
+.rkp.r3{color:#fff;background:var(--bad)}.rkp.r2{color:#1a1405;background:var(--warn)}.rkp.r1{color:var(--muted);background:#ffffff14}
+.fdvt{margin:8px 0 4px}.fdvn{margin:2px 0 6px}
+.fdt-w.twp>table{width:auto;min-width:100%}
+@media (max-width:600px){.fdgo{padding:3px 6px!important;font-size:12px!important;min-width:0!important}.fdt tbody th{min-width:118px}.fdnm i{white-space:normal}}
+.fdt tbody th{max-width:190px}
+/* 포지션 칩 줄 */
+.fpcs{display:flex;flex-wrap:wrap;gap:4px;margin:2px 0 8px;align-items:center}
+.fpc{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border:1px solid var(--line);border-radius:14px;background:var(--panel);font-size:12px;line-height:1.3}
+.fpc b{font-weight:600;color:var(--ink)}
+.fpc .own{color:var(--good);font-weight:600;max-width:6em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fpc .emp{color:var(--warn)}
+.fpc em{font-style:normal;font-size:var(--ui-micro);font-weight:700;color:#fff;background:var(--bad);border-radius:3px;padding:0 4px}
+.fpc.ok{border-color:#4fc27c55}.fpc.all{border-style:dashed}
+.fpc.on{border-color:var(--acc);background:var(--panel2);box-shadow:0 0 0 1px var(--acc) inset}
+.fpc-sep{width:1px;height:18px;background:var(--line2);margin:0 4px}
+.fdown{display:grid;gap:4px;margin:4px 0 8px;padding:8px 10px;border:1px solid #4fc27c55;border-radius:6px;background:#4fc27c0d}
+.fdown-c{all:unset;cursor:pointer;display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:10px;align-items:center}
+.fdown-c .av{width:40px;height:40px}.fdown-c span{display:grid;min-width:0}.fdown-c b{font-size:15px}.fdown-c i{font-style:normal;font-size:12px;color:var(--muted)}
+.fdab{gap:4px}.fdab button{padding:4px 9px!important;font-size:12px!important;border-radius:14px!important;min-height:0!important}
+@media (max-width:600px){.fdvn .fdvx{display:none}.fdab>.small{width:100%}}
+/* 스카우트 상·중·하 */
+.fdt td.fdg{text-align:center;font-weight:700;font-size:13px}.fdt td.fdg.g2{color:var(--good)}.fdt td.fdg.g1{color:var(--muted);font-weight:500}.fdt td.fdg.g0{color:#f0a35a}
+.fdt td.fdg{font-size:14.5px!important;font-weight:800!important}
+/* 우승 카드 */
+.card.champ{border:1px solid #f2c14e88;background:linear-gradient(160deg,#f2c14e1f,transparent 55%),var(--panel);display:grid;gap:12px}
+.ch-top{display:flex;gap:14px;align-items:center}.ch-top h2{margin:2px 0;font-size:24px}.trophy{width:64px;height:64px;flex:none}
+.ch-tag{margin:0;color:#f2c14e;font-weight:600}
+.ch-mvp{all:unset;cursor:pointer;display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:#00000022}
+.ch-mvp .av{width:44px;height:44px}.ch-mvp span{display:grid}.ch-mvp i{font-style:normal;font-size:var(--ui-caption);color:#f2c14e}.ch-mvp b{font-size:16px}.ch-mvp em{font-style:normal;font-size:12px;color:var(--muted)}
+.ch-news{display:grid;gap:4px;font-size:13px}.ch-fans p{margin:3px 0;font-size:13px;color:var(--muted)}
+.stars-t{color:#f2c14e;letter-spacing:1px;font-size:max(.8em,var(--ui-caption))}.stars-t.big{font-size:20px}
+.pres-parts{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}
+.dtiles{grid-template-columns:repeat(8,minmax(0,1fr))}
+@media (max-width:1100px){.dtiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:600px){.dtiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.faap{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:6px 0}.faap .eyebrow{width:100%}
+/* 설명 ⓘ와 말풍선 */
+.hi-i{display:inline-grid;place-items:center;width:17px;height:17px;margin-left:6px;padding:0;border-radius:50%;border:1px solid var(--line2,#334250);background:transparent;color:var(--muted);font:italic 700 12px/1 Georgia,serif;cursor:pointer;vertical-align:2px;flex:none}
+.hi-i:hover,.hi-i:focus-visible{color:var(--ink);border-color:var(--acc)}
+.hi-i.solo{margin:2px 0 4px}
+body.help .hi-i{display:none}
+#tipb{position:absolute;z-index:200;display:none;background:var(--panel2,#1a232c);color:var(--ink);border:1px solid var(--line2,#334250);border-radius:8px;padding:10px 12px;font-size:13px;line-height:1.55;white-space:pre-line;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#tipb.on{display:block}
+#tipb::before{content:"";position:absolute;top:-6px;left:calc(var(--ax,50%) - 6px);width:10px;height:10px;background:inherit;border-left:1px solid var(--line2,#334250);border-top:1px solid var(--line2,#334250);transform:rotate(45deg)}
+#tipb.up::before{top:auto;bottom:-6px;transform:rotate(225deg)}
+.fdt .ti{cursor:pointer}
+/* 면담 화면 */
+.sheet.meet{display:flex;flex-direction:column;max-width:620px;overflow:hidden;padding-bottom:0}.sheet.meet>.sheet-head{flex:none}
+.mt-h{display:flex;gap:12px;align-items:center}.mt-h>.av{width:56px;height:56px}.mt-h h2{margin:0}
+.mt-log{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:10px;padding:12px 2px}
+.mt-l{display:flex;gap:8px;align-items:flex-end;max-width:88%;flex:none}
+.mt-l p{margin:0;padding:9px 12px;border-radius:14px;font-size:14px;line-height:1.55}
+.mt-l.them p{background:var(--panel2,#1a232c);border:1px solid var(--line);border-bottom-left-radius:4px}
+.mt-l.me{margin-left:auto;flex-direction:row-reverse}.mt-l.me p{background:#3d8bfd2e;border:1px solid #3d8bfd66;border-bottom-right-radius:4px}
+.mt-av .av{width:32px;height:32px}
+.mt-sys{align-self:center;flex:none;font-size:12px;color:var(--warn);background:#e3b44c14;border-radius:10px;padding:3px 10px}
+.mt-opts{flex:none;display:flex;flex-wrap:wrap;gap:6px;border-top:1px solid var(--line);padding:10px 0 calc(12px + env(safe-area-inset-bottom,0px));max-height:calc(44vh / var(--z,1));overflow-y:auto;background:var(--bg)}.mt-opts>.eyebrow{flex:1 1 100%}
+.mt-o{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:1px;flex:1 1 auto;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.mt-o:hover{border-color:var(--acc)}.mt-o b{font-size:13.5px;font-weight:600}.mt-o i{font-style:normal;font-size:12px;color:var(--muted)}
+.mt-o[disabled]{opacity:.45;cursor:default}.mt-o.end{flex:1 1 100%;text-align:center;color:var(--muted)}
+.mt-door{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;width:100%;padding:10px 12px;margin:8px 0;border:1px solid var(--line);border-radius:8px;background:var(--panel2,#1a232c)}
+.mt-door:hover{border-color:var(--acc)}.mt-door>.av{width:44px;height:44px}.mt-door span{display:grid;gap:2px;min-width:0}.mt-door b{font-size:14.5px}.mt-door i{font-style:normal;font-size:12px;color:var(--muted)}.mt-door em{font-style:normal;font-size:22px;color:var(--muted)}
+.btn.mt-go{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:8px 10px;margin-top:6px}.btn.mt-go .av{width:32px;height:32px}.btn.mt-go span{display:grid}.btn.mt-go i{font-style:normal;font-size:12px;color:var(--muted);font-weight:400}
+.card.mgrf{display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:start}.card.mgrf>.av{width:44px;height:44px}.card.mgrf.warn{grid-template-columns:1fr;border-color:#e3b44c66}.card.mgrf p{margin:4px 0 8px}
+/* 협상 테이블 */
+.sheet.ngt{max-width:760px}
+.ng-h{display:flex;gap:12px;align-items:center}.ng-h>.av{width:56px;height:56px}.ng-h h2{margin:0}
+.ng-ag{display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px;align-items:start;background:var(--panel2,#1a232c);border:1px solid var(--line);border-left:3px solid var(--warn);border-radius:6px;padding:12px}
+.ng-ag>.av{width:48px;height:48px}.ng-say{display:grid;gap:6px;min-width:0}.ng-say p{margin:0;font-size:14.5px;line-height:1.6}
+.ng-log{display:grid;gap:4px}.ngm{font-size:var(--ui-body);line-height:1.5;padding:5px 10px;border-radius:6px;background:#ffffff06;color:var(--muted)}.ngm i{font-style:normal;font-weight:600;color:var(--ink);margin-right:8px}.ngm.me{background:#3d8bfd14}
+.ng-rows{display:grid;gap:0;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.ngr{display:grid;grid-template-columns:minmax(150px,1fr) auto minmax(110px,auto);gap:6px 14px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);border-left:3px solid transparent;background:var(--panel)}
+.ngr:last-child{border-bottom:0}.ngr.ok{border-left-color:var(--good);background:#6fe39a0a}.ngr.lo{border-left-color:var(--warn)}
+.ngl{display:grid;gap:2px;min-width:0}.ngl b{font-size:14px}.ngl i{font-style:normal;font-size:var(--ui-caption);color:var(--muted)}
+.ngc{display:flex;align-items:center;gap:4px;flex-wrap:wrap}.ngc.seg{display:flex;flex-wrap:wrap}.ngc.seg button{flex:0 0 auto}
+.ngb{all:unset;box-sizing:border-box;cursor:pointer;width:30px;height:30px;display:grid;place-items:center;border:1px solid var(--line);border-radius:4px;font-size:15px;color:var(--ink);background:var(--panel2,#1a232c)}.ngb:hover{border-color:var(--acc)}
+.ngv{min-width:76px;text-align:center;font-size:15px}
+.ngd{justify-self:end}
+.ngrg{grid-column:1/-1;width:100%;margin:0;height:18px}
+.ng-sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.ng-sum>div{display:grid;gap:2px;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
+.ng-sum i{font-style:normal;font-size:var(--ui-caption);color:var(--muted)}.ng-sum b{font-size:15px}.ng-sum em{font-style:normal;font-size:var(--ui-caption);color:var(--muted)}.ng-sum em.bad{color:var(--bad)}
+.ng-gap.good{border-color:#6fe39a66}.ng-gap.good b{color:var(--good)}.ng-gap.warn{border-color:#e3b44c66}.ng-gap.warn b{color:var(--warn)}.ng-gap.bad{border-color:#ff6b6b66}.ng-gap.bad b{color:var(--bad)}.ng-gap b{font-size:13px;line-height:1.4}
+.ng-acts{display:flex;flex-wrap:wrap;gap:8px;position:sticky;bottom:0;background:var(--bg);padding:10px 0 4px;border-top:1px solid var(--line)}.ng-acts .btn{width:auto;flex:0 1 auto}.ng-acts .btn.primary{margin-left:auto}
+@media (max-width:640px){
+  .ngr{grid-template-columns:minmax(0,1fr) auto}.ngr .ngc{grid-column:1/-1;order:3}.ngr .ngd{order:2}.ngr .ngrg{order:4}
+  .ng-sum{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ng-acts .btn{flex:1 1 140px}.ng-acts .btn.primary{margin-left:0}
+}
+.ng-why{border:1px solid var(--line);border-radius:6px;padding:10px 12px;background:var(--panel);display:grid;gap:4px}.ng-why p{margin:0}
+.mchat.mchat-c .mc-a p{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden} /* 세 줄 자르기는 홈 요약 카드만: 감독실에서는 감독의 답을 끝까지 읽는다(카페 11-16: 파란 줄 아래 답이 잘려 안 보임) */
+.devd>summary{cursor:pointer;list-style:none;display:flex;gap:8px;align-items:baseline}.devd>summary::-webkit-details-marker{display:none}.devd[open]>summary{margin-bottom:8px}
+.ng-log>summary{cursor:pointer;padding:2px 0}.ng-log[open]{display:grid;gap:4px}
+@media (max-width:640px){ .ng-acts{gap:6px;padding:8px 0 2px}.ng-acts .btn{flex:1 1 45%;min-height:38px;padding:6px 8px;font-size:13px}.ng-acts .ng-close{display:none} }
+/* 열 넘김 표: 이름 칸을 줄여 한 번에 더 많은 열을 보여 준다 */
+.tw.twp table th,.tw.twp table td{padding-left:6px;padding-right:6px}
+@media (max-width:600px){
+  .tw.twp table th,.tw.twp table td{padding-left:4px;padding-right:4px;font-size:12.5px}
+  .tw.twp .sqt .pn{max-width:118px;min-width:0}.tw.twp .pn>span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+  .tw.twp .pn .av{width:22px;height:22px;flex:none}
+  .rcp-bar{margin:0 0 -4px}
+}
+@media (max-width:600px){ .itabs.wrapt{grid-template-columns:repeat(var(--nc,3),minmax(0,1fr))} .itabs.wrapt button{white-space:normal;line-height:1.25;padding:6px 4px;font-size:13px} }
+/* 날짜 넘김 연출: 시트·팝업보다 아래, 시트가 열려 있으면 숨김 */
+#dtick{z-index:35}
+body:has(#sheet .scrim) #dtick:not(.on){display:none}
+/* 넘기는 동안(1~2초)은 결과 창 시트 위에 보인다: 한 주를 넘기면 결과 창이 바로 열려 휴대폰에서 날짜 넘김이 안 보이던 문제 */
+#dtick.on{z-index:45}
+/* 홈 타일 설명: 한 줄에 안 들어가면 두 줄까지 */
+.dtl-s{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.3}
+@media (max-width:600px){ .continue .cl i{white-space:normal;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.15;font-size:var(--ui-micro);max-width:112px} }
+.tsbox .tsb-r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:baseline}.tsbox .tsb-r>span:first-child{min-width:0}
+@media (max-width:600px){ .tsbox .tsb-r{grid-template-columns:1fr;gap:1px}.tsbox .tsb-r>span:last-child{font-size:12.5px;color:var(--muted)} }
+/* 전력 공백·자동 처리·리빌딩 카드 */
+.gapc{border-left:3px solid var(--bad)}.gap-r{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;padding:8px 0;border-top:1px solid var(--line)}.gap-r>.av{width:36px;height:36px}.gap-a{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.gap-a .btn{width:auto}
+.autoc{border-left:3px solid var(--warn)}
+.reb-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:6px 0 10px}.reb-g>div{display:grid;gap:3px;align-content:start;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--panel2,#1a232c)}
+@media (max-width:600px){ .reb-g{grid-template-columns:1fr} }
+.dg-diag{margin-top:8px;padding:8px 10px;border:1px solid #e3b44c55;border-radius:6px;background:#e3b44c0d}.dg-diag p{margin:0 0 6px}.dg-diag .row{gap:6px;flex-wrap:wrap}.dg-diag .btn{width:auto}
+.rview{margin:0;gap:4px}.rview button{padding:4px 8px;font-size:12.5px}
+/* 잠재력 등급(스카우트 말) */
+.ptier{display:inline-block;font-size:var(--ui-caption);font-weight:600;line-height:18px;padding:0 6px;border-radius:9px;border:1px solid var(--line);white-space:nowrap;color:var(--muted)}
+.ptier.t6{color:#ffd166;border-color:#ffd16677;background:#ffd16614}.ptier.t5{color:#6fe39a;border-color:#6fe39a66}.ptier.t4{color:#5aa9ff;border-color:#5aa9ff55}.ptier.t3{color:var(--ink)}.ptier.t2,.ptier.t1,.ptier.q{color:var(--muted)}
+.oadv-pot{border-left:3px solid var(--acc,#4a8cff);padding:6px 10px;margin:0 0 10px;background:rgba(74,140,255,.06);border-radius:6px}
+.oadv-pot p{margin:4px 0 0;line-height:1.5}
+.drest{margin-top:8px}.drest .row{gap:6px;flex-wrap:wrap;margin:6px 0}
+.drest-on{margin:6px 0;padding:6px 10px;border-radius:6px;background:rgba(74,140,255,.08)}
+.curex{margin:10px 0;padding:8px 12px;border-radius:8px;background:var(--bg2,rgba(127,127,127,.06));border:1px solid var(--line,rgba(127,127,127,.18))}
+.curex ul{margin:6px 0 0;padding-left:18px}.curex li{font-size:13px;line-height:1.55;margin:3px 0}
+/* 홈 상태 타일: 급한 항목은 두 칸, 붉은 테두리, 이유 표시 */
+.dtl.urg{grid-column:span 2;border-color:var(--bad,#d44);background:color-mix(in srgb,var(--bad,#d44) 10%,var(--card,#181b20));position:relative}
+.dtl.urg::after{content:attr(data-urg);position:absolute;top:8px;right:10px;font-size:var(--ui-caption);font-weight:700;color:var(--bad,#d44)}
+.dtl.urg .dtl-v{font-size:24px}
+.dtl-l{opacity:.8}.dtl-s{opacity:.92}
+.schief{margin:10px 0;padding:10px 12px;border:1px solid var(--line,#333);border-radius:8px}
+.schief ul{margin:6px 0;padding-left:18px}.schief li{margin:2px 0}.schief-auto{display:flex;gap:6px;align-items:center}
+/* 선수 기본 정보: 포지션·나이를 이름 바로 아래 크게 */
+.pinfo{margin:4px 0 0;font-size:15px;line-height:1.45;color:var(--ink,#e2e8ed)}
+.pinfo-pos{font-size:17px;color:var(--acc,#6aa8ff)}.pinfo-sub{font-size:13px;color:var(--muted);margin-left:4px}
+
+/* 협회 화면: 항목 이름 위, 내용 아래 */
+.aslist{display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:1.5}
+.aslist>div>span.muted{display:block;font-size:12px}
+/* 단장 카드 */
+.gmcard .gmc-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.gmcard .gmc-grid>div{display:flex;flex-direction:column;gap:2px;background:var(--bg2,rgba(127,127,127,.08));border-radius:8px;padding:8px}
+.gmcard .gmc-grid span{font-size:12px}.gmcard .gmc-grid b{font-size:16px}.gmcard .gmc-grid i{font-style:normal}
+@media (max-width:360px){.gmcard .gmc-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* 도전과제 */
+.achtt{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:9px;font-size:var(--ui-caption);font-weight:600;background:var(--acc,#3b82f6);color:#fff;vertical-align:middle}
+.achts{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.achteams{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:8px 0}
+.achtm{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border:1px solid var(--line,#2a323d);border-radius:8px;opacity:.55;font-size:var(--ui-caption);text-align:center}
+.achtm.on{opacity:1;border-color:var(--acc,#3b82f6)}
+.achtm i{font-style:normal;font-size:var(--ui-caption);color:var(--muted,#9aa7b4)}
+.achlist{display:flex;flex-direction:column;gap:8px}
+.achit{padding:9px 10px;border:1px solid var(--line,#2a323d);border-radius:8px;opacity:.75}
+.achit.on{opacity:1;border-color:var(--acc,#3b82f6)}
+.achit.half{opacity:.9}
+.achit p{margin:3px 0 0}
+.achbar{height:5px;border-radius:3px;background:var(--line,#2a323d);margin:6px 0 2px;overflow:hidden}
+.achbar i{display:block;height:100%;background:var(--acc,#3b82f6)}
+/* 외국인 협상 */
+.fo .fo-in{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.fo .fo-in>div{display:flex;flex-direction:column;gap:3px;background:var(--bg2,rgba(127,127,127,.08));border-radius:8px;padding:8px}
+.fo .fo-in b{font-size:17px}.fo .fo-in i{font-style:normal}.fo .fo-in .row{gap:4px;flex-wrap:wrap}
+.fo .fo-slot{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0 2px}.fo .fo-re-slot{grid-template-columns:1fr}.fo .fo-slot .btn{min-width:0;white-space:normal}.fo .fo-slot-d{margin:2px 0 6px}
+.fo .fo-cmp{display:flex;flex-direction:column;gap:4px;margin:8px 0;padding:8px;border-radius:8px;border:1px solid var(--line,rgba(127,127,127,.25))}
+.fo b.good{color:var(--good,#3fb871)}.fo b.bad{color:var(--bad,#e5534b)}
+/* 업무 맡기기·설명 접기 */
+.autoi{display:flex;gap:10px;align-items:flex-start;cursor:pointer}.autoi input{margin-top:4px;flex:none;width:18px;height:18px}
+.easyp{margin-bottom:10px}.easyp .chips{margin:6px 0}
+details.mfold>summary{cursor:pointer;color:var(--acc,#4a7dff);font-size:13px;margin:4px 0}
+.authi{display:flex;justify-content:space-between;align-items:center;gap:10px}.authi>div{min-width:0}
+.ibm-acts.hand{margin-top:6px}.ibm-acts.hand .btn{font-size:12px}
+.authi>.btn{flex:none;white-space:nowrap}
+/* 드래프트 상단 압축(디자인 피드백 1순위) */
+.fdm3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0}
+.fdm3>div{display:flex;flex-direction:column;gap:1px;background:var(--panel2,rgba(127,127,127,.08));border:1px solid var(--line);border-radius:8px;padding:6px 8px;min-width:0}
+.fdm3 span{font-size:12px;color:var(--mut,#9aa7b4)}.fdm3 b{font-size:18px;line-height:1.2;white-space:nowrap}.fdm3 i{font-style:normal;font-size:var(--ui-caption);color:var(--mut,#9aa7b4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fdm3 b.good{color:var(--good,#3fb871)}.fdm3 b.warn{color:var(--warn,#e0a23a)}.fdm3 b.bad{color:var(--bad,#e5534b)}
+.tk0m{margin:6px 0 2px}
+.fdq{margin:6px 0 4px}.fdab{margin:0 0 6px}
+.fpseg{margin:0 0 6px}.fpseg button{flex:1}
+@media (max-width:760px){ .fpcs{gap:4px}.fpcs .fpc{padding:3px 8px;font-size:12px} }
+/* 가로로 넘치는 표: 오른쪽에 더 있다는 그림자 */
+.fdt-w{background:linear-gradient(90deg,var(--panel,#181d24) 30%,transparent) left/24px 100% no-repeat local,linear-gradient(270deg,var(--panel,#181d24) 30%,transparent) right/24px 100% no-repeat local,radial-gradient(farthest-side at 100% 50%,rgba(0,0,0,.45),transparent) right/12px 100% no-repeat scroll}
+/* 구단 카드 요약 줄: 세부(재정·구장)는 모든 화면 폭에서 '자세히'로 */
+.tp-sum{margin:6px 0 2px;font-size:14px;font-weight:600}
+.tpg.cmp .tmk:not(.open) .tp-g{display:none}.tpg.cmp .tp-more{display:inline}
+/* 창단 진행 표시 */
+.fdsteps{display:flex;gap:6px;list-style:none;margin:6px 0 12px;padding:0;counter-reset:none}
+.fdsteps li{flex:1;display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);font-size:13px;color:var(--muted);min-width:0}
+.fdsteps li b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--panel2,rgba(127,127,127,.15));font-size:12px;flex:none}
+.fdsteps li span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fdsteps li.on{color:var(--text,#e2e8ed);border-color:var(--acc,#4a7dff)}.fdsteps li.on b{background:var(--acc,#4a7dff);color:#fff}
+.fdsteps li.done b{background:var(--good,#3fb871);color:#fff}
+/* 글자 크기·여백: 모바일 주요 설명 14px, 보조 13px */
+@media (max-width:620px){
+  .card p.small:not(.muted){font-size:14px;line-height:1.6}
+  .card p.small.muted{font-size:13px;line-height:1.55}
+  section.card+section.card{margin-top:12px}
+}
+/* 시작 화면: 구장 선화 배경, 제목 굵기(기본 글꼴일 때도 굵게), 크레딧 접기 */
+.ts{isolation:isolate}
+.ts::before{content:"";position:absolute;inset:0;z-index:-1;opacity:.13;pointer-events:none;background:no-repeat center 62%/min(560px,96%) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 300' fill='none' stroke='%23e8dcb0' stroke-width='2'%3E%3Cpath d='M200 285 L40 125 Q200 -40 360 125 Z'/%3E%3Cpath d='M200 270 L135 205 L200 140 L265 205 Z'/%3E%3Cpath d='M200 285 L200 270 M40 125 L135 205 M360 125 L265 205'/%3E%3Ccircle cx='200' cy='208' r='9'/%3E%3Cpath d='M70 120 Q200 10 330 120' stroke-dasharray='4 6'/%3E%3Cpath d='M20 60 L20 20 M380 60 L380 20 M10 20 L30 20 M370 20 L390 20'/%3E%3C/svg%3E")}
+.ts h1{font-weight:800;font-synthesis:none}
+details.credits{text-align:center;margin-top:8px}details.credits>summary{cursor:pointer;list-style:none}details.credits>summary::-webkit-details-marker{display:none}
+/* 크레딧 본문: 휴대폰 390px에서 긴 이름·URL이 가로로 넘치지 않게 */
+.cr-body{text-align:left;margin-top:6px;overflow-wrap:anywhere}.cr-body p{margin:6px 0}.cr-list{margin:6px 0;padding-left:18px}.cr-list li{margin:2px 0}
+.lic-pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:50vh;overflow:auto;font-size:var(--ui-caption);line-height:1.45;margin:8px 0 0;padding:8px;border:1px solid var(--line);border-radius:6px}
+.fb-legal{margin:8px 0 0;font-size:var(--ui-micro);line-height:1.5;color:#8f99a4}
+/* 창단 드래프트 지명 기록 */
+.tk-log{font-size:13px;margin:4px 0 0;align-self:flex-start}
+.fdlog{margin-top:6px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:var(--panel2,rgba(127,127,127,.06))}
+.fdlog-l{max-height:calc(42vh / var(--z,1));overflow-y:auto;display:flex;flex-direction:column;margin-top:4px}
+.fdlg{display:flex;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid var(--line);font-size:13px;min-width:0}
+.fdlg i{font-style:normal;color:var(--muted);font-size:12px;min-width:36px}.fdlg .muted{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+.fdlg.me{background:rgba(63,184,113,.08)}.fdlogt{font-size:13px}
+.fdtrue{display:inline-flex;align-items:center;gap:4px;margin-left:4px}
+.fdtrue .fdt-l{font-size:var(--ui-caption);color:var(--muted);white-space:nowrap}.fdlg .fdtrue{flex:none}
+/* 언론사·기자·언론 플레이 */
+.prout{border:1px solid var(--line);border-radius:8px;padding:8px;margin:8px 0}
+.prrep{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+.prrep>div:first-child{min-width:0}
+.ppf{display:flex;flex-direction:column;gap:8px}.ppf label{display:flex;flex-direction:column;gap:4px}.ppf select{max-width:100%}
+.gmpl{margin:6px 0 0;padding-left:18px}.gmtags{margin-top:4px}.gmtags .pill{font-size:var(--ui-caption)}
+/* 훈련 방향 */
+.trn .talk .btn{position:relative}
+.trn-rec{font-style:normal;font-size:var(--ui-micro);margin-left:4px;padding:0 4px;border-radius:6px;background:var(--acc-soft,rgba(80,120,255,.15));color:var(--acc,#4a6cf7)}
+.trn-rep{margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--bg2,rgba(127,127,127,.08));display:flex;flex-direction:column;gap:2px}
+.trn-env{margin-top:8px;padding:8px 10px;border-radius:10px;border:1px solid var(--line,rgba(127,127,127,.2));display:flex;flex-direction:column;gap:2px}
+.trn-env .muted{display:inline-block;min-width:84px}
+.posfit .conv{outline:2px dashed var(--acc,#4a6cf7);outline-offset:-2px}
+.gl-r{grid-template-columns:52px 12px auto 1fr auto}
+.gl-a{display:flex;justify-content:center;font-size:var(--ui-caption)}
+.cmpt{display:flex;flex-wrap:wrap;gap:6px}
+.cmpt>div{display:flex;gap:6px;align-items:center;padding:4px 10px;border-radius:999px;border:1px solid var(--line,rgba(127,127,127,.25));font-size:13px}
+.trn-list{display:flex;flex-direction:column}
+.trn-row{padding:8px 0;border-bottom:1px solid var(--line,rgba(127,127,127,.18));display:flex;flex-direction:column;gap:6px}
+.trn-row.pend{background:rgba(80,120,255,.07);margin:0 -8px;padding:8px}
+.trn-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.trn-seg{display:flex;overflow-x:auto;scrollbar-width:none}
+.trn-seg button{flex:1 0 auto;padding:6px 10px;font-size:12px;white-space:nowrap}
+.trn-seg button i{font-style:normal;margin-left:2px;opacity:.8}
+.trn-bar{position:sticky;top:0;z-index:5;display:flex;gap:8px;align-items:center;justify-content:flex-end;padding:8px 10px;margin:6px 0;border-radius:10px;background:var(--card,#1b2230);border:1px solid var(--acc,#4a6cf7)}
+.trn-bar span{margin-right:auto;font-size:13px}
+.negw-body{margin-top:10px;display:flex;flex-direction:column;gap:10px}
+.negdoor{margin-top:6px}
+
+/* 날짜가 넘어가는 동안 아직 안 지나간 날의 결과·소식은 숨겼다가 차례로 보인다 */
+.sb-i[data-tkd]{visibility:hidden}
+.ibx-g[data-tkd]{display:none}
+.tk-in{animation:tkIn .35s ease-out}
+@keyframes tkIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.dt-c em.rs{opacity:0;transition:opacity .2s}
+.dt-c.done em.rs{opacity:1}
+@media (prefers-reduced-motion:reduce){ .tk-in{animation:none} }
+
+/* 홈 순위 띠 */
+.stb{padding:10px 12px;margin:0 0 12px}
+.stb-h{display:flex;align-items:center;gap:10px;margin-bottom:8px}.stb-h .sec{margin:0}.stb-h .btn{margin-left:auto}
+.stb-g{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
+.stb-c{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border:1px solid var(--line);border-radius:8px;background:rgba(255,255,255,.02);color:inherit;font:inherit;cursor:pointer;min-width:0}
+.stb-c b{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.stb-r{font:700 12px var(--f-num,inherit);color:var(--mut,#8b97a3)}
+.stb-wl{font-size:var(--ui-caption)}.stb-gb{font-size:var(--ui-micro);color:var(--mut,#8b97a3)}
+.stb-c.me{border-color:var(--acc,#e2434b);background:rgba(226,67,75,.14)}.stb-c.me .stb-r{color:#fff}
+.stb-c.cut::after{content:'';position:absolute;right:-3px;top:4px;bottom:4px;border-right:2px dashed rgba(255,255,255,.35)}
+@media (max-width:760px){ .stb-g{grid-template-columns:repeat(5,minmax(0,1fr))} .stb-c.cut::after{display:none} .stb-c:nth-child(-n+5){box-shadow:inset 0 -2px 0 rgba(63,208,127,.5)} }
+
+/* 기자 목록: 누르면 기자 카드 */
+.prout2{margin:8px 0}.prout2-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}
+.prr-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px}
+.prr{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:rgba(255,255,255,.02);color:inherit;font:inherit;text-align:left;cursor:pointer}
+.prr:hover{border-color:var(--acc,#e2434b)}.prr .av{width:30px;height:30px;flex:none}
+.prr-t{display:flex;flex-direction:column;min-width:0;flex:1}.prr-t i{font-style:normal;font-size:var(--ui-caption);color:var(--mut,#8b97a3);white-space:normal;overflow-wrap:anywhere;line-height:1.35} /* 카페 11-17 리아네트: 성향·분야·영향력(별)이 '…'로 잘리지 않게 줄바꿈 */
+.prr-r{font-weight:700;flex:none;white-space:nowrap}.prr-r.good{color:#3fd07f}.prr-r.bad{color:#ff6b6b}
+.ppl{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+
+/* 단장 프로필 */
+.railme{display:flex;align-items:center;gap:8px;width:100%;padding:8px 14px;border:0;border-top:1px solid var(--line);background:none;color:inherit;font:inherit;cursor:pointer;text-align:left}
+.railme .av{width:26px;height:26px}.railme.on{background:rgba(255,255,255,.06)}
+.railme span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gpf{display:flex;gap:16px;flex-wrap:wrap}.gpf-face{display:flex;flex-direction:column;align-items:center;gap:8px}
+.gpf-in{flex:1;min-width:220px;display:flex;flex-direction:column;gap:8px}
+.gpf-in input,.gpf-in select{display:block;width:100%;margin-top:4px;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel2,#1d2730);color:inherit;font:inherit}
+.mehead{display:flex;align-items:center;gap:14px}.mehead-t{flex:1;min-width:0}.mehead .sec{margin:2px 0 6px}
+.rail .railme{margin-top:auto}.rail .railme+.railset{margin-top:0}
+
+.gpps{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.gpp{display:grid;grid-template-columns:44px 30px 44px 30px;align-items:center;gap:4px;font-size:12px}.gpp b{text-align:center;font-weight:600}.gpp .btn{padding:2px 0}
+.gpg-h{display:flex;justify-content:space-between;align-items:center;margin:14px 0 6px}
+.gpg{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.gpg-c{padding:3px;border:1px solid var(--line);border-radius:8px;background:none;cursor:pointer}.gpg-c .av{width:100%;height:auto;aspect-ratio:1}
+.gpg-c.on{border-color:var(--acc,#3d8bfd);box-shadow:0 0 0 2px var(--acc,#3d8bfd)}
+@media (max-width:520px){ .gpg{grid-template-columns:repeat(4,minmax(0,1fr))} }
+
+.prsp{vertical-align:middle;margin-left:4px}
+
+/* 내가 꾸린 팀 */
+.tbc-w{overflow-x:auto}.tbc .tbc-l{font:11px sans-serif;fill:#8b97a3}.tbc .tbc-r{font:700 11px sans-serif;fill:#e8edf2}
+.tbbar{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:8px 0;background:#ffffff10}.tbbar i{display:block;height:100%}
+.tbleg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px}.tbleg i,.tbdot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:0}
+.tbt td{vertical-align:middle}.tbl{padding:5px 0;border-bottom:1px solid #ffffff0d;font-size:13px}
+
+.trn-gr{color:var(--mut,#8b97a3);margin-left:6px}.trn-gr b{font-weight:700}.trn-gr .gA{color:#3fd07f}.trn-gr .gB{color:#8fd16a}.trn-gr .gC{color:#e8edf2}.trn-gr .gD{color:#f0a020}.trn-gr .gE{color:#ff6b6b}
+
+/* 드래프트 상황판: 휴대폰에서는 한 줄 요약, 맡기기는 눌러서 펼침, 통째로 접기 */
+.fdm1,.tk-delb,.tk-minb{display:none}
+@media all{
+  .tk{gap:3px;padding:0 0 4px}
+  .tk1{font-size:13px;gap:4px 6px}.tk1>.muted{display:none}
+  .tk-delb{display:inline-flex}.tk1 .tk-del{display:none}.tk1 .tk-del.open{display:flex;flex-wrap:wrap;gap:6px;width:100%}
+  .tk-minb{display:inline-flex;margin-left:auto;border:1px solid var(--line);background:none;color:var(--mut,#9aa7b4);border-radius:6px;font:inherit;font-size:12px;padding:3px 8px}
+  .fdm3{display:none}.fdm1{display:block;font-size:12px;color:var(--mut,#9aa7b4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fdm1 b{color:var(--ink,#e8edf2);font-size:13px}.fdm1 b.good{color:var(--good,#3fb871)}.fdm1 b.warn{color:var(--warn,#e0a23a)}.fdm1 b.bad{color:var(--bad,#e5534b)}
+  .tk2{font-size:12px;min-height:28px;padding:3px 7px;white-space:nowrap;overflow:hidden}.tk2 .muted{overflow:hidden;text-overflow:ellipsis}
+  .tk-log{font-size:12px}
+  .tk.min>:not(.tk1):not(.fdm1){display:none} /* 접어도 한도·남은 지명은 보인다 */
+}
+/* 외국인 후보 조사 단계 */
+.fsbox{margin:10px 0;padding:10px 12px;border-radius:8px;border:1px solid var(--line,rgba(127,127,127,.18));border-left:3px solid #9cc4f2;background:var(--bg2,rgba(127,127,127,.06))}
+.fsbox.bad{border-left-color:var(--bad)}.fsbox.warn{border-left-color:var(--warn)}.fsbox.good{border-left-color:var(--good)}
+.fsbox p{margin:4px 0 0}
+.fs-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.fs-h>b{font-size:15px}
+.fs-r{font-size:13px}.fs-r b{font-size:15px}
+.fs-st{display:inline-flex;gap:3px}.fs-st i{width:14px;height:6px;border-radius:2px;background:rgba(127,127,127,.25)}
+.fsbox.bad .fs-st i.on{background:var(--bad)}.fsbox.warn .fs-st i.on{background:var(--warn)}.fsbox .fs-st i.on{background:#9cc4f2}.fsbox.good .fs-st i.on{background:var(--good)}
+.pill.fsp b{font-weight:700}
+.fs-why{color:var(--muted)}
+.pvline{margin:6px 2px 0}.pvline .i{display:inline-block;width:16px;height:16px;line-height:16px;text-align:center;border-radius:50%;border:1px solid var(--line,rgba(127,127,127,.3));font-size:var(--ui-caption);color:var(--muted);cursor:help}
+/* 협상 결과 줄: 합의·역제안·거절·검토 중을 말풍선과 따로 못 박는다 */
+.ng-res{display:grid;gap:2px;margin:0 0 10px;padding:9px 12px;border-radius:10px;border:1px solid var(--line);border-left-width:4px;background:var(--panel2,rgba(255,255,255,.03))}
+.ng-res b{font-size:14px}.ng-res span{font-size:12.5px;line-height:1.5;color:var(--ink2,inherit)}
+.ng-res.good{border-left-color:var(--good)}.ng-res.good b{color:var(--good)}
+.ng-res.warn{border-left-color:var(--warn)}.ng-res.warn b{color:var(--warn)}
+.ng-res.bad{border-left-color:var(--bad)}.ng-res.bad b{color:var(--bad)}
+.ng-acts .btn[disabled]{opacity:.55;cursor:not-allowed}
+/* 경기 결과 정리 창 */
+.wkres{max-width:720px}
+.wk-sum{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 0 10px;padding:8px 12px;border-radius:10px;background:var(--panel2,rgba(255,255,255,.04));font-size:13.5px}
+.wk-sum .good{color:var(--good)}.wk-sum .bad{color:var(--bad)}
+.wk-list{display:grid;gap:8px;margin:0 0 12px}
+.wk-g{padding:10px 12px;border:1px solid var(--line);border-left:4px solid var(--line);border-radius:10px}
+.wk-g.w{border-left-color:var(--good)}.wk-g.l{border-left-color:var(--bad)}
+.wk-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.wk-d{font-size:12.5px;color:var(--ink2,inherit);min-width:64px}
+.wk-op{font-size:14px}
+.wk-sc{font-size:18px;font-weight:800;margin-left:auto}
+.wk-g p{margin:5px 0 0}
+.wk-gw{font-size:13.5px}.wk-gw .eyebrow{margin-right:4px}
+.wk-us .lnk{font-size:12.5px}
+.wk-acts{display:flex;gap:8px;margin-top:12px}.wk-acts .btn{flex:1}
+@media (max-width:600px){ .wk-sc{margin-left:0} .wk-top .btn{margin-left:auto} }
+/* 창단 드래프트 시작 안내: 시작을 눌러야 지명이 되므로 눈에 띄게 */
+.fd-go{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--acc,#3d8bff);background:linear-gradient(90deg,rgba(61,139,255,.16),rgba(61,139,255,.04))}
+.fd-got{display:grid;gap:3px;flex:1;min-width:0}.fd-got>b{font-size:15px}.fd-got>span{font-size:12.5px;line-height:1.5}
+.fd-gob{min-height:46px;padding:8px 18px;font-size:15px;font-weight:800;white-space:nowrap;animation:fdpulse 1.6s ease-in-out infinite}
+@keyframes fdpulse{0%,100%{box-shadow:0 0 0 0 rgba(61,139,255,.55)}50%{box-shadow:0 0 0 8px rgba(61,139,255,0)}}
+@media (prefers-reduced-motion:reduce){.fd-gob{animation:none}}
+@media (max-width:600px){ .fd-go{flex-direction:column;align-items:stretch;gap:8px} .fd-got>span{display:none} .fd-gob{width:100%} }
+/* 능력치 변화(FM 화살표) */
+.dtv{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
+.dar{font-style:normal;font-size:var(--ui-micro);font-weight:800;line-height:1}
+.dar.up{color:#3ddc84}.dar.dn{color:#ff6b6b}
+.dt .track .gain{position:absolute;top:0;bottom:0;background:#3ddc84;box-shadow:0 0 6px #3ddc84aa}
+.dt .track .loss{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(45deg,#ff6b6b55 0 3px,transparent 3px 6px)}
+.dleg{margin:6px 0 0}
+/* 스타 마케팅 캠페인 */
+.sml{display:grid;gap:6px;margin:4px 0 8px}
+.smr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
+.smb{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+.smb .good{color:var(--good)}.smb .bad{color:var(--bad)}.smb .btn.primary .good,.smb .btn.primary .bad{color:inherit}
+.fd-left{font-size:13px;font-weight:700;color:var(--acc,#3d8bff)}
+@media (max-width:600px){ .fd-got>.fd-left{display:block} }
+.fde-old{opacity:.6}.fde-rv .good{color:var(--good)}.fde-rv .bad{color:var(--bad)}
+/* 구단 이름 바꾸기 */
+.tn-l{display:grid;gap:6px;margin:8px 0}.tn-r{display:grid;grid-template-columns:20px 44px minmax(0,150px) minmax(0,1fr);gap:6px;align-items:center}
+.tn-r input{min-width:0;padding:5px 8px;font-size:13px;background:var(--bg2,#11161c);color:var(--ink);border:1px solid var(--line2);border-radius:4px}
+@media (max-width:520px){ .tn-r{grid-template-columns:20px 44px minmax(0,1fr)} .tn-r>.small{display:none} }
+/* 백업 권유 줄 */
+.blk.bkn .wrap{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.blk.bkn button{margin-left:0}
+.blk.bkn{background:#2e2a14;color:#ffe9a8;border-bottom-color:#4a4220}
+.tn-r{grid-template-columns:26px 44px minmax(0,150px) minmax(0,1fr) auto}
+@media (max-width:520px){ .tn-r{grid-template-columns:26px 44px minmax(0,1fr) auto} }
+/* 구단 표시 이름·약칭(마인2 11-16): 별칭 아랫줄에 표시 이름(14자)·약칭(6자). 설정 칸은 데스크톱에서도 좁아 늘 두 줄. 기본 이름은 연고지에 마우스를 올리면 */
+.tn-l{gap:10px}.tn-r{grid-template-columns:26px 44px minmax(0,1fr) auto;row-gap:4px}.tn-r>.small{display:none}
+.tn-x{display:grid;grid-template-columns:minmax(0,1fr) 72px;gap:6px;min-width:0;grid-column:2/-1;grid-row:2}
+.tn-note{margin:4px 0 0}
+/* 휴대폰 터치: 더블탭 확대 막기(빠른 연속 터치가 확대로 바뀌어 위치가 어긋나던 문제), 창이 열리면 뒤 화면 스크롤 잠금 */
+html{touch-action:manipulation}html.modal-open,html.modal-open body{overflow:hidden}.sheet{overscroll-behavior:contain}
+
+/* 등번호·이름 고치기 */
+.pno{display:inline-block;min-width:1.7em;margin-right:8px;padding:0 6px;border-radius:6px;background:var(--acc,#6aa8ff);color:#fff;font-size:.72em;font-weight:800;text-align:center;vertical-align:.18em;font-variant-numeric:tabular-nums}
+.pe-b{margin-left:8px;padding:2px 8px;border:1px solid var(--line,#2a3540);border-radius:6px;background:transparent;color:var(--muted);font-size:12px;font-weight:600;vertical-align:.3em;cursor:pointer}
+.pe-b:hover{color:var(--ink,#e2e8ed);border-color:var(--muted)}
+.pe-box{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end;margin:8px 0 4px;padding:10px 12px;border:1px solid var(--line,#2a3540);border-radius:8px;background:var(--card2,rgba(255,255,255,.03))}
+.pe-box label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
+.pe-box input{width:9em;padding:6px 8px;border:1px solid var(--line,#2a3540);border-radius:6px;background:var(--bg,#0f151b);color:var(--ink,#e2e8ed);font-size:15px}
+.pe-box input#pe-no{width:4.5em;text-align:center}
+.pe-box>p{flex-basis:100%;margin:0}
+.pn .jn{display:inline-block;min-width:1.9em;margin-right:5px;color:var(--muted);font-style:normal;font-size:12px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+
+/* 직접 금액 입력: 필드와 단위를 묶고 오류는 필드 바로 아래 표시한다. */
+.money-edit{display:inline-flex;flex-direction:column;gap:3px;max-width:100%;vertical-align:middle}
+.money-box{display:flex;align-items:center;gap:6px;max-width:100%}
+.money-box input{box-sizing:border-box;width:98px;min-width:0;padding:7px 8px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--ink);font-size:16px;text-align:right;font-variant-numeric:tabular-nums}
+.money-box input:focus{outline:2px solid var(--acc);outline-offset:1px}
+.money-box input[aria-invalid="true"]{border-color:var(--bad)}
+.money-box>span{white-space:nowrap;font-size:12px;color:var(--muted)}
+.money-edit>.small{font-size:var(--ui-micro)}.money-error{color:var(--bad);max-width:220px;line-height:1.35}.money-error:empty{display:none}
+.fo .money-edit{margin:4px 0}.fo .money-box input{width:110px}
+/* 드래프트 버튼 줄(나이·지명 기록 구단): 휴대폰에서는 여러 줄로 쌓지 않고 한 줄 가로 스크롤 */
+@media all{ .fdlog,.fdlog>.row{min-width:0;max-width:100%}.fdlogt,.fdage{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;max-width:100%;min-width:0;flex:1 1 100%}.fdlogt button,.fdage button{flex:none} }
+.tk{grid-template-columns:minmax(0,1fr)} /* 안의 가로 스크롤 버튼 줄이 상황판 폭을 밀어내지 않게 */
+/* 휴대폰 창단 드래프트: 조작 줄을 한 줄씩(가로 스크롤)으로 줄여 선수 목록이 화면 대부분을 쓰게 */
+@media all{
+  .dcontent:has(.fdlay)>.fdseg{margin:4px 0}.dcontent:has(.fdlay)>.fdseg button{min-height:32px;padding:4px 6px;font-size:13px}
+  .fdl-main>.card{padding:6px 8px 4px!important;gap:4px}
+  .fdl-main .fpseg{margin:0 0 4px}.fdl-main .fpseg button{min-height:30px;padding:2px 6px;font-size:12.5px}.fdl-main .fpseg .fdsg{font-size:var(--ui-micro)}
+  .fdl-main .fpcs{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:4px;margin:0 0 4px}.fdl-main .fpcs>.fpc{flex:none;min-height:28px;padding:2px 8px;font-size:12px}
+  .fdl-main .fdgk{margin:2px 0;font-size:12px}
+  .fdl-main .fdq{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:4px;margin:0 0 4px}.fdl-main .fdq>button,.fdl-main .fdq .fdage>button{flex:none;min-height:28px;padding:2px 9px;font-size:12px}.fdl-main .fdq .fdage{flex:none;display:flex;gap:4px;overflow:visible;max-width:none}
+  .fdl-main .fdvrow{display:flex;flex-wrap:nowrap;gap:4px;margin:0 0 4px}.fdl-main .fdvrow>.seg{flex:1 1 auto;margin:0;min-width:0}.fdl-main .fdvrow .seg button{min-height:28px;padding:2px 4px;font-size:12px;white-space:nowrap}
+  .fdl-main .fdvrow>.fdvt{flex:3 1 0}.fdl-main .fdvrow>.fdy3{flex:2 1 0}.fdl-main .fdvrow .seg button{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:clip;padding:2px 1px!important;font-size:var(--ui-caption)!important;letter-spacing:-.3px}
+  .fdl-main .fdt-w{margin:0 -4px 4px}.fdl-main .fdt-w>.twpg{margin:0 6px 2px}.fdl-main .fdt-w>.twpg button{min-height:26px;padding:0 10px}
+  .fdl-main>.card>.btn.block{min-height:32px;padding:4px}
+}
+/* 휴대폰 창단 드래프트 2차: 구단 줄·우리 팀 탭·카드 테두리·넘김 줄·더 보기 버튼을 없애고 조작을 세 줄로 */
+@media all{
+  .dtop:has(.tk.m) .dtbar{display:none}
+  .tk.m{padding:4px 0 3px;gap:2px}
+  .tk.m .tk1{flex-wrap:nowrap;align-items:center;min-height:34px}.tk.m .tk1>b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .tk.m .tk1 .fd-go{flex:1;min-width:0}
+  /* 맡기기를 펼치면 다음 줄로 내린다(한 줄에 끼워 넣으면 '맡/기/기'가 세로로 접히고 구단명이 잘림) */
+  .tk.m .tk1:has(.tk-del.open){flex-wrap:wrap}.tk1 .tk-del.open{order:9}.tk-delb{white-space:nowrap;flex:none}
+  .tk-logo{position:relative;flex:none;display:inline-flex;padding:0;border:0;background:none}.tk-logo>i{position:absolute;top:-4px;right:-6px;min-width:15px;height:15px;border-radius:8px;background:var(--bad,#e5534b);color:#fff;font:600 12px/15px sans-serif;font-style:normal;text-align:center;padding:0 3px}
+  .tk-team{flex:none;margin-left:auto;white-space:nowrap}.tk-team>i{font-style:normal;color:var(--warn,#e0a23a);margin-left:2px}
+  .tk-menu{display:flex;gap:6px}
+  .tk-mt{display:flex;align-items:center;gap:6px;cursor:pointer}.tk-mt>.fdm1{flex:1;min-width:0}.tk-mtg{color:var(--mut,#9aa7b4);font-size:12px;padding:0 4px}
+  .tk.m.min>:not(.tk1):not(.tk-mt):not(.tk-menu){display:none}
+  .tk-mt .fdm3{display:none}
+  .dcontent:has(.fdlay)>.fdseg-m{display:none}
+  .fdl-main>.card{padding:4px 0 0!important;border:0!important;background:none!important;box-shadow:none!important}
+  .fdl-main .fpcs-m .fpsep{flex:none;width:1px;align-self:stretch;margin:2px 2px;background:var(--line,#2a323c)}
+  .fdbar{display:flex;align-items:center;gap:5px;margin:0 0 4px;font-size:12px;white-space:nowrap}.fdbar>button:not(.hi-i){flex:none;min-height:28px;padding:2px 9px;font-size:12px;border:1px solid var(--line,#2a323c);border-radius:6px;background:none;color:inherit}.fdbar>button.on{border-color:var(--team-hi,#3b82f6)}
+  .fdbar>[data-a="fdFilt"]{margin-left:auto}
+  .fdfp{display:grid;gap:4px;margin:0 0 4px}.fdfp .fdq>[data-a="fdFilt"]{display:none}.fdfp .fdy3{margin:0}.fdfp .fdy3 button{min-height:28px;font-size:12px}
+  .fdl-main .fdt-w{margin:0;overflow:auto;max-height:none;flex:1 1 0;min-height:120px}
+  .dcontent:has(.fdlay.t-list)>.fdlay{flex:1;min-height:0}.fdlay.t-list>.fdl-main{display:flex;flex-direction:column;min-height:0}.fdl-main>.card{flex:1;min-height:0;display:flex;flex-direction:column}
+  .tk.m.min>.tk-mt{display:flex!important}.tk.m.min>.tk-menu{display:flex!important}
+  .fdl-main .fdt-w>table{width:auto;min-width:100%}
+  .fdl-main .fdt-w thead th{position:sticky;top:0;z-index:2;background:var(--bg,#0f1318)}
+  .fdl-main .fdt-w tbody th,.fdl-main .fdt-w thead th.c0{position:sticky;left:0;z-index:1;background:var(--bg,#0f1318)}.fdl-main .fdt-w thead th.c0{z-index:3}
+  .fdl-main>.card>.fdmore{display:none}
+}
+@media all{
+  .tk.m .tk1 .fd-go{display:flex;flex-direction:row;align-items:center;gap:6px;padding:0;border:0;background:none;margin:0} .tk.m .tk1 .fd-gob{width:auto}
+  .tk.m .fd-got{flex:1;min-width:0;display:block}.tk.m .fd-got>b{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tk.m .fd-got>span:not(.fd-left){display:none}.tk.m .fd-got>.fd-left{font-size:var(--ui-caption)}
+  .tk.m .fd-gob{flex:none;min-height:34px;padding:4px 10px;font-size:13px;white-space:nowrap}
+}
+@media all{ .tk.m .fd-got:not(:has(.fd-left)){display:none} }
+@media all{ .fdl-main .fdt-w{overscroll-behavior:none} .dshell,.dshell .gut{overscroll-behavior:none} } /* 휴대폰: 표를 끝 너머로 당겨 빈칸이 드러나던 튕김 막기 */
+@media all{ .fdbar>.fdvt{flex:1 1 auto;min-width:0;margin:0;display:flex}.fdbar>.fdvt button{flex:1 1 0;min-width:0;min-height:30px;padding:2px 4px;font-size:12.5px;font-weight:600;white-space:nowrap}.fdbar>[data-a="fdFilt"]{margin-left:0} }
+@media all{
+  .fdbar>.fdgs{flex:1 1 auto;min-width:0;margin:0;display:flex}.fdbar>.fdgs button{flex:1 1 0;min-height:30px;padding:2px 6px;font-size:13px;font-weight:700}
+  .fdbar>.fdfx{flex:none}
+  .fdl-main .fdvt-m{display:flex;margin:0 0 4px}.fdl-main .fdvt-m button{flex:1 1 0;min-height:32px;padding:2px 4px;font-size:13px;font-weight:600}
+}
+@media all{ .fdl-main .fdt-w{touch-action:pan-y} }
+@media all{ .fdl-main .fdvt-m .fdvsep{flex:none;width:1px;margin:4px 3px;background:var(--line,#2a323c)} .fdl-main .fdvt-m [data-a="fdY3"]{flex:.7 1 0} }
+@media all{ .fdl-main .card>.twpg{flex:none;margin:0 0 2px;font-size:var(--ui-caption)}.fdl-main .card>.twpg button{min-height:26px;height:26px;padding:0 14px} }
+/* 연봉 협상 외국인 재계약: 휴대폰에서 오른쪽 버튼 칸에 밀려 이름이 한 글자씩 세로로 쌓이던 문제. 이름·기록 줄 아래로 버튼 칸을 내린다 */
+@media (max-width:700px){ .item.fre-i{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:flex-start}.item.fre-i>.nm{flex:1 1 100%;min-width:0;text-align:left;white-space:normal;word-break:keep-all}.item.fre-i>.sub{flex:1 1 100%;min-width:0}.item.fre-i>.rt{flex:1 1 100%;min-width:0;text-align:left} }
+.fdl-main>.card>.fdvt-m,.fdl-main>.card>.fdbar{flex:none!important} @media (min-width:1100px){ .fdl-main .fdvt-m{max-width:760px}.fdbar>.fdgs{flex:0 1 420px}.fdbar>[data-a="fdS"]{margin-left:auto} }
+/* 우리 팀 현황(PC): 넓은 화면에서 상태는 가로 칸, 타순·마운드·벤치는 세 줄로 나란히(빈 가운데 없이) */
+@media (min-width:1001px){
+  .mros .tsbox{grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+  .mros .tsbox .tsb-r{grid-template-columns:1fr;gap:2px;padding:6px 10px;border-left:2px solid var(--line2)}
+  .mros .tsbox .tsb-r>span:last-child{font-size:13.5px;font-weight:600}
+  .mros-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
+  .mros-s{border:1px solid var(--line);border-radius:6px;background:var(--panel2);padding:4px 10px 8px;min-width:0}
+  .mros-s .mr{grid-template-columns:54px minmax(0,1fr) auto auto}
+}
+/* 끌어서 글자 선택·사진 끌림 방지(앱처럼). 입력칸·코드 상자는 선택 가능 */
+#app,#sheet{-webkit-user-select:none;user-select:none}#app img,#sheet img{-webkit-user-drag:none;user-drag:none}
+#app :is(input,textarea,select,[contenteditable],.code,.selectable),#sheet :is(input,textarea,select,[contenteditable],.code,.selectable){-webkit-user-select:text;user-select:text}
+/* 예산 여유 칩: 기본은 긴 꼴, 좁은 화면(탭 줄 오른쪽 위)은 짧은 꼴(카페 11-18) */
+.chipn.bud>.bud-m{display:none}
+/* 물음표 도움말(사용자 11-06): 동그랗고 또렷하게, 휴대폰에서는 줄을 따로 차지하지 않고 탭 줄 오른쪽 위에 겹쳐 둔다 */
+#app .helpbtn{width:26px;height:26px;min-height:26px!important;border-radius:50%;padding:0;display:inline-grid;place-items:center;font:800 13px/1 var(--f-num);color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent);border:1px solid color-mix(in srgb,var(--acc) 45%,transparent);box-shadow:none}
+#app .helpbtn.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+@media(max-width:1000px){ #app .subhead.notitle{position:relative;height:0!important;min-height:0!important;padding:0!important;margin:0!important;overflow:visible;z-index:6}
+ #app .subhead.notitle>.meta{position:absolute;right:0;top:8px;display:flex;gap:6px;align-items:center} #app .subhead.notitle>.meta>:not(.helpbtn):not(.bud){display:none} #app .subhead.notitle>.meta>.bud{position:relative;font-size:12px;line-height:18px;height:26px;min-height:26px!important;padding:3px 8px;white-space:nowrap;background:var(--bg,#0e141b)} #app .subhead.notitle>.meta>.bud::after{content:"";position:absolute;inset:-7px -3px} #app .subhead.notitle>.meta>.bud>.bud-f{display:none} #app .subhead.notitle>.meta>.bud>.bud-m{display:inline} #app .shell:has(.subhead.notitle) main.content :is(.ibx-tabs,.ws-tab-row,.subtabs,.ibx-mback){margin-right:var(--metaw,34px);box-sizing:border-box} #app .shell:has(.subhead.notitle) main.content>.dhead:first-child .row.between{padding-right:var(--metaw,30px)} /* 떠 있는 ? 버튼이 탭 글자를 덮지 않게 탭 줄 폭 자체를 줄인다(11-08 검수) */ }
+/* 사용자 11-20: 휴대폰 세로에서 예산 여유 칩이 하위 탭 줄을 잘랐다. 탭이 잘릴 바엔 칩을 빼고(재정 화면·PC·태블릿에는 그대로) 물음표만 남긴다 */
+@media(max-width:699px){ #app .subhead.notitle>.meta>.bud{display:none!important} }
+/* 트럭 시위 기사 그림(LED 전광판 트럭) */
+.trk{position:relative;margin:6px 0 4px;height:132px;border-radius:8px;overflow:hidden;background:linear-gradient(#1b2433,#0e141d);border:1px solid var(--line)}
+.trk-bld{position:absolute;left:0;right:0;top:10px;height:70px;background:repeating-linear-gradient(90deg,#1f2b3b 0 26px,#18222f 26px 30px);opacity:.9}.trk-bld span{position:absolute;right:8px;top:6px;font-size:var(--ui-micro);color:#8fa1b6;letter-spacing:.04em}
+.trk-body{position:absolute;left:14px;right:14px;bottom:22px;height:64px}
+.trk-led{position:absolute;left:0;right:64px;top:0;height:54px;background:#050505;border:3px solid #2c2c2c;border-radius:4px;overflow:hidden;box-shadow:0 0 0 2px var(--tc,#c0392b) inset}
+.trk-led::after{content:'';position:absolute;inset:0;background-image:radial-gradient(rgba(0,0,0,.55) 30%,transparent 31%);background-size:3px 3px;pointer-events:none}
+.trk-run{white-space:nowrap;font:800 22px/48px var(--f-num,system-ui);color:#ffb52e;text-shadow:0 0 6px rgba(255,170,30,.85);animation:trkRun 9s linear infinite;padding-left:100%}
+@keyframes trkRun{to{transform:translateX(-100%)}}
+@media (prefers-reduced-motion:reduce){.trk-run{animation:none;padding-left:8px}}
+.trk-cab{position:absolute;right:0;top:14px;width:60px;height:40px;background:#e8e8e8;border-radius:4px 10px 3px 3px}.trk-cab i{position:absolute;right:6px;top:5px;width:22px;height:14px;background:#5b7fa6;border-radius:2px 6px 2px 2px}
+.trk-w{position:absolute;bottom:-12px;width:20px;height:20px;border-radius:50%;background:#111;border:4px solid #555}.trk-w.w1{left:22%}.trk-w.w2{left:55%}.trk-w.w3{right:12px}
+.trk figcaption{position:absolute;left:8px;bottom:3px;font-size:var(--ui-micro);color:#8fa1b6}
+
+/* 트럭 시위 보도 사진(코덱스 납품 480x270) + 전광판 문구 */
+.trk2{position:relative;margin:6px 0 4px;border-radius:8px;overflow:hidden;aspect-ratio:16/9;max-width:480px;background:#111}
+.trk2 img{display:block;width:100%;height:100%;object-fit:fill}
+.trk2-led{position:absolute;overflow:hidden;display:flex;align-items:center;container-type:size}
+.trk2-run{white-space:nowrap;color:#ffd84a;font-weight:800;font-size:clamp(11px,34cqh,30px);line-height:1;text-shadow:0 0 4px rgba(255,190,40,.8);padding-left:100%;animation:trk2run 9s linear infinite}
+@keyframes trk2run{to{transform:translateX(-100%)}}
+@media (prefers-reduced-motion:reduce){.trk2-run{animation:none;padding-left:0;white-space:normal;font-size:clamp(10px,18cqh,20px);text-align:center;width:100%}}
+.trk2 figcaption{position:absolute;left:0;right:0;bottom:0;padding:3px 8px;font-size:var(--ui-caption);color:#eee;background:linear-gradient(transparent,rgba(0,0,0,.65))}
+/* 소식 상세: 보낸 사람 사진을 크게(사용자 11-06) */
+header.ibm-h{grid-template-columns:76px minmax(0,1fr) auto}
+header.ibm-h>.av,header.ibm-h>.ob-av{width:76px;height:76px;border-radius:10px}
+@media (max-width:979px){ header.ibm-h{grid-template-columns:64px minmax(0,1fr)} header.ibm-h>.av,header.ibm-h>.ob-av{width:64px;height:64px} } /* 13_inbox.css가 뒤에 오므로 header로 우선순위를 올린다 */
+/* 프로필 사진을 전체적으로 크게(사용자 11-06: "프사가 너무 작아"). 실사 사진이라 얼굴이 보일 만큼 */
+#app .pm{grid-template-columns:48px minmax(0,1fr) auto;gap:10px}
+#app .pm .av{width:48px;height:48px}
+#app .fdr .pm{grid-template-columns:48px minmax(0,1fr)}
+#app .ibr{grid-template-columns:44px minmax(0,1fr)}#app .ibr .av{width:44px;height:44px}
+#app .cmp-s{grid-template-columns:38px minmax(0,1fr) auto}#app .cmp-s .av{width:38px;height:38px}
+#app .tstrip button .av,#app .mko-h .av,#app .sqt .pn .av{width:40px;height:40px}
+#app .spn-dt .av{width:36px;height:36px}
+#app .job{grid-template-columns:48px minmax(0,1fr) auto auto}#app .job .av{width:48px;height:48px}
+#app .gmc-h .av{width:52px;height:52px}
+#app .pc-top .av{width:52px;height:52px}#app .dec-t .av{width:52px;height:52px}#app .dc-p .av{width:44px;height:44px}
+#app .fx-pl .av{width:44px;height:44px}#app .fx-l1{grid-template-columns:48px minmax(0,1fr) auto}
+/* 물음표 버튼이 가로로 넘기는 탭 줄 위에 떠 있을 때 뒤 글자가 비쳐 겹쳐 보이지 않게 불투명하게(사용자 11-06 화면) */
+#app .subhead.notitle .helpbtn:not(.on){background:color-mix(in srgb,var(--acc) 16%,var(--bg,#0e141b));box-shadow:-8px 0 8px var(--bg,#0e141b)}
+/* 홈 전력 예상·순위표: 줄 간격을 넓혀 답답하지 않게(사용자 11-06). 남는 높이가 있으면 표가 채운다 */
+#app .home-workspace .hw-stand{display:flex;flex-direction:column}#app .home-workspace .hw-stand>table{flex:1 1 auto;height:100%}
+#app .home-workspace .hw-stand :is(td,th){height:24px;padding:0 8px;font-size:13px;line-height:18px}
+#app .home-workspace .hw-stand td button{height:22px;font-size:13px}
+#app .home-workspace .hw-stand td :is(svg,img,.badge){width:18px!important;height:18px!important}
+/* 시설 투자: 고른 시설 정보를 시설 칸 바로 옆(가운데)에, 구장 정보·리그 비교는 오른쪽으로(사용자 11-06) */
+@media(min-width:1100px){ #app .fvx{grid-template-columns:minmax(0,1.05fr) minmax(340px,.9fr) minmax(0,1fr)} #app .fvx>.fvx-det{grid-column:2;grid-row:1/3} #app .fvx>.fvx-stad{grid-column:3;grid-row:1} #app .fvx>.fvx-cmp{grid-column:3;grid-row:2} }
+/* 스폰서 계약 조항 펼침 */
+#app .spd{margin-top:4px}#app .spd summary{cursor:pointer;color:var(--team-hi,#4fa3ff);width:max-content}
+#app .spd dl{display:grid;gap:3px;margin:6px 0 2px;padding:8px 10px;background:var(--panel2);border-radius:4px;min-width:260px}
+#app .spd dl>div{display:grid;grid-template-columns:92px minmax(0,1fr);gap:8px;font-size:12px}#app .spd dt{color:var(--muted)}#app .spd dd{margin:0;white-space:normal}
+/* 창단 드래프트 직접 지명 마친 뒤(맡길 방침·맡기기·더 뽑기): 휴대폰 한 줄 고정이면 버튼 글자가 세로로 깨진다(사용자 제보 11-07). 이때는 줄바꿈 */
+.tk.m .tk1:has(>.fdpol){flex-wrap:wrap}.tk.m .tk1:has(>.fdpol)>b{white-space:normal;flex:1 1 100%}.tk.m .tk1:has(>.fdpol)>.btn{white-space:nowrap;flex:1 1 auto}.tk.m .tk1:has(>.fdpol)>.fdpol{flex:1 1 100%}
+#sheet .tw.twp thead th{position:static} /* 선수 상세 화면 기록 표: 상단 고정 머리글이 첫 줄을 덮던 문제(사용자 제보 11-07) */
+/* 구단주 자금 요청(사유 → 대상·금액 → 가능성): 휴대폰에서 버튼이 줄바꿈되게 */
+.ow-fund{display:flex;flex-direction:column;gap:6px;margin:6px 0 10px}.ow-fund .chips{flex-wrap:wrap;overflow:visible}
+.ow-box{background:var(--bg2,rgba(127,127,127,.08));border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.ow-odds{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;margin:0}.ow-odds b{font-size:16px}
+.ow-f{margin:0;padding-left:0;list-style:none}.ow-f li.good{color:var(--good)}.ow-f li.bad{color:var(--bad)}.ow-my{margin:0;font-style:italic}
+.mko-act{gap:8px;flex-wrap:nowrap;margin-top:6px}.mko-act>.btn{flex:1;min-width:0;white-space:nowrap}
+/* 우승 카드 v16(11-09): 배너 사진 위 왼쪽 어두운 자리에 글자, 큰 우승 트로피 */
+.card.champ .ch-top{display:flex}/* 선수 경력 화면의 .ch-top(grid)과 이름이 겹친다 */
+.card.champ.ch16 .ch-top{background-position:right center;background-size:cover;background-repeat:no-repeat;border-radius:6px;padding:14px 16px;min-height:150px;color:#fff}
+.card.champ.ch16 .ch-top .eyebrow{color:#ffd24d}.card.champ.ch16 .ch-tag{color:#dfe6ee}
+.card.champ .tro16{flex:none;filter:drop-shadow(0 6px 18px rgba(255,210,77,.45))}
+@media(max-width:480px){.card.champ .ch-top .tro16{width:84px;height:84px}}
+.ptier[data-tip]{cursor:pointer}
+.pst{position:relative;display:inline-block;color:#667383;font-size:13px;letter-spacing:1.5px;line-height:1;vertical-align:0;white-space:nowrap;font-style:normal}.pst i{position:absolute;left:0;top:0;overflow:hidden;white-space:nowrap;color:#ffc94d;font-style:normal}
+/* 단장 레거시(피드백 11-09p): 내 줄 강조, 연대기 한 장 */
+.item.lg-me{background:color-mix(in srgb,var(--acc,#3b82f6) 10%,transparent)!important}
+.lg-tm{margin-bottom:8px}
+.lgtl{max-width:620px;margin-left:auto;margin-right:auto}
+.lgtl-h{display:flex;gap:12px;align-items:center;margin-bottom:8px}.lgtl-h .av{flex:none}
+.lgtl .tiles{margin-bottom:10px}
+.lgtl-y{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+.lgtl-y>b{font-size:14px;color:var(--muted)}
+.lgtl-y ul{margin:0;padding:0;list-style:none;min-width:0}
+.lgtl-y li{font-size:13px;line-height:1.5;overflow-wrap:anywhere;word-break:keep-all}
+.lgtl-y li i{font-style:normal;font-size:var(--ui-caption);padding:0 5px;margin-right:6px;border:1px solid var(--line);border-radius:3px;color:var(--muted)}
+.lgtl-y li.c i{border-color:var(--warn);color:var(--warn)}
+.lgtl-f{text-align:right;margin:8px 0 0}
+/* 리그 주전 평균 능력 상자(커뮤니티 건의 11-11) */
+.sa-box{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:4px;margin:4px 0 8px}
+.sa-c{display:flex;flex-direction:column;align-items:center;gap:1px;padding:4px 2px;border:1px solid var(--line,#2a3440);border-radius:5px;background:var(--panel2,#1b2129);min-width:0}
+.sa-c i{font-style:normal;font-size:var(--ui-caption);color:var(--muted,#9aa7b4);white-space:nowrap}
+.sa-c b{font-size:15px;line-height:1.1}
+.sa-c em{font-style:normal;font-size:var(--ui-caption);font-weight:600}.sa-c em.up{color:#5fc77a}.sa-c em.dn{color:#e06464}
+/* 선수 에디터: 사진 고르기·능력 고치기 */
+.pe-sec{margin-top:8px}.pe-sec>summary{cursor:pointer;font-size:13px;font-weight:600}
+.pe-faces{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:4px;max-height:260px;overflow-y:auto;margin:6px 0}
+.pe-face{padding:0;border:2px solid transparent;border-radius:6px;background:none;cursor:pointer;aspect-ratio:1}.pe-face img{width:100%;height:100%;border-radius:4px;display:block}.pe-face.on{border-color:var(--acc,#3b82f6)}
+.pe-ab{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px;margin:6px 0}.pe-ab input{width:100%;box-sizing:border-box}
+.pe-box{flex-wrap:wrap}.pe-box>.pe-sec,.pe-box>p{flex-basis:100%}
+/* 담장 공사 */
+.fence-box{margin-top:10px}.fence-box>summary{cursor:pointer;font-weight:600;font-size:13px}
+.fence-in{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px;margin:8px 0}.fence-in label{display:flex;flex-direction:column;gap:2px;font-size:12px}.fence-in input{width:100%;box-sizing:border-box}
+/* 스폰서 제안 자리별 묶음 */
+.spo-g{margin-bottom:12px;padding-left:8px;border-left:3px solid var(--spo-c,#5b6b7c)}.spo-gh{font-size:13px;margin:4px 0 6px}
+.spo-g[data-slot="main"]{--spo-c:#e0a43a}.spo-g[data-slot="kit"]{--spo-c:#4fa3e0}.spo-g[data-slot="sleeve"]{--spo-c:#5fc77a}.spo-g[data-slot="fence"]{--spo-c:#b07ce0}.spo-g[data-slot="helmet"]{--spo-c:#e06c6c}.spo-g[data-slot="back"]{--spo-c:#4cc2b5}
+.spo .num.best{color:#4f9dff;font-weight:700}
+/* 리그 연감 */
+.yb-y{padding:10px 0;border-bottom:1px solid var(--line,#2a3440)}.yb-y h3{margin:0 0 6px;font-size:16px}
+.yb-g{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px}.yb-g i{font-style:normal;color:var(--muted,#9aa7b4);margin-right:6px;font-size:12px}
+.yb-ev{margin:6px 0 0;padding-left:18px;font-size:12.5px;color:var(--muted,#b8c2cc)}.yb-ev li{margin:2px 0}
+/* 인물 이력부 */
+.pt-l{list-style:none;margin:6px 0 0;padding:0}.pt-l li{display:grid;grid-template-columns:44px 18px 1fr;gap:6px;padding:4px 0;border-bottom:1px solid var(--line,#26303a);font-size:13px;align-items:baseline}
+.pt-l b{color:var(--muted,#9aa7b4);font-weight:600}.pt-l span{text-align:center;color:var(--muted,#9aa7b4)}.pt-l em{font-style:normal}
+.pt-l .pt-start em,.pt-l .pt-retire em{font-weight:600}.pt-l .pt-award em{color:#e8b923}
+.fence-rows{display:grid;gap:8px;margin:8px 0}.fence-rows .fence-r+.fence-r{border-top:1px solid var(--line,#26303a);padding-top:8px}.fence-r{display:grid;grid-template-columns:150px 1fr;gap:8px;align-items:center}
+.fence-l{display:flex;flex-direction:column;font-size:12.5px}.fence-l i{font-style:normal;color:var(--muted,#9aa7b4);font-size:var(--ui-caption)}.fence-l em{font-style:normal;color:#4f9dff;font-weight:600}
+.fence-seg{display:flex;flex-wrap:wrap;gap:4px}.fc-b{min-width:38px;height:28px;padding:0 6px;border:1px solid var(--line,#2f3a46);border-radius:6px;background:var(--panel2,#1b2129);color:inherit;font-size:12.5px;cursor:pointer}.fc-b.on{background:#3b82f6;border-color:#3b82f6;color:#fff;font-weight:600}.fc-b:disabled{opacity:.3;cursor:default}
+@media(max-width:600px){.fence-r{grid-template-columns:1fr}}
+/* 등번호 한 번에 바꾸기 */
+.ne-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px 10px;max-height:60vh;overflow-y:auto;margin:8px 0}
+.ne-h{grid-column:1/-1;font-size:12px;font-weight:700;color:var(--muted,#9aa7b4);margin-top:6px}
+.ne-r{display:flex;align-items:center;gap:8px;padding:3px 6px;border-radius:6px;border:1px solid transparent}.ne-r.ch{border-color:#3b82f6}.ne-r.dup{border-color:#e06464}
+.ne-in{width:46px;text-align:center;font-weight:700;font-size:15px}.ne-r span{display:flex;flex-direction:column;min-width:0}.ne-r i{font-style:normal;font-size:var(--ui-caption);color:var(--muted,#9aa7b4)}.ne-r em{font-style:normal;font-size:var(--ui-caption);color:#e06464;margin-left:auto}
+.ne-foot{justify-content:flex-end;gap:8px}
+.ne-r{cursor:pointer}.ne-r.sel{border-color:var(--acc,#6aa8ff);background:rgba(106,168,255,.12)}
+.ne-free{margin:6px 0;padding:6px 8px;border:1px solid var(--line,#2a3440);border-radius:6px;min-width:0}.ne-fh{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;font-size:12px;margin-bottom:4px}.ne-fh .muted{font-size:var(--ui-caption)}
+.ne-fg{display:flex;flex-wrap:wrap;gap:4px 8px;max-height:96px;overflow-y:auto}.ne-dg{display:flex;flex-wrap:wrap;gap:3px}
+.ne-fn{min-width:30px;height:26px;padding:0 4px;border-radius:5px;border:1px solid var(--line,#2a3440);background:transparent;color:inherit;font-weight:700;font-size:13px;font-variant-numeric:tabular-nums;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+button.ne-fn:hover{border-color:var(--acc,#6aa8ff)}.ne-fn.ret{opacity:.45;text-decoration:line-through;cursor:not-allowed}
+@media(max-width:600px){.ne-list{max-height:36vh}.ne-fg{max-height:70px}}
+.ne-pref{gap:6px;margin-top:6px;flex-wrap:wrap}.ne-pref .btn.on{border-color:var(--acc,#6aa8ff)}
+.scn-home{display:block;font-size:var(--ui-micro);font-weight:500;color:var(--muted,#9aa7b4)}.scn-home.on{color:#5fc77a}
+/* 퓨처스리그 최근 경기·박스스코어 */
+.fl-g{display:grid;gap:6px}.fl-r{border:1px solid var(--line);border-radius:6px;padding:6px 10px;background:var(--panel)}.fl-r>summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.fl-box{display:grid;gap:8px;margin-top:8px}.fl-bx h4{margin:4px 0}.fl-bx .tbl{margin-bottom:6px}.fl-box .mono{font-family:ui-monospace,monospace}
+/* 팀 카드 공유 */
+.tcd{border-radius:14px;overflow:hidden;background:linear-gradient(180deg,var(--c1),var(--c3) 38%,#0b0f14);color:#fff;padding:20px;max-width:760px}
+.tcd-h{display:flex;gap:16px;align-items:center}.tcd-h h2{margin:2px 0;font-size:30px;color:#fff}.tcd-y{font-size:13px;opacity:.85}.tcd-rec{font-size:15px;opacity:.92}
+.tcd-em{width:56px;height:56px;border-radius:12px;background:rgba(255,255,255,.15);display:grid;place-items:center;font-weight:800}
+.tcd-meta{display:flex;flex-wrap:wrap;gap:6px 16px;margin:14px 0;font-size:14px;opacity:.95}
+.tcd-g{display:grid;grid-template-columns:1fr 1fr;gap:14px}.tcd-g h3{margin:8px 0 4px;font-size:15px;color:#fff}
+.tcd-r{display:grid;grid-template-columns:62px 1fr auto;gap:2px 8px;align-items:baseline;padding:5px 8px;border-radius:6px;background:rgba(255,255,255,.07);margin-bottom:4px;font-size:14px}
+.tcd-r .tcd-p{opacity:.7;font-size:12px}.tcd-r em{font-style:normal;color:#ffd166;font-weight:700}.tcd-r i{grid-column:2/4;font-style:normal;font-size:12px;opacity:.7}
+@media(max-width:700px){.tcd-g{grid-template-columns:1fr}.tcd-h h2{font-size:24px}}
+/* 용어 풀이 글자(플레이테스트 4 #14) */
+.gl{border-bottom:1px dotted currentColor;cursor:help}
+/* 태블릿: 떠 있는 ? 버튼이 선수단 머리 줄의 정리 모드 버튼을 가리지 않게(플레이테스트 4 E) */
+@media(max-width:1000px){#app .shell:has(.subhead.notitle) main.content .roster-heading{padding-right:var(--metaw,36px)}}
+
+/* 한 구역의 ⓘ를 하나로 합친 뒤(mergeHints) 말풍선이 길어질 수 있어 화면 안에서 스크롤 */
+#tipb{max-height:min(60vh,440px);overflow:auto}
+.cfm[tabindex="-1"]:focus{outline:none}
+
+/* 새 게임 구단 고르기 순서(구단주 11-21): ① 구단 ② 지명 순번 ③ 단장 소개. 어느 쪽을 먼저 골라도 되고, 아래 '다음' 단추가 왜 꺼져 있는지 적는다 */
+.fdset{display:flex;gap:6px;list-style:none;margin:4px 0 10px;padding:0}
+.fdset li{flex:1;min-width:0;display:grid;gap:1px;padding:6px 8px;border-radius:8px;border:1px solid var(--line);font-size:12px;color:var(--muted)}
+.fdset li b{font-size:13px;white-space:nowrap}.fdset li span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fdset li.on{color:var(--text,#e2e8ed);border-color:var(--acc,#4a7dff);box-shadow:inset 0 0 0 1px var(--acc,#4a7dff)}
+.fdset li.done{color:var(--text,#e2e8ed)}.fdset li.done b::after{content:' ✓';color:var(--good,#3fb871)}
+.tmk-wait{display:grid;gap:8px;text-align:left;border:1px solid var(--line);background:var(--panel2);border-radius:5px;padding:12px;color:var(--ink);cursor:pointer}.tmk-wait:hover{border-color:var(--acc,#8b5cf6)}
+.tmk.sel,.tmk-wait.sel{border-color:var(--good,#3fb871);box-shadow:inset 0 0 0 2px var(--good,#3fb871)}/* 선택 표시는 카드 격자 칸을 차지하지 않게 테두리 위에 띄운다(구단주 11-21: 1420px에서 연봉 상자가 밀려 세로로 깨짐) */
+.tmk.sel,.tmk-wait.sel{position:relative}.tp-sel{position:absolute;top:-9px;right:12px;z-index:1;padding:1px 8px;border-radius:9px;font-size:11px;font-style:normal;font-weight:700;line-height:16px;background:var(--good,#3fb871);color:#06140c;pointer-events:none;white-space:nowrap}
+.fdpk.need{box-shadow:inset 0 0 0 2px var(--warn,#e0a030)}
+.fdgo{position:sticky;bottom:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel,#151b22);box-shadow:0 -6px 16px rgba(0,0,0,.25)}
+.fdgo-s{min-width:0;flex:1 1 160px;display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:13px}
+.fdgo-b{flex:none}.fdgo-b.off{opacity:.5;filter:saturate(.3)}.fdgo-why{flex-basis:100%;color:var(--warn,#e0a030)}
+.wl-run{padding:10px 4px}.wl-run p{margin:0 0 6px}.wl-run>div{flex:1;min-width:0}
+.wl-bar{display:block;height:6px;border-radius:3px;background:var(--line,#2a333e);overflow:hidden}.wl-bar b{display:block;height:100%;width:0;background:var(--acc,#4a7dff);transition:width .3s}
+.tmk-wait .tp-sum{margin:0}
+.fdpk-dr1{flex-basis:100%}.fdpk-now .fdpk-dr1 em{font-weight:400;color:var(--muted)}
+/* 3군(잔류군) 태그 11-25 */ .pill.sq3{color:#c9b4f0;background:#8a6bd226;white-space:nowrap} .pill.sq3.rehab{color:#f0b48a;background:#d2876b26} .sq3-why{overflow-wrap:anywhere} .sq3-cov{white-space:normal}

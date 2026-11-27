@@ -1,0 +1,20 @@
+/* Keep routine controls compact and consistent across content workspaces. */
+:root{--content-control-height:32px;--content-control-font:13px}
+#app main.content :is(.btn,.tc-i),#sheet :is(.btn,.tc-i),
+#app main.content :is(.seg,.chips,.subtabs) button,#sheet :is(.seg,.chips,.subtabs) button,
+#app :is(.fm-sub,.fm2,.club-profile-tabs) button{
+ min-height:var(--content-control-height)!important;box-sizing:border-box;
+ padding:5px 10px!important;font-size:var(--content-control-font)!important;line-height:1.25!important;border-radius:4px
+}
+#app main.content select,#sheet select{
+ min-height:var(--content-control-height)!important;box-sizing:border-box;
+ padding:4px 26px 4px 9px!important;font-size:var(--content-control-font)!important;line-height:1.25!important;border-radius:4px
+}
+#app main.content :is(.fbar-in,.roster-tools,.trade-task-tools,.mil-roster-filters){row-gap:6px}
+#app main.content .fbar-g>label,#app main.content .fbar-g>span{font-size:12px}
+@media(max-width:699px){
+ :root{--content-control-height:34px;--content-control-font:13px}
+ #app main.content :is(.btn,.tc-i),#sheet :is(.btn,.tc-i),
+ #app main.content :is(.seg,.chips,.subtabs) button,#sheet :is(.seg,.chips,.subtabs) button{padding:5px 8px!important}
+ #app main.content select,#sheet select{padding-left:8px!important;padding-right:23px!important}
+}

@@ -1,0 +1,5550 @@
+{
+  "version": 1,
+  "base": "assets/v27/portraits/",
+  "count": 264,
+  "listSize": 128,
+  "detailSize": 384,
+  "maskSize": 192,
+  "families": {
+    "pro": {
+      "offset": 360,
+      "count": 60
+    },
+    "amateur": {
+      "offset": 200,
+      "count": 60
+    },
+    "foreign": {
+      "offset": 360,
+      "count": 120
+    },
+    "coach": {
+      "offset": 72,
+      "count": 24
+    }
+  },
+  "originals": [
+    {
+      "path": "assets/v27/portraits/source/pro/batch-01-r2.png",
+      "sha256": "e5cc72b2b410b20cee30670b0b1971db3c416c61f1824f35eb3e7e78344ea560",
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "path": "assets/v27/portraits/source/pro/batch-02.png",
+      "sha256": "97b6caff1601813a8cfcdd22d076f3a6b1a65e51ad03f9d3a3d4d37e250dd10d",
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "path": "assets/v27/portraits/source/pro/batch-03.png",
+      "sha256": "f57ac1f9028b941aa616dd4b26b3214eb7d4ae696ca8a8451373c39686b557db",
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "path": "assets/v27/portraits/source/pro/batch-04.png",
+      "sha256": "1a235145e39270bb9ca30f0362d8c09e8ba5f24bdc1f77c8eea3131cff68d59b",
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "path": "assets/v27/portraits/source/pro/batch-05.png",
+      "sha256": "fe3333f3a73d2a0cb282ad76c09e5c4b88da268a0071f793f67c42d76a892276",
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "path": "assets/v27/portraits/source/pro/batch-06.png",
+      "sha256": "c1ad1014eecb04aa990fe8342abf028c1d4a6e0ca217352a52627c99b0c6571f",
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "path": "assets/v27/portraits/source/pro/batch-07.png",
+      "sha256": "6340907abfedc0d1937f257196208b316fac21a47b839d595b7e6fdc46b50f34",
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "path": "assets/v27/portraits/source/pro/batch-08.png",
+      "sha256": "28bbc29ae8651f1f8baede93f6c0347867524463af5288475cd1f02fa674741e",
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "path": "assets/v27/portraits/source/pro/batch-09.png",
+      "sha256": "a277f1d9355751cd2b9d986551544e5e494d008abe8e21ffbdbc1d7960dce1bc",
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "path": "assets/v27/portraits/source/pro/batch-10.png",
+      "sha256": "58d2ef312070cb56fa78df6b6a9c57d9968634ceeb78cd4f4e1b22a972a3f1ad",
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "path": "assets/v27/portraits/source/amateur/batch-01.png",
+      "sha256": "c1b12a047d86991e92bb94ce9541c16792740f705ce4e5414995b20032bc0251",
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "path": "assets/v27/portraits/source/amateur/batch-02.png",
+      "sha256": "fc35f22f645d1629342de182c90d7dba5ca355b52f9f2057b51d002bde744288",
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "path": "assets/v27/portraits/source/amateur/batch-03.png",
+      "sha256": "f3baef33275f6024fa730b1acb1bb230088112b6c38833b3367bba40a1660762",
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "path": "assets/v27/portraits/source/amateur/batch-04.png",
+      "sha256": "cc3f272ad11025e417713817b679cebdb814069a2949b8ba10729a9f77c05184",
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "path": "assets/v27/portraits/source/amateur/batch-05.png",
+      "sha256": "c45bb040ea9d3a94ee1f6c56ea1497ccbaa060c24fb92a1b9588a44ce5cb0fe4",
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "path": "assets/v27/portraits/source/amateur/batch-06.png",
+      "sha256": "2e86f8a4b8fc3f8ab1f5cc2d6224a602703f09f4ea643b302fe812d38f49c29d",
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "path": "assets/v27/portraits/source/amateur/batch-07.png",
+      "sha256": "a52300bfc6208bdc19d26f9ec917a072ee4c4d347c16f7f8d51c0ab62e04dff1",
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "path": "assets/v27/portraits/source/amateur/batch-08.png",
+      "sha256": "66ebc6d372326bdc8287603a8bc9f393797fe67779ccf5ca9c5bcfebd1f6ce5f",
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "path": "assets/v27/portraits/source/amateur/batch-09.png",
+      "sha256": "225abc47643e2c8a96d44c9ef00ffb9e83874e4a0e22918a82fe25af32bfbafb",
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "path": "assets/v27/portraits/source/amateur/batch-10.png",
+      "sha256": "b7795e94bd1c7a494c89df89ec80882782b2775375b523e7b24163e007dbd1d3",
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "path": "assets/v27/portraits/source/foreign/batch-us-01.png",
+      "sha256": "c5846a6d60d320eb5bae7d6909ea92070822743319de6971b6c1f6c07b639ff6",
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "path": "assets/v27/portraits/source/foreign/batch-us-02.png",
+      "sha256": "6747b7748d5bb4ec56cd9ed18afca10046fd1130a5eb2389b35f7e1b59887a58",
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "path": "assets/v27/portraits/source/foreign/batch-mx-01.png",
+      "sha256": "8af4901476e9d7c3f379f7b7e799ec3f2f2d7d69e3cc7f46a2864fb2fa69a5db",
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "path": "assets/v27/portraits/source/foreign/batch-do-01.png",
+      "sha256": "7f41e06ba048b8f0aad830142a39a36953bf0a236c1d0aaed511bad0127d7478",
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "path": "assets/v27/portraits/source/foreign/batch-us-03.png",
+      "sha256": "4e95168433bb4df432f2cd95176706043f56ab1ef99c2bcebaf0771fc86a8074",
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "path": "assets/v27/portraits/source/foreign/batch-us-04.png",
+      "sha256": "ff0db584976907d20bfbcea26352d7ff9490c4cdae6e40ec69f00cb2147bdac3",
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "path": "assets/v27/portraits/source/foreign/batch-us-05.png",
+      "sha256": "9d8eca9e4a9a27e566e5c3d4e276fb8d515dbb6fe0e6be9eeba43abca988c806",
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "path": "assets/v27/portraits/source/foreign/batch-us-06.png",
+      "sha256": "992be78f8323e7483b31b1d0e3b9c5f4f9c36fab079b9d6a0d500d332929a69c",
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "path": "assets/v27/portraits/source/foreign/batch-mx-02.png",
+      "sha256": "0c6f88a2884f85b8cc1cccb8c8c88ac9f786c6c386c6fa3d932acbb7cb850e94",
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "path": "assets/v27/portraits/source/foreign/batch-mx-03.png",
+      "sha256": "ea399efe2b447d938b537a177eb86dddc2b6b91eadf3709bf9d228fa0dccf784",
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "path": "assets/v27/portraits/source/foreign/batch-do-02.png",
+      "sha256": "f5c6bb36717fd6005c3acadb09cfae9de2af02c1aa8a330b498c185c89b7df60",
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "path": "assets/v27/portraits/source/foreign/batch-ve-01.png",
+      "sha256": "81f2122dd152745c22467a4c20fe18f005fc0363a1eeec9fd18bc9ffc78c943e",
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "path": "assets/v27/portraits/source/foreign/batch-mixed-01.png",
+      "sha256": "072724a5e2f7e31ca2bb7f4fab5d6ee97dfcfb405cffc2c645dc7ea0d8898d15",
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "path": "assets/v27/portraits/source/foreign/batch-mx-04.png",
+      "sha256": "c05159416614124e98d4016db0243c50f4a5aeff159fbf558be116f666fb6ba6",
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "path": "assets/v27/portraits/source/foreign/batch-mx-05.png",
+      "sha256": "70a8895ce7c79c51fb8c1bccef6b236ab31d54043df8d21f016f3d0bfa432ae7",
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "path": "assets/v27/portraits/source/foreign/batch-mixed-02.png",
+      "sha256": "e4ce24142a6eef64d9ab5d331d453880e9283a645fed3a07e788dab5537d985c",
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "path": "assets/v27/portraits/source/foreign/batch-do-03.png",
+      "sha256": "d28ad0bb7c76c9bcbb86b875093ef7bfeb3010811e24a2abf1f347784a791f01",
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "path": "assets/v27/portraits/source/foreign/batch-do-04.png",
+      "sha256": "9f11ac7195483bcae0e8dd62babf8402d30e2a49a68080bc8798f4f59d4c7dd3",
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "path": "assets/v27/portraits/source/foreign/batch-ve-02.png",
+      "sha256": "c8dc3d1150591b66f8fa8e60489dfe7639a3c735ea25c86179ac150a2fbe1857",
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "path": "assets/v27/portraits/source/foreign/batch-jp-01.png",
+      "sha256": "acc7518ed2ad9cd8fe7e5fafa1b4733ec370c2f9cc09ff6f5899097f2036e7ab",
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "path": "assets/v27/portraits/source/coach/batch-01.png",
+      "sha256": "53100fd4f5a9950626f1742b2bb104bcf0b0cdfa513950c2aee8114303df85e4",
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "path": "assets/v27/portraits/source/coach/batch-02.png",
+      "sha256": "40e1d5ce53efb8067d02340a2053aa79dfdb7de063c3d6e963878cdb2f46fd1f",
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "path": "assets/v27/portraits/source/coach/batch-03.png",
+      "sha256": "3adc76bd9713eb355cf26fd3a9fbcbbf6e8c1b7e33de40a8fabf8bfa7c4c265e",
+      "width": 1536,
+      "height": 1024
+    },
+    {
+      "path": "assets/v27/portraits/source/coach/batch-04.png",
+      "sha256": "cdaf78f0cad9057792c41d24b39464a86bf94fe724f24eb0dfbeb0dd46e31a74",
+      "width": 1536,
+      "height": 1024
+    }
+  ],
+  "files": [
+    {
+      "path": "pro/000.webp",
+      "family": "pro",
+      "identity": "pro27-000",
+      "slot": 360,
+      "age": 20,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/pro/batch-01-r2.png",
+      "crop": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bytes": 11982,
+      "sha256": "0e229da1af1c2e3573a1764408485d0d6d65f23d5b83096b08eb040ec1012263",
+      "smallSHA256": "bbfdc691e1aec6ce82c2efcab945f52c52603d383f756a0a6100d50113265614",
+      "capPixels": 7632
+    },
+    {
+      "path": "pro/001.webp",
+      "family": "pro",
+      "identity": "pro27-001",
+      "slot": 361,
+      "age": 23,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/pro/batch-01-r2.png",
+      "crop": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "bytes": 12308,
+      "sha256": "e8459cd2743368f80cdef126d002be42abe3baa30077bfaf6b03ad94e5645eb7",
+      "smallSHA256": "1871fa777e9a1688afedbb0d1f4fb5d39bbd049db0d32676d24a17e702e36c3d",
+      "capPixels": 7539
+    },
+    {
+      "path": "pro/002.webp",
+      "family": "pro",
+      "identity": "pro27-002",
+      "slot": 362,
+      "age": 26,
+      "nation": "KR",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/pro/batch-01-r2.png",
+      "crop": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "bytes": 14308,
+      "sha256": "773605d7b3fc4277aff130d695581ab4aca9f425aaec08263142a5177e30b827",
+      "smallSHA256": "b472824e58f0ca642164370cdce275fb65c8ddb91294c855417478f1d653d7eb",
+      "capPixels": 7335
+    },
+    {
+      "path": "pro/003.webp",
+      "family": "pro",
+      "identity": "pro27-003",
+      "slot": 363,
+      "age": 29,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/pro/batch-01-r2.png",
+      "crop": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "bytes": 13952,
+      "sha256": "ab9c17b26f2e058ad09bcf25202196f9b36f017904d68e1add7e90d6616f3215",
+      "smallSHA256": "702bfbeae1c97e53aa5bbfbbbddccd096f6a363b77539bcfab66d7430c13e1f1",
+      "capPixels": 8434
+    },
+    {
+      "path": "pro/004.webp",
+      "family": "pro",
+      "identity": "pro27-004",
+      "slot": 364,
+      "age": 33,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/pro/batch-01-r2.png",
+      "crop": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "bytes": 14296,
+      "sha256": "9460028bf21b083841404c912b0ca31cacc8c9b70fb4298e1a3b51e736a7eb9d",
+      "smallSHA256": "49c1c15d781d3e0129ee63a2ea05a4bab3374bbe36978558fa05840026f09373",
+      "capPixels": 6110
+    },
+    {
+      "path": "pro/005.webp",
+      "family": "pro",
+      "identity": "pro27-005",
+      "slot": 365,
+      "age": 37,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/pro/batch-01-r2.png",
+      "crop": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "bytes": 14234,
+      "sha256": "3e74826d62ed07474f346cd5a1039b0dfc6c570f470b8b69dfdd69037c86fbbe",
+      "smallSHA256": "a3131c5b4d20d934fc4e0d59b0840de7e5279ea4205f3e3dac6b203565237161",
+      "capPixels": 6697
+    },
+    {
+      "path": "pro/006.webp",
+      "family": "pro",
+      "identity": "pro27-006",
+      "slot": 366,
+      "age": 21,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/pro/batch-02.png",
+      "crop": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bytes": 11394,
+      "sha256": "f565cbc32d71d0bc095787ece1f9595c8a4725338396e8805856feff5022c81a",
+      "smallSHA256": "dda660868e1850c297b918dcb5e6a1c39498c742c38de6be9e9d4db8396e65e7",
+      "capPixels": 7201
+    },
+    {
+      "path": "pro/007.webp",
+      "family": "pro",
+      "identity": "pro27-007",
+      "slot": 367,
+      "age": 24,
+      "nation": "KR",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/pro/batch-02.png",
+      "crop": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "bytes": 11760,
+      "sha256": "e5e6b546c734743a72d21540a6159d6c8d7d51287af94a445730cef62a21a0df",
+      "smallSHA256": "48b2567bb2a0429fb7011cd34a73ba5058fb406962e20424bc8cb6f32cf63b3e",
+      "capPixels": 7101
+    },
+    {
+      "path": "pro/008.webp",
+      "family": "pro",
+      "identity": "pro27-008",
+      "slot": 368,
+      "age": 27,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/pro/batch-02.png",
+      "crop": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "bytes": 10498,
+      "sha256": "5c2bebc41763c3f86bde7a20ab039a60b8e2450f55954e97466eb777257aaad1",
+      "smallSHA256": "3f994a262524f3bd9a78fb78c9a9a50abd148b01dd7f6368193f579d7b075da2",
+      "capPixels": 6798
+    },
+    {
+      "path": "pro/009.webp",
+      "family": "pro",
+      "identity": "pro27-009",
+      "slot": 369,
+      "age": 30,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/pro/batch-02.png",
+      "crop": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "bytes": 11046,
+      "sha256": "e4f47acd7a43863cd2aa285611b2ed2f197a0fb127a0d40d2d2921bd5d1342c6",
+      "smallSHA256": "fda4e496270b4c2956dfaa83b0d53bcc32f237e053434c9bc79fb6a36a568c9f",
+      "capPixels": 7710
+    },
+    {
+      "path": "pro/010.webp",
+      "family": "pro",
+      "identity": "pro27-010",
+      "slot": 370,
+      "age": 34,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/pro/batch-02.png",
+      "crop": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "bytes": 13326,
+      "sha256": "7ed2061fb95d00de59d688a92755e974bc74f96cc5b563bce19b422ee47e5cfd",
+      "smallSHA256": "99d9144208ebe9976142d6208e2eaf7700e966588f703392fd151954ba912f84",
+      "capPixels": 8425
+    },
+    {
+      "path": "pro/011.webp",
+      "family": "pro",
+      "identity": "pro27-011",
+      "slot": 371,
+      "age": 38,
+      "nation": "KR",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/pro/batch-02.png",
+      "crop": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "bytes": 12030,
+      "sha256": "2170e52c4ec982c792ffb2684e869392a54ec85d5b650e5144074c16213ff385",
+      "smallSHA256": "acd4c4a021f26ba1b06e0d0dde56abb407b510d529cfb8db24b8881db1038b4b",
+      "capPixels": 8076
+    },
+    {
+      "path": "pro/012.webp",
+      "family": "pro",
+      "identity": "pro27-012",
+      "slot": 372,
+      "age": 19,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/pro/batch-03.png",
+      "crop": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bytes": 13702,
+      "sha256": "ae33826c267768dc001aaa7d9396523ec7dfb604046c2e574fd3a4dcfdfd7292",
+      "smallSHA256": "0d79a283e65ed125900a1996120f775e8f57a2a2bee3ea1152b39b9f1ca1ec1c",
+      "capPixels": 8490
+    },
+    {
+      "path": "pro/013.webp",
+      "family": "pro",
+      "identity": "pro27-013",
+      "slot": 373,
+      "age": 22,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/pro/batch-03.png",
+      "crop": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "bytes": 14064,
+      "sha256": "ee02e82b170980cc332c23720236da62c2d91b8c4fee22105531bed7bf1c27e0",
+      "smallSHA256": "3188c03c78e6b91ada64453344fb5dd7731eae303904a79055f3eb66c846b4e3",
+      "capPixels": 8832
+    },
+    {
+      "path": "pro/014.webp",
+      "family": "pro",
+      "identity": "pro27-014",
+      "slot": 374,
+      "age": 25,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/pro/batch-03.png",
+      "crop": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "bytes": 13844,
+      "sha256": "74063e97d072175dfb7f51242ed59cd25c02fd50fd5cf2cde2f819ee7a754046",
+      "smallSHA256": "f1700bba8801220485ea6cd1c94185c657a163fdb2eef8a436aabe214110e9f1",
+      "capPixels": 9931
+    },
+    {
+      "path": "pro/015.webp",
+      "family": "pro",
+      "identity": "pro27-015",
+      "slot": 375,
+      "age": 28,
+      "nation": "KR",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/pro/batch-03.png",
+      "crop": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "bytes": 13364,
+      "sha256": "69e86cf36075a1065984e878470334e1fbd869c2d5388ba81c6b8b761787a1e2",
+      "smallSHA256": "36b0f2606dfa9814d9d899f10215786433b0a51709056917d8235ae51d035c03",
+      "capPixels": 9428
+    },
+    {
+      "path": "pro/016.webp",
+      "family": "pro",
+      "identity": "pro27-016",
+      "slot": 376,
+      "age": 32,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/pro/batch-03.png",
+      "crop": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "bytes": 17278,
+      "sha256": "e601ff362d3218c5178d626968a77dae78c65d9626909246410eca083ada27eb",
+      "smallSHA256": "ad08815372ba11866597db3db841caadab4f086816f8fe61534c9071a12c7451",
+      "capPixels": 9450
+    },
+    {
+      "path": "pro/017.webp",
+      "family": "pro",
+      "identity": "pro27-017",
+      "slot": 377,
+      "age": 36,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/pro/batch-03.png",
+      "crop": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "bytes": 14300,
+      "sha256": "87fde5f84c33cfe66d67490a57e82d56e0c8398a636a88faf808e2f52dcaa0c5",
+      "smallSHA256": "b993b3097129ea1516c71daf85156feca254ffcf0ea3d8ee6156ccaa3fd713ea",
+      "capPixels": 10238
+    },
+    {
+      "path": "pro/018.webp",
+      "family": "pro",
+      "identity": "pro27-018",
+      "slot": 378,
+      "age": 20,
+      "nation": "KR",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/pro/batch-04.png",
+      "crop": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bytes": 14644,
+      "sha256": "8f0a26b3d12f55292f8c4514ddbe6511b18d7405af52cf160a868871196d079b",
+      "smallSHA256": "2af5835d4ee8dd5de608d6438dd4651f9981fd074827e44d2be78d276ef342f1",
+      "capPixels": 8248
+    },
+    {
+      "path": "pro/019.webp",
+      "family": "pro",
+      "identity": "pro27-019",
+      "slot": 379,
+      "age": 23,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/pro/batch-04.png",
+      "crop": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "bytes": 19110,
+      "sha256": "1a1e94502251a7a7e2da2b60cefd7ff8d52ae97d72244e81ea7e8f03729fb732",
+      "smallSHA256": "d119dddc26f13a6128c34d609f72ee8fde4807e61054633400fd10e93be02b82",
+      "capPixels": 9718
+    },
+    {
+      "path": "pro/020.webp",
+      "family": "pro",
+      "identity": "pro27-020",
+      "slot": 380,
+      "age": 27,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/pro/batch-04.png",
+      "crop": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "bytes": 15746,
+      "sha256": "d2fd1fdddb290103520aedd0dce41d4ad1eef505de9ff1146f4874fad329117b",
+      "smallSHA256": "a8fc68042374c20e25b0032112679cd7d76be7db62f949e7aec223b804dd1afe",
+      "capPixels": 7781
+    },
+    {
+      "path": "pro/021.webp",
+      "family": "pro",
+      "identity": "pro27-021",
+      "slot": 381,
+      "age": 30,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/pro/batch-04.png",
+      "crop": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "bytes": 16500,
+      "sha256": "efa55858279371e8c133a4a418029b842f5e24e7615193fe6eef9851ccc54146",
+      "smallSHA256": "3d96b4a423dae52aee656236facd24207ff294d5b4d978809f0c23db94cea067",
+      "capPixels": 8957
+    },
+    {
+      "path": "pro/022.webp",
+      "family": "pro",
+      "identity": "pro27-022",
+      "slot": 382,
+      "age": 34,
+      "nation": "KR",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/pro/batch-04.png",
+      "crop": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "bytes": 19626,
+      "sha256": "baf676e89e8c36235281ee937ece876915fb5a9784e53c6aebaf483a847a3ab9",
+      "smallSHA256": "bf5363097fed0a8625f8906cf62f8d7a1b90c29cce84f412ba0cfedb8acd9358",
+      "capPixels": 9161
+    },
+    {
+      "path": "pro/023.webp",
+      "family": "pro",
+      "identity": "pro27-023",
+      "slot": 383,
+      "age": 39,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/pro/batch-04.png",
+      "crop": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "bytes": 17162,
+      "sha256": "2a8b504f1209b83cdc4055b53afbb85b3f94c36cf55b03b0d134c5e3b63b5598",
+      "smallSHA256": "3f336013cacefd8f7fea4678e78cbff557a034127de7d6e8694e76c56ee84b82",
+      "capPixels": 7945
+    },
+    {
+      "path": "pro/024.webp",
+      "family": "pro",
+      "identity": "pro27-024",
+      "slot": 384,
+      "age": 21,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/pro/batch-05.png",
+      "crop": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bytes": 15072,
+      "sha256": "646fd6ce2d0c0f4acbaaab2998dc5697f537ebb870c42360c8aba179cccd3908",
+      "smallSHA256": "4a97a80bd648997904b05e87678034e5d496e90e1f44a6bc35748f2721789f16",
+      "capPixels": 9790
+    },
+    {
+      "path": "pro/025.webp",
+      "family": "pro",
+      "identity": "pro27-025",
+      "slot": 385,
+      "age": 24,
+      "nation": "KR",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/pro/batch-05.png",
+      "crop": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "bytes": 16242,
+      "sha256": "98ebaa0fd25f1e816537cd144c1f1d166c65ac1203669d4b3c3932181fc64a15",
+      "smallSHA256": "682c4b0818a7eff37343ff808c7d1e181ef349d70a196d053ac52bc9a2a4c090",
+      "capPixels": 9887
+    },
+    {
+      "path": "pro/026.webp",
+      "family": "pro",
+      "identity": "pro27-026",
+      "slot": 386,
+      "age": 26,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/pro/batch-05.png",
+      "crop": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "bytes": 16918,
+      "sha256": "3539e02bb72114fc7c1084fb72184ae039925140ed02c6d03648319a06f19f1b",
+      "smallSHA256": "a40167bd2dd19c08a434824a4efab87766ee231ef27d4c91210f238b8a660847",
+      "capPixels": 8393
+    },
+    {
+      "path": "pro/027.webp",
+      "family": "pro",
+      "identity": "pro27-027",
+      "slot": 387,
+      "age": 29,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/pro/batch-05.png",
+      "crop": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "bytes": 16100,
+      "sha256": "0b954b79e52dbb3ff1d022346e6773983841944d1ae40cf3303cf2ac474ed52a",
+      "smallSHA256": "bc472c1774b5adfa1c7d706d56b53adf0efe41a87a7051712897cd4325a482ed",
+      "capPixels": 8631
+    },
+    {
+      "path": "pro/028.webp",
+      "family": "pro",
+      "identity": "pro27-028",
+      "slot": 388,
+      "age": 33,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/pro/batch-05.png",
+      "crop": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "bytes": 17260,
+      "sha256": "333dddb7034269ad2907510dfacb550cebd79e5659ade98b83192e3d0cd25d86",
+      "smallSHA256": "e6b79f1e5fb6d900929b38c656296151b4e278100dcde0b2385f5c8ef5487bb2",
+      "capPixels": 8936
+    },
+    {
+      "path": "pro/029.webp",
+      "family": "pro",
+      "identity": "pro27-029",
+      "slot": 389,
+      "age": 38,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/pro/batch-05.png",
+      "crop": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "bytes": 17558,
+      "sha256": "7d059df2a723c795f7012c0460b05ed71d673717817330e42e5bbd22bad5fce1",
+      "smallSHA256": "b2ebeea3adb5dc7f1a3d5884082a16bb5e66b2f02fbd81f314f8466f1dcf7414",
+      "capPixels": 9222
+    },
+    {
+      "path": "pro/030.webp",
+      "family": "pro",
+      "identity": "pro27-030",
+      "slot": 390,
+      "age": 20,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/pro/batch-06.png",
+      "crop": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bytes": 16490,
+      "sha256": "aab7097576e6722fc8d40644a17e92f982aab82411d217cf1a84d46a1713eb44",
+      "smallSHA256": "d761f72ff3b48fffa392b6a698c823416d53f499f5f6960763b9b0b874ac0e32",
+      "capPixels": 7569
+    },
+    {
+      "path": "pro/031.webp",
+      "family": "pro",
+      "identity": "pro27-031",
+      "slot": 391,
+      "age": 22,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/pro/batch-06.png",
+      "crop": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "bytes": 16050,
+      "sha256": "77da68fb23350a40f2083f7a37c6261e2efae481a50b15bf1554364efc1a6bdd",
+      "smallSHA256": "60556aa9c68ac3444ae74e778bcd2488fe3c995f1d3355ab73f465ae05fc5be8",
+      "capPixels": 7869
+    },
+    {
+      "path": "pro/032.webp",
+      "family": "pro",
+      "identity": "pro27-032",
+      "slot": 392,
+      "age": 25,
+      "nation": "KR",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/pro/batch-06.png",
+      "crop": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "bytes": 15744,
+      "sha256": "a491ec874dcc37a99388f62d27bf2662e3140ad7c6c9542da2b51eef613541bf",
+      "smallSHA256": "08e844c6974aefcfd8fdaa0804acc4ade918af8862c78c11ab113f8b9011c79b",
+      "capPixels": 8383
+    },
+    {
+      "path": "pro/033.webp",
+      "family": "pro",
+      "identity": "pro27-033",
+      "slot": 393,
+      "age": 31,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/pro/batch-06.png",
+      "crop": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "bytes": 19086,
+      "sha256": "005ae859331e689a80adbb8a3226949675aecc0e0e35bb9306404c2826b7727f",
+      "smallSHA256": "8dc7c81de94fc1988a83c85583ca4e0368d5e06d047348540da281caf3372dc8",
+      "capPixels": 10036
+    },
+    {
+      "path": "pro/034.webp",
+      "family": "pro",
+      "identity": "pro27-034",
+      "slot": 394,
+      "age": 35,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/pro/batch-06.png",
+      "crop": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "bytes": 19238,
+      "sha256": "5ac042d9f28bfc1004caa1b683fa5ed4a13934cb07a0775dfa8dd79593db083e",
+      "smallSHA256": "384781e6dd3d6b93fcb0d933ebaa16932571e531303524eedcb33b387adf1a85",
+      "capPixels": 8831
+    },
+    {
+      "path": "pro/035.webp",
+      "family": "pro",
+      "identity": "pro27-035",
+      "slot": 395,
+      "age": 40,
+      "nation": "KR",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/pro/batch-06.png",
+      "crop": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "bytes": 19734,
+      "sha256": "89736f698ba584364edfe942648e86ea01c032ebda440f34de82d69e0d90176c",
+      "smallSHA256": "3b51a57a9b19821ef6a031f7077f7d6ada187e6406e56b67c85bf5dbcde59794",
+      "capPixels": 6830
+    },
+    {
+      "path": "pro/036.webp",
+      "family": "pro",
+      "identity": "pro27-036",
+      "slot": 396,
+      "age": 19,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/pro/batch-07.png",
+      "crop": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bytes": 15292,
+      "sha256": "80f8c86635a450a6bea6aad9a99fb1a2ce5e19feb6daaa4fc3c9af2ff201c7da",
+      "smallSHA256": "29d566c405a38a43c82c355518e21ce83cbf6ef61e070e7f55badda8ea07e5c3",
+      "capPixels": 9510
+    },
+    {
+      "path": "pro/037.webp",
+      "family": "pro",
+      "identity": "pro27-037",
+      "slot": 397,
+      "age": 23,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/pro/batch-07.png",
+      "crop": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "bytes": 17990,
+      "sha256": "07e6efc21ea0977a831733d2304b43ab99e8863f5f56a1d8c4c8b895389a0909",
+      "smallSHA256": "4b1b8a6e60492000cbd91aae9fa1ef79f7941d1139e7244a6e6d235b25b5f0dd",
+      "capPixels": 10156
+    },
+    {
+      "path": "pro/038.webp",
+      "family": "pro",
+      "identity": "pro27-038",
+      "slot": 398,
+      "age": 26,
+      "nation": "KR",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/pro/batch-07.png",
+      "crop": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "bytes": 14908,
+      "sha256": "b261b381015f40fe3b181586110d077893c34fd42949cfd9f4bd5af388aa3d59",
+      "smallSHA256": "0b3fafbf566a875bdc6815fb604706a0269a7b8313f8e2c7a940f9e884b96377",
+      "capPixels": 9783
+    },
+    {
+      "path": "pro/039.webp",
+      "family": "pro",
+      "identity": "pro27-039",
+      "slot": 399,
+      "age": 29,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/pro/batch-07.png",
+      "crop": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "bytes": 18536,
+      "sha256": "27b3bf56d53e03d915359f0cfc77c2a6640c91f00c0e462ffad1bb00a3e93b13",
+      "smallSHA256": "c64ece883933063450d7c56f8adc1aa45b2b33b2fc568544108d4529da9c3a8d",
+      "capPixels": 10567
+    },
+    {
+      "path": "pro/040.webp",
+      "family": "pro",
+      "identity": "pro27-040",
+      "slot": 400,
+      "age": 34,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/pro/batch-07.png",
+      "crop": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "bytes": 16834,
+      "sha256": "5cabd3a3029a53df477faf7020dfd5bb702bb3abcd40d33b0fd02b1c5d15b3d8",
+      "smallSHA256": "34bf6df35e5de38ab5c92d4c1137a2fa15c2f4ea74a77e8d2847f2ec87f81969",
+      "capPixels": 10013
+    },
+    {
+      "path": "pro/041.webp",
+      "family": "pro",
+      "identity": "pro27-041",
+      "slot": 401,
+      "age": 38,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/pro/batch-07.png",
+      "crop": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "bytes": 19242,
+      "sha256": "def5c7f2c4f4220e8b3dfe749261a0d302f332e3871ee7284478ddcb5e897013",
+      "smallSHA256": "3905e39c1c508d1b960fadea3d029bf3798e3c2a6adce227d247dff62aca0717",
+      "capPixels": 10273
+    },
+    {
+      "path": "pro/042.webp",
+      "family": "pro",
+      "identity": "pro27-042",
+      "slot": 402,
+      "age": 20,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/pro/batch-08.png",
+      "crop": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bytes": 17818,
+      "sha256": "2f05bcf631f2a7285ae1ea48ef72522e3761c91ddc540db7efceeeeb7a82dde1",
+      "smallSHA256": "6ea014dd2f2e34c1595f3d19ab59bbefbe59982d2d389cf72dc9c40e34807ad3",
+      "capPixels": 9051
+    },
+    {
+      "path": "pro/043.webp",
+      "family": "pro",
+      "identity": "pro27-043",
+      "slot": 403,
+      "age": 24,
+      "nation": "KR",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/pro/batch-08.png",
+      "crop": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "bytes": 18718,
+      "sha256": "74a1eb2919297c4818f05c5316996897f7e6e591fc9d9a5bfe5fb659a4aad9ba",
+      "smallSHA256": "8feac63de94c8168084ea3ac4b2054bac5e8453f561c22897e7371330ae6203a",
+      "capPixels": 9530
+    },
+    {
+      "path": "pro/044.webp",
+      "family": "pro",
+      "identity": "pro27-044",
+      "slot": 404,
+      "age": 27,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/pro/batch-08.png",
+      "crop": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "bytes": 20432,
+      "sha256": "b2d3f4c0659b000978c5bcab975b9b7c8b9221dfb806d68e082695a68c6f7510",
+      "smallSHA256": "0798fe3fc7853795b87e7f95c62487f5db86f8cdfb0fe659c6275302d40a6704",
+      "capPixels": 8618
+    },
+    {
+      "path": "pro/045.webp",
+      "family": "pro",
+      "identity": "pro27-045",
+      "slot": 405,
+      "age": 31,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/pro/batch-08.png",
+      "crop": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "bytes": 19458,
+      "sha256": "8649152961962963dfb402223763c3cebc7fc5562dcac3149b732a01dd6e95c8",
+      "smallSHA256": "0cd6425e7a5dfe4b7fd1a3c8b3f1abf968d51f5baf7eb454f3751ccc27afe67f",
+      "capPixels": 10336
+    },
+    {
+      "path": "pro/046.webp",
+      "family": "pro",
+      "identity": "pro27-046",
+      "slot": 406,
+      "age": 35,
+      "nation": "KR",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/pro/batch-08.png",
+      "crop": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "bytes": 25124,
+      "sha256": "33586ad53e0aa29336eca3269e6a97013e15f9e6361739a01ef0d769c77d2860",
+      "smallSHA256": "28f53b3fd6ccde3a791659ddce0f53f0f6fee48c84ed4287c5861cb56ea50312",
+      "capPixels": 9866
+    },
+    {
+      "path": "pro/047.webp",
+      "family": "pro",
+      "identity": "pro27-047",
+      "slot": 407,
+      "age": 40,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/pro/batch-08.png",
+      "crop": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "bytes": 20774,
+      "sha256": "5b7586ed63aca6444bb3bf582dbce2ca92380f8d39126df81e4ccd1e5ecc175c",
+      "smallSHA256": "cd9707d273c76ddd086afa93abe8bf1388b391b46f6a9087eabde41aa9737b3c",
+      "capPixels": 8921
+    },
+    {
+      "path": "pro/048.webp",
+      "family": "pro",
+      "identity": "pro27-048",
+      "slot": 408,
+      "age": 21,
+      "nation": "KR",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/pro/batch-09.png",
+      "crop": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bytes": 15622,
+      "sha256": "3921f7dceeee277ac88cf618e2e9a41fac0d7435653f5871ed23747409df69b1",
+      "smallSHA256": "874411585438206c21d831cce61f01cdba0c706acbb7d3756c6e60b8ba9dd1e9",
+      "capPixels": 8576
+    },
+    {
+      "path": "pro/049.webp",
+      "family": "pro",
+      "identity": "pro27-049",
+      "slot": 409,
+      "age": 22,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/pro/batch-09.png",
+      "crop": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "bytes": 19108,
+      "sha256": "8016cb138073f39500f93e2c147123b060962e4462cd614165a4db88a30b255f",
+      "smallSHA256": "f33488ee46a0859c8413ea8475a715c1fefbebbee8dcbf3fd904543fca587fbc",
+      "capPixels": 7367
+    },
+    {
+      "path": "pro/050.webp",
+      "family": "pro",
+      "identity": "pro27-050",
+      "slot": 410,
+      "age": 25,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/pro/batch-09.png",
+      "crop": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "bytes": 17402,
+      "sha256": "2feabb73c46ac538972b3f4acd9eb94575121922b7e26be77e29c458b33b7f5f",
+      "smallSHA256": "7cbe61913e7481fa0575677dd3503047a31cfd0c5dffcabe037c7f4ab33e835e",
+      "capPixels": 7892
+    },
+    {
+      "path": "pro/051.webp",
+      "family": "pro",
+      "identity": "pro27-051",
+      "slot": 411,
+      "age": 30,
+      "nation": "KR",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/pro/batch-09.png",
+      "crop": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "bytes": 17216,
+      "sha256": "9a86d96f1a73b3942be6263d713da28bb4680c78df3332a9e837505dc7c6da9e",
+      "smallSHA256": "b694fee60be5800b69a934fcbfc901a7b4a807c4941d415a3b892f51331cd882",
+      "capPixels": 7343
+    },
+    {
+      "path": "pro/052.webp",
+      "family": "pro",
+      "identity": "pro27-052",
+      "slot": 412,
+      "age": 33,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/pro/batch-09.png",
+      "crop": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "bytes": 18692,
+      "sha256": "50e2f243dcf754c20c1adb636f279b348131b9da374cfac9de10a72f3675132d",
+      "smallSHA256": "a5d15c231b6a22a136888a39599c1e0469c2a4e04537d62460a796d50e2f713a",
+      "capPixels": 6576
+    },
+    {
+      "path": "pro/053.webp",
+      "family": "pro",
+      "identity": "pro27-053",
+      "slot": 413,
+      "age": 37,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/pro/batch-09.png",
+      "crop": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "bytes": 18214,
+      "sha256": "d9849c605edb02be4764123ea3fdfa283eb7bf2483ee0a943e9670d9ac8bee5a",
+      "smallSHA256": "95a67e20a30db9eaf06ee6fbcd56efb7abfd6cfd45ca8f68735bd80778aedadc",
+      "capPixels": 8187
+    },
+    {
+      "path": "pro/054.webp",
+      "family": "pro",
+      "identity": "pro27-054",
+      "slot": 414,
+      "age": 20,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/pro/batch-10.png",
+      "crop": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bytes": 13780,
+      "sha256": "963c2dcc9d7586a5997d36b2850ac5a25ae78c70d0ce72dbbb35e6881e27b586",
+      "smallSHA256": "53c36ac4e1aa337444de53117007d58991010897064a82dc84f900c3a2323bee",
+      "capPixels": 7243
+    },
+    {
+      "path": "pro/055.webp",
+      "family": "pro",
+      "identity": "pro27-055",
+      "slot": 415,
+      "age": 23,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/pro/batch-10.png",
+      "crop": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "bytes": 15006,
+      "sha256": "f7b67247747c61935818000ec2635892926250c92476be74547c7e62f6bbc4d8",
+      "smallSHA256": "f9958d29d3849f5d49a157e1530bd79a62c165d829b5ebf14d1e6b6dbad3bea2",
+      "capPixels": 7626
+    },
+    {
+      "path": "pro/056.webp",
+      "family": "pro",
+      "identity": "pro27-056",
+      "slot": 416,
+      "age": 28,
+      "nation": "KR",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/pro/batch-10.png",
+      "crop": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "bytes": 16360,
+      "sha256": "06f62fbcaadd334696e4efac73d6133b9f54fc663d9c0b14fd0c498c6a33bf26",
+      "smallSHA256": "02f9fd62a96608ebde0062df14c222ed753d12e85d6a2545a5ddb071d6c63d65",
+      "capPixels": 7714
+    },
+    {
+      "path": "pro/057.webp",
+      "family": "pro",
+      "identity": "pro27-057",
+      "slot": 417,
+      "age": 32,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/pro/batch-10.png",
+      "crop": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "bytes": 17650,
+      "sha256": "b69d5ca99e8252dd4430af515a165f9cb247ccea6a42d64bd3b77ef64bfe1105",
+      "smallSHA256": "1697edd8d719537b56723a35fb4b9ffac47be7af9874e7993216e5a4383cf5d7",
+      "capPixels": 7667
+    },
+    {
+      "path": "pro/058.webp",
+      "family": "pro",
+      "identity": "pro27-058",
+      "slot": 418,
+      "age": 36,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/pro/batch-10.png",
+      "crop": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "bytes": 18020,
+      "sha256": "cabba71881713820315d2d4f83938588460321175d7b92b89efd8658111c3120",
+      "smallSHA256": "811ae51708e6c638df1395a7575a07283831f5e9ba1f0afb8a65dba9300dec49",
+      "capPixels": 7977
+    },
+    {
+      "path": "pro/059.webp",
+      "family": "pro",
+      "identity": "pro27-059",
+      "slot": 419,
+      "age": 39,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/pro/batch-10.png",
+      "crop": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "bytes": 16708,
+      "sha256": "ef65043fd67c53924635e652b1964fa4840a553876452e2a42c222e7a28a529d",
+      "smallSHA256": "2175bc35711fb5aa1bda1ff7ed3bf50c38ec085e2ea2891be2e8de26b2dc6e59",
+      "capPixels": 6122
+    },
+    {
+      "path": "amateur/000.webp",
+      "family": "amateur",
+      "identity": "amateur27-000",
+      "slot": 200,
+      "age": 17,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/amateur/batch-01.png",
+      "crop": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bytes": 11452,
+      "sha256": "a3f795aa1ca27e30098740296104d285237b24a0a6c36b63e74ea390459120d6",
+      "smallSHA256": "32bef2cde6e40fda0aa75caff71f3c53b7ad556e7c287519ce193e98aa63fa22",
+      "capPixels": 7305
+    },
+    {
+      "path": "amateur/001.webp",
+      "family": "amateur",
+      "identity": "amateur27-001",
+      "slot": 201,
+      "age": 17,
+      "nation": "KR",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/amateur/batch-01.png",
+      "crop": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "bytes": 12258,
+      "sha256": "d29983955c9bba6a837fc9ea32e0b6f81b586bf2ee40527cf6264ea2e2afe6e7",
+      "smallSHA256": "52b181995a15b84cd7f2162b7881096deb4905e75f1498b881d7aa87f9e77ff8",
+      "capPixels": 6992
+    },
+    {
+      "path": "amateur/002.webp",
+      "family": "amateur",
+      "identity": "amateur27-002",
+      "slot": 202,
+      "age": 18,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/amateur/batch-01.png",
+      "crop": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "bytes": 13140,
+      "sha256": "a8e8ea07fa345aeb27f9ea15f4d108cd0d8c9ff83fd7d83f7d6d0e178155e197",
+      "smallSHA256": "46e930936879f238be00df49dc5508145db5ff0e1856eb46f2576de5ae9ff759",
+      "capPixels": 6726
+    },
+    {
+      "path": "amateur/003.webp",
+      "family": "amateur",
+      "identity": "amateur27-003",
+      "slot": 203,
+      "age": 18,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/amateur/batch-01.png",
+      "crop": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "bytes": 13368,
+      "sha256": "d86596a9d264eb7ac3e0da9c12df73006b959577de14ca9a292a10f06d9c533e",
+      "smallSHA256": "b76ca111fe5f63b6121692f4065a71d8f8ddb4bb63533bf8036744eff99fe44d",
+      "capPixels": 7842
+    },
+    {
+      "path": "amateur/004.webp",
+      "family": "amateur",
+      "identity": "amateur27-004",
+      "slot": 204,
+      "age": 20,
+      "nation": "KR",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/amateur/batch-01.png",
+      "crop": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "bytes": 14654,
+      "sha256": "c8a27c1ee9e8821d913f84b4214a3ea16a102f3cae24961e62f51b461ed9b88d",
+      "smallSHA256": "3e85c6fc79afa49067b2a16847f6fa5a2ddbc7beda2b588bb7abb3c37d6dcb05",
+      "capPixels": 7560
+    },
+    {
+      "path": "amateur/005.webp",
+      "family": "amateur",
+      "identity": "amateur27-005",
+      "slot": 205,
+      "age": 22,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/amateur/batch-01.png",
+      "crop": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "bytes": 14126,
+      "sha256": "db0951f48b52555e48540647041bb095200109eea4bc203487d43632ca07808d",
+      "smallSHA256": "8b97fc609d100fd0e30e45ce836168aadfe6d3c0d7e555a97d9369342082da4a",
+      "capPixels": 7132
+    },
+    {
+      "path": "amateur/006.webp",
+      "family": "amateur",
+      "identity": "amateur27-006",
+      "slot": 206,
+      "age": 17,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/amateur/batch-02.png",
+      "crop": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bytes": 13884,
+      "sha256": "2e179ea6185067dff6b3861145ae0092eea9941441bfbaf4d14d09a614491839",
+      "smallSHA256": "d1fa829f67420b94f90b2fb7aec668c44d1a97ddf5c34e595365d69b394f4b14",
+      "capPixels": 7795
+    },
+    {
+      "path": "amateur/007.webp",
+      "family": "amateur",
+      "identity": "amateur27-007",
+      "slot": 207,
+      "age": 18,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/amateur/batch-02.png",
+      "crop": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "bytes": 15300,
+      "sha256": "0939107b89507de9eea6c2ada472564ef62f57be9b7b0ede68a61730ee2d6149",
+      "smallSHA256": "05b6dfc55fe4c3825d60422352f7281e16a84c4f9453e68337e3626da2d2d305",
+      "capPixels": 8215
+    },
+    {
+      "path": "amateur/008.webp",
+      "family": "amateur",
+      "identity": "amateur27-008",
+      "slot": 208,
+      "age": 18,
+      "nation": "KR",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/amateur/batch-02.png",
+      "crop": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "bytes": 16148,
+      "sha256": "ac62bf322138a1b59f58509fbb349333d5c6f37dd7818d4f9e5a6c095b57458b",
+      "smallSHA256": "6e88e547c90b128f3fed98a1f733d05196082691d076db9f9f21159ed0d58ff3",
+      "capPixels": 7848
+    },
+    {
+      "path": "amateur/009.webp",
+      "family": "amateur",
+      "identity": "amateur27-009",
+      "slot": 209,
+      "age": 17,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/amateur/batch-02.png",
+      "crop": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "bytes": 15506,
+      "sha256": "f2471b80786fa1264d7dce81b95e7a7adbc1996236dbc67631b9497fedd4bfcb",
+      "smallSHA256": "1da80ce4a3ce3a2a62dbe4a79ae3a8269e7289bb57cf94aa59de86bafe656eef",
+      "capPixels": 8377
+    },
+    {
+      "path": "amateur/010.webp",
+      "family": "amateur",
+      "identity": "amateur27-010",
+      "slot": 210,
+      "age": 20,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/amateur/batch-02.png",
+      "crop": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "bytes": 15406,
+      "sha256": "5786101b5a268105c0c8e29a5f37ade630c057100258257acafe410d787475a4",
+      "smallSHA256": "fa9c4c74d1ee35e89a3b12d1eef54590a258737061fd8cdbb3ff4863e076fbfd",
+      "capPixels": 6913
+    },
+    {
+      "path": "amateur/011.webp",
+      "family": "amateur",
+      "identity": "amateur27-011",
+      "slot": 211,
+      "age": 22,
+      "nation": "KR",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/amateur/batch-02.png",
+      "crop": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "bytes": 16808,
+      "sha256": "cdebf8e0ecee6b2e62789aa14f4d910c246cba88d14b316a8f5b0e3885de6563",
+      "smallSHA256": "e7d5d021882791b30d47837f99da7958871e53914e6e375ab5a9de11f81f911c",
+      "capPixels": 7373
+    },
+    {
+      "path": "amateur/012.webp",
+      "family": "amateur",
+      "identity": "amateur27-012",
+      "slot": 212,
+      "age": 18,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/amateur/batch-03.png",
+      "crop": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bytes": 13398,
+      "sha256": "4d605b1ea6d5a3629591b44f1fdfc7c614cf3876367d00c0102f14970fca52e0",
+      "smallSHA256": "9b7d24ca038e8fe75aa0a8603c38a092860bd1d3a4205f9f34b396eb8d1749a1",
+      "capPixels": 10339
+    },
+    {
+      "path": "amateur/013.webp",
+      "family": "amateur",
+      "identity": "amateur27-013",
+      "slot": 213,
+      "age": 17,
+      "nation": "KR",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/amateur/batch-03.png",
+      "crop": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "bytes": 13900,
+      "sha256": "0fb93b63cb99ab259753bf5ab7bb517ccb8566a3414d86915a076693b611c884",
+      "smallSHA256": "59bc0878b1f048205069d78a6f9f559a8c8a8ab459b9304c6ce8ab84a0749461",
+      "capPixels": 8457
+    },
+    {
+      "path": "amateur/014.webp",
+      "family": "amateur",
+      "identity": "amateur27-014",
+      "slot": 214,
+      "age": 18,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/amateur/batch-03.png",
+      "crop": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "bytes": 14216,
+      "sha256": "f6750daecee61fc6078835d712915be0230198d1cb008ccf0aed5816e933a206",
+      "smallSHA256": "abf10b6dcce9b9f75dba2b5f89bd0c9e6ab2f9956a3a03cc351ef14d1244360b",
+      "capPixels": 9372
+    },
+    {
+      "path": "amateur/015.webp",
+      "family": "amateur",
+      "identity": "amateur27-015",
+      "slot": 215,
+      "age": 18,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/amateur/batch-03.png",
+      "crop": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "bytes": 14826,
+      "sha256": "d223b5a780150b8e307c1275550d03f5c7c087089e6da61af3423682ca4a2073",
+      "smallSHA256": "c3213438d44ea5b9d01ec4c09d2d003a6984e83d100ffa94a784113e09f750ea",
+      "capPixels": 8160
+    },
+    {
+      "path": "amateur/016.webp",
+      "family": "amateur",
+      "identity": "amateur27-016",
+      "slot": 216,
+      "age": 21,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/amateur/batch-03.png",
+      "crop": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "bytes": 13090,
+      "sha256": "df88b7593edc6e6272de46589be058985196776fb5a80e0a41a0bba0eb61f4f8",
+      "smallSHA256": "e756420176e19598cd5bd26a4ef8a7bdd65f3813117e5b062fc4c4790ab064e5",
+      "capPixels": 7944
+    },
+    {
+      "path": "amateur/017.webp",
+      "family": "amateur",
+      "identity": "amateur27-017",
+      "slot": 217,
+      "age": 20,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/amateur/batch-03.png",
+      "crop": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "bytes": 13850,
+      "sha256": "44e3930a1bd017214862b8b2ea053e8857eb0502621af182316df3282859a5f7",
+      "smallSHA256": "73d0f76d9d215e6e2c4d9f9114e6934eec7a89110365b7dfdc7a9b7bb650d88b",
+      "capPixels": 7717
+    },
+    {
+      "path": "amateur/018.webp",
+      "family": "amateur",
+      "identity": "amateur27-018",
+      "slot": 218,
+      "age": 17,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/amateur/batch-04.png",
+      "crop": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bytes": 16820,
+      "sha256": "25a4a2d734c433754ca04b6307db34deadf3b44fda5a1688d5007b2fbc759622",
+      "smallSHA256": "64e2df2fce6716794d273059938ca3d7ed20f655cec6b9bfd58bcde18f52f37e",
+      "capPixels": 8049
+    },
+    {
+      "path": "amateur/019.webp",
+      "family": "amateur",
+      "identity": "amateur27-019",
+      "slot": 219,
+      "age": 18,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/amateur/batch-04.png",
+      "crop": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "bytes": 16252,
+      "sha256": "f53648f48ca2adb194deb7ae10f0552f34fdf7cc42728839192c3493c6e9882b",
+      "smallSHA256": "10c864d6113861f6fdad51d6b982d463a977a54ca6cc3c9bcb746a63108da5f3",
+      "capPixels": 7712
+    },
+    {
+      "path": "amateur/020.webp",
+      "family": "amateur",
+      "identity": "amateur27-020",
+      "slot": 220,
+      "age": 17,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/amateur/batch-04.png",
+      "crop": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "bytes": 16830,
+      "sha256": "57b13e31770dba853de4ff756cc167ea4a9680a855e36841d989beb6774b4e0c",
+      "smallSHA256": "d28f82a1f789c9e41fc6aa3700d9e01155075cfa8141f51362214273e289e1cf",
+      "capPixels": 8689
+    },
+    {
+      "path": "amateur/021.webp",
+      "family": "amateur",
+      "identity": "amateur27-021",
+      "slot": 221,
+      "age": 18,
+      "nation": "KR",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/amateur/batch-04.png",
+      "crop": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "bytes": 20096,
+      "sha256": "8c9754b5d7aa5b3e4c3e89b7f888ac97fa521ee6a28d2580886c2c36dae3eba8",
+      "smallSHA256": "671e35e33eb3b2d4416541eb4efcb1abbb8ce0a36e6b7e95cac12cac61356e1a",
+      "capPixels": 8140
+    },
+    {
+      "path": "amateur/022.webp",
+      "family": "amateur",
+      "identity": "amateur27-022",
+      "slot": 222,
+      "age": 22,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/amateur/batch-04.png",
+      "crop": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "bytes": 17456,
+      "sha256": "48afa3a534873a4bcfc0258f8821ef3640a6a0fbbe7b3e13a1efa2b09d7a6f26",
+      "smallSHA256": "6b4894ad24ab6a032f4096d8edfba71e2b359aeaa69920cdb6a5beb0ada7d1a7",
+      "capPixels": 8178
+    },
+    {
+      "path": "amateur/023.webp",
+      "family": "amateur",
+      "identity": "amateur27-023",
+      "slot": 223,
+      "age": 21,
+      "nation": "KR",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/amateur/batch-04.png",
+      "crop": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "bytes": 16054,
+      "sha256": "455e537835f1f5864b4983280135042ee3c6e2f30284ed342451291c44bbbeb2",
+      "smallSHA256": "cdd8ca5a5c3f30ca3c4a9ef8bbffd2fc3c480493c7d700e686fab43a3fce0cc1",
+      "capPixels": 8404
+    },
+    {
+      "path": "amateur/024.webp",
+      "family": "amateur",
+      "identity": "amateur27-024",
+      "slot": 224,
+      "age": 17,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/amateur/batch-05.png",
+      "crop": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bytes": 12400,
+      "sha256": "328f7c8f80825dfc5789ba2a23edd024907114253e24b5fb5b5d6dc86d2526b0",
+      "smallSHA256": "3623f1f4ca3af59a384789d0c19af12642c7778f58699bc5b290a9b4cd0f7f0b",
+      "capPixels": 8883
+    },
+    {
+      "path": "amateur/025.webp",
+      "family": "amateur",
+      "identity": "amateur27-025",
+      "slot": 225,
+      "age": 18,
+      "nation": "KR",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/amateur/batch-05.png",
+      "crop": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "bytes": 13166,
+      "sha256": "0db40e28a29e03c37906e1b1f6f86061db6caf8c48c987791a181208930beb7c",
+      "smallSHA256": "b17def474fae1965dba2937646c4cb84eb36aad94a80688aca8602a13f4fd9bd",
+      "capPixels": 9092
+    },
+    {
+      "path": "amateur/026.webp",
+      "family": "amateur",
+      "identity": "amateur27-026",
+      "slot": 226,
+      "age": 17,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/amateur/batch-05.png",
+      "crop": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "bytes": 13478,
+      "sha256": "71d23fc80e200f4642c7149e1abf2bb6e242c9474f36eca4d3304b42a71322b1",
+      "smallSHA256": "e1a4e762322154c5d07fe85ba8125d7c1c59cc52f47c4b30df8d91cf1b4a905c",
+      "capPixels": 9878
+    },
+    {
+      "path": "amateur/027.webp",
+      "family": "amateur",
+      "identity": "amateur27-027",
+      "slot": 227,
+      "age": 18,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/amateur/batch-05.png",
+      "crop": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "bytes": 13164,
+      "sha256": "464a2d2fc45a37f12ff4d0ce820342fa658afa10be3394dbe0bcad5889bef059",
+      "smallSHA256": "9bea6113396fef70020a99c834ccb19e7b92a15b42269ba514090de04436f958",
+      "capPixels": 8511
+    },
+    {
+      "path": "amateur/028.webp",
+      "family": "amateur",
+      "identity": "amateur27-028",
+      "slot": 228,
+      "age": 20,
+      "nation": "KR",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/amateur/batch-05.png",
+      "crop": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "bytes": 14636,
+      "sha256": "50afe16ecdba8e36d74f44f7b02ae13a72c33c319118e5d291b9bdd93664d607",
+      "smallSHA256": "12ee7ae26f15e48064a46b1075c0a363593927447ca53dcb06d968ed62469874",
+      "capPixels": 8779
+    },
+    {
+      "path": "amateur/029.webp",
+      "family": "amateur",
+      "identity": "amateur27-029",
+      "slot": 229,
+      "age": 22,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/amateur/batch-05.png",
+      "crop": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "bytes": 13568,
+      "sha256": "64ff8314694b3036cf2337457e883838d0d8455e54e2642c33ad81c14ada1120",
+      "smallSHA256": "4204093543d241b4ba8232d3e3c022a935e5251df7f47fedc132b6b3bdd8da7a",
+      "capPixels": 8801
+    },
+    {
+      "path": "amateur/030.webp",
+      "family": "amateur",
+      "identity": "amateur27-030",
+      "slot": 230,
+      "age": 18,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/amateur/batch-06.png",
+      "crop": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bytes": 15920,
+      "sha256": "e405334334aa04507b3a778f52ad477c8cf36b4211467c35f3436a6fb931d86d",
+      "smallSHA256": "4c3bc77eb81ae6d2d861f9919e14e43b1a4c1027303c8868ccbc03a476654f7d",
+      "capPixels": 9571
+    },
+    {
+      "path": "amateur/031.webp",
+      "family": "amateur",
+      "identity": "amateur27-031",
+      "slot": 231,
+      "age": 17,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/amateur/batch-06.png",
+      "crop": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "bytes": 15452,
+      "sha256": "c3560468fe0e3b47d10a834b0a5e9130078b5ce702055d49509c84a17ce3fd7d",
+      "smallSHA256": "759d2fe769ab2565d8cf053183c8c4c591507fce58772b0cbe321b7c96518eec",
+      "capPixels": 8964
+    },
+    {
+      "path": "amateur/032.webp",
+      "family": "amateur",
+      "identity": "amateur27-032",
+      "slot": 232,
+      "age": 18,
+      "nation": "KR",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/amateur/batch-06.png",
+      "crop": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "bytes": 16120,
+      "sha256": "40ceb5bf052181800c28388dbd2068357c9871fb6fc56657544a92b1a38ccd5d",
+      "smallSHA256": "49d152d29339813042bc6c35b0c8fb56ba6e5a70cc544dce99aacf29a80f1aa9",
+      "capPixels": 8509
+    },
+    {
+      "path": "amateur/033.webp",
+      "family": "amateur",
+      "identity": "amateur27-033",
+      "slot": 233,
+      "age": 18,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/amateur/batch-06.png",
+      "crop": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "bytes": 17860,
+      "sha256": "b884ddf8c0c7f11536a2b03953c97604930c3a7e5942b87dceaada46af661293",
+      "smallSHA256": "a4b6e421f29efa8f0d574b23a505d5171942a6e4225c27d8047878e0b5bcf35c",
+      "capPixels": 8136
+    },
+    {
+      "path": "amateur/034.webp",
+      "family": "amateur",
+      "identity": "amateur27-034",
+      "slot": 234,
+      "age": 21,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/amateur/batch-06.png",
+      "crop": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "bytes": 16442,
+      "sha256": "fd265571e12728ede8566eba625128017306891fbe2654574c5f6c2dbb2bf1fc",
+      "smallSHA256": "7480b6ff6dfdf18b55227fa8094590bb6674f2f5e7e9e15abd7f0867a79ef26f",
+      "capPixels": 8803
+    },
+    {
+      "path": "amateur/035.webp",
+      "family": "amateur",
+      "identity": "amateur27-035",
+      "slot": 235,
+      "age": 20,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/amateur/batch-06.png",
+      "crop": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "bytes": 17560,
+      "sha256": "3e9ed3ea839a21a2dbf5386bba59b1775e779c15de94ce70315de1e5b7c67ade",
+      "smallSHA256": "df2aeb5650cfe404550100e13157c33402b5b923160f20f68a76d25cb66ad616",
+      "capPixels": 9634
+    },
+    {
+      "path": "amateur/036.webp",
+      "family": "amateur",
+      "identity": "amateur27-036",
+      "slot": 236,
+      "age": 17,
+      "nation": "KR",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/amateur/batch-07.png",
+      "crop": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bytes": 14392,
+      "sha256": "5b08aa643bc7c5b0f5d13e06ae5d6015ddb61372845be19651abfa8b6a46437e",
+      "smallSHA256": "9cfda0570b3a1ea265ae9013e3253cf15239e0120fcadb0a6d8da0924c91e155",
+      "capPixels": 8238
+    },
+    {
+      "path": "amateur/037.webp",
+      "family": "amateur",
+      "identity": "amateur27-037",
+      "slot": 237,
+      "age": 18,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/amateur/batch-07.png",
+      "crop": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "bytes": 17842,
+      "sha256": "9d209460f53ed07f45f39a70b9729092f6014f723fcdbcf8e5fa4f808350cd32",
+      "smallSHA256": "f1ba6ca0927d2a03e530dc55580b2391daa8f0bb8d830c8027fb6625cd553dd0",
+      "capPixels": 7432
+    },
+    {
+      "path": "amateur/038.webp",
+      "family": "amateur",
+      "identity": "amateur27-038",
+      "slot": 238,
+      "age": 18,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/amateur/batch-07.png",
+      "crop": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "bytes": 15282,
+      "sha256": "28ec19115756f7fe472f52f31cbfc92353d9c29e4d061fff2e321829668fecfc",
+      "smallSHA256": "eca7f755377f2cbdcaa0804a62a6d60b09eba814143441f0b37940bf604e7830",
+      "capPixels": 7906
+    },
+    {
+      "path": "amateur/039.webp",
+      "family": "amateur",
+      "identity": "amateur27-039",
+      "slot": 239,
+      "age": 17,
+      "nation": "KR",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/amateur/batch-07.png",
+      "crop": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "bytes": 15842,
+      "sha256": "5e592d10656ae9c56fef6b0995079df48ae3babb24e29ebe071fa6eefbcb4b3f",
+      "smallSHA256": "c91b1eeb72d5b35e9fc4ff135c4c5b88fb1018fddcad4f5951e95c5131ac1cd7",
+      "capPixels": 6786
+    },
+    {
+      "path": "amateur/040.webp",
+      "family": "amateur",
+      "identity": "amateur27-040",
+      "slot": 240,
+      "age": 20,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/amateur/batch-07.png",
+      "crop": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "bytes": 16718,
+      "sha256": "0263a1f14e5f776338438424d890f73286d7d3c3eddc6df7e3e9c559ac7ce242",
+      "smallSHA256": "75b3f5e1d52adbe2005c87237bbcbfda363eaeeb8cbf9e1737970a9b419488e7",
+      "capPixels": 8294
+    },
+    {
+      "path": "amateur/041.webp",
+      "family": "amateur",
+      "identity": "amateur27-041",
+      "slot": 241,
+      "age": 22,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/amateur/batch-07.png",
+      "crop": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "bytes": 18248,
+      "sha256": "ff6a37cadbb6a3158f493e5940cd8fbc0e7d806ed13fc9a4681e61a157a63ea0",
+      "smallSHA256": "a162eeb745481fbb662f96222c68ae347213f73ab25b3ae6237a1b8fe1d0e6a6",
+      "capPixels": 7154
+    },
+    {
+      "path": "amateur/042.webp",
+      "family": "amateur",
+      "identity": "amateur27-042",
+      "slot": 242,
+      "age": 18,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/amateur/batch-08.png",
+      "crop": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bytes": 16520,
+      "sha256": "21fa145d598d9bcc2746e55820fddc27dd6bb7ae2d9fe80e450d16ae1f783a40",
+      "smallSHA256": "d5d9b7e6f277993c234190402f3480de965683f73eb8faee040e0be5c50ac6a7",
+      "capPixels": 8620
+    },
+    {
+      "path": "amateur/043.webp",
+      "family": "amateur",
+      "identity": "amateur27-043",
+      "slot": 243,
+      "age": 17,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/amateur/batch-08.png",
+      "crop": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "bytes": 16516,
+      "sha256": "e84a1ef0118b6a4cbe8a40a9afdb4d7e7faba903fd18d60df9abe62f0738b610",
+      "smallSHA256": "fd3bae0420c9b3186782394cb288e05a10583485d8ac3f95ce31a1c6ac71e355",
+      "capPixels": 7636
+    },
+    {
+      "path": "amateur/044.webp",
+      "family": "amateur",
+      "identity": "amateur27-044",
+      "slot": 244,
+      "age": 18,
+      "nation": "KR",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/amateur/batch-08.png",
+      "crop": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "bytes": 19810,
+      "sha256": "0e6a034f56b25c74039d0d832526d087d2ab02463d65e2bf1316165b7bd5b155",
+      "smallSHA256": "d9c3f05e83ebe3799a31b8fd03df59ed6f0b88c327c3f8d69d4475b4367616bf",
+      "capPixels": 9514
+    },
+    {
+      "path": "amateur/045.webp",
+      "family": "amateur",
+      "identity": "amateur27-045",
+      "slot": 245,
+      "age": 18,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/amateur/batch-08.png",
+      "crop": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "bytes": 19792,
+      "sha256": "d8e035ff6142947c02621235af1503e41300522674086f1dfdc4763c429e18e4",
+      "smallSHA256": "fa5f6e8a2ac9646c5193a7096e43a1958114f3b7e147e9345f538a524ccc097b",
+      "capPixels": 7988
+    },
+    {
+      "path": "amateur/046.webp",
+      "family": "amateur",
+      "identity": "amateur27-046",
+      "slot": 246,
+      "age": 21,
+      "nation": "KR",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/amateur/batch-08.png",
+      "crop": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "bytes": 19682,
+      "sha256": "d535f5268adb91b7722322ea62a51ee2c8fb79447e1743e6e78ce290ea92f361",
+      "smallSHA256": "1ec439633576ac4b263d962a5829b01b41f690ea9aaea92f097ce46455bc0fae",
+      "capPixels": 8782
+    },
+    {
+      "path": "amateur/047.webp",
+      "family": "amateur",
+      "identity": "amateur27-047",
+      "slot": 247,
+      "age": 22,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/amateur/batch-08.png",
+      "crop": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "bytes": 20122,
+      "sha256": "2f06bec478353f37d9cabc5c316be1854667733c459c4ca2b0d91b19b605c919",
+      "smallSHA256": "9f782f1c58ab12c1f8aa3ae6aa0e5a4c6f151516e33ac1bda91ec999c4b524a6",
+      "capPixels": 8843
+    },
+    {
+      "path": "amateur/048.webp",
+      "family": "amateur",
+      "identity": "amateur27-048",
+      "slot": 248,
+      "age": 17,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/amateur/batch-09.png",
+      "crop": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bytes": 11754,
+      "sha256": "30b66e41d200b7ba144e60e067df1c17007c04620014a39d9758ae40e665bd66",
+      "smallSHA256": "0550a8429a3d04255380a5e936c837b910ec120ac835fc0e3257d5cda2f98b9c",
+      "capPixels": 7242
+    },
+    {
+      "path": "amateur/049.webp",
+      "family": "amateur",
+      "identity": "amateur27-049",
+      "slot": 249,
+      "age": 18,
+      "nation": "KR",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/amateur/batch-09.png",
+      "crop": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "bytes": 14968,
+      "sha256": "0084db14a1285e6a50a7fd10a15157c2a37302b80247fed22025520d9521573c",
+      "smallSHA256": "b0636175b785ea592cf89c29854271c4b22a811acc00893be5bfdc10d7e86e79",
+      "capPixels": 7275
+    },
+    {
+      "path": "amateur/050.webp",
+      "family": "amateur",
+      "identity": "amateur27-050",
+      "slot": 250,
+      "age": 17,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/amateur/batch-09.png",
+      "crop": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "bytes": 12742,
+      "sha256": "67ae6a36dcd55f8d0a1e558f622b8eaf0f26b96d2029e21f9c27d95054782636",
+      "smallSHA256": "92d1469aa8cda793c45033448f39501c8051ab64b3113413d6ee34a99b0b8c0a",
+      "capPixels": 7137
+    },
+    {
+      "path": "amateur/051.webp",
+      "family": "amateur",
+      "identity": "amateur27-051",
+      "slot": 251,
+      "age": 18,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/amateur/batch-09.png",
+      "crop": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "bytes": 15044,
+      "sha256": "50db1d3ca7d90ac78335a253c8328a8a767cfcee227cc42fac7b522061ff6dc2",
+      "smallSHA256": "c1a87603f116682690b301a559af82d3daa1d6fd57a992ba99f5eec923f44026",
+      "capPixels": 6304
+    },
+    {
+      "path": "amateur/052.webp",
+      "family": "amateur",
+      "identity": "amateur27-052",
+      "slot": 252,
+      "age": 20,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/amateur/batch-09.png",
+      "crop": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "bytes": 14502,
+      "sha256": "7755df1b14a5a2a1094f59f01b4fcb59411ab3d51c366910b0e09bdb5c48b051",
+      "smallSHA256": "5c753b3601fb9bc98bdfe6f88b8dbd6c9e12b21864a1e5d1d12b3895ad91300c",
+      "capPixels": 6453
+    },
+    {
+      "path": "amateur/053.webp",
+      "family": "amateur",
+      "identity": "amateur27-053",
+      "slot": 253,
+      "age": 21,
+      "nation": "KR",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/amateur/batch-09.png",
+      "crop": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "bytes": 14188,
+      "sha256": "c19d749a01051283e1f74ce6f9320a45f5b480e89a98882a759bfa5650d095b4",
+      "smallSHA256": "d3f17c4afb306c47c6e3e6c4492e865ae5c662145ff1cf6d3ab875e167d40448",
+      "capPixels": 7521
+    },
+    {
+      "path": "amateur/054.webp",
+      "family": "amateur",
+      "identity": "amateur27-054",
+      "slot": 254,
+      "age": 18,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/amateur/batch-10.png",
+      "crop": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bytes": 12962,
+      "sha256": "1e5878eb9b9138ce0ab2907a3ab02b701ef19d8cc8c854de4f1859f6b141389f",
+      "smallSHA256": "7fc22edaac32438d846cf6730d5b447be2922150eb3f8f09d31fc071799f30f1",
+      "capPixels": 7090
+    },
+    {
+      "path": "amateur/055.webp",
+      "family": "amateur",
+      "identity": "amateur27-055",
+      "slot": 255,
+      "age": 17,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/amateur/batch-10.png",
+      "crop": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "bytes": 12134,
+      "sha256": "b5cf600452cbd33fa8b81e5b71d18e0a44d32241a3872f1d5fe2a804387ee2ec",
+      "smallSHA256": "6a2f7a50c273ed7da71409ef6000028dda4d7eb4c498859fe2d3e0054958e773",
+      "capPixels": 6070
+    },
+    {
+      "path": "amateur/056.webp",
+      "family": "amateur",
+      "identity": "amateur27-056",
+      "slot": 256,
+      "age": 18,
+      "nation": "KR",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/amateur/batch-10.png",
+      "crop": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "bytes": 12808,
+      "sha256": "3d148efc8ed00b9c17f86a8adfbbb806647296b50fd314f6a05f62ad8f04866b",
+      "smallSHA256": "8f04c77db787ccaeba88b0efec0dfd288bf8a3db5088fd6e4a5c81b6b4e84129",
+      "capPixels": 6985
+    },
+    {
+      "path": "amateur/057.webp",
+      "family": "amateur",
+      "identity": "amateur27-057",
+      "slot": 257,
+      "age": 18,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/amateur/batch-10.png",
+      "crop": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "bytes": 14702,
+      "sha256": "5cc311b6f8507b6b6f8ec80f04f57211f6b4ac5aa2b6f6f57969c0dedc2d0622",
+      "smallSHA256": "ffaad7fa9a441b668d8d127afb77d2e606c825d3075761b7c615c85063213378",
+      "capPixels": 7240
+    },
+    {
+      "path": "amateur/058.webp",
+      "family": "amateur",
+      "identity": "amateur27-058",
+      "slot": 258,
+      "age": 22,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/amateur/batch-10.png",
+      "crop": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "bytes": 16610,
+      "sha256": "eeff106e8f9253b9ace48bb3a76ca3d2c9c919c013b199120dd1045792170b9b",
+      "smallSHA256": "601b64916ce2e0d3301efa96d25e215cfdc0a864fac792965eee7528020ada97",
+      "capPixels": 7780
+    },
+    {
+      "path": "amateur/059.webp",
+      "family": "amateur",
+      "identity": "amateur27-059",
+      "slot": 259,
+      "age": 20,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/amateur/batch-10.png",
+      "crop": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "bytes": 15158,
+      "sha256": "4880c978cd6cb8b0e577a930100baeb54eb7d19ca6f223dfab537c282de75731",
+      "smallSHA256": "71aebd96911e9c8281ad5530c4ef3f399364032f7254e8503cd7282d73d937b9",
+      "capPixels": 7170
+    },
+    {
+      "path": "foreign/000.webp",
+      "family": "foreign",
+      "identity": "foreign27-000",
+      "slot": 360,
+      "age": 22,
+      "nation": "US",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-us-01.png",
+      "crop": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bytes": 11112,
+      "sha256": "fd615f006a61c0d98eefe6fafe1b8ed35c25cc801fda3729a190fbcd9be2bc1e",
+      "smallSHA256": "c4616c9424e66f73030ec25ca7ca2e96da659841aa400f15ad8bd60914a29cdb",
+      "capPixels": 4856
+    },
+    {
+      "path": "foreign/001.webp",
+      "family": "foreign",
+      "identity": "foreign27-001",
+      "slot": 361,
+      "age": 25,
+      "nation": "US",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-us-01.png",
+      "crop": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "bytes": 13764,
+      "sha256": "d10bf5bd2056040a280c56d1bf30d29daee202df9bf3de32814769e63460c612",
+      "smallSHA256": "07356946339797d418d77c2e7de6fa9185ccaf73f910877a83229988ff10ff73",
+      "capPixels": 6842
+    },
+    {
+      "path": "foreign/002.webp",
+      "family": "foreign",
+      "identity": "foreign27-002",
+      "slot": 362,
+      "age": 28,
+      "nation": "US",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-us-01.png",
+      "crop": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "bytes": 11634,
+      "sha256": "5a266f0920558c500ba301149f480eb953357b620163f2c7dd942cec1e38e7ac",
+      "smallSHA256": "cde172cd4ecfaa4cef8bedd74548d8217b1c079e860f4f61b3c7d26f50162a45",
+      "capPixels": 5339
+    },
+    {
+      "path": "foreign/003.webp",
+      "family": "foreign",
+      "identity": "foreign27-003",
+      "slot": 363,
+      "age": 30,
+      "nation": "US",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/foreign/batch-us-01.png",
+      "crop": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "bytes": 11998,
+      "sha256": "0179858bdb730ab214ea2adf45c8fdc142a98bed4cd2e066d5756a999feea82c",
+      "smallSHA256": "e6649e5946252e2b23fcca9e68ee51f32494c35e58013d6166fa75b10b4546e7",
+      "capPixels": 6421
+    },
+    {
+      "path": "foreign/004.webp",
+      "family": "foreign",
+      "identity": "foreign27-004",
+      "slot": 364,
+      "age": 33,
+      "nation": "US",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-us-01.png",
+      "crop": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "bytes": 13162,
+      "sha256": "6df5d3ef27ba6266b45b2d82b957602b936316c818ed6fea9af1fabf0c133e0e",
+      "smallSHA256": "bf68ae236d2b90e2a21402eca9cccf52095e58d9815dc5ca19fc028d47ff4c1a",
+      "capPixels": 6370
+    },
+    {
+      "path": "foreign/005.webp",
+      "family": "foreign",
+      "identity": "foreign27-005",
+      "slot": 365,
+      "age": 37,
+      "nation": "US",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-us-01.png",
+      "crop": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "bytes": 14300,
+      "sha256": "f66cf6903fc81eef1668846be8521823b26da81da260806360429937660acd1d",
+      "smallSHA256": "86b4cacb21d6a2ac4ebf8728ae7b8e65cbd345ddeb6ba42cc735d1d3a2db71c7",
+      "capPixels": 6147
+    },
+    {
+      "path": "foreign/006.webp",
+      "family": "foreign",
+      "identity": "foreign27-006",
+      "slot": 366,
+      "age": 21,
+      "nation": "US",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-us-02.png",
+      "crop": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bytes": 11930,
+      "sha256": "b9cfec91e9148bd1857bb86a328e4235af681d4f1eaaf76cf552bc716e064e43",
+      "smallSHA256": "e802b995ece93b1c4a1b711790953a3c62f7558121b1997d9e04145bcda28559",
+      "capPixels": 6539
+    },
+    {
+      "path": "foreign/007.webp",
+      "family": "foreign",
+      "identity": "foreign27-007",
+      "slot": 367,
+      "age": 24,
+      "nation": "US",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-us-02.png",
+      "crop": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "bytes": 13066,
+      "sha256": "a675ebff0a485a57e9b26d9b9cc446ef935dd3bf4401d525956c77d21ac7ae79",
+      "smallSHA256": "c9e8a0a848ff1fa44b170214e5014700e426a94af6d879fc13a2bc96d52996e8",
+      "capPixels": 7372
+    },
+    {
+      "path": "foreign/008.webp",
+      "family": "foreign",
+      "identity": "foreign27-008",
+      "slot": 368,
+      "age": 27,
+      "nation": "US",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/foreign/batch-us-02.png",
+      "crop": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "bytes": 14038,
+      "sha256": "bb7b36393d34ae901531d9811f61914f72a67fabc020124e88543f58394af11e",
+      "smallSHA256": "121326c3cda9b2ea89f3ba88bb5e089410f727c64980297b1e48da1a009cbb63",
+      "capPixels": 6563
+    },
+    {
+      "path": "foreign/009.webp",
+      "family": "foreign",
+      "identity": "foreign27-009",
+      "slot": 369,
+      "age": 31,
+      "nation": "US",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-us-02.png",
+      "crop": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "bytes": 14604,
+      "sha256": "d77248bf46070fe9517e54a5de2d26d634d427030286a3ac34999d55f06ce0b9",
+      "smallSHA256": "c8d7cf0d1f018abd367a67ac5fa1ce7fed6e90ff745b34ab35e5225f63e794b3",
+      "capPixels": 7528
+    },
+    {
+      "path": "foreign/010.webp",
+      "family": "foreign",
+      "identity": "foreign27-010",
+      "slot": 370,
+      "age": 35,
+      "nation": "US",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-us-02.png",
+      "crop": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "bytes": 11884,
+      "sha256": "17261d95a2ae90d4d7e73ea8a439f1ecb307bf437c1321347b0db1de3d70b6b5",
+      "smallSHA256": "108318ef220be614dad753a1bce04df8e23dc51a95c5de2ee9ef5fa0ff193df6",
+      "capPixels": 6944
+    },
+    {
+      "path": "foreign/011.webp",
+      "family": "foreign",
+      "identity": "foreign27-011",
+      "slot": 371,
+      "age": 39,
+      "nation": "US",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-us-02.png",
+      "crop": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "bytes": 13094,
+      "sha256": "faff53c6208bbcc1339732f2ef2f8da98f9debb5217c0cab0bca486224e4f855",
+      "smallSHA256": "47ccbe546b5eb409d3e69327e466f17ce4fa33e8641efcb0feed0c08a67a7b19",
+      "capPixels": 7824
+    },
+    {
+      "path": "foreign/012.webp",
+      "family": "foreign",
+      "identity": "foreign27-012",
+      "slot": 372,
+      "age": 23,
+      "nation": "MX",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-mx-01.png",
+      "crop": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bytes": 12094,
+      "sha256": "d9d9f7fd7ca9f5e24bbfde7d95e3c27dcaf2699313753d95c790dd2aec219ce4",
+      "smallSHA256": "8d8a4ad931335c13bf2bd5d80c2f3ca3ae1b6e86b443205aa379a986789b6890",
+      "capPixels": 6537
+    },
+    {
+      "path": "foreign/013.webp",
+      "family": "foreign",
+      "identity": "foreign27-013",
+      "slot": 373,
+      "age": 26,
+      "nation": "MX",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-mx-01.png",
+      "crop": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "bytes": 14970,
+      "sha256": "71831c2aa1ba2302ab2a45008262098e3dee06b104f13e6ccecc0d4d2e977846",
+      "smallSHA256": "6609bd596db6094a180bb31f7d612a973a30fd9941a16aab4c4aa71f3f78835e",
+      "capPixels": 6652
+    },
+    {
+      "path": "foreign/014.webp",
+      "family": "foreign",
+      "identity": "foreign27-014",
+      "slot": 374,
+      "age": 28,
+      "nation": "MX",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/foreign/batch-mx-01.png",
+      "crop": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "bytes": 12150,
+      "sha256": "402f29a96df3dca6fd64ea5bd5506f642f0f30e782187f4bfd5b54539e52477c",
+      "smallSHA256": "1cd06760c6681f41cc3348ded9ef41123a871c3b9fc7694f947932e4fe06a246",
+      "capPixels": 7075
+    },
+    {
+      "path": "foreign/015.webp",
+      "family": "foreign",
+      "identity": "foreign27-015",
+      "slot": 375,
+      "age": 31,
+      "nation": "MX",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-mx-01.png",
+      "crop": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "bytes": 13228,
+      "sha256": "5269e2c30d8395dbbcbbc7eca36ae709567435980c3fb1817a93089c55ab0bfd",
+      "smallSHA256": "585957392b4d5fec97c4e35945c08ad768832890af47a5c301347b97620b870b",
+      "capPixels": 7082
+    },
+    {
+      "path": "foreign/016.webp",
+      "family": "foreign",
+      "identity": "foreign27-016",
+      "slot": 376,
+      "age": 34,
+      "nation": "MX",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-mx-01.png",
+      "crop": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "bytes": 13720,
+      "sha256": "ec345aef074af6df1551cb12c7e20072b9d9c8f038803f2ae27201df4ecf4904",
+      "smallSHA256": "8978f0ecaf8912ec9f62247e20dc927d63a12417a7592f0de5c55fdc62e3ff2f",
+      "capPixels": 6468
+    },
+    {
+      "path": "foreign/017.webp",
+      "family": "foreign",
+      "identity": "foreign27-017",
+      "slot": 377,
+      "age": 38,
+      "nation": "MX",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-mx-01.png",
+      "crop": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "bytes": 14328,
+      "sha256": "6ecd0e7293248288122ce790377589d4b0be5be4ce20e7807dc29b42ab5a62ec",
+      "smallSHA256": "74fe3169f648b4bba1e474b967dcc134405a31d257128fb0bad1215f91829eed",
+      "capPixels": 6407
+    },
+    {
+      "path": "foreign/018.webp",
+      "family": "foreign",
+      "identity": "foreign27-018",
+      "slot": 378,
+      "age": 22,
+      "nation": "DO",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-do-01.png",
+      "crop": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bytes": 11624,
+      "sha256": "e42a674f3cd5b6f5eeafbd28154c22b0b47ea8b292ba61254a60f33833ead83d",
+      "smallSHA256": "23b3a593edccd6d365580efc92bbe392c6cb4838c5897ed2a501e729fbfa0853",
+      "capPixels": 8925
+    },
+    {
+      "path": "foreign/019.webp",
+      "family": "foreign",
+      "identity": "foreign27-019",
+      "slot": 379,
+      "age": 25,
+      "nation": "DO",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-do-01.png",
+      "crop": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "bytes": 14268,
+      "sha256": "e58cd7004b208e2a683184fae4b9d144384117d59525c4f5142cd03774c6473b",
+      "smallSHA256": "e4f0c5ca0066cef61bb9c714377564a2021af76b9dbf289542870a7df2b38cd6",
+      "capPixels": 7456
+    },
+    {
+      "path": "foreign/020.webp",
+      "family": "foreign",
+      "identity": "foreign27-020",
+      "slot": 380,
+      "age": 28,
+      "nation": "DO",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-do-01.png",
+      "crop": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "bytes": 13066,
+      "sha256": "fe2d3607b31ebe40abf646a9da47191566437293bb91d4d91f964f884e6a4aa7",
+      "smallSHA256": "254c99a95db8f99a4bea75d1e7e56ab2f0638d5c99ce75605e078ccd1986560a",
+      "capPixels": 9066
+    },
+    {
+      "path": "foreign/021.webp",
+      "family": "foreign",
+      "identity": "foreign27-021",
+      "slot": 381,
+      "age": 30,
+      "nation": "DO",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/foreign/batch-do-01.png",
+      "crop": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "bytes": 12824,
+      "sha256": "8307f4dd1bb2b35a505f4384362faa375c9092ffe979ea8683610964b55bacea",
+      "smallSHA256": "f059d386a658fa27b5a487dc9d63753ff5045bbe3f3a8d3cd5c84e04a132deb5",
+      "capPixels": 8418
+    },
+    {
+      "path": "foreign/022.webp",
+      "family": "foreign",
+      "identity": "foreign27-022",
+      "slot": 382,
+      "age": 34,
+      "nation": "DO",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-do-01.png",
+      "crop": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "bytes": 13510,
+      "sha256": "02c26cd2b79453fd2f19d74f2bcd845b921c2f6119bfa1a02c9bc613291535db",
+      "smallSHA256": "bd871814eb6baa994cde0397ffdf89305cc0b8925a154053a0a612288a1ae87a",
+      "capPixels": 9659
+    },
+    {
+      "path": "foreign/023.webp",
+      "family": "foreign",
+      "identity": "foreign27-023",
+      "slot": 383,
+      "age": 37,
+      "nation": "DO",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-do-01.png",
+      "crop": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "bytes": 15600,
+      "sha256": "749fc6adc4630fcb66efb2db5110fac40e4558f150ee079a579fc962347f64eb",
+      "smallSHA256": "551ba18336ef6bc3f67dc0a033329d2a22b6eb32595ecc9e0fc65d7560755907",
+      "capPixels": 9250
+    },
+    {
+      "path": "foreign/024.webp",
+      "family": "foreign",
+      "identity": "foreign27-024",
+      "slot": 384,
+      "age": 23,
+      "nation": "US",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-us-03.png",
+      "crop": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bytes": 14238,
+      "sha256": "6073967001f5d624b52b672297cfe6c984f5f006af42966d7e232359ef714e04",
+      "smallSHA256": "1caa1801e0497ad8393b5c1c03ad4b1f2a9115f6493d5c7724f35be27d59e472",
+      "capPixels": 8340
+    },
+    {
+      "path": "foreign/025.webp",
+      "family": "foreign",
+      "identity": "foreign27-025",
+      "slot": 385,
+      "age": 26,
+      "nation": "US",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-us-03.png",
+      "crop": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "bytes": 14976,
+      "sha256": "59441a7964c3c40b4e116907189e4049b4565c273981ece3eedb4388612f92f0",
+      "smallSHA256": "1297d608b69b42f1f1d6f474db563eff548e50699ce802ed4d3e1d2c83d031e6",
+      "capPixels": 8351
+    },
+    {
+      "path": "foreign/026.webp",
+      "family": "foreign",
+      "identity": "foreign27-026",
+      "slot": 386,
+      "age": 29,
+      "nation": "US",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-us-03.png",
+      "crop": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "bytes": 15636,
+      "sha256": "caaa91499bd2e4f6286dd893ed4b462ded3516ea7befcee603e89e77f8b60ff3",
+      "smallSHA256": "5920dc88c633d743d5396b497ac2d17f659a75c100716b579687c9eea0dd573a",
+      "capPixels": 7756
+    },
+    {
+      "path": "foreign/027.webp",
+      "family": "foreign",
+      "identity": "foreign27-027",
+      "slot": 387,
+      "age": 32,
+      "nation": "US",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/foreign/batch-us-03.png",
+      "crop": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "bytes": 18628,
+      "sha256": "50d1f78d063d1864edb36fb45b93106827172b3f170f5287ca007285e8add63b",
+      "smallSHA256": "08a9402dbe60eb6db0dadab616a5ba45f7448cf4420cc1a0f4bc98ef1a7d2c39",
+      "capPixels": 8460
+    },
+    {
+      "path": "foreign/028.webp",
+      "family": "foreign",
+      "identity": "foreign27-028",
+      "slot": 388,
+      "age": 35,
+      "nation": "US",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-us-03.png",
+      "crop": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "bytes": 15684,
+      "sha256": "7db2a553154b4bf24a7c50597e4545958c73fe0dff0da919853601d45991885e",
+      "smallSHA256": "df40d807fe1c889d9916792881e6d3bc442c4bc855f4134e9222f29dbdcef5d2",
+      "capPixels": 7275
+    },
+    {
+      "path": "foreign/029.webp",
+      "family": "foreign",
+      "identity": "foreign27-029",
+      "slot": 389,
+      "age": 38,
+      "nation": "US",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-us-03.png",
+      "crop": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "bytes": 16828,
+      "sha256": "e61a3ecb708236202ba31a694f5c77cb4edbffa3fdfc62c3b3ee5dc8c3a42f66",
+      "smallSHA256": "008d409c3176dcc097f63ddc33997f9a857a6e6296687c2ef22f79370cd5b8eb",
+      "capPixels": 7911
+    },
+    {
+      "path": "foreign/030.webp",
+      "family": "foreign",
+      "identity": "foreign27-030",
+      "slot": 390,
+      "age": 22,
+      "nation": "US",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-us-04.png",
+      "crop": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bytes": 17478,
+      "sha256": "11e3bb245443d641dc2127cef5f9471605bb15ca088b9682fc4888a217c58ae1",
+      "smallSHA256": "e6cd1c24ca46e4ae2afd956d5dca2eed98f79b8c6d62a56079634550a5b0b630",
+      "capPixels": 7955
+    },
+    {
+      "path": "foreign/031.webp",
+      "family": "foreign",
+      "identity": "foreign27-031",
+      "slot": 391,
+      "age": 24,
+      "nation": "US",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-us-04.png",
+      "crop": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "bytes": 17042,
+      "sha256": "5ab4cec598ff74bbe1cfd6092c1cfb3f552c66738a47708eb23c8a98f2f95495",
+      "smallSHA256": "ae2d49fc053814f475e49f8e1f08dd87c34cb35ba3318e5370deceb87e0b64d8",
+      "capPixels": 7620
+    },
+    {
+      "path": "foreign/032.webp",
+      "family": "foreign",
+      "identity": "foreign27-032",
+      "slot": 392,
+      "age": 27,
+      "nation": "US",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/foreign/batch-us-04.png",
+      "crop": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "bytes": 16630,
+      "sha256": "031ceffcc61a1501e67e248f4553ef3ccc4dc542f098734bab08fc9b1f2ac9b1",
+      "smallSHA256": "4b60a9ed42e4b06531b096464e01588cd385f87b1a846d966bb865cb41091dc1",
+      "capPixels": 7539
+    },
+    {
+      "path": "foreign/033.webp",
+      "family": "foreign",
+      "identity": "foreign27-033",
+      "slot": 393,
+      "age": 30,
+      "nation": "US",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-us-04.png",
+      "crop": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "bytes": 19448,
+      "sha256": "f1ad3489a9cacbfd6cae840141424b139e81c110020ba2c3a90b2e16081bd74b",
+      "smallSHA256": "165dd9445cbae8a40c90523da551f8877efef5e9688d03612cf731a9852ce5e3",
+      "capPixels": 7617
+    },
+    {
+      "path": "foreign/034.webp",
+      "family": "foreign",
+      "identity": "foreign27-034",
+      "slot": 394,
+      "age": 34,
+      "nation": "US",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-us-04.png",
+      "crop": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "bytes": 20852,
+      "sha256": "fa9279062fd81c052c421b562feb26122f51c6399478f00d138671c51fad577e",
+      "smallSHA256": "38448a85fcba30df5ac356433649bdaecbeecaf026548f39349cb5f09975395d",
+      "capPixels": 8131
+    },
+    {
+      "path": "foreign/035.webp",
+      "family": "foreign",
+      "identity": "foreign27-035",
+      "slot": 395,
+      "age": 39,
+      "nation": "US",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-us-04.png",
+      "crop": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "bytes": 20712,
+      "sha256": "57b5fee91adaf7b8b238737b50cf34e6fc0def272aa798cb72b4bda69ab7a582",
+      "smallSHA256": "eab9195a432a2c2b7337d8210f27305b7999a42bcb9b7808d7c48014a4291bd0",
+      "capPixels": 7497
+    },
+    {
+      "path": "foreign/036.webp",
+      "family": "foreign",
+      "identity": "foreign27-036",
+      "slot": 396,
+      "age": 21,
+      "nation": "US",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-us-05.png",
+      "crop": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bytes": 15286,
+      "sha256": "868511ee2cd9787efba63a224f56e17c9d13a6a19cffd6d9bc824bf31e5c8fc2",
+      "smallSHA256": "dcd94ccd2ff81620b5370b7c362bdf9103df253ff722447eb3ff85fe030a1721",
+      "capPixels": 8071
+    },
+    {
+      "path": "foreign/037.webp",
+      "family": "foreign",
+      "identity": "foreign27-037",
+      "slot": 397,
+      "age": 25,
+      "nation": "US",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-us-05.png",
+      "crop": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "bytes": 19564,
+      "sha256": "ce73484e622d0e9405107df21a53e92323e5b3809cf7b7dcefa63832ae2e4051",
+      "smallSHA256": "6f48666f53a9272885003b3338ba0fd78bccf39ebd4d8e0f824b18ce478de8c2",
+      "capPixels": 7577
+    },
+    {
+      "path": "foreign/038.webp",
+      "family": "foreign",
+      "identity": "foreign27-038",
+      "slot": 398,
+      "age": 28,
+      "nation": "US",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-us-05.png",
+      "crop": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "bytes": 21522,
+      "sha256": "e9035040df5979cf0eba8b7453d51097a67bd3024972dc6a8d6c6432be4bcb07",
+      "smallSHA256": "40c16bf99f10701212c0adb54276e88e376bc89e20787d57a9c6983a3fe79e7b",
+      "capPixels": 9178
+    },
+    {
+      "path": "foreign/039.webp",
+      "family": "foreign",
+      "identity": "foreign27-039",
+      "slot": 399,
+      "age": 31,
+      "nation": "US",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/foreign/batch-us-05.png",
+      "crop": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "bytes": 18198,
+      "sha256": "482b010fadaec3cf4702c47ab0858dad2d03354945c7558e53c30b981953ac0f",
+      "smallSHA256": "7e653d3c3b2f22042890406c0fa4ceb2fa4e6e3f8f9448a89b55d6fb49539bba",
+      "capPixels": 7958
+    },
+    {
+      "path": "foreign/040.webp",
+      "family": "foreign",
+      "identity": "foreign27-040",
+      "slot": 400,
+      "age": 33,
+      "nation": "US",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-us-05.png",
+      "crop": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "bytes": 20680,
+      "sha256": "02a48a83866b81d756d033896d970161f5a9ab77956a9b856092c16f97deb2f0",
+      "smallSHA256": "0a4a56f9b2ec938a831b73631a44dd40b625bdbae91efadb0e74706ca5ef5120",
+      "capPixels": 8514
+    },
+    {
+      "path": "foreign/041.webp",
+      "family": "foreign",
+      "identity": "foreign27-041",
+      "slot": 401,
+      "age": 37,
+      "nation": "US",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-us-05.png",
+      "crop": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "bytes": 19912,
+      "sha256": "0a67d277e4fa4d10faf07cc7aa42d4bd615fdae5316189042897cd74f6f82a6b",
+      "smallSHA256": "88c5767af8b3b320767f20252dc2be984735943340c50a051999dc5d774b950f",
+      "capPixels": 7698
+    },
+    {
+      "path": "foreign/042.webp",
+      "family": "foreign",
+      "identity": "foreign27-042",
+      "slot": 402,
+      "age": 23,
+      "nation": "US",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-us-06.png",
+      "crop": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bytes": 17404,
+      "sha256": "455997819a712b380fee396af7cd565d82f04b7cf5e0094d36ed01896290bc23",
+      "smallSHA256": "842ff96c0eda928ca303c9653ec26200af7ca29dbeb6514a7d3aa12dfa9cf292",
+      "capPixels": 8315
+    },
+    {
+      "path": "foreign/043.webp",
+      "family": "foreign",
+      "identity": "foreign27-043",
+      "slot": 403,
+      "age": 26,
+      "nation": "US",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-us-06.png",
+      "crop": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "bytes": 17112,
+      "sha256": "335b9be059688fb511fd913cba4b5fff649171b4f8bbd54e880f6f7de1255670",
+      "smallSHA256": "74a41ec9ea1d792631af18f98049daa18ea04e92dd33e129d3931bebf0bc3ba1",
+      "capPixels": 6185
+    },
+    {
+      "path": "foreign/044.webp",
+      "family": "foreign",
+      "identity": "foreign27-044",
+      "slot": 404,
+      "age": 28,
+      "nation": "US",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-us-06.png",
+      "crop": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "bytes": 13392,
+      "sha256": "b57ee7386a3d0dfbfb8bf728debafdc3d4b94d1770bdf4b0dde7b499e01327e3",
+      "smallSHA256": "e4e28dd445e6452cd765a089a18961d6fcf9979885acf17eaefe2a43d0e6c144",
+      "capPixels": 6024
+    },
+    {
+      "path": "foreign/045.webp",
+      "family": "foreign",
+      "identity": "foreign27-045",
+      "slot": 405,
+      "age": 32,
+      "nation": "US",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/foreign/batch-us-06.png",
+      "crop": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "bytes": 16972,
+      "sha256": "7a7ebe2a21feea40e3dbb9a38c638bf3c2919097de60e34bae69ec8c1f1fc04e",
+      "smallSHA256": "08bb8f14fca656b14bde23bb2dcdfb2d6ce7fbc8c963a698b94267d83dc2d34f",
+      "capPixels": 6700
+    },
+    {
+      "path": "foreign/046.webp",
+      "family": "foreign",
+      "identity": "foreign27-046",
+      "slot": 406,
+      "age": 36,
+      "nation": "US",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-us-06.png",
+      "crop": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "bytes": 17754,
+      "sha256": "a566e36a4e8dc3e571cde183673892536cb6138339e2e46097f3853aef275389",
+      "smallSHA256": "45af64cdd4a35792044f1fe1953d404decea1d26fcda2d69afc1c957b39c9bcf",
+      "capPixels": 5055
+    },
+    {
+      "path": "foreign/047.webp",
+      "family": "foreign",
+      "identity": "foreign27-047",
+      "slot": 407,
+      "age": 40,
+      "nation": "US",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-us-06.png",
+      "crop": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "bytes": 16788,
+      "sha256": "e7da54e2daad3e3c883049a0fdbccd9124d1ee58b536af500d11f1f7139b5bcc",
+      "smallSHA256": "edf4bc036db01f4fc414f066454a4ab35dd87485f0f95642e0a1bcd89f70fccd",
+      "capPixels": 7259
+    },
+    {
+      "path": "foreign/048.webp",
+      "family": "foreign",
+      "identity": "foreign27-048",
+      "slot": 408,
+      "age": 21,
+      "nation": "MX",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-mx-02.png",
+      "crop": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bytes": 13114,
+      "sha256": "0a66c33d8cec025e8127187e04690cbb26fc4ad03554074ddc582b74e0f3e5cd",
+      "smallSHA256": "9c84dda28977ac88fb1a5d62228dedb9bd681a95457a7da4db51d259d6625260",
+      "capPixels": 7129
+    },
+    {
+      "path": "foreign/049.webp",
+      "family": "foreign",
+      "identity": "foreign27-049",
+      "slot": 409,
+      "age": 24,
+      "nation": "MX",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-mx-02.png",
+      "crop": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "bytes": 14950,
+      "sha256": "432e38973ea5ab49d2d58ea33b7b5103668e990860e65e53ea37803a5b604259",
+      "smallSHA256": "c8dee9ef65aa7b0fe78ce5727c4fc58066683dfeb4cddb8d48d5f9b9f28284b8",
+      "capPixels": 7101
+    },
+    {
+      "path": "foreign/050.webp",
+      "family": "foreign",
+      "identity": "foreign27-050",
+      "slot": 410,
+      "age": 27,
+      "nation": "MX",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-mx-02.png",
+      "crop": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "bytes": 14068,
+      "sha256": "e9d10d4c6f0ffe12fc7c5779595aed5523fbb14f8784cd4897742687742447e9",
+      "smallSHA256": "88aaccc5be048179ec81cf307cfa96c091ac606550b7dd3fa8ea59e61b1918c6",
+      "capPixels": 7941
+    },
+    {
+      "path": "foreign/051.webp",
+      "family": "foreign",
+      "identity": "foreign27-051",
+      "slot": 411,
+      "age": 30,
+      "nation": "MX",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/foreign/batch-mx-02.png",
+      "crop": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "bytes": 15382,
+      "sha256": "fb9d3171ebdaa53652426e1a730b8eccdf127b30b2b6bb047aeb1b0b7c9bb943",
+      "smallSHA256": "70e73f956e76d1c0bd6d5b057c0177a6a57bf7771671063a9ca91c8e00276eff",
+      "capPixels": 7860
+    },
+    {
+      "path": "foreign/052.webp",
+      "family": "foreign",
+      "identity": "foreign27-052",
+      "slot": 412,
+      "age": 34,
+      "nation": "MX",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-mx-02.png",
+      "crop": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "bytes": 16718,
+      "sha256": "aa4c7d5f2aea27695cbd4fd7fdf8ff241468ea438e31c8fb871ade6f7d3c76fc",
+      "smallSHA256": "f3e360b9f53bdd833894206caff15f77a34419eeb65e2fb7b88054a0ab1bc0fb",
+      "capPixels": 6959
+    },
+    {
+      "path": "foreign/053.webp",
+      "family": "foreign",
+      "identity": "foreign27-053",
+      "slot": 413,
+      "age": 39,
+      "nation": "MX",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-mx-02.png",
+      "crop": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "bytes": 16200,
+      "sha256": "bbe400c3132f9d1219d312426dcdd0663c6a4fea9aebb2fa956974aaea871de7",
+      "smallSHA256": "4ffbad9e9ba32f5b403a99c1c3d1b6c63692460b62fad8cf7625b0cbe08bc21d",
+      "capPixels": 7024
+    },
+    {
+      "path": "foreign/054.webp",
+      "family": "foreign",
+      "identity": "foreign27-054",
+      "slot": 414,
+      "age": 22,
+      "nation": "MX",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-mx-03.png",
+      "crop": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bytes": 14550,
+      "sha256": "c099ad09535764bd7751ab8236b386eff606e84d6be815229970435de2c51bac",
+      "smallSHA256": "f625f525b6428a004cb18d50af9991f17b9eeb40eda4bd380afc474882e85957",
+      "capPixels": 8432
+    },
+    {
+      "path": "foreign/055.webp",
+      "family": "foreign",
+      "identity": "foreign27-055",
+      "slot": 415,
+      "age": 25,
+      "nation": "MX",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-mx-03.png",
+      "crop": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "bytes": 16160,
+      "sha256": "069b26ce4fc3792cbe455a7f77a5c0e24177d1e832eae6ca2f66a7bb80664124",
+      "smallSHA256": "6216a18203c5bae39d754cfdc6fa5cc3250b0462279bfcb676af8dd02ac2b777",
+      "capPixels": 6696
+    },
+    {
+      "path": "foreign/056.webp",
+      "family": "foreign",
+      "identity": "foreign27-056",
+      "slot": 416,
+      "age": 29,
+      "nation": "MX",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-mx-03.png",
+      "crop": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "bytes": 14536,
+      "sha256": "70985280550fc647bc3165a4da1c84ebc25dd28e5835d5560a5d4e2a6a95a333",
+      "smallSHA256": "21eded2b46cc81c73fa207a0ff1415567a4ca6428d19170851fddc28d9ad13b4",
+      "capPixels": 6721
+    },
+    {
+      "path": "foreign/057.webp",
+      "family": "foreign",
+      "identity": "foreign27-057",
+      "slot": 417,
+      "age": 31,
+      "nation": "MX",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/foreign/batch-mx-03.png",
+      "crop": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "bytes": 14652,
+      "sha256": "a53163bd2c40ca5a7b1715689f86bde1f308a991716fc6e6774a4d05b811b531",
+      "smallSHA256": "14ae55f45229918f9464d3f0bbac90e1f43ce7122eb2f178371225fea8cfb956",
+      "capPixels": 6622
+    },
+    {
+      "path": "foreign/058.webp",
+      "family": "foreign",
+      "identity": "foreign27-058",
+      "slot": 418,
+      "age": 35,
+      "nation": "MX",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-mx-03.png",
+      "crop": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "bytes": 17482,
+      "sha256": "9cf0c122ad6511ab15a508a3ec6918578a278f3996ca83a0944339f9b629d88d",
+      "smallSHA256": "445f7e5d91d8a327ef7983cd95593fb0104395ec3e62bc1281597af74efcee8d",
+      "capPixels": 8645
+    },
+    {
+      "path": "foreign/059.webp",
+      "family": "foreign",
+      "identity": "foreign27-059",
+      "slot": 419,
+      "age": 38,
+      "nation": "MX",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-mx-03.png",
+      "crop": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "bytes": 15964,
+      "sha256": "97768a1fc0f8abcdcdccf2dc5421de8d534a3b49a2c6b0b2652d15a565582754",
+      "smallSHA256": "f09406f327a38e6dd64e29023488357e2601c82b954ca12b82e4f82117b827b9",
+      "capPixels": 7233
+    },
+    {
+      "path": "foreign/060.webp",
+      "family": "foreign",
+      "identity": "foreign27-060",
+      "slot": 420,
+      "age": 21,
+      "nation": "DO",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-do-02.png",
+      "crop": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bytes": 13026,
+      "sha256": "a1407f936a105f95a55387ef4fd69b35006bdd5d015c1177015a78e7bac35bde",
+      "smallSHA256": "c28c023688c518dc2f4249c73b9544ed6babdeaa66dc1e3ca841d0c072c50cd3",
+      "capPixels": 8323
+    },
+    {
+      "path": "foreign/061.webp",
+      "family": "foreign",
+      "identity": "foreign27-061",
+      "slot": 421,
+      "age": 24,
+      "nation": "DO",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-do-02.png",
+      "crop": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "bytes": 15220,
+      "sha256": "2c894f92d83f26f318a4c4a46fdb045ed54dd38b106763a76249d6387875237d",
+      "smallSHA256": "dfeac67200bac779ee526a99321f7174167ebdc03410ef0d0fe52920b17648b8",
+      "capPixels": 7547
+    },
+    {
+      "path": "foreign/062.webp",
+      "family": "foreign",
+      "identity": "foreign27-062",
+      "slot": 422,
+      "age": 27,
+      "nation": "DO",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-do-02.png",
+      "crop": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "bytes": 15878,
+      "sha256": "c6ca63892cb65628d8b629578fcc3bad69e289668723f2bd05b3348f1add75bc",
+      "smallSHA256": "5a9f8148b875b0da1684627aea6abe3a8593169732e63e8beffaf646604cdf75",
+      "capPixels": 7322
+    },
+    {
+      "path": "foreign/063.webp",
+      "family": "foreign",
+      "identity": "foreign27-063",
+      "slot": 423,
+      "age": 30,
+      "nation": "DO",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/foreign/batch-do-02.png",
+      "crop": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "bytes": 16528,
+      "sha256": "65986d1d827502a6528abd006b87080d033d98942f5836218f16b94e8c4b124e",
+      "smallSHA256": "4ab0d22c5bbe9b9c176579e6f0f46155d467374c770f33b15d6fbd7e60e0b17d",
+      "capPixels": 7679
+    },
+    {
+      "path": "foreign/064.webp",
+      "family": "foreign",
+      "identity": "foreign27-064",
+      "slot": 424,
+      "age": 34,
+      "nation": "DO",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-do-02.png",
+      "crop": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "bytes": 14964,
+      "sha256": "28d206c991f0ff1123b4101c9af6d71f8660444fd78aab17b304ac5acc1a8b62",
+      "smallSHA256": "b007f8aff3bd1e03929a7e5fa5e8dbf2ac6ad8049ed41c7053207b8240449506",
+      "capPixels": 7573
+    },
+    {
+      "path": "foreign/065.webp",
+      "family": "foreign",
+      "identity": "foreign27-065",
+      "slot": 425,
+      "age": 39,
+      "nation": "DO",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-do-02.png",
+      "crop": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "bytes": 15736,
+      "sha256": "aaafa3b8f4dce03ef0fdafe463a5e71e75d74ff14ca645b8deb507a7db13a8c2",
+      "smallSHA256": "140c99fc8be615ec886f05969621304f15c9bae95073fcb14969415c8bb9f863",
+      "capPixels": 6209
+    },
+    {
+      "path": "foreign/066.webp",
+      "family": "foreign",
+      "identity": "foreign27-066",
+      "slot": 426,
+      "age": 22,
+      "nation": "VE",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-ve-01.png",
+      "crop": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bytes": 13710,
+      "sha256": "cfa6b2b44cfda4bb705a1e6ef79c0a13e3e324a61ee60f7e6497929111e53942",
+      "smallSHA256": "e084f105a2f9142bb1380a2adcc34664e600b64cb1a9cef55a47dea9f49e3327",
+      "capPixels": 6268
+    },
+    {
+      "path": "foreign/067.webp",
+      "family": "foreign",
+      "identity": "foreign27-067",
+      "slot": 427,
+      "age": 25,
+      "nation": "VE",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-ve-01.png",
+      "crop": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "bytes": 15804,
+      "sha256": "a1c9a9ad78e08e559579a0a3706744e096d9523412b1b586154abb7db004cd0a",
+      "smallSHA256": "37bd6a332f7059558915e6452d533d84b43fbbfb6b2ffdb83ffd421f85529f29",
+      "capPixels": 7967
+    },
+    {
+      "path": "foreign/068.webp",
+      "family": "foreign",
+      "identity": "foreign27-068",
+      "slot": 428,
+      "age": 28,
+      "nation": "VE",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-ve-01.png",
+      "crop": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "bytes": 14974,
+      "sha256": "a704572b4b55eb5e5da42c0f76bcd3888cc3084c8d38fdb3f9874741bc5afe19",
+      "smallSHA256": "fb73a73ac28ad8878aea2134d950d7a49c4a2cb3da15aa580ecb1ba60c87f6ea",
+      "capPixels": 6194
+    },
+    {
+      "path": "foreign/069.webp",
+      "family": "foreign",
+      "identity": "foreign27-069",
+      "slot": 429,
+      "age": 31,
+      "nation": "VE",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/foreign/batch-ve-01.png",
+      "crop": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "bytes": 15816,
+      "sha256": "165cb3d20feb98be4fdf40786fe6d1692c132d4bf21708111fd501ac5afcc3e3",
+      "smallSHA256": "0d8c139a7b56e23e87ced5c228444355c4ff63552bbf43e3e91b6c7292cf1a2a",
+      "capPixels": 6954
+    },
+    {
+      "path": "foreign/070.webp",
+      "family": "foreign",
+      "identity": "foreign27-070",
+      "slot": 430,
+      "age": 34,
+      "nation": "VE",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-ve-01.png",
+      "crop": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "bytes": 18160,
+      "sha256": "97351db5830da0ac6ec24e69b2d570d9385af48ba4d38d0feb6228eacad9c0b8",
+      "smallSHA256": "476372531f6fadde31201f9d7a8b9c7397b5df9c8725305786884683542cce3a",
+      "capPixels": 5763
+    },
+    {
+      "path": "foreign/071.webp",
+      "family": "foreign",
+      "identity": "foreign27-071",
+      "slot": 431,
+      "age": 38,
+      "nation": "VE",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-ve-01.png",
+      "crop": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "bytes": 16108,
+      "sha256": "b5c1b8c6dde329ae8673710133eb6656a140620259a8bb691b415933292d23b0",
+      "smallSHA256": "900d26824cdc704f376810321bf235812864474b94122049a58076caafc6b8e8",
+      "capPixels": 6085
+    },
+    {
+      "path": "foreign/072.webp",
+      "family": "foreign",
+      "identity": "foreign27-072",
+      "slot": 432,
+      "age": 22,
+      "nation": "US",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-mixed-01.png",
+      "crop": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bytes": 15330,
+      "sha256": "695971dc332c733aef394e03ee273c44aecbc9510d220dc778c48945c536d954",
+      "smallSHA256": "f253e92b9fbdcb9a1c3331ade2dc66d2f0ac9243c8939cc523283424ca808078",
+      "capPixels": 7808
+    },
+    {
+      "path": "foreign/073.webp",
+      "family": "foreign",
+      "identity": "foreign27-073",
+      "slot": 433,
+      "age": 26,
+      "nation": "US",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-mixed-01.png",
+      "crop": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "bytes": 15178,
+      "sha256": "5f86b0c8835be2ec342e81b10ed46f4696a59e6bfe3fa8f41594d23b3cc2e2b3",
+      "smallSHA256": "544f69c2e62b9cb651323ffaaed6c2d2ffd2bf253542351412a80d36723dc76b",
+      "capPixels": 8041
+    },
+    {
+      "path": "foreign/074.webp",
+      "family": "foreign",
+      "identity": "foreign27-074",
+      "slot": 434,
+      "age": 30,
+      "nation": "US",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/foreign/batch-mixed-01.png",
+      "crop": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "bytes": 15834,
+      "sha256": "0169fdef6e13c2418b50f759798295e1bf6023f6a74c5a157051e71312dd48a6",
+      "smallSHA256": "e60fb12f69997ac7417e724230f0ea9f1541cf90a1a91d5cf61470a5f3c64ed0",
+      "capPixels": 8647
+    },
+    {
+      "path": "foreign/075.webp",
+      "family": "foreign",
+      "identity": "foreign27-075",
+      "slot": 435,
+      "age": 35,
+      "nation": "US",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-mixed-01.png",
+      "crop": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "bytes": 16962,
+      "sha256": "f49a953b411d35acf95ac3838f264f1623dc21bbd5016a1e6f04db13a3d72f6e",
+      "smallSHA256": "8bacf893e424cc947d83c86838389a03bc2978383ac69f11040d69112c9cb18b",
+      "capPixels": 7491
+    },
+    {
+      "path": "foreign/076.webp",
+      "family": "foreign",
+      "identity": "foreign27-076",
+      "slot": 436,
+      "age": 23,
+      "nation": "TW",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-mixed-01.png",
+      "crop": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "bytes": 13556,
+      "sha256": "4f07ce602bbf926fb2a12264fc5161d893360b4a4f2bd0b2f095646b18df1edd",
+      "smallSHA256": "6e5efc6f7b936e51ede37e20b95fb7a4a3f6de1eece208f657bdbf219a394e41",
+      "capPixels": 7886
+    },
+    {
+      "path": "foreign/077.webp",
+      "family": "foreign",
+      "identity": "foreign27-077",
+      "slot": 437,
+      "age": 31,
+      "nation": "TW",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/foreign/batch-mixed-01.png",
+      "crop": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "bytes": 14540,
+      "sha256": "79b06831f24eadac950ae2b24794f642a8b8203408bc4e58c75df36423b12d0f",
+      "smallSHA256": "64a6ed16004c108e43b6eaefb3d52cb5d38ddb9bde43f247127253dcb11a36b9",
+      "capPixels": 7579
+    },
+    {
+      "path": "foreign/078.webp",
+      "family": "foreign",
+      "identity": "foreign27-078",
+      "slot": 438,
+      "age": 22,
+      "nation": "MX",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-mx-04.png",
+      "crop": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bytes": 14030,
+      "sha256": "ff069c4e91f4fe3679a87a7677401606fc8344738ee88914ea8bfbf483ac2440",
+      "smallSHA256": "9c2135ffb4ebfa4dc73cebf1f8e6f8eb05fdbd89fe66426675ac8cac98b3865b",
+      "capPixels": 6448
+    },
+    {
+      "path": "foreign/079.webp",
+      "family": "foreign",
+      "identity": "foreign27-079",
+      "slot": 439,
+      "age": 25,
+      "nation": "MX",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-mx-04.png",
+      "crop": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "bytes": 17266,
+      "sha256": "8c9241a5ab27a6b134307f9396b227faf432763c18bf50bcc090c7cafd490073",
+      "smallSHA256": "6e8959bce19e9efbabc5508d40324c82f7718cfac93e3630264d2d2fb77db93b",
+      "capPixels": 7364
+    },
+    {
+      "path": "foreign/080.webp",
+      "family": "foreign",
+      "identity": "foreign27-080",
+      "slot": 440,
+      "age": 28,
+      "nation": "MX",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/foreign/batch-mx-04.png",
+      "crop": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "bytes": 13842,
+      "sha256": "c963ae89b26005f06d4bd81d718fe15c1a9ee41da753291dc2523c3abbc5044d",
+      "smallSHA256": "5765f9a89d807dceffdb2e16de965d6a2b37428fd0c590625a7346d1aecc668a",
+      "capPixels": 7263
+    },
+    {
+      "path": "foreign/081.webp",
+      "family": "foreign",
+      "identity": "foreign27-081",
+      "slot": 441,
+      "age": 31,
+      "nation": "MX",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-mx-04.png",
+      "crop": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "bytes": 16090,
+      "sha256": "585eebb9132a2081ea2899187af963b57c8175f5b0c4c8ccbbba7a9807251540",
+      "smallSHA256": "63f0c1f6244557fc33e04edd3b37e5a95463cfc752a62a2cdd08153eecd9c4da",
+      "capPixels": 7384
+    },
+    {
+      "path": "foreign/082.webp",
+      "family": "foreign",
+      "identity": "foreign27-082",
+      "slot": 442,
+      "age": 35,
+      "nation": "MX",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-mx-04.png",
+      "crop": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "bytes": 16972,
+      "sha256": "932f9bb5f914292cb61616651f13e77a201149b2da9693f0e256d466ae7eb677",
+      "smallSHA256": "f3291f0922b8aef9697239ef4b53dfc3a6f9a92ab5ad822d8814f9c6fadd6277",
+      "capPixels": 6784
+    },
+    {
+      "path": "foreign/083.webp",
+      "family": "foreign",
+      "identity": "foreign27-083",
+      "slot": 443,
+      "age": 39,
+      "nation": "MX",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-mx-04.png",
+      "crop": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "bytes": 16952,
+      "sha256": "b14003943e12fbea77717c0e0a63c74d82cb4b7dc6c74351d69682076dc9fe1c",
+      "smallSHA256": "27f2219879fbe36d2131374a51af2cdfdaa44059c6e5cf5505fc42279455e724",
+      "capPixels": 7149
+    },
+    {
+      "path": "foreign/084.webp",
+      "family": "foreign",
+      "identity": "foreign27-084",
+      "slot": 444,
+      "age": 21,
+      "nation": "MX",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-mx-05.png",
+      "crop": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bytes": 13374,
+      "sha256": "1a5689a1397ab74ce31331ddf8e4be68c5d18aa3407a98dc2474cd805a37aa11",
+      "smallSHA256": "2355447e5b9d8ab960da68031691bb116be054fba7b94f7436b2edfc316231c2",
+      "capPixels": 7440
+    },
+    {
+      "path": "foreign/085.webp",
+      "family": "foreign",
+      "identity": "foreign27-085",
+      "slot": 445,
+      "age": 24,
+      "nation": "MX",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-mx-05.png",
+      "crop": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "bytes": 13776,
+      "sha256": "86167c0ed122ec99175b365d358a0ae307e9c5f7c600d641b8271c6998c7181e",
+      "smallSHA256": "373eb86a7120d119b64f529ad61b3e1b4c050cad9443a889287937e50b3572c9",
+      "capPixels": 6849
+    },
+    {
+      "path": "foreign/086.webp",
+      "family": "foreign",
+      "identity": "foreign27-086",
+      "slot": 446,
+      "age": 27,
+      "nation": "MX",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/foreign/batch-mx-05.png",
+      "crop": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "bytes": 13858,
+      "sha256": "a2b547ec69c1b6b5be79f4dcbeecb59ff83cae0e19ca645458ff161da1b98f4a",
+      "smallSHA256": "9eccfb7467729aebbb06194dd805c73ec4723598eeb356b0014e8516b41bfb6b",
+      "capPixels": 7817
+    },
+    {
+      "path": "foreign/087.webp",
+      "family": "foreign",
+      "identity": "foreign27-087",
+      "slot": 447,
+      "age": 30,
+      "nation": "MX",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-mx-05.png",
+      "crop": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "bytes": 14292,
+      "sha256": "c69920c725afd40210c4a12b019aa587f0b3d51462b55dc44b6e2d282ffe59e1",
+      "smallSHA256": "947fab8e19fc7b8d3c0e905bd8d0553de8c78d21269a285b6bb3dec64b815610",
+      "capPixels": 5974
+    },
+    {
+      "path": "foreign/088.webp",
+      "family": "foreign",
+      "identity": "foreign27-088",
+      "slot": 448,
+      "age": 34,
+      "nation": "MX",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-mx-05.png",
+      "crop": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "bytes": 16490,
+      "sha256": "76afb1b0c68f445a3ef498812a60f306f5678be6b0feafd07dcc383c03e50e44",
+      "smallSHA256": "e934d09b5cf295fe722baf28fcca39475ff82cd70050b666deff84a5278e0ed3",
+      "capPixels": 5962
+    },
+    {
+      "path": "foreign/089.webp",
+      "family": "foreign",
+      "identity": "foreign27-089",
+      "slot": 449,
+      "age": 38,
+      "nation": "MX",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-mx-05.png",
+      "crop": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "bytes": 16518,
+      "sha256": "9529ee8c3c529e3d36089679e9e9ee11e6d5ed3848e4b71f11364f05771136d8",
+      "smallSHA256": "0aea5d72467bef4c27f46adc11e71b78438668511e165a727405063205581e88",
+      "capPixels": 7270
+    },
+    {
+      "path": "foreign/090.webp",
+      "family": "foreign",
+      "identity": "foreign27-090",
+      "slot": 450,
+      "age": 25,
+      "nation": "MX",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-mixed-02.png",
+      "crop": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bytes": 17116,
+      "sha256": "a83b22d0547e9f64c021c9d7ad6215e6dc0307e5a353cb0e2cfb183a581410b3",
+      "smallSHA256": "d69f25b6031009caa491d83f29e990d2ac47f0db26d3bfd7581308dd8e306326",
+      "capPixels": 7800
+    },
+    {
+      "path": "foreign/091.webp",
+      "family": "foreign",
+      "identity": "foreign27-091",
+      "slot": 451,
+      "age": 34,
+      "nation": "MX",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-mixed-02.png",
+      "crop": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "bytes": 20354,
+      "sha256": "ad9e087040e87f2fafffbd958b9be5ffbda03b708ab478da8def5fc0e60381db",
+      "smallSHA256": "deb0b81d6b2fd92bddd1f7aefd066c5d7d97fa1844ec49e714ecca9cdd04180c",
+      "capPixels": 6516
+    },
+    {
+      "path": "foreign/092.webp",
+      "family": "foreign",
+      "identity": "foreign27-092",
+      "slot": 452,
+      "age": 22,
+      "nation": "TW",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/foreign/batch-mixed-02.png",
+      "crop": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "bytes": 14866,
+      "sha256": "61d5ce1253bf1f3ec3b7ba15be0b4f94275db066a7ff1dc63fa326c858c80bcb",
+      "smallSHA256": "d8ef0ee29ce5f0e1c61edf76ad319ff6e71a8339bc510971a9a81c538fc8618c",
+      "capPixels": 8410
+    },
+    {
+      "path": "foreign/093.webp",
+      "family": "foreign",
+      "identity": "foreign27-093",
+      "slot": 453,
+      "age": 30,
+      "nation": "TW",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-mixed-02.png",
+      "crop": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "bytes": 17990,
+      "sha256": "a5eab0183cc504cd7df83e96ea95a50fe65f83cb2f3e00a44138b17b15b85f26",
+      "smallSHA256": "05dda98c2fae737d9c42a6188edabfa5d19fe978f55c76490771e862821c2af2",
+      "capPixels": 7196
+    },
+    {
+      "path": "foreign/094.webp",
+      "family": "foreign",
+      "identity": "foreign27-094",
+      "slot": 454,
+      "age": 24,
+      "nation": "JP",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-mixed-02.png",
+      "crop": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "bytes": 15430,
+      "sha256": "0e45f2c0c839ffa564844b68c2fc192b7f91aaac98cc9bab59466fb4057a5276",
+      "smallSHA256": "290574480aab5c3d7dffa524abb60ef816f0de525ff599a9aebfb4330db25623",
+      "capPixels": 7760
+    },
+    {
+      "path": "foreign/095.webp",
+      "family": "foreign",
+      "identity": "foreign27-095",
+      "slot": 455,
+      "age": 33,
+      "nation": "JP",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-mixed-02.png",
+      "crop": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "bytes": 18902,
+      "sha256": "3106d721cd8d69c1e1b837b986aaf215df2b79c1ef8b66f22add00b810851c5d",
+      "smallSHA256": "72a63197afb62ff568d50c632c615cf861a211ba1a0dd54951d5c6adca4d48aa",
+      "capPixels": 8364
+    },
+    {
+      "path": "foreign/096.webp",
+      "family": "foreign",
+      "identity": "foreign27-096",
+      "slot": 456,
+      "age": 22,
+      "nation": "DO",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-do-03.png",
+      "crop": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bytes": 12442,
+      "sha256": "aa27904bff2971ed3eedb60ad9ca67755e2e119f05430d60514e7c550429a02b",
+      "smallSHA256": "1ce1aabfc0e411d36898ebada58bdfe24525c0b352e79dfd6fb08cd80a0564aa",
+      "capPixels": 7372
+    },
+    {
+      "path": "foreign/097.webp",
+      "family": "foreign",
+      "identity": "foreign27-097",
+      "slot": 457,
+      "age": 26,
+      "nation": "DO",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-do-03.png",
+      "crop": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "bytes": 14508,
+      "sha256": "bc7becdf5a6ff546e51e7ce992f8a6201b2581ea737f64ba79bf168a84190c73",
+      "smallSHA256": "a97d50ac78d36b28a2e6b4f721f01befc16b0ac8773d1477cd6e5763ac095711",
+      "capPixels": 6906
+    },
+    {
+      "path": "foreign/098.webp",
+      "family": "foreign",
+      "identity": "foreign27-098",
+      "slot": 458,
+      "age": 28,
+      "nation": "DO",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-do-03.png",
+      "crop": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "bytes": 11956,
+      "sha256": "a0fef1c4cbe8a82445be176751b1e96c56e0c51983aa350c9be561e7afbd3098",
+      "smallSHA256": "540fc03709053da7280c53aa07c5e5c8d367883e32d1baf9e2b3620a5653ae46",
+      "capPixels": 7786
+    },
+    {
+      "path": "foreign/099.webp",
+      "family": "foreign",
+      "identity": "foreign27-099",
+      "slot": 459,
+      "age": 31,
+      "nation": "DO",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/foreign/batch-do-03.png",
+      "crop": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "bytes": 13000,
+      "sha256": "f061b69a787a9d6d1535bb65c5947c5eebba4b88dd5526abc7bb780f79bb2342",
+      "smallSHA256": "b299bcf3bbbc1c557e00f455213420ee86d10efb1fc93c186cebc3fa349a0bba",
+      "capPixels": 7431
+    },
+    {
+      "path": "foreign/100.webp",
+      "family": "foreign",
+      "identity": "foreign27-100",
+      "slot": 460,
+      "age": 34,
+      "nation": "DO",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-do-03.png",
+      "crop": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "bytes": 15130,
+      "sha256": "e9d4bd62a2a77a7b9a65726912a6e21e37aa1c97f29a524a4c63562fa2d59934",
+      "smallSHA256": "ada812fa716626fe1f1345d7610bb22d24a9510fa5922ce8475f3af0d5a83480",
+      "capPixels": 7933
+    },
+    {
+      "path": "foreign/101.webp",
+      "family": "foreign",
+      "identity": "foreign27-101",
+      "slot": 461,
+      "age": 38,
+      "nation": "DO",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-do-03.png",
+      "crop": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "bytes": 14730,
+      "sha256": "bc592acf4d3c9178550e94623c15277a00b570ad26d8a888bf1bcea19948e211",
+      "smallSHA256": "be9f204c7b88a4614859a9165b112372d8c4ba516859648650e40900a1a4ca74",
+      "capPixels": 8644
+    },
+    {
+      "path": "foreign/102.webp",
+      "family": "foreign",
+      "identity": "foreign27-102",
+      "slot": 462,
+      "age": 21,
+      "nation": "DO",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-do-04.png",
+      "crop": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bytes": 15544,
+      "sha256": "302fe4eda0656043a81760b84c4ebaf31befea8f2130b1bd5bd9bf8c3eddf1df",
+      "smallSHA256": "0c1719940b137ff0be2a437c3128b5b0f81faddff0bca377aebb59c5e6750e13",
+      "capPixels": 8133
+    },
+    {
+      "path": "foreign/103.webp",
+      "family": "foreign",
+      "identity": "foreign27-103",
+      "slot": 463,
+      "age": 24,
+      "nation": "DO",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-do-04.png",
+      "crop": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "bytes": 16042,
+      "sha256": "9d3674e6cc279f37c40bed16ee739e727b11b2ba556c8ba2175ac14631e3b82b",
+      "smallSHA256": "fdb02e9aa02d26ffc61e1ec280bfe64aa0b715252e0c5ce3b07bf473d34372e7",
+      "capPixels": 7663
+    },
+    {
+      "path": "foreign/104.webp",
+      "family": "foreign",
+      "identity": "foreign27-104",
+      "slot": 464,
+      "age": 27,
+      "nation": "DO",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-do-04.png",
+      "crop": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "bytes": 16104,
+      "sha256": "86f6845872d3f3965227ede18df61bf762d27efff8b9605e7507a85b58f13781",
+      "smallSHA256": "8c42f88050a5280a2f08b2e61c972c5adb593e090de5cb0a873edbe9a51fdb69",
+      "capPixels": 6941
+    },
+    {
+      "path": "foreign/105.webp",
+      "family": "foreign",
+      "identity": "foreign27-105",
+      "slot": 465,
+      "age": 30,
+      "nation": "DO",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/foreign/batch-do-04.png",
+      "crop": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "bytes": 14520,
+      "sha256": "7d33881c289fd564c6eb2c8272fe266874018a03848d305d1b8c6fda78c53859",
+      "smallSHA256": "9b450945435a4ae0410e9f5104d79a4757e58fc5ab907f6aedebb09d9be8f05d",
+      "capPixels": 6388
+    },
+    {
+      "path": "foreign/106.webp",
+      "family": "foreign",
+      "identity": "foreign27-106",
+      "slot": 466,
+      "age": 35,
+      "nation": "DO",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-do-04.png",
+      "crop": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "bytes": 17340,
+      "sha256": "8f321539b8b895066701bb28613eea938b3a57ae6026172599948945cae8ec6b",
+      "smallSHA256": "283938ecd3a2e62518206f22e8ac46988d30a9c8f674b84b732393cd286504cc",
+      "capPixels": 6772
+    },
+    {
+      "path": "foreign/107.webp",
+      "family": "foreign",
+      "identity": "foreign27-107",
+      "slot": 467,
+      "age": 39,
+      "nation": "DO",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-do-04.png",
+      "crop": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "bytes": 17540,
+      "sha256": "51d24d813fddc6eb09a535fd0eecf086339e57172e0dd79ced27944dde5811d0",
+      "smallSHA256": "d0fecec8372cb5d87eb88b80a18cad68d66224ef1f0ca4b0dcaae55d49d0ccd4",
+      "capPixels": 6540
+    },
+    {
+      "path": "foreign/108.webp",
+      "family": "foreign",
+      "identity": "foreign27-108",
+      "slot": 468,
+      "age": 21,
+      "nation": "VE",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-ve-02.png",
+      "crop": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bytes": 14904,
+      "sha256": "5bd1553c1f462370588f8249ee7b9b656d6630c029bbb7b8f3ab97ae9940fb75",
+      "smallSHA256": "fdbf1a956c9a231c3fac9d2692e1ea520d43e4b8f06e640ec8cb12b5f37dcdca",
+      "capPixels": 7466
+    },
+    {
+      "path": "foreign/109.webp",
+      "family": "foreign",
+      "identity": "foreign27-109",
+      "slot": 469,
+      "age": 25,
+      "nation": "VE",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-ve-02.png",
+      "crop": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "bytes": 17526,
+      "sha256": "a9c1a746bdf81b483684e664c5c70ef4a1077c719a56dc0ba751db295faa3bf2",
+      "smallSHA256": "9c071e5b4eb5e1acb5ead4317b965fa500969c4689a2a1e378dd27bee5784e5f",
+      "capPixels": 7236
+    },
+    {
+      "path": "foreign/110.webp",
+      "family": "foreign",
+      "identity": "foreign27-110",
+      "slot": 470,
+      "age": 28,
+      "nation": "VE",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/foreign/batch-ve-02.png",
+      "crop": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "bytes": 15820,
+      "sha256": "8e2a80344561b240cc72d59a3f2b501e821bbb7792374b1b6209c73a2ec8b4a2",
+      "smallSHA256": "21a8af4faa725785b924d9fcf1d4f7a9775bb02e20b100e02f1cb51ef52970a9",
+      "capPixels": 6523
+    },
+    {
+      "path": "foreign/111.webp",
+      "family": "foreign",
+      "identity": "foreign27-111",
+      "slot": 471,
+      "age": 31,
+      "nation": "VE",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-ve-02.png",
+      "crop": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "bytes": 16822,
+      "sha256": "91a13d9b53ceadb531bad3408975a3ef98bc56e7d4194ed04d12acae7304ab1b",
+      "smallSHA256": "072de8bf2796aa4ac4350e375c92da909e2a2f4c6e5f1c3976581c95b6e08b9a",
+      "capPixels": 7381
+    },
+    {
+      "path": "foreign/112.webp",
+      "family": "foreign",
+      "identity": "foreign27-112",
+      "slot": 472,
+      "age": 35,
+      "nation": "VE",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-ve-02.png",
+      "crop": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "bytes": 15652,
+      "sha256": "d6c99980900610531a8df7acde77bf9266c3b71d2927224a9c68583c0ca75baa",
+      "smallSHA256": "7d1a8a1ec09388c46828a0bda4cade9025c185808dcd9045ff5e6c0c3ce61d8a",
+      "capPixels": 7187
+    },
+    {
+      "path": "foreign/113.webp",
+      "family": "foreign",
+      "identity": "foreign27-113",
+      "slot": 473,
+      "age": 39,
+      "nation": "VE",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-ve-02.png",
+      "crop": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "bytes": 17824,
+      "sha256": "3c02922ea86339f659d7b8084de1da8a94c8a27080e83535510447bc13ba7d0b",
+      "smallSHA256": "abf13af357369c238a4721475302346cbfb97bcc84162a9a433ba0ee986b19bd",
+      "capPixels": 6636
+    },
+    {
+      "path": "foreign/114.webp",
+      "family": "foreign",
+      "identity": "foreign27-114",
+      "slot": 474,
+      "age": 21,
+      "nation": "JP",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-jp-01.png",
+      "crop": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bytes": 14170,
+      "sha256": "5f612cfd536e7e0346cfd53929ce983824fee3ef37aeddb692971c12c87b73c8",
+      "smallSHA256": "5f97a8ae0b1bc63624cec6db88bb787e978ba519888e5903802e9d8b0c7491e8",
+      "capPixels": 8091
+    },
+    {
+      "path": "foreign/115.webp",
+      "family": "foreign",
+      "identity": "foreign27-115",
+      "slot": 475,
+      "age": 24,
+      "nation": "JP",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-jp-01.png",
+      "crop": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "bytes": 14328,
+      "sha256": "3a4a743088b3fac39997471b3c48cc5b31559e9b81a81792b0e262871b8025d1",
+      "smallSHA256": "67ad561e82653b5ba39ecc00622b5b0dd78ddd06799c38ed8e31207d9d54d742",
+      "capPixels": 8666
+    },
+    {
+      "path": "foreign/116.webp",
+      "family": "foreign",
+      "identity": "foreign27-116",
+      "slot": 476,
+      "age": 27,
+      "nation": "JP",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/foreign/batch-jp-01.png",
+      "crop": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "bytes": 13694,
+      "sha256": "785312fca8ff7a0228c2bb0dcf588178cab7229a6045b5075682d43318a9f6c1",
+      "smallSHA256": "3df531f211c44a49abb89e155e69c460fdc60663d0b0cc50ce4051a846f1a19a",
+      "capPixels": 7245
+    },
+    {
+      "path": "foreign/117.webp",
+      "family": "foreign",
+      "identity": "foreign27-117",
+      "slot": 477,
+      "age": 30,
+      "nation": "JP",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-jp-01.png",
+      "crop": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "bytes": 15360,
+      "sha256": "98cf6c2b30d5b0bcc6c2f070365a9f3cd1dda94c2731efe9a2b6a5d0ca84f2e2",
+      "smallSHA256": "201e5185e0e1468f0a69317b762c33382b5b03771a49eaedc30be497399817ec",
+      "capPixels": 8122
+    },
+    {
+      "path": "foreign/118.webp",
+      "family": "foreign",
+      "identity": "foreign27-118",
+      "slot": 478,
+      "age": 34,
+      "nation": "JP",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-jp-01.png",
+      "crop": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "bytes": 14476,
+      "sha256": "fc44025ecb1c87f81f234e97e689f3959f246c0a4462cdae4269b43041579c4d",
+      "smallSHA256": "68b2a0d4c1eb3992a9c367b87d73e8ba3fd0b8ad88f8a8dd78c0e71792dd30ae",
+      "capPixels": 5824
+    },
+    {
+      "path": "foreign/119.webp",
+      "family": "foreign",
+      "identity": "foreign27-119",
+      "slot": 479,
+      "age": 38,
+      "nation": "JP",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/foreign/batch-jp-01.png",
+      "crop": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "bytes": 15430,
+      "sha256": "61c4ba7ba90b14c68c4281b7263e95c6d968eed3683c499191ab5ca2033a751e",
+      "smallSHA256": "918bb68671cfe9121b5ebefdae56df16816ec6bbacdc3d397d0f1620ec96459f",
+      "capPixels": 9224
+    },
+    {
+      "path": "coach/000.webp",
+      "family": "coach",
+      "identity": "coach27-000",
+      "slot": 72,
+      "age": 34,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/coach/batch-01.png",
+      "crop": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bytes": 12114,
+      "sha256": "96f5366f17b72846663eec9ca62f98ac99db00efc4ba6b15c9a35f634aa59c1c",
+      "smallSHA256": "cbf04664369b47928d79ff512b640391f4fb7826d04013588ac48df49ec55d90"
+    },
+    {
+      "path": "coach/001.webp",
+      "family": "coach",
+      "identity": "coach27-001",
+      "slot": 73,
+      "age": 35,
+      "nation": "KR",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/coach/batch-01.png",
+      "crop": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "bytes": 13676,
+      "sha256": "d1e1057f450400c5bc12134348df0e119542eccb336422e5ee40425ae580c529",
+      "smallSHA256": "6911b5509bc5f21acc64be1ddb28e1977486d80660d4aa6e2c0bbfc9f69480e0"
+    },
+    {
+      "path": "coach/002.webp",
+      "family": "coach",
+      "identity": "coach27-002",
+      "slot": 74,
+      "age": 36,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/coach/batch-01.png",
+      "crop": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "bytes": 14018,
+      "sha256": "b007b4fb042fad8c1486ba5f802edab0912feb1505f6971bcf77f21cc2f6cf24",
+      "smallSHA256": "8126d7510feb97a8054d94f4c1ef81cb165c66dc4cc89e5b1eff31017f7513f6"
+    },
+    {
+      "path": "coach/003.webp",
+      "family": "coach",
+      "identity": "coach27-003",
+      "slot": 75,
+      "age": 38,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/coach/batch-01.png",
+      "crop": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "bytes": 12282,
+      "sha256": "a0a0d97b6737014f5a017c3142f8a9d06341baed21ef1711bdb46fc8868f7bbe",
+      "smallSHA256": "48aaf07544d713700f2ed9c3d1be84573468fb7510fc8acdd99ef496698bf402"
+    },
+    {
+      "path": "coach/004.webp",
+      "family": "coach",
+      "identity": "coach27-004",
+      "slot": 76,
+      "age": 40,
+      "nation": "KR",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/coach/batch-01.png",
+      "crop": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "bytes": 14288,
+      "sha256": "3133d8ae065e036e76aae9bb7d8ec15cd68175fe4d2246c9130afd962dec30e0",
+      "smallSHA256": "326570fe6817f38c30df1d5c790b99dbf309a9d5abd87ddd0e33a696d0fbdf22"
+    },
+    {
+      "path": "coach/005.webp",
+      "family": "coach",
+      "identity": "coach27-005",
+      "slot": 77,
+      "age": 42,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/coach/batch-01.png",
+      "crop": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "bytes": 15334,
+      "sha256": "b0bb3c327853f8d60312ef81a739f491ed2060ef0c89e9f8c38273440cbde82e",
+      "smallSHA256": "f892748db1894bca6699671285c9f6ea8569712980aeb4bba6600a11e76ceaaa"
+    },
+    {
+      "path": "coach/006.webp",
+      "family": "coach",
+      "identity": "coach27-006",
+      "slot": 78,
+      "age": 34,
+      "nation": "KR",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/coach/batch-02.png",
+      "crop": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bytes": 14124,
+      "sha256": "8cf2cdec7ecc9aacde5926c7d2ac9fd9d611f1c05fc1b3556ca9363d64dbed2c",
+      "smallSHA256": "037e2425afa607c8a31d0ec356fa862409c59f800296ebc36e73f9c86a0d0f29"
+    },
+    {
+      "path": "coach/007.webp",
+      "family": "coach",
+      "identity": "coach27-007",
+      "slot": 79,
+      "age": 35,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/coach/batch-02.png",
+      "crop": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "bytes": 15690,
+      "sha256": "80dcf2b7da821c83b70b58610a8a2dde5c62df9d7a7ccddafce90ea9de0b7a79",
+      "smallSHA256": "7b60c9f7d5b221c1fa0b276dfa4c7ed633896e7dae4891a46822106917d75431"
+    },
+    {
+      "path": "coach/008.webp",
+      "family": "coach",
+      "identity": "coach27-008",
+      "slot": 80,
+      "age": 37,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/coach/batch-02.png",
+      "crop": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "bytes": 12692,
+      "sha256": "8a02f4a758d5ced1868b0a025e64634d1219e7e3dbd8d97e3d52db4e901c2309",
+      "smallSHA256": "024e1f9553297f95b1c90f211bc74bcf4b049463f47c2f07a5e4af98248e1020"
+    },
+    {
+      "path": "coach/009.webp",
+      "family": "coach",
+      "identity": "coach27-009",
+      "slot": 81,
+      "age": 38,
+      "nation": "KR",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/coach/batch-02.png",
+      "crop": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "bytes": 14396,
+      "sha256": "dd635066e859584b8b93b231bda2390814749e08cc97e5fd4d154046a684a747",
+      "smallSHA256": "23adcfbddbf40e7973f35a1e1794be32e4cefbb56cef84a18fef5d2b6b57a2bb"
+    },
+    {
+      "path": "coach/010.webp",
+      "family": "coach",
+      "identity": "coach27-010",
+      "slot": 82,
+      "age": 40,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/coach/batch-02.png",
+      "crop": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "bytes": 16072,
+      "sha256": "3875b80b9516c06f016aba23e4c2e9532149b6712adcf822e1f979a1f3e62478",
+      "smallSHA256": "ffecd1e8f7846036321456c43f60226499377646b26ab6156f44a482418e6c7e"
+    },
+    {
+      "path": "coach/011.webp",
+      "family": "coach",
+      "identity": "coach27-011",
+      "slot": 83,
+      "age": 42,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/coach/batch-02.png",
+      "crop": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "bytes": 15010,
+      "sha256": "2ada2a2752a270a9d2df90401cc1cbfba4834d2cef6fdca4bfdcf4f20b24639b",
+      "smallSHA256": "b1118bb5a8dd50cce1d5c91d04b0ec730a4a4da1bff3653f23322a62e69642ef"
+    },
+    {
+      "path": "coach/012.webp",
+      "family": "coach",
+      "identity": "coach27-012",
+      "slot": 84,
+      "age": 34,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/coach/batch-03.png",
+      "crop": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bytes": 15076,
+      "sha256": "1354fc379c33167d111e7498e29f2849713279fddfead75e099bc318fc88aed9",
+      "smallSHA256": "f893c088b010825d960f34b3f3a4398e370ce4b20746c5661f6bf4a6829ecd49"
+    },
+    {
+      "path": "coach/013.webp",
+      "family": "coach",
+      "identity": "coach27-013",
+      "slot": 85,
+      "age": 36,
+      "nation": "KR",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/coach/batch-03.png",
+      "crop": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "bytes": 17190,
+      "sha256": "d28e19c5b07e206d4e09473870528106d92c76fb58bfe1e7aef2dcba9a856f9c",
+      "smallSHA256": "b3bb139ac6b75f3a543f4f0c4ee7bd0b7386d428d05514dd853d04df579fad4a"
+    },
+    {
+      "path": "coach/014.webp",
+      "family": "coach",
+      "identity": "coach27-014",
+      "slot": 86,
+      "age": 37,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/coach/batch-03.png",
+      "crop": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "bytes": 15942,
+      "sha256": "bb003fd1877ea35a82d40e657a32e350c3ab0eabcf1672521b58863320f92bcb",
+      "smallSHA256": "252925ed12c95accf64dcfa82288939481c4affee8eec542a586b8fadee45fcd"
+    },
+    {
+      "path": "coach/015.webp",
+      "family": "coach",
+      "identity": "coach27-015",
+      "slot": 87,
+      "age": 39,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/coach/batch-03.png",
+      "crop": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "bytes": 16640,
+      "sha256": "9e8d8a6568f23b70e5e87b475b05eb1ad24dd16326b3994412c660b9297cc74a",
+      "smallSHA256": "308432659586deed281a103a777467025e13274b05fb928bfb470c9640ace39f"
+    },
+    {
+      "path": "coach/016.webp",
+      "family": "coach",
+      "identity": "coach27-016",
+      "slot": 88,
+      "age": 40,
+      "nation": "KR",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/coach/batch-03.png",
+      "crop": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "bytes": 18214,
+      "sha256": "51346032307300b08c391f967de80bd4462e40e943b0c1da4e5abb29e8952418",
+      "smallSHA256": "2fb553c5349c1fd4f84f57b4448237cc7ca8985600a3728db53506a2d3eead7c"
+    },
+    {
+      "path": "coach/017.webp",
+      "family": "coach",
+      "identity": "coach27-017",
+      "slot": 89,
+      "age": 42,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/coach/batch-03.png",
+      "crop": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "bytes": 16786,
+      "sha256": "524a84241b68834f09c42994e1d51b57fda61e1b63949c76e9c8e0742dff637d",
+      "smallSHA256": "9c6596cc86c152f227f755130246a0947a47938f6494ff7944a4d39e5192a761"
+    },
+    {
+      "path": "coach/018.webp",
+      "family": "coach",
+      "identity": "coach27-018",
+      "slot": 90,
+      "age": 35,
+      "nation": "KR",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/coach/batch-04.png",
+      "crop": [
+        0,
+        0,
+        512,
+        512
+      ],
+      "bytes": 17270,
+      "sha256": "2ed8b675b649ac0518cfa7b6b29a3ac24eeda227e75d95be3b153cdd9745eb1e",
+      "smallSHA256": "a017d8281d2e5552ee180a1292776cdf4838144672828fe6c07471d3320c9ceb"
+    },
+    {
+      "path": "coach/019.webp",
+      "family": "coach",
+      "identity": "coach27-019",
+      "slot": 91,
+      "age": 34,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/coach/batch-04.png",
+      "crop": [
+        512,
+        0,
+        512,
+        512
+      ],
+      "bytes": 16100,
+      "sha256": "475e48b2c95f0ac0097103bf076be1541227eba732025ee9de97be47568f1bf9",
+      "smallSHA256": "7027d200b0069e7d04000c7d06b250d1807f0dd4615725e48d7e3c4ae877dd4b"
+    },
+    {
+      "path": "coach/020.webp",
+      "family": "coach",
+      "identity": "coach27-020",
+      "slot": 92,
+      "age": 36,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/coach/batch-04.png",
+      "crop": [
+        1024,
+        0,
+        512,
+        512
+      ],
+      "bytes": 15786,
+      "sha256": "cd2413ab9e1d490d0f4b0233531b2f1b9e3872b547d9aee13248edeeaf88bc46",
+      "smallSHA256": "bde4432915145966e14dc337958e07cdcbad3f47c1ce0040e6f359a5d4be6254"
+    },
+    {
+      "path": "coach/021.webp",
+      "family": "coach",
+      "identity": "coach27-021",
+      "slot": 93,
+      "age": 38,
+      "nation": "KR",
+      "glasses": 1,
+      "source": "assets/v27/portraits/source/coach/batch-04.png",
+      "crop": [
+        0,
+        512,
+        512,
+        512
+      ],
+      "bytes": 17558,
+      "sha256": "173a25ead4ae6ad8da8bfe3fb4fd707a0969f463dacf17f8318f573a733900a4",
+      "smallSHA256": "6d11968e49959e6717c156eb9e422196235fd19e1ee069c2cd7551464a785dcf"
+    },
+    {
+      "path": "coach/022.webp",
+      "family": "coach",
+      "identity": "coach27-022",
+      "slot": 94,
+      "age": 41,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/coach/batch-04.png",
+      "crop": [
+        512,
+        512,
+        512,
+        512
+      ],
+      "bytes": 17984,
+      "sha256": "83395a521e7439f5b02e9606d0fbcca6db158871ce60a994667a649ba3a109f2",
+      "smallSHA256": "ac76b8645935cf0096b51d48f17517add6c8a4a93d72d31ef78c1c7b40f65a81"
+    },
+    {
+      "path": "coach/023.webp",
+      "family": "coach",
+      "identity": "coach27-023",
+      "slot": 95,
+      "age": 42,
+      "nation": "KR",
+      "glasses": 0,
+      "source": "assets/v27/portraits/source/coach/batch-04.png",
+      "crop": [
+        1024,
+        512,
+        512,
+        512
+      ],
+      "bytes": 18026,
+      "sha256": "14ee99e9b5be540945e0ed47a454fa8002e8463732bb7969449644110cce1d8d",
+      "smallSHA256": "f8417367497cc1c06424bfe999ce4ba0990b59b5090eb0b1bb6ef118e9aa467c"
+    }
+  ]
+}
