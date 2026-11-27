@@ -2,8 +2,8 @@
 function roleLines(p){ const r=squadRole(p), k=keepWhy(p), o=oppSat(p); const L=[]; if(r)L.push(`<b>팀 내 역할</b> ${esc(r)}`); if(o)L.push(`<b>기회 만족</b> ${esc(o.lv)} · ${esc(o.why)}${o.gap?` <span class="muted">${esc(o.gap)}</span>`:''}`); if(k)L.push(`<b>보유 이유</b> ${esc(k)}`); return L.length?`<p class="small">${L.join('<br>')}</p>`:''; }
 function bondCard(p){
   initPers(p); const m=p.mor;
-  return `<section class="card"><div class="row between"><span class="eyebrow">성격·관계</span><span class="pill ${moodClass(m)}">기분 ${moodLabel(m)}</span></div>
-  <p class="small">${esc(moraleWhy(p))}</p>${moraleBox(p)}${p.team===G.user?roleLines(p):''}
+  return `<section class="card"><div class="row between"><span class="eyebrow">성격·관계</span><span class="row wrapr">${(()=>{ const I=p.team===G.user?sqInfo(p):null; return I?`<span class="pill ${I.gc} sq-grade" title="출전 기회 불만 단계">${esc(I.gl)}</span>`:''; })()}<span class="pill ${moodClass(m)}">기분 ${moodLabel(m)}</span></span></div>
+  <p class="small">${esc(moraleWhy(p))}</p>${p.team===G.user&&sqInfo(p)?`<p class="small muted sq-line">지위 ${esc(sqLine(p))}</p>`:''}${moraleBox(p)}${p.team===G.user?roleLines(p):''}
   <div class="player-personality"><div class="eyebrow">코치진이 본 성격</div>${[['pro','프로의식'],['amb','야망'],['temp','예민도']].map(([k,l])=>`<p class="small"><b>${l}</b> · ${esc(mentalRead(p,k).t)}</p>`).join('')}<p class="small muted keep">${esc(mentalRead(p,'pro').src)} · 관찰에 따른 추정입니다.</p></div>
   <p class="small muted">성향: ${esc(mentalSum(p))}${p.promise?` · 출전 약속 ${dmd(p.promise.until)}까지`:''}${p.listed?' · 트레이드 명단':''}${G.med.hosp==='a'?` · 정밀 검진: 부상 체질 ${p.inj>.24?'취약':p.inj>.15?'보통':'튼튼'}`:''}</p>
   ${p.team===G.user?`<button class="btn small mt-go" data-a="meetOpen" data-v="pl:${p.id}">${avImg(p)}<span><b>개인 면담</b><i>${talkUsed(p,'praise')?'이번 주 칭찬·분발 촉구는 했습니다 · 고민은 언제든':'칭찬, 분발 촉구, 출전 기회, 계약, 고민'}</i></span></button>`:''}
@@ -57,7 +57,8 @@ homeTasks(){UI.homePanel='work';UI.homePage=0;UI.homeFocus={view:'work',index:0}
   sdiff(v){ UI.diff=v==='hard'||v==='soft'?v:'norm'; render(); },
   seasy(v){ UI.easy=v==='1'; render(); }, sguide(v){ UI.guideNo=v==='0'; render(); }, /* 새 게임 진행 방식(첫 시즌 안내, 55_guide_bar.js) */
   softOff(){ if(G&&G.cfg&&G.cfg.soft){ G.cfg.soft=false; G.cfg.softOffY=G.year; save(); toast('난이도를 보통으로 올렸습니다. 이 게임에서는 다시 쉬움으로 낮출 수 없습니다.'); render(); } },
-  hardOff(){ if(G&&G.cfg&&G.cfg.hard){ G.cfg.hard=false; G.cfg.hardOffY=G.year; toast('난이도를 보통으로 낮췄습니다. 이 게임에서는 다시 어려움으로 올릴 수 없습니다.'); save(); render(); } },
+  /* owner 11-26: difficulty can only go up during a game (easy -> normal -> hard); lowering hard was removed. Two taps arm then apply (irreversible). */
+  hardOn(){ if(!G||HARD())return; if(!UI.hardArm){ UI.hardArm=1; render(); return; } UI.hardArm=0; G.cfg=G.cfg||{}; if(G.cfg.soft){ G.cfg.soft=false; G.cfg.softOffY=G.year; } G.cfg.hard=true; G.cfg.hardOnY=G.year; save(); toast('난이도를 어려움으로 올렸습니다. 이 게임에서는 다시 낮출 수 없습니다.'); render(); },
   smode(v){ if(UI.smode!==v)UI.fdTid=null; UI.smode=v; UI.sstep='team'; UI.fdNeed=false; render(); window.scrollTo(0,0); },
   tsGo(v){ UI.sstep=v; if(v==='main'){ UI.newSlot=null; UI.slotMsg=''; } render(); window.scrollTo(0,0); },
   toTitle(){ if(G&&!saveOK()){ toast(`지금 게임(${dstr(G.day)})을 저장하지 못해 처음 화면으로 가지 않았습니다. 그대로 닫으면 마지막 저장 이후 진행이 사라집니다. ${SAVE_ERR||''}`.trim()); return; } if(saveHold(()=>A.toTitle(),'처음 화면으로 가지'))return; /* 보조 저장소에 쓰는 중이면 확정을 기다린다(외부 검수 11-17) */ /* 검수 11-07 */ closeSheets(); UI.slotMsg=''; UI.title=true; UI.sstep='main'; render(); window.scrollTo(0,0); },
@@ -131,6 +132,9 @@ homeTasks(){UI.homePanel='work';UI.homePage=0;UI.homeFocus={view:'work',index:0}
   ibTop(){ const L=document.querySelector('.ibx-list'); if(L)L.scrollTo({top:0,behavior:'smooth'}); },
   ibNeedGo(){ const n=ibNeedList(); if(!n.length)return; UI.mf='all'; A.mailJump(n[0].id); },
   psSel(v){ UI.psSel=v; render(); },
+  loanSet(v){ const i=v.indexOf(':'), k=v.slice(0,i), x=v.slice(i+1); UI.loanF=Object.assign({src:'bank',amt:3000,yrs:3},UI.loanF||{}); UI.loanF[k]=k==='src'?x:+x; render(); }, /* 대출 양식(38b_fin_report) */
+  loanGo(){ const F=UI.loanF||{src:'bank',amt:3000,yrs:3}; const r=loanTake(G.user,F.src,F.amt,F.yrs); toast(typeof r==='string'?r:`${money(r.amt)}을(를) 빌렸습니다. ${r.y1}시즌 결산부터 ${r.n}년 동안 나눠 갚습니다.`); save(); render(); },
+  loanPay(v){ const [id,a]=v.split(':'); const l=loanList(G.user).find(x=>x.id===+id); const r=loanRepay(G.user,+id,a==='all'?(l?l.bal:0):+a); toast(typeof r==='string'?r:'대출을 미리 갚았습니다. 그동안 쌓인 이자는 결산 때 냅니다.'); save(); render(); },
   franSet(v){ toast(franSet(v===''||v==null?null:+v)); save(); render(); }, /* 프랜차이즈 예외 지정(38_finance_tab) */
   itab(v){ const [k,t]=v.split(':'); UI.it=UI.it||{}; if(k==='mkv'&&t==='sell')return A.go('trade:sell'); if(k==='blkv'&&['off','mine','lg'].includes(t)){ if(t==='mine'){UI.it.tsv='listed';return A.go('trade:sell');} if(t==='lg'){UI.it.mkv='listed';return A.go('trade:market');} return A.go('trade:block'); } UI.it[k]=t; render(); },
   pgGo(v){ const i=v.lastIndexOf(':'); const k=v.slice(0,i), n=+v.slice(i+1); UI.pg=UI.pg||{}; UI.pg[k]=Math.max(0,n); render(); const el=document.querySelector(`[data-pg="${k}"]`); if(el)el.scrollIntoView({block:'start'}); else window.scrollTo(0,0); },
@@ -410,14 +414,14 @@ homeTasks(){UI.homePanel='work';UI.homePage=0;UI.homeFocus={view:'work',index:0}
     /* 더보기 바깥(경기장 등)을 누르면 닫는다(사용자 'ddddddd' 11-17: 더보기·기록이 안 꺼짐) */ if(on)setTimeout(()=>{ const off=e=>{ const d=document.querySelector('.match-dashboard'); if(!d||!d.hasAttribute('data-more')){ document.removeEventListener('pointerdown',off,true); return; } if(e.target.closest&&e.target.closest('.cs-top'))return; document.removeEventListener('pointerdown',off,true); A.castMore('0'); }; document.addEventListener('pointerdown',off,true); },0);},
   /* 기록·선수단 화면은 뒤로 가기(휴대폰 뒤로 제스처·Esc·'중계 화면' 버튼)로 경기 화면에 돌아온다 */
   castView(v,fromPop){if(UI.cast&&['field','data','teams'].includes(v)){const prev=UI.cast.view||'field';UI.cast.view=v;const el=document.querySelector('.match-dashboard');if(el)el.dataset.view=v;el?.removeAttribute('data-more');el?.querySelector('.md-more-btn')?.setAttribute('aria-expanded','false');document.querySelectorAll('[data-a="castView"]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
-    try{ if(v!=='field'&&prev==='field'&&!(history.state&&history.state.foCastView))history.pushState({...(history.state||{}),foCastView:1},''); else if(v==='field'&&!fromPop&&history.state&&history.state.foCastView)history.back(); }catch(e){} }},
+    try{ if(v!=='field'&&prev==='field'&&!(history.state&&history.state.foCastView))history.pushState({...(history.state||{}),foCastView:1},''); else if(v==='field'&&!fromPop&&history.state&&history.state.foCastView){ UI._castPop=1; history.back(); } /* our own pop: the back-button handler must not treat it as the user's back (41_guard_boot) */ }catch(e){} }},
   castTeam(v){if(UI.cast&&['a','h'].includes(v)){UI.cast.team=v;castDashboardUpdate(G.games[UI.cast.g],UI.cast.k);cPitchReset(G.games[UI.cast.g],UI.cast.k);}},
   castSeek(v){if(UI.cast)castJump(+v,false);},
   castEvent(v){if(UI.cast&&+v<UI.cast.k)castJump(+v,true);},
   cast(v){ const gi=+v; const g=G.games[gi]; if(!g||!g.pbp||!g.pbp.length)return; if(UI.castRet&&UI.castRet.parked&&UI.castRet.g===gi)return A.castResume(); UI.sheet=null;UI.posSheet=null;UI.game=null;UI.menu=false;UI.castRet=null; UI.cast={g:gi,k:0,play:true,pre:1,spd:UI.castSpd||1, /* 배속은 마지막에 고른 값을 이어 쓴다(사용자 요청 11-07: 다시 넣음) */mode:UI.castMode==='all'?'all':'hl',hold:UI._castHold?1:0}; UI._castHold=0; render(); }, /* 상단 위치·하위 탭도 '경기 중계'로 바꾼다 */
   castExit(){ const c=UI.cast||UI.castRet, g=c&&G.games[c.g]; if(c&&c.hold&&!c.fin&&g&&(c.k||0)<(g.pbp||[]).length){ UI.cfm={k:'castClose',v:'',doc:{head:'중계',subj:'중계를 끝내고 결과를 볼까요?',lines:['나가면 이 경기의 최종 결과가 홈·순위·일정·소식에 바로 반영됩니다.','다른 화면만 잠깐 보려면 아래 메뉴를 누르세요. 중계는 그 자리에서 멈췄다가 \'중계 이어 보기\'로 다시 볼 수 있습니다.'],ok:'결과 보고 나가기',no:'계속 보기',noMail:true}}; cfmRender(); return; } A.castClose(); }, /* 끝나지 않은 중계는 나가기 전에 묻는다(플레이테스트 4 #3) */
   castResume(){ const c=UI.castRet; if(!c||!c.parked||!G.games[c.g])return; delete c.parked; UI.sheet=null;UI.posSheet=null;UI.game=null;UI.menu=false;UI.mail=null; UI.castRet=null; UI.cast=c; c.play=!!c.wasPlay&&c.k<G.games[c.g].pbp.length; renderSheet(); render(); window.scrollTo(0,0); },
-  castClose(noCw){ sndStopAll(); CT.tok++; CT.run=false; UI.cast=null; try{ if(history.state&&history.state.foCastView)history.back(); }catch(e){} /* 기록 화면에서 나가면 넣어 둔 뒤로 가기 한 칸도 지운다 */ UI.castRet=null; if(G&&G.castHold){ delete G.castHold; save(); } /* 닫은 중계가 새로고침 뒤 다시 열리지 않게 저장(검수 11-07) */ render(); spoilFlush(); const cw=UI.cwAfter; UI.cwAfter=null; if(!noCw&&cw&&G.cwS&&G.cwS.id===cw)A.cwOpen(); }, /* 함께 본 경기: 중계를 닫으면 동석 결과 */
+  castClose(noCw){ sndStopAll(); CT.tok++; CT.run=false; UI.cast=null; try{ if(history.state&&history.state.foCastView){ UI._castPop=1; history.back(); } }catch(e){} /* 기록 화면에서 나가면 넣어 둔 뒤로 가기 한 칸도 지운다 */ UI.castRet=null; if(G&&G.castHold){ delete G.castHold; save(); } /* 닫은 중계가 새로고침 뒤 다시 열리지 않게 저장(검수 11-07) */ render(); spoilFlush(); const cw=UI.cwAfter; UI.cwAfter=null; if(!noCw&&cw&&G.cwS&&G.cwS.id===cw)A.cwOpen(); }, /* 함께 본 경기: 중계를 닫으면 동석 결과 */
   castStart(){ const c=UI.cast; if(!c||!c.pre)return; cPrepClose(c); c.play=true; const pb=document.getElementById('cs-play'); if(pb)pb.textContent='일시정지'; castResumePitch(); castLoop(); }, /* 경기 전 화면의 '경기 시작'(3D 준비 뒤 활성) */
   castDugout(){const open=!castPref('dugout');try{localStorage.setItem('fo-cast-dugout',open?'1':'0');}catch(e){}const d=document.querySelector('.match-dashboard');if(d)d.dataset.dugout=open?'open':'closed';const b=document.querySelector('.md-dugout-toggle');if(b){b.setAttribute('aria-expanded',String(open));b.textContent=open?'선수단 ▾':'선수단 ▴';}},
   castMgr(){const open=!castPref('mgr');try{localStorage.setItem('fo-cast-mgr',open?'1':'0');}catch(e){}const d=document.querySelector('.match-dashboard');if(d)d.dataset.mgr=open?'open':'closed';const b=document.querySelector('.cs-mgr-h');if(b){b.setAttribute('aria-expanded',String(open));b.textContent='감독 운영 '+(open?'▾':'▴');}},
@@ -512,6 +516,10 @@ homeTasks(){UI.homePanel='work';UI.homePage=0;UI.homeFocus={view:'work',index:0}
   faLL(v){ const r=agLastLook(+v); note('FA',r); UI.faMsg={id:+v,t:r}; save(); render(); },
   faMatch(v){ const id=+v; const o=agMatchOffer(id); UI.faSel=id; if(!o){ UI.faMsg={id,t:'맞출 다른 구단 제안이 없습니다.'}; A.go('transfer:fa'); return; } const r=faNegotiate(id,o); UI.faMsg={id,t:r.msg}; save(); A.go('transfer:fa'); },
   faOpen(v){ UI.faSel=+v; UI.offer=null; A.go('transfer:fa'); },
+  faInt(v){ const id=+v, t=faRzInt(id); UI.faSel=id; UI.faMsg={id,t}; save(); A.go('transfer:fa'); },
+  faBid(v){ const id=+v, r=faRzAct(id,'open'); UI.faSel=id; UI.faMsg={id,t:r.msg}; save(); A.go('transfer:fa'); },
+  faRaise(v){ const id=+v, r=faRzAct(id,'raise'); UI.faSel=id; UI.faMsg={id,t:r.msg}; save(); A.go('transfer:fa'); },
+  faQuit(v){ const id=+v, t=faRzQuit(id); UI.faSel=id; UI.faMsg={id,t}; UI.offer=null; save(); A.go('transfer:fa'); },
   sntYes(v){ toast(sntAnswer(+v,true)); save(); render(); }, sntNo(v){ toast(sntAnswer(+v,false)); save(); render(); }, /* sign-and-trade mail (09c) */
   sntReq(v){ const r=sntAsk(+v); UI.faMsg={id:+v,t:r.msg}; toast(r.msg); save(); render(); },
   myRos(){ UI.myRos=true; renderSheet(); },

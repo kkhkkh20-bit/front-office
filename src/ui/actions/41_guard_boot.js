@@ -174,7 +174,17 @@ function cfmBundle(s0){ const nw=(G.mail||[]).filter(m=>+String(m.id).slice(1)>s
   const acts=[]; for(const m of mv)for(const x of (m.acts||[]))if(!acts.some(y=>y.l===x.l))acts.push(x);
   const L=mv.map(m=>`- ${m.from}: ${m.body.split('\n')[0]}`).concat(keep.map(m=>`- ${m.from}: ${/인터뷰/.test(m.subj)?'인터뷰 답변이 필요합니다':m.subj} (소식함에 따로 있음)`));
   return {txt:'\n\n'+L.join('\n'),acts:acts.slice(0,3),n:mv.length+keep.length}; }
-window.addEventListener('popstate',()=>{ try{ if(UI.cast&&(UI.cast.view||'field')!=='field')A.castView('field',true); }catch(e){} }); /* 중계 기록·선수단 화면에서 휴대폰 뒤로 가기: 경기 화면으로(사용자 11-17) */
+/* Phone back button (cafe 449, owner 11-26): the page keeps one guard history entry (pushed after the first user gesture so browsers do not skip it).
+   Back pops the guard -> run the in-game back (same as Esc: close sheet/meeting/negotiation; else the header ‹ history), then push the guard again.
+   With nothing left to go back to, a toast asks for one more press, and that press leaves the page. The cast view keeps its own entry on top of the guard. */
+function foGuardPush(){ try{ if(!(history.state&&history.state.foGuard))history.pushState({...(history.state||{}),foGuard:1},''); }catch(e){} }
+function foBackSig(){ return JSON.stringify([UI.sheet,UI.person,UI.meet&&1,UI.negWin&&1,UI.ngt&&1,UI.cfm&&1,UI.matchPreview&&1,UI.cast&&1,UI.tab,UI.navI,UI.sub&&UI.sub[UI.tab],document.querySelectorAll('#sheet .sheet,#sheet .cast,.rv-w').length]); }
+function foAppBack(){ const s0=foBackSig(); try{ document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true})); }catch(e){}
+  if(foBackSig()!==s0)return true; try{ if(UI.navI>0&&A.fmBack){ A.fmBack(); if(foBackSig()!==s0)return true; } }catch(e){} return false; }
+window.addEventListener('pointerdown',()=>{ if(G&&!UI.title)foGuardPush(); },{capture:true});
+window.addEventListener('popstate',()=>{ try{ if(UI._castPop){ UI._castPop=0; if(G&&!UI.title)foGuardPush(); return; } /* the cast view popped its own entry (castView 'field'), not the user */ if(history.state&&history.state.foGuard){ if(UI.cast&&(UI.cast.view||'field')!=='field')A.castView('field',true); return; } /* 중계 기록·선수단 화면에서 휴대폰 뒤로 가기: 경기 화면으로(사용자 11-17) */
+  if(!G||UI.title)return; if(foAppBack()){ UI.backExit=0; foGuardPush(); return; }
+  if(UI.backExit&&Date.now()-UI.backExit<2500){ UI.backExit=0; history.back(); return; } UI.backExit=Date.now(); toast('한 번 더 누르면 게임을 닫습니다'); foGuardPush(); }catch(e){} });
 document.addEventListener('keydown',e=>{if(!UI.advRun)return;e.stopImmediatePropagation();if(e.key==='Escape'||e.key===' '){e.preventDefault();if(!e.repeat)A.advStop();}else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();saveNow();}},true);
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-a]'); if(!el)return;

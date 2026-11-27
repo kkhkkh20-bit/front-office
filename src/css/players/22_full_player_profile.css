@@ -420,3 +420,65 @@ body .sheet.psh.pf-screen{width:calc(100vw / var(--z,1));max-width:none}
 .pf-contract-head .pf-ext-b{align-self:flex-start;font-size:var(--ui-micro,11px);padding:1px 6px;min-height:0;margin-top:2px}
 .pf-ext-b.on{border-color:var(--acc,#4c8dff);color:var(--ink)}
 .rt .rt-ext{margin-left:6px;padding:0 6px;min-height:0;font-size:var(--ui-micro,11px);white-space:nowrap}
+/* Overseas full profile (owner 11-26, 16e_overseas_cards.js ovPlayerSheet): same pf-screen page as a domestic player.
+   PC: | person card | detail rows | ability report (radar + tool ranges) | scout survey |
+       |             |             |                                      | report       |
+       | contract    | season table (wide)                                | KBO interest |   (1600px+: identity/career column)
+   Phone/tablet: one column, person card first (the domestic person card is PC-only). */
+.ov-full .ov-hero-club{display:block;margin-top:2px}.ov-full .ov-hero-club .lnk{font-weight:700}
+.ov-full .ov-ability-body{grid-template-columns:minmax(0,1fr);gap:12px}
+.ov-full .ov-abilities{padding:0;border:0;background:none}.ov-full .ov-ability-head{margin-bottom:8px}.ov-full .ov-ability-head h3{font-size:var(--ui-heading,16px)}
+.ov-full .ov-ability-grid,.ov-full .ov-ability-grid.pitcher{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+.ov-full .ov-ability>b{font-size:18px}.ov-full .ov-player-radar .radar{max-width:260px}
+.ov-full .ov-radar-unknown{min-height:120px}
+.ov-full .ov-card-actions{margin-top:10px;gap:8px}.ov-full .ov-card-report{gap:8px}
+.ov-full .ov-will{margin:0}.ov-full .ov-will-why{grid-template-columns:minmax(0,1fr)}
+.ov-full .ov-story .pf-st,.ov-full .ov-story .row{margin-top:6px}.ov-full .ov-story .pf-st{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px;align-items:baseline}.ov-full .ov-story .pf-st p{margin:0}
+.ov-full .ov-rec,.ov-full .ov-analysis,.ov-full .ov-story{margin-top:12px}
+.ov-full .ov-st :is(th,td),.ov-full .ov-an :is(th,td){white-space:nowrap}.ov-full .ov-st td.wps-lc{white-space:normal;min-width:120px}
+.ov-full .pf-fmcard .pf-fm-face{position:relative;overflow:hidden}
+.ov-full .pf-fmcard .pf-fm-face>.ov-player-portrait.big{display:block;width:100%;height:100%;border-radius:0}
+.ov-full .pf-fmcard .pf-fm-face>.av.ini{display:grid;place-items:center;width:100%;height:100%;font-size:56px}
+@media(min-width:1100px){
+  #sheet .pf-overview.ov-overview{grid-template-columns:250px minmax(0,1.25fr) minmax(0,1fr) 270px}
+  #sheet .pf-overview.ov-overview .pf-fmcard.ov-player-hero{grid-area:1/1/3/2}
+  #sheet .pf-overview.ov-overview .pf-fmcard.ov-player-hero .pf-fm-face{min-height:140px}
+  #sheet .pf-overview.ov-overview .pf-ctc.ov-ctc{grid-area:3/1/4/2;display:block!important}
+  #sheet .pf-overview.ov-overview .pf-attributes{grid-area:1/2/3/3}
+  #sheet .pf-overview.ov-overview .pf-radar.ov-radar-card{grid-area:1/3/3/4;display:block!important}
+  #sheet .pf-overview.ov-overview .pf-season-table.ov-season{grid-area:3/2/4/4}
+  #sheet .pf-overview.ov-overview .pf-state.ov-scout{grid-area:1/4/2/5}
+  #sheet .pf-overview.ov-overview .pf-report.ov-report{grid-area:2/4/3/5}
+  #sheet .pf-overview.ov-overview .ov-will{grid-area:3/4/4/5;margin:0!important;padding:12px;border:1px solid var(--line);border-radius:5px;background:var(--panel)}
+  #sheet .pf-overview.ov-overview :is(.pf-season-table,.pf-ctc,.ov-will){max-height:clamp(170px,28vh,320px)}
+  #sheet .pf-overview.ov-overview .pf-extra>*{display:none!important}
+}
+@media(min-width:1600px){
+  #sheet .pf-overview.ov-overview{grid-template-columns:250px minmax(0,1.3fr) minmax(0,1fr) 270px 240px}
+  #sheet .pf-overview.ov-overview .pf-extra>*{display:block!important}
+  #sheet .pf-overview.ov-overview .pf-fm-info.pf-ident{grid-area:1/5/3/6}
+  #sheet .pf-overview.ov-overview .pf-career{grid-area:3/5/4/6}
+}
+@media(max-width:1099px){
+  #sheet .pf-overview.ov-overview{display:flex!important;flex-direction:column;gap:12px}
+  #sheet .pf-overview.ov-overview>:is(.pf-sidebar,.pf-main,.pf-main-top,.pf-insights,.pf-extra),#sheet .pf-overview.ov-overview .pf-main-top{display:contents!important}
+  #sheet .pf-overview.ov-overview .card,#sheet .pf-overview.ov-overview .ov-will{margin:0;min-width:0;width:100%;max-width:none;box-sizing:border-box;align-self:stretch;grid-column:auto}
+  #sheet .pf-overview.ov-overview .pf-fmcard.ov-player-hero{display:grid!important;order:1;grid-template-columns:104px minmax(0,1fr);gap:8px 12px;padding:10px!important;align-items:center}
+  #sheet .pf-overview.ov-overview .pf-fmcard.ov-player-hero>.pf-fm-face{grid-row:1/4;width:104px;height:104px}
+  #sheet .pf-overview.ov-overview .pf-fmcard.ov-player-hero>:not(.pf-fm-face){grid-column:2}
+  #sheet .pf-overview.ov-overview .pf-fmcard.ov-player-hero>.pf-fm-name{display:grid;gap:2px;text-align:left}
+  #sheet .pf-overview.ov-overview .pf-fmcard.ov-player-hero>.pf-fm-key{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  #sheet .pf-overview.ov-overview .pf-fmcard.ov-player-hero>.pf-fm-stats{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  #sheet .pf-overview.ov-overview .pf-fmcard.ov-player-hero>.pf-fm-role{display:none}
+  #sheet .pf-overview.ov-overview .ov-radar-card{order:2}
+  #sheet .pf-overview.ov-overview .ov-scout{order:3}
+  #sheet .pf-overview.ov-overview .pf-attributes{order:4}
+  #sheet .pf-overview.ov-overview .ov-report{order:5}
+  #sheet .pf-overview.ov-overview .pf-season-table.ov-season{order:6;display:block!important} /* the domestic phone page hides its table (it has an inline season card); overseas pages keep it */
+  #sheet .pf-overview.ov-overview .ov-will{order:7;padding:12px;border:1px solid var(--line);border-radius:5px;background:var(--panel)}
+  #sheet .pf-overview.ov-overview .ov-ctc{order:8;display:block!important}
+  #sheet .pf-overview.ov-overview .pf-extra>*{order:9;display:block!important}
+  #sheet .pf-overview.ov-overview .pf-attribute-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+}
+@media(max-width:600px){#sheet .pf-overview.ov-overview .pf-attribute-grid{grid-template-columns:minmax(0,1fr)}}
+.ov-full>.ov-will{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:5px;background:var(--panel)}

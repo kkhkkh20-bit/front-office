@@ -312,3 +312,7 @@ table.rt.rt :is(th,td).rtc-cur{text-align:center;padding-right:26px!important}
  #app .roster-filter-body .rcp-bar{flex:0 0 auto}
  #app .roster-filter-body .rcp-view select{flex:none;width:auto;min-width:100px}
 }
+
+/* discontent grade mark in the roster mood cell (owner 11-26 phase B) */
+.sq-mark{display:inline-block;margin-left:3px;font-size:12px;font-weight:800;line-height:1;vertical-align:middle}
+.sq-mark.warn{color:var(--warn)}.sq-mark.bad{color:var(--bad)}.sq-mark.muted{color:var(--muted,#888)}

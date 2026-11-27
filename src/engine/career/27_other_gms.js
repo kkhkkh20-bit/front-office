@@ -221,7 +221,7 @@ function fdStrengthen(o){ o=o||{}; gmInit(); const U=ME(); const ai=G.teams.filt
     for(const B of Rb)for(const p of domestic(B.id)){ if(o.buyers&&lgTradeN(B.id)>=5)break; if(!tradeEligible(p,{foreign:false,joinY:false,ntc:false})||!ntcAskable(p,A.id)||(nx?p.age<26||p.age>30||ovr(p)<56:p.age<29||ovr(p)<54))continue; p.team=A.id; const d=teamRating(A.id)-base; p.team=B.id; if(d>=.15)cands.push({B,p,d}); }
     cands.sort((x,y)=>y.d-x.d); let done=false;
     for(const best of cands.slice(0,6)){ /* 가장 도움 되는 선수부터, 값이 안 맞으면 다음 후보 */
-    const B=best.B, p=best.p; const vOut=tval(B,p,'out'), vin=tval(A,p,'in'); const core=new Set(domestic(A.id).filter(q=>!q.ys).sort((a,b)=>ovr(b)-ovr(a)).slice(0,6).map(q=>q.id));
+    const B=best.B, p=best.p; const preFA=!!o.buyers&&!WORLD_BUILD&&!p.extNext&&faSvc(p)-(p.svc||0)<=1; /* owner 11-26 (real cases): a pre-FA veteran walks next winter, so a rebuilding seller lets him go 20% cheaper (Kiwoom sold pre-FA players for picks), and only a true contender (win plan) pays full price for the rental; others value him 15% lower (KIA's 2022 Park Dong-won trade was judged an overpay for a pre-FA catcher) */ const vOut=tval(B,p,'out')*(preFA&&planOf(B)==='build'?.8:1), vin=tval(A,p,'in')*(preFA&&planOf(A)!=='win'?.85:1); const core=new Set(domestic(A.id).filter(q=>!q.ys).sort((a,b)=>ovr(b)-ovr(a)).slice(0,6).map(q=>q.id));
     /* 보강 후보는 운영 방향에 맞춰 찾되, 실제 이동은 아래 공통 최종 심사를 통과해야 한다. */
     if(relTradeRefuse(B.id,A.id))continue; /* 사이가 아주 나쁜 단장과는 거래하지 않는다(aiTradeTry와 같게, 84b_person_rels) */
     const bchB=trBenchOnly(B.id,[p.id]); const DX=domTradeTax(B,A.id,false,bchB); if(DX.k>=.1)domLog('over',B.id+':'+p.id); const want0=vOut*(nx?.6:o.wantF||.3)+1+trDomBase(vOut,bchB)*DX.k; /* 독주 구단에는 리빌딩 구단도 비싸게 판다 */
@@ -255,9 +255,9 @@ function aiStanceBuy(){ const per=period(), o=dobj(G.day); const win=per==='seas
   const key=G.year+(per==='season'?'s':'w'); if(G.aiBuyK===key)return 0; if((G.lgTrades||[]).filter(t=>t.y===G.year).length>=18)return 0; G.aiBuyK=key;
   const cap=capOf(sponSeason()); const TR={}; for(const t of G.teams)TR[t.id]=teamRating(t.id); const mean=avg(Object.values(TR)); /* 평준화(사용자 11-12): 이미 리그 평균보다 크게 센 구단(+1.0 이상)은 베테랑을 더 사 오지 않는다. 강팀이 해마다 더 강해져 승률 .700 시즌이 나오던 것 */
   /* 올인·벼랑 끝 구단(86b_dynasty)은 상한을 넘겨서라도 산다(대가는 세금·빚). 독주 구단은 여기서 더 사 오지 않는다 */
-  const sy=sponSeason(), L=domLead(), hot=t=>t.allIn===sy||despOf(t)>=.5;
-  const B=G.teams.filter(t=>t.id!==ME()&&t.mode!=='rebuild'&&(t.cash||0)>(hot(t)?-5000:-3000)&&capPay(t.id)<cap*(hot(t)?1.06:.96)&&TR[t.id]<mean+(hot(t)&&!(L&&L.tid===t.id)?1.6:1)).sort((a,b)=>(hot(a)?0:1)-(hot(b)?0:1)||(stanceOf(a)==='win'?0:1)-(stanceOf(b)==='win'?0:1)||capPay(a.id)-capPay(b.id)).slice(0,3);
-  let n=0; for(const b of B)n+=fdStrengthen({buyers:[b],per:hot(b)?2:1,wantF:.45})||0; return n; }
+  const sy=sponSeason(), L=domLead(), hot=t=>t.allIn===sy||despOf(t)>=.5, wn=t=>aiWinLv(t)===2&&!(L&&L.tid===t.id); /* owner 11-26: a club in its title window (86_ai_plan) buys like it means it, still under the cap unless all-in */
+  const B=G.teams.filter(t=>t.id!==ME()&&t.mode!=='rebuild'&&(t.cash||0)>(hot(t)?-5000:-3000)&&capPay(t.id)<cap*(hot(t)?1.06:wn(t)?.98:.96)&&TR[t.id]<mean+(hot(t)&&!(L&&L.tid===t.id)?1.6:wn(t)?1.4:1)).sort((a,b)=>(hot(a)?0:1)-(hot(b)?0:1)||(wn(a)?0:1)-(wn(b)?0:1)||(stanceOf(a)==='win'?0:1)-(stanceOf(b)==='win'?0:1)||capPay(a.id)-capPay(b.id)).slice(0,3);
+  let n=0; for(const b of B)n+=fdStrengthen({buyers:[b],per:hot(b)||wn(b)?2:1,wantF:.45})||0; return n; }
 /* 올해 AI끼리 거래 건수(tid 없으면 리그 전체) */
 const lgTradeN=tid=>(G.lgTrades||[]).filter(t=>t.y===G.year&&(tid==null||t.a===tid||t.b===tid)).length;
 function marketWeek(){ if(!tradeOpen()||G.gameOver)return; gmInit(); const per=period(); const dl=per==='season'&&G.day>=KD(7,1);
@@ -268,7 +268,7 @@ function marketWeek(){ if(!tradeOpen()||G.gameOver)return; gmInit(); const per=p
       let pr=PB+gmHeat(t.id)*.1+Math.min(2,weak)*.03+(dl?.16:0); if(per!=='season')pr*=.75; if(R()<pr&&!aiTradeTry(t.id)&&R()<.06){ const B=pick(G.teams.filter(x=>x.id!==ME()&&x.id!==t.id)); wire('루머',`${tshort(t.id)}, ${tshort(B.id)}에 트레이드를 제안했지만 조건이 맞지 않았다는 소식입니다.`,{tid:t.id}); } }
     /* 맞트레이드: 서로 약한 자리를 남는 자원으로 바꾼다(AI끼리 밀어주기). 가치가 비슷한 선수끼리라 전력 쏠림 없이 시장만 활발해진다 */
     let swN=0; for(const t of G.teams){ if(lgTradeN()>=LGC)break; if(t.id===ME()||lgTradeN(t.id)>=SWC)continue; if(swN>=3)break; if(R()<(per==='season'?(dl?.2:.09):.06)){ swN++; aiTradeTry(t.id,{swap:1}); } /* 한 주 맞트레이드 시도 3번까지(코드 리뷰 11-13: 시도 한 번이 무겁다) */ } } }
-  try{ aiStanceBuy(); }catch(e){} try{ aiBuilderSell(); }catch(e){}
+  try{ aiStanceBuy(); }catch(e){} try{ aiBuilderSell(); }catch(e){} try{ aiSalaryDump(); }catch(e){} /* owner 11-26: rebuilding clubs buy draft picks with cap room */
   if(G.unemp)return;
   const teams=G.teams.filter(t=>t.id!==ME()); const t=pick(teams); const n=teamNeeds(t.id);
   if(n.weak.length&&R()<.6)wire('루머',`${tfull(t)} ${gmOf(t.id).name} 단장, ${SLOTK[n.weak[0]]} 보강을 추진 중이라는 소문입니다.`,{tid:t.id});
@@ -468,3 +468,25 @@ function switchTeam(tid){ try{ gmClubMigrate(); }catch(e){} draftClubInit(); rch
   if(previousGM)chron('gm',`${previousGM.name}${previousGM.interim?' 임무 종료':' 단장 퇴임'} · ${oldName} 단장에게 업무 인계`,null,tid);if(oldActive)chron('gm',`${oldName} 단장 이직 · ${tname(tid)}으로 이동`,null,old);if(oldNewGM)chron('join',`${oldNewGM.name} 단장 취임 · 전임 ${oldName} 퇴임 후 선임`,null,old);addLog(`${tname(old)}을(를) 떠나 ${tname(tid)} 단장으로 취임했습니다.`); chron('join',`${oldName} 단장 취임${oldActive?' · '+tname(old)+'에서 이직':''}`,null,tid); try{ G.tgrow=[]; ovrSnap(); growSnap(); }catch(e){}
   mail('구단주실',`${tfull(nt)} 단장 취임`,`${tname(tid)} 단장으로 취임하셨습니다. 선수단과 코치진, 감독은 그대로 이어받습니다. 재정과 목표는 이 구단 기준으로 새로 시작합니다.\n${needText(tid)}`,{kind:'경력'}); }
 
+
+/* ===== Salary-dump trades for draft picks (owner 11-26) =====
+   A contending club squeezed against the cap (win/next plan, payroll >= 93% of the cap) sends an overpaid veteran (salary >= 5억, age >= 29, under contract,
+   overpay x years >= 5억) plus its own next-draft pick to a rebuilding club with room (build plan, payroll + salary <= 88% of the cap, cash covers half the
+   overpay) for a cheap depth player. Overpay x years >= 15억 brings a 1st-round pick, otherwise a 2nd. One dump per club per season, three per league
+   season, weekly chance 20% per pair, seeded per club/day (never the main R()). Normal/hard only, never in world build; the user's club is not involved. */
+function aiSalaryDump(){ if(WORLD_BUILD||SOFT()||!G.aiTruth)return 0; const y=G.year, cap=capOf(sponSeason()), L=G.lgTrades=G.lgTrades||[];
+  if(L.filter(t=>t.y===y&&t.dump).length>=3)return 0; const done=new Set(L.filter(t=>t.y===y&&t.dump).flatMap(t=>[t.a,t.b])); let n=0;
+  const AI=G.teams.filter(t=>t.id!==ME()&&!t.indie&&!done.has(t.id));
+  for(const A of AI){ const pa=planOf(A); if(!(pa==='win'||pa==='next')||capPay(A.id)<cap*.93)continue;
+    const Q=domestic(A.id).filter(q=>!q.ys&&!q.foreign&&!hasNtc(q)&&!mvRecent(q)&&q.sal>=500&&q.age>=29&&(q.yrs||0)>=1&&!(q.injOut>30)).map(q=>({q,over:Math.round((q.sal-marketSal(ovr(q)+pvShift(q)))*(q.yrs||1))})).filter(x=>x.over>=500).sort((a,b)=>b.over-a.over);
+    if(!Q.length)continue; const {q,over}=Q[0], rd=over>=1500?1:2, pk=pkKey(rd,A.id,pkYear()); if(pkOwner(pkYear(),rd,A.id)!==A.id)continue;
+    for(const B of AI){ if(B.id===A.id||done.has(B.id)||planOf(B)!=='build'||capPay(B.id)+q.sal>cap*.88||B.cash<over*.5)continue;
+      if(!withRng(rngHash('salDump',G.day,A.id,B.id),()=>R()<.2))continue;
+      const back=domestic(B.id).filter(r=>!r.ys&&!r.foreign&&!hasNtc(r)&&!mvRecent(r)&&r.sal<=150&&r.age>=24&&!r.prospect&&ovr(r)<52).sort((a,b)=>ovr(a)-ovr(b))[0]; if(!back)continue;
+      tradeTerms(q,B.id); q.team=B.id; story(q,`트레이드로 ${tname(B.id)} 이적`,'move'); tradeTerms(back,A.id); back.team=A.id; story(back,`트레이드로 ${tname(A.id)} 이적`,'move'); delete q.aiListed; delete back.aiListed;
+      pkSet(pk,B.id); const tr=mvTr(); mvLog('트레이드',q,A.id,B.id,'',0,tr); mvLog('트레이드',back,B.id,A.id,'',0,tr);
+      L.unshift({y,d:G.day,a:B.id,b:A.id,ga:(B.gm||{}).id,gb:(A.gm||{}).id,ag:[q.id],bg:[back.id],an:[q.name,pkName(pk)+' 지명권'],bn:[back.name],dump:1}); if(L.length>60)L.length=60; try{ relTradeLog(L[0]); }catch(e){}
+      wire('트레이드',`${tshort(B.id)}, ${tshort(A.id)}의 ${q.name}(연봉 ${money(q.sal)}, ${q.yrs}년 남음)을 받고 ${pkName(pk)} 지명권까지 얻었습니다. ${tshort(A.id)}은(는) ${back.name}을(를) 받고 연봉 부담을 덜었습니다.`,{tid:B.id,ref:q.id});
+      done.add(A.id); done.add(B.id); n++; break; }
+    if(L.filter(t=>t.y===y&&t.dump).length>=3)break; }
+  return n; }

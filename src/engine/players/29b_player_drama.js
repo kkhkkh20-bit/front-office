@@ -42,8 +42,8 @@ function pdWeek(){ if(G.gameOver)return; const per=period(); if(per!=='season'&&
     const L=playersOf(t.id); let boy=null;
     for(const p of L){ if(p.ys||p.foreign&&p.foreign!=='용병'&&p.foreign!=='아시아')continue; initPers(p); grvCut(p,.88); const g=grvOf(p);
       if(per==='season'){ const r=reg.has(p.id); const star=ovr(p)>=55||p.sal>=500;
-        if(r){ if(g.pt)g.pt=Math.max(0,g.pt-1.5); if(g.demo)g.demo=Math.max(0,g.demo-1); }
-        else if(healthy(p)&&!isAway(p)&&!(p.joinY>G.year)){ if(star)grvAdd(p,'pt',1.8); else if(p.e1&&p.age>=26&&ovr(p)>=46&&p.pers.amb>=11)grvAdd(p,'pt',.6); }
+        if(r){ if(g.pt&&!sqOn())g.pt=Math.max(0,g.pt-1.5); if(g.demo)g.demo=Math.max(0,g.demo-1); } /* while the game runs, playing time is judged against squad status (30b_squad_status) */
+        else if(!sqOn()&&healthy(p)&&!isAway(p)&&!(p.joinY>G.year)){ if(star)grvAdd(p,'pt',1.8); else if(p.e1&&p.age>=26&&ovr(p)>=46&&p.pers.amb>=11)grvAdd(p,'pt',.6); }
         const w=wantUp(p); if(w){ p.upW=(p.upW||0)+1; if(p.upW>=3)grvAdd(p,'up',1+(p.upW>=6?.6:0)); if(t.id===G.user&&!G.unemp)pdUpVoice(p,w); } else if(p.e1&&p.upW){ p.upW=0; if(g.up)g.up=Math.round(g.up*.4*10)/10; }
         if(p._e1w&&!p.e1&&healthy(p)&&p.downDay!=null&&G.day-p.downDay<=7&&ovr(p)>=50&&!(p.boy>G.day))grvAdd(p,'demo',2.5+(star?1.5:0));
         p._e1w=!!p.e1; }
@@ -52,7 +52,7 @@ function pdWeek(){ if(G.gameOver)return; const per=period(); if(per!=='season'&&
     if(boy||capHeat>=12){ for(const q of L){ if(q===boy||q===cap||!q.pers||q.pers.amb<12)continue; q.mor=clamp((q.mor??60)-(boy?.7:.4)*damp,0,100); } }
     /* 2군 동요: 1군을 원하는데 오래 묵힌 선수가 있으면 2군 선수단 분위기도 처진다 */
     const longUp=L.filter(p=>!p.e1&&(p.upW||0)>=6).length; if(longUp)for(const q of L)if(!q.e1&&!q.ys&&q.pers&&q.pers.amb>=12&&!(q.upW>=6))q.mor=clamp((q.mor??60)-.3*Math.min(2,longUp)*damp,0,100);
-    if(per==='season')pdEscalate(t,L); }
+    if(per==='season'&&sqOn())sqTeamWeek(t,L); if(per==='season')pdEscalate(t,L); if(per==='season'&&sqOn())sqAskWeek(t,L); }
   pdBoyDaily(true); }
 /* 단계 오르기: 언론 플레이(열기 10) → 트레이드 요구(열기 16, 발언 3주 뒤) → 시위(요구가 묵살되면) */
 function pdEscalate(t,L){ const me=t.id===G.user&&!G.unemp; if(me&&!G.mgr[G.user])return; /* 야인일 때 옛 구단은 AI 규칙으로(코드 리뷰 11-13) */ const c=pdCnt(t.id);
@@ -129,8 +129,8 @@ function pdAiReact(p,st){ const t=team(p.team); if(!t)return; const core=pdCore(
   if(hasNtc(p))return; p.aiListed=true; p.aiWhy='mood'; p.aiLd=G.day; p.aiUrg=!core; if(st===3)p.boy=Math.min(p.boy||G.day,G.day+3);
   wire('트레이드',`${tshort(t.id)}, 트레이드 요구한 ${p.name}을(를) 매물로 내놨다는 소식입니다.${core?' 핵심 선수라 제값을 원합니다.':' 서둘러 정리하려는 분위기입니다.'}`,{tid:t.id,ref:p.id}); }
 /* 약속이 깨지면 기억한다: 트레이드 요구 뒤 받은 약속이면 바로 시위로 번진다 */
-function pdPromBroken(p){ grvAdd(p,'prom',6); if(p.pdProm){ delete p.pdProm; if(p.team!=null&&period()==='season'&&healthy(p))pdBoycott(p); } }
-function pdPromKept(p){ grvCut(p,.5); delete p.pdProm; }
+function pdPromBroken(p){ grvAdd(p,'prom',6); if(p.promise&&p.promise.sq)sqBroken(p,'pt'); if(p.pdProm){ delete p.pdProm; if(p.team!=null&&period()==='season'&&healthy(p))pdBoycott(p); } }
+function pdPromKept(p){ grvCut(p,.5); if(p.promise&&p.promise.sq)sqKept(p,'pt'); delete p.pdProm; }
 /* 감독과 선수의 갈등: 감독이 부진한 스타를 공개 비판하거나 벤치에 앉힌다. 단장은 누구 편을 들지 정해야 한다 */
 EVH.mpcf={ w:.5, check(){ if(G.unemp)return null; const m=G.mgr[G.user]; if(!m||m.interim||pdMgrSide(m)>0)return null; const L=playersOf(G.user).filter(p=>!p.foreign&&ovr(p)>=55&&healthy(p)&&!(p.boy>G.day)&&(p.mor??60)<55); const cold=L.filter(p=>{ const h=seasonTotal(p,G.year,'1군'); return h&&(p.isP?(h.outs>=60&&pRate(h).era>=5.2):(h.pa>=80&&bRate(h).ops<.62)); }); return cold[0]||null; },
   make(p){ const m=G.mgr[G.user]; initPers(p); const pub=(m.ego||50)>=60; if(pub){ news('감독',`${m.name} 감독, ${p.name} 공개 질타 "이름값으로 야구하는 거 아니다"`,`${m.name} 감독이 경기 뒤 ${p.name}의 부진을 공개적으로 지적했습니다.`,-1,{ref:p.id}); grvAdd(p,'crit',3); }

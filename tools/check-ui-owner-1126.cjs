@@ -1,4 +1,4 @@
-/* Owner 11-26: (1) roster sub-tab active indicator is neutral (not the red team colour) and identical on 포지션 진단 and other tabs, 1366/1024/390;
+/* Owner 11-26: (3) update popup confirm button is centered. (1) roster sub-tab active mark has no underline (no red team colour) and identical on 포지션 진단 and other tabs, 1366/1024/390;
    (2) update popup shows the unseen entries expanded plus a collapsed '지난 패치노트' section whose entries expand on click (body filled lazily), 1366/390.
    PC no page scroll, 390 no horizontal overflow. UI_OWNER_1126_OUT: screenshot directory. */
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),assert=require('node:assert/strict');
@@ -29,7 +29,8 @@ const {build}=require('./build.cjs'),{chromium}=require('playwright'),{startHtml
    assert.deepEqual({s:diag.shadow,b:diag.border,g:diag.bg},{s:ent.shadow,b:ent.border,g:ent.bg},'diag active == ent active '+JSON.stringify([diag,ent]));
    assert.deepEqual({s:diag.shadow,b:diag.border,g:diag.bg},{s:list.shadow,b:list.border,g:list.bg},'diag active == list active');
    assert.ok(!/rgb\(255, 74, 92\)/.test(diag.shadow+diag.border),'no red team colour on the indicator: '+diag.shadow);
-   assert.match(diag.shadow,/inset/,'still has an underline indicator');
+   /* owner 11-26 (later): the underline itself is removed; the active tab is marked by bold ink text only (old: neutral inset underline) */
+   assert.equal(diag.shadow,'none','no underline under the active sub-tab');
    await tabStyle('diag');const wp=page.locator('main .ws-pages>.ws-page.on');
    if(await wp.count()){const c=await wp.first().evaluate(e=>getComputedStyle(e).borderColor+' '+getComputedStyle(e).backgroundColor);assert.ok(!/rgb\(255, 74, 92\)|rgba?\((2[3-5]\d), (\d{1,2}), /.test(c),'no red on the 야수/투수 group button: '+c);}
    await page.screenshot({path:path.join(OUT,`diag-${width}.png`)});});
@@ -42,6 +43,7 @@ const {build}=require('./build.cjs'),{chromium}=require('playwright'),{startHtml
    assert.equal(await past.evaluate(d=>d.open),false,'past collapsed');
    assert.equal(await page.locator('details.pn-old').count(),info.n-2,'all older entries listed');
    assert.equal(await page.locator(`details.pn-old[data-pn="${info.id}"]`).count(),1,'first past = last seen entry');
+   {const fb=await page.locator('.pn-foot').boundingBox(),bb=await page.locator('.pn-foot [data-a="patchOk"]').boundingBox();assert.ok(Math.abs((bb.x+bb.width/2)-(fb.x+fb.width/2))<2,'confirm button centered in footer (owner 11-26)');}
    await fit();await page.screenshot({path:path.join(OUT,`popup-${width}.png`)});
    await past.locator('>summary').click();await page.locator('details.pn-old').first().waitFor({state:'visible'});
    const first=page.locator('details.pn-old').first();assert.equal(await first.locator('.pn-l').count(),0,'body not rendered while collapsed');

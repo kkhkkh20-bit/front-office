@@ -150,10 +150,17 @@ const EVH={
       return {area,rank:L[0][1]}; },
     make(x){ const m=G.mgr[G.user]; G.mgrReqD=G.day; evNew('reinf',`감독의 ${x.area} 보강 요청`,`${m.name} 감독: "우리 ${x.area}이(가) 리그 ${x.rank}위입니다. 이대로는 버티기 어렵습니다. 보강을 부탁드립니다."`,
       [{l:'30일 안에 보강 약속',fx:'감독 관계가 오릅니다. 30일 안에 트레이드·외국인 교체 등으로 선수를 데려오지 못하면 크게 떨어집니다.'},
-       {l:'지금 전력으로 버티자',fx:'감독 관계가 내려갑니다.'}],{from:'감독실',data:{area:x.area},def:1}); },
+       {l:'지금 전력으로 버티자',fx:'감독 관계가 내려갑니다.'},
+       {l:'내부에서 해결하겠다',fx:'2군 유망주·백업을 올려 그 자리를 맡기겠다고 답합니다. 감독이 우리 선수단을 보고 맡길 선수가 있다고 보면 약속이 되고(30일 안에 그 선수가 그 자리를 맡으면 관계 개선), 없다고 보면 거절로 받아들여 관계가 내려갑니다.'}],{from:'감독실',data:{area:x.area},def:1}); },
     pick(e,i){ const m=G.mgr[G.user]; if(!m)return ''; if(i===0){ m.rel=clamp(m.rel+4,0,100); evFollow(30,'reinf',{ev:e.id,day:G.day,area:e.data.area,mid:m.id}); return '감독 관계 개선. 30일 안에 선수를 데려와야 합니다.'; }
+      if(i===2){ const c=reinfInner(e.data.area,m); if(!c){ m.rel=clamp(m.rel-7,0,100); return `${m.name} 감독: "우리 선수단에 그 자리를 맡길 선수가 보이지 않습니다." 감독은 거절로 받아들였습니다. 감독 관계 악화.`; }
+        m.rel=clamp(m.rel+2,0,100); evFollow(30,'reinf',{ev:e.id,day:G.day,area:e.data.area,mid:m.id,inner:c.id}); return `${m.name} 감독: "${c.name}(${posLabel(c)})라면 맡겨 볼 만합니다. 30일 안에 그 자리에서 쓰겠습니다." 약속이 됐습니다.`; }
       m.rel=clamp(m.rel-5,0,100); return '감독 관계 악화. 감독은 아쉬운 표정입니다.'; },
-    follow(d){ const m=G.mgr[G.user]; if(!m||m.id!==d.mid)return; const got=evSince(d.day);
+    follow(d){ const m=G.mgr[G.user]; if(!m||m.id!==d.mid)return;
+      if(d.inner!=null){ const c=G.players[d.inner], on=!!c&&c.team===G.user&&reinfGroup(d.area,depth(G.user)).some(q=>q.id===c.id);
+        if(on){ m.rel=clamp(m.rel+5,0,100); const t=`${m.name} 감독: "${c.name}이(가) 그 자리를 잘 맡아 주고 있습니다. 내부에서 해결한다는 말씀이 맞았습니다." 감독 관계 개선.`; evResult(d.ev,t); note('감독',t); }
+        else { m.rel=clamp(m.rel-8,0,100); const t=`${m.name} 감독: "내부에서 해결하겠다고 하셨는데 ${c?c.name+'은(는) ':''}그 자리에 오지 않았습니다." 약속 불이행으로 감독 관계 악화.`; evResult(d.ev,t); stop('감독',t); } return; }
+      const got=evSince(d.day);
       if(got.length){ m.rel=clamp(m.rel+6,0,100); if(!G.form||G.day>G.form.until)G.form={until:G.day+14,b:.6}; const t=`${m.name} 감독: "약속을 지켜 주셨습니다. ${got.slice(0,2).map(p=>p.name).join(', ')} 합류로 선수단 분위기가 살아났습니다." 감독 관계 개선, 2주간 팀 분위기 상승.`; evResult(d.ev,t); note('감독',t); }
       else { m.rel=clamp(m.rel-10,0,100); const t=`${m.name} 감독: "보강 약속은 어떻게 된 겁니까?" 30일이 지났지만 데려온 선수가 없습니다. 감독 관계 크게 악화.`; evResult(d.ev,t); stop('감독',t); } } },
   /* 더그아웃 충돌 */
@@ -235,4 +242,11 @@ function evInjury(p,days,reg){ if(p.team!==G.user||period()!=='season'||days<12|
   evNew('inj',`${p.name} 복귀 시점`,`${p.name}이(가) 부상으로 약 ${days}일 빠집니다. 의무팀은 무리하면 일찍 돌아올 수 있다고 합니다.`,
     [{l:'조기 복귀',fx:'빨리 돌아오지만, 복귀 후 한 달 동안 부상 위험이 3배입니다.'},
      {l:'정상 재활',fx:'예정대로 복귀합니다.'}],{ref:p.id,face:p.id,from:'팀 닥터 · 의무팀',data:{pid:p.id,injId:injToken(p),n:(p.injHist||[]).length},def:1,exp:2}); injSync(p); }
-
+/* cafe 11-26 (질수없뜸): '내부에서 해결하겠다' for the manager's reinforcement request. The group is the area's current core in depth():
+   선발진 = top-5 SP, 불펜 = top-5 pen, 타선 = starting nine. A candidate outside it is credible when close to the weakest member (ovr >= floor - 1),
+   or a younger arm/bat with clear upside (age <= 25, ovr >= floor - 3, pot >= floor + 8). A youth-minded manager (youth >= 60) accepts 2 points lower. No RNG */
+function reinfGroup(area,d){ return area==='선발진'?d.sp.slice(0,5):area==='불펜'?d.pen.slice(0,5):d.start; }
+function reinfInner(area,m){ const d=depth(G.user), cur=reinfGroup(area,d); if(!cur.length)return null; const fl=Math.min(...cur.map(ovr)), ids=new Set(cur.map(p=>p.id)), slack=(m&&(m.youth||0)>=60)?2:0;
+  const fits=p=>area==='타선'?!p.isP:area==='선발진'?p.isP&&(p.r&&p.r.sta||0)>=45:p.isP;
+  const L=playersOf(G.user).filter(p=>!ids.has(p.id)&&!p.ys&&!p.foreign&&healthy(p)&&fits(p)).filter(p=>ovr(p)>=fl-1-slack||(p.age<=25&&ovr(p)>=fl-3-slack&&(p.pot||0)>=fl+8));
+  return L.sort((a,b)=>ovr(b)-ovr(a))[0]||null; }
