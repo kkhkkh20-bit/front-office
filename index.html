@@ -44989,11 +44989,11 @@ function savePend(){ return !!G&&!SAVE_CONFL&&SB_PEND.has(curSlot()); }
 function saveHold(fn,what){ if(!savePend())return false; if(UI._svHold)return true; UI._svHold=true; const n=curSlot(); let fin=false;
   const end=ok=>{ if(fin)return; fin=true; UI._svHold=false; if(ok&&!SB_PEND.has(n)){ fn(); return; } if(!ok&&!SAVE_ERR)SAVE_ERR='보조 저장소(IndexedDB) 저장이 끝나지 않았습니다. 잠시 뒤 다시 시도하거나 파일로 내보내기로 백업하세요.'; const msg=`지금 게임(${G?dstr(G.day):''})의 저장이 확정되지 않아 ${what||'넘어가지'} 않았습니다. ${SAVE_ERR||''}`.trim(); UI.slotMsg=msg; try{ toast(msg); }catch(e){} try{ render(); }catch(e){} };
   sbSettle(n).then(end,()=>end(false)); setTimeout(()=>end(false),8000); return true; }
-function saveStore(){ if(!G)return false; const n=curSlot(); ++_svSeq; _svBusy=false; const j=prepG(); if(svSame(n,j)){ _svFail=false; _svWarn=false; if(!SAVE_CONFL)SAVE_ERR=''; return true; } const ok=writeSlot(n,packJ(j),slotInfo()); if(ok)svDone(n,j); _svFail=!ok; return ok; }
+function saveStore(){ if(!G)return false; const n=curSlot(); ++_svSeq; _svBusy=false; const j=prepG(); if(svSame(n,j)){ _svFail=false; _svWarn=false; if(!SAVE_CONFL)SAVE_ERR=''; return true; } const pk=packJ(j), ok=writeSlot(n,pk,slotInfo()); if(ok){ svDone(n,j); try{ rpAfterSave(n,pk); }catch(e){} } _svFail=!ok; return ok; }
 async function saveStoreAsync(){ if(!G)return; const t0=performance.now(); const n=curSlot(), seq=++_svSeq, g=G, info=slotInfo(), j=prepG(); let tm=performance.now()-t0; if(svSame(n,j)){ _svFail=false; _svWarn=false; if(!SAVE_CONFL)SAVE_ERR=''; return true; } _svBusy=true; let data=null;
   const parts=_svParts; try{ data=await packJAsync(j,parts); }catch(e){ data=null; }
   if(SB_PEND.has(n)){ try{ await sbSettle(n); }catch(e){} } /* 앞 저장(IndexedDB 확정)이 끝나길 기다렸다 쓴다: 겹치면 '확정되지 않았습니다'로 실패해 실패 안내와 동기 저장이 뒤따랐다(성능 11-18) */
-  if(seq!==_svSeq||G!==g)return; _svBusy=false; let ok; const t1=performance.now(); if(data==null)ok=saveStore(); else if((ok=writeSlot(n,data,info)))svDone(n,j); tm+=performance.now()-t1; _svCost=_svCost?_svCost*.5+tm*.5:tm; /* 화면 스레드에서 쓴 시간(문자열화·쓰기) */
+  if(seq!==_svSeq||G!==g)return; _svBusy=false; let ok; const t1=performance.now(); if(data==null)ok=saveStore(); else if((ok=writeSlot(n,data,info))){ svDone(n,j); try{ rpAfterSave(n,data); }catch(e){} } tm+=performance.now()-t1; _svCost=_svCost?_svCost*.5+tm*.5:tm; /* 화면 스레드에서 쓴 시간(문자열화·쓰기) */
   _svFail=!ok; if(ok)_svWarn=false; else if(!SAVE_CONFL&&!_svWarn){ _svWarn=true; try{ toast(`자동 저장에 실패했습니다. ${SAVE_ERR}`); }catch(e){} } } /* 자동 저장 실패를 바로 알린다(검수 11-09 #10). 실패가 이어지는 동안은 한 번만 */
 function slotRecover(n,g,body,m0){ if(m0.slots[n])return m0; try{ const m=meta(); if(m.slots[n]||sbGet(n)!==body)return m0;
   const r=revNext(0); m.slots[n]=Object.assign(slotInfoOf(g),{rev:r}); if(!slotHas(m.active))m.active=n;
@@ -45381,7 +45381,7 @@ function tabFail(e,view){ try{ console.error('화면 오류',UI.tab,e); }catch(x
   if(!tabFail._busy){ tabFail._busy=true; try{ tabUiReset(UI.tab); return view(); }catch(e2){ e=e2; }finally{ tabFail._busy=false; } }
   const nm=TITLE[UI.tab]||'이 화면'; setTimeout(()=>{ try{ toast(`${nm} 화면을 그리지 못했습니다. 다른 화면으로 갔다가 다시 열어 보세요.`); }catch(x){} throw e; },0); /* 오류는 감추지 않는다: 오류 기록·점검 도구(pageerror)에 그대로 잡히게 다시 던진다 */
   return `<section class="card tab-fail" role="alert"><h2 class="sec">${esc(nm)} 화면을 그리지 못했습니다</h2><p>진행 상황은 그대로입니다. 아래 버튼으로 다른 화면에 갔다가 다시 열어 보세요. 계속되면 아래 문구를 알려 주세요.</p><p><code>${esc(String(e&&e.message||e).slice(0,160))}</code></p><div class="row"><button class="btn small primary" data-a="tab" data-v="inbox">소식함</button><button class="btn small" data-a="tab" data-v="home">홈</button></div></section>`; }
-function unempCfg(){ return patchCard()+`<section class="card"><div class="row between"><span class="small muted">버전 ${GAME_VER} · 진행 상황은 자동 저장됩니다.</span><button class="btn small" data-a="toTitle">처음 화면으로</button></div></section>`+slotsCard(false)+exportCard(); }
+function unempCfg(){ return patchCard()+`<section class="card"><div class="row between"><span class="small muted">버전 ${GAME_VER} · 진행 상황은 자동 저장됩니다.</span><button class="btn small" data-a="toTitle">처음 화면으로</button></div></section>`+slotsCard(false)+rpCard()+exportCard(); }
 function anySave(){ try{ return contSlot()!=null; }catch(e){ return false; } }
 function slotsCard(start){ const m=meta(); const used=SLOT_IDS.reduce((a,n)=>a+slotSize(n),0); const has={}; for(const n of SLOT_IDS)has[n]=slotHas(n); const sv=n=>has[n]?(m.slots[n]||{name:'(목록 정보 없음)',y:''}):m.slots[n]?Object.assign({},m.slots[n],{nobody:1}):null; /* 목록과 본문이 어긋나도 칸은 사용 중으로 센다: 새 게임·복사가 쓰는 slotUsed와 같은 기준(검수 11-07, 11-09 #13) */
   const rows=SLOT_IDS.filter(n=>sv(n)||n===SLOT_IDS.find(k=>!sv(k))||UI.slotAll).map(n=>{ const s=sv(n); const cur=G&&curSlot()===n; /* 이 탭이 연 슬롯만 진행 중(검수 11-07: 다른 탭이 바꾼 활성 기록을 따르면 진행 중 슬롯에 삭제 버튼) */
@@ -45597,7 +45597,7 @@ function startScreen0(){ const st=UI.sstep||'main'; const m=meta(); const live=G
   if(st==='cupadmin')return `<div class="gut"><div class="wrap" style="max-width:1400px">${back('settings','설정')}${cupAdminView()}</div></div>`;
   if(st==='ladder')return ladScreen(); /* 단장 대전 구단 만들기(숨김 플래그 LADDER_ON) */
   if(st==='patch')return `<div class="gut"><div class="wrap" style="max-width:760px">${back('main','처음 화면')}${patchCard()}</div></div>`;
-  if(st==='slots')return `<div class="gut"><div class="wrap" style="max-width:760px">${back('main','처음 화면')}${slotsCard(true)}${exportCard()}</div></div>`;
+  if(st==='slots')return `<div class="gut"><div class="wrap" style="max-width:760px">${back('main','처음 화면')}${slotsCard(true)}${rpCard()}${exportCard()}</div></div>`;
   if(st==='mode'){ ensureWorld();
     return `<div class="gut"><div class="wrap" style="max-width:760px">${back('main','처음 화면')}
     <h2 class="ts-h">${UI.newSlot?`슬롯 ${UI.newSlot} · `:''}어떻게 시작할까요</h2><div class="mbg">
@@ -51911,7 +51911,7 @@ function clubBody(s){
       const scl=`<section class="card"><h2 class="sec">능력치 표기</h2><div class="chips">${[['100','100점 척도'],['2080','20-80 스카우트 척도']].map(([v,l])=>`<button data-a="ratScale" data-v="${v}" class="${((G.cfg&&G.cfg.scale)||'100')===v?'on':''}">${l}</button>`).join('')}</div><p class="small muted">20-80은 미국 스카우트가 쓰는 척도입니다. 여기서는 리그 1군 주전 평균을 50으로 맞춥니다. 60이면 리그 상위권, 70 이상은 리그 최정상급이고 위아래는 20과 80에서 멈춥니다. 표시만 바뀌고 실제 능력과 계산은 같습니다(100점 척도 63 = 20-80 ${50+51-DV_K}, 73 = ${50+58-DV_K}, 84 = ${50+65-DV_K}).</p></section>`;
       const ret=`<section class="card"><h2 class="sec">영구결번 기준</h2><div class="chips">${[[40,'WAR 40 · 8시즌'],[60,'WAR 60 · 10시즌'],[100,'WAR 100 · 10시즌']].map(([v,l])=>`<button data-a="retWar" data-v="${v}" class="${retWarT()===v?'on':''}">${l}</button>`).join('')}</div><p class="small muted">우리 구단에서 쌓은 WAR와 시즌 수가 기준을 넘는 선수가 은퇴하면 영구결번을 지정할 수 있습니다. 시즌 WAR는 리그 1위가 7~9 정도라, 100은 15년 내내 최상위급이어야 닿습니다.</p></section>`;
       const col=(h,c)=>c?`<div class="setc"><h3 class="set-g">${h}</h3>${c}</div>`:'', wrap=(cols,x,pre)=>`<div class="setx setp${x?' '+x:''} ws-own">${pre||''}${cols}</div>`;
-      if(g==='save')return wrap(col('저장 슬롯',slotsCard(false))+col('파일·코드로 옮기기',exportCard(true))+col('계정 · 클라우드',(typeof accountCard==='function'?accountCard():'')+(typeof cloudCard==='function'?cloudCard()||(xfAvail()&&CL.st==='off'?'<p class="small muted cl-off">클라우드 저장(여러 기기에서 같은 저장 이어 하기)은 준비 중입니다.</p>':''):'')+(transferCard()||'<section class="card"><p class="small muted">기기 옮기기는 웹판(게임 주소로 연 화면)에서만 쓸 수 있습니다. 파일로 내보내기를 써 주세요.</p></section>')));
+      if(g==='save')return wrap(col('저장 슬롯',slotsCard(false)+rpCard())+col('파일·코드로 옮기기',exportCard(true))+col('계정 · 클라우드',(typeof accountCard==='function'?accountCard():'')+(typeof cloudCard==='function'?cloudCard()||(xfAvail()&&CL.st==='off'?'<p class="small muted cl-off">클라우드 저장(여러 기기에서 같은 저장 이어 하기)은 준비 중입니다.</p>':''):'')+(transferCard()||'<section class="card"><p class="small muted">기기 옮기기는 웹판(게임 주소로 연 화면)에서만 쓸 수 있습니다. 파일로 내보내기를 써 주세요.</p></section>')));
       if(g==='uld')return wrap(col('자동 참가',typeof ulAutoCard==='function'?ulAutoCard():'')+col('닉네임',typeof ulNickCard==='function'?ulNickCard():'')+col('다시 등록·기록',typeof ulAutoNowCard==='function'?ulAutoNowCard():''),'setp-uld'); /* 설정 › 래더(구단주 11-18 래더 v4 §1) */
       if(g==='info'){ /* 정보: 카페·버전 | 패치 노트 | 대회 기록·크레딧·플레이 기록·관리자. 관리자 들어가는 길은 '설정 › 정보 › 관리자' 그대로(docs) */
         const pn=fmOn()?patchCard():`<section class="card"><details class="mfold"><summary>패치 노트</summary>${patchCard()}</details></section>`;
@@ -54142,6 +54142,54 @@ Object.assign(A,{ psy(v){ UI.psy=+v; render(); } }); /* 리그 역사 > 포스�
 
 /* 능력치 설명 펼치기(선수 상세 i) */
 Object.assign(A,{attrHelp(){ UI.attrHelpOpen=!UI.attrHelpOpen; render(); try{ if(UI.sheet!=null)renderSheet(); }catch(e){} }});
+/* Restore points (cafe 11-28 디송: autosave overwrote the slot before a misclick, no way back).
+   Device option in localStorage (not in G: saves and same-output hashes stay as before). Bodies are the packed slot body just
+   written by a successful save, kept in a separate IndexedDB 'danjang-restore'/'pts' (slot store untouched). Index list in localStorage.
+   Modes: off | key (new month, day before the draft, FA opening day) | week (every 7 days + key). Up to RP_KEEP per slot.
+   Restore goes through importText (same checks as a backup file): into an empty slot, or over the current slot after a second press
+   (the current state is kept as a restore point first). No game RNG, no G changes. */
+const RP_CFG='danjang-rp-cfg', RP_LIST='danjang-rp-list', RP_KEEP=3;
+const RP_MODES=[['key','주요 시점'],['week','매주'],['off','끄기']];
+const RpDB=(()=>{ let DB=null;
+  const idb=()=>{ if(DB)return DB; DB=new Promise((res,rej)=>{ try{ const r=indexedDB.open('danjang-restore',1); r.onupgradeneeded=()=>{ try{ r.result.createObjectStore('pts'); }catch(e){} }; r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); r.onblocked=()=>rej(new Error('blocked')); }catch(e){ rej(e); } }); DB.catch(()=>{ DB=null; }); return DB; };
+  const tx=(mode,fn)=>idb().then(db=>new Promise((res,rej)=>{ let out; const t=db.transaction('pts',mode); const rq=fn(t.objectStore('pts')); if(rq)rq.onsuccess=()=>{ out=rq.result; }; t.oncomplete=()=>res(out); t.onerror=()=>rej(t.error); t.onabort=()=>rej(t.error||new Error('abort')); }));
+  const ok=()=>{ try{ return typeof indexedDB==='object'&&!!indexedDB&&typeof indexedDB.open==='function'; }catch(e){ return false; } };
+  return { ok, put:(k,v)=>tx('readwrite',st=>st.put(v,k)), read:k=>tx('readonly',st=>st.get(k)), drop:k=>tx('readwrite',st=>st.delete(k)) }; })();
+function rpMode(){ try{ const v=localStorage.getItem(RP_CFG); return RP_MODES.some(x=>x[0]===v)?v:'key'; }catch(e){ return 'key'; } }
+function rpList(){ try{ const a=JSON.parse(localStorage.getItem(RP_LIST)||'[]'); return Array.isArray(a)?a.filter(x=>x&&x.k&&SLOT_IDS.includes(x.n)):[]; }catch(e){ return []; } }
+function rpSetList(a){ try{ localStorage.setItem(RP_LIST,JSON.stringify(a)); return true; }catch(e){ return false; } }
+function rpOf(n){ return rpList().filter(x=>x.n===n).sort((a,b)=>b.at-a.at); }
+/* bucket: what period this day belongs to. A new bucket (or a key day not yet kept) makes a point on the next good save */
+function rpReason(g,last){ const d=g.day, o=dobj(d), mon=o.y*12+o.m, wk=Math.floor(d/7), mode=rpMode(); if(mode==='off')return null;
+  const draft=g.cal&&g.cal.draft, fa=g.fa&&g.fa.openDay;
+  if(draft&&d===draft-1&&!(last&&last.day===d))return '드래프트 전날';
+  if(fa&&d===fa&&!(last&&last.day===d))return 'FA 개장';
+  if(!last||last.wid!==(g.wid||null))return '시작';
+  if(mode==='week'&&wk!==last.wk)return '주간';
+  if(mon!==last.mon)return `${o.m}월`;
+  return null; }
+let _rpBusy=false;
+function rpPut(n,body,g,why){ if(!RpDB.ok()||!body||!g)return Promise.resolve(false); const o=dobj(g.day), at=Date.now(), k=n+':'+at;
+  const row={k,n,at,day:g.day,date:dstr(g.day),name:tname(g.user),why,wid:g.wid||null,mon:o.y*12+o.m,wk:Math.floor(g.day/7)};
+  return RpDB.put(k,body).then(()=>{ const all=rpList(), mine=all.filter(x=>x.n===n).sort((a,b)=>b.at-a.at), drop=mine.slice(RP_KEEP-1); const next=all.filter(x=>!drop.includes(x)).concat(row);
+    if(!rpSetList(next)){ RpDB.drop(k).catch(()=>{}); return false; } for(const x of drop)RpDB.drop(x.k).catch(()=>{}); return true; }).catch(()=>false); }
+/* called after a save to slot n succeeded; data is the packed body that was written */
+function rpAfterSave(n,data){ try{ if(_rpBusy||!G||!data||rpMode()==='off'||UI.title)return; const last=rpOf(n)[0]||null, why=rpReason(G,last); if(!why)return; _rpBusy=true; rpPut(n,data,G,why).finally(()=>{ _rpBusy=false; }); }catch(e){ _rpBusy=false; } }
+function rpWhen(x){ try{ return new Date(x.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}); }catch(e){ return ''; } }
+function rpCard(){ const mode=rpMode(), list=rpList().sort((a,b)=>b.at-a.at), cur=G?curSlot():null, ask=UI.rpAsk;
+  const rows=list.map(x=>`<div class="slot rp-row"><div><b>슬롯 ${x.n} · ${esc(x.date)}</b><div class="small muted">${esc(x.name||'')} · ${esc(x.why||'')} · ${rpWhen(x)}</div></div><div class="row"><button class="btn small" data-a="rpLoad" data-v="${esc(x.k)}" title="이 시점을 빈 슬롯에 되살립니다. 지금 진행은 그대로 남습니다">빈 슬롯에 복원</button>${G&&x.n===cur?`<button class="btn small${ask===x.k?' danger':''}" data-a="rpOver" data-v="${esc(x.k)}" title="지금 슬롯을 이 시점으로 되돌립니다. 지금 상태는 복원 지점으로 먼저 남깁니다">${ask===x.k?'한 번 더 눌러 되돌리기':'지금 슬롯 되돌리기'}</button>`:''}</div></div>`).join('');
+  return `<section class="card rp-card"><div class="row between"><h2 class="sec">자동 복원 지점</h2><span class="small muted">슬롯마다 최근 ${RP_KEEP}개</span></div>
+  <div class="row">${RP_MODES.map(([k,t])=>`<button class="btn small${mode===k?' primary':''}" data-a="rpMode" data-v="${k}" aria-pressed="${mode===k}">${t}</button>`).join('')}${G?`<button class="btn small" data-a="rpNow">지금 남기기</button>`:''}</div>
+  <p class="small muted">${mode==='off'?'자동 복원 지점을 만들지 않습니다.':mode==='week'?'매주, 매달 첫 저장, 드래프트 전날, FA 개장일에 지금 슬롯의 저장을 따로 남깁니다.':'매달 첫 저장, 드래프트 전날, FA 개장일에 지금 슬롯의 저장을 따로 남깁니다.'} 실수로 진행했을 때 그 시점으로 돌아갈 수 있습니다. 이 기기·브라우저에만 남습니다.</p>
+  ${rows?`<div class="slots">${rows}</div>`:'<p class="small muted">아직 남긴 복원 지점이 없습니다.</p>'}${UI.rpMsg?`<div class="note">${esc(UI.rpMsg)}</div>`:''}</section>`; }
+async function rpGame(k){ const x=rpList().find(r=>r.k===k); if(!x)return {err:'복원 지점을 찾지 못했습니다.'}; let body=null; try{ body=await RpDB.read(k); }catch(e){} const g=body?unpack(body):null; if(!g)return {err:'복원 지점 본문을 읽지 못했습니다. 브라우저 데이터가 지워졌을 수 있습니다.'}; return {x,g}; }
+Object.assign(A,{
+  rpMode(v){ if(!RP_MODES.some(x=>x[0]===v))return; try{ localStorage.setItem(RP_CFG,v); UI.rpMsg=''; }catch(e){ UI.rpMsg='저장 공간이 가득 차 설정을 바꾸지 못했습니다.'; } render(); },
+  async rpNow(){ if(!G)return; if(!saveNow()){ UI.rpMsg=`지금 게임을 저장하지 못해 복원 지점을 남기지 않았습니다. ${SAVE_ERR||''}`.trim(); render(); return; } const n=curSlot(); try{ await sbSettle(n); }catch(e){} const ok=await rpPut(n,sbGet(n),G,'직접'); UI.rpMsg=ok?`${dstr(G.day)} 시점을 복원 지점으로 남겼습니다.`:'복원 지점을 남기지 못했습니다. 저장 공간을 확인해 주세요.'; render(); },
+  async rpLoad(k){ UI.rpAsk=null; const r=await rpGame(k); if(r.err){ UI.rpMsg=r.err; render(); return false; } UI.rpMsg=''; const ok=await importText(JSON.stringify(r.g),undefined,{empty:true}); if(ok)UI.impMsg=''; UI.rpMsg=ok?`${r.x.date} 시점을 새 슬롯(${curSlot()})에 복원했습니다.`:(UI.impMsg||'복원하지 못했습니다.'); render(); return ok; },
+  async rpOver(k){ if(!G)return false; const x=rpList().find(r=>r.k===k); if(!x||x.n!==curSlot())return false; if(UI.rpAsk!==k){ UI.rpAsk=k; UI.rpMsg=`슬롯 ${x.n}을(를) ${x.date} 시점으로 되돌리려면 한 번 더 누르세요. 지금 상태는 복원 지점으로 먼저 남깁니다.`; render(); return false; } UI.rpAsk=null;
+    const r=await rpGame(k); if(r.err){ UI.rpMsg=r.err; render(); return false; } const n=curSlot(); if(saveNow()){ try{ await sbSettle(n); }catch(e){} await rpPut(n,sbGet(n),G,'되돌리기 전'); }
+    const ok=await importText(JSON.stringify(r.g)); if(ok)UI.impMsg=''; UI.rpMsg=ok?`${r.x.date} 시점으로 되돌렸습니다. 되돌리기 전 상태도 복원 지점에 남아 있습니다.`:(UI.impMsg||'되돌리지 못했습니다.'); render(); return ok; } });
 /* 기기 옮기기: 저장을 게임 서버(worker/index.js, /api/transfer)에 잠시 올리고 8자리 코드로 다른 기기에서 받는다.
    서버가 준비되지 않았거나(503 not_configured·정적 호스팅의 404) 내려받은 index.html(file://)이면 카드를 숨기거나 짧게 안내만 한다.
    올리는 내용은 '코드 만들기'와 같은 LZString base64, 받은 내용은 importText(같은 검사·같은 저장 절차)로 가져온다. docs/save-transfer.md
@@ -59494,6 +59542,9 @@ Object.assign(A,{
    - 게임 화면에 들어왔을 때 아직 안 본 패치가 있으면 한 번 띄운다(본 기록은 이 기기의 브라우저에만 남는다).
    - 처음 화면과 게임 설정에서 언제든 다시 볼 수 있다 */
 const PATCH=[
+  {id:'2026-11-28-restore-draft-room',d:'11월 28일',t:'자동 복원 지점 · 드래프트 전 로스터 자리 안내',items:[
+    '설정 › 저장에 자동 복원 지점이 생겼습니다. 매달 첫 저장, 드래프트 전날, FA 개장일(또는 매주)에 지금 슬롯의 저장을 따로 남겨, 실수로 진행했을 때 그 시점을 빈 슬롯에 되살리거나 지금 슬롯을 되돌릴 수 있습니다. 끄기도 할 수 있습니다.',
+    '드래프트 시즌 안내와 드래프트 전날에 정식 로스터 자리가 모자라면 몇 명을 정리해야 하는지와 선수단 정리 버튼을 보여 줍니다. 지명을 맡겨 두었을 때 로스터가 꽉 차면 건너뛰지 않고 멈춰 묻습니다.']},
   {id:'2026-11-28-tryout-stop',d:'11월 28일',t:'트라이아웃 테스트 날에 진행이 멈춥니다',items:[
     '트라이아웃 테스트 날(첫 계약일)에 결과 소식과 함께 진행이 멈춥니다. 다른 구단은 다음 날부터 데려가기 시작하므로, 여러 날 진행하기로 넘겨도 먼저 원하는 선수와 계약할 수 있습니다.']},
   {id:'2026-11-28-blocker-guide',d:'11월 28일',t:'진행이 막힐 때 이유와 바로 가기',items:[

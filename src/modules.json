@@ -326,6 +326,7 @@
       "src/ui/actions/40d_actions_players_roster.js",
       "src/ui/actions/40e_actions_cast_league_trade.js",
       "src/ui/actions/40f_actions_fa_misc.js",
+      "src/ui/actions/40g_restore_points.js",
       "src/ui/shell/01c_transfer.js",
       "src/ui/shell/01d_cloud.js",
       "src/ui/shell/01e_account.js",
