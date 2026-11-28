@@ -84,7 +84,7 @@ let _pkLn={k:null,g:null,v:null};
 function pkLines(){ const k=G.year+':'+G.day; if(_pkLn.k===k&&_pkLn.g===G)return _pkLn.v; const S=new Set(); for(const t of G.teams)for(const id of startersOf(t.id))S.add(id);
   const V=[...S].map(id=>G.players[id]).filter(Boolean).map(ovr).sort((a,b)=>a-b), at=f=>V.length?V[Math.min(V.length-1,Math.floor(V.length*f))]:99; const v={a:at(PK_A_PCT),star:at(PK_STAR_PCT)}; _pkLn={k,g:G,v}; return v; }
 /* 2: 특급(1순위 기준), 1: A급(2~5순위 기준), 0: 그 밖. 연봉이 그 능력 한 해 값보다 많으면 0 */
-function pkGrade(p){ if(!p||p.ys||p.age>33||!healthy(p))return 0; const o=ovr(p); if(p.sal/100>seasonWorth(o+pvShift(p)))return 0; const L=pkLines(); return o>=L.star&&dv(o)>=80?2:o>=L.a?1:0; }
+function pkGrade(p){ if(!p||p.ys||p.age>33||!healthy(p))return 0; const o=ovr(p); if(p.sal/100>seasonWorth(o+pvShift(p)))return 0; const L=pkLines(); return o>=L.star&&dvL(o)>=80?2:o>=L.a?1:0; }
 function pkAce(p){ return pkGrade(p)>=2; }
 function pkTopSlot(k){ const a=pkParse(k); return a.rd===1&&pkSlotY(a.o,1,a.y)<PK_GATE-.5; }
 /* 자리가 필요하다: 그 선수가 뛸 자리(지명타자 제외)가 리그 아래쪽 절반(순위 n/2 이하)이고, 그 자리 가장 약한 주전보다 3 이상 낫다(trFills와 같은 기준) */

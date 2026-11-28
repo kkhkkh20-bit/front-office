@@ -3,7 +3,7 @@
    엔트리는 그 순간의 1군 명단(능력·나이·포지션·투타·타순·선발·불펜·감독)을 담는다. 경기는 엔진 cupMatch(엔트리 A, B, 시드)가 본게임 simGame으로 치른다.
    대회는 회차마다 따로 여는 단발 행사다(정기 일정 없음). 회차마다 대회 id(cup1, cup2…)를 새로 정한다 */
 import { ladderSchedule } from './ladder.mjs';
-import { dv } from './ratings.mjs';
+import { dvL as dv } from './ratings.mjs'; /* cup deck limits are pre-11-28 display numbers: keep the old curve (server and older clients agree) */
 export const CUP_V = 1;
 export const CUP_LNPOS = Object.freeze(['C', '1B', '2B', '3B', 'SS', 'LF', 'CF', 'RF', 'DH']);
 export const CUP_RULES = Object.freeze({

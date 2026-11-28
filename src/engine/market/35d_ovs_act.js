@@ -152,6 +152,10 @@ function ovqTransaction(t){ const value=v=>{if(!v||typeof v!=='object')return ()
   field(G.players,G.nextId);field(G.players,t.id);if(t.k==='wps'){const restore=value(t.w);undo.push(restore);}else if(t.k==='abr'){const restore=value(t.a);undo.push(restore);}else if(G.ovp)field(G.ovp,'L');
   return ()=>{for(const restore of undo)restore();}; }
 /* 문의: 대상을 외국인 시장 후보로 불러낸다. 반환 {p, why}. p가 있으면 기존 외국인 영입 협상으로 이어진다 */
+/* owner 11-28: every overseas player can be asked. Only league/office rules block the inquiry itself (not a GM, closed import window, inquiries used up);
+   any other reason from ovqWhy is the player's or his club's answer (league level, age, contract, no interest) and does not use an inquiry. Pure, no RNG */
+function ovqSysWhy(tid,id){ const t=ovqTarget(id); if(!t)return '지금 해외에서 뛰는 문의 대상 선수가 아닙니다.'; if(tid==null||!G.teams[tid]||(tid===G.user&&G.unemp))return '구단 단장만 문의할 수 있습니다.'; const w=ovqWindowWhy(tid,t.kind); if(w)return w; if(t.k==='mkt')return ''; const why=ovqWhy(tid,id); return why&&why.startsWith(`이번 ${period()==='season'?'시즌 교체 기간':'겨울 시장'}에는 해외 영입 문의를`)?why:''; }
+function ovqReplyTxt(t,why){ return `${t.name}에게 한국행 의사를 물었습니다. 답변: ${why}`; }
 function ovsInquire(tid,id){ const t=ovqTarget(id), why=ovqWhy(tid,id); if(!t)return {why}; if(t.k==='mkt')return {p:t.p,why};
   if(why)return {why}; const lv=ovqLvl(t), sea=period()==='season', n0=G.nextId, undo=ovqTransaction(t);
   try{ const cur=t.k==='abr'?ovqCurrent(t.a):null;

@@ -12,7 +12,7 @@
    - lb: 화면에 보여 줄 리그 수준(KBO 기준) [짧은 말, 설명]. 예전 LG_LV. */
 const LEAGUE_LV={
   'KBO':{st:52,sd:5},
-  'MLB':{bat:-12,pit:-26,ovsBat:-19,ovsPit:-18,env:1,st:63,sd:5,lb:['우리 리그보다 훨씬 높음','같은 성적이면 훨씬 좋은 선수입니다. 다만 출전이 적어 표본이 작습니다.']},
+  'MLB':{bat:-12,pit:-26,ovsBat:-23,ovsPit:-20,wb:[-19,-18],env:1,st:63,sd:5,lb:['우리 리그보다 훨씬 높음','같은 성적이면 훨씬 좋은 선수입니다. 다만 출전이 적어 표본이 작습니다.']},
   'NPB':{ovsBat:-10,ovsPit:-8,st:57,sd:5},
   '트리플A':{bat:-1,pit:-2,env:1,st:52,sd:5,lb:['우리 리그보다 살짝 높음','같은 성적이면 우리 리그에서 조금 더 잘합니다. 기록을 가장 믿을 만한 리그라 스카우트가 먼저 찾습니다.']},
   '더블A':{bat:7,pit:13,env:1.5,st:45,sd:5,lb:['우리 리그보다 낮음','성적을 꽤 깎아서 보세요. 같은 성적이라도 트리플A·MLB 선수보다 약합니다.']},
@@ -32,7 +32,10 @@ for(const k in LEAGUE_LV){ const L=LEAGUE_LV[k]; if(L.bat!=null)_LV_F[k]=Object.
 /* 외국인 후보·후보군 기록 오프셋 [타자, 투수]. 표에 없으면 undefined(예전 LG_ADJ[l]과 같다) */
 const lgAdjF=l=>_LV_F[l];
 /* 해외 시즌 오프셋: 해외 시즌 값 → 후보 값 → [0,0](예전 ovsAdj와 같다) */
-const ovsAdj=l=>_LV_O[l]||_LV_F[l]||[0,0];
+/* owner 11-28: MLB is two levels above KBO. Measured KBO 1.021 OPS -> MLB .851 (real KBO stars drop .20-.25), so the MLB season offset went -19/-18 -> -23/-20. wb: old values while building the new-game world and through the first preseason (start world unchanged) */
+const _LV_W={}; for(const k in LEAGUE_LV)if(LEAGUE_LV[k].wb)_LV_W[k]=Object.freeze(LEAGUE_LV[k].wb.slice());
+const ovsAdjOld=()=>{ try{ return typeof fImportFutureOn==='function'?!fImportFutureOn():WORLD_BUILD>0; }catch(e){ return WORLD_BUILD>0; } }; /* world build and the first preseason (same gate as the import changes): the new-game world stays identical */
+const ovsAdj=l=>(_LV_W[l]&&ovsAdjOld()&&_LV_W[l])||_LV_O[l]||_LV_F[l]||[0,0];
 /* 리그 환경 편차(없으면 undefined, 호출부가 ??2) */
 const lgEnv=l=>{ const L=LEAGUE_LV[l]; return L?L.env:undefined; };
 /* 리그 수준 말(예전 LG_LV 보기) */

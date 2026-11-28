@@ -33,7 +33,7 @@ function fDramaWeekly(){ if(period()!=='season')return; const y=G.year; G.fdN=G.
     if(k==='home')p.fhome=G.day+30;
     if(me){ G.fdN.u++; fDramaUser(p,k); } else fDramaAI(p,k); } }
 /* 다른 구단: AI 단장이 성향대로 처리하고 소식으로 */
-function fDramaAI(p,k){ const t=team(p.team), nm=p.name, tn=tshort(p.team); const bad=(()=>{ const h=seasonTotal(p,G.year,'1군'); return h&&(p.isP?(h.outs>=90&&pRate(h).era>4.8):(h.pa>=120&&bRate(h).ops<.72)); })();
+function fDramaAI(p,k){ const t=team(p.team), nm=p.name, tn=tshort(p.team); const bad=(()=>{ const h=seasonTotal(p,G.year,'1군'); return h&&(p.isP?(h.outs>=90&&pRate(h).era>4.8):(h.pa>=120&&bRate(h).ops<fOpsBar(p,.72))); })();
   if(k==='home'){ if(bad&&R()<.5){ try{ releaseForeign(p.id); }catch(e){} wire('외국인',`${tn} 외국인 선수 ${nm}, 가족 문제로 시즌 중 귀국. 구단은 방출로 정리했습니다.`,{tid:t.id}); try{ aiForeignFill(t.id); }catch(e){} return; }
     p.fLeave=G.day+ri(7,10); p.adapt=clamp((p.adapt??50)+5,15,85); wire('외국인',`${tn} ${nm}, 향수병으로 짧은 귀국 휴가. 구단은 "곧 돌아온다"는 입장입니다.`,{tid:t.id}); return; }
   if(k==='clash'){ p.mor=clamp((p.mor??60)-8,0,100); wire('외국인',`${tn} ${nm}, 감독과의 기용 갈등설. 더그아웃 분위기에 물음표가 붙었습니다.`,{tid:t.id}); return; }

@@ -24,7 +24,7 @@ const {chromium}=require('playwright'),{buildSite}=require('./build-site.cjs'),{
    await page.locator(`.wps-player-link[data-v="${data.world}"]`).click();
    assert.ok(await page.locator('.ov-player-card').isVisible(),`${width}: world list opens player card`);
    assert.equal(await page.locator('.ov-player-card h2').innerText(),data.name);
-   assert.equal(await page.locator('.ov-player-card [data-a="ovqAsk"]').count(),0,'World players remain watch-only');
+   assert.equal(await page.locator('.ov-player-card [data-a="ovqAsk"]').count(),1,'MLB contract players can be asked (owner 11-28: was watch-only, now every overseas player can be asked; refusals come back as the player answer)');
    const expected=await page.evaluate(id=>{const d=ovPlayerData(id);return {year:G.year,years:d.lines.map(l=>l.y).reverse(),state:d.v.s,source:JSON.stringify(G.wps.L)};},data.world);
    const years=await page.locator('.ov-player-card .wps-ht tbody tr td:first-child').allTextContents();
    assert.deepEqual(years.map(y=>parseInt(y)),expected.years,'Only public season lines are shown');

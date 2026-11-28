@@ -3695,11 +3695,11 @@ T('[KBO ABS·피치 클락] 연도별 존·제한 시간, 정식 도입 뒤 경�
 /*KBO-END*/
 T('[세계척도 P1 11-18] 리그 수준 표 통합(LEAGUE_LV): 외국인 후보 기록·해외 시즌·환경 편차·리그 수준 말이 예전 두 표(LG_ADJ·OVS_ADJ·FENV) 값 그대로다 [외국인][해외]',()=>{ fresh();
   const OLD_F={'MLB':[-12,-26],'트리플A':[-1,-2],'더블A':[7,13],'독립리그':[8,15],'멕시코리그':[8,-4],'도미니카 윈터리그':[3,5],'베네수엘라 윈터리그':[3,5],'NPB 1군':[-7,-12],'NPB 2군':[-1,6],'일본 독립리그':[8,14],'CPBL':[7,2],'ABL':[9,11]};
-  const OLD_O={MLB:[-19,-18],NPB:[-10,-8]}, OLD_E={'MLB':1,'트리플A':1,'더블A':1.5,'독립리그':3,'멕시코리그':3.5,'도미니카 윈터리그':3.5,'베네수엘라 윈터리그':3.5,'NPB 1군':1.5,'NPB 2군':2,'일본 독립리그':2.5,'CPBL':2.5,'ABL':3};
+  const OLD_O={MLB:[-19,-18],NPB:[-10,-8]} /* owner 11-28: LEAGUE_LV MLB is now [-23,-20], but fresh() is the first preseason where ovsAdj still gives the old pair (wb, start world unchanged) */, OLD_E={'MLB':1,'트리플A':1,'더블A':1.5,'독립리그':3,'멕시코리그':3.5,'도미니카 윈터리그':3.5,'베네수엘라 윈터리그':3.5,'NPB 1군':1.5,'NPB 2군':2,'일본 독립리그':2.5,'CPBL':2.5,'ABL':3};
   const oldOvs=l=>OLD_O[l]||OLD_F[l]||[0,0], L=[...Object.keys(OLD_F),'NPB','KBO','퓨처스','없는리그'];
   for(const l of L){ ok(JSON.stringify(lgAdjF(l))===JSON.stringify(OLD_F[l]),'후보 오프셋 다름 '+l); ok(JSON.stringify(ovsAdj(l))===JSON.stringify(oldOvs(l)),'해외 시즌 오프셋 다름 '+l); ok((lgEnv(l)??2)===(OLD_E[l]??2),'환경 편차 다름 '+l); }
   ok(Object.keys(LG_LV).sort().join()===Object.keys(OLD_F).sort().join(),'리그 수준 말 목록이 바뀜');
-  ok(LEAGUE_LV.MLB.bat===-12&&LEAGUE_LV.MLB.pit===-26&&LEAGUE_LV.MLB.ovsBat===-19&&LEAGUE_LV.MLB.ovsPit===-18,'MLB 두 용도 값(후보 기록·해외 시즌)을 하나로 합침');
+  ok(LEAGUE_LV.MLB.bat===-12&&LEAGUE_LV.MLB.pit===-26&&LEAGUE_LV.MLB.ovsBat===-23&&LEAGUE_LV.MLB.ovsPit===-20&&JSON.stringify(LEAGUE_LV.MLB.wb)==='[-19,-18]','MLB 두 용도 값(후보 기록·해외 시즌)을 하나로 합침');
   const bat=domestic(G.user).find(q=>!q.isP), pit=domestic(G.user).find(q=>q.isP), r0=__rngState();
   for(const l of L){ const a=oldOvs(l), b=ovsAdj(l), f=OLD_F[l]||[0,0], g=lgAdjF(l)||[0,0];
     const x=withRng(4242,()=>[simBat(bat,400,a[0]),simPit(pit,300,a[1]),simBat(bat,400,f[0]),simPit(pit,300,f[1])]), y=withRng(4242,()=>[simBat(bat,400,b[0]),simPit(pit,300,b[1]),simBat(bat,400,g[0]),simPit(pit,300,g[1])]);
@@ -3707,7 +3707,7 @@ T('[세계척도 P1 11-18] 리그 수준 표 통합(LEAGUE_LV): 외국인 후보
   for(const lg of ['MLB','NPB','CPBL','ABL','멕시코리그']){ const A=withRng(77,()=>ovsLine(bat,lg,{y:G.year})), B=withRng(77,()=>ovsLine(bat,lg,{y:G.year})); ok(JSON.stringify(A)===JSON.stringify(B)&&A.lvl,'해외 시즌 기록 재현 실패 '+lg); }
   ok(__rngState()===r0,'표 조회·재현 계산이 본 난수를 씀'); });
 T('[세계척도 P1 11-18] 20-80 표기는 KBO 기준: 리그 주전 평균이 50 안팎으로 보이고 계산 값·100점 표기는 그대로다 [외국인][해외]',()=>{ fresh(); const cfg0=G.cfg; G.cfg=Object.assign({},G.cfg||{},{scale:'100'});
-  const raw=Object.values(G.players).filter(p=>p.team!=null).slice(0,30).map(ovr), d100=raw.map(dv); ok(dv(51)===63&&dv(65)===84,'100점 표기가 바뀜');
+  const raw=Object.values(G.players).filter(p=>p.team!=null).slice(0,30).map(ovr), d100=raw.map(dv); ok(dv(51)===53&&dv(65)===74&&dvL(51)===63&&dvL(65)===84,'100점 표기가 바뀜'); /* owner 11-28 display re-anchor: old dv(51)=63, dv(65)=84 -> new 53, 74; rules keep the old curve via dvL */
   G.cfg.scale='2080'; const A=lgStartAvg().ALL;
   ok(DV_K===52&&dv(DV_K)===50,'KBO 기준점이 50이 아님'); ok(Math.abs(dv(A)-50)<=2,'리그 주전 평균('+A.toFixed(2)+')이 20-80에서 '+dv(A)+'로 보임');
   ok(dv(20)===20&&dv(80)===78&&dvKbo(5)===20&&dvKbo(95)===80,'20-80 표기 경계가 잘못됨');
@@ -5982,11 +5982,11 @@ T('[피드백 11-09f] 외국인 시장: 겨울 매주 새 후보 3~5명(상한 4
   const hot=L.filter(fNewsOk); const ms=G.mail.slice(0,G.mail.length-m0).filter(m=>m.subj.startsWith('새 외국인 후보')); ok(hot.length?ms.length===1&&hot.every(q=>ms[0].body.includes(q.name)):ms.length===0,'소식 기준 어긋남: 좋은 후보 '+hot.length+' 소식 '+ms.length);
   for(let i=0;i<20;i++)fNewWeek(); ok(ag().length===48,'겨울 상한 48명 '+ag().length); ok(fNewWeek()===0,'상한에서도 추가됨');
   const P=ag().map(id=>G.players[id]); ok(P.filter(q=>dv(ovr(q))>65).length<P.length*.5,'좋은 후보가 너무 많음 '+P.filter(q=>dv(ovr(q))>65).length+'/'+P.length); /* 실제 능력 기준(예상치는 조사 전 흐림이 있어 소식 수와 따로 본다) */ ok(P.filter(q=>ovr(q)<55).length>=P.length*.3,'중하위 후보가 적음'); });
-T('[피드백 11-09f] 조사 전 외국인 예상치는 흐리고(고정 착시·넓은 범위), 관찰·스카우트망이 쌓이면 좁혀진다',()=>{ fresh(); G.fwatch=[]; const P=[...Array(300)].map(()=>newForeign('용병',{market:true}));
-  const F=P.map(p=>({p,f:fScout(p)})); const err=F.map(x=>Math.abs(x.f.mid-dv(ovr(x.p)))); const avg=a=>a.reduce((s,v)=>s+v,0)/a.length; const big=err.filter(e=>e>=10).length; const st=' 평균 '+avg(err).toFixed(2)+' · 10점 이상 '+big+'/'+P.length;
+T('[피드백 11-09f] 조사 전 외국인 예상치는 흐리고(고정 착시·넓은 범위), 관찰·스카우트망이 쌓이면 좁혀진다',()=>{ /* owner 11-28 display re-anchor: this scenario is written in pre-11-28 display numbers, so it reads them with dvL (old curve); the rule itself is unchanged */ fresh(); G.fwatch=[]; const P=[...Array(300)].map(()=>newForeign('용병',{market:true}));
+  const F=P.map(p=>({p,f:fScout(p)})); const err=F.map(x=>Math.abs(dvL(x.f.raw)-dvL(ovr(x.p)))); const avg=a=>a.reduce((s,v)=>s+v,0)/a.length; const big=err.filter(e=>e>=10).length; const st=' 평균 '+avg(err).toFixed(2)+' · 10점 이상 '+big+'/'+P.length;
   ok(fScout(P[0]).mid===F[0].f.mid,'같은 선수 예상치가 흔들림'); ok(avg(err)>4,'조사 전 예상이 너무 정확'+st); ok(big>=3,'숨은 원석·과대평가가 전혀 없음'+st); ok(big<P.length*.2,'크게 빗나가는 후보가 너무 많음'+st);
-  ok(F.some(x=>x.f.mid<=dv(ovr(x.p))-10)&&F.some(x=>x.f.mid>=dv(ovr(x.p))+10),'원석·과대평가 한쪽만 나옴'+st);
-  for(const x of F.slice(0,60))G.fwatch.push({id:x.p.id,since:G.day,k:100}); G.intl.us=3; G.intl.la=3; const e2=F.slice(0,60).map(x=>Math.abs(fScout(x.p).mid-dv(ovr(x.p)))), b2=F.slice(0,60).map(x=>fScout(x.p).band);
+  ok(F.some(x=>dvL(x.f.raw)<=dvL(ovr(x.p))-10)&&F.some(x=>dvL(x.f.raw)>=dvL(ovr(x.p))+10),'원석·과대평가 한쪽만 나옴'+st);
+  for(const x of F.slice(0,60))G.fwatch.push({id:x.p.id,since:G.day,k:100}); G.intl.us=3; G.intl.la=3; const e2=F.slice(0,60).map(x=>Math.abs(dvL(fScout(x.p).raw)-dvL(ovr(x.p)))), b2=F.slice(0,60).map(x=>fScout(x.p).band);
   ok(avg(e2)<avg(err.slice(0,60))*.8,'조사해도 안 좁혀짐 '+st+' / '+avg(e2).toFixed(2)+' / '+avg(err.slice(0,60)).toFixed(2)); ok(avg(b2)<avg(F.slice(0,60).map(x=>x.f.band)),'범위가 안 좁아짐'); });
 T('[피드백 11-09f] 관찰 명단 후보만 AI 계약 전에 사흘 끼어들 기한(한 번만), 우리 제안으로 가로챌 수 있다',()=>{ fresh(); ok(foreignOpen()&&period()!=='season','준비 실패: 겨울 아님');
   const t=G.teams.find(x=>x.id!==G.user); for(const p of foreignOf(t.id))dropP(p.id); for(const p of foreignOf(G.user).filter(x=>x.foreign==='용병'))dropP(p.id); t.cash=5000;
@@ -9934,13 +9934,13 @@ T('[국사왕 11-18 교육리그] 가을 교육리그 자동 신청: 직접 켜�
 /* [카페 11-18 지명권 트레이드] 1순위 지명권(소유자: 1순위는 진짜 희귀, AI는 줘봤자 6순위 이하)·미래 지명권. 실제 KBO 사례 기준은 96_pick_trade 주석 */
 const pk1118Top=()=>{ const D=draftOrders(); return D.r1[0]===G.user?D.r1[1]:D.r1[0]; };
 const pk1118Move=(p,f)=>{ const sv={team:p.team,age:p.age,pot:p.pot}; p.team=G.user; _tcC.k=null; try{ return f(); } finally{ Object.assign(p,sv); _tcC.k=null; } };
-T('[카페 11-18 지명권 트레이드] 1순위 지명권은 28세 종합 78 주전 + 현금 30억이면 기준선(특급 + 필요한 자리) 이유로 거절한다(값 비교 전, 주 난수 없음)',()=>{ fresh(); const top=pk1118Top(), k='1:'+top;
-  const p=Object.values(G.players).filter(q=>q.team!=null&&q.team!==top&&q.team!==G.user&&!q.foreign&&!q.ys&&healthy(q)&&dv(ovr(q))>=76&&dv(ovr(q))<=79).sort((a,b)=>ovr(b)-ovr(a))[0]; ok(p,'준비 실패: 78 안팎 선수');
+T('[카페 11-18 지명권 트레이드] 1순위 지명권은 28세 종합 78 주전 + 현금 30억이면 기준선(특급 + 필요한 자리) 이유로 거절한다(값 비교 전, 주 난수 없음)',()=>{ /* owner 11-28 display re-anchor: this scenario is written in pre-11-28 display numbers, so it reads them with dvL (old curve); the rule itself is unchanged */ fresh(); const top=pk1118Top(), k='1:'+top;
+  const p=Object.values(G.players).filter(q=>q.team!=null&&q.team!==top&&q.team!==G.user&&!q.foreign&&!q.ys&&healthy(q)&&dvL(ovr(q))>=76&&dvL(ovr(q))<=79).sort((a,b)=>ovr(b)-ovr(a))[0]; ok(p,'준비 실패: 78 안팎 선수');
   const r=__rngState(); const e=pk1118Move(p,()=>{ p.age=28; return evalTrade(top,[p.id],[],3000,{get:[k]}); }); ok(!e.ok,'1순위 지명권을 78 + 30억에 내줌'); ok(String(e.pkGate).includes('최정상급')&&String(e.pkGate).includes('필요할 때만'),'기준선 이유가 없음: '+e.pkGate);
   ok(__rngState()===r,'평가가 주 난수를 씀'); ok(pkTopSlot(k)&&!pkTopSlot('1:'+draftOrders().r1[6]),'기준선 순번(1~5) 판정이 다름');
-  const avg=Object.values(G.players).filter(q=>q.team!=null&&q.team!==top&&q.team!==G.user&&!q.foreign&&!q.ys&&healthy(q)&&dv(ovr(q))>=66&&dv(ovr(q))<=70)[0]; ok(avg,'준비 실패: 평균 주전'); ok(!pk1118Move(avg,()=>evalTrade(top,[avg.id],[],3000,{get:[k]})).ok,'평균 주전 + 현금으로 1순위를 삼'); });
-T('[카페 11-18 지명권 트레이드] 1순위 지명권도 필요한 자리의 연봉 싼 특급 선수면 내준다("정말 류현진이면"), 3순위는 A급이어도 자리가 필요 없으면 거절, AI끼리도 같은 기준선',()=>{ fresh(); const top=pk1118Top(), t=team(top), k='1:'+top;
-  aiPlanSet(t,'win','',true); t.mode='contend'; _tcC.k=null; const L=Object.values(G.players).filter(q=>q.team!=null&&q.team!==top&&q.team!==G.user&&!q.foreign&&!q.ys&&healthy(q)&&dv(ovr(q))>=80&&q.age<=33);
+  const avg=Object.values(G.players).filter(q=>q.team!=null&&q.team!==top&&q.team!==G.user&&!q.foreign&&!q.ys&&healthy(q)&&dvL(ovr(q))>=66&&dvL(ovr(q))<=70)[0]; ok(avg,'준비 실패: 평균 주전'); ok(!pk1118Move(avg,()=>evalTrade(top,[avg.id],[],3000,{get:[k]})).ok,'평균 주전 + 현금으로 1순위를 삼'); });
+T('[카페 11-18 지명권 트레이드] 1순위 지명권도 필요한 자리의 연봉 싼 특급 선수면 내준다("정말 류현진이면"), 3순위는 A급이어도 자리가 필요 없으면 거절, AI끼리도 같은 기준선',()=>{ /* owner 11-28 display re-anchor: this scenario is written in pre-11-28 display numbers, so it reads them with dvL (old curve); the rule itself is unchanged */ fresh(); const top=pk1118Top(), t=team(top), k='1:'+top;
+  aiPlanSet(t,'win','',true); t.mode='contend'; _tcC.k=null; const L=Object.values(G.players).filter(q=>q.team!=null&&q.team!==top&&q.team!==G.user&&!q.foreign&&!q.ys&&healthy(q)&&dvL(ovr(q))>=80&&q.age<=33);
   let acc=null; for(const q of L){ const ok1=pk1118Move(q,()=>{ q.age=27; q.sal=Math.min(q.sal,400); return pkAce(q)&&pkNeedFor(t,q)&&evalTrade(top,[q.id],[],0,{get:[k]}).ok; }); if(ok1){ acc=q; break; } }
   ok(acc,'필요한 자리 특급(연봉 4억)을 줘도 1순위를 안 줌: 후보 '+L.length);
   const D=draftOrders(), o3=D.r1[2]===G.user?D.r1[3]:D.r1[2], t3=team(o3); const A=Object.values(G.players).filter(q=>q.team!=null&&q.team!==o3&&q.team!==G.user&&!q.foreign&&pkGrade(q)>=1);
@@ -12842,9 +12842,9 @@ T('[카페 11-27 해외파 메달 특례] 해외에서 뽑힌 국내 선수도 �
   const pj=a.pj; G=JSON.parse(JSON.stringify(G)); ok(milProofSweep()>=0&&G.abroad.find(x=>x.id===s.id&&!x.back).pj===pj,'repair touched a valid abroad copy');
   const A=G.abroad.find(x=>x.id===s.id&&!x.back); G.day=KD(11,1); const f=ovsBackRoll; ovsBackRoll=()=>true; try{ A.yrs=1; withRng(5,()=>abroadYear()); }finally{ ovsBackRoll=f; } const b=G.players[s.id]; ok(b&&b.mil&&b.mil.exempt,'returned medalist lost exemption'); void n0; });
 
-T('[카페 11-27 외국인 꼬리] 시장·스카우트·AI 직접 영입 용병은 화면 72를 넘는 몫을 30%로 줄여 80+는 드물고 70~74가 75~79보다 많다. 해시만 써서 본게임 난수 횟수·이름은 그대로 [외국인][해외][스카우트]',()=>{FS1125();
+T('[카페 11-27 외국인 꼬리] 시장·스카우트·AI 직접 영입 용병은 화면 72를 넘는 몫을 30%로 줄여 80+는 드물고 70~74가 75~79보다 많다. 해시만 써서 본게임 난수 횟수·이름은 그대로 [외국인][해외][스카우트]',()=>{ /* owner 11-28 display re-anchor: this scenario is written in pre-11-28 display numbers, so it reads them with dvL (old curve); the rule itself is unchanged */FS1125();
   const run=on=>{const t0=KW.tail,e0=KW.elite;if(!on){KW.tail=1e9;KW.elite=1e9;}const random=FrontOfficeCore.createSeededRandom(112711),old=FO_RNG,n0=G.nextId;let calls=0;FO_RNG=()=>{calls++;return random();};let L;try{L=[...Array.from({length:500},()=>newForeign('용병',{market:true})),...Array.from({length:500},()=>newForeign('용병',{src:'scout',finder:otherT(),flv:3})),...Array.from({length:300},()=>newForeign('용병',{}))];}finally{FO_RNG=old;KW.tail=t0;KW.elite=e0;}for(const p of L)delete G.players[p.id];G.nextId=n0;
-    const b=k=>L.filter(p=>{const d=FrontOfficeCore.dv(ovr(p));return k===80?d>=80:d>=k&&d<k+5;}).length;return {calls,names:L.map(p=>p.name).join('|'),e:b(80),h:b(75),m:b(70),ok:L.every(p=>p.prev&&p.ask<=foCap(p))};};
+    const b=k=>L.filter(p=>{const d=FrontOfficeCore.dvL(ovr(p));return k===80?d>=80:d>=k&&d<k+5;}).length;return {calls,names:L.map(p=>p.name).join('|'),e:b(80),h:b(75),m:b(70),ok:L.every(p=>p.prev&&p.ask<=foCap(p))};};
   const a=run(false),b=run(true);ok(a.calls===b.calls&&a.names===b.names,'꼬리 제한이 본게임 난수/이름을 바꿈 '+a.calls+'/'+b.calls);
   ok(b.e<=13&&b.e<a.e*.6,'80+ '+a.e+'→'+b.e+' /1300');ok(b.m>b.h&&b.m>=a.m,'70~74 '+a.m+'→'+b.m+' · 75~79 '+a.h+'→'+b.h);ok(b.ok,'기록/요구액 누락');
   const p=withRng(rngHash('fs1127-wb'),()=>newForeign('용병',{}));setOvr(p,66);const raw=JSON.stringify(p);G.startY=G.year;try{ok(fEliteCap(p,null,0)===0&&JSON.stringify(p)===raw,'첫 프리시즌 꼬리 제한 작동');}finally{G.startY=G.year-1;}});

@@ -1,7 +1,7 @@
 /* ===== Two-way player view (owner 11-27): 투수 능력 / 타자 능력 toggle on the player sheet, both stat lines, choice/switch buttons ===== */
 const twMainSide=p=>p.isP?'P':'B';
 /* shown for amateurs/pending/이도류, and for one-way players whose other skill still means something (our players, or ~40+ on the 100 scale) */
-function twShowable(p){ const T=p&&p.tw; if(!T||!T.r)return false; if(T.m!=='one')return true; return (p.team===G.user&&!G.unemp)||dv(twOvr2(p))>=45; }
+function twShowable(p){ const T=p&&p.tw; if(!T||!T.r)return false; if(T.m!=='one')return true; return (p.team===G.user&&!G.unemp)||dvL(twOvr2(p))>=45; }
 function twSecOn(p){ return twShowable(p)&&UI.twSide&&UI.twSide.id===p.id&&UI.twSide.s!==twMainSide(p); }
 function twBar(p){ if(!twShowable(p))return ''; const sec=twSecOn(p), side=sec?(p.isP?'B':'P'):twMainSide(p), T=p.tw;
   const st=T.m==='two'?'이도류(선발 등판 + 다른 날 지명타자)':T.m==='pend'?'진로 결정 대기':T.m==='am'?'아마추어 투타겸업':`${p.isP?'투수':'타자'} 전념 · ${p.isP?'타격':'투구'}은 녹스는 중`;

@@ -14,6 +14,11 @@ function fMarketAsk(p,o){ const k=fEcoK(),lv=p.prevLvl||p.prev?.lvl||'',rec=fRec
 /* Future agency convenience lists are ordinary alternatives to finding a real
    overseas opportunity. Execute the legacy generator draws first, then use an
    independent record seed; existing people and historical worlds are untouched. */
+/* Foreign hitter 'not working' OPS bar by position (cafe 11-28 리아네트: a foreign catcher kept for his defense got replacement requests).
+   Catchers and shortstops earn their place with the glove: the bar drops (C -.08, SS -.05, CF/2B -.025) and a good glove (C/SS def above 55) lowers it up to .04 more.
+   One helper for every judge (our manager/owner, AI replacement, drama, GM events). Pure: no RNG */
+const F_OPS_POS={C:.08,SS:.05,CF:.025,'2B':.025};
+function fOpsBar(p,base){ const pos=p&&p.pos; return base-(F_OPS_POS[pos]||0)-((pos==='C'||pos==='SS')?clamp(((p.r&&p.r.def)||0)-55,0,10)*.004:0); }
 function fImportFutureOn(){return !WORLD_BUILD&&!(G.year===(G.startY??G.year)&&period()==='pre');}
 function fImportShape(p){
   if(p.isP||!['1B','DH'].includes(p.pos)||p.r.pow<62||p.r.spd<57||rngHash('f-import-athlete',p.id)/4294967296<.025)return 0;
@@ -173,7 +178,7 @@ function fPubDaily(){ if(G.unemp)return; for(const id of (G.fmarket||[])){ const
     if(d===3){ const xm=mail('스카우트팀',`독점 발굴 후보 공개 임박: ${p.name}`,`우리 스카우트가 찾은 ${p.name}(${posLabel(p)}, ${p.age}세)을 다른 구단도 3일쯤 뒤(${dmd(p.fpub)})에 알게 됩니다. 그 전에 계약하면 경쟁 없이 협상할 수 있습니다.`,{kind:'외국인',acts:[{l:'외국인 시장',a:'go',v:'transfer:foreign'}]}); if(xm)xm.read=true; }
     if(d===0){ const xm=mail('스카우트팀',`${p.name} 정보가 경쟁 구단에 퍼졌습니다`,`이제 다른 구단도 ${p.name}을(를) 압니다. 관심 구단이 생기면 몸값이 오를 수 있습니다.`,{kind:'외국인',acts:[{l:'외국인 시장',a:'go',v:'transfer:foreign'}]}); if(xm)xm.read=true; } } }
 /* 예상 종합 65 이하 후보는 소식함에 알리지 않는다: 좋은 선수가 나와야 소식(사용자 11-08) */
-const fNewsOk=p=>{ try{ return (fScout(p).mid??0)>65; }catch(e){ return false; } };
+const fNewsOk=p=>{ try{ const s=fScout(p); return (s.raw!=null?dvL(s.raw):(s.mid??0))>65; }catch(e){ return false; } }; /* 65 on the pre-11-28 display curve (rule unchanged) */
 function fMineFind(p){ return !!(p&&p.fsrc==='scout'&&(p.fknow||[]).includes(G.user)&&p.fknow[0]===G.user); }
 /* 우리가 찾은 후보의 관찰 메모(외국인 시장 카드): 언제 찾았는지, 강점·약점, 한국 적응, 몸 상태, 다른 구단이 알게 되는 때 */
 function fFindNote(p,rp){ if(!fMineFind(p))return ''; const T=(rp&&rp.tools||[]).slice().sort((a,b)=>b.cur-a.cur); const nm=k=>TOOLK[k]||k;
@@ -328,7 +333,7 @@ function aiForeignReview(tid){
   for(const p of foreignOf(tid).filter(x=>x.foreign==='용병')){
     const h=seasonTotal(p,G.year,'1군');
     const ub=!(p.injOut>45)&&p.fBad?R():1; /* 예전 무작위(태업 50%) 자리: 난수 순서만 지킨다 */ const good0=!!h&&(p.isP?(h.outs>=90&&pRate(h).era<=4.0):(h.pa>=120&&bRate(h).ops>=.800));
-    const bad=p.injOut>45||(p.fBad&&!good0)||(G.day>G.cal.open+40&&h&&!(p.injOut>0)&&(p.isP?(h.outs>=120&&pRate(h).era>4.9):(h.pa>=160&&bRate(h).ops<.730))); /* 태업 소식(fBad)은 모두에게 공개: 잘하고 있지 않으면 바꾼다 */ /* 짧게 다친 선수는 기록으로 바꾸지 않고 돌아온 뒤 다시 본다(우리 감독 요청과 같은 기준, 사용자 11-16) */
+    const bad=p.injOut>45||(p.fBad&&!good0)||(G.day>G.cal.open+40&&h&&!(p.injOut>0)&&(p.isP?(h.outs>=120&&pRate(h).era>4.9):(h.pa>=160&&bRate(h).ops<fOpsBar(p,.730)))); /* 태업 소식(fBad)은 모두에게 공개: 잘하고 있지 않으면 바꾼다 */ /* 짧게 다친 선수는 기록으로 바꾸지 않고 돌아온 뒤 다시 본다(우리 감독 요청과 같은 기준, 사용자 11-16) */
     /* 기록이 아직 나쁘지 않아도 시장에 확실히 나은 후보가 있으면 바꾼다(교체 한도 안에서) */
     const q=G.day>G.cal.open+30?(G.fmarket||[]).map(id=>G.players[id]).filter(x=>x&&x.team==null&&x.foreign==='용병'&&x.isP===p.isP&&fKnows(tid,x)&&!foHeld(x)).sort((a,b)=>fScoreBy(tid,b)-fScoreBy(tid,a))[0]:null; const good=!!h&&(p.isP?(h.outs>=90&&pRate(h).era<=4.0):(h.pa>=120&&bRate(h).ops>=.800)); /* 올해 잘하고 있는 선수는 시장에 더 좋아 보이는 후보가 있어도 바꾸지 않는다(안정화 점검: 리그 홈런 1위 외국인 타자를 5월에 내보냈다) */ const up=!bad&&!good&&q&&fScoreBy(tid,q)>ovr(p)+6;
     { const u1=bad?R():1; if((!bad||u1>=.7)&&up)R(); } /* 예전 무작위(부진 70%·더 나은 후보 10%) 자리: 난수 순서만 지킨다 */

@@ -41,7 +41,7 @@ function cwRecentB(p,n){ const o={g:0,pa:0,ab:0,h:0,d:0,tr:0,hr:0,bb:0,so:0,sf:0
   const obp=obpOf(o), slg=o.ab?(o.h+o.d+2*o.tr+3*o.hr)/o.ab:0; return Object.assign(o,{avg:o.ab?o.h/o.ab:0,ops:obp+slg}); }
 function cwUlog(){ return ((G.sea&&G.sea.ulog)||[]).filter(x=>dobj(x.d).y===G.year); }
 function cwStreak(L){ L=L||cwUlog(); let n=0; for(let i=L.length-1;i>=0;i--){ if(L[i].res==='패')n++; else break; } return n; }
-function cwBadF(){ return foreignOf(G.user).filter(p=>{ const h=seasonTotal(p,G.year,'1군'); return h&&(p.isP?(h.outs>=60&&pRate(h).era>5):(h.pa>=100&&bRate(h).ops<.700)); }); }
+function cwBadF(){ return foreignOf(G.user).filter(p=>{ const h=seasonTotal(p,G.year,'1군'); return h&&(p.isP?(h.outs>=60&&pRate(h).era>5):(h.pa>=100&&bRate(h).ops<fOpsBar(p,.700))); }); }
 function cwHomeAtt(){ const A=G.sea&&G.sea.att&&G.sea.att[G.user]; const cap=stadCap(G.user); if(!A||!A.n)return {n:0,avg:0,ratio:0,so:0,cap}; const a=Math.round(A.sum/A.n); return {n:A.n,avg:a,ratio:a/cap,so:A.so||0,cap}; }
 function cwNextHome(from,to){ for(let d=from;d<=to;d++){ const gs=G.cal.sched[d]; if(gs&&gs.some(m=>m[0]===G.user))return d; } return null; }
 function cwGb(a,b){ return ((a.w-b.w)+(b.l-a.l))/2; }
