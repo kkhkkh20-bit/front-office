@@ -277,9 +277,9 @@ EVH.treq={ w:.7, check(){ const T=G.treqLog||{}; if(T.last!=null&&G.day-T.last<3
    타자는 2군 라인업에 먼저 넣고(제 포지션, 이미 찬 자리면 다음으로 잘 맞는 자리), 투수는 2군 선발 로테이션에 먼저 넣는다. 한 번에 4명까지 */
 const FUTREQ_MAX=4;
 function futReqAvailable(p){return !!(p&&p.team!=null&&!p.e1&&!p.prospect&&!(p.joinY>G.year)&&period()==='season'&&G.flOn!==false&&!(p.injOut>0)&&healthy(p)&&!isAway(p)&&!(p.boy>G.day));}
-function futReqCandidate(p){const r=p?.futReq;if(!r||!Number.isFinite(r.until)||r.until<G.day||!futReqAvailable(p)||r.tid!=null&&r.tid!==p.team)return false;
+function futReqCandidate(p){if(p&&p.team!=null&&cpIds(p.team).includes(p.id)&&futReqAvailable(p))return true; /* 핵심 유망주는 2군에 있는 동안 상시 주전 기용 요청(카페 11-28) */ const r=p?.futReq;if(!r||!Number.isFinite(r.until)||r.until<G.day||!futReqAvailable(p)||r.tid!=null&&r.tid!==p.team)return false;
   if(Object.prototype.hasOwnProperty.call(r,'up'))return r.up===(p.upDay??null);
   return p.upDay==null||p.upDay<(r.d??r.until-42); /* 옛 6주 요청도 그 뒤 콜업된 이력이 있으면 되살리지 않는다. */
 }
-function futReqList(tid){return playersOf(tid).filter(futReqCandidate).sort((a,b)=>(b.futReq.seq||0)-(a.futReq.seq||0)||(b.futReq.d??b.futReq.until-42)-(a.futReq.d??a.futReq.until-42)||a.id-b.id).slice(0,FUTREQ_MAX);}
+function futReqList(tid){return playersOf(tid).filter(futReqCandidate).sort((a,b)=>(+cpIds(b.team).includes(b.id))-(+cpIds(a.team).includes(a.id))||(b.futReq?.seq||0)-(a.futReq?.seq||0)||((b.futReq?.d??b.futReq?.until-42)||0)-((a.futReq?.d??a.futReq?.until-42)||0)||a.id-b.id).slice(0,FUTREQ_MAX);}
 function futReqOn(p){return !!(futReqCandidate(p)&&futReqList(p.team).some(q=>q.id===p.id));}

@@ -69,8 +69,8 @@ function setOvs(id,prog){ const prev=(G.ovs||[]).find(x=>x.pid===id); if(prev&&p
 function ovsBulkSkip(p){ const m=p&&p.mil; if(m&&m.from!=null&&!m.done&&!m.exempt&&(m.until||0)>G.day)return `입대 예정 ${dmd(m.from)}`; if(m&&m.app)return '상무 지원 중'; return ''; }
 function ovsBulkView(k){ const o=OVS[k]; if(!o||G.unemp||!ovsOpen(k))return {k,ok:false,rows:[],skip:[],left:0,c:o?o.c:0,fix:0};
   const used=new Set((G.ovs||[]).map(x=>x.pid)), mine=(G.ovs||[]).filter(x=>x.prog===k), left=Math.max(0,ovsLim(o)-mine.length), rows=[], skip=[];
-  for(const p of domestic(G.user).filter(p=>!used.has(p.id)&&!p.foreign&&!p.prospect&&!(p.joinY>G.year))){ const why=p.age>30?'':ovsBulkSkip(p)||(ovsEnlBlock(p,k)?`입대 예정 ${dmd(p.mil.from)}`:'')||(p.injOut>0?`부상 ${p.injOut}일`:''); if(why){ skip.push({id:p.id,name:p.name,why}); continue; } if(ovsElig(p,k))rows.push({id:p.id,name:p.name,age:p.age,pos:posLabel(p),gap:potGapEst(p)}); }
-  rows.sort((a,b)=>b.gap-a.gap||a.age-b.age||a.id-b.id); const def=new Set(rows.filter(r=>r.age<=25).slice(0,left).map(r=>r.id)); for(const r of rows)r.on=def.has(r.id);
+  for(const p of domestic(G.user).filter(p=>!used.has(p.id)&&!p.foreign&&!p.prospect&&!(p.joinY>G.year))){ const why=p.age>30?'':ovsBulkSkip(p)||(ovsEnlBlock(p,k)?`입대 예정 ${dmd(p.mil.from)}`:'')||(p.injOut>0?`부상 ${p.injOut}일`:''); if(why){ skip.push({id:p.id,name:p.name,why}); continue; } if(ovsElig(p,k))rows.push({id:p.id,name:p.name,age:p.age,pos:posLabel(p),gap:potGapEst(p),core:cpIds(G.user).includes(p.id)}); }
+  rows.sort((a,b)=>(+b.core)-(+a.core)||b.gap-a.gap||a.age-b.age||a.id-b.id); const def=new Set(rows.filter(r=>r.core||r.age<=25).slice(0,left).map(r=>r.id)); for(const r of rows)r.on=def.has(r.id);
   return {k,ok:true,l:o.l,c:o.c,fix:mine.length?0:o.fix,left,rows,skip}; }
 function ovsBulk(k,ids){ const V=ovsBulkView(k); if(!V.ok)return {n:0,cost:0,fail:[],msg:`${OVS[k]?OVS[k].l:'연수'} 신청 기간이 아닙니다.`}; const okId=new Set(V.rows.map(r=>r.id)), L=[...new Set((ids||[]).map(Number))].filter(id=>okId.has(id));
   if(!L.length)return {n:0,cost:0,fail:[],msg:'보낼 선수를 골라 주세요.'}; if(L.length>V.left)return {n:0,cost:0,fail:[],msg:`남은 자리는 ${V.left}명입니다.`};
@@ -167,7 +167,7 @@ function ovsAiTopUp(out){ out.xr={}; out.fx={}; out.xc={}; /* xr: added picks by
     const left={}; for(const k of OVSK)left[k]=Math.max(0,ovsLim(OVS[k],t.id)-held(k)-(out[k][t.id]||[]).length);
     const C=domestic(t.id).filter(p=>p.age<=(wl?30:27)&&!used.has(p.id)&&ovsElig(p)&&(p.pot||0)-ovr(p)>=(wl&&p.age>=26?1:2));
     const reg=wl?new Set(domestic(t.id).filter(p=>!p.ys).sort((a,b)=>ovr(b)-ovr(a)||a.id-b.id).slice(0,12).map(p=>p.id)):null; /* title window: a regular's gain counts this season */
-    const opts=[]; for(const p of C)for(const k of OVSK){ if(!left[k]||!ovsElig(p,k))continue; const v=ovsAiVal(p,k,t.id); if(v>=.3)opts.push({p,k,v,e:v/(OVS[k].c+OVS[k].fix/OVS[k].lim)*(reg&&reg.has(p.id)?1.6:1)}); }
+    const opts=[]; for(const p of C)for(const k of OVSK){ if(!left[k]||!ovsElig(p,k))continue; const v=ovsAiVal(p,k,t.id); if(v>=.3)opts.push({p,k,v,e:v/(OVS[k].c+OVS[k].fix/OVS[k].lim)*(reg&&reg.has(p.id)?1.6:1)*(cpIds(t.id).includes(p.id)?1.8:1)}); /* 핵심 유망주 우선(카페 11-28) */ }
     opts.sort((a,b)=>b.e-a.e||a.p.id-b.p.id||OVSK.indexOf(a.k)-OVSK.indexOf(b.k));
     for(const x of opts){ if(used.has(x.p.id)||!left[x.k])continue; const L=out[x.k][t.id]||[]; const c=OVS[x.k].c+(L.length?0:OVS[x.k].fix); if(c>bud)continue;
       ledger(t.id,'dev',c); bud-=c; out.xc[t.id]=(out.xc[t.id]||0)+c; L.push(x.p.id); out[x.k][t.id]=L; used.add(x.p.id); left[x.k]--; (out.xr[x.k]=out.xr[x.k]||[]).push(x.p.id); } } }

@@ -521,3 +521,25 @@ body .sheet.psh.pf-screen{width:calc(100vw / var(--z,1));max-width:none}
 .inj-tab .pf-status{margin-bottom:6px}.inj-t :is(th,td){text-align:left}.inj-t :is(th,td):nth-child(4){text-align:right}.inj-t td,.inj-t th{white-space:nowrap}.inj-t td:nth-child(3){white-space:normal;min-width:120px}.inj-t tr.inj-now td{background:color-mix(in srgb,var(--bad,#c33) 10%,transparent)}
 @media(min-width:900px){.inj-tab{grid-template-columns:minmax(260px,340px) minmax(0,1fr);align-items:start}}
 @media(min-width:1100px){.inj-tab .inj-list .tw{max-height:calc(100dvh / var(--z,1) - 260px);overflow:auto}.inj-tab .inj-list thead th{position:sticky;top:0;background:var(--panel);z-index:1}}
+
+/* Owner 11-28 ("창 비율이 안 맞는다"): on wide PCs every column breaks at the same band line. Top band: card · abilities · report · state+chart · career;
+   bottom band: contract · season stats · pitch mix / field position · identity. Before, column 4 split at its own heights (state/chart/pitch) and
+   cards kept min-content heights, so edges did not line up. Cards scroll inside their box (overflow:auto above). */
+@media(min-width:1500px){
+#sheet .pf-overview:not(.ov-overview){grid-template-rows:minmax(0,.95fr) minmax(0,1fr) minmax(0,.9fr)!important}
+#sheet .pf-overview:not(.ov-overview) .pf-fmcard{grid-area:1/1/3/2!important}
+#sheet .pf-overview:not(.ov-overview) .pf-ctc{grid-area:3/1/4/2!important}
+#sheet .pf-overview:not(.ov-overview):has(.pf-ctc.pf-off) .pf-fmcard{grid-area:1/1/4/2!important}
+#sheet .pf-overview:not(.ov-overview) .pf-attributes{grid-area:1/2/3/3!important}
+#sheet .pf-overview:not(.ov-overview) .pf-report{grid-area:1/3/3/4!important}
+#sheet .pf-overview:not(.ov-overview) .pf-season-table{grid-area:3/2/4/4!important}
+#sheet .pf-overview:not(.ov-overview) .pf-state{grid-area:1/4/2/5!important}
+#sheet .pf-overview:not(.ov-overview) .pf-radar{grid-area:2/4/3/5!important}
+#sheet .pf-overview:not(.ov-overview) :is(.pf-pitch-head,.pf-pos-mini){grid-area:3/4/4/5!important}
+#sheet .pf-overview:not(.ov-overview):not(:has(:is(.pf-pitch-head,.pf-pos-mini):not(.pf-off))) .pf-radar{grid-area:2/4/4/5!important}
+#sheet .pf-overview:not(.ov-overview) .pf-career{grid-area:1/5/3/6!important;max-height:none!important}
+#sheet .pf-overview:not(.ov-overview) .pf-ident{grid-area:3/5/4/6!important}
+#sheet .pf-overview:not(.ov-overview):has(.pf-career.pf-off) .pf-ident{grid-area:1/5/4/6!important}
+#sheet .pf-overview:not(.ov-overview):has(.pf-ident.pf-off) .pf-career{grid-area:1/5/4/6!important}
+#sheet .pf-overview:not(.ov-overview)>*>*{min-height:0!important}
+}

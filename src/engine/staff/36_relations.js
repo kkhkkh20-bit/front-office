@@ -279,7 +279,7 @@ function mgrView(p){ const m=G.mgr[G.user]; if(!m||m.interim||!p||p.team!==G.use
   const line=fut-cur>=8?(fut>=62?'2~3년 안에 팀의 기둥이 됩니다':'꾸준히 쓰면 1군 주전감입니다'):fut-cur>=3?'조금 더 올라옵니다':p.age>=31?'내려가는 길입니다. 길게 보지 않는 게 좋습니다':'지금이 거의 다 큰 모습입니다';
   return {fut,line,sd,eye:m.eye}; }
 /* 감독이 미는 선수: 시즌마다 1~2명. 단장이 함께 밀어주면 성장이 빨라진다 */
-function mpickPlan(){ try{ aiMpickPlan(); }catch(e){} try{ aiMentorPick(); }catch(e){} /* 다른 구단 감독도 미는 선수를 정하고, 단장이 받아 준다(99_ai_parity) */ const m=G.mgr[G.user]; if(!m||m.interim)return; mgrAttr(m); const P=G.mpick; if(P&&P.y===G.year&&P.mid===m.id)return;
+function mpickPlan(){ try{ aiMpickPlan(); }catch(e){} try{ aiCpPlan(); }catch(e){} try{ aiMentorPick(); }catch(e){} /* 다른 구단 감독도 미는 선수를 정하고, 단장이 받아 준다(99_ai_parity) */ const m=G.mgr[G.user]; if(!m||m.interim)return; mgrAttr(m); const P=G.mpick; if(P&&P.y===G.year&&P.mid===m.id)return;
   const last=P&&P.y===G.year-1&&P.mid===m.id?new Set(P.ids||[]):new Set(); /* 작년에 민 선수는 빼고(플레이 테스트 11-13: 해마다 같은 선수·같은 문장) */
   const cands=domestic(G.user).filter(p=>p.age<=26&&!p.ys&&!(p.joinY>G.year)&&!last.has(p.id)).map(p=>({p,v:mgrView(p)})).filter(x=>x.v&&!x.v.mute&&x.v.fut-ovr(x.p)>=5).sort((a,b)=>(b.v.fut-ovr(b.p)*.3)-(a.v.fut-ovr(a.p)*.3)).slice(0,2);
   G.mpick={y:G.year,mid:m.id,ids:cands.map(x=>x.p.id),back:null,day:G.day}; if(!cands.length)return;
@@ -291,6 +291,28 @@ EVH.mpick={ autoPick(){ return 0; },autoWhy(e,i){ return i===0?'비서: 비용 �
   if(G.unemp||P.y!==G.year||!ids.length){ if(!G.unemp&&P.y===G.year){P.ids=(P.ids||[]).filter(eligible);if(!P.ids.length)P.back=false;}e.void=true;return '현재 함께 밀어줄 추천 선수가 없어 이 제안은 끝났습니다. 아무것도 바꾸지 않았습니다.'; }
   P.ids=ids; if(i===0){ P.back=true; m.rel=clamp(m.rel+4,0,100); for(const id of ids){ const p=G.players[id]; if(p)p.mor=clamp((p.mor??60)+5,0,100); } const hurt=[]; for(const id of ids){ const p=G.players[id]; if(!p)continue; for(const q of playersOf(G.user))if(q!==p&&!e.data.ids.includes(q.id)&&q.isP===p.isP&&pSlot(q)===pSlot(p)&&!q.ys){ q.mor=clamp((q.mor??60)-3,0,100); hurt.push(q.name); } } /* 같은 자리 경쟁자는 출전 기회가 줄어 기분이 내려간다 */ return '감독과 함께 밀어주기로 했습니다. 감독 관계 개선.'; } P.back=false; m.rel=clamp(m.rel-2,0,100); return '감독 관계 조금 악화.'; } };
 function mpickMult(p){ if(p.team!=null&&(p.team!==G.user||G.unemp))return aiMpickMult(p); const P=G.mpick; const m=G.mgr[G.user]; return P&&P.back&&P.y===G.year&&P.ids.includes(p.id)&&p.team===G.user&&m&&!m.interim&&(P.mid==null||P.mid===m.id)?1.3:1; } /* 그 감독이 밀던 선수: 감독이 바뀌거나 대행 체제면 끝 */
+/* ===== 핵심 유망주 지정 (cafe 11-28 kimkimz: "real clubs single out core prospects and raise them step by step"; owner 11-28 approved) =====
+ Every club's GM may name up to CP_N domestic players aged 26 or younger as this season's core prospects (not 육성선수, not away/military).
+ Owner 11-28: no growth multiplier. Core prospects are managed more, through the existing systems: coaches train them one step harder
+ (trnIAuto, policy caps and injury risk unchanged), the manager leans toward playing them in the 1st team (polBonus +1.2 = mgrFitB), in the 2nd team they are a
+ standing 2군 regular request (futReqCandidate), and they come first for overseas programs (our list order/default, AI top-up x1.8). Mood +3, rivals at the slot -3. Picks are locked for the season (no swap). Stored as team.core = {y, ids}.
+ AI GMs pick the same way a week after opening (aiCorePlan: own estimate = pot + hashed GM error, no RNG); off while the world is built. */
+const CP_N=2;
+function cpOk(p,tid){ return !!p&&p.team===tid&&!p.foreign&&!p.prospect&&p.age<=26&&!p.ys&&!(p.joinY>G.year)&&!isAway(p); }
+function cpIds(tid){ const t=team(tid), C=t&&t.core; return C&&C.y===G.year?(C.ids||[]):[]; }
+function cpApply(tid,p){ const t=team(tid); if(!t.core||t.core.y!==G.year)t.core={y:G.year,ids:[]}; t.core.ids.push(p.id); p.mor=clamp((p.mor??60)+3,0,100);
+  const hurt=[]; for(const q of playersOf(tid))if(q!==p&&!t.core.ids.includes(q.id)&&q.isP===p.isP&&pSlot(q)===pSlot(p)&&!q.ys){ q.mor=clamp((q.mor??60)-3,0,100); hurt.push(q.name); } return hurt; }
+function cpWhyNot(pid){ if(G.unemp)return '구단을 맡고 있지 않습니다.'; const p=G.players[+pid]; if(!p||p.team!==G.user)return '우리 선수가 아닙니다.';
+  if(cpIds(G.user).includes(p.id))return `${p.name}은(는) 이미 올해 핵심 유망주입니다.`;
+  if(!cpOk(p,G.user))return p.foreign?'외국인 선수는 지정할 수 없습니다.':p.age>26?'26세 이하 선수만 지정할 수 있습니다.':p.ys?'육성선수는 정식 선수로 등록한 뒤 지정할 수 있습니다.':'지금은 지정할 수 없는 선수입니다(입대·이탈·합류 전).';
+  if(cpIds(G.user).length>=CP_N)return `올해 핵심 유망주는 ${CP_N}명까지입니다(${cpIds(G.user).map(id=>G.players[id]?.name).filter(Boolean).join(', ')}). 지정은 시즌 끝까지 유지됩니다.`;
+  return ''; }
+function corePick(pid){ const e=cpWhyNot(pid); if(e)return e; const p=G.players[+pid]; const hurt=cpApply(G.user,p);
+  return `${p.name}을(를) ${G.year} 핵심 유망주로 지정했습니다. 올해 코치진이 훈련을 한 단계 더 시키고, 감독은 기용 쪽으로 기울며, 2군에 있으면 2군 주전으로 꾸준히 뜁니다. 해외 연수 신청 목록에서도 먼저 나옵니다. 기분이 오릅니다.${hurt.length?` 같은 자리 ${hurt.slice(0,3).join(', ')}의 기분은 조금 내려갑니다.`:''} 지정은 시즌 끝까지 유지됩니다(${cpIds(G.user).length}/${CP_N}).`; }
+function aiCpPlan(){ if(WORLD_BUILD)return; for(const t of G.teams){ if(t.id===ME()||(t.core&&t.core.y===G.year))continue; t.core={y:G.year,ids:[]};
+    const mp=t.mpick&&t.mpick.y===G.year&&t.mpick.back?new Set(t.mpick.ids||[]):new Set();
+    const C=domestic(t.id).filter(p=>cpOk(p,t.id)&&!mp.has(p.id)).map(p=>({p,fut:clamp(Math.round(p.pot+hn('gcore'+t.id+':'+G.year,p.id)*4),20,80)})).filter(x=>x.fut-ovr(x.p)>=5).sort((a,b)=>(b.fut-ovr(b.p)*.3)-(a.fut-ovr(a.p)*.3)||a.p.id-b.p.id).slice(0,CP_N);
+    for(const x of C)cpApply(t.id,x.p); } }
 /* 감독 안목 성적표: 예측과 실제 성장 비교 (시즌 끝에) */
 function mgrEyeReport(){ const m=G.mgr[G.user]; const P=G.mpick; if(!m||!P||P.y!==G.year||!P.ids.length)return; const L=P.ids.map(id=>G.players[id]).filter(Boolean); if(!L.length)return;
   const txt=L.map(p=>{ const h=(p.oh||[]).slice(-2); const d=h.length===2?h[1].o-h[0].o:0; return `${p.name} ${d>=0?'+':''}${d}`; }).join(', '); (G.mpickLog=G.mpickLog||[]).unshift({y:G.year,mid:m.id,txt,back:P.back}); if(G.mpickLog.length>10)G.mpickLog.length=10; }

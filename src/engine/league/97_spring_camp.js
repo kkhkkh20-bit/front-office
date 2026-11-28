@@ -217,7 +217,8 @@ function exhStand(){ const E=G.exh; return E?Object.entries(E.rec).map(([id,r])=
 function exhEnd(){ const E=G.exh; E.done=true; const st=exhStand(); const top=st[0];
   news('리그',`${G.year} 시범경기 마감, 1위 ${tshort(top.tid)}`,`${tname(top.tid)}이(가) ${top.r[0]}승 ${top.r[1]}패${top.r[2]?` ${top.r[2]}무`:''}로 시범경기 1위에 올랐습니다. 시범경기 순위는 정규시즌과 무관합니다.`,0,{tid:top.tid});
   if(G.unemp)return; const rk=st.findIndex(x=>x.tid===G.user)+1, my=E.rec[G.user]; const L=exhLeaders(E.ps,G.user,12,12);
-  news('팬',rk<=3?`시범경기 ${rk}위, "올해는 다르다?"`:rk>=8?`시범경기 ${rk}위에 팬들 한숨`:`시범경기 ${rk}위, 팬들 "본게임은 지금부터"`,rk<=3?`"시범경기 성적은 의미 없다지만 그래도 기분은 좋다." ${L.b[0]?`${L.b[0].p.name} 타격감에 기대가 크다는 글이 많습니다.`:''}`:rk>=8?`"시범경기니까 괜찮다"는 글과 "이대로면 큰일"이라는 글이 엇갈립니다.${L.bw[0]?` ${L.bw[0].p.name} 부진을 걱정하는 글이 많습니다.`:''}`:'성적보다 주전 경쟁 결과에 관심이 쏠립니다.',rk<=3?1:rk>=8?-1:0);
+  const ti=clubTitleInfo(G.user); /* cafe 11-28: champions are not "is this year different?" */
+  news('팬',rk<=3?(ti.def?`디펜딩 챔피언 시범경기 ${rk}위, "역시 챔피언"`:ti.n&&ti.drought<=3?`시범경기 ${rk}위, "올해도 우리 차례"`:`시범경기 ${rk}위, "올해는 다르다?"`):rk>=8?(ti.def?`디펜딩 챔피언 시범경기 ${rk}위, 팬들 "본게임은 다르다"`:`시범경기 ${rk}위에 팬들 한숨`):`시범경기 ${rk}위, 팬들 "본게임은 지금부터"`,rk<=3?`"시범경기 성적은 의미 없다지만 그래도 기분은 좋다." ${L.b[0]?`${L.b[0].p.name} 타격감에 기대가 크다는 글이 많습니다.`:''}`:rk>=8?`"시범경기니까 괜찮다"는 글과 "이대로면 큰일"이라는 글이 엇갈립니다.${L.bw[0]?` ${L.bw[0].p.name} 부진을 걱정하는 글이 많습니다.`:''}`:'성적보다 주전 경쟁 결과에 관심이 쏠립니다.',rk<=3?1:rk>=8?-1:0);
   const m=G.mgr[G.user]; if(!m||m.interim)return; const d=depth(G.user); const reg=new Set([...d.start,...d.sp].map(p=>p.id));
   const C=exhLeaders(E.ps,G.user,12,12,true); const up=C.b.filter(x=>!reg.has(x.p.id)).concat(C.p.filter(x=>!reg.has(x.p.id))).slice(0,2), dn=C.bw.filter(x=>reg.has(x.p.id)).concat(C.pw.filter(x=>reg.has(x.p.id))).slice(0,2);
   const tone=m.disc>=62?'결과로 말하는 겁니다.':m.disc<=38?'시범경기는 시범경기입니다. 너무 신경 쓰지 않으려 합니다.':'숫자만 보지는 않겠지만 참고는 하겠습니다.';

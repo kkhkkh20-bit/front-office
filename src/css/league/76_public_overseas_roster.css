@@ -21,3 +21,7 @@
 /* Depth groups (owner 11-26): 주전 / 백업·불펜 / 유망주 header rows inside the scrolling table. */
 .ov-club-card .ov-public-table tr.ov-tier-row th{width:auto;min-width:0;max-width:none;height:30px;padding:5px 9px;text-align:left;font-size:12px;font-weight:600;color:var(--ink);background:var(--panel2,var(--panel));border-top:1px solid var(--line);border-right:0}
 .ov-club-card .ov-public-table tr.ov-tier-row th>span{margin-left:6px;font-weight:400;color:var(--muted)}
+
+/* cafe 11-28 리넬: roster search options fold on phones; PC keeps them open without the summary line */
+.ov-club-card .ov-filt-det{flex:1 1 auto;min-width:0}.ov-club-card .ov-filt-det>summary{cursor:pointer;list-style:none;display:flex;gap:6px;align-items:baseline;min-height:36px;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:var(--panel2);font-size:13px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.ov-club-card .ov-filt-det>summary::-webkit-details-marker{display:none}.ov-club-card .ov-filt-det>summary::after{content:'▾';margin-left:auto}.ov-club-card .ov-filt-det[open]>summary::after{content:'▴'}.ov-club-card .ov-filt-det[open]>.ov-public-selects{margin-top:6px}
+@media(min-width:701px){.ov-club-card .ov-filt-det>summary{display:none}.ov-club-card .ov-filt-det[open]>.ov-public-selects{margin-top:0}}

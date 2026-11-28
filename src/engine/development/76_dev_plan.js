@@ -81,7 +81,7 @@ function trnCn(tid){ try{ if(tid==null||!G.coach)return 55; if(_trnCnC.g!==G||_t
 const trnInjN=p=>(p.injHist||[]).filter(h=>h.d!=null&&G.day-h.d<=365).length; /* 최근 1년 부상 */
 /* 코치진이 고르는 강도와 그 이유: 점수 = 체력 + 젊음 + 컨디셔닝코치 - 나이 - 최근 부상 - 피로, 방침만큼 위아래로 */
 function trnIAuto(p){ const pol=trnPolOf(p.team), o=TRNPOL[pol].o; if(p.injOut>0)return {i:pol==='rec'?0:1,w:'재활 중'};
-  const d=trnDur(p), n=trnInjN(p), f=p.fat||0; const W=[[(d-50)/10,d>=60?'체력 높음':d<42?'체력 낮음':''],[p.age<=24?1:0,'젊은 선수'],[-(p.age>=34?2:p.age>=31?1:0),'30대 체력 관리'],[-Math.min(3,n),'최근 부상'],[-(f>=60?2:f>=40?1:0),'피로 누적'],[(trnCn(p.team)-55)/20,'']];
+  const d=trnDur(p), n=trnInjN(p), f=p.fat||0; const W=[[(d-50)/10,d>=60?'체력 높음':d<42?'체력 낮음':''],[p.age<=24?1:0,'젊은 선수'],[-(p.age>=34?2:p.age>=31?1:0),'30대 체력 관리'],[-Math.min(3,n),'최근 부상'],[-(f>=60?2:f>=40?1:0),'피로 누적'],[(trnCn(p.team)-55)/20,''],[p.team!=null&&cpIds(p.team).includes(p.id)?1.5:0,'핵심 유망주']]; /* 핵심 유망주는 코치진이 한 단계 더 시킨다(방침 상한·부상 위험은 그대로, 카페 11-28) */
   const s=W.reduce((a,x)=>a+x[0],0)+o; let i=s>=3?3:s>=1.2?2:s>=-2.5?1:0; /* 균형 방침에서 보통이 대부분이 되게(리그 기본과 비슷) */ const dy=p.age<=24&&d>=70&&n===0&&f<40; /* 튼튼한 젊은 선수는 어느 방침이든 코치진이 아주 강하게까지 올릴 수 있다(AI도 같은 수단) */ if(!(dy&&s>=3)){ if(pol==='bal')i=Math.min(i,2); if(pol==='rec')i=Math.min(i,1); } else i=3;
   const top=W.filter(x=>x[1]).sort((a,b)=>Math.abs(b[0])-Math.abs(a[0]))[0]; return {i,w:top&&Math.abs(top[0])>=.5?top[1]:'무난한 몸 상태'}; }
 /* 지시는 현재 영입 회차에만 귀속한다. 같은 선수를 재영입해도 예전 강도 건의가 되살아나지 않는다. */

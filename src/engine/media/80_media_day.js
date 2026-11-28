@@ -5,6 +5,10 @@
  - 감독이 '우승'이나 '가을야구'를 공언하면 시즌 뒤 지켰는지 다시 기사가 난다.
  - 포스트시즌(준플레이오프부터): 1차전 하루 전. 감독이 선수 2명을 고른다.
  단장이 직접 질문에 답하는 일은 FA 영입·이탈, 트레이드, 감독 선임·경질 직후, 시즌 결산 인터뷰로 따로 온다. */
+/* Club title history before season y (cafe 11-28 단비동: fans/players spoke the same every year even after titles).
+   titles: Korean Series title years < y; def: won y-1 (defending champion); streak: consecutive titles ending y-1; drought: years since the last title (null = never). Read-only, no RNG */
+function clubTitleInfo(tid,y){ y=y??G.year; const T=(G.history||[]).filter(h=>h.y<y&&h.champ===tid).map(h=>h.y).sort((a,b)=>a-b); let st=0; while(T.includes(y-1-st))st++;
+  return {titles:T,n:T.length,def:T.includes(y-1),streak:st,drought:T.length?y-1-T[T.length-1]:null}; }
 /* 미디어데이 주장 = 선수단 투표로 뽑은 주장(t.cap). 없거나 떠났으면 그때 선출한다 */
 function mdAvailable(p,tid){ return !!(p&&p.team===tid&&healthy(p)&&!isAway(p)&&!(p.joinY>G.year)); }
 function mdCaptain(tid){return captainOf(tid);}
@@ -42,12 +46,20 @@ const MD_STYLE={data:'"준비한 대로 숫자가 나오면 결과는 따라옵�
 /* 감독 목표 발언: 예상 순위 r, 성향 */
 function mdMgrGoal(tid,r){ const m=G.mgr[tid]; if(!m||m.interim)return {k:null,t:'"주어진 상황에서 최선을 다하겠습니다."',w:'최선'};
   mgrFix(m); const bold=m.ego>=65||mgrVoice(m)==='fire';
+  const ti=clubTitleInfo(tid); if(ti.def){ const nx=ti.streak+1; /* defending champion: speak as the champion (cafe 11-28) */
+    if(r<=5)return bold?{k:'champ',t:`"목표는 ${nx}연패입니다. 우승 반지 하나로 만족할 선수는 없습니다."`,w:`${nx}연패`}:{k:'ps',t:'"디펜딩 챔피언이라는 말에 기대지 않겠습니다. 도전자의 마음으로 다시 시작합니다."',w:'정상 수성'};
+    return bold?{k:'ps',t:'"전력이 빠졌다는 평가는 압니다. 그래도 챔피언은 챔피언입니다. 가을에서 증명하겠습니다."',w:'가을야구'}:{k:null,t:'"우승 멤버가 많이 바뀌었습니다. 새 얼굴들이 자리 잡는 게 먼저입니다."',w:'재정비'}; }
   if(r<=2)return bold?{k:'champ',t:'"목표는 우승입니다. 그 외에는 생각하지 않습니다."',w:'우승'}:{k:'ps',t:'"정상에 도전하겠습니다. 가을야구는 기본으로 생각합니다."',w:'정상 도전'};
   if(r<=5)return bold?{k:'champ',t:'"우리도 우승 후보라고 생각합니다. 끝까지 가겠습니다."',w:'우승'}:{k:'ps',t:'"가을야구가 첫 목표입니다."',w:'가을야구'};
   return bold?{k:'ps',t:'"평가가 낮은 건 압니다. 가을야구로 증명하겠습니다."',w:'가을야구'}:{k:null,t:'"한 계단씩 올라가는 시즌을 만들겠습니다."',w:'한 계단씩'}; }
 /* 선수 발언: 성격(욕심·충성·프로의식)과 지난 기록 */
 function mdPlayerLine(p,role){ initPers(p); const h=seasonTotal(p,G.year-1,'1군'); const P=p.pers;
   const pk=L=>L[Math.floor(u01('mdl'+G.year+role,p.id)*L.length)];
+  const ti=clubTitleInfo(p.team), nx=ti.streak+1; /* champions talk like champions (cafe 11-28) */
+  if(ti.def&&(role==='cap'||role==='cap2'))return pk(ti.streak>=2?[`"${nx}연패라는 말이 아직도 실감이 안 납니다. 그래서 더 무섭게 준비했습니다."`,`"왕조라는 말은 기자분들이 하시는 거고, 저희는 올해도 한 경기씩입니다."`,`"다들 우리를 잡으려고 덤빕니다. 그게 챔피언의 숙명이죠. 피하지 않겠습니다."`]
+      :[`"지난해 우승은 지난해 일입니다. 반지는 서랍에 넣어 두고 다시 시작했습니다."`,`"이번엔 지키는 입장입니다. 모든 팀이 우리를 보고 올라올 텐데, 그래서 더 재밌습니다."`,`"${nx}연패, 숨기지 않겠습니다. 우승 맛을 본 선수들이라 욕심이 더 커졌습니다."`]);
+  if(ti.def&&!p.isP&&P.amb<14&&p.age>24)return pk([`"우승하고 나니 겨울이 짧더라고요. 그래도 몸은 더 잘 만들었습니다."`,`"한 번 해 보니 또 하고 싶습니다. 그 마음 하나로 준비했습니다."`]);
+  if(!ti.def&&ti.n===0&&(G.history||[]).length>=10&&(role==='cap'||role==='cap2')&&P.loy>=13)return pk([`"아직 이 팀에서 우승을 못 해 봤습니다. 팬들께 그 장면을 꼭 보여 드리고 싶습니다."`,`"우승 없는 세월이 길었습니다. 올해가 그 끝이었으면 합니다."`]);
   if(role==='cap'||role==='cap2'){ return pk(P.loy>=13?[`"팬들께 받은 응원, 올해는 꼭 돌려드리겠습니다. 마지막까지 이 팀에서 웃고 싶습니다."`,`"이 유니폼을 입고 우승하는 게 꿈입니다. 올해가 그해였으면 합니다."`,`"원정 경기장에서도 우리 팬 목소리가 제일 큽니다. 그 응원에 답하겠습니다."`]
       :P.pro>=13?[`"캠프에서 선수들 몸을 잘 만들었습니다. 부상 없이 끝까지 가는 게 주장으로서 목표입니다."`,`"작년에 부족했던 걸 겨울 내내 고쳤습니다. 숫자로 보여 드리겠습니다."`,`"주장은 말보다 행동입니다. 제일 먼저 나와서 제일 늦게 들어가겠습니다."`]
       :P.amb>=13?[`"목표는 높게 잡았습니다. 가을 끝까지 야구하겠습니다."`,`"올해는 우리가 주인공이 될 차례입니다."`]

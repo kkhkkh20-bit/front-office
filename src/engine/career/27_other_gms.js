@@ -166,6 +166,20 @@ function pkDrafted(y,k){ const [rd,o,ky]=k.split(':').map(Number); if(Number.isF
 function tradeReport(tr){ if(!tr.gi)return null; const me=tr.me??G.user; const K=tr.pkk||{}; const dp=L=>(L||[]).map(k=>pkDrafted(K.y,k)).filter(id=>id!=null);
   const E=id=>tr.end&&tr.end[id]!=null?tr.end[id]:null; const got=sum([...tr.gi,...dp(K.get)].map(id=>warSince(id,tr.y,tr.snap,me,E(id)))), gave=sum([...tr.go,...dp(K.give)].map(id=>warSince(id,tr.y,tr.snap,trTo(tr,id),E(id)))); return {got,gave,net:got-gave}; } /* 받은·준 지명권으로 뽑은 신인도 성과에(검수 11-09w) */
 function tradeGrade(tid,give,get,cash,pk){ const U=team(G.user); pk=pkNorm(pk); const d=stackIn(get.map(id=>tval(U,G.players[id],'in')))-sum(give.map(id=>tval(U,G.players[id],'out')))-(cash||0)/250+sum(pk.get.map(k=>pkVal(U,k)))-sum(pk.give.map(k=>pkVal(U,k))); /* 지명권도 등급에(검수 11-06) */ /* cash: 우리가 낸 현금(+) 받은 현금(-). 10억이면 4점 */ return d>=8?'A':d>=3?'B':d>=-3?'C':d>=-8?'D':'F'; }
+/* Trade re-evaluation (cafe 11-28 단비동: "trade opinion is mostly negative; re-judge successful trades later").
+   The press grade above is a value comparison at signing. One season later (settlement of the season after the trade year)
+   the press re-judges with what actually happened: 1st-team WAR the players we got produced for us vs what the players we gave
+   produced for the other club, over the trade year (after the deal: team-filtered lines) and the following season.
+   Deterministic, no RNG; only the GM's own trades (G.trades), so AI parity is unaffected. Stored as tr.re = {y, g, wi, wo}. */
+function tradeWarFor(id,tid,ys){ const p=G.players[id]; let w=0; for(const y of ys){ let h=null; if(p)h=seasonTotalT(p,y,'1군',tid); else { const a=(G.arch||{})[id]; try{ const x=a&&archSeason(a,y); if(x&&(x.t==null||x.t===tid))h=x; }catch(e){} } if(h)w+=warOf(h,p||{id,arch:(G.arch||{})[id],isP:(G.arch||{})[id]?.isP,r:{}})||0; } return w; }
+const reGrade=d=>d>=3?'A':d>=1?'B':d>=-1?'C':d>=-3?'D':'F';
+function tradeReeval(tr,y){ if(!tr||tr.re||tr.y!==y-1)return null; const U=tr.me??G.user, ys=[y-1,y];
+  const wi=Math.round(sum((tr.gi||[]).map(id=>tradeWarFor(id,U,ys)))*10)/10, wo=Math.round(sum((tr.go||[]).map(id=>tradeWarFor(id,tr.with,ys)))*10)/10;
+  tr.re={y,d:G.day,g:reGrade(wi-wo),wi,wo}; return tr.re; }
+function tradeReevalNews(tr){ const R0=tr.re; if(!R0||(tr.me??G.user)!==ME())return; const g0=tr.grade||'C', up='AB'.includes(R0.g)&&!'AB'.includes(g0), dn='DF'.includes(R0.g)&&!'DF'.includes(g0);
+  const gets=(tr.get||[]).join('·'), gives=(tr.give||[]).join('·');
+  news('구단',up?`1년 뒤 다시 본 트레이드: "${gets} 영입은 성공작"`:dn?`1년 뒤 다시 본 트레이드: "${gives}을(를) 너무 쉽게 내줬다"`:`1년 뒤 다시 본 트레이드: ${gets} ↔ ${gives}`,
+    `${tr.y}년 ${tname(tr.with)}와(과)의 트레이드를 지난 두 시즌 실제 기록으로 다시 평가했습니다. 데려온 선수 WAR ${R0.wi.toFixed(1)}(우리 팀에서), 내준 선수 WAR ${R0.wo.toFixed(1)}(상대 팀에서). 당시 평점 ${g0} → 재평가 ${R0.g}.`,0,{tid:G.user}); }
 /* 다른 구단끼리 트레이드 */
 /* AI가 얹을 현금: 받는 쪽(B) 눈에 모자란 값(gap)을 메울 만큼, 한 거래 20억·쓸 수 있는 현금 안에서(cashFor·cashVal과 같은 식) */
 function aiCashTop(A,B,gap,outV,bench){ if(!(gap>0))return 0; const c=cashFor(B,gap,outV!=null?trCashCap(outV,bench):null); /* 우리와 같은 현금 한도: 내주는 값의 22%까지 */ if(!c)return 0; if(c>2000||c>(A.cash||0)-AI_CASH_BUF)return 0; return c; }

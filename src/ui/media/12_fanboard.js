@@ -25,8 +25,8 @@ function fanThreads(){ const T=[]; const me=G.user; const MN=tnick(me); const fa
   /* 1-2) 포스트시즌 시리즈 결과: 올라갔는지·탈락했는지·업셋인지(정규시즌 연승·연패 글은 정규시즌 중에만) */
   try{ const P=G.ps; if(P&&P.res&&P.resD){ for(const [rd,r] of Object.entries(P.res)){ const d=P.resD[rd]; if(d==null||d<G.cal.open||(r[0]!==me&&r[1]!==me))continue;
       const won=r[0]===me, op=won?r[1]:r[0], R=ROUNDK[rd]||rd; const si=t=>{ const i=(P.seeds||[]).indexOf(t); return i<0?9:i; }; const upset=won&&si(me)>si(op); const champ=won&&rd==='ks';
-      const bank=champ?'psChamp':!won?'psOut':upset?'psUpset':'psAdv';
-      add({id:'ps'+G.year+rd,d,cat:'경기',title:champ?`한국시리즈 우승!!! ${r[2]}승 ${r[3]}패`:!won?`${R} ${r[3]}승 ${r[2]}패 탈락... 올 시즌 총평`:upset?`${R} 업셋! ${tshort(op)} 잡았다 (${r[2]}승 ${r[3]}패)`:`${R} 통과! (${r[2]}승 ${r[3]}패)`,
+      const rep=champ&&clubTitleInfo(me,G.year).def; /* 연속 우승(카페 11-28) */ const bank=champ?(rep?'psChampRe':'psChamp'):!won?'psOut':upset?'psUpset':'psAdv';
+      add({id:'ps'+G.year+rd,d,cat:'경기',title:champ?(rep?`${clubTitleInfo(me,G.year).streak+1}연패!!! 한국시리즈 ${r[2]}승 ${r[3]}패`:`한국시리즈 우승!!! ${r[2]}승 ${r[3]}패`):!won?`${R} ${r[3]}승 ${r[2]}패 탈락... 올 시즌 총평`:upset?`${R} 업셋! ${tshort(op)} 잡았다 (${r[2]}승 ${r[3]}패)`:`${R} 통과! (${r[2]}승 ${r[3]}패)`,
         body:`${R}: ${tname(r[0])} ${r[2]}승 ${r[3]}패로 승리.`,tid:me,hot:true,cm:fComments('psc'+G.year+rd,bank,won?'pos':'mix',{R,O:tnick(op)},7,me,fa)}); } } }catch(e){ console.error(e); }
   /* 2) 연승·연패: 정규시즌 중에만(시즌이 끝나면 정규시즌 마지막 흐름 이야기를 계속 올리지 않는다) */
   if(period()==='season')try{ const st=streakOf(me)||''; const m=st.match(/(\d+)\s*(연승|연패)/); if(m&&+m[1]>=3&&!fbStreakCool(me,+m[1],m[2]==='연승')){ const w=m[2]==='연승'; const k=`s${G.day}`; const n=m[1]; const TT=w?[`${n}연승 실화냐`,`${n}연승 달린다`,`요즘 우리 팀 왜 이렇게 잘함? ${n}연승`,`${n}연승 기념 글`,`이 기세 언제까지 가냐 (${n}연승)`]:[`${n}연패... 다들 괜찮으세요`,`${n}연패 중 정신 승리 스레드`,`${n}연패, 뭐가 문제냐`,`오늘도 졌다 (${n}연패)`,`${n}연패 끊을 사람 구함`]; const tt=TT[Math.floor(fRng('stt'+G.year+G.day)()*TT.length)]; add({id:'st'+G.day,d:G.day,cat:'잡담',title:tt,body:'',tid:me,cm:fComments('stc'+G.day,w?'wstreak':'lstreak',w?'pos':'neg',{n:m[1]},6,me,fa),hot:true}); } }catch(e){}
@@ -52,6 +52,11 @@ function fanThreads(){ const T=[]; const me=G.user; const MN=tnick(me); const fa
     const vars={p:gets[0]||'',q:gives[0]||'',pos,O:tnick(t.with)};
     add({id:'tr'+t.d+(t.gi||[]).join('.'),d:t.d,cat:'오피셜',title:`${gets.join('·')} ↔ ${gives.join('·')} 트레이드`,body:`${tname(t.with)}와(과) 트레이드. 언론 평점 ${gr}(A 최고~F 최저, 받은 선수와 내준 선수의 가치 비교).`,tid:me,ref:t.gi&&t.gi[0],hot:true,
       cm:fComments('tc'+t.d+gets.join(),good?'tradeG':bad?'tradeB':'tradeE',good?'pos':bad?'neg':'mix',vars,8,me,fa).concat(fComments('tr2'+t.d,'rival',bad?'pos':good?'neg':'mix',{...vars,O:tnick(t.with),p:gives[0]||'',q:gets[0]||''},2,t.with,0))}); }
+  /* 5-2) 1년 뒤 트레이드 재평가(카페 11-28): 실제 WAR로 다시 본 결과 */
+  for(const t of (G.trades||[]).filter(x=>x.re&&(x.me??G.user)===G.user).slice(-4)){ const gets=(t.gi||[]).map(sn).filter(Boolean), gives=(t.go||[]).map(sn).filter(Boolean); if(!gets.length&&!gives.length)continue;
+    const g=t.re.g, good=/[AB]/.test(g), bad=/[DF]/.test(g), d=t.re.d??t.d;
+    add({id:'tre'+t.d+(t.gi||[]).join('.'),d,cat:'잡담',title:`[재평가] ${t.y} ${gets.join('·')} ↔ ${gives.join('·')} 트레이드 1년 뒤`,body:`데려온 선수 WAR ${t.re.wi.toFixed(1)} · 내준 선수 WAR ${t.re.wo.toFixed(1)} · 당시 평점 ${t.grade||'C'} → 재평가 ${g}`,tid:me,ref:t.gi&&t.gi[0],hot:good||bad,
+      cm:fComments('tre'+t.d+gets.join(),'tradeRe',good?'pos':bad?'neg':'mix',{p:gets[0]||'',q:gives[0]||''},6,me,fa)}); }
   /* 6) 다른 구단 트레이드 */
   for(const x of (G.lgTrades||[]).slice(0,5)){ const A=x.ag.map(id=>G.players[id]).filter(Boolean), B=x.bg.map(id=>G.players[id]).filter(Boolean); if(!A.length||!B.length)continue;
     const v=s=>sum(s.map(p=>ovr(p)+(p.age<=25?4:p.age>=33?-4:0))); const dv=v(A)-v(B); const aw=dv>4?'pos':dv<-4?'neg':'mix';

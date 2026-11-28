@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-11-28 (PC session: patch 3000ffc..87911e0 applied as c372952, deployed).
+Updated 2026-11-28 evening (PC session). Local commits only; see "Not yet deployed".
 
 ## Working mode (GitHub account suspended, ticket 5064647)
 - No push / PR / CI. Work on the PC repo, commit locally.
@@ -19,7 +19,20 @@ Updated 2026-11-28 (PC session: patch 3000ffc..87911e0 applied as c372952, deplo
    - PC 11-28 checks: 재정 73/73, 코치 157/157, 11-09b, static, start world PASS. Two failures, deployed anyway (owner OK):
      a) 결산 "부채 정리금을 흑자로" (new since patch): setup cash=-20000 too small; drift (+PS dividend) lets in-season support clear debt to 0, so no settlement relief. Fix setup (deeper debt), not the assert.
      b) 기록 "[PS원자정상] 정상 실제 끝내기 최종전" fails on pre-patch base too; seed/score/rng match, only PA949_NORMAL_HASH differs (3778758367 vs 983506954 local). Suspect Node 26 (PC) vs 20 (CI); unverified.
-- Patch notes for 4 and 6 are on top (11-27 squad-status, 11-28 cafe). New entries go above them.
+- Patch notes: every deploy needs an entry (owner 11-28). Entry '2026-11-28-sat-why-picks' back-fills items 1,2,5 of c372952.
+
+## Not yet deployed (committed locally after 8de3a8b)
+- Champion-aware text: clubTitleInfo (80_media_day) for media day mgr/captain lines, GM interview goal question, spring-camp fan headline, fan board psChampRe.
+- Trade re-evaluation one season later: tradeReeval/tradeReevalNews (27_other_gms), settlement hook (08_season_events), fan board 'tradeRe'.
+- Core prospects (owner 11-28: management only, NO growth multiplier): cpPick/cpIds/aiCpPlan (36_relations); trnIAuto +1.5, polBonus +1.2, futReqCandidate standing 2군 request, overseas list first / AI top-up x1.8. AI picks a week after opening, off in WORLD_BUILD.
+- Inbox: finished button mails no longer count as unread (ibUnr/ibFin, 19_inbox, UI only). Unknown draft-day potential note (17_scouting).
+- Overseas club roster search options fold on phones (16e + 76 css). PC profile >=1500px: one shared band line (22_full_player_profile.css tail).
+- Checks: ONLY 카페 11-28 9, 미디어데이 4, 감독이 미는 1, 소식함 18, 인터뷰 5, 2군 주전 1, 훈련 강도 2, 해외 연수 14 pass; static; start world PASS. No Playwright browser on PC: layout checked by hand at 2000x1060, 1600x900, 375. Test setup: 뤼롱 per-game log open+12 -> open+16.
+
+## Owner decisions pending
+- Aging (단비동, 39-40 at 80): curves tuned on purpose 11-20/11-25; 3-season probe showed no 39-40 at 70+, 20y not measured. Option: end elite soft decline (AGE_ELITE_FV) at 38+.
+- AI release ignores position value (고양스톰 김태환): keepScore raw ovr vs posVal in lineups/trades. Option: keepScore+pvShift in AI cuts only.
+- 12-team league still 5 PS seeds; cap council needs 5 clubs at 90% (AI cap use ~70%).
 
 ## Backlog
 - 뤼롱 #3 marketing unification (deferred).
