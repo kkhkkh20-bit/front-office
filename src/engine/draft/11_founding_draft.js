@@ -290,12 +290,13 @@ function draftRestPick(){ const d=G.draft; const R0=draftRestOf(); const pk=R0&&
   if(draftColMust(G.user)){ const av=new Set(d.cls.filter(id=>G.players[id]&&G.players[id].prospect&&G.players[id].team==null&&draftIsCol(G.players[id]))); const id=(R0.mode==='board'?draftBoardOrder().find(x=>av.has(x)):null)??userAutoPick(null); /* 대졸 의무: 건너뛰기·기준·로스터 한도와 상관없이 마지막 지명은 대졸(보드 순서 → 스카우트 추천) */
     pk.rule=true; pk.col=true; if(id&&doPick(id)){ const p=G.players[id]; d.ruleMsg=`KBO 대졸 의무 지명(구단마다 1명 이상): 마지막 지명으로 대졸 ${p?p.name:''}을(를) 지명했습니다.`; return {pk,pid:id,me:true}; } delete pk.rule; delete pk.col; }
   if(R0.mode==='board'){ const id=rosterProj(G.user)<ROSTER_MAX?draftBoardTop():null; if(id){ pk.rule=true; pk.board=true; doPick(id); return {pk,pid:id,me:true}; }
-    if(rosterProj(G.user)>=ROSTER_MAX){ pk.passReason=`정식 로스터 한도 ${ROSTER_MAX}명`; passCurrent(); return {pk,pass:true}; }
+    if(rosterProj(G.user)>=ROSTER_MAX){ d.rest=null; d.ruleMsg=`다음 개막 기준 정식 로스터가 ${rosterProj(G.user)}/${ROSTER_MAX}명으로 꽉 차서 맡긴 지명을 멈췄습니다. 방출하거나 육성선수로 돌려 자리를 만든 뒤 지명하거나, 이번 지명을 건너뛰세요(선수단 > 정리).`; return null; } /* cafe 11-28 디송: stop and ask instead of silently skipping every pick */
     R0.mode='cond'; R0.min=R0.min||3; R0.after=1; d.ruleMsg='우리 보드 후보가 모두 지명되어, 이후는 스카우트 추천 ★2(1군 백업) 이상으로 이어 갑니다.'; } /* 보드가 비면 스카우트 추천 기준으로 이어 간다 */
   const S=R0.mode==='cond'?draftCondSummary(R0.min):null;
   /* 아마추어 스카우트가 한 명도 없으면 잠재력을 알 길이 없다: 멈추지 않고 스카우트·언론 순위로 지명한다(플레이 테스트 11-13: 자동 지명이 아무 반응이 없었다) */
   if(S&&!S.full&&!S.fit&&S.unknown&&!(G.scouts||[]).some(s=>(s.role||'am')==='am')&&rosterProj(G.user)<ROSTER_MAX){ const id=userAutoPick(null); if(id){ d.ruleMsg='아마추어 스카우트가 없어 후보 잠재력을 알 수 없습니다. 스카우트·언론 순위로 지명했습니다.'; pk.rule=true; doPick(id); return {pk,pid:id,me:true}; } }
   if(S&&!S.full&&!S.fit&&S.unknown){d.ruleMsg=`기준에 맞는 후보가 없고 잠재력 미확인 후보가 ${S.unknown}명 남아 자동 지명을 멈췄습니다. 잠재력을 모른다고 기준 미달로 보지는 않습니다. 스카우트를 보내 관찰하거나 직접 지명하세요.`;d.rest=null;return null;}
+  if(R0.mode==='cond'&&rosterProj(G.user)>=ROSTER_MAX){ d.rest=null; d.ruleMsg=`다음 개막 기준 정식 로스터가 ${rosterProj(G.user)}/${ROSTER_MAX}명으로 꽉 차서 맡긴 지명을 멈췄습니다. 방출하거나 육성선수로 돌려 자리를 만든 뒤 지명하거나, 이번 지명을 건너뛰세요(선수단 > 정리).`; return null; } /* cafe 11-28 디송: stop and ask instead of silently skipping every pick */
   const cond=R0.mode==='cond'; const fit=p=>{ const T=potTierP(scoutReport(p),p); return !!T&&T.n>=R0.min; }; const id=cond&&rosterProj(G.user)<ROSTER_MAX?userAutoPick(fit):null; const ok=!!id; /* 기준을 채운 후보 중 추천 1위(종합 1위가 미달이어도 2위 이하에서 찾는다) */
   if(ok){ pk.rule=true; doPick(id); return {pk,pid:id,me:true}; }
   pk.passReason=!cond?'직접 설정: 남은 지명 건너뛰기':S.full?`정식 로스터 한도 ${ROSTER_MAX}명`:'잠재력 추정 기준을 충족한 후보 없음';

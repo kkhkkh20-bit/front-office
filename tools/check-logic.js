@@ -13209,6 +13209,15 @@ T('[카페 11-28 트라이아웃 첫 계약일] 테스트 날(첫 계약일) 결
   const p=T0.ids.map(id=>G.players[id]).find(q=>q&&q.team==null&&tryKindOf(q)==='indie'&&!tryWhy(q,G.user,true)); ok(p,'준비 실패: 계약할 수 있는 독립리그 선수가 없음'); ok(trySign(p.id,G.user,true)===''&&p.team===G.user,'첫 계약일에 우리가 계약하지 못함');
   let n=0; for(let k=1;k<=6;k++){ G.day=d+k; tryDaily(G.day); } n=(G.tryLog||[]).filter(x=>x.y===T0.y&&x.tid!==G.user).length; ok(n>0,'다음 날부터 다른 구단이 계약하지 않음(AI 동작이 바뀜)');
   const W0=WORLD_BUILD; try{ WORLD_BUILD=1; G.stops=[]; G.mail=G.mail.filter(x=>x!==m); T0.ran=null; G.day=d; tryRun(); const m2=G.mail.find(x=>x.subj&&x.subj.startsWith('트라이아웃 결과')); ok(m2&&!m2.imp&&!G.stops.includes(m2),'새 게임 만들기 중에도 멈춤 표시'); }finally{ WORLD_BUILD=W0; } });
+T('[카페 11-28 드래프트 로스터 안내] 정식 로스터가 꽉 차면 맡긴 지명을 조용히 건너뛰지 않고 멈춰 묻고, 드래프트 전날 자리가 모자라면 정리 버튼이 있는 중요 소식이 온다',()=>{ fresh();
+  simTo(()=>G.draft&&!G.draft.done&&G.draft.picks[G.draft.cur]&&G.draft.picks[G.draft.cur].tid===G.user); const d=G.draft, cur=d.cur;
+  const rp=rosterProj; try{ rosterProj=()=>ROSTER_MAX;
+    d.rest={tid:G.user,mode:'cond',min:1}; const r=draftRestPick(); ok(r===null&&d.rest===null&&d.cur===cur&&!d.picks[cur].pass,'조건 맡기기: 건너뛰지 않고 멈춤 '+JSON.stringify(r)); ok(/꽉 차서 맡긴 지명을 멈췄습니다/.test(d.ruleMsg||''),'멈춘 이유 '+d.ruleMsg);
+    d.rest={tid:G.user,mode:'board'}; const r2=draftRestPick(); ok(r2===null&&d.rest===null&&!d.picks[cur].pass,'보드 맡기기도 멈춤');
+    const n0=G.mail.length; draftRosterWarn(); const m=G.mail.find(x=>/\[드래프트 내일\]/.test(x.subj||'')); const R=draftRosterNeed();
+    ok(R.need>0?(m&&m.imp&&(m.acts||[]).some(a=>a.a==='trimOn')):G.mail.length===n0,'전날 안내 '+JSON.stringify(R));
+    rosterProj=()=>0; const n1=G.mail.length; draftRosterWarn(); ok(G.mail.length===n1,'자리가 있으면 안내 없음');
+  } finally{ rosterProj=rp; } });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
