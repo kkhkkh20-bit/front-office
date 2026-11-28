@@ -10,7 +10,7 @@ Updated 2026-11-28 night (PC session).
 ## Live: see the last deploy below (wrangler from PC; verify release.json "commit").
 
 ## Deployed 11-28
-- c372952: late-bloomer AI valuation, satisfaction reasons, FA phantom-offer block, squad status rebuild, pick chips fold, cafe 뤼롱 items. Known PC check failures: 결산 "부채 정리금" setup too small (fix setup); 기록 "[PS원자정상]" hash differs on PC also pre-patch (suspect Node 26 vs 20).
+- c372952: late-bloomer AI valuation, satisfaction reasons, FA phantom-offer block, squad status rebuild, pick chips fold, cafe 뤼롱 items. PC check failures there were fixed 11-28 night (debt test setup -60000; PA949_NORMAL_HASH baseline refreshed, env-independent).
 - ef986a4: champion-aware text (clubTitleInfo), trade re-evaluation (tradeReeval), core prospects (cpPick/aiCpPlan, management only, NO growth), inbox finished-mail unread fix, unknown potential note, overseas roster filter fold, PC profile band layout.
 - next deploy: AI/all-club release order = relKeep (keepScore + pvShift, off in WORLD_BUILD; 14_salary, 13_roster, 20_military, 44_free_agents, 99d); coach study funds = spendable (98_sister_club; AI unchanged); ~560 new fan lines (81_fan_talk); overseas player card layout pinned (22 css tail). Checks: 방출 84, 육성선수 23, 정원 68, 연수 61, 2차 드래프트 23, 카페 11-28 11 pass; static; start world PASS.
 - Patch notes: every deploy needs an entry (owner 11-28).
