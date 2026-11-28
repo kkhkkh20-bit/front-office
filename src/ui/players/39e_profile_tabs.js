@@ -13,8 +13,13 @@ function pfHistTab(p){ const R=pfHistRows(p); if(!R.length)return '<section clas
   const body=R.map(r=>`<tr class="pfh-r${sel===r.y?' on':''}" data-a="pfHy" data-v="${p.id}:${r.y}" tabindex="0" title="${r.y}시즌 자세히"><td class="pfh-y">${esc(r.yl)}</td><td>${pfClubCell(r)}</td><td class="pfh-how">${r.how?`<b>${esc(r.how.k)}</b>${r.how.note?`<span>${esc(r.how.note)}</span>`:''}`:'<span class="muted">·</span>'}</td><td class="pfh-lg">${esc(r.lg)}${r.sm?' <span class="muted">(상무)</span>':''}${r.now?' <span class="muted">(올해)</span>':''}</td>${pfStatCells(p,r)}<td class="pfh-aw">${r.aw&&r.aw.length?r.aw.map(a=>`<span class="pfh-awp">${esc(a)}</span>`).join(''):''}</td></tr>`).join('');
   const y=sel!=null?sel:null;
   return `<section class="card pfh"><div class="row between"><h2 class="sec">역사</h2><span class="small muted">시즌을 누르면 그해 기록을 나눠 봅니다</span></div>
-   <div class="pfh-tw"><table class="pfh-t"><thead><tr><th>시즌</th><th>구단</th><th>정보</th><th>리그</th>${head}<th>수상</th></tr></thead><tbody>${body}</tbody></table></div>
+   <div class="pfh-tw"><table class="pfh-t"><thead><tr><th>시즌</th><th>구단</th><th>정보</th><th>리그</th>${head}<th>수상</th></tr></thead><tbody>${body}</tbody>${pfTotFoot(p,R)}</table></div>
    ${y!=null?pfSeasonBox(p,y):''}</section>`; }
+/* career totals under the season table: KBO 1군 and overseas leagues, summed from the same rows (render only, nothing stored) */
+function pfTotFoot(p,R){ const out=[]; const tot=(L,k,lg)=>{ if(!L.length)return; const h=Object.assign({},p.isP?ZP:ZB); for(const r of L)addTo(h,r.h); const ys=new Set(L.map(r=>r.y)).size, W=L.some(r=>r.war!=null)?sum(L.map(r=>r.war||0)):null, aw=k==='통산'?L.reduce((n,r)=>n+((r.aw||[]).length),0):0;
+    out.push(`<tr class="pfh-tot"><td class="pfh-y">${k}</td><td>${ys}시즌</td><td></td><td class="pfh-lg">${esc(lg)}</td>${pfStatCells(p,{h,war:W})}<td class="pfh-aw">${aw?`<span class="pfh-awp">수상 ${aw}</span>`:''}</td></tr>`); };
+  tot(R.filter(r=>r.kbo&&r.lg==='1군'&&r.h),'통산','1군'); tot(R.filter(r=>r.ovs&&r.h),'해외','해외 리그');
+  return out.length?`<tfoot>${out.join('')}</tfoot>`:''; }
 function pfSeasonBox(p,y){ const L=pfSeasonParts(p,y);
   const row=x=>{ if(x.ev)return `<tr><td>${esc(x.k)}</td><td>대한민국</td><td colspan="${p.isP?5:6}">${x.ev.map(esc).join(' · ')}</td></tr>`;
     return `<tr><td>${esc(x.k)}</td><td>${x.t!=null&&G.teams[x.t]?pfClubCell({t:x.t,y}):esc(x.club||'-')}</td>${pfStatCells(p,{h:x.h,war:x.war})}</tr>`; };
