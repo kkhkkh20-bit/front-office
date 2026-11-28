@@ -7,13 +7,13 @@ Updated 2026-11-28 evening (PC session). Local commits only; see "Not yet deploy
 - Deploy from PC: build site (`node -e "require('./tools/build-site.cjs').buildSite({root:process.cwd()})"`), copy `site/ worker/ migrations/ src/core/*.mjs` + `wrangler.jsonc` WITHOUT the `"build"` block into a deploy folder, run `npx wrangler deploy` there (owner already did `npx wrangler login`). Verify `https://fronttime.kkhkkh-20.workers.dev/release.json` `"commit"`.
 - Checks (owner 11-27: targeted only, no CI-scale runs): `node tools/check-static.js`; start world `node tools/check-foreign-market-baseline-1124.cjs` (must print `PASS full newGame state and main RNG match`); old saves `ONLY="11-09b" node tools/check-logic.js`; plus `ONLY=` tags and browser checks for what changed.
 
-## Live: c372952 (11-28, wrangler from PC; release.json commit verified). Items 1-6 below are live.
+## Live: ef986a4 (11-28 evening, wrangler from PC; release.json commit verified). The "Not yet deployed" list below is now live.
 
 ## Deployed 11-28 (c372952)
 Late-bloomer AI valuation, satisfaction reasons, FA phantom-offer block, squad status (위상) rebuild, pick chips fold, cafe 11-28 뤼롱 items. Known check failures there: 결산 "부채 정리금" setup too small (fix setup, deeper debt); 기록 "[PS원자정상]" hash differs on PC also pre-patch (suspect Node 26 vs 20).
 - Patch notes: every deploy needs an entry (owner 11-28). Entry '2026-11-28-sat-why-picks' back-fills items 1,2,5 of c372952.
 
-## Not yet deployed (committed locally after 8de3a8b)
+## Deployed 11-28 evening (ef986a4)
 - Champion-aware text: clubTitleInfo (80_media_day) for media day mgr/captain lines, GM interview goal question, spring-camp fan headline, fan board psChampRe.
 - Trade re-evaluation one season later: tradeReeval/tradeReevalNews (27_other_gms), settlement hook (08_season_events), fan board 'tradeRe'.
 - Core prospects (owner 11-28: management only, NO growth multiplier): cpPick/cpIds/aiCpPlan (36_relations); trnIAuto +1.5, polBonus +1.2, futReqCandidate standing 2군 request, overseas list first / AI top-up x1.8. AI picks a week after opening, off in WORLD_BUILD.
