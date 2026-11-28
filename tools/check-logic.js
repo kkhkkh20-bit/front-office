@@ -13183,6 +13183,14 @@ T('[카페 11-28 핵심 유망주] 단장은 시즌마다 26세 이하 국내 �
   aiCpPlan(); for(const t of G.teams.filter(t=>t.id!==G.user)){ const ids=cpIds(t.id); ok(ids.length<=2&&ids.every(id=>cpOk(G.players[id],t.id)),'AI 지정 규칙 '+t.id+' '+ids); }
   ok(G.teams.some(t=>t.id!==G.user&&cpIds(t.id).length>0),'AI도 지정함'); const snap=JSON.stringify(G.teams.map(t=>t.core)); aiCpPlan(); ok(JSON.stringify(G.teams.map(t=>t.core))===snap,'AI 지정은 시즌에 한 번');
   G.year++; ok(cpIds(G.user).length===0,'다음 시즌에는 풀림'); G.year--; });
+T('[카페 11-28 방출 기준] 방출·정리 순서는 종합+잠재 여지에 포지션 가치(수비)를 더해, 같은 타격이면 수비 좋은 유격수보다 지명타자감이 먼저 나간다(모든 구단 같은 식)',()=>{ fresh(); const tid=G.teams.find(t=>t.id!==G.user&&!t.indie).id;
+  const L=playersOf(tid).filter(p=>!p.isP&&!p.foreign&&!p.ys); ok(L.length>=2,'준비: 야수'); const [a,b]=L; const R0={...a.r};
+  for(const p of [a,b]){ p.age=27; p.pot=40; Object.assign(p.r,{con:34,pow:34,eye:34,spd:50}); delete p.faC; }
+  a.pos='SS'; a.r.def=78; b.pos='DH'; b.r.def=30; b.r.spd=50; const d=(ovr(a)-ovr(b)); b.r.con+=d/.3; /* same overall, different glove */
+  ok(Math.abs(ovr(a)-ovr(b))<.6,'준비: 같은 종합 '+ovr(a)+'/'+ovr(b)); ok(relKeep(a)>relKeep(b)+3,'수비 좋은 유격수가 더 남겨짐 '+relKeep(a)+' vs '+relKeep(b));
+  ok(Math.abs(relKeep(a)-keepScore(a)-pvShift(a))<1e-9,'포지션 가치 그대로 더함'); });
+T('[카페 11-28 코치 연수 자금] 코치 연수 자금은 영입 가능액과 같은 기준이고, AI 구단은 예전 식(현금-약정)과 같다',()=>{ fresh(); ok(coachStudyFunds(G.user)===Math.max(0,spendable(G.user)),'우리 구단 = 영입 가능액');
+  for(const t of G.teams.filter(t=>t.id!==G.user)){ const old=Math.max(0,sdCash(t.id)-(t.indie?newStadDue(t.id):0)); ok(coachStudyFunds(t.id)===old,'AI 같은 값 '+t.id); } });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

@@ -48,7 +48,7 @@ function aiDevYouth0(t){ const D=aiDevPlan(t),P=aiDevPolicy(t); if(!D||!freeOpen
   const own=domestic(t.id),young=own.filter(p=>p.age<=25),room=aiDevRoom(t)-aiDevProgramReserve(t),d=depth(t.id),core=new Set([...d.start,...d.sp,...d.pen.slice(0,5)].map(p=>p.id));
   const L=freeList().filter(p=>p.age<=25&&healthy(p)&&!isAway(p)&&!ovsBulkSkip(p)&&!p.hold&&p.pot+potSeenIn(t,p)-ovr(p)>=5&&freeAsk(p)*2<=room).map(p=>{const same=young.filter(q=>q.isP===p.isP&&(p.isP||q.pos===p.pos)).sort((a,b)=>(b.pot+potSeenIn(t,b))-(a.pot+potSeenIn(t,a)));return {p,v:p.pot+potSeenIn(t,p)+Math.max(0,25-p.age)*.6-(same.length>=3?8:0),bar:same[2]?same[2].pot:0};}).filter(x=>x.v>=x.bar+2&&x.v>=44).sort((a,b)=>b.v-a.v||a.p.id-b.p.id);
   for(const x of L){ const p=x.p,sal=freeAsk(p);let cut=null,why;
-    if(domesticRegN(t.id)>=ROSTER_MAX){cut=own.filter(q=>q.age>=29&&!q.ys&&!q.hold&&!isAway(q)&&!q.faC&&!q.ext&&!q.extNext&&!isRookie(q)&&!sdLock(q)&&!core.has(q.id)&&q.pot+6<x.v&&relCost(q).tot+sal*2<=room).sort((a,b)=>keepScore(a)-keepScore(b)||a.id-b.id)[0];if(!cut)continue;
+    if(domesticRegN(t.id)>=ROSTER_MAX){cut=own.filter(q=>q.age>=29&&!q.ys&&!q.hold&&!isAway(q)&&!q.faC&&!q.ext&&!q.extNext&&!isRookie(q)&&!sdLock(q)&&!core.has(q.id)&&q.pot+6<x.v&&relCost(q).tot+sal*2<=room).sort((a,b)=>relKeep(a)-relKeep(b)||a.id-b.id)[0];if(!cut)continue;
       const tid=cut.team;try{cut.team=null;worldReset();why=freeWhy(p,t.id);}finally{cut.team=tid;worldReset();}
     }else why=freeWhy(p,t.id);if(why)continue;
     const undo=cut?settlementUndo():null,cost=cut?relCost(cut).tot:0;

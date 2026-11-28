@@ -100,7 +100,7 @@ function aiFreeUpgrade(tid,maxN=1){
       const L=freeList().filter(p=>fits(p)&&(p.age<=35||!retireVetRule(p))).sort((a,b)=>ovr(b)-ovr(a)||a.id-b.id); let chosen=null,cut=null;
       for(const p of L){
         let q=null;
-        if(rosterN(tid)>=ROSTER_MAX){q=domestic(tid).filter(q=>!core.has(q.id)&&!q.ys&&!q.faC&&!q.ext&&!q.extNext&&!q.hold&&!isAway(q)&&!isRookie(q)&&q.age>=25&&q.pot<ovr(p)&&q.sal<=freeAsk(p)&&!sdLock(q)).sort((a,b)=>keepScore(a)-keepScore(b)||a.id-b.id)[0];if(!q)continue;}
+        if(rosterN(tid)>=ROSTER_MAX){q=domestic(tid).filter(q=>!core.has(q.id)&&!q.ys&&!q.faC&&!q.ext&&!q.extNext&&!q.hold&&!isAway(q)&&!isRookie(q)&&q.age>=25&&q.pot<ovr(p)&&q.sal<=freeAsk(p)&&!sdLock(q)).sort((a,b)=>relKeep(a)-relKeep(b)||a.id-b.id)[0];if(!q)continue;}
         let why; if(q){const old=q.team;try{q.team=null;worldReset();why=freeWhy(p,tid);}finally{q.team=old;worldReset();}}else why=freeWhy(p,tid);
         if(why)continue;const cost=q?relCost(q).tot:0;if(cost>Math.max(0,(t.cash||0)-1000))continue;chosen=p;cut=q;break;
       }
