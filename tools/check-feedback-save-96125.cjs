@@ -1,6 +1,6 @@
 /* Real save/slot/import functions in independent tab scopes sharing one injected Storage. */
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
-const root=path.resolve(__dirname,'..'),baseline=process.argv.includes('--baseline'),read=f=>fs.readFileSync(baseline?path.join(process.env.SAVE96125_BASELINE_DIR||'/tmp/save-96125-before',path.basename(f)):path.join(root,f),'utf8');
+const root=path.resolve(__dirname,'..'),baseline=process.argv.includes('--baseline'),read=f=>baseline?fs.readFileSync(path.join(process.env.SAVE96125_BASELINE_DIR||'/tmp/save-96125-before',path.basename(f)),'utf8'):require('./lib/src-read.cjs').readAbs(path.join(root,f));
 const src=[read('src/ui/runtime/00_core.js'),read('src/ui/shell/01_layout.js'),'render=function(){};',read('src/ui/actions/40_actions.js'),read('src/ui/runtime/99_boot.js')].join('\n;\n');
 const DAY_BASE=Math.round((Date.UTC(2026,0,1)-Date.UTC(2024,0,1))/864e5),dayN=n=>DAY_BASE+n;
 const store=new Map(),mk=(day=3,extra={})=>Object.assign({ver:4,user:0,day:dayN(day),year:2026,teams:Array.from({length:10},(_,id)=>({id,city:'C'+id,nick:'N'+id})),players:{1:{id:1,name:'가나선수'}},cal:{sched:{[dayN(1)]:[[0,1]]}},sea:{rec:Array.from({length:10},()=>({w:0,l:0}))},games:[],stops:[],mail:[]},extra);

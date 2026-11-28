@@ -3,7 +3,7 @@
    SAVE_STORE_BASE=/path/prefix runs the same probes against snapshotted source. */
 const fs=require('fs'),path=require('path');
 const base=process.env.SAVE_STORE_BASE;
-const rd=(name,file)=>fs.readFileSync(base?base+'-'+name+'.js':path.join(__dirname,'..',file),'utf8');
+const rd=(name,file)=>(base?fs.readFileSync(base+'-'+name+'.js','utf8'):require('./lib/src-read.cjs').readAbs(path.join(__dirname,'..',file)));
 const SRC=[rd('core','src/ui/runtime/00_core.js'),'SaveStore.use(__impl);',rd('layout','src/ui/shell/01_layout.js'),'render=function(){}; saveCheck=function(g){return !g||g.ver!==4||!Number.isFinite(g.day)?"invalid":"";};',rd('actions','src/ui/actions/40_actions.js'),rd('boot','src/ui/runtime/99_boot.js')].join('\n;\n');
 const store=new Map(),big=new Map(),H={};
 const impl={name:'fault-test',get:k=>store.get(k)??null,set:(k,v)=>{if(H.lsFail?.(k))throw Error('quota');if(H.metaFail?.(k,v))throw Error('meta');store.set(k,String(v));},remove:k=>{if(H.removeFail?.(k))throw Error('remove');store.delete(k);},keys:()=>[...store.keys()],usage:()=>0,big:{ok:()=>true,keys:async()=>[...big.keys()],put:(k,v)=>new Promise((resolve,reject)=>{const go=()=>{if(H.putFail||H.putFailWhen?.(k))reject(Error('put'));else{big.set(k,v);resolve();}};if(H.hold&&(!H.holdWhen||H.holdWhen(k)))H.hold.push(go);else queueMicrotask(go);}),read:async k=>{if(H.readFail)throw Error('read');return big.get(k);},drop:async k=>{if(H.dropFail||H.dropFailWhen?.(k))throw Error('drop');big.delete(k);}}};

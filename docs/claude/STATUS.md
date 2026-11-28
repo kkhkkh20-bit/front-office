@@ -14,7 +14,8 @@ Updated 2026-11-28 night (PC session).
 - ef986a4: champion-aware text (clubTitleInfo), trade re-evaluation (tradeReeval), core prospects (cpPick/aiCpPlan, management only, NO growth), inbox finished-mail unread fix, unknown potential note, overseas roster filter fold, PC profile band layout.
 - next deploy: AI/all-club release order = relKeep (keepScore + pvShift, off in WORLD_BUILD; 14_salary, 13_roster, 20_military, 44_free_agents, 99d); coach study funds = spendable (98_sister_club; AI unchanged); ~560 new fan lines (81_fan_talk); overseas player card layout pinned (22 css tail). Checks: 방출 84, 육성선수 23, 정원 68, 연수 61, 2차 드래프트 23, 카페 11-28 11 pass; static; start world PASS.
 - 11-28 late deploy: FA final reply no longer blocks when the outside-FA cap withdrew our offer (42b_fa_final_rounds); blocker toast + "FA 협상으로" button; profile chart row on short windows; engine split: contracts/stove/01-09 (was 09_stoveleague.js) and career/gms/01-09 (was 27_other_gms.js), build identical (CR-stripped). Old paths resolve for tools via tools/lib/src-read.cjs + tools/data/split-map.json.
-- Refactor guard: node tools/check-same-output.cjs (FULL=1 for season+winter). Next refactor: 40_actions.js (one object literal, 12 tools read it by path), profile CSS override layers.
+- 11-28 night: 40_actions.js split into src/ui/actions/40a..40f (one A literal + Object.assign chunks; 1135 action keys/order/sources identical in a real browser); tryout results mail on test day is imp (stop), AI still signs from the next day (94_tryout).
+- Refactor guard: node tools/check-same-output.cjs (FULL=1 for season+winter). Next refactor: profile CSS override layers (22_full_player_profile.css).
 - Open FA UX (not changed): at the final report a raise can hit the negotiation-days gate (42_agents ctGate) while the screen asks for a final reply.
 - Patch notes: every deploy needs an entry (owner 11-28).
 
