@@ -1,0 +1,71 @@
+/* AI 구단이 매기는 FA의 값: 요구액이 아니라 능력·나이로 정한다(인플레이션 억제) */
+/* AI 구단의 비FA 다년계약: 상한 여유가 있으면 FA를 앞둔(또는 막 자격을 얻은) 핵심 선수를 미리 묶는다(실제 KBO의 비FA 다년계약 흐름).
+   선수풀이 작아 시장에 내보내면 잡기 어렵다는 계산이다. 새 계약은 다음 시즌부터(extNext) */
+/* AI 비FA 다년계약 협상(계약 2단계 AI 동등성): 사용자와 같은 판정(extJudge)·라운드 한도(ctRoundsMax)·요구(extDemandAll, 그 구단과의 친분·기억).
+   요구의 94%에서 시작해 거절되면 요구의 98%까지 올리고, 역제안은 낼 수 있는 한도(wtp) 안이면 받는다. 한도를 넘으면 반쯤 맞춰 다시 낸다.
+   wtp: 예전 AI 지급액(요구 그대로) × 운영 방향(우승 도전 1.05·그 밖 1.02) × 간판(능력 62+ 1.03) × 시장 평가 웃돈(1.08, 그 선수만). 리그 최고 연봉·남은 상한 여유 안.
+   라운드를 다 쓰면 접고(친분 -1, 기억 '접음'), 시장 평가를 원하는 대어는 한도가 모자라면 FA로 나간다 */
+function aiExtNeg(p,t,years,room){ const ag=hasAgent(p)?agentOf(p):null; const RM=ctRoundsMax(ag); const base=round5(Math.min(salCeil(),extDemand(p,years)*(ag?agExtMul(p,t.id):1))); /* 에이전트 웃돈을 얹어도 한 선수 연평균 상한(리그 상한의 25%)을 넘지 않는다: 우리 구단 요구(extDemandAll)와 같은 안전선(구단주 검수 11-19) */
+  const wtp=Math.min(faTop(),round5(base*(t.mode==='contend'?1.05:1.02)*(ovr(p)>=62?1.03:1)*(agExtTestMarket(p,t.id)?1.08:1)),p.sal+room); /* 시장 평가를 원하는 선수는 사용자처럼 그 웃돈까지 내야 묶인다(측정: 웃돈 없이 다년계약 수가 절반으로 줄었다) */
+  let a=round5(Math.min(wtp,extDemandAll(p,years,t.id)*.94));
+  for(let i=0;i<RM;i++){ const j=extJudge(p,a,years,t.id,false);
+    if(j.st==='ok')return {a};
+    if(j.st==='counter'){ if(j.c<=wtp)return {a:j.c,ctr:true}; const na=Math.min(wtp,round5((a+j.c)/2)); if(na<=a)break; a=na; continue; }
+    if(j.st==='min')break;
+    const na=Math.min(wtp,Math.max(round5(a*1.04),round5(j.d*.98))); if(na<=a)break; a=na; }
+  if(ag){ agRelAdd(ag,-1,`${p.name} 다년계약 협상 지연`,t.id); agMemSet(ag,t.id,'fold',p.id); } return null; }
+/* AI 비FA 다년계약 판단(AI 판단 점검 #5): 무작위가 아니라 사용자가 볼 수 있는 같은 정보로 정한다.
+   핵심(국내 종합 상위 5위 안 또는 종합 60 이상)이고, 연장 요구액이 FA 시장 예상 연봉(extParts.expFA)보다 비싸지 않을 때 묶는다.
+   FA 1년 전(ytf 0): 핵심이면 묶는다. 우승 도전이거나 연봉 여유가 큰 구단은 상위 8위까지 본다.
+   FA 2년 전(ytf 1): 30세 이하 종합 60 이상 프랜차이즈 스타만 일찍 묶는다(우승 도전 구단은 핵심도, 예상 몸값보다 3% 넘게 쌀 때) */
+function aiExtWant(t,p,ytf,d0,years){ const ps=domestic(t.id).filter(q=>!q.ys), o=ovr(p), rk=ps.filter(q=>ovr(q)>o).length+1; let fa=Infinity; try{ fa=extParts(p,years).expFA; }catch(e){}
+  if(d0>fa)return false; const core=rk<=5||o>=60, wide=t.mode==='contend'||faRoomPush(t)>=1.15;
+  if(ytf===0)return core||(wide&&rk<=8); return o>=60&&p.age<=30||(t.mode==='contend'&&core&&d0<=fa*.97); }
+/* AI 비FA 다년계약 조항(조항 점검 11-21, 사용자와 같은 값): 거부권을 요구한 선수에게는 거부권을 주고(AI 제안은 요구 조항을 들어준 값으로 비교), 해외 진출 의지가 큰 선수(포스팅 허용 가치 5%)는
+   리빌딩·긴축 구단이 첫 포스팅 가능 해에 포스팅 허용을 넣고 선수가 쳐 주는 만큼(pmVal과 같은 식) 연봉을 낮춘다. 감액 한도(extFloor) 아래로는 내리지 않는다. 난수를 쓰지 않는다 */
+function aiExtTerms(p,t,d,years){ const ntc=ntcWant(p,'ext'); let po=0, a=d; try{ const pl=planOf(t), V=pmVals(p,'ext'); if(V.po>=.05&&(pl==='build'||pl==='tight')&&!postDone(p)){ const n=[2,3,4].find(n=>n<=years&&(p.svc||0)+n>=7&&p.age+n<=33); if(n){ po=n; a=Math.max(extFloor(p)||MIN_SAL,round5(d/(1+V.po*(n<=2?1:n===3?.75:.5)))); } } }catch(e){}
+  if(!ntc&&!po)return null; return {years,annual:a,bonus:0,opt:0,...(ntc?{ntc:true}:{}),...(po?{pm:{po}}:{})}; }
+function aiExtensions(all){ const done=[];
+  for(const t of G.teams){ if(t.id===ME()||t.cash<-3000)continue; let room=capOf(G.year+1)*(t.mode==='contend'?1.0:.96)*aiCapMul(t)-capPay(t.id); let n=0;
+    const C=all.filter(p=>p.team===t.id&&!p.foreign&&!p.ys&&!p.extNext&&!p.faC&&!p.ext&&p.age<=33&&ovr(p)>=56&&faSvc(p)-(p.svc||0)<=1&&faSvc(p)-(p.svc||0)>=0).sort((a,b)=>ovr(b)-ovr(a));
+    const pl=planOf(t); for(const p of C){ if(n>=2)break; if(pl==='build'&&p.age>=29)continue; /* 유망주 수집 구단은 젊은 핵심만 묶는다 */ const ytf=faSvc(p)-(p.svc||0); const years=Math.max(extMinY(p),ovr(p)>=64&&p.age<=30?(R()<.5?6:5):ovr(p)>=60&&p.age<=30?5:p.age<=29?4:p.age<=32?3:2); /* 프랜차이즈 스타는 비FA 장기계약(5~6년, 카페 11-13 dddddd). 에이전트 최소 기간은 지킨다 */ const d0=round5(Math.min(faTop(),Math.max(extFloor(p,years),extDemand(p,years)*(hasAgent(p)?agExtMul(p,t.id):1)))); /* 감액 한도는 AI 구단도 같다(제보 11-17) */
+      if(d0-p.sal>room||(pl==='tight'&&d0>=500))continue; R(); /* 예전 무작위 판정 자리: 난수 순서만 지킨다 */ if(!aiExtWant(t,p,ytf,d0,years))continue; /* AI 판단 2차(#5): 사람 단장처럼 핵심인지·FA 예상 몸값보다 싼지·계획으로 정한다 */
+      const ng=aiExtNeg(p,t,years,room); if(!ng)continue; const d=ng.a; /* 사용자와 같은 판정·라운드로 협상(계약 2단계). 못 맞추면 묶지 않는다 */
+      const AT=aiExtTerms(p,t,d,years); p.extNext={annual:AT?AT.annual:d,years,...(AT?{terms:AT}:{})}; room-=p.extNext.annual-p.sal; n++; if(hasAgent(p)){ agRelAdd(agentOf(p),3,`${p.name} 다년계약`,t.id); agDealAdd(p,t.id); agMemSet(agentOf(p),t.id,'ok',p.id); } /* 사용자 다년계약과 같은 친분·실적·기억 */ story(p,`비FA 다년계약 ${years}년 연 ${money(d)} (${tshort(t.id)})`,'move'); done.push({p,t,d,years}); } }
+  if(!WORLD_BUILD)try{ aiExtEarly(all,done); }catch(e){}
+  if(!WORLD_BUILD&&!SOFT())try{ aiExtYoung(all,done); }catch(e){}
+  for(const x of done.filter(x=>x.d>=800).slice(0,4))wire('계약',`${tname(x.t.id)}, ${x.p.name}와(과) 비FA 다년계약 ${x.years}년 총 ${money(x.d*x.years)}`,{tid:x.t.id,ref:x.p.id});
+  return done.length; }
+/* owner 11-26: AI clubs lock up good players early with long multi-year deals (2nd pass, after the unchanged pass above so its R() order stays).
+   Who: domestic, 29 or younger, ovr>=62 or club top-5 with ovr>=58, 1..3 seasons before FA, no deal yet. Up to 2 per club a year, room up to 102% of next year's cap
+   (owner support; easy mode keeps the old 96-100% line). Years: ovr>=66 6, ovr>=62 5, else 4 (agent minimum kept). Same negotiation as everyone (aiExtNeg); no RNG */
+function aiExtEarly(all,done){ const got=new Set(done.map(x=>x.p.id));
+  for(const t of G.teams){ if(t.id===ME()||(SOFT()&&t.cash<-3000))continue; let room=capOf(G.year+1)*(SOFT()?(t.mode==='contend'?1.0:.96)*aiCapMul(t):1.02)-capPay(t.id); let n=0;
+    const ps=domestic(t.id).filter(q=>!q.ys), top5=new Set(ps.slice().sort((a,b)=>ovr(b)-ovr(a)).slice(0,5).map(q=>q.id));
+    const C=all.filter(p=>p.team===t.id&&!got.has(p.id)&&!p.foreign&&!p.ys&&!p.extNext&&!p.faC&&!p.ext&&p.age<=29&&(ovr(p)>=62||(top5.has(p.id)&&ovr(p)>=58))).filter(p=>{ const y=faSvc(p)-(p.svc||0); return y>=1&&y<=(SOFT()?3:5); }) /* owner 11-26: normal/hard lock regulars up to 5 seasons before FA (easy keeps 1-3) */.sort((a,b)=>ovr(b)-ovr(a));
+    for(const p of C){ if(n>=2)break; const years=Math.max(extMinY(p),ovr(p)>=66?6:ovr(p)>=62?5:4);
+      const d0=round5(Math.min(faTop(),Math.max(extFloor(p,years),extDemand(p,years)*(hasAgent(p)?agExtMul(p,t.id):1)))); if(d0-p.sal>room)continue;
+      const ng=aiExtNeg(p,t,years,room); if(!ng)continue; const d=ng.a; const AT=aiExtTerms(p,t,d,years);
+      p.extNext={annual:AT?AT.annual:d,years,...(AT?{terms:AT}:{})}; room-=p.extNext.annual-p.sal; n++; got.add(p.id);
+      if(hasAgent(p)){ agRelAdd(agentOf(p),3,`${p.name} 다년계약`,t.id); agDealAdd(p,t.id); agMemSet(agentOf(p),t.id,'ok',p.id); }
+      story(p,`비FA 장기계약 ${years}년 연 ${money(d)} (${tshort(t.id)})`,'move'); done.push({p,t,d,years}); } } }
+/* Owner 11-26: with no good unsigned FAs left, AI cap use stalled at ~75%. Normal/hard clubs now buy out the future of their own young
+   high-potential players (real pre-FA multi-year deals): age <=26, true potential (AI knows it, G.aiTruth) among the club's best, 5-7 years,
+   priced by the same extDemand/aiExtNeg as user extensions (young players are valued at ovr+(pot-ovr)*.4). The lower the club's cap use,
+   the more deals (<80%: 3, <90%: 2, <97%: 1). Room up to the cap. Seeded randomness only; off in world build and on easy. */
+/* Owner 11-26: a club that has just ended a rebuild (plan build -> win/next this or last offseason) spends its saved cap room in FA at once. */
+function aiTurnFA(t){ if(WORLD_BUILD||SOFT()||!t||t.id===ME()||!t.plan||t.plan.prev!=='build')return false; const k=t.plan.k; return (k==='win'||k==='next')&&sponSeason()-(t.plan.y??-9)<=1; }
+/* How a club reads its OWN young player's potential (owner 11-26): hard knows it (G.aiTruth); normal/easy read it through their own coaches and
+   scouts, so a club can lock up a player who only looks like a future star. Error ~ club scouting x .6 (own player, seen every day), fixed per
+   club/player/year (hn, no RNG); it narrows with pro experience (svc). */
+function aiOwnPot(t,p){ if(HARD()&&G.aiTruth)return p.pot; const sd=Math.max(1.5,(t.scoutSd||6)*.6*(p.svc>=4?.6:p.svc>=2?.8:1)); return p.pot+hn('ownPot'+t.id+':'+G.year,p.id)*sd; }
+function aiExtYoung(all,done){ const got=new Set(done.map(x=>x.p.id));
+  for(const t of G.teams)withRng(rngHash('aiExtYoung',G.year,t.id),()=>{ if(t.id===ME()||t.cash<-3000)return; const cap=capOf(G.year+1), use=capPay(t.id)/cap; let lim=use<.8?3:use<.9?2:use<.97?1:0; if(!lim)return; let room=cap-capPay(t.id);
+    const ps=domestic(t.id).filter(q=>!q.ys&&!q.foreign), seen=q=>aiOwnPot(t,q), potTop=ps.slice().sort((a,b)=>seen(b)-seen(a)).slice(0,6).map(q=>q.id), top=new Set(potTop);
+    const C=all.filter(p=>p.team===t.id&&!got.has(p.id)&&!p.foreign&&!p.ys&&!p.extNext&&!p.faC&&!p.ext&&p.age<=26&&ovr(p)>=50&&(seen(p)>=70||(top.has(p.id)&&seen(p)>=64))).filter(p=>faSvc(p)-(p.svc||0)>=2).sort((a,b)=>seen(b)-seen(a)||ovr(b)-ovr(a));
+    for(const p of C){ if(lim<=0)break; const years=Math.max(extMinY(p),seen(p)>=72?7:seen(p)>=68?6:5);
+      const d0=round5(Math.min(faTop(),Math.max(extFloor(p,years),extDemand(p,years)*(hasAgent(p)?agExtMul(p,t.id):1)))); if(d0<=p.sal||d0-p.sal>room)continue;
+      const ng=aiExtNeg(p,t,years,room); if(!ng)continue; const d=ng.a; const AT=aiExtTerms(p,t,d,years);
+      p.extNext={annual:AT?AT.annual:d,years,...(AT?{terms:AT}:{})}; room-=p.extNext.annual-p.sal; lim--; got.add(p.id);
+      if(hasAgent(p)){ agRelAdd(agentOf(p),3,`${p.name} 다년계약`,t.id); agDealAdd(p,t.id); agMemSet(agentOf(p),t.id,'ok',p.id); }
+      story(p,`유망주 장기계약 ${years}년 연 ${money(d)} (${tshort(t.id)})`,'move'); done.push({p,t,d,years,young:1}); } }); } /* helpers (initPers, agent terms) may draw randomness: seeded per club/year, never the main R() */

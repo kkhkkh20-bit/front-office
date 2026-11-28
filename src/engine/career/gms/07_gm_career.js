@@ -1,0 +1,49 @@
+/* ===== 단장 경력: 명성과 다른 구단 제의 ===== */
+function repSeason(y,rank,champ,runner,trustD){ G.rep=G.rep??50; { const J=G.gmJoin; if(J&&J.y===y&&J.tid===G.user&&J.psDone)return 0; } /* 시즌이 끝난 뒤 부임: 그해 성적은 전임 몫(검수 11-09zb) */ let d=0; if(champ)d+=10; else if(runner)d+=6; else if(rank<=5)d+=3; else if(rank>=8)d-=4; d+=clamp(trustD/3,-3,3);
+  const net=sum((G.trades||[]).filter(t=>t.y===y&&t.gi&&(t.me==null||t.me===G.user)).map(t=>{ const r=tradeReport(t); return r?r.net:0; })); d+=clamp(net,-4,4);
+  G.rep=clamp(Math.round(G.rep+d),0,100); return d; }
+function repLabel(r){ return r>=80?'리그 최고의 단장':r>=65?'유능한 단장':r>=45?'평범한 단장':r>=30?'흔들리는 단장':'평판이 나쁜 단장'; }
+function gmTurnover(){ gmInit(); const st=G.last&&G.last.order?G.last.order:null;
+  for(const t of G.teams){ if(t.id===ME())continue; /* 야인일 때 전 소속 구단도 새 단장이 성적으로 평가받는다 */ const g=gmOf(t.id); if(!g)continue; g.age++; const rk=st?st.findIndex(o=>o.tid===t.id)+1:5; const ten=G.year-g.since;
+    const fx=gmFireCheck(t,g,ten); const fire=!!fx; /* 구단주 인내심·기대치로 판정(86b_dynasty). 창단 유예 중인 신생 구단 단장은 성적으로 경질하지 않는다(89_league_expansion) */ if(!fire){ gmConRenew(g,rk,!!(G.last&&G.last.ps&&G.last.ps.champ===t.id)); continue; }
+    gmReplace(t,g,{fx,rk,ten,chron:`${g.name} 단장 경질 · ${G.year}시즌 ${rk}위 · 재임 ${ten}년 · ${g.age}세`}); } }
+/* AI 구단 단장 교체 공통(성적 경질 gmTurnover·구단주 신뢰 경질 aiOwnerYear): 물러난 단장 후보 명단(gmExAdd), OB·내부 승격·개혁 단장, 사용자 단장직 제의까지 같은 길로(검수 11-14).
+   o: fx(gmFireCheck 결과), rk·ten(기사용), chron(연표 문구), why(기사 사유, 없으면 성적 기사) */
+function gmReplace(t,g,o){ o=o||{}; const fx=o.fx||{}, old=g.name, rk=o.rk??5, ten=o.ten??(G.year-(g.since??G.year)); try{ gmLoyalAI(t.id,g,fx.age?'retire':'fire'); }catch(e){} /* 단장을 좋아하던 직원 동반 사임(89b_staff_loyalty) */
+  const fn=(succ)=>{ try{ if(o.why)news('리그',`${tshort(t.id)}, ${old} 단장 경질${succ?` · 후임 ${succ.name}`:''}`,`${tname(t.id)}이(가) ${old} 단장과 결별했습니다. ${o.why}. ${succ?`새 단장은 ${succ.name}(${succ.car||'프런트 출신'}, ${GMT[succ.trait]?GMT[succ.trait].l:''})입니다.`:'후임을 물색 중이며, 다른 구단 출신이나 야인 단장에게도 연락하고 있다는 이야기가 나옵니다.'}`,0); else gmFireNews(t,old,rk,ten,g.age,succ); }catch(e){} };
+  chron('fired',o.chron||`${old} 단장 경질`,null,t.id); gmExAdd(g,t.id); const want=G.unemp?R()<clamp((G.rep+5)/60,.3,.95):(G.rep>=45&&R()<clamp((G.rep-35)/50,.2,.7)); /* 현직이어도 명성 45부터 다른 구단이 빼 오려 한다. 야인 확률은 구단주 11-26에 올렸다(15~85% → 30~95%, 같은 R() 한 번) */
+  if(want&&!G.gameOver&&!(G.unemp&&G.unemp.from===t.id)&&!(G.jobs||[]).some(j=>!j.done)){ t.gm={...mkGM(t.id),name:'단장대행',interim:true};chron('join','단장대행 취임 · 정식 후임 물색',null,t.id); jobOffer(t.id,false); wire('단장',`${tfull(t)}, ${old} 단장 경질. 후임을 물색 중입니다.`,{tid:t.id}); fn(null); return null; }
+  const og=fx.run?null:(()=>{ try{ return obAiGM(t.id); }catch(e){ return null; } })(); t.gm=gmAppoint(t.id,og||(fx.run?gmReformPick(t,fx.run):typeof ipGM==='function'?ipGM(t,mkGM(t.id)):mkGM(t.id))); /* 성적 경질이면 능력을 따져 개혁 단장을 데려온다 */chron('join',`${t.gm.name} 단장 취임${t.gm.inner?' · 내부 승격':''} · 전임 ${old} · ${GMT[t.gm.trait].l}`,null,t.id); if(!og)t.rel=clamp(Math.round(N(50,6)),35,65); if(t.plan)t.plan.free=1; /* 새 단장은 전임의 계획에 묶이지 않고 다음 점검 때 새로 짠다 */ wire('단장',`${tfull(t)}, ${old} 단장 후임으로 ${t.gm.inner?'내부 승격한 ':''}${t.gm.name} 단장 선임`,{tid:t.id}); fn(t.gm); try{ gmLoyalJoin(t.id,t.gm); }catch(e){} /* 새 단장을 따라오는 직원 */ if(fx.run){ t.reformY=G.year; try{ domLog('gmFire'); gmReformStaff(t,fx.run); }catch(e){} } return t.gm; }
+/* 제의는 구단이 아니라 당시 조건 한 건에 연결한다. 옛 숫자 버튼은 과거 제의와 구분할 수 있을 때만 호환한다. */
+function jobRef(j){return j?.id??j?.tid;}
+function jobGet(ref,auto){const L=G.jobs||[];if(String(ref).startsWith('job:'))return L.find(j=>j.id===ref)||null;const A=L.filter(j=>j.tid===+ref),live=A.filter(j=>!j.done);if(live.length!==1)return null;if(!auto&&A.length>1&&A.some(j=>j.legacyRef||!j.id))return null;return live[0];}
+function jobMailOffer(m,a){a=a||(m.acts||[]).find(x=>x.a==='jobYes'||x.a==='jobNo');if(!a)return null;const ref=m.ctx?.jobId??a.v;if(String(ref).startsWith('job:'))return (G.jobs||[]).find(j=>j.id===ref)||null;const d=m.day0??m.day,ex=m.ctx?.job,L=(G.jobs||[]).filter(j=>j.tid===+ref&&(ex!=null?j.exp===ex:j.exp===d+(j.fired||j.exp0?20:12)));return L.length===1?L[0]:null;}
+function jobClose(j,text){j.done=true;const ids=new Set();for(const m of G.mail||[])if(m.id===j.mid||jobMailOffer(m)===j){m.acts=(m.acts||[]).filter(a=>a.a!=='jobYes'&&a.a!=='jobNo');m.read=true;m.imp=false;m.closed={label:'제의 종료',text:text||'이미 답했거나 끝난 단장직 제의입니다.',expired:true};ids.add(m.id);}G.stops=(G.stops||[]).filter(m=>!ids.has(m.id));}
+function jobMigrate(){
+  let seq=G.jobSeq||0;
+  for(const j of G.jobs||[]){const n=Number(String(j.id||'').split(':')[1]);if(Number.isFinite(n))seq=Math.max(seq,n);}
+  for(const j of G.jobs||[])if(!j.id){j.id='job:'+(++seq);j.legacyRef=1;}
+  if(seq)G.jobSeq=seq;
+  const closed=new Set();
+  for(const m of G.mail||[]){
+    const acts=(m.acts||[]).filter(a=>a.a==='jobYes'||a.a==='jobNo');if(!acts.length)continue;
+    const j=jobMailOffer(m,acts[0]);
+    if(j){
+      m.ctx={...(m.ctx||{}),jobId:j.id,job:j.exp};for(const a of acts)a.v=j.id;if(!j.mid)j.mid=m.id;
+      if(!j.done&&G.day<j.exp)continue;
+      m.closed={label:'제의 종료',text:'이미 답했거나 끝난 단장직 제의입니다.',expired:true};
+    }else m.closed={label:'제의 종료',text:'당시 조건을 확인할 수 없어 제의를 종료했습니다. 새 제의가 오면 그 소식에서 답해 주세요.',expired:true};
+    m.acts=(m.acts||[]).filter(a=>a.a!=='jobYes'&&a.a!=='jobNo');m.imp=false;closed.add(m.id);
+  }
+  if(closed.size)G.stops=(G.stops||[]).filter(m=>!closed.has(m.id));
+  try{myCStartMigrate();}catch(e){}
+}
+function jobOffer(tid,fired,terms,exp0){ jobMigrate();const t=team(tid); terms={...(terms||myCOffer(tid,fired))}; if(personalBroke()){ const s=Math.max(GMC_MIN,Math.round(terms.sal*.9/10)*10); if(s<terms.sal)terms={...terms,sal:s,broke:terms.sal}; } /* 하한에 걸려 그대로면 낮췄다고 하지 않는다(검수 11-09zc). broke=원래 금액 */ /* 야인 생활비가 바닥나면 구단이 사정을 알고 10% 낮춰 부른다(11-09) */for(const old of G.jobs||[])if(old.tid===tid&&!old.done)jobClose(old,'새 조건의 제의가 와 이전 제의는 종료됐습니다.');const j={id:'job:'+(G.jobSeq=(G.jobSeq||0)+1),tid,day:G.day,exp:G.day+(fired?20:exp0?20:12),fired:!!fired,done:false,terms,exp0:!!exp0,who:legMeK()};G.jobs.push(j);
+  mail(`${tfull(t)} 구단주실`,`${tfull(t)} 단장직 제의`,`${tfull(t)} 구단주실입니다. 단장님의 운영을 지켜봐 왔습니다. 저희 구단의 새 단장을 맡아 주실 수 있겠습니까?${exp0?' 계약이 끝나는 때라 미리 연락드립니다.':''}\n제시 조건: 연봉 ${money(terms.sal)}, ${terms.yrs}년${terms.broke?` (생활비가 바닥난 사정을 알고 평소 ${money(terms.broke)}보다 낮게 불렀습니다)`:''}${!G.unemp&&G.myC&&G.myC.tid!=null&&G.myC.sal?` (지금 연봉 ${money(G.myC.sal)})`:''}\n${tname(tid)} · 지난 시즌 ${G.last&&G.last.order?G.last.order.findIndex(o=>o.tid===tid)+1:'-'}위 · ${needText(tid)}\n${G.unemp?`수락하면 바로 ${tfull(t)}를 맡아 단장 경력을 다시 시작합니다.`:`수락하면 바로 ${tfull(t)}를 맡게 되고, 지금 구단과는 작별합니다.`}\n${jobBrief(tid).join(' · ')}`,
+    {imp:true,kind:'경력',acts:[{l:`수락: ${tfull(t)}(으)로 이동`,a:'jobYes',v:j.id},{l:'거절',a:'jobNo',v:j.id}]});const m=G.mail.find(m=>m.ctx?.jobId===j.id);if(m)j.mid=m.id;return j; }
+function jobsDaily(){ jobMigrate();for(const j of G.jobs||[]){ if(j.done||G.day<j.exp)continue; jobAnswer(jobRef(j),false,true); } }
+function jobAnswer(ref,yes,auto){ jobMigrate();const j=jobGet(ref,auto); if(!j||j.done)return '제의가 없습니다.';if(j.who!=null&&j.who!==legMeK()&&(yes||!auto))return '전임 단장에게 온 제의라 답할 수 없습니다.';const tid=j.tid;if(yes&&G.day>=j.exp){ jobAnswer(jobRef(j),false,true); return '제의 기한이 지났습니다.'; }if(yes&&typeof gmRetired==='function'&&gmRetired())return '정년이 지난 단장은 새로 취임할 수 없습니다. 후임 단장으로 이어 가세요.'; /* 일일 처리 전에 눌러도 만료 제의는 받지 않는다(검수 11-06) */jobClose(j); const t=team(tid);
+  if(yes){ const wasU=!!G.unemp, old=G.user; let loyL=[]; if(!wasU)try{ loyL=meLoyalLeave(old,'move'); }catch(e){} /* 단장을 좋아하던 직원은 따라 나온다(89b_staff_loyalty) */ if(!G.unemp&&G.myC&&G.myC.tid!=null){ myCEnd('이직'); myCRenewClose(); }
+    G.gmSince=G.year; G.gmSinceD=G.day; switchTeam(tid); if(loyL.length)try{ aiCoachFill(old,'단장을 따라 떠난 코치 후임',loyRoles(loyL)); }catch(e){} try{ meLoyalOffer(tid); }catch(e){} try{ myCStart(tid,j.terms,wasU?'':'이직'); }catch(e){}if(G.gmP?.bgOnJoin)try{gmBgApply();delete G.gmP.bgOnJoin;}catch(e){} for(const o of [...G.jobs])if(!o.done&&o.tid!==tid)jobAnswer(jobRef(o),false,true); return `${tname(tid)} 단장으로 취임했습니다. 연봉 ${money(G.myC.sal)}, ${G.myC.y0}~${G.myC.y1}년.`; }
+  if(t.gm&&t.gm.interim){ t.gm=mkGM(tid); t.rel=50;chron('join',`${t.gm.name} 단장 취임 · 정식 후임 선임`,null,tid); wire('단장',`${tfull(t)}, ${t.gm.name} 단장 선임 (${GMT[t.gm.trait].l})`,{tid}); }
+  return auto?'':`${tfull(t)}의 제의를 거절했습니다.`; }
