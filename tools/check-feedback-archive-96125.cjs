@@ -1,6 +1,6 @@
 /* #125: compaction must preserve the exact league components used by historical wRC+. */
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');const root=path.resolve(__dirname,'..');let engine=require('./build.cjs').build({write:false}).engine;const baseline=process.argv.includes('--baseline');
-if(baseline)for(const [file,old] of [['src/engine/contracts/09_stoveleague.js','/tmp/feedback125-stoveleague-before.js'],['src/engine/players/44_free_agents.js','/tmp/feedback125-free-before.js']])engine=engine.replace(fs.readFileSync(path.join(root,file),'utf8'),()=>fs.readFileSync(old,'utf8'));
+if(baseline)for(const [file,old] of [['src/engine/contracts/09_stoveleague.js','/tmp/feedback125-stoveleague-before.js'],['src/engine/players/44_free_agents.js','/tmp/feedback125-free-before.js']])engine=engine.replace(require('./lib/src-read.cjs').readSrc(root,file),()=>fs.readFileSync(old,'utf8'));
 let seed=125;const old=Math.random;Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
 try{new Function('assert','baseline',engine+String.raw`
 DEMO.on=false;newGame(6);fdStart();fdAdvance(false);let g=0;while(G.fd&&!G.fd.done&&g++<500)fdAdvance(true);hireMgr(G.mmarket[0].id,3);const base=JSON.stringify(G);let count=0;

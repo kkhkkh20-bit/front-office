@@ -6,10 +6,11 @@ const fs=require('fs'), path=require('path');
 globalThis.__contactCoach1122Ui=()=>require('./lib/contact-coach-1122-ui.cjs')(path.join(__dirname,'..'));
 globalThis.__promotion1021Ui=()=>{const s=fs.readFileSync(path.join(__dirname,'..','src/ui/uladder/04_uladder_series_ui.js'),'utf8');return 'const esc=x=>String(x??""),ulKind=t=>t.kind,ulPct=n=>n.toFixed(3),ulSg=n=>String(n);\n'+s.slice(s.indexOf('function ulL5Html('),s.indexOf('/* ---- 일정·결과'))+'\n;({ulStandXHtml})';};
 
-globalThis.__src1122c=rel=>fs.readFileSync(path.join(__dirname,'..',rel),'utf8');
-globalThis.__src1122b=rel=>fs.readFileSync(path.join(__dirname,'..',rel),'utf8');
-globalThis.__src1122=rel=>fs.readFileSync(path.join(__dirname,'..',rel),'utf8');
-globalThis.__fnSrc1122=(rel,name)=>{const t=fs.readFileSync(path.join(__dirname,'..',rel),'utf8');const i=t.indexOf('function '+name+'(');if(i<0)return '';let d=0,j=t.indexOf('{',i);for(;j<t.length;j++){if(t[j]==='{')d++;else if(t[j]==='}'&&--d===0)break;}return t.slice(i,j+1);};
+globalThis.__src1122c=rel=>__readSrc(path.join(__dirname,'..'),rel);
+globalThis.__src1122b=rel=>__readSrc(path.join(__dirname,'..'),rel);
+const __readSrc=require('./lib/src-read.cjs').readSrc; /* old paths of split files still resolve (tools/data/split-map.json) */
+globalThis.__src1122=rel=>__readSrc(path.join(__dirname,'..'),rel);
+globalThis.__fnSrc1122=(rel,name)=>{const t=__readSrc(path.join(__dirname,'..'),rel);const i=t.indexOf('function '+name+'(');if(i<0)return '';let d=0,j=t.indexOf('{',i);for(;j<t.length;j++){if(t[j]==='{')d++;else if(t[j]==='}'&&--d===0)break;}return t.slice(i,j+1);};
 globalThis.__daily1120Src=()=>fs.readFileSync(path.join(__dirname,'../src/engine/progression/07_daily.js'),'utf8');
 globalThis.__ladderLive1019Ui=()=>fs.readFileSync(path.join(__dirname,'../src/ui/uladder/01_uladder_ui.js'),'utf8');
 globalThis.__ladderPhase1020Ui=()=>fs.readFileSync(path.join(__dirname,'../src/ui/uladder/05_uladder_auto.js'),'utf8');
