@@ -13191,6 +13191,15 @@ T('[카페 11-28 방출 기준] 방출·정리 순서는 종합+잠재 여지에
   ok(Math.abs(relKeep(a)-keepScore(a)-pvShift(a))<1e-9,'포지션 가치 그대로 더함'); });
 T('[카페 11-28 코치 연수 자금] 코치 연수 자금은 영입 가능액과 같은 기준이고, AI 구단은 예전 식(현금-약정)과 같다',()=>{ fresh(); ok(coachStudyFunds(G.user)===Math.max(0,spendable(G.user)),'우리 구단 = 영입 가능액');
   for(const t of G.teams.filter(t=>t.id!==G.user)){ const old=Math.max(0,sdCash(t.id)-(t.indie?newStadDue(t.id):0)); ok(coachStudyFunds(t.id)===old,'AI 같은 값 '+t.id); } });
+T('[카페 11-28 FA 최종 답변 한도] 외부 FA 한도를 채워 다른 FA 제안이 거둬지면 그 선수의 최종 답변·라스트 룩이 진행을 막지 않고, 선수는 보고에 있던 조건으로 결정한다 [FA협상검수]',()=>{const p=FAN_FA(true),other=G.teams.find(t=>t.id!==G.user).id,rival=G.teams.find(t=>t.id!==G.user&&t.id!==other).id;p.faFrom=other;
+  const q=newPlayer({age:28,isP:true,base:72,pot:75,team:other});q.team=null;q.faFrom=other;q.faGrade='C';q.faPrevSal=100;q.sal=100;q.ask={annual:800,years:3};q.ask0=800;q.agId=p.agId;G.fa.pool.push(q.id);G.fa.ai[q.id]={[rival]:{annual:700,years:3}};negOf(q.id).mood=50;team(G.user).cash=(team(G.user).cash||0)+100000;
+  for(const x of [p,q]){const mk=agMk(x);mk.round=mk.need;G.fa.offers[x.id]=FAN_O(x);ok(faFinalArm(x,mk,G.day),'준비: 최종 입찰 '+x.name);}
+  G.fa.outN[G.user]=faCapN()-1;ok(faFinalAnswer(p.id,'keep').includes('확정'),'준비: 첫 선수 확정');faFinalSettle(p,G.day);ok(p.team===G.user,'준비: 한도를 채우는 계약 '+p.team);ok(!G.fa.offers[q.id]&&faOutBlocked(G.user,q),'준비: 다른 FA 제안이 거둬지고 한도가 참');
+  G.fa.mk[q.id].ll={tid:G.user,until:G.day+2,annual:900,years:3};
+  ok(!faFinalWait()&&!faLastLookWait()&&faDecisionBlock()==='','제안도 새 입찰도 할 수 없는데 진행이 막힘: '+faDecisionBlock());
+  const c0=__rngCalls();ok(!faFinalWait()&&__rngCalls()===c0,'막힘 판정이 난수를 씀');
+  ok(faFinalSettle(q,G.day)&&G.fa.mk[q.id].final.state!=='pending','답변이 무효가 됐는데 선수가 시장에서 멈춰 있음');ok(q.team===rival,'보고에 있던 다른 구단 조건으로 결정하지 않음 '+q.team);
+  const r=FAN_FA(true),mk=agMk(r);mk.round=mk.need;G.fa.offers[r.id]=FAN_O(r);faFinalArm(r,mk,G.day);G.fa.outN[G.user]=faCapN();ok(faFinalWait()&&faFinalWait().p===r,'우리 FA 잔류 협상은 한도와 무관하게 답변을 기다려야 함');});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

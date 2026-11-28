@@ -188,7 +188,7 @@ homeTasks(){UI.homePanel='work';UI.homePage=0;UI.homeFocus={view:'work',index:0}
   advStop(){if(UI.advRun)advRunEnd(UI.advRun,true);},
   adv(v,el){ if(UI.advRun){A.advStop();return;}if(UI.cast){toast('중계를 보는 중입니다. 위의 "나가기"를 누른 뒤 진행하세요.');return;}if(UI.castRet&&UI.castRet.parked){toast('멈춰 둔 중계가 있습니다. "중계 이어 보기"로 마저 보거나 "결과 보기"로 끝낸 뒤 진행하세요.');return;}
     if(el&&!UI._cfmPass){const nd=ibNeedList(),sig=nd.map(m=>m.id).join('|');if(nd.length&&UI._ibJumpSig!==sig){UI._ibJumpSig=sig;UI.mf='all';A.mailJump(nd[nd.length-1].id);toast(`확인할 소식 ${nd.length}건: 가장 오래된 것부터 엽니다. 한 번 더 누르면 그대로 진행합니다`);return;}}
-    const nw=Date.now();if(el){if(UI._advT&&nw-UI._advT<450)return;UI._advT=nw;}if(G.res&&!G.live)G.res=null;if(blocker())return;
+    const nw=Date.now();if(el){if(UI._advT&&nw-UI._advT<450)return;UI._advT=nw;}if(G.res&&!G.live)G.res=null;{const bk=blocker();if(bk){if(el)toast(String(bk));return;}} /* say why instead of silently not advancing (cafe 11-28) */
     const ev0=(G.evs||[]).filter(e=>!e.done&&evStops(e)).length;
     return advRunStart(advanceSteps(v),(paused)=>{if(G.dig&&G.dig.games?.length&&!G.dig.mailed){try{digestMail();}catch(e){}G.dig.mailed=true;}if(G.matchAwait&&!paused){A.awaitGo();return;}if(paused)G.matchAwait=null;
       if((G.evs||[]).filter(e=>!e.done&&evStops(e)).length>ev0)sfx('alert',.7);else if(G.res&&G.games[G.res.i]?.res==='승')sfx('cheer_hit',.45);
