@@ -71,3 +71,4 @@
 .ppop-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;margin:6px 0}
 .ppop-v{font-size:20px;font-weight:700}
 .ppop-f{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 6px}
+.pfh-t tfoot td{font-weight:700;background:var(--panel2);border-top:2px solid var(--line)}.pfh-t tfoot td:first-child{background:var(--panel2)}
