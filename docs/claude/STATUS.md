@@ -9,16 +9,8 @@ Updated 2026-11-28 evening (PC session). Local commits only; see "Not yet deploy
 
 ## Live: c372952 (11-28, wrangler from PC; release.json commit verified). Items 1-6 below are live.
 
-## Deployed 11-28
-1. Late-bloomer AI valuation (growth horizon 28; other clubs' story hides '잠재력' lines).
-2. Satisfaction cells: hover `title` shows reasons (39e_profile_tabs satWhy).
-3. FA phantom offer blocked without funds (faRzBlock); scout specialty label (+11 on specialty side).
-4. Squad status (위상) rebuild, FM-style (30b_squad_status.js, 39f_squad_status.js): agreed `p.sqA` / actual / target(5 games) / future; GM change (14-day cooldown, contract floor `sqFix`); discontent `p.sqD` builds slowly, manager talk at 4 (`sqMgrTalk`), GM escalation only at 6 after a talk; public discontent/transfer demand only after GM refusal or broken promise; FA "제안 위상" in appeal; `sqMigrate` for old saves. UI: 선수단 > 출전 시간 view, player 상황판 tab. Measured per club-season: GM escalations 0.8-1.4, public 0-0.2, manager talks 3-5.
-5. Trade screen: draft-pick chips folded into `<details class="pk-box">` (open state in `UI.pkOpen`).
-6. Cafe 11-28 (뤼롱): per-game log on record tab; offer any coach any role with like/ok/dislike preference (89e_coach_role_pref.js, AI same rule); per-player popularity + merchandise split (19c_merch_players.js); fan board poll threads every 2 weeks (81b_fan_polls.js). Checks: `ONLY="카페 11-28"`, `tools/check-cafe-1128.cjs`.
-   - PC 11-28 checks: 재정 73/73, 코치 157/157, 11-09b, static, start world PASS. Two failures, deployed anyway (owner OK):
-     a) 결산 "부채 정리금을 흑자로" (new since patch): setup cash=-20000 too small; drift (+PS dividend) lets in-season support clear debt to 0, so no settlement relief. Fix setup (deeper debt), not the assert.
-     b) 기록 "[PS원자정상] 정상 실제 끝내기 최종전" fails on pre-patch base too; seed/score/rng match, only PA949_NORMAL_HASH differs (3778758367 vs 983506954 local). Suspect Node 26 (PC) vs 20 (CI); unverified.
+## Deployed 11-28 (c372952)
+Late-bloomer AI valuation, satisfaction reasons, FA phantom-offer block, squad status (위상) rebuild, pick chips fold, cafe 11-28 뤼롱 items. Known check failures there: 결산 "부채 정리금" setup too small (fix setup, deeper debt); 기록 "[PS원자정상]" hash differs on PC also pre-patch (suspect Node 26 vs 20).
 - Patch notes: every deploy needs an entry (owner 11-28). Entry '2026-11-28-sat-why-picks' back-fills items 1,2,5 of c372952.
 
 ## Not yet deployed (committed locally after 8de3a8b)
@@ -40,5 +32,5 @@ Updated 2026-11-28 evening (PC session). Local commits only; see "Not yet deploy
 - Owner trust 56->1 drop investigation; prospect-evaluation time axis; regional scouting; hard-mode trade cap removal.
 - Ladder manager mode in 3D cast; roster salary summary restore (owner decides); engine speed (needs exact-output proof).
 
-## Pending cafe replies (after deploy)
-- 고양스톰 20년차 (late bloomers), 471 특마리베라 (discontent), 472/473 마스터쉐프 (FA funds, scout label), 뤼롱 (items 1,2,4,5 done; 3 later). Owner's dev note on 위상 goes up after deploy.
+## Pending cafe replies
+- Drafts for 11-28 posts given to owner in chat (단비동, 한유월, 응잉이, 카르텔, 마스터쉐프, 특마리베라, 고양스톰 x2, kimkimz, 리넬). Older: 471 특마리베라, 472/473 마스터쉐프, 뤼롱 #3.
