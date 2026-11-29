@@ -10244,9 +10244,9 @@ T('[대조 해외1063 시즌골든] 정상 단일리그 시즌 기록·마감·�
   withRng(1063069,()=>{DEMO.on=false;_achMem=achMetaFix(null);_achChamp0={};newGame(6);});worldReset();G.day=KD(6,10);G.abroad=[];G.ovsInq=null;G.ovw=[];G.fwatch=[];G.fwNo=[];G.fmarket=[];G.ovp={v:1,L:[]};
   const a=ov106Rec(-106003);let out;
   withRng(1063003,()=>{const source=FO_RNG;let used=0;FO_RNG=()=>{used++;return source();};ovsPregen();ovsForeignYear(a,[]);out={lines:a.lines,lg:a.lg,ci:a.ci,end:a.end??null,next:R(),calls:used};});
-  ok(out.calls===953,'정상 시즌 난수 호출 수 변경: '+out.calls);
-  ok(out.next===0.11386965145356953,'정상 시즌 다음 난수 변경: '+out.next);
-  ok(rngHash(JSON.stringify(out))===2121897023,'정상 실제 시즌 기록·리그·구단·은퇴 결과 변경: '+rngHash(JSON.stringify(out)));
+  /* owner 11-29 step 3: NPB 2군 offsets -1,6 -> -9,-6 (league ladder), and this fixture's season includes an NPB 2군 line: old 953 / 0.11386965145356953 / 2121897023 -> new 938 / 0.2752848688978702 / 1489564446 */ok(out.calls===938,'정상 시즌 난수 호출 수 변경: '+out.calls);
+  ok(out.next===0.2752848688978702,'정상 시즌 다음 난수 변경: '+out.next);
+  ok(rngHash(JSON.stringify(out))===1489564446,'정상 실제 시즌 기록·리그·구단·은퇴 결과 변경: '+rngHash(JSON.stringify(out)));
   ok(FO_RNG===outer&&(main==null||__rngState()===main),'고정 난수 검사에서 외부 난수원/본게임 상태 변경');
 });
 
@@ -12843,10 +12843,10 @@ T('[카페 11-27 해외파 메달 특례] 해외에서 뽑힌 국내 선수도 �
   const A=G.abroad.find(x=>x.id===s.id&&!x.back); G.day=KD(11,1); const f=ovsBackRoll; ovsBackRoll=()=>true; try{ A.yrs=1; withRng(5,()=>abroadYear()); }finally{ ovsBackRoll=f; } const b=G.players[s.id]; ok(b&&b.mil&&b.mil.exempt,'returned medalist lost exemption'); void n0; });
 
 T('[카페 11-27 외국인 꼬리] 시장·스카우트·AI 직접 영입 용병은 화면 72를 넘는 몫을 30%로 줄여 80+는 드물고 70~74가 75~79보다 많다. 해시만 써서 본게임 난수 횟수·이름은 그대로 [외국인][해외][스카우트]',()=>{ /* owner 11-28 display re-anchor: this scenario is written in pre-11-28 display numbers, so it reads them with dvL (old curve); the rule itself is unchanged */FS1125();
-  const run=on=>{const t0=KW.tail,e0=KW.elite;if(!on){KW.tail=1e9;KW.elite=1e9;}const random=FrontOfficeCore.createSeededRandom(112711),old=FO_RNG,n0=G.nextId;let calls=0;FO_RNG=()=>{calls++;return random();};let L;try{L=[...Array.from({length:500},()=>newForeign('용병',{market:true})),...Array.from({length:500},()=>newForeign('용병',{src:'scout',finder:otherT(),flv:3})),...Array.from({length:300},()=>newForeign('용병',{}))];}finally{FO_RNG=old;KW.tail=t0;KW.elite=e0;}for(const p of L)delete G.players[p.id];G.nextId=n0;
+  const run=(on,sd)=>{const t0=KW.tail,e0=KW.elite;if(!on){KW.tail=1e9;KW.elite=1e9;}const random=FrontOfficeCore.createSeededRandom(sd),old=FO_RNG,n0=G.nextId;let calls=0;FO_RNG=()=>{calls++;return random();};let L;try{L=[...Array.from({length:500},()=>newForeign('용병',{market:true})),...Array.from({length:500},()=>newForeign('용병',{src:'scout',finder:otherT(),flv:3})),...Array.from({length:300},()=>newForeign('용병',{}))];}finally{FO_RNG=old;KW.tail=t0;KW.elite=e0;}for(const p of L)delete G.players[p.id];G.nextId=n0;
     const b=k=>L.filter(p=>{const d=FrontOfficeCore.dvL(ovr(p));return k===80?d>=80:d>=k&&d<k+5;}).length;return {calls,names:L.map(p=>p.name).join('|'),e:b(80),h:b(75),m:b(70),ok:L.every(p=>p.prev&&p.ask<=foCap(p))};};
-  const a=run(false),b=run(true);ok(a.calls===b.calls&&a.names===b.names,'꼬리 제한이 본게임 난수/이름을 바꿈 '+a.calls+'/'+b.calls);
-  ok(b.e<=13&&b.e<a.e*.6,'80+ '+a.e+'→'+b.e+' /1300');ok(b.m>b.h&&b.m>=a.m,'70~74 '+a.m+'→'+b.m+' · 75~79 '+a.h+'→'+b.h);ok(b.ok,'기록/요구액 누락');
+  /* owner 11-29 step 3: one 1300-draw sample shifted with the league-offset change (record sims draw a different count; seeds 112711..16 gave 16/5/9/9/6/12), so three seeds are summed with the same per-1300 bounds x3 (old: seed 112711 only, b.e<=13) */const a={e:0,h:0,m:0,ok:true},b={e:0,h:0,m:0,ok:true};for(const sd of [112711,112712,112713]){const x=run(false,sd),y=run(true,sd);ok(x.calls===y.calls&&x.names===y.names,'꼬리 제한이 본게임 난수/이름을 바꿈 '+x.calls+'/'+y.calls);for(const [A,X] of [[a,x],[b,y]]){A.e+=X.e;A.h+=X.h;A.m+=X.m;A.ok=A.ok&&X.ok;}}
+  ok(b.e<=39&&b.e<a.e*.6,'80+ '+a.e+'→'+b.e+' /3900');ok(b.m>b.h&&b.m>=a.m,'70~74 '+a.m+'→'+b.m+' · 75~79 '+a.h+'→'+b.h);ok(b.ok,'기록/요구액 누락');
   const p=withRng(rngHash('fs1127-wb'),()=>newForeign('용병',{}));setOvr(p,66);const raw=JSON.stringify(p);G.startY=G.year;try{ok(fEliteCap(p,null,0)===0&&JSON.stringify(p)===raw,'첫 프리시즌 꼬리 제한 작동');}finally{G.startY=G.year-1;}});
 T('[카페 11-27 아시아쿼터] 아시아쿼터는 스카우트 6단계도 화면 70+가 아주 드물고, 아시아쿼터 상한의 세 배 넘는 연봉을 받던 일본·대만 1군 선수는 FA여도 한국행을 생각하지 않는다(우리·AI 같은 규칙, 첫 프리시즌은 예전 그대로) [아시아][외국인][해외]',()=>{FS1125();
   let hi=0,n=0,mx=0;for(const o of [{market:true},{src:'scout',flv:6,finder:G.user},{src:'scout',flv:6,finder:otherT()}])for(let i=0;i<800;i++){const p=newForeign('아시아',o);n++;if(FrontOfficeCore.dv(ovr(p))>=70)hi++;mx=Math.max(mx,ovr(p));delete G.players[p.id];}

@@ -15,21 +15,22 @@ const LEAGUE_LV={
   'MLB':{bat:-29,pit:-47,wbF:[-12,-26],ovsBat:-35,ovsPit:-37,wb:[-19,-18],env:1,st:73,wbSt:63,sd:5,lb:['우리 리그보다 훨씬 높음','같은 성적이면 훨씬 좋은 선수입니다. 다만 출전이 적어 표본이 작습니다.']},
   'NPB':{ovsBat:-22,ovsPit:-24,wb:[-10,-8],st:65,wbSt:57,sd:5},
   '트리플A':{bat:-18,pit:-23,wbF:[-1,-2],wb:[-1,-2],env:1,st:62,wbSt:52,sd:5,lb:['우리 리그보다 높음','같은 성적이면 우리 리그에서 더 잘합니다. 기록을 가장 믿을 만한 리그라 스카우트가 먼저 찾습니다.']},
-  '더블A':{bat:7,pit:13,env:1.5,st:45,sd:5,lb:['우리 리그보다 낮음','성적을 꽤 깎아서 보세요. 같은 성적이라도 트리플A·MLB 선수보다 약합니다.']},
+  '더블A':{bat:-9,pit:-6,wbF:[7,13],wb:[7,13],env:1.5,st:54,sd:5,lb:['우리 리그와 비슷하거나 조금 높음','같은 성적이면 비슷하거나 조금 나은 선수입니다. 같은 성적이라도 트리플A·MLB 선수보다는 약합니다.']},
   '독립리그':{bat:8,pit:15,env:3,st:42,sd:6,lb:['우리 리그보다 많이 낮음','성적을 크게 깎아서 보세요. 상대 수준이 들쭉날쭉해 기록을 믿기 어렵습니다.']},
-  '멕시코리그':{bat:8,pit:-4,env:3.5,st:47,sd:5,lb:['우리 리그보다 낮음(극단적 타고투저)','타자 성적은 크게 깎아서 보세요. 투수는 ERA가 높아도 실력이 나쁘지 않을 수 있습니다. 고지대 구장이 많아 기록이 실력과 자주 어긋납니다.']},
-  '도미니카 윈터리그':{bat:3,pit:5,env:3.5,st:49,sd:6,lb:['우리 리그보다 조금 낮음','성적을 조금 깎아서 보세요. 짧은 시즌에 구장·상대 차이가 커서 기록이 실력과 자주 어긋납니다.']},
-  '베네수엘라 윈터리그':{bat:3,pit:5,env:3.5,st:49,sd:6,lb:['우리 리그보다 조금 낮음','성적을 조금 깎아서 보세요. 짧은 시즌에 구장·상대 차이가 커서 기록이 실력과 자주 어긋납니다.']},
+  '멕시코리그':{bat:-3,pit:-17,wbF:[8,-4],wb:[8,-4],env:3.5,st:53,wbSt:47,sd:5,lb:['우리 리그와 비슷(극단적 타고투저)','타자 성적은 조금 깎아서 보세요. 투수는 ERA가 높아도 실력이 나쁘지 않을 수 있습니다. 고지대 구장이 많아 기록이 실력과 자주 어긋납니다.']},
+  '도미니카 윈터리그':{bat:-7,pit:-7,wbF:[3,5],wb:[3,5],env:3.5,st:55,sd:6,lb:['우리 리그와 비슷하거나 조금 높음','성적을 그대로 믿기보다 표본을 보세요. 짧은 시즌에 구장·상대 차이가 커서 기록이 실력과 자주 어긋납니다.']},
+  '베네수엘라 윈터리그':{bat:-7,pit:-7,wbF:[3,5],wb:[3,5],env:3.5,st:55,sd:6,lb:['우리 리그와 비슷하거나 조금 높음','성적을 그대로 믿기보다 표본을 보세요. 짧은 시즌에 구장·상대 차이가 커서 기록이 실력과 자주 어긋납니다.']},
   'NPB 1군':{bat:-21,pit:-29,wbF:[-7,-12],wb:[-7,-12],env:1.5,st:65,wbSt:57,sd:5,lb:['우리 리그보다 꽤 높음','같은 성적이면 더 좋은 선수입니다. 투고타저 리그라 투수 성적은 조금 깎아서 보세요.']},
-  'NPB 2군':{bat:-1,pit:6,env:2,st:49,sd:5,lb:['우리 리그와 비슷(투고타저)','타자 성적은 조금 얹어서, 투수 성적은 깎아서 보세요.']},
+  'NPB 2군':{bat:-9,pit:-6,wbF:[-1,6],wb:[-1,6],env:2,st:54,sd:5,lb:['우리 리그와 비슷하거나 조금 높음(투고타저)','같은 성적이면 조금 나은 선수입니다. 투고타저라 투수 성적은 타자보다 덜 믿으세요.']},
   '일본 독립리그':{bat:8,pit:14,env:2.5,st:41,sd:5,lb:['우리 리그보다 많이 낮음','성적을 크게 깎아서 보세요.']},
-  'CPBL':{bat:7,pit:2,env:2.5,st:46,sd:5,lb:['우리 리그보다 낮음(타고투저)','타자 성적은 크게 깎아서 보세요. 투수 성적은 리그 타고 탓에 덜 깎아도 됩니다.']},
+  'CPBL':{bat:2,pit:-5,wbF:[7,2],wb:[7,2],env:2.5,st:49,wbSt:46,sd:5,lb:['우리 리그보다 조금 낮음(타고투저)','타자 성적은 크게 깎아서 보세요. 투수 성적은 리그 타고 탓에 덜 깎아도 됩니다.']},
   'ABL':{bat:9,pit:11,env:3,st:43,sd:6,lb:['우리 리그보다 많이 낮음','성적을 크게 깎아서 보세요.']}
 };
 /* 표에서 뽑은 보기(같은 배열을 계속 돌려준다: 호출부는 읽기만 한다) */
 const _LV_F={}, _LV_O={};
 for(const k in LEAGUE_LV){ const L=LEAGUE_LV[k]; if(L.bat!=null)_LV_F[k]=Object.freeze([L.bat,L.pit]); if(L.ovsBat!=null)_LV_O[k]=Object.freeze([L.ovsBat,L.ovsPit]); }
 /* 외국인 후보·후보군 기록 오프셋 [타자, 투수]. 표에 없으면 undefined(예전 LG_ADJ[l]과 같다) */
+/* owner 11-29 step 3: other leagues raised to keep the ladder under the new AAA (internal: AA 45->54, NPB2 49->54, winter 49->55, CPBL 46->49, LMB 47->53), offsets re-measured with off-cal the same way; wbF/wb/wbSt keep the old values for the start world */
 /* owner 11-28 step 2b: AAA internal 62 (display ~70), NPB 65 (~74), both +8~10 like MLB; candidate offsets recalibrated so the same line means the same level (measured: AAA 52/-1,-2 == 62/-18,-23; NPB1 57/-7,-12 == 65/-21,-29; MLB 63/-12,-26 == 73/-29,-47). wbF: old candidate offsets in world build and the first preseason */
 const _LV_WF={}; for(const k in LEAGUE_LV)if(LEAGUE_LV[k].wbF)_LV_WF[k]=Object.freeze(LEAGUE_LV[k].wbF.slice());
 const lgAdjF=l=>(_LV_WF[l]&&ovsAdjOld()&&_LV_WF[l])||_LV_F[l];
