@@ -37,7 +37,7 @@ async function c3DThrow(g,k,from,fromPt,toPos,toPt,phase,by){
 }
 
 async function c3DContact(g,k,{x,b,spot,arc,opos,bat,after,moves,bTo}){
- const fact=gamePA(x),outTarget=cOutTarget(g,k),o=x[3],outPlay=['OUT','DP','SAC'].includes(o),isHR=o==='HR',fielders=cFielders(g,x[0],k).concat([{id:cPit(g,k),pos:'P'}]);let f=opos?c3DFielder(g,k,opos):null;
+ const fact=gamePA(x),outTarget=cOutTarget(g,k),o=x[3],outPlay=['OUT','DP','SAC'].includes(o),isHR=o==='HR',_inP=outPlay&&typeof Match3D!=='undefined'&&typeof Match3D.inPark==='function'?(spot=Match3D.inPark(spot)):0, /* owner 11-30: outs are caught inside the wall */fielders=cFielders(g,x[0],k).concat([{id:cPit(g,k),pos:'P'}]);let f=opos?c3DFielder(g,k,opos):null;
  if(!f){const of=!outPlay&&!isHR?fielders.filter(a=>['LF','CF','RF'].includes(a.pos)):[],pool=of.length?of:fielders; /* 내야를 빠져나간 안타는 외야수가 달려 나와 잡는다. 예전에는 타구 자리에 가장 가까운 야수를 골라, 내야수가 외야로 물러나 잡는 일이 있었다(사용자 11-13) */f=pool.reduce((best,a)=>!best||cDist(CFP[a.pos],spot)<cDist(CFP[best.pos],spot)?a:best,null);}
  const airOut=outPlay&&!UI.cast.errPos&&!UI.cast.gb&&!['DP','SAC'].includes(o),timing=FrontOfficeCore.contactTiming({distance:Match3D.distance(CHM,spot),fieldDistance:f?Match3D.actorDistance('d'+f.id,spot)??Match3D.distance(CFP[f.pos],spot):0,speed:G.players[f?.id]?.r.spd??50,arc,airOut,homer:isHR}),retired=new Set(); /* 뛰는 거리는 기본 자리가 아니라 수비 위치를 옮겨 서 있던 자리에서 잰다 */
  if(airOut&&arc&&f&&['P','1B','2B','3B','SS'].includes(f.pos)){timing.flight=Math.max(timing.flight,2800);timing.catchAt=Math.max(timing.flight,timing.reaction+timing.run)+timing.pickup;} /* 내야 뜬공은 높이 뜬 만큼 오래 떠 있는다(사용자 11-19: 낮고 빠른 공을 물러나며 잡는 것처럼 보였다) */

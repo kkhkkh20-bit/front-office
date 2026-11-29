@@ -56,7 +56,8 @@ function faInterest(t,p,nc){ /* nc: sign-and-trade view (cafe 11-23): the buyer 
   if(faOutBlocked(t.id,p))return 0;
   const pl=planOf(t); /* 운영 전략: 긴축 구단은 외부 FA를 잡지 않고, 유망주 수집 구단은 서른 넘은 외부 FA를 보지 않는다(자기 선수도 서른셋부터는 놓아준다) */
   const shortVeteran=!WORLD_BUILD&&p.age>=31&&ovr(p)>=60&&!retireVetRule(p)&&p.ask.years===1&&p.ask.annual<=marketSal(ovr(p)+pvShift(p))*1.15;
-  if(pl==='tight'&&(t.id!==p.faFrom||p.ask.annual>=600))return 0; if(pl==='build'&&p.age>=(t.id===p.faFrom||planYears(t)>=3?33:31)&&!shortVeteran)return 0; /* owner 11-26 (later): rebuilding clubs keep their cap room and use it for salary-dump trades that bring draft picks (27_other_gms aiSalaryDump), then spend big in FA when the rebuild ends (aiTurnFA) */
+  if(pl==='tight'&&(t.id!==p.faFrom||p.ask.annual>=600))return 0; const bFill=hd&&pl==='build'&&t.id!==p.faFrom&&p.age<=35&&p.ask.years<=2&&capPay(t.id)<capOf(sponSeason())*.7; /* owner 11-29: a rebuilding club under 70% of the cap still signs short (1-2 year) veterans to fill the roster and flip at the deadline, like real rebuilds; normal/hard only */
+  if(pl==='build'&&p.age>=(t.id===p.faFrom||planYears(t)>=3?33:31)&&!shortVeteran&&!bFill)return 0; /* owner 11-26 (later): rebuilding clubs keep their cap room and use it for salary-dump trades that bring draft picks (27_other_gms aiSalaryDump), then spend big in FA when the rebuild ends (aiTurnFA) */
   const tg=faTgt(t,p); if(t.id!==ME()&&capPay(t.id)+p.ask.annual*.9>capOf(sponSeason())*((t.id===p.faFrom?1.02:1)+(t.mode==='contend'&&t.cash>3000?.04:0)+(tg?.08:0)+(vb>=.15?.06:0)+(hd?.08:0))*(hd?Math.max(1,aiCapMul(t)):aiCapMul(t)))return 0; /* 지난해 초과 구단은 더 아끼고, 올인 구단은 넘겨도 산다 */
   if(t.id!==p.faFrom&&t.cash<-3000&&!hd)return 0;
   if(t.id!==p.faFrom&&ovr(p)<47)return 0;
@@ -70,7 +71,7 @@ function faInterest(t,p,nc){ /* nc: sign-and-trade view (cafe 11-23): the buyer 
   /* 연봉 총액이 낮은 구단(하한 근처)은 돈을 쓸 이유가 있다 */
   const capR=capPay(t.id)/Math.max(1,capOf(sponSeason())); const turn=aiTurnFA(t); const low=(turn?.3:0)+(WORLD_BUILD?(capR<.5?.22:capR<.65?.1:0):hd?(capR<.65?.45:capR<.8?.35:capR<.9?.2:capR<1?.1:0):(capR<.5?.35:capR<.65?.25:capR<.8?.15:0))+(t.cash>6000||hd?.08:0); /* owner 11-26: AI fills its cap room (was .22/.10 under 50%/65%; outside world build now .35/.25/.15 under 50/65/80%) */
   /* 운영 방향: 우승 도전은 상한 92%까지 채우려 적극적, 내년 도전은 25~30세를, 리빌딩은 서른 넘은 외부 FA를 거의 보지 않는다 */
-  const st=t.id===ME()||t.id===p.faFrom?null:stanceOf(t); const stB=st==='win'?(capPay(t.id)<capOf(sponSeason())*.92?.15:0):st==='next'?(p.age>=25&&p.age<=30?.08:p.age>=32?-.1:0):st==='rebuild'?(p.age<=27?.1:p.age>=28?-.2:0):0; const plB=pl==='star'&&t.id!==p.faFrom&&planStar(t,p)?.25:0; /* 흥행 구단은 이름값·연고 스타에 달려든다 */
+  const st=t.id===ME()||t.id===p.faFrom?null:stanceOf(t); const stB=st==='win'?(capPay(t.id)<capOf(sponSeason())*.92?.15:0):st==='next'?(p.age>=25&&p.age<=30?.08:p.age>=32?-.1:0):st==='rebuild'?(p.age<=27?.1:p.age>=28&&!bFill?-.2:0):0; const plB=pl==='star'&&t.id!==p.faFrom&&planStar(t,p)?.25:0; /* 흥행 구단은 이름값·연고 스타에 달려든다 */
   const dB=t.id!==ME()&&t.id!==p.faFrom&&domFaMul(t,p)>1?.15:0; /* 독주 구단 FA·노리는 FA에 경쟁 구단이 달려든다 */
   const wl=hd&&typeof aiWinLv==='function'?aiWinLv(t):0, wB=wl===2&&ovr(p)>=54&&p.age<=33?(HARD()?.15:.12):wl===1&&ovr(p)>=54&&p.age<=30?.06:0; /* owner 11-26: a club whose title window is now (or next season) chases proven regulars; same cap/cash lines as above */
   return (WORLD_BUILD?(x=>x):(x=>Math.min(1,x)))(compF*clamp(.12+low+stB+plB+dB+wB+agDealBonus(agentOf(p),t.id)+(po-50)*.03+(t.mode==='contend'?.12:0)+needScore(t.id,p)*.18+faBargain(t,p)+(t.id===p.faFrom?.45:0)-(t.id!==p.faFrom&&p.faGrade==='A'&&!nc?.12:0)-(rosterN(t.id)>=ROSTER_MAX-1?.25:0)+(tg?.35:0)+vb,0,WORLD_BUILD?1:1.6)*debt);

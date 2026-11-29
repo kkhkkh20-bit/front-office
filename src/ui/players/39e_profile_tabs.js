@@ -72,7 +72,7 @@ function pfCtMenu(p){ if(p.team!==G.user||G.unemp||p.joinY>G.year)return '';
 function pfContractFrame(p){ const sh=pfPayShare(p); let ag=null; try{ ag=hasAgent(p)?agentOf(p):null; }catch(e){}
   const ends=p.foreign?ctSeason():p.faC?ctSeason()+Math.max(1,p.yrs)-1:ctSeason();
   return `<section class="card pf-ct-kv pfc"><div class="row between"><div class="eyebrow">연봉·계약</div>${pfCtMenu(p)}</div>
-   <div class="pfc-top"><div><span>연봉</span><b>${money(p.sal||0)}</b></div><div><span>계약 만료</span><b>${ends}시즌</b></div><div><span>팀 연봉 대비</span><b>${sh!=null?sh+'%':'-'}</b></div><div><span>에이전트</span><b>${ag?esc(ag.name):'없음'}</b></div></div>
+   <div class="pfc-top"><div><span>계약 만료</span><b>${ends}시즌</b></div><div><span>팀 연봉 대비</span><b>${sh!=null?sh+'%':'-'}</b></div><div><span>에이전트</span><b>${ag?esc(ag.name):'없음'}</b></div></div>
    ${ctKvHtml(p)}</section>`; }
 /* ---------- 일대기 ---------- */
 const PF_BIO_K={origin:'출신',entry:'입단',debut:'데뷔',peak:'전성기',mile:'이정표',move:'이적',abroad:'해외',nt:'국가대표',award:'수상·우승',body:'부상·병역',now:'현재',arch:'기록 보관'};

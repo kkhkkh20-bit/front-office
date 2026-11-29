@@ -26,9 +26,9 @@ const OUT=process.env.PLAYER_TABS_1127_OUT||path.join(os.tmpdir(),'player-tabs-1
   const open=async(id,tab)=>{await page.evaluate(([v,k])=>{closeSheets();A.go('roster');A.player(v);A.ptab(k);},[id,tab]);await page.locator('#sheet .sheet').waitFor();await page.waitForTimeout(150);};
   const tabBtn=k=>page.locator(`#app .fm-sub [data-a="ptab"][data-v="${k}"]:visible, #sheet [data-a="ptab"][data-v="${k}"]:visible`);
 
-  await t('own player: tab bar has 보고서 · 역사 · 일대기 · 계약·관계',async()=>{
+  await t('own player: tab bar has 보고서 · 역사 · 일대기 · 계약 (owner 11-30: was 계약·관계; 성격·관계 moved to 상황판)',async()=>{
    await open(fx.pid,'abil');const L=await page.evaluate(()=>[...document.querySelectorAll('#sheet .ptabs [data-a="ptab"]')].map(b=>b.textContent.trim()));
-   for(const k of ['보고서','역사','일대기','계약·관계'])assert.ok(L.includes(k),'tab '+k+': '+L.join(','));
+   for(const k of ['보고서','역사','일대기','계약'])assert.ok(L.includes(k),'tab '+k+': '+L.join(','));
    const b=tabBtn('report').first();await b.scrollIntoViewIfNeeded();await b.click();await page.waitForTimeout(150);assert.equal(await page.evaluate(()=>UI.ptab),'report','real click opens 보고서');});
 
   await t('보고서: headline verdict, current/potential stars with text, pros/cons with icons, role, position comparison with him highlighted',async()=>{

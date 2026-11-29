@@ -12,7 +12,7 @@ function negBody(k,p){
   if((k==='fa'||k==='fm')&&p.team!=null)return `<div class="note good">${p.team===G.user?'계약을 마쳤습니다.':`${esc(tname(p.team))}과(와) 계약했습니다.`}</div>${UI.faMsg&&UI.faMsg.id===p.id?`<div class="note">${esc(UI.faMsg.t)}</div>`:''}`;
   if(k==='fre'){ const C=G.contract; if(!C||C.done||!C.foreignEnd.includes(p.id)||C.foreignDrop.includes(p.id))return '<div class="note">재계약 협상이 끝났습니다.</div>'; }
   if(k==='fa')return negPanel(p)+ngtDoor('fa',p)+pitchCard(p)+(UI.faMsg&&UI.faMsg.id===p.id?`<div class="note">${esc(UI.faMsg.t)}</div>`:'');
-  if(k==='fm')return foPanel(p);
+  if(k==='fm'){ let why=''; try{ why=foreignOpen()?foListErr(p):''; }catch(e){} return why&&foRefuse(why)?foRefuseCard(p,why):foPanel(p); } /* owner 11-29 (FM style): a player who will not talk to us still opens the window and says so */
   if(k==='fre')return foRePanel(p);
   return ''; }
 function negWinSheet(){ const W=UI.negWin; const p=G.players[W.id]; if(!p)return ''; const rp=scoutReport(p); const cv=curView(p,rp);

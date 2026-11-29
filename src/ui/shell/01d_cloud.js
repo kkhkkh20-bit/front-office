@@ -64,7 +64,7 @@ async function clUpload(force,opt){const scope=clScope(); opt=opt||{}; if(CL.upB
   let bytes; try{ bytes=clBytes(body); }catch(e){ if(opt.manual)clSay('저장을 준비하지 못했습니다. 파일로 내보내기를 써 주세요.',true); return ''; }
   const base=opt.over!=null?opt.over:line?b.rev:0, ver=String(typeof GAME_VER!=='undefined'?GAME_VER:'').replace(/[^\w.-]/g,'').slice(0,24);
   const h={'Content-Type':'application/octet-stream','X-Save-Wid':wid,'X-Save-Day':String(s.day==null?G.day:s.day),'X-Save-Date':encodeURIComponent(s.date||''),'X-Save-Team':encodeURIComponent(s.name||''),'X-Save-At':String(s.at||Date.now())};
-  if(ver)h['X-Save-Ver']=ver; if(base>0)h['If-Match']=`"${base}"`; else h['If-None-Match']='*';
+  if(ver)h['X-Save-Ver']=ver; if(base>0)h['If-Match']=`"${base}"`; else h['If-None-Match']='*'; h['X-Save-Base']=String(base>0?base:0); /* cafe 11-30: conditional headers can be dropped on the way; the server also reads X-Save-Base */
   CL.upBusy=true; if(opt.manual)clSay('클라우드에 올리는 중입니다.'); const r=await clReq('PUT','/saves/'+wid,{body:bytes,headers:h,account:scope});if(!clFresh(r))return ''; CL.upBusy=false;
   if(r.ok&&r.data){ clBaseSet(B=>{ B[wid]={rev:r.data.rev,lrev,n,day:s.day,at:Date.now()}; }); delete CL.confl[wid]; CL.toasted[wid]=0; CL.upAt=Date.now(); CL.upDay=s.day; CL.ask=null; CL.over=false;
     if(CL.list){ const it={slot:wid,rev:r.data.rev,wid,day:s.day,date:s.date||'',team:s.name||'',device_name:clDevName(),updated:r.data.updated,saved_at:s.at,bytes:r.data.bytes}; const i=CL.list.findIndex(x=>x.slot===wid); if(i>=0)CL.list[i]=Object.assign({},CL.list[i],it); else CL.list.unshift(it); }
@@ -149,7 +149,7 @@ Object.assign(A,{
     else if(v==='new')await clApply(d,k.wid,'empty',null);
     if(clSame(scope)){CL.busy=false;render();} },
   async clDel(v){ const c=(CL.list||[]).find(x=>x.slot===v); if(!c)return; if(CL.delAsk!==v){ CL.delAsk=v; return render(); } CL.delAsk='';
-    const r=await clReq('DELETE','/saves/'+encodeURIComponent(v),{headers:{'If-Match':`"${c.rev}"`}});if(!clFresh(r))return;
+    const r=await clReq('DELETE','/saves/'+encodeURIComponent(v),{headers:{'If-Match':`"${c.rev}"`,'X-Save-Base':String(c.rev)}});if(!clFresh(r))return;
     if(r.ok){ CL.list=CL.list.filter(x=>x.slot!==v); clBaseSet(B=>{ delete B[v]; }); delete CL.confl[v]; if(CL.ask&&CL.ask.wid===v)CL.ask=null; return clSay('클라우드에서 지웠습니다. 이 기기 저장은 그대로입니다.'); }
     if(r.status===409){ await clList(true); return clSay('그사이 다른 기기가 이 슬롯을 다시 저장해 지우지 않았습니다. 목록을 확인해 주세요.',true); }
     if(r.status===401)return clAuthLost(); clSay((r.data&&r.data.message)||'지우지 못했습니다.',true); },

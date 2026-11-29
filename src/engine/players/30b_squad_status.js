@@ -69,7 +69,9 @@ function sqOf(p){ if(!p||p.team==null||p.prospect)return null; const f=sqFixOk(p
 function sqORec(p){ const H=p.sqO=p.sqO||[]; if(!H.some(x=>x[0]===G.year)){ H.push([G.year,Math.round(ovr(p)*10)/10]); while(H.length>2)H.shift(); } }
 function sqRise(p){ const H=p.sqO||[]; const a=H.find(x=>x[0]===G.year-1)||H.find(x=>x[0]===G.year); return a?ovr(p)-a[1]:0; }
 function sqYoungK(p){ const r=sqRise(p); return p.age<=25&&r>=4?1+Math.min(1,(r-3)*.2):1; }
-function sqExp0(p,k){ return k==='pro'&&p.age<=25&&sqRise(p)>=6?SQ_EXP.rot:SQ_EXP[k]; }
+function sqExp0(p,k){ return k==='pro'&&p.age<=25&&sqRise(p)>=6&&sqRiseLv(p)?SQ_EXP.rot:SQ_EXP[k]; }
+/* cafe 11-29 프로제니막: a fast-rising young farmhand expects rotation time only when he is near the league rotation level (4 below it). Before, any +6 rise did it, so a far-off 20-year-old (display 14) demanded playing time. Same for every club */
+function sqRiseLv(p){ const T=sqLgTh()[p.isP?'p':'b']; return ovr(p)>=T.rot-4; }
 function sqExp(p,k){ k=k||sqOf(p); if(!k)return 0; return Math.max(sqExp0(p,k),sqLgFloor(p)); }
 /* hoarded: the league-level floor lifts this player's expectation above his club status */
 function sqHoard(p){ const k=p&&sqOf(p); return !!k&&sqLgFloor(p)>sqExp0(p,k); }

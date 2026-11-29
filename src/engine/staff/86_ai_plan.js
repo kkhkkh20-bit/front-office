@@ -57,9 +57,17 @@ function aiPlanCtx(t,mid,rate){ const n=G.teams.length; rate=rate||G.teams.map(x
   const ab=t.gm?gmAbil(t.gm):null; if(ab&&!mid&&u01('plm'+G.year,t.id*13+7)<(1-ab.plan/100)*.35)rk-=2;
   let arms=0, desp=0; try{ arms=domArms(t,rk); desp=despOf(t); }catch(e){}
   return {rk,rkL,rkS,age,cash:t.cash||0,owner:t.owner,tr:gmTrait(t.id),mid:!!mid,arms,desp,allInY:!!(t.allInY&&sponSeason()-t.allInY<=1)}; }
+/* owner 11-29 ("AI does not spend = does not really play"): long runs had 5 of 9 AI clubs rebuilding at once from the 2030s, each holding payroll at 42-64% of the cap.
+   At most AI_BUILD_MAX AI clubs may START a rebuild while others are in one; a club already in its first three rebuild seasons keeps going. A club refused a new rebuild
+   takes the 'next' plan (or 'star') and its title window moves to two seasons out, so the window does not push it back into a rebuild next year. Our club is not counted.
+   Same rule for every AI club; off in world build and on easy (aiWinOn), so the start world is unchanged. No RNG. */
+const AI_BUILD_MAX=0; /* owner 11-29 (later): "KBO has no rebuild, everyone competes while developing": after the start world no AI club takes the rebuild plan (was 3 at once) */
+function aiBuildCap(t,c,k){ if(k!=='build'||!aiWinOn())return k; /* clubs already rebuilding switch at their next plan review too (was: kept for 3 seasons) */
+  const n=G.teams.filter(x=>x.id!==ME()&&x.id!==t.id&&x.plan&&x.plan.k==='build').length; if(n<AI_BUILD_MAX)return k;
+  const s=aiWinSeason(), W=t.titleWin; try{ aiWinSet(t,s+2,W&&W.n||1,'cap',s); }catch(e){} return t.owner==='pr'&&c.cash>1500?'star':'next'; }
 function aiPlanYear(mid,quiet){ const rate=G.teams.map(x=>({id:x.id,r:teamRating(x.id)})).sort((a,b)=>b.r-a.r);
   for(const t of G.teams){ if(t.id===ME())continue; const had=!!(t.plan&&AIPLAN[t.plan.k]); const c=aiPlanCtx(t,mid,rate); const free=!had||(!mid&&!!t.plan.free); if(had&&!mid)delete t.plan.free; /* 새 단장은 시즌이 끝난 뒤 계획을 새로 짠다 */
-    const k0=aiPlanChoose(c,had?t.plan.k:null,planYears(t),free,had?t.plan.prev:null), k=aiWinFollow(t,c,k0,mid,free); /* owner 11-26: the plan follows the club's title window */
+    const k0=aiPlanChoose(c,had?t.plan.k:null,planYears(t),free,had?t.plan.prev:null), k=aiBuildCap(t,c,aiWinFollow(t,c,k0,mid,free)); /* owner 11-26: the plan follows the club's title window */
     let cause=null; if(k===k0&&k==='win'&&had&&t.plan.k!=='win'&&(c.arms>0||c.desp>=.3)&&aiPlanChoose({...c,arms:0,desp:0},t.plan.k,planYears(t),free,t.plan.prev)!=='win'){ cause=c.arms>0?'arms':'desp'; domLog(cause); } /* 견제·벼랑 끝 때문에 우승 도전으로 바꾼 구단 */
     aiPlanSet(t,k,cause||(mid?`${Math.round(c.rkL)}위`:''),quiet||!had); } }
 /* 시즌 뒤 FA 시장이 열리기 직전(FA 공시)과 7월 1일에 다시 본다 */

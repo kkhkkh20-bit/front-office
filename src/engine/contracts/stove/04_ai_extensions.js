@@ -62,8 +62,9 @@ function aiOwnPot(t,p){ if(HARD()&&G.aiTruth)return p.pot; const sd=Math.max(1.5
 function aiExtYoung(all,done){ const got=new Set(done.map(x=>x.p.id));
   for(const t of G.teams)withRng(rngHash('aiExtYoung',G.year,t.id),()=>{ if(t.id===ME()||t.cash<-3000)return; const cap=capOf(G.year+1), use=capPay(t.id)/cap; let lim=use<.8?3:use<.9?2:use<.97?1:0; if(!lim)return; let room=cap-capPay(t.id);
     const ps=domestic(t.id).filter(q=>!q.ys&&!q.foreign), seen=q=>aiOwnPot(t,q), potTop=ps.slice().sort((a,b)=>seen(b)-seen(a)).slice(0,6).map(q=>q.id), top=new Set(potTop);
-    const C=all.filter(p=>p.team===t.id&&!got.has(p.id)&&!p.foreign&&!p.ys&&!p.extNext&&!p.faC&&!p.ext&&p.age<=26&&ovr(p)>=50&&(seen(p)>=70||(top.has(p.id)&&seen(p)>=64))).filter(p=>faSvc(p)-(p.svc||0)>=2).sort((a,b)=>seen(b)-seen(a)||ovr(b)-ovr(a));
-    for(const p of C){ if(lim<=0)break; const years=Math.max(extMinY(p),seen(p)>=72?7:seen(p)>=68?6:5);
+    const ytf=q=>faSvc(q)-(q.svc||0), star=q=>q.age<=25&&ytf(q)>=3&&ovr(q)>=dvInv(68)&&seen(q)>=70; /* owner 11-29: clubs extend core players 1-2 years before FA; only a player who is already a domestic star is locked for ~10 years early (노시환 type). A prospect with potential alone is not locked years ahead */
+    const C=all.filter(p=>p.team===t.id&&!got.has(p.id)&&!p.foreign&&!p.ys&&!p.extNext&&!p.faC&&!p.ext&&p.age<=30&&(star(p)||(ytf(p)>=1&&ytf(p)<=2&&ovr(p)>=dvInv(58)&&(seen(p)>=64||top.has(p.id))))).sort((a,b)=>(star(b)-star(a))||seen(b)-seen(a)||ovr(b)-ovr(a));
+    for(const p of C){ if(lim<=0)break; const years=Math.max(extMinY(p),star(p)?Math.min(10,ytf(p)+5):ytf(p)+(p.age<=27?4:p.age<=29?3:2)); /* star: 8-10 years; core near FA: covers 2-4 FA years (4-6 in total) */
       const d0=round5(Math.min(faTop(),Math.max(extFloor(p,years),extDemand(p,years)*(hasAgent(p)?agExtMul(p,t.id):1)))); if(d0<=p.sal||d0-p.sal>room)continue;
       const ng=aiExtNeg(p,t,years,room); if(!ng)continue; const d=ng.a; const AT=aiExtTerms(p,t,d,years);
       p.extNext={annual:AT?AT.annual:d,years,...(AT?{terms:AT}:{})}; room-=p.extNext.annual-p.sal; lim--; got.add(p.id);

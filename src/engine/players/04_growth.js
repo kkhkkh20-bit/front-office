@@ -81,7 +81,7 @@ const WIN_GROW_CAP=YEAR_GROW_CAP, WIN_SUB_CAP=7.5, GROW_CARRY_MAX=10, GROW_RATE_
 /* 젊은 선수 성장 잡음(11-19: 성장이 너무 더디다는 제보). 26세 이하는 해마다 깎이던 평균 -0.25를 0으로, 퇴보 폭 1.5~4.5를 1.2~3.8로(퇴보 확률은 그대로). 27세부터와 전성기·노화는 예전 그대로 */
 const YOUNG_NOISE_AGE=26, YOUNG_NOISE_MU=0, YOUNG_SLUMP=[1.2,3.8];
 function develop(p){
-  try{ proDrift(p); }catch(e){} try{ hidReveal(p); }catch(e){}
+  try{ proDrift(p); }catch(e){} try{ hidReveal(p); }catch(e){} potShape(p); /* ceiling shape (10_draft, owner 11-29): once per player, before this winter reads the potential */
   if(!p.dt)p.dt=rollDT(); const T=dtSpan(p); const o=ovr(p),potBefore=p.pot; const age=p.age; initPers(p); const pg=persGrowF(p); /* 외국인도 국내 선수와 같은 성장 규칙(사용자 11-11) */ const potCap=()=>Math.max(p.pot,o); /* 잠재력은 넘을 수 없다(원래 능력이 더 높으면 그대로) */
   const svc=p.mil&&p.mil.until&&p.mil.from<=G.day&&p.mil.until>G.day?p.mil.unit:null;
   const r0={...p.r}; /* 겨울 한 해 성장 상한(WIN_GROW_CAP, 상무는 MIL_GROW_CAP)용 시작 능력 */ { const pre=p.gy&&p.gy.pre&&p.gy.y===G.year+1?p.gy.o:null, fo=Math.floor(o*100+1e-6)/100; p.gy={y:G.year+1,o:pre!=null?Math.min(pre,fo):fo}; } /* pre: 해 넘김(09_stoveleague)이 지난 시즌 남은 분기 몫을 반영하기 전에 잡아 둔 값. 그 몫도 새해 첫날 한 번에 오르므로 새해 +5 안에 센다 */ /* 다음 해(겨울 성장이 속한 해)의 기준점: 캠프·훈련도 이 값 +5 안에서만(YEAR_GROW_CAP) */
@@ -96,7 +96,7 @@ function develop(p){
   /* 늦게 터지는 재능(11-17 드래프트 보정): 처음 성장 때 BLOOM_P 확률로 1~4년 뒤 잠재력이 60~68(원래 척도, 이미 높으면 +4~8)·실현율 0.85 이상이 되고, 그해 겨울에 남은 여지의 25~40%가 한꺼번에 큰다(30대 늦깎이와 같은 방식). 지명 순번·출신과 무관하다.
      KBO 골든글러브 국내 수상자 2011–2025(51명, 위키백과 'KBO 골든글러브'와 선수별 드래프트 순위)는 단일 드래프트로 환산해 1라운드 27.5%·2라운드 29.4%·3라운드 5.9%·4~6라운드 21.6%·7라운드 이하 7.8%·미지명 7.8%에서 나왔다.
      게임은 지명 때 잠재력이 결과를 거의 정해 특급의 80% 넘게 1라운드였다. 26세가 지나면 없어진다 */
-  let bl=false; if(p.bloomY!=null){ if(age>26)delete p.bloomY; else if(G.year>=p.bloomY){ bl=true; p.pot=Math.min(78,Math.max(p.pot+ri(4,8),rnd(60,68))); p.realK=Math.max(p.realK??0,Math.round(rnd(.85,1)*100)/100); delete p.bloomY; p.devLog.reasons.push('bloom'); story(p,`${G.year} 늦게 터진 재능: 잠재력이 크게 올랐다`); } }
+  let bl=false; if(p.bloomY!=null){ if(age>26)delete p.bloomY; else if(G.year>=p.bloomY){ bl=true; p.pot=potRaise(p,Math.min(78,Math.max(p.pot+ri(4,8),rnd(60,68)))); p.realK=Math.max(p.realK??0,Math.round(rnd(.85,1)*100)/100); delete p.bloomY; p.devLog.reasons.push('bloom'); story(p,`${G.year} 늦게 터진 재능: 잠재력이 크게 올랐다`); } }
   const potEff=p.realK!=null?p.potB+Math.max(0,p.pot-p.potB)*p.realK:p.pot;
   const gap=Math.max(0,potEff-o); let base=0, dB=0;
   if(age<=T.grow){
@@ -104,10 +104,10 @@ function develop(p){
     const env0=play*fac.g*yf*(club&&G.coach?coachDevMult(p):1)*(club?mpickMult(p):1)*ti, env=Math.min(Math.min(env0,GROW_ENV_CAP)*pg,GROW_ENV_CAP); p.devLog.env=+(env0*pg).toFixed(3); if(env0>GROW_ENV_CAP||env0*pg>GROW_ENV_CAP)p.devLog.reasons.push('env-cap'); base=gap*rate*(p.ovsEnv?1:WINTER_F)*rnd(.65,1.35)*(p.dt==='stall'?Math.pow(env,.3):env)+N(0,1); /* 겨울(1월 1일) 성장. 일부는 스프링·마무리캠프로 옮겼다(WINTER_F). 해외파(ovsEnv)는 우리 캠프에 가지 않으니 한 해 몫을 겨울에 다 받는다(11-17: 캠프 몫 30%를 통째로 잃어 해외 유망주·젊은 빅리거가 국내 또래보다 덜 컸다) */ /* 정체형: 환경을 아무리 갖춰 줘도 효과가 작다 */
     // 잠재력 변화: 정체형은 해마다 깎이고, 많이 뛰고 좋은 시설이면 가끔 터진다
     if(p.dt==='stall')p.pot-=rnd(.5,2.5);
-    if(R()<.05*play*fac.g)p.pot+=ri(3,7);
-    if(!p.foreign&&age<=24&&p.pot<54&&p.draft&&p.draft.rd>=3&&R()<.07*play*pg){ const up=ri(4,9); p.pot+=up; if(p.team===G.user)story(p,`${G.year} 하위 지명의 반란: 잠재력이 눈에 띄게 올랐다`); } /* 하위 지명 선수도 기대 이상으로 크는 사례(커뮤니티 피드백 11-07) */
+    if(R()<.05*play*fac.g)p.pot=potRaise(p,p.pot+ri(3,7));
+    if(!p.foreign&&age<=24&&p.pot<54&&p.draft&&p.draft.rd>=3&&R()<.07*play*pg){ const up=ri(4,9); p.pot=potRaise(p,p.pot+up); if(p.team===G.user)story(p,`${G.year} 하위 지명의 반란: 잠재력이 눈에 띄게 올랐다`); } /* 하위 지명 선수도 기대 이상으로 크는 사례(커뮤니티 피드백 11-07) */
     if(R()<(p.dt==='stall'?.12:.05))p.pot-=ri(3,8);
-    if(p.dt==='late'&&age>=27)p.pot+=rnd(0,1.5);
+    if(p.dt==='late'&&age>=27)p.pot=potRaise(p,p.pot+rnd(0,1.5));
     if(T.vl&&svc!=='현역'&&age>=30&&gap>=3&&R()<.22*pg){ base+=gap*rnd(.35,.7); p.boomY=G.year+1; story(p,`${G.year} ${age}세에 늦깎이로 터짐`); } /* 30대 초반에 터지는 대기만성형 */
   } else if(age<=T.peak){ base=N(PEAK_MU,1.1)+(p.dt==='late'?gap*.25*play*fac.g*pg:0); }
   else { const AV=ageNew(), cf=club&&G.coach?1.15-.15*coachDevMult(p):1, nz=N(0,1.1), bf=(K,st)=>Math.max(-(age-T.fall+1)*K*fac.d*cf-.2+nz,age<=36?-2.4:-3.6)-(age>=37?st:0); base=bf(AV?AGE_DECL_KV:AGE_DECL_K,AV?AGE_37_V:.8); if(AV)dB=bf(AGE_DECL_K,.8)-base; if(age<T.fall){ base=N(-.2,1); dB=0; } } /* dB: pure body abilities (AGE_PW 1) keep the old skill-decline share, so body aging is unchanged (review2 11-25) */

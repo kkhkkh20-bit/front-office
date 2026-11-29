@@ -9,14 +9,17 @@ const { makeD1, hasSqlite } = require('./lib/d1-shim.cjs');
 if (!hasSqlite) { console.log('유저 래더 화면 점검 건너뜀: node:sqlite 없음'); process.exit(0); }
 const { chromium } = require('playwright');
 (async () => {
-  const { handle } = await import(path.resolve(__dirname, '../worker/index.js'));
+  const { handle } = await import(require('url').pathToFileURL(path.resolve(__dirname, '../worker/index.js')).href);
   const m = new Map(), kv = { async get(k) { return m.has(k) ? m.get(k).v : null; }, async getWithMetadata(k) { const e = m.get(k); return { value: e ? e.v : null, metadata: e ? e.meta : null }; },
     async put(k, v, o = {}) { m.set(k, { v: String(v), meta: o.metadata || null }); }, async delete(k) { m.delete(k); }, async list({ prefix }) { return { keys: [...m.keys()].filter(k => k.startsWith(prefix)).map(name => ({ name, metadata: m.get(name).meta })), list_complete: true }; } };
   const DB = makeD1(), env = { SAVE_KV: kv, CUP_ADMIN: 'test-admin', DB }, envNoDb = { SAVE_KV: kv, CUP_ADMIN: 'test-admin' }, html = fs.readFileSync(path.resolve(__dirname, '../index.html'));
   const sql = (q, ...a) => DB._sqlite.prepare(q).all(...a);
+  const { EPOCH, PERIOD } = await import(require('url').pathToFileURL(path.resolve(__dirname, '../worker/v1/season.js')).href);
   let opp = 0, v1opp = 0, dbDown = true, testOffset = 0;
+  /* The run moves the clock +1 day before the final league result. If that crosses a ladder season boundary (14 days, worker/v1/season.js), the server books the result in the new season (soft reset tier-1) and the device/server tier checks below fail on that one day per season. Start the test clock 1h into the next season when fewer than 2 days remain (worker and pages share the same offset) */
+  { const now = Date.now(), left = PERIOD - (now - EPOCH) % PERIOD; if (left < 2 * 86400e3) testOffset = left + 3600e3; }
   const testNow = () => Date.now() + testOffset;
-  const initClock = async page => page.addInitScript(() => { const realNow = Date.now.bind(Date); window.__uladderTestOffset = 0; Date.now = () => realNow() + window.__uladderTestOffset; });
+  const initClock = async page => page.addInitScript(o => { const realNow = Date.now.bind(Date); window.__uladderTestOffset = o; Date.now = () => realNow() + window.__uladderTestOffset; }, testOffset);
   const call = async (method, p, body, h = {}) => { const r = await handle(new Request('http://seed.local' + p, { method, body: body == null ? undefined : JSON.stringify(body), headers: Object.assign({ 'CF-Connecting-IP': h.ip || '10.0.0.1' }, h.auth ? { Authorization: h.auth } : {}) }), env, testNow()); return r.json(); };
   const server = http.createServer(async (q, r) => {
     if (q.url === '/') { r.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); return r.end(html); }
@@ -121,7 +124,7 @@ const { chromium } = require('playwright');
     assert.ok(await p2.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), '휴대폰 순위 탭 가로 스크롤'); if (shot) await p2.screenshot({ path: shot + '_rank_390.png' }); console.log('순위 탭(내 시즌·순위표·소식) 통과');
     await p.evaluate(() => { UL.tiersSt = ''; A.ulGoPg('lobby'); }); await p.waitForFunction(() => UL.tiers && /등록 덱 \d/.test(document.querySelector('.ul-lad').innerText), null, { timeout: 10000 });
     const tc = await p.evaluate(() => UL.tiers); assert.equal(tc.reduce((a, b) => a + b, 0), 7, '단계별 등록 덱 수(KV) ' + tc);
-    { const t = await p.evaluate(() => document.querySelector('.ulx').innerText); assert.match(t, /승강 사다리[\s\S]*최근 리그[\s\S]*이번 시즌 우리 선수/); assert.match(t, /시즌 목표\s*\d\/5/); const ladderText = await p.evaluate(() => document.querySelector('.ul-lad').innerText); assert.match(ladderText, /레전드\s*AI 기준 OVR 79/, '사다리 AI 기준'); assert.doesNotMatch(ladderText, /연봉 상한/, 'PR242 래더 사다리에 연봉 상한 표시 없음'); assert.ok(await p.evaluate(() => document.querySelectorAll('.ul-strip .ul-rs').length === 1), '최근 리그 띠');
+    { const t = await p.evaluate(() => document.querySelector('.ulx').innerText); assert.match(t, /승강 사다리[\s\S]*최근 리그[\s\S]*이번 시즌 우리 선수/); assert.match(t, /시즌 목표\s*\d\/5/); const ladderText = await p.evaluate(() => document.querySelector('.ul-lad').innerText); /* 11-29: ladder screens show deck OVR on the current display scale (dvLtoN); legend AI target old-curve 79 = display 70 (old: 79) */ assert.match(ladderText, /레전드\s*AI 기준 OVR 70/, '사다리 AI 기준'); assert.doesNotMatch(ladderText, /연봉 상한/, 'PR242 래더 사다리에 연봉 상한 표시 없음'); assert.ok(await p.evaluate(() => document.querySelectorAll('.ul-strip .ul-rs').length === 1), '최근 리그 띠');
       const fit = await fitNow(); assert.ok(fit.scroll === 0, 'PC 로비 통째 스크롤 ' + JSON.stringify(fit)); } if (shot) await p.screenshot({ path: shot + '_lobby_1440.png' }); console.log('로비 통과');
     /* 덱: 선수 카드마다 래더 기록 */
     await p.evaluate(() => A.ulGoPg('deck')); { const d = await p.evaluate(() => ({ n: document.querySelectorAll('.ulp').length, st: [...document.querySelectorAll('.ulp-s')].filter(x => /경기/.test(x.innerText)).length, arch: (document.querySelector('.ul-arch') || {}).innerText }));

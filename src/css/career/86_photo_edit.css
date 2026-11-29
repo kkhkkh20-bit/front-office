@@ -13,7 +13,7 @@
 .ibm-h>.ph-w>.av{width:44px;height:44px;font-size:15px}
 header.ibm-h>.ph-w>.av{width:76px;height:76px;border-radius:10px}
 @media (max-width:979px){header.ibm-h>.ph-w>.av{width:64px;height:64px}}
-@media (min-width:1100px){.ibx-fm .ibm-h>.ph-w{display:none}}
+@media (min-width:1100px){.ibx-fm .ibm-h>.ph-w>.av{width:64px;height:64px;border-radius:8px}} /* owner 11-30: sender face sits in the message head (FM), not above the list */
 .pf-name>.ph-w{margin-right:2px}
 /* 창 */
 .ph-scrim{position:fixed;inset:0;z-index:1100;background:var(--scrim,rgba(0,0,0,.6));display:grid;place-items:center;padding:16px;overscroll-behavior:contain}

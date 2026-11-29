@@ -18,7 +18,9 @@ function fMarketAsk(p,o){ const k=fEcoK(),lv=p.prevLvl||p.prev?.lvl||'',rec=fRec
    Catchers and shortstops earn their place with the glove: the bar drops (C -.08, SS -.05, CF/2B -.025) and a good glove (C/SS def above 55) lowers it up to .04 more.
    One helper for every judge (our manager/owner, AI replacement, drama, GM events). Pure: no RNG */
 const F_OPS_POS={C:.08,SS:.05,CF:.025,'2B':.025};
-function fOpsBar(p,base){ const pos=p&&p.pos; return base-(F_OPS_POS[pos]||0)-((pos==='C'||pos==='SS')?clamp(((p.r&&p.r.def)||0)-55,0,10)*.004:0); }
+function fOpsBar(p,base){ const pos=p&&p.pos, d=(p&&p.r&&p.r.def)||0; if(!WORLD_BUILD){ if(pos==='C')return base-.12-clamp(d-50,0,20)*.006; if(pos==='SS'||pos==='2B'||pos==='CF')return base-F_OPS_POS[pos]-clamp(d-55,0,15)*.005; } return base-(F_OPS_POS[pos]||0)-((pos==='C'||pos==='SS')?clamp(d-55,0,10)*.004:0); }
+/* owner 11-29 (cafe 리아네트): a catcher is judged mostly on defense, so a good defensive catcher is not called a bust for a low OPS. Catcher bar: base -.12, and -.006 per defense point above 50 (up to -.12): defense 70 -> .690 base becomes .450. Same for every club (manager requests, AI release, cowatch, news). Owner 11-29 (later): SS/2B/CF too: -.005 per defense point above 55 (up to -.075). posOpsBar applies the same bar to domestic players (entry decisions, manager release requests). Old rule kept during world build so the start world is unchanged */
+function posOpsBar(p,base){ return WORLD_BUILD?base:fOpsBar(p,base); }
 function fImportFutureOn(){return !WORLD_BUILD&&!(G.year===(G.startY??G.year)&&period()==='pre');}
 function fImportShape(p){
   if(p.isP||!['1B','DH'].includes(p.pos)||p.r.pow<62||p.r.spd<57||rngHash('f-import-athlete',p.id)/4294967296<.025)return 0;

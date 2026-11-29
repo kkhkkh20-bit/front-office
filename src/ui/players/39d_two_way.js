@@ -14,7 +14,7 @@ function twActs(p){ const T=p.tw, own=p.team===G.user&&!G.unemp; if(!own)return 
   return ''; }
 function twAbilCard(p){ const f=twFlat(p), T=p.tw, ex=(p.team===G.user&&!G.unemp)||!p.prospect, keys=f.isP?['stf','ctl','sta']:['con','pow','eye','spd','def','vit'];
   const o2=ovr(f), gap=Math.max(0,T.pot-o2), tools=keys.map(k=>({k,cur:f.r[k],fut:f.r[k]+(k==='vit'?0:gap)})); let d=null; try{ d=detailOf(f,{tools,exact:ex}); }catch(e){ d=null; }
-  const core=tools.map(t=>`<div class="pr-tool pf-core-cell"><span>${TOOLK[t.k]}</span><strong style="color:${rcol(t.cur)}">${twCell(t.cur,ex)}</strong><small>${t.fut>t.cur?'잠재 '+twCell(t.fut,ex):'현재'}</small></div>`).join('');
+  const core=tools.map(t=>`<div class="pr-tool pf-core-cell"><span>${TOOLK[t.k]}</span><strong style="color:${rcol(t.cur)}">${twCell(t.cur,ex)}</strong><small>현재</small></div>`).join('');
   const groups=d?d.groups.filter(g=>g[0]!=='성격').map(g=>`<section class="pf-attribute-group"><h3>${esc(g[0])}</h3>${g[1].map(([l,v,ty])=>`<div class="pf-attribute-row${ty?' text':''}"><span>${esc(l)}</span><b class="pf-score"${ty?'':` style="color:${rcol(v)}"`}>${esc(ty?String(v):twCell(v,ex))}</b></div>`).join('')}</section>`).join(''):'';
   const h1=seasonTotal(p,G.year,'1군'), h2=twSeason(p,G.year,'1군');
   const note=T.m==='two'?`성장은 양쪽에 나눠 ${Math.round(TW_SPLIT*100)}%씩 · 선발 다음 날과 피로 ${TW_DH_FAT} 넘는 날은 타석에 서지 않음 · 부상 위험 ${Math.round((TW_INJ-1)*100)}% 높음`:T.m==='one'?'쓰지 않는 쪽 능력은 해마다 조금씩 떨어집니다.':'프로 입단 때 투수·타자·이도류 중 하나를 고릅니다.';

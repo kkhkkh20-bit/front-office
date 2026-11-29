@@ -72,3 +72,10 @@
 .ppop-v{font-size:20px;font-weight:700}
 .ppop-f{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 6px}
 .pfh-t tfoot td{font-weight:700;background:var(--panel2);border-top:2px solid var(--line)}.pfh-t tfoot td:first-child{background:var(--panel2)}
+
+/* owner 11-30 (FM 계약 세부): the contract tab is one compact band, cards side by side on PC instead of full-width stacked rows */
+.pf-mgmt{display:flex;flex-direction:column;gap:10px}.pf-mgmt>.card{margin:0}
+.pfc-top{display:flex;flex-wrap:wrap;gap:4px 22px;margin:4px 0 6px}.pfc-top>div{padding:0;border:0;flex-direction:row;align-items:baseline;gap:6px}.pfc-top b{font-size:16px}
+.pf-ct-kv .kv{margin:0}
+@media(min-width:1100px){.pf-mgmt{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));align-items:start;gap:12px}.pf-mgmt>:not(.card){grid-column:1/-1}}
+@media(max-width:700px){.pf-ct-kv .row.between{flex-wrap:wrap}.pfc-menu{flex-basis:100%}.pfc-menu>ul{position:static;width:auto;max-width:none;margin-top:6px;box-shadow:none}} /* phones: the menu opens in the flow so its last items can always be scrolled to (the tab is short since 성격·관계 moved) */
