@@ -14,7 +14,7 @@ const WPS_LV={MLB:'MLB',AAA:'트리플A',NPB:'NPB',CPBL:'CPBL',LMB:'멕시코리
 /* 국적 분포(o: 출신 지역 열쇠, FN 이름표. mx는 중남미 이름에 멕시코 국적) */
 const WPS_NAT={MLB:{us:58,la:22,ve:8,jp:7,au:2,tw:3},AAA:{us:62,la:26,ve:10,au:2},NPB:{jp:88,us:8,la:4},CPBL:{tw:86,us:8,la:6},LMB:{mx:66,us:20,ve:9,la:5}};
 const WPS_REG={us:'us',la:'la',ve:'la',mx:'la',jp:'jp',tw:'tw',au:'au'}; /* 출신 → 해외 스카우트 지역(IREG) */
-const wpsSt=lg=>(LEAGUE_LV[WPS_LV[lg]]||{st:50}).st, wpsSd=lg=>(LEAGUE_LV[WPS_LV[lg]]||{sd:5}).sd;
+const wpsSt=lg=>lgSt(WPS_LV[lg])??50, wpsSd=lg=>(LEAGUE_LV[WPS_LV[lg]]||{sd:5}).sd;
 /* 저장 0인 값은 뺀다(ovpLineE). 화면·계산은 wpsH로 채워 읽는다 */
 const wpsH=(l,isP)=>{ if(!l)return null; const {y,l:lv,...h}=l; h.lvl=lv; h.y=y; return ovpFill(h,isP); };
 const wpsFr=e=>({id:e.i,isP:!!e.P,age:e.a,r:e.r,role:e.ro,pos:e.ps});
@@ -82,10 +82,10 @@ function wpsSeasonEnd(){ const W=G.wps; if(!W)return 0;if(W.y>=G.year){ovrSeason
       const retP=e.a>=39?.85:e.a>=37?.45:e.a>=35?.2:e.a>=33?.06:0, dropP=o<st-sd*1.6?(watched.has(String(e.i))?.0:.35):0;
       if(R()<retP){ out.add(e);ovrRetireSpotlight(e); wpsEv(`${e.n}(${e.a}세, ${OVL_LBL[e.lg]} ${ovlNm(e.lg,e.c)}) 은퇴`,e.i); continue; }
       if(R()<dropP){ out.add(e);ovrDemoteSpotlight(e); continue; } /* 주목 선수 명단에서 빠진다(관찰 중이면 남긴다) */
-      if(e.lg==='AAA'&&o>=60.5&&e.a<=31&&R()<.4&&room('MLB',e.c)){ mv(e,'MLB',e.c); delete e.fa; e.ct=wpsCt(e); wpsEv(`${e.n}, 트리플A ${ovlNm('AAA',e.c)}에서 MLB ${wpsJ(ovlNm('MLB',e.c),'으로','로')} 승격`,e.i); ch++; continue; } /* 산하 구단 번호 = 모구단 번호 */
+      if(e.lg==='AAA'&&o>=wpsSt('MLB')-2.5&&e.a<=31&&R()<.4&&room('MLB',e.c)){ mv(e,'MLB',e.c); delete e.fa; e.ct=wpsCt(e); wpsEv(`${e.n}, 트리플A ${ovlNm('AAA',e.c)}에서 MLB ${wpsJ(ovlNm('MLB',e.c),'으로','로')} 승격`,e.i); ch++; continue; } /* 산하 구단 번호 = 모구단 번호 */
       if(e.lg==='MLB'&&o<st-sd*1.1&&e.a<=33&&R()<.4&&room('AAA',e.c)){ mv(e,'AAA',e.c); const prior=e.ct?{...e.ct}:null; e.ct={y:1,amt:ri(15,60),mi:1}; if(!WORLD_BUILD){ if(prior&&prior.y>0){e.ct=prior;e.mlbContract={y:G.year,lg:'MLB',c:e.c};delete e.mlbRelease;}else if(prior){e.mlbRelease={y:G.year,ct:JSON.stringify(e.ct),reason:'MLB 계약 만료 뒤 마이너 계약'};}delete e.kop;} delete e.fa; wpsEv(`${e.n}, MLB ${ovlNm('MLB',e.c)}에서 트리플A ${wpsJ(ovlNm('AAA',e.c),'으로','로')} 강등`,e.i); ch++; continue; }
-      if(e.fa&&e.lg==='MLB'&&e.a>=32&&o<st-sd*.4&&R()<.35){ const lg=o>=56?'NPB':'LMB', c=ri(0,OVL_C[lg].length-1); if(room(lg,c)){ wpsEv(`${e.n}, MLB 계약을 마치고 ${OVL_LBL[lg]} ${wpsJ(ovlNm(lg,c),'과','와')} 계약`,e.i); mv(e,lg,c); delete e.fa; e.ct=wpsCt(e); ch++; continue; } }
-      if(e.lg==='NPB'&&o>=61&&e.a<=31&&(e.fa||e.o==='jp')&&R()<.15){ const c=ri(0,OVL_C.MLB.length-1); if(room('MLB',c)){ wpsEv(`${e.n}, NPB ${ovlNm('NPB',e.c)}에서 ${e.o==='jp'&&!e.fa?'포스팅으로 ':''}MLB ${wpsJ(ovlNm('MLB',c),'과','와')} 계약`,e.i); mv(e,'MLB',c); delete e.fa; e.ct=wpsCt(e); ch++; continue; } }
+      if(e.fa&&e.lg==='MLB'&&e.a>=32&&o<st-sd*.4&&R()<.35){ const lg=o>=wpsSt('NPB')-1?'NPB':'LMB', c=ri(0,OVL_C[lg].length-1); if(room(lg,c)){ wpsEv(`${e.n}, MLB 계약을 마치고 ${OVL_LBL[lg]} ${wpsJ(ovlNm(lg,c),'과','와')} 계약`,e.i); mv(e,lg,c); delete e.fa; e.ct=wpsCt(e); ch++; continue; } }
+      if(e.lg==='NPB'&&o>=wpsSt('MLB')-2&&e.a<=31&&(e.fa||e.o==='jp')&&R()<.15){ const c=ri(0,OVL_C.MLB.length-1); if(room('MLB',c)){ wpsEv(`${e.n}, NPB ${ovlNm('NPB',e.c)}에서 ${e.o==='jp'&&!e.fa?'포스팅으로 ':''}MLB ${wpsJ(ovlNm('MLB',c),'과','와')} 계약`,e.i); mv(e,'MLB',c); delete e.fa; e.ct=wpsCt(e); ch++; continue; } }
       if(e.fa&&R()<.45){ const c=ri(0,OVL_C[e.lg].length-1); if(c!==e.c&&room(e.lg,c)){ wpsEv(`${e.n}, FA로 ${OVL_LBL[e.lg]} ${ovlNm(e.lg,e.c)}에서 ${wpsJ(ovlNm(e.lg,c),'으로','로')} 이적`,e.i); mv(e,e.lg,c); ch++; } }
       if(e.fa){ const expired=e.ct&&e.ct.y<=0&&e.mlbContract,prior=e.ct;delete e.fa; e.ct=wpsCt(e);if(!WORLD_BUILD&&expired&&e.lg==='AAA')e.mlbRelease={y:G.year,ct:JSON.stringify(e.ct),reason:'보존된 MLB 계약 만료 뒤 마이너 계약'}; if(wpsKboFaHold(e,e.ct))e.ct={y:0,amt:prior?prior.amt:e.ct.amt}; } }
     if(out.size){ W.L=W.L.filter(e=>!out.has(e)); ch+=out.size; }

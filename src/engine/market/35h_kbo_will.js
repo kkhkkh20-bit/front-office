@@ -9,7 +9,7 @@
      Hash-only, off during world build and the first preseason (fImportFutureOn), so new worlds stay identical.
    - Elite bidding (foEliteBid): clubs that rate a candidate as elite bid on value (up to the cap), not just the ask,
      and every interested club with a matching need joins. The player compares money x club appeal (role, stature). */
-const KW={faHold:58,faAge:31,elite:62.5,no:15,agentKeep:.08,scoutKeep:.09,scoutLv:.015,scoutMax:.15,tail:57.4,tailK:.45,bidAt:61}; /* cafe 11-27 (80+ imports too common, 70-75 should be the usual good import): tail 57.4 = display 72; faHold 50->58 (fewer MLB veterans wait for Korea); keeps were agent .1, scout .15+.03/lv max .3 */
+const KW={willTop:59,faHold:58,faAge:31,elite:62.5,no:15,agentKeep:.08,scoutKeep:.09,scoutLv:.015,scoutMax:.15,tail:57.4,tailK:.45,bidAt:61}; /* cafe 11-27 (80+ imports too common, 70-75 should be the usual good import): tail 57.4 = display 72; faHold 50->58 (fewer MLB veterans wait for Korea); keeps were agent .1, scout .15+.03/lv max .3 */
 /* Same rule as ovrPromotionBlocked; affiliate depth is memoized only inside one batch read (kwBatch) where rosters cannot move. */
 let KW_M=null;
 function kwBatch(fn){ const o=KW_M; KW_M=o||new Map(); try{ return fn(); } finally{ KW_M=o; } }
@@ -24,6 +24,8 @@ function kboWillOf(e){ if(!e)return null; const W=[],add=(t,d)=>{ if(d)W.push([t
   const mlbRecent=L.some(l=>l.l==='MLB'&&l.y>=y-1), mlbEver=L.some(l=>l.l==='MLB')||(e.m||e.mlbPast||0)>0;
   if(lg==='AAA'&&mlbRecent)add('빅리그에서 내려옴',10); else if(lg==='AAA'&&!mlbEver&&a>=27)add('트리플A 장기 체류',8);
   try{ if(lg==='AAA'&&a>=27&&kwBlocked(e))add('빅리그 승격 길이 막힘',6); }catch(x){}
+  /* owner 11-28 step 2b: AAA/NPB rose to internal 62/65, so their upper tail is MLB-fringe. Players above the import line (internal 59, display ~64) chase the majors and mostly decline a capped KBO deal (veterans 32+ half). Off in world build and the first preseason (start world unchanged). */
+  try{ if((lg==='AAA'||lg==='NPB')&&fImportFutureOn()){ const g=wpsOvr(e)-KW.willTop; if(g>0)add(g>=3?'빅리그에 도전할 실력':'빅리그 문턱의 실력',-Math.round(Math.min(70,g*12)*(a>=32?.5:1))); } }catch(x){}
   if(e.ij&&e.ij.y>=y-1&&(WORLD_BUILD||wpsInjSeen(e)))add((e.ij.d||0)>=90?'큰 부상 뒤 재기 무대가 필요':'최근 부상 이력',(e.ij.d||0)>=90?14:6);
   try{ const F=typeof wpsFlags==='function'?wpsFlags({...e,L:e.L||[]}):[]; if(F.some(f=>/부진/.test(f[0])))add('최근 부진',8); }catch(x){}
   if(free)add('FA · 새 팀을 찾는 중',10); else if(ct&&ct.mi)add('마이너 계약',4);

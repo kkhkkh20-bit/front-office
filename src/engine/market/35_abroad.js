@@ -106,9 +106,9 @@ const postPm=o=>o>=66?.9:o>=62?.8:o>=59?.55:o>=57?.25:.1; /* MLB 구단이 계�
 /* MLB 국내 선수 수 완충(11-19 성장 점검): 설계 목표는 빅리그에 3~5명인데 12시즌에 14명까지 쌓였고 해마다 상위 40명 가운데 5~6명이 빠져나갔다.
    국내 구단을 거쳐 MLB에 가 있는 선수가 MLB_SOFT_N(6)명 이상이면, 빅리그급 스타(국내 능력 MLB_STAR_O 63 이상)가 아닌 경계선 선수에게 MLB 구단이 계약을 내밀 확률과 해외 FA로 떠날 확률을
    한 명 넘칠 때마다 25%p씩 줄인다(6명 .5, 7명 .25, 8명부터 .15). 스타는 그대로 간다. 모든 구단 선수에게 같은 식이고 화면 예상(postEst)도 같은 값을 쓴다. 난수는 쓰지 않는다(확률만 바뀜) */
-const MLB_SOFT_N=6, MLB_STAR_O=63;
+const MLB_SOFT_N=6, MLB_STAR_O=63; const mlbStarO=()=>ovsAdjOld()?MLB_STAR_O:71; /* owner 11-28: star line follows the MLB regular line (62->70) */
 function mlbDomN(){ return (G.abroad||[]).filter(a=>!a.back&&!a.foreign&&!a.cand&&a.lg==='MLB'&&a.from!=null).length; }
-function mlbFullF(o){ if(o>=MLB_STAR_O)return 1; const n=mlbDomN(); return n<MLB_SOFT_N?1:clamp(.75-(n-MLB_SOFT_N+1)*.25,.15,1); }
+function mlbFullF(o){ if(o>=mlbStarO())return 1; const n=mlbDomN(); return n<MLB_SOFT_N?1:clamp(.75-(n-MLB_SOFT_N+1)*.25,.15,1); }
 const postAmt0=o=>350+(o-58)*140; /* MLB 보장 연봉 중심(만 달러): 58 약 350(김혜성 3년 1250), 62 약 900(김하성 4년 2800), 67 약 1600(이정후 6년 1억1300) */
 const postYrs=o=>o>=66?[4,6]:o>=62?[2,4]:[1,3];
 /* 선수가 포스팅을 원하는가: 메이저리그 의지에 MLB가 원할 만한 실력이 더해진다(잘할수록 덜 망설인다). 우리와 AI 구단 선수가 같은 기준 */
@@ -138,7 +138,12 @@ function mlbScoutMail(){ if(G.unemp||WORLD_BUILD>0)return; const L=Object.values
 function postFee(amtTot){ const a=amtTot; const f=Math.min(a,2500)*.2+Math.max(0,Math.min(a,5000)-2500)*.175+Math.max(0,a-5000)*.15; return Math.round(f); }
 /* 해외 복귀 협상 정리: 우리 구단 몫이 아니거나(이직·야인) 결정할 이벤트가 없이 기한이 지난 선수는 원소속 구단(AI) 판단으로 끝낸다(예전에 꼬여 저장된 선수 복구 포함) */
 function ovsBackSweep(){ ovsBackStateFix(); for(const p of Object.values(G.players)){ if(!ovsBackReady(p))continue; if(p.retFrom!==G.user||G.unemp)ovsBackAI(p); } }
-function ovsDaily(){try{postFix();}catch(e){}try{ ovsBackSweep(); }catch(e){} if(!G.ovl||OVL_LGS.some(l=>!G.ovl[l]))try{ ovlInit(); }catch(e){} /* 예전 저장: 해외 리그는 다음 날짜 진행 때 만든다(불러오기만으로 난수를 쓰지 않게) */ for(const x of G.posting||[]){ if(x.done||G.day<x.day)continue; x.done=true; const p=G.players[x.pid]; if(!p||!postSame(p,x)||milServing(p)){ x.res='취소'; x.void=true; if(p&&x.tid===G.user&&!G.unemp)note('운영팀',`${p.name}의 포스팅 신청이 ${p.team!==x.tid?`${tname(p.team)}(으)로 옮겨`:'군 복무로'} 무효가 됐습니다.`,p.id); continue; } /* 신청 뒤 이적·이탈: 신청 무효(새 구단이 다시 신청할 수 있게) */ const o=ovr(p);
+/* owner 11-28 step 2: MLB players already in the overseas stores were made around the old MLB level (63). Once, after the first preseason, lift them by the level change (+10, cap 80).
+   Idempotent (flag per store), RNG-free; KBO-linked players abroad keep their own ratings */
+/* owner 11-28 step 2/2b: world players of raised leagues get the level gap once (after the first preseason; old saves on load). Flag per league so a later raise can add one. RNG-free */
+const LV_LIFT=[['MLB','MLB','mlb73'],['AAA','트리플A','aaa62'],['NPB','NPB','npb65']];
+function mlbLiftOnce(){ if(ovsAdjOld())return 0; let n=0; for(const [lg,k,f] of LV_LIFT){ const L=LEAGUE_LV[k], d=L.st-L.wbSt; const lift=(S,A)=>{ if(!S||S[f])return; for(const e of A||[])if(e&&e.lg===lg&&e.r){ for(const x in e.r)if(typeof e.r[x]==='number')e.r[x]=Math.min(80,e.r[x]+d); if(typeof e.pt==='number')e.pt=Math.min(80,e.pt+d); n++; } S[f]=1; }; lift(G.wps,G.wps&&G.wps.L); lift(G.ovr,ovrAll()); } return n; }
+function ovsDaily(){try{mlbLiftOnce();}catch(e){}try{postFix();}catch(e){}try{ ovsBackSweep(); }catch(e){} if(!G.ovl||OVL_LGS.some(l=>!G.ovl[l]))try{ ovlInit(); }catch(e){} /* 예전 저장: 해외 리그는 다음 날짜 진행 때 만든다(불러오기만으로 난수를 쓰지 않게) */ for(const x of G.posting||[]){ if(x.done||G.day<x.day)continue; x.done=true; const p=G.players[x.pid]; if(!p||!postSame(p,x)||milServing(p)){ x.res='취소'; x.void=true; if(p&&x.tid===G.user&&!G.unemp)note('운영팀',`${p.name}의 포스팅 신청이 ${p.team!==x.tid?`${tname(p.team)}(으)로 옮겨`:'군 복무로'} 무효가 됐습니다.`,p.id); continue; } /* 신청 뒤 이적·이탈: 신청 무효(새 구단이 다시 신청할 수 있게) */ const o=ovr(p);
     const pm=postPm(o)*mlbFullF(o); /* MLB에 국내 선수가 이미 많으면 경계선 선수는 계약 제안이 준다(스타는 그대로) */
     /* 제안 목록: MLB·NPB 구단별 기간·연봉(만 달러). 선수는 MLB 꿈(mlb)과 금액을 보고 고르거나 모두 거절한다(커뮤니티 요청 11-07: 금액·거절 사유·리그를 보여 달라) */
     const A=ovsAgeT(p.age); const offs=[]; { const nM=R()<pm*A.m?1+(R()<pm*.6?1:0)+(R()<pm*.3?1:0):0, nN=R()<(o>=POST_T.o+1?.45:.15)*A.n?1+(R()<.3?1:0):0; const used=new Set(); const club=L=>{ let c; do c=pick(L); while(used.has(c)&&used.size<L.length); used.add(c); return c; };
@@ -178,7 +183,7 @@ function abroadYear(){ const NW=[]; for(const a of G.abroad||[]){ if(a.back)cont
       if(a.from===G.user&&!G.unemp)ovsBackAsk(p); else ovsBackAI(p); } }
   try{ ovpYear(); }catch(e){} /* 해외 활성화 3-3: 상주 외국인 후보군도 한 시즌 */ try{ ovsWires(NW); }catch(e){} try{ ovsSlimFix(); }catch(e){} /* 해외 활성화 5: 저장 정리(난수 없음) */ }
 /* 계약을 마친 해외파가 돌아오는가: 자리를 못 잡았거나 33세 이상이면 돌아오고, 잘할수록 더 남는다(최대 90%) */
-function ovsBackRoll(a,p,ok){ const thr=(a.lg==='MLB'?62:57)-(ovsGt(a)?2:0), stayP=clamp(.75+(ovr(p)-thr)*.04,.75,.95); return !ok||p.age>=36||p.age>=33&&!(ovr(p)>=thr+2&&R()<.8)||R()>=stayP; } /* 해외 활성화 3-2: 33세 넘어도 빅리그 주전급(문턱 +2)은 80% 남는다(류현진 36세·추신수 38세까지). 예전: 33세면 모두 복귀. 11-17: 절반→80%, 잔류 55~90%→75~95%(자리 잡은 빅리거는 대개 남는다: 김하성·류현진. MLB 국내 선수 3~5명 유지) */
+function ovsBackRoll(a,p,ok){ const thr=ovsThr(a.lg==='MLB'?'MLB':'NPB')-(ovsGt(a)?2:0), stayP=clamp(.75+(ovr(p)-thr)*.04,.75,.95); return !ok||p.age>=36||p.age>=33&&!(ovr(p)>=thr+2&&R()<.8)||R()>=stayP; } /* 해외 활성화 3-2: 33세 넘어도 빅리그 주전급(문턱 +2)은 80% 남는다(류현진 36세·추신수 38세까지). 예전: 33세면 모두 복귀. 11-17: 절반→80%, 잔류 55~90%→75~95%(자리 잡은 빅리거는 대개 남는다: 김하성·류현진. MLB 국내 선수 3~5명 유지) */
 /* 새해: 해외파도 국내 선수와 같은 날 성장·나이(카페 11-09c: 전에는 가을 해외 시즌 뒤에 먹어 떠난 해 겨울 한 살을 건너뛰고, 31세에 나가 2년 뒤 31세로 돌아왔다).
    해외 리그 환경으로 성장(옛 국내 구단의 시설·감독·코치를 쓰지 않는다) */
 function abroadDev(){ try{ ovpAge(); }catch(e){} for(const a of G.abroad||[]){ if(!a.back&&a.end==null&&a.fr&&(a.foreign||a.cand)){ ovsAgeFr(a.fr); continue; } /* KBO를 떠난 외국인: 나이 곡선만 */ if(a.back||a.foreign||!a.pj)continue; let p; try{ p=JSON.parse(a.pj); }catch(e){ continue; } if(!p)continue;
