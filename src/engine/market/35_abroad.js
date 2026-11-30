@@ -6,8 +6,13 @@ function seasonWar(p,y){ const h=seasonTotal(p,y??G.year,'1군'); return h?warOf
 /* 외국인: 잘하면 MLB·NPB가 데려간다 */
 const fOvsLocked=(p,y=G.year)=>{ const C=G.contract; return !!p&&(Math.max(p.fMulti||0,p.fCtY||0,p.fy||0)>y||!!(C&&!C.done&&(C.tid??G.user)===p.team&&C.y+1>y&&C.fre&&C.fre[p.id]&&C.fre[p.id].ok)); }; /* 다음 시즌 계약이 이미 있다 */
 function fOverseas(){ for(const p of Object.values(G.players)){ if(!p.foreign||p.team==null||p.joinY>G.year)continue; if(fOvsLocked(p))continue; /* 다음 시즌까지 계약이 남은 외국인(2년 계약 등)은 해외 구단이 데려가지 않는다(사용자 제보 11-14: 2년 재계약 첫해 뒤 NPB행) */ const w=seasonWar(p); if(w<3.5||p.age>=35)continue;
-    const mlb=p.foreign==='용병'&&p.age<=32&&w>=5.5&&R()<.35+Math.min(.25,(w-5.5)*.08), npb=!mlb&&R()<(p.foreign==='아시아'?.45:.22)+(w>=5?.2:0); if(!mlb&&!npb)continue;
-    const lg=mlb?'MLB':'NPB'; const yrs=mlb?ri(1,2):ri(1,3); const amt=Math.round(mlb?clamp(150+(w-5)*120+N(0,60),120,900):clamp(120+(w-3.5)*90+N(0,40),100,500)); const club=pick(lg==='MLB'?MLBT:NPBT);
+    const mlb=p.foreign==='용병'&&p.age<=32&&w>=5.5&&R()<.35+Math.min(.25,(w-5.5)*.08), npb=!mlb&&R()<(p.foreign==='아시아'?.45:.22)+(w>=5?.2:0);
+    /* 30대 중반 MLB 복귀(카페 11-30 WAR 11.6 34세): 실제로 린드블럼 32세·루친스키 34세·하트 32세·페디 31세가 KBO에서 MLB로 돌아갔다. 33~34세 용병은 WAR 6.5 이상이면 해시 확률(30%+, 최대 55%)로 MLB 1년(+선택) 제안. 주 난수 횟수는 예전과 같다 */
+    const vet=!mlb&&!(WORLD_BUILD>0)&&p.foreign==='용병'&&p.age>=33&&p.age<=34&&w>=6.5&&((rngHash('fovsVet',p.id,G.year)>>>0)%10000)/10000<Math.min(.55,.3+(w-6.5)*.06);
+    if(!mlb&&!npb&&!vet)continue;
+    let lg=mlb?'MLB':'NPB'; let yrs=0,amt=0,club='';
+    if(mlb||npb){ yrs=mlb?ri(1,2):ri(1,3); amt=Math.round(mlb?clamp(150+(w-5)*120+N(0,60),120,900):clamp(120+(w-3.5)*90+N(0,40),100,500)); club=pick(lg==='MLB'?MLBT:NPBT); } /* NPB 제안이 있던 경우 그 난수는 예전대로 쓴다 */
+    if(vet){ lg='MLB'; withRng(rngHash('fovsVetC',p.id,G.year),()=>{ yrs=1; amt=Math.round(clamp(120+(w-5)*70+N(0,40),120,500)); club=pick(MLBT); }); }
     p.ovsOffer={lg,club,yrs,amt,y:G.year};
     if(p.team!==G.user){ fovsAiResolve(p,p.ovsOffer); continue; }
     evNew('fovs',`${p.name}에게 ${lg} 제안`,`${p.name}(${posLabel(p)}, ${p.age}세)이(가) 올 시즌 WAR ${w.toFixed(1)}을 기록하자 ${club} 구단(${lg})이 ${yrs}년 총 ${usdKw(amt*yrs)} 수준을 제시했습니다. 에이전트는 국내 잔류도 열어 두었지만 ${lg==='MLB'?'메이저리그 복귀를 원합니다':'조건이 맞으면 일본으로 가겠다고 합니다'}.`,

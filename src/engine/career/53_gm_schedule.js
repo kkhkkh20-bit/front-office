@@ -130,7 +130,8 @@ function gmPlanDaily(){ if(G.unemp)return; try{ gmAutoFill(); }catch(e){} try{ c
   /* 앞으로의 직관 중 그 경기가 사라졌거나(시리즈가 일찍 끝남) 상대가 바뀐 예약은 바로 취소(검수 11-09zo) */
   for(const d in P){ const q=P[d]; if(+d>=G.day&&!q.done&&q.k==='attend'&&!gmPlanLive(d,q)){ const L=gmOpsOn(+d); q.done=true; q.miss=true; if(q.mid){G.mail=G.mail.filter(m=>m.id!==q.mid);G.stops=(G.stops||[]).filter(m=>m.id!==q.mid);} note('일정',L.length?`${dmd(+d)} 직관하려던 ${tshort(q.op)}전이 그날 열리지 않고 상대가 ${L.map(tshort).join('·')}(으)로 바뀌어 직관 일정을 취소했습니다. 다시 잡을 수 있습니다.`:`${dmd(+d)} 직관하려던 경기가 열리지 않아(시리즈 종료 등) 직관 일정을 취소했습니다.`); } }
   for(const d in P)if(+d<G.day-40)delete P[d];
-  const p=P[G.day]; if(!p||p.done)return;
+  const p=P[G.day]; if(G.gmTripAcc&&!(p&&!p.done&&p.k==='scout'&&p.x===G.gmTripAcc.reg))gmTripFlush(); /* 출장이 끊기면(취소 등) 모아 둔 관전 노트를 보낸다 */
+  if(!p||p.done)return;
   if(p.k==='scout'){ p.done=true; gmScoutTrip(p.x); }
   else if(p.k==='school'){ p.done=true; gmSchoolVisit(p.x); } }
 /* 2군 관전·방문은 그날 퓨처스 경기가 끝난 뒤(flPlayDay 다음에 부른다). 경기가 열리지 않았으면 훈련장만 둘러본다 */
@@ -153,7 +154,21 @@ function gmScoutTrip(reg){ const tn=gmTourn(G.day)||'고교 대회'; const C=(G.
   const box=TS?`\n\n오늘 경기에서 본 기록\n${TS.filter(x=>x.kind==='p').slice(0,6).map(x=>{ const p=G.players[x.id]; return p?`${p.name}(${p.school}): ${x.b}`:''; }).filter(Boolean).join('\n')}${low.length?`\n저학년: ${low.slice(0,3).map(x=>{ const e=amPipe().L[x.id]; return e?`${e.n}(${e.s} ${amGrade(e,G.year)}학년) ${x.b}`:''; }).filter(Boolean).join(' · ')}`:''}`:'';
   /* 단장 눈에 들어온 선수도 실제 잠재력이 아니라 직접 본 평가(오차 포함)로 고른다 */ const ev=new Map(seen.map(p=>{ const rp=scoutReport(p); return [p.id,rp.ofp??rp.cur]; })); const top=[...seen].sort((a,b)=>ev.get(b.id)-ev.get(a.id)).slice(0,3); const gem=seen.find(p=>ev.get(p.id)>=58&&(p.press==null||p.press>30)&&R()<.5);
   if(gem){ gem.gmGem=G.year; amFollow(gem.id,true); }
+  /* 단장 노트 묶기(사용자 11-30: 같은 대회 관전 노트가 매일 와서 의미가 없다): 같은 권역 출장은 마지막 날 한 통으로. 처음 눈여겨본 선수(gem)가 나온 날만 그날 바로 보낸다. 난수 사용은 예전과 같다 */
+  if(!gem){ const A=G.gmTripAcc&&G.gmTripAcc.reg===reg?G.gmTripAcc:(G.gmTripAcc=(G.gmTripAcc&&gmTripFlush(),{reg,tn,d0:G.day,seen:[],ev:{},bx:[],n:0}));
+    A.n++; A.d1=G.day; for(const q of seen){ if(!A.seen.includes(q.id))A.seen.push(q.id); A.ev[q.id]=Math.max(A.ev[q.id]??-1,ev.get(q.id)); }
+    if(TS)for(const x of TS.filter(x=>x.kind==='p').slice(0,6)){ const q=G.players[x.id]; if(q)A.bx.push({id:q.id,d:G.day,b:x.b}); } if(A.bx.length>40)A.bx=A.bx.slice(-40);
+    const nx=gmPlans()[G.day+1]; if(!(nx&&!nx.done&&nx.k==='scout'&&nx.x===reg))gmTripFlush(); return; }
+  if(G.gmTripAcc)gmTripFlush();
   mail('단장 노트',`${reg} ${tn} 관전`,`직접 본 후보 ${seen.length}명. 이 선수들은 평가 오차가 줄었습니다.\n눈에 들어온 선수: ${top.map(p=>`${p.name}(${posLabel(p)}, ${p.school||p.region})`).join(', ')}${box}${gem?`\n\n눈여겨본 선수: ${gem.name}(${posLabel(gem)}) — 언론 순위는 낮지만 직접 보니 그릇이 커 보입니다. 한두 번 본 인상이라 틀릴 수 있습니다. 관심 명단에 넣었습니다.`:''}`,{kind:'스카우트',acts:[{l:'드래프트 후보',a:'go',v:'transfer:draft'}],ref:gem?gem.id:top[0]&&top[0].id}); }
+function gmTripFlush(){ const A=G.gmTripAcc; G.gmTripAcc=null; if(!A||!A.n)return; const P=A.seen.map(id=>G.players[id]).filter(Boolean); if(!P.length)return;
+  const top=[...P].sort((a,b)=>(A.ev[b.id]??0)-(A.ev[a.id]??0)).slice(0,3), when=A.n>1?`${dmd(A.d0)}~${dmd(A.d1)} ${A.n}일`:dmd(A.d0);
+  const bx=(A.bx||[]).map(x=>({x,p:G.players[x.id]})).filter(o=>o.p&&top.includes(o.p)).slice(0,6);
+  mail('단장 노트',`${A.reg} ${A.tn} 관전${A.n>1?` (${A.n}일)`:''}`,`${when} 동안 직접 본 후보 ${P.length}명. 이 선수들은 평가 오차가 줄었습니다.
+눈에 들어온 선수: ${top.map(p=>`${p.name}(${posLabel(p)}, ${p.school||p.region})`).join(', ')}${bx.length?`
+
+눈에 들어온 선수의 경기 기록
+${bx.map(o=>`${dmd(o.x.d)} ${o.p.name}(${o.p.school||''}): ${o.x.b}`).join('\n')}`:''}`,{kind:'스카우트',acts:[{l:'드래프트 후보',a:'go',v:'transfer:draft'}],ref:top[0]&&top[0].id}); }
 /* 올해 초와 견준 실제 능력 변화를 말로 */
 function gmDirWord(p){ const b=G.ovr0&&G.ovr0.y===G.year?G.ovr0.m[p.id]:null; if(b==null)return '아직 지켜보는 중'; const x=ovr(p)-b; return x>=1.5?'올라오는 중':x>=.5?'조금씩 늘고 있음':x>-.5?'정체':'주춤'; }
 /* 코치 평: 실제 툴에서 가장 좋은 것과 가장 약한 것 */

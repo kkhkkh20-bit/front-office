@@ -13318,6 +13318,11 @@ T('[구단주 11-30 국내 스카우트 센터] 목표에 맞는 다른 구단 �
   const q=Object.values(G.players).find(x=>x.team!=null&&x.team!==G.user&&!x.foreign&&!x.ys&&!x.prospect&&publicP(x)&&!(coverOf(x.team).sc&&coverOf(x.team).sc.skill>=3)&&!(G.pwatch||[]).includes(x.id));
   if(q){ const a0=scoutReport(q).ofp; q.proObs={[G.user]:3}; const a1=scoutReport(q); ok(a1.ofp!=null&&/관찰 3주/.test(a1.who||''),'프로 담당 없는 지역 선수에게 관찰 추정이 안 생김 '+[a0,a1.ofp,a1.who]); delete q.proObs; }
   scgdSet('off'); ok(!scgdOf(),'목표 끄기'); });
+T('[외국인 해외 이적 11-30] 33~34세 용병도 압도적 시즌이면 MLB 제안을 받고, 주 난수 사용은 예전과 같다',()=>{ fresh(); const f=foreignOf(G.user).find(q=>q.foreign==='용병'); ok(f,'준비 실패'); f.age=34; f.joinY=G.year-1; f.fMulti=0; f.fCtY=0; const a=seasonWar; let got=null, same=true;
+  try{ for(let y=0;y<40&&!got;y++){ G.year+=1; f.joinY=G.year-1; for(const w of [9,6.4]){ delete f.ovsOffer; G.evs=[]; const r0=__rngState(); seasonWar=q=>q.id===f.id?w:0; fOverseas(); if(w===9){ f._r=__rngState(); if(f.ovsOffer&&f.ovsOffer.lg==='MLB')got={...f.ovsOffer}; } else if(__rngState()!==f._r)same=false; __seed(r0); } if(f.team!==G.user)break; } }finally{ seasonWar=a; delete f._r; }
+  ok(got,'34세 WAR 9 용병이 40시즌 동안 MLB 제안을 한 번도 받지 못함'); ok(got&&got.yrs===1&&got.amt>=120&&got.amt<=500,'34세 MLB 제안은 1년, 120~500'); ok(same,'노장 MLB 제안이 주 난수 사용 횟수를 바꿈'); });
+T('[단장 노트 묶기 11-30] 같은 권역 연속 출장은 마지막 날 한 통, 끊기면 그날 보낸다',()=>{ fresh(); makeDraftClass(); const p=G.draftClass.map(id=>G.players[id]).find(p=>p.prospect&&!p.college&&p.region); ok(p,'후보 준비'); const reg=p.region; G.day=KD(4,15); const P=gmPlans(); for(const d in P)delete P[d]; P[G.day+1]={k:'scout',x:reg}; P[G.day+2]={k:'scout',x:reg};
+  const n=()=>G.mail.filter(m=>m.from==='단장 노트'&&String(m.subj||'').includes('관전')).length; const n0=n(); for(let k=0;k<3;k++){ G.day++; try{ gmPlanDaily(); }catch(e){ throw e; } if(k===0)ok(n()===n0||G.mail.some(m=>String(m.subj||'').includes('관전')&&m.body&&m.body.includes('눈여겨본')),'출장 중간에 노트가 옴'); } ok(n()<=n0+2&&n()>=n0+1,'출장 마지막 날 노트가 오지 않음: '+(n()-n0)); ok(!G.gmTripAcc,'모아 둔 관전 노트가 남음'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

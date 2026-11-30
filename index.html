@@ -4518,7 +4518,7 @@ main.ws-frame>.authx.ws-own{flex:1;min-height:0;overflow:auto;overscroll-behavio
  #app .fmside button{border-radius:6px;color:#b9c4cc;transition:background-color .18s ease,color .18s ease;font-weight:600}
  #app .fmside button:hover{background:#ffffff0f;color:#fff}
  #app .fmside button:hover .ico-f{opacity:1;transform:scale(1.08)}
- #app .fmside button.on{background:color-mix(in srgb,var(--team-hi) 82%,#000);color:#fff;box-shadow:0 2px 10px color-mix(in srgb,var(--team-hi) 35%,transparent);animation:fmsOn .22s ease-out}
+ #app .fmside button.on{background:color-mix(in srgb,var(--team-hi) 82%,#000);color:#fff;box-shadow:0 2px 10px color-mix(in srgb,var(--team-hi) 35%,transparent)} /* 11-30: 화면을 다시 그릴 때마다(소식 고르기 등) 켜짐 애니메이션이 다시 돌아 깜빡였다 → 없앰 */
  #app .fmside button.on .ico-f{opacity:1}
  #app .fmside button:focus-visible{outline:2px solid color-mix(in srgb,var(--team-hi) 70%,#fff);outline-offset:1px}
 }
@@ -27551,8 +27551,13 @@ function seasonWar(p,y){ const h=seasonTotal(p,y??G.year,'1군'); return h?warOf
 /* 외국인: 잘하면 MLB·NPB가 데려간다 */
 const fOvsLocked=(p,y=G.year)=>{ const C=G.contract; return !!p&&(Math.max(p.fMulti||0,p.fCtY||0,p.fy||0)>y||!!(C&&!C.done&&(C.tid??G.user)===p.team&&C.y+1>y&&C.fre&&C.fre[p.id]&&C.fre[p.id].ok)); }; /* 다음 시즌 계약이 이미 있다 */
 function fOverseas(){ for(const p of Object.values(G.players)){ if(!p.foreign||p.team==null||p.joinY>G.year)continue; if(fOvsLocked(p))continue; /* 다음 시즌까지 계약이 남은 외국인(2년 계약 등)은 해외 구단이 데려가지 않는다(사용자 제보 11-14: 2년 재계약 첫해 뒤 NPB행) */ const w=seasonWar(p); if(w<3.5||p.age>=35)continue;
-    const mlb=p.foreign==='용병'&&p.age<=32&&w>=5.5&&R()<.35+Math.min(.25,(w-5.5)*.08), npb=!mlb&&R()<(p.foreign==='아시아'?.45:.22)+(w>=5?.2:0); if(!mlb&&!npb)continue;
-    const lg=mlb?'MLB':'NPB'; const yrs=mlb?ri(1,2):ri(1,3); const amt=Math.round(mlb?clamp(150+(w-5)*120+N(0,60),120,900):clamp(120+(w-3.5)*90+N(0,40),100,500)); const club=pick(lg==='MLB'?MLBT:NPBT);
+    const mlb=p.foreign==='용병'&&p.age<=32&&w>=5.5&&R()<.35+Math.min(.25,(w-5.5)*.08), npb=!mlb&&R()<(p.foreign==='아시아'?.45:.22)+(w>=5?.2:0);
+    /* 30대 중반 MLB 복귀(카페 11-30 WAR 11.6 34세): 실제로 린드블럼 32세·루친스키 34세·하트 32세·페디 31세가 KBO에서 MLB로 돌아갔다. 33~34세 용병은 WAR 6.5 이상이면 해시 확률(30%+, 최대 55%)로 MLB 1년(+선택) 제안. 주 난수 횟수는 예전과 같다 */
+    const vet=!mlb&&!(WORLD_BUILD>0)&&p.foreign==='용병'&&p.age>=33&&p.age<=34&&w>=6.5&&((rngHash('fovsVet',p.id,G.year)>>>0)%10000)/10000<Math.min(.55,.3+(w-6.5)*.06);
+    if(!mlb&&!npb&&!vet)continue;
+    let lg=mlb?'MLB':'NPB'; let yrs=0,amt=0,club='';
+    if(mlb||npb){ yrs=mlb?ri(1,2):ri(1,3); amt=Math.round(mlb?clamp(150+(w-5)*120+N(0,60),120,900):clamp(120+(w-3.5)*90+N(0,40),100,500)); club=pick(lg==='MLB'?MLBT:NPBT); } /* NPB 제안이 있던 경우 그 난수는 예전대로 쓴다 */
+    if(vet){ lg='MLB'; withRng(rngHash('fovsVetC',p.id,G.year),()=>{ yrs=1; amt=Math.round(clamp(120+(w-5)*70+N(0,40),120,500)); club=pick(MLBT); }); }
     p.ovsOffer={lg,club,yrs,amt,y:G.year};
     if(p.team!==G.user){ fovsAiResolve(p,p.ovsOffer); continue; }
     evNew('fovs',`${p.name}에게 ${lg} 제안`,`${p.name}(${posLabel(p)}, ${p.age}세)이(가) 올 시즌 WAR ${w.toFixed(1)}을 기록하자 ${club} 구단(${lg})이 ${yrs}년 총 ${usdKw(amt*yrs)} 수준을 제시했습니다. 에이전트는 국내 잔류도 열어 두었지만 ${lg==='MLB'?'메이저리그 복귀를 원합니다':'조건이 맞으면 일본으로 가겠다고 합니다'}.`,
@@ -33316,7 +33321,8 @@ function gmPlanDaily(){ if(G.unemp)return; try{ gmAutoFill(); }catch(e){} try{ c
   /* 앞으로의 직관 중 그 경기가 사라졌거나(시리즈가 일찍 끝남) 상대가 바뀐 예약은 바로 취소(검수 11-09zo) */
   for(const d in P){ const q=P[d]; if(+d>=G.day&&!q.done&&q.k==='attend'&&!gmPlanLive(d,q)){ const L=gmOpsOn(+d); q.done=true; q.miss=true; if(q.mid){G.mail=G.mail.filter(m=>m.id!==q.mid);G.stops=(G.stops||[]).filter(m=>m.id!==q.mid);} note('일정',L.length?`${dmd(+d)} 직관하려던 ${tshort(q.op)}전이 그날 열리지 않고 상대가 ${L.map(tshort).join('·')}(으)로 바뀌어 직관 일정을 취소했습니다. 다시 잡을 수 있습니다.`:`${dmd(+d)} 직관하려던 경기가 열리지 않아(시리즈 종료 등) 직관 일정을 취소했습니다.`); } }
   for(const d in P)if(+d<G.day-40)delete P[d];
-  const p=P[G.day]; if(!p||p.done)return;
+  const p=P[G.day]; if(G.gmTripAcc&&!(p&&!p.done&&p.k==='scout'&&p.x===G.gmTripAcc.reg))gmTripFlush(); /* 출장이 끊기면(취소 등) 모아 둔 관전 노트를 보낸다 */
+  if(!p||p.done)return;
   if(p.k==='scout'){ p.done=true; gmScoutTrip(p.x); }
   else if(p.k==='school'){ p.done=true; gmSchoolVisit(p.x); } }
 /* 2군 관전·방문은 그날 퓨처스 경기가 끝난 뒤(flPlayDay 다음에 부른다). 경기가 열리지 않았으면 훈련장만 둘러본다 */
@@ -33339,7 +33345,21 @@ function gmScoutTrip(reg){ const tn=gmTourn(G.day)||'고교 대회'; const C=(G.
   const box=TS?`\n\n오늘 경기에서 본 기록\n${TS.filter(x=>x.kind==='p').slice(0,6).map(x=>{ const p=G.players[x.id]; return p?`${p.name}(${p.school}): ${x.b}`:''; }).filter(Boolean).join('\n')}${low.length?`\n저학년: ${low.slice(0,3).map(x=>{ const e=amPipe().L[x.id]; return e?`${e.n}(${e.s} ${amGrade(e,G.year)}학년) ${x.b}`:''; }).filter(Boolean).join(' · ')}`:''}`:'';
   /* 단장 눈에 들어온 선수도 실제 잠재력이 아니라 직접 본 평가(오차 포함)로 고른다 */ const ev=new Map(seen.map(p=>{ const rp=scoutReport(p); return [p.id,rp.ofp??rp.cur]; })); const top=[...seen].sort((a,b)=>ev.get(b.id)-ev.get(a.id)).slice(0,3); const gem=seen.find(p=>ev.get(p.id)>=58&&(p.press==null||p.press>30)&&R()<.5);
   if(gem){ gem.gmGem=G.year; amFollow(gem.id,true); }
+  /* 단장 노트 묶기(사용자 11-30: 같은 대회 관전 노트가 매일 와서 의미가 없다): 같은 권역 출장은 마지막 날 한 통으로. 처음 눈여겨본 선수(gem)가 나온 날만 그날 바로 보낸다. 난수 사용은 예전과 같다 */
+  if(!gem){ const A=G.gmTripAcc&&G.gmTripAcc.reg===reg?G.gmTripAcc:(G.gmTripAcc=(G.gmTripAcc&&gmTripFlush(),{reg,tn,d0:G.day,seen:[],ev:{},bx:[],n:0}));
+    A.n++; A.d1=G.day; for(const q of seen){ if(!A.seen.includes(q.id))A.seen.push(q.id); A.ev[q.id]=Math.max(A.ev[q.id]??-1,ev.get(q.id)); }
+    if(TS)for(const x of TS.filter(x=>x.kind==='p').slice(0,6)){ const q=G.players[x.id]; if(q)A.bx.push({id:q.id,d:G.day,b:x.b}); } if(A.bx.length>40)A.bx=A.bx.slice(-40);
+    const nx=gmPlans()[G.day+1]; if(!(nx&&!nx.done&&nx.k==='scout'&&nx.x===reg))gmTripFlush(); return; }
+  if(G.gmTripAcc)gmTripFlush();
   mail('단장 노트',`${reg} ${tn} 관전`,`직접 본 후보 ${seen.length}명. 이 선수들은 평가 오차가 줄었습니다.\n눈에 들어온 선수: ${top.map(p=>`${p.name}(${posLabel(p)}, ${p.school||p.region})`).join(', ')}${box}${gem?`\n\n눈여겨본 선수: ${gem.name}(${posLabel(gem)}) — 언론 순위는 낮지만 직접 보니 그릇이 커 보입니다. 한두 번 본 인상이라 틀릴 수 있습니다. 관심 명단에 넣었습니다.`:''}`,{kind:'스카우트',acts:[{l:'드래프트 후보',a:'go',v:'transfer:draft'}],ref:gem?gem.id:top[0]&&top[0].id}); }
+function gmTripFlush(){ const A=G.gmTripAcc; G.gmTripAcc=null; if(!A||!A.n)return; const P=A.seen.map(id=>G.players[id]).filter(Boolean); if(!P.length)return;
+  const top=[...P].sort((a,b)=>(A.ev[b.id]??0)-(A.ev[a.id]??0)).slice(0,3), when=A.n>1?`${dmd(A.d0)}~${dmd(A.d1)} ${A.n}일`:dmd(A.d0);
+  const bx=(A.bx||[]).map(x=>({x,p:G.players[x.id]})).filter(o=>o.p&&top.includes(o.p)).slice(0,6);
+  mail('단장 노트',`${A.reg} ${A.tn} 관전${A.n>1?` (${A.n}일)`:''}`,`${when} 동안 직접 본 후보 ${P.length}명. 이 선수들은 평가 오차가 줄었습니다.
+눈에 들어온 선수: ${top.map(p=>`${p.name}(${posLabel(p)}, ${p.school||p.region})`).join(', ')}${bx.length?`
+
+눈에 들어온 선수의 경기 기록
+${bx.map(o=>`${dmd(o.x.d)} ${o.p.name}(${o.p.school||''}): ${o.x.b}`).join('\n')}`:''}`,{kind:'스카우트',acts:[{l:'드래프트 후보',a:'go',v:'transfer:draft'}],ref:top[0]&&top[0].id}); }
 /* 올해 초와 견준 실제 능력 변화를 말로 */
 function gmDirWord(p){ const b=G.ovr0&&G.ovr0.y===G.year?G.ovr0.m[p.id]:null; if(b==null)return '아직 지켜보는 중'; const x=ovr(p)-b; return x>=1.5?'올라오는 중':x>=.5?'조금씩 늘고 있음':x>-.5?'정체':'주춤'; }
 /* 코치 평: 실제 툴에서 가장 좋은 것과 가장 약한 것 */
@@ -60012,12 +60032,16 @@ Object.assign(A,{
    - 게임 화면에 들어왔을 때 아직 안 본 패치가 있으면 한 번 띄운다(본 기록은 이 기기의 브라우저에만 남는다).
    - 처음 화면과 게임 설정에서 언제든 다시 볼 수 있다 */
 const PATCH=[
-  {id:'2026-11-30-market',d:'11월 30일',t:'돈이 도는 시장 · AI 선수단 정리 · 외국인 교체 경쟁 · 해외 복귀 협상 테이블',items:[
+  {id:'2026-11-30-scout',d:'11월 30일',t:'스카우트 센터 · 1:1 선수 비교 · 우승 경쟁 구단의 샐러리캡 돌파',items:[
     '외국인 영입에 스카우트 센터가 생겼습니다. 포지션·유형(파워·컨택·주루·선구, 구위·제구)·투타·나이·몸값으로 목표를 정하면 스카우트가 매주 조건에 맞는 후보를 찾아 관찰 명단에 올리고 보고합니다. 조사도가 1/3에서 3/3으로 오를수록 평가가 정확해지고, 한 명을 집중 스카우트하면 조사가 두 배 빨라집니다.',
     '국내 스카우트 센터도 생겼습니다(스카우트 탭 맨 앞). 대상(전체·트레이드 매물·FA 예정)과 포지션·유형·나이·연봉으로 목표를 정하면 스카우트가 다른 구단 선수를 찾아 관찰 명단에 올립니다. 관찰 명단의 국내 선수는 매주 지켜본 만큼 잠재력 평가가 정확해지고, 2군 선수나 담당 스카우트가 없는 지역 선수도 직접 지켜보면 평가가 생깁니다.',
     '3D 중계의 오버핸드 투구·타격·타석 대기·번트·포수·심판 콜 동작을 실제 사람의 모션 캡처 동작으로 바꿨습니다. 와인드업부터 앞발 착지, 공을 놓고 몸이 넘어가는 팔로스루까지 이어집니다.',
     '선수 비교에 두 명을 담으면 1:1 비교 화면이 열립니다. 현재·잠재력·나이·연봉, 세부 능력 막대와 레이더, 올해·통산 기록을 좌우로 나란히 놓고 어느 쪽이 몇 개 항목에서 앞서는지 보여 줍니다. 한 명만 담으면 다른 구단의 비슷한 선수를 추천합니다.',
     '우승 경쟁에 뛰어든 구단은 샐러리캡을 크게 넘겨서라도 보강합니다. 6월 이후 1위 구단은 구단주가 상한의 30%까지(2위 20%) 넘기는 것을 허락하고, 대신 시즌 결산 때 경쟁균형세를 냅니다. 2년 연속 넘긴 구단은 지명권 불이익을 피하려고 겨울에 연봉을 덜어냅니다.',
+    '30대 중반 외국인도 한 시즌을 압도하면 미국 최상위 리그에서 1년 계약 제안을 받을 수 있습니다(33~34세). 시즌이 끝나기 전에 다음 시즌 계약을 맺어 두면 해외 구단은 제안하지 않습니다.',
+    '단장 노트의 고교 대회 관전은 같은 지역 출장이 끝나는 날 한 통으로 모아서 옵니다. 처음 눈여겨본 선수가 나온 날만 그날 바로 알립니다.',
+  ]},
+  {id:'2026-11-30-market',d:'11월 30일',t:'돈이 도는 시장 · AI 선수단 정리 · 외국인 교체 경쟁 · 해외 복귀 협상 테이블',items:[
     '돈이 바닥난 구단은 연봉이 큰 베테랑 주전을 팔고, 돈이 많은 구단은 현금과 어린 선수를 얹어 그 선수를 사 옵니다. 우리 구단도 재정난 구단에서 고액 주전을 더 쉽게 데려올 수 있습니다.',
     'AI 구단도 성장 여지가 없는 하위권 선수를 주기적으로 방출해 선수단에 여유를 둡니다. 정원이 꽉 차서 트레이드·영입을 못 하던 일이 줄어듭니다.',
     'AI 구단은 겨울마다 외국인 시장을 살펴 지금 외국인보다 확실히 나은 후보가 있으면 바꾸고, 시즌 중에도 더 적극적으로 교체를 시도합니다.',
