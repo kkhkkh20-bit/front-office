@@ -28,20 +28,21 @@ function blowSub(fs){ const m=mgrOf(fs.tid); const re=!m||m.interim?50:mgrRestEf
 /* 대타(카페 11-23 지뇽이: 대타가 없다. 그날 무안타 타자에게 대타를 더 내 주면 좋겠다). 7회부터 4점 차 이내, 지금 타자가 그날 2타수 이상 무안타이고
    벤치에 공격력이 확실히 나은 야수가 있으면 그 타석부터 바꾼다(그 자리 수비를 크게 못 하면 지명타자 자리만). 포수는 바꾸지 않고, 마지막 백업 포수는 쓰지 않는다. 한 경기 두 번까지.
    감독 작전 성향(small)이 높을수록 더 자주. 난수 없음(경기 상태로만), 모든 구단 같은 규칙, 세계 만들기 중·퓨처스 제외 */
-function phSub(bs,inn,lead){ if(WORLD_BUILD>0||bs.farm||inn<7||lead<-4||lead>3||(bs.phN||0)>=2)return ''; const i=bs.idx%bs.order.length, p=bs.order[i], pos=bs.posOf[p.id]; if(!pos||pos==='C'||(bs.subIn&&bs.subIn[p.id]!=null))return '';
-  const x=bs.box.get(p.id); if(!x||x.ab<2||x.h>0)return ''; const m=mgrOf(bs.tid); const sm=!m||m.interim?50:(mgrAttr(m),m.small??50); const need=Math.max(2,6-(sm-50)/10);
+function phSub(bs,inn,lead,pit){ if(WORLD_BUILD>0||bs.farm||inn<6||lead<-4||lead>3||(bs.phN||0)>=3)return ''; const i=bs.idx%bs.order.length, p=bs.order[i], pos=bs.posOf[p.id]; if(!pos||pos==='C'||(bs.subIn&&bs.subIn[p.id]!=null))return '';
+  /* engine audit 11-30: 대타가 경기당 0.15명(실제 0.5~1). 6회부터, 경기당 3명까지, 무안타 타자뿐 아니라 투수와 손이 불리한 타자(좌타 vs 좌투, 우타 vs 우투)도 손이 유리한 벤치 타자로(조금 덜 나아도) */
+  const x=bs.box.get(p.id), th=pit&&pit.th, bad=h=>h&&h!=='양'&&h===th, plat=!!(th&&inn>=7&&Math.abs(lead)<=2&&bad(p.bt)); const late=inn>=8&&Math.abs(lead)<=2; if(!x||(!plat&&(x.ab<2||(x.h>0&&!late))))return ''; const m=mgrOf(bs.tid); const sm=!m||m.interim?50:(mgrAttr(m),m.small??50); const need=Math.max(2,6-(sm-50)/10)-(plat?3:0)-(late?1:0); /* 재측정 11-30: 그래도 경기당 0.2명 → 8회 이후 2점 차 이내면 안타를 친 약한 타자도 더 나은 벤치 타자로, 기준 1 낮춤 */
   const freeC=()=>bs.bench.filter(x=>isC(x)&&healthy(x)&&!bs.order.includes(x)&&!bs.out.includes(x)).length; let best=null;
-  for(const q of bs.bench){ if(q.isP||!healthy(q)||bs.order.includes(q)||bs.out.includes(q)||(isC(q)&&freeC()<=1))continue; if(pos!=='DH'&&defAt(q,pos)<defAt(p,pos)-15)continue; const g=offV(q)-offV(p); if(g>=need&&(!best||g>best.g))best={q,g}; }
+  for(const q of bs.bench){ if(q.isP||!healthy(q)||bs.order.includes(q)||bs.out.includes(q)||(isC(q)&&freeC()<=1))continue; if(pos!=='DH'&&defAt(q,pos)<defAt(p,pos)-15)continue; if(plat&&bad(q.bt))continue; const g=offV(q)-offV(p); if(g>=need&&(!best||g>best.g))best={q,g}; }
   if(!best)return ''; const q=best.q; (bs.outI=bs.outI||{})[p.id]=i; (bs.subIn=bs.subIn||{})[q.id]=i; bs.order[i]=q; bs.posOf[q.id]=pos; bs.out.push(p); bs.bench.splice(bs.bench.indexOf(q),1); bs.box.set(q.id,bz()); bs.phN=(bs.phN||0)+1;
   bs.defv=sideDefV(bs); sideTraits(bs); return `${p.name} → ${q.name}(${POSS[pos]||pos})`; }
 /* 대주자(카페 11-24 뚜땅·구단주: 주력이 빠른 대주자 요원이 쓰이면 좋겠다). 7회부터 동점·역전 주자가 걸린 접전(1점 앞섬~2점 뒤짐)에서
    2루(먼저)·1루의 느린 주자(주력 46 미만)를 벤치의 빠른 야수(55 이상, 12 이상 빠름)로 바꾼다. 그 자리 수비를 크게 못 하면(지명타자 제외) 쓰지 않고,
    포수 주자는 바꾸지 않으며 마지막 백업 포수는 쓰지 않는다. 한 경기 두 번까지, 감독 작전 성향(small)에 따라 쓰는 빈도가 다르다: 스몰볼 감독은 거의 늘(주력 차 10부터), 보통 감독은 절반쯤, 빅볼 감독은 드물게(따로 정한 해시 굴림).
    난수 없음(경기 상태로만), 모든 구단 같은 규칙, 세계 만들기 중·퓨처스 제외. 결정만 돌려주고 베이스·책임 주자 교체는 경기 쪽(06_game)에서 한다 */
-function prSub(bs,inn,lead,base){ if(WORLD_BUILD>0||bs.farm||inn<7||lead<-2||lead>1||(bs.prN||0)>=2)return null;
+function prSub(bs,inn,lead,base){ if(WORLD_BUILD>0||bs.farm||inn<6||lead<-3||lead>2||(bs.prN||0)>=2)return null; /* engine audit 11-30: 6회부터, -3~+2점 */
   const m=mgrOf(bs.tid); const sm=!m||m.interim?50:(mgrAttr(m),m.small??50); const gap=sm>=65?10:12;
   const freeC=()=>bs.bench.filter(x=>isC(x)&&healthy(x)&&!bs.order.includes(x)&&!bs.out.includes(x)).length;
-  for(const k of [1,0]){ const p=base[k]; if(!p||!p.r||(p.r.spd??50)>=46)continue; const i=bs.order.indexOf(p); if(i<0)continue; const pos=bs.posOf[p.id]; if(!pos||pos==='C')continue;
+  for(const k of [1,0]){ const p=base[k]; if(!p||!p.r||(p.r.spd??50)>=48)continue; const i=bs.order.indexOf(p); if(i<0)continue; const pos=bs.posOf[p.id]; if(!pos||pos==='C')continue;
     let best=null; for(const q of bs.bench){ if(q.isP||!healthy(q)||bs.order.includes(q)||bs.out.includes(q)||(isC(q)&&freeC()<=1)||!q.r)continue; const s=q.r.spd??0; if(s<55||s-p.r.spd<gap)continue;
       if(pos!=='DH'&&defAt(q,pos)<defAt(p,pos)-15)continue; if(!best||s>best.r.spd)best=q; }
     if(!best)continue; { const u=specU('pr1124',[G.day,bs.tid,inn,p.id,best.id].join(':')); if(u>=clamp(.55+(sm-50)/60,.08,1))return null; } /* manager style: small-ball managers almost always send the runner, big-ball managers rarely (separate hashed roll, no main RNG) */ const q=best; (bs.outI=bs.outI||{})[p.id]=i; (bs.subIn=bs.subIn||{})[q.id]=i; bs.order[i]=q; bs.posOf[q.id]=pos; bs.out.push(p); bs.bench.splice(bs.bench.indexOf(q),1); bs.box.set(q.id,bz()); bs.prN=(bs.prN||0)+1;
