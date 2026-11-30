@@ -6,7 +6,7 @@ const BAD={vit:'체력이 약해 연속 출장이 이어지면 성적이 떨어�
 function hidPen(p,sc,own){ if(!p||!p.hidT||p.hidR)return 0; const ak=sc&&p.prospect?areaOf(p):null, nb=ak?(areaNet(G.user,ak)-50)*.003:0; /* 권역 정보망이 촘촘할수록 더 알아본다(정보망 100이면 +15%p, 검수 11-09e #18) */ if(sc&&(sc.skill||1)>=3&&u01(p.prospect?'hid'+sc.id:'hidk'+G.user,p.id)<((sc.skill||1)-2)*.15+nb)return 0; return own?p.hidT*Math.max(0,1-ownObs(p)*.5):p.hidT; }
 /* 구단의 스카우트 담당 지역(수도권·영남·호남·충청): 창단·연고 이전 구단은 '강원·충청·호남'처럼 세부 지역으로 저장돼 프로 담당 스카우트와 이어지지 않았다(카페 11-13 dddddd: 원주 신생 구단 선수가 '미확인') */
 function teamScoutReg(tid){ const t=team(tid); const r=t&&t.region; if(REG.includes(r))return r; const a=t&&typeof AREA!=='undefined'?AREA.find(x=>x.city.includes(t.city)):null; if(a)return a.reg; return r==='강원'||r==='경기'||r==='인천'?'수도권':r==='영남'||r==='경남'||r==='경북'?'영남':'호남·충청'; }
-function coverOf(tid){ const reg=teamScoutReg(tid); return {reg,sc:scoutOf('pro',reg)}; }
+function coverOf(tid){ const reg=teamScoutReg(tid), c=(G.scouts||[]).filter(x=>x.role==='pro'&&x.club===tid).sort((a,b)=>effSkill(b)-effSkill(a))[0]; if(c)return {reg,sc:Object.assign({},c,{skill:Math.min(5,effSkill(c)+1)}),club:true}; return {reg,sc:scoutOf('pro',reg)}; } /* 배치판(35h): 그 구단 전담 스카우트는 능력 +1 */
 function publicP(p){ const Y=new Map();for(const h of p.hist||[])if(h.lvl==='1군'&&h.y>=G.year-1){const z=Y.get(h.y)||{pa:0,outs:0};z.pa+=h.pa||0;z.outs+=h.outs||0;Y.set(h.y,z);}return [...Y.values()].some(h=>h.pa>=10||h.outs>=9); }
 /* 아마추어 후보 오차: 스카우트 실력·특기·정보망에 실제로 본 횟수까지 */
 const prosSd=(sc,p)=>scSd(sc,p)*obsF(dcEvalObs(p,sc))*draftVis(p)*obsTwoM(p,G.user)*facAnaSdm(G.user); /* 데이터 분석 장비(AI aiDraftSd와 같은 배수) */ /* 두 스카우트가 본 선수는 0.9배(67_scout_trip) */ /* 관찰 횟수와 이름난 정도(모든 구단 같은 식, 64_scout_obs·aiDraftScore) */

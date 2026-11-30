@@ -137,7 +137,7 @@ function fInfo(tid,p){ const r=origOf(p); if(tid==null||tid===G.user){ const isc
 /* KBO 경력 후보(해외 활성화 1-1): 모든 구단이 KBO에서 직접 본 선수라 툴 오차·실전 감각 착시·조사 전 흐림이 작다. 우리와 AI가 같은 배율 */
 const F_KBO_K={sd:.65,bias:.4,fog:.4};
 /* 툴 평가 오차와 실전 감각(sx)을 못 보는 정도 */
-function fCandSd(p,I){ return (I.kbo?F_KBO_K.sd:1)*INET[I.lv].sd*(1-I.k/100*.7)*(I.mine?.7:1)*(I.sis?.8:1)*(I.isc0?1-(effSkill(I.isc0)-1)*.06:1); }
+function fCandSd(p,I){ return (I.kbo?F_KBO_K.sd:1)*INET[I.lv].sd*(1-I.k/100*.7)*(I.mine?.7:1)*(I.sis?.8:1)*(I.isc0?1-(effSkill(I.isc0)-1)*.06*(I.r?scFamF(I.isc0,I.r):1):1); } /* 현지 이해도(35h)가 낮으면 스카우트 몫이 줄어든다 */
 function fCandBias(p,I){ return -(I.kbo?F_KBO_K.bias:1)*(p.sx||0)*(I.lv>=3?.6:1)*(1-I.k/100*.6)*(I.mine?.6:1); }
 /* 스카우트가 본 현재 능력: 구단마다 자기 스카우트 오차(같은 크기, 다른 난수) */
 function fCandCur(p,I,sd){ sd=sd??fCandSd(p,I); return clamp(r5(ovr(p)+fCandBias(p,I)+hn('c'+'intl'+I.r+I.lv+I.tag+G.year+halfK(),p.id)*sd*.55),20,80); }

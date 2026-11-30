@@ -331,3 +331,6 @@ body .fx-g b{white-space:normal!important;word-break:break-all;overflow:visible!
  #app main.content :is(.fx-tro b,.ul-sc b.num,.spo-top b.num,.tc-top h2,.fvx-db h2){font-size:20px}
  #app main.content :is(.ul-hero-t h2,.mt-door em){font-size:24px}
 }
+
+/* 11-30 owner: card titles never slant (tfBox puts the count in <em>, browsers italicize em) */
+.card :is(h2,h3)>em{font-style:normal;font-weight:500;color:var(--muted);font-size:13px;margin-left:6px}
