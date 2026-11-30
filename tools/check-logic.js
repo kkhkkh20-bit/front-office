@@ -13292,6 +13292,32 @@ T('[카페 11-30 해외 복귀 협상 테이블] 기간 1년~나이 상한, 짧�
   r=ovsRetOffer(p,Math.round(fl*.95),2); ok(r.st==='counter'&&p.retAsk.ng.ctr&&p.retAsk.ng.ctr.sal>=fl,'역제안이 없음 '+r.st);
   ok(__rngCalls()===r0,'협상 판정이 주 난수를 씀'); r=ovsRetCounterOk(p); ok(r.st==='ok'&&p.team===G.user&&p.yrs===2&&p.sal>=fl&&p.sal<1000,'역제안 수락으로 계약 안 됨 '+r.st+' '+p.sal);
   const q=retDeadlineFixture(); team(G.user).cash=99999; const r1=__rngCalls(); for(let i=0;i<3;i++)ovsRetOffer(q,500,3); r=ovsRetOffer(q,Math.round(ovsRetFloor(q,3)),3); ok(__rngCalls()===r1,'거절·접기가 주 난수를 씀'); ok(r.st==='fold'&&q.team==null,'3라운드 뒤에도 할인 수락 '+r.st); r=ovsRetOffer(q,ovsRetWant(q,3),3); ok(r.st==='ok'&&q.team===G.user&&q.yrs===3,'3라운드 뒤 처음 요구로 계약 안 됨 '+r.st); });
+T('[구단주 11-30 우승 경쟁 샐러리캡] 6월부터 1위 구단은 구단주가 상한 +30%까지(수익형 절반), 2위 +20%까지 허락하고 그만큼 사 온다(AI 운영 방침, 우리 구단 한도는 그대로). 2년 연속 넘긴 구단은 겨울에 상한 아래로 돌아온다',()=>{ fresh();
+  G.day=KD(7,1); ok(period()==='season','준비: 시즌 중 '+period()); const ids=seaTeams().map(t=>t.id); ids.forEach((id,i)=>{ G.sea.rec[id].w=60-i*3; G.sea.rec[id].l=20+i*3; }); _capRace={k:''};
+  { const u=ids.indexOf(G.user); if(u>=0){ ids.splice(u,1); ids.push(G.user); } ids.forEach((id,i)=>{ G.sea.rec[id].w=60-i*3; G.sea.rec[id].l=20+i*3; }); } const me=team(G.user); me.owner='win'; me.trust=50; G.sea.rec[G.user].w=99; G.sea.rec[G.user].l=0; _capRace={k:''}; ok(Math.abs(capOwnerLim(me)-.10)<1e-9,'우리 구단 1위인데 한도가 바뀜 '+capOwnerLim(me)); G.sea.rec[G.user].w=0; G.sea.rec[G.user].l=99; _capRace={k:''}; const t1=team(ids[0]), t2=team(ids[1]), t9=team(ids[9]); for(const t of [t1,t2,t9]){ t.owner='win'; t.trust=50; t.indie=false; }
+  ok(Math.abs(capOwnerLim(t1)-.30)<1e-9,'1위 한도 '+capOwnerLim(t1)); ok(Math.abs(capOwnerLim(t2)-.20)<1e-9,'2위 한도 '+capOwnerLim(t2)); ok(Math.abs(capOwnerLim(t9)-.10)<1e-9,'하위 한도 '+capOwnerLim(t9));
+  t1.owner='profit'; ok(Math.abs(capOwnerLim(t1)-.20)<1e-9,'수익형 구단주 1위 한도 '+capOwnerLim(t1)); t1.owner='win';
+  G.day=KD(5,20); _capRace={k:''}; ok(Math.abs(capOwnerLim(t1)-.10)<1e-9,'6월 전에 우승 경쟁 한도');
+  const ai=t1.id===G.user?t2:t1; G.day=KD(7,1); _capRace={k:''}; if(ai.id!==G.user){ ok(aiTitleShot(ai),'1·2위 AI가 우승 경쟁 아님'); ok(aiCapCeil(ai)>=1.2,'AI 영입 한도 '+aiCapCeil(ai)); }
+  const cap=capOf(sponSeason()); const big=domestic(ai.id).filter(q=>!q.ys).sort((a,b)=>b.sal-a.sal); let k=0; while(capPay(ai.id)<cap*1.12&&k++<40)big[k%5].sal+=300; ai.cash=50000;
+  G.day=KD(12,1); _capRace={k:''}; ai.titleWin=null; ai.allIn=sponSeason(); ai.capOver=0; const p0=capPay(ai.id); aiCapFix(ai.id); ok(capPay(ai.id)===p0,'올인 구단(초과 1회째)이 겨울에 정리함');
+  ai.capOver=2; aiCapFix(ai.id); ok(capPay(ai.id)<p0,'2년 연속 초과 구단이 상한 아래로 돌아오지 않음 '+[p0,capPay(ai.id)]); });
+T('[구단주 11-30 스카우트 센터] 목표(포지션·유형·투타·나이·몸값)를 정하면 매주 조건에 맞는 후보만 관찰 명단에 2명까지 올리고(발굴 5명까지), 유형은 공개 기록으로, 집중 스카우트는 조사 2배. 주 난수 무사용',()=>{ fresh(); G.day=KD(12,10); G.fwatch=[]; G.fwNo=[];
+  scgSet('pos','OF'); scgSet('type','power'); scgSet('usd','150'); const g=scgOf(); ok(g&&g.pos==='OF'&&g.type==='power'&&g.usd===150,'목표 저장 '+JSON.stringify(G.scg));
+  scgSet('pos','SP'); ok(G.scg.type==='any','투수 목표에 타자 유형이 남음'); scgSet('pos','OF'); scgSet('type','power');
+  const C=scgCands(); ok(C.length>0&&C.every(q=>!q.isP&&['LF','CF','RF'].includes(q.pos)&&q.ask/USD<=150),'목표 밖 후보 '+C.length);
+  const r0=__rngCalls(); fwatchWeek(); ok(__rngCalls()===r0,'주간 발굴이 주 난수를 씀');
+  const A2=G.fwatch.filter(w=>w.auto).map(w=>G.players[w.id]); ok(A2.length>=1&&A2.length<=2&&A2.every(q=>scgFit(q,g)),'목표에 맞는 후보를 올리지 않음 '+A2.map(q=>q&&q.pos));
+  const id=A2[0].id, p=A2[0]; const r1=fwatchRate(p); ok(!scgFocus(id).includes('만')&&G.scgFocus===id,'집중 설정 안 됨'); ok(fwatchRate(p)===r1*2,'집중이 두 배가 아님 '+[r1,fwatchRate(p)]); scgFocus(id); ok(G.scgFocus==null,'집중 해제 안 됨');
+  ok(scgLv(0)===1&&scgLv(40)===2&&scgLv(80)===3,'조사도 단계'); scgSet('off'); ok(!scgOf(),'목표 끄기'); });
+T('[구단주 11-30 국내 스카우트 센터] 목표에 맞는 다른 구단 선수를 매주 2명까지(발굴 5명) 관찰 명단에 올리고, 관찰 주수가 쌓이면 잠재력 추정이 좁아지며 프로 담당이 없어도 2주 뒤 거친 추정이 생긴다. 주 난수 무사용',()=>{ fresh(); G.day=KD(5,10); G.pwatch=[]; G.pwAuto=[];
+  scgdSet('pos','SS'); scgdSet('a1','30'); const g=scgdOf(); const C=scgdCands(); ok(C.length&&C.every(p=>p.team!==G.user&&!p.foreign&&p.age<=30&&(p.pos==='SS')),'목표 밖 선수 '+C.length);
+  const r0=__rngCalls(); scgdWeek(); ok(__rngCalls()===r0,'주간 발굴이 주 난수를 씀'); ok(G.pwatch.length===2&&G.pwatch.every(id=>scgdFit(G.players[id],g)),'2명을 올리지 않음 '+G.pwatch.length);
+  const p=G.players[G.pwatch[0]]; ok(scgdObs(p)===0,'올린 주에 관찰이 쌓임'); scgdWeek(); ok(scgdObs(p)===1,'한 주 관찰 '+scgdObs(p)); ok(G.pwatch.length===4,'둘째 주 발굴 '+G.pwatch.length); scgdWeek(); ok(G.pwatch.length===5,'발굴 5명 상한 '+G.pwatch.length);
+  scgdFocus(p.id); scgdWeek(); ok(scgdObs(p)===4,'집중 2배 '+scgdObs(p)); ok(scgdLv(4)===3&&scgdLv(2)===2&&scgdLv(1)===1,'조사도 단계');
+  const q=Object.values(G.players).find(x=>x.team!=null&&x.team!==G.user&&!x.foreign&&!x.ys&&!x.prospect&&publicP(x)&&!(coverOf(x.team).sc&&coverOf(x.team).sc.skill>=3)&&!(G.pwatch||[]).includes(x.id));
+  if(q){ const a0=scoutReport(q).ofp; q.proObs={[G.user]:3}; const a1=scoutReport(q); ok(a1.ofp!=null&&/관찰 3주/.test(a1.who||''),'프로 담당 없는 지역 선수에게 관찰 추정이 안 생김 '+[a0,a1.ofp,a1.who]); delete q.proObs; }
+  scgdSet('off'); ok(!scgdOf(),'목표 끄기'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

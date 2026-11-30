@@ -62,7 +62,7 @@ function teamCtx(t){ const k=G.year+':'+G.day; if(_tcC.k!==k||_tcC.g!==G)_tcC={k
   const per=period(); const st=per==='season'&&G.day>G.cal.open+20?standingsNow():null; const rk=st?st.findIndex(x=>x.tid===t.id)+1:null;
   const contend=rk?rk<=4||(t.mode==='contend'&&rk<=6):t.mode==='contend'; const ci=capInfo(t.id);
   const tr=gmTrait(t.id); const money=clamp((t.indie?1.5:t.owner==='profit'?1.25:t.owner==='win'?.85:1)*(ci.over>0?1.25:1)*(contend?.9:1.1)*(tr==='miser'?1.3:tr==='data'?1.15:tr==='gambler'?.9:1),.8,1.5); /* 여러 사정이 겹쳐도 연봉 부담은 1.5배까지(겹쳐서 2.2배가 되면 멀쩡한 고액 선수 값이 0이 됐다) */
-  const strap=!WORLD_BUILD&&aiStrapped(t); /* owner 11-30: a cash-strapped AI club (spendable < 0, cash < 30억) weighs salary at least 1.4x and lets paid regulars go (floors below) */ const v={contend,money:strap?Math.min(1.5,Math.max(1.4,money*1.2)):money,strap,H:contend?2:t.mode==='rebuild'?5:4,now:contend?1.15:.8,rk}; _tcC.m[t.id]=v; return v; }
+  const strap=!WORLD_BUILD&&aiStrapped(t), shot=!strap&&!WORLD_BUILD&&t.id!==ME()&&aiTitleShot(t); /* owner 11-30: a club chasing the title cares less about salary (x0.8) */ /* owner 11-30: a cash-strapped AI club (spendable < 0, cash < 30억) weighs salary at least 1.4x and lets paid regulars go (floors below) */ const v={contend,money:strap?Math.min(1.5,Math.max(1.4,money*1.2)):shot?Math.max(.6,money*.8):money,strap,shot,H:contend?2:t.mode==='rebuild'?5:4,now:contend?1.15:.8,rk}; _tcC.m[t.id]=v; return v; }
 function pSlot(p){ return p.isP?(isSPr(p)?'SP':'RP'):p.pos; }
 /* 트레이드 평가 중 상대가 내주는 주전 자리: 같은 자리 선수를 받으면 그 빈자리를 메우므로 '쓸모없는 영입'으로 깎지 않는다 */
 let _evOut=null, _evOutB=null; /* _evOutB: 중간급끼리 거래에서 상대가 내주는 비주전 자리(같은 자리 백업을 받으면 그 자리를 채운다, 11-18 4차) */

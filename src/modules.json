@@ -397,6 +397,7 @@
       "src/ui/players/39d_two_way.js",
       "src/ui/players/39e_profile_tabs.js",
       "src/ui/players/39f_squad_status.js",
+      "src/ui/players/39g_player_compare.js",
       "src/ui/staff/84_overseas_details.js",
       "src/ui/contracts/70_neg_window.js",
       "src/ui/league/16c_ovs_act.js",

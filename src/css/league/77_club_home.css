@@ -40,7 +40,8 @@
  .fmx-club[data-club-view]{grid-template-columns:minmax(0,1fr)}.fmx-club[data-club-view] .fx-cols{grid-template-columns:minmax(0,1fr)}
  .ov-club-card.ov-card{display:block;overflow-y:auto;overscroll-behavior:contain}
  .ov-club-card .ov-club-body,.ov-club-card .ov-public-roster{display:block;overflow:visible;flex:none;min-height:0}
- .ov-club-card .ov-public-scroll{max-height:none;overflow-x:auto;overflow-y:visible}
+ .ov-club-card .ov-public-scroll{max-height:none;overflow-x:auto;overflow-y:hidden;overscroll-behavior:auto;overscroll-behavior-x:contain;touch-action:pan-x pan-y} /* cafe 고양스톰 11-30: 휴대폰 해외 구단 선수단 세로 스크롤이 표에서 막힘 → 세로는 카드로 넘긴다 */
+ .ov-club-card .ov-public-composition,.ov-club-card .ov-public-field-scroll,.ov-club-card .ov-public-depth{overscroll-behavior-y:auto}
  .ov-club-card .ov-public-table th,.ov-club-card .ov-public-table td{height:52px}
  .ov-club-card .ov-public-player b{font-size:13px}.ov-club-card .ov-public-player small,.ov-club-card .ov-public-note,.ov-club-card .ov-card-facts dt,.ov-club-card .ov-public-club-summary>p{font-size:12px}
  .ov-club-card .ov-public-roster>h3{font-size:16px}

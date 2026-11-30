@@ -223,6 +223,8 @@ function selApply(el,e){ const a=el.dataset.a;
   if(el.tagName==='SELECT'&&['crole','csort','coachSlot','findPos','tpartner','tcash','tseg','tsort','fanRetro'].includes(a)){if(A[a])A[a](el.value,el,e);return;}
   if(a==='ffpos'){ UI.ff=Object.assign({t:'yb',r:'all',s:'rk'},UI.ff||{}); UI.ff.pp=el.value; render(); return; }
   if(a==='intlFocus'){ setIntlFocus(el.dataset.r,el.value); save(); render(); return; }
+  if(a==='scgSet'){ scgSet(el.dataset.k,el.value); save(); render(); return; }
+  if(a==='scgdSet'){ scgdSet(el.dataset.k,el.value); save(); render(); return; } /* 국내 스카우트 센터 */ /* 스카우트 센터 목표(owner 11-30) */
   if(a==='castSeek'){A.castSeek(el.value);return;}
   if(a==='analysisY'){ A.analysisY(el.value); return; }
   if(a==='tsel'||a==='mkt')A[a](el.dataset.v,el,e);

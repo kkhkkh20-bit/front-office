@@ -94,8 +94,13 @@ function aiCapTake(tid,pay,before,s){ const t=team(tid); if(!t||tid===ME())retur
   if(!(pay>cap)||pay<=before)return null; const inc=pay-Math.max(cap,before), lim=Math.floor(cap*(1+capOwnerLim(t))), n=(t.capOver||0)+1;
   const tight=!t.indie&&((t.cash||0)<-3000||planOf(t)==='tight'), hard=pay>lim||tight;
   return {hard,tight:tight&&pay<=lim,pay,inc,over:pay-cap,lim,n,tax:Math.round(inc*capRate(n))}; }
-function capOwnerLim(t){ return t.owner==='win'&&t.trust>=70?.15:.10; }
-function capOwnerP(t,r){ const L=capOwnerLim(t), n=t.capOver||0; return clamp((t.owner==='win'?.85:t.owner==='pr'?.6:.35)+((t.trust??50)-50)/100-.15*n-(n>=2?.15:0)-.5*clamp(r/L,0,1),.05,.95); } /* n: 지난 시즌까지 연속 초과 횟수(이번에 넘기면 n+1회째) */
+/* owner 11-30 ("a club that can win should break the cap, 110% or 130%"): an AI club in a real title race gets a much bigger overrun from its owner (AI plan; our club keeps the plain limit):
+   from June 1 in the season, 1st place +20%p and 2nd +10%p; over the winter a club in its title window (aiWinLv 2) +8%p. Profit-first owners give half, PR owners 80%. Ceiling 30%. Off in world build */
+let _capRace={k:''};
+function capRaceRank(tid){ if(WORLD_BUILD||!G||!G.sea||period()!=='season'||G.day<KD(6,1))return 0; const k=G.year+':'+G.day+':'+((G.sea.tl&&G.sea.tl.length)||0); if(_capRace.k!==k||_capRace.g!==G){ let st=[]; try{ st=standingsNow(); }catch(e){} _capRace={k,g:G,m:Object.fromEntries(st.map((x,i)=>[x.tid,i+1]))}; } return _capRace.m[tid]||0; }
+function capRaceBonus(t){ if(WORLD_BUILD||!t||t.indie||t.id===ME())return 0; /* owner 11-30: an AI club plan only; our owner keeps the plain limit (the user can still ask to go over) */ const rk=capRaceRank(t.id); let b=rk===1?.20:rk===2?.10:0; if(!b&&period()!=='season'&&t.id!==ME()){ try{ if(aiWinLv(t)===2)b=.08; }catch(e){} } return b*(t.owner==='profit'?.5:t.owner==='pr'?.8:1); }
+function capOwnerLim(t){ return Math.min(.30,(t.owner==='win'&&t.trust>=70?.15:.10)+capRaceBonus(t)); }
+function capOwnerP(t,r){ const L=capOwnerLim(t), n=t.capOver||0; return clamp((t.owner==='win'?.85:t.owner==='pr'?.6:.35)+((t.trust??50)-50)/100-.15*n-(n>=2?.15:0)-.5*clamp(r/L,0,1)+(capRaceBonus(t)>0?.12:0),.05,.95); } /* owner 11-30: an owner in a title race says yes more often */ /* n: 지난 시즌까지 연속 초과 횟수(이번에 넘기면 n+1회째) */
 function capRoll(key,tid){ let h=2166136261>>>0; const s='capOwn|'+G.year+'|'+(tid??G.user)+'|'+key; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619)>>>0; } h=Math.imul(h^(h>>>13),2246822507)>>>0; return (h>>>0)/4294967296; } /* 경기 난수를 쓰지 않는 고정값 */
 const capPLabel=p=>p>=.7?'높음':p>=.4?'반반':'낮음';
 /* pay: 움직임 뒤 상한 합계, before: 움직임 전, s: 그 합계를 재는 시즌, key: 결재 건(선수·거래). 결재가 필요 없으면 null */
@@ -119,7 +124,7 @@ function floorRate(n){ return n>=3?1:n===2?.5:.3; } /* KBO 하한(2027~): 미달
 const ME=()=>G.unemp?-99:G.user;
 /* 정리 순서: 연봉 1원당 가치가 낮은 선수부터. 가치가 0 이하이면 나눗셈이 순서를 뒤집으므로(값 -5인 40억 선수가 값 -1인 3억 선수보다 뒤로 밀렸다) 그런 선수를 먼저, 연봉이 클수록 먼저 */
 const capCutKey=(t,p)=>{ const v=aiVal(t,p); return v>0?v/p.sal:v-p.sal/100; };
-function aiCapFix(tid,frac,noRel,maxN){ const t=team(tid); if(!t||tid===ME())return 0; if(t.allIn===sponSeason()&&(t.cash||0)>0)return 0; /* 올인 구단은 세금을 내고 버틴다 */ const cap=capOf(sponSeason())*(frac||.985)*Math.min(1,aiCapMul(t)); let n=0, guard=0;
+function aiCapFix(tid,frac,noRel,maxN){ const t=team(tid); if(!t||tid===ME())return 0; if((t.capOver||0)<2&&(t.allIn===sponSeason()||aiTitleShot(t))&&(t.cash||0)>0)return 0; /* 올인·우승 경쟁 구단은 세금을 내고 버틴다. owner 11-30 (return plan): after two straight overruns the third would cost the 1st-round pick (9 slots), so every club cuts back under the cap */ const cap=capOf(sponSeason())*(frac||.985)*Math.min(1,aiCapMul(t)); let n=0, guard=0;
   while(capPay(tid)>cap&&guard++<12&&n<(maxN||99)){
     const core=new Set(domestic(tid).sort((a,b)=>ovr(b)-ovr(a)).slice(0,4).map(p=>p.id));
     const c=domestic(tid).filter(p=>!core.has(p.id)&&!isRookie(p)&&p.sal>=150&&!(p.joinY>G.year)&&!hasNtc(p)&&!sdLock(p)) /* 거부권 선수는 동의 없이 보낼 수 없다(일반 트레이드와 같은 규칙). 못 맞추면 초과 제재를 받는다 */.sort((a,b)=>capCutKey(t,a)-capCutKey(t,b))[0];

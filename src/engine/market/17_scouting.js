@@ -63,7 +63,9 @@ function scoutReport1(p){ // KBO 소속 선수는 현재 능력(오버롤)을 �
   const own=p.team===G.user; const cur=Math.round(ovr(p)); let ofp=own?r.ofp:null, who=r.who, sc=r.sc, psd=own?r.sd:99;
   if(!own){ const cv=coverOf(ref); if(cv.sc&&cv.sc.skill>=3){ const sd=scSd(cv.sc,p)*anaEff(G.user).sdm; psd=sd; ofp=clamp(r5(p.pot-hidPen(p,cv.sc)+potZ(p)*sd),20,80); who=`${cv.sc.name} 스카우트(${cv.reg} 프로 담당)`; sc=cv.sc; }
     /* 그 지역 프로 스카우트가 없어도 트래킹 분석원이 1군 경기 데이터로 거칠게 추정한다(오차 큼) */
-    else if(anaPow('trk',G.user)>=2&&publicP(p)){ const sd=9.5*anaEff(G.user).sdm; psd=sd; ofp=clamp(r5(p.pot-hidPen(p,null)+potZ(p)*sd),20,80); who=`전력분석팀 데이터 추정(${cv.reg} 프로 스카우트 없음)`; }
+    { const n=scgdObs(p); if(n&&psd<99)psd*=1-.06*Math.min(5,n); if(n&&ofp!=null&&sc){ ofp=clamp(r5(p.pot-hidPen(p,cv.sc)+potZ(p)*psd),20,80); who+=` · 관찰 ${n}주`; } } /* owner 11-30: weeks on our KBO watch list narrow the estimate */
+    if(ofp==null&&scgdObs(p)>=2){ const n=scgdObs(p), sd=9*(1-.06*Math.min(5,n)); psd=sd; ofp=clamp(r5(p.pot-hidPen(p,null)+potZ(p)*sd),20,80); who=`우리 스카우트 관찰 ${n}주(${cv.reg} 프로 담당 없음 · 거친 추정)`; }
+    else if(ofp==null&&anaPow('trk',G.user)>=2&&publicP(p)){ const sd=9.5*anaEff(G.user).sdm; psd=sd; ofp=clamp(r5(p.pot-hidPen(p,null)+potZ(p)*sd),20,80); who=`전력분석팀 데이터 추정(${cv.reg} 프로 스카우트 없음)`; }
     else who=`${cv.reg} 프로 담당 스카우트 없음`; }
   if(ofp!=null)ofp=Math.max(ofp,cur);
   /* 성장기가 끝난 선수는 잠재 능력이 현재를 크게 넘지 않는다(29세 +4, 30세 +2, 31세 이상 현재 그대로) */
@@ -83,7 +85,7 @@ function scoutReport0(p){
   else if(own){ sc=bestScout(); const o=ownObs(p); sd=ownSd(p,sc); who=`전력분석팀·${sc?`${sc.name} 스카우트`:'코치진'} 합동 · 우리 팀에서 ${o?`${o}시즌 관찰`:'관찰 시작'}`; }
   else if(p.foreign&&p.team==null){ const FI=fInfo(G.user,p), r=FI.r, lv=FI.lv; const mf=FI.mine; const isc0=FI.isc0; /* 같은 나라에 여럿이면 가장 뛰어난 사람 기준(검수 11-08) */ sd=fCandSd(p,FI); /* AI 구단도 같은 식(12_foreign fCandEst) */ /* 파견 스카우트 능력도 즉시 평가에 반영(능력 5면 오차 24% 감소, 적응 기간엔 한 단계 낮게, 검수 11-07) */ futKnown=mf||lv>=1||fwatchK(p.id)>=40; const isc=isc0; who=`${IREG[r].l} ${INET[lv].l}${isc?` · ${isc.name} 스카우트 파견`:''}${mf?' · 우리 스카우트가 직접 찾아 관찰':''}`; sc={id:'intl'+r+lv,skill:lv+1,name:IREG[r].l};
     /* 툴 평가는 실전 감각(p.sx)을 못 본다. 현지 사무소와 오래 지켜본 관찰 명단 선수, 우리가 직접 찾은 선수만 일부 보인다 */ bias=fCandBias(p,FI); }
-  else if(p.team!=null){ const cv=coverOf(p.team); const pub=publicP(p);
+  else if(p.team!=null){ const cv=coverOf(p.team); const pub=publicP(p)||scgdObs(p)>=1; /* owner 11-30: a player our scouts watched in person is seen like a 1군 regular */
     if(!pub&&(!cv.sc||cv.sc.skill<3))return {who:cv.sc?`${cv.sc.name} 스카우트(${cv.reg})`:`${cv.reg} 담당 스카우트 없음`,sc:null,sd:99,conf:'없음',cur:null,ofp:null,tools:[],arch:'평가 없음',role:null,notes:[cv.sc?'1군 기록이 없는 2군 선수라 능력 3 이상 스카우트만 파악할 수 있습니다.':`${cv.reg} 지역을 맡은 스카우트가 없어 이 구단 선수는 평가하지 못했습니다. 기록만 볼 수 있습니다.`],risk:'판단 불가',eta:null,unseen:true};
     sc=cv.sc; sd=(sc?scSd(sc,p)*.8:SCOUT_SD[0])*anaEff(G.user).sdm; futKnown=false; who=sc?`${sc.name} 스카우트(${cv.reg} 프로 담당)`:`${cv.reg} 프로 담당 스카우트 없음 · 1군 기록으로 현재 능력만`; } /* 1군 공개 선수는 담당이 없어도 평가를 지우지 않고, 잠재력은 분석원 추정 경로로 넘긴다(검수 11-08) */
   else { const ps=p.faFrom!=null?coverOf(p.faFrom).sc:G.scouts.filter(s=>s.role==='pro').sort((a,b)=>effSkill(b)-effSkill(a))[0]; sc=ps?Object.assign({},ps,{skill:effSkill(ps)}):null;if(!publicP(p)&&(!sc||sc.skill<3))return {who:sc?`${sc.name} 스카우트(프로 담당)`:'프로 담당 스카우트 없음',sc:null,sd:99,conf:'없음',cur:null,ofp:null,tools:[],arch:'평가 없음',role:null,notes:['공개된 1군 기록이나 능력 3 이상 프로 담당자의 평가가 없습니다.'],risk:'판단 불가',eta:null,unseen:true};sd=(sc?scSd(sc,p)*.8:SCOUT_SD[0])*anaEff(G.user).sdm; futKnown=!!sc&&sc.skill>=3; who=sc?`${sc.name} 스카우트(프로 담당)`:'프로 담당 스카우트 없음'; } /* 아마추어·해외 담당을 프로 담당으로 붙이지 않는다(검수 11-08) */
@@ -134,3 +136,34 @@ function statLine(h,p){ if(!h)return '기록 없음';
   const r=bRate(h); return `${lv}OPS ${h.pa?fmt3(r.ops):'-'} · ${h.hr}홈런 · WAR ${warOf(h,p).toFixed(1)}${h.e?` · 실책 ${h.e}`:''}`; }
 
 
+
+/* ===== 국내 스카우트 센터(owner 11-30, after the import scout center) =====
+   Goal for other clubs' players: position, type (this season's 1군 line, else last season; public record), bats/throws, age cap, salary cap, and pool
+   (all / trade-listed / FA soon or on the FA market). Each week the scouts put up to 2 matching players on our KBO watch list (G.pwatch, scouts pick 5 at most)
+   and every watched KBO player gets a week of pro observation (p.proObs[ours], focus x2, up to 6). Observation narrows our potential estimate (up to -30% error);
+   without a pro scout in that region, 2+ weeks give a rough estimate. No RNG; our club only. */
+const SCGD_POOL={all:'전체',list:'트레이드 매물',fa:'FA 예정·FA 시장'};
+const scgdOf=()=>G.scgd&&G.scgd.on?G.scgd:null;
+function scgdSet(k,v){ const g=G.scgd=Object.assign({on:true,pos:'all',type:'any',hand:'any',a1:0,sal:0,pool:'all'},G.scgd||{});
+  if(k==='off'){ g.on=false; return ''; } g.on=true; if(k==='pos'&&FFOC.some(x=>x[0]===v))g.pos=v; else if(k==='type'&&SCG_T[v])g.type=v; else if(k==='hand'&&SCG_H[v])g.hand=v;
+  else if(k==='a1')g.a1=clamp(Math.round(+v)||0,0,45); else if(k==='sal')g.sal=clamp(Math.round(+v)||0,0,5000); else if(k==='pool'&&SCGD_POOL[v])g.pool=v;
+  if(['power','contact','speed','eye'].includes(g.type)&&['P','SP','RP'].includes(g.pos))g.type='any'; if(['stuff','control'].includes(g.type)&&!['all','P','SP','RP'].includes(g.pos))g.type='any'; return ''; }
+function scgdLine(p){ const h=seasonTotal(p,G.year,'1군'); return h&&(p.isP?h.outs>=60:h.pa>=60)?h:seasonTotal(p,G.year-1,'1군'); }
+function scgdTypeV(p,type){ const h=scgdLine(p); if(!h||type==='any')return 0; if(p.isP){ if(!(h.outs>=30))return 0; return type==='stuff'?(h.so||0)*27/h.outs:type==='control'?-(h.bb||0)*27/h.outs:0; }
+  if(!(h.pa>=40))return 0; const r=bRate(h); return type==='power'?(h.hr||0)/h.pa*600:type==='contact'?r.avg*100:type==='speed'?(h.sb||0)/h.pa*600:type==='eye'?(h.bb||0)/h.pa*100:0; }
+function scgdFit(p,g){ g=g||scgdOf(); if(!g||!p||p.team===G.user||p.foreign||p.ys||p.prospect||p.retired)return false; const inFA=p.team==null&&!!(G.fa&&!G.fa.closed&&(G.fa.pool||[]).includes(p.id)); if(p.team==null&&!inFA)return false;
+  if(!fFocusMatch(p,g.pos||'all'))return false; if(g.type!=='any'&&(p.isP?!['stuff','control'].includes(g.type):['stuff','control'].includes(g.type)))return false;
+  if(g.hand!=='any'){ const h=p.isP?p.th:p.bt; if(g.hand==='좌'?!(h==='좌'||h==='양'):h==='좌')return false; }
+  if(g.a1&&p.age>g.a1)return false; if(g.sal&&(p.sal||0)>g.sal)return false;
+  if(g.pool==='list'&&!p.aiListed)return false; if(g.pool==='fa'){ let soon=false; try{ soon=p.team!=null&&faLeft(p)<=1; }catch(e){} if(!inFA&&!soon)return false; } return true; }
+function scgdCands(g){ g=g||scgdOf(); if(!g)return []; const on=new Set(G.pwatch||[]); const L=Object.values(G.players).filter(p=>!on.has(p.id)&&scgdFit(p,g));
+  const v=p=>(g.type!=='any'?scgdTypeV(p,g.type)*2:0)+ovr(p); return L.sort((a,b)=>v(b)-v(a)||a.id-b.id); }
+const scgdObs=p=>Math.min(6,((p&&p.proObs)||{})[G.user]||0);
+const scgdLv=n=>n>=4?3:n>=2?2:1;
+function scgdFocus(id){ if(!(G.pwatch||[]).includes(id))return '관찰 명단에 있는 선수만 집중 스카우트할 수 있습니다.'; G.scgdFocus=G.scgdFocus===id?null:id; return G.scgdFocus?'이 선수를 집중 스카우트합니다. 조사가 두 배로 빨라집니다.':'집중 스카우트를 풀었습니다.'; }
+function scgdWeek(){ if(G.unemp||WORLD_BUILD)return 0; G.pwatch=G.pwatch||[]; if(G.scgdFocus!=null&&!G.pwatch.includes(G.scgdFocus))G.scgdFocus=null;
+  for(const id of G.pwatch){ const p=G.players[id]; if(!p||p.team===G.user)continue; const O=p.proObs=p.proObs||{}; O[G.user]=Math.min(6,(O[G.user]||0)+(G.scgdFocus===id?2:1)); }
+  const g=scgdOf(); if(!g)return 0; const A=G.pwAuto=(G.pwAuto||[]).filter(id=>G.pwatch.includes(id)); const room=Math.min(2,5-A.length,30-G.pwatch.length); if(room<=0)return 0;
+  const pick=scgdCands(g).slice(0,room); if(!pick.length)return 0; for(const p of pick){ G.pwatch.unshift(p.id); A.push(p.id); }
+  mail('스카우트팀장','국내 관찰 명단에 선수를 올렸습니다',`${pick.map(p=>`${p.name}(${p.team==null?'FA':tshort(p.team)} · ${posLabel(p)} · ${p.age}세 · 연봉 ${money(p.sal||0)})`).join('\n')}\n\n스카우트 센터 목표(${scgGoalTxt(g)}${g.pool!=='all'?' · '+SCGD_POOL[g.pool]:''})에 맞는 선수라 매주 지켜보겠습니다. 지켜볼수록 잠재력 평가가 정확해집니다. 필요 없으면 관찰 명단에서 빼 주세요(스카우트가 올린 선수는 5명까지).`,{kind:'스카우트',acts:[{l:'스카우트 센터',a:'go',v:'staff:scouts'}]});
+  return pick.length; }
