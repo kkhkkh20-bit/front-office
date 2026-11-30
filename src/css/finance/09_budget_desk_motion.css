@@ -234,3 +234,16 @@ button.chipn.lk{cursor:pointer;font:inherit;font-size:12px}button.chipn.lk:hover
 .fin-sum{margin:0 0 4px;font-size:14px;overflow-wrap:anywhere}
 .fin-why{margin:0 0 8px;padding-left:18px;color:var(--muted);line-height:1.45;overflow-wrap:anywhere}
 .fin-why li{margin:1px 0}
+
+/* owner 11-30: live standings beside the day strip while days run (27_calendar apStandHtml). Rows slide (transform only), the user row is team-colored */
+#adv-progress .ap-main{display:block}
+#adv-progress.has-stand .ap-main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:10px;align-items:start}
+.ap-stand{border:1px solid var(--line);border-radius:5px;background:#ffffff05;padding:6px 0;font-size:13px}
+.aps-h{display:flex;justify-content:space-between;padding:2px 10px 6px;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}.aps-h b{color:var(--text,#e8edf1);font-size:13px}
+.aps-r{display:grid;grid-template-columns:20px 18px minmax(0,1fr) 62px 32px 30px;align-items:center;gap:6px;padding:3px 10px;line-height:20px;transition:transform .5s cubic-bezier(.2,.8,.2,1),background-color .6s ease;position:relative}
+.aps-r.me{background:color-mix(in srgb,var(--team-hi) 26%,transparent);font-weight:700}
+.aps-r.mv-up{background-color:#2fbf7122}.aps-r.mv-dn{background-color:#e0564f1f}
+.aps-k{font-family:var(--f-num);text-align:right;color:var(--muted)}.aps-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.aps-wl,.aps-gb{font-family:var(--f-num);text-align:right;font-variant-numeric:tabular-nums}.aps-gb{color:var(--muted)}
+.aps-d{font-size:12px;text-align:right;font-family:var(--f-num)}.aps-d.up{color:var(--good)}.aps-d.dn{color:var(--bad)}
+@media(max-width:1099px){#adv-progress.has-stand .ap-main{grid-template-columns:minmax(0,1fr) 250px}.aps-r{grid-template-columns:18px 18px minmax(0,1fr) 54px 28px 26px;gap:4px;padding-inline:6px}}

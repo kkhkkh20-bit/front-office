@@ -309,7 +309,7 @@ function fNewWeek(){ G.fmarket=G.fmarket||[]; const ag=G.fmarket.filter(id=>{ co
   { const O=fOptWeek(); if(O.length&&!G.unemp)mail('스카우트팀',`트리플A 옵트아웃 후보: ${O.map(q=>q.name).join(', ')}`,`마이너 계약의 옵트아웃 날짜가 지나 빅리그에 오르지 못한 선수가 한국행을 알아봅니다. 올해 트리플A 기록이 붙어 있습니다. 다른 구단도 같은 후보를 봅니다.\n${O.map(q=>`${q.name}(${posLabel(q)}, ${q.age}세 · 옵트아웃 ${dmd(q.fopt)} · 요구 ${Math.round(Math.min(q.ask,fNewCap())/USD)}만 달러)`).join('\n')}`,{kind:'외국인',acts:[...O.slice(0,2).map(q=>({l:`${q.name} 보기`,a:'player',v:q.id})),{l:'외국인 시장',a:'go',v:'transfer:foreign'}]}); }
   if(hot.length&&!G.unemp)mail('스카우트팀',`새 외국인 후보: ${hot.map(q=>q.name).join(', ')}`,`이번 주 한국행에 관심을 보인 선수가 시장에 나왔습니다.\n${hot.map(q=>`${q.name}(${posLabel(q)}, ${q.nat||''}, ${q.age}세 · ${q.prevLvl} · 요구 ${Math.round(q.ask/USD)}만 달러)`).join('\n')}`,{kind:'외국인',acts:[...hot.slice(0,2).map(q=>({l:`${q.name} 보기`,a:'player',v:q.id})),{l:'외국인 시장',a:'go',v:'transfer:foreign'}]});
   return n; }
-function fBidWeek(){ try{ scoutFindWeek(); }catch(err){} if(!foreignOpen())return; fNewWeek(); rosterMemoOn(); try{ for(const id of (G.fmarket||[])){ const q=G.players[id]; if(!q||q.team!=null)continue; const n=fInterest(q); q.fint=n; if(q.ask0==null)q.ask0=q.ask; if(q.ask>foCap(q))q.ask=foCap(q); /* 요구액도 지금 제안 상한 안에서: 우리는 막히고 AI는 상한액으로 잘려 계약하던 차이(검수 11-08) */ const nn=new Set([...foRivalTeams(q),...fWatchers(q)]).size; /* 관찰 소문(사용자 11-17): 3주 넘게 지켜본 구단도 관심으로 친다. 우리 관찰·AI 관찰 같은 규칙 */ if(nn>=2&&q.ask<q.ask0*1.3)q.ask=round5(Math.min(q.ask*1.04,foCap(q))); /* 시즌 중 줄어든 신규 상한까지만(검수 11-08) */ } } finally { rosterMemoOff(); } } /* 시장 선수 관심도 평가는 구단 명단을 바꾸지 않는다: 명단 거르기를 한 번만(성능 11-18) */
+function fBidWeek(){ try{ scoutFindWeek(); }catch(err){} if(!foreignOpen())return; fNewWeek(); try{ aiForeignUpgrade(); }catch(e){} rosterMemoOn(); try{ for(const id of (G.fmarket||[])){ const q=G.players[id]; if(!q||q.team!=null)continue; const n=fInterest(q); q.fint=n; if(q.ask0==null)q.ask0=q.ask; if(q.ask>foCap(q))q.ask=foCap(q); /* 요구액도 지금 제안 상한 안에서: 우리는 막히고 AI는 상한액으로 잘려 계약하던 차이(검수 11-08) */ const nn=new Set([...foRivalTeams(q),...fWatchers(q)]).size; /* 관찰 소문(사용자 11-17): 3주 넘게 지켜본 구단도 관심으로 친다. 우리 관찰·AI 관찰 같은 규칙 */ if(nn>=2&&q.ask<q.ask0*1.3)q.ask=round5(Math.min(q.ask*1.04,foCap(q))); /* 시즌 중 줄어든 신규 상한까지만(검수 11-08) */ } } finally { rosterMemoOff(); } } /* 시장 선수 관심도 평가는 구단 명단을 바꾸지 않는다: 명단 거르기를 한 번만(성능 11-18) */
 function aiForeignFill(tid){
   { const q=aiForeignPick(tid); if(q){ if(fAiYB(tid,q))fAsYB(q,()=>aiForeignSign(tid,q)); else aiForeignSign(tid,q); return; } }
   const fs=foreignOf(tid); const yb=fs.filter(x=>x.foreign==='용병');
@@ -325,7 +325,17 @@ function aiForeignFill(tid){
    - 기록은 괜찮지만 시장에 확실히 나은 후보(추정 +10 이상)가 있으면: 경쟁 중이고 교체 카드가 둘 다 남았을 때만 바꾼다(하나는 부상 대비) */
 function aiFoSwap(tid,p,bad,up,q){ if(p.injOut>45)return true; const left=F_REPL_MAX-((G.sea.repl&&G.sea.repl[tid])||0); let rk=null; try{ const st=standingsNow(); rk=st.findIndex(x=>x.tid===tid)+1||null; }catch(e){}
   const early=G.day<=G.cal.open+60, race=early||rk==null||rk<=7, late=G.day>=KD(8,1);
-  if(bad)return !(late&&!race&&left<=1); return !!(up&&q&&race&&left>=2&&fScoreBy(tid,q)>=ovr(p)+10); }
+  if(bad)return !(late&&!race&&left<=1); return !!(up&&q&&race&&(left>=2?fScoreBy(tid,q)>=ovr(p)+8:left>=1&&G.day<KD(7,1)&&fScoreBy(tid,q)>=ovr(p)+12)); } /* owner 11-30: AI keeps trying to upgrade imports (+8 with two swaps left, +12 with the last one before July) */
+/* owner 11-30: AI clubs keep looking for better imports in winter, not only when their weakest is under 54. Each winter week a club with a full regular-import roster
+   (and positive cash) checks the market: a same-role candidate it estimates at least 5 above its weakest import, that passes the same foreignCheck after the release, replaces him.
+   Dead money for a contract that runs into next season must stay under 30% of cash. Weekly 35% per club, seeded per club/day; off in world build. */
+function aiForeignUpgrade(){ if(WORLD_BUILD||!foreignOpen()||period()==='season'||period()==='post')return 0; let n=0;
+  for(const t of G.teams){ const tid=t.id; if(tid===ME()||(t.cash||0)<=0||fNeed(tid))continue; const yb=fStayOf(tid).filter(x=>x.foreign==='용병'); if(yb.length<fMaxYB(tid))continue;
+    n+=withRng(rngHash('foUp',G.year,G.day,tid),()=>{ if(R()>=.35)return 0; const w=yb.slice().sort((a,b)=>ovr(a)-ovr(b)||a.id-b.id)[0]; if(!w)return 0; if(!(w.joinY>sponSeason())&&fNextOwed(w)&&(w.sal||0)>(t.cash||0)*.3)return 0;
+      const q=(G.fmarket||[]).map(id=>G.players[id]).filter(x=>x&&x.team==null&&x.foreign==='용병'&&x.isP===w.isP&&fKnows(tid,x)&&!foHeld(x)&&fAiEst(tid,x)>=ovr(w)+5&&!foreignCheck(tid,x,w.id)).sort((a,b)=>fScoreBy(tid,b)-fScoreBy(tid,a)||a.id-b.id)[0]; if(!q)return 0;
+      if(foCutIn(tid,q,w.id))return 0; const nm=w.name; releaseForeign(w.id); if(signForeign(tid,q.id)){ aiForeignFill(tid); return 0; }
+      wire('외국인',`${tname(tid)}이(가) 외국인 ${nm} 대신 ${q.name}(${posLabel(q)})을(를) 데려왔습니다.`,{tid,ref:q.id}); return 1; }); }
+  return n; }
 function aiForeignReview(tid){
   try{ if(aiForeignTemp(tid))return; }catch(e){} /* 시즌 안에 돌아올 부상은 교체 횟수를 쓰지 않는 부상 대체로 */
   { const a=foreignOf(tid).find(x=>x.foreign==='아시아'&&x.injOut>45); /* 아시아쿼터 장기 부상도 별도 교체권으로 바꾼다(검수 11-09c: 일반 외국인만 검토) */

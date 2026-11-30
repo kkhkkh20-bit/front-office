@@ -38,6 +38,11 @@ async function c3DThrow(g,k,from,fromPt,toPos,toPt,phase,by){
 
 async function c3DContact(g,k,{x,b,spot,arc,opos,bat,after,moves,bTo}){
  const fact=gamePA(x),outTarget=cOutTarget(g,k),o=x[3],outPlay=['OUT','DP','SAC'].includes(o),isHR=o==='HR',_inP=outPlay&&typeof Match3D!=='undefined'&&typeof Match3D.inPark==='function'?(spot=Match3D.inPark(spot)):0, /* owner 11-30: outs are caught inside the wall */fielders=cFielders(g,x[0],k).concat([{id:cPit(g,k),pos:'P'}]);let f=opos?c3DFielder(g,k,opos):null;
+ /* cafe 11-30 (으힝이): a ground ball that died beside the mound was fielded late by the 2B/SS (the recorded fielder) or even by an outfielder (hits picked only outfielders) while the pitcher watched.
+    Recorded infielder: the ball now rolls into his zone instead of stopping by the pitcher. Hit without a recorded fielder: if the ball stops in the infield next to a fielder, the nearest one fields it. */
+ const air0=outPlay&&!UI.cast.gb&&!['DP','SAC'].includes(o);
+ if(f&&!air0&&!isHR&&!['P','C'].includes(f.pos)&&CFP[f.pos]&&cDist(spot,CFP.P)<8&&cDist(spot,CFP[f.pos])>12){ const tp=CFP[f.pos]; spot=[spot[0]+(tp[0]-spot[0])*.65,spot[1]+(tp[1]-spot[1])*.65]; }
+ if(!f&&!outPlay&&!isHR){ const nf=fielders.filter(a=>CFP[a.pos]).reduce((best,a)=>!best||cDist(CFP[a.pos],spot)<cDist(CFP[best.pos],spot)?a:best,null); if(nf&&['P','1B','2B','SS','3B'].includes(nf.pos)&&cDist(CFP[nf.pos],spot)<9)f=nf; }
  if(!f){const of=!outPlay&&!isHR?fielders.filter(a=>['LF','CF','RF'].includes(a.pos)):[],pool=of.length?of:fielders; /* 내야를 빠져나간 안타는 외야수가 달려 나와 잡는다. 예전에는 타구 자리에 가장 가까운 야수를 골라, 내야수가 외야로 물러나 잡는 일이 있었다(사용자 11-13) */f=pool.reduce((best,a)=>!best||cDist(CFP[a.pos],spot)<cDist(CFP[best.pos],spot)?a:best,null);}
  const airOut=outPlay&&!UI.cast.errPos&&!UI.cast.gb&&!['DP','SAC'].includes(o),timing=FrontOfficeCore.contactTiming({distance:Match3D.distance(CHM,spot),fieldDistance:f?Match3D.actorDistance('d'+f.id,spot)??Match3D.distance(CFP[f.pos],spot):0,speed:G.players[f?.id]?.r.spd??50,arc,airOut,homer:isHR}),retired=new Set(); /* 뛰는 거리는 기본 자리가 아니라 수비 위치를 옮겨 서 있던 자리에서 잰다 */
  if(airOut&&arc&&f&&['P','1B','2B','3B','SS'].includes(f.pos)){timing.flight=Math.max(timing.flight,2800);timing.catchAt=Math.max(timing.flight,timing.reaction+timing.run)+timing.pickup;} /* 내야 뜬공은 높이 뜬 만큼 오래 떠 있는다(사용자 11-19: 낮고 빠른 공을 물러나며 잡는 것처럼 보였다) */

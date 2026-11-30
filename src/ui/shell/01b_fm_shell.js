@@ -9,17 +9,35 @@ const ICO3={list:SV('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"
  file:SV('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>'),act:SV('<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>'),
  net:SV('<circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="12" cy="18" r="3"/><path d="M8.5 7.5 10.5 16M15.5 7.5 13.5 16M9 6h6"/>'),clock:SV('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
  grid:SV('<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>'),news:SV('<path d="M4 4h13v16H6a2 2 0 0 1-2-2z"/><path d="M17 8h3v10a2 2 0 0 1-2 2M8 8h5M8 12h5M8 16h3"/>')};
+/* owner 11-30 (cafe: the left menu looked like a stock AI template, line icons included): filled baseball icons drawn for this game, used by the PC side menu */
+const ICO4={f_home:'<svg class="ico ico-f" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 9.5V21h6.5v-6h5v6H21V9.5z"/></svg>',
+ f_mail:'<svg class="ico ico-f" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm1.4 2L12 12.2 19.6 7H4.4Z"/></svg>',
+ f_jersey:'<svg class="ico ico-f" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M8 2.5 3 5 1.5 10l3.5 1.3V21h14v-9.7l3.5-1.3L21 5l-5-2.5c-.4 1.7-2 3-4 3s-3.6-1.3-4-3Zm2.2 7.5h3.6v1.6h-1v5.4h-1.6v-5.4h-1z"/></svg>',
+ f_swap:'<svg class="ico ico-f" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5h12.6l-3-3L14 3l5.5 5.5L14 14l-1.4-1.5 3-3H3zM21 16.5H8.4l3 3L10 21l-5.5-5.5L10 10l1.4 1.5-3 3H21z"/></svg>',
+ f_pen:'<svg class="ico ico-f" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M5 2h9l5 5v6.2l-2 2V8h-4V4H7v16h5.5l-.5 2H5V2Z"/><path d="M20.6 12.6 22 14l-7.6 7.6-2.4.6.6-2.4zM9 11h6v1.6H9zm0 3.5h4.5v1.6H9z"/></svg>',
+ f_radar:'<svg class="ico ico-f" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M6.3 4h3.2l.7 3.9A4.6 4.6 0 1 1 1.9 12.8L3.5 6.2A2.8 2.8 0 0 1 6.3 4Zm11.4 0h-3.2l-.7 3.9a4.6 4.6 0 1 0 8.3 4.9L20.5 6.2A2.8 2.8 0 0 0 17.7 4ZM6.5 10.4a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8Zm11 0a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8ZM10.6 9.6h2.8v3h-2.8z"/></svg>',
+ f_cap:'<svg class="ico ico-f" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4c-4.7 0-8 3.3-8 7.6V14h16v-2.4C20 7.3 16.7 4 12 4Zm-.8 1.7h1.6v4.6h-1.6z"/><path d="M2 15.5h14.5c2.6 0 4.6.9 5.5 2.5H4.2c-1.3 0-2.2-1-2.2-2.5z"/></svg>',
+ f_bat:'<svg class="ico ico-f" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.3 2.7a2.3 2.3 0 0 0-3.3 0L7.6 13.2l3.2 3.2L21.3 6a2.3 2.3 0 0 0 0-3.3ZM6.5 14.3l3.2 3.2-1.4 1.4-1-1-2.6 2.6-1.8-1.8 2.6-2.6-1-1z"/><circle cx="17.5" cy="17.5" r="3.5"/></svg>',
+ f_med:'<svg class="ico ico-f" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M9 2h6v2h4a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h4zm1 7v3H7v3h3v3h4v-3h3v-3h-3V9z"/></svg>',
+ f_bars:'<svg class="ico ico-f" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18v2H3zM4 12h3.5v6.5H4zm6-5h3.5v11.5H10zm6 3h3.5v8.5H16zM4.5 8.6 9.6 4.5l4 2.6 4.8-4 1.2 1.5-5.9 4.9-4-2.6-3.9 3.2z"/></svg>',
+ f_cal:'<svg class="ico ico-f" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M7 2h2v2h6V2h2v2h3a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3zm-2 7v10h14V9zm2 2h3v3H7z"/></svg>',
+ f_trophy:'<svg class="ico ico-f" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M6 2h12v2h3v3a5 5 0 0 1-4.7 5A6 6 0 0 1 13 15.9V18h3.5v4h-9v-4H11v-2.1A6 6 0 0 1 7.7 12 5 5 0 0 1 3 7V4h3zm0 4H5v1a3 3 0 0 0 1.4 2.5A7 7 0 0 1 6 7zm12 0v1a7 7 0 0 1-.4 2.5A3 3 0 0 0 19 7V6z"/></svg>',
+ f_globe:'<svg class="ico ico-f" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20Zm-5.6 4.5A7.9 7.9 0 0 0 4.1 11c1.6.3 2.9 1.4 3.3 3l.4 1.6 2 .8V19a8 8 0 0 0 1.2.1V17l2.4-2.6-1-2.4H9.2L8 10.4l1.6-2.3V6.3a8 8 0 0 0-3.2.2Zm9.5-.6-1.4 2 1.3 2.4h2.9a8 8 0 0 0-2.8-4.4Zm3.9 6.9h-2.6l-1.6 2.9 1 2.9a8 8 0 0 0 3.2-5.8Z"/></svg>',
+ f_crown:'<svg class="ico ico-f" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5 7.5 11 12 4l4.5 7L21 7.5 19.5 17h-15zM4.5 18.5h15V21h-15z"/></svg>',
+ f_coins:'<svg class="ico ico-f" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="9" cy="6" rx="6" ry="2.6"/><path d="M3 7.8c1 1.4 3.5 2.3 6 2.3s5-.9 6-2.3v2.6c0 1.4-2.7 2.6-6 2.6s-6-1.2-6-2.6zM9 14.6c1.2 0 2.3-.1 3.3-.4V17c-1 .3-2.1.4-3.3.4-3.3 0-6-1.2-6-2.6v-2.6c1 1.4 3.5 2.4 6 2.4Z"/><ellipse cx="17" cy="14" rx="4.5" ry="2"/><path d="M12.5 15.4c.9 1 2.6 1.6 4.5 1.6s3.6-.6 4.5-1.6v2.3c0 1.1-2 2.1-4.5 2.1s-4.5-1-4.5-2.1z"/></svg>',
+ f_shield:'<svg class="ico ico-f" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 2 4 5v6.5c0 5 3.4 8.7 8 10.5 4.6-1.8 8-5.5 8-10.5V5zm0 4.2 1.4 3 3.3.3-2.5 2.2.8 3.2L12 13.2l-3 1.7.8-3.2-2.5-2.2 3.3-.3z"/></svg>',
+ f_stadium:'<svg class="ico ico-f" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 2h3v1.6h-3zm13.8 0h3v1.6h-3zM4.4 3.6H5.8V9H4.4zm13.8 0h1.4V9h-1.4z"/><path d="M2 21v-8.4C2 10.6 6.5 9 12 9s10 1.6 10 3.6V21h-6.8v-3.3a3.2 3.2 0 0 0-6.4 0V21z"/></svg>'};
 /* FM처럼 자주 가는 화면을 왼쪽에 바로 둔다(2026-11-04 사용자 결정: 15개 안팎). 'go:탭:하위'는 그 하위 화면으로 바로 간다. */
-const FM_SIDE=[[['tab:home','홈','home'],['tab:inbox','소식함','mail'],['tab:roster','선수단','users']],
-  [['tab:trade','트레이드','swap'],['tab:transfer','영입·계약','brief'],['go:staff:scouts','스카우트','target']],
-  [['go:staff:coach','스태프','clip',1],['go:staff:train','훈련·육성','act'],['go:staff:med','의료','med'],['go:staff:data','데이터 분석','chart']],
-  [['tab:cal','일정','clock'],['tab:league','리그','trophy'],['tab:overseas','해외 리그','globe']], /* 래더는 위 오른쪽 아이콘 줄(설정 옆)로 옮김(카페 11-17) */
-  [['go:club:owner','구단주·목표','flag'],['go:club:fin','재정','coin'],['go:club:info','구단 정보','club'],['go:club:inv','시설','grid']]];
+const FM_SIDE=[[['tab:home','홈','f_home'],['tab:inbox','소식함','f_mail'],['tab:roster','선수단','f_jersey']],
+  [['tab:trade','트레이드','f_swap'],['tab:transfer','영입·계약','f_pen'],['go:staff:scouts','스카우트','f_radar']],
+  [['go:staff:coach','스태프','f_cap',1],['go:staff:train','훈련·육성','f_bat'],['go:staff:med','의료','f_med'],['go:staff:data','데이터 분석','f_bars']],
+  [['tab:cal','일정','f_cal'],['tab:league','리그','f_trophy'],['tab:overseas','해외 리그','f_globe']], /* 래더는 위 오른쪽 아이콘 줄(설정 옆)로 옮김(카페 11-17) */
+  [['go:club:owner','구단주·목표','f_crown'],['go:club:fin','재정','f_coins'],['go:club:info','구단 정보','f_shield'],['go:club:inv','시설','f_stadium']]];
 const fmPlanOn=()=>UI.tab==='roster'&&UI.it&&UI.it.roster==='depth'&&UI.it.rdepth==='glance';
 function fmSideOn(k){ const [a,t,s]=k.split(':'); if(a==='x')return fmPlanOn(); if(a==='tab')return UI.tab===t;
   if(a==='go'){ if(UI.tab!==t||!SUBS[t])return false; const cur=curSub(t); if(cur===s)return true; { const PAR={'club:spon':'fin','club:chron':'info','club:share':'info','club:fans':'owner'}; const pr=PAR[t+':'+cur]; if(pr)return pr===s; } /* 왼쪽에 없는 하위 화면은 가까운 항목에(플레이 테스트 11-13: 스폰서 화면에서 '구단주·목표'에 불) */ const items=FM_SIDE.flat().filter(([x])=>x.startsWith('go:'+t+':')),mine=items.map(([x])=>x.split(':')[2]),home=(items.find(x=>x[3])||items[0])[0].split(':')[2]; return !mine.includes(cur)&&home===s; } /* 네 번째 값 1 = 그 탭의 대표 항목 */ /* 왼쪽에 없는 하위 화면(감독·스태프 시장 등)은 그 탭의 첫 항목에 불을 켠다 */
   return false; }
-function fmSide(unread){ const ic=i=>ICO[i]||ICO2[i]||ICO3[i]||'';
+function fmSide(unread){ const ic=i=>ICO4[i]||ICO[i]||ICO2[i]||ICO3[i]||'';
   const groups=FM_SIDE.map(g=>{
     const items=g.filter(([k])=>!G.unemp||['home','inbox','league','overseas','cal'].includes(k.split(':')[1]));
     if(!items.length)return '';

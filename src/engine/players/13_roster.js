@@ -13,6 +13,15 @@ function trimRoster(tid,max){
   while(ps.length>max){ ps.sort((a,b)=>keep(a)-keep(b)); const p=ps.shift(); out.push(p); if(p.age<=24&&ysOk(p)&&p.pot-ovr(p)>=8&&ysN(tid)<ysCap){ ysSet(p); } /* 사용자와 같은 전환 조건(다음 시즌 계약 선수 제외, 검수 11-07) */ else { const c=relCost(p).tot; if(c>0)ledger(tid,'rel',c); /* 다른 방출과 같은 기준(ME): 야인 기간 전 구단 정리분이 우리 장부(G.spend)로 새지 않게(AI 규칙 동등 11-19) */ /* 일반 방출과 같은 잔여 연봉 정산(검수 11-05: AI가 계약 부담을 공짜로 없앴다) */ if(relGoFree(p))toFree(p,`${tname(tid)}에서 방출`,c); else retireOut(p,`${tname(tid)}에서 방출된 뒤 은퇴`); } }
   return out;
 }
+/* owner 11-30: users cut low-ceiling, low-overall players on a schedule; AI clubs now do the same. Every week an AI club over ROSTER_MAX-AI_ROOM releases up to 3 players
+   from its bottom 12 by relKeep who are 24+ with no growth left (pot <= overall+3, or 30+), signed before last season and cheap to cut (release cost <= 2억).
+   Same release accounting as trimRoster. Keeps room for trades, waivers and imports. No RNG; off in world build. */
+const AI_ROOM=6;
+function aiDeadwood(tid){ if(WORLD_BUILD||tid===ME()||period()==='post')return 0; let n=Math.min(3,rosterN(tid)-(ROSTER_MAX-AI_ROOM)); if(n<=0)return 0;
+  const all=domestic(tid).filter(p=>!p.ys).sort((a,b)=>relKeep(a)-relKeep(b)||a.id-b.id), low=new Set(all.slice(0,12).map(p=>p.id));
+  const C=all.filter(p=>low.has(p.id)&&!(p.joinY>=G.year-1)&&!milServing(p)&&p.age>=24&&(p.age>=30||p.pot<=ovr(p)+3)&&relCost(p).tot<=200); let k=0;
+  for(const p of C.slice(0,n)){ const c=relCost(p).tot; if(c>0)ledger(tid,'rel',c); if(relGoFree(p))toFree(p,`${tname(tid)}에서 방출`,c); else retireOut(p,`${tname(tid)}에서 방출된 뒤 은퇴`); k++; }
+  return k; }
 /* AI 구단 겨울 정리: 육성선수는 25세가 넘거나 한도를 넘으면 내보낸다(실제 구단도 해마다 10명 안팎을 정리한다).
    정식 선수는 newYear에서 우리와 같은 정원(68명)까지 줄이고, 시즌 중 군 제대로 늘어나는 몫만 남겨 둔다 */
 function aiYsPrune(tid){ if(tid===ME())return 0; const ys=ysList(tid).filter(p=>!p.foreign).sort((a,b)=>relKeep(b)-relKeep(a)); let n=0; /* 한도는 ysN과 같은 명단으로 센다(내년 합류 포함, 군보류 제외) */

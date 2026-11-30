@@ -31,6 +31,8 @@ let _stY=null, _stOff=0; /* 다음 시즌 전망을 낼 때 그 해 기준, 지�
 function stadAgeF(tid){ const S=stadOf(tid); const age=(_stY??G.year)-stadBuilt(tid); let f=age>=30?.96:1; if(age<3)f*=1+.12*(3-age)/3+.04; const N=S.proj; if(N&&N.stage==='build')f*=.98; return f; }
 /* 그날 열린 구장 이름: 신구장 개장 전 경기는 옛 구장으로(검수 11-06). 이름 기록이 없는 예전 저장은 개장한 해 전 경기를 기본 구장으로 본다 */
 function stadNameAt(tid,d){ const S=stadOf(tid); let next=null; for(const x of S.names||[])if(d<x.until&&(!next||x.until<next.until))next=x; if(next)return next.n; if(!(S.names&&S.names.length)&&S.name&&S.built&&dobj(d).y<S.built)return STAD_NM[tid]||`${team(tid).city} 야구장`; return stadName(tid); }
+/* cafe 11-30 (총체적난국): the user may rename the home stadium (e.g. a legacy '단장 이름 필드'). Earlier games keep the old name through S.names (stadNameAt). Cosmetic only, no RNG */
+function stadRenameSet(tid,v){ const n=String(v??'').replace(/[\u0000-\u001f<>]/g,'').replace(/\s+/g,' ').trim(); if(!n)return '구장 이름을 입력하세요.'; if([...n].length>16)return '구장 이름은 16자까지 쓸 수 있습니다.'; if(n===stadName(tid))return ''; const S=stadOf(tid); (S.names=S.names||[]).push({until:G.day,n:stadName(tid)}); S.name=n; return ''; }
 function stadName(tid){ const S=stadOf(tid); return S.name||STAD_NM[tid]||`${team(tid).city} 야구장`; }
 /* 구장 치수(m): 좌·중·우 담장 거리와 높이. 실제 한국 구장 규모를 참고한 가상 구장의 기본값(새 구장·공사로 바뀔 수 있음) */
 const STAD_DIM=[{lf:100,cf:125,rf:100,wl:2.6,wc:2.6,wr:2.6},{lf:100,cf:125,rf:100,wl:2.6,wc:2.6,wr:2.6},{lf:95,cf:120,rf:95,wl:2.4,wc:2.4,wr:2.4},{lf:98,cf:120,rf:98,wl:4,wc:4,wr:4},{lf:99,cf:122,rf:99,wl:4,wc:4,wr:4},
