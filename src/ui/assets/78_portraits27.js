@@ -1,18 +1,72 @@
 /* Static per-person photos: old sheet coordinates and saved assignments stay intact. */
-const SCHOOL_PORTRAIT_CAPS=['#162d54','#8e293a','#216052','#382c61','#3e4448','#663f2d','#255b84','#5e263e'];
-const SCHOOL_PORTRAIT_JERSEYS=['#f1f1ec','#d4e3ed','#e7dac2','#c7d8cb','#e8d4dd','#d7d5eb','#d6d7dc','#ecdfc2'];
+const SCHOOL_PORTRAIT_KITS={
+ "덕수고":["#232325","#efeee9"],
+ "장충고":["#22242a","#292b30"],
+ "충암고":["#a52a39","#d3d2cd"],
+ "서울고":["#202d49","#f0efec"],
+ "배재고":["#212f4e","#f3f1ec"],
+ "휘문고":["#1e2945","#a8c9e7"],
+ "선린인터넷고":["#222429","#282a2e"],
+ "신일고":["#1f2f50","#eeefef"],
+ "성남고":["#222d4b","#263550"],
+ "배명고":[null,"#2b5599"],
+ "경동고":[null,"#f0efec"],
+ "서울디자인고":[null,"#f1eeeb"],
+ "경기고":[null,"#f0efeb"],
+ "인천고":["#252629","#efeeeb"],
+ "동산고":["#20232a","#f0efec"],
+ "제물포고":["#243655","#eeeded"],
+ "유신고":["#203456","#f1f0ed"],
+ "야탑고":["#232527","#d0d1d3"],
+ "장안고":["#a92b39","#f0efeb"],
+ "소래고":[null,"#f2efeb"],
+ "부천고":["#ad2638","#f1efeb"],
+ "안산공고":["#f0efeb","#28292c"],
+ "율곡고":[null,"#263858"],
+ "원주고":["#254879","#c9cbce"],
+ "강릉고":[null,"#315d9f"],
+ "설악고":["#24416f","#253650"],
+ "대전고":["#222529","#aa293b"],
+ "세광고":["#a12d3e","#f0eeeb"],
+ "청주고":["#bd293f","#b42b3f"],
+ "북일고":[null,"#db6e25"],
+ "공주고":["#f2f0ea","#f2f0eb"],
+ "충주성심학교":["#232428","#eeedeb"],
+ "군산상일고":[null,"#f0eeec"],
+ "전주고":[null,"#ad293e"],
+ "인상고":["#25272a","#eeede8"],
+ "광주제일고":["#212326","#f0eeec"],
+ "동성고":["#232426","#f0efeb"],
+ "진흥고":["#25262a","#efeeec"],
+ "효천고":[null,"#4077b7"],
+ "경북고":["#25272b","#f3f1ed"],
+ "중앙고":[null,"#cccdcf"],
+ "대구고":["#233451","#efeeeb"],
+ "상원고":["#202226","#f0efeb"],
+ "포항제철고":[null,"#edf0f4"],
+ "경주고":[null,"#edeef1"],
+ "부산고":["#204c7b","#a1c2dc"],
+ "경남고":[null,"#f1f0eb"],
+ "개성고":["#222428","#efeeeb"],
+ "부경고":[null,"#ab2a39"],
+ "마산고":[null,"#f1efeb"],
+ "김해고":["#25262a","#f0efed"],
+ "울산공고":["#203354",null],
+ "제주고":["#24262a","#eeefec"],
+ "마산용마고":["#282729","#f2efec"]
+};
 function schoolPortraitAddress(p){
  if(!p||p.id==null||p.college||!p.school||(!p.prospect&&!p.amSim&&!p.amDep)||!G||G.f6off)return null;
- const schools=[...new Set(AREA.flatMap(area=>area.hs))],index=schools.indexOf(p.school);
- if(index<0)return null;
+ if(!AREA.some(area=>area.hs.includes(p.school)))return null;
  const sourceCount=SCHOOL_ADULT_PHOTOS.length+PORTRAITS27.pro.small.length;
  const c=rngHash('school-portrait-1',p.amDep||p.id)%sourceCount;
  const team=p.team!=null&&G.teams[p.team];
  if(team){
   const [cap,,,accent]=tpal(team);
-  return {s:'hsPortrait',c,t:p.team,v:JSON.stringify([cap,accent,tshort(p.team),true])};
+  return {s:'hsPortrait',c,t:p.team,v:JSON.stringify([cap,accent,true])};
  }
- return {s:'hsPortrait',c,t:p.school,v:JSON.stringify([SCHOOL_PORTRAIT_CAPS[index%8],SCHOOL_PORTRAIT_JERSEYS[Math.floor(index/8)%8],p.school.replace(/고등학교$|고$/,'')])};
+ const [cap,jersey]=SCHOOL_PORTRAIT_KITS[p.school]||[];
+ return {s:'hsPortrait',c,t:p.school,v:JSON.stringify([cap||'#242b36',jersey||'#efeeeb'])};
 }
 function schoolPortraitSheets(a,b,add,L){
  const generated=a.c<SCHOOL_ADULT_PHOTOS.length,n=a.c-SCHOOL_ADULT_PHOTOS.length;
@@ -28,7 +82,7 @@ function schoolPortraitSheets(a,b,add,L){
  return L;
 }
 function paintSchoolPortrait(im,cs,photo){
- const a=photo.school,[cap,shirt,mark,club]=JSON.parse(a.v);
+ const a=photo.school,[cap,shirt,club]=JSON.parse(a.v);
  const rgb=value=>/^#[0-9a-f]{6}$/i.test(value)?[1,3,5].map(i=>parseInt(value.slice(i,i+2),16)):[235,236,238];
  const capRGB=rgb(cap),shirtRGB=rgb(shirt).map(c=>club?Math.round(178+c*.26):c),canvas=document.createElement('canvas');canvas.width=canvas.height=cs;
  const ctx=canvas.getContext('2d');ctx.drawImage(im,0,0,cs,cs);
@@ -45,16 +99,6 @@ function paintSchoolPortrait(im,cs,photo){
   if(cloth>0)for(let k=0;k<3;k++)d[j+k]=d[j+k]*(1-cloth)+d[j+k]*shirtRGB[k]/255*cloth;
  }
  ctx.putImageData(pixels,0,0);
- const anchor=photo.generated?[.5,.137]:PORTRAITS27.pro.anchors[photo.n];
- if(anchor){
-  const x=photo.generated?anchor[0]:(anchor[4]+anchor[6]/2)/384;
-  const y=photo.generated?anchor[1]:(anchor[5]+anchor[6]/2)/384;
-  ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#f2f2ea';
-  ctx.font='bold '+Math.round(cs*.055)+'px sans-serif';
-  ctx.fillText((club?mark.trim().split(/\s+/).at(-1):mark).slice(0,3),x*cs,y*cs,cs*.24);
- }
- ctx.fillStyle=cap;ctx.font='bold '+Math.round(cs*.059)+'px sans-serif';
- ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.fillText(mark,cs*.5,cs*.966,cs*.62);
  return canvas;
 }
 
