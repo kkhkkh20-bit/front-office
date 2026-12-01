@@ -225,7 +225,7 @@ function selApply(el,e){ const a=el.dataset.a;
   if(a==='intlFocus'){ setIntlFocus(el.dataset.r,el.value); save(); render(); return; }
   if(a==='scgSet'){ scgSet(el.dataset.k,el.value); save(); render(); return; }
   if(a==='sbRole'||a==='sbWhere'){ A[a](el.dataset.v,el.value); return; } /* 스카우트 배치판 */
-  if(a==='rfF'){ const k=el.dataset.v, N=UI.rfNew=UI.rfNew||{}; N[k]=k==='open'?(el.checked?1:0):(k==='lg'||k==='pos'?el.value:+el.value); render(); return; } /* 영입 집중 조건 고르기 */
+  if(a==='rfF'){ const k=el.dataset.v; rfSet(k,k==='open'?(el.checked?1:0):el.value); save(); render(); return; } /* 영입 집중 필터: 바꾸면 바로 적용(owner 12-01) */
   if(a==='coachMoveAsk'){ UI.cmv=el.value?{k:el.dataset.v,to:el.value}:null; render(); return; } /* 코치 보직 변경 제안 */
   if(a==='scgdSet'){ scgdSet(el.dataset.k,el.value); save(); render(); return; } /* 국내 스카우트 센터 */ /* 스카우트 센터 목표(owner 11-30) */
   if(a==='castSeek'){A.castSeek(el.value);return;}

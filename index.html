@@ -28704,11 +28704,16 @@ function sbLocalHire(r){ if(!IREG[r]||!FN[r])return '지원하지 않는 나라�
    - 스카우트가 없는 리그 선수는 추천에 오르지 않는다(배치가 곧 범위). 추천 등급·능력 추정은 화면(33g)에서 우리 선수단과 비교해 매긴다.
    - 매주(7일마다) 새로 조건에 든 선수를 스카우트팀 소식으로 알린다(조건이 없으면 아무것도 하지 않는다).
    난수 없음. 우리 구단만(AI는 외국인 후보 모형 fScoutLv 그대로). 세계 생성 중에는 끈다 */
-const RF_MAX=6;
 const RF_POS=[['all','모든 포지션'],['SP','선발투수'],['RP','불펜투수'],['C','포수'],['IF','내야수(2루·3루·유격)'],['OF','외야수'],['1B','1루·지명']];
 const RF_AGE=[[99,'나이 무관'],[25,'25세 이하'],[28,'28세 이하'],[31,'31세 이하'],[34,'34세 이하']];
 const RF_PAY=[[0,'연봉 무관'],[50,'50만 달러 이하'],[80,'80만 달러 이하'],[100,'100만 달러 이하'],[150,'150만 달러 이하']];
+/* 필터 하나(owner 12-01: 조건을 쌓지 말고 바꾸면 바로, 기본은 전체 선수). G.recF[0]에 저장해 주간 알림에도 쓴다 */
+const RF_DEF={lg:'all',pos:'all',age:99,pay:0,open:0};
 function rfList(){ return G.recF=Array.isArray(G.recF)?G.recF:[]; }
+function rfCur(){ const L=rfList(); if(!L[0])L[0]={...RF_DEF}; for(const k in RF_DEF)if(L[0][k]==null)L[0][k]=RF_DEF[k]; if(L.length>1)L.length=1; return L[0]; }
+const rfIsDef=f=>Object.keys(RF_DEF).every(k=>String(f[k])===String(RF_DEF[k]));
+function rfSet(k,v){ const f=rfCur(); if(!(k in RF_DEF))return; f[k]=k==='lg'||k==='pos'?String(v):+v||0; if(k==='age'&&!f.age)f.age=99; }
+function rfReset(){ G.recF=[{...RF_DEF}]; }
 function rfPosOk(e,pos){ if(!pos||pos==='all')return true; if(pos==='SP'||pos==='RP')return !!e.P&&((e.ro==='SP')===(pos==='SP')); if(e.P)return false; const p=e.ps;
   return pos==='C'?p==='C':pos==='IF'?['2B','3B','SS'].includes(p):pos==='OF'?['LF','CF','RF'].includes(p):['1B','DH'].includes(p); }
 function rfRowsAll(){ const M=new Map(); for(const e of [...((G.wps&&G.wps.L)||[]),...(typeof ovrAll==='function'?ovrAll():[])])if(e&&!e.ret&&!e.out&&e.lg&&WK.reg[e.lg])M.set(String(e.i),e); return [...M.values()]; }
@@ -28716,16 +28721,12 @@ function rfCovered(lg){ try{ return !!sbLgScout(lg); }catch(x){ return false; } 
 function rfMatch(f,e){ if(!f||!e)return false; if(f.lg&&f.lg!=='all'&&e.lg!==f.lg)return false; if(!rfPosOk(e,f.pos))return false; if(f.age&&f.age<99&&!(e.a<=f.age))return false;
   if(f.open){ let why='x'; try{ why=ovqRosterWhy(e); }catch(x){} if(why)return false; }
   if(f.pay>0){ let q=Infinity; try{ q=ovqRosterQuote(e); }catch(x){} if(!(q<=f.pay*USD))return false; } return true; }
-/* 추천 목록: 조건마다 그 리그를 보는 스카우트가 있을 때만. [{e,f}] (한 선수는 처음 맞은 조건 하나로) */
-function rfRows(){ const F=rfList(); if(!F.length||G.unemp)return []; const cov={}, out=new Map();
-  for(const e of rfRowsAll()){ if(out.has(String(e.i)))continue; if(cov[e.lg]==null)cov[e.lg]=rfCovered(e.lg); if(!cov[e.lg])continue; const f=F.find(f=>rfMatch(f,e)); if(f)out.set(String(e.i),{e,f}); }
-  return [...out.values()]; }
+/* 필터에 맞는 선수. all: 스카우트가 없는 리그도 포함(화면 기본), 아니면 그 리그를 보는 스카우트가 있을 때만(주간 알림). [{e,cov}] */
+function rfRows(all){ if(G.unemp)return []; const f=rfCur(), cov={}, out=[];
+  for(const e of rfRowsAll()){ if(cov[e.lg]==null)cov[e.lg]=rfCovered(e.lg); if(!all&&!cov[e.lg])continue; if(rfMatch(f,e))out.push({e,f,cov:cov[e.lg]}); } return out; }
 const rfLabel=f=>[f.lg&&f.lg!=='all'?(OVL_LBL[f.lg]||f.lg):'전체 리그',(RF_POS.find(x=>x[0]===f.pos)||RF_POS[0])[1],f.age&&f.age<99?`${f.age}세 이하`:'',f.pay>0?`${f.pay}만 달러 이하`:'',f.open?'지금 문의 가능':''].filter(Boolean).join(' · ');
-function rfAdd(o){ const F=rfList(); if(F.length>=RF_MAX)return `영입 집중은 ${RF_MAX}개까지입니다.`; const f={id:'rf'+((G.rfN=(G.rfN||0)+1)),lg:o.lg||'all',pos:o.pos||'all',age:+o.age||99,pay:+o.pay||0,open:!!o.open,d:G.day};
-  if(F.some(x=>rfLabel(x)===rfLabel(f)))return '같은 조건이 이미 있습니다.'; F.push(f); return ''; }
-function rfDel(id){ G.recF=rfList().filter(f=>f.id!==id); }
 /* 매주 새 추천 알림(우리 구단만). 처음 본 선수만 센다(G.recSeen) */
-function rfDaily(){ if(WORLD_BUILD>0||G.unemp||!rfList().length)return; if(G.day-(G.rfLast??-99)<7)return; G.rfLast=G.day;
+function rfDaily(){ if(WORLD_BUILD>0||G.unemp||!rfList().length||rfIsDef(rfCur()))return; /* 필터를 좁혀 둔 때만(전체면 알림이 너무 많다) */ if(G.day-(G.rfLast??-99)<7)return; G.rfLast=G.day;
   const seen=G.recSeen=G.recSeen||{}, R=rfRows(), nw=R.filter(r=>!seen[r.e.i]); for(const r of R)seen[r.e.i]=G.day;
   for(const k of Object.keys(seen))if(G.day-seen[k]>400)delete seen[k]; /* 오래 안 보인 선수는 잊는다(저장 크기) */
   if(!nw.length)return; const L=nw.slice(0,8).map(r=>`· ${r.e.n} (${OVL_LBL[r.e.lg]||r.e.lg} · ${typeof wpsPos==='function'?wpsPos(r.e):''} · ${r.e.a}세) — ${rfLabel(r.f)}`);
@@ -55483,7 +55484,7 @@ function selApply(el,e){ const a=el.dataset.a;
   if(a==='intlFocus'){ setIntlFocus(el.dataset.r,el.value); save(); render(); return; }
   if(a==='scgSet'){ scgSet(el.dataset.k,el.value); save(); render(); return; }
   if(a==='sbRole'||a==='sbWhere'){ A[a](el.dataset.v,el.value); return; } /* 스카우트 배치판 */
-  if(a==='rfF'){ const k=el.dataset.v, N=UI.rfNew=UI.rfNew||{}; N[k]=k==='open'?(el.checked?1:0):(k==='lg'||k==='pos'?el.value:+el.value); render(); return; } /* 영입 집중 조건 고르기 */
+  if(a==='rfF'){ const k=el.dataset.v; rfSet(k,k==='open'?(el.checked?1:0):el.value); save(); render(); return; } /* 영입 집중 필터: 바꾸면 바로 적용(owner 12-01) */
   if(a==='coachMoveAsk'){ UI.cmv=el.value?{k:el.dataset.v,to:el.value}:null; render(); return; } /* 코치 보직 변경 제안 */
   if(a==='scgdSet'){ scgdSet(el.dataset.k,el.value); save(); render(); return; } /* 국내 스카우트 센터 */ /* 스카우트 센터 목표(owner 11-30) */
   if(a==='castSeek'){A.castSeek(el.value);return;}
@@ -58505,31 +58506,27 @@ Object.assign(A,{
 });
 /* 영입 집중 · 스카우트 추천 화면(owner 12-01, FM 스카우트 센터 참고, 엔진 35i_rec_focus)
    위: 영입 집중 조건(리그·포지션·나이·연봉·지금 문의 가능) 추가·삭제. 아래: 그 조건에 맞는 선수를 우리 선수단과 비교한 추천 등급(A~D)과 함께 */
-function rfOurLine(e){ const d=depth(G.user), v=p=>p?dv(ovr(p)):null, srt=L=>L.map(v).filter(x=>x!=null).sort((a,b)=>b-a);
+function rfOurLine(e,d0){ const d=d0||depth(G.user), v=p=>p?dv(ovr(p)):null, srt=L=>L.map(v).filter(x=>x!=null).sort((a,b)=>b-a);
   if(e.P){ if(e.ro==='SP'){ const S=srt(d.sp); return {A:S[0]!=null?S[0]+3:null,B:S[1],C:S[3],who:`선발진 1선발 ${S[0]??'?'}`,ref:S}; } const P=srt(d.pen); return {A:P[0]!=null?P[0]+2:null,B:P[1],C:P[4],who:`불펜 마무리 ${P[0]??'?'}`,ref:P}; }
   const k=e.ps==='DH'?'DH':e.ps, s=d.ln[k]||d.ln.DH, bv=srt(d.bench.filter(p=>p.pos===e.ps)); const sv=v(s);
   return {A:sv!=null?sv+3:null,B:sv!=null?sv-2:null,C:bv[0]??(sv!=null?sv-6:null),who:`${POSK[k]||k} ${s?s.name:'없음'}(${sv??'?'})`}; }
-function rfGrade(e,S){ if(!S||!S.overall)return {g:'?',t:'능력 미확인',c:'muted'}; const mid=(S.overall.lo+S.overall.hi)/2, L=rfOurLine(e);
+function rfGrade(e,S,D){ if(!S||!S.overall)return {g:'?',t:'능력 미확인',c:'muted'}; const mid=(S.overall.lo+S.overall.hi)/2, L=rfOurLine(e,D);
   const g=L.A!=null&&mid>=L.A?'A':L.B!=null&&mid>=L.B?'B':L.C!=null&&mid>=L.C?'C':'D';
   const t={A:'주전 이상',B:'주전 경쟁',C:'백업 보강',D:'지금 전력보다 낮음'}[g];
   return {g,t,c:{A:'good',B:'acc',C:'warn',D:'muted'}[g],why:`추정 ${S.overall.lo}~${S.overall.hi} · 우리 ${L.who}`}; }
 function rfSel(k,opts,cur){ return `<select data-a="rfF" data-v="${k}" aria-label="영입 집중 ${k}">${opts.map(([v,l])=>`<option value="${esc(String(v))}"${String(v)===String(cur)?' selected':''}>${esc(l)}</option>`).join('')}</select>`; }
 function rfView(){ if(G.unemp)return csec('영입 집중','<p class="small muted">구단이 없습니다.</p>');
-  const F=rfList(), N=UI.rfNew=UI.rfNew||{lg:'all',pos:'all',age:99,pay:0,open:1};
-  const lgO=[['all','전체 리그'],...Object.keys(WK.reg).map(lg=>[lg,`${OVL_LBL[lg]}${rfCovered(lg)?'':' (스카우트 없음)'}`])];
-  const list=F.length?F.map(f=>`<div class="rf-f"><span class="pill">${esc(rfLabel(f))}</span>${f.lg!=='all'&&!rfCovered(f.lg)?' <span class="small warn">이 리그에 스카우트가 없어 추천이 오지 않습니다</span>':''}<button class="btn small" data-a="rfDel" data-v="${f.id}" aria-label="조건 삭제">✕</button></div>`).join(''):'<p class="small muted">영입 집중 조건이 없습니다. 아래에서 찾는 선수 조건을 추가하세요.</p>';
-  const add=`<div class="rf-add row wrap gap">${rfSel('lg',lgO,N.lg)}${rfSel('pos',RF_POS,N.pos)}${rfSel('age',RF_AGE,N.age)}${rfSel('pay',RF_PAY,N.pay)}<label class="small"><input type="checkbox" data-a="rfF" data-v="open"${N.open?' checked':''}> 지금 문의 가능만</label><button class="btn small primary" data-a="rfAdd"${F.length>=RF_MAX?' disabled':''}>조건 추가</button></div>`;
-  const focus=tfBox('tf-rff','영입 집중',`${F.length}/${RF_MAX}개`,list+add+'<p class="small muted tipme">조건에 맞는 선수는 그 리그를 보는 스카우트가 추천합니다(스카우트 배치에서 리그에 보내세요). 매주 새로 맞는 선수를 소식으로 알려 드립니다.</p>');
-  const rows=rfRows().map(r=>{ const q=ovClubRosterPerson({id:r.e.i,name:r.e.n,pos:wpsPos(r.e),isP:!!r.e.P,age:r.e.a},G.year), G2=rfGrade(r.e,q.S); return {...r,q,G:G2}; });
-  const ord={A:0,B:1,C:2,D:3,'?':4}; rows.sort((a,b)=>ord[a.G.g]-ord[b.G.g]||((b.q.S?.overall?.hi??0)-(a.q.S?.overall?.hi??0)));
+  const N=rfCur(), lgO=[['all','전체 리그'],...Object.keys(WK.reg).map(lg=>[lg,`${OVL_LBL[lg]}${rfCovered(lg)?'':' (스카우트 없음)'}`])];
+  const bar=`<div class="rf-add row wrap gap">${rfSel('lg',lgO,N.lg)}${rfSel('pos',RF_POS,N.pos)}${rfSel('age',RF_AGE,N.age)}${rfSel('pay',RF_PAY,N.pay)}<label class="small"><input type="checkbox" data-a="rfF" data-v="open"${N.open?' checked':''}> 지금 문의 가능만</label>${rfIsDef(N)?'':'<button class="btn small" data-a="rfReset">필터 초기화</button>'}</div>`;
+  const D0=depth(G.user), R0=rfRows(true).sort((a,b)=>Number(b.cov)-Number(a.cov)), CAP=220, rows=R0.slice(0,CAP).map(r=>{ const q=ovClubRosterPerson({id:r.e.i,name:r.e.n,pos:wpsPos(r.e),isP:!!r.e.P,age:r.e.a},G.year), G2=rfGrade(r.e,q.S,D0); return {...r,q,G:G2}; });
+  const ord={A:0,B:1,C:2,D:3,'?':4}; rows.sort((a,b)=>Number(b.cov)-Number(a.cov)||ord[a.G.g]-ord[b.G.g]||((b.q.S?.overall?.hi??0)-(a.q.S?.overall?.hi??0)));
   const fa=e=>!!(e.fa||(e.ct&&e.ct.y<=0)); let why0=e=>{ try{ return ovqRosterWhy(e); }catch(x){ return '확인할 수 없음'; } };
   const st=e=>{ const w=why0(e); return fa(e)?'<span class="pill acc">FA</span>':!w&&ovrOpportunityActive(e)?`<span class="pill good">방출 동의 · ${dmd(e.kop.end)}까지</span>`:w?`<span class="pill warn" title="${esc(w)}">불가</span>`:'<span class="pill">문의 가능</span>'; };
-  const row=r=>`<tr data-ov-player="${esc(String(r.e.i))}"><td><span class="rf-g ${r.G.c}" title="${esc(r.G.why||'')}">${r.G.g}</span></td><td>${ovClubRosterName(r.q)}</td><td>${ovqTeamBtn(r.e.lg,r.e.c,ovlNm(r.e.lg,r.e.c))} <span class="small muted">${esc(OVL_LBL[r.e.lg]||'')}</span></td><td><span class="pp">${esc(r.q.pos||'—')}</span></td><td>${r.e.a??'—'}</td><td>${r.q.S?.overall?`<span class="ov-public-rating">${r.q.S.overall.lo}~${r.q.S.overall.hi}</span>`:'<span class="muted">미조사</span>'}</td><td class="small" title="${esc(r.G.why||'')}">${esc(r.G.t)}</td><td>${r.q.W?`<span class="pill ${r.q.W.cls}" title="${esc(kboWillTxt(r.q.W))}">${esc(r.q.W.l)} ${r.q.W.v}</span>`:'<span class="muted">—</span>'}</td><td>${st(r.e)}</td><td class="small">${wkKnow(G.user,r.e.lg)}%</td></tr>`;
-  const N2=60, body=rows.length?`<div class="ovav"><div class="ov-roster-scroll ov-public-scroll" role="region" tabindex="0" aria-label="스카우트 추천 표"><table class="tbl rt ov-roster-table ov-public-table"><thead><tr><th>추천</th><th>선수</th><th>소속</th><th>포지션</th><th>나이</th><th>종합 추정</th><th>우리 팀 기준</th><th>한국행</th><th>상태</th><th>정보력</th></tr></thead><tbody>${rows.slice(0,N2).map(row).join('')}</tbody></table></div></div><p class="small muted">${rows.length}명${rows.length>N2?` 중 상위 ${N2}명`:''}. 추천 등급은 스카우트 추정 능력을 우리 선수단(같은 포지션 주전·선발진·불펜)과 비교합니다. A 주전 이상 · B 주전 경쟁 · C 백업 보강 · D 지금 전력보다 낮음. 정보력은 그 리그 지식(%)이고 높을수록 추정 범위가 좁습니다. 등급에 마우스를 올리면 비교 기준을 봅니다.</p>`:`<p class="small muted">${F.length?'조건에 맞는 추천 선수가 없습니다. 조건을 넓히거나 그 리그에 스카우트를 보내세요.':'영입 집중 조건을 추가하면 추천이 나옵니다.'}</p>`;
-  return `<div class="rf-grid">${focus}${tfBox('tf-rfr','스카우트 추천',`${rows.length}명`,body)}</div>`; }
+  const row=r=>`<tr data-ov-player="${esc(String(r.e.i))}"><td><span class="rf-g ${r.G.c}" title="${esc(r.G.why||'')}">${r.G.g}</span></td><td>${ovClubRosterName(r.q)}</td><td>${ovqTeamBtn(r.e.lg,r.e.c,ovlNm(r.e.lg,r.e.c))} <span class="small muted">${esc(OVL_LBL[r.e.lg]||'')}</span></td><td><span class="pp">${esc(r.q.pos||'—')}</span></td><td>${r.e.a??'—'}</td><td>${r.q.S?.overall?`<span class="ov-public-rating">${r.q.S.overall.lo}~${r.q.S.overall.hi}</span>`:'<span class="muted">미조사</span>'}</td><td class="small" title="${esc(r.G.why||'')}">${esc(r.G.t)}</td><td>${r.q.W?`<span class="pill ${r.q.W.cls}" title="${esc(kboWillTxt(r.q.W))}">${esc(r.q.W.l)} ${r.q.W.v}</span>`:'<span class="muted">—</span>'}</td><td>${st(r.e)}</td><td class="small">${wkKnow(G.user,r.e.lg)}%${r.cov?'':' <span class="muted" title="이 리그를 보는 스카우트가 없습니다">·</span>'}</td></tr>`;
+  const N2=80, body=rows.length?`<div class="ovav"><div class="ov-roster-scroll ov-public-scroll" role="region" tabindex="0" aria-label="스카우트 추천 표"><table class="tbl rt ov-roster-table ov-public-table"><thead><tr><th>추천</th><th>선수</th><th>소속</th><th>포지션</th><th>나이</th><th>종합 추정</th><th>우리 팀 기준</th><th>한국행</th><th>상태</th><th>정보력</th></tr></thead><tbody>${rows.slice(0,N2).map(row).join('')}</tbody></table></div></div><p class="small muted">${R0.length}명${R0.length>N2?` 중 ${N2}명 표시(스카우트가 보는 리그 → 추천 등급 순)`:''}. 추천 등급은 스카우트 추정 능력을 우리 선수단(같은 포지션 주전·선발진·불펜)과 비교합니다. A 주전 이상 · B 주전 경쟁 · C 백업 보강 · D 지금 전력보다 낮음 · ? 능력 미확인. 정보력은 그 리그 지식(%)이고, 스카우트를 보낸 리그일수록 정확합니다.</p>`:'<p class="small muted">필터에 맞는 선수가 없습니다. 필터를 넓혀 보세요.</p>';
+  return `<div class="rf-grid">${tfBox('tf-rff','영입 집중','필터를 바꾸면 바로 적용',bar+'<p class="small muted tipme">기본은 해외 리그 전체 선수입니다. 리그·포지션·나이·연봉으로 좁히세요. 필터를 좁혀 두면 매주 새로 맞는 선수를 스카우트가 소식으로 알려 줍니다(그 리그에 스카우트를 보낸 경우).</p>')}${tfBox('tf-rfr','스카우트 추천',`${R0.length}명`,body)}</div>`; }
 Object.assign(A,{
-  rfAdd(){ const e=rfAdd(UI.rfNew||{}); toast(e||'영입 집중 조건을 추가했습니다.'); save(); render(); },
-  rfDel(id){ rfDel(id); save(); render(); },
+  rfReset(){ rfReset(); save(); render(); },
   rfOpen(){ UI.tab='staff'; UI.sub=UI.sub||{}; UI.sub.staff='scouts'; UI.it=UI.it||{}; UI.it.scoutpg='focus'; render(); }
 });
 /* ===== 스카우트 > 관찰 명단 (스카우트 1단계: '타구단 관심 선수' 탭을 합침) =====
@@ -60369,6 +60366,9 @@ Object.assign(A,{
    - 게임 화면에 들어왔을 때 아직 안 본 패치가 있으면 한 번 띄운다(본 기록은 이 기기의 브라우저에만 남는다).
    - 처음 화면과 게임 설정에서 언제든 다시 볼 수 있다 */
 const PATCH=[
+  {id:'2026-12-01-focus-filter',d:'12월 1일',t:'영입 집중을 필터로',items:[
+    '영입 집중이 조건을 쌓는 방식에서 필터 방식으로 바뀌었습니다. 처음에는 해외 리그 전체 선수가 나오고, 리그·포지션·나이·연봉·지금 문의 가능을 바꾸면 바로 좁혀집니다. 스카우트를 보낸 리그 선수가 먼저 나옵니다.',
+  ]},
   {id:'2026-12-01-engine',d:'12월 1일',t:'경기 엔진 정비: 볼카운트 · 투수 운용 · 벤치 작전 · 해외 복귀 협상 바로가기',items:[
     '경기 중계 좌우 패널을 감독 판단용으로 바꿨습니다. 타순에는 오늘 타석 결과가 나오고, 공격 쪽에는 벤치의 대타·대주자 후보와 지금 투수 상대 유불리, 수비 쪽에는 마운드 투수와 다음 타자 3명의 좌우·불펜 상태가 나옵니다. 아래 선수단 줄은 기본으로 접힙니다.',
     '타석의 공 개수와 볼카운트가 실제 야구에 가까워졌습니다. 초구를 쳐서 끝나는 타석, 풀카운트 승부, 2스트라이크 뒤 파울 싸움이 자주 나오고, 투수는 카운트가 불리하면 직구, 유리하면 변화구를 더 던집니다.',
