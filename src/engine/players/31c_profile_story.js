@@ -18,7 +18,7 @@ function pfMilYears(p){ const m=p&&p.mil; if(!m)return null; const a=m.from??m.p
 function pfJoin(p,t,y0,first){
   const M=(G.moves||[]).filter(m=>m.pid===p.id&&m.to===t&&m.from!==m.to&&(m.y===y0||m.y===y0-1));
   if(M.length){ const m=M[0]; return {k:PF_MV[m.t]||m.t,note:m.note||'',amt:m.amt||0}; }
-  if(p.draft&&p.draft.tid===t&&(first||y0<=p.draft.y+1))return {k:'신인 지명',note:`${p.draft.y} ${dpkTxt(p.draft)}`};
+  if(p.draft&&p.draft.tid===t&&(first||y0<=p.draft.y+1))return {k:'신인 지명',note:p.draft.rd!=null&&p.draft.no!=null?`${p.draft.y} ${dpkTxt(p.draft)}`:`${p.draft.y} 신인 입단`}; /* 카페 12-01 피카즈: 시작 세계 선수는 라운드·순번 기록이 없어 undefined로 보였다 */
   if(p.acq&&p.acq.tid===t&&(p.acq.y===y0||p.acq.y===y0-1))return {k:ACQ_K[p.acq.k]||'입단',note:''};
   const nm=t!=null&&G.teams[t]?tname(t):''; const st=nm?(p.story||[]).filter(s=>s.k==='move'&&(s.y===y0||s.y===y0-1)&&String(s.t).includes(nm)).pop():null;
   if(st)return {k:/트레이드/.test(st.t)?'트레이드':/FA/.test(st.t)?'FA 계약':/무적|방출/.test(st.t)?'방출 후 계약':/복귀/.test(st.t)?'해외 복귀':'이적',note:st.t};

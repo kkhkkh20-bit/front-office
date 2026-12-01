@@ -7966,6 +7966,11 @@ html:has(.inbox-workspace),body:has(.inbox-workspace){height:100%;overflow:hidde
 @media(max-width:1300px){.tb-grid{grid-template-columns:1fr}}
 .tb-t td,.tb-t th{padding:3px 3px;font-size:11.5px}.tb-t td .rc{min-width:24px}.tb-t td.small{font-size:11px}
 @media(max-width:1500px){.tb-t td:nth-child(4),.tb-t th:nth-child(4){display:none}}
+
+/* 리그 스코어 줄(37_league_tab lgStrip) */
+.ls-strip{display:flex;align-items:stretch;gap:8px;margin:0 0 8px;min-width:0}.ls-nav{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0 4px;flex:none}.ls-nav b{font-size:12px}.ls-nav .btn{min-height:22px;padding:0 8px}
+.ls-list{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;min-width:0;flex:1}.ls-g{flex:none;display:grid;gap:2px;min-width:112px;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel);cursor:default}.ls-g[role=button]{cursor:pointer}.ls-g.me{border-color:var(--team-hi,#4fa3ff)}.ls-g em{font-style:normal;font-size:10px;color:var(--muted)}.ls-g.up em{color:#d9a521}
+.ls-t{display:flex;align-items:center;gap:5px;font-size:12px;opacity:.7}.ls-t.w{opacity:1;font-weight:700}.ls-t i{font-style:normal;flex:1}.ls-t b{font-variant-numeric:tabular-nums}
 /* Other clubs (owner 11-27b, 16g_club_home.js + clubFm(tid)): our 구단 정보 cards (fxc-*) for KBO and overseas clubs.
    PC: inside the club profile or the overseas card the grid keeps content height and the surrounding region scrolls.
    Below 1100px the cards stack (our own page uses its mobile card list there; other clubs keep the same card frames). */
@@ -20347,7 +20352,7 @@ function penOrder(order,pen){ const n=order.length; pen=pen.filter(t=>order.incl
    신생 구단이 둘이면 1라운드 순서대로 번갈아. 거래할 수 없는 지명권(pkOwner 없음). 난수 없음. 새 게임 세계 만들기에서는 끔(WORLD_BUILD) */
 const DRAFT_PRI_N=2;
 function draftPriTids(D){ if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD>0)return []; return ((D&&D.r1)||[]).filter(tid=>{ const t=G.teams[tid]; return !!(t&&t.born===G.year); }); }
-function dpkTxt(k){ return k&&k.rd===0?`우선지명 ${k.no}순위`:`${k&&k.rd}라운드 ${k&&k.no}순위`; } /* 순번 글: 우선지명은 라운드 대신 '우선지명' */
+function dpkTxt(k){ if(!k||k.rd==null||k.no==null)return '지명'; return k.rd===0?`우선지명 ${k.no}순위`:`${k&&k.rd}라운드 ${k&&k.no}순위`; } /* 순번 글: 우선지명은 라운드 대신 '우선지명' */
 function dpkS(k){ return k&&k.rd===0?`우선-${k.no}`:`${k&&k.rd}-${k&&k.no}`; }
 function draftPlan(){ const D=draftOrders(); if(!D)return null; const picks=[]; const N=draftPriTids(D); if(N.length)for(let i=0;i<DRAFT_PRI_N;i++)N.forEach(tid=>picks.push({rd:0,no:picks.length+1,tid,pid:null,pri:true})); for(let r=0;r<DRAFT_ROUNDS;r++)(r===0?D.r1:D.r2).forEach((tid,i)=>{ const own=pkOwner(G.year,r+1,tid); picks.push(own===tid?{rd:r+1,no:i+1,tid,pid:null}:{rd:r+1,no:i+1,tid:own,from:tid,pid:null}); }); return picks; }
 function draftNo(tid){ const o=draftOrders(); if(!o)return null; const r1=o.r1.indexOf(tid)+1, r2=o.r2.indexOf(tid)+1, r1o=[...o.r2].indexOf(tid)+1; const f=(draftPlan()||[]).find(k=>k.tid===tid); /* 지명권 거래를 반영한 실제 첫 지명(검수 11-07) */ return {r1,r2,pen:o.pen.includes(tid)&&r1!==r1o,y:o.y,first:f?{rd:f.rd,no:f.no}:null}; } /* pen: 실제로 순번이 내려간 때만(검수 11-07) */
@@ -27799,7 +27804,9 @@ function fovsMigrate(){if(!G||!G.players)return 0;let n=0;for(const p of Object.
 const OVS_PJ_DROP=['gl','spr','sprP','vs','l10','obsView','obsBy']; /* 해외 활성화 5: 아마추어 관찰 사본(obsView·obsBy, 직행 선수 한 명 약 12KB)도 뺀다. 프로 선수에게는 쓰지 않는다 */
 const ovsPj=p=>{ const o=Object.assign({},p); for(const k of OVS_PJ_DROP)delete o[k]; return JSON.stringify(o); };
 /* 떠나는 선수를 해외파 명단으로 옮긴다 (국내 선수는 나중에 돌아올 수 있다) */
-function ovsLeave(p,lg,club,yrs,amt,how,fee){ const from=p.team??p.faFrom; G.abroad=G.abroad||[]; termsClear(p); delete p.newSal; delete p.hold; delete p.extNext; /* 출국 전 맺어 둔 다음 시즌 계약도 끝(복귀 계약과 겹치지 않게, 검수 11-07) */ mvLog('해외 진출',p,from,null,`${how} · ${club}(${lg}) ${yrs}년 총 ${usdKw(amt*yrs)}${fee?' · 포스팅 비용 '+money(fee):''}`); /* 이적 기록을 먼저: 복귀용 보관본에 출국일이 남게(검수 11-07) */ /* 출국 전 미확정 연봉 산정안은 보관본에 남기지 않는다(검수 11-06: 복귀 계약 뒤 옛 산정안이 되살아났다) */ if(!p.foreign)p.ovsY=G.year; p.e1=false; /* 해외로 가면 국내 1군 등록도 끝난다(복귀 계약에 따라오지 않게, 검수 11-06) */ /* 해외 진출 이력: 돌아온 뒤 다시 포스팅 대상이 되지 않게 */ /* 해외로 가면 국내 계약 조건은 끝난다(돌아와도 되살아나지 않게) */
+function ovsLeave(p,lg,club,yrs,amt,how,fee){ const from=p.team??p.faFrom; if(how==='해외 FA'&&from===G.user&&!G.unemp&&!(WORLD_BUILD>0))try{ mail('운영팀',`${p.name}, 해외 FA로 ${lg} 진출`,`FA 자격을 얻은 ${p.name}이(가) 국내 잔류 대신 해외 진출을 택했습니다. ${club} 구단과 ${yrs}년 계약입니다.
+
+통산 기록과 해외 성적은 선수 정보와 해외 리그 > 국내 리그 출신에서 계속 볼 수 있습니다. 계약이 끝나 돌아올 때 우리 구단이 먼저 협상할 수 있는지는 해외 복귀 규정을 따릅니다.`,{kind:'선수',imp:true}); }catch(e){} /* 카페 12-01 피카즈: 우리 선수가 해외 FA로 떠나도 소식함 알림이 없었다 */ G.abroad=G.abroad||[]; termsClear(p); delete p.newSal; delete p.hold; delete p.extNext; /* 출국 전 맺어 둔 다음 시즌 계약도 끝(복귀 계약과 겹치지 않게, 검수 11-07) */ mvLog('해외 진출',p,from,null,`${how} · ${club}(${lg}) ${yrs}년 총 ${usdKw(amt*yrs)}${fee?' · 포스팅 비용 '+money(fee):''}`); /* 이적 기록을 먼저: 복귀용 보관본에 출국일이 남게(검수 11-07) */ /* 출국 전 미확정 연봉 산정안은 보관본에 남기지 않는다(검수 11-06: 복귀 계약 뒤 옛 산정안이 되살아났다) */ if(!p.foreign)p.ovsY=G.year; p.e1=false; /* 해외로 가면 국내 1군 등록도 끝난다(복귀 계약에 따라오지 않게, 검수 11-06) */ /* 해외 진출 이력: 돌아온 뒤 다시 포스팅 대상이 되지 않게 */ /* 해외로 가면 국내 계약 조건은 끝난다(돌아와도 되살아나지 않게) */
   const rec={id:p.id,name:p.name,isP:p.isP,pos:posLabel(p),foreign:p.foreign||null,from,lg,club,how,yrs,amt,y:G.year,y1:dobj(G.day).m>=9||(how==='고교 직행'||how==='대졸 직행')?G.year+1:G.year, /* 고교 직행은 졸업 뒤 다음 해부터(검수 11-09c) */age:p.age,lines:[],fee:fee||0,back:false,d:G.day, /* y1: 첫 해외 시즌(국내 시즌을 마치고 가을·겨울에 떠나면 다음 해부터) */pj:p.foreign?null:ovsPj(p),ci:ovlIdx(lg,club)};
   if(p.foreign)rec.fr=ovsSlim(p); /* 외국인은 원본이 지워지므로 기록용 최소 사본(능력치·보직)만 남긴다 */
   if(p.foreign&&!(WORLD_BUILD>0)){ try{ if(careerOf(p).war>=20)rec.hofP=ovsPj(p); }catch(e){} } /* 카페 12-01 고양스톰: 국내 통산 WAR 20 이상 외국인은 해외에서 은퇴할 때 명예의 전당 심사를 받도록 국내 경력 사본을 남긴다(ovsHofRetire) */
@@ -33451,7 +33458,7 @@ function pfMilYears(p){ const m=p&&p.mil; if(!m)return null; const a=m.from??m.p
 function pfJoin(p,t,y0,first){
   const M=(G.moves||[]).filter(m=>m.pid===p.id&&m.to===t&&m.from!==m.to&&(m.y===y0||m.y===y0-1));
   if(M.length){ const m=M[0]; return {k:PF_MV[m.t]||m.t,note:m.note||'',amt:m.amt||0}; }
-  if(p.draft&&p.draft.tid===t&&(first||y0<=p.draft.y+1))return {k:'신인 지명',note:`${p.draft.y} ${dpkTxt(p.draft)}`};
+  if(p.draft&&p.draft.tid===t&&(first||y0<=p.draft.y+1))return {k:'신인 지명',note:p.draft.rd!=null&&p.draft.no!=null?`${p.draft.y} ${dpkTxt(p.draft)}`:`${p.draft.y} 신인 입단`}; /* 카페 12-01 피카즈: 시작 세계 선수는 라운드·순번 기록이 없어 undefined로 보였다 */
   if(p.acq&&p.acq.tid===t&&(p.acq.y===y0||p.acq.y===y0-1))return {k:ACQ_K[p.acq.k]||'입단',note:''};
   const nm=t!=null&&G.teams[t]?tname(t):''; const st=nm?(p.story||[]).filter(s=>s.k==='move'&&(s.y===y0||s.y===y0-1)&&String(s.t).includes(nm)).pop():null;
   if(st)return {k:/트레이드/.test(st.t)?'트레이드':/FA/.test(st.t)?'FA 계약':/무적|방출/.test(st.t)?'방출 후 계약':/복귀/.test(st.t)?'해외 복귀':'이적',note:st.t};
@@ -53361,8 +53368,17 @@ function psEntryLine(){ const o=typeof psEntryOpen==='function'?psEntryOpen(G.us
 function lsegFix(s){ if(s==='board'||!s)return 'stand'; if(s==='sched'){ UI.it=UI.it||{}; UI.it.sres='cal'; return 'score'; } if(s==='games')return 'score'; if(s==='lead')return 'rec'; return s; }
 function leagueView(){ UI.lseg=lsegFix(UI.lseg); UI.lseg=ALIAS.league[UI.lseg]||UI.lseg; if(!SUBS.league.some(x=>x[0]===UI.lseg))UI.lseg='stand';
   const s=UI.lseg;
-  return subTabs('league')+mergedBody('league',s,{feat:featView,abroad:abroadView,hist:histView,stand:standView,score:scoreHub,wire:wireView,world:worldNewsView,teams:teamsView,rec:recView,dist:distView,tdata:teamDataView,park:parkView,assoc:assocView,nt:ntView,am:()=>`<div class="ws-scroll lg-am-scroll" tabindex="0">${amHubPage()}</div>`,ovs:ovlView}); /* 고교·대학(사용자 11-21): 스카우트 화면의 아마추어 야구를 리그 탭에서도 리그처럼 본다 */
+  return subTabs('league')+(s==='stand'||s==='score'?lgStrip():'')+mergedBody('league',s,{feat:featView,abroad:abroadView,hist:histView,stand:standView,score:scoreHub,wire:wireView,world:worldNewsView,teams:teamsView,rec:recView,dist:distView,tdata:teamDataView,park:parkView,assoc:assocView,nt:ntView,am:()=>`<div class="ws-scroll lg-am-scroll" tabindex="0">${amHubPage()}</div>`,ovs:ovlView}); /* 고교·대학(사용자 11-21): 스카우트 화면의 아마추어 야구를 리그 탭에서도 리그처럼 본다 */
 }
+/* 리그 스코어 줄(owner 12-01, 농구 FM류 리그 홈 참고): 최근 경기일 점수 + 오늘 예정 경기. 우리 경기 강조, 누르면 박스스코어. 날짜는 ‹ › 로 */
+function lgStrip(){ try{ const days=[...new Set(G.teams.flatMap(t=>tlOf(t.id).map(x=>x[5])))].sort((a,b)=>a-b); const today=(typeof dayGames==='function'?dayGames(G.day):[]).filter(x=>x[0]!=null&&x[1]!=null);
+  if(!days.length&&!today.length)return ''; let d=UI.lsd; if(d==null||!days.includes(d))d=days[days.length-1]; const i=days.indexOf(d);
+  const gs=[]; if(d!=null)for(const t of G.teams)for(const x of tlOf(t.id))if(x[5]===d&&x[3]===1)gs.push({h:t.id,a:x[4],hs:x[1],as:x[2]});
+  const res=gs.map(s=>{ const gi=G.games.findIndex(g=>g.day===d&&g.home===s.h&&g.away===s.a), me=s.h===G.user||s.a===G.user; const r=(tid,a,b)=>`<span class="ls-t${a>b?' w':''}">${badge(tid,14)}<i>${esc(tshort(tid))}</i><b>${a}</b></span>`;
+    return `<div class="ls-g${me?' me':''}"${gi>=0?` data-a="openGame" data-v="${gi}" role="button" tabindex="0" title="박스스코어 보기"`:''}><em>종료</em>${r(s.a,s.as,s.hs)}${r(s.h,s.hs,s.as)}</div>`; }).join('');
+  const done=days.includes(G.day), up=done?'':today.map(([h,a])=>{ const me=h===G.user||a===G.user; return `<div class="ls-g up${me?' me':''}"><em>오늘</em><span class="ls-t">${badge(a,14)}<i>${esc(tshort(a))}</i></span><span class="ls-t">${badge(h,14)}<i>${esc(tshort(h))}</i></span></div>`; }).join('');
+  const nav=`<div class="ls-nav"><button class="btn small" data-a="lsDay" data-v="${days[i-1]??''}"${i>0?'':' disabled'}>‹</button><b>${d!=null?dsh(d):'-'}</b><button class="btn small" data-a="lsDay" data-v="${days[i+1]??''}"${i>=0&&i<days.length-1?'':' disabled'}>›</button></div>`;
+  return `<div class="ls-strip">${nav}<div class="ls-list">${res}${d===days[days.length-1]?up:''}</div></div>`; }catch(e){ return ''; } }
 /* 리그 분포(FM식 산점도): 같은 시즌·같은 군 기록으로 두 지표를 함께. 리그 선수는 회색, 우리 선수는 강조와 이름. 기록에 있는 지표만 쓰고 숨은 능력은 쓰지 않는다 */
 /* ===== 리그 분포(선수 산점도): 가로·세로 지표를 따로 고르고(같은 지표 금지), 포지션·최소 표본으로 비교 집단을 좁힌다.
    기본 차트(DS_AX)는 자주 쓰는 조합을 한 번에 고르는 바로가기. 점선은 표시된 선수의 산술 평균(리그 공식 합산 기록과 다름).
@@ -54923,6 +54939,7 @@ Object.assign(A,{
   tsort(v){UI.tsortBy=Object.assign({},UI.tsortBy,{[UI.trade.side||'get']:v});UI.trade.sort=v;render();}, /* 상대·우리 선수 정렬을 따로 기억(제보 11-17) */
   tradeSeg(v){ UI.trade.seg=v; render(); },
   tradeDet(v){ UI.trade.det=v==='1'; render(); },
+  lsDay(v){ if(v==='')return; UI.lsd=+v; render(); },
   tpick(v){const [side,id]=v.split(':');const arr=UI.trade[side];const i=arr.indexOf(+id);i>=0?arr.splice(i,1):arr.push(+id);UI.trade.msg='';UI.trade.want=null;render();},
   pkT(v){ const tr=UI.trade; const i=v.indexOf(':'), side=v.slice(0,i), k=v.slice(i+1); tr.pk=pkNorm(tr.pk); const L=tr.pk[side]; const j=L.indexOf(k); if(j>=0)L.splice(j,1); else L.push(k); render(); },
   treset(){UI.trade.give=[];UI.trade.get=[];UI.trade.pk=null;UI.trade.cash=0;UI.trade.counters=null; /* 현금·지난 역제안도 비운다(검수 11-08c) */UI.trade.msg='';UI.trade.want=null;render();},

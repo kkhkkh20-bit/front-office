@@ -13573,6 +13573,8 @@ T('[owner 12-01 해외 대진표] 해외 포스트시즌은 시리즈마다 기�
   ok(ra===rb&&A.ch===B.ch&&A.sr===B.sr,lg+' 기록이 난수나 결과를 바꿈'); ok(Array.isArray(A.br)&&A.br.length===OVL_BR_N[lg]&&!B.br,lg+' 시리즈 기록 수 '+(A.br&&A.br.length)); const f0=A.br[A.br.length-1]; ok((f0[2]?f0[1]:f0[0])===A.ch,lg+' 마지막 시리즈가 결승이 아님'); } });
 T('[카페 12-01 FA 계약 연장 하한] 연 40억 FA 계약 선수는 시장 가치가 떨어져도 지금 연봉의 55%(31세 이하) 아래로 연장하지 않는다',()=>{ fresh(); const p=domestic(G.user).find(q=>!q.isP&&!q.prospect); p.faC=true; p.yrs=1; p.sal=4000; p.age=30;
   ok(extFloor(p,1)===round5(4000*.55),'하한 '+extFloor(p,1)); ok(extDemandAll(p,1,G.user)>=2200,'요구액이 하한보다 낮음 '+extDemandAll(p,1,G.user)); p.age=33; ok(extFloor(p,1)===round5(4000*.45),'32~34세 하한'); p.age=36; ok(extFloor(p,1)===round5(4000*.35),'35세 이상 하한'); });
+T('[카페 12-01 해외 FA 알림] 우리 선수가 해외 FA로 떠나면 소식함 중요 알림이 오고, 라운드 기록 없는 신인은 undefined 대신 신인 입단으로 보인다',()=>{ fresh(); const p=domestic(G.user).find(q=>!q.foreign&&!q.prospect); const m0=G.mail.length; ovsLeave(p,'MLB','테스트 구단',2,500,'해외 FA',0); ok(G.mail.length>m0&&G.mail.some(m=>String(m.subj).includes('해외 FA')&&m.imp),'해외 FA 알림 없음');
+  ok(dpkTxt({y:2026})==='지명'&&!/undefined/.test(dpkTxt({})),'라운드 없는 지명 글'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

@@ -3,8 +3,17 @@
 function lsegFix(s){ if(s==='board'||!s)return 'stand'; if(s==='sched'){ UI.it=UI.it||{}; UI.it.sres='cal'; return 'score'; } if(s==='games')return 'score'; if(s==='lead')return 'rec'; return s; }
 function leagueView(){ UI.lseg=lsegFix(UI.lseg); UI.lseg=ALIAS.league[UI.lseg]||UI.lseg; if(!SUBS.league.some(x=>x[0]===UI.lseg))UI.lseg='stand';
   const s=UI.lseg;
-  return subTabs('league')+mergedBody('league',s,{feat:featView,abroad:abroadView,hist:histView,stand:standView,score:scoreHub,wire:wireView,world:worldNewsView,teams:teamsView,rec:recView,dist:distView,tdata:teamDataView,park:parkView,assoc:assocView,nt:ntView,am:()=>`<div class="ws-scroll lg-am-scroll" tabindex="0">${amHubPage()}</div>`,ovs:ovlView}); /* 고교·대학(사용자 11-21): 스카우트 화면의 아마추어 야구를 리그 탭에서도 리그처럼 본다 */
+  return subTabs('league')+(s==='stand'||s==='score'?lgStrip():'')+mergedBody('league',s,{feat:featView,abroad:abroadView,hist:histView,stand:standView,score:scoreHub,wire:wireView,world:worldNewsView,teams:teamsView,rec:recView,dist:distView,tdata:teamDataView,park:parkView,assoc:assocView,nt:ntView,am:()=>`<div class="ws-scroll lg-am-scroll" tabindex="0">${amHubPage()}</div>`,ovs:ovlView}); /* 고교·대학(사용자 11-21): 스카우트 화면의 아마추어 야구를 리그 탭에서도 리그처럼 본다 */
 }
+/* 리그 스코어 줄(owner 12-01, 농구 FM류 리그 홈 참고): 최근 경기일 점수 + 오늘 예정 경기. 우리 경기 강조, 누르면 박스스코어. 날짜는 ‹ › 로 */
+function lgStrip(){ try{ const days=[...new Set(G.teams.flatMap(t=>tlOf(t.id).map(x=>x[5])))].sort((a,b)=>a-b); const today=(typeof dayGames==='function'?dayGames(G.day):[]).filter(x=>x[0]!=null&&x[1]!=null);
+  if(!days.length&&!today.length)return ''; let d=UI.lsd; if(d==null||!days.includes(d))d=days[days.length-1]; const i=days.indexOf(d);
+  const gs=[]; if(d!=null)for(const t of G.teams)for(const x of tlOf(t.id))if(x[5]===d&&x[3]===1)gs.push({h:t.id,a:x[4],hs:x[1],as:x[2]});
+  const res=gs.map(s=>{ const gi=G.games.findIndex(g=>g.day===d&&g.home===s.h&&g.away===s.a), me=s.h===G.user||s.a===G.user; const r=(tid,a,b)=>`<span class="ls-t${a>b?' w':''}">${badge(tid,14)}<i>${esc(tshort(tid))}</i><b>${a}</b></span>`;
+    return `<div class="ls-g${me?' me':''}"${gi>=0?` data-a="openGame" data-v="${gi}" role="button" tabindex="0" title="박스스코어 보기"`:''}><em>종료</em>${r(s.a,s.as,s.hs)}${r(s.h,s.hs,s.as)}</div>`; }).join('');
+  const done=days.includes(G.day), up=done?'':today.map(([h,a])=>{ const me=h===G.user||a===G.user; return `<div class="ls-g up${me?' me':''}"><em>오늘</em><span class="ls-t">${badge(a,14)}<i>${esc(tshort(a))}</i></span><span class="ls-t">${badge(h,14)}<i>${esc(tshort(h))}</i></span></div>`; }).join('');
+  const nav=`<div class="ls-nav"><button class="btn small" data-a="lsDay" data-v="${days[i-1]??''}"${i>0?'':' disabled'}>‹</button><b>${d!=null?dsh(d):'-'}</b><button class="btn small" data-a="lsDay" data-v="${days[i+1]??''}"${i>=0&&i<days.length-1?'':' disabled'}>›</button></div>`;
+  return `<div class="ls-strip">${nav}<div class="ls-list">${res}${d===days[days.length-1]?up:''}</div></div>`; }catch(e){ return ''; } }
 /* 리그 분포(FM식 산점도): 같은 시즌·같은 군 기록으로 두 지표를 함께. 리그 선수는 회색, 우리 선수는 강조와 이름. 기록에 있는 지표만 쓰고 숨은 능력은 쓰지 않는다 */
 /* ===== 리그 분포(선수 산점도): 가로·세로 지표를 따로 고르고(같은 지표 금지), 포지션·최소 표본으로 비교 집단을 좁힌다.
    기본 차트(DS_AX)는 자주 쓰는 조합을 한 번에 고르는 바로가기. 점선은 표시된 선수의 산술 평균(리그 공식 합산 기록과 다름).

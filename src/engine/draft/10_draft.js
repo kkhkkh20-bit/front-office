@@ -257,7 +257,7 @@ function penOrder(order,pen){ const n=order.length; pen=pen.filter(t=>order.incl
    신생 구단이 둘이면 1라운드 순서대로 번갈아. 거래할 수 없는 지명권(pkOwner 없음). 난수 없음. 새 게임 세계 만들기에서는 끔(WORLD_BUILD) */
 const DRAFT_PRI_N=2;
 function draftPriTids(D){ if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD>0)return []; return ((D&&D.r1)||[]).filter(tid=>{ const t=G.teams[tid]; return !!(t&&t.born===G.year); }); }
-function dpkTxt(k){ return k&&k.rd===0?`우선지명 ${k.no}순위`:`${k&&k.rd}라운드 ${k&&k.no}순위`; } /* 순번 글: 우선지명은 라운드 대신 '우선지명' */
+function dpkTxt(k){ if(!k||k.rd==null||k.no==null)return '지명'; return k.rd===0?`우선지명 ${k.no}순위`:`${k&&k.rd}라운드 ${k&&k.no}순위`; } /* 순번 글: 우선지명은 라운드 대신 '우선지명' */
 function dpkS(k){ return k&&k.rd===0?`우선-${k.no}`:`${k&&k.rd}-${k&&k.no}`; }
 function draftPlan(){ const D=draftOrders(); if(!D)return null; const picks=[]; const N=draftPriTids(D); if(N.length)for(let i=0;i<DRAFT_PRI_N;i++)N.forEach(tid=>picks.push({rd:0,no:picks.length+1,tid,pid:null,pri:true})); for(let r=0;r<DRAFT_ROUNDS;r++)(r===0?D.r1:D.r2).forEach((tid,i)=>{ const own=pkOwner(G.year,r+1,tid); picks.push(own===tid?{rd:r+1,no:i+1,tid,pid:null}:{rd:r+1,no:i+1,tid:own,from:tid,pid:null}); }); return picks; }
 function draftNo(tid){ const o=draftOrders(); if(!o)return null; const r1=o.r1.indexOf(tid)+1, r2=o.r2.indexOf(tid)+1, r1o=[...o.r2].indexOf(tid)+1; const f=(draftPlan()||[]).find(k=>k.tid===tid); /* 지명권 거래를 반영한 실제 첫 지명(검수 11-07) */ return {r1,r2,pen:o.pen.includes(tid)&&r1!==r1o,y:o.y,first:f?{rd:f.rd,no:f.no}:null}; } /* pen: 실제로 순번이 내려간 때만(검수 11-07) */

@@ -68,3 +68,8 @@
 @media(max-width:1300px){.tb-grid{grid-template-columns:1fr}}
 .tb-t td,.tb-t th{padding:3px 3px;font-size:11.5px}.tb-t td .rc{min-width:24px}.tb-t td.small{font-size:11px}
 @media(max-width:1500px){.tb-t td:nth-child(4),.tb-t th:nth-child(4){display:none}}
+
+/* 리그 스코어 줄(37_league_tab lgStrip) */
+.ls-strip{display:flex;align-items:stretch;gap:8px;margin:0 0 8px;min-width:0}.ls-nav{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0 4px;flex:none}.ls-nav b{font-size:12px}.ls-nav .btn{min-height:22px;padding:0 8px}
+.ls-list{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;min-width:0;flex:1}.ls-g{flex:none;display:grid;gap:2px;min-width:112px;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel);cursor:default}.ls-g[role=button]{cursor:pointer}.ls-g.me{border-color:var(--team-hi,#4fa3ff)}.ls-g em{font-style:normal;font-size:10px;color:var(--muted)}.ls-g.up em{color:#d9a521}
+.ls-t{display:flex;align-items:center;gap:5px;font-size:12px;opacity:.7}.ls-t.w{opacity:1;font-weight:700}.ls-t i{font-style:normal;flex:1}.ls-t b{font-variant-numeric:tabular-nums}
