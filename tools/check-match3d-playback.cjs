@@ -368,11 +368,9 @@ async function checkCrowd(page,homer){
   assert(await page.evaluate(k=>{
     const g=G.games[0],ph=g.pbp[k][20],card=document.getElementById('md-contact-card');
     if(!ph)return card.hidden;
-    const values=[...card.querySelectorAll('dd')].map(e=>parseInt(e.textContent,10));
     const dot=document.querySelector('.md-field-zone .md-pitch-dot.latest'),pitch=cPitchSeq(g,k).at(-1);
-    return !card.hidden&&values[0]===ph[0]&&values[1]===ph[1]&&values[2]===Math.round(Math.hypot(ph[4],ph[5]))
-      &&!!card.querySelector('svg circle')&&dot?.getBoundingClientRect().width>0&&+dot.dataset.x===pitch.x&&+dot.dataset.y===pitch.y;
-  },homer),'The in-flight card or visible last pitch disagreed with the written record');
+    return card.hidden&&dot?.getBoundingClientRect().width>0&&+dot.dataset.x===pitch.x&&+dot.dataset.y===pitch.y;
+  },homer),'Flight must show the last pitch until the home run is scored');
   await page.waitForFunction(()=>Match3D.info().crowd.phase==='homer'&&Match3D.info().crowd.raised>0,null,{timeout:60000,polling:50});
   const result=await page.evaluate(()=>{const {crowd,bench}=Match3D.info();return {crowd,bench,mute:!sndPref()};});
   assert(result.mute&&result.crowd.home===false&&result.crowd.level>.9&&result.bench.cheer==='a',JSON.stringify(result));
@@ -381,6 +379,12 @@ async function checkCrowd(page,homer){
     return UI.cast.completed===k&&+score.textContent===row[7]&&score.classList.contains('pop')
       &&!notice.hidden&&notice.textContent.includes('홈런 +'+row[6]+'점')&&Match3D.info().board.sa===row[7];
   },homer,{timeout:60000,polling:30});
+  assert(await page.evaluate(k=>{
+    const card=document.getElementById('md-contact-card'),ph=G.games[0].pbp[k][20];
+    const values=[...card.querySelectorAll('dd')].map(e=>parseInt(e.textContent,10));
+    return card.getBoundingClientRect().width>0&&!!card.querySelector('svg circle')&&document.querySelector('.md-field-zone').getBoundingClientRect().width===0
+      &&values[0]===ph[0]&&values[1]===ph[1]&&values[2]===Math.round(Math.hypot(ph[4],ph[5]));
+  },homer),'Scored home run must replace the zone with recorded flight metrics');
   await page.evaluate(()=>A.castInning());
   const cleared=await page.evaluate(()=>({phase:Match3D.info().crowd.phase,bench:Match3D.info().bench.cheer,scoreNotice:document.getElementById('md-score-change').hidden,contact:document.getElementById('md-contact-card').hidden}));
   assert.deepEqual(cleared,{phase:null,bench:null,scoreNotice:true,contact:true});
@@ -397,6 +401,8 @@ async function checkCrowd(page,homer){
   await page.evaluate(k=>castJump(k,true),deepOut.k);
   await page.waitForFunction(()=>Match3D.info().crowd.phase==='defense',null,{timeout:60000,polling:50});
   assert.equal(await page.evaluate(()=>Match3D.info().crowd.home),deepOut.home);
+  await page.waitForFunction(k=>UI.cast.completed===k,deepOut.k);
+  assert(await page.evaluate(()=>document.getElementById('md-contact-card').hidden&&document.querySelector('.md-field-zone').getBoundingClientRect().width>0));
   console.log('Away home run, committed HUD score, defensive catch, muted crowd animation and reset on inning skip passed');
 }
 
@@ -572,7 +578,7 @@ async function checkBatting(page){
     const skipped=await capture();
     assert.deepEqual({k:skipped.k,play:skipped.play,score:skipped.score,board:skipped.board,ball:skipped.ball},
       {k:target.k,play:false,score:target.score,board:[...target.score,target.half,0,0],ball:null});
-    const runners=await page.evaluate(()=>({html:document.querySelectorAll('#cs-bases .occupied').length,
+    const runners=await page.evaluate(()=>({html:document.querySelectorAll('#md-hud-diamond .on').length,
       actors:Match3D.info(true).players.filter(a=>a.role==='runner'&&a.visible).length}));
     assert.deepEqual(runners,{html:0,actors:0},'An inning skip left runners from the previous inning');
     await page.waitForTimeout(550);

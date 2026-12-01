@@ -24,7 +24,7 @@ for(const size of [{width:1280,height:720},{width:1366,height:768},{width:1920,h
    if(document.querySelectorAll('.md-pitch-dot').length!==Math.min(6,i+1)||document.querySelectorAll('.md-pitch-history li').length!==Math.min(4,i+1))failures.push('공개 범위');
  }
  const dock=document.querySelector('.md-pitch-dock').getBoundingClientRect(),bso=document.querySelector('#cs-bso').getBoundingClientRect(),field=document.querySelector('.md-field-body').getBoundingClientRect(),duel=document.querySelector('#cs-vs').getBoundingClientRect(),host=document.querySelector('.cast').getBoundingClientRect();
- const bases=[...document.querySelectorAll('#cs-bases .md-base-pill')],state=cBefore(g,k);if(bases.length!==3||bases.some((e,i)=>e.classList.contains('occupied')!==!!state.bases[i]))failures.push('현재 주자 표시');
+ const bases=[...document.querySelectorAll('#md-hud-diamond [data-base]')],state=cBefore(g,k);if(bases.length!==3||bases.some((e,i)=>e.classList.contains('on')!==!!state.bases[i]))failures.push('현재 주자 표시');
  const countPanel=document.querySelector('#cs-bso').closest('.cs-board'),count=countPanel.getBoundingClientRect();
  if(!bso.width||!bso.height||bso.left<count.left-1||bso.right>count.right+1||bso.top<count.top-1||bso.bottom>count.bottom+1)failures.push('카운트 패널 내부 표시');
  if((innerWidth>1000?count.top<field.top-1:count.bottom>field.top+1)||dock.top<field.bottom-1)failures.push('상단 카운트와 하단 투구판');

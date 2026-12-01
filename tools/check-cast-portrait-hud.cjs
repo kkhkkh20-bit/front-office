@@ -1,4 +1,4 @@
-/* Verify one live HUD in fallback and WebGL, including named runners on every occupied base. */
+/* Verify one live HUD in fallback and WebGL, including base occupancy on every occupied base. */
 const assert=require('node:assert/strict');
 const path=require('node:path');
 const {chromium}=require('playwright');
@@ -27,25 +27,20 @@ function readHud(){
   const header=q('.cs-top'),field=q('.md-field-body'),hud=q('.md-field-hud'),desktop=innerWidth>1000,bad=[];
   const aboveField=e=>shown(e)&&header.contains(e)&&box(e).bottom<=box(field).top+1;
   if(desktop&&(!shown(hud)||box(hud).top<box(field).top||box(hud).right>box(field).right))bad.push('desktop field HUD bounds');
-  for(const id of ['cs-sa','cs-sh','cs-inn','cs-B','cs-S','cs-Ob','cs-bases']){
-    const el=q('#'+id),numeric=desktop&&['cs-B','cs-S'].includes(id);
-    const placed=desktop?hud.contains(el)&&(numeric?!shown(el):shown(el)):aboveField(el);
+  for(const id of ['cs-sa','cs-sh','cs-inn','cs-B','cs-S','cs-Ob']){
+    const el=q('#'+id);
+    const placed=desktop?hud.contains(el)&&shown(el):aboveField(el);
     if(!placed||document.querySelectorAll('#'+id).length!==1)bad.push('missing or duplicated '+id);
   }
   if(desktop?!(shown(q('#cs-vs'))&&hud.contains(q('#cs-vs'))):!aboveField(q('#cs-vs')))bad.push('matchup');
   if(desktop){
     if(!shown(q('.md-pitcher-today'))||!shown(q('.md-batter-season'))||!shown(q('.md-hud-kind')))bad.push('broadcast player details');
     const diamond=q('#md-hud-diamond'),count=q('#md-count-short'),tracker=q('.md-field-track');
-    if(!shown(count)||!shown(diamond)||[...diamond.children].some((el,i)=>el.classList.contains('on')!==!!b.bases[i]))bad.push('count or diamond');
+    if(shown(count)||!shown(diamond)||[...diamond.children].some((el,i)=>el.classList.contains('on')!==!!b.bases[i]))bad.push('count or diamond');
     if(!shown(tracker)||!shown(tracker.querySelector('.md-zone-map'))||box(hud).right>=box(tracker).left||box(tracker).right>box(field).right)bad.push('pitch overlay placement');
   }
-  const pills=[...document.querySelectorAll('#cs-bases .md-base-pill')];
-  if(pills.length!==3)bad.push('three base slots');
-  for(const [i,pill] of pills.entries()){
-    const id=b.bases[i],label=pill.querySelector('b');
-    if(pill.dataset.base!==String(i+1)||pill.classList.contains('occupied')!==!!id
-      ||label?.textContent!==(id?mdPlayer(g,id).name:'비어 있음')||label.scrollWidth>label.clientWidth+1)bad.push('base '+(i+1));
-  }
+  const bases=q('#md-hud-diamond');
+  if(q('#cs-bases')||!shown(bases)||[...bases.children].some((el,i)=>el.classList.contains('on')!==!!b.bases[i]))bad.push('base occupancy');
   const outs=q('#cs-Ob').querySelectorAll('.on').length;
   if(outs!==b.outs||q('#cs-bso').dataset.outs!==String(b.outs)||!q('#cs-count-summary').textContent.endsWith(b.outs+'아웃'))bad.push('outs');
   const pid=cPit(g,k),count=q('#cs-pitcher-count'),expected=cPitchTotalBefore(g,k+(UI.cast.completed===k?1:0),pid);
@@ -104,7 +99,7 @@ function readHud(){
           assert.equal(await details.locator('.md-zone-map').isVisible(),false);
         }
         assert.deepEqual(errors,[]);
-        console.log(mode.name+' at 1366×768, 390×844 and 844×390: named runners, third out, single HUD and optional pitch detail passed');
+        console.log(mode.name+' at 1366×768, 390×844 and 844×390: base occupancy, third out, single HUD and optional pitch detail passed');
       }finally{await browser.close();}
     }
   }finally{await server.close();}

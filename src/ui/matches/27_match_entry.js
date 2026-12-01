@@ -56,11 +56,11 @@ function cPrepClose(c){c.pre=0;document.getElementById('cs-3d')?.removeAttribute
 /* 휴대폰 중계는 화면 세로에 딱 맞춘다(사용자 11-05: 드래그하지 않게): 중계 판 위쪽부터 아래 탭바 위까지 */
 function castHudPlace(cast){
  const header=cast.querySelector('.cs-top'),strip=cast.querySelector('.md-live-strip'),hud=cast.querySelector('.md-field-hud');
- const score=cast.querySelector('#md-live-score'),bases=cast.querySelector('#cs-bases'),players=cast.querySelector('#cs-vs');
+ const score=cast.querySelector('#md-live-score'),players=cast.querySelector('#cs-vs');
  const tracker=cast.querySelector('.md-field-track'),zone=cast.querySelector('.md-zone-map'),detail=cast.querySelector('.md-pitch-detail-body');
  const field=innerWidth>1000&&cast.dataset.view==='field';
- if(field&&score.parentElement!==hud){hud.append(players,score,bases);tracker.querySelector('.md-field-zone').append(zone);}
- if(!field&&score.parentElement!==header){header.prepend(score);strip.append(bases,players);detail.insertBefore(zone,detail.querySelector('.md-pitch-history'));}
+ if(field&&score.parentElement!==hud){hud.append(players,score);tracker.querySelector('.md-field-zone').append(zone);}
+ if(!field&&score.parentElement!==header){header.prepend(score);strip.append(players);detail.insertBefore(zone,detail.querySelector('.md-pitch-history'));}
  if(hud.hidden===field)hud.hidden=tracker.hidden=!field;
  cast.toggleAttribute('data-field-hud',field);
 }
