@@ -64,3 +64,48 @@ Checks passed: static, full new-game state and main RNG (1,511,372 draws), Rain 
 - All three browser regression checks reproduced on the previous build and passed on the new build. Chrome also passed check-match.cjs at six viewport sizes with WebGL disabled. The scoreboard data was tested directly.
 - The standard full build did not finish during verification. Rebuilt index.html with the four changed UI modules, verified the existing engine bundle matched dist/engine.js, and reused the unchanged embedded 3D bundle. Parsed the updated UI bundle. Static and full new-game state/main RNG baseline checks passed. No deployment.
 - Rule checks passed: ONLY="감독 모드 11-25" (6), ONLY="투수 정보" (6), and ONLY="공별 기록" (6).
+
+## 2026-12-01 — WebGL replay controls
+
+- Branch: codex/engine-rules. Change commit: eea2054.
+- On the previous build, pausing while a scored play was being announced reverted the visible score from 1-0 to 0-0. Playback now advances its cursor past a committed play when pausing or changing playback mode, and canceled animation callbacks are bound to their original scene. A new next-inning control seeks to the first recorded event of the following inning and pauses there.
+- Rebuilt the HTML with the changed UI modules. The engine and embedded 3D bundle were unchanged. Static and new-game state/main RNG baseline checks passed.
+- The new browser test uses a native simulation fixture with 70 recorded events and Chrome WebGL on an Intel Direct3D 11 renderer. It covers pausing during pitches and after scoring, resuming, and skipping under active playback with a pending callback.
+- Full WebGL playback reached the final card through the normal replay loop. The recorded 2-0 score, 6-2 hits and 0-1 errors matched the 3D board after all 70 events. The renderer recorded 5,006 frames and 48 field camera shots. The full-game test accelerated animation time. The active-skip controls test, check-match.cjs at six viewport sizes, and the two targeted rule cases for pitch-record RNG and walk-off runner movements also passed. No deployment.
+
+## 2026-12-01 — Batting motions and follow-through grip
+
+- Branch: codex/engine-rules. Change commit: 63cc5eb.
+- Retargeted the four owner-supplied FBXs to the existing player rig. Added two swing variations, one alternate stance, and one walk-in clip. The plate-appearance key chooses the swing without touching the simulation RNG. The walk-in is used for selected first appearances in full replay.
+- A right-handed hitter carries the bat in the left glove throughout the swing, with the right hand supporting the bat until contact. Switch hitters use the mirrored rig. Running or a home-run bat flip waits for the swing follow-through.
+- Full HTML and 3D build completed. Static, full new-game state and main RNG, and the pitch-record RNG rule check passed. The new Chrome WebGL batting test verifies all three swing choices, 30 right- and left-handed poses, the alternate stance, and the walk-in. The previous build failed the left-hand grip assertion.
+- Normal Chrome WebGL playback reached the end after all 70 recorded events with a 2-0 score, 6-2 hits, and 0-1 errors matching the box score. It rendered 5,184 frames. No deployment.
+
+## 2026-12-01 — Broadcast crowd and fielding continuity
+
+- Branch: codex/engine-rules. Change commit: a9c122e.
+- Separate the crowd reaction from audio gain. Deep balls trigger a low-key anticipatory response. A confirmed homer or deep catch resolves it for the batting or fielding side, and ordinary hits and scored runs get different intensities. Attendance, colors and movement now use the same location for overlapping crowd meshes.
+- Tie delayed outfield pursuit and pickup audio to the current scene. Scene changes clear crowd and dugout reactions.
+- References for the timing and contrast between air time and the outcome. [Freeman walk-off field view](https://www.mlb.com/video/field-view-electric-crowd-reaction-of-freeman-s-slam) and [Mullins warning-track catch](https://www.mlb.com/news/cedric-mullins-robs-homer-hits-game-winning-homer-vs-mariners).
+- Full HTML/3D build, static checks, the new-game/main RNG baseline, and the walk-off runner movement rule check passed. The original build completed the 70-event full-game playback with the recorded 2-0 score.
+- Chrome WebGL targeted checks used recorded away home-run and deep fly-out plays. Away crowd and dugout reacted while muted, the defending side reacted after the catch, and inning skip cleared the previous reactions. The six-viewport dashboard check also passed.
+- The updated build also finished all 70 events in Chrome WebGL. Its 2-0 score, 6-2 hits, and 0-1 errors matched the recorded box score. No deployment.
+
+## 2026-12-01 — Between-pitch replay records
+
+- Branch: codex/engine-rules. Change commit: 691130f.
+- The old WebGL replay assigned a home-plate tag to the third baseman, left multiple runners stationary on a wild-pitch advance, left a picked-off runner on base, and showed the reliever before a change at the first recorded event. All four reproduced in the new regression fixture on the previous build.
+- Replay now animates the catcher tag at home, moves every recorded runner, removes picked-off runners, and uses the recorded starter until the incoming reliever enters. The plays commit to the score and base displays at the same time.
+- The first fix exposed a second scene synchronization bug. A runner model could retain a queued exit from the previous play after a seek and overwrite the recorded movement. Scene reset now clears exit timings and the old visibility state.
+- Full HTML build, static checks, and full new-game/main RNG baseline passed.
+- Chrome WebGL regression passed all five cases using controlled replay rows on a native game fixture. The basic dashboard passed six viewport checks. The rule check for caught stealing and pitcher outs passed.
+- The final build completed all 70 recorded events in Chrome WebGL. Both score displays matched the box score at 2-0, with 6-2 hits and 0-1 errors. No deployment.
+
+## 2026-12-01 — Completed-play dashboard consistency
+
+- Branch: codex/engine-rules. Change commit: 67ac9ce.
+- Reproduced four issues in Chrome WebGL on the previous build. The inning-by-inning totals lagged after a run, switching the roster brought back the last pitch and overwrote the result, the 3D board capped the third out at two, and the runner name appeared in the pitcher slot on a steal.
+- Update the dashboard from the committed play immediately. A result snapshot preserves the current offensive half and excludes substitutions from the next play. The roster toggle redraws only the roster. Use the active pitcher for the corner scorebug and show the actual third out on the physical board.
+- Full HTML and 3D build, static check, and pitch-record RNG rule check passed.
+- The four Chrome WebGL transition assertions now pass. The five prior baserunning and pitching-change assertions, six-viewport dashboard checks, and the full new-game state and main RNG baseline also passed.
+- The final build also played all 70 events in Chrome WebGL. The 2-0 score, 6-2 hits and 0-1 errors matched the game record. No deployment.

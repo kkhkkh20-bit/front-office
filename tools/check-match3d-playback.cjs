@@ -3,6 +3,172 @@ const path=require('node:path');
 const {chromium}=require('playwright');
 const {startHtmlServer}=require('./lib/ui-server.cjs');
 
+async function checkTransitions(page){
+  const results=await page.evaluate(()=>{
+    const g=G.games[0],L=g.pbp,scoring=L.findIndex(x=>typeof x[1]==='number'&&x[6]>0);
+    const third=L.findIndex((x,i)=>typeof x[1]==='number'&&x[4]===3&&L[i+1]?.[0]>x[0]);
+    if(scoring<0||third<0)throw Error('Missing scoring or half-inning fixture');
+    const beforeResult=k=>{
+      castJump(k,false);
+      const seq=cPitchSeq(g,k);
+      if(seq.length)cShowPitch(g,k,seq,seq.length-1);
+      cBoard(g,pbpState(g,k),true);
+    };
+    beforeResult(scoring);
+    const line=[...document.querySelectorAll('#md-linescore .runs')].map(el=>+el.textContent);
+    const resultBoard=Match3D.info().board;
+    A.castTeam('a');
+    const afterTab=Match3D.info().board;
+    const totals=line[0]===L[scoring][7]&&line[1]===L[scoring][8]&&+document.getElementById('md-seek').value===scoring+1;
+    const rosterKeepsResult=!afterTab.pitch&&afterTab.playText===resultBoard.playText;
+    beforeResult(third);
+    const thirdOut=Match3D.info().board.outs===3&&document.getElementById('md-status').textContent===cHalfTxt(L[third][0])+' \u00B7 3\uC544\uC6C3';
+    const first=g.box.a.lineup[0].id,pitcher=g.box.h.pit[0].id;
+    const fixture={...g,pbp:[[0,first,pitcher,'1B',0,[first,0,0],0,0,0],[0,'SB',first,0,[0,first,0]]]};
+    G.games[0]=fixture;
+    let runnerLabel;
+    try{
+      castJump(1,false);
+      runnerLabel=document.querySelectorAll('#md-bug .mb-who span')[1]?.textContent==='P '+pNmAny(pitcher,g);
+    }finally{G.games[0]=g;castJump(0,false);}
+    return {totals,rosterKeepsResult,thirdOut,runnerLabel,line,boardBeforeTab:resultBoard.playText,boardAfterTab:afterTab.playText};
+  });
+  assert(results.totals&&results.rosterKeepsResult&&results.thirdOut&&results.runnerLabel,JSON.stringify(results));
+  console.log('Completed scoring, roster switching, half-inning third out and pitcher label passed');
+}
+
+async function checkBaserunning(page){
+  const results=await page.evaluate(async()=>{
+    const original=G.games[0],bat=original.box.a.lineup.slice(0,3).map(row=>row.id);
+    const [starter,reliever]=original.box.h.pit.map(row=>row.id);
+    if(reliever==null)throw Error('Fixture has no relief pitcher');
+    const g={...original},[first,second]=bat;
+    UI.cast.mode='all';UI.cast.spd=10;
+    const hit=(id,result,bases,pid=starter)=>[0,id,pid,result,0,bases,0,0,0];
+    const results={};
+    async function play(rows,k){
+      g.pbp=rows;G.games[0]=g;castJump(k,false);
+      await cAnim(k);
+      return Match3D.info(true);
+    }
+    try{
+      const home=await play([hit(first,'3B',[0,0,first]),[0,'CS',first,1,[0,0,0]],hit(second,'OUT',[0,0,0])],1);
+      const catcher=original.box.h.lineup.find(row=>row.pos==='C').id;
+      results.homeTag=home.events.some(e=>e.key==='d'+catcher&&e.phase.includes('\uC544\uC6C3'));
+      results.homeOut=document.getElementById('cs-bso').dataset.outs==='1';
+      const advanceRows=[hit(first,'1B',[first,0,0]),hit(second,'1B',[second,first,0]),[0,'SB',first,0,[0,second,first],'WP']];
+      g.pbp=advanceRows;castJump(2,false);
+      const firstActor=()=>Match3D.info(true).players.find(a=>a.id===first&&a.role==='runner');
+      Match3D.leave('o'+first,3000);
+      const leaving=firstActor()?.leaveIn>0;
+      await play(advanceRows,2);
+      results.seekCleanup=leaving&&firstActor()?.leaveIn===0&&firstActor().visible;
+      const advances=[Match3D.actorDistance('o'+first,CBS[2]),Match3D.actorDistance('o'+second,CBS[1])];
+      results.advance=advances.every(d=>d!=null&&d<.1)||{advances,actors:Match3D.info(true).players.filter(a=>a.role==='runner').map(({id,position,moving})=>({id,position,moving})),bases:cBefore(g,2).bases,cards:[...document.querySelectorAll('#cs-stage .cc.of.run')].map(e=>[e.dataset.k,e.style.left,e.style.top])};
+      const pickoff=await play([hit(first,'2B',[0,first,0]),[0,'CS',first,1,[0,0,0],'PK']],1);
+      results.pickoff=pickoff.players.find(a=>a.id===first&&a.role==='runner')?.visible===false;
+      const rows=[[0,'PC',reliever],hit(first,'OUT',[0,0,0],reliever)];
+      g.pbp=rows;castJump(0,false);
+      results.oldPitcher=Match3D.info(true).players.find(a=>a.pitcher)?.id===starter;
+      const changed=await play(rows,0);
+      results.newPitcher=changed.players.find(a=>a.pitcher)?.id===reliever&&changed.board.pitcher===pNmAny(reliever,g);
+    }finally{G.games[0]=original;castJump(0,false);}
+    return results;
+  });
+  assert.deepEqual(results,{homeTag:true,homeOut:true,advance:true,pickoff:true,seekCleanup:true,oldPitcher:true,newPitcher:true});
+  console.log('Home tag, multi-runner advance, pickoff, seek cleanup and opening pitching change passed');
+}
+
+async function checkCrowd(page,homer){
+  assert(homer>=0,'The crowd fixture needs a recorded away home run');
+  await page.evaluate(k=>{UI.cast.mode='all';UI.cast.spd=2;castJump(k,true);},homer);
+  await page.waitForFunction(()=>Match3D.info().crowd.phase==='anticipate',null,{timeout:60000,polling:50});
+  const anticipation=await page.evaluate(()=>Match3D.info().crowd);
+  assert(anticipation.level<.3);
+  await page.waitForFunction(()=>Match3D.info().crowd.phase==='homer'&&Match3D.info().crowd.raised>0,null,{timeout:60000,polling:50});
+  const result=await page.evaluate(()=>{const {crowd,bench}=Match3D.info();return {crowd,bench,mute:!sndPref()};});
+  assert(result.mute&&result.crowd.home===false&&result.crowd.level>.9&&result.bench.cheer==='a',JSON.stringify(result));
+  await page.evaluate(()=>A.castInning());
+  const cleared=await page.evaluate(()=>({phase:Match3D.info().crowd.phase,bench:Match3D.info().bench.cheer}));
+  assert.deepEqual(cleared,{phase:null,bench:null});
+  const deepOut=await page.evaluate(()=>{
+    const g=G.games[0];
+    const k=g.pbp.findIndex((row,k)=>{
+      if(row[3]!=='OUT'||row[9]||gamePA(row).fc)return false;
+      const p=cContactPlan(g,k,cBefore(g,k),true);
+      return p.arc&&!p.gb&&p.spot&&Match3D.distance(CHM,p.spot)>62;
+    });
+    return k<0?null:{k,home:g.pbp[k][0]%2===0};
+  });
+  assert(deepOut,'The crowd fixture needs a recorded deep fly out');
+  await page.evaluate(k=>castJump(k,true),deepOut.k);
+  await page.waitForFunction(()=>Match3D.info().crowd.phase==='defense',null,{timeout:60000,polling:50});
+  assert.equal(await page.evaluate(()=>Match3D.info().crowd.home),deepOut.home);
+  console.log('Away home run, defensive catch, muted crowd animation and reset on inning skip passed');
+}
+
+async function checkBatting(page){
+  const batting=await page.evaluate(()=>{
+    const g=G.games[0],k=g.pbp.findIndex(row=>typeof row[1]==='number'),id=g.pbp[k][1],p=G.players[id],old=p.bt;
+    const clips=['swing','swing_hit_1','swing_hit_2'],result=[];
+    Match3D.viewBatter(true,'side');
+    try{
+      for(const side of ['\uC6B0','\uC88C']){
+        p.bt=side;castJump(k,false);Match3D.viewBatter(true,'side');
+        for(const name of clips){
+          const times=[0,.45,.90,1.20,1.51];
+          for(const t of times){
+            if(!Match3D.posePreview('batter',name,t)){
+              result.push({side,name,t,missing:true});continue;
+            }
+            const a=[...globalThis.__s.actors.values()].find(a=>a.role==='batter');
+            const bone=s=>a.model.getObjectByName('mixamorig'+s+'Hand');
+            const local=(bone,x,y,z)=>bone.localToWorld(bone.position.clone().set(x,y,z));
+            const glove=a.model.getObjectByName('Gear_BattingGlove_L'),left=bone('Left'),right=bone('Right');
+            const points=[];
+            for(let n=0;n<glove.geometry.attributes.position.count;n+=2){
+              const pt=left.worldToLocal(glove.localToWorld(glove.getVertexPosition(n,left.position.clone())));
+              if(pt.y>.07&&pt.y<.102)points.push(pt);
+            }
+            const center=points.reduce((sum,v)=>sum.add(v),left.position.clone().set(0,0,0)).multiplyScalar(1/points.length);
+            const shaft=a.bat.localToWorld(center.clone().set(0,.078,0)), upper=a.bat.localToWorld(center.clone().set(0,.145,0));
+            result.push({side,name,t,left:a.left,held:a.bat.visible,
+              lead:shaft.distanceTo(left.localToWorld(center)),
+              support:upper.distanceTo(local(right,.008,.084,-.010))});
+          }
+        }
+      }
+      p.bt='\uC6B0';castJump(k,false);
+      const chosen=[0,.5,.9].map(value=>{
+        Match3D.swing(900,'swing',value);
+        return Match3D.info(true).players.find(a=>a.role==='batter').actualClip;
+      });
+      const stance=Match3D.posePreview('batter','batting_stance_alt',.5);
+      const walkStart=Match3D.posePreview('batter','batter_walk_in',0);
+      const start=Match3D.bonesOf('batter').Hips;
+      Match3D.posePreview('batter','batter_walk_in',walkStart);
+      const end=Match3D.bonesOf('batter').Hips;
+      return {result,chosen,stance,walk:walkStart,walkDistance:Math.hypot(start[0]-end[0],start[2]-end[2])};
+    }finally{p.bt=old;castJump(k,false);}
+  });
+  for(const frame of batting.result){
+    assert(!frame.missing&&frame.held&&frame.lead<.018,JSON.stringify(frame));
+    assert.equal(frame.left,frame.side==='\uC88C');
+    if(frame.t===1.51)assert(frame.support>.12,'The trail hand did not release: '+JSON.stringify(frame));
+  }
+  assert.deepEqual(batting.chosen,['swing','swing_hit_1','swing_hit_2']);
+  assert(batting.stance>0&&batting.walk>0&&batting.walkDistance>.35);
+  console.log('Three swings, lead-hand grip in 30 poses, alternate stance and walk-in passed');
+  if(process.env.MATCH_GRIP_CAPTURE){
+    await page.evaluate(()=>{
+      const g=G.games[0],k=g.pbp.findIndex(row=>typeof row[1]==='number');G.players[g.pbp[k][1]].bt='\uC6B0';
+      castJump(k,false);Match3D.viewBatter(true,'side');Match3D.posePreview('batter','swing_hit_2',1.51);
+    });
+    const clip=await page.locator('.md-field-body').boundingBox();
+    await page.screenshot({path:process.env.MATCH_GRIP_CAPTURE,clip});
+  }
+}
+
 (async()=>{
   const server=await startHtmlServer(process.env.MATCH_REPLAY_HTML||path.resolve(__dirname,'../index.html'));
   let browser;
@@ -15,19 +181,26 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
     await page.route(/^https?:/,r=>new URL(r.request().url()).origin===new URL(server.url).origin?r.continue():r.abort());
     await page.goto(server.url);
     await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
-    const fixture=await page.evaluate(()=>{
+    const crowdOnly=process.argv.includes('--crowd');
+    const fixture=await page.evaluate(crowdOnly=>{
+      globalThis.__FO3D_DEBUG=true;
       return withRng(1203,()=>{
         buildWorld({lite:true});claimTeam(6);G.tut={done:true,step:99};G.medSet=true;
         G.day=G.cal.open;G.entryY=G.year;for(const t of G.teams)setEntry(t.id);
         const h=G.user,a=G.teams.find(t=>t.id!==h).id;
-        const game=simGame(G.day,h,a,false); applyGame(G.day,h,a,game,false);
+        let game;
+        for(let i=0;i<(crowdOnly?12:1);i++){
+          game=simGame(G.day,h,a,false);
+          if(!crowdOnly||game.pbp.some(row=>row[3]==='HR'&&row[0]%2===0))break;
+        }
+        applyGame(G.day,h,a,game,false);
         const g=gameRecord(G.day,h,a,game,'');G.games=[g];
         localStorage.setItem('fo_snd','0');UI.title=false;UI.tab='home';render();A.cast(0);
         castJump(0,false);UI.cast.mode='all';UI.cast.spd=3;
         const scoring=g.pbp.findIndex(row=>typeof row[1]==='number'&&row[6]>0);
-        return {scoring,plays:g.pbp.length,final:{sa:g.as,sh:g.hs}};
+        return {scoring,plays:g.pbp.length,final:{sa:g.as,sh:g.hs},awayHomer:g.pbp.findIndex(row=>row[3]==='HR'&&row[0]%2===0)};
       });
-    });
+    },crowdOnly);
     assert(fixture.scoring>=0&&fixture.scoring<fixture.plays-1,'The fixture needs a scoring play before the final play');
     try{
       await page.waitForFunction(()=>Match3D.ready()&&Match3D.info().renderFrames>0,null,{timeout:120000,polling:100});
@@ -39,6 +212,10 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
       throw e;
     }
     console.log('WebGL ready',fixture);
+    if(process.argv.includes('--transitions')){await checkTransitions(page);return;}
+    if(process.argv.includes('--baserunning')){await checkBaserunning(page);return;}
+    if(crowdOnly){await checkCrowd(page,fixture.awayHomer);return;}
+    if(process.argv.includes('--batting')){await checkBatting(page);return;}
     const capture=()=>page.evaluate(()=>{
       const c=UI.cast,info=Match3D.info(),b=info.board;
       return {k:c.k,play:c.play,pitch:c.pitch||null,score:[+document.getElementById('cs-sa').textContent,+document.getElementById('cs-sh').textContent],
