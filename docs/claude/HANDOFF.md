@@ -164,3 +164,5 @@ Checks passed: static, full new-game state and main RNG (1,511,372 draws), Rain 
 2026-12-01 | codex/engine-rules | 5f6b205. Click scoreboard to open current game data or pitch tracker to inspect all revealed pitches with location. Fixed fallback retry-button overlap, and synchronized the detail-return test with content readiness. Passed static, start-world, pitch RNG rule, check-pitches and HUD in 2D/WebGL at three sizes. Local only.
 
 2026-12-01 | codex/engine-rules | eeac629. Reduced background opacity on desktop score, pitch/contact, score notification and commentary overlays. Verified WebGL screenshot, HUD 2D/WebGL at three sizes, static, world/RNG and pitch RNG rule. Local only.
+
+2026-12-01 | codex/engine-rules | 5cf93e9. Grouped available broadcast view controls and removed the scoreboard zoom button. Verified WebGL screenshot and state, fallback/WebGL HUD at three sizes, static, world/RNG and pitch RNG rule. Local only.
