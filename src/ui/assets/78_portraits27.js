@@ -1,4 +1,63 @@
 /* Static per-person photos: old sheet coordinates and saved assignments stay intact. */
+const SCHOOL_PORTRAIT_CAPS=['#162d54','#8e293a','#216052','#382c61','#3e4448','#663f2d','#255b84','#5e263e'];
+const SCHOOL_PORTRAIT_JERSEYS=['#f1f1ec','#d4e3ed','#e7dac2','#c7d8cb','#e8d4dd','#d7d5eb','#d6d7dc','#ecdfc2'];
+function schoolPortraitAddress(p){
+ if(!p||p.id==null||p.college||!p.school||(!p.prospect&&!p.amSim&&!p.amDep)||!G||G.f6off)return null;
+ const schools=[...new Set(AREA.flatMap(area=>area.hs))],index=schools.indexOf(p.school);
+ if(index<0)return null;
+ const sourceCount=SCHOOL_ADULT_PHOTOS.length+PORTRAITS27.pro.small.length;
+ const c=rngHash('school-portrait-1',p.amDep||p.id)%sourceCount;
+ const team=p.team!=null&&G.teams[p.team];
+ if(team){
+  const [cap,,,accent]=tpal(team);
+  return {s:'hsPortrait',c,t:p.team,v:JSON.stringify([cap,accent,tshort(p.team),true])};
+ }
+ return {s:'hsPortrait',c,t:p.school,v:JSON.stringify([SCHOOL_PORTRAIT_CAPS[index%8],SCHOOL_PORTRAIT_JERSEYS[Math.floor(index/8)%8],p.school.replace(/고등학교$|고$/,'')])};
+}
+function schoolPortraitSheets(a,b,add,L){
+ const generated=a.c<SCHOOL_ADULT_PHOTOS.length,n=a.c-SCHOOL_ADULT_PHOTOS.length;
+ const source=generated?SCHOOL_ADULT_PHOTOS[a.c]:PORTRAITS27.pro.small[n];
+ const photo={school:a,generated,n};
+ if(b&&!generated){
+  const url=PORTRAITS27.base+'pro/'+String(n).padStart(3,'0')+'.webp?v='+PORTRAITS27.pro.h[n];
+  add(faceImg('portrait27-large:pro:'+n,url,{big:1}),384,0,0,0,384,384,0);
+ }
+ const size=generated?256:128;
+ add(faceImg('school-photo:'+a.c,source),size,0,0,0,size,b?256:128,0);
+ for(const item of L)item.photo=photo;
+ return L;
+}
+function paintSchoolPortrait(im,cs,photo){
+ const a=photo.school,[cap,shirt,mark,club]=JSON.parse(a.v);
+ const rgb=value=>/^#[0-9a-f]{6}$/i.test(value)?[1,3,5].map(i=>parseInt(value.slice(i,i+2),16)):[235,236,238];
+ const capRGB=rgb(cap),shirtRGB=rgb(shirt).map(c=>club?Math.round(178+c*.26):c),canvas=document.createElement('canvas');canvas.width=canvas.height=cs;
+ const ctx=canvas.getContext('2d');ctx.drawImage(im,0,0,cs,cs);
+ const pixels=ctx.getImageData(0,0,cs,cs),d=pixels.data;
+ const mask=photo.generated?null:portrait27CapMask('pro',photo.n,cs);
+ for(let y=0;y<cs;y++)for(let x=0;x<cs;x++){
+  const i=y*cs+x,j=i*4,r=d[j],g=d[j+1],b=d[j+2];
+  const hat=mask?mask[i]:y<.34*cs&&x>.24*cs&&x<.76*cs?clamp((b-r-5)/12,0,1):0;
+  const cloth=y>.67*cs?clamp((Math.min(r,g,b)-115)/65,0,1)*clamp((32-Math.abs(b-r))/15,0,1):0;
+  if(hat>0){
+   const shade=.57+Math.min(1,b/160)*.6;
+   for(let k=0;k<3;k++)d[j+k]=d[j+k]*(1-hat)+capRGB[k]*shade*hat;
+  }
+  if(cloth>0)for(let k=0;k<3;k++)d[j+k]=d[j+k]*(1-cloth)+d[j+k]*shirtRGB[k]/255*cloth;
+ }
+ ctx.putImageData(pixels,0,0);
+ const anchor=photo.generated?[.5,.137]:PORTRAITS27.pro.anchors[photo.n];
+ if(anchor){
+  const x=photo.generated?anchor[0]:(anchor[4]+anchor[6]/2)/384;
+  const y=photo.generated?anchor[1]:(anchor[5]+anchor[6]/2)/384;
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#f2f2ea';
+  ctx.font='bold '+Math.round(cs*.055)+'px sans-serif';
+  ctx.fillText((club?mark.trim().split(/\s+/).at(-1):mark).slice(0,3),x*cs,y*cs,cs*.24);
+ }
+ ctx.fillStyle=cap;ctx.font='bold '+Math.round(cs*.059)+'px sans-serif';
+ ctx.textAlign='center';ctx.textBaseline='alphabetic';ctx.fillText(mark,cs*.5,cs*.966,cs*.62);
+ return canvas;
+}
+
 const PORTRAIT27_MASK_CACHE=new Map();
 function portrait27Entry(a){
  if(typeof PORTRAITS27==='undefined'||!a||!Number.isInteger(a.c))return null;
