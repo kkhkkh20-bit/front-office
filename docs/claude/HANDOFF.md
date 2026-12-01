@@ -56,3 +56,11 @@
 All clubs played 144 regular-season games. The three run summaries matched the previous engine, including postseason series results and reload checkpoints.
 
 Checks passed: static, full new-game state and main RNG (1,511,372 draws), Rain resume 12-01 (2), season progression 12-01 (4), rain scheduling (8), #546 (1), postseason scheduling (7), and postseason atomic retry (2). Rebuilt index.html and dist/engine.js. The full rule suite was outside this run.
+
+## 2026-12-01 ? Match replay and simulation consistency
+
+- Branch: codex/engine-rules. Change commit: f2f6aa1.
+- Give synthesized audio and visual effects private random streams, include pickoff and other runner-advance throwing or fielding errors in the replay totals, and resolve 3D scoreboard names from the game record. The end card now uses the same team error total as the box score, including pitcher errors.
+- All three browser regression checks reproduced on the previous build and passed on the new build. Chrome also passed check-match.cjs at six viewport sizes with WebGL disabled. The scoreboard data was tested directly.
+- The standard full build did not finish during verification. Rebuilt index.html with the four changed UI modules, verified the existing engine bundle matched dist/engine.js, and reused the unchanged embedded 3D bundle. Parsed the updated UI bundle. Static and full new-game state/main RNG baseline checks passed. No deployment.
+- Rule checks passed: ONLY="감독 모드 11-25" (6), ONLY="투수 정보" (6), and ONLY="공별 기록" (6).
