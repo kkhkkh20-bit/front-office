@@ -24,7 +24,7 @@ for(const size of [{width:1280,height:720},{width:1366,height:768},{width:1920,h
  const bases=[...document.querySelectorAll('#cs-bases .md-base-pill')],state=cBefore(g,k);if(bases.length!==3||bases.some((e,i)=>e.classList.contains('occupied')!==!!state.bases[i]))failures.push('현재 주자 표시');
  const countPanel=document.querySelector('#cs-bso').closest('.cs-board'),count=countPanel.getBoundingClientRect();
  if(!bso.width||!bso.height||bso.left<count.left-1||bso.right>count.right+1||bso.top<count.top-1||bso.bottom>count.bottom+1)failures.push('카운트 패널 내부 표시');
- if(count.bottom>field.top+1||dock.top<field.bottom-1)failures.push('상단 카운트와 하단 투구판');
+ if((innerWidth>1000?count.top<field.top-1:count.bottom>field.top+1)||dock.top<field.bottom-1)failures.push('상단 카운트와 하단 투구판');
  if(field.height<160||field.width<200||duel.bottom>innerHeight||host.right>innerWidth+1)failures.push('구장·카드 배치');
  return {failures,record:document.querySelector('#cs-pitch-source').textContent,pitcher:document.querySelector('#cs-pitcher-count').textContent};},k);
  assert.deepEqual(result.failures,[],size.width+' 투구판');assert.equal(result.record,'투구 기록');assert.match(result.pitcher,/구$/);

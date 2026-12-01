@@ -124,6 +124,11 @@ async function checkTransitions(page){
     const afterTab=Match3D.info().board;
     const totals=line[0]===L[scoring][7]&&line[1]===L[scoring][8]&&+document.getElementById('md-seek').value===scoring+1;
     const rosterKeepsResult=!afterTab.pitch&&afterTab.playText===resultBoard.playText;
+    const scored=L[scoring],scoreEl=document.getElementById(scored[0]%2?'cs-sh':'cs-sa');
+    const scoreChange=document.getElementById('md-score-change');
+    const scoreFlash=scoreEl.classList.contains('pop')&&!scoreChange.hidden&&scoreChange.textContent.endsWith('+'+scored[6]+'점');
+    castJump(scoring,false);
+    const seekClearsFlash=scoreChange.hidden&&!scoreEl.classList.contains('pop');
     beforeResult(third);
     const thirdOut=Match3D.info().board.outs===3&&document.querySelectorAll('#cs-Ob .on').length===3
       &&document.getElementById('cs-count-summary').textContent.endsWith('3\uC544\uC6C3');
@@ -135,9 +140,9 @@ async function checkTransitions(page){
       castJump(1,false);
       runnerLabel=document.querySelector('#cs-vs .md-live-player:last-child b')?.textContent===pNmAny(pitcher,g);
     }finally{G.games[0]=g;castJump(0,false);}
-    return {totals,rosterKeepsResult,thirdOut,runnerLabel,line,boardBeforeTab:resultBoard.playText,boardAfterTab:afterTab.playText};
+    return {totals,rosterKeepsResult,thirdOut,runnerLabel,scoreFlash,seekClearsFlash,line,boardBeforeTab:resultBoard.playText,boardAfterTab:afterTab.playText};
   });
-  assert(results.totals&&results.rosterKeepsResult&&results.thirdOut&&results.runnerLabel,JSON.stringify(results));
+  assert(results.totals&&results.rosterKeepsResult&&results.thirdOut&&results.runnerLabel&&results.scoreFlash&&results.seekClearsFlash,JSON.stringify(results));
   console.log('Completed scoring, roster switching, half-inning third out and pitcher label passed');
 }
 
@@ -356,12 +361,21 @@ async function checkCrowd(page,homer){
   await page.waitForFunction(()=>Match3D.info().crowd.phase==='anticipate',null,{timeout:60000,polling:50});
   const anticipation=await page.evaluate(()=>Match3D.info().crowd);
   assert(anticipation.level<.3);
+  assert(await page.evaluate(k=>{
+    const g=G.games[0],b=cBefore(g,k),notice=document.getElementById('md-score-change');
+    return +document.getElementById('cs-sa').textContent===b.sa&&notice.hidden;
+  },homer),'Home-run score was shown before the ball landed');
   await page.waitForFunction(()=>Match3D.info().crowd.phase==='homer'&&Match3D.info().crowd.raised>0,null,{timeout:60000,polling:50});
   const result=await page.evaluate(()=>{const {crowd,bench}=Match3D.info();return {crowd,bench,mute:!sndPref()};});
   assert(result.mute&&result.crowd.home===false&&result.crowd.level>.9&&result.bench.cheer==='a',JSON.stringify(result));
+  await page.waitForFunction(k=>{
+    const row=G.games[0].pbp[k],notice=document.getElementById('md-score-change'),score=document.getElementById('cs-sa');
+    return UI.cast.completed===k&&+score.textContent===row[7]&&score.classList.contains('pop')
+      &&!notice.hidden&&notice.textContent.includes('홈런 +'+row[6]+'점')&&Match3D.info().board.sa===row[7];
+  },homer,{timeout:60000,polling:30});
   await page.evaluate(()=>A.castInning());
-  const cleared=await page.evaluate(()=>({phase:Match3D.info().crowd.phase,bench:Match3D.info().bench.cheer}));
-  assert.deepEqual(cleared,{phase:null,bench:null});
+  const cleared=await page.evaluate(()=>({phase:Match3D.info().crowd.phase,bench:Match3D.info().bench.cheer,scoreNotice:document.getElementById('md-score-change').hidden}));
+  assert.deepEqual(cleared,{phase:null,bench:null,scoreNotice:true});
   const deepOut=await page.evaluate(()=>{
     const g=G.games[0];
     const k=g.pbp.findIndex((row,k)=>{
@@ -375,7 +389,7 @@ async function checkCrowd(page,homer){
   await page.evaluate(k=>castJump(k,true),deepOut.k);
   await page.waitForFunction(()=>Match3D.info().crowd.phase==='defense',null,{timeout:60000,polling:50});
   assert.equal(await page.evaluate(()=>Match3D.info().crowd.home),deepOut.home);
-  console.log('Away home run, defensive catch, muted crowd animation and reset on inning skip passed');
+  console.log('Away home run, committed HUD score, defensive catch, muted crowd animation and reset on inning skip passed');
 }
 
 async function checkBatting(page){

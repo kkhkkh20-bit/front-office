@@ -24,11 +24,15 @@ function readHud(){
   const g=G.games[0],k=UI.cast.k,b=UI.cast.completed===k?pbpState(g,k):cBefore(g,k),q=s=>document.querySelector(s);
   const box=e=>e.getBoundingClientRect();
   const shown=e=>!!e&&box(e).width>0&&box(e).height>0&&getComputedStyle(e).visibility==='visible';
-  const header=q('.cs-top'),field=q('.md-field-body'),bad=[];
+  const header=q('.cs-top'),field=q('.md-field-body'),hud=q('.md-field-hud'),desktop=innerWidth>1000,bad=[];
   const aboveField=e=>shown(e)&&header.contains(e)&&box(e).bottom<=box(field).top+1;
-  for(const id of ['cs-B','cs-S','cs-Ob','cs-bases','cs-vs']){
-    if(!aboveField(q('#'+id))||document.querySelectorAll('#'+id).length!==1)bad.push('missing or duplicated '+id);
+  if(desktop&&(!shown(hud)||box(hud).top<box(field).top||box(hud).right>box(field).right))bad.push('desktop field HUD bounds');
+  for(const id of ['cs-sa','cs-sh','cs-inn','cs-B','cs-S','cs-Ob','cs-bases']){
+    const el=q('#'+id),placed=desktop?shown(el)&&hud.contains(el):aboveField(el);
+    if(!placed||document.querySelectorAll('#'+id).length!==1)bad.push('missing or duplicated '+id);
   }
+  if(desktop?!(shown(q('#cs-vs'))&&hud.contains(q('#cs-vs'))):!aboveField(q('#cs-vs')))bad.push('matchup');
+  if(desktop&&!shown(q('.md-pitcher-today')))bad.push('pitcher line');
   const pills=[...document.querySelectorAll('#cs-bases .md-base-pill')];
   if(pills.length!==3)bad.push('three base slots');
   for(const [i,pill] of pills.entries()){
@@ -40,7 +44,9 @@ function readHud(){
   if(outs!==b.outs||q('#cs-bso').dataset.outs!==String(b.outs)||!q('#cs-count-summary').textContent.endsWith(b.outs+'아웃'))bad.push('outs');
   const pid=cPit(g,k),count=q('#cs-pitcher-count'),expected=cPitchTotalBefore(g,k+(UI.cast.completed===k?1:0),pid);
   if(!shown(count)||expected!=null&&count.textContent!==expected+'구')bad.push('pitcher count');
-  if(q('#md-bug')||shown(q('.md-dugout'))||[...document.querySelectorAll('.md-layout>.md-team-panel')].some(shown))bad.push('duplicate overlay');
+  if(q('#md-bug')||shown(q('.md-dugout')))bad.push('duplicate overlay');
+  const panels=[...document.querySelectorAll('.md-layout>.md-team-panel')].filter(shown);
+  if(panels.length!==(desktop?2:0)||panels.some(p=>p.querySelectorAll('.md-lineup-row').length!==9))bad.push('default lineups');
   if(!shown(q('#cs-pitch'))||box(q('#cs-pitch')).top<box(field).bottom-1)bad.push('latest pitch placement');
   if(!shown(q('.md-replay'))||box(q('.md-replay')).bottom>innerHeight+1)bad.push('playback controls outside viewport');
   if(box(field).height<120||document.documentElement.scrollWidth>innerWidth+1||q('.cast').scrollWidth>q('.cast').clientWidth+2)bad.push('field or horizontal overflow');
@@ -75,6 +81,16 @@ function readHud(){
           assert.deepEqual(await page.evaluate(readHud),[],mode.name+' '+width+' third out');
           const details=page.locator('.md-pitch-detail');
           assert.equal(await details.locator('.md-zone-map').isVisible(),false);
+          if(width>1000){
+            await page.locator('.cs-lineup-view').click();
+            assert.equal(await page.locator('.md-layout>.md-team-panel:visible').count(),0);
+            await page.locator('.cs-lineup-view').click();
+            assert.equal(await page.locator('.md-layout>.md-team-panel:visible').count(),2);
+            await page.evaluate(()=>A.castView('data'));
+            assert.equal(await page.locator('.cs-top #cs-bso').count(),1);
+            await page.evaluate(()=>A.castView('field'));
+            assert.equal(await page.locator('.md-field-hud #cs-bso').count(),1);
+          }
           await details.locator('summary').click();
           assert.equal(await details.locator('.md-zone-map').isVisible(),true);
           await details.locator('summary').click();

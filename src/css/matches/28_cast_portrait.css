@@ -17,16 +17,16 @@
  gap:8px;padding:5px 0 6px;border-top:1px solid #adc3d327;color:#ecf4f8;
 }
 .match-dashboard:not([data-view="field"]) .md-live-strip,.match-dashboard.md-ended .md-live-strip{display:none}
-.match-dashboard .md-live-strip .md-base-state{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0;padding:0;gap:4px}
-.match-dashboard .md-live-strip .md-base-pill{
+.match-dashboard :is(.md-live-strip,.md-field-hud) .md-base-state{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0;padding:0;gap:4px}
+.match-dashboard :is(.md-live-strip,.md-field-hud) .md-base-pill{
  display:flex;gap:7px;align-items:center;justify-content:flex-start;min-width:0;min-height:30px;
  padding:4px 7px;border:1px solid #9cbbcb30;border-radius:4px;background:#0e1a24;color:#a0b8c6;
 }
-.match-dashboard .md-live-strip .md-base-pill.occupied{border-color:#d3a74b9c;background:#392d17;color:#fff0cc}
-.match-dashboard .md-live-strip .md-base-pill i{display:flex;align-items:center;gap:6px;font:700 11px var(--f-ui);white-space:nowrap}
-.match-dashboard .md-live-strip .md-base-pill i span{width:7px;height:7px;transform:rotate(45deg);border:1px solid #869da7;background:#243b48}
-.match-dashboard .md-live-strip .md-base-pill.occupied i span{border-color:#ffda83;background:#ffda83}
-.match-dashboard .md-live-strip .md-base-pill b{font-size:12px;font-weight:600;color:inherit;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.match-dashboard :is(.md-live-strip,.md-field-hud) .md-base-pill.occupied{border-color:#d3a74b9c;background:#392d17;color:#fff0cc}
+.match-dashboard :is(.md-live-strip,.md-field-hud) .md-base-pill i{display:flex;align-items:center;gap:6px;font:700 11px var(--f-ui);white-space:nowrap}
+.match-dashboard :is(.md-live-strip,.md-field-hud) .md-base-pill i span{width:7px;height:7px;transform:rotate(45deg);border:1px solid #869da7;background:#243b48}
+.match-dashboard :is(.md-live-strip,.md-field-hud) .md-base-pill.occupied i span{border-color:#ffda83;background:#ffda83}
+.match-dashboard :is(.md-live-strip,.md-field-hud) .md-base-pill b{font-size:12px;font-weight:600;color:inherit;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .md-live-matchup{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
 .md-live-player{
  display:flex;align-items:center;gap:6px;min-width:0;padding:4px 6px;border:1px solid #6b99ab42;border-radius:4px;
@@ -71,6 +71,57 @@ html #sheet .cast.match-dashboard[data-view="field"] .md-pitch-dock>.cs-pitch{
 .match-dashboard .md-pitch-detail-body .md-zone-map{display:block;height:100%;width:100%;max-width:none;min-height:0;margin:0}
 .match-dashboard .md-pitch-detail-body .md-pitch-history{display:block;margin:0}
 
+.md-field-hud[hidden],.md-score-change[hidden]{display:none}
+.md-pitcher-today{display:none}
+.match-dashboard:not([data-field-hud]) .md-score-change{
+ position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);
+}
+@media(min-width:1001px){
+ .match-dashboard[data-field-hud] .md-live-strip{display:none}
+ .match-dashboard[data-field-hud] .md-field-hud{
+  position:absolute;top:8px;left:8px;z-index:8;width:min(328px,calc(100% - 26px));
+  display:grid;gap:6px;padding:6px;border:1px solid #76a7bc88;border-radius:5px;
+  background:#101e29f5;color:#edf5fa;box-shadow:0 3px 12px #0008;box-sizing:border-box;
+ }
+ .match-dashboard[data-field-hud].md-ended .md-field-hud,
+ .match-dashboard[data-field-hud] .md-field-body:has(.cs-3d[data-pre]) .md-field-hud,
+ .match-dashboard[data-field-hud] .md-field-body:has(.cs-stage[data-board="1"]) .md-field-hud{visibility:hidden}
+ .match-dashboard .md-field-hud .cs-board{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:3px 8px;margin:0}
+ .match-dashboard .md-field-hud .cs-tm{gap:4px}
+ .match-dashboard .md-field-hud .cs-tm.r{justify-content:end}
+ .match-dashboard .md-field-hud .cs-tm i{overflow:hidden;text-overflow:ellipsis;font-size:11px;color:#e3eef4}
+ .match-dashboard .md-field-hud .cs-tm b{font-size:26px;flex:none}
+ .match-dashboard .md-field-hud .cs-tm .badge{width:21px;height:21px;flex:none}
+ .match-dashboard .md-field-hud .cs-board .cs-bso{
+  grid-column:1/-1;justify-content:center;gap:15px;margin:0;padding:3px 0;border:0;border-block:1px solid #ffffff23;
+ }
+ .match-dashboard .md-field-hud .cs-bso i{width:9px;height:9px}
+ .match-dashboard .md-field-hud .md-base-pill{display:grid;align-content:center;gap:2px;padding:3px 5px;min-height:36px}
+ .match-dashboard .md-field-hud .md-live-matchup{grid-template-columns:minmax(0,1fr);gap:3px}
+ .match-dashboard .md-field-hud .md-live-player{min-height:24px;padding:3px 5px}
+ .match-dashboard .md-field-hud .md-pitcher-today{display:inline}
+ .match-dashboard .md-field-hud .md-score-change:not([hidden]){
+  grid-column:1/-1;padding:3px 6px;border:1px solid #f5c7659c;border-radius:3px;
+  background:#4c3214;color:#ffe8a4;text-align:center;font-size:12px;font-weight:800;
+ }
+ .match-dashboard .md-field-hud .cs-tm b.pop{color:#ffe08b}
+ .match-dashboard[data-field-hud] .cs-stage.has-3d>.cs-mgr{left:auto;right:12px;top:125px}
+ .match-dashboard[data-field-hud] .cs-stage.has-3d>.cs-sit{top:auto;bottom:64px}
+ .match-dashboard[data-view="field"][data-lineups="open"] .md-layout{
+  display:grid;grid-template-columns:clamp(148px,14vw,192px) minmax(0,1fr) clamp(148px,14vw,192px);gap:6px;
+ }
+ .match-dashboard[data-view="field"][data-lineups="open"] .md-layout>.md-team-panel{display:grid}
+ .match-dashboard[data-view="field"] .md-layout>.md-team-panel{grid-template-rows:30px minmax(0,1fr) auto}
+ .match-dashboard[data-view="field"] .md-layout>.md-team-panel>.md-mini-field{display:none}
+ .match-dashboard[data-view="field"][data-lineups="open"] .md-lineup-row{
+  grid-template-columns:15px minmax(0,1fr) auto;gap:5px;
+ }
+ .match-dashboard[data-view="field"][data-lineups="open"] .md-lineup-row>span{overflow:hidden;text-overflow:ellipsis}
+ .match-dashboard[data-view="field"][data-lineups="open"] .md-lineup-row>:is(small,b){display:none}
+ .match-dashboard[data-field-hud] .cs-stage[data-renderer="fallback"] .cs-3d-status{top:auto;bottom:38px}
+ .match-dashboard[data-field-hud] .cs-stage[data-renderer="fallback"] .cs-3d-acts{top:auto;bottom:46px}
+ .match-dashboard[data-field-hud]:not(.md-ended) .cs-stage[data-renderer="fallback"]>.cs-lineup-view{display:block;top:calc(8% + 10px)}
+}
 @media(max-width:690px){
  .match-dashboard .md-live-strip{grid-template-columns:minmax(0,1fr);gap:4px;padding-block:4px}
  .match-dashboard .cs-top .cs-board{flex-basis:100%;justify-content:center;margin:0}
