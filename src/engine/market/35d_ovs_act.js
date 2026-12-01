@@ -77,7 +77,7 @@ function ovViewPlayer(kind,e){
 }
 /* Keep the overseas roster until an actual signing. A failed or expired market
    approach leaves the same person playing there, with all subsequent records. */
-function ovqRosterJoin(p,tid){const q=p?.ovRecruit;if(!q||q.joined)return;const e=wpsGet(p.id);if(!e)return;
+function ovqRosterJoin(p,tid){const q=p?.ovRecruit;if(!q||q.joined)return;const e=wpsGet(p.id);if(!e)return;if(tid===G.user)try{agcSigned(p.id);}catch(x){} /* 에이전시 소개 선수와 계약하면 관계 +10(35j) */
   const L=JSON.parse(JSON.stringify(e.L||[])),f=ovlFrac(G.year);if(e.cu?.y===G.year&&f>0){const h=ovrObserved(e,f);if(h&&((h.pa||0)+(h.outs||0))&&!L.some(l=>ovrLineKey(l)===ovrLineKey(h)))L.push({...h,y:G.year});}
   e.L=L;delete e.cu;e.out=G.year;e.toKbo=tid;q.joined=G.year;
   if(G.wps)G.wps.L=G.wps.L.filter(x=>x.i!==e.i);if(G.ovr){G.ovr.L=G.ovr.L.filter(x=>x.i!==e.i);if(!G.ovr.A.some(x=>x.i===e.i))G.ovr.A.push(e);}

@@ -13508,6 +13508,18 @@ T('[시즌 진행 결함 12-01] 옛 재처리 더블헤더를 중간에 저장�
   playDay(d);playDay(d);
   ok(games()===before+2&&!G.makeup.length,'옛 일정 둘째 경기가 첫 경기 키와 충돌하여 누락됨');
 });
+T('[owner 12-01 스카우트 요청] 포지션·유형 요청은 스카우트가 나간 리그에서 매주 더 많이 찾고, 유형 판정과 요청은 본게임 난수를 쓰지 않는다',()=>{ fresh(); if(!G.wps)wpsBuild();
+  ok(rfStyleOf({con:50,pow:70,eye:50,spd:40,def:45},false)==='pow'&&rfStyleOf({con:68,pow:55},false)==='con'&&rfStyleOf({stf:70,ctl:50,sta:50},true,'RP')==='pstf'&&rfStyleOf({stf:50,ctl:62,sta:50},true,'SP')==='pctl','유형 판정');
+  G.scouts.forEach(x=>{ if(x.role==='intl')x.role='am'; }); const r0=__rngState(); ok(rfReqSet({pos:'RF',sty:'pow'})==='','요청'); G.day+=35; ok(rfRowsAll().filter(e=>rfReqHit(e)).length===0,'스카우트 없는 리그에서 찾음');
+  const sc=G.scouts.find(x=>!x.nat); sbAssign(sc.id,'intl','AAA'); G.rfReq.d=G.day; const n=w=>{ const d0=G.day; G.day=G.rfReq.d+7*w; const k=rfRowsAll().filter(e=>rfReqHit(e)).length; G.day=d0; return k; };
+  const a=n(1),b=n(3),c=n(8); ok(a<=b&&b<=c&&c>0,'주마다 늘지 않음 '+[a,b,c]); ok(rfRowsAll().filter(e=>{ G.day=G.rfReq.d+56; const h=rfReqHit(e); return h&&!(['MLB','AAA'].includes(e.lg)&&e.ps==='RF'&&rfStyleOf(e.r,false)==='pow'); }).length===0,'조건 밖 선수를 찾음');
+  const m0=G.mail.length; G.day=G.rfReq.d+14; rfDaily(); ok(G.mail.length>=m0,'주간 요청 소식'); ok(__rngState()===r0,'요청이 본게임 난수를 씀'); });
+T('[owner 12-01 해외 에이전시] 매달 1일 고객 소개, 미팅은 한 달에 한 번 비용·관계·즉시 소개, 소개 선수는 목록에 오르고 본게임 난수를 쓰지 않는다',()=>{ fresh(); if(!G.wps)wpsBuild(); G.agc={};
+  const all=rfRowsAll(); ok(all.every(e=>agcDef(agcOf(e))),'에이전시가 없는 선수'); ok(agcOf(all[0])===agcOf(all[0]),'같은 선수 같은 에이전시');
+  const r0=__rngState(), m0=G.mail.length; let d=G.day; while(dobj(d).d!==1)d++; G.day=d; agcMonthly(); ok(G.mail.length===m0+1,'월간 소개 소식'); const n1=Object.values(G.agc).reduce((s,x)=>s+Object.keys(x.intro).length,0); ok(n1>=5,'소개 수 '+n1);
+  G.day++; agcMonthly(); ok(G.mail.length===m0+1,'1일이 아닌데 소개');
+  const st=agcState('ns'), rel0=st.rel, c0=(G.spend&&G.spend.etc)||0; const r=agcMeet('ns'); ok(st.rel===rel0+8&&st.met===G.day,'미팅 관계'); ok(agcMeet('ns').msg.includes('일 뒤'),'한 달에 두 번 미팅');
+  const id=Object.keys(st.intro)[0]; const e=all.find(x=>String(x.i)===String(id)); ok(e&&rfFound(e)==='agency','소개 선수가 목록에 없음'); agcSigned(e.i); ok(st.rel===rel0+18,'계약 뒤 관계'); ok(__rngState()===r0,'에이전시가 본게임 난수를 씀'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

@@ -11,14 +11,14 @@ function rfGrade(e,S,D){ if(!S||!S.overall)return {g:'?',t:'능력 미확인',c:
 function rfSel(k,opts,cur){ return `<select data-a="rfF" data-v="${k}" aria-label="영입 집중 ${k}">${opts.map(([v,l])=>`<option value="${esc(String(v))}"${String(v)===String(cur)?' selected':''}>${esc(l)}</option>`).join('')}</select>`; }
 /* 한 목록(owner 12-01 "에이전트가 제시한 선수, 스카우트가 발견한 선수, 유저가 직접 찔러보는 선수를 한눈에"): 출처 칸과 출처 필터.
    유형(거포·제구형…)은 스카우트 추정 능력으로(능력 미확인이면 ?). 위에 리그별 조사 현황(자료가 부족한 리그에 스카우트 보내기)과 스카우트 직접 요청 */
-const RF_SRC=[['all','전체 출처'],['agent','에이전트 제시'],['scout','스카우트 발견'],['req','요청 발견'],['watch','직접 관찰']];
+const RF_SRC=[['all','전체 출처'],['agent','에이전트 제시'],['scout','스카우트 발견'],['req','요청 발견'],['agency','에이전시 소개'],['watch','직접 관찰']];
 const rfLastLv=p=>{ const h=p.now&&p.now.y===G.year?p.now:p.prev; return (h&&h.lvl)||p.prevLvl||''; };
 const rfStyS=(S,e)=>{ if(!S||!S.known||!S.tools||!S.tools.length)return null; const r={}; for(const t of S.tools)r[t.k]=t.cur; return rfStyleOf(r,!!e.P,e.ro); };
 function rfAgentMatch(f,p){ const e={P:!!p.isP,ro:p.isP?(isSPr(p)?'SP':'RP'):null,ps:p.pos}; if(!rfPosOk(e,f.pos))return false; if(f.age&&f.age<99&&!(p.age<=f.age))return false; if(f.pay>0&&!(p.ask<=f.pay*USD))return false;
   if(f.lg&&f.lg!=='all'){ let k=''; try{ k=ovlKey(rfLastLv(p)); }catch(x){} if(k!==f.lg)return false; } return true; }
 function rfAgentRows(f,D0){ return (G.fmarket||[]).map(id=>G.players[id]).filter(p=>p&&p.team==null&&(typeof fKnows!=='function'||fKnows(G.user,p))&&rfAgentMatch(f,p)).map(p=>{ let fsc={}; try{ fsc=fScout(p,scoutReport(p)); }catch(x){}
   const e={P:!!p.isP,ro:p.isP?(isSPr(p)?'SP':'RP'):null,ps:p.pos}, S=fsc.mid!=null?{overall:{lo:fsc.lo,hi:fsc.hi}}:null; return {src:'agent',p,fs:fsc,G:rfGrade(e,S,D0),hi:fsc.hi??0,sty:rfStyleOf(p.r,!!p.isP,e.ro)}; }); }
-const RF_SRC_PILL={agent:'<span class="pill acc">에이전트</span>',scout:'<span class="pill">스카우트</span>',req:'<span class="pill warn" title="스카우트에게 요청해 찾은 선수">요청 발견</span>',watch:'<span class="pill good">직접 관찰</span>'};
+const RF_SRC_PILL={agent:'<span class="pill acc">에이전트</span>',scout:'<span class="pill">스카우트</span>',req:'<span class="pill warn" title="스카우트에게 요청해 찾은 선수">요청 발견</span>',agency:'<span class="pill acc" title="해외 에이전시가 소개한 선수">에이전시 소개</span>',watch:'<span class="pill good">직접 관찰</span>'};
 const rfStyO=[['all','모든 유형'],...RF_STY_B.map(([k,l])=>[k,'타자 · '+l]),...RF_STY_P.map(([k,l])=>['p'+k,'투수 · '+l])];
 /* 리그별 조사 현황: 지식 %, 발견/전체, 담당 스카우트. 자료가 부족하면 스카우트 보내기 */
 function rfCoverage(){ const all=rfRowsAll(), by={}; for(const e of all){ const o=by[e.lg]=by[e.lg]||{n:0,f:0}; o.n++; if(rfFound(e))o.f++; }
@@ -37,10 +37,10 @@ function rfView(){ if(G.unemp)return csec('영입 집중','<p class="small muted
   const bar=`<div class="rf-add row wrap gap">${srcSel}${rfSel('lg',lgO,N.lg)}${rfSel('pos',RF_POS,N.pos)}${rfSel('sty',rfStyO,N.sty||'all')}${rfSel('age',RF_AGE,N.age)}${rfSel('pay',RF_PAY,N.pay)}<label class="small"><input type="checkbox" data-a="rfF" data-v="open"${N.open?' checked':''}> 지금 문의 가능만</label>${rfIsDef(N)&&src==='all'?'':'<button class="btn small" data-a="rfReset">필터 초기화</button>'}</div>`;
   const D0=depth(G.user), all=src==='agent'?Object.assign([],{hid:0}):rfRows(true), R0=all.filter(r=>src==='all'||r.src===src);
   const sty=N.sty&&N.sty!=='all'?N.sty:null;
-  const pri0={watch:0,req:1,scout:2}; R0.sort((a,b)=>pri0[a.src]-pri0[b.src]||Number(!!b.cov)-Number(!!a.cov)); const CAP=sty?R0.length:400; /* 평소엔 앞쪽 400명만 추정 계산(속도), 유형 필터는 전부 */
+  const pri0={watch:0,req:1,agency:2,scout:3}; R0.sort((a,b)=>pri0[a.src]-pri0[b.src]||Number(!!b.cov)-Number(!!a.cov)); const CAP=sty?R0.length:400; /* 평소엔 앞쪽 400명만 추정 계산(속도), 유형 필터는 전부 */
   let W=R0.slice(0,CAP).map(r=>{ const q=ovClubRosterPerson({id:r.e.i,name:r.e.n,pos:wpsPos(r.e),isP:!!r.e.P,age:r.e.a},G.year); return {...r,q,G:rfGrade(r.e,q.S,D0),hi:q.S?.overall?.hi??0,sty:rfStyS(q.S,r.e)}; });
   let AG=src==='all'||src==='agent'?rfAgentRows(N,D0):[]; if(sty){ W=W.filter(r=>r.sty===sty); AG=AG.filter(r=>r.sty===sty); }
-  const ord={A:0,B:1,C:2,D:3,'?':4}, pri={watch:0,req:1,agent:2,scout:3}; const rows=[...AG,...W].sort((a,b)=>pri[a.src]-pri[b.src]||Number(!!b.cov)-Number(!!a.cov)||ord[a.G.g]-ord[b.G.g]||b.hi-a.hi);
+  const ord={A:0,B:1,C:2,D:3,'?':4}, pri={watch:0,req:1,agency:2,agent:3,scout:4}; const rows=[...AG,...W].sort((a,b)=>pri[a.src]-pri[b.src]||Number(!!b.cov)-Number(!!a.cov)||ord[a.G.g]-ord[b.G.g]||b.hi-a.hi);
   const fa=e=>!!(e.fa||(e.ct&&e.ct.y<=0)); const why0=e=>{ try{ return ovqRosterWhy(e); }catch(x){ return '확인할 수 없음'; } };
   const st=e=>{ const w=why0(e); return fa(e)?'<span class="pill acc">FA</span>':!w&&ovrOpportunityActive(e)?`<span class="pill good">방출 동의 · ${dmd(e.kop.end)}까지</span>`:w?`<span class="pill warn" title="${esc(w)}">불가</span>`:'<span class="pill">문의 가능</span>'; };
   const gC=r=>`<td><span class="rf-g ${r.G.c}" title="${esc(r.G.why||'')}">${r.G.g}</span></td>`, sC=r=>`<td class="small">${r.sty?esc(RF_STY_L[r.sty]||''):'<span class="muted" title="능력을 더 조사하면 보입니다">?</span>'}</td>`;
