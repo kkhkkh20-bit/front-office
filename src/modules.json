@@ -153,6 +153,7 @@
       "src/engine/market/66_scout_chief.js",
       "src/engine/career/67_cowatch.js",
       "src/engine/league/68_assoc.js",
+      "src/engine/draft/10b_terr_pick.js",
       "src/engine/career/69_ach.js",
       "src/engine/career/70_gm_contract.js",
       "src/engine/contracts/71_foreign_neg.js",

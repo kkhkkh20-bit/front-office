@@ -13592,6 +13592,21 @@ T('[고교 운영 이사 12-01] 야인만 부임, 감독 선임(연 1회·예산
   ok(JSON.stringify(withRng(rngHash('t'),()=>R()))===r0,'주 난수 흐름과 무관');
   G.unemp=null; hsDirDaily(dobj(G.day)); ok(!G.hsDir&&S.coach.name===c.name&&S.fac===1,'프로 부임하면 떠나고 감독·시설은 학교에 남음'); ok((G.hsdHist||[]).length===1,'이력');
 });
+T('[카페 12-01 1차 지명 부활] 기본은 폐지, 안건·표결(과반)로 바뀌고, 시행 중이면 구단마다 연고 권역 후보만 뽑는 1차 지명 1번. 우리·AI 같은 규칙',()=>{ const L=revPool();
+  ok(!terrOn(G.year)&&!(draftPlan()||[]).some(k=>k.terr),'기본은 1차 지명 없음'); const n0=(draftPlan()||[]).length;
+  const sh=G.teams.map(t=>terrShare(t.id)); ok(Math.abs(sh.reduce((a,b)=>a+b,0)/sh.length-1)<1e-9,'연고 몫 평균 1'); ok(Math.max(...sh)>1.1&&Math.min(...sh)<.9,'구단마다 몫이 다르다');
+  G.terrD={on:true,from:G.year,last:null,prop:null,hist:[]}; const P=draftPlan(), T=P.filter(k=>k.terr); ok(T.length===G.teams.length&&P.length===n0+T.length,'구단마다 1번 추가'); ok(P.findIndex(k=>k.rd===1)>P.findIndex(k=>k.terr)&&T.every(k=>k.rd===0),'1라운드 앞'); ok(dpkTxt(T[0])==='1차 지명','순번 이름');
+  const U=G.user, home=teamArea(U), other=G.teams.find(t=>teamArea(t.id)!==home).id; const mine=L.filter(p=>areaOf(p)===home), away=L.filter(p=>areaOf(p)!==home); ok(mine.length&&away.length,'준비');
+  revLive(L,[{tid:U,rd:0,no:1,tn:1,pid:null,terr:true},{tid:other,rd:0,no:2,tn:2,pid:null,terr:true},revPick(U,1,1),revPick(other,1,2),revPick(U,2,1)]);
+  ok(userPick(away[0].id)===DRAFT_TERR_MSG&&G.draft.cur===0,'다른 권역 후보는 1차 지명 불가'); ok(doPick(away[0].id)===false,'doPick도 막는다');
+  ok(userPick(mine[0].id)===''&&G.players[mine[0].id].draft.terr===true&&G.players[mine[0].id].draft.bonus===bonusOf(1,1,G.players[mine[0].id]),'연고 후보 지명 · 계약금은 1라운드 같은 순번');
+  const id=aiDraftPick(other); ok(id===-1||areaOf(G.players[id])===teamArea(other),'AI도 연고 후보만(없거나 약하면 건너뜀)'); if(id>0)doPick(id); else passCurrent();
+  { const must=draftColMust(U), fr=away.find(p=>p.prospect&&p.team==null&&(!must||draftIsCol(p))); ok(userPick(fr.id)==='','1라운드는 권역 제한 없음(대졸 의무만 그대로)'); }
+  revLive(L.filter(p=>p.prospect&&p.team==null&&areaOf(p)!==home),[{tid:U,rd:0,no:1,tn:1,pid:null,terr:true},revPick(other,1,1)]); advanceDraft(false); ok(G.draft.picks[0].pass&&G.draft.picks[1].pid>0,'연고 후보가 없으면 그 순번만 건너뛰고 드래프트는 이어진다');
+  /* 표결 */ G.terrD={on:false,from:null,last:null,prop:{y:G.year,by:U,kind:'on',uv:1,uvT:U},hist:[]}; const r0=JSON.stringify(withRng(rngHash('t'),()=>R())); for(const t of G.teams)t.rel=80; terrCouncil(); const H=G.terrD.hist[0];
+  ok(H&&H.yes+H.no===G.teams.length&&H.pass===(H.yes>H.no),'표 집계'); ok(G.terrD.on===H.pass&&(!H.pass||G.terrD.from===G.year+1),'가결이면 다음 해부터'); ok(G.terrD.last===G.year&&terrCanPropose()!=='','표결 뒤 3년은 다시 못 올림');
+  const y1=H.yes; G.terrD={on:false,from:null,last:null,prop:{y:G.year,by:U,kind:'on',uv:1,uvT:U},hist:[]}; for(const t of G.teams)t.rel=10; terrCouncil(); ok(G.terrD.hist[0].yes<=y1,'단장들과 사이가 나쁘면 찬성이 늘지 않는다'); ok(JSON.stringify(withRng(rngHash('t'),()=>R()))===r0,'주 난수와 무관');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

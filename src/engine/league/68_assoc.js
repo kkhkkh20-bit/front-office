@@ -133,5 +133,6 @@ function assocDaily(day){ try{ asInit(); }catch(e){ return; }
   if(day===KD(11,10))try{ asElCall(); }catch(e){}
   if(day===KD(12,3))try{ cmtCall(); }catch(e){} else if(day>KD(12,3)&&day<KD(12,10))try{ cmtAsk(); }catch(e){}
   if(day>KD(11,10)&&day<KD(12,15))try{ asElAsk(); }catch(e){}
-  if(day===KD(12,15))try{ asElect(); }catch(e){} }
-EV_KEY.add('cmt'); EV_KEY.add('asEl'); /* 상한 표결·협회장 지지는 놓치면 안 되는 결정이라 진행을 멈춘다 */
+  if(day===KD(12,15))try{ asElect(); }catch(e){}
+  try{ terrDaily(day); }catch(e){ console.error(e); } /* 1차 지명 부활·폐지 안건(10b_terr_pick) */ }
+EV_KEY.add('terr'); EV_KEY.add('cmt'); EV_KEY.add('asEl'); /* 상한 표결·협회장 지지는 놓치면 안 되는 결정이라 진행을 멈춘다 */
