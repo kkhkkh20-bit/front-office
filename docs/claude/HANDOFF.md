@@ -170,3 +170,5 @@ Checks passed: static, full new-game state and main RNG (1,511,372 draws), Rain 
 2026-12-01 | codex/engine-rules | 8aece7e. Solid settings menu, lower opacity 3D caption backgrounds including home run animation. Verified Chrome screenshot, 2D/WebGL HUD at three sizes, static, world/RNG and pitch RNG rule. Local only.
 
 2026-12-01 | codex/engine-rules | 475cf26. Opaque commentary row between field and pitch dock, including home run flash. Passed geometry regression on three sizes in 2D/WebGL, --crowd home run, static, start-world and pitch RNG rule. Local only.
+
+2026-12-01 | codex/engine-rules | ddfdfd1. Cast-only subheader removal adds 32px of field at 1366x768. Opaque score bug and live AB/H for both lineups. Passed static, start-world, pitch RNG and HUD 2D/WebGL at three sizes; screenshot verified. Local only.
