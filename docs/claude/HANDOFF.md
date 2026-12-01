@@ -41,3 +41,11 @@ Checks passed: static, full new-game state and main RNG (1,511,372 draws), Rain 
 - All three browser regression checks reproduced on the previous build and passed on the new build. Chrome also passed check-match.cjs at six viewport sizes with WebGL disabled. The scoreboard data was tested directly.
 - The standard full build did not finish during verification. Rebuilt index.html with the four changed UI modules, verified the existing engine bundle matched dist/engine.js, and reused the unchanged embedded 3D bundle. Parsed the updated UI bundle. Static and full new-game state/main RNG baseline checks passed. No deployment.
 - Rule checks passed: ONLY="감독 모드 11-25" (6), ONLY="투수 정보" (6), and ONLY="공별 기록" (6).
+
+## 2026-12-01 — WebGL replay controls
+
+- Branch: codex/engine-rules. Change commit: eea2054.
+- On the previous build, pausing while a scored play was being announced reverted the visible score from 1-0 to 0-0. Playback now advances its cursor past a committed play when pausing or changing playback mode, and canceled animation callbacks are bound to their original scene. A new next-inning control seeks to the first recorded event of the following inning and pauses there.
+- Rebuilt the HTML with the changed UI modules. The engine and embedded 3D bundle were unchanged. Static and new-game state/main RNG baseline checks passed.
+- The new browser test uses a native simulation fixture with 70 recorded events and Chrome WebGL on an Intel Direct3D 11 renderer. It covers pausing during pitches and after scoring, resuming, and skipping under active playback with a pending callback.
+- Full WebGL playback reached the final card through the normal replay loop. The recorded 2-0 score, 6-2 hits and 0-1 errors matched the 3D board after all 70 events. The renderer recorded 5,006 frames and 48 field camera shots. The full-game test accelerated animation time. The active-skip controls test, check-match.cjs at six viewport sizes, and the two targeted rule cases for pitch-record RNG and walk-off runner movements also passed. No deployment.
