@@ -1,16 +1,34 @@
 /* 스카우트 배치판 화면(owner 11-30, 엔진 35h_scout_board): 스카우트마다 임무·대상을 한 표에서 정하고, 리그·권역별로 누가 보고 있는지와 조사 수준을 한눈에 */
 const SB_ROLE=[['am','아마추어(고교·대학)'],['pro','타구단(트레이드·FA)'],['intl','해외(외국인 후보)']];
+const sbF=(s,r)=>{ try{ return scFam(s,r); }catch(e){ return 0; } }; /* 대상마다 그 스카우트의 지역 이해도를 붙여 익숙한 사람을 고르게(owner 12-01) */
 function sbWhereOpts(s){ const r=s.role||'am';
-  if(r==='intl'){ const o=[]; for(const [k,L] of Object.entries(SB_LG)){ if(L.length)for(const lg of L)o.push([lg,`${OVL_LBL[lg]} · ${IREG[k].l}`]); else o.push([k,`${IREG[k].l} · 후보 발굴만`]); } return {o,cur:sbLg(s)||s.region}; }
-  if(r==='pro')return {o:REG.map(x=>[x,`${x} 구단 전체`]).concat(G.teams.filter(t=>t.id!==G.user).map(t=>['c:'+t.id,`${tname(t.id)} 전담`])),cur:s.club!=null?'c:'+s.club:s.region};
-  return {o:REG.map(x=>[x,`${x} 고교·대학`]),cur:s.region}; }
+  if(r==='intl'){ const o=[]; for(const [k,L] of Object.entries(SB_LG)){ if(s.nat&&k!==s.nat)continue; const f=` · 이해도 ${sbF(s,k)}`; if(L.length)for(const lg of L)o.push([lg,`${OVL_LBL[lg]} · ${IREG[k].l}${f}`]); else o.push([k,`${IREG[k].l} · 후보 발굴만${f}`]); } return {o,cur:sbLg(s)||s.region}; }
+  if(r==='pro')return {o:REG.map(x=>[x,`${x} 구단 전체 · 이해도 ${sbF(s,x)}`]).concat(G.teams.filter(t=>t.id!==G.user).map(t=>['c:'+t.id,`${tname(t.id)} 전담 · 이해도 ${sbF(s,teamScoutReg(t.id))}`])),cur:s.club!=null?'c:'+s.club:s.region};
+  return {o:REG.map(x=>[x,`${x} 고교·대학 · 이해도 ${sbF(s,x)}`]),cur:s.region}; }
 function sbFamBar(v){ return `<span class="sb-fam" title="현지 이해도 ${v}"><i style="width:${v}%"></i></span><b class="sb-famv">${v}</b>`; }
+/* 세계 배치도(owner 12-01 "해외 지도 등 직관적으로"): 한국 3지역은 담당 스카우트의 지역 이해도, 미국·일본은 리그 지식 %로 색칠하고 담당자를 적는다. 대만·멕시코는 지도 자료가 없어 배지 */
+const sbCol=v=>v>=70?'#2a8a3c':v>=45?'#7aa630':v>=25?'#c9a428':v>0?'#8a5a2a':'#3a4550';
+function sbWho(L){ return L.length?L.map(s=>s.name+(s.nat?'(현지)':'')).join(', '):'담당 없음'; }
+function sbLgLine(lg){ const K=wkKnow(G.user,lg), b=sbLgScout(lg); return {K,txt:`${OVL_LBL[lg]} ${K}%`,who:b?b.s.name+(b.s.nat?'(현지)':'')+(b.own?'':' 절반'):'담당 없음'}; }
+function sbWorldMap(){ const S=G.scouts||[], T=(x,y,t,c)=>`<text x="${x}" y="${y}" class="${c||'sbm-t'}">${esc(t)}</text>`;
+  const box=(x,y,lines)=>lines.map((l,i)=>T(x,y+i*15,l[0],l[1])).join('');
+  /* 미국 */ const us=OMAP.us, uL=['MLB','AAA'].map(sbLgLine), uK=Math.max(...uL.map(x=>x.K)), uS=1.45;
+  const usG=`<g transform="translate(8,26) scale(${uS})"><title>미국 · ${uL.map(x=>x.txt+' '+x.who).join(' / ')}</title>${['p','fl'].filter(k=>us[k]).map(k=>`<path d="${us[k]}" fill="${sbCol(uK)}" fill-opacity=".85" stroke="#0b1014" stroke-width=".5"/>`).join('')}</g>`+box(30,250,[['미국'],...uL.map(x=>[x.txt+' · '+x.who,'sbm-s'])]);
+  /* 멕시코 배지 */ const mx=sbLgLine('LMB'); const mxG=`<g><title>멕시코 · ${mx.txt} ${mx.who}</title><rect x="250" y="236" width="150" height="46" rx="8" fill="${sbCol(mx.K)}" fill-opacity=".85"/></g>`+box(258,254,[['멕시코'],[mx.txt+' · '+mx.who,'sbm-s']]);
+  /* 한국 */ const kS=.95, kx=430, ky=18; const regC={}; for(const a of AREA){ const m=KMAP.a[a.k]; if(!m)continue; (regC[a.reg]=regC[a.reg]||[]).push(m.c); }
+  const regF=r=>{ const L=S.filter(s=>(s.role||'am')!=='intl'&&s.region===r&&!s.nat); return {L,f:L.length?Math.max(...L.map(s=>scFam(s,r))):0}; };
+  const krG=`<g transform="translate(${kx},${ky}) scale(${kS})">${AREA.map(a=>{ const m=KMAP.a[a.k]; if(!m)return ''; const R=regF(a.reg); return `<g><title>${a.reg} · ${sbWho(R.L)} · 이해도 ${R.f}</title>${m.p.map(d=>`<path d="${d}" fill-rule="evenodd" fill="${sbCol(R.f)}" fill-opacity=".85" stroke="#0b1014" stroke-width=".6"/>`).join('')}</g>`; }).join('')}</g>`
+    +REG.map(r=>{ const C=regC[r]||[[0,0]], cx=kx+kS*C.reduce((s,c)=>s+c[0],0)/C.length, cy=ky+kS*C.reduce((s,c)=>s+c[1],0)/C.length, R=regF(r); return box(Math.round(cx)-30,Math.round(cy)-6,[[r],[R.L.length?`${R.L.map(s=>s.name).join(',')} ${R.f}`:'담당 없음','sbm-s']]); }).join('');
+  /* 일본 */ const jp=OMAP.jp, jl=sbLgLine('NPB'), jS=.78; const jpG=`<g transform="translate(650,8) scale(${jS})"><title>일본 · ${jl.txt} ${jl.who}</title><path d="${jp.p}" fill="${sbCol(jl.K)}" fill-opacity=".85" stroke="#0b1014" stroke-width=".6"/></g>`+box(690,230,[['일본'],[jl.txt+' · '+jl.who,'sbm-s']]);
+  /* 대만 배지 */ const tw=sbLgLine('CPBL'); const twG=`<g><title>대만 · ${tw.txt} ${tw.who}</title><rect x="560" y="262" width="150" height="40" rx="8" fill="${sbCol(tw.K)}" fill-opacity=".85"/></g>`+box(568,278,[['대만'],[tw.txt+' · '+tw.who,'sbm-s']]);
+  const leg=`<g class="sbm-leg">${[[75,'촘촘함'],[50,'대략'],[30,'얕음'],[10,'기록만'],[0,'없음']].map(([v,l],i)=>`<rect x="${830}" y="${16+i*18}" width="12" height="12" rx="2" fill="${sbCol(v)}"/>${T(846,26+i*18,l,'sbm-s')}`).join('')}</g>`;
+  return `<div class="sb-map"><svg viewBox="0 0 900 310" role="img" aria-label="스카우트 세계 배치도">${usG}${mxG}${krG}${twG}${jpG}${leg}</svg><p class="small muted">한국은 그 지역 담당 스카우트의 지역 이해도, 해외는 리그 지식(%)으로 색칠합니다. 지도에 마우스를 올리면 담당자를 봅니다.</p></div>`; }
 function sbBoard(){ if(G.unemp)return csec('스카우트 배치','<p class="small muted">구단이 없습니다.</p>');
   const S=(G.scouts||[]).slice(), sel=(a,s,opts,cur,l)=>`<select data-a="${a}" data-v="${s.id}" aria-label="${esc(s.name)} ${l}">${opts.map(([v,t])=>`<option value="${esc(String(v))}"${String(cur)===String(v)?' selected':''}>${esc(t)}</option>`).join('')}</select>`;
   const rows=S.map(s=>{ const W=sbWhereOpts(s), r=s.role||'am', d=scStint(s), adapt=G.day-(s.since??-999)<30;
-    const st=r==='intl'?`${sbFamBar(scFam(s,s.region))}`:`<span class="small muted">${s.nat?`${FN[s.nat].nat} 출신 · 국내 임무 능력 -1`:'국내'}</span>`;
-    return `<tr><td><button class="lnk" data-a="person" data-v="sc:${s.id}">${esc(s.name)}</button> <span class="small">${'★'.repeat(s.skill||1)}</span>${s.spec?` <span class="pill">${s.spec==='P'?'투수 눈':'타자 눈'}</span>`:''}${s.nat?` <span class="pill">현지인 · ${esc(FN[s.nat].nat)}</span>`:''}</td><td>${sel('sbRole',s,SB_ROLE,r,'임무')}</td><td>${sel('sbWhere',s,W.o,W.cur,'대상')}</td><td>${st}</td><td class="small ${adapt?'warn':'muted'}">${adapt?`적응 ${Math.max(0,30-(G.day-s.since))}일`:`${d}일째`}</td></tr>`; });
-  const board=tfBox('tf-sb','스카우트 배치',`${S.length}/${scoutMax()}명`,tfT(['스카우트','임무','대상','현지 이해도','배치'],rows,'스카우트가 없습니다. 스카우트 팀에서 고용하세요.')+'<p class="small muted tipme">해외 담당은 리그 단위로 봅니다. 같은 나라 다른 리그는 절반만 봅니다. 현지 이해도는 그 나라에 머물수록 오르고(3일에 1), 해외 조사의 스카우트 몫에 0.55~1배로 곱합니다. 배치를 바꾸면 30일 동안 적응 기간(능력 -1)입니다.</p>');
+    const fv=sbF(s,s.region), st=`${sbFamBar(fv)}${r!=='intl'&&!s.nat&&fv>=SC_FAM_HI?' <span class="pill good" title="이 지역 이해도 75 이상: 능력 +1">+1</span>':''}`;
+    return `<tr><td><button class="lnk" data-a="person" data-v="sc:${s.id}">${esc(s.name)}</button> <span class="small">${'★'.repeat(s.skill||1)}</span>${s.spec?` <span class="pill">${s.spec==='P'?'투수 눈':'타자 눈'}</span>`:''}${s.nat?` <span class="pill">현지인 · ${esc(FN[s.nat].nat)}</span>`:''}</td><td>${s.nat?'<span class="small">해외(상주)</span>':sel('sbRole',s,SB_ROLE,r,'임무')}</td><td>${sel('sbWhere',s,W.o,W.cur,'대상')}</td><td>${st}</td><td class="small ${adapt?'warn':'muted'}">${adapt?`적응 ${Math.max(0,30-(G.day-s.since))}일`:`${d}일째`}</td></tr>`; });
+  const board=tfBox('tf-sb','스카우트 배치',`${scCount()}/${scoutMax()}명${S.some(s=>s.nat)?` · 현지 ${S.filter(s=>s.nat).length}/${SB_LOC_MAX}명`:""}`,tfT(['스카우트','임무','대상','지역 이해도','배치'],rows,'스카우트가 없습니다. 스카우트 팀에서 고용하세요.')+'<p class="small muted tipme">지역 이해도는 그 지역에서 일할수록 오릅니다(3일에 1). 옮겨도 쌓은 값은 남습니다. 국내는 고향 지역이 55에서 시작하고, 75 이상이면 그 지역 업무 능력이 1 오릅니다. 해외는 해외 조사의 스카우트 몫에 0.55~1배로 곱합니다. 대상 목록에 지역마다 이해도가 나오니 익숙한 사람을 보내세요. 해외 담당은 리그 단위로 보고, 같은 나라 다른 리그는 절반만 봅니다. 배치를 바꾸면 30일 동안 적응 기간(능력 -1)입니다.</p>');
   /* 해외 리그별 조사 현황 */
   const lgRows=Object.entries(SB_LG).flatMap(([r,L])=>L.map(lg=>{ const K=wkKnow(G.user,lg), b=sbLgScout(lg), lv=K>=WK.tight?['good','좁은 범위']:K>=WK.rough?['acc','대략']:['warn','기록만'];
     return `<tr><td><b>${esc(OVL_LBL[lg])}</b> <span class="small muted">${IREG[r].l}</span></td><td>${b?`${esc(b.s.name)}${b.own?'':' <span class="small muted" title="같은 나라 다른 리그 담당이라 절반만 봅니다">(절반)</span>'}`:'<span class="muted">없음</span>'}</td><td><b class="${lv[0]}">${K}%</b></td><td class="small">${lv[1]}</td></tr>`; }));
@@ -20,9 +38,10 @@ function sbBoard(){ if(G.unemp)return csec('스카우트 배치','<p class="smal
   const dRows=REG.map(g=>`<tr><td><b>${g}</b></td><td>${nm(S.filter(s=>(s.role||'am')==='am'&&s.region===g))}</td><td>${nm(S.filter(s=>s.role==='pro'&&s.region===g))}</td></tr>`);
   const dom=tfBox('tf-sbd','국내 담당','권역별',tfT(['권역','아마추어','타구단'],dRows,''));
   /* 현지인 스카우트 */
-  const full=S.length>=scoutMax(), loc=Object.keys(SB_LG).filter(r=>FN[r]).map(r=>{ const n=S.filter(s=>s.nat===r).length; return `<button class="btn" data-a="sbLocal" data-v="${r}"${full||n>=2?' disabled':''}>${esc(FN[r].nat)} 현지 스카우트 · 연봉 ${money(sbLocalCost(r))}${n?` (${n}명)`:''}</button>`; }).join(' ');
-  const hire=tfBox('tf-sbh','현지인 스카우트','나라별 두 명까지',`<div class="row wrap gap">${loc}</div><p class="small muted tipme">그 나라 출신 스카우트입니다. 현지 이해도 85에서 시작해 바로 그 나라 리그를 맡습니다. 국내 임무에서는 능력이 1 낮습니다.${full?' 지금은 스카우트 정원이 찼습니다.':''}</p>`);
-  return `<div class="sb-grid">${board}${ovs}${dom}${hire}</div>`; }
+  const nLoc=S.filter(s=>s.nat).length, full=nLoc>=SB_LOC_MAX, loc=Object.keys(SB_LG).filter(r=>FN[r]).map(r=>{ const n=S.filter(s=>s.nat===r).length; return `<button class="btn" data-a="sbLocal" data-v="${r}"${full||n>=1?' disabled':''}>${esc(FN[r].nat)} 현지 스카우트 · 연봉 ${money(sbLocalCost(r))}${n?' (고용 중)':''}</button>`; }).join(' ');
+  const hire=tfBox('tf-sbh','현지 계약 스카우트',`${nLoc}/${SB_LOC_MAX}명 · 정원 밖`,`<div class="row wrap gap">${loc}</div><p class="small muted tipme">그 나라에 사는 계약 스카우트입니다. 일반 스카우트 정원과 따로 나라마다 1명, 모두 ${SB_LOC_MAX}명까지 둡니다. 이해도 85로 시작하지만 능력은 2~3이고, 그 나라 리그만 맡습니다(다른 나라·국내로 옮길 수 없음). 연봉은 일반 스카우트보다 쌉니다.</p>`);
+  let map=''; try{ map=tfBox('tf-sbm','세계 배치도','지역별 담당·조사 수준',sbWorldMap()); }catch(e){ console.error(e); }
+  return `<div class="sb-grid">${map?`<div class="sb-wide">${map}</div>`:''}${board}${ovs}${dom}${hire}</div>`; }
 Object.assign(A,{
   sbRole(id,v){ const s=(G.scouts||[]).find(x=>x.id===id); if(!s)return; const key=v==='intl'?((SB_LG[s.region]||[])[0]||'MLB'):(REG.includes(s.region)?s.region:REG[0]); const e=sbAssign(id,v,key); if(e)toast(e); save(); render(); },
   sbWhere(id,v){ const s=(G.scouts||[]).find(x=>x.id===id); if(!s)return; const e=sbAssign(id,s.role||'am',v); if(e)toast(e); save(); render(); },

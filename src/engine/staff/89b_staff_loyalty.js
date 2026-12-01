@@ -148,7 +148,7 @@ function loyFolWhy(D){ if(G.unemp||D.tid!==G.user)return '그때 맡은 구단�
     if(!ct||!s.gmFol||s.gmFol.k!=='me'||s.gmFol.from!==ct.from||s.gmFol.d!==ct.d||G.day-s.gmFol.d>LOY_DAYS)return '메일 당시 동반 합류 조건을 확인할 수 없어 이 제안은 끝났습니다.';
     if(ct.role!==s.role||ct.sal!==s.sal||JSON.stringify(ct.old)!==JSON.stringify(loyCoachSeat(cur))||(cur?coachSev(cur):0)>ct.sev)return '메일 이후 코치진이나 계약 조건이 바뀌어 이 제안은 끝났습니다.';
     return coachHireWhy(D.tid,s,{years:ct.years,auto:true,cur}); }
-  if(stOwnList(D.k).length>=stOwnCap(D.k))return `${stKindNm(D.k)} 정원이 찼습니다(${stOwnList(D.k).length}/${stOwnCap(D.k)}명). 먼저 자리를 비워 주세요.`; if(G.stAcc&&stAccBlock())return stAccBlock(); return ''; }
+  if(stCnt(D.k)>=stOwnCap(D.k))return `${stKindNm(D.k)} 정원이 찼습니다(${stCnt(D.k)}/${stOwnCap(D.k)}명). 먼저 자리를 비워 주세요.`; if(G.stAcc&&stAccBlock())return stAccBlock(); return ''; }
 EVH.loyFol={ can(e,i){ return i===0?loyFolWhy(e.data||{}):''; },
   pick(e,i){ const D=e.data||{}, s=loyFolFind(D); if(i!==0){ if(s&&s.gmFol)s.gmFol.no=1; return s?`${s.name}의 제안을 사양했습니다.`:''; }
     const why=loyFolWhy(D); if(why){ e.pick=1; return why; }

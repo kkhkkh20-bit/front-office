@@ -35,10 +35,12 @@ function scSd(sc,p){ if(!sc)return SCOUT_SD[0]*netSdM(p); const b=sc.spec&&p&&((
 /* 스카우트 업무: 아마추어(지역) · 프로(지역 연고 구단) · 해외(나라) 중 하나를 맡는다. 바꾸면 30일 적응 기간 동안 능력이 1 낮다. */
 const SCOUT_MAX=8;
 /* 스카우트 한도: 피칭·타격 랩(데이터 시설) 4단계부터 1명, 6단계에 1명 더(커뮤니티 요청 11-07) */
+function scCount(){ return (G.scouts||[]).filter(s=>!s.nat).length; } /* 정원에 드는 스카우트: 현지 계약 스카우트(s.nat, 35h)는 따로(owner 12-01) */
 function scoutMax(){ const l=typeof facOf==='function'?facOf('lab'):0; return SCOUT_MAX+(l>=4?1:0)+(l>=6?1:0); }
 const SROLE={am:'아마추어',pro:'프로',intl:'해외'};
-function effSkill(s){ return Math.max(1,s.skill-(G.day-(s.since??-999)<30?1:0)-(s.nat&&(s.role||'am')!=='intl'?1:0)); } /* 현지인 스카우트(35h)는 국내 임무에서 -1 */
-function scoutOf(role,key){ const s=G.scouts.filter(x=>(x.role||'am')===role&&x.region===key).sort((a,b)=>effSkill(b)-effSkill(a))[0]; return s?Object.assign({},s,{skill:effSkill(s)}):null; }
+function effSkill(s){ const r=s.role||'am', dom=r!=='intl'; let b=0; if(dom&&!s.nat&&!(WORLD_BUILD>0)&&REG.includes(s.region))try{ if(scFam(s,s.region)>=SC_FAM_HI)b=1; }catch(e){} /* 지역 이해도 75 이상 +1(35h) */
+  return Math.max(1,Math.min(5,s.skill+b)-(G.day-(s.since??-999)<30?1:0)-(s.nat&&dom?1:0)); } /* 현지인 스카우트(35h)는 국내 임무에서 -1 */
+function scoutOf(role,key){ const fam=x=>{ try{ return scFam(x,x.region); }catch(e){ return 0; } }; const s=G.scouts.filter(x=>(x.role||'am')===role&&x.region===key).sort((a,b)=>effSkill(b)-effSkill(a)||fam(b)-fam(a))[0]; return s?Object.assign({},s,{skill:effSkill(s)}):null; }
 function assignScout(id,role,key){ const s=G.scouts.find(x=>x.id===id); if(!s)return; if(!SROLE[role]||(role==='intl'&&!IREG[key]))return '지원하지 않는 배치입니다.'; /* 값 검사를 먼저 해 기존 담당을 잃지 않게(검수 11-07) */ if((s.role||'am')===role&&s.region===key)return; staffAttach(s,'scout');try{ scFamBank(s); }catch(e){} s.role=role; s.region=key; s.since=G.day; delete s.trip; try{obsFocusFix(G.user);}catch(e){} addLog(`${s.name} 스카우트를 ${SROLE[role]} ${role==='intl'?IREG[key].l:key} 담당으로 바꿨습니다.`); }
 function scoutLoad(){ const c={}; for(const s of G.scouts)c[(s.role||'am')+':'+s.region]=(c[(s.role||'am')+':'+s.region]||0)+1; return c; }
 /* 스카우트 후보 12명. 매달 일부가 다른 구단으로 가고 새 후보가 들어온다 */
@@ -84,7 +86,7 @@ function capTaxEst(over,tid=G.user){ const n=((team(tid)||{}).capOver||0)+1; ret
    같은 해 같은 건의 결재 결과는 고정(다시 올려도 결과가 바뀌지 않는다. 금액을 줄이면 가능성이 올라간다). 독립구단은 결재 없이 투자사 현금으로 세금을 낸다(capOverOwner·tradeOwnerCheck와 같게) */
 const CAP_SMALL=.02;
 /* 경쟁균형세 규칙 한 줄 설명(화면 ⓘ). 소프트캡: 넘길 수 있고, 넘긴 만큼 세금·지명 불이익 */
-function capRuleTxt(tid=G.user){ const t=team(tid)||{}; return `경쟁균형세 상한은 넘길 수 있는 상한(소프트캡)입니다. 시즌 결산 때 상위 40명 연봉이 상한을 넘으면 초과분의 30%(1회)·50%(2회 연속)·100%(3회 연속)를 야구발전기금으로 내고, 3회 연속이면 다음 해 1라운드 지명 순서가 9단계 밀립니다.${t.indie?'':` 상한을 더 넘기는 영입·트레이드는 구단주 결재가 필요합니다. 한 건에 상한의 2% 안쪽으로 더 넘기면 승인되고, 그보다 크면 구단주 성향·신뢰에 따라 갈리며, 상한의 ${Math.round(capOwnerLim(t)*100)}%를 넘는 지출은 허락하지 않습니다.`} 다른 구단도 같은 규칙입니다. 상한을 넘겨 연봉을 떠안는 구단은 낼 세금만큼 값을 더 요구합니다.`; }
+function capRuleTxt(tid=G.user){ const t=team(tid)||{}; return `경쟁균형세 상한은 넘길 수 있는 상한(소프트캡)입니다. 시즌 결산 때 상위 40명 연봉이 상한을 넘으면 초과분의 30%(1회)·50%(2회 연속)·100%(3회 연속)를 야구발전기금으로 내고, 3회 연속이면 다음 해 1라운드 지명 순서가 9단계 밀립니다.${t.indie?'':` 상한을 더 넘기는 영입·트레이드는 구단주 결재가 필요합니다. 한 건에 상한의 2% 안쪽으로 더 넘기면 승인되고, 그보다 크면 구단주 성향·신뢰에 따라 갈리며, 상한의 ${Math.round(capOwnerLim(t)*100)}%를 넘는 지출은 허락하지 않습니다. 구단 보유 현금이 상한의 절반 이상이면 5%p, 상한 이상이면 10%p 더 허락하고 결재도 쉬워집니다.`} 다른 구단도 같은 규칙입니다. 상한을 넘겨 연봉을 떠안는 구단은 낼 세금만큼 값을 더 요구합니다.`; }
 /* 초과 상태 짧은 문구: 상한 대비와 낼 세금 예상 */
 function capStateTxt(pay,tid=G.user){ const cap=capOf(sponSeason()), over=Math.round(pay-cap); if(over<=0)return `여유 ${money(-over)}`; const E=capTaxEst(over,tid); return `초과 ${money(over)} · 세금 약 ${money(E.tax)}(${E.n}회째 ${Math.round(capRate(E.n)*100)}%)${E.pen?' · 1라운드 9단계 하락':''}`; }
 /* 트레이드로 연봉을 떠안는 AI 구단의 상한 판단(11-15 커뮤니티 "다른 팀도 죄다 상한에 걸려 넘기지도 못한다"). 예전에는 상한을 1원이라도 넘기면 무조건 거절했다.
@@ -99,8 +101,10 @@ function aiCapTake(tid,pay,before,s){ const t=team(tid); if(!t||tid===ME())retur
 let _capRace={k:''};
 function capRaceRank(tid){ if(WORLD_BUILD||!G||!G.sea||period()!=='season'||G.day<KD(6,1))return 0; const k=G.year+':'+G.day+':'+((G.sea.tl&&G.sea.tl.length)||0); if(_capRace.k!==k||_capRace.g!==G){ let st=[]; try{ st=standingsNow(); }catch(e){} _capRace={k,g:G,m:Object.fromEntries(st.map((x,i)=>[x.tid,i+1]))}; } return _capRace.m[tid]||0; }
 function capRaceBonus(t){ if(WORLD_BUILD||!t||t.indie||t.id===ME())return 0; /* owner 11-30: an AI club plan only; our owner keeps the plain limit (the user can still ask to go over) */ const rk=capRaceRank(t.id); let b=rk===1?.20:rk===2?.10:0; if(!b&&period()!=='season'&&t.id!==ME()){ try{ if(aiWinLv(t)===2)b=.08; }catch(e){} } return b*(t.owner==='profit'?.5:t.owner==='pr'?.8:1); }
-function capOwnerLim(t){ return Math.min(.30,(t.owner==='win'&&t.trust>=70?.15:.10)+capRaceBonus(t)); }
-function capOwnerP(t,r){ const L=capOwnerLim(t), n=t.capOver||0; return clamp((t.owner==='win'?.85:t.owner==='pr'?.6:.35)+((t.trust??50)-50)/100-.15*n-(n>=2?.15:0)-.5*clamp(r/L,0,1)+(capRaceBonus(t)>0?.12:0),.05,.95); } /* owner 11-30: an owner in a title race says yes more often */ /* n: 지난 시즌까지 연속 초과 횟수(이번에 넘기면 n+1회째) */
+/* 쌓인 현금(카페 12-01 pjunon: "돈이 남는데 구단주가 세금 내기 싫다고 막는다"): 보유 현금이 상한의 절반 이상이면 +5%p, 상한 이상이면 +10%p, 결재 가능성도 +.10/+.20. 모든 구단 같은 규칙, 세계 생성 중에는 끈다 */
+function capCashLv(t){ if(WORLD_BUILD>0||!t||t.indie)return 0; const c=t.cash||0, cap=capOf(sponSeason()); return c>=cap?2:c>=cap*.5?1:0; }
+function capOwnerLim(t){ return Math.min(.30,(t.owner==='win'&&t.trust>=70?.15:.10)+capRaceBonus(t)+capCashLv(t)*.05); }
+function capOwnerP(t,r){ const L=capOwnerLim(t), n=t.capOver||0; return clamp((t.owner==='win'?.85:t.owner==='pr'?.6:.35)+((t.trust??50)-50)/100-.15*n-(n>=2?.15:0)-.5*clamp(r/L,0,1)+(capRaceBonus(t)>0?.12:0)+capCashLv(t)*.10,.05,.95); } /* owner 11-30: an owner in a title race says yes more often */ /* n: 지난 시즌까지 연속 초과 횟수(이번에 넘기면 n+1회째) */
 function capRoll(key,tid){ let h=2166136261>>>0; const s='capOwn|'+G.year+'|'+(tid??G.user)+'|'+key; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619)>>>0; } h=Math.imul(h^(h>>>13),2246822507)>>>0; return (h>>>0)/4294967296; } /* 경기 난수를 쓰지 않는 고정값 */
 const capPLabel=p=>p>=.7?'높음':p>=.4?'반반':'낮음';
 /* pay: 움직임 뒤 상한 합계, before: 움직임 전, s: 그 합계를 재는 시즌, key: 결재 건(선수·거래). 결재가 필요 없으면 null */

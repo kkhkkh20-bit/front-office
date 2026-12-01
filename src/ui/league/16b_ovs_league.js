@@ -3,8 +3,9 @@
 const ovsAwPills=(L,lg)=>(L&&L.aw||[]).map(k=>`<span class="pill warn">${esc(ovsAwNm(k,lg))}</span>`).join(' ');
 function ovlView(){ if(!G.ovl||OVL_LGS.some(l=>!G.ovl[l]))return csec('해외 리그','<p class="small muted">날짜를 진행하면 해외 리그 기록을 불러옵니다.</p>');
   { const I=UI.it=UI.it||{}, o=I.ovlv; if(['MLB','AAA','NPB'].includes(o)){ I.ovlv='stand'; I.ovls=o; } else if(o==='etc'){ I.ovlv='stand'; I.ovls=I.ovle==='LMB'?'LMB':'CPBL'; } else if(o==='champ'){ I.ovlv='stand'; I.ovlh='hist'; } } /* 예전 탭(리그별 5개·역대 우승) → 리그별 한 탭(해외 리그 허브 11-21) */
-  const t=inTabs('ovlv',[['stand','리그별'],['world','세계 선수'],['top','주목 선수'],['alum','국내 리그 출신'],['moves','진출 기록']],'stand');
+  const t=inTabs('ovlv',[['stand','리그별'],['avail','영입 가능 선수'],['world','세계 선수'],['top','주목 선수'],['alum','국내 리그 출신'],['moves','진출 기록']],'stand');
   if(t.cur==='stand')return t.bar+ovlHubView();
+  if(t.cur==='avail')return t.bar+ovlAvailView();
   if(t.cur==='top')return t.bar+ovlTopView();
   if(t.cur==='world')return t.bar+ovlWorldView(); /* 세계척도 P2·P3: 해외 구단 주목 선수(16d_world_view) */
   if(t.cur==='moves')return t.bar+abroadView();
@@ -20,7 +21,31 @@ function ovlHubHead(lg){ const L=G.ovl[lg], y=G.year, fr=ovlFrac(y), h=(L.h||[])
 function ovlWho(r){ if(r.pool||r.wps)return {av:{id:r.id,name:r.name,age:r.age,isP:r.isP,foreign:'용병'},age:r.age}; if(!r.abr){ const p=G.players[r.id]; return {av:p,age:p.age}; } const a=(G.abroad||[]).find(z=>String(z.id)===String(r.id))||{}; let pj=null; try{ pj=a.pj?JSON.parse(a.pj):null; }catch(e){}
   const av=G.players[a.id]||pj||{id:a.id,name:a.name,age:a.age,isP:a.isP,foreign:a.foreign}; return {av,age:a.foreign?a.age+(G.year-a.y):av.age}; }
 const ovlLnk=r=>`<button class="lnk" data-a="ovlPlayer" data-v="${esc(String(r.id))}">${esc(r.name)}</button>`;
-function ovlClubsView(lg){const counts=Object.fromEntries(OVL_C[lg].map((_,c)=>[c,ovClubPlayers(lg,c,G.year).length]));return csec(`${esc(OVL_LBL[lg])} 구단·선수단`,`<p class="small muted">구단을 선택하면 전체 선수단과 공개 시즌 기록을 볼 수 있습니다. 능력은 스카우트가 파악한 범위로 표시합니다.</p><div class="ov-club-browser">${OVL_C[lg].map((c,i)=>{const r=ovlTeamRec(lg,i,G.year);return `<button class="ov-club-entry" data-a="ovlClub" data-v="${lg}:${i}"><b>${esc(ovlNm(lg,i))}</b><span>${r?`${r.dn} · ${r.rk}위 · ${r.w}승 ${r.l}패`:esc(OVL_LBL[lg])}</span><small>선수단 ${counts[i]||0}명 · 선수 보기 →</small></button>`;}).join('')}</div>`);}
+function ovlClubsView(lg){const counts=Object.fromEntries(OVL_C[lg].map((_,c)=>[c,ovClubPlayers(lg,c,G.year).length]));return ovlFreeView(lg)+csec(`${esc(OVL_LBL[lg])} 구단·선수단`,`<p class="small muted">구단을 선택하면 전체 선수단과 공개 시즌 기록을 볼 수 있습니다. 능력은 스카우트가 파악한 범위로 표시합니다.</p><div class="ov-club-browser">${OVL_C[lg].map((c,i)=>{const r=ovlTeamRec(lg,i,G.year);return `<button class="ov-club-entry" data-a="ovlClub" data-v="${lg}:${i}"><b>${esc(ovlNm(lg,i))}</b><span>${r?`${r.dn} · ${r.rk}위 · ${r.w}승 ${r.l}패`:esc(OVL_LBL[lg])}</span><small>선수단 ${counts[i]||0}명 · 선수 보기 →</small></button>`;}).join('')}</div>`);}
+/* 영입 가능 선수(owner 12-01, 카페 응애박 "해외리그 선수 일일이 물어봐야 하나"): 모든 해외 리그 공개 선수를 한 표에서, 스카우트가 조사한 선수 위주로 거른다.
+   상태는 문의 판정(ovqRosterWhy)과 같은 기준: FA, 원 구단 방출 동의 기간(ovrOpportunityActive), 그 밖은 불가 사유. 화면은 읽기만 한다(난수·상태 변경 없음) */
+const OVAV_LG=[['all','전체'],['MLB',lgName('MLB')],['AAA','트리플A'],['NPB',lgName('NPB')],['CPBL',lgName('CPBL')],['LMB','멕시코리그']];
+function ovAvF(){ const f=UI.ovAv=UI.ovAv||{}; for(const [k,v] of Object.entries({lg:'all',kind:'all',st:'open',sc:0,will:0}))if(f[k]==null)f[k]=v; return f; }
+function ovlAvailView(){ const f=ovAvF(), seg=(k,opts)=>`<div class="seg" role="group">${opts.map(([v,l])=>`<button type="button" data-a="ovAv" data-v="${k}:${v}" class="${String(f[k])===String(v)?'on':''}" aria-pressed="${String(f[k])===String(v)}">${l}</button>`).join('')}</div>`;
+  let pool=ovPublicRows().filter(e=>e.lg&&OVL_C[e.lg]&&(f.lg==='all'||e.lg===f.lg)&&(f.kind==='all'||!!e.P===(f.kind==='P')));
+  const rows=[]; let hidden=0;
+  for(const e of pool){ let why=''; try{ why=ovqRosterWhy(e); }catch(x){ why='확인할 수 없습니다.'; } const fa=!!(e.fa||(e.ct&&e.ct.y<=0)), rel=!fa&&!why&&ovrOpportunityActive(e);
+    if(f.st==='open'&&why)continue; if(f.st==='fa'&&!fa)continue;
+    const q=ovClubRosterPerson({id:e.i,name:e.n,pos:wpsPos(e),isP:!!e.P,age:e.a},G.year); if(f.sc&&!q.S?.overall){ hidden++; continue; } if(f.will&&!(q.W&&q.W.v>=f.will))continue;
+    rows.push({e,q,why,fa,rel}); }
+  const hi=r=>r.q.S?.overall?.hi??-1; rows.sort((a,b)=>Number(!!a.why)-Number(!!b.why)||Number(!a.q.S?.overall)-Number(!b.q.S?.overall)||hi(b)-hi(a)||(b.q.W?.v||0)-(a.q.W?.v||0)); const N=80, shown=rows.slice(0,N);
+  const st=r=>r.fa?'<span class="pill acc">FA</span>':r.rel?`<span class="pill good">방출 동의 · ${dmd(r.e.kop.end)}까지</span>`:r.why?`<span class="pill warn" title="${esc(r.why)}">불가</span>`:'<span class="pill">문의 가능</span>';
+  const ask=r=>{ if(r.why)return '<span class="muted">—</span>'; try{ return usdT(ovqRosterQuote(r.e)); }catch(x){ return '<span class="muted">—</span>'; } };
+  const row=r=>`<tr data-ov-player="${esc(String(r.e.i))}"><td>${ovClubRosterName(r.q)}</td><td>${ovqTeamBtn(r.e.lg,r.e.c,ovlNm(r.e.lg,r.e.c))} <span class="small muted">${esc(OVL_LBL[r.e.lg]||'')}</span></td><td><span class="pp">${esc(r.q.pos||'—')}</span></td><td>${Number.isFinite(r.e.a)?r.e.a:'—'}</td><td>${r.q.S?.overall?`<span class="ov-public-rating">${r.q.S.overall.lo}~${r.q.S.overall.hi}</span>`:'<span class="muted">미조사</span>'}</td><td class="ov-will-cell">${r.q.W?`<span class="pill ${r.q.W.cls}" title="${esc(kboWillTxt(r.q.W))}">${esc(r.q.W.l)} ${r.q.W.v}</span>`:'<span class="muted">—</span>'}</td><td>${st(r)}</td><td>${ask(r)}</td></tr>`;
+  const filt=`<div class="ov-roster-filters ov-public-filters">${seg('lg',OVAV_LG)}${seg('kind',[['all','전체'],['B','타자'],['P','투수']])}${seg('st',[['open','지금 문의 가능'],['fa','FA만'],['all','전체']])}${seg('will',[[0,'한국행 전체'],[30,'반반 이상'],[50,'긍정적 이상']])}${seg('sc',[[0,'조사 안 된 선수 포함'],[1,'스카우트 조사 선수만']])}</div>`;
+  const body=shown.length?`<div class="ov-roster-scroll ov-public-scroll" role="region" tabindex="0" aria-label="영입 가능 선수 표"><table class="tbl rt ov-roster-table ov-public-table"><thead><tr><th scope="col">선수</th><th scope="col">소속</th><th scope="col">포지션</th><th scope="col">나이</th><th scope="col">종합 추정</th><th scope="col">한국행</th><th scope="col">상태</th><th scope="col">예상 요구</th></tr></thead><tbody>${shown.map(row).join('')}</tbody></table></div>`:'<p class="small muted">조건에 맞는 선수가 없습니다.</p>';
+  const note=`<p class="small muted">${rows.length}명${rows.length>N?` 중 종합 추정 상위 ${N}명`:''}${f.sc&&hidden?` · 스카우트가 아직 조사하지 않은 ${hidden}명은 숨김(스카우트 배치판에서 그 리그에 스카우트를 보내면 보입니다)`:''}. 'FA'와 '방출 동의'는 이적료 없이 바로 문의할 수 있고, 예상 요구는 한국행 의향을 반영한 금액입니다. 스카우트가 조사한 선수를 먼저 보여 줍니다. 선수를 누르면 문의·관찰 화면으로 갑니다.</p>`;
+  return csec('영입 가능 선수 · 해외 리그 전체','<div class="ovav">'+filt+body+note+'</div>'); }
+/* 리그 전체 FA·방출 선수 한곳에(카페 12-01 응애박: "해외리그 fa 선수는 일일이 들어가봐야 하나요"). 구단 화면의 'FA·방출만'과 같은 기준(ovClubRosterPerson.free) */
+function ovlFreeView(lg){ const L=[]; OVL_C[lg].forEach((_,c)=>{ for(const p of ovClubPlayers(lg,c,G.year)){ const q=ovClubRosterPerson(p,G.year); if(q.free)L.push({q,c}); } });
+  const hi=x=>x.q.S?.overall?.hi??-1; L.sort((a,b)=>hi(b)-hi(a)||(b.q.W?.v||0)-(a.q.W?.v||0));
+  const row=({q,c})=>`<tr data-ov-player="${esc(String(q.id))}"><td>${ovClubRosterName(q)}</td><td>${ovqTeamBtn(lg,c,ovlNm(lg,c))}</td><td><span class="pp">${esc(q.pos||'—')}</span></td><td>${Number.isFinite(q.displayAge)?q.displayAge:'—'}</td><td>${q.S?.overall?`<span class="ov-public-rating">${q.S.overall.lo}~${q.S.overall.hi}</span>`:'<span class="muted">—</span>'}</td><td class="ov-will-cell"><span class="pill ${q.W.cls}" title="${esc(kboWillTxt(q.W))}">${esc(q.W.l)} ${q.W.v}</span></td></tr>`;
+  return csec(`${esc(OVL_LBL[lg])} FA·방출 선수 <em>${L.length}명</em>`,L.length?`<div class="ovav ov-roster-scroll ov-public-scroll" role="region" tabindex="0" aria-label="FA·방출 선수 표"><table class="tbl rt ov-roster-table ov-public-table"><thead><tr><th scope="col">선수</th><th scope="col">소속</th><th scope="col">포지션</th><th scope="col">나이</th><th scope="col">종합 추정</th><th scope="col">한국행</th></tr></thead><tbody>${L.map(row).join('')}</tbody></table></div><p class="small muted">계약이 끝났거나 원 구단이 풀어 준 선수입니다. 이적료 없이 데려올 수 있습니다. 종합 추정이 높은 순입니다.</p>`:'<p class="small muted">지금 이 리그에 FA·방출 선수가 없습니다.</p>'); }
 /* 리그 한 곳의 기록 선수: ovlTopPool(해외파·외국인 후보·해외 후보군) + 전체 리그 선수단. NPB 2군은 뺀다 */
 function ovlLgPool(lg){ const P=ovlTopPool(), K=l=>l==='NPB 2군'?'':ovlKey(l), R=P.R.filter(r=>K(r.lvl)===lg), seen=new Set(R.map(r=>String(r.id)));
   for(const e of [...ovPublicRows(),...(G.ovr?.A||[])]){ if(seen.has(String(e.i)))continue; const l=ovrYearLine(e,P.y,lg,!!P.last); if(!l||K(l.lvl)!==lg)continue;
