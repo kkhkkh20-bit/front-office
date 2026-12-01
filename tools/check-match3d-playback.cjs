@@ -3,6 +3,68 @@ const path=require('node:path');
 const {chromium}=require('playwright');
 const {startHtmlServer}=require('./lib/ui-server.cjs');
 
+async function checkBatting(page){
+  const batting=await page.evaluate(()=>{
+    const g=G.games[0],k=g.pbp.findIndex(row=>typeof row[1]==='number'),id=g.pbp[k][1],p=G.players[id],old=p.bt;
+    const clips=['swing','swing_hit_1','swing_hit_2'],result=[];
+    Match3D.viewBatter(true,'side');
+    try{
+      for(const side of ['\uC6B0','\uC88C']){
+        p.bt=side;castJump(k,false);Match3D.viewBatter(true,'side');
+        for(const name of clips){
+          const times=[0,.45,.90,1.20,1.51];
+          for(const t of times){
+            if(!Match3D.posePreview('batter',name,t)){
+              result.push({side,name,t,missing:true});continue;
+            }
+            const a=[...globalThis.__s.actors.values()].find(a=>a.role==='batter');
+            const bone=s=>a.model.getObjectByName('mixamorig'+s+'Hand');
+            const local=(bone,x,y,z)=>bone.localToWorld(bone.position.clone().set(x,y,z));
+            const glove=a.model.getObjectByName('Gear_BattingGlove_L'),left=bone('Left'),right=bone('Right');
+            const points=[];
+            for(let n=0;n<glove.geometry.attributes.position.count;n+=2){
+              const pt=left.worldToLocal(glove.localToWorld(glove.getVertexPosition(n,left.position.clone())));
+              if(pt.y>.07&&pt.y<.102)points.push(pt);
+            }
+            const center=points.reduce((sum,v)=>sum.add(v),left.position.clone().set(0,0,0)).multiplyScalar(1/points.length);
+            const shaft=a.bat.localToWorld(center.clone().set(0,.078,0)), upper=a.bat.localToWorld(center.clone().set(0,.145,0));
+            result.push({side,name,t,left:a.left,held:a.bat.visible,
+              lead:shaft.distanceTo(left.localToWorld(center)),
+              support:upper.distanceTo(local(right,.008,.084,-.010))});
+          }
+        }
+      }
+      p.bt='\uC6B0';castJump(k,false);
+      const chosen=[0,.5,.9].map(value=>{
+        Match3D.swing(900,'swing',value);
+        return Match3D.info(true).players.find(a=>a.role==='batter').actualClip;
+      });
+      const stance=Match3D.posePreview('batter','batting_stance_alt',.5);
+      const walkStart=Match3D.posePreview('batter','batter_walk_in',0);
+      const start=Match3D.bonesOf('batter').Hips;
+      Match3D.posePreview('batter','batter_walk_in',walkStart);
+      const end=Match3D.bonesOf('batter').Hips;
+      return {result,chosen,stance,walk:walkStart,walkDistance:Math.hypot(start[0]-end[0],start[2]-end[2])};
+    }finally{p.bt=old;castJump(k,false);}
+  });
+  for(const frame of batting.result){
+    assert(!frame.missing&&frame.held&&frame.lead<.018,JSON.stringify(frame));
+    assert.equal(frame.left,frame.side==='\uC88C');
+    if(frame.t===1.51)assert(frame.support>.12,'The trail hand did not release: '+JSON.stringify(frame));
+  }
+  assert.deepEqual(batting.chosen,['swing','swing_hit_1','swing_hit_2']);
+  assert(batting.stance>0&&batting.walk>0&&batting.walkDistance>.35);
+  console.log('Three swings, lead-hand grip in 30 poses, alternate stance and walk-in passed');
+  if(process.env.MATCH_GRIP_CAPTURE){
+    await page.evaluate(()=>{
+      const g=G.games[0],k=g.pbp.findIndex(row=>typeof row[1]==='number');G.players[g.pbp[k][1]].bt='\uC6B0';
+      castJump(k,false);Match3D.viewBatter(true,'side');Match3D.posePreview('batter','swing_hit_2',1.51);
+    });
+    const clip=await page.locator('.md-field-body').boundingBox();
+    await page.screenshot({path:process.env.MATCH_GRIP_CAPTURE,clip});
+  }
+}
+
 (async()=>{
   const server=await startHtmlServer(process.env.MATCH_REPLAY_HTML||path.resolve(__dirname,'../index.html'));
   let browser;
@@ -16,6 +78,7 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
     await page.goto(server.url);
     await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
     const fixture=await page.evaluate(()=>{
+      globalThis.__FO3D_DEBUG=true;
       return withRng(1203,()=>{
         buildWorld({lite:true});claimTeam(6);G.tut={done:true,step:99};G.medSet=true;
         G.day=G.cal.open;G.entryY=G.year;for(const t of G.teams)setEntry(t.id);
@@ -39,6 +102,7 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
       throw e;
     }
     console.log('WebGL ready',fixture);
+    if(process.argv.includes('--batting')){await checkBatting(page);return;}
     const capture=()=>page.evaluate(()=>{
       const c=UI.cast,info=Match3D.info(),b=info.board;
       return {k:c.k,play:c.play,pitch:c.pitch||null,score:[+document.getElementById('cs-sa').textContent,+document.getElementById('cs-sh').textContent],
