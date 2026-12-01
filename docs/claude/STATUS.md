@@ -11,7 +11,7 @@ Updated 2026-12-01 (PC session).
 ## Branches / folders
 - main = 7fca2e7 (deployed am 12-01: scout board, returnee door). `fixes-1201` (../fo-scout) = 78dbd79 + f0e4694 + 20cf9a9 (+ this STATUS), deploy pending the 외국인 filter run.
 - front-office folder: branch engine-1201, engine audit batch + another agent's uncommitted engine fixes (match UI files 21_cast/22_pbp/23_match_dashboard...). Do not switch branches there. Before deploying it: commit, `git merge main`, keep all patch-note entries, re-run world PASS and engine goldens.
-- codex/engine-rules: 13b1c6e removes portrait lettering and maps documented school uniform colors. See HANDOFF.md.
+- codex/engine-rules: 30e5a9c preserves school portrait fabric lighting and replaces six shallow-cap sources. See HANDOFF.md.
 - codex-balance branch: Codex balance harness (not reviewed yet).
 
 ## fixes-1201 contents
