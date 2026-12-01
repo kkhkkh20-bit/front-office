@@ -158,3 +158,5 @@ Checks passed: static, full new-game state and main RNG (1,511,372 draws), Rain 
 2026-12-01 | codex/engine-rules | 9fbdc8a. Broadcast HUD uses primary club colors, B/S/O lamps and base occupancy. Pitch tracking switches only after a recorded HR is scored. Passed static, start-world/RNG baseline, ONLY="투구 기록 생성은 경기 난수", check-pitches, check-cast-portrait-hud (2D/WebGL, three sizes) and check-match3d-playback --crowd. Local only.
 
 2026-12-01 | codex/engine-rules | 70d38a7. PC reference HUD: 160x126 score, 148x188 speed/zone graphic. Layer opacity visually estimated from flattened JPEGs. Static, new-world RNG, pitch RNG rule, portrait HUD 2D/WebGL and check-pitches passed. Concurrent first check-pitches run failed the fixed-delay detail-return assertion; standalone rerun passed. Local only.
+
+2026-12-01 | codex/engine-rules | fc796c7. PC count lamps 9px, inning 20px with 9px arrow, numbered pitch marks 18px with bold 12px text. Verified local Chrome screenshot, 2D/WebGL HUD at three sizes, static, world/RNG and pitch RNG rule. No deploy.
