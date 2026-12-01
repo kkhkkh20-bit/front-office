@@ -241,7 +241,9 @@ function selApply(el,e){ const a=el.dataset.a;
   if(a==='lrfT'){UI.lrf=Object.assign({q:true,t:'all'},UI.lrf,{t:el.value});render();}
   if(a==='impFile'){ const f=el.files&&el.files[0]; if(f){ const to={title:!!UI.title,slot:curSlot(),g:G,rev:SLOT_REV,j:G?prepG():null}; /* 파일 읽기를 시작한 게임·진행에만 가져온다 */ const r=new FileReader(); r.onload=()=>importText(String(r.result).trim(),to);r.onerror=()=>{UI.impMsg='파일을 읽지 못했습니다. 다시 선택해 주세요.';render();};r.readAsText(f); } }
   if(a==='blkWant'){ const p=G.players[+el.dataset.v]; if(p){p.lw=el.value; save(); render();} }
-  if(a==='sAssign'){ const [r,k]=el.value.split(':'); assignScout(el.dataset.v,r,k); save(); render(); }
+  if(a==='sAssign'){ const [r,k]=el.value.split(':'); const s0=(G.scouts||[]).find(x=>x.id===el.dataset.v), was=s0?(s0.role||'am')+':'+s0.region:''; assignScout(el.dataset.v,r,k);
+    try{ if(s0&&r==='intl'&&s0.role==='intl'&&was!==s0.role+':'+s0.region&&s0.half==null){ const lg=sbLg(s0); if(lg&&WK_HALF[lg])sbAssign(s0.id,'intl',typeof scoutChiefUs==='function'?scoutChiefUs(s0):lg+':E'); } }catch(e){} /* a scout newly sent to a US league must get an East/West side (no side = both sides at full value); legacy scouts that did not move keep theirs */
+    save(); render(); }
   if(a==='rosterTeam'){UI.rosterTeam=+el.value;render();window.scrollTo(0,0);}
   if(a==='fdPol'){ A.fdPol(el.value); }
   if(a==='fdSsel'){ UI.fdS=el.value; UI.fdD=0; UI.fdMore=60; render(); }

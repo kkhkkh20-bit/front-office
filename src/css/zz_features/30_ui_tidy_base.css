@@ -1,3 +1,4 @@
+/* Global UI tidy: pill tooltip cursor, alert count badge contrast, card padding (many views). */
 /* UI 정리(owner 12-01): 칩 말풍선 */
 .pill[data-tip]{cursor:help}
 /* 가시성(owner 12-01): 알림 숫자 배지 대비 3.0 → 4.5 이상(흰 글자 + 진한 빨강) */

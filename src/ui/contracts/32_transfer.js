@@ -52,7 +52,7 @@ function foreignView(){
     <details class="candidate-help"><summary class="small muted">예상 능력·조사 단계 읽는 법</summary><p class="small muted">카드의 <b>예상</b>은 지난 리그 기록(리그 수준과 그 리그 기록이 믿을 만한지 감안)·미국 프로야구 경력·스카우트 평가를 합친 예상 능력이고, <b>예상 능력순</b>은 이 숫자 순서입니다. <b>범위</b>는 실제 능력이 10명 중 8명꼴로 들어가는 폭입니다. 조사 단계가 <b>조사 전 → 기초 조사 → 정밀 조사 → 확인 완료</b>로 오를수록 범위가 좁아집니다. 조사 전 후보는 추정보다 지난 리그 기록을 더 믿으세요(리그 수준 차이는 감안). <b>관찰</b>을 누르면 매주 조사가 쌓이고, 지역 스카우트망을 넓혀도 정확해집니다. 영입하면 코치진이 정확히 파악합니다.</p></details>
     ${UI.fview2==='c'?`<div class="tgrid">${PG.items.join('')||'<p class="small muted">후보 없음</p>'}</div>${PG.bar}`:fRows(market,open,mid)}</section>`;
   const ftb=fTmpBox(market);
-  return tabs+(ftb?`<section class="card">${ftb}</section>`:'')+ft.bar+(ft.cur==='center'?scgBox(false):ft.cur==='net'?intlView():ft.cur==='market'?mkS:ft.cur==='mine'?mineS:ft.cur==='watch'?(fwatchBox(asia)||'<section class="card"><p class="small muted">관찰 명단 없음</p></section>'):summary);
+  return tabs+(ftb?`<section class="card">${ftb}</section>`:'')+ft.bar+(ft.cur==='center'?scgBox(false):ft.cur==='net'?intlView():ft.cur==='market'?mkS:ft.cur==='mine'?mineS:ft.cur==='watch'?(fwatchBox(asia)||'<section class="card"><p class="small muted">관찰 명단 없음 · 후보 목록에서 관찰을 눌러 담습니다.</p></section>'):summary);
 }
 
 function intlView(){

@@ -31,10 +31,10 @@ function terrAsk(){ const S=terrSt(), P=S.prop; if(!P||P.y!==G.year||!asEmp()||P
 우리 연고는 ${teamArea(G.user)||'-'} · 연고 유망주 몫은 리그 평균의 ${Math.round(sh*100)}%입니다. 몫이 큰 구단일수록 이 제도가 유리합니다.
 ${hint.length?`친분 있는 단장들에게 들은 분위기:\n${hint.join('\n')}`:'미리 속내를 들을 만큼 가까운 단장은 없습니다.'}`;
   evNew('terr',`실행위원회: 1차 지명 ${P.kind==='on'?'부활':'폐지'} 표결`,sit,[{l:'찬성',fx:`${P.kind==='on'?'1차 지명 부활':'1차 지명 폐지'}에 표를 던집니다.`},{l:'반대',fx:'지금 제도를 유지하는 쪽에 표를 던집니다.'},{l:'기권',fx:'표를 던지지 않습니다.'}],{from:ASSOC.s,exp:Math.max(1,KD(12,9)-G.day),def:2}); }
-EVH.terr={ pick(e,i){ const P=terrSt().prop; if(!P)return ''; P.uv=i===0?1:i===1?0:null; P.uvT=G.user; return P.uv==null?'이번 표결은 기권합니다.':`12월 10일 회의에서 ${P.uv?'찬성':'반대'}에 표를 던집니다.`; } };
+EVH.terr={ pick(e,i){ const P=terrSt().prop; if(!P||P.done||P.y!==G.year)return '표결이 이미 끝났습니다.'; P.uv=i===0?1:i===1?0:null; P.uvT=G.user; return P.uv==null?'이번 표결은 기권합니다.':`12월 10일 회의에서 ${P.uv?'찬성':'반대'}에 표를 던집니다.`; } };
 /* 12월 10일 표결: 기권을 뺀 표의 과반(동수는 부결) */
 function terrCouncil(){ if(WORLD_BUILD>0)return; const S=terrSt(), P=S.prop; if(!P||P.y!==G.year||P.done)return; let yes=0,no=0; const rows=[];
-  for(const t of G.teams){ let v; if(t.id===G.user&&!G.unemp){ if(P.uvT===G.user){ if(P.uv==null)continue; v=!!P.uv; } else v=terrVote(t,P); } else v=terrVote(t,P); v?yes++:no++; rows.push([t.id,v?1:0]); }
+  for(const t of G.teams){ let v; if(t.id===G.user&&!G.unemp){ if(P.uvT===G.user){ if(P.uv==null)continue; v=!!P.uv; } else if(P.ask===G.user)continue; /* asked but unanswered = abstain (matches the mail's default), independent of event-expiry order */ else v=terrVote(t,P); } else v=terrVote(t,P); v?yes++:no++; rows.push([t.id,v?1:0]); }
   const pass=yes>no; P.done=true; S.last=G.year; if(pass){ S.on=P.kind==='on'; S.from=G.year+1; }
   S.hist.push({y:G.year,kind:P.kind,by:P.by,yes,no,pass,v:rows}); if(S.hist.length>12)S.hist.shift();
   const nm=`신인 1차 지명(연고 지명) ${P.kind==='on'?'부활':'폐지'}`;

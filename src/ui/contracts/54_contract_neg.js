@@ -157,7 +157,7 @@ function ngtPlayer(N,D){ const p=G.players[N.id]; if(!p)return ''; try{ initPers
   let sty=''; try{ sty=RF_STY_L[rfStyleOf(p.r,!!p.isP,p.isP?(isSPr(p)?'SP':'RP'):null)]||''; }catch(e){}
   const mor=p.mor??60, ml=mor>=75?'좋음':mor>=55?'보통':mor>=40?'불만':'나쁨', inj=(p.injHist||[]).filter(h=>h&&h.y>=G.year-2).length;
   const want=D&&D.annual?`${D.years?D.years+'년 · ':''}연 ${money(D.annual)}${D.bonus?` · 계약금 ${money(D.bonus)}`:''}`:'-';
-  return `<section class="ng-pl"><div class="ng-pl-h">${avImg(p)}<div><b>${esc(p.name)}</b><span class="small muted">${esc(posLabel(p))} · ${p.age}세 · ${p.bt||''}${p.isP?'투':'타'}</span></div></div>
+  return `<section class="ng-pl"><div class="ng-pl-h">${avImg(p)}<div><b>${esc(p.name)}</b><span class="small muted">${esc(posLabel(p))} · ${p.age}세${(p.isP?p.th:p.bt)?` · ${esc(p.isP?p.th:p.bt)}${p.isP?'투':'타'}`:''}</span></div></div>
     <dl class="ng-pl-d"><div><dt>현재 · 잠재</dt><dd>${rchipRep(rp)}</dd></div>${sty?`<div><dt>유형</dt><dd>${esc(sty)}</dd></div>`:''}<div><dt>원하는 조건</dt><dd>${esc(want)}</dd></div><div><dt>지금 계약</dt><dd>${money(p.sal)} · ${esc(ctText(p))}</dd></div></dl>
     <h4>성격 · 기분</h4><dl class="ng-pl-d">${r('pro','성실함')}${r('amb','야망')}${r('loy','충성')}${r('temp','기질')}<div><dt>지금 기분</dt><dd class="${mor>=55?'good':mor<40?'bad':''}">${ml}</dd></div></dl>
     ${inj?`<p class="small warn">최근 2시즌 부상 ${inj}번</p>`:''}<p class="small muted">성격은 스카우트·코치가 파악한 만큼만 보입니다. 충성이 높으면 우리 구단에 남는 쪽을, 야망이 높으면 돈과 우승을 더 봅니다.</p></section>`; }

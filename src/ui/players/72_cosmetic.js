@@ -116,7 +116,7 @@ if(typeof document!=='undefined'){
 }
 
 /* 생일(월·일)·고향 칸(22c_cosmetic cosmSetBd·cosmSetHome) */
-function pEditMore(p,D){ const b=bdOf(p)||{m:1,d:1}, hw=cosmHomeWhy(p), ar=D['pe-ar']??areaOf(p)??'', sc=D['pe-sc']??homeSchool(p)??'';
-  const bd=`<label>생일<span class="pe-bd"><input id="pe-bm" inputmode="numeric" maxlength="2" value="${esc(D['pe-bm']??String(b.m))}" aria-label="생일 월" autocomplete="off">월 <input id="pe-bdd" inputmode="numeric" maxlength="2" value="${esc(D['pe-bdd']??String(b.d))}" aria-label="생일 일" autocomplete="off">일</span></label>`;
-  const home=hw?(p.foreign?'':`<p class="small muted">${esc(hw)}</p>`):`<label>고향<select id="pe-ar">${AREA.map(a=>`<option value="${esc(a.k)}"${a.k===ar?' selected':''}>${esc(a.k)}</option>`).join('')}</select></label><label>출신 학교<input id="pe-sc" maxlength="14" value="${esc(sc)}" autocomplete="off"></label>`;
+function pEditMore(p,D){ const b=bdOf(p), hw=cosmHomeWhy(p), ar=D['pe-ar']??areaOf(p)??'', sc=D['pe-sc']??homeSchool(p)??'';
+  const bd=!b?'':`<label>생일<span class="pe-bd"><input id="pe-bm" inputmode="numeric" maxlength="2" value="${esc(D['pe-bm']??String(b.m))}" aria-label="생일 월" autocomplete="off">월 <input id="pe-bdd" inputmode="numeric" maxlength="2" value="${esc(D['pe-bdd']??String(b.d))}" aria-label="생일 일" autocomplete="off">일</span></label>`;
+  const home=hw?(p.foreign?'':`<p class="small muted">${esc(hw)}</p>`):`<label>고향<select id="pe-ar">${ar===''?'<option value="" selected>고르기</option>':''}${AREA.map(a=>`<option value="${esc(a.k)}"${a.k===ar?' selected':''}>${esc(a.k)}</option>`).join('')}</select></label><label>출신 학교<input id="pe-sc" maxlength="14" value="${esc(sc)}" autocomplete="off"></label>`;
   return bd+home; }

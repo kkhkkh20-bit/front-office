@@ -1,0 +1,4 @@
+/* Scout board world map (33f sbWorldMap). */
+/* 스카우트 세계 배치도(33f sbWorldMap) */
+.sb-wide{grid-column:1/-1;min-width:0}.sb-map svg{width:100%;height:auto;max-height:300px;display:block}.sb-map .sbm-t{fill:var(--ink);font-size:13px;font-weight:700;paint-order:stroke;stroke:#0b1014;stroke-width:3px}.sb-map .sbm-s{fill:var(--ink);font-size:12px;paint-order:stroke;stroke:#0b1014;stroke-width:3px}
+@media(max-width:700px){.sb-map{overflow-x:auto}.sb-map svg{min-width:640px;max-height:none}}

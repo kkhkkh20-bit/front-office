@@ -45,10 +45,10 @@ function wkView(tid,e,K){ K=K??wkKnowE(tid,e); if(K<wkThr(e))return {K,s:'hide'}
 /* 우리 말고 이 선수를 능력까지 파악한 KBO 구단 수(같은 식) */
 function wkClubs(e){ let n=0; for(const t of G.teams){ if(t.id===G.user)continue; const K=wkKnow(t.id,e.lg); if(K>=WK.rough&&K>=wkThr(e))n++; } return n; }
 /* 리그별 요약(화면): 지식 · 보이는 사람 수 */
-function wkSummary(tid){ const out={}; for(const lg of WPS_LGS){ const K=wkKnow(tid,lg), L=((G.wps&&G.wps.L)||[]).filter(e=>e.lg===lg); out[lg]={K,n:L.length,vis:L.filter(e=>K>=wkThr(e)).length,rate:K>=WK.rough}; } return out; }
+function wkSummary(tid){ const out={}; for(const lg of WPS_LGS){ const K=wkKnow(tid,lg), L=((G.wps&&G.wps.L)||[]).filter(e=>e.lg===lg); const KH=WK_HALF[lg]?{E:wkKnow(tid,lg,'E'),W:wkKnow(tid,lg,'W')}:null; out[lg]={K,n:L.length,vis:L.filter(e=>(KH?KH[wkHalfE(e)]??K:K)>=wkThr(e)).length,rate:K>=WK.rough}; } return out; }
 /* 지식이 어떻게 정해졌는지(화면 도움말) */
 function wkWhy(tid,lg){ const I=wkIn(tid,lg); const L=[`${IREG[I.r].l} 해외망 ${INET[Math.min(3,I.net)].l}(+${I.net*WK.net})`];
-  if(I.isc)L.push(`${I.isc.name} ${I.own?OVL_LBL[lg]+' 담당':'같은 나라 다른 리그 담당(절반)'} ${I.days}일 · 현지 이해도 ${scFam(I.isc,I.r)}(+${Math.round(Math.min(WK.dayMax,I.days/WK.dayK)*(.7+.1*I.sk)*(I.fm??1))}, 180일이면 최대)`); else if(tid===G.user||tid==null)L.push('파견 스카우트 없음(스카우트 배치에서 이 지역에 보내면 날마다 오릅니다)');
+  if(I.isc)L.push(`${I.isc.name} ${I.own?OVL_LBL[lg]+' 담당':'같은 나라 다른 리그 담당(절반)'}${WK_HALF[lg]&&I.isc.half?` · ${WK_HALF_L[I.isc.half]} 담당(반대쪽은 절반)`:''} ${I.days}일 · 현지 이해도 ${scFam(I.isc,I.r)}(+${Math.round(Math.min(WK.dayMax,I.days/WK.dayK)*(.7+.1*I.sk)*(I.fm??1))}, 180일이면 최대)`); else if(tid===G.user||tid==null)L.push('파견 스카우트 없음(스카우트 배치에서 이 지역에 보내면 날마다 오릅니다)');
   if(I.dat>0)L.push(`전력분석원 영상·트래킹 자료 +${Math.round(I.dat)}(트래킹·영상 분석원 능력, 공개 자료가 많은 리그일수록 큼)`); const f=WK.fame[lg]||0; if(f)L.push(`${OVL_LBL[lg]} ${f>0?'공개 정보가 많음 +'+f:'공개 정보가 적음 '+f}`); return L; }
 /* 우리 구단이 보강할 자리 두 곳(지금 주전·5선발·4번째 불펜 능력이 가장 낮은 자리) */
 function wkNeeds(tid){ const d=depth(tid), S=[]; for(const k of ['C','1B','2B','3B','SS','LF','CF','RF']){ const p=d.ln&&d.ln[k]; S.push({k,v:p?ovr(p):30}); }

@@ -11,7 +11,7 @@ function amRankCalc(S){ S=S||G.amL; if(!S||!S.rec)return []; const SL=G.schools|
 function amRankWeek(o){ if(WORLD_BUILD>0||o.w!==1||o.m<3||o.m>9)return; const S=G.amL; if(!S||S.y!==o.y)return; const L=amRankCalc(S).slice(0,20); if(!L.length||!L.some(x=>x.gp))return;
   const R0=G.amRk&&G.amRk.y===o.y?G.amRk:{y:o.y,cur:{},prev:{}}; if(R0.d===G.day)return; const cur={}; L.forEach((x,i)=>cur[x.n]=i+1); G.amRk={y:o.y,d:G.day,prev:R0.cur||{},cur}; }
 function amFavSchools(){ if(G.user==null||G.unemp)return []; return amFollowL(G.user).filter(id=>typeof id==='string'&&id.startsWith('s:')).map(id=>id.slice(2)).filter(n=>(G.schools||{})[n]||amCols()[n]); }
-function amFavWeek(o){ if(WORLD_BUILD>0||o.w!==1||o.m<3||o.m>9)return; const S=G.amL; if(!S||S.y!==o.y||!S.res)return; const F=amFavSchools(); if(!F.length)return; const d0=G.day-7, lines=[];
+function amFavWeek(o){ if(WORLD_BUILD>0||o.w!==1||o.m<3||o.m>9)return; const S=G.amL; if(!S||S.y!==o.y||!S.res)return; if(G.amFvD===G.day)return; const F=amFavSchools(); if(!F.length)return; G.amFvD=G.day; const d0=G.day-7, lines=[]; /* once a day even if amDaily reruns */
   const tn=k=>((AM_TOURS().concat([AM_COLT]).find(t=>t.k===k)||{}).n)||'';
   for(const n of F){ const L=(S.res[n]||[]).filter(x=>x[0]>=d0&&x[0]<G.day); if(!L.length)continue; const w=L.filter(x=>x[2]>x[3]).length, l=L.filter(x=>x[2]<x[3]).length;
     lines.push(`${n} ${w}승 ${l}패: ${L.map(([d,op,rs,ra,tag])=>`${dsh(d)} ${tag?tn(tag)+' ':''}${op} ${rs}:${ra}`).join(', ')}`); }

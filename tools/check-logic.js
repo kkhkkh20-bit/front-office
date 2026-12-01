@@ -13613,7 +13613,7 @@ T('[카페 12-01 생일·고향 꾸미기] 생일은 월·일만(나이·태어�
   ok((cosmSetBd(p.id,2,29)==='')===bdLeap(y0),'2월 29일은 태어난 해가 윤년일 때만');
   const to=AREA.find(a=>a.k!==areaOf(p)); const h0=[areaOf(p),homeSchool(p)]; ok(cosmSetHome(p.id,'없는권역','x고')!==''&&cosmSetHome(p.id,to.k,'  ')!=='','없는 권역·빈 학교 거절'); ok(cosmSetHome(p.id,to.k,'새학교고')==='','고향 저장');
   ok(areaOf(p)===to.k&&p.region===to.reg&&homeSchool(p)==='새학교고'&&p.home0.a===h0[0]&&p.home0.s===h0[1],'권역·지역·학교, 처음 값 보관'); cosmSetHome(p.id,AREA[0].k,'또다른고'); ok(p.home0.a===h0[0],'처음 값은 한 번만 적는다');
-  const ht=G.teams.find(t=>teamArea(t.id)===areaOf(p)); if(ht)ok(!!homeTie(p,ht.id),'고향 팀 선호는 새 고향을 따른다');
+  const ht=G.teams.find(t=>teamArea(t.id)===areaOf(p)); if(ht&&areaOf(p)!==p.home0.a)ok(!homeTie(p,ht.id),'고향 팀 선호는 꾸민 고향이 아니라 처음 고향을 따른다'); /* 12-02 old->new: was ok(!!homeTie) = follows the edited hometown; homeTie now uses p.home0 so the edit is display-only (user-only signing edge otherwise) */
   const pr=G.players[G.draftClass[0]]; ok(cosmSetHome(pr.id,to.k,'x고')!==''&&cosmSetBd(pr.id,5,5)==='','후보는 고향 불가 · 생일은 가능');
   const fo=Object.values(G.players).find(q=>q.foreign); if(fo)ok(cosmSetHome(fo.id,to.k,'x고')!=='','외국인은 고향 불가'); const nw=domestic(G.user).find(q=>q.id!==p.id); nw.draft=Object.assign({},nw.draft||{},{y:G.year}); ok(cosmSetHome(nw.id,to.k,'x고')!=='','그해 지명 신인은 고향 불가');
   ok(JSON.stringify(p.r)===r0&&p.pot===pot0&&!G.edited&&JSON.stringify(withRng(rngHash('t'),()=>R()))===rng,'능력·잠재력·편집 표시·난수 그대로');
@@ -13635,6 +13635,76 @@ T('[스카우트팀장 위임 12-01] 팀장은 현지 계약 스카우트를 옮
   const keep=G.day; G.day=dnum(G.year,11,20); G.scoutAuto=true; scoutPlanApply(true); const us=G.scouts.filter(x=>!x.nat&&x.role==='intl'&&x.region==='us'); ok(us.length>=1,'겨울에는 미국에 보낸다'); ok(us.every(x=>x.lg&&(x.half==='E'||x.half==='W')),'리그·동서를 정해 준다: '+us.map(x=>x.lg+':'+x.half));
   ok(!us.some(x=>x.lg===sbLg(loc)&&x.half===loc.half),'이미 맡은 곳과 겹치지 않게'); ok(loc.role==='intl'&&loc.region==='us'&&loc.half==='E','현지 스카우트는 그대로');
   const s=us[0]; assignScout(s.id,'am',REG[0]); ok(s.lg==null&&s.half==null,'국내로 옮기면 리그·동서 표시 지움'); G.day=keep;
+});
+/* ---- 12-02 verification pass: rule tests for the review fixes made on top of the 12-01 features (terr pick numbering, council abstention, school-director credit farming, agency cash check, overseas catch-up, east/west flip) ---- */
+T('[검증 12-02 1차 지명 순번] 시행 중이면 연고 권역이 있는 구단마다 1차 지명 1번이 1라운드 앞에 오고, 첫 지명 안내는 1라운드부터. 끝까지 돌려도 연고 후보만 뽑히고 전체 순번이 겹치지 않는다',()=>{ const L=revPool();
+  G.terrD={on:true,from:G.year,last:null,prop:null,hist:[]}; const P=draftPlan(), TP=P.filter(k=>k.terr), home=G.teams.filter(t=>teamArea(t.id));
+  ok(TP.length===home.length&&new Set(TP.map(k=>k.tid)).size===TP.length&&TP.every(k=>teamArea(k.tid)),'연고 권역이 있는 구단마다 1번: '+TP.length+'/'+home.length);
+  const i1=P.findIndex(k=>k.rd>=1); ok(i1>0&&P.every((k,i)=>!k.terr||i<i1),'1차 지명은 모두 1라운드 앞');
+  const dn=draftNo(G.user); ok(dn&&dn.first&&dn.first.rd>=1,'첫 지명 안내는 1차 지명을 빼고 1라운드부터: '+JSON.stringify(dn&&dn.first));
+  /* live draft: terr picks for the user and three AI clubs, then rounds 1-2; run to the end with nobody stopping */
+  const U=G.user, tids=[U].concat(home.filter(t=>t.id!==U).slice(0,3).map(t=>t.id)); const picks=[];
+  tids.forEach((tid,i)=>picks.push({tid,rd:0,no:i+1,tn:i+1,pid:null,terr:true})); tids.forEach((tid,i)=>picks.push(revPick(tid,1,i+1))); tids.forEach((tid,i)=>picks.push(revPick(tid,2,i+1)));
+  revLive(L,picks); advanceDraft(false); ok(G.draft.done,'드래프트가 끝나지 않음');
+  const tk=G.draft.picks.filter(k=>k.terr&&k.pid>0); ok(tk.every(k=>G.players[k.pid]&&areaOf(G.players[k.pid])===teamArea(k.tid)),'1차 지명으로 뽑힌 선수는 모두 그 구단 연고 권역');
+  ok(G.draft.picks.filter(k=>!k.terr).some(k=>k.pid>0),'1라운드 뒤 지명이 이어지지 않음');
+  const C=draftClass(G.year), ns=C.map(x=>x.n); ok(C.length===G.draft.picks.filter(k=>k.pid>0).length&&C.length>0,'지명 기록 수 '+C.length);
+  ok(ns.every(n=>Number.isInteger(n)&&n>=1)&&new Set(ns).size===ns.length,'전체 순번이 겹침: '+ns.join(','));
+  ok(C.filter(x=>x.terr).every(x=>x.p&&areaOf(x.p)===teamArea(x.t)),'기록에 남은 1차 지명도 연고 후보');
+});
+T('[검증 12-02 실행위원회 기권] 표결 안내를 받고 답하지 않은 우리 구단은 기권으로 세고, 표결이 끝난 뒤에는 표를 바꿀 수 없다',()=>{ fresh(); const U=G.user, by=G.teams.find(t=>t.id!==U).id;
+  G.terrD={on:false,from:null,last:null,prop:{y:G.year,by,kind:'on',ask:U},hist:[]}; const r0=__rngState(); terrCouncil(); const S=G.terrD, P=S.prop, H=S.hist[0];
+  ok(H&&H.yes+H.no===G.teams.length-1,'답하지 않은 우리 표는 기권: '+(H&&(H.yes+H.no))); ok(H&&!H.v.some(r=>r[0]===U),'우리 구단이 찬반 명단에 있음'); ok(P.done===true,'표결 끝');
+  const uv0=P.uv, t0=P.uvT, h0=JSON.stringify(S.hist), on0=S.on; const m=EVH.terr.pick({},0); ok(typeof m==='string'&&m.length>0,'끝난 표결 안내 글');
+  ok(P.uv===uv0&&P.uvT===t0,'표결 뒤 표가 바뀜'); EVH.terr.pick({},1); ok(P.uv===uv0&&JSON.stringify(S.hist)===h0&&S.on===on0,'표결 뒤 결과가 바뀜'); ok(__rngState()===r0,'주 난수와 무관');
+  /* contrast: an answered vote is counted */
+  G.terrD={on:false,from:null,last:null,prop:{y:G.year,by,kind:'on',ask:U},hist:[]}; EVH.terr.pick({},0); terrCouncil(); const H2=G.terrD.hist[0]; ok(H2.yes+H2.no===G.teams.length&&H2.v.some(r=>r[0]===U&&r[1]===1),'답한 표는 센다');
+});
+T('[검증 12-02 고교 운영 이사·관심 학교] 부임 전에 이미 끝난 우승은 명성에 넣지 않고, 물러난 해에는 다시 맡을 수 없으며, 관심 학교 주간 메일은 같은 월요일에 한 통만',()=>{ fresh(); schList();
+  const S=amSimYear(G.year-1,true); G.amL=Object.assign(S,{y:G.year});
+  /* weekly favourite-school mail: amDaily may rerun on the same day */
+  { const fn=amRankCalc(S)[0].n; amFollow('s:'+fn,true,G.user); const D=dnum(G.year,5,4); S.res[fn]=[[D-3,'상대고',5,2,0,9]]; const keep=G.day; G.day=D; const o=Object.assign(dobj(D),{w:1,m:5,y:G.year}); const m0=(G.mail||[]).length; amFavWeek(o); const m1=(G.mail||[]).length; if(m1>m0)G.mail[0].read=true; /* a read mail is no longer merged by mail(), so only the once-a-day guard can stop the second one */ amFavWeek(o); const m2=(G.mail||[]).length; G.day=keep;
+    ok(m1===m0+1,'관심 학교 주간 메일이 오지 않음'); ok(m2===m1,'같은 월요일에 두 번 보냄'); }
+  resignGM(); ok(!!G.unemp,'준비: 야인'); const L=hsDirOpenings(); ok(L.length>0,'준비: 자리'); const n=L[0];
+  /* every finished tournament this year already has this school as champion before the job starts */
+  const ks=Object.keys(S.tour||{}).filter(k=>k!=='ct'&&S.tour[k]&&S.tour[k].ch); ok(ks.length>0,'준비: 끝난 대회'); for(const k of ks){ const T0=S.tour[k]; if(T0.ru===n)T0.ru=T0.ch; T0.ch=n; }
+  ok(hsDirTake(n)==='','부임'); const rep0=G.rep??40, log0=G.hsDir.log.length; hsDirDaily(dobj(G.day)); hsDirDaily(dobj(G.day));
+  ok((G.rep??40)===rep0,'부임 전에 끝난 우승으로 명성이 오름: '+rep0+' -> '+G.rep); ok(G.hsDir&&G.hsDir.log.length===log0&&ks.every(k=>G.hsDir.cr[G.year+':'+k]===-1),'부임 전 성과가 이력·후원금에 들어감');
+  ok(hsDirQuit()===''&&!G.hsDir,'사임'); const w=hsDirWhy(n); ok(typeof w==='string'&&w.length>0,'같은 해에 다시 맡을 수 있음'); ok(hsDirOpenings().every(x=>hsDirWhy(x)!==''),'다른 학교도 같은 해에는 불가'); ok(hsDirTake(n)!==''&&!G.hsDir,'hsDirTake도 막는다');
+});
+T('[검증 12-02 해외 에이전시] 쓸 수 있는 돈이 미팅 비용보다 적으면 미팅하지 않고 돈도 빠지지 않는다. 한 번 소개받은 선수는 다른 에이전시가 다시 소개하지 않는다',()=>{ fresh(); const t=team(G.user), a=agcDef('ns'), cost=AGC_COST[a.tier], st=agcState('ns');
+  const c0=t.cash; t.cash=-1e7; ok(spendable(G.user)<cost,'준비: 자금 부족'); const cashB=t.cash, rel0=st.rel, r0=__rngState(); const r=agcMeet('ns');
+  ok(r&&typeof r.msg==='string'&&r.msg.length>0&&r.msg===agcMeetWhy('ns'),'자금 부족 안내 글'); ok(t.cash===cashB,'미팅하지 않았는데 돈이 빠짐'); ok(st.rel===rel0&&st.met===-99&&Object.keys(st.intro).length===0,'미팅하지 않았는데 관계·소개가 바뀜');
+  t.cash=c0;
+  /* a client of another agency that was already introduced must not be introduced again by its own agency */
+  const k2=AGC.map(x=>x.k).find(k=>k!=='ns'&&agcClients(k).length>1); ok(!!k2,'준비: 다른 에이전시 고객'); if(k2){ const c=agcClients(k2)[0]; st.intro[c.i]=G.day; ok(agcIntroduced(c.i)==='ns','소개 기록');
+    const L2=agcIntro(k2,99999); ok(L2.length>0&&!L2.some(e=>String(e.i)===String(c.i)),'이미 소개받은 선수를 다른 에이전시가 다시 소개'); ok(agcState(k2).intro[c.i]==null,'두 번째 에이전시 소개 기록에 남음');
+    ok(agcIntro(k2,99999).length===0,'같은 선수를 두 번 소개'); const all=[]; for(const k in G.agc)for(const id in G.agc[k].intro)all.push(String(id)); ok(new Set(all).size===all.length,'여러 에이전시에 겹친 소개'); }
+  ok(__rngState()===r0,'주 난수와 무관');
+});
+T('[검증 12-02 해외 몰아 치르기] 경기 단위 시즌판이 있으면 남은 경기를 몰아 치러도 날짜는 그대로이고, 구단마다 리그 경기 수를 채우며, 본게임 난수를 쓰지 않는다',()=>{ fresh(); if(!G.ovl)ovlInit(); const keep=G.day; G.day=Math.min(G.day,KD(3,20)); ovgDaily();
+  for(const lg of OVL_LGS){ const L=G.ovl[lg], gm=L&&L.cur&&L.cur.gm; ok(!!gm,lg+' 경기 단위 시즌판 없음'); if(!gm)continue; const d0=G.day, r0=__rngState(), n=OVL_C[lg].length; ovgFinish(lg,L);
+    ok(G.day===d0,lg+' 몰아 치른 뒤 날짜가 바뀜'); ok(__rngState()===r0,lg+' 몰아 치르기가 본게임 난수를 씀');
+    const gp=gm.W.map((w,i)=>w+gm.Lo[i]); if(n%2===0)ok(gp.every(x=>x===OVL_G[lg]),lg+' 구단마다 경기 수 '+Math.min(...gp)+'~'+Math.max(...gp)+' (기대 '+OVL_G[lg]+')'); else ok(Math.max(...gp)<=OVL_G[lg]&&Math.min(...gp)>0,lg+' 경기 수 범위');
+    ok(sum(gm.W)===sum(gm.Lo),lg+' 승패 합 불일치'); const w0=JSON.stringify(gm.W); ovgFinish(lg,L); ok(JSON.stringify(gm.W)===w0&&G.day===d0,lg+' 두 번 불러 경기가 더 치러짐'); }
+  G.day=keep; });
+T('[검증 12-02 동부·서부 바꾸기] 미국으로 새로 보내면 한쪽을 맡는다. 쪽을 바꾼 날은 새 쪽도 덜 알고 적응 기간이 지나야 제대로 안다. 같은 날 되돌리면 없던 일',()=>{ fresh(); const K=(l,h)=>wkKnow(G.user,l,h);
+  for(const x of G.scouts)if(x.role==='intl'&&x.region==='us'){ x.role='am'; x.region=REG[0]; delete x.lg; delete x.half; } /* isolate: no other scout covers the US */
+  const s=G.scouts[0]; assignScout(s.id,'intl','us'); ok(s.role==='intl'&&s.region==='us'&&(s.half==='E'||s.half==='W'),'미국으로 새로 보내면 한쪽을 맡음: '+s.half);
+  ok(sbAssign(s.id,'intl','MLB:E')===''&&s.half==='E'&&s.hd==null,'동부 배치'); s.since=G.day-240; const E0=K('MLB','E'), W0=K('MLB','W'); ok(E0>W0,'준비: 맡은 쪽을 더 안다 '+E0+'/'+W0);
+  const d0=G.day; ok(sbAssign(s.id,'intl','MLB:W')===''&&s.half==='W'&&s.hd===d0&&s.hp==='E'&&s.since===d0-240,'서부로 바꿈(바꾼 날·전에 맡던 쪽 기록)'); const Wnow=K('MLB','W'), Enow=K('MLB','E');
+  ok(Enow<E0,'바꾼 날 예전 쪽은 덜 안다'); G.day=d0+SB_FLIP; const Wlater=K('MLB','W'); G.day=d0; ok(Wnow<Wlater,'바꾼 날 새 쪽 '+Wnow+' 이(가) 적응 뒤 '+Wlater+' 보다 낮아야 함'); ok(Wnow<E0,'바꾼 날 양쪽을 다 제대로 볼 수 없다');
+  ok(sbAssign(s.id,'intl','MLB:E')===''&&s.half==='E'&&s.hd==null&&s.hp==null,'같은 날 되돌리면 기록을 지움'); ok(K('MLB','E')===E0&&K('MLB','W')===W0,'되돌린 뒤 값이 처음과 다름: '+K('MLB','E')+'/'+K('MLB','W')+' (처음 '+E0+'/'+W0+')');
+  /* a real switch that outlives the adaptation window starts a new adaptation when switched again */
+  sbAssign(s.id,'intl','MLB:W'); G.day=d0+SB_FLIP; ok(sbAssign(s.id,'intl','MLB:E')===''&&s.hd===G.day&&s.hp==='W','적응이 끝난 뒤 다시 바꾸면 새로 적응'); G.day=d0;
+});
+T('[검증 12-02 고향 꾸미기 공정성] 고향을 다른 구단 권역으로 꾸며도 그 구단의 고향 팀 선호는 생기지 않고, 처음 고향 구단의 선호는 그대로다',()=>{ fresh();
+  const p=Object.values(G.players).find(q=>!q.foreign&&!q.prospect&&q.team!=null&&!(q.draft&&q.draft.y===G.year)&&G.teams.some(t=>teamArea(t.id)===areaOf(q))); ok(!!p,'준비: 고향 구단이 있는 국내 선수'); if(!p)return;
+  const a0=areaOf(p), orig=G.teams.find(t=>teamArea(t.id)===a0), dest=G.teams.find(t=>teamArea(t.id)&&teamArea(t.id)!==a0); ok(!!orig&&!!dest,'준비: 두 권역 구단'); const r0=__rngState();
+  const h0=JSON.stringify(homeTie(p,orig.id)); ok(h0!=='null'&&!homeTie(p,dest.id),'준비: 처음에는 고향 구단만 선호');
+  ok(cosmSetHome(p.id,teamArea(dest.id),'새학교고')===''&&areaOf(p)===teamArea(dest.id)&&p.home0&&p.home0.a===a0,'고향 꾸미기(표시는 바뀜)');
+  ok(!homeTie(p,dest.id),'꾸민 고향 구단에 고향 팀 선호가 생김'); ok(JSON.stringify(homeTie(p,orig.id))===h0,'처음 고향 구단의 선호가 바뀜: '+JSON.stringify(homeTie(p,orig.id))+' (처음 '+h0+')');
+  ok(cosmSetHome(p.id,a0,'또다른고')===''&&JSON.stringify(homeTie(p,orig.id))===h0&&!homeTie(p,dest.id),'다시 꾸며도 그대로'); ok(__rngState()===r0,'주 난수와 무관');
 });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }

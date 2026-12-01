@@ -384,12 +384,3 @@ a.pl,a.tl{color:inherit;text-decoration:underline;text-decoration-color:rgba(143
 /* owner 12-01 디자인 점검: PC 드래프트 후보 표가 칸(770)보다 175px 넓어 잠재력·남을 확률·관찰이 가려졌다. 머리글은 두 줄로, 칸 여백·아마 기록 폭을 줄인다 */
 @media(min-width:1100px){ .drf-c .candidate-table th{white-space:normal;word-break:keep-all;line-height:1.2;vertical-align:bottom} .drf-c .candidate-table :is(th,td){padding-inline:4px} .drf-c .candidate-table td .cn-l2,.drf-c .candidate-table td:has(.cn-l2){max-width:126px;overflow:hidden;text-overflow:ellipsis} }
 @media(min-width:1100px){ .drf-c .candidate-table .cn-risk{font-size:10px} .drf-c .candidate-table td.cn-pot{white-space:normal;min-width:104px;max-width:112px;line-height:1.25} .drf-c .candidate-table th{min-width:2.8em} }
-
-/* 협상 3단(owner 12-01): 선수 카드 | 대화 | 조건·재정. 기간 버튼이 많은 줄은 버튼을 둘째 줄로 */
-@media(min-width:1100px){ #sheet .sheet.ngt3>.ng3{grid-template-columns:250px minmax(280px,.85fr) minmax(440px,1.15fr)} }
-.ng-right{display:flex;flex-direction:column;gap:10px;min-height:0;overflow:auto;scrollbar-width:thin}
-.ngt3 .ngr:has(>.ngc.seg){grid-template-columns:26px minmax(0,1fr) minmax(96px,auto)!important}.ngt3 .ngr>.ngc.seg{grid-column:2/-1;grid-row:2}
-.ng-pl{display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--panel);overflow:auto;scrollbar-width:thin}.ng-pl-h{display:flex;gap:8px;align-items:center}.ng-pl-h .av{width:44px;height:54px}.ng-pl-h b{display:block;font-size:16px}.ng-pl h4{margin:4px 0 0;font-size:12px;color:var(--muted)}
-.ng-pl-d{display:grid;gap:4px;margin:0}.ng-pl-d>div{display:flex;justify-content:space-between;gap:8px;font-size:12px}.ng-pl-d dt{color:var(--muted)}.ng-pl-d dd{margin:0;text-align:right;font-weight:600}
-.ng-right>.ng-mid{flex:none!important;min-height:auto!important;overflow:visible!important}.ng-right .ng-rows{flex:none!important;max-height:none!important;overflow:visible!important}.ng-right>.ng-rep{flex:none}
-@media(max-width:1099px){.ngt3 .ng3>.ng-right{order:1!important;overflow:visible}.ngt3 .ng3>.ng-chat{order:2!important}.ngt3 .ng3>.ng-pl{order:3!important;overflow:visible}}
