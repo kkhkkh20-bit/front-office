@@ -128,3 +128,74 @@ Checks passed: static, full new-game state and main RNG (1,511,372 draws), Rain 
 - Full HTML/3D build, static check, new-game state and main RNG baseline, and the rule filter `투구 기록 생성은 경기 난수` passed. Chrome WebGL `--reactions` passed with controlled replay rows using a seeded game roster. It verifies the committed result, planted feet and hand lift, safe base, dugout-facing pose, fixed-camera setting and seek cleanup. Broadcast viewport checks passed at 1366×768 and 390×844.
 - The full Chrome WebGL replay passed pause/resume, inning skip and all 70 recorded events. The final score was 2-0, with 6-2 hits and 0-1 errors, matching the box score. No deployment.
 - The broad viewport scan reported clipped select controls in `staff:scouts` at 390×844. Both controls also clipped in the parent build under the same focused viewport check.
+
+## 2026-12-01 — Defense, baserunning and broadcast variety
+
+- Branch: codex/engine-rules. Change commit: da71744.
+- Add seven situation-driven reaction clips: outfielder shows the secured glove, catcher shows the ball after a home tag, receiving fielder acknowledges an inning-ending double play, runner brushes off dirt after a steal, pitcher looks toward a late home run, and batters react differently after a called or swinging strikeout. Keep late strikeout batters visible through the result caption. The shared close-up entry point respects the fixed camera.
+- Turn suitable recorded double plays after a sliding infield pickup. A fielder who ranged away from first can carry momentum and turn through a reverse-direction throw. Charging outfielders can slide into a low catch. On eligible shallow air singles, two outfielders and a middle infielder converge, the ball drops between them, and backup fielders stop at staggered points.
+- Animate pursuit, pickup and recovery throw after a fielding error. A throw on a recorded runner out starts from the actual recovering fielder. Add hook and head-first slides to running plays, using the arrival window at the selected playback speed. Highlights can include late double plays and close or home steal attempts.
+- Reviewed all three owner-supplied Honeycam clips for the view of the full infield and continuity of pickup, relay and baserunning. Other references: [OOTP replay documentation](https://wiki.ootpdevelopments.com/index.php?title=OOTP_Baseball%3AScreens_and_Menus%2FLeague_Menu%2FScores), [MLB The Show 26 presentation](https://blog.playstation.com/2026/02/03/mlb-the-show-26-gameplay-revealed/), [Swanson's reverse throw](https://www.mlb.com/cubs/video/shota-imanaga-in-play-out-s-to-geraldo-perdomo-dpup6n) and [three-fielder convergence on a shallow hit](https://www.mlb.com/cut4/chris-carter-drops-double-in-between-three-white-sox-fielders/c-129720972).
+- Full HTML and 3D build, static check and new-game state/main RNG baseline passed. Rule filters `투구 기록 생성은 경기 난수`, `도루 실패로 잡은 아웃` and `끝내기 주자 이동이 중계 기록과 같으며` passed.
+- Chrome WebGL `--situational-reactions` and `--fielding-motions` passed. They use controlled play rows with a seeded real roster and exercise all seven new reaction clips, six fielding or running situations, results, highlights, fixed camera and seek cleanup. The 1366×768 and 390×844 broadcast viewport checks passed.
+- Full Chrome WebGL replay passed pause/resume, inning skip and all 70 plays. The 2-0 final score, 6-2 hits and 0-1 errors matched the record. The `--baserunning` check also passed home tag, multi-runner advances, pickoff, seek and opening pitching change. No deployment.
+
+## 2026-12-01 — More fielding and runner variants
+
+- Branch: codex/engine-rules. Change commit: b855bb7.
+- Select a leaping catch on a recorded fly out near the fence and a diving stop on suitable lateral infield ground-outs. Add the low catch and one-bounce ball path for a first-base scoop, plus pitcher coverage when the first baseman ranges away from the bag. The animations use the existing player rig.
+- Wait for the actual catch before releasing the scoring runner on a recorded sacrifice fly. Allow second baseman or shortstop coverage on second-base steals and vary the runner between feet-first, headfirst and hook slides.
+- Baseball references: [leaping catch and diving stop](https://www.mlb.com/news/michael-bourn-makes-leaping-catch-at-wall/c-148802584) and [first-base scoops](https://www.mlb.com/glossary/positions/first-baseman).
+- HTML and 3D build, static check, new-game state/main RNG check, the rule filters `끝내기 주자 이동이 중계 기록과 같으며` and `도루 실패로 잡은 아웃`, and 1366×768 / 390×844 broadcast viewport checks passed. Chrome WebGL `--fielding-motions` verified all six new situations using controlled play records. It also verified the existing sliding double play, reverse throw, outfield slide, bloop, error recovery, third-base slide and seek cleanup.
+- Full Chrome WebGL replay passed pause/resume, inning skip and all 70 events. The final 2-0 score, 6-2 hits and 0-1 errors matched the game record. No deployment.
+
+## 2026-12-01 — Unified broadcast HUD and batter readiness
+
+- Branch: codex/engine-rules. Change commit: 4aba7c4.
+- The previous HTML never showed the existing runner name list at the reviewed PC and mobile widths. It also duplicated team scores, outs, and pitcher information. The header now displays a single score and B/S/O, three visible base slots with runner names, and one compact matchup row. The latest pitch and replay controls sit below the field. Pitch location and history open from the pitch-detail control. The lineups and player detail cards default to closed and respect explicit preferences.
+- The supplied batting frames matched a backward gaze in the alternate stance and early portions of the imported swings. The alternate stance also leaned roughly 35 degrees. Limit excessive torso lean in readiness, line up the gaze with the mound, and ease back into the swing tracking after the load.
+- HTML and 3D build, static check, full new-game state/main RNG check and rule filter `투구 기록 생성은 경기 난수` passed. Chrome tested the HUD at 1366×768, 390×844 and 844×390 with both 2D fallback and WebGL. Tests assert zero to three named runners, scoreboard and third-out agreement, viewport fit, and the optional pitch view. The pitch history/old-save checks and WebGL `--transitions` also passed.
+- WebGL `--batting` passed 30 readiness samples across both handednesses, two stances, and three swings. It also checked the lead-hand grip at 30 swing frames, trail-hand release, and the walk-in clip.
+- Full Chrome WebGL replay passed all 70 events, pause/resume, and inning skip. The 2-0 score, 6-2 hits and 0-1 errors matched the saved record. Two local screenshots under `artifacts/hud-review/` show the final desktop and portrait layout. No deployment.
+
+## 2026-12-01 — Desktop field HUD and scoring graphics
+
+- Branch: codex/engine-rules. Change commit: 7d3867f.
+- Desktop defaults to compact away and home lineups. One score/count/runner/matchup HUD sits inside the field at top left. It includes the batter's game line and the pitcher's innings, strikeouts and pitch count. On mobile and when switching to records, move the same DOM nodes back to the header.
+- Update the scoring team's number and display a short home run or scoring notice from the committed score difference. Seeking clears the notice and reads the score from the requested play.
+- HTML/3D build, static check, new-game state/main RNG and rule filter `투구 기록 생성은 경기 난수` passed. Chrome WebGL `--crowd` confirmed a recorded away homer kept the pre-play score during ball flight, then updated the physical board and HUD with the matching run delta. `--transitions` verified ordinary scoring, the third out and seek cleanup. The 2D/WebGL HUD check passed 1366×768, 390×844 and 844×390 including lineup toggles, named runners and pitch details. No deployment.
+
+## 2026-12-01 — Broadcast field corners and contact data
+
+- Branch: codex/engine-rules. Change commit: 20e27cd.
+- Based on the owner's supplied broadcast images, place the game type, batting slot, historical season average, pitcher line, scoreboard, numerical count and occupied-base diamond in a custom lower-left PC HUD. The three named base slots remain visible.
+- Place the catcher-view strike zone in the lower right. On contact with a stored physics record, show recorded exit speed, launch angle, distance to the recorded point and a miniature landing/fielding plot. Seeking clears the contact card. Mobile keeps the pitch chart in its optional panel.
+- HTML/3D build, static, new-game state/main RNG and `투구 기록 생성은 경기 난수` passed. Chrome `--crowd` verified a real recorded home run's in-flight metric values and score commit, plus seek cleanup. The pitch-record browser check and both renderers' HUD checks passed at 1366×768, 390×844 and 844×390. Local captures `broadcast-corners-pc.png` and `broadcast-contact-pc.png` show the two states. No deployment.
+
+## 2026-12-01 — Light scoreboard and persistent pitch location
+
+- Branch: codex/engine-rules. Change commit: 976ac50.
+- Use a compact light scoreboard with team-color rows and a muted translucent pitch overlay. Keep the outlined, numbered last-pitch marker in the rightmost strike-zone panel when contact analytics appear beside it. The marker uses the stored coordinates. Extreme locations stay visible at the outer plot edges with the original coordinates available in the DOM.
+- HTML and 3D build, static check, new-game state/main RNG and `투구 기록 생성은 경기 난수` passed. Chrome `--crowd` verified that the real home-run frame shows both the contact metrics and the visible final pitch at its recorded coordinates. The pitch/old-save check and HUD checks passed at 1366×768, 390×844 and 844×390. No deployment.
+
+2026-12-01 | codex/engine-rules | 9fbdc8a. Broadcast HUD uses primary club colors, B/S/O lamps and base occupancy. Pitch tracking switches only after a recorded HR is scored. Passed static, start-world/RNG baseline, ONLY="투구 기록 생성은 경기 난수", check-pitches, check-cast-portrait-hud (2D/WebGL, three sizes) and check-match3d-playback --crowd. Local only.
+
+2026-12-01 | codex/engine-rules | 70d38a7. PC reference HUD: 160x126 score, 148x188 speed/zone graphic. Layer opacity visually estimated from flattened JPEGs. Static, new-world RNG, pitch RNG rule, portrait HUD 2D/WebGL and check-pitches passed. Concurrent first check-pitches run failed the fixed-delay detail-return assertion; standalone rerun passed. Local only.
+
+2026-12-01 | codex/engine-rules | fc796c7. PC count lamps 9px, inning 20px with 9px arrow, numbered pitch marks 18px with bold 12px text. Verified local Chrome screenshot, 2D/WebGL HUD at three sizes, static, world/RNG and pitch RNG rule. No deploy.
+
+2026-12-01 | codex/engine-rules | 5f6b205. Click scoreboard to open current game data or pitch tracker to inspect all revealed pitches with location. Fixed fallback retry-button overlap, and synchronized the detail-return test with content readiness. Passed static, start-world, pitch RNG rule, check-pitches and HUD in 2D/WebGL at three sizes. Local only.
+
+2026-12-01 | codex/engine-rules | eeac629. Reduced background opacity on desktop score, pitch/contact, score notification and commentary overlays. Verified WebGL screenshot, HUD 2D/WebGL at three sizes, static, world/RNG and pitch RNG rule. Local only.
+
+2026-12-01 | codex/engine-rules | 5cf93e9. Grouped available broadcast view controls and removed the scoreboard zoom button. Verified WebGL screenshot and state, fallback/WebGL HUD at three sizes, static, world/RNG and pitch RNG rule. Local only.
+
+2026-12-01 | codex/engine-rules | 8aece7e. Solid settings menu, lower opacity 3D caption backgrounds including home run animation. Verified Chrome screenshot, 2D/WebGL HUD at three sizes, static, world/RNG and pitch RNG rule. Local only.
+
+2026-12-01 | codex/engine-rules | 475cf26. Opaque commentary row between field and pitch dock, including home run flash. Passed geometry regression on three sizes in 2D/WebGL, --crowd home run, static, start-world and pitch RNG rule. Local only.
+
+2026-12-01 | codex/engine-rules | ddfdfd1. Cast-only subheader removal adds 32px of field at 1366x768. Opaque score bug and live AB/H for both lineups. Passed static, start-world, pitch RNG and HUD 2D/WebGL at three sizes; screenshot verified. Local only.
+
+2026-12-01 | codex/engine-rules | 2a9053c. Both field lineups now show order, position, name and live batting line; full name available on hover. Passed static, start-world, pitch RNG and HUD 2D/WebGL at three sizes. Local only.
+
+2026-12-01 | codex/engine-rules | 917d149. Applied bat-body clearance across stance/swing clips after pose corrections, with trail elbow clearance. Both sides sampled every 0.08s: 92 intersecting poses before, zero after. Passed --batting (including grip/release), portrait HUD 2D/WebGL, static, start-world and pitch RNG rule. Local only.

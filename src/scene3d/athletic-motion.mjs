@@ -89,7 +89,49 @@ function playerReactions(clips){
    Spine2:[[0,1,0,-.12]],Head:[[1,0,0,-.12]],
    RightArm:[[1,0,0,-.88],[0,0,1,.35]],RightForeArm:[[1,0,0,-.23],[0,0,1,1.38]],
    RightHand:[[1,0,0,-.18]]
+  }),
+  standingReaction(idle,'fielder_show_glove',[0,.27,.62,.90],[0,1,1,0],{
+   Spine2:[[0,1,0,.14]],Head:[[1,0,0,.12]],
+   LeftArm:[[1,0,0,-.95],[0,0,1,-.40]],LeftForeArm:[[1,0,0,-.30],[0,0,1,-1.30]],
+   LeftHand:[[1,0,0,-.28]]
+  }),
+  standingReaction(idle,'catcher_show_tag',[0,.22,.50,.86],[0,.93,1,0],{
+   Spine:[[1,0,0,.15]],Neck:[[0,1,0,-.19]],
+   LeftArm:[[1,0,0,-.92],[0,0,1,-.28]],LeftForeArm:[[1,0,0,-.15],[0,0,1,-.96]]
+  }),
+  standingReaction(idle,'fielder_double_play',[0,.16,.35,.54,.88],[0,.50,1,.63,0],{
+   Spine2:[[0,1,0,-.27]],Head:[[0,1,0,-.18]],
+   RightArm:[[1,0,0,-.48],[0,0,1,-.27]],RightForeArm:[[0,0,1,1.31]],
+   LeftArm:[[1,0,0,-.35],[0,0,1,.18]],LeftForeArm:[[0,0,1,-.63]]
+  }),
+  standingReaction(idle,'runner_dust_off',[0,.19,.32,.48,.63,.90],[0,.76,.40,1,.36,0],{
+   Spine:[[1,0,0,.46]],Spine2:[[1,0,0,.24]],Head:[[1,0,0,.24]],
+   RightArm:[[1,0,0,-.26],[0,0,1,-.25]],RightForeArm:[[1,0,0,.28],[0,0,1,.32]],
+   LeftArm:[[1,0,0,-.26],[0,0,1,.25]],LeftForeArm:[[1,0,0,.28],[0,0,1,-.32]]
+  }),
+  standingReaction(idle,'pitcher_homer_look',[0,.21,.48,.68,.96],[0,.55,1,.52,0],{
+   Spine2:[[1,0,0,-.15]],Neck:[[1,0,0,-.34]],Head:[[1,0,0,-.20]],
+   LeftArm:[[0,0,1,-.25]],RightArm:[[0,0,1,.17]]
+  }),
+  standingReaction(idle,'batter_missed_swing',[0,.24,.45,.72,.96],[0,.85,1,.82,0],{
+   Spine:[[1,0,0,.12]],Spine2:[[1,0,0,.24]],Neck:[[1,0,0,.30]],Head:[[1,0,0,.23]],
+   LeftArm:[[0,0,1,.16]],RightArm:[[0,0,1,-.19]]
+  }),
+  standingReaction(idle,'batter_called_strike',[0,.17,.39,.61,.94],[0,.67,1,.64,0],{
+   Spine2:[[0,1,0,.29]],Neck:[[0,1,0,.46],[1,0,0,-.12]],
+   Head:[[0,1,0,.30],[1,0,0,-.12]],RightArm:[[0,0,1,.22]]
   })
  ];
 }
-export function athleticClips(clips,events={}){const swing=clips.find(c=>c.name==='swing'),throwing=clips.find(c=>c.name==='throw'),crouch=clips.find(c=>c.name==='catcher_crouch');if(!swing||!throwing||!crouch)return clips;return [...clips.map(c=>c===swing?swingExtend(powerSwing(batStance(c,[.35,.7]))):c.name==='batting_stance'?batStance(c):c.name==='pitcher_set'?pitchSideOn(c,null):/^pitch_.*_stretch$/.test(c.name)&&events[c.name]?pitchSideOn(pitchFinish(pitchFollowThrough(c,events[c.name].release),events[c.name]),events[c.name]):/^pitch_.*_windup$/.test(c.name)&&events[c.name]?pitchSideOn(pitchFinish(pitchFollowThrough(c,events[c.name].release),events[c.name]),events[c.name],true):c),catcherThrow(throwing,crouch),...playerReactions(clips)];}
+function fieldingClips(clips,throwing,release){
+ const slide=clips.find(c=>c.name==='slide_feet');
+ const pickup=slide?['field_slide_ground','field_slide_catch'].map(name=>new AnimationClip(name,slide.duration,slide.tracks)):[];
+ const dive=clips.find(c=>c.name==='slide_head');
+ if(dive)pickup.push(new AnimationClip('field_dive_ground',dive.duration,dive.tracks));
+ const reverse=boneOffsets(throwing,{
+  Spine:[[0,0,1,.32],[1,0,0,.16]],Spine2:[[0,1,0,-.38]],LeftArm:[[1,0,0,-.32]]
+ },t=>1-smooth((t-release*.2)/(release*.8)));
+ reverse.name='throw_backhand_run';
+ return [...pickup,reverse];
+}
+export function athleticClips(clips,events={}){const swing=clips.find(c=>c.name==='swing'),throwing=clips.find(c=>c.name==='throw'),crouch=clips.find(c=>c.name==='catcher_crouch');if(!swing||!throwing||!crouch)return clips;return [...clips.map(c=>c===swing?swingExtend(powerSwing(batStance(c,[.35,.7]))):c.name==='batting_stance'?batStance(c):c.name==='pitcher_set'?pitchSideOn(c,null):/^pitch_.*_stretch$/.test(c.name)&&events[c.name]?pitchSideOn(pitchFinish(pitchFollowThrough(c,events[c.name].release),events[c.name]),events[c.name]):/^pitch_.*_windup$/.test(c.name)&&events[c.name]?pitchSideOn(pitchFinish(pitchFollowThrough(c,events[c.name].release),events[c.name]),events[c.name],true):c),catcherThrow(throwing,crouch),...playerReactions(clips),...fieldingClips(clips,throwing,events.throw?.release||THROW_RELEASE)];}

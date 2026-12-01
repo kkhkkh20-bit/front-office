@@ -1,37 +1,241 @@
-/* ===== 휴대폰 세로 중계 상황판(사용자 'ddddddd' 11-17: "주자상황이랑 공 갯수 같은게 예전처럼 안나옵니다") =====
-   600px 이하에서는 경기장 안 점수판(.md-bug)을 통째로 숨겨(위 점수 막대와 겹친다는 이유) 주자 다이아몬드와 투수 이름·투구 수까지 사라지고
-   B/S/O 작은 상자만 남았다. 아래 타자·투수 줄은 두 칸에 한 줄씩 욱여넣어 오늘 기록·투구 수가 말줄임으로 잘렸다.
-   세로 화면: 점수·이닝(위 막대에 있음)만 빼고 [투수·투구 수] / [주자 다이아몬드 | B·S·O]를 경기장 왼쪽 위에 두고,
-   타자·투수 줄은 한 사람에 한 줄(넘치면 다음 줄로)로 잘리지 않게 한다. 가로 화면(27_cast_landscape.css)은 바꾸지 않는다 */
+.cast-page-open #app .fmtop>.fm2{display:none}
+/* Match state belongs to the header in both renderers. Keep the pitch detail optional. */
+:is(.detail-page-open,body) .cast.match-dashboard[data-view="field"]{
+ grid-template-rows:auto minmax(0,1fr) auto!important;
+}
+.match-dashboard[data-view="field"]>:is(.md-comment,.md-linescore,.md-dugout,.md-ticker){display:none!important}
+.match-dashboard .cs-top{flex-wrap:wrap;min-height:44px}
+.match-dashboard[data-view="field"]:not(.md-ended) .md-match-meta>b{display:none}
+.match-dashboard[data-mgr="closed"] .cs-mgr{width:auto}
+.match-dashboard .cs-top .cs-board{gap:9px}
+.match-dashboard .cs-board .cs-bso{margin-left:4px;padding-left:10px;border-left:1px solid #ffffff29;gap:7px;transform:none}
+.match-dashboard .cs-board .cs-bso b{font-size:11px;color:#d8e5ec}
+.match-dashboard .cs-board .cs-bso :is(div,span){gap:3px}
+.match-dashboard .cs-board .cs-bso i{width:8px;height:8px}
+.match-dashboard .md-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.match-dashboard .md-live-strip{
+ box-sizing:border-box;flex:0 0 100%;display:grid;grid-template-columns:minmax(0,1fr);
+ gap:8px;padding:5px 0 6px;border-top:1px solid #adc3d327;color:#ecf4f8;
+}
+.match-dashboard:not([data-view="field"]) .md-live-strip,.match-dashboard.md-ended .md-live-strip{display:none}
+.md-live-matchup{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.md-live-player{
+ display:flex;align-items:center;gap:6px;min-width:0;padding:4px 6px;border:1px solid #6b99ab42;border-radius:4px;
+ background:#132733;color:#ecf4f8;text-align:start;font-size:12px;
+}
+button.md-live-player:hover{background:#214054}
+.md-live-player i{font-style:normal;font-size:11px;color:#9fcada}
+.md-live-player b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.md-live-player :is(i,small){white-space:nowrap}
+.md-live-player small{margin-inline-start:auto;color:#e3ce9a;font-size:11px}
+
+html #sheet .cast.match-dashboard[data-view="field"] .md-play-grid{
+ grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr) auto!important;
+}
+html #sheet .cast.match-dashboard[data-view="field"] .md-field-panel{display:grid;grid-template-rows:minmax(0,1fr)}
+.match-dashboard .md-field-panel>header{display:none}
+html #sheet .cast.match-dashboard[data-view="field"] .md-field-body{grid-column:1;grid-row:1}
+html #sheet .cast.match-dashboard[data-view="field"] .md-pitch-dock{
+ position:relative;inset:auto;grid-column:1;grid-row:2;display:flex!important;flex-direction:row;align-items:center;
+ width:auto;height:auto!important;min-height:30px;max-height:none!important;padding:2px 6px;gap:8px;
+ background:#111f2b;border:1px solid #304857;border-radius:4px;box-shadow:none;overflow:visible;
+}
+html #sheet .cast.match-dashboard[data-view="field"]:has(.cs-3d[data-pre]) .md-pitch-dock,
+html #sheet .cast.match-dashboard.md-ended[data-view="field"] .md-pitch-dock{display:none!important}
+html #sheet .cast.match-dashboard[data-view="field"] .md-pitch-dock>.cs-pitch{
+ display:flex;align-items:center;gap:4px 8px;flex:1 1 0;min-width:0;min-height:0;
+ margin:0;padding:2px 4px;border:0;background:none;overflow:hidden;
+}
+.match-dashboard .md-pitch-dock .md-pitch-main{justify-content:flex-start;gap:8px;white-space:nowrap}
+.match-dashboard .md-pitch-dock .cs-pitch .md-pitch-main>strong{font-size:14px}
+.match-dashboard .md-pitch-dock .cs-pitch em{white-space:nowrap}
+.match-dashboard .md-pitch-dock .md-pitch-location{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.md-pitch-detail{flex:none}
+.md-pitch-detail>summary{cursor:pointer;min-height:24px;padding:3px 7px;border-radius:4px;color:#d6e6ee;background:#1e3445;font-size:11px}
+.md-pitch-detail-body{
+ position:absolute;right:0;bottom:calc(100% + 5px);z-index:10;display:grid;grid-template-columns:90px minmax(0,1fr);
+ grid-template-rows:auto 104px;gap:5px;width:min(300px,100%);padding:8px;border:1px solid #7192a666;border-radius:5px;
+ background:#101f2c;color:#e7f2f7;box-shadow:0 4px 18px #0008;
+}
+.md-pitch-detail-body>header{grid-column:1/-1;display:flex;justify-content:space-between;font-size:12px}
+.md-pitch-detail-body>header>span{color:#a0bdcd}
+.match-dashboard .md-pitch-detail-body .md-zone-map{display:block;height:100%;width:100%;max-width:none;min-height:0;margin:0}
+.match-dashboard .md-pitch-detail-body .md-pitch-history{display:block;margin:0}
+
+.md-hud-open{display:none}
+.md-pitch-history .md-history-location{grid-column:2/-1;color:#afc2cd;font:inherit}
+@media(min-width:1001px){
+ .md-field-zone{position:relative}
+ .md-field-hud .md-hud-open,.md-field-zone .md-hud-open{
+  position:absolute;inset:0;z-index:3;display:block;width:100%;height:100%;background:transparent;border:0;border-radius:0;cursor:pointer;
+ }
+ .md-hud-open:hover,.md-hud-open:focus-visible{outline:2px solid #e7be71;outline-offset:-2px}
+ .match-dashboard[data-field-hud] .md-pitch-detail-body{width:min(325px,100%);grid-template-rows:auto minmax(0,150px)}
+}
+.md-field-hud[hidden],.md-field-track[hidden],.md-contact-card[hidden],.md-score-change[hidden]{display:none}
+.md-pitcher-today,.md-batter-season,.match-dashboard .cs-bso>.md-count-numeric,.match-dashboard .cs-bso>.md-hud-diamond{display:none}
+.match-dashboard:not([data-field-hud]) .md-score-change{
+ position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);
+}
+ .match-dashboard .cs-board .cs-bso>.md-hud-diamond{display:block;flex:none;position:relative;width:25px;height:21px}
+ .match-dashboard .cs-board .md-hud-diamond i{
+  position:absolute;top:10px;width:7px;height:7px;border-radius:1px;border:1px solid #a8a69b;transform:rotate(45deg);box-sizing:border-box;
+ }
+ .match-dashboard .cs-board .md-hud-diamond i[data-base="1"]{right:2px}
+ .match-dashboard .cs-board .md-hud-diamond i[data-base="2"]{left:9px;top:3px}
+ .match-dashboard .cs-board .md-hud-diamond i[data-base="3"]{left:2px}
+ .match-dashboard .cs-board .md-hud-diamond i.on{background:#e1a22a;border-color:#a97513}
+
+.match-dashboard #cs-B i.on{background:#35a453}
+.match-dashboard #cs-S i.on{background:#ed921d}
+.match-dashboard #cs-Ob i.on{background:#db4442}
+.match-dashboard #md-live-score .cs-tm{background:var(--score-team);border-radius:1px}
+.match-dashboard #md-live-score .cs-tm :is(i,b){color:var(--score-ink)}
+@media(min-width:1001px){
+ .match-dashboard[data-field-hud] :is(.md-live-strip,.md-header-kind){display:none}
+ .match-dashboard[data-field-hud] .md-field-hud{
+  position:absolute;bottom:12px;left:12px;z-index:8;width:160px;height:126px;display:grid;
+  grid-template-rows:48px 76px;gap:2px;color:#191817;filter:drop-shadow(0 1px 2px #0007);
+ }
+ .match-dashboard[data-field-hud].md-ended :is(.md-field-hud,.md-field-track),
+ .match-dashboard[data-field-hud] .md-field-body:has(.cs-3d[data-pre]) :is(.md-field-hud,.md-field-track),
+ .match-dashboard[data-field-hud] .md-field-body:has(.cs-stage[data-board="1"]) :is(.md-field-hud,.md-field-track){visibility:hidden}
+ .md-field-hud :is(.md-hud-kind,.md-count-numeric,.md-batter-season,.md-pitcher-today,.badge){display:none}
+ .match-dashboard .md-field-hud .md-live-matchup{display:flex;flex-direction:column-reverse;gap:1px}
+ .match-dashboard .md-field-hud .md-live-player{
+  flex:1;min-height:0;gap:3px;padding:0 5px;border:0;border-radius:0;background:#f9f8f5;color:#191817;
+ }
+ .md-field-hud .md-live-player b{font-size:14px}
+ .md-field-hud .md-live-player i{display:none}
+ .md-field-hud .md-live-player small{color:inherit;font-size:11px}
+ .md-field-hud #cs-pitcher-count::before{content:"P";margin-right:8px;color:#69665e}
+ .match-dashboard .md-field-hud .cs-board{
+  position:relative;display:grid;align-items:stretch;grid-template-columns:32% 68%;grid-template-rows:29px 29px 18px;gap:0;margin:0;
+ }
+ .match-dashboard .md-field-hud #md-live-score .cs-tm{
+  grid-column:2;grid-row:1;min-height:0;justify-content:start;gap:2px;padding:0 5px;border:0;border-radius:0;
+  background:var(--score-team);
+ }
+ .match-dashboard .md-field-hud #md-live-score .cs-tm.r{grid-row:2;border-top:1px solid #fff3}
+ .md-field-hud .cs-tm i{order:1;font-size:14px;font-weight:700;overflow:hidden;text-overflow:ellipsis}
+ .match-dashboard .md-field-hud .cs-tm b{order:2;min-width:0;margin-left:auto;font-size:22px;line-height:1}
+ .match-dashboard .md-field-hud .cs-mid{grid-column:1;grid-row:1/3;align-items:end;background:#f4f2ef}
+ .match-dashboard .md-field-hud #cs-inn{font-size:0}
+ .md-field-hud #cs-inn::before{content:attr(data-inning);font:800 20px/1 var(--f-num);color:#bc5719}
+ .md-field-hud #cs-inn::after{content:attr(data-arrow);margin-left:2px;font:700 9px/1 sans-serif;vertical-align:4px;color:#bc5719}
+ .match-dashboard .md-field-hud .cs-board .cs-bso{
+  position:static;grid-column:1/-1;grid-row:3;display:flex;justify-content:space-around;align-items:center;
+  gap:0;margin:0;padding:0;border:0;border-radius:0;background:#f7f5f2;
+ }
+ .match-dashboard .md-field-hud .cs-bso>.md-count-lamps{display:flex}
+ .match-dashboard .md-field-hud .cs-bso b{color:#252422;font-size:11px}
+ .match-dashboard .md-field-hud .cs-bso :is(div,span){gap:2px}
+ .match-dashboard .md-field-hud .cs-bso i{width:8px;height:8px;background:#c6c4c0;box-shadow:none}
+ .match-dashboard .md-field-hud .cs-bso div span{gap:2px}
+ .match-dashboard .md-field-hud .cs-bso div i{flex:none;width:9px;height:9px;border-radius:50%}
+ .match-dashboard .md-field-hud .cs-bso>.md-hud-diamond{position:absolute;top:6px;left:5px;width:40px;height:30px}
+ .match-dashboard .md-field-hud .md-hud-diamond i{top:13px;width:12px;height:12px;border:0;border-radius:0}
+ .match-dashboard .md-field-hud .md-hud-diamond i[data-base="2"]{left:14px;top:2px}
+ .match-dashboard .md-field-hud .md-hud-diamond i.on{background:#e8a42e}
+ .match-dashboard .md-field-hud .md-score-change:not([hidden]){
+  position:absolute;bottom:calc(100% + 51px);width:100%;background:#fae3a3;color:#392908;text-align:center;font-weight:800;
+ }
+
+ .match-dashboard[data-field-hud] .cs-stage.has-3d>.cs-mgr{left:auto;right:10px;top:46px}
+ .match-dashboard[data-field-hud] .cs-stage.has-3d>.cs-sit{top:8px;bottom:auto}
+ .match-dashboard[data-field-hud] .md-field-track{
+  position:absolute;right:10px;bottom:12px;z-index:8;display:grid;grid-template-columns:148px;align-items:end;gap:5px;color:#fbfaf5;
+ }
+ .match-dashboard[data-field-hud] .md-field-track:has(.md-contact-card:not([hidden])) .md-field-zone{display:none}
+ .md-field-zone,.md-contact-card{grid-area:1/1;padding:0;background:rgb(17 18 14 / 54%);color:white}
+ .md-field-zone header{height:28px;display:flex;align-items:center;justify-content:space-between;padding:0 5px;border-bottom:1px solid #fff4;font-size:11px}
+ .md-field-zone header span{color:#ddd}
+ .match-dashboard .md-field-zone>.md-zone-map{display:block;width:100%;height:160px;min-height:0;max-height:none;margin:0;border:0;background:none;backdrop-filter:none}
+ .match-dashboard .md-field-zone .md-zone-grid{left:30%;top:28%;width:40%;height:43%;border:1px solid #d8d7be99;background:#10110970}
+ .match-dashboard .md-field-zone .md-zone-grid>i{border-color:#d8d7be60}
+ .md-field-zone .md-zone-map::after{content:"";position:absolute;bottom:0;left:29%;width:42%;height:11%;background:#d2d3bb5c;clip-path:polygon(15% 0,85% 0,100% 100%,50% 58%,0 100%);pointer-events:none}
+ .match-dashboard .md-field-zone .md-pitch-dot,.match-dashboard .md-field-zone .md-pitch-dot.latest{
+  left:clamp(9px,var(--field-x),calc(100% - 9px))!important;top:clamp(9px,var(--field-y),calc(100% - 9px))!important;width:18px;height:18px;border:1px solid #ccc9;border-radius:50%;background:#141411d9;color:white;font:800 12px/1 Arial,sans-serif;box-shadow:none;opacity:1;
+ }
+ .match-dashboard .md-field-zone .md-pitch-dot.latest{border-color:white;font-weight:800}
+ .md-contact-card dl{display:grid;margin:0 0 3px;gap:3px;padding:3px;font-size:11px}
+ .md-contact-card dl div{display:flex;justify-content:space-between;gap:4px}
+ .md-contact-card dl :is(dt,dd){margin:0}
+ .md-contact-card dd{font-weight:700;color:#fce5a7;font-variant-numeric:tabular-nums}
+ .md-contact-card small{margin-inline-start:2px;color:#eee9db;font-weight:400}
+ .md-contact-card svg{display:block;width:100%;height:auto}
+ .md-contact-card svg circle{fill:#ffda83;stroke:#f9faf5;stroke-width:.7}
+ .md-contact-field{fill:#6e746944;stroke:#eee9db;stroke-width:1}
+ .md-contact-vector{fill:none;stroke:#ffda83;stroke-width:1;stroke-dasharray:2 2}
+ .match-dashboard[data-field-hud] .md-pitch-detail-body{grid-template-columns:minmax(0,1fr)}
+ .match-dashboard[data-view="field"][data-lineups="open"] .md-layout{
+  display:grid;grid-template-columns:clamp(148px,14vw,192px) minmax(0,1fr) clamp(148px,14vw,192px);gap:6px;
+ }
+ .match-dashboard[data-view="field"][data-lineups="open"] .md-layout>.md-team-panel{display:grid}
+ .match-dashboard[data-view="field"] .md-layout>.md-team-panel{grid-template-rows:30px minmax(0,1fr) auto}
+ .match-dashboard[data-view="field"] .md-layout>.md-team-panel>.md-mini-field{display:none}
+ .match-dashboard[data-view="field"][data-lineups="open"] .md-lineup-row{
+  grid-template-columns:12px 19px minmax(0,1fr) auto;gap:3px;
+ }
+ .match-dashboard[data-view="field"][data-lineups="open"] .md-lineup-row>span{grid-column:3;grid-row:1;overflow:hidden;text-overflow:ellipsis}
+ .match-dashboard[data-view="field"][data-lineups="open"] .md-lineup-row :is(small,.md-lineup-hand){display:none}
+ .match-dashboard[data-view="field"][data-lineups="open"] .md-lineup-row>em{display:block;grid-column:2;grid-row:1;font-style:normal;white-space:nowrap}
+ .match-dashboard[data-view="field"][data-lineups="open"] .md-team-panel .md-lineup-row>b{display:block;font:600 11px var(--f-ui);color:#d8e3eb;font-variant-numeric:tabular-nums}
+ .match-dashboard[data-field-hud] .cs-stage[data-renderer="fallback"] .cs-3d-status{top:auto;bottom:38px}
+ .match-dashboard[data-field-hud] .cs-stage[data-renderer="fallback"] .cs-3d-acts{top:auto;bottom:46px;right:170px}
+
+}
+@media(max-width:690px){
+ .match-dashboard .md-live-strip{grid-template-columns:minmax(0,1fr);gap:4px;padding-block:4px}
+ .match-dashboard .cs-top .cs-board{flex-basis:100%;justify-content:center;margin:0}
+ .match-dashboard .cs-board .cs-bso{gap:6px;padding-left:7px;margin-left:1px}
+ .match-dashboard .cs-board .cs-bso i{width:7px;height:7px}
+ .match-dashboard .md-live-player{padding:3px 5px;font-size:11px}
+ .match-dashboard .md-live-player :is(i,small){font-size:10px}
+ .match-dashboard .md-pitch-location{display:none}
+}
+@media(max-width:1000px) and (max-height:599px) and (orientation:landscape){
+ html.cast-page-open #sheet .cast.match-dashboard[data-view="field"] .cs-top{flex-wrap:wrap}
+ html.cast-page-open #sheet .cast.match-dashboard[data-view="field"] .md-play-grid{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr) auto!important}
+ html.cast-page-open #sheet .cast.match-dashboard[data-view="field"] .md-field-panel{display:grid}
+ html.cast-page-open #sheet .cast.match-dashboard[data-view="field"] .md-field-body{grid-row:1}
+ html.cast-page-open #sheet .cast.match-dashboard[data-view="field"] .md-pitch-dock{
+ grid-column:1;grid-row:2;display:flex!important;grid-template-rows:none!important;overflow:visible;gap:8px;padding:1px 5px;
+ }
+ html.cast-page-open #sheet .cast.match-dashboard[data-view="field"] .md-pitch-dock>.cs-pitch{min-height:0;padding-block:1px}
+}
 @media(max-width:600px) and (orientation:portrait){
- #cs-stage>.md-count-panel{max-width:min(170px,calc(100% - 110px))}
- #cs-stage>.md-count-panel .md-bug{display:grid!important;min-width:0}
- #cs-stage>.md-count-panel .md-bug>.mb-who:first-child,#cs-stage>.md-count-panel .mb-stam,#cs-stage>.md-count-panel :is(.mb-teams,.mb-inn){display:none}
- #cs-stage>.md-count-panel .mb-who{display:flex;justify-content:space-between;gap:5px;padding:1px 5px;font-size:10.5px;line-height:1.4}
- #cs-stage>.md-count-panel .mb-who>span{min-width:0}
- #cs-stage>.md-count-panel .mb-who em{flex:none;font-size:11px}
- #cs-stage>.md-count-panel #md-bug-pc{color:#ffd27a;font-weight:800}
- #cs-stage>.md-count-panel .mb-main{grid-template-columns:34px;justify-content:center;min-height:34px}
- #cs-stage>.md-count-panel .mb-dia{border-left:0}
- #cs-stage>.md-count-panel .mb-dia i{width:9px;height:9px}
- #cs-stage>.md-count-panel .mb-dia .b1{left:12px;top:5px}#cs-stage>.md-count-panel .mb-dia .b0{left:21px;top:14px}#cs-stage>.md-count-panel .mb-dia .b2{left:3px;top:14px}
- #cs-stage>.md-count-panel .cs-bso>div{height:12px;line-height:12px}
- #cs-stage>.md-count-panel .cs-bso i{width:7px;height:7px}
- /* '득점권 찬스' 띠는 상황판 아래로(겹쳐 가려지던 자리) */
- .match-dashboard .cs-stage>.cs-sit{top:58px;left:4px}
+ .match-dashboard .cs-stage>.cs-sit{top:5px;left:5px}
  /* 기본 중계 안내(3D 대체)는 상황판을 덮지 않게 오른쪽 위 관중석 자리에 작게(아래쪽은 타자·포수 자리). 다시 시도 버튼은 오른쪽 아래 구석에 */
  .match-dashboard .cs-3d[data-state="fallback"] .cs-3d-status{top:4px;bottom:auto;left:auto;right:4px;max-width:calc(100% - 140px);min-height:0;padding:3px 8px;font-size:10px;line-height:1.35;opacity:.9;box-sizing:border-box}
  .match-dashboard .cs-3d[data-state="fallback"] .cs-3d-status,.match-dashboard .cs-3d[data-state="fallback"][data-reload] .cs-3d-status{padding-right:8px}
  .match-dashboard .cs-3d[data-state="fallback"] .cs-3d-acts{position:absolute;top:auto;bottom:4px;right:4px;gap:4px}
  .match-dashboard .cs-3d-acts>button{padding:3px 8px;font-size:10px;line-height:1.4}
- /* 아래 타자·투수 줄: 한 사람에 한 줄. 이름·오늘 기록(투구 수)·시즌 기록을 낱말 묶음으로 두고 넘치면 다음 줄로 */
- .match-dashboard[data-view="field"] .md-duel{grid-template-columns:minmax(0,1fr);gap:2px;padding:3px 6px}
- .match-dashboard[data-view="field"] .md-duel-player>span{flex-wrap:wrap;column-gap:6px;row-gap:0;white-space:normal;overflow:visible}
- .match-dashboard[data-view="field"] .md-duel-player :is(b,small){white-space:nowrap;overflow:visible;text-overflow:clip}
- .match-dashboard[data-view="field"] .md-duel-player>span>small{color:#f0d893}
- .match-dashboard[data-view="field"] .md-duel-player #cs-pitcher-count{font-weight:800;color:#ffd27a}
- .match-dashboard[data-view="field"] .md-duel :is(.cs-mu,.cs-mix,.md-duel-rt,.md-stam){display:none}
- .match-dashboard[data-view="field"] .md-duel-more{display:flex;margin:0;min-width:0}
- .match-dashboard[data-view="field"] .md-duel-more>small{font-size:10.5px;color:#a6bcc9}
- .match-dashboard[data-view="field"] .md-duel>.md-story{padding-top:2px;font-size:11px}
 }
+
+.cs-view-options{display:none;position:absolute;right:10px;top:8px;z-index:12;font-size:12px;color:#fff}
+.cs-stage[data-renderer="ready"]>.cs-view-options{display:block}
+.cs-view-options summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;margin-left:auto;width:max-content;padding:6px 10px;background:#18221e;border:1px solid #ffffff4d;border-radius:4px;font-weight:700}
+.cs-view-options summary::-webkit-details-marker{display:none}
+.cs-view-options summary::after{content:"";width:5px;height:5px;border:solid currentColor;border-width:0 1px 1px 0;transform:rotate(45deg)}
+.cs-view-options[open] summary::after{transform:rotate(225deg)}
+.cs-view-list{display:grid;gap:1px;margin-top:3px;padding:3px;background:#1d2824;border:1px solid #ffffff42;border-radius:4px}
+.cs-view-list button{position:static;text-align:left;background:transparent;color:#eff4ee;border:0;border-radius:2px;padding:7px 9px;font-size:12px}
+.cs-view-list button:hover,.cs-view-list button:focus-visible{background:#ffffff25}
+.cs-stage[data-renderer="ready"] .cs-view-list .cs-cam-view{display:block}
+@media(min-width:1001px){
+ .cs-stage[data-renderer="fallback"]>.cs-view-options{top:calc(8% + 10px)}
+ .cs-stage[data-renderer="fallback"]>.cs-view-options,.cs-stage .cs-view-list .cs-lineup-view,.cs-stage[data-renderer="ready"] .cs-view-list .cs-faces-view{display:block}
+ .cs-stage:has(.cs-view-options[open])>.cs-mgr{visibility:hidden}
+}
+.match-dashboard.md-ended .cs-stage>.cs-view-options,.cs-stage:has(>.cs-3d[data-pre]:not([data-state="fallback"]))>.cs-view-options{display:none}
+
+html #sheet .cast.match-dashboard[data-view="field"] .md-field-panel{grid-template-rows:minmax(0,1fr) auto}
+.match-dashboard .md-field-panel>.cs-cap{
+ grid-row:2;position:static;inset:auto;transform:none;max-width:none;width:100%;box-sizing:border-box;
+ padding:4px 8px;margin:0;min-height:26px;background:var(--cap-bg,#253139);color:var(--cap-fg,#fff);
+ border:0;border-radius:0;text-align:center;font-size:14px;line-height:1.3;transition:none;
+}
+.match-dashboard .md-field-panel>.cs-cap.hr{animation:cs-cap-hr .45s steps(1,end) 8}
+.match-dashboard:not([data-view="field"]) .md-field-panel>.cs-cap,.match-dashboard.md-ended .md-field-panel>.cs-cap,.md-field-panel:has(.cs-3d[data-pre])>.cs-cap{display:none}
+@media(max-width:1000px){.match-dashboard .md-field-panel>.cs-cap{min-height:21px;padding:2px 5px;font-size:12px}}
