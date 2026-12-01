@@ -28,7 +28,10 @@ function mgSt(MG,bs,to,f){ if(!MG||MG.sd!==bs)return f(); const ai=f(), P=MG.cur
 /* fielding alignment from a compact order {i: infield in, dp: double-play depth, c: corners in, l: guard lines, s: shift -1..1, o: OF -1 shallow / 0 / +1 deep} */
 function mgAlign(a){ if(!a||typeof a!=='object')return null; const s=clamp(+a.s||0,-1,1), o=+a.o||0, A={};
   if(a.i)A.ifIn=1; else if(a.dp)A.dp=1; if(a.c)A.cin=1; if(a.l)A.ln=1; if(s)A.shift=s; if(o)A.of=o<0?-7:6; return Object.keys(A).length?A:null; }
-function mgElig(fs,p,day){ return !!p&&p.isP&&p.team===fs.tid&&p!==fs.cur&&!fs.used.has(p.id)&&!(p.injOut>0)&&p.lastApp!==day; }
+function mgElig(fs,p,day){
+  return !!p&&p.isP&&p.team===fs.tid&&p!==fs.cur&&!fs.used.has(p.id)&&p.lastApp!==day
+    &&healthyAt(p,day)&&!mcfPitchRest(p,day)&&(fs.pen.includes(p)||(fs.spAll||[]).includes(p));
+}
 /* bullpen for the panel/orders: the relievers of the game side plus rested starters (same pool the AI's reserve search uses) */
 function mgPen(fs){ const m=new Map(); for(const p of [...(fs.pen||[]),...(fs.spAll||[])])if(p&&p.isP)m.set(p.id,p); return [...m.values()]; }
 /* ---- applying orders (between plate appearances) ---- */
@@ -109,6 +112,6 @@ function mgLineup(s,C,d){ if(!d)return false; const ok=p=>p&&!(p.injOut>0); let 
   if(d.sp!=null){ const p=[...C.rot,...C.pen].find(x=>x&&x.id===d.sp); if(ok(p)&&p!==s.sp){ s.sp=s.cur=p; s.used=new Set([p.id]); s.pitchers=[p.id]; s.pen=C.pen.filter(x=>x!==p&&ok(x)); done=true; } }
   if(done){ s.box=new Map(); s.box.set(s.sp.id,pz()); s.order.forEach(p=>s.box.set(p.id,bz())); sideTraits(s); } return done; }
 /* bunt for a hit: cut points on the existing bunt roll r -> [hit below, sacrifice below, batter out below, else force]. Bases empty: hit or out */
-function mgBhCut(b,base){ const ph=clamp(.18+((b.r.spd||50)-50)*.008+((b.r.con||50)-50)*.002,.05,.45); return base[0]||base[1]?[ph,ph+.5,ph+.8]:[ph,ph,1.01]; }
+function mgBhCut(b,base){ const ph=clamp(.18+((b.r.spd||50)-50)*.008+((b.r.con||50)-50)*.002,.05,.45); return base[0]||base[1]?[ph,ph+.5,ph+.8]:[ph,ph,Infinity]; }
 /* where the nine fielders stand for this batter (default depth + alignment), physics coordinates in m (x right, y to CF) */
 function mgFpos(fs,b){ const D=bpDim(), side=b&&fs.cur?bipSide(b,fs.cur):'R', o={}; for(const pos of ['P','C','1B','2B','3B','SS','LF','CF','RF'])o[pos]=bpStart(fs,pos,D,side).map(v=>Math.round(v*10)/10); return o; }
