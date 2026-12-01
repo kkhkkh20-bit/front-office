@@ -248,6 +248,14 @@ async function checkFieldingMotions(page){
       const turn=await replay(doublePlay.g);
       result.slidingDoublePlay=turn.did('d'+doublePlay.def.id,'field_slide_ground')
         &&turn.events.some(e=>e.phase.includes('병살')&&e.key==='d'+c3DFielder(doublePlay.g,1,'1B').id);
+      for(const pos of ['SS','1B']){
+        const single=row(batter,'1B',1,[batter,0,0]);single[17]='GB:'+pos;
+        single[20]=[67,-12,0,0,2,18,0,0,0,0,0,0,1];
+        const g={...original,pbp:[preceding,single,later]},play=await replay(g);
+        const receiver=c3DFielder(g,1,pos==='1B'?'P':'1B'),fielder=c3DFielder(g,1,pos);
+        result['slowRoller'+pos]=play.did('d'+fielder.id,'throw')&&play.events.some(e=>e.key==='d'+receiver.id&&e.phase==='1루 송구')
+          &&play.board.hits.a===1&&Match3D.actorDistance('o'+batter,CBS[0])<.1;
+      }
       const ground=row(batter,'OUT',2);ground[17]='GB:SS';
       const reverse=fixture([preceding,ground,later],'reverse'),backhand=await replay(reverse.g);
       result.reverseThrow=backhand.did('d'+reverse.def.id,'throw_backhand_run')
