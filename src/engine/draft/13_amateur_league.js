@@ -66,7 +66,7 @@ function amGenEntry(gy,col,lvAdj){ const ageS=col?22:18; const T=clamp(N(43,8)+(
 function amGenCohort(gy,col,n){ const U=amPipe(); const lv=draftLevelAdj(); for(let i=0;i<n;i++){ const e=amGenEntry(gy,col,lv); U.L[e.id]=e; } }
 const AM_NH=()=>Math.round(DRAFT_POOL*.7), AM_NC=()=>DRAFT_POOL-AM_NH();
 /* 겨울 성장: 계획분 + 개인 편차 + 감독 성향(육성형이 가장 크다) */
-function amGrowAll(){ const U=amPipe(); for(const e of Object.values(U.L)){ const sty=e.c?null:amSty(e.s); const inc=(e.gp.shift()||0)+N(0,.9)*(sty==='자율형'?1.35:1)+(AM_STY_GROW[sty]||0)+(e.c?0:schSponGrow(e.s));
+function amGrowAll(){ const U=amPipe(); for(const e of Object.values(U.L)){ const sty=e.c?null:amSty(e.s); const inc=(e.gp.shift()||0)+N(0,.9)*(sty==='자율형'?1.35:1)+(AM_STY_GROW[sty]||0)+(e.c?0:schSponGrow(e.s)+hsdGrow(e.s)); /* 운영 이사 시설·전지훈련(13c_hs_dir, 맡지 않으면 시설 0) */
     for(const k in e.r)e.r[k]=Math.round(clamp(e.r[k]+inc+N(0,.6),2,80)*10)/10;
     if(e.ht<(e.P?190:186)&&R()<.5){ e.ht+=1; e.wt+=1; } e.wt+=ri(0,2); } }
 /* 해마다 1월 1일(makeDraftClass): 지난 시즌 정리(학교 전력 변화) → 겨울 성장 → 새 1학년 입학. 같은 해에 두 번 불러도 한 번만 */
@@ -74,6 +74,7 @@ function amYearStart(Y){ const U=amPipe(); if(U.yr!=null&&U.yr>=Y)return false;
   if(G.amL&&G.amL.y<Y){ try{ if(!G.amL.done)amSeasonEnd(G.amL); amLvDrift(G.amL); }catch(e){ console.error(e); } amFKeep(G.amL); G.amLp=amLiteRes(G.amL); delete G.amL; }
   if(U.yr!=null){ amGrowAll(); amSpecLate(); } U.yr=Y; try{ amFClean(Y); for(const a of AREA)for(const n of a.hs.concat(a.un))amFLv(n,Y,amLvOf(n),true); }catch(e){ console.error(e); } /* 부원 기록 보관·새 입학생의 학교 전력(13b_am_depth) */
   amGenCohort(Y+2,false,AM_NH()); amGenCohort(Y+3,true,AM_NC());
+  try{ hsdNewYear(Y); hsdRecruit(Y); }catch(e){ console.error(e); } /* 운영 이사 예산·장학생(13c_hs_dir) */
   for(const id in U.L)if(U.L[id].gy<Y)delete U.L[id]; return true; }
 /* 처음 세계(새 게임)·예전 저장: 3년 전부터 시즌을 실제로 돌려 지금 학년까지의 기록을 만든다(그때부터 경기가 있었던 것처럼) */
 function amBoot(Y,minGy){ const U=amPipe(); if(U.yr!=null)return; const t0=Date.now(); const want=gy=>gy>=Y&&(minGy==null||gy>=minGy);
@@ -254,6 +255,7 @@ function amDaily(day){ if(!amOn()||!G.amU)return; const o=dobj(day); if(!amToday
   try{ rchkDaily(); }catch(e){ console.error(e); } /* 빅보드 재확인 답(64_scout_obs) */
   if(o.w===3)try{ obsVisitWeek(day); }catch(e){ console.error(e); } /* 스카우트 학교 방문: 1년 내내 매주(겨울에는 동계훈련) */
   if(o.m===9&&o.d===1&&G.amL&&G.amL.y===o.y&&!G.amL.done)try{ amSeasonEnd(G.amL); }catch(e){ console.error(e); }
+  amBuzzDaily(o); try{ hsDirDaily(o); }catch(e){ console.error(e); } /* 고교 운영 이사(13c_hs_dir) */ /* 전국 고교 랭킹·관심 학교 주간 결과(13d_hs_buzz) */
   if(o.m===10&&o.d===1)try{ obsLogClean(); }catch(e){}
   if(o.m===10&&o.d===1)for(const p of Object.values(G.players))if(!p.prospect&&(p.amR||p.amObs||p.amSl)){ delete p.amR; delete p.amObs; delete p.amSl; } } /* 지명 뒤에는 아마 경기 능력·관찰 횟수가 필요 없다(저장 크기) */
 /* ---------- 시즌 정리·환경 요약 ---------- */

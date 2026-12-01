@@ -3,3 +3,15 @@
 .pnb .pnb-hd,.pnb .pnb-r{grid-template-columns:minmax(0,1fr) 78px;gap:8px}.pnb .pnb-no,.pnb .pnb-n{display:none}.pnb .pnb-r .pnb-t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* 홈 리그 부문별 1위: 이름·부문이 두 줄로 꺾이지 않게 */
 #app .hw-lt .hw-lr>i,#app .hw-lt .hw-lr>b{white-space:nowrap;min-width:0}#app .hw-lt .hw-lr>b{overflow:hidden;text-overflow:ellipsis}
+
+/* 고교 스코어 줄·랭킹(32_amateur_view amHsStrip/amRankBox) */
+.am-strip{margin:0 0 10px}.am-strip .ls-g{min-width:150px}.am-strip .ls-t .lnk{color:inherit;font:inherit;text-align:left}.am-rk td{padding:4px 6px}.am-rk tr.fav td{font-weight:700}.am-rk-mv{font-size:12px;color:var(--muted)}.am-rk-mv.up{color:var(--good)}.am-rk-mv.dn{color:var(--bad)}.am-rk-mv.new{color:#d9a521}
+.am-sum.am-sum3{display:grid;grid-template-columns:minmax(260px,.9fr) minmax(240px,.8fr) minmax(0,1.4fr);gap:12px;align-items:start}.am-sum3>.am-sum-l{display:flex;flex-direction:column;gap:12px}
+@media(max-width:1100px){.am-sum.am-sum3{grid-template-columns:1fr}}
+
+/* 고교 운영 이사(33_hs_dir_view) */
+.hsj{display:flex;flex-direction:column;gap:12px;min-height:0}.hsj-kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 0 0}.hsj-kpi>div{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;min-width:0}.hsj-kpi span{font-size:12px;color:var(--muted)}.hsj-kpi b{font-size:16px;overflow-wrap:anywhere}
+.hsd-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}.hsd-sub{margin:10px 0 4px;font-size:13px;color:var(--muted)}.hsd-coach{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline}
+.hsd-c{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto auto;gap:8px;align-items:center}.hsd-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line)}.hsd-row .seg button{white-space:nowrap}
+.hsj-g{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}.hsj-g b{white-space:nowrap}
+@media(max-width:1200px){.hsd-grid{grid-template-columns:1fr 1fr}}@media(max-width:700px){.hsd-grid{grid-template-columns:1fr}.hsj-kpi{grid-template-columns:1fr 1fr}.hsd-c{grid-template-columns:1fr auto auto}.hsd-c>.small,.hsd-c>.pill{display:none}}

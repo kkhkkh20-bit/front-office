@@ -15,8 +15,10 @@ function amTourBox(T){ if(!T)return ''; const nR=T.rd.length; const lab=i=>{ con
   const show=T.rd.map((r,i)=>({r,i})).filter(x=>x.i>=nR-3);
   return `<div class="am-lc am-tc"><div class="am-lc-h row between"><span>${esc(T.n)}</span><span class="small">${T.ch?`우승 ${amLnkS(T.ch)} · 준우승 ${T.ru?amLnkS(T.ru):'-'}`:`진행 중 · ${T.cur.filter(Boolean).length}개교 남음`}</span></div>${show.slice().reverse().map(({r,i})=>`<div class="am-rd"><b>${lab(i)}</b><span>${r.filter(x=>x[1]).map(x=>`<span class="am-gm">${esc(x[0])} <b>${x[2]}:${x[3]}</b> ${esc(x[1])}${x[4]<9?` <i>${x[4]}회 콜드</i>`:x[4]>9?` <i>${x[4]}회</i>`:''}</span>`).join('')}</span></div>`).join('')}</div>`; } /* 결승부터 위로, 경기마다 한 칸(사용자 11-17) */
 function amHubPage(){ const S=amSeasonOf(), y=S?S.y:G.year-1;
-  const it=inTabs('amhub',[['sum','요약'],['lg','주말리그'],['tour','전국대회'],['rec','기록'],['aw','수상'],['col','대학'],['ply','유망주'],['sch','학교']]);
+  const jt=['dir',hsDir()?'내 학교':'운영 이사'], T0=[['sum','요약'],['lg','주말리그'],['tour','전국대회'],['rec','기록'],['aw','수상'],['col','대학'],['ply','유망주'],['sch','학교']]; /* 고교 운영 이사(13c_hs_dir): 맡고 있으면 맨 앞 */
+  const it=inTabs('amhub',hsDir()?[jt,...T0]:[...T0,jt]);
   if(UI.amSch)return amSchoolView(UI.amSch); if(UI.amP)return amPlayerView(UI.amP);
+  if(it.cur==='dir')return it.bar+hsDirView();
   if(!S&&!(G.amH||[]).length)return it.bar+'<p class="small muted">시즌 기록 없음 · 3월 둘째 주말 개막</p>';
   let body='';
   /* 사용자 11-17: 하위 탭마다 작은 카드 격자로. PC는 바깥 화면이 스크롤되지 않고 이 칸(ws-scroll) 안에서만 */
@@ -24,7 +26,7 @@ function amHubPage(){ const S=amSeasonOf(), y=S?S.y:G.year-1;
     const info=csec(`${y} 아마추어 야구`,`${S&&!S.done&&S.y===G.year?`<p class="small muted">시즌 진행 중 · 고교 ${S.tot.hs.g}경기 · 대학 ${S.tot.col.g}경기</p>`:''}${amEnvLine(y)||''}${ch.length?`<div class="am-chl">${ch.map(T=>`<span class="small">${esc(T.n)} <b>${amLnkS(T.ch)}</b></span>`).join('')}</div>`:''}`)
       +(H.length?csec('지난 시즌 비교',`<table class="am-lt am-hist"><thead><tr><th>연도</th><th class="num">타율</th><th class="num">ERA</th><th class="num">HR%</th><th>경향</th></tr></thead><tbody>${H.map(h=>{ const w=amEnvWord(h.y,'hs'); return `<tr><td>${h.y}</td><td class="num">${fmt3(h.hs.avg)}</td><td class="num">${h.hs.era.toFixed(2)}</td><td class="num">${h.hs.hr.toFixed(2)}</td><td class="small">${w?esc(w.w):''}</td></tr>`; }).join('')}</tbody></table>`):'');
     const seg=`<div class="seg am-seg">${[['hs','고교'],['col','대학']].map(([v,l])=>`<button class="${lv===v?'on':''}" data-a="amLv" data-v="${v}">${l}</button>`).join('')}</div>`;
-    body=`<div class="am-sum"><div class="am-sum-l">${info}</div>${csec(`${y} ${lv==='col'?'대학':'고교'} 기록 1위`,amLeadTbl(y,lv),seg)}</div>`; }
+    body=amHsStrip(S)+`<div class="am-sum am-sum3"><div class="am-sum-l">${info}</div>${amRankBox(S)}${csec(`${y} ${lv==='col'?'대학':'고교'} 기록 1위`,amLeadTbl(y,lv),seg)}</div>`; }
   else if(it.cur==='lg'){ const h2=S&&S.rec2&&Object.keys(S.rec2).length>0, h=UI.amHalf||(h2?2:1);
     body=S?csec(`${S.y} 고교 주말리그`,`<div class="am-grid am-g4">${amGroups().map(([g])=>amStandTbl(S,g,h)).join('')}</div><p class="small muted am-note">권역별로 전반기·후반기 한 바퀴씩 돕니다. 황금사자기는 전반기, 청룡기는 후반기 권역 상위 학교가 나갑니다(모두 32개교).</p>`,`<div class="seg am-seg">${[[1,'전반기'],[2,'후반기']].map(([v,l])=>`<button class="${h===v?'on':''}" data-a="amHalf" data-v="${v}">${l}</button>`).join('')}</div>`):''; }
   else if(it.cur==='tour'){ body=S?csec(`${S.y} 전국대회`,`<div class="am-grid am-g3">${AM_TOURS().map(t=>S.tour[t.k]?amTourBox(S.tour[t.k])+amTourLeadBox(S,S.tour[t.k]):`<div class="am-lc am-tc"><div class="am-lc-h">${esc(t.n)}</div><p class="small muted am-none">${t.a[0]}월 ${t.a[1]}일 시작</p></div>`).join('')}${amU18Box()}</div>`):''; }
@@ -162,3 +164,19 @@ function amRosterHtml(n,col,Ss,yy){ const Y=G.year, nG=col?4:3, lvl=col?'col':'h
     return `<h4 class="small">${g}학년 ${R0.length}명${g===nG?' · 올해 드래프트 후보':''}</h4><div class="am-roster"><table class="am-lt"><tbody>${R0.map(x=>`<tr><td>${amLnkP(x)}${x.key&&x.kind!=='f'?' <span class="pill">관심권</span>':x.key?' <span class="pill">관심</span>':''}</td><td class="small">${esc(amPosT(x))}</td><td class="small num">${x.ht||'-'}cm</td><td class="small am-rl">${amRecLine(x.isP,x.h)}</td></tr>`).join('')}</tbody></table></div>`; }).join(''); }
 Object.assign(A,{ amF(v){ const [k,x]=String(v).split(':'); UI.amF=Object.assign({gr:'h1',pg:'all',ar:'all',srt:'rec',p:0},UI.amF||{},{[k]:k==='p'?+x||0:x}); if(k!=='p')UI.amF.p=0; render(); }, /* 조건을 바꾸면 첫 쪽으로 */
   amAuto(){ G.cfg=G.cfg||{}; G.cfg.amAuto=!G.cfg.amAuto; const n=G.cfg.amAuto?amAutoFollow():0; toast(G.cfg.amAuto?`대형 재목 자동 관심 등록을 켰습니다${n?` · ${n}명 추가`:''}.`:'대형 재목 자동 관심 등록을 껐습니다. 관심 목록은 그대로 둡니다.'); save(); render(); } });
+
+/* ---------- 고교리그 활성화(owner 12-01, 13d_hs_buzz): 고교 스코어 줄 · 전국 랭킹 ---------- */
+function amHsStrip(S){ try{ if(!S||!S.res)return ''; const SL=G.schools||{}, by={};
+  for(const n in S.res){ if(!SL[n])continue; for(const x of S.res[n]){ const [d,op,rs,ra,tag,inn]=x; const k=d+':'+[n,op].sort().join('|'); if(by[k])continue; by[k]={d,a:n,b:op,ra:rs,rb:ra,tag,inn}; } }
+  const G0=Object.values(by); if(!G0.length)return ''; const days=[...new Set(G0.map(g=>g.d))].sort((a,b)=>a-b); let d=UI.amD; if(d==null||!days.includes(d))d=days[days.length-1]; const i=days.indexOf(d);
+  const tn=k=>((AM_TOURS().find(t=>t.k===k)||{}).n)||'주말리그', fav=new Set(amFavSchools());
+  const L=G0.filter(g=>g.d===d).sort((x,y)=>(fav.has(y.a)||fav.has(y.b))-(fav.has(x.a)||fav.has(x.b))||(x.tag?0:1)-(y.tag?0:1));
+  const row=(n,s,o)=>`<span class="ls-t${s>o?' w':''}"><i><button class="lnk" data-a="amSch" data-v="${esc(n)}">${esc(n)}</button></i><b>${s}</b></span>`;
+  const cards=L.map(g=>`<div class="ls-g${fav.has(g.a)||fav.has(g.b)?' me':''}"><em>${esc(tn(g.tag))}${g.inn&&g.inn<9?` · ${g.inn}회 콜드`:g.inn>9?` · ${g.inn}회`:''}</em>${row(g.a,g.ra,g.rb)}${row(g.b,g.rb,g.ra)}</div>`).join('');
+  const nav=`<div class="ls-nav"><button class="btn small" data-a="amD" data-v="${days[i-1]??''}"${i>0?'':' disabled'}>‹</button><b>${dsh(d)}</b><button class="btn small" data-a="amD" data-v="${days[i+1]??''}"${i<days.length-1?'':' disabled'}>›</button></div>`;
+  return `<div class="ls-strip am-strip">${nav}<div class="ls-list">${cards}</div></div>`; }catch(e){ return ''; } }
+function amRankBox(S){ if(!S||S.y!==G.year)return ''; const L=amRankCalc(S).slice(0,10); if(!L.length||!L.some(x=>x.gp))return ''; const R0=G.amRk&&G.amRk.y===S.y?G.amRk:null, fav=new Set(amFavSchools());
+  const mv=(n,i)=>{ if(!R0||!R0.prev)return ''; const p=R0.prev[n]; if(p==null)return '<span class="am-rk-mv new">new</span>'; const dlt=p-(i+1); return dlt>0?`<span class="am-rk-mv up">▲${dlt}</span>`:dlt<0?`<span class="am-rk-mv dn">▼${-dlt}</span>`:'<span class="am-rk-mv">-</span>'; };
+  return csec(`전국 고교 랭킹 ${hiI('주말리그 승패와 전국대회 승리·우승으로 매깁니다. 화살표는 지난주 월요일 순위와 비교입니다. ☆로 둔 관심 학교는 굵게 표시하고, 매주 월요일 지난 7일 경기 결과를 메일로 받습니다.')}`,
+    `<table class="am-lt am-rk"><tbody>${L.map((x,i)=>`<tr class="${fav.has(x.n)?'fav':''}"><td class="num">${i+1}</td><td>${mv(x.n,i)}</td><td style="text-align:left">${amLnkS(x.n)}</td><td class="num">${x.w}-${x.l}${x.d?'-'+x.d:''}</td><td class="small">${x.ch?`우승 ${x.ch}`:x.tw?`대회 ${x.tw}승`:''}</td></tr>`).join('')}</tbody></table>`); }
+Object.assign(A,{ amD(v){ if(v==='')return; UI.amD=+v; render(); } });

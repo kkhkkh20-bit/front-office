@@ -13575,6 +13575,23 @@ T('[카페 12-01 FA 계약 연장 하한] 연 40억 FA 계약 선수는 시장 �
   ok(extFloor(p,1)===round5(4000*.55),'하한 '+extFloor(p,1)); ok(extDemandAll(p,1,G.user)>=2200,'요구액이 하한보다 낮음 '+extDemandAll(p,1,G.user)); p.age=33; ok(extFloor(p,1)===round5(4000*.45),'32~34세 하한'); p.age=36; ok(extFloor(p,1)===round5(4000*.35),'35세 이상 하한'); });
 T('[카페 12-01 해외 FA 알림] 우리 선수가 해외 FA로 떠나면 소식함 중요 알림이 오고, 라운드 기록 없는 신인은 undefined 대신 신인 입단으로 보인다',()=>{ fresh(); const p=domestic(G.user).find(q=>!q.foreign&&!q.prospect); const m0=G.mail.length; ovsLeave(p,'MLB','테스트 구단',2,500,'해외 FA',0); ok(G.mail.length>m0&&G.mail.some(m=>String(m.subj).includes('해외 FA')&&m.imp),'해외 FA 알림 없음');
   ok(dpkTxt({y:2026})==='지명'&&!/undefined/.test(dpkTxt({})),'라운드 없는 지명 글'); });
+T('[고교리그 활성화 12-01] 전국 랭킹은 성적순·주 1회 저장, 관심 학교 주간 메일, 예전 고교 감독 흔적 정리(멱등)',()=>{ fresh();
+  const r0=JSON.stringify(withRng(rngHash('t'),()=>R())); schList(); const S=amSimYear(G.year-1,true); ok(JSON.stringify(withRng(rngHash('t'),()=>R()))===r0,'고정 씨앗');
+  const L=amRankCalc(S); ok(L.length>50,'고교 전체: '+L.length); for(let i=1;i<L.length;i++)if(L[i-1].sc<L[i].sc){ ok(false,'정렬'); break; }
+  const ch=Object.values(S.tour).filter(T=>T.ch&&T.k!=='ct').map(T=>T.ch); ok(ch.some(n=>L.slice(0,15).some(x=>x.n===n)),'대회 우승 학교가 상위권');
+  G.amL=Object.assign(S,{y:G.year}); const mon=o=>Object.assign({},o,{w:1,m:5,y:G.year}); amRankWeek(mon(dobj(G.day))); ok(G.amRk&&Object.keys(G.amRk.cur).length===20,'20위까지 저장'); const d0=G.amRk.d; amRankWeek(mon(dobj(G.day))); ok(G.amRk.d===d0&&Object.keys(G.amRk.prev).length===0,'같은 날 두 번 저장하지 않음');
+  const n=L[0].n; amFollow('s:'+n,true,G.user); const D=dnum(G.year,5,4); S.res[n]=[[D-3,'상대고',5,2,0,9]]; const keep=G.day; G.day=D; const m0=(G.mail||[]).length; amFavWeek(Object.assign(dobj(D),{w:1,m:5,y:G.year})); G.day=keep; ok((G.mail||[]).length===m0+1&&/관심 학교/.test(G.mail[0].subj)&&G.mail[0].body.includes(n),'관심 학교 주간 메일');
+  const sc=Object.values(schList())[0]; sc.coach=Object.assign({},sc.coach,{id:'user',user:true}); G.hsJob={n:sc.n}; hsJobUndo(); ok(!sc.coach.user&&!G.hsJob,'고교 감독 흔적 정리'); const c1=JSON.stringify(sc.coach); hsJobUndo(); ok(JSON.stringify(sc.coach)===c1,'두 번 불러도 같음');
+});
+T('[고교 운영 이사 12-01] 야인만 부임, 감독 선임(연 1회·예산), 장학생 모집(최대 3명·같은 권역), 시설·전지훈련 성장 가산, 프로 부임하면 떠남',()=>{ fresh(); schList();
+  ok(hsDirOpenings().length===0,'프로 단장일 때 자리 없음'); const any=Object.keys(schList())[0]; ok(hsdGrow(any)===0,'맡지 않으면 성장 가산 0');
+  resignGM(); const L=hsDirOpenings(); ok(L.length===4,'야인이면 4곳'); const n=L[0], S=schList()[n]; ok(hsDirTake(n)===''&&G.hsDir.bud>0,'부임·예산'); const r0=JSON.stringify(withRng(rngHash('t'),()=>R()));
+  const C=hsDirCands(); ok(C.length===3&&JSON.stringify(hsDirCands())===JSON.stringify(C),'후보 3명, 그달 고정'); const b0=G.hsDir.bud, c=C[0]; ok(hsDirHire(c.id)===''&&S.coach.name===c.name&&G.hsDir.bud===b0-c.sal,'선임하면 연봉만큼 예산'); ok(hsDirHire(C[1].id)!=='','감독은 1년에 한 번');
+  G.hsDir.bud=1e4; ok(hsDirFac()===''&&S.fac===1&&hsdGrow(n)===HSD_FACG[1],'실내연습장'); const keep=G.day; G.day=dnum(G.year,9,10); ok(hsDirCamp()==='','9월 전지훈련 신청'); G.day=keep; G.year++; ok(Math.abs(hsdGrow(n)-HSD_FACG[1]-HSD_CAMPG)<1e-9,'지난겨울 신청분은 이번 겨울 성장에'); G.year--;
+  ok(hsDirSch(3)===''); const Y=G.year, U=amPipe().L; const got=hsdRecruit(Y); ok(got.length<=3&&got.every(e=>e.s===n&&e.a===S.area&&e.gy===Y+2),'장학생은 같은 권역 새 고1이 우리 학교로: '+got.length); ok(hsdRecruit(Y).length===0,'같은 해 두 번 하지 않음');
+  ok(JSON.stringify(withRng(rngHash('t'),()=>R()))===r0,'주 난수 흐름과 무관');
+  G.unemp=null; hsDirDaily(dobj(G.day)); ok(!G.hsDir&&S.coach.name===c.name&&S.fac===1,'프로 부임하면 떠나고 감독·시설은 학교에 남음'); ok((G.hsdHist||[]).length===1,'이력');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
