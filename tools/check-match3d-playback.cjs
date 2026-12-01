@@ -3,6 +3,40 @@ const path=require('node:path');
 const {chromium}=require('playwright');
 const {startHtmlServer}=require('./lib/ui-server.cjs');
 
+async function checkEndings(page){
+  const state=await page.evaluate(()=>{
+    const original=G.games[0],x=original.pbp.find(row=>typeof row[1]==='number');
+    const row=(half,side=0)=>[half,x[1],x[2],'OUT',3,[0,0,0],0,side,0];
+    const g={...original,pbp:[row(0),row(1),row(2)],kind:'',hs:0,as:0};
+    G.games[0]=g;
+    const ctx=globalThis.__s.boardCanvas.getContext('2d'),fill=ctx.fillText,drawn=[];
+    ctx.fillText=function(value,left,top){if(top===130)drawn.push(String(value));return fill.apply(this,arguments);};
+    try{
+      castJump(0,false);
+      const scratch=document.createElement('div');UI.pbp={g:0,k:0};scratch.innerHTML=pbpView(0);
+      const skip=scratch.querySelector('[data-a="pbpGo"][data-v="0:2"]');
+      const textInning=!!skip&&skip.textContent==='\uB2E4\uC74C \uC774\uB2DD';
+      g.pbp=[row(29)];drawn.length=0;castJump(0,false);
+      const liveFifteenth=drawn.includes('15');
+      g.pbp=[row(35)];drawn.length=0;castJump(0,false);
+      const longGame=drawn.includes('18')&&drawn.includes('4')&&!drawn.includes('3');
+      g.pbp=[row(22)];g.line={a:Array(15).fill(0),h:Array(15).fill(0)};g.as=1;
+      g.line.a[14]=1;g.hits={a:Array(15).fill(0),h:[2]};g.hits.a[14]=3;
+      drawn.length=0;castJump(g.pbp.length,false);
+      const b=Match3D.info().board;
+      const extraInning=liveFifteenth&&longGame&&drawn.includes('15')&&b.half===29;
+      const summary=castSnapshot(g,g.pbp.length);
+      const finalRecords=summary.teams.a.hits[14]===3&&summary.history.at(-1).sa===1&&b.innings.a[14]===1&&b.hits.a===3&&b.hits.h===2&&b.errors.h===boxTeamE(g.box.h)&&b.sa===1;
+      const finalStatus=b.finished===true&&b.playText==='\uACBD\uAE30 \uC885\uB8CC';
+      return {textInning,extraInning,finalRecords,finalStatus,liveFifteenth,longGame,drawn,half:b.half,playText:b.playText};
+    }finally{
+      ctx.fillText=fill;UI.pbp=null;G.games[0]=original;castJump(0,false);
+    }
+  });
+  assert(state.textInning&&state.extraInning&&state.finalRecords&&state.finalStatus,JSON.stringify(state));
+  console.log('Text inning skip, visible fifteenth inning, official final totals and final-board status passed');
+}
+
 async function checkTransitions(page){
   const results=await page.evaluate(()=>{
     const g=G.games[0],L=g.pbp,scoring=L.findIndex(x=>typeof x[1]==='number'&&x[6]>0);
@@ -212,6 +246,7 @@ async function checkBatting(page){
       throw e;
     }
     console.log('WebGL ready',fixture);
+    if(process.argv.includes('--endings')){await checkEndings(page);return;}
     if(process.argv.includes('--transitions')){await checkTransitions(page);return;}
     if(process.argv.includes('--baserunning')){await checkBaserunning(page);return;}
     if(crowdOnly){await checkCrowd(page,fixture.awayHomer);return;}

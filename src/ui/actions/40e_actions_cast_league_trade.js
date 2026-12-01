@@ -10,7 +10,7 @@ Object.assign(A,{
   castSeek(v){if(UI.cast)castJump(+v,false);},
   castInning(){
     const c=UI.cast,L=c&&G.games[c.g]?.pbp; if(!L?.[c.k])return;
-    const inning=Math.floor(L[c.k][0]/2), next=L.findIndex((row,i)=>i>c.k&&Math.floor(row[0]/2)>inning);
+    const next=replayNextInning(L,c.k);
     castJump(next<0?L.length:next,false);
   },
   castEvent(v){const c=UI.cast;if(c&&(+v<c.k||+v===c.k&&c.completed===c.k))castJump(+v,true);},

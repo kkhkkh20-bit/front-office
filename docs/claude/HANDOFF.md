@@ -109,3 +109,12 @@ Checks passed: static, full new-game state and main RNG (1,511,372 draws), Rain 
 - Full HTML and 3D build, static check, and pitch-record RNG rule check passed.
 - The four Chrome WebGL transition assertions now pass. The five prior baserunning and pitching-change assertions, six-viewport dashboard checks, and the full new-game state and main RNG baseline also passed.
 - The final build also played all 70 events in Chrome WebGL. The 2-0 score, 6-2 hits and 0-1 errors matched the game record. No deployment.
+
+## 2026-12-01 — Extra innings and final replay records
+
+- Branch: codex/engine-rules. Change commit: 091faeb.
+- Reproduced four issues before the fix. Text playback skipped only half an inning. The physical board hid inning columns after the twelfth. Partial replay data left the final innings, hits and errors inconsistent with the saved summary. The final indicator still showed the running-broadcast label.
+- Share the next-inning rule, render up to 15 actual columns with a rolling window in longer games, and use the authoritative saved score, inning totals, hits and errors only after the replay ends. The score-flow endpoint and the hits-by-inning chart now match the final record.
+- Full HTML and 3D build, new-game state and main RNG baseline, and walk-off runner movement rule check passed.
+- Targeted Chrome tests passed for 15th and 18th inning columns, the archived partial replay fallback and graphs, and text navigation. Previous transition and six-viewport dashboard checks also passed.
+- The final build completed all 70 replay events in Chrome WebGL. Final score 2-0, hits 6-2, and errors 0-1 matched the box score. No deployment.
