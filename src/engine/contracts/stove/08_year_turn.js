@@ -12,7 +12,7 @@ function compactPlayers(){ const y=G.year; let n=0; try{ futAggFix(); }catch(e){
   }
   return n; }
 /* 결산이 달력 새해로 밀렸으면 이전 시즌의 선수·회계·가을야구를 먼저 닫는다. */
-function seasonYearPending(){ return !!(G.ps&&G.sea&&G.sea.y===G.year&&!(G.last&&G.last.y>=G.year)); }
+function seasonYearPending(){ return !!(G.sea?.y===G.year&&!(G.last?.y>=G.year)&&(G.ps||regularSeasonNeedsClose(G.day))); }
 function yearTurn(){ if(seasonYearPending())return false; newYear(); planSup(); ovrSnap(); try{ rhSnap(); rmSnap(); }catch(e){} try{ gmTenYear(); }catch(e){} try{ facAgeYear(); }catch(e){} try{ projSet(); G.projJan={y:G.year,L:G.proj.slice()}; }catch(e){} try{ myCNewYear(); }catch(e){} try{ freeYear(); }catch(e){} try{ stYear(); }catch(e){} try{ gmAgeYear(); }catch(e){} try{ awardsCompact(); }catch(e){} return true; }
 function lateYearTurn(){ if(dobj(G.day).y<=G.year||seasonYearPending())return;
   if(G.last&&G.last.y===G.year){if(G.rolled!==G.year){offseason();offseasonMgr();try{stadAI();}catch(e){}}
