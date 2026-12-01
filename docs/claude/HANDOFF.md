@@ -49,3 +49,11 @@ Checks passed: static, full new-game state and main RNG (1,511,372 draws), Rain 
 - Rebuilt the HTML with the changed UI modules. The engine and embedded 3D bundle were unchanged. Static and new-game state/main RNG baseline checks passed.
 - The new browser test uses a native simulation fixture with 70 recorded events and Chrome WebGL on an Intel Direct3D 11 renderer. It covers pausing during pitches and after scoring, resuming, and skipping under active playback with a pending callback.
 - Full WebGL playback reached the final card through the normal replay loop. The recorded 2-0 score, 6-2 hits and 0-1 errors matched the 3D board after all 70 events. The renderer recorded 5,006 frames and 48 field camera shots. The full-game test accelerated animation time. The active-skip controls test, check-match.cjs at six viewport sizes, and the two targeted rule cases for pitch-record RNG and walk-off runner movements also passed. No deployment.
+
+## 2026-12-01 — Batting motions and follow-through grip
+
+- Branch: codex/engine-rules. Change commit: 63cc5eb.
+- Retargeted the four owner-supplied FBXs to the existing player rig. Added two swing variations, one alternate stance, and one walk-in clip. The plate-appearance key chooses the swing without touching the simulation RNG. The walk-in is used for selected first appearances in full replay.
+- A right-handed hitter carries the bat in the left glove throughout the swing, with the right hand supporting the bat until contact. Switch hitters use the mirrored rig. Running or a home-run bat flip waits for the swing follow-through.
+- Full HTML and 3D build completed. Static, full new-game state and main RNG, and the pitch-record RNG rule check passed. The new Chrome WebGL batting test verifies all three swing choices, 30 right- and left-handed poses, the alternate stance, and the walk-in. The previous build failed the left-hand grip assertion.
+- Normal Chrome WebGL playback reached the end after all 70 recorded events with a 2-0 score, 6-2 hits, and 0-1 errors matching the box score. It rendered 5,184 frames. No deployment.
