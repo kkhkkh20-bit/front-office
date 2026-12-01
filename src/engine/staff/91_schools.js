@@ -28,7 +28,7 @@ function schSetCoach(S,c,why){ const old=S.coach; if(old&&old.id!==c.id)schDropM
   return why; }
 /* 겨울: 감독 나이·은퇴·교체, 학교 전력 변화, 이름난 감독은 스태프 시장으로 */
 function schYear(){ const L=Object.values(schList()); let out=0;
-  for(const S of L){ const c=S.coach; if(c&&c.user){ c.age++; if(c.age<66)R(); if(out<3&&c.rep>=62&&c.age<=60)R(); continue; } /* 내가 감독인 학교(13c_hs_job): 물러남·프로행 없음. 주 난수 소비는 AI 감독과 같게 */ c.age++; for(const x of [...(G.cmarket||[]),...(G.scoutMarket||[])])if(schPerson(x)===c.id)x.age=c.age; if(!G.amU)S.lv=Math.round(clamp(S.lv+N(0,3)+(c.sty==='육성형'?.6:0),25,90)); /* 아마 리그가 돌면 성적·감독으로 변한다(13_amateur_league amLvDrift) */
+  for(const S of L){ const c=S.coach; c.age++; for(const x of [...(G.cmarket||[]),...(G.scoutMarket||[])])if(schPerson(x)===c.id)x.age=c.age; if(!G.amU)S.lv=Math.round(clamp(S.lv+N(0,3)+(c.sty==='육성형'?.6:0),25,90)); /* 아마 리그가 돌면 성적·감독으로 변한다(13_amateur_league amLvDrift) */
     if(c.age>=66||R()<.05){ if(c.ob&&G.ob){ const o=G.ob.find(x=>x.id===c.ob); if(o)o.log.push({y:G.year,t:`${S.n} 감독에서 물러남`}); } schSetCoach(S,schNewCoach(S,false)); continue; }
     if(out<3&&c.rep>=62&&c.age<=60&&R()<.15){ out++; schToMarket(S); } }
   for(const S of L)for(const t in S.rel)if(S.rel[t]>35)S.rel[t]=Math.round(S.rel[t]-(S.rel[t]-35)*.08); /* 안 챙기면 조금씩 식는다 */

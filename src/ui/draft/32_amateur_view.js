@@ -15,10 +15,8 @@ function amTourBox(T){ if(!T)return ''; const nR=T.rd.length; const lab=i=>{ con
   const show=T.rd.map((r,i)=>({r,i})).filter(x=>x.i>=nR-3);
   return `<div class="am-lc am-tc"><div class="am-lc-h row between"><span>${esc(T.n)}</span><span class="small">${T.ch?`우승 ${amLnkS(T.ch)} · 준우승 ${T.ru?amLnkS(T.ru):'-'}`:`진행 중 · ${T.cur.filter(Boolean).length}개교 남음`}</span></div>${show.slice().reverse().map(({r,i})=>`<div class="am-rd"><b>${lab(i)}</b><span>${r.filter(x=>x[1]).map(x=>`<span class="am-gm">${esc(x[0])} <b>${x[2]}:${x[3]}</b> ${esc(x[1])}${x[4]<9?` <i>${x[4]}회 콜드</i>`:x[4]>9?` <i>${x[4]}회</i>`:''}</span>`).join('')}</span></div>`).join('')}</div>`; } /* 결승부터 위로, 경기마다 한 칸(사용자 11-17) */
 function amHubPage(){ const S=amSeasonOf(), y=S?S.y:G.year-1;
-  const jt=['job',hsJob()?'내 학교':'고교 감독'], T0=[['sum','요약'],['lg','주말리그'],['tour','전국대회'],['rec','기록'],['aw','수상'],['col','대학'],['ply','유망주'],['sch','학교']]; /* 고교 감독(13c_hs_job): 맡고 있으면 맨 앞 */
-  const it=inTabs('amhub',hsJob()?[jt,...T0]:[...T0,jt]);
+  const it=inTabs('amhub',[['sum','요약'],['lg','주말리그'],['tour','전국대회'],['rec','기록'],['aw','수상'],['col','대학'],['ply','유망주'],['sch','학교']]);
   if(UI.amSch)return amSchoolView(UI.amSch); if(UI.amP)return amPlayerView(UI.amP);
-  if(it.cur==='job')return it.bar+hsJobView();
   if(!S&&!(G.amH||[]).length)return it.bar+'<p class="small muted">시즌 기록 없음 · 3월 둘째 주말 개막</p>';
   let body='';
   /* 사용자 11-17: 하위 탭마다 작은 카드 격자로. PC는 바깥 화면이 스크롤되지 않고 이 칸(ws-scroll) 안에서만 */
