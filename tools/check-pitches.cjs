@@ -19,9 +19,10 @@ for(const size of [{width:1280,height:720},{width:1366,height:768},{width:1920,h
    if(box.width>0){if((q.res==='볼'||q.res==='볼넷')&&inside)failures.push('볼 위치');if((q.res==='스트라이크'||q.res==='루킹 삼진')&&!inside)failures.push('루킹 위치');}else if(!document.querySelector('.md-pitch-location')?.textContent)failures.push('코스 문구');
    if(document.querySelectorAll('#cs-B .on').length!==b||document.querySelectorAll('#cs-S .on').length!==s)failures.push('카운트');
    if(document.querySelector('#md-count-short').textContent!==b+'–'+s)failures.push('숫자 카운트');
+   if(document.querySelector('#md-pitch-history li:last-child .md-history-location')?.textContent!==cPitchLocationText(q))failures.push('투구 기록 코스');
    if(+last.dataset.index!==i+1||+last.dataset.x!==q.x||+last.dataset.y!==q.y)failures.push('순서·좌표');
    if(!document.querySelector('#cs-pitch').textContent.includes(q.t)||!document.querySelector('#cs-pitch').textContent.includes(String(q.v)))failures.push('구종·구속');
-   if(document.querySelectorAll('.md-pitch-dot').length!==Math.min(6,i+1)||document.querySelectorAll('.md-pitch-history li').length!==Math.min(4,i+1))failures.push('공개 범위');
+   if(document.querySelectorAll('.md-pitch-dot').length!==Math.min(6,i+1)||document.querySelectorAll('.md-pitch-history li').length!==i+1)failures.push('공개 범위');
  }
  const dock=document.querySelector('.md-pitch-dock').getBoundingClientRect(),bso=document.querySelector('#cs-bso').getBoundingClientRect(),field=document.querySelector('.md-field-body').getBoundingClientRect(),duel=document.querySelector('#cs-vs').getBoundingClientRect(),host=document.querySelector('.cast').getBoundingClientRect();
  const bases=[...document.querySelectorAll('#md-hud-diamond [data-base]')],state=cBefore(g,k);if(bases.length!==3||bases.some((e,i)=>e.classList.contains('on')!==!!state.bases[i]))failures.push('현재 주자 표시');
@@ -40,7 +41,7 @@ await page.waitForFunction(()=>UI.cast?.pitch?.shown>=1,{},{timeout:10000});awai
 const paused=await page.evaluate(()=>({state:JSON.stringify(UI.cast.pitch),info:document.querySelector('#cs-pitch').textContent}));await page.waitForTimeout(500);
 assert.deepEqual(await page.evaluate(()=>({state:JSON.stringify(UI.cast.pitch),info:document.querySelector('#cs-pitch').textContent})),paused,'일시정지 후 늦은 공 표시');
 const teamStable=await page.evaluate(()=>{const a=document.querySelector('#cs-pitcher-count').textContent;A.castTeam('h');return a===document.querySelector('#cs-pitcher-count').textContent;});assert.equal(teamStable,true,'팀 전환으로 투구 수 소실');
-await page.evaluate(k=>A.castPlayer(G.games[0].pbp[k][1]),k);await page.locator('.detail-back').click();await page.waitForTimeout(100);assert.equal(await page.locator('#cs-pitch').textContent(),paused.info,'선수 상세 복귀로 투구 정보 소실');
+await page.evaluate(k=>A.castPlayer(G.games[0].pbp[k][1]),k);await page.locator('.detail-back').click();await page.waitForFunction(()=>document.querySelector('#cs-pitch')?.textContent.length>0);assert.equal(await page.locator('#cs-pitch').textContent(),paused.info,'선수 상세 복귀로 투구 정보 소실');
 const shown=await page.evaluate(()=>UI.cast.pitch.shown);await page.locator('#cs-play').click();await page.waitForFunction(n=>UI.cast?.pitch?.shown>n,shown,{timeout:10000});
 await page.evaluate(k=>castJump(k+1,false),k);await page.waitForTimeout(500);assert.equal(await page.locator('.md-pitch-dot').count(),0,'이동 후 이전 공 표시');
 const stable=await page.evaluate(k=>{const g=G.games[0],row=g.pbp[k],before=JSON.stringify(row[15]),p=G.players[row[2]],r={...p.r},velo=p.velo;G.games[0]=JSON.parse(JSON.stringify(g));p.r.stf=80;p.velo=161;const same=JSON.stringify(cPitchSeq(G.games[0],k))===JSON.stringify(row[15].pitches);p.r=r;if(velo==null)delete p.velo;else p.velo=velo;return same&&JSON.stringify(row[15])===before;},k);assert.equal(stable,true,'저장·선수 변경으로 과거 투구 변동');

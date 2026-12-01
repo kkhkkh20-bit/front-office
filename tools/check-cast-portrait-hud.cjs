@@ -92,7 +92,12 @@ function readHud(){
             await page.evaluate(()=>A.castView('field'));
             assert.equal(await page.locator('.md-field-hud #cs-bso').count(),1);
           }
-          await details.locator('summary').click();
+          if(width>1000){
+            await page.locator('.md-field-hud [data-a="castBox"]').click();
+            assert.equal(await page.locator('.match-dashboard').getAttribute('data-view'),'data');
+            await page.locator('[data-a="castView"][data-v="field"]:visible').first().click();
+            await page.locator('[data-a="castPitchDetail"]').click();
+          }else await details.locator('summary').click();
           assert.equal(await details.locator('.md-zone-map').isVisible(),width<=1000);
           assert.equal(await page.locator('.md-pitch-detail-body').isVisible(),true);
           await details.locator('summary').click();

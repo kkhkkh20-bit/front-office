@@ -6,6 +6,7 @@ Object.assign(A,{
   /* 기록·선수단 화면은 뒤로 가기(휴대폰 뒤로 제스처·Esc·'중계 화면' 버튼)로 경기 화면에 돌아온다 */
   castView(v,fromPop){if(UI.cast&&['field','data','teams'].includes(v)){const prev=UI.cast.view||'field';UI.cast.view=v;const el=document.querySelector('.match-dashboard');if(el){el.dataset.view=v;castHudPlace(el);}el?.removeAttribute('data-more');el?.querySelector('.md-more-btn')?.setAttribute('aria-expanded','false');document.querySelectorAll('[data-a="castView"]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
     try{ if(v!=='field'&&prev==='field'&&!(history.state&&history.state.foCastView))history.pushState({...(history.state||{}),foCastView:1},''); else if(v==='field'&&!fromPop&&history.state&&history.state.foCastView){ UI._castPop=1; history.back(); } /* our own pop: the back-button handler must not treat it as the user's back (41_guard_boot) */ }catch(e){} }},
+  castPitchDetail(){const detail=document.getElementById('md-pitch-detail');if(detail){detail.open=!detail.open;detail.querySelector('summary').focus();}},
   castTeam(v){if(UI.cast&&['a','h'].includes(v)){UI.cast.team=v;const g=G.games[UI.cast.g];castDashboardRoster(g,castDashboardSnapshot(g,UI.cast.k));}},
   castSeek(v){if(UI.cast)castJump(+v,false);},
   castInning(){

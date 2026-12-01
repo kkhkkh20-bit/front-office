@@ -61,6 +61,16 @@ html #sheet .cast.match-dashboard[data-view="field"] .md-pitch-dock>.cs-pitch{
 .match-dashboard .md-pitch-detail-body .md-zone-map{display:block;height:100%;width:100%;max-width:none;min-height:0;margin:0}
 .match-dashboard .md-pitch-detail-body .md-pitch-history{display:block;margin:0}
 
+.md-hud-open{display:none}
+.md-pitch-history .md-history-location{grid-column:2/-1;color:#afc2cd;font:inherit}
+@media(min-width:1001px){
+ .md-field-zone{position:relative}
+ .md-field-hud .md-hud-open,.md-field-zone .md-hud-open{
+  position:absolute;inset:0;z-index:3;display:block;width:100%;height:100%;background:transparent;border:0;border-radius:0;cursor:pointer;
+ }
+ .md-hud-open:hover,.md-hud-open:focus-visible{outline:2px solid #e7be71;outline-offset:-2px}
+ .match-dashboard[data-field-hud] .md-pitch-detail-body{width:min(325px,100%);grid-template-rows:auto minmax(0,150px)}
+}
 .md-field-hud[hidden],.md-field-track[hidden],.md-contact-card[hidden],.md-score-change[hidden]{display:none}
 .md-pitcher-today,.md-batter-season,.match-dashboard .cs-bso>.md-count-numeric,.match-dashboard .cs-bso>.md-hud-diamond{display:none}
 .match-dashboard:not([data-field-hud]) .md-score-change{
@@ -169,7 +179,7 @@ html #sheet .cast.match-dashboard[data-view="field"] .md-pitch-dock>.cs-pitch{
  .match-dashboard[data-view="field"][data-lineups="open"] .md-lineup-row>span{overflow:hidden;text-overflow:ellipsis}
  .match-dashboard[data-view="field"][data-lineups="open"] .md-lineup-row>:is(small,b){display:none}
  .match-dashboard[data-field-hud] .cs-stage[data-renderer="fallback"] .cs-3d-status{top:auto;bottom:38px}
- .match-dashboard[data-field-hud] .cs-stage[data-renderer="fallback"] .cs-3d-acts{top:auto;bottom:46px}
+ .match-dashboard[data-field-hud] .cs-stage[data-renderer="fallback"] .cs-3d-acts{top:auto;bottom:46px;right:170px}
  .match-dashboard[data-field-hud]:not(.md-ended) .cs-stage[data-renderer="fallback"]>.cs-lineup-view{display:block;top:calc(8% + 10px)}
 }
 @media(max-width:690px){
