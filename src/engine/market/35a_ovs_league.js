@@ -80,7 +80,13 @@ function ovlClose(lg,L,y){ const w=L.cur&&L.cur.y===y?L.cur.w:ovlWins(lg,L); con
 function ovlSeasonEnd(){ const O=ovlInit(); const out=[]; for(const lg of OVL_LGS){ const L=O[lg]; if(L.h.some(h=>h.y===G.year))continue; const H=ovlClose(lg,L,G.year); out.push([lg,H]); } O.wy=out.length?G.year:O.wy; return out; }
 /* 우승 소식: 해외파 기록을 만든 뒤에(우승 구단의 KBO 출신 선수를 함께 적는다). 한 시즌 한 번. 트리플A·CPBL·멕시코리그는 KBO 출신이 있을 때만 */
 function ovlChampWire(){ const O=G.ovl; if(!O||O.wy!==G.year||O.wd===G.year)return; O.wd=G.year; for(const lg of OVL_LGS){ const H=((O[lg]||{}).h||[]).find(h=>h.y===G.year); if(!H)continue; const al=ovsAlumOn(lg,H.ch,G.year); if(!al.length&&lg!=='MLB'&&lg!=='NPB')continue;
-    wire('해외',`${ovlNm(lg,H.ch)}, ${G.year} ${OVL_PS[lg]} 우승(${H.sr})${al.length?` · KBO 출신 ${al.map(a=>a.name).join('·')} 우승 반지`:''}`,{ref:al.length?al[0].id:null}); } }
+    wire('해외',`${ovlNm(lg,H.ch)}, ${G.year} ${OVL_PS[lg]} 우승(${H.sr})${al.length?` · KBO 출신 ${al.map(a=>a.name).join('·')} 우승 반지`:''}`,{ref:al.length?al[0].id:null}); if(lg==='MLB'||lg==='NPB')try{ withRng(rngHash('ovlChampNews',lg,G.year),()=>ovlChampNews(lg,H,al)); }catch(e){} } }
+/* 해외 우승 기사(owner 12-01 "메이저리그 우승 관련 뉴스"): 결승 상대·시리즈, 정규시즌 성적, 우승팀 핵심 선수, 국내 리그 출신, 우리가 관찰하던 선수 */
+function ovlChampNews(lg,H,al){ if(WORLD_BUILD>0||G.unemp)return; const y=G.year, c=H.ch, rec=(()=>{ try{ return ovlTeamRec(lg,c,y); }catch(e){ return null; } })();
+  const roster=[...(G.wps?.L||[]),...(typeof ovrAll==='function'?ovrAll():[])].filter(e=>e.lg===lg&&e.c===c&&!e.ret&&!e.out), top=roster.slice().sort((a,b)=>wpsOvr(b)-wpsOvr(a)).slice(0,3);
+  const watched=roster.filter(e=>typeof ovwOn==='function'&&ovwOn(e.i));
+  const L=[`${wpsJ(ovlNm(lg,c),'이','가')} ${H.ru!=null?wpsJ(ovlNm(lg,H.ru),'을','를')+' ':''}${H.sr?'시리즈 '+H.sr+'으로 ':''}꺾고 ${y} ${OVL_PS[lg]} 정상에 올랐습니다.`, rec&&(rec.w+rec.l)>0?`정규시즌 ${rec.w}승 ${rec.l}패 · ${rec.rk}위로 가을야구에 나섰습니다.`:'', top.length?`우승을 이끈 선수: ${top.map(e=>`${e.n}(${typeof wpsPos==='function'?wpsPos(e):''})`).join(', ')}.`:'', al&&al.length?`국내 리그 출신 ${al.map(a=>a.name).join('·')}도 우승 반지를 꼈습니다.`:'', watched.length?`우리 스카우트가 관찰하던 ${watched.map(e=>e.n).join('·')} 선수가 우승팀 소속입니다. 시즌이 끝나 계약 상황이 바뀌는지 지켜볼 만합니다.`:''].filter(Boolean);
+  news('리그',`[해외] ${ovlNm(lg,c)}, ${y} ${OVL_PS[lg]} 우승`,L.join(' '),0,{}); }
 function ovlSeason(lg,y){ lg=ovlKey(lg); const O=G.ovl, L=O&&O[lg]; if(!L||!L.h)return null; /* 화면에서도 부르므로 만들지 않고 읽기만 */ if(L.cur&&L.cur.y===y)return {y,w:L.cur.w,live:true}; return L.h.find(h=>h.y===y)||null; }
 /* 매 경기 라운드의 절반은 승리, 절반은 패배다. 최종 승수 몫에 가깝게 배분하되 남은 승수는 반드시 채운다. */
 let _ovlLiveC={};
