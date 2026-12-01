@@ -99,7 +99,7 @@ function amPlayerView(id){ const e=amPipe().L[id]||(typeof id==='string'&&id[0]=
   const fol=amFollowing(G.user,e.id);
   return `${back}${csec(esc(e.n),`<p class="small">${amLnkS(e.s)} ${amGrade(e,G.year)>(e.c?4:3)?'졸업':amGrade(e,G.year)+'학년'}${e.dep?' 부원':''} · ${e.P?'투수':POSK[e.pos]||e.pos} · ${esc(e.t)}투${esc(e.b)}타 · ${e.ht}cm ${e.wt}kg · ${e.gy} 드래프트 대상</p>
     <p class="small">스카우트 평가: ${amWord(e)}${u18Of(e)?' · <span class="pill acc">U-18 대표</span>':''}</p><p class="small">학년별: ${amTrendHtml(e,!!e.P,!!e.c,true)}</p><p class="small">${esc(amObsTxt(e))}${e.gy-G.year>0?` · 졸업까지 ${e.gy-G.year}년이 남아 범위가 넓습니다.`:''}</p>${e.ai&&e.ig<=G.year?`<p class="small muted">${esc(e.ai)}</p>`:''}
-    <p><button class="btn small" data-a="amFollow" data-v="${e.id}">${fol?'관심 해제':'관심 선수'}</button></p>`)}${csec('학년별 기록',amYearTable(p))}`; }
+    <p><button class="btn small" data-a="amFollow" data-v="${e.id}">${fol?'관심 해제':'관심 선수'}</button></p>`)}${amAbilCard(e)}${csec('학년별 기록',amYearTable(p))}`; }
 const amGoHub=()=>{ if(UI.tab==='league'&&UI.lseg==='am'&&!UI.modal){ render(); return; } UI.it=Object.assign(UI.it||{},{scoutpg:'am'}); if(UI.tab==='staff'&&UI.sub&&UI.sub.staff==='scouts'&&!UI.modal)render(); else A.go('staff:scouts'); };
 Object.assign(A,{ amSch(v){ UI.amSch=v; UI.amP=null; amGoHub(); }, amP(v){ UI.amP=String(v)[0]==='f'?String(v):+v; UI.amSch=null; amGoHub(); },
   amBack(){ UI.amSch=null; UI.amP=null; render(); }, amHalf(v){ UI.amHalf=+v; render(); }, amRs(v){ UI.amRs=v; render(); }, amLv(v){ UI.amLv=v==='col'?'col':'hs'; render(); }, amGr(v){ UI.amGr=+v; render(); },
@@ -182,3 +182,16 @@ function amRankBox(S){ if(!S||S.y!==G.year)return ''; const L=amRankCalc(S).slic
   return csec(`전국 고교 랭킹 ${hiI('주말리그 승패와 전국대회 승리·우승으로 매깁니다. 화살표는 지난주 월요일 순위와 비교입니다. ☆로 둔 관심 학교는 굵게 표시하고, 매주 월요일 지난 7일 경기 결과를 메일로 받습니다.')}`,
     `<table class="am-lt am-rk"><tbody>${L.map((x,i)=>`<tr class="${fav.has(x.n)?'fav':''}"><td class="num">${i+1}</td><td>${mv(x.n,i)}</td><td style="text-align:left">${amLnkS(x.n)}</td><td class="num">${x.w}-${x.l}${x.d?'-'+x.d:''}</td><td class="small">${x.ch?`우승 ${x.ch}`:x.tw?`대회 ${x.tw}승`:''}</td></tr>`).join('')}</tbody></table>`); }
 Object.assign(A,{ amD(v){ if(v==='')return; UI.amD=+v; render(); } });
+
+/* 1·2학년(저학년)·부원 능력치 카드(owner 12-02 "고교 선수들도 우리 선수처럼 능력치표"): 세부 능력을 100점 척도로, 스카우트가 아는 만큼 범위로 보인다.
+   범위 폭은 잠재력 추정 오차(amEstU sd: 관찰·정보망·남은 학년)를 따른다. 값은 선수·연도 해시로 고정(난수 없음, 열 때마다 같다). 3학년(드래프트 후보)은 원래 선수 화면 */
+const amRg=(a,b)=>a>=b?String(a>=99?'99+':a):a+'~'+(b>=99?'99+':b);
+function amAbilCard(e){ if(!e||!e.r)return ''; let est={v:e.pot||40,sd:9}; try{ est=amEstU(e,G.user); }catch(x){} const Y=G.year, C=AMC[e.c?'col':'hs'], sd=Math.max(1.2,(est.sd||9)*.5);
+  /* 고교 척도(아마 경기와 같은 식: 50 = 그 무대 평균, 13_amateur_league amUnit). 프로 100점 척도로는 고교생이 모두 바닥에 붙는다 */
+  const gr0=amGrade(e,Y), top0=e.c?4:3, pen=gr0<top0&&C.yg?Math.pow(top0-gr0,C.ygp||1)*C.yg:0; /* 저학년 경기 경험 감점(amUnit과 같은 식): 지금 값에만 */ const am=(x,now)=>Math.round(Math.max(10,Math.min(99,50+(x-C.m)*C.s-(now?pen:0)))), grow=(e.gp||[]).reduce((a,b)=>a+(b||0),0);
+  const K=e.P?['stf','ctl','sta']:['con','pow','eye','spd','def'], L=typeof OVS_TOOLN!=='undefined'?OVS_TOOLN:{};
+  const row=k=>{ const t=e.r[k]; if(t==null)return ''; const c=t+hn('amab'+k+':'+G.user+':'+Y,e.id)*sd*.6, lo=am(c-sd*.7,1), hi=am(c+sd*.7,1), gl=am(c+grow-sd), gh=am(c+grow+sd), w=x=>Math.max(1,Math.min(99,x)), one=hi-lo<=1;
+    return `<div class="amab-r"><span>${esc(L[k]||k)}</span><div class="amab-bar" title="졸업 때 예상 ${gl}~${gh}"><i class="amab-grw" style="left:${w(gl)}%;width:${Math.max(1,w(gh)-w(gl))}%"></i><i class="amab-rng" style="left:${w(lo)}%;width:${Math.max(2,w(hi)-w(lo))}%"></i><i class="amab-avg" style="left:50%"></i></div><b>${amRg(lo,hi)}</b><small>${amRg(gl,gh)}</small></div>`; };
+  const ov=amOvr(!!e.P,e.r)+hn('amab-ov:'+G.user+':'+Y,e.id)*sd*.5, gr=amGrade(e,Y), top=e.c?4:3;
+  const head=`<div class="amab-h"><div><span>지금 종합(추정)</span><b>${amRg(am(ov-sd*.6,1),am(ov+sd*.6,1))}</b></div><div><span>졸업 때 예상</span><b>${amRg(am(ov+grow-sd),am(ov+grow+sd))}</b></div><div><span>잠재력 평가</span><b>${esc(amWord(e))}</b></div><div><span>${gr>top?'졸업':gr+'학년'}</span><b>${e.gy} 드래프트</b></div></div>`;
+  return csec(`세부 능력 <small class="muted">${e.c?'대학':'고교'} 기준 · 50 = 평균</small> ${hiI((e.c?'대학':'고교')+' 경기 기준 척도입니다(50 = 그 무대 평균, 프로 1군 척도와 다릅니다). 파란 막대는 지금 능력, 옅은 막대와 오른쪽 작은 숫자는 졸업 때 예상입니다. 스카우트가 직접 보거나 관찰이 쌓이면 범위가 좁아지고, 졸업까지 남은 해가 많을수록 넓습니다. 세로 선은 평균(50)입니다.')}`,head+`<div class="amab"><div class="amab-r amab-k"><span></span><span></span><b>지금</b><small>졸업 때</small></div>${K.map(row).join('')}</div>`); }
