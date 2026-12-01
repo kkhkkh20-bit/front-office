@@ -82,11 +82,24 @@ function readHud(){
           assert.deepEqual(await page.evaluate(readHud),[],mode.name+' '+width+' third out');
           const details=page.locator('.md-pitch-detail');
           assert.equal(await details.locator('.md-zone-map').isVisible(),false);
+          assert.equal(await page.locator('[data-a="castBoard"]').count(),0);
+          if(width>1000||mode.name==='3d'){
+            const menu=page.locator('.cs-view-options summary');
+            await menu.click();
+            if(mode.name==='3d'){
+              const cam=page.locator('#cs-cam'),before=await cam.getAttribute('aria-pressed');
+              await cam.click();
+              assert.notEqual(await cam.getAttribute('aria-pressed'),before);
+              await cam.click();
+            }
+            if(width<=1000)await menu.click();
+          }
           if(width>1000){
             await page.locator('.cs-lineup-view').click();
             assert.equal(await page.locator('.md-layout>.md-team-panel:visible').count(),0);
             await page.locator('.cs-lineup-view').click();
             assert.equal(await page.locator('.md-layout>.md-team-panel:visible').count(),2);
+            await page.locator('.cs-view-options summary').click();
             await page.evaluate(()=>A.castView('data'));
             assert.equal(await page.locator('.cs-top #cs-bso').count(),1);
             await page.evaluate(()=>A.castView('field'));
