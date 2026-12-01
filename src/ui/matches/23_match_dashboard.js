@@ -240,7 +240,7 @@ function mdDuel(g,s){
   :`<button class="md-live-player" type="button" data-a="castPlayer" data-v="${id}"><i>${label}</i><b>${esc(mdPlayer(g,id).name)}</b>${detail||''}</button>`;
  const line=s.players[bid],pit=s.players[pid],total=pid==null?null:cPitchTotalBefore(g,s.k,pid);
  const avg=bid==null?'':prepSeason(g,bid,mdRow(g,bid))?.avg;
- const batting=bid==null?'':`<small><span class="md-batter-today">${line?.h||0}/${line?.ab||0}</span><span class="md-batter-season"> · ${avg||'—'}</span></small>`;
+ const batting=bid==null?'':`<small><span class="md-batter-today">${line?.ab||0}타수 ${line?.h||0}안타</span><span class="md-batter-season"> · ${avg||'—'}</span></small>`;
  const pitching=pid==null?'':`<small><span class="md-pitcher-today">${ipStr(pit?.outs||0)}이닝 · ${pit?.so||0}K · </span><span id="cs-pitcher-count">${total==null?'투구 수 미기록':total+'구'}</span></small>`;
  return player(spot?spot+'번 타자':'타자',bid,batting)+player('투수',pid,pitching);
 }

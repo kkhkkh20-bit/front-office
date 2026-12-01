@@ -258,7 +258,7 @@ function cBoard(g,st,completed=false){
   const c=UI.cast;if(completed){c.completed=c.k;cCount(0,0);}
   if(c3DActive())Match3D.scoreboard(c3DScore(g,c.k,st,completed)); const s=id=>document.getElementById(id); if(!s('cs-sa'))return;
   const awayRuns=st.sa-Number(s('cs-sa').textContent),homeRuns=st.sh-Number(s('cs-sh').textContent);
-  s('cs-sa').textContent=st.sa; s('cs-sh').textContent=st.sh; s('cs-inn').textContent=cHalfTxt(st.half);
+  s('cs-sa').textContent=st.sa; s('cs-sh').textContent=st.sh; s('cs-inn').textContent=cHalfTxt(st.half); s('cs-inn').dataset.short=(1+Math.floor(st.half/2))+(st.half%2?'▼':'▲');
   const dots=(id,n)=>s(id).querySelectorAll('i').forEach((el,i)=>el.classList.toggle('on',i<n));
   dots('cs-Ob',st.outs);
   s('md-hud-diamond')?.querySelectorAll('[data-base]').forEach(el=>el.classList.toggle('on',!!st.bases[Number(el.dataset.base)-1]));

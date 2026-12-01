@@ -34,7 +34,7 @@ function readHud(){
   }
   if(desktop?!(shown(q('#cs-vs'))&&hud.contains(q('#cs-vs'))):!aboveField(q('#cs-vs')))bad.push('matchup');
   if(desktop){
-    if(!shown(q('.md-pitcher-today'))||!shown(q('.md-batter-season'))||!shown(q('.md-hud-kind')))bad.push('broadcast player details');
+    if(!shown(q('#cs-pitcher-count'))||!shown(q('.md-batter-today'))||shown(q('.md-hud-kind'))||box(hud).width!==160||box(hud).height!==126||box(q('#cs-pitcher-count')).top>=box(q('.md-batter-today')).top)bad.push('broadcast proportions or player order');
     const diamond=q('#md-hud-diamond'),count=q('#md-count-short'),tracker=q('.md-field-track');
     if(shown(count)||!shown(diamond)||[...diamond.children].some((el,i)=>el.classList.contains('on')!==!!b.bases[i]))bad.push('count or diamond');
     if(!shown(tracker)||!shown(tracker.querySelector('.md-zone-map'))||box(hud).right>=box(tracker).left||box(tracker).right>box(field).right)bad.push('pitch overlay placement');
