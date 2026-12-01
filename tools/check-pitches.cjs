@@ -13,6 +13,8 @@ for(const size of [{width:1280,height:720},{width:1366,height:768},{width:1920,h
  const result=await page.evaluate(k=>{const g=G.games[0],seq=cPitchSeq(g,k);let b=0,s=0;const failures=[];for(let i=0;i<seq.length;i++){
    const q=seq[i];cShowPitch(g,k,seq,i);if(i<seq.length-1){if(q.res==='볼')b++;else if(q.res==='파울')s=Math.min(2,s+1);else if(q.res==='스트라이크'||q.res==='헛스윙')s++;}
    const last=document.querySelector('.md-pitch-dot.latest'),box=document.querySelector('.md-zone-grid').getBoundingClientRect(),dot=last.getBoundingClientRect(),inside=dot.x+dot.width/2>=box.left&&dot.x+dot.width/2<=box.right&&dot.y+dot.height/2>=box.top&&dot.y+dot.height/2<=box.bottom;
+   const map=last.closest('.md-zone-map').getBoundingClientRect();
+   if(map.width&&(!dot.width||dot.x+dot.width/2<map.left||dot.x+dot.width/2>map.right||dot.y+dot.height/2<map.top||dot.y+dot.height/2>map.bottom))failures.push('투구 위치가 표시 영역 밖에 있음');
    /* 휴대폰은 존 그림을 접고 한 줄 문구(코스)로 보여 주므로 존 안팎은 그림이 보일 때만 본다. */
    if(box.width>0){if((q.res==='볼'||q.res==='볼넷')&&inside)failures.push('볼 위치');if((q.res==='스트라이크'||q.res==='루킹 삼진')&&!inside)failures.push('루킹 위치');}else if(!document.querySelector('.md-pitch-location')?.textContent)failures.push('코스 문구');
    if(document.querySelectorAll('#cs-B .on').length!==b||document.querySelectorAll('#cs-S .on').length!==s)failures.push('카운트');

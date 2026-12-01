@@ -59,7 +59,7 @@ function castHudPlace(cast){
  const score=cast.querySelector('#md-live-score'),bases=cast.querySelector('#cs-bases'),players=cast.querySelector('#cs-vs');
  const tracker=cast.querySelector('.md-field-track'),zone=cast.querySelector('.md-zone-map'),detail=cast.querySelector('.md-pitch-detail-body');
  const field=innerWidth>1000&&cast.dataset.view==='field';
- if(field&&score.parentElement!==hud){hud.append(players,score,bases);tracker.prepend(zone);}
+ if(field&&score.parentElement!==hud){hud.append(players,score,bases);tracker.querySelector('.md-field-zone').append(zone);}
  if(!field&&score.parentElement!==header){header.prepend(score);strip.append(bases,players);detail.insertBefore(zone,detail.querySelector('.md-pitch-history'));}
  if(hud.hidden===field)hud.hidden=tracker.hidden=!field;
  cast.toggleAttribute('data-field-hud',field);

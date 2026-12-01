@@ -366,11 +366,13 @@ async function checkCrowd(page,homer){
     return +document.getElementById('cs-sa').textContent===b.sa&&notice.hidden;
   },homer),'Home-run score was shown before the ball landed');
   assert(await page.evaluate(k=>{
-    const ph=G.games[0].pbp[k][20],card=document.getElementById('md-contact-card');
+    const g=G.games[0],ph=g.pbp[k][20],card=document.getElementById('md-contact-card');
     if(!ph)return card.hidden;
     const values=[...card.querySelectorAll('dd')].map(e=>parseInt(e.textContent,10));
-    return !card.hidden&&values[0]===ph[0]&&values[1]===ph[1]&&values[2]===Math.round(Math.hypot(ph[4],ph[5]))&&!!card.querySelector('svg circle');
-  },homer),'The in-flight contact card disagreed with the recorded hit');
+    const dot=document.querySelector('.md-field-zone .md-pitch-dot.latest'),pitch=cPitchSeq(g,k).at(-1);
+    return !card.hidden&&values[0]===ph[0]&&values[1]===ph[1]&&values[2]===Math.round(Math.hypot(ph[4],ph[5]))
+      &&!!card.querySelector('svg circle')&&dot?.getBoundingClientRect().width>0&&+dot.dataset.x===pitch.x&&+dot.dataset.y===pitch.y;
+  },homer),'The in-flight card or visible last pitch disagreed with the written record');
   await page.waitForFunction(()=>Match3D.info().crowd.phase==='homer'&&Match3D.info().crowd.raised>0,null,{timeout:60000,polling:50});
   const result=await page.evaluate(()=>{const {crowd,bench}=Match3D.info();return {crowd,bench,mute:!sndPref()};});
   assert(result.mute&&result.crowd.home===false&&result.crowd.level>.9&&result.bench.cheer==='a',JSON.stringify(result));
