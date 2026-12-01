@@ -13563,6 +13563,11 @@ T('[Rain resume 12-01] A rained-out postseason game survives reload and plays on
   G.day=d+1;psDay(d+1);const playedRng=__rngState();psDay(d+1);
   ok(G.ps.cur.gi===1&&G.ps.cur.pts.length===1&&JSON.stringify(G.ps.ld[h])===JSON.stringify([d+1])&&__rngState()===playedRng,'The rain date was replayed or the makeup game was lost or duplicated');
 });
+T('[owner 12-01 해외 리그 경기 단위] 개막 전 시작해 시즌 끝까지 리그별 경기 수를 채우고, 순위표·마감은 실제 승패, 본게임 난수를 쓰지 않는다',()=>{ fresh(); if(!G.ovl)ovlInit(); const L=G.ovl.MLB; ok(L.cur&&L.cur.y===G.year,'시즌 준비'); G.day=Math.min(G.day,KD(3,20)); const r0=__rngState();
+  ovgDaily(); ok(L.cur.gm&&L.cur.gm.W.length===30,'경기 단위 시즌이 시작되지 않음'); const [a,b]=ovgWin(); let gd=0; for(let d=a;d<=b;d++)if(ovgIsGameDay('MLB',d))gd++; ok(gd===162,'경기일 수 '+gd);
+  const d0=G.day; for(let d=a;d<=a+20;d++){ G.day=d; ovgDaily(); } const gm=L.cur.gm, gp=gm.W[0]+gm.Lo[0]; ok(gp>0&&gm.W.every((w,i)=>w+gm.Lo[i]===gp),'구단마다 경기 수가 같지 않음'); ok(sum(gm.W)===sum(gm.Lo),'승패 합 불일치');
+  const T=ovlTable('MLB',G.year); ok(T&&T.gp===gp&&T.div.flatMap(D=>D.L).every(r=>r.w===gm.W[r.i]),'순위표가 실제 승패가 아님'); ok(__rngState()===r0,'해외 경기가 본게임 난수를 씀');
+  ovgFinish('MLB',L); ok(gm.W[0]+gm.Lo[0]===162,'몰아 치르기 뒤 162경기가 아님'); G.day=d0; });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

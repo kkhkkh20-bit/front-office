@@ -12,8 +12,8 @@ function ovlView(){ if(!G.ovl||OVL_LGS.some(l=>!G.ovl[l]))return csec('해외 �
   return t.bar+ovlAlumView(); }
 /* 해외 리그 허브(사용자 11-21): 리그를 고르고 순위·주요 선수·기록 순위·우승 역대. 경기를 새로 돌리지 않고 있는 기록(G.ovl·해외파·후보·세계 주목 선수)만 읽는다 */
 const OVL_TABS=[['MLB',lgName('MLB')],['AAA','트리플A'],['NPB',lgName('NPB')],['CPBL',lgName('CPBL')],['LMB','멕시코리그']];
-function ovlHubView(){ const e=inTabs('ovls',OVL_TABS,'MLB'), lg=e.cur, s=inTabs('ovlh',[['stand','순위'],['clubs','구단·선수단'],['pl','주요 선수'],['rec','기록 순위'],['hist','우승·역대']],'stand');
-  return e.bar+ovlHubHead(lg)+s.bar+(s.cur==='clubs'?ovlClubsView(lg):s.cur==='pl'?ovlPlView(lg):s.cur==='rec'?ovlRecView(lg):s.cur==='hist'?ovlHistView(lg):ovlStandView(lg)); }
+function ovlHubView(){ const e=inTabs('ovls',OVL_TABS,'MLB'), lg=e.cur, s=inTabs('ovlh',[['stand','순위'],['games','경기 결과'],['clubs','구단·선수단'],['pl','주요 선수'],['rec','기록 순위'],['hist','우승·역대']],'stand');
+  return e.bar+ovlHubHead(lg)+s.bar+(s.cur==='games'?ovlGamesView(lg):s.cur==='clubs'?ovlClubsView(lg):s.cur==='pl'?ovlPlView(lg):s.cur==='rec'?ovlRecView(lg):s.cur==='hist'?ovlHistView(lg):ovlStandView(lg)); }
 function ovlHubHead(lg){ const L=G.ovl[lg], y=G.year, fr=ovlFrac(y), h=(L.h||[])[0], nA=new Set(Object.values(ovlAlumMap(lg,y)).flat().map(a=>a.id)).size;
   const st=L.cur&&L.cur.y===y?(fr>0?`${y} 시즌 ${fr<1?`진행 중 ${Math.round(fr*100)}%`:'정규시즌 끝'}`:`${y} 시즌 개막 전`):`${y} 시즌`;
   return `<p class="small ovh-hd"><b>${esc(OVL_LBL[lg])}</b> ${OVL_C[lg].length}개 구단 · 팀당 ${OVL_G[lg]}경기 · ${st}${h?` · ${h.y} 우승 ${esc(ovlNm(lg,h.ch))}`:''} · 국내 리그 출신 ${nA}명${hiI(OVL_HELP[lg]||'')}</p>`; }
@@ -46,6 +46,11 @@ function ovlFreeView(lg){ const L=[]; OVL_C[lg].forEach((_,c)=>{ for(const p of 
   const hi=x=>x.q.S?.overall?.hi??-1; L.sort((a,b)=>hi(b)-hi(a)||(b.q.W?.v||0)-(a.q.W?.v||0));
   const row=({q,c})=>`<tr data-ov-player="${esc(String(q.id))}"><td>${ovClubRosterName(q)}</td><td>${ovqTeamBtn(lg,c,ovlNm(lg,c))}</td><td><span class="pp">${esc(q.pos||'—')}</span></td><td>${Number.isFinite(q.displayAge)?q.displayAge:'—'}</td><td>${q.S?.overall?`<span class="ov-public-rating">${q.S.overall.lo}~${q.S.overall.hi}</span>`:'<span class="muted">—</span>'}</td><td class="ov-will-cell"><span class="pill ${q.W.cls}" title="${esc(kboWillTxt(q.W))}">${esc(q.W.l)} ${q.W.v}</span></td></tr>`;
   return csec(`${esc(OVL_LBL[lg])} FA·방출 선수 <em>${L.length}명</em>`,L.length?`<div class="ovav ov-roster-scroll ov-public-scroll" role="region" tabindex="0" aria-label="FA·방출 선수 표"><table class="tbl rt ov-roster-table ov-public-table"><thead><tr><th scope="col">선수</th><th scope="col">소속</th><th scope="col">포지션</th><th scope="col">나이</th><th scope="col">종합 추정</th><th scope="col">한국행</th></tr></thead><tbody>${L.map(row).join('')}</tbody></table></div><p class="small muted">계약이 끝났거나 원 구단이 풀어 준 선수입니다. 이적료 없이 데려올 수 있습니다. 종합 추정이 높은 순입니다.</p>`:'<p class="small muted">지금 이 리그에 FA·방출 선수가 없습니다.</p>'); }
+/* 경기 결과(owner 12-01 해외 리그 경기 단위, 엔진 35k): 최근 경기일마다 점수·선발투수. 예전 방식 시즌이면 안내만 */
+function ovlGamesView(lg){ const L=G.ovl&&G.ovl[lg], gm=L&&L.cur&&L.cur.y===G.year&&L.cur.gm; if(!gm)return csec(`${esc(OVL_LBL[lg])} 경기 결과`,'<p class="small muted">이 시즌은 예전 방식(시즌 예상 성적)으로 진행 중입니다. 다음 시즌 개막부터 해외 리그도 경기 단위로 치릅니다.</p>');
+  const nm=id=>{ if(id==null)return ''; const e=wpsGet(id); return e?e.n:''; }, tm=c=>`<button class="lnk" data-a="ovlClub" data-v="${lg}:${c}">${esc(ovlNm(lg,c))}</button>`;
+  const days=gm.last.map(D=>`<div class="ovg-day"><h4>${dstr(D.d)}</h4><div class="ovg-list">${D.g.map(x=>{ const hw=x.rh>x.ra; return `<div class="ovg-g"><span class="${hw?'':'w'}">${tm(x.a)}</span><b class="num">${x.ra} : ${x.rh}</b><span class="${hw?'w':''}">${tm(x.h)}</span><small class="muted">선발 ${esc(nm(x.sa)||'—')} · ${esc(nm(x.sh)||'—')}</small></div>`; }).join('')}</div></div>`).join('');
+  const gp=gm.W[0]+gm.Lo[0]; return csec(`${esc(OVL_LBL[lg])} 경기 결과`,(days||'<p class="small muted">아직 경기가 없습니다. 개막(3월 27일)부터 매일 경기를 치릅니다.</p>')+`<p class="small muted">구단당 ${gp}/${OVL_G[lg]}경기. 원정 : 홈 순서이고, 이긴 팀을 밝게 표시합니다. 각 구단의 실제 라인업·선발 로테이션·불펜으로 경기를 치릅니다.</p>`); }
 /* 리그 한 곳의 기록 선수: ovlTopPool(해외파·외국인 후보·해외 후보군) + 전체 리그 선수단. NPB 2군은 뺀다 */
 function ovlLgPool(lg){ const P=ovlTopPool(), K=l=>l==='NPB 2군'?'':ovlKey(l), R=P.R.filter(r=>K(r.lvl)===lg), seen=new Set(R.map(r=>String(r.id)));
   for(const e of [...ovPublicRows(),...(G.ovr?.A||[])]){ if(seen.has(String(e.i)))continue; const l=ovrYearLine(e,P.y,lg,!!P.last); if(!l||K(l.lvl)!==lg)continue;

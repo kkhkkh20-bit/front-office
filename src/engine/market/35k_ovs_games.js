@@ -1,0 +1,36 @@
+/* ===== 해외 리그 경기 단위 진행 (owner 12-01 "실제 단장이 되게 하진 않더라도 구현은: 메이저·일본·트리플A") =====
+   예전: 시즌 시작 때 구단 '전력 값'(L.s)으로 최종 승수를 한 번에 정하고 진행률로 나눠 보여 줬다(선수 구성이 성적과 무관).
+   지금(새 시즌부터): 시즌 기간(3/27~9/28)에 리그별 경기 수만큼 경기일을 고르게 두고, 경기일마다 모든 구단이 경기한다.
+   - 전력: 그 구단의 실제 라인업(타선 9명)·선발 로테이션(순번대로)·불펜 상위 4명의 능력(wpsOvr).
+   - 점수: 리그 평균 득점 × (공격 - 상대 투수) 보정, 홈 이점. 동점이면 연장(전력 차로 한 점).
+   - 순위표·시즌 마감은 실제 승패(L.cur.gm). 마감 때 구단 전력 값(L.s)도 선수단 기준으로 바꿔 포스트시즌이 실제 전력을 따른다.
+   난수: 본게임 R() 없음(withRng(rngHash('ovg',…))). 세계 생성 중에는 하지 않고, 이미 개막한 예전 저장의 그 시즌은 예전 방식으로 마친다 */
+const OVG_RPG={MLB:4.4,AAA:5.0,NPB:3.8,CPBL:5.2,LMB:5.6};
+const OVG_KEEP=3; /* 최근 경기일 결과 보관(화면 스코어보드) */
+function ovgWin(){ return [KD(3,27),KD(9,28)]; }
+function ovgIsGameDay(lg,day){ const [a,b]=ovgWin(), D=b-a+1, k=day-a; if(k<0||k>=D)return false; const g=OVL_G[lg]; return Math.floor((k+1)*g/D)>Math.floor(k*g/D); }
+let _ovgC={k:''};
+/* 구단 전력(그날 한 번): 타선 평균·로테이션 능력(순번)·불펜 상위 4명 평균 */
+function ovgTeam(lg,c){ const k=G.year+':'+G.day; if(_ovgC.k!==k||_ovgC.g!==G)_ovgC={k,g:G,m:{}}; const key=lg+':'+c; if(_ovgC.m[key])return _ovgC.m[key];
+  let T={off:50,rot:[50],pen:50,ids:{}}; try{ const people=ovrLineupPeople(lg,c), M=new Map(people.map(e=>[String(e.i),e])), Lu=ovrClubLineup(lg,c), v=id=>{ const e=M.get(String(id)); return e?wpsOvr(e):null; };
+    const bat=Lu.batting.map(x=>v(x.id)).filter(x=>x!=null), rot=Lu.rotation.map(x=>v(x.id)).filter(x=>x!=null), pen=Lu.bullpen.slice(0,4).map(x=>v(x.id)).filter(x=>x!=null);
+    T={off:bat.length?avg(bat):45,rot:rot.length?rot:[45],pen:pen.length?avg(pen):45,rotIds:Lu.rotation.map(x=>x.id)}; }catch(e){}
+  return _ovgC.m[key]=T; }
+const ovgStr=T=>T.off*.5+(avg(T.rot)*.6+T.pen*.4)*.5;
+function ovgPois(l){ const L=Math.exp(-Math.max(.2,l)); let k=0,p=1; do{ k++; p*=R(); }while(p>L&&k<30); return k-1; }
+/* 새 시즌을 경기 단위로 시작: 개막 전(또는 개막일)에 그 시즌 기록판을 만든다 */
+function ovgStart(){ const O=G.ovl; if(!O)return; for(const lg of OVL_LGS){ const L=O[lg]; if(!L||!L.cur||L.cur.y!==G.year||L.cur.gm||G.day>ovgWin()[0])continue; const n=OVL_C[lg].length, z=()=>Array(n).fill(0);
+  L.cur.gm={W:z(),Lo:z(),RS:z(),RA:z(),sp:z(),last:[],d:-1}; } }
+function ovgPlayDay(lg,L){ const gm=L.cur.gm; if(gm.d===G.day||!ovgIsGameDay(lg,G.day))return 0; gm.d=G.day; const n=OVL_C[lg].length, base=OVG_RPG[lg]||4.5, out=[];
+  withRng(rngHash('ovg',lg,G.year,G.day),()=>{ const ord=[...Array(n).keys()]; for(let i=n-1;i>0;i--){ const j=Math.floor(R()*(i+1)); [ord[i],ord[j]]=[ord[j],ord[i]]; }
+    for(let i=0;i+1<n;i+=2){ const h=ord[i], a=ord[i+1], Th=ovgTeam(lg,h), Ta=ovgTeam(lg,a); const spH=Th.rot[gm.sp[h]%Th.rot.length], spA=Ta.rot[gm.sp[a]%Ta.rot.length];
+      const spIdH=(Th.rotIds||[])[gm.sp[h]%Math.max(1,(Th.rotIds||[]).length)], spIdA=(Ta.rotIds||[])[gm.sp[a]%Math.max(1,(Ta.rotIds||[]).length)]; gm.sp[h]++; gm.sp[a]++;
+      const pitH=spH*.62+Th.pen*.38, pitA=spA*.62+Ta.pen*.38; let rh=ovgPois(base*clamp(1+(Th.off-pitA)*.035,.45,1.8)*1.03), ra=ovgPois(base*clamp(1+(Ta.off-pitH)*.035,.45,1.8));
+      if(rh===ra){ const p=clamp(.5+(ovgStr(Th)-ovgStr(Ta))*.02+.02,.2,.8); if(R()<p)rh++; else ra++; }
+      const hw=rh>ra; gm.W[hw?h:a]++; gm.Lo[hw?a:h]++; gm.RS[h]+=rh; gm.RA[h]+=ra; gm.RS[a]+=ra; gm.RA[a]+=rh; out.push({h,a,rh,ra,sh:spIdH,sa:spIdA}); } });
+  gm.last.unshift({d:G.day,g:out}); if(gm.last.length>OVG_KEEP)gm.last.length=OVG_KEEP; return out.length; }
+/* 선수단 기준 전력 값(L.s, 천분율): 마감 때 포스트시즌·다음 해 예상에 쓴다 */
+function ovgStrS(lg){ const n=OVL_C[lg].length, v=[...Array(n).keys()].map(c=>ovgStr(ovgTeam(lg,c))), m=avg(v); return v.map(x=>Math.round(clamp((x-m)*.012,-.15,.15)*1000)); }
+function ovgDaily(){ if(WORLD_BUILD>0||!G.ovl)return 0; ovgStart(); let n=0; for(const lg of OVL_LGS){ const L=G.ovl[lg]; if(L&&L.cur&&L.cur.y===G.year&&L.cur.gm)try{ n+=ovgPlayDay(lg,L); }catch(e){ console.error(e); } } return n; }
+/* 남은 경기일 몰아 치르기(마감이 경기일보다 먼저 올 때) */
+function ovgFinish(lg,L){ const gm=L&&L.cur&&L.cur.gm; if(!gm)return; const [a,b]=ovgWin(), d0=G.day; try{ for(let d=Math.max(a,gm.d+1);d<=b;d++){ G.day=d; ovgPlayDay(lg,L); } }finally{ G.day=d0; } }
