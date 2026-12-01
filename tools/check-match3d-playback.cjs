@@ -409,7 +409,7 @@ async function checkCrowd(page,homer){
 async function checkBatting(page){
   const batting=await page.evaluate(()=>{
     const g=G.games[0],k=g.pbp.findIndex(row=>typeof row[1]==='number'),id=g.pbp[k][1],p=G.players[id],old=p.bt;
-    const clips=['swing','swing_hit_1','swing_hit_2'],result=[],ready=[];
+    const clips=['swing','swing_hit_1','swing_hit_2'],result=[],ready=[],overlaps=[];
     Match3D.viewBatter(true,'side');
     try{
       for(const side of ['\uC6B0','\uC88C']){
@@ -420,6 +420,23 @@ async function checkBatting(page){
             const actor=Match3D.info(true).players.find(a=>a.role==='batter'),bones=Match3D.bonesOf('batter');
             const tilt=Math.atan2(Math.hypot(bones.Neck[0]-bones.Hips[0],bones.Neck[2]-bones.Hips[2]),bones.Neck[1]-bones.Hips[1]);
             ready.push({side,name,t,exists,aim:actor.headForward[2],height:actor.headForward[1],tilt});
+          }
+        }
+        for(const name of ['batting_stance','batting_stance_alt',...clips]){
+          const duration=Match3D.posePreview('batter',name,0);
+          for(let t=0;t<=duration;t+=.08){
+            Match3D.posePreview('batter',name,t);
+            const a=[...globalThis.__s.actors.values()].find(a=>a.role==='batter');
+            const point=n=>a.model.getObjectByName('mixamorig'+n).getWorldPosition(a.bat.position.clone());
+            const scale=point('LeftArm').distanceTo(point('RightArm'))/.33;
+            const barrel=Array.from({length:28},(_,i)=>a.bat.localToWorld(a.bat.position.clone().set(0,.18+i*.025,0)));
+            for(const [x,y,r] of [['Hips','Spine2',.15],['Spine2','Neck',.16],['Neck','Head',.14],['Head','Crown',.14],['LeftArm','RightArm',.08],['LeftArm','LeftForeArm',.055],['RightArm','RightForeArm',.055]]){
+              const base=point(x),dir=y==='Crown'?base.clone().sub(point('Neck')).normalize().multiplyScalar(.14*scale):point(y).sub(base);
+              if(barrel.some(p=>{
+                const u=Math.max(0,Math.min(1,p.clone().sub(base).dot(dir)/dir.lengthSq()));
+                return p.distanceTo(base.clone().addScaledVector(dir,u))<(r+.032)*scale;
+              })){overlaps.push({side,name,t,x});break;}
+            }
           }
         }
         for(const name of clips){
@@ -455,9 +472,10 @@ async function checkBatting(page){
       const start=Match3D.bonesOf('batter').Hips;
       Match3D.posePreview('batter','batter_walk_in',walkStart);
       const end=Match3D.bonesOf('batter').Hips;
-      return {result,ready,chosen,stance,walk:walkStart,walkDistance:Math.hypot(start[0]-end[0],start[2]-end[2])};
+      return {result,ready,overlaps,chosen,stance,walk:walkStart,walkDistance:Math.hypot(start[0]-end[0],start[2]-end[2])};
     }finally{p.bt=old;castJump(k,false);}
   });
+  assert.equal(batting.overlaps.length,0,'Bat barrel intersects the torso or head: '+JSON.stringify(batting.overlaps.slice(0,6)));
   for(const frame of batting.ready){
     assert(frame.exists&&frame.aim>.82&&frame.height>-.22&&frame.tilt<.41,'Batter looks away or bows before the swing: '+JSON.stringify(frame));
   }

@@ -300,15 +300,16 @@ const ELBOW_MIN_IN=45*Math.PI/180,WRIST_MIN=30*Math.PI/180,WRIST_MAX=125*Math.PI
 /* 배트가 몸통·머리·어깨·허벅지를 뚫지 않게: 몸을 캡슐로 보고, 겹치면 손잡이를 축으로 배트를 몸 밖으로 민다 */
 function segClosest(P,A,B,out){const d=_v.copy(B).sub(A),f=clamp(_v2.copy(P).sub(A).dot(d)/Math.max(1e-9,d.lengthSq()),0,1);return out.copy(A).addScaledVector(d,f);}
 function batBodyClear(a,hand,forearm){if(!a.bat||!hand)return;const P=n=>{const b=boneByName(a,n);return b?modelPos(a,b,new T.Vector3()):null;};
- const ls=P('LeftArm'),rs=P('RightArm');if(!ls||!rs)return;const k=ls.distanceTo(rs)/.33,caps=[['Hips','Spine2',.15],['Spine2','Neck',.16],['Neck','Head',.14],['LeftArm','RightArm',.08],['LeftUpLeg','LeftLeg',.09],['RightUpLeg','RightLeg',.09],['LeftArm','LeftForeArm',.055],['RightArm','RightForeArm',.055]].map(([x,y,r])=>[P(x),P(y),(r+.035)*k]).filter(c=>c[0]&&c[1]);
- if(!a.batLen){const bb=new T.Box3().setFromObject(a.bat),g=a.bat.getWorldPosition(new T.Vector3());a.batLen=bb.getCenter(new T.Vector3()).sub(g).length()*2/a.model.getWorldScale(new T.Vector3()).x;}
- const Q=new T.Vector3(),S=new T.Vector3(),fa=boneByName(a,forearm);for(let it=0;it<12;it++){
+ const ls=P('LeftArm'),rs=P('RightArm');if(!ls||!rs)return;const k=ls.distanceTo(rs)/.33,caps=[['Hips','Spine2',.15],['Spine2','Neck',.16],['Neck','Head',.14],['LeftArm','RightArm',.08],['LeftUpLeg','LeftLeg',.09],['RightUpLeg','RightLeg',.09],['LeftArm','LeftForeArm',.055],['RightArm','RightForeArm',.055]].map(([x,y,r])=>[P(x),P(y),(r+.042)*k]).filter(c=>c[0]&&c[1]);
+ const head=P('Head'),neck=P('Neck');
+ if(head&&neck)caps.push([head,head.clone().addScaledVector(head.clone().sub(neck).normalize(),.14*k),.18*k]);
+ const Q=new T.Vector3(),S=new T.Vector3(),fa=forearm&&boneByName(a,forearm);for(let it=0;it<12;it++){
   /* 손목 가동범위: 배트와 아래팔 사이 각은 30~125° 안에서만 */
   if(fa){const fd=modelPos(a,hand,new T.Vector3()).sub(modelPos(a,fa,new T.Vector3())).normalize(),bd=batDir(a),an=bd.angleTo(fd),lim=clamp(an,WRIST_MIN,WRIST_MAX);if(Math.abs(lim-an)>1e-3){const ax=new T.Vector3().crossVectors(fd,bd);if(ax.lengthSq()>1e-9){ax.normalize();rotModelQ(a,hand,new T.Quaternion().setFromAxisAngle(ax,lim-an));}}}
   const g=modelPos(a,a.bat,new T.Vector3()),dir=batDir(a);let worst=0,n=null,lp=0;
-  for(let i=1;i<=10;i++){const l=.14*k+(a.batLen-.14*k)*i/10;S.copy(g).addScaledVector(dir,l);for(const [A,B,r] of caps){segClosest(S,A,B,Q);const dd=S.distanceTo(Q);if(r-dd>worst){worst=r-dd;n=S.clone().sub(Q).normalize();lp=l;}}}
+  for(let i=0;i<=24;i++){const l=.15+.714*i/24;S.copy(g).addScaledVector(dir,l);for(const [A,B,r] of caps){segClosest(S,A,B,Q);const dd=S.distanceTo(Q);if(r-dd>worst){worst=r-dd;n=S.clone().sub(Q).normalize();lp=l;}}}
   if(!n)return;const nd=dir.clone().multiplyScalar(lp).addScaledVector(n,worst+.01*k).normalize();rotModelQ(a,hand,new T.Quaternion().setFromUnitVectors(dir,nd));}}
-function batDir(a){if(!a.batAxis){a.root.updateWorldMatrix(true,false);a.model.updateMatrixWorld(true); /* 축은 한 번만 구해 둔다: 뼈 행렬이 갱신되지 않은 상태에서 구하면 틀린 축이 계속 쓰인다 */const bb=new T.Box3().setFromObject(a.bat),c=bb.getCenter(new T.Vector3());a.batAxis=a.bat.worldToLocal(c).normalize();}const g=modelPos(a,a.bat,new T.Vector3()),tip=a.model.worldToLocal(a.bat.localToWorld(a.batAxis.clone()));return tip.sub(g).normalize();}
+function batDir(a){return v(0,1,0).applyQuaternion(modelQ(a,a.bat,new T.Quaternion()));}
 export const SWING_MECH={kneeFD:30,kneeContact:12,kneeAfter:6,drift:.4,kick:.22,gather:.12,kickPeak:.5,hipLead:16,release:.06,lag:90,extendTurn:30,finishStart:.06,finishLen:.25,finishBat:.34,finishHandUp:.2}; /* kick: 레그킥 높이(m), gather: 포수 쪽으로 당기기(m), hipLead: 착지 뒤 골반이 어깨보다 먼저 더 도는 각도(°) */
 /* 시선 시간 필터: 같은 시각에 여러 번 불려도 결과가 같도록 직전 '다른 시각'의 값을 기준으로 삼는다(시간이 거꾸로 가거나 0.2초 넘게 건너뛰면 새로 시작) */
 function gazeFilter(a,key,t,v,step){let st=a[key];if(!st||t<st.t0||t-st.t>.2&&t!==st.t)st=a[key]={t0:t,t:t,base:null,baseT:null,d:v.clone()};if(t!==st.t){st.base=st.d;st.baseT=st.t;st.t=t;}const out=st.base&&t>st.baseT&&t-st.baseT<.2?step(st.base,t-st.baseT):v;st.d=out.clone();return out;}
@@ -367,6 +368,11 @@ function swingMechanics(a){
  if(!a.bat||globalThis.FO3D_RAW_CLIPS)return;
  const contact=clipEvents[a.motion]?.contact;
  const support=a.motion.startsWith('batting_stance')?1:contact==null?0:1-smooth((a.action.time-contact)/.08);
+ if(a.motion.startsWith('batting_stance')||a.motion.startsWith('swing')){
+  const hand=boneByName(a,'LeftHand');
+  if(support>0)supportBat(a,support);
+  batBodyClear(a,hand,a.motion.startsWith('swing')&&!a.action.getClip().userData?.mx?'LeftForeArm':null);
+ }
  if(support>0)supportBat(a,support);
 }
 function supportBat(a,weight){
@@ -377,6 +383,17 @@ function supportBat(a,weight){
  const wrist=modelPos(a,a.bat,new T.Vector3()).addScaledVector(axis,.145).sub(RIGHT_BAT_PALM.clone().applyQuaternion(gripQ));
  const current=modelPos(a,hand,new T.Vector3());
  limbIK(a,['RightArm','RightForeArm','RightHand'],current.lerp(wrist,weight),ELBOW_MIN_IN);
+ // Keep the trail elbow on the outside of the handle when both hands share the bat.
+ const shoulder=modelPos(a,boneByName(a,'RightArm'),new T.Vector3());
+ const elbow=modelPos(a,boneByName(a,'RightForeArm'),new T.Vector3());
+ const knob=modelPos(a,a.bat,new T.Vector3()),barrel=knob.clone().addScaledVector(axis,.864);
+ const lower=knob.clone().addScaledVector(axis,.16),near=new T.Vector3();
+ let gap=Infinity;
+ for(let i=0;i<=6;i++){
+  const point=elbow.clone().lerp(shoulder,i/6);
+  gap=Math.min(gap,point.distanceTo(segClosest(point,lower,barrel,near)));
+ }
+ if(gap<.12)armPole(a,'Right',axis.clone().negate(),weight*smooth((.12-gap)/.04));
  const localQ=modelQ(a,hand.parent,new T.Quaternion()).invert().multiply(gripQ);
  hand.quaternion.slerp(localQ,weight);
 }
@@ -407,7 +424,6 @@ function swingBody(a){if(globalThis.FO3D_RAW_CLIPS||!a.action||!a.motion.startsW
    if(a.bat&&hand){const bd=batDir(a),want=V(...key(FINISH_BAT,fs)).normalize(),wb=smooth((fs-.01)/.05);if(wb>0)rotModelQ(a,hand,new T.Quaternion().setFromUnitVectors(bd,bd.clone().lerp(want,wb).normalize()));}}}
  /* 스윙 전체: 팔꿈치·아래팔이 몸통 안으로 들어가면 어깨-손 축으로 팔꿈치를 바깥으로 돌린다(손·그립은 그대로) */
  for(const side of ['Left','Right'])for(let it=0;it<5;it++){const Fb=bodyFrame(a);if(!Fb||armInBody(a,side,Fb)<=.003*Fb.k)break;armPole(a,side,Fb.fwd.clone().addScaledVector(Fb.lead,side==='Left'?.6:-.6).addScaledVector(Fb.up,-.4),.4);}
- batBodyClear(a,hand,'LeftForeArm');
  /* 시선: 착지부터 임팩트 지점을 보고, 친 뒤 0.2초까지 그 자리를 본다 */
 }
 // Pitch clips already contain the sideways set, hip rotation and head tracking.
