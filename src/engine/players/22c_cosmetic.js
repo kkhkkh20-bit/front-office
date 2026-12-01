@@ -67,3 +67,14 @@ function cosmPreview(rows,F){ const chg=[], bad=[], seen=new Set(); let same=0;
 function cosmApply(pv,F){ const r=cosmRenameMany((pv&&pv.chg||[]).filter(x=>x.to!==x.from).map(x=>({id:x.id,name:x.to}))); let faces=0; const errs=r.errs.slice();
   for(const x of pv&&pv.chg||[])if(x.faceTo!=null){ const p=G.players[x.id]; if(!p||!F){ errs.push(`${x.to}: 얼굴을 바꾸지 못했습니다.`); continue; } const e=F.err(p,x.faceTo); if(e){ errs.push(`${p.name}: ${e}`); continue; } F.set(p,x.faceTo); faces++; }
   return {names:r.n,faces,errs}; }
+
+/* ----- 생일(월·일)·고향 꾸미기 (카페 12-01 네이마르는네마리, owner "해주자") -----
+   생일: 월·일만(p.bd=MMDD). 태어난 해는 '올해 − 나이'라 바꾸면 나이가 바뀐다 → 바꾸지 않는다(능력·나이는 어떤 길로도 그대로).
+   고향: 국내 선수의 권역(AREA 9곳)·출신 학교 표시. 고향 팀 선호(homeTie, FA 때 조금 반김)는 새 고향을 따른다.
+   드래프트 후보와 그해 지명된 신인은 고향을 바꿀 수 없다(스카우트 정보망·1차 지명·학교 실적이 고향·학교를 본다). 외국인은 국적이라 대상이 아니다. 난수 없음 */
+function cosmBdErr(p,m,d){ m=+m; d=+d; if(!Number.isInteger(m)||!Number.isInteger(d)||m<1||m>12||d<1)return '생일은 월 1~12, 일 1~31로 넣으세요.'; const y=bdYear(p); const L=m===2?(y!=null&&bdLeap(y)?29:28):[4,6,9,11].includes(m)?30:31; if(d>L)return `${m}월은 ${L}일까지입니다${m===2&&d===29?'(태어난 해가 윤년이 아닙니다)':''}.`; return ''; }
+function cosmSetBd(id,m,d){ const p=G.players[id]; if(!p)return '선수를 찾을 수 없습니다.'; const e=cosmBdErr(p,m,d); if(e)return e; p.bd=(+m)*100+(+d); return ''; }
+function cosmHomeWhy(p){ if(!p)return '선수를 찾을 수 없습니다.'; if(p.foreign)return '외국인 선수는 국적으로 표시합니다.'; if(p.prospect)return '드래프트 후보의 고향은 바꿀 수 없습니다.'; if(p.draft&&p.draft.y===G.year)return '올해 지명된 신인의 고향은 내년부터 바꿀 수 있습니다.'; return ''; }
+function cosmSchoolClean(v){ return cosmNameClean(v).slice(0,14); }
+function cosmSetHome(id,area,school){ const p=G.players[id]; const w=cosmHomeWhy(p); if(w)return w; const a=areaDef(area); if(!a)return '권역을 고르세요.'; const sc=cosmSchoolClean(school); if(!sc)return '출신 학교를 입력하세요.'; if(cosmBadWord(sc))return '쓸 수 없는 낱말이 들어 있습니다.';
+  if(p.home0==null)p.home0={a:areaOf(p),s:homeSchool(p)}; /* 처음 값(되돌리기·기록용) */ p.area=a.k; p.region=a.reg; p.school=sc; return ''; }

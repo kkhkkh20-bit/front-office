@@ -13607,6 +13607,17 @@ T('[카페 12-01 1차 지명 부활] 기본은 폐지, 안건·표결(과반)로
   ok(H&&H.yes+H.no===G.teams.length&&H.pass===(H.yes>H.no),'표 집계'); ok(G.terrD.on===H.pass&&(!H.pass||G.terrD.from===G.year+1),'가결이면 다음 해부터'); ok(G.terrD.last===G.year&&terrCanPropose()!=='','표결 뒤 3년은 다시 못 올림');
   const y1=H.yes; G.terrD={on:false,from:null,last:null,prop:{y:G.year,by:U,kind:'on',uv:1,uvT:U},hist:[]}; for(const t of G.teams)t.rel=10; terrCouncil(); ok(G.terrD.hist[0].yes<=y1,'단장들과 사이가 나쁘면 찬성이 늘지 않는다'); ok(JSON.stringify(withRng(rngHash('t'),()=>R()))===r0,'주 난수와 무관');
 });
+T('[카페 12-01 생일·고향 꾸미기] 생일은 월·일만(나이·태어난 해 그대로), 고향은 국내 프로 선수만(후보·그해 신인·외국인 불가). 편집됨 표시 없음',()=>{ fresh();
+  const p=domestic(G.user).find(q=>!q.foreign&&!(q.draft&&q.draft.y===G.year)), a0=p.age, y0=bdOf(p).y, r0=JSON.stringify(p.r), pot0=p.pot; const rng=JSON.stringify(withRng(rngHash('t'),()=>R()));
+  ok(cosmSetBd(p.id,13,1)!==''&&cosmSetBd(p.id,4,31)!==''&&cosmSetBd(p.id,0,5)!=='','없는 날짜는 거절'); ok(cosmSetBd(p.id,8,15)===''&&p.bd===815,'8월 15일'); ok(p.age===a0&&bdOf(p).y===y0&&bdText(p).endsWith('.08.15'),'나이·태어난 해 그대로');
+  ok((cosmSetBd(p.id,2,29)==='')===bdLeap(y0),'2월 29일은 태어난 해가 윤년일 때만');
+  const to=AREA.find(a=>a.k!==areaOf(p)); const h0=[areaOf(p),homeSchool(p)]; ok(cosmSetHome(p.id,'없는권역','x고')!==''&&cosmSetHome(p.id,to.k,'  ')!=='','없는 권역·빈 학교 거절'); ok(cosmSetHome(p.id,to.k,'새학교고')==='','고향 저장');
+  ok(areaOf(p)===to.k&&p.region===to.reg&&homeSchool(p)==='새학교고'&&p.home0.a===h0[0]&&p.home0.s===h0[1],'권역·지역·학교, 처음 값 보관'); cosmSetHome(p.id,AREA[0].k,'또다른고'); ok(p.home0.a===h0[0],'처음 값은 한 번만 적는다');
+  const ht=G.teams.find(t=>teamArea(t.id)===areaOf(p)); if(ht)ok(!!homeTie(p,ht.id),'고향 팀 선호는 새 고향을 따른다');
+  const pr=G.players[G.draftClass[0]]; ok(cosmSetHome(pr.id,to.k,'x고')!==''&&cosmSetBd(pr.id,5,5)==='','후보는 고향 불가 · 생일은 가능');
+  const fo=Object.values(G.players).find(q=>q.foreign); if(fo)ok(cosmSetHome(fo.id,to.k,'x고')!=='','외국인은 고향 불가'); const nw=domestic(G.user).find(q=>q.id!==p.id); nw.draft=Object.assign({},nw.draft||{},{y:G.year}); ok(cosmSetHome(nw.id,to.k,'x고')!=='','그해 지명 신인은 고향 불가');
+  ok(JSON.stringify(p.r)===r0&&p.pot===pot0&&!G.edited&&JSON.stringify(withRng(rngHash('t'),()=>R()))===rng,'능력·잠재력·편집 표시·난수 그대로');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

@@ -9270,6 +9270,7 @@ header.ibm-h>.ph-w>.av{width:76px;height:76px;border-radius:10px}
 .hsj-g{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}.hsj-g b{white-space:nowrap}
 @media(max-width:1200px){.hsd-grid{grid-template-columns:1fr 1fr}}@media(max-width:700px){.hsd-grid{grid-template-columns:1fr}.hsj-kpi{grid-template-columns:1fr 1fr}.hsd-c{grid-template-columns:1fr auto auto}.hsd-c>.small,.hsd-c>.pill{display:none}}
 .terr-t{margin-top:8px;max-height:260px;overflow:auto;scrollbar-width:thin}.terr-t tr.me td{font-weight:700}
+.pe-bd{display:inline-flex;align-items:center;gap:4px}.pe-bd input{width:44px;text-align:center}
 /* UI 정리 B(owner 12-01) */
 .fo-links{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 </style>
@@ -24734,6 +24735,17 @@ function cosmPreview(rows,F){ const chg=[], bad=[], seen=new Set(); let same=0;
 function cosmApply(pv,F){ const r=cosmRenameMany((pv&&pv.chg||[]).filter(x=>x.to!==x.from).map(x=>({id:x.id,name:x.to}))); let faces=0; const errs=r.errs.slice();
   for(const x of pv&&pv.chg||[])if(x.faceTo!=null){ const p=G.players[x.id]; if(!p||!F){ errs.push(`${x.to}: 얼굴을 바꾸지 못했습니다.`); continue; } const e=F.err(p,x.faceTo); if(e){ errs.push(`${p.name}: ${e}`); continue; } F.set(p,x.faceTo); faces++; }
   return {names:r.n,faces,errs}; }
+
+/* ----- 생일(월·일)·고향 꾸미기 (카페 12-01 네이마르는네마리, owner "해주자") -----
+   생일: 월·일만(p.bd=MMDD). 태어난 해는 '올해 − 나이'라 바꾸면 나이가 바뀐다 → 바꾸지 않는다(능력·나이는 어떤 길로도 그대로).
+   고향: 국내 선수의 권역(AREA 9곳)·출신 학교 표시. 고향 팀 선호(homeTie, FA 때 조금 반김)는 새 고향을 따른다.
+   드래프트 후보와 그해 지명된 신인은 고향을 바꿀 수 없다(스카우트 정보망·1차 지명·학교 실적이 고향·학교를 본다). 외국인은 국적이라 대상이 아니다. 난수 없음 */
+function cosmBdErr(p,m,d){ m=+m; d=+d; if(!Number.isInteger(m)||!Number.isInteger(d)||m<1||m>12||d<1)return '생일은 월 1~12, 일 1~31로 넣으세요.'; const y=bdYear(p); const L=m===2?(y!=null&&bdLeap(y)?29:28):[4,6,9,11].includes(m)?30:31; if(d>L)return `${m}월은 ${L}일까지입니다${m===2&&d===29?'(태어난 해가 윤년이 아닙니다)':''}.`; return ''; }
+function cosmSetBd(id,m,d){ const p=G.players[id]; if(!p)return '선수를 찾을 수 없습니다.'; const e=cosmBdErr(p,m,d); if(e)return e; p.bd=(+m)*100+(+d); return ''; }
+function cosmHomeWhy(p){ if(!p)return '선수를 찾을 수 없습니다.'; if(p.foreign)return '외국인 선수는 국적으로 표시합니다.'; if(p.prospect)return '드래프트 후보의 고향은 바꿀 수 없습니다.'; if(p.draft&&p.draft.y===G.year)return '올해 지명된 신인의 고향은 내년부터 바꿀 수 있습니다.'; return ''; }
+function cosmSchoolClean(v){ return cosmNameClean(v).slice(0,14); }
+function cosmSetHome(id,area,school){ const p=G.players[id]; const w=cosmHomeWhy(p); if(w)return w; const a=areaDef(area); if(!a)return '권역을 고르세요.'; const sc=cosmSchoolClean(school); if(!sc)return '출신 학교를 입력하세요.'; if(cosmBadWord(sc))return '쓸 수 없는 낱말이 들어 있습니다.';
+  if(p.home0==null)p.home0={a:areaOf(p),s:homeSchool(p)}; /* 처음 값(되돌리기·기록용) */ p.area=a.k; p.region=a.reg; p.school=sc; return ''; }
 /* ===== 편집됨 표시(G.edited)·능력치 지문(G.rdg): 에디터 기획 1단계(docs/design/editor-plan-2026-11-18.md §8, 구단주 11-18) =====
  - G.edited = {d(처음 편집한 날 G.day), y(그 해), k:[종류], n(편집 횟수)}. 한 번 붙으면 지우는 길이 없다(영구). 예전 저장은 undefined = 편집 안 함(이주 없음).
    예전 능력 에디터(11-17에 없앰)가 남긴 true도 편집됨으로 보고, 다음 표시 때 객체로 바꾼다(종류 'legacy').
@@ -55029,8 +55041,10 @@ Object.assign(A,{
   pEditSave(v){ const id=+v, p=G.players[id]||(G.arch&&G.arch[id]); if(!p)return; const nm=$('#pe-nm'), no=$('#pe-no'); /* 이름·등번호만(능력 에디터 없음, 구단주 결정 11-17). 얼굴은 고르는 즉시 저장(cosmFace) */
     /* 모두 먼저 검사하고, 통과하면 한꺼번에 바꾼다: 등번호가 틀렸는데 이름만 바뀌던 문제(외부 검수 11-17) */
     const noCh=!!(no&&G.players[id]&&String(no.value).trim()!==String(jno(p))), nmCh=!!(nm&&cosmNameClean(nm.value)!==p.name);
-    let e=(nmCh?cosmNameErr(nm.value):'')||(noCh?playerNoErr(id,no.value):'');
-    if(!e&&noCh)e=setPlayerNo(id,no.value); if(!e&&nmCh)e=setPlayerName(id,nm.value);
+    const live=G.players[id], bm=$('#pe-bm'), bdd=$('#pe-bdd'), ar=$('#pe-ar'), sc=$('#pe-sc'), b0=live?bdOf(live):null; /* 생일(월·일)·고향(카페 12-01) */
+    const bdCh=!!(live&&bm&&bdd&&b0&&(+bm.value!==b0.m||+bdd.value!==b0.d)), hmCh=!!(live&&ar&&sc&&(ar.value!==areaOf(live)||cosmSchoolClean(sc.value)!==homeSchool(live)));
+    let e=(nmCh?cosmNameErr(nm.value):'')||(noCh?playerNoErr(id,no.value):'')||(bdCh?cosmBdErr(live,bm.value,bdd.value):'')||(hmCh?(cosmHomeWhy(live)||(!cosmSchoolClean(sc.value)?'출신 학교를 입력하세요.':'')):'');
+    if(!e&&noCh)e=setPlayerNo(id,no.value); if(!e&&nmCh)e=setPlayerName(id,nm.value); if(!e&&bdCh)e=cosmSetBd(id,bm.value,bdd.value); if(!e&&hmCh)e=cosmSetHome(id,ar.value,sc.value);
     if(e){ pEditGrab(); UI.pEditErr=e; renderSheet(); return; } UI.pEdit=null; UI.pEditErr=''; UI.pEditD=null; note('선수',`${p.name}${G.players[id]&&p.team!=null?' · '+jno(p)+'번':''} 저장했습니다.`); save(); render(); },
   noTrade(v){ const p=G.players[+v]; if(!p||p.team!==G.user)return; p.noTrade=!p.noTrade; if(p.noTrade&&p.listed){ try{ blockRemove(p.id); }catch(e){ p.listed=false; } } toast(p.noTrade?`${p.name}을(를) 트레이드 불가로 지정했습니다. 다른 구단이 묻지 않습니다.`:`${p.name} 트레이드 불가를 풀었습니다.`); save(); render(); try{ if(UI.sheet!=null)renderSheet(); }catch(e){} },
   ovFiltFold(v,el){ const d=el&&el.closest('details'); if(!d)return; UI.ovFiltOpen=!d.open; setTimeout(()=>{ d.open=UI.ovFiltOpen; },0); }, /* 해외 구단 선수단 검색 옵션 접기(휴대폰, 카페 11-28) */
@@ -60812,8 +60826,8 @@ let _peGame,_peSlot,_peScope=0;
 function pEditScope(){ if(_peGame!==G||_peSlot!==CUR_SLOT){_peGame=G;_peSlot=CUR_SLOT;_peScope++;} return _peScope; }
 function pEditGrab(){ if(typeof document==='undefined')return; const scope=pEditScope(),b=document.querySelector('.pe-box[data-pid]'); if(!b||UI.pEdit==null||+b.dataset.pid!==UI.pEdit||+b.dataset.peScope!==scope)return; const v={}; b.querySelectorAll('input[id],select[id],textarea[id]').forEach(i=>{ v[i.id]=i.value; }); UI.pEditD={id:UI.pEdit,scope,v}; }
 function pEditBox(p){ const scope=pEditScope(),e=UI.pEditErr, arch=!G.players[p.id]; pEditGrab(); const D=UI.pEditD&&UI.pEditD.id===p.id&&UI.pEditD.scope===scope?UI.pEditD.v:{};
-  return `<div class="pe-box cosm-box" data-pid="${p.id}" data-pe-scope="${scope}"><label>이름<input id="pe-nm" maxlength="${COSM_NAME_MAX}" value="${esc(D['pe-nm']??p.name)}" autocomplete="off"></label>${!arch&&p.team!=null?`<label>등번호<input id="pe-no" inputmode="numeric" maxlength="2" value="${esc(D['pe-no']??String(jno(p)))}" autocomplete="off"></label>`:''}<div class="row"><button class="btn small primary" data-a="pEditSave" data-v="${p.id}">저장</button><button class="btn small" data-a="pEditOpen" data-v="">닫기</button></div>${e?`<p class="small bad">${esc(e)}</p>`:''}
-    ${arch?'':cosmFacePick(p)}${p.renamed&&p.renamed.length?`<p class="small muted">이전 이름: ${p.renamed.map(r=>esc(r.from)).join(', ')}</p>`:''}<p class="small muted">이름은 ${COSM_NAME_MAX}자까지. 기록·명단은 새 이름으로 보이고, 이미 나온 기사·소식 문장은 그대로 남습니다. 능력·나이·계약은 바꿀 수 없습니다. 여러 명은 설정 › 게임 설정 › 표시 › 이름·얼굴 일괄 수정에서 바꿉니다.</p></div>`; }
+  return `<div class="pe-box cosm-box" data-pid="${p.id}" data-pe-scope="${scope}"><label>이름<input id="pe-nm" maxlength="${COSM_NAME_MAX}" value="${esc(D['pe-nm']??p.name)}" autocomplete="off"></label>${!arch&&p.team!=null?`<label>등번호<input id="pe-no" inputmode="numeric" maxlength="2" value="${esc(D['pe-no']??String(jno(p)))}" autocomplete="off"></label>`:''}${arch?'':pEditMore(p,D)}<div class="row"><button class="btn small primary" data-a="pEditSave" data-v="${p.id}">저장</button><button class="btn small" data-a="pEditOpen" data-v="">닫기</button></div>${e?`<p class="small bad">${esc(e)}</p>`:''}
+    ${arch?'':cosmFacePick(p)}${p.renamed&&p.renamed.length?`<p class="small muted">이전 이름: ${p.renamed.map(r=>esc(r.from)).join(', ')}</p>`:''}<p class="small muted">이름은 ${COSM_NAME_MAX}자까지. 기록·명단은 새 이름으로 보이고, 이미 나온 기사·소식 문장은 그대로 남습니다. 생일은 월·일만 바꿉니다(태어난 해는 나이와 함께 움직입니다). 고향을 바꾸면 고향 팀 선호도 새 고향을 따릅니다. 능력·나이·계약은 바꿀 수 없습니다. 여러 명은 설정 › 게임 설정 › 표시 › 이름·얼굴 일괄 수정에서 바꿉니다.</p></div>`; }
 /* 사진 바꾸기 창(연필)에 넣는 템플릿 칸: 선수 키(p:id)일 때만 */
 function cosmPhTpl(k){ const m=/^p:(\d+)$/.exec(String(k||'')); const p=m&&G&&G.players[+m[1]]; if(!p)return ''; const F=cosmFace(p); if(!F)return ''; return `<details class="pe-sec" open><summary>템플릿 사진 고르기</summary>${cosmFacePick(p,{noUp:true})}</details>`; }
 
@@ -60880,6 +60894,12 @@ if(typeof document!=='undefined'){
     else if(el.dataset.cosmfile){ const f=el.files&&el.files[0]; if(!f)return; const r=new FileReader(); r.onload=()=>{ if(!UI.cosm)return; const t=String(r.result||'').replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n'); UI.cosm.txt=t; const tx=document.querySelector('#sheet .cosm-txt'); if(tx)tx.value=t; /* 칸에 먼저 넣는다: cosmPv의 cosmDraftGrab이 칸 값을 읽어 파일 내용을 옛 칸 값으로 덮던 문제(외부 검수 11-17) */ el.value=''; A.cosmPv(); }; r.onerror=()=>{ UI.cosm.msg='파일을 읽지 못했습니다.'; UI.cosm.msgBad=true; cosmRedraw(); }; r.readAsText(f); } });
   document.addEventListener('input',e=>{ const el=e.target; if(!UI.cosm||!el||!el.classList)return; if(el.classList.contains('cosm-nm')){ const t=cosmTarget(+el.dataset.id); if(t){ if(el.value===t.o.name)delete UI.cosm.d[el.dataset.id]; else UI.cosm.d[el.dataset.id]=el.value; } const tr=el.closest('tr'); if(tr&&t)tr.classList.toggle('ch',cosmNameClean(el.value)!==t.o.name); const b=document.querySelector('#sheet [data-a="cosmSave"]'); if(b){ const n=Object.keys(UI.cosm.d).filter(id=>{ const q=cosmTarget(+id); return q&&cosmNameClean(UI.cosm.d[id])!==q.o.name; }).length; b.disabled=!n; b.textContent=`바꾼 이름 ${n}명 저장`; } } else if(el.classList.contains('cosm-txt'))UI.cosm.txt=el.value; });
 }
+
+/* 생일(월·일)·고향 칸(22c_cosmetic cosmSetBd·cosmSetHome) */
+function pEditMore(p,D){ const b=bdOf(p)||{m:1,d:1}, hw=cosmHomeWhy(p), ar=D['pe-ar']??areaOf(p)??'', sc=D['pe-sc']??homeSchool(p)??'';
+  const bd=`<label>생일<span class="pe-bd"><input id="pe-bm" inputmode="numeric" maxlength="2" value="${esc(D['pe-bm']??String(b.m))}" aria-label="생일 월" autocomplete="off">월 <input id="pe-bdd" inputmode="numeric" maxlength="2" value="${esc(D['pe-bdd']??String(b.d))}" aria-label="생일 일" autocomplete="off">일</span></label>`;
+  const home=hw?(p.foreign?'':`<p class="small muted">${esc(hw)}</p>`):`<label>고향<select id="pe-ar">${AREA.map(a=>`<option value="${esc(a.k)}"${a.k===ar?' selected':''}>${esc(a.k)}</option>`).join('')}</select></label><label>출신 학교<input id="pe-sc" maxlength="14" value="${esc(sc)}" autocomplete="off"></label>`;
+  return bd+home; }
 /* ---------- 플레이 기록(익명, 테스트용) ----------
  테스트 배포 때 '단장을 만들고 어디까지, 몇 년 차까지 하는지'와 어느 기능을 쓰는지, 어디서 막히는지를 보기 위한 기록.
  - TELE.ga(GA4 측정 ID)가 들어 있어 웹 배포판은 기본으로 켜진다(사용자 결정 11-09). TELE.ph(PostHog)는 비어 있어 꺼져 있다. 둘 다 비면 아무것도 보내지 않는다.
@@ -61083,6 +61103,9 @@ Object.assign(A,{
    - 게임 화면에 들어왔을 때 아직 안 본 패치가 있으면 한 번 띄운다(본 기록은 이 기기의 브라우저에만 남는다).
    - 처음 화면과 게임 설정에서 언제든 다시 볼 수 있다 */
 const PATCH=[
+  {id:'2026-12-02-bd-home',d:'12월 2일',t:'선수 생일 · 고향 바꾸기',items:[
+    '선수 화면의 고치기에서 이름·등번호·얼굴과 함께 생일(월·일)과 고향(권역·출신 학교)을 바꿀 수 있습니다. 태어난 해는 나이와 함께 움직여 바꿀 수 없고, 고향을 바꾸면 고향 팀 선호도 새 고향을 따릅니다. 드래프트 후보와 그해 지명 신인, 외국인의 고향은 바꿀 수 없습니다.',
+  ]},
   {id:'2026-12-02-terr-pick',d:'12월 2일',t:'신인 1차 지명(연고 지명) 부활 논의',items:[
     '리그 › 협회에서 신인 1차 지명(연고 지명) 부활 안건을 실행위원회(단장 회의)에 올릴 수 있습니다. 12월 10일 표결에서 과반이면 다음 해 드래프트부터 적용됩니다. 다른 구단 단장도 드물게 안건을 올립니다.',
     '구단마다 연고 유망주 몫이 달라 찬반이 갈립니다. 안건을 올린 단장과 친한 구단은 조금 기울고, 친한 단장에게는 표결 전에 분위기를 들을 수 있습니다.',
