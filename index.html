@@ -2074,8 +2074,8 @@ a.pl,a.tl{color:inherit;text-decoration:underline;text-decoration-color:rgba(143
 @media(min-width:1100px){ #sheet .sheet.ngt3>.ng3{grid-template-columns:250px minmax(280px,.85fr) minmax(440px,1.15fr)} }
 .ng-right{display:flex;flex-direction:column;gap:10px;min-height:0;overflow:auto;scrollbar-width:thin}
 .ngt3 .ngr:has(>.ngc.seg){grid-template-columns:26px minmax(0,1fr) minmax(96px,auto)!important}.ngt3 .ngr>.ngc.seg{grid-column:2/-1;grid-row:2}
-.ng-pl{display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--panel);overflow:auto;scrollbar-width:thin}.ng-pl-h{display:flex;gap:8px;align-items:center}.ng-pl-h .av{width:44px;height:54px}.ng-pl-h b{display:block;font-size:15px}.ng-pl h4{margin:4px 0 0;font-size:12px;color:var(--muted)}
-.ng-pl-d{display:grid;gap:4px;margin:0}.ng-pl-d>div{display:flex;justify-content:space-between;gap:8px;font-size:12.5px}.ng-pl-d dt{color:var(--muted)}.ng-pl-d dd{margin:0;text-align:right;font-weight:600}
+.ng-pl{display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--line);border-radius:6px;background:var(--panel);overflow:auto;scrollbar-width:thin}.ng-pl-h{display:flex;gap:8px;align-items:center}.ng-pl-h .av{width:44px;height:54px}.ng-pl-h b{display:block;font-size:16px}.ng-pl h4{margin:4px 0 0;font-size:12px;color:var(--muted)}
+.ng-pl-d{display:grid;gap:4px;margin:0}.ng-pl-d>div{display:flex;justify-content:space-between;gap:8px;font-size:12px}.ng-pl-d dt{color:var(--muted)}.ng-pl-d dd{margin:0;text-align:right;font-weight:600}
 .ng-right>.ng-mid{flex:none!important;min-height:auto!important;overflow:visible!important}.ng-right .ng-rows{flex:none!important;max-height:none!important;overflow:visible!important}.ng-right>.ng-rep{flex:none}
 @media(max-width:1099px){.ngt3 .ng3>.ng-right{order:1!important;overflow:visible}.ngt3 .ng3>.ng-chat{order:2!important}.ngt3 .ng3>.ng-pl{order:3!important;overflow:visible}}
 /* 읽기·누르기 개선: 작은 글씨 11px, 버튼 높이 30px 이상 */
@@ -51302,7 +51302,7 @@ function invFM(){ facInit(); try{ aiFacAll(); }catch(e){} const tid=G.user, t=te
     <div class="fvx-kv">${kv('수용 인원',cap.toLocaleString('ko-KR')+'석')}${kv('올해 홈 평균',A.n?Math.round(A.sum/A.n).toLocaleString('ko-KR')+'명':P.n?'예상 '+P.avg.toLocaleString('ko-KR')+'명':'-')}${kv('좌석 점유율',A.n?Math.min(100,Math.round(A.sum/(A.cap||A.n*cap)*100))+'%':'-') /* 경기 당시 좌석 수 합으로(구장이 바뀌어도 100%를 넘지 않게) */}${kv('매진',`${A.so||0}회 / ${A.n}경기`)}
       ${kv('담장 거리',`좌 ${D.lf} · 중 ${D.cf} · 우 ${D.rf}m`,1)}${kv('담장 높이',`좌 ${D.wl} · 중 ${D.wc} · 우 ${D.wr}m`,1)}${kv('홈런 지수',`우타 ${Math.round(parkHRM(tid,'R')*100)} · 좌타 ${Math.round(parkHRM(tid,'L')*100)}`)}${kv('시즌 예상 관중',P.att.toLocaleString('ko-KR')+'명')}
       ${kv('표값 수입',money(P.ticket))}${kv('구장 부대 수입',P.fnb+P.prem+P.ad>0?money(P.fnb+P.prem+P.ad):'<span class="muted">없음 · 매점·프리미엄석·전광판을 3단계 이상으로 올리면 생깁니다</span>')}</div>
-    <div class="fvx-pr"><span>티켓 가격</span><div class="seg">${PRICE.map((x,i)=>`<button data-a="stadPrice" data-v="${i}" class="${S.price===i?'on':''}">${x.l}</button>`).join('')}</div></div><p class="fvx-note">${esc(PRICE[S.price].d)} 홈런 지수 100 = 리그 평균.</p>${fenceBox(tid)}${stadXpCard(tid)}</section>`; /* 관중석 증설(35c) */
+    <div class="fvx-pr"><span>티켓 가격</span><div class="seg">${PRICE.map((x,i)=>`<button data-a="stadPrice" data-v="${i}" class="${S.price===i?'on':''}">${x.l}</button>`).join('')}</div></div><p class="fvx-note">가격 효과 ${hiI(PRICE[S.price].d+' 홈런 지수 100 = 리그 평균.')}</p>${fenceBox(tid)}${stadXpCard(tid)}</section>`; /* 관중석 증설(35c) */
   /* 리그 비교 */
   const att=i=>{ const x=(G.sea.att&&G.sea.att[i])||{n:0,sum:0}; return x.n?x.sum/x.n:0; }, occ=i=>{ const x=(G.sea.att&&G.sea.att[i])||{n:0,sum:0}; return x.n?Math.min(100,x.sum/(x.cap||x.n*stadCap(i))*100):0; }, sTot=i=>sum(STAD_ITEMS.map(x=>stadOf(i).lv[x.k]||0));
   const cmp=`<section class="card fvx-cmp">${sfChart(`훈련 시설 · 리그 ${G.teams.length}개 구단`,[...FACK.map(k=>({l:FACI[k].l,v:F.it[k],all:fAll(k)})),{l:'종합 등급',v:F.lv,all:lgLv}],0,FAC_MAX)}
@@ -51310,7 +51310,7 @@ function invFM(){ facInit(); try{ aiFacAll(); }catch(e){} const tid=G.user, t=te
   /* 오른쪽: 고른 시설 */
   const [kind,k]=sel.split(':'); let dh='';
   if(kind==='fac'&&FACI[k]){ const D0=FACI[k], lv=F.it[k]||0, b=F.bld[k], nx=lv+1, mx=facMax(k);
-    dh=`<h2>${esc(D0.l)}</h2>${star(lv,mx)}<p class="fvx-cur"><b>${lv}단계</b> ${esc(D0.lv[lv])} · 리그 ${rank(lv,fAll(k))}위 · 유지비 연 ${money(D0.up[lv])}</p><p>${esc(D0.d)}</p>${(()=>{ const t=facGainTxt(k,lv); return t?`<p class="small"><b>${esc(t)}</b></p>`:''; })()}
+    dh=`<h2>${esc(D0.l)}</h2>${star(lv,mx)}<p class="fvx-cur"><b>${lv}단계</b> ${esc(D0.lv[lv])} · 리그 ${rank(lv,fAll(k))}위 · 유지비 연 ${money(D0.up[lv])} ${hiI(D0.d)}</p>${(()=>{ const t=facGainTxt(k,lv); return t?`<p class="small"><b>${esc(t)}</b></p>`:''; })()}
       ${b?`<div class="note warn">${esc(D0.lv[b.lv])} ${b.pm>G.day?`인허가 중 · ${dmdA(b.pm)} 착공 예정`:'공사 중'} · ${dmdA(b.done)} 완공</div>`:lv>=mx?'<div class="note good">최고 단계입니다.</div>':`<dl class="fvx-nx"><div><dt>다음 단계</dt><dd>${nx}단계 · ${esc(D0.lv[nx])}</dd></div><div><dt>공사비</dt><dd>${money(D0.c[nx])}</dd></div><div><dt>공사 기간</dt><dd>${D0.days[nx]}일</dd></div><div><dt>유지비</dt><dd>연 ${money(D0.up[nx])}</dd></div></dl>
       ${facRouteBtns(k,'fvx-btn')}`}
       ${lv>=2&&!FACX.includes(k)?(()=>{ const age=facAgeOf(G.user,k); return `<p class="small">시설 연식 <b>${age}년</b> · 10년이 넘으면 해마다 낡아 한 단계씩 내려갈 수 있습니다.${age>=6&&!b?` <button class="btn small" data-a="facRefurb" data-v="${k}">보수 공사 · ${money(facRefurbCost(k))}</button>`:''}</p>`; })():''}<p class="fvx-note">재원 안내 ${hiI('큰 시설 투자는 운영 예산이 아니라 구단 현금, 모기업 투자, 명명권 후원, 지자체 보조로 합니다. 모기업은 구단주 신뢰와 지난 결산을 보고, 한 시즌에 두 번은 잘 내주지 않습니다. 명명권은 성적·관중 조건이, 지자체 보조는 지역 교실·지역 채용 약속이 붙습니다. 높은 단계는 기반 시설과 그 시설을 쓸 사람이 먼저 있어야 하고, 큰 공사는 시 인허가를 거칩니다.')}</p>`; }
@@ -52810,6 +52810,9 @@ function stadView(part){ const tid=G.user, S=stadOf(tid), cap=stadCap(tid), P=st
 /* ---------- 구단 연대기 ---------- */
 const CHK={season:'시즌',trade:'트레이드',fa:'FA',draft:'신인 지명',found:'창단',mgr:'감독',stad:'구장',cap:'주장',award:'수상',star:'프랜차이즈',legend:'레전드',fired:'단장',join:'단장',spon:'스폰서',gm:'단장',staff:'스태프',fac:'시설',retNo:'영구결번',move:'이적·계약',contract:'계약',retire:'은퇴',owner:'구단주',coach:'코치',scout:'스카우트',analyst:'전력분석원',manager:'감독',mil:'병역'};
 /* 구단 기록 조회는 소유권과 분리한다. 조회를 위해 G.user를 바꾸거나 운영 데이터를 만들지 않는다. */
+/* 최근 기록 요약(owner 12-01 UI 정리): 같은 해 같은 종류의 "창단 추가 지명 …"처럼 머리말이 같은 줄이 이어지면 한 줄(N명)로 묶고 이름은 ⓘ로 */
+function chronCompact(L){ const out=[], key=t=>{ let m=/^창단 (?:\d+라운드 \d+순위 |추가 지명 )([^(]+)/.exec(t); if(m)return ['창단 지명',m[1].trim()]; m=/^(자유계약 영입|방출) ([^(·]+)/.exec(t); return m?[m[1],m[2].trim()]:null; };
+  for(const x of L){ const k=key(x.t||''), last=out[out.length-1]; if(k&&last&&last._p===k[0]&&last.y===x.y){ last._n.push(k[1]); last.t=`${k[0]} ${last._n.length}명`; last.tip=last._n.join(', '); continue; } out.push(k?{...x,_p:k[0],_n:[k[1]]}:x); } return out; }
 function clubRecords(tid){ return typeof clubChron==='function'?clubChron(tid):(G.chron||[]).filter(x=>x.tid===tid).slice().sort((a,b)=>(a.d??dnum(a.y,1,1))-(b.d??dnum(b.y,1,1))); }
 function clubArchiveState(tid){ const all=UI.clubArchive||{}; return all[tid]||{year:'all',kind:'all',page:0}; }
 function clubArchiveControls(tid,C){ const f=clubArchiveState(tid), ys=[...new Set(C.map(x=>x.y))].sort((a,b)=>b-a), ks=[...new Set(C.map(x=>x.k))].sort((a,b)=>(CHK[a]||a).localeCompare(CHK[b]||b,'ko'));
@@ -52897,7 +52900,7 @@ function clubFm0(tid0,noOwn){ const tid=tid0??G.user, mine=tid===G.user&&!G.unem
     ${col('프랜차이즈 스타',(mine?domestic(tid).filter(isFranchise):(()=>{ const D=domestic(tid), S=D.map(p=>p.pw===undefined?undefined:JSON.stringify(p.pw)); try{ return D.filter(isFranchise); } finally{ D.forEach((p,n)=>{ if(S[n]===undefined)delete p.pw; else p.pw=JSON.parse(S[n]); }); } })()).map(p=>`<button class="fx-li" data-a="player" data-v="${p.id}"><b>${esc(p.name)}</b><span>${posLabel(p)}</span></button>`),'아직 없음')}
     ${col('영구결번',retNosOf(tid).map(r=>`<div class="fx-li"><b>${r.no}번 ${esc(r.name)}</b><span>${r.y}년</span></div>`),'아직 없음')}
     ${col('부상 선수',playersOf(tid).filter(p=>p.injOut>0).sort((a,b)=>b.injOut-a.injOut).map(p=>`<button class="fx-li fx-li-v" data-a="player" data-v="${p.id}"><b>${esc(p.name)}</b><span class="neg">${esc(injNow(p))} ${p.injOut}일</span></button>`),'없음')}
-    <div class="fx-col fx-col2"><h4>최근 구단 기록</h4>${clubRecords(tid).slice(-12).reverse().map(x=>`<div class="fx-li"><span>${x.y} ${CHK[x.k]||esc(x.k)}</span><b>${esc(x.t)}</b></div>`).join('')||'<p class="fx-none">아직 없음</p>'}</div></div>`,
+    <div class="fx-col fx-col2"><h4>최근 구단 기록</h4>${chronCompact(clubRecords(tid).slice(-60)).slice(-12).reverse().map(x=>`<div class="fx-li"><span>${x.y} ${CHK[x.k]||esc(x.k)}</span><b>${esc(x.t)}${x.tip?` ${hiI(x.tip)}`:''}</b></div>`).join('')||'<p class="fx-none">아직 없음</p>'}</div></div>`,
     (mine?fb('go','club:chron','연대기')+fb('go','club:rel','관계도'):ob('chTab','chron','연대기')));
   /* 명예의 전당: 지금까지 쌓인 리그 역사(G.history)와 구단 기록 */
   const yrs=f=>H.filter(f).map(h=>h.y), tro=(ic,ys,l,n)=>`<div class="fx-tro${(n??ys.length)?'':' none'}">${ic}<b>${n??ys.length}</b><span>${l}</span><i>${ys.slice(-3).join(', ')}</i></div>`;
@@ -53170,7 +53173,7 @@ function newStadMegaTip(){ const M=NEWSTAD_MEGA, o=NEWSTAD.find(x=>x.mega); retu
 function stadXpOpen(){ const c=G.cal; if(!c)return null; return G.day<=c.end?c.open:onOrAfter(G.year+1,3,25,6); }
 function stadXpCard(tid){ tid=tid??G.user; const S=stadOf(tid), q=S.xq, D=stadXpDem(tid), cap=stadCap(tid), t=team(tid);
   const head=`<div class="row between"><b>관중석 증설 <button type="button" class="hi-i" aria-label="증설 규칙 보기" data-tip="${esc(stadXpTip())}">i</button></b><span class="small">지금 <b class="num">${cap.toLocaleString('ko-KR')}석</b>${S.xpN?` · 증설 ${S.xpN}/${STADX_RULE.n}번`:''}</span></div>`;
-  const dem=D?`<p class="small keep">${D.cur?'올해':D.y+'년'} 점유율 <b>${stadXpPct(D.occ)}%</b> · 매진 <b>${D.so}회</b>/${D.n}경기 → ${stadXpDemOk(D)?'<span class="good">증설 명분이 됩니다</span>':'<span class="bad">증설 명분이 부족합니다</span>'}</p>`:'<p class="small keep">관중 기록이 쌓이면(홈 36경기 이상) 증설을 검토할 수 있습니다.</p>';
+  const dem=D?`<p class="small keep">${D.cur?'올해':D.y+'년'} 점유율 <b>${stadXpPct(D.occ)}%</b> · 매진 <b>${D.so}회</b>/${D.n}경기 → ${stadXpDemOk(D)?'<span class="good">증설 명분이 됩니다</span>':'<span class="bad">증설 명분이 부족합니다</span>'}</p>`:'';
   if(q){ const X=STADX_K[q.k];
     const st=q.stage==='talk'?`<div class="note">${esc(t.city)}시와 ${X.l} 협의 중 · ${dmdA(q.res)}쯤 결과 · ${oddsShort(q.p??stadXpOdds(tid))}</div>`
       :q.stage==='ok'?`<div class="note good">${X.l} 합의 완료 · ${dmdA(q.exp)}까지 착공</div><div class="row between"><span class="small">구단 부담 <b class="num">${money(stadXpCost(q.k).club)}</b> · 지금 착공하면 ${dmdA(G.day+facPermitDays(tid)+X.days)}쯤 완공(인허가 ${facPermitDays(tid)}일 + 공사 ${X.days}일)</span><button class="btn small primary" data-a="stadXpStart" ${stadWindow()?'':'disabled'}>착공</button></div>${stadWindow()?'':'<p class="small keep muted">공사는 10월~2월에만 시작할 수 있습니다.</p>'}`

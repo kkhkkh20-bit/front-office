@@ -31,6 +31,9 @@ function stadView(part){ const tid=G.user, S=stadOf(tid), cap=stadCap(tid), P=st
 /* ---------- 구단 연대기 ---------- */
 const CHK={season:'시즌',trade:'트레이드',fa:'FA',draft:'신인 지명',found:'창단',mgr:'감독',stad:'구장',cap:'주장',award:'수상',star:'프랜차이즈',legend:'레전드',fired:'단장',join:'단장',spon:'스폰서',gm:'단장',staff:'스태프',fac:'시설',retNo:'영구결번',move:'이적·계약',contract:'계약',retire:'은퇴',owner:'구단주',coach:'코치',scout:'스카우트',analyst:'전력분석원',manager:'감독',mil:'병역'};
 /* 구단 기록 조회는 소유권과 분리한다. 조회를 위해 G.user를 바꾸거나 운영 데이터를 만들지 않는다. */
+/* 최근 기록 요약(owner 12-01 UI 정리): 같은 해 같은 종류의 "창단 추가 지명 …"처럼 머리말이 같은 줄이 이어지면 한 줄(N명)로 묶고 이름은 ⓘ로 */
+function chronCompact(L){ const out=[], key=t=>{ let m=/^창단 (?:\d+라운드 \d+순위 |추가 지명 )([^(]+)/.exec(t); if(m)return ['창단 지명',m[1].trim()]; m=/^(자유계약 영입|방출) ([^(·]+)/.exec(t); return m?[m[1],m[2].trim()]:null; };
+  for(const x of L){ const k=key(x.t||''), last=out[out.length-1]; if(k&&last&&last._p===k[0]&&last.y===x.y){ last._n.push(k[1]); last.t=`${k[0]} ${last._n.length}명`; last.tip=last._n.join(', '); continue; } out.push(k?{...x,_p:k[0],_n:[k[1]]}:x); } return out; }
 function clubRecords(tid){ return typeof clubChron==='function'?clubChron(tid):(G.chron||[]).filter(x=>x.tid===tid).slice().sort((a,b)=>(a.d??dnum(a.y,1,1))-(b.d??dnum(b.y,1,1))); }
 function clubArchiveState(tid){ const all=UI.clubArchive||{}; return all[tid]||{year:'all',kind:'all',page:0}; }
 function clubArchiveControls(tid,C){ const f=clubArchiveState(tid), ys=[...new Set(C.map(x=>x.y))].sort((a,b)=>b-a), ks=[...new Set(C.map(x=>x.k))].sort((a,b)=>(CHK[a]||a).localeCompare(CHK[b]||b,'ko'));
@@ -118,7 +121,7 @@ function clubFm0(tid0,noOwn){ const tid=tid0??G.user, mine=tid===G.user&&!G.unem
     ${col('프랜차이즈 스타',(mine?domestic(tid).filter(isFranchise):(()=>{ const D=domestic(tid), S=D.map(p=>p.pw===undefined?undefined:JSON.stringify(p.pw)); try{ return D.filter(isFranchise); } finally{ D.forEach((p,n)=>{ if(S[n]===undefined)delete p.pw; else p.pw=JSON.parse(S[n]); }); } })()).map(p=>`<button class="fx-li" data-a="player" data-v="${p.id}"><b>${esc(p.name)}</b><span>${posLabel(p)}</span></button>`),'아직 없음')}
     ${col('영구결번',retNosOf(tid).map(r=>`<div class="fx-li"><b>${r.no}번 ${esc(r.name)}</b><span>${r.y}년</span></div>`),'아직 없음')}
     ${col('부상 선수',playersOf(tid).filter(p=>p.injOut>0).sort((a,b)=>b.injOut-a.injOut).map(p=>`<button class="fx-li fx-li-v" data-a="player" data-v="${p.id}"><b>${esc(p.name)}</b><span class="neg">${esc(injNow(p))} ${p.injOut}일</span></button>`),'없음')}
-    <div class="fx-col fx-col2"><h4>최근 구단 기록</h4>${clubRecords(tid).slice(-12).reverse().map(x=>`<div class="fx-li"><span>${x.y} ${CHK[x.k]||esc(x.k)}</span><b>${esc(x.t)}</b></div>`).join('')||'<p class="fx-none">아직 없음</p>'}</div></div>`,
+    <div class="fx-col fx-col2"><h4>최근 구단 기록</h4>${chronCompact(clubRecords(tid).slice(-60)).slice(-12).reverse().map(x=>`<div class="fx-li"><span>${x.y} ${CHK[x.k]||esc(x.k)}</span><b>${esc(x.t)}${x.tip?` ${hiI(x.tip)}`:''}</b></div>`).join('')||'<p class="fx-none">아직 없음</p>'}</div></div>`,
     (mine?fb('go','club:chron','연대기')+fb('go','club:rel','관계도'):ob('chTab','chron','연대기')));
   /* 명예의 전당: 지금까지 쌓인 리그 역사(G.history)와 구단 기록 */
   const yrs=f=>H.filter(f).map(h=>h.y), tro=(ic,ys,l,n)=>`<div class="fx-tro${(n??ys.length)?'':' none'}">${ic}<b>${n??ys.length}</b><span>${l}</span><i>${ys.slice(-3).join(', ')}</i></div>`;
