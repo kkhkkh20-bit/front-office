@@ -11,7 +11,7 @@ Updated 2026-12-01 (PC session).
 ## Branches / folders
 - main = 7fca2e7 (deployed am 12-01: scout board, returnee door). `fixes-1201` (../fo-scout) = 78dbd79 + f0e4694 + 20cf9a9 (+ this STATUS), deploy pending the 외국인 filter run.
 - front-office folder: branch engine-1201, engine audit batch + another agent's uncommitted engine fixes (match UI files 21_cast/22_pbp/23_match_dashboard...). Do not switch branches there. Before deploying it: commit, `git merge main`, keep all patch-note entries, re-run world PASS and engine goldens.
-- codex/engine-rules: da71744 adds situational reactions, sliding defense, reverse throws, three-fielder bloopers, error recovery and baserunner slides to 3D replays. See HANDOFF.md for checks.
+- codex/engine-rules: b855bb7 adds wall catches, diving stops, first-base scoops, pitcher coverage, tag-ups and varied steals to the expanded 3D broadcast. See HANDOFF.md for checks.
 - codex-balance branch: Codex balance harness (not reviewed yet).
 
 ## fixes-1201 contents

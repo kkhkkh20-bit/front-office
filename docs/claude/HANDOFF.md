@@ -116,3 +116,12 @@ Checks passed: static, full new-game state and main RNG (1,511,372 draws), Rain 
 - Full HTML and 3D build, static check and new-game state/main RNG baseline passed. Rule filters `투구 기록 생성은 경기 난수`, `도루 실패로 잡은 아웃` and `끝내기 주자 이동이 중계 기록과 같으며` passed.
 - Chrome WebGL `--situational-reactions` and `--fielding-motions` passed. They use controlled play rows with a seeded real roster and exercise all seven new reaction clips, six fielding or running situations, results, highlights, fixed camera and seek cleanup. The 1366×768 and 390×844 broadcast viewport checks passed.
 - Full Chrome WebGL replay passed pause/resume, inning skip and all 70 plays. The 2-0 final score, 6-2 hits and 0-1 errors matched the record. The `--baserunning` check also passed home tag, multi-runner advances, pickoff, seek and opening pitching change. No deployment.
+
+## 2026-12-01 — More fielding and runner variants
+
+- Branch: codex/engine-rules. Change commit: b855bb7.
+- Select a leaping catch on a recorded fly out near the fence and a diving stop on suitable lateral infield ground-outs. Add the low catch and one-bounce ball path for a first-base scoop, plus pitcher coverage when the first baseman ranges away from the bag. The animations use the existing player rig.
+- Wait for the actual catch before releasing the scoring runner on a recorded sacrifice fly. Allow second baseman or shortstop coverage on second-base steals and vary the runner between feet-first, headfirst and hook slides.
+- Baseball references: [leaping catch and diving stop](https://www.mlb.com/news/michael-bourn-makes-leaping-catch-at-wall/c-148802584) and [first-base scoops](https://www.mlb.com/glossary/positions/first-baseman).
+- HTML and 3D build, static check, new-game state/main RNG check, the rule filters `끝내기 주자 이동이 중계 기록과 같으며` and `도루 실패로 잡은 아웃`, and 1366×768 / 390×844 broadcast viewport checks passed. Chrome WebGL `--fielding-motions` verified all six new situations using controlled play records. It also verified the existing sliding double play, reverse throw, outfield slide, bloop, error recovery, third-base slide and seek cleanup.
+- Full Chrome WebGL replay passed pause/resume, inning skip and all 70 events. The final 2-0 score, 6-2 hits and 0-1 errors matched the game record. No deployment.
