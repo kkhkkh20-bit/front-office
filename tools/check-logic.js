@@ -13364,6 +13364,71 @@ T('[owner 12-01 영입 집중] 필터 하나를 바꾸면 바로 적용되고 �
   const r0=__rngState(), m0=G.mail.length; G.rfLast=-99; rfDaily(); ok(G.mail.length===m0+1,'주간 추천 소식이 없음'); ok(__rngState()===r0,'추천이 본게임 난수를 씀');
   const m1=G.mail.length; rfDaily(); ok(G.mail.length===m1,'7일 안에 다시 알림'); G.rfLast=G.day-7; rfDaily(); ok(G.mail.length===m1,'새 선수 없으면 알림 없음');
   rfReset(); G.rfLast=-99; rfDaily(); ok(G.mail.length===m1,'전체 필터에서 알림'); ok(rfIsDef(rfCur()),'초기화'); });
+T('[엔진 결함 12-01] 감독 모드 교체는 경기 명단·징계·휴식 지시를 적용한다',()=>{
+  const day=1000, p={id:11,isP:true,team:2}, fs={tid:2,pen:[p],spAll:[],used:new Set(),cur:{id:2}};
+  const rest=mcfPitchRest, oldGame=G;
+  G={day};
+  try{
+    mcfPitchRest=q=>!!q.testRest;
+    ok(mgElig(fs,p,day),'정상 불펜도 교체 불가');
+    ok(!mgElig(fs,{id:19,isP:true,team:2},day),'경기 명단 밖 투수 등판 허용');
+    p.susp=day+1; ok(!mgElig(fs,p,day),'출장정지 투수 등판 허용'); delete p.susp;
+    p.boy=day+1; ok(!mgElig(fs,p,day),'팀 징계 투수 등판 허용'); delete p.boy;
+    p.testRest=true; ok(!mgElig(fs,p,day),'감독 회의에서 쉰 투수 등판 허용');
+  } finally {mcfPitchRest=rest; G=oldGame;}
+});
+T('[엔진 결함 12-01] 가상 이닝에서 번트 안타의 2루 주자도 한 베이스 진루한다',()=>{
+  const runner={id:11,key:1}, batter={id:12,key:2};
+  const result=earnedBasesStep([null,runner,null],{o:'1B',bunt:'hit',b:batter});
+  ok(result.base[0]===batter&&result.base[1]==null&&result.base[2]===runner,'번트 안타에 2루 주자가 그대로 남음');
+});
+T('[엔진 결함 12-01] 가상 이닝에서도 스퀴즈 득점과 홈 아웃을 재구성한다',()=>{
+  const runner={id:11,key:1}, batter={id:12,key:2};
+  const sac=earnedBasesStep([null,null,runner],{o:'SAC',squeeze:true,b:batter,moves:[{id:11,from:3,to:4,result:'safe'}]});
+  ok(sac.scored[0]===runner&&sac.base.every(x=>x==null),'스퀴즈 득점 누락');
+  const fc=earnedBasesStep([null,null,runner],{o:'OUT',squeeze:true,fc:true,b:batter,moves:[{id:11,from:3,to:4,result:'out'}]});
+  ok(!fc.scored.length&&fc.base[0]===batter&&!fc.base[2],'스퀴즈 홈 아웃 또는 타자 출루 누락');
+});
+function engine1201Script(kind){
+  buildWorld({lite:true});
+  claimTeam(6);
+  const h=G.user,a=otherT(),d=G.cal.open+20;
+  G.day=d;
+  const old={outcome,relAvail,mgPlay,stealTry,coachBuntAdj,FO_RNG}, cal={...CAL};
+  let n=0, forceBunt=false;
+  try{
+    Object.assign(CAL,{pko:0,pkoE:0,pb:0,wp:0,ofE:0});
+    stealTry=()=>0;
+    relAvail=()=>false;
+    outcome=(b,p,dv,fp,fs)=>{ LBIP=null; if(fs.tid!==h)return 'K'; n++; if(kind==='blow')for(const p of fs.pen)fs.used.add(p.id); return kind==='blow'&&n<=4?'HR':kind==='blow'||n!==1?'K':'3B'; };
+    if(kind==='empty-bunt'){
+      coachBuntAdj=()=>-.04;
+      FO_RNG=()=>{ if(forceBunt){forceBunt=false;return .999;} return (old.FO_RNG||FO_RNG0)(); };
+      mgPlay=(mgr,X)=>{if(X.half!==0||X.bs.idx!==1)return null;forceBunt=true;return {bu:'bh'};};
+    }else if(kind!=='blow'){
+      mgPlay=(mgr,X)=>X.half===0&&X.outs===0&&X.base[2]?{sq:{pl:'ss',down:1,hit:true,safe:0}}:null;
+    }
+    return simGame(d,h,a,false,{mgr:kind==='blow'?null:mgNew(null,'a'),pitchRecords:false});
+  }finally{
+    outcome=old.outcome; relAvail=old.relAvail; mgPlay=old.mgPlay; stealTry=old.stealTry;
+    coachBuntAdj=old.coachBuntAdj; FO_RNG=old.FO_RNG; Object.assign(CAL,cal);
+  }
+}
+T('[엔진 결함 12-01] 불펜 소진 때 대량 실점 교체를 허위 기록하지 않는다',()=>{
+  const g=engine1201Script('blow');
+  ok(g.score.a===4&&g.S.h.pitchers.length===1,'네 점을 내주고 선발이 계속 던지는 상황 필요');
+  ok(g.ev.some(x=>x.t.startsWith('비상 계속 투구')),'대체 투수 없음 기록 누락');
+  ok(!g.ev.some(x=>x.t.startsWith('대량 실점: 이닝 중 투수 교체')),'교체 없이 교체 소식 기록');
+});
+T('[엔진 결함 12-01] 스퀴즈 홈 아웃은 번트 안타가 아닌 야수선택으로 기록한다',()=>{
+  const g=engine1201Script('squeeze'), row=g.pbp.find(x=>x[18]?.sq);
+  ok(row&&row[3]==='OUT'&&row[18].fc&&row[18].ab===1&&row[18].outBase===4&&row[14][0].result==='out','스퀴즈 홈 아웃을 번트 안타로 기록: '+JSON.stringify(row));
+  ok(g.S.h.fd.get(row[2])?.P?.a===1,'홈 송구한 투수의 보살 누락');
+});
+T('[엔진 결함 12-01] 누상 주자가 없는 기습 번트에는 야수선택이 없다',()=>{
+  const row=engine1201Script('empty-bunt').pbp.find(x=>x[18]?.bunt);
+  ok(row?.[3]==='OUT'&&row[18].bunt==='out'&&row[4]===1&&row[5].every(id=>!id),'기습 번트 아웃 뒤 타자가 1루에 남음: '+JSON.stringify(row));
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
