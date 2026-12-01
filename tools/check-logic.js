@@ -13618,6 +13618,17 @@ T('[카페 12-01 생일·고향 꾸미기] 생일은 월·일만(나이·태어�
   const fo=Object.values(G.players).find(q=>q.foreign); if(fo)ok(cosmSetHome(fo.id,to.k,'x고')!=='','외국인은 고향 불가'); const nw=domestic(G.user).find(q=>q.id!==p.id); nw.draft=Object.assign({},nw.draft||{},{y:G.year}); ok(cosmSetHome(nw.id,to.k,'x고')!=='','그해 지명 신인은 고향 불가');
   ok(JSON.stringify(p.r)===r0&&p.pot===pot0&&!G.edited&&JSON.stringify(withRng(rngHash('t'),()=>R()))===rng,'능력·잠재력·편집 표시·난수 그대로');
 });
+T('[미국 동부·서부 12-01] 미국 두 리그는 구단 15개씩 동부·서부. 맡은 쪽은 그대로, 반대쪽은 덜 안다. 예전 배치(쪽 없음)는 양쪽 그대로, 다른 리그·AI는 그대로',()=>{ fresh();
+  for(const lg of ['MLB','AAA']){ const h=OVL_C[lg].map((c,i)=>wkHalfOf(lg,i)); ok(h.filter(x=>x==='E').length===15&&h.filter(x=>x==='W').length===15,lg+' 15개씩'); } ok(wkHalfOf('NPB',0)===null,'다른 리그는 나누지 않는다');
+  ok(OVL_C.AAA.every((c,i)=>wkHalfOf('AAA',i)===wkHalfOf('MLB',i)),'트리플A는 모구단을 따른다');
+  const s=G.scouts[0], K=(l,h)=>wkKnow(G.user,l,h); const n0=[K('MLB','E'),K('MLB','W'),K('NPB')]; ok(n0[0]===n0[1],'스카우트가 없으면 양쪽 같다');
+  ok(sbAssign(s.id,'intl','MLB')===''&&s.half==null,'리그 키만 주면 쪽 없음(예전 방식)'); s.since=G.day-240; const L=[K('MLB','E'),K('MLB','W')]; ok(L[0]===L[1]&&L[0]>n0[0],'예전 배치는 양쪽 그대로: '+L);
+  ok(sbAssign(s.id,'intl','MLB:E')===''&&s.half==='E'&&s.lg==='MLB'&&s.since===G.day-240,'동부 배치(머문 날 유지)'); const E=[K('MLB','E'),K('MLB','W'),K('AAA','E'),K('AAA','W')];
+  ok(E[0]===L[0],'맡은 쪽은 그대로'); ok(E[1]<E[0]&&E[1]>n0[1],'반대쪽은 덜 알지만 없는 것보다 낫다: '+E); ok(E[2]>E[3],'다른 리그도 같은 쪽을 더 안다'); ok(K('MLB')===Math.round((E[0]+E[1])/2),'리그 통째 값은 평균'); ok(K('NPB')===n0[2],'일본 그대로');
+  const eE=G.wps.L.find(e=>e.lg==='MLB'&&wkHalfE(e)==='E'), eW=G.wps.L.find(e=>e.lg==='MLB'&&wkHalfE(e)==='W'); ok(wkView(G.user,eE).K===E[0]&&wkView(G.user,eW).K===E[1],'선수 보기는 그 선수 구단 쪽 지식');
+  const ai=G.teams.find(t=>t.id!==G.user).id; ok(wkKnow(ai,'MLB','E')===wkKnow(ai,'MLB','W')&&wkKnow(ai,'MLB')===wkKnow(ai,'MLB','E'),'AI 구단은 양쪽 같다');
+  ok(sbAssign(s.id,'intl','NPB')===''&&s.half==null,'다른 리그로 옮기면 쪽 표시 지움');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

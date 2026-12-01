@@ -23,7 +23,7 @@ const rfStyO=[['all','모든 유형'],...RF_STY_B.map(([k,l])=>[k,'타자 · '+l
 /* 리그별 조사 현황: 지식 %, 발견/전체, 담당 스카우트. 자료가 부족하면 스카우트 보내기 */
 function rfCoverage(){ const all=rfRowsAll(), by={}; for(const e of all){ const o=by[e.lg]=by[e.lg]||{n:0,f:0}; o.n++; if(rfFound(e))o.f++; }
   return `<div class="rf-cov">${Object.keys(WK.reg).map(lg=>{ const o=by[lg]||{n:0,f:0}, K=wkKnow(G.user,lg), b=sbLgScout(lg), low=K<WK.rough||o.f<o.n*.7;
-    return `<div class="rf-cv${low?' low':''}"><b>${esc(OVL_LBL[lg])}</b><span>지식 ${K}%</span><span>발견 ${o.f}/${o.n}</span><small>${b?esc(b.s.name)+(b.own?'':' (절반)'):'스카우트 없음'}</small>${low?`<button class="btn small" data-a="rfBoard" data-v="${lg}">${b?'조사 더 하기':'스카우트 보내기'}</button>`:''}</div>`; }).join('')}</div>`; }
+    return `<div class="rf-cv${low?' low':''}"><b>${esc(OVL_LBL[lg])}</b><span>지식 ${WK_HALF[lg]?`동 ${wkKnow(G.user,lg,'E')}% · 서 ${wkKnow(G.user,lg,'W')}%`:K+'%'}</span><span>발견 ${o.f}/${o.n}</span><small>${b?esc(b.s.name)+(b.own?'':' (절반)'):'스카우트 없음'}</small>${low?`<button class="btn small" data-a="rfBoard" data-v="${lg}">${b?'조사 더 하기':'스카우트 보내기'}</button>`:''}</div>`; }).join('')}</div>`; }
 /* 스카우트 직접 요청 상자 */
 function rfReqBox(){ const q=G.rfReq, Q=UI.rfQ=UI.rfQ||{pos:'RF',sty:'pow',lg:'all'}, isP=['SP','RP'].includes(Q.pos);
   const sty=(isP?RF_STY_P.map(([k,l])=>['p'+k,l]):RF_STY_B); if(!sty.some(x=>x[0]===Q.sty))Q.sty=sty[0][0];

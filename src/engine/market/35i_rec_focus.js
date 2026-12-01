@@ -14,7 +14,7 @@ function rfStyleOf(r,isP,ro){ if(!r)return null; const g=k=>+r[k]||0;
   const c=g('con'),p=g('pow'),e=g('eye'),sp=g('spd'),d=g('def'); if(p>=60&&p>=c)return 'pow'; if(c>=60&&c>p)return 'con'; if(sp>=62)return 'spd'; if(d>=62)return 'def'; if(e>=60)return 'eye'; return 'bal'; }
 /* 스카우트 직접 요청(owner 12-01 "우익수 거포 찾아달라"): 포지션·유형(·리그). 스카우트가 나가 있는 리그에서 아직 못 찾은 선수 중 맞는 선수를 매주 조금씩(4주 안팎이면 대부분) 찾아낸다. 난수 없음(해시) */
 function rfReqHit(e){ const q=G.rfReq; if(!q||!e||WORLD_BUILD>0)return false; if(q.lg&&q.lg!=='all'&&e.lg!==q.lg)return false; if(!rfPosOk(e,q.pos))return false; if(rfStyleOf(e.r,!!e.P,e.ro)!==(q.sty||null))return false;
-  let b=null; try{ b=sbLgScout(e.lg); }catch(x){} if(!b)return false; const wk=(G.day-q.d)/7, pace=.18+.06*Math.min(5,effSkill(b.s)); return u01('rfreq',String(e.i)+':'+q.d)<Math.min(1,wk*pace*(b.own?1:.5)); }
+  let b=null; try{ b=sbLgScout(e.lg,wkHalfE(e)); }catch(x){} if(!b)return false; const wk=(G.day-q.d)/7, pace=.18+.06*Math.min(5,effSkill(b.s)); return u01('rfreq',String(e.i)+':'+q.d)<Math.min(1,wk*pace*(b.own?1:.5)*(b.hf??1)); }
 function rfReqSet(o){ if(!o||!o.pos||!o.sty)return '포지션과 유형을 고르세요.'; G.rfReq={pos:o.pos,sty:o.sty,lg:o.lg||'all',d:G.day}; G.rfReqSeen={}; return ''; }
 function rfReqLabel(q){ q=q||G.rfReq; if(!q)return ''; return [q.lg&&q.lg!=='all'?(OVL_LBL[q.lg]||q.lg):'',(RF_POS.find(x=>x[0]===q.pos)||[0,q.pos])[1],RF_STY_L[q.sty]||q.sty].filter(Boolean).join(' · '); }
 

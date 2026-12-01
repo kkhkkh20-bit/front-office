@@ -2,7 +2,7 @@
    엔진: 35e_world_players(G.wps), 35f_world_scout(지식·추정·추천). 화면은 읽기만 한다(관찰 등록은 기존 ovwT). */
 /* Public identity and records are independent of scouting knowledge. Only ability estimates are gated. */
 function ovPublicRows(){const M=new Map();for(const e of [...(G.wps?.L||[]),...(typeof ovrAll==='function'?ovrAll():[])])if(e&&!e.ret&&!e.out)M.set(String(e.i),e);return [...M.values()];}
-function ovPublicView(e,K){K=K??wkKnow(G.user,e.lg);const keys=e.P?['stf','ctl','sta']:['con','pow','eye','spd','def'];if(K<WK.rough||!keys.every(k=>Number.isFinite(e.r?.[k])))return {K,s:'stat'};const v=wkView(G.user,e,K);return v.s==='hide'?{K,s:'stat'}:v;}
+function ovPublicView(e,K){K=K??wkKnowE(G.user,e);const keys=e.P?['stf','ctl','sta']:['con','pow','eye','spd','def'];if(K<WK.rough||!keys.every(k=>Number.isFinite(e.r?.[k])))return {K,s:'stat'};const v=wkView(G.user,e,K);return v.s==='hide'?{K,s:'stat'}:v;}
 const WPS_TAB=[['MLB',lgName('MLB',1)],['AAA','트리플A'],['NPB',lgName('NPB',1)],['CPBL',lgName('CPBL',1)],['LMB','멕시코']];
 const wpsPos=e=>e.P?(e.ro==='SP'?'선발':'불펜'):POSK[e.ps]||'';
 const wpsFlagH=e=>wpsFlags(e).map(([l,c])=>`<span class="pill ${c}">${esc(l)}</span>`).join('');
@@ -33,7 +33,7 @@ function wpsClubsH(lg,K){ const W=G.wps, n=OVL_C[lg].length, y=G.year, watched=n
   return out; }
 /* 관찰 기록: 관찰을 시작한 시즌부터 해마다 한 줄(은퇴·명단 제외 뒤에도 남는다) */
 function wpsWatchView(){ const L=(G.ovw||[]).filter(w=>w.h||wpsGet(w.id)); const other=(G.ovw||[]).length-L.length;
-  const card=w=>{ const e=wpsGet(w.id),former=!!(e&&(e.ret||e.out)); const K=e?wkKnow(G.user,e.lg):0, v=e?ovPublicView(e,K):null; const isP=e?!!e.P:!!(w.h&&w.h[0]&&w.h[0].outs!=null);
+  const card=w=>{ const e=wpsGet(w.id),former=!!(e&&(e.ret||e.out)); const K=e?wkKnowE(G.user,e):0, v=e?ovPublicView(e,K):null; const isP=e?!!e.P:!!(w.h&&w.h[0]&&w.h[0].outs!=null);
     const H=(w.h||[]).map(l=>Object.assign(wpsH(l,isP),{lg:l.lg})); if(e&&!former){ const cur=wpsLines(e).find(l=>l.live); if(cur&&!H.some(l=>l.y===cur.y))H.push(cur); }
     const nm=e?e.n:(w.nm||'선수'), sub=e?`${e.ret?e.ret+'년 은퇴 · ':e.out?'이전 소속 · ':''}${e.a}세 · ${wpsPos(e)} · ${OVL_LBL[e.lg]} ${ovlNm(e.lg,e.c)}`:'은퇴·명단 제외 선수';
     return `<div class="wpw"><div class="wpw-h"><span class="wps-nm">${e?`<button class="lnk wps-player-link" data-a="ovlPlayer" data-v="${esc(String(e.i))}">${esc(nm)}</button>`:`<b>${esc(nm)}</b>`}<i>${esc(sub)}</i></span>${e?`<span class="wps-fl">${wpsFlagH(e)}</span>${wpsEstH(v)}`:''}<button class="tc-i ovq-b on" data-a="ovwT" data-v="${esc(String(w.id))}">관찰 해제</button></div>

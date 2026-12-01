@@ -28864,25 +28864,32 @@ const WK={reg:{MLB:'us',AAA:'us',NPB:'jp',CPBL:'tw',LMB:'la'},fame:{MLB:20,AAA:0
    공개 자료가 많은 리그일수록 크다(MLB 1.2 · 트리플A·일본 1 · 대만·멕시코 0.7). 최대 약 +14%. 스카우트 파견을 대신하지는 못한다(좁은 범위 70%에는 혼자 못 닿음).
    우리와 AI 같은 식(anaPow). 분석원 명단이 아직 없으면 0(anaList를 부르면 명단을 만들며 난수를 쓴다). 세계 생성 중에는 0 */
 const WK_DAT={MLB:1.2,AAA:1,NPB:1,CPBL:.7,LMB:.7};
+/* 미국 동부·서부(owner 12-01 "미국이 한국보다 훨씬 큰데 하나로 퉁치는 게"): 미국 두 리그는 구단 지구로 동부·서부를 나눈다(미국 프로야구: AL 동부·AL 중부·NL 동부 = 동부 15개, 나머지 15개 = 서부 / 트리플A: 모구단을 따라 15개씩).
+   스카우트는 리그와 함께 동부·서부를 맡는다(s.half 'E'|'W'). 맡은 쪽은 그대로, 같은 리그 반대쪽은 절반, 다른 리그는 기존대로 절반(같은 쪽이면 절반, 반대쪽이면 1/4).
+   이 기능 전에 배치한 스카우트(s.half 없음)는 다시 배치할 때까지 양쪽을 예전처럼 본다(손해 없음). AI 구단은 파견이 없어 양쪽이 같다. 난수 없음 */
+const WK_HALF={MLB:[0,1,3],AAA:[0,1,3]}, WK_HALF_L={E:'동부',W:'서부'};
+function wkHalfOf(lg,c){ const E=WK_HALF[lg]; if(!E)return null; const C=OVL_C.MLB&&OVL_C.MLB[c]; return C&&E.includes(C[2])?'E':'W'; } /* 트리플A는 같은 번호의 모구단(미국 프로야구) 지구를 따른다: 동부 구단 산하 15개 = 동부 */
+const wkHalfE=e=>e?wkHalfOf(e.lg,e.c):null;
 function wkData(tid,lg){ if(WORLD_BUILD>0)return 0; const me=tid==null||tid===G.user; if(me&&(!G.analysts||G.unemp))return 0; let t=0,v=0; try{ t=anaPow('trk',me?G.user:tid)||0; v=anaPow('vid',me?G.user:tid)||0; }catch(e){ return 0; }
   return Math.round((Math.min(6,t)*1.2+Math.min(6,v)*.8)*(WK_DAT[lg]||.7)*10)/10; }
 /* 구단이 그 리그를 보는 값(우리: 해외망·파견 스카우트 / AI: 스카우트진 수준을 망 단계로) */
-function wkIn(tid,lg){ const r=WK.reg[lg]; if(tid==null||tid===G.user){ const b=sbLgScout(lg), s=b?b.s:null; return {lg,r,net:intlNet(r),days:s?Math.max(0,G.day-(s.since??G.day)):0,sk:s?effSkill(s):0,isc:s||null,tag:'',fm:s?scFamF(s,r)*(b.own?1:.5):1,own:!!(b&&b.own),dat:wkData(G.user,lg)}; } /* 배치판(35h): 그 리그 담당 스카우트, 현지 이해도·다른 리그 담당은 절반 */
+function wkIn(tid,lg,half){ const r=WK.reg[lg]; if(tid==null||tid===G.user){ const b=sbLgScout(lg,half), s=b?b.s:null; return {lg,r,net:intlNet(r),days:s?Math.max(0,G.day-(s.since??G.day)):0,sk:s?effSkill(s):0,isc:s||null,tag:'',fm:s?scFamF(s,r)*(b.own?1:.5)*(b.hf??1):1,own:!!(b&&b.own),hf:b?b.hf??1:1,dat:wkData(G.user,lg)}; } /* 배치판(35h): 그 리그 담당 스카우트, 현지 이해도·다른 리그 담당은 절반 */
   return {lg,r,net:Math.min(2,Math.floor(fScoutLv(tid)||0)),days:0,sk:0,isc:null,tag:'t'+tid,dat:wkData(tid,lg)}; }
 /* 지식 % (우리와 AI 같은 식) */
 function wkPctOf(I){ const sc=I.days>0?Math.min(WK.dayMax,I.days/WK.dayK)*(.7+.1*I.sk)*(I.fm??1):0; return clamp(Math.round(WK.base+I.net*WK.net+(WK.fame[I.lg]||0)+sc+Math.min(Math.max(0,WK.tight-1-(WK.base+I.net*WK.net+(WK.fame[I.lg]||0)+sc)),I.dat||0)),0,100); } /* 영상·데이터(dat)는 좁은 범위 직전까지만 */
-const wkKnow=(tid,lg)=>wkPctOf(wkIn(tid,lg));
+const wkKnow=(tid,lg,half)=>half==null&&WK_HALF[lg]&&(tid==null||tid===G.user)?Math.round((wkPctOf(wkIn(tid,lg,'E'))+wkPctOf(wkIn(tid,lg,'W')))/2):wkPctOf(wkIn(tid,lg,half)); /* 미국 리그를 통째로 물으면 동부·서부 평균 */
+const wkKnowE=(tid,e)=>wkKnow(tid,e.lg,wkHalfE(e));
 /* 선수마다 눈에 띄는 정도(해시): 간판은 늘 보이고 MLB는 반쯤 공개 */
 function wkThr(e){ if(e.t==='s')return 0; const t=8+Math.floor(rngHash('wkv',e.i)/4294967296*33); return e.lg==='MLB'?Math.round(t/2):t; }
 /* 외국인 후보 오차 식에 넣을 값: 지식 → 망 단계(lv), 관찰 주 수 → 파악도(k) */
-function wkInfo(tid,e,K){ const I0=wkIn(tid,e.lg), me=tid==null||tid===G.user, w=me?(G.ovw||[]).find(x=>String(x.id)===String(e.i)):null;
+function wkInfo(tid,e,K){ const I0=wkIn(tid,e.lg,wkHalfE(e)), me=tid==null||tid===G.user, w=me?(G.ovw||[]).find(x=>String(x.id)===String(e.i)):null;
   const k=w?clamp(Math.floor(Math.max(0,G.day-(w.since??G.day))/7)*WK.watchWk,0,100):0;
   return {r:I0.r,lv:K>=90?3:K>=WK.tight?2:K>=58?1:0,k,mine:false,sis:false,isc0:I0.isc,isc:I0.isc,tag:I0.tag+'w',kbo:false}; }
 /* 오차 식에 넣을 가벼운 선수(능력·역할·지난 시즌 기록). 기록 해석표(FREC)는 해외 시즌 오프셋과 같은 리그(트리플A·CPBL·멕시코리그)만 쓴다 */
 const WK_FREC={AAA:1,CPBL:1,LMB:1};
 function wkPseudo(e){ const p={id:e.i,isP:!!e.P,r:e.r,role:e.ro,sx:0,mlbG:0}; if(WK_FREC[e.lg]){ const l=e.L[e.L.length-1]; if(l){ p.prev=wpsH(l,!!e.P); p.prevLvl=WPS_LV[e.lg]; } } return p; }
 /* 구단 tid가 보는 주목 선수: s = hide(안 보임) · stat(기록만) · rough(대략) · tight(좁은 범위) */
-function wkView(tid,e,K){ K=K??wkKnow(tid,e.lg); if(K<wkThr(e))return {K,s:'hide'}; if(K<WK.rough)return {K,s:'stat'};
+function wkView(tid,e,K){ K=K??wkKnowE(tid,e); if(K<wkThr(e))return {K,s:'hide'}; if(K<WK.rough)return {K,s:'stat'};
   const I=wkInfo(tid,e,K), p=wkPseudo(e), sd=fCandSd(p,I), sc=fCandCur(p,I,sd), x=fCandMix(p,I,sd,sc);
   const mid=dv(x.m), band=dvSd(x.m,x.ms*1.3); return {K,s:K>=WK.tight?'tight':'rough',m:x.m,ms:x.ms,mid,band,lo:Math.max(20,mid-band),hi:Math.min(100,mid+band),lv:I.lv,k:I.k}; }
 /* 우리 말고 이 선수를 능력까지 파악한 KBO 구단 수(같은 식) */
@@ -28904,7 +28911,7 @@ const wkFits=(e,k)=>k==='SP'?!!e.P&&e.ro==='SP':k==='RP'?!!e.P:!e.P&&(e.ps===k||
 function wkTarget(e){ const sl=wpsFlags(e).some(f=>f[0]==='부상 후 부진'||f[0]==='부진'), c=e.ct||{};
   if(e.lg==='MLB')return (c.y<=1&&(e.a>=33||sl))||(sl&&e.a>=27&&(c.amt||0)<=300); if(e.lg==='NPB')return e.o!=='jp'||e.a>=33; return true; }
 function wkRecs(tid){ const W=G.wps; if(!W||!W.L)return []; const rc=W.rc||{}, out=[], N=wkNeeds(tid), K={}; for(const lg of WPS_LGS)K[lg]=wkKnow(tid,lg);
-  for(const nd of N)for(const e of W.L){ if(!wkFits(e,nd.k)||rc[e.i]!=null&&G.day-rc[e.i]<WK.rcGap||ovwOn(e.i)||!wkTarget(e))continue; const v=wkView(tid,e,K[e.lg]); if(v.s!=='rough'&&v.s!=='tight')continue; if(v.m<nd.v+2)continue; out.push({e,v,nd,g:v.m-nd.v,s:Math.min(8,v.m-nd.v)+(e.lg!=='MLB'?2:0)+(wpsFlags(e).some(f=>f[0]==='부상 후 부진')?1:0)}); } /* 보강 폭은 8까지만 치고 MLB 밖·부상 뒤 반등 후보를 조금 앞에(모두 MLB 간판으로 채워지지 않게) */
+  for(const nd of N)for(const e of W.L){ if(!wkFits(e,nd.k)||rc[e.i]!=null&&G.day-rc[e.i]<WK.rcGap||ovwOn(e.i)||!wkTarget(e))continue; const v=wkView(tid,e,wkKnowE(tid,e)); if(v.s!=='rough'&&v.s!=='tight')continue; if(v.m<nd.v+2)continue; out.push({e,v,nd,g:v.m-nd.v,s:Math.min(8,v.m-nd.v)+(e.lg!=='MLB'?2:0)+(wpsFlags(e).some(f=>f[0]==='부상 후 부진')?1:0)}); } /* 보강 폭은 8까지만 치고 MLB 밖·부상 뒤 반등 후보를 조금 앞에(모두 MLB 간판으로 채워지지 않게) */
   const seen=new Set(); return out.sort((a,b)=>b.s-a.s||b.g-a.g||a.e.i-b.e.i).filter(x=>!seen.has(x.e.i)&&seen.add(x.e.i)).slice(0,WK.rcN); }
 const wkDigOn=()=>!(G.cfg&&G.cfg.wkDig===false)&&!G.unemp&&((G.scouts||[]).some(s=>s.role==='intl')||Object.values(G.intl||{}).some(v=>v>=2));
 /* 주간(aiWeekly → ovqWeek): 해외 스카우트 추천 한 통. 본게임 난수 없음 */
@@ -28943,13 +28950,13 @@ const scFamF=(s,r)=>.55+.45*scFam(s,r)/100;
 /* 배치를 바꿀 때 지난 해외 파견 날을 이해도로 남긴다(assignScout가 부른다) */
 function scFamBank(s){ if(!s||!s.region)return; const d=scStint(s); if(d>0){ s.famD=s.famD||{}; s.famD[s.region]=(s.famD[s.region]||0)+d; } }
 /* 리그를 보는 우리 스카우트: 그 리그 담당이 먼저, 없으면 같은 나라 다른 리그 담당(절반) */
-function sbLgScout(lg){ const r=WK.reg[lg]; let best=null;
-  for(const s of G.scouts||[]){ if(s.role!=='intl'||s.region!==r)continue; const own=sbLg(s)===lg, v=effSkill(s)*scFamF(s,r)*(own?1:.5); if(!best||v>best.v)best={s,v,own}; }
+function sbLgScout(lg,half){ const r=WK.reg[lg]; let best=null;
+  for(const s of G.scouts||[]){ if(s.role!=='intl'||s.region!==r)continue; const own=sbLg(s)===lg, hf=!half||!WK_HALF[lg]||s.half==null||s.half===half?1:.5, v=effSkill(s)*scFamF(s,r)*(own?1:.5)*hf; if(!best||v>best.v)best={s,v,own,hf}; } /* hf: 미국 동부·서부(35f WK_HALF), 맡은 쪽 1 · 반대쪽 .5 · 예전 배치(half 없음) 1 */
   return best; }
 /* 배치: 임무·대상 한 번에. key는 권역(아마추어·타구단), 'c:구단id'(타구단 구단 지정), 리그 키(해외) */
-function sbAssign(id,role,key){ const s=(G.scouts||[]).find(x=>x.id===id); if(!s)return '스카우트를 찾을 수 없습니다.';
+function sbAssign(id,role,key){ const s=(G.scouts||[]).find(x=>x.id===id); if(!s)return '스카우트를 찾을 수 없습니다.'; let half=null; if(role==='intl'){ const m=/^(MLB|AAA):(E|W)$/.exec(String(key)); if(m){ key=m[1]; half=m[2]; } }
   if(s.nat&&(role!=='intl'||!((SB_LG[s.nat]||[]).includes(key)||key===s.nat)))return `${s.name}은(는) ${FN[s.nat]?FN[s.nat].nat:''} 현지 계약 스카우트라 그 나라 리그만 맡습니다.`;
-  if(role==='intl'){ const lg=WK.reg[key]?key:null, r=lg?WK.reg[lg]:(IREG[key]?key:null); if(!r)return '지원하지 않는 배치입니다.'; const e=(s.role||'am')==='intl'&&s.region===r?null:assignScout(id,'intl',r); if(e)return e; if(lg)s.lg=lg; else delete s.lg; delete s.club; return ''; }
+  if(role==='intl'){ const lg=WK.reg[key]?key:null, r=lg?WK.reg[lg]:(IREG[key]?key:null); if(!r)return '지원하지 않는 배치입니다.'; const e=(s.role||'am')==='intl'&&s.region===r?null:assignScout(id,'intl',r); if(e)return e; if(lg)s.lg=lg; else delete s.lg; if(half&&lg&&WK_HALF[lg])s.half=half; else delete s.half; delete s.club; return ''; } /* 미국 리그는 'MLB:E'처럼 동부·서부까지(35f WK_HALF). 리그 키만 주면 양쪽(예전 방식·테스트) */
   if(String(key).startsWith('c:')){ const tid=+String(key).slice(2), t=G.teams.find(x=>x.id===tid); if(!t||tid===G.user)return '지원하지 않는 배치입니다.'; const reg=teamScoutReg(tid); const e=assignScout(id,'pro',reg); if(e)return e; s.club=tid; delete s.lg; return ''; }
   if(!REG.includes(key))return '지원하지 않는 배치입니다.'; const e=assignScout(id,role,key); if(e)return e; delete s.club; delete s.lg; return ''; }
 /* 현지인 스카우트 고용: 그 나라 이름·능력 2~4(해시 흐름), 바로 그 나라 첫 리그 담당 */
@@ -28957,7 +28964,7 @@ function sbLocalCost(r){ return Math.round(SCOUT_SAL[2]*SB_SAL); }
 function sbLocalHire(r){ if(!IREG[r]||!FN[r])return '지원하지 않는 나라입니다.'; if(G.unemp)return '구단이 없습니다.'; const loc=(G.scouts||[]).filter(s=>s.nat); if(loc.length>=SB_LOC_MAX)return `현지 계약 스카우트는 모두 ${SB_LOC_MAX}명까지입니다.`;
   if(loc.some(s=>s.nat===r))return '현지 계약 스카우트는 나라마다 한 명입니다.';
   const s=withRng(rngHash('sbLocal',G.year,G.day,r,(G.scouts||[]).length),()=>{ const sk=2+Math.floor(R()*2), x=mkScout(sk); x.name=genFName(r); x.age=ri(29,58); return x; });
-  s.nat=r; s.sal=Math.round(SCOUT_SAL[s.skill]*SB_SAL); s.role='intl'; s.region=r; s.since=G.day; const L=SB_LG[r]||[]; if(L[0])s.lg=L[0]; s.car=`${FN[r].nat} 현지 스카우트`;
+  s.nat=r; s.sal=Math.round(SCOUT_SAL[s.skill]*SB_SAL); s.role='intl'; s.region=r; s.since=G.day; const L=SB_LG[r]||[]; if(L[0])s.lg=L[0]; if(L[0]&&WK_HALF[L[0]])s.half='E'; /* 미국 현지 스카우트도 동부·서부 중 한쪽(배치판에서 바꿈) */ s.car=`${FN[r].nat} 현지 스카우트`;
   G.scouts.push(s); try{ stAttr&&stAttr(s); }catch(e){} addLog(`${FN[r].nat} 현지 스카우트 ${s.name}(${'★'.repeat(s.skill)})을(를) 연봉 ${money(s.sal)}에 고용했습니다.`); return ''; }
 /* ===== 영입 집중 · 스카우트 추천 (owner 12-01, FM 스카우트 센터 참고) =====
    단장이 "어느 리그의 어떤 선수"를 찾는지 조건(영입 집중)을 정하면, 그 리그를 보는 스카우트(배치판 sbLgScout)가 조건에 맞는 공개 선수를 추천 목록에 올린다.
@@ -28975,7 +28982,7 @@ function rfStyleOf(r,isP,ro){ if(!r)return null; const g=k=>+r[k]||0;
   const c=g('con'),p=g('pow'),e=g('eye'),sp=g('spd'),d=g('def'); if(p>=60&&p>=c)return 'pow'; if(c>=60&&c>p)return 'con'; if(sp>=62)return 'spd'; if(d>=62)return 'def'; if(e>=60)return 'eye'; return 'bal'; }
 /* 스카우트 직접 요청(owner 12-01 "우익수 거포 찾아달라"): 포지션·유형(·리그). 스카우트가 나가 있는 리그에서 아직 못 찾은 선수 중 맞는 선수를 매주 조금씩(4주 안팎이면 대부분) 찾아낸다. 난수 없음(해시) */
 function rfReqHit(e){ const q=G.rfReq; if(!q||!e||WORLD_BUILD>0)return false; if(q.lg&&q.lg!=='all'&&e.lg!==q.lg)return false; if(!rfPosOk(e,q.pos))return false; if(rfStyleOf(e.r,!!e.P,e.ro)!==(q.sty||null))return false;
-  let b=null; try{ b=sbLgScout(e.lg); }catch(x){} if(!b)return false; const wk=(G.day-q.d)/7, pace=.18+.06*Math.min(5,effSkill(b.s)); return u01('rfreq',String(e.i)+':'+q.d)<Math.min(1,wk*pace*(b.own?1:.5)); }
+  let b=null; try{ b=sbLgScout(e.lg,wkHalfE(e)); }catch(x){} if(!b)return false; const wk=(G.day-q.d)/7, pace=.18+.06*Math.min(5,effSkill(b.s)); return u01('rfreq',String(e.i)+':'+q.d)<Math.min(1,wk*pace*(b.own?1:.5)*(b.hf??1)); }
 function rfReqSet(o){ if(!o||!o.pos||!o.sty)return '포지션과 유형을 고르세요.'; G.rfReq={pos:o.pos,sty:o.sty,lg:o.lg||'all',d:G.day}; G.rfReqSeen={}; return ''; }
 function rfReqLabel(q){ q=q||G.rfReq; if(!q)return ''; return [q.lg&&q.lg!=='all'?(OVL_LBL[q.lg]||q.lg):'',(RF_POS.find(x=>x[0]===q.pos)||[0,q.pos])[1],RF_STY_L[q.sty]||q.sty].filter(Boolean).join(' · '); }
 
@@ -59079,22 +59086,24 @@ function scgdBox(){ const g=Object.assign({on:false,pos:'all',type:'any',hand:'a
 const SB_ROLE=[['am','아마추어(고교·대학)'],['pro','타구단(트레이드·FA)'],['intl','해외(외국인 후보)']];
 const sbF=(s,r)=>{ try{ return scFam(s,r); }catch(e){ return 0; } }; /* 대상마다 그 스카우트의 지역 이해도를 붙여 익숙한 사람을 고르게(owner 12-01) */
 function sbWhereOpts(s){ const r=s.role||'am';
-  if(r==='intl'){ const o=[]; for(const [k,L] of Object.entries(SB_LG)){ if(s.nat&&k!==s.nat)continue; const f=` · 이해도 ${sbF(s,k)}`; if(L.length)for(const lg of L)o.push([lg,`${OVL_LBL[lg]} · ${IREG[k].l}${f}`]); else o.push([k,`${IREG[k].l} · 후보 발굴만${f}`]); } return {o,cur:sbLg(s)||s.region}; }
+  if(r==='intl'){ const o=[]; for(const [k,L] of Object.entries(SB_LG)){ if(s.nat&&k!==s.nat)continue; const f=` · 이해도 ${sbF(s,k)}`; if(L.length)for(const lg of L){ if(WK_HALF[lg]){ if(sbLg(s)===lg&&s.half==null&&s.role==='intl')o.push([lg,`${OVL_LBL[lg]} 전역(예전 배치)${f}`]); for(const h of ['E','W'])o.push([lg+':'+h,`${OVL_LBL[lg]} ${WK_HALF_L[h]}${f}`]); } else o.push([lg,`${OVL_LBL[lg]} · ${IREG[k].l}${f}`]); } else o.push([k,`${IREG[k].l} · 후보 발굴만${f}`]); } const cl=sbLg(s); return {o,cur:cl&&WK_HALF[cl]&&s.half?cl+':'+s.half:cl||s.region}; }
   if(r==='pro')return {o:REG.map(x=>[x,`${x} 구단 전체 · 이해도 ${sbF(s,x)}`]).concat(G.teams.filter(t=>t.id!==G.user).map(t=>['c:'+t.id,`${tname(t.id)} 전담 · 이해도 ${sbF(s,teamScoutReg(t.id))}`])),cur:s.club!=null?'c:'+s.club:s.region};
   return {o:REG.map(x=>[x,`${x} 고교·대학 · 이해도 ${sbF(s,x)}`]),cur:s.region}; }
 function sbFamBar(v){ return `<span class="sb-fam" title="현지 이해도 ${v}"><i style="width:${v}%"></i></span><b class="sb-famv">${v}</b>`; }
 /* 세계 배치도(owner 12-01 "해외 지도 등 직관적으로"): 한국 3지역은 담당 스카우트의 지역 이해도, 미국·일본은 리그 지식 %로 색칠하고 담당자를 적는다. 대만·멕시코는 손으로 줄인 윤곽(SBM_MX·SBM_TW) */
 const sbCol=v=>v>=70?'#2a8a3c':v>=45?'#7aa630':v>=25?'#c9a428':v>0?'#8a5a2a':'#3a4550';
 function sbWho(L){ return L.length?L.map(s=>s.name+(s.nat?'(현지)':'')).join(', '):'담당 없음'; }
-function sbLgLine(lg){ const K=wkKnow(G.user,lg), b=sbLgScout(lg); return {K,txt:`${OVL_LBL[lg]} ${K}%`,who:b?b.s.name+(b.s.nat?'(현지)':'')+(b.own?'':' 절반'):'담당 없음'}; }
+function sbLgLine(lg,half){ const K=wkKnow(G.user,lg,half), b=sbLgScout(lg,half); return {K,txt:`${OVL_LBL[lg]}${half?' '+WK_HALF_L[half]:''} ${K}%`,who:b?b.s.name+(b.s.nat?'(현지)':'')+(b.own&&(b.hf??1)>=1?'':' 절반'):'담당 없음'}; }
 /* 멕시코·대만 윤곽(owner 12-01 "멕시코랑 대만은 지도도 안 그려 주고"): 해안선을 손으로 줄인 점(경도,위도). 멕시코는 미국 지도와 같은 투영이라 미국 아래에 그대로 붙는다 */
 const SBM_MX=[[-117.1,32.5],[-114.7,32.7],[-111,31.3],[-108.2,31.3],[-108.2,31.8],[-106.5,31.8],[-104.9,30.6],[-104.4,29.6],[-103.1,29],[-102.5,29.8],[-101.4,29.8],[-100.3,28.3],[-99.5,27.5],[-99.1,26.4],[-97.4,25.9],[-97.7,24],[-97.8,22.3],[-97.2,20.6],[-96.1,19.1],[-95,18.6],[-94.4,18.2],[-92,18.7],[-90.7,19.4],[-90.4,20.8],[-88.2,21.6],[-86.8,21.3],[-87.4,20],[-87.7,18.3],[-88.3,18.5],[-89.1,17.8],[-91,17.8],[-91.4,17.2],[-90.4,16.1],[-91.7,16.1],[-92.2,14.6],[-93.9,16],[-95,16.2],[-96.5,15.7],[-98.5,16.3],[-100,17],[-101.9,17.9],[-103.5,18.3],[-105,19.4],[-105.7,20.4],[-105.3,21.5],[-106,22.8],[-107.9,24.6],[-109.4,25.7],[-109.4,26.7],[-110.6,27.9],[-112.2,29],[-113.1,31.2],[-114.7,31.7],[-114.7,30.2],[-113.5,28.9],[-112.8,27.9],[-111.6,26.5],[-110.7,24.9],[-109.5,23.2],[-110,22.9],[-110.3,23.6],[-112.1,24.7],[-112.2,26],[-113.6,26.7],[-114.2,27.9],[-115.2,29.4],[-116,30.5],[-116.7,31.6]];
 const SBM_TW=[[121.6,25.3],[122,25],[121.6,24],[121.4,23.1],[120.9,22],[120.7,22],[120.3,22.6],[120.1,23.2],[120.2,23.8],[120.6,24.4],[121,25]];
 function sbmPath(P,lon0,lat0,k,c){ return 'M'+P.map(([lo,la])=>((lo-lon0)*k*c).toFixed(1)+' '+((lat0-la)*k).toFixed(1)).join('L')+'Z'; }
 function sbWorldMap(){ const S=G.scouts||[], T=(x,y,t,c)=>`<text x="${x}" y="${y}" class="${c||'sbm-t'}">${esc(t)}</text>`;
   const box=(x,y,lines)=>lines.map((l,i)=>T(x,y+i*15,l[0],l[1])).join('');
-  /* 미국 */ const us=OMAP.us, uL=['MLB','AAA'].map(sbLgLine), uK=Math.max(...uL.map(x=>x.K)), uS=1.45;
-  const usG=`<g transform="translate(8,26) scale(${uS})"><title>미국 · ${uL.map(x=>x.txt+' '+x.who).join(' / ')}</title>${['p','fl'].filter(k=>us[k]).map(k=>`<path d="${us[k]}" fill="${sbCol(uK)}" fill-opacity=".85" stroke="#0b1014" stroke-width=".5"/>`).join('')}</g>`+box(96,112,[['미국'],...uL.map(x=>[x.txt+' · '+x.who,'sbm-s'])]);
+  /* 미국: 서부·동부를 따로 칠한다(경도 -96도쯤에서 가름) */ const us=OMAP.us, uS=1.45, uH={W:['MLB','AAA'].map(l=>sbLgLine(l,'W')),E:['MLB','AAA'].map(l=>sbLgLine(l,'E'))}, uKh=h=>Math.max(...uH[h].map(x=>x.K)), uX=Math.round((-96-us.lon0)*us.k*us.c);
+  const usHalf=h=>`<g clip-path="url(#sbm-us${h})"><title>미국 ${WK_HALF_L[h]} · ${uH[h].map(x=>x.txt+' '+x.who).join(' / ')}</title>${['p','fl'].filter(k=>us[k]).map(k=>`<path d="${us[k]}" fill="${sbCol(uKh(h))}" fill-opacity=".85" stroke="#0b1014" stroke-width=".5"/>`).join('')}</g>`;
+  const usG=`<defs><clipPath id="sbm-usW"><rect x="-20" y="-20" width="${uX+20}" height="240"/></clipPath><clipPath id="sbm-usE"><rect x="${uX}" y="-20" width="400" height="240"/></clipPath></defs><g transform="translate(8,26) scale(${uS})">${usHalf('W')}${usHalf('E')}<line x1="${uX}" y1="8" x2="${uX}" y2="118" stroke="#0b1014" stroke-width=".8" stroke-dasharray="3 2"/></g>`
+    +box(34,96,[['미국 서부'],...uH.W.map(x=>[x.txt.replace(' 서부','')+' · '+x.who,'sbm-s'])])+box(222,96,[['미국 동부'],...uH.E.map(x=>[x.txt.replace(' 동부','')+' · '+x.who,'sbm-s'])]);
   /* 멕시코 배지 */ const mx=sbLgLine('LMB'); const mxG=`<g transform="translate(8,26) scale(${uS})"><title>멕시코 · ${mx.txt} ${mx.who}</title><path d="${sbmPath(SBM_MX,us.lon0,us.lat0,us.k,us.c)}" fill="${sbCol(mx.K)}" fill-opacity=".85" stroke="#0b1014" stroke-width=".5" stroke-linejoin="round"/></g>`+box(268,262,[['멕시코'],[mx.txt+' · '+mx.who,'sbm-s']]);
   /* 한국 */ const kS=.95, kx=430, ky=18; const regC={}; for(const a of AREA){ const m=KMAP.a[a.k]; if(!m)continue; (regC[a.reg]=regC[a.reg]||[]).push(m.c); }
   const regF=r=>{ const L=S.filter(s=>(s.role||'am')!=='intl'&&s.region===r&&!s.nat); return {L,f:L.length?Math.max(...L.map(s=>scFam(s,r))):0}; };
@@ -59154,7 +59163,7 @@ const rfStyO=[['all','모든 유형'],...RF_STY_B.map(([k,l])=>[k,'타자 · '+l
 /* 리그별 조사 현황: 지식 %, 발견/전체, 담당 스카우트. 자료가 부족하면 스카우트 보내기 */
 function rfCoverage(){ const all=rfRowsAll(), by={}; for(const e of all){ const o=by[e.lg]=by[e.lg]||{n:0,f:0}; o.n++; if(rfFound(e))o.f++; }
   return `<div class="rf-cov">${Object.keys(WK.reg).map(lg=>{ const o=by[lg]||{n:0,f:0}, K=wkKnow(G.user,lg), b=sbLgScout(lg), low=K<WK.rough||o.f<o.n*.7;
-    return `<div class="rf-cv${low?' low':''}"><b>${esc(OVL_LBL[lg])}</b><span>지식 ${K}%</span><span>발견 ${o.f}/${o.n}</span><small>${b?esc(b.s.name)+(b.own?'':' (절반)'):'스카우트 없음'}</small>${low?`<button class="btn small" data-a="rfBoard" data-v="${lg}">${b?'조사 더 하기':'스카우트 보내기'}</button>`:''}</div>`; }).join('')}</div>`; }
+    return `<div class="rf-cv${low?' low':''}"><b>${esc(OVL_LBL[lg])}</b><span>지식 ${WK_HALF[lg]?`동 ${wkKnow(G.user,lg,'E')}% · 서 ${wkKnow(G.user,lg,'W')}%`:K+'%'}</span><span>발견 ${o.f}/${o.n}</span><small>${b?esc(b.s.name)+(b.own?'':' (절반)'):'스카우트 없음'}</small>${low?`<button class="btn small" data-a="rfBoard" data-v="${lg}">${b?'조사 더 하기':'스카우트 보내기'}</button>`:''}</div>`; }).join('')}</div>`; }
 /* 스카우트 직접 요청 상자 */
 function rfReqBox(){ const q=G.rfReq, Q=UI.rfQ=UI.rfQ||{pos:'RF',sty:'pow',lg:'all'}, isP=['SP','RP'].includes(Q.pos);
   const sty=(isP?RF_STY_P.map(([k,l])=>['p'+k,l]):RF_STY_B); if(!sty.some(x=>x[0]===Q.sty))Q.sty=sty[0][0];
@@ -60198,7 +60207,7 @@ Object.assign(A,{
    엔진: 35e_world_players(G.wps), 35f_world_scout(지식·추정·추천). 화면은 읽기만 한다(관찰 등록은 기존 ovwT). */
 /* Public identity and records are independent of scouting knowledge. Only ability estimates are gated. */
 function ovPublicRows(){const M=new Map();for(const e of [...(G.wps?.L||[]),...(typeof ovrAll==='function'?ovrAll():[])])if(e&&!e.ret&&!e.out)M.set(String(e.i),e);return [...M.values()];}
-function ovPublicView(e,K){K=K??wkKnow(G.user,e.lg);const keys=e.P?['stf','ctl','sta']:['con','pow','eye','spd','def'];if(K<WK.rough||!keys.every(k=>Number.isFinite(e.r?.[k])))return {K,s:'stat'};const v=wkView(G.user,e,K);return v.s==='hide'?{K,s:'stat'}:v;}
+function ovPublicView(e,K){K=K??wkKnowE(G.user,e);const keys=e.P?['stf','ctl','sta']:['con','pow','eye','spd','def'];if(K<WK.rough||!keys.every(k=>Number.isFinite(e.r?.[k])))return {K,s:'stat'};const v=wkView(G.user,e,K);return v.s==='hide'?{K,s:'stat'}:v;}
 const WPS_TAB=[['MLB',lgName('MLB',1)],['AAA','트리플A'],['NPB',lgName('NPB',1)],['CPBL',lgName('CPBL',1)],['LMB','멕시코']];
 const wpsPos=e=>e.P?(e.ro==='SP'?'선발':'불펜'):POSK[e.ps]||'';
 const wpsFlagH=e=>wpsFlags(e).map(([l,c])=>`<span class="pill ${c}">${esc(l)}</span>`).join('');
@@ -60229,7 +60238,7 @@ function wpsClubsH(lg,K){ const W=G.wps, n=OVL_C[lg].length, y=G.year, watched=n
   return out; }
 /* 관찰 기록: 관찰을 시작한 시즌부터 해마다 한 줄(은퇴·명단 제외 뒤에도 남는다) */
 function wpsWatchView(){ const L=(G.ovw||[]).filter(w=>w.h||wpsGet(w.id)); const other=(G.ovw||[]).length-L.length;
-  const card=w=>{ const e=wpsGet(w.id),former=!!(e&&(e.ret||e.out)); const K=e?wkKnow(G.user,e.lg):0, v=e?ovPublicView(e,K):null; const isP=e?!!e.P:!!(w.h&&w.h[0]&&w.h[0].outs!=null);
+  const card=w=>{ const e=wpsGet(w.id),former=!!(e&&(e.ret||e.out)); const K=e?wkKnowE(G.user,e):0, v=e?ovPublicView(e,K):null; const isP=e?!!e.P:!!(w.h&&w.h[0]&&w.h[0].outs!=null);
     const H=(w.h||[]).map(l=>Object.assign(wpsH(l,isP),{lg:l.lg})); if(e&&!former){ const cur=wpsLines(e).find(l=>l.live); if(cur&&!H.some(l=>l.y===cur.y))H.push(cur); }
     const nm=e?e.n:(w.nm||'선수'), sub=e?`${e.ret?e.ret+'년 은퇴 · ':e.out?'이전 소속 · ':''}${e.a}세 · ${wpsPos(e)} · ${OVL_LBL[e.lg]} ${ovlNm(e.lg,e.c)}`:'은퇴·명단 제외 선수';
     return `<div class="wpw"><div class="wpw-h"><span class="wps-nm">${e?`<button class="lnk wps-player-link" data-a="ovlPlayer" data-v="${esc(String(e.i))}">${esc(nm)}</button>`:`<b>${esc(nm)}</b>`}<i>${esc(sub)}</i></span>${e?`<span class="wps-fl">${wpsFlagH(e)}</span>${wpsEstH(v)}`:''}<button class="tc-i ovq-b on" data-a="ovwT" data-v="${esc(String(w.id))}">관찰 해제</button></div>
@@ -60273,7 +60282,7 @@ function ovPlayerData(id){
   let t=ovqTarget(id);if(!t){const a=(G.abroad||[]).find(a=>String(a.id)===String(id));if(a)t={k:'abr',a,id:a.id,name:a.name,kind:a.foreign||'용병'};}
   if(!t){const w=wpsGet(id);if(w)t={k:'wps',w,id:w.i,name:w.n,kind:w.o==='jp'||w.o==='tw'?'아시아':'용병'};} /* 보관 선수도 읽기 전용 카드는 열 수 있다. */
   if(!t)return null;
-  if(t.k==='wps'){const raw=t.w,e=Array.isArray(raw.L)?raw:{...raw,L:[]},K=wkKnow(G.user,e.lg),v=ovPublicView(e,K);return {t,e,isP:!!e.P,K,v,lines:wpsLines(e),lg:e.lg,c:e.c,pos:wpsPos(e)};}
+  if(t.k==='wps'){const raw=t.w,e=Array.isArray(raw.L)?raw:{...raw,L:[]},K=wkKnowE(G.user,e),v=ovPublicView(e,K);return {t,e,isP:!!e.P,K,v,lines:wpsLines(e),lg:e.lg,c:e.c,pos:wpsPos(e)};}
   if(t.k==='abr'){const a=t.a;let p=G.players[a.id]||a.fr||null;if(!p&&a.pj)try{p=JSON.parse(a.pj);}catch(x){}p=p||{};const lg=ovlKey(a.lg),e={i:a.id,n:a.name,P:a.isP?1:0,a:p.age??a.age,r:p.r||{},ps:p.pos,ro:p.role,na:p.nat||a.nat||(!a.foreign&&!a.cand?'대한민국':undefined),o:p.orig||(!a.foreign&&!a.cand?'kr':'us'),th:p.th,bt:p.bt,bd:p.bd,lg,c:a.ci,L:[],ct:{y:Math.max(0,(a.yrs||0)-Math.max(0,G.year-(a.y1??a.y+1))),amt:a.amt}};if(a.end!=null)e.ret=a.end;else if(a.back)e.out=a.backY||G.year;const lines=[...(a.lines||[])];const cur=!a.back&&a.end==null?ovqLine(a):null;if(cur&&cur.live&&!lines.some(l=>l.y===cur.y))lines.push(cur);const K=OVL_C[lg]?wkKnow(G.user,lg):0;return {t,e,isP:!!e.P,K,v:ovPublicView(e,K),lines,lg,c:a.ci,pos:a.pos||wpsPos(e)};}
   const p=t.k==='mkt'?t.p:null,raw=p?{i:p.id,n:p.name,P:p.isP?1:0,a:p.age,r:p.r,ps:p.pos,ro:p.role,na:p.nat,o:origOf(p),th:p.th,bt:p.bt,L:[],l:p.now?.y===G.year?p.now.lvl:p.prevLvl,sx:p.sx,m:p.mlbG}:t.e;
   if(!raw)return null;const e=Array.isArray(raw.L)?raw:{...raw,L:[]},isP=!!e.P,lines=p?[p.prev2,p.prev,p.now].filter(Boolean).map((h,i)=>({...h,y:h.y??G.year-(p.prev2?2:1)+i,lvl:h.lvl||p.prevLvl})):(e.L||[]).map(l=>wpsH(l,isP)),fr=ovlFrac(G.year);
@@ -61107,6 +61116,10 @@ Object.assign(A,{
    - 게임 화면에 들어왔을 때 아직 안 본 패치가 있으면 한 번 띄운다(본 기록은 이 기기의 브라우저에만 남는다).
    - 처음 화면과 게임 설정에서 언제든 다시 볼 수 있다 */
 const PATCH=[
+  {id:'2026-12-02-us-half',d:'12월 2일',t:'미국 스카우트 동부 · 서부',items:[
+    '미국 프로야구와 트리플A를 동부·서부(구단 15개씩)로 나눠 스카우트를 보냅니다. 맡은 쪽은 지식이 그대로 쌓이고 반대쪽은 덜 쌓입니다. 이미 미국에 보내 둔 스카우트는 다시 배치할 때까지 예전처럼 양쪽을 봅니다.',
+    '스카우트 세계 배치도에 미국 동부·서부가 따로 칠해지고, 멕시코와 대만이 지도에 그려집니다.',
+  ]},
   {id:'2026-12-02-bd-home',d:'12월 2일',t:'선수 생일 · 고향 바꾸기',items:[
     '선수 화면의 고치기에서 이름·등번호·얼굴과 함께 생일(월·일)과 고향(권역·출신 학교)을 바꿀 수 있습니다. 태어난 해는 나이와 함께 움직여 바꿀 수 없고, 고향을 바꾸면 고향 팀 선호도 새 고향을 따릅니다. 드래프트 후보와 그해 지명 신인, 외국인의 고향은 바꿀 수 없습니다.',
   ]},
