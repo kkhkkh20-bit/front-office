@@ -1,26 +1,31 @@
 # Status
 
-Updated 2026-11-30 night (PC session).
+Updated 2026-12-01 (PC session).
 
 ## Working mode (GitHub account suspended)
-- No push / PR / CI. Commit locally on main, deploy from PC: build site (`node -e "require('./tools/build-site.cjs').buildSite({root:process.cwd()})"`), copy `site/ worker/ migrations/ src/core/*.mjs` + `wrangler.jsonc` minus lines 6-8 (`build` block) into a scratch folder, `npx wrangler deploy` there. Verify `https://fronttime.kkhkkh-20.workers.dev/release.json` `"commit"`.
-- Checks: `node tools/check-static.js`; start world `node tools/check-foreign-market-baseline-1124.cjs` (PASS line); `ONLY="11-09b"`; `ONLY=` tags + browser checks for what changed. Full rules locally: `MSYS_NO_PATHCONV=1 RULE_SHARD=i/6 node tools/check-logic.js` x6 in parallel (~40 min; the shard regex had a stray `\\d` and never matched before 11-30). Windows Chromium path in CLAUDE.md.
-- Do not commit: long11old.txt, long22.txt, notice-draft-1129.md (owner's cafe notice draft), artifacts/ (test output).
+- No push / PR / CI. Owner authorized Claude (12-01) to merge other agents' finished branches (Codex etc., reported in docs/claude/HANDOFF.md) and deploy after checks; see AGENTS.md.
+- Deploy only from one place. Worktrees cannot build the site (CRLF); build in a fresh clone with `git clone -c core.autocrlf=false <front-office> <tmp>` + `tools/node_modules` junction, then copy `site/ worker/ migrations/ src/core/*.mjs` + `wrangler.jsonc` minus lines 6-8 into a folder, `npx --yes wrangler deploy`. Verify release.json `"commit"`.
+- Checks: check-static; start world `node tools/check-foreign-market-baseline-1124.cjs` (PASS line); `ONLY="11-09b"`; ONLY filters for the area. Big filters (결산 156, 외국인 237) take 1h+ locally.
+- Do not commit: long11old.txt, long22.txt, notice-draft-1129.md, artifacts/.
 
-## Deployed
-- e284b4b (11-30 am): growth ceiling, AI never rebuilds, key-position defense, foreign refusal card, overseas KBO-willingness column, FM inbox, contract tab, 3D fly outs inside the wall.
-- 11-30 pm (this commit): AI money market. `aiStrapped` (spendable<0, cash<30억) clubs weigh salary >=1.4x, lower keep floors, skip the "starter for a now-player" rules (teamCtx.strap); `aiCashSell` (06_ai_trades) sells their paid 29+ regulars to `aiFlush` clubs (cash>=30억, spendable>=15억) via fdStrengthen, cash buffer 20억 (`aiCashBuf`), never below the salary floor. `aiTitleShot` (top 2 from June / title window) buys to 106% of the cap. `aiDeadwood` (13_roster) weekly cuts no-growth bottom players to 62. `aiForeignUpgrade` (12_foreign) winter import swaps (+5 est), in-season swap +8/+12. 3D: infield balls that stop by the mound are fielded by the nearest fielder / roll into the recorded fielder's zone. Stadium rename (`stadRenameSet`, club > stadium). Returnee: lapsed priority talks no longer ban the home club; it may re-sign at the full ask for a year (`retOwn`, `retOwnMin`; old relBan+retMin saves read the same). PC tab top rows: same start line, 40px/13px toolbar, scrollbar gutter; PC text on the 12/13/16/20/24 scale (23_consistent_pages.css, tools/measure-type-scale-1130.cjs).
-- Measured on seed 33 2035 snapshot: AI rosters 65-68 -> 62-65 by March; first cash sale happened once the leveling cap was relaxed. Re-measure a full season after deploy.
+## Branches / folders
+- main = 7fca2e7 (deployed am 12-01: scout board, returnee door). `fixes-1201` (../fo-scout) = 78dbd79 + f0e4694 + 20cf9a9 (+ this STATUS), deploy pending the 외국인 filter run.
+- front-office folder: branch engine-1201, engine audit batch + another agent's uncommitted engine fixes (match UI files 21_cast/22_pbp/23_match_dashboard...). Do not switch branches there. Before deploying it: commit, `git merge main`, keep all patch-note entries, re-run world PASS and engine goldens.
+- codex-balance branch: Codex balance harness (not reviewed yet).
 
-- 04369a6 (11-30 night): AI cap race to 130% (capRaceRank/capRaceBonus, AI only), overseas+domestic scout centers (scg*/scgd*), Mixamo clips (tools/match3d-fbx-clip.mjs, clip-mx-*.json), 1:1 compare (39g_player_compare.js), uniform cloth offsets, mobile ov-club-card scroll CSS (iOS unverified).
-- 2fdc96e: 33-34 imports with WAR>=6.5 get hashed MLB 1yr offers (fOverseas, R() count unchanged); GM trip notes bundled per trip (G.gmTripAcc, gmTripFlush); side-menu fmsOn animation removed (flashed on every render). Patch entry 2026-11-30-scout above -market.
-- Engine batch 3 (pitch counts, PA length, bullpen variety, IBB, bunts, PH/PR, TTO x3) is unstaged in ../fo-cap on top of tree 428b2109; scripts scratchpad edt48-51. Re-measure, rewrite same-output baseline, then apply.
+## fixes-1201 contents
+- Overseas: 영입 가능 선수 tab (16b ovlAvailView), league FA list, recruitment focus + scout recommendations (35i_rec_focus, 33g; grade A-D vs our squad; weekly mail rfDaily).
+- Scouts: region familiarity for domestic REG too (scFam, +1 skill at 75 via effSkill, off in world build), legacy since -999 -> s.fs (scFsFix daily), local contract scouts outside scoutMax (scCount/stCnt, SB_LOC_MAX 3, 1 per country, own country only), analysts video/data first pass on league knowledge (wkData, capped below 'tight'), world assignment map (33f sbWorldMap).
+- Money: posting income excluded from surplus return; earmarked from reserve sweep (full this settlement, half next: postFundEar/postFundRoll); cash >= 50%/100% of cap -> owner overrun +5/+10%p and approval +.1/+.2 (capCashLv, all clubs).
+- Coaches: role-change offers for contracted coaches (89e coachMoveTerms/coachMove, like/ok(+10%)/dislike, swap).
+- UI: field diagram numbers = real batting order; design pass (mobile title, inbox bar/pill, roster/foreign/draft tables fit, ovfMark fade on scrollable cards, trade dup salary, calendar cell height, GM profile team-build card).
+- Tests updated old->new: #589/#591 (returnee mail acts 3->4), 스카우트 배치판 11-30 (local scouts cannot go domestic), 세계척도 P3 / 카페 11-19c (wkData excluded).
 
-## Known failing checks (also fail on e284b4b/c0613c1)
-- rules: `[대회 키트] 엔트리` (team OVR vs teamRating); game RNG goldens `[검수 11-18 자책 난수 호환]`, `[검수 11-18 자책 오류 난수]`, `[검수 11-18 #864 정상RNG]`, `[검수 #980 정상경기RNG]`; rule `[검수 11-18 #962 자격]` (FA fund obligation); `check-overseas-league-rosters-1123` G.wps checksum; `check-critical-warn-1121` timeout; `check-more-menu` assertion; rule `[카페 11-25 선수 화면]` s-ext table check.
+## Known failing checks
+- `[대회 키트] 엔트리`; RNG goldens `자책 난수 호환`, `자책 오류 난수`, `#864 정상RNG`, `#980 정상경기RNG`; `#962 자격`; `카페 11-25 선수 화면`; check-overseas-league-rosters-1123 checksum; check-critical-warn-1121 timeout; check-more-menu.
 
-## Next (roadmap memory roadmap-1129)
-- Returnee table done 11-30 (ngt kind ret, ovsRetOffer/ovsRetWant/ovsRetFloor in 35_abroad, door in 해외 리그 > 국내 복귀 협상; tools/check-ret-ngt-1130.cjs).
-- Top-bar/type scale pass continues for remaining tabs (tools/measure-top-bars-1130.cjs, measure-shift-1130.cjs).
-- 1b season recap; 2 prospect overhaul; 2b FM contract window; 2c finer/mental ratings. Star oscillation (scratchpad star-osc.cjs).
-- Agent worktrees under .claude/worktrees (aa147, adcd, ae1b, af85) left in place; contents not reviewed.
+## Next
+- Design audit leftovers (12-01): button heights per toolbar, same-class H3 sizes, mobile tab strips under the "?" button, staff-data/club-info card text, settings patch-note table, standings mobile 차 column.
+- Match screen cleanup (owner 12-01): drop the bottom lineup bar, side panels show today's PA results, bench PH/PR options, bullpen readiness vs next 3 batters. Wait for engine-1201 merge (same files).
+- FM-style scope/budget strip; scout report text (strengths/weaknesses) on recommendations.
+- Roadmap memory roadmap-1129 (season recap, prospect overhaul, FM contract window, finer ratings).
