@@ -7949,6 +7949,14 @@ html:has(.inbox-workspace),body:has(.inbox-workspace){height:100%;overflow:hidde
 @media(max-width:700px){.obr{grid-template-columns:1fr;}.obr-cols{flex-direction:column}.obr-side.r .obr-cols{flex-direction:column-reverse}}
 .obr-col{min-width:124px}.obr-t span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.obr-t sup{vertical-align:super;line-height:0}.obr-cols{gap:8px}.obr{gap:8px}.obr-fin{min-width:170px}
 .obr-sd{font-style:normal;font-size:10px;color:var(--muted);margin-right:4px;display:inline-block;min-width:8px}
+
+/* 트레이드 양쪽 선수단·재정·대화(35_club tradeBoth/tradeFin/tradeChat) */
+.tb-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}.tb-col{display:flex;flex-direction:column;min-width:0;border:1px solid var(--line);border-radius:6px;overflow:hidden}.tb-h{display:flex;align-items:center;gap:6px;padding:6px 8px;background:rgba(255,255,255,.03)}.tb-list{max-height:360px;overflow:auto;scrollbar-width:thin}.tb-t td,.tb-t th{white-space:nowrap;padding:3px 5px;font-size:12px}.tb-t tr.on td{background:rgba(79,163,255,.12)}.tb-pm{width:22px;height:22px;border-radius:50%;border:0;background:#2a8a3c;color:#fff;font-weight:800;cursor:pointer;line-height:22px;padding:0}.tb-pm.on{background:#b4443c}.tb-f{padding:6px 8px;border-top:1px solid var(--line)}
+.tfin{margin:6px 0}.tfin table td,.tfin table th{padding:3px 6px;font-size:12px}
+.tchat{display:flex;flex-direction:column;gap:6px;margin:8px 0;max-height:240px;overflow:auto;scrollbar-width:thin}.tc-b{display:flex;gap:6px;max-width:88%}.tc-b p{margin:2px 0 0;padding:7px 10px;border-radius:10px;font-size:12.5px;line-height:1.45;background:rgba(255,255,255,.06)}.tc-b i{font-style:normal;font-size:10.5px;color:var(--muted)}.tc-b.me{align-self:flex-end;flex-direction:column;align-items:flex-end}.tc-b.me p{background:rgba(79,163,255,.22)}.tc-b.gm .av{width:28px;height:34px;flex:none}
+@media(max-width:1300px){.tb-grid{grid-template-columns:1fr}}
+.tb-t td,.tb-t th{padding:3px 3px;font-size:11.5px}.tb-t td .rc{min-width:24px}.tb-t td.small{font-size:11px}
+@media(max-width:1500px){.tb-t td:nth-child(4),.tb-t th:nth-child(4){display:none}}
 /* Other clubs (owner 11-27b, 16g_club_home.js + clubFm(tid)): our 구단 정보 cards (fxc-*) for KBO and overseas clubs.
    PC: inside the club profile or the overseas card the grid keeps content height and the surrounding region scrolls.
    Below 1100px the cards stack (our own page uses its mobile card list there; other clubs keep the same card frames). */
@@ -21989,7 +21997,9 @@ function extWill(p,years){ const y=Math.max(1,years||1), Z={k:0,w:0,why:[]}; if(
   k=clamp(k,.01,.07); return {k,w:Math.min(EXT_WMAX,k*(y-1)),why}; }
 const EXT_WMAX=.28, EXT_YMAX=10; /* 보장 할인 상한 28% · 비FA 다년 최대 10년(KBO에 기간 상한 없음: 노시환 11년) */
 function extDec(p){ let pf=null,pf1=null; try{ pf=perfOvr(p,3); pf1=perfOvr(p,1); }catch(e){} return p.age>=35||(p.age>=33&&pf!=null&&pf1!=null&&pf1<=pf-2); } /* 하락세 베테랑: 다년 하한이 감액 한도 */
-function extFloor(p,years){ if(!p||p.foreign||p.faC||salReset(p))return 0; return extDec(p)?salCutFloor(p,true):Math.max(MIN_SAL,round5(p.sal*(1-extWill(p,years).w))); } /* years 없으면 1년(할인 없음) */
+/* FA 계약 선수의 연장 하한(카페 12-01 마스터쉐프 "연 40억 선수가 14억 연장을 받았다"): 큰 계약을 했던 선수는 시장 가치가 떨어져도 지금 연봉의 일정 비율 아래로는 연장하지 않는다(31세 이하 55% · 32~34세 45% · 그 이상 35%). 모든 구단 같은 규칙 */
+const extFaAnchor=p=>p.age<=31?.55:p.age<=34?.45:.35;
+function extFloor(p,years){ if(!p||p.foreign||salReset(p))return 0; if(p.faC)return Math.max(MIN_SAL,round5(p.sal*extFaAnchor(p))); return extDec(p)?salCutFloor(p,true):Math.max(MIN_SAL,round5(p.sal*(1-extWill(p,years).w))); } /* years 없으면 1년(할인 없음) */
 function extDemandAll(p,years,tid){ return round5(Math.max(extFloor(p,years),Math.min(salCeil(),extDemand(p,years)*(hasAgent(p)?agExtMul(p,tid):1)*(agExtTestMarket(p,tid)?1.08:1)))); } /* 에이전트 웃돈을 얹어도 리그 상한의 25%를 넘지 않는다 */ /* 요구는 감액 한도 아래로 내려가지 않는다(제보 11-17: 예상 FA 시장가 × 다년 할인만 보고 4억 선수가 3,500만 원을 요구했다) */
 /* 다년계약 판정(계약 2단계: 사용자·AI 구단이 같은 함수). annual: 환산 연평균(조건 묶음이면 termsVal). 순서도 사용자 판정과 같다:
    최소 기간 → 감액 한도(eq: 연봉+계약금 연평균, 제보 11-17) → FA 시장 확인(요구의 98% 미만이면 거절) → 에이전트 역제안(요구의 90~98%) → 합의(98% 이상 또는 보여 준 역제안 수락) → 거절 */
@@ -52878,6 +52888,7 @@ function tradeView(){
     ${tr.msg?`<div class="note ${tr.ok?'good':''}">${esc(tr.msg)}</div>`:''}
     ${tr.counters&&tr.counters.length?`<div class="ctr"><span class="eyebrow">${esc(tshort(tr.tid))} 단장의 수정 제안</span>${tr.counters.map((c,i)=>{ const nt=negTurn(tr.tid), d0=nt.ctr&&nt.ctr[tsig(c.give,c.get,c.cash||0)+pkSig(c.pk)], live=d0!=null&&G.day-d0<=7; const K=pkNorm(c.pk), cs=c.cash||0; /* 현금·지명권도 카드에서 보이게, 유효기간(엔진 isCtr와 같은 7일)이 지나면 수락 버튼을 내린다(검수 11-09v) */
       return `<div class="ctr-o"><p>${esc(c.why)}</p><span class="small muted">보냄 ${c.give.map(id=>G.players[id]?G.players[id].name:'?').join(', ')||'-'}${cs>0?` + 현금 ${money(cs)}`:''}${K.give.length?` + 지명권 ${K.give.map(pkName).join(', ')}`:''} · 받음 ${c.get.map(id=>G.players[id]?G.players[id].name:'?').join(', ')||'-'}${cs<0?` + 현금 ${money(-cs)}`:''}${K.get.length?` + 지명권 ${K.get.map(pkName).join(', ')}`:''}</span><span class="small ${live?'muted':'bad'}">${live?`${dsh(d0+7)}까지 유효`:'유효기간이 지났습니다. 다시 제안해야 합니다.'}</span><div class="row">${live?`<button class="btn small primary" data-a="tcounter" data-v="${i}">수락</button>`:''}<button class="btn small" data-a="tctrNo">거절</button><button class="btn small" data-a="tctrEdit" data-v="${i}">다시 수정해서 제안</button></div></div>`; }).join('')}</div>`:''}
+    ${tradeFin(tr,my0,capAfter,th0,thAfter,cap)}${tradeChat(tr,t)}
     <details class="trade-analysis"><summary>선수 비교·메디컬·검토 의견</summary>${tradeInsight(tr.tid,tr.give,tr.get)}</details>
     ${gt.length||gv.length?`<div class="tcash"><span class="small">현금</span><div class="chips">${[...(gv.length?[-3000,-1000,-500,-300,-100]:[]),0,...(gt.length?[100,300,500,1000,2000,3000]:[])].map(v=>`<button data-a="tcash" data-v="${v}" class="${(tr.cash||0)===v?'on':''}">${v>0?money(v)+' 주기':v<0?money(-v)+' 받기':'없음'}</button>`).join('')}</div><span class="small muted">실제 한국 프로야구도 선수와 현금을 섞은 트레이드가 있습니다. 돈을 중시하는 구단(독립구단·수익형 구단주·샐러리캡 초과·리빌딩)일수록 현금을 높게 치고, 내주기는 아까워합니다. 주는 현금은 예산 여유에서 빠집니다. 받는 현금(상대 보유 현금 안에서)은 이번 시즌 결산 수입으로 잡히고, 보유 현금에는 결산 때 들어옵니다. 그 전에는 시설 투자 같은 보유 현금 지출에 쓸 수 없습니다.${gt.length?` 지금 얹을 수 있는 돈: ${esc(spendTxt())}.`:''}</span></div>`:''}
     ${pkRow(tr)}
@@ -52896,8 +52907,20 @@ function tradeView(){
     <div class="trws" data-pg="tpool${side}${seg}${sort}${tr.tid}${fk}"><div class="trw-h"><span>선수</span><span>현재 · 잠재력</span><span></span></div>${PGt.items.map(({p})=>trow(p,side,sel.includes(p.id),INT.includes(p.id)?interestWhy(tr.tid,p):'',tr.tid,trHintHtml(HN[p.id]))).join('')||`<p class="small muted">${side==='get'&&UI.findBlk==='blk'?'이 구단 매물이 없습니다.':'대상 선수가 없습니다.'}</p>`}</div>${PGt.bar}
   </section>`;
   const basket=`<div class="trade-basket"><span>보냄 <b>${gv.length}</b> · 받음 <b>${gt.length}</b></span><button class="btn small primary" data-a="tradeReview" ${gv.length||gt.length?'':'disabled'}>제안 확인</button></div>`;
-  return strip+(innerWidth<700?(tr.stage==='review'?`<button class="btn small" data-a="tradePick">‹ 선수 다시 고르기</button>${board}`:basket+poolCard):`<div class="tlay">${board}${poolCard}</div>`);
+  const both=tradeBoth(tr,ok); /* owner 12-01 (농구 FM류 트레이드 화면 참고): PC는 양쪽 선수단을 나란히, 자세히 고르기는 버튼으로 */
+  return strip+(innerWidth<700?(tr.stage==='review'?`<button class="btn small" data-a="tradePick">‹ 선수 다시 고르기</button>${board}`:basket+poolCard):`<div class="tlay">${board}${tr.det?poolCard.replace('<section class="card">',`<section class="card"><div class="row between"><span class="small muted">자세히 고르기</span><button class="btn small" data-a="tradeDet" data-v="0">양쪽 선수단 보기</button></div>`):both}</div>`);
 }
+/* 양쪽 선수단(우리 · 상대) 나란히: 야수/투수, 능력·나이·연봉·계약, ±로 바로 담기 */
+function tradeBoth(tr,ok){ const seg=tr.seg||'bat', col=(tid,side)=>{ const L=domestic(tid).filter(p=>ok(p)&&(seg==='bat'?!p.isP:p.isP)&&(side!=='get'||tradeFindOk(p,'',true))).map(p=>({p,rp:scoutReport(p)})).sort((a,b)=>(b.rp.cur??-1)-(a.rp.cur??-1)), sel=tr[side]||[];
+    const pay=capInfo(tid).pay, cap=capOf(sponSeason());
+    return `<div class="tb-col"><div class="tb-h">${badge(tid,18)}<b>${esc(tname(tid))}</b><span class="small muted">${side==='give'?'보낼 선수':'받을 선수'}</span></div><div class="tb-list"><table class="tbl tb-t"><thead><tr><th></th><th>능력</th><th style="text-align:left">선수</th><th>포지션</th><th>나이</th><th>연봉</th></tr></thead><tbody>${L.map(({p,rp})=>{ const on=sel.includes(p.id); return `<tr class="${on?'on':''}"><td><button class="tb-pm${on?' on':''}" data-a="tpick" data-v="${side}:${p.id}" aria-label="${on?'빼기':'담기'}">${on?'−':'+'}</button></td><td>${rchipRep(rp)}</td><td style="text-align:left"><button class="lnk" data-a="player" data-v="${p.id}" title="${esc(posLabel(p)+' · '+ctText(p))}">${esc(p.name)}</button>${tradeTags(p,side==='get'?tid:tr.tid)}</td><td class="small">${esc(posLabel(p))}</td><td class="num">${p.age}</td><td class="num">${money(p.sal)}</td></tr>`; }).join('')}</tbody></table></div><div class="tb-f small">상위 40명 연봉 ${money(pay)} · 상한 ${money(cap)} · 여유 <b class="${cap-pay<0?'bad':''}">${money(cap-pay)}</b></div></div>`; };
+  return `<section class="card tb-card"><div class="row between"><div class="seg" role="group">${[['bat','야수'],['pit','투수']].map(([v,l])=>`<button data-a="tradeSeg" data-v="${v}" class="${seg===v?'on':''}">${l}</button>`).join('')}</div><button class="btn small" data-a="tradeDet" data-v="1">자세히 고르기(정렬·반응 힌트)</button></div><div class="tb-grid">${col(G.user,'give')}${col(tr.tid,'get')}</div><p class="small muted">+를 누르면 위 협상안에 담깁니다. 상대 쪽은 트레이드 불가 선수를 뺀 명단입니다. 외국인과 올해 입단 신인은 제외됩니다.</p></section>`; }
+/* 거래 전후 재정(우리·상대): 상위 40명 연봉과 상한 여유 */
+function tradeFin(tr,my0,my1,th0,th1,cap){ if(!(tr.give.length||tr.get.length))return ''; const r=(l,a,b)=>`<tr><td>${l}</td><td class="num">${money(a)}</td><td class="num">${money(b)}</td><td class="num ${b-a>0?'warn':b-a<0?'good':''}">${b-a>0?'+':''}${money(b-a)}</td></tr>`;
+  return `<div class="tfin"><table class="tbl"><thead><tr><th style="text-align:left">거래 뒤 재정</th><th>지금</th><th>거래 뒤</th><th>차이</th></tr></thead><tbody>${r('우리 상위 40명 연봉',my0,my1)}${r('우리 상한 여유',cap-my0,cap-my1)}${r(esc(tshort(tr.tid))+' 상위 40명 연봉',th0,th1)}${r(esc(tshort(tr.tid))+' 상한 여유',cap-th0,cap-th1)}</tbody></table></div>`; }
+/* 협상 대화(owner 12-01 "트레이드에 대사를 넣는 건 좋네"): 제안마다 우리 말과 상대 단장 답을 말풍선으로 쌓는다(UI.trade.log, 상대가 바뀌면 새 대화) */
+function tradeChat(tr,t){ const L=(tr.log||[]).filter(x=>x.tid===tr.tid); if(!L.length)return ''; const g=gmOf(t.id)||{};
+  return `<div class="tchat">${L.slice(-6).map(x=>x.w==='me'?`<div class="tc-b me"><i>우리</i><p>${esc(x.t)}</p></div>`:`<div class="tc-b gm">${gmAv(t.id,x.f||null)}<div><i>${esc(g.name||tshort(t.id))} 단장</i><p>${esc(String(x.t).replace(/^[^:]{2,40}단장(대행)?: /,''))}</p></div></div>`).join('')}</div>`; }
 function extBody(){
   const c=domestic(G.user).filter(canExtend).sort((a,b)=>scoutReport(b).ofp-scoutReport(a).ofp).slice(0,6);
   const done=domestic(G.user).filter(p=>p.extNext);
@@ -54889,12 +54912,14 @@ Object.assign(A,{
   tpool(v){const [a,b]=String(v).split(':');UI.trade.side=a;UI.trade.seg=b;render();}, /* 상대/우리 × 야수/투수를 한 줄로(UI 3단계 3-9) */
   tsideGo(v){ UI.trade.side=v;if(innerWidth<700)UI.trade.stage='pick'; render(); requestAnimationFrame(()=>{ const e=document.getElementById('tpick'); if(e)e.scrollIntoView({behavior:'smooth',block:'start'}); }); },
   tsort(v){UI.tsortBy=Object.assign({},UI.tsortBy,{[UI.trade.side||'get']:v});UI.trade.sort=v;render();}, /* 상대·우리 선수 정렬을 따로 기억(제보 11-17) */
+  tradeSeg(v){ UI.trade.seg=v; render(); },
+  tradeDet(v){ UI.trade.det=v==='1'; render(); },
   tpick(v){const [side,id]=v.split(':');const arr=UI.trade[side];const i=arr.indexOf(+id);i>=0?arr.splice(i,1):arr.push(+id);UI.trade.msg='';UI.trade.want=null;render();},
   pkT(v){ const tr=UI.trade; const i=v.indexOf(':'), side=v.slice(0,i), k=v.slice(i+1); tr.pk=pkNorm(tr.pk); const L=tr.pk[side]; const j=L.indexOf(k); if(j>=0)L.splice(j,1); else L.push(k); render(); },
   treset(){UI.trade.give=[];UI.trade.get=[];UI.trade.pk=null;UI.trade.cash=0;UI.trade.counters=null; /* 현금·지난 역제안도 비운다(검수 11-08c) */UI.trade.msg='';UI.trade.want=null;render();},
   tcash(v){ UI.trade.cash=+v||0; render(); },
   ntcAsk(v){ const [id,tid,b]=String(v).split(':'); const r=ntcAsk(+id,+tid,b==='1'); toast(r); if(UI.trade)UI.trade.msg=r; save(); render(); },
-  tpropose(v){const tr=UI.trade;const r=proposeTrade(tr.tid,tr.give,tr.get,tr.cash||0,tr.pk,v==='ys'?{ysRoom:true}:null); /* v='ys': 우리 육성선수 정리를 확인하고 제안(카페 11-25) */tr.msg=r.msg;tr.ok=r.ok;tr.counters=r.counters||null;if(r.ok){tr.give=[];tr.get=[];tr.cash=0;tr.pk=null;UI.stamp={fans:(()=>{ try{ return tradeFanLines(); }catch(e){ return []; } })(),msg:r.msg,grade:r.grade};sfx('cheer_hit',.5);sfx('confirm',.7);G.tsug=null;} else sfx('mitt',.4); save();render();},
+  tpropose(v){const tr=UI.trade; try{ const nm=ids=>ids.map(id=>G.players[id]?G.players[id].name:'').filter(Boolean).join(', '); const cs=tr.cash||0; tr.log=(tr.log||[]).filter(x=>x.tid===tr.tid).slice(-10); tr.log.push({tid:tr.tid,w:'me',t:`${tr.give.length?nm(tr.give)+'을(를) 보내고':''}${cs>0?` 현금 ${money(cs)}을 얹어`:''}${tr.get.length?` ${nm(tr.get)}을(를) 받고 싶습니다.`:' 넘기겠습니다.'}${cs<0?` 현금 ${money(-cs)}도 받고 싶습니다.`:''}`.trim()}); }catch(e){} const r=proposeTrade(tr.tid,tr.give,tr.get,tr.cash||0,tr.pk,v==='ys'?{ysRoom:true}:null); try{ tr.log.push({tid:tr.tid,w:'gm',t:String(r.msg||''),f:r.ok?'smile':(r.counters&&r.counters.length)?'flat':'angry'}); for(const c of (r.counters||[]).slice(0,2))tr.log.push({tid:tr.tid,w:'gm',t:'이렇게라면 생각해 보겠습니다: '+String(c.why||''),f:'flat'}); }catch(e){} /* v='ys': 우리 육성선수 정리를 확인하고 제안(카페 11-25) */tr.msg=r.msg;tr.ok=r.ok;tr.counters=r.counters||null;if(r.ok){tr.give=[];tr.get=[];tr.cash=0;tr.pk=null;UI.stamp={fans:(()=>{ try{ return tradeFanLines(); }catch(e){ return []; } })(),msg:r.msg,grade:r.grade};sfx('cheer_hit',.5);sfx('confirm',.7);G.tsug=null;} else sfx('mitt',.4); save();render();},
   tctrNo(){ const tr=UI.trade; tr.counters=null; tr.ok=false; tr.msg=`${tshort(tr.tid)} 단장의 수정 제안을 거절했습니다. 조건을 바꿔 다시 제안할 수 있습니다.`; render(); },
   tctrEdit(v){ const tr=UI.trade; const c=(tr.counters||[])[+v]; if(!c)return; tr.give=[...c.give]; tr.get=[...c.get]; tr.cash=c.cash||0; tr.pk=c.pk||null; tr.counters=null; tr.ok=false; tr.msg='상대 단장의 수정 제안을 불러왔습니다. 고쳐서 다시 제안하세요(그대로 내면 그 조건을 수락하는 것과 같습니다).'; render(); }, /* 상대 조건을 출발점으로 다시 짠다 */
   tcounter(v){ const tr=UI.trade; const c=(tr.counters||[])[+v]; if(!c)return; const bk={give:[...tr.give],get:[...tr.get],cash:tr.cash,pk:tr.pk,counters:tr.counters,msg:tr.msg,ok:tr.ok,want:tr.want}; tr.give=[...c.give]; tr.get=[...c.get]; if(c.cash!=null)tr.cash=c.cash; if(c.pk)tr.pk=c.pk; tr.counters=null; A.tpropose();
@@ -60658,6 +60683,11 @@ Object.assign(A,{
    - 게임 화면에 들어왔을 때 아직 안 본 패치가 있으면 한 번 띄운다(본 기록은 이 기기의 브라우저에만 남는다).
    - 처음 화면과 게임 설정에서 언제든 다시 볼 수 있다 */
 const PATCH=[
+  {id:'2026-12-02-trade-table',d:'12월 2일',t:'트레이드 협상 화면 개편',items:[
+    'PC 트레이드 협상에서 우리 선수단과 상대 선수단을 나란히 놓고 +로 바로 담을 수 있습니다. 양쪽 상위 40명 연봉과 상한 여유도 함께 보입니다. 정렬·반응 힌트가 있는 자세히 고르기는 버튼으로 전환합니다.',
+    '협상안에 거래 뒤 재정 표(우리·상대 상위 40명 연봉과 상한 여유의 변화)가 생겼습니다.',
+    '제안할 때마다 우리 말과 상대 단장의 답, 수정 제안이 대화로 쌓입니다.',
+  ]},
   {id:'2026-12-02-standings',d:'12월 2일',t:'상세 순위 · 해외 리그 포스트시즌 대진표',items:[
     '리그 > 순위에 상세 순위 탭이 생겼습니다. 한 표에서 홈·원정 성적, 경기당 득점·실점, 득실, 연속, 최근 10경기, 가을야구 진출 확률을 봅니다.',
     '해외 리그 > 리그별에 포스트시즌 탭이 생겼습니다. 와일드카드부터 결승까지 시리즈 승수와 시드를 대진표로 봅니다. 경기 단위로 치르는 시즌의 순위표에는 득실이 함께 나옵니다.',

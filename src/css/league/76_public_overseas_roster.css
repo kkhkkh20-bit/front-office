@@ -60,3 +60,11 @@
 @media(max-width:700px){.obr{grid-template-columns:1fr;}.obr-cols{flex-direction:column}.obr-side.r .obr-cols{flex-direction:column-reverse}}
 .obr-col{min-width:124px}.obr-t span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.obr-t sup{vertical-align:super;line-height:0}.obr-cols{gap:8px}.obr{gap:8px}.obr-fin{min-width:170px}
 .obr-sd{font-style:normal;font-size:10px;color:var(--muted);margin-right:4px;display:inline-block;min-width:8px}
+
+/* 트레이드 양쪽 선수단·재정·대화(35_club tradeBoth/tradeFin/tradeChat) */
+.tb-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}.tb-col{display:flex;flex-direction:column;min-width:0;border:1px solid var(--line);border-radius:6px;overflow:hidden}.tb-h{display:flex;align-items:center;gap:6px;padding:6px 8px;background:rgba(255,255,255,.03)}.tb-list{max-height:360px;overflow:auto;scrollbar-width:thin}.tb-t td,.tb-t th{white-space:nowrap;padding:3px 5px;font-size:12px}.tb-t tr.on td{background:rgba(79,163,255,.12)}.tb-pm{width:22px;height:22px;border-radius:50%;border:0;background:#2a8a3c;color:#fff;font-weight:800;cursor:pointer;line-height:22px;padding:0}.tb-pm.on{background:#b4443c}.tb-f{padding:6px 8px;border-top:1px solid var(--line)}
+.tfin{margin:6px 0}.tfin table td,.tfin table th{padding:3px 6px;font-size:12px}
+.tchat{display:flex;flex-direction:column;gap:6px;margin:8px 0;max-height:240px;overflow:auto;scrollbar-width:thin}.tc-b{display:flex;gap:6px;max-width:88%}.tc-b p{margin:2px 0 0;padding:7px 10px;border-radius:10px;font-size:12.5px;line-height:1.45;background:rgba(255,255,255,.06)}.tc-b i{font-style:normal;font-size:10.5px;color:var(--muted)}.tc-b.me{align-self:flex-end;flex-direction:column;align-items:flex-end}.tc-b.me p{background:rgba(79,163,255,.22)}.tc-b.gm .av{width:28px;height:34px;flex:none}
+@media(max-width:1300px){.tb-grid{grid-template-columns:1fr}}
+.tb-t td,.tb-t th{padding:3px 3px;font-size:11.5px}.tb-t td .rc{min-width:24px}.tb-t td.small{font-size:11px}
+@media(max-width:1500px){.tb-t td:nth-child(4),.tb-t th:nth-child(4){display:none}}
