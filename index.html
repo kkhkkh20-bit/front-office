@@ -7938,6 +7938,17 @@ html:has(.inbox-workspace),body:has(.inbox-workspace){height:100%;overflow:hidde
 
 /* 해외 리그 경기 결과(16b ovlGamesView) */
 .ovg-day h4{margin:8px 0 4px;font-size:13px;color:var(--muted)}.ovg-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:4px 12px}.ovg-g{display:grid;grid-template-columns:1fr auto 1fr;gap:2px 8px;align-items:center;padding:5px 6px;border-bottom:1px solid var(--line);font-size:12.5px}.ovg-g>span{opacity:.6}.ovg-g>span.w{opacity:1;font-weight:700}.ovg-g>span:last-of-type{text-align:right}.ovg-g>b{font-size:13px}.ovg-g>small{grid-column:1/-1;font-size:11px}
+/* 상세 순위(16_league standFull) */
+.sf-full td,.sf-full th{white-space:nowrap}.sf-full tr.out td{opacity:.55}.sf-full .pos{color:#3fd07f}.sf-full .neg{color:#ff8a80}.sf-po{display:flex;align-items:center;gap:6px;min-width:120px}.sf-bar{flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden}.sf-bar i{display:block;height:100%}.sf-po b{font-size:12px;min-width:34px;text-align:right}
+
+/* 해외 리그 포스트시즌 대진표(16b ovlBracketView) */
+.obr{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;overflow-x:auto}.obr.one{grid-template-columns:1fr auto}.obr-side h4{text-align:center;margin:0 0 6px;font-size:13px;color:var(--muted)}.obr-cols{display:flex;gap:10px;justify-content:flex-start}.obr-side.r .obr-cols{justify-content:flex-end}
+.obr-col{display:flex;flex-direction:column;justify-content:space-around;gap:10px;min-width:150px}.obr-rn{display:block;text-align:center;font-size:11px;color:var(--muted);margin-bottom:2px}
+.obr-m{border:1px solid var(--line);border-radius:6px;overflow:hidden;background:rgba(255,255,255,.03)}.obr-m>i{display:block;font-style:normal;font-size:10.5px;color:var(--muted);padding:2px 8px}.obr-t{display:flex;justify-content:space-between;gap:8px;padding:5px 8px;font-size:12.5px;opacity:.55}.obr-t.w{opacity:1;font-weight:700;background:rgba(79,163,255,.14)}.obr-t sup{font-size:9px;margin-left:2px;color:var(--muted)}.obr-t b{font-variant-numeric:tabular-nums}
+.obr-fin{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:190px}.obr-ch{font-size:18px}.obr-fin .obr-m{width:100%;border-color:#d9a521}
+@media(max-width:700px){.obr{grid-template-columns:1fr;}.obr-cols{flex-direction:column}.obr-side.r .obr-cols{flex-direction:column-reverse}}
+.obr-col{min-width:124px}.obr-t span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.obr-t sup{vertical-align:super;line-height:0}.obr-cols{gap:8px}.obr{gap:8px}.obr-fin{min-width:170px}
+.obr-sd{font-style:normal;font-size:10px;color:var(--muted);margin-right:4px;display:inline-block;min-width:8px}
 /* Other clubs (owner 11-27b, 16g_club_home.js + clubFm(tid)): our 구단 정보 cards (fxc-*) for KBO and overseas clubs.
    PC: inside the club profile or the overseas card the grid keeps content height and the surrounding region scrolls.
    Below 1100px the cards stack (our own page uses its mobile card list there; other clubs keep the same card frames). */
@@ -27474,16 +27485,18 @@ function ovlSeeds(lg,w,order=ovlOrd){const C=OVL_C[lg],I=C.map((_,i)=>i),inD=d=>
   if(lg==='CPBL')return [order(I,w).slice(0,3)];return [0,1].map(d=>order(inD(d),w).slice(0,lg==='LMB'?4:3));}
 function ovlPlay(lg,L,y,w){const H=ovlPlayRun(lg,L,y,w,ovlLegacyOrd),seeds=ovlSeeds(lg,w).flat();if(H.po.every((i,n)=>i===seeds[n]))return H;
   let seed=2166136261;for(const c of lg+':'+y+':'+w.join(','))seed=Math.imul(seed^c.charCodeAt(0),16777619);return withRng(seed,()=>ovlPlayRun(lg,L,y,w,ovlOrd));} /* 바뀐 동률 대진은 별도 난수로 치러 이후 KBO·시장 난수 순서를 지킨다. */
-function ovlPlayRun(lg,L,y,w,order){ const P=ovlP(lg,L), Z=ovlSeeds(lg,w,order), H={y,w:w.slice(),tie:2};let a,b,po;
+let _ovlBrOn=false;
+const OVL_BR_N={MLB:11,AAA:3,NPB:5,CPBL:2,LMB:7}; /* 리그별 포스트시즌 시리즈 수(대진표 검사용) */
+function ovlPlayRun(lg,L,y,w,order){ const P=ovlP(lg,L), Z=ovlSeeds(lg,w,order), H={y,w:w.slice(),tie:2};let a,b,po; const BR=[], SR=(p,x,z,need,adv)=>{ const r=ovlSeries(p,x,z,need,adv); BR.push([x,z,r.w===x?0:1,r.s]); return r; }; /* [a,b,승자(0=a·1=b),시리즈] */ /* 시리즈 기록(대진표, 12-01): 같은 ovlSeries 호출이라 난수 사용은 그대로 */
   if(lg==='MLB'){ const lgSeeds=Z;
-    const champ=S=>{ const w1=ovlSeries(P,S[3],S[4],2).w, w2=ovlSeries(P,S[2],S[5],2).w; const d1=ovlSeries(P,S[0],w1,3).w, d2=ovlSeries(P,S[1],w2,3).w; return ovlSeries(P,d1,d2,4).w; };
+    const champ=S=>{ const w1=SR(P,S[3],S[4],2).w, w2=SR(P,S[2],S[5],2).w; const d1=SR(P,S[0],w1,3).w, d2=SR(P,S[1],w2,3).w; return SR(P,d1,d2,4).w; };
     a=champ(lgSeeds[0]); b=champ(lgSeeds[1]); po=lgSeeds[0].concat(lgSeeds[1]); }
-  else if(lg==='AAA'){ /* 리그(IL·PCL)마다 두 지구 1위가 3전 2승 → 두 리그 우승팀이 단판 */ const S=Z.flat();a=ovlSeries(P,S[0],S[1],2).w;b=ovlSeries(P,S[2],S[3],2).w;po=S; }
-  else if(lg==='CPBL'){ /* 한 리그: 2·3위 5전 3승 → 1위와 타이완시리즈 */ const S=Z[0];a=S[0];b=ovlSeries(P,S[1],S[2],3).w;po=S; }
-  else if(lg==='LMB'){ /* 지구마다 4위까지 7전 4승 두 판 → 세리에 델 레이 */ const zc=S=>ovlSeries(P,ovlSeries(P,S[0],S[3],4).w,ovlSeries(P,S[1],S[2],4).w,4).w; a=zc(Z[0]); b=zc(Z[1]); po=Z[0].concat(Z[1]); }
-  else { const lgSeeds=Z;const champ=S=>{ const w1=ovlSeries(P,S[1],S[2],2).w; return ovlSeries(P,S[0],w1,4,1).w; };
+  else if(lg==='AAA'){ /* 리그(IL·PCL)마다 두 지구 1위가 3전 2승 → 두 리그 우승팀이 단판 */ const S=Z.flat();a=SR(P,S[0],S[1],2).w;b=SR(P,S[2],S[3],2).w;po=S; }
+  else if(lg==='CPBL'){ /* 한 리그: 2·3위 5전 3승 → 1위와 타이완시리즈 */ const S=Z[0];a=S[0];b=SR(P,S[1],S[2],3).w;po=S; }
+  else if(lg==='LMB'){ /* 지구마다 4위까지 7전 4승 두 판 → 세리에 델 레이 */ const zc=S=>SR(P,SR(P,S[0],S[3],4).w,SR(P,S[1],S[2],4).w,4).w; a=zc(Z[0]); b=zc(Z[1]); po=Z[0].concat(Z[1]); }
+  else { const lgSeeds=Z;const champ=S=>{ const w1=SR(P,S[1],S[2],2).w; return SR(P,S[0],w1,4,1).w; };
     a=champ(lgSeeds[0]); b=champ(lgSeeds[1]); po=lgSeeds[0].concat(lgSeeds[1]); }
-  const f=ovlSeries(P,a,b,OVL_FN[lg]); H.po=po; H.ch=f.w; H.ru=f.l; H.sr=f.s; H.pn=[a,b];
+  const f=SR(P,a,b,OVL_FN[lg]); H.po=po; H.ch=f.w; H.ru=f.l; H.sr=f.s; H.pn=[a,b]; if(_ovlBrOn&&!(WORLD_BUILD>0))H.br=BR; /* 실제 시즌 마감(ovlClose)에서만 남긴다. 새 게임 때 지난 시즌을 만드는 ovlInit은 남기지 않아 시작 세계 그대로 */
   return H; }
 /* 시즌 진행 비율(해외 리그 정규시즌 3월 말~9월 말). 보여 주기만 비례로 나눈다 */
 function ovlFrac(y,day=G.day){ if(y<G.year)return 1; if(y>G.year)return 0; const a=KD(3,27), b=KD(9,28); return clamp((day-a)/(b-a),0,1); }
@@ -27491,7 +27504,7 @@ function ovlFrac(y,day=G.day){ if(y<G.year)return 1; if(y>G.year)return 0; const
 function ovlNewYear(){ const O=ovlInit(); for(const lg of OVL_LGS){ const L=O[lg]; if(L.cur&&L.cur.y<G.year&&!L.h.some(h=>h.y===L.cur.y))ovlClose(lg,L,L.cur.y);
     if(!L.cur||L.cur.y!==G.year){ ovlDrift(lg,L); L.cur={y:G.year,w:ovlWins(lg,L)}; } }
   try{ ovsPregen(); }catch(e){} try{ ovpPregen(); }catch(e){} try{ wpsNewYear(); }catch(e){} }
-function ovlClose(lg,L,y){ const gmS=L.cur&&L.cur.y===y&&L.cur.gm; if(gmS){ try{ ovgFinish(lg,L); L.s=ovgStrS(lg); }catch(e){} } const w=L.cur&&L.cur.y===y?(gmS?L.cur.gm.W.slice():L.cur.w):ovlWins(lg,L); /* 경기 단위 시즌은 실제 승수·선수단 전력으로 포스트시즌(35k) */ const H=ovlPlay(lg,L,y,w); L.h=L.h.filter(h=>h.y!==y); L.h.unshift(H); L.h.sort((a,b)=>b.y-a.y); if(L.h.length>OVL_KEEP)L.h.length=OVL_KEEP; if(L.cur&&L.cur.y===y)delete L.cur; return H; }
+function ovlClose(lg,L,y){ const gmS=L.cur&&L.cur.y===y&&L.cur.gm; if(gmS){ try{ ovgFinish(lg,L); L.s=ovgStrS(lg); }catch(e){} } const w=L.cur&&L.cur.y===y?(gmS?L.cur.gm.W.slice():L.cur.w):ovlWins(lg,L); /* 경기 단위 시즌은 실제 승수·선수단 전력으로 포스트시즌(35k) */ _ovlBrOn=true; let H; try{ H=ovlPlay(lg,L,y,w); }finally{ _ovlBrOn=false; } for(const h of (L.h||[]).slice(2))if(h&&h.y<y-2)delete h.br; /* 대진 기록은 최근 3시즌만(저장 크기) */ L.h=L.h.filter(h=>h.y!==y); L.h.unshift(H); L.h.sort((a,b)=>b.y-a.y); if(L.h.length>OVL_KEEP)L.h.length=OVL_KEEP; if(L.cur&&L.cur.y===y)delete L.cur; return H; }
 /* KBO 시즌을 마무리할 때(스토브리그 시작): 해외 리그도 그 시즌을 닫는다 */
 function ovlSeasonEnd(){ const O=ovlInit(); const out=[]; for(const lg of OVL_LGS){ const L=O[lg]; if(L.h.some(h=>h.y===G.year))continue; const H=ovlClose(lg,L,G.year); out.push([lg,H]); } O.wy=out.length?G.year:O.wy; return out; }
 /* 우승 소식: 해외파 기록을 만든 뒤에(우승 구단의 KBO 출신 선수를 함께 적는다). 한 시즌 한 번. 트리플A·CPBL·멕시코리그는 KBO 출신이 있을 때만 */
@@ -28865,7 +28878,7 @@ function agcSigned(id){ const k=agcIntroduced(id); if(!k)return; const st=agcSta
    - 순위표·시즌 마감은 실제 승패(L.cur.gm). 마감 때 구단 전력 값(L.s)도 선수단 기준으로 바꿔 포스트시즌이 실제 전력을 따른다.
    난수: 본게임 R() 없음(withRng(rngHash('ovg',…))). 세계 생성 중에는 하지 않고, 이미 개막한 예전 저장의 그 시즌은 예전 방식으로 마친다 */
 const OVG_RPG={MLB:4.4,AAA:5.0,NPB:3.8,CPBL:5.2,LMB:5.6};
-const OVG_KEEP=3; /* 최근 경기일 결과 보관(화면 스코어보드) */
+const OVG_KEEP=2; /* 최근 경기일 결과 보관(화면 스코어보드) */
 function ovgWin(){ return [KD(3,27),KD(9,28)]; }
 function ovgIsGameDay(lg,day){ const [a,b]=ovgWin(), D=b-a+1, k=day-a; if(k<0||k>=D)return false; const g=OVL_G[lg]; return Math.floor((k+1)*g/D)>Math.floor(k*g/D); }
 let _ovgC={k:''};
@@ -28886,7 +28899,7 @@ function ovgPlayDay(lg,L){ const gm=L.cur.gm; if(gm.d===G.day||!ovgIsGameDay(lg,
       const spIdH=(Th.rotIds||[])[gm.sp[h]%Math.max(1,(Th.rotIds||[]).length)], spIdA=(Ta.rotIds||[])[gm.sp[a]%Math.max(1,(Ta.rotIds||[]).length)]; gm.sp[h]++; gm.sp[a]++;
       const pitH=spH*.62+Th.pen*.38, pitA=spA*.62+Ta.pen*.38; let rh=ovgPois(base*clamp(1+(Th.off-pitA)*.035,.45,1.8)*1.03), ra=ovgPois(base*clamp(1+(Ta.off-pitH)*.035,.45,1.8));
       if(rh===ra){ const p=clamp(.5+(ovgStr(Th)-ovgStr(Ta))*.02+.02,.2,.8); if(R()<p)rh++; else ra++; }
-      const hw=rh>ra; gm.W[hw?h:a]++; gm.Lo[hw?a:h]++; gm.RS[h]+=rh; gm.RA[h]+=ra; gm.RS[a]+=ra; gm.RA[a]+=rh; out.push({h,a,rh,ra,sh:spIdH,sa:spIdA}); } });
+      const hw=rh>ra; gm.W[hw?h:a]++; gm.Lo[hw?a:h]++; gm.RS[h]+=rh; gm.RA[h]+=ra; gm.RS[a]+=ra; gm.RA[a]+=rh; out.push([h,a,rh,ra,spIdH??null,spIdA??null]); } }); /* [홈,원정,홈점수,원정점수,홈선발,원정선발] */
   gm.last.unshift({d:G.day,g:out}); if(gm.last.length>OVG_KEEP)gm.last.length=OVG_KEEP; return out.length; }
 /* 선수단 기준 전력 값(L.s, 천분율): 마감 때 포스트시즌·다음 해 예상에 쓴다 */
 function ovgStrS(lg){ const n=OVL_C[lg].length, v=[...Array(n).keys()].map(c=>ovgStr(ovgTeam(lg,c))), m=avg(v); return v.map(x=>Math.round(clamp((x-m)*.012,-.15,.15)*1000)); }
@@ -48240,7 +48253,8 @@ function standView0(){
   // 상대 전적
   const h2h=hasTl?`<div class="tw"><table class="h2h"><thead><tr><th>상대</th>${G.teams.filter(t=>t.id!==G.user).map(t=>`<th>${badge(t.id,16)}</th>`).join('')}</tr></thead><tbody><tr class="me"><td>${tshort(G.user)}</td>${G.teams.filter(t=>t.id!==G.user).map(t=>{ const r=h2hOf(G.user,t.id); return `<td class="${r.w>r.l?'pos':r.w<r.l?'neg':''}">${r.w+r.l+r.t?`${r.w}-${r.l}${r.t?'-'+r.t:''}`:'-'}</td>`; }).join('')}</tr></tbody></table></div>`:'';
   const FS0=finalStandSrc(), FS=FS0&&(FS0.cur||!live)?FS0:null; /* 끝난 시즌의 KBO 최종 순위(카페 11-21) */
-  const tt=inTabs('stand',[['tbl','순위표'],...(live&&rankChart(false)?[['chart','순위 변동']]:[]),...(h2h?[['h2h','상대 전적']]:[]),...((G.pwr&&G.pwr.y===G.year)||(G.proj&&G.proj.length&&period()!=='post')?[['pwr','파워랭킹']]:[]),...(FS?[['final','최종 순위']]:[]),...(live&&!FS&&(G.history||[]).some(h=>h.order&&h.order.length)?[['last','지난 시즌 순위']]:[]),['map','구단 전력'],...(G.fl&&G.fl.games.length?[['fut','퓨처스리그']]:[]),['ps','포스트시즌']],G.ps&&!G.ps.done?'ps':FS?'final':undefined); /* 가을야구 중에는 대진표를 먼저(사용자 11-08). 한국시리즈가 끝나면 최종 순위를 먼저(카페 11-21) */
+  const tt=inTabs('stand',[['tbl','순위표'],...(hasTl?[['full','상세 순위']]:[]),...(live&&rankChart(false)?[['chart','순위 변동']]:[]),...(h2h?[['h2h','상대 전적']]:[]),...((G.pwr&&G.pwr.y===G.year)||(G.proj&&G.proj.length&&period()!=='post')?[['pwr','파워랭킹']]:[]),...(FS?[['final','최종 순위']]:[]),...(live&&!FS&&(G.history||[]).some(h=>h.order&&h.order.length)?[['last','지난 시즌 순위']]:[]),['map','구단 전력'],...(G.fl&&G.fl.games.length?[['fut','퓨처스리그']]:[]),['ps','포스트시즌']],G.ps&&!G.ps.done?'ps':FS?'final':undefined); /* 가을야구 중에는 대진표를 먼저(사용자 11-08). 한국시리즈가 끝나면 최종 순위를 먼저(카페 11-21) */
+  if(tt.cur==='full')return tt.bar+standFull(order,live,y);
   if(tt.cur==='teams')return tt.bar+teamsView();
   if(tt.cur==='pwr')return tt.bar+pwrView();
   if(tt.cur==='last')return tt.bar+lastStandCard();
@@ -48424,6 +48438,11 @@ function psBracket(){
     return `<path class="${bkSeries(D,BK_R[i]).r?'on':''}" d="M${x0} ${y0}H${m}V${y1}H${x1}"/>`; }).join('')
     +[[0,BK_W*.25],[0,BK_W*.75],[1,BK_W/2],[2,BK_W/2],[3,BK_W/2]].map(([c,dx])=>`<path d="M${BK_X[c]+dx} ${BK_SY}V${bot(c)}"/>`).join(''); /* 일정 칸이 줄기를 덮는다 */
   return `<div class="bk ws-own"${v3('bracket')?` style="--bk-bg:url(${v3('bracket')})"`:''}>${head}<svg class="bk-ln" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${ln}</svg>${BK_R.map(x=>bkCard(D,x,sel)+bkSched(D,x)).join('')}${ch}${bkDet(D,sel)}${seeds}${D.tbHtml||''}${rule}</div>`; }
+/* 상세 순위(owner 12-01, 농구 FM류 순위표 참고): 넓은 표 하나에 홈·원정·경기당 득실점·득실·연속·최근 10경기·가을야구 확률 */
+function standFull(order,live,y){ const top=order[0], od=live&&period()==='season'?playoffOdds():null, om=new Map((od||[]).map(o=>[o.tid,o]));
+  const rows=order.map((o,i)=>{ const sp=splitOf(o.tid), l=l10Of(o.tid), g=o.w+o.l+(o.t||0), st=streakOf(o.tid), diff=sp.rs-sp.ra, pr=om.get(o.tid), p=pr&&pr.ps!=null?pr.ps:null;
+    return `<tr class="${o.tid===G.user?'me':''}${i===4?' cut':''}${p!=null&&p<.01?' out':''}"><td class="num">${live?stRank(order,o.tid):i+1}</td><td class="stk"><button class="lnk tname" data-a="lteamGo" data-v="${o.tid}">${badge(o.tid,18)}${tname(o.tid)}</button></td><td class="num">${o.w}</td><td class="num">${o.l}</td><td class="num">${o.t||0}</td><td class="num key">${pctStr(o,order)}</td><td class="num">${i?gbStr(gbOf(top,o)):'-'}</td><td class="num">${sp.home}</td><td class="num">${sp.away}</td><td class="num">${g?(sp.rs/g).toFixed(1):'-'}</td><td class="num">${g?(sp.ra/g).toFixed(1):'-'}</td><td class="num ${diff>0?'pos':diff<0?'neg':''}">${diff>0?'+':''}${diff}</td><td class="num ${/연승/.test(st)?'pos':/연패/.test(st)?'neg':''}">${st||'-'}</td><td class="num">${l.w}-${l.l}${l.t?'-'+l.t:''}</td>${od?`<td class="sf-po"><span class="sf-bar"><i style="width:${p==null?0:Math.round(p*100)}%;background:${p>=.7?'#2fae67':p>=.3?'#d9a521':'#5b6b79'}"></i></span><b>${p==null?'-':p>=.995?'99%+':p<.005?'0%':Math.round(p*100)+'%'}</b></td>`:''}</tr>`; }).join('');
+  return `<section class="card sf-card"><div class="row between"><h2 class="sec">${live?G.year:y} 상세 순위 ${hiI(standRules(order.length))}</h2><span class="small muted">점선 위 1~5위 가을야구${od?' · 가을야구 확률은 남은 경기 모의 진행 기준':''}</span></div><div class="tw"><table class="stt sf-full"><thead><tr><th>#</th><th class="stk">구단</th><th>승</th><th>패</th><th>무</th><th>승률</th><th>차</th><th>홈</th><th>원정</th><th>득점/G</th><th>실점/G</th><th>득실</th><th>연속</th><th>최근10</th>${od?'<th>가을야구</th>':''}</tr></thead><tbody>${rows}</tbody></table></div></section>`; }
 /* 순위·가을야구 규칙(카페 11-14: 규칙을 한곳에서). standingsNow(07_daily)·psLadder와 같은 내용 */
 function standRules(n){ return `${n}개 구단이 팀당 ${seasonG()}경기를 치릅니다. 승률은 무승부를 빼고 승÷(승+패)로 셉니다. 승률이 같으면 그 구단들끼리 상대 전적, 다음은 맞대결 다득점, 다음은 지난 시즌 순위로 가립니다. 1~5위가 가을야구에 나갑니다. 와일드카드는 4위와 5위가 최대 2경기를 치르고 4위가 1승을 안고 시작합니다. 준플레이오프는 3위와, 플레이오프는 2위와 5전 3선승제, 한국시리즈는 1위와 7전 4선승제입니다.`; }
 function standFm(order,live,y){
@@ -48574,8 +48593,8 @@ function ovlView(){ if(!G.ovl||OVL_LGS.some(l=>!G.ovl[l]))return csec('해외 �
   return t.bar+ovlAlumView(); }
 /* 해외 리그 허브(사용자 11-21): 리그를 고르고 순위·주요 선수·기록 순위·우승 역대. 경기를 새로 돌리지 않고 있는 기록(G.ovl·해외파·후보·세계 주목 선수)만 읽는다 */
 const OVL_TABS=[['MLB',lgName('MLB')],['AAA','트리플A'],['NPB',lgName('NPB')],['CPBL',lgName('CPBL')],['LMB','멕시코리그']];
-function ovlHubView(){ const e=inTabs('ovls',OVL_TABS,'MLB'), lg=e.cur, s=inTabs('ovlh',[['stand','순위'],['games','경기 결과'],['clubs','구단·선수단'],['pl','주요 선수'],['rec','기록 순위'],['hist','우승·역대']],'stand');
-  return e.bar+ovlHubHead(lg)+s.bar+(s.cur==='games'?ovlGamesView(lg):s.cur==='clubs'?ovlClubsView(lg):s.cur==='pl'?ovlPlView(lg):s.cur==='rec'?ovlRecView(lg):s.cur==='hist'?ovlHistView(lg):ovlStandView(lg)); }
+function ovlHubView(){ const e=inTabs('ovls',OVL_TABS,'MLB'), lg=e.cur, s=inTabs('ovlh',[['stand','순위'],['games','경기 결과'],['ps','포스트시즌'],['clubs','구단·선수단'],['pl','주요 선수'],['rec','기록 순위'],['hist','우승·역대']],'stand');
+  return e.bar+ovlHubHead(lg)+s.bar+(s.cur==='games'?ovlGamesView(lg):s.cur==='ps'?ovlBracketView(lg):s.cur==='clubs'?ovlClubsView(lg):s.cur==='pl'?ovlPlView(lg):s.cur==='rec'?ovlRecView(lg):s.cur==='hist'?ovlHistView(lg):ovlStandView(lg)); }
 function ovlHubHead(lg){ const L=G.ovl[lg], y=G.year, fr=ovlFrac(y), h=(L.h||[])[0], nA=new Set(Object.values(ovlAlumMap(lg,y)).flat().map(a=>a.id)).size;
   const st=L.cur&&L.cur.y===y?(fr>0?`${y} 시즌 ${fr<1?`진행 중 ${Math.round(fr*100)}%`:'정규시즌 끝'}`:`${y} 시즌 개막 전`):`${y} 시즌`;
   return `<p class="small ovh-hd"><b>${esc(OVL_LBL[lg])}</b> ${OVL_C[lg].length}개 구단 · 팀당 ${OVL_G[lg]}경기 · ${st}${h?` · ${h.y} 우승 ${esc(ovlNm(lg,h.ch))}`:''} · 국내 리그 출신 ${nA}명${hiI(OVL_HELP[lg]||'')}</p>`; }
@@ -48611,8 +48630,20 @@ function ovlFreeView(lg){ const L=[]; OVL_C[lg].forEach((_,c)=>{ for(const p of 
 /* 경기 결과(owner 12-01 해외 리그 경기 단위, 엔진 35k): 최근 경기일마다 점수·선발투수. 예전 방식 시즌이면 안내만 */
 function ovlGamesView(lg){ const L=G.ovl&&G.ovl[lg], gm=L&&L.cur&&L.cur.y===G.year&&L.cur.gm; if(!gm)return csec(`${esc(OVL_LBL[lg])} 경기 결과`,'<p class="small muted">이 시즌은 예전 방식(시즌 예상 성적)으로 진행 중입니다. 다음 시즌 개막부터 해외 리그도 경기 단위로 치릅니다.</p>');
   const nm=id=>{ if(id==null)return ''; const e=wpsGet(id); return e?e.n:''; }, tm=c=>`<button class="lnk" data-a="ovlClub" data-v="${lg}:${c}">${esc(ovlNm(lg,c))}</button>`;
-  const days=gm.last.map(D=>`<div class="ovg-day"><h4>${dstr(D.d)}</h4><div class="ovg-list">${D.g.map(x=>{ const hw=x.rh>x.ra; return `<div class="ovg-g"><span class="${hw?'':'w'}">${tm(x.a)}</span><b class="num">${x.ra} : ${x.rh}</b><span class="${hw?'w':''}">${tm(x.h)}</span><small class="muted">선발 ${esc(nm(x.sa)||'—')} · ${esc(nm(x.sh)||'—')}</small></div>`; }).join('')}</div></div>`).join('');
+  const days=gm.last.map(D=>`<div class="ovg-day"><h4>${dstr(D.d)}</h4><div class="ovg-list">${D.g.map(g0=>{ const x=Array.isArray(g0)?{h:g0[0],a:g0[1],rh:g0[2],ra:g0[3],sh:g0[4],sa:g0[5]}:g0, hw=x.rh>x.ra; return `<div class="ovg-g"><span class="${hw?'':'w'}">${tm(x.a)}</span><b class="num">${x.ra} : ${x.rh}</b><span class="${hw?'w':''}">${tm(x.h)}</span><small class="muted">선발 ${esc(nm(x.sa)||'—')} · ${esc(nm(x.sh)||'—')}</small></div>`; }).join('')}</div></div>`).join('');
   const gp=gm.W[0]+gm.Lo[0]; return csec(`${esc(OVL_LBL[lg])} 경기 결과`,(days||'<p class="small muted">아직 경기가 없습니다. 개막(3월 27일)부터 매일 경기를 치릅니다.</p>')+`<p class="small muted">구단당 ${gp}/${OVL_G[lg]}경기. 원정 : 홈 순서이고, 이긴 팀을 밝게 표시합니다. 각 구단의 실제 라인업·선발 로테이션·불펜으로 경기를 치릅니다.</p>`); }
+/* 해외 리그 포스트시즌 대진표(owner 12-01, 농구 FM류 대진표 참고): 시즌 마감 때 남긴 시리즈 기록(H.br, 35a ovlPlayRun)을 왼쪽 리그 → 가운데 결승 ← 오른쪽 리그로 */
+const OVL_BR={MLB:{n:5,cols:[[0,1],[2,3],[4]],nm:['와일드카드','디비전시리즈','챔피언십시리즈'],side:['AL','NL']},NPB:{n:2,cols:[[0],[1]],nm:['퍼스트 스테이지','파이널 스테이지'],side:OVL_D.NPB},
+  LMB:{n:3,cols:[[0,1],[2]],nm:['지구 준결승','지구 결승'],side:['북부','남부']},AAA:{n:1,cols:[[0]],nm:['리그 결승'],side:['IL','PCL']},CPBL:{n:1,cols:[[0]],nm:['플레이오프'],side:['','']}};
+function ovlBracketView(lg){ const L=G.ovl&&G.ovl[lg], H=((L&&L.h)||[]).filter(h=>h.br&&h.br.length); const C=OVL_BR[lg];
+  if(!H.length)return csec(`${esc(OVL_LBL[lg])} 포스트시즌`,'<p class="small muted">아직 기록된 대진이 없습니다. 이번 시즌을 마치면 포스트시즌 대진표가 남습니다.</p>');
+  const ys=H.map(h=>h.y), yt=inTabs('ovlbr'+lg,ys.slice(0,5).map(y=>[String(y),String(y)]),String(ys[0])), h=H.find(x=>String(x.y)===yt.cur)||H[0], br=h.br, fin=br[br.length-1];
+  const seed=i=>{ const k=(h.po||[]).indexOf(i); return k>=0?(k%Math.max(1,(h.po.length/2)))+1:''; };
+  const box=(x0,nm)=>{ const x=Array.isArray(x0)?{a:x0[0],b:x0[1],w:x0[2]?x0[1]:x0[0],s:x0[3]}:x0; if(!x)return '<div class="obr-m empty"></div>'; const [wa,wb]=String(x.s||'').split('-'); const row=(t,won,sc)=>`<div class="obr-t${won?' w':''}"><span><em class="obr-sd">${seed(t)}</em>${esc(ovlNm(lg,t))}</span><b>${sc??''}</b></div>`;
+    return `<div class="obr-m">${nm?`<i>${nm}</i>`:''}${row(x.a,x.w===x.a,x.w===x.a?wa:wb)}${row(x.b,x.w===x.b,x.w===x.b?wa:wb)}</div>`; };
+  const side=k=>{ const base=C.n*k, single=lg==='CPBL'; if(single&&k===1)return ''; return `<div class="obr-side${k?' r':''}"><h4>${esc(C.side[k]||'')}</h4><div class="obr-cols">${(k?C.cols.slice().reverse():C.cols).map((col,ci)=>{ const ri=k?C.cols.length-1-ci:ci; return `<div class="obr-col"><span class="obr-rn">${esc(C.nm[ri])}</span>${col.map(j=>box(br[base+j])).join('')}</div>`; }).join('')}</div></div>`; };
+  const center=`<div class="obr-fin"><span class="eyebrow">${h.y} 챔피언</span><b class="obr-ch">${esc(ovlNm(lg,h.ch))}</b><span class="obr-rn">${esc(OVL_PS[lg])}</span>${box(fin)}</div>`;
+  return yt.bar+csec(`${h.y} ${esc(OVL_LBL[lg])} 포스트시즌`,`<div class="obr${lg==='CPBL'?' one':''}">${side(0)}${center}${side(1)}</div><p class="small muted">오른쪽 숫자는 시리즈 승수, 이름 앞 작은 숫자는 시드입니다. 정규시즌 성적과 선수단 전력으로 치른 결과입니다.</p>`); }
 /* 리그 한 곳의 기록 선수: ovlTopPool(해외파·외국인 후보·해외 후보군) + 전체 리그 선수단. NPB 2군은 뺀다 */
 function ovlLgPool(lg){ const P=ovlTopPool(), K=l=>l==='NPB 2군'?'':ovlKey(l), R=P.R.filter(r=>K(r.lvl)===lg), seen=new Set(R.map(r=>String(r.id)));
   for(const e of [...ovPublicRows(),...(G.ovr?.A||[])]){ if(seen.has(String(e.i)))continue; const l=ovrYearLine(e,P.y,lg,!!P.last); if(!l||K(l.lvl)!==lg)continue;
@@ -48667,9 +48698,9 @@ function ovlStandView(lg){ const ys=ovlYears(lg), nm=OVL_LBL[lg]; if(!ys.length)
   const head=T.live?(T.gp?`정규시즌 진행 중 · 팀당 ${T.gp}경기(${g}경기 중)`:`${y} 시즌 개막 전 · 3월 말 개막`)+(T.gp>=g?' · 포스트시즌은 시즌을 마치면 발표':''):`${OVL_PS[lg]} <b>${esc(ovlNm(lg,S.ch))}</b> ${esc(S.sr||'')} · 준우승 ${esc(ovlNm(lg,S.ru))} · PS 가을야구`;
   const pnL=lg==='LMB'?'지구 우승':lg==='CPBL'?'결승':'리그 우승';
   const card=d=>{ const rows=d.L.map((r,i)=>{ const A=AL[r.i]||[]; const tag=T.live?'':S.ch===r.i?' <span class="pill warn">우승</span>':(S.pn||[]).includes(r.i)?` <span class="pill acc">${pnL}</span>`:(S.po||[]).includes(r.i)?' <span class="pill">PS</span>':'';
-      return `<tr class="${A.length?'me':''}${hi===lg+':'+r.i?' hl':''}"><td class="r">${i+1}</td><td class="n">${ovqTeamBtn(lg,r.i,ovlNm(lg,r.i),y)}${tag}${lg==='AAA'?`<span class="am-sc">${esc(OVL_C.MLB[r.i][1])} 산하</span>`:''}</td><td class="num">${r.w+r.l}</td><td class="num">${r.w}</td><td class="num">${r.l}</td><td class="num key">${pct(r)}</td><td class="num">${i?r.gb.toFixed(1):'-'}</td><td class="num">${A.length||''}</td></tr>`; }).join('');
+      return `<tr class="${A.length?'me':''}${hi===lg+':'+r.i?' hl':''}"><td class="r">${i+1}</td><td class="n">${ovqTeamBtn(lg,r.i,ovlNm(lg,r.i),y)}${tag}${lg==='AAA'?`<span class="am-sc">${esc(OVL_C.MLB[r.i][1])} 산하</span>`:''}</td><td class="num">${r.w+r.l}</td><td class="num">${r.w}</td><td class="num">${r.l}</td><td class="num key">${pct(r)}</td><td class="num">${i?r.gb.toFixed(1):'-'}</td>${S.gm?`<td class="num ${r.rs-r.ra>0?'good':r.rs-r.ra<0?'bad':''}">${r.rs-r.ra>0?'+':''}${r.rs-r.ra}</td>`:''}<td class="num">${A.length||''}</td></tr>`; }).join('');
     const al=d.L.flatMap(r=>(AL[r.i]||[]).map(a=>`<button class="lnk" data-a="ovlPlayer" data-v="${a.id}">${esc(a.name)}</button> <span class="muted">${esc(OVL_C[lg][r.i][1])}</span>`));
-    return `<div class="am-lc"><div class="am-lc-h">${esc(d.nm)}</div><table class="am-lt am-st ovh-st"><thead><tr><th class="r">#</th><th>구단</th><th class="num">경기</th><th class="num">승</th><th class="num">패</th><th class="num">승률</th><th class="num">차</th><th class="num" title="그 시즌 이 구단에서 뛴 국내 리그 출신 선수">국내</th></tr></thead><tbody>${rows}</tbody></table>${al.length?`<p class="small ovh-al">국내 리그 출신 · ${al.join(' · ')}</p>`:''}</div>`; };
+    return `<div class="am-lc"><div class="am-lc-h">${esc(d.nm)}</div><table class="am-lt am-st ovh-st"><thead><tr><th class="r">#</th><th>구단</th><th class="num">경기</th><th class="num">승</th><th class="num">패</th><th class="num">승률</th><th class="num">차</th>${S.gm?'<th class="num" title="득점-실점">득실</th>':''}<th class="num" title="그 시즌 이 구단에서 뛴 국내 리그 출신 선수">국내</th></tr></thead><tbody>${rows}</tbody></table>${al.length?`<p class="small ovh-al">국내 리그 출신 · ${al.join(' · ')}</p>`:''}</div>`; };
   return yt.bar+csec(`${y} ${esc(nm)} 순위`,`<p class="small">${head}</p><div class="am-grid${T.div.length>2?' am-g3':''} ovh-sg">${T.div.map(card).join('')}</div>`); }
 /* KBO 출신 해외파: 지금 해외에 있는 선수(국내 선수·KBO를 떠난 외국인·관찰하던 후보) */
 function ovlAlumView(){ const FT=inTabs('ovla',[['all','전체'],['mine','우리 구단 출신'],['kr','국내 선수'],['fo','외국인']],'all'), f=FT.cur, ft=FT.bar;
@@ -60627,6 +60658,10 @@ Object.assign(A,{
    - 게임 화면에 들어왔을 때 아직 안 본 패치가 있으면 한 번 띄운다(본 기록은 이 기기의 브라우저에만 남는다).
    - 처음 화면과 게임 설정에서 언제든 다시 볼 수 있다 */
 const PATCH=[
+  {id:'2026-12-02-standings',d:'12월 2일',t:'상세 순위 · 해외 리그 포스트시즌 대진표',items:[
+    '리그 > 순위에 상세 순위 탭이 생겼습니다. 한 표에서 홈·원정 성적, 경기당 득점·실점, 득실, 연속, 최근 10경기, 가을야구 진출 확률을 봅니다.',
+    '해외 리그 > 리그별에 포스트시즌 탭이 생겼습니다. 와일드카드부터 결승까지 시리즈 승수와 시드를 대진표로 봅니다. 경기 단위로 치르는 시즌의 순위표에는 득실이 함께 나옵니다.',
+  ]},
   {id:'2026-12-02-ovs-games',d:'12월 2일',t:'해외 리그 경기 단위 진행',items:[
     '해외 리그(미국·트리플A·일본·대만·멕시코)가 다음 시즌 개막부터 매일 실제 경기를 치릅니다. 각 구단의 실제 라인업·선발 로테이션·불펜으로 경기를 하므로, 트레이드·승격으로 선수단이 바뀌면 성적도 바뀝니다. 순위표는 실제 승패·득실점이고 포스트시즌도 시즌 성적과 선수단 전력을 따릅니다.',
     '해외 리그 > 리그별에 경기 결과 탭이 생겼습니다. 최근 경기일의 점수와 양 팀 선발투수를 볼 수 있습니다.',

@@ -6,7 +6,7 @@
    - 순위표·시즌 마감은 실제 승패(L.cur.gm). 마감 때 구단 전력 값(L.s)도 선수단 기준으로 바꿔 포스트시즌이 실제 전력을 따른다.
    난수: 본게임 R() 없음(withRng(rngHash('ovg',…))). 세계 생성 중에는 하지 않고, 이미 개막한 예전 저장의 그 시즌은 예전 방식으로 마친다 */
 const OVG_RPG={MLB:4.4,AAA:5.0,NPB:3.8,CPBL:5.2,LMB:5.6};
-const OVG_KEEP=3; /* 최근 경기일 결과 보관(화면 스코어보드) */
+const OVG_KEEP=2; /* 최근 경기일 결과 보관(화면 스코어보드) */
 function ovgWin(){ return [KD(3,27),KD(9,28)]; }
 function ovgIsGameDay(lg,day){ const [a,b]=ovgWin(), D=b-a+1, k=day-a; if(k<0||k>=D)return false; const g=OVL_G[lg]; return Math.floor((k+1)*g/D)>Math.floor(k*g/D); }
 let _ovgC={k:''};
@@ -27,7 +27,7 @@ function ovgPlayDay(lg,L){ const gm=L.cur.gm; if(gm.d===G.day||!ovgIsGameDay(lg,
       const spIdH=(Th.rotIds||[])[gm.sp[h]%Math.max(1,(Th.rotIds||[]).length)], spIdA=(Ta.rotIds||[])[gm.sp[a]%Math.max(1,(Ta.rotIds||[]).length)]; gm.sp[h]++; gm.sp[a]++;
       const pitH=spH*.62+Th.pen*.38, pitA=spA*.62+Ta.pen*.38; let rh=ovgPois(base*clamp(1+(Th.off-pitA)*.035,.45,1.8)*1.03), ra=ovgPois(base*clamp(1+(Ta.off-pitH)*.035,.45,1.8));
       if(rh===ra){ const p=clamp(.5+(ovgStr(Th)-ovgStr(Ta))*.02+.02,.2,.8); if(R()<p)rh++; else ra++; }
-      const hw=rh>ra; gm.W[hw?h:a]++; gm.Lo[hw?a:h]++; gm.RS[h]+=rh; gm.RA[h]+=ra; gm.RS[a]+=ra; gm.RA[a]+=rh; out.push({h,a,rh,ra,sh:spIdH,sa:spIdA}); } });
+      const hw=rh>ra; gm.W[hw?h:a]++; gm.Lo[hw?a:h]++; gm.RS[h]+=rh; gm.RA[h]+=ra; gm.RS[a]+=ra; gm.RA[a]+=rh; out.push([h,a,rh,ra,spIdH??null,spIdA??null]); } }); /* [홈,원정,홈점수,원정점수,홈선발,원정선발] */
   gm.last.unshift({d:G.day,g:out}); if(gm.last.length>OVG_KEEP)gm.last.length=OVG_KEEP; return out.length; }
 /* 선수단 기준 전력 값(L.s, 천분율): 마감 때 포스트시즌·다음 해 예상에 쓴다 */
 function ovgStrS(lg){ const n=OVL_C[lg].length, v=[...Array(n).keys()].map(c=>ovgStr(ovgTeam(lg,c))), m=avg(v); return v.map(x=>Math.round(clamp((x-m)*.012,-.15,.15)*1000)); }

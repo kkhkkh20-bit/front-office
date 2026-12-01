@@ -13568,6 +13568,9 @@ T('[owner 12-01 해외 리그 경기 단위] 개막 전 시작해 시즌 끝까�
   const d0=G.day; for(let d=a;d<=a+20;d++){ G.day=d; ovgDaily(); } const gm=L.cur.gm, gp=gm.W[0]+gm.Lo[0]; ok(gp>0&&gm.W.every((w,i)=>w+gm.Lo[i]===gp),'구단마다 경기 수가 같지 않음'); ok(sum(gm.W)===sum(gm.Lo),'승패 합 불일치');
   const T=ovlTable('MLB',G.year); ok(T&&T.gp===gp&&T.div.flatMap(D=>D.L).every(r=>r.w===gm.W[r.i]),'순위표가 실제 승패가 아님'); ok(__rngState()===r0,'해외 경기가 본게임 난수를 씀');
   ovgFinish('MLB',L); ok(gm.W[0]+gm.Lo[0]===162,'몰아 치르기 뒤 162경기가 아님'); G.day=d0; });
+T('[owner 12-01 해외 대진표] 해외 포스트시즌은 시리즈마다 기록을 남기고(결승=우승), 기록 여부와 상관없이 난수 사용은 같다',()=>{ fresh(); if(!G.ovl)ovlInit(); for(const lg of ['MLB','NPB','AAA','LMB','CPBL']){ const L=G.ovl[lg], w=L.h[0].w.slice(), r0=__rngState();
+  _ovlBrOn=true; let A; try{ A=ovlPlayRun(lg,L,G.year,w,ovlOrd); }finally{ _ovlBrOn=false; } const ra=__rngState(); __seed(r0); const wb=WORLD_BUILD; WORLD_BUILD=1; let B; try{ B=ovlPlayRun(lg,L,G.year,w,ovlOrd); }finally{ WORLD_BUILD=wb; } const rb=__rngState();
+  ok(ra===rb&&A.ch===B.ch&&A.sr===B.sr,lg+' 기록이 난수나 결과를 바꿈'); ok(Array.isArray(A.br)&&A.br.length===OVL_BR_N[lg]&&!B.br,lg+' 시리즈 기록 수 '+(A.br&&A.br.length)); const f0=A.br[A.br.length-1]; ok((f0[2]?f0[1]:f0[0])===A.ch,lg+' 마지막 시리즈가 결승이 아님'); } });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
