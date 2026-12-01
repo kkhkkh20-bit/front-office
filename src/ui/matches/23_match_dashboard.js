@@ -36,8 +36,19 @@ function castSnapshot(g,k,completed=false){
     const st={sa:x[7],sh:x[8],half:x[4]>=3?x[0]+1:x[0],outs:x[4]>=3?0:x[4],bases:x[4]>=3?[0,0,0]:x[5]};
     history.push({i:i+1,half:x[0],sa:x[7],sh:x[8],wp:wpHome(st,wpMax(g))});
   }
-  const state=n?(completed?pbpState(g,n-1):cBefore(g,n)):{sa:0,sh:0,outs:0,bases:[0,0,0],half:L[0]?.[0]||0};
-  if(finished){state.sa=g.as;state.sh=g.hs;state.bases=[0,0,0];history[history.length-1].wp=g.hs>g.as?1:0;} /* 무승부는 홈 승리가 아니다(검수 11-09zu) */
+  let state=n?(completed?pbpState(g,n-1):cBefore(g,n)):{sa:0,sh:0,outs:0,bases:[0,0,0],half:L[0]?.[0]||0};
+  if(finished){
+    state=replayFinalState(g,state);
+    for(const side of ['a','h']){
+      const T=teams[side],box=g.box[side];
+      if(Array.isArray(g.line?.[side]))T.innings=g.line[side];
+      if(Array.isArray(g.hits?.[side])){T.hits=g.hits[side];T.stats.h=sum(T.hits);}
+      else if(box.bat.some(row=>row.h!=null))T.stats.h=sum(box.bat.map(row=>row.h||0));
+      if(box.bat.some(row=>row.e!=null)||box.pit.some(row=>row.e!=null))T.stats.e=boxTeamE(box);
+    }
+    teams.a.stats.r=g.as;teams.h.stats.r=g.hs;
+    history[history.length-1]={i:n,half:state.half,sa:g.as,sh:g.hs,wp:g.hs>g.as?1:0};
+  } /* 무승부는 홈 승리가 아니다(검수 11-09zu) */
   const attack=state.half%2?'h':'a';
   const row=L[n-1],batter=finished?null:completed?(typeof row?.[1]==='number'?row[1]:null):teams[attack].lineup[teams[attack].next]?.id??null;
   return {k:n,finished,state,teams,players,events,history,attack,batter,legacy:!g.box.h.lineup||!g.box.a.lineup};

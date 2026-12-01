@@ -9,6 +9,20 @@ function pbpRunnerChanges(g,k,half,bases){
   }
   return bases;
 }
+function replayNextInning(rows,k){
+  const inning=Math.floor(rows[k][0]/2);
+  return rows.findIndex((row,i)=>i>k&&Math.floor(row[0]/2)>inning);
+}
+function replayFinalState(g,state){
+  let half=state.half;
+  for(const [side,offset] of [['a',0],['h',1]]){
+    const innings=g.line?.[side]||[];
+    for(let i=innings.length-1;i>=0;i--)if(Number.isFinite(innings[i])){
+      half=Math.max(half,i*2+offset);break;
+    }
+  }
+  return {...state,sa:g.as,sh:g.hs,half,outs:half===state.half?state.outs:0,bases:[0,0,0]};
+}
 function pbpState(g,k){ // k번째 기록까지 반영한 상태
   const L=g.pbp; let sa=0,sh=0,outs=0,bases=[0,0,0],cur={h:null,a:null}; let half=0;
   for(let i=0;i<=k&&i<L.length;i++){ const x=L[i]; if(x[0]!==half){ half=x[0]; outs=0; bases=[0,0,0]; }
@@ -40,7 +54,7 @@ function pbpView(gi){
     ${[0,1,2].map(i=>s.bases[i]?`<text x="${bpos[i][0]}" y="${bpos[i][1]+(i===1?-5:8)}" class="rn">${esc(runner(i))}</text>`:'').join('')}
   </svg>`;
   const bat=typeof x[1]==='number'?G.players[x[1]]:null;
-  const nxtInn=L.findIndex((y,i)=>i>k&&y[0]!==half);
+  const nxtInn=replayNextInning(L,k);
   const recent=L.slice(Math.max(0,k-5),k+1).reverse();
   return `<div class="pbp">
     <div class="pbp-top"><span class="pill ${top?'':'acc'}">${inn}회${top?'초':'말'}</span><span class="num pbp-sc">${tshort(g.away)} ${s.sa} : ${s.sh} ${tshort(g.home)}</span><span class="outs">${[0,1,2].map(i=>`<i class="${i<s.outs?'on':''}"></i>`).join('')} ${s.outs}아웃</span></div>
