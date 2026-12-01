@@ -28,8 +28,8 @@ function blockCenter(view){ const open=tradeOpen(); const OS=(G.offers||[]);
   const secMine=`<section class="card bk-sec"><div class="row between"><h2 class="sec">우리 매물 ${mine.length}명<button type="button" class="hi-i" data-tip="급매로 표시하면 제안이 더 자주 오지만, 상대도 우리가 급한 걸 알고 조금 덜 줍니다.">i</button></h2></div>
     ${mineRows||emptyState('내놓은 선수가 없습니다.',['선수단에서 고르기','tab','roster'])}</section>`;
   const secLg=`<section class="card bk-sec"><div class="row between bk-head"><h2 class="sec"><span class="bk-long">다른 구단 </span>매물 ${ai.length}명<button type="button" class="hi-i" data-tip="매물로 나온 선수는 그 구단이 정리하고 싶은 선수라 시세보다 싸게 거래됩니다. 급매는 더 쌉니다. 매물 등록은 최대 6주 동안 유지됩니다.">i</button></h2><div class="chips">${[['all','전체'],['urg','급매'],['p','투수'],['b','야수']].map(([k,l])=>`<button data-a="blkF" data-v="${k}" class="${f===k?'on':''}">${l}</button>`).join('')}</div></div>
-    ${PGb.items.join('')||'<p class="small muted">조건에 맞는 매물이 없습니다.</p>'}${PGb.bar}</section>`;
-  const top=!open?'<div class="note">지금은 트레이드 기간이 아닙니다. 매물 정리는 미리 해 둘 수 있습니다.</div>':deadlineBanner();
+    ${PGb.items.join('')||'<p class="small muted">매물 없음</p>'}${PGb.bar}</section>`;
+  const top=!open?'<div class="note">트레이드 기간 아님 · 매물 정리는 미리 가능</div>':deadlineBanner();
   if(view==='off')return top+secOff; if(view==='mine')return top+secMine; if(view==='lg')return top+secLg;
   if(fmOn())return top+`<div class="fmcols bk-pc">${secLg}<div class="bk-side">${secOff}${secMine}</div></div>`; /* PC: 세 칸을 탭 없이 나란히 */
   const bt=inTabs('blkv',[['off',`받은 제안 ${OS.length}`],['mine',`우리 매물 ${mine.length}`],['lg',`다른 구단 매물 ${ai.length}`]],OS.length?'off':'lg');
@@ -39,7 +39,7 @@ function negPanel(p){ const F=G.fa; if(!F||!F.neg)return ''; const n=F.neg[p.id]
   return `<section class="card"><div class="row between"><span class="eyebrow">${ag.self?`본인 협상 · ${esc(p.name)}`:`에이전트 협상 · ${esc(ag.name)} (${esc(ag.firm)})`}</span><span class="small muted">${(AG_STYLE[ag.style]||AG_STYLE.rel).l} · 친분 ${relLabel(agRel(ag))}</span></div>
     ${n?(()=>{ const RM=agRoundsMax(p), cool=n.fold!=null&&n.fold>G.day, left=Math.max(0,RM-Math.min(n.rounds||0,RM)), mc=n.mood>=60?'good':n.mood>=35?'warn':'bad'; /* 남은 제안 횟수·분위기를 크게(운영 결정 11-17) */
       return `<div class="ng-kpi"><div class="ng-kp ${cool||n.closed?'bad':left<=1?'warn':''}"><i>남은 제안 횟수</i><b class="num">${n.closed?'결렬':cool?'중단':`${left}회`}</b><em>${cool?`${n.grace===n.fold?'원소속 구단 유예 · ':'협상 접음 · '}${dsh(n.fold)}부터 다시(${CT_COOL_DAYS}일)`:`${RM}회 중 ${Math.min(n.rounds||0,RM)}회 사용`}</em></div><div class="ng-kp ${mc}"><i>협상 분위기</i><b class="num">${n.mood} · ${ngtMoodLab(n.mood)}</b><em>${FA_CLOSE_MOOD} 아래로 내려가면 결렬</em><span class="gauge"><i style="width:${n.mood}%;background:var(--${mc})"></i></span></div></div>`; })():''}
-    ${log?`<div class="chats">${log}</div>`:'<p class="small muted">아직 제안하지 않았습니다. 조건을 내면 에이전트가 바로 답합니다. 너무 낮은 조건을 계속 내면 협상이 깨집니다.</p>'}
+    ${log?`<div class="chats">${log}</div>`:'<p class="small muted">제안 전 · 너무 낮은 조건을 반복하면 협상이 깨집니다.</p>'}
     ${n&&n.counter?`<div class="row"><button class="btn primary" data-a="faAccept" data-v="${p.id}">역제안 수락 (${n.counter.terms?esc(termsTxt(n.counter.terms,true)):`${n.counter.years}년 연 ${money(n.counter.annual)}`})</button></div>`:''}
     ${n&&n.closed?(faReopenOk(p.id)?'<div class="note good">시간이 지나 에이전트가 다시 협상할 뜻을 보입니다. 협상 테이블에서 제안하세요.</div>':`<div class="note bad">에이전트가 우리와의 협상을 끝냈습니다.${G.fa.closed?'':` ${dmd(faReopenDay(p.id))}부터 다시 제안할 수 있습니다(결렬 규칙: 시장 개장 45일 뒤 · 마지막 협상 14일 뒤).`}</div>`):''}</section>`; }
 

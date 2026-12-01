@@ -22,7 +22,7 @@ function gpForm(go,goL){ const g=UI.gp=UI.gp||gpDefault(); const av={persona:'st
     <div class="small">출신</div><div class="chips">${Object.entries(GM_BG).map(([k,l])=>`<button data-a="gpBg" data-v="${k}" class="${g.bg===k?'on':''}">${l}</button>`).join('')}</div>
     <p class="small">${esc(GM_BG[g.bg]||'')}: ${esc(GM_BGD[g.bg]||'')}.</p>
     ${go==='gpStart'?'':`<div class="small">말투</div><div class="chips gp-voice">${Object.entries(GMV).map(([k,V])=>`<button data-a="gpVoice" data-v="${k}" class="${g.voice===k?'on':''}">${V.l}</button>`).join('')}</div>
-    <p class="small">${GMV[g.voice]?`${esc(GMV[g.voice].d)} 예: "${esc(GMVL[g.voice].yes[0])}" · "${esc(GMVL[g.voice].ask)}"`:'인터뷰·구단주 요청·재계약 때 단장 대사의 말투가 바뀝니다. 효과 차이는 없습니다.'}</p>`}<p class="small muted">출신 효과는 처음 취임할 때 한 번 들어갑니다(나중에 출신을 고쳐도 다시 들어가지 않습니다). 이름과 출신은 기사와 경력에도 쓰입니다. 나이는 해마다 한 살씩 듭니다.</p>
+    <p class="small">${GMV[g.voice]?`예: "${esc(GMVL[g.voice].yes[0])}" ${hiI(GMV[g.voice].d+' 효과 차이는 없습니다.')}`:'말투 '+hiI('인터뷰·구단주 요청·재계약 때 단장 대사의 말투가 바뀝니다. 효과 차이는 없습니다.')}</p>`}<p class="small muted">출신 효과는 처음 취임할 때 한 번 들어갑니다(나중에 출신을 고쳐도 다시 들어가지 않습니다). 이름과 출신은 기사와 경력에도 쓰입니다. 나이는 해마다 한 살씩 듭니다.</p>
     ${UI.gpMsg?`<div class="note">${esc(UI.gpMsg)}</div>`:''}<button class="btn primary block" data-a="${go}">${goL}</button></div></div>
   ${typeof FACE7!=='undefined'?`<div class="gpg-h"><span class="small">얼굴: 마음에 드는 사진을 누르거나 위에서 내 사진을 넣으세요</span><button class="btn small" data-a="gpFace7">다른 사진</button></div><div class="gpg">${ph.map(c=>`<button class="gpg-c${g.face===c?' on':''}" data-a="gpPick" data-v="${c}">${avImg({persona:'staff',pid:c,age:g.age,female:g.female,name:g.name})}</button>`).join('')}</div>`:''}
 `; }
@@ -41,7 +41,7 @@ function meView(){ const P=G.gmP; let C=G.myC; try{ if(!G.unemp)C=myCInit(); }ca
   const card=G.unemp?gmProfileView():gmCardView();
   const stints=G.unemp&&C&&C.stints&&C.stints.length?csec('지난 경력',C.stints.map(x=>`<div class="row between small"><span>${badge(x.tid,16)} ${esc(tshort(x.tid))} · ${x.y0}~${x.y1}</span><span class="muted">${esc(x.how)}</span></div>`).join(''))+meCareerSeasons(C)+meLastFin(C):'';
   const left=C&&C.tid!=null?Math.max(0,C.y1-G.year):0; const mid=period()==='season'||period()==='post'; const pen=(left>0?2:0)+(mid?3:0);
-  const quit=G.unemp||G.gameOver||!C||C.tid==null?'':csec('사임',`<p class="small">스스로 물러나면 야인이 됩니다. 시간은 계속 흐르고, 다른 구단이 단장을 바꿀 때 명성을 보고 제의가 옵니다.</p>
+  const quit=G.unemp||G.gameOver||!C||C.tid==null?'':csec('사임',`<p class="small">스스로 물러나면 야인이 되어 제의를 기다립니다.</p>
     <ul class="small muted"><li>남은 계약 ${left}년 치 연봉은 받지 않습니다. 경질과 다른 점입니다.</li><li>${pen?`단장 명성이 ${pen>=4?'크게 ':''}떨어집니다${mid?'. 시즌 도중 사임이라 타격이 더 큽니다':''}`:'단장 명성은 그대로입니다'}.</li><li>구단은 새 단장이 맡습니다. 진행 중인 협상·약속은 넘어가지 않습니다.</li></ul>
     ${UI.rsAsk?`<div class="note bad">${esc(tname(G.user))} 단장직에서 물러납니다. 되돌릴 수 없습니다.</div><div class="row"><button class="btn danger" data-a="resignGo">사임합니다</button><button class="btn" data-a="resignAsk">취소</button></div>`:'<button class="btn" data-a="resignAsk">단장직 사임</button>'}`);
   const expC=expGmCanCancel()?csec('창단 단장 내정',`<p class="small">${esc(tfull(G.exp))} 창단 단장으로 가기로 했습니다. 11월 20일 특별지명 때 부임${G.unemp?'합니다':`하고, ${esc(tname(G.user))}을(를) 떠납니다`}.</p><p class="small muted">11월 20일 부임 뒤에는 되돌릴 수 없습니다.</p><button class="btn" data-a="expGmCancel">창단 단장 수락 취소</button>`):''; /* 카페 11-17: 잘못 누른 수락을 부임 전에 되돌린다 */
@@ -58,7 +58,7 @@ function gmSuccView(){ const L=(G.gmLine||[]).slice().reverse(); const a=meAge()
   if(!can)return line?csec('단장 계보',line):'';
   const off=G.unemp||period()!=='season'&&period()!=='post';
   const body=UI.gsucc?`<p class="small">후임 단장을 정합니다. ${G.unemp?'후임도 소속 구단 없이 새 제의를 기다립니다.':'선수단·시설·재정·코치진은 그대로 이어집니다.'} 명성은 새로 쌓습니다.</p>${gpForm('gmSuccGo','이 사람에게 넘기기')}<button class="btn block" data-a="gmSuccAsk" style="margin-top:6px">취소</button>`
-    :`<div class="row between"><p class="small muted">${a!=null?`지금 ${a}세${G.gmP.ageFix!=null?'(나이 고정)':''}. `:''}정년은 없습니다. 원하실 때 후임을 정하고 물러날 수 있습니다.${G.unemp?' 후임도 소속 구단 없이 시작합니다.':off?'':' 시즌이 끝난 뒤 넘길 수 있습니다.'}</p><button class="btn small${a>=GM_SUCC_ASK?' primary':''}" data-a="gmSuccAsk"${off?'':' disabled'}>후임에게 넘기기</button></div><div class="row between"><p class="small muted">${G.gmP.ageFix!=null?'나이가 멈춰 있습니다. 끄면 이 나이부터 다시 한 살씩 먹습니다.':'켜면 지금 나이에서 더 먹지 않습니다.'}</p><button class="btn small" data-a="gmAgeFix">${G.gmP.ageFix!=null?'나이 고정 끄기':'나이 고정 켜기'}</button></div>`;
+    :`<div class="row between"><p class="small muted">${a!=null?`지금 ${a}세${G.gmP.ageFix!=null?'(나이 고정)':''}. `:''}정년 없음 · 원할 때 후임을 정해 물러납니다.${G.unemp?' 후임도 소속 없이 시작.':off?'':' 시즌이 끝난 뒤 가능.'}</p><button class="btn small${a>=GM_SUCC_ASK?' primary':''}" data-a="gmSuccAsk"${off?'':' disabled'}>후임에게 넘기기</button></div><div class="row between"><p class="small muted">${G.gmP.ageFix!=null?'나이가 멈춰 있습니다. 끄면 이 나이부터 다시 한 살씩 먹습니다.':'켜면 지금 나이에서 더 먹지 않습니다.'}</p><button class="btn small" data-a="gmAgeFix">${G.gmP.ageFix!=null?'나이 고정 끄기':'나이 고정 켜기'}</button></div>`;
   return csec('세대 교체 · 단장 계보',body+line); }
 Object.assign(A,{
   gmAgeFix(){ gmAgeFixToggle(); save(); render(); },

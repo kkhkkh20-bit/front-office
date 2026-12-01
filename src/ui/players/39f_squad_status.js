@@ -39,7 +39,7 @@ function sqbPlan(p,I){ const tab=UI.sqPlan==='long'?'long':'short', m=G.mgr[p.te
   const mt=M?`${dmd(M.d)} · ${M.r==='ok'?'역할을 받아들임':M.r==='chg'?'감독이 출전을 늘리기로 함':'불만이 남음'}`:'없음';
   const ends=p.foreign?ctSeason():p.faC?ctSeason()+Math.max(1,p.yrs)-1:ctSeason(); const nx=sqAutoK(p);
   const body=tab==='short'?sqbKv([['출전 기대 · 최근',`${I.exp}% · ${I.share==null?'-':I.share+'%'}`],['출전 시간 만족도',`<span class="${I.sat.c}">${esc(I.sat.l)}</span>`],['감독 면담',esc(mt)],p.promise&&p.promise.until>=G.day?['단장 약속',`출전 늘리기 · ${dmd(p.promise.until)}까지`]:null,sqMgOn(p)?['감독 구상',`${p.sqMg.k==='up'?'출전 늘리기':'쉬어 가기'} · ${dmd(p.sqMg.until)}까지`]:null,m?['감독 선수 관리',`${esc(m.name)} · ${sqMML(sqMM(m))}`]:null])
-    :sqbKv([['계약 만료',`${ends}시즌`],['지금 순위로 본 위상',nx?SQ_L[nx]:'-'],['미래 위상',I.fl?esc(I.fl):'지금 위상 유지 예상'],['다음 시즌',`개막 첫 주에 순위로 위상을 다시 정합니다${I.fix?` · 계약 약속(${SQ_L[p.sqFix.k]})은 ${p.sqFix.until}시즌까지`:''}`]]);
+    :sqbKv([['계약 만료',`${ends}시즌`],['지금 순위로 본 위상',nx?SQ_L[nx]:'-'],['미래 위상',I.fl?esc(I.fl):'지금 위상 유지 예상'],['다음 시즌',`개막 첫 주에 위상 재산정${I.fix?` · 계약 약속(${SQ_L[p.sqFix.k]})은 ${p.sqFix.until}시즌까지`:''}`]]);
   return `<div class="seg sqb-pt"><button data-a="sqPlan" data-v="short" class="${tab==='short'?'on':''}">단기 계획</button><button data-a="sqPlan" data-v="long" class="${tab==='long'?'on':''}">장기 계획</button></div>${body}`; }
 function sqbGmView(p){ let v=0; try{ v=relVal('me','pl:'+p.id); }catch(e){} const pr=(p.grv&&p.grv.prom)||0;
   if(sqPubOn(p)||pr>=4)return '"구단이 한 말을 믿기 어렵습니다."'; if(p.sqA&&p.sqA.src==='gm'&&p.sqA.prev&&sqLv(p.sqA.k)>sqLv(p.sqA.prev))return '"단장님이 저를 인정해 주신다고 느낍니다."';
@@ -57,7 +57,7 @@ function sitTab(p){ if(!p||p.team!==G.user||G.unemp)return ''; const I=sqInfo(p)
    ${sqbKv([['실제 위상',`<span class="${sqpCls(I.act)}">${I.al?esc(I.al):'판단 전'}</span> <span class="small muted">${esc(G1.t)}${G1.sub?' · '+esc(G1.sub):''} · ${esc(sqpForm(p))}</span>`]])}
    <div class="sqb-ag"><div><span class="pfr-k">동의한 위상</span><b>${esc(I.l)}</b>${I.fix?' <span class="pill">계약 약속</span>':''}<span class="small muted"> 출전 기대 ${I.exp}%</span></div>${sqbChgMenu(p,I)}</div>
    <p class="small sqb-op">${esc(sqOpinion(p))}</p>
-   ${sqbKv([['목표(다음 5경기)',T?`<b class="${sqpCls(T.k)}">${esc(T.l)}</b> <span class="small muted">${esc(T.why)}</span>`:'-'],['미래 위상',I.fl?`<b class="good">${esc(I.fl)}</b> <span class="small muted">잠재력이 자라면 맡을 위상(스카우트 추정)</span>`:'<span class="muted">-</span>']])}
+   ${sqbKv([['목표(다음 5경기)',T?`<b class="${sqpCls(T.k)}">${esc(T.l)}</b> <span class="small muted">${esc(T.why)}</span>`:'-'],['미래 위상',I.fl?`<b class="good">${esc(I.fl)}</b> ${hiI('잠재력이 자라면 맡을 위상(스카우트 추정)')}`:'<span class="muted">-</span>']])}
    ${sqbPlan(p,I)}
    <h4>선수 목표</h4>${(L=>L.length?`<ul class="ps-l">${L.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:'<p class="small muted keep">-</p>')(sqGoals(p))}
    <div class="row sqb-act">${sqbSugMenu(p)}</div>${UI.sqMsg&&UI.sqMsg.id===p.id?`<div class="note ${UI.sqMsg.ok?'good':''}">${esc(UI.sqMsg.msg)}</div>`:''}</section>`;
