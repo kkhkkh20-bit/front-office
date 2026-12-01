@@ -126,6 +126,8 @@ function playerReactions(clips){
 function fieldingClips(clips,throwing,release){
  const slide=clips.find(c=>c.name==='slide_feet');
  const pickup=slide?['field_slide_ground','field_slide_catch'].map(name=>new AnimationClip(name,slide.duration,slide.tracks)):[];
+ const dive=clips.find(c=>c.name==='slide_head');
+ if(dive)pickup.push(new AnimationClip('field_dive_ground',dive.duration,dive.tracks));
  const reverse=boneOffsets(throwing,{
   Spine:[[0,0,1,.32],[1,0,0,.16]],Spine2:[[0,1,0,-.38]],LeftArm:[[1,0,0,-.32]]
  },t=>1-smooth((t-release*.2)/(release*.8)));

@@ -49,16 +49,19 @@ const RUN_FIT_MIN=.62, RUN_PLAN_MIN=.72; /* 이보다 더 빨리 뛰어야 하�
 function c3DDpPat(g,k,f,spot){const p=pcDpPat(g,k);return {pivot:p.pivot,first:p.first,label:p.label};} /* 기록에 남은 첫 야수를 기준으로 같은 표준 경로를 쓴다 */
 /* 하이라이트(사용자 11-17: 멋진 홈 보살·호수비는 멋지게). 리플레이 없이 그 순간 선수를 가까이 비추고, 금색 표시와 함성. 판정 타이밍은 바꾸지 않는다 */
 function c3DHighlight(g,k,who,label,say){ if(!who)return; const x=g.pbp[k], defHome=x&&x[0]%2===0; if(typeof Match3D.hero==='function')Match3D.hero('d'+who.id,1500/cSpd()); cFx(label,'hl'); sfx('cheer_big',defHome?.9:.4); if(say)cSpeak(g,k,say[0],say[1]); }
-async function c3DThrow(g,k,from,fromPt,toPos,toPt,phase,by,runFrom=null){
+async function c3DThrow(g,k,from,fromPt,toPos,toPt,phase,by,runFrom=null,scoop=false){
  const receiver=c3DFielder(g,k,toPos);if(!from||!receiver)return;
  const arm=G.players[from.id]?.r.arm??G.players[from.id]?.r.stf??50;let travel=FrontOfficeCore.throwTime(Match3D.distance(fromPt,toPt),arm);
  const cover=(Match3D.actorDistance('d'+receiver.id,toPt)??Match3D.distance(CFP[toPos],toPt))/8*1000;let wind=Math.max(220,Math.min(650,cover-travel+60)); /* 받을 선수를 오래 기다리며 공을 쥐고 있지 않게(사용자 피드백 11-07) */
  if(by){ const left=(by-performance.now())*cSpd()-120, f=left>0?Math.min(1,left/(wind+travel)):.2; if(f<1){ const s=Math.max(.6,f); /* 송구를 너무 압축하면 비현실적으로 빠른 공이 된다: 늦을 상황은 처리 시간을 미리 줄여 막는다(c3DHustle) */ wind=Math.round(wind*s); travel=Math.round(Math.max(120,travel*s)); } } /* by: 주자가 베이스에 닿는 시각. 아웃이면 공이 그보다 먼저(빠른 송구) */
  const ballAt=performance.now()+(wind+travel)/cSpd(); cRunFitBase(toPt,ballAt); if(globalThis.__FO3D_DEBUG&&CRUN){const b=cBaseOf(toPt);if(b)for(const [id,c] of CRUN)if(c.to===b&&!c.done)(globalThis.__runlog||(globalThis.__runlog=[])).push({k,base:b,out:c.out,diff:Math.round((cRunAt(id,b)-ballAt)*cSpd())});} /* 점검용: 계획상 주자 도착-공 도착(게임 ms, 음수=주자가 먼저) */
- const stand=c3DBeside(toPt,fromPt); /* 받는 야수는 베이스 한가운데가 아니라 송구 쪽 옆에 선다(들어오는 주자와 겹쳐 서지 않게) */
+ const stand=toPos==='P'?toPt:c3DBeside(toPt,fromPt);
  Match3D.move('d'+receiver.id,stand,cover/cSpd());
  Match3D.throwing('d'+from.id,toPt,wind/cSpd(),runFrom);cSpeak(g,k,'throw',{fielder:c3DName(from),receiver:c3DName(receiver),relay:phase==='중계 플레이'});
- await cSleep(wind);sfx('pitch',.28,1.15);Match3D.receive('d'+receiver.id,toPos==='C'?'low':'stretch',travel/cSpd(),fromPt);await cBall(fromPt,toPt,travel,false);Match3D.caught('d'+receiver.id,phase);sfx('mitt',.5,1.1); /* 송구·포구 소리(사용자 11-08) */
+ await cSleep(wind);sfx('pitch',.28,1.15);Match3D.receive('d'+receiver.id,toPos==='C'||scoop?'low':'stretch',travel/cSpd(),fromPt);
+ if(scoop)castLater(()=>sfx('bounce',.24,1.12),travel*.82/cSpd());
+ await cBall(fromPt,toPt,travel,false,scoop?'scoop':false);
+ Match3D.caught('d'+receiver.id,phase);sfx('mitt',.5,1.1);
  cCap(`${POSK[toPos]||toPos} ${c3DName(receiver)} · ${phase}`,phase.includes('아웃')?'bad':'');
  return {receiver,travel,wind};
 }
@@ -69,15 +72,23 @@ function c3DFieldingStyle(g,k,b,f,spot,arc,moves){
  const start=cFieldStart(g,b,pos,true),metres=FrontOfficeCore.fieldMetres,fieldCoord=FrontOfficeCore.fieldCoord;
  const [sx,sz]=metres(start),[px,pz]=metres(spot),dx=px-sx,dz=pz-sz,d=Math.hypot(dx,dz);
  const middle=['SS','2B','3B'].includes(pos),outfield=['LF','CF','RF'].includes(pos);
+ const canDive=o==='OUT'&&UI.cast.gb&&middle&&!gamePA(x).fc&&Math.abs(dx)>=3.1&&d>=3.5;
  const groundSlide=o==='DP'&&middle&&d>=2.6&&Math.abs(dx)>=1.6;
  const flySlide=o==='OUT'&&arc&&outfield&&d>=10&&d<=32&&dz<-6&&!moves.some(m=>!m.out&&m.to!==m.from);
+ if(o==='OUT'&&arc&&outfield&&Match3D.wallGap(spot)<=5&&!moves.some(m=>!m.out&&m.to!==m.from))return {wallCatch:true};
+ if(o==='OUT'&&UI.cast.gb&&pos==='1B'&&!gamePA(x).fc&&Match3D.distance(spot,CBS[0])>=7&&c3DFielder(g,k,'P'))return {pitcherCover:true};
  if(groundSlide||flySlide){
   const margin=groundSlide?Math.min(1.9,d*.56):3.6;
   return {slide:groundSlide?'ground':'fly',approach:fieldCoord(px-dx/d*margin,pz-dz/d*margin),ms:groundSlide?420:620};
  }
  if(o==='OUT'&&UI.cast.gb&&middle&&d>=2.4&&!gamePA(x).fc){
   const [tx,tz]=metres(CBS[0]),dot=(tx-px)*dx+(tz-pz)*dz;
-  if(dot<-.2*d*Math.hypot(tx-px,tz-pz))return {reverse:start};
+  const reverse=dot<-.2*d*Math.hypot(tx-px,tz-pz),scoop=pos!=='2B'&&pcH(g,k,'scoop')<.31;
+  if(canDive&&!reverse){
+   const margin=Math.min(1.8,d*.53);
+   return {slide:'dive',approach:fieldCoord(px-dx/d*margin,pz-dz/d*margin),ms:430,scoop};
+  }
+  return {reverse:reverse?start:null,scoop};
  }
  if(o==='1B'&&arc&&outfield&&pz>=49&&pz<=71&&Math.abs(px)>=10&&Math.abs(px)<=39&&!moves.some(m=>m.out)){
   const positions=px>0?['LF','CF','SS']:['RF','CF','2B'];
@@ -105,6 +116,7 @@ async function c3DContact(g,k,{x,b,spot,arc,opos,bat,after,moves,bTo}){
  const fieldStyle=c3DFieldingStyle(g,k,b,f,spot,arc,moves);
  const airOut=outPlay&&!UI.cast.errPos&&!UI.cast.gb&&!['DP','SAC'].includes(o),timing=FrontOfficeCore.contactTiming({distance:Match3D.distance(CHM,spot),fieldDistance:f?Match3D.actorDistance('d'+f.id,spot)??Match3D.distance(CFP[f.pos],spot):0,speed:G.players[f?.id]?.r.spd??50,arc,airOut,homer:isHR}),retired=new Set(); /* 뛰는 거리는 기본 자리가 아니라 수비 위치를 옮겨 서 있던 자리에서 잰다 */
  if(fieldStyle?.slide==='fly')timing.flight=Math.max(timing.flight,timing.reaction+timing.run+fieldStyle.ms*.65);
+ if(fieldStyle?.wallCatch)timing.flight=Math.max(timing.flight,timing.reaction+timing.run+480);
  if(airOut&&arc&&f&&['P','1B','2B','3B','SS'].includes(f.pos)){timing.flight=Math.max(timing.flight,2800);timing.catchAt=Math.max(timing.flight,timing.reaction+timing.run)+timing.pickup;} /* 내야 뜬공은 높이 뜬 만큼 오래 떠 있는다(사용자 11-19: 낮고 빠른 공을 물러나며 잡는 것처럼 보였다) */
  const tOut=o!=='DP'?moves.find(m=>m.out):null; if(((outPlay&&!airOut&&o!=='DP'&&f&&f.pos!=='1B')||tOut)&&!UI.cast.errPos&&f&&!isHR){ const armF0=G.players[f.id]?.r.arm??50, tgt=tOut?CPATH[tOut.to]:CBS[0], est=Math.max(timing.flight,timing.reaction+timing.run)+timing.pickup+220+FrontOfficeCore.throwTime(Match3D.distance(spot,tgt),armF0), bat1=tOut?(tOut.to-tOut.from)*c3DRunTime(tOut.id):620+c3DRunTime(x[1]), need=bat1-150; if(est>need){ const over=est-need, cut=Math.min(over,Math.round(timing.run*.55)+120); const r=Math.min(timing.run,Math.round(cut*timing.run/(timing.run+120||1))); timing.run-=r; timing.pickup=Math.max(120,timing.pickup-(cut-r)); timing.catchAt=Math.max(timing.flight,timing.reaction+timing.run)+timing.pickup; } } /* 기록이 땅볼 아웃이면 야수가 더 빨리 대시해 잡는다(사용자 11-16: 수비도 주자도 최선의 플레이). 주자를 늦추지 않는다 */
  // 외야 장타: 공이 펜스·잔디에 맞고 멈춘 곳까지 외야수가 가서 줍고, 중계를 거쳐 타자 주자가 가는 베이스로 던진다.
@@ -118,7 +130,7 @@ async function c3DContact(g,k,{x,b,spot,arc,opos,bat,after,moves,bTo}){
  const direct=!!f&&!isHR&&!outPlay&&!UI.cast.errPos&&['LF','CF','RF'].includes(f.pos)&&!moves.some(m=>m.out)&&(typeof pcH==='function'?pcH(g,k,'direct'):1)<(path?(Match3D.distance(chase2,base)<60?.3:.1):.5)+(armF-50)*.006;
  const directPos=path?basePos:lead3?'3B':basePos,directPt=path?base:lead3?CBS[2]:CBS[1];
  const cover=(pos,target)=>{target=c3DBeside(target,chase2);const receiver=c3DFielder(g,k,pos);if(receiver&&receiver.id!==f?.id)Match3D.move('d'+receiver.id,target,Match3D.distance(CFP[pos],target)/8.5*1000/cSpd());};
- if(f&&!isHR){if(outPlay){if(outTarget)cover(outTarget.pos,outTarget.point);if(o==='DP'){const dp=c3DDpPat(g,k,f,spot);if(dp.pivot)cover(dp.pivot,CBS[1]);if(dp.first!==f.pos)cover(dp.first,CBS[0]);}}else{const thrownOut=moves.find(m=>m.out);if(thrownOut)cover(['','1B','2B','3B','C'][thrownOut.to],CPATH[thrownOut.to]);else if(UI.cast.infHit)cover('1B',CBS[0]);else{if(direct)cover(directPos,directPt);else cover(relayPos,relayPt2);if(path)cover(basePos,base);}}}
+ if(f&&!isHR){if(outPlay){if(fieldStyle?.pitcherCover)cover('P',CBS[0]);else if(outTarget)cover(outTarget.pos,outTarget.point);if(o==='DP'){const dp=c3DDpPat(g,k,f,spot);if(dp.pivot)cover(dp.pivot,CBS[1]);if(dp.first!==f.pos)cover(dp.first,CBS[0]);}}else{const thrownOut=moves.find(m=>m.out);if(thrownOut)cover(['','1B','2B','3B','C'][thrownOut.to],CPATH[thrownOut.to]);else if(UI.cast.infHit)cover('1B',CBS[0]);else{if(direct)cover(directPos,directPt);else cover(relayPos,relayPt2);if(path)cover(basePos,base);}}}
 
  const retire=id=>{retired.add(id);document.querySelector(`#cs-stage .cc[data-k="o${id}"]`)?.classList.add('gone');if(typeof Match3D.leave==='function')Match3D.leave('o'+id,3200/cSpd());else Match3D.hide('o'+id);}; /* 아웃된 주자는 사라지지 않고 뛰어 나간다 */
  const t0=performance.now(), arrive=(id,legs,start)=>{const c=CRUN&&CRUN.get(id);return c?cRunAt(id,c.from+legs):t0+(start||0)+legs*c3DRunTime(id)/cSpd();};CRUN=new Map();CRUNB={}; /* 아웃 판정: 주자는 끝까지 전력으로 뛰고, 송구가 그보다 먼저 도착하게 맞춘다(사용자 피드백 11-07) */
@@ -126,11 +138,14 @@ async function c3DContact(g,k,{x,b,spot,arc,opos,bat,after,moves,bTo}){
  const slideHome=new Set();if(!isHR&&f&&['LF','CF','RF'].includes(f.pos)&&!path&&!UI.cast.errPos){const out4=moves.find(m=>m.out&&m.to===4);if(out4)slideHome.add(out4.id);else if(homeGo&&!outPlay&&!moves.some(m=>m.out))for(const r of (Array.isArray(x[14])?x[14]:[]))if(r.to===4&&r.result!=='out'&&moves.some(m=>m.id===r.id&&m.score)){slideHome.add(r.id);break;}} /* 홈 승부(송구가 오는 주자)는 슬라이딩으로 들어온다 */
  if(slideHome.size&&typeof Match3D.brace==='function'){const c=c3DFielder(g,k,'C');if(c)castLater(()=>Match3D.brace('d'+c.id,spot),1100/cSpd());} /* 포수는 송구가 오기 전에 홈에서 낮은 자세로 기다린다 */
  const tagOut=f&&!isHR&&(!outPlay||UI.cast.errPos||fact.fc)?moves.find(m=>m.out):null; /* 송구로 잡히는 주자: 도착하자마자 물러나면 포수·야수가 태그하기 전에 주자가 지나가 버린다(사용자 11-16). 태그 뒤에 물러난다 */
- const runners=Promise.all(moves.map(async m=>{const el=document.querySelector(`#cs-stage .cc[data-k="o${m.id}"]`);if(!el)return;const ok=await cRunLegs(m.id,el,m.from,Math.min(4,isHR?m.from+1:m.to),isHR?1500:c3DRunTime(m.id),{out:m.out,slideAt:slideHome.has(m.id)?4:m.out&&m.to<4?m.to:0,slideStyle:pcH(g,k,'runner-slide'+m.id)<.36?'head':false,retired});if(!ok||retired.has(m.id))return;if(m.score||m.out&&m!==tagOut)retire(m.id);}));
+ const sacHome=airOut&&fact.sf&&moves.find(m=>m.from===3&&m.score&&!m.out);
+ let launchTag;
+ const tagGate=sacHome&&new Promise(resolve=>{launchTag=resolve;});
+ const runners=Promise.all(moves.map(async m=>{const el=document.querySelector(`#cs-stage .cc[data-k="o${m.id}"]`);if(!el)return;if(m===sacHome)await tagGate;const ok=await cRunLegs(m.id,el,m.from,Math.min(4,isHR?m.from+1:m.to),isHR?1500:c3DRunTime(m.id),{out:m.out,slideAt:slideHome.has(m.id)?4:m.out&&m.to<4?m.to:0,slideStyle:pcH(g,k,'runner-slide'+m.id)<.36?'head':false,retired});if(!ok||retired.has(m.id))return;if(m.score||m.out&&m!==tagOut)retire(m.id);}));
  runners.catch(()=>{});
  const batter=(async()=>{await cSleep(isHR?430:620);if(!bat)return;const follow=Match3D.swingFollowRemainingMs()*cSpd();if(follow>0)await cSleep(follow);if(isHR){Match3D.batFlip(bat.dataset.k,1000/cSpd());await cSleep(540);} /* 빠던: 화면이 타구로 넘어가기 전에 다 보이도록 조금 일찍 던진다(사용자 11-13) */const target=isHR?2:bTo>0?Math.min(4,bTo):1; /* 홈런은 2루까지만 돌고 넘긴다(사용자 요청 11-07) */const slideAt=target===3&&o==='3B'||target===2&&o==='2B'&&path&&pcH(g,k,'double-slide')<.36?target:0;if(!await cRunLegs(x[1],bat,0,target,isHR?1500:c3DRunTime(x[1]),{out:!isHR&&!after.includes(x[1])&&!(bTo>=4),slideAt,slideStyle:target===2?'hook_left':pcH(g,k,'triple-slide')<.46?'head':'hook_right',retired}))return;if(slideAt&&after.includes(x[1]))Match3D.move('o'+x[1],CPATH[slideAt],0);if(!retired.has(x[1])&&(bTo>=4||isHR))retire(x[1]);})();
  batter.catch(()=>{});
- const leap=!!(airOut&&!arc&&f&&pcH(g,k,'leap')<.3); /* 직선타 아웃 열에 셋은 뛰어올라 잡는다(기록은 그대로, 보이는 동작만) */
+ const leap=fieldStyle?.wallCatch?'wall':!!(airOut&&!arc&&f&&pcH(g,k,'leap')<.3); /* 직선타 아웃 열에 셋은 뛰어올라 잡는다(기록은 그대로, 보이는 동작만) */
  sfx('crack',1,1);Match3D.batted(o,(isHR?1500:650)/cSpd(),leap); /* 홈런은 타석 화면을 1.5초 잡아 빠던을 보여 준 뒤 타구로 넘어간다 */
  const landF=UI.cast.gb?.7:.6+.15*(((spot[0]*12.9898+spot[1]*78.233)%1+1)%1), short=fieldStyle?.landing??(!path&&!outPlay&&!isHR&&f?[50+(spot[0]-50)*landF,88+(spot[1]-88)*landF]:null),rollWait=short?Math.max(450,Match3D.distance(short,spot)/20*1000,timing.reaction+timing.run-timing.flight):0; /* 떨어지는 자리: 직선타·텍사스 안타는 야수까지 거리의 60~75%에 떨어져 더 길게 구른다(사용자 11-17: 잔디에서 얼마 못 감) */ /* 떨어진 뒤 굴러가는 시간: 구르는 공은 초속 18m를 넘지 않게(예전에는 0.45초에 20m 넘게 굴러 공이 떨어진 뒤 더 빨라 보였다) */ /* 안타: 야수 앞에 떨어져 야수 쪽으로 굴러간다(떨어진 자리에 멈춰 있지 않게, 사용자 11-13) */
  const slideAt=fieldStyle?.slide?(fieldStyle.slide==='fly'?timing.flight-fieldStyle.ms:Math.max(timing.flight-fieldStyle.ms,timing.reaction+timing.run*.55)):0;
@@ -146,25 +161,38 @@ async function c3DContact(g,k,{x,b,spot,arc,opos,bat,after,moves,bTo}){
   if(!outPlay){await ball;sfx('bounce',.5,.92+matchFxRandom()*.16);const landing=Match3D.landed(true);cCap(fieldStyle?.landing?'세 야수가 달려왔지만 그 사이에 떨어집니다!':UI.cast.infHit?'느린 땅볼 · 1루 승부':landing,'good');if(fieldStyle?.landing)cFx('사이에 떨어지는 안타','hit');if(path){const rollMs=Math.max(600,timing.reaction+run0-timing.flight);Match3D.roll(chase,rollMs/cSpd());await cSleep(rollMs);if(extra){Match3D.roll(chase2,extra/cSpd());await cSleep(extra);}}else{const wait=short?rollWait:Math.max(0,timing.reaction+timing.run-timing.flight);if(short)Match3D.roll(spot,wait/cSpd());await cSleep(wait);}Match3D.receive('d'+f.id,'ground',timing.pickup/cSpd(),CHM);if(!UI.cast.errPos)castLater(()=>sfx('mitt',.4,1.1),timing.pickup*.45/cSpd());await cSleep(timing.pickup);} /* 포구 소리는 글러브에 공이 들어가는 때(줍는 동작 중간)에 */
   else if(slideAt){
    await cSleep(slideAt-timing.reaction);
-   if(!Match3D.fieldSlide('d'+f.id,spot,fieldStyle.ms/cSpd(),fieldStyle.slide==='ground'))Match3D.move('d'+f.id,spot,fieldStyle.ms/cSpd());
+   if(!Match3D.fieldSlide('d'+f.id,spot,fieldStyle.ms/cSpd(),fieldStyle.slide))Match3D.move('d'+f.id,spot,fieldStyle.ms/cSpd());
    await Promise.all([ball,cSleep(fieldStyle.ms)]);
    sfx('mitt',.55,1.05);
   }
   else {const lead=airOut?(leap?480:180):timing.pickup;await cSleep(Math.max(0,Math.max(timing.reaction+timing.run,timing.flight-lead)-timing.reaction));Match3D.receive('d'+f.id,airOut?(arc?'fly':'line'):'ground',lead/cSpd(),CHM);await ball;if(!UI.cast.errPos)sfx('mitt',.45,1.05);if(!airOut)await cSleep(timing.pickup);} /* 아웃 타구: 공이 글러브에 닿는 순간 소리 */
   const recovery=UI.cast.errPos?await c3DError(g,k,f,spot):null;
   if(!UI.cast.errPos)Match3D.caught('d'+f.id,airOut?'포구 · 아웃':'포구');
+  if(sacHome){
+   Match3D.trackRunner('o'+sacHome.id);
+   cCap('포구 확인 · 3루 주자 태그업!','good');
+   launchTag();
+  }
   if(outPlay&&!UI.cast.errPos){
    if(outTarget&&outTarget.id!==x[1]){const label=outTarget.base===4?'홈 포스아웃':`${outTarget.base}루 포스아웃`,m=moves.find(m=>m.id===outTarget.id);
     if(f.pos===outTarget.pos){const run=Math.max(250,Match3D.distance(spot,outTarget.point)/7*1000);Match3D.move('d'+f.id,outTarget.point,run/cSpd());await cSleep(run);Match3D.focus('d'+f.id,label);cCap(`${POSK[f.pos]||f.pos} ${c3DName(f)}, ${label}`,'bad');}
     else await c3DThrow(g,k,f,spot,outTarget.pos,outTarget.point,label,m?arrive(m.id,m.to-m.from):0);
     retire(outTarget.id);cFx(label,'out');}
    else if(fact.fc){cCap('선행 주자 포스아웃 · 타자 1루 진루','bad');cFx('야수선택','out');}
-   else if(airOut){if((deep||leap||slideAt)&&!moves.some(m=>!m.out&&m.to!==m.from))fieldReaction=['d'+f.id,'fielder_show_glove',CHM];if(deep||leap){Match3D.cheer(leap?.72:.52,!homeBat,'defense');sfx('cheer_hit',homeBat?.35:.67);}cCap(`${POSK[f.pos]||f.pos} ${c3DName(f)} 포구 · 아웃`,'bad');if(slideAt)c3DHighlight(g,k,f,'슬라이딩 캐치!',null);else if(leap)c3DHighlight(g,k,f,'호수비!',['leap',{fielder:`${POSK[f.pos]||f.pos} ${c3DName(f)}`}]);else cFx('아웃','out');}
+   else if(airOut){if((deep||leap||slideAt)&&!moves.some(m=>!m.out&&m.to!==m.from))fieldReaction=['d'+f.id,'fielder_show_glove',CHM];if(deep||leap){Match3D.cheer(leap?.72:.52,!homeBat,'defense');sfx('cheer_hit',homeBat?.35:.67);}cCap(`${POSK[f.pos]||f.pos} ${c3DName(f)} 포구 · 아웃`,'bad');if(fieldStyle?.wallCatch)c3DHighlight(g,k,f,'펜스 앞 점프 캐치!',null);else if(slideAt)c3DHighlight(g,k,f,'슬라이딩 캐치!',null);else if(leap)c3DHighlight(g,k,f,'호수비!',['leap',{fielder:`${POSK[f.pos]||f.pos} ${c3DName(f)}`}]);else cFx('아웃','out');if(sacHome){await runners;cFx('태그업 득점','run');}}
    else if(o==='DP'){const dp=c3DDpPat(g,k,f,spot),fm=moves.find(m=>m.out);let piv=null;if(dp.pivot){await c3DThrow(g,k,f,spot,dp.pivot,CBS[1],'포스 아웃',fm?arrive(fm.id,fm.to-fm.from):0);piv=c3DFielder(g,k,dp.pivot);}else{const run=Math.max(250,Match3D.distance(spot,CBS[1])/7*1000);Match3D.move('d'+f.id,CBS[1],run/cSpd());await cSleep(run);Match3D.focus('d'+f.id,'2루 직접 터치');cCap(`${POSK[f.pos]||f.pos} ${c3DName(f)}, 직접 2루를 밟고`);piv=f;}for(const m of moves)if(m.out)retire(m.id);const first=await c3DThrow(g,k,piv,CBS[1],dp.first,CBS[0],'병살 · 아웃',arrive(x[1],1,620));if(first&&(fieldStyle?.slide||x[4]===3&&Math.abs(x[8]-x[7])<=2))fieldReaction=['d'+first.receiver.id,'fielder_double_play',CFP.P];cFx(fieldStyle?.slide?'슬라이딩 병살!':(dp.label?dp.label+' ':'')+'병살','bad');if(x[0]%2===1)sfx('sigh',.6); /* 홈 팀 병살: 관중 탄식 */}
+   else if(fieldStyle?.pitcherCover){
+    const distance=Match3D.actorDistance('d'+cPit(g,k),CBS[0])??0;
+    if(distance>7)await cSleep(distance/8.5*1000-720);
+    await c3DThrow(g,k,f,spot,'P',CBS[0],'투수 베이스 커버 · 아웃',arrive(x[1],1,620));
+    cFx('3-1 베이스 커버','out');
+   }
    else if(f.pos==='1B'){const cover=Math.min(Math.max(180,Match3D.distance(spot,CBS[0])/7*1000),Math.max(150,(arrive(x[1],1,620)-performance.now())*cSpd()-120));Match3D.move('d'+f.id,CBS[0],cover/cSpd());await cSleep(cover);Match3D.focus('d'+f.id,'베이스 터치 · 아웃');cCap(`1루수 ${c3DName(f)} 직접 베이스 터치 · 아웃`,'bad');cFx('아웃','out');}
    else {
-    await c3DThrow(g,k,f,spot,'1B',CBS[0],'아웃',arrive(x[1],1,620),fieldStyle?.reverse);
-    if(fieldStyle?.reverse)cFx('역방향 러닝 스로!','hl');
+    await c3DThrow(g,k,f,spot,'1B',CBS[0],'아웃',arrive(x[1],1,620),fieldStyle?.reverse,fieldStyle?.scoop);
+    if(fieldStyle?.slide==='dive')cFx('다이빙 스톱!', 'hl');
+    else if(fieldStyle?.reverse)cFx('역방향 러닝 스로!','hl');
+    else if(fieldStyle?.scoop)cFx('1루수 스쿱!','hl');
    }
    if(!after.includes(x[1])&&bat)retire(x[1]);
   }else{
@@ -253,7 +281,7 @@ async function cRecordedRunnerMotion(g,k,b,card){
  }
  if(moved)await cSleep(530);
 }
-async function c3DSteal(g,k,b){const x=g.pbp[k],i=b.bases.indexOf(x[2]),to=i+2,runner=document.querySelector(`#cs-stage .cc[data-k="o${x[2]}"]`),catcher=c3DFielder(g,k,'C'),fielder=to===4?catcher:c3DFielder(g,k,to===2?'2B':'3B');if(i<0||!runner||!catcher||!fielder)return;const key='o'+x[2],target=CPATH[to],source=CPATH[i+1],safe=x[1]==='SB',name=G.players[x[2]]?.name||'주자',base=to===4?'홈':to+'루';cSpeak(g,k,'steal',{runner:name,base});cPlace(runner,target,2700);const sliding=(async()=>{await cSleep(1800);Match3D.slide(key,target,900/cSpd(),pcH(g,k,'slide')<.4); /* 도루 열에 넷은 머리부터 */})();Match3D.windup(500/cSpd(),pitchDelivery(G.players[cPit(g,k)]),true);await cSleep(500);await cBall(CFP.P,CHM,450,false);Match3D.caught('d'+catcher.id,'포구');if(to<4){Match3D.move('d'+fielder.id,target,900/cSpd());Match3D.throwing('d'+catcher.id,target,650/cSpd());cCap(`포수 ${c3DName(catcher)}, ${base} 송구`);await cSleep(650);const travel=safe?1100:800;Match3D.receive('d'+fielder.id,'throw',travel/cSpd(),CFP.C);await cBall(CFP.C,target,travel,false);Match3D.caught('d'+fielder.id,'태그 준비');}await sliding;Match3D.tag('d'+fielder.id,source,300/cSpd());await cSleep(300);if(safe)Match3D.move(key,target,0);Match3D.focus('d'+fielder.id,safe?'태그 · 세이프':'태그 · 아웃');if(!safe){runner.classList.add('gone');if(typeof Match3D.leave==='function')Match3D.leave(key,2800/cSpd());else Match3D.hide(key);} /* 도루자: 일어나서 걸어 나간다 */const final=pbpCall(g,k);cCap(final.c,safe?'good':'bad',final.a);cFx(safe?'도루 성공':'도루자',safe?'hit':'out');const st={...b,outs:x[3],bases:x[3]>=3?[0,0,0]:x[4]};cBoard(g,st,true);
+async function c3DSteal(g,k,b){const x=g.pbp[k],i=b.bases.indexOf(x[2]),to=i+2,runner=document.querySelector(`#cs-stage .cc[data-k="o${x[2]}"]`),catcher=c3DFielder(g,k,'C'),fielder=to===4?catcher:(to===2&&pcH(g,k,'steal-cover')<.5?c3DFielder(g,k,'SS'):null)||c3DFielder(g,k,to===2?'2B':'3B');if(i<0||!runner||!catcher||!fielder)return;const key='o'+x[2],target=CPATH[to],source=CPATH[i+1],safe=x[1]==='SB',name=G.players[x[2]]?.name||'주자',base=to===4?'홈':to+'루';cSpeak(g,k,'steal',{runner:name,base});cPlace(runner,target,2700);const style=pcH(g,k,'slide');const sliding=(async()=>{await cSleep(1800);Match3D.slide(key,target,900/cSpd(),style<.36?'head':style<.65&&to<4?(to===2?'hook_left':'hook_right'):false);})();Match3D.windup(500/cSpd(),pitchDelivery(G.players[cPit(g,k)]),true);await cSleep(500);await cBall(CFP.P,CHM,450,false);Match3D.caught('d'+catcher.id,'포구');if(to<4){Match3D.move('d'+fielder.id,target,900/cSpd());Match3D.throwing('d'+catcher.id,target,650/cSpd());cCap(`포수 ${c3DName(catcher)}, ${base} 송구`);await cSleep(650);const travel=safe?1100:800;Match3D.receive('d'+fielder.id,'throw',travel/cSpd(),CFP.C);await cBall(CFP.C,target,travel,false);Match3D.caught('d'+fielder.id,'태그 준비');}await sliding;Match3D.tag('d'+fielder.id,source,300/cSpd());await cSleep(300);if(safe)Match3D.move(key,target,0);Match3D.focus('d'+fielder.id,safe?'태그 · 세이프':'태그 · 아웃');if(!safe){runner.classList.add('gone');if(typeof Match3D.leave==='function')Match3D.leave(key,2800/cSpd());else Match3D.hide(key);} /* 도루자: 일어나서 걸어 나간다 */const final=pbpCall(g,k);cCap(final.c,safe?'good':'bad',final.a);cFx(safe?'도루 성공':'도루자',safe?'hit':'out');const st={...b,outs:x[3],bases:x[3]>=3?[0,0,0]:x[4]};cBoard(g,st,true);
  const late=x[0]>=12&&Math.abs(st.sh-st.sa)<=2;
  if(!safe&&to===4){Match3D.reactToPlay('d'+catcher.id,'catcher_show_tag',CFP.P);await cSleep(Math.max(1000,900*cSpd()));}
  else if(safe&&to<4&&x[4][to-1]===x[2]&&(late||to===3)){

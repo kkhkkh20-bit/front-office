@@ -216,14 +216,14 @@ async function checkFieldingMotions(page){
     UI.cast.mode='all';UI.cast.spd=3;
     localStorage.setItem('fo_cam','fixed');
     const result={};
-    function fixture(rows,style){
+    function fixture(rows,style,value=true){
       for(let i=0;i<240;i++){
         const g={...original,day:original.day+i,pbp:rows},b=cBefore(g,1),x=rows[1];
         const p=cContactPlan(g,1,b,true);
         Object.assign(UI.cast,{gb:p.gb,errPos:p.errPos,infHit:p.infHit});
         const spot=x[3]==='1B'?p.spot:Match3D.inPark(p.spot);
         const def=c3DFielder(g,1,p.opos),choice=c3DFieldingStyle(g,1,b,def,spot,p.arc,cRunnerMoves(g,1));
-        if(choice&&style in choice)return {g,choice,def};
+        if(choice&&(value===true?!!choice[style]:choice[style]===value))return {g,choice,def};
       }
       throw Error('No fixture for '+style);
     }
@@ -233,7 +233,7 @@ async function checkFieldingMotions(page){
       await cAnim(1);
       const info=Match3D.info(true),rows=g.pbp,x=rows[1];
       if(UI.cast.completed!==1||info.board.outs!==x[4]||info.board.sa!==x[7])throw Error('Result mismatch '+x[3]);
-      return {...info,events:info.events.filter(e=>e.at>=started),
+      return {...info,started,events:info.events.filter(e=>e.at>=started),
         did:(key,clip)=>info.players.some(a=>a.key===key&&a.motionHistory?.some(m=>m.at>=started&&m.name===clip))};
     }
     try{
@@ -262,6 +262,38 @@ async function checkFieldingMotions(page){
       const triple=row(batter,'3B',1,[0,0,batter]);
       const ran=await replay({...original,pbp:[preceding,triple,later]});
       result.runnerSlide=['slide_head','slide_hook_right'].some(clip=>ran.did('o'+batter,clip))&&Match3D.actorDistance('o'+batter,CBS[2])<.1;
+      const dive=fixture([preceding,ground,later],'slide','dive'),dived=await replay(dive.g);
+      result.infieldDive=dived.did('d'+dive.def.id,'field_dive_ground')&&dived.did('d'+dive.def.id,'throw');
+      const wallFly=row(batter,'OUT',2);wallFly[17]='FB:CF';wallFly[19]=[0,107,'FB','CF'];
+      const wall=fixture([preceding,wallFly,later],'wallCatch'),jump=await replay(wall.g);
+      result.wallJump=jump.did('d'+wall.def.id,'catch_jump')&&jump.did('d'+wall.def.id,'fielder_show_glove');
+      const firstGround=row(batter,'OUT',2);firstGround[17]='GB:1B';
+      const cover=fixture([preceding,firstGround,later],'pitcherCover'),covered=await replay(cover.g);
+      result.pitcherCover=covered.events.some(e=>e.key==='d'+pid&&e.phase==='투수 베이스 커버 · 아웃')
+        &&Match3D.actorDistance('d'+pid,CBS[0])<1;
+      const scoop=fixture([preceding,ground,later],'scoop'),scooped=await replay(scoop.g);
+      const first='d'+c3DFielder(scoop.g,1,'1B').id;
+      result.firstBaseScoop=scooped.did(first,'catch_throw_low');
+      const sacrifice=row(batter,'OUT',2);sacrifice[6]=sacrifice[7]=1;sacrifice[13]=1;
+      sacrifice[14]=[{id:runner,from:3,to:4,result:'safe'}];sacrifice[17]='FB:RF';sacrifice[19]=[27,72,'FB','RF'];
+      const tag=await replay({...original,pbp:[row(runner,'3B',1,[0,0,runner]),sacrifice,later]});
+      const catchAt=tag.events.find(e=>e.phase==='포구 · 아웃')?.at;
+      const breakAt=tag.players.find(a=>a.key==='o'+runner)?.motionHistory.find(m=>m.at>=tag.started&&/^run/.test(m.name))?.at;
+      result.tagUp=Number.isFinite(catchAt)&&breakAt>=catchAt&&tag.board.sa===1;
+      const stolen=[0,'SB',runner,1,[0,runner,0]];
+      const stealRows=[row(runner,'1B',1,[runner,0,0]),stolen,later];
+      const stealDay=Array.from({length:100},(_,i)=>original.day+i).find(day=>{
+        const g={...original,day,pbp:stealRows},style=pcH(g,1,'slide');
+        return pcH(g,1,'steal-cover')<.5&&style>=.36&&style<.65;
+      });
+      if(stealDay==null)throw Error('No shortstop and hook-slide fixture');
+      const stealGame={...original,day:stealDay,pbp:stealRows};
+      G.games[0]=stealGame;castJump(1,false);
+      await cAnim(1);
+      const steal=Match3D.info(true),shortstop='d'+c3DFielder(stealGame,1,'SS').id;
+      result.stealCover=steal.players.find(a=>a.key===shortstop)?.motionHistory.some(m=>m.name==='tag_glove')
+        &&steal.players.find(a=>a.key==='o'+runner)?.motionHistory.some(m=>m.name==='slide_hook_left')
+        &&Match3D.actorDistance('o'+runner,CBS[1])<.1&&steal.board.outs===1;
       castJump(2,false);
       result.seekCleanup=Match3D.info(true).players.every(a=>!/^field_slide|throw_backhand_run|slide_(head|hook)/.test(a.actualClip));
     }finally{
@@ -272,7 +304,7 @@ async function checkFieldingMotions(page){
     return result;
   });
   for(const [key,passed] of Object.entries(report))assert.equal(passed,true,key+': '+JSON.stringify(passed));
-  console.log('Sliding double play, momentum throw, outfield slide, three-fielder bloop, error recovery, third-base slide and seek passed');
+  console.log('Sliding plays, reverse throw, bloop, error recovery, dive, wall jump, pitcher cover, scoop, tag-up, steal coverage and seek passed');
 }
 
 async function checkBaserunning(page){
