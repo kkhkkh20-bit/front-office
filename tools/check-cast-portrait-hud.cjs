@@ -41,6 +41,8 @@ function readHud(){
   }
   const bases=q('#md-hud-diamond');
   if(q('#cs-bases')||!shown(bases)||[...bases.children].some((el,i)=>el.classList.contains('on')!==!!b.bases[i]))bad.push('base occupancy');
+  const caption=box(q('#cs-cap'));
+  if(caption.height<=0||caption.top<box(field).bottom-1||caption.bottom>box(q('.md-pitch-dock')).top+1)bad.push('caption overlaps field or pitch information');
   const outs=q('#cs-Ob').querySelectorAll('.on').length;
   if(outs!==b.outs||q('#cs-bso').dataset.outs!==String(b.outs)||!q('#cs-count-summary').textContent.endsWith(b.outs+'아웃'))bad.push('outs');
   const pid=cPit(g,k),count=q('#cs-pitcher-count'),expected=cPitchTotalBefore(g,k+(UI.cast.completed===k?1:0),pid);
