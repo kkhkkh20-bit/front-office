@@ -134,3 +134,10 @@ Checks passed: static, full new-game state and main RNG (1,511,372 draws), Rain 
 - HTML and 3D build, static check, full new-game state/main RNG check and rule filter `투구 기록 생성은 경기 난수` passed. Chrome tested the HUD at 1366×768, 390×844 and 844×390 with both 2D fallback and WebGL. Tests assert zero to three named runners, scoreboard and third-out agreement, viewport fit, and the optional pitch view. The pitch history/old-save checks and WebGL `--transitions` also passed.
 - WebGL `--batting` passed 30 readiness samples across both handednesses, two stances, and three swings. It also checked the lead-hand grip at 30 swing frames, trail-hand release, and the walk-in clip.
 - Full Chrome WebGL replay passed all 70 events, pause/resume, and inning skip. The 2-0 score, 6-2 hits and 0-1 errors matched the saved record. Two local screenshots under `artifacts/hud-review/` show the final desktop and portrait layout. No deployment.
+
+## 2026-12-01 — Desktop field HUD and scoring graphics
+
+- Branch: codex/engine-rules. Change commit: 7d3867f.
+- Desktop defaults to compact away and home lineups. One score/count/runner/matchup HUD sits inside the field at top left. It includes the batter's game line and the pitcher's innings, strikeouts and pitch count. On mobile and when switching to records, move the same DOM nodes back to the header.
+- Update the scoring team's number and display a short home run or scoring notice from the committed score difference. Seeking clears the notice and reads the score from the requested play.
+- HTML/3D build, static check, new-game state/main RNG and rule filter `투구 기록 생성은 경기 난수` passed. Chrome WebGL `--crowd` confirmed a recorded away homer kept the pre-play score during ball flight, then updated the physical board and HUD with the matching run delta. `--transitions` verified ordinary scoring, the third out and seek cleanup. The 2D/WebGL HUD check passed 1366×768, 390×844 and 844×390 including lineup toggles, named runners and pitch details. No deployment.
