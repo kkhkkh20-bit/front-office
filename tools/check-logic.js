@@ -13715,6 +13715,13 @@ T('[카페 12-02 메이저급 FA] 빅리그 실력의 빅리그 FA는 대부분 
   const e=L[0], v30=kboWillOf({...e,a:30,fa:1,ct:{y:0,amt:100}}).v, v35=kboWillOf({...e,a:35,fa:1,ct:{y:0,amt:100}}).v; ok(v35>v30,'34세 이상 베테랑은 더 열려 있다');
   const nf=kboWillOf({...e,fa:0,ct:{y:2,amt:500}}).v; ok(nf<KW.no,'계약 중인 빅리거는 그대로 관심 없음');
   } finally { fImportFutureOn=on0; } });
+T('[카페 12-02 여론 NaN] 여론 영향값 없는 기사(1차 지명 표결)도 팬 여론·언론 논조를 숫자로 둔다. 옛 저장의 깨진 여론·예산 기준은 불러올 때 복구된다',()=>{ fresh(); prInit();
+  G.pr.fan=40; G.pr.press=45; news('리그','실행위원회 표결 테스트 가결','본문'); ok(Number.isFinite(G.pr.fan)&&Number.isFinite(G.pr.press),'tone 없는 기사 뒤에도 숫자: '+G.pr.fan+'/'+G.pr.press);
+  ok(Math.abs(G.pr.fan-40)<1e-9&&Math.abs(G.pr.press-45)<1e-9,'tone 없는 기사는 여론을 바꾸지 않음');
+  G.pr.fan=null; G.pr.press=NaN; G.pr.hist=[{m:'x.10',fan:37,press:41},{m:'x.11',fan:null,press:null}]; G.bLocks=G.bLocks||{}; G.bLocks[G.user]={fy:G.year,tid:G.user,I:null,capB:5000,gf:.5,d:G.day}; G.supPlan={y:G.year,gf:null};
+  prNaNFix(); ok(G.pr.fan===37&&G.pr.press===41,'마지막 정상 월말 기록으로 복구: '+G.pr.fan+'/'+G.pr.press); ok(G.pr.hist.length===1,'깨진 월말 기록 제거');
+  ok(!(G.bLocks[G.user]&&G.bLocks[G.user].I==null),'깨진 예산 기준은 다시 계산'); const b=budget(); ok(Number.isFinite(b.goalSup)&&Number.isFinite(b.lockI)&&Number.isFinite(b.roomGoal),'예산 숫자 정상: '+b.goalSup+' '+b.lockI);
+  const p0=JSON.stringify(G.pr); prNaNFix(); ok(JSON.stringify(G.pr)===p0,'두 번 돌려도 같음'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

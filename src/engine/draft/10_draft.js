@@ -180,7 +180,7 @@ function migrateDraft(){ worldReset(); try{ psCatchUp(G.day+1); }catch(e){} /* �
   /* 외국인 후보 채우기는 다음 날짜 진행(07_daily)에 맡긴다: 같은 저장을 두 번 열면 후보가 달라졌다(검수 11-09zr #13) */
   migrateDraftPool(); /* 학교 정보 하나가 없거나 풀이 작다는 이유로 저장한 후보를 다시 뽑지 않는다 */
   if(G.dmemo)for(const id in G.dmemo)if(!(G.players[id]&&G.players[id].prospect))delete G.dmemo[id]; /* 실제로 사라진 후보의 메모만 정리 */
-  recoverDraftLogs(); try{ hsJobUndo(); }catch(e){} draftClubInit(); try{ draftBoardSortMigrate(); }catch(e){} rchkInit(); sdObFix(); ctMilClauseFix(); sdContractFix(); salMilFix(); migrateMoveContracts(); faClosedFix(); aiBlockDates();
+  recoverDraftLogs(); try{ hsJobUndo(); }catch(e){} try{ prNaNFix(); }catch(e){} draftClubInit(); try{ draftBoardSortMigrate(); }catch(e){} rchkInit(); sdObFix(); ctMilClauseFix(); sdContractFix(); salMilFix(); migrateMoveContracts(); faClosedFix(); aiBlockDates();
   /* 검수 11-18 #731~750: 실제 구단·복무 상태를 복원한 뒤 소속별 기록을 조용히 정리한다. */
   pkMigrate(); try{ entryStaleFix(); }catch(e){} captainMigrate(); leadAdjMigrate(); playPromiseFix(); try{ faGrantMigrate(); }catch(e){} try{ trainingDelegationMigrate(); }catch(e){} try{ mentorStateMigrate(); }catch(e){} try{ campAttendanceMigrate(); }catch(e){} try{ retOutcomeMigrate(); }catch(e){} goalSupportFix(); foResFix(); ovsRenewFix(); try{ ovsSlimFix(); }catch(e){} try{ wpsMigrate(); }catch(e){} optProrationFix(); fovsMigrate(); facDealsMigrate(); try{ capexMigrate(); }catch(e){} newStadMigrate(); mreqDoneFix(); fTmpRecordFix(); flMigrate(); meTradeAgeMigrate();
   try{ psArchiveRainMigrate(); }catch(e){} try{ champGiftMigrate(); }catch(e){} try{ champFundMigrate(); }catch(e){} try{ archPsMigrate(); }catch(e){} try{ champArchiveMvpMigrate(); }catch(e){}
@@ -209,6 +209,15 @@ function proStaleFix(){ if(!G||!G.players)return 0; let n=0; const fdLive=!!(G.f
 function obsProDrop(){ if(!G||!G.players)return 0; let n=0; for(const p of Object.values(G.players)){ if(!p||p.prospect)continue; if(p.obsView){ delete p.obsView; n++; } if(p.obsBy){ delete p.obsBy; n++; } } return n; }
 /* 예전 후보는 인물·능력·관찰·메모를 그대로 두고 학교/권역 표시만 보완한다. */
 /* 12-02 잠깐 배포됐다 뺀 고교 감독 기능의 흔적 정리(멱등): 내가 감독이던 학교는 새 감독(고정 씨앗, 주 난수 그대로) */
+/* Old-save repair (cafe 12-02 카르텔): the 1st-pick council news had no tone, so fan/press became NaN (saved as null) and the Jan 1 budget lock took NaN income.
+   Restores fan/press from the last valid monthly record (else 55/50), drops bad history rows, and drops budget locks/plans holding non-numbers so they are rebuilt. Idempotent, no RNG */
+function prNaNFix(){ const ok=Number.isFinite, D={fan:55,press:50};
+  const heal=p=>{ if(!p||typeof p!=='object')return; const H=Array.isArray(p.hist)?p.hist.filter(x=>x&&ok(x.fan)&&ok(x.press)):null; for(const k of ['fan','press'])if(!ok(p[k]))p[k]=H&&H.length?H[H.length-1][k]:D[k]; if(H&&H.length!==p.hist.length)p.hist=H; };
+  heal(G.pr); for(const c of Object.values(G.clubT||{}))if(c)heal(c.pr);
+  for(const [k,L] of Object.entries(G.bLocks||{}))if(L&&['I','capB','gf'].some(f=>!ok(L[f])))delete G.bLocks[k];
+  if(G.bLock&&['I','capB','gf'].some(f=>!ok(G.bLock[f])))delete G.bLock;
+  if(G.goals&&G.goals.baseSup!=null&&!ok(G.goals.baseSup))delete G.goals.baseSup;
+  if(G.supPlan&&!ok(G.supPlan.gf)){ delete G.supPlan; if(!G.unemp)try{ planSup(); }catch(e){} } }
 function hsJobUndo(){ if(G.hsJob||G.hsOpen||G.hsHist){ delete G.hsJob; delete G.hsOpen; delete G.hsHist; } for(const S of Object.values(G.schools||{}))if(S.coach&&S.coach.user){ const c=withRng(rngHash('hsUndo',S.n),()=>schNewCoach(S,false)); schSetCoach(S,c); } }
 function migrateDraftPool(){
   const d=G.draft, live=!!(d&&!d.done), done=!!(d&&d.done&&(d.y==null||d.y===G.year));

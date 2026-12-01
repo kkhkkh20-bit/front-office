@@ -39,7 +39,7 @@ function terrCouncil(){ if(WORLD_BUILD>0)return; const S=terrSt(), P=S.prop; if(
   S.hist.push({y:G.year,kind:P.kind,by:P.by,yes,no,pass,v:rows}); if(S.hist.length>12)S.hist.shift();
   const nm=`신인 1차 지명(연고 지명) ${P.kind==='on'?'부활':'폐지'}`;
   wire('리그',`${ASSOC.s} 실행위원회, ${nm} ${pass?'가결':'부결'}(찬성 ${yes} · 반대 ${no})`);
-  try{ news('리그',`${nm} ${pass?'가결':'부결'}`,`${ASSOC.name} 실행위원회가 ${tshort(P.by)}이(가) 올린 ${nm} 안건을 찬성 ${yes}표, 반대 ${no}표로 ${pass?'통과시켰습니다':'부결했습니다'}. ${pass?(P.kind==='on'?`${G.year+1}년 드래프트부터 구단마다 1라운드 앞에서 연고 권역 출신 후보 1명을 먼저 지명합니다.`:`${G.year+1}년 드래프트부터 다시 전면 드래프트로 돌아갑니다.`):'지금 제도가 그대로 이어집니다.'}`); }catch(e){}
+  try{ news('리그',`${nm} ${pass?'가결':'부결'}`,`${ASSOC.name} 실행위원회가 ${tshort(P.by)}이(가) 올린 ${nm} 안건을 찬성 ${yes}표, 반대 ${no}표로 ${pass?'통과시켰습니다':'부결했습니다'}. ${pass?(P.kind==='on'?`${G.year+1}년 드래프트부터 구단마다 1라운드 앞에서 연고 권역 출신 후보 1명을 먼저 지명합니다.`:`${G.year+1}년 드래프트부터 다시 전면 드래프트로 돌아갑니다.`):'지금 제도가 그대로 이어집니다.'}`,0); }catch(e){} /* tone 0: league-wide vote, no effect on our opinion (cafe 12-02: missing tone made fan/press NaN) */
   if(asEmp())try{ mail(ASSOC.s,`${nm} ${pass?'가결':'부결'}`,`찬성 ${yes} · 반대 ${no}.\n찬성: ${rows.filter(r=>r[1]).map(r=>tshort(r[0])).join(', ')||'-'}\n반대: ${rows.filter(r=>!r[1]).map(r=>tshort(r[0])).join(', ')||'-'}\n${pass?`${G.year+1}년 드래프트부터 적용됩니다.`:`다음 안건은 ${G.year+TERR_GAP}년부터 올릴 수 있습니다.`}`,{kind:'리그'}); }catch(e){} }
 function terrDaily(day){ if(WORLD_BUILD>0)return; if(day===KD(12,3))terrCall(); else if(day>KD(12,3)&&day<KD(12,10))terrAsk(); if(day===KD(12,10))terrCouncil(); }
 /* ---------- 드래프트 쪽 ---------- */
