@@ -13629,6 +13629,13 @@ T('[미국 동부·서부 12-01] 미국 두 리그는 구단 15개씩 동부·�
   const ai=G.teams.find(t=>t.id!==G.user).id; ok(wkKnow(ai,'MLB','E')===wkKnow(ai,'MLB','W')&&wkKnow(ai,'MLB')===wkKnow(ai,'MLB','E'),'AI 구단은 양쪽 같다');
   ok(sbAssign(s.id,'intl','NPB')===''&&s.half==null,'다른 리그로 옮기면 쪽 표시 지움');
 });
+T('[스카우트팀장 위임 12-01] 팀장은 현지 계약 스카우트를 옮기지 않고, 미국으로 보낸 스카우트에게 리그·동서를 정해 준다. 지역을 옮기면 예전 리그·동서 표시는 지운다',()=>{ fresh();
+  ok(sbLocalHire('us')==='','미국 현지 스카우트'); const loc=G.scouts.find(x=>x.nat==='us'); ok(loc&&loc.half==='E','현지 스카우트도 한쪽'); ok(assignScout(loc.id,'am',REG[0])&&loc.role==='intl'&&loc.region==='us','현지 스카우트는 국내로 못 옮김(기본 배치 함수도)');
+  ok(!scoutPlan().some(x=>x.s.id===loc.id),'팀장 배치안에 현지 스카우트 없음');
+  const keep=G.day; G.day=dnum(G.year,11,20); G.scoutAuto=true; scoutPlanApply(true); const us=G.scouts.filter(x=>!x.nat&&x.role==='intl'&&x.region==='us'); ok(us.length>=1,'겨울에는 미국에 보낸다'); ok(us.every(x=>x.lg&&(x.half==='E'||x.half==='W')),'리그·동서를 정해 준다: '+us.map(x=>x.lg+':'+x.half));
+  ok(!us.some(x=>x.lg===sbLg(loc)&&x.half===loc.half),'이미 맡은 곳과 겹치지 않게'); ok(loc.role==='intl'&&loc.region==='us'&&loc.half==='E','현지 스카우트는 그대로');
+  const s=us[0]; assignScout(s.id,'am',REG[0]); ok(s.lg==null&&s.half==null,'국내로 옮기면 리그·동서 표시 지움'); G.day=keep;
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
