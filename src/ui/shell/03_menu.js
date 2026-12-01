@@ -72,6 +72,8 @@ const GLOSS={
   '언론 평점':'언론이 매긴 트레이드 평가입니다. 받은 선수와 내준 선수의 가치를 견줘 A(가장 좋음)부터 F(가장 나쁨)까지 매기고, C는 무난하다는 뜻입니다.',
   '주장':'C는 주장(Captain)입니다. 선수단 분위기와 팀 케미스트리에 영향을 줍니다.'};
 function gl(term,txt){ const t=GLOSS[term]; return t?`<span class="gl" tabindex="0" role="button" data-tip="${esc(t)}">${esc(txt??term)}</span>`:esc(txt??term); }
+/* 상태 칩(owner 12-01 UI 정리): 문장 대신 짧은 칩, 누르면 설명 말풍선. cls: good|bad|warn|acc */
+function tpill(label,tip,cls){ return `<span class="pill${cls?" "+cls:""}"${tip?` data-tip="${esc(tip)}" tabindex="0" role="button"`:""}>${esc(label)}</span>`; }
 function hiI(t){ return `<button type="button" class="hi-i" data-tip="${esc(t)}">i</button>`; }
 /* 긴 설명 줄: 첫 문장만 보이고 나머지는 i로 */
 function tipRest(x){ const i=x.length>=45?x.search(/\. (?=\S)/):-1; return i<0?esc(x):esc(x.slice(0,i+1))+' '+hiI(x.slice(i+2)); }

@@ -9246,6 +9246,10 @@ header.ibm-h>.ph-w>.av{width:76px;height:76px;border-radius:10px}
  #app main.content :is(.seg,.chips,.subtabs) button,#sheet :is(.seg,.chips,.subtabs) button{padding:5px 8px!important}
  #app main.content select,#sheet select{padding-left:8px!important;padding-right:23px!important}
 }
+/* UI 정리(owner 12-01): 칩 말풍선 */
+.pill[data-tip]{cursor:help}
+/* UI 정리 A(owner 12-01) */
+/* UI 정리 B(owner 12-01) */
 </style>
 </head>
 <body>
@@ -46856,6 +46860,8 @@ const GLOSS={
   '언론 평점':'언론이 매긴 트레이드 평가입니다. 받은 선수와 내준 선수의 가치를 견줘 A(가장 좋음)부터 F(가장 나쁨)까지 매기고, C는 무난하다는 뜻입니다.',
   '주장':'C는 주장(Captain)입니다. 선수단 분위기와 팀 케미스트리에 영향을 줍니다.'};
 function gl(term,txt){ const t=GLOSS[term]; return t?`<span class="gl" tabindex="0" role="button" data-tip="${esc(t)}">${esc(txt??term)}</span>`:esc(txt??term); }
+/* 상태 칩(owner 12-01 UI 정리): 문장 대신 짧은 칩, 누르면 설명 말풍선. cls: good|bad|warn|acc */
+function tpill(label,tip,cls){ return `<span class="pill${cls?" "+cls:""}"${tip?` data-tip="${esc(tip)}" tabindex="0" role="button"`:""}>${esc(label)}</span>`; }
 function hiI(t){ return `<button type="button" class="hi-i" data-tip="${esc(t)}">i</button>`; }
 /* 긴 설명 줄: 첫 문장만 보이고 나머지는 i로 */
 function tipRest(x){ const i=x.length>=45?x.search(/\. (?=\S)/):-1; return i<0?esc(x):esc(x.slice(0,i+1))+' '+hiI(x.slice(i+2)); }
@@ -50933,7 +50939,7 @@ function tipShow(el){ let b=document.getElementById('tipb'); if(!b){ b=document.
   const z=uiZ(); const r=el.getBoundingClientRect(); const W=Math.min(320,innerWidth/z-24); b.style.maxWidth=W+'px'; const bw=Math.min(W,b.offsetWidth)*z,bh=b.offsetHeight*z; let x=r.left+r.width/2-bw/2; x=Math.max(12,Math.min(innerWidth-bw-12,x)); const below=r.bottom+bh+16<innerHeight; /* 화면 좌표는 확대 배율로 나눠 스타일 px로 */
   b.style.left=(x+scrollX)/z+'px'; b.style.top=((below?r.bottom+8:r.top-bh-8)+scrollY)/z+'px'; b.classList.toggle('up',!below); b.style.setProperty('--ax',(r.left+r.width/2-x)/z+'px'); }
 function tipHide(){ const b=document.getElementById('tipb'); if(b){ b.classList.remove('on'); b._for=null; } }
-if(typeof document!=='undefined'){ document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('.hi-i,.fdt .ti,.ptier[data-tip],.gl[data-tip],.trtag[data-tip]'); if(t){ e.preventDefault(); e.stopPropagation(); tipShow(t); return; } if(!(e.target.closest&&e.target.closest('#tipb')))tipHide(); },true); addEventListener('scroll',()=>{ const b=document.getElementById('tipb'); if(b&&b.classList.contains('on')&&Math.abs(scrollY-(b._y||0))>40)tipHide(); },{passive:true}); }
+if(typeof document!=='undefined'){ document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('.hi-i,.fdt .ti,.ptier[data-tip],.pill[data-tip],.gl[data-tip],.trtag[data-tip]'); if(t){ e.preventDefault(); e.stopPropagation(); tipShow(t); return; } if(!(e.target.closest&&e.target.closest('#tipb')))tipHide(); },true); addEventListener('scroll',()=>{ const b=document.getElementById('tipb'); if(b&&b.classList.contains('on')&&Math.abs(scrollY-(b._y||0))>40)tipHide(); },{passive:true}); }
 
 /* ---------- 화면 안 탭 ---------- */
 function inTabs(key,tabs,def){ const cur=(UI.it||{})[key]||def||tabs[0][0]; const ok=tabs.some(t=>t[0]===cur)?cur:tabs[0][0];

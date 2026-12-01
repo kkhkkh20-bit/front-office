@@ -516,7 +516,10 @@
       "src/css/uladder/05_uladder_auto.css",
       "src/css/uladder/06_uladder_top_decks.css",
       "src/css/uladder/07_uladder_mgr.css",
-      "src/css/components/76_compact_controls.css"
+      "src/css/components/76_compact_controls.css",
+      "src/css/zz_tidy/00_base.css",
+      "src/css/zz_tidy/01_tidy_a.css",
+      "src/css/zz_tidy/02_tidy_b.css"
     ],
     "graphics": [
       "src/gfx/matches/kart.js",
