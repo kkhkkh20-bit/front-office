@@ -157,3 +157,8 @@
 .am-u18 ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:2px 8px;font-size:12px}
 .am-u18 .am-u18-r{font-size:12px;margin:4px 0}
 .am-seg{flex-wrap:wrap}.am-seg button{white-space:nowrap} /* 대회 이름 버튼이 두 줄로 쪼개지지 않게(11-21 기록 탭) */
+
+/* Amateur player photos (32_amateur_view amAv) */
+.amp-h{display:flex;gap:12px;align-items:flex-start}.amp-h>.ph-w,.amp-h>.av{flex:none}.amp-h .av.big{width:84px;height:104px}.amp-h>div{min-width:0}
+.am-rn{display:flex;align-items:center;gap:6px}.am-rn>.av{width:24px;height:28px;flex:none;border-radius:4px;object-fit:cover}
+@media(max-width:700px){.amp-h .av.big{width:64px;height:80px}}

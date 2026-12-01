@@ -59,7 +59,8 @@ function schoolPortraitAddress(p){
  if(!p||p.id==null||p.college||!p.school||(!p.prospect&&!p.amSim&&!p.amDep)||!G||G.f6off)return null;
  if(!AREA.some(area=>area.hs.includes(p.school)))return null;
  const sourceCount=SCHOOL_ADULT_PHOTOS.length+PORTRAITS27.pro.small.length;
- const c=rngHash('school-portrait-1',p.amDep||p.id)%sourceCount;
+ const id=p.amDep||p.id,extra=rngHash('school-portrait-extra',id)%(sourceCount+AM_FACES.length);
+ const c=extra<AM_FACES.length?sourceCount+extra:rngHash('school-portrait-1',id)%sourceCount;
  const team=p.team!=null&&G.teams[p.team];
  if(team){
   const [cap,,,accent]=tpal(team);
@@ -69,8 +70,10 @@ function schoolPortraitAddress(p){
  return {s:'hsPortrait',c,t:p.school,v:JSON.stringify([cap||'#242b36',jersey||'#efeeeb'])};
 }
 function schoolPortraitSheets(a,b,add,L){
- const generated=a.c<SCHOOL_ADULT_PHOTOS.length,n=a.c-SCHOOL_ADULT_PHOTOS.length;
- const source=generated?SCHOOL_ADULT_PHOTOS[a.c]:PORTRAITS27.pro.small[n];
+ const n=a.c-SCHOOL_ADULT_PHOTOS.length;
+ const original=SCHOOL_ADULT_PHOTOS[a.c],added=AM_FACES[n-PORTRAITS27.pro.small.length];
+ const generated=!!(original||added);
+ const source=original||added||PORTRAITS27.pro.small[n];
  const photo={school:a,generated,n};
  if(b&&!generated){
   const url=PORTRAITS27.base+'pro/'+String(n).padStart(3,'0')+'.webp?v='+PORTRAITS27.pro.h[n];

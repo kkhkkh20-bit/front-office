@@ -37,6 +37,9 @@ function faceBust(src){ if(src&&typeof F6B!=='undefined'&&F6B.has(src)){ const u
 function cimgKey(o){ if(!o||o==='sec')return null; return o.persona?'P:'+o.persona+':'+o.pid:o.id!=null?'p:'+o.id:null; }
 function faceSVG(o){ { const k=cimgKey(o); if(k&&typeof G!=='undefined'&&G&&G.cimg&&G.cimg[k])return G.cimg[k]; }
   if(typeof face6Src==='function'&&o&&o.id!=null&&!o.persona){ const ph=face6Src(o); if(ph)return ph; }
+  // Prefer the uniform-aware portrait. The amateur pool also covers cards without a school kit.
+  if(o&&o.id!=null&&!o.persona&&!o.foreign&&(o.am||o.prospect)&&typeof AM_FACES!=='undefined'&&AM_FACES.length&&typeof G!=='undefined'&&!G?.f6off)
+    return AM_FACES[rngHash('amface',o.amDep||o.id)%AM_FACES.length];
   if(typeof face7Src==='function'&&o&&o.persona){ const ph=face7Src(o); if(ph)return ph; } /* 감독·코치·단장·구단주·직원: v7 실사 얼굴 시범 */ /* 우리 구단 선수: v6b 실사 얼굴 시범(77_assets_ui.js) */
   const key=faceKey(o); if(FACEC.has(key))return FACEC.get(key);
   let out='';
