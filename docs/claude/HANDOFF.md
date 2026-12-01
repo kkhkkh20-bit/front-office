@@ -166,3 +166,5 @@ Checks passed: static, full new-game state and main RNG (1,511,372 draws), Rain 
 2026-12-01 | codex/engine-rules | eeac629. Reduced background opacity on desktop score, pitch/contact, score notification and commentary overlays. Verified WebGL screenshot, HUD 2D/WebGL at three sizes, static, world/RNG and pitch RNG rule. Local only.
 
 2026-12-01 | codex/engine-rules | 5cf93e9. Grouped available broadcast view controls and removed the scoreboard zoom button. Verified WebGL screenshot and state, fallback/WebGL HUD at three sizes, static, world/RNG and pitch RNG rule. Local only.
+
+2026-12-01 | codex/engine-rules | 8aece7e. Solid settings menu, lower opacity 3D caption backgrounds including home run animation. Verified Chrome screenshot, 2D/WebGL HUD at three sizes, static, world/RNG and pitch RNG rule. Local only.
