@@ -88,15 +88,27 @@ function paintSchoolPortrait(im,cs,photo){
  const ctx=canvas.getContext('2d');ctx.drawImage(im,0,0,cs,cs);
  const pixels=ctx.getImageData(0,0,cs,cs),d=pixels.data;
  const mask=photo.generated?null:portrait27CapMask('pro',photo.n,cs);
+ const capLight=photo.generated?28:49;
  for(let y=0;y<cs;y++)for(let x=0;x<cs;x++){
   const i=y*cs+x,j=i*4,r=d[j],g=d[j+1],b=d[j+2];
-  const hat=mask?mask[i]:y<.34*cs&&x>.24*cs&&x<.76*cs?clamp((b-r-5)/12,0,1):0;
-  const cloth=y>.67*cs?clamp((Math.min(r,g,b)-115)/65,0,1)*clamp((32-Math.abs(b-r))/15,0,1):0;
+  const light=.2126*r+.7152*g+.0722*b;
+  const hat=mask?mask[i]:y<.36*cs?clamp((b-r-4)/16,0,1)*clamp((b-24)/15,0,1):0;
+  const cloth=clamp((y/cs-.65)/.08,0,1)*clamp((light-125)/55,0,1)
+   *clamp((40-(Math.max(r,g,b)-Math.min(r,g,b)))/28,0,1);
+  // Transfer dye colors through the source luminance so fabric folds and seams keep their contrast.
   if(hat>0){
-   const shade=.57+Math.min(1,b/160)*.6;
-   for(let k=0;k<3;k++)d[j+k]=d[j+k]*(1-hat)+capRGB[k]*shade*hat;
+   const shade=Math.pow((light+4)/(capLight+4),1.18);
+   const highlight=clamp((shade-1)*.36,0,.42);
+   for(let k=0;k<3;k++){
+    const dyed=capRGB[k]*Math.min(1,shade)+(255-capRGB[k])*highlight;
+    d[j+k]=d[j+k]*(1-hat)+dyed*hat;
+   }
   }
-  if(cloth>0)for(let k=0;k<3;k++)d[j+k]=d[j+k]*(1-cloth)+d[j+k]*shirtRGB[k]/255*cloth;
+  if(cloth>0){
+   const shade=Math.pow(light/222,1.3);
+   const strength=cloth*.94;
+   for(let k=0;k<3;k++)d[j+k]=d[j+k]*(1-strength)+clamp(shirtRGB[k]*shade,0,255)*strength;
+  }
  }
  ctx.putImageData(pixels,0,0);
  return canvas;
