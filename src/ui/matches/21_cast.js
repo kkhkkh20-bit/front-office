@@ -231,19 +231,21 @@ function cBench(g,targets){ try{ const on=new Set(targets.map(t=>t.id)); const s
   return {h:side(g.home,'h'),a:side(g.away,'a')}; }catch(e){ return null; } }
 function cAng(a,b){ return Math.round(Math.atan2((b[1]-a[1]),(b[0]-a[0]))*180/Math.PI); }
 function cBoard(g,st,completed=false){
-  const c=UI.cast;if(completed)c.completed=c.k;
+  const c=UI.cast;if(completed){c.completed=c.k;cCount(0,0);}
   if(c3DActive())Match3D.scoreboard(c3DScore(g,c.k,st,completed)); const s=id=>document.getElementById(id); if(!s('cs-sa'))return;
   s('cs-sa').textContent=st.sa; s('cs-sh').textContent=st.sh; s('cs-inn').textContent=cHalfTxt(st.half);
   const dots=(id,n)=>s(id).querySelectorAll('i').forEach((el,i)=>el.classList.toggle('on',i<n));
   dots('cs-O',Math.min(2,st.outs)); { const ob=s('cs-Ob'); if(ob)dots('cs-Ob',Math.min(2,st.outs)); } s('cs-on').textContent=Math.min(3,st.outs)+'아웃';const bso=s('cs-bso');if(bso)bso.dataset.outs=Math.min(3,st.outs);const summary=s('cs-count-summary');if(summary){const b=s('cs-B')?.querySelectorAll('.on').length||0,ss=s('cs-S')?.querySelectorAll('.on').length||0;summary.textContent=b+'볼 · '+ss+'스트라이크 · '+Math.min(3,st.outs)+'아웃';}
   mdSet('cs-bases',st.bases.map((id,i)=>`<span class="md-base-pill${id?' occupied':''}" title="${i+1}루 · ${id?esc(mdPlayer(g,id).name):'주자 없음'}"><i>${i+1}루</i><b>${id?esc(mdPlayer(g,id).name):'비어 있음'}</b></span>`).join(''));
-  CBS.forEach((b,i)=>{ const el=s('cs-b'+i); if(el)el.classList.toggle('on',!!st.bases[i]); }); try{ mdBug(g,st); }catch(e){} }
+  CBS.forEach((b,i)=>{ const el=s('cs-b'+i); if(el)el.classList.toggle('on',!!st.bases[i]); }); try{ mdBug(g,st); }catch(e){}
+  if(completed)castDashboardUpdate(g,c.k);
+}
 /* 중계 스코어 버그(실제 중계 화면 오른쪽 아래처럼): 타순·타자·시즌 타율 / 투수·투구 수 / 두 팀 점수 / 이닝 / 주자 / 볼카운트(cs-bso 그대로) */
 /* 점수판 자리: 휴대폰(1000px 이하)은 경기장 안 오른쪽 위에 겹치고, PC는 투구판 묶음 안. 창 크기·회전으로 기준을 넘나들면 castFit이 다시 맞춘다(점수 갱신 전까지 스타일 없이 보이던 문제) */
 function mdBugPlace(){ try{ const el=document.getElementById('md-bug'),pn=el&&el.parentElement,sg=document.getElementById('cs-stage'); if(!pn||!sg||!pn.classList.contains('md-count-panel'))return; if(innerWidth<=1000){ if(pn.parentElement!==sg)sg.appendChild(pn); }else if(pn.parentElement===sg){ const dock=document.querySelector('.md-pitch-dock'); if(dock)dock.appendChild(pn); } }catch(e){} }
-function mdBug(g,st){const el=document.getElementById('md-bug');if(!el)return; mdBugPlace();const k=UI.cast?UI.cast.k:0,x=g.pbp[k]||g.pbp[g.pbp.length-1]||[],top=st.half%2===0;
- const bid=typeof x[1]==='number'?x[1]:null,pid=typeof x[2]==='number'?x[2]:null,side=top?'a':'h',bl=bid!=null&&g.box[side].bat.find(b=>b.id===bid);
- const bs=bid!=null&&typeof prepSeason==='function'?prepSeason(g,bid,bl):null,pc0=pid!=null&&typeof cPitchTotalBefore==='function'?cPitchTotalBefore(g,k,pid):null,pc=pc0==null?null:pc0+(UI.cast?.pitch?.k===k?UI.cast.pitch.shown||0:0); /* 타석 중 던진 공까지 센다(PC는 아래 타자·투수 줄이 숨겨져 이 숫자만 보인다) */
+function mdBug(g,st){const el=document.getElementById('md-bug');if(!el)return; mdBugPlace();const c=UI.cast,k=c?.k??0,x=g.pbp[k],completed=c?.completed===k,top=st.half%2===0;
+ const bid=typeof x?.[1]==='number'?x[1]:null,pid=completed&&x?.[1]==='PC'?x[2]:cPit(g,k),side=top?'a':'h',bl=bid!=null&&g.box[side].bat.find(b=>b.id===bid);
+ const bs=bid!=null&&typeof prepSeason==='function'?prepSeason(g,bid,bl):null,pc0=pid!=null&&typeof cPitchTotalBefore==='function'?cPitchTotalBefore(g,k+(completed?1:0),pid):null,pc=pc0==null?null:pc0+(!completed&&c?.pitch?.k===k?c.pitch.shown||0:0); /* 타석 중 던진 공까지 센다(PC는 아래 타자·투수 줄이 숨겨져 이 숫자만 보인다) */
  const row=(tid,sc,at)=>`<div class="mb-t${at?' at':''}"><i style="background:${cTeamCol(tid)}"></i><span>${esc(tnick(tid))}</span><b>${sc}</b></div>`;
  el.innerHTML=`<div class="mb-who">${bid!=null?`<span>${bl&&bl.o!=null?bl.o+1+'. ':''}${esc(mdPlayer(g,bid).name)}</span><em>${bs?'시즌 '+bs.avg:(()=>{ try{ const h=curLine(G.players[bid]); return h&&h.ab?`타율 ${fmt3(bRate(h).avg)} · ${h.hr||0}홈런`:''; }catch(e){ return ''; } })()}</em>`:'<span>&nbsp;</span>'}</div><div class="mb-who"><span>${pid!=null?'P '+esc(mdPlayer(g,pid).name):'&nbsp;'}</span><em id="md-bug-pc">${pc!=null?pc+'구':''}</em></div>${pid!=null&&pc!=null?cStamBar(cStam(g,pid,pc,g.box[top?'h':'a'].pit?.[0]?.id===pid),'mb-stam'):''}<div class="mb-main"><div class="mb-teams">${row(g.away,st.sa,top)}${row(g.home,st.sh,!top)}</div><div class="mb-inn"><b>${Math.floor(st.half/2)+1}</b><i>${top?'▲':'▼'}</i></div><div class="mb-dia">${[1,0,2].map(i=>`<i class="b${i}${st.bases[i]?' on':''}"></i>`).join('')}</div></div>`;}
 
@@ -398,11 +400,11 @@ async function cAnim(k){ const c=UI.cast; const g=G.games[c.g]; const L=g.pbp; c
     await Promise.all(pr.slice(1));
     if(c.errPos){ const ef=G.players[x[9]]; cCap(`${POSK[c.errPos]||''} ${ef?ef.name:''} 실책 · 타자 출루`,'bad'); }
     else if(o!=='HR'&&o!=='DP'&&!['2B','3B'].includes(o))cFx(runs?`${kind} +${runs}`:kind,runs?'run':outPlay?'out':'hit'); else if(runs&&o!=='HR')cCap(`+${runs}점`,'good'); }
-  if(document.querySelector('.match-dashboard'))mdDuelResult(g,k);{ const r=paK(x); cAbRes(r[0],r[1]); } try{ cClutch(g,k); }catch(e){}
+  try{ cClutch(g,k); }catch(e){}
   cBallHide();
   const st2={sa:x[7],sh:x[8],outs:outsA,bases:outsA>=3?[0,0,0]:after,half:x[0]};
   sndStop('chant',.9); if(runs){ cScorePop(x[0]%2?'h':'a'); cBurst(CHM,oc,12); if(!scene3d&&(o==='OUT'||o==='BB'))sfx('cheer_hit',homeBat?.6:.25); }
-  const finalCall=pbpCall(g,k);cBoard(g,st2,true);if(scene3d)c3DCrowdResult(g,k,b); { const prev=c.wp; const s3=outsA>=3?{...st2,half:x[0]+1,outs:0,bases:[0,0,0]}:st2; const w=k===L.length-1?(g.hs>g.as?1:0):wpHome(s3,wpMax(g)); c.wp=cWp(g,s3,prev)??w;  }
+  const finalCall=pbpCall(g,k);cBoard(g,st2,true);{const r=paK(x);cAbRes(r[0],r[1]);}if(scene3d)c3DCrowdResult(g,k,b); { const prev=c.wp; const s3=outsA>=3?{...st2,half:x[0]+1,outs:0,bases:[0,0,0]}:st2; const w=k===L.length-1?(g.hs>g.as?1:0):wpHome(s3,wpMax(g)); c.wp=cWp(g,s3,prev)??w;  }
   await cResultCall(finalCall,o==='HR'?'hr':runs?'good':'');cCap('');
   if(scene3d){const party=c3DPartyKind(g,k);if(party)await c3DParty(g,k,party);}
   { const S=G.cwS; const z=UI.cwAfter&&S&&S.id===UI.cwAfter&&(S.live||[]).find(q=>q.k===k); if(z){ cCap(`${cwNm(S.who)} "${z.l}"`,'good'); await cSleep(1700); cCap(''); } } /* 함께 보는 구단주·사장 반응 */ }

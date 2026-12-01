@@ -3,6 +3,40 @@ const path=require('node:path');
 const {chromium}=require('playwright');
 const {startHtmlServer}=require('./lib/ui-server.cjs');
 
+async function checkTransitions(page){
+  const results=await page.evaluate(()=>{
+    const g=G.games[0],L=g.pbp,scoring=L.findIndex(x=>typeof x[1]==='number'&&x[6]>0);
+    const third=L.findIndex((x,i)=>typeof x[1]==='number'&&x[4]===3&&L[i+1]?.[0]>x[0]);
+    if(scoring<0||third<0)throw Error('Missing scoring or half-inning fixture');
+    const beforeResult=k=>{
+      castJump(k,false);
+      const seq=cPitchSeq(g,k);
+      if(seq.length)cShowPitch(g,k,seq,seq.length-1);
+      cBoard(g,pbpState(g,k),true);
+    };
+    beforeResult(scoring);
+    const line=[...document.querySelectorAll('#md-linescore .runs')].map(el=>+el.textContent);
+    const resultBoard=Match3D.info().board;
+    A.castTeam('a');
+    const afterTab=Match3D.info().board;
+    const totals=line[0]===L[scoring][7]&&line[1]===L[scoring][8]&&+document.getElementById('md-seek').value===scoring+1;
+    const rosterKeepsResult=!afterTab.pitch&&afterTab.playText===resultBoard.playText;
+    beforeResult(third);
+    const thirdOut=Match3D.info().board.outs===3&&document.getElementById('md-status').textContent===cHalfTxt(L[third][0])+' \u00B7 3\uC544\uC6C3';
+    const first=g.box.a.lineup[0].id,pitcher=g.box.h.pit[0].id;
+    const fixture={...g,pbp:[[0,first,pitcher,'1B',0,[first,0,0],0,0,0],[0,'SB',first,0,[0,first,0]]]};
+    G.games[0]=fixture;
+    let runnerLabel;
+    try{
+      castJump(1,false);
+      runnerLabel=document.querySelectorAll('#md-bug .mb-who span')[1]?.textContent==='P '+pNmAny(pitcher,g);
+    }finally{G.games[0]=g;castJump(0,false);}
+    return {totals,rosterKeepsResult,thirdOut,runnerLabel,line,boardBeforeTab:resultBoard.playText,boardAfterTab:afterTab.playText};
+  });
+  assert(results.totals&&results.rosterKeepsResult&&results.thirdOut&&results.runnerLabel,JSON.stringify(results));
+  console.log('Completed scoring, roster switching, half-inning third out and pitcher label passed');
+}
+
 async function checkBaserunning(page){
   const results=await page.evaluate(async()=>{
     const original=G.games[0],bat=original.box.a.lineup.slice(0,3).map(row=>row.id);
@@ -178,6 +212,7 @@ async function checkBatting(page){
       throw e;
     }
     console.log('WebGL ready',fixture);
+    if(process.argv.includes('--transitions')){await checkTransitions(page);return;}
     if(process.argv.includes('--baserunning')){await checkBaserunning(page);return;}
     if(crowdOnly){await checkCrowd(page,fixture.awayHomer);return;}
     if(process.argv.includes('--batting')){await checkBatting(page);return;}
