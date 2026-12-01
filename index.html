@@ -28890,7 +28890,7 @@ function ovgPlayDay(lg,L){ const gm=L.cur.gm; if(gm.d===G.day||!ovgIsGameDay(lg,
   gm.last.unshift({d:G.day,g:out}); if(gm.last.length>OVG_KEEP)gm.last.length=OVG_KEEP; return out.length; }
 /* 선수단 기준 전력 값(L.s, 천분율): 마감 때 포스트시즌·다음 해 예상에 쓴다 */
 function ovgStrS(lg){ const n=OVL_C[lg].length, v=[...Array(n).keys()].map(c=>ovgStr(ovgTeam(lg,c))), m=avg(v); return v.map(x=>Math.round(clamp((x-m)*.012,-.15,.15)*1000)); }
-function ovgDaily(){ if(WORLD_BUILD>0||!G.ovl)return 0; ovgStart(); let n=0; for(const lg of OVL_LGS){ const L=G.ovl[lg]; if(L&&L.cur&&L.cur.y===G.year&&L.cur.gm)try{ n+=ovgPlayDay(lg,L); }catch(e){ console.error(e); } } return n; }
+function ovgDaily(){ if(WORLD_BUILD>0||!G.ovl||G.ovl.v!==2||OVL_LGS.some(l=>!G.ovl[l]))return 0; /* 예전 저장은 해외 리그 확장(ovlInit)을 마친 다음 날부터 */ ovgStart(); let n=0; for(const lg of OVL_LGS){ const L=G.ovl[lg]; if(L&&L.cur&&L.cur.y===G.year&&L.cur.gm)try{ n+=ovgPlayDay(lg,L); }catch(e){ console.error(e); } } return n; }
 /* 남은 경기일 몰아 치르기(마감이 경기일보다 먼저 올 때) */
 function ovgFinish(lg,L){ const gm=L&&L.cur&&L.cur.gm; if(!gm)return; const [a,b]=ovgWin(), d0=G.day; try{ for(let d=Math.max(a,gm.d+1);d<=b;d++){ G.day=d; ovgPlayDay(lg,L); } }finally{ G.day=d0; } }
 /* Complete overseas club rosters supplement the existing spotlight players.
