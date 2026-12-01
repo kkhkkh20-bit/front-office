@@ -13433,6 +13433,81 @@ T('[카페 12-01 외국인 명예의 전당] 국내 통산 WAR 40 외국인이 �
   for(let k=1;k<=8;k++){ const h=p.isP?{y:G.year-k,lvl:'1군',t:G.user,pos:p.pos,g:30,outs:540,er:50}:{y:G.year-k,lvl:'1군',t:G.user,pos:p.pos,g:140,pa:600,ab:530,h:170,bb:60}; p.hist.push(h); p.pw[warKey(h)]=5.5; }
   ok(careerOf(p).war>=40,'통산 WAR 준비 '+careerOf(p).war); const a={id:p.id,name:p.name,foreign:p.foreign,hofP:ovsPj(p)}; const n0=(G.legends||[]).length, r0=__rngState();
   ovsHofRetire(a,38); ok(__rngState()===r0,'본게임 난수를 씀'); const r=(G.legends||[]).find(x=>x.pid===p.id||x.id===p.id); ok(r&&r.hof,'해외 은퇴 외국인이 명예의 전당에 오르지 않음'); ok(!a.hofP,'사본이 남음'); ok((G.legends||[]).length===n0+1,'한 번만'); ovsHofRetire(a,38); ok((G.legends||[]).length===n0+1,'두 번 심사'); });
+
+function season1201Fixture(){
+  buildWorld({lite:true}); claimTeam(6); G.noRain=true; G.entryY=G.year;
+  for(const t of G.teams)setEntry(t.id);
+}
+T('[시즌 진행 결함 12-01] 한 재처리 경기의 박스 준비 오류가 다른 재처리 경기를 지우지 않는다',()=>{
+  season1201Fixture();
+  const [h,a,b,c]=G.teams.map(t=>t.id),d=G.cal.open+20;
+  G.day=d; G.cal.sched[d]=[]; G.cal.sched[d+1]=[];
+  G.makeup=[{y:G.year,h,a,d:d-1,rid:101},{y:G.year,h:b,a:c,d:d-1,rid:102}];
+  const games=t=>{const r=G.sea.rec[t];return r.w+r.l+(r.t||0);};
+  const before=[games(h),games(b)], old=boxSnap, log=console.error;
+  let calls=0,thrown=false;
+  boxSnap=g=>{if(++calls===1)throw Error('snapshot injection');return old(g);};
+  console.error=()=>{};
+  try{playDay(d);}catch(e){thrown=true;}finally{boxSnap=old;console.error=log;}
+  ok(!thrown&&calls===2,'첫 경기 준비 오류가 다음 경기 처리 중단');
+  ok(games(h)===before[0]&&games(b)===before[1]+1,'실패한 경기 또는 정상 경기 반영이 잘못됨');
+  ok(G.makeup.length===1&&G.makeup[0].rid===101&&G.makeup[0].d===d,'실패 경기의 기존 재처리 식별자 유실');
+  G.day=d+1;playDay(d+1);playDay(d+1);
+  ok(games(h)===before[0]+1&&games(b)===before[1]+1&&!G.makeup.length,'다음 날 재처리 결과 중복 또는 누락');
+});
+T('[시즌 진행 결함 12-01] 정규시즌 종료가 중간 실패해도 다음 날 한 번만 포스트시즌을 연다',()=>{
+  season1201Fixture();
+  const d=G.cal.end+1, y=G.year;
+  G.day=d-1;
+  G.sea.rec[0].w=1;
+  const old=histManagerFinish, log=console.error;
+  let calls=0,thrown=false;
+  histManagerFinish=(...args)=>{if(++calls===1)throw Error('season-end injection');return old(...args);};
+  console.error=()=>{};
+  try{
+    try{processDay();}catch(e){thrown=true;}
+    ok(!thrown&&!G.ps&&calls===1&&seasonYearPending(),'첫 실패가 포스트시즌 미완성 상태를 남김');
+    G=JSON.parse(JSON.stringify(G)); worldReset();
+    processDay();
+    ok(G.ps?.y===y&&G.ps.cur&&calls===2&&!G.pendingSeasonEnd,'다음 날 정규시즌 종료 재시도 누락');
+    processDay();
+    ok(calls===2,'정규시즌 종료 중복 실행');
+  }finally{histManagerFinish=old;console.error=log;}
+});
+T('[시즌 진행 결함 12-01] 와일드카드 1차전 무승부 직후 옛 저장을 복구하면 2차전을 치르지 않는다',()=>{
+  season1201Fixture();
+  const order=standingsNow(), seeds=order.slice(0,5).map(row=>row.tid),d=G.cal.end+3;
+  const [h,a]=seeds.slice(3);
+  G.day=d;G.ps={y:G.year,seeds,order,res:{},round:'wc',done:false,cur:mkSeries('wc',h,a,d)};
+  const finish=psFinishSeries, play=outcome, steal=stealTry, cal={...CAL};
+  try{
+    psFinishSeries=()=>{};
+    outcome=()=>{LBIP=null;return 'K';};
+    stealTry=()=>0;Object.assign(CAL,{pko:0,pkoE:0,pb:0,wp:0,ofE:0});
+    psDay(d);
+  }finally{psFinishSeries=finish;outcome=play;stealTry=steal;Object.assign(CAL,cal);}
+  ok(G.ps.cur.gi===1&&G.ps.cur.wh===0&&G.ps.cur.wl===0,'실제 1차전 무승부 재현 실패');
+  G=JSON.parse(JSON.stringify(G));worldReset();
+  G.day=d+1;psCatchUp(d+1);
+  ok(G.ps.cur.round==='spo'&&G.ps.res.wc[0]===h&&G.ps.resD.wc===d,'복구가 4위 진출을 놓쳐 불필요한 2차전을 남김');
+  ok(G.ps.days.wc.d.length===1,'미실행 경기까지 대진 기록에 추가');
+});
+
+T('[시즌 진행 결함 12-01] 옛 재처리 더블헤더를 중간에 저장하면 남은 경기가 앞 경기와 혼동되지 않는다',()=>{
+  season1201Fixture();
+  const [h,a]=G.teams.map(t=>t.id),d=G.cal.open+20;
+  G.day=d; G.cal.sched[d]=[];
+  G.makeup=[{y:G.year,h,a,d:d-1},{y:G.year,h,a,d:d-1}];
+  const games=()=>{const r=G.sea.rec[h];return r.w+r.l+(r.t||0);};
+  const before=games(), kind=specialKind;
+  let calls=0,thrown=false;
+  specialKind=(...args)=>{if(++calls===2)throw Error('Second game interrupted');return kind(...args);};
+  try{playDay(d);}catch(e){thrown=true;}finally{specialKind=kind;}
+  ok(thrown&&games()===before+1&&G.makeup.length===1,'첫 경기 처리 뒤 저장할 재처리 일정이 없음');
+  G=JSON.parse(JSON.stringify(G));worldReset();
+  playDay(d);playDay(d);
+  ok(games()===before+2&&!G.makeup.length,'옛 일정 둘째 경기가 첫 경기 키와 충돌하여 누락됨');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

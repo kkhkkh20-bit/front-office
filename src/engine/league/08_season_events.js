@@ -33,6 +33,20 @@ function campEnd(){
   const hd=campHeads(up,dn,cev.ev);
   mail('코칭스태프',`스프링캠프 결산: ${hd.length?hd[0].split(':')[1].trim().split('(')[0]+' 등 주목할 선수 '+hd.length+'명':up.length?`${up.length}명 능력 상승`:'능력 변화 적음'}`,`${hd.length?`주목할 선수\n${hd.join('\n')}\n\n`:''}훈련 방향: ${CAMP[f]}. ${eff}${G.camp.join?`\n(캠프 도중 ${dsh(G.camp.join)}에 합류해, 능력 변화는 합류일부터 비교합니다.)`:''}\n\n${cev.length?`눈에 띈 일\n${cev.slice(0,10).join('\n')}\n\n`:''}${up.length?`능력이 오른 선수 ${up.length}명\n${up.slice(0,12).map(line).join('\n')}${up.length>12?`\n외 ${up.length-12}명`:''}`:'능력이 눈에 띄게 오른 선수는 없습니다.'}${dn.length?`\n\n능력이 내린 선수 ${dn.length}명\n${dn.slice(0,6).map(line).join('\n')}`:''}\n\n실제 캠프 참가 기간에 받은 성장만 비교한 수치입니다.`,{kind:'캠프',imp:true,acts:[{l:'선수단 보기',a:'go',v:'roster:glance'}]});
 }
+function regularSeasonNeedsClose(day){
+  const end=G.cal?.end;
+  return Number.isFinite(end)&&day>end&&G.sea?.y===G.year&&!G.ps&&!(G.last?.y>=G.year)
+    &&(day===end+1||G.pendingSeasonEnd?.y===G.year||Object.values(G.sea.rec||{}).some(r=>r.w||r.l||r.t));
+}
+function closeRegularSeason(day){
+  if(WORLD_BUILD>0){ if(day===G.cal.end+1)seasonEnd(); return; }
+  if(!regularSeasonNeedsClose(day))return;
+  const year=G.year, pending=G.pendingSeasonEnd?.y===year?G.pendingSeasonEnd:null;
+  try{
+    postAtomic('season-end:'+year,seasonEnd,pending,(v,native)=>{G.pendingSeasonEnd={y:year,...(native?{v}:{})};});
+    delete G.pendingSeasonEnd;
+  }catch(e){ console.error('정규시즌 종료 처리 실패, 다음 날 재시도',e); }
+}
 function seasonEnd(){ try{ bxSeasonEnd(); }catch(e){ console.error(e); } for(const p of Object.values(G.players))if(p.team==null&&p.gl)delete p.gl; /* 소속 없는 선수의 경기별 기록은 지운다(저장 크기, 코드 리뷰 11-13) */
   updateLg(G.year); try{ rainSeasonEnd(); }catch(e){} try{ warFreeze(G.year); }catch(e){} /* 정규시즌 끝: 시상·기록과 같은 WAR로 고정(마무리캠프 능력 변화로 바뀌지 않게, 검수 11-08) */ try{ _pjC={}; projFit(true); projFit(false); }catch(e){} /* 올 시즌 능력→성적 식을 시즌 끝 상태로 남긴다(다음 시즌 초 예측용) */ try{ cOptAsk(); }catch(e){} /* 구단 연장 옵션 결정(스토브리그 전) */
   const st=standingsNow(); const s=st.map(x=>x.tid); const two0=pctEq(st[0],st[1])&&!(st[2]&&pctEq(st[1],st[2]));
@@ -96,8 +110,14 @@ function postAtomic(key,run,pending,failed){const game=G,source=FO_RNG,all=POST_
   FO_RNG=()=>{if(i<values.length)return values[i++];const v=(source||FO_RNG0)();values.push(v);i++;return v;};
   try{const r=run();all.delete(key);if(!all.size)POST_RETRY.delete(game);return r;}catch(e){undo();worldReset();_chronGame=null;_chronIds=null;_chronSources=null;all.set(key,{source,values});POST_RETRY.set(game,all);failed(values,source==null);throw e;}finally{FO_RNG=source;}}
 function psGameRetry(P=G.ps){const q=P?.pendingGame,s=P?.cur;return q&&!P.done&&s&&q.i===s.gi&&q.hi===s.hi&&q.lo===s.lo&&q.rd===s.round&&q.d===s.days[s.gi]?q:null;}
+function psSeriesWinner(s){
+  if(s.wh>=s.need[0])return [s.hi,s.lo];
+  if(s.wl>=s.need[1])return [s.lo,s.hi];
+  if(s.round==='wc'&&s.wl+s.days.length-s.gi<s.need[1])return [s.hi,s.lo];
+  return null;
+}
 function psCatchUp(day){if(G.ps?.done){const r=G.champEvents?.[G.ps.champ+':'+(G.ps.y??G.year)];if(r?.pending)champCelebrate();}let s=G.ps&&!G.ps.done&&G.ps.cur; /* 옛 저장: 승수·박스는 이미 반영됐는데 후속 보도에서 멈춘 시리즈를 재경기 없이 확정한다(검수 11-18 #548). */
-  if(s&&s.need&&s.gi>0&&(s.wh>=s.need[0]||s.wl>=s.need[1]||s.gi>=s.days.length)){ const d=s.days[s.gi-1]??day-1; withRng(G.year*1000003+d*31+s.hi*997+s.lo*37,()=>psFinishSeries(d,s)); } /* 저장 수리는 경기 난수를 쓰지 않고 같은 결과로 복구한다. */
+  if(s&&s.need&&s.gi>0&&(psSeriesWinner(s)||s.gi>=s.days.length)){ const d=s.days[s.gi-1]??day-1; withRng(G.year*1000003+d*31+s.hi*997+s.lo*37,()=>psFinishSeries(d,s)); } /* 저장 수리는 경기 난수를 쓰지 않고 같은 결과로 복구한다. */
   s=G.ps&&!G.ps.done&&G.ps.cur; if(s&&s.days&&s.days[s.gi]<day&&!psGameRetry())psShiftDays(s,day-s.days[s.gi]); }
 function psDay(day){psCatchUp(day);const P=G.ps,s=P&&!P.done&&P.cur,q=psGameRetry(P),d=q?q.d:day;if(!s||s.days[s.gi]!==d||d>day)return;const after=[],old=PS_AFTER;PS_AFTER=after;
   try{postAtomic('ps:'+G.year+':'+s.round+':'+s.hi+':'+s.lo+':'+s.gi+':'+d,()=>psDayCore(d),q,(v,native)=>{G.ps.pendingGame={d,i:s.gi,hi:s.hi,lo:s.lo,rd:s.round,...(native?{v}:{})};});delete P.pendingGame;}finally{PS_AFTER=old;}for(const f of after)f();}
@@ -137,11 +157,9 @@ function psLoadWire(P,s){ if(WORLD_BUILD>0||!s)return; const prep=psPrep(P,s), d
   const t=`${ROUNDK[s.round]}: ${tshort(fr)} ${n(fr)?`${rest(fr)}일 쉬고`:'충분히 쉬고'}${prep.includes(fr)?' 청백전으로 실전 감각을 조율하며':''} 대기 · ${tshort(ti)} 가을야구 ${n(ti)}경기를 치르며 불펜·선발을 많이 써 투수진 피로`;
   wire('포스트시즌',t,{tid:ti}); if(!G.unemp&&(fr===G.user||ti===G.user))note('포스트시즌',t+(ti===G.user?'. 최근 많이 던진 투수는 공이 덜 나오고, 사흘 동안 많이 던진 불펜은 쉬어야 합니다. 경기를 쉴수록 풀립니다.':'. 상대 투수진은 최근 많이 던져 지쳐 있습니다.')); }
 function psFinishSeries(day,s,g,ownRec){ const P=G.ps; if(!s||!s.need||!P||P.done||P.cur!==s)return; const h=s.homes[Math.max(0,s.gi-1)], a=h===s.hi?s.lo:s.hi, win=g?(g.score.h>g.score.a?h:g.score.a>g.score.h?a:null):null;
-  let done=null; if(s.wh>=s.need[0])done=[s.hi,s.lo]; else if(s.wl>=s.need[1])done=[s.lo,s.hi];
-  else if(s.round==='wc'&&s.wl+(s.days.length-s.gi)<s.need[1])done=[s.hi,s.lo]; /* 와일드카드: 5위가 남은 경기를 다 이겨도 2승이 안 되면(무승부 포함) 1승을 안고 시작한 4위가 올라간다 */
-  else if(s.gi>=s.days.length){ /* 무승부로 일정이 끝났는데 아무도 필요한 승수에 못 닿으면: 와일드카드는 1승을 안고 시작한 상위 팀이 올라가고, 나머지 시리즈는 다음 날 한 경기 더 한다(무승부는 승수에 넣지 않는다) */
-    if(s.round==='wc')done=[s.hi,s.lo]; /* 필요한 승수(한국시리즈 4승)를 채울 때까지 더 한다. 40경기 안에서 끝나게 막판은 무승부 없이(noTie) */ /* 승수가 같으면(0승 0패 포함) 상위 시드에게 주지 않고 승부가 날 때까지 한 경기씩 더 한다(검수 11-06) */
-    else { const first=s.n0==null; if(first)s.n0=s.days.length; const ties=s.gi-s.wh-s.wl; s.days.push(s.days[s.days.length-1]+(first&&ties>=2?2:1)); s.homes.push(s.homes[s.homes.length-1]); /* KBO 포스트시즌 규정: 무승부 재경기는 시리즈 최종전 뒤 같은 구장에서 이동일 없이 연전, 한 시리즈 무승부가 2경기 이상이면 하루 쉬고 연전 */ if(h===G.user||a===G.user)note('포스트시즌',`${ROUNDK[s.round]}: ${win==null?'무승부로 ':'앞선 무승부 때문에 '}${s.wh}승 ${s.wl}패. ${dmd(s.days[s.days.length-1])}에 ${s.gi+1}차전을 더 합니다.`); } }
+  const done=psSeriesWinner(s); /* 와일드카드: 5위가 남은 경기를 다 이겨도 2승이 안 되면(무승부 포함) 1승을 안고 시작한 4위가 올라간다 */
+  if(!done&&s.gi>=s.days.length){ /* 무승부로 일정이 끝났는데 아무도 필요한 승수에 못 닿으면: 와일드카드는 1승을 안고 시작한 상위 팀이 올라가고, 나머지 시리즈는 다음 날 한 경기 더 한다(무승부는 승수에 넣지 않는다) */
+    const first=s.n0==null; if(first)s.n0=s.days.length; const ties=s.gi-s.wh-s.wl; s.days.push(s.days[s.days.length-1]+(first&&ties>=2?2:1)); s.homes.push(s.homes[s.homes.length-1]); /* KBO 포스트시즌 규정: 무승부 재경기는 시리즈 최종전 뒤 같은 구장에서 이동일 없이 연전, 한 시리즈 무승부가 2경기 이상이면 하루 쉬고 연전 */ if(h===G.user||a===G.user)note('포스트시즌',`${ROUNDK[s.round]}: ${win==null?'무승부로 ':'앞선 무승부 때문에 '}${s.wh}승 ${s.wl}패. ${dmd(s.days[s.days.length-1])}에 ${s.gi+1}차전을 더 합니다.`); }
   if(done){if(s.round!=='tb'||P.tbPos===4)histManagerFinish(s.round==='ks'?done:[done[1]],day,P.y??G.year);psSeriesPlansDone(s,ownRec?.gid); P.res[s.round]=[done[0],done[1],done[0]===s.hi?s.wh:s.wl,done[0]===s.hi?s.wl:s.wh]; (P.resD=P.resD||{})[s.round]=day; (P.days=P.days||{})[s.round==='tb'?'tb'+P.tbPos:s.round]={d:s.days.slice(0,s.gi),h:s.homes.slice(0,s.gi),...(s.pts?{p:s.pts.slice(0,s.gi)}:{})}; /* 치른 차전 날짜·홈(대진표) */ /* 시리즈가 끝난 날(팬 게시판 등) */
     const msg=s.round==='wc'&&!P.res.wc[2]&&!P.res.wc[3]?`${ROUNDK.wc}: 무승부로 끝나 1승을 안고 시작한 ${tname(done[0])}이(가) 준플레이오프에 올랐습니다.`:s.round==='wc'&&P.res.wc[2]<=P.res.wc[3]?`${ROUNDK.wc}: ${P.res.wc[2]}승 ${P.res.wc[3]}패${s.gi-s.wh-s.wl?` ${s.gi-s.wh-s.wl}무`:''}로 맞서 1승을 안고 시작한 ${tname(done[0])}이(가) 준플레이오프에 올랐습니다.`:`${ROUNDK[s.round]}: ${tname(done[0])}이(가) ${P.res[s.round][2]}승 ${P.res[s.round][3]}패로 이겼습니다.`; /* 와일드카드 무승부 진출(검수 11-07) */
     let resultMail=null; try{ resultMail=(!G.unemp&&done.includes(G.user)?stop:note)('포스트시즌',s.round==='tb'?`${P.tbPos+1}위 결정전: ${tname(done[0])}이(가) 이겨 ${P.tbPos+1}위, ${tname(done[1])}은(는) ${P.tbPos+2}위입니다.${P.tbPos===4&&done[1]===G.user?' 우리 구단은 가을야구에 나가지 못합니다.':''}`:msg+(done[1]===G.user?' 우리 구단의 포스트시즌은 여기서 끝났습니다.':done[0]===G.user&&s.round!=='ks'?' 우리 구단이 다음 시리즈에 올랐습니다.':'')); }catch(e){ console.error(e); } if(ownRec&&resultMail)resultMail.sgid=ownRec.gid;
