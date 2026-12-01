@@ -39,7 +39,7 @@ body #sheet .sheet.detail-page{position:relative;inset:auto;width:100%;max-width
 .pf-core-compact .pf-core-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
 .pf-core-compact .pf-core-cell{padding:4px 2px;border:0;background:var(--panel2)}
 .pf-core-compact .pf-core-cell>span{font-size:var(--ui-micro)}
-.pf-core-compact .pf-core-cell strong{font-size:19px}
+.pf-core-compact .pf-core-cell strong{font-size:20px}
 .pf-core-compact .pf-core-cell small{display:none}
 /* 목록의 공통 기준: 제목·필터·표, 선택한 한 사람의 상세로 이동. */
 .candidate-list,.roster-list{min-width:0}
@@ -73,7 +73,7 @@ body #sheet .sheet.detail-page{position:relative;inset:auto;width:100%;max-width
 .todo-rest{font-size:12px;padding:8px 0}.todo-rest>summary{cursor:pointer;color:var(--muted)}
 .manager-overview{display:grid;grid-template-columns:220px minmax(0,1fr) 330px;gap:14px;align-items:start}
 .manager-overview>.card{min-width:0;margin:0;padding:14px;display:block}
-.manager-overview h3{font-size:15px;margin:0 0 12px}.manager-overview h3:not(:first-child){margin-top:18px}
+.manager-overview h3{font-size:16px;margin:0 0 12px}.manager-overview h3:not(:first-child){margin-top:18px}
 .manager-bio>.av{width:70px;height:70px;margin-bottom:12px}
 .manager-overview .mabil{max-width:none}.manager-overview .msty{margin-bottom:18px}
 .manager-overview .manager-deals{flex-wrap:wrap;gap:6px;margin:14px 0}
@@ -82,7 +82,7 @@ body #sheet .sheet.detail-page{position:relative;inset:auto;width:100%;max-width
 .fd-position-list{display:none}
 @media(min-width:1100px){
   .fm1{height:46px;gap:6px;padding-inline:10px}
-  .fmm-b{font-size:14px;padding-inline:9px}
+  .fmm-b{font-size:13px;padding-inline:9px}
   .fm-i{width:28px;height:30px}.fm-r{gap:3px}.fm-date b{font-size:12px}.fm-date span{font-size:var(--ui-micro)}
   .fm1 .goset .continue{min-width:140px;min-height:35px}.fm1 .goset .step{min-height:35px}
   .fm2{height:29px}.fm2 .subtabs button{font-size:12px;padding:6px 12px}
@@ -110,7 +110,7 @@ body #sheet .sheet.detail-page{position:relative;inset:auto;width:100%;max-width
   .roster-navigation .seg button{font-size:12px;padding:6px 13px;min-height:30px}
   .roster-navigation .seg.itabs{margin:0}
   .roster-list.card{padding:10px 12px;margin:0}
-  .roster-list .roster-caption{margin-bottom:7px}.roster-caption h2.sec{font-size:15px}
+  .roster-list .roster-caption{margin-bottom:7px}.roster-caption h2.sec{font-size:16px}
   .roster-caption .small{font-size:var(--ui-micro)}
   .roster-list .seg.sm button,.roster-list .chips button,.roster-list .tc-i{padding:4px 8px;min-height:27px;font-size:var(--ui-caption)}
   .roster-list .rt td,.roster-list .rt th{font-size:12px;padding:6px 8px}
@@ -166,7 +166,7 @@ body #sheet .sheet.detail-page{position:relative;inset:auto;width:100%;max-width
   .detail-navigation{margin-inline:-12px;padding-inline:12px}.detail-navigation>span{font-size:var(--ui-micro)}
   .detail-page .sheet-head{margin-inline:-12px;padding-inline:12px}
   .detail-page .kv{grid-template-columns:100px minmax(0,1fr);font-size:12px;gap:6px 10px}
-  .pf-core-compact .pf-core-cell strong{font-size:18px}.pf-core-caption{display:block}
+  .pf-core-compact .pf-core-cell strong{font-size:16px}.pf-core-caption{display:block}
   .pf-core-caption>span{display:block;margin-top:3px}
   .roster-navigation{display:block}.roster-navigation .rseg{margin:8px 0}
   .roster-caption>.row>.small{display:none}

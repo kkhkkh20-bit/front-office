@@ -1,2 +1,6 @@
 /* UI 정리(owner 12-01): 칩 말풍선 */
 .pill[data-tip]{cursor:help}
+/* 가시성(owner 12-01): 알림 숫자 배지 대비 3.0 → 4.5 이상(흰 글자 + 진한 빨강) */
+.rail button .cnt,.fmside .cnt,.bcnt,.fm-i>i,.mailbtn>i{background:#c0392b!important;color:#fff!important}
+/* 간격 균일(owner 12-01): 영입·드래프트·데이터 카드 안쪽 여백 10/12 → 다른 카드와 같은 12 */
+#app .card[class*="tf-"]:not(.tf-top),#app .card.foreign-candidates,#app .card.drf-main,#app .card.drf-sl,#app .card.drf-reg,#app .card.dh-cmp{padding:12px}

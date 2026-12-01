@@ -52,7 +52,7 @@ button.chipn.lk{cursor:pointer;font:inherit;font-size:12px}button.chipn.lk:hover
 .sl span{font-size:var(--ui-caption);color:var(--muted);white-space:nowrap}.sl b{font:700 15px var(--f-num);white-space:nowrap}
 .sl.hi{border-color:#2f8a52}.sl.hi b{color:#6fe39a}.sl.mid{border-color:#7a6326}.sl.mid b{color:#e6b93b}.sl.lo{border-color:#8a3a35}.sl.lo b{color:#ff7b72}
 .deal{display:grid;gap:7px;background:#0b1014;border:1px solid var(--line2);border-radius:5px;padding:10px}
-.deal-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.deal-h b{font-size:14px}.deal-t{margin-left:auto;display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--muted)}
+.deal-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.deal-h b{font-size:13px}.deal-t{margin-left:auto;display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--muted)}
 .deal-b{display:grid;grid-template-columns:1fr 1fr;gap:8px}.deal-b>div{display:grid;gap:4px;align-content:start}
 .pm{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:7px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:5px 7px;color:var(--ink);text-align:left;cursor:pointer;min-width:0}
 .pm .av{width:30px;height:30px}.pm span{display:grid;min-width:0}.pm b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pm i{font-style:normal;font-size:var(--ui-caption);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -76,7 +76,7 @@ button.chipn.lk{cursor:pointer;font:inherit;font-size:12px}button.chipn.lk:hover
 .dealg{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,430px),1fr))}
 .gmg{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
 .gmc{display:grid;gap:7px;background:#0b1014;border:1px solid var(--line2);border-radius:5px;padding:10px}
-.gmc-h{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:9px;align-items:center}.gmc-h .av{width:40px;height:40px}.gmc-h>div{display:grid;min-width:0}.gmc-h b{display:flex;align-items:center;gap:4px;font-size:14px}.gmc-h span{font-size:12px;color:var(--muted)}
+.gmc-h{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:9px;align-items:center}.gmc-h .av{width:40px;height:40px}.gmc-h>div{display:grid;min-width:0}.gmc-h b{display:flex;align-items:center;gap:4px;font-size:13px}.gmc-h span{font-size:12px;color:var(--muted)}
 .gmc-r{display:grid;grid-template-columns:auto 1fr auto auto;gap:7px;align-items:center}.gmc-n{margin:0;font-size:13px;line-height:1.5}
 .relb{display:block;height:6px;background:#1c252e;border-radius:3px;overflow:hidden}.relb i{display:block;height:100%}
 .feed{display:grid;gap:4px}.fd{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;font-size:13px;padding:4px 0;border-bottom:1px solid var(--line)}.fd i{font-style:normal;color:var(--dim);font-size:var(--ui-caption)}
@@ -141,7 +141,7 @@ button.chipn.lk{cursor:pointer;font:inherit;font-size:12px}button.chipn.lk:hover
  .og-r.og-h{background:none;padding:6px 10px 0;font-size:var(--ui-caption);color:var(--muted)}.og-r.og-h>span:first-child{color:var(--ink);font-size:12px;font-weight:600}
  .own-plan>.seg{flex:none;align-self:start}.own-plan>.fmc{min-height:60px}.own-plan>.ologs,.own-plan>.fmd-kv{flex:none}
  .own-plan .ologs{display:grid;gap:6px}.own-plan .olog{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center}.own-plan .olog p{margin:0}
- .own-sum{flex:none;padding:10px 14px;border-radius:3px;font-size:14px;color:#111;background:var(--warn)}.own-sum.good{background:var(--good)}.own-sum.bad{background:var(--bad);color:#fff}
+ .own-sum{flex:none;padding:10px 14px;border-radius:3px;font-size:13px;color:#111;background:var(--warn)}.own-sum.good{background:var(--good)}.own-sum.bad{background:var(--bad);color:#fff}
  .own-fb .fmd-st{min-width:150px}
  .own-pr{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:4px}.own-pr span{display:flex;justify-content:space-between;padding:5px 10px;border-radius:3px;font-size:12px;background:var(--panel2)}.own-pr i{font-style:normal}
  .own-ev{margin:0;font-size:13px;display:flex;gap:8px}.own-ev i{font-style:normal}.own-ev.good i{color:var(--good)}.own-ev.bad i{color:var(--bad)}
@@ -176,7 +176,7 @@ button.chipn.lk{cursor:pointer;font:inherit;font-size:12px}button.chipn.lk:hover
 .bsp-bar{position:relative;display:block;height:6px;background:var(--line);border-radius:3px;overflow:hidden}.bsp-bar em{display:block;height:100%;background:var(--good)}.bsp-bar em.bad{background:var(--bad)}.bsp-bar u{position:absolute;top:0;bottom:0;width:2px;background:var(--warn)}
 .bsp-rs{display:grid;gap:2px}.bsp-r{display:flex;justify-content:space-between;gap:8px;font-size:12px;min-width:0}.bsp-r span{color:var(--muted);white-space:nowrap}.bsp-r{flex-wrap:wrap}.bsp-r b{font-family:var(--f-num);text-align:right;white-space:nowrap;margin-left:auto}
 .bsp-c>p{margin:2px 0 0;line-height:1.5}.bsp-n{margin:6px 0 0}
-.bsp-home{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:8px 10px 0}.bsp-home .bsp-c{padding:7px 8px;gap:4px}.bsp-home .bsp-big{font-size:17px}.bsp-home .bsp-r{font-size:var(--ui-caption)}
+.bsp-home{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:8px 10px 0}.bsp-home .bsp-c{padding:7px 8px;gap:4px}.bsp-home .bsp-big{font-size:16px}.bsp-home .bsp-r{font-size:var(--ui-caption)}
 .bsp-home+.bsp-n{padding:0 10px;font-size:var(--ui-caption)}
 @media(max-width:699px){.bsp-home{grid-template-columns:1fr}.bsp-home .bsp-c{display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:10px}.bsp-home .bsp-big{text-align:right}.bsp-home .bsp-bar,.bsp-home .bsp-rs{grid-column:1/-1}}
 .hw-fx{margin:0;padding:6px 10px;color:var(--muted)}
@@ -190,7 +190,7 @@ button.chipn.lk{cursor:pointer;font:inherit;font-size:12px}button.chipn.lk:hover
 @media(prefers-reduced-motion:reduce){#adv-progress *{animation:none!important;transition:none!important}}
 
 /* 모기업·구단주: 운영 주체와 사람, 현행 한도와 다음 회계연도 정책을 분리한다. */
-.ownership-card{min-width:0;overflow-wrap:anywhere}.ownership-card>header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.ownership-card>header h3{margin:0;font-size:14px}.ownership-card>header .pill{flex:none;max-width:55%;white-space:normal;text-align:right}
+.ownership-card{min-width:0;overflow-wrap:anywhere}.ownership-card>header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}.ownership-card>header h3{margin:0;font-size:13px}.ownership-card>header .pill{flex:none;max-width:55%;white-space:normal;text-align:right}
 .ownership-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;margin:8px 0}.ownership-facts>div{min-width:0}.ownership-facts dt{font-size:var(--ui-caption);color:var(--muted);margin-bottom:3px}.ownership-facts dd{margin:0;font-size:13px;font-weight:600;line-height:1.45;overflow-wrap:anywhere}
 .ownership-card .ownership-next{padding:7px 9px;border:1px solid var(--line2);border-left:3px solid var(--warn);border-radius:3px;font-size:12px;line-height:1.5;margin:8px 0}.ownership-detail{font-size:12px;line-height:1.6;margin:7px 0}.ownership-continuity{font-size:var(--ui-caption);line-height:1.5;color:var(--muted);margin:8px 0}
 .ownership-history>summary{cursor:pointer;font-size:12px;padding:6px 0}.ownership-history-list{list-style:none;padding:0 3px 0 0;margin:4px 0 0;max-height:240px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}.ownership-history-list>li{padding:9px 0;border-bottom:1px solid var(--line2)}.ownership-history-list time{display:block;color:var(--muted);font-size:var(--ui-micro);margin-bottom:4px}.ownership-history-list b{display:block;font-size:12px;line-height:1.5}.ownership-history-list p{font-size:12px;line-height:1.6;margin:4px 0}.ownership-history-list .ownership-capital{color:var(--good)}
@@ -231,7 +231,7 @@ button.chipn.lk{cursor:pointer;font:inherit;font-size:12px}button.chipn.lk:hover
 }
 @media(min-width:1100px){.own-plan{display:flex;flex-direction:column}.own-plan>.ologs{flex:1 1 auto;min-height:0;overflow:auto}}
 /* 결산 요약(11-20): 보유 현금 전후와 설명 */
-.fin-sum{margin:0 0 4px;font-size:14px;overflow-wrap:anywhere}
+.fin-sum{margin:0 0 4px;font-size:13px;overflow-wrap:anywhere}
 .fin-why{margin:0 0 8px;padding-left:18px;color:var(--muted);line-height:1.45;overflow-wrap:anywhere}
 .fin-why li{margin:1px 0}
 

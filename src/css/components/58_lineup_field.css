@@ -41,7 +41,7 @@ body .cs-prep[data-view=field] .cs-prep-teams{display:grid;grid-template-columns
 body .cs-prep[data-view=field] .cs-prep-teams>section.cs-pcard[hidden]{display:grid}
 .cs-prep[data-view=field] .cs-prep-side{display:none}
 .cs-prep[data-view=field] .cs-pcard>.cs-lfw{justify-content:flex-end}.cs-prep[data-view=field] .cs-pcard+.cs-pcard>.cs-lfw{justify-content:flex-start}
-@media(max-width:700px){.cs-prep-heading .cs-prep-view{margin-left:auto}body .cs-prep .cs-prep-view button{padding:3px 8px;font-size:11px;min-height:26px}.cs-prep-view button>span{display:none}}
+@media(max-width:700px){.cs-prep-heading .cs-prep-view{margin-left:auto}body .cs-prep .cs-prep-view button{padding:3px 8px;font-size:12px;min-height:26px}.cs-prep-view button>span{display:none}}
 /* 휴대폰: 두 팀을 위아래로(목록과 같은 틀). 머리글은 보기 전환만 */
 @media(max-width:700px){
  body .cs-prep .cs-prep-heading{display:flex;flex-wrap:nowrap}

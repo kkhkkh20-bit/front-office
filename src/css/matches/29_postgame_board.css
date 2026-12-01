@@ -6,8 +6,8 @@
 .pgb-tm{display:flex;align-items:center;gap:8px;min-width:0}
 .pgb-tm.h{flex-direction:row-reverse;text-align:right}
 .pgb-tm>span{display:grid;min-width:0}
-.pgb-tm b{font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pgb-tm small{font-size:11px;color:var(--pgb-mut);white-space:nowrap}
+.pgb-tm b{font-size:16px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pgb-tm small{font-size:12px;color:var(--pgb-mut);white-space:nowrap}
 .pgb-tm.w small{color:var(--pgb-led)}
 .pgb-tm.l{opacity:.78}
 .pgb-sc{display:grid;grid-template-columns:auto auto auto;align-items:center;justify-items:center;gap:2px 6px}
@@ -15,7 +15,7 @@
 .pgb-sc>em{grid-column:1/-1;font-style:normal;font-size:10.5px;color:var(--pgb-mut);white-space:nowrap}
 .pgb-led{min-width:1.3em;padding:3px 9px 1px;background:#000;border:1px solid #1c252c;border-radius:6px;font:700 44px/1 var(--f-num);text-align:center;color:var(--pgb-dim);text-shadow:0 0 6px rgba(255,170,40,.35);background-image:radial-gradient(rgba(255,255,255,.045) 30%,transparent 31%);background-size:3px 3px}
 .pgb-led.w{color:var(--pgb-led);text-shadow:0 0 10px rgba(255,180,40,.7)}
-.pgb-meta{font-size:11.5px;color:var(--pgb-mut);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pgb-meta{font-size:12px;color:var(--pgb-mut);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pgb-meta b{color:#e7c55a;font-weight:700}
 /* 이닝 표: [팀][이닝(가로 이동)][R H E B] */
 .pgb-grid{display:flex;min-width:0;background:#000;border:1px solid #23303a;border-radius:8px;overflow:hidden;font:600 16px/1 var(--f-num);background-image:radial-gradient(rgba(255,255,255,.035) 30%,transparent 31%);background-size:3px 3px}
@@ -36,7 +36,7 @@
 .pgb-tot{display:flex;flex:none;border-left:2px solid #2d3a44;background:#05080b}
 .pgb-tot>.pgb-col{min-width:32px}
 .pgb-tot>.pgb-col>i:not(.hd){color:#d9e2e7;text-shadow:none}
-.pgb-tot>.pgb-col.r>i:not(.hd){color:var(--pgb-led);font-size:19px;font-weight:800;text-shadow:0 0 8px rgba(255,180,40,.6)}
+.pgb-tot>.pgb-col.r>i:not(.hd){color:var(--pgb-led);font-size:20px;font-weight:800;text-shadow:0 0 8px rgba(255,180,40,.6)}
 .pgb-tot>.pgb-col.r>i.hd{color:#e7c55a}
 /* 승·패·세·홀드 */
 .pgb-decs{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center}
@@ -44,20 +44,20 @@
 .pgb-d>em{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 5px;border-radius:5px;font:800 12px/1 var(--f-ui,inherit);font-style:normal;color:#fff;background:#41505a}
 .pgb-d.w>em{background:#2f6fd6}.pgb-d.l>em{background:#d24b43}.pgb-d.s>em{background:#24945c}.pgb-d.hd>em{background:#6c58b8}
 .pgb-d button{display:inline-flex;align-items:baseline;gap:5px;padding-bottom:1px;border-bottom:2px solid var(--tc,#888)}
-.pgb-d b{font-size:13.5px;font-weight:800;color:#fff;white-space:nowrap}
-.pgb-d small{font-size:11px;color:var(--pgb-mut);white-space:nowrap}
+.pgb-d b{font-size:13px;font-weight:800;color:#fff;white-space:nowrap}
+.pgb-d small{font-size:12px;color:var(--pgb-mut);white-space:nowrap}
 /* 결승타·홈런·MVP */
-.pgb-info{display:flex;flex-wrap:wrap;gap:4px 18px;padding-top:7px;border-top:1px dashed #26323b;font-size:12.5px}
+.pgb-info{display:flex;flex-wrap:wrap;gap:4px 18px;padding-top:7px;border-top:1px dashed #26323b;font-size:13px}
 .pgb-i{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:3px 7px;min-width:0}
-.pgb-i>em{font-style:normal;font-size:11px;font-weight:800;color:#e7c55a;white-space:nowrap}
+.pgb-i>em{font-style:normal;font-size:12px;font-weight:800;color:#e7c55a;white-space:nowrap}
 .pgb-i b{color:#fff;font-weight:700}
-.pgb-i small{font-size:11px;color:var(--pgb-mut)}
+.pgb-i small{font-size:12px;color:var(--pgb-mut)}
 .pgb-hr button{display:inline-flex;align-items:baseline;gap:4px;padding-left:6px;border-left:2px solid var(--tc,#888)}
 .pgb-hr small{color:#f0c977}
 /* 이미 점수를 크게 보여 주는 카드 안(slim) */
 .pgb.slim{padding:7px 8px;gap:6px;border-radius:10px}
 .pgb.slim .pgb-col{grid-template-rows:20px 26px 26px}
-.pgb.slim .pgb-grid{font-size:15px}
+.pgb.slim .pgb-grid{font-size:16px}
 /* 그래픽 중계 마지막 화면: 전광판 탭(기본) */
 body .cs-prep-teams>section.cs-bcard{display:block;width:min(100%,900px);height:auto;max-height:100%;min-height:0;overflow:auto;padding:0;background:none;border:0}
 .cs-result:not([data-tab="board"]) .cs-bcard{display:none!important}
@@ -70,16 +70,16 @@ body .cs-prep-teams>section.cs-bcard{display:block;width:min(100%,900px);height:
  .pgb{padding:8px;gap:6px}
  .pgb-head{gap:6px}
  .pgb-tm{gap:5px}.pgb-tm .badge,.pgb-tm>svg,.pgb-tm>img{width:26px;height:26px}
- .pgb-tm b{font-size:12.5px}.pgb-tm small{font-size:10px}
+ .pgb-tm b{font-size:13px}.pgb-tm small{font-size:10px}
  .pgb-led{font-size:32px;padding:2px 6px 0}
  .pgb-sc>i{font-size:20px}
- .pgb-grid{font-size:14px}
+ .pgb-grid{font-size:13px}
  .pgb-col{min-width:22px;grid-template-rows:20px 26px 26px}
  .pgb-inn>.pgb-col{flex-basis:22px}
- .pgb-tcol{min-width:46px}.pgb-tcol>i.tn{font-size:11.5px;padding:0 4px 0 5px}
+ .pgb-tcol{min-width:46px}.pgb-tcol>i.tn{font-size:12px;padding:0 4px 0 5px}
  .pgb-tot>.pgb-col{min-width:25px}
  .pgb-tot>.pgb-col.r>i:not(.hd){font-size:16px}
- .pgb-decs{gap:5px 10px}.pgb-d b{font-size:12.5px}.pgb-d small{font-size:10px}
- .pgb-info{font-size:11.5px;gap:4px 12px}
+ .pgb-decs{gap:5px 10px}.pgb-d b{font-size:13px}.pgb-d small{font-size:10px}
+ .pgb-info{font-size:12px;gap:4px 12px}
 }
 @media(max-width:700px){body .cs-prep-teams>section.cs-bcard{align-self:stretch}}
