@@ -44,7 +44,9 @@ function readHud(){
     const snap=castDashboardSnapshot(g,k);
     for(const row of document.querySelectorAll('.md-team-panel .md-lineup-row')){
       const stats=snap.players[row.dataset.v],record=row.querySelector('b');
-      if(shown(row.querySelector('em'))||!shown(record)||record.textContent!==(stats?.ab||0)+'타수 '+(stats?.h||0)+'안타')bad.push('live batting line');
+      const pos=row.querySelector('em'),name=row.querySelector(':scope > span');
+      if(!shown(pos)||shown(pos.firstElementChild)||box(row.querySelector('i')).right>box(pos).left||box(pos).right>box(name).left||box(name).right>box(record).left)bad.push('lineup order');
+      if(!shown(record)||record.textContent!==(stats?.ab||0)+'타수 '+(stats?.h||0)+'안타')bad.push('live batting line');
     }
   }
   const bases=q('#md-hud-diamond');

@@ -175,10 +175,11 @@ html #sheet .cast.match-dashboard[data-view="field"] .md-pitch-dock>.cs-pitch{
  .match-dashboard[data-view="field"] .md-layout>.md-team-panel{grid-template-rows:30px minmax(0,1fr) auto}
  .match-dashboard[data-view="field"] .md-layout>.md-team-panel>.md-mini-field{display:none}
  .match-dashboard[data-view="field"][data-lineups="open"] .md-lineup-row{
-  grid-template-columns:15px minmax(0,1fr) auto;gap:5px;
+  grid-template-columns:12px 19px minmax(0,1fr) auto;gap:3px;
  }
- .match-dashboard[data-view="field"][data-lineups="open"] .md-lineup-row>span{overflow:hidden;text-overflow:ellipsis}
- .match-dashboard[data-view="field"][data-lineups="open"] .md-lineup-row>:is(small,em){display:none}
+ .match-dashboard[data-view="field"][data-lineups="open"] .md-lineup-row>span{grid-column:3;grid-row:1;overflow:hidden;text-overflow:ellipsis}
+ .match-dashboard[data-view="field"][data-lineups="open"] .md-lineup-row :is(small,.md-lineup-hand){display:none}
+ .match-dashboard[data-view="field"][data-lineups="open"] .md-lineup-row>em{display:block;grid-column:2;grid-row:1;font-style:normal;white-space:nowrap}
  .match-dashboard[data-view="field"][data-lineups="open"] .md-team-panel .md-lineup-row>b{display:block;font:600 11px var(--f-ui);color:#d8e3eb;font-variant-numeric:tabular-nums}
  .match-dashboard[data-field-hud] .cs-stage[data-renderer="fallback"] .cs-3d-status{top:auto;bottom:38px}
  .match-dashboard[data-field-hud] .cs-stage[data-renderer="fallback"] .cs-3d-acts{top:auto;bottom:46px;right:170px}
