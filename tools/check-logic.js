@@ -13575,6 +13575,18 @@ T('[카페 12-01 FA 계약 연장 하한] 연 40억 FA 계약 선수는 시장 �
   ok(extFloor(p,1)===round5(4000*.55),'하한 '+extFloor(p,1)); ok(extDemandAll(p,1,G.user)>=2200,'요구액이 하한보다 낮음 '+extDemandAll(p,1,G.user)); p.age=33; ok(extFloor(p,1)===round5(4000*.45),'32~34세 하한'); p.age=36; ok(extFloor(p,1)===round5(4000*.35),'35세 이상 하한'); });
 T('[카페 12-01 해외 FA 알림] 우리 선수가 해외 FA로 떠나면 소식함 중요 알림이 오고, 라운드 기록 없는 신인은 undefined 대신 신인 입단으로 보인다',()=>{ fresh(); const p=domestic(G.user).find(q=>!q.foreign&&!q.prospect); const m0=G.mail.length; ovsLeave(p,'MLB','테스트 구단',2,500,'해외 FA',0); ok(G.mail.length>m0&&G.mail.some(m=>String(m.subj).includes('해외 FA')&&m.imp),'해외 FA 알림 없음');
   ok(dpkTxt({y:2026})==='지명'&&!/undefined/.test(dpkTxt({})),'라운드 없는 지명 글'); });
+T('[고교 감독 12-01] 야인일 때만 부임, 에이스·4번 지정이 기용에 들어가고, 프로 부임하면 학교를 떠난다',()=>{ fresh();
+  ok(hsJobOpenings().length===0&&hsJobTake('없는고')!=='','프로 단장일 때는 고교 감독 자리가 없다');
+  resignGM(); ok(!!G.unemp,'사임하면 야인'); const L=hsJobOpenings(); ok(L.length===4,'야인이면 그달 4곳: '+L.length); ok(JSON.stringify(hsJobOpenings())===JSON.stringify(L),'같은 달에는 같은 목록');
+  const n=L[0], S=schList()[n]; ok(hsJobTake(n)==='','부임'); ok(S.coach.user&&G.hsJob.n===n,'학교 감독이 나'); ok(hsJobOpenings().length===0,'맡은 뒤에는 자리 목록 없음');
+  const T=hsJobRoster(); ok(T&&T.B.length>=9&&T.P.length>0,'명단');
+  const b=T.B.slice().sort((x,y)=>x.bv-y.bv)[0], p=T.P.slice().sort((x,y)=>x.sv-y.sv)[0]; ok(hsJobPick('cl',b.id)===''&&hsJobPick('ace',p.id)==='','지정'); ok(hsJobPick('ace','없는선수')!=='','남의 선수는 못 고름');
+  const S0=amNewSeason(G.year,false), sd=amSide(S0,n,dnum(G.year,7,1),false,amRosters(G.year)); ok(sd.lineup[3]&&sd.lineup[3].id===b.id,'지정한 4번 타자가 4번(벤치였어도)'); ok(sd.P[0]&&sd.P[0].id===p.id,'지정한 에이스가 먼저');
+  const other=Object.keys(schList()).find(k=>k!==n); const so=amSide(S0,other,dnum(G.year,7,1),false,amRosters(G.year)); ok(so.lineup.length===9,'다른 학교 기용은 그대로');
+  const s0=S.coach.sty, s1=HS_STY.find(x=>x!==s0); ok(hsJobSty(s1)===''&&S.coach.sty===s1,'성향 바꿈'); ok(hsJobSty(s0)!=='','성향은 1년에 한 번');
+  const age=S.coach.age; schYear(); ok(S.coach.user&&S.coach.age===age+1,'겨울에도 내가 감독(물러남·프로행 없음)');
+  G.unemp=null; hsJobDaily(dobj(G.day)); ok(!G.hsJob&&S.coach&&!S.coach.user,'프로 부임하면 학교는 새 감독'); ok((G.hsHist||[]).length===1&&G.hsHist[0].why==='pro','이력');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

@@ -3,3 +3,10 @@
 .pnb .pnb-hd,.pnb .pnb-r{grid-template-columns:minmax(0,1fr) 78px;gap:8px}.pnb .pnb-no,.pnb .pnb-n{display:none}.pnb .pnb-r .pnb-t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* 홈 리그 부문별 1위: 이름·부문이 두 줄로 꺾이지 않게 */
 #app .hw-lt .hw-lr>i,#app .hw-lt .hw-lr>b{white-space:nowrap;min-width:0}#app .hw-lt .hw-lr>b{overflow:hidden;text-overflow:ellipsis}
+
+/* 고교 감독(33_hs_job_view) */
+.hsj{display:flex;flex-direction:column;gap:12px;min-height:0}.hsj-kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 0}.hsj-kpi>div{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;min-width:0}.hsj-kpi span{font-size:12px;color:var(--muted)}.hsj-kpi b{font-size:16px;overflow-wrap:anywhere}
+.hsj-sty{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.hsj-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:12px;min-height:0}.hsj-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.hsj-t tr.on td{background:rgba(79,163,255,.12)}.hsj-t td,.hsj-t th{padding:4px 6px}
+@media(max-width:1100px){.hsj-grid,.hsj-two{grid-template-columns:1fr}}@media(max-width:700px){.hsj-kpi{grid-template-columns:1fr 1fr}}
+.hsj-grid{align-items:start}.hsj-sty .seg button{white-space:nowrap}.hsj-g{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:13px}.hsj-g b{white-space:nowrap}
+.hsj-g{padding:6px 12px}
