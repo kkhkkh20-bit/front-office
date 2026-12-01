@@ -595,6 +595,22 @@ function brace(key,from){const s=active,a=s?.actors.get(key);if(!a||!a.root.visi
 function cheer(level=.6,home=true,phase='result'){const s=active;if(!s?.ready)return;cheerStands(s.visibility,level,home,phase);if(phase!=='anticipate'&&level>=.85)cheerBench(s.bench,home);s.dirty=true;}
 function batted(result,hold=0,leap=false){const s=active;if(!s)return;s.nextBatted=result;s.nextLeap=!!leap;s.followDelay=hold;s.receiver=null;s.thrower=null;s.landing=null;if(s.landingRing)s.landingRing.visible=false;if(s.landingLabel)s.landingLabel.hidden=true;}
 function trackRunner(key){if(active){active.followRunner=key;active.dirty=true;}}
+function reactToPlay(key,clip,lookAt){
+ const s=active,a=s?.actors.get(key);
+ if(!s?.ready||!a?.root.visible||a.leaveAt||!a.clips.some(c=>c.name===clip))return false;
+ if(a.move){
+  if(moveF(a.move,performance.now())<1)return false;
+  a.root.position.copy(a.move.to);a.move=null;
+ }
+ if(lookAt){
+  const p=point(lookAt);
+  a.root.rotation.y=Math.atan2(p.x-a.root.position.x,p.z-a.root.position.z);
+ }
+ pose(a,clip);
+ if(!camFixed)hero(key,1000);
+ s.dirty=true;
+ return true;
+}
 function confirmLanding(){const s=active;if(!s?.landing)return '';s.landing.text=s.landing.fullText;s.landingLabel.textContent=s.landing.text;s.dirty=true;return s.landing.text;}
 function landed(pending=false){const s=active,m=s?.ballMotion;if(!s||!m)return '';const p=m.to.clone(),angle=Math.atan2(p.x,p.z)*180/Math.PI,direction=angle>28?'좌익선상':angle>10?'좌중간':angle< -28?'우익선상':angle< -10?'우중간':'중앙',kind={HR:'홈런','1B':'안타','2B':'2루타','3B':'3루타'}[m.result]||'타구';s.ball.position.copy(p);s.ballMotion=null;if(s.trail)s.trail.visible=false;s.follow=p.clone();if(m.result==='HR')umpireCall('homerun',0,p); /* 홈런: 타구 쪽에 가까운 누심이 신호 */s.landing={position:p.toArray(),result:m.result,fullText:direction+' '+(m.result==='HR'?'관중석':'그라운드')+' · '+kind,text:direction+' '+(m.result==='HR'?'관중석':'그라운드')+' · '+(pending?(m.ground?'내야를 빠져나가는 타구 · 주자 진루 중':'타구 낙하 · 주자 진루 중'):kind)};s.landingRing.position.copy(p);s.landingRing.position.y+=.03;s.landingRing.visible=false;s.landingLabel.textContent=s.landing.text;s.landingLabel.hidden=true; /* 낙하 지점 원·이름표는 그리지 않는다: 실제 중계에 없는 표시(사용자 11-13). 낙하 위치 문구는 아래 자막으로만 */s.dirty=true;s.cameraFrames=24;return s.landing.text;}
 function batFlip(key,ms=1200){const s=active,a=s?.actors.get(key);if(!a?.bat||!s.ready)return false;advanceActor(a,performance.now());a.root.updateMatrixWorld(true);const object=a.bat.clone();a.bat.matrixWorld.decompose(object.position,object.quaternion,object.scale);object.visible=true;s.scene.add(object);a.bat.visible=false;const side=a.left?-1:1;s.props.push({kind:'bat',object,from:object.position.clone(),velocity:v(side*3.6,4.2,-2),side,start:performance.now(),duration:1.2,rate:1200/ms,landed:false});pose(a,'celebrate',false,{fade:.12,rate:1.4});s.events.push({key,phase:'홈런 빠던',at:performance.now()});s.dirty=true;return true;}
@@ -613,4 +629,4 @@ function info(details=false){const s=active;if(!s)return null;const r={bench:ben
  if(details&&s.ready){s.scene.updateMatrixWorld(true);r.players=[...s.actors.values()].map(a=>({leaveIn:a.leaveAt?Math.round(a.leaveAt-performance.now()):0,tickLag:Math.round(performance.now()-s.last),key:a.key,id:a.id,role:a.role,pitcher:a.pitcher,left:a.left,visible:a.root.visible,moving:!!a.move,playing:!!a.action&&!a.action.paused&&a.action.isRunning(),delivery:a.delivery,actionTime:a.action?.time,actionDuration:a.action?.getClip().duration,actualClip:a.action?.getClip().name,actionRate:a.action?.getEffectiveTimeScale(),motionHistory:a.motionHistory,motion:a.motion,highlight:a.highlight,label:a.labelName?.textContent,yaw:a.root.rotation.y,position:a.root.position.toArray(),headForward:a.head?v(0,0,1).transformDirection(a.head.matrixWorld).toArray():null,headPosition:a.head?.getWorldPosition(new T.Vector3()).toArray(),chestForward:a.shoulderL&&a.shoulderR?a.shoulderL.getWorldPosition(new T.Vector3()).sub(a.shoulderR.getWorldPosition(new T.Vector3())).cross(v(0,1,0)).normalize().toArray():null,batVisible:a.bat?.visible,heldBallVisible:a.heldBall?.visible,grip:a.releaseGrip?.getWorldPosition(new T.Vector3()).toArray()}));const pitcher=[...s.actors.values()].find(a=>a.pitcher);if(pitcher)r.pitcherBones=Object.fromEntries(BONES.map(n=>[n,pitcher.model.getObjectByName('mixamorig'+n)?.getWorldPosition(new T.Vector3()).toArray()]));r.ball=s.ball.position.toArray();r.flight=s.ballMotion?{from:s.ballMotion.from.toArray(),to:s.ballMotion.to.toArray(),pitch:s.ballMotion.pitch}:null;r.look=s.look.toArray();}
  return r;}
 
-export {inPark,hero,cameraStyle,celebrate,celebrateCheer,brace,cheer,leave,umpireCall,meshProbe,bonesOf,posePreview,audioData,viewPitcher,viewBatter,carom,roll,mount,sync,hitByPitch,move,slide,tag,hide,windup,swing,pitchReleaseMs,swingContactMs,swingFollowRemainingMs,batterWalkIn,distance,actorDistance,batFlip,pitcherBeat,benchClear,benchGather,benchReturn,flight,hideBall,cancelMotion,dispose,ready,info,scoreboard,focus,receive,caught,throwing,prefetch,viewBoard,defenseView,endDefenseView,batted,trackRunner,confirmLanding,landed};
+export {inPark,hero,cameraStyle,celebrate,celebrateCheer,brace,cheer,leave,umpireCall,meshProbe,bonesOf,posePreview,audioData,viewPitcher,viewBatter,carom,roll,mount,sync,hitByPitch,move,slide,tag,hide,windup,swing,pitchReleaseMs,swingContactMs,swingFollowRemainingMs,batterWalkIn,distance,actorDistance,batFlip,pitcherBeat,benchClear,benchGather,benchReturn,flight,hideBall,cancelMotion,dispose,ready,info,scoreboard,focus,receive,caught,throwing,prefetch,viewBoard,defenseView,endDefenseView,batted,trackRunner,reactToPlay,confirmLanding,landed};
