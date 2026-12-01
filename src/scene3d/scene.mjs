@@ -119,7 +119,7 @@ function makeActor(t){const s=active,role=roleOf(t),o=cloneSkeleton(s.assets.pla
    a.leadBatGrip=leadGrip;a.buntBatGrip=right;
    a.bat=s.assets.bat.scene.clone();leadGrip.add(a.bat);
   }
-  if(t.id%2===0&&a.clips.some(clip=>clip.name==='batting_stance_alt'))a.battingStance='batting_stance_alt';
+  /* batting_stance_alt disabled (owner 12-02): measured shoulders/hips about 100 deg off the plain stance, so the batter faced the catcher instead of the pitcher. Re-enable only after the clip is re-aimed */
  }
  if(role==='field'&&!a.pitcher||role==='catcher')a.post=fieldMechanics;
  if(a.pitcher){a.post=pitchMechanics;a.releaseGrip=o.getObjectByName('Ball_Grip');if(a.releaseGrip){a.heldBall=s.assets.ball.scene.clone();a.releaseGrip.add(a.heldBall);}}
