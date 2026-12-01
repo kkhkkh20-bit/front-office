@@ -699,6 +699,8 @@ table.rt.rt :is(th,td).rtc-cur{text-align:center;padding-right:26px!important}
 /* discontent grade mark in the roster mood cell (owner 11-26 phase B) */
 .sq-mark{display:inline-block;margin-left:3px;font-size:12px;font-weight:800;line-height:1;vertical-align:middle}
 .sq-mark.warn{color:var(--warn)}.sq-mark.bad{color:var(--bad)}.sq-mark.muted{color:var(--muted,#888)}
+/* owner 12-01 디자인 점검: PC 선수 명단 표가 칸(1150)보다 97px 넓어 계약·연장이 잘렸다. 한 줄 높이는 그대로 두고 현재 칸 오른쪽 여백·잠재력 별·계약 칸(말줄임)·칸 여백을 줄인다 */
+@media(min-width:1100px){ table.sqt.rt :is(th,td){padding-left:5px;padding-right:5px} table.sqt.rt.rt :is(th,td).rtc-cur{padding-right:8px!important} table.sqt.rt td.rtc-ct{max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} table.sqt.rt td.rtc-fut .pst{transform:scale(.82);transform-origin:center;margin:0 -8px} table.sqt.rt :is(th,td).rta-c{padding-left:3px!important;padding-right:3px!important} table.sqt.rt td.rtc-pos{font-size:12px;letter-spacing:-.02em} table.sqt.rt td.rtc-pos i.f{font-size:11px} table.sqt.rt td.rtc-cur .abc{grid-template-columns:34px 14px 22px} table.sqt.rt td .btn.rt-ext{display:block;margin:1px 0 0 auto;padding:0 5px;font-size:10px;line-height:14px;min-height:0;height:auto} }
 /* 홈 대시보드 */
 .homeg{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:10px;align-items:start}
 .homeg .col{display:grid;gap:10px;min-width:0}
@@ -2057,6 +2059,16 @@ a.pl,a.tl{color:inherit;text-decoration:underline;text-decoration-color:rgba(143
 .scg-sw{margin:0 0 6px}
 .scg-pane{display:flex;flex-direction:column;gap:6px;min-height:0;min-width:0}.scg-pane>section{flex:1 1 auto;min-height:0}.scg-pane>.scg-sw{flex:none;align-self:flex-start}
 .scg-sw button{white-space:nowrap}
+
+/* 스카우트 배치판(owner 11-30) */
+.sb-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:12px;align-items:start}.sb-grid>.tf-sb{grid-row:span 3}.sb-grid select{min-height:30px;max-width:100%;width:100%;min-width:120px;font-size:13px}.tf-sb td{white-space:nowrap}
+.sb-fam{display:inline-block;width:64px;height:6px;border-radius:3px;background:var(--line);vertical-align:middle;overflow:hidden}.sb-fam i{display:block;height:100%;background:var(--acc)}.sb-famv{margin-left:6px;font-size:12px}
+@media(max-width:900px){.sb-grid{grid-template-columns:minmax(0,1fr)}.sb-grid>.tf-sb{grid-row:auto}}
+/* owner 12-01 디자인 점검: 외국인 화면 표가 칸보다 11~19px 넓어 오른쪽(현장 관찰·비용)이 잘렸다 */
+@media(min-width:1100px){ .tf-watch .sf-tw :is(th,td),.tf-net .sf-tw :is(th,td),.tf-our .sf-tw :is(th,td){padding-left:4px;padding-right:4px;font-size:12px} .foreign-candidates .tf-t :is(th,td):first-child{width:255px;max-width:255px} .tf-net .tf-lv button{min-width:26px;width:26px;padding:0} .tf-net .tf-t th{white-space:normal;line-height:1.2} .tf-net .tf-t select{max-width:112px} }
+/* owner 12-01 디자인 점검: PC 드래프트 후보 표가 칸(770)보다 175px 넓어 잠재력·남을 확률·관찰이 가려졌다. 머리글은 두 줄로, 칸 여백·아마 기록 폭을 줄인다 */
+@media(min-width:1100px){ .drf-c .candidate-table th{white-space:normal;word-break:keep-all;line-height:1.2;vertical-align:bottom} .drf-c .candidate-table :is(th,td){padding-inline:4px} .drf-c .candidate-table td .cn-l2,.drf-c .candidate-table td:has(.cn-l2){max-width:126px;overflow:hidden;text-overflow:ellipsis} }
+@media(min-width:1100px){ .drf-c .candidate-table .cn-risk{font-size:10px} .drf-c .candidate-table td.cn-pot{white-space:normal;min-width:104px;max-width:112px;line-height:1.25} .drf-c .candidate-table th{min-width:2.8em} }
 /* 읽기·누르기 개선: 작은 글씨 11px, 버튼 높이 30px 이상 */
 .cal-notes{display:grid;gap:8px;padding-top:12px;margin-top:12px;border-top:1px solid var(--line);min-width:0}.cal-note-form{display:flex;flex-wrap:wrap;gap:6px;min-width:0}.cal-note-form input{flex:1 1 200px;min-width:0;max-width:100%}.cal-note-form select{max-width:100%}.cal-notes>.row{flex-wrap:wrap;gap:6px}.cal-note-form input,.cal-note-form select,.cal-notes .btn{min-height:36px}@media(max-width:620px){.cal-note-form input{flex-basis:100%}.cal-note-form input,.cal-note-form select,.cal-notes .btn{min-height:44px}}
 .tc-rt span,.tc-tools span,.tc-tools i,.teamc-top i,.fsq em,.sbr .small,.pc-l,.cnd,table.rt i.f,.trend,.rd,.tp-r i,.tp-g i,.posfit i,table.tcmp td i,.cmp-k i,.sl span,.growth span,.prchart span{font-size:var(--ui-caption)}
@@ -2618,6 +2630,8 @@ td.num.warn{color:var(--warn,#d90)} td.num.bad{color:var(--bad,#c33)}
 .sdiff-row .sopt-seg{width:240px}
 .sdiff-row .sopt-seg button{min-height:32px}
 .sdiff-d{flex-basis:100%;text-align:right;font-size:12px;color:var(--muted)}
+/* owner 12-01 디자인 점검: 휴대폰 달력에서 '외 1건'이 있는 주만 줄이 110px로 늘어 칸 높이가 들쭉날쭉했다. 칸 높이를 고정 */
+@media (max-width:600px){ .cal-c{height:96px;overflow:hidden} }
 /* 타이틀 화면 */
 .ts{background:radial-gradient(ellipse at 50% -10%,rgba(255,236,170,.16),transparent 55%),radial-gradient(ellipse at 15% 0,rgba(255,236,170,.08),transparent 40%),radial-gradient(ellipse at 85% 0,rgba(255,236,170,.08),transparent 40%);border-radius:14px}
 .ts-bg{display:grid;grid-template-columns:repeat(5,30px);gap:12px;justify-content:center}
@@ -3535,6 +3549,14 @@ button.ne-fn:hover{border-color:var(--acc,#6aa8ff)}.ne-fn.ret{opacity:.45;text-d
 .tmk-wait .tp-sum{margin:0}
 .fdpk-dr1{flex-basis:100%}.fdpk-now .fdpk-dr1 em{font-weight:400;color:var(--muted)}
 /* 3군(잔류군) 태그 11-25 */ .pill.sq3{color:#c9b4f0;background:#8a6bd226;white-space:nowrap} .pill.sq3.rehab{color:#f0b48a;background:#d2876b26} .sq3-why{overflow-wrap:anywhere} .sq3-cov{white-space:normal}
+/* owner 12-01 디자인 점검: 390px에서 상단 제목이 54px로 줄어 '선수…','소식…'으로 잘렸다. 좁은 폰에서는 달력 버튼(메뉴 > 일정에 있음)을 빼고 제목에 자리를 준다 */
+@media (max-width:420px){ #app .top .calbtn{display:none} #app .top .club b{font-size:15px;letter-spacing:-.04em} }
+/* owner 12-01 디자인 점검: 휴대폰 '내 선수를 제안하기' 줄 아래에 연봉이 한 번 더 떨어져 나왔다(카드 안에 이미 있음) */
+@media (max-width:699px){ .trade-sell-row .tsr-sal{display:none} .trade-sell-row>span.small.muted:empty{display:none} }
+.trade-sell-row .tsr-sal{font-style:normal}
+/* 카드 안 스크롤 표시(01_layout ovfMark): 더 있으면 아래 22px를 흐리게 */
+#app .ovf:not(.ovf-end){-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 22px),transparent)}
+.me-tb{display:flex;flex-direction:column;min-height:0}.me-tb>.me-tb-b{flex:1;min-height:0;overflow:auto;margin-top:8px;scrollbar-width:thin}.me-tb>.me-tb-b .card{box-shadow:none;border:0;padding:0;background:none}
 /* ===== 소식함 (FM 수신함 구조) ===== */
 /* 상단 바: 분류 탭 + 안 읽음 */
 .ibx-bar{display:flex;align-items:center;gap:10px;justify-content:space-between;border-bottom:1px solid var(--line);margin:0 0 12px;flex-wrap:wrap}
@@ -3657,7 +3679,7 @@ button.ibx-day{display:flex;align-items:center;gap:6px;width:100%;text-align:lef
 @keyframes ibFlash{0%{box-shadow:inset 0 0 0 2px var(--team-hi,#4fa3ff),0 0 14px color-mix(in srgb,var(--team-hi,#4fa3ff) 60%,transparent)}100%{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--team-hi,#4fa3ff) 55%,transparent)}}
 @media (prefers-reduced-motion:reduce){ .ibr.flash{animation:none} }
 
-.ibx-up{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:3;border:1px solid var(--acc,#3d8bfd);background:#0f1720;color:#fff;border-radius:999px;padding:5px 12px;font:600 12px inherit;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.4)}
+.ibx-up{position:absolute;top:46px;left:50%;transform:translateX(-50%);z-index:3;border:1px solid var(--acc,#3d8bfd);background:#0f1720;color:#fff;border-radius:999px;padding:5px 12px;font:600 12px inherit;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.4)}
 .ibx-ur b{color:var(--acc,#3d8bfd)}
 .ibr:not(.unread) .ibr-s{color:var(--mut,#8b97a3)}
 /* 고른 줄은 무채색으로(파란색은 안 읽음·확인 필요에만), 끝난 일은 흐리게(사용자 2026-11-01 22:58) */
@@ -3692,7 +3714,7 @@ button.ibx-day{display:flex;align-items:center;gap:6px;width:100%;text-align:lef
 @media(min-width:1100px){
   /* 자료 칸은 본문 바로 아래에서 남은 높이를 채우고, 행동 버튼은 문서 맨 아래 오른쪽 */
   .ibx-fm>.ibm>.ibd-att{order:5;flex:1 0 auto;align-content:stretch}
-  .ibx-fm>.ibm>.ibm-acts{order:9;margin-top:0;position:sticky;bottom:0;z-index:2;padding-block:8px;background:var(--panel,#151a20)} /* 노트북 높이에서도 자료 칸 밑으로 숨지 않게 문서 아래에 붙인다 */
+  .ibx-fm>.ibm>.ibm-acts{order:9;margin-top:0;position:sticky;bottom:-14px;margin-bottom:-14px;z-index:2;padding:10px 0;background:var(--panel,#151a20);border-top:1px solid var(--line);box-shadow:0 -8px 12px -8px rgba(0,0,0,.5)} /* owner 12-01: .ibm 아래 여백(14px)만큼 내려 붙여 버튼 줄 밑으로 글자가 비치지 않게 */ /* 노트북 높이에서도 자료 칸 밑으로 숨지 않게 문서 아래에 붙인다 */
   .ibx-fm>.ibm>.ibm-res{order:8}
 }
 /* 소식 종류별 자료(19b_inbox_att.js): 순위표·수비 배치·상대 구단·자리별 순위·여론 막대·예산. PC·휴대폰 같은 자료 */
@@ -5142,6 +5164,8 @@ body .sheet.psh.pf-screen{width:calc(100vw / var(--z,1));max-width:none}
 @media(min-width:1100px) and (max-height:860px){
 #sheet .pf-overview.ov-overview{grid-template-rows:minmax(0,.7fr) minmax(0,1.3fr) minmax(0,.75fr)!important}
 }
+/* owner 12-01 디자인 점검: 선수 명단(PC) 연봉 칸 옆 '연장' 버튼이 표를 125px 넓혀 오른쪽이 잘렸다. 연봉 아래 작은 줄로 */
+.rt td:has(>.rt-ext){white-space:nowrap;line-height:1.15}.rt .rt-ext{display:block;margin:2px 0 0 auto;padding:0 5px;font-size:10px;line-height:15px;min-height:0;height:auto}
 /* 모든 상세는 실제 상단바·탐색 메뉴 아래의 본문 영역을 쓴다. */
 html.detail-page-open,html.detail-page-open body{overflow:hidden}
 .detail-page-open #sheet{position:fixed;top:var(--app-header-h,0px);left:var(--app-side-w,0px);right:0;bottom:var(--app-footer-h,0px);z-index:16;overflow:auto;overflow-anchor:none;overscroll-behavior:contain;background:var(--bg);min-width:0;scrollbar-gutter:stable}
@@ -7883,6 +7907,19 @@ html:has(.inbox-workspace),body:has(.inbox-workspace){height:100%;overflow:hidde
 /* cafe 11-28 리넬: roster search options fold on phones; PC keeps them open without the summary line */
 .ov-club-card .ov-filt-det{flex:1 1 auto;min-width:0}.ov-club-card .ov-filt-det>summary{cursor:pointer;list-style:none;display:flex;gap:6px;align-items:baseline;min-height:36px;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:var(--panel2);font-size:13px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.ov-club-card .ov-filt-det>summary::-webkit-details-marker{display:none}.ov-club-card .ov-filt-det>summary::after{content:'▾';margin-left:auto}.ov-club-card .ov-filt-det[open]>summary::after{content:'▴'}.ov-club-card .ov-filt-det[open]>.ov-public-selects{margin-top:6px}
 @media(min-width:701px){.ov-club-card .ov-filt-det>summary{display:none}.ov-club-card .ov-filt-det[open]>.ov-public-selects{margin-top:0}}
+/* 영입 가능 선수 탭·리그 FA 목록(16b ovlAvailView·ovlFreeView, owner 12-01): 구단 카드 밖에서도 같은 선수 칸 */
+.ovav .ov-public-player{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;min-width:0;cursor:pointer;text-align:left;color:var(--ink);line-height:1.25}.ovav .ov-public-player:focus-visible{outline:2px solid var(--team-hi,#70afff);outline-offset:2px}.ovav .ov-public-player>span:last-child{display:grid;gap:2px;min-width:0}.ovav .ov-public-player b{font-size:13px;font-weight:600;white-space:nowrap}.ovav .ov-public-player small{font-size:11px;color:var(--muted);white-space:nowrap}.ovav .ov-public-player .ov-player-portrait,.ovav .ov-public-player>.av{width:30px;height:30px;min-width:30px;flex:none;margin:0}.ovav .ov-public-rating{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}.ovav td{white-space:nowrap}
+.ovav .ov-public-filters{display:flex;flex-wrap:wrap;gap:6px 8px;margin:0 0 8px}.ovav .ov-public-filters .seg{flex:none}.ovav .ov-public-filters .seg button{white-space:nowrap;padding:5px 9px;font-size:12px}
+.ovav .ov-public-scroll,.ovav.ov-roster-scroll{overflow-x:auto;max-width:100%}
+.ovav .ov-public-filters .seg{max-width:100%;overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap}.ovav .ov-public-filters .seg button{flex:none}
+
+/* 스카우트 세계 배치도(33f sbWorldMap) */
+.sb-wide{grid-column:1/-1;min-width:0}.sb-map svg{width:100%;height:auto;max-height:300px;display:block}.sb-map .sbm-t{fill:var(--ink);font-size:14px;font-weight:700;paint-order:stroke;stroke:#0b1014;stroke-width:3px}.sb-map .sbm-s{fill:var(--ink);font-size:11px;paint-order:stroke;stroke:#0b1014;stroke-width:3px}
+@media(max-width:700px){.sb-map{overflow-x:auto}.sb-map svg{min-width:640px;max-height:none}}
+/* 영입 집중·스카우트 추천(33g) */
+.rf-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.rf-f{display:flex;align-items:center;gap:8px;margin:0 0 6px}.rf-f .btn{margin-left:auto;min-width:30px;padding:0 8px}.rf-add{margin-top:8px}.rf-add select{max-width:160px}
+.rf-g{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;border:2px solid currentColor;font-weight:800;font-size:13px}.rf-g.good{color:#3fd07f}.rf-g.acc{color:#8fd14f}.rf-g.warn{color:#e0b63a}.rf-g.muted{color:var(--muted)}
+.rf-f .pill{white-space:normal;min-width:0;flex:0 1 auto;line-height:1.35}.rf-f .btn{flex:none}
 /* Other clubs (owner 11-27b, 16g_club_home.js + clubFm(tid)): our 구단 정보 cards (fxc-*) for KBO and overseas clubs.
    PC: inside the club profile or the overseas card the grid keeps content height and the surrounding region scrolls.
    Below 1100px the cards stack (our own page uses its mobile card list there; other clubs keep the same card frames). */
@@ -18351,7 +18388,9 @@ function processDay(){ if(faDecisionBlock())return; if(!G.aiTruth&&!WORLD_BUILD)
   if(day===c.end+1)seasonEnd();
   if(G.ps&&!G.ps.done)try{ psDay(day); }catch(e){ console.error('포스트시즌 경기 처리 실패',e); } /* 다음 날 psDay가 밀린 차전부터 다시 잡는다(검수 11-09k) */
   try{ if(cwOn()&&G.cal)cwOrdDaily(); }catch(e){}
-  if(day===KD(10,1)&&!G.unemp){ try{ const t=team(G.user); if(!t.indie){ const ear=G.faFund&&!G.faFund.done&&!G.faFund.used&&G.faFund.tid===t.id?(G.faFund.amt||0):0, T=Math.round(RES_CAP*ecoIdx(sponSeason()))+ear; if(t.cash>T)mail('재무팀','결산 때 유보금 회수 예정',`보유 현금 ${money(t.cash)}이(가) 유보금 상한 ${money(T)}을(를) 넘습니다. 시즌 결산 때 모기업이 넘은 돈의 60%를 회수합니다. 결산 전에 시설·선수 투자에 쓰면 회수되지 않습니다.\n\n${FIN_RET_NOTE}`,{kind:'재정',imp:true}); } }catch(e){} } /* 회수 전에 미리 알린다(플레이 테스트 11-13) */ /* 구단주 지시 판정은 그날 경기를 치른 뒤: 기한 당일 경기 결과·관중·타석까지 넣는다(검수 11-09zzd) */
+  try{ scFsFix(); }catch(e){} /* 스카우트 지역 이해도 근무일(35h) */
+  try{ rfDaily(); }catch(e){} /* 영입 집중 주간 추천(35i) */
+  if(day===KD(10,1)&&!G.unemp){ try{ const t=team(G.user); if(!t.indie){ const ear=G.faFund&&!G.faFund.done&&!G.faFund.used&&G.faFund.tid===t.id?(G.faFund.amt||0):0, T=Math.round(RES_CAP*ecoIdx(sponSeason()))+ear+postFundEar(t,sponSeason()); if(t.cash>T)mail('재무팀','결산 때 유보금 회수 예정',`보유 현금 ${money(t.cash)}이(가) 유보금 상한 ${money(T)}을(를) 넘습니다. 시즌 결산 때 모기업이 넘은 돈의 60%를 회수합니다. 결산 전에 시설·선수 투자에 쓰면 회수되지 않습니다.\n\n${FIN_RET_NOTE}`,{kind:'재정',imp:true}); } }catch(e){} } /* 회수 전에 미리 알린다(플레이 테스트 11-13) */ /* 구단주 지시 판정은 그날 경기를 치른 뒤: 기한 당일 경기 결과·관중·타석까지 넣는다(검수 11-09zzd) */
   try{ cheerDaily(); }catch(e){} /* 응원단 휴식은 그날 경기(무대)를 다 치른 뒤(검수 11-09zza) */
   if(G.ps&&G.ps.done&&G.ps.finDay<=day&&!(G.last&&G.last.y===G.year)){ settlement(); try{ fineSeasonEnd(); }catch(e){ console.error(e); } try{ relsSeason(G.last&&G.last.y||G.year); }catch(e){} try{ cpromSeason(G.last&&G.last.y||G.year); }catch(e){} /* 계약 약속 확인(계약 2단계). 늦게 복구한 가을 저장도 원래 결산일을 유지하며 한 번 결산(검수 11-18 #548). 지난 결산일의 저장도 한 번 마친다(검수 11-18 #566). */ try{ stadSeasonNote(); }catch(e){} try{ draftRetro(); }catch(e){} }
   /* 스토브리그는 결산이 끝난 뒤에만 연다(포스트시즌이 길어져 결산이 11월로 밀려도 순서가 뒤집히지 않게) */
@@ -18751,11 +18790,11 @@ function settlementCore(){
     if(returns.back>0){exp.push([t.indie?`투자사 배당(시즌 흑자의 ${Math.round(returns.rate*100)}%)`:`모기업 광고·후원 조정(흑자의 ${Math.round(returns.rateEff*100)}%)`,returns.back]);t._back=returns.back;}
     const net=sum(inc.map(x=>x[1]))-sum(exp.map(x=>x[1]));
     t.cash+=net;
-    if(t.postIn)delete t.postIn; if(supB>0){ t.supBoost={y:y+1,amt:supB}; if(t.id===G.user&&!G.unemp)mail('구단주실',`${y+1}시즌 모기업 지원 한도 ${money(supB)} 증액`,`${y}시즌 구단이 영업 흑자를 냈습니다. 모기업은 "재정을 잘 꾸렸으니 투자하라"며 ${y+1}시즌 지원 한도를 흑자의 30%인 ${money(supB)} 늘립니다(상한 ${money(Math.round(SUPB_CAP*ecoIdx(y+1)))}). 구장·마케팅·선수 투자에 쓸 수 있습니다. 쓰지 않고 현금을 쌓아 두면 지원 축소가 걸립니다.`,{kind:'구단주'}); } else if(t.supBoost&&t.supBoost.y<=y)delete t.supBoost;
+    postFundRoll(t,y); if(t.postIn)delete t.postIn; if(supB>0){ t.supBoost={y:y+1,amt:supB}; if(t.id===G.user&&!G.unemp)mail('구단주실',`${y+1}시즌 모기업 지원 한도 ${money(supB)} 증액`,`${y}시즌 구단이 영업 흑자를 냈습니다. 모기업은 "재정을 잘 꾸렸으니 투자하라"며 ${y+1}시즌 지원 한도를 흑자의 30%인 ${money(supB)} 늘립니다(상한 ${money(Math.round(SUPB_CAP*ecoIdx(y+1)))}). 구장·마케팅·선수 투자에 쓸 수 있습니다. 쓰지 않고 현금을 쌓아 두면 지원 축소가 걸립니다.`,{kind:'구단주'}); } else if(t.supBoost&&t.supBoost.y<=y)delete t.supBoost;
     /* 독립구단은 이익이 쌓이면 투자사가 배당으로 가져간다(INDIE_DIV_T 초과분의 INDIE_DIV_R, 49_sponsors) */
     const div=returns.div;if(div>0){t.cash-=div;if(t.id!==ME())wire('구단',`${tfull(t)} 투자사, 배당 ${money(div)} 회수`,{tid:t.id});}
     /* 유보금 상한(11-12, 재정 시뮬 11-13에 60억·60%로 조임: 잘 굴러가는 구단은 해마다 60~90억이 남아 100억 넘는 현금을 늘 들고 있었다): 모기업 구단도 현금이 60억(경제 지수 반영)을 넘으면 넘은 돈의 60%를 모기업이 회수한다(실제 구단은 수백억을 쌓아 두지 않는다) */
-    const sweep=returns.sweep;if(sweep>0){const T=Math.round(RES_CAP*EI)+ear+capital;t.cash-=sweep;if(t.id===ME()&&!G.unemp)mail('구단주실',`모기업, 구단 유보금 ${money(sweep)} 회수`,`구단 보유 현금이 ${money(t.cash+sweep)}으로 유보금 상한 ${money(T)}을(를) 넘었습니다. 모기업이 넘은 돈의 ${Math.round(RES_RATE*100)}%(상한의 두 배를 넘은 몫은 ${Math.round((RES_RATE+RES_HI_R)*100)}%), ${money(sweep)}를 회수했습니다. 남은 현금은 ${money(t.cash)}입니다.\n\n${FIN_RET_NOTE}`,{kind:'구단주'});}
+    const sweep=returns.sweep;if(sweep>0){const T=Math.round(RES_CAP*EI)+ear+(returns.postEar||0)+capital;t.cash-=sweep;if(t.id===ME()&&!G.unemp)mail('구단주실',`모기업, 구단 유보금 ${money(sweep)} 회수`,`구단 보유 현금이 ${money(t.cash+sweep)}으로 유보금 상한 ${money(T)}을(를) 넘었습니다. 모기업이 넘은 돈의 ${Math.round(RES_RATE*100)}%(상한의 두 배를 넘은 몫은 ${Math.round((RES_RATE+RES_HI_R)*100)}%), ${money(sweep)}를 회수했습니다. 남은 현금은 ${money(t.cash)}입니다.\n\n${FIN_RET_NOTE}`,{kind:'구단주'});}
     /* 모기업 지원 조정: 구단에 쓰지 않은 돈이 쌓여 있으면, 다음 시즌 모기업 지원 한도를 그만큼 줄인다(돈을 가져가지는 않는다).
        50억(경제 지수 반영)을 넘는 부분의 35~60%, 수익형 구단주가 가장 많이 줄인다. 쌓인 돈은 구단이 그대로 쓸 수 있다 */
     let cut0=t.supCut&&t.supCut.y===y?t.supCut.amt:0, cutN=null;
@@ -20464,7 +20503,7 @@ function fdFinish(){ const F=G.fd; if(!F||F.done)return; /* 남은 선수 자동
 function foundDefaults(){ const done=[], acts=[];
   if(!G.medSet){ G.medSet=true; done.push(`부상 관리: 부상 방지 ${G.med.prev}단계 · 병원 제휴 ${G.med.hosp==='none'?'없음':G.med.hosp}`); acts.push({l:'의무 운영',a:'goWork',v:'부상방지·병원'}); }
   const am=G.scouts.filter(s=>(s.role||'am')==='am'); const have=new Set(am.map(s=>s.region)); const miss=REG.filter(r=>!have.has(r));
-  for(const r of miss){ if(G.scouts.length>=scoutMax())break; const sc=mkScout(2); sc.region=r; sc.role='am'; sc.since=-999; G.scouts.push(sc); done.push(`스카우트: ${r} 담당 ${sc.name} 채용(연 ${money(sc.sal)})`); }
+  for(const r of miss){ if(scCount()>=scoutMax())break; const sc=mkScout(2); sc.region=r; sc.role='am'; sc.since=-999; G.scouts.push(sc); done.push(`스카우트: ${r} 담당 ${sc.name} 채용(연 ${money(sc.sal)})`); }
   if(miss.length)acts.push({l:'스카우트 팀',a:'goWork',v:'스카우트팀'});
   if(!Object.keys(G.trn||{}).length){ const L=domestic(G.user).filter(p=>p.age<=23&&!p.e1&&potGapEst(p)>=6).sort((a,b)=>potGapEst(b)-potGapEst(a)).slice(0,2);
     for(const p of L){ const k=p.isP?(p.r.ctl<p.r.stf?'ctl':'stf'):(p.r.con<p.r.pow?'bat':'pow'); setDev(p.id,k); done.push(`훈련 방향: ${p.name}(${posLabel(p)}, ${p.age}세) ${DEVP[k].l}`); }
@@ -20668,7 +20707,7 @@ function scHomeReg(s){ const k=scHome(s); const a=AREA.find(x=>x.k===k); return 
 function scHomeTxt(s){ const k=scHome(s); const r=scHomeReg(s); return k?`${k}${r?` (${r})`:''}`:'-'; }
 /* 고향 우선 자동 배치(커뮤니티 건의 11-11): 아마추어 스카우트를 고향 권역이 든 지역으로. 빈 지역이 생기면 남는 스카우트가 메운다 */
 function scHomeAuto(){ const am=(G.scouts||[]).filter(s=>(s.role||'am')==='am'); if(!am.length)return '아마추어 스카우트가 없습니다.'; let n=0;
-  for(const s of am){ const r=scHomeReg(s); if(r&&s.region!==r){ s.region=r; s.since=G.day; n++; } }
+  for(const s of am){ let r=scHomeReg(s); try{ r=scBestReg(s)||r; }catch(e){} if(r&&s.region!==r){ try{ scFamBank(s); }catch(e){} s.region=r; s.since=G.day; n++; } } /* 고향보다 오래 일해 더 익숙한 지역이 있으면 그곳(지역 이해도, owner 12-01) */
   for(const r of REG){ if(am.some(s=>s.region===r))continue; const by={}; for(const s of am)by[s.region]=(by[s.region]||0)+1; const d=am.filter(s=>by[s.region]>1).sort((a,b)=>a.skill-b.skill)[0]; if(d){ d.region=r; d.since=G.day; n++; } } /* 담당이 없는 지역은 후보 잠재력을 못 보니, 겹친 지역의 스카우트 한 명을 보낸다 */
   return n?`${n}명을 옮겼습니다.`:'이미 고향 지역에 배치돼 있습니다.'; }
 /* 평가 오차 배수: 정보망 100이면 0.75배, 0이면 1.3배 */
@@ -21307,7 +21346,7 @@ function fInfo(tid,p){ const r=origOf(p); if(tid==null||tid===G.user){ const isc
 /* KBO 경력 후보(해외 활성화 1-1): 모든 구단이 KBO에서 직접 본 선수라 툴 오차·실전 감각 착시·조사 전 흐림이 작다. 우리와 AI가 같은 배율 */
 const F_KBO_K={sd:.65,bias:.4,fog:.4};
 /* 툴 평가 오차와 실전 감각(sx)을 못 보는 정도 */
-function fCandSd(p,I){ return (I.kbo?F_KBO_K.sd:1)*INET[I.lv].sd*(1-I.k/100*.7)*(I.mine?.7:1)*(I.sis?.8:1)*(I.isc0?1-(effSkill(I.isc0)-1)*.06:1); }
+function fCandSd(p,I){ return (I.kbo?F_KBO_K.sd:1)*INET[I.lv].sd*(1-I.k/100*.7)*(I.mine?.7:1)*(I.sis?.8:1)*(I.isc0?1-(effSkill(I.isc0)-1)*.06*(I.r?scFamF(I.isc0,I.r):1):1); } /* 현지 이해도(35h)가 낮으면 스카우트 몫이 줄어든다 */
 function fCandBias(p,I){ return -(I.kbo?F_KBO_K.bias:1)*(p.sx||0)*(I.lv>=3?.6:1)*(1-I.k/100*.6)*(I.mine?.6:1); }
 /* 스카우트가 본 현재 능력: 구단마다 자기 스카우트 오차(같은 크기, 다른 난수) */
 function fCandCur(p,I,sd){ sd=sd??fCandSd(p,I); return clamp(r5(ovr(p)+fCandBias(p,I)+hn('c'+'intl'+I.r+I.lv+I.tag+G.year+halfK(),p.id)*sd*.55),20,80); }
@@ -21561,11 +21600,13 @@ function scSd(sc,p){ if(!sc)return SCOUT_SD[0]*netSdM(p); const b=sc.spec&&p&&((
 /* 스카우트 업무: 아마추어(지역) · 프로(지역 연고 구단) · 해외(나라) 중 하나를 맡는다. 바꾸면 30일 적응 기간 동안 능력이 1 낮다. */
 const SCOUT_MAX=8;
 /* 스카우트 한도: 피칭·타격 랩(데이터 시설) 4단계부터 1명, 6단계에 1명 더(커뮤니티 요청 11-07) */
+function scCount(){ return (G.scouts||[]).filter(s=>!s.nat).length; } /* 정원에 드는 스카우트: 현지 계약 스카우트(s.nat, 35h)는 따로(owner 12-01) */
 function scoutMax(){ const l=typeof facOf==='function'?facOf('lab'):0; return SCOUT_MAX+(l>=4?1:0)+(l>=6?1:0); }
 const SROLE={am:'아마추어',pro:'프로',intl:'해외'};
-function effSkill(s){ return Math.max(1,s.skill-(G.day-(s.since??-999)<30?1:0)); }
-function scoutOf(role,key){ const s=G.scouts.filter(x=>(x.role||'am')===role&&x.region===key).sort((a,b)=>effSkill(b)-effSkill(a))[0]; return s?Object.assign({},s,{skill:effSkill(s)}):null; }
-function assignScout(id,role,key){ const s=G.scouts.find(x=>x.id===id); if(!s)return; if(!SROLE[role]||(role==='intl'&&!IREG[key]))return '지원하지 않는 배치입니다.'; /* 값 검사를 먼저 해 기존 담당을 잃지 않게(검수 11-07) */ if((s.role||'am')===role&&s.region===key)return; staffAttach(s,'scout');s.role=role; s.region=key; s.since=G.day; delete s.trip; try{obsFocusFix(G.user);}catch(e){} addLog(`${s.name} 스카우트를 ${SROLE[role]} ${role==='intl'?IREG[key].l:key} 담당으로 바꿨습니다.`); }
+function effSkill(s){ const r=s.role||'am', dom=r!=='intl'; let b=0; if(dom&&!s.nat&&!(WORLD_BUILD>0)&&REG.includes(s.region))try{ if(scFam(s,s.region)>=SC_FAM_HI)b=1; }catch(e){} /* 지역 이해도 75 이상 +1(35h) */
+  return Math.max(1,Math.min(5,s.skill+b)-(G.day-(s.since??-999)<30?1:0)-(s.nat&&dom?1:0)); } /* 현지인 스카우트(35h)는 국내 임무에서 -1 */
+function scoutOf(role,key){ const fam=x=>{ try{ return scFam(x,x.region); }catch(e){ return 0; } }; const s=G.scouts.filter(x=>(x.role||'am')===role&&x.region===key).sort((a,b)=>effSkill(b)-effSkill(a)||fam(b)-fam(a))[0]; return s?Object.assign({},s,{skill:effSkill(s)}):null; }
+function assignScout(id,role,key){ const s=G.scouts.find(x=>x.id===id); if(!s)return; if(!SROLE[role]||(role==='intl'&&!IREG[key]))return '지원하지 않는 배치입니다.'; /* 값 검사를 먼저 해 기존 담당을 잃지 않게(검수 11-07) */ if((s.role||'am')===role&&s.region===key)return; staffAttach(s,'scout');try{ scFamBank(s); }catch(e){} s.role=role; s.region=key; s.since=G.day; delete s.trip; try{obsFocusFix(G.user);}catch(e){} addLog(`${s.name} 스카우트를 ${SROLE[role]} ${role==='intl'?IREG[key].l:key} 담당으로 바꿨습니다.`); }
 function scoutLoad(){ const c={}; for(const s of G.scouts)c[(s.role||'am')+':'+s.region]=(c[(s.role||'am')+':'+s.region]||0)+1; return c; }
 /* 스카우트 후보 12명. 매달 일부가 다른 구단으로 가고 새 후보가 들어온다 */
 const SC_MKT=12; function scSkillRoll(){ return clamp(Math.round(N(2.45,1.0)),1,5); }
@@ -21610,7 +21651,7 @@ function capTaxEst(over,tid=G.user){ const n=((team(tid)||{}).capOver||0)+1; ret
    같은 해 같은 건의 결재 결과는 고정(다시 올려도 결과가 바뀌지 않는다. 금액을 줄이면 가능성이 올라간다). 독립구단은 결재 없이 투자사 현금으로 세금을 낸다(capOverOwner·tradeOwnerCheck와 같게) */
 const CAP_SMALL=.02;
 /* 경쟁균형세 규칙 한 줄 설명(화면 ⓘ). 소프트캡: 넘길 수 있고, 넘긴 만큼 세금·지명 불이익 */
-function capRuleTxt(tid=G.user){ const t=team(tid)||{}; return `경쟁균형세 상한은 넘길 수 있는 상한(소프트캡)입니다. 시즌 결산 때 상위 40명 연봉이 상한을 넘으면 초과분의 30%(1회)·50%(2회 연속)·100%(3회 연속)를 야구발전기금으로 내고, 3회 연속이면 다음 해 1라운드 지명 순서가 9단계 밀립니다.${t.indie?'':` 상한을 더 넘기는 영입·트레이드는 구단주 결재가 필요합니다. 한 건에 상한의 2% 안쪽으로 더 넘기면 승인되고, 그보다 크면 구단주 성향·신뢰에 따라 갈리며, 상한의 ${Math.round(capOwnerLim(t)*100)}%를 넘는 지출은 허락하지 않습니다.`} 다른 구단도 같은 규칙입니다. 상한을 넘겨 연봉을 떠안는 구단은 낼 세금만큼 값을 더 요구합니다.`; }
+function capRuleTxt(tid=G.user){ const t=team(tid)||{}; return `경쟁균형세 상한은 넘길 수 있는 상한(소프트캡)입니다. 시즌 결산 때 상위 40명 연봉이 상한을 넘으면 초과분의 30%(1회)·50%(2회 연속)·100%(3회 연속)를 야구발전기금으로 내고, 3회 연속이면 다음 해 1라운드 지명 순서가 9단계 밀립니다.${t.indie?'':` 상한을 더 넘기는 영입·트레이드는 구단주 결재가 필요합니다. 한 건에 상한의 2% 안쪽으로 더 넘기면 승인되고, 그보다 크면 구단주 성향·신뢰에 따라 갈리며, 상한의 ${Math.round(capOwnerLim(t)*100)}%를 넘는 지출은 허락하지 않습니다. 구단 보유 현금이 상한의 절반 이상이면 5%p, 상한 이상이면 10%p 더 허락하고 결재도 쉬워집니다.`} 다른 구단도 같은 규칙입니다. 상한을 넘겨 연봉을 떠안는 구단은 낼 세금만큼 값을 더 요구합니다.`; }
 /* 초과 상태 짧은 문구: 상한 대비와 낼 세금 예상 */
 function capStateTxt(pay,tid=G.user){ const cap=capOf(sponSeason()), over=Math.round(pay-cap); if(over<=0)return `여유 ${money(-over)}`; const E=capTaxEst(over,tid); return `초과 ${money(over)} · 세금 약 ${money(E.tax)}(${E.n}회째 ${Math.round(capRate(E.n)*100)}%)${E.pen?' · 1라운드 9단계 하락':''}`; }
 /* 트레이드로 연봉을 떠안는 AI 구단의 상한 판단(11-15 커뮤니티 "다른 팀도 죄다 상한에 걸려 넘기지도 못한다"). 예전에는 상한을 1원이라도 넘기면 무조건 거절했다.
@@ -21625,8 +21666,10 @@ function aiCapTake(tid,pay,before,s){ const t=team(tid); if(!t||tid===ME())retur
 let _capRace={k:''};
 function capRaceRank(tid){ if(WORLD_BUILD||!G||!G.sea||period()!=='season'||G.day<KD(6,1))return 0; const k=G.year+':'+G.day+':'+((G.sea.tl&&G.sea.tl.length)||0); if(_capRace.k!==k||_capRace.g!==G){ let st=[]; try{ st=standingsNow(); }catch(e){} _capRace={k,g:G,m:Object.fromEntries(st.map((x,i)=>[x.tid,i+1]))}; } return _capRace.m[tid]||0; }
 function capRaceBonus(t){ if(WORLD_BUILD||!t||t.indie||t.id===ME())return 0; /* owner 11-30: an AI club plan only; our owner keeps the plain limit (the user can still ask to go over) */ const rk=capRaceRank(t.id); let b=rk===1?.20:rk===2?.10:0; if(!b&&period()!=='season'&&t.id!==ME()){ try{ if(aiWinLv(t)===2)b=.08; }catch(e){} } return b*(t.owner==='profit'?.5:t.owner==='pr'?.8:1); }
-function capOwnerLim(t){ return Math.min(.30,(t.owner==='win'&&t.trust>=70?.15:.10)+capRaceBonus(t)); }
-function capOwnerP(t,r){ const L=capOwnerLim(t), n=t.capOver||0; return clamp((t.owner==='win'?.85:t.owner==='pr'?.6:.35)+((t.trust??50)-50)/100-.15*n-(n>=2?.15:0)-.5*clamp(r/L,0,1)+(capRaceBonus(t)>0?.12:0),.05,.95); } /* owner 11-30: an owner in a title race says yes more often */ /* n: 지난 시즌까지 연속 초과 횟수(이번에 넘기면 n+1회째) */
+/* 쌓인 현금(카페 12-01 pjunon: "돈이 남는데 구단주가 세금 내기 싫다고 막는다"): 보유 현금이 상한의 절반 이상이면 +5%p, 상한 이상이면 +10%p, 결재 가능성도 +.10/+.20. 모든 구단 같은 규칙, 세계 생성 중에는 끈다 */
+function capCashLv(t){ if(WORLD_BUILD>0||!t||t.indie)return 0; const c=t.cash||0, cap=capOf(sponSeason()); return c>=cap?2:c>=cap*.5?1:0; }
+function capOwnerLim(t){ return Math.min(.30,(t.owner==='win'&&t.trust>=70?.15:.10)+capRaceBonus(t)+capCashLv(t)*.05); }
+function capOwnerP(t,r){ const L=capOwnerLim(t), n=t.capOver||0; return clamp((t.owner==='win'?.85:t.owner==='pr'?.6:.35)+((t.trust??50)-50)/100-.15*n-(n>=2?.15:0)-.5*clamp(r/L,0,1)+(capRaceBonus(t)>0?.12:0)+capCashLv(t)*.10,.05,.95); } /* owner 11-30: an owner in a title race says yes more often */ /* n: 지난 시즌까지 연속 초과 횟수(이번에 넘기면 n+1회째) */
 function capRoll(key,tid){ let h=2166136261>>>0; const s='capOwn|'+G.year+'|'+(tid??G.user)+'|'+key; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619)>>>0; } h=Math.imul(h^(h>>>13),2246822507)>>>0; return (h>>>0)/4294967296; } /* 경기 난수를 쓰지 않는 고정값 */
 const capPLabel=p=>p>=.7?'높음':p>=.4?'반반':'낮음';
 /* pay: 움직임 뒤 상한 합계, before: 움직임 전, s: 그 합계를 재는 시즌, key: 결재 건(선수·거래). 결재가 필요 없으면 null */
@@ -22812,7 +22855,7 @@ const BAD={vit:'체력이 약해 연속 출장이 이어지면 성적이 떨어�
 function hidPen(p,sc,own){ if(!p||!p.hidT||p.hidR)return 0; const ak=sc&&p.prospect?areaOf(p):null, nb=ak?(areaNet(G.user,ak)-50)*.003:0; /* 권역 정보망이 촘촘할수록 더 알아본다(정보망 100이면 +15%p, 검수 11-09e #18) */ if(sc&&(sc.skill||1)>=3&&u01(p.prospect?'hid'+sc.id:'hidk'+G.user,p.id)<((sc.skill||1)-2)*.15+nb)return 0; return own?p.hidT*Math.max(0,1-ownObs(p)*.5):p.hidT; }
 /* 구단의 스카우트 담당 지역(수도권·영남·호남·충청): 창단·연고 이전 구단은 '강원·충청·호남'처럼 세부 지역으로 저장돼 프로 담당 스카우트와 이어지지 않았다(카페 11-13 dddddd: 원주 신생 구단 선수가 '미확인') */
 function teamScoutReg(tid){ const t=team(tid); const r=t&&t.region; if(REG.includes(r))return r; const a=t&&typeof AREA!=='undefined'?AREA.find(x=>x.city.includes(t.city)):null; if(a)return a.reg; return r==='강원'||r==='경기'||r==='인천'?'수도권':r==='영남'||r==='경남'||r==='경북'?'영남':'호남·충청'; }
-function coverOf(tid){ const reg=teamScoutReg(tid); return {reg,sc:scoutOf('pro',reg)}; }
+function coverOf(tid){ const reg=teamScoutReg(tid), c=(G.scouts||[]).filter(x=>x.role==='pro'&&x.club===tid).sort((a,b)=>effSkill(b)-effSkill(a))[0]; if(c)return {reg,sc:Object.assign({},c,{skill:Math.min(5,effSkill(c)+1)}),club:true}; return {reg,sc:scoutOf('pro',reg)}; } /* 배치판(35h): 그 구단 전담 스카우트는 능력 +1 */
 function publicP(p){ const Y=new Map();for(const h of p.hist||[])if(h.lvl==='1군'&&h.y>=G.year-1){const z=Y.get(h.y)||{pa:0,outs:0};z.pa+=h.pa||0;z.outs+=h.outs||0;Y.set(h.y,z);}return [...Y.values()].some(h=>h.pa>=10||h.outs>=9); }
 /* 아마추어 후보 오차: 스카우트 실력·특기·정보망에 실제로 본 횟수까지 */
 const prosSd=(sc,p)=>scSd(sc,p)*obsF(dcEvalObs(p,sc))*draftVis(p)*obsTwoM(p,G.user)*facAnaSdm(G.user); /* 데이터 분석 장비(AI aiDraftSd와 같은 배수) */ /* 두 스카우트가 본 선수는 0.9배(67_scout_trip) */ /* 관찰 횟수와 이름난 정도(모든 구단 같은 식, 64_scout_obs·aiDraftScore) */
@@ -23102,11 +23145,16 @@ const SUPB_K=.3, SUPB_CAP=4000;
 function supBoostCalc(t,y,inc,exp,capital,support){ if(t.indie||WORLD_BUILD>0)return 0; const op=sum(inc.map(x=>x[1]))-sum(exp.map(x=>x[1]))-(capital||0)-(support||0)+(t.id!==G.user?(t.postIn||0):0); /* AI 포스팅 수입은 바로 현금으로 들어가 장부에 없다: 따로 더한다 */ return Math.round(Math.min(SUPB_CAP*ecoIdx(y+1),Math.max(0,op)*SUPB_K)); }
 /* Long-run cash sinks (cafe tomseaver 11-27: after ~20 seasons money piles up). Only large surpluses and cash piles: early seasons and clubs near break-even are unchanged. Same rule for every parent club, none while the world is built */
 const SURP_HI=4000, SURP_HI_R=.2, RES_HI_R=.25;
-function financeCashReturns(tid,y,cash,net,o={}){ const t=team(tid),capital=o.capital||0,rate=(t.indie?.5:(o.owner||t.owner)==='profit'?.6:(o.owner||t.owner)==='pr'?.5:.4)+(tid===ME()&&HARD()?.1:tid===ME()&&SOFT()?-.05:0),operating=net-capital-(o.relief||0),available=cash+net-capital;
+/* 포스팅 보강 예산(카페 12-01 pjunon: "포스팅비 200억을 못 쓰고 구단주가 50억을 가져간다"). 포스팅 수입은 흑자 조정(광고·후원 축소) 대상에서 빼고,
+   받은 시즌 결산에는 전액, 다음 시즌 결산에는 절반을 유보금 상한에 얹어 회수하지 않는다. 그 사이 영입·시설에 쓰라는 돈. 모든 모기업 구단 같은 규칙(AI 포스팅비는 바로 현금이라 흑자 조정에 원래 들어가지 않는다). 세계 생성 중에는 끈다 */
+function postInOf(t){ return !t||t.indie?0:t.id===G.user?((G.spend&&G.spend.postIn)||0):(t.postIn||0); }
+function postFundEar(t,y){ if(WORLD_BUILD>0||!t||t.indie)return 0; const prev=t.postF&&t.postF.y===y-1?Math.round((t.postF.amt||0)/2):0; return postInOf(t)+prev; }
+function postFundRoll(t,y){ if(WORLD_BUILD>0||!t)return; const a=postInOf(t); if(a>0)t.postF={y,amt:a}; else if(t.postF&&t.postF.y<y)delete t.postF; }
+function financeCashReturns(tid,y,cash,net,o={}){ const t=team(tid),capital=o.capital||0,post=WORLD_BUILD>0||t.indie||tid!==G.user?0:postInOf(t),pe=postFundEar(t,y),rate=(t.indie?.5:(o.owner||t.owner)==='profit'?.6:(o.owner||t.owner)==='pr'?.5:.4)+(tid===ME()&&HARD()?.1:tid===ME()&&SOFT()?-.05:0),operating=net-capital-(o.relief||0)-post,available=cash+net-capital;
   const EI=ecoIdx(y),big=t.indie||WORLD_BUILD>0?0:Math.max(0,operating-Math.round(SURP_HI*EI))*SURP_HI_R; /* cafe tomseaver 11-27: progressive tier, a parent club's surplus above 40억 is returned at +20%p */
   const back=operating>0?Math.min(Math.round(operating*rate+big),Math.max(0,Math.round(available))):0,after=available-back;
-  const lim=financeReserveLimit(tid,y,o.ear||0).total, div=t.indie?Math.round(Math.max(0,after-Math.round(INDIE_DIV_T*EI))*INDIE_DIV_R):0,sweep=t.indie?0:Math.round(Math.max(0,after-lim)*RES_RATE+(WORLD_BUILD>0?0:Math.max(0,after-lim-Math.round(RES_CAP*EI))*RES_HI_R)); /* cash above twice the reserve cap: +25%p (80% swept) */
-  return {rate,rateEff:big>0&&operating>0?back/operating:rate,back,div,sweep,endCash:after-div-sweep+capital}; }
+  const lim=financeReserveLimit(tid,y,(o.ear||0)+pe).total, div=t.indie?Math.round(Math.max(0,after-Math.round(INDIE_DIV_T*EI))*INDIE_DIV_R):0,sweep=t.indie?0:Math.round(Math.max(0,after-lim)*RES_RATE+(WORLD_BUILD>0?0:Math.max(0,after-lim-Math.round(RES_CAP*EI))*RES_HI_R)); /* cash above twice the reserve cap: +25%p (80% swept) */
+  return {rate,rateEff:big>0&&operating>0?back/operating:rate,back,div,sweep,postEar:pe,endCash:after-div-sweep+capital}; }
 /* 적자 자체 충당(결산·예산 전망 공통): 보유 현금 30억 초과분의 절반까지. 아직 쓰지 않은 우승 포상 FA 특별 자금(ear)은 보유 현금에서 뺀다(11-20) */
 function finSelfCover(gap,cash,ear=0){ return gap>0?Math.min(gap,Math.max(0,cash-(ear||0)-3000)*.5):0; }
 /* 다음 시즌 모기업 지원 한도 축소(결산): 현금(특별 자금 제외)이 50억(경제 지수)을 넘는 부분의 35~60%. 그해 구단 현금으로 적자를 메웠으면 그만큼 덜 줄인다(구단주 11-20 ①) */
@@ -27107,7 +27155,7 @@ EVH.ret={ pick(e,i){ const ob=(G.ob||[]).find(o=>o.id===e.data.ob); if(!ob)retur
       return `${r?r+' ':''}${note}은퇴식 비용 ${money(cost)}. 팬 여론 호전.`; }
     if(i===1&&e.data.stay){ ob.bond+=15; ob.readyY=G.year;
       if(ob.path==='coach'){ const c=obCoach(ob); c.sal=round5(c.sal*.8); c.res=G.user; G.cmarket=(G.cmarket||[]).filter(x=>x.ob!==ob.id); G.cmarket.unshift(c); return `${ob.name}이(가) 코치 후보 맨 앞에 올라왔습니다(${CROLE[c.role].l}, 연 ${money(c.sal)}).`; }
-      if(ob.path==='scout'){ const s=obScout(ob); if(G.scouts.length<scoutMax()){ s.since=G.day; G.scouts.push(s); return `${ob.name}이(가) 스카우트로 합류했습니다.`; } G.scoutMarket.unshift(s); return '스카우트 자리가 꽉 차서 후보 명단에 올렸습니다.'; }
+      if(ob.path==='scout'){ const s=obScout(ob); if(scCount()<scoutMax()){ s.since=G.day; G.scouts.push(s); return `${ob.name}이(가) 스카우트로 합류했습니다.`; } G.scoutMarket.unshift(s); return '스카우트 자리가 꽉 차서 후보 명단에 올렸습니다.'; }
       ob.alt={k:'front',tid:G.user,t:`${tfull(t)} 프런트`}; return `${ob.name}이(가) 우리 프런트에서 일을 시작합니다.`; }
     return ''; } };
 /* 은퇴식을 열지 않고 보낸 우리 선수(조용히·비서·기한 처리): 그 겨울(다음 시즌 개막 전)까지 OB 화면에서 한 번 열 수 있다. 비용·효과는 결정 메일의 은퇴식과 같다(피드백 11-18) */
@@ -27755,7 +27803,7 @@ function ovsDaily(){try{mlbLiftOnce();}catch(e){}try{postFix();}catch(e){}try{ o
     if(!best){ postCapBack(p,x); x.res=offs.length?'선수 거절':'무산'; if(!x.rt){ p.postRetry=G.year+1; p.postRetryT=x.tid; } /* 해외 활성화 5: 처음 무산된 선수는 이듬해 다시 요청한다(재도전도 무산되면 끝) */ p.mor=clamp((p.mor??60)-(offs.length?2:5),0,100); p.mlb=clamp(p.mlb-15,0,100); wire('해외',`${p.name} 포스팅 ${offs.length?'선수가 제안 거절':'무산'}, ${tshort(x.tid)} 잔류`,{tid:x.tid,ref:p.id}); if(x.tid===G.user)mail('운영팀',`${p.name} 포스팅 ${offs.length?'결과: 선수가 제안을 모두 거절':'무산'}`,`${why}\n${mlbScoutTxt(p)}\n\n받은 제안:\n${offTxt}\n\n선수는 우리 구단에 남습니다. 기분이 ${offs.length?'조금':'꽤'} 상했습니다.`,{kind:'해외',ref:p.id}); continue; }
     const lg=best.lg, yrs=best.yrs, amt=best.amt; const fee=usd(postFee(amt*yrs)); x.res=lg; x.club=best.club;
     if(x.tid===G.user&&!G.unemp)mail('운영팀',`${p.name} 포스팅 결과: ${lg} ${best.club} 선택`,`${mlbScoutTxt(p)}\n\n받은 제안:\n${offTxt}\n\n${p.name}은(는) ${best.club}(${lg})의 ${yrs}년 연 ${usdKw(amt)} 제안을 골랐습니다${lg==='MLB'&&want>=50?'(메이저리그 의지가 강해 금액보다 리그를 먼저 봤습니다)':''}. 구단은 포스팅 비용 ${money(fee)}을 받습니다.`,{kind:'해외',ref:p.id});
-    if(x.tid===G.user&&!G.unemp){ G.ovsIncome=(G.ovsIncome||0)+fee; G.spend.postIn=(G.spend.postIn||0)+fee; note('재정',`${p.name} 포스팅 비용 ${money(fee)}은 이번 결산 때 '포스팅 수입'으로 들어옵니다(지금 현금에는 바로 더해지지 않음). 재정 > 예산에서 확인할 수 있습니다.`,p.id); } /* 카페 문의: 안내가 없어 안 들어온 줄 앎 */ else { const T=team(x.tid); T.cash+=fee; if(!(WORLD_BUILD>0))T.postIn=(T.postIn||0)+fee; } /* AI 포스팅 수입도 재정 성과 증액 기준(19_budget supBoostCalc) */ /* 우리 구단 포스팅 수입은 그 시즌 결산(재정 화면 '포스팅 수입' 줄)으로 들어간다 */
+    if(x.tid===G.user&&!G.unemp){ G.ovsIncome=(G.ovsIncome||0)+fee; G.spend.postIn=(G.spend.postIn||0)+fee; note('재정',`${p.name} 포스팅 비용 ${money(fee)}은 이번 결산 때 '포스팅 수입'으로 들어옵니다(지금 현금에는 바로 더해지지 않음). 재정 > 예산에서 확인할 수 있습니다. 포스팅 수입은 모기업 흑자 조정에서 빠지고, 이번 결산에는 전액·다음 결산에는 절반이 유보금 회수에서 제외됩니다(보강 예산).`,p.id); } /* 카페 문의: 안내가 없어 안 들어온 줄 앎 */ else { const T=team(x.tid); T.cash+=fee; if(!(WORLD_BUILD>0))T.postIn=(T.postIn||0)+fee; } /* AI 포스팅 수입도 재정 성과 증액 기준(19_budget supBoostCalc) */ /* 우리 구단 포스팅 수입은 그 시즌 결산(재정 화면 '포스팅 수입' 줄)으로 들어간다 */
     ovsLeave(p,lg,best.club,yrs,amt,'포스팅',fee); } }
 /* 나이별 해외 계약(카페 11-09c: 38세가 MLB 4년 3천만 달러). 실제 사례 기준: 20대 중반 최대 6년, 29세 4년, 31세 2년, 33~34세 1년(스플릿 포함), 35세 1년. 37세 넘어 국내에서 해외로 간 사례는 없다.
    y: 최대 연수, f: MLB 연봉 배율, m·n: MLB·NPB 응찰 확률 배율 */
@@ -28544,11 +28592,17 @@ function wpsCtTxt(e,k){ const c=e.ct; if(!c||k<20)return '계약 알 수 없음'
    - 스카우트 추천(주간 소식): 우리 구단의 가장 약한 두 자리에 맞는 해외 주목 선수를 해외 스카우트가 골라 한 주에 한 통(최대 3명)으로 보낸다. 같은 선수는 1년 동안 다시 추천하지 않고, 한 해 추천은 12명까지다. 기본 꺼짐: 해외에 스카우트를 파견했거나 해외망 2단계 이상인 지역이 있을 때만 보낸다(화면에서 끌 수 있다).
      KBO 몸값으로 닿을 만한 사람만 고른다(wkTarget). 영입 경로(P4)는 아직 없어 관찰만 권한다. */
 const WK={reg:{MLB:'us',AAA:'us',NPB:'jp',CPBL:'tw',LMB:'la'},fame:{MLB:20,AAA:0,NPB:10,CPBL:-5,LMB:-5},base:10,net:18,dayK:6,dayMax:30,rough:45,tight:70,watchWk:5,rcN:3,rcGap:365,rcYr:12};
+/* 영상·데이터 1차 조사(owner 12-01, 실제 구단은 해외 후보를 영상·트래킹 자료로 먼저 거르고 최종 후보만 직접 본다): 전력분석원 트래킹(trk)·영상(vid) 역량이 모든 해외 리그 지식에 조금 더한다.
+   공개 자료가 많은 리그일수록 크다(MLB 1.2 · 트리플A·일본 1 · 대만·멕시코 0.7). 최대 약 +14%. 스카우트 파견을 대신하지는 못한다(좁은 범위 70%에는 혼자 못 닿음).
+   우리와 AI 같은 식(anaPow). 분석원 명단이 아직 없으면 0(anaList를 부르면 명단을 만들며 난수를 쓴다). 세계 생성 중에는 0 */
+const WK_DAT={MLB:1.2,AAA:1,NPB:1,CPBL:.7,LMB:.7};
+function wkData(tid,lg){ if(WORLD_BUILD>0)return 0; const me=tid==null||tid===G.user; if(me&&(!G.analysts||G.unemp))return 0; let t=0,v=0; try{ t=anaPow('trk',me?G.user:tid)||0; v=anaPow('vid',me?G.user:tid)||0; }catch(e){ return 0; }
+  return Math.round((Math.min(6,t)*1.2+Math.min(6,v)*.8)*(WK_DAT[lg]||.7)*10)/10; }
 /* 구단이 그 리그를 보는 값(우리: 해외망·파견 스카우트 / AI: 스카우트진 수준을 망 단계로) */
-function wkIn(tid,lg){ const r=WK.reg[lg]; if(tid==null||tid===G.user){ const s=intlScoutFor(r); return {lg,r,net:intlNet(r),days:s?Math.max(0,G.day-(s.since??G.day)):0,sk:s?effSkill(s):0,isc:s||null,tag:''}; }
-  return {lg,r,net:Math.min(2,Math.floor(fScoutLv(tid)||0)),days:0,sk:0,isc:null,tag:'t'+tid}; }
+function wkIn(tid,lg){ const r=WK.reg[lg]; if(tid==null||tid===G.user){ const b=sbLgScout(lg), s=b?b.s:null; return {lg,r,net:intlNet(r),days:s?Math.max(0,G.day-(s.since??G.day)):0,sk:s?effSkill(s):0,isc:s||null,tag:'',fm:s?scFamF(s,r)*(b.own?1:.5):1,own:!!(b&&b.own),dat:wkData(G.user,lg)}; } /* 배치판(35h): 그 리그 담당 스카우트, 현지 이해도·다른 리그 담당은 절반 */
+  return {lg,r,net:Math.min(2,Math.floor(fScoutLv(tid)||0)),days:0,sk:0,isc:null,tag:'t'+tid,dat:wkData(tid,lg)}; }
 /* 지식 % (우리와 AI 같은 식) */
-function wkPctOf(I){ const sc=I.days>0?Math.min(WK.dayMax,I.days/WK.dayK)*(.7+.1*I.sk):0; return clamp(Math.round(WK.base+I.net*WK.net+(WK.fame[I.lg]||0)+sc),0,100); }
+function wkPctOf(I){ const sc=I.days>0?Math.min(WK.dayMax,I.days/WK.dayK)*(.7+.1*I.sk)*(I.fm??1):0; return clamp(Math.round(WK.base+I.net*WK.net+(WK.fame[I.lg]||0)+sc+Math.min(Math.max(0,WK.tight-1-(WK.base+I.net*WK.net+(WK.fame[I.lg]||0)+sc)),I.dat||0)),0,100); } /* 영상·데이터(dat)는 좁은 범위 직전까지만 */
 const wkKnow=(tid,lg)=>wkPctOf(wkIn(tid,lg));
 /* 선수마다 눈에 띄는 정도(해시): 간판은 늘 보이고 MLB는 반쯤 공개 */
 function wkThr(e){ if(e.t==='s')return 0; const t=8+Math.floor(rngHash('wkv',e.i)/4294967296*33); return e.lg==='MLB'?Math.round(t/2):t; }
@@ -28569,8 +28623,8 @@ function wkClubs(e){ let n=0; for(const t of G.teams){ if(t.id===G.user)continue
 function wkSummary(tid){ const out={}; for(const lg of WPS_LGS){ const K=wkKnow(tid,lg), L=((G.wps&&G.wps.L)||[]).filter(e=>e.lg===lg); out[lg]={K,n:L.length,vis:L.filter(e=>K>=wkThr(e)).length,rate:K>=WK.rough}; } return out; }
 /* 지식이 어떻게 정해졌는지(화면 도움말) */
 function wkWhy(tid,lg){ const I=wkIn(tid,lg); const L=[`${IREG[I.r].l} 해외망 ${INET[Math.min(3,I.net)].l}(+${I.net*WK.net})`];
-  if(I.isc)L.push(`${I.isc.name} 파견 ${I.days}일(+${Math.round(Math.min(WK.dayMax,I.days/WK.dayK)*(.7+.1*I.sk))}, 180일이면 최대)`); else if(tid===G.user||tid==null)L.push('파견 스카우트 없음(스카우트 배치에서 이 지역에 보내면 날마다 오릅니다)');
-  const f=WK.fame[lg]||0; if(f)L.push(`${OVL_LBL[lg]} ${f>0?'공개 정보가 많음 +'+f:'공개 정보가 적음 '+f}`); return L; }
+  if(I.isc)L.push(`${I.isc.name} ${I.own?OVL_LBL[lg]+' 담당':'같은 나라 다른 리그 담당(절반)'} ${I.days}일 · 현지 이해도 ${scFam(I.isc,I.r)}(+${Math.round(Math.min(WK.dayMax,I.days/WK.dayK)*(.7+.1*I.sk)*(I.fm??1))}, 180일이면 최대)`); else if(tid===G.user||tid==null)L.push('파견 스카우트 없음(스카우트 배치에서 이 지역에 보내면 날마다 오릅니다)');
+  if(I.dat>0)L.push(`전력분석원 영상·트래킹 자료 +${Math.round(I.dat)}(트래킹·영상 분석원 능력, 공개 자료가 많은 리그일수록 큼)`); const f=WK.fame[lg]||0; if(f)L.push(`${OVL_LBL[lg]} ${f>0?'공개 정보가 많음 +'+f:'공개 정보가 적음 '+f}`); return L; }
 /* 우리 구단이 보강할 자리 두 곳(지금 주전·5선발·4번째 불펜 능력이 가장 낮은 자리) */
 function wkNeeds(tid){ const d=depth(tid), S=[]; for(const k of ['C','1B','2B','3B','SS','LF','CF','RF']){ const p=d.ln&&d.ln[k]; S.push({k,v:p?ovr(p):30}); }
   S.push({k:'SP',v:d.sp&&d.sp[4]?ovr(d.sp[4]):30}); S.push({k:'RP',v:d.pen&&d.pen[3]?ovr(d.pen[3]):30}); return S.sort((a,b)=>a.v-b.v||a.k.localeCompare(b.k)).slice(0,2); }
@@ -28592,6 +28646,83 @@ function wkDigestWeek(){ if(!G.wps||!wkDigOn())return 0; const W=G.wps; if(W.rcY
     return `· ${e.n}(${e.a}세 · ${e.P?(e.ro==='SP'?'선발':'불펜'):POSK[e.ps]}) ${OVL_LBL[e.lg]} ${ovlNm(e.lg,e.c)}${fl?` [${fl}]`:''}\n  ${SLOTK[x.nd.k]} 보강 후보 · 예상 능력 ${x.v.mid}(±${x.v.band})${l?` · ${l.y} ${ovsLineTxt(l,!!e.P)}`:''} · ${wpsCtTxt(e,x.v.K)}`; };
   mail('스카우트팀장',`해외 주목 선수 추천 ${L.length}명`,`해외 스카우트가 우리 약한 자리(${wkNeeds(G.user).map(n=>SLOTK[n.k]).join('·')})에 맞는 해외 리그 선수를 골랐습니다.\n\n${L.map(ln).join('\n')}\n\n해외 구단 소속 선수를 데려오는 길은 아직 없습니다. 관찰 명단에 올려 두면 해마다 기록이 쌓이고 능력 범위가 좁아집니다. 추천 소식은 해외 리그 > 세계 선수에서 끌 수 있습니다.`,
     {kind:'외국인',acts:[{l:'세계 선수 보기',a:'ovlWorld',v:L[0].e.lg}]}); return L.length; }
+/* ===== 스카우트 배치판(owner 11-30: "스카우터들이 어느 지역의 누구를 조사할지 한번에 모여야") =====
+   스카우트 한 명마다 임무(아마추어 · 타구단 · 해외)와 대상(권역 · 구단 · 리그)을 정한다. 예전 배치(role·region)는 그대로 두고 그 위에 얹는다.
+   - 해외: 리그 단위(s.lg). 같은 나라 다른 리그는 절반만 본다(wkIn). s.lg가 없던 예전 저장은 그 나라 첫 리그(미국은 MLB).
+   - 타구단: 구단 단위(s.club, 선택). 그 구단 선수는 담당 스카우트 능력 +1로 본다(coverOf). 권역(region)은 그 구단의 권역으로 맞춘다.
+   - 현지 이해도(scFam 0~100): 나라마다. 현지인 스카우트 85, 나머지는 해시 0~20에서 시작해 그 나라에 머문 날 3일마다 +1(지난 파견은 s.famD에 쌓는다).
+     해외 조사(리그 지식 %·외국인 후보 오차)의 스카우트 몫에 0.55~1배로 곱한다.
+   - 현지인 스카우트(s.nat): 그 나라 출신. 처음부터 이해도 85, 대신 국내 임무(아마추어·타구단)는 능력 -1(effSkill).
+   난수: 본게임 R() 없음. 현지인 스카우트 생성은 withRng(rngHash)로 따로. 새 게임 세계는 그대로(배치 화면을 열거나 고용해야 바뀐다).
+   AI 구단: 스카우트진을 한 값(scoutSd·fScoutLv)으로 쓰는 예전 모형 그대로(배치 개념 없음) */
+const SB_LG={us:['MLB','AAA'],jp:['NPB'],tw:['CPBL'],la:['LMB'],au:[]};
+const SB_SAL=.8; /* 현지 계약 스카우트 연봉 배수(owner 12-01: 정원 밖 보조 인력이라 싸게, 대신 능력 2~3) */
+const SB_LOC_MAX=3; /* 현지 계약 스카우트: 일반 스카우트 정원(scoutMax)과 따로, 나라마다 1명·모두 3명까지. 그 나라에 상주해 그 나라 리그만 본다 */
+/* 지역 이해도(owner 12-01 "해당 지역에 오래 근무하면 이해도가 높아지고 능력치로"): 국내 3지역(REG)과 해외 나라(IREG) 모두.
+   국내: 고향 지역(scHomeReg) 55, 다른 지역 15~30(해시)에서 시작해 그 지역 근무 3일에 1씩. 75 이상이면 그 지역 업무(아마추어·타구단) 능력 +1(effSkill, 최대 5).
+   해외: 위 설명 그대로(현지인 85, 나머지 0~20 + 3일에 1). 같은 지역을 맡을 스카우트를 고를 때 능력이 같으면 이해도가 높은 사람을 쓴다(scoutOf). 세계 생성 중에는 보너스를 끈다 */
+const SC_FAM_HI=75;
+const scFamTxt=s=>REG.map(r=>`${r} ${scFam(s,r)}`).join(' · '); /* 국내 3지역 이해도 한 줄(영입 시장 카드) */
+const scBestReg=s=>REG.slice().sort((a,b)=>scFam(s,b)-scFam(s,a))[0];
+function sbLg(s){ if(!s||s.role!=='intl')return null; const L=SB_LG[s.region]||[]; return s.lg&&L.includes(s.lg)?s.lg:(L[0]||null); }
+function scStint(s){ return s.since==null||s.since<0?Math.max(0,G.day-(s.fs??G.day-60)):Math.max(0,G.day-s.since); } /* 예전 저장·처음부터 있던 스카우트의 '적응 끝'(-999)은 첫 확인 날 60일로 보고 그 뒤로 쌓는다(s.fs, scFsFix) */
+/* 처음부터 있던 스카우트(since -999)의 근무 시작일 기록: 매일(세계 생성 밖), 난수 없음, 한 번만 */
+function scFsFix(){ if(WORLD_BUILD>0)return; for(const s of G.scouts||[])if((s.since==null||s.since<0)&&s.fs==null)s.fs=G.day-60; }
+function scFam(s,r){ if(!s||!r)return 0; const dom=REG.includes(r); let home=null; if(dom)try{ home=scHomeReg(s); }catch(e){}
+  const base=s.nat===r?85:dom?(home===r?55:15+Math.floor(u01('scfam',String(s.id)+':'+r)*16)):Math.floor(u01('scfam',String(s.id)+':'+r)*21), past=(s.famD&&s.famD[r])||0, now=s.region===r&&(dom?(s.role||'am')!=='intl':s.role==='intl')&&(G.scouts||[]).includes(s)?scStint(s):0; /* 시장 후보는 근무일 없음 */
+  return Math.min(100,Math.round(base+(past+now)/3)); }
+const scFamF=(s,r)=>.55+.45*scFam(s,r)/100;
+/* 배치를 바꿀 때 지난 해외 파견 날을 이해도로 남긴다(assignScout가 부른다) */
+function scFamBank(s){ if(!s||!s.region)return; const d=scStint(s); if(d>0){ s.famD=s.famD||{}; s.famD[s.region]=(s.famD[s.region]||0)+d; } }
+/* 리그를 보는 우리 스카우트: 그 리그 담당이 먼저, 없으면 같은 나라 다른 리그 담당(절반) */
+function sbLgScout(lg){ const r=WK.reg[lg]; let best=null;
+  for(const s of G.scouts||[]){ if(s.role!=='intl'||s.region!==r)continue; const own=sbLg(s)===lg, v=effSkill(s)*scFamF(s,r)*(own?1:.5); if(!best||v>best.v)best={s,v,own}; }
+  return best; }
+/* 배치: 임무·대상 한 번에. key는 권역(아마추어·타구단), 'c:구단id'(타구단 구단 지정), 리그 키(해외) */
+function sbAssign(id,role,key){ const s=(G.scouts||[]).find(x=>x.id===id); if(!s)return '스카우트를 찾을 수 없습니다.';
+  if(s.nat&&(role!=='intl'||!((SB_LG[s.nat]||[]).includes(key)||key===s.nat)))return `${s.name}은(는) ${FN[s.nat]?FN[s.nat].nat:''} 현지 계약 스카우트라 그 나라 리그만 맡습니다.`;
+  if(role==='intl'){ const lg=WK.reg[key]?key:null, r=lg?WK.reg[lg]:(IREG[key]?key:null); if(!r)return '지원하지 않는 배치입니다.'; const e=(s.role||'am')==='intl'&&s.region===r?null:assignScout(id,'intl',r); if(e)return e; if(lg)s.lg=lg; else delete s.lg; delete s.club; return ''; }
+  if(String(key).startsWith('c:')){ const tid=+String(key).slice(2), t=G.teams.find(x=>x.id===tid); if(!t||tid===G.user)return '지원하지 않는 배치입니다.'; const reg=teamScoutReg(tid); const e=assignScout(id,'pro',reg); if(e)return e; s.club=tid; delete s.lg; return ''; }
+  if(!REG.includes(key))return '지원하지 않는 배치입니다.'; const e=assignScout(id,role,key); if(e)return e; delete s.club; delete s.lg; return ''; }
+/* 현지인 스카우트 고용: 그 나라 이름·능력 2~4(해시 흐름), 바로 그 나라 첫 리그 담당 */
+function sbLocalCost(r){ return Math.round(SCOUT_SAL[2]*SB_SAL); }
+function sbLocalHire(r){ if(!IREG[r]||!FN[r])return '지원하지 않는 나라입니다.'; if(G.unemp)return '구단이 없습니다.'; const loc=(G.scouts||[]).filter(s=>s.nat); if(loc.length>=SB_LOC_MAX)return `현지 계약 스카우트는 모두 ${SB_LOC_MAX}명까지입니다.`;
+  if(loc.some(s=>s.nat===r))return '현지 계약 스카우트는 나라마다 한 명입니다.';
+  const s=withRng(rngHash('sbLocal',G.year,G.day,r,(G.scouts||[]).length),()=>{ const sk=2+Math.floor(R()*2), x=mkScout(sk); x.name=genFName(r); x.age=ri(29,58); return x; });
+  s.nat=r; s.sal=Math.round(SCOUT_SAL[s.skill]*SB_SAL); s.role='intl'; s.region=r; s.since=G.day; const L=SB_LG[r]||[]; if(L[0])s.lg=L[0]; s.car=`${FN[r].nat} 현지 스카우트`;
+  G.scouts.push(s); try{ stAttr&&stAttr(s); }catch(e){} addLog(`${FN[r].nat} 현지 스카우트 ${s.name}(${'★'.repeat(s.skill)})을(를) 연봉 ${money(s.sal)}에 고용했습니다.`); return ''; }
+/* ===== 영입 집중 · 스카우트 추천 (owner 12-01, FM 스카우트 센터 참고) =====
+   단장이 "어느 리그의 어떤 선수"를 찾는지 조건(영입 집중)을 정하면, 그 리그를 보는 스카우트(배치판 sbLgScout)가 조건에 맞는 공개 선수를 추천 목록에 올린다.
+   - 조건: 리그(전체 가능) · 포지션(선발·불펜·포수·내야·외야·1루/지명) · 나이 상한 · 요구 연봉 상한(만 달러) · 지금 문의 가능만.
+   - 스카우트가 없는 리그 선수는 추천에 오르지 않는다(배치가 곧 범위). 추천 등급·능력 추정은 화면(33g)에서 우리 선수단과 비교해 매긴다.
+   - 매주(7일마다) 새로 조건에 든 선수를 스카우트팀 소식으로 알린다(조건이 없으면 아무것도 하지 않는다).
+   난수 없음. 우리 구단만(AI는 외국인 후보 모형 fScoutLv 그대로). 세계 생성 중에는 끈다 */
+const RF_MAX=6;
+const RF_POS=[['all','모든 포지션'],['SP','선발투수'],['RP','불펜투수'],['C','포수'],['IF','내야수(2루·3루·유격)'],['OF','외야수'],['1B','1루·지명']];
+const RF_AGE=[[99,'나이 무관'],[25,'25세 이하'],[28,'28세 이하'],[31,'31세 이하'],[34,'34세 이하']];
+const RF_PAY=[[0,'연봉 무관'],[50,'50만 달러 이하'],[80,'80만 달러 이하'],[100,'100만 달러 이하'],[150,'150만 달러 이하']];
+function rfList(){ return G.recF=Array.isArray(G.recF)?G.recF:[]; }
+function rfPosOk(e,pos){ if(!pos||pos==='all')return true; if(pos==='SP'||pos==='RP')return !!e.P&&((e.ro==='SP')===(pos==='SP')); if(e.P)return false; const p=e.ps;
+  return pos==='C'?p==='C':pos==='IF'?['2B','3B','SS'].includes(p):pos==='OF'?['LF','CF','RF'].includes(p):['1B','DH'].includes(p); }
+function rfRowsAll(){ const M=new Map(); for(const e of [...((G.wps&&G.wps.L)||[]),...(typeof ovrAll==='function'?ovrAll():[])])if(e&&!e.ret&&!e.out&&e.lg&&WK.reg[e.lg])M.set(String(e.i),e); return [...M.values()]; }
+function rfCovered(lg){ try{ return !!sbLgScout(lg); }catch(x){ return false; } }
+function rfMatch(f,e){ if(!f||!e)return false; if(f.lg&&f.lg!=='all'&&e.lg!==f.lg)return false; if(!rfPosOk(e,f.pos))return false; if(f.age&&f.age<99&&!(e.a<=f.age))return false;
+  if(f.open){ let why='x'; try{ why=ovqRosterWhy(e); }catch(x){} if(why)return false; }
+  if(f.pay>0){ let q=Infinity; try{ q=ovqRosterQuote(e); }catch(x){} if(!(q<=f.pay*USD))return false; } return true; }
+/* 추천 목록: 조건마다 그 리그를 보는 스카우트가 있을 때만. [{e,f}] (한 선수는 처음 맞은 조건 하나로) */
+function rfRows(){ const F=rfList(); if(!F.length||G.unemp)return []; const cov={}, out=new Map();
+  for(const e of rfRowsAll()){ if(out.has(String(e.i)))continue; if(cov[e.lg]==null)cov[e.lg]=rfCovered(e.lg); if(!cov[e.lg])continue; const f=F.find(f=>rfMatch(f,e)); if(f)out.set(String(e.i),{e,f}); }
+  return [...out.values()]; }
+const rfLabel=f=>[f.lg&&f.lg!=='all'?(OVL_LBL[f.lg]||f.lg):'전체 리그',(RF_POS.find(x=>x[0]===f.pos)||RF_POS[0])[1],f.age&&f.age<99?`${f.age}세 이하`:'',f.pay>0?`${f.pay}만 달러 이하`:'',f.open?'지금 문의 가능':''].filter(Boolean).join(' · ');
+function rfAdd(o){ const F=rfList(); if(F.length>=RF_MAX)return `영입 집중은 ${RF_MAX}개까지입니다.`; const f={id:'rf'+((G.rfN=(G.rfN||0)+1)),lg:o.lg||'all',pos:o.pos||'all',age:+o.age||99,pay:+o.pay||0,open:!!o.open,d:G.day};
+  if(F.some(x=>rfLabel(x)===rfLabel(f)))return '같은 조건이 이미 있습니다.'; F.push(f); return ''; }
+function rfDel(id){ G.recF=rfList().filter(f=>f.id!==id); }
+/* 매주 새 추천 알림(우리 구단만). 처음 본 선수만 센다(G.recSeen) */
+function rfDaily(){ if(WORLD_BUILD>0||G.unemp||!rfList().length)return; if(G.day-(G.rfLast??-99)<7)return; G.rfLast=G.day;
+  const seen=G.recSeen=G.recSeen||{}, R=rfRows(), nw=R.filter(r=>!seen[r.e.i]); for(const r of R)seen[r.e.i]=G.day;
+  for(const k of Object.keys(seen))if(G.day-seen[k]>400)delete seen[k]; /* 오래 안 보인 선수는 잊는다(저장 크기) */
+  if(!nw.length)return; const L=nw.slice(0,8).map(r=>`· ${r.e.n} (${OVL_LBL[r.e.lg]||r.e.lg} · ${typeof wpsPos==='function'?wpsPos(r.e):''} · ${r.e.a}세) — ${rfLabel(r.f)}`);
+  mail('스카우트팀',`영입 집중 추천 ${nw.length}명`,`영입 집중 조건에 맞는 새 선수입니다.\n\n${L.join('\n')}${nw.length>8?`\n· 외 ${nw.length-8}명`:''}\n\n스카우트 > 영입 집중에서 우리 선수단과 비교한 추천 등급과 함께 볼 수 있습니다.`,{kind:'스카우트',acts:[{l:'스카우트 추천 보기',a:'rfOpen',v:'1'}]}); }
 /* Complete overseas club rosters supplement the existing spotlight players.
    Compact people and seasonal records stay outside G.players. Their independent
    RNG/IDs cannot change domestic games, legacy WPS draws or future names. */
@@ -29855,7 +29986,7 @@ function dataReport(m){ if(G.unemp||!anaList().length)return; const lv=dataLv(G.
 
 /* 옛 저장 정리: 예전 규칙(먼저 영입, 7일 안에 정리)으로 정원을 넘긴 채 저장된 경우 바로 실력이 가장 낮은 사람과 계약을 끝낸다(사용자 결정 11-15) */
 function stOverCheck(){ if(G.stOver)delete G.stOver; if(G.unemp)return;
-  for(const k of ['sc','an']){ const L=k==='sc'?(G.scouts||[]):anaList(), cap=k==='sc'?scoutMax():ANA_MAX, nm=k==='sc'?'스카우트':'전력분석원'; if(L.length<=cap)continue;
+  for(const k of ['sc','an']){ const L=k==='sc'?(G.scouts||[]).filter(x=>!x.nat):anaList(), cap=k==='sc'?scoutMax():ANA_MAX, nm=k==='sc'?'스카우트':'전력분석원'; if(L.length<=cap)continue;
     const lo=[...L].sort((a,b)=>(a.skill||0)-(b.skill||0)||(a.since||0)-(b.since||0)).slice(0,L.length-cap); for(const x of lo){ try{ k==='sc'?scoutFire(x.id):fireAna(x.id); }catch(e){} }
     if(lo.length)mail('운영팀',`${nm} 정원 정리`,`${nm}이(가) 정원 ${cap}명을 넘어 실력이 가장 낮은 ${lo.map(x=>x.name).join(', ')}와(과) 계약을 끝냈습니다. 이제는 정원이 찼을 때 후보가 수락하면 그 자리에서 누구 대신 데려올지 고릅니다.`,{kind:'스태프'}); } }
 /* ===== 연봉 협상(보류권 국내 선수): 구단 산정안 → 선수 요구 → 단장 제시 → 합의, 안 되면 연봉조정 =====
@@ -31724,15 +31855,16 @@ function stInterest(s){ const h=k=>hn('sti'+(G.year*100+dobj(G.day).m)+':'+k,s.i
 /* 우리 제안: 관심 구단과 경쟁. raise=연봉 인상률 */
 /* 우리 구단 스카우트·분석원 명단과 정원. 모든 영입 경로(제안·재제안·빼 오기·직접 채용)가 같은 검사를 쓴다 */
 function stOwnList(kind){ return kind==='sc'?(G.scouts=G.scouts||[]):anaList(); }
+function stCnt(kind){ return kind==='sc'?scCount():anaList().length; } /* 현지 스카우트(35h)는 정원 밖 */
 function stOwnCap(kind){ return kind==='sc'?scoutMax():ANA_MAX; }
 /* 정원(사용자 결정 11-15): 꽉 차 있어도 제안은 보낼 수 있다. 후보가 수락하면 그 자리에서 누구 대신 데려올지 고르고(G.stAcc),
    영입과 계약 종료가 한 번에 일어난다. 정원을 넘는 날은 하루도 없다. 철회하면 아무도 내보내지 않고 후보는 시장에 남는다 */
 const stKindNm=kind=>kind==='sc'?'스카우트':'전력분석원';
-function stFullMsg(kind){ const n=stOwnList(kind).length, cap=stOwnCap(kind); return n>=cap?`${stKindNm(kind)} 정원이 찼습니다(${n}/${cap}명). 누구 대신 데려올지 골라야 영입할 수 있습니다.`:''; }
+function stFullMsg(kind){ const n=stCnt(kind), cap=stOwnCap(kind); return n>=cap?`${stKindNm(kind)} 정원이 찼습니다(${n}/${cap}명). 누구 대신 데려올지 골라야 영입할 수 있습니다.`:''; }
 /* 제안 화면 안내 */
-function stCapNote(kind){ const n=stOwnList(kind).length, cap=stOwnCap(kind); return n>=cap?`정원이 찼습니다(${n}/${cap}명). 제안은 그대로 보낼 수 있고, 후보가 수락하면 그 자리에서 누구 대신 데려올지 고릅니다.`:''; }
+function stCapNote(kind){ const n=stCnt(kind), cap=stOwnCap(kind); return n>=cap?`정원이 찼습니다(${n}/${cap}명). 제안은 그대로 보낼 수 있고, 후보가 수락하면 그 자리에서 누구 대신 데려올지 고릅니다.`:''; }
 /* 내보낼 사람 추천 순서: 능력 낮은 순, 같으면 연봉 높은 순 */
-function stOutOrder(kind){ return [...stOwnList(kind)].sort((a,b)=>(a.skill||0)-(b.skill||0)||(b.sal||0)-(a.sal||0)); }
+function stOutOrder(kind){ return [...stOwnList(kind)].filter(x=>!x.nat).sort((a,b)=>(a.skill||0)-(b.skill||0)||(b.sal||0)-(a.sal||0)); }
 function stRelease(kind,x){ return kind==='sc'?scoutFire(x.id):fireAna(x.id); }
 /* 수락한 후보를 찾는다: 시장 후보거나(빼 오기면) 그 구단 명단 */
 function stAccCand(P){ if(!P)return null; if(P.tid!=null){ const L=G.lgStaff&&G.lgStaff[P.tid]; return L?(P.k==='sc'?L.sc:L.an).find(x=>x.id===P.id)||null:null; } return ((P.k==='sc'?G.scoutMarket:G.amarket)||[]).find(x=>x.id===P.id)||null; }
@@ -31752,7 +31884,7 @@ function stSignOwn(kind,s,sal,rv){ s.sal=sal; s.since=G.day; s.loy=20; delete s.
   staffHistory(kind==='sc'?'scout':'analyst',s,'영입',G.user,`연 ${money(sal)}`); stResMail(kind,s,true,G.user,sal,true,rv||null);
   try{ if(kind==='sc')obHireBonus(s.ob,'스카우트'); }catch(e){} addLog(kind==='sc'?`스카우트 ${s.name}(${s.region}·능력 ${s.skill})을 영입했습니다.`:`${AROLE[s.role].l} 분석원 ${s.name}(능력 ${s.skill})을(를) 연 ${money(sal)}에 채용했습니다.`); }
 /* 영입이 성사된 사람을 우리 명단에 넣는다. 스카우트는 이미 사람이 있는 자리면 같은 지역의 빈 업무, 없으면 다른 지역 빈자리로 보낸다 */
-function stPlaceOwn(kind,s){ const L=stOwnList(kind); if(L.some(x=>x.id===s.id))return; s.since=G.day; if(kind==='sc'){ s.role=s.role||'am'; const ld=scoutLoad(); if(ld[s.role+':'+s.region]){ const fr=['am','pro'].flatMap(r=>[s.region,...REG.filter(x=>x!==s.region)].map(g=>r+':'+g)).sort((a,b)=>(b.endsWith(s.region)?1:0)-(a.endsWith(s.region)?1:0)).find(k=>!ld[k]); if(fr){ const [r,g]=fr.split(':'); s.role=r; s.region=g; } } }
+function stPlaceOwn(kind,s){ const L=stOwnList(kind); if(L.some(x=>x.id===s.id))return; s.since=G.day; if(kind==='sc'){ s.role=s.role||'am'; const ld=scoutLoad(), fam=g=>{ try{ return scFam(s,g); }catch(e){ return 0; } }; if(s.role!=='intl'){ const byF=REG.slice().sort((a,b)=>fam(b)-fam(a)); if(!ld[s.role+':'+byF[0]])s.region=byF[0]; } if(ld[s.role+':'+s.region]){ const fr=['am','pro'].flatMap(r=>REG.slice().sort((a,b)=>fam(b)-fam(a)).map(g=>r+':'+g)).find(k=>!ld[k]); if(fr){ const [r,g]=fr.split(':'); s.role=r; s.region=g; } } } /* 빈 업무 중 그 스카우트가 가장 익숙한 지역부터(owner 12-01) */
   L.push(s); }
 function stOffer(kind,id,raise){ stInit(); if(stOwnList(kind).some(x=>x.id===id))return {ok:false,msg:'이미 우리 구단에서 일하고 있습니다.'}; if(G.stAcc&&stAccBlock())return {ok:false,pend:true,msg:G.stAcc.id===id?`${G.stAcc.name}은(는) 이미 오기로 했습니다. 누구 대신 데려올지 고르세요.`:stAccBlock()}; /* 두 번 눌러도 같은 결과(이미 합류) */ const mkt=kind==='sc'?scoutMkt():anaMarket(); const s=mkt.find(x=>x.id===id); if(!s)return {ok:false,msg:'후보가 없습니다.'}; if(typeof schMarketWhy==='function'){ const why=schMarketWhy(s); if(why)return {ok:false,msg:why}; } stAttr(s);
   const sal=round5(s.sal*(1+raise)); const me=stScore(s,G.user,sal,false);
@@ -31768,7 +31900,7 @@ function stOffer(kind,id,raise){ stInit(); if(stOwnList(kind).some(x=>x.id===id)
     /* 상대 조건은 제안한 자리에서 바로 보이고, 후보 카드에 '다시 제안·포기' 버튼이 생긴다. 소식함에는 결과(영입 완료·무산)만 남긴다 */
     return {ok:false,bid:true,msg:head+' '+tail+' 후보 카드에서 다시 제안하거나 포기할 수 있습니다.'}; }
   const tail=rivals.length?` ${rivals.map(r=>tshort(r.t)).join('·')}도 노렸지만 우리를 택했습니다.`:'';
-  if(stOwnList(kind).length>=stOwnCap(kind)){ stAccHold(kind,s,sal,B?B.t:null); return {ok:true,pend:true,s,msg:`${s.name}이(가) 연 ${money(sal)}에 오기로 했습니다.${tail} 정원이 차 있어 누구 대신 데려올지 고르세요.`}; } /* 수락 순간에 정한다(사용자 결정 11-15) */
+  if(stCnt(kind)>=stOwnCap(kind)){ stAccHold(kind,s,sal,B?B.t:null); return {ok:true,pend:true,s,msg:`${s.name}이(가) 연 ${money(sal)}에 오기로 했습니다.${tail} 정원이 차 있어 누구 대신 데려올지 고르세요.`}; } /* 수락 순간에 정한다(사용자 결정 11-15) */
   stSignOwn(kind,s,sal,B?B.t:null); return {ok:true,s,msg:`${s.name}이(가) 연 ${money(sal)}에 합류합니다.${tail}`}; }
 /* 돌려주는 값: 후보가 그 구단 명단에 실제로 남았는가(계약 완료 메일은 이때만 보낸다). 우리 구단(이직해 온 구단)이면 AI 명단이 없으니 처리하지 않는다 */
 function stJoin(kind,s,tid,sal,quiet,from){ const own=kind==='sc'?G.scouts:anaList(), moving=from===ME()&&own.includes(s); if(s.acc&&!moving)return false; /* 우리 구단에 오기로 한 후보(누구 대신 데려올지 고르는 중) */ if(!moving&&typeof schMarketWhy==='function'&&schMarketWhy(s))return false; const L=stTeamL(tid); if(!L||!team(tid))return false; { const l=kind==='sc'?L.sc:L.an, ev=l.length>=(kind==='sc'?ST_SC_N[1]+1:ANA_MAX)?[...l].sort((a,b)=>a.skill-b.skill)[0]:null; if(!stAiFits(tid,sal||s.sal||0,ev?ev.sal:0))return false; } /* AI 스태프 예산 한도는 모든 영입 경로에 적용(검수 11-09zw #25·#26) */ if(sal)s.sal=sal; /* 경쟁 구단이 제시한 연봉으로 계약 */ s.since=G.day; s.loy=20; delete s.gmFol; const sc=kind==='sc', mk=sc?'scoutMarket':'amarket', list=sc?L.sc:L.an, cap=sc?ST_SC_N[1]+1:ANA_MAX;
@@ -31794,7 +31926,7 @@ function stPoach(kind,tid,id,raise){ stInit(); if(!stPoachOpen())return STAFF_MO
   P.n++; P.t.push(tid); const sal=round5(s.sal*(1+raise)); const go=stScore(s,G.user,sal,false), stay=stScore(s,tid,s.sal*1.05,true);
   const t=team(tid); t.rel=clamp((t.rel??50)-3,0,100);
   if(go<=stay)return `${s.name}: "제안은 감사하지만 ${tshort(tid)}에 남겠습니다." ${s.loy>=60?'오래 몸담은 구단이라 마음이 쉽게 움직이지 않습니다.':'조건이나 구단 위상이 부족했습니다.'} (${tshort(tid)} 관계 악화)`;
-  if(stOwnList(kind).length>=stOwnCap(kind)){ stAccHold(kind,s,sal,null,tid); return `${s.name}이(가) 연 ${money(sal)}에 오기로 했습니다. 정원이 차 있어 누구 대신 데려올지 고르세요. (${tshort(tid)} 관계 악화)`; }
+  if(stCnt(kind)>=stOwnCap(kind)){ stAccHold(kind,s,sal,null,tid); return `${s.name}이(가) 연 ${money(sal)}에 오기로 했습니다. 정원이 차 있어 누구 대신 데려올지 고르세요. (${tshort(tid)} 관계 악화)`; }
   list.splice(list.indexOf(s),1); if(kind==='sc')stSync(tid); stPoachDone(kind,tid,s,sal);
   return `${s.name}이(가) 우리 구단으로 옵니다. 연 ${money(sal)}. (${tshort(tid)} 관계 악화)`; }
 function stPoachDone(kind,tid,s,sal){ s.sal=sal; s.since=G.day; s.loy=15; delete s.acc; stPlaceOwn(kind,s);
@@ -31871,9 +32003,9 @@ function stFillCands(mk,room){ const pickC=mk.filter(c=>!c.acc&&!(c.bid&&c.bid.e
 function scVacPost(){ const ld=scoutLoad(); for(const [r,keys] of [['am',REG],['intl',Object.keys(IREG)],['pro',REG]])for(const g of keys)if(!ld[r+':'+g])return [r,g]; return null; }
 /* 빈자리: 정한 인원(AI 기준)보다 적음, 또는 아마추어 담당이 없는 지역이 있음(제보 원인, 코디네이터 결정 11-19). 뒤의 경우는 우리 정원(scoutMax) 안에서만 */
 function scVacGap(){ return REG.filter(r=>!(G.scouts||[]).some(x=>(x.role||'am')==='am'&&x.region===r)); }
-function scVacNeed(){ const t=team(G.user); if(!t||G.unemp)return 0; const n=(G.scouts||[]).length, cap=scoutMax(); return Math.max(0,Math.min(stAiPlan(t).tSc,cap)-n,Math.min(scVacGap().length,cap-n)); }
+function scVacNeed(){ const t=team(G.user); if(!t||G.unemp)return 0; const n=scCount(), cap=scoutMax(); return Math.max(0,Math.min(stAiPlan(t).tSc,cap)-n,Math.min(scVacGap().length,cap-n)); }
 /* 담당 없는 지역이 있는데 정원이 가득: 뽑지 않고 알림만(같은 상황은 한 번만) */
-function scVacFullNote(){ const gap=scVacGap(), n=(G.scouts||[]).length, cap=scoutMax(); if(!gap.length||n<cap||G.unemp){ if(!gap.length)delete G.svacFull; return; } const key=G.year+':'+gap.join(','); if(G.svacFull===key)return; G.svacFull=key;
+function scVacFullNote(){ const gap=scVacGap(), n=scCount(), cap=scoutMax(); if(!gap.length||n<cap||G.unemp){ if(!gap.length)delete G.svacFull; return; } const key=G.year+':'+gap.join(','); if(G.svacFull===key)return; G.svacFull=key;
   autoLogAdd('스카우트 빈자리 보강(운영팀)','정원 가득 · 영입 안 함',`담당 없는 지역: ${gap.join(', ')}`);
   mail('운영팀','스카우트 빈자리: 담당 없는 지역 + 정원 가득',`아마추어 담당이 없는 지역: ${gap.join(', ')}. 이 지역 고교·대학 후보는 관찰이 쌓이지 않아 잠재력을 판단하지 못합니다(드래프트 보드 '잠재력 ?').\n스카우트 정원(${n}/${cap}명)이 가득 차 운영팀이 새로 뽑지 않았습니다. 다른 담당 스카우트를 이 지역으로 옮기거나 한 명을 내보내면 다음 날 채웁니다.`,{kind:'스태프',imp:true,acts:[{l:'스카우트 보기',a:'goWork',v:'스카우트팀'}]}); }
 function scVacUser(){ if(G.unemp)return []; if(!scVacNeed()){ scVacFullNote(); return []; } if(G.stAcc&&stAccBlock())return []; const got=[];
@@ -31889,7 +32021,7 @@ function scVacUser(){ if(G.unemp)return []; if(!scVacNeed()){ scVacFullNote(); r
    지명 선수 능력 확인률이 92%→52%까지 떨어졌다. 빈자리 보강을 맡기지 않은 구단에 담당 없는 아마추어 지역이 생기면(은퇴·이적·해고 어느 쪽이든) 그 지역 묶음이 바뀔 때마다 한 번 알린다.
    메일에는 '위임하기 · 스카우트 빈자리 보강' 버튼이 붙는다(scVacMail). 난수를 쓰지 않는다 */
 function scVacWarn(){ if(G.unemp||!G.scouts||autoOn('svac')||!G.cal)return; const gap=scVacGap(); if(!gap.length){ delete G.svacWarn; return; } const key=gap.join(','); if(G.svacWarn===key)return; G.svacWarn=key;
-  const n=(G.scouts||[]).filter(x=>(x.role||'am')==='am').length, full=(G.scouts||[]).length>=scoutMax();
+  const n=(G.scouts||[]).filter(x=>(x.role||'am')==='am').length, full=scCount()>=scoutMax();
   scVacMail(mail('운영팀',`아마추어 스카우트 공석: ${gap.join(', ')}`,`${gap.join(', ')} 지역을 맡은 아마추어 스카우트가 없습니다(지금 아마추어 스카우트 ${n}명). 이 지역 고교·대학 선수는 관찰이 쌓이지 않아 드래프트 보드에서 능력·잠재력이 '미확인'으로 남습니다.\n\n${full?'스카우트 정원이 찼습니다. 프로·해외 담당을 아마추어로 돌리거나 한 명을 정리한 뒤 영입하세요.':'스카우트 화면에서 영입하거나, 아래 위임하기로 운영팀에 맡기면 AI 구단과 같은 기준으로 빈자리를 바로 채웁니다.'}`,{imp:true,kind:'스태프',acts:[{l:'스카우트 보기',a:'goWork',v:'스카우트팀'}]})); }
 function scVacMail(m){ if(m&&typeof m==='object'&&m.id)m.auto=[...new Set([...(m.auto||[]),'svac'])]; return m; }
 function stAiStaff(){ if(G.unemp&&G.user==null)return; const L=stInit(); try{ stBidSettle(); }catch(e){} const m=dobj(G.day).m, off=m>=11||m<=2; const ids=Object.keys(L).map(Number).sort(()=>R()-.5); const moved=[]; /* 능력 4 이상은 리그 전체에서 한 달에 한 명만 AI가 데려간다(우리에게도 기회가 남게) */
@@ -39496,7 +39628,7 @@ function loyFolWhy(D){ if(G.unemp||D.tid!==G.user)return '그때 맡은 구단�
     if(!ct||!s.gmFol||s.gmFol.k!=='me'||s.gmFol.from!==ct.from||s.gmFol.d!==ct.d||G.day-s.gmFol.d>LOY_DAYS)return '메일 당시 동반 합류 조건을 확인할 수 없어 이 제안은 끝났습니다.';
     if(ct.role!==s.role||ct.sal!==s.sal||JSON.stringify(ct.old)!==JSON.stringify(loyCoachSeat(cur))||(cur?coachSev(cur):0)>ct.sev)return '메일 이후 코치진이나 계약 조건이 바뀌어 이 제안은 끝났습니다.';
     return coachHireWhy(D.tid,s,{years:ct.years,auto:true,cur}); }
-  if(stOwnList(D.k).length>=stOwnCap(D.k))return `${stKindNm(D.k)} 정원이 찼습니다(${stOwnList(D.k).length}/${stOwnCap(D.k)}명). 먼저 자리를 비워 주세요.`; if(G.stAcc&&stAccBlock())return stAccBlock(); return ''; }
+  if(stCnt(D.k)>=stOwnCap(D.k))return `${stKindNm(D.k)} 정원이 찼습니다(${stCnt(D.k)}/${stOwnCap(D.k)}명). 먼저 자리를 비워 주세요.`; if(G.stAcc&&stAccBlock())return stAccBlock(); return ''; }
 EVH.loyFol={ can(e,i){ return i===0?loyFolWhy(e.data||{}):''; },
   pick(e,i){ const D=e.data||{}, s=loyFolFind(D); if(i!==0){ if(s&&s.gmFol)s.gmFol.no=1; return s?`${s.name}의 제안을 사양했습니다.`:''; }
     const why=loyFolWhy(D); if(why){ e.pick=1; return why; }
@@ -39645,6 +39777,20 @@ function cRoleWhy(c,r,prem){ if(!c||!r||r===c.role)return ''; if(!CROLE[r])retur
 const cRolePrefList=c=>CKEYS.map(k=>({k,l:CROLE[k].l,p:cRolePref(c,k),own:k===c.role}));
 /* Move a signed coach into role r (both user and AI paths) */
 function cRoleSet(c,r){ if(!c||!CROLE[r]||r===c.role)return; c.role=r; coachSync(c); }
+/* 계약 중인 우리 코치 보직 변경 제안(owner 12-01 "코치들 선호보직 만들고 다른 포지션 제안도 가능하게, 에펨 스탭처럼", 카페: 2군→1군·승격만 된다).
+   같은 선호(cRolePref)를 쓴다: 좋아함 -> 연봉 그대로 옮김, 괜찮음 -> 연봉 10%(CRP_OK_PREM) 올려야 옮김, 싫어함 -> 거절.
+   옮길 자리에 코치가 있으면 맞바꾼다. 그 코치도 비게 되는 자리를 싫어하면 맞바꿀 수 없다(괜찮음이면 그 코치 연봉도 10% 올린다).
+   한 코치는 한 해 한 번(c.rmY, 승격 prY와 별개). 일하지 않는 코치(연수·합류 전)는 옮길 수 없다. 난수 없음. AI 구단은 시장 영입 때 같은 선호로 다른 보직을 제의한다(cmAiMonthly) */
+function coachMoveTerms(role,to){ const C=coachesOf(G.user), c=C[role]; if(!c)return null; if(!CROLE[to]||to===role)return {c,to,why:'옮길 보직을 고르세요.'};
+  const old=C[to]||null, p=cRolePref(c,to), po=old?cRolePref(old,role):null, up=x=>round5(x.sal*(1+CRP_OK_PREM));
+  const why=c.rmY===G.year?`${c.name} 코치는 올해 이미 보직을 옮겼습니다.`:!coachActiveNow(c)?`${c.name} 코치는 지금 팀에서 일하고 있지 않아(교육·연수 또는 합류 전) 보직을 옮길 수 없습니다.`:old&&staffPending(old)?`${CROLE[to].l}에는 합류 전인 ${old.name} 코치가 계약돼 있습니다.`:old&&!coachActiveNow(old)?`${CROLE[to].l} ${old.name} 코치가 교육·연수 중이라 맞바꿀 수 없습니다.`:
+    p==='dislike'?`${c.name} 코치는 ${CROLE[to].l} 자리를 원하지 않습니다.`:po==='dislike'?`${CROLE[to].l} ${old.name} 코치가 ${CROLE[role].l} 자리로 가기를 원하지 않아 맞바꿀 수 없습니다.`:'';
+  return {c,to,old,p,po,sal:p==='ok'?up(c):c.sal,osal:old?(po==='ok'?up(old):old.sal):0,why}; }
+function coachMove(role,to){ if(G.unemp)return '구단을 맡고 있지 않습니다.'; const C=G.coach&&G.coach[G.user]; if(!C||!C[role])return '그 자리에 코치가 없습니다.'; const T=coachMoveTerms(role,to); if(!T)return '그 자리에 코치가 없습니다.'; if(T.why)return T.why;
+  const {c,old}=T; staffAttach(c,'coach'); if(old)staffAttach(old,'coach'); c.sal=T.sal; c.rmY=G.year; c.role=to; coachSync(c); C[to]=c; C[role]=null; let note='';
+  if(old){ old.sal=T.osal; old.rmY=G.year; old.role=role; coachSync(old); C[role]=old; const m=G.mgr[G.user]; if(m&&!m.interim&&old.clan&&old.clan===m.id&&(CROLE[role].g||1)>(CROLE[to].g||1)){ m.rel=clamp(m.rel-4,0,100); note=` ${m.name} 감독 사단인 ${old.name} 코치가 밀려나 감독이 서운해합니다.`; } }
+  staffHistory('coach',c,'보직 이동',G.user,`${CROLE[role].l}에서 ${CROLE[to].l}`); if(old)staffHistory('coach',old,'보직 이동',G.user,`${CROLE[to].l}에서 ${CROLE[role].l}`);
+  const msg=`${c.name} 코치가 ${CROLE[to].l}(으)로 옮겼습니다${T.p==='ok'?`(연봉 10% 인상, 연 ${money(c.sal)})`:''}.${old?` 기존 ${CROLE[to].l} ${old.name} 코치는 ${CROLE[role].l}(으)로 옮겼습니다${T.po==='ok'?'(연봉 10% 인상)':''}.`:` ${CROLE[role].l} 자리는 비었습니다.`}${note}`; addLog(msg); return {msg}; }
 /* ===== 단장 레거시: 오래 한 단장에게 남는 것 (피드백 11-09p) =====
  실제 KBO에는 단장을 구단 레전드로 기리는 공식 제도가 뚜렷하지 않다. 그래서 과장하지 않고 '구단이 공로를 기리는' 정도로만 둔다.
  - G.gmRec: 리그 역대 단장 재임 요약. 사람·구단마다 한 줄 {k:사람, n:이름, t:구단, y0, y1, s:시즌, w, l, c:우승, u:내 계보}. 시즌 결산 때 그해 단장에게 한 시즌을 더한다.
@@ -45673,7 +45819,10 @@ function fullCard(){ const ok=fullOk(), al=appAlone(); return `<section class="c
 if(typeof document!=='undefined'){ const fs=()=>{ document.querySelectorAll('[data-a="fullTg"]').forEach(b=>b.classList.toggle('on',fullOn())); }; document.addEventListener('fullscreenchange',fs); document.addEventListener('webkitfullscreenchange',fs); }
 function uiZ(){ return typeof document==='undefined'?1:(+document.documentElement.dataset.z||1); }
 function appZoom(){ if(typeof document==='undefined')return false; const r=document.documentElement,z=Math.min(innerWidth/1920,innerHeight/1080),v=z>1.05?Math.round(z*100)/100:1; if(uiZ()===v)return false; r.dataset.z=v; r.style.zoom=v>1?String(v):''; r.style.setProperty('--z',String(v)); return true; }
-function render(){let pagerFocus=null;try{if(typeof twPagerFocusKeep==='function')pagerFocus=twPagerFocusKeep();}catch(e){}let globalFocus=null;try{if(typeof globalSearchFocusKeep==='function')globalFocus=globalSearchFocusKeep();}catch(e){}let gpFocus=null;try{if(typeof gpFocusKeep==='function')gpFocus=gpFocusKeep();}catch(e){}const app=document.getElementById('app');try{uiSaveSync();}catch(e){}try{ if(G&&UI._msgDay!==G.day){ if(UI._msgDay!=null){ UI.deskMsg=null; UI.deskOk=null; UI.stamp=null; if(UI.trade){ UI.trade.msg=null; } /* 역제안 카드는 각자 유효 기한(7일)까지 남긴다(UI 리뷰 11-13) */ } UI._msgDay=G.day; } }catch(e){} /* 지난 날의 거래·영입 결과 안내는 날짜가 바뀌면 지운다(플레이 테스트 11-13: 1월 결과가 7월 화면에 남음) */try{spoilNews();}catch(e){}rememberReading(app);const _rv=new Set([...document.querySelectorAll('.rv-w>.rv,.rv-w>div')].map(e=>e.className.replace(/ ?still/,'')));try{ viewMemoReset(); }catch(e){} UI._rendering=(UI._rendering||0)+1;try{return render0();}finally{ if(UI._vmOwn&&UI._vmOwn===UI._rendering){ UI._vmOwn=0; try{ viewMemoOff(); }catch(e){} } UI._rendering--;try{ document.querySelectorAll('.rv-w>.rv,.rv-w>div').forEach(e=>{ if(_rv.has(e.className))e.classList.add('still'); }); }catch(e){} /* 이미 떠 있던 창은 다시 그려도 등장 효과를 되풀이하지 않는다(사용자 11-08: 첫 화면 팝업이 두 번 뜨듯 깜박임) */restoreReading(app);workspaceRefit();try{ fitPages(); }catch(e){}try{ guideMount(); }catch(e){}try{ if(typeof accountGisMount==='function')accountGisMount(); }catch(e){}try{ homeStandFit(); }catch(e){}try{champSceneShow();}catch(e){} try{ if(dayTick._until>Date.now()){ const bt=document.querySelector('.fmtop .goset>button.continue,.top .goset>button.continue')||document.querySelector('.fmtop .goset>button:last-child,.top .goset>button:last-child'); if(bt){ bt.classList.add('fm-busy'); bt.style.setProperty('--fmdur',(dayTick._until-Date.now())+'ms'); } } }catch(e){}try{if(pagerFocus&&typeof twPagerFocusRestore==='function')twPagerFocusRestore(pagerFocus);}catch(e){}try{if(gpFocus&&typeof gpFocusRestore==='function')gpFocusRestore(gpFocus);}catch(e){}try{if(globalFocus&&typeof globalSearchFocusRestore==='function')globalSearchFocusRestore(globalFocus);}catch(e){}}} /* 날짜 넘김 중에 결과 창이 열려 다시 그려도 진행 막대 유지(화면 점검 11-08) */
+function render(){let pagerFocus=null;try{if(typeof twPagerFocusKeep==='function')pagerFocus=twPagerFocusKeep();}catch(e){}let globalFocus=null;try{if(typeof globalSearchFocusKeep==='function')globalFocus=globalSearchFocusKeep();}catch(e){}let gpFocus=null;try{if(typeof gpFocusKeep==='function')gpFocus=gpFocusKeep();}catch(e){}const app=document.getElementById('app');try{uiSaveSync();}catch(e){}try{ if(G&&UI._msgDay!==G.day){ if(UI._msgDay!=null){ UI.deskMsg=null; UI.deskOk=null; UI.stamp=null; if(UI.trade){ UI.trade.msg=null; } /* 역제안 카드는 각자 유효 기한(7일)까지 남긴다(UI 리뷰 11-13) */ } UI._msgDay=G.day; } }catch(e){} /* 지난 날의 거래·영입 결과 안내는 날짜가 바뀌면 지운다(플레이 테스트 11-13: 1월 결과가 7월 화면에 남음) */try{spoilNews();}catch(e){}rememberReading(app);const _rv=new Set([...document.querySelectorAll('.rv-w>.rv,.rv-w>div')].map(e=>e.className.replace(/ ?still/,'')));try{ viewMemoReset(); }catch(e){} UI._rendering=(UI._rendering||0)+1;try{return render0();}finally{ if(UI._vmOwn&&UI._vmOwn===UI._rendering){ UI._vmOwn=0; try{ viewMemoOff(); }catch(e){} } UI._rendering--;try{ document.querySelectorAll('.rv-w>.rv,.rv-w>div').forEach(e=>{ if(_rv.has(e.className))e.classList.add('still'); }); }catch(e){} /* 이미 떠 있던 창은 다시 그려도 등장 효과를 되풀이하지 않는다(사용자 11-08: 첫 화면 팝업이 두 번 뜨듯 깜박임) */restoreReading(app);workspaceRefit();try{ fitPages(); }catch(e){}try{ guideMount(); }catch(e){}try{ if(typeof accountGisMount==='function')accountGisMount(); }catch(e){}try{ homeStandFit(); }catch(e){}try{champSceneShow();}catch(e){} try{ if(dayTick._until>Date.now()){ const bt=document.querySelector('.fmtop .goset>button.continue,.top .goset>button.continue')||document.querySelector('.fmtop .goset>button:last-child,.top .goset>button:last-child'); if(bt){ bt.classList.add('fm-busy'); bt.style.setProperty('--fmdur',(dayTick._until-Date.now())+'ms'); } } }catch(e){}try{if(pagerFocus&&typeof twPagerFocusRestore==='function')twPagerFocusRestore(pagerFocus);}catch(e){}try{if(gpFocus&&typeof gpFocusRestore==='function')gpFocusRestore(gpFocus);}catch(e){}try{if(globalFocus&&typeof globalSearchFocusRestore==='function')globalSearchFocusRestore(globalFocus);}catch(e){}try{if(typeof ovfMark==='function')requestAnimationFrame(ovfMark);}catch(e){}}} /* 날짜 넘김 중에 결과 창이 열려 다시 그려도 진행 막대 유지(화면 점검 11-08) */
+/* 카드 안 스크롤 표시(owner 12-01 디자인 점검: 스크롤바가 없어 카드 내용이 줄 중간에서 잘린 것처럼 보였다). 내용이 더 있는 칸은 아래를 흐리게, 끝까지 내리면 흐림을 뺀다 */
+const OVF_SEL='#app :is(.card,.card>*,.hw-panel,.hw-panel>*,.hw-lt,.hw-sl,.dh-al,.dh-fl,.fx-b,.ws-scroll)';
+function ovfMark(){ try{ for(const e of document.querySelectorAll(OVF_SEL)){ const more=e.scrollHeight>e.clientHeight+4&&e.clientHeight>40; if(!more){ if(e.classList.contains('ovf'))e.classList.remove('ovf','ovf-end'); continue; } const oy=getComputedStyle(e).overflowY; if(oy!=='auto'&&oy!=='scroll')continue; e.classList.add('ovf'); const upd=()=>e.classList.toggle('ovf-end',e.scrollTop+e.clientHeight>=e.scrollHeight-4); upd(); if(!e._ovf){ e._ovf=1; e.addEventListener('scroll',upd,{passive:true}); } } }catch(x){} }
 function render0(){if(UI.tab==='league'&&UI.lseg==='ovs'){UI.tab='overseas';UI.lseg='stand';}appZoom();document.documentElement.classList.toggle('meeting-page-open',!!(G&&!UI.title&&UI.meet)); UI._rN=(UI._rN||0)+1;
   const app=$('#app');
   if(!G||UI.title){ setTeamVars(null); app.innerHTML=startScreen(); renderSheet(); return; }
@@ -46381,7 +46530,7 @@ function scoutBody(){
     ${matrix}<div id="sct-chief">${scoutChiefBox()}</div>${tripBox()}
     <div class="tgrid">${G.scouts.map(s=>scoutCard(s,`${opt(s)}${G.day-(s.since??-999)<30?`<span class="pill warn">적응 중 · ${dmd(s.since+30)}까지</span>`:''}<span class="small muted">${staffLoyWord(stAttr(s).loy)}</span><button class="tc-i" data-a="person" data-v="sc:${s.id}">인물 카드</button><button class="tc-i danger" data-a="fireScout" data-v="${s.id}">계약 해지</button>`).replace('<div class="tcard"',`<div class="tcard" id="sct-${s.id}"`)).join('')||'<p class="small muted">스카우트가 없습니다.</p>'}</div>`;
   const scoutPrestige=stPrestigeLine();
-  const MK=`${UI._smk?'':`<div class="eyebrow">고용 ${G.scouts.length}/${scoutMax()}명 · ${scoutPrestige}</div>`}
+  const MK=`${UI._smk?'':`<div class="eyebrow">고용 ${scCount()}/${scoutMax()}명 · ${scoutPrestige}</div>`}
     ${(()=>{ const f=UI.scF||'all'; return `<div class="row between"><span class="small muted">채용 후보 ${scoutMkt().length}명 · 매달 일부가 바뀝니다</span>${UI._smkFb?'':`<div class="chips">${[['all','전체'],['P','투수 감별'],['B','타자 감별'],['hi','능력 4 이상']].map(([k,l])=>`<button data-a="scF" data-v="${k}" class="${f===k?'on':''}">${l}</button>`).join('')}</div>`}</div>`; })()}
     <div class="tgrid">${(()=>{ const sq='', SL=scoutMkt().filter(s=>{ const f=UI.scF||'all'; return (!sq||s.name.includes(sq))&&(f==='all'||(f==='hi'?s.skill>=4:s.spec===f)); }).sort((a,b)=>b.skill-a.skill||a.sal-b.sal); const PG=pager('scm'+(UI.scF||''),SL,cardPageSize()); UI._scPg=PG.bar; return PG.items; })().map(s=>scoutCard(s,stMktInfo(s)+(stBidLive(s)?stBidBtns('sc',s,'tc-i'):`<button class="tc-i" data-a="hireScout" data-v="${s.id}:0" >제안 · 연 ${money(s.sal||0)}</button><button class="tc-i" data-a="hireScout" data-v="${s.id}:0.2" >20% 더 · ${money(round5(s.sal*1.2))}</button>`))).join('')}</div>${UI._scPg||''}`;
   return it.cur==='mkt'?MK:it.cur==='oth'?stOtherView('sc'):jumpBar([['sct-top','배치 현황'],['sct-chief','팀장 제안'],...G.scouts.map(x=>[`sct-${x.id}`,esc(x.name)]),['sct-hire','채용']])+`<div id="sct-top"></div>`+TEAM+`<div id="sct-hire">${smkLink('sc','스카우트 채용')}</div>`; /* 휴대폰 긴 화면: 바로 가기 한 줄(UI 3단계 3-9) */
@@ -47149,7 +47298,7 @@ function obView(){ obInit(); const t=team(G.user); const RN=G.retNos||[];
   const mgrC=new Set(obMgrCands().map(o=>o.id));
   const act=(o,w)=>obLateCerOk(o)?`<button class="btn small primary" data-a="obCer" data-v="${esc(String(o.id))}" title="은퇴식을 열지 않고 보낸 선수: 다음 시즌 개막 전까지 같은 비용으로">은퇴식 열기 (${money(obLateCerCost(o))})</button>`:act0(o,w); const act0=(o,w)=>{ if(w.k==='free'||w.k==='wait'&&o.path==='media'){ if(mgrC.has(o.id))return `<button class="btn small primary" data-a="obAct" data-v="${o.id}:mgr">감독 후보로</button>`;
       if(w.k==='free'&&(o.path==='coach'||o.path==='media'&&o.my>=3))return `<button class="btn small primary" data-a="obAct" data-v="${o.id}:coach">코치로 영입</button>`;
-      if(w.k==='free'&&o.path==='scout')return `<button class="btn small primary" data-a="obAct" data-v="${o.id}:scout" ${G.scouts.length>=scoutMax()?'disabled':''}>스카우트로 영입</button>`;
+      if(w.k==='free'&&o.path==='scout')return `<button class="btn small primary" data-a="obAct" data-v="${o.id}:scout" ${scCount()>=scoutMax()?'disabled':''}>스카우트로 영입</button>`;
       if(w.k==='free'&&o.path==='front')return `<button class="btn small" data-a="obAct" data-v="${o.id}:front">프런트로 채용</button>`; }
     if(w.k==='front'&&w.tid!==G.user&&o.path!=='media')return `<button class="btn small" data-a="obAct" data-v="${o.id}:front">우리 프런트로</button>`; return ''; };
   const row=({o,w,m})=>`<div class="obc" data-a="person" data-v="ob:${o.id}" role="button" tabindex="0">${obAv(o,w)}<div class="obc-t"><b>${esc(o.name)}${obRetNoText(o)?` <span class="pill acc">${esc(obRetNoText(o))}</span>`:''}${o.hof?' <span class="pill warn">명예의 전당</span>':''}</b>
@@ -47766,7 +47915,7 @@ function tcFind(mode="buy"){ const tg=UI.findT&&G.players[UI.findT]&&G.players[U
   if(mine){ const L=open?marketFor(mine.id):[]; UI._mkt=L;
     B=`<section class="card"><div class="row between"><h2 class="sec">${esc(mine.name)}의 시장 가치</h2><button class="tc-i" data-a="findMine" data-v="">다른 선수</button></div>${pMini(mine)}<div class="row"><button class="btn small" data-a="toTradeGive" data-v="${mine.id}">협상 작업안에 담기</button><span class="small muted">상대 구단과 조건을 직접 고를 수 있습니다.</span></div>
       ${!open?'<p class="small muted">트레이드 기간이 아닙니다.</p>':L.length?L.map((x,i)=>`<div class="mko"><div class="mko-h">${gmAv(x.tid)}<b>${badge(x.tid,14)} ${esc(tshort(x.tid))}</b><span class="small muted">${esc(GMT[gmOf(x.tid).trait].l)}</span></div><div class="mko-b">${x.give.map(id=>pMini(G.players[id])).join('')}</div>${dealMoney([mine.id],x.give)}<div class="row mko-act"><button class="btn small" data-a="mktEdit" data-v="${i}">조건 고치기</button><button class="btn small primary" data-a="mktGo" data-v="${i}">이 조건으로 제안</button></div></div>`).join(''):'<p class="small muted">지금 이 선수를 원하는 구단이 없습니다.</p>'}</section>`; }
-  else B=`<section class="card"><h2 class="sec">제안할 우리 선수</h2><p class="small muted">시장 가치를 확인하거나 협상 작업안에 담아 조건을 정하세요.</p>${(()=>{ const P=pager('mval',domestic(G.user).filter(p=>!p.ys&&!(p.joinY>G.year)).sort((a,b)=>ovr(b)-ovr(a)),innerWidth<700?tradeListSize():8); return `<div class="fl" data-pg="mval">${P.items.map(p=>`<div class="flr trade-sell-row"${rowProxy()}>${pMini(p)}<span class="small muted">${money(p.sal)}${tradeTags(p)}</span><div class="trade-sell-actions"><button class="btn small" data-a="findMine" data-v="${p.id}" data-rowgo>시장 가치</button><button class="btn small" data-a="toTradeGive" data-v="${p.id}">협상에 담기</button></div></div>`).join('')}</div>${P.bar}`; })()}</section>`;
+  else B=`<section class="card"><h2 class="sec">제안할 우리 선수</h2><p class="small muted">시장 가치를 확인하거나 협상 작업안에 담아 조건을 정하세요.</p>${(()=>{ const P=pager('mval',domestic(G.user).filter(p=>!p.ys&&!(p.joinY>G.year)).sort((a,b)=>ovr(b)-ovr(a)),innerWidth<700?tradeListSize():8); return `<div class="fl" data-pg="mval">${P.items.map(p=>`<div class="flr trade-sell-row"${rowProxy()}>${pMini(p)}<span class="small muted"><i class="tsr-sal">${money(p.sal)}</i>${tradeTags(p)}</span><div class="trade-sell-actions"><button class="btn small" data-a="findMine" data-v="${p.id}" data-rowgo>시장 가치</button><button class="btn small" data-a="toTradeGive" data-v="${p.id}">협상에 담기</button></div></div>`).join('')}</div>${P.bar}`; })()}</section>`;
   return (UI.deskMsg?`<div class="note ${UI.deskOk?'':'bad'}">${esc(UI.deskMsg)}</div>`:'')+(mode==='sell'?B:A); }
 function tcGms(){ return `<section class="card"><div class="row between"><h2 class="sec">상대 단장</h2><span class="small muted">안부 연락 2주 1회 · 식사 한 달 1회</span></div>${UI.gmMsg?`<div class="note">${esc(UI.gmMsg)}</div>`:''}${(()=>{ const L=G.teams.filter(t=>t.id!==G.user), P=innerWidth<700?pager('gms',L,1):{items:L,bar:''}; /* PC는 아홉 구단 단장을 한 칸에 모두(넓으면 한 화면, 좁으면 칸 안 스크롤, 카페 11-18). 휴대폰만 한 명씩 넘긴다 */ return `<div class="gmg" data-pg="gms">${P.items.map(t=>gmCard(t,true)).join('')}</div>${P.bar}`; })()}</section>`; }
 /* 당시 추가 대가는 선수 이름 보관 배열의 꼬리와 명시된 현금을 함께 읽는다. 지명권 없이 지급한 현금도 표시한다. */
@@ -48220,8 +48369,9 @@ function pwrView(){ const P=G.pwr; if(!P||P.y!==G.year){ let R0=[]; try{ R0=proj
 const ovsAwPills=(L,lg)=>(L&&L.aw||[]).map(k=>`<span class="pill warn">${esc(ovsAwNm(k,lg))}</span>`).join(' ');
 function ovlView(){ if(!G.ovl||OVL_LGS.some(l=>!G.ovl[l]))return csec('해외 리그','<p class="small muted">날짜를 진행하면 해외 리그 기록을 불러옵니다.</p>');
   { const I=UI.it=UI.it||{}, o=I.ovlv; if(['MLB','AAA','NPB'].includes(o)){ I.ovlv='stand'; I.ovls=o; } else if(o==='etc'){ I.ovlv='stand'; I.ovls=I.ovle==='LMB'?'LMB':'CPBL'; } else if(o==='champ'){ I.ovlv='stand'; I.ovlh='hist'; } } /* 예전 탭(리그별 5개·역대 우승) → 리그별 한 탭(해외 리그 허브 11-21) */
-  const t=inTabs('ovlv',[['stand','리그별'],['world','세계 선수'],['top','주목 선수'],['alum','국내 리그 출신'],['moves','진출 기록']],'stand');
+  const t=inTabs('ovlv',[['stand','리그별'],['avail','영입 가능 선수'],['world','세계 선수'],['top','주목 선수'],['alum','국내 리그 출신'],['moves','진출 기록']],'stand');
   if(t.cur==='stand')return t.bar+ovlHubView();
+  if(t.cur==='avail')return t.bar+ovlAvailView();
   if(t.cur==='top')return t.bar+ovlTopView();
   if(t.cur==='world')return t.bar+ovlWorldView(); /* 세계척도 P2·P3: 해외 구단 주목 선수(16d_world_view) */
   if(t.cur==='moves')return t.bar+abroadView();
@@ -48237,7 +48387,31 @@ function ovlHubHead(lg){ const L=G.ovl[lg], y=G.year, fr=ovlFrac(y), h=(L.h||[])
 function ovlWho(r){ if(r.pool||r.wps)return {av:{id:r.id,name:r.name,age:r.age,isP:r.isP,foreign:'용병'},age:r.age}; if(!r.abr){ const p=G.players[r.id]; return {av:p,age:p.age}; } const a=(G.abroad||[]).find(z=>String(z.id)===String(r.id))||{}; let pj=null; try{ pj=a.pj?JSON.parse(a.pj):null; }catch(e){}
   const av=G.players[a.id]||pj||{id:a.id,name:a.name,age:a.age,isP:a.isP,foreign:a.foreign}; return {av,age:a.foreign?a.age+(G.year-a.y):av.age}; }
 const ovlLnk=r=>`<button class="lnk" data-a="ovlPlayer" data-v="${esc(String(r.id))}">${esc(r.name)}</button>`;
-function ovlClubsView(lg){const counts=Object.fromEntries(OVL_C[lg].map((_,c)=>[c,ovClubPlayers(lg,c,G.year).length]));return csec(`${esc(OVL_LBL[lg])} 구단·선수단`,`<p class="small muted">구단을 선택하면 전체 선수단과 공개 시즌 기록을 볼 수 있습니다. 능력은 스카우트가 파악한 범위로 표시합니다.</p><div class="ov-club-browser">${OVL_C[lg].map((c,i)=>{const r=ovlTeamRec(lg,i,G.year);return `<button class="ov-club-entry" data-a="ovlClub" data-v="${lg}:${i}"><b>${esc(ovlNm(lg,i))}</b><span>${r?`${r.dn} · ${r.rk}위 · ${r.w}승 ${r.l}패`:esc(OVL_LBL[lg])}</span><small>선수단 ${counts[i]||0}명 · 선수 보기 →</small></button>`;}).join('')}</div>`);}
+function ovlClubsView(lg){const counts=Object.fromEntries(OVL_C[lg].map((_,c)=>[c,ovClubPlayers(lg,c,G.year).length]));return ovlFreeView(lg)+csec(`${esc(OVL_LBL[lg])} 구단·선수단`,`<p class="small muted">구단을 선택하면 전체 선수단과 공개 시즌 기록을 볼 수 있습니다. 능력은 스카우트가 파악한 범위로 표시합니다.</p><div class="ov-club-browser">${OVL_C[lg].map((c,i)=>{const r=ovlTeamRec(lg,i,G.year);return `<button class="ov-club-entry" data-a="ovlClub" data-v="${lg}:${i}"><b>${esc(ovlNm(lg,i))}</b><span>${r?`${r.dn} · ${r.rk}위 · ${r.w}승 ${r.l}패`:esc(OVL_LBL[lg])}</span><small>선수단 ${counts[i]||0}명 · 선수 보기 →</small></button>`;}).join('')}</div>`);}
+/* 영입 가능 선수(owner 12-01, 카페 응애박 "해외리그 선수 일일이 물어봐야 하나"): 모든 해외 리그 공개 선수를 한 표에서, 스카우트가 조사한 선수 위주로 거른다.
+   상태는 문의 판정(ovqRosterWhy)과 같은 기준: FA, 원 구단 방출 동의 기간(ovrOpportunityActive), 그 밖은 불가 사유. 화면은 읽기만 한다(난수·상태 변경 없음) */
+const OVAV_LG=[['all','전체'],['MLB',lgName('MLB')],['AAA','트리플A'],['NPB',lgName('NPB')],['CPBL',lgName('CPBL')],['LMB','멕시코리그']];
+function ovAvF(){ const f=UI.ovAv=UI.ovAv||{}; for(const [k,v] of Object.entries({lg:'all',kind:'all',st:'open',sc:0,will:0}))if(f[k]==null)f[k]=v; return f; }
+function ovlAvailView(){ const f=ovAvF(), seg=(k,opts)=>`<div class="seg" role="group">${opts.map(([v,l])=>`<button type="button" data-a="ovAv" data-v="${k}:${v}" class="${String(f[k])===String(v)?'on':''}" aria-pressed="${String(f[k])===String(v)}">${l}</button>`).join('')}</div>`;
+  let pool=ovPublicRows().filter(e=>e.lg&&OVL_C[e.lg]&&(f.lg==='all'||e.lg===f.lg)&&(f.kind==='all'||!!e.P===(f.kind==='P')));
+  const rows=[]; let hidden=0;
+  for(const e of pool){ let why=''; try{ why=ovqRosterWhy(e); }catch(x){ why='확인할 수 없습니다.'; } const fa=!!(e.fa||(e.ct&&e.ct.y<=0)), rel=!fa&&!why&&ovrOpportunityActive(e);
+    if(f.st==='open'&&why)continue; if(f.st==='fa'&&!fa)continue;
+    const q=ovClubRosterPerson({id:e.i,name:e.n,pos:wpsPos(e),isP:!!e.P,age:e.a},G.year); if(f.sc&&!q.S?.overall){ hidden++; continue; } if(f.will&&!(q.W&&q.W.v>=f.will))continue;
+    rows.push({e,q,why,fa,rel}); }
+  const hi=r=>r.q.S?.overall?.hi??-1; rows.sort((a,b)=>Number(!!a.why)-Number(!!b.why)||Number(!a.q.S?.overall)-Number(!b.q.S?.overall)||hi(b)-hi(a)||(b.q.W?.v||0)-(a.q.W?.v||0)); const N=80, shown=rows.slice(0,N);
+  const st=r=>r.fa?'<span class="pill acc">FA</span>':r.rel?`<span class="pill good">방출 동의 · ${dmd(r.e.kop.end)}까지</span>`:r.why?`<span class="pill warn" title="${esc(r.why)}">불가</span>`:'<span class="pill">문의 가능</span>';
+  const ask=r=>{ if(r.why)return '<span class="muted">—</span>'; try{ return usdT(ovqRosterQuote(r.e)); }catch(x){ return '<span class="muted">—</span>'; } };
+  const row=r=>`<tr data-ov-player="${esc(String(r.e.i))}"><td>${ovClubRosterName(r.q)}</td><td>${ovqTeamBtn(r.e.lg,r.e.c,ovlNm(r.e.lg,r.e.c))} <span class="small muted">${esc(OVL_LBL[r.e.lg]||'')}</span></td><td><span class="pp">${esc(r.q.pos||'—')}</span></td><td>${Number.isFinite(r.e.a)?r.e.a:'—'}</td><td>${r.q.S?.overall?`<span class="ov-public-rating">${r.q.S.overall.lo}~${r.q.S.overall.hi}</span>`:'<span class="muted">미조사</span>'}</td><td class="ov-will-cell">${r.q.W?`<span class="pill ${r.q.W.cls}" title="${esc(kboWillTxt(r.q.W))}">${esc(r.q.W.l)} ${r.q.W.v}</span>`:'<span class="muted">—</span>'}</td><td>${st(r)}</td><td>${ask(r)}</td></tr>`;
+  const filt=`<div class="ov-roster-filters ov-public-filters">${seg('lg',OVAV_LG)}${seg('kind',[['all','전체'],['B','타자'],['P','투수']])}${seg('st',[['open','지금 문의 가능'],['fa','FA만'],['all','전체']])}${seg('will',[[0,'한국행 전체'],[30,'반반 이상'],[50,'긍정적 이상']])}${seg('sc',[[0,'조사 안 된 선수 포함'],[1,'스카우트 조사 선수만']])}</div>`;
+  const body=shown.length?`<div class="ov-roster-scroll ov-public-scroll" role="region" tabindex="0" aria-label="영입 가능 선수 표"><table class="tbl rt ov-roster-table ov-public-table"><thead><tr><th scope="col">선수</th><th scope="col">소속</th><th scope="col">포지션</th><th scope="col">나이</th><th scope="col">종합 추정</th><th scope="col">한국행</th><th scope="col">상태</th><th scope="col">예상 요구</th></tr></thead><tbody>${shown.map(row).join('')}</tbody></table></div>`:'<p class="small muted">조건에 맞는 선수가 없습니다.</p>';
+  const note=`<p class="small muted">${rows.length}명${rows.length>N?` 중 종합 추정 상위 ${N}명`:''}${f.sc&&hidden?` · 스카우트가 아직 조사하지 않은 ${hidden}명은 숨김(스카우트 배치판에서 그 리그에 스카우트를 보내면 보입니다)`:''}. 'FA'와 '방출 동의'는 이적료 없이 바로 문의할 수 있고, 예상 요구는 한국행 의향을 반영한 금액입니다. 스카우트가 조사한 선수를 먼저 보여 줍니다. 선수를 누르면 문의·관찰 화면으로 갑니다.</p>`;
+  return csec('영입 가능 선수 · 해외 리그 전체','<div class="ovav">'+filt+body+note+'</div>'); }
+/* 리그 전체 FA·방출 선수 한곳에(카페 12-01 응애박: "해외리그 fa 선수는 일일이 들어가봐야 하나요"). 구단 화면의 'FA·방출만'과 같은 기준(ovClubRosterPerson.free) */
+function ovlFreeView(lg){ const L=[]; OVL_C[lg].forEach((_,c)=>{ for(const p of ovClubPlayers(lg,c,G.year)){ const q=ovClubRosterPerson(p,G.year); if(q.free)L.push({q,c}); } });
+  const hi=x=>x.q.S?.overall?.hi??-1; L.sort((a,b)=>hi(b)-hi(a)||(b.q.W?.v||0)-(a.q.W?.v||0));
+  const row=({q,c})=>`<tr data-ov-player="${esc(String(q.id))}"><td>${ovClubRosterName(q)}</td><td>${ovqTeamBtn(lg,c,ovlNm(lg,c))}</td><td><span class="pp">${esc(q.pos||'—')}</span></td><td>${Number.isFinite(q.displayAge)?q.displayAge:'—'}</td><td>${q.S?.overall?`<span class="ov-public-rating">${q.S.overall.lo}~${q.S.overall.hi}</span>`:'<span class="muted">—</span>'}</td><td class="ov-will-cell"><span class="pill ${q.W.cls}" title="${esc(kboWillTxt(q.W))}">${esc(q.W.l)} ${q.W.v}</span></td></tr>`;
+  return csec(`${esc(OVL_LBL[lg])} FA·방출 선수 <em>${L.length}명</em>`,L.length?`<div class="ovav ov-roster-scroll ov-public-scroll" role="region" tabindex="0" aria-label="FA·방출 선수 표"><table class="tbl rt ov-roster-table ov-public-table"><thead><tr><th scope="col">선수</th><th scope="col">소속</th><th scope="col">포지션</th><th scope="col">나이</th><th scope="col">종합 추정</th><th scope="col">한국행</th></tr></thead><tbody>${L.map(row).join('')}</tbody></table></div><p class="small muted">계약이 끝났거나 원 구단이 풀어 준 선수입니다. 이적료 없이 데려올 수 있습니다. 종합 추정이 높은 순입니다.</p>`:'<p class="small muted">지금 이 리그에 FA·방출 선수가 없습니다.</p>'); }
 /* 리그 한 곳의 기록 선수: ovlTopPool(해외파·외국인 후보·해외 후보군) + 전체 리그 선수단. NPB 2군은 뺀다 */
 function ovlLgPool(lg){ const P=ovlTopPool(), K=l=>l==='NPB 2군'?'':ovlKey(l), R=P.R.filter(r=>K(r.lvl)===lg), seen=new Set(R.map(r=>String(r.id)));
   for(const e of [...ovPublicRows(),...(G.ovr?.A||[])]){ if(seen.has(String(e.i)))continue; const l=ovrYearLine(e,P.y,lg,!!P.last); if(!l||K(l.lvl)!==lg)continue;
@@ -49016,7 +49190,7 @@ function ibdPlayersIn(m,skip){ const s=ibdTxt(m), seen=new Set(), L=[];
 function ibdPlayers(L){ const sy=period()!=='season'&&period()!=='post'&&dobj(G.day).m<=3?G.year-1:G.year; /* 겨울(1~3월)에는 지난 시즌 기록: 연봉조정 근거(사용자 피드백 11-05) */ return ibdSec(`소식에 나온 선수 <em>${L.length}명</em>`,`<table class="ibd-t"><thead><tr><th>선수</th><th>소속</th><th>포지션</th><th>나이</th><th>종합</th><th>${sy===G.year?'올해':sy+'년'} 1군</th></tr></thead><tbody>${L.map(p=>{ const o=ibdOvr(p);
     return `<tr><td><button class="lnk" data-a="player" data-v="${p.id}">${esc(p.name)}</button></td><td>${p.team!=null?badge(p.team,14)+' '+esc(tnick(p.team)):'-'}</td><td>${esc(posLabel(p))}</td><td>${p.age}</td><td><b style="color:${o!=null?rcol(o):'var(--muted)'}">${o!=null?dv(o):'?'}</b></td><td class="small">${esc(statLine(seasonTotal(p,sy,'1군'),p))}</td></tr>`; }).join('')}</tbody></table>`,'ibd-wide'); }
 /* 수비 배치: 세로로 본 구장 위에 선발 야수(타순 번호), 옆에 선발진·불펜 */
-function ibdForm(tid,title){ const d=depth(tid), ord=new Map(d.start.map((p,i)=>[p.id,i+1]));
+function ibdForm(tid,title){ const d=depth(tid), ord=new Map(orderList(d.start,tid).map((p,i)=>[p.id,i+1])); /* 실제 타순(경기와 같은 orderList). d.start는 포지션 순서라 번호가 어긋났다(카페 12-01) */
   const dot=(p,x,y,lab)=>{ if(!p)return ''; const o=ibdOvr(p), r=11;
     return `<g class="pfd ok"><title>${esc(p.name)} · ${lab}${o!=null?' · 종합 '+dv(o):''}</title><circle cx="${x}" cy="${y}" r="${r}" fill="${o!=null?rcol(o):'#5b6b79'}" stroke="#0b1014" stroke-width="1.2"/><text x="${x}" y="${y+3.6}" text-anchor="middle" class="pfd-v">${ord.get(p.id)||''}</text>${y+r+10>214?`<text x="${x+r+4}" y="${y+4}" class="pfd-l">${esc(p.name)}</text>`:`<text x="${x}" y="${y+r+10}" text-anchor="middle" class="pfd-l">${esc(p.name)}</text>`}</g>`; }; /* 포수는 구장 아래 끝이라 이름을 오른쪽에 */
   const dots=FIELD.map(k=>dot(d.ln[k],POS_XY[k][0],POS_XY[k][1],POSK[k])).join('')+(d.ln.DH?`<text x="38" y="178" text-anchor="middle" class="pfd-l">지명타자</text>${dot(d.ln.DH,38,194,'지명타자')}`:'');
@@ -50254,7 +50428,7 @@ function tradeInsight(tid,give,get){
 }
 
 /* 드래프트 센터(스카우트 1단계): 정답 같은 모의 지명 대신 '우리 차례에 남을 확률'과 소문. AI의 실제 지명 함수는 쓰지 않는다(65_draft_odds) */
-function doChip(o){ if(!o)return ''; if(o.av==null)return '<span class="do-chip muted">'+(o.noPick==='pass'?'남은 지명 건너뛰기':'지명권 없음')+'</span>'; const v=o.av; return `<span class="do-chip ${v>=.7?'good':v>=.35?'':'warn'}" title="${esc(o.top?`가장 먼저 데려갈 듯한 구단: ${tshort(o.top.tid)} (${doPct(o.top.s)})`:'')}">남을 확률 ${doPct(v)}</span>`; }
+function doChip(o,short){ if(!o)return ''; if(o.av==null)return '<span class="do-chip muted">'+(o.noPick==='pass'?'남은 지명 건너뛰기':'지명권 없음')+'</span>'; const v=o.av; return `<span class="do-chip ${v>=.7?'good':v>=.35?'':'warn'}" title="${esc(o.top?`가장 먼저 데려갈 듯한 구단: ${tshort(o.top.tid)} (${doPct(o.top.s)})`:'')}">${short?"":"남을 확률 "}${doPct(v)}</span>`; } /* short: 머리글이 이미 "남을 확률"인 표(31_draft_board) */
 function draftCenter(all,mine){ const O=draftOdds(G.user), live=G.draft&&!G.draft.done; const pk=O.pick;
   const L=all.slice(0,40).map(x=>Object.assign({o:O.P[x.p.id]},x)).filter(x=>x.o);
   const hi=L.filter(x=>x.o.av>=.7).slice(0,3), mid=L.filter(x=>x.o.av>=.3&&x.o.av<.7).slice(0,3), lo=L.filter(x=>x.o.av<.3).slice(0,3);
@@ -51472,7 +51646,7 @@ function dcurChip(rp){ const k=rp&&typeof rp.cur==='number'&&isFinite(rp.cur); r
 function sonTag(p){ const o=fatherOf(p); return o?`<button class="lnk" data-a="person" data-v="ob:${o.id}">${esc(o.name)}</button>의 아들`:''; }
 function draftCandidateTable(list,mine){
   if(!list.length)return '<p class="small muted">조건에 맞는 후보가 없습니다.</p>';
-  return `<div class="tw"><table class="sqt candidate-table"><thead><tr>${['선수','스카우트','언론','구분','학교','투타','아마 기록','현재·잠재력 추정','남을 확률','관찰','행동'].map(l=>`<th>${l}</th>`).join('')}</tr></thead><tbody>${list.map(({p,rp,rk})=>{const star=(G.shortlist||[]).includes(p.id);return `<tr${rowProxy()}><td><button class="candidate-name" data-rowgo data-a="player" data-v="${p.id}">${avImg(p)}<span>${esc(p.name)}<small>${posLabel(p)} · ${p.age}세${fatherOf(p)?` · ${esc(fatherOf(p).name)}의 아들`:''}${u18Of(p)?' · U-18 대표':''}</small></span></button></td><td>${rk}</td><td>${p.press||'-'}</td><td>${p.college?'대졸':'고졸'}</td><td>${esc(p.school||'-')}</td><td>${hand(p)}</td><td class="candidate-note"><span class="cn-l1">${esc(amShort(p))||'기록 없음'}</span><small class="block cn-l2" title="${esc(`학년별 ${p.isP?'ERA':'OPS'} 흐름${p.isP&&amVm(p)?' · '+amVmTxt(p):''}`)}">${amTrendHtml(p,!!p.isP,!!p.college)}${amSlTag(p)}${p.isP&&amVm(p)?` · ${esc(amVmTxt(p))}`:''}</small></td><td class="cn-pot">${dcurChip(rp)} ${dpotChip(rp)}<small class="cn-risk ${rp.risk==='높음'?'bad':'muted'}">위험 ${esc(rp.risk||'미확인')}${p.amInj?' · 부상':''}</small></td><td>${typeof doChip==='function'?doChip((_dbO||{P:{}}).P[p.id]):''}</td><td class="num">${obsCount(p)?obsCount(p)+'회':'<b class="bad">0회</b>'}</td><td>${mine?`${star?'<span class="pill acc">관심</span> ':''}${dPickBtn(p)}`:`<button class="tc-i${star?' on':''}" data-a="star" data-v="${p.id}">${star?'관심 중':'관심'}</button>`}</td></tr>`;}).join('')}</tbody></table></div>`;
+  return `<div class="tw"><table class="sqt candidate-table"><thead><tr>${['선수','스카우트','언론','구분','학교','투타','아마 기록','현재·잠재력 추정','남을 확률','관찰','행동'].map(l=>`<th>${l}</th>`).join('')}</tr></thead><tbody>${list.map(({p,rp,rk})=>{const star=(G.shortlist||[]).includes(p.id);return `<tr${rowProxy()}><td><button class="candidate-name" data-rowgo data-a="player" data-v="${p.id}">${avImg(p)}<span>${esc(p.name)}<small>${posLabel(p)} · ${p.age}세${fatherOf(p)?` · ${esc(fatherOf(p).name)}의 아들`:''}${u18Of(p)?' · U-18 대표':''}</small></span></button></td><td>${rk}</td><td>${p.press||'-'}</td><td>${p.college?'대졸':'고졸'}</td><td>${esc(p.school||'-')}</td><td>${hand(p)}</td><td class="candidate-note"><span class="cn-l1">${esc(amShort(p))||'기록 없음'}</span><small class="block cn-l2" title="${esc(`학년별 ${p.isP?'ERA':'OPS'} 흐름${p.isP&&amVm(p)?' · '+amVmTxt(p):''}`)}">${amTrendHtml(p,!!p.isP,!!p.college)}${amSlTag(p)}${p.isP&&amVm(p)?` · ${esc(amVmTxt(p))}`:''}</small></td><td class="cn-pot">${dcurChip(rp)} ${dpotChip(rp)}<small class="cn-risk ${rp.risk==='높음'?'bad':'muted'}">위험 ${esc(rp.risk||'미확인')}${p.amInj?' · 부상':''}</small></td><td>${typeof doChip==='function'?doChip((_dbO||{P:{}}).P[p.id],1):''}</td><td class="num">${obsCount(p)?obsCount(p)+'회':'<b class="bad">0회</b>'}</td><td>${mine?`${star?'<span class="pill acc">관심</span> ':''}${dPickBtn(p)}`:`<button class="tc-i${star?' on':''}" data-a="star" data-v="${p.id}">${star?'관심 중':'관심'}</button>`}</td></tr>`;}).join('')}</tbody></table></div>`;
 }
 function dcard(p,rp,rk,mine){
   const star=(G.shortlist||[]).includes(p.id);
@@ -51860,7 +52034,7 @@ function dataPage(){ if(fmOn()&&!UI._smk)return dataFM(); /* PC: FM식 데이터
       <details class="analyst-role-help"><summary>역할 설명</summary><div class="list">${Object.entries(AROLE).map(([k,r])=>`<div class="item" style="cursor:default"><span class="nm"><b>${r.l}</b> ${hiI(r.d)}</span></div>`).join('')}</div></details>`;
   if(UI._smk)return body; const rep=last?`<div class="eyebrow">${dsh(last.day)} 보고</div><p class="small" style="white-space:pre-line">${esc(last.body)}</p>`:'<p class="small muted">시즌 중 매달 말 보고가 옵니다.</p>';
   return csec('전력분석·데이터팀',body+smkLink('an','분석원 채용'),`<span class="small muted">연 ${money(anaSal())}</span>`)+csec('분석 보고',rep); }
-function scoutTeamPage(){ return scoutPage2(()=>fmOn()?scoutFM():csec('스카우트 팀',scoutBody(),`<span class="small muted">${G.scouts.length}/${scoutMax()}</span>`)); } /* PC: FM식 스카우팅 센터(34b_staff_fm.js), 옆 탭은 지역 정보망(33b_scout_map.js) */
+function scoutTeamPage(){ return scoutPage2(()=>fmOn()?scoutFM():csec('스카우트 팀',scoutBody(),`<span class="small muted">${scCount()}/${scoutMax()}</span>`)); } /* PC: FM식 스카우팅 센터(34b_staff_fm.js), 옆 탭은 지역 정보망(33b_scout_map.js) */
 /* 예전 '스카우팅' 탭: 드래프트는 영입·계약, 스카우트 팀은 스태프, 해외 스카우트망은 외국인 화면으로 옮겼다 */
 function scoutView(){ return transferView(); }
 /* ---------- 스태프·육성 ---------- */
@@ -51905,6 +52079,12 @@ const coachJoinNote=c=>staffPending(c)?`${c.jy||c.cs}시즌 합류 전 · 그때
 function coachStats(c,tid){ const current=coachesOf(tid)[c.role]===c, away=c.sisAway>G.day, pend=current&&!away&&staffPending(c), now=current&&!pend; const e=k=>effC(c,tid,k,!now); const m=G.mgr[tid];
   const d=k=>{ if(away)return '';const raw=e(k)-c[k],v=dv(e(k))-dv(c[k]);if(!v)return '';const why=(raw>0?`${m?m.name+' ':''}감독 사단 보정`:`${m?m.name+' ':''}감독과 사단 밖 궁합 보정`)+` · 기본 ${dv(c[k])} → ${now?'현재':'합류 후'} ${dv(e(k))} (100점 척도, 이미 반영)`;return `<i class="${v>0?'up':'dn'}" title="${esc(why)}">${v>0?'+':''}${v}</i>`; };
   return `<span class="cst"><span>${now?'현재 지도':'합류 후 지도'}</span>${rchip(e('sk'))}${d('sk')}</span><span class="cst"><span>${now?'현재 육성':'합류 후 육성'}</span>${rchip(e('dv'))}${d('dv')}</span>${away?`<span class="pill warn" title="연수 중에는 이 자리가 빈자리처럼 돌아갑니다">연수 중 · ${dmd(c.sisAway)} 복귀</span>`:pend?`<span class="pill coach-join" title="능력이 떨어진 것이 아닙니다. 새 계약은 ${c.jy||c.cs}시즌부터라 그전까지 팀 지도·육성 계산에서 이 자리를 빈자리로 칩니다.">${coachJoinNote(c)}</span>`:staffPending(c)?`<span class="pill" title="합류 전까지는 그 구단에서 이 자리를 빈자리로 칩니다">${c.jy||c.cs}시즌 합류 예정</span>`:''}`; }
+/* 보직 변경 제안(owner 12-01, 89e coachMoveTerms): 보직마다 그 코치의 선호를 붙여 고르고, 고른 뒤 조건을 보고 확정 */
+function coachMoveRow(k,c){ if(!c||G.unemp)return ''; const cur=UI.cmv&&UI.cmv.k===k?UI.cmv.to:'', C=coachesOf(G.user);
+  const opts=CKEYS.filter(r=>r!==k).map(r=>{ const p=cRolePref(c,r); return `<option value="${r}"${r===cur?' selected':''}>${esc(CROLE[r].l)} · ${CRP_L[p]}${C[r]?' (맞바꿈: '+esc(C[r].name)+')':' (빈자리)'}</option>`; }).join('');
+  const T=cur?coachMoveTerms(k,cur):null;
+  const go=T?(T.why?`<span class="small warn">${esc(T.why)}</span>`:`<button class="btn small primary" data-a="coachMove" data-v="${k}:${cur}">${esc(CROLE[cur].l)}(으)로 옮기기<i class="pc-s">${T.p==='ok'?'연봉 10% 인상 · 연 '+money(T.sal):'연봉 그대로'}${T.old?' · '+esc(T.old.name)+'은(는) '+esc(CROLE[k].l)+'(으)로'+(T.po==='ok'?'(10% 인상)':''):''}</i></button>`):'';
+  return `<div class="row wrap"><label class="small">보직 변경 제안 <select data-a="coachMoveAsk" data-v="${k}" aria-label="${esc(c.name)} 보직 변경"><option value="">보직 고르기</option>${opts}</select></label>${go}</div>`; }
 /* 우리 코치 연장·승격 */
 function coachDealRow(k,c){ const E=[1,2].map(a=>coachExtTerms(k,a)).filter(T=>T&&!T.why); const P=promoteTerms(k); let h='';
   if(E.length)h+=E.map(T=>`<button class="btn small" data-a="extCoach" data-v="${k}:${T.add}">${T.add}년 연장<i class="pc-s">연 ${money(T.sal)}</i></button>`).join('');
@@ -51919,7 +52099,7 @@ function coachSlot(k){ const C=coachesOf(G.user); const c=C[k]; const r=CROLE[k]
     <div class="csl-n">${avImg({persona:'coach',pid:c.id,name:c.name,age:c.age,team:G.user})}${esc(c.name)} <span class="small muted">${c.age}세${sq3CoachTxt(k)}</span></div>
     <div class="csl-s">${coachStats(c,G.user)}</div>${coachAbBox(c)}
     <div class="small muted">${esc(c.car)} · 연 ${money(c.sal)} · ${ctLeftTxt(c)}</div>
-    ${staffBioBox(c,'coach',G.user)}${coachStudySummary(c)}<div class="csl-acts">${coachDealRow(k,c)}<div class="row">${coachStudyEntry(c,k)}<button class="btn small" data-a="person" data-v="c:${k}">인물 카드</button><button class="btn small" data-a="coachFind" data-v="${k}">교체</button>${UI.cfire===k?`<button class="btn small danger" data-a="fireCoach" data-v="${k}">정말 계약 해지</button>`:`<button class="btn small danger" data-a="cfireAsk" data-v="${k}">계약 해지</button>`}</div></div></div>`; }
+    ${staffBioBox(c,'coach',G.user)}${coachStudySummary(c)}<div class="csl-acts">${coachDealRow(k,c)}${coachMoveRow(k,c)}<div class="row">${coachStudyEntry(c,k)}<button class="btn small" data-a="person" data-v="c:${k}">인물 카드</button><button class="btn small" data-a="coachFind" data-v="${k}">교체</button>${UI.cfire===k?`<button class="btn small danger" data-a="fireCoach" data-v="${k}">정말 계약 해지</button>`:`<button class="btn small danger" data-a="cfireAsk" data-v="${k}">계약 해지</button>`}</div></div></div>`; }
 function chanceTxt(p){ return p>=.65?'응할 가능성 큼':p>=.45?'반반':p>=.25?'쉽지 않음':'거의 어려움'; }
 function coachOther(role,srt){ const C=coachesOf(G.user); const SF={tot:c=>-(c.sk+c.dv),sk:c=>-c.sk,dv:c=>-c.dv,sal:c=>c.sal};
   const L=[]; for(const t of G.teams){ if(t.id===G.user)continue; const TC=G.coach&&G.coach[t.id]; if(!TC)continue; for(const k of CKEYS){ const c=TC[k]; if(c&&(role==='all'||k===role))L.push({t,k,c}); } }
@@ -52025,7 +52205,7 @@ function cmkFold(title,sum,body){ const mob=typeof matchMedia==='function'&&matc
 function stMineAside(k){ const st=n=>'★'.repeat(n)+'<i class="off">'+'★'.repeat(5-n)+'</i>';
   if(k==='sc'){ const f=UI.scF||'all'; const L=[...G.scouts].sort((a,b)=>a.skill-b.skill||b.sal-a.sal); const job=s=>s.role==='intl'?`해외 ${IREG[s.region]?IREG[s.region].l:s.region}`:`${s.role==='pro'?'프로':'아마'} ${s.region||''}`;
     const row=s=>{ const hit=f==='hi'?s.skill<4:f==='P'||f==='B'?s.spec===f:false; return `<div class="cmk-mi${hit?' hit':''}">${avImg({persona:'staff',role:'sc',pid:s.id,name:s.name,age:s.age})}<span><b>${staffNameLink(s,'scout')}</b><i>${esc(job(s))}${s.spec?` · ${SC_SPEC[s.spec]}`:''}</i></span><span class="anstar">${st(s.skill)}</span><em>${money(s.sal)}</em><small class="cmk-v">${[['pitch','투수'],['bat','타자'],['potential','잠재력']].map(([x,l])=>`<span><i>${l}</i>${rchip(staffOfficeV(s,'scout',x))}</span>`).join('')}<button class="tc-i cmk-fire" data-a="fireScout" data-v="${s.id}">계약 해지</button></small></div>`; }; /* 그 자리에서 바로 정리(사용자 11-08, 확인창은 기존 결재 안내) */ /* 후보 카드와 같은 평가값으로 비교 */
-    return `<aside class="cmk-cur">${cmkFold(`지금 우리 스카우트 ${G.scouts.length}/${scoutMax()}명`,L.length?`가장 낮은 ${esc(L[0].name)} ★${L[0].skill}`:'없음',`${L.length?L.map(row).join(''):'<p class="small muted">스카우트가 없습니다.</p>'}<p class="small muted">능력 낮은 순. ${f==='P'||f==='B'?`${SC_SPEC[f]} 특기자 강조`:f==='hi'?'능력 4 미만 강조(교체 후보)':'필터를 고르면 그 인원을 강조해 보여 줍니다'}${stCapNote('sc')?' · '+stCapNote('sc'):''}</p>`)}</aside>`; }
+    return `<aside class="cmk-cur">${cmkFold(`지금 우리 스카우트 ${scCount()}/${scoutMax()}명`,L.length?`가장 낮은 ${esc(L[0].name)} ★${L[0].skill}`:'없음',`${L.length?L.map(row).join(''):'<p class="small muted">스카우트가 없습니다.</p>'}<p class="small muted">능력 낮은 순. ${f==='P'||f==='B'?`${SC_SPEC[f]} 특기자 강조`:f==='hi'?'능력 4 미만 강조(교체 후보)':'필터를 고르면 그 인원을 강조해 보여 줍니다'}${stCapNote('sc')?' · '+stCapNote('sc'):''}</p>`)}</aside>`; }
   const L=anaList(); const f=UI.anF||'all'; const byR=r=>L.filter(a=>a.role===r);
   const row=a=>{ const hit=f==='hi'?a.skill<4:AROLE[f]?a.role===f:false; return `<div class="cmk-mi${hit?' hit':''}">${avImg({persona:'staff',role:'ana',pid:a.id,name:a.name,age:a.age})}<span><b>${staffNameLink(a,'analyst')}</b><i>${AROLE[a.role].l}</i></span><span class="anstar">${st(a.skill)}</span><em>${money(a.sal)}</em><small class="cmk-v">${[['opp','상대분석'],['trk','트래킹'],['vid','영상']].map(([x,l])=>`<span><i>${l}</i>${rchip(staffOfficeV(a,'analyst',x))}</span>`).join('')}<button class="tc-i cmk-fire" data-a="anaFire" data-v="${a.id}">계약 해지</button></small></div>`; };
   const empty=Object.keys(AROLE).filter(r=>!byR(r).length).map(r=>AROLE[r].l);
@@ -52069,9 +52249,9 @@ function staffFM(){ const tids=G.teams.map(t=>t.id), C=coachesOf(G.user), m=G.mg
   const sk=a=>a.length?avg(a.map(s=>s.skill||0)):0;
   const sRows=[{l:'스카우트 수',v:G.scouts.length,all:tids.map(t=>scOf(t).length)},{l:'스카우트 실력',v:sk(G.scouts),all:tids.map(t=>sk(scOf(t)))},...['opp','trk','vid'].map(r=>({l:AROLE[r].l.replace(' 데이터',''),v:anaPow(r,G.user),all:tids.map(t=>anaPow(r,t))}))];
   const A=anaList(), reg=[...new Set(G.scouts.map(s=>s.role==='intl'?'해외':s.region||'국내'))];
-  const scT=`<div class="sf-tw"><table class="sf-t"><thead><tr><th>직책</th><th>이름</th><th>고향</th><th>나이</th><th>실력</th><th>연봉</th></tr></thead><tbody>${G.scouts.map(s=>`<tr><td>스카우트 · ${esc(s.role==='intl'&&IREG[s.region]?IREG[s.region].l:s.region||SROLE[s.role||'am'])}</td><td><button class="lnk" data-a="person" data-v="sc:${s.id}">${esc(s.name)}</button></td><td>${esc(scHomeTxt(s))}</td><td>${s.age}</td><td>${sfStars(s.skill||0)}</td><td>${money(s.sal)}</td></tr>`).join('')}${A.map(a=>`<tr><td>분석원 · ${esc(AROLE[a.role].l)}</td><td><button class="lnk" data-a="person" data-v="an:${a.id}">${esc(a.name)}</button></td><td>-</td><td>${a.age}</td><td>${sfStars(a.skill||0)}</td><td>${money(a.sal)}</td></tr>`).join('')}${G.scouts.length<scoutMax()?`<tr class="miss"><td>스카우트</td><td colspan="3">빈자리 ${scoutMax()-G.scouts.length}명</td><td><button class="btn small" data-a="smkGo" data-v="sc">채용</button></td></tr>`:''}</tbody></table></div>`;
-  const col2=`<div class="sf-c">${sfHead('스카우트·전력분석',`스카우트 ${G.scouts.length}/${scoutMax()} · 분석원 ${A.length}/${ANA_MAX}`,[[G.scouts.filter(s=>(s.role||'am')==='am').length,G.scouts.length,'아마추어 스카우트'],[G.scouts.filter(s=>s.role==='pro').length,G.scouts.length,'프로 스카우트'],[G.scouts.filter(s=>s.role==='intl').length,G.scouts.length,'해외 스카우트'],...['opp','trk','vid'].map(r=>anaRoleRow(r,A))],
-      [...G.scouts.map(s=>['#5b7285','#7aa0b8','#4fa3ff','#3fb871','#f0b429'][clamp((s.skill||1)-1,0,4)]),...Array(Math.max(0,scoutMax()-G.scouts.length)).fill(null),...A.map(a=>'#b48ead')],'',`담당 지역 ${reg.length?esc(reg.join(', ')):'없음'}${G.scouts.length<scoutMax()?` · 스카우트 자리 ${scoutMax()-G.scouts.length}곳 남음`:''}<br>${esc(anaRuleTxt())}`)}
+  const scT=`<div class="sf-tw"><table class="sf-t"><thead><tr><th>직책</th><th>이름</th><th>고향</th><th>나이</th><th>실력</th><th>연봉</th></tr></thead><tbody>${G.scouts.map(s=>`<tr><td>스카우트 · ${esc(s.role==='intl'&&IREG[s.region]?IREG[s.region].l:s.region||SROLE[s.role||'am'])}</td><td><button class="lnk" data-a="person" data-v="sc:${s.id}">${esc(s.name)}</button></td><td>${esc(scHomeTxt(s))}</td><td>${s.age}</td><td>${sfStars(s.skill||0)}</td><td>${money(s.sal)}</td></tr>`).join('')}${A.map(a=>`<tr><td>분석원 · ${esc(AROLE[a.role].l)}</td><td><button class="lnk" data-a="person" data-v="an:${a.id}">${esc(a.name)}</button></td><td>-</td><td>${a.age}</td><td>${sfStars(a.skill||0)}</td><td>${money(a.sal)}</td></tr>`).join('')}${scCount()<scoutMax()?`<tr class="miss"><td>스카우트</td><td colspan="3">빈자리 ${scoutMax()-G.scouts.length}명</td><td><button class="btn small" data-a="smkGo" data-v="sc">채용</button></td></tr>`:''}</tbody></table></div>`;
+  const col2=`<div class="sf-c">${sfHead('스카우트·전력분석',`스카우트 ${scCount()}/${scoutMax()} · 분석원 ${A.length}/${ANA_MAX}`,[[G.scouts.filter(s=>(s.role||'am')==='am').length,G.scouts.length,'아마추어 스카우트'],[G.scouts.filter(s=>s.role==='pro').length,G.scouts.length,'프로 스카우트'],[G.scouts.filter(s=>s.role==='intl').length,G.scouts.length,'해외 스카우트'],...['opp','trk','vid'].map(r=>anaRoleRow(r,A))],
+      [...G.scouts.map(s=>['#5b7285','#7aa0b8','#4fa3ff','#3fb871','#f0b429'][clamp((s.skill||1)-1,0,4)]),...Array(Math.max(0,scoutMax()-scCount())).fill(null),...A.map(a=>'#b48ead')],'',`담당 지역 ${reg.length?esc(reg.join(', ')):'없음'}${scCount()<scoutMax()?` · 스카우트 자리 ${scoutMax()-G.scouts.length}곳 남음`:''}<br>${esc(anaRuleTxt())}`)}
     ${sfChart(`스카우트·분석 비교 · 리그 ${G.teams.length}개 구단`,sRows,0,Math.max(6,...sRows.flatMap(r=>r.all)),v=>(Math.round(v*10)/10).toString())}<section class="sf-list"><h3>스카우트·분석원 명단</h3>${scT}</section></div>`;
   /* 의무·부상 */
   const injN=t=>Object.values(G.players).filter(p=>p.team===t&&!(p.joinY>G.year)&&p.injOut>0).length /* 상무 복무 부상자도(검수 11-09zy) */, hyOf=t=>Object.values(G.players).flatMap(p=>(p.injHist||[]).filter(x=>x.y===G.year&&injTm(p,x)===t)), injY=t=>hyOf(t).length, injD=t=>sum(hyOf(t).map(x=>x.days||0)); /* 차출 중 재활 선수 포함, 부상은 다친 때 구단으로(검수 11-09t) */
@@ -52162,7 +52342,7 @@ function scoutFM(){ const S=G.scouts||[], ch=scoutChief(), sel=UI.scSel&&S.find(
   const draft=(G.draftClass||[]).map(id=>G.players[id]).filter(p=>p&&p.prospect), fm=(G.fmarket||[]).map(id=>G.players[id]).filter(p=>p&&p.team==null);
   const proT=r=>G.teams.filter(t=>t.id!==G.user&&teamScoutReg(t.id)===r), dDone=!!(G.draft&&G.draft.done&&(G.draft.y||G.year)===G.year), dd=G.cal&&G.cal.draft;
   /* 스카우트 배정 */
-  const asg=`<section class="card scn-asg"><div class="row between"><h3>스카우트 배정 <em>${S.length}/${scoutMax()}명</em></h3>${sel?`<span class="small warn">${esc(sel.name)}: 옆 '지식 범위'에서 새 담당 칸을 누르세요</span>`:'<button class="btn small" data-a="smkGo" data-v="sc">채용</button>'}</div><div class="sf-tw"><table class="sf-t scn-t"><thead><tr><th>이름</th><th>능력</th><th>담당</th><th>연봉</th><th></th></tr></thead><tbody>${S.map(s=>{ const ad=G.day-(s.since??-999)<30;
+  const asg=`<section class="card scn-asg"><div class="row between"><h3>스카우트 배정 <em>${scCount()}/${scoutMax()}명</em></h3>${sel?`<span class="small warn">${esc(sel.name)}: 옆 '지식 범위'에서 새 담당 칸을 누르세요</span>`:'<button class="btn small" data-a="smkGo" data-v="sc">채용</button>'}</div><div class="sf-tw"><table class="sf-t scn-t"><thead><tr><th>이름</th><th>능력</th><th>담당</th><th>연봉</th><th></th></tr></thead><tbody>${S.map(s=>{ const ad=G.day-(s.since??-999)<30;
     return `<tr class="${sel&&sel.id===s.id?'sel':''}"><td><button class="lnk" data-a="person" data-v="sc:${s.id}">${esc(s.name)}</button>${ch&&ch.id===s.id?' <span class="pill acc">팀장</span>':''}<span class="scn-s">${s.age?s.age+'세 · ':''}${s.spec?SC_SPEC[s.spec]:'특기 없음'}${s.car?` · ${esc(s.car)}`:''}</span></td><td>${sfStars(s.skill||0)}</td><td>${esc(slot(s))}<span class="scn-s ${ad?'warn':''}">${ad?`적응 중 · ${dmd(s.since+30)}까지 능력 -1`:'정상 근무'}</span></td><td>${money(s.sal||0)}</td><td><button class="btn small${sel&&sel.id===s.id?' primary':''}" data-a="scSel" data-v="${s.id}">${sel&&sel.id===s.id?'취소':'배치 바꾸기'}</button> <button class="btn small" data-a="fireScout" data-v="${s.id}">해지</button></td></tr>`; }).join('')}${S.length<scoutMax()?`<tr class="miss"><td colspan="4">빈자리 ${scoutMax()-S.length}명</td><td><button class="btn small" data-a="smkGo" data-v="sc">채용</button></td></tr>`:''}</tbody></table></div></section>`;
   /* 진행 중인 과제: 배치된 자리마다 지금 하는 일, 아마추어 공백 */
   const K=[...new Set(S.map(s=>(s.role||'am')+':'+s.region))], ord={am:0,pro:1,intl:2}; K.sort((a,b)=>ord[a.split(':')[0]]-ord[b.split(':')[0]]);
@@ -53133,7 +53313,7 @@ function finDash(sum){ const b=budget(), t=team(G.user), ci=b.ci, L=(G.finLog||[
   return `<div class="fmd fin-d">${sum?sum.replace('class="card bsp-sec"','class="card bsp-sec fmd-sum"'):''}${fmBox('fmd-cash','보유 현금',`<span class="${t.cash<0?'bad':''}">${money(t.cash)}</span>`,[['결산 후 예상 현금',money(b.endCash)],...(loanDebt(G.user)>0?[['대출 잔액',money(loanDebt(G.user))]]:[]),...finReturnRows(b).map(([l,v])=>[l,money(v)]),['결산일',dmd(finYearEnd())],['지난 결산 후 현금',f?money(f.cash):'기록 없음']],fmArea(cash,'var(--team-hi)')+'<p class="fmd-note">월말 재무팀 기록과 오늘 값 · 점선은 결산까지의 예상</p>')}
     ${fmBox('fmd-room','예산 여유',`<span class="${b.roomGoal<0?'bad':''}">${money(b.roomGoal)}</span>`,[['올해 예상 수지',sg(b.I-b.E)],['모기업 지원 예상',b.indie?'없음':money(b.support)],['지난 시즌 순이익',f?sg(f.net):'기록 없음']],`<p class="fmd-note tipme">${roomFormula(b)}</p><div class="fmd-row">${fmArea(room,'var(--warn)')}<div class="fmd-chg"><span class="fmd-k">${chg.length?last.m+'월에 바뀐 항목':'바뀐 항목'}</span>${chg.map(z=>`<div class="fmd-li2"><span>${z.kind} · ${esc(z.l)}</span>${sg(z.eff)}</div>`).join('')||'<p class="fmd-note">월말 재무팀 보고가 오면 예산 여유를 바꾼 항목이 여기에 쌓입니다.</p>'}</div></div>`)}
     ${bud}<section class="card fmd-rule"><h3 class="fmd-h">규정 준수</h3><div class="fmd-rl">${R.map(([l,ok,d])=>`<div class="${ok?'ok':'ng'}"><b>${l} <span class="pill ${ok?'good':'bad'}">${ok?'준수':/하한/.test(l)?'미달':'초과'}</span></b><p>${d}</p></div>`).join('')}</div></section></div>`; }
-function fBudgetTag(cost){ const b=budget(); if(cost<=b.fRoom)return '<span class="pill good" title="보장액(계약금+연봉)은 외국인 배정 예산(시즌 전에 따로 떼어 둔 돈) 안에서 씁니다. 인센티브는 달성할 것으로 보고 일반 예산의 계약 옵션(예상) 항목에 잡혀서, 계약하면 연봉 여유(예산 기준)가 그만큼 줄어듭니다">보장액은 배정 예산 안 · 인센티브는 일반 예산</span>'; const ex=cost-b.fRoom; return b.roomGoal>=ex?`<span class="pill warn" title="외국인 배정 예산을 넘는 ${money(ex)}은 연봉 여유(예산 기준)에서 씁니다">배정 예산 초과 ${money(ex)} · 연봉 여유 사용</span>`:b.roomMax>=ex?`<span class="pill warn">예산 초과 ${money(ex)}</span>`:'<span class="pill bad">자금 부족</span>'; }
+function fBudgetTag(cost){ const b=budget(); if(cost<=b.fRoom)return '<span class="pill good" title="보장액(계약금+연봉)은 외국인 배정 예산(시즌 전에 따로 떼어 둔 돈) 안에서 씁니다. 인센티브는 달성할 것으로 보고 일반 예산의 계약 옵션(예상) 항목에 잡혀서, 계약하면 연봉 여유(예산 기준)가 그만큼 줄어듭니다">배정 예산 안</span>'; const ex=cost-b.fRoom; return b.roomGoal>=ex?`<span class="pill warn" title="외국인 배정 예산을 넘는 ${money(ex)}은 연봉 여유(예산 기준)에서 씁니다">배정 예산 초과 ${money(ex)} · 연봉 여유 사용</span>`:b.roomMax>=ex?`<span class="pill warn">예산 초과 ${money(ex)}</span>`:'<span class="pill bad">자금 부족</span>'; }
 function budgetTag(cost){ const b=budget(); if(b.roomGoal>=cost)return `<span class="pill good">올해 부담 ${money(cost)} · 예산 안</span>`; if(b.roomCap>=cost||b.roomMax>=cost)return `<span class="pill warn">올해 부담 ${money(cost)} · 구단주 목표 초과</span>`; return `<span class="pill bad">올해 부담 ${money(cost)} · 자금 부족</span>`; }
 
 
@@ -54239,6 +54419,7 @@ Object.assign(A,{
   extCoachAll(){ const n=extendCoachesAll(); toast(n?`코치 ${n}명과 1년씩 연장했습니다.`:'연장할 코치가 없습니다.'); save(); render(); },
   extCoach(v){ const [k,a]=v.split(':'); const r=extendCoach(k,+a); toast(r||`${CROLE[k].l} 계약을 ${a}년 연장했습니다.`); save(); render(); },
   cpromAsk(v){ UI.cprom=v; render(); }, cpromCancel(){ UI.cprom=null; render(); },
+  coachMove(v){ const [k,to]=String(v).split(':'); const r=coachMove(k,to); UI.cmv=null; UI.cMsg=typeof r==='string'?r:r.msg; toast(UI.cMsg); save(); render(); },
   promoteCoach(v){ const r=promoteCoach(v); UI.cprom=null; UI.cMsg=typeof r==='string'?r:r.msg; toast(UI.cMsg); save(); render(); },
   extMgr(v){ const r=extendMgr(+v); toast(r||`감독 계약을 ${v}년 연장했습니다.`); save(); render(); },
   hireAsst(v){ const [id,y]=v.split(':'); const e=hireAsst(id,+y); UI.cMsg=e||'보조 코치를 영입했습니다.'; save(); render(); },
@@ -54520,7 +54701,7 @@ Object.assign(A,{
   obAct(v){ const [id,k]=v.split(':'); const ob=obOf(id); if(!ob)return; G.obFace=G.obFace||{};
     if(k==='coach'){ let c=(G.cmarket||[]).find(x=>x.ob===id); if(!c){ c=obCoach(ob); G.cmarket.unshift(c); } UI.crole=c.role; UI.smkK='coach'; UI.smkSrc='free'; A.go('staff:smkt'); return; }
     if(k==='mgr'){ if(!(G.mmarket||[]).some(m=>m.ob===id))G.mmarket.unshift(obMgr(ob)); A.go('staff:mgr'); return; }
-    if(k==='scout'){ if(G.scouts.length>=scoutMax())return; const s=(G.scoutMarket||[]).find(x=>x.ob===id)||obScout(ob); G.scoutMarket=(G.scoutMarket||[]).filter(x=>x.ob!==id); s.since=G.day; G.scouts.push(s); staffHistory('scout',s,'선임',G.user,'OB 출신 영입 · 연 '+money(s.sal)); obHireBonus(id,'스카우트'); addLog(`OB ${ob.name}을(를) 스카우트로 영입했습니다.`); save(); render(); return; }
+    if(k==='scout'){ if(scCount()>=scoutMax())return; const s=(G.scoutMarket||[]).find(x=>x.ob===id)||obScout(ob); G.scoutMarket=(G.scoutMarket||[]).filter(x=>x.ob!==id); s.since=G.day; G.scouts.push(s); staffHistory('scout',s,'선임',G.user,'OB 출신 영입 · 연 '+money(s.sal)); obHireBonus(id,'스카우트'); addLog(`OB ${ob.name}을(를) 스카우트로 영입했습니다.`); save(); render(); return; }
     if(k==='front'){ ob.alt={k:'front',tid:G.user,t:`${tshort(G.user)} 프런트`}; ob.bond+=5; obHireBonus(id,'프런트'); addLog(`OB ${ob.name}이(가) 우리 프런트에 합류했습니다.`); save(); render(); } },
   reroll(){ UI.world=null; render(); },
   psTab(v){ UI.psTab=v; renderSheet(); }, /* 인물 카드 구역 탭(UI 3단계 3-0) */
@@ -55132,7 +55313,7 @@ const GUARD={
     return {subj:`${p.name} 지명: 연봉 한도 확인`,kind:'드래프트',lines:[`${p.name} 연봉 ${money(p.sal)} · ${tContract(p)}`,`지명 후 국내 연봉 ${money(M.spent+p.sal)} / 한도 ${money(M.lim)}`,`남은 지명 ${Math.max(0,M.left-1)}번과 자동 배분 ${M.autoN}명(약 ${money(M.W)})을 더하면 한도를 넘을 수 있습니다.`,M.capBound?'샐러리캡을 넘기면 시즌 끝에 초과분의 30%를 경쟁균형세로 냅니다. 구단주 신뢰도 초과 폭만큼 떨어지고, 다음 시즌 모기업 지원 한도가 초과분의 절반만큼 줄어듭니다.':'재정 여력을 넘기면 적자가 나고 구단주 신뢰가 떨어집니다.',...(M.spent+p.sal>capOf(G.year)*1.1?[`지명하면 상한을 ${money(M.spent+p.sal-capOf(G.year))} 넘습니다(상한의 ${Math.round((M.spent+p.sal)/capOf(G.year)*100)}%).`]:[])],warn:'그래도 지명하려면 결재하세요.'}; },
   hireCoach(v){ const [id,y,pr,rl]=v.split(':'); const c0=(G.cmarket||[]).find(x=>x.id===id); if(!c0)return null; const to=rl&&CROLE[rl]?rl:c0.role; const c=to===c0.role?c0:Object.assign({},c0,{role:to},cRoleSkDv(c0,to)); /* 89e 다른 보직 제안: 그 보직 기준 지도·육성 */ const old=(G.coach[G.user]||{})[c.role]; const b=budget(); const P=+pr||0;
     return {subj:`${CROLE[c.role].l} ${c.name} 영입${to!==c0.role?` (${CROLE[c0.role].l} 후보, 보직 ${CRP_L[cRolePref(c0,to)]})`:''}`,kind:'코치',lines:[`계약 ${y}년 · 연봉 ${money(cmPremSal(c,P))}${P?` (요구 연봉 ${money(c.sal)} +${Math.round(P*100)}%)`:''}`,old?`지금 ${CROLE[c.role].l} ${old.name}은(는) 계약을 끝내고 나갑니다. 잔여 연봉 정산 ${money(coachSev(old))}.`:'빈자리를 채웁니다.',...(ctStartS()>G.year?[`${ctStartS()}시즌부터 합류합니다. 그전까지 이 자리는 빈자리로 계산합니다(능력이 떨어진 것이 아닙니다). 합류하면 지도 ${dv(effC(c,G.user,'sk',1))} · 육성 ${dv(effC(c,G.user,'dv',1))}로 일합니다.`]:[]),`예산 여유 ${money(b.roomGoal)}`],warn:'계약하면 기간 동안 연봉이 나갑니다.'}; },
-  hireScout(v){ const s=scoutMkt().find(x=>x.id===v); if(!s)return null; return {subj:`스카우트 ${s.name} 영입`,kind:'스카우트',lines:[`능력 ${s.skill} · ${s.region} 출신`,`연봉 ${money(s.sal||0)}`,`고용 ${G.scouts.length+1}/${scoutMax()}명`,'아직 아무도 맡지 않은 업무가 있으면 그 자리에 먼저 배치합니다.'],warn:'처음 30일은 적응 기간입니다.'}; },
+  hireScout(v){ const s=scoutMkt().find(x=>x.id===v); if(!s)return null; return {subj:`스카우트 ${s.name} 영입`,kind:'스카우트',lines:[`능력 ${s.skill} · ${s.region} 출신`,`연봉 ${money(s.sal||0)}`,`고용 ${scCount()+1}/${scoutMax()}명`,'아직 아무도 맡지 않은 업무가 있으면 그 자리에 먼저 배치합니다.'],warn:'처음 30일은 적응 기간입니다.'}; },
   anaHire(v){ const a=anaMarket().find(x=>x.id===v); if(!a)return null; return {subj:`분석원 ${a.name} 영입`,kind:'전력분석',lines:[`${AROLE[a.role].l} · 능력 ${a.skill}`,`연봉 ${money(a.sal)}`,`고용 ${anaList().length+1}/${ANA_MAX}명`],warn:'처음 30일은 적응 기간이라 효과가 절반입니다.'}; },
   buyBus(v){ const B=BUS[+v]; if(!B||+v<=busLv())return null; const t=team(G.user); return {subj:`구단 버스 교체: ${B.l}`,kind:'시설',lines:[`구입비 ${money(B.c)} · ${spendTxt()}`,`유지비 연 ${money(B.up)}`,`원정 경기 피로 ${B.f>0?'+':''}${Math.round(B.f*100)}%`],warn:t.indie?'구입비는 현금에서 바로 나갑니다.':'구입비는 현금에서 먼저 나가고, 모자란 몫은 결산 때 구단주 지원으로 메웁니다.'}; },
   setPrev(v){ const n=PREV[+v], o=PREV[G.med.prev]; if(!n||+v===G.med.prev)return null; return {subj:`부상 방지 프로그램: ${n.l}`,kind:'의무',lines:[`연 비용 ${money(o.c)} → ${money(n.c)}`,n.m<1?`부상 위험 ${effWord(1-n.m,.25,.15)} 감소`:'부상 위험 그대로'],warn:'바꾼 비용은 올해 예산에 바로 반영됩니다.'}; },
@@ -55286,6 +55467,9 @@ function selApply(el,e){ const a=el.dataset.a;
   if(a==='ffpos'){ UI.ff=Object.assign({t:'yb',r:'all',s:'rk'},UI.ff||{}); UI.ff.pp=el.value; render(); return; }
   if(a==='intlFocus'){ setIntlFocus(el.dataset.r,el.value); save(); render(); return; }
   if(a==='scgSet'){ scgSet(el.dataset.k,el.value); save(); render(); return; }
+  if(a==='sbRole'||a==='sbWhere'){ A[a](el.dataset.v,el.value); return; } /* 스카우트 배치판 */
+  if(a==='rfF'){ const k=el.dataset.v, N=UI.rfNew=UI.rfNew||{}; N[k]=k==='open'?(el.checked?1:0):(k==='lg'||k==='pos'?el.value:+el.value); render(); return; } /* 영입 집중 조건 고르기 */
+  if(a==='coachMoveAsk'){ UI.cmv=el.value?{k:el.dataset.v,to:el.value}:null; render(); return; } /* 코치 보직 변경 제안 */
   if(a==='scgdSet'){ scgdSet(el.dataset.k,el.value); save(); render(); return; } /* 국내 스카우트 센터 */ /* 스카우트 센터 목표(owner 11-30) */
   if(a==='castSeek'){A.castSeek(el.value);return;}
   if(a==='analysisY'){ A.analysisY(el.value); return; }
@@ -56121,12 +56305,12 @@ function prSpark(){ const H=((G.pr&&G.pr.hist)||[]).slice(-7).map(x=>x.fan).conc
   return ` <svg class="prsp" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-label="팬 여론 추이"><polyline points="${pt}" fill="none" stroke="${up>=0?'#3fd07f':'#ff6b6b'}" stroke-width="1.6"/></svg>`; }
 /* ---------- 리그 스태프 시장 화면 조각 ---------- */
 function stPrestigeLine(){ stInit(); const L=G.teams.map(t=>({t:t.id,v:clubPrestige(t.id)})).sort((a,b)=>b.v-a.v); const i=L.findIndex(x=>x.t===G.user); return `우리 구단 위상 ${clubPrestige(G.user)} (리그 ${i+1}위) · 위상은 시장 규모·인기·최근 성적·단장 평판·시설로 정해지고, 높을수록 좋은 사람이 옵니다`; }
-function stMktInfo(s){ stAttr(s); const I=stInterest(s); return `<span class="small ${I.length?'warn':'muted'}" style="display:block">${s.skill!=null&&typeof scHomeTxt==='function'?`고향 ${esc(scHomeTxt(s))} · `:''}${s.region?`${esc(s.region)} 담당 희망${typeof scHomeReg==='function'&&scHomeReg(s)===s.region?' · 고향 권역':''} · `:''}${I.length?`${I.map(t=>esc(tshort(t))).join('·')}도 관심`:'경쟁 구단 없음'}</span>${s.bid&&s.bid.exp>=G.day?`<span class="small warn" style="display:block">${esc(tshort(s.bid.t))} 연 ${money(s.bid.sal)} 제시 · ${dmd(s.bid.exp)}까지 다시 제안 가능</span>`:''}`; }
+function stMktInfo(s){ stAttr(s); const I=stInterest(s); return `<span class="small ${I.length?'warn':'muted'}" style="display:block">${s.skill!=null&&typeof scHomeTxt==='function'?`고향 ${esc(scHomeTxt(s))} · `:''}${s.skill!=null&&typeof scFamTxt==='function'?`지역 이해도 ${esc(scFamTxt(s))} · `:''}${s.region?`${esc(s.region)} 담당 희망${typeof scHomeReg==='function'&&scHomeReg(s)===s.region?' · 고향 권역':''} · `:''}${I.length?`${I.map(t=>esc(tshort(t))).join('·')}도 관심`:'경쟁 구단 없음'}</span>${s.bid&&s.bid.exp>=G.day?`<span class="small warn" style="display:block">${esc(tshort(s.bid.t))} 연 ${money(s.bid.sal)} 제시 · ${dmd(s.bid.exp)}까지 다시 제안 가능</span>`:''}`; }
 /* 정원이 찬 상태에서 후보가 수락했을 때: 누구 대신 데려올지 바로 고른다(추천은 능력이 가장 낮은 사람). 철회하면 아무도 내보내지 않는다 */
 function stAccSheet(){ const P=G.stAcc, c=stAccCand(P); if(!P||!c)return ''; const k=P.k, L=stOutOrder(k), rec=L[0], sel=L.find(x=>x.id===UI.stAccSel)||rec; const job=s=>k==='sc'?(s.role==='intl'?`해외 ${IREG[s.region]?IREG[s.region].l:s.region}`:`${s.role==='pro'?'프로':'아마'} ${s.region||''}`):AROLE[s.role]?AROLE[s.role].l:'';
   return `<div class="scrim"><div class="sheet gut stacc" data-stop="1" role="dialog" aria-label="누구 대신 데려올까요"><div class="sheet-head"><h2 class="sec">${esc(c.name)}이(가) 오기로 했습니다. 누구 대신 데려올까요?</h2></div>
   <p class="small muted">${esc(c.name)} · ${esc(job(c))} · 능력 ${c.skill} · 연 ${money(P.sal)}${P.tid!=null?` · ${esc(tshort(P.tid))}에서 이적`:''}</p>
-  <p class="small muted">${stKindNm(k)} 정원이 찼습니다(${stOwnList(k).length}/${stOwnCap(k)}명). 고른 사람과 계약이 끝나는 동시에 ${esc(c.name)}이(가) 합류합니다. 철회하면 아무도 내보내지 않고 ${esc(c.name)}도 오지 않습니다.</p>
+  <p class="small muted">${stKindNm(k)} 정원이 찼습니다(${stCnt(k)}/${stOwnCap(k)}명). 고른 사람과 계약이 끝나는 동시에 ${esc(c.name)}이(가) 합류합니다. 철회하면 아무도 내보내지 않고 ${esc(c.name)}도 오지 않습니다.</p>
   <div class="list">${L.map(s=>`<button class="item row between${s===sel?' sel':''}" data-a="stAccSel" data-v="${s.id}" aria-pressed="${s===sel}"><span><b>${esc(s.name)}</b> <span class="small muted">${esc(job(s))} · 능력 ${s.skill} · 연 ${money(s.sal||0)}</span></span>${s===rec?'<span class="pill">추천: 능력 가장 낮음</span>':''}</button>`).join('')}</div>
   <div class="row" style="gap:6px;margin-top:10px">${sel?`<button class="btn primary" data-a="stAccOut" data-v="${sel.id}">${esc(sel.name)} 대신 데려오기</button>`:''}<button class="btn" data-a="stAccNo">영입 철회</button></div></div></div>`; }
 /* 영입 경쟁 중인 후보: 이기는 데 필요한 조건으로 다시 제안하거나 포기 */
@@ -58243,7 +58427,7 @@ function scoutMapPage(){ const S=areaSummary(G.user), home=teamArea(G.user); con
     <div class="row between"><h4 class="small">학교 · 올해 드래프트 후보 ${A.n}명</h4>${G.unemp?'':(()=>{ const n=schGiftTargets(sel).length; return (n?`<button class="btn small" data-a="schGiftMany" data-v="${esc(sel)}">이 권역 ${n}곳 모두 후원 · ${money(10*n)}</button>`:'<span class="small muted">이 권역 올해 후원 완료</span>')+autoScopeBtn('schg',sel,'이 권역 후원'); })()}</div><div class="scm-schs">${schools.map(rowS).join('')}</div></div>`;
   return `<div class="scm ws-own"><section class="card scm-l">${map}${list}</section><section class="card scm-r">${det}</section></div>`; }
 function scoutPage2(base){ const nW=G.unemp?0:obsRowsAll().length; /* 관찰 명단(스카우트 1단계): 타구단 관심 선수·아마추어 관심·드래프트 보드·외국인 관찰·해외파를 한 탭에 */
-  const it=inTabs('scoutpg',[['center','스카우트 센터'],['team','스카우트 팀'],['map','지역 정보망'],['ovs','해외 네트워크'],['am','아마추어 야구'],['watch',`관찰 명단${nW?' '+nW:''}`]]); if(it.cur==='team')return it.bar+base(); if(it.cur==='center')return it.bar+`<div class="ws-scroll">${scgdBox()}</div>`; return it.bar+`<div class="ws-scroll scout-sub-scroll${it.cur==='watch'?' obs-host':''}" tabindex="0">${it.cur==='map'?scoutMapPage():it.cur==='ovs'?sisPage():it.cur==='am'?amHubPage():obsWatchPage()}</div>`; } /* 지역 정보망·해외 네트워크·관심 선수: 낮은 화면(휴대폰 가로)에서 작업 틀이 넘친 부분을 숨겨 아래가 안 보이던 문제(일고회장 11-12) → 하위 탭 내용 전체를 스크롤 칸으로 */
+  const it=inTabs('scoutpg',[['board','스카우트 배치'],['focus','영입 집중'],['center','스카우트 센터'],['team','스카우트 팀'],['map','지역 정보망'],['ovs','해외 구단 교류'],['am','아마추어 야구'],['watch',`관찰 명단${nW?' '+nW:''}`]]); if(it.cur==='team')return it.bar+base(); if(it.cur==='center')return it.bar+`<div class="ws-scroll">${scgdBox()}</div>`; if(it.cur==='board')return it.bar+`<div class="ws-scroll">${sbBoard()}</div>`; if(it.cur==='focus')return it.bar+`<div class="ws-scroll">${rfView()}</div>`; /* 영입 집중·스카우트 추천(owner 12-01) */ /* 스카우트 배치판(owner 11-30) */ return it.bar+`<div class="ws-scroll scout-sub-scroll${it.cur==='watch'?' obs-host':''}" tabindex="0">${it.cur==='map'?scoutMapPage():it.cur==='ovs'?sisPage():it.cur==='am'?amHubPage():obsWatchPage()}</div>`; } /* 지역 정보망·해외 네트워크·관심 선수: 낮은 화면(휴대폰 가로)에서 작업 틀이 넘친 부분을 숨겨 아래가 안 보이던 문제(일고회장 11-12) → 하위 탭 내용 전체를 스크롤 칸으로 */
 Object.assign(A,{ schGift(v){ toast(schGift(v)); save(); render(); }, schGiftMany(v){ toast(schGiftMany(v)); save(); render(); }, scArea(v){ UI.scArea=v; UI.it=Object.assign(UI.it||{},{scoutpg:'map'}); render(); } });
 /* 국내 스카우트 센터 화면(owner 11-30) */
 function scgdBox(){ const g=Object.assign({on:false,pos:'all',type:'any',hand:'any',a1:0,sal:0,pool:'all'},G.scgd||{});
@@ -58255,6 +58439,84 @@ function scgdBox(){ const g=Object.assign({on:false,pos:'all',type:'any',hand:'a
   const head=`<div class="scg-goal">${sel('pool',Object.entries(SCGD_POOL),g.pool,'대상')}${sel('pos',FFOC,g.pos,'포지션')}${sel('type',types,g.type,'유형')}${sel('hand',Object.entries(SCG_H),g.hand,'투타')}${sel('a1',[[0,'제한 없음'],...[24,26,28,30,32,34].map(a=>[a,a+'세'])],g.a1,'나이 상한')}${sel('sal',[[0,'제한 없음'],[100,'1억 이하'],[300,'3억 이하'],[500,'5억 이하'],[1000,'10억 이하'],[2000,'20억 이하']],g.sal,'연봉')}</div>
     <p class="small ${g.on?'':'muted'} keep">${g.on?`목표 <b>${esc(scgGoalTxt(g))}${g.pool!=='all'?' · '+SCGD_POOL[g.pool]:''}</b> · 조건에 맞는 다른 구단 선수 ${C.length}명 · 스카우트가 매주 2명까지 관찰 명단에 올립니다(발굴 ${(G.pwAuto||[]).length}/5)`:'목표를 정하면 스카우트가 매주 조건에 맞는 다른 구단 선수를 찾아 관찰 명단에 올리고 보고합니다.'} ${g.on?'<button class="lnk" data-a="scgdOff">목표 끄기</button>':''} · <button class="lnk" data-a="scgOpen">외국인 스카우트 센터 ›</button></p>`;
   return tfBox('tf-scg','국내 스카우트 센터',`관찰 ${W.length}명 · 조사도는 3단계`,head+tfT(['조사도','선수','현재','잠재력 추정','연봉',''],rows,'관찰 중인 국내 선수가 없습니다. 목표를 정하면 다음 주부터 스카우트가 채웁니다.')+'<p class="small muted tipme">관찰 명단의 국내 선수는 매주 스카우트가 지켜봐 조사도가 오르고(집중은 두 배), 잠재력 추정이 정확해집니다. 프로 담당 스카우트가 없는 지역 선수도 2주 이상 보면 거친 추정이 생깁니다. 유형은 1군 공개 기록으로 고릅니다.</p>'); }
+/* 스카우트 배치판 화면(owner 11-30, 엔진 35h_scout_board): 스카우트마다 임무·대상을 한 표에서 정하고, 리그·권역별로 누가 보고 있는지와 조사 수준을 한눈에 */
+const SB_ROLE=[['am','아마추어(고교·대학)'],['pro','타구단(트레이드·FA)'],['intl','해외(외국인 후보)']];
+const sbF=(s,r)=>{ try{ return scFam(s,r); }catch(e){ return 0; } }; /* 대상마다 그 스카우트의 지역 이해도를 붙여 익숙한 사람을 고르게(owner 12-01) */
+function sbWhereOpts(s){ const r=s.role||'am';
+  if(r==='intl'){ const o=[]; for(const [k,L] of Object.entries(SB_LG)){ if(s.nat&&k!==s.nat)continue; const f=` · 이해도 ${sbF(s,k)}`; if(L.length)for(const lg of L)o.push([lg,`${OVL_LBL[lg]} · ${IREG[k].l}${f}`]); else o.push([k,`${IREG[k].l} · 후보 발굴만${f}`]); } return {o,cur:sbLg(s)||s.region}; }
+  if(r==='pro')return {o:REG.map(x=>[x,`${x} 구단 전체 · 이해도 ${sbF(s,x)}`]).concat(G.teams.filter(t=>t.id!==G.user).map(t=>['c:'+t.id,`${tname(t.id)} 전담 · 이해도 ${sbF(s,teamScoutReg(t.id))}`])),cur:s.club!=null?'c:'+s.club:s.region};
+  return {o:REG.map(x=>[x,`${x} 고교·대학 · 이해도 ${sbF(s,x)}`]),cur:s.region}; }
+function sbFamBar(v){ return `<span class="sb-fam" title="현지 이해도 ${v}"><i style="width:${v}%"></i></span><b class="sb-famv">${v}</b>`; }
+/* 세계 배치도(owner 12-01 "해외 지도 등 직관적으로"): 한국 3지역은 담당 스카우트의 지역 이해도, 미국·일본은 리그 지식 %로 색칠하고 담당자를 적는다. 대만·멕시코는 지도 자료가 없어 배지 */
+const sbCol=v=>v>=70?'#2a8a3c':v>=45?'#7aa630':v>=25?'#c9a428':v>0?'#8a5a2a':'#3a4550';
+function sbWho(L){ return L.length?L.map(s=>s.name+(s.nat?'(현지)':'')).join(', '):'담당 없음'; }
+function sbLgLine(lg){ const K=wkKnow(G.user,lg), b=sbLgScout(lg); return {K,txt:`${OVL_LBL[lg]} ${K}%`,who:b?b.s.name+(b.s.nat?'(현지)':'')+(b.own?'':' 절반'):'담당 없음'}; }
+function sbWorldMap(){ const S=G.scouts||[], T=(x,y,t,c)=>`<text x="${x}" y="${y}" class="${c||'sbm-t'}">${esc(t)}</text>`;
+  const box=(x,y,lines)=>lines.map((l,i)=>T(x,y+i*15,l[0],l[1])).join('');
+  /* 미국 */ const us=OMAP.us, uL=['MLB','AAA'].map(sbLgLine), uK=Math.max(...uL.map(x=>x.K)), uS=1.45;
+  const usG=`<g transform="translate(8,26) scale(${uS})"><title>미국 · ${uL.map(x=>x.txt+' '+x.who).join(' / ')}</title>${['p','fl'].filter(k=>us[k]).map(k=>`<path d="${us[k]}" fill="${sbCol(uK)}" fill-opacity=".85" stroke="#0b1014" stroke-width=".5"/>`).join('')}</g>`+box(30,250,[['미국'],...uL.map(x=>[x.txt+' · '+x.who,'sbm-s'])]);
+  /* 멕시코 배지 */ const mx=sbLgLine('LMB'); const mxG=`<g><title>멕시코 · ${mx.txt} ${mx.who}</title><rect x="250" y="236" width="150" height="46" rx="8" fill="${sbCol(mx.K)}" fill-opacity=".85"/></g>`+box(258,254,[['멕시코'],[mx.txt+' · '+mx.who,'sbm-s']]);
+  /* 한국 */ const kS=.95, kx=430, ky=18; const regC={}; for(const a of AREA){ const m=KMAP.a[a.k]; if(!m)continue; (regC[a.reg]=regC[a.reg]||[]).push(m.c); }
+  const regF=r=>{ const L=S.filter(s=>(s.role||'am')!=='intl'&&s.region===r&&!s.nat); return {L,f:L.length?Math.max(...L.map(s=>scFam(s,r))):0}; };
+  const krG=`<g transform="translate(${kx},${ky}) scale(${kS})">${AREA.map(a=>{ const m=KMAP.a[a.k]; if(!m)return ''; const R=regF(a.reg); return `<g><title>${a.reg} · ${sbWho(R.L)} · 이해도 ${R.f}</title>${m.p.map(d=>`<path d="${d}" fill-rule="evenodd" fill="${sbCol(R.f)}" fill-opacity=".85" stroke="#0b1014" stroke-width=".6"/>`).join('')}</g>`; }).join('')}</g>`
+    +REG.map(r=>{ const C=regC[r]||[[0,0]], cx=kx+kS*C.reduce((s,c)=>s+c[0],0)/C.length, cy=ky+kS*C.reduce((s,c)=>s+c[1],0)/C.length, R=regF(r); return box(Math.round(cx)-30,Math.round(cy)-6,[[r],[R.L.length?`${R.L.map(s=>s.name).join(',')} ${R.f}`:'담당 없음','sbm-s']]); }).join('');
+  /* 일본 */ const jp=OMAP.jp, jl=sbLgLine('NPB'), jS=.78; const jpG=`<g transform="translate(650,8) scale(${jS})"><title>일본 · ${jl.txt} ${jl.who}</title><path d="${jp.p}" fill="${sbCol(jl.K)}" fill-opacity=".85" stroke="#0b1014" stroke-width=".6"/></g>`+box(690,230,[['일본'],[jl.txt+' · '+jl.who,'sbm-s']]);
+  /* 대만 배지 */ const tw=sbLgLine('CPBL'); const twG=`<g><title>대만 · ${tw.txt} ${tw.who}</title><rect x="560" y="262" width="150" height="40" rx="8" fill="${sbCol(tw.K)}" fill-opacity=".85"/></g>`+box(568,278,[['대만'],[tw.txt+' · '+tw.who,'sbm-s']]);
+  const leg=`<g class="sbm-leg">${[[75,'촘촘함'],[50,'대략'],[30,'얕음'],[10,'기록만'],[0,'없음']].map(([v,l],i)=>`<rect x="${830}" y="${16+i*18}" width="12" height="12" rx="2" fill="${sbCol(v)}"/>${T(846,26+i*18,l,'sbm-s')}`).join('')}</g>`;
+  return `<div class="sb-map"><svg viewBox="0 0 900 310" role="img" aria-label="스카우트 세계 배치도">${usG}${mxG}${krG}${twG}${jpG}${leg}</svg><p class="small muted">한국은 그 지역 담당 스카우트의 지역 이해도, 해외는 리그 지식(%)으로 색칠합니다. 지도에 마우스를 올리면 담당자를 봅니다.</p></div>`; }
+function sbBoard(){ if(G.unemp)return csec('스카우트 배치','<p class="small muted">구단이 없습니다.</p>');
+  const S=(G.scouts||[]).slice(), sel=(a,s,opts,cur,l)=>`<select data-a="${a}" data-v="${s.id}" aria-label="${esc(s.name)} ${l}">${opts.map(([v,t])=>`<option value="${esc(String(v))}"${String(cur)===String(v)?' selected':''}>${esc(t)}</option>`).join('')}</select>`;
+  const rows=S.map(s=>{ const W=sbWhereOpts(s), r=s.role||'am', d=scStint(s), adapt=G.day-(s.since??-999)<30;
+    const fv=sbF(s,s.region), st=`${sbFamBar(fv)}${r!=='intl'&&!s.nat&&fv>=SC_FAM_HI?' <span class="pill good" title="이 지역 이해도 75 이상: 능력 +1">+1</span>':''}`;
+    return `<tr><td><button class="lnk" data-a="person" data-v="sc:${s.id}">${esc(s.name)}</button> <span class="small">${'★'.repeat(s.skill||1)}</span>${s.spec?` <span class="pill">${s.spec==='P'?'투수 눈':'타자 눈'}</span>`:''}${s.nat?` <span class="pill">현지인 · ${esc(FN[s.nat].nat)}</span>`:''}</td><td>${s.nat?'<span class="small">해외(상주)</span>':sel('sbRole',s,SB_ROLE,r,'임무')}</td><td>${sel('sbWhere',s,W.o,W.cur,'대상')}</td><td>${st}</td><td class="small ${adapt?'warn':'muted'}">${adapt?`적응 ${Math.max(0,30-(G.day-s.since))}일`:`${d}일째`}</td></tr>`; });
+  const board=tfBox('tf-sb','스카우트 배치',`${scCount()}/${scoutMax()}명${S.some(s=>s.nat)?` · 현지 ${S.filter(s=>s.nat).length}/${SB_LOC_MAX}명`:""}`,tfT(['스카우트','임무','대상','지역 이해도','배치'],rows,'스카우트가 없습니다. 스카우트 팀에서 고용하세요.')+'<p class="small muted tipme">지역 이해도는 그 지역에서 일할수록 오릅니다(3일에 1). 옮겨도 쌓은 값은 남습니다. 국내는 고향 지역이 55에서 시작하고, 75 이상이면 그 지역 업무 능력이 1 오릅니다. 해외는 해외 조사의 스카우트 몫에 0.55~1배로 곱합니다. 대상 목록에 지역마다 이해도가 나오니 익숙한 사람을 보내세요. 해외 담당은 리그 단위로 보고, 같은 나라 다른 리그는 절반만 봅니다. 배치를 바꾸면 30일 동안 적응 기간(능력 -1)입니다.</p>');
+  /* 해외 리그별 조사 현황 */
+  const lgRows=Object.entries(SB_LG).flatMap(([r,L])=>L.map(lg=>{ const K=wkKnow(G.user,lg), b=sbLgScout(lg), lv=K>=WK.tight?['good','좁은 범위']:K>=WK.rough?['acc','대략']:['warn','기록만'];
+    return `<tr><td><b>${esc(OVL_LBL[lg])}</b> <span class="small muted">${IREG[r].l}</span></td><td>${b?`${esc(b.s.name)}${b.own?'':' <span class="small muted" title="같은 나라 다른 리그 담당이라 절반만 봅니다">(절반)</span>'}`:'<span class="muted">없음</span>'}</td><td><b class="${lv[0]}">${K}%</b></td><td class="small">${lv[1]}</td></tr>`; }));
+  const ovs=tfBox('tf-sbl','해외 리그 조사','리그마다 따로',tfT(['리그','담당','지식','능력 추정'],lgRows,'')+'<p class="small muted tipme">지식 45%부터 넓은 범위, 70%부터 좁은 범위로 능력을 추정합니다. 해외망 단계는 영입·계약 > 외국인 시장에서 정합니다.</p>');
+  /* 국내 권역별 담당 */
+  const nm=L=>L.length?L.map(s=>esc(s.name)+(s.club!=null?`<span class="small muted">(${esc(tshort(s.club))})</span>`:'')).join(', '):'<span class="muted">없음</span>';
+  const dRows=REG.map(g=>`<tr><td><b>${g}</b></td><td>${nm(S.filter(s=>(s.role||'am')==='am'&&s.region===g))}</td><td>${nm(S.filter(s=>s.role==='pro'&&s.region===g))}</td></tr>`);
+  const dom=tfBox('tf-sbd','국내 담당','권역별',tfT(['권역','아마추어','타구단'],dRows,''));
+  /* 현지인 스카우트 */
+  const nLoc=S.filter(s=>s.nat).length, full=nLoc>=SB_LOC_MAX, loc=Object.keys(SB_LG).filter(r=>FN[r]).map(r=>{ const n=S.filter(s=>s.nat===r).length; return `<button class="btn" data-a="sbLocal" data-v="${r}"${full||n>=1?' disabled':''}>${esc(FN[r].nat)} 현지 스카우트 · 연봉 ${money(sbLocalCost(r))}${n?' (고용 중)':''}</button>`; }).join(' ');
+  const hire=tfBox('tf-sbh','현지 계약 스카우트',`${nLoc}/${SB_LOC_MAX}명 · 정원 밖`,`<div class="row wrap gap">${loc}</div><p class="small muted tipme">그 나라에 사는 계약 스카우트입니다. 일반 스카우트 정원과 따로 나라마다 1명, 모두 ${SB_LOC_MAX}명까지 둡니다. 이해도 85로 시작하지만 능력은 2~3이고, 그 나라 리그만 맡습니다(다른 나라·국내로 옮길 수 없음). 연봉은 일반 스카우트보다 쌉니다.</p>`);
+  let map=''; try{ map=tfBox('tf-sbm','세계 배치도','지역별 담당·조사 수준',sbWorldMap()); }catch(e){ console.error(e); }
+  return `<div class="sb-grid">${map?`<div class="sb-wide">${map}</div>`:''}${board}${ovs}${dom}${hire}</div>`; }
+Object.assign(A,{
+  sbRole(id,v){ const s=(G.scouts||[]).find(x=>x.id===id); if(!s)return; const key=v==='intl'?((SB_LG[s.region]||[])[0]||'MLB'):(REG.includes(s.region)?s.region:REG[0]); const e=sbAssign(id,v,key); if(e)toast(e); save(); render(); },
+  sbWhere(id,v){ const s=(G.scouts||[]).find(x=>x.id===id); if(!s)return; const e=sbAssign(id,s.role||'am',v); if(e)toast(e); save(); render(); },
+  sbLocal(r){ const e=sbLocalHire(r); toast(e||'현지 스카우트를 고용했습니다.'); save(); render(); }
+});
+/* 영입 집중 · 스카우트 추천 화면(owner 12-01, FM 스카우트 센터 참고, 엔진 35i_rec_focus)
+   위: 영입 집중 조건(리그·포지션·나이·연봉·지금 문의 가능) 추가·삭제. 아래: 그 조건에 맞는 선수를 우리 선수단과 비교한 추천 등급(A~D)과 함께 */
+function rfOurLine(e){ const d=depth(G.user), v=p=>p?dv(ovr(p)):null, srt=L=>L.map(v).filter(x=>x!=null).sort((a,b)=>b-a);
+  if(e.P){ if(e.ro==='SP'){ const S=srt(d.sp); return {A:S[0]!=null?S[0]+3:null,B:S[1],C:S[3],who:`선발진 1선발 ${S[0]??'?'}`,ref:S}; } const P=srt(d.pen); return {A:P[0]!=null?P[0]+2:null,B:P[1],C:P[4],who:`불펜 마무리 ${P[0]??'?'}`,ref:P}; }
+  const k=e.ps==='DH'?'DH':e.ps, s=d.ln[k]||d.ln.DH, bv=srt(d.bench.filter(p=>p.pos===e.ps)); const sv=v(s);
+  return {A:sv!=null?sv+3:null,B:sv!=null?sv-2:null,C:bv[0]??(sv!=null?sv-6:null),who:`${POSK[k]||k} ${s?s.name:'없음'}(${sv??'?'})`}; }
+function rfGrade(e,S){ if(!S||!S.overall)return {g:'?',t:'능력 미확인',c:'muted'}; const mid=(S.overall.lo+S.overall.hi)/2, L=rfOurLine(e);
+  const g=L.A!=null&&mid>=L.A?'A':L.B!=null&&mid>=L.B?'B':L.C!=null&&mid>=L.C?'C':'D';
+  const t={A:'주전 이상',B:'주전 경쟁',C:'백업 보강',D:'지금 전력보다 낮음'}[g];
+  return {g,t,c:{A:'good',B:'acc',C:'warn',D:'muted'}[g],why:`추정 ${S.overall.lo}~${S.overall.hi} · 우리 ${L.who}`}; }
+function rfSel(k,opts,cur){ return `<select data-a="rfF" data-v="${k}" aria-label="영입 집중 ${k}">${opts.map(([v,l])=>`<option value="${esc(String(v))}"${String(v)===String(cur)?' selected':''}>${esc(l)}</option>`).join('')}</select>`; }
+function rfView(){ if(G.unemp)return csec('영입 집중','<p class="small muted">구단이 없습니다.</p>');
+  const F=rfList(), N=UI.rfNew=UI.rfNew||{lg:'all',pos:'all',age:99,pay:0,open:1};
+  const lgO=[['all','전체 리그'],...Object.keys(WK.reg).map(lg=>[lg,`${OVL_LBL[lg]}${rfCovered(lg)?'':' (스카우트 없음)'}`])];
+  const list=F.length?F.map(f=>`<div class="rf-f"><span class="pill">${esc(rfLabel(f))}</span>${f.lg!=='all'&&!rfCovered(f.lg)?' <span class="small warn">이 리그에 스카우트가 없어 추천이 오지 않습니다</span>':''}<button class="btn small" data-a="rfDel" data-v="${f.id}" aria-label="조건 삭제">✕</button></div>`).join(''):'<p class="small muted">영입 집중 조건이 없습니다. 아래에서 찾는 선수 조건을 추가하세요.</p>';
+  const add=`<div class="rf-add row wrap gap">${rfSel('lg',lgO,N.lg)}${rfSel('pos',RF_POS,N.pos)}${rfSel('age',RF_AGE,N.age)}${rfSel('pay',RF_PAY,N.pay)}<label class="small"><input type="checkbox" data-a="rfF" data-v="open"${N.open?' checked':''}> 지금 문의 가능만</label><button class="btn small primary" data-a="rfAdd"${F.length>=RF_MAX?' disabled':''}>조건 추가</button></div>`;
+  const focus=tfBox('tf-rff','영입 집중',`${F.length}/${RF_MAX}개`,list+add+'<p class="small muted tipme">조건에 맞는 선수는 그 리그를 보는 스카우트가 추천합니다(스카우트 배치에서 리그에 보내세요). 매주 새로 맞는 선수를 소식으로 알려 드립니다.</p>');
+  const rows=rfRows().map(r=>{ const q=ovClubRosterPerson({id:r.e.i,name:r.e.n,pos:wpsPos(r.e),isP:!!r.e.P,age:r.e.a},G.year), G2=rfGrade(r.e,q.S); return {...r,q,G:G2}; });
+  const ord={A:0,B:1,C:2,D:3,'?':4}; rows.sort((a,b)=>ord[a.G.g]-ord[b.G.g]||((b.q.S?.overall?.hi??0)-(a.q.S?.overall?.hi??0)));
+  const fa=e=>!!(e.fa||(e.ct&&e.ct.y<=0)); let why0=e=>{ try{ return ovqRosterWhy(e); }catch(x){ return '확인할 수 없음'; } };
+  const st=e=>{ const w=why0(e); return fa(e)?'<span class="pill acc">FA</span>':!w&&ovrOpportunityActive(e)?`<span class="pill good">방출 동의 · ${dmd(e.kop.end)}까지</span>`:w?`<span class="pill warn" title="${esc(w)}">불가</span>`:'<span class="pill">문의 가능</span>'; };
+  const row=r=>`<tr data-ov-player="${esc(String(r.e.i))}"><td><span class="rf-g ${r.G.c}" title="${esc(r.G.why||'')}">${r.G.g}</span></td><td>${ovClubRosterName(r.q)}</td><td>${ovqTeamBtn(r.e.lg,r.e.c,ovlNm(r.e.lg,r.e.c))} <span class="small muted">${esc(OVL_LBL[r.e.lg]||'')}</span></td><td><span class="pp">${esc(r.q.pos||'—')}</span></td><td>${r.e.a??'—'}</td><td>${r.q.S?.overall?`<span class="ov-public-rating">${r.q.S.overall.lo}~${r.q.S.overall.hi}</span>`:'<span class="muted">미조사</span>'}</td><td class="small" title="${esc(r.G.why||'')}">${esc(r.G.t)}</td><td>${r.q.W?`<span class="pill ${r.q.W.cls}" title="${esc(kboWillTxt(r.q.W))}">${esc(r.q.W.l)} ${r.q.W.v}</span>`:'<span class="muted">—</span>'}</td><td>${st(r.e)}</td><td class="small">${wkKnow(G.user,r.e.lg)}%</td></tr>`;
+  const N2=60, body=rows.length?`<div class="ovav"><div class="ov-roster-scroll ov-public-scroll" role="region" tabindex="0" aria-label="스카우트 추천 표"><table class="tbl rt ov-roster-table ov-public-table"><thead><tr><th>추천</th><th>선수</th><th>소속</th><th>포지션</th><th>나이</th><th>종합 추정</th><th>우리 팀 기준</th><th>한국행</th><th>상태</th><th>정보력</th></tr></thead><tbody>${rows.slice(0,N2).map(row).join('')}</tbody></table></div></div><p class="small muted">${rows.length}명${rows.length>N2?` 중 상위 ${N2}명`:''}. 추천 등급은 스카우트 추정 능력을 우리 선수단(같은 포지션 주전·선발진·불펜)과 비교합니다. A 주전 이상 · B 주전 경쟁 · C 백업 보강 · D 지금 전력보다 낮음. 정보력은 그 리그 지식(%)이고 높을수록 추정 범위가 좁습니다. 등급에 마우스를 올리면 비교 기준을 봅니다.</p>`:`<p class="small muted">${F.length?'조건에 맞는 추천 선수가 없습니다. 조건을 넓히거나 그 리그에 스카우트를 보내세요.':'영입 집중 조건을 추가하면 추천이 나옵니다.'}</p>`;
+  return `<div class="rf-grid">${focus}${tfBox('tf-rfr','스카우트 추천',`${rows.length}명`,body)}</div>`; }
+Object.assign(A,{
+  rfAdd(){ const e=rfAdd(UI.rfNew||{}); toast(e||'영입 집중 조건을 추가했습니다.'); save(); render(); },
+  rfDel(id){ rfDel(id); save(); render(); },
+  rfOpen(){ UI.tab='staff'; UI.sub=UI.sub||{}; UI.sub.staff='scouts'; UI.it=UI.it||{}; UI.it.scoutpg='focus'; render(); }
+});
 /* ===== 스카우트 > 관찰 명단 (스카우트 1단계: '타구단 관심 선수' 탭을 합침) =====
    한 표에 저학년·드래프트 후보·외국인 후보·해외파·KBO 타구단 선수. 줄마다 우선순위(집중·보통·참고)를 바로 누른다.
    오른쪽은 고른 선수 리포트: 기록 대 평가, 학년 흐름, 대회별 기록, 방문 보고(날짜·스카우트·본 것). PC는 칸 안에서만 스크롤한다 */
@@ -59410,6 +59672,7 @@ function ovClubRosterPerson(p,y){
   let W=null; if(y===G.year&&d?.t?.k==='wps'&&!e.ret&&!e.out)try{ W=kboWillOf(e); }catch(x){}
   return {...p,d,e,S,W,free:!!W&&!!(e.fa||e.ct&&e.ct.y<=0),displayAge:y===G.year?(p.age??e.a):null};
 }
+Object.assign(A,{ ovAv(v){ const i=String(v).indexOf(':'), k=String(v).slice(0,i), x=String(v).slice(i+1), f=ovAvF(); f[k]=['will','sc'].includes(k)?+x:x; render(); } });
 function ovClubRosterName(p,compact=false){
   return `<button type="button" class="ov-public-player${compact?' compact':''}" data-a="ovlPlayer" data-v="${esc(String(p.id))}" aria-label="${esc(p.name)} 선수 정보">${ovPortrait(p.e,false)}<span><b>${esc(p.name)}</b>${compact?'':`<small>${esc(p.e.na||'국적 —')} · ${esc(p.pos||'포지션 —')}</small>`}</span></button>`;
 }
@@ -59611,7 +59874,7 @@ function meView(){ const P=G.gmP; let C=G.myC; try{ if(!G.unemp)C=myCInit(); }ca
     <ul class="small muted"><li>남은 계약 ${left}년 치 연봉은 받지 않습니다. 경질과 다른 점입니다.</li><li>${pen?`단장 명성이 ${pen>=4?'크게 ':''}떨어집니다${mid?'. 시즌 도중 사임이라 타격이 더 큽니다':''}`:'단장 명성은 그대로입니다'}.</li><li>구단은 새 단장이 맡습니다. 진행 중인 협상·약속은 넘어가지 않습니다.</li></ul>
     ${UI.rsAsk?`<div class="note bad">${esc(tname(G.user))} 단장직에서 물러납니다. 되돌릴 수 없습니다.</div><div class="row"><button class="btn danger" data-a="resignGo">사임합니다</button><button class="btn" data-a="resignAsk">취소</button></div>`:'<button class="btn" data-a="resignAsk">단장직 사임</button>'}`);
   const expC=expGmCanCancel()?csec('창단 단장 내정',`<p class="small">${esc(tfull(G.exp))} 창단 단장으로 가기로 했습니다. 11월 20일 특별지명 때 부임${G.unemp?'합니다':`하고, ${esc(tname(G.user))}을(를) 떠납니다`}.</p><p class="small muted">11월 20일 부임 뒤에는 되돌릴 수 없습니다.</p><button class="btn" data-a="expGmCancel">창단 단장 수락 취소</button>`):''; /* 카페 11-17: 잘못 누른 수락을 부임 전에 되돌린다 */
-  const tb=G.unemp?'':`<section class="card"><div class="row between"><div><h2 class="sec">내가 꾸린 팀</h2><p class="small muted">순위 변화, 지금 선수단이 어디서 왔는지, 내가 데려온 핵심 선수</p></div><button class="btn small" data-a="go" data-v="club:build">보기</button></div></section>`;
+  const tb=G.unemp?'':`<section class="card me-tb"><div class="row between"><div><h2 class="sec">내가 꾸린 팀</h2><p class="small muted">순위 변화, 지금 선수단이 어디서 왔는지, 내가 데려온 핵심 선수</p></div><button class="btn small" data-a="go" data-v="club:build">크게 보기</button></div><div class="me-tb-b">${(()=>{ try{ return teamBuildView(); }catch(e){ return ""; } })()}</div></section>`; /* owner 12-01 디자인 점검: 버튼만 있는 카드가 빈 칸으로 늘어나 있었다. 내용을 바로 보여 준다 */
   return head+expC+tb+personalLifeView()+card+stints+lgMeCard()+gmSuccView()+quit; }
 /* 단장 세대 교체와 단장 계보(100년 플레이) */
 /* 전임 단장 상세: 시즌별 성적과 거친 구단(계보에 남긴 기록). 예전 저장의 계보는 요약만 있다 */
@@ -60092,11 +60355,32 @@ Object.assign(A,{
    - 처음 화면과 게임 설정에서 언제든 다시 볼 수 있다 */
 const PATCH=[
   {id:'2026-12-01-engine',d:'12월 1일',t:'경기 엔진 정비: 볼카운트 · 투수 운용 · 벤치 작전 · 해외 복귀 협상 바로가기',items:[
-    '해외에서 돌아오는 원소속 선수의 복귀 결정 소식과 결정 카드에서 바로 협상 테이블을 열어 계약 기간·연봉을 제안할 수 있습니다(세 번까지, 역제안 포함).',
     '타석의 공 개수와 볼카운트가 실제 야구에 가까워졌습니다. 초구를 쳐서 끝나는 타석, 풀카운트 승부, 2스트라이크 뒤 파울 싸움이 자주 나오고, 투수는 카운트가 불리하면 직구, 유리하면 변화구를 더 던집니다.',
     '투수가 같은 이닝에 연속으로 출루를 허용하면 흔들립니다. 타순이 두세 바퀴 돌수록 선발이 더 공략당하고, 그날 컨디션이 좋은 투수와 나쁜 투수의 차이가 커졌습니다.',
     '감독의 투수 운용이 다양해졌습니다. 선발 교체 시점이 경기마다 조금씩 다르고, 구원투수가 1이닝 넘게 던지기도 하며, 6~8회 접전에서는 이닝 도중 좌우 상대 투수로 바꿉니다. 동점 9회에는 홈 팀이 마무리를 올리기도 합니다.',
     '컴퓨터 감독도 경기 후반 접전에서 강타자를 고의4구로 거르고, 희생번트·대타·대주자를 더 자주 씁니다. 손이 불리한 타자(좌투 상대 좌타 등) 대신 반대 손 대타를 내기도 합니다.',
+  ]},
+  {id:'2026-12-01-rec-focus',d:'12월 1일',t:'영입 집중 · 스카우트 추천',items:[
+    '스카우트에 영입 집중 탭이 생겼습니다. 찾는 선수 조건(리그·포지션·나이·연봉·지금 문의 가능)을 정하면 그 리그를 보는 스카우트가 맞는 선수를 추천합니다. 추천마다 우리 선수단과 비교한 등급(A 주전 이상 · B 주전 경쟁 · C 백업 보강 · D 지금 전력보다 낮음)과 한국행 의향, 영입 가능 상태, 정보력이 붙습니다.',
+    '매주 새로 조건에 맞는 선수를 스카우트팀 소식으로 알려 드립니다. 스카우트가 없는 리그는 추천이 오지 않으니 스카우트 배치에서 리그에 보내세요.',
+  ]},
+  {id:'2026-12-01-staff-money',d:'12월 1일',t:'해외 영입 가능 선수 탭 · 스카우트 지역 이해도 · 코치 보직 변경 제안 · 포스팅 보강 예산',items:[
+    '스카우트마다 지역 이해도가 생겼습니다. 고향 지역은 55에서 시작하고 그 지역에서 일할수록 오르며, 국내 지역 이해도가 75 이상이면 그 지역 업무 능력이 1 오릅니다. 스카우트 배치판의 대상 목록에 지역마다 이해도가 나와 익숙한 사람을 골라 보낼 수 있습니다.',
+    '현지 계약 스카우트는 일반 스카우트 정원과 따로 나라마다 1명, 모두 3명까지 둡니다. 그 나라에 상주하며 그 나라 리그만 맡고, 연봉은 싸지만 능력은 2~3입니다.',
+    '해외 리그에 영입 가능 선수 탭이 생겼습니다. 모든 해외 리그 선수를 한 표에서 리그·타자/투수·지금 문의 가능/FA·한국행 의향·스카우트 조사 여부로 거르고, 상태(FA·방출 동의 기간·불가 사유)와 예상 요구액을 바로 봅니다. 스카우트가 조사한 선수를 먼저 보여 줍니다.',
+    '해외 리그 > 구단·선수단 맨 위에 그 리그 전체 FA·방출 선수 목록이 생겼습니다.',
+    '계약 중인 우리 코치에게 다른 보직을 제안할 수 있습니다. 코치마다 보직 선호가 있어 좋아하는 보직은 바로 옮기고, 괜찮은 보직은 연봉 10% 인상이 필요하며, 싫어하는 보직은 거절합니다. 자리가 차 있으면 그 코치와 맞바꿉니다.',
+    '포스팅 수입은 모기업 흑자 조정에서 빠지고, 받은 시즌 결산에는 전액·다음 결산에는 절반이 유보금 회수에서 제외됩니다. 그 사이 영입·시설에 쓸 수 있습니다.',
+    '구단 보유 현금이 경쟁균형세 상한의 절반 이상이면 구단주가 상한 초과를 5%p, 상한 이상이면 10%p 더 허락하고 결재도 쉬워집니다. 다른 구단도 같은 규칙입니다.',
+  ]},
+  {id:'2026-12-01-scout-board',d:'12월 1일',t:'스카우트 배치판 · 현지 이해도 · 현지인 스카우트 · 해외 복귀 협상 바로가기',items:[
+    '스카우트 탭 맨 앞에 스카우트 배치가 생겼습니다. 스카우트마다 임무(아마추어·타구단·해외)와 대상(권역·구단·리그)을 한 표에서 정하고, 해외 리그별 조사 수준과 국내 권역별 담당을 한눈에 봅니다.',
+    '해외 담당은 이제 리그 단위로 봅니다. 미국 담당도 최상위 리그와 트리플A 중 하나를 맡고, 같은 나라 다른 리그는 절반만 봅니다.',
+    '스카우트마다 나라별 현지 이해도가 생겼습니다. 그 나라에 오래 머물수록 오르고, 이해도가 낮으면 해외 선수 능력 추정이 덜 정확합니다. 다른 곳으로 옮겨도 쌓은 이해도는 남습니다.',
+    '그 나라 출신 현지인 스카우트를 고용할 수 있습니다. 처음부터 현지 이해도가 높지만 국내 임무에서는 능력이 조금 떨어집니다.',
+    '타구단 담당 스카우트에게 특정 구단을 전담시킬 수 있습니다. 전담 구단 선수는 한 단계 더 정확하게 봅니다.',
+    '해외 네트워크 탭은 해외 구단 교류로 이름을 바꿨습니다(캠프·자매결연·교육리그).',
+    '해외에서 돌아오는 원소속 선수의 복귀 결정 소식과 결정 카드에서 바로 협상 테이블을 열어 계약 기간·연봉을 제안할 수 있습니다(세 번까지, 역제안 포함).',
   ]},
   {id:'2026-11-30-scout',d:'11월 30일',t:'스카우트 센터 · 1:1 선수 비교 · 우승 경쟁 구단의 샐러리캡 돌파',items:[
     '외국인 영입에 스카우트 센터가 생겼습니다. 포지션·유형(파워·컨택·주루·선구, 구위·제구)·투타·나이·몸값으로 목표를 정하면 스카우트가 매주 조건에 맞는 후보를 찾아 관찰 명단에 올리고 보고합니다. 조사도가 1/3에서 3/3으로 오를수록 평가가 정확해지고, 한 명을 집중 스카우트하면 조사가 두 배 빨라집니다.',

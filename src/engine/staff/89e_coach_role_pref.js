@@ -30,3 +30,17 @@ function cRoleWhy(c,r,prem){ if(!c||!r||r===c.role)return ''; if(!CROLE[r])retur
 const cRolePrefList=c=>CKEYS.map(k=>({k,l:CROLE[k].l,p:cRolePref(c,k),own:k===c.role}));
 /* Move a signed coach into role r (both user and AI paths) */
 function cRoleSet(c,r){ if(!c||!CROLE[r]||r===c.role)return; c.role=r; coachSync(c); }
+/* 계약 중인 우리 코치 보직 변경 제안(owner 12-01 "코치들 선호보직 만들고 다른 포지션 제안도 가능하게, 에펨 스탭처럼", 카페: 2군→1군·승격만 된다).
+   같은 선호(cRolePref)를 쓴다: 좋아함 -> 연봉 그대로 옮김, 괜찮음 -> 연봉 10%(CRP_OK_PREM) 올려야 옮김, 싫어함 -> 거절.
+   옮길 자리에 코치가 있으면 맞바꾼다. 그 코치도 비게 되는 자리를 싫어하면 맞바꿀 수 없다(괜찮음이면 그 코치 연봉도 10% 올린다).
+   한 코치는 한 해 한 번(c.rmY, 승격 prY와 별개). 일하지 않는 코치(연수·합류 전)는 옮길 수 없다. 난수 없음. AI 구단은 시장 영입 때 같은 선호로 다른 보직을 제의한다(cmAiMonthly) */
+function coachMoveTerms(role,to){ const C=coachesOf(G.user), c=C[role]; if(!c)return null; if(!CROLE[to]||to===role)return {c,to,why:'옮길 보직을 고르세요.'};
+  const old=C[to]||null, p=cRolePref(c,to), po=old?cRolePref(old,role):null, up=x=>round5(x.sal*(1+CRP_OK_PREM));
+  const why=c.rmY===G.year?`${c.name} 코치는 올해 이미 보직을 옮겼습니다.`:!coachActiveNow(c)?`${c.name} 코치는 지금 팀에서 일하고 있지 않아(교육·연수 또는 합류 전) 보직을 옮길 수 없습니다.`:old&&staffPending(old)?`${CROLE[to].l}에는 합류 전인 ${old.name} 코치가 계약돼 있습니다.`:old&&!coachActiveNow(old)?`${CROLE[to].l} ${old.name} 코치가 교육·연수 중이라 맞바꿀 수 없습니다.`:
+    p==='dislike'?`${c.name} 코치는 ${CROLE[to].l} 자리를 원하지 않습니다.`:po==='dislike'?`${CROLE[to].l} ${old.name} 코치가 ${CROLE[role].l} 자리로 가기를 원하지 않아 맞바꿀 수 없습니다.`:'';
+  return {c,to,old,p,po,sal:p==='ok'?up(c):c.sal,osal:old?(po==='ok'?up(old):old.sal):0,why}; }
+function coachMove(role,to){ if(G.unemp)return '구단을 맡고 있지 않습니다.'; const C=G.coach&&G.coach[G.user]; if(!C||!C[role])return '그 자리에 코치가 없습니다.'; const T=coachMoveTerms(role,to); if(!T)return '그 자리에 코치가 없습니다.'; if(T.why)return T.why;
+  const {c,old}=T; staffAttach(c,'coach'); if(old)staffAttach(old,'coach'); c.sal=T.sal; c.rmY=G.year; c.role=to; coachSync(c); C[to]=c; C[role]=null; let note='';
+  if(old){ old.sal=T.osal; old.rmY=G.year; old.role=role; coachSync(old); C[role]=old; const m=G.mgr[G.user]; if(m&&!m.interim&&old.clan&&old.clan===m.id&&(CROLE[role].g||1)>(CROLE[to].g||1)){ m.rel=clamp(m.rel-4,0,100); note=` ${m.name} 감독 사단인 ${old.name} 코치가 밀려나 감독이 서운해합니다.`; } }
+  staffHistory('coach',c,'보직 이동',G.user,`${CROLE[role].l}에서 ${CROLE[to].l}`); if(old)staffHistory('coach',old,'보직 이동',G.user,`${CROLE[to].l}에서 ${CROLE[role].l}`);
+  const msg=`${c.name} 코치가 ${CROLE[to].l}(으)로 옮겼습니다${T.p==='ok'?`(연봉 10% 인상, 연 ${money(c.sal)})`:''}.${old?` 기존 ${CROLE[to].l} ${old.name} 코치는 ${CROLE[role].l}(으)로 옮겼습니다${T.po==='ok'?'(연봉 10% 인상)':''}.`:` ${CROLE[role].l} 자리는 비었습니다.`}${note}`; addLog(msg); return {msg}; }

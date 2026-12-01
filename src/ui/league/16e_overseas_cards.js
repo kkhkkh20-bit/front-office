@@ -170,6 +170,7 @@ function ovClubRosterPerson(p,y){
   let W=null; if(y===G.year&&d?.t?.k==='wps'&&!e.ret&&!e.out)try{ W=kboWillOf(e); }catch(x){}
   return {...p,d,e,S,W,free:!!W&&!!(e.fa||e.ct&&e.ct.y<=0),displayAge:y===G.year?(p.age??e.a):null};
 }
+Object.assign(A,{ ovAv(v){ const i=String(v).indexOf(':'), k=String(v).slice(0,i), x=String(v).slice(i+1), f=ovAvF(); f[k]=['will','sc'].includes(k)?+x:x; render(); } });
 function ovClubRosterName(p,compact=false){
   return `<button type="button" class="ov-public-player${compact?' compact':''}" data-a="ovlPlayer" data-v="${esc(String(p.id))}" aria-label="${esc(p.name)} 선수 정보">${ovPortrait(p.e,false)}<span><b>${esc(p.name)}</b>${compact?'':`<small>${esc(p.e.na||'국적 —')} · ${esc(p.pos||'포지션 —')}</small>`}</span></button>`;
 }

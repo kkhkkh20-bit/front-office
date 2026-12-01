@@ -37,6 +37,6 @@ function dataReport(m){ if(G.unemp||!anaList().length)return; const lv=dataLv(G.
 
 /* 옛 저장 정리: 예전 규칙(먼저 영입, 7일 안에 정리)으로 정원을 넘긴 채 저장된 경우 바로 실력이 가장 낮은 사람과 계약을 끝낸다(사용자 결정 11-15) */
 function stOverCheck(){ if(G.stOver)delete G.stOver; if(G.unemp)return;
-  for(const k of ['sc','an']){ const L=k==='sc'?(G.scouts||[]):anaList(), cap=k==='sc'?scoutMax():ANA_MAX, nm=k==='sc'?'스카우트':'전력분석원'; if(L.length<=cap)continue;
+  for(const k of ['sc','an']){ const L=k==='sc'?(G.scouts||[]).filter(x=>!x.nat):anaList(), cap=k==='sc'?scoutMax():ANA_MAX, nm=k==='sc'?'스카우트':'전력분석원'; if(L.length<=cap)continue;
     const lo=[...L].sort((a,b)=>(a.skill||0)-(b.skill||0)||(a.since||0)-(b.since||0)).slice(0,L.length-cap); for(const x of lo){ try{ k==='sc'?scoutFire(x.id):fireAna(x.id); }catch(e){} }
     if(lo.length)mail('운영팀',`${nm} 정원 정리`,`${nm}이(가) 정원 ${cap}명을 넘어 실력이 가장 낮은 ${lo.map(x=>x.name).join(', ')}와(과) 계약을 끝냈습니다. 이제는 정원이 찼을 때 후보가 수락하면 그 자리에서 누구 대신 데려올지 고릅니다.`,{kind:'스태프'}); } }
