@@ -13352,6 +13352,13 @@ T('[owner 12-01 현지 계약 스카우트] 일반 정원 밖·나라마다 1명
   ok(sbLocalHire('us')==='','정원이 차도 현지 스카우트는 고용'); ok(scCount()===full,'현지 스카우트는 정원에 안 셈'); const u=G.scouts.find(x=>x.nat==='us'); ok(u&&u.skill>=2&&u.skill<=3,'능력 2~3'); ok(u.sal<SCOUT_SAL[u.skill],'일반보다 싼 연봉');
   ok(sbLocalHire('us')!=='','같은 나라 두 번째 거절'); ok(sbLocalHire('jp')===''&&sbLocalHire('tw')==='','다른 나라 고용'); ok(sbLocalHire('la')!=='','모두 3명까지');
   ok(sbAssign(u.id,'am',REG[0])!=='','국내로 옮기기 거절'); ok(sbAssign(u.id,'intl','NPB')!=='','다른 나라 리그 거절'); ok(sbAssign(u.id,'intl','AAA')===''&&u.lg==='AAA','자기 나라 다른 리그는 됨'); ok(stCnt('sc')===full,'영입 시장 정원도 현지 제외'); });
+T('[owner 12-01 영입 집중] 조건에 맞는 선수는 그 리그를 보는 스카우트가 있을 때만 추천되고, 매주 새 선수만 알리며 본게임 난수를 쓰지 않는다',()=>{ fresh(); if(!G.wps)wpsBuild(); G.recF=[]; ok(rfRows().length===0,'조건 없으면 추천 없음');
+  ok(rfAdd({lg:'AAA',pos:'SP',age:31})==='','조건 추가'); ok(rfAdd({lg:'AAA',pos:'SP',age:31})!=='','같은 조건 거절'); G.scouts.forEach(x=>{ if(x.role==='intl')x.role='am'; }); ok(rfRows().length===0,'스카우트 없는 리그는 추천 없음');
+  const sc=G.scouts.find(x=>!x.nat); ok(sbAssign(sc.id,'intl','AAA')==='','스카우트 배치'); const R=rfRows(); ok(R.length>0,'트리플A 선발 추천이 없음');
+  ok(R.every(r=>r.e.lg==='AAA'&&r.e.P&&r.e.ro==='SP'&&r.e.a<=31),'조건 밖 선수가 추천됨');
+  rfAdd({lg:'all',pos:'IF',age:99}); ok(rfRows().every(r=>['MLB','AAA'].includes(r.e.lg)),'스카우트가 없는 나라 리그가 추천됨'); ok(rfRows().filter(r=>!r.e.P).every(r=>['2B','3B','SS'].includes(r.e.ps)),'내야 조건');
+  const r0=__rngState(), m0=G.mail.length; G.rfLast=-99; rfDaily(); ok(G.mail.length===m0+1&&String(G.mail[0].subj||G.mail[G.mail.length-1].subj).includes('영입 집중'),'주간 추천 소식이 없음'); ok(__rngState()===r0,'추천이 본게임 난수를 씀');
+  const m1=G.mail.length; rfDaily(); ok(G.mail.length===m1,'7일 안에 다시 알림'); G.rfLast=G.day-7; rfDaily(); ok(G.mail.length===m1,'새 선수 없으면 알림 없음'); rfDel(G.recF[0].id); ok(G.recF.length===1,'조건 삭제'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

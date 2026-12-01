@@ -34,3 +34,7 @@
 /* 스카우트 세계 배치도(33f sbWorldMap) */
 .sb-wide{grid-column:1/-1;min-width:0}.sb-map svg{width:100%;height:auto;max-height:300px;display:block}.sb-map .sbm-t{fill:var(--ink);font-size:14px;font-weight:700;paint-order:stroke;stroke:#0b1014;stroke-width:3px}.sb-map .sbm-s{fill:var(--ink);font-size:11px;paint-order:stroke;stroke:#0b1014;stroke-width:3px}
 @media(max-width:700px){.sb-map{overflow-x:auto}.sb-map svg{min-width:640px;max-height:none}}
+/* 영입 집중·스카우트 추천(33g) */
+.rf-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.rf-f{display:flex;align-items:center;gap:8px;margin:0 0 6px}.rf-f .btn{margin-left:auto;min-width:30px;padding:0 8px}.rf-add{margin-top:8px}.rf-add select{max-width:160px}
+.rf-g{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;border:2px solid currentColor;font-weight:800;font-size:13px}.rf-g.good{color:#3fd07f}.rf-g.acc{color:#8fd14f}.rf-g.warn{color:#e0b63a}.rf-g.muted{color:var(--muted)}
+.rf-f .pill{white-space:normal;min-width:0;flex:0 1 auto;line-height:1.35}.rf-f .btn{flex:none}
