@@ -77,3 +77,12 @@ Checks passed: static, full new-game state and main RNG (1,511,372 draws), Rain 
 - Full HTML build, static checks, and full new-game/main RNG baseline passed.
 - Chrome WebGL regression passed all five cases using controlled replay rows on a native game fixture. The basic dashboard passed six viewport checks. The rule check for caught stealing and pitcher outs passed.
 - The final build completed all 70 recorded events in Chrome WebGL. Both score displays matched the box score at 2-0, with 6-2 hits and 0-1 errors. No deployment.
+
+## 2026-12-01 — Completed-play dashboard consistency
+
+- Branch: codex/engine-rules. Change commit: 67ac9ce.
+- Reproduced four issues in Chrome WebGL on the previous build. The inning-by-inning totals lagged after a run, switching the roster brought back the last pitch and overwrote the result, the 3D board capped the third out at two, and the runner name appeared in the pitcher slot on a steal.
+- Update the dashboard from the committed play immediately. A result snapshot preserves the current offensive half and excludes substitutions from the next play. The roster toggle redraws only the roster. Use the active pitcher for the corner scorebug and show the actual third out on the physical board.
+- Full HTML and 3D build, static check, and pitch-record RNG rule check passed.
+- The four Chrome WebGL transition assertions now pass. The five prior baserunning and pitching-change assertions, six-viewport dashboard checks, and the full new-game state and main RNG baseline also passed.
+- The final build also played all 70 events in Chrome WebGL. The 2-0 score, 6-2 hits and 0-1 errors matched the game record. No deployment.
