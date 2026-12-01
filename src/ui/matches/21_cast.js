@@ -101,7 +101,7 @@ function cDraw(k,ms){ cCamApply(); const boardButton=document.querySelector('.cs
   cCap(c3DActive()?(k>=L.length?'경기가 끝났습니다':typeof L[k]?.[1]==='number'?'다음 투구를 준비합니다':'주루 상황을 확인합니다'):''); cPitchReset(g,k); cFx(''); cEndCard(g,k>=L.length); /* 경기가 끝나면 결과 카드 하나(점수·승리 팀·오늘의 선수·박스스코어·나가기)만 남긴다 */ const pb=document.getElementById('cs-play'); if(pb)pb.textContent=c.play&&!c.pre&&k<L.length?'일시정지':'재생'; }
 /* PC 3D 중계: 좌우 라인업 칸(각 약 200px)은 기본으로 접어 3D 화면을 넓힌다. 펼침 여부는 이 브라우저에만 기억 */
 /* 3D 중계 접고 펼치는 상자(사용자 11-16, FM 참고): 하단 선수단 줄, 좌우 타자·투수 카드. 처음에는 펼친 상태, 이 브라우저에 기억 */
-function castPref(k){ try{ return localStorage.getItem('fo-cast-'+k)!=='0'; }catch(e){ return true; } }
+function castPref(k){ try{ if(k==='dugout')return localStorage.getItem('fo-cast-dugout2')==='1'; return localStorage.getItem('fo-cast-'+k)!=='0'; }catch(e){ return k!=='dugout'; } } /* 하단 선수단 바는 기본 접힘(owner 12-01: 좌우 패널과 겹침). 새 키라 예전 '펼침' 설정도 한 번 접힌다 */
 function castLineupsOpen(){ try{ return localStorage.getItem('fo-cast-lineups')!=='0'; }catch(e){ return true; } } /* 기본은 좌우 라인업을 편 화면(사용자 11-17). 접으면 기억 */
 /* 경기 종료 카드: 예전에는 빈 구장 위에 '경기 종료' 큰 글씨·자막·빈 투구판·나가기 버튼이 따로 떠 있었다 */
 /* 경기 결과 화면(사용자 11-13): 경기 전 선발 라인업 소개와 같은 틀. 머리글 + 구단색 패널 두 개(원정·홈) + 아래 해설·버튼 */

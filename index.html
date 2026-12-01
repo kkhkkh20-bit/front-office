@@ -5573,6 +5573,13 @@ body .fx-g b{white-space:normal!important;word-break:break-all;overflow:visible!
 .md-lineup-row{grid-template-columns:13px minmax(0,1fr) auto auto auto}.md-lineup-row>small{font:500 9.5px var(--f-num);color:#b9cad5;white-space:nowrap}
 .md-pen{display:flex;flex-wrap:wrap;gap:3px;margin-top:5px}.md-pen>b{width:100%;font-size:10px;color:#8ca6ba}.md-pen>button{display:inline-flex;gap:3px;align-items:center;padding:2px 5px;border:1px solid #ffffff1c;border-radius:3px;background:#ffffff08;color:#dbe6ec;font-size:10.5px;cursor:pointer}.md-pen>button em{font-style:normal;color:#8ca6ba;font-size:9px}.md-pen>button.used{opacity:.45;text-decoration:line-through}
 @media(max-width:1250px) and (min-width:1001px){.md-lineup-row{grid-template-columns:12px minmax(0,1fr) auto}.md-lineup-row>small{display:none}}
+/* owner 12-01 중계 정리: 공격 쪽 벤치·수비 쪽 다음 타자 */
+.md-bench{display:grid;gap:2px;margin-top:4px}.md-bench>b{font-size:11px;color:#8fa4b6;margin-bottom:2px}.md-bench button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 6px;text-align:left;background:none;border:0;border-bottom:1px solid rgba(255,255,255,.06);padding:3px 2px;color:inherit;cursor:pointer}.md-bench button>span{font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.md-bench button>em{font-style:normal;font-size:10.5px;color:#8ca6ba}.md-bench button>small{grid-column:1/-1;font-size:10.5px}.md-bench .good{color:#3fd07f}
+.md-next3{margin:3px 0 4px;color:#b9cad5;font-size:11px}
+/* 오늘 결과는 이름 아래 둘째 줄(owner 12-01: 한 줄이면 포지션과 겹쳤다) */
+.match-dashboard .md-lineup .md-lineup-row{grid-template-columns:14px minmax(0,1fr) auto;grid-template-rows:auto auto;row-gap:1px;column-gap:5px}
+.match-dashboard .md-lineup .md-lineup-row>i{grid-row:1/3}.match-dashboard .md-lineup .md-lineup-row>span{grid-column:2;grid-row:1}.match-dashboard .md-lineup .md-lineup-row>em{grid-column:3;grid-row:1;text-align:right;white-space:nowrap}
+.match-dashboard .md-lineup .md-lineup-row>small{display:block;grid-column:2;grid-row:2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;color:#cfdbe4;text-align:left}.match-dashboard .md-lineup .md-lineup-row>b{display:block;grid-column:3;grid-row:2;text-align:right}
 /* 2D 구장 중계: 경기는 구장·대결·투구판, 통계와 선수단은 별도 보기. */
 .cast.match-dashboard{grid-template-rows:48px minmax(0,1fr) 30px 45px 70px 30px;padding:8px;gap:6px;background:radial-gradient(ellipse at 45% 30%,#192a30,#0b121a 70%);--md-line:#33434e}
 .match-dashboard .cs-top{background:linear-gradient(100deg,#29191e,#15232d 55%);border-top:2px solid var(--team-hi,#ba4349)}
@@ -49459,7 +49466,7 @@ function cDraw(k,ms){ cCamApply(); const boardButton=document.querySelector('.cs
   cCap(c3DActive()?(k>=L.length?'경기가 끝났습니다':typeof L[k]?.[1]==='number'?'다음 투구를 준비합니다':'주루 상황을 확인합니다'):''); cPitchReset(g,k); cFx(''); cEndCard(g,k>=L.length); /* 경기가 끝나면 결과 카드 하나(점수·승리 팀·오늘의 선수·박스스코어·나가기)만 남긴다 */ const pb=document.getElementById('cs-play'); if(pb)pb.textContent=c.play&&!c.pre&&k<L.length?'일시정지':'재생'; }
 /* PC 3D 중계: 좌우 라인업 칸(각 약 200px)은 기본으로 접어 3D 화면을 넓힌다. 펼침 여부는 이 브라우저에만 기억 */
 /* 3D 중계 접고 펼치는 상자(사용자 11-16, FM 참고): 하단 선수단 줄, 좌우 타자·투수 카드. 처음에는 펼친 상태, 이 브라우저에 기억 */
-function castPref(k){ try{ return localStorage.getItem('fo-cast-'+k)!=='0'; }catch(e){ return true; } }
+function castPref(k){ try{ if(k==='dugout')return localStorage.getItem('fo-cast-dugout2')==='1'; return localStorage.getItem('fo-cast-'+k)!=='0'; }catch(e){ return k!=='dugout'; } } /* 하단 선수단 바는 기본 접힘(owner 12-01: 좌우 패널과 겹침). 새 키라 예전 '펼침' 설정도 한 번 접힌다 */
 function castLineupsOpen(){ try{ return localStorage.getItem('fo-cast-lineups')!=='0'; }catch(e){ return true; } } /* 기본은 좌우 라인업을 편 화면(사용자 11-17). 접으면 기억 */
 /* 경기 종료 카드: 예전에는 빈 구장 위에 '경기 종료' 큰 글씨·자막·빈 투구판·나가기 버튼이 따로 떠 있었다 */
 /* 경기 결과 화면(사용자 11-13): 경기 전 선발 라인업 소개와 같은 틀. 머리글 + 구단색 패널 두 개(원정·홈) + 아래 해설·버튼 */
@@ -49939,7 +49946,15 @@ function mdPreBat(g,id){ const q=mdRow(g,id); if(q&&Array.isArray(q.pre))return 
 /* 라인업 시즌 칸: 경기 전 기록 + 이 장면까지 오늘 기록(라이브 중계와 같게 장면마다 늘어난다) */
 function mdSeasonBat(id,g,r){ try{ const b=g?mdPreBat(g,id):null; if(!b){ const h=curLine(G.players[id]); return h&&h.ab?`${fmt3(bRate(h).avg)} · ${h.hr||0}홈런`:'-'; }
   const ab=b.ab+(r&&r.ab||0), h=b.h+(r&&r.h||0), hr=b.hr+(r&&r.hr||0); return ab?`${fmt3(h/ab)} · ${hr}홈런`:'-'; }catch(e){ return '-'; } }
-function mdLineup(g,side,s){return s.teams[side].lineup.map((x,i)=>{const p=mdPlayer(g,x.id),r=s.players[x.id]||{ab:0,h:0},active=x.id===s.batter,hand=p.bt==='좌'?'좌':p.bt==='양'?'양':'우';return `<button class="md-lineup-row${active?' current':''}" data-a="castPlayer" data-v="${x.id}"><i>${i+1}</i><span>${esc(p.name)}</span><em>${hand} · ${x.pos}</em><small>${mdSeasonBat(x.id,g,s.players[x.id])}</small><b>${r.ab}타수 ${r.h}안타</b></button>`;}).join('');}
+/* 오늘 타석 요약(owner 12-01: 좌우 패널 타순에 시즌 성적 대신 오늘 결과, 하단 선수단 바 정보를 여기로). 시즌은 마우스를 올리면 */
+function mdTodayBat(r){ if(!r)return '대기'; const pa=(r.ab||0)+(r.bb||0)+(r.hbp||0); if(!pa)return '대기'; return [`${r.ab}타수 ${r.h}안타`,r.hr?`${r.hr}홈런`:'',r.bb?`${r.bb}볼넷`:'',r.so?`${r.so}삼진`:''].filter(Boolean).join(' '); }
+function mdLineup(g,side,s){const W=typeof wpaUpTo==='function'?wpaUpTo(g,s.k):{};return s.teams[side].lineup.map((x,i)=>{const p=mdPlayer(g,x.id),r=s.players[x.id]||{ab:0,h:0},active=x.id===s.batter,hand=p.bt==='좌'?'좌':p.bt==='양'?'양':'우';return `<button class="md-lineup-row${active?' current':''}" data-a="castPlayer" data-v="${x.id}" title="시즌 ${esc(mdSeasonBat(x.id,g,s.players[x.id]))}"><i>${i+1}</i><span>${esc(p.name)}</span><em>${hand} · ${x.pos}</em><small>${mdTodayBat(r)}</small><b>${mdWpa(W[x.id])}</b></button>`;}).join('');}
+/* 공격 쪽 벤치(대타·대주자 후보, owner 12-01): 타순에 없는 1군 야수. 지금 투수와 좌우 상성(반대 손이면 유리) */
+function mdBench(g,side,s){ try{ const tid=side==='h'?g.home:g.away, inL=new Set(s.teams[side].lineup.map(x=>x.id)), def=side==='h'?'a':'h', pid=s.teams[def].pitcher, pt=pid&&G.players[pid]?G.players[pid].th:null;
+  const L=(typeof actOf==='function'?actOf(tid):[]).filter(p=>!p.isP&&!inL.has(p.id)&&(typeof healthy!=='function'||healthy(p))).sort((a,b)=>ovr(b)-ovr(a)).slice(0,6); if(!L.length)return '';
+  return `<div class="md-bench"><b>벤치 · 대타·대주자</b>${L.map(p=>{ const bt=p.bt==='좌'?'좌':p.bt==='양'?'양':'우', adv=pt&&(bt==='양'||(bt==='좌')!==(pt==='좌')), sp=p.spd??(p.r&&p.r.spd); return `<button data-a="castPlayer" data-v="${p.id}"><span>${esc(p.name)}</span><em>${bt}타 · ${esc(posLabel?posLabel(p):p.pos)}</em><small class="${adv?'good':'muted'}">${pt?(adv?'투수 상대 유리':'같은 손'):''}</small></button>`; }).join('')}</div>`; }catch(e){ return ''; } }
+/* 수비 쪽 다음 타자 3명 좌우(불펜 판단, owner 12-01) */
+function mdNext3(g,side,s){ try{ const atk=side==='h'?'a':'h', L=s.teams[atk].lineup, i=Math.max(0,L.findIndex(x=>x.id===s.batter)); const N=[1,2,3].map(k=>L[(i+k)%L.length]).filter(Boolean).map(x=>{ const p=mdPlayer(g,x.id); return `${esc(p.name)}(${p.bt==='좌'?'좌':p.bt==='양'?'양':'우'})`; }); return N.length?`<div class="md-next3 small">다음 타자 ${N.join(' · ')}</div>`:''; }catch(e){ return ''; } }
 /* 불펜(사용자 11-16, OOTP 불펜 위젯 참고): 1군 구원 투수와 이 시점까지 등판 여부. 경기 뒤 일을 미리 알려 주지 않도록 지금 장면까지 나온 투수만 '등판'으로 표시한다 */
 function mdBullpen(g,side,s){ try{ const tid=side==='h'?g.home:g.away, seen=new Set((s.teams[side].pitchers||[]).concat(s.teams[side].pitcher?[s.teams[side].pitcher]:[])); const L=(typeof actOf==='function'?actOf(tid):[]).filter(p=>p.isP&&!isSPr(p)); if(!L.length)return ''; const latest=(G.games||[])[0]===g&&!/차전$/.test(g.kind||''); /* 등판일(lastApp·prevApp)은 지금 값이라 가장 최근 경기에서만 정확하다 */
   const rest=p=>{ if(!latest)return null; const last=p.lastApp===g.day?p.prevApp:p.lastApp; if(last==null)return {t:'휴식 충분',c:''}; const d=g.day-last; if(d<=1){ const prev=p.lastApp===g.day?null:p.prevApp; return {t:prev!=null&&last-prev<=1?'이틀 연속 등판':'어제 등판',c:'r'}; } return {t:d>=4?'휴식 충분':`휴식 ${d-1}일`,c:d===2?'y':''}; }; /* 이 경기 전 마지막 등판 기준 */
@@ -50007,7 +50022,7 @@ function mdMgr(g,s){ if(!g.box)return ''; const E=mdMgrEvents(g,s.k), name=side=
 function castDashboardUpdate(g,k){
   if(!document.querySelector('.match-dashboard'))return;
   const s=castSnapshot(g,k),c=UI.cast;
-  for(const side of ['a','h']){const T=s.teams[side];mdSet('md-role-'+side,s.finished?'종료':side===s.attack?'공격':'수비');mdSet('md-field-'+side,mdMiniField(g,side,s));mdSet('md-lineup-'+side,mdLineup(g,side,s));mdSet('md-pitcher-'+side,`${s.legacy?'이전 기록 · 위치 일부 참고 · ':''}마운드 <b>${T.pitcher?esc(mdPlayer(g,T.pitcher).name):'기록 없음'}</b>${mdBullpen(g,side,s)}`);}
+  for(const side of ['a','h']){const T=s.teams[side];mdSet('md-role-'+side,s.finished?'종료':side===s.attack?'공격':'수비');mdSet('md-field-'+side,mdMiniField(g,side,s));mdSet('md-lineup-'+side,mdLineup(g,side,s));mdSet('md-pitcher-'+side,side===s.attack&&!s.finished?mdBench(g,side,s):`${s.legacy?'이전 기록 · 위치 일부 참고 · ':''}마운드 <b>${T.pitcher?esc(mdPlayer(g,T.pitcher).name):'기록 없음'}</b>${s.finished?'':mdNext3(g,side,s)}${mdBullpen(g,side,s)}`); /* 공격 쪽은 벤치, 수비 쪽은 마운드·다음 타자·불펜(owner 12-01) */}
   mdSet('md-ticker',mdTicker(g,s));  mdSet('md-stats',mdStats(g,s));mdSet('md-events',mdEvents(g,s));mdSet('md-hits',mdHitBars(g,s));mdSet('md-flow',mdFlowChart(g,s,false));mdSet('md-prob',mdFlowChart(g,s,true));mdSet('md-linescore',mdScoreLine(g,s));
   mdSet('cs-vs',mdDuel(g,s,c?.completed===k?castSnapshot(g,k+1):s));mdSet('cs-faces',mdFaces(g,s,c?.completed===k?castSnapshot(g,k+1):s));mdSet('cs-mgr',mdMgr(g,s));
   const team=c?.team||((g.away===G.user)?'a':'h'),roster=document.getElementById('md-roster');if(roster)roster.dataset.team=team;mdSet('md-roster',mdRoster(g,s,team));
@@ -54565,7 +54580,7 @@ Object.assign(A,{
   castResume(){ const c=UI.castRet; if(!c||!c.parked||!G.games[c.g])return; delete c.parked; UI.sheet=null;UI.posSheet=null;UI.game=null;UI.menu=false;UI.mail=null; UI.castRet=null; UI.cast=c; c.play=!!c.wasPlay&&c.k<G.games[c.g].pbp.length; renderSheet(); render(); window.scrollTo(0,0); },
   castClose(noCw){ sndStopAll(); CT.tok++; CT.run=false; UI.cast=null; try{ if(history.state&&history.state.foCastView){ UI._castPop=1; history.back(); } }catch(e){} /* 기록 화면에서 나가면 넣어 둔 뒤로 가기 한 칸도 지운다 */ UI.castRet=null; if(G&&G.castHold){ delete G.castHold; save(); } /* 닫은 중계가 새로고침 뒤 다시 열리지 않게 저장(검수 11-07) */ render(); spoilFlush(); const cw=UI.cwAfter; UI.cwAfter=null; if(!noCw&&cw&&G.cwS&&G.cwS.id===cw)A.cwOpen(); }, /* 함께 본 경기: 중계를 닫으면 동석 결과 */
   castStart(){ const c=UI.cast; if(!c||!c.pre)return; cPrepClose(c); c.play=true; const pb=document.getElementById('cs-play'); if(pb)pb.textContent='일시정지'; castResumePitch(); castLoop(); }, /* 경기 전 화면의 '경기 시작'(3D 준비 뒤 활성) */
-  castDugout(){const open=!castPref('dugout');try{localStorage.setItem('fo-cast-dugout',open?'1':'0');}catch(e){}const d=document.querySelector('.match-dashboard');if(d)d.dataset.dugout=open?'open':'closed';const b=document.querySelector('.md-dugout-toggle');if(b){b.setAttribute('aria-expanded',String(open));b.textContent=open?'선수단 ▾':'선수단 ▴';}},
+  castDugout(){const open=!castPref('dugout');try{localStorage.setItem('fo-cast-dugout2',open?'1':'0');}catch(e){}const d=document.querySelector('.match-dashboard');if(d)d.dataset.dugout=open?'open':'closed';const b=document.querySelector('.md-dugout-toggle');if(b){b.setAttribute('aria-expanded',String(open));b.textContent=open?'선수단 ▾':'선수단 ▴';}},
   castMgr(){const open=!castPref('mgr');try{localStorage.setItem('fo-cast-mgr',open?'1':'0');}catch(e){}const d=document.querySelector('.match-dashboard');if(d)d.dataset.mgr=open?'open':'closed';const b=document.querySelector('.cs-mgr-h');if(b){b.setAttribute('aria-expanded',String(open));b.textContent='감독 운영 '+(open?'▾':'▴');}},
   castEndTab(v){const r=document.querySelector('.cs-result');if(!r)return;r.dataset.tab=v==='num'?'num':v==='board'?'board':'box';r.querySelectorAll('.cs-rtabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===r.dataset.tab));},
   castFaces(){const open=!castPref('faces');try{localStorage.setItem('fo-cast-faces',open?'1':'0');}catch(e){}const d=document.querySelector('.match-dashboard');if(d)d.dataset.faces=open?'open':'closed';const b=document.querySelector('.cs-faces-view');if(b){b.textContent=open?'선수 카드 접기':'선수 카드 보기';b.setAttribute('aria-pressed',String(open));}},
@@ -60355,6 +60370,7 @@ Object.assign(A,{
    - 처음 화면과 게임 설정에서 언제든 다시 볼 수 있다 */
 const PATCH=[
   {id:'2026-12-01-engine',d:'12월 1일',t:'경기 엔진 정비: 볼카운트 · 투수 운용 · 벤치 작전 · 해외 복귀 협상 바로가기',items:[
+    '경기 중계 좌우 패널을 감독 판단용으로 바꿨습니다. 타순에는 오늘 타석 결과가 나오고, 공격 쪽에는 벤치의 대타·대주자 후보와 지금 투수 상대 유불리, 수비 쪽에는 마운드 투수와 다음 타자 3명의 좌우·불펜 상태가 나옵니다. 아래 선수단 줄은 기본으로 접힙니다.',
     '타석의 공 개수와 볼카운트가 실제 야구에 가까워졌습니다. 초구를 쳐서 끝나는 타석, 풀카운트 승부, 2스트라이크 뒤 파울 싸움이 자주 나오고, 투수는 카운트가 불리하면 직구, 유리하면 변화구를 더 던집니다.',
     '투수가 같은 이닝에 연속으로 출루를 허용하면 흔들립니다. 타순이 두세 바퀴 돌수록 선발이 더 공략당하고, 그날 컨디션이 좋은 투수와 나쁜 투수의 차이가 커졌습니다.',
     '감독의 투수 운용이 다양해졌습니다. 선발 교체 시점이 경기마다 조금씩 다르고, 구원투수가 1이닝 넘게 던지기도 하며, 6~8회 접전에서는 이닝 도중 좌우 상대 투수로 바꿉니다. 동점 9회에는 홈 팀이 마무리를 올리기도 합니다.',
