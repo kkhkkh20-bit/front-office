@@ -61,7 +61,3 @@
 /* owner 12-01 중계 정리: 공격 쪽 벤치·수비 쪽 다음 타자 */
 .md-bench{display:grid;gap:2px;margin-top:4px}.md-bench>b{font-size:11px;color:#8fa4b6;margin-bottom:2px}.md-bench button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 6px;text-align:left;background:none;border:0;border-bottom:1px solid rgba(255,255,255,.06);padding:3px 2px;color:inherit;cursor:pointer}.md-bench button>span{font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.md-bench button>em{font-style:normal;font-size:10.5px;color:#8ca6ba}.md-bench button>small{grid-column:1/-1;font-size:10.5px}.md-bench .good{color:#3fd07f}
 .md-next3{margin:3px 0 4px;color:#b9cad5;font-size:11px}
-/* 오늘 결과는 이름 아래 둘째 줄(owner 12-01: 한 줄이면 포지션과 겹쳤다) */
-.match-dashboard .md-lineup .md-lineup-row{grid-template-columns:14px minmax(0,1fr) auto;grid-template-rows:auto auto;row-gap:1px;column-gap:5px}
-.match-dashboard .md-lineup .md-lineup-row>i{grid-row:1/3}.match-dashboard .md-lineup .md-lineup-row>span{grid-column:2;grid-row:1}.match-dashboard .md-lineup .md-lineup-row>em{grid-column:3;grid-row:1;text-align:right;white-space:nowrap}
-.match-dashboard .md-lineup .md-lineup-row>small{display:block;grid-column:2;grid-row:2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;color:#cfdbe4;text-align:left}.match-dashboard .md-lineup .md-lineup-row>b{display:block;grid-column:3;grid-row:2;text-align:right}
