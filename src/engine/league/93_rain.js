@@ -35,10 +35,31 @@ function rainBlocked(d){ const c=G.cal; if(d<=G.day||d<c.open)return true; if(c.
 function rainE0(){ const c=G.cal; if(c.rE0==null)c.rE0=c.end0??c.end; return c.rE0; } /* 원래 정규시즌 마지막 날(옛 저장: 처음 부를 때의 값) */
 function rainCap(){ const e0=rainE0(); let cap=clamp(KD(10,3),e0+7,e0+16); for(const [a,b] of rainNtSpans(G.year)){ const ov=Math.min(b,cap)-Math.max(a,e0+1)+1; if(ov>0)cap+=Math.min(5,ov); } return cap; }
 /* 한 경기의 순서는 모든 소비자가 공유한다. 재시도는 오늘/내일의 첫 경기부터, 그 뒤 정규 편성이다. 조회는 저장·난수를 바꾸지 않는다. */
-function rainGames(day){ const c=G.cal; if(!c||!c.sched)return []; const rows=[], pair={}, scheduled={};
+function rainGames(day,resume=false){ const c=G.cal; if(!c||!c.sched)return []; const rows=[], pair={}, scheduled={};
   if((day===G.day||day===G.day+1)&&day>=c.open&&day<=c.end)for(const retry of G.makeup||[])if(retry.y===G.year&&!(retry.d>=day))rows.push({h:retry.h,a:retry.a,origin:'retry',retry,from:retry.rmk??retry.from??null,schedOrdinal:0});
   for(const [h,a] of c.sched[day]||[]){ const k=h+':'+a, i=scheduled[k]=(scheduled[k]||0)+1, n=(c.sched[day]||[]).filter(m=>m[0]===h&&m[1]===a).length, mk=((c.mk||{})[day]||[]).filter(m=>m.h===h&&m.a===a); const m=i>n-mk.length?mk[i-(n-mk.length)-1]:null; rows.push({h,a,origin:'sched',schedOrdinal:i,from:m?m.from:null}); }
-  const used={}, venues={}; for(const x of rows){ const k=x.h+':'+x.a; x.ordinal=pair[k]=(pair[k]||0)+1; const v=rainVenue(x.h,day); x.overflow=(used[x.h]||0)>=2||(used[x.a]||0)>=2||(venues[v]!=null&&venues[v]!==x.h); if(!x.overflow){ used[x.h]=(used[x.h]||0)+1; used[x.a]=(used[x.a]||0)+1; venues[v]=x.h; } } return rows; }
+  const used={}, venues={}, admitted={};
+  const done=resume?c.gameDone?.[day]:null;
+  for(const [k,n] of Object.entries(done?c.playedDh?.[day]||{}:{})){
+    const [h,a]=k.split(':').map(Number);
+    used[h]=(used[h]||0)+n; used[a]=(used[a]||0)+n; venues[rainVenue(h,day)]=h;
+    admitted[k]=pair[k]=n;
+  }
+  // Committed retries were removed from the queue, but scheduled games still occupy their original slots.
+  const scheduledStatus=x=>x.origin==='sched'&&done?.[x.h+':'+x.a+':s:'+x.schedOrdinal];
+  for(const x of rows)if(scheduledStatus(x)==='played'){
+    const k=x.h+':'+x.a; pair[k]=Math.max(0,(pair[k]||0)-1);
+  }
+  for(const x of rows){
+    const k=x.h+':'+x.a; x.ordinal=pair[k]=(pair[k]||0)+1;
+    if(scheduledStatus(x))continue;
+    const v=rainVenue(x.h,day);
+    x.overflow=(used[x.h]||0)>=2||(used[x.a]||0)>=2||(venues[v]!=null&&venues[v]!==x.h);
+    if(!x.overflow){ used[x.h]=(used[x.h]||0)+1; used[x.a]=(used[x.a]||0)+1; venues[v]=x.h; admitted[k]=(admitted[k]||0)+1; }
+  }
+  if(resume)for(const x of rows)x.doubleheader=(admitted[x.h+':'+x.a]||0)>=2;
+  return rows;
+}
 function rainVenue(h,d){ const t=team(h)||{}, S=t.stad||{}; for(const x of S.names||[])if(d<x.until)return x.n; if(!(S.names&&S.names.length)&&S.name&&S.built&&dobj(d).y<S.built)return STAD_NM[h]||t.city+' 야구장'; return S.name||STAD_NM[h]||t.city+' 야구장'; }
 const rainHas=(t,d)=>rainGames(d).some(x=>x.h===t||x.a===t);
 const rainPairN=(h,a,d)=>rainGames(d).filter(x=>!x.overflow&&x.h===h&&x.a===a).length;

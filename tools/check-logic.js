@@ -13505,6 +13505,49 @@ T('[시즌 진행 결함 12-01] 옛 재처리 더블헤더를 중간에 저장�
   playDay(d);playDay(d);
   ok(games()===before+2&&!G.makeup.length,'옛 일정 둘째 경기가 첫 경기 키와 충돌하여 누락됨');
 });
+
+T('[Rain resume 12-01] An interrupted makeup doubleheader retains game two and the daily limit',()=>{
+  season1201Fixture();
+  const h=G.user, [a,b]=G.teams.map(t=>t.id).filter(t=>t!==h), d=G.cal.open+20;
+  G.day=d; G.cal.sched[d]=[[h,b]]; G.cal.sched[d+1]=[];
+  G.makeup=[{y:G.year,h,a,d:d-1,rid:101},{y:G.year,h,a,d:d-1,rid:102,rmk:d-3}];
+  const kind=specialKind, games=()=>G.sea.ulog.filter(r=>r.d===d);
+  let calls=0, interrupted=false;
+  specialKind=(...args)=>{if(++calls===2)throw Error('Second game interrupted');return kind(...args);};
+  try{playDay(d);}catch(e){interrupted=true;}finally{specialKind=kind;}
+  ok(interrupted&&G.cal.playedDh[d][h+':'+a]===1&&G.makeup.length===1,'The first game did not commit before interruption');
+  G=JSON.parse(JSON.stringify(G));migrateDraft();
+  const old=simGame, log=console.error, played=[];
+  simGame=(...args)=>{played.push({op:args[2],dh:rainDh2(h,d)});return old(...args);};
+  console.error=()=>{};
+  try{playDay(d);playDay(d);}finally{simGame=old;console.error=log;}
+  ok(played.length===1&&played[0].op===a&&played[0].dh&&games().length===1&&games()[0].dh===2&&G.games[0].rmk===d-3,'Game two lost its slot or rest adjustment, or a third game was played: '+JSON.stringify(played));
+  ok(G.makeup.length===1&&G.makeup[0].d===d&&G.makeup[0].a===b,'The third game was not deferred');
+  G.day=d+1;playDay(d+1);playDay(d+1);
+  ok(G.sea.ulog.filter(r=>r.d===d+1).length===1&&!G.makeup.length,'The deferred game was duplicated or lost');
+});
+
+T('[Rain resume 12-01] A rained-out postseason game survives reload and plays once on its new date',()=>{
+  season1201Fixture();
+  G.noRain=false;
+  const P={y:G.year,seeds:[],order:standingsNow(),res:{},round:'ks',done:false};
+  const candidates=G.teams.map(t=>t.id);
+  let d,h;
+  for(let n=G.cal.end+2;n<=KD(11,30)&&d==null;n++){
+    h=candidates.find(t=>rainP(t,n)>relU('rainPS:'+G.year+':'+n,t)&&rainP(t,n+1)<=relU('rainPS:'+G.year+':'+(n+1),t));
+    if(h!=null)d=n;
+  }
+  ok(d!=null,'No deterministic rain followed by a dry day');
+  const a=candidates.find(t=>t!==h);
+  G.ps=P;G.day=d;P.cur=mkSeries('ks',h,a,d);
+  psDay(d);
+  ok(P.cur.gi===0&&P.rain?.[0]?.d===d&&P.rain[0].rd===d+1,'The scheduled rain did not postpone game one');
+  const dates=JSON.stringify(P.cur.days),rain=JSON.stringify(P.rain),rng=__rngState();
+  G=JSON.parse(JSON.stringify(G));migrateDraft();
+  ok(JSON.stringify(G.ps.cur.days)===dates&&JSON.stringify(G.ps.rain)===rain&&__rngState()===rng,'Reload changed the rain or schedule records or consumed main RNG');
+  G.day=d+1;psDay(d+1);const playedRng=__rngState();psDay(d+1);
+  ok(G.ps.cur.gi===1&&G.ps.cur.pts.length===1&&JSON.stringify(G.ps.ld[h])===JSON.stringify([d+1])&&__rngState()===playedRng,'The rain date was replayed or the makeup game was lost or duplicated');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
