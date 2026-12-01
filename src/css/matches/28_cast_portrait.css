@@ -139,7 +139,7 @@ html #sheet .cast.match-dashboard[data-view="field"] .md-pitch-dock>.cs-pitch{
  .match-dashboard .md-field-hud .md-score-change:not([hidden]){
   position:absolute;bottom:calc(100% + 51px);width:100%;background:rgb(250 227 163 / 82%);color:#392908;text-align:center;font-weight:800;
  }
- .match-dashboard[data-field-hud] .cs-stage.has-3d>.cs-cap{max-width:calc(100% - 352px);background:color-mix(in srgb,var(--cap-bg,#1d4f9a) 65%,transparent);text-shadow:0 1px 2px #0006}
+ .match-dashboard[data-field-hud] .cs-stage.has-3d>.cs-cap{max-width:calc(100% - 352px)}
  .match-dashboard[data-field-hud] .cs-stage.has-3d>.cs-mgr{left:auto;right:10px;top:46px}
  .match-dashboard[data-field-hud] .cs-stage.has-3d>.cs-sit{top:8px;bottom:auto}
  .match-dashboard[data-field-hud] .md-field-track{
@@ -212,11 +212,11 @@ html #sheet .cast.match-dashboard[data-view="field"] .md-pitch-dock>.cs-pitch{
 
 .cs-view-options{display:none;position:absolute;right:10px;top:8px;z-index:12;font-size:12px;color:#fff}
 .cs-stage[data-renderer="ready"]>.cs-view-options{display:block}
-.cs-view-options summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;margin-left:auto;width:max-content;padding:6px 10px;background:#18221edb;border:1px solid #ffffff4d;border-radius:4px;font-weight:700}
+.cs-view-options summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;margin-left:auto;width:max-content;padding:6px 10px;background:#18221e;border:1px solid #ffffff4d;border-radius:4px;font-weight:700}
 .cs-view-options summary::-webkit-details-marker{display:none}
 .cs-view-options summary::after{content:"";width:5px;height:5px;border:solid currentColor;border-width:0 1px 1px 0;transform:rotate(45deg)}
 .cs-view-options[open] summary::after{transform:rotate(225deg)}
-.cs-view-list{display:grid;gap:1px;margin-top:3px;padding:3px;background:#1d2824f2;border:1px solid #ffffff42;border-radius:4px}
+.cs-view-list{display:grid;gap:1px;margin-top:3px;padding:3px;background:#1d2824;border:1px solid #ffffff42;border-radius:4px}
 .cs-view-list button{position:static;text-align:left;background:transparent;color:#eff4ee;border:0;border-radius:2px;padding:7px 9px;font-size:12px}
 .cs-view-list button:hover,.cs-view-list button:focus-visible{background:#ffffff25}
 .cs-stage[data-renderer="ready"] .cs-view-list .cs-cam-view{display:block}

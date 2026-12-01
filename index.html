@@ -5951,16 +5951,16 @@ body .cs-prep-teams>section.cs-pcard{background:transparent;box-shadow:0 18px 50
 .cs-pl{padding:12px 14px 10px}.cs-pl header{margin-bottom:4px}.cs-pl-h,.cs-pl li{grid-template-columns:22px minmax(0,1fr) 50px 40px 28px 28px;gap:5px}.cs-pl-h>span{white-space:nowrap}
 .cs-pl ol{gap:0;overflow:auto;flex:1 1 auto;min-height:0;scrollbar-width:thin}.cs-pl li{padding:2px 0;font-size:13px;line-height:1.35}@media(min-width:701px) and (max-height:820px){body .cs-prep-teams .cs-pl li{padding:0;font-size:12px}body .cs-prep-teams .cs-pl li,body .cs-prep-teams .cs-pl li>*{line-height:15px}}.cs-pl-sp{padding-top:6px;gap:0 8px;flex:none} /* 낮은 PC(1366x768)에서 8·9번 타자 줄이 선발투수 칸과 겹치던 문제: 넘치면 목록 안에서 스크롤 */
 /* 중계 자막(FM처럼): 가운데 정렬 알약 모양, 그 장면 공격 팀 색 바탕에 흰 글씨, '캐스터' 꼬리표 없음 */
-.match-dashboard .cs-stage.has-3d>.cs-cap{left:50%;right:auto;bottom:14px;transform:translateX(-50%);width:max-content;max-width:min(78%,760px);min-height:0;padding:7px 22px;border:0;border-radius:999px;background:var(--cap-bg,#1d4f9a);color:var(--cap-fg,#fff);text-align:center;font-size:15px;box-shadow:0 6px 18px #0007;-webkit-backdrop-filter:none;backdrop-filter:none}
+.match-dashboard .cs-stage.has-3d>.cs-cap{left:50%;right:auto;bottom:14px;transform:translateX(-50%);width:max-content;max-width:min(78%,760px);min-height:0;padding:7px 22px;border:0;border-radius:999px;background:color-mix(in srgb,var(--cap-bg,#1d4f9a) 36%,transparent);text-shadow:0 1px 3px #000a;color:var(--cap-fg,#fff);text-align:center;font-size:15px;box-shadow:0 6px 18px #0007;-webkit-backdrop-filter:none;backdrop-filter:none}
 .cs-cap .cs-voice{display:block;text-align:center}.cs-cap .cs-voice>b{color:inherit}
 .match-dashboard .cs-stage.has-3d>.cs-cap.good,.match-dashboard .cs-stage.has-3d>.cs-cap.bad{color:var(--cap-fg,#fff)}
-.cs-stage.has-3d>.cs-cap.hr{background:var(--cap-bg,#6b2225);color:#fff;border:2px solid #f7cf67}
+.cs-stage.has-3d>.cs-cap.hr{background:color-mix(in srgb,var(--cap-bg,#6b2225) 40%,transparent);color:#fff;border:2px solid #f7cf67}
 @media(max-width:600px){.match-dashboard .cs-stage.has-3d>.cs-cap{bottom:8px;max-width:92%;padding:5px 12px;font-size:12px}}
 /* 자막 창은 문장 길이와 상관없이 같은 폭(넉넉하게 고정). 홈런은 바탕이 팀 색↔금색으로 깜빡인다 */
 .match-dashboard .cs-stage.has-3d>.cs-cap{width:min(72%,780px);max-width:none;min-height:40px;display:flex;align-items:center;justify-content:center;box-sizing:border-box}
 .match-dashboard .cs-stage.has-3d>.cs-cap .cs-voice{width:100%}
 .match-dashboard .cs-stage.has-3d>.cs-cap.hr{font-size:19px;color:#fff;border:2px solid #f7cf67;animation:cs-cap-hr .45s steps(1,end) 8}
-@keyframes cs-cap-hr{0%{background:var(--cap-bg,#6b2225)}50%{background:#e6a817;color:#1a1200}}
+@keyframes cs-cap-hr{0%{background:color-mix(in srgb,var(--cap-bg,#6b2225) 40%,transparent)}50%{background:#e6a81780;color:#1a1200}}
 @media(max-width:600px){.match-dashboard .cs-stage.has-3d>.cs-cap{width:92%;min-height:32px}.match-dashboard .cs-stage.has-3d>.cs-cap.hr{font-size:15px}}
 @media(prefers-reduced-motion:reduce){.match-dashboard .cs-stage.has-3d>.cs-cap.hr{animation:none;background:#e6a817;color:#1a1200}}
 /* 휴대폰 경기 전: 원정·홈 두 팀 라인업을 위아래로 함께 보여 준다(사용자 11-05). 도식 대신 타순 표 */
@@ -6448,7 +6448,7 @@ html #sheet .cast.match-dashboard[data-view="field"] .md-pitch-dock>.cs-pitch{
  .match-dashboard .md-field-hud .md-score-change:not([hidden]){
   position:absolute;bottom:calc(100% + 51px);width:100%;background:rgb(250 227 163 / 82%);color:#392908;text-align:center;font-weight:800;
  }
- .match-dashboard[data-field-hud] .cs-stage.has-3d>.cs-cap{max-width:calc(100% - 352px);background:color-mix(in srgb,var(--cap-bg,#1d4f9a) 65%,transparent);text-shadow:0 1px 2px #0006}
+ .match-dashboard[data-field-hud] .cs-stage.has-3d>.cs-cap{max-width:calc(100% - 352px)}
  .match-dashboard[data-field-hud] .cs-stage.has-3d>.cs-mgr{left:auto;right:10px;top:46px}
  .match-dashboard[data-field-hud] .cs-stage.has-3d>.cs-sit{top:8px;bottom:auto}
  .match-dashboard[data-field-hud] .md-field-track{
@@ -6521,11 +6521,11 @@ html #sheet .cast.match-dashboard[data-view="field"] .md-pitch-dock>.cs-pitch{
 
 .cs-view-options{display:none;position:absolute;right:10px;top:8px;z-index:12;font-size:12px;color:#fff}
 .cs-stage[data-renderer="ready"]>.cs-view-options{display:block}
-.cs-view-options summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;margin-left:auto;width:max-content;padding:6px 10px;background:#18221edb;border:1px solid #ffffff4d;border-radius:4px;font-weight:700}
+.cs-view-options summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;margin-left:auto;width:max-content;padding:6px 10px;background:#18221e;border:1px solid #ffffff4d;border-radius:4px;font-weight:700}
 .cs-view-options summary::-webkit-details-marker{display:none}
 .cs-view-options summary::after{content:"";width:5px;height:5px;border:solid currentColor;border-width:0 1px 1px 0;transform:rotate(45deg)}
 .cs-view-options[open] summary::after{transform:rotate(225deg)}
-.cs-view-list{display:grid;gap:1px;margin-top:3px;padding:3px;background:#1d2824f2;border:1px solid #ffffff42;border-radius:4px}
+.cs-view-list{display:grid;gap:1px;margin-top:3px;padding:3px;background:#1d2824;border:1px solid #ffffff42;border-radius:4px}
 .cs-view-list button{position:static;text-align:left;background:transparent;color:#eff4ee;border:0;border-radius:2px;padding:7px 9px;font-size:12px}
 .cs-view-list button:hover,.cs-view-list button:focus-visible{background:#ffffff25}
 .cs-stage[data-renderer="ready"] .cs-view-list .cs-cam-view{display:block}
