@@ -22,8 +22,10 @@ function rfMatch(f,e){ if(!f||!e)return false; if(f.lg&&f.lg!=='all'&&e.lg!==f.l
   if(f.open){ let why='x'; try{ why=ovqRosterWhy(e); }catch(x){} if(why)return false; }
   if(f.pay>0){ let q=Infinity; try{ q=ovqRosterQuote(e); }catch(x){} if(!(q<=f.pay*USD))return false; } return true; }
 /* 필터에 맞는 선수. all: 스카우트가 없는 리그도 포함(화면 기본), 아니면 그 리그를 보는 스카우트가 있을 때만(주간 알림). [{e,cov}] */
-function rfRows(all){ if(G.unemp)return []; const f=rfCur(), cov={}, out=[];
-  for(const e of rfRowsAll()){ if(cov[e.lg]==null)cov[e.lg]=rfCovered(e.lg); if(!all&&!cov[e.lg])continue; if(rfMatch(f,e))out.push({e,f,cov:cov[e.lg]}); } return out; }
+/* 발견한 선수만(owner 12-01: 전부 보이면 찾는 재미가 없다): 리그 지식이 그 선수의 눈에 띄는 정도(wkThr)를 넘었거나(wkView hide 아님), 단장이 직접 관찰 명단에 올린 선수(ovwOn). 간판은 늘 보인다 */
+function rfFound(e){ try{ if(typeof ovwOn==='function'&&ovwOn(e.i))return 'watch'; return wkView(G.user,e).s!=='hide'?'scout':''; }catch(x){ return ''; } }
+function rfRows(all){ if(G.unemp)return []; const f=rfCur(), cov={}, out=[]; let hid=0;
+  for(const e of rfRowsAll()){ if(cov[e.lg]==null)cov[e.lg]=rfCovered(e.lg); if(!all&&!cov[e.lg])continue; if(!rfMatch(f,e))continue; const src=rfFound(e); if(!src){ hid++; continue; } out.push({e,f,cov:cov[e.lg],src}); } out.hid=hid; return out; }
 const rfLabel=f=>[f.lg&&f.lg!=='all'?(OVL_LBL[f.lg]||f.lg):'전체 리그',(RF_POS.find(x=>x[0]===f.pos)||RF_POS[0])[1],f.age&&f.age<99?`${f.age}세 이하`:'',f.pay>0?`${f.pay}만 달러 이하`:'',f.open?'지금 문의 가능':''].filter(Boolean).join(' · ');
 /* 매주 새 추천 알림(우리 구단만). 처음 본 선수만 센다(G.recSeen) */
 function rfDaily(){ if(WORLD_BUILD>0||G.unemp||!rfList().length||rfIsDef(rfCur()))return; /* 필터를 좁혀 둔 때만(전체면 알림이 너무 많다) */ if(G.day-(G.rfLast??-99)<7)return; G.rfLast=G.day;

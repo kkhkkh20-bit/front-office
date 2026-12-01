@@ -27566,10 +27566,12 @@ function ovsFinish(a,L,p,N){ const first=!(a.lines||[]).some(l=>l.lvl===a.lg); c
   return L; }
 /* 해외 소식은 한 시즌 6건까지, 중요한 것부터(우리 구단 출신 우선) */
 function ovsWires(N){ N.sort((x,y)=>y.pr-x.pr); for(const x of N.slice(0,6))wire('해외',x.t,{tid:x.a.from??null,ref:x.a.id}); try{ ovsFeedSeason(N); }catch(e){} } /* 해외파 소식에도(사용자 11-17) */
+/* 해외에서 은퇴한 옛 외국인 선수의 명예의 전당 심사(카페 12-01): 떠날 때 남긴 국내 경력 사본(a.hofP)으로 국내 은퇴와 같은 retireRecord. 별도 난수, 세계 생성 중에는 하지 않는다 */
+function ovsHofRetire(a,age){ if(!a||!a.hofP||WORLD_BUILD>0)return; let p=null; try{ p=JSON.parse(a.hofP); }catch(e){} delete a.hofP; if(!p)return; p.team=null; if(Number.isFinite(age))p.age=age; withRng(rngHash('ovsHof',a.id,G.year),()=>{ try{ retireRecord(p); }catch(e){} }); }
 /* KBO를 떠난 외국인·관찰 후보의 한 해: 기록·나이·은퇴 */
 function ovsForeignYear(a,N){ if(a.end!=null||!a.fr)return; const y1=a.y1??a.y+1; if(G.year<y1||ovsActiveYearDone(a)){ delete a.cur; return; }const extra=(a.lines||[]).some(l=>l.y===G.year),run=()=>{const p=a.fr;
   const L=ovsFinish(a,ovsTake(a,p,{ci:a.ci,av:a.half&&G.year===y1?.6:1}),p,N); for(const q of ovsParts(L))for(const k of ['r','rbi','sb','cs'])delete q[k]; /* 출장 경기 수는 마감 뒤에도 실제 값으로 남긴다. */ if(a.stint!=null)L.stint=a.stint;(a.lines=a.lines||[]).push(L);a.lines=ovsKeepSeasons(a.lines,5);a.seasonDone=G.year;
-  const big=ovsBig(L.lvl), pr=p.age>=38?1:p.age>=36?.5:p.age>=34?.25:p.age>=32&&!big?.2:!big?.08:.03; if(R()<pr){ a.end=G.year; delete a.fr; } else try{ovsMoveFr(a,L,N);}catch(e){}};return extra?withRng(rngHash('ovsExtraYear',a.id,G.year,a.stint??a.d,a.lg,a.ci),run):run();} /* 기존에 건너뛰던 같은해 추가 재임만 별도 난수로 처리한다. */
+  const big=ovsBig(L.lvl), pr=p.age>=38?1:p.age>=36?.5:p.age>=34?.25:p.age>=32&&!big?.2:!big?.08:.03; if(R()<pr){ const ag=a.fr&&a.fr.age; a.end=G.year; delete a.fr; ovsHofRetire(a,ag); } else try{ovsMoveFr(a,L,N);}catch(e){}};return extra?withRng(rngHash('ovsExtraYear',a.id,G.year,a.stint??a.d,a.lg,a.ci),run):run();} /* 기존에 건너뛰던 같은해 추가 재임만 별도 난수로 처리한다. */
 /* 외국인 해외파 나이·능력(새해): 국내 성장 규칙 대신 나이 곡선만 */
 function ovsAgeFr(fr){ fr.age++; const d=fr.age<=27?.8:fr.age<=30?0:fr.age<=32?-.8:fr.age<=34?-1.6:-2.5; const z=N(0,.8); for(const k in fr.r)fr.r[k]=clamp(Math.round((fr.r[k]+d+z)*10)/10,20,80); }
 /* KBO를 떠나는 외국인(재계약 불발·방출): 1군에서 자리를 잡았던 선수만 해외 행선지를 정해 기록을 이어 본다. 은퇴하거나 갈 곳이 없으면 남기지 않는다 */
@@ -27724,6 +27726,7 @@ const ovsPj=p=>{ const o=Object.assign({},p); for(const k of OVS_PJ_DROP)delete 
 function ovsLeave(p,lg,club,yrs,amt,how,fee){ const from=p.team??p.faFrom; G.abroad=G.abroad||[]; termsClear(p); delete p.newSal; delete p.hold; delete p.extNext; /* 출국 전 맺어 둔 다음 시즌 계약도 끝(복귀 계약과 겹치지 않게, 검수 11-07) */ mvLog('해외 진출',p,from,null,`${how} · ${club}(${lg}) ${yrs}년 총 ${usdKw(amt*yrs)}${fee?' · 포스팅 비용 '+money(fee):''}`); /* 이적 기록을 먼저: 복귀용 보관본에 출국일이 남게(검수 11-07) */ /* 출국 전 미확정 연봉 산정안은 보관본에 남기지 않는다(검수 11-06: 복귀 계약 뒤 옛 산정안이 되살아났다) */ if(!p.foreign)p.ovsY=G.year; p.e1=false; /* 해외로 가면 국내 1군 등록도 끝난다(복귀 계약에 따라오지 않게, 검수 11-06) */ /* 해외 진출 이력: 돌아온 뒤 다시 포스팅 대상이 되지 않게 */ /* 해외로 가면 국내 계약 조건은 끝난다(돌아와도 되살아나지 않게) */
   const rec={id:p.id,name:p.name,isP:p.isP,pos:posLabel(p),foreign:p.foreign||null,from,lg,club,how,yrs,amt,y:G.year,y1:dobj(G.day).m>=9||(how==='고교 직행'||how==='대졸 직행')?G.year+1:G.year, /* 고교 직행은 졸업 뒤 다음 해부터(검수 11-09c) */age:p.age,lines:[],fee:fee||0,back:false,d:G.day, /* y1: 첫 해외 시즌(국내 시즌을 마치고 가을·겨울에 떠나면 다음 해부터) */pj:p.foreign?null:ovsPj(p),ci:ovlIdx(lg,club)};
   if(p.foreign)rec.fr=ovsSlim(p); /* 외국인은 원본이 지워지므로 기록용 최소 사본(능력치·보직)만 남긴다 */
+  if(p.foreign&&!(WORLD_BUILD>0)){ try{ if(careerOf(p).war>=20)rec.hofP=ovsPj(p); }catch(e){} } /* 카페 12-01 고양스톰: 국내 통산 WAR 20 이상 외국인은 해외에서 은퇴할 때 명예의 전당 심사를 받도록 국내 경력 사본을 남긴다(ovsHofRetire) */
   rec.gmK=from===G.user&&!G.unemp?legMeK():null; /* 같은 날 세대가 바뀌어도 출국을 결정한 단장 개인에게 남긴다. AI가 보낸 기록도 구분한다(검수 11-18 #580). */
   G.abroad.unshift(rec); ovsTrackMigrate(rec); ovsTrim(); /* 재출국도 같은 ID의 과거 해외 기록을 합친 뒤 한도를 정리한다. 넘치면 이미 돌아온 기록부터 지운다(아직 해외에 있는 선수가 사라지지 않게) */
   for(const k in G.lineup)if(G.lineup[k]===p.id)delete G.lineup[k]; if(G.fa&&G.fa.pool)G.fa.pool=G.fa.pool.filter(x=>x!==p.id); dropP(p.id);
@@ -28751,8 +28754,10 @@ function rfMatch(f,e){ if(!f||!e)return false; if(f.lg&&f.lg!=='all'&&e.lg!==f.l
   if(f.open){ let why='x'; try{ why=ovqRosterWhy(e); }catch(x){} if(why)return false; }
   if(f.pay>0){ let q=Infinity; try{ q=ovqRosterQuote(e); }catch(x){} if(!(q<=f.pay*USD))return false; } return true; }
 /* 필터에 맞는 선수. all: 스카우트가 없는 리그도 포함(화면 기본), 아니면 그 리그를 보는 스카우트가 있을 때만(주간 알림). [{e,cov}] */
-function rfRows(all){ if(G.unemp)return []; const f=rfCur(), cov={}, out=[];
-  for(const e of rfRowsAll()){ if(cov[e.lg]==null)cov[e.lg]=rfCovered(e.lg); if(!all&&!cov[e.lg])continue; if(rfMatch(f,e))out.push({e,f,cov:cov[e.lg]}); } return out; }
+/* 발견한 선수만(owner 12-01: 전부 보이면 찾는 재미가 없다): 리그 지식이 그 선수의 눈에 띄는 정도(wkThr)를 넘었거나(wkView hide 아님), 단장이 직접 관찰 명단에 올린 선수(ovwOn). 간판은 늘 보인다 */
+function rfFound(e){ try{ if(typeof ovwOn==='function'&&ovwOn(e.i))return 'watch'; return wkView(G.user,e).s!=='hide'?'scout':''; }catch(x){ return ''; } }
+function rfRows(all){ if(G.unemp)return []; const f=rfCur(), cov={}, out=[]; let hid=0;
+  for(const e of rfRowsAll()){ if(cov[e.lg]==null)cov[e.lg]=rfCovered(e.lg); if(!all&&!cov[e.lg])continue; if(!rfMatch(f,e))continue; const src=rfFound(e); if(!src){ hid++; continue; } out.push({e,f,cov:cov[e.lg],src}); } out.hid=hid; return out; }
 const rfLabel=f=>[f.lg&&f.lg!=='all'?(OVL_LBL[f.lg]||f.lg):'전체 리그',(RF_POS.find(x=>x[0]===f.pos)||RF_POS[0])[1],f.age&&f.age<99?`${f.age}세 이하`:'',f.pay>0?`${f.pay}만 달러 이하`:'',f.open?'지금 문의 가능':''].filter(Boolean).join(' · ');
 /* 매주 새 추천 알림(우리 구단만). 처음 본 선수만 센다(G.recSeen) */
 function rfDaily(){ if(WORLD_BUILD>0||G.unemp||!rfList().length||rfIsDef(rfCur()))return; /* 필터를 좁혀 둔 때만(전체면 알림이 너무 많다) */ if(G.day-(G.rfLast??-99)<7)return; G.rfLast=G.day;
@@ -48406,9 +48411,9 @@ function pwrView(){ const P=G.pwr; if(!P||P.y!==G.year){ let R0=[]; try{ R0=proj
 const ovsAwPills=(L,lg)=>(L&&L.aw||[]).map(k=>`<span class="pill warn">${esc(ovsAwNm(k,lg))}</span>`).join(' ');
 function ovlView(){ if(!G.ovl||OVL_LGS.some(l=>!G.ovl[l]))return csec('해외 리그','<p class="small muted">날짜를 진행하면 해외 리그 기록을 불러옵니다.</p>');
   { const I=UI.it=UI.it||{}, o=I.ovlv; if(['MLB','AAA','NPB'].includes(o)){ I.ovlv='stand'; I.ovls=o; } else if(o==='etc'){ I.ovlv='stand'; I.ovls=I.ovle==='LMB'?'LMB':'CPBL'; } else if(o==='champ'){ I.ovlv='stand'; I.ovlh='hist'; } } /* 예전 탭(리그별 5개·역대 우승) → 리그별 한 탭(해외 리그 허브 11-21) */
-  const t=inTabs('ovlv',[['stand','리그별'],['avail','영입 가능 선수'],['world','세계 선수'],['top','주목 선수'],['alum','국내 리그 출신'],['moves','진출 기록']],'stand');
+  const t=inTabs('ovlv',[['stand','리그별'],['world','세계 선수'],['top','주목 선수'],['alum','국내 리그 출신'],['moves','진출 기록']],'stand');
   if(t.cur==='stand')return t.bar+ovlHubView();
-  if(t.cur==='avail')return t.bar+ovlAvailView();
+  if(t.cur==='avail'){ UI.it.ovlv='stand'; return t.bar+ovlHubView(); } /* 영입 가능 선수 탭은 스카우트 > 영입 집중으로 합침(owner 12-01) */
   if(t.cur==='top')return t.bar+ovlTopView();
   if(t.cur==='world')return t.bar+ovlWorldView(); /* 세계척도 P2·P3: 해외 구단 주목 선수(16d_world_view) */
   if(t.cur==='moves')return t.bar+abroadView();
@@ -48424,7 +48429,7 @@ function ovlHubHead(lg){ const L=G.ovl[lg], y=G.year, fr=ovlFrac(y), h=(L.h||[])
 function ovlWho(r){ if(r.pool||r.wps)return {av:{id:r.id,name:r.name,age:r.age,isP:r.isP,foreign:'용병'},age:r.age}; if(!r.abr){ const p=G.players[r.id]; return {av:p,age:p.age}; } const a=(G.abroad||[]).find(z=>String(z.id)===String(r.id))||{}; let pj=null; try{ pj=a.pj?JSON.parse(a.pj):null; }catch(e){}
   const av=G.players[a.id]||pj||{id:a.id,name:a.name,age:a.age,isP:a.isP,foreign:a.foreign}; return {av,age:a.foreign?a.age+(G.year-a.y):av.age}; }
 const ovlLnk=r=>`<button class="lnk" data-a="ovlPlayer" data-v="${esc(String(r.id))}">${esc(r.name)}</button>`;
-function ovlClubsView(lg){const counts=Object.fromEntries(OVL_C[lg].map((_,c)=>[c,ovClubPlayers(lg,c,G.year).length]));return ovlFreeView(lg)+csec(`${esc(OVL_LBL[lg])} 구단·선수단`,`<p class="small muted">구단을 선택하면 전체 선수단과 공개 시즌 기록을 볼 수 있습니다. 능력은 스카우트가 파악한 범위로 표시합니다.</p><div class="ov-club-browser">${OVL_C[lg].map((c,i)=>{const r=ovlTeamRec(lg,i,G.year);return `<button class="ov-club-entry" data-a="ovlClub" data-v="${lg}:${i}"><b>${esc(ovlNm(lg,i))}</b><span>${r?`${r.dn} · ${r.rk}위 · ${r.w}승 ${r.l}패`:esc(OVL_LBL[lg])}</span><small>선수단 ${counts[i]||0}명 · 선수 보기 →</small></button>`;}).join('')}</div>`);}
+function ovlClubsView(lg){const counts=Object.fromEntries(OVL_C[lg].map((_,c)=>[c,ovClubPlayers(lg,c,G.year).length]));return ovlFreeView(lg)+csec(`${esc(OVL_LBL[lg])} 구단·선수단`,`<p class="small muted">구단을 선택하면 전체 선수단과 공개 시즌 기록을 볼 수 있습니다. 능력은 스카우트가 파악한 범위로 표시합니다. 직접 보고 관찰 명단에 올린 선수는 스카우트 > 영입 집중에 함께 나옵니다. <button class="lnk" data-a="rfOpen" data-v="1">영입 집중 열기 ›</button></p><div class="ov-club-browser">${OVL_C[lg].map((c,i)=>{const r=ovlTeamRec(lg,i,G.year);return `<button class="ov-club-entry" data-a="ovlClub" data-v="${lg}:${i}"><b>${esc(ovlNm(lg,i))}</b><span>${r?`${r.dn} · ${r.rk}위 · ${r.w}승 ${r.l}패`:esc(OVL_LBL[lg])}</span><small>선수단 ${counts[i]||0}명 · 선수 보기 →</small></button>`;}).join('')}</div>`);}
 /* 영입 가능 선수(owner 12-01, 카페 응애박 "해외리그 선수 일일이 물어봐야 하나"): 모든 해외 리그 공개 선수를 한 표에서, 스카우트가 조사한 선수 위주로 거른다.
    상태는 문의 판정(ovqRosterWhy)과 같은 기준: FA, 원 구단 방출 동의 기간(ovrOpportunityActive), 그 밖은 불가 사유. 화면은 읽기만 한다(난수·상태 변경 없음) */
 const OVAV_LG=[['all','전체'],['MLB',lgName('MLB')],['AAA','트리플A'],['NPB',lgName('NPB')],['CPBL',lgName('CPBL')],['LMB','멕시코리그']];
@@ -58547,13 +58552,13 @@ function rfSel(k,opts,cur){ return `<select data-a="rfF" data-v="${k}" aria-labe
 function rfView(){ if(G.unemp)return csec('영입 집중','<p class="small muted">구단이 없습니다.</p>');
   const N=rfCur(), lgO=[['all','전체 리그'],...Object.keys(WK.reg).map(lg=>[lg,`${OVL_LBL[lg]}${rfCovered(lg)?'':' (스카우트 없음)'}`])];
   const bar=`<div class="rf-add row wrap gap">${rfSel('lg',lgO,N.lg)}${rfSel('pos',RF_POS,N.pos)}${rfSel('age',RF_AGE,N.age)}${rfSel('pay',RF_PAY,N.pay)}<label class="small"><input type="checkbox" data-a="rfF" data-v="open"${N.open?' checked':''}> 지금 문의 가능만</label>${rfIsDef(N)?'':'<button class="btn small" data-a="rfReset">필터 초기화</button>'}</div>`;
-  const D0=depth(G.user), R0=rfRows(true).sort((a,b)=>Number(b.cov)-Number(a.cov)), CAP=220, rows=R0.slice(0,CAP).map(r=>{ const q=ovClubRosterPerson({id:r.e.i,name:r.e.n,pos:wpsPos(r.e),isP:!!r.e.P,age:r.e.a},G.year), G2=rfGrade(r.e,q.S,D0); return {...r,q,G:G2}; });
-  const ord={A:0,B:1,C:2,D:3,'?':4}; rows.sort((a,b)=>Number(b.cov)-Number(a.cov)||ord[a.G.g]-ord[b.G.g]||((b.q.S?.overall?.hi??0)-(a.q.S?.overall?.hi??0)));
+  const D0=depth(G.user), R0=rfRows(true).sort((a,b)=>Number(b.src==='watch')-Number(a.src==='watch')||Number(b.cov)-Number(a.cov)), CAP=220, rows=R0.slice(0,CAP).map(r=>{ const q=ovClubRosterPerson({id:r.e.i,name:r.e.n,pos:wpsPos(r.e),isP:!!r.e.P,age:r.e.a},G.year), G2=rfGrade(r.e,q.S,D0); return {...r,q,G:G2}; });
+  const ord={A:0,B:1,C:2,D:3,'?':4}; rows.sort((a,b)=>Number(b.src==='watch')-Number(a.src==='watch')||Number(b.cov)-Number(a.cov)||ord[a.G.g]-ord[b.G.g]||((b.q.S?.overall?.hi??0)-(a.q.S?.overall?.hi??0)));
   const fa=e=>!!(e.fa||(e.ct&&e.ct.y<=0)); let why0=e=>{ try{ return ovqRosterWhy(e); }catch(x){ return '확인할 수 없음'; } };
   const st=e=>{ const w=why0(e); return fa(e)?'<span class="pill acc">FA</span>':!w&&ovrOpportunityActive(e)?`<span class="pill good">방출 동의 · ${dmd(e.kop.end)}까지</span>`:w?`<span class="pill warn" title="${esc(w)}">불가</span>`:'<span class="pill">문의 가능</span>'; };
-  const row=r=>`<tr data-ov-player="${esc(String(r.e.i))}"><td><span class="rf-g ${r.G.c}" title="${esc(r.G.why||'')}">${r.G.g}</span></td><td>${ovClubRosterName(r.q)}</td><td>${ovqTeamBtn(r.e.lg,r.e.c,ovlNm(r.e.lg,r.e.c))} <span class="small muted">${esc(OVL_LBL[r.e.lg]||'')}</span></td><td><span class="pp">${esc(r.q.pos||'—')}</span></td><td>${r.e.a??'—'}</td><td>${r.q.S?.overall?`<span class="ov-public-rating">${r.q.S.overall.lo}~${r.q.S.overall.hi}</span>`:'<span class="muted">미조사</span>'}</td><td class="small" title="${esc(r.G.why||'')}">${esc(r.G.t)}</td><td>${r.q.W?`<span class="pill ${r.q.W.cls}" title="${esc(kboWillTxt(r.q.W))}">${esc(r.q.W.l)} ${r.q.W.v}</span>`:'<span class="muted">—</span>'}</td><td>${st(r.e)}</td><td class="small">${wkKnow(G.user,r.e.lg)}%${r.cov?'':' <span class="muted" title="이 리그를 보는 스카우트가 없습니다">·</span>'}</td></tr>`;
-  const N2=80, body=rows.length?`<div class="ovav"><div class="ov-roster-scroll ov-public-scroll" role="region" tabindex="0" aria-label="스카우트 추천 표"><table class="tbl rt ov-roster-table ov-public-table"><thead><tr><th>추천</th><th>선수</th><th>소속</th><th>포지션</th><th>나이</th><th>종합 추정</th><th>우리 팀 기준</th><th>한국행</th><th>상태</th><th>정보력</th></tr></thead><tbody>${rows.slice(0,N2).map(row).join('')}</tbody></table></div></div><p class="small muted">${R0.length}명${R0.length>N2?` 중 ${N2}명 표시(스카우트가 보는 리그 → 추천 등급 순)`:''}. 추천 등급은 스카우트 추정 능력을 우리 선수단(같은 포지션 주전·선발진·불펜)과 비교합니다. A 주전 이상 · B 주전 경쟁 · C 백업 보강 · D 지금 전력보다 낮음 · ? 능력 미확인. 정보력은 그 리그 지식(%)이고, 스카우트를 보낸 리그일수록 정확합니다.</p>`:'<p class="small muted">필터에 맞는 선수가 없습니다. 필터를 넓혀 보세요.</p>';
-  return `<div class="rf-grid">${tfBox('tf-rff','영입 집중','필터를 바꾸면 바로 적용',bar+'<p class="small muted tipme">기본은 해외 리그 전체 선수입니다. 리그·포지션·나이·연봉으로 좁히세요. 필터를 좁혀 두면 매주 새로 맞는 선수를 스카우트가 소식으로 알려 줍니다(그 리그에 스카우트를 보낸 경우).</p>')}${tfBox('tf-rfr','스카우트 추천',`${R0.length}명`,body)}</div>`; }
+  const row=r=>`<tr data-ov-player="${esc(String(r.e.i))}"><td><span class="rf-g ${r.G.c}" title="${esc(r.G.why||'')}">${r.G.g}</span></td><td>${ovClubRosterName(r.q)}${r.src==='watch'?' <span class="pill acc" title="해외 리그 구단 선수단에서 직접 관찰 명단에 올린 선수">직접 관찰</span>':''}</td><td>${ovqTeamBtn(r.e.lg,r.e.c,ovlNm(r.e.lg,r.e.c))} <span class="small muted">${esc(OVL_LBL[r.e.lg]||'')}</span></td><td><span class="pp">${esc(r.q.pos||'—')}</span></td><td>${r.e.a??'—'}</td><td>${r.q.S?.overall?`<span class="ov-public-rating">${r.q.S.overall.lo}~${r.q.S.overall.hi}</span>`:'<span class="muted">미조사</span>'}</td><td class="small" title="${esc(r.G.why||'')}">${esc(r.G.t)}</td><td>${r.q.W?`<span class="pill ${r.q.W.cls}" title="${esc(kboWillTxt(r.q.W))}">${esc(r.q.W.l)} ${r.q.W.v}</span>`:'<span class="muted">—</span>'}</td><td>${st(r.e)}</td><td class="small">${wkKnow(G.user,r.e.lg)}%${r.cov?'':' <span class="muted" title="이 리그를 보는 스카우트가 없습니다">·</span>'}</td></tr>`;
+  const N2=80, body=rows.length?`<div class="ovav"><div class="ov-roster-scroll ov-public-scroll" role="region" tabindex="0" aria-label="스카우트 추천 표"><table class="tbl rt ov-roster-table ov-public-table"><thead><tr><th>추천</th><th>선수</th><th>소속</th><th>포지션</th><th>나이</th><th>종합 추정</th><th>우리 팀 기준</th><th>한국행</th><th>상태</th><th>정보력</th></tr></thead><tbody>${rows.slice(0,N2).map(row).join('')}</tbody></table></div></div><p class="small muted">발견한 선수 ${R0.length}명${R0.hid?` · 아직 못 찾은 선수 ${R0.hid}명(그 리그에 스카우트를 보내 지식을 올리거나, 해외 리그 > 구단·선수단에서 직접 보고 관찰 명단에 올리세요)`:''}${R0.length>N2?` 중 ${N2}명 표시(스카우트가 보는 리그 → 추천 등급 순)`:''}. 추천 등급은 스카우트 추정 능력을 우리 선수단(같은 포지션 주전·선발진·불펜)과 비교합니다. A 주전 이상 · B 주전 경쟁 · C 백업 보강 · D 지금 전력보다 낮음 · ? 능력 미확인. 정보력은 그 리그 지식(%)이고, 스카우트를 보낸 리그일수록 정확합니다.</p>`:'<p class="small muted">필터에 맞는 선수가 없습니다. 필터를 넓혀 보세요.</p>';
+  return `<div class="rf-grid">${tfBox('tf-rff','영입 집중','필터를 바꾸면 바로 적용',bar+'<p class="small muted tipme">스카우트가 발견한 해외 선수와 단장이 직접 관찰 명단에 올린 선수가 나옵니다. 간판선수는 처음부터 보이고, 리그 지식이 오를수록 덜 알려진 선수까지 찾아냅니다. 에이전트가 가져온 외국인 후보는 영입·계약 > 외국인에 있습니다. 리그·포지션·나이·연봉으로 좁히세요. 필터를 좁혀 두면 매주 새로 맞는 선수를 스카우트가 소식으로 알려 줍니다(그 리그에 스카우트를 보낸 경우).</p>')}${tfBox('tf-rfr','스카우트 추천',`${R0.length}명`,body)}</div>`; }
 Object.assign(A,{
   rfReset(){ rfReset(); save(); render(); },
   rfOpen(){ UI.tab='staff'; UI.sub=UI.sub||{}; UI.sub.staff='scouts'; UI.it=UI.it||{}; UI.it.scoutpg='focus'; render(); }
@@ -60395,8 +60400,10 @@ Object.assign(A,{
    - 게임 화면에 들어왔을 때 아직 안 본 패치가 있으면 한 번 띄운다(본 기록은 이 기기의 브라우저에만 남는다).
    - 처음 화면과 게임 설정에서 언제든 다시 볼 수 있다 */
 const PATCH=[
-  {id:'2026-12-01-focus-filter',d:'12월 1일',t:'영입 집중을 필터로',items:[
-    '영입 집중이 조건을 쌓는 방식에서 필터 방식으로 바뀌었습니다. 처음에는 해외 리그 전체 선수가 나오고, 리그·포지션·나이·연봉·지금 문의 가능을 바꾸면 바로 좁혀집니다. 스카우트를 보낸 리그 선수가 먼저 나옵니다.',
+  {id:'2026-12-01-focus-filter',d:'12월 1일',t:'영입 집중을 필터로 · 외국인 명예의 전당',items:[
+    '국내 리그에서 크게 활약한 외국인 선수가 해외로 떠난 뒤 그곳에서 은퇴해도 명예의 전당 심사를 받습니다(국내 통산 기록 기준, 국내 선수와 같은 조건).',
+    '영입 집중이 조건을 쌓는 방식에서 필터 방식으로 바뀌었습니다. 리그·포지션·나이·연봉·지금 문의 가능을 바꾸면 바로 좁혀집니다.',
+    '영입 집중에는 스카우트가 발견한 해외 선수만 나옵니다. 간판선수는 처음부터 보이고, 리그 지식이 오를수록 덜 알려진 선수까지 찾아냅니다. 해외 리그 구단 선수단에서 직접 보고 관찰 명단에 올린 선수도 직접 관찰 표시와 함께 나옵니다. 해외 리그의 영입 가능 선수 탭은 영입 집중으로 합쳤습니다.',
   ]},
   {id:'2026-12-01-engine',d:'12월 1일',t:'경기 엔진 정비: 볼카운트 · 투수 운용 · 벤치 작전 · 해외 복귀 협상 바로가기',items:[
     '경기 중계 좌우 패널을 감독 판단용으로 바꿨습니다. 타순에는 오늘 타석 결과가 나오고, 공격 쪽에는 벤치의 대타·대주자 후보와 지금 투수 상대 유불리, 수비 쪽에는 마운드 투수와 다음 타자 3명의 좌우·불펜 상태가 나옵니다. 아래 선수단 줄은 기본으로 접힙니다.',

@@ -13359,7 +13359,7 @@ T('[owner 12-01 현지 계약 스카우트] 일반 정원 밖·나라마다 1명
   ok(sbAssign(u.id,'am',REG[0])!=='','국내로 옮기기 거절'); ok(sbAssign(u.id,'intl','NPB')!=='','다른 나라 리그 거절'); ok(sbAssign(u.id,'intl','AAA')===''&&u.lg==='AAA','자기 나라 다른 리그는 됨'); ok(stCnt('sc')===full,'영입 시장 정원도 현지 제외'); });
 T('[owner 12-01 영입 집중] 필터 하나를 바꾸면 바로 적용되고 기본은 전체 선수, 주간 알림은 좁힌 필터·스카우트가 보는 리그만, 본게임 난수를 쓰지 않는다',()=>{ fresh(); if(!G.wps)wpsBuild(); G.recF=[]; const all=rfRows(true).length; ok(all>100&&rfIsDef(rfCur()),'기본 필터가 전체 선수를 보여 주지 않음 '+all);
   rfSet('lg','AAA'); rfSet('pos','SP'); rfSet('age','31'); ok(G.recF.length===1&&rfCur().lg==='AAA'&&rfCur().age===31,'필터 저장'); const R=rfRows(true); ok(R.length>0&&R.length<all,'필터로 줄지 않음'); ok(R.every(r=>r.e.lg==='AAA'&&r.e.P&&r.e.ro==='SP'&&r.e.a<=31),'필터 밖 선수');
-  G.scouts.forEach(x=>{ if(x.role==='intl')x.role='am'; }); ok(rfRows(false).length===0,'스카우트 없는 리그가 알림 대상'); const sc=G.scouts.find(x=>!x.nat); ok(sbAssign(sc.id,'intl','AAA')==='','스카우트 배치'); ok(rfRows(false).length===R.length,'스카우트가 보는 리그 알림 대상');
+  G.scouts.forEach(x=>{ if(x.role==='intl')x.role='am'; }); ok(rfRows(false).length===0,'스카우트 없는 리그가 알림 대상'); const sc=G.scouts.find(x=>!x.nat); ok(sbAssign(sc.id,'intl','AAA')==='','스카우트 배치'); ok(rfRows(false).length>=R.length&&rfRows(false).length>0,'스카우트가 보는 리그 알림 대상'); /* 스카우트를 보내면 지식이 올라 발견한 선수가 늘 수 있다(발견한 선수만, owner 12-01) */ const hid=rfRowsAll().find(x=>!rfFound(x)); if(hid){ G.ovw=G.ovw||[]; G.ovw.push({id:hid.i,d:G.day}); ok(rfFound(hid)==='watch','직접 관찰한 선수가 목록에 없음'); G.ovw.pop(); }
   rfSet('pos','IF'); ok(rfRows(true).filter(r=>!r.e.P).every(r=>['2B','3B','SS'].includes(r.e.ps)),'내야 필터');
   const r0=__rngState(), m0=G.mail.length; G.rfLast=-99; rfDaily(); ok(G.mail.length===m0+1,'주간 추천 소식이 없음'); ok(__rngState()===r0,'추천이 본게임 난수를 씀');
   const m1=G.mail.length; rfDaily(); ok(G.mail.length===m1,'7일 안에 다시 알림'); G.rfLast=G.day-7; rfDaily(); ok(G.mail.length===m1,'새 선수 없으면 알림 없음');
@@ -13429,6 +13429,10 @@ T('[엔진 결함 12-01] 누상 주자가 없는 기습 번트에는 야수선�
   const row=engine1201Script('empty-bunt').pbp.find(x=>x[18]?.bunt);
   ok(row?.[3]==='OUT'&&row[18].bunt==='out'&&row[4]===1&&row[5].every(id=>!id),'기습 번트 아웃 뒤 타자가 1루에 남음: '+JSON.stringify(row));
 });
+T('[카페 12-01 외국인 명예의 전당] 국내 통산 WAR 40 외국인이 해외로 떠났다가 해외에서 은퇴하면 명예의 전당 심사를 받고, 본게임 난수를 쓰지 않는다',()=>{ fresh(); const p=foreignOf(G.user).find(q=>!q.isP)||foreignOf(G.user)[0]; ok(p,'외국인 준비'); p.hist=[]; p.pw={}; p.aw=[];
+  for(let k=1;k<=8;k++){ const h=p.isP?{y:G.year-k,lvl:'1군',t:G.user,pos:p.pos,g:30,outs:540,er:50}:{y:G.year-k,lvl:'1군',t:G.user,pos:p.pos,g:140,pa:600,ab:530,h:170,bb:60}; p.hist.push(h); p.pw[warKey(h)]=5.5; }
+  ok(careerOf(p).war>=40,'통산 WAR 준비 '+careerOf(p).war); const a={id:p.id,name:p.name,foreign:p.foreign,hofP:ovsPj(p)}; const n0=(G.legends||[]).length, r0=__rngState();
+  ovsHofRetire(a,38); ok(__rngState()===r0,'본게임 난수를 씀'); const r=(G.legends||[]).find(x=>x.pid===p.id||x.id===p.id); ok(r&&r.hof,'해외 은퇴 외국인이 명예의 전당에 오르지 않음'); ok(!a.hofP,'사본이 남음'); ok((G.legends||[]).length===n0+1,'한 번만'); ovsHofRetire(a,38); ok((G.legends||[]).length===n0+1,'두 번 심사'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
