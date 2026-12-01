@@ -67,3 +67,13 @@ Checks passed: static, full new-game state and main RNG (1,511,372 draws), Rain 
 - Full HTML/3D build, static checks, the new-game/main RNG baseline, and the walk-off runner movement rule check passed. The original build completed the 70-event full-game playback with the recorded 2-0 score.
 - Chrome WebGL targeted checks used recorded away home-run and deep fly-out plays. Away crowd and dugout reacted while muted, the defending side reacted after the catch, and inning skip cleared the previous reactions. The six-viewport dashboard check also passed.
 - The updated build also finished all 70 events in Chrome WebGL. Its 2-0 score, 6-2 hits, and 0-1 errors matched the recorded box score. No deployment.
+
+## 2026-12-01 — Between-pitch replay records
+
+- Branch: codex/engine-rules. Change commit: 691130f.
+- The old WebGL replay assigned a home-plate tag to the third baseman, left multiple runners stationary on a wild-pitch advance, left a picked-off runner on base, and showed the reliever before a change at the first recorded event. All four reproduced in the new regression fixture on the previous build.
+- Replay now animates the catcher tag at home, moves every recorded runner, removes picked-off runners, and uses the recorded starter until the incoming reliever enters. The plays commit to the score and base displays at the same time.
+- The first fix exposed a second scene synchronization bug. A runner model could retain a queued exit from the previous play after a seek and overwrite the recorded movement. Scene reset now clears exit timings and the old visibility state.
+- Full HTML build, static checks, and full new-game/main RNG baseline passed.
+- Chrome WebGL regression passed all five cases using controlled replay rows on a native game fixture. The basic dashboard passed six viewport checks. The rule check for caught stealing and pitcher outs passed.
+- The final build completed all 70 recorded events in Chrome WebGL. Both score displays matched the box score at 2-0, with 6-2 hits and 0-1 errors. No deployment.
