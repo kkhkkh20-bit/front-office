@@ -140,6 +140,141 @@ async function checkTransitions(page){
   console.log('Completed scoring, roster switching, half-inning third out and pitcher label passed');
 }
 
+async function checkSituationalReactions(page){
+  const report=await page.evaluate(async()=>{
+    const original=G.games[0],pid=original.box.h.pit[0].id;
+    const [runner,batter,next]=original.box.a.lineup.map(p=>p.id);
+    const row=(half,id,o,outs,bases=[0,0,0],runs=0,sa=0)=>[half,id,pid,o,outs,bases,runs,sa,0];
+    const result={};
+    UI.cast.mode='all';UI.cast.spd=8;
+    localStorage.setItem('fo_cam','fixed');
+    const earlier=row(12,runner,'OUT',1),later=row(16,next,'OUT',3,[0,0,0],0,4);
+    function replay(rows,k){
+      G.games[0]={...original,pbp:rows};
+      castJump(k,false);
+      return cAnim(k);
+    }
+    function read(key,clip,k,outs,sa){
+      const info=Match3D.info(true),a=info.players.find(a=>a.key===key);
+      const played=a?.motionHistory.some(m=>m.name===clip);
+      return !!(played&&a.visible&&!a.moving&&info.camera!=='hero'&&UI.cast.completed===k&&info.board.outs===outs&&info.board.sa===sa)
+        ||{actual:a?.actualClip,position:a?.position,moving:a?.moving,clip,key,played,outs:info.board.outs,sa:info.board.sa,camera:info.camera,committed:UI.cast.completed};
+    }
+    try{
+      const fly=row(12,batter,'OUT',2);
+      fly[17]='FB:CF';fly[19]=[0,95,'FB','CF'];
+      await replay([earlier,fly,later],1);
+      const center='d'+c3DFielder(G.games[0],1,'CF').id;
+      result.deepCatch=read(center,'fielder_show_glove',1,2,0);
+      result.caughtBall=globalThis.__s.actors.get(center).caughtBall?.visible===true;
+      result.fixedCloseup=Match3D.hero(center)===false;
+      const popup=row(12,batter,'OUT',2);popup[17]='PU:SS';
+      await replay([earlier,popup,later],1);
+      result.routineCatch=[...globalThis.__s.actors.values()].every(a=>a.motion!=='fielder_show_glove');
+      const doublePlay=row(10,batter,'DP',3);doublePlay[17]='GB:SS';
+      const single=row(10,runner,'1B',1,[runner,0,0]);
+      await replay([single,doublePlay,later],1);
+      const first='d'+c3DFielder(G.games[0],1,'1B').id;
+      result.doublePlay=read(first,'fielder_double_play',1,3,0);
+      result.highlightDoublePlay=cHlSegs(G.games[0]).scenes.some(q=>q.why==='doubleplay'&&q.s===1);
+      const triple=row(10,runner,'3B',0,[0,0,runner]),homeOut=[10,'CS',runner,1,[0,0,0]];
+      await replay([triple,homeOut,later],1);
+      const catcher='d'+c3DFielder(G.games[0],1,'C').id;
+      result.homeTag=read(catcher,'catcher_show_tag',1,1,0);
+      result.highlightHomeTag=cHlSegs(G.games[0]).scenes.some(q=>q.why==='steal'&&q.s===1);
+      const double=row(12,runner,'2B',0,[0,runner,0]),steal=[12,'SB',runner,0,[0,0,runner]];
+      await replay([double,steal,later],1);
+      result.steal=read('o'+runner,'runner_dust_off',1,0,0);
+      result.stealBase=Match3D.actorDistance('o'+runner,CBS[2])<.1;
+      result.excludeWildPitch=!cHlSteal([...steal,'WP'],cBefore(G.games[0],1));
+      const homeRun=row(12,batter,'HR',1,[0,0,0],1,1);
+      await replay([earlier,homeRun,later],1);
+      result.homeRun=read('d'+pid,'pitcher_homer_look',1,1,1);
+      for(const [label,res,clip] of [['looking','루킹 삼진','batter_called_strike'],['swinging','헛스윙 삼진','batter_missed_swing']]){
+        const strikeout=row(12,batter,'K',2);
+        strikeout[15]={v:1,pitches:[{t:'직구',v:145,x:.5,y:.5,b:0,s:2,res}]};
+        await replay([earlier,strikeout,later],1);
+        result[label]=read('o'+batter,clip,1,2,0);
+      }
+    }finally{
+      G.games[0]=original;
+      localStorage.removeItem('fo_cam');
+      castJump(0,false);
+    }
+    return result;
+  });
+  for(const [key,passed] of Object.entries(report))assert.equal(passed,true,key+': '+JSON.stringify(passed));
+  console.log('Seven original player reactions, fixed camera, routine catch exclusion, safe base and three highlight criteria passed');
+}
+
+async function checkFieldingMotions(page){
+  const report=await page.evaluate(async()=>{
+    const original=G.games[0],pid=original.box.h.pit[0].id;
+    const [runner,batter,next]=original.box.a.lineup.map(p=>p.id),empty=[0,0,0];
+    const row=(id,o,outs,bases=empty)=>[0,id,pid,o,outs,bases,0,0,0];
+    const preceding=row(runner,'OUT',1),later=row(next,'OUT',1);later[0]=1;
+    UI.cast.mode='all';UI.cast.spd=3;
+    localStorage.setItem('fo_cam','fixed');
+    const result={};
+    function fixture(rows,style){
+      for(let i=0;i<240;i++){
+        const g={...original,day:original.day+i,pbp:rows},b=cBefore(g,1),x=rows[1];
+        const p=cContactPlan(g,1,b,true);
+        Object.assign(UI.cast,{gb:p.gb,errPos:p.errPos,infHit:p.infHit});
+        const spot=x[3]==='1B'?p.spot:Match3D.inPark(p.spot);
+        const def=c3DFielder(g,1,p.opos),choice=c3DFieldingStyle(g,1,b,def,spot,p.arc,cRunnerMoves(g,1));
+        if(choice&&style in choice)return {g,choice,def};
+      }
+      throw Error('No fixture for '+style);
+    }
+    async function replay(g){
+      G.games[0]=g;castJump(1,false);
+      const started=performance.now();
+      await cAnim(1);
+      const info=Match3D.info(true),rows=g.pbp,x=rows[1];
+      if(UI.cast.completed!==1||info.board.outs!==x[4]||info.board.sa!==x[7])throw Error('Result mismatch '+x[3]);
+      return {...info,events:info.events.filter(e=>e.at>=started),
+        did:(key,clip)=>info.players.some(a=>a.key===key&&a.motionHistory?.some(m=>m.at>=started&&m.name===clip))};
+    }
+    try{
+      const dp=row(batter,'DP',3);dp[17]='GB:SS';
+      const doublePlay=fixture([row(runner,'1B',1,[runner,0,0]),dp,later],'slide');
+      const turn=await replay(doublePlay.g);
+      result.slidingDoublePlay=turn.did('d'+doublePlay.def.id,'field_slide_ground')
+        &&turn.events.some(e=>e.phase.includes('병살')&&e.key==='d'+c3DFielder(doublePlay.g,1,'1B').id);
+      const ground=row(batter,'OUT',2);ground[17]='GB:SS';
+      const reverse=fixture([preceding,ground,later],'reverse'),backhand=await replay(reverse.g);
+      result.reverseThrow=backhand.did('d'+reverse.def.id,'throw_backhand_run')
+        &&backhand.events.some(e=>e.phase==='역방향 송구');
+      const fly=row(batter,'OUT',2);fly[17]='FB:CF';fly[19]=[0,64,'FB','CF'];
+      const slide=fixture([preceding,fly,later],'slide'),caught=await replay(slide.g);
+      const center='d'+slide.def.id;
+      result.outfieldSlide=caught.did(center,'run_sprint')&&caught.did(center,'field_slide_catch')
+        &&caught.did(center,'fielder_show_glove');
+      const drop=row(batter,'1B',1,[batter,0,0]);drop[17]='FB:LF';drop[19]=[-21,51,'FB','LF'];
+      const bloop=fixture([preceding,drop,later],'converging'),landed=await replay(bloop.g);
+      result.bloop=bloop.choice.converging.every(a=>landed.did(a.key,'run_sprint')||landed.did(a.key,'run'))
+        &&landed.board.hits.a===1&&Match3D.actorDistance('o'+batter,CBS[0])<.1;
+      const error=row(batter,'OUT',1,[batter,0,0]);error[17]='FB:CF';error[19]=[0,75,'FB','CF'];error[9]=1;
+      const recovered=await replay({...original,pbp:[preceding,error,later]});
+      const lost=recovered.events.findIndex(e=>e.phase==='낙구'),pickup=recovered.events.findIndex(e=>e.phase==='공을 다시 잡음'),relay=recovered.events.findIndex(e=>e.phase==='실책 뒤 리커버리');
+      result.recovery=lost>=0&&lost<pickup&&pickup<relay&&recovered.board.errors.h===1&&Match3D.actorDistance('o'+batter,CBS[0])<.1;
+      const triple=row(batter,'3B',1,[0,0,batter]);
+      const ran=await replay({...original,pbp:[preceding,triple,later]});
+      result.runnerSlide=['slide_head','slide_hook_right'].some(clip=>ran.did('o'+batter,clip))&&Match3D.actorDistance('o'+batter,CBS[2])<.1;
+      castJump(2,false);
+      result.seekCleanup=Match3D.info(true).players.every(a=>!/^field_slide|throw_backhand_run|slide_(head|hook)/.test(a.actualClip));
+    }finally{
+      G.games[0]=original;
+      localStorage.removeItem('fo_cam');
+      castJump(0,false);
+    }
+    return result;
+  });
+  for(const [key,passed] of Object.entries(report))assert.equal(passed,true,key+': '+JSON.stringify(passed));
+  console.log('Sliding double play, momentum throw, outfield slide, three-fielder bloop, error recovery, third-base slide and seek passed');
+}
+
 async function checkBaserunning(page){
   const results=await page.evaluate(async()=>{
     const original=G.games[0],bat=original.box.a.lineup.slice(0,3).map(row=>row.id);
@@ -316,6 +451,8 @@ async function checkBatting(page){
     }
     console.log('WebGL ready',fixture);
     if(process.argv.includes('--reactions')){await checkReactions(page);assert.deepEqual(errors,[]);return;}
+    if(process.argv.includes('--situational-reactions')){await checkSituationalReactions(page);assert.deepEqual(errors,[]);return;}
+    if(process.argv.includes('--fielding-motions')){await checkFieldingMotions(page);assert.deepEqual(errors,[]);return;}
     if(process.argv.includes('--endings')){await checkEndings(page);return;}
     if(process.argv.includes('--transitions')){await checkTransitions(page);return;}
     if(process.argv.includes('--baserunning')){await checkBaserunning(page);return;}
