@@ -6307,6 +6307,7 @@ body .cs-prep-teams>section.cs-pcard.cs-rcard{grid-template-columns:1fr 1fr;widt
  html.cast-page-open #sheet .cast.match-dashboard[data-view="data"] .md-charts{display:grid!important;height:100%;grid-template-columns:1fr!important;grid-template-rows:minmax(0,1fr) minmax(0,1fr)!important;gap:4px}
  html.cast-page-open #sheet .cast.match-dashboard[data-view="data"] .md-comment{min-height:0}
 }
+.cast-page-open #app .fmtop>.fm2{display:none}
 /* Match state belongs to the header in both renderers. Keep the pitch detail optional. */
 :is(.detail-page-open,body) .cast.match-dashboard[data-view="field"]{
  grid-template-rows:auto minmax(0,1fr) auto!important;
@@ -6411,7 +6412,7 @@ html #sheet .cast.match-dashboard[data-view="field"] .md-pitch-dock>.cs-pitch{
  .md-field-hud :is(.md-hud-kind,.md-count-numeric,.md-batter-season,.md-pitcher-today,.badge){display:none}
  .match-dashboard .md-field-hud .md-live-matchup{display:flex;flex-direction:column-reverse;gap:1px}
  .match-dashboard .md-field-hud .md-live-player{
-  flex:1;min-height:0;gap:3px;padding:0 5px;border:0;border-radius:0;background:rgb(249 248 245 / 75%);color:#191817;
+  flex:1;min-height:0;gap:3px;padding:0 5px;border:0;border-radius:0;background:#f9f8f5;color:#191817;
  }
  .md-field-hud .md-live-player b{font-size:14px}
  .md-field-hud .md-live-player i{display:none}
@@ -6422,18 +6423,18 @@ html #sheet .cast.match-dashboard[data-view="field"] .md-pitch-dock>.cs-pitch{
  }
  .match-dashboard .md-field-hud #md-live-score .cs-tm{
   grid-column:2;grid-row:1;min-height:0;justify-content:start;gap:2px;padding:0 5px;border:0;border-radius:0;
-  background:color-mix(in srgb,var(--score-team) 78%,transparent);
+  background:var(--score-team);
  }
  .match-dashboard .md-field-hud #md-live-score .cs-tm.r{grid-row:2;border-top:1px solid #fff3}
  .md-field-hud .cs-tm i{order:1;font-size:14px;font-weight:700;overflow:hidden;text-overflow:ellipsis}
  .match-dashboard .md-field-hud .cs-tm b{order:2;min-width:0;margin-left:auto;font-size:22px;line-height:1}
- .match-dashboard .md-field-hud .cs-mid{grid-column:1;grid-row:1/3;align-items:end;background:rgb(244 242 239 / 75%)}
+ .match-dashboard .md-field-hud .cs-mid{grid-column:1;grid-row:1/3;align-items:end;background:#f4f2ef}
  .match-dashboard .md-field-hud #cs-inn{font-size:0}
  .md-field-hud #cs-inn::before{content:attr(data-inning);font:800 20px/1 var(--f-num);color:#bc5719}
  .md-field-hud #cs-inn::after{content:attr(data-arrow);margin-left:2px;font:700 9px/1 sans-serif;vertical-align:4px;color:#bc5719}
  .match-dashboard .md-field-hud .cs-board .cs-bso{
   position:static;grid-column:1/-1;grid-row:3;display:flex;justify-content:space-around;align-items:center;
-  gap:0;margin:0;padding:0;border:0;border-radius:0;background:rgb(247 245 242 / 75%);
+  gap:0;margin:0;padding:0;border:0;border-radius:0;background:#f7f5f2;
  }
  .match-dashboard .md-field-hud .cs-bso>.md-count-lamps{display:flex}
  .match-dashboard .md-field-hud .cs-bso b{color:#252422;font-size:11px}
@@ -6446,7 +6447,7 @@ html #sheet .cast.match-dashboard[data-view="field"] .md-pitch-dock>.cs-pitch{
  .match-dashboard .md-field-hud .md-hud-diamond i[data-base="2"]{left:14px;top:2px}
  .match-dashboard .md-field-hud .md-hud-diamond i.on{background:#e8a42e}
  .match-dashboard .md-field-hud .md-score-change:not([hidden]){
-  position:absolute;bottom:calc(100% + 51px);width:100%;background:rgb(250 227 163 / 82%);color:#392908;text-align:center;font-weight:800;
+  position:absolute;bottom:calc(100% + 51px);width:100%;background:#fae3a3;color:#392908;text-align:center;font-weight:800;
  }
 
  .match-dashboard[data-field-hud] .cs-stage.has-3d>.cs-mgr{left:auto;right:10px;top:46px}
@@ -6486,7 +6487,8 @@ html #sheet .cast.match-dashboard[data-view="field"] .md-pitch-dock>.cs-pitch{
   grid-template-columns:15px minmax(0,1fr) auto;gap:5px;
  }
  .match-dashboard[data-view="field"][data-lineups="open"] .md-lineup-row>span{overflow:hidden;text-overflow:ellipsis}
- .match-dashboard[data-view="field"][data-lineups="open"] .md-lineup-row>:is(small,b){display:none}
+ .match-dashboard[data-view="field"][data-lineups="open"] .md-lineup-row>:is(small,em){display:none}
+ .match-dashboard[data-view="field"][data-lineups="open"] .md-team-panel .md-lineup-row>b{display:block;font:600 11px var(--f-ui);color:#d8e3eb;font-variant-numeric:tabular-nums}
  .match-dashboard[data-field-hud] .cs-stage[data-renderer="fallback"] .cs-3d-status{top:auto;bottom:38px}
  .match-dashboard[data-field-hud] .cs-stage[data-renderer="fallback"] .cs-3d-acts{top:auto;bottom:46px;right:170px}
 

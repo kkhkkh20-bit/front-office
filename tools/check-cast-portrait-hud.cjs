@@ -39,6 +39,14 @@ function readHud(){
     if(shown(count)||!shown(diamond)||[...diamond.children].some((el,i)=>el.classList.contains('on')!==!!b.bases[i]))bad.push('count or diamond');
     if(!shown(tracker)||!shown(tracker.querySelector('.md-zone-map'))||box(hud).right>=box(tracker).left||box(tracker).right>box(field).right)bad.push('pitch overlay placement');
   }
+  if(shown(q('#app .fmtop>.fm2')))bad.push('redundant match subheader');
+  if(desktop){
+    const snap=castDashboardSnapshot(g,k);
+    for(const row of document.querySelectorAll('.md-team-panel .md-lineup-row')){
+      const stats=snap.players[row.dataset.v],record=row.querySelector('b');
+      if(shown(row.querySelector('em'))||!shown(record)||record.textContent!==(stats?.ab||0)+'타수 '+(stats?.h||0)+'안타')bad.push('live batting line');
+    }
+  }
   const bases=q('#md-hud-diamond');
   if(q('#cs-bases')||!shown(bases)||[...bases.children].some((el,i)=>el.classList.contains('on')!==!!b.bases[i]))bad.push('base occupancy');
   const caption=box(q('#cs-cap'));
