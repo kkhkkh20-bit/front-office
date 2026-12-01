@@ -53,7 +53,7 @@ function scHome(s){ if(!s)return null; if(s.area)return s.area; const tot=AREA.r
 function scHomeReg(s){ const k=scHome(s); const a=AREA.find(x=>x.k===k); return a?a.reg:null; }
 function scHomeTxt(s){ const k=scHome(s); const r=scHomeReg(s); return k?`${k}${r?` (${r})`:''}`:'-'; }
 /* 고향 우선 자동 배치(커뮤니티 건의 11-11): 아마추어 스카우트를 고향 권역이 든 지역으로. 빈 지역이 생기면 남는 스카우트가 메운다 */
-function scHomeAuto(){ const am=(G.scouts||[]).filter(s=>(s.role||'am')==='am'); if(!am.length)return '아마추어 스카우트가 없습니다.'; let n=0;
+function scHomeAuto(){ const am=(G.scouts||[]).filter(s=>(s.role||'am')==='am'&&!s.nat); /* local contract scouts stay in their country */ if(!am.length)return '아마추어 스카우트가 없습니다.'; let n=0;
   for(const s of am){ let r=scHomeReg(s); try{ r=scBestReg(s)||r; }catch(e){} if(r&&s.region!==r){ try{ scFamBank(s); }catch(e){} s.region=r; s.since=G.day; n++; } } /* 고향보다 오래 일해 더 익숙한 지역이 있으면 그곳(지역 이해도, owner 12-01) */
   for(const r of REG){ if(am.some(s=>s.region===r))continue; const by={}; for(const s of am)by[s.region]=(by[s.region]||0)+1; const d=am.filter(s=>by[s.region]>1).sort((a,b)=>a.skill-b.skill)[0]; if(d){ d.region=r; d.since=G.day; n++; } } /* 담당이 없는 지역은 후보 잠재력을 못 보니, 겹친 지역의 스카우트 한 명을 보낸다 */
   return n?`${n}명을 옮겼습니다.`:'이미 고향 지역에 배치돼 있습니다.'; }

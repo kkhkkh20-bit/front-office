@@ -180,7 +180,7 @@ function migrateDraft(){ worldReset(); try{ psCatchUp(G.day+1); }catch(e){} /* �
   /* 외국인 후보 채우기는 다음 날짜 진행(07_daily)에 맡긴다: 같은 저장을 두 번 열면 후보가 달라졌다(검수 11-09zr #13) */
   migrateDraftPool(); /* 학교 정보 하나가 없거나 풀이 작다는 이유로 저장한 후보를 다시 뽑지 않는다 */
   if(G.dmemo)for(const id in G.dmemo)if(!(G.players[id]&&G.players[id].prospect))delete G.dmemo[id]; /* 실제로 사라진 후보의 메모만 정리 */
-  recoverDraftLogs(); try{ hsJobUndo(); }catch(e){} try{ prNaNFix(); }catch(e){} draftClubInit(); try{ draftBoardSortMigrate(); }catch(e){} rchkInit(); sdObFix(); ctMilClauseFix(); sdContractFix(); salMilFix(); migrateMoveContracts(); faClosedFix(); aiBlockDates();
+  recoverDraftLogs(); try{ hsJobUndo(); }catch(e){} try{ prNaNFix(); }catch(e){} try{ scLocalHomeFix(); }catch(e){} draftClubInit(); try{ draftBoardSortMigrate(); }catch(e){} rchkInit(); sdObFix(); ctMilClauseFix(); sdContractFix(); salMilFix(); migrateMoveContracts(); faClosedFix(); aiBlockDates();
   /* 검수 11-18 #731~750: 실제 구단·복무 상태를 복원한 뒤 소속별 기록을 조용히 정리한다. */
   pkMigrate(); try{ entryStaleFix(); }catch(e){} captainMigrate(); leadAdjMigrate(); playPromiseFix(); try{ faGrantMigrate(); }catch(e){} try{ trainingDelegationMigrate(); }catch(e){} try{ mentorStateMigrate(); }catch(e){} try{ campAttendanceMigrate(); }catch(e){} try{ retOutcomeMigrate(); }catch(e){} goalSupportFix(); foResFix(); ovsRenewFix(); try{ ovsSlimFix(); }catch(e){} try{ wpsMigrate(); }catch(e){} optProrationFix(); fovsMigrate(); facDealsMigrate(); try{ capexMigrate(); }catch(e){} newStadMigrate(); mreqDoneFix(); fTmpRecordFix(); flMigrate(); meTradeAgeMigrate();
   try{ psArchiveRainMigrate(); }catch(e){} try{ champGiftMigrate(); }catch(e){} try{ champFundMigrate(); }catch(e){} try{ archPsMigrate(); }catch(e){} try{ champArchiveMvpMigrate(); }catch(e){}
@@ -218,6 +218,11 @@ function prNaNFix(){ const ok=Number.isFinite, D={fan:55,press:50};
   if(G.bLock&&['I','capB','gf'].some(f=>!ok(G.bLock[f])))delete G.bLock;
   if(G.goals&&G.goals.baseSup!=null&&!ok(G.goals.baseSup))delete G.goals.baseSup;
   if(G.supPlan&&!ok(G.supPlan.gf)){ delete G.supPlan; if(!G.unemp)try{ planSup(); }catch(e){} } }
+/* Old-save repair (cafe 12-02 리아네트): before the 12-01 guard the scout chief could move local contract scouts (s.nat) to domestic areas or other countries.
+   Sends each one back to its own country (role intl, first league, US east side), with the usual 30-day adaptation. Idempotent, no RNG */
+function scLocalHomeFix(){ for(const s of G.scouts||[]){ if(!s||!s.nat||!IREG[s.nat])continue; if(s.role==='intl'&&s.region===s.nat)continue;
+  try{ scFamBank(s); }catch(e){} s.role='intl'; s.region=s.nat; s.since=G.day; delete s.club; delete s.lg; delete s.half; delete s.hd; delete s.hp; delete s.trip;
+  const L=(typeof SB_LG!=='undefined'&&SB_LG[s.nat])||[]; if(L[0]){ s.lg=L[0]; if(typeof WK_HALF!=='undefined'&&WK_HALF[L[0]])s.half='E'; } } }
 function hsJobUndo(){ if(G.hsJob||G.hsOpen||G.hsHist){ delete G.hsJob; delete G.hsOpen; delete G.hsHist; } for(const S of Object.values(G.schools||{}))if(S.coach&&S.coach.user){ const c=withRng(rngHash('hsUndo',S.n),()=>schNewCoach(S,false)); schSetCoach(S,c); } }
 function migrateDraftPool(){
   const d=G.draft, live=!!(d&&!d.done), done=!!(d&&d.done&&(d.y==null||d.y===G.year));

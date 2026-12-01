@@ -13722,6 +13722,12 @@ T('[카페 12-02 여론 NaN] 여론 영향값 없는 기사(1차 지명 표결)�
   prNaNFix(); ok(G.pr.fan===37&&G.pr.press===41,'마지막 정상 월말 기록으로 복구: '+G.pr.fan+'/'+G.pr.press); ok(G.pr.hist.length===1,'깨진 월말 기록 제거');
   ok(!(G.bLocks[G.user]&&G.bLocks[G.user].I==null),'깨진 예산 기준은 다시 계산'); const b=budget(); ok(Number.isFinite(b.goalSup)&&Number.isFinite(b.lockI)&&Number.isFinite(b.roomGoal),'예산 숫자 정상: '+b.goalSup+' '+b.lockI);
   const p0=JSON.stringify(G.pr); prNaNFix(); ok(JSON.stringify(G.pr)===p0,'두 번 돌려도 같음'); });
+T('[카페 12-02 현지 스카우트 복귀] 예전에 국내·다른 나라로 옮겨진 현지 계약 스카우트는 불러올 때 자기 나라로 돌아가고, 팀장 위임·고향 배치도 옮기지 않는다',()=>{ fresh();
+  const mk=(id,nat,role,reg)=>{ const x={...G.scouts[0],id,name:id,nat,role,region:reg,since:G.day-100}; G.scouts.push(x); return x; };
+  const a1=mk('locAU','au','am',REG[0]), a2=mk('locJP','jp','intl','us'), a3=mk('locLA','la','intl','la');
+  scLocalHomeFix(); ok(a1.role==='intl'&&a1.region==='au','국내로 간 호주 현지인 복귀: '+a1.role+':'+a1.region); ok(a2.region==='jp'&&a2.lg==='NPB','미국으로 간 일본 현지인 복귀'); ok(a3.since===G.day-100,'제자리 현지인은 그대로');
+  const k=JSON.stringify([a1,a2,a3]); scLocalHomeFix(); ok(JSON.stringify([a1,a2,a3])===k,'두 번 돌려도 같음');
+  ok(assignScout('locAU','am',REG[1])&&a1.region==='au','직접 옮기기도 거절'); scHomeAuto(); ok(a1.region==='au','고향 자동 배치도 안 옮김'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
