@@ -141,3 +141,10 @@ Checks passed: static, full new-game state and main RNG (1,511,372 draws), Rain 
 - Desktop defaults to compact away and home lineups. One score/count/runner/matchup HUD sits inside the field at top left. It includes the batter's game line and the pitcher's innings, strikeouts and pitch count. On mobile and when switching to records, move the same DOM nodes back to the header.
 - Update the scoring team's number and display a short home run or scoring notice from the committed score difference. Seeking clears the notice and reads the score from the requested play.
 - HTML/3D build, static check, new-game state/main RNG and rule filter `투구 기록 생성은 경기 난수` passed. Chrome WebGL `--crowd` confirmed a recorded away homer kept the pre-play score during ball flight, then updated the physical board and HUD with the matching run delta. `--transitions` verified ordinary scoring, the third out and seek cleanup. The 2D/WebGL HUD check passed 1366×768, 390×844 and 844×390 including lineup toggles, named runners and pitch details. No deployment.
+
+## 2026-12-01 — Broadcast field corners and contact data
+
+- Branch: codex/engine-rules. Change commit: 20e27cd.
+- Based on the owner's supplied broadcast images, place the game type, batting slot, historical season average, pitcher line, scoreboard, numerical count and occupied-base diamond in a custom lower-left PC HUD. The three named base slots remain visible.
+- Place the catcher-view strike zone in the lower right. On contact with a stored physics record, show recorded exit speed, launch angle, distance to the recorded point and a miniature landing/fielding plot. Seeking clears the contact card. Mobile keeps the pitch chart in its optional panel.
+- HTML/3D build, static, new-game state/main RNG and `투구 기록 생성은 경기 난수` passed. Chrome `--crowd` verified a real recorded home run's in-flight metric values and score commit, plus seek cleanup. The pitch-record browser check and both renderers' HUD checks passed at 1366×768, 390×844 and 844×390. Local captures `broadcast-corners-pc.png` and `broadcast-contact-pc.png` show the two states. No deployment.
