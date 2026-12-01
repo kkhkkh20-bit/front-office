@@ -13,7 +13,7 @@ function cPit(g,k){ const L=g.pbp; const par=L[Math.min(k,L.length-1)][0]%2;
   for(let i=Math.min(k,L.length)-1;i>=0;i--){ const y=L[i]; if(y[0]%2!==par)continue; if(y[1]==='PC'||typeof y[1]==='number')return y[2]; }
   for(let i=k;i<L.length;i++){ const y=L[i]; if(y[0]%2===par&&typeof y[1]==='number')return y[2]; } return null; }
 function cBefore(g,k){ const L=g.pbp; if(k<=0)return {sa:0,sh:0,outs:0,bases:[0,0,0],half:L[0][0]};
-  const s=pbpState(g,Math.min(k,L.length)-1); if(k<L.length&&L[k][0]!==s.half)return {sa:s.sa,sh:s.sh,outs:0,bases:[0,0,0],half:L[k][0]}; return s; }
+  const s=pbpState(g,Math.min(k,L.length)-1); if(k<L.length&&L[k][0]!==s.half)return {sa:s.sa,sh:s.sh,outs:0,bases:[0,0,0],half:L[k][0]}; if(k<L.length)s.bases=pbpRunnerChanges(g,k,s.half,s.bases); return s; }
 function cFielders(g,half,k){ return castLineup(g,half%2===0?'h':'a',k??0).filter(x=>CFP[x.pos]&&x.pos!=='P'); }
 function cCrowd(g){ let occ=0; try{ if(g.att&&g.cap)occ=g.att/g.cap; else{ const A=G.sea&&G.sea.att&&G.sea.att[g.home], cap=typeof stadCap==='function'?stadCap(g.home):0; if(A&&A.n&&cap)occ=A.sum/A.n/cap; } }catch(e){} return {home:cTeamCol(g.home),away:cTeamCol(g.away),occ:Math.round(Math.min(1,occ)*20)/20}; } /* 3D 관중: 팀 색·좌석 점유율(이 경기 기록이 없으면 올해 홈 평균) */
 /* 타구 도착점을 파울선 안쪽으로 당긴다(사용자 11-13: 1·3루수 앞 땅볼·번트·실책 타구가 파울 지역에 떨어지는데 인플레이로 처리돼, 파울 타구를 놓쳤는데 세이프가 되는 것처럼 보였다).

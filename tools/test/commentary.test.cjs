@@ -50,3 +50,13 @@ test('1500탈삼진도 통산 이정표로 알린다',()=>{
 test('마지막 아웃이 도루자여도 노히트 노런 달성을 알린다',()=>{
  const {ctx,game}=fixture(),rows=[];for(let inn=0;inn<8;inn++)for(let out=1;out<=3;out++)rows.push([inn*2,10+out,1,'K',out,[0,0,0],0,0,1]);rows.push([16,11,1,'K',1,[0,0,0],0,0,1],[16,12,1,'K',2,[0,0,0],0,0,1],[16,14,1,'HBP',2,[14,0,0],0,0,1],[16,'CS',14,3,[0,0,0]]);const g=game(rows);assert.ok(ctx.pcRecords(g,rows.length-1).some(r=>r.kind==='nohit'));assert.ok(ctx.pbpCall(g,rows.length-1).records.some(r=>r.kind==='nohit'));
 });
+
+test('대주자는 교체 직후와 투수 교체 뒤에도 실제 득점 주자로 남는다',()=>{
+ const {ctx,game}=fixture();
+ const g=game([[0,10,1,'2B',0,[0,10,0],0,0,0],[0,'PC',3],[0,12,3,'1B',0,[12,0,0],1,1,0]]);
+ g.box.a.changes=[{at:1,half:0,runner:[1,10,11]}];
+ assert.equal(ctx.cBefore(g,1).bases[1],11);
+ assert.equal(ctx.cBefore(g,2).bases[1],11);
+ assert.equal(ctx.pcBefore(g,2).bases[1],11);
+ assert.equal(g.pbp[0][5][1],10);
+});

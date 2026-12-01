@@ -147,7 +147,7 @@ function cStamCap(pid,starter){ const p=G.players[pid]; if(!p)return null; let s
 function cStam(g,pid,pc,starter){ if(pc==null)return null; const cap=cStamCap(pid,starter); if(!cap)return null; return clamp(1-pc/cap,0,1); }
 /* 투수 상태 경고(사용자 11-16, 교체 판단을 숫자로): 지금 장면 전까지의 기록만 본다. 빨강=위험, 노랑=주의. 최대 3개 */
 function cPitchAlerts(g,k,pid,half,starter){ if(!pid||!g.pbp)return []; let bf=0,pc=0,ir=0,iob=0,ipc=0,ibf=0,pcOk=true;
-  for(let i=0;i<Math.min(k,g.pbp.length);i++){ const x=g.pbp[i]; if(typeof x[1]!=='number'||x[2]!==pid)continue; bf++; const seq=storedPitchSequence(x), n=seq?seq.length:0; if(!seq)pcOk=false; pc+=n;
+  for(let i=0;i<Math.min(k,g.pbp.length);i++){ const x=g.pbp[i]; if(typeof x[1]!=='number'||x[2]!==pid)continue; bf++; const seq=storedPitchSequence(x), n=seq?seq.length:0; if(!seq&&!x[18]?.ibb)pcOk=false; pc+=n;
     if(x[0]===half){ ibf++; ipc+=n; ir+=x[6]||0; if(['1B','2B','3B','HR','BB','HBP'].includes(x[3]))iob++; } }
   const A=[], stam=pcOk?cStam(g,pid,pc,starter):null;
   const cap=pcOk?cStamCap(pid,starter):null; if(cap&&pc>cap)A.push(['r',`예상 한계 +${pc-cap}구`]); /* 한계를 넘겨 던지면 얼마나 넘겼는지(감독의 투수 운용을 판단하게, 사용자 11-16) */
@@ -186,7 +186,7 @@ function cSplits(g,k,bid,pid){ const b=G.players[bid], p=G.players[pid]; if(!b||
 function cMatchupHtml(m){ if(!m)return ''; const r=m.rec; return `<span class="cs-mu"><i class="${m.edge}">${esc(m.txt)} · ${m.edge==='b'?'타자 유리':'투수 유리'}</i>${r?`<i title="${m.src==='season'?'이번 시즌, 이 경기 전까지':'경기 기록이 남은 최근 경기'}">${m.src==='season'?'시즌':'최근 '+r.n+'경기'} ${r[1]}타수 ${r[2]}안타${r[3]?' '+r[3]+'홈런':''}${cVsWalks(r)?' · '+cVsWalks(r):''}${r[5]?' '+r[5]+'삼진':''}</i>`:`<i>${m.src==='season'?'시즌 첫 대결':'대결 기록 없음'}</i>`}${m.today.length?`<i>오늘 ${esc(m.today.join('·'))}</i>`:''}</span>`; }
 /* 투수 오늘 구종(사용자 11-16, OOTP 투구 기록 참고): 지금 장면 전까지 던진 공을 구종별로 세고 스트라이크 비율·평균 구속, 직구(투심) 구속이 처음 15구보다 최근 15구에서 얼마나 변했는지 */
 const MIX_BALL={'볼':1,'볼넷':1,'몸에 맞는 공':1};
-function cPitchMix(g,k,pid){ const P=[]; for(let i=0;i<Math.min(k,(g.pbp||[]).length);i++){ const x=g.pbp[i]; if(typeof x[1]!=='number'||x[2]!==pid)continue; const seq=storedPitchSequence(x); if(!seq)return null; P.push(...seq); } if(!P.length)return null;
+function cPitchMix(g,k,pid){ const P=[]; for(let i=0;i<Math.min(k,(g.pbp||[]).length);i++){ const x=g.pbp[i]; if(typeof x[1]!=='number'||x[2]!==pid||x[18]?.ibb)continue; const seq=storedPitchSequence(x); if(!seq)return null; P.push(...seq); } if(!P.length)return null;
   const M={}; for(const q of P){ const m=M[q.t]||(M[q.t]={t:q.t,n:0,s:0,v:0}); m.n++; if(!MIX_BALL[q.res])m.s++; m.v+=q.v; }
   const rows=Object.values(M).sort((a,b)=>b.n-a.n).map(m=>({t:m.t,n:m.n,sp:Math.round(m.s/m.n*100),v:Math.round(m.v/m.n)}));
   const fbT=['직구','투심'].map(t=>M[t]).filter(Boolean).sort((a,b)=>b.n-a.n)[0], fb=fbT?P.filter(q=>q.t===fbT.t):[];

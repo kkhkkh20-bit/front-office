@@ -1,10 +1,18 @@
 /* ---------- B: 중계 ---------- */
 const OUTK={'1B':'안타','2B':'2루타','3B':'3루타',HR:'홈런',HBP:'사구',BB:'볼넷',K:'삼진',OUT:'범타',DP:'병살타',SAC:'희생번트'};
 const PBPOS={C:[50,93],'1B':[71,63],'2B':[61,47],SS:[39,47],'3B':[29,63],LF:[17,27],CF:[50,13],RF:[83,27],P:[50,67]};
+function pbpRunnerChanges(g,k,half,bases){
+  for(const change of g.box?.[half%2?'h':'a']?.changes||[]){
+    if(change.at!==k||change.half!==half||!change.runner)continue;
+    const [base,from,to]=change.runner;
+    if(bases[base]===from){ bases=bases.slice(); bases[base]=to; }
+  }
+  return bases;
+}
 function pbpState(g,k){ // k번째 기록까지 반영한 상태
   const L=g.pbp; let sa=0,sh=0,outs=0,bases=[0,0,0],cur={h:null,a:null}; let half=0;
   for(let i=0;i<=k&&i<L.length;i++){ const x=L[i]; if(x[0]!==half){ half=x[0]; outs=0; bases=[0,0,0]; }
-    if(x[1]==='PC'){ cur[x[0]%2?'a':'h']=x[2]; continue; }
+    if(x[1]==='PC'){ bases=pbpRunnerChanges(g,i,half,bases); cur[x[0]%2?'a':'h']=x[2]; continue; }
     if(x[1]==='SB'||x[1]==='CS'){ outs=x[3]; bases=x[4]; continue; }
     outs=x[4]; bases=x[5]; sa=x[7]; sh=x[8]; cur[x[0]%2?'a':'h']=x[2]; }
   if(outs>=3)bases=[0,0,0];
