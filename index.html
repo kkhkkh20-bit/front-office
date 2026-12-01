@@ -29095,11 +29095,16 @@ function ovrLifecycleWeek(){
   if(f>=.12&&f<=.92){
     const movable=e=>!e.ret&&!e.out&&!ovrOpportunityActive(e)&&e.ct?.y>0;
     for(let c=0;c<OVL_C.MLB.length;c++){
-      if(withRng(rngHash('ovr-affiliate-week',week,c),()=>R())>=.2)continue;
-      const people=[...(G.wps?.L||[]),...ovrAll()],down=people.filter(e=>e.lg==='MLB'&&e.c===c&&movable(e)).filter(e=>{const h=ovrObserved(e);return h&&(e.P?h.outs>=30&&h.er*27/Math.max(1,h.outs)>=5.5:h.pa>=45&&bRate(wpsH(h,false)).ops<.66);}).sort((a,b)=>wpsOvr(a)-wpsOvr(b)||a.i-b.i);
+      if(withRng(rngHash('ovr-affiliate-week',week,c),()=>R())>=.45)continue; /* owner 12-01 '트리플A·메이저 연계가 잘': .2 → .45, 강등 기준 ERA 5.5→5.0 · OPS .660→.690 */
+      const people=[...(G.wps?.L||[]),...ovrAll()],down=people.filter(e=>e.lg==='MLB'&&e.c===c&&movable(e)).filter(e=>{const h=ovrObserved(e);return h&&(e.P?h.outs>=30&&h.er*27/Math.max(1,h.outs)>=5.0:h.pa>=45&&bRate(wpsH(h,false)).ops<.69);}).sort((a,b)=>wpsOvr(a)-wpsOvr(b)||a.i-b.i);
       for(const d of down){const up=people.filter(e=>e.lg==='AAA'&&e.c===c&&movable(e)&&ovrRole(e)===ovrRole(d)&&e.a<=32&&wpsOvr(e)>=Math.max(wpsSt('MLB')-4,wpsOvr(d)+5)).sort((a,b)=>wpsOvr(b)-wpsOvr(a)||a.i-b.i)[0];if(up&&ovrSwap(d,up,'같은 산하 구단 승격·강등')){n++;break;}}
     }
     if(withRng(rngHash('ovr-trade-week',week),()=>R())<.35){const people=[...(G.wps?.L||[]),...ovrAll()].filter(e=>movable(e)&&e.lg==='AAA'&&e.ct.mi),rank=e=>rngHash('ovr-trade-person',week,e.i);people.sort((a,b)=>rank(a)-rank(b)||a.i-b.i);const a=people[0],b=a&&people.find(e=>e.c!==a.c&&ovrRole(e)===ovrRole(a));if(b&&ovrSwap(a,b,'해외 구단 간 트레이드 · 기존 계약 승계'))n++;}
+    /* MLB 마감 트레이드(owner 12-01 "해외 구단끼리도 트레이드가 일어나야"): 시즌 35~65% 구간, 주마다 30%. 하위 1/3 구단의 28세 이상 주전급을 상위 1/3 구단의 같은 보직 약한 선수와 맞바꾼다(우승 경쟁 구단이 보강). 별도 난수 */
+    if(f>=.35&&f<=.65&&withRng(rngHash('ovr-mlb-trade-week',week),()=>R())<.3){ const nC=OVL_C.MLB.length, rk=c=>{ try{ return ovlTeamRec('MLB',c,G.year)?.rk??99; }catch(x){ return 99; } }, cs=[...Array(nC).keys()].sort((x,y)=>rk(x)-rk(y)||x-y), top=cs.slice(0,Math.ceil(nC/3)), low=cs.slice(-Math.ceil(nC/3)), people=[...(G.wps?.L||[]),...ovrAll()].filter(e=>movable(e)&&e.lg==='MLB');
+      const pick=k=>rngHash('ovr-mlb-trade',week,k); const seller=low.slice().sort((x,y)=>pick(x)-pick(y))[0], buyer=top.slice().sort((x,y)=>pick(x)-pick(y))[0];
+      const vet=people.filter(e=>e.c===seller&&e.a>=28).sort((x,y)=>wpsOvr(y)-wpsOvr(x)||x.i-y.i)[0], back=vet&&people.filter(e=>e.c===buyer&&ovrRole(e)===ovrRole(vet)&&wpsOvr(e)<wpsOvr(vet)).sort((x,y)=>wpsOvr(x)-wpsOvr(y)||x.i-y.i)[0];
+      if(vet&&back&&ovrSwap(vet,back,'MLB 마감 트레이드 · 우승 경쟁 구단 보강'))n++; }
   }
   n+=ovrOpportunityWeek();ovrLineupsUpdate();return n;
 }
@@ -60540,6 +60545,7 @@ Object.assign(A,{
    - 처음 화면과 게임 설정에서 언제든 다시 볼 수 있다 */
 const PATCH=[
   {id:'2026-12-01-focus-filter',d:'12월 1일',t:'해외 에이전시 · 스카우트 요청 · 선수 유형 · 영입 집중 한 목록 · 외국인 명예의 전당',items:[
+    '해외 리그에서 시즌 중반 하위권 구단이 베테랑을 우승 경쟁 구단에 넘기는 마감 트레이드가 일어나고, 메이저와 트리플A 사이 승격·강등이 더 자주 일어납니다. 강등·승격이 막힌 선수에게 열리는 영입 기회를 노려 보세요.',
     '스카우트에 해외 에이전시 탭이 생겼습니다. 에이전시 6곳이 매달 1일 고객 선수를 소개하고, 관계가 좋을수록 더 많이 소개합니다. 한 달에 한 번 미팅하면 관계가 오르고 그 자리에서 선수를 소개받습니다. 에이전시마다 고객 목록을 볼 수 있습니다.',
     '스카우트에게 직접 요청할 수 있습니다(예: 우익수 · 거포). 스카우트가 나가 있는 리그에서 맞는 선수를 매주 찾아 알려 줍니다.',
     '해외 선수마다 유형(거포·교타자·선구안형·준족·수비형, 파워피처·제구형·이닝이터)이 보이고 유형으로 거를 수 있습니다. 영입 집중 위에 리그별 조사 현황이 나와 자료가 부족한 리그에 스카우트를 보낼 수 있습니다.',
