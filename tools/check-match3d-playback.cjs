@@ -3,6 +3,48 @@ const path=require('node:path');
 const {chromium}=require('playwright');
 const {startHtmlServer}=require('./lib/ui-server.cjs');
 
+async function checkBaserunning(page){
+  const results=await page.evaluate(async()=>{
+    const original=G.games[0],bat=original.box.a.lineup.slice(0,3).map(row=>row.id);
+    const [starter,reliever]=original.box.h.pit.map(row=>row.id);
+    if(reliever==null)throw Error('Fixture has no relief pitcher');
+    const g={...original},[first,second]=bat;
+    UI.cast.mode='all';UI.cast.spd=10;
+    const hit=(id,result,bases,pid=starter)=>[0,id,pid,result,0,bases,0,0,0];
+    const results={};
+    async function play(rows,k){
+      g.pbp=rows;G.games[0]=g;castJump(k,false);
+      await cAnim(k);
+      return Match3D.info(true);
+    }
+    try{
+      const home=await play([hit(first,'3B',[0,0,first]),[0,'CS',first,1,[0,0,0]],hit(second,'OUT',[0,0,0])],1);
+      const catcher=original.box.h.lineup.find(row=>row.pos==='C').id;
+      results.homeTag=home.events.some(e=>e.key==='d'+catcher&&e.phase.includes('\uC544\uC6C3'));
+      results.homeOut=document.getElementById('cs-bso').dataset.outs==='1';
+      const advanceRows=[hit(first,'1B',[first,0,0]),hit(second,'1B',[second,first,0]),[0,'SB',first,0,[0,second,first],'WP']];
+      g.pbp=advanceRows;castJump(2,false);
+      const firstActor=()=>Match3D.info(true).players.find(a=>a.id===first&&a.role==='runner');
+      Match3D.leave('o'+first,3000);
+      const leaving=firstActor()?.leaveIn>0;
+      await play(advanceRows,2);
+      results.seekCleanup=leaving&&firstActor()?.leaveIn===0&&firstActor().visible;
+      const advances=[Match3D.actorDistance('o'+first,CBS[2]),Match3D.actorDistance('o'+second,CBS[1])];
+      results.advance=advances.every(d=>d!=null&&d<.1)||{advances,actors:Match3D.info(true).players.filter(a=>a.role==='runner').map(({id,position,moving})=>({id,position,moving})),bases:cBefore(g,2).bases,cards:[...document.querySelectorAll('#cs-stage .cc.of.run')].map(e=>[e.dataset.k,e.style.left,e.style.top])};
+      const pickoff=await play([hit(first,'2B',[0,first,0]),[0,'CS',first,1,[0,0,0],'PK']],1);
+      results.pickoff=pickoff.players.find(a=>a.id===first&&a.role==='runner')?.visible===false;
+      const rows=[[0,'PC',reliever],hit(first,'OUT',[0,0,0],reliever)];
+      g.pbp=rows;castJump(0,false);
+      results.oldPitcher=Match3D.info(true).players.find(a=>a.pitcher)?.id===starter;
+      const changed=await play(rows,0);
+      results.newPitcher=changed.players.find(a=>a.pitcher)?.id===reliever&&changed.board.pitcher===pNmAny(reliever,g);
+    }finally{G.games[0]=original;castJump(0,false);}
+    return results;
+  });
+  assert.deepEqual(results,{homeTag:true,homeOut:true,advance:true,pickoff:true,seekCleanup:true,oldPitcher:true,newPitcher:true});
+  console.log('Home tag, multi-runner advance, pickoff, seek cleanup and opening pitching change passed');
+}
+
 async function checkCrowd(page,homer){
   assert(homer>=0,'The crowd fixture needs a recorded away home run');
   await page.evaluate(k=>{UI.cast.mode='all';UI.cast.spd=2;castJump(k,true);},homer);
@@ -136,6 +178,7 @@ async function checkBatting(page){
       throw e;
     }
     console.log('WebGL ready',fixture);
+    if(process.argv.includes('--baserunning')){await checkBaserunning(page);return;}
     if(crowdOnly){await checkCrowd(page,fixture.awayHomer);return;}
     if(process.argv.includes('--batting')){await checkBatting(page);return;}
     const capture=()=>page.evaluate(()=>{
