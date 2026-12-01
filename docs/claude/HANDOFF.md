@@ -95,3 +95,13 @@ Checks passed: static, full new-game state and main RNG (1,511,372 draws), Rain 
 - Full HTML and 3D build, new-game state and main RNG baseline, and walk-off runner movement rule check passed.
 - Targeted Chrome tests passed for 15th and 18th inning columns, the archived partial replay fallback and graphs, and text navigation. Previous transition and six-viewport dashboard checks also passed.
 - The final build completed all 70 replay events in Chrome WebGL. Final score 2-0, hits 6-2, and errors 0-1 matched the box score. No deployment.
+
+## 2026-12-01 — Situational player reactions
+
+- Branch: codex/engine-rules. Change commit: 788240e.
+- Add an original pitcher fist pump after a scoreless, inning-ending strikeout with a runner in scoring position and the score within two runs. After a triple or a qualifying double, the batter-runner settles on the recorded base and raises a hand toward the batting team's dugout. Doubles use scoring, late close-game context or a deterministic replay hash to limit repetition.
+- Reactions start after results commit, during the existing caption time. The moving camera gives a brief close-up. Fixed-camera mode keeps its view. Skips clear the animation, and game-ending celebrations take priority.
+- References for the moment and direction: [Castillo's inning-ending strikeout](https://www.mlb.com/news/luis-castillo-throws-seven-scoreless-innings-against-pirates) and [Boston's dugout-facing reaction after a double](https://www.mlb.com/redsox/news/red-sox-hit-celebration-roman-anthony-tiktok).
+- Full HTML/3D build, static check, new-game state and main RNG baseline, and the rule filter `투구 기록 생성은 경기 난수` passed. Chrome WebGL `--reactions` passed with controlled replay rows using a seeded game roster. It verifies the committed result, planted feet and hand lift, safe base, dugout-facing pose, fixed-camera setting and seek cleanup. Broadcast viewport checks passed at 1366×768 and 390×844.
+- The full Chrome WebGL replay passed pause/resume, inning skip and all 70 recorded events. The final score was 2-0, with 6-2 hits and 0-1 errors, matching the box score. No deployment.
+- The broad viewport scan reported clipped select controls in `staff:scouts` at 390×844. Both controls also clipped in the parent build under the same focused viewport check.
