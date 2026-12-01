@@ -57,3 +57,13 @@ Checks passed: static, full new-game state and main RNG (1,511,372 draws), Rain 
 - A right-handed hitter carries the bat in the left glove throughout the swing, with the right hand supporting the bat until contact. Switch hitters use the mirrored rig. Running or a home-run bat flip waits for the swing follow-through.
 - Full HTML and 3D build completed. Static, full new-game state and main RNG, and the pitch-record RNG rule check passed. The new Chrome WebGL batting test verifies all three swing choices, 30 right- and left-handed poses, the alternate stance, and the walk-in. The previous build failed the left-hand grip assertion.
 - Normal Chrome WebGL playback reached the end after all 70 recorded events with a 2-0 score, 6-2 hits, and 0-1 errors matching the box score. It rendered 5,184 frames. No deployment.
+
+## 2026-12-01 — Broadcast crowd and fielding continuity
+
+- Branch: codex/engine-rules. Change commit: a9c122e.
+- Separate the crowd reaction from audio gain. Deep balls trigger a low-key anticipatory response. A confirmed homer or deep catch resolves it for the batting or fielding side, and ordinary hits and scored runs get different intensities. Attendance, colors and movement now use the same location for overlapping crowd meshes.
+- Tie delayed outfield pursuit and pickup audio to the current scene. Scene changes clear crowd and dugout reactions.
+- References for the timing and contrast between air time and the outcome. [Freeman walk-off field view](https://www.mlb.com/video/field-view-electric-crowd-reaction-of-freeman-s-slam) and [Mullins warning-track catch](https://www.mlb.com/news/cedric-mullins-robs-homer-hits-game-winning-homer-vs-mariners).
+- Full HTML/3D build, static checks, the new-game/main RNG baseline, and the walk-off runner movement rule check passed. The original build completed the 70-event full-game playback with the recorded 2-0 score.
+- Chrome WebGL targeted checks used recorded away home-run and deep fly-out plays. Away crowd and dugout reacted while muted, the defending side reacted after the catch, and inning skip cleared the previous reactions. The six-viewport dashboard check also passed.
+- The updated build also finished all 70 events in Chrome WebGL. Its 2-0 score, 6-2 hits, and 0-1 errors matched the recorded box score. No deployment.
