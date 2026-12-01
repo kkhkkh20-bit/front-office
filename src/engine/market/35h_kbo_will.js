@@ -29,7 +29,7 @@ function kboWillOf(e){ if(!e)return null; const W=[],add=(t,d)=>{ if(d)W.push([t
   /* MLB free agents of MLB calibre (owner 12-02 "메이저급이 왜 KBO에 와 · 명성 · 메이저 도전을 계속하는 선수도 · 야망 낮은 선수나 받아 주는 곳이 없어 리바운드를 노리는 선수만"):
      base reluctance from how far above the import line he is, scaled by (1) a fixed per-player ambition (hash, no RNG: strong ambition keeps chasing the majors, low ambition settles for a sure deal),
      (2) fame (MLB games, franchise star: famous players have MLB offers), (3) rebound: the later in the offseason he is still unsigned, the more Korea looks like a place to rebuild value. Veterans 34+ half. Same for every club */
-  try{ if(lg==='MLB'&&free&&fImportFutureOn()){ const g=wpsOvr(e)-KW.willTop; if(g>0){ const amb=clamp(hn('kwAmb',e.i)*.8,-1.6,1.6), mo=dobj(G.day).m, late=mo>=3&&mo<=4?.45:mo>=1&&mo<=2?.7:1, fame=(e.m||0)>=500||e.t==='s'?1.25:(e.m||0)>=150?1.1:1;
+  try{ const bigInj=!!(e.ij&&e.ij.y>=y-1&&(e.ij.d||0)>=90&&(WORLD_BUILD||wpsInjSeen(e))); /* rebound: after a major injury MLB clubs will not commit, so Korea is a real option (11-25 design) */ if(lg==='MLB'&&free&&!bigInj&&fImportFutureOn()){ const g=wpsOvr(e)-KW.willTop; if(g>0){ const amb=clamp(hn('kwAmb',e.i)*.8,-1.6,1.6), mo=dobj(G.day).m, late=mo>=3&&mo<=4?.45:mo>=1&&mo<=2?.7:1, fame=(e.m||0)>=500||e.t==='s'?1.25:(e.m||0)>=150?1.1:1;
     const f=clamp(1+amb*.5,.15,1.8)*late*fame*(a>=34?.5:1), pen=Math.round(Math.min(80,g*12)*f);
     add(amb>=.6?'빅리그 재도전 의지가 강함':amb<=-.6?'야망보다 안정 · 한국행도 고려':g>=3?'빅리그 팀들이 노리는 실력':'빅리그 계약을 노릴 실력',-pen);
     if(late<1)add('빅리그 계약이 없어 재기 무대를 찾음',mo>=3?8:4); } } }catch(x){}
