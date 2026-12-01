@@ -29643,7 +29643,14 @@ function kboWillOf(e){ if(!e)return null; const W=[],add=(t,d)=>{ if(d)W.push([t
   if(lg==='AAA'&&mlbRecent)add('빅리그에서 내려옴',10); else if(lg==='AAA'&&!mlbEver&&a>=27)add('트리플A 장기 체류',8);
   try{ if(lg==='AAA'&&a>=27&&kwBlocked(e))add('빅리그 승격 길이 막힘',6); }catch(x){}
   /* owner 11-28 step 2b: AAA/NPB rose to internal 62/65, so their upper tail is MLB-fringe. Players above the import line (internal 59, display ~64) chase the majors and mostly decline a capped KBO deal (veterans 32+ half). Off in world build and the first preseason (start world unchanged). */
-  try{ if((lg==='AAA'||lg==='NPB')&&fImportFutureOn()){ const g=wpsOvr(e)-KW.willTop; if(g>0)add(g>=3?'빅리그에 도전할 실력':'빅리그 문턱의 실력',-Math.round(Math.min(70,g*12)*(a>=32?.5:1))); } }catch(x){}
+  try{ if((lg==='AAA'||lg==='NPB')&&fImportFutureOn()){ const g=wpsOvr(e)-KW.willTop; if(g>0)add(g>=3?'빅리그에 도전할 실력':'빅리그 문턱의 실력',-Math.round(Math.min(70,g*12)*(a>=32?.5:1))); } }catch(x){} /* cafe 12-02 고양스톰 20년차: a released MLB free agent of MLB calibre (display 88-92) signed for the capped KBO deal in one click, because this rule covered AAA/NPB only. Free MLB players above the import line chase another MLB contract the same way; only real veterans (34+) soften it. Same value for every club (inquiry refusal, ask, AI fills) */
+  /* MLB free agents of MLB calibre (owner 12-02 "메이저급이 왜 KBO에 와 · 명성 · 메이저 도전을 계속하는 선수도 · 야망 낮은 선수나 받아 주는 곳이 없어 리바운드를 노리는 선수만"):
+     base reluctance from how far above the import line he is, scaled by (1) a fixed per-player ambition (hash, no RNG: strong ambition keeps chasing the majors, low ambition settles for a sure deal),
+     (2) fame (MLB games, franchise star: famous players have MLB offers), (3) rebound: the later in the offseason he is still unsigned, the more Korea looks like a place to rebuild value. Veterans 34+ half. Same for every club */
+  try{ if(lg==='MLB'&&free&&fImportFutureOn()){ const g=wpsOvr(e)-KW.willTop; if(g>0){ const amb=clamp(hn('kwAmb',e.i)*.8,-1.6,1.6), mo=dobj(G.day).m, late=mo>=3&&mo<=4?.45:mo>=1&&mo<=2?.7:1, fame=(e.m||0)>=500||e.t==='s'?1.25:(e.m||0)>=150?1.1:1;
+    const f=clamp(1+amb*.5,.15,1.8)*late*fame*(a>=34?.5:1), pen=Math.round(Math.min(80,g*12)*f);
+    add(amb>=.6?'빅리그 재도전 의지가 강함':amb<=-.6?'야망보다 안정 · 한국행도 고려':g>=3?'빅리그 팀들이 노리는 실력':'빅리그 계약을 노릴 실력',-pen);
+    if(late<1)add('빅리그 계약이 없어 재기 무대를 찾음',mo>=3?8:4); } } }catch(x){}
   if(e.ij&&e.ij.y>=y-1&&(WORLD_BUILD||wpsInjSeen(e)))add((e.ij.d||0)>=90?'큰 부상 뒤 재기 무대가 필요':'최근 부상 이력',(e.ij.d||0)>=90?14:6);
   try{ const F=typeof wpsFlags==='function'?wpsFlags({...e,L:e.L||[]}):[]; if(F.some(f=>/부진/.test(f[0])))add('최근 부진',8); }catch(x){}
   if(free)add('FA · 새 팀을 찾는 중',10); else if(ct&&ct.mi)add('마이너 계약',4);
