@@ -176,3 +176,5 @@ Checks passed: static, full new-game state and main RNG (1,511,372 draws), Rain 
 2026-12-01 | codex/engine-rules | 2a9053c. Both field lineups now show order, position, name and live batting line; full name available on hover. Passed static, start-world, pitch RNG and HUD 2D/WebGL at three sizes. Local only.
 
 2026-12-01 | codex/engine-rules | 917d149. Applied bat-body clearance across stance/swing clips after pose corrections, with trail elbow clearance. Both sides sampled every 0.08s: 92 intersecting poses before, zero after. Passed --batting (including grip/release), portrait HUD 2D/WebGL, static, start-world and pitch RNG rule. Local only.
+
+2026-12-02 | codex/engine-rules | 67338d9. Recorded short infield singles keep the pickup location and play the throw to first, with pitcher coverage for 1B. Regression failed on old build and passed on final WebGL --fielding-motions; static, world/RNG and pitch RNG passed. Portrait audit in one new game: 616 club players, 295 distinct assigned faces. No deploy.
