@@ -3,6 +3,34 @@ const path=require('node:path');
 const {chromium}=require('playwright');
 const {startHtmlServer}=require('./lib/ui-server.cjs');
 
+async function checkCrowd(page,homer){
+  assert(homer>=0,'The crowd fixture needs a recorded away home run');
+  await page.evaluate(k=>{UI.cast.mode='all';UI.cast.spd=2;castJump(k,true);},homer);
+  await page.waitForFunction(()=>Match3D.info().crowd.phase==='anticipate',null,{timeout:60000,polling:50});
+  const anticipation=await page.evaluate(()=>Match3D.info().crowd);
+  assert(anticipation.level<.3);
+  await page.waitForFunction(()=>Match3D.info().crowd.phase==='homer'&&Match3D.info().crowd.raised>0,null,{timeout:60000,polling:50});
+  const result=await page.evaluate(()=>{const {crowd,bench}=Match3D.info();return {crowd,bench,mute:!sndPref()};});
+  assert(result.mute&&result.crowd.home===false&&result.crowd.level>.9&&result.bench.cheer==='a',JSON.stringify(result));
+  await page.evaluate(()=>A.castInning());
+  const cleared=await page.evaluate(()=>({phase:Match3D.info().crowd.phase,bench:Match3D.info().bench.cheer}));
+  assert.deepEqual(cleared,{phase:null,bench:null});
+  const deepOut=await page.evaluate(()=>{
+    const g=G.games[0];
+    const k=g.pbp.findIndex((row,k)=>{
+      if(row[3]!=='OUT'||row[9]||gamePA(row).fc)return false;
+      const p=cContactPlan(g,k,cBefore(g,k),true);
+      return p.arc&&!p.gb&&p.spot&&Match3D.distance(CHM,p.spot)>62;
+    });
+    return k<0?null:{k,home:g.pbp[k][0]%2===0};
+  });
+  assert(deepOut,'The crowd fixture needs a recorded deep fly out');
+  await page.evaluate(k=>castJump(k,true),deepOut.k);
+  await page.waitForFunction(()=>Match3D.info().crowd.phase==='defense',null,{timeout:60000,polling:50});
+  assert.equal(await page.evaluate(()=>Match3D.info().crowd.home),deepOut.home);
+  console.log('Away home run, defensive catch, muted crowd animation and reset on inning skip passed');
+}
+
 async function checkBatting(page){
   const batting=await page.evaluate(()=>{
     const g=G.games[0],k=g.pbp.findIndex(row=>typeof row[1]==='number'),id=g.pbp[k][1],p=G.players[id],old=p.bt;
@@ -77,20 +105,26 @@ async function checkBatting(page){
     await page.route(/^https?:/,r=>new URL(r.request().url()).origin===new URL(server.url).origin?r.continue():r.abort());
     await page.goto(server.url);
     await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
-    const fixture=await page.evaluate(()=>{
+    const crowdOnly=process.argv.includes('--crowd');
+    const fixture=await page.evaluate(crowdOnly=>{
       globalThis.__FO3D_DEBUG=true;
       return withRng(1203,()=>{
         buildWorld({lite:true});claimTeam(6);G.tut={done:true,step:99};G.medSet=true;
         G.day=G.cal.open;G.entryY=G.year;for(const t of G.teams)setEntry(t.id);
         const h=G.user,a=G.teams.find(t=>t.id!==h).id;
-        const game=simGame(G.day,h,a,false); applyGame(G.day,h,a,game,false);
+        let game;
+        for(let i=0;i<(crowdOnly?12:1);i++){
+          game=simGame(G.day,h,a,false);
+          if(!crowdOnly||game.pbp.some(row=>row[3]==='HR'&&row[0]%2===0))break;
+        }
+        applyGame(G.day,h,a,game,false);
         const g=gameRecord(G.day,h,a,game,'');G.games=[g];
         localStorage.setItem('fo_snd','0');UI.title=false;UI.tab='home';render();A.cast(0);
         castJump(0,false);UI.cast.mode='all';UI.cast.spd=3;
         const scoring=g.pbp.findIndex(row=>typeof row[1]==='number'&&row[6]>0);
-        return {scoring,plays:g.pbp.length,final:{sa:g.as,sh:g.hs}};
+        return {scoring,plays:g.pbp.length,final:{sa:g.as,sh:g.hs},awayHomer:g.pbp.findIndex(row=>row[3]==='HR'&&row[0]%2===0)};
       });
-    });
+    },crowdOnly);
     assert(fixture.scoring>=0&&fixture.scoring<fixture.plays-1,'The fixture needs a scoring play before the final play');
     try{
       await page.waitForFunction(()=>Match3D.ready()&&Match3D.info().renderFrames>0,null,{timeout:120000,polling:100});
@@ -102,6 +136,7 @@ async function checkBatting(page){
       throw e;
     }
     console.log('WebGL ready',fixture);
+    if(crowdOnly){await checkCrowd(page,fixture.awayHomer);return;}
     if(process.argv.includes('--batting')){await checkBatting(page);return;}
     const capture=()=>page.evaluate(()=>{
       const c=UI.cast,info=Match3D.info(),b=info.board;
