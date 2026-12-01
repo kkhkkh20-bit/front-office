@@ -365,6 +365,12 @@ async function checkCrowd(page,homer){
     const g=G.games[0],b=cBefore(g,k),notice=document.getElementById('md-score-change');
     return +document.getElementById('cs-sa').textContent===b.sa&&notice.hidden;
   },homer),'Home-run score was shown before the ball landed');
+  assert(await page.evaluate(k=>{
+    const ph=G.games[0].pbp[k][20],card=document.getElementById('md-contact-card');
+    if(!ph)return card.hidden;
+    const values=[...card.querySelectorAll('dd')].map(e=>parseInt(e.textContent,10));
+    return !card.hidden&&values[0]===ph[0]&&values[1]===ph[1]&&values[2]===Math.round(Math.hypot(ph[4],ph[5]))&&!!card.querySelector('svg circle');
+  },homer),'The in-flight contact card disagreed with the recorded hit');
   await page.waitForFunction(()=>Match3D.info().crowd.phase==='homer'&&Match3D.info().crowd.raised>0,null,{timeout:60000,polling:50});
   const result=await page.evaluate(()=>{const {crowd,bench}=Match3D.info();return {crowd,bench,mute:!sndPref()};});
   assert(result.mute&&result.crowd.home===false&&result.crowd.level>.9&&result.bench.cheer==='a',JSON.stringify(result));
@@ -374,8 +380,8 @@ async function checkCrowd(page,homer){
       &&!notice.hidden&&notice.textContent.includes('홈런 +'+row[6]+'점')&&Match3D.info().board.sa===row[7];
   },homer,{timeout:60000,polling:30});
   await page.evaluate(()=>A.castInning());
-  const cleared=await page.evaluate(()=>({phase:Match3D.info().crowd.phase,bench:Match3D.info().bench.cheer,scoreNotice:document.getElementById('md-score-change').hidden}));
-  assert.deepEqual(cleared,{phase:null,bench:null,scoreNotice:true});
+  const cleared=await page.evaluate(()=>({phase:Match3D.info().crowd.phase,bench:Match3D.info().bench.cheer,scoreNotice:document.getElementById('md-score-change').hidden,contact:document.getElementById('md-contact-card').hidden}));
+  assert.deepEqual(cleared,{phase:null,bench:null,scoreNotice:true,contact:true});
   const deepOut=await page.evaluate(()=>{
     const g=G.games[0];
     const k=g.pbp.findIndex((row,k)=>{

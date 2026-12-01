@@ -16,6 +16,7 @@ for(const size of [{width:1280,height:720},{width:1366,height:768},{width:1920,h
    /* 휴대폰은 존 그림을 접고 한 줄 문구(코스)로 보여 주므로 존 안팎은 그림이 보일 때만 본다. */
    if(box.width>0){if((q.res==='볼'||q.res==='볼넷')&&inside)failures.push('볼 위치');if((q.res==='스트라이크'||q.res==='루킹 삼진')&&!inside)failures.push('루킹 위치');}else if(!document.querySelector('.md-pitch-location')?.textContent)failures.push('코스 문구');
    if(document.querySelectorAll('#cs-B .on').length!==b||document.querySelectorAll('#cs-S .on').length!==s)failures.push('카운트');
+   if(document.querySelector('#md-count-short').textContent!==b+'–'+s)failures.push('숫자 카운트');
    if(+last.dataset.index!==i+1||+last.dataset.x!==q.x||+last.dataset.y!==q.y)failures.push('순서·좌표');
    if(!document.querySelector('#cs-pitch').textContent.includes(q.t)||!document.querySelector('#cs-pitch').textContent.includes(String(q.v)))failures.push('구종·구속');
    if(document.querySelectorAll('.md-pitch-dot').length!==Math.min(6,i+1)||document.querySelectorAll('.md-pitch-history li').length!==Math.min(4,i+1))failures.push('공개 범위');

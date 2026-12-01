@@ -1,7 +1,24 @@
 /* 포수 시점: x=0..1은 존 왼쪽→오른쪽, y=0..1은 높음→낮음.
    공이 존 밖으로 빠진 위치도 표시한다. 공개되는 공은 재생한 순서까지만. */
 function mdLiveCount(){
- return `<div class="cs-bso" id="cs-bso" role="group" aria-labelledby="cs-count-summary" data-outs="0"><div aria-hidden="true"><b>B</b><span id="cs-B"><i></i><i></i><i></i></span></div><div aria-hidden="true"><b>S</b><span id="cs-S"><i></i><i></i></span></div><div aria-hidden="true"><b>O</b><span id="cs-Ob"><i></i><i></i><i></i></span></div><span id="cs-count-summary" class="md-sr">0볼 · 0스트라이크 · 0아웃</span></div>`;
+ return `<div class="cs-bso" id="cs-bso" role="group" aria-labelledby="cs-count-summary" data-outs="0"><div class="md-count-lamps" aria-hidden="true"><b>B</b><span id="cs-B"><i></i><i></i><i></i></span></div><div class="md-count-lamps" aria-hidden="true"><b>S</b><span id="cs-S"><i></i><i></i></span></div><div class="md-count-numeric" aria-hidden="true"><b>카운트</b><strong id="md-count-short">0–0</strong></div><div aria-hidden="true"><b>O</b><span id="cs-Ob"><i></i><i></i><i></i></span></div><span class="md-hud-diamond" id="md-hud-diamond" aria-hidden="true">${[1,2,3].map(n=>`<i data-base="${n}"></i>`).join('')}</span><span id="cs-count-summary" class="md-sr">0볼 · 0스트라이크 · 0아웃</span></div>`;
+}
+function mdFieldTrack(){
+ return '<section class="md-field-track" aria-label="투구와 타구 분석" hidden><div class="md-contact-card" id="md-contact-card" hidden></div></section>';
+}
+function mdShowContact(row){
+ const card=document.getElementById('md-contact-card');
+ if(!card)return;
+ const ph=row?.[20];
+ if(!Array.isArray(ph)||![ph[0],ph[1],ph[4],ph[5]].every(Number.isFinite)){
+  card.hidden=true;mdSet(card.id,'');return;
+ }
+ const distance=Math.hypot(ph[4],ph[5]),scale=49/Math.max(125,distance);
+ const x=(60+ph[4]*scale).toFixed(1),y=(69-ph[5]*scale).toFixed(1);
+ const stat=(label,value,unit)=>`<div><dt>${label}</dt><dd>${value}<small>${unit}</small></dd></div>`;
+ mdSet(card.id,`<dl>${stat('타구 속도',ph[0],'km/h')}${stat('발사각',ph[1],'°')}${stat(row[3]==='HR'?'비거리':'타구 거리',Math.round(distance),'m')}</dl>
+  <svg viewBox="0 0 120 76" role="img" aria-label="기록된 타구 위치"><path class="md-contact-field" d="M60 69 20 29Q60-5 100 29Z M60 69 71 58 60 47 49 58Z"/><path class="md-contact-vector" d="M60 69 ${x} ${y}"/><circle cx="${x}" cy="${y}" r="3.4"/></svg>`);
+ card.hidden=false;
 }
 function mdPitchDock(){
  return `<section class="md-pitch-dock md-panel" aria-label="최근 투구"><div class="cs-pitch" id="cs-pitch" aria-live="polite"></div><details class="md-pitch-detail"><summary>투구판</summary><div class="md-pitch-detail-body"><header><b>투구 위치</b><span id="cs-pitch-source">포수 시점</span></header><div class="md-zone-map" role="img" aria-label="9칸 스트라이크존 · 투구 대기"><div class="md-zone-grid">${Array.from({length:9},()=>'<i></i>').join('')}</div><div id="md-pitch-dots"></div></div><ol class="md-pitch-history" id="md-pitch-history" aria-label="이번 타석 투구 기록"></ol></div></details></section>`;

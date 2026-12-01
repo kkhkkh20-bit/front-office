@@ -28,11 +28,17 @@ function readHud(){
   const aboveField=e=>shown(e)&&header.contains(e)&&box(e).bottom<=box(field).top+1;
   if(desktop&&(!shown(hud)||box(hud).top<box(field).top||box(hud).right>box(field).right))bad.push('desktop field HUD bounds');
   for(const id of ['cs-sa','cs-sh','cs-inn','cs-B','cs-S','cs-Ob','cs-bases']){
-    const el=q('#'+id),placed=desktop?shown(el)&&hud.contains(el):aboveField(el);
+    const el=q('#'+id),numeric=desktop&&['cs-B','cs-S'].includes(id);
+    const placed=desktop?hud.contains(el)&&(numeric?!shown(el):shown(el)):aboveField(el);
     if(!placed||document.querySelectorAll('#'+id).length!==1)bad.push('missing or duplicated '+id);
   }
   if(desktop?!(shown(q('#cs-vs'))&&hud.contains(q('#cs-vs'))):!aboveField(q('#cs-vs')))bad.push('matchup');
-  if(desktop&&!shown(q('.md-pitcher-today')))bad.push('pitcher line');
+  if(desktop){
+    if(!shown(q('.md-pitcher-today'))||!shown(q('.md-batter-season'))||!shown(q('.md-hud-kind')))bad.push('broadcast player details');
+    const diamond=q('#md-hud-diamond'),count=q('#md-count-short'),tracker=q('.md-field-track');
+    if(!shown(count)||!shown(diamond)||[...diamond.children].some((el,i)=>el.classList.contains('on')!==!!b.bases[i]))bad.push('count or diamond');
+    if(!shown(tracker)||!shown(tracker.querySelector('.md-zone-map'))||box(hud).right>=box(tracker).left||box(tracker).right>box(field).right)bad.push('pitch overlay placement');
+  }
   const pills=[...document.querySelectorAll('#cs-bases .md-base-pill')];
   if(pills.length!==3)bad.push('three base slots');
   for(const [i,pill] of pills.entries()){
@@ -92,7 +98,8 @@ function readHud(){
             assert.equal(await page.locator('.md-field-hud #cs-bso').count(),1);
           }
           await details.locator('summary').click();
-          assert.equal(await details.locator('.md-zone-map').isVisible(),true);
+          assert.equal(await details.locator('.md-zone-map').isVisible(),width<=1000);
+          assert.equal(await page.locator('.md-pitch-detail-body').isVisible(),true);
           await details.locator('summary').click();
           assert.equal(await details.locator('.md-zone-map').isVisible(),false);
         }

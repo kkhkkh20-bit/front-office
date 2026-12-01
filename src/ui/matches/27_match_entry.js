@@ -57,10 +57,11 @@ function cPrepClose(c){c.pre=0;document.getElementById('cs-3d')?.removeAttribute
 function castHudPlace(cast){
  const header=cast.querySelector('.cs-top'),strip=cast.querySelector('.md-live-strip'),hud=cast.querySelector('.md-field-hud');
  const score=cast.querySelector('#md-live-score'),bases=cast.querySelector('#cs-bases'),players=cast.querySelector('#cs-vs');
+ const tracker=cast.querySelector('.md-field-track'),zone=cast.querySelector('.md-zone-map'),detail=cast.querySelector('.md-pitch-detail-body');
  const field=innerWidth>1000&&cast.dataset.view==='field';
- if(field&&score.parentElement!==hud)hud.append(score,bases,players);
- if(!field&&score.parentElement!==header){header.prepend(score);strip.append(bases,players);}
- if(hud.hidden===field)hud.hidden=!field;
+ if(field&&score.parentElement!==hud){hud.append(players,score,bases);tracker.prepend(zone);}
+ if(!field&&score.parentElement!==header){header.prepend(score);strip.append(bases,players);detail.insertBefore(zone,detail.querySelector('.md-pitch-history'));}
+ if(hud.hidden===field)hud.hidden=tracker.hidden=!field;
  cast.toggleAttribute('data-field-hud',field);
 }
 function castFit(){ try{ const el=document.querySelector('.cast.match-dashboard'); if(!el)return; castHudPlace(el); if(innerWidth>1000){ if(el.style.height){ el.style.height=''; el.style.minHeight=''; } return; }

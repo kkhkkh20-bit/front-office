@@ -71,21 +71,22 @@ html #sheet .cast.match-dashboard[data-view="field"] .md-pitch-dock>.cs-pitch{
 .match-dashboard .md-pitch-detail-body .md-zone-map{display:block;height:100%;width:100%;max-width:none;min-height:0;margin:0}
 .match-dashboard .md-pitch-detail-body .md-pitch-history{display:block;margin:0}
 
-.md-field-hud[hidden],.md-score-change[hidden]{display:none}
-.md-pitcher-today{display:none}
+.md-field-hud[hidden],.md-field-track[hidden],.md-contact-card[hidden],.md-score-change[hidden]{display:none}
+.md-pitcher-today,.md-batter-season,.match-dashboard .cs-bso>.md-count-numeric,.match-dashboard .cs-bso>.md-hud-diamond{display:none}
 .match-dashboard:not([data-field-hud]) .md-score-change{
  position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);
 }
 @media(min-width:1001px){
- .match-dashboard[data-field-hud] .md-live-strip{display:none}
+ .match-dashboard[data-field-hud] :is(.md-live-strip,.md-header-kind){display:none}
  .match-dashboard[data-field-hud] .md-field-hud{
-  position:absolute;top:8px;left:8px;z-index:8;width:min(328px,calc(100% - 26px));
-  display:grid;gap:6px;padding:6px;border:1px solid #76a7bc88;border-radius:5px;
+  position:absolute;bottom:68px;left:10px;z-index:8;width:min(304px,calc(58% - 10px));
+  display:grid;gap:4px;padding:6px;border:1px solid #76a7bc88;border-radius:5px;
   background:#101e29f5;color:#edf5fa;box-shadow:0 3px 12px #0008;box-sizing:border-box;
  }
- .match-dashboard[data-field-hud].md-ended .md-field-hud,
- .match-dashboard[data-field-hud] .md-field-body:has(.cs-3d[data-pre]) .md-field-hud,
- .match-dashboard[data-field-hud] .md-field-body:has(.cs-stage[data-board="1"]) .md-field-hud{visibility:hidden}
+ .match-dashboard[data-field-hud].md-ended :is(.md-field-hud,.md-field-track),
+ .match-dashboard[data-field-hud] .md-field-body:has(.cs-3d[data-pre]) :is(.md-field-hud,.md-field-track),
+ .match-dashboard[data-field-hud] .md-field-body:has(.cs-stage[data-board="1"]) :is(.md-field-hud,.md-field-track){visibility:hidden}
+ .md-hud-kind{font-size:11px;font-weight:700;letter-spacing:.02em;color:#b8d2e1;padding-inline:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
  .match-dashboard .md-field-hud .cs-board{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:3px 8px;margin:0}
  .match-dashboard .md-field-hud .cs-tm{gap:4px}
  .match-dashboard .md-field-hud .cs-tm.r{justify-content:end}
@@ -93,20 +94,49 @@ html #sheet .cast.match-dashboard[data-view="field"] .md-pitch-dock>.cs-pitch{
  .match-dashboard .md-field-hud .cs-tm b{font-size:26px;flex:none}
  .match-dashboard .md-field-hud .cs-tm .badge{width:21px;height:21px;flex:none}
  .match-dashboard .md-field-hud .cs-board .cs-bso{
-  grid-column:1/-1;justify-content:center;gap:15px;margin:0;padding:3px 0;border:0;border-block:1px solid #ffffff23;
+  grid-column:1/-1;justify-content:space-evenly;gap:8px;margin:0;padding:2px 0;border:0;border-block:1px solid #ffffff23;
  }
  .match-dashboard .md-field-hud .cs-bso i{width:9px;height:9px}
+ .match-dashboard .md-field-hud .cs-bso>.md-count-lamps{display:none}
+ .match-dashboard .md-field-hud .cs-bso>.md-count-numeric{display:flex;align-items:center;gap:6px}
+ .md-count-numeric strong{color:#f7f5ed;font:700 16px var(--f-num)}
+ .match-dashboard .md-field-hud .cs-bso>.md-hud-diamond{display:block;position:relative;width:38px;height:25px}
+ .match-dashboard .md-field-hud .md-hud-diamond i{
+  position:absolute;top:12px;border-radius:1px;border:1px solid #a8bdc8;transform:rotate(45deg);box-sizing:border-box;
+ }
+ .match-dashboard .md-field-hud .md-hud-diamond i[data-base="1"]{right:5px}
+ .match-dashboard .md-field-hud .md-hud-diamond i[data-base="2"]{left:15px;top:3px}
+ .match-dashboard .md-field-hud .md-hud-diamond i[data-base="3"]{left:5px}
+ .match-dashboard .md-field-hud .md-hud-diamond i.on{background:#ffda83;border-color:#ffda83;box-shadow:0 0 5px #ffd36b70}
  .match-dashboard .md-field-hud .md-base-pill{display:grid;align-content:center;gap:2px;padding:3px 5px;min-height:36px}
  .match-dashboard .md-field-hud .md-live-matchup{grid-template-columns:minmax(0,1fr);gap:3px}
  .match-dashboard .md-field-hud .md-live-player{min-height:24px;padding:3px 5px}
- .match-dashboard .md-field-hud .md-pitcher-today{display:inline}
+ .match-dashboard .md-field-hud :is(.md-pitcher-today,.md-batter-season){display:inline}
  .match-dashboard .md-field-hud .md-score-change:not([hidden]){
   grid-column:1/-1;padding:3px 6px;border:1px solid #f5c7659c;border-radius:3px;
   background:#4c3214;color:#ffe8a4;text-align:center;font-size:12px;font-weight:800;
  }
  .match-dashboard .md-field-hud .cs-tm b.pop{color:#ffe08b}
  .match-dashboard[data-field-hud] .cs-stage.has-3d>.cs-mgr{left:auto;right:12px;top:125px}
- .match-dashboard[data-field-hud] .cs-stage.has-3d>.cs-sit{top:auto;bottom:64px}
+ .match-dashboard[data-field-hud] .cs-stage.has-3d>.cs-sit{top:8px;bottom:auto}
+ .match-dashboard[data-field-hud] .md-field-track{
+  position:absolute;right:10px;bottom:68px;z-index:8;width:142px;padding:5px;box-sizing:border-box;
+  border:1px solid #76a7bc80;border-radius:5px;background:#10202cf0;color:#e8f3f9;
+ }
+ .match-dashboard .md-field-track>.md-zone-map{
+  display:block;width:100%;height:125px;min-height:0;max-height:none;margin:0;border:0;background:none;backdrop-filter:none;
+ }
+ .match-dashboard .md-field-track:has(.md-contact-card:not([hidden]))>.md-zone-map{display:none}
+ .md-contact-card dl{display:grid;margin:0 0 3px;gap:3px;padding:3px;font-size:11px}
+ .md-contact-card dl div{display:flex;justify-content:space-between;gap:4px}
+ .md-contact-card dl :is(dt,dd){margin:0}
+ .md-contact-card dd{font-weight:700;color:#fce5a7;font-variant-numeric:tabular-nums}
+ .md-contact-card small{margin-inline-start:2px;color:#b6ccda;font-weight:400}
+ .md-contact-card svg{display:block;width:100%;height:auto}
+ .md-contact-card svg circle{fill:#ffda83;stroke:#f9faf5;stroke-width:.7}
+ .md-contact-field{fill:#183646;stroke:#a5c2d0;stroke-width:1}
+ .md-contact-vector{fill:none;stroke:#ffda83;stroke-width:1;stroke-dasharray:2 2}
+ .match-dashboard[data-field-hud] .md-pitch-detail-body{grid-template-columns:minmax(0,1fr)}
  .match-dashboard[data-view="field"][data-lineups="open"] .md-layout{
   display:grid;grid-template-columns:clamp(148px,14vw,192px) minmax(0,1fr) clamp(148px,14vw,192px);gap:6px;
  }

@@ -233,13 +233,16 @@ function mdDuelMore(g,id,pitch,vs,pc,starter){ try{ const p=G.players[id]; if(!p
 function mdDuel(g,s){
  if(s.finished)return '';
  const pid=s.teams[s.attack==='a'?'h':'a'].pitcher;
+ const lineup=s.teams[s.attack].lineup,bid=s.batter??lineup[s.teams[s.attack].next]?.id??null;
+ const spot=lineup.findIndex(row=>row.id===bid)+1;
  const player=(label,id,detail)=>id==null
   ?`<span class="md-live-player"><i>${label}</i><b>—</b></span>`
   :`<button class="md-live-player" type="button" data-a="castPlayer" data-v="${id}"><i>${label}</i><b>${esc(mdPlayer(g,id).name)}</b>${detail||''}</button>`;
- const line=s.players[s.batter],pit=s.players[pid],total=pid==null?null:cPitchTotalBefore(g,s.k,pid);
- const batting=s.batter==null?'':`<small>오늘 ${line?.ab||0}타수 ${line?.h||0}안타</small>`;
+ const line=s.players[bid],pit=s.players[pid],total=pid==null?null:cPitchTotalBefore(g,s.k,pid);
+ const avg=bid==null?'':prepSeason(g,bid,mdRow(g,bid))?.avg;
+ const batting=bid==null?'':`<small><span class="md-batter-today">오늘 ${line?.ab||0}타수 ${line?.h||0}안타</span><span class="md-batter-season"> · 시즌 ${avg||'—'}</span></small>`;
  const pitching=pid==null?'':`<small><span class="md-pitcher-today">${ipStr(pit?.outs||0)}이닝 · ${pit?.so||0}K · </span><span id="cs-pitcher-count">${total==null?'투구 수 미기록':total+'구'}</span></small>`;
- return player('타자',s.batter,batting)+player('투수',pid,pitching);
+ return player(spot?spot+'번 타자':'타자',bid,batting)+player('투수',pid,pitching);
 }
 
 
