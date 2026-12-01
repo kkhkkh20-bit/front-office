@@ -6,6 +6,18 @@ function c3DCrowdResult(g,k,b){
  const level=x[6]?(late?.92:.68):o==='1B'?.31:.55;
  Match3D.cheer(level,home,'result');sfx('cheer_hit',home?.35+level*.55:.20+level*.30);
 }
+function c3DPlayReaction(g,k,b,after){
+ const x=g.pbp[k],bid=x[1],o=x[3],runs=x[6],close=Math.abs(after.sh-after.sa)<=2;
+ if(typeof bid!=='number'||c3DPartyKind(g,k))return false;
+ if(o==='K'&&after.outs===3&&!runs&&(b.bases[1]||b.bases[2])&&close){
+  return Match3D.reactToPlay('d'+x[2],'pitcher_fist_pump');
+ }
+ if(after.outs<3&&(o==='2B'||o==='3B')&&(after.bases[1]===bid||after.bases[2]===bid)
+    &&(o==='3B'||runs||x[0]>=12&&close||pcH(g,k,'dugout-salute')<.28)){
+  return Match3D.reactToPlay('o'+bid,'runner_dugout_salute',CDUG[x[0]%2?'h':'a']);
+ }
+ return false;
+}
 function c3DActive(){return typeof Match3D!=='undefined'&&Match3D.ready();}
 function c3DFielder(g,k,pos){if(pos==='P'){const id=cPit(g,k);return id?{id,pos}:null;}return cFielders(g,g.pbp[k][0],k).find(a=>a.pos===pos);}
 function c3DRunTime(id){return FrontOfficeCore.baseRunTime(G.players[id]?.r.spd??50);}

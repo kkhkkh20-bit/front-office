@@ -37,6 +37,75 @@ async function checkEndings(page){
   console.log('Text inning skip, visible fifteenth inning, official final totals and final-board status passed');
 }
 
+async function checkReactions(page){
+  await page.evaluate(()=>{
+    const original=G.games[0],rows=original.pbp.filter(row=>row[0]===0&&typeof row[1]==='number');
+    const [runner,batter,next]=rows;
+    const row=(base,outcome,outs,bases,runs=0,sa=0,half=0)=>
+      [half,base[1],base[2],outcome,outs,bases,runs,sa,0];
+    const preceding=row(runner,'2B',2,[0,runner[1],0]);
+    const following=row(next,'OUT',1,[0,0,0],0,0,1);
+    globalThis.reactionFixture={original,preceding,following,
+      strikeout:row(batter,'K',3,[0,0,0]),
+      double:row(batter,'2B',2,[0,batter[1],0],1,1)};
+  });
+  for(const [kind,clip] of [['strikeout','pitcher_fist_pump'],['double','runner_dugout_salute']]){
+    const setup=await page.evaluate(kind=>{
+      const {original,preceding,following,[kind]:row}=reactionFixture;
+      G.games[0]={...original,pbp:[preceding,row,following]};
+      localStorage.setItem('fo_cam',kind==='double'?'fixed':'move');
+      castJump(1,false);
+      const key=(kind==='double'?'o'+row[1]:'d'+row[2]),b=cBefore(G.games[0],1);
+      const ignored=!c3DPlayReaction(G.games[0],1,b,{...b,outs:2,bases:[0,preceding[1],0]})
+        &&!c3DPlayReaction(G.games[0],1,{...b,bases:[0,0,0]},{...b,outs:3,bases:[0,0,0]});
+      globalThis.reactionPlayback=cAnim(1).catch(e=>{if(e!=='stop')throw e;});
+      return {key,ignored,outs:row[4],sa:row[7]};
+    },kind);
+    assert(setup.ignored,'A reaction fired without its recorded trigger');
+    await page.waitForFunction(({key,clip})=>Match3D.info(true).players.some(a=>a.key===key&&a.actualClip===clip&&a.actionTime>.12),
+      {key:setup.key,clip},{timeout:45000,polling:30});
+    const settled=await page.evaluate(({key,kind})=>{
+      const info=Match3D.info(true),actor=info.players.find(a=>a.key===key);
+      const defense=info.players.find(a=>a.pitcher);
+      const atSecond=Match3D.actorDistance(key,CBS[1])<.1;
+      const faceDugout=kind==='double'&&actor.headForward[0]>.5;
+      return {actor,atSecond,faceDugout,camera:info.camera,style:info.cameraStyle,committed:UI.cast.completed,sa:info.board.sa,outs:info.board.outs,defense:defense?.actualClip};
+    },{key:setup.key,kind});
+    assert.equal(settled.committed,1);
+    assert.equal(settled.sa,setup.sa);
+    assert.equal(settled.outs,setup.outs);
+    assert(!settled.actor.moving&&settled.actor.visible);
+    if(kind==='double'){
+      assert(settled.atSecond&&settled.faceDugout&&!settled.actor.batVisible,JSON.stringify(settled.actor));
+      assert.equal(settled.style,'fixed');
+      assert.notEqual(settled.camera,'hero');
+      assert.notEqual(settled.defense,'pitcher_fist_pump');
+    }else assert.equal(settled.camera,'hero');
+    const gesture=await page.evaluate(({clip,kind})=>{
+      const role=kind==='double'?'batter':'pitcher';
+      Match3D.posePreview(role,clip,0);
+      const rest=Match3D.bonesOf(role);
+      Match3D.posePreview(role,clip,kind==='double'?.48:.2);
+      const peak=Match3D.bonesOf(role);
+      const footStill=['LeftFoot','RightFoot'].every(foot=>peak[foot].every((v,i)=>Math.abs(v-rest[foot][i])<.01));
+      return {lift:peak.RightHand[1]-rest.RightHand[1],footStill};
+    },{clip,kind});
+    assert(gesture.footStill&&gesture.lift>.15,JSON.stringify(gesture));
+    const skipped=await page.evaluate(async clip=>{
+      castJump(2,false);
+      await reactionPlayback;
+      return Match3D.info(true).players.every(a=>a.actualClip!==clip)&&UI.cast.k===2;
+    },clip);
+    assert(skipped,'Seeking left a reaction playing from the previous plate appearance');
+  }
+  await page.evaluate(()=>{
+    G.games[0]=reactionFixture.original;
+    localStorage.removeItem('fo_cam');
+    castJump(0,false);
+  });
+  console.log('WebGL player reactions follow committed strikeout and extra-base records, respect fixed camera and clear on seek');
+}
+
 async function checkTransitions(page){
   const results=await page.evaluate(()=>{
     const g=G.games[0],L=g.pbp,scoring=L.findIndex(x=>typeof x[1]==='number'&&x[6]>0);
@@ -246,6 +315,7 @@ async function checkBatting(page){
       throw e;
     }
     console.log('WebGL ready',fixture);
+    if(process.argv.includes('--reactions')){await checkReactions(page);assert.deepEqual(errors,[]);return;}
     if(process.argv.includes('--endings')){await checkEndings(page);return;}
     if(process.argv.includes('--transitions')){await checkTransitions(page);return;}
     if(process.argv.includes('--baserunning')){await checkBaserunning(page);return;}

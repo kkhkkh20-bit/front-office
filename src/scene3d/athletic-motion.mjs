@@ -1,5 +1,5 @@
 /* Original broadcast choreography derived from the bundled MIT player clips. */
-import {AnimationClip,Quaternion,Vector3,Euler} from 'three';
+import {AnimationClip,Quaternion,QuaternionKeyframeTrack,Vector3,Euler} from 'three';
 export const SWING_CONTACT=.9167,SWING_FOLLOW=.6,CATCHER_PREP=.24,THROW_RELEASE=.5417;
 const up=new Vector3(0,1,0),smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
 function valuesAt(track,t){return Array.from(track.createInterpolant().evaluate(t));}
@@ -62,4 +62,34 @@ export function batStance(source,fade=null){return boneOffsets(source,BAT_STANCE
 /* 호쾌한 스윙: 맞히는 순간 두 팔을 쭉 뻗어(번트처럼 팔을 접은 채 밀지 않게) 배트 끝이 큰 원을 그리고, 팔로스루에서 다시 접어 어깨 위로 감는다(사용자 피드백 11-07). 접촉 순간 손 위치를 어깨에서 12cm 더 멀리 뻗도록 잰 값 */
 export const SWING_EXT={RightForeArm:[[1,0,0,.691],[0,0,1,-.053]],LeftForeArm:[[1,0,0,.761],[0,0,1,-.279]],RightArm:[[1,0,0,-.059],[0,0,1,.331]],LeftArm:[[0,1,0,.327],[0,0,1,-.376],[1,0,0,-.094]]};
 export function swingExtend(source){const C=SWING_CONTACT,a=C-.03,p=C+.1,b=C+.4;return boneOffsets(source,SWING_EXT,t=>t<a||t>b?0:t<p?smooth((t-a)/(p-a)):1-smooth((t-p)/(b-p)));} /* 두 팔이 쭉 펴지는 것은 맞힌 뒤(최대 0.1초 뒤), 그 전에는 굽힌 채 몸에 붙여 돈다(사용자 11-12) */
-export function athleticClips(clips,events={}){const swing=clips.find(c=>c.name==='swing'),throwing=clips.find(c=>c.name==='throw'),crouch=clips.find(c=>c.name==='catcher_crouch');if(!swing||!throwing||!crouch)return clips;return [...clips.map(c=>c===swing?swingExtend(powerSwing(batStance(c,[.35,.7]))):c.name==='batting_stance'?batStance(c):c.name==='pitcher_set'?pitchSideOn(c,null):/^pitch_.*_stretch$/.test(c.name)&&events[c.name]?pitchSideOn(pitchFinish(pitchFollowThrough(c,events[c.name].release),events[c.name]),events[c.name]):/^pitch_.*_windup$/.test(c.name)&&events[c.name]?pitchSideOn(pitchFinish(pitchFollowThrough(c,events[c.name].release),events[c.name]),events[c.name],true):c),catcherThrow(throwing,crouch)];}
+// Use the standing pose as a base so these reactions keep both feet planted.
+function standingReaction(source,name,times,amplitudes,offsets){
+ const axis=new Vector3(),turn=new Quaternion();
+ const tracks=source.tracks.map(track=>{
+  const base=valuesAt(track,0),bone=track.name.match(/mixamorig(\w+)\.quaternion$/)?.[1],axes=offsets[bone];
+  if(!axes)return new track.constructor(track.name,[0],base,track.getInterpolation());
+  const values=amplitudes.flatMap(weight=>{
+   const q=new Quaternion().fromArray(base);
+   for(const [x,y,z,angle] of axes)q.multiply(turn.setFromAxisAngle(axis.set(x,y,z),angle*weight));
+   return q.toArray();
+  });
+  return new QuaternionKeyframeTrack(track.name,times,values);
+ });
+ return new AnimationClip(name,times.at(-1),tracks);
+}
+function playerReactions(clips){
+ const idle=clips.find(c=>c.name==='idle');if(!idle)return [];
+ return [
+  standingReaction(idle,'pitcher_fist_pump',[0,.20,.40,.58,.94],[0,1,.62,.72,0],{
+   Spine:[[1,0,0,.14]],Spine2:[[0,1,0,-.17]],Head:[[1,0,0,.15]],
+   RightArm:[[1,0,0,-.58],[0,0,1,.23]],RightForeArm:[[1,0,0,-.23],[0,0,1,1.18]],
+   RightHand:[[1,0,0,-.24]]
+  }),
+  standingReaction(idle,'runner_dugout_salute',[0,.22,.48,.62,.98],[0,.78,1,.87,0],{
+   Spine2:[[0,1,0,-.12]],Head:[[1,0,0,-.12]],
+   RightArm:[[1,0,0,-.88],[0,0,1,.35]],RightForeArm:[[1,0,0,-.23],[0,0,1,1.38]],
+   RightHand:[[1,0,0,-.18]]
+  })
+ ];
+}
+export function athleticClips(clips,events={}){const swing=clips.find(c=>c.name==='swing'),throwing=clips.find(c=>c.name==='throw'),crouch=clips.find(c=>c.name==='catcher_crouch');if(!swing||!throwing||!crouch)return clips;return [...clips.map(c=>c===swing?swingExtend(powerSwing(batStance(c,[.35,.7]))):c.name==='batting_stance'?batStance(c):c.name==='pitcher_set'?pitchSideOn(c,null):/^pitch_.*_stretch$/.test(c.name)&&events[c.name]?pitchSideOn(pitchFinish(pitchFollowThrough(c,events[c.name].release),events[c.name]),events[c.name]):/^pitch_.*_windup$/.test(c.name)&&events[c.name]?pitchSideOn(pitchFinish(pitchFollowThrough(c,events[c.name].release),events[c.name]),events[c.name],true):c),catcherThrow(throwing,crouch),...playerReactions(clips)];}
