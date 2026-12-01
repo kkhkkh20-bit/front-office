@@ -1,6 +1,11 @@
 /* 포수 시점: x=0..1은 존 왼쪽→오른쪽, y=0..1은 높음→낮음.
    공이 존 밖으로 빠진 위치도 표시한다. 공개되는 공은 재생한 순서까지만. */
-function mdPitchDock(){return `<section class="md-pitch-dock md-panel" aria-label="투구판과 볼카운트"><header><b>투구 위치 <small>포수 시점</small></b><span id="cs-pitch-source">포수 시점</span></header><div class="md-zone-map" role="img" aria-label="9칸 스트라이크존 · 투구 대기"><div class="md-zone-grid">${Array.from({length:9},()=>'<i></i>').join('')}</div><div id="md-pitch-dots"></div></div><div class="cs-pitch" id="cs-pitch" aria-live="polite"></div><ol class="md-pitch-history" id="md-pitch-history" aria-label="이번 타석 투구 기록"></ol><div class="md-count-panel"><div class="md-bug" id="md-bug" aria-hidden="true"></div><div class="md-base-state" id="cs-bases" aria-label="현재 주자"></div><div class="cs-bso" id="cs-bso" aria-label="볼카운트"><div><b>B</b><span id="cs-B"><i></i><i></i><i></i></span></div><div><b>S</b><span id="cs-S"><i></i><i></i></span></div><div><b>O</b><span id="cs-Ob"><i></i><i></i></span></div></div><div id="cs-count-summary">0볼 · 0스트라이크 · 0아웃</div></div></section>`;}
+function mdLiveCount(){
+ return `<div class="cs-bso" id="cs-bso" role="group" aria-labelledby="cs-count-summary" data-outs="0"><div aria-hidden="true"><b>B</b><span id="cs-B"><i></i><i></i><i></i></span></div><div aria-hidden="true"><b>S</b><span id="cs-S"><i></i><i></i></span></div><div aria-hidden="true"><b>O</b><span id="cs-Ob"><i></i><i></i><i></i></span></div><span id="cs-count-summary" class="md-sr">0볼 · 0스트라이크 · 0아웃</span></div>`;
+}
+function mdPitchDock(){
+ return `<section class="md-pitch-dock md-panel" aria-label="최근 투구"><div class="cs-pitch" id="cs-pitch" aria-live="polite"></div><details class="md-pitch-detail"><summary>투구판</summary><div class="md-pitch-detail-body"><header><b>투구 위치</b><span id="cs-pitch-source">포수 시점</span></header><div class="md-zone-map" role="img" aria-label="9칸 스트라이크존 · 투구 대기"><div class="md-zone-grid">${Array.from({length:9},()=>'<i></i>').join('')}</div><div id="md-pitch-dots"></div></div><ol class="md-pitch-history" id="md-pitch-history" aria-label="이번 타석 투구 기록"></ol></div></details></section>`;
+}
 function cPitchTotalBefore(g,k,pid){
   let total=0;for(let i=0;i<k;i++){const x=g.pbp[i];if(typeof x[1]!=='number'||x[2]!==pid||x[18]?.ibb)continue;const seq=storedPitchSequence(x);if(!seq)return null;total+=seq.length;}return total;
 }
@@ -23,7 +28,6 @@ function cPitchPanel(g,k,seq,shown){
   if(q){const terminal=shown===seq.length,n=terminal?{b:q.b,s:q.s}:cCountAfter(q);cCount(n.b,n.s);if(c3DActive())Match3D.scoreboard({b:n.b,s:n.s,pitch:Number.isFinite(q.v)?{t:q.t,v:q.v}:null,playText:q.res});}
   else cCount(0,0);
   const count=document.getElementById('cs-pitcher-count');if(count&&x&&typeof x[1]==='number'){const total=cPitchTotalBefore(g,k,x[2]);count.textContent=total==null?'투구 수 미기록':(total+shown)+'구';}
-  const bugCount=document.getElementById('md-bug-pc');if(bugCount&&x&&typeof x[1]==='number'){const total=cPitchTotalBefore(g,k,x[2]);bugCount.textContent=total==null?'':(total+shown)+'구';const bar=document.querySelector('.mb-stam i');if(bar&&total!=null){const top=x[0]%2===0,left=cStam(g,x[2],total+shown,g.box[top?'h':'a'].pit?.[0]?.id===x[2]);if(left!=null){bar.style.width=Math.round(left*100)+'%';bar.style.background=left>.5?'#5fcf8a':left>.25?'#e7c55a':'#e9675d';}}} /* 공마다 체력 막대도 줄인다 */
 }
 function cShowPitch(g,k,seq,index){if(!UI.cast)return;UI.cast.pitch={k,shown:index+1};cPitchPanel(g,k,seq,index+1);}
 function cPitchReset(g,k){const state=UI.cast?.pitch,seq=cPitchSeq(g,k);cPitchPanel(g,k,seq,state?.k===k?Math.min(seq.length,state.shown):0);}

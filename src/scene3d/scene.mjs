@@ -186,7 +186,7 @@ function pitcherSet(a,wl,wh){const F=bodyFrame(a),hips=boneByName(a,'Hips'),lf=b
   const hd=boneByName(a,'Head');if(hd){const tgt=toModel(a,new T.Vector3(0,1,0));for(const [n,share] of [['Neck',.5],['Head',1]]){const b=boneByName(a,n);if(!b)continue;const Fw=new T.Vector3(0,0,1).applyQuaternion(modelQ(a,hd,new T.Quaternion())).normalize(),D=tgt.clone().sub(modelPos(a,hd,new T.Vector3())).normalize();rotModelQ(a,b,new T.Quaternion().slerpQuaternions(new T.Quaternion(),new T.Quaternion().setFromUnitVectors(Fw,Fw.clone().lerp(D,wh*.9).normalize()),share));}}}}
 /* 수비 보정(사용자 11-12): 고개는 공(홈·글러브·던질 곳)을 보고, 땅볼은 글러브를 땅까지 내려 두 손으로, 뜬공도 맨손을 글러브 옆에 댄다 */
 export const FIELD_MECH={groundY:.07,reach:.42,backhandSide:.3,down:[.12,.36],up:[.5,.72],bareGap:.11,flyGap:.16,bend:48,hipMin:.4,stretchUp:.12,stretchLean:22,runUp:.9,runFwd:.45,tagY:.2,tagBend:40};
-function headLook(a,tgt,w){const hd=boneByName(a,'Head');if(!hd||w<=0)return;const F=bodyFrame(a),hp=modelPos(a,hd,new T.Vector3());let D=tgt.clone().sub(hp).normalize();
+function headLook(a,tgt,w,limit=true){const hd=boneByName(a,'Head');if(!hd||w<=0)return;const F=limit?bodyFrame(a):null,hp=modelPos(a,hd,new T.Vector3());let D=tgt.clone().sub(hp).normalize();
  if(F){const soft=(x,L)=>L*Math.tanh(x/L),hz=D.dot(F.fwd),hx=D.dot(F.lead),hy=D.dot(F.up),yaw=soft(Math.atan2(hx,hz),HEAD_TRACK.yaw),py=Math.atan2(hy,Math.hypot(hx,hz)),pit=py>0?soft(py,HEAD_TRACK.up):-soft(-py,HEAD_TRACK.down);D=F.fwd.clone().multiplyScalar(Math.cos(yaw)*Math.cos(pit)).addScaledVector(F.lead,Math.sin(yaw)*Math.cos(pit)).addScaledVector(F.up,Math.sin(pit)).normalize();}
  for(const [n,share] of [['Neck',.5],['Head',1]]){const b=boneByName(a,n);if(!b)continue;const Fw=new T.Vector3(0,0,1).applyQuaternion(modelQ(a,hd,new T.Quaternion())).normalize();rotModelQ(a,b,new T.Quaternion().slerpQuaternions(new T.Quaternion(),new T.Quaternion().setFromUnitVectors(Fw,Fw.clone().lerp(D,w).normalize()),share));}}
 /* 주루(사용자 11-13): 달릴 때 상체를 앞으로 기울이고 고개는 진행 방향 수평. 달리는 동작이면 true */
@@ -336,6 +336,25 @@ function buntMechanics(a){if(globalThis.FO3D_RAW_CLIPS||!a.action||a.motion!=='b
   const bd=batDir(a),want=new T.Vector3(...P.dir).normalize();rotModelQ(a,hand,new T.Quaternion().setFromUnitVectors(bd,bd.clone().lerp(want,w).normalize()));
   const lh=boneByName(a,'LeftHand');if(lh){const g=modelPos(a,a.bat,new T.Vector3()),tg=g.addScaledVector(batDir(a),P.grip*k);limbIK(a,['LeftArm','LeftForeArm','LeftHand'],modelPos(a,lh,new T.Vector3()).lerp(tg,w),ELBOW_MIN_IN);}} /* 왼손이 배트를 잡으므로 배트–몸 충돌 밀어내기는 쓰지 않는다(잡은 팔을 장애물로 보고 배트를 세워 버림) */
  const s=active,fly=s?.ballMotion?.pitch&&s.ball.visible;headLook(a,toModel(a,fly?s.ball.position.clone():new T.Vector3(0,1.7,17)),1);return true;}
+function batterReady(a){
+ if(globalThis.FO3D_RAW_CLIPS||!a.action)return;
+ const stance=a.motion.startsWith('batting_stance'),e=clipEvents[a.motion];
+ if(!stance&&(!a.motion.startsWith('swing')||!e?.contact))return;
+ const plant=stance?0:(e.foot_down??e.contact-.211);
+ const w=stance?1:1-smooth((a.action.time-(plant-.15))/.28);
+ if(!w)return;
+ const hips=boneByName(a,'Hips'),spine=boneByName(a,'Spine'),neck=boneByName(a,'Neck');
+ if(hips&&spine&&neck){
+  const up=modelPos(a,neck,new T.Vector3()).sub(modelPos(a,hips,new T.Vector3())).normalize(),vertical=v(0,1,0);
+  const tilt=up.angleTo(vertical),limit=18*Math.PI/180;
+  if(tilt>limit){
+   const lift=new T.Quaternion().setFromUnitVectors(up,vertical);
+   rotModelQ(a,spine,new T.Quaternion().slerp(lift,w*(1-limit/tilt)));
+  }
+ }
+ // These clips have different authored head directions. Aim at the same mound early in each motion.
+ headLook(a,toModel(a,HEAD_TRACK.from.clone()),w,false);
+}
 function swingMechanics(a){
  if(runLean(a))return;
  if(a.bat){
@@ -344,6 +363,7 @@ function swingMechanics(a){
  }
  if(buntMechanics(a))return;
  swingBody(a);batterGaze(a);
+ batterReady(a);
  if(!a.bat||globalThis.FO3D_RAW_CLIPS)return;
  const contact=clipEvents[a.motion]?.contact;
  const support=a.motion.startsWith('batting_stance')?1:contact==null?0:1-smooth((a.action.time-contact)/.08);

@@ -161,7 +161,7 @@ function castDashboardUpdate(g,k){
   castDashboardRoster(g,s);
   const last=s.k?pbpCall(g,s.k-1):null;mdSet('md-comment',last?`<span>캐스터</span><b>${esc(last.c)}</b>`:'<span>경기 중계</span><b>플레이볼을 기다립니다.</b>');
   const range=document.getElementById('md-seek');if(range)range.value=s.k;mdSet('md-progress',s.k+' / '+(g.pbp||[]).length+' 장면');
-  mdSet('md-status',s.finished?(g.hs===g.as?'경기 종료 · 무승부':'경기 종료'):cHalfTxt(s.state.half)+' · '+s.state.outs+'아웃');
+  mdSet('md-status',s.finished?(g.hs===g.as?'경기 종료 · 무승부':'경기 종료'):'경기 중계');
 }
 /* 투수 체력(사용자 11-16, OOTP 체력 막대 참고): 스카우트 평가 스태미나로 정한 한도 대비 남은 비율. 선발·구원 한도는 엔진과 같은 식(PW.l0·ls, 구원 18+0.3×스태미나)에 조금 여유를 둔다 */
 function cStamCap(pid,starter){ const p=G.players[pid]; if(!p)return null; let sta=45; try{ const grp=(detailOf(p,scoutReport(p)).groups||[]).find(x=>x[0]==='투구'), it=grp&&grp[1].find(r=>/^스태미나/.test(r[0])); if(it&&typeof it[1]==='number')sta=it[1]; }catch(e){} return Math.round(starter?PW.l0+sta*PW.ls+12:18+sta*.3+8); }
@@ -230,10 +230,16 @@ function mdDuelMore(g,id,pitch,vs,pc,starter){ try{ const p=G.players[id]; if(!p
   const rates=R.filter(x=>x[1]!=null).map(([k,v])=>`<em style="--c:${typeof rcol==='function'?rcol(v):'#fff'}">${k} <b>${v}</b></em>`).join('');
   const bar=pitch?cStamBar(cStam(g,id,pc,starter)):'';
   return `<span class="md-duel-more"><small>${esc(season)}</small><span class="md-duel-rt">${rates}</span>${bar}</span>`; }catch(e){ return ''; } }
-function mdDuel(g,s,shown=s){
-  if(s.finished)return `<div class="md-final"><b>${g.hs===g.as?'무승부':esc(tshort(g.hs>g.as?g.home:g.away))+' 승리'} · ${g.as}:${g.hs}</b><button class="btn small" data-a="castBox">박스스코어</button></div>`;
-  const pid=s.teams[s.attack==='a'?'h':'a'].pitcher;
-  return [[s.batter,'현재 타자',false],[pid,'현재 투수',true]].filter(x=>x[0]).map(([id,label,pitch])=>{const p=mdPlayer(g,id),r=shown.players[id]||{ab:0,h:0,outs:0,so:0},slot=s.teams[s.attack].lineup.findIndex(x=>x.id===id)+1,total=pitch?cPitchTotalBefore(g,shown.k,id):null;return `<button class="md-duel-player" data-a="castPlayer" data-v="${id}">${G.players[id]?avImg(p):''}<span><i>${label} · ${pitch?(p.th==='좌'?'좌완':'우완')+' · '+DELIVERY_LABEL[pitchDelivery(p)]:(slot?slot+'번 · ':'')+(p.bt==='좌'?'좌타':p.bt==='양'?'양타':'우타')}</i><b>${esc(p.name)}</b><small>${pitch?ipStr(r.outs)+'이닝 · '+r.so+'K · <em id="cs-pitcher-count">'+(total==null?'투구 수 미기록':total+'구')+'</em>':'오늘 '+r.ab+'타수 '+r.h+'안타'}</small>${!pitch?cMatchupHtml(cMatchup(g,shown.k,id,pid)):''}${(()=>{ const S=cSplits(g,shown.k,s.batter,pid), L=pitch?S.pit:S.bat.concat(cSprayTxt(g,s.batter,pid)); return L.length?`<span class="cs-mu cs-spl">${L.map(t=>`<i>${esc(t)}</i>`).join('')}</span>`:''; })()}${pitch?cMixHtml(cPitchMix(g,shown.k,id)):''}${pitch?cAlertChips(cPitchAlerts(g,shown.k,id,s.state&&s.state.half,(g.box&&g.box[s.attack==='a'?'h':'a']?.pit?.[0]?.id)===id)):''}${mdDuelMore(g,id,pitch,pitch?G.players[s.batter]?.bt==='좌'?'좌':'우':G.players[pid]?.th==='좌'?'좌':'우',total,pitch&&((g.box&&g.box[s.attack==='a'?'h':'a']?.pit?.[0]?.id)===id))}</span>${!pitch?'<span class="ab-res" id="cs-abr"></span>':''}</button>`;}).join('')+(()=>{ try{ const b=G.players[s.batter], p=G.players[pid]; if(!b||!p)return ''; const st=s.state||{}; const t=cStory(g,s.k,b,p,!!(st.bases&&(st.bases[1]||st.bases[2]))); return t?`<div class="ab-story md-story">${t}</div>`:''; }catch(e){ return ''; } })();
+function mdDuel(g,s){
+ if(s.finished)return '';
+ const pid=s.teams[s.attack==='a'?'h':'a'].pitcher;
+ const player=(label,id,detail)=>id==null
+  ?`<span class="md-live-player"><i>${label}</i><b>—</b></span>`
+  :`<button class="md-live-player" type="button" data-a="castPlayer" data-v="${id}"><i>${label}</i><b>${esc(mdPlayer(g,id).name)}</b>${detail||''}</button>`;
+ const line=s.players[s.batter],total=pid==null?null:cPitchTotalBefore(g,s.k,pid);
+ const batting=s.batter==null?'':`<small>오늘 ${line?.ab||0}타수 ${line?.h||0}안타</small>`;
+ const pitching=pid==null?'':`<small id="cs-pitcher-count">${total==null?'투구 수 미기록':total+'구'}</small>`;
+ return player('타자',s.batter,batting)+player('투수',pid,pitching);
 }
 
 

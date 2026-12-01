@@ -125,14 +125,15 @@ async function checkTransitions(page){
     const totals=line[0]===L[scoring][7]&&line[1]===L[scoring][8]&&+document.getElementById('md-seek').value===scoring+1;
     const rosterKeepsResult=!afterTab.pitch&&afterTab.playText===resultBoard.playText;
     beforeResult(third);
-    const thirdOut=Match3D.info().board.outs===3&&document.getElementById('md-status').textContent===cHalfTxt(L[third][0])+' \u00B7 3\uC544\uC6C3';
+    const thirdOut=Match3D.info().board.outs===3&&document.querySelectorAll('#cs-Ob .on').length===3
+      &&document.getElementById('cs-count-summary').textContent.endsWith('3\uC544\uC6C3');
     const first=g.box.a.lineup[0].id,pitcher=g.box.h.pit[0].id;
     const fixture={...g,pbp:[[0,first,pitcher,'1B',0,[first,0,0],0,0,0],[0,'SB',first,0,[0,first,0]]]};
     G.games[0]=fixture;
     let runnerLabel;
     try{
       castJump(1,false);
-      runnerLabel=document.querySelectorAll('#md-bug .mb-who span')[1]?.textContent==='P '+pNmAny(pitcher,g);
+      runnerLabel=document.querySelector('#cs-vs .md-live-player:last-child b')?.textContent===pNmAny(pitcher,g);
     }finally{G.games[0]=g;castJump(0,false);}
     return {totals,rosterKeepsResult,thirdOut,runnerLabel,line,boardBeforeTab:resultBoard.playText,boardAfterTab:afterTab.playText};
   });
@@ -380,11 +381,19 @@ async function checkCrowd(page,homer){
 async function checkBatting(page){
   const batting=await page.evaluate(()=>{
     const g=G.games[0],k=g.pbp.findIndex(row=>typeof row[1]==='number'),id=g.pbp[k][1],p=G.players[id],old=p.bt;
-    const clips=['swing','swing_hit_1','swing_hit_2'],result=[];
+    const clips=['swing','swing_hit_1','swing_hit_2'],result=[],ready=[];
     Match3D.viewBatter(true,'side');
     try{
       for(const side of ['\uC6B0','\uC88C']){
         p.bt=side;castJump(k,false);Match3D.viewBatter(true,'side');
+        for(const name of ['batting_stance','batting_stance_alt',...clips]){
+          for(const t of [.04,.25,.50]){
+            const exists=Match3D.posePreview('batter',name,t);
+            const actor=Match3D.info(true).players.find(a=>a.role==='batter'),bones=Match3D.bonesOf('batter');
+            const tilt=Math.atan2(Math.hypot(bones.Neck[0]-bones.Hips[0],bones.Neck[2]-bones.Hips[2]),bones.Neck[1]-bones.Hips[1]);
+            ready.push({side,name,t,exists,aim:actor.headForward[2],height:actor.headForward[1],tilt});
+          }
+        }
         for(const name of clips){
           const times=[0,.45,.90,1.20,1.51];
           for(const t of times){
@@ -418,9 +427,12 @@ async function checkBatting(page){
       const start=Match3D.bonesOf('batter').Hips;
       Match3D.posePreview('batter','batter_walk_in',walkStart);
       const end=Match3D.bonesOf('batter').Hips;
-      return {result,chosen,stance,walk:walkStart,walkDistance:Math.hypot(start[0]-end[0],start[2]-end[2])};
+      return {result,ready,chosen,stance,walk:walkStart,walkDistance:Math.hypot(start[0]-end[0],start[2]-end[2])};
     }finally{p.bt=old;castJump(k,false);}
   });
+  for(const frame of batting.ready){
+    assert(frame.exists&&frame.aim>.82&&frame.height>-.22&&frame.tilt<.41,'Batter looks away or bows before the swing: '+JSON.stringify(frame));
+  }
   for(const frame of batting.result){
     assert(!frame.missing&&frame.held&&frame.lead<.018,JSON.stringify(frame));
     assert.equal(frame.left,frame.side==='\uC88C');
