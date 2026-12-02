@@ -13728,6 +13728,12 @@ T('[카페 12-02 현지 스카우트 복귀] 예전에 국내·다른 나라로 
   scLocalHomeFix(); ok(a1.role==='intl'&&a1.region==='au','국내로 간 호주 현지인 복귀: '+a1.role+':'+a1.region); ok(a2.region==='jp'&&a2.lg==='NPB','미국으로 간 일본 현지인 복귀'); ok(a3.since===G.day-100,'제자리 현지인은 그대로');
   const k=JSON.stringify([a1,a2,a3]); scLocalHomeFix(); ok(JSON.stringify([a1,a2,a3])===k,'두 번 돌려도 같음');
   ok(assignScout('locAU','am',REG[1])&&a1.region==='au','직접 옮기기도 거절'); scHomeAuto(); ok(a1.region==='au','고향 자동 배치도 안 옮김'); });
+T('[명성 FA 12-02] 이름값 큰 FA일수록 구단 명성·우승 가능성을 크게 본다: 스타는 약한 구단의 조금 많은 돈보다 강한 명문을, 보통 선수는 돈을 따른다',()=>{ fresh(); const C=faCtx(); const ids=G.teams.map(t=>t.id).filter(i=>C.pres[i]!=null);
+  const hi=ids.slice().sort((x,y)=>C.pres[y]-C.pres[x]-(C.rank[x]-C.rank[y])*.01)[0], lo=ids.slice().sort((x,y)=>C.pres[x]-C.pres[y])[0]; ok(hi!==lo&&C.pres[hi]-C.pres[lo]>=8,'명성 차이 있는 두 구단: '+C.pres[hi]+'/'+C.pres[lo]);
+  const base=Object.values(G.players).find(p=>!p.isP&&!p.foreign&&p.team!=null&&p.team!==hi&&p.team!==lo); const mk=o=>{ const q=JSON.parse(JSON.stringify(base)); q.id='famT'+o; q.team=null; q.faFrom=null; return q; };
+  const star=mk(1), avg=mk(2); const sOv=ovr(star); const bump=(q,d)=>{ for(const k in q.r)if(typeof q.r[k]==='number')q.r[k]=clamp(q.r[k]+d,20,99); }; bump(star,72-sOv); bump(avg,55-ovr(avg)); G.players[star.id]=star; G.players[avg.id]=avg;
+  const A=q=>faAppeal(q,hi).f/faAppeal(q,lo).f; ok(A(star)>A(avg)+.05,'스타가 명문을 더 쳐 줌: '+A(star).toFixed(3)+' vs '+A(avg).toFixed(3)); ok(A(star)>=1.1,'스타는 명문 매력 10% 이상: '+A(star).toFixed(3));
+  delete G.players[star.id]; delete G.players[avg.id]; });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
