@@ -119,7 +119,7 @@ function makeActor(t){const s=active,role=roleOf(t),o=cloneSkeleton(s.assets.pla
    a.leadBatGrip=leadGrip;a.buntBatGrip=right;
    a.bat=s.assets.bat.scene.clone();leadGrip.add(a.bat);
   }
-  /* batting_stance_alt disabled (owner 12-02): measured shoulders/hips about 100 deg off the plain stance, so the batter faced the catcher instead of the pitcher. Re-enable only after the clip is re-aimed */
+  /* swing_hit_1/2 dropped from swing choices too (owner 12-02 '등 뒤를 볼 때가 있다'): measured shoulders 80-90 deg off the plain swing. */ /* batting_stance_alt disabled (owner 12-02): measured shoulders/hips about 100 deg off the plain stance, so the batter faced the catcher instead of the pitcher. Re-enable only after the clip is re-aimed */
  }
  if(role==='field'&&!a.pitcher||role==='catcher')a.post=fieldMechanics;
  if(a.pitcher){a.post=pitchMechanics;a.releaseGrip=o.getObjectByName('Ball_Grip');if(a.releaseGrip){a.heldBall=s.assets.ball.scene.clone();a.releaseGrip.add(a.heldBall);}}
@@ -586,7 +586,7 @@ function batterWalkIn(ms){
  s.dirty=true;return true;
 }
 function swing(ms=800,kind='swing',variant=0){const a=[...(active?.actors.values()||[])].find(a=>a.role==='batter');if(!a)return;
- const choices=['swing','swing_hit_1','swing_hit_2'].filter(name=>a.clips.some(clip=>clip.name===name));
+ const choices=['swing'].filter(name=>a.clips.some(clip=>clip.name===name));
  const name=kind!=='swing'&&clipEvents[kind]?kind:choices[Math.floor(clamp(variant,0,.999)*choices.length)]||'swing';
  const action=pose(a,name,false,{fade:name==='bunt'?.2:.1});if(action)action.setEffectiveTimeScale((clipEvents[name]?.contact||.9167)/(ms/1000));if(active)active.dirty=true;} /* kind 'bunt': 투수 와인드업 때 자세를 잡고 공이 올 때 갖다 댄다 */
 function focus(key,phase=''){const s=active;if(!s)return;for(const a of s.actors.values()){a.highlight=a.key===key?phase||'수비':null;if(a.labelRole)a.labelRole.textContent=a.highlight||a.positionLabel;}s.focusKey=key;s.dirty=true;if(key)s.events.push({key,phase,at:performance.now()});if(key&&/아웃/.test(phase))umpireCall('out');else if(key&&/세이프/.test(phase))umpireCall('safe'); /* 루상·포구 판정은 가까운 심판이 */s.events=s.events.slice(-24);}
