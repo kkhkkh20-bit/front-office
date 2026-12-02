@@ -39,7 +39,7 @@ function ovClubRecords(lg,c){ const years=G.ovl&&G.ovl[lg]?ovlYears(lg):[]; cons
   return `<section class="card ch-rec"><h3>시즌별 성적</h3>${rows?`<div class="ch-tw"><table class="tbl"><thead><tr><th>시즌</th><th>지구</th><th>순위</th><th>승-패</th><th>승률</th><th>결과</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`:chNone('보관된 시즌 기록이 없습니다.')}</section>`; }
 /* opening another club (an action) assigns its photos once, the same rule as clubFaceAssign; renders stay pure */
 function chFaces(tid){ try{ if(tid==null||tid===G.user&&!G.unemp)return; clubFaceAssign(tid); const m=G.mgr&&G.mgr[tid]; if(m)avImg({persona:'mgr',pid:m.id,name:m.name,age:m.age,team:tid},true); }catch(e){} }
-{ const L0=A.lteam, T0=A.teamInspect; Object.assign(A,{ lteam(v){ if(v!=='')chFaces(+v); return L0.call(A,v); }, teamInspect(v){ chFaces(Number(v)); return T0.call(A,v); } }); }
+{ const L0=A.lteam, R0=A.lteamRos, T0=A.teamInspect; Object.assign(A,{ lteam(v){ if(v!=='')chFaces(+v); return L0.call(A,v); }, lteamRos(v){ if(v!=='')chFaces(+v); return R0.call(A,v); }, teamInspect(v){ chFaces(Number(v)); return T0.call(A,v); } }); }
 Object.assign(A,{
   chTab(v){ const insp=UI.clubInspect!=null&&UI.clubInspect!==G.user;
     if(insp){ A.teamInspectTab(v==='home'?'overview':v==='list'||v==='depth'?'roster':v); return; }

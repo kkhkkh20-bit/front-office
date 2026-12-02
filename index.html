@@ -54309,7 +54309,7 @@ function teamSheet(tid){ const t=team(tid); if(!t)return ''; const g=gmOf(tid); 
       const body=cur==='ppl'?ppl:cur==='tro'?trophyCase(tid,true):cur==='pos'?`<div class="eyebrow">포지션별 리그 순위</div>${slotBar(rk)}${startAvgBox(tid)}`:`${teamCard(t).replace(/ data-a="[a-zA-Z]+" data-v="[^"]*" role="button" tabindex="0"/,'').replace(/<button[^>]*data-a="tpartnerGo"[^>]*>[^<]*<\/button>/g,'')}
     <dl class="kv"><dt>단장</dt><dd>${g?`${esc(g.name)}${g.age?` (${g.age}세)`:''} · ${GMT[g.trait].l} · 친분 ${relLabel(t.rel)}`:'-'}</dd><dt>구단 사정</dt><dd>${esc(needText(tid))}</dd><dt>팀 분위기</dt><dd>${chemLine(tid)}</dd><dt>신인 지명권</dt><dd>${esc(pkSummary(tid))}</dd></dl>`;
       return `<div class="chips ps-tabs" role="tablist" aria-label="구단 정보 구역">${T.map(([k,l])=>`<button type="button" role="tab" data-a="tsTab" data-v="${k}" class="${k===cur?'on':''}" aria-selected="${k===cur}">${l}</button>`).join('')}</div><div class="ts-body ts-${cur}">${body}</div>`; })()}
-    <div class="row" style="margin-top:10px"><button class="btn primary" data-a="teamInspect" data-v="${tid}">구단 정보·연대기</button><button class="btn" data-a="lteam" data-v="${tid}">선수단 보기</button>${tradeOpen()?`<button class="btn" data-a="tpartnerGo" data-v="${tid}">트레이드 협상</button>`:''}</div>
+    <div class="row" style="margin-top:10px"><button class="btn primary" data-a="teamInspect" data-v="${tid}">구단 정보·연대기</button><button class="btn" data-a="lteamRos" data-v="${tid}">선수단 보기</button>${tradeOpen()?`<button class="btn" data-a="tpartnerGo" data-v="${tid}">트레이드 협상</button>`:''}</div>
   </div></div>`; }
 /* 다른 구단 사람들(카페 11-09c): 구단주 성향·시즌 목표, 감독, 코치진. 감독·OB 출신 코치는 누르면 인물 창 */
 function teamPeople(tid){ const t=team(tid); if(!t||tid===G.user)return ''; const B=bossOf(tid), m=G.mgr[tid], C=coachesOf(tid), ow=OWNER[t.owner];
@@ -56980,7 +56980,7 @@ function castOpenFail(i,why,err){ try{ console.error(err); }catch(e){} UI._castH
 function castPark(){ const c=UI.cast, g=c&&G.games[c.g]; if(!c||!c.hold||c.fin||!g||(c.k||0)>=(g.pbp||[]).length)return false; try{ sndStopAll(); }catch(e){} c.wasPlay=!!c.play&&!c.pre; c.play=false; CT.tok++; CT.run=false; c.parked=1; UI.castRet=c; UI.cast=null; try{ save(); }catch(e){} return true; }
 function closeTop(){ if(meetOver()){ UI.sheet=null; UI.person=null; renderSheet(); return true; } if(UI.sheet!=null&&(UI.person||UI.cw||UI.ivSh)){ UI.sheet=null; renderSheet(); return true; } return false; }
 const A={
-  teamInspect(v){ const tid=Number(v); if(!G.teams.some(t=>t.id===tid))return; if(tid===G.user&&!G.unemp){ UI.clubInspect=null; return A.go('club:info'); } if(UI.clubInspect!==tid)UI.clubInspectTab=UI.clubInspectTabs?.[tid]||'overview'; closeSheets(); UI.fromMail=null; UI.clubInspect=tid; UI.tab='club'; clubFaceAssign(tid); render(); window.scrollTo(0,0); },
+  teamInspect(v){ const tid=Number(v); if(!G.teams.some(t=>t.id===tid))return; if(tid===G.user&&!G.unemp){ UI.clubInspect=null; return A.go('club:info'); } if(UI.clubInspect!==tid)UI.clubInspectTab='overview'; /* owner 12-02: entering a club always starts on its home */ closeSheets(); UI.fromMail=null; UI.clubInspect=tid; UI.tab='club'; clubFaceAssign(tid); render(); window.scrollTo(0,0); },
   teamInspectTab(v){ if(!CLUB_PROFILE_TABS.some(x=>x[0]===v)||UI.clubInspect==null)return; UI.clubInspectTab=v; UI.clubInspectTabs=UI.clubInspectTabs||{}; UI.clubInspectTabs[UI.clubInspect]=v; if(v==='roster')clubFaceAssign(UI.clubInspect); closeSheets(); render(); },
   teamInspectExit(){ UI.clubInspect=null; A.go('league:stand'); },
   clubRecordSort(v){ const [tid,kind,sort]=String(v).split(':'); const allowed=kind==='bat'?['war','h','hr','rbi','sb']:kind==='pit'?['war','w','sv','so','outs']:[]; if(!allowed.includes(sort))return; UI.clubRecordViews=UI.clubRecordViews||{}; const view=UI.clubRecordViews[tid]=UI.clubRecordViews[tid]||{}; view[kind]={sort,page:0}; const y=document.querySelector('.club-profile-body')?.scrollTop||0; render(); const el=document.querySelector('.club-profile-body'); if(el)el.scrollTop=y; },
@@ -57459,8 +57459,10 @@ Object.assign(A,{
   fbo(v){ UI.fbo=UI.fbo===v?null:v; render(); },
   fbf(v){ UI.fbf=v; UI.fbo=null; render(); },
   nco(v){ UI.nco=UI.nco||{}; UI.nco[v]=!UI.nco[v]; render(); },
-  lteam(v){ UI.clubInspect=null; if(v===''){UI.leagueTeam=null;render();return;} UI.rosterTeam=+v; closeSheets(); UI.tab='roster'; render(); window.scrollTo(0,0); },
-  lteamGo(v){ if(+v===G.user&&!G.unemp){ UI.rosterTeam=null; UI.tab='roster'; closeSheets(); render(); window.scrollTo(0,0); return; } closeSheets(); UI.teamSh=+v; renderSheet(); },
+  lteam(v){ if(v!==''&&(+v!==G.user||G.unemp)&&G.teams.some(t=>t.id===+v)){ UI.clubInspectTab='overview'; UI.clubInspect=null; return A.teamInspect(v); } /* owner 12-02: any other-club link opens that club's home (구단 정보) first; players from its 선수단 tab */
+    return A.lteamRos(v); },
+  lteamRos(v){ UI.clubInspect=null; if(v===''){UI.leagueTeam=null;render();return;} UI.rosterTeam=+v; closeSheets(); UI.tab='roster'; render(); window.scrollTo(0,0); },
+  lteamGo(v){ if(+v===G.user&&!G.unemp){ UI.rosterTeam=null; UI.tab='roster'; closeSheets(); render(); window.scrollTo(0,0); return; } return A.lteam(String(v)); }, /* owner 12-02: club home first (was the quick team sheet) */
   tradeNews(){UI.it=UI.it||{};UI.it.mkv='news';A.go('trade:market');},
   tradeReview(){UI.trade.stage='review';render();window.scrollTo(0,0);},
   tradePick(){UI.trade.stage='pick';render();window.scrollTo(0,0);},
@@ -62904,7 +62906,7 @@ function ovClubSheet(value){
 }
 Object.assign(A,{
   ovlPlayer(v){if(!ovPlayerData(v))return toast('선수를 찾을 수 없습니다.');ovCardOpen('ovp:'+String(v));},
-  ovlClub(v){if(String(v).split(':').length>2)UI.ovClubTab='roster'; /* a season link opens that season's 선수단 tab; a plain club link keeps the last sub-tab (개요 first) */ovCardOpen('ovc:'+String(v));},
+  ovlClub(v){UI.ovClubTab=String(v).split(':').length>2?'roster':'home'; /* a season link opens that season's 선수단 tab; a plain club link opens 개요 first (owner 12-02; was: keep the last sub-tab) */ovCardOpen('ovc:'+String(v));},
   ovlPerson(v){String(v).startsWith('abr:')?A.ovlPlayer(String(v).slice(4)):ovCardOpen(String(v));},
   ovClubKind(v){ovClubRosterFilter('kind',['all','B','P'].includes(v)?v:'B',true);},
   ovClubPos(v){ovClubRosterFilter('pos',['all','C','1B','2B','3B','SS','LF','CF','RF','DH','SP','RP'].includes(v)?v:'all');},
@@ -62959,7 +62961,7 @@ function ovClubRecords(lg,c){ const years=G.ovl&&G.ovl[lg]?ovlYears(lg):[]; cons
   return `<section class="card ch-rec"><h3>시즌별 성적</h3>${rows?`<div class="ch-tw"><table class="tbl"><thead><tr><th>시즌</th><th>지구</th><th>순위</th><th>승-패</th><th>승률</th><th>결과</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`:chNone('보관된 시즌 기록이 없습니다.')}</section>`; }
 /* opening another club (an action) assigns its photos once, the same rule as clubFaceAssign; renders stay pure */
 function chFaces(tid){ try{ if(tid==null||tid===G.user&&!G.unemp)return; clubFaceAssign(tid); const m=G.mgr&&G.mgr[tid]; if(m)avImg({persona:'mgr',pid:m.id,name:m.name,age:m.age,team:tid},true); }catch(e){} }
-{ const L0=A.lteam, T0=A.teamInspect; Object.assign(A,{ lteam(v){ if(v!=='')chFaces(+v); return L0.call(A,v); }, teamInspect(v){ chFaces(Number(v)); return T0.call(A,v); } }); }
+{ const L0=A.lteam, R0=A.lteamRos, T0=A.teamInspect; Object.assign(A,{ lteam(v){ if(v!=='')chFaces(+v); return L0.call(A,v); }, lteamRos(v){ if(v!=='')chFaces(+v); return R0.call(A,v); }, teamInspect(v){ chFaces(Number(v)); return T0.call(A,v); } }); }
 Object.assign(A,{
   chTab(v){ const insp=UI.clubInspect!=null&&UI.clubInspect!==G.user;
     if(insp){ A.teamInspectTab(v==='home'?'overview':v==='list'||v==='depth'?'roster':v); return; }

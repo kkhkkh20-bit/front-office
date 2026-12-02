@@ -78,8 +78,10 @@ Object.assign(A,{
   fbo(v){ UI.fbo=UI.fbo===v?null:v; render(); },
   fbf(v){ UI.fbf=v; UI.fbo=null; render(); },
   nco(v){ UI.nco=UI.nco||{}; UI.nco[v]=!UI.nco[v]; render(); },
-  lteam(v){ UI.clubInspect=null; if(v===''){UI.leagueTeam=null;render();return;} UI.rosterTeam=+v; closeSheets(); UI.tab='roster'; render(); window.scrollTo(0,0); },
-  lteamGo(v){ if(+v===G.user&&!G.unemp){ UI.rosterTeam=null; UI.tab='roster'; closeSheets(); render(); window.scrollTo(0,0); return; } closeSheets(); UI.teamSh=+v; renderSheet(); },
+  lteam(v){ if(v!==''&&(+v!==G.user||G.unemp)&&G.teams.some(t=>t.id===+v)){ UI.clubInspectTab='overview'; UI.clubInspect=null; return A.teamInspect(v); } /* owner 12-02: any other-club link opens that club's home (구단 정보) first; players from its 선수단 tab */
+    return A.lteamRos(v); },
+  lteamRos(v){ UI.clubInspect=null; if(v===''){UI.leagueTeam=null;render();return;} UI.rosterTeam=+v; closeSheets(); UI.tab='roster'; render(); window.scrollTo(0,0); },
+  lteamGo(v){ if(+v===G.user&&!G.unemp){ UI.rosterTeam=null; UI.tab='roster'; closeSheets(); render(); window.scrollTo(0,0); return; } return A.lteam(String(v)); }, /* owner 12-02: club home first (was the quick team sheet) */
   tradeNews(){UI.it=UI.it||{};UI.it.mkv='news';A.go('trade:market');},
   tradeReview(){UI.trade.stage='review';render();window.scrollTo(0,0);},
   tradePick(){UI.trade.stage='pick';render();window.scrollTo(0,0);},

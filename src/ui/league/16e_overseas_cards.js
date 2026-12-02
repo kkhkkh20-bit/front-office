@@ -231,7 +231,7 @@ function ovClubSheet(value){
 }
 Object.assign(A,{
   ovlPlayer(v){if(!ovPlayerData(v))return toast('선수를 찾을 수 없습니다.');ovCardOpen('ovp:'+String(v));},
-  ovlClub(v){if(String(v).split(':').length>2)UI.ovClubTab='roster'; /* a season link opens that season's 선수단 tab; a plain club link keeps the last sub-tab (개요 first) */ovCardOpen('ovc:'+String(v));},
+  ovlClub(v){UI.ovClubTab=String(v).split(':').length>2?'roster':'home'; /* a season link opens that season's 선수단 tab; a plain club link opens 개요 first (owner 12-02; was: keep the last sub-tab) */ovCardOpen('ovc:'+String(v));},
   ovlPerson(v){String(v).startsWith('abr:')?A.ovlPlayer(String(v).slice(4)):ovCardOpen(String(v));},
   ovClubKind(v){ovClubRosterFilter('kind',['all','B','P'].includes(v)?v:'B',true);},
   ovClubPos(v){ovClubRosterFilter('pos',['all','C','1B','2B','3B','SS','LF','CF','RF','DH','SP','RP'].includes(v)?v:'all');},
