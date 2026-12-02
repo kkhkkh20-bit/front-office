@@ -16,7 +16,8 @@ function sq3ClubG(tid,d){ const F=G.fl; if(!F||F.y!==G.year||!Array.isArray(F.ga
   let n=0; for(const x of L)if(x>=d)n++; return n; }
 /* futures playing share in the window: {u, n (club games), since} or null when the window is too short to judge */
 function sq3FutShare(p,tid=p.team){ const open=G.cal&&G.cal.open||0, since=Math.max(open,p.downDay!=null&&p.downDay>=open?p.downDay:open), n=sq3ClubG(tid,since); if(n<SQ3_MIN_G)return null;
-  const f=seasonTotalT(p,G.year,'퓨처스',tid), g=f&&f.g||0; return {u:Math.min(1,g/n),n,since}; }
+  const r=p.fdn, cur=r&&r.y===G.year&&r.t===tid; let g; if(since>open&&cur)g=r.d===p.downDay?r.g:0; /* count only this stint: appearances before a call-up are not credited to the stint after the next demotion (season review 12-02) */ else { const f=seasonTotalT(p,G.year,'퓨처스',tid); g=f&&f.g||0; } /* whole season when he never left the farm; old saves with no stint record yet keep the season total */
+  return {u:Math.min(1,g/n),n,since}; }
 /* {k:'rehab'|'dev', why} or null */
 function sq3Tag(p){ if(!p||p.team==null||!sq3Live()||p.prospect||p.e1||p.joinY>G.year||milServing(p)||isAway(p))return null;
   if(p.injOut>=SQ3_REHAB_D)return {k:'rehab',why:`부상 ${p.injOut}일`}; if(p.frehab)return {k:'rehab',why:'재활 명단'};

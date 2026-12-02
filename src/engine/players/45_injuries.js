@@ -111,12 +111,14 @@ function injRecover(p,u){ if(!p.injFx||!p.injFx.length||!(u>0))return; growYearB
       const left=Object.keys(fx.L).some(s=>fx.L[s]*Math.min(1,fx.got/fx.need)-(fx.ap[s]||0)>=.05); if(left)fx.hold=1; else delete fx.hold; }
     if(fx.got>=fx.need&&!fx.hold&&!fx.done){ fx.done=G.year; if(p.team===G.user&&Object.values(fx.L).some(x=>x>.3))note('회복',`${p.name}이(가) ${fx.n} 후유증을 털어냈습니다.${Object.values(fx.P).some(x=>x>.3)?' 다만 일부는 돌아오지 않았습니다.':''}`,p.id); } }
   roundR(p); if(p.gy&&p.gy.y===G.year)growTrim(p,grA,p.gy.o+YEAR_GROW_CAP); /* 0.1 단위 반올림으로 생긴 초과분도 한 해 상한 안으로 */ p.injFx=p.injFx.filter(fx=>!(fx.done&&fx.done<G.year-1)); }
-function injFxNow(p){ return (p.injFx||[]).filter(fx=>fx.need&&fx.got<fx.need); }
+/* still recovering: exposure not met, or met but the yearly growth cap held part of the regain (hold). Shared by the medical list, profile text and trade valuation (season review 12-02) */
+function injFxOpen(fx){ return !!(fx&&fx.need&&((fx.got||0)<fx.need||fx.hold)); }
+function injFxNow(p){ return (p.injFx||[]).filter(injFxOpen); }
 /* 화면용 후유증 설명 */
 function injFxText(p){ const out=[], h=injEpisode(p), F=p.injFx||[]; const fx0=p.injOut>0?(F.find(fx=>h&&fx.injId===h.id)||[...F].reverse().find(fx=>fx.k===p.injK)):null;
   for(const fx of (p.injFx||[])){ const a=[];
     if(fx===fx0&&p.injK&&fx.k===p.injK){ const I=INJ[fx.k]; out.push({n:fx.n,y:fx.y,t:`재활 중입니다. 복귀 뒤에는 ${Object.keys(fx.L).filter(s=>fx.L[s]>.3).map(s=>INJ_STAT[s]).join('·')||'몸 상태'}이(가) 떨어진 채 시작해 실전을 뛰며 되찾습니다.${I.tj?' 구속이 어떻게 변할지는 복귀해 봐야 압니다.':''}${I.perm||I.d[0]>=240?' 일부는 돌아오지 않을 수 있습니다.':''}`,open:true}); continue; }
-    const open=fx.need&&fx.got<fx.need; if(open){ const ls=Object.entries(fx.L).filter(x=>x[1]>.3).map(x=>`${INJ_STAT[x[0]]||x[0]} -${Math.round(dv(50)-dv(50-x[1]))||1}`); if(ls.length)a.push(`${ls.join(', ')} 회복 중 ${Math.round(fx.got/fx.need*100)}%`); }
+    const open=injFxOpen(fx); if(open){ const ls=Object.entries(fx.L).filter(x=>x[1]>.3).map(x=>`${INJ_STAT[x[0]]||x[0]} -${Math.round(dv(50)-dv(50-x[1]))||1}`); if(ls.length)a.push(fx.got>=fx.need?`${ls.join(', ')} 회복 중 · 실전량은 채웠지만 한 해 성장 한도에 걸려 남은 몫은 다음 해에 되찾음`:`${ls.join(', ')} 회복 중 ${Math.round(fx.got/fx.need*100)}%`); }
     if(Number.isFinite(fx.preVel)){ const v=fx.returnVel??fx.preVel+fx.v; a.push(`수술·부상 전 ${fx.preVel} → 복귀 시 ${v}km/h${open&&Number.isFinite(fx.finalVel)?` · 실전 회복 후 예상 ${fx.finalVel}km/h`:''}`); }
     const pm=Object.entries(fx.P).filter(x=>x[1]>.3).map(x=>`${INJ_STAT[x[0]]||x[0]} -${Math.round(dv(50)-dv(50-x[1]))||1}`); if(pm.length)a.push(`영구 손실 ${pm.join(', ')}`);
     if(fx.fail)a.push('예전 구위를 되찾지 못함');
