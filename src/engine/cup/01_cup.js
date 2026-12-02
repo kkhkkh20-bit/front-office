@@ -77,6 +77,7 @@ function cupMatch(EA,EB,o){ o=o||{}; const Core=FrontOfficeCore; const best=Math
       if(lg){ const mk=aHome===(o.mgr.side==='A')?'h':'a', mC=mk==='h'?H:W; MG=mgNew(lg,mk,o.mgr.stop,{gi:i,pol:o.mgr.pol||null}); try{ const pre=mgAsk(MG,{pt:'pre',gi:i},()=>mgPreSnap(MG,mC,sd[mk],sd[mk==='h'?'a':'h'])); if(pre)mgLineup(sd[mk],mC,pre); }catch(e){ if(e&&e.mgPause)e.games=games.map(x=>[x.sa,x.sb]); throw e; } }
       let g; try{ g=simGame(day,H.tid,W.tid,ps,MG?{sides:sd,pitchRecords:false,bipLog:true,mgr:MG}:{sides:sd,pitchRecords:false,bipLog:true}); }catch(e){ if(e&&e.mgPause)e.games=games.map(x=>[x.sa,x.sb]); throw e; }
       if(lg)lg.r=aHome?[g.score.h,g.score.a]:[g.score.a,g.score.h];
+      if(o.onGame)withRng(rngHash('ulcast',key,i),()=>o.onGame(i,g,{i,day,H,W,aHome})); /* 래더 3D 중계(12-02): 이 경기 기록을 받아 간다. 자기 난수에서 돌아 연전 난수·본게임 난수를 건드리지 않는다 */
       games.push(cupGameOut(g,{i,aHome,CA,CB,key,best})); ladderAfter(g,day); day++; ladderRest(); }
     const wa=games.filter(g=>g.sa>g.sb).length, wb=games.filter(g=>g.sb>g.sa).length, t=games.length-wa-wb, fin=Core.cupSeriesState(spec,games);
     const win=o.all?(wa>wb?'A':wb>wa?'B':'T'):fin.win||(wa>=wb?'A':'B');

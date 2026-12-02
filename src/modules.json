@@ -458,7 +458,7 @@
       "src/ui/uladder/04_uladder_series_ui.js",
       "src/ui/uladder/05_uladder_auto.js",
       "src/ui/uladder/06_uladder_top_decks.js",
-      "src/ui/uladder/07_uladder_mgr.js",
+      "src/ui/uladder/07_uladder_cast.js",
       "src/ui/runtime/99_boot.js"
     ],
     "styles": [
@@ -536,7 +536,6 @@
       "src/css/uladder/04_uladder_series.css",
       "src/css/uladder/05_uladder_auto.css",
       "src/css/uladder/06_uladder_top_decks.css",
-      "src/css/uladder/07_uladder_mgr.css",
       "src/css/components/76_compact_controls.css",
       "src/css/zz_features/10_league_score_strip.css",
       "src/css/zz_features/11_trade_table.css",
@@ -567,7 +566,8 @@
       "src/css/zz_features/48_ootp2_1202.css",
       "src/css/zz_features/49_cast_log.css",
       "src/css/zz_features/50_no_side_bars.css",
-      "src/css/zz_features/51_cast_simplify.css"
+      "src/css/zz_features/51_cast_simplify.css",
+      "src/css/zz_features/52_ladder_cast.css"
     ],
     "graphics": [
       "src/gfx/matches/kart.js",
