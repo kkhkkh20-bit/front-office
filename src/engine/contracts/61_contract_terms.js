@@ -68,7 +68,7 @@ function ctCashYears(T,s0){ const py=sponSeason(), yrs=Math.max(1,T.years||1), s
 function optPaid(tid,a){ const L=G.sea.optPd=G.sea.optPd||{}; L[tid]=(L[tid]||0)+a; }
 /* 최근 트레이드로 옮긴 선수(30일): 같은 선수를 곧바로 다시 트레이드하지 않는다(플레이테스트 4 #19·#25) */
 function recentTr(p,d){ const t=p&&(p.trDay??(typeof p.trD==='number'?p.trD:null)); return t!=null&&G.day-t<(d||30); } /* trade day lives in trDay: p.trD is the weekly focus-training record (76_dev_plan), which overwrote the date and lifted the 30-day lock (cafe review 11-22). Old saves' numeric trD still reads as the trade day */
-function tradeTerms(p,to){ if(p){ moveSalary(p,p.team); p.trDay=G.day; } try{ if(p&&p.team!=null&&!p.foreign&&optEarned(p)&&p.opt.paidY!==G.year){ optPaid(p.team,p.opt.a); p.opt.paidY=G.year; if(p.team===G.user)addLog(`${p.name}이(가) 이미 달성한 성과 옵션 ${money(p.opt.a)}을(를) 트레이드와 함께 지급합니다.`); } }catch(e){} try{ capDeadBonus(p); }catch(e){}
+function tradeTerms(p,to){ if(p){ moveSalary(p,p.team); p.trDay=G.day; } try{ if(p&&p.team!=null&&!p.foreign&&optEarnedNow(p)&&p.opt.paidY!==G.year){ optPaid(p.team,p.opt.a); p.opt.paidY=G.year; if(p.team===G.user)addLog(`${p.name}이(가) 이미 달성한 성과 옵션 ${money(p.opt.a)}을(를) 트레이드와 함께 지급합니다.`); } }catch(e){} try{ capDeadBonus(p); }catch(e){}
   if(p&&to!=null&&ctOn(p)){ optLedKeep(p); delete p.capB; delete p.roleProm; delete p.sqFix; delete p.cprom; delete p.ntcOk; if(p.cOpt)delete p.cOpt.dec; if(postClause(p))p.postPromiseT=to; p.ctT=to; return; } /* 계약 양도(KBO 규약: 양수 구단이 선수계약을 그대로 승계): 성과 옵션·거부권·구단 옵션·옵트아웃·포스팅 허용 조항은 새 구단으로 이어지고, 구두 약속(역할·출전·보강)만 끝난다. 2차 드래프트·웨이버 승계(termsCarry)와 같다(조항 점검 11-21) */
   termsClear(p); } /* 계약금 반영액은 낸 구단 상한에 남긴다 */
 /* 끝나지 않은 수상 옵션 장부(리뷰② 11-17): 정규시즌 뒤 시상식 전에 계약이 바뀌거나(재계약·다년 시작·트레이드·방출) FA가 되면 p.opt가 지워져
@@ -79,7 +79,7 @@ function optLedPay(pid,y,name){ const L=G.optLed; if(!L)return false; let n=fals
 function optLedDone(y){ if(G.optLed)G.optLed=G.optLed.filter(x=>x.y>y||(x.paid&&x.y>=y-1)); if(G.optLed&&!G.optLed.length)delete G.optLed; } /* 시상식이 끝난 시즌의 못 받은 몫은 지우고, 지급 기록은 한 해만 남긴다 */
 /* 계약을 승계하는 2차 지명·복귀: 선지급 계약금과 지난 시즌 수상 옵션은 낸 구단에 남긴다. */
 function termsCarry(p,to){ const keep=ctOn(p); capDeadBonus(p); optLedKeep(p);
-  if(keep&&optEarned(p)&&p.opt.paidY!==G.year){ optPaid(p.team,p.opt.a); p.opt.paidY=G.year; }
+  if(keep&&optEarnedNow(p)&&p.opt.paidY!==G.year){ optPaid(p.team,p.opt.a); p.opt.paidY=G.year; }
   delete p.capB; delete p.roleProm; delete p.sqFix; if(keep&&postClause(p))p.postPromiseT=to; /* 포스팅 허용 조항도 계약과 함께(트레이드와 같게, 조항 감사 11-25: 2차 드래프트에서 사라졌다) */ p.team=to; if(keep)p.ctT=to; else termsClear(p); }
 function termsClear(p){ optLedKeep(p); delete p.milPause; delete p.milClausePause; delete p.milPauseY; delete p.ntcOk; delete p.cprom; delete p.capB; delete p.opt; delete p.ntc; delete p.roleProm; delete p.sqFix; delete p.ctT; delete p.cOpt; delete p.pOut; delete p.ctB; delete p.cOptAdd; }
 /* 옵트아웃을 넣을 수 있는 해: 그 시즌을 마쳤을 때 FA 자격(등록 연수)이 생기는 해부터. 비FA 다년계약에서 자격 전 옵트아웃은 FA로 나갈 수 없어 막는다.
@@ -194,6 +194,10 @@ function optMet(c,h,p,sc){ const o=OPT_CRIT[c]; if(!o||!h)return false; sc=sc||1
 function optEarned(p){ if(!ctOn(p)||!p.opt||p.opt.until<G.year||p.opt.from>G.year)return false; const c=p.opt.c||optCrit(p);
   if(c==='gg')return false; /* 골든글러브는 결산 뒤(12월) 시상식에서 optAward가 지급한다 */ if(c==='as')return (p.aw||[]).some(l=>l.startsWith(G.year+' 올스타'));
   const h=seasonTotal(p,G.year,'1군'); if(!h)return false; return optMet(c,h,p,1); }
+/* Review 13 (12-02, #43): settlement on trade/release/contract move is irreversible, so a rate option (AVG/OPS/ERA) counts only once the regular season is over;
+   mid-season a rate can still fall below the line (2 hits on opening day = .667). Counting/award options are final once reached. Trades carry the option to the new club (optSettle at season end). */
+const OPT_RATE={avg:1,ops:1,era:1};
+function optEarnedNow(p){ if(!optEarned(p))return false; const c=p.opt.c||optCrit(p); return !OPT_RATE[c]||!!(G.cal&&G.day>=G.cal.end); }
 /* 골든글러브 옵션: 시상식에서 받으면 계약한 구단의 다음 결산 지출(t.optDue)로 잡는다. AI 구단도 같다 */
 function optAward(p,y){ try{ if(!p||!p.opt||(G.optLed||[]).some(x=>x.pid===p.id&&x.y===y)||(p.opt.c)!=='gg'||p.opt.from>y||p.opt.until<y||p.opt.paidY===y)return; const tid=p.ctT; const t=tid!=null&&team(tid); if(!t)return; t.optDue=(t.optDue||0)+p.opt.a; p.opt.paidY=y; story(p,`계약 옵션 달성: 골든글러브 (${money(p.opt.a)})`,'move'); if(tid===G.user)note('운영팀',`${p.name} 골든글러브 옵션 ${money(p.opt.a)}을(를) 다음 결산에 지급합니다.`); }catch(e){} }
 function optSettle(tid){ let tot=0; const L=[]; for(const p of Object.values(G.players)){ if(p.team!==tid||p.joinY>G.year)continue; /* 시즌 중 입대·대표팀으로 빠진 선수도 이미 달성한 옵션은 받는다 */ if(!ctOn(p)||!p.opt||p.opt.until<G.year||p.opt.paidY===G.year)continue; /* 방출 때 이미 준 옵션은 다시 주지 않는다 */ if(optEarned(p)){ tot+=p.opt.a; p.opt.paidY=G.year; /* 결산에서 준 옵션은 방출·트레이드 때 다시 주지 않는다(검수 11-08) */ L.push(`${p.name} ${money(p.opt.a)}`); story(p,`계약 옵션 달성 (${money(p.opt.a)})`,'move'); } }

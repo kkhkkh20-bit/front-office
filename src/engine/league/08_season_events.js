@@ -355,6 +355,7 @@ function tsArchive(y){ const T=G.teams.map(t=>({b:Object.assign({},ZB),p:Object.
   for(const p of Object.values(G.players)) for(const h of p.hist){ if(h.y!==y||h.lvl!=='1군'||h.t==null||!T[h.t])continue; const X=p.isP?T[h.t].p:T[h.t].b; for(const k in X)X[k]+=h[k]||0; }
   { const A=G.arch||{}; for(const id in A){ if(G.players[id])continue; const a=A[id]; for(const r of a.rows||[]){ if(r.y!==y||r.t==null||!T[r.t])continue; const X=a.isP?T[r.t].p:T[r.t].b; for(const k in X)X[k]+=r[k]||0; } } } /* 리그를 떠난 선수의 보관 기록도 그 구단 합계에 넣는다 */
   for(const k in (G.archRest||{})){ const r=G.archRest[k]; if(r.y!==y||!T[r.t])continue; const X=r.isP?T[r.t].p:T[r.t].b; for(const x in X)X[x]+=r[x]||0; } /* 보관 한도로 합쳐 둔 몫도(검수 11-09zz) */
+  { const add=(isP,h)=>{ if(h.y!==y||h.lvl!=null&&h.lvl!=='1군'||h.y2||h.t==null||!T[h.t])return; const X=isP?T[h.t].p:T[h.t].b; for(const k in X)X[k]+=h[k]||0; }; for(const p of Object.values(G.players))if(p.tw&&Array.isArray(p.tw.hist))for(const h of p.tw.hist)add(!p.isP,h); const A=G.arch||{}; for(const id in A){ const w=!G.players[id]&&A[id]&&A[id].tw; if(w)for(const r of w.rows||[])add(!!w.isP,r); } } /* review 13 (12-02, #47): two-way other-side rows */
   const tl=(G.sea&&G.sea.tl)||[]; T.forEach((x,i)=>{ const L=tl[i]||[]; x.rs=sum(L.map(z=>z[1])); x.ra=sum(L.map(z=>z[2])); x.g=L.length; });
   G.tsArch=G.tsArch||{}; G.tsArch[y]=T; }
 /* ===== 구단 소유권: 매각·인수·승계. 사용자와 AI는 같은 조건 =====

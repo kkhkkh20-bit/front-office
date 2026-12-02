@@ -180,6 +180,7 @@ function milProofOf(p){ if(!p||p.foreign)return null; const S=Array.isArray(p.st
   for(const s of S)if(s&&s.k==='mil'&&typeof s.t==='string'&&(/^(상무|현역|사회복무요원) (전역|소집 해제)$/.test(s.t)||s.t.startsWith('유예 기간 2년 동안 병역 이행')))return {k:'done',t:s.t};
   return null; }
 function milProofFix(p){ const m=p&&p.mil; if(!p||p.foreign||m&&(m.done||m.exempt))return false; const pr=milProofOf(p); if(!pr)return false;
+  if(m&&m.until&&m.from!=null&&m.from<=G.day&&m.until<=G.day){ p.mil=Object.assign(pr.k==='exempt'?{exempt:true}:{done:true},{unit:m.unit,pf:m.from,pu:m.until}); return true; } /* review 13 (12-02, #52): a service that already ended is real: keep its dates for payroll (payFrac) like milDaily, no enlistment undo or cancel mail */
   if(m&&m.until&&m.from<=G.day&&m.until>G.day){ if(pr.k!=='exempt')return false; milChron(p,'조기 전역',m.unit,m.from,G.day); p.mil={exempt:true,unit:m.unit,pf:m.from,pu:G.day}; }
   else { if(m&&m.until){ try{ withRng(rngHash('milProofFix',p.id,m.from),()=>{ milNegBack(p,m); ovsEnlBack(p,m); }); }catch(e){} } p.mil=pr.k==='exempt'?{exempt:true}:{done:true}; }
   if(p.team===G.user&&!G.unemp&&m&&m.until)mail('운영팀',`${p.name} 병역 기록 정정 · 입대 취소`,`${p.name}은(는) ${pr.t} 기록이 있어 ${pr.k==='exempt'?'병역 특례(체육요원) 대상':'군필'}입니다. 잘못 잡혀 있던 ${m.unit} 입대${m.from>G.day?' 예정':''}을 취소했습니다.`,{kind:'병역',ref:p.id});
