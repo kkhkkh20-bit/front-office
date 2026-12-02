@@ -121,7 +121,7 @@ function sponMonthly(){ const L=[[G.user,G.spon]]; for(const k in (G.sponT||{}))
 function sponPitchWhy(slot){ if(G.unemp)return '지금은 구단 단장이 아닙니다.';const S=G.spon||{c:{},off:[]};if(!SPON_SLOT[slot])return '없는 자리입니다.';if(SPON_SLOT[slot].indie&&!team(G.user).indie)return '모기업이 있는 구단은 메인 스폰서 영업을 할 수 없습니다.';const c=S.c&&S.c[slot];if(c&&c.until>=sponSeason())return '이미 계약된 자리입니다.';
   if((S.pitch||[]).some(x=>x.slot===slot&&G.day-x.day<30))return '이 자리는 이미 영업 중이거나 이번 달에 시도했습니다.';
   if((S.off||[]).filter(o=>o.slot===slot&&o.exp>=G.day).length>=3)return `${SPON_SLOT[slot].l}에는 이미 유효한 제안이 3건 있어 영업해도 새 제안을 받을 수 없습니다(자리마다 제안은 3건까지). 제안을 거절하거나 기한이 지난 뒤 다시 지시하세요. 영업비는 나가지 않았습니다.`;
-  if(team(G.user).indie&&spendable(G.user)-Math.max(0,(G.spend.etc||0)-(G.spend.trC||0))<30)return '스폰서 영업비 3천만 원을 낼 구단 현금이 부족합니다.';return ''; }
+  if(b3Of(G.user)?opsFunds(G.user)<30:team(G.user).indie&&spendable(G.user)-Math.max(0,(G.spend.etc||0)-(G.spend.trC||0))<30)return '스폰서 영업비 3천만 원을 낼 구단 현금이 부족합니다.';return ''; }
 function sponPitch(slot){if(G.unemp)return '지금은 구단 단장이 아닙니다.';const S=sponInit(),why=sponPitchWhy(slot);if(why)return why;S.pitch=S.pitch||[];
   ledgerMe('etc',30); S.pitch.push({slot,day:G.day,due:G.day+ri(7,14),done:false,fee:30,rep:G.rep??50,fy:fyNow(),ep:G.spEp||0,tid:G.user});
   return `마케팅팀이 ${SPON_SLOT[slot].l} 영업을 시작했습니다(영업비 3천만 원). 1~2주 뒤 결과를 보고합니다.`; }

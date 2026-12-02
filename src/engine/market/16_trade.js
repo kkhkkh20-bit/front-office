@@ -171,14 +171,15 @@ function roomAfter0(give,get){ const b0=budget(); const sv=[]; const mv=(id,t)=>
 /* AI 구단의 올해 예산 여유(우리 budget().roomGoal과 같은 뜻): 확정한 지원 목표(목표율 × 확정 한도) - 적자 보전에 드는 지원.
    적자 = 지난 결산 적자(지원 - 순이익)를 올해 국내 선수 연봉(payYear)으로 고친 시즌 기준 + 그 뒤 쌓인 선수 이동·트레이드 현금. 보유 현금 30억 초과분 절반을 먼저 쓴다(결산과 같은 식).
    목표율 = 적자/한도 × 구단주 성향 + 5%. 결산 기록이 없으면(첫 시즌) 지원 한도의 60%를 적자로 본다 */
-function aiTradeRoom(tid){ const t=team(tid), fy=sponSeason(); let L=t.trRoom; if(!L||L.fy!==fy){ const cap=supportCap(t), f=capexLastFin(tid), lp=f&&(f.exp||[]).find(x=>x[0]==='국내 선수 연봉'), pay=payYear(tid,fy); const gap=f?(f.support||0)-(f.net||0)+(lp?pay-lp[1]:0):Math.round(cap*.6);
+function aiTradeRoom(tid){ return aiTradeParts(tid).room; }
+function aiTradeParts(tid){ const t=team(tid), fy=sponSeason(); let L=t.trRoom; if(!L||L.fy!==fy){ const cap=supportCap(t), f=capexLastFin(tid), lp=f&&(f.exp||[]).find(x=>x[0]==='국내 선수 연봉'), pay=payYear(tid,fy); const gap=f?(f.support||0)-(f.net||0)+(lp?pay-lp[1]:0):Math.round(cap*.6);
   L=t.trRoom={fy,gap,pay,cash:0,cap,gf:clamp((cap?Math.max(0,gap)/cap:0)*(t.owner==='profit'?.85:t.owner==='pr'?1:1.15)+.05,.2,1)}; } /* 시즌 기준(지원 목표율·한도)은 그 시즌 처음 따질 때 확정(우리 bLocks처럼) */
   const gap=L.gap+(payYear(tid,fy)-L.pay)+(L.cash||0); /* 확정 뒤 쌓인 선수 이동(국내 선수 연봉 = 우리 예산표와 같은 payYear)·트레이드 현금 */ const selfC=gap>0?Math.min(gap,Math.max(0,(t.cash||0)-3000)*.5):0;
-  return Math.round(L.gf*L.cap)-(gap-selfC); }
+  return {room:Math.round(L.gf*L.cap)-(gap-selfC),gap,selfC}; } /* parts: the three-budget record (19d) uses selfC like the user's spendable */
 /* AI 구단 트레이드 현금(19_budget tradeCashPay): 낸 돈은 적자에, 받은 돈은 수입에(우리 예산표의 단장 결정 지출·트레이드 현금 수령과 같게) */
 function aiRoomCash(tid,d){ const t=team(tid), L=t&&t.trRoom; if(tid!==ME()&&L&&L.fy===sponSeason())L.cash=(L.cash||0)+d; }
 /* me: 결재를 받는 구단(기본 우리 구단). AI끼리 거래는 사는 쪽·파는 쪽 모두 자기 구단주에게 같은 식으로 받는다(AI 규칙 동등 11-19) */
-function tradeOwnerCheck(give,get,cash,after,me){ const mine=me==null||me===ME(); me=me??G.user; if((mine&&G.unemp)||!team(me)||team(me).indie)return null; /* 실제 운영 주체로 가른다: 야인 기간 전 구단(G.user에 남은 번호)은 AI 구단으로 결재를 받는다(AI 규칙 동등 11-19) */
+function tradeOwnerCheck(give,get,cash,after,me){ const mine=me==null||me===ME(); me=me??G.user; if((mine&&G.unemp)||!team(me))return null; { const r3=b3Of(me); if(r3)return tradePayCheck(give,get,me,r3); } if(team(me).indie)return null; /* 실제 운영 주체로 가른다: 야인 기간 전 구단(G.user에 남은 번호)은 AI 구단으로 결재를 받는다(AI 규칙 동등 11-19) */
   const sc=tradeSalChg(give,get), fr=sc.fr; const dSal=sc.yr+(cash||0); if(dSal<=0)return null; let post;
   if(mine){ let b; try{ b=budget(); }catch(e){ return null; } post=b.roomGoal; if(!after){ try{ post=roomAfter(give,get).after-(cash||0); }catch(e){ post=b.roomGoal-dSal; } } } /* 거래 뒤 실제 예산 여유로 판정(플레이 테스트 3차: 확인창의 '거래 후 예산 여유'와 승인 판정 금액이 달랐다) */
   else post=aiTradeRoom(me)-dSal;
@@ -186,6 +187,11 @@ function tradeOwnerCheck(give,get,cash,after,me){ const mine=me==null||me===ME()
   const lim=Math.round((t.owner==='win'?1500:t.owner==='pr'?1000:500)*(t.trust>=70?1.5:t.trust>=50?1:.5));
   if(over<=lim)return {ok:true,over,lim,dSal};
   return {ok:false,over,lim,dSal,msg:`구단주 승인 필요: 이 트레이드로 올해 부담이 ${money(dSal)}(선수 연봉 ${money(dSal-(cash||0))}${fr<1?`(남은 시즌 ${Math.round(fr*100)}% 몫)`:''}${cash?` + 일회성 현금 ${money(cash)}`:''}) 늘어 연봉 여유(예산 기준, 구단주 지원 목표 안)를 ${money(over)} 넘깁니다. 구단주가 지금 넘겨도 된다고 보는 폭은 ${money(lim)}입니다. 연봉이 적은 선수를 받거나, 우리 쪽에서 연봉이 많은 선수를 함께 보내거나, 구단주에게 보강 자금을 받아 오세요(구단 → 구단주).`}; }
+/* owner 12-02 three budgets (19d): salary taken on in a trade must fit the 연봉 예산 (trade cash is checked against the 영입 예산 in cashMine/cashAi). Same rule for every club; a parent club's owner may still approve a small overrun (trust -2, and the overspend is cut from next year's 연봉 예산 at settlement) */
+function tradePayCheck(give,get,me,r3){ const before=Math.round(capInfo(me).pay), aft=Math.round(capPayAs(me,get||[],give||[])); if(aft<=before)return null; const A=b3Allow(me,r3), over=aft-Math.round(A.p); if(over<=0)return null; const t=team(me);
+  const lim=t.indie?0:Math.round((t.owner==='win'?1500:t.owner==='pr'?1000:500)*(t.trust>=70?1.5:t.trust>=50?1:.5)), dSal=aft-before;
+  if(over<=lim)return {ok:true,over,lim,dSal};
+  return {ok:false,over,lim,dSal,msg:`${t.indie?'연봉 예산 초과':'구단주 승인 필요'}: 이 트레이드로 연봉 총액이 ${money(aft)}(+${money(dSal)})가 되어 올해 연봉 예산 ${money(Math.round(A.p))}을 ${money(over)} 넘깁니다.${t.indie?'':` 구단주가 넘겨도 된다고 보는 폭은 ${money(lim)}입니다.`} 재정 화면에서 영입 예산을 연봉 예산으로 옮기거나, 연봉이 많은 선수를 함께 보내세요.`}; }
 /* 트레이드의 상한 결재(13_roster capOwnerCheck): 받는 선수 계약으로 다음에 잴 상위 40명 합계(겨울은 다음 시즌 기준) */
 function tradeCapCheck(give,get,me){ if(!(get||[]).length)return null; me=me??G.user; const s=sponSeason(); return capOwnerCheck(capPayAs(me,get,give),capInfo(me).pay,s,'tr'+[...get].sort((a,b)=>a-b).join(','),me); } /* me: 결재를 받는 구단(AI끼리 거래도 같은 함수) */
 function tradeOwnerOk(oc,me){ me=me??G.user; const t=team(me); t.trust=clamp(t.trust-2,0,100); if(me!==G.user||G.unemp)return; /* AI 구단도 승인 대가로 신뢰가 같은 만큼 깎인다(소식함 편지는 우리 구단만) */ try{ const B=bossOf(G.user); mail('구단주실','구단주: 예산 초과 트레이드 승인',`${B&&B.own?B.own.name+' 회장':'구단주'}: "이번 트레이드로 연봉이 예산을 ${money(oc.over)} 넘기지만 승인하겠습니다. 성적으로 보여 주세요." 구단주 신뢰 조금 하락.`,{kind:'구단주'}); }catch(e){} }

@@ -79,7 +79,7 @@ function sprcRefund(tid,P,lvl){ const old=P['c'+lvl]||0,back=Math.round(old*.7),
 function sprcCharge(tid,P,lvl,k,c){ const user=ledger(tid,'etc',c,{ho:c?'스프링캠프 예약':null}); P['s'+lvl]=k; P['c'+lvl]=c; P['pay'+lvl]={tid,ep:G.spEp,mode:user?'ledger':'cash'}; P.c=(P.c1||0)+(P.c2||0); }
 /* 예약: 성공하면 비용을 내고 자리를 잡는다. 이미 잡은 자리를 바꾸면 위약금 30%를 뺀 나머지를 돌려받는다 */
 /* Cash a camp booking may use. An independent club pays from cash, and its earlier bookings sit unpaid in the etc ledger until settlement, so they are taken out here like fan events and sponsor sales (cafe review 11-22: 6.6억 then 2.2억 both booked on 7억). Parent-company clubs' etc is covered by the owner budget, unchanged */
-function sprcFree(tid){ const c=opsFunds(tid); /* owner 12-02: camps are running costs, paid from cash (opsFunds) */ if(tid!==ME()||!team(tid).indie)return c; const S=G.spend||{}; return c-(S.fan||0)-Math.max(0,(S.etc||0)-(S.trC||0)); }
+function sprcFree(tid){ const c=opsFunds(tid); /* owner 12-02: camps are running costs, paid from the 운영비 budget (opsFunds, 19d) */ if(tid!==ME()||!team(tid).indie||b3Of(tid))return c; const S=G.spend||{}; return c-(S.fan||0)-Math.max(0,(S.etc||0)-(S.trC||0)); }
 function sprcBook(lvl,k){ if(G.unemp)return '구단을 맡고 있지 않습니다.'; if(!sprcOpen())return '캠프 장소는 11월부터 1월 24일까지 정합니다.'; lvl=+lvl; const D=(lvl===1?SPRC1:SPRC2)[k]; if(!D)return '없는 장소입니다.';
   const P=sprcPlan(G.user), key=lvl===1?'s1':'s2'; if(P[key]===k)return ''; if(sprcTaken(lvl,k)>=D.sl&&!sisSite(G.user,lvl,k))return `${D.l}은(는) 이미 다른 구단으로 꽉 찼습니다.`; /* 자매구단이 자리를 마련해 준다 */
   const f=P.fail[lvl+k]; if(f!=null&&G.day-f<7)return `${D.l} 측과 협상이 결렬된 지 얼마 안 됐습니다. ${7-(G.day-f)}일 뒤 다시 시도할 수 있습니다.`;
@@ -91,7 +91,7 @@ function sprcSetInt(k){ if(!SPRC_INT[k])return '없는 강도입니다.'; if(!sp
 function sprcSetPg(n,lv){ if(!sprcOpen())return '연습경기는 캠프 시작 전에 잡습니다.'; const P=sprcPlan(G.user); if(n!=null&&n!==''){ if(!SPRC_PGN.includes(+n)&&+n!==sprcPgCap(P))return '선택할 수 없는 경기 수입니다.'; if(!P.s1||!P.s2)return '먼저 1·2차 캠프 장소를 정하세요.'; if(+n>sprcPgCap(P))return `지금 장소에서는 최대 ${sprcPgCap(P)}경기까지 가능합니다.`; P.pgN=+n; } if(lv&&SPRC_LV[lv])P.pgLv=lv; return ''; }
 /* 다른 구단 예약: 11월엔 드문드문, 12월엔 많이, 1월이면 거의 다 끝난다 */
 function sprcAiPick(t,lvl){ const T=lvl===1?SPRC1:SPRC2; const S=sprcInit(); const pv=S.prev[t.id]; const rich=(t.cash||0)>3000, poor=(t.cash||0)<0;
-  let best=null, bs=-9; for(const k in T){ const D=T[k],o=sprcOdds(t.id,lvl,k); if(sprcTaken(lvl,k)>=D.sl&&!o.sb||Math.max(0,spendable(t.id))<o.c)continue; const s=D.ap+hn('sprc'+lvl+k,t.id)*.15+N(0,.08)+(pv&&pv[lvl===1?'s1':'s2']===k?.35:0)+(o.sb?.3:0)-(D.c>=500?(rich?-.05:poor?.5:.15):0); if(s>bs){ bs=s; best=k; } } return best; }
+  let best=null, bs=-9; for(const k in T){ const D=T[k],o=sprcOdds(t.id,lvl,k); if(sprcTaken(lvl,k)>=D.sl&&!o.sb||opsFunds(t.id)<o.c)continue; const s=D.ap+hn('sprc'+lvl+k,t.id)*.15+N(0,.08)+(pv&&pv[lvl===1?'s1':'s2']===k?.35:0)+(o.sb?.3:0)-(D.c>=500?(rich?-.05:poor?.5:.15):0); if(s>bs){ bs=s; best=k; } } return best; }
 function sprcAiBook(force){ const m=dobj(G.day).m; const pr=force?1:m===11?.03:m===12?.07:.22;
   for(const t of G.teams){ if(t.id===G.user&&!G.unemp)continue; const P=sprcPlan(t.id); if(P.s1&&P.s2)continue; if(R()>=pr)continue;
     for(const lvl of [1,2])if(!P['s'+lvl]){ const k=sprcAiPick(t,lvl); if(k)sprcCharge(t.id,P,lvl,k,sprcOdds(t.id,lvl,k).c); } P.int=sprcMgrPref(G.mgr[t.id]); P.pgLv=sprcAiPgLv(G.mgr[t.id]); P.pgN=Math.min(SPRC2[P.s2]&&SPRC2[P.s2].pg>=3?8:4,sprcPgCap(P)); } }
@@ -233,5 +233,5 @@ const acadFee=tid=>(ACAD[acadLv(tid)]||ACAD[0]).y||0; /* 연 제휴비 */
 /* 어느 구단이든 제휴 단계: 맡은 구단은 G.acad, 다른 구단은 그 구단 기록(G.orgT, 이직하면 그대로 이어받는다) */
 const acadLv=tid=>Math.min(3,((tid==null||tid===G.user?G.acad:((G.orgT||{})[tid]||{}).acad)||{}).lv||0);
 const ovsLim=(o,tid)=>o.lim+acadLv(tid);
-function acadUp(){ if(G.unemp)return '구단을 맡고 있지 않습니다.'; const lv=acadLv(); if(lv>=3)return '이미 최고 단계입니다.'; const n=ACAD[lv+1], t=team(G.user); if(spendable(G.user)<n.c)return `쓸 수 있는 돈이 부족합니다(${money(n.c)} 필요, ${spendTxt()}).`;
+function acadUp(){ if(G.unemp)return '구단을 맡고 있지 않습니다.'; const lv=acadLv(); if(lv>=3)return '이미 최고 단계입니다.'; const n=ACAD[lv+1], t=team(G.user); if(spendable(G.user)<n.c)return `쓸 수 있는 돈이 부족합니다(${money(n.c)} 필요, ${capexTxt()}).`;
   const k0=ledgerPay(G.user,'facB',n.c,{me:true}); facInit(); G.fac.inv=(G.fac.inv||0)+n.c; (G.fac.hist=G.fac.hist||[]).push({d:G.day,k:'acad',lv:lv+1,c:n.c,src:'cash',...(k0<n.c?{sup:n.c-k0}:{})}); G.acad={lv:lv+1,d:G.day}; addLog(`특수 아카데미 제휴: ${n.l}(${money(n.c)}).`); return ''; }

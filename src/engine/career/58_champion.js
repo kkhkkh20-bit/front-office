@@ -71,7 +71,7 @@ function champFundProof(f){if(!Number.isInteger(f.y)||!Number.isFinite(f.due))re
   const r=(G.fa&&G.fa.results||[]).find(valid);if(r)return {pid:r.id,from:r.from,to:r.to,d:r.day,source:'FA 결과'};const m=(G.moves||[]).find(r=>r.t==='FA'&&valid(r));return m?{pid:m.pid,from:m.from,to:m.to,d:m.d,source:'확정 이적 장부'}:null;}
 function champFundUsed(f){return f.assessed?!!f.used:!!(f.used||champFundProof(f));}
 function champFundUse(tid){champFundMigrate();let n=0;for(const f of champFundAll()){if(f.tid!==tid||f.done||f.used||f.assessed||G.day>=f.due)continue;const proof=champFundProof(f);if(proof){f.used=true;f.usedProof=proof;n++;}}return n;}
-function champFundAward(t,y,amt){champFundMigrate();const B=G.faFunds=G.faFunds||{},k=t.id+':'+y;if(B[k]){G.faFund=B[k];return B[k];}const f={tid:t.id,y,amt:amt??3000,used:false,due:dnum(y+1,2,1)},gift=G.champEvents?.[k]?.gift;if(gift&&champGiftK(gift,gift.pick)==='fa'&&gift.data?.tid===t.id&&gift.data?.y===y)f.giftId=gift.id;const proof=champFundProof(f);if(proof){f.used=true;f.usedProof=proof;}t.cash+=f.amt;B[k]=f;G.faFund=f;return f;}
+function champFundAward(t,y,amt){champFundMigrate();const B=G.faFunds=G.faFunds||{},k=t.id+':'+y;if(B[k]){G.faFund=B[k];return B[k];}const f={tid:t.id,y,amt:amt??3000,used:false,due:dnum(y+1,2,1)},gift=G.champEvents?.[k]?.gift;if(gift&&champGiftK(gift,gift.pick)==='fa'&&gift.data?.tid===t.id&&gift.data?.y===y)f.giftId=gift.id;const proof=champFundProof(f);if(proof){f.used=true;f.usedProof=proof;}t.cash+=f.amt;try{b3GiftNext(t,f.amt,'s');}catch(e){} /* 19d: the title FA fund goes to the coming winter's 영입 예산 */B[k]=f;G.faFund=f;return f;}
 function champFundEarmark(tid){return sum(champFundAll().filter(f=>(f.tid??G.user)===tid&&!f.done&&!f.used).map(f=>Math.max(0,f.amt||0)));}
 function champFacYOf(t){ return t.champFacY??(G.champFacY!=null&&champOwner(G.champFacY)===t.id?G.champFacY:null); }
 function champFacilityTargets(t,S){S=S||(t.id===G.user?G.fac:t.fi||{it:facAlloc(t,t.fac||3).it});return S?.it?FACK.filter(k=>!S.bld?.[k]&&S.it[k]<FAC_MAX).sort((a,b)=>S.it[a]-S.it[b]).slice(0,2):[];}
@@ -94,7 +94,7 @@ function champWordsLine(t){ return (t.cash||0)<0?'우승, 축하해요. 다만 �
    Cash goes straight to t.cash like the old AI gift (no claw-back record for AI clubs). Once per club-year (record.aiGift) */
 function champGiftAi(t,y,basis){ const r=champRecord(t.id,y); if(r.aiGift)return r.aiGift; const P=champGiftPlan(t,y,basis); let k='words', a=0;
   if(P.tier>=3){ k='fa'; a=P.fa; } else if(P.tier===2){ k='ops'; a=P.ops; } else if(P.tier===1){ k='bonus'; for(const p of playersOf(t.id))p.mor=clamp((p.mor??60)+6,0,100); }
-  if(a)t.cash=(t.cash||0)+a; r.aiGift={k,amt:a,tier:P.tier,owner:(basis&&basis.owner)||t.owner}; if(a)wire('구단',`${tfull(t)} 구단주, ${y}시즌 우승 포상으로 ${k==='fa'?'FA 영입 자금':'운영 자금'} ${money(a)} 지원`,{tid:t.id}); return r.aiGift; }
+  if(a){ t.cash=(t.cash||0)+a; try{ b3GiftNext(t,a,k==='fa'?'s':'o'); }catch(e){} } /* 19d: same routing as the user's gift */ r.aiGift={k,amt:a,tier:P.tier,owner:(basis&&basis.owner)||t.owner}; if(a)wire('구단',`${tfull(t)} 구단주, ${y}시즌 우승 포상으로 ${k==='fa'?'FA 영입 자금':'운영 자금'} ${money(a)} 지원`,{tid:t.id}); return r.aiGift; }
 /* Option kind of a gift event: new events store data.ks; old saves keep the fixed legacy order (bonus, ops, fa, facility) */
 function champGiftK(e,i){ const ks=e&&e.data&&e.data.ks; return i==null?null:ks?ks[i]:['bonus','ops','fa','fac'][i]; }
 function champGiftOpts(t,y,P){ facInit(); const fac=champFacilityCan(t,y); /* 모두 최고 단계면 시설 포상을 내지 않는다(검수 11-09zo) */
@@ -109,9 +109,9 @@ function champGiftOpts(t,y,P){ facInit(); const fac=champFacilityCan(t,y); /* �
     fac?{l:'훈련 시설 투자',fx:'공사 중인 항목을 제외한 훈련 시설 최대 두 곳을 모기업 돈으로 한 단계 올려 줍니다(3년에 한 번)'}:null].filter(Boolean); }
 EVH.champGift={ can(e,i){ const tid=e.data&&e.data.tid; if(G.unemp||tid!=null&&tid!==G.user)return '이 포상은 원래 우승 구단의 후임 단장이 처리합니다.';return champGiftK(e,i)==='bonus'&&team(tid??G.user).indie&&spendable(tid??G.user)<500?'선수단 보너스에 쓸 현금 5억이 부족합니다.':''; }, pick(e,i){ const t=team(e.data&&e.data.tid!=null?e.data.tid:G.user); const y=e.data&&e.data.y!=null?e.data.y:G.year;
   let k=champGiftK(e,i); const A=(e.data&&e.data.amt)||{}; /* owner 12-03: options by kind; old events keep the legacy order and amounts */
-  if(t.indie&&k==='bonus'){if(spendable(t.id)<500){if(!e.auto)return '선수단 보너스에 쓸 현금 5억이 부족합니다.';const j=e.data&&e.data.ks?e.data.ks.indexOf('ops'):1;if(j<0)return '현금이 부족해 선수단 보너스를 주지 못했습니다.';i=j;e.pick=j;k='ops';}else t.cash-=500;} if(t.indie&&k==='ops'){ const a=A.ops??1000; t.cash+=a; return `투자사가 운영 자금 ${money(a)}을 보냈습니다.`; } if(t.indie&&k==='fa'){ champFundAward(t,y,A.fa); return champFundReceipt(t,y); } if(t.indie&&k!=='bonus')return '';
+  if(t.indie&&k==='bonus'){if(spendable(t.id)<500){if(!e.auto)return '선수단 보너스에 쓸 현금 5억이 부족합니다.';const j=e.data&&e.data.ks?e.data.ks.indexOf('ops'):1;if(j<0)return '현금이 부족해 선수단 보너스를 주지 못했습니다.';i=j;e.pick=j;k='ops';}else t.cash-=500;} if(t.indie&&k==='ops'){ const a=A.ops??1000; t.cash+=a; try{ b3GiftNext(t,a,'o'); }catch(e){} return `투자사가 운영 자금 ${money(a)}을 보냈습니다.`; } if(t.indie&&k==='fa'){ champFundAward(t,y,A.fa); return champFundReceipt(t,y); } if(t.indie&&k!=='bonus')return '';
   if(k==='bonus'){ for(const p of playersOf(t.id)){ p.mor=clamp((p.mor??60)+6,0,100); initPers(p); if(!p.foreign&&R()<.35)p.pers.loy=Math.min(20,p.pers.loy+1); } return (t.indie?'구단이':'모기업이')+' 선수단에 우승 보너스를 지급했습니다. 선수 전원 기분 상승, 일부 선수는 구단에 더 애착을 갖습니다.'; }
-  if(k==='ops'){ const a=A.ops??2000; t.cash+=a; return `운영 자금 ${money(a)}이 입금되었습니다.`; }
+  if(k==='ops'){ const a=A.ops??2000; t.cash+=a; try{ b3GiftNext(t,a,'o'); }catch(e){} /* 19d: operating fund -> 운영비 */ return `운영 자금 ${money(a)}이 입금되었습니다.`; }
   if(k==='fa'){ champFundAward(t,y,A.fa); return champFundReceipt(t,y); }
   if(k!=='fac')return '';
   return champFacilityGift(t,y); } };

@@ -26,7 +26,7 @@ function fanCheerLv(tid){ const F=fanOf(tid); return (F&&F.cheer)||0; }
 /* 팬 운영 기사: 떠난 구단 대리 처리(fanAway) 중에도 같은 기사 효과(여론)를 그 구단 여론에 준다. 기사는 리그 소식으로(검수 11-17 #298) */
 function fanNews(t,b,tone,fanW){ if(!G._away)return news('구단',t,b,tone,{fanW}); if((G.wire||[]).some(w=>w.t===t&&G.day-w.d<30))return null; wire('구단',t,{tid:G.user}); prInit(); const om=outletMul(outletPick(t),tone); G.pr.press=clamp(G.pr.press+tone*1.7*om,0,100); G.pr.fan=clamp(G.pr.fan+tone*(fanW??1)*om,0,100); return null; }
 /* 독립구단 행사 자금(검수 11-17 #295): 기념 유니폼(83_stars)과 같은 기준. 결산 때 낼 팬 마케팅·기타 지출을 뺀 현금 안에서만 */
-function fanCashWhy(c){ const t=team(G.user); if(!t||!t.indie||!(c>0))return ''; const S=G.spend||{}, cash=Math.max(0,spendable(G.user)), free=cash-(S.fan||0)-Math.max(0,(S.etc||0)-(S.trC||0)); return free<c?`독립구단 행사 자금이 부족합니다. 비용 ${money(c)}, 지금 쓸 수 있는 돈 ${money(Math.max(0,free))}(보유 현금에서 결산 때 낼 팬 마케팅·기타 지출을 뺀 금액).`:''; }
+function fanCashWhy(c){ const t=team(G.user); if(!t||!(c>0))return ''; if(b3Of(G.user)){ const f=opsFunds(G.user); return f<c?`운영비가 부족합니다. 비용 ${money(c)}, 올해 운영비 남은 돈 ${money(f)}.`:''; } /* owner 12-02 (19d): fan events come out of the 운영비 budget for every club */ if(!t.indie)return ''; const S=G.spend||{}, cash=Math.max(0,spendable(G.user)), free=cash-(S.fan||0)-Math.max(0,(S.etc||0)-(S.trC||0)); return free<c?`독립구단 행사 자금이 부족합니다. 비용 ${money(c)}, 지금 쓸 수 있는 돈 ${money(Math.max(0,free))}(보유 현금에서 결산 때 낼 팬 마케팅·기타 지출을 뺀 금액).`:''; }
 /* 자동 운영이 도는 시즌: 정규시즌이 끝난 뒤(포스트시즌·결산 전 겨울) 켜면 다음 시즌(검수 11-17 #290) */
 function fanPlanY(){ const p=period(); return p==='pre'||p==='season'?G.year:G.year+1; }
 /* 서포터즈: 정규시즌이 끝났고 결산 전이면 올 시즌 회원은 효과가 없고, 다음 시즌 회원은 결산 뒤에 모집한다(검수 11-17 #291) */

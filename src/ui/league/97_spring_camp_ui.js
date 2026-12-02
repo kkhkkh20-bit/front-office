@@ -86,6 +86,6 @@ Object.assign(A,{
   sprcInt(v){ UI.sprcMsg=sprcSetInt(v)||null; save(); render(); },
   sprcPg(v){ const [n,lv]=String(v).split(':'); UI.sprcMsg=sprcSetPg(n===''?null:+n,lv||null)||null; save(); render(); },
   acadUp(){ UI.acadMsg=acadUp()||null; save(); render(); } });
-Object.assign(GUARD,{ acadUp(v){ const n=ACAD[+v]; if(!n||+v!==acadLv()+1)return null; const t=team(G.user); return {subj:`특수 아카데미 제휴: ${n.l}`,kind:'시설',lines:[`비용 ${money(n.c)}${n.y?` · 이후 해마다 제휴비 ${money(n.y)}`:''} · ${spendTxt()}`,...spendSplitLines(n.c),n.d],warn:'비용은 바로 나가고 되돌릴 수 없습니다.'}; } }); /* yearly fee shown (Codex review 12-02: purchase card omitted ACAD.y) */
+Object.assign(GUARD,{ acadUp(v){ const n=ACAD[+v]; if(!n||+v!==acadLv()+1)return null; const t=team(G.user); return {subj:`특수 아카데미 제휴: ${n.l}`,kind:'시설',lines:[`비용 ${money(n.c)}${n.y?` · 이후 해마다 제휴비 ${money(n.y)}`:''} · ${capexTxt()}`,...spendSplitLines(n.c),n.d],warn:'비용은 바로 나가고 되돌릴 수 없습니다.'}; } }); /* yearly fee shown (Codex review 12-02: purchase card omitted ACAD.y) */
 /* 연습경기 수가 막힌 이유(플레이테스트 4 #11): 캠프지마다 연습 상대를 잡을 수 있는 수가 정해져 있다 */
 function sprcPgWhy(P,cap){ const a=SPRC1[P.s1], b=SPRC2[P.s2]; return `${cap}경기보다 많이는 잡을 수 없습니다. 연습 상대는 1차 캠프지(${a?a.l:'-'})에서 최대 ${a?a.pg:0}경기, 2차 캠프지(${b?b.l:'-'})에서 최대 ${b?b.pg*2:0}경기입니다. 더 치르려면 상대 팀이 많은 캠프지(2차 오키나와 최대 8경기 등)를 고르세요.`; }

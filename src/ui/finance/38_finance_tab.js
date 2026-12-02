@@ -6,14 +6,23 @@ function moneyView(){
   if(it.cur==='star')return it.bar+starPanel();
   if(it.cur==='fut')return it.bar+payFutureView();
   if(it.cur==='rep')return it.bar+finRepView(); if(it.cur==='loan')return it.bar+finLoanView(); if(it.cur==='cmt')return it.bar+finCmtView(); /* owner 11-26 (38b_fin_report) */
-  const bsp=`<section class="card bsp-sec"><h2 class="sec">예산 한눈에</h2>${bspCards()}</section>`; /* 세 칸 요약을 맨 위에(피드백 11-09q) */
+  const bsp=`<section class="card bsp-sec"><h2 class="sec">올해 예산</h2>${bspCards()}</section>`; /* 세 칸 요약을 맨 위에(피드백 11-09q) */
   if(it.cur==='bud'&&fmOn())return it.bar+finDash(bsp); /* 한 화면에(UI 3단계 3-0): 예산 세 칸도 대시보드 칸 안에 */
   if(it.cur==='flow'||it.cur==='lim'){ const parts=budgetCards().split('<section class="card'); const pick=it.cur==='flow'?parts.find(x=>x.includes('어디에 쓰고 어디서 버나')):parts.find(x=>x.includes('용도별 한도')); return it.bar+(pick?'<section class="card'+pick:'')+(it.cur==='lim'?capCard(ci)+franCard():''); }
   if(it.cur==='last')return it.bar+(f?`<section class="card"><h2 class="sec">${G.last.y} 결산${lme!==G.user?` · ${esc(tname(lme))}`:''}</h2>${finTable(f)}</section>`:'<section class="card"><p class="small muted">첫 시즌을 마치면 결산이 올라옵니다.</p></section>')+`<section class="card"><h2 class="sec">재임 기록</h2>${hs.length?`<div class="tw"><table><thead><tr><th>시즌</th><th>성적</th><th>순위</th><th>순이익</th><th>신뢰</th></tr></thead><tbody>${hs.map(h=>`<tr><td>${h.y}</td><td>${h.user.w}-${h.user.l}${h.user.t?'-'+h.user.t:''}</td><td>${h.user.rank}</td><td>${money(h.user.net)}</td><td>${h.user.trust}</td></tr>`).join('')}</tbody></table></div>`:'<p class="small muted">첫 시즌을 마치면 기록이 쌓입니다.</p>'}</section>`;
   { const parts=budgetCards().split('<section class="card'); return it.bar+'<div class="fin-stack">'+bsp+finMonthCard()+parts.filter(x=>x&&!x.includes('어디에 쓰고 어디서 버나')&&!x.includes('용도별 한도')).map(x=>'<section class="card'+x).join('')+csec('마케팅 예산',period()==='pre'?marketingBody():`<p>올 시즌 마케팅 예산 <b class="num">${money(G.marketing)}</b></p><p class="small muted">마케팅 예산은 개막 전(스프링캠프 기간)에만 바꿀 수 있습니다.</p>`)+'</div>'; } /* 휴대폰: 카드마다 칩으로 나누지 않고 한 화면에 이어서 스크롤(사용자 요청 11-09) */
 }
 /* 예산 세 칸(피드백 11-09q): 홈과 재정 화면이 같이 쓴다. 숫자는 budgetSplit()에서만 */
-function bspCards(home){ const s=budgetSplit(), B=s.buy, P=s.pay, O=s.ops;
+/* 올해 예산(owner 12-02, 19d): 영입·연봉·운영 세 줄(예산/사용/남음) + 영입↔연봉 슬라이더 + 결산 한 줄. 홈은 표만 */
+function bspCards(home){ const r3=b3Of(G.user); if(!r3)return bspCardsOld(home); const m=v=>v<0?'-'+money(-v):money(v), t=team(G.user);
+  const rows=[['영입 예산','s','FA 계약금·보상금, 트레이드 현금, 2차 드래프트 양도금'],['연봉 예산','p','선수 연봉 총액(사용 = 지금 연봉 총액)'],['운영비','o','직원·캠프·연수·의료·팬 행사 등 1년 운영 비용(사용 = 이미 쓴 돈 + 남은 기간 고정비)']].map(([l,k,tip])=>{ const x=b3Row(G.user,k); return `<tr title="${tip}"><th scope="row">${l}</th><td class="num">${m(x.a)}</td><td class="num">${m(x.u)}</td><td class="num ${x.left<0?'bad':'good'}"><b>${m(x.left)}</b></td></tr>`; }).join('');
+  const tbl=`<table class="b3t"><thead><tr><th></th><th>예산</th><th>사용</th><th>남음</th></tr></thead><tbody>${rows}</tbody></table>`;
+  if(home)return `<div class="b3 b3-home">${tbl}</div>`;
+  const R=b3MoveRange(G.user), lo=Math.ceil(R.lo/100)*100, hi=Math.floor(R.hi/100)*100;
+  const sl=hi>lo?`<div class="b3-sl"><span class="small">영입</span><input type="range" min="${lo}" max="${hi}" step="100" value="${R.mv}" data-a="b3sl" aria-label="영입 예산과 연봉 예산 나누기"><span class="small">연봉</span><output id="b3v" class="small num">${R.mv>0?`연봉으로 ${money(R.mv)}`:R.mv<0?`영입으로 ${money(-R.mv)}`:'조정 없음'}</output></div>`:'';
+  const L=t.b3last&&t.b3last.y===r3.fy-1?t.b3last:null, extra=[r3.carry?`작년 남은 운영비에서 영입 +${money(r3.carry)}`:'',r3.cutS||r3.cutP||r3.cutO?`작년 초과로 ${[r3.cutS?`영입 -${money(r3.cutS)}`:'',r3.cutP?`연봉 -${money(r3.cutP)}`:'',r3.cutO?`운영 -${money(r3.cutO)}`:''].filter(Boolean).join(' · ')}`:'',r3.gS||r3.gO?`구단주 추가 지원 ${money(r3.gS+r3.gO)}`:'',r3.gain?`선수 판매 몫 +${money(r3.gain)}`:''].filter(Boolean); void L;
+  return `<div class="b3">${tbl}${sl}<p class="small b3-n keep">결산 때 남은 운영비의 ${Math.round(B3_CARRY*100)}%는 다음 해 영입 예산으로 넘어가고, 넘겨 쓴 예산은 다음 해 같은 예산에서 깎이며 구단주 신뢰가 떨어집니다.</p>${extra.length?`<p class="small b3-n keep">${extra.join(' · ')}</p>`:''}<p class="small b3-n">보유 현금 ${m(Math.round(t.cash||0))} · 시설 공사 가용 ${money(Math.max(0,Math.round(spendable(G.user))))}</p></div>`; }
+function bspCardsOld(home){ const s=budgetSplit(), B=s.buy, P=s.pay, O=s.ops;
   const bar=(v,mx,bad,mk)=>`<i class="bsp-bar"><em class="${bad?'bad':''}" style="width:${clamp(v/Math.max(1,mx)*100,0,100).toFixed(1)}%"></em>${mk!=null?`<u style="left:${clamp(mk/Math.max(1,mx)*100,0,100).toFixed(1)}%"></u>`:''}</i>`;
   const card=(h,big,bad,rows,b,note)=>`<div class="bsp-c"><span class="bsp-h">${h}</span><b class="bsp-big ${bad?'bad':''}">${big}</b>${b}<div class="bsp-rs">${rows.slice(0,home?1:9).map(([k,v])=>`<div class="bsp-r"><span>${k}</span><b>${v}</b></div>`).join('')}</div>${home||!note?'':`<p class="small muted">${note}</p>`}</div>`;
   const c1=card('영입 가능액',money(B.avail),false,[['이번 시즌 지출',money(B.spent)],...(s.indie?[['자금원','보유 현금만']]:[['보유 현금',money(B.cash)],['구단주 지원 여유',money(B.room)]])],bar(B.spent,B.spent+B.avail),

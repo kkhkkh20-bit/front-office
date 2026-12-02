@@ -109,7 +109,7 @@ function aiCashSell(){ if(WORLD_BUILD)return 0; const per=period(), o=dobj(G.day
   const cap=capOf(sponSeason()); let n=0, TR=null, mean=0;
   for(const B of G.teams){ if(B.id===ME()||['build','tight'].includes(planOf(B))||lgTradeN(B.id)>=4||!aiStrapped(B))continue; if(!withRng(rngHash('cashSell',G.year,G.day,B.id),()=>R()<.25))continue;
     if(!TR){ TR={}; for(const t of G.teams)TR[t.id]=teamRating(t.id); mean=avg(Object.values(TR)); }
-    const A=G.teams.filter(t=>t.id!==B.id&&['win','next','star'].includes(planOf(t))&&aiFlush(t)&&capPay(t.id)<cap*(aiTitleShot(t)?aiCapCeil(t)-.02:.96)&&lgTradeN(t.id)<5&&TR[t.id]<mean+(aiTitleShot(t)?2:1.5)).sort((a,b)=>spendable(b.id)-spendable(a.id)||a.id-b.id).slice(0,2);
+    const A=G.teams.filter(t=>t.id!==B.id&&['win','next','star'].includes(planOf(t))&&aiFlush(t)&&capPay(t.id)<cap*(aiTitleShot(t)?aiCapCeil(t)-.02:.96)&&lgTradeN(t.id)<5&&TR[t.id]<mean+(aiTitleShot(t)?2:1.5)).sort((a,b)=>signFunds(b.id)-signFunds(a.id)||a.id-b.id).slice(0,2);
     for(const a of A){ if(withRng(rngHash('cashSellT',G.year,G.day,B.id,a.id),()=>fdStrengthen({buyers:[a],sellers:[B],per:1,wantF:.4,why:'cash'}))){ n++; break; } } }
   return n; }
 /* 올해 AI끼리 거래 건수(tid 없으면 리그 전체) */
