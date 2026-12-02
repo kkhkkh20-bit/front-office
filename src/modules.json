@@ -542,7 +542,8 @@
       "src/css/zz_features/33_foreign_links.css",
       "src/css/zz_features/40_review_fixes.css",
       "src/css/zz_features/41_forty_man.css",
-      "src/css/zz_features/42_menu_compact.css"
+      "src/css/zz_features/42_menu_compact.css",
+      "src/css/zz_features/43_mobile_scale.css"
     ],
     "graphics": [
       "src/gfx/matches/kart.js",

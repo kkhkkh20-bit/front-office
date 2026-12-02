@@ -1,0 +1,9 @@
+/* Mobile size scale (owner 12-02 "글자·버튼 크기 제각각"): one size for every control on phones.
+   Controls 14px text and 36px tall, body 13px, secondary 12px. Bottom tab bar, top progress button and icon-only buttons keep their own sizes */
+@media(max-width:700px){
+ #app .shell :is(input[type=search],input[type=text],input[type=number],select,textarea){font-size:14px!important;min-height:36px;padding:6px 9px}
+ #app .shell :is(.btn,.btn.small,.seg button,.itabs button,.subtabs button,.chips button,.menu-subs button,.ws-tab-row button){font-size:14px!important;min-height:36px!important;padding-top:6px!important;padding-bottom:6px!important;line-height:1.25;height:auto!important}
+ #app .shell .btn.block{min-height:40px!important}
+ #app .shell :is(.pill,.tag){font-size:12px}
+ #app .shell :is(.hi-i,.helpbtn){min-height:0!important}
+}
