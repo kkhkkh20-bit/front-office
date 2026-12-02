@@ -3006,7 +3006,7 @@ T('[스카우트 1단계] 아마 소식: 저학년 145km 이상 공개 구속은
 T('[스카우트 1단계] 지역 후원: 친분·평가 오차·방문 우선·성장 가산이 생기고, AI 구단도 같은 규칙으로 연고 권역을 후원한다',()=>{ fresh(); makeDraftClass(); const home=teamArea(G.user); const S=Object.values(schList()).find(x=>x.area===home); const p0=G.players[G.draftClass.find(id=>G.players[id].school===S.n)]||null;
   const r0=schRel(S), pop0=team(G.user).pop; ok(schSponGrow(S.n)===0||Object.values(S.gy||{}).some(y=>y>=G.year-1),'준비'); schGift(S.n); ok(schRel(S)>=r0+7,'친분'); ok(schSponGrow(S.n)>0&&schSponGrow(S.n)<=.15,'성장 가산 '+schSponGrow(S.n)); ok(team(G.user).pop>pop0&&team(G.user).pop-pop0<=.0016,'연고 인기 '+(team(G.user).pop-pop0));
   if(p0){ const b=schSdM(p0,G.user); ok(b<1.08,'평가 오차 배수'); }
-  const t=G.teams.find(x=>x.id!==G.user&&teamArea(x.id)); t.cash=500; const c0=t.cash; const n=schAiSponsor(t); ok(n>0&&t.cash===c0-10*n,'AI 후원 비용'); const T0=Object.values(schList()).filter(x=>x.area===teamArea(t.id)); ok(T0.filter(x=>schGave(x,t.id)).length===n&&schSdM({prospect:true,school:T0[0].n},t.id)<=1.08,'AI 후원 기록');
+  const t=G.teams.find(x=>x.id!==G.user&&teamArea(x.id)); /* old 500 -> new 140: 12-02 farm support (schAiFarm, needs cash 150) runs inside schAiSponsor and charges its own cost; keep it out so this checks only the 10-per-gift sponsor cost */ t.cash=140; const c0=t.cash; const n=schAiSponsor(t); ok(n>0&&t.cash===c0-10*n,'AI 후원 비용'); const T0=Object.values(schList()).filter(x=>x.area===teamArea(t.id)); ok(T0.filter(x=>schGave(x,t.id)).length===n&&schSdM({prospect:true,school:T0[0].n},t.id)<=1.08,'AI 후원 기록');
   const reg=(areaDef(home)||{}).reg; ok(obsSpon(S.n,G.user),'후원 학교 표시'); });
 T('[스카우트 1단계] 좋아하는 툴 버릇은 AI 구단에도 같은 식으로 붙는다',()=>{ fresh(); makeDraftClass(); let hit=0; for(const t of G.teams){ if(t.id===G.user)continue; for(const id of G.draftClass){ const p=G.players[id]; const sc=clubScoutFor(t.id,p); if(!sc)continue; const l0=clubLean; let v1; try{ clubLean=()=>0; v1=aiDraftEst(t.id,p).v; } finally{ clubLean=l0; } const v2=aiDraftEst(t.id,p).v; if(Math.abs(v2-v1)>.01)hit++; } } ok(hit>20,'AI 추정에 스카우트 버릇이 없음 '+hit); });
 T('[스카우트 1단계] 빅보드 재확인 칩은 실제 요청이 되어 1~2주 뒤 답과 관찰이 온다',()=>{ fresh(); makeDraftClass(); const p=G.draftClass.map(id=>G.players[id]).find(q=>q&&bestScout(q.region,q)); ok(p,'준비'); const o0=obsRaw(p,G.user); const m=rchkAsk(p.id,'건강'); ok(m.includes('일 뒤'),m); const q=rchkOf(p.id,'건강'); ok(q&&q.due-G.day>=7&&q.due-G.day<=14,'답 날짜');
@@ -14464,6 +14464,47 @@ T('[레전드 12-03 조언] 레전드는 가끔 단장에게 자기 포지션 �
   ok(m,'조언 메일 없음'); ok(m&&m.from.includes(a.name)&&m.body.includes(p.name)&&!m.imp,'조언 내용 '+(m&&m.body)); });
 T('[레전드 12-03 옛 저장] 레전드 상태 정리는 멱등이고 난수를 쓰지 않으며 없는 저장에는 만들지 않는다 [11-09b]',()=>{ fresh(); delete G.legend; const r0=__rngCalls(); legendMigrate(); ok(G.legend===undefined,'없는 상태를 만듦'); G.legend={v:0,seen:[],tm:{1:2},log:{}}; legendMigrate(); const j=JSON.stringify(G.legend); ok(G.legend.v===1&&!Array.isArray(G.legend.seen)&&Array.isArray(G.legend.log)&&G.legend.tm[1]===2,'정리 안 됨'); legendMigrate(); ok(JSON.stringify(G.legend)===j,'멱등 아님'); ok(__rngCalls()===r0,'난수'); });
 T('[레전드 12-03 새 게임] 새 게임 세계에는 레전드 상태가 없다(첫 진행일에 기준만)',()=>{ DEMO.on=false; newGame(6); ok(G.legend==null,'새 게임에 상태'); });
+T('[학교 관계 12-03 클리닉·연습경기] 코칭 클리닉(11~2월)·2군 연습경기(4~9월, 같은 지역)는 학교마다 한 해 한 번, 구단마다 한 해 4곳, 친분이 조금 오르고 연습경기는 관찰이 쌓인다. AI도 같은 규칙. 주 난수 없음',()=>{ fresh(); const SL=schList(), U=G.user; obsBySchool(); const r0=__rngCalls(), Y=G.year;
+  const goM=m=>{ let d=G.day; while(dobj(d).m!==m)d++; G.day=d; }; const home=teamArea(U), reg=areaDef(home).reg; goM(6);
+  const L=Object.values(SL).filter(x=>areaDef(x.area).reg===reg).sort((a,b)=>a.n<b.n?-1:1), S=L[0], far=Object.values(SL).find(x=>areaDef(x.area).reg!==reg);
+  ok(schClinic(S.n).includes('11~2월'),'시즌 중 클리닉이 열림'); ok(schPractice(far.n).includes('같은 지역'),'먼 지역 연습경기가 잡힘');
+  const B=obsBySchool()[S.n]||[], x=B[0], o0=x?obsRaw(x,U):0, rel0=schRel(S), e0=G.spend.etc||0;
+  const m1=schPractice(S.n); ok(m1.startsWith('2군이')&&schTieDone(S,U,'p'),'연습경기 실패 '+m1); ok(schRel(S)===Math.min(100,rel0+SCH_TIE.p.rel),'연습경기 친분 +'+SCH_TIE.p.rel+' '+rel0+'->'+schRel(S)); ok((G.spend.etc||0)-e0===SCH_TIE.p.cost,'연습경기 비용');
+  if(x)ok(obsRaw(x,U)>o0,'연습경기 관찰이 쌓이지 않음'); ok(schPractice(S.n).includes('이미'),'같은 학교 두 번');
+  for(const q of L.slice(1,4))schPractice(q.n); ok(schTieCnt(U,'p')===SCH_TIE.p.max&&schPractice(L[4].n).includes('곳까지'),'한 해 4곳 상한');
+  ok(S.tl&&S.tl[0].k==='p'&&S.tl[0].t===U,'최근 교류 기록');
+  goM(12); ok(schTieCoach(U),'2군 코치 없음'); const S2=L[5], c0=schRel(S2); const m=schClinic(S2.n); ok(m.includes('클리닉')&&schTieDone(S2,U,'c'),'클리닉 실패 '+m); ok(schRel(S2)-c0>=SCH_TIE.c.rel&&schRel(S2)-c0<=SCH_TIE.c.rel+SCH_TIE.c.alum,'클리닉 친분');
+  const ai=G.teams.find(t=>t.id!==U&&teamArea(t.id)&&!t.indie); ai.cash=1000; const k0=ai.cash; const A0=areaDef(teamArea(ai.id));
+  for(const mm of [11,12]){ G.schTieA=null; schTieAi({d:1,m:mm,y:G.year}); } const done=Object.values(SL).filter(q=>schTieDone(q,ai.id,'c'));
+  ok(done.length<=2&&done.every(q=>A0.hs.includes(q.n)),'AI 클리닉은 연고 권역, 달마다 하나 '+done.length); ok(k0-ai.cash===done.length*SCH_TIE.c.cost,'AI 비용 '+(k0-ai.cash));
+  const S3=Object.values(SL).find(q=>A0.hs.includes(q.n)&&!schTieDone(q,ai.id,'c')); if(S3){ const a0=schRel(S3,ai.id); ok(schTieDo(S3,ai.id,'c')===''&&schRel(S3,ai.id)-a0>=SCH_TIE.c.rel,'AI 클리닉 같은 규칙'); }
+  ai.cash=10; const S4=Object.values(SL).find(q=>!schTieDone(q,ai.id,'c')); ok(schTieWhy(S4,ai.id,'c')!=='','현금 없는 AI가 클리닉');
+  ok(__rngCalls()===r0,'주 난수 사용'); });
+T('[학교 관계 12-03 선수] 친분 60 이상 구단: 지명 선수 기분 +2(80 이상 +3), 모교 출신 FA 매력 조금(+2.4% 이하), 해외 직행 직접 설득 +4%p 이하. 60 미만이나 월드 생성 중엔 없고 우리·AI 같은 식',()=>{ fresh(); const SL=schList(), U=G.user, ai=G.teams.find(t=>t.id!==U).id, S=Object.values(SL)[0], r0=__rngCalls();
+  const p={id:'zt1',school:S.n,college:false,mor:60}; S.rel[U]=59; S.rel[ai]=59; ok(schTieDraftMood(p,U)===0&&p.mor===60,'60 미만인데 기분 오름');
+  S.rel[U]=70; S.rel[ai]=70; ok(schTieDraftMood(p,U)===2&&p.mor===62,'+2 아님'); ok(schTieDraftMood(p,ai)===2,'AI 다름'); S.rel[U]=85; ok(schTieDraftMood(p,U)===3,'80 이상 +3 아님');
+  const q=Object.values(G.players).find(z=>!z.foreign&&!z.prospect&&z.team!=null&&z.team!==U&&z.team!==ai); q.home0={a:S.area,s:S.n};
+  S.rel[U]=59; ok(schTieFa(q,U)===null,'60 미만 FA 가산'); S.rel[U]=100; S.rel[ai]=100; const f=schTieFa(q,U); ok(f&&f[1]===.024&&f[0].includes(S.n),'FA 가산 '+JSON.stringify(f)); ok(JSON.stringify(schTieFa(q,ai))===JSON.stringify(f),'AI와 다름');
+  _faCtx=null; let rx=__rngCalls(); ok(faAppeal(q,U).parts.some(z=>z[0].includes('모교')),'FA 매력 항목 없음'); const fx=__rngCalls()-rx; /* faAppeal context (depth etc.) may use the main RNG on its own; only our functions are checked */
+  const x=Object.values(G.players).find(z=>z.prospect&&!z.college); if(x){ x.school=S.n; x.gmVis=null; x.mlb=40; S.rel[U]=0; const a=usHsCh(U,x,1); S.rel[U]=100; const b=usHsCh(U,x,1); ok(b>=a&&b-a<=.04+1e-9,'설득 가산 '+a+'/'+b); ok(usHsCh(U,x,0)===usHsCh(ai,x,0),'최고 대우 확률은 그대로'); }
+  const W0=WORLD_BUILD; WORLD_BUILD=1; try{ ok(schTieFa(q,U)===null&&schTieDraftMood(p,U)===0&&schTieGrow(S.n)===0&&schTieStarPres(S.n)===0&&(!x||schTieUs(x,U)===0),'월드 생성 중 작동'); } finally{ WORLD_BUILD=W0; }
+  ok(__rngCalls()-fx===r0,'주 난수 사용 '+(__rngCalls()-fx-r0)); });
+T('[학교 관계 12-03 졸업생] 최근 수상 졸업생은 모교 명성(최대 +10)·겨울 성장(+0.04 이하)을 조금 올리고, 모교로 돌아온 프로 출신 감독도 성장 +0.04. 겨울 모교 방문은 한 달 4건 이하, 소속 구단 친분 +1, 같은 날 두 번 없음. 주 난수 없음',()=>{ fresh(); const SL=schList(), N=Object.keys(SL).sort(), r0=__rngCalls();
+  _stAlC=null; const Z=N.filter(k=>schTieStarPres(k)===0).slice(0,8); ok(Z.length===8,'준비'); const n=Z[0], S=SL[n]; _hsPrC=null; const p0=hsPrestige(n), g0=schTieGrow(n); ok(schTieStarPres(n)===0,'수상 졸업생 없는데 명성');
+  const P=Object.values(G.players).filter(z=>!z.foreign&&!z.prospect&&!z.college&&z.team!=null&&!z.retired); let i=0;
+  for(const k of Z)for(let j=0;j<3;j++){ const z=P[i++]; z.school=k; z.aw=(z.aw||[]).concat([G.year+' 올스타']); }
+  _stAlC=null; _hsPrC=null; ok(schTieStarPres(n)===7.5,'명성 가산 '+schTieStarPres(n)); ok(hsPrestige(n)>p0||p0===100,'명성 안 오름'); const g1=schTieGrow(n); ok(g1>g0&&g1-g0<=.04+1e-9,'성장 가산 '+g0+'->'+g1);
+  const c=S.coach, keep=[c.ob,c.alma]; c.alma=false; const ga=schTieGrow(n); c.ob=c.ob||'ob1'; c.alma=true; ok(Math.abs(schTieGrow(n)-ga-.04)<1e-9,'모교 OB 감독 가산'); c.ob=keep[0]; c.alma=keep[1];
+  let d=G.day; while(!(dobj(d).m===12&&dobj(d).d===1))d++; G.day=d; _stAlC=null; const rel=k=>{ const z=schTieAlumni()[k].L[0]; return schRel(SL[k],z.team); }; const R0=Z.map(rel);
+  const v=schTieVisits(dobj(G.day)); ok(v>=1&&v<=4,'방문 수 '+v); const R1=Z.map(rel); ok(R1.reduce((s,y,j)=>s+y-R0[j],0)===v,'방문 친분 +1');
+  ok(Z.filter(k=>(SL[k].tl||[]).some(t=>t.k==='v')).length===v,'방문 기록'); ok(schTieVisits(dobj(G.day))===0,'같은 날 두 번');
+  ok(__rngCalls()===r0,'주 난수 사용'); });
+T('[학교 관계 12-03 옛 저장] 학교 교류 필드가 깨진 옛 저장은 정리되고 두 번 불러도 같다. 조회(가까운 구단·친분 읽기)는 저장을 바꾸지 않는다. 주 난수 없음',()=>{ fresh(); const SL=schList(), L=Object.values(SL), r0=__rngCalls();
+  L[0].tie='x'; L[1].tl={a:1}; L[2].tl=[null,{k:'c',y:G.year,t:G.user},5,{k:'p'},{k:'p'},{k:'p'},{k:'p'},{k:'p'},{k:'v'}]; L[3].tie=[1];
+  schTieMigrate(); ok(L[0].tie===undefined&&L[1].tl===undefined&&L[3].tie===undefined,'깨진 필드 남음'); ok(L[2].tl.length===SCH_TIE_LOG&&L[2].tl.every(x=>x&&x.k),'기록 정리');
+  const s1=JSON.stringify(L.map(S=>[S.tie,S.tl])); schTieMigrate(); ok(JSON.stringify(L.map(S=>[S.tie,S.tl]))===s1,'멱등 아님');
+  const S=L[4]; S.rel={}; const raw=JSON.stringify(S); schTieTop(S,3); schTieRel(S.n,G.user); schTieAlumni(); ok(JSON.stringify(S)===raw,'조회가 친분을 기록함');
+  ok(__rngCalls()===r0,'주 난수 사용'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

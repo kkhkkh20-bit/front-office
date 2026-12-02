@@ -76,6 +76,19 @@ function schSupportCard(S){ if(!S)return ''; const fc=schFac(S), tx=schFacTxt(S)
     `<p class="small">학교 명성 <b>${hsPrestige(S.n)}</b> ${hsPrestigeLbl(hsPrestige(S.n))}</p><p class="small">${tx.length?tx.map(t=>`<span class="pill">${esc(t)}</span>`).join(' '):'<span class="muted">시설 없음</span>'}</p>
     <p class="small">${ban?`<span class="bad">리그 지원 중단 ~${S.lsb.until-1}</span> <span class="muted">(${esc(S.lsb.who)} 해외 직행)</span>`:`리그 지원 ${G.year}: ${L?`${money(L.amt)} (${L.n}명)`:'-'}`}${farm.length?` · 팜 지원 ${esc(farm.join(', '))}`:''}${btn}</p>
     ${(S.don||[]).length?`<p class="small muted">${S.don.slice(0,3).map(d=>`${d.y} ${esc(d.who)} ${money(d.amt)}(${esc(d.why)})`).join(' · ')}</p>`:''}`); }
+/* school screen card: club ties (91c_school_ties). Our relation, closest clubs, this year's ties, alumni, clinic / practice-game buttons */
+const SCH_TIE_K={c:'클리닉',p:'연습경기',v:'졸업생 방문'};
+function schTieCard(S){ if(!S)return ''; const me=G.user, r=schRelPeek(S,me), A=schTieAlumni()[S.n]||{n:0,st:0,L:[]}, c=S.coach;
+  const our=[schGave(S,me)?'장비 후원':'',schFarmOn(S,me)?'팜 지원':'',schTieDone(S,me,'c')?'클리닉':'',schTieDone(S,me,'p')?'연습경기':''].filter(Boolean);
+  const top=schTieTop(S,3).map(x=>`${esc(tshort(x.tid))} <b>${x.r}</b>`).join(' · ');
+  const btn=k=>{ const T=SCH_TIE[k], w=schTieWhy(S,me,k); return schTieDone(S,me,k)?`<span class="small muted">올해 ${T.n} 함</span>`:`<button class="btn small" data-a="${k==='c'?'schClinic':'schPrac'}" data-v="${esc(S.n)}"${w?` disabled title="${esc(w)}"`:''}>${T.n} ${money(T.cost)}</button>`; };
+  const log=(S.tl||[]).slice(0,4).map(x=>`${x.y} ${esc(tshort(x.t))} ${esc(SCH_TIE_K[x.k]||'')}${x.who?' '+esc(x.who):''}`).join(' · ');
+  const help=`친분은 장비 후원(+8), 팜 지원(+12), 코칭 클리닉(+${SCH_TIE.c.rel}, 모교 출신 코치면 +${SCH_TIE.c.rel+SCH_TIE.c.alum}), 2군 연습경기(+${SCH_TIE.p.rel}), 스카우트 방문·지명으로 천천히 오르고, 안 챙기면 해마다 조금씩 식습니다.\n클리닉: 11~2월, 2군 코치 한 명이 하루 지도. 한 해 ${SCH_TIE.c.max}곳. 다음 겨울 그 학교 선수 성장이 아주 조금 오릅니다.\n연습경기: 4~9월, 같은 지역 학교만. 한 해 ${SCH_TIE.p.max}곳. 그 학교 선수들을 한 번 더 봅니다.\n친분 ${SCH_TIE_CLOSE} 이상이면: 그 학교 선수 평가가 더 정확하고, 우리가 지명한 선수가 조금 더 반기고, 그 학교 출신 FA가 우리를 조금 더 좋게 보고, 해외 직행 설득에 감독이 거듭니다. 보장되는 것은 없습니다.\n모든 구단이 같은 규칙입니다.`;
+  return csec(`구단과의 관계 ${hiI(help)}`,`<p class="small">우리 친분 <b>${r}</b> ${schRelLbl(r)}${our.length?` · 올해 ${esc(our.join(', '))}`:''}</p><div class="scm-bar"><i style="width:${r}%;background:${netCol(r)}"></i></div>
+    <p class="small">가까운 구단 ${top}</p>
+    <p class="small">프로 졸업생 ${A.n}명${A.st?` · 최근 수상 ${A.st}명(${A.L.slice(0,3).map(p=>`<button class="lnk" data-a="player" data-v="${p.id}">${esc(p.name)}</button>`).join(', ')})`:''}${c&&c.ob&&c.alma?` · 감독 ${esc(c.name)} 모교 출신 프로 OB`:''}</p>
+    ${G.unemp?'':`<p class="row gap sct-act">${btn('c')}${btn('p')}<span class="small muted">올해 클리닉 ${schTieCnt(me,'c')}/${SCH_TIE.c.max} · 연습경기 ${schTieCnt(me,'p')}/${SCH_TIE.p.max}</span></p>`}
+    ${log?`<p class="small muted">최근 교류 ${log}</p>`:''}`); }
 Object.assign(A,{
   hsdTake(v){ const e=hsDirTake(v); toast(e||`${v} 야구부 운영 이사가 되었습니다.`); UI.it=UI.it||{}; UI.it.amhub='dir'; save(); render(); },
   hsdQuit(){ const e=hsDirQuit(); toast(e||'운영 이사에서 물러났습니다.'); save(); render(); },
@@ -91,7 +104,9 @@ Object.assign(A,{
   hsdVisit(v){ const e=hsdMsVisit(v); toast(e||'선수와 부모를 만났습니다.'); save(); render(); },
   hsdWaive(v){ const e=hsdMsOffer(v); if(e)toast(e); save(); render(); },
   hsdTr(v){ const e=hsdTransfer(+v||v); toast(e||'전학이 승인됐습니다. 6개월 뒤부터 경기에 나갑니다.'); save(); render(); },
-  schFarm(v){ const e=schFarm(v); toast(e||`${v} 팜 지원을 시작했습니다.`); save(); render(); }
+  schFarm(v){ const e=schFarm(v); toast(e||`${v} 팜 지원을 시작했습니다.`); save(); render(); },
+  schClinic(v){ toast(schClinic(v)); save(); render(); },
+  schPrac(v){ toast(schPractice(v)); save(); render(); }
 });
 Object.assign(GUARD,{
   hsdTake(v){ if(hsDirWhy(v))return null; const S=schList()[v]; return {head:'고교 운영 이사',kind:'경력',noMail:true,subj:`${v} 야구부 운영 이사를 맡을까요?`,ok:'부임',no:'취소',lines:[`전력 ${S.lv} · 감독 ${S.coach?S.coach.name:'-'} · 계좌 ${money(hsdSeed(S))} · 회비 월 ${schFeeOf(S)}만 원`,'학부모 회비로 감독·코치 연봉과 운영비를 냅니다.','프로 단장 제의는 계속 받습니다. 프로로 가면 학교를 떠나고, 감독·시설·계좌는 학교에 남습니다.']}; },
