@@ -1,0 +1,1205 @@
+{
+  "overseas": [
+    {
+      "key": "MLB:0",
+      "lg": "MLB",
+      "id": 0,
+      "city": "뉴욕",
+      "nick": "나이츠",
+      "division": 0
+    },
+    {
+      "key": "MLB:1",
+      "lg": "MLB",
+      "id": 1,
+      "city": "보스턴",
+      "nick": "하버스",
+      "division": 0
+    },
+    {
+      "key": "MLB:2",
+      "lg": "MLB",
+      "id": 2,
+      "city": "토론토",
+      "nick": "노스스타",
+      "division": 0
+    },
+    {
+      "key": "MLB:3",
+      "lg": "MLB",
+      "id": 3,
+      "city": "볼티모어",
+      "nick": "클리퍼스",
+      "division": 0
+    },
+    {
+      "key": "MLB:4",
+      "lg": "MLB",
+      "id": 4,
+      "city": "탬파베이",
+      "nick": "선샤인",
+      "division": 0
+    },
+    {
+      "key": "MLB:5",
+      "lg": "MLB",
+      "id": 5,
+      "city": "시카고",
+      "nick": "윈디스",
+      "division": 1
+    },
+    {
+      "key": "MLB:6",
+      "lg": "MLB",
+      "id": 6,
+      "city": "클리블랜드",
+      "nick": "랜턴스",
+      "division": 1
+    },
+    {
+      "key": "MLB:7",
+      "lg": "MLB",
+      "id": 7,
+      "city": "디트로이트",
+      "nick": "모터스",
+      "division": 1
+    },
+    {
+      "key": "MLB:8",
+      "lg": "MLB",
+      "id": 8,
+      "city": "캔자스시티",
+      "nick": "스카우츠",
+      "division": 1
+    },
+    {
+      "key": "MLB:9",
+      "lg": "MLB",
+      "id": 9,
+      "city": "미네소타",
+      "nick": "노스맨",
+      "division": 1
+    },
+    {
+      "key": "MLB:10",
+      "lg": "MLB",
+      "id": 10,
+      "city": "휴스턴",
+      "nick": "오비터스",
+      "division": 2
+    },
+    {
+      "key": "MLB:11",
+      "lg": "MLB",
+      "id": 11,
+      "city": "텍사스",
+      "nick": "론스타",
+      "division": 2
+    },
+    {
+      "key": "MLB:12",
+      "lg": "MLB",
+      "id": 12,
+      "city": "시애틀",
+      "nick": "파일럿츠",
+      "division": 2
+    },
+    {
+      "key": "MLB:13",
+      "lg": "MLB",
+      "id": 13,
+      "city": "애너하임",
+      "nick": "선셋",
+      "division": 2
+    },
+    {
+      "key": "MLB:14",
+      "lg": "MLB",
+      "id": 14,
+      "city": "새크라멘토",
+      "nick": "골드러시",
+      "division": 2
+    },
+    {
+      "key": "MLB:15",
+      "lg": "MLB",
+      "id": 15,
+      "city": "뉴욕",
+      "nick": "엠파이어",
+      "division": 3
+    },
+    {
+      "key": "MLB:16",
+      "lg": "MLB",
+      "id": 16,
+      "city": "필라델피아",
+      "nick": "리버티",
+      "division": 3
+    },
+    {
+      "key": "MLB:17",
+      "lg": "MLB",
+      "id": 17,
+      "city": "애틀랜타",
+      "nick": "피치스",
+      "division": 3
+    },
+    {
+      "key": "MLB:18",
+      "lg": "MLB",
+      "id": 18,
+      "city": "마이애미",
+      "nick": "플라밍고스",
+      "division": 3
+    },
+    {
+      "key": "MLB:19",
+      "lg": "MLB",
+      "id": 19,
+      "city": "워싱턴",
+      "nick": "이글스",
+      "division": 3
+    },
+    {
+      "key": "MLB:20",
+      "lg": "MLB",
+      "id": 20,
+      "city": "시카고",
+      "nick": "베어캣츠",
+      "division": 4
+    },
+    {
+      "key": "MLB:21",
+      "lg": "MLB",
+      "id": 21,
+      "city": "세인트루이스",
+      "nick": "아치스",
+      "division": 4
+    },
+    {
+      "key": "MLB:22",
+      "lg": "MLB",
+      "id": 22,
+      "city": "밀워키",
+      "nick": "스팀",
+      "division": 4
+    },
+    {
+      "key": "MLB:23",
+      "lg": "MLB",
+      "id": 23,
+      "city": "신시내티",
+      "nick": "리버보츠",
+      "division": 4
+    },
+    {
+      "key": "MLB:24",
+      "lg": "MLB",
+      "id": 24,
+      "city": "피츠버그",
+      "nick": "아이언스",
+      "division": 4
+    },
+    {
+      "key": "MLB:25",
+      "lg": "MLB",
+      "id": 25,
+      "city": "LA",
+      "nick": "스타즈",
+      "division": 5
+    },
+    {
+      "key": "MLB:26",
+      "lg": "MLB",
+      "id": 26,
+      "city": "샌프란시스코",
+      "nick": "시라이언스",
+      "division": 5
+    },
+    {
+      "key": "MLB:27",
+      "lg": "MLB",
+      "id": 27,
+      "city": "샌디에이고",
+      "nick": "서퍼스",
+      "division": 5
+    },
+    {
+      "key": "MLB:28",
+      "lg": "MLB",
+      "id": 28,
+      "city": "애리조나",
+      "nick": "스콜피온스",
+      "division": 5
+    },
+    {
+      "key": "MLB:29",
+      "lg": "MLB",
+      "id": 29,
+      "city": "콜로라도",
+      "nick": "피크스",
+      "division": 5
+    },
+    {
+      "key": "AAA:0",
+      "lg": "AAA",
+      "id": 0,
+      "city": "스크랜턴",
+      "nick": "콜러스",
+      "division": 0
+    },
+    {
+      "key": "AAA:1",
+      "lg": "AAA",
+      "id": 1,
+      "city": "우스터",
+      "nick": "하트랜더스",
+      "division": 0
+    },
+    {
+      "key": "AAA:2",
+      "lg": "AAA",
+      "id": 2,
+      "city": "버펄로",
+      "nick": "스노호크스",
+      "division": 0
+    },
+    {
+      "key": "AAA:3",
+      "lg": "AAA",
+      "id": 3,
+      "city": "노퍽",
+      "nick": "시독스",
+      "division": 0
+    },
+    {
+      "key": "AAA:4",
+      "lg": "AAA",
+      "id": 4,
+      "city": "더럼",
+      "nick": "파인스",
+      "division": 0
+    },
+    {
+      "key": "AAA:5",
+      "lg": "AAA",
+      "id": 5,
+      "city": "샬럿",
+      "nick": "크라운스",
+      "division": 0
+    },
+    {
+      "key": "AAA:6",
+      "lg": "AAA",
+      "id": 6,
+      "city": "콜럼버스",
+      "nick": "익스플로러스",
+      "division": 1
+    },
+    {
+      "key": "AAA:7",
+      "lg": "AAA",
+      "id": 7,
+      "city": "털리도",
+      "nick": "글래스메이커스",
+      "division": 1
+    },
+    {
+      "key": "AAA:8",
+      "lg": "AAA",
+      "id": 8,
+      "city": "오마하",
+      "nick": "프레리독스",
+      "division": 1
+    },
+    {
+      "key": "AAA:9",
+      "lg": "AAA",
+      "id": 9,
+      "city": "세인트폴",
+      "nick": "아이스보츠",
+      "division": 1
+    },
+    {
+      "key": "AAA:10",
+      "lg": "AAA",
+      "id": 10,
+      "city": "슈거랜드",
+      "nick": "런처스",
+      "division": 2
+    },
+    {
+      "key": "AAA:11",
+      "lg": "AAA",
+      "id": 11,
+      "city": "라운드록",
+      "nick": "랭글러스",
+      "division": 2
+    },
+    {
+      "key": "AAA:12",
+      "lg": "AAA",
+      "id": 12,
+      "city": "타코마",
+      "nick": "타이드러너스",
+      "division": 3
+    },
+    {
+      "key": "AAA:13",
+      "lg": "AAA",
+      "id": 13,
+      "city": "솔트레이크",
+      "nick": "와사치스",
+      "division": 3
+    },
+    {
+      "key": "AAA:14",
+      "lg": "AAA",
+      "id": 14,
+      "city": "라스베이거스",
+      "nick": "하이롤러스",
+      "division": 3
+    },
+    {
+      "key": "AAA:15",
+      "lg": "AAA",
+      "id": 15,
+      "city": "시러큐스",
+      "nick": "솔티즈",
+      "division": 0
+    },
+    {
+      "key": "AAA:16",
+      "lg": "AAA",
+      "id": 16,
+      "city": "리하이밸리",
+      "nick": "포저스",
+      "division": 0
+    },
+    {
+      "key": "AAA:17",
+      "lg": "AAA",
+      "id": 17,
+      "city": "귀넷",
+      "nick": "레드클레이스",
+      "division": 1
+    },
+    {
+      "key": "AAA:18",
+      "lg": "AAA",
+      "id": 18,
+      "city": "잭슨빌",
+      "nick": "팜트리스",
+      "division": 0
+    },
+    {
+      "key": "AAA:19",
+      "lg": "AAA",
+      "id": 19,
+      "city": "로체스터",
+      "nick": "라일락스",
+      "division": 0
+    },
+    {
+      "key": "AAA:20",
+      "lg": "AAA",
+      "id": 20,
+      "city": "아이오와",
+      "nick": "하베스터스",
+      "division": 1
+    },
+    {
+      "key": "AAA:21",
+      "lg": "AAA",
+      "id": 21,
+      "city": "멤피스",
+      "nick": "블루노츠",
+      "division": 1
+    },
+    {
+      "key": "AAA:22",
+      "lg": "AAA",
+      "id": 22,
+      "city": "내슈빌",
+      "nick": "피들러스",
+      "division": 1
+    },
+    {
+      "key": "AAA:23",
+      "lg": "AAA",
+      "id": 23,
+      "city": "루이빌",
+      "nick": "서러브레즈",
+      "division": 1
+    },
+    {
+      "key": "AAA:24",
+      "lg": "AAA",
+      "id": 24,
+      "city": "인디애나폴리스",
+      "nick": "레이서스",
+      "division": 1
+    },
+    {
+      "key": "AAA:25",
+      "lg": "AAA",
+      "id": 25,
+      "city": "오클라호마시티",
+      "nick": "와일드캐터스",
+      "division": 2
+    },
+    {
+      "key": "AAA:26",
+      "lg": "AAA",
+      "id": 26,
+      "city": "새크라멘토",
+      "nick": "델타스",
+      "division": 3
+    },
+    {
+      "key": "AAA:27",
+      "lg": "AAA",
+      "id": 27,
+      "city": "엘패소",
+      "nick": "데저트캣츠",
+      "division": 2
+    },
+    {
+      "key": "AAA:28",
+      "lg": "AAA",
+      "id": 28,
+      "city": "리노",
+      "nick": "실버러시",
+      "division": 3
+    },
+    {
+      "key": "AAA:29",
+      "lg": "AAA",
+      "id": 29,
+      "city": "앨버커키",
+      "nick": "벌룬스",
+      "division": 2
+    },
+    {
+      "key": "NPB:0",
+      "lg": "NPB",
+      "id": 0,
+      "city": "도쿄",
+      "nick": "타이탄스",
+      "division": 0
+    },
+    {
+      "key": "NPB:1",
+      "lg": "NPB",
+      "id": 1,
+      "city": "오사카",
+      "nick": "라이징스",
+      "division": 0
+    },
+    {
+      "key": "NPB:2",
+      "lg": "NPB",
+      "id": 2,
+      "city": "나고야",
+      "nick": "샤치즈",
+      "division": 0
+    },
+    {
+      "key": "NPB:3",
+      "lg": "NPB",
+      "id": 3,
+      "city": "히로시마",
+      "nick": "피닉스",
+      "division": 0
+    },
+    {
+      "key": "NPB:4",
+      "lg": "NPB",
+      "id": 4,
+      "city": "요코하마",
+      "nick": "하버라이츠",
+      "division": 0
+    },
+    {
+      "key": "NPB:5",
+      "lg": "NPB",
+      "id": 5,
+      "city": "도쿄",
+      "nick": "레이븐스",
+      "division": 0
+    },
+    {
+      "key": "NPB:6",
+      "lg": "NPB",
+      "id": 6,
+      "city": "후쿠오카",
+      "nick": "팔콘스",
+      "division": 1
+    },
+    {
+      "key": "NPB:7",
+      "lg": "NPB",
+      "id": 7,
+      "city": "삿포로",
+      "nick": "스노베어스",
+      "division": 1
+    },
+    {
+      "key": "NPB:8",
+      "lg": "NPB",
+      "id": 8,
+      "city": "센다이",
+      "nick": "아울스",
+      "division": 1
+    },
+    {
+      "key": "NPB:9",
+      "lg": "NPB",
+      "id": 9,
+      "city": "지바",
+      "nick": "오션스",
+      "division": 1
+    },
+    {
+      "key": "NPB:10",
+      "lg": "NPB",
+      "id": 10,
+      "city": "사이타마",
+      "nick": "퓨마스",
+      "division": 1
+    },
+    {
+      "key": "NPB:11",
+      "lg": "NPB",
+      "id": 11,
+      "city": "고베",
+      "nick": "블루스",
+      "division": 1
+    },
+    {
+      "key": "CPBL:0",
+      "lg": "CPBL",
+      "id": 0,
+      "city": "타이베이",
+      "nick": "매그파이스",
+      "division": 0
+    },
+    {
+      "key": "CPBL:1",
+      "lg": "CPBL",
+      "id": 1,
+      "city": "신베이",
+      "nick": "클라우드레퍼즈",
+      "division": 0
+    },
+    {
+      "key": "CPBL:2",
+      "lg": "CPBL",
+      "id": 2,
+      "city": "타오위안",
+      "nick": "에어로스",
+      "division": 0
+    },
+    {
+      "key": "CPBL:3",
+      "lg": "CPBL",
+      "id": 3,
+      "city": "타이중",
+      "nick": "선버즈",
+      "division": 0
+    },
+    {
+      "key": "CPBL:4",
+      "lg": "CPBL",
+      "id": 4,
+      "city": "타이난",
+      "nick": "라이스킹스",
+      "division": 0
+    },
+    {
+      "key": "CPBL:5",
+      "lg": "CPBL",
+      "id": 5,
+      "city": "가오슝",
+      "nick": "마린타이거스",
+      "division": 0
+    },
+    {
+      "key": "LMB:0",
+      "lg": "LMB",
+      "id": 0,
+      "city": "티후아나",
+      "nick": "코요테스",
+      "division": 0
+    },
+    {
+      "key": "LMB:1",
+      "lg": "LMB",
+      "id": 1,
+      "city": "몬테레이",
+      "nick": "스틸호스",
+      "division": 0
+    },
+    {
+      "key": "LMB:2",
+      "lg": "LMB",
+      "id": 2,
+      "city": "몬클로바",
+      "nick": "아이언맨",
+      "division": 0
+    },
+    {
+      "key": "LMB:3",
+      "lg": "LMB",
+      "id": 3,
+      "city": "살티요",
+      "nick": "데저트로즈",
+      "division": 0
+    },
+    {
+      "key": "LMB:4",
+      "lg": "LMB",
+      "id": 4,
+      "city": "토레온",
+      "nick": "코튼킹스",
+      "division": 0
+    },
+    {
+      "key": "LMB:5",
+      "lg": "LMB",
+      "id": 5,
+      "city": "치와와",
+      "nick": "실버마이너스",
+      "division": 0
+    },
+    {
+      "key": "LMB:6",
+      "lg": "LMB",
+      "id": 6,
+      "city": "두랑고",
+      "nick": "마운틴호크스",
+      "division": 0
+    },
+    {
+      "key": "LMB:7",
+      "lg": "LMB",
+      "id": 7,
+      "city": "누에보라레도",
+      "nick": "리버크로서스",
+      "division": 0
+    },
+    {
+      "key": "LMB:8",
+      "lg": "LMB",
+      "id": 8,
+      "city": "아과스칼리엔테스",
+      "nick": "핫스프링스",
+      "division": 0
+    },
+    {
+      "key": "LMB:9",
+      "lg": "LMB",
+      "id": 9,
+      "city": "산루이스포토시",
+      "nick": "실버스타스",
+      "division": 0
+    },
+    {
+      "key": "LMB:10",
+      "lg": "LMB",
+      "id": 10,
+      "city": "멕시코시티",
+      "nick": "볼케이노스",
+      "division": 1
+    },
+    {
+      "key": "LMB:11",
+      "lg": "LMB",
+      "id": 11,
+      "city": "푸에블라",
+      "nick": "탈라베라스",
+      "division": 1
+    },
+    {
+      "key": "LMB:12",
+      "lg": "LMB",
+      "id": 12,
+      "city": "오악사카",
+      "nick": "시에라스",
+      "division": 1
+    },
+    {
+      "key": "LMB:13",
+      "lg": "LMB",
+      "id": 13,
+      "city": "메리다",
+      "nick": "마야스",
+      "division": 1
+    },
+    {
+      "key": "LMB:14",
+      "lg": "LMB",
+      "id": 14,
+      "city": "칸쿤",
+      "nick": "터쿼이즈",
+      "division": 1
+    },
+    {
+      "key": "LMB:15",
+      "lg": "LMB",
+      "id": 15,
+      "city": "캄페체",
+      "nick": "코르세어스",
+      "division": 1
+    },
+    {
+      "key": "LMB:16",
+      "lg": "LMB",
+      "id": 16,
+      "city": "비야에르모사",
+      "nick": "올멕스",
+      "division": 1
+    },
+    {
+      "key": "LMB:17",
+      "lg": "LMB",
+      "id": 17,
+      "city": "베라크루스",
+      "nick": "레드스내퍼스",
+      "division": 1
+    },
+    {
+      "key": "LMB:18",
+      "lg": "LMB",
+      "id": 18,
+      "city": "레온",
+      "nick": "레더워커스",
+      "division": 1
+    },
+    {
+      "key": "LMB:19",
+      "lg": "LMB",
+      "id": 19,
+      "city": "케레타로",
+      "nick": "아퀴덕츠",
+      "division": 1
+    }
+  ],
+  "schools": [
+    {
+      "name": "덕수고",
+      "kind": "hs",
+      "region": "서울"
+    },
+    {
+      "name": "장충고",
+      "kind": "hs",
+      "region": "서울"
+    },
+    {
+      "name": "충암고",
+      "kind": "hs",
+      "region": "서울"
+    },
+    {
+      "name": "서울고",
+      "kind": "hs",
+      "region": "서울"
+    },
+    {
+      "name": "배재고",
+      "kind": "hs",
+      "region": "서울"
+    },
+    {
+      "name": "휘문고",
+      "kind": "hs",
+      "region": "서울"
+    },
+    {
+      "name": "선린인터넷고",
+      "kind": "hs",
+      "region": "서울"
+    },
+    {
+      "name": "경기고",
+      "kind": "hs",
+      "region": "서울"
+    },
+    {
+      "name": "신일고",
+      "kind": "hs",
+      "region": "서울"
+    },
+    {
+      "name": "중앙고",
+      "kind": "hs",
+      "region": "서울"
+    },
+    {
+      "name": "성남고",
+      "kind": "hs",
+      "region": "서울"
+    },
+    {
+      "name": "배명고",
+      "kind": "hs",
+      "region": "서울"
+    },
+    {
+      "name": "경동고",
+      "kind": "hs",
+      "region": "서울"
+    },
+    {
+      "name": "이대부고",
+      "kind": "hs",
+      "region": "서울"
+    },
+    {
+      "name": "서울디자인고",
+      "kind": "hs",
+      "region": "서울"
+    },
+    {
+      "name": "고려대",
+      "kind": "un",
+      "region": "서울"
+    },
+    {
+      "name": "연세대",
+      "kind": "un",
+      "region": "서울"
+    },
+    {
+      "name": "동국대",
+      "kind": "un",
+      "region": "서울"
+    },
+    {
+      "name": "한양대",
+      "kind": "un",
+      "region": "서울"
+    },
+    {
+      "name": "건국대",
+      "kind": "un",
+      "region": "서울"
+    },
+    {
+      "name": "성균관대",
+      "kind": "un",
+      "region": "서울"
+    },
+    {
+      "name": "홍익대",
+      "kind": "un",
+      "region": "서울"
+    },
+    {
+      "name": "경희대",
+      "kind": "un",
+      "region": "서울"
+    },
+    {
+      "name": "인천고",
+      "kind": "hs",
+      "region": "인천·경기"
+    },
+    {
+      "name": "동산고",
+      "kind": "hs",
+      "region": "인천·경기"
+    },
+    {
+      "name": "제물포고",
+      "kind": "hs",
+      "region": "인천·경기"
+    },
+    {
+      "name": "유신고",
+      "kind": "hs",
+      "region": "인천·경기"
+    },
+    {
+      "name": "야탑고",
+      "kind": "hs",
+      "region": "인천·경기"
+    },
+    {
+      "name": "장안고",
+      "kind": "hs",
+      "region": "인천·경기"
+    },
+    {
+      "name": "소래고",
+      "kind": "hs",
+      "region": "인천·경기"
+    },
+    {
+      "name": "부천고",
+      "kind": "hs",
+      "region": "인천·경기"
+    },
+    {
+      "name": "안산공고",
+      "kind": "hs",
+      "region": "인천·경기"
+    },
+    {
+      "name": "율곡고",
+      "kind": "hs",
+      "region": "인천·경기"
+    },
+    {
+      "name": "인하대",
+      "kind": "un",
+      "region": "인천·경기"
+    },
+    {
+      "name": "단국대",
+      "kind": "un",
+      "region": "인천·경기"
+    },
+    {
+      "name": "강남대",
+      "kind": "un",
+      "region": "인천·경기"
+    },
+    {
+      "name": "강릉고",
+      "kind": "hs",
+      "region": "강원"
+    },
+    {
+      "name": "원주고",
+      "kind": "hs",
+      "region": "강원"
+    },
+    {
+      "name": "설악고",
+      "kind": "hs",
+      "region": "강원"
+    },
+    {
+      "name": "강릉영동대",
+      "kind": "un",
+      "region": "강원"
+    },
+    {
+      "name": "대전고",
+      "kind": "hs",
+      "region": "충청"
+    },
+    {
+      "name": "충남고",
+      "kind": "hs",
+      "region": "충청"
+    },
+    {
+      "name": "세광고",
+      "kind": "hs",
+      "region": "충청"
+    },
+    {
+      "name": "청주고",
+      "kind": "hs",
+      "region": "충청"
+    },
+    {
+      "name": "북일고",
+      "kind": "hs",
+      "region": "충청"
+    },
+    {
+      "name": "공주고",
+      "kind": "hs",
+      "region": "충청"
+    },
+    {
+      "name": "충주성심학교",
+      "kind": "hs",
+      "region": "충청"
+    },
+    {
+      "name": "한남대",
+      "kind": "un",
+      "region": "충청"
+    },
+    {
+      "name": "중부대",
+      "kind": "un",
+      "region": "충청"
+    },
+    {
+      "name": "군산상일고",
+      "kind": "hs",
+      "region": "전북"
+    },
+    {
+      "name": "전주고",
+      "kind": "hs",
+      "region": "전북"
+    },
+    {
+      "name": "인상고",
+      "kind": "hs",
+      "region": "전북"
+    },
+    {
+      "name": "원광대",
+      "kind": "un",
+      "region": "전북"
+    },
+    {
+      "name": "우석대",
+      "kind": "un",
+      "region": "전북"
+    },
+    {
+      "name": "광주제일고",
+      "kind": "hs",
+      "region": "광주·전남"
+    },
+    {
+      "name": "동성고",
+      "kind": "hs",
+      "region": "광주·전남"
+    },
+    {
+      "name": "진흥고",
+      "kind": "hs",
+      "region": "광주·전남"
+    },
+    {
+      "name": "효천고",
+      "kind": "hs",
+      "region": "광주·전남"
+    },
+    {
+      "name": "화순고",
+      "kind": "hs",
+      "region": "광주·전남"
+    },
+    {
+      "name": "송원대",
+      "kind": "un",
+      "region": "광주·전남"
+    },
+    {
+      "name": "동신대",
+      "kind": "un",
+      "region": "광주·전남"
+    },
+    {
+      "name": "경북고",
+      "kind": "hs",
+      "region": "대구·경북"
+    },
+    {
+      "name": "대구고",
+      "kind": "hs",
+      "region": "대구·경북"
+    },
+    {
+      "name": "상원고",
+      "kind": "hs",
+      "region": "대구·경북"
+    },
+    {
+      "name": "포항제철고",
+      "kind": "hs",
+      "region": "대구·경북"
+    },
+    {
+      "name": "경주고",
+      "kind": "hs",
+      "region": "대구·경북"
+    },
+    {
+      "name": "영남대",
+      "kind": "un",
+      "region": "대구·경북"
+    },
+    {
+      "name": "계명대",
+      "kind": "un",
+      "region": "대구·경북"
+    },
+    {
+      "name": "대구가톨릭대",
+      "kind": "un",
+      "region": "대구·경북"
+    },
+    {
+      "name": "부산고",
+      "kind": "hs",
+      "region": "부산·울산·경남"
+    },
+    {
+      "name": "경남고",
+      "kind": "hs",
+      "region": "부산·울산·경남"
+    },
+    {
+      "name": "개성고",
+      "kind": "hs",
+      "region": "부산·울산·경남"
+    },
+    {
+      "name": "부산공고",
+      "kind": "hs",
+      "region": "부산·울산·경남"
+    },
+    {
+      "name": "부경고",
+      "kind": "hs",
+      "region": "부산·울산·경남"
+    },
+    {
+      "name": "마산고",
+      "kind": "hs",
+      "region": "부산·울산·경남"
+    },
+    {
+      "name": "마산용마고",
+      "kind": "hs",
+      "region": "부산·울산·경남"
+    },
+    {
+      "name": "김해고",
+      "kind": "hs",
+      "region": "부산·울산·경남"
+    },
+    {
+      "name": "울산공고",
+      "kind": "hs",
+      "region": "부산·울산·경남"
+    },
+    {
+      "name": "동아대",
+      "kind": "un",
+      "region": "부산·울산·경남"
+    },
+    {
+      "name": "경성대",
+      "kind": "un",
+      "region": "부산·울산·경남"
+    },
+    {
+      "name": "동의대",
+      "kind": "un",
+      "region": "부산·울산·경남"
+    },
+    {
+      "name": "제주고",
+      "kind": "hs",
+      "region": "제주"
+    },
+    {
+      "name": "제주국제대",
+      "kind": "un",
+      "region": "제주"
+    }
+  ]
+}

@@ -16,8 +16,8 @@ function ovCardBack(){
   UI.person=v.person;UI.sheet=v.sheet;UI.ptab=v.tab;trail.current=v.person;
   renderSheet();sheetScrollTo(v.y);return true;
 }
-function ovCardShell(title,sub,body,kind){
-  return `<div class="scrim" data-a="closeSheet"><section class="sheet gut ov-card ${kind||''}" aria-label="${esc(title)}"><header class="sheet-head"><div><span class="eyebrow">${esc(sub)}</span><h2 class="sec">${esc(title)}</h2></div><button class="x" data-a="closeSheet" aria-label="닫기">×</button></header>${body}</section></div>`;
+function ovCardShell(title,sub,body,kind,mark=''){
+  return `<div class="scrim" data-a="closeSheet"><section class="sheet gut ov-card ${kind||''}" aria-label="${esc(title)}"><header class="sheet-head"><div><span class="eyebrow">${esc(sub)}</span><h2 class="sec">${mark}${esc(title)}</h2></div><button class="x" data-a="closeSheet" aria-label="닫기">×</button></header>${body}</section></div>`;
 }
 /* Public compact records share one profile; no player is expanded or registered while rendering. */
 /* Fame chip (명성, 35m_fame): label + value + help. Same for domestic, overseas and abroad players. */
@@ -43,13 +43,13 @@ function ovPortrait(e,big){
     if(G.f17?.[e.i]!=null||p&&face17SignedDefault(p))address=face17Address(p,G.f17?.[e.i]??face17Choice(p));
     else if(am?.k==='21'&&p&&typeof amVar==='function'){const t=amVar(p);if(t)address={s:'am',t,c:am.c};}
     else if(c!=null&&tid!=null&&typeof f6T==='function'&&f6T(tid)!=null)address={s:'p',t:f6T(tid),c};
-    if(address)src=faceCut(address,!!big)||faceCut(address,false);
+    if(address){address=ovPortraitKitAddress(e,address);src=faceCut(address,!!big)||faceCut(address,false);}
   }
   if(src)return `<span class="ov-player-portrait${big?' big':''}" role="img" aria-label="${esc(name)} 사진"><img class="av ov-portrait-native" src="${src}" alt="" decoding="async"></span>`;
   if(G.f6off||typeof FACE17==='undefined')return `<span class="av ini${big?' big':''}">${esc(name.slice(0,1))}</span>`;
   const c=ovPortraitChoice(e);
   if(c==null)return `<span class="av ini">${esc(name.slice(0,1))}</span>`;
-  src=faceCut({s:'f17',c},!!big)||faceCut({s:'f17',c},false)||F6WAIT;
+  address=ovPortraitKitAddress(e,{s:'f17',c});src=faceCut(address,!!big)||faceCut(address,false)||F6WAIT;
   return `<span class="ov-player-portrait${big?' big':''}" role="img" aria-label="${esc(name)} 사진"><img class="av ov-portrait-native" src="${src}" alt="" decoding="async"></span>`;
 }
 function ovScoutData(d){
@@ -117,7 +117,7 @@ function ovAnalysisH(d){
 function ovStoryH(d){
   const e=d.e, L=d.lines||[], seg=[]; for(const l of L){ const k=ovsParts(l).map(x=>(x.lvl??x.l??l.lvl??l.l)+':'+(x.c??'')).join('/'), last=seg[seg.length-1]; if(last&&last.k===k&&last.y2===l.y-1)last.y2=l.y; else seg.push({k,y1:l.y,y2:l.y,l}); }
   const path=seg.length?seg.reverse().map(s=>`<div class="pf-st"><span>${s.y1===s.y2?s.y1:s.y1+'~'+String(s.y2).slice(2)}</span><p>${ovLineClub(s.l)}</p></div>`).join(''):'<p class="small muted keep">공개된 소속 기록이 없습니다.</p>';
-  const mv=(e.moves||[]).slice().reverse().map(m=>`<div class="pf-st"><span>${m.y}</span><p>${esc(ovlNm(m.from,m.fc)||m.from||'')} → ${esc(ovlNm(m.to,m.tc)||m.to||'')}${m.why?' · '+esc(m.why):''}</p></div>`).join('');
+  const mv=(e.moves||[]).slice().reverse().map(m=>`<div class="pf-st"><span>${m.y}</span><p>${ovBadge(m.from,m.fc,20)}${esc(ovlNm(m.from,m.fc)||m.from||'')} → ${ovBadge(m.to,m.tc,20)}${esc(ovlNm(m.to,m.tc)||m.to||'')}${m.why?' · '+esc(m.why):''}</p></div>`).join('');
   const inj=ovInjPub(e)?`<p class="small keep">${e.ij.y}년 부상 · 약 ${e.ij.d||0}일 결장</p>`:'<p class="small muted keep">공개된 큰 부상 기록이 없습니다.</p>';
   const mlb=e.m?`<p class="small keep">빅리그 통산 ${e.m}경기</p>`:'', back=ovReturnActions(d);
   return `<section class="card ov-story"><h3>소속 이력</h3>${path}</section>${mv?`<section class="card ov-story"><h3>이적·승격</h3>${mv}</section>`:''}<section class="card ov-story"><h3>부상·경력</h3>${inj}${mlb}${back?`<div class="row">${back}</div>`:''}</section><section class="card ov-story"><h3>수상</h3><p class="small muted keep">해외 리그 수상 기록은 집계하지 않습니다.</p></section>`; }
@@ -227,7 +227,7 @@ function ovClubSheet(value){
   const tabs=`<nav class="seg itabs rt-tabs ov-club-tabs" aria-label="구단 정보 메뉴">${[['home','개요'],['roster','선수단'],['rec','역사']].map(([k,l])=>`<button type="button" data-a="ovClubTab" data-v="${k}" class="${tab===k?'on':''}" aria-pressed="${tab===k}">${l}</button>`).join('')}</nav>`;
   const rosterSec=`<section class="ov-card-section ov-public-roster"><h3>${y} 선수단 <span class="small muted">전체 ${players.length}명 · 표시 ${shown.length}명</span></h3>${filters}${note}${list}</section>`;
   const body=`${affiliates?`<div class="ov-club-aff">${affiliates}${y===G.year?r40ClubH(lg,c):''}</div>`:''}${tabs}<div class="ov-club-body" data-ov-club-tab="${tab}">${tab==='home'?`${ovClubFm(lg,c,y,players)}`:tab==='rec'?`<div class="ov-public-club-summary">${facts}<p class="small muted">${titles.length?'우승 · '+titles.join(', '):'보관된 우승 기록이 없습니다.'}</p></div>${ovClubRecords(lg,c)}`:rosterSec}</div><div class="ov-card-actions"><button class="btn" data-a="ovlTeam" data-v="${lg}:${c}:${y}">리그 순위 보기</button></div>`;
-  return ovCardShell(ovlNm(lg,c),`${OVL_LBL[lg]} · 구단 정보`,body,'ov-club-card');
+  return ovCardShell(ovlNm(lg,c),`${OVL_LBL[lg]} · 구단 정보`,body,'ov-club-card',ovBadge(lg,c,48));
 }
 Object.assign(A,{
   ovlPlayer(v){if(!ovPlayerData(v))return toast('선수를 찾을 수 없습니다.');ovCardOpen('ovp:'+String(v));},
