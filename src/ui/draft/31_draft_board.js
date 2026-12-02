@@ -19,7 +19,7 @@ function draftCandidateTable(list,mine){
 function dcard(p,rp,rk,mine){
   const star=(G.shortlist||[]).includes(p.id);
   const cl=draftClaim(p);
-  const tags=`${draftFit(p,draftPolK())?'<span class="pill acc">감독 추천</span>':''}<span class="pill ${rk<=10?'good':''}">스카우트 #${rk}</span><span class="pill">언론 #${p.press||'-'}</span>${cl?`<span class="pill ${cl.k==='up'?'good':'warn'}">${esc(draftClaimWho(cl))} ${cl.k==='up'?'강력 추천':'신중론'}</span>`:''}${p.amInj?'<span class="pill bad">부상 이력</span>':''}${u18Of(p)?'<span class="pill acc">U-18 대표</span>':''}`;
+  const tags=`${draftFit(p,draftPolK())?'<span class="pill acc">감독 추천</span>':''}<span class="pill ${rk<=10?'good':''}">스카우트 #${rk}</span><span class="pill">언론 #${p.press||'-'}</span>${cl?`<span class="pill ${cl.k==='up'?'good':'warn'}">${esc(draftClaimWho(cl))} ${cl.k==='up'?'강력 추천':'신중론'}</span>`:''}${p.amInj?'<span class="pill bad">부상 이력</span>':''}${u18Of(p)?'<span class="pill acc">U-18 대표</span>':''}${(()=>{ try{ const s=scoutSplit(p,rp); return s?`<span class="pill warn" title="스카우트 이견">${esc(s.a.nm)} ${sc2RdTxt(s.a.rd)} / ${esc(s.b.nm)} ${sc2RdTxt(s.b.rd)}</span>`:''; }catch(e){ return ''; } })()}${(()=>{ const S=typeof scwOf==='function'&&scwOf(); return S&&S.m&&S.m[p.id]?'<span class="pill acc">쇼케이스</span>':''; })()}`;
   const sc=gmObsCount(p)>0?(rp.sc&&dcScoutObs(p,rp.sc)>0?'단장·'+esc(rp.sc.name):'단장 직접 관찰'):rp.sc?esc(rp.sc.name):'';
   const V=draftView(p,rp); const rw=riskWhy(p,rp);
   return `<div class="tcard dcard${star?' star':''}" data-a="player" data-v="${p.id}" role="button" tabindex="0">
@@ -83,6 +83,8 @@ function dmockHtml(){ let M=[], O=null; try{ O=_dbO||draftOdds(G.user); M=mockDr
   return `<details class="dmock" data-k="dmock" ${UI.open&&UI.open.dmock===false?'':'open'}><summary class="small"><b>모의 지명</b> · ${O.pick?`우리 ${dpkTxt(O.pick)}까지`:'1라운드'} · 우리 정보로만 짐작${me&&G.players[me.id]?` · 우리 차례 예상 ${esc(G.players[me.id].name)}`:''}</summary><ol class="dmock-l">${M.map(row).join('')}</ol><p class="small muted">순번마다 240번 모의에서 가장 자주 나온 이름과 그 비율입니다. 다른 구단은 공개 정보(언론 순위·아마 기록·자리 필요·운영 방향)와 소문, 우리 평가로 짐작하고, 우리 차례는 보드 순서(보드 ${nb}명)대로 고릅니다. AI 구단의 실제 평가는 보지 않습니다.</p></details>`; }
 function draftBoard(){
   const live=G.draft&&!G.draft.done; const d=G.draft; const pk=live?d.picks[d.cur]:null; const mine=!!(pk&&pk.tid===G.user);
+  { if(live&&UI.droomY!==d.y){ UI.droomY=d.y; UI.df=UI.df||{pos:'all',typ:'all',reg:'all',star:false,sort:'rk',seg:'board',more:20}; UI.df.seg='room'; UI.drv=null; } /* draft day opens in the room once (owner 12-02) */
+    const v=UI.drv?null:UI.df&&UI.df.seg; if(v==='room'){ if(live)return draftViewMenu()+draftRoom(); UI.df.seg='board'; } if(v==='mock')return draftViewMenu()+draftMockView(); if(v==='show')return draftViewMenu()+draftShowView(); }
   const pool=draftPool();
   if(!pool.length&&!live)return draftViewMenu()+`<p class="small muted keep"><b>신인 드래프트</b> 올해 드래프트는 끝났습니다. 다음 해 참가 선수 명단은 새해에 나옵니다.</p>`+(d&&d.done?draftResults():''); /* 안내는 패널 밖 한 줄, 칸은 지명 결과에. 드래프트가 끝난 뒤에도 '보기 ▾'로 지난 드래프트 성적표에 갈 수 있게(카페 11-20) */
   const all=draftRanked(pool); dbAutoApply(all); /* 자동 정렬 유지(사용자가 켰을 때만) */

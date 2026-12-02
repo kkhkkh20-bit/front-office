@@ -13858,6 +13858,36 @@ T('[트리플A 도전 12-02] 트리플A의 40인 명단 선수와 젊은 유망�
   const has=(e,t)=>(kboWillOf(e).why||kboWillOf(e).W||[]).some(x=>String(x[0]||x).includes(t)); const v=e=>kboWillOf(e).v;
   ok(has(on,'40인 명단'),'40인 선수 이유'); ok(has(yng,'유망주'),'젊은 유망주 이유'); ok(!has(old,'40인 명단')&&!has(old,'유망주'),'베테랑은 해당 없음');
   const on2={...on,r40:null,a:29}; ok(v(on)<v({...on,a:on.a}) +1,'형식'); } finally { fImportFutureOn=on0; } });
+T('[드래프트 12-02 모의·소문] 8/1·8/22·9/5·전날 모의 드래프트: 1라운드는 실제 순서, 2차부터 소문 3개(사실 약 60%, 사실이면 그 구단 보드 1순위, 출처 힌트가 높을수록 사실 많음), 본 난수 무변경, 같은 날 두 번 내지 않음',()=>{ fresh(); const r0=__rngState();
+  G.day=KD(8,1); dmDaily(G.day); let M=dmOf(); ok(M&&M.V.length===1,'1차 없음'); const plan=(draftPlan()||[]).filter(k=>k.rd===1||(k.rd===0&&!k.terr)); ok(M.V[0].mk.length===plan.length&&M.V[0].mk.every((x,i)=>x[0]===plan[i].tid),'1라운드 순서'); ok(new Set(M.V[0].mk.map(x=>x[1])).size===M.V[0].mk.length,'중복 이름'); ok(!(M.R||[]).length,'1차에 소문');
+  ok((G.news||[]).some(n=>n.t.includes('모의 드래프트 1차')),'1차 기사 없음'); dmDaily(G.day); ok(dmOf().V.length===1,'같은 날 두 번');
+  G.day=KD(8,22); dmDaily(G.day); M=dmOf(); ok(M.V.length===2&&M.R.length===3,'2차·소문 '+M.R.length); ok(M.R.every(r=>r.tid!==G.user),'우리 구단 소문'); ok(M.V[1].rk.length===DM_TOP,'순위 수');
+  G.day=KD(9,5); dmDaily(G.day); G.day=G.cal.draft-1; dmDaily(G.day); ok(dmOf().V.length===4,'4차까지 '+dmOf().V.length);
+  const rk=dmRank(1), top=rk.slice(0,DM_BOARD); let n=0,t=0; const by=[[0,0],[0,0],[0,0]];
+  for(let v=1;v<=80;v++){ const R=dmRumors(v,rk); for(const r of R){ n++; by[r.cr][0]++; if(r.t){ t++; by[r.cr][1]++; const need=draftNeed(r.tid); const best=top.slice().sort((a,b)=>aiDraftScore(r.tid,b,need)-aiDraftScore(r.tid,a,need))[0]; ok(best.id===r.id,'사실 소문이 그 구단 1순위가 아님'); } else ok(top.slice(0,15).some(p=>p.id===r.id),'흘린 소문 대상'); } }
+  ok(t/n>.45&&t/n<.75,'사실 비율 '+(t/n).toFixed(2)); ok(by[2][1]/by[2][0]>by[0][1]/Math.max(1,by[0][0]),'출처 힌트 '+JSON.stringify(by));
+  ok(__rngState()===r0,'난수 변경'); const W0=WORLD_BUILD; WORLD_BUILD=1; try{ ok(dmPublish(2)===null,'월드 빌드 중 발행'); } finally{ WORLD_BUILD=W0; } });
+T('[드래프트 12-02 쇼케이스] 7/25 초청 24명, 8/12 측정: 실제 능력+고정 잡음, 모든 AI 구단 참석(오차 x0.85·비용 300만), 우리는 참석 x0.85 / 불참 x0.93, 초청 밖·월드 빌드는 그대로, 난수 무변경',()=>{ fresh(); const r0=__rngState();
+  G.day=KD(7,25); dmDaily(G.day); const S=scwOf(); ok(S&&S.ids.length===SCW_N&&!S.m,'초청 '+(S&&S.ids.length)); const P=S.ids.map(id=>G.players[id]); const b=P.find(p=>!p.isP), pt=P.find(p=>p.isP); ok(b&&pt,'투수·야수 초청');
+  const ai=G.teams.find(t=>t.id!==G.user).id, a0=aiDraftSd(ai,b), c0=team(ai).cash; ok(scwM(b,G.user)===1&&scwM(b,ai)===1,'측정 전');
+  ok(scwAttend('gm')===''&&S.att==='gm','참석 지정'); const e0=(G.spend&&G.spend.etc)||0;
+  G.day=KD(8,12); dmDaily(G.day); ok(S.m&&Object.keys(S.m).length===SCW_N,'측정 수'); ok(((G.spend&&G.spend.etc)||0)-e0===SCW_COST,'우리 비용'); ok(c0-team(ai).cash===SCW_COST,'AI 비용');
+  ok(scwM(b,G.user)===SCW_M_ATT,'참석 배수'); ok(Math.abs(aiDraftSd(ai,b)/a0-SCW_M_ATT)<1e-9,'AI 배수'); S.att=null; ok(scwM(b,G.user)===SCW_M_PUB,'불참 배수'); ok(scwAttend('gm')!=='','측정 뒤 참석 변경');
+  const out=dmPool().find(p=>!S.m[p.id]); ok(!out||scwM(out,G.user)===1&&scwM(out,ai)===1,'초청 밖');
+  for(const p of P){ const m=S.m[p.id]; ok(JSON.stringify(scwMeas(p))===JSON.stringify(m),'측정 고정'); if(p.isP)ok(Math.abs(m.v-veloOf(p))<=5,'구속이 능력과 다름 '+m.v+'/'+veloOf(p)); else ok(Math.abs(m.ev-(143+(p.r.pow-45)*.9+(p.r.con-45)*.2))<=10&&m.sp>=3.85&&m.sp<=4.9,'타구·주력 '+JSON.stringify(m)); }
+  ok(__rngState()===r0,'난수 변경'); const W0=WORLD_BUILD; WORLD_BUILD=1; try{ ok(scwM(b,ai)===1,'월드 빌드 중 배수'); } finally{ WORLD_BUILD=W0; } });
+T('[드래프트 12-02 룸] 지명 반응은 모의 순위·자리 필요로 남고, 맞교환 제안은 수락하지 않으면 AI 지명이 그대로이며, 수락하면 지명권 장부(pkOwn)와 순번 표가 같이 바뀐다',()=>{ fresh(); G.day=KD(8,1); dmDaily(G.day); G.day=G.cal.draft; startDraft(); const snap=JSON.stringify(G);
+  const run=off=>{ const d=G.draft; let g=0,nOf=0; while(!d.done&&g++<800){ if(off){ const of=ddtMaybe(); if(of){ nOf++; ok(!!d.offer,'제안 저장'); ddtAnswer(false); } } const pk=d.picks[d.cur]; if(pk.tid===G.user){ const id=userAutoPick(); if(id)doPick(id); else passCurrent(); } else { const id=aiDraftPick(pk.tid); if(id==null){ finishDraft(); break; } if(id===-1)passCurrent(); else doPick(id); } } return {s:d.picks.map(k=>k.tid+':'+k.pid).join(','),nOf,d}; };
+  const A1=run(false); G=JSON.parse(snap); const A2=run(true); ok(A1.s===A2.s,'제안을 거절했는데 지명이 바뀜'); ok(A2.nOf<=DDT_MAX,'제안 수 '+A2.nOf);
+  const d1=A1.d, got=d1.picks.filter(k=>k.pid>0); ok(Object.keys(d1.rx||{}).length===got.length,'반응 기록 수 '+Object.keys(d1.rx||{}).length+'/'+got.length); ok(got.slice(0,30).some(k=>d1.rx[k.pid][2].some(x=>x==='reach'||x==='slide'||x.startsWith('need:'))),'1~3라운드 반응 없음');
+  G=JSON.parse(snap); const d=G.draft; const i=d.picks.findIndex(k=>k.rd===1&&k.tid===G.user&&!k.terr&&!k.pri); const j=d.picks.findIndex((k,x)=>x>i&&k.rd===1&&k.tid!==G.user); ok(i>=0&&j>i,'준비'); const T0=d.picks[j].tid, s=d.picks.findIndex((k,x)=>x>j&&k.rd===2&&k.tid===T0); ok(s>j,'준비2');
+  const oi=d.picks[i].from??d.picks[i].tid, oj=d.picks[j].from??d.picks[j].tid; d.offer={k:'down',tid:T0,get:[j,s],give:[i]}; ok(ddtAnswer(true)===''&&!d.offer,'수락');
+  ok(d.picks[i].tid===T0&&d.picks[j].tid===G.user&&d.picks[s].tid===G.user,'순번 표'); ok(pkOwner(G.year,1,oi)===T0&&pkOwner(G.year,1,oj)===G.user,'지명권 장부'); const pl=draftPlan(); ok(pl.length===d.picks.length&&pl.every((k,x)=>k.tid===d.picks[x].tid),'draftPlan과 순번 표 불일치');
+  d.offer={k:'up',tid:T0,get:[0],give:[i]}; d.cur=1; ddtExpire(); ok(!d.offer,'지난 순번 제안이 남음'); });
+T('[드래프트 12-02 스카우트 이견] 두 아마추어 스카우트 평가가 2라운드 이상 갈릴 때만 보이고(3라운드 안 후보), 담당 지역 밖 스카우트 오차가 크며, 저장·난수를 바꾸지 않는다',()=>{ fresh(); G.day=KD(8,20); const A=G.scouts.filter(s=>(s.role||'am')==='am'); ok(A.length>=1,'준비'); if(A.length<2)G.scouts.push(Object.assign({},A[0],{id:'t1202',name:'박시험',region:REG.find(r=>r!==A[0].region)}));
+  const pool=dmPool(); for(const p of pool)p.gmSeen=G.year; const j=JSON.stringify(G), r0=__rngState(); const L=pool.map(p=>({p,s:scoutSplit(p)})).filter(x=>x.s);
+  ok(L.length>0,'이견 후보 없음'); ok(L.every(x=>Math.abs(x.s.a.rd-x.s.b.rd)>=SC2_GAP&&Math.min(x.s.a.rd,x.s.b.rd)<=3&&x.s.a.nm!==x.s.b.nm),'이견 기준'); ok(JSON.stringify(L.map(x=>x.s))===JSON.stringify(pool.map(p=>scoutSplit(p)).filter(Boolean)),'같은 결과');
+  ok(JSON.stringify(G)===j&&__rngState()===r0,'저장·난수 변경'); ok(sc2RdTxt(DRAFT_ROUNDS+1)==='지명 밖','표시'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
