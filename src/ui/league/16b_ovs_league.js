@@ -135,7 +135,7 @@ function ovlAlumView(){ const FT=inTabs('ovla',[['all','전체'],['mine','우리
     const club=hc&&h.lvl==='트리플A'?`<b>${ovqTeamBtn('트리플A',h.c,ovsClubNm(h))}</b> (트리플A · ${esc(a.club||a.lg)} 산하)`:`<b>${a.ci!=null&&a.ci>=0&&OVL_C[ovlKey(a.lg)]?ovqTeamBtn(a.lg,a.ci,a.club||a.lg):esc(a.club||a.lg)}</b>${a.club&&a.club!==a.lg?` (${esc(lgName(a.lg))})`:''}`;
     const act=a.foreign||a.cand?ovqRowActs(a.id):'';
     return `<div class="abr" data-a="ovlPlayer" data-v="${a.id}" role="button" tabindex="0">${a.from!=null?badge(a.from,26):''}<div><b>${esc(a.name)} <span class="small muted">${esc(a.pos)}${a.foreign?' · 외국인':''}${a.cand?' · 관찰했던 후보':''}</span></b>
-      <span class="small">${club}</span>${mvT}${ln}${tm}${ovsBackTag(a)?`<span class="small"><b>${esc(ovsBackTag(a))}</b></span>`:''}${act}</div></div>`; };
+      <span class="small">${club}${(()=>{ try{ return r40PillH(r40AbrStatus(a,h)); }catch(x){ return ''; } })()}</span>${mvT}${ln}${tm}${ovsBackTag(a)?`<span class="small"><b>${esc(ovsBackTag(a))}</b></span>`:''}${act}</div></div>`; };
   const list=csec(`국내 리그 출신 해외파 ${A.length}명${hiI('해외로 간 국내 선수, 리그를 떠나 해외에서 뛰는 외국인, 우리가 관찰하다 놓친 후보의 해외 성적입니다. 국내 리그 출신 외국인·관찰했던 후보는 미국 프로야구 밖에서 뛰면 영입 문의로 외국인 시장에 부를 수 있고, 국내 선수가 돌아오면 이 화면 위에 복귀 협상이 보입니다. 미국 프로야구 구단 소속이라도 실력이 모자라면 산하 트리플A에서 뜁니다. 시즌 중에는 지금까지의 기록이고, 시즌을 마치면 확정됩니다. 해외 기록은 외국인 영입·복귀 협상에서 우리와 다른 구단이 똑같이 참고합니다.')}`,
     ft+ovqBackList()+(L.length?`<div class="abl">${L.map(row).join('')}</div>`:emptyState('해외에서 뛰는 국내 리그 출신 선수가 없습니다.')));
   return list+`<div class="ovs-side">${ovsSumCard()}${ovsFeedCard()}</div>`; } /* 작업 화면 두 칸(PC는 나란히, 휴대폰은 칸 넘김): 해외파 목록 · 시즌 요약과 소식 */

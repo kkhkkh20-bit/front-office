@@ -1,0 +1,5 @@
+/* Big-league 40-man status pills (owner 12-02): 26인 / 40인 / 마이너 / DFA / 방출 next to overseas names, club roster count line. */
+.r40-st{margin-left:4px;font-size:11px;padding:0 5px;line-height:16px}
+.ov-public-player small .r40-st{vertical-align:0}
+.r40-club{margin:4px 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:4px}
+.r40-club b{font-variant-numeric:tabular-nums}

@@ -97,6 +97,7 @@
       "src/engine/market/35k_ovs_games.js",
       "src/engine/market/35g_overseas_rosters.js",
       "src/engine/market/35h_kbo_will.js",
+      "src/engine/market/35l_forty_man.js",
       "src/engine/staff/36_relations.js",
       "src/engine/finance/37_stadium.js",
       "src/engine/finance/37b_stadium_expand.js",
@@ -539,7 +540,8 @@
       "src/css/zz_features/31_patch_list.css",
       "src/css/zz_features/32_home_leaders.css",
       "src/css/zz_features/33_foreign_links.css",
-      "src/css/zz_features/40_review_fixes.css"
+      "src/css/zz_features/40_review_fixes.css",
+      "src/css/zz_features/41_forty_man.css"
     ],
     "graphics": [
       "src/gfx/matches/kart.js",
