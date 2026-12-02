@@ -11,6 +11,7 @@
 .pfh-nob{display:inline-block;width:18px;height:18px;border-radius:50%;border:1px dashed var(--line2)}
 .pfh-how{white-space:normal;min-width:120px;max-width:260px}.pfh-how b{display:block;font-size:13px}.pfh-how span{display:block;font-size:12px;color:var(--muted)}
 .pfh-awp{display:inline-block;font-size:12px;padding:1px 6px;margin:1px 2px;border-radius:8px;background:var(--panel2)}
+.pfh-awp.pfh-ag{color:var(--bad)}
 .pfh-aw{white-space:normal;min-width:80px}
 .pfh-t td:first-child,.pfh-t th:first-child,.sat-t td:first-child,.sat-t th:first-child{position:sticky;left:0;background:var(--panel);z-index:1}
 .pfh-sea{margin-top:12px;padding-top:8px;border-top:1px solid var(--line)}.pfh-sea h3{font-size:16px;margin:0}
