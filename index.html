@@ -5519,6 +5519,15 @@ body .fx-g b{white-space:normal!important;word-break:break-all;overflow:visible!
 .club-archive-list>.club-lore{margin:10px 4px 16px}.club-lore-played{font-size:13px;padding:5px 10px}.club-lore-room{display:flex;flex-direction:column;gap:10px;flex:1 1 0;min-height:0;min-width:0;overflow:hidden;padding:0 4px}.club-lore-picker{flex:none;min-width:0}.club-lore-picker label{display:flex;align-items:center;gap:8px;min-width:0;max-width:100%;font-size:12px}.club-lore-picker select{width:260px;min-width:0;max-width:100%;min-height:36px}.club-lore-room-team{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding-right:3px}.club-lore-room-team>h2{display:flex;align-items:center;gap:7px;font-size:16px;margin:0 0 8px}.club-lore-room-team>.card{margin:0}
 .club-lore-sheet section,.club-lore-sheet .sheet-head>div{min-width:0;overflow-wrap:anywhere}.club-lore-sheet .sheet-head p{margin:6px 0 0}.club-lore-person{display:flex;align-items:center;gap:16px;padding:14px 0}.club-lore-person>div{min-width:0}.club-lore-person h3{font-size:16px;margin:0 0 8px}.club-lore-person p{margin:0;line-height:1.7}.club-lore-sheet>section>h3{font-size:13px}
 @media(max-width:649px){.club-lore-legends{grid-template-columns:minmax(0,1fr)}.club-lore-facts{grid-template-columns:minmax(0,1fr)}.club-lore-person{gap:10px;align-items:flex-start}.club-lore-number.big{width:56px;height:72px;font-size:30px}.club-lore-person p{font-size:12px}.club-lore-timeline li{grid-template-columns:48px minmax(0,1fr);gap:6px}.club-lore.card{padding:10px}.club-lore-preview p{font-size:12px}}
+.leg-box{min-width:0;overflow-wrap:anywhere}
+.leg-row{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.leg-no{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:var(--panel2);border:1px solid var(--line2);font-weight:700;font-size:13px;font-variant-numeric:tabular-nums}
+.leg-main{display:flex;flex-direction:column;min-width:0;font-size:13px}.leg-main .lnk{align-self:flex-start;padding:0}.leg-main small{font-size:12px;line-height:1.45}
+.leg-acts{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}.leg-acts .btn{white-space:nowrap}.leg-dim{opacity:.55}
+.leg-qs h4{font-size:12px;color:var(--muted);margin:8px 0 2px}.leg-q{margin:2px 0;font-size:12px;line-height:1.5}.leg-q i{font-style:normal;color:var(--muted)}
+.leg-msg{margin:0 0 6px;padding:6px 8px;border:1px solid var(--line2);border-radius:5px;background:var(--panel2)}
+.leg-note{margin:6px 0 0}
+@media(max-width:560px){.leg-row{grid-template-columns:34px minmax(0,1fr)}.leg-acts{grid-column:2;justify-content:flex-start}}
 /* 경기장은 하나의 화면, 주변 패널은 현재 재생 시점의 기록만 보여 준다. */
 .cast.match-dashboard{height:calc(100dvh / var(--z,1));box-sizing:border-box;padding:10px;gap:6px;grid-template-rows:50px minmax(0,1fr) 30px 45px 84px 32px;background:#0b1118;color:#dce5ec;overflow:hidden;--md-line:#303d48;--md-panel:#17212b}
 .match-dashboard .cs-top{padding:0 8px;background:#141e28;border:1px solid var(--md-line);border-radius:5px;gap:8px;min-width:0}
@@ -19054,7 +19063,7 @@ function processDay(){ if(faDecisionBlock())return; if(!G.aiTruth&&!WORLD_BUILD)
   ownershipDaily();
   try{ stDaily(); }catch(e){} try{ cmDaily(); }catch(e){}
   try{ ivDaily(); }catch(e){}
-  try{ fanPulseDaily(); }catch(e){} try{ truckWeekly(); }catch(e){}
+  try{ fanPulseDaily(); }catch(e){} try{ truckWeekly(); }catch(e){} try{ legendDaily(); }catch(e){} /* club legends (22d) */
   try{ cwDaily(); }catch(e){} try{ aiPlanDaily(); }catch(e){} try{ gmAiFieldDaily(); }catch(e){} try{ achFirstDaily(); }catch(e){} try{ gmPlanDaily(); }catch(e){} try{ champDaily(); }catch(e){} try{ mgrVisit(); }catch(e){} try{ fdEvalDaily(); }catch(e){}
   try{ awPredDaily(); }catch(e){} /* 시상식 전날 예상 기사(93_award_race) */
   try{ awardsDaily(); }catch(e){} /* 미결 시상은 발표 연도와 실제 날짜로 처리한다. 연말에 정한 작년 시상도 다음 해에 이어진다. */
@@ -20891,7 +20900,7 @@ function playerLoadDefaults(p){if(!p.dt)p.dt=playerLoadValue(p,'dt',()=>rollDT()
 /* 캠프를 다시 여는 것이 아니라 그해 누락된 컨디션만 채운다. 이미 쌓인 피로·소모·경기 기록은 손대지 않는다. */
 function formLoadFix(){for(const p of Object.values(G.players)){if(p.team==null)continue;const old=p.sf;if(old&&(old.y==null||old.y===G.year)){if(old.y==null)old.y=G.year;if(old.v!=null&&old.lk!=null&&old.m!=null)continue;}const sf=playerLoadValue(p,'form:'+G.year,()=>{const sd=p.foreign?3:p.age>=33?2.4:2,x=R(),v=x<.09?N(-4.2,1.1):x<.15?N(3.4,1):N(0,sd);return {y:G.year,v:clamp(v*FORM_K,-6.5,6),m:0,lk:clamp(N(0,.012)*FORM_K,-.03,.03)};});if(old&&old.y===G.year){for(const k of ['v','m','lk'])if(old[k]==null)old[k]=sf[k];}else p.sf=sf;}G.formY=G.year;}
 function migrateDraft(){ worldReset(); try{ psCatchUp(G.day+1); }catch(e){} /* 불러온 저장의 지난 포스트시즌 차전은 다음 진행일로(검수 11-09zo) */ try{ syncMinSal(); }catch(e){} /* 불러온 해의 최저 연봉(검수 11-06: 2027년 세이브를 열자마자 2026년 기준으로 계약됨) */ /* 불러오기·가져오기 뒤 항상 부르는 자리 */
-  if(!G)return; try{ potBaseAll(false); }catch(e){} /* 시즌 기준 잠재력: 예전 저장은 처음 불러온 날 값으로 한 번만(65_cur_eval) */ try{ bdMigrate(); }catch(e){} try{ loanMigrate(); }catch(e){} try{ gmSalCapFix(); }catch(e){} /* loans (19b): idempotent, RNG-free */ /* 생년월일(04b_birth): 난수 없이 빈 값만 채운다(멱등) */ champEventsInit(); try{ psArchiveMetaMigrate(); }catch(e){} try{ awardListFix(); }catch(e){} try{ retirementMigrate(); }catch(e){} try{ awardHistoryMigrate(); }catch(e){} try{ storyCountersMigrate(); }catch(e){} /* 우승·시상·은퇴·이정표의 결정적 옛 저장 정리(검수 11-18 #614~643) */ try{ postFix(); }catch(e){} try{ ovsInquiryFix(); }catch(e){} try{ ovsMigrate(); }catch(e){} try{ ovsSeasonRecordFix(); }catch(e){} try{ fMarketPriceFix(); }catch(e){} /* 해외 신청·이력·수상 누락의 결정적 옛 저장 정리(검수 11-18 #584~613) */ try{ mailMigrate(); }catch(e){} try{ persMigrate(); }catch(e){} try{ sqMigrate(); }catch(e){} try{ nameMigrate(); }catch(e){} try{ amMigrate(); }catch(e){ console.error(e); } try{ amLeagueMigrate(); }catch(e){ console.error(e); } try{ franSelFix(); }catch(e){} /* 이직·야인 뒤 남은 전 구단 프랜차이즈 직접 지정(검수 11-17 #189) */ try{ amProLeakFix(); }catch(e){ console.error(e); } /* 카페 11-17: 프로 선수에 붙은 지명 뒤 아마 기록 줄 정리 */ try{ ntSaveFix(); }catch(e){ console.error(e); } try{ psRecordMigrate(); }catch(e){} /* 대표 통산 기록을 거부권 칸(p.ntc)에서 p.ntcr로(검수 11-17 #213) */ /* 카페 11-17: 프로 선수에 붙은 지명 뒤 아마 기록 줄 정리 */ try{ ciMigrate(); }catch(e){ console.error(e); } /* 이름 변경 대기·이름 이력 날짜·연고 이전 구장 수리(87_club_identity) */ try{ gmInit(); }catch(e){} try{ legMigrate(); }catch(e){} try{ legStadMigrate(); }catch(e){} try{ gmClubMigrate(); }catch(e){} try{ jobMigrate(); }catch(e){} try{ personalMigrate(); }catch(e){} try{ userLogMigrate(); }catch(e){} /* 경력·제안·개인 기록의 결정적 옛 저장 정리(검수 11-18 #554~583) */ try{ agInit(); }catch(e){ console.error(e); } /* 옛 저장(에이전시 8곳)을 에이전시 12곳·담당자 27명으로 옮긴다(결정적) */ if(!G.coach){ try{ coachInit(); }catch(e){} } else { try{ coachFill(); }catch(e){} } try{ fTmpStaleFix(); }catch(e){ console.error(e); } /* 옛 저장 수리: 이미 정리된 부상 대체 선수의 결정 버튼·다시 다친 원 선수 복귀 결정을 닫는다(검수 11-17 #233·#235) */ try{ futAggFix(); }catch(e){ console.error(e); } /* 옛 2군 합산 줄 WAR·wRC+ 고정(검수 11-17 #209·#210) */ try{ mcfMigrate(); }catch(e){} /* 감독이 바뀐 뒤 남은 전임 감독 상태 정리(검수 11-17) */ try{ rainMigrate(); }catch(e){ console.error(e); } try{ promoMigrate(); }catch(e){ console.error(e); } try{ ownershipIndieFix(); }catch(e){ console.error(e); } /* 검수 11-17: 우천 순연 표시·행사 예약·투자사 구단 매각 문구 수리(여러 번 불러도 같다) */ try{ coachRulesMigrate(); }catch(e){} /* 코치 영입 공통 규칙(89d): 떠난 코치를 가리키는 대행·옛 제안 정리 */ try{ trStintFix(); }catch(e){ console.error(e); } if(G.goals&&!G.goals.v&&G.goals.y===G.year){ /* 검수 11-17 #197: 트레이드 성과는 그 거래로 시작한 소속 기간만 */ /* 카페 11-17: 프로 선수에 붙은 지명 뒤 아마 기록 줄 정리 */ try{ const t=team(G.user); const base=projSupport(); const mm=t.owner==='profit'?.85:t.owner==='pr'?1:1.15; G.goals.sup=Math.max(G.goals.sup,Math.round(clamp(base*mm+.05,.2,1)*100)/100); }catch(e){} G.goals.v=2; } if(G.spend&&G.spend.coach==null)G.spend.coach=0; G.shortlist=G.shortlist||[]; for(const t of G.teams||[]){ const d=TEAM_DEF.find(x=>x.code===t.code); if(d)t.hue=d.hue; }
+  if(!G)return; try{ potBaseAll(false); }catch(e){} /* 시즌 기준 잠재력: 예전 저장은 처음 불러온 날 값으로 한 번만(65_cur_eval) */ try{ bdMigrate(); }catch(e){} try{ legendMigrate(); }catch(e){} /* club legends (22d): idempotent, RNG-free */ try{ loanMigrate(); }catch(e){} try{ gmSalCapFix(); }catch(e){} /* loans (19b): idempotent, RNG-free */ /* 생년월일(04b_birth): 난수 없이 빈 값만 채운다(멱등) */ champEventsInit(); try{ psArchiveMetaMigrate(); }catch(e){} try{ awardListFix(); }catch(e){} try{ retirementMigrate(); }catch(e){} try{ awardHistoryMigrate(); }catch(e){} try{ storyCountersMigrate(); }catch(e){} /* 우승·시상·은퇴·이정표의 결정적 옛 저장 정리(검수 11-18 #614~643) */ try{ postFix(); }catch(e){} try{ ovsInquiryFix(); }catch(e){} try{ ovsMigrate(); }catch(e){} try{ ovsSeasonRecordFix(); }catch(e){} try{ fMarketPriceFix(); }catch(e){} /* 해외 신청·이력·수상 누락의 결정적 옛 저장 정리(검수 11-18 #584~613) */ try{ mailMigrate(); }catch(e){} try{ persMigrate(); }catch(e){} try{ sqMigrate(); }catch(e){} try{ nameMigrate(); }catch(e){} try{ amMigrate(); }catch(e){ console.error(e); } try{ amLeagueMigrate(); }catch(e){ console.error(e); } try{ franSelFix(); }catch(e){} /* 이직·야인 뒤 남은 전 구단 프랜차이즈 직접 지정(검수 11-17 #189) */ try{ amProLeakFix(); }catch(e){ console.error(e); } /* 카페 11-17: 프로 선수에 붙은 지명 뒤 아마 기록 줄 정리 */ try{ ntSaveFix(); }catch(e){ console.error(e); } try{ psRecordMigrate(); }catch(e){} /* 대표 통산 기록을 거부권 칸(p.ntc)에서 p.ntcr로(검수 11-17 #213) */ /* 카페 11-17: 프로 선수에 붙은 지명 뒤 아마 기록 줄 정리 */ try{ ciMigrate(); }catch(e){ console.error(e); } /* 이름 변경 대기·이름 이력 날짜·연고 이전 구장 수리(87_club_identity) */ try{ gmInit(); }catch(e){} try{ legMigrate(); }catch(e){} try{ legStadMigrate(); }catch(e){} try{ gmClubMigrate(); }catch(e){} try{ jobMigrate(); }catch(e){} try{ personalMigrate(); }catch(e){} try{ userLogMigrate(); }catch(e){} /* 경력·제안·개인 기록의 결정적 옛 저장 정리(검수 11-18 #554~583) */ try{ agInit(); }catch(e){ console.error(e); } /* 옛 저장(에이전시 8곳)을 에이전시 12곳·담당자 27명으로 옮긴다(결정적) */ if(!G.coach){ try{ coachInit(); }catch(e){} } else { try{ coachFill(); }catch(e){} } try{ fTmpStaleFix(); }catch(e){ console.error(e); } /* 옛 저장 수리: 이미 정리된 부상 대체 선수의 결정 버튼·다시 다친 원 선수 복귀 결정을 닫는다(검수 11-17 #233·#235) */ try{ futAggFix(); }catch(e){ console.error(e); } /* 옛 2군 합산 줄 WAR·wRC+ 고정(검수 11-17 #209·#210) */ try{ mcfMigrate(); }catch(e){} /* 감독이 바뀐 뒤 남은 전임 감독 상태 정리(검수 11-17) */ try{ rainMigrate(); }catch(e){ console.error(e); } try{ promoMigrate(); }catch(e){ console.error(e); } try{ ownershipIndieFix(); }catch(e){ console.error(e); } /* 검수 11-17: 우천 순연 표시·행사 예약·투자사 구단 매각 문구 수리(여러 번 불러도 같다) */ try{ coachRulesMigrate(); }catch(e){} /* 코치 영입 공통 규칙(89d): 떠난 코치를 가리키는 대행·옛 제안 정리 */ try{ trStintFix(); }catch(e){ console.error(e); } if(G.goals&&!G.goals.v&&G.goals.y===G.year){ /* 검수 11-17 #197: 트레이드 성과는 그 거래로 시작한 소속 기간만 */ /* 카페 11-17: 프로 선수에 붙은 지명 뒤 아마 기록 줄 정리 */ try{ const t=team(G.user); const base=projSupport(); const mm=t.owner==='profit'?.85:t.owner==='pr'?1:1.15; G.goals.sup=Math.max(G.goals.sup,Math.round(clamp(base*mm+.05,.2,1)*100)/100); }catch(e){} G.goals.v=2; } if(G.spend&&G.spend.coach==null)G.spend.coach=0; G.shortlist=G.shortlist||[]; for(const t of G.teams||[]){ const d=TEAM_DEF.find(x=>x.code===t.code); if(d)t.hue=d.hue; }
   for(const k in G.mgr)mgrFix(G.mgr[k]); (G.mmarket||[]).forEach(mgrFix);
   if(!G.r68){ G.r68=true; for(const t of G.teams){ if(t.id===G.user)continue; const add=fillRoster(t.id,54); for(const p of add)delete p.dev; }
     const ua=fillRoster(G.user,ROSTER_MIN); if(ua.length)mail('운영팀','소속선수 한도 확대',`협회 규정의 소속선수 한도에 맞춰 정식 등록 한도가 ${ROSTER_MAX}명으로 늘었습니다. 최소 인원(${ROSTER_MIN}명)을 맞추려고 2군 선수 ${ua.length}명을 등록했습니다.`,{kind:'운영'}); }
@@ -20912,7 +20921,7 @@ function migrateDraft(){ worldReset(); try{ psCatchUp(G.day+1); }catch(e){} /* �
   /* 외국인 후보 채우기는 다음 날짜 진행(07_daily)에 맡긴다: 같은 저장을 두 번 열면 후보가 달라졌다(검수 11-09zr #13) */
   migrateDraftPool(); /* 학교 정보 하나가 없거나 풀이 작다는 이유로 저장한 후보를 다시 뽑지 않는다 */
   if(G.dmemo)for(const id in G.dmemo)if(!(G.players[id]&&G.players[id].prospect))delete G.dmemo[id]; /* 실제로 사라진 후보의 메모만 정리 */
-  recoverDraftLogs(); try{ hsJobUndo(); }catch(e){} try{ hsdMigrate(); }catch(e){ console.error(e); } /* 12-02 HS program redesign (13c_hs_dir) */ try{ prNaNFix(); prVoteFix(); }catch(e){} try{ scLocalHomeFix(); }catch(e){} draftClubInit(); try{ draftBoardSortMigrate(); }catch(e){} rchkInit(); sdObFix(); ctMilClauseFix(); sdContractFix(); salMilFix(); migrateMoveContracts(); faClosedFix(); aiBlockDates();
+  recoverDraftLogs(); try{ hsJobUndo(); }catch(e){} try{ hsdMigrate(); }catch(e){ console.error(e); } try{ schTieMigrate(); }catch(e){ console.error(e); } /* 12-02 HS program redesign (13c_hs_dir) */ try{ prNaNFix(); prVoteFix(); }catch(e){} try{ scLocalHomeFix(); }catch(e){} draftClubInit(); try{ draftBoardSortMigrate(); }catch(e){} rchkInit(); sdObFix(); ctMilClauseFix(); sdContractFix(); salMilFix(); migrateMoveContracts(); faClosedFix(); aiBlockDates();
   /* 검수 11-18 #731~750: 실제 구단·복무 상태를 복원한 뒤 소속별 기록을 조용히 정리한다. */
   pkMigrate(); try{ entryStaleFix(); }catch(e){} captainMigrate(); leadAdjMigrate(); playPromiseFix(); try{ faGrantMigrate(); }catch(e){} try{ trainingDelegationMigrate(); }catch(e){} try{ mentorStateMigrate(); }catch(e){} try{ campAttendanceMigrate(); }catch(e){} try{ retOutcomeMigrate(); }catch(e){} goalSupportFix(); foResFix(); ovsRenewFix(); try{ ovsSlimFix(); }catch(e){} try{ wpsMigrate(); }catch(e){} optProrationFix(); fovsMigrate(); facDealsMigrate(); try{ capexMigrate(); }catch(e){} newStadMigrate(); mreqDoneFix(); fTmpRecordFix(); flMigrate(); meTradeAgeMigrate();
   try{ psArchiveRainMigrate(); }catch(e){} try{ champGiftMigrate(); }catch(e){} try{ champFundMigrate(); }catch(e){} try{ archPsMigrate(); }catch(e){} try{ champArchiveMvpMigrate(); }catch(e){}
@@ -21366,7 +21375,7 @@ function doPick(pid){
   { G.sea.bonus=G.sea.bonus||{}; G.sea.bonus[pk.tid]=(G.sea.bonus[pk.tid]||0)+p.draft.bonus; } pk.pid=pid; d.cur++; try{ ddtExpire(); }catch(e){}
   chron('draft',`신인 ${dpkTxt(pk)} ${p.name}(${posLabel(p)}, ${p.age}세) 지명 · 계약금 ${money(p.draft.bonus)} · ${p.joinY}년 합류`,p.id,pk.tid,{source:'draft:'+d.y+':'+pk.no+':'+pk.rd+':'+pk.tid});
   if(mine&&p.father)try{ sonDrafted(p); }catch(e){} /* 옛 선수의 아들(11-09r) */
-  if(p.gmVis&&p.gmVis.t===pk.tid&&p.gmVis.y===G.year)p.mor=clamp((p.mor??62)+4,0,100); /* 단장이 직접 찾아왔던 구단에 지명되면 조금 반긴다 */
+  if(p.gmVis&&p.gmVis.t===pk.tid&&p.gmVis.y===G.year)p.mor=clamp((p.mor??62)+4,0,100); try{ schTieDraftMood(p,pk.tid); }catch(e){} /* close to his high school (91c) */ /* 단장이 직접 찾아왔던 구단에 지명되면 조금 반긴다 */
   if(mine)addLog(`${dpkTxt(pk)}로 ${p.name}(${p.college?'대졸':'고졸'}·${posLabel(p)})을(를) 지명했습니다.`);
   if(pk.tid!==G.user&&(G.shortlist||[]).includes(pid)){ (d.lost=d.lost||[]).push({pid,tid:pk.tid,rd:pk.rd,no:pk.no,nm:p.name}); }
   G.shortlist=(G.shortlist||[]).filter(x=>x!==pid);
@@ -21563,7 +21572,7 @@ function amGenEntry(gy,col,lvAdj){ const ageS=col?22:18; const T=clamp(N(43,8)+(
 function amGenCohort(gy,col,n){ const U=amPipe(); const lv=draftLevelAdj(); for(let i=0;i<n;i++){ const e=amGenEntry(gy,col,lv); U.L[e.id]=e; } }
 const AM_NH=()=>Math.round(DRAFT_POOL*.7), AM_NC=()=>DRAFT_POOL-AM_NH();
 /* 겨울 성장: 계획분 + 개인 편차 + 감독 성향(육성형이 가장 크다) */
-function amGrowAll(){ const U=amPipe(), FM=schFacMaps(); /* facility profile, zero-mean over schools (91b_school_rules; null in world build/replay) */ for(const e of Object.values(U.L)){ const sty=e.c?null:amSty(e.s); const inc=(e.gp.shift()||0)+N(0,.9)*(sty==='자율형'?1.35:1)+(AM_STY_GROW[sty]||0)+(e.c?0:schSponGrow(e.s)+hsdGrow(e.s,FM)); if(FM&&!e.c&&FM.j[e.s])e.inj=Math.round(clamp(e.inj-FM.j[e.s],.01,.6)*10000)/10000; /* weight room / turf: injury proneness eases a little */ /* 운영 이사 시설·전지훈련(13c_hs_dir, 맡지 않으면 시설 0) */
+function amGrowAll(){ const U=amPipe(), FM=schFacMaps(); /* facility profile, zero-mean over schools (91b_school_rules; null in world build/replay) */ for(const e of Object.values(U.L)){ const sty=e.c?null:amSty(e.s); const inc=(e.gp.shift()||0)+N(0,.9)*(sty==='자율형'?1.35:1)+(AM_STY_GROW[sty]||0)+(e.c?0:schSponGrow(e.s)+hsdGrow(e.s,FM)+schTieGrow(e.s)); if(FM&&!e.c&&FM.j[e.s])e.inj=Math.round(clamp(e.inj-FM.j[e.s],.01,.6)*10000)/10000; /* weight room / turf: injury proneness eases a little */ /* 운영 이사 시설·전지훈련(13c_hs_dir, 맡지 않으면 시설 0) */
     for(const k in e.r)e.r[k]=Math.round(clamp(e.r[k]+inc+N(0,.6),2,80)*10)/10;
     if(e.ht<(e.P?190:186)&&R()<.5){ e.ht+=1; e.wt+=1; } e.wt+=ri(0,2); } }
 /* 해마다 1월 1일(makeDraftClass): 지난 시즌 정리(학교 전력 변화) → 겨울 성장 → 새 1학년 입학. 같은 해에 두 번 불러도 한 번만 */
@@ -25603,6 +25612,193 @@ function clubLoreReservedNos(tid){
   if(WORLD_BUILD>0)return [];
   const D=clubLoreFor(tid);return D?(D.legends||[]).filter(p=>p.retiredNo).map(p=>({name:p.name,no:p.no,pid:p.id,preset:true})):[];
 }
+/* ===== Club legends (owner 12-02, FM-style): retired players strongly tied to a club talk about it =====
+ Who: preset lore legends (new careers that took the club lore) + retired OB people (G.ob) with a long, strong
+ spell at the club (6+ seasons and WAR 15+, or a retired number / hall of fame). Top LEG_N per club by a fixed score.
+ What they do, same rules for every club (user and AI):
+ - React to facts: franchise star leaving, star signing, manager hire/fire, long slump, title race, title, major record.
+   Interview quote in the news (our club) or the league wire (other clubs, big events only).
+ - Their opinion moves that club's fan mood a little: at most LEG_CAP up and LEG_CAP down per club per season,
+   one opinion per club per LEG_CLUB_CD days, one per legend per LEG_ONE_CD days. Clubs without a fan-mood ledger
+   (prOf null, i.e. never managed) count the cap but have nothing to move, as in other fan effects.
+ - Advice mail to the GM (our club only, no popup): a young player at the legend's old position, with real numbers.
+ - Invitations: ceremony / first pitch (fan +1..2, cost LEG_CER_C from fan marketing, 2 per club per season) and
+   spring camp guest coach (cost LEG_CAMP_C, one per camp; up to 5 young players at the legend's position get
+   season form +LEG_CAMP_FX at camp end). AI clubs invite on hash rules with the same costs and effects.
+ - Personality by hash (outspoken / loyal / critical) changes tone and how often they talk; relation to the club
+   (0..100) drops when favourites are sold and rises with invitations; below LEG_REL_NO they decline invitations.
+ Main RNG: never used. Everything runs inside withRng(rngHash(...)) and decisions use uniform hashes (legU).
+ New game: nothing runs during buildWorld (WORLD_BUILD) and state G.legend is created on the first played day. */
+const LEG_N=3, LEG_CAP=3, LEG_CLUB_CD=7, LEG_ONE_CD=21, LEG_CER_C=20, LEG_CAMP_C=30, LEG_CER_MAX=2, LEG_CAMP_FX=.4, LEG_CAMP_N=5, LEG_REL_NO=30, LEG_ADV_MAX=3;
+const LEG_PERS={out:{l:'거침없는 입담',f:1.3,neg:1.25,pos:1.1,base:60},loyal:{l:'구단 충성파',f:.8,neg:.6,pos:1,base:70},crit:{l:'쓴소리 담당',f:1,neg:1.2,pos:.6,base:52}};
+const LEG_EVP={sell:.85,sign:.45,fire:.6,hire:.5,slump:.55,race:.5,champ:.9,record:.35};
+const legU=(k,id)=>rngHash('leg',k,id)/4294967296; /* uniform hash in [0,1) */
+const legJ=(w,a,b)=>{ w=String(w); const c=w.trim().slice(-1), k=c.charCodeAt(0); let j=null; if(k>=0xAC00&&k<=0xD7A3)j=(k-0xAC00)%28>0; else if(/[0-9]/.test(c))j=!![1,1,0,1,0,0,1,1,1,0][+c]; return w+(j===false?b:a); };
+const legGroupPos=s=>{ s=String(s||''); return /투수|선발|불펜|마무리|중간/.test(s)?'P':/포수/.test(s)?'C':/1루|2루|3루|유격|내야/.test(s)?'IF':/외야|좌익|중견|우익/.test(s)?'OF':'H'; };
+const legGroupP=p=>p.isP?'P':p.pos==='C'?'C':['1B','2B','3B','SS'].includes(p.pos)?'IF':['LF','CF','RF'].includes(p.pos)?'OF':'H';
+const legGroupOk=(g,p)=>g===legGroupP(p)||(g==='H'&&!p.isP);
+const LEG_GL={P:'투수',C:'포수',IF:'내야',OF:'외야',H:'야수'};
+function legState(){ if(!G.legend||typeof G.legend!=='object')G.legend={v:1,base:null}; legendMigrate(); return G.legend; }
+/* Old saves and new fields: normalize only. Idempotent, no RNG, no events (the first played day only records a baseline). */
+function legendMigrate(){ const S=G&&G.legend; if(!S||typeof S!=='object')return; for(const k of ['seen','tm','cd','lc','cap','rel','inv','adv','camp'])if(!S[k]||typeof S[k]!=='object'||Array.isArray(S[k]))S[k]={}; if(!Array.isArray(S.log))S.log=[]; if(S.log.length>60)S.log.length=60; S.v=1; }
+function legPers(id,loy){ const x=legU('legPers',id)+(Number.isFinite(loy)?(loy-12)/40:0); return x>.64?'loyal':x<.3?'crit':'out'; }
+/* --- who: deterministic, read-only --- */
+let _legC=null;
+function clubLegends(tid){ if(tid==null||typeof G==='undefined'||!G||!team(tid))return []; const key=[G.day,(G.ob||[]).length,(G.legends||[]).length].join(':');
+  if(!_legC||_legC.g!==G||_legC.k!==key)_legC={g:G,k:key,m:{}}; if(_legC.m[tid])return _legC.m[tid];
+  const L=[];
+  const lore=typeof clubLoreFor==='function'?clubLoreFor(tid):null;
+  for(const p of (lore&&lore.legends)||[]){ const ry=(String(p.career||'').match(/(\d{4})년 은퇴/)||[])[1], ends=[...String(p.career||'').matchAll(/(\d{4})–(\d{4})/g)].map(m=>+m[2]);
+    L.push({id:p.id,src:'lore',name:p.name,no:p.no??null,pos:p.pos,g:legGroupPos(p.pos),tid,ys:null,war:null,retNo:!!p.retiredNo,hof:false,retY:ry?+ry:(ends.length?Math.max(...ends):null),career:p.career||'',sum:p.summary||'',score:p.retiredNo?70:55,pers:legPers(p.id),busy:null,media:false}); }
+  const rn=typeof retNosOf==='function'?retNosOf(tid):[];
+  for(const o of G.ob||[]){ const c=o.tys?o.tys[tid]:(o.team===tid?{ys:o.ys,war:o.mineWar??o.war}:null); if(!c||!(c.ys>0))continue; const war=+c.war||0, ys=c.ys;
+    const row=rn.find(r=>(r.ob!=null&&r.ob===o.id)||(r.pid!=null&&r.pid===o.fid)), age=Number.isFinite(o.age)&&Number.isFinite(o.retY)?o.age+(G.year-o.retY):null;
+    if(age!=null&&age>85)continue;
+    if(!((ys>=6&&war>=15)||row||(o.hof&&ys>=8)))continue;
+    L.push({id:o.id,src:'ob',ob:o.id,name:o.name,no:row?row.no:(Number.isInteger(o.no)?o.no:null),pos:o.pos,g:legGroupPos(o.pos),tid,ys,war:+war.toFixed(1),retNo:!!row,hof:!!o.hof,retY:o.retY??null,age,career:'',sum:'',score:war+ys*1.5+(row?25:0)+(o.hof?12:0),pers:legPers(o.id,o.pers&&o.pers.loy),busy:null,media:o.path==='media'}); }
+  L.sort((a,b)=>b.score-a.score||String(a.id).localeCompare(String(b.id)));
+  const top=L.slice(0,LEG_N);
+  for(const x of top){ x.st=clamp((x.score-20)/70,0,1); if(x.src!=='ob')continue; const o=(G.ob||[]).find(q=>q.id===x.ob); let w=null; try{ w=o&&typeof obWhere==='function'?obWhere(o):null; }catch(e){} if(w&&['mgr','gm','coach','scout','front'].includes(w.k))x.busy=w.t; else if(w&&w.t)x.now=w.t; }
+  return (_legC.m[tid]=top); }
+const legRelKey=(tid,id)=>tid+'|'+id;
+function legRel(tid,L){ const S=G.legend, v=S&&S.rel&&S.rel[legRelKey(tid,L.id)]; return Number.isFinite(v)?v:LEG_PERS[L.pers].base+(L.retNo?5:0); }
+function legRelAdd(tid,L,d){ const S=legState(); S.rel[legRelKey(tid,L.id)]=clamp(Math.round(legRel(tid,L)+d),0,100); }
+const legRelWord=v=>v>=70?'각별함':v>=50?'원만함':v>=LEG_REL_NO?'서먹함':'틀어짐';
+const legDesc=(L,T)=>`${L.ys?`${T}에서 ${L.ys}시즌을 뛴 `:''}${T} 레전드 ${L.name}${L.no!=null?`(${L.no}번)`:''}`;
+/* --- fan mood: bounded per club per season --- */
+function legFan(tid,d){ if(!d)return 0; const S=legState(); const C=S.cap[tid]&&S.cap[tid].y===G.year?S.cap[tid]:(S.cap[tid]={y:G.year,p:0,n:0});
+  let x=d>0?Math.min(d,LEG_CAP-C.p):-Math.min(-d,LEG_CAP-C.n); x=Math.round(x*10)/10; if(!x)return 0;
+  if(x>0)C.p=Math.round((C.p+x)*10)/10; else C.n=Math.round((C.n-x)*10)/10; if(tid===ME())prInit(); const pr=prOf(tid); if(pr)pr.fan=clamp(pr.fan+x,0,100); return x; }
+/* --- interview lines: fact-tied, picked by hash --- */
+const LEG_Q={
+  sell:{loyal:[c=>`${legJ(c.P,'은','는')} ${c.T} 팬들이 함께 키운 선수입니다. 떠나보내는 마음이 무겁네요.`,c=>`저도 ${c.T} 유니폼만 입고 뛰었습니다. ${c.P}의 빈자리는 쉽게 채워지지 않을 겁니다.`,c=>`${c.P}에게 고맙다는 말부터 하고 싶습니다. 팬들도 같은 마음일 거예요.`],
+    crit:[c=>`${legJ(c.P,'을','를')} 보내는 건 구단의 얼굴을 내주는 일입니다. 프런트가 팬들에게 설명해야 합니다.`,c=>`계산기만 두드려서 ${legJ(c.P,'을','를')} 내보냈다면 틀린 계산입니다. 팀의 역사는 숫자로만 쌓이지 않아요.`,c=>`${c.P} 같은 선수가 떠나는 팀이 우승을 말할 수 있을까요? 다시 생각해 봐야 합니다.`],
+    out:[c=>`솔직히 이해가 안 됩니다. ${c.P} 같은 선수를 왜 내보냅니까?`,c=>`${c.P} 이적 소식에 저도 전화기를 몇 번이나 들었다 놨습니다. 팬들 마음은 오죽하겠어요.`,c=>`${c.T}의 상징 하나가 또 사라졌습니다. 이러면 팬들이 정을 붙이기 어렵습니다.`]},
+  sign:{loyal:[c=>`${legJ(c.P,'이','가')} ${c.T} 유니폼을 입는다니 반갑습니다. ${c.G} 쪽에 확실히 힘이 생깁니다.`,c=>`좋은 선수가 왔네요. 이제 중요한 건 ${legJ(c.P,'이','가')} 이 팀 문화에 녹아드는 겁니다.`],
+    crit:[c=>`${c.P} 영입에 큰돈을 썼다면 결과로 보여줘야 합니다. 영입만으로 우승하는 팀은 없어요.`,c=>`${legJ(c.P,'은','는')} 좋은 선수입니다. 다만 우리 유망주들 자리가 줄어드는 건 따져 봐야죠.`],
+    out:[c=>`${c.P} 영입, 이건 잘한 겁니다. 올 시즌 ${c.T} 경기가 기대됩니다.`,c=>`${legJ(c.P,'이','가')} 오면서 ${c.G} 경쟁이 붙겠네요. 기존 선수들도 긴장해야 합니다.`]},
+  fire:{loyal:[c=>`${c.M} 감독도 최선을 다했을 겁니다. 다만 이 팀은 기다려 주는 팀이 아니죠.`,c=>`감독이 바뀌면 선수들이 가장 먼저 흔들립니다. 고참들이 중심을 잡아 줘야 해요.`],
+    crit:[c=>`감독만 바꾼다고 달라지지 않습니다. 선수 구성부터 다시 봐야 합니다.`,c=>`${c.M} 감독 한 사람에게 책임을 다 지우는 건 공정하지 않습니다. 프런트도 돌아봐야 해요.`],
+    out:[c=>`또 감독 교체입니다. ${c.T}는 언제쯤 한 방향으로 갈 수 있을까요?`,c=>`${c.M} 감독 경질은 예상했지만 시점이 아쉽습니다.`]},
+  hire:{loyal:[c=>`${c.M} 감독에게 시간을 줘야 합니다. 저도 팬으로서 응원하겠습니다.`,c=>`새 감독이 왔으니 선수들도 새 마음으로 뛸 겁니다. ${c.T}다운 야구를 기대합니다.`],
+    crit:[c=>`${c.M} 감독이 어떤 야구를 할지 아직 모르겠습니다. 첫 달을 지켜보겠습니다.`,c=>`감독 선임은 시작일 뿐입니다. 코치진과 선수 구성이 뒷받침돼야죠.`],
+    out:[c=>`${c.M} 감독, 기대가 큽니다. 선수들 눈빛부터 바뀌었으면 좋겠네요.`,c=>`${c.M} 감독에게 필요한 건 첫해 성적보다 프런트의 신뢰입니다.`]},
+  slump:{loyal:[c=>c.n>=5?`${c.n}연패라도 고개 숙일 필요 없습니다. 저 때도 이런 시기는 있었어요.`:`최근 20경기 ${c.w}승이라도 시즌은 깁니다. 팬들이 조금만 더 믿어 주셨으면 합니다.`,c=>`지금은 서로 탓할 때가 아닙니다. ${c.T}는 이런 고비를 넘어 온 팀이에요.`],
+    crit:[c=>c.n>=5?`${c.n}연패는 우연이 아닙니다. 준비 과정부터 다시 봐야 해요.`:`최근 20경기 ${c.w}승입니다. 이 정도면 운이 아니라 실력 문제죠.`,c=>`선수들 표정에 절실함이 안 보입니다. 기본부터 다시 해야 합니다.`],
+    out:[c=>c.n>=5?`${c.n}연패를 하는 동안 바뀐 게 뭡니까? 뭐라도 바꿔야 합니다.`:`최근 20경기 ${c.w}승, 팬들 속이 타들어 갑니다.`,c=>`지금 ${legJ(c.T,'은','는')} 수비부터 무너져 있어요. 투수들이 버틸 수가 없습니다.`]},
+  race:{loyal:[c=>`${c.T}가 ${c.gb}경기 차 선두입니다. 마지막 몇 주는 체력 싸움이에요. 불펜을 아껴야 합니다.`,c=>`이 분위기, 제가 뛰던 시절이 생각납니다. 끝까지 방심하지 말았으면 합니다.`],
+    crit:[c=>`${c.gb}경기 차는 안심할 차이가 아닙니다. 지금부터 한 경기 한 경기가 결승전이에요.`],
+    out:[c=>`올해는 됩니다. ${c.gb}경기 차, 이대로 밀고 가야죠!`,c=>`선두 ${c.T}, 팬들 목소리가 커질 때입니다.`]},
+  champ:{loyal:[c=>`${c.y}년 우승을 축하합니다. ${c.T} 유니폼이 이렇게 자랑스러운 날이 또 올 줄 알았습니다.`,c=>`팬들과 함께 기다린 우승입니다. 후배들에게 고맙다고 말하고 싶어요.`],
+    crit:[c=>`축하할 일입니다. 다만 한 번으로 끝나면 안 됩니다. 지키는 게 더 어렵습니다.`,c=>`${c.y}년 우승, 잘했습니다. 이제 이 전력을 어떻게 유지할지가 숙제예요.`],
+    out:[c=>`${c.y}년 ${c.T} 우승! 오늘은 저도 팬으로 돌아가 마음껏 기뻐하겠습니다.`,c=>`이 맛에 야구합니다. ${c.T} 선수들 정말 대단합니다.`]},
+  record:{loyal:[c=>`${c.P}의 기록은 ${c.T} 역사에 남을 겁니다. 후배가 이런 기록을 쓰니 기분이 좋네요.`],
+    crit:[c=>`${c.P} 기록은 축하합니다. 이제 팀 성적으로 이어져야 의미가 커집니다.`],
+    out:[c=>`${c.P}, 정말 대단합니다. 저도 못 해 본 기록이에요.`]}
+};
+const legPick=(A,k)=>A[Math.floor(legU('legQ',k)*A.length)%A.length];
+function legShort(q){ const m=String(q).match(/^[^.?!]*[.?!]?/), s=(m?m[0]:String(q)).trim(); /* no lookbehind: old iOS */ return s.length>34?s.slice(0,33)+'…':s; }
+/* one reaction; returns the log row or null */
+function legendReact(ev){ const tid=ev.tid; if(tid==null||!team(tid))return null; const S=legState(), key=ev.key;
+  if(ev.k!=='champ'&&G.day-(S.cd[tid]??-99)<LEG_CLUB_CD)return null;
+  const Ls=clubLegends(tid).filter(L=>!L.busy&&G.day-(S.lc[L.id]??-99)>=LEG_ONE_CD); if(!Ls.length)return null;
+  const p=ev.pid!=null?G.players[ev.pid]:null;
+  const L=Ls.slice().sort((a,b)=>((p&&legGroupOk(b.g,p))?1:0)-((p&&legGroupOk(a.g,p))?1:0)||legU('legWho',key+':'+a.id)-legU('legWho',key+':'+b.id))[0];
+  const P=LEG_PERS[L.pers], go=Math.min(.97,(LEG_EVP[ev.k]||.4)*P.f*(L.media?1.2:1)); if(legU('legGo',key+':'+L.id)>=go)return null;
+  const rel=legRel(tid,L), T=tshort(tid), m=G.mgr&&G.mgr[tid];
+  const c={T,P:p?p.name:(ev.pn||''),G:p?LEG_GL[legGroupP(p)]:'',M:ev.nm||(m&&m.name)||'새',n:ev.n||0,w:ev.w??0,gb:ev.gb??0,y:ev.y??G.year};
+  const A=(LEG_Q[ev.k]||{})[L.pers]||[]; if(!A.length)return null; const q=legPick(A,key+':'+L.id)(c);
+  let v={sell:-1,slump:-1,champ:1,race:1,record:.5,sign:L.pers==='crit'?0:1,fire:L.pers==='loyal'?0:-1,hire:L.pers==='crit'?0:.6}[ev.k]||0;
+  if(v>0&&rel<45)v*=.5; const d=v?Math.round(v*(.6+.6*L.st)*(v<0?P.neg:P.pos)*10)/10:0;
+  S.cd[tid]=G.day; S.lc[L.id]=G.day; if(ev.k==='sell')legRelAdd(tid,L,-6); else if(ev.k==='champ')legRelAdd(tid,L,5); else if(ev.k==='fire')legRelAdd(tid,L,-2);
+  const fx=legFan(tid,d), mine=tid===ME();
+  const row={d:G.day,y:G.year,tid,id:L.id,n:L.name,k:ev.k,q,fx}; S.log.unshift(row); if(S.log.length>60)S.log.length=60;
+  const title=`${T} 레전드 ${L.name} "${legShort(q)}"`, fact=ev.fact?` ${ev.fact}`:'';
+  if(mine)news('구단',title,`${legDesc(L,T)}이(가) 인터뷰에서 말했다. "${q}"${fact}`,0,{tid,ref:p?p.id:null});
+  else if(['sell','champ','fire'].includes(ev.k))wire('레전드',`${title}`,{tid,ref:p?p.id:null});
+  return row; }
+/* --- facts --- */
+function legStarMap(prev){ const L=[]; for(const p of Object.values(G.players||{}))if(p&&p.team!=null&&!p.fdPool&&!p.prospect)L.push(p);
+  const top=new Set(L.sort((a,b)=>ovr(b)-ovr(a)||a.id-b.id).slice(0,50).map(p=>p.id)), out={};
+  for(const p of L)if(top.has(p.id)||(p.fr&&p.fr.tid!=null))out[p.id]=p.team;
+  for(const id in prev||{}){ if(id in out)continue; const p=G.players[id]; if(p&&p.team==null&&p.retY==null)out[id]=prev[id]; } /* unsigned FA / abroad: remember the last club */
+  return out; }
+function legWireKey(w){ return 'w:'+w.d+':'+w.k+':'+w.t; }
+function legEvents(S){ const ev=[], o=dobj(G.day), per=period();
+  for(const w of G.wire||[]){ if(w.d<G.day-3)break; const k=legWireKey(w); if(S.seen[k]!=null)continue; S.seen[k]=G.day; if(w.tid==null)continue;
+    if(w.k==='감독'&&w.x&&(w.x.hire||w.x.fire))ev.push({k:w.x.hire?'hire':'fire',tid:w.tid,nm:w.x.hire?((G.mgr[w.tid]||{}).name):w.x.nm,key:k});
+    else if(w.k==='기록'&&w.x&&w.x.feat&&w.ref!=null&&G.players[w.ref]&&G.players[w.ref].team===w.tid)ev.push({k:'record',tid:w.tid,pid:w.ref,key:k,fact:w.t}); }
+  const cur=legStarMap(S.tm);
+  for(const id in cur){ const a=S.tm[id], b=cur[id], p=G.players[id]; if(a==null||b==null||a===b||!p)continue; const k='mv:'+id+':'+G.day;
+    if(p.fr&&p.fr.tid===a&&!p.foreign)ev.push({k:'sell',tid:a,pid:p.id,key:k+':s',fact:`${p.name}은(는) ${tshort(b)}(으)로 떠났다.`});
+    if(!p.foreign)ev.push({k:'sign',tid:b,pid:p.id,key:k+':i',fact:`${p.name}은(는) ${tshort(a)}에서 왔다.`}); }
+  S.tm=cur;
+  const h=(G.history||[]).slice(-1)[0]; if(h&&h.champ!=null&&S.seen['champ:'+h.y]==null){ S.seen['champ:'+h.y]=G.day; ev.push({k:'champ',tid:h.champ,y:h.y,key:'champ:'+h.y}); }
+  if(per==='season'&&o.w===1){ let st=null; try{ st=standingsNow(); }catch(e){}
+    for(const t of G.teams){ const tl=(G.sea&&G.sea.tl&&G.sea.tl[t.id])||[]; if(tl.length<15)continue; let n=0; for(let i=tl.length-1;i>=0&&tl[i][0]<0;i--)n++; const w20=tl.slice(-20).filter(x=>x[0]>0).length;
+      const sk='slump:'+t.id; if((n>=7||(tl.length>=30&&w20<=5))&&G.day-(S.seen[sk]??-99)>=30){ S.seen[sk]=G.day; ev.push({k:'slump',tid:t.id,n:n>=5?n:0,w:w20,key:sk+':'+G.day}); } }
+    if(st&&st.length>1&&G.day>=G.cal.end-24){ const a=st[0], b=st[1], gb=((a.w-a.l)-(b.w-b.l))/2, rk='race:'+G.year; if(gb>=3&&S.seen[rk]==null){ S.seen[rk]=G.day; ev.push({k:'race',tid:a.tid,gb,key:rk}); } } }
+  return ev; }
+/* --- advice to our GM (mail, no popup) --- */
+function legAdvice(S){ const tid=ME(); if(tid<0||!team(tid))return null; const o=dobj(G.day); if(o.d!==12||![5,7,12].includes(o.m))return null;
+  const A=S.adv.y===G.year?S.adv:(S.adv={y:G.year,n:0,l:{}}); if(A.n>=LEG_ADV_MAX||A['m'+o.m])return null; A['m'+o.m]=1;
+  const Ls=clubLegends(tid).filter(L=>!L.busy&&!A.l[L.id]&&legRel(tid,L)>=45); if(!Ls.length)return null;
+  const L=Ls.slice().sort((a,b)=>legU('legAdv',G.year+':'+o.m+':'+a.id)-legU('legAdv',G.year+':'+o.m+':'+b.id))[0]; if(legU('legAdvGo',G.year+':'+o.m+':'+L.id)>=.65*LEG_PERS[L.pers].f)return null;
+  const ys=o.m===12?G.year:G.year, C=domestic(tid).filter(p=>p.age<=24&&legGroupOk(L.g,p)).sort((a,b)=>(b.pot||0)-(a.pot||0)||a.age-b.age||a.id-b.id); const p=C[0]; if(!p)return null;
+  const one=seasonTotalT(p,ys,'1군',tid), fut=seasonTotalT(p,ys,'퓨처스',tid); let line='', tip='';
+  if(p.isP){ const o1=one&&one.outs||0, f1=fut&&fut.outs||0, e1=o1?pRate(one).era:null, ef=f1?pRate(fut).era:null, bb=o1?pRate(one).bb9:null;
+    line=o1?`올해 1군 ${Math.floor(o1/3)}이닝 평균자책점 ${e1.toFixed(2)}`:f1?`올해 퓨처스 ${Math.floor(f1/3)}이닝 평균자책점 ${ef.toFixed(2)}`:'아직 올해 등판 기록이 많지 않습니다';
+    tip=o1<60&&f1>=60&&ef<=3.6?'퓨처스에서는 증명했습니다. 1군 불펜에서 짧게라도 던지게 해 보세요.':o1>=45&&bb>=5?'볼넷이 많습니다. 구속보다 초구 스트라이크를 먼저 주문하세요.':o1>=150?'이닝이 많이 쌓였습니다. 어린 어깨는 한번 무리하면 오래갑니다.':'서두르지 말고 한 가지 구종을 확실히 만들게 해 주세요.'; }
+  else { const pa=one&&one.pa||0, fp=fut&&fut.pa||0, op=pa?bRate(one).ops:null, of=fp?bRate(fut).ops:null;
+    line=pa?`올해 1군 ${pa}타석 OPS ${op.toFixed(3).replace(/^0/,'')}`:fp?`올해 퓨처스 ${fp}타석 OPS ${of.toFixed(3).replace(/^0/,'')}`:'아직 올해 타석 기록이 많지 않습니다';
+    tip=pa<60&&fp>=80&&of>=.8?'퓨처스에서 칠 만큼 쳤습니다. 1군 타석을 꾸준히 줘 볼 때입니다.':pa>=80&&op<.65?'타석에서 조급해 보입니다. 하위 타순에서 부담을 덜어 주세요.':pa>=80?'지금처럼 꾸준히 내보내 주세요. 이 나이에 경기 경험만큼 좋은 코치는 없습니다.':'수비에서 믿음을 얻으면 타석 기회는 따라옵니다.'; }
+  if(o.m===12)tip='겨울에 몸을 어떻게 만드느냐가 내년을 정합니다. '+tip;
+  A.n++; A.l[L.id]=1; const T=tshort(tid);
+  mail(`${L.name} (${T} 레전드)`,`${L.name}의 조언: ${p.name}`,`단장님, ${L.name}입니다. ${LEG_GL[L.g]} 출신으로서 ${p.name}(${p.age}세, ${posLabel(p)})에 대해 한마디 드리고 싶습니다.\n\n${line}. ${tip}\n\n결정은 단장님과 감독님 몫입니다. 참고만 해 주세요.`,{kind:'구단',ref:p.id,acts:[{l:'선수 보기',a:'player',v:p.id}]});
+  const row={d:G.day,y:G.year,tid,id:L.id,n:L.name,k:'advice',q:`${p.name}: ${tip}`,fx:0}; S.log.unshift(row); if(S.log.length>60)S.log.length=60; return row; }
+/* --- invitations (same function for user and AI) --- */
+function legInvWhy(tid,L,k){ const S=G.legend||{}, mine=tid===ME();
+  if(!L)return '이 구단 레전드가 아닙니다.'; if(L.busy)return `${L.name}은(는) 지금 ${L.busy}(으)로 일하고 있어 초청할 수 없습니다.`;
+  if(legRel(tid,L)<LEG_REL_NO)return `${L.name}은(는) 요즘 구단과 사이가 좋지 않아 초청을 고사합니다.`;
+  const iv=(S.inv||{})[tid], used=iv&&iv.y===G.year?iv.l:[];
+  if(k==='cer'){ if(!G.cal||G.day<G.cal.exh||G.day>G.cal.end)return '시구·기념 행사는 시범경기와 정규시즌 홈경기에 엽니다.'; if(used.some(x=>x.k==='cer'&&x.id===L.id))return `${L.name}은(는) 올 시즌 이미 초청했습니다.`; if(used.filter(x=>x.k==='cer').length>=LEG_CER_MAX)return `레전드 행사는 시즌에 ${LEG_CER_MAX}번까지 엽니다.`;
+    if(mine){ const w=typeof fanCashWhy==='function'?fanCashWhy(LEG_CER_C):''; if(w)return w; } else if((team(tid).cash||0)<LEG_CER_C*5)return '행사 자금이 부족합니다.'; }
+  else if(k==='camp'){ if(typeof sprcOpen!=='function'||!sprcOpen())return '캠프 초청 코치는 캠프 장소를 정하는 기간(11월~1월 24일)에 부릅니다.'; const cp=(S.camp||{})[tid]; if(cp&&cp.y===sprcYear())return `${sprcYear()} 캠프에는 이미 ${cp.n}을(를) 초청했습니다.`;
+    const free=mine?sprcFree(tid):(team(tid).cash||0)-LEG_CAMP_C*4; if(free<LEG_CAMP_C)return `캠프 초청 비용 ${money(LEG_CAMP_C)}을(를) 낼 돈이 부족합니다.`; }
+  else return '없는 초청입니다.'; return ''; }
+function legInviteDo(tid,lid,k){ const L=clubLegends(tid).find(x=>x.id===lid), why=legInvWhy(tid,L,k); if(why)return {ok:false,msg:why};
+  const S=legState(), mine=tid===ME(), T=tshort(tid);
+  if(k==='cer'){ const iv=S.inv[tid]&&S.inv[tid].y===G.year?S.inv[tid]:(S.inv[tid]={y:G.year,l:[]}); iv.l.push({k,id:L.id,d:G.day});
+    ledger(tid,'fan',LEG_CER_C,{ho:'팬 마케팅·구단 이벤트'}); legRelAdd(tid,L,6); const up=legRel(tid,L)>=45?1+(L.st>=.6?1:0):1; if(mine)prInit(); const pr=prOf(tid); if(pr)pr.fan=clamp(pr.fan+up,0,100);
+    const q=legPick([c=>`다시 ${c.T} 팬들 앞에 서니 가슴이 뜁니다. 오늘만큼은 저도 선수로 돌아간 기분이에요.`,c=>`이 마운드에 다시 오를 줄 몰랐습니다. 불러 준 구단과 팬들께 감사드립니다.`,c=>`${c.T} 팬들 함성은 그대로네요. 후배들 응원 많이 해 주십시오.`],'cer:'+tid+':'+L.id+':'+G.year)({T});
+    const row={d:G.day,y:G.year,tid,id:L.id,n:L.name,k:'cer',q,fx:up}; S.log.unshift(row); if(S.log.length>60)S.log.length=60;
+    if(mine)news('구단',`${T}, 레전드 ${L.name} 초청 시구 "${legShort(q)}"`,`${legDesc(L,T)}이(가) 홈경기 시구와 기념 행사에 나섰다. "${q}"`,0,{tid}); else wire('레전드',`${T}, 레전드 ${L.name} 초청 시구 행사`,{tid});
+    return {ok:true,msg:`${L.name} 초청 시구·기념 행사를 열었습니다(비용 ${money(LEG_CER_C)}). 팬 여론 +${up}.`}; }
+  const y=sprcYear(); S.camp[tid]={y,id:L.id,n:L.name,g:L.g,d:G.day}; ledger(tid,'etc',LEG_CAMP_C,{ho:'스프링캠프 초청 코치'}); legRelAdd(tid,L,4);
+  const row={d:G.day,y:G.year,tid,id:L.id,n:L.name,k:'camp',q:`${y} 스프링캠프 ${LEG_GL[L.g]} 초청 코치`,fx:0}; S.log.unshift(row); if(S.log.length>60)S.log.length=60;
+  if(!mine)wire('레전드',`${T}, ${y} 스프링캠프에 레전드 ${L.name} 초청 코치로`,{tid});
+  return {ok:true,msg:`${L.name}을(를) ${y} 스프링캠프 ${LEG_GL[L.g]} 초청 코치로 모십니다(비용 ${money(LEG_CAMP_C)}). 캠프가 끝날 때 ${LEG_GL[L.g]} 젊은 선수 최대 ${LEG_CAMP_N}명의 시즌 컨디션이 조금 오릅니다.`}; }
+/* user action */
+function legendInvite(lid,k){ if(G.unemp)return '지금은 구단 단장이 아닙니다.'; return withRng(rngHash('legInv',G.day,lid,k),()=>legInviteDo(G.user,lid,k).msg); }
+/* AI: same rules, hash decisions. Ceremony once a season on a hash day, camp coach on 1/20 with odds by plan and cash */
+function legAiInvites(){ if(!G.cal)return; const o=dobj(G.day);
+  for(const t of G.teams){ if(t.id===ME())continue; const Ls=clubLegends(t.id).filter(L=>!L.busy); if(!Ls.length)continue;
+    const cd=G.cal.open+7+Math.floor(legU('legAiCerD',t.id+':'+G.year)*Math.max(1,G.cal.end-G.cal.open-30));
+    if(G.day===cd&&legU('legAiCer',t.id+':'+G.year)<.55)legInviteDo(t.id,Ls[0].id,'cer');
+    if(o.m===1&&o.d===20&&legU('legAiCamp',t.id+':'+G.year)<((t.cash||0)>3000?.4:.2)){ const L=Ls[Math.floor(legU('legAiCampW',t.id+':'+G.year)*Ls.length)%Ls.length]; legInviteDo(t.id,L.id,'camp'); } } }
+/* camp effect at camp end: season form up a little for young players at the legend's position */
+function legCampApply(S){ for(const t of G.teams){ const cp=S.camp[t.id]; if(!cp||cp.y!==G.year||cp.done)continue; cp.done=G.day;
+    const L=domestic(t.id).filter(p=>p.age<=27&&p.sf&&p.sf.y===G.year&&legGroupOk(cp.g,p)).sort((a,b)=>a.age-b.age||(b.pot||0)-(a.pot||0)||a.id-b.id).slice(0,LEG_CAMP_N);
+    for(const p of L)p.sf.v=clamp(p.sf.v+LEG_CAMP_FX,-6.5,6); cp.pids=L.map(p=>p.id);
+    if(t.id===ME()&&L.length)mail('코칭스태프',`초청 코치 ${cp.n} 캠프 결산`,`레전드 ${cp.n}이(가) 캠프 동안 ${LEG_GL[cp.g]} 젊은 선수들을 지도했습니다. ${L.map(p=>p.name).join(', ')}의 시즌 컨디션이 조금 올랐습니다.`,{kind:'캠프'}); } }
+/* daily entry (07_daily). Never during world build; never on main RNG. */
+function legendDaily(){ if(WORLD_BUILD>0||typeof G==='undefined'||!G||!G.teams||!G.cal)return; withRng(rngHash('legendDay',G.year,G.day),()=>{
+  const fresh=!G.legend; const S=legState();
+  if(fresh||S.base==null){ S.base=G.day; S.tm=legStarMap(S.tm); for(const w of G.wire||[])S.seen[legWireKey(w)]=G.day; const h=(G.history||[]).slice(-1)[0]; if(h)S.seen['champ:'+h.y]=G.day; return; } /* first day: baseline only */
+  for(const k in S.seen)if(G.day-S.seen[k]>500)delete S.seen[k];
+  for(const ev of legEvents(S))try{ legendReact(ev); }catch(e){}
+  try{ legAdvice(S); }catch(e){} try{ legAiInvites(); }catch(e){}
+  if(G.day===G.cal.campEnd+1)try{ legCampApply(S); }catch(e){} }); }
 /* ===== 이름·얼굴 꾸미기(구단주 결정 11-17: "선수편집기는 당연히 없어야하고 이름 얼굴등은 가능해야해. 나중에 대량으로 수정도 가능한 기능") =====
  - 바꿀 수 있는 것: 이름·얼굴 사진(이미 있는 템플릿 사진 번호 또는 직접 넣은 사진)·등번호. 능력·잠재력·나이·계약은 어떤 길로도 바꾸지 않는다(에디터 없음)
  - 대상: 세계의 모든 선수(다른 구단·외국인 후보·드래프트 대상·은퇴해 기록만 남은 선수 G.arch). 은퇴 선수는 이름만
@@ -29271,7 +29467,7 @@ function ovsPostRumor(){ for(const x of G.posting||[]){ if(x.done||x.rum||x.void
 /* 미국 직행 빈도(해외 활성화 1-3): 실제 고교·대학 아마추어 미국 직행은 해마다 1~3명 안팎(2023 심준석, 2024 장현석 등). 잠재력 문턱을 넘는 최대어 5명 중 60%로 제안(3명까지), 설득 없이 30%는 남는다 */
 const US_HS={top:5,p:.6,max:2,stay:.3,hs:58,co:60,coO:48}; /* hs·co: 미국 구단이 보는 잠재력 문턱(고교·대학), coO: 대학 선수 지금 능력 문턱. max 3→2(11-17: 해마다 2~3명이 미국으로 가 해외 국내 선수가 15명까지 늘었다. 실제 고교·대학 직행은 한 해 1~2명) */
 /* 설득: 1순위 구단이 우리든 AI든 같은 두 선택지·같은 비용(계약금 1.3배, 성공했을 때만)·같은 확률 */
-function usHsCh(tid,p,i){ const mv=mlbOf(p); return i===0?clamp(.92-(mv-50)/120,.55,.95):clamp(.55-(mv-50)/90+(p.gmVis&&p.gmVis.t===tid&&p.gmVis.y===G.year?.08:0),.15,.75); } /* 고교 방문을 기억하는 선수는 직접 설득이 조금 낫다 */
+function usHsCh(tid,p,i){ const mv=mlbOf(p); return i===0?clamp(.92-(mv-50)/120,.55,.95):clamp(.55-(mv-50)/90+(p.gmVis&&p.gmVis.t===tid&&p.gmVis.y===G.year?.08:0)+schTieUs(p,tid),.15,.75); } /* + school coach helps when the club is close to his school (91c) */ /* 고교 방문을 기억하는 선수는 직접 설득이 조금 낫다 */
 const usHsCost=(p,i)=>i===0?Math.round(p.usOff.bonus*1.3):0;
 function usHsTry(tid,p,i){ const cost=usHsCost(p,i); if(R()<usHsCh(tid,p,i)){ p.usStay=true; delete p.usOff; if(cost){ ledgerPay(tid,'opsP',cost,{me:tid===G.user}); } p.usKeepT=tid;
     const t=`${p.name}, 미국 대신 국내 잔류 · ${tshort(tid)} 설득 통했다`, b=i===0?`${tshort(tid)}이(가) 최고 대우를 약속했다는 후문입니다.`:`단장이 직접 집을 찾아가 육성 계획을 설명한 것이 마음을 돌렸다는 후문입니다.`;
@@ -35915,6 +36111,7 @@ function faAppeal(p,tid,o){ const C=faCtx(); const P=[]; const t=team(tid);
   const r=C.rank[tid]||5.5; const cont=.04*(5.5-r)/4.5*(p.age>=30?1.6:1); P.push(['우승 가능성',cont]);
   let pt=0; const s=C.slot[tid]||{}; if(p.isP){ if(isSPr(p))pt=spV(p)>s.SP5+1?.05:spV(p)<s.SP5-6?-.08:spV(p)<s.SP5-2?-.03:0; } else { const inc=s[p.pos]; pt=inc==null?.05:ovr(p)>inc+2?.05:ovr(p)<inc-5?-.12:ovr(p)<inc-1?-.05:0; } P.push(['주전 기회',pt*(p.age<=29?1.3:1)]); { const sc=typeof sqCrowd==='function'&&sqWants(p,'fa')?sqCrowd(tid,p):0; if(sc)P.push(['주전 약속 경쟁',-Math.min(.09,.03*sc)*(p.age<=29?1.3:1)]); } { const sp=typeof sqFaPart==='function'?sqFaPart(p,tid,o):null; if(sp)P.push(sp); } /* rebuild 11-27: the status this club offers (our terms' role, AI clubs by depth) vs the status he wants */ /* status promises collide (30b_squad_status) */ /* 주전 경쟁이 막힌 구단은 돈만으로 데려오기 어렵게(설문 11-12: 경쟁자가 많아도 돈만 주면 영입). 확실한 주전 자리 +5%, 밀리면 최대 -12%(29세 이하 -16%) */
   { const h=homeTie(p,tid); if(h)P.push([h.l,h.v]); else if(p.region&&t.region===p.region)P.push([`연고(${p.region} 출신)`,.03]); } /* 같은 권역(고향 도시)이면 고향 팀, 넓은 지역만 같으면 조금(11-09d) */
+  { const st=typeof schTieFa==='function'?schTieFa(p,tid):null; if(st)P.push(st); } /* alma mater close to this club (91c_school_ties) */
   { const fv=ppFond(p,tid); if(fv)P.push(['단장의 공개 구애',fv/250]); }
   { const lk=facXLv(tid,'locker'); if(lk)P.push(['선수 라커룸·클럽하우스',lk*FACX_FX.lockFa]); } /* 모든 구단 같은 식(39_facilities) */
   { const ft=typeof foundTie==='function'?foundTie(p,tid):0; if(ft)P.push(['단장 장학재단과의 인연',ft]); } /* 오래 운영한 장학재단은 연고 출신 FA에게 조금 끌린다(11-13) */
@@ -42374,7 +42571,7 @@ function schDaily(){ if(!G.teams)return; const SL=schList(), o=dobj(G.day);
     if(!mk.some(k=>k.id===x.id))G.schOut=G.schOut.filter(y=>y!==x);
   }
   if(o.d===1)for(const p of Object.values(G.players)){ if(p.schR||p.prospect||!p.draft||p.draft.y<G.year-1)continue; p.schR=1; const S=schOf(p); if(S&&team(p.draft.tid))schAdd(S,5,p.draft.tid); } /* 지명 친분은 지금 소속이 아니라 지명한 구단이 받는다(검수 11-09e #14) */
-  try{ schRulesDaily(o); }catch(e){ console.error(e); } /* facilities, 7% league support, donations (91b_school_rules) */
+  try{ schRulesDaily(o); }catch(e){ console.error(e); } try{ schTieDaily(o); }catch(e){ console.error(e); } /* clinics, practice games, alumni visits (91c_school_ties) */ /* facilities, 7% league support, donations (91b_school_rules) */
   if(G.unemp)return;
   /* 스카우트 방문 친분은 매주 학교 방문(64_scout_obs obsVisitWeek)에서 모든 구단 같은 규칙으로 쌓는다. 예전 달마다 학교 두 곳을 고르던 난수 순서는 그대로 소비해 기존 세계(시드)의 진행이 바뀌지 않게 한다 */
   if(o.d===1)for(const s of (G.scouts||[]).filter(s=>(s.role||'am')==='am')){ const n=Object.values(SL).filter(S=>areaDef(S.area).reg===s.region).length; for(let i=0;i<2&&i<n;i++)R(); }
@@ -42458,7 +42655,7 @@ function hsPrestigeAll(){ const out={}, SL=G.schools||{}, pro={}, top={}, dr={};
   for(const p of Object.values(G.players)){ if(!p.school||!SL[p.school]||p.college)continue; if(p.team!=null&&!p.prospect&&!p.retired){ pro[p.school]=(pro[p.school]||0)+1; const o=typeof ovr==='function'?ovr(p):0; if(o>=60)top[p.school]=(top[p.school]||0)+1; }
     if(p.draft&&p.draft.tid!=null&&p.draft.y>G.year-3)dr[p.school]=(dr[p.school]||0)+1; }
   const ti={}; for(const h of G.amH||[]){ const age=G.year-h.y; if(age<0||age>5)continue; const w=age<=1?1:age<=3?.7:.4; for(const x of Object.values(h.ch||{})){ if(!x)continue; if(SL[x[0]])ti[x[0]]=(ti[x[0]]||0)+6*w; if(SL[x[1]])ti[x[1]]=(ti[x[1]]||0)+2.5*w; } }
-  for(const n in SL){ const S=SL[n]; out[n]=Math.round(clamp(32+((S.lv||55)-55)*.9+Math.min(18,ti[n]||0)+Math.min(16,(pro[n]||0)*1.2)+Math.min(12,(top[n]||0)*3)+Math.min(8,(dr[n]||0)*2),0,100)); }
+  for(const n in SL){ const S=SL[n]; out[n]=Math.round(clamp(32+((S.lv||55)-55)*.9+Math.min(18,ti[n]||0)+Math.min(16,(pro[n]||0)*1.2)+Math.min(12,(top[n]||0)*3)+Math.min(8,(dr[n]||0)*2)+schTieStarPres(n),0,100)); } /* star alumni (91c_school_ties, 0 in world build) */
   return out; }
 const hsPrestigeLbl=v=>v>=75?'명문':v>=60?'강호':v>=45?'중견':v>=30?'보통':'신흥';
 /* ---------- league support ban ---------- */
@@ -42507,6 +42704,98 @@ function schFacYear(){ if(schWB()||!G.schools||G.schFacY===G.year)return; G.schF
 /* daily hook (schDaily) */
 function schRulesDaily(o){ if(schWB()||!G.schools)return; if(!G.schFacOn)schFacInitAll(); try{ schDraftLs(); }catch(e){ console.error(e); }
   if(o.d===1)try{ schDonScan(); }catch(e){ console.error(e); } if(o.m===1&&o.d===2)try{ schFacYear(); }catch(e){ console.error(e); } }
+/* ===== School <-> club / league / player ties (owner 12-02 "고교와 리그와의 관계도 잘 만들고 선수와도"; realism over arcade) =====
+   Relation score per club is the existing S.rel[tid] (91_schools: 0~100, yearly decay toward 35, gift +8, farm +12, scout visits, picks).
+   This file adds small, slow, conditional ties. Same rules for the user club and AI clubs; AI acts by hashed rules. No main R() calls, nothing in world build.
+   - Coaching clinic (Nov~Feb): one 2nd-team coach spends a day at the school. 3백만 won, relation +4 (+2 when the coach is that school's alum),
+     max 4 schools per club per year, once per school per year. Clinic schools grow a little next winter (+.03 per club, cap .06).
+   - Practice game with the 2nd team (Apr~Sep, same broad region only): 2백만 won, relation +3, and the club's scouts log half an observation of every player there.
+     Max 4 per club per year, once per school per year.
+   - Effects of a close relation (60+): scouting error already shrinks (schSdM); plus a drafted player from that school starts a little happier (+2 mood, +3 at 80+),
+     a domestic FA whose alma mater is close to a club leans to it a little (up to +2.4%), and the school coach helps a direct persuasion against US offers (up to +4%p).
+   - Alumni: star alumni (awards in the last 3 years) raise school prestige (91b hsPrestigeAll) and visit the alma mater in winter (wire; +1 relation for the alum's club).
+     Star alumni and a former pro (OB) head coach who came back to his alma mater add a small winter growth bump for that school.
+   - Recent ties per school in S.tl (last 6). Per-club state per school in S.tie[tid]={c:clinicYear,p:practiceYear}. */
+const SCH_TIE={c:{n:'코칭 클리닉',cost:3,rel:4,alum:2,max:4,mon:[11,12,1,2],g:.03,gMax:.06},p:{n:'2군 연습경기',cost:2,rel:3,max:4,mon:[4,5,6,7,8,9],obs:.5}};
+const SCH_TIE_CLOSE=60, SCH_TIE_LOG=6;
+const schTieU=(...a)=>(rngHash(...a)>>>0)/4294967296; /* uniform hash in [0,1): decisions without touching the main RNG */
+const schTieOf=(S,tid)=>S&&S.tie&&typeof S.tie==='object'&&S.tie[tid]||null;
+const schTieDone=(S,tid,k)=>{ const x=schTieOf(S,tid); return !!x&&x[k]===G.year; };
+const schTieCnt=(tid,k)=>Object.values(G.schools||{}).filter(S=>schTieDone(S,tid,k)).length;
+/* relation of a club with a school WITHOUT creating the school list (schList would build it with the main RNG) */
+const schRelPeek=(S,tid)=>S.rel&&S.rel[tid]!=null?S.rel[tid]:schRel0(S,tid); /* read-only: screens and checks must not write S.rel */
+function schTieRel(name,tid){ const S=name&&(G.schools||{})[name]; if(!S||tid==null)return null; return schRelPeek(S,tid); }
+/* the 2nd-team coach a club sends to a clinic: best youth developer among 2nd-team roles */
+function schTieCoach(tid){ const C=(G.coach&&G.coach[tid])||{}; const L=Object.entries(C).filter(([r,c])=>c&&c.name&&CROLE[r]&&CROLE[r].g===2).map(([r,c])=>c);
+  return L.sort((a,b)=>((b.ab&&b.ab.yng)||0)-((a.ab&&a.ab.yng)||0)||(String(a.id)<String(b.id)?-1:1))[0]||null; }
+const schTieCoachAlum=(c,S)=>{ if(!c||!c.ob||!G.ob)return false; const o=G.ob.find(x=>x.id===c.ob); return !!o&&o.school===S.n; };
+function schTieLog(S,tid,k,x){ const L=Array.isArray(S.tl)?S.tl:(S.tl=[]); L.unshift(Object.assign({y:G.year,d:G.day,t:tid,k},x||{})); if(L.length>SCH_TIE_LOG)L.length=SCH_TIE_LOG; }
+function schTieWhy(S,tid,k){ tid=tid??G.user; const T=SCH_TIE[k]; if(!S||!T)return '학교가 없습니다.'; if(schWB())return '아직 할 수 없습니다.'; const t=team(tid); if(!t)return '구단이 없습니다.';
+  if(tid===G.user&&G.unemp)return '구단을 맡고 있지 않습니다.';
+  if(!T.mon.includes(dobj(G.day).m))return k==='c'?'코칭 클리닉은 비시즌(11~2월)에만 열 수 있습니다.':'2군 연습경기는 4~9월에만 잡을 수 있습니다.';
+  if(k==='p'){ const h=areaDef(teamArea(tid)), a=areaDef(S.area); if(!h||!a||h.reg!==a.reg)return `2군 연습경기는 같은 지역(${h?h.reg:'-'}) 학교와만 잡을 수 있습니다.`; }
+  if(schTieDone(S,tid,k))return `${S.n}와(과) 올해 이미 ${T.n}을(를) 했습니다.`;
+  if(schTieCnt(tid,k)>=T.max)return `${T.n}은(는) 한 해 ${T.max}곳까지입니다.`;
+  if(k==='c'&&!schTieCoach(tid))return '보낼 2군 코치가 없습니다.';
+  if(tid!==G.user&&(t.cash||0)<60)return '운영 자금이 모자랍니다.';
+  return ''; }
+/* one action, same for every club. Returns '' or the reason it failed */
+function schTieDo(S,tid,k){ const w=schTieWhy(S,tid,k); if(w)return w; const T=SCH_TIE[k], me=tid===G.user, r0=schRel(S,tid);
+  if(me)ledgerMe('etc',T.cost); else ledger(tid,'etc',T.cost);
+  if(!S.tie||typeof S.tie!=='object')S.tie={}; const x=S.tie[tid]||(S.tie[tid]={}); x[k]=G.year; let d=T.rel, c=null, al=false;
+  if(k==='c'){ c=schTieCoach(tid); al=schTieCoachAlum(c,S); if(al)d+=T.alum; }
+  else { const B=obsBySchool()[S.n]||[]; for(const q of B)obsAdd(q,tid,T.obs); }
+  schAdd(S,d,tid); const r1=schRel(S,tid); schTieLog(S,tid,k,c?{who:c.name,al:al?1:0}:null);
+  try{ if(k==='c')wire('아마',`${tshort(tid)} ${c.name} 코치, ${al?'모교 ':''}${S.n}에서 하루 코칭 클리닉`,{tid});
+    else wire('아마',`${tshort(tid)} 2군, ${S.n}와(과) 연습경기`,{tid}); }catch(e){}
+  if(r0<75&&r1>=75)try{ wire('아마',`${S.n} ${S.coach?S.coach.name+' 감독':'야구부'}, "${tshort(tid)}와(과)는 오래 본 사이"`,{tid}); }catch(e){}
+  if(me)try{ _dcc=null; }catch(e){} /* scout claim cache */
+  return ''; }
+function schClinic(n){ const S=(G.schools||{})[n]; const e=schTieDo(S,G.user,'c'); if(e)return e; const L=S.tl[0]; return `${L.who} 코치가 ${n}에서 코칭 클리닉을 열었습니다(${money(SCH_TIE.c.cost)}). ${S.coach?S.coach.name+' 감독과 ':''}친분 ${schRelLbl(schRel(S))}.`; }
+function schPractice(n){ const S=(G.schools||{})[n]; const e=schTieDo(S,G.user,'p'); if(e)return e; return `2군이 ${n}와(과) 연습경기를 했습니다(${money(SCH_TIE.p.cost)}). 그 학교 선수들을 한 번 더 봤습니다. 친분 ${schRelLbl(schRel(S))}.`; }
+/* ---------- AI clubs: same actions, hashed rules (1st of the month) ---------- */
+function schTieAi(o){ if(schWB()||!G.schools||o.d!==1||G.schTieA===G.day)return 0; G.schTieA=G.day; let n=0;
+  for(const t of G.teams||[]){ if(t.id===G.user||t.indie)continue; const A0=areaDef(teamArea(t.id)); if(!A0)continue;
+    for(const k of ['c','p']){ const T=SCH_TIE[k]; if(!T.mon.includes(o.m)||schTieU('stAi',G.year,o.m,t.id,k)>=.5)continue;
+      const pool=k==='c'?A0.hs:AREA.filter(a=>a.reg===A0.reg).flatMap(a=>a.hs); /* clinics at home-area schools, practice games within the region */
+      const L=pool.map(x=>G.schools[x]).filter(S=>S&&!schTieWhy(S,t.id,k)).sort((a,b)=>schRelPeek(a,t.id)-schRelPeek(b,t.id)||(a.n<b.n?-1:1)); /* the least known school first */
+      if(L[0]&&!schTieDo(L[0],t.id,k))n++; } }
+  return n; }
+/* ---------- star alumni ---------- */
+const schTieStarAw=(p,yrs)=>(p.aw||[]).filter(a=>{ const y=parseInt(String(a),10); return Number.isFinite(y)&&y>=G.year-yrs; }).length;
+let _stAlC=null;
+/* active pro alumni per high school: {n: all, st: star count, L: stars sorted} (cached per day) */
+function schTieAlumni(){ if(_stAlC&&_stAlC.g===G&&_stAlC.d===G.day)return _stAlC.m; const m={}, SL=G.schools||{};
+  for(const p of Object.values(G.players||{})){ if(!p||p.foreign||p.prospect||p.college||p.retired||p.team==null||!p.school||!SL[p.school])continue;
+    const o=m[p.school]||(m[p.school]={n:0,st:0,L:[]}); o.n++; if(schTieStarAw(p,3)>0){ o.st++; o.L.push(p); } }
+  for(const k in m)m[k].L.sort((a,b)=>schTieStarAw(b,3)-schTieStarAw(a,3)||(a.id<b.id?-1:1));
+  _stAlC={g:G,d:G.day,m}; return m; }
+/* prestige points from star alumni (91b hsPrestigeAll): 2.5 per star, cap 10. Off in world build */
+function schTieStarPres(name){ if(schWB())return 0; const o=schTieAlumni()[name]; return o?Math.min(10,o.st*2.5):0; }
+/* winter growth bump (13_amateur_league amGrowAll): clinics + star alumni + former pro head coach back at his alma mater */
+function schTieGrow(name){ if(schWB()||(typeof HSD_REPLAY!=='undefined'&&HSD_REPLAY>0))return 0; const S=(G.schools||{})[name]; if(!S)return 0; let v=0;
+  const T=SCH_TIE.c; if(S.tie&&typeof S.tie==='object')v+=Math.min(T.gMax,Object.values(S.tie).filter(x=>x&&x.c!=null&&x.c>=G.year-1).length*T.g);
+  const a=schTieAlumni()[name]; if(a&&a.st)v+=Math.min(.04,a.st*.02);
+  if(S.coach&&S.coach.ob&&S.coach.alma)v+=.04;
+  return Math.round(v*1000)/1000; }
+/* winter alumni visits (Dec 1, Jan 1): a star alum drops by his high school; his club gets +1 relation. At most 4 a month nationwide */
+function schTieVisits(o){ if(schWB()||!G.schools||o.d!==1||(o.m!==12&&o.m!==1)||G.schTieV===G.day)return 0; G.schTieV=G.day; const M=schTieAlumni(); let n=0;
+  const L=Object.keys(M).filter(k=>M[k].st>0).sort((a,b)=>schTieU('stv',G.year,o.m,a)-schTieU('stv',G.year,o.m,b));
+  for(const k of L){ if(n>=4)break; const S=G.schools[k], p=M[k].L[0]; if(!S||!p||schTieU('stvp',G.year,o.m,k)>=.25+.1*Math.min(3,M[k].st))continue;
+    schAdd(S,1,p.team); schTieLog(S,p.team,'v',{who:p.name,pid:p.id}); n++;
+    try{ wire('아마',`${tshort(p.team)} ${p.name}, 겨울 비시즌에 모교 ${S.n} 찾아 후배들과 훈련`,{tid:p.team,ref:p.id}); }catch(e){} }
+  return n; }
+/* ---------- player-side tilts (close = relation 60+) ---------- */
+function schTieDraftMood(p,tid){ if(schWB()||!p||p.college)return 0; const r=schTieRel(p.school,tid); if(r==null||r<SCH_TIE_CLOSE)return 0; const d=r>=80?3:2; p.mor=clamp((p.mor??62)+d,0,100); return d; }
+function schTieFa(p,tid){ if(schWB()||!p||p.foreign||tid==null)return null; let n=null; try{ n=homeSchool0(p); }catch(e){} const r=schTieRel(n,tid); if(r==null||r<SCH_TIE_CLOSE)return null;
+  return [`모교 ${n}와(과) 가까운 구단`,Math.round((r-SCH_TIE_CLOSE)*.0006*1000)/1000]; }
+function schTieUs(p,tid){ if(schWB()||!p||p.college)return 0; const r=schTieRel(p.school,tid); if(r==null||r<SCH_TIE_CLOSE)return 0; return Math.round(Math.min(.04,(r-SCH_TIE_CLOSE)*.001)*1000)/1000; }
+/* ---------- daily hook (schDaily) ---------- */
+function schTieDaily(o){ if(schWB()||!G.schools)return; if(o.d!==1)return; try{ schTieAi(o); }catch(e){ console.error(e); } try{ schTieVisits(o); }catch(e){ console.error(e); } }
+/* closest clubs of a school (screen) */
+function schTieTop(S,n){ return (G.teams||[]).map(t=>({tid:t.id,r:schRelPeek(S,t.id)})).sort((a,b)=>b.r-a.r||a.tid-b.tid).slice(0,n||3); }
+/* old saves: drop malformed tie fields. Idempotent, no RNG */
+function schTieMigrate(){ for(const S of Object.values(G.schools||{})){ if(!S)continue; if(S.tie!=null&&(typeof S.tie!=='object'||Array.isArray(S.tie)))delete S.tie; if(S.tl!=null&&!Array.isArray(S.tl))delete S.tl; if(Array.isArray(S.tl)){ S.tl=S.tl.filter(x=>x&&typeof x==='object'&&x.k); if(S.tl.length>SCH_TIE_LOG)S.tl.length=SCH_TIE_LOG; } } }
 /* ===== 구단주와 이야기 나누기(11-09e: 구단주 대화도 주고받게) =====
    감독 장면과 같은 틀(talkPick)을 쓴다. 구단주 성향(성적 우선·수익 우선·그룹 홍보 우선)과 지금 상황(순위·연패·지출·팬 여론·최근 영입·비시즌)으로
    장면을 고르고, 장면이 끝나 가면 구단주가 단장에게 묻는다(목표 순위·감독 평가·광고 모델·연봉 1위·돈·곧 FA·가족).
@@ -55521,9 +55810,9 @@ function clubFm0(tid0,noOwn){ const tid=tid0??G.user, mine=tid===G.user&&!G.unem
   const ppl=fxBox('fxc-ppl',fxHead('주요 인물'),(m?`<button class="fx-who" data-a="${mine?'go':'person'}" data-v="${mine?'staff:mgr':'omgr:'+tid}">${avP({persona:'mgr',pid:m.id,name:m.name,age:m.age,team:tid},true)}<div><i>감독</i><b>${esc(m.name)}</b><span>${m.age}세 · 연봉 ${money(m.sal)}</span><span>${m.interim?'감독대행':`계약 잔여 ${Math.max(0,m.yrs)}년`}</span></div></button>`:`<div class="fx-who"><div><i>감독</i><b class="muted">공석</b></div></div>`)
     +who('주장',c)+who('핵심 선수',key)+who('유망주',yp&&yp.p,yp&&yp.rp.ofp!=null?'잠재 '+potTierP(yp.rp,yp.p).s:''));
   /* 인물·여론 탭 */
-  const pt=inTabs('clubppl',[['ppl','인물'],['pr','팬·여론']],'ppl');
+  const pt=inTabs('clubppl',[['ppl','인물'],['leg','레전드'],['pr','팬·여론']],'ppl');
   const col=(h,L,none)=>`<div class="fx-col"><h4>${h}</h4>${L.length?L.join(''):`<p class="fx-none">${none}</p>`}</div>`;
-  const pers=fxBox('fxc-pers',pt.bar,pt.cur==='pr'&&!mine?`<div class="fx-cols"><div class="fx-prs"><div class="fx-facts">${F('팬 여론',pubFan)}${F('구단주 신뢰',t.trust??'-')}${F('구단주 성향',OWNER[t.owner]?OWNER[t.owner].label:'-')}${F('운영 방침',modeLabel(t))}</div></div><div class="fx-col fx-col2"><h4>구단주 평가 기록</h4><p class="fx-none">구단 내부 자료라 보이지 않습니다.</p></div></div>`:pt.cur==='pr'?(()=>{ const g=G.goals||{}, h=(G.pr.hist||[]).slice(-12), lg=(G.ownerLog||[]).slice(0,6);
+  const pers=fxBox('fxc-pers',pt.bar,pt.cur==='leg'?legendsBlock(tid,mine):pt.cur==='pr'&&!mine?`<div class="fx-cols"><div class="fx-prs"><div class="fx-facts">${F('팬 여론',pubFan)}${F('구단주 신뢰',t.trust??'-')}${F('구단주 성향',OWNER[t.owner]?OWNER[t.owner].label:'-')}${F('운영 방침',modeLabel(t))}</div></div><div class="fx-col fx-col2"><h4>구단주 평가 기록</h4><p class="fx-none">구단 내부 자료라 보이지 않습니다.</p></div></div>`:pt.cur==='pr'?(()=>{ const g=G.goals||{}, h=(G.pr.hist||[]).slice(-12), lg=(G.ownerLog||[]).slice(0,6);
     return `<div class="fx-prs"><div class="fx-facts">${F('팬 여론',Math.round(G.pr.fan)+(g.fan!=null?`<small>구단주 목표 ${g.fan}</small>`:''))}${F('언론 논조',Math.round(G.pr.press))}${F('구단주 신뢰',t.trust??'-')}${F('목표 순위',g.rank?`${g.rank}위 이내<small>지금 ${rk||'-'}위</small>`:'-')}</div>${h.length?`<h4>월별 팬 여론</h4>${fmArea(h.map(x=>({v:x.fan,l:x.m.split('.')[1]+'월'})),'var(--team-hi)',v=>Math.round(v))}`:''}</div><div class="fx-col fx-col2"><h4>구단주 평가 기록</h4>${lg.map(x=>`<div class="fx-li"><span>${x.m}월</span><b>${esc(x.mood)} · 신뢰 ${x.trust} (${x.delta>=0?'+':''}${x.delta})</b></div>`).join('')||'<p class="fx-none">아직 없음</p>'}</div>`; })().replace(/^/,'<div class="fx-cols">')+'</div>':`<div class="fx-cols">${col('구단 전설',(G.ob||[]).filter(o=>o.tys?!!(o.tys[tid]&&o.tys[tid].ys):o.team===tid).sort((a,b)=>((b.tys?.[tid]?.war)??(b.team===tid?b.mineWar||0:0))-((a.tys?.[tid]?.war)??(a.team===tid?a.mineWar||0:0))).slice(0,12).map(o=>`<div class="fx-li"><b>${esc(o.name)}</b><span>${esc(o.pos)}${o.retNo?' · 영구결번':''}</span></div>`),'아직 없음')}
     ${col('프랜차이즈 스타',(mine?domestic(tid).filter(isFranchise):(()=>{ const D=domestic(tid), S=D.map(p=>p.pw===undefined?undefined:JSON.stringify(p.pw)); try{ return D.filter(isFranchise); } finally{ D.forEach((p,n)=>{ if(S[n]===undefined)delete p.pw; else p.pw=JSON.parse(S[n]); }); } })()).map(p=>`<button class="fx-li" data-a="player" data-v="${p.id}"><b>${esc(p.name)}</b><span>${posLabel(p)}</span></button>`),'아직 없음')}
     ${col('영구결번',retNosOf(tid).map(r=>`<div class="fx-li"><b>${r.no}번 ${esc(r.name)}</b><span>${r.y}년</span></div>`),'아직 없음')}
@@ -55565,7 +55854,7 @@ function clubBody(s){
         const it=inTabs('setg',[['run','진행'],['rule','경기·규칙'],['view','표시']],'run');
         return wrap(`<div class="setc">${{run,rule,view}[it.cur]}</div>`,'set-tabs',it.bar); }
       return wrap(col('진행',run)+col('경기·규칙',rule)+col('표시·구단 이름',view)); },
-    setsave:()=>H0.set('save'), setuld:()=>H0.set('uld'), setinfo:()=>H0.set('info')}; if(s==='info')return fmOn()?clubFm():ownershipCard(G.user)+prestigeCard()+clubLoreView(G.user)+csec('우승 트로피 진열장',trophyCase(G.user))+(uniRow(G.user)?csec('유니폼',uniRow(G.user)):'')+H0.stad(); /* 구단 정보: 하위 메뉴로 따로(사용자 11-08). 휴대폰은 FM 배치 대신 카드로 */
+    setsave:()=>H0.set('save'), setuld:()=>H0.set('uld'), setinfo:()=>H0.set('info')}; if(s==='info')return fmOn()?clubFm():ownershipCard(G.user)+prestigeCard()+clubLoreView(G.user)+csec('구단 레전드',legendsBlock(G.user,!G.unemp))+csec('우승 트로피 진열장',trophyCase(G.user))+(uniRow(G.user)?csec('유니폼',uniRow(G.user)):'')+H0.stad(); /* 구단 정보: 하위 메뉴로 따로(사용자 11-08). 휴대폰은 FM 배치 대신 카드로 */
   const h=mergedBody('club',s,H0);
   return h;
 }
@@ -62036,7 +62325,7 @@ function amSchoolView(n){ const SL=schList(), S=SL[n], C=amCols()[n], o=S||C; co
   return `${back}<div class="am-schv"><div class="am-sch-l">${csec(schBadge(n,32)+esc(n),`<p class="small">${col?'대학':'고교'} · ${esc(o.area)} · 전력 <b>${o.lv}</b>${amLvTrend(o)}${lh?` <span class="muted">(${lh})</span>`:''}</p>
     ${c?`<p class="small">${esc(c.name)} 감독 ${c.age}세 · <span class="pill">${esc(c.sty)}</span> ${esc(HS_STY_D[c.sty]||'')} · 친분 ${schRelLbl(schRel(S))}</p><p class="small muted">${esc(AM_STY_TXT[c.sty]||'')}</p>`:''}
     <p><button class="btn small" data-a="amFollow" data-v="s:${esc(n)}">${fol?'관심 학교 해제':'관심 학교'}</button>${S?(schGave(S)?' <span class="small muted">올해 후원함</span>':` <button class="btn small" data-a="schGift" data-v="${esc(n)}">야구부 후원 ${money(10)}</button>`):''}</p>`)}
-    ${S?schSupportCard(S):''}
+    ${S?schSupportCard(S)+schTieCard(S):''}
     ${csec('최근 경기',recent)}
     ${csec('대회 성적',hist.length?hist.map(x=>`<p class="small">${esc(x)}</p>`).join(''):emptyState('최근 전국대회 결승 기록이 없습니다.'))}
     ${csec(`프로 졸업생 ${al.length}`,al.length?`<p class="small">${al.slice(0,12).map(p=>`<button class="lnk" data-a="player" data-v="${p.id}">${esc(p.name)}</button><i class="small muted">(${esc(tshort(p.team))})</i>`).join(' · ')}</p>`:emptyState('지금 프로에 있는 졸업생이 없습니다.'))}</div>
@@ -62226,6 +62515,19 @@ function schSupportCard(S){ if(!S)return ''; const fc=schFac(S), tx=schFacTxt(S)
     `<p class="small">학교 명성 <b>${hsPrestige(S.n)}</b> ${hsPrestigeLbl(hsPrestige(S.n))}</p><p class="small">${tx.length?tx.map(t=>`<span class="pill">${esc(t)}</span>`).join(' '):'<span class="muted">시설 없음</span>'}</p>
     <p class="small">${ban?`<span class="bad">리그 지원 중단 ~${S.lsb.until-1}</span> <span class="muted">(${esc(S.lsb.who)} 해외 직행)</span>`:`리그 지원 ${G.year}: ${L?`${money(L.amt)} (${L.n}명)`:'-'}`}${farm.length?` · 팜 지원 ${esc(farm.join(', '))}`:''}${btn}</p>
     ${(S.don||[]).length?`<p class="small muted">${S.don.slice(0,3).map(d=>`${d.y} ${esc(d.who)} ${money(d.amt)}(${esc(d.why)})`).join(' · ')}</p>`:''}`); }
+/* school screen card: club ties (91c_school_ties). Our relation, closest clubs, this year's ties, alumni, clinic / practice-game buttons */
+const SCH_TIE_K={c:'클리닉',p:'연습경기',v:'졸업생 방문'};
+function schTieCard(S){ if(!S)return ''; const me=G.user, r=schRelPeek(S,me), A=schTieAlumni()[S.n]||{n:0,st:0,L:[]}, c=S.coach;
+  const our=[schGave(S,me)?'장비 후원':'',schFarmOn(S,me)?'팜 지원':'',schTieDone(S,me,'c')?'클리닉':'',schTieDone(S,me,'p')?'연습경기':''].filter(Boolean);
+  const top=schTieTop(S,3).map(x=>`${esc(tshort(x.tid))} <b>${x.r}</b>`).join(' · ');
+  const btn=k=>{ const T=SCH_TIE[k], w=schTieWhy(S,me,k); return schTieDone(S,me,k)?`<span class="small muted">올해 ${T.n} 함</span>`:`<button class="btn small" data-a="${k==='c'?'schClinic':'schPrac'}" data-v="${esc(S.n)}"${w?` disabled title="${esc(w)}"`:''}>${T.n} ${money(T.cost)}</button>`; };
+  const log=(S.tl||[]).slice(0,4).map(x=>`${x.y} ${esc(tshort(x.t))} ${esc(SCH_TIE_K[x.k]||'')}${x.who?' '+esc(x.who):''}`).join(' · ');
+  const help=`친분은 장비 후원(+8), 팜 지원(+12), 코칭 클리닉(+${SCH_TIE.c.rel}, 모교 출신 코치면 +${SCH_TIE.c.rel+SCH_TIE.c.alum}), 2군 연습경기(+${SCH_TIE.p.rel}), 스카우트 방문·지명으로 천천히 오르고, 안 챙기면 해마다 조금씩 식습니다.\n클리닉: 11~2월, 2군 코치 한 명이 하루 지도. 한 해 ${SCH_TIE.c.max}곳. 다음 겨울 그 학교 선수 성장이 아주 조금 오릅니다.\n연습경기: 4~9월, 같은 지역 학교만. 한 해 ${SCH_TIE.p.max}곳. 그 학교 선수들을 한 번 더 봅니다.\n친분 ${SCH_TIE_CLOSE} 이상이면: 그 학교 선수 평가가 더 정확하고, 우리가 지명한 선수가 조금 더 반기고, 그 학교 출신 FA가 우리를 조금 더 좋게 보고, 해외 직행 설득에 감독이 거듭니다. 보장되는 것은 없습니다.\n모든 구단이 같은 규칙입니다.`;
+  return csec(`구단과의 관계 ${hiI(help)}`,`<p class="small">우리 친분 <b>${r}</b> ${schRelLbl(r)}${our.length?` · 올해 ${esc(our.join(', '))}`:''}</p><div class="scm-bar"><i style="width:${r}%;background:${netCol(r)}"></i></div>
+    <p class="small">가까운 구단 ${top}</p>
+    <p class="small">프로 졸업생 ${A.n}명${A.st?` · 최근 수상 ${A.st}명(${A.L.slice(0,3).map(p=>`<button class="lnk" data-a="player" data-v="${p.id}">${esc(p.name)}</button>`).join(', ')})`:''}${c&&c.ob&&c.alma?` · 감독 ${esc(c.name)} 모교 출신 프로 OB`:''}</p>
+    ${G.unemp?'':`<p class="row gap sct-act">${btn('c')}${btn('p')}<span class="small muted">올해 클리닉 ${schTieCnt(me,'c')}/${SCH_TIE.c.max} · 연습경기 ${schTieCnt(me,'p')}/${SCH_TIE.p.max}</span></p>`}
+    ${log?`<p class="small muted">최근 교류 ${log}</p>`:''}`); }
 Object.assign(A,{
   hsdTake(v){ const e=hsDirTake(v); toast(e||`${v} 야구부 운영 이사가 되었습니다.`); UI.it=UI.it||{}; UI.it.amhub='dir'; save(); render(); },
   hsdQuit(){ const e=hsDirQuit(); toast(e||'운영 이사에서 물러났습니다.'); save(); render(); },
@@ -62241,7 +62543,9 @@ Object.assign(A,{
   hsdVisit(v){ const e=hsdMsVisit(v); toast(e||'선수와 부모를 만났습니다.'); save(); render(); },
   hsdWaive(v){ const e=hsdMsOffer(v); if(e)toast(e); save(); render(); },
   hsdTr(v){ const e=hsdTransfer(+v||v); toast(e||'전학이 승인됐습니다. 6개월 뒤부터 경기에 나갑니다.'); save(); render(); },
-  schFarm(v){ const e=schFarm(v); toast(e||`${v} 팜 지원을 시작했습니다.`); save(); render(); }
+  schFarm(v){ const e=schFarm(v); toast(e||`${v} 팜 지원을 시작했습니다.`); save(); render(); },
+  schClinic(v){ toast(schClinic(v)); save(); render(); },
+  schPrac(v){ toast(schPractice(v)); save(); render(); }
 });
 Object.assign(GUARD,{
   hsdTake(v){ if(hsDirWhy(v))return null; const S=schList()[v]; return {head:'고교 운영 이사',kind:'경력',noMail:true,subj:`${v} 야구부 운영 이사를 맡을까요?`,ok:'부임',no:'취소',lines:[`전력 ${S.lv} · 감독 ${S.coach?S.coach.name:'-'} · 계좌 ${money(hsdSeed(S))} · 회비 월 ${schFeeOf(S)}만 원`,'학부모 회비로 감독·코치 연봉과 운영비를 냅니다.','프로 단장 제의는 계속 받습니다. 프로로 가면 학교를 떠나고, 감독·시설·계좌는 학교에 남습니다.']}; },
@@ -63828,6 +64132,12 @@ Object.assign(A,{
    - 게임 화면에 들어왔을 때 아직 안 본 패치가 있으면 한 번 띄운다(본 기록은 이 기기의 브라우저에만 남는다).
    - 처음 화면과 게임 설정에서 언제든 다시 볼 수 있다 */
 const PATCH=[
+  {id:'2026-12-03-legends',d:'12월 3일',t:'구단 레전드 · 학교와 구단의 관계',items:[
+    '구단마다 은퇴한 레전드가 생겼습니다. 간판 선수 이적, 감독 교체, 연패, 우승 경쟁 때 인터뷰로 한마디씩 하고, 성향에 따라 말투가 다릅니다. 레전드의 말은 팬 여론을 조금 움직입니다.',
+    '레전드가 가끔 우리 구단 유망주에 대한 조언 메일을 보냅니다. 구단 화면 레전드 탭에서 시구 행사나 스프링캠프 객원 코치로 초청할 수 있습니다.',
+    '학교 화면에 구단과의 관계가 생겼습니다. 비시즌에는 코치를 보내 지도 교실을, 시즌 중에는 2군과 연습경기를 열 수 있고, 관계가 깊은 학교 출신 선수는 우리 구단을 더 좋게 봅니다.',
+    '프로에서 상을 받은 졸업생이 나오면 학교 명성이 오르고, 졸업생이 모교를 찾아가는 소식도 나옵니다. 다른 구단도 같은 규칙으로 학교와 관계를 쌓습니다.',
+  ]},
   {id:'2026-12-03-owner',d:'12월 3일',t:'구단주 성향 · 포스팅 복귀 보류권 · 부상 대체 배치',items:[
     '구단주와 사장마다 야구장을 찾는 성향이 생겼습니다. 거의 오지 않는 사람, 큰 경기만 보는 사람, 자주 오는 사람이 있고, 프로필에서 확인할 수 있습니다. 포스트시즌 홈경기에도 초대가 옵니다.',
     '우승 포상은 정해져 있지 않습니다. 구단주 씀씀이와 성향, 모기업 사정, 구단 적자와 신뢰에 따라 축하 인사만 올 수도, 선수단 보너스나 FA 특별 자금까지 나올 수도 있습니다. 다른 구단도 같은 기준입니다.',
@@ -66919,6 +67229,20 @@ personSheet=function(k){ return String(k).startsWith('lore:')?clubLoreSheet(k):c
 Object.assign(A,{clubLore(id){ if(!clubLorePerson(id))return; UI.sheet=null; UI.posSheet=null; UI.game=null; UI.mail=null; UI.teamSh=null; UI.myRos=false; UI.person=id; UI.personMsg=null; UI.peopleBrowse=null; renderSheet(); document.querySelector('.club-lore-sheet .detail-back')?.focus({preventScroll:true}); },clubLoreTeam(value){ const tid=Number(value); if(!Number.isInteger(tid)||!G.teams.some(t=>t.id===tid)||!clubLoreFor(tid))return; UI.clubLoreTid=tid; render(); document.querySelector('[data-list-action="clubLoreTeam"]')?.focus({preventScroll:true}); }});
 /* The game's global Space shortcut must not advance time from a focused lore button. */
 document.addEventListener('keydown',e=>{ const el=e.target.closest?.('button[data-a="clubLore"]'); if(e.key!==' '||!el)return; e.preventDefault(); e.stopPropagation(); if(!e.repeat)A.clubLore(el.dataset.v); },true);
+/* Club legends block (22d_club_legends): who they are, their stance, recent words, and invitations for our club.
+   Render is pure: reading never creates G.legend. Invitations go through legendInvite (engine). */
+function legendsBlock(tid,mine){ let L=[]; try{ L=clubLegends(tid); }catch(e){} const S=G.legend||{}, T=tshort(tid);
+  if(!L.length)return `<p class="fx-none">아직 구단 레전드가 없습니다. 한 구단에서 오래 뛰며 큰 기록을 남긴 선수가 은퇴하면 이곳에 오릅니다.</p>`;
+  const row=x=>{ const rel=legRel(tid,x), open=x.src==='ob'?`data-a="person" data-v="ob:${esc(x.id)}"`:`data-a="clubLore" data-v="${esc(x.id)}"`;
+    const facts=[esc(x.pos||''),x.ys?`${T} ${x.ys}시즌`:'',x.war!=null?`WAR ${x.war}`:'',x.retNo?'영구결번':'',x.hof?'명예의 전당':''].filter(Boolean).join(' · ');
+    const st=[LEG_PERS[x.pers].l,`관계 ${legRelWord(rel)}`,x.busy?`현직 ${esc(x.busy)}`:x.now?esc(x.now):''].filter(Boolean).join(' · ');
+    const btn=(k,l)=>{ let why=''; try{ why=legInvWhy(tid,x,k); }catch(e){} return `<button class="btn small${why?' leg-dim':''}" data-a="legInv" data-v="${k}:${esc(x.id)}"${why?` title="${esc(why)}"`:''}>${l}</button>`; };
+    return `<div class="leg-row"><span class="leg-no" aria-hidden="true">${x.no!=null?esc(x.no):esc(String(x.name).slice(0,1))}</span><div class="leg-main"><button class="lnk" ${open}><b>${esc(x.name)}</b></button><small>${facts}</small><small class="muted">${st}</small></div>${mine&&!x.busy?`<div class="leg-acts">${btn('cer','시구 초청')}${btn('camp','캠프 코치')}</div>`:''}</div>`; };
+  const Q=(S.log||[]).filter(r=>r.tid===tid&&r.k!=='camp').slice(0,mine?3:2);
+  const qs=Q.length?`<div class="leg-qs"><h4>최근 발언</h4>${Q.map(r=>`<p class="leg-q"><b>${esc(r.n)}</b> <span>"${esc(r.q)}"</span> <i>${dmdA(r.d)}</i></p>`).join('')}</div>`:'';
+  const msg=mine&&UI.legMsg?`<p class="leg-msg small">${esc(UI.legMsg)}</p>`:'';
+  return `<div class="leg-box nolink">${msg}${L.map(row).join('')}${qs}<p class="small muted leg-note">레전드 발언은 팬 여론을 시즌마다 최대 ±${LEG_CAP}까지 움직입니다.${mine?` 시구·기념 행사 ${money(LEG_CER_C)}(시즌 ${LEG_CER_MAX}번), 캠프 초청 코치 ${money(LEG_CAMP_C)}.`:''}</p></div>`; }
+Object.assign(A,{ legInv(v){ v=String(v||''); const i=v.indexOf(':'); if(i<0)return; UI.legMsg=legendInvite(v.slice(i+1),v.slice(0,i)); save(); render(); } });
 /* ---------- 리그 > 국가대표: 다가오는 대회 · 예비/최종 명단 · 상비군(지금 뽑는다면) · 차출 거부 · 지난 대회 ---------- */
 function ntRosSig(){ let h=0,n=0; for(const id in G.players){ const p=G.players[id]; if(!p||p.team==null||p.retired)continue; n++; h=(h*31+(+id||0)*7+(p.team+1))|0; } return n+'/'+h; } /* 같은 날 방출·영입·트레이드로 바뀐 소속을 예상 명단 캐시에 반영(검수 11-22) */
 function ntProj(k,y){ y=y||G.year; const key=G.day+':'+k+':'+G.year+':'+y+':'+ntRosSig(); if(UI._ntP&&UI._ntP.key===key&&UI._ntP.g===G)return UI._ntP.L; const L=ntSquad(k,null,{y}); /* 대회 연도 나이로 자격·와일드카드(검수 11-09u) */ UI._ntP={key,g:G,L}; return L; }
