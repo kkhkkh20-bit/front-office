@@ -228,6 +228,7 @@ function ovsRetImpose(p){ const q=p&&p.retAsk; if(!q||p.team!=null||p.retFrom==n
   q.sal=s; q.yrs=1; q.imp=1; q.ask0=ask; const res=ovsBackSign(p,true); if(p.team!==tid)return res;
   const m0=p.mor??60; p.mor=clamp(m0-Math.round(6+g*100),0,100); try{ morLog(p,'ev',p.mor-m0,'복귀 연봉 구단 결정'); }catch(e){} if(p.pers&&Number.isFinite(p.pers.loy))p.pers.loy=clamp(p.pers.loy-Math.ceil(g*10),1,20); /* no initPers here: it may draw main R() */
   if(g>0)try{ grvAdd(p,'sal',Math.round(g*600)/10); }catch(e){} /* salary grievance (29b_player_drama, every club): enough of it escalates in season to press talk, a trade demand, then skipped practice */
+  if(g>=.1)try{ kpaHarsh(tid,'imp',{pid:p.id}); }catch(e){} /* players' association statement (68b_kpa) */
   if(tid!==G.user&&rosterN(tid)>ROSTER_MAX)try{ trimRoster(tid,ROSTER_MAX); }catch(e){}
   if(tid===G.user&&!G.unemp&&g>=.1)news('선수',`${p.name}, 복귀 연봉 합의 불발`,`${p.name}이(가) 구단이 정한 1년 연 ${money(s)}(요구 연 ${money(ask)})에 남습니다. 보류권 때문에 다른 구단으로 갈 수 없어 불만이 큽니다.`,-1,{ref:p.id});
   return `${p.name}: 합의하지 못해 구단 최종안 1년 연 ${money(s)}(요구 연 ${money(ask)})으로 정해졌습니다. 선수는 남지만 불만이 생겼습니다.`; }

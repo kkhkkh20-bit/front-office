@@ -13,14 +13,14 @@ function floorOf(y){ return Math.round(6065*capOf(y)/capOf(2027)); } /* KBO 하�
 let MIN_SAL=30;              // 최저 연봉 3,000만원(금액 단위: 백만원). 2027년부터 3,300만원(2026년 1월 KBO 이사회)
 function syncMinSal(){ MIN_SAL=minSalOf(typeof G!=='undefined'&&G?G.year:0); }
 /* s시즌에 적용되는 최저 연봉(겨울 예상은 다음 시즌 기준, 검수 11-17 #195) */
-function minSalOf(s){ return s>=2027?33:30; }
+function minSalOf(s){ return (s>=2027?33:30)+(typeof kpaMinAdd==='function'?kpaMinAdd(s):0); } /* + players' association deal (68b_kpa, bounded) */
 const ROSTER_MAX=68, ROSTER_MIN=45; // KBO 소속선수 한도: 2025년까지 65명, 2026년 68명으로 확대
 /* 1군 엔트리(KBO 2026: 29명, 9월 1일부터 5명 확대(아시안게임 해는 후반기 30명 + 8월 25일부터 4명), 말소 후 10일 뒤 재등록)와 육성선수 */
 const ENTRY_BASE=29, ENTRY_EXP=5, YS_MAX=15;
 const rosterN=(tid,d)=>ownedOf(tid,d).filter(p=>!p.ys&&!(p.frehab&&p.frehab!=='hold')).length; /* 부상 대체 외국인을 둔 재활 선수 명단 원선수는 빼고 센다(대체 선수가 자리를 쓴다, 검수 11-09t) */ /* 국가대표 차출 선수도 구단 선수 수에 들어간다(군 복무는 빠짐) */
 const ysList=tid=>Object.values(G.players).filter(p=>p.team===tid&&p.ys&&!milServing(p)), ysN=tid=>ysList(tid).length; /* KBO처럼 군 복무 중(군보류)은 빼고, 대표팀 차출 중은 센다(사용자 11-09). 내년 합류(9월 뒤 트라이아웃·미지명 육성 계약)도 센다: 육성 한도는 이 한 곳에서만 세고 사람·AI·전환·트라이아웃 모두 이 값을 쓴다(합류하는 날 한도를 넘지 않게) */
 const FA_SVC=8; // 고졸 8시즌, 대졸 7시즌 (2022시즌 종료 후 적용)
-const faSvc=p=>p&&p.college?7:FA_SVC;
+const faSvc=p=>(p&&p.college?7:FA_SVC)-(typeof kpaFaCut==='function'?kpaFaCut():0); /* players' association deal can cut one year once (68b_kpa) */
 const DRAFT_ROUNDS=11, DRAFT_POOL=140;
 /* 신인 계약금(백만원): 실제 2025~2026 신인 계약 기준.
    1라운드는 순번별(1·2순위 5억, 3순위 4억, 4~5순위 3억, 6순위 2.6억, 7~8순위 2.2억, 9~10순위 2억, 최대어 1순위는 6.5억 안팎),
