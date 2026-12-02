@@ -81,19 +81,20 @@ function champFacilityGift(t,y){const fy=champFacYOf(t);if(t.indie)return '모�
    Score: owner type, the owner's own generosity (fixed per person, hash; own.gen overrides), parent-company health (strength x yearly event),
    club cash / cost-cut order, trust and club size (stadium seats vs league average), plus a small hash term per club-year. Amounts scale with ecoIdx.
    Deterministic, no main RNG. Same function for AI champions (57_club_econ aiOwnerYear). */
-function champGiftPlan(t,y){ let B=null; try{ B=bossOf(t.id); }catch(e){} const o=(B&&B.own)||{}; const gen=Number.isFinite(o.gen)?o.gen:cwH('owngen:'+o.id+':'+o.name);
+function champGiftPlan(t,y,basis){ let B=null; try{ B=bossOf(t.id); }catch(e){} const o=(B&&B.own)||{}, oid=basis&&basis.ownerId!=null?basis.ownerId:o.id, ow=basis&&basis.owner||t.owner; /* basis: owner of that settled season (financeHistoryOwner) */
+  const gen=oid===o.id&&Number.isFinite(o.gen)?o.gen:cwH('owngen:'+oid);
   let pc=1; try{ if(!t.indie)pc=pcStrMul(t)*pcSupMul(t); }catch(e){} let size=1; try{ const caps=G.teams.map(x=>stadCap(x.id)); size=stadCap(t.id)/(sum(caps)/caps.length); }catch(e){} if(!Number.isFinite(size))size=1;
   const cash=t.cash||0, tr=t.trust??55;
-  const parts={gen:(gen-.5)*.5,type:({win:.12,pr:.06,profit:-.1}[t.owner]||0),trust:clamp((tr-55)/100,-.2,.2),pc:clamp((pc-1)*.8,-.3,.15),cash:cash<0?-.25:cash<1000?-.08:0,cut:t.ownCut&&t.ownCut.y>=y?-.1:0,size:clamp((size-1)*.3,-.1,.1),luck:(cwH('champgift:'+t.id+':'+y+':'+o.id)-.5)*.16};
+  const parts={gen:(gen-.5)*.5,type:({win:.12,pr:.06,profit:-.1}[ow]||0),trust:clamp((tr-55)/100,-.2,.2),pc:clamp((pc-1)*.8,-.3,.15),cash:cash<0?-.25:cash<1000?-.08:0,cut:t.ownCut&&t.ownCut.y>=y?-.1:0,size:clamp((size-1)*.3,-.1,.1),luck:(cwH('champgift:'+t.id+':'+y+':'+oid)-.5)*.16};
   const s=.5+sum(Object.values(parts)), tier=s<.2?0:s<.35?1:s<.55?2:s<.75?3:4;
   const m=clamp((.45+s*.9)*Math.sqrt(clamp(size,.7,1.4))*Math.sqrt(clamp(pc,.6,1.25)),.5,1.3), EI=ecoIdx(y), r1=v=>Math.max(100,Math.round(v/100)*100);
   return {s:Math.round(s*100)/100,tier,ops:tier>=2?r1((t.indie?1000:2000)*EI*m*(tier===2?.6:1)):0,fa:tier>=3?r1(3000*EI*m):0,fac:tier>=4&&!t.indie,parts}; }
 function champWordsLine(t){ return (t.cash||0)<0?'우승, 축하해요. 다만 올해 살림이 빠듯하니 포상 이야기는 다음에 합시다.':t.owner==='profit'?'축하해요. 좋은 결과를 낸 건 압니다. 그걸로 충분하지요.':t.owner==='pr'?'축하해요. 그룹 안에서도 다들 기뻐하더군요.':'우승, 축하해요. 내년에도 이 자리에 있읍시다.'; }
 /* AI champion: same plan. The club takes the FA fund when offered, else operating funds, else the player bonus (mood only: no loyalty roll, no main RNG).
    Cash goes straight to t.cash like the old AI gift (no claw-back record for AI clubs). Once per club-year (record.aiGift) */
-function champGiftAi(t,y){ const r=champRecord(t.id,y); if(r.aiGift)return r.aiGift; const P=champGiftPlan(t,y); let k='words', a=0;
+function champGiftAi(t,y,basis){ const r=champRecord(t.id,y); if(r.aiGift)return r.aiGift; const P=champGiftPlan(t,y,basis); let k='words', a=0;
   if(P.tier>=3){ k='fa'; a=P.fa; } else if(P.tier===2){ k='ops'; a=P.ops; } else if(P.tier===1){ k='bonus'; for(const p of playersOf(t.id))p.mor=clamp((p.mor??60)+6,0,100); }
-  if(a)t.cash=(t.cash||0)+a; r.aiGift={k,amt:a,tier:P.tier}; if(a)wire('구단',`${tfull(t)} 구단주, ${y}시즌 우승 포상으로 ${k==='fa'?'FA 영입 자금':'운영 자금'} ${money(a)} 지원`,{tid:t.id}); return r.aiGift; }
+  if(a)t.cash=(t.cash||0)+a; r.aiGift={k,amt:a,tier:P.tier,owner:(basis&&basis.owner)||t.owner}; if(a)wire('구단',`${tfull(t)} 구단주, ${y}시즌 우승 포상으로 ${k==='fa'?'FA 영입 자금':'운영 자금'} ${money(a)} 지원`,{tid:t.id}); return r.aiGift; }
 /* Option kind of a gift event: new events store data.ks; old saves keep the fixed legacy order (bonus, ops, fa, facility) */
 function champGiftK(e,i){ const ks=e&&e.data&&e.data.ks; return i==null?null:ks?ks[i]:['bonus','ops','fa','fac'][i]; }
 function champGiftOpts(t,y,P){ facInit(); const fac=champFacilityCan(t,y); /* 모두 최고 단계면 시설 포상을 내지 않는다(검수 11-09zo) */
