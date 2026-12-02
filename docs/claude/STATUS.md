@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-02 (expanded review).
+Updated 2026-12-02 (loan prepayment verified).
 
 ## Working mode (GitHub account suspended)
 - No push / PR / CI. Owner authorized Claude (12-01) to merge other agents' finished branches (Codex etc., reported in docs/claude/HANDOFF.md) and deploy after checks; see AGENTS.md.
