@@ -23,7 +23,7 @@ function cosmFaceErr(p,n){ const F=cosmFace(p); if(!F)return '이 선수는 고�
 /* 얼굴 번호 정하기(검사는 cosmFaceErr) */
 function cosmSetFace(p,n){ const F=cosmFace(p); if(!F||cosmFaceErr(p,n))return false; n=+n;
   if(F.k==='6'){ G.f6=G.f6||{}; G.f6r=G.f6r||{}; const t=p.team, k=t+':'+n, prev=G.f6r[k]; if(prev!=null&&prev!==p.id)delete G.f6[prev]; /* 같은 구단에서 이 얼굴을 쓰던 선수는 다른 얼굴을 받는다 */
-    const cur=G.f6[p.id]; if(cur!=null&&G.f6r[t+':'+cur]===p.id)delete G.f6r[t+':'+cur]; G.f6[p.id]=n; G.f6r[k]=p.id; if(G.f6cd)delete G.f6cd[k]; /* 사용자가 고르면 쉬는 중인 얼굴도 쓴다(배정과 같이 그 칸의 쉬는 기록을 지움). 밀려난 선수는 face6Idx가 쉬는 기간 규칙대로 새 얼굴을 고른다 */ if(G.fam)delete G.fam[p.id]; if(G.f17)delete G.f17[p.id]; }
+    const cur=G.f6[p.id]; if(cur!=null&&G.f6r[t+':'+cur]===p.id)delete G.f6r[t+':'+cur]; G.f6[p.id]=n; G.f6r[k]=p.id; (G.f6u=G.f6u||{})[p.id]=1; /* user-picked template wins over the school/amateur photo paths (cafe 12-02) */ if(G.f6cd)delete G.f6cd[k]; /* 사용자가 고르면 쉬는 중인 얼굴도 쓴다(배정과 같이 그 칸의 쉬는 기록을 지움). 밀려난 선수는 face6Idx가 쉬는 기간 규칙대로 새 얼굴을 고른다 */ if(G.fam)delete G.fam[p.id]; if(G.f17)delete G.f17[p.id]; }
   else if(F.k==='17')(G.f17=G.f17||{})[p.id]=n;
   else (G.fam=G.fam||{})[p.id]={k:'21',c:n};
   if(G.cimg)delete G.cimg['p:'+p.id]; if(G.cimgO)delete G.cimgO['p:'+p.id];

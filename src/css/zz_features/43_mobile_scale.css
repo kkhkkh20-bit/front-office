@@ -7,3 +7,6 @@
  #app .shell :is(.pill,.tag){font-size:12px}
  #app .shell :is(.hi-i,.helpbtn){min-height:0!important}
 }
+/* FA final answer (cafe 12-02 마루마루쉐): the keep/drop buttons sit on top of the negotiation screen and stay in view while scrolling */
+.fa-final-decision{position:sticky;top:0;z-index:6}
+@media(max-width:700px){.fa-final-decision>p.small:not(.warn){display:none}.fa-final-decision .talk{display:flex;gap:6px;flex-wrap:wrap}.fa-final-decision .talk .btn{flex:1 1 auto}}
