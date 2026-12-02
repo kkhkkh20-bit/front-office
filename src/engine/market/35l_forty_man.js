@@ -92,6 +92,7 @@ function r40Init(){ const S=G?.ovr; if(!S||S.fm)return false; const P=r40People(
   for(const e of P){ e.fl=e.lg; const past=[...new Set((e.L||[]).filter(l=>l.y<G.year).map(l=>l.y))].filter(y=>{ const ls=(e.L||[]).filter(l=>l.y===y).map(l=>ovlKey(l.l||l.lvl)); return ls.includes('MLB')&&ls.includes('AAA'); }).sort((a,b)=>a-b).slice(-R40.opt); if(past.length)e.opy=past; }
   for(let c=0;c<OVL_C.MLB.length;c++){ const plan=r40Plan(c); for(const e of P)if(e.c===c&&e.lg==='AAA'&&plan.has(e.i))e.r40=1; }
   S.fm={v:R40.v,y:G.year,wy:Number(S.y)>=G.year?G.year:G.year-1}; /* a season already closed this year needs no winter pass */ R40_PLAN=null; return true; }
+/* Not called on load (a load must not touch G.wps: [세계척도 P2 11-19] rebuild identity); old saves initialize on their first weekly pass (r40Week -> r40Init), RNG-free. */
 function r40Migrate(){ if(!G?.ovr||!Array.isArray(G.ovr.L)||WORLD_BUILD)return false; return r40Init(); }
 /* Level/club changes since the last pass: big-league call-up = 40-man add, big-league -> AAA = option or DFA. */
 function r40Sync(P=r40People()){ let n=0;
