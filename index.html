@@ -9324,57 +9324,6 @@ header.ibm-h>.ph-w>.av{width:76px;height:76px;border-radius:10px}
 @media(min-width:1100px){.wrap>.ldax.setx{height:calc(100vh - 60px);height:calc(100dvh - 60px)}}
 .ulx .ul-top,.ulx .ul-top-performance{min-width:0}.ulx .ul-top .ul-sc{grid-template-columns:repeat(2,minmax(0,1fr))}.ulx .ul-top .ul-top-small{font-size:13px;white-space:normal;overflow-wrap:anywhere}.ulx .ul-top-list{display:grid;gap:5px;margin:8px 0}.ulx .ul-top-list>div{display:grid;grid-template-columns:2.3em minmax(0,1fr) auto;gap:6px;align-items:center;padding:5px 0;border-bottom:1px solid var(--line);font-size:12px}.ulx .ul-top-list span{min-width:0;overflow-wrap:anywhere}.ulx .ul-top-list small{display:block;color:var(--muted);font-size:10px}.ulx .ul-top-list>div>span:last-child{text-align:right;max-width:12em}.ulx .ul-top-report textarea{display:block;box-sizing:border-box;width:100%;min-height:220px;max-height:50vh;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.6 var(--f-ui,sans-serif);margin:6px 0}.ulx .ul-top-history,.ulx .ul-top-performance>details{margin:6px 0;border:1px solid var(--line);border-radius:6px;padding:6px;overflow-wrap:anywhere}.ulx .ul-top-performance summary,.ulx .ul-top-report summary{cursor:pointer;font-size:12px}.ulx .ul-top-performance{margin:10px 0;padding:8px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.ulx .ul-top-performance p{overflow-wrap:anywhere}.ulx .ul-top-lines{display:grid;gap:3px}.ulx .ul-top-lines p{margin:0}.ulx .ul-top-modes{margin:7px 0}.ulx .ul-top .btns{flex-wrap:wrap}
 @media(max-width:360px){.ulx .ul-top-list>div{grid-template-columns:2em minmax(0,1fr)}.ulx .ul-top-list>div>span:last-child{grid-column:2;text-align:left;max-width:none}.ulx .ul-top .ul-sc b{font-size:16px}}
-/* 래더 감독 모드(구단주 11-24): 전체를 덮는 창. PC는 세 칸이 화면 높이 안에서 각자 스크롤(페이지 스크롤 없음), 900px 아래는 한 줄로 쌓고 창 안에서만 세로 스크롤 */
-#ulmg{position:fixed;inset:0;z-index:950;background:var(--bg,#0d1217);color:var(--ink,#e2e8ed);display:flex;flex-direction:column;overflow:hidden;font-size:13px}
-#ulmg *{box-sizing:border-box}
-#ulmg .ulm-top{flex:0 0 auto;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line,#26313c);background:var(--panel,#141b22)}
-#ulmg .ulm-t{font-size:16px}#ulmg .ulm-sp1{flex:1 1 auto}
-#ulmg .ulm-sg{font:600 11px/1.6 var(--f-ui,inherit);padding:0 7px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
-#ulmg .ulm-main{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(250px,300px) minmax(0,1fr) minmax(300px,380px);gap:10px;padding:10px}
-#ulmg .ulm-col{min-height:0;min-width:0;overflow:auto;background:var(--panel,#141b22);border:1px solid var(--line);border-radius:10px;padding:10px}
-#ulmg .ulm-b{display:flex;flex-direction:column;gap:8px}
-#ulmg .ulm-fd{width:100%;flex:1 1 auto;min-height:0;max-height:calc(100vh - 220px);display:block}
-#ulmg .ulm-grass{fill:#1f4d2e;stroke:#3c7a4e;stroke-width:.8}#ulmg .ulm-dirt{fill:#7a5a3a;opacity:.85}#ulmg .ulm-foul{stroke:#e8e8e8;stroke-width:.4}
-#ulmg .ulm-b rect.ulm-b,#ulmg rect.ulm-b{fill:#fff}
-#ulmg .ulm-f circle{fill:#3d7cc7;stroke:#fff;stroke-width:.4}#ulmg .ulm-f text{font-size:4.2px;fill:#dfe8f0;text-anchor:middle}
-#ulmg .ulm-r rect{fill:#f2c14e;stroke:#222;stroke-width:.4}#ulmg .ulm-r text{font-size:4.4px;fill:#ffe9a8;text-anchor:middle;font-weight:700}
-#ulmg .ulm-tr{fill:none;stroke:#fff;stroke-width:.5;stroke-dasharray:1.5 1.5;opacity:.7}#ulmg .ulm-ball{fill:#fff}
-#ulmg .ulm-run{stroke:#7fc4ff;stroke-width:.7;stroke-dasharray:1 1}#ulmg .ulm-thr{stroke:#ff9d5c;stroke-width:.7}
-#ulmg .ulm-cap{font-size:4.6px;fill:var(--muted,#a8b4c0);text-anchor:middle}
-#ulmg .ulm-go{display:flex;flex-wrap:wrap;gap:6px}#ulmg .ulm-go .btn{min-height:40px}
-#ulmg .ulm-ord{margin:0;color:var(--muted)}
-#ulmg .ulm-msg{color:var(--bad,#ef6b5e);padding:8px 12px}
-#ulmg .ulm-ls{border-collapse:collapse;width:100%;font-size:12px;margin-bottom:8px;table-layout:fixed}#ulmg .ulm-ls th,#ulmg .ulm-ls td{padding:2px 1px;text-align:center;border-bottom:1px solid var(--line);overflow:hidden;white-space:nowrap}
-#ulmg .ulm-ls th:first-child{width:4.5em;text-align:left}#ulmg .ulm-ls tr.me th:first-child{color:var(--acc,#5aa9ff)}#ulmg .ulm-ls td.r{font-weight:700}
-#ulmg .ulm-mu p{margin:2px 0}#ulmg .ulm-warn{color:var(--warn,#e3b44c)}#ulmg .ulm-ok{color:var(--good,#4fc27c)}
-#ulmg .dk-t{font-size:12px;color:var(--muted);margin:8px 0 4px;font-weight:700}
-#ulmg .ulm-g{margin-bottom:6px}
-#ulmg .ulm-cs{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:4px}
-#ulmg .ulm-c{all:unset;cursor:pointer;box-sizing:border-box;min-height:34px;padding:6px 10px;border-radius:8px;border:1px solid var(--line2,#334250);background:var(--panel2,#1a232c);font-size:12px;line-height:1.3;max-width:100%;overflow-wrap:anywhere}
-#ulmg .ulm-c small{color:var(--muted);font-size:10px}
-#ulmg .ulm-c.on{border-color:var(--acc,#5aa9ff);background:color-mix(in srgb,var(--acc,#5aa9ff) 25%,var(--panel2,#1a232c));font-weight:700}
-#ulmg .ulm-c[disabled]{opacity:.4;cursor:default}
-#ulmg .ulm-c:focus-visible{outline:2px solid var(--acc,#5aa9ff);outline-offset:1px}
-#ulmg .ulm-pen{display:flex;flex-direction:column;gap:4px}#ulmg .ulm-pr{display:flex;flex-wrap:wrap;gap:4px;align-items:center;justify-content:space-between;padding:3px 0;border-bottom:1px solid var(--line)}#ulmg .ulm-pr.off{opacity:.55}#ulmg .ulm-pr>span{flex:1 1 140px;min-width:0}
-#ulmg .ulm-co{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-bottom:4px}
-#ulmg .ulm-tabs{display:flex;gap:4px;margin-bottom:6px}
-#ulmg .ulm-pbp{list-style:none;margin:6px 0 0;padding:0;font-size:12px}#ulmg .ulm-pbp li{padding:2px 0;border-bottom:1px solid var(--line)}#ulmg .ulm-pbp li.h{font-weight:700;color:var(--muted);border:0;padding-top:6px}#ulmg .ulm-pbp li.m{color:var(--muted)}#ulmg .ulm-pbp li.sc b{color:var(--good,#4fc27c)}
-#ulmg .ulm-pre,#ulmg .ulm-done{flex:1 1 auto;min-height:0;overflow:auto;padding:12px}
-#ulmg .ulm-pre-g{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
-#ulmg .ulm-ln{list-style:none;padding:0;margin:0}#ulmg .ulm-ln li{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:3px 0;border-bottom:1px solid var(--line)}#ulmg .ulm-ln li.sel{background:color-mix(in srgb,var(--acc,#5aa9ff) 12%,transparent)}
-#ulmg .ulm-ud{margin-left:auto;display:flex;gap:3px}#ulmg .ulm-ud .ulm-c{min-height:30px;padding:4px 8px}
-#ulmg .ulm-sp .ulm-c{flex:1 1 180px}
-.ul-mgp{margin:8px 0;padding:8px;border:1px dashed var(--line2,#334250);border-radius:10px}.ul-mgp .ul-mgg{display:inline-flex;gap:3px;align-items:center;margin-right:6px}
-.ul-mgp .ulm-c{all:unset;cursor:pointer;min-height:30px;padding:4px 10px;border-radius:8px;border:1px solid var(--line2,#334250);font-size:12px;display:inline-flex;align-items:center}.ul-mgp .ulm-c.on{border-color:var(--acc,#5aa9ff);font-weight:700;background:color-mix(in srgb,var(--acc,#5aa9ff) 22%,transparent)}.ul-mgp .ulm-c[disabled]{opacity:.45;cursor:default}
-.ul-mgp .ulm-cs{display:flex;flex-wrap:wrap;gap:4px}
-@media (max-width:900px){
-  #ulmg{overflow-y:auto;overflow-x:hidden}
-  #ulmg .ulm-main{display:flex;flex-direction:column;flex:0 0 auto}
-  #ulmg .ulm-col{overflow:visible}
-  #ulmg .ulm-b{order:-1}#ulmg .ulm-fd{max-height:46vh}
-  #ulmg .ulm-pre,#ulmg .ulm-done{overflow:visible}
-  #ulmg .ulm-pre-g{grid-template-columns:minmax(0,1fr)}
-}
 /* Keep routine controls compact and consistent across content workspaces. */
 :root{--content-control-height:32px;--content-control-font:13px}
 #app main.content :is(.btn,.tc-i),#sheet :is(.btn,.tc-i),
@@ -9768,6 +9717,26 @@ table.lrmap tr.me td.stk .tname{color:var(--acc-hi,#5a9dff);font-weight:700}
 .cs-nameplate>span{display:none!important}
 .cs-face .cf-rows,.cs-face .md-duel-more{display:none!important}
 .cs-face .cf-body{gap:4px}
+/* Ladder 3D command (owner 12-02, 07_uladder_cast): a compact strip over the 3D field at our decision points, no popups, small buttons, no side accent bars. */
+.cast[data-ul] .cs-mode{display:none}
+.ulc{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:30;max-width:calc(100% - 16px);box-sizing:border-box;padding:5px;border-radius:10px;background:rgba(12,18,24,.78);backdrop-filter:blur(4px);overflow:hidden}
+.ulc[hidden]{display:none}
+.ulc::after{content:"";position:absolute;left:0;bottom:0;height:2px;width:0;background:rgba(255,255,255,.45)}
+.ulc.ulc-run::after{animation:ulcRun 8s linear forwards}
+@keyframes ulcRun{from{width:100%}to{width:0}}
+@media (prefers-reduced-motion:reduce){.ulc.ulc-run::after{animation:none}}
+.ulc-row{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;max-height:132px;overflow-y:auto}
+.ulc-b{appearance:none;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#f2f5f7;font-family:inherit;font-size:12px;font-weight:600;line-height:1.2;padding:5px 9px;border-radius:7px;cursor:pointer;white-space:nowrap;min-height:28px}
+.ulc-b small{font-weight:400;opacity:.75;margin-left:2px}
+.ulc-b:hover,.ulc-b:focus-visible{background:rgba(255,255,255,.18)}
+.ulc-b.on{background:rgba(255,255,255,.85);color:#111}
+.ulc-go{background:#f2f5f7;color:#111;padding:6px 14px}
+/* league page card */
+.ulc-card{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0;min-width:0}
+.ulc-card .ulc-t{font-size:13px;font-weight:600;margin-right:4px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.ulc-card .ulc-b{background:var(--panel2,#eef1f4);color:var(--ink,#1c2530);border-color:var(--line,#d5dbe1)}
+.ulc-card .ulc-b.on{background:var(--ink,#1c2530);color:var(--bg,#fff)}
+@media (max-width:600px){.ulc{bottom:4px;padding:4px}.ulc-b{font-size:11px;padding:4px 7px;min-height:26px}.ulc-row{max-height:96px}}
 /* Cafe 12-02: staff market › 감독: the candidate cards were squeezed to 0px under the comparison table (flex child of a fixed-height card); they keep their natural height and the card scrolls */
 @media(min-width:1100px){#app main .ws-own.anl-fit.smkt-fit>section.card{overflow-y:auto}#app main .ws-own.anl-fit.smkt-fit>section.card>.tgrid.mgrg{flex:none;min-height:0;overflow:visible}}
 </style>
@@ -16999,7 +16968,7 @@ const TPAL={SC:['#A50034','#111111','#2b000e','#ff3f78'],SH:['#131230','#ED1C24'
 const EXP_KIT=[{key:'expansion_a',hue:155,pal:['#0B5D3B','#C9A227','#04261a','#3fae78']},{key:'expansion_b',hue:265,pal:['#4B2A7B','#A7A9AC','#1d1033','#9a72d6']}];
 function expKit(t){ const id=t!=null&&typeof t==='object'?t.id:t; if(id==null||id===''||!Number.isInteger(+id))return null; const i=+id-TEAM_DEF.length; return i>=0&&i<EXP_KIT.length?EXP_KIT[i]:null; }
 function tpBase(t){ const k=expKit(t); return k?k.pal:(t&&TPAL[t.code])||null; } /* 구단 기본 색: 원년 구단은 TPAL(code), 신생 구단은 키트 색 */
-function tpal(t){ if(t==null)return ['#4b5b6c','#e3e9ee','#26313c','#8a99aa']; if(typeof t==='number')t=(typeof G!=='undefined'&&G&&G.teams&&G.teams[t])||TEAM_DEF[t]; if(t&&t.logo&&t.logo.c1){ const b=tpBase(t)||[hslHex(t.hue,58,40),hslHex(t.hue,62,62),hslHex(t.hue,45,18),hslHex(t.hue,62,55)]; const L=t.logo; return [L.c1||b[0],L.c2||b[1],L.c3||b[2],L.c4||L.c1||b[3]]; } return tpBase(t)||[hslHex(t.hue,58,40),hslHex(t.hue,62,62),hslHex(t.hue,45,18),hslHex(t.hue,62,55)]; }
+function tpal(t){ if(t==null)return ['#4b5b6c','#e3e9ee','#26313c','#8a99aa']; if(typeof t!=='object')t=(typeof G!=='undefined'&&G&&G.teams&&G.teams[t])||TEAM_DEF[t]; if(!t)return ['#4b5b6c','#e3e9ee','#26313c','#8a99aa']; /* string ids too (lent ladder teams 'ul0'/'ul1', 07_uladder_cast) */ if(t&&t.logo&&t.logo.c1){ const b=tpBase(t)||[hslHex(t.hue,58,40),hslHex(t.hue,62,62),hslHex(t.hue,45,18),hslHex(t.hue,62,55)]; const L=t.logo; return [L.c1||b[0],L.c2||b[1],L.c3||b[2],L.c4||L.c1||b[3]]; } return tpBase(t)||[hslHex(t.hue,58,40),hslHex(t.hue,62,62),hslHex(t.hue,45,18),hslHex(t.hue,62,55)]; }
 const OWNVOICE={win:'저는 가을야구를 기본으로 봅니다. 성적이 나면 지원은 아끼지 않겠습니다.',profit:'저는 적자를 가장 싫어합니다. 숫자로 보여 주세요.',pr:'관중이 꽉 찬 야구장을 보고 싶습니다. 화제가 되는 구단을 만들어 주세요.'};
 const OWNER={
   win:{label:'성적 우선',msg:'구단주는 가을야구를 기본으로 봅니다.',w:[1.4,1.3,.5,.5]},
@@ -18812,7 +18781,7 @@ function mgPickoff(MG,X){ const fs=X.fs, k=X.base[0]&&!X.base[1]?0:X.base[1]&&!X
   if(u<pO+pE)X.calAdv('PKE',k?[[1,2]]:[[0,1]],'P'); else if(X.ev.length<400)X.ev.push({h:X.half,t:`견제: ${r.name} 귀루`}); return null; }
 /* the step at the top of the PA loop: ask, then apply standing orders and between-PA moves. Returns 'c' when the loop must start again (out made). */
 function mgPA(MG,X){ const off=MG.sd===X.bs, def=MG.sd===X.fs; MG.cur=null; if(!off&&!def)return null;
-  const info={pt:'pa',inn:X.inn,top:!X.isBot,outs:X.outs,off,risp:!!(X.base[1]||X.base[2]),on:X.base.filter(Boolean).length,lead:off?X.lead():-X.lead()};
+  const info={pt:'pa',k:X.pbp.length,inn:X.inn,top:!X.isBot,outs:X.outs,off,risp:!!(X.base[1]||X.base[2]),on:X.base.filter(Boolean).length,lead:off?X.lead():-X.lead()};
   const d=mgAsk(MG,info,()=>mgSnap(MG,X)); if(!d)return null;
   if(d.so&&typeof d.so==='object')for(const k of ['pc','sub','run'])if(d.so[k]==='a'||d.so[k]==='m')MG.so[k]=d.so[k];
   const P={}; MG.cur=P;
@@ -46427,6 +46396,7 @@ function cupMatch(EA,EB,o){ o=o||{}; const Core=FrontOfficeCore; const best=Math
       if(lg){ const mk=aHome===(o.mgr.side==='A')?'h':'a', mC=mk==='h'?H:W; MG=mgNew(lg,mk,o.mgr.stop,{gi:i,pol:o.mgr.pol||null}); try{ const pre=mgAsk(MG,{pt:'pre',gi:i},()=>mgPreSnap(MG,mC,sd[mk],sd[mk==='h'?'a':'h'])); if(pre)mgLineup(sd[mk],mC,pre); }catch(e){ if(e&&e.mgPause)e.games=games.map(x=>[x.sa,x.sb]); throw e; } }
       let g; try{ g=simGame(day,H.tid,W.tid,ps,MG?{sides:sd,pitchRecords:false,bipLog:true,mgr:MG}:{sides:sd,pitchRecords:false,bipLog:true}); }catch(e){ if(e&&e.mgPause)e.games=games.map(x=>[x.sa,x.sb]); throw e; }
       if(lg)lg.r=aHome?[g.score.h,g.score.a]:[g.score.a,g.score.h];
+      if(o.onGame)withRng(rngHash('ulcast',key,i),()=>o.onGame(i,g,{i,day,H,W,aHome})); /* 래더 3D 중계(12-02): 이 경기 기록을 받아 간다. 자기 난수에서 돌아 연전 난수·본게임 난수를 건드리지 않는다 */
       games.push(cupGameOut(g,{i,aHome,CA,CB,key,best})); ladderAfter(g,day); day++; ladderRest(); }
     const wa=games.filter(g=>g.sa>g.sb).length, wb=games.filter(g=>g.sb>g.sa).length, t=games.length-wa-wb, fin=Core.cupSeriesState(spec,games);
     const win=o.all?(wa>wb?'A':wb>wa?'B':'T'):fin.win||(wa>=wb?'A':'B');
@@ -46572,7 +46542,7 @@ function ulRunSeries(L){ulNewsRepair(L,true);const s=L.sched[L.next];if(!s)retur
   ulInjTick(L,s.a,res.games.length); ulInjTick(L,s.b,res.games.length);
   const mine=s.a===0||s.b===0, bx=res.games.map(g=>ulBox(g,mine)); if(Array.isArray(L.te))for(const b of bx){ L.te[s.a]+=b.e[0]; L.te[s.b]+=b.e[1]; } /* 경기마다 박스(우리 경기는 타자·투수 줄까지) · 팀 실책 */
   const x={id:s.id,r:s.r,a:s.a,b:s.b,ha:res.a.h,hb:res.b.h,nm:[A.name,B.name],g:res.games.map(g=>[g.sa,g.sb,g.inn||9,g.walk?1:0]),mvp:res.games.map(g=>g.mvp&&g.mvp.name||''),bx,...(enc?{pr:enc}:{})};
-  if(mo){ x.mg=ulMgPack(L,mk,mo,res); ulMgClear(L,mk); } if(mine)ulKeep(L,s,res.games); L.series.push(x); L.next++; if(Array.isArray(L.news)&&(!L.sched[L.next]||L.sched[L.next].r!==s.r)){ulNewsPrepare(L,s.r);ulNewsRepair(L,true);} return x; }
+  if(mo)x.mg=ulMgPack(L,mk,mo,res); if(mine)ulMgClear(L,mk); if(mine)ulKeep(L,s,res.games); L.series.push(x); L.next++; if(Array.isArray(L.news)&&(!L.sched[L.next]||L.sched[L.next].r!==s.r)){ulNewsPrepare(L,s.r);ulNewsRepair(L,true);} return x; }
 /* 검수 11-17 #186: 연전을 치른 만큼(경기 수 = 날 수) 리그 덱 사본의 부상 남은 날을 줄인다. 연전마다 덱을 새로 깔아서, 줄이지 않으면 3일 부상이 연전마다 3일로 돌아왔다. 난수 없음 */
 function ulInjTick(L,i,n){ const T=L.teams[i]; if(!T||!T.e||!Array.isArray(T.e.P)||!(n>0))return; for(const p of T.e.P)if(p.injOut>0)p.injOut=Math.max(0,p.injOut-n); }
 /* 명경기: 우리 경기 가운데 끝내기·연장·역전·접전 점수(공용 cupDrama)가 높은 3경기만 중계·박스·줄 점수를 남긴다('이 경기 보기') */
@@ -46742,7 +46712,7 @@ function ulRunPost(L){ const C=FrontOfficeCore, P=ulPostInit(L); if(!P||P.next>=
   const A=L.teams[s.a],B=L.teams[s.b],enc=s.a===0||s.b===0?[ulProfile(A.e),ulProfile(B.e,cupIdBase(A.e))]:null,mk='P'+s.id,mo=(s.a===0||s.b===0)?ulMgOpt(L,mk):null,res=ulRng(L,'P'+s.id,()=>cupMatch(A.e,B.e,{cup:'ul',round:'PS',match:s.id,best:s.best,ri:[L.cnt[s.a],L.cnt[s.b]],mgr:mo})); /* 감독 모드: 직접 경기 결정 기록 */
   if(!res.ok)throw new Error('경기 실패: '+((res.errors&&res.errors[0]&&res.errors[0].msg)||''));
   ulStatAdd(L,L.pbat||(L.pbat={}),L.ppit||(L.ppit={}),res,s.a,s.b);
-  if(mo){ s.mg=ulMgPack(L,mk,mo,res); ulMgClear(L,mk); } if(enc)s.pr=enc;s.nm=[A.name,B.name]; s.g=res.games.map(g=>[g.sa,g.sb,g.inn||9,g.walk?1:0]); s.bx=res.games.map(g=>ulBox(g,true)); const wa=C.ulPsWin(s.g,s.best)||(res.win==='B'?'b':'a'); s.w=wa==='a'?s.a:s.b;
+  if(mo)s.mg=ulMgPack(L,mk,mo,res); ulMgClear(L,mk); if(enc)s.pr=enc;s.nm=[A.name,B.name]; s.g=res.games.map(g=>[g.sa,g.sb,g.inn||9,g.walk?1:0]); s.bx=res.games.map(g=>ulBox(g,true)); const wa=C.ulPsWin(s.g,s.best)||(res.win==='B'?'b':'a'); s.w=wa==='a'?s.a:s.b;
   L.cnt[s.a]+=res.games.length; L.cnt[s.b]+=res.games.length; ulInjTick(L,s.a,res.games.length); ulInjTick(L,s.b,res.games.length);
   const wn=s.g.filter(g=>wa==='a'?g[0]>g[1]:g[1]>g[0]).length, ln=s.g.length-wn, nm=k=>L.teams[k].name;
   if(s.k==='f'){ P.champ=s.w; P.runner=s.w===s.a?s.b:s.a; const wk=wa==='a'?'A':'B', bat=[], pit=[]; for(const g of res.games){ bat.push(...g.stats.bat.filter(x=>x.k===wk)); pit.push(...g.stats.pit.filter(x=>x.k===wk)); }
@@ -46839,7 +46809,7 @@ function ulMgSetPlan(L,key,gi,on){ const n=ulMgNext(L); if(!n||n.key!==key)retur
 function ulMgWarm(){ ladderWorldJson({season:'cup'}); }
 /* cupMatch o.mgr: 직접으로 고른 경기마다 결정 기록 */
 function ulMgOpt(L,key,stop){ if(!L||!ulMgDirect(L,key))return null; const P=ulMgPlan(L,key), g=ulMgLogs(L,key), u=ulMgUnit(L); if(!u||u.key!==key)return null; const G0={};
-  P.forEach((on,i)=>{ if(on){ const x=g[i]||(g[i]={d:{},at:0}); if(!x.d)x.d={}; G0[i]=x; } }); ulMgWarm(); const inj=k=>L.teams[k].e.P.filter(p=>p.injOut>0).map(p=>[p.id,p.injOut]);
+  P.forEach((on,i)=>{ if(on){ const x=g[i]||(g[i]={d:{},at:0}); if(!x.d)x.d={}; G0[i]=x; } }); if(!stop&&!Object.values(G0).some(x=>Object.keys(x.d).length))return null; /* 결정 없이 본 연전(3D 중계로 보기만): 자동과 같은 실행·같은 기록(꾸러미 없음) */ ulMgWarm(); const inj=k=>L.teams[k].e.P.filter(p=>p.injOut>0).map(p=>[p.id,p.injOut]);
   return {side:u.side,g:G0,stop:stop||null,ri:u.opts.ri.slice(),inj:[inj(u.a),inj(u.b)]}; } /* ri·inj: 검증 때 그 연전 직전 덱(부상 남은 날)·선발 순번을 다시 만든다 */
 /* 감독 화면이 기다리는 연전인가(계획에 직접 경기가 있고 아직 다 치르지 않음) */
 function ulMgNeed(L){ const u=ulMgUnit(L); if(!u||!ulMgDirect(L,u.key))return null; const g=L.mgl&&L.mgl[u.key]; return g&&g.fin?null:u; }
@@ -46854,7 +46824,7 @@ function ulMgPack(L,key,mo,res){ const u0=key[0]==='P'?'P':'L', g={}; for(const 
   return {v:UL_MG_V,k:key,kind:u0,side:mo.side,h:[res.a.h,res.b.h],ri:mo.ri,inj:mo.inj,g,sc:res.games.map(x=>[x.sa,x.sb])}; }
 function ulMgClear(L,key){ if(L.mgp)delete L.mgp[key]; if(L.mgl)delete L.mgl[key]; }
 /* 직접 운영 중(결정을 하나라도 넣은 연전이 남음): 덱 고치기를 막는다(덱이 바뀌면 재실행이 다른 경기가 된다) */
-function ulMgBusy(L){ if(!L||!L.mgl)return false; return Object.values(L.mgl).some(g=>g&&Object.keys(g).some(k=>/^\d+$/.test(k)&&(g[k].at|0)>0)); }
+function ulMgBusy(L){ if(!L||!L.mgl)return false; return Object.values(L.mgl).some(g=>g&&Object.keys(g).some(k=>/^\d+$/.test(k)&&((g[k].at|0)>0||g[k].w))); } /* w: 3D 중계로 본 경기(결정이 없어도 본 그 경기가 바뀌지 않게) */
 /* 검증: 꾸러미(그 연전 직전 부상 남은 날·선발 순번·결정 기록)로 덱을 되살려 다시 돌리고 점수를 비교한다. 그 뒤 덱을 고쳐 해시가 다르면 'skip' */
 function ulMgVerify(L,pack){ if(!L||!pack||!pack.g)return 'skip'; const P=pack.kind==='P', s=P?((L.post&&L.post.S)||[]).find(z=>'P'+z.id===pack.k):L.sched.find(z=>'L'+z.id===pack.k); if(!s||s.a==null)return 'skip';
   const C=FrontOfficeCore, ent=(k,inj)=>{ const e=JSON.parse(JSON.stringify(L.teams[k].e)), M=new Map(inj||[]); for(const p of e.P)p.injOut=M.get(p.id)||0; return e; }, A=ent(s.a,pack.inj&&pack.inj[0]), B=ent(s.b,pack.inj&&pack.inj[1]);
@@ -46865,6 +46835,23 @@ function ulMgVerify(L,pack){ if(!L||!pack||!pack.g)return 'skip'; const P=pack.k
 /* 리그 결과에 붙이는 요약(서버로는 개수·해시만): 직접 경기 수 · 결정 수 · 꾸러미 해시 */
 function ulMgSum(L){ const P=[]; for(const x of L.series||[])if(x.mg)P.push(x.mg); for(const x of (L.post&&L.post.S)||[])if(x.mg)P.push(x.mg); if(!P.length)return null;
   let n=0, d=0; for(const p of P)for(const i in p.g){ n++; d+=Object.keys(p.g[i].d||{}).length; } return {n,d,s:P.length,h:rngHash('ulmg',JSON.stringify(P)).toString(16)}; }
+/* ===== 3D 중계 지휘(구단주 12-02 "레더 직접 운용기능 빼고. 3d그래픽안에서 할수있는것으로 해") =====
+   감독 창 대신 우리 연전 경기를 3D 중계로 보고, 멈춘 곳에서 같은 결정(ulMgAct)을 넣는다. 보는 실행은 기록 사본으로 돌려 저장된 기록(at)을 움직이지 않는다.
+   ulMgCast: 그 경기 기록(gameRecord)·두 덱 선수·묻는 곳 [i, pbp 줄, 공격, 득점권, 이닝, 점수 차, 아웃]. ulMgSnapAt: 묻는 곳 i의 상황(벤치·불펜). 경기 기록은 cupMatch o.onGame이 자기 난수에서 받는다 */
+function ulMgRun(L,stop,onGame){ const u=ulMgUnit(L); if(!u||!ulMgDirect(L,u.key))return null; const mo=ulMgOpt(L,u.key,stop); if(!mo)return null; const g0={}; for(const i in mo.g)g0[i]=JSON.parse(JSON.stringify(mo.g[i])); mo.g=g0;
+  const A=L.teams[u.a], B=L.teams[u.b], res=ulRng(L,u.rk,()=>cupMatch(A.e,B.e,Object.assign({},u.opts,{mgr:mo},onGame?{onGame}:{}))); return {u,res,names:[A.name,B.name]}; }
+function ulMgCap(g,c){ const s0=G.gSeq; let rec=null; try{ rec=gameRecord(c.day,c.H.tid,c.W.tid,g,'래더 '+(c.i+1)+'차전'); }finally{ G.gSeq=s0; }
+  const P=[]; for(const C of [c.H,c.W])for(const s of C.e.P){ const p=G.players[s.id+C.off]; if(p)P.push(p); }
+  return JSON.parse(JSON.stringify({rec,P,T:[G.teams[c.H.tid],G.teams[c.W.tid]],M:[G.mgr[c.H.tid]||null,G.mgr[c.W.tid]||null]})); }
+function ulMgCast(L,gi){ const asks=[]; let cap=null;
+  const r=ulMgRun(L,(i,x)=>{ if(x.gi===gi&&x.pt==='pa')asks.push([i,x.k|0,x.off?1:0,x.risp?1:0,x.inn|0,x.lead|0,x.outs|0]); return false; },(i,g,c)=>{ if(i===gi)cap=ulMgCap(g,c); });
+  if(!r||!r.res.ok||!cap)return null; const x=ulMgLogs(L,r.u.key)[gi]||{}; return {key:r.u.key,gi,side:r.u.side,best:r.u.best,names:r.names,asks,cap,at:x.at|0,games:r.res.games.map(g=>[g.sa,g.sb])}; }
+function ulMgSnapAt(L,gi,i){ try{ ulMgRun(L,(j,x)=>x.gi===gi&&j===i); }catch(e){ if(!e||!e.mgPause)throw e; mgReset(); return e.gi===gi&&e.i===i?e.snap:null; } return null; }
+/* 지금 볼 경기: 계획에 든 경기 가운데 아직 끝까지 보지 않은 첫 경기(-1: 없음) */
+function ulMgCur(L){ const u=ulMgNeed(L); if(!u)return -1; const P=ulMgPlan(L,u.key), g=ulMgLogs(L,u.key); for(let i=0;i<P.length;i++)if(P[i]&&!(g[i]&&g[i].w))return i; return -1; }
+function ulMgSeen(L,key,gi){ const g=ulMgLogs(L,key), x=g[gi]||(g[gi]={d:{},at:0}); x.w=1; }
+/* 다음 연전 전체를 중계로 보기(켬)·끄기. 이미 시작한 경기는 그대로 */
+function ulMgWatch(L,on){ const n=ulMgNext(L); if(!n)return '지금 고를 수 있는 연전이 없습니다.'; let m=''; for(let i=0;i<n.best;i++){ if(!on&&(ulMgStarted(L,n.key,i)||(L.mgl&&L.mgl[n.key]&&L.mgl[n.key][i]&&L.mgl[n.key][i].w)))continue; const e=ulMgSetPlan(L,n.key,i,on); if(e&&!m)m=e; } return ulMgDirect(L,n.key)===!!on?'':m; }
 </script>
 <script>
 /* 위에서 본 선수 그림: Kenney Sports Pack (CC0) — https://kenney.nl */
@@ -51801,12 +51788,12 @@ function castSheet(){ const c=UI.cast; const g=G.games[c.g]; if(!g)return '';
     <line x1="1.5" y1="43.5" x2="1.5" y2="36" class="pole2"/><line x1="98.5" y1="43.5" x2="98.5" y2="36" class="pole2"/>
     ${CBS.map((b,i)=>`<rect id="cs-b${i}" x="${b[0]-1.7}" y="${b[1]-1.7}" width="3.4" height="3.4" transform="rotate(45 ${b[0]} ${b[1]})" class="base"/>`).join('')}<path d="M48.4 88 h3.2 v1.4 l-1.6 1.5 l-1.6 -1.5z" class="base"/></svg>`;
   const md=c.mode==='all'?'all':'hl'; /* 기본은 하이라이트, 득점권 모드는 없앴다 */
-  return `<div class="cast match-dashboard" data-view="${c.view||'field'}" data-lineups="${castLineupsOpen()?'open':'closed'}" data-dugout="${castPref('dugout')?'open':'closed'}" data-faces="${castPref('faces')?'open':'closed'}" data-mgr="${castPref('mgr')?'open':'closed'}" data-g="${c.g}" role="region" aria-label="경기 대시보드">
+  return `<div class="cast match-dashboard" data-view="${c.view||'field'}" data-lineups="${castLineupsOpen()?'open':'closed'}" data-dugout="${castPref('dugout')?'open':'closed'}" data-faces="${castPref('faces')?'open':'closed'}" data-mgr="${castPref('mgr')?'open':'closed'}" data-g="${c.g}"${c.ul?' data-ul="1"':''} role="region" aria-label="경기 대시보드">
   <header class="cs-top"><div class="cs-board" id="md-live-score"><span class="cs-tm" style="--score-team:${tpal(g.away)[0]};--score-ink:${cLum(tpal(g.away)[0])>.55?"#171717":"#fff"}">${badge(g.away,26)}<i>${esc(tshort(g.away))}</i><b id="cs-sa">0</b></span><span class="cs-mid"><b id="cs-inn">1회초</b></span><span class="cs-tm r" style="--score-team:${tpal(g.home)[0]};--score-ink:${cLum(tpal(g.home)[0])>.55?"#171717":"#fff"}"><b id="cs-sh">0</b><i>${esc(tshort(g.home))}</i>${badge(g.home,26)}</span>${mdLiveCount()}<button type="button" class="md-hud-open" data-a="castBox" title="현재 경기 기록 열기" aria-label="현재 경기 기록 열기"></button><span id="md-score-change" class="md-score-change" role="status" hidden></span></div>
     <div class="md-match-meta"><b id="md-status">경기 중계</b><span>${dstr(g.day)} <span class="md-header-kind">· ${g.kind&&g.kind!=='노히트 도전'?esc(g.kind):'정규시즌'}</span></span></div>
     <div class="cs-mode">${[['hl','하이라이트'],['all','전체']].map(([k,l])=>`<button data-a="castMode" data-v="${k}" class="${md===k?'on':''}" aria-pressed="${md===k}">${l}</button>`).join('')}</div><button class="md-control md-play" data-a="castPlay" id="cs-play">${c.play&&!c.pre?'일시정지':'재생'}</button><button class="md-control" data-a="castSpd" id="cs-spd" title="재생 속도">${c.spd||1}배속</button><button class="md-control" data-a="castSnd" id="cs-snd" aria-pressed="${sndPref()}">${sndPref()?'소리 켬':'소리 끔'}</button><button class="md-control md-back-field" data-a="castView" data-v="field" aria-label="기록 닫고 중계 화면으로">← 중계 화면</button><button class="md-control md-more-btn" data-a="castMore" aria-expanded="false">더보기</button><button class="md-control" data-a="castBox">박스스코어</button><button class="md-control" data-a="castExit">나가기</button><nav class="md-mobile-nav" aria-label="중계 화면">${[['field','경기'],['data','기록'],['teams','선수단']].map(([k,l])=>`<button data-a="castView" data-v="${k}" class="${(c.view||'field')===k?'on':''}">${l}</button>`).join('')}</nav><div class="md-live-strip"><div class="md-live-matchup" id="cs-vs" role="group" aria-label="현재 타자와 투수"></div></div></header>
   <div class="md-layout">${mdTeamPanel(g,'a')}<main class="md-center"><div class="md-top-grid"><section class="md-panel"><header><b>경기 기록</b><span>현재 시점</span></header><div id="md-stats"></div></section><section class="md-panel"><header><b>주요 장면</b><span>다시 보기</span></header><div id="md-events"></div></section><section class="md-panel"><header><b>안타 흐름</b><span>원정 / 홈</span></header><div id="md-hits"></div></section></div>
-    <div class="md-play-grid"><section class="md-field-panel md-panel"><header><b>${esc(tshort(g.away))} vs ${esc(tshort(g.home))}</b><span>구장 중계</span></header><div class="md-field-body"><div class="md-field-hud" aria-label="경기 상황" role="region" hidden><div class="md-hud-kind">${esc(g.kind||'정규시즌')}</div></div>${mdFieldTrack()}<div class="cs-stage" id="cs-stage" data-renderer="pending"><div class="cs-faces" id="cs-faces" aria-live="off"></div><div class="cs-mgr" id="cs-mgr" aria-live="off"></div><details class="cs-view-options"><summary>화면 설정</summary><div class="cs-view-list"><button class="cs-cam-view" data-a="castCam" id="cs-cam" title="타구 장면에서 카메라가 공을 따라 움직일지, 구장 전체를 고정해 보여 줄지 고릅니다" aria-pressed="${camPref()==='fixed'}">${camPref()==='fixed'?'화면 고정':'화면 움직임'}</button><button class="cs-faces-view" data-a="castFaces" aria-pressed="${castPref('faces')}">${castPref('faces')?'선수 카드 접기':'선수 카드 보기'}</button><button class="cs-lineup-view" data-a="castLineups" aria-pressed="${castLineupsOpen()}">${castLineupsOpen()?'라인업 접기':'라인업 보기'}</button></div></details><div id="cs-3d" class="cs-3d" data-state="pending"${c.pre?' data-pre="1"':''} aria-label="타자 뒤에서 보는 3D 경기장"><span class="cs-3d-status" role="status">선수들이 준비하고 있습니다 · 경기장 불러오는 중…</span>${matchPrepLineups(g)}<span class="cs-3d-acts"><button class="cs-3d-retry" data-a="castRetry3d">3D 다시 시도</button><button class="cs-3d-reload" data-a="castReload3d" title="게임을 저장하고 페이지를 새로 엽니다">새로고침</button></span></div>${fieldBg}<svg class="cs-trail" id="cs-trail" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg><div class="cs-shd" id="cs-shd"></div><div class="cs-ball" id="cs-ball"></div><div class="cs-sit" id="cs-sit"></div><div class="cs-fx" id="cs-fx"></div><div class="cs-flash" id="cs-flash"></div><div class="cs-endcard" id="cs-endcard" hidden></div><div class="cs-bn" id="cs-bn"></div></div></div><div class="cs-cap" id="cs-cap"></div><ol class="cs-log" id="cs-log" aria-label="문자 중계"></ol></section>
+    <div class="md-play-grid"><section class="md-field-panel md-panel"><header><b>${esc(tshort(g.away))} vs ${esc(tshort(g.home))}</b><span>구장 중계</span></header><div class="md-field-body"><div class="md-field-hud" aria-label="경기 상황" role="region" hidden><div class="md-hud-kind">${esc(g.kind||'정규시즌')}</div></div>${mdFieldTrack()}<div class="cs-stage" id="cs-stage" data-renderer="pending"><div class="cs-faces" id="cs-faces" aria-live="off"></div><div class="cs-mgr" id="cs-mgr" aria-live="off"></div><details class="cs-view-options"><summary>화면 설정</summary><div class="cs-view-list"><button class="cs-cam-view" data-a="castCam" id="cs-cam" title="타구 장면에서 카메라가 공을 따라 움직일지, 구장 전체를 고정해 보여 줄지 고릅니다" aria-pressed="${camPref()==='fixed'}">${camPref()==='fixed'?'화면 고정':'화면 움직임'}</button><button class="cs-faces-view" data-a="castFaces" aria-pressed="${castPref('faces')}">${castPref('faces')?'선수 카드 접기':'선수 카드 보기'}</button><button class="cs-lineup-view" data-a="castLineups" aria-pressed="${castLineupsOpen()}">${castLineupsOpen()?'라인업 접기':'라인업 보기'}</button></div></details><div id="cs-3d" class="cs-3d" data-state="pending"${c.pre?' data-pre="1"':''} aria-label="타자 뒤에서 보는 3D 경기장"><span class="cs-3d-status" role="status">선수들이 준비하고 있습니다 · 경기장 불러오는 중…</span>${matchPrepLineups(g)}<span class="cs-3d-acts"><button class="cs-3d-retry" data-a="castRetry3d">3D 다시 시도</button><button class="cs-3d-reload" data-a="castReload3d" title="게임을 저장하고 페이지를 새로 엽니다">새로고침</button></span></div>${fieldBg}<svg class="cs-trail" id="cs-trail" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg><div class="cs-shd" id="cs-shd"></div><div class="cs-ball" id="cs-ball"></div><div class="cs-sit" id="cs-sit"></div><div class="cs-fx" id="cs-fx"></div><div class="cs-flash" id="cs-flash"></div><div class="cs-endcard" id="cs-endcard" hidden></div><div class="cs-bn" id="cs-bn"></div>${c.ul?'<div class="ulc" id="ulc" hidden></div>':''}</div></div><div class="cs-cap" id="cs-cap"></div><ol class="cs-log" id="cs-log" aria-label="문자 중계"></ol></section>
     ${mdPitchDock()}<div class="md-charts"><section class="md-panel"><header><b>득점 흐름</b><span>실제 누적 득점</span></header><div id="md-flow"></div></section><section class="md-panel"><header><b>홈 승리 확률</b><span>상황 기반 추정</span></header><div id="md-prob"></div><div class="cs-wpw"><div class="cs-wp"><span class="wa" style="background:${mdColor(g,'a')}"></span><i id="cs-wpa" style="background:${mdColor(g,'h')}"></i><span class="cs-wpt" id="cs-wpt"></span></div></div></section></div></div></main>${mdTeamPanel(g,'h')}</div>
   <div class="md-ticker" id="md-ticker" aria-label="타구장 소식"></div><div class="md-comment" id="md-comment" aria-live="polite"></div><div class="md-linescore" id="md-linescore"></div>
   <section class="md-dugout"><div class="md-roster-label"><button class="md-dugout-toggle" data-a="castDugout" aria-expanded="${castPref('dugout')}">${castPref('dugout')?'선수단 ▾':'선수단 ▴'}</button><b>출전 선수</b><div>${[['a',g.away],['h',g.home]].map(([k,tid])=>`<button data-a="castTeam" data-v="${k}">${esc(tshort(tid))}</button>`).join('')}</div></div><div class="md-roster" id="md-roster"></div></section>
@@ -52176,8 +52163,8 @@ function castResumePitch(){const c=UI.cast;if(!c||c.pitch?.k!==c.k)return;const 
 function castRestart(){const c=UI.cast;if(c&&c.completed===c.k)return castJump(c.k+1,true);CT.tok++;CT.run=false;cBallHide();castResumePitch();castLoop();}
 async function castLoop(){ const host=document.getElementById('cs-3d');if(CT.run||UI.cast?.pre||host&&['pending','loading'].includes(host.dataset.state))return; CT.run=true; const my=CT.tok;
   if(UI.cast&&UI.cast.play)sndLoop('amb','amb',.4,1.2);
-  try{ while(UI.cast&&UI.cast.play&&my===CT.tok){ const c=UI.cast; const g=G.games[c.g]; const L=g.pbp; if(c.k>=L.length){ c.play=false; cDraw(c.k,300); sndStop('amb',1.8); sndStop('chant',.5); /* 경기 종료 효과음(사이렌·함성·오르간)은 뺐다(사용자 11-08) */ break; }
-      const k=c.k, x=L[k]; const md=c.mode||'all'; if(md!=='all'&&!cKeep(g,c.k,md)){ c.k++; continue; }
+  try{ while(UI.cast&&UI.cast.play&&my===CT.tok){ const c=UI.cast; const g=G.games[c.g]; const L=g.pbp; if(c.k>=L.length){ c.play=false; cDraw(c.k,300); sndStop('amb',1.8); sndStop('chant',.5); if(c.ul)ulcEnd(c); /* 래더 3D 지휘(07_uladder_cast): 다음 경기·결과 반영 */ /* 경기 종료 효과음(사이렌·함성·오르간)은 뺐다(사용자 11-08) */ break; }
+      const k=c.k, x=L[k]; if(c.ul&&ulcGate(c,k))break; /* 래더 3D 지휘: 우리 결정 지점이면 멈추고 작전 줄을 띄운다 */ const md=c.mode||'all'; if(md!=='all'&&!cKeep(g,c.k,md)){ c.k++; continue; }
       cDraw(c.k,md==='all'?300:0); await cSleep(md==='all'?260:200);
       if(md!=='all'){ const P=cHlSegs(g), sg=P.start.get(c.k); if(!c.hlOpen){ c.hlOpen=1; if(c.k<=(P.scenes[0]?.s??0))await cHlOpen(g,P.scenes.length); } if(sg){ c.lastHalf=x[0]; c3DWipe(); await cHlCard(g,sg,P.scenes.length); } else if(c.lastHalf!==x[0]){ c.lastHalf=x[0]; cHalfCue(); } }
       else if(c.lastHalf!==x[0]){ c.lastHalf=x[0]; cHalfCue(); await cDefense(g,c.k,x[0]); }
@@ -52186,7 +52173,7 @@ async function castLoop(){ const host=document.getElementById('cs-3d');if(CT.run
 function castMount(){ const c=UI.cast; if(!c)return; castFit(); CT.tok++; CT.run=false; setTimeout(()=>castStart2D(c),12000); requestAnimationFrame(async()=>{if(UI.cast!==c)return; cDraw(c.k,0); const host=document.getElementById('cs-3d'); const ok=host&&typeof Match3D!=='undefined'&&await Match3D.mount(host,{day:[0,6].includes(dobj(G.games[c.g].day).w)}); if(UI.cast!==c||!host?.isConnected)return; cPrepDone(ok); cDraw(c.k,0); if(c.play&&!CT.run){castResumePitch();castLoop();} }); }
 /* 결승점: 이긴 팀이 마지막으로 앞서기 시작한 타석(그 뒤로 다시 따라잡히지 않음) */
 function castWinIdx(g){ const L=g.pbp||[]; if(!L.length||g.hs===g.as)return -1; const W=g.hs>g.as?'h':'a'; let last=-1, prev=0; for(let i=0;i<L.length;i++){ const a=L[i][7], h=L[i][8]; if(typeof a!=='number'||typeof h!=='number')continue; /* 도루·투구 수 줄은 점수가 없다: 리드를 끊지 않는다(검수 11-06) */ const lead=h>a?'h':a>h?'a':''; if(lead===W&&prev!==W)last=i; prev=lead||'t'; } return last; }
-function castJump(k,play){ const c=UI.cast; if(c.pre)cPrepClose(c); const L=G.games[c.g].pbp; c.k=clamp(k,0,L.length); if(c.log){ c.log=c.log.filter(e=>e.k<c.k); try{ cLogDraw(); }catch(e){} } c.play=c.k<L.length&&(play??c.play); if(c.hold)save(); /* 옮긴 장면을 저장 예약: 일시 정지한 채 닫아도 그 위치로 다시 열린다(검수 11-09) */ c.pitch=null;c.lastHalf=null; CT.tok++; CT.run=false; cBallHide(); cTrailClear(); cDraw(c.k,250); if(c.play)castLoop(); else { sndStop('amb'); sndStop('chant'); const pb=document.getElementById('cs-play'); if(pb)pb.textContent='재생'; } }
+function castJump(k,play){ const c=UI.cast; if(c.pre)cPrepClose(c); if(c.ul)ulcClear(); /* 래더 지휘: 옮기면 띄운 작전 줄을 닫는다(그 자리에 다시 오면 다시 묻는다) */ const L=G.games[c.g].pbp; c.k=clamp(k,0,L.length); if(c.log){ c.log=c.log.filter(e=>e.k<c.k); try{ cLogDraw(); }catch(e){} } c.play=c.k<L.length&&(play??c.play); if(c.hold)save(); /* 옮긴 장면을 저장 예약: 일시 정지한 채 닫아도 그 위치로 다시 열린다(검수 11-09) */ c.pitch=null;c.lastHalf=null; CT.tok++; CT.run=false; cBallHide(); cTrailClear(); cDraw(c.k,250); if(c.ul&&c.k>=L.length)ulcEnd(c); if(c.play)castLoop(); else { sndStop('amb'); sndStop('chant'); const pb=document.getElementById('cs-play'); if(pb)pb.textContent='재생'; } }
 
 
 /* ---------- 투구 연출: 타석 결과에 맞는 볼카운트 순서를 투수의 실제 구종표로 만든다(해설과 같은 결정을 쓴다) ---------- */
@@ -56702,7 +56689,7 @@ function renderSheet0(){
   if(UI.negWin&&!UI.menu&&G.players[UI.negWin.id]){ const sc=el.querySelector('.sheet.negw'); const y=sc?sc.scrollTop:0; el.innerHTML=negWinSheet(); const s2=el.querySelector('.sheet.negw'); if(s2&&sc)s2.scrollTop=y; return; }
 
   if(UI.sheet==null&&UI.game==null&&!UI.posSheet&&cwSheetOn()){ el.innerHTML=cwSheet(); const lg=el.querySelector('#mt-log'); if(lg)lg.scrollTop=lg.scrollHeight; return; } /* 동석 관람 */
-  if(UI.cast&&UI.sheet==null&&!UI.menu){ const ex=el.querySelector('.cast'); if(!ex||+ex.dataset.g!==UI.cast.g){ el.innerHTML=castSheet(); castMount(); } return; }
+  if(UI.cast&&UI.sheet==null&&!UI.menu){ const ex=el.querySelector('.cast'); if(!ex||ex.dataset.g!==String(UI.cast.g)){ el.innerHTML=castSheet(); castMount(); } return; }
   if(UI.cer&&UI.sheet==null&&!UI.menu){ el.innerHTML=cerSheet(); return; }
   if(UI.ivSh&&UI.sheet==null&&!UI.menu){ el.innerHTML=ivSheet(); return; }
   if(UI.pcmpSh&&UI.sheet==null&&!UI.menu){ el.innerHTML=`<div class="scrim" data-a="closeSheet"><div class="sheet gut" data-stop="1" role="dialog" aria-label="선수 비교"><div class="sheet-head"><h2 class="sec">선수 비교</h2><button class="x" data-a="closeSheet" aria-label="닫기">×</button></div>${pcmpView()}</div></div>`; return; }
@@ -57422,7 +57409,7 @@ Object.assign(A,{
   cast(v){ const gi=+v; const g=G.games[gi]; if(!g||!g.pbp||!g.pbp.length)return; if(UI.castRet&&UI.castRet.parked&&UI.castRet.g===gi)return A.castResume(); UI.sheet=null;UI.posSheet=null;UI.game=null;UI.menu=false;UI.castRet=null; UI.cast={g:gi,k:0,play:true,pre:1,spd:UI.castSpd||1, /* 배속은 마지막에 고른 값을 이어 쓴다(사용자 요청 11-07: 다시 넣음) */mode:UI.castMode==='all'?'all':'hl',hold:UI._castHold?1:0}; UI._castHold=0; render(); }, /* 상단 위치·하위 탭도 '경기 중계'로 바꾼다 */
   castExit(){ const c=UI.cast||UI.castRet, g=c&&G.games[c.g]; if(c&&c.hold&&!c.fin&&g&&(c.k||0)<(g.pbp||[]).length){ UI.cfm={k:'castClose',v:'',doc:{head:'중계',subj:'중계를 끝내고 결과를 볼까요?',lines:['나가면 이 경기의 최종 결과가 홈·순위·일정·소식에 바로 반영됩니다.','다른 화면만 잠깐 보려면 아래 메뉴를 누르세요. 중계는 그 자리에서 멈췄다가 \'중계 이어 보기\'로 다시 볼 수 있습니다.'],ok:'결과 보고 나가기',no:'계속 보기',noMail:true}}; cfmRender(); return; } A.castClose(); }, /* 끝나지 않은 중계는 나가기 전에 묻는다(플레이테스트 4 #3) */
   castResume(){ const c=UI.castRet; if(!c||!c.parked||!G.games[c.g])return; delete c.parked; UI.sheet=null;UI.posSheet=null;UI.game=null;UI.menu=false;UI.mail=null; UI.castRet=null; UI.cast=c; c.play=!!c.wasPlay&&c.k<G.games[c.g].pbp.length; renderSheet(); render(); window.scrollTo(0,0); },
-  castClose(noCw){ sndStopAll(); CT.tok++; CT.run=false; UI.cast=null; try{ if(history.state&&history.state.foCastView){ UI._castPop=1; history.back(); } }catch(e){} /* 기록 화면에서 나가면 넣어 둔 뒤로 가기 한 칸도 지운다 */ UI.castRet=null; if(G&&G.castHold){ delete G.castHold; save(); } /* 닫은 중계가 새로고침 뒤 다시 열리지 않게 저장(검수 11-07) */ render(); spoilFlush(); const cw=UI.cwAfter; UI.cwAfter=null; if(!noCw&&cw&&G.cwS&&G.cwS.id===cw)A.cwOpen(); }, /* 함께 본 경기: 중계를 닫으면 동석 결과 */
+  castClose(noCw){ const ul=!!((UI.cast&&UI.cast.ul)||(UI.castRet&&UI.castRet.ul)); if(ul){ try{ ulcClear(); }catch(e){} } sndStopAll(); CT.tok++; CT.run=false; UI.cast=null; try{ if(history.state&&history.state.foCastView){ UI._castPop=1; history.back(); } }catch(e){} /* 기록 화면에서 나가면 넣어 둔 뒤로 가기 한 칸도 지운다 */ UI.castRet=null; if(G&&G.castHold){ delete G.castHold; save(); } /* 닫은 중계가 새로고침 뒤 다시 열리지 않게 저장(검수 11-07) */ render(); if(ul)ulcBack(); /* 래더 3D 지휘: 빌려 둔 경기·선수를 돌려준다 */ spoilFlush(); const cw=UI.cwAfter; UI.cwAfter=null; if(!noCw&&cw&&G.cwS&&G.cwS.id===cw)A.cwOpen(); }, /* 함께 본 경기: 중계를 닫으면 동석 결과 */
   castStart(){ const c=UI.cast; if(!c||!c.pre)return; cPrepClose(c); c.play=true; const pb=document.getElementById('cs-play'); if(pb)pb.textContent='일시정지'; castResumePitch(); castLoop(); }, /* 경기 전 화면의 '경기 시작'(3D 준비 뒤 활성) */
   castDugout(){const open=!castPref('dugout');try{localStorage.setItem('fo-cast-dugout2',open?'1':'0');}catch(e){}const d=document.querySelector('.match-dashboard');if(d)d.dataset.dugout=open?'open':'closed';const b=document.querySelector('.md-dugout-toggle');if(b){b.setAttribute('aria-expanded',String(open));b.textContent=open?'선수단 ▾':'선수단 ▴';}},
   castMgr(){const open=!castPref('mgr');try{localStorage.setItem('fo-cast-mgr',open?'1':'0');}catch(e){}const d=document.querySelector('.match-dashboard');if(d)d.dataset.mgr=open?'open':'closed';const b=document.querySelector('.cs-mgr-h');if(b){b.setAttribute('aria-expanded',String(open));b.textContent='감독 운영 '+(open?'▾':'▴');}},
@@ -57443,8 +57430,8 @@ Object.assign(A,{
   castSpd(){ const c=UI.cast; if(!c)return; const L=[1,1.5,2,3]; c.spd=L[(L.indexOf(c.spd)+1)%L.length]; UI.castSpd=c.spd; const b=document.getElementById('cs-spd'); if(b)b.textContent=c.spd+'배속'; if(c.play)castRestart(); },
   castMode(v){ const c=UI.cast; if(!c)return; c.mode=v; UI.castMode=v; document.querySelectorAll('.cs-mode button').forEach(b=>{ b.classList.toggle('on',b.dataset.v===v); b.setAttribute('aria-pressed',b.dataset.v===v); }); if(c.play)castRestart(); },
   castEnd(){ const c=UI.cast; if(c)castJump(G.games[c.g].pbp.length,false); },
-  castBox(){ const c=UI.cast, g=c&&G.games[c.g]; if(g&&g.pbp&&c.k<g.pbp.length){ A.castView('data'); return; } /* 중계 도중에는 지금까지 기록만(전체 박스스코어는 최종 결과를 미리 보여 줌) */ const gi=c?c.g:null, cw=UI.cwAfter; A.castClose(true); if(gi!=null)A.openGame(gi); if(cw&&G.cwS&&G.cwS.id===cw){ UI.cwAfter=null; A.cwOpen(); } }, /* 함께 본 경기는 박스스코어로 나가도 동석 결과 창(검수 11-07) */
-  castPlayer(v){ const c=UI.cast; if(!c)return; c.wasPlay=!!c.play&&!c.pre; c.play=false; CT.tok++; CT.run=false; UI.castRet=c; UI.cast=null; A.player(v); },
+  castBox(){ const c=UI.cast, g=c&&G.games[c.g]; if(g&&g.pbp&&(c.k<g.pbp.length||c.ul)){ A.castView('data'); return; } /* 중계 도중에는 지금까지 기록만(전체 박스스코어는 최종 결과를 미리 보여 줌) */ const gi=c?c.g:null, cw=UI.cwAfter; A.castClose(true); if(gi!=null)A.openGame(gi); if(cw&&G.cwS&&G.cwS.id===cw){ UI.cwAfter=null; A.cwOpen(); } }, /* 함께 본 경기는 박스스코어로 나가도 동석 결과 창(검수 11-07) */
+  castPlayer(v){ const c=UI.cast; if(!c||c.ul)return; /* 래더 경기 선수는 커리어 선수 화면이 없다 */ c.wasPlay=!!c.play&&!c.pre; c.play=false; CT.tok++; CT.run=false; UI.castRet=c; UI.cast=null; A.player(v); },
   watch(v){ UI.sheet=null; UI.posSheet=null; UI.game=+v; UI.gtab='pbp'; UI.pbp={g:+v,k:0}; renderSheet(); },
   async slotCopy(){if(!G)return false;const source=saveActionSource(),m=meta(),to=SLOT_IDS.find(n=>!slotUsed(n,m));if(!to){UI.slotMsg='빈 슬롯이 없습니다. 슬롯 하나를 지운 뒤 다시 누르세요.';render();return false;}const info=slotInfo(),memo=m.slots[source.slot]?.memo;if(memo!=null)info.memo=memo;UI.slotMsg='빈 슬롯에 저장하는 중입니다.';render();const ok=await writeSlotConfirmed(to,packJ(source.j),info,0,{replace:true,body:null});if(!ok){UI.slotMsg=`따로 저장하지 못했습니다. ${SAVE_ERR||''}`.trim();render();return false;}UI.slotMsg=`슬롯 ${to}에 지금 상황(${info.date})을 따로 저장했습니다. 계속 진행하는 곳은 슬롯 ${source.slot}입니다.`;render();return true;},
   /* 지금 진행을 이미 쓰는 다른 슬롯에 덮어 저장(커뮤니티 제보 11-11): 한 번 더 눌러야 덮는다. 계속 진행하는 곳은 지금 슬롯 */
@@ -68578,10 +68565,10 @@ function ulFeedLine(L,x){ const A=L.teams[x.a], B=L.teams[x.b], wa=x.g.filter(g=
   return {me,t:`${x.r}R ${A.name} ${wa}-${wb}${x.g.length-wa-wb?`(${x.g.length-wa-wb}무)`:''} ${B.name} · ${x.g.map(g=>g[0]+':'+g[1]).join(' ')}${hot?` · ${hot}!`:''}`}; }
 /* all: true(끝까지) · 숫자 n(n라운드, 래더 v3 '3라운드') · 없으면 한 라운드 */
 async function ulSim(all){ const U=uld(), L=U&&U.league, tk=ulTok(); if(!L||UL.busy)return;const run={u:U,l:L,tk};UL.runToken=run;UL.busy=true; UL.edit=null; if(UL.view&&UL.view.k==='lg')UL.view=null; const many=all===true||all>1, tick=()=>new Promise(r=>setTimeout(r,all===true?0:many?40:140));
-  try{ const reg0=L.next<L.sched.length, r0=L.sched[L.next]&&L.sched[L.next].r, rEnd=all===true?99:r0+Math.max(1,all|0)-1; while(L.next<L.sched.length){if(!ulRunSame(run))return; const r=L.sched[L.next].r; if(r>rEnd)break; if(ulMgNeed(L)){ UL.busy=false; UL.prog=''; render(); ulmOpen(); return; } /* 감독 모드: 직접으로 고른 우리 연전은 감독 화면에서(07_uladder_mgr) */ const x=await ulRunStep(run,()=>ulRunSeries(L));if(!ulRunSame(run))return; const f=ulFeedLine(L,x); if(f.me)UL.rv=x.id; if(!many||f.me){ UL.feed.unshift(f); UL.feed.length=Math.min(UL.feed.length,8); } UL.prog=`${r}/9라운드 · ${L.next}/${L.sched.length}연전`; render(); await tick(); if(!ulRunSame(run))return; }
+  try{ const reg0=L.next<L.sched.length, r0=L.sched[L.next]&&L.sched[L.next].r, rEnd=all===true?99:r0+Math.max(1,all|0)-1; while(L.next<L.sched.length){if(!ulRunSame(run))return; const r=L.sched[L.next].r; if(r>rEnd)break; if(ulMgNeed(L)){ UL.busy=false; UL.prog=''; if(ulcHold(L))return; UL.busy=true; } /* 3D 지휘: 중계로 보기로 한 우리 연전은 3D 중계에서(07_uladder_cast) */ const x=await ulRunStep(run,()=>ulRunSeries(L));if(!ulRunSame(run))return; const f=ulFeedLine(L,x); if(f.me)UL.rv=x.id; if(!many||f.me){ UL.feed.unshift(f); UL.feed.length=Math.min(UL.feed.length,8); } UL.prog=`${r}/9라운드 · ${L.next}/${L.sched.length}연전`; render(); await tick(); if(!ulRunSame(run))return; }
     if(L.next>=L.sched.length){ /* 포스트시즌(사용자 11-18): 정규가 이번에 끝났으면 대진만 보여 주고 멈춘다('끝까지'는 그대로 이어서). 그 뒤 '다음 3연전'은 시리즈 하나씩 */
       if(reg0&&all!==true){await ulRunStep(run,()=>ulPostInit(L));if(!ulRunSame(run))return; ulLive(L); UL.prog=''; UL.busy=false; UI.it=UI.it||{}; UI.it[UL_LGK]='ps'; ulSay('정규 시즌이 끝났습니다. 1~4위가 포스트시즌에 나갑니다. 승강은 정규 순위로 정하고, 우승팀은 순위와 무관하게 승격합니다.'); return; }
-      while(ulPostLeft(L)){if(!ulRunSame(run))return; if(ulMgNeed(L)){ UL.busy=false; UL.prog=''; render(); ulmOpen(); return; } const s=await ulRunStep(run,()=>ulRunPost(L));if(!ulRunSame(run))return;const f=ulPsFeed(L,s); UL.feed.unshift(f); UL.feed.length=Math.min(UL.feed.length,8); if(f.me)UL.rv=null; UL.prog=`포스트시즌 · ${L.post.next}/3시리즈`; if(all!==true)ulSay(f.t); render(); await tick(); if(!ulRunSame(run))return; if(all!==true)break; } }
+      while(ulPostLeft(L)){if(!ulRunSame(run))return; if(ulMgNeed(L)){ UL.busy=false; UL.prog=''; if(ulcHold(L))return; UL.busy=true; } const s=await ulRunStep(run,()=>ulRunPost(L));if(!ulRunSame(run))return;const f=ulPsFeed(L,s); UL.feed.unshift(f); UL.feed.length=Math.min(UL.feed.length,8); if(f.me)UL.rv=null; UL.prog=`포스트시즌 · ${L.post.next}/3시리즈`; if(all!==true)ulSay(f.t); render(); await tick(); if(!ulRunSame(run))return; if(all!==true)break; } }
     UL.prog=''; if(L.next>=L.sched.length&&!ulPostLeft(L)){const old=JSON.parse(JSON.stringify(U));UL.pending={run,u:old};let res;try{res=ulFinish();run.finished=res;if(!await ulRunWrite(run))return;}catch(e){if(ulRunSame(run)){for(const k of ['seas','seasons','hist','car','gl','tier','best','last','league','ps','opp']){if(Object.hasOwn(old,k))U[k]=old[k];else delete U[k];}U.league=L;delete run.finished;UL.pending=null;}throw e;}if(!ulRunSame(run))return;UL.pending=null;UL.busy=false; UL.opp=null; UL.bx=null; UL.reveal=res.id; setTimeout(()=>{ if(ulSame(tk)&&UL.reveal===res.id)UL.reveal=null; },2600); ulGo('league'); ulSay(`리그가 끝났습니다. ${res.rank}위 · ${res.move==='up'?`${FrontOfficeCore.ulTierName(res.to)} 승격`:res.move==='down'?`${FrontOfficeCore.ulTierName(res.to)} 강등`:`${FrontOfficeCore.ulTierName(res.to)} 잔류`}.`);
       if(L.net)ulLiveEnd(L); if(L.net||ulV1On())ulV1Result(L,res); else if(xfAvail()&&UL.me)ulKvTier(res); }
     else { UL.busy=false;ulLive(L); const id=UL.rv; render(); setTimeout(()=>{ if(ulSame(tk)&&U.league===L&&UL.rv===id)UL.rv=null; },1800); } }
@@ -68796,7 +68783,7 @@ function ulLiveCard(U,L,st){ const C=FrontOfficeCore, s=L.sched[L.next], me=st.f
   return `<section class="card ul-lg"><div class="ul-act"><div class="ul-sum">${ulEmblem(L.tier,30)}<span class="ul-tier ul-t${L.tier}">${C.ulTierName(L.tier)}</span> <b class="ul-rank">${me.rank}위</b> <span class="small">${me.w}승 ${me.l}패 ${me.t}무 · ${s?`남은 연전 ${left} · ${s.r}/9라운드`:'정규 끝 · 포스트시즌'}</span></div>
     <p class="small ul-lineinfo ${me.rank<=2?'ul-up':me.rank>=n-1?'ul-dn':''}">${line}</p>
     <div class="btns"><button class="btn primary" data-a="ulNext"${UL.busy?' disabled':''}>${s?'다음 3연전':L.post?(L.post.S[L.post.next]?`다음 시리즈 · ${L.post.S[L.post.next].k==='f'?'결승':L.post.S[L.post.next].id==='SF1'?'준결승 1':'준결승 2'}`:'결과 보기'):'포스트시즌 대진'}</button><button class="btn" data-a="ulRun3"${UL.busy||left<=1||!s?' disabled':''} title="3라운드씩">3라운드</button><button class="btn" data-a="ulAll"${UL.busy?' disabled':''}>끝까지</button><button class="btn" data-a="ulEditOpen"${UL.busy?' disabled':''}>덱 고치기</button></div></div>
-    ${ulMsgHtml()}${L.next===0?ulRosterHtml(L):ulSeriesHtml(L)}${ulPsLiveHtml(L)}${feed}${ulNewsLast(L)}${prevw}${ulmPlanHtml(L)}${recent?`<p class="dk-t">최근 우리 연전</p>${recent}`:''}${ulKeysHtml(L.keys,'lg')}${L.edits.length?`<p class="small muted">이 리그에서 덱을 ${L.edits.length}번 고쳤습니다.</p>`:''}<p class="small"><button class="lnk small muted" data-a="ulQuit">리그 그만두기</button></p></section>`; }
+    ${ulMsgHtml()}${L.next===0?ulRosterHtml(L):ulSeriesHtml(L)}${ulPsLiveHtml(L)}${feed}${ulNewsLast(L)}${prevw}${ulcPlanHtml(L)}${recent?`<p class="dk-t">최근 우리 연전</p>${recent}`:''}${ulKeysHtml(L.keys,'lg')}${L.edits.length?`<p class="small muted">이 리그에서 덱을 ${L.edits.length}번 고쳤습니다.</p>`:''}<p class="small"><button class="lnk small muted" data-a="ulQuit">리그 그만두기</button></p></section>`; }
 function ulSideCard(L,st){ if(UL.edit)return ulEditHtml(); const myNext=L.sched.slice(L.next).find(x=>x.a===0||x.b===0), o=UL.opp!=null&&L.teams[UL.opp]?L.teams[UL.opp]:L.teams[myNext?(myNext.a===0?myNext.b:myNext.a):0];
   return `<section class="card"><h2 class="sec">${o.key===UL_ME?'내 덱':'상대 덱'}</h2>${ulH2hHtml(o)}${cupDeckHtml(o.e,{head:`<b>${esc(o.name)}</b> <span class="ul-k ul-k-${o.kind}">${ulKind(o)}</span>`})}</section>`; }
 /* 끝난 리그 결과(승강 배지·점수·MVP) + 최종 순위·일정 + 하이라이트 */
@@ -69355,141 +69342,100 @@ Object.assign(A,{
  ulTopRetry(t){if(UL.sv.top)delete UL.sv.top[t];UL.sv.topText=false;render();},
  async ulTopCopy(t){const text=ulTopReport(UL.sv.top?.[t]);if(!text)return;try{await navigator.clipboard.writeText(text);toast('카페 공지문을 복사했습니다.');}catch(e){UL.sv.topText=true;const d=document.querySelector('.ul-top-report');if(d){d.open=true;if(d.dataset.readingKey)(UI.readingOpen=UI.readingOpen||{})[d.dataset.readingKey]=true;}render();const ta=document.querySelector('.ul-top-report textarea');if(ta){ta.focus();ta.select();}toast('공지문을 직접 선택해 복사해 주세요.');}}
 });
-/* ===== 래더 감독 모드 화면(구단주 11-24 "레더는 감독모드로, OOTP처럼"): 직접으로 고른 경기를 타석마다 운영 =====
-   엔진: 04_uladder_mgr(ulMgPeek 재실행 · ulMgAct 결정 넣기) · 06m_mgr_mode(작전 적용). 화면은 전체를 덮는 창(#ulmg) 하나:
-   PC 1366x768은 세 칸(전광판·상황·대결 | 경기장·진행 | 작전·불펜·벤치·중계), 페이지는 스크롤하지 않고 칸 안만 스크롤. 휴대폰은 한 줄로 쌓는다.
-   결정은 묻는 곳마다 기록되고(저장에 남음), 새로 고침해도 같은 씨앗·같은 기록으로 다시 돌려 같은 장면에서 이어 간다 */
-const ULM={on:false,r:null,ord:{},pre:null,mode:'pa',tab:'',msg:'',busy:false,seen:-1,swap:-1,pick:null};
-const ULM_POS=['C','1B','2B','3B','SS','LF','CF','RF','DH'];
-const ULM_OUT={K:'삼진',BB:'볼넷',HBP:'몸에 맞는 공',HR:'홈런','1B':'안타','2B':'2루타','3B':'3루타',OUT:'아웃',DP:'병살',SAC:'희생번트'};
-function ulmL(){ const U=uld(); return U&&U.league||null; }
-function ulmRoot(){ let el=document.getElementById('ulmg'); if(!el){ el=document.createElement('div'); el.id='ulmg'; el.setAttribute('role','dialog'); el.setAttribute('aria-label','감독 모드'); document.body.appendChild(el); } return el; }
-let ulmSaveT=0; function ulmSave(){ clearTimeout(ulmSaveT); ulmSaveT=setTimeout(()=>{ try{ ulSave(); }catch(e){} },700); }
-/* 멈출 곳: pa 매 타석 · half 다음 이닝 · key 득점권·후반 접전 · end 이 경기 끝(다음 직접 경기 시작 전) · all 연전 끝까지 */
-function ulmStop(mode,ref){ return (i,info)=>{ if(mode==='all')return false; if(info.gi!==ref.gi)return true; if(info.pt==='pre')return true; if(mode==='pa')return true; if(mode==='end')return false;
-  const h=(info.inn-1)*2+(info.top?0:1); if(mode==='half')return h!==ref.h; if(mode==='key')return h!==ref.h&&info.inn>=7&&Math.abs(info.lead)<=3||info.risp||info.inn>=8&&Math.abs(info.lead)<=2; return true; }; }
-function ulmPeek(mode,ref){ const L=ulmL(); if(!L)return null; let r=null; try{ r=ulMgPeek(L,ulmStop(mode||'pa',ref||{gi:-1,h:-1})); }catch(e){ console.error(e); ULM.msg='경기를 다시 열지 못했습니다.'; return null; }
-  ULM.r=r; ULM.ord={}; ULM.swap=-1; ULM.pick=null; if(r&&r.pause&&r.pause.pt==='pre'){ const m=r.pause.mine; ULM.pre={ln:m.order.map(id=>[id,m.pos[id]]),sp:m.sp}; } else ULM.pre=null; return r; }
-function ulmOpen(){ const L=ulmL(); if(!L||!ulMgNeed(L))return false; ULM.on=true; ULM.msg=''; ULM.seen=-1; ulmPeek('pa'); ulmRender(); return true; }
-function ulmClose(){ ULM.on=false; const el=document.getElementById('ulmg'); if(el)el.remove(); try{ render(); }catch(e){} }
-/* 지금 묻는 곳에 결정을 넣고 다음 멈출 곳까지 */
-function ulmSend(d,mode){ const L=ulmL(), r=ULM.r; if(!L||!r||!r.pause||ULM.busy)return; ULM.busy=true; try{ const s=r.pause, ref={gi:r.gi,h:s.pt==='pa'?s.half:-1};
-    ulMgAct(L,r.key,r.gi,r.i,d&&Object.keys(d).length?d:null); ULM.mode=mode||ULM.mode; ULM.seen=s.pt==='pa'?s.pbp.length:0; ulmPeek(ULM.mode,ref); ulmSave(); }
-  finally{ ULM.busy=false; } ulmRender(); }
-function ulmOrders(){ const o=Object.assign({},ULM.ord); for(const k of Object.keys(o))if(o[k]===undefined)delete o[k]; return o; }
-/* ---- 그림: 경기장(위치·주자·마지막 타구) ---- */
-const ulmXY=(x,y)=>[x,128-y];
-function ulmFieldSvg(s,me){ const D=s.dim||{lf:99,cf:122,rf:99}, pts=[]; for(let a=-45;a<=45;a+=5){ const d=fenceAt(D,a), t=a*Math.PI/180; pts.push(ulmXY(d*Math.sin(t),d*Math.cos(t)).map(v=>v.toFixed(1)).join(',')); }
-  const H=ulmXY(0,0), B1=ulmXY(19.4,19.4), B2=ulmXY(0,38.8), B3=ulmXY(-19.4,19.4), P=s.P, fp=s.fpos||{};
-  const fld=Object.entries(fp).map(([pos,[x,y]])=>{ const [X,Y]=ulmXY(x,y); return `<g class="ulm-f"><circle cx="${X.toFixed(1)}" cy="${Y.toFixed(1)}" r="2.6"/><text x="${X.toFixed(1)}" y="${(Y+6.5).toFixed(1)}">${POSS[pos]||pos}</text></g>`; }).join('');
-  const run=[B1,B2,B3].map((b,i)=>s.base[i]?`<g class="ulm-r"><rect x="${(b[0]-3).toFixed(1)}" y="${(b[1]-3).toFixed(1)}" width="6" height="6" transform="rotate(45 ${b[0]} ${b[1]})"/><text x="${b[0].toFixed(1)}" y="${(b[1]-5).toFixed(1)}">${esc(((P[s.base[i]]||{}).n||'').slice(0,4))}</text></g>`:'').join('');
-  const last=ulmLastRow(s), anim=last?ulmAnim(last):'';
-  return `<svg class="ulm-fd" viewBox="-108 -4 216 140" role="img" aria-label="경기장: 수비 위치와 주자"><path class="ulm-grass" d="M${H.join(',')} L${pts.join(' L')} Z"/><path class="ulm-dirt" d="M${H.join(',')} L${B1.join(',')} L${B2.join(',')} L${B3.join(',')} Z"/>
-    <line class="ulm-foul" x1="${H[0]}" y1="${H[1]}" x2="${pts[0].split(',')[0]}" y2="${pts[0].split(',')[1]}"/><line class="ulm-foul" x1="${H[0]}" y1="${H[1]}" x2="${pts[pts.length-1].split(',')[0]}" y2="${pts[pts.length-1].split(',')[1]}"/>
-    ${[H,B1,B2,B3].map(b=>`<rect class="ulm-b" x="${b[0]-1.6}" y="${b[1]-1.6}" width="3.2" height="3.2" transform="rotate(45 ${b[0]} ${b[1]})"/>`).join('')}${fld}${run}${anim}</svg>`; }
-/* 마지막 타석(물리 기록 r[20]): 공이 떨어진 곳·잡은 야수가 달려간 길·송구 */
-function ulmLastRow(s){ const L=s.pbp||[]; for(let k=L.length-1;k>=0&&k>=ULM.seen-1;k--){ const x=L[k]; if(x&&typeof x[1]==='number')return Array.isArray(x[20])?x:null; } return null; }
-function ulmAnim(row){ const q=row[20], hang=clamp((q[3]||10)/10,.5,3), [lx,ly]=ulmXY(q[4],q[5]), [sx,sy]=ulmXY(q[8]||q[4],q[9]||q[5]), H=ulmXY(0,0), air=q[7]!==6&&q[7]!==7, apex=air?Math.min(40,(q[1]||10)*.8):0;
-  const mx=(H[0]+lx)/2, my=(H[1]+ly)/2-apex, dur=hang.toFixed(2), tb=q[10]?[null,ulmXY(19.4,19.4),ulmXY(0,38.8),ulmXY(-19.4,19.4),ulmXY(0,0)][q[10]]:null;
-  const path=`M${H[0]},${H[1]} Q${mx.toFixed(1)},${my.toFixed(1)} ${lx.toFixed(1)},${ly.toFixed(1)}`, rm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-  return `<g class="ulm-play"><path class="ulm-tr" d="${path}"/>${rm?`<circle class="ulm-ball" cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="1.8"/>`:`<circle class="ulm-ball" r="1.8"><animateMotion dur="${dur}s" fill="freeze" path="${path}"/></circle>`}
-    ${q[6]?`<line class="ulm-run" x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${lx.toFixed(1)}" y2="${ly.toFixed(1)}"/>`:''}${tb?`<line class="ulm-thr" x1="${lx.toFixed(1)}" y1="${ly.toFixed(1)}" x2="${tb[0].toFixed(1)}" y2="${tb[1].toFixed(1)}"/>`:''}
-    <text class="ulm-cap" x="0" y="134">${esc(`${q[0]}km/h · ${q[1]}° · ${['떨어짐','평범한 처리','달려가 잡음','다이빙','담장 앞','홈런 훔침','땅볼 처리','다이빙 캐치','홈런','펜스 맞음'][q[7]]||''}`)}</text></g>`; }
-/* ---- 글: 전광판·대결·중계 ---- */
-function ulmLine(s){ const n=Math.max(9,s.line.a.length+(s.top?1:0),s.line.h.length+(!s.top?1:0)), row=k=>{ const L=s.line[k].slice(); if((k==='a')===s.top)L.push(s.runs); return L; };
-  const a=row('a'), h=row('h'), sum=L=>L.reduce((x,y)=>x+(+y||0),0), cell=(L,i)=>`<td>${L[i]!=null?L[i]:''}</td>`;
-  return `<table class="ulm-ls"><tr><th></th>${Array.from({length:n},(_,i)=>`<th>${i+1}</th>`).join('')}<th>R</th></tr>${[['a',a],['h',h]].map(([k,L])=>`<tr class="${k===s.me?'me':''}"><th>${esc((s.sides[k].name||'').slice(0,6))}</th>${Array.from({length:n},(_,i)=>cell(L,i)).join('')}<td class="r">${s.score[k]}</td></tr>`).join('')}</table>`; }
-function ulmBox(x){ return x?`${x.h||0}/${x.ab||0}${x.hr?` ${x.hr}HR`:''}${x.bb?` ${x.bb}BB`:''}${x.so?` ${x.so}K`:''}`:''; }
-function ulmPit(x){ return x?`${Math.floor((x.outs||0)/3)}.${(x.outs||0)%3}이닝 ${x.r||0}실점 ${x.so||0}K · ${x.pc||0}구`:''; }
-function ulmPlayerTxt(p){ if(!p)return ''; return p.isP?`구위 ${p.r.stf} · 제구 ${p.r.ctl} · 체력 ${p.r.sta}`:`컨택 ${p.r.con} · 파워 ${p.r.pow} · 선구 ${p.r.eye} · 주력 ${p.r.spd}`; }
-function ulmMatch(s){ const bs=s.top?'a':'h', fs=s.top?'h':'a', P=s.P, b=P[s.bat], p=P[s.pit], od=P[s.od], bx=s.sides[bs].box[s.bat], px=s.sides[fs].box[s.pit];
-  return `<div class="ulm-mu"><p class="dk-t">${s.inn}회${s.top?'초':'말'} · ${['무사','1사','2사'][s.outs]||'2사'} · ${s.base.some(Boolean)?[0,1,2].filter(i=>s.base[i]).map(i=>i+1).join('·')+'루':'주자 없음'}</p>
-    <p><b>${esc(b?b.n:'-')}</b> <span class="muted small">${b?esc(b.bt)+'타 · '+esc(POSS[s.sides[bs].pos[s.bat]]||''):''}</span> <span class="num small">${ulmBox(bx)}</span></p><p class="small muted">${ulmPlayerTxt(b)}</p>
-    <p>vs <b>${esc(p?p.n:'-')}</b> <span class="muted small">${p?esc(p.th)+'투':''}</span> <span class="num small">${ulmPit(px)}</span></p><p class="small muted">${ulmPlayerTxt(p)}${px&&px.pc>=95?' · <b class="ulm-warn">지침</b>':''}${s.mg.cold[s.pit]>0?' · 몸이 덜 풀림':''}</p>
-    <p class="small muted">다음 타자 ${esc(od?od.n:'-')}</p></div>`; }
-function ulmPbp(s){ const P=s.P, out=[]; let cur=-1; for(const x of s.pbp){ if(!x)continue; if(x[0]!==cur){ cur=x[0]; out.push(`<li class="h">${Math.floor(cur/2)+1}회${cur%2?'말':'초'}</li>`); }
-    if(x[1]==='PC'){ out.push(`<li class="m">투수 교체: ${esc((P[x[2]]||{}).n||'')}</li>`); continue; } if(x[1]==='SB'||x[1]==='CS'){ out.push(`<li class="m">${esc((P[x[2]]||{}).n||'주자')} ${x[1]==='SB'?(RUNK[x[5]]||'도루 성공'):(x[5]==='PK'?'견제사':'도루 실패')}</li>`); continue; }
-    if(typeof x[1]!=='number')continue; const b=P[x[1]], o=x[3], n=x[6]||0, bip=typeof x[17]==='string'?x[17]:'', m=x[18]&&typeof x[18]==='object'?x[18]:{};
-    const t=m.ibb?'고의4구':m.sq?(m.bunt==='sac'?'스퀴즈 성공':m.bunt==='hit'?'스퀴즈 번트 안타':m.bunt==='fc'?'스퀴즈, 주자 홈 아웃':'스퀴즈 실패'):(o==='OUT'||o==='DP'||o==='1B'||o==='2B'||o==='3B'||o==='HR')&&bip?cupBipTxt(o,bip,.5,n,null):ULM_OUT[o]||o;
-    out.push(`<li class="${n?'sc':''}"><b>${esc(b?b.n:'-')}</b> ${esc(t)}${n?` <span class="num">+${n}</span>`:''} <span class="muted">${x[7]}:${x[8]}</span></li>`); }
-  return `<ol class="ulm-pbp" aria-label="중계">${out.reverse().slice(0,60).join('')}</ol>`; }
-/* ---- 작전 칸 ---- */
-const ulmChip=(a,v,on,l,dis)=>`<button type="button" class="ulm-c${on?' on':''}" data-a="${a}" data-v="${esc(String(v))}" aria-pressed="${on?'true':'false'}"${dis?' disabled':''}>${l}</button>`;
-function ulmAlUi(al){ al=al||{}; return {i:al.ifIn?1:0,dp:al.dp?1:0,c:al.cin?1:0,l:al.ln?1:0,s:al.shift||0,o:al.of<0?-1:al.of>0?1:0}; }
-function ulmOff(s){ const o=ULM.ord, b=s.base, my=s.sides[s.me], P=s.P, out=s.outs;
-  const plays=[['','감독에게'],['sw','강공'],['tk','기다리기'],...(b[0]&&!b[1]?[['hr','히트 앤드 런'],['rh','런 앤드 히트']]:[]),...((b[0]||b[1])&&!b[2]&&out<2?[['sac','희생번트']]:[]),...(!b[2]?[['bh','기습번트']]:[]),...(b[2]&&out<2?[['sq','스퀴즈'],['ss','세이프티 스퀴즈']]:[]),['n','번트 금지']];
-  const st=[['','감독에게'],...(b[0]&&!b[1]?[['2','2루 도루']]:[]),...(b[1]&&!b[2]?[['3','3루 도루']]:[]),...(b[0]&&b[1]&&!b[2]?[['d','더블 스틸']]:[]),['0','뛰지 마']];
-  const bench=my.bench.map(id=>P[id]).filter(Boolean);
-  return `<div class="ulm-g"><p class="dk-t">타격 작전</p><div class="ulm-cs">${plays.map(([v,l])=>ulmChip('ulmPl',v,(o.pl||'')===v,l)).join('')}</div></div>
-    <div class="ulm-g"><p class="dk-t">주루</p><div class="ulm-cs">${st.map(([v,l])=>ulmChip('ulmSt',v,String(o.st??'')===v,l)).join('')}</div></div>
-    <div class="ulm-g"><p class="dk-t">대타 <span class="muted small">(${esc((P[s.bat]||{}).n||'')} 대신)</span></p><div class="ulm-cs">${bench.length?bench.map(q=>ulmChip('ulmPh',q.id,o.ph===q.id,`${esc(q.n)} <small>${q.r.con}/${q.r.pow}</small>`)).join(''):'<span class="small muted">벤치 없음</span>'}</div></div>
-    ${b.some(Boolean)&&bench.length?`<div class="ulm-g"><p class="dk-t">대주자</p><div class="ulm-cs">${[0,1,2].filter(i=>b[i]).map(i=>bench.map(q=>ulmChip('ulmPr',i+':'+q.id,o.pr&&o.pr[0]===i&&o.pr[1]===q.id,`${i+1}루 ${esc(q.n)} <small>주력 ${q.r.spd}</small>`)).join('')).join('')}</div></div>`:''}`; }
-function ulmDef(s){ const o=ULM.ord, my=s.sides[s.me], P=s.P, al=o.al!==undefined?Object.assign(ulmAlUi(null),o.al||{}):ulmAlUi(my.al), ap=o.ap!==undefined?o.ap:s.mg.ap, hold=o.hold!==undefined?o.hold:s.mg.hold, b=s.base;
-  const pen=my.pen.filter(x=>!x.used).map(x=>Object.assign({},x,{p:P[x.id]})).filter(x=>x.p).sort((x,y)=>y.ok-x.ok||x.sp-y.sp), cur=P[s.pit], cx=my.box[s.pit]||{};
-  const alc=(k,v,l)=>ulmChip('ulmAl',k+':'+v,(al[k]||0)===v,l);
-  return `<div class="ulm-g"><p class="dk-t">수비 위치</p><div class="ulm-cs">${alc('i',0,'내야 보통')}${alc('i',1,'내야 전진')}${alc('dp',1,'병살 위치')}${alc('c',1,'코너 전진')}${alc('l',1,'라인 수비')}</div><div class="ulm-cs">${alc('s',-1,'밀어치기 쪽')}${alc('s',0,'시프트 없음')}${alc('s',1,'당겨치기 쪽')}</div><div class="ulm-cs">${alc('o',-1,'외야 앞')}${alc('o',0,'외야 보통')}${alc('o',1,'외야 뒤')}</div></div>
-    <div class="ulm-g"><p class="dk-t">투구</p><div class="ulm-cs">${ulmChip('ulmAp','',!ap,'정면 승부')}${ulmChip('ulmAp','k',ap==='k','삼진 위주')}${ulmChip('ulmAp','c',ap==='c','맞춰 잡기')}${ulmChip('ulmOne','pa2',!!o.pa2,'피해 가기')}${ulmChip('ulmOne','ibb',!!o.ibb,'고의4구')}</div>
-      <div class="ulm-cs">${b[0]||b[1]?`${ulmChip('ulmHold',hold?0:1,!!hold,'주자 묶기')}${ulmChip('ulmOne','pko',!!o.pko,'견제구')}`:''}${ulmChip('ulmOne','mv',!!o.mv,`마운드 방문 <small>${s.mg.mv}번 남음</small>`,s.mg.mv<=0||s.mg.mvNow)}</div></div>
-    <div class="ulm-g"><p class="dk-t">불펜 <span class="muted small">${esc(cur?cur.n:'')} ${cx.pc||0}구</span></p><div class="ulm-pen">${pen.map(x=>`<div class="ulm-pr${x.ok?'':' off'}"><span>${esc(x.p.n)} <small class="muted">${x.sp?'선발':'구원'} · 구위 ${x.p.r.stf} · 피로 ${x.p.fat}</small>${x.warm===2?' <b class="ulm-ok">준비됨</b>':x.warm===1?' <span class="ulm-warn">몸 푸는 중</span>':''}</span>${x.ok?`${x.warm?'':ulmChip('ulmWu',x.id,o.wu===x.id,'몸 풀기')}${ulmChip('ulmPc',x.id,o.pc===x.id,'교체')}`:'<small class="muted">등판 불가</small>'}</div>`).join('')||'<p class="small muted">남은 투수 없음</p>'}</div></div>
-    ${my.bench.length?`<div class="ulm-g"><p class="dk-t">수비 교체</p><div class="ulm-cs">${ULM.pick==null?my.order.filter(id=>my.pos[id]!=='DH').map(id=>ulmChip('ulmDsOut',id,false,`${POSS[my.pos[id]]||my.pos[id]} ${esc((P[id]||{}).n||'')}`)).join(''):`<span class="small">${esc((P[ULM.pick]||{}).n||'')} 대신:</span> ${my.bench.map(id=>ulmChip('ulmDsIn',id,o.ds&&o.ds[1]===id,esc((P[id]||{}).n||''))).join('')}${ulmChip('ulmDsOut','',false,'취소')}`}</div></div>`:''}`; }
-function ulmCoach(s){ const so=Object.assign({},s.mg.so,ULM.ord.so||{}); const row=(k,l)=>`<span class="ulm-co">${l} ${ulmChip('ulmSo',k+':a',so[k]!=='m','AI')}${ulmChip('ulmSo',k+':m',so[k]==='m','직접')}</span>`;
-  return `<div class="ulm-g ulm-coach"><p class="dk-t">코치에게 맡기기 <span class="muted small">(직접: AI가 대신하지 않음)</span></p>${row('pc','투수 교체')}${row('sub','대타·대주자·대수비')}${row('run','도루·번트')}</div>`; }
-/* 경기 전: 타순·수비 위치·선발 투수 */
-function ulmPreHtml(s){ const E=ULM.pre, P=s.P, m=s.mine, used=new Set(E.ln.map(x=>x[0])), bench=[...m.order,...m.bench].filter(id=>!used.has(id)&&P[id]&&!P[id].inj);
-  const rows=E.ln.map(([id,pos],i)=>{ const p=P[id]||{}; return `<li class="${ULM.swap===i?'sel':''}"><span class="num">${i+1}</span> ${ulmChip('ulmPreSel',i,ULM.swap===i,`${esc(p.n||'')} <small>${POSS[pos]||pos}</small>`)} <small class="muted">${p.r?`${p.r.con}/${p.r.pow}/${p.r.spd}`:''}</small> <span class="ulm-ud">${ulmChip('ulmPreUp',i,false,'▲',i===0)}${ulmChip('ulmPreDn',i,false,'▼',i===8)}</span></li>`; }).join('');
-  const sps=m.rot.map(id=>P[id]).filter(p=>p&&!p.inj); /* 선발은 로테이션에서(피로를 보고 고른다) */
-  return `<section class="ulm-pre"><h2 class="sec">경기 전 · ${esc(m.name)} 라인업</h2><p class="small muted">타자를 누른 뒤 다른 타자를 누르면 ${ULM.swap>=0?'수비 위치를':'타순을'} 맞바꿉니다. 벤치 선수를 누르면 고른 자리에 들어갑니다.</p>
-    <div class="ulm-pre-g"><div><ol class="ulm-ln">${rows}</ol><div class="ulm-cs">${ulmChip('ulmPreMode',ULM.swapPos?0:1,!!ULM.swapPos,'수비 위치 맞바꾸기')}</div>
-      <p class="dk-t">벤치</p><div class="ulm-cs">${bench.map(id=>ulmChip('ulmPreBench',id,false,`${esc(P[id].n)} <small>${POSS[P[id].pos]||P[id].pos}</small>`,ULM.swap<0)).join('')||'<span class="small muted">없음</span>'}</div></div>
-    <div><p class="dk-t">선발 투수</p><div class="ulm-cs ulm-sp">${sps.map(p=>ulmChip('ulmPreSp',p.id,E.sp===p.id,`${esc(p.n)} <small>구위 ${p.r.stf} · 피로 ${p.fat}</small>`)).join('')}</div>
-      <p class="dk-t">상대 ${esc(s.opp.name)}</p><p class="small">${s.opp.order.map((id,i)=>`${i+1}. ${esc((P[id]||{}).n||'')}`).join(' · ')}</p><p class="small">선발 ${esc((P[s.opp.sp]||{}).n||'')}</p></div></div>
-    <div class="btns"><button class="btn primary" data-a="ulmPreGo">이 라인업으로 시작</button><button class="btn" data-a="ulmPreReset">감독 추천으로</button></div></section>`; }
-function ulmDoneHtml(r){ const L=ulmL(), me=r.side==='A'?0:1; return `<section class="ulm-done"><h2 class="sec">3연전 끝</h2>${r.games.map((g,i)=>`<p>${i+1}차전 <b class="num">${g[me]}:${g[1-me]}</b> ${g[me]>g[1-me]?'승':g[me]<g[1-me]?'패':'무'}${g[2]>9?` (${g[2]}회)`:''}${ulMgPlan(L,r.key)[i]?' · 직접':' · 자동'}</p>`).join('')}<p class="small muted">결정 기록은 리그 결과에 남고, 같은 기록으로 다시 돌려 확인합니다.</p><div class="btns"><button class="btn primary" data-a="ulmCommit">결과 반영하고 계속</button></div></section>`; }
-function ulmHtml(){ const r=ULM.r, L=ulmL(); if(!r||!L)return `<div class="ulm-top"><b>감독 모드</b><button class="btn small" data-a="ulmClose">닫기</button></div><p class="ulm-msg">${esc(ULM.msg||'운영할 경기가 없습니다.')}</p>`;
-  const nm=r.names||[], me=r.side==='A'?0:1, series=(r.games||[]).map((g,i)=>`<span class="ulm-sg">${i+1}차전 ${g[me]}:${g[1-me]}</span>`).join('');
-  const head=`<div class="ulm-top"><b class="ulm-t">감독 모드</b><span class="small">${esc(nm[me]||'')} vs ${esc(nm[1-me]||'')}${r.gi!=null?` · ${r.gi+1}차전`:''}</span>${series}<span class="ulm-sp1"></span>${r.done?'':`<button class="btn small" data-a="ulmAuto" title="남은 결정을 감독(AI)에게 맡깁니다">자동으로 마치기</button>`}<button class="btn small" data-a="ulmClose">나중에</button></div>`;
-  if(r.done)return head+ulmDoneHtml(r); const s=r.pause; if(s.pt==='pre')return head+ulmPreHtml(s);
-  const def=!s.off, tab=ULM.tab||(def?'def':'off');
-  const go=`<div class="ulm-go"><button class="btn primary" data-a="ulmGo" data-v="pa">다음 타석</button><button class="btn" data-a="ulmGo" data-v="key" title="득점권·후반 접전에서 멈춤">중요한 순간까지</button><button class="btn" data-a="ulmGo" data-v="half">이닝 끝까지</button><button class="btn" data-a="ulmGo" data-v="end">이 경기 맡기기</button></div>`;
-  const ordN=Object.keys(ulmOrders()).length;
-  return head+`<div class="ulm-main"><div class="ulm-col ulm-a">${ulmLine(s)}${ulmMatch(s)}${ulmCoach(s)}</div>
-    <div class="ulm-col ulm-b">${ulmFieldSvg(s)}<p class="small ulm-ord">${ordN?`지시 ${ordN}개 · '다음 타석'을 누르면 적용`:def?'수비 중 · 작전이 없으면 감독(AI)이 운영':'공격 중 · 작전이 없으면 감독(AI)이 운영'}</p>${go}${ULM.msg?`<p class="ulm-msg">${esc(ULM.msg)}</p>`:''}</div>
-    <div class="ulm-col ulm-c"><div class="itabs ulm-tabs">${ulmChip('ulmTab','off',tab==='off','공격'+(s.off?' ●':''))}${ulmChip('ulmTab','def',tab==='def','수비'+(def?' ●':''))}${ulmChip('ulmTab','pbp',tab==='pbp','중계')}</div>
-      ${tab==='pbp'?ulmPbp(s):tab==='off'?(s.off?ulmOff(s):'<p class="small muted">상대 공격 중입니다. 수비 작전은 \'수비\'에서.</p>'):(def?ulmDef(s):'<p class="small muted">우리 공격 중입니다. 공격 작전은 \'공격\'에서.</p>')}${tab!=='pbp'?ulmPbp(s):''}</div></div>`; }
-function ulmRender(){ if(!ULM.on)return; const el=ulmRoot(); el.innerHTML=ulmHtml(); }
-/* 리그 화면 카드: 다음 우리 연전의 경기별 직접/자동 */
-function ulmPlanHtml(L){ try{ return ulmPlanHtml0(L); }catch(e){ console.error(e); return ''; } } /* 리그 카드가 이 칸 때문에 깨지지 않게 */
-function ulmPlanHtml0(L){ const n=ulMgNext(L); if(!n)return ''; const P=ulMgPlan(L,n.key), op=L.teams[n.opp], need=ulMgNeed(L);
-  return `<div class="ul-mgp"><p class="dk-t">감독 모드 · ${n.ps?'다음 시리즈':'다음 3연전'} vs ${esc(op?op.name:'')}</p><div class="ulm-cs">${Array.from({length:n.best},(_,i)=>{ const on=!!P[i], st=ulMgStarted(L,n.key,i); return `<span class="ul-mgg">${i+1}차전 ${ulmChip('ulmPlan',i+':0',!on,'자동',st)}${ulmChip('ulmPlan',i+':1',on,'직접',st)}</span>`; }).join('')}</div>${need&&ulMgBusy(L)?'<p class="small"><button class="btn small primary" data-a="ulmResume">직접 운영 이어 하기</button></p>':''}<p class="small muted">직접: 타석마다 작전·투수 교체·대타를 지시합니다. 자동: 지금처럼 감독(AI)이 치릅니다.</p></div>`; }
+/* ===== 래더 3D 중계 지휘(구단주 12-02 "레더 직접 운용기능 빼고. 3d그래픽안에서 할수있는것으로 해") =====
+   Our ladder series games play in the normal broadcast (21_cast) instead of the old full-screen manager window. The game record and both decks' players are lent
+   to the career world only while the broadcast is open, as NON-enumerable keys (G.games.ul, G.teams.ul0/ul1, G.players[offset id], G.mgr.ul0/ul1): saves, loops
+   and JSON never see them, and ulcBack removes them on close. At our asks (pbp row = info.k) the broadcast pauses and a small strip over the 3D field offers the
+   manager orders; an order goes through ulMgAct, the series is re-run from its seed (ulMgCast, 04_uladder_mgr) and the broadcast continues from that row with the
+   new record (rows before it are identical). No order = AI, the same game as auto. */
+const ULC={lent:null,tm:0,n:0};
+const ULC_STOPS=[['pa','매 타석'],['key','중요할 때'],['off','안 멈춤']];
+function ulcL(){ const U=uld(); return U&&U.league||null; }
+function ulcStop(){ const U=uld(), v=U&&U.cs; return v==='pa'||v==='off'?v:'key'; }
+/* ---- lend / return the ladder game to the career world ---- */
+function ulcBack(){ const X=ULC.lent; ULC.lent=null; if(!X)return; const W=X.G, own=(o,k)=>{ const d=o&&Object.getOwnPropertyDescriptor(o,k); return d&&!d.enumerable; };
+  if(!W)return; for(const id of X.p)if(own(W.players,id))delete W.players[id]; for(const k of X.t){ if(own(W.teams,k))delete W.teams[k]; if(W.mgr&&own(W.mgr,k))delete W.mgr[k]; } if(own(W.games,'ul'))delete W.games.ul; }
+/* a deck player id (offset k*1e6) that a career player already uses: move ours to a free id everywhere in the lent copy (ids are large, no other value matches) */
+function ulcRemap(cap){ const own=id=>Object.prototype.propertyIsEnumerable.call(G.players,id), M=new Map(); let n=4e9;
+  for(const p of cap.P)if(own(p.id)){ while(own(n)||G.players[n])n++; M.set(p.id,n++); } if(!M.size)return cap;
+  const walk=o=>{ if(Array.isArray(o)){ for(let i=0;i<o.length;i++){ const v=o[i]; if(typeof v==='number'&&M.has(v))o[i]=M.get(v); else if(v&&typeof v==='object')walk(v); } return; }
+    for(const k of Object.keys(o)){ let v=o[k]; if(typeof v==='number'&&M.has(v))v=M.get(v); else if(v&&typeof v==='object')walk(v); const k2=/^[0-9]+$/.test(k)&&M.has(+k)?String(M.get(+k)):k; if(k2!==k)delete o[k]; o[k2]=v; } };
+  walk(cap.rec); walk(cap.P); return cap; }
+function ulcLend(cap){ ulcBack(); ulcRemap(cap); const rec=cap.rec, def=(o,k,v)=>Object.defineProperty(o,k,{value:v,enumerable:false,configurable:true,writable:true});
+  const h0=rec.home, a0=rec.away, map=new Map([[h0,'ul0'],[a0,'ul1']]), tk=t=>map.has(t)?map.get(t):t, X={G,p:[],t:['ul0','ul1']};
+  rec.home='ul0'; rec.away='ul1'; rec.gid=9e8+(++ULC.n); /* a fresh id per record: caches keyed by game id never mix two versions */
+  for(const k of ['h','a'])if(rec.box&&rec.box[k])rec.box[k].tid=tk(rec.box[k].tid);
+  for(const it of rec.incidents||[])for(const q of it.participants||[])q.team=tk(q.team);
+  for(const p of cap.P){ const d=Object.getOwnPropertyDescriptor(G.players,p.id); if(d&&d.enumerable)continue; p.team=tk(p.team); if(!Array.isArray(p.hist))p.hist=[]; /* deck players carry no career lines; broadcast cards read them */ def(G.players,p.id,p); X.p.push(p.id); }
+  cap.T.forEach((t,j)=>{ if(!t)return; const k=j?'ul1':'ul0'; t.id=k; def(G.teams,k,t); if(G.mgr&&cap.M[j])def(G.mgr,k,cap.M[j]); });
+  def(G.games,'ul',rec); ULC.lent=X; }
+/* ---- open / gate / decide ---- */
+/* the run reached our series with games to watch: open the broadcast (true) or hand the rest to the AI (false) */
+function ulcHold(L){ const u=ulMgNeed(L); if(!u)return false; if(ulMgCur(L)>=0&&ulcOpen())return true; ulMgLogs(L,u.key).fin=1; return false; }
+function ulcOpen(){ const L=ulcL(); if(!L)return false; const gi=ulMgCur(L); if(gi<0)return false; let r=null; try{ r=ulMgCast(L,gi); }catch(e){ console.error(e); }
+  if(!r){ ulSay('경기를 열지 못했습니다.',true); return false; } ulcLend(r.cap);
+  const k0=r.at>0&&r.asks.length?r.asks[0][1]:0; /* resumed game (decisions already in): start at the first open ask */
+  UI.sheet=null; UI.posSheet=null; UI.game=null; UI.menu=false; UI.castRet=null;
+  UI.cast={g:'ul',k:k0,play:true,pre:1,spd:UI.castSpd||1,mode:'all',hold:0,ul:{key:r.key,gi,side:r.side,best:r.best,asks:r.asks,done:r.at-1,games:r.games,names:r.names,at:null,s:null,pick:''}};
+  render(); return true; }
+/* castLoop asks before row k: pause at our open ask on this row (stop setting) */
+function ulcGate(c,k){ const u=c&&c.ul; if(!u||u.end)return false;
+  if(u.at){ if(u.at[1]===k)u.done=Math.max(u.done,u.at[0]); ulcClear(); } /* resumed with the broadcast's own play button = carry on */
+  const m=ulcStop(); let a=null; for(const q of u.asks){ if(q[0]<=u.done||q[1]!==k)continue; if(m==='off'||m==='key'&&!(q[3]||q[4]>=7&&Math.abs(q[5])<=3)){ u.done=q[0]; continue; } a=q; break; }
+  if(!a)return false; const L=ulcL(); let s=null; try{ s=L&&ulMgSnapAt(L,u.gi,a[0]); }catch(e){ console.error(e); } if(!s){ u.done=a[0]; return false; }
+  u.at=a; u.s=s; u.pick=''; c.play=false; try{ cDraw(k,0); }catch(e){} /* show the coming batter and situation, not the last play */ const pb=document.getElementById('cs-play'); if(pb)pb.textContent='재생'; ulcDraw(); ulcTimer(8000); return true; }
+function ulcClear(){ const u=UI.cast&&UI.cast.ul; clearTimeout(ULC.tm); if(u){ u.at=null; u.s=null; u.pick=''; } const el=document.getElementById('ulc'); if(el){ el.hidden=true; el.innerHTML=''; } }
+function ulcTimer(ms){ clearTimeout(ULC.tm); const el=document.getElementById('ulc'); if(el)el.classList.toggle('ulc-run',!!ms); if(ms)ULC.tm=setTimeout(()=>{ const c=UI.cast; if(c&&c.ul&&c.ul.at&&!c.ul.pick)ulcGo(); },ms); }
+function ulcGo(){ const c=UI.cast; if(!c||!c.ul)return; const u=c.ul; if(u.at)u.done=Math.max(u.done,u.at[0]); ulcClear(); if(c.pre)return; c.play=true; const pb=document.getElementById('cs-play'); if(pb)pb.textContent='일시정지'; CT.tok++; CT.run=false; castLoop(); }
+function ulcDo(d){ const c=UI.cast, u=c&&c.ul, a=u&&u.at, L=ulcL(); if(!a||!L)return; let r=null; try{ if(ulMgAct(L,u.key,u.gi,a[0],d))r=ulMgCast(L,u.gi); }catch(e){ console.error(e); }
+  if(!r){ toast('지시를 넣지 못했습니다.'); return ulcGo(); } ulSave(); ulcLend(r.cap); u.asks=r.asks; u.games=r.games; ulcGo(); }
+/* end of the broadcast: mark the game watched; next game or result */
+function ulcEnd(c){ const u=c&&c.ul, L=ulcL(); if(!u||!L||u.end)return; u.end=1; ulcClear(); try{ ulMgSeen(L,u.key,u.gi); ulSave(); }catch(e){}
+  const nx=ulMgCur(L), el=document.getElementById('ulc'); if(!el)return; el.hidden=false; el.classList.remove('ulc-run');
+  const lab=nx>=0?`${nx+1}차전 ▶`:'결과 반영', act=nx>=0?'ulcNext':'ulcCommit'; el.innerHTML=`<button type="button" class="ulc-b ulc-go" data-a="${act}">${lab}</button>`;
+  /* the end card's own buttons are the better place once it is up (no button floating over the result) */
+  let n=0; const put=()=>{ if(UI.cast!==c)return; const go=document.querySelector('#cs-endcard:not([hidden]) .cs-prep-go'); if(go){ if(!go.querySelector('[data-a="'+act+'"]'))go.insertAdjacentHTML('afterbegin',`<button type="button" class="btn primary ulc-endb" data-a="${act}">${lab}</button>`); el.hidden=true; return; } if(++n<15)setTimeout(put,250); }; put(); }
+/* ---- the strip over the 3D field ---- */
+const ulcB=(a,v,l,on,t)=>`<button type="button" class="ulc-b${on?' on':''}" data-a="${a}" data-v="${esc(String(v))}"${t?` title="${esc(t)}"`:''}>${l}</button>`;
+function ulcNm(s,id){ const p=s.P[id]; return esc(p?p.n:''); }
+function ulcMain(s){ const my=s.sides[s.me], b=s.base, out=[];
+  if(s.off){ if(my.bench.length)out.push(ulcB('ulcPick','ph','대타',0,'벤치 타자'));
+    if(my.bench.length&&b.some(Boolean))out.push(ulcB('ulcPick','pr','대주자'));
+    if(s.outs<2&&!(b[0]&&b[1]&&b[2]))out.push(ulcB('ulcDo','bunt','번트'));
+    if(b[0]&&!b[1]||b[1]&&!b[2])out.push(ulcB('ulcDo','st','도루')); }
+  else { if(my.pen.some(x=>x.ok&&!x.used))out.push(ulcB('ulcPick','pc','투수 교체',0,ulcNm(s,s.pit)));
+    out.push(ulcB('ulcDo','ibb','고의4구'));
+    const sh=!!(my.al&&my.al.shift); out.push(ulcB('ulcDo','shift',sh?'시프트 해제':'시프트',sh)); }
+  out.push(ulcB('ulcGo','','▶',0,'그대로 진행'), ulcB('ulcStopNext','',esc((ULC_STOPS.find(x=>x[0]===ulcStop())||ULC_STOPS[1])[1]),0,'멈추는 때'));
+  return out.join(''); }
+function ulcSub(s,pick){ const my=s.sides[s.me], P=s.P, back=ulcB('ulcPick','','←',0,'뒤로');
+  if(pick==='ph')return back+my.bench.map(id=>{ const p=P[id]; return p?ulcB('ulcPh',id,`${esc(p.n)} <small>${p.r.con}/${p.r.pow}</small>`):''; }).join('');
+  if(pick==='pr'){ const on=[0,1,2].filter(i=>s.base[i]); if(on.length>1&&!/^pr[0-2]$/.test(pick))return back+on.map(i=>ulcB('ulcPick','pr'+i,`${i+1}루 ${ulcNm(s,s.base[i])}`)).join(''); return ulcSub(s,'pr'+on[0]); }
+  if(/^pr[0-2]$/.test(pick)){ const i=+pick[2]; return back+my.bench.map(id=>{ const p=P[id]; return p?ulcB('ulcPr',i+':'+id,`${esc(p.n)} <small>주력 ${p.r.spd}</small>`):''; }).join(''); }
+  if(pick==='pc')return back+my.pen.filter(x=>x.ok&&!x.used).map(x=>{ const p=P[x.id]; return p?ulcB('ulcPc',x.id,`${esc(p.n)} <small>${x.sp?'선발':'구원'} ${p.r.stf}</small>`):''; }).join('');
+  return ulcMain(s); }
+function ulcDraw(){ const c=UI.cast, u=c&&c.ul, s=u&&u.s, el=document.getElementById('ulc'); if(!el||!s)return; el.hidden=false; el.innerHTML=`<div class="ulc-row" role="group" aria-label="작전">${u.pick?ulcSub(s,u.pick):ulcMain(s)}</div>`; }
+/* ---- league page card: watch the next series in the broadcast, how often to stop ---- */
+function ulcPlanHtml(L){ try{ const n=ulMgNext(L); if(!n)return ''; const on=ulMgDirect(L,n.key), op=L.teams[n.opp], st=ulcStop(), need=ulMgNeed(L), cur=need&&ulMgCur(L);
+  return `<div class="ulc-card"><span class="ulc-t">vs ${esc(op?op.name:'')} · 3D 지휘</span>${ulcB('ulcWatch',on?0:1,on?'켬':'끔',on)}${on?ULC_STOPS.map(([k,l])=>ulcB('ulcStopSet',k,l,st===k)).join(''):''}${on&&need&&cur>=0&&ulMgBusy(L)?ulcB('ulcResume','','이어 보기',1):''}</div>`; }
+  catch(e){ console.error(e); return ''; } }
 Object.assign(A,{
-  ulmPlan(v){ const L=ulmL(), n=ulMgNext(L); if(!n)return; const [i,on]=String(v).split(':').map(Number); const m=ulMgSetPlan(L,n.key,i,on); if(m)return ulSay(m,true); ulSave(); render(); },
-  ulmResume(){ if(!ulmOpen())ulSay('운영할 경기가 없습니다.',true); },
-  ulmClose(){ ulmClose(); },
-  ulmTab(v){ ULM.tab=v; ulmRender(); },
-  ulmPl(v){ ULM.ord.pl=v||undefined; if(v==='sq'||v==='ss'||v==='sac'||v==='bh'||v==='n')ULM.ord.st=undefined; ulmRender(); },
-  ulmSt(v){ ULM.ord.st=v===''?undefined:v==='d'?'d':+v; ulmRender(); },
-  ulmPh(v){ ULM.ord.ph=ULM.ord.ph===+v?undefined:+v; ulmRender(); },
-  ulmPr(v){ const [k,id]=String(v).split(':').map(Number); ULM.ord.pr=ULM.ord.pr&&ULM.ord.pr[0]===k&&ULM.ord.pr[1]===id?undefined:[k,id]; ulmRender(); },
-  ulmAl(v){ const [k,x]=String(v).split(':'), s=ULM.r.pause, cur=ULM.ord.al!==undefined?Object.assign(ulmAlUi(null),ULM.ord.al||{}):ulmAlUi(s.sides[s.me].al), n=+x; if(k==='dp'||k==='c'||k==='l')cur[k]=cur[k]?0:1; else cur[k]=n; if(k==='i'&&n)cur.dp=0; if(k==='dp'&&cur.dp)cur.i=0; ULM.ord.al=cur; ulmRender(); },
-  ulmAp(v){ ULM.ord.ap=v||null; ulmRender(); },
-  ulmHold(v){ ULM.ord.hold=+v; ulmRender(); },
-  ulmOne(v){ ULM.ord[v]=ULM.ord[v]?undefined:1; if(v==='ibb'&&ULM.ord.ibb)ULM.ord.pa2=undefined; if(v==='pa2'&&ULM.ord.pa2)ULM.ord.ibb=undefined; ulmRender(); },
-  ulmWu(v){ ULM.ord.wu=ULM.ord.wu===+v?undefined:+v; ulmRender(); },
-  ulmPc(v){ ULM.ord.pc=ULM.ord.pc===+v?undefined:+v; ulmRender(); },
-  ulmDsOut(v){ ULM.pick=v===''?null:+v; ulmRender(); },
-  ulmDsIn(v){ if(ULM.pick!=null)ULM.ord.ds=[ULM.pick,+v]; ULM.pick=null; ulmRender(); },
-  ulmSo(v){ const [k,x]=String(v).split(':'); ULM.ord.so=Object.assign({},ULM.ord.so||{},{[k]:x}); ulmRender(); },
-  ulmGo(v){ ulmSend(ulmOrders(),v||'pa'); },
-  ulmAuto(){ if(!confirm('남은 결정을 모두 감독(AI)에게 맡기고 이 3연전을 끝까지 치릅니다.'))return; const r=ULM.r; if(r&&r.pause)ulmSend(null,'all'); },
-  ulmCommit(){ ULM.on=false; const el=document.getElementById('ulmg'); if(el)el.remove(); return ulSim(false); },
-  ulmPreSel(v){ const i=+v, E=ULM.pre; if(ULM.swap<0||ULM.swap===i){ ULM.swap=ULM.swap===i?-1:i; return ulmRender(); } const j=ULM.swap; if(ULM.swapPos){ const t=E.ln[i][1]; E.ln[i][1]=E.ln[j][1]; E.ln[j][1]=t; } else { const t=E.ln[i]; E.ln[i]=E.ln[j]; E.ln[j]=t; } ULM.swap=-1; ulmRender(); },
-  ulmPreMode(v){ ULM.swapPos=+v===1; ulmRender(); },
-  ulmPreUp(v){ const i=+v, E=ULM.pre; if(i>0){ const t=E.ln[i]; E.ln[i]=E.ln[i-1]; E.ln[i-1]=t; } ulmRender(); },
-  ulmPreDn(v){ const i=+v, E=ULM.pre; if(i<8){ const t=E.ln[i]; E.ln[i]=E.ln[i+1]; E.ln[i+1]=t; } ulmRender(); },
-  ulmPreBench(v){ const E=ULM.pre; if(ULM.swap<0)return; E.ln[ULM.swap]=[+v,E.ln[ULM.swap][1]]; ULM.swap=-1; ulmRender(); },
-  ulmPreSp(v){ ULM.pre.sp=+v; ulmRender(); },
-  ulmPreReset(){ const m=ULM.r.pause.mine; ULM.pre={ln:m.order.map(id=>[id,m.pos[id]]),sp:m.sp}; ULM.swap=-1; ulmRender(); },
-  ulmPreGo(){ const s=ULM.r.pause, m=s.mine, E=ULM.pre, d={}; if(JSON.stringify(E.ln)!==JSON.stringify(m.order.map(id=>[id,m.pos[id]])))d.ln=E.ln; if(E.sp!==m.sp)d.sp=E.sp; ulmSend(d,'pa'); }
+  ulcWatch(v){ const L=ulcL(); if(!L)return; const m=ulMgWatch(L,+v===1); if(m)return ulSay(m,true); ulSave(); render(); },
+  ulcStopSet(v){ const U=uld(); if(!U)return; U.cs=v==='pa'||v==='off'?v:'key'; ulSave(); if(UI.cast&&UI.cast.ul)ulcDraw(); else render(); },
+  ulcStopNext(){ const i=ULC_STOPS.findIndex(x=>x[0]===ulcStop()); A.ulcStopSet(ULC_STOPS[(i+1)%ULC_STOPS.length][0]); ulcTimer(0); },
+  ulcResume(){ if(!ulcOpen())ulSay('이어 볼 경기가 없습니다.',true); },
+  ulcPick(v){ const u=UI.cast&&UI.cast.ul; if(!u||!u.s)return; u.pick=v||''; ulcTimer(0); ulcDraw(); },
+  ulcGo(){ ulcGo(); },
+  ulcDo(v){ const u=UI.cast&&UI.cast.ul, s=u&&u.s; if(!s)return; const b=s.base;
+    if(v==='bunt')return ulcDo({pl:b[2]&&s.outs<2?'sq':b[0]||b[1]?'sac':'bh'});
+    if(v==='st')return ulcDo({st:b[0]&&!b[1]?2:3});
+    if(v==='ibb')return ulcDo({ibb:1});
+    if(v==='shift'){ const my=s.sides[s.me], sh=!!(my.al&&my.al.shift); return ulcDo({al:{s:sh?0:1}}); } },
+  ulcPh(v){ ulcDo({ph:+v}); },
+  ulcPr(v){ const [i,id]=String(v).split(':').map(Number); ulcDo({pr:[i,id]}); },
+  ulcPc(v){ ulcDo({pc:+v}); },
+  ulcNext(){ A.castClose(true); if(!ulcOpen())render(); },
+  ulcCommit(){ const L=ulcL(); A.castClose(true); if(!L)return; const u=ulMgNeed(L); if(u)ulMgLogs(L,u.key).fin=1; ulSave(); return ulSim(false); }
 });
 /* ===== 부팅: 모든 화면 파일이 읽힌 뒤 맨 마지막에 실행 =====
  앞 번호 파일에서 첫 화면을 그리면, 뒤 번호 파일의 상수(const)가 아직 만들어지지 않아 'before initialization' 오류로 화면이 빈다.

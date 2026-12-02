@@ -1,5 +1,8 @@
 # Ladder manager mode (Phase 2 + 3) — design
 
+> **12-02 update (owner: "레더 직접 운용기능 빼고. 3d그래픽안에서 할수있는것으로 해")**: the full-screen manager window (§6, `07_uladder_mgr.js`/css) is gone. Our series games are watched in the normal 3D broadcast (`src/ui/uladder/07_uladder_cast.js`): league card '3D 지휘' (whole next series) + stop setting (매 타석 / 중요할 때 / 안 멈춤, `uld().cs`); at our asks the broadcast pauses and a strip over the field offers 대타·대주자·번트·도루 / 투수 교체·고의4구·시프트 / ▶. Engine: `ulMgCast` (re-run on cloned logs, game record via `cupMatch o.onGame` in its own RNG), `ulMgSnapAt`, `ulMgCur`/`ulMgSeen` (log `w`), `ulMgWatch`; a watched series with no decisions commits exactly as auto (no `mg` package). Pre-game lineup, standing orders and the other tactics stay in the engine/log format (old saves replay) but have no UI now.
+
+
 Owner request 11-24: "레더는 감독모드로 할 거임, OOTP처럼 구현해줘." Every ladder game of our series is selectable as
 직접 (manager mode) or 자동 (current behaviour). All OOTP-style tactics at once. Engine-level physics (PR #444) is the base.
 

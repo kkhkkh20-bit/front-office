@@ -14206,6 +14206,38 @@ T('[리뷰 13 12-02 병역] 전역 기록이 있는 옛 저장의 끝난 복무 
   const m0=(G.mail||[]).length, r0=__rngCalls(); ok(milProofFix(p)===true,'정정 안 됨'); ok(p.mil.done&&p.mil.pf===f&&p.mil.pu===u,'복무 날짜 사라짐 '+JSON.stringify(p.mil)); ok(Math.abs(payFrac(p,G.year)-pf)<1e-12,'연봉 비율 바뀜 '+pf+' -> '+payFrac(p,G.year));
   ok(__rngCalls()===r0,'주 난수'); ok((G.mail||[]).length===m0,'끝난 복무에 입대 취소 메일'); const j=JSON.stringify(p.mil); ok(milProofFix(p)===false&&JSON.stringify(p.mil)===j,'두 번째 정정'); });
 T('[카페 12-02 구단주 주문] 팬 여론이 95 이상이면 올리기 대신 지키기 주문이고, 100에서도 지킬 수 있다',()=>{fresh();prInit();const t=team(G.user),tr0=t.trust=50;G.pr.fan=100;G.ownReq={k:'fan',tid:G.user,person:bossOf(G.user).own.id,d:G.day-31,until:G.day-1,w0:0,l0:0,f0:100};ok(ownReqTxt(G.ownReq).includes('97 이상 지키기'),'text '+ownReqTxt(G.ownReq));ownReqDaily();ok(!G.ownReq,'settled');ok(t.trust>tr0,'kept at 100 counts as met: '+t.trust);G.pr.fan=50;G.ownReq={k:'fan',tid:G.user,person:bossOf(G.user).own.id,d:G.day-31,until:G.day-1,w0:0,l0:0,f0:50};ok(ownReqTxt(G.ownReq).includes('2 이상 올리기'),'low fan keeps the raise order');const tr1=t.trust;G.pr.fan=51;ownReqDaily();ok(t.trust<tr1,'+1 is not enough below 95');});
+/* ===== 래더 3D 중계 지휘(구단주 12-02 "레더 직접 운용기능 빼고. 3d그래픽안에서 할수있는것으로 해"): 감독 창 대신 3D 중계에서 같은 결정 ===== */
+function ul3Pre(seed){ const L=mg25Lg(seed), n=ulMgNext(L); while(L.next<L.sched.length&&'L'+L.sched[L.next].id!==n.key)ulRunSeries(L); return {L,n}; }
+T('[래더 3D 12-02 보기만] 다음 3연전을 3D 중계로 보기만 하면(결정 없음) 중계 점수 = 반영 점수, 연전 결과·리그 상태·본게임 난수가 자동과 한 글자도 같고 꾸러미가 없다 [래더 3D 12-02]',()=>{
+  const {L,n}=ul3Pre(926001), Lb=JSON.parse(JSON.stringify(L)); ok(!ulMgWatch(L,1)&&ulMgDirect(L,n.key),'중계로 보기 켬'); ok(ulMgNeed(L)&&ulMgNeed(L).key===n.key,'우리 연전에서 기다림');
+  const r0=__rngState(), seen=[];
+  for(let gi=ulMgCur(L),t=0;gi>=0&&t<5;gi=ulMgCur(L),t++){ const c=ulMgCast(L,gi); ok(c&&c.cap&&c.cap.rec&&c.cap.rec.pbp.length>20&&c.cap.P.length>=40,'경기 기록 '+gi); ok(c.asks.length>20&&c.asks.every((a,j)=>!j||a[0]>c.asks[j-1][0]&&a[1]>=c.asks[j-1][1]),'묻는 곳 '+gi); seen.push(c); ulMgSeen(L,n.key,gi); }
+  ok(seen.length===3,'세 경기를 봄 '+seen.length); ok(__rngState()===r0,'보기가 본게임 난수를 씀'); ok(ulMgBusy(L),'본 연전은 덱 잠금');
+  ok(Object.keys(L.mgl[n.key]).filter(k=>/^[0-9]+$/.test(k)).every(k=>(L.mgl[n.key][k].at|0)===0),'보기가 저장된 기록을 움직임');
+  ok(JSON.stringify(seen[0].cap.rec.pbp)===JSON.stringify(ulMgCast(L,0).cap.rec.pbp),'같은 경기를 다시 열면 같은 기록');
+  ulMgLogs(L,n.key).fin=1; const x=ulRunSeries(L), y=ulRunSeries(Lb);
+  ok(!x.mg,'결정 없는 연전에 꾸러미'); ok(JSON.stringify(x)===JSON.stringify(y),'보기만 한 연전 결과가 자동과 다름');
+  ok(seen.every(c=>JSON.stringify(c.games)===JSON.stringify(x.g.map(g=>[g[0],g[1]]))),'중계 점수와 반영 점수가 다름');
+  ok(!(L.mgl||{})[n.key]&&!(L.mgp||{})[n.key],'기록 정리');
+  const strip=o=>{ const z=JSON.parse(JSON.stringify(o)); delete z.mgp; delete z.mgl; return JSON.stringify(z); }; ok(strip(L)===strip(Lb),'리그 상태가 자동과 다름'); ok(__rngState()===r0,'반영이 본게임 난수를 씀'); });
+T('[래더 3D 12-02 결정] 3D 중계에서 멈춘 곳에 대타·투수 교체를 넣으면 그 앞 장면은 그대로, 그 타석부터 바뀐 경기로 이어지고 반영 점수 = 마지막 중계 점수, 꾸러미 검증 통과 [래더 3D 12-02]',()=>{
+  const {L,n}=ul3Pre(926011); ulMgWatch(L,1); const c0=ulMgCast(L,0); const a=c0.asks.find(q=>q[2]&&q[4]>=3); ok(a,'공격 차례');
+  const s=ulMgSnapAt(L,0,a[0]); ok(s&&s.pt==='pa'&&s.off&&s.pbp.length===a[1],'멈춘 곳 상황'); const ph=s.sides[s.me].bench[0]; ok(ph,'벤치 타자');
+  ok(ulMgAct(L,n.key,0,a[0],{ph}),'결정 넣기'); const c1=ulMgCast(L,0);
+  ok(JSON.stringify(c1.cap.rec.pbp.slice(0,a[1]))===JSON.stringify(c0.cap.rec.pbp.slice(0,a[1])),'결정 앞 장면이 바뀜'); const row=c1.cap.rec.pbp.slice(a[1]).find(x=>typeof x[1]==='number'); ok(row&&row[1]===ph,'대타가 그 타석에');
+  ok(c1.at===a[0]+1&&c1.asks.every(q=>q[0]>a[0]),'기록 위치');
+  const b=c1.asks.find(q=>!q[2]&&q[4]>=4); ok(b,'수비 차례'); const s2=ulMgSnapAt(L,0,b[0]), pen=s2.sides[s2.me].pen.find(x=>x.ok&&!x.used); ok(pen,'불펜');
+  ulMgAct(L,n.key,0,b[0],{pc:pen.id}); const c2=ulMgCast(L,0), pc=c2.cap.rec.pbp[b[1]]; ok(pc&&pc[1]==='PC'&&pc[2]===pen.id,'투수 교체가 그 자리에');
+  ok(JSON.stringify(c2.cap.rec.pbp.slice(0,b[1]))===JSON.stringify(c1.cap.rec.pbp.slice(0,b[1])),'교체 앞 장면이 바뀜');
+  for(let gi=ulMgCur(L),t=0;gi>=0&&t<5;gi=ulMgCur(L),t++)ulMgSeen(L,n.key,gi); ulMgLogs(L,n.key).fin=1; const x=ulRunSeries(L);
+  ok(x.mg&&Object.keys(x.mg.g[0].d).length===2&&ulMgVerify(L,x.mg)==='ok','꾸러미·검증'); ok(JSON.stringify(x.g.map(g=>[g[0],g[1]]))===JSON.stringify(c2.games),'반영 점수 = 마지막 중계 점수'); });
+T('[래더 3D 12-02 옛 저장] 감독 창에서 결정을 넣다 만 연전(기록 at, 본 표시 없음)은 3D 중계에서 같은 기록으로 이어 보고(기록을 바꾸지 않음), 반영하면 같은 점수·검증 통과 [래더 3D 12-02]',()=>{
+  const {L,n}=ul3Pre(926021); ulMgSetPlan(L,n.key,0,1); ulMgSetPlan(L,n.key,2,1); let dn=0;
+  for(let k=0;k<40;k++){ const r=ulMgPeek(L,()=>true); if(r.done||r.gi!==0)break; const s=r.pause, d=s.pt==='pa'&&!s.off?{ap:'k'}:null; if(d)dn++; ulMgAct(L,r.key,r.gi,r.i,d); }
+  ok(dn>0,'옛 결정'); const raw=JSON.stringify(L.mgl); ok(ulMgCur(L)===0,'이어 볼 경기 1차전');
+  const c=ulMgCast(L,0); ok(c&&c.at>0&&c.asks.length&&c.asks[0][0]>=c.at&&JSON.stringify(L.mgl)===raw,'옛 기록 그대로 재실행');
+  ulMgSeen(L,n.key,0); ok(ulMgCur(L)===2,'다음 볼 경기 3차전'); ulMgSeen(L,n.key,2); ok(ulMgCur(L)===-1,'볼 경기 없음'); ulMgLogs(L,n.key).fin=1; const x=ulRunSeries(L);
+  ok(x.mg&&ulMgVerify(L,x.mg)==='ok','꾸러미 검증'); ok(JSON.stringify(x.g.map(g=>[g[0],g[1]]))===JSON.stringify(c.games),'반영 점수 = 중계 점수'); ok(!Object.values(x.mg.g).some(g=>'w' in g),'본 표시는 꾸러미에 없음'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
