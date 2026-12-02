@@ -6,4 +6,11 @@
 .leg-qs h4{font-size:12px;color:var(--muted);margin:8px 0 2px}.leg-q{margin:2px 0;font-size:12px;line-height:1.5}.leg-q i{font-style:normal;color:var(--muted)}
 .leg-msg{margin:0 0 6px;padding:6px 8px;border:1px solid var(--line2);border-radius:5px;background:var(--panel2)}
 .leg-note{margin:6px 0 0}
+.leg-tier h4{display:flex;align-items:baseline;gap:6px;margin:8px 0 0;font-size:13px;color:var(--ink,inherit)}.leg-tier h4 i{font-style:normal;font-size:12px;color:var(--muted);font-weight:400}
+.leg-sum{color:var(--ink2,inherit)}
+.fig-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;min-width:0}
+.fig-col{min-width:0}.fig-col h4{margin:0 0 4px;padding-bottom:3px;border-bottom:1px solid var(--line2);font-size:12px;color:var(--muted);font-weight:600}
+.fig-col ul{list-style:none;margin:0;padding:0}.fig-col li{display:flex;justify-content:space-between;align-items:baseline;gap:6px;padding:3px 0;border-bottom:1px solid var(--line);font-size:13px;min-width:0}
+.fig-col li .lnk,.fig-col li>b{padding:0;min-height:0;line-height:1.35;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}.fig-col li span{flex:none;font-size:12px;color:var(--muted)}
+@media(max-width:560px){.fig-cols{grid-template-columns:minmax(0,1fr);gap:8px}}
 @media(max-width:560px){.leg-row{grid-template-columns:34px minmax(0,1fr)}.leg-acts{grid-column:2;justify-content:flex-start}}

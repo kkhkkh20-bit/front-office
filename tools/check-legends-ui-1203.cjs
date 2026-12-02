@@ -1,6 +1,8 @@
 /* Club legends (owner 12-02): the club page shows a compact legends block (PC: 인물 box tab '레전드'; phone: card) with
    invite buttons. Inviting a legend to a ceremony shows the result in the block. PC 1366x768 has no page scroll; 390px has
-   no horizontal overflow. SHOT=<dir> saves screenshots. */
+   no horizontal overflow. SHOT=<dir> saves screenshots.
+   Owner 12-03 (FM club profile): the 레전드 tab groups every club figure by tier (전설적인 선수 · 상징적인 인물 · 좋아하는 인물);
+   the 구단 인물 tab (phone: card) shows the three tiers side by side, also for other clubs. */
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-server.cjs');
 (async()=>{
@@ -16,7 +18,7 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
    await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
    const name=await page.evaluate(()=>{
     DEMO.on=false;newGame(1);fdStart();fdAdvance(false);let n=0;while(G.fd&&!G.fd.done&&n++<500)fdAdvance(true);
-    hireMgr(G.mmarket[0].id,3);G.tut={done:true,step:99};G.medSet=true;UI.title=false;
+    hireMgr(G.mmarket[0].id,3);G.clubLore={v:1,cutoff:2025,excluded:[]};G.tut={done:true,step:99};G.medSet=true;UI.title=false;
     const me=G.user; G.ob=G.ob||[]; const ob={id:'obUiLeg',fid:'fUi',name:'장태림',isP:true,pos:'선발',team:me,ys:16,war:72.4,tys:{[me]:{ys:16,war:72.4}},retY:G.year-5,age:38,pers:{pro:12,amb:8,loy:16,temp:10},path:'media',fame:90,readyY:0,log:[],hof:true}; G.ob.push(ob);
     G.retNos=(G.retNos||[]).concat([{name:ob.name,no:41,y:G.year-5,ob:ob.id}]);
     G.day=G.cal.open+10; legendDaily(); G.legend.log.unshift({d:G.day,y:G.year,tid:me,id:ob.id,n:ob.name,k:'sell',q:'솔직히 이해가 안 됩니다. 이런 선수를 왜 내보냅니까?',fx:-1});
@@ -33,6 +35,15 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
    await page.locator('.leg-box button[data-a="legInv"][data-v^="cer:"]').first().click();
    if(!await page.locator('.leg-msg').first().isVisible())await open();
    await page.locator('.leg-msg').first().waitFor(); const msg=await page.locator('.leg-msg').first().innerText(); assert.ok(/초청 시구/.test(msg),'invite result: '+msg); await fit('invited');
+   /* owner 12-03: FM tiers. The legends tab groups every club figure by tier; the 구단 인물 tab (phone: card) shows three columns */
+   const t2=await page.locator('.leg-box').first().innerText(); for(const w of ['전설적인 선수','상징적인 인물','좋아하는 인물'])assert.ok(t2.includes(w),'tier heading '+w);
+   assert.ok(t2.includes('위상훈')&&t2.includes('감독'),'lore manager in the tiered list');
+   if(width>=1100)await page.evaluate(()=>A.itab('clubppl:fig')); else await page.locator('button.ws-page',{hasText:'구단 인물'}).first().click();
+   const cols=page.locator('.fig-cols').first(); await cols.waitFor(); assert.equal(await cols.locator('.fig-col').count(),3,'three columns');
+   const ct=await cols.innerText(); assert.ok(ct.includes('위상훈')&&ct.includes('윤도겸')&&ct.includes(name),'figure columns: '+ct.slice(0,200)); await fit('fig');
+   await page.evaluate(()=>{ closeSheets(); A.lteamRos('6'); A.itab('roster:home'); A.itab('clubppl:fig'); });
+   const oc=page.locator('#app .fmx-club[data-club-view="6"] .fig-cols').first(); await oc.waitFor(); const ot=await oc.innerText(); assert.ok(ot.includes('마철웅')&&ot.includes('구민혁')&&ot.includes('문기훈'),'other club figures: '+ot.slice(0,200)); await fit('other-fig');
+   await page.evaluate(()=>A.itab('clubppl:leg')); const ol=page.locator('#app .fmx-club[data-club-view="6"] .leg-box').first(); await ol.waitFor(); const olt=await ol.innerText(); assert.ok(olt.includes('광주 1983–2000')&&olt.includes('좋아하는 인물')&&!/KBO/.test(olt),'other club legends tab'); await fit('other-leg');
    assert.deepEqual(errors,[],'page errors'); console.log(width,'ok',msg); await context.close();
   }
   console.log('PASS legends ui 1203');

@@ -14606,6 +14606,45 @@ T('[리그 소식 12-03 퓨처스 올스타] 올스타 전날 북부·남부 퓨
   for(const id of K.N.concat(K.S)){ const p=G.players[id]; ok(p.mor===clamp((all0[id]??60)+(id===K.mvp?3:1),0,100),'기분 '+id); } ok(kbnStore().n.some(x=>x.t.startsWith('퓨처스 올스타전')),'기사'); const s=JSON.stringify(K); lcalFa(G.day); ok(JSON.stringify(G.lcal.fa)===s,'두 번');
   ok(__rngCalls()===r0,'주 난수 사용'); });
 T('[예산 12-03 우승 포상] 우승 포상의 FA 자금은 다가오는 겨울 영입 예산, 운영 자금은 운영비로 가고(우리·AI 같게) 같은 돈이 예산 총액에 두 번 들어가지 않는다',()=>{ fresh(); const y=G.year, u=team(G.user), ai=G.teams.find(x=>x.id!==G.user&&!x.indie); for(const t of [u,ai]){ delete t.b3pre; b3GiftNext(t,1000,'s'); b3GiftNext(t,300,'o'); ok(t.b3pre&&t.b3pre.fy===y+1&&t.b3pre.s===1000&&t.b3pre.o===300,'결산 전 포상이 다음 해 몫으로 잡히지 않음 '+t.id); } const f=champFundAward(u,y,2000); ok(f&&u.b3pre.s===3000,'우승 FA 특별 자금이 영입 예산 몫에 없음'); G.last={y}; for(const t of [u,ai]){ const r=b3Of(t.id); ok(r.fy===y+1&&r.gS===(t===u?3000:1000)&&r.gO===300&&!t.b3pre,'다음 해 예산에 포상이 없음 '+JSON.stringify([r.gS,r.gO])); } const r=b3Of(G.user), g0=r.gS; b3GiftNext(u,500,'s'); ok(r.gS===g0+500,'결산 뒤 포상은 올해(다음 시즌) 예산에 바로'); const T0=b3Pool(u); ok(Number.isFinite(T0),'예산 총액'); });
+const FIG1203lore=()=>{ G.clubLore={v:1,cutoff:CLUB_LORE_CUTOFF,excluded:[]}; };
+T('[구단 인물 12-03 이름] 구단 인물(로어)은 모두 가상 이름: 실명 금지 목록에 없고 겹치지 않으며 id가 고유하다. 세 단계와 역할이 정해져 있고 오래된 구단은 전설적인 선수 3~9·상징적인 인물 4~14·좋아하는 인물 3~6명 [로어]',()=>{ fresh(); FIG1203lore(); const names=[], ids=new Set(), r0=__rngCalls(), g0=JSON.stringify(G);
+  for(const k in CLUB_LORE)for(const p of CLUB_LORE[k].legends){ names.push(p.name); ids.add(p.id); } ok(ids.size===20,'기존 로어 레전드 수가 바뀜 '+ids.size);
+  for(const k in CLUB_LORE_FIGS)for(const f of CLUB_LORE_FIGS[k]){ ok(['leg','sym','fav'].includes(f.tier),'단계 '+(f.id||f.ref)); if(f.ref){ ok(CLUB_LORE[k].legends.some(p=>p.id===f.ref),'없는 레전드 참조 '+f.ref); continue; } ok(String(f.id).startsWith('lore:')&&!ids.has(f.id),'id '+f.id); ids.add(f.id); names.push(f.name); ok(['선수','감독','코치','프런트'].includes(f.role)&&f.career&&f.summary,'역할·경력 '+f.id); ok(!f.retiredNo,'새 인물이 결번을 예약 '+f.id); }
+  const bad=names.filter(n=>BLOCK.has(n)); ok(!bad.length,'실명 금지 목록 이름 '+bad.join(','));
+  /* test-only list of the real inspirations: a fictional name shares no syllable (Korean) or word (foreign) with its inspiration */
+  const INSP='SC:41 김용수|SC:33 박용택|SC:f1 이상훈|SC:m1 염경엽|SC:f2 이병규|SC:f3 유지현|SC:f4 김재현|SC:f5 서용빈|SC:m2 백인천|SC:f6 오지환|SC:f7 이동현|SC:f8 김동수|SH:21 박철순|SH:18 김동주|SH:m1 김태형|SH:m2 김인식|SH:f1 김재호|SH:f2 홍성흔|SH:f3 더스틴 니퍼트|SH:f4 정수근|SH:f5 장호연|SH:f6 김유동|SH:f7 이종욱|IS:36 박정권|IS:0 김강민|IS:m1 김성근|IS:f1 박경완|IS:f2 정근우|IS:f3 정대현|IS:m2 트레이 힐만|IS:m3 김원형|IS:f4 한동민|IS:f5 김광현|SS:6 박경수|SS:61 유한준|SS:m1 이강철|SS:f1 고영표|SS:f2 멜 로하스|SS:f3 장성우|GS:29 이택근|GS:1 손승락|GS:f1 서건창|GS:f2 박병호|GS:f3 강정호|GS:m1 염경엽|DR:35 장종훈|DR:21 송진우|DR:f1 정민철|DR:f2 김태균|DR:f3 구대성|DR:m1 이희수|DR:f4 제이 데이비스|DR:m2 김인식|DR:f5 이범호|GB:18 선동열|GB:7 이종범|GB:m1 김응용|GB:f1 김성한|GB:f2 이강철|GB:f3 장채근|GB:f4 한대화|GB:f5 김종모|GB:m2 조범현|GB:m3 김기태|GB:f6 헥터 노에시|GB:m4 이범호|GB:f7 나지완|GB:f8 김상훈|GB:f9 안치홍|DT:36 이승엽|DT:10 양준혁|DT:m1 류중일|DT:f1 오승환|DT:f2 장효조|DT:f3 이만수|DT:f4 박진만|DT:f5 배영수|DT:m2 선동열|DT:f6 김한수|DT:f7 마해영|DT:f8 박석민|BW:10 이대호|BW:11 최동원|BW:f1 윤학길|BW:f2 염종석|BW:f3 박정태|BW:m1 강병철|BW:m2 제리 로이스터|BW:f4 펠릭스 호세|BW:f5 조성환|BW:f6 유두열|CA:27 이호준|CA:54 손민한|CA:m1 이동욱|CA:f1 나성범|CA:f2 양의지|CA:f3 에릭 테임즈|CA:m2 김경문|CA:f4 모창민'.split('|').map(s=>s.split(' ')).map(a=>['lore:'+a[0],a.slice(1).join(' ')]);
+  const nameOf=id=>{ for(const k in CLUB_LORE){ const p=CLUB_LORE[k].legends.find(q=>q.id===id); if(p)return p.name; const f=CLUB_LORE_FIGS[k].find(q=>!q.ref&&q.id===id); if(f)return f.name; } return null; };
+  for(const [id,real] of INSP){ const fic=nameOf(id); ok(fic,'영감 목록의 id 없음 '+id); if(!fic)continue; const shared=real.includes(' ')||fic.includes(' ')?fic.split(' ').filter(w=>real.split(' ').includes(w)):[...fic].filter(ch=>real.includes(ch)); ok(!shared.length,'실존 인물과 닮은 이름 '+id+' '+fic+' (공유 '+shared.join('')+')'); ok(fic[0]!=='선','드문 실존 레전드 성씨 '+fic); } const dup=names.filter((n,i)=>names.indexOf(n)!==i); ok(!dup.length,'겹치는 이름 '+dup.join(','));
+  for(const tid of [0,1,2,5,6,7,8]){ const n={leg:0,sym:0,fav:0}; for(const f of clubLoreFigs(tid))n[f.tier]++; ok(n.leg>=3&&n.leg<=9&&n.sym>=4&&n.sym<=14&&n.fav>=3&&n.fav<=6,'구단 '+tid+' 단계별 인원 '+JSON.stringify(n)); }
+  ok(clubLoreFigs(6).some(f=>f.tier==='leg'&&f.role==='감독'),'광주 전설적인 선수에 감독이 없음'); const m=clubLorePerson('lore:GB:m1'); ok(m&&m.tid===6&&m.role==='감독'&&Array.isArray(m.events),'새 인물 상세가 열리지 않음');
+  ok(JSON.stringify(clubLoreReservedNos(6))===JSON.stringify(CLUB_LORE[6].legends.filter(p=>p.retiredNo).map(p=>({name:p.name,no:p.no,pid:p.id,preset:true}))),'결번 예약이 바뀜');
+  ok(__rngCalls()===r0,'주 난수'); ok(JSON.stringify(G)===g0,'조회가 저장을 바꿈'); });
+T('[구단 인물 12-03 은퇴 선수] 은퇴 선수는 그 구단 경력(시즌·WAR·우승·가을 MVP·명예의 전당·인기)으로 세 단계에 오른다. 짧아도 큰 경기 영웅이나 우승 멤버는 좋아하는 인물, 너무 짧고 약하면 없음. 결정적이고 주 난수·저장 변경 없음',()=>{ fresh(); const me=G.user; LEG1203only(me); G.psMvp={}; G.champEvents={};
+  const a=LEG1203(me,{k:'a',war:80}); const b=LEG1203(me,{k:'b',war:20}); b.tys[me]={ys:7,war:20}; b.hof=false; b.fame=50;
+  const c=LEG1203(me,{k:'c',war:6}); c.tys[me]={ys:3,war:6}; c.hof=false; c.fame=50; G.psMvp[G.year-2]={s:{ks:{id:c.fid,n:c.name,t:me}},g:[]};
+  const d=LEG1203(me,{k:'d',war:2}); d.tys[me]={ys:2,war:2}; d.hof=false; d.fame=40;
+  const e=LEG1203(me,{k:'e',war:5}); e.tys[me]={ys:4,war:5}; e.hof=false; e.fame=40; G.champEvents[me+':'+(G.year-3)]={tid:me,y:G.year-3,ringMembers:[e.fid]};
+  const r0=__rngCalls(), g0=JSON.stringify(G); const F=clubFigures(me), tier=o=>(F.find(x=>x.id===o.id)||{}).tier||null;
+  ok(tier(a)==='leg'&&tier(b)==='sym'&&tier(c)==='fav'&&tier(e)==='fav'&&tier(d)===null,'단계 '+[a,b,c,d,e].map(tier).join(','));
+  ok(F.findIndex(x=>x.id===a.id)<F.findIndex(x=>x.id===b.id)&&F.findIndex(x=>x.id===b.id)<F.findIndex(x=>x.id===c.id),'단계 순서');
+  const L=clubLegends(me).map(x=>x.id); ok(L.includes(a.id)&&L.includes(b.id)&&!L.includes(c.id)&&!L.includes(e.id),'말하는 레전드는 위 두 단계만 '+L.join(','));
+  ok(JSON.stringify(clubFigures(me))===JSON.stringify(F),'같은 결과가 아님'); ok(__rngCalls()===r0,'주 난수'); ok(JSON.stringify(G)===g0,'조회가 저장을 바꿈'); ok(G.legend==null,'조회가 레전드 상태를 만듦'); });
+T('[구단 인물 12-03 감독] 감독은 인물 이력부(G.plog)의 재임 시즌과 우승으로: 우승 3번은 전설적인 선수 단계, 우승 없이 5시즌은 좋아하는 인물. 선수 출신이면 한 줄로 합친다. AI 구단도 같은 규칙',()=>{ fresh(); const me=G.user, ai=otherT(); LEG1203only(me); LEG1203only(ai); const H0=G.history, P0=G.plog;
+  try{ G.history=[0,1,2,3,4].map(i=>({y:G.year-5+i,d:1000+i*365,order:[{tid:me}],champ:i<3?me:null}));
+    G.plog={p:{'mgr:fx1':[{y:G.year-5,d:950,k:'start',role:'감독',tid:me},{y:G.year-1,d:1000+4*365+5,k:'end',role:'감독',tid:me}],'mgr:fx2':[{y:G.year-5,d:950,k:'start',role:'감독',tid:ai}]},n:{'mgr:fx1':'가상우승감독','mgr:fx2':'가상장수감독'},seat:{}};
+    const r0=__rngCalls(); const A=clubFigures(me).find(x=>x.name==='가상우승감독'), B=clubFigures(ai).find(x=>x.name==='가상장수감독');
+    ok(A&&A.tier==='leg'&&A.role==='감독'&&A.ti===3&&A.ys===5,'우승 감독 '+JSON.stringify(A)); ok(B&&B.tier==='fav'&&B.ys===5&&B.ti===0,'장수 감독 '+JSON.stringify(B));
+    ok(clubLegends(me).some(x=>x.id===A.id),'전설 감독이 말하는 레전드에 없음'); ok(!clubLegends(ai).some(x=>x.id===B.id),'좋아하는 인물이 말하는 레전드');
+    const o=LEG1203(me,{k:'pm',war:40}); o.fid=880011; G.plog.p['pl:880011']=[{y:G.year-5,d:950,k:'start',role:'감독',tid:me}]; G.plog.n['pl:880011']=o.name;
+    const F=clubFigures(me), x=F.filter(q=>q.name===o.name); ok(x.length===1&&x[0].role==='선수·감독','선수 출신 감독이 두 줄 '+JSON.stringify(x.map(q=>q.role)));
+    ok(__rngCalls()===r0,'주 난수'); } finally{ G.history=H0; G.plog=P0; } });
+T('[구단 인물 12-03 레전드 탭] 로어를 받은 경력: 광주 구단 인물은 세 단계로 나오고 말하는 레전드는 위 두 단계에서. 단계별 상한을 지키고 조회는 상태를 만들지 않는다 [레전드]',()=>{ fresh(); FIG1203lore(); const g0=JSON.stringify(G), r0=__rngCalls();
+  const Gs=clubFigGroups(6); ok(Gs.map(g=>g[1]).join('|')==='전설적인 선수|상징적인 인물|좋아하는 인물','단계 이름·순서'); ok(Gs[0][2].some(x=>x.name==='구민혁')&&Gs[0][2].some(x=>x.name==='마철웅'),'광주 최상위 인물'); ok(Gs[2][2].some(x=>x.name==='문기훈'),'광주 좋아하는 인물');
+  ok(clubLegends(6).length===LEG_N&&clubLegends(6).every(x=>x.tier==='leg'||x.tier==='sym'),'말하는 레전드 단계');
+  const all=clubFigures(6); ok(all.filter(x=>x.tier==='leg').length<=FIG_CAP.leg&&all.filter(x=>x.tier==='sym').length<=FIG_CAP.sym&&all.filter(x=>x.tier==='fav').length<=FIG_CAP.fav,'단계별 상한');
+  const mg=all.find(x=>x.name==='마철웅'); ok(mg&&mg.src==='lore'&&mg.years==='광주 1983–2000'&&mg.role==='감독','로어 감독 정보');
+  ok(__rngCalls()===r0,'주 난수'); ok(JSON.stringify(G)===g0,'조회가 저장을 바꿈'); });
+T('[구단 인물 12-03 새 게임] 새 게임 세계와 저장에는 구단 인물 상태가 없다(조회 때 계산) [11-09b]',()=>{ DEMO.on=false; newGame(6); ok(G.legend==null&&G.figures===undefined&&G.clubFig===undefined,'새 상태'); const j=JSON.stringify(G); clubFigures(6); clubLegends(6); ok(JSON.stringify(G)===j,'조회가 저장을 바꿈'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

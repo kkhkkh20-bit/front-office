@@ -19,8 +19,14 @@ function clubLorePerson(id){
   for(const k of Object.keys(CLUB_LORE)){
     const D=clubLoreFor(Number(k));if(!D)continue;
     const p=(D.legends||[]).find(p=>p.id===id);if(p)return {...p,tid:D.tid};
+    const f=(CLUB_LORE_FIGS[D.tid]||[]).find(f=>!f.ref&&f.id===id);if(f)return {...f,events:f.events||[],tid:D.tid};
   }
   return null;
+}
+/* Tiered club figures from the starting lore (CLUB_LORE_FIGS): refs resolve to the legends entries. Read-only copies. */
+function clubLoreFigs(tid){
+  const D=clubLoreFor(tid);if(!D)return [];
+  return (CLUB_LORE_FIGS[D.tid]||[]).map(f=>{ if(!f.ref)return {...f,tid:D.tid}; const p=(D.legends||[]).find(p=>p.id===f.ref); return p?{...p,role:'선수',tier:f.tier,tid:D.tid}:null; }).filter(Boolean);
 }
 function clubLoreStart(take){
   if(typeof G==='undefined'||!G)return;
