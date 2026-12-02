@@ -137,6 +137,7 @@ function develop(p){
     if(dk<0&&age>=T.fall-1&&svc!=='현역'){{ const nv=AN&&pw(k)<1; dk*=agK*(age>=34&&!renC&&o>=(nv?AGE_ELITE_OV:AGE_ELITE_O)?(nv?AGE_ELITE_FV:AGE_ELITE_F):1); }if(!p.devLog.reasons.includes('aging'))p.devLog.reasons.push('aging');}
     if(AN&&svc!=='현역'){ dP=-pw(k)*agePhys(a1,am)*fac.d*phK; if(pw(k)>=1){ const cap=agePhysCap(a1), v=p.r[k]+dk+dP; if(v>cap)dP-=Math.min(AGE_CAP_STEP,(v-cap)*AGE_CAP_PULL); } if(dP<0){ dk+=dP; if(!p.devLog.reasons.includes('aging'))p.devLog.reasons.push('aging'); } } /* 카페 11-21 신체 노화·나이 천장(엘리트 완만 하락 없음) */
     if(dk<0&&(age>=T.fall-1||dP<0)&&svc!=='현역'){ const h=dk*.5; dk-=h; (p.declP=p.declP||{})[k]=(p.declP[k]||0)+h; } /* 노화 하락은 절반만 새해에, 나머지는 6월 1일에: 겨울에 영입한 베테랑이 계약 직후 한꺼번에 무너지지 않게(커뮤니티 피드백 11-08) */
+    if(p.agCl)dk=agClCapDk(p,k,dk); /* cafe 12-02: a collapsed skill never grows back (04c_age_cliff) */
     p.r[k]=clamp(p.r[k]+dk,20,80);
   }
   if(svc==='현역')p.devLog.reasons.push('military');
@@ -146,12 +147,12 @@ function develop(p){
   if(ovr(p)>potCap()+.05)setOvr(p,potCap()); /* 잠재력 돌파는 없다 */
   { const mil=svc==='상무', lim=p.gy.o+(mil?MIL_GROW_CAP:WIN_GROW_CAP), cap=Math.max(0,lim-o); const g=ovr(p)-o; if(g>cap+1e-9){ const f=cap/g; for(const k in p.r)if(r0[k]!=null)p.r[k]=clamp(r0[k]+(p.r[k]-r0[k])*f,20,80); roundR(p); growTrim(p,r0,lim); p.devLog.reasons.push(mil?'military-cap':'winter-cap'); if(!mil){ const c=Math.min(GROW_CARRY_MAX,g-cap); p.gcar=Math.max(.1,Math.round(c*10)/10); } }
     if(!mil){ let cut=false; for(const k in p.r)if(r0[k]!=null&&p.r[k]-r0[k]>WIN_SUB_CAP){ p.r[k]=r0[k]+WIN_SUB_CAP; cut=true; } if(cut){ roundR(p); p.devLog.reasons.push('sub-cap'); } } } /* 모든 선수: 겨울 한 해 종합 +5·능력 하나 +7.5까지(상무도 5, 넘친 몫 이월 없음) */ /* 상무 복무 중 겨울 한 해 성장 꼬리를 자른다(난수 없이 능력별 변화를 같은 비율로 줄임) */
-  try{ twDevelop(p,r0,T,age,svc); }catch(e){ console.error(e); } /* 이도류: 성장을 양쪽에 나눠 먹는다. 한쪽만 하면 다른 쪽은 녹슨다(47_two_way, 시드 난수) */
+  try{ twDevelop(p,r0,T,age,svc); }catch(e){ console.error(e); } try{ ageCliff(p,age,r0,renC||svc==='현역'); }catch(e){ console.error(e); } /* cafe 12-02 uneven aging: one skill may collapse from 31 (hash-seeded, off in world build) */ /* 이도류: 성장을 양쪽에 나눠 먹는다. 한쪽만 하면 다른 쪽은 녹슨다(47_two_way, 시드 난수) */
   const no=ovr(p);
   // 성장 구간이 끝나면 터지지 않은 잠재력은 사라진다
   if(age>=T.grow)p.pot=Math.min(p.pot,no+Math.max(0,(T.grow+3-age))*1.5+(age>T.grow?POT_TIDY_PEAK:1)+(T.vl?2:0)+(p.gcar||0)+(p.potUp&&p.potUp.y===G.year?p.potUp.v:0)); /* 올해 성적 보상으로 오른 잠재력(65_cur_eval potPerfSeason·potIntlUp)은 이번 정리에서 지켜 준다 */ /* 상한에 잘려 넘겨 둔 몫만큼은 남긴다 */
   p.pot=clamp(Math.max(p.pot,no),20,80);if(p.pot<potBefore)p.devLog.reasons.push('potential-reassessment');
-  if(p.isP&&base>0&&svc!=='현역')p.velo+=N(.2,.4); if(ageNew()){ if(svc!=='현역')p.velo-=agePhys(age+1,ageMent(p))*AGE_VELO_K*fac.d+(age>=T.fall&&p.dt==='vet'?.2:0); } else if(age>=T.fall)p.velo-=.4+(p.dt==='vet'?.2:0); /* 카페 11-21: 구속 보정도 몸 나이 곡선(33세 -0.1·36세 -0.6·38세 -1.1km/h, 구위 하락분과 합쳐 35세 약 -1.3·37세 약 -2.3km/h) */
+  if(p.isP&&base>0&&svc!=='현역')p.velo+=N(.2,.4); if(ageNew()){ if(svc!=='현역')p.velo-=agePhys(age+1,ageMent(p))*AGE_VELO_K*fac.d+(age>=T.fall&&p.dt==='vet'?.2:0); } else if(age>=T.fall)p.velo-=.4+(p.dt==='vet'?.2:0); if(p.agCl)agClCapVelo(p); /* 카페 11-21: 구속 보정도 몸 나이 곡선(33세 -0.1·36세 -0.6·38세 -1.1km/h, 구위 하락분과 합쳐 35세 약 -1.3·37세 약 -2.3km/h) */
   (p.oh=p.oh||[]).push({y:G.year,o:Math.round(no)}); if(p.oh.length>12)p.oh.shift();
   p.age++;
 }
