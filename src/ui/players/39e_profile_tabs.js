@@ -32,7 +32,7 @@ function pfProCon(p,rp){ const pro=[], con=[], own=p.team===G.user&&!G.unemp, sh
   try{ const st=scoutTraitRead(p); if(st)for(const x of st.L){ const good=x.k==='pro'?/성실/.test(x.t)&&!/않|들쭉/.test(x.t):x.k==='temp'?/흔들리지|무던/.test(x.t):x.k==='inj'?/튼튼/.test(x.t):x.k==='amb'?/욕심/.test(x.t):false; (good?pro:con).push(x.t); } }catch(e){}
   if(p.injOut>0){ let n=''; try{ n=injNow(p); }catch(e){} con.unshift(`부상 중${n?' · '+n:''}`); }
   if((p.injHist||[]).filter(i=>(i.days||0)>=120).length)con.push('큰 부상 이력');
-  const ps=Object.values(p.psY||{}); if(ps.length){ const t={}; for(const h of ps)for(const k in h)if(typeof h[k]==='number')t[k]=(t[k]||0)+h[k];
+  const ps=Object.values(p.psY||{}).map(h=>h&&h.isP==null?h:psSide(h,!!p.isP)).filter(Boolean); /* main side only (two-way rows keep the other side in h.tw, review #38) */ if(ps.length){ const t={}; for(const h of ps)for(const k in h)if(typeof h[k]==='number')t[k]=(t[k]||0)+h[k];
     if(!p.isP&&(t.pa||0)>=20){ const o=bRate(t).ops; if(o>=.85)pro.push('가을야구에 강함'); else if(o<.6)con.push('가을야구에서 약했음'); }
     if(p.isP&&(t.outs||0)>=30){ const e=pRate(t).era; if(e<=2.8)pro.push('가을야구에 강함'); else if(e>=5.5)con.push('가을야구에서 약했음'); } }
   if(own){ const D=yrDelta(p); if(D&&D.x>=3)pro.push('최근 1년 크게 성장'); else if(D&&D.x<=-3)con.push('최근 1년 능력 하락'); else if(p.age>=26&&p.age<=30&&D&&D.x<=0&&potGapEst(p)>=3)con.push('성장 정체'); }

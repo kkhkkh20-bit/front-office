@@ -36,10 +36,13 @@ function projPlan(p,k){ let o=ovr(p), a=p.age; const pot=Math.max(scoutReport(p)
    그해 7월(시즌 한가운데)에 복무 중이면 그 시즌 계획에서 뺀다. 아직 입대 일정이 없는 미필 선수는 기한 다음 해를 복무로 본다 */
 const planDueY=p=>milFree(p)?G.year+Math.max(0,27-p.age):null;
 function milOut(p,y){ if(milPeriod(p))return milOn(p,dnum(y,7,1)); const d=planDueY(p); if(d==null)return false; const from=dnum(d+1,1,20), day=dnum(y,7,1); return from<=day&&day<from+MIL_DAYS; }
+/* conversion option the manager also uses (makeLineup: no cross-group penalty inside the outfield or the 2B/SS/3B group) */
+const planConv=(p,pos)=>{ const OF=['LF','CF','RF'], IF=['2B','SS','3B']; return !!p&&!p.isP&&p.pos!==pos&&(OF.includes(p.pos)&&OF.includes(pos)||IF.includes(p.pos)&&IF.includes(pos)); };
 function planCol(k){ const Y=G.year, EX=new Set(G.plEx&&G.plEx.y===Y?G.plEx.ids:[]); const av=Object.values(G.players).filter(p=>p.team===G.user&&!(p.joinY>Y+k)&&(k===0||!EX.has(p.id))&&!milOut(p,Y+k));
     const leave=p=>p.foreign?(k>=1?'재계약':''):k>=ctrlYears(p)?'FA':planDueY(p)===Y+k?'입대 기한':''; const v=p=>projPlan(p,k);
     const bats=av.filter(p=>!p.isP), pits=av.filter(p=>p.isP); const used=new Set(), ln={}, bk={};
-    for(const pos of ['C','SS','2B','CF','3B','RF','LF','1B']){ const el=bats.filter(p=>!used.has(p.id)&&(p.pos===pos||(subsOf(p)||[]).includes(pos))).sort((a,b)=>(v(b)-(b.pos===pos?0:2))-(v(a)-(a.pos===pos?0:2))); if(el[0]){ ln[pos]=el[0]; used.add(el[0].id); } }
+    if(k===0){ let D=null; try{ D=depth(G.user).ln; }catch(e){} for(const pos of ['C','SS','2B','CF','3B','RF','LF','1B']){ const q=D&&D[pos], p=q&&bats.find(x=>x.id===q.id); if(p&&!used.has(p.id)){ ln[pos]=p; used.add(p.id); } } } /* this year starts from today's lineup: a converted outfielder playing CF is the CF (Codex review 12-02: current CF missing from the plan) */
+    for(const pos of ['C','SS','2B','CF','3B','RF','LF','1B']){ if(ln[pos])continue; const el=bats.filter(p=>!used.has(p.id)&&(p.pos===pos||(subsOf(p)||[]).includes(pos))).sort((a,b)=>(v(b)-(b.pos===pos?0:2))-(v(a)-(a.pos===pos?0:2))); if(el[0]){ ln[pos]=el[0]; used.add(el[0].id); } }
     { const r=bats.filter(p=>!used.has(p.id)).sort((a,b)=>v(b)-v(a)); if(r[0]){ ln.DH=r[0]; used.add(r[0].id); } }
     for(const pos of ['C','1B','2B','3B','SS','LF','CF','RF']){ const el=bats.filter(p=>!used.has(p.id)&&(p.pos===pos||(subsOf(p)||[]).includes(pos))).sort((a,b)=>v(b)-v(a)); if(el[0])bk[pos]=el[0]; }
     const sp=[...pits].sort((a,b)=>(v(b)+roleBias(G.user,b))-(v(a)+roleBias(G.user,a))).slice(0,5); const rp=pits.filter(p=>!sp.includes(p)).sort((a,b)=>v(b)-v(a)).slice(0,7);
@@ -125,8 +128,8 @@ function planFM(){ const Y=G.year; if(!G.plEx||G.plEx.y!==Y)G.plEx={y:Y,ids:[]};
   const posOf={}; for(const k in c.ln)posOf[c.ln[k].id]=k; let R=[];
   if(pos==='SP'){ R=c.sp.map((p,i)=>[p,`${i+1}선발`,1]); R.push(...c.pits.filter(p=>!c.sp.includes(p)).sort((a,b)=>c.v(b)-c.v(a)).slice(0,6).map(p=>[p,c.rp.includes(p)?'불펜':'후보',0])); }
   else if(pos==='RP'){ R=c.rp.map((p,i)=>[p,`불펜 ${i+1}`,1]); R.push(...c.pits.filter(p=>!c.rp.includes(p)&&!c.sp.includes(p)).sort((a,b)=>c.v(b)-c.v(a)).slice(0,6).map(p=>[p,'후보',0])); }
-  else { const can=p=>pos==='DH'||p.pos===pos||(subsOf(p)||[]).includes(pos), st=c.ln[pos], b=c.bk[pos]; if(st)R.push([st,'주전',1]); if(b)R.push([b,'백업',1]);
-    R.push(...c.bats.filter(p=>p!==st&&p!==b&&can(p)).sort((x,z)=>(c.v(z)-(z.pos===pos?0:2))-(c.v(x)-(x.pos===pos?0:2))).slice(0,8).map(p=>[p,posOf[p.id]?`${SLOTS_S[posOf[p.id]]} 주전`:'후보',0])); }
+  else { const can=p=>pos==='DH'||p.pos===pos||(subsOf(p)||[]).includes(pos), conv=p=>!can(p)&&planConv(p,pos), st=c.ln[pos], b=c.bk[pos]; if(st)R.push([st,'주전',1]); if(b)R.push([b,'백업',1]);
+    R.push(...c.bats.filter(p=>p!==st&&p!==b&&(can(p)||conv(p))).sort((x,z)=>(c.v(z)-(z.pos===pos?0:conv(z)?4:2))-(c.v(x)-(x.pos===pos?0:conv(x)?4:2))).slice(0,8).map(p=>[p,posOf[p.id]?`${SLOTS_S[posOf[p.id]]} 주전`:conv(p)?`${SLOTS_S[p.pos]||p.pos}→전환`:'후보',0])); }
   const W0=warn(c,pos), exL=G.plEx.ids.map(id=>G.players[id]).filter(Boolean);
   const row=([p,r,on])=>{ const T=potTierP(scoutReport(p),p);
     return `<tr class="${on?'':'sub'}"><td><span class="spn-role${on?' on':''}">${r}</span></td><td><div class="md-p">${avImg(p)}<div><button class="lnk" data-a="player" data-v="${p.id}">${esc(p.name)}</button><span>${esc(posLabel(p))} · ${p.age+sk}세${p.foreign?' · 외국인':''}</span></div></div></td>

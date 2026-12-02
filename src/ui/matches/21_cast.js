@@ -220,7 +220,9 @@ async function cHlOpen(g,total){ const el=document.getElementById('cs-bn'); if(!
 function cKeep(g,k,mode){ if((g.incidents||[]).some(e=>e.k===k))return true;if(mode==='all'||pcRecords(g,k).length)return true; if(mode==='hl')return cHlSegs(g).keep.has(k); const L=g.pbp; const x=L[k]; if(typeof x[1]!=='number')return false; const b=cBefore(g,k); const risp=!!(b.bases[1]||b.bases[2]);
   if(mode==='risp')return risp; return x[6]>0||['HR','3B','2B','DP','HBP'].includes(x[3])||(x[3]==='K'&&risp)||k===L.length-1||(x[4]>=3&&b.half>=16&&Math.abs(x[7]-x[8])<=1); }
 /* 상황별 수비 위치(사용자 11-17: 실제 야구 수비처럼). 기록은 바꾸지 않는 화면 연출. 반환: 포지션→자리(기본은 CFP) */
-function cAlign(g,st,oT){ const A={}, b=st.bases||[0,0,0], outs=st.outs||0, half=st.half||0, top=half%2===0, defLead=top?(st.sh||0)-(st.sa||0):(st.sa||0)-(st.sh||0), late=half>=12, small=typeof mgrOf==='function'?(mgrOf(oT)||{}).small??50:50;
+/* ladder 3D command shift (owner 12-03): the engine moves the infield toward the pull side (46c bpStart, 12 deg per unit); the broadcast stands them there too */
+function cAlign(g,st,oT,k){ const A=cAlign0(g,st,oT), sh=typeof ulcShiftAt==='function'?ulcShiftAt(g,k??(UI.cast&&UI.cast.k)):0; if(sh)A._sh=sh; return A; }
+function cAlign0(g,st,oT){ const A={}, b=st.bases||[0,0,0], outs=st.outs||0, half=st.half||0, top=half%2===0, defLead=top?(st.sh||0)-(st.sa||0):(st.sa||0)-(st.sh||0), late=half>=12, small=typeof mgrOf==='function'?(mgrOf(oT)||{}).small??50:50;
   if(b[2]&&outs<2&&late&&Math.abs(defLead)<=2){ A['3B']=[31,71]; A.SS=[40,60]; A['2B']=[60,60]; A['1B']=[69,71]; A._k='in'; return A; } /* 전진 수비: 3루 주자를 홈에서 막는다 */
   if(outs===0&&(b[0]||b[1])&&!b[2]&&small>=60){ A['3B']=[35.5,74]; A['1B']=[64.5,74]; A._k='bunt'; } /* 11-19: 예전 자리([31,76]·[69,76])는 파울 라인 바깥이었다. 베이스 앞 잔디, 라인 안쪽 2m */ /* 번트 수비: 작전을 즐기는 감독(공격 팀)이면 1·3루수가 앞으로 */
   else if(b[0]&&!b[1]){ A['1B']=[67,71]; A._k='hold'; } /* 1루 주자 견제: 1루수가 베이스에 붙는다 */
@@ -230,7 +232,10 @@ function cAlign(g,st,oT){ const A={}, b=st.bases||[0,0,0], outs=st.outs||0, half
 /* 야수가 타구 전에 실제로 서 있는 자리(칸 좌표). 3D에서는 2루수·유격수의 수비 위치 이동(병살 수비 등)을 m로 옮긴다:
    칸 좌표 [58,54]를 그대로 쓰면 3D 좌표 식의 경계(y=56) 뒤라 기본 자리보다 10m 뒤 외야 잔디에 서게 된다(사용자 11-19) */
 const CIF=['P','1B','2B','3B','SS'];
-function cFieldStart(g,st,pos,scene3d,AL){ AL=AL||cAlign(g,st,(st.half||0)%2===0?g.away:g.home); const base=CFP[pos], pt=(pos!=='P'&&pos!=='C'&&AL[pos])||base;
+function cFieldStart(g,st,pos,scene3d,AL){ AL=AL||cAlign(g,st,(st.half||0)%2===0?g.away:g.home); const pt=cFieldStart0(g,st,pos,scene3d,AL); return AL._sh&&['1B','2B','3B','SS'].includes(pos)?cShiftPt(pt,AL._sh,scene3d):pt; }
+/* turn a spot around home plate by deg (engine angle: + toward 1B). Screen x is mirrored (x>0 = 3B side) */
+function cShiftPt(pt,deg,scene3d){ const U=1.15,toM=scene3d?FrontOfficeCore.fieldMetres:p=>[(50-p[0])*U,(89-p[1])*U],toC=scene3d?FrontOfficeCore.fieldCoord:(X,Z)=>[50-X/U,89-Z/U], [x,z]=toM(pt), a=deg*Math.PI/180, c=Math.cos(a), n=Math.sin(a); return toC(x*c-z*n,z*c+x*n); }
+function cFieldStart0(g,st,pos,scene3d,AL){ const base=CFP[pos], pt=(pos!=='P'&&pos!=='C'&&AL[pos])||base;
   if(!scene3d||pt===base||pt[1]>56||!['2B','SS'].includes(pos))return pt; const m=FrontOfficeCore.fieldMetres(base), q=FrontOfficeCore.fieldMetres([50+(pt[0]-base[0])*.5,89-(pt[1]-base[1])*.5+.0001]); /* 기본 자리에서 옮긴 칸 수의 절반을 내야 축척의 m로: 칸 그림은 2루수·유격수를 실제보다 깊게 그려 그대로 옮기면 주루선 바로 뒤가 된다. 병살 수비는 2루 쪽으로 2m·앞으로 2m 남짓 */
   return FrontOfficeCore.fieldCoord(m[0]+q[0],m[1]-q[1]); }
 function cSync3D(g,k,st,targets){
@@ -239,7 +244,7 @@ function cSync3D(g,k,st,targets){
 function cTargets(g,k,st,pitcher=cPit(g,k)){ const L=g.pbp; const half=st.half; const top=half%2===0; const dT=top?g.home:g.away, oT=top?g.away:g.home;
   const dc=cTeamCol(dT), oc=cTeamCol(oT); const T=[]; const dU=cUni(g,dT), oU=cUni(g,oT);
   const gl=id=>{ const q=mdPlayer(g,id); return q&&q.th==='좌'?'R':'L'; };
-  const AL=cAlign(g,st,oT);
+  const AL=cAlign(g,st,oT,k);
   for(const f of cFielders(g,half,k))T.push({k:'d'+f.id,id:f.id,pt:cFieldStart(g,st,f.pos,c3DActive(),AL),cls:'df'+(f.pos==='C'?' ctch':''),lab:POSS[f.pos],col:dc,u:{...dU,glove:gl(f.id)},rot:f.pos==='C'?-90:cAng(CFP[f.pos],CHM)});
   const pid=pitcher; const pp=pid&&mdPlayer(g,pid); if(pid)T.push({k:'d'+pid,id:pid,pt:CFP.P,cls:'df pit'+(pp&&pp.th==='좌'?' lhp':''),lab:pp&&pp.th==='좌'?'좌투':'우투',col:dc,u:{...dU,glove:gl(pid),pose:'set'},rot:90});
   st.bases.forEach((id,i)=>{ if(id)T.push({k:'o'+id,id,pt:CBS[i],cls:'of run',lab:['1루','2루','3루'][i],col:oc,u:{...oU,helm:oU.H},rot:cAng(CBS[i],CPATH[i+2])}); });
