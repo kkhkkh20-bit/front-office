@@ -12,7 +12,10 @@
 const B3_OPS_R=.12, B3_OPS_MIN=1500, B3_OPS_MAX=6000, B3_SIGN=.8, B3_CARRY=.4, B3_SALE=.5, B3_PEN=-2;
 const B3_PLAN_SH={win:.75,next:.8,star:.8,build:.85,tight:.7};
 /* owner's payroll line: the payroll the parent company funds without asking (share of the salary cap by owner type and trust, parent-company events). Independent clubs have none: payroll comes from cash */
-function b3PayLine(t,fy){ if(t.indie)return 0; const m=(t.owner==='profit'?.92:t.owner==='pr'?.96:1)+((t.trust??50)>=70?.03:(t.trust??50)<35?-.03:0); return Math.round(capOf(fy)*m*pcCapMul(t)); }
+function b3PayLine(t,fy){ if(t.indie)return 0; const m=(t.owner==='profit'?.92:t.owner==='pr'?.96:1)+((t.trust??50)>=70?.03:(t.trust??50)<35?-.03:0)+capOwnerLim(t); return Math.round(capOf(fy)*m*pcCapMul(t)); } /* + the overrun the owner already allows over the cap (capOwnerLim; the tax and the cap approval still apply) */
+/* owner's normal FA backing (owner 12-02 follow-up: real winters have big FA deals funded by the parent company): a share of the support cap on top of the pool, by owner type. Spent money still lands in the season's books and the owner covers it only up to the support cap at settlement */
+const B3_FA_BACK={win:.3,pr:.25,profit:.2};
+function b3FaBack(t){ if(t.indie)return 0; return Math.round(supportCap(t)*(B3_FA_BACK[t.owner]??.25)); }
 let _b3Busy=0;
 function b3On(){ return !(WORLD_BUILD>0)&&!!G&&Array.isArray(G.teams); }
 function b3MeRun(tid){ return tid===G.user&&!G.unemp; }
@@ -27,7 +30,7 @@ function b3Pool(t){ const sp=spendable(t.id)-Math.max(0,champFundEarmark(t.id)-c
 function b3Make(t,fy,src){ const tid=t.id, EI=ecoIdx(fy), T=Math.max(0,Math.round(b3Pool(t))), free=Math.max(0,Math.round((t.cash||0)-b3Hold(t)));
   const D=Math.min(clamp(Math.round(T*B3_OPS_R),Math.round(B3_OPS_MIN*EI),Math.round(B3_OPS_MAX*EI)),Math.max(T,free));
   const rest=Math.max(0,T-D), sh=b3ShareOf(t), sign=Math.round(rest*sh), N=t.b3n&&t.b3n.fy===fy?t.b3n:null;
-  const r={fy,src,d:G.day,T,D,sign,room:rest-sign,pay0:Math.round(capInfo(tid).pay),line:b3PayLine(t,fy),sh,mv:0,uS:0,uO:0,gS:0,gO:0,gain:0,
+  const r={fy,src,d:G.day,T,D,sign,room:rest-sign,pay0:Math.round(capInfo(tid).pay),line:b3PayLine(t,fy),fab:b3FaBack(t),sh,mv:0,uS:0,uO:0,gS:0,gO:0,gain:0,
     carry:N?N.carry||0:0,cutS:N?N.cutS||0:0,cutP:N?N.cutP||0:0,cutO:N?N.cutO||0:0,R0:Math.round(((t.indie?19000:24000)+3000)*EI),oMe:null};
   if(N)delete t.b3n; { const Q=t.b3pre&&t.b3pre.fy===fy?t.b3pre:null; if(Q){ r.gS+=Q.s||0; r.gO+=Q.o||0; } if(t.b3pre&&t.b3pre.fy<=fy)delete t.b3pre; } t.b3=r; if(b3MeRun(tid))r.oMe=b3OpsNow(tid); return r; }
 /* the record for the current fiscal year; made on first use (daily tick right after settlement, or on load for old saves) */
@@ -38,7 +41,7 @@ function b3Daily(){ if(!b3On())return; for(const t of G.teams)b3Of(t.id); }
 function b3Migrate(){ if(!b3On()||!G.teams.length)return; try{ b3Daily(); }catch(e){} }
 function b3OpsBase(tid,r){ if(b3MeRun(tid)){ if(r.oMe==null)r.oMe=b3OpsNow(tid)-r.uO; return r.oMe; } return r.R0; }
 function b3OpsUsed(tid,r){ return b3MeRun(tid)?b3OpsNow(tid):r.R0+r.uO; }
-function b3Allow(tid,r){ r=r||b3Of(tid); if(!r)return null; return {s:r.sign+r.carry-r.cutS+r.gS+r.gain-r.mv, p:Math.max(r.pay0,r.line||0)+r.room+r.mv-r.cutP, o:b3OpsBase(tid,r)+r.D+r.gO-r.cutO}; }
+function b3Allow(tid,r){ r=r||b3Of(tid); if(!r)return null; return {s:r.sign+(r.fab||0)+r.carry-r.cutS+r.gS+r.gain-r.mv, p:Math.max(r.pay0,r.line||0)+r.room+r.mv-r.cutP, o:b3OpsBase(tid,r)+r.D+r.gO-r.cutO}; }
 /* allowance / used / left for 's' (영입), 'p' (연봉), 'o' (운영) */
 function b3Row(tid,k){ const r=b3Of(tid); if(!r)return null; const A=b3Allow(tid,r), a=Math.round(A[k]), u=Math.round(k==='s'?r.uS+(typeof faCompReserve==='function'?faCompReserve(tid):0):k==='p'?capInfo(tid).pay:b3OpsUsed(tid,r)); return {a,u,left:a-u}; }
 function b3Left(tid,k){ const x=b3Row(tid,k); return x?x.left:null; }
@@ -64,7 +67,7 @@ function b3MoveRange(tid){ const r=b3Of(tid); if(!r)return null; const s=Math.ma
 function b3Set(tid,v){ const R0=b3MoveRange(tid); if(!R0)return '올해 예산이 아직 없습니다.'; const r=b3Of(tid); r.mv=Math.round(clamp(Math.round((+v||0)/100)*100,Math.ceil(R0.lo/100)*100,Math.floor(R0.hi/100)*100)); return r; }
 function b3Move(tid,amt){ const r=b3Of(tid); if(!r)return '올해 예산이 아직 없습니다.'; return b3Set(tid,r.mv+(+amt||0)); }
 /* parent-company event (Nov 12) after the record was made: scale the owner's money the same way */
-function b3PcEv(t,m,cm){ const r=t.b3; if(!r||r.fy!==sponSeason()||!(m>0))return; r.sign=Math.round(r.sign*m); r.room=Math.round(r.room*m); r.D=Math.round(r.D*m); if(cm>0&&r.line)r.line=Math.round(r.line*cm); r.pcm=m; }
+function b3PcEv(t,m,cm){ const r=t.b3; if(!r||r.fy!==sponSeason()||!(m>0))return; r.sign=Math.round(r.sign*m); if(r.fab)r.fab=Math.round(r.fab*m); r.room=Math.round(r.room*m); r.D=Math.round(r.D*m); if(cm>0&&r.line)r.line=Math.round(r.line*cm); r.pcm=m; }
 /* settlement: snapshot every club before the books move, then carry/cut into next year */
 function b3Snap(){ const o={}; if(!b3On())return o; for(const t of G.teams){ const r=t.b3; if(!r||r.fy!==G.year)continue; try{ o[t.id]={s:b3Row(t.id,'s'),p:b3Row(t.id,'p'),o:b3Row(t.id,'o')}; }catch(e){} } return o; }
 function b3Settle(t,y,snap){ const x=snap&&snap[t.id]; if(!x||!x.s||!x.p||!x.o)return null; const over=v=>v<-100?-v:0;
