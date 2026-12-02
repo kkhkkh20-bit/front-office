@@ -88,5 +88,5 @@ Suggested regression/fix: enumerate distinct primary and secondary stat rows wit
 - `ONLY="구단주 11-26 미계약 FA" node tools/check-logic.js`: 1/1 PASS.
 - `ONLY="계약 1단계] 옵션은 종류별" node tools/check-logic.js`: 1/1 PASS.
 - `ONLY="검수 11-17 #369" node tools/check-logic.js`: 2/2 PASS.
-- `ONLY="?? 11-23 ?? ?? ??" node tools/check-logic.js`: 1/1 PASS.
+- `ONLY="검수 11-23 은퇴 수비 기록" node tools/check-logic.js`: 1/1 PASS.
 - No full suite, source/build changes or deployment. Node localStorage experimental warning only in reproduction/baseline.

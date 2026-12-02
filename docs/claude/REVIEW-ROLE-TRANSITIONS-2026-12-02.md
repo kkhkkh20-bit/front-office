@@ -23,5 +23,5 @@ src/engine/players/83_stars.js:24-28 titleBoard filters by the primary isP flag 
 - Final node artifacts/review-role-transition-repro.cjs passed all assertions proving the four current defects. Script and JSON intentionally uncommitted. Complete dist/engine.js, seeded new world and founding draft, no helper stubs. Controlled state changes, no actual games or browser actions in this batch.
 - An additional completed-contract-option candidate failed its initial fixture precondition and was removed; it is NOT counted or considered confirmed.
 - Static PASS (10797 declarations); full newGame/main RNG baseline PASS main16c369cd (1511372 calls).
-- ONLY="?? ??? ??" rule test: 1/1 PASS. Existing test covers ratings and history membership, not these state fields.
+- ONLY="진로 교환은 능력" rule test: 1/1 PASS. Existing test covers ratings and history membership, not these state fields.
 - No full suite, multi-season run, UI/save-reload verification or source fixes. Browser test save remains May 1, 2027. Node localStorage experimental warning only on successful repro/baseline runs.
