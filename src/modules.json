@@ -565,7 +565,9 @@
       "src/css/zz_features/45_draft_room.css",
       "src/css/zz_features/46_ootp_1202.css",
       "src/css/zz_features/48_ootp2_1202.css",
-      "src/css/zz_features/49_cast_log.css"
+      "src/css/zz_features/49_cast_log.css",
+      "src/css/zz_features/50_no_side_bars.css",
+      "src/css/zz_features/51_cast_simplify.css"
     ],
     "graphics": [
       "src/gfx/matches/kart.js",

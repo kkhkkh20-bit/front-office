@@ -74,7 +74,7 @@ function c3DFieldingStyle(g,k,b,f,spot,arc,moves){
  const middle=['SS','2B','3B'].includes(pos),outfield=['LF','CF','RF'].includes(pos);
  const canDive=o==='OUT'&&UI.cast.gb&&middle&&!gamePA(x).fc&&Math.abs(dx)>=2.2&&d>=2.8; /* owner 12-02: show diving stops more often (was 3.1 / 3.5 m) */
  const groundSlide=o==='DP'&&middle&&d>=2.6&&Math.abs(dx)>=1.6;
- const flySlide=o==='OUT'&&(arc||!UI.cast.gb)&&outfield&&d>=7.5&&d<=34&&dz<-4&&!moves.some(m=>!m.out&&m.to!==m.from); /* sliding/diving catches on shallow flies and liners in front of an outfielder (owner 12-02, was flies only, 10 m+) */
+ const flySlide=o==='OUT'&&(arc||!UI.cast.gb)&&outfield&&(d>=7.5&&d<=34&&dz<-4||d>=14&&d<=42)&&!moves.some(m=>!m.out&&m.to!==m.from); /* owner 12-02: an outfielder with a long run (14 m+) in any direction finishes with a sliding/diving catch */ /* sliding/diving catches on shallow flies and liners in front of an outfielder (owner 12-02, was flies only, 10 m+) */
  if(o==='OUT'&&arc&&outfield&&Match3D.wallGap(spot)<=5&&!moves.some(m=>!m.out&&m.to!==m.from))return {wallCatch:true};
  if(o==='OUT'&&UI.cast.gb&&pos==='1B'&&!gamePA(x).fc&&Match3D.distance(spot,CBS[0])>=4&&c3DFielder(g,k,'P'))return {pitcherCover:true}; /* 1B leaves the bag on a grounder: the pitcher covers first (was 7 m) */
  if(groundSlide||flySlide){
