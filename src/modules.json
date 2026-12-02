@@ -205,6 +205,7 @@
       "src/engine/staff/90_mgr_scenes.js",
       "src/engine/staff/91_schools.js",
       "src/engine/staff/91b_school_rules.js",
+      "src/engine/staff/91c_school_ties.js",
       "src/engine/staff/92_own_scenes.js",
       "src/engine/staff/92b_talk_color.js",
       "src/engine/staff/92c_talk_info.js",
