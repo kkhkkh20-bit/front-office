@@ -9572,6 +9572,8 @@ header.ibm-h>.ph-w>.av{width:76px;height:76px;border-radius:10px}
 /* FA final answer (cafe 12-02 마루마루쉐): the keep/drop buttons sit on top of the negotiation screen and stay in view while scrolling */
 .fa-final-decision{position:sticky;top:0;z-index:6}
 @media(max-width:700px){.fa-final-decision>p.small:not(.warn){display:none}.fa-final-decision .talk{display:flex;gap:6px;flex-wrap:wrap}.fa-final-decision .talk .btn{flex:1 1 auto}}
+/* manager candidate comparison table (02_work_tabs mgrCmpTable) */
+.mgr-cmp{margin:0 0 10px}.mgr-cmp td,.mgr-cmp th{padding:6px 8px;white-space:nowrap}.mgr-cmp .num{text-align:center;font-variant-numeric:tabular-nums}.mgr-cmp td.good{color:var(--good,#6fe39a)}.mgr-cmp td.bad{color:var(--bad,#ff7b7b)}
 </style>
 </head>
 <body>
@@ -18665,7 +18667,7 @@ function* advanceSteps(mode,options={}){
   const start=G.day; const o=dobj(start);
   let target=mode==='day'?start+1:mode==='week'?start+7:mode==='month'?dnum(o.m===12?o.y+1:o.y,o.m===12?1:o.m+1,1):start+400;
   if(mode==='month'&&target-start<2)target=start+30;
-  if(mode==='next'&&!G.unemp&&(period()==='off'||period()==='pre'))target=Math.min(target,start+7); /* 비시즌·시즌 준비: 한 번에 최대 7일 */
+  if(mode==='next'&&!G.unemp&&(period()==='off'||period()==='pre'))target=Math.min(target,start+(typeof easyStopsOff==='function'&&easyStopsOff()?21:7)); /* 비시즌·시즌 준비: 한 번에 최대 7일 */
   G.stops=[]; const r0=G.sea.rec[G.user]; const w0=r0.w,l0=r0.l, sea0=G.sea.y; let days=0;
   const weekly=mode==='event'||mode==='week';
   const gameBatch=mode==='event'&&!G.unemp&&(period()==='season'||Array.from({length:7},(_,i)=>start+i+1).some(ourGameOn));
@@ -18689,7 +18691,7 @@ function* advanceSteps(mode,options={}){
       if(gameBatch&&D.games.length&&(period()==='post'||(G.ps&&G.ps.done&&G.ps.finDay>=G.day)||D.games.length>=3||seriesEnd(G.day)))break; /* 포스트시즌은 우리 경기마다 멈춘다(라인업·선발 확인). 정규시즌은 같은 상대와의 한 시리즈가 끝나면 멈춘다(검수 11-08: 다음 상대 경기까지 넘김) */
       if(G.stops.length||G.live||(G.draft&&!G.draft.done)||G.gameOver)break;
       { const op=(G.evs||[]).filter(e=>!e.done&&evStops(e)); if(op.some(e=>EV_KEY.has(e.k)&&e.day>start))break; /* 핵심 결정은 기한 하루 전에 한 번 더 멈춘다 */ if(evLastWarn())break; if(stopOn({kind:'트레이드'})&&(G.offers||[]).some(o=>o.day!=null?o.day>start:false))break; }
-      if(D.games.length===0&&days>=7&&period()!=='season')break; /* 비시즌: 한 번에 최대 7일 */
+      if(D.games.length===0&&days>=(typeof easyStopsOff==='function'&&easyStopsOff()?21:7)&&period()!=='season')break; /* 비시즌: 한 번에 최대 7일(쉬운 진행은 21일, Codex play review 12-02) */
       if(G.unemp&&days>=14)break;
       if(G.day<target)yield G.day; continue; }
     if(G.stops.length||G.live||G.res||(G.draft&&!G.draft.done)||G.gameOver)break;
@@ -26678,7 +26680,8 @@ function stopCat(m){ if(m&&m.cat)return m.cat; const k=m&&m.kind, f=m&&m.from||'
   if(k==='부상'||k==='복귀'||k==='의무')return 'inj'; if(k==='트레이드')return 'trade'; if(k==='스폰서'||f==='마케팅팀')return 'spon'; if(k==='언론')return 'press'; if(k==='면담')return 'squad';
   if(k==='감독')return 'mgr'; if(k==='결정'){ if(f==='감독실')return 'mgr'; if(f==='구단주실')return 'owner'; if(f==='에이전트'||f==='부단장')return 'must'; return 'squad'; }
   if(STOP_INFO.has(k))return 'info'; return 'must'; }
-function stopOn(m){ const c=stopCat(m); if(c==='must')return true; const S=(typeof G!=='undefined'&&G&&G.stopCfg)||{}; return S[c]!=null?!!S[c]:STOP_DEF[c]; }
+function easyStopsOff(){ try{ return typeof guideEasy==='function'&&!!guideEasy(); }catch(e){ return false; } } /* 쉬운 진행(Codex play review 12-02): reports and staff-handled notices no longer stop progress; real decisions (must) still do unless the mail says staff will handle it (m.easyOk) */
+function stopOn(m){ const c=stopCat(m); if(easyStopsOff()&&(m&&m.easyOk||c!=='must'&&c!=='trade'&&c!=='inj'))return false; if(c==='must')return true; const S=(typeof G!=='undefined'&&G&&G.stopCfg)||{}; return S[c]!=null?!!S[c]:STOP_DEF[c]; }
 /* 결정(G.evs)이 진행을 멈추게 하는가: 그 결정을 알린 소식의 분류로 본다 */
 function evStops(e){ if(e&&EV_GM.has(e.k))return true; const m=e&&e.mid!=null&&G.mail?G.mail.find(x=>x.id===e.mid):null; return stopOn(m||{kind:'결정',from:e&&e.from}); } /* 소식이 지워져도 같은 분류로 본다(검수 11-09za) */
 /* 소식이 가리킨 구단·회차를 보존한다. 다음 제안/시즌의 상태로 옛 버튼이 살아나지 않게 한다. */
@@ -26699,7 +26702,7 @@ function mail(from,subj,body,o){ o=o||{}; if(G._away)return {read:true,acts:[]};
   const dg=!o.imp&&o.kind==='외국인'&&/^스카우트팀/.test(from)&&/^새 외국인 후보|관찰 명단/.test(subj)?'fscout':null; /* 공개 임박·정보 유출처럼 시점이 중요한 소식은 따로 둔다 */
   if(dg){ const d=G.mail.slice(0,80).find(x=>x.dg===dg&&!x.read&&G.day-(x.dg0??x.day)<=7); if(d){ d.dgN=(d.dgN||1)+1; d.body=`${d.body}\n\n· ${subj}\n${body}`; d.subj=`외국인 스카우팅 소식 ${d.dgN}건`; const A=[...(d.acts||[]),...(o.acts||[])], seen=new Set(); d.acts=A.filter(x=>{ const k=x.a+':'+x.v; if(seen.has(k))return false; seen.add(k); return true; }).slice(0,4); d.day=G.day; const i=G.mail.indexOf(d); if(i>0){ G.mail.splice(i,1); G.mail.unshift(d); } return d; } }
   const m={id:'m'+(G.mailSeq=(G.mailSeq||0)+1),day:G.day,from,subj,body,read:false,imp:!!o.imp,acts:o.acts||[],ref:o.ref??null,kind:o.kind||'일반',face:o.face??null,ctx:mailContext(subj,o.acts)};
-  if(o.cat)m.cat=o.cat; if(dg){ m.dg=dg; m.dg0=G.day; m.body=`· ${subj}\n${body}`; } G.mail.unshift(m); mailPrune(); if(m.imp&&stopOn(m))G.stops.push(m); return m; }
+  if(o.cat)m.cat=o.cat; if(o.easyOk)m.easyOk=true; if(dg){ m.dg=dg; m.dg0=G.day; m.body=`· ${subj}\n${body}`; } G.mail.unshift(m); mailPrune(); if(m.imp&&stopOn(m))G.stops.push(m); return m; }
 /* 이미 보낸 소식을 다시 알릴 때: 새 소식을 만들지 않고 원래 소식을 오늘로 끌어올려 안 읽음으로 되돌린다 */
 function mailBump(m,warn){ const i=G.mail.indexOf(m); if(i<0)return null; G.mail.splice(i,1); G.mail.unshift(m); if(m.day0==null)m.day0=m.day; m.day=G.day; m.read=false; m.imp=true; m.warn=warn||m.warn||''; if(stopOn(m))G.stops.push(m); return m; }
 /* 소식함 한도: 160건을 넘으면 오래된 '읽은' 소식부터 지운다. 안 읽은 소식은 남기고, 그래도 240건을 넘을 때만 가장 오래된 것을 지운다 */
@@ -37549,7 +37552,7 @@ function foDaily(){ for(const id of [...(G.fmarket||[])]){ const q=G.players[id]
    기한에는 다른 구단도 못 데려가고(foHeld), 기한이 지나면 foDaily가 기존 점수로 가장 강한 구단에 보낸다. 관찰 명단만, 한 선수당 한 번만 */
 function foCutIn(tid,q,up){ if(G.unemp||!q||q.team!=null||q.fcut!=null||!fwatchOn(q.id)||foHeld(q))return false; const dl=foDL(); if(dl<=G.day)return false;
   q.fcut=G.day; const N=foNeg(q); N.dl=dl; N.dlT=tid; N.yb=!!q._fyb; N.cut={tid,up:up??(fNeed(tid)||{}).up}; delete N.cool; /* 영입을 추진한 구단(교체 대상 포함)은 경쟁자로 남고, 새 기한 동안 협상 휴식은 풀린다(검수 11-09zl) */ const r=foRivals(q).find(x=>x.tid===tid); const tot=r?r.g+r.i:Math.min(foCap(q),q.ask);
-  mail('스카우트팀장',`${tshort(tid)}, 관찰 후보 ${q.name}와(과) 협상 중`,`${tname(tid)}이(가) 관찰 명단의 ${q.name}(${posLabel(q)}, ${q.age}세)과(와) 계약을 앞두고 있습니다. 제시액은 약 ${Math.round(tot/USD/5)*5}만 달러 수준으로 들립니다. 관심 있으면 ${dmd(dl)}까지 제안하세요. 선수가 두 구단 조건을 비교해 고릅니다.`,{imp:true,kind:'외국인',ref:q.id,acts:[{l:`${q.name} 보고 제안`,a:'player',v:q.id},{l:'외국인 시장',a:'go',v:'transfer:foreign'}]});
+  mail('스카우트팀장',`${tshort(tid)}, 관찰 후보 ${q.name}와(과) 협상 중`,`${tname(tid)}이(가) 관찰 명단의 ${q.name}(${posLabel(q)}, ${q.age}세)과(와) 계약을 앞두고 있습니다. 제시액은 약 ${Math.round(tot/USD/5)*5}만 달러 수준으로 들립니다. 관심 있으면 ${dmd(dl)}까지 제안하세요. 선수가 두 구단 조건을 비교해 고릅니다.`,{imp:true,easyOk:true,kind:'외국인',ref:q.id,acts:[{l:`${q.name} 보고 제안`,a:'player',v:q.id},{l:'외국인 시장',a:'go',v:'transfer:foreign'}]});
   return true; }
 /* AI 구단은 우리와 협상 중인(기다려 주는) 선수를 그 기간에는 데려가지 않는다 */
 function foHeld(q){ return q&&q.fneg&&q.fneg.dl&&q.fneg.dl>=G.day; }
@@ -44257,7 +44260,7 @@ const lightRuns=(own,opp)=>Math.max(0,Math.round(own.r*.5+opp.er*.5+(R()<.25?1:0
 /* 하루 진행에서 부른다(07_daily.js) */
 function sprcDaily(day){ const c=G.cal; if(!c)return;
   if(sprcOpen()){ sprcInit(); try{ sprcAiBook(false); }catch(e){} const o=dobj(day);
-    if(!G.unemp&&o.m===1&&o.d===10){ const P=sprcPlan(G.user); if(!P.s1||!P.s2){ const t_=(`스프링캠프 장소가 아직 ${!P.s1&&!P.s2?'정해지지 않았습니다':!P.s1?'1차가 비어 있습니다':'2차가 비어 있습니다'}. 1월 24일까지 정하지 않으면 운영팀이 남은 곳 중 싼 곳으로 잡습니다. 훈련 강도와 연습경기도 감독과 함께 정해 두세요.`); mail(FROM['캠프']||'운영팀',headline(t_),t_,{imp:true,kind:'캠프',cat:'must',acts:kindActs('캠프')}); } /* 캠프 장소는 정하지 않으면 운영팀이 가장 싼 곳을 잡는다: 일반 소식이 아니라 진행을 멈춘다(플레이 테스트 11-13) */; }
+    if(!G.unemp&&o.m===1&&o.d===10){ const P=sprcPlan(G.user); if(!P.s1||!P.s2){ const t_=(`스프링캠프 장소가 아직 ${!P.s1&&!P.s2?'정해지지 않았습니다':!P.s1?'1차가 비어 있습니다':'2차가 비어 있습니다'}. 1월 24일까지 정하지 않으면 운영팀이 남은 곳 중 싼 곳으로 잡습니다. 훈련 강도와 연습경기도 감독과 함께 정해 두세요.`); mail(FROM['캠프']||'운영팀',headline(t_),t_,{imp:true,easyOk:true,kind:'캠프',cat:'must',acts:kindActs('캠프')}); } /* 캠프 장소는 정하지 않으면 운영팀이 가장 싼 곳을 잡는다: 일반 소식이 아니라 진행을 멈춘다(플레이 테스트 11-13) */; }
     if(day===c.camp-1){ sprcAiBook(true); sprcAutoUser(); } }
   if(day===c.camp)try{ sprcCampStart(); }catch(e){ console.error(e); }
   if(day>c.camp&&day<c.campEnd)try{ sprcCampDay(day); }catch(e){ console.error(e); }
@@ -48117,6 +48120,9 @@ function mgrExtBox(m){ const T1=mgrExtTerms(1); if(!T1)return ''; const re=m.yrs
   if(T1.why&&!/최대/.test(T1.why))return `<p class="small muted">${esc(T1.why)}</p>`; if(!L.length)return '<p class="small muted">감독 계약은 남은 기간 합계 최대 5년까지라 더 연장할 수 없습니다.</p>';
   return `<div class="row">${L.map(T=>`<button class="btn small" data-a="extMgr" data-v="${T.add}">${T.add}년 ${re?'재계약':'연장'}<i class="pc-s">연 ${money(T.sal)}(${T.up>=0?'+':''}${Math.round(T.up*100)}%)</i></button>`).join('')}</div>
     <p class="small muted">연장하면 감독과 관계가 좋아지지만, 경질할 때 줄 정산금이 커집니다(지금 ${money(T1.sev0)} → 1년 연장 시 ${money(T1.sev1)}). 요구 인상률은 명성${T1.rk!=null?'·현재 순위':''}·관계로 정해집니다. 한 해 한 번.</p>`; }
+/* candidate comparison (Codex play review 12-02: long cards made 7 candidates hard to compare). One row each; the name opens the full card */
+function mgrCmpTable(L){ if(!L||L.length<2)return ''; const c=v=>v>=70?'good':v<=35?'bad':''; const k=(v,lowGood)=>`<td class="num ${lowGood?(v>=70?'bad':v<=35?'good':''):c(v)}">${v??'-'}</td>`;
+  return `<div class="tw mgr-cmp"><table class="tbl"><thead><tr><th style="text-align:left">후보</th><th>유형</th><th>전술</th><th>육성</th><th>규율</th><th>고집 ${hiI('낮을수록 단장 지시를 잘 따릅니다')}</th><th>연봉</th></tr></thead><tbody>${L.map(x=>{ mgrFix(x); return `<tr><td style="text-align:left"><button class="lnk" data-a="mgrCandidate" data-v="${x.id}">${esc(x.name)}</button> <span class="small muted">${x.age}세</span>${x.ipMine?' <span class="pill acc">내부</span>':''}${x.fame>=70?' <span class="pill warn">스타</span>':''}</td><td class="small">${esc(mgrType(x).n)}</td>${k(x.tac)}${k(x.youth)}${k(x.disc)}${k(x.ego,true)}<td class="num">${money(x.sal)}</td></tr>`; }).join('')}</tbody></table></div>`; }
 function mgrCandidateCard(x){
   mgrFix(x);mgrAttr(x);const type=mgrType(x),b=budget(),cur=G.mgr[G.user];
   const pay=cur&&!cur.interim&&!mgrDone(cur)?mgrSevPay(cur).pay:0,clan=G.coach&&(x.clan||[]).length?sum(x.clan.map(c=>c.sal)):0;
@@ -48147,7 +48153,7 @@ function mgrBody(){
   const dlg=delegStaffCard(), dlgN=dlg?delegList().length:0; /* 비서에게 맡긴 일(카페 11-21): 지시·요청 탭에 카드, 현재 감독 탭에는 바로 가는 한 줄 */
   if(mv.cur==='rel')return mv.bar+(fmOn()?`<div class="mgfm mgfm2"><section class="mgfm-c">${dlg}${mgrBondView()}${mreqView()}</section><section class="mgfm-c">${pol}</section></div>`:dlg+mgrBondView()+mreqView()+pol); /* 지시·요청·운영 기조·유망주 합의는 이 탭에(PC 두 칸) */
   if(mv.cur==='cur'&&m&&!m.interim)return mv.bar+cur+`<p class="small muted"><button class="lnk" data-a="itab" data-v="mgrv:rel">지시·요청 ›</button> ${hiI('고집이 셀수록 단장 지시를 덜 받아들입니다. 스타 감독은 팬 관심을 끌지만 연봉이 비싸고 자기 방식이 강합니다.')}</p>${dlgN?`<p class="small keep deleg-n"><b>비서에게 맡긴 일 ${dlgN}개</b> · <button class="lnk" data-a="itab" data-v="mgrv:rel">보기·가져오기</button></p>`:''}`;
-  return mv.bar+(m&&!m.interim?'':dlg)+(mv.cur==='cur'?cur+`<p class="small muted">고집이 셀수록 단장 지시를 덜 받아들입니다. 감독을 바꿔도 남은 계약 연봉은 그대로 나갑니다. ${hiI('스타 감독은 팬 관심과 구단 인기를 끌어올리지만 연봉이 비싸고 자기 방식이 강합니다. 작전 수치가 높으면 도루를 많이 시도하고, 불펜 운용 수치가 높으면 선발을 일찍 내립니다. 육성은 26세 이하 선수 성장, 장악력은 선수단 기분, 경기 운영은 전반적인 경기력에 영향을 줍니다.')}</p>`:mv.cur==='pol'?pol:ipBox+(MC.length?`<p class="small muted">고집·투수 혹사는 낮을수록 좋습니다 ${hiI('작전(번트·도루 선호)과 스타성(관중·홍보 효과)은 성향입니다. 사단은 감독과 함께 오는 코치입니다.')}</p>${mplPickCard()}<div class="tgrid mgrg" data-pg="mgc">${PGm.items.map(mgrCandCard).join('')}</div>${PGm.bar}`:'<p class="small muted">후보가 없습니다 · 11월에 새 후보</p>'));
+  return mv.bar+(m&&!m.interim?'':dlg)+(mv.cur==='cur'?cur+`<p class="small muted">고집이 셀수록 단장 지시를 덜 받아들입니다. 감독을 바꿔도 남은 계약 연봉은 그대로 나갑니다. ${hiI('스타 감독은 팬 관심과 구단 인기를 끌어올리지만 연봉이 비싸고 자기 방식이 강합니다. 작전 수치가 높으면 도루를 많이 시도하고, 불펜 운용 수치가 높으면 선발을 일찍 내립니다. 육성은 26세 이하 선수 성장, 장악력은 선수단 기분, 경기 운영은 전반적인 경기력에 영향을 줍니다.')}</p>`:mv.cur==='pol'?pol:ipBox+(MC.length?`<p class="small muted">고집·투수 혹사는 낮을수록 좋습니다 ${hiI('작전(번트·도루 선호)과 스타성(관중·홍보 효과)은 성향입니다. 사단은 감독과 함께 오는 코치입니다.')}</p>${mplPickCard()}${mgrCmpTable(MC)}<div class="tgrid mgrg" data-pg="mgc">${PGm.items.map(mgrCandCard).join('')}</div>${PGm.bar}`:'<p class="small muted">후보가 없습니다 · 11월에 새 후보</p>'));
 }
 /* 지금 빠져 있거나 복귀 뒤 실전으로 기량을 되찾는 중인 우리 선수 */
 function injNowList(){ const L=[]; for(const p of Object.values(G.players)){ if(p.team!==G.user||p.joinY>G.year)continue; const I=p.injK&&INJ[p.injK], sv=milServing(p)?p.mil.unit+' 복무 중 · ':''; /* 육성선수·상무 복무 선수도 의무 명단에(검수 11-09zy) */

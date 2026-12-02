@@ -10,3 +10,5 @@
 /* FA final answer (cafe 12-02 마루마루쉐): the keep/drop buttons sit on top of the negotiation screen and stay in view while scrolling */
 .fa-final-decision{position:sticky;top:0;z-index:6}
 @media(max-width:700px){.fa-final-decision>p.small:not(.warn){display:none}.fa-final-decision .talk{display:flex;gap:6px;flex-wrap:wrap}.fa-final-decision .talk .btn{flex:1 1 auto}}
+/* manager candidate comparison table (02_work_tabs mgrCmpTable) */
+.mgr-cmp{margin:0 0 10px}.mgr-cmp td,.mgr-cmp th{padding:6px 8px;white-space:nowrap}.mgr-cmp .num{text-align:center;font-variant-numeric:tabular-nums}.mgr-cmp td.good{color:var(--good,#6fe39a)}.mgr-cmp td.bad{color:var(--bad,#ff7b7b)}
