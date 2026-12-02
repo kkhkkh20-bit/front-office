@@ -13,7 +13,7 @@ const move=(t,i,from=0,to=G.user,amt=0)=>({t,d:G.day-i,n:'선수'+i,pos:'SS',fro
 test(34,()=>{G.moves=[move('웨이버 양수',0),move('2차 드래프트',1),move('웨이버 양수',2),move('2차 드래프트',3)];G.news=[];mvWeekly();assert.match(G.news[0].t,/웨이버.*2.*2차 드래프트.*2/);});
 test(35,()=>{G.moves=Array.from({length:4},(_,i)=>move('외국인',i,G.user,G.user));G.news=[];mvWeekly();assert.match(G.news[0].t,/계약 전환 4/);assert.doesNotMatch(G.news[0].b,/영입/);});
 test(36,()=>{G.moves=[move('방출',0,G.user,null,600),move('FA',1,null,G.user,200),move('트레이드',2),move('웨이버 양수',3)];G.news=[];mvWeekly();assert.match(G.news[0].b,/이번 주 최대 계약: 선수1/);assert.doesNotMatch(G.news[0].b,/→ ,|최대 계약: 선수0/);});
-const attend=()=>{const d=G.day+1;G.cal.sched[d]=[[G.user,0]];G.makeup=[];gmPlanSet(d,'attend','owner');const p=gmPlanAt(d);G.stops=[G.mail.find(m=>m.id===p.mid)];return {d,p};};
+const attend=()=>{const d=G.day+1;G.cal.sched[d]=[[G.user,0]];G.makeup=[];bossOf(G.user).own.att='some';/* owner 12-03: pin the attendance trait (some owners never come) */gmPlanSet(d,'attend','owner');const p=gmPlanAt(d);G.stops=[G.mail.find(m=>m.id===p.mid)];return {d,p};};
 test(37,()=>{const {d,p}=attend();G.cal.sched[d]=[];gmPlanDaily();assert.ok(p.miss);assert.ok(!G.stops.some(m=>m.id===p.mid));});
 test(38,()=>{const d=G.day+1;G.cal.sched[d]=[[G.user,0],[G.user,0]];gmPlanSet(d,'attend');assert.equal(gmPlanAt(d).op,0);assert.equal(gmPlanAt(d).game,undefined);});
 test(39,()=>{const {d,p}=attend();G.day=d;G.cal.sched[d]=[];gmPlanDaily();assert.ok(p.done&&p.miss);});
