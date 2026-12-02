@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-02 (winter UI review).
+Updated 2026-12-02 (spring/opening review).
 
 ## Working mode (GitHub account suspended)
 - No push / PR / CI. Owner authorized Claude (12-01) to merge other agents' finished branches (Codex etc., reported in docs/claude/HANDOFF.md) and deploy after checks; see AGENTS.md.
@@ -11,7 +11,7 @@ Updated 2026-12-02 (winter UI review).
 ## Branches / folders
 - main = 7fca2e7 (deployed am 12-01: scout board, returnee door). `fixes-1201` (../fo-scout) = 78dbd79 + f0e4694 + 20cf9a9 (+ this STATUS), deploy pending the 외국인 filter run.
 - front-office folder: branch engine-1201, engine audit batch + another agent's uncommitted engine fixes (match UI files 21_cast/22_pbp/23_match_dashboard...). Do not switch branches there. Before deploying it: commit, `git merge main`, keep all patch-note entries, re-run world PASS and engine goldens.
-- codex/engine-rules: 21 open issues, no fixes. UI save Feb 9, 2027: FA/salary close, rookies, enlistment/reload. Five new findings: REVIEW-WINTER-PLAY-2026-12-02.md. Static/world PASS; prior audit 216/229.
+- codex/engine-rules: 25 open issues, no fixes. UI save Mar 28, 2027: camp, opening/reload. Four new findings: REVIEW-SPRING-PLAY-2026-12-02.md. Static/world PASS; prior audit 216/229.
 - codex-balance branch: Codex balance harness (not reviewed yet).
 
 ## fixes-1201 contents
