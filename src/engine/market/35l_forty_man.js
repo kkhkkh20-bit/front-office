@@ -113,8 +113,9 @@ function r40Trim(P=r40People(),why='40인 명단 정원 초과'){ let n=0;
 function r40SignFree(P){ let n=0; const wk=Math.floor(G.day/7), nC=OVL_C.MLB.length;
   for(const e of P){ if(!e.rel||!r40Free(e)||e.faK!=null||G.players?.[e.i]||G.day-e.rel.d<R40.faD)continue;
     const mo=kwFreeMo(e); /* owner 12-02 현역 의지: low-will veterans retire after R40.retMo months unsigned (hash R40.retP per week) */
-    if((e.a>=R40.retAge&&kwPlay(e)<=R40.retPlay||e.a>=37)&&mo>=R40.retMo){ if(r40H('fm-retire',e.i,wk)<R40.retP){ r40Retire(e); n++; } continue; }
-    if(e.a>=37)continue; const fame=(e.m||0)>=150||e.t==='s'; /* famous players hold out for a big-league job: fewer minor deals, so Korea interest can grow with time unsigned */
+    const F=fameOfE(e); /* fame engine (12-02): a legend (fame 90+) 35+ will not take a minor deal or a lower league; after half a year unsigned he may retire */
+    if((e.a>=R40.retAge&&kwPlay(e)<=R40.retPlay||e.a>=37||F>=90&&e.a>=35&&mo>=6)&&mo>=R40.retMo){ if(r40H('fm-retire',e.i,wk)<R40.retP){ r40Retire(e); n++; } continue; }
+    if(e.a>=37)continue; const fame=F>=55; /* was big-league games 150+ or star flag; now the fame engine */ /* famous players hold out for a big-league job: fewer minor deals, so Korea interest can grow with time unsigned */
     if(r40H('fm-sign',e.i,wk)>=(fame?R40.signFameP:R40.signP))continue;
     const c=rngHash('fm-sign-club',e.i,wk)%nC; if(!r40Relocate(e,'AAA',c,'방출 뒤 마이너 계약'))continue;
     e.ct=withRng(rngHash('fm-sign-ct',e.i,G.day),()=>({y:1,amt:ri(15,60),mi:1})); delete e.fa; delete e.rel; delete e.r40; e.fl=e.lg; n++;

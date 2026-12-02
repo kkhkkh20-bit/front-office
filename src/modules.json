@@ -99,6 +99,7 @@
       "src/engine/market/35g_overseas_rosters.js",
       "src/engine/market/35h_kbo_will.js",
       "src/engine/market/35l_forty_man.js",
+      "src/engine/market/35m_fame.js",
       "src/engine/staff/36_relations.js",
       "src/engine/finance/37_stadium.js",
       "src/engine/finance/37b_stadium_expand.js",
@@ -546,6 +547,7 @@
       "src/css/zz_features/41_forty_man.css",
       "src/css/zz_features/41_hs_program.css",
       "src/css/zz_features/42_menu_compact.css",
+      "src/css/zz_features/43_fame.css",
       "src/css/zz_features/43_mobile_scale.css"
     ],
     "graphics": [

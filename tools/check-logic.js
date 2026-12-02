@@ -13824,6 +13824,35 @@ T('[고교 운영 12-02 학교 명성] 학교마다 명성(0~100)이 있고 같�
   const n=L.slice().sort((a,b)=>hsPrestige(a)-hsPrestige(b)||(a<b?-1:1))[0], S=SL[n], p0=hsPrestige(n), a0=hsdAlumN(S); (G.amH=G.amH||[]).push({y:G.year-1,ch:{t0:[n,L[0]===n?L[1]:L[0]],t1:[n,L[2]===n?L[3]:L[2]]}}); _hsPrC=null; const p1=hsPrestige(n); ok(p1>=p0+8,'전국대회 우승 두 번: '+p0+' -> '+p1); ok(hsdAlumN(S)>a0,'동문회도 커짐');
   const e={id:'zz1',P:0,pos:'SS',gy:G.year+3,w:null}; G.amH.pop(); _hsPrC=null; const s0=hsdAppeal(n,e).p.pres; G.amH.push({y:G.year-1,ch:{t0:[n,'x']}}); _hsPrC=null; ok(hsdAppeal(n,e).p.pres>s0,'신입생 선호에 들어감'); G.amH.pop(); _hsPrC=null;
   ok(__rngState()===r0,'주 난수와 무관'); });
+T('[명성 12-02 공식] 리그 명성 순서(빅리그>일본>우리>트리플A>대만>멕시코), 선수 명성은 뛴 리그 수준·기간·성적·간판·수상으로 정해지고 같은 기록이면 높은 리그가 더 크다. 조회는 저장·난수 무변경 [해외][외국인]',()=>{ fresh(); const r0=__rngState(), raw=JSON.stringify(G);
+  ok(lgFame('MLB')>lgFame('NPB')&&lgFame('NPB')>lgFame('KBO')&&lgFame('KBO')>lgFame('AAA')&&lgFame('AAA')>lgFame('CPBL')&&lgFame('CPBL')>lgFame('LMB')&&lgFame('1군')===lgFame('KBO')&&lgFame('트리플A')===lgFame('AAA'),'리그 명성 순서');
+  const b=G.wps.L.find(e=>e.lg==='MLB'&&!e.P); ok(b,'준비'); const Y=G.year, ln=(y,l,pa)=>({y,l,c:b.c,g:Math.round(pa/4.3),pa,ab:Math.round(pa*.89),h:Math.round(pa*.27),d:Math.round(pa*.055),tr:2,hr:Math.round(pa*.045),bb:Math.round(pa*.09),so:Math.round(pa*.16)});
+  const mk=(lg,a,pa,t,m)=>({...b,i:b.i,lg,a,t,m:m||0,ij:null,L:[1,2,3,4].map(k=>ln(Y-k,lg,pa)).reverse()});
+  const leg=mk('MLB',37,640,'s',0), star=mk('MLB',28,640,'s',0), jour=mk('MLB',31,180,'r',0), aaa=mk('AAA',31,520,'r',0), cp=mk('CPBL',31,640,'r',0), npb=mk('NPB',31,640,'r',0);
+  const F=[leg,star,jour,aaa,cp,npb].map(fameOfE); ok(F[0]>=90,'노장 빅리그 간판 = 전설급: '+F.join(',')); ok(F[1]>=60&&F[1]<F[0],'젊은 빅리그 간판은 아직 전설 아님: '+F[1]); ok(F[2]>=15&&F[2]<50,'빅리그 백업 저니맨: '+F[2]); ok(F[3]<35,'트리플A 주전: '+F[3]);
+  ok(F[5]>F[4]&&F[4]<F[3]+15,'같은 기록이면 높은 리그가 더 유명(일본>대만): '+F[5]+'>'+F[4]); ok(fameOfE({...jour,m:900})>F[2],'빅리그 통산 경기(기록 밖)도 명성'); ok(fameOfE(leg)===F[0],'같은 날 같은 값');
+  ok(fameLbl(95)==='전설'&&fameLbl(5)==='무명','명성 이름표');
+  const P=Object.values(G.players).find(p=>p.team!=null&&!p.foreign&&(p.hist||[]).some(h=>h.lvl==='1군'&&h.pa>300)); ok(P,'국내 주전'); const f0=fameOfP(P), q={...P,aw:[(Y-1)+' MVP',(Y-2)+' 골든글러브(외야수)']}; ok(fameOfP(q)>f0,'수상하면 명성 상승: '+f0+'->'+fameOfP(q)); ok(fameOf(P)===f0,'fameOf 국내 분기');
+  for(const a of G.abroad||[])ok(Number.isFinite(fameOfAbr(a))&&fameOf(a)===fameOfAbr(a),'해외파 명성 '+a.name);
+  ok(JSON.stringify(G)===raw&&__rngState()===r0,'저장·난수 무변경'); });
+T('[명성 12-02 한국행] 명성이 높을수록 한국행을 꺼린다: 전설급은 1년 실업이어도 거의 안 오고, 중간 명성은 실업이 길면 열리고, 무명은 쉽게 온다. 세계 생성 중에는 예전 규칙. 모든 구단 같은 값 [해외][외국인]',()=>{ fresh(); const on0=fImportFutureOn; fImportFutureOn=()=>true; try{ const keep=G.day, r0=__rngState();
+  const W=(e,mo,x)=>kboWillOf({...e,fa:1,ct:{y:0,amt:100},rel:{y:G.year,d:keep-Math.round(mo*30.4),c:0,lg:e.lg},...(x||{})});
+  ok(famePen(95,.2)>=famePen(95,1)&&famePen(95,.2)>=75,'전설 감점은 실업으로 줄지 않음 '+famePen(95,.2)); ok(famePen(70,.3)<famePen(70,1.1),'중간 명성은 실업이 길면 감점 감소'); ok(famePen(40)===0,'낮은 명성은 감점 없음');
+  const P=[...G.wps.L,...ovrAll()].filter(e=>e.lg==='MLB'||e.lg==='AAA'), leg=P.filter(e=>e.lg==='MLB').sort((a,b)=>fameOfE(b)-fameOfE(a))[0];
+  const L0={...leg,a:36,t:'s',L:leg.L.map(l=>({...l,l:'MLB',pa:Math.max(l.pa||0,620),ab:Math.max(l.ab||0,560),h:Math.max(l.h||0,165),hr:Math.max(l.hr||0,30),outs:l.outs?Math.max(l.outs,600):l.outs}))}; const fl=fameOfE(L0); ok(fl>=90,'전설 준비 '+fl);
+  const w12=W(L0,12), w1=W(L0,1); ok(w12.v<KW.no&&w1.v<KW.no,'전설: 방출 1개월·12개월 모두 관심 없음 '+w1.v+'/'+w12.v); ok(w12.why.some(x=>/레전드/.test(x[0])&&/한국행 거의 없음/.test(x[0])),'사유에 명성: '+kboWillTxt(w12));
+  const mid=P.filter(e=>e.lg==='MLB'&&fameOfE(e)>=58&&fameOfE(e)<78&&e.a>=29&&e.a<=33).slice(0,12); ok(mid.length>=3,'중간 명성 준비 '+mid.length);
+  const m1=mid.map(e=>W(e,1).v), m12=mid.map(e=>W(e,12).v); ok(m12.every((v,i)=>v>=m1[i])&&m12.filter(v=>v>=KW.no).length>m1.filter(v=>v>=KW.no).length,'중간 명성: 실업이 길수록 열림 '+m1.join(',')+' -> '+m12.join(','));
+  const low=P.filter(e=>e.lg==='AAA'&&fameOfE(e)<20&&e.a>=28&&wpsOvr(e)<KW.willTop).slice(0,20); ok(low.length>=5,'무명 준비'); ok(low.filter(e=>W(e,1).v>=KW.no).length>=low.length*.9,'무명은 바로 관심');
+  ok(__rngState()===r0,'난수 무변경'); G.day=keep;
+  WORLD_BUILD++; try{ const o=kboWillOf({...L0,fa:1,ct:{y:0,amt:100}}); ok(!o.why.some(x=>/명성 \d/.test(x[0])),'세계 생성 중에는 명성 엔진 꺼짐'); } finally{ WORLD_BUILD--; }
+  } finally { fImportFutureOn=on0; } });
+T('[명성 12-02 구단·학교] 해외 구단 명성은 리그 수준+성적(빅리그 구단>대만 구단), 학교 명성은 전력·대회 우승·프로 졸업생으로 정해지고 학교 목록을 새로 만들지 않는다(난수 없음)',()=>{ fresh(); const r0=__rngState();
+  const mlb=OVL_C.MLB.map((_,c)=>ovClubFame('MLB',c)), cp=OVL_C.CPBL.map((_,c)=>ovClubFame('CPBL',c)); ok(Math.min(...mlb)>Math.max(...cp),'빅리그 구단 > 대만 구단: '+Math.min(...mlb)+'/'+Math.max(...cp)); ok(mlb.every(v=>v>=10&&v<=99),'범위');
+  const hadS=!!G.schools, names=AREA.flatMap(a=>a.hs), n=names[0]; const f0=schFame(n); ok(f0>=5&&f0<=99,'학교 명성 범위 '+f0); ok(!!G.schools===hadS,'학교 목록을 만들지 않음');
+  G.amH=(G.amH||[]).concat([{y:G.year-1,ch:{gold:[n,names[1]]},lg:{}}]); ok(schFame(n)>f0,'전국대회 우승이 명성을 올림 '+f0+'->'+schFame(n));
+  const P=Object.values(G.players).find(p=>p.team!=null&&!p.foreign&&p.school); if(P){ const s=P.school, a0=schFame(s); const q={...P,id:'fx'+P.id}; G.players[q.id]=q; ok(schFame(s)>=a0,'프로 졸업생이 늘면 같거나 오름'); delete G.players[q.id]; }
+  ok(__rngState()===r0,'난수 무변경'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
