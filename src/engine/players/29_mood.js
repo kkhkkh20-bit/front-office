@@ -215,7 +215,7 @@ function talkOutcome(p,kind,o){ o=o||{}; initPers(p); const askAgain=!!o.askAgai
   if(kind==='contract'){ d=1;
     if(p.foreign){line='재계약은 성적으로 말씀드리겠습니다.';out='ct_for';}
     else if(p.faC&&p.yrs>1){line='계약 기간이 남았으니 야구에만 집중하겠습니다.';out='ct_multi';ex.yrs=p.yrs;}
-    else if(p.svc>=faSvc(p)-2){const next=faUpcoming(p)[0],need=Math.max(0,faSvc(p)-(p.svc||0)),re=p.lastFA!=null?Math.max(0,p.lastFA+4-G.year):0;ex.faTxt=next?.sure?'이번 시즌이 끝나면 FA입니다':next?.why==='svc'?'올해 1군 등록 연차를 채우면 시즌 뒤 FA입니다':re?`FA 재자격까지 ${re}시즌이 더 필요합니다`:need?`FA 자격까지 1군 등록 연차 ${need}시즌이 더 필요합니다`:'FA 자격을 갖췄습니다'; line=`${ex.faTxt}. ${p.pers.loy>=13?'가능하면 이 팀에서 오래 뛰고 싶습니다. 다년계약 제안이면 진지하게 듣겠습니다.':'솔직히 시장 평가도 받아 보고 싶습니다.'}`; out=p.pers.loy>=13?'ct_fa_loy':'ct_fa_mkt'; }
+    else if(p.svc>=faSvc(p)-2){const next=faUpcoming(p)[0],need=Math.max(0,faSvc(p)-(p.svc||0)),re=p.lastFA!=null?Math.max(0,p.lastFA+4-G.year):0,rl=p.ovsRetY!=null?Math.max(0,p.ovsRetY+4-G.year):0;ex.faTxt=rl?`해외 복귀 선수라 FA까지 ${rl}시즌을 더 뛰어야 합니다`:next?.sure?'이번 시즌이 끝나면 FA입니다':next?.why==='svc'?'올해 1군 등록 연차를 채우면 시즌 뒤 FA입니다':re?`FA 재자격까지 ${re}시즌이 더 필요합니다`:need?`FA 자격까지 1군 등록 연차 ${need}시즌이 더 필요합니다`:'FA 자격을 갖췄습니다'; line=`${ex.faTxt}. ${p.pers.loy>=13?'가능하면 이 팀에서 오래 뛰고 싶습니다. 다년계약 제안이면 진지하게 듣겠습니다.':'솔직히 시장 평가도 받아 보고 싶습니다.'}`; out=p.pers.loy>=13?'ct_fa_loy':'ct_fa_mkt'; }
     else {line=p.age<=24?'아직은 1군에서 자리 잡는 게 먼저입니다.':'좋은 대우를 받으려면 성적부터 내야죠.';out=p.age<=24?'ct_young':'ct_other';} }
   let ev=null; if(kind==='ask'){ d=askAgain?0:2; ev=talkEvent(p); const why=moraleWhy(p); const plain=/즐겁습니다|특별한 고민은 없습니다/.test(why);
     if(ev){ line=eventLine(p,ev)+(plain?'':` 그리고 ${why}`); if(ev.k==='bad'&&p.pers.temp>=15&&d)d=1; } else line=why;
