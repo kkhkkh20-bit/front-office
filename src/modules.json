@@ -559,7 +559,8 @@
       "src/css/zz_features/43_fame.css",
       "src/css/zz_features/43_mobile_scale.css",
       "src/css/zz_features/45_draft_room.css",
-      "src/css/zz_features/46_ootp_1202.css"
+      "src/css/zz_features/46_ootp_1202.css",
+      "src/css/zz_features/49_cast_log.css"
     ],
     "graphics": [
       "src/gfx/matches/kart.js",

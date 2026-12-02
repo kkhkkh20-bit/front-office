@@ -9295,7 +9295,7 @@ T('[래더 자동 등록] 래더 연봉 상한 없음(구단주 11-18): 예전 �
   const p=ulAutoPlan(Date.UTC(2026,10,20,3)); ok(p.due&&p.cap===0&&G.uld.deck&&G.uld.deck.e.h===p.x.h&&!FrontOfficeCore.ulCap(p.x,0).ok,'예전 상한 초과 1군 그대로 등록 '+JSON.stringify([p.cap]));
   const r=ulMakeLeague({seed:5}); ok(r.ok&&!r.cap&&G.uld.league,'리그 시작 '+r.msg); G.uld.league=null; });
 T('[래더 자동 등록] 직접 다시 등록은 하루 1회, 앨범 시즌 덱을 직접 고르면 자동 갱신을 멈추고, 맡은 구단이 없으면 쉰다',()=>{ fresh(); const C=FrontOfficeCore, t=Date.UTC(2026,10,20,3), D=864e5; uld();
-  ok(C.ulManOk(null,t)&&C.ulManOk({},t),'처음'); ulAutoPlan(t); ulAutoManual('now',[],t); ok(!C.ulManOk(G.uld.ar,t)&&!C.ulManOk(G.uld.ar,t+3600e3)&&C.ulManOk(G.uld.ar,t+D),'하루 1회');
+  ok(C.ulManOk(null,t)&&C.ulManOk({},t),'처음'); ulAutoPlan(t); ulAutoManual('now',[],t); ok(C.ulManOk(G.uld.ar,t)&&C.ulManOk(G.uld.ar,t+3600e3)&&C.ulManOk(G.uld.ar,t+D),'직접 등록 자유'); /* owner 12-02: free re-registration (old: once per day) */
   const a=cupAlbumAdd('hand'); ok(a&&!ulSetDeck(a.e,'alb:'+a.id),'앨범 덱 등록'); ulAutoManual('alb:'+a.id,[],t); ok(G.uld.deck.auto===0&&ulAutoPlan(t+2*D).skip==='album','앨범 덱이면 자동 갱신 멈춤');
   G.uld.deck.src='now'; G.unemp=true; ok(ulAutoPlan(t+2*D).skip==='noteam','실업 중 쉼'); });
 T('[래더 우승 승격] 리그 우승팀은 정규 순위와 무관하게 승격하고, 이미 승격권(1·2위)이면 한 단계만(추가 효과 없음). 레전드·준우승·4강은 그대로',()=>{ fresh(); const C=FrontOfficeCore;
@@ -9887,7 +9887,7 @@ T('[검수 #1020] 진행 보고 단계는 준결승 전과 1차 준결승 완료
 
 /* Async UI and request/ack regression coverage: node tools/check-uladder-manual.cjs.
    Actual Worker/day/OFF atomicity coverage: node --test tools/test/ladder-manual-1008.test.cjs. */
-T('[검수 #1014~1015] 직접 등록 일자는 전달받은 요청 시각으로 기록하고 다음 한국 날짜를 소모하지 않는다 [래더자동검수]',()=>{const before=JSON.stringify(G.uld),t=Date.UTC(2026,10,18,14,59,59),C=FrontOfficeCore;try{uld();G.uld.ar={};ulAutoManual('now',[17,19],t);ok(G.uld.ar.man===C.ulDayId(t)&&!C.ulManOk(G.uld.ar,t)&&C.ulManOk(G.uld.ar,t+2000),'직접등록 한국 날짜');ok(JSON.stringify(G.uld.ar.drop)==='[17,19]','제외 선수 유지');ulAutoManual('alb:77',[17],t);ok(G.uld.ar.drop.length===0,'앨범에 1군 제외선수 전이');}finally{G.uld=before?JSON.parse(before):undefined;}});
+T('[검수 #1014~1015] 직접 등록 일자는 전달받은 요청 시각으로 기록하고 다음 한국 날짜를 소모하지 않는다 [래더자동검수]',()=>{const before=JSON.stringify(G.uld),t=Date.UTC(2026,10,18,14,59,59),C=FrontOfficeCore;try{uld();G.uld.ar={};ulAutoManual('now',[17,19],t);ok(G.uld.ar.man===C.ulDayId(t)&&C.ulManOk(G.uld.ar,t),'직접등록 한국 날짜'); /* 12-02: manual re-registration is free; the date record stays */ok(JSON.stringify(G.uld.ar.drop)==='[17,19]','제외 선수 유지');ulAutoManual('alb:77',[17],t);ok(G.uld.ar.drop.length===0,'앨범에 1군 제외선수 전이');}finally{G.uld=before?JSON.parse(before):undefined;}});
 
 /* [국사왕 11-18] 멘토 제안 비서 기준·희망 보직 면담 방식·가을 교육리그 안내와 자동 신청 */
 const gsw4Vet=()=>{ const p=domestic(G.user).find(q=>!q.foreign&&!q.prospect&&!q.isP)||domestic(G.user).find(q=>!q.foreign); initPers(p); p.age=34; p.pers.pro=16; G.mentor=null; G.vetAsk=null; G.evs=(G.evs||[]).filter(e=>e.k!=='vet'); return p; };
