@@ -1,0 +1,109 @@
+{
+  "version": 1,
+  "date": "2026-12-02",
+  "scope": "12 traditional high-school logo originals; remaining school and overseas redesign work is unfinished.",
+  "reference": {
+    "url": "https://www.fnnews.com/news/202402251901160268",
+    "image": "https://image.fnnews.com/resource/media/image/2024/02/25/202402251901172817_l.jpg"
+  },
+  "method": "Built-in image generation, one transparent PNG per school",
+  "promptConstraints": "Use referenced school's silhouette and colors. Exactly one readable 高; no other characters, labels or dates. Flat spot colors, no gradient, glow, shadow, texture or 3D. One centered emblem with transparent padding.",
+  "entries": [
+    {
+      "id": "deoksu",
+      "school": "덕수고",
+      "design": "Navy and white round seal, single 高 integrated with anchor, double rim.",
+      "file": "redesign/hs-single-deoksu.png",
+      "character": "高",
+      "status": "visually-reviewed-original-not-integrated"
+    },
+    {
+      "id": "gwangju",
+      "school": "광주제일고",
+      "design": "Olive gold eight-ray emblem with one white 高.",
+      "file": "redesign/hs-single-gwangju.png",
+      "character": "高",
+      "status": "visually-reviewed-original-not-integrated"
+    },
+    {
+      "id": "gyeongbuk",
+      "school": "경북고",
+      "design": "Violet triangle with three horizontal wings on either side, white 高.",
+      "file": "redesign/hs-single-gyeongbuk.png",
+      "character": "高",
+      "status": "visually-reviewed-original-not-integrated"
+    },
+    {
+      "id": "busan",
+      "school": "부산고",
+      "design": "B row left: standalone gold/olive geometric 高 ideogram. Make a strong squared monogram directly from this one ideogram, thick stepped structural strokes, olive gold fill and subtle dark olive outline, NO surrounding badge.",
+      "file": "redesign/hs-single-busan.png",
+      "character": "高",
+      "status": "visually-reviewed-original-not-integrated"
+    },
+    {
+      "id": "daegu",
+      "school": "대구고",
+      "design": "B row center: red five-petaled traditional flower over a thin horizontal gold rectangular frame. Center a single legible gold 高 in the flower. Preserve this unique wide silhouette.",
+      "file": "redesign/hs-single-daegu.png",
+      "character": "高",
+      "status": "visually-reviewed-original-not-integrated"
+    },
+    {
+      "id": "seoul",
+      "school": "서울고",
+      "design": "C row left: a dark teal triangular fan of pine needles, symmetrical spreading foliage, with a single large white 高 in its center. Detailed bold traditional pine silhouette, not a shield.",
+      "file": "redesign/hs-single-seoul.png",
+      "character": "高",
+      "status": "visually-reviewed-original-not-integrated"
+    },
+    {
+      "id": "gangneung",
+      "school": "강릉고",
+      "design": "C row center: dark ink teal rounded square containing a white geometric angular 高 that forms a roof-like peak at top. Strong collegiate carved ideogram, only one 高.",
+      "file": "redesign/hs-single-gangneung.png",
+      "character": "高",
+      "status": "visually-reviewed-original-not-integrated"
+    },
+    {
+      "id": "jeonju",
+      "school": "전주고",
+      "design": "C row right: three bundles of pine needles radiating upward and diagonally down left and right, with small russet pine cones around the junction; white single 高 at the center. Forest green and muted brown.",
+      "file": "redesign/hs-single-jeonju.png",
+      "character": "高",
+      "status": "visually-reviewed-original-not-integrated"
+    },
+    {
+      "id": "gyeongnam",
+      "school": "경남고",
+      "design": "D row left: deep violet horizontal ribbon with swallowtail edges, outlined ivory, subtle four-point star behind center. Replace its vertical Korean lettering with one bold ivory 高. Wide and low.",
+      "file": "redesign/hs-single-gyeongnam.png",
+      "character": "高",
+      "status": "visually-reviewed-original-not-integrated"
+    },
+    {
+      "id": "chungam",
+      "school": "충암고",
+      "design": "D row middle: cobalt round seal with yellow interior and green foliage. Simplify the reference to cobalt double outer ring, yellow interior, compact green laurel pair framing a single navy 高. NO ring lettering or other text.",
+      "file": "redesign/hs-single-chungam.png",
+      "character": "高",
+      "status": "visually-reviewed-original-not-integrated"
+    },
+    {
+      "id": "incheon",
+      "school": "인천고",
+      "design": "D row right: simple upright ochre orange rectangular seal, single large geometric white 高 almost filling the rectangle, thin dark burnt orange edge. Traditional stamp, tall rather than square.",
+      "file": "redesign/hs-single-incheon.png",
+      "character": "高",
+      "status": "visually-reviewed-original-not-integrated"
+    },
+    {
+      "id": "bukil",
+      "school": "북일고",
+      "design": "A row right: narrow gold school shield with three diagonal rising flame-like swooshes in lower half. Replace all lettering at top with ONE white 高 on a gold upper panel. Gold and white only, elegant asymmetric interior swooshes.",
+      "file": "redesign/hs-single-bukil.png",
+      "character": "高",
+      "status": "visually-reviewed-original-not-integrated"
+    }
+  ]
+}
