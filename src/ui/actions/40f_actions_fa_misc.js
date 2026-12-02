@@ -1,7 +1,7 @@
 /* 동작(이어서): FA·보상·보호 명단·기타 */
 Object.assign(A,{
   faSel(v){ UI.faSel=UI.faSel===+v?null:+v; UI.offer=null; render(); if(UI.faSel){ const el=document.querySelector('.faroom'); if(el)el.scrollIntoView({block:'start'}); } },
-  faPos(v){ UI.faPos=v; render(); },
+  faPos(v){ UI.faPos=v; render(); }, faPP(v){ UI.faPP=v; render(); },
   agSel(v){ UI.agSel=+v; if(UI.tab==='transfer'&&curSub('transfer')==='agents'){ render(); return; } A.go('transfer:agents'); }, /* 에이전트 명단에서 담당자 고르기 */
   agPitchOk(v){ const r=agPitchOk(+v); note('FA',r); UI.faMsg={id:+v,t:r}; save(); render(); },
   faFinalKeep(v){const [raw,rev]=String(v).split(':'),id=+raw,r=faFinalAnswer(id,'keep',+(rev??0));UI.faMsg={id,t:r};note('FA',r);save();render();},
