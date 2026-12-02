@@ -20,7 +20,7 @@ function b3ShareOf(t){ return t.id===G.user&&!G.unemp?B3_SIGN:(B3_PLAN_SH[planOf
 /* user's running costs committed for the fiscal year (spent + scheduled), from the same projection as the finance screen. Trade cash and capex overflow booked in 'etc' are not running costs */
 let _b3In=0; /* budget() must never call back into the 운영비 query (a planned-cost projection that checks funds would recurse) */
 function b3OpsNow(tid){ if(_b3In)throw new Error('b3OpsNow re-entered'); _b3In++; try{ return b3OpsNow0(tid); }finally{ _b3In--; } }
-function b3OpsNow0(tid){ const b=budget(), S=G.spend||{}, tag=k=>sum(b.exp.filter(x=>x[2]===k).map(x=>x[1])); return Math.round(tag('ops')+tag('mgr')-Math.min(S.trC||0,S.etc||0)-Math.min(S.etcCx||0,Math.max(0,(S.etc||0)-(S.trC||0)))+(S.opsP||0)-(S.sgnX||0)); }
+function b3OpsNow0(tid){ const b=budget(), S=G.spend||{}, tag=k=>sum(b.exp.filter(x=>x[2]===k).map(x=>x[1])); return Math.round(tag('ops')+tag('mgr')-Math.min(S.trC||0,S.etc||0)-Math.min(S.etcCx||0,Math.max(0,(S.etc||0)-(S.trC||0)))+(S.opsP||0)-(S.sgnX||0)-(S.devRef||0)); } /* devRef: refunded running costs (fall league) come back to 운영비 */
 function b3Hold(t){ return (t.faBDue||0)+(typeof faCompReserve==='function'?faCompReserve(t.id):0)+champFundReserve(t.id)+loanHold(t.id); }
 /* T: user = spendable (cash + owner goal room - holds); AI parent club = the same sum from its own books (cash - holds - self-cover + aiTradeRoom); independent = cash - holds */
 function b3Pool(t){ const sp=spendable(t.id); if(b3MeRun(t.id)||t.indie)return sp; const P=aiTradeParts(t.id); return sp-P.selfC+P.room; }
@@ -43,6 +43,8 @@ function b3Allow(tid,r){ r=r||b3Of(tid); if(!r)return null; return {s:r.sign+r.c
 function b3Row(tid,k){ const r=b3Of(tid); if(!r)return null; const A=b3Allow(tid,r), a=Math.round(A[k]), u=Math.round(k==='s'?r.uS+(typeof faCompReserve==='function'?faCompReserve(tid):0):k==='p'?capInfo(tid).pay:b3OpsUsed(tid,r)); return {a,u,left:a-u}; }
 function b3Left(tid,k){ const x=b3Row(tid,k); return x?x.left:null; }
 function b3Use(tid,k,amt){ if(!amt)return; const r=b3Of(tid); if(!r)return; if(k==='s')r.uS=Math.round(r.uS+amt); else r.uO=Math.round(r.uO+amt); }
+/* a running cost paid in cash earlier (e.g. by the previous GM) comes back as cash: give the 운영비 back too */
+function b3OpsBack(tid,amt){ const r=b3Of(tid); if(!r||!amt)return; if(b3MeRun(tid)){ b3OpsBase(tid,r); r.oMe=Math.round(r.oMe+amt); } else r.uO=Math.round(r.uO-amt); }
 function b3Gain(tid,amt){ if(!(amt>0))return; const r=b3Of(tid); if(r)r.gain=Math.round(r.gain+amt*B3_SALE); }
 /* owner grants: k 's' signing, 'o' running costs, 'x' capex (stays on spendable) */
 function b3Grant(tid,amt,k){ if(!amt||k==='x')return; const r=b3Of(tid); if(!r)return; if(k==='o')r.gO=Math.round(r.gO+amt); else r.gS=Math.round(r.gS+amt); }
@@ -72,4 +74,4 @@ function b3Settle(t,y,snap){ const x=snap&&snap[t.id]; if(!x||!x.s||!x.p||!x.o)r
 function b3TrustLine(tid,y){ const L=team(tid).b3last; if(!L||L.y!==y||!L.pen)return null; const nm=[L.cutS?'영입':'',L.cutP?'연봉':'',L.cutO?'운영':''].filter(Boolean).join('·'); return [`예산 초과(${nm})`,L.pen]; }
 /* header and finance texts */
 function b3Txt(tid=G.user){ const s=b3Left(tid,'s'), p=b3Left(tid,'p'), o=b3Left(tid,'o'); if(s==null)return `가용 자금 ${money(Math.max(0,spendable(tid)))}`; const m=v=>v<0?'-'+money(-v):money(v); return `영입 예산 ${m(s)} 남음 · 연봉 예산 ${m(p)} 남음 · 운영비 ${m(o)} 남음`; }
-function capexTxt(tid=G.user){ const t=team(tid); return `시설 공사 가용 자금 ${money(Math.max(0,spendable(tid)))} · 보유 현금 ${money(Math.max(0,t.cash||0))}`; }
+function capexTxt(tid=G.user){ const t=team(tid); return `시설 공사 가용 자금 ${money(Math.max(0,spendable(tid)))}${t.indie&&newStadDue(tid)?'(신구장 분담금 제외)':''} · 보유 현금 ${money(Math.max(0,t.cash||0))}`; }
