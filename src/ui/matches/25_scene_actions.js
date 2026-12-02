@@ -76,7 +76,7 @@ function c3DFieldingStyle(g,k,b,f,spot,arc,moves){
  const groundSlide=o==='DP'&&middle&&d>=2.6&&Math.abs(dx)>=1.6;
  const flySlide=o==='OUT'&&(arc||!UI.cast.gb)&&outfield&&d>=7.5&&d<=34&&dz<-4&&!moves.some(m=>!m.out&&m.to!==m.from); /* sliding/diving catches on shallow flies and liners in front of an outfielder (owner 12-02, was flies only, 10 m+) */
  if(o==='OUT'&&arc&&outfield&&Match3D.wallGap(spot)<=5&&!moves.some(m=>!m.out&&m.to!==m.from))return {wallCatch:true};
- if(o==='OUT'&&UI.cast.gb&&pos==='1B'&&!gamePA(x).fc&&Match3D.distance(spot,CBS[0])>=7&&c3DFielder(g,k,'P'))return {pitcherCover:true};
+ if(o==='OUT'&&UI.cast.gb&&pos==='1B'&&!gamePA(x).fc&&Match3D.distance(spot,CBS[0])>=4&&c3DFielder(g,k,'P'))return {pitcherCover:true}; /* 1B leaves the bag on a grounder: the pitcher covers first (was 7 m) */
  if(groundSlide||flySlide){
   const margin=groundSlide?Math.min(1.9,d*.56):3.6;
   return {slide:groundSlide?'ground':'fly',approach:fieldCoord(px-dx/d*margin,pz-dz/d*margin),ms:groundSlide?420:620};
@@ -114,6 +114,10 @@ function c3DCoverage(g,k,o){ try{ const {f,spot,chase,outPlay,airOut,path,relayP
   const go=(pos,pt,lag=0)=>{ if(busy.has(pos)||!pt)return; const a=c3DFielder(g,k,pos); if(!a||a.id===f.id)return; busy.add(pos); const ms=Math.max(500,Match3D.distance(CFP[pos],pt)/7.5*1000); const run=()=>Match3D.move('d'+a.id,pt,ms/cSpd()); if(lag)castLater(run,lag/cSpd()); else run(); };
   const on=i=>!!(b&&b.bases&&b.bases[i]), home=moves&&moves.some(m=>m.to===4&&!m.out)||on(1)&&!outPlay, leftSide=(chase||spot)[0]<50;
   const ball=chase||spot;
+  if(OF.includes(f.pos)&&!airOut&&!(o.arc)){ /* a grounder or liner through the infield: the nearest infielder still lays out for it (owner 12-02) */
+    const seg=pt=>{ const ax=CHM[0],ay=CHM[1],bx=ball[0]-ax,by=ball[1]-ay,l2=bx*bx+by*by||1,t=Math.max(.15,Math.min(1,((pt[0]-ax)*bx+(pt[1]-ay)*by)/l2)); return [ax+bx*t,ay+by*t]; };
+    let best=null; for(const p of ['3B','SS','2B','1B']){ if(busy.has(p))continue; const q=seg(CFP[p]), d=Math.hypot(q[0]-CFP[p][0],q[1]-CFP[p][1]), r=Math.hypot(q[0]-CHM[0],q[1]-CHM[1]); if(d<16&&r<46&&(!best||d<best.d))best={p,q,d}; }
+    if(best){ const a=c3DFielder(g,k,best.p); if(a&&a.id!==f.id){ busy.add(best.p); const dv=add(best.q,unit(CFP[best.p],best.q),Math.min(1.6,best.d*.4)); castLater(()=>{ Match3D.move('d'+a.id,dv,Math.max(220,best.d*70)/cSpd()); castLater(()=>{ try{ Match3D.fieldSlide('d'+a.id,best.q,430/cSpd(),'dive'); }catch(e){} },Math.max(220,best.d*70)/cSpd()); },(o.reaction||140)/cSpd()); } } }
   if(OF.includes(f.pos)&&!airOut){ /* ball in the outfield */
     const homeThrow=!path&&(home||moves&&moves.some(m=>m.to===4&&m.out));
     const others=OF.filter(p=>p!==f.pos); for(const p of others){ const near=Math.abs(CFP[p][0]-ball[0])<Math.abs(CFP[others[0]===p?others[1]:others[0]][0]-ball[0]); go(p,near?add(ball,unit(ball,CHM),7):add(CFP[p],unit(CBS[1],CFP[p]),8),120); } /* nearest outfielder backs up the ball, the far one drifts toward the infield */
@@ -159,7 +163,7 @@ async function c3DContact(g,k,{x,b,spot,arc,opos,bat,after,moves,bTo}){
  const cover=(pos,target)=>{target=c3DBeside(target,chase2);const receiver=c3DFielder(g,k,pos);if(receiver&&receiver.id!==f?.id)Match3D.move('d'+receiver.id,target,Match3D.distance(CFP[pos],target)/8.5*1000/cSpd());};
  if(f&&!isHR){if(outPlay){if(fieldStyle?.pitcherCover)cover('P',CBS[0]);else if(outTarget)cover(outTarget.pos,outTarget.point);if(o==='DP'){const dp=c3DDpPat(g,k,f,spot);if(dp.pivot)cover(dp.pivot,CBS[1]);if(dp.first!==f.pos)cover(dp.first,CBS[0]);}}else{const thrownOut=moves.find(m=>m.out);if(thrownOut)cover(['','1B','2B','3B','C'][thrownOut.to],CPATH[thrownOut.to]);else if(UI.cast.infHit)cover(firstReceiver,CBS[0]);else{if(direct)cover(directPos,directPt);else cover(relayPos,relayPt2);if(path)cover(basePos,base);}}}
 
- if(!isHR)c3DCoverage(g,k,{f,spot,chase:chase2,outPlay,airOut,path,relayPos,relayPt:relayPt2,base,moves,b,isHR,used:[['LF','CF','RF'].includes(f?.pos)?relayPos:null,fieldStyle?.pitcherCover?'P':null,outTarget?.pos,...(fieldStyle?.converging||[]).map(c=>c.pos)].filter(Boolean)});
+ if(!isHR)c3DCoverage(g,k,{arc,reaction:timing.reaction,f,spot,chase:chase2,outPlay,airOut,path,relayPos,relayPt:relayPt2,base,moves,b,isHR,used:[['LF','CF','RF'].includes(f?.pos)?relayPos:null,fieldStyle?.pitcherCover?'P':null,outTarget?.pos,...(fieldStyle?.converging||[]).map(c=>c.pos)].filter(Boolean)});
  const retire=id=>{retired.add(id);document.querySelector(`#cs-stage .cc[data-k="o${id}"]`)?.classList.add('gone');if(typeof Match3D.leave==='function')Match3D.leave('o'+id,3200/cSpd());else Match3D.hide('o'+id);}; /* 아웃된 주자는 사라지지 않고 뛰어 나간다 */
  const t0=performance.now(), arrive=(id,legs,start)=>{const c=CRUN&&CRUN.get(id);return c?cRunAt(id,c.from+legs):t0+(start||0)+legs*c3DRunTime(id)/cSpd();};CRUN=new Map();CRUNB={}; /* 아웃 판정: 주자는 끝까지 전력으로 뛰고, 송구가 그보다 먼저 도착하게 맞춘다(사용자 피드백 11-07) */
  const homeGo=(typeof pcH==='function'?pcH(g,k,'hometry'):0)<.3; /* 홈 송구(사용자 11-16): 득점 안타마다 홈으로 던지면 늘 세이프만 보게 된다. 기록상 홈 아웃은 득점 25번에 1번 꼴이라, 세이프 득점에서는 열에 셋만 홈 승부로 그리고 나머지는 중계로 돌린다. 기록상 홈 아웃은 그대로 홈 승부 */
