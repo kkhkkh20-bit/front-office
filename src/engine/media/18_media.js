@@ -72,7 +72,7 @@ function goalsPreseason(intro){ if(G.unemp||G.user==null)return; if(G.goals&&G.g
 /* 목표 상의: ok 수락, up 한 계단 높여 제안, down 한 계단 낮춰 요청. 한 해 한 번, 개막 전까지. 하향 수락 여부는 그해·구단으로 고정(다시 불러와도 같은 답) */
 function goalTalk(k){ const g=G.goals, t=team(G.user); if(!g||g.y!==G.year||!g.pre)return '지금은 목표를 상의할 수 없습니다.'; if(g.talk)return '올해 목표는 이미 구단주와 상의를 마쳤습니다.'; if(period()!=='pre')return '개막 뒤에는 목표를 바꿀 수 없습니다.';
   if(k==='ok'){ g.talk='ok'; return `구단주 목표(${g.rank}위 이내)를 그대로 받아들였습니다.`; }
-  if(k==='up'){ if(g.rank<=1)return '이미 1위 목표입니다.'; g.rank--; g.talk='up'; t.trust=clamp((t.trust??55)+2,0,100); return `순위 목표를 ${g.rank}위 이내로 높여 제안했습니다. 구단주가 의욕을 높이 삽니다. 신뢰 조금 상승. 대신 그만큼 평가 기준이 올라갑니다.`; }
+  if(k==='up'){ if(g.rank<=1)return '이미 1위 목표입니다.'; g.rank--; g.talk='up'; trustUp(t,1,'ev'); /* owner 12-03: was +2 */ return `순위 목표를 ${g.rank}위 이내로 높여 제안했습니다. 구단주가 의욕을 높이 삽니다. 신뢰 조금 상승. 대신 그만큼 평가 기준이 올라갑니다.`; }
   if(k==='down'){ if(g.rank>=G.teams.length-1)return '더 낮출 수 없습니다.'; g.talk='down'; const p=clamp(.35+((t.trust??55)-50)/100+((G.rep??50)-50)/200,.15,.85); if(u01('goalTalk'+G.year,G.user)<p){ g.rank++; t.trust=clamp((t.trust??55)-1,0,100); return `구단주가 받아들였습니다. 순위 목표 ${g.rank}위 이내(신뢰 조금 하락).`; } t.trust=clamp((t.trust??55)-2,0,100); return `구단주가 "${g.rank}위는 해야 합니다"라며 받아들이지 않았습니다. 신뢰 조금 하락.`; }
   return ''; }
 function setGoals(intro,first,pre){ prInit(); delete G.bLock; if(G.bLocks)delete G.bLocks[G.user]; /* 목표가 정해지면 시즌 예산을 다시 확정한다 */ const t=team(G.user); const proj=G.proj?G.proj.indexOf(G.user)+1:5; const ow=t.owner;
