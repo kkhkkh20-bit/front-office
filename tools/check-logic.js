@@ -10,7 +10,7 @@ globalThis.__src1122c=rel=>__readSrc(path.join(__dirname,'..'),rel);
 globalThis.__src1122b=rel=>__readSrc(path.join(__dirname,'..'),rel);
 const __readSrc=require('./lib/src-read.cjs').readSrc; /* old paths of split files still resolve (tools/data/split-map.json) */
 globalThis.__src1122=rel=>__readSrc(path.join(__dirname,'..'),rel);
-globalThis.__w1202Src=(rel,names)=>{const s=fs.readFileSync(path.join(__dirname,'..',rel),'utf8');return names.map(n=>{let i=s.indexOf('\nfunction '+n+'(');if(i<0)i=s.indexOf('\nconst '+n+'=');if(i<0)throw new Error(rel+': no '+n);i++;const m=/\r?\n(?=\S)/g;m.lastIndex=i;const r=m.exec(s);return s.slice(i,r?r.index:s.length)+'\n';}).join('');}; /* winter review 12-02: one top-level declaration (column-0 start to the next column-0 line) */
+globalThis.__w1202Src=(rel,names)=>{const s=fs.readFileSync(path.join(__dirname,'..',rel),'utf8');return names.map(n=>{let i=s.indexOf('\nfunction '+n+'(');if(i<0)i=s.indexOf('\nconst '+n+'=');if(i<0)throw new Error(rel+': no '+n);i++;const m=/\r?\n(?=[^\s}])/g;m.lastIndex=i;const r=m.exec(s);return s.slice(i,r?r.index:s.length)+'\n';}).join('');}; /* winter review 12-02: one top-level declaration (column-0 start to the next column-0 line) */
 globalThis.__fnSrc1122=(rel,name)=>{const t=__readSrc(path.join(__dirname,'..'),rel);const i=t.indexOf('function '+name+'(');if(i<0)return '';let d=0,j=t.indexOf('{',i);for(;j<t.length;j++){if(t[j]==='{')d++;else if(t[j]==='}'&&--d===0)break;}return t.slice(i,j+1);};
 globalThis.__daily1120Src=()=>fs.readFileSync(path.join(__dirname,'../src/engine/progression/07_daily.js'),'utf8');
 globalThis.__ladderLive1019Ui=()=>fs.readFileSync(path.join(__dirname,'../src/ui/uladder/01_uladder_ui.js'),'utf8');
@@ -13973,6 +13973,31 @@ T('[노쇠 12-02 해외 명단] 해외 리그 명단 선수(능력치만 있는 
 T('[노쇠 12-02 역사] 선수 역사 표: 겨울에 무너진 능력과 입국 하락이 그 시즌 줄에 붙는다',()=>{ fresh();
   const p=playersOf(G.user).find(q=>!q.foreign&&!q.prospect); p.agCl=[{y:G.year-1,k:'con',d:9}]; const R=pfHistRows(p); const r=R.find(x=>x.kbo&&x.y===G.year);
   ok(r&&(r.ag||[]).some(t=>t.includes('컨택 급감')),'역사 줄 '+JSON.stringify(r&&r.ag)); delete p.agCl; });
+/* ---- spring play review 12-02: foreign preview vs package minimum, AI replacement release order, auto camp booking funds, extension mail year label ---- */
+T('[봄 리뷰 12-02 외국인 최소 총액] 사인 가능 표시와 제출이 같은 판정(최소 총액 포함)을 쓰고, 최소 총액에 못 미치는 제안은 이번 주 제안 횟수를 쓰지 않는다',()=>{ const q={id:1,name:'후보',foreign:'용병',team:null,ask:1540,fpkg:1,fprice:1,ovRecruit:{will:20}}; const signed=[];
+  const X={G:{user:0,day:10,players:{1:q}},WORLD_BUILD:0,USD:14,fNewCap:()=>1540,asiaCap:()=>0,foreignOpen:()=>true,foreignCheck:()=>'',fAsk:p=>p.ask,dmd:String,foAppeal:()=>({f:2,parts:[],pref:'g'}),foRivals:()=>[],usdT:String,money:String,tshort:String,fAsYB:(p,f)=>f(),story:()=>{},FO_PREF:{},foDL:()=>0,signForeignT:(tid,id,g,i)=>{ signed.push([g,i]); q.team=tid; return ''; }}; const K=Object.keys(X);
+  const M=new Function(...K,__w1202Src('src/engine/market/35h_kbo_will.js',['kboWillFloor'])+__w1202Src('src/engine/contracts/71_foreign_neg.js',['FO_INC_W','foCap','foVal','foPackageMin','foPackageWhy','foSignable','foFloor','foNeg','foOffer'])+';return {foPackageMin,foSignable,foOffer};')(...K.map(k=>X[k]));
+  const min=M.foPackageMin(q); ok(min===1512,'준비: 최소 총액 '+min); ok(!M.foSignable(q,1274,220,1e9,0),'최소 총액 미달인데 사인 가능'); ok(M.foSignable(q,1300,220,1e9,0),'최소 총액을 채웠는데 사인 불가');
+  const r=M.foOffer(1,1274,220); ok(!r.ok&&r.msg.includes('최소')&&q.fneg&&q.fneg.n===0&&!signed.length,'최소 총액 미달 제출이 제안 횟수를 씀: '+JSON.stringify(r)+' n='+(q.fneg&&q.fneg.n));
+  const r2=M.foOffer(1,1300,220); ok(r2.ok&&signed.length===1,'최소 총액을 채운 제안이 사인되지 않음: '+r2.msg);
+  const ui=__w1202Src('src/ui/contracts/66_foreign_neg.js',['foPanel']); ok(ui.includes('foSignable(p,F.g,F.i,v,tgt)')&&ui.includes("signOk?'사인 가능'"),'화면 사인 가능 표시가 제출 판정과 다름'); });
+T('[봄 리뷰 12-02 AI 외국인 교체] AI 교체 영입은 최소 총액까지 먼저 확인한 뒤 기존 선수를 내보낸다. 계약이 막히면 기존 선수는 그대로 남는다',()=>{ const q={id:1,name:'후보',team:null,foreign:'용병',ask:1540,fpkg:1,ovRecruit:{will:20}}, w={id:2,name:'기존',team:1}; const rel=[];
+  const X={G:{user:0,players:{1:q,2:w}},USD:14,fNewCap:()=>1540,asiaCap:()=>0,fNeed:()=>({up:2,upO:45}),fAiEst:()=>60,foreignCheck:()=>'',releaseForeign:id=>{ rel.push(id); G2.players[id].team=null; },wire:()=>{},tshort:String,usdT:String,money:String,signForeign:(tid,id)=>{ G2.players[id].team=tid; return ''; },period:()=>'off',remainFrac:()=>1,optCrit:()=>({}),story:()=>{},fwatchOn:()=>false,mail:()=>{},ovr:()=>50,posLabel:()=>'',tname:String}; const G2=X.G; const K=Object.keys(X);
+  const M=new Function(...K,__w1202Src('src/engine/market/35h_kbo_will.js',['kboWillFloor'])+__w1202Src('src/engine/contracts/71_foreign_neg.js',['FO_INC_W','foCap','foUp','foVal','foPackageMin','foPackageWhy','signForeignT'])+__w1202Src('src/engine/contracts/12_foreign.js',['aiForeignSign'])+';return {aiForeignSign};')(...K.map(k=>X[k]));
+  const e=M.aiForeignSign(1,q,'',{tid:1,g:1274,i:220}); ok(/최소/.test(e||''),'최소 총액 미달인데 계약이 막히지 않음: '+e); ok(!rel.length&&w.team===1&&q.team==null,'계약이 막혔는데 기존 선수를 내보냄');
+  const e2=M.aiForeignSign(1,q,'',{tid:1,g:1300,i:220}); ok(!e2&&rel.join()==='2'&&w.team==null&&q.team===1,'정상 교체가 안 됨: '+e2); });
+T('[봄 리뷰 12-02 캠프 자동 예약] 운영팀 자동 예약도 직접 예약과 같은 자금 기준(독립 구단의 미납 지출 차감)을 쓰고, 1·2차를 이어 잡을 때 앞 예약도 뺀다',()=>{ const club={indie:true,cash:700}, H={}; let taken=k=>k==='tw'?3:0, P;
+  const X={G:{user:0,day:20,spEp:1,spend:{etc:600}},ME:()=>0,team:()=>club,spendable:()=>700,sprcPlan:()=>P,sprcOpen:()=>true,sisSite:()=>false,sprcTaken:(l,k)=>taken(k),sprcOdds:(t,l,k)=>({c:H[l][k].c,q:1}),money:String,mail:()=>{},addLog:()=>{},hoBook:()=>{},R:()=>{ throw new Error('직접 예약은 난수 전에 막혀야 함'); }}; const K=Object.keys(X);
+  const M=new Function(...K,__w1202Src('src/engine/finance/19_budget.js',['ledger'])+__w1202Src('src/engine/league/97_spring_camp.js',['SPRC1','SPRC2','sprcCharge','sprcFree','sprcBook','sprcAutoUser'])+';return {SPRC1,SPRC2,sprcFree,sprcBook,sprcAutoUser};')(...K.map(k=>X[k])); H[1]=M.SPRC1; H[2]=M.SPRC2;
+  P={s1:null,s2:null,fail:{},c:0}; ok(M.sprcFree(0)===100&&/자금이 부족/.test(M.sprcBook(1,'jk')),'준비: 직접 예약은 막힘'); M.sprcAutoUser(); ok(P.s1==null&&M.sprcFree(0)>=0,'직접 예약이 막히는 곳을 자동 예약이 잡음: '+P.s1+' 남은 돈 '+M.sprcFree(0)); ok(P.s2==='home','무료 국내 마무리는 잡음: '+P.s2);
+  taken=k=>k==='tw'||k==='home'?99:0; X.G.spend.etc=420; P={s1:null,s2:null,fail:{},c:0}; M.sprcAutoUser(); ok(P.s1==='jk'&&P.s2==null&&M.sprcFree(0)>=0,'2차 예약이 1차 비용을 빼지 않음: '+P.s1+'/'+P.s2+' 남은 돈 '+M.sprcFree(0));
+  X.G.spend.etc=400; P={s1:null,s2:null,fail:{},c:0}; M.sprcAutoUser(); ok(P.s1==='jk'&&P.s2==='miy'&&M.sprcFree(0)===0,'돈이 되면 1·2차 모두 잡음: '+P.s1+'/'+P.s2);
+  club.indie=false; X.G.spend.etc=600; P={s1:null,s2:null,fail:{},c:0}; M.sprcAutoUser(); ok(P.s1==='jk','모기업 구단은 예전처럼 현금 기준: '+P.s1); });
+T('[봄 리뷰 12-02 다년계약 요구 기록] 시즌 초 표본이 작아 지난 시즌 기록을 보여 줄 때는 올해 기록이라 쓰지 않는다',()=>{ const cur={y:2027,lvl:'1군',outs:7}, prev={y:2026,lvl:'1군',outs:340}; let curH=cur;
+  const X={G:{year:2027},period:()=>'season',seasonTotal:(_,y,l)=>l==='1군'?(y===2027?curH:y===2026?prev:null):null,statLine:h=>'outs='+h.outs}; const K=Object.keys(X);
+  const M=new Function(...K,__w1202Src('src/engine/market/17_scouting.js',['curLine','yrTag'])+__w1202Src('src/engine/media/25_gm_events.js',['evLine'])+';return {evRec};')(...K.map(k=>X[k]));
+  ok(M.evRec({isP:true})==='최근 기록: 2026 outs=340','지난 시즌 기록을 올해 기록이라 씀: '+M.evRec({isP:true})); curH={y:2027,lvl:'1군',outs:90}; ok(M.evRec({isP:true})==='올해 기록: 2027 outs=90','올해 기록 표시: '+M.evRec({isP:true}));
+  const src=__w1202Src('src/engine/media/25_gm_events.js',['EVH']); ok(!src.includes('올해 기록: $'+'{evLine')&&src.includes('다년계약 요구')&&src.split('evRec(p)').length>=4,'다년계약 요구 등 사건 메일이 evRec를 쓰지 않음'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
