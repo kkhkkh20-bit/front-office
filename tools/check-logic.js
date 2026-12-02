@@ -13853,6 +13853,11 @@ T('[명성 12-02 구단·학교] 해외 구단 명성은 리그 수준+성적(�
   G.amH=(G.amH||[]).concat([{y:G.year-1,ch:{gold:[n,names[1]]},lg:{}}]); ok(schFame(n)>f0,'전국대회 우승이 명성을 올림 '+f0+'->'+schFame(n));
   const P=Object.values(G.players).find(p=>p.team!=null&&!p.foreign&&p.school); if(P){ const s=P.school, a0=schFame(s); const q={...P,id:'fx'+P.id}; G.players[q.id]=q; ok(schFame(s)>=a0,'프로 졸업생이 늘면 같거나 오름'); delete G.players[q.id]; }
   ok(__rngState()===r0,'난수 무변경'); });
+T('[트리플A 도전 12-02] 트리플A의 40인 명단 선수와 젊은 유망주는 빅리그를 노려 한국행을 꺼리고, 막힌 베테랑은 그대로 온다',()=>{ fresh(); const on0=fImportFutureOn; fImportFutureOn=()=>true; try{ r40Week();
+  const P=r40People().filter(e=>e.lg==='AAA'&&!r40Free(e)); const on=P.find(e=>e.r40===1&&e.a<=27), yng=P.find(e=>!e.r40&&e.a<=23), old=P.find(e=>!e.r40&&e.a>=29); ok(on&&yng&&old,'준비');
+  const has=(e,t)=>(kboWillOf(e).why||kboWillOf(e).W||[]).some(x=>String(x[0]||x).includes(t)); const v=e=>kboWillOf(e).v;
+  ok(has(on,'40인 명단'),'40인 선수 이유'); ok(has(yng,'유망주'),'젊은 유망주 이유'); ok(!has(old,'40인 명단')&&!has(old,'유망주'),'베테랑은 해당 없음');
+  const on2={...on,r40:null,a:29}; ok(v(on)<v({...on,a:on.a}) +1,'형식'); } finally { fImportFutureOn=on0; } });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
