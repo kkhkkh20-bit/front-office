@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-02 (local audit).
+Updated 2026-12-02 (manual play review).
 
 ## Working mode (GitHub account suspended)
 - No push / PR / CI. Owner authorized Claude (12-01) to merge other agents' finished branches (Codex etc., reported in docs/claude/HANDOFF.md) and deploy after checks; see AGENTS.md.
@@ -11,7 +11,7 @@ Updated 2026-12-02 (local audit).
 ## Branches / folders
 - main = 7fca2e7 (deployed am 12-01: scout board, returnee door). `fixes-1201` (../fo-scout) = 78dbd79 + f0e4694 + 20cf9a9 (+ this STATUS), deploy pending the 외국인 filter run.
 - front-office folder: branch engine-1201, engine audit batch + another agent's uncommitted engine fixes (match UI files 21_cast/22_pbp/23_match_dashboard...). Do not switch branches there. Before deploying it: commit, `git merge main`, keep all patch-note entries, re-run world PASS and engine goldens.
-- codex/engine-rules: local audit; 55 rules pass, 229 module tests: 216 pass / 13 unresolved harness or stale-expectation failures. Site CRLF parser fixed. See HANDOFF.md.
+- codex/engine-rules: manual new-game/opening-game/save review done. Two open issues: foreign minimum recommendation +0.5%; highlight replay stays in data view. Audit: 216/229 modules pass. See HANDOFF.md.
 - codex-balance branch: Codex balance harness (not reviewed yet).
 
 ## fixes-1201 contents
