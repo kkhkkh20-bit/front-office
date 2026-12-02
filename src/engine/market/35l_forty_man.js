@@ -104,7 +104,7 @@ function r40Sync(P=r40People()){ let n=0;
   return n; }
 /* Over the 40-man limit: the club designates its least valuable AAA 40-man people (then big-league bench) for assignment. */
 function r40Trim(P=r40People(),why='40인 명단 정원 초과'){ let n=0;
-  for(let c=0;c<OVL_C.MLB.length;c++){ const on=P.filter(e=>e.c===c&&r40On40(e)); let over=on.length-R40.max; if(over<=0)continue; let act=null; try{ act=r40Active(c); }catch(x){ act=new Set(); }
+  for(let c=0;c<OVL_C.MLB.length;c++){ const on=P.filter(e=>e.c===c&&r40On40(e)); let over=on.length+r40AbrN(c)-R40.max; if(over<=0)continue; let act=null; try{ act=r40Active(c); }catch(x){ act=new Set(); }
     const L=on.filter(e=>e.lg==='AAA'||!act.has(String(e.i))).sort((a,b)=>(a.lg==='MLB')-(b.lg==='MLB')||r40Score(a)-r40Score(b)||b.a-a.a||a.i-b.i);
     for(const e of L){ if(over<=0)break; if(r40Dfa(e,why)){ over--; n++; } } }
   return n; }
