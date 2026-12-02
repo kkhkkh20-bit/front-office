@@ -10894,7 +10894,7 @@ T('[카페 11-21 아시아 선수 외국인 슬롯] 아시아쿼터 후보를 �
   ok(/아시아쿼터는 1명/.test(err0),'준비 실패: 아시아쿼터 자리가 비어 있음 '+err0); ok(errL===''&&okYB,'일반 자리가 비었는데 협상이 막힘: '+errL);
   ok(ybAsk>=a0&&ybAsk>asiaCap()&&ybAsk<=fNewCap(),'일반 슬롯 요구액이 일반 시장 기준이 아님 '+a0+'→'+ybAsk);
   { const r=foOffer(q.id,asiaCap(),0); ok(!r.ok&&q.team==null&&q.foreign==='아시아','아시아쿼터 자리가 찼는데 아시아쿼터로 계약: '+r.msg); }
-  { const r=fAsYB(q,()=>foOffer(q.id,ASIA_CAP,0)); ok(!r.ok&&/신규 계약은|사인|못 미|조건/.test(r.msg)&&q.foreign==='아시아'&&q.ask===a0,'일반 슬롯에 아시아쿼터 상한 금액으로 계약되거나 되돌리지 않음: '+r.msg); delete q.fneg; }
+  { const r=fAsYB(q,()=>foOffer(q.id,ASIA_CAP,0)); ok(!r.ok&&/신규 계약은|사인|못 미|조건|최소/.test(r.msg)&&q.foreign==='아시아'&&q.ask===a0, /* 12-02 old->new: below the package minimum is now refused up front with the minimum message (spring review) */ '일반 슬롯에 아시아쿼터 상한 금액으로 계약되거나 되돌리지 않음: '+r.msg); delete q.fneg; }
   const r1=foOffer(q.id,fNewCap(),0,false,true); ok(r1.ok&&q.team===U,'일반 자리가 비었는데 외국인 슬롯으로 계약 못 함: '+r1.msg);
   ok(q.foreign==='용병'&&q.fAsia===1&&q.sal===fNewCap(),'슬롯 종류·연봉이 일반 외국인으로 남지 않음 '+q.foreign+' '+q.sal);
   { const F=foreignOf(U); ok(F.filter(x=>x.foreign==='용병').length===3&&F.filter(x=>x.foreign==='아시아').length===1,'일반 3명 + 아시아쿼터 1명으로 세지 않음'); }
