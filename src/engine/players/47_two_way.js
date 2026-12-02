@@ -51,8 +51,9 @@ function twSwap(p){ const T=p.tw; const r=p.r, pot=p.pot, pb=p.potB; p.r=T.r; p.
   const keep=H2.slice(); for(const h of H)if(!keep.some(x=>x.y===h.y&&x.t===h.t&&x.lvl===h.lvl))keep.push(Object.assign({y:h.y,t:h.t,lvl:h.lvl},Z)); /* club membership rows stay (rings, club history) */
   keep.sort((a,b)=>a.y-b.y); p.hist=keep; T.hist=H;
   if(toB){ T.dl=p.delivery; delete p.delivery; delete p.role; p.isP=false; p.pos=T.pos||'1B'; T.pos=null; delete p.dsb; }
-  else { T.pos=p.pos; p.isP=true; p.pos='P'; p.delivery=T.dl||pitchDelivery(p); delete p.dsb; delete p.pexp; }
-  const V=T.v||{}; T.v={l10:p.l10,use:p.use,gl:p.gl,sf:p.sf}; p.l10=V.l10||[]; if(V.use)p.use=V.use; else delete p.use; if(V.gl)p.gl=V.gl; else delete p.gl; if(V.sf)p.sf=V.sf;
+  else { T.pos=p.pos; p.isP=true; p.pos='P'; p.delivery=T.dl||pitchDelivery(p); delete p.dsb; }
+  const V=T.v||{}; T.v={l10:p.l10,use:p.use,gl:p.gl,sf:p.sf}; if(p.pexp)T.v.pexp=p.pexp; p.l10=V.l10||[]; if(V.use)p.use=V.use; else delete p.use; if(V.gl)p.gl=V.gl; else delete p.gl; if(V.sf)p.sf=V.sf; else delete p.sf; if(V.pexp)p.pexp=V.pexp; else delete p.pexp;
+  /* review 13 (12-02): fielding experience (pexp) travels with its role instead of being dropped (#50: CF 99 -> 0 after batter -> pitcher -> batter); a missing incoming form (sf) is cleared, not shared (#49) */
   for(const k of ['devQ','declP'])if(p[k]&&Object.keys(p[k].D||p[k]).some(x=>p.r[x]==null))delete p[k];
   if(p.trnF&&p.r[p.trnF]==null)delete p.trnF; delete p.gcar; if(p.gy)p.gy.o=Math.floor(ovr(p)*100+1e-6)/100; }
 function twApply(p,c,by){ const T=p.tw; if(!T||!TW_CL[c])return false; if((c==='B'&&p.isP)||(c!=='B'&&!p.isP))twSwap(p);
@@ -65,7 +66,7 @@ function twAsk(p){ const T=p.tw, rec=twRule(p); T.m='pend'; T.ask={d:G.day,exp:G
   if(m&&m.id)T.ask.mid=m.id; }
 function twMailClose(mid,t){ const m=(G.mail||[]).find(x=>x.id===mid); if(!m||!(m.acts||[]).length)return; m.acts=[]; m.read=true; m.body+=`\n\n[결정] ${t}`; }
 function twPick(id,c,auto){ const p=G.players[id]; const T=p&&p.tw; if(!T||T.m!=='pend')return '이미 진로가 정해졌습니다.'; if(!TW_CL[c])return '알 수 없는 선택입니다.';
-  if(p.team!==G.user||G.unemp){ const r=twRule(p); twApply(p,r,'ai'); if(T.ask&&T.ask.mid)twMailClose(T.ask.mid,'구단을 떠나 그 구단이 정했습니다.'); return '우리 선수가 아닙니다.'; }
+  if(p.team!==G.user||G.unemp){ const r=twRule(p), mid0=T.ask&&T.ask.mid; twApply(p,r,'ai'); if(mid0)twMailClose(mid0,'구단을 떠나 그 구단이 정했습니다.'); /* review 13 (12-02, #48): twApply deletes T.ask, so read the mail id first */ return '우리 선수가 아닙니다.'; }
   const mid=T.ask&&T.ask.mid; twApply(p,c,auto?'auto':'gm'); const r=`${p.name}: ${TW_CL[c]}${auto?'(기한이 지나 스카우트팀 추천대로)':''}로 정했습니다.`; if(mid)twMailClose(mid,r); return r; }
 function twCanSwitch(p){ const T=p&&p.tw; if(!T||!T.ch||T.m==='am'||T.m==='pend')return false; const per=period(); return p.age<=TW_SW_AGE&&G.year-T.ch.y<=TW_SW_YRS&&T.sw!==G.year&&(per==='off'||per==='pre'); }
 function twSwitch(id,c){ const p=G.players[id]; if(!p||p.team!==G.user||G.unemp)return '우리 선수가 아닙니다.'; if(!TW_CL[c])return '알 수 없는 선택입니다.'; if(!twCanSwitch(p))return '진로는 24세 이하, 첫 결정 뒤 2년 안의 비시즌에 한 해 한 번만 바꿀 수 있습니다.';
