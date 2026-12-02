@@ -34,7 +34,7 @@ function triLegal(S){ const U=G.user, P=id=>G.players[id], gmn=t=>`${tfull(team(
   const cs=[S.cash[S.a],S.cash[S.b]], tot=cs[0]+cs[1];
   if(cs.some(c=>!Number.isSafeInteger(c)||c<0||c>3000))return {ok:false,msg:'현금은 구단마다 30억 원까지, 우리가 주는 쪽만 얹을 수 있습니다.'};
   if(tot>0&&!side[U].in.length)return {ok:false,msg:'현금만 주고 선수를 받지 않는 거래는 할 수 없습니다.'};
-  if(tot>0){ const myC=spendable(U); if(myC<tot)return {ok:false,msg:`우리 구단 영입 가능액(${money(Math.max(0,myC))})이 얹을 현금 ${money(tot)}보다 적습니다.`}; }
+  if(tot>0){ const myC=signFunds(U); if(myC<tot)return {ok:false,msg:`우리 구단 영입 예산(${money(Math.max(0,myC))})이 얹을 현금 ${money(tot)}보다 적습니다.`}; }
   for(const t of [S.a,S.b]){ const cd=tradeCool(t,side[t].out,S.cash[t]); if(cd)return {ok:false,cool:true,msg:cd.cap?`${gmn(t)}: 올해 귀 구단과는 벌써 ${cd.n}번 거래했습니다. 내년에 다시 이야기합시다.`:`${gmn(t)}: 지난번 거래(${dsh(cd.d)}) 뒤 받은 선수들이 자리 잡는 걸 먼저 보겠습니다. ${dsh(cd.until)}부터 다시 이야기합시다.`};
     const ni=negInfo(t); if(!ni.left)return {ok:false,closed:true,msg:`${gmn(t)}: 이번 달은 더 시간을 내기 어렵습니다. ${ni.next}에 다시 연락 주십시오.`}; }
   { const ab=S.legs.filter(l=>P(l.pid).team===S.b&&l.to===S.a).map(l=>l.pid), ba=S.legs.some(l=>P(l.pid).team===S.a&&l.to===S.b); /* the two AI clubs also deal with each other: same interval/yearly cap as any AI pair */

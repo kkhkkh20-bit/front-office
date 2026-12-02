@@ -96,6 +96,7 @@ function processDay(){ if(faDecisionBlock())return; if(!G.aiTruth&&!WORLD_BUILD)
   else if(o.d===1&&foreignOpen())refreshFMarket(12,3);
   calNotesDaily();
   if(o.d===1||o.d===15)try{ faLeftAi(); }catch(e){} /* owner 11-26: 미계약 FA market */
+  try{ b3Daily(); }catch(e){} /* owner 12-02: three budgets for the new fiscal year (19d), off in world build */
   if(o.m===11&&o.d===12)try{ pcEvYear(); }catch(e){} /* owner 11-26: parent-company finance events (19_budget) */
   if(o.d===1)try{ freeAiMonthly(); sponMonthly(); }catch(e){}
   if(o.d===1)try{ scoutAutoMonthly(); }catch(e){}

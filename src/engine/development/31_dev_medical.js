@@ -121,7 +121,7 @@ function fallBest(tid,n){ const gap=p=>tid===G.user&&typeof potGapEst==='functio
    쓸 수 있는 돈: 우리 구단은 다른 지출과 같은 spendable, AI 구단은 구단 현금 */
 function fallDecision(tid=G.user){ const f=tid===ME()?G.fall:G.fallT&&G.fallT[tid]; return f&&f.y===G.year&&(f.tid==null||f.tid===tid)?f:null; }
 /* 취소 뒤 실제로 돌려받는 자금만 미리 계산합니다. 미결 참가비는 독립구단 현금에서 빠지지 않았으므로 현금 환급으로 더하지 않습니다. */
-function fallRefundFunds(tid,f){ const t=team(tid),base=tid===ME()?spendable(tid):(t.cash||0); if(!f||!FALL[f.k])return base;
+function fallRefundFunds(tid,f){ const t=team(tid),base=b3Of(tid)?opsFunds(tid):tid===ME()?spendable(tid):(t.cash||0); /* 19d: the fall league is a running cost */ if(!f||!FALL[f.k])return base;
   const fee=FALL[f.k].c,cashBack=f.paid?fee:0; if(tid!==ME()||t.indie)return base+cashBack;
   const expenseBack=f.paid?0:Math.min(fee,Math.max(0,(G.spend&&G.spend.dev)||0));
   /* spendable() = cash + goal support - projected net deficit (cafe 11-27): a refund adds the returned cash and the cancelled expense one for one, whichever pool it sits in */

@@ -65,13 +65,13 @@ function aiOwnerAsk(t,kind){ if(!t||t.id===ME()||t.indie)return null; const pl=p
   let amt=0, pur=null;
   if(kind==='fa'){ if(!['win','next','star'].includes(pl)||!(G.fa&&G.fa.open&&!G.fa.closed))return null;
     const q=(G.fa.pool||[]).map(id=>G.players[id]).filter(p=>{ if(!p||p.team!=null||!p.ask||ovr(p)<60||p.faFrom===t.id)return false; try{ return !faOutBlocked(t.id,p); }catch(e){ return true; } }).sort((a,b)=>ovr(b)-ovr(a))[0];
-    if(!q)return null; amt=q.ask.annual; pur={k:'fa',pid:q.id}; }
+    if(!q)return null; amt=q.ask.annual; if(b3Of(t.id)){ try{ const comp=Math.round((q.faPrevSal??q.sal??0)*((COMP[q.faGrade]||{}).cash||0)), short=faBonusDemand(q,q.ask.annual,q.ask.years)+comp-signFunds(t.id); amt=round5(clamp(Math.max(amt,short),amt,Math.max(amt*2,amt+comp))); }catch(e){} } /* owner 12-02 (19d): same sizing as the user's FA grant (faGrantAmt): the bonus and compensation the 영입 예산 cannot cover, up to twice the salary */ pur={k:'fa',pid:q.id}; }
   else { const rk=rankNowT(t.id), cash=t.cash||0; if(cash<-1000)amt=cash<-3000?2000:1000; else if((pl==='win'||pl==='next')&&rk<=5&&period()==='season'&&G.day<=tradeDL()){ amt=pl==='win'?2000:1000; pur={k:'push'}; } else return null; }
   const p0=ownOddsT(t.id,amt,pur); if(p0<.25)return null; /* 사람 단장처럼 될 성싶을 때만 찾아간다 */
   const rec=L.filter(g=>G.day-g.d<=120).length; const p=p0*Math.pow(.85,rec)*(amt>=2000?.9:1); let ok=R()<p; /* ownerAsk와 같은 감쇠 */
   if(!ok){ t.trust=clamp((t.trust??55)-1,0,100); if(typeof aiPushTry==='function'&&aiPushTry(t,{k:'fund',amt,pur}))ok=true; } /* 반려되면 우리처럼 다시 설득해 볼 수 있다(94_owner_push, 같은 식·대가) */
   L.push({d:G.day,mk,y:sy,amt,ok,...(ok&&pur?{k:pur.k,pid:pur.pid,an:G.acqSeq||0,until:pur.k==='fa'?grantFaEnd():tradeDL(),st:'open'}:{})}); if(L.length>12)L.shift();
-  if(ok){ t.grant={y:sy,amt:(t.grant&&t.grant.y===sy?t.grant.amt:0)+amt}; try{ wire('구단',`${tfull(t)} 모기업, 추가 지원`,{tid:t.id}); }catch(e){} }
+  if(ok){ t.grant={y:sy,amt:(t.grant&&t.grant.y===sy?t.grant.amt:0)+amt}; try{ b3Grant(t.id,amt,b3GrantKind(pur)); }catch(e){} /* 19d: like the user's grantApply */ try{ wire('구단',`${tfull(t)} 모기업, 추가 지원`,{tid:t.id}); }catch(e){} }
   return {ok,amt,p}; }
 
 /* 목적이 있는 AI 지원금도 우리와 같은 판정(36_relations grantCheck): FA는 그 선수 계약, 보강은 받은 뒤 데려온 선수 연봉 합이 지원금의 절반 이상 */
@@ -106,7 +106,7 @@ function mentorStateMigrate(){ if(!G)return;
   for(const t of G.teams||[]){ const M=mentorStored(t.id); if(M&&Number.isInteger(M.y))t.mentorDoneY=Math.max(t.mentorDoneY||0,M.y); }
   if(Number.isInteger(G.vetAsk)){ const old=G.vetAsk; let proven=false; for(const e of G.evs||[]){ if(e.k!=='vet'||dobj(e.day).y!==old)continue; const tid=e.pt??(G.mail||[]).find(m=>m.id===e.mid)?.ctx?.tid; if(!(G.teams||[]).some(t=>t.id===tid))continue; const B=G.vetAskByClub=G.vetAskByClub||{}; B[tid]=Math.max(B[tid]||0,old); proven=true; } if(!proven)G.vetAskLegacy=old; delete G.vetAsk; }
 }
-function mentorWhy(tid){ const t=team(tid); if(!t)return '구단 없음'; if(planOf(t)==='tight')return '긴축 운영 중'; const cash=tid===ME()?spendable(tid):(t.cash||0); if(cash<50)return '수당 5천만을 낼 돈이 부족함'; if(!domestic(tid).some(q=>q.age<=24))return '성장 효과를 볼 24세 이하 선수가 없음'; return ''; }
+function mentorWhy(tid){ const t=team(tid); if(!t)return '구단 없음'; if(planOf(t)==='tight')return '긴축 운영 중'; const cash=b3Of(tid)?opsFunds(tid):tid===ME()?spendable(tid):(t.cash||0); if(cash<50)return '수당 5천만을 낼 돈이 부족함'; if(!domestic(tid).some(q=>q.age<=24))return '성장 효과를 볼 24세 이하 선수가 없음'; return ''; }
 function aiMentorPick(){ if(period()!=='season')return; for(const t of G.teams){ if(t.id===ME())continue; if(mentorWasPaid(t.id)){t.mentorDoneY=G.year;continue;} if(mentorWhy(t.id))continue;
     const p=playersOf(t.id).filter(q=>{ initPers(q); return q.age>=33&&q.pers.pro>=13&&!q.foreign; }).sort((a,b)=>b.age-a.age)[0]; if(!p)continue;
     ledger(t.id,'etc',50); p.mor=clamp((p.mor??60)+8,0,100); t.mentorY=G.year; t.mentorDoneY=G.year; mentorRemember(t.id,{id:p.id,y:G.year}); } }

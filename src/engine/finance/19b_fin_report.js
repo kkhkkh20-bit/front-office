@@ -63,6 +63,7 @@ function loanRevBase(tid){ const f=G.last&&G.last.fins&&G.last.fins[tid]||(()=>{
 function loanRatio(tid){ const r=loanRevBase(tid); return r>0?loanDebt(tid)/r:0; }
 /* Terms a lender offers today. src 'bank' | 'parent' */
 function loanTerms(tid,src){ const t=team(tid), P=pcStrOf(t), rev=loanRevBase(tid), debt=loanDebt(tid);
+  if(!t.indie&&!(WORLD_BUILD>0))return {ok:false,why:'모기업 구단은 대출을 받지 않습니다. 구단주가 정한 올해 예산(영입·연봉·운영) 안에서 운영합니다.',limit:0,room:0,rate:0}; /* owner 12-02: only independent clubs borrow; existing loans of parent clubs run to repayment */
   if(src==='parent'){ if(t.indie)return {ok:false,why:'독립구단은 모기업이 없습니다.',limit:0,room:0,rate:0};
     const ev=pcEvOf(t), lim=Math.round(supportCap(t)*.3*(ev&&PC_EV[ev.k].m<1?.5:1)*(P.m||1)/100)*100, room=Math.max(0,lim-loanDebt(tid,'parent'));
     if(t.trust<40)return {ok:false,why:`구단주 신뢰가 40 이상이어야 모기업이 빌려줍니다(지금 ${Math.round(t.trust)}).`,limit:lim,room:0,rate:LOAN_PAR_RATE};
@@ -76,7 +77,7 @@ function loanTake(tid,src,amt,yrs,o){ const t=team(tid); amt=Math.round(+amt||0)
   if(!LOAN_YRS.includes(yrs))return '상환 기간은 1·2·3·5년 중에서 고릅니다.'; const T=loanTerms(tid,src); if(!T.ok)return T.why;
   if(amt<LOAN_MIN)return `최소 ${money(LOAN_MIN)}부터 빌릴 수 있습니다.`; if(amt>T.room)return `한도를 넘습니다(남은 한도 ${money(T.room)}).`;
   const y1=loanSetDay(G.year)-G.day>=120&&!(G.last&&G.last.y>=G.year)?G.year:G.year+1; const L=t.loans=t.loans||[]; G.loanSeq=(G.loanSeq||0)+1;
-  const l={id:G.loanSeq,src,amt,bal:amt,rate:T.rate,n:yrs,y1,from:G.day,d:G.day,y:G.year,accI:0}; L.push(l); t.cash=(t.cash||0)+amt;
+  const l={id:G.loanSeq,src,amt,bal:amt,rate:T.rate,n:yrs,y1,from:G.day,d:G.day,y:G.year,accI:0}; L.push(l); t.cash=(t.cash||0)+amt; try{ b3Grant(tid,amt,'s'); }catch(e){} /* 19d: loan money goes to the 영입 예산; repayments are held from next year's pool */
   if(tid===G.user&&!G.unemp){ try{ chron('finance',`${src==='parent'?'모기업 차입':'은행 대출'} ${money(amt)} · 연 ${(T.rate*100).toFixed(1)}% · ${yrs}년 분할 상환`,null,tid,{source:'loan:'+l.id}); }catch(e){} }
   else if(!(o&&o.quiet)){ try{ wire('구단',`${tshort(tid)}, ${src==='parent'?'모기업에서':'은행에서'} ${money(amt)} 차입`,{tid}); }catch(e){} }
   return l; }

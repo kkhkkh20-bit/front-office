@@ -4,7 +4,7 @@
  o.me: 우리 장부 판정을 호출부가 정할 때(기본 tid===ME()). 장부 회차·이직 여부까지 보는 곳은 그 판정을 넘긴다
  o.ho: AI 구단 연간 장부(hoBook) 항목. 이름이면 지출(o.inc면 수입)로 amt를 적고, [수입목록, 지출목록]이면 그대로 넘긴다
  돌려주는 값: 우리 장부에 적었으면 true */
-function ledger(tid,key,amt,o){ const me=o&&o.me!=null?!!o.me:tid===ME();
+function ledger(tid,key,amt,o){ try{ b3Led(tid,key,amt,!!(o&&o.inc)); }catch(e){} /* three budgets (19d): signing spends and compensation received */ const me=o&&o.me!=null?!!o.me:tid===ME();
   if(me){ G.spend=G.spend||{}; G.spend[key]=(G.spend[key]||0)+amt; return true; }
   const inc=!!(o&&o.inc); if(inc)team(tid).cash+=amt; else team(tid).cash-=amt;
   const ho=o&&o.ho; if(ho){ if(Array.isArray(ho))hoBook(tid,ho[0],ho[1]); else if(inc)hoBook(tid,[[ho,amt]],[]); else hoBook(tid,[],[[ho,amt]]); }
@@ -15,10 +15,10 @@ function ledgerMe(key,amt){ return ledger(G.user,key,amt,{me:true}); }
  AI 구단은 현금에서 전액. 돌려주는 값: 현금에서 낸 몫(AI는 전액)
  key는 이미 낸 돈 항목(SPEND_PAID)만: 결산·이직 정산(spendHandOff)이 다시 빼지 않고 예산표에 따로 보인다. 결산 때 낼 항목(fac·etc 등)에 적으면 두 번 빠진다(원장 검수 11-19) */
 const SPEND_PAID={stad:'구장 공사비',facB:'시설 투자',opsP:'보유 현금에서 바로 낸 지출'}; /* opsP: 보조금·후원금 반환, 지역 야구 교실, 거부권 포기 대가처럼 현금에서 바로 낸 운영 지출 */
-function ledgerPay(tid,key,amt,o){ const me=o&&o.me!=null?!!o.me:tid===ME(); if(me){ const k0=spendPay(amt); ledger(tid,key,k0,{me:true}); return k0; } ledger(tid,key,amt,Object.assign({},o,{me:false})); return amt; }
+function ledgerPay(tid,key,amt,o){ const me=o&&o.me!=null?!!o.me:tid===ME(); if(me){ const k0=spendPay(amt,key!=='opsP'); ledger(tid,key,k0,{me:true}); return k0; } ledger(tid,key,amt,Object.assign({},o,{me:false})); return amt; }
 /* 트레이드 현금(from이 to에게 amt): 낸 구단은 기타 지출(우리 구단이면 트레이드 약정 현금 trC에도), 받은 구단은 트레이드 수입(tradeIn).
  우리 구단 거래·받은 제안 수락·AI끼리 거래가 같은 함수를 쓴다 */
-function tradeCashPay(from,to,amt){ if(!amt)return; if(ledger(from,'etc',amt))ledgerMe('trC',amt); ledger(to,'tradeIn',amt,{inc:true}); try{ aiRoomCash(from,amt); aiRoomCash(to,-amt); }catch(e){} } /* AI 구단 예산 여유(16_trade aiTradeRoom)에도 */
+function tradeCashPay(from,to,amt){ if(!amt)return; try{ b3Use(from,'s',amt); if(amt>0)b3Gain(to,amt); }catch(e){} /* 19d: trade cash is a signing spend; half of cash received returns to the signing budget */ _b3NoOps++; try{ if(ledger(from,'etc',amt))ledgerMe('trC',amt); }finally{ _b3NoOps--; } ledger(to,'tradeIn',amt,{inc:true}); try{ aiRoomCash(from,amt); aiRoomCash(to,-amt); }catch(e){} } /* AI 구단 예산 여유(16_trade aiTradeRoom)에도 */
 /* 흑자 조정·유보금 회수 안내(구단주 11-19): 회수되는 돈은 연봉을 줄이는 돈이 아니다 */
 const FIN_RET_NOTE='선수 연봉은 구단주 지원이 포함된 예산에서 나가며, 회수되는 것은 쓰지 않고 쌓인 현금입니다.';
 /* ===== 올해 예산(다음 결산까지 연간 예상) ===== */
@@ -185,6 +185,6 @@ function pcSupMul(t){ const e=pcEvOf(t); return e?PC_EV[e.k].m:1; }
 function pcCapMul(t){ const e=pcEvOf(t); return e?PC_EV[e.k].cap:1; }
 function pcEvYear(){ if(WORLD_BUILD||!G||!G.teams)return; const y=G.year+1;
   for(const t of G.teams){ if(t.indie||(t.pcEv&&t.pcEv.y===y))continue; const r=withRng(rngHash('pcEv',y,t.id),()=>R()); let acc=0,k=null; for(const [kk,v] of Object.entries(PC_EV)){ acc+=v.p; if(r<acc){ k=kk; break; } } if(!k)continue;
-    t.pcEv={y,k,d:G.day}; const E=PC_EV[k];
-    if(t.id===G.user&&!G.unemp){ try{ mail('구단주',`${E.t}: ${y}시즌 지원 ${E.m<1?'축소':'확대'}`,`${E.txt}(구단주 지원 한도 약 ${Math.round((E.m-1)*100)}%).\n\n이 변화는 ${y}시즌 한 해 동안 적용됩니다. 영입 가능액과 구단주 지원 요청에 그대로 반영되니 FA·연장 계획을 다시 점검하세요.`,{kind:'재정',imp:true}); }catch(e){} }
+    t.pcEv={y,k,d:G.day}; const E=PC_EV[k]; try{ b3PcEv(t,E.m,E.cap); }catch(e){}
+    if(t.id===G.user&&!G.unemp){ try{ mail('구단주',`${E.t}: ${y}시즌 지원 ${E.m<1?'축소':'확대'}`,`${E.txt}(구단주 지원 한도 약 ${Math.round((E.m-1)*100)}%).\n\n이 변화는 ${y}시즌 한 해 동안 적용됩니다. 영입 예산과 구단주 지원 요청에 그대로 반영되니 FA·연장 계획을 다시 점검하세요.`,{kind:'재정',imp:true}); }catch(e){} }
     else { try{ wire('구단',`${tshort(t.id)}, ${E.t}로 ${y}시즌 ${E.m<1?'씀씀이를 줄일 듯':'지갑을 열 듯'}`,{tid:t.id}); }catch(e){} } } }

@@ -36,7 +36,7 @@ function trFit0(tid,get,pkGet){ const T=team(tid), U=team(G.user), P=id=>G.playe
     if(e.pkGate){ gate=e.pkGate; break; } if(!tradeSizeOk(e)||(e.capT&&e.capT.hard)||(e.dom&&e.dom.refuse))continue;
     if(e.ok)hits.push({...c,cash:0}); else near.push({c,gap:e.need-e.gain}); }
   /* cash fill: the closest misses only, and only when the cash cap can still cover the gap */
-  const hi0=get.length?Math.min(3000,Math.max(0,Math.floor(spendable(G.user)))):0, top=Math.floor(hi0/10);
+  const hi0=get.length?Math.min(3000,Math.max(0,Math.floor(signFunds(G.user)))):0, top=Math.floor(hi0/10);
   if(!gate&&top>0){ near.sort((a,b)=>a.gap-b.gap||a.c.give.length-b.c.give.length); let tries=0;
     for(const x of near){ if(tries>=TRF_CASH)break; if(!(x.gap>0&&x.gap<=9)||dom(x.c))continue; tries++;
       if(!ev(x.c,top*10).ok)continue; let lo=1, hi=top; while(lo<hi){ const m=Math.floor((lo+hi)/2); if(ev(x.c,m*10).ok)hi=m; else lo=m+1; } hits.push({...x.c,cash:lo*10}); } }

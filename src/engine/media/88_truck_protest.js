@@ -47,7 +47,7 @@ function truckFire(sev,kind,K){ const S=truckState(); S.n++; S.last=G.day; const
     {l:'팬 간담회 열기',fx:`비용 ${money(F.cost)}, 팬 여론 호전. 단장이 직접 팬 대표를 만납니다`},
     {l:'무대응',fx:`팬 여론 ${F.fan[2]}, 구단주 신뢰 ${F.own[2]}. "특별한 입장 없다"`}],{def:2,exp:3,from:sev===3&&!t.indie?'구단주실':'홍보팀',data:{sev,F,line}});
   if(R()<.1)evFollow(20+Math.floor(R()*20),'truck',{fund,line}); }
-function truckCostWhy(e,i){ return i===1&&team(G.user).indie&&spendable(G.user)-Math.max(0,(G.spend.etc||0)-(G.spend.trC||0))-(G.spend.fan||0)<e.data.F.cost?`독립구단의 가용 현금이 부족합니다(${money(e.data.F.cost)} 필요).`:''; }
+function truckCostWhy(e,i){ if(i===1&&b3Of(G.user))return opsFunds(G.user)<e.data.F.cost?`운영비가 부족합니다(${money(e.data.F.cost)} 필요, 남은 운영비 ${money(opsFunds(G.user))}).`:''; return i===1&&team(G.user).indie&&spendable(G.user)-Math.max(0,(G.spend.etc||0)-(G.spend.trC||0))-(G.spend.fan||0)<e.data.F.cost?`독립구단의 가용 현금이 부족합니다(${money(e.data.F.cost)} 필요).`:''; }
 EVH.truck={ can:truckCostWhy, pick(e,i){ const why=truckCostWhy(e,i); if(why)return why; const {F}=e.data; prInit();
     if(i===0){ G.pr.fan=clamp(G.pr.fan+F.fan[0],0,100); G.pr.press=clamp(G.pr.press+1,0,100); return '입장문이 나갔습니다. "팬 여러분의 질책을 무겁게 받아들입니다." 시위대는 일단 해산했습니다.'; }
     if(i===1){ if(team(G.user).indie)ledgerPay(G.user,'opsP',F.cost,{me:true}); else ledgerMe('etc',F.cost); G.pr.fan=clamp(G.pr.fan+F.fan[1],0,100); return '팬 대표들과 두 시간 넘게 이야기했습니다. 다 풀리지는 않았지만 "들어 주긴 했다"는 반응입니다.'; }
