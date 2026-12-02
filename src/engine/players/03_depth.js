@@ -55,6 +55,11 @@ function makeLineup(tid,pool){
   for(let it=0;it<6;it++){ let better=false; const P=ORDER.filter(pos=>ln[pos]&&!fixed.has(pos));
     for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){ const a=P[i], b=P[j], x=ln[a], y=ln[b]; if(sc(y,a)+sc(x,b)>sc(x,a)+sc(y,b)+.3){ ln[a]=y; ln[b]=x; better=true; } }
     for(const pos of P){ const x=ln[pos]; for(const q of bats){ if(used.has(q.id))continue; if(sc(q,pos)>sc(x,pos)+.3){ used.delete(x.id); used.add(q.id); ln[pos]=q; better=true; break; } } }
+    /* Cafe 12-02: a 1B who is a 100% RF stayed at 1B and a weak RF backup took right field while a good 1B sat on the bench. Neither a swap nor a
+       bench swap reaches that: starter y slides from b to a, the starter x at a sits, the best bench bat q takes b. Best such move, same for every club,
+       no RNG. Off while the world is built so new worlds match */
+    if(!WORLD_BUILD){ let mv=null, gb=.3; for(const a of P)for(const b of P){ if(a===b)continue; const x=ln[a], y=ln[b], d0=sc(y,a)-sc(x,a)-sc(y,b); for(const q of bats){ if(used.has(q.id))continue; const g=d0+sc(q,b); if(g>gb){ gb=g; mv=[a,b,x,y,q]; } } }
+      if(mv){ const [a,b,x,y,q]=mv; ln[a]=y; ln[b]=q; used.delete(x.id); used.add(q.id); better=true; } }
     if(!better)break; }
   promFloor(tid,ln,bats,used,sc);
   return ln;
