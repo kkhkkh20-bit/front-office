@@ -57,7 +57,7 @@ function allStarSelect(){
     for(const x of P){if(L.length>=26)break;add(x,false,'전반기 기록을 바탕으로 추천');}
     A.teams[side]=L;
   }
-  G.allStars[y]=A;
+  G.allStars[y]=A; try{ asgFanRank(A,pool); }catch(e){} /* 팬 투표 순위(93c, 올스타 화면 명단) */
   for(const side of ['나눔','드림'])for(const x of A.teams[side]){
     const p=G.players[x.id],label=`${y} 올스타(${side})`;if(!(p.aw||[]).includes(label))addAward(p,label);
   }
@@ -84,7 +84,7 @@ function allStarDaily(){
       const label=`${G.year} 올스타(${side})`;if(!(x.p.aw||[]).includes(label))addAward(x.p,label);
 
     }
-    asgFillPending(A,pool,ev);
+    asgFillPending(A,pool,ev); try{ asgFanRank(A,pool); }catch(e){}
   }
   asgReplacementNews(A);if(asgRetryDue(A))try{asgEvent(A);}catch(e){console.error(e);}
 }
