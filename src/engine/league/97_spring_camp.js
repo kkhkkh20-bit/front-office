@@ -79,7 +79,7 @@ function sprcRefund(tid,P,lvl){ const old=P['c'+lvl]||0,back=Math.round(old*.7),
 function sprcCharge(tid,P,lvl,k,c){ const user=ledger(tid,'etc',c,{ho:c?'스프링캠프 예약':null}); P['s'+lvl]=k; P['c'+lvl]=c; P['pay'+lvl]={tid,ep:G.spEp,mode:user?'ledger':'cash'}; P.c=(P.c1||0)+(P.c2||0); }
 /* 예약: 성공하면 비용을 내고 자리를 잡는다. 이미 잡은 자리를 바꾸면 위약금 30%를 뺀 나머지를 돌려받는다 */
 /* Cash a camp booking may use. An independent club pays from cash, and its earlier bookings sit unpaid in the etc ledger until settlement, so they are taken out here like fan events and sponsor sales (cafe review 11-22: 6.6억 then 2.2억 both booked on 7억). Parent-company clubs' etc is covered by the owner budget, unchanged */
-function sprcFree(tid){ const c=Math.max(0,spendable(tid)); if(tid!==ME()||!team(tid).indie)return c; const S=G.spend||{}; return c-(S.fan||0)-Math.max(0,(S.etc||0)-(S.trC||0)); }
+function sprcFree(tid){ const c=opsFunds(tid); /* owner 12-02: camps are running costs, paid from cash (opsFunds) */ if(tid!==ME()||!team(tid).indie)return c; const S=G.spend||{}; return c-(S.fan||0)-Math.max(0,(S.etc||0)-(S.trC||0)); }
 function sprcBook(lvl,k){ if(G.unemp)return '구단을 맡고 있지 않습니다.'; if(!sprcOpen())return '캠프 장소는 11월부터 1월 24일까지 정합니다.'; lvl=+lvl; const D=(lvl===1?SPRC1:SPRC2)[k]; if(!D)return '없는 장소입니다.';
   const P=sprcPlan(G.user), key=lvl===1?'s1':'s2'; if(P[key]===k)return ''; if(sprcTaken(lvl,k)>=D.sl&&!sisSite(G.user,lvl,k))return `${D.l}은(는) 이미 다른 구단으로 꽉 찼습니다.`; /* 자매구단이 자리를 마련해 준다 */
   const f=P.fail[lvl+k]; if(f!=null&&G.day-f<7)return `${D.l} 측과 협상이 결렬된 지 얼마 안 됐습니다. ${7-(G.day-f)}일 뒤 다시 시도할 수 있습니다.`;
