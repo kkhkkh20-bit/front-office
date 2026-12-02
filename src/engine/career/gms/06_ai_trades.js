@@ -103,7 +103,7 @@ function aiTitleShot(t){ if(WORLD_BUILD||!t||t.id===ME()||t.indie||(t.cash||0)<0
   try{ return aiWinLv(t)===2; }catch(e){ return false; } }
 /* how far an all-in / title-race AI club buys over the cap: its owner's limit (capOwnerLim, up to 30% in a title race), never less than the old 6% */
 function aiCapCeil(t){ return 1+Math.max(.06,capOwnerLim(t)); }
-function aiStrapped(t){ return !!t&&!t.indie&&t.id!==ME()&&(t.cash||0)<3000&&signFunds(t.id)<0; }
+function aiStrapped(t){ return !!t&&!t.indie&&t.id!==ME()&&(t.cash||0)<3000&&spendable(t.id)<0; }
 function aiFlush(t){ return !!t&&!t.indie&&t.id!==ME()&&(t.cash||0)>=3000&&spendable(t.id)>=1500; }
 function aiCashSell(){ if(WORLD_BUILD)return 0; const per=period(), o=dobj(G.day); const win=per==='season'?G.day>=KD(5,1)&&G.day<=tradeDL():(per==='off'||per==='pre')&&(o.m===12||o.m===1||o.m===2); if(!win||(G.draft&&!G.draft.done)||lgTradeN()>=18)return 0;
   const cap=capOf(sponSeason()); let n=0, TR=null, mean=0;
