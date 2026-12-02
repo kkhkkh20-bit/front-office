@@ -9575,6 +9575,12 @@ header.ibm-h>.ph-w>.av{width:76px;height:76px;border-radius:10px}
 @media(max-width:700px){.fa-final-decision>p.small:not(.warn){display:none}.fa-final-decision .talk{display:flex;gap:6px;flex-wrap:wrap}.fa-final-decision .talk .btn{flex:1 1 auto}}
 /* manager candidate comparison table (02_work_tabs mgrCmpTable) */
 .mgr-cmp{margin:0 0 10px}.mgr-cmp td,.mgr-cmp th{padding:6px 8px;white-space:nowrap}.mgr-cmp .num{text-align:center;font-variant-numeric:tabular-nums}.mgr-cmp td.good{color:var(--good,#6fe39a)}.mgr-cmp td.bad{color:var(--bad,#ff7b7b)}
+/* manager comparison table on wide screens (cafe 12-02 리아네트: columns drifted from headers and the candidate cards below were squeezed) */
+.mgr-cmp{max-height:232px;overflow:auto}
+.mgr-cmp table{width:auto;min-width:0}
+.mgr-cmp th,.mgr-cmp td{text-align:center!important}
+.mgr-cmp th:first-child,.mgr-cmp td:first-child{text-align:left!important}
+.mgr-cmp th:last-child,.mgr-cmp td:last-child{text-align:right!important}
 /* Draft room, mock drafts, showcase (owner 12-02, 34_draft_room.js) */
 .droom{display:grid;gap:8px;min-width:0}
 .dr-ctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
