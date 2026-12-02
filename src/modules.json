@@ -39,6 +39,7 @@
       "src/engine/draft/13_amateur_league.js",
       "src/engine/draft/13d_hs_buzz.js",
       "src/engine/draft/13c_hs_dir.js",
+      "src/engine/draft/13e_hs_recruit.js",
       "src/engine/draft/13b_am_depth.js",
       "src/engine/contracts/12_foreign.js",
       "src/engine/players/13_roster.js",
@@ -194,6 +195,7 @@
       "src/engine/career/91_person_ledger.js",
       "src/engine/staff/90_mgr_scenes.js",
       "src/engine/staff/91_schools.js",
+      "src/engine/staff/91b_school_rules.js",
       "src/engine/staff/92_own_scenes.js",
       "src/engine/staff/92b_talk_color.js",
       "src/engine/staff/92c_talk_info.js",
@@ -542,6 +544,7 @@
       "src/css/zz_features/33_foreign_links.css",
       "src/css/zz_features/40_review_fixes.css",
       "src/css/zz_features/41_forty_man.css",
+      "src/css/zz_features/41_hs_program.css",
       "src/css/zz_features/42_menu_compact.css",
       "src/css/zz_features/43_mobile_scale.css"
     ],
