@@ -163,11 +163,19 @@ function face17Idx(p){ if(typeof FACE17==='undefined'||typeof FACE6==='undefined
  - FACE21 번호표 모듈(v21 아마추어 200명, docs/asset-requests/2026-11-17-codex-v21-amateur-faces.md: base·pitch·h·ids[{a,g}])을 더하면 아래가 켜진다. 그 전에는 아무것도 하지 않는다
  - 배정 G.fam[선수]={k:'21',c:칸}: 같은 아마추어는 늘 같은 얼굴. 지금 드래프트 대상끼리 덜 쓰인 얼굴부터, 나이 가까운 얼굴. 고교 hs_home·대학 univ
  - 지명되면 같은 신원의 구단 홈 유니폼 시트(FACE21 팀 변형, 구단 열쇠는 FACE21.teams 또는 v18과 같은 표)로 잇는다 */
+// Visual review of the complete amateur catalog, 2026-12-03. Source indexes never move.
+const AM_PORTRAIT_AGE_EXCLUDED=new Set([0,3,5,7,8,9,10,12,13,14,17,18,20,21,22,25,27,28,37,39,42,43,44,45,46,47,48,51,55,58,59,61,62,63,64,65,68,73,77,80,83,87,88,93,94,95,97,98,101,108,110,115,117,118,119,123,128,134,138,139,141,143,147,152,156,158,165,168,169,171,172,173,174,177,178,181,182,183,185,186,187,188,189,191,195,197]);
 function amFaceOn(p){ return !!p&&!!p.prospect&&!p.foreign&&p.team==null&&p.id!=null&&!p.persona; }
 function amIdx(p){ if(typeof FACE21==='undefined'||!FACE21.ids||!FACE21.ids.length||!G||G.f6off||!p||p.id==null)return null; const M=G.fam||(G.fam={}), cur=M[p.id];
-  if(cur&&cur.k==='21'&&FACE21.ids[cur.c])return cur; if(!amFaceOn(p))return null; /* 지명된 선수는 받은 얼굴 그대로, 아마추어 때 배정이 없으면 새로 주지 않는다 */
+  if(cur&&cur.k==='21'&&FACE21.ids[cur.c]){
+    if(!AM_PORTRAIT_AGE_EXCLUDED.has(cur.c))return cur;
+    // Repair this player only, including drafted alumni. Independent of browsing order and main RNG.
+    let c=rngHash('am-portrait-age-1203',p.id)%FACE21.ids.length;
+    while(AM_PORTRAIT_AGE_EXCLUDED.has(c))c=(c+1)%FACE21.ids.length;
+    return M[p.id]={...cur,c};
+  } if(!amFaceOn(p))return null; /* 지명된 선수는 받은 얼굴 그대로, 아마추어 때 배정이 없으면 새로 주지 않는다 */
   const U={}; for(const id of Object.keys(M)){ const q=G.players[id]||(G.amU&&G.amU.L&&G.amU.L[id]); if(!q){ delete M[id]; continue; } if((q.prospect||q.gy)&&M[id].k==='21')U[M[id].c]=(U[M[id].c]||0)+1; } /* 저학년(G.amU)도 같은 얼굴을 지켜 졸업 학년까지 이어 간다(스카우트 1단계 관찰 명단) */ /* 사라진 선수 배정은 지운다 */
-  const ad=c=>Math.round(Math.abs(FACE21.ids[c].a-(p.age||19))/3); const C=FACE21.ids.map((x,i)=>i).sort((a,b)=>(U[a]||0)-(U[b]||0)||ad(a)-ad(b)||hn('fam'+a,p.id)-hn('fam'+b,p.id));
+  const ad=c=>Math.round(Math.abs(FACE21.ids[c].a-(p.age||19))/3); const C=FACE21.ids.map((x,i)=>i).filter(c=>!AM_PORTRAIT_AGE_EXCLUDED.has(c)).sort((a,b)=>(U[a]||0)-(U[b]||0)||ad(a)-ad(b)||hn('fam'+a,p.id)-hn('fam'+b,p.id));
   return M[p.id]={k:'21',c:C[0]}; }
 /* 시트 한 장: A·B × 128·256·384 × 변형(고교 hs_home, 대학 univ, 구단 열쇠) */
 function amVar(p){ if(p.team==null)return p.college?'univ':'hs_home'; const T=FACE21.teams||FACE6.v18&&FACE6.v18.teams||{}, direct=T[String(p.team)];

@@ -55,18 +55,18 @@ const SCHOOL_PORTRAIT_KITS={
  "제주고":["#24262a","#eeefec"],
  "마산용마고":["#282729","#f2efec"]
 };
-let schoolPortraitRoster=null;
 function schoolPortraitKey(p){return p.amDep||p.id;}
 const SCHOOL_PORTRAIT_AM_OFFSET=SCHOOL_ADULT_PHOTOS.length+PORTRAITS27.pro.small.length;
+// Age review: exclude mature-looking pro photos only from the school family; retain all source indexes.
+const SCHOOL_PORTRAIT_AGE_EXCLUDED=new Set([9,10,11,13,14,16,17,22,23,24,25,28,29,33,34,35,40,41,45,46,47,50,51,52,53,57,58,59,62,63,64,65]);
 // Near-identical images identified in a side-by-side review. Keep slot numbers stable for saved players.
-const SCHOOL_PORTRAIT_EXCLUDED=new Set([23,32,35,45,65,74,101,149,172,174,177,180,181,183,185,186,190,200,207,208,213,217,220,222,248,261,290].map(n=>SCHOOL_PORTRAIT_AM_OFFSET+n));
+const SCHOOL_PORTRAIT_EXCLUDED=new Set([...SCHOOL_PORTRAIT_AGE_EXCLUDED,...[23,32,35,45,65,74,101,149,172,174,177,180,181,183,185,186,190,200,207,208,213,217,220,222,248,261,290].map(n=>SCHOOL_PORTRAIT_AM_OFFSET+n)]);
 function schoolPortraitSlotOK(slot,size){
  return Number.isInteger(slot)&&slot>=0&&slot<size&&!SCHOOL_PORTRAIT_EXCLUDED.has(slot);
 }
 function schoolPortraitAssignments(rosters,size){
  const slots=G.schoolFaces||(G.schoolFaces={});
- if(schoolPortraitRoster===rosters)return slots;
- schoolPortraitRoster=rosters;
+ // Revalidate saved slots even when the roster object survives a save reload.
  const totals=new Uint16Array(size),groups=[];
  for(const {lvl,B,P} of Object.values(rosters)){
   if(lvl!=='hs')continue;
