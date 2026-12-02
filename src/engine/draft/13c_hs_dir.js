@@ -163,7 +163,8 @@ function hsDirDaily(o){ const J=hsDir(); if(!J||WORLD_BUILD>0)return; const S=hs
     try{ mail(J.n,`${G.year} 시즌 정리`,`주말리그 ${r?`${r[0]}승 ${r[1]}패${r[2]?` ${r[2]}무`:''}`:'기록 없음'}${tr.length?` · ${tr.map(x=>x.n+' '+x.res).join(', ')}`:''}. 9~12월에 중학교 3학년 영입(12월 말 결정)과 동계 전지훈련을, 12월에 감독 재계약을 정합니다.`,{kind:'경력'}); }catch(e){} }
   if(o&&o.m===12&&o.d===1&&S.coach&&!S.coach.tmp&&!(J.rn&&J.rn.y===G.year)){ const dem=hsdDemand(); J.rn={y:G.year,dem,st:0};
     try{ mail(J.n,`${S.coach.name} 감독 재계약`,`1년 계약이 끝납니다. 요구 연봉 ${money(dem)}(지금 ${money(S.coach.sal||0)}). 답하지 않으면 1월 1일에 요구대로 재계약합니다.`,{kind:'경력',acts:[{l:'재계약',a:'hsdRenew',v:'1'},{l:'결별',a:'hsdRenew',v:'0'}]}); }catch(e){} }
-  if(o&&o.m===12&&o.d===31)try{ hsdMsDecide(); }catch(e){ console.error(e); } }
+  if(o&&o.m===12&&o.d===31)try{ hsdMsDecide(); }catch(e){ console.error(e); }
+  try{ hsfDaily(o); }catch(e){ console.error(e); } } /* training plan, walk-ons, season events (13f_hs_season) */
 function hsDirLeave(why){ const J=hsDir(); if(!J)return '맡은 학교가 없습니다.'; const S=hsDirSchool(); if(S)S.acct=Math.round(J.bud); (G.hsdHist=G.hsdHist||[]).push({n:J.n,y0:J.y0,y1:G.year,why,log:J.log.slice(-12)}); G.hsDir=null; G.hsdCand=null;
   try{ wire('아마',`${meName()||'운영 이사'}, ${J.n} 운영 이사 ${why==='pro'?'떠나 프로 구단 단장으로':'사임'}`); }catch(e){} return ''; }
 function hsDirQuit(){ return hsDirLeave('quit'); }

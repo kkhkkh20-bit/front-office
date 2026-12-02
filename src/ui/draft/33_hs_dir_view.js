@@ -57,15 +57,41 @@ function hsdRecView(J,S){ const M=hsdMs(), m=dobj(G.day).m;
     top=`<p class="small">이번 달 방문 <b>${vl}</b>/${HSD_VIS} · 회비 감면 ${M.off}/3 ${M.dec?'· <b>영입 끝(1월 1일 입학)</b>':'· 12월 31일 결정'}</p><div class="hsd-mss">${rows}</div>`; }
   const TL=hsdTrList(), T=J.trY&&J.trY.y===G.year?J.trY.n:0;
   const tr=`<section class="card"><h2 class="sec">전학 영입 <small class="muted">${T}/2</small> ${hiI('같은 권역에서 자기 학교 같은 포지션에 선배·동기가 많아 출전이 어려운 1·2학년. 설득 한 번에 방문 1번. 전학이 승인되면 6개월 동안 경기에 나갈 수 없습니다(창단 1년 안의 팀은 예외).')}</h2>${TL.length?TL.map(({e,est})=>`<div class="hsd-row"><span class="small"><button class="lnk" data-a="amP" data-v="${e.id}">${esc(e.n)}</button> <span class="muted">${esc(e.s)} ${amGrade(e,G.year)}학년 · ${e.P?'투수':POSK[e.pos]||e.pos}</span> · ${amTierOf(est.v)}</span><span class="row gap"><span class="small">${Math.round(hsdTrOdds(e)*100)}%</span><button class="btn small" data-a="hsdTr" data-v="${e.id}"${e.trA===G.year||T>=2||!hsdVisLeft()?' disabled':''}>설득</button></span></div>`).join(''):'<p class="small muted">대상 없음</p>'}</section>`;
-  return `<div class="hsd-grid2 hsd-rec"><section class="card"><h2 class="sec">신입생 영입 ${hiI('중학교 3학년(같은 권역). 확률은 연고 학교·경쟁 학교와 견준 우리 학교 몫입니다.\n출전 기회(같은 포지션 선배 수), 학교 명성, 시설, 감독 명성, 3년 지명 실적, 학교 전력, 회비(9~12월 받은 회비 평균), 학부모 불만이 들어갑니다. 방문(선수당 3번, 한 달 '+HSD_VIS+'번)하면 오르고 그 선수가 중시하는 것을 알게 됩니다.\n회비 감면: 2학년까지 회비 절반, 한 해 3명. 금품 제공은 없습니다.')}</h2>${top}</section>${tr}</div>`; }
+  return `<div class="hsd-grid2 hsd-rec"><section class="card"><h2 class="sec">신입생 영입 ${hiI('중학교 3학년(같은 권역). 확률은 연고 학교·경쟁 학교와 견준 우리 학교 몫입니다.\n출전 기회(같은 포지션 선배 수), 학교 명성, 시설, 감독 명성, 3년 지명 실적, 학교 전력, 회비(9~12월 받은 회비 평균), 학부모 불만이 들어갑니다. 방문(선수당 3번, 한 달 '+HSD_VIS+'번)하면 오르고 그 선수가 중시하는 것을 알게 됩니다.\n회비 감면: 2학년까지 회비 절반, 한 해 3명. 금품 제공은 없습니다.')}</h2>${top}</section>${hsfWoView(J,S)}${tr}</div>`; }
 function hsdGameView(J,S){ const n=J.n, L=G.amL&&G.amL.y===G.year?G.amL:null, res=L&&L.res&&L.res[n]?L.res[n].slice().reverse():[]; const tn=k=>((AM_TOURS().find(t=>t.k===k)||{}).n)||'주말리그';
   return `<section class="card"><h2 class="sec">최근 경기</h2>${res.length?`<div class="list">${res.slice(0,10).map(([d,op,rs,ra,tag,inn])=>`<div class="hsj-g"><span class="small muted">${dsh(d)} ${esc(tn(tag))}</span><span>${esc(op)}</span><b class="${rs>ra?'good':rs<ra?'bad':''}">${rs>ra?'승':rs<ra?'패':'무'} ${rs}:${ra}${inn&&inn<9?` <i class="small muted">${inn}회</i>`:''}</b></div>`).join('')}</div>`:'<p class="small muted">아직 경기가 없습니다. 주말리그는 3월 둘째 주말에 열립니다.</p>'}</section>`; }
+/* ---------- training / season events tab (13f_hs_season) ---------- */
+function hsfTrainView(J,S){ const P=hsfPlan(), k=hsfMk(), locked=!!(J.tp&&J.tp.mk===k), Y=G.year;
+  const btn=(f,h)=>`<button data-a="hsfPlan" data-v="${f}:${h}" class="${P.f===f&&P.h===h?'on':''}"${locked&&!(P.f===f&&P.h===h)?' disabled':''}>${HSF_TP[f].n}${h?' 고강도':''}</button>`;
+  const T=hsfTiltMap(Y), tl=Object.entries(T||{}).filter(([x,v])=>v).map(([x,v])=>`${TOOLK[x]||x} ${v>0?'+':''}${v}`).join(' · ');
+  const cur=hsfYearRec(Y), mons=cur?Object.keys(cur.m).map(Number).sort((a,b)=>a-b).map(m=>`${m}월 ${HSF_TP[cur.m[m][0]].n}${cur.m[m][1]?'↑':''}`).join(' · '):'';
+  const hurt=hsfMembers().filter(x=>hsfOut(x)>G.day).map(x=>`${esc(x.n)} ~${dmd(hsfOut(x))}`);
+  const plan=`<section class="card"><h2 class="sec">훈련 계획 ${hiI('한 달에 한 번 바꿀 수 있고 달마다 기록됩니다. 1월 1일 겨울 성장에 지난해 열두 달이 들어갑니다(한 달에 집중 능력 +'+HSF_G+', 나머지 -'+Math.round(HSF_G*HSF_X*1000)/1000+', 고강도 ×'+HSF_HARD+', 최대 ±'+HSF_TILT_MAX+').\n실전: 3~8월 경기력 +'+HSF_GAME_E+'(고강도 ×1.5), 겨울 성장 한 달 -'+HSF_GAME_G+'.\n고강도: 다음 달 1일 선수마다 '+Math.round(HSF_INJ*100)+'%(기초체력은 '+Math.round(HSF_INJ*60*10)/10+'%) 확률로 3~8주 부상.\n균형·보통은 다른 학교 감독들과 같습니다(기울기·부상 없음).')}</h2>
+    <div class="seg hsd-seg hsf-seg" role="group">${Object.keys(HSF_TP).map(f=>btn(f,0)).join('')}</div>
+    <div class="seg hsd-seg hsf-seg" role="group">${['fit','tech','game'].map(f=>btn(f,1)).join('')}</div>
+    <p class="small">${esc(HSF_TP[P.f].d)}${locked?' <span class="muted">· 이번 달은 이미 바꿈</span>':''}</p>
+    <p class="small muted">${Y} 기록: ${mons||'-'}</p>
+    <p class="small">내년 1월 겨울 성장 기울기(지금까지): ${tl||'없음'}</p>
+    ${hurt.length?`<p class="small bad">출전 불가: ${hurt.join(', ')}</p>`:''}</section>`;
+  const pend=hsfEvPending(), ev=`<section class="card"><h2 class="sec">행사·사건 ${hiI('학부모 총회(2월), 주말리그 개막(3월), 프로 스카우트 방문(5월), 최저학력제 기말고사(6월), 전국대회 4강 에이스 연투, 전국체전 시·도 대표(10월). 드물게 운동부 폭력 신고가 들어옵니다(코치가 많을수록 줄어듭니다). 결정은 메일 버튼이나 여기서 합니다.')}</h2>
+    ${pend.map(E=>{ const D=HSF_EVT[E.k]; return `<div class="hsf-ev"><b>${esc(D.t)}</b>${D.o.map((o,i)=>`<div class="hsd-row"><span class="small">${esc(o[0])} <span class="muted">${esc(o[1])}</span></span><button class="btn small${i===0?' primary':''}" data-a="hsfAns" data-v="${esc(E.id)}:${i}">${esc(o[0])}</button></div>`).join('')}</div>`; }).join('')}
+    ${(J.evL||[]).length?`<div class="list">${J.evL.slice(0,10).map(x=>`<div class="item row between"><span class="small">${esc(x.t)}</span><span class="small muted ${x.tone>0?'good':x.tone<0?'bad':''}">${dsh(x.d)}</span></div>`).join('')}</div>`:'<p class="small muted">아직 없습니다.</p>'}
+    ${G.hsfCt&&G.hsfCt.y===Y?`<p class="small">전국체전 대표 ${G.hsfCt.reps.length}개교${G.hsfCt.reps.some(x=>x.n===J.n)?' · <b>우리 학교 출전</b>':''}${G.hsfCt.w?` · 금메달 ${esc(G.hsfCt.w)}`:''}</p>`:''}</section>`;
+  return `<div class="hsd-grid2">${plan}${ev}</div>`; }
+/* 입부 테스트 + this year's freshmen (Jan~Feb, rec tab) */
+function hsfWoView(J,S){ const m=dobj(G.day).m, Y=G.year; if(m>2)return ''; const W=hsfWo(), fr=Object.values(amPipe().L).filter(e=>!e.c&&e.s===J.n&&e.gy===Y+2&&!(W&&W.adm.includes(e.id)));
+  const est=e=>{ const x=e.wo?hsfWoEst(e):amEstU(e,G.user); const sd=x.sd||6; const lo=amTierOf(x.v-sd*.8), hi=amTierOf(x.v+sd*.8); return lo===hi?lo:lo+'~'+hi; };
+  const row=(e,b)=>`<div class="hsd-row"><span class="small">${esc(e.n)} <span class="muted">${e.P?'투수':POSK[e.pos]||e.pos} · ${e.ht}cm</span> · ${est(e)}</span>${b||''}</div>`;
+  const wo=W?W.L.map(e=>{ const done=W.adm.includes(e.id), w=done?'':hsfWoWhy(e.id); return row(e,done?'<span class="pill acc">입부</span>':`<button class="btn small" data-a="hsfAdmit" data-v="${e.id}"${w?` disabled title="${esc(w)}"`:''}>입부</button>`); }).join(''):'<p class="small muted">1월 2일에 입부 테스트 지원자가 나옵니다.</p>';
+  return `<section class="card"><h2 class="sec">입부생 점검 · 입부 테스트 <small class="muted">${W?W.adm.length:0}/${HSF_WO_MAX} · 부원 ${hsdSquad(J.n)}/${HSF_SQ_MAX}</small> ${hiI('신입생: 9~12월 영입으로 온 1학년(어림 평가). 입부 테스트: 같은 권역에서 일반 입부를 원한 학생들. 대부분 평범하지만 늦게 크는 학생이 섞여 있을 수 있습니다. 2월 말까지 한 해 '+HSF_WO_MAX+'명. 부원이 늘면 회비 수입과 식비·대회비가 함께 늘고, 같은 포지션 선배가 많아 다음 영입의 출전 기회 매력이 줄어듭니다.')}</h2>
+    <h4 class="hsd-sub">올해 신입생 ${fr.length}명</h4>${fr.length?fr.map(e=>row(e)).join(''):'<p class="small muted">없음</p>'}
+    <h4 class="hsd-sub">입부 테스트</h4>${wo}</section>`; }
 function hsDirView(){ const J=hsDir(); if(!J)return hsdOpenView();
   const S=hsDirSchool(); if(!S)return ''; const n=J.n, L=G.amL&&G.amL.y===G.year?G.amL:null, rec=L?hsDirRec(L,n):null, tours=L?hsDirTours(L,n):[];
   const head=`<section class="card hsj-h"><div class="row between"><h2 class="sec">${esc(n)} 야구부 <small class="muted">${esc(S.area)} · 전력 ${S.lv} · 운영 이사</small></h2><span class="row gap"><button class="btn small" data-a="amSch" data-v="${esc(n)}">학교 전체</button><button class="btn small" data-a="hsdQuit">사임</button></span></div>
     <div class="hsj-kpi"><div><span>계좌</span><b class="${J.bud<0?'bad':''}">${hsdM(J.bud)}</b></div><div><span>학부모 불만 ${hiI('회비·분담금·적자로 오르고 우승·지명으로 내려갑니다. 75 이상이면 학교운영위원회 경고, 88 이상이 두 달 이어지면 회비를 강제로 내립니다. 영입에도 불리합니다.')}</span><b class="${J.dis>=75?'bad':J.dis<=30?'good':''}">${J.dis}</b></div><div><span>올해</span><b>${rec?`${rec[0]}승 ${rec[1]}패${rec[2]?` ${rec[2]}무`:''}`:'개막 전'}${tours.filter(t=>t.res!=='탈락').length?' · '+tours.filter(t=>t.res!=='탈락').map(t=>`${esc(t.n)} ${t.res}`).join(' · '):''}</b></div><div><span>학교 명성 ${hiI('학교 전력, 최근 5년 전국대회 우승·준우승, 프로 졸업생 수와 수준, 최근 3년 지명으로 정해집니다. 신입생 선호·동문회 후원·후원 제안에 들어갑니다. 내 명성(단장 개인) '+Math.round(G.rep??40)+'.')}</span><b>${hsPrestige(n)} <small class="muted">${hsPrestigeLbl(hsPrestige(n))}</small></b></div></div></section>`;
-  const it=inTabs('hsd',[['fin','재정'],['staff','지도자'],['fac','시설'],['rec','영입'],['game','경기']]);
-  const body=it.cur==='staff'?hsdStaffView(J,S):it.cur==='fac'?hsdFacView(J,S):it.cur==='rec'?hsdRecView(J,S):it.cur==='game'?hsdGameView(J,S):hsdFinView(J,S);
+  const it=inTabs('hsd',[['fin','재정'],['staff','지도자'],['fac','시설'],['rec','영입'],['tr','훈련·행사'],['game','경기']]);
+  const body=it.cur==='staff'?hsdStaffView(J,S):it.cur==='fac'?hsdFacView(J,S):it.cur==='rec'?hsdRecView(J,S):it.cur==='game'?hsdGameView(J,S):it.cur==='tr'?hsfTrainView(J,S):hsdFinView(J,S);
   return `<div class="hsj">${head}${it.bar}${body}</div>`; }
 /* school screen card: facilities, league support, pro farm support, donations (every school, 91b_school_rules) */
 function schSupportCard(S){ if(!S)return ''; const fc=schFac(S), tx=schFacTxt(S), L=S.ls&&S.ls.y===G.year?S.ls:null, ban=schLsBan(S);
@@ -106,7 +132,11 @@ Object.assign(A,{
   hsdTr(v){ const e=hsdTransfer(+v||v); toast(e||'전학이 승인됐습니다. 6개월 뒤부터 경기에 나갑니다.'); save(); render(); },
   schFarm(v){ const e=schFarm(v); toast(e||`${v} 팜 지원을 시작했습니다.`); save(); render(); },
   schClinic(v){ toast(schClinic(v)); save(); render(); },
-  schPrac(v){ toast(schPractice(v)); save(); render(); }
+  schPrac(v){ toast(schPractice(v)); save(); render(); },
+  hsfPlan(v){ const [f,h]=String(v).split(':'); const e=hsfSetPlan(f,+h); toast(e||`훈련 계획: ${HSF_TP[f]?HSF_TP[f].n:''}${+h?' 고강도':''}`); save(); render(); },
+  hsfAdmit(v){ const e=hsfWoAdmit(v); toast(e||'입부를 허락했습니다.'); save(); render(); },
+  hsfAns(v){ const s=String(v), i=s.lastIndexOf(':'); const e=hsfAns(s.slice(0,i),s.slice(i+1)); toast(e||'정했습니다.'); save(); render(); },
+  lcalHb(v){ const e=lcalHbAns(v); toast(e||(String(v)==='1'?'현충일 호국보훈 유니폼을 준비합니다.':'평소 유니폼으로 치릅니다.')); save(); render(); }
 });
 Object.assign(GUARD,{
   hsdTake(v){ if(hsDirWhy(v))return null; const S=schList()[v]; return {head:'고교 운영 이사',kind:'경력',noMail:true,subj:`${v} 야구부 운영 이사를 맡을까요?`,ok:'부임',no:'취소',lines:[`전력 ${S.lv} · 감독 ${S.coach?S.coach.name:'-'} · 계좌 ${money(hsdSeed(S))} · 회비 월 ${schFeeOf(S)}만 원`,'학부모 회비로 감독·코치 연봉과 운영비를 냅니다.','프로 단장 제의는 계속 받습니다. 프로로 가면 학교를 떠나고, 감독·시설·계좌는 학교에 남습니다.']}; },
