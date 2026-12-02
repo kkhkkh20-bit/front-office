@@ -217,10 +217,13 @@ function aiYsUp(tid){ if(tid===ME()||period()!=='season'||G.day<KD(5,1)||preSett
   const c=ysList(tid).filter(p=>!p.foreign&&healthy(p)&&!(p.joinY>G.year)).sort((a,b)=>keepScore(b)-keepScore(a))[0]; if(!c)return 0;
   const reg=domestic(tid).filter(p=>!p.ys&&!p.e1&&!(p.joinY>G.year)&&!milServing(p)).sort((a,b)=>keepScore(a)-keepScore(b)); if(reg.length<10)return 0;
   const bar=reg.slice(0,10).reduce((a,p)=>a+keepScore(p),0)/10; if(keepScore(c)<bar+3)return 0;
-  if(rosterN(tid)>=ROSTER_MAX){ const w=reg.find(p=>ysOk(p)); if(!w||keepScore(c)<keepScore(w)+3)return 0; ysSet(w); }
+  if(rosterN(tid)>=ROSTER_MAX||ysRoomFull(tid,c)){ const w=reg.find(p=>ysOk(p)); if(!w||keepScore(c)<keepScore(w)+3||ysRoomFull(tid,c,w))return 0; ysSet(w); } /* 정원 판정은 사용자 fromYS와 같다: 다음 개막 합류·전역 예정까지 센다(로스터 리뷰 12-02: AI만 68명을 넘겨 올렸다). 맞바꿀 선수는 내리기 전에 그 선수를 뺀 인원으로 미리 본다 */
   if(rosterN(tid)>=ROSTER_MAX)return 0; ysUnset(c); return 1; }
+/* 육성선수 p를 정식으로 올릴 자리가 없는가(사용자·AI 같은 기준): 복무 중이면 전역일 인원, 아니면 지금 인원, 그리고 다음 개막 인원(합류·전역 예정 포함). ex: 맞바꿔 육성으로 내릴 선수(아직 안 내림) */
+function ysRoomFull(tid,p,ex){ const d=milServing(p)?p.mil.until:G.day, od=rosterOpenDay(); const reg=(q,dd)=>!!q&&q.team===tid&&!q.ys&&!(q.joinY>dobj(dd).y)&&!milOn(q,dd)&&!(q.frehab&&q.frehab!=='hold');
+  return milRosterAt(tid,d)-(reg(ex,d)?1:0)>=ROSTER_MAX||(!milOn(p,od)&&rosterProj(tid)-(reg(ex,od)?1:0)>=ROSTER_MAX); }
 const ysOver=()=>ysList(G.user).filter(p=>!(p.joinY>G.year)).length>YS_MAX;
-function fromYS(id){ const p=G.players[id]; if(!p||!p.ys||p.team!==G.user||G.unemp)return '대상이 아닙니다.'; if(period()==='season'&&G.day<KD(5,1)&&!ysOver())return '육성선수는 5월 1일부터 정식 선수로 등록할 수 있습니다.'; /* over the limit (old trade bug, cafe 11-22): early registration is the way out besides release */ if(period()==='post'||preSettle())return '포스트시즌과 결산 전에는 정식 선수로 새로 등록할 수 없습니다.'; const d=milServing(p)?p.mil.until:G.day; if(milRosterAt(G.user,d)>=ROSTER_MAX||(!milOn(p,rosterOpenDay())&&rosterProj(G.user)>=ROSTER_MAX))return `정식 로스터가 전역·합류 예정 인원을 포함해 ${ROSTER_MAX}명으로 꽉 찼습니다.`;
+function fromYS(id){ const p=G.players[id]; if(!p||!p.ys||p.team!==G.user||G.unemp)return '대상이 아닙니다.'; if(period()==='season'&&G.day<KD(5,1)&&!ysOver())return '육성선수는 5월 1일부터 정식 선수로 등록할 수 있습니다.'; /* over the limit (old trade bug, cafe 11-22): early registration is the way out besides release */ if(period()==='post'||preSettle())return '포스트시즌과 결산 전에는 정식 선수로 새로 등록할 수 없습니다.'; if(ysRoomFull(G.user,p))return `정식 로스터가 전역·합류 예정 인원을 포함해 ${ROSTER_MAX}명으로 꽉 찼습니다.`;
   ysUnset(p); addLog(`${p.name}을(를) 정식 선수로 등록했습니다.`); return ''; }
 function makeLineupFrom(tid,bats){ const save=G.entryY; G.entryY=-1; const ln=makeLineup(tid,bats); G.entryY=save; return ln; }
 function depth(tid,rotation=spRotationSize(tid)){

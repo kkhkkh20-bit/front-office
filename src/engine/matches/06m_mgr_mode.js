@@ -45,7 +45,7 @@ function mgSwap(s,p,q,pos){ const i=s.order.indexOf(p); (s.outI=s.outI||{})[p.id
 const mgBenchOk=(s,q)=>!!q&&!q.isP&&s.bench.includes(q)&&!s.order.includes(q)&&!s.out.includes(q)&&!(q.injOut>0);
 function mgLineupMark(s,X,runner){ s.changes.push({at:X.pbp.length,half:X.half,...(runner?{runner}:{}),lineup:s.order.map((p,o)=>({id:p.id,n:p.name,o,pos:s.posOf[p.id]}))}); }
 function mgDefSub(MG,X,ds){ const fs=X.fs; if(!Array.isArray(ds))return false; const p=G.players[ds[0]], q=G.players[ds[1]]; if(!p||!fs.order.includes(p)||!mgBenchOk(fs,q))return false;
-  const pos=ds[2]&&ORDER.includes(ds[2])?ds[2]:fs.posOf[p.id]; if(!pos)return false; const old=fs.posOf[p.id]; if(pos!==old){ const o=fs.order.find(z=>z!==p&&fs.posOf[z.id]===pos); if(!o)return false; fs.posOf[o.id]=old; } /* the new man takes pos; whoever played pos moves to the vacated spot */
+  const pos=ds[2]&&ORDER.includes(ds[2])?ds[2]:fs.posOf[p.id]; if(!pos)return false; const old=fs.posOf[p.id]; if(pos!==old&&!fs.order.some(z=>z!==p&&fs.posOf[z.id]===pos))return false; fdOutsAt(fs,X.outs); if(pos!==old){ const o=fs.order.find(z=>z!==p&&fs.posOf[z.id]===pos); if(!o)return false; fs.posOf[o.id]=old; } /* the new man takes pos; whoever played pos moves to the vacated spot */
   mgSwap(fs,p,q,pos); mgLineupMark(fs,X); if(X.ev.length<400)X.ev.push({h:X.half,t:`수비 교체: ${p.name} → ${q.name}(${POSS[pos]||pos})`}); return true; }
 function mgPinchHit(MG,X,id){ const bs=X.bs, i=bs.idx%bs.order.length, p=bs.order[i], q=G.players[id]; if(!p||!mgBenchOk(bs,q))return false; const pos=bs.posOf[p.id];
   mgSwap(bs,p,q,pos); bs.phN=(bs.phN||0)+1; mgLineupMark(bs,X); if(X.ev.length<400)X.ev.push({h:X.half,t:`대타: ${p.name} → ${q.name}(${POSS[pos]||pos})`}); return true; }

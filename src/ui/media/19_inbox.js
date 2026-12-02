@@ -41,7 +41,7 @@ function ibDay(d){ const k=G.day-d; if(k===0)return '오늘'; if(k===1)return '�
 /* 제목이 본문 첫 문장을 그대로 잘라 만든 경우(stop·note) 본문에서 겹치는 부분을 덜어 낸다 */
 function ibSplit(m){ let subj=m.subj, L=m.body.split('\n').filter(Boolean); const s0=subj.replace(/…$/,''); if(L.length&&L[0].startsWith(s0)){
     if(subj.endsWith('…')){ const i=L[0].search(/[.!?](\s|$)/); subj=i>0&&i<90?L[0].slice(0,i):L[0].length<=90?L[0].replace(/[.]$/,''):subj; }
-    const rest=L[0].slice(subj.replace(/…$/,'').length).replace(/^[.!?]\s*/,'').trim(); if(L[0].startsWith(subj.replace(/…$/,''))){ if(rest)L[0]=rest; else L.shift(); } }
+    const rest=L[0].slice(subj.replace(/…$/,'').length).replace(/^[.!?]\s*/,'').trim(); if(!subj.endsWith('…')&&L[0].startsWith(subj)){ if(rest)L[0]=rest; else L.shift(); } } /* 제목을 펼치지 못해 잘린 채(…)면 본문은 그대로 둔다: 잘린 앞부분만 덜어 내면 단어가 반토막 났다(겨울 리뷰 12-02) */
   return {subj,L}; }
 const warnLive=m=>!!m.warn&&!mailDone(m)&&G.day<=m.day+1; /* '내일까지' 경고는 그날·다음 날만. 이미 처리됐으면 지운다 */
 /* 경고를 띄운 뒤 날이 바뀌어도 실제 마감까지 남은 날로 표시(검수 11-09z) */
