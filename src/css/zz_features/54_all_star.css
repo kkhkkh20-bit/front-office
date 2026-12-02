@@ -1,0 +1,19 @@
+/* All-star hub (cafe 12-02, src/ui/league/77b_all_star_hub.js): rosters, derby bracket, game, history. PC scrolls inside the page box, 390px stacks. */
+#app main.ws-frame>.asgh,.ws-frame>.asgh{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain;scrollbar-width:thin}
+.asgh-top{gap:8px;align-items:center}.asgh-top>.row{gap:8px;align-items:center;min-width:0}
+.asgh-body{display:flex;flex-direction:column;gap:10px;min-width:0}
+.asgh-sq{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
+.asgh-side{min-width:0}.asgh-t th,.asgh-t td{text-align:left}.asgh-t td.num,.asgh-t th.num{text-align:right}.asgh-t{width:100%;font-size:13px}.asgh-t td,.asgh-t th{padding:4px 6px;vertical-align:middle}
+.asgh-t tr.b12 .asg-w span{font-weight:700}.asgh-t tr.me td{background:var(--team-soft,rgba(80,140,255,.08))}
+.asgh-st{font-style:normal;color:#d4a017;margin-left:3px;font-size:11px}
+.asgh-ln{font-size:12px;color:var(--muted);min-width:0}
+.asgh-win{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.hrd-br{display:grid;grid-template-columns:repeat(var(--hrd-n,3),minmax(0,1fr));gap:10px;align-items:center}
+.hrd-col{display:flex;flex-direction:column;gap:6px;min-width:0;align-self:stretch}.hrd-ms{flex:1;display:flex;flex-direction:column;justify-content:space-around;gap:10px;min-width:0}
+.hrd-m{display:flex;flex-direction:column;gap:2px;padding:4px;border-radius:8px;background:var(--panel2,#1d232b);min-width:0}
+.hrd-r{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center;gap:6px;padding:3px 6px;border-radius:6px;font-size:13px;min-width:0;opacity:.72}
+.hrd-r.win{opacity:1;background:rgba(212,160,23,.14)}.hrd-r .asg-w{overflow:hidden}.hrd-r .asg-w span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hrd-r b{font-size:15px;min-width:18px;text-align:right}.hrd-r em{font-style:normal;font-size:11px;color:var(--muted);min-width:34px;text-align:right}.hrd-r i{font-style:normal;font-size:11px;color:var(--muted)}
+.asgh-ls{font-size:12px;width:auto}.asgh-ls td,.asgh-ls th{padding:2px 7px;text-align:center}.asgh-ls td:first-child{text-align:left;font-weight:700}
+.asgh-g .asg-mvp{margin:8px 0}
+@media (max-width:760px){.asgh-sq{grid-template-columns:minmax(0,1fr)}.hrd-br{grid-template-columns:minmax(0,1fr)}.hrd-col,.hrd-ms{align-self:auto;flex:none}.asgh-t td,.asgh-t th{padding:3px 4px}.hrd-r .asg-w em{display:none}}

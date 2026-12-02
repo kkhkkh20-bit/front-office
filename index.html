@@ -9741,6 +9741,25 @@ table.lrmap tr.me td.stk .tname{color:var(--acc-hi,#5a9dff);font-weight:700}
 @media(min-width:1100px){#app main .ws-own.anl-fit.smkt-fit>section.card{overflow-y:auto}#app main .ws-own.anl-fit.smkt-fit>section.card>.tgrid.mgrg{flex:none;min-height:0;overflow:visible}}
 /* Cafe 12-02: staff market › 분석원: the sticky 'our staff' panel (9 analysts) was taller than the view and could not be wheel-scrolled; it scrolls on its own now */
 @media(min-width:900px){.cmk-cur{max-height:calc(100dvh - 200px);overflow-y:auto;overscroll-behavior:contain}}
+/* All-star hub (cafe 12-02, src/ui/league/77b_all_star_hub.js): rosters, derby bracket, game, history. PC scrolls inside the page box, 390px stacks. */
+#app main.ws-frame>.asgh,.ws-frame>.asgh{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain;scrollbar-width:thin}
+.asgh-top{gap:8px;align-items:center}.asgh-top>.row{gap:8px;align-items:center;min-width:0}
+.asgh-body{display:flex;flex-direction:column;gap:10px;min-width:0}
+.asgh-sq{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
+.asgh-side{min-width:0}.asgh-t th,.asgh-t td{text-align:left}.asgh-t td.num,.asgh-t th.num{text-align:right}.asgh-t{width:100%;font-size:13px}.asgh-t td,.asgh-t th{padding:4px 6px;vertical-align:middle}
+.asgh-t tr.b12 .asg-w span{font-weight:700}.asgh-t tr.me td{background:var(--team-soft,rgba(80,140,255,.08))}
+.asgh-st{font-style:normal;color:#d4a017;margin-left:3px;font-size:11px}
+.asgh-ln{font-size:12px;color:var(--muted);min-width:0}
+.asgh-win{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.hrd-br{display:grid;grid-template-columns:repeat(var(--hrd-n,3),minmax(0,1fr));gap:10px;align-items:center}
+.hrd-col{display:flex;flex-direction:column;gap:6px;min-width:0;align-self:stretch}.hrd-ms{flex:1;display:flex;flex-direction:column;justify-content:space-around;gap:10px;min-width:0}
+.hrd-m{display:flex;flex-direction:column;gap:2px;padding:4px;border-radius:8px;background:var(--panel2,#1d232b);min-width:0}
+.hrd-r{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center;gap:6px;padding:3px 6px;border-radius:6px;font-size:13px;min-width:0;opacity:.72}
+.hrd-r.win{opacity:1;background:rgba(212,160,23,.14)}.hrd-r .asg-w{overflow:hidden}.hrd-r .asg-w span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hrd-r b{font-size:15px;min-width:18px;text-align:right}.hrd-r em{font-style:normal;font-size:11px;color:var(--muted);min-width:34px;text-align:right}.hrd-r i{font-style:normal;font-size:11px;color:var(--muted)}
+.asgh-ls{font-size:12px;width:auto}.asgh-ls td,.asgh-ls th{padding:2px 7px;text-align:center}.asgh-ls td:first-child{text-align:left;font-weight:700}
+.asgh-g .asg-mvp{margin:8px 0}
+@media (max-width:760px){.asgh-sq{grid-template-columns:minmax(0,1fr)}.hrd-br{grid-template-columns:minmax(0,1fr)}.hrd-col,.hrd-ms{align-self:auto;flex:none}.asgh-t td,.asgh-t th{padding:3px 4px}.hrd-r .asg-w em{display:none}}
 </style>
 </head>
 <body>
@@ -27095,8 +27114,8 @@ const GOTO={구장:'구장',연봉:'연봉협상',드래프트:'신인드래프�
 /* ===== 진행 멈춤 조건(위임과 별개, 리뷰 2026-11-01 5번) =====
    중요한 소식(imp)이 와도, 플레이어가 끈 분류면 소식함에만 남기고 진행은 멈추지 않는다(결정은 기한이 지나면 기본안으로 처리).
    계약·협상·등록·규정·구단주 주문·드래프트·포스트시즌(must)은 항상 멈춘다. 일반 소식(일정·시상식·결산 알림)은 기본으로 멈추지 않는다 */
-const STOP_CATS=[['must','계약·협상·등록·규정·구단주 주문','항상 멈춤: 정하지 않으면 손해가 크거나 규정 문제가 생기는 일'],['trade','트레이드 제안','다른 구단이 보낸 제안'],['inj','부상·복귀','선수 이탈·복귀 소식'],['mgr','감독 요청','보강·기용·미디어데이 등 감독이 묻는 일'],['squad','선수단 사건','지각·징계·충돌·슬럼프 등 선수단 관리'],['retire','선수가 은퇴를 고려할 때','우리 선수가 은퇴를 예고할 때(시즌 전 2월 1일·드물게 시즌 중). 만류할 수 있는 기간이 시작됩니다'],['owner','구단주 초대·행사','관전 초대 등 구단주와의 일정'],['gm','다른 구단 단장 초대','식사·통화 초대(정하지 않으면 기한 뒤 정중히 거절. 업무 권한에서 비서에게 맡길 수도 있음)'],['spon','스폰서·팬 행사','스폰서 제안·팬 행사 제안'],['press','언론 인터뷰 요청','인터뷰·후속 질문'],['info','일반 소식','일정·시상식·결산·캠프 결산 알림(결정할 것이 없는 소식)']];
-const STOP_DEF={trade:true,inj:true,mgr:true,squad:true,retire:false,owner:true,gm:true,spon:true,press:true,info:false};
+const STOP_CATS=[['must','계약·협상·등록·규정·구단주 주문','항상 멈춤: 정하지 않으면 손해가 크거나 규정 문제가 생기는 일'],['trade','트레이드 제안','다른 구단이 보낸 제안'],['inj','부상·복귀','선수 이탈·복귀 소식'],['mgr','감독 요청','보강·기용·미디어데이 등 감독이 묻는 일'],['squad','선수단 사건','지각·징계·충돌·슬럼프 등 선수단 관리'],['retire','선수가 은퇴를 고려할 때','우리 선수가 은퇴를 예고할 때(시즌 전 2월 1일·드물게 시즌 중). 만류할 수 있는 기간이 시작됩니다'],['owner','구단주 초대·행사','관전 초대 등 구단주와의 일정'],['gm','다른 구단 단장 초대','식사·통화 초대(정하지 않으면 기한 뒤 정중히 거절. 업무 권한에서 비서에게 맡길 수도 있음)'],['spon','스폰서·팬 행사','스폰서 제안·팬 행사 제안'],['press','언론 인터뷰 요청','인터뷰·후속 질문'],['asg','올스타 행사','올스타 행사 날: 홈런 더비·올스타전 관전 안내'],['info','일반 소식','일정·시상식·결산·캠프 결산 알림(결정할 것이 없는 소식)']];
+const STOP_DEF={trade:true,inj:true,mgr:true,squad:true,retire:false,owner:true,gm:true,spon:true,press:true,asg:true,info:false};
 const STOP_INFO=new Set(['일정','새해','포스트시즌알림','기록','캠프','스토브리그','업무','결산','월간','경기','연수']);
 function stopCat(m){ if(m&&m.cat)return m.cat; const k=m&&m.kind, f=m&&m.from||'';
   if(k==='부상'||k==='복귀'||k==='의무')return 'inj'; if(k==='트레이드')return 'trade'; if(k==='스폰서'||f==='마케팅팀')return 'spon'; if(k==='언론')return 'press'; if(k==='면담')return 'squad';
@@ -43172,7 +43191,7 @@ function allStarSelect(){
     for(const x of P){if(L.length>=26)break;add(x,false,'전반기 기록을 바탕으로 추천');}
     A.teams[side]=L;
   }
-  G.allStars[y]=A;
+  G.allStars[y]=A; try{ asgFanRank(A,pool); }catch(e){} /* 팬 투표 순위(93c, 올스타 화면 명단) */
   for(const side of ['나눔','드림'])for(const x of A.teams[side]){
     const p=G.players[x.id],label=`${y} 올스타(${side})`;if(!(p.aw||[]).includes(label))addAward(p,label);
   }
@@ -43199,7 +43218,7 @@ function allStarDaily(){
       const label=`${G.year} 올스타(${side})`;if(!(x.p.aw||[]).includes(label))addAward(x.p,label);
 
     }
-    asgFillPending(A,pool,ev);
+    asgFillPending(A,pool,ev); try{ asgFanRank(A,pool); }catch(e){}
   }
   asgReplacementNews(A);if(asgRetryDue(A))try{asgEvent(A);}catch(e){console.error(e);}
 }
@@ -43728,7 +43747,7 @@ function psMvpOf(y){ const Y=G.psMvp&&G.psMvp[y]; if(!Y)return null; return {g:Y
    - 올스타전: 본게임 엔진(simGame)으로 한 경기. 따로 씨앗을 둔 난수(withRng)라 주 난수 순서가 그대로이고,
      applyGame을 부르지 않아 시즌 기록·피로·부상·투구 부하에 남지 않는다(경기 컨디션 gc도 되돌린다).
    - 경기 MVP는 포스트시즌 경기 MVP와 같은 박스 점수(psGameMvpBox), 이긴 진영에서.
-   - 홈런 더비: 홈런 상위 4명, 따로 씨앗을 둔 난수로 예선(아웃 7개)·결승(아웃 7개). */
+   - 홈런 더비: 시즌 홈런 상위 8명 대진표(93c_all_star_derby), 따로 씨앗을 둔 난수. 옛 저장은 4명(예선·결승) 결과 그대로. */
 const ASG_SIDES=['나눔','드림'];
 function asgSeed(y,k){ return rngHash('asg',y,k)|0; }
 /* 팬 투표 중간 발표: 진영·자리별 1위와 득표 */
@@ -43759,24 +43778,19 @@ function asgSide(A,side,d){ const rows=(A.teams[side]||[]).filter(x=>asgCanPlay(
   const s={tid:'asg:'+side,rot:null,order,posOf,bench:B.filter(p=>!start.includes(p)),out:[],defv:teamDefV(ln),spAll:[sp],short:false,pen,used:new Set([sp.id]),cur:sp,sp,curIsSP:true,idx:0,box:new Map(),pitchers:[sp.id],entry:{},exit:{},farm:true,pitchPool:new Set(P.map(p=>p.id))};
   s.start=order.map((p,o)=>({id:p.id,n:p.name,o,pos:posOf[p.id]})); s.changes=[]; s.box.set(sp.id,pz()); order.forEach(p=>s.box.set(p.id,bz())); sideTraits(s); return s; }
 /* 올스타전: 홈은 나눔(해마다 같은 규칙), 무승부 가능. 결과·박스·MVP를 A.game에 */
-function asgPlayGame(A){ if(!A||A.game)return A&&A.game; const y=A.y, d=Math.max(A.event??G.day,G.day); if(y!==G.year)return null; const keep=new Map(); let g=null;
+function asgPlayGame(A){ if(!A||A.game)return A&&A.game; const y=A.y, d=Math.max(A.event??G.day,G.day); if(y!==G.year)return null; const keep=new Map(); let g=null, rec=null;
   try{ withRng(asgSeed(y,'game'),()=>{ const sh=asgSide(A,'나눔',d), sa=asgSide(A,'드림',d); if(!sh||!sa)return; for(const s0 of [sh,sa])for(const q of [...s0.order,...s0.bench,...s0.pen,s0.sp])if(q&&!keep.has(q.id))keep.set(q.id,[q.gc,q.gcD,q.fat]);
-      g=simGame(d,null,null,false,{sides:{h:sh,a:sa},pitchRecords:false}); }); }
+      g=simGame(d,null,null,false,{sides:{h:sh,a:sa}}); try{ rec=asgRecOf(g,d,y); }catch(e){ rec=null; } }); }
   catch(e){ (G.flErr=(G.flErr||[]).slice(-9)).push('asg:'+String(e&&e.message).slice(0,80)); g=null; }
   finally{ for(const [id,v] of keep){ const q=G.players[id]; if(!q)continue; if(v[0]===undefined)delete q.gc; else q.gc=v[0]; if(v[1]===undefined)delete q.gcD; else q.gcD=v[1]; q.fat=v[2]; } } /* 시즌 기록·컨디션·피로에 남기지 않는다 */
   if(!g)return null;
   const box=psBoxOf(g); box.h.side='나눔'; box.a.side='드림'; for(const k of ['h','a']){ for(const r of box[k].bat)r.t=(G.players[r.id]||{}).team; for(const r of box[k].pit)r.t=(G.players[r.id]||{}).team; }
   const win=g.score.h>g.score.a?'h':g.score.a>g.score.h?'a':null, m=psGameMvpBox(box,win), who=m&&G.players[m.id];
-  A.game={day:d,hs:g.score.h,as:g.score.a,inn:g.inn,line:g.line,win:win?(win==='h'?'나눔':'드림'):null,mvp:m?{id:m.id,n:m.n,t:who?who.team:null,line:m.line,side:m.t==='asg:나눔'?'나눔':'드림'}:null,box};
-  for(const k of Object.keys(G.allStars||{}))if(+k!==y&&G.allStars[k].game)delete G.allStars[k].game.box; /* 박스스코어는 올해 것만 보관 */
+  A.game={day:d,hs:g.score.h,as:g.score.a,inn:g.inn,line:g.line,win:win?(win==='h'?'나눔':'드림'):null,mvp:m?{id:m.id,n:m.n,t:who?who.team:null,line:m.line,side:m.t==='asg:나눔'?'나눔':'드림'}:null,box,...(rec?{rec}:{})};
+  for(const k of Object.keys(G.allStars||{}))if(+k!==y&&G.allStars[k].game){ delete G.allStars[k].game.box; delete G.allStars[k].game.rec; } /* 박스스코어는 올해 것만 보관 */
   return A.game; }
-/* 홈런 더비: 진영 상관없이 명단 타자 가운데 시즌 홈런 상위 4명(같으면 장타력·번호). 예선 상위 2명이 결승 */
-function asgDerby(A){ if(!A||A.hrd)return A&&A.hrd; const y=A.y, ids=Object.values(A.teams).flat().filter(x=>!x.isP).map(x=>G.players[x.id]).filter(p=>asgCanPlay(p,null,G.day,y));
-  const hr=p=>{ const h=seasonTotal(p,y,'1군'); return h?h.hr||0:0; }; const L=ids.sort((a,b)=>hr(b)-hr(a)||((b.r&&b.r.pow)||0)-((a.r&&a.r.pow)||0)||a.id-b.id).slice(0,4); if(L.length<2)return null;
-  const round=(p,k)=>withRng(asgSeed(y,'hrd'+k+':'+p.id),()=>{ const pr=clamp(.12+(((p.r&&p.r.pow)||50)-50)/100*.5+hr(p)*.004,.08,.55); let n=0,o=0; while(o<7){ if(R()<pr)n++; else o++; } return n; });
-  const r1=L.map(p=>({id:p.id,n:p.name,t:p.team,hr:hr(p),r1:round(p,1)})), fin=[...r1].sort((a,b)=>b.r1-a.r1||b.hr-a.hr||a.id-b.id).slice(0,2);
-  for(const f of fin)f.r2=round(G.players[f.id],2); const w=[...fin].sort((a,b)=>b.r2-a.r2||b.r1-a.r1||a.id-b.id)[0];
-  A.hrd={L:r1.map(x=>[x.id,x.n,x.t,x.r1,x.r2??null]),w:w.id}; return A.hrd; }
+/* 홈런 더비: v2(93c_all_star_derby) 8명 대진표. 옛 저장의 4명 결과(v1)는 그대로 둔다 */
+function asgDerby(A){ if(!A||A.hrd)return A&&A.hrd; const H=hrdRun(A); if(!H)return null; A.hrd=H; return A.hrd; }
 /* 행사 당일(allStarDaily): 홈런 더비 → 올스타전 → 기사 */
 function asgKnownEvent(A){return !!(A&&(A.evAttempt!=null||A.evDone||A.hrd||A.game||A.eventNews));}
 function asgRetryDue(A){if(!A||A.y!==G.year||G.day<(A.event??G.cal.asg)||A.evDone&&A.game&&A.hrd)return false;return G.day<=(A.event??G.cal.asg)+1||asgKnownEvent(A);}
@@ -43795,10 +43809,10 @@ function asgFillPending(A,pool,ev){for(const old of A.withdrawn||[]){if(old.repl
 function asgEvent(A){if(A?.evDone&&A.game&&A.hrd)return true;if(!A||!asgRetryDue(A))return false;A.evAttempt=A.evAttempt??G.day;if(!A.game)A.played=false;delete A.evDone;const y=A.y;let H=null,gm=null;
   try{H=asgDerby(A);}catch(e){console.error(e);}try{gm=asgPlayGame(A);}catch(e){console.error(e);}A.played=!!A.game;
   withRng(asgSeed(y,'news'),()=>{
-    if(H){const w=H.L.find(x=>x[0]===H.w),title=`${y} 홈런 더비 우승 ${w[1]}`;try{asgPublish(A,'derby',title,()=>news('선수',title,`${tshort(w[2])} ${w[1]}이(가) 결승에서 ${w[4]}개를 넘겨 홈런 더비 정상에 올랐습니다.\n${H.L.map(x=>`${x[1]}(${tshort(x[2])}) 예선 ${x[3]}개${x[4]!=null?` · 결승 ${x[4]}개`:''}`).join('\n')}`,w[2]===G.user&&!G.unemp?1:0,{ref:w[0],act:{l:'올스타 화면',a:'leagueEvents',v:String(y)}}));}catch(e){console.error(e);}}
+    if(H){const w=H.L.find(x=>x[0]===H.w),title=`${y} 홈런 더비 우승 ${w[1]}`;try{hrdAward(A);}catch(e){console.error(e);}try{asgPublish(A,'derby',title,()=>news('선수',title,hrdNewsBody(H),w[2]===G.user&&!G.unemp?1:0,{ref:w[0],act:{l:'올스타 화면',a:'leagueEvents',v:String(y)}}));}catch(e){console.error(e);}}
     if(gm){const m=gm.mvp,title=`${y} 올스타전: 나눔 ${gm.hs} : ${gm.as} 드림${gm.win?` · ${gm.win} 승리`:' · 무승부'}`;try{asgPublish(A,'game',title,()=>news('경기',title,`${m?`올스타전 MVP는 ${m.side} ${m.n}(${tshort(m.t)}) · ${m.line}.`:''} 올스타전 기록은 정규시즌 기록에 넣지 않습니다.`,m&&m.t===G.user&&!G.unemp?1:0,{ref:m?m.id:null,act:{l:'올스타전 결과',a:'leagueEvents',v:String(y)}}));}catch(e){console.error(e);}}
     if(!H||!gm){const resume=Object.keys(G.cal.sched).map(Number).filter(d=>d>(A.event??G.cal.asg)+1).sort((a,b)=>a-b)[0],body=`${y} 올스타전은 출전 명단과 경기 처리를 기다리고 있습니다.${resume?' '+dmd(resume)+(resume>G.day?'부터 정규시즌 일정이 재개됩니다.':'에 정규시즌 일정이 재개됐습니다.'):''}`;try{asgPublish(A,'pending',body,()=>note('일정',body),'mail');}catch(e){console.error(e);}}
-    if(H&&gm&&A.eventNews?.derby&&A.eventNews?.game){const resume=Object.keys(G.cal.sched).map(Number).filter(d=>d>(A.event??G.cal.asg)+1).sort((a,b)=>a-b)[0],body=`${y} 나눔·드림 올스타 행사가 열렸습니다.${resume?' '+dmd(resume)+(resume>G.day?'부터 정규시즌 일정이 재개됩니다.':'에 정규시즌 일정이 재개됐습니다.'):''}`;try{asgPublish(A,'note',body,()=>note('일정',body),'mail');}catch(e){console.error(e);}}
+    if(H&&gm&&A.eventNews?.derby&&A.eventNews?.game){const resume=Object.keys(G.cal.sched).map(Number).filter(d=>d>(A.event??G.cal.asg)+1).sort((a,b)=>a-b)[0],body=`${y} 나눔·드림 올스타 행사가 열렸습니다.${resume?' '+dmd(resume)+(resume>G.day?'부터 정규시즌 일정이 재개됩니다.':'에 정규시즌 일정이 재개됐습니다.'):''}`;try{asgPublish(A,'note',body,()=>asgNoteMail(A,body),'mail');}catch(e){console.error(e);}}
   });if(H&&gm&&A.eventNews?.derby&&A.eventNews?.game&&A.eventNews?.note)A.evDone=1;return !!A.evDone;}
 /* ---- 시상·올스타 역대: 해마다 MVP·신인왕·골든글러브·포스트시즌 MVP·올스타(전 MVP·홈런 더비) 한 줄 ----
    저장된 시상(G.awards)·올스타(G.allStars)·포스트시즌 MVP(G.psMvp, 없으면 한국시리즈 기록으로 같은 식) 그대로 읽는다. 새로 저장하는 값이 없어 옛 저장도 그대로 보인다 */
@@ -43822,6 +43836,55 @@ function awardHistoryRows(hidden=typeof spoilG==='function'?spoilG():null){ cons
     const s=awardPsPublic(y,hidden).s; o.ps=Object.keys(s).length?Object.fromEntries(Object.entries(s).map(([k,v])=>[k,{id:v.id,name:v.n,t:v.t}])):null;
     if(S){ o.as={n:Object.values(S.teams||{}).flat().length,st:Object.fromEntries(ASG_SIDES.map(sd=>[sd,(S.teams[sd]||[]).filter(x=>x.starter).map(x=>({id:x.id,name:x.name,t:x.t,slot:x.slot}))])),game:S.game?{hs:S.game.hs,as:S.game.as,win:S.game.win,mvp:S.game.mvp}:null,hrd:S.hrd?S.hrd.L.find(x=>x[0]===S.hrd.w):null}; }
     return o; }); }
+/* ===== All-star hub support (cafe 12-02 "올스타전을 좀 더 재미있게 관전") =====
+   - Home Run Derby v2: 8 roster batters by season HR (ties: power, id; 4 or 2 when fewer can play), seeded bracket 1-8 4-5 2-7 3-6, 7 outs per batter per round.
+     Every batter-round draws from its own seed withRng(rngHash('hrd',y,round,id)): the main R() stream never moves and the same save gives the same derby.
+     HR chance comes from power (main), contact and season HR; distance (m) from power. Ties: 3-swing swing-offs (up to 5), then the round's longest ball, then seed.
+     Stored A.hrd={v:2,L:[[id,name,team,first round,final|null,semi|null,season HR,longest]],w,rd:[[duel...]...],far:[id,m]}. Old saves keep the v1 shape (4 batters).
+   - All-star game record for the broadcast: the same simGame result as A.game, kept as a normal game record (A.game.rec, this year only) with season lines as "pre".
+   - Fan-vote rank on each roster row (fr, fv): same score as the interim boards (asgVoteBoard), final count. Read-only and RNG-free. */
+const HRD_OUTS=7;
+function hrdSeasonHr(p,y){ const h=seasonTotal(p,y,'1군'); return h?h.hr||0:0; }
+function hrdPick(A,d=G.day){ if(!A||!A.teams)return []; const y=A.y, seen=new Set();
+  const U=Object.values(A.teams).flat().filter(x=>!x.isP).map(x=>G.players[x.id]).filter(p=>p&&!seen.has(p.id)&&seen.add(p.id)&&asgCanPlay(p,null,d,y));
+  U.sort((a,b)=>hrdSeasonHr(b,y)-hrdSeasonHr(a,y)||((b.r&&b.r.pow)||0)-((a.r&&a.r.pow)||0)||a.id-b.id);
+  return U.slice(0,U.length>=8?8:U.length>=4?4:U.length>=2?2:0); }
+function hrdRate(p,hr){ const r=p.r||{}; return clamp(.28+((r.pow||50)-50)*.012+((r.con||50)-50)*.003+Math.min(hr||0,50)*.003,.1,.62); }
+function hrdDist(p){ const pw=(p.r&&p.r.pow)||50; return Math.round(clamp(108+(pw-50)*.4+R()*20+(R()<.1?R()*10:0),95,160)); }
+/* one batter's turn: [home runs, longest m] */
+function hrdBat(p,y,rd,hr){ return withRng(rngHash('hrd',y,rd,p.id)|0,()=>{ const pr=hrdRate(p,hr); let n=0,o=0,far=0; while(o<HRD_OUTS){ if(R()<pr){ n++; const m=hrdDist(p); if(m>far)far=m; } else o++; } return [n,far]; }); }
+function hrdSwings(p,y,key,hr){ return withRng(rngHash('hrd',y,key,p.id)|0,()=>{ const pr=hrdRate(p,hr); let n=0; for(let i=0;i<3;i++)if(R()<pr)n++; return n; }); }
+/* duel row: [aId,aHR,aFar,bId,bHR,bFar,winnerId,swing-offs,aSO,bSO] */
+function hrdDuel(a,b,y,r){ const x=hrdBat(a.p,y,r,a.hr), z=hrdBat(b.p,y,r,b.hr); let w=x[0]>z[0]?a:z[0]>x[0]?b:null, so=0, sa=0, sb=0;
+  while(!w&&so<5){ so++; const i=hrdSwings(a.p,y,r+'s'+so,a.hr), j=hrdSwings(b.p,y,r+'s'+so,b.hr); sa+=i; sb+=j; if(i!==j)w=i>j?a:b; }
+  if(!w)w=x[1]!==z[1]?(x[1]>z[1]?a:b):(a.seed<b.seed?a:b);
+  return {w,row:[a.p.id,x[0],x[1],b.p.id,z[0],z[1],w.p.id,so,sa,sb]}; }
+function hrdRun(A){ const y=A.y, P=hrdPick(A); if(P.length<2)return null; const S=P.map((p,i)=>({p,hr:hrdSeasonHr(p,y),seed:i+1}));
+  let cur=(P.length===8?[0,7,3,4,1,6,2,5]:P.length===4?[0,3,1,2]:[0,1]).map(i=>S[i]); const rd=[], cnt={}, far={};
+  for(let r=1;cur.length>1;r++){ const next=[], row=[]; for(let i=0;i<cur.length;i+=2){ const D=hrdDuel(cur[i],cur[i+1],y,r); row.push(D.row); next.push(D.w); for(const [id,n,m] of [[D.row[0],D.row[1],D.row[2]],[D.row[3],D.row[4],D.row[5]]]){ (cnt[id]=cnt[id]||[])[r-1]=n; far[id]=Math.max(far[id]||0,m); } } rd.push(row); cur=next; }
+  const R0=rd.length, at=(id,i)=>{ const c=cnt[id]||[]; return c[i]??null; };
+  const L=S.map(s=>[s.p.id,s.p.name,s.p.team,at(s.p.id,0),R0>1?at(s.p.id,R0-1):null,R0>2?at(s.p.id,1):null,s.hr,far[s.p.id]||0]);
+  const top=[...L].sort((a,b)=>b[7]-a[7]||a[0]-b[0])[0];
+  return {v:2,L,w:cur[0].p.id,rd,far:top&&top[7]?[top[0],top[7]]:null}; }
+function hrdNewsBody(H){ const nm=id=>{ const x=H.L.find(x=>x[0]===id); return x?`${x[1]}(${tshort(x[2])})`:''; }, w=H.L.find(x=>x[0]===H.w);
+  if(H.v!==2)return `${tshort(w[2])} ${w[1]}이(가) 결승에서 ${w[4]}개를 넘겨 홈런 더비 정상에 올랐습니다.\n${H.L.map(x=>`${x[1]}(${tshort(x[2])}) 예선 ${x[3]}개${x[4]!=null?` · 결승 ${x[4]}개`:''}`).join('\n')}`;
+  const f=H.rd[H.rd.length-1][0], wa=f[6]===f[0], mine=wa?f[1]:f[4], other=wa?f[4]:f[1], opp=wa?f[3]:f[0];
+  return `${nm(H.w)}이(가) 결승에서 ${mine}개를 넘겨 ${nm(opp)}(${other}개)를 꺾고 홈런 더비 정상에 올랐습니다.${H.far?`\n최장 비거리 ${H.far[1]}m · ${nm(H.far[0])}`:''}\n참가: ${H.L.map(x=>`${x[1]}(${x[6]}홈런)`).join(', ')}`; }
+/* winner's award line (shown on the player card awards list); same rule for every club */
+function hrdAward(A){ const H=A&&A.hrd, p=H&&G.players[H.w]; if(!p)return; const lab=`${A.y} 홈런 더비 우승`; if(!(p.aw||[]).includes(lab))addAward(p,lab); }
+/* all-star game as a broadcastable record: gSeq untouched, no bench-clearing incidents, season lines (not game-adjusted) as pre */
+function asgRecOf(g,d,y){ const s0=G.gSeq; let rec; try{ rec=gameRecord(d,'asg:나눔','asg:드림',g,'올스타전'); }finally{ G.gSeq=s0; }
+  rec.gid=8e8+y; rec.incidents=[]; rec.asg=y;
+  for(const sd of ['h','a'])for(const [k,K] of [['bat',PRE_B],['pit',PRE_P]])for(const r of rec.box[sd][k]||[]){ const p=G.players[r.id], t=p&&seasonTotal(p,y,'1군'); if(t)r.pre=K.map(q=>t[q]||0); else delete r.pre; }
+  try{ rec.pg=pgSum(rec,true); }catch(e){}
+  return rec; }
+/* fan-vote rank within each side and position group (pool slot, like the interim boards; same score, full count). Only fills rows that have none. */
+function asgFanRank(A,pool){ if(!A||!A.teams||!pool)return; for(const side of ASG_SIDES){ const V=pool.filter(x=>allStarSide(x.p.team)===side).map(x=>[x.p.id,Math.round(Math.max(.2,x.score)*90000+clamp(x.p.pop||0,0,100)*700),x.slot]).sort((a,b)=>b[1]-a[1]||a[0]-b[0]), n={};
+  const at=new Map(V.map(x=>[x[0],[n[x[2]]=(n[x[2]]||0)+1,x[1],x[2]]])); for(const x of A.teams[side]||[])if(x.fr==null&&at.has(x.id)){ const [r,v,k]=at.get(x.id); x.fr=r; x.fv=v; x.fk=k; } } }
+/* event-day notice: the one mail that stops the calendar (own stop category 'asg'; easy mode and the stop settings apply) */
+function asgNoteMail(A,body){ const acts=[{l:'올스타 화면',a:'asgHub',v:String(A.y)}]; if(A.game&&A.game.rec)acts.push({l:'올스타전 중계',a:'asgWatch',v:String(A.y)});
+  const m=note('일정',body); if(!m||!m.id)return m; /* same note() as before (unemployed/away: no mail); then the hub buttons and the stop */
+  m.acts=acts; m.cat='asg'; m.imp=true; m.ctx=mailContext(m.subj,acts); if(stopOn(m)&&!(G.stops||[]).includes(m))(G.stops=G.stops||[]).push(m); return m; }
 /* ===== 리그 뉴스·해외 뉴스: 살아 있는 리그 (구단주 11-24) =====
  Owner: "other clubs' player news must appear just like ours; learn the world through KBO news and overseas news; every person acts".
  - One league feed (kbnFeed) = this module's own items (G.kbn.n) + existing league one-liners (G.wire) + every article (G.news, user club and others).
@@ -48892,7 +48955,7 @@ const SUBS={
   train:[['camp','훈련장'],['dev','육성'],['lead','리더십']],
   staff:[['mgr','감독'],['coach','코치진'],['train','훈련·육성'],['scouts','스카우트'],['data','전력분석'],['anl','분석원 관리'],['smkt','스태프 시장'],['med','부상 관리']],
   cfg:[['set','게임 설정'],['auth','업무 권한'],['save','저장·기기'],['uld','래더'],['info','정보']], /* 래더(구단주 11-18 래더 v4): 자동 참가 끄기·닉네임·다시 등록 */ /* 설정 정리(사용자 11-17): 저장·기기와 정보(카페·패치 노트·관리자)를 따로 */
-  league:[['stand','순위'],['score','일정·결과'],['rec','기록'],['stat','통계'],['wire','리그 뉴스'],['world','해외 뉴스'],['assoc','협회'],['nt','국가대표'],['am','고교·대학'],['hist','역사']],
+  league:[['stand','순위'],['score','일정·결과'],['rec','기록'],['stat','통계'],['wire','리그 뉴스'],['world','해외 뉴스'],['assoc','협회'],['nt','국가대표'],['am','고교·대학'],['asg','올스타'],['hist','역사']], /* 올스타(cafe 12-02, 77b_all_star_hub) */
   club:[['info','구단 정보'],['owner','구단주·목표'],['fans','팬·언론'],['fin','재정'],['spon','스폰서'],['inv','시설 투자'],['chron','연대기'],['share','팀 카드'],['cup','프런트컵']],
   uld:[['lobby','로비'],['league','리그'],['deck','덱'],['data','기록·데이터'],['rank','순위'],['rec','기록실']]}; /* 래더 v2 하위 탭(src/ui/uladder/02_uladder_pages.js), 기록실(사용자 11-18) */
 /* 탭 정리: 보이는 탭 하나가 예전 화면 여러 개를 이어서 보여 준다 */
@@ -51307,7 +51370,7 @@ function mailStatus(m){
   const tasks=A.filter(a=>MAIL_TASK_ACTS.has(a.a)||a.done);if(tasks.length){const S=tasks.map(a=>mailActionStatus(m,a));if(S.every(Boolean))return S[0];}
   return null;
 }
-function mailButtonStatus(m,a){if(a.done)return mailActionStatus(m,a);const st=mailActionStatus(m,a);if(st)return st;return /^(player|fbOpen|cerOpen|wkOpen|leagueEvents|fdEvalGo)$/.test(a.a)||/^mgr\|use:/.test(a.v)?null:mailStatus(m);} /* 선수 기용 건의는 양해를 구한 뒤에도 할 수 있다(11-09w) */
+function mailButtonStatus(m,a){if(a.done)return mailActionStatus(m,a);const st=mailActionStatus(m,a);if(st)return st;return /^(player|fbOpen|cerOpen|wkOpen|leagueEvents|asgHub|asgWatch|fdEvalGo)$/.test(a.a)||/^mgr\|use:/.test(a.v)?null:mailStatus(m);} /* 선수 기용 건의는 양해를 구한 뒤에도 할 수 있다(11-09w) */
 function mailActionHTML(m,a,i){const st=mailButtonStatus(m,a);return `<span class="ibm-act${st?' ended':''}"><button class="btn${st?' ibm-act-done':i===0?' primary':''}" ${st?`disabled aria-disabled="true" title="${esc(st.text)}"`:`data-a="mailAct" data-v="${m.id}:${i}"`}>${esc(a.l)}</button>${st?`<span class="ibm-act-state">${esc(st.label)}</span>`:''}</span>`;}
 /* ---------- 소식함 페이지: 왼쪽 목록, 오른쪽 본문이 이어지는 피드 ---------- */
 /* ---------- 소식함(FM 수신함 구조): 분류 탭 · 왼쪽 목록(보낸 사람/제목/날짜) · 오른쪽 본문 ----------
@@ -53036,7 +53099,7 @@ function matchPrepLineups(g){UI.prepAt=Date.now();if(UI.prepSideG!==g.day){UI.pr
  const card=side=>{const tid=side==='a'?g.away:g.home,rows=castLineup(g,side,0).slice(0,9),pit=g.box[side].pit[0],col=cTeamCol(tid);
   const chip=(p,label,pos,n)=>{const xy=PREP_XY[pos]||PREP_XY.DH;return `<div class="cs-pc" style="left:${xy[0]/1.2}%;top:${xy[1]}%"${p?` data-fpid="${p.id}"`:''}>${p?avImg(p):'<span class="av ini">?</span>'}<b><em>${label}</em>${esc(p?.name||n||'')}</b></div>`;};
   const bl=id=>g.box[side].bat.find(b=>b.id===id),ps=pit?prepSeason(g,pit.id,pit,true):null,pp=pit&&G.players[pit.id];
-  const recT=(()=>{const r=prepTeamFacts(g)?.teams?.[tid]?.rec;return !r?'당시 전적 미보관':r.w+r.l+r.t?recStr(r):'시즌 첫 경기';})();
+  const recT=g.asg?'올스타전':(()=>{const r=prepTeamFacts(g)?.teams?.[tid]?.rec;return !r?'당시 전적 미보관':r.w+r.l+r.t?recStr(r):'시즌 첫 경기';})();
   const list=`<div class="cs-pl" style="--tc:${col}"><header>${badge(tid,40)}<div><b>${esc(tname(tid))}</b><small>${side==='a'?'원정':'홈'} · ${esc(recT)}</small></div></header><div class="cs-pl-h"><span>#</span><span>선수</span><span>포지션</span><span>타율</span><span>홈런</span><span>타점</span></div><ol>${rows.map((r,i)=>{const st=prepSeason(g,r.id,bl(r.id));const q=G.players[r.id];return `<li><i>${i+1}</i><b>${esc(q?.name||r.n||'')}<small>${q?esc(q.bt+'타'):''}</small></b><span>${esc(r.pos==='DH'?'지명':POSK[r.pos]||r.pos)}</span><em>${st&&!st.unknown?st.avg:'-'}</em><em>${st&&!st.unknown?st.hr:'-'}</em><em>${st&&!st.unknown?(st.rbi??'-'):'-'}</em></li>`;}).join('')}</ol>${pit?`<div class="cs-pl-sp"><span>선발투수</span><b>${esc(pp?.name||pit.n||'')}<small>${pp?esc(pp.th+'투'):''}</small></b><em>${prepPitchText(ps)}</em></div>`:''}</div>`;
 
   const field=`<div class="cs-pf" style="--tc:${col}"><div class="cs-pfi"><svg viewBox="0 0 120 100" aria-hidden="true"><defs><pattern id="pfs" width="10" height="100" patternUnits="userSpaceOnUse"><rect width="5" height="100" fill="#ffffff0d"/></pattern></defs><path d="M60 92 L7.7 39.7 A74 74 0 0 1 112.3 39.7 Z" class="gr"/><path d="M60 92 L7.7 39.7 A74 74 0 0 1 112.3 39.7 Z" fill="url(#pfs)"/><path d="M60 95 L35.5 68.5 A34.6 34.6 0 0 1 84.5 68.5 Z" class="dt"/><path d="M60 88 L76 72 L60 56.5 L44 72 Z" class="ig"/><path d="M60 92 L7.7 39.7 M60 92 L112.3 39.7" class="ln"/><circle cx="60" cy="73.5" r="3.2" class="md"/><rect x="58.9" y="72.4" width="2.2" height=".6" class="bs"/>${[[77,75],[60,58],[43,75]].map(([x,y])=>`<rect x="${x-1.3}" y="${y-1.3}" width="2.6" height="2.6" transform="rotate(45 ${x} ${y})" class="bs"/>`).join('')}<path d="M58.6 91.2 h2.8 v1.3 l-1.4 1.3 l-1.4 -1.3 z" class="bs"/></svg><div class="cs-pfx tl"><b>${esc(tshort(tid))}</b><span>${esc(recT)}</span></div>${pit?`<div class="cs-pfx bl"><span>선발</span><b>${esc(pp?.name||pit.n||'')}</b><span>${ps?.unknown?'당시 기록 미보관':ps?`${ps.rec} · ${ps.era}`:'시즌 첫 등판'}</span></div>`:''}${rows.map((r,i)=>chip(G.players[r.id],i+1,r.pos,r.n)).join('')}${pit?chip(G.players[pit.id],'P','P',pit.n):''}</div></div>`;
@@ -53048,9 +53111,10 @@ function matchPrepLineups(g){UI.prepAt=Date.now();if(UI.prepSideG!==g.day){UI.pr
 /* 경기 전 화면: 우리 팀 라인업을 보여 준 뒤 5초마다 상대 팀과 번갈아 띄운다(FM처럼). 단장이 버튼을 직접 누르면 멈춘다 */
 setInterval(()=>{ try{ const c=UI.cast; if(!c||!c.pre||UI.prepManual||Date.now()-(UI.prepAt||0)<4800)return; const el=document.querySelector('#cs-3d[data-pre] .cs-pcard:not([hidden])'); const b=el&&document.querySelector(`.cs-prep-side button:not(.on)`); if(b)A.prepSide(b.dataset.v,null,null,true); }catch(e){} },500);
 /* 경기 전 해설: 결과가 미리 계산돼 있으므로 이 경기 날짜 이전 기록만 쓴다(점수·결과·이날 성적 금지) */
-function matchPrepTalk(g){const facts=prepTeamFacts(g),A=g.broadcast?.teams?.a||tshort(g.away),H=g.broadcast?.teams?.h||tshort(g.home),out=[];
+function matchPrepTalk(g){const facts=g.asg?null:prepTeamFacts(g),A=g.broadcast?.teams?.a||tshort(g.away),H=g.broadcast?.teams?.h||tshort(g.home),out=[];
  const sp=side=>{const q=g.box[side].pit[0],p=q&&G.players[q.id];return q?`${side==='a'?A:H} ${q.n||p?.name||'선수'}(${q.th||p?.th||'우'}투)`:null;},pa=sp('a'),ph=sp('h');
- if(/차전/.test(g.kind||'')){
+ if(g.asg)out.push(`${g.asg} 나눔·드림 올스타전입니다. 기록은 정규시즌에 넣지 않습니다.`); /* 올스타전 중계(77b_all_star_hub) */
+ else if(/차전/.test(g.kind||'')){
   const rn=g.kind.replace(/\s*\d+차전.*$/,''),both=x=>[x.home,x.away].includes(g.home)&&[x.home,x.away].includes(g.away),saved=g.broadcast?.pregame?.series;
   const seen=new Set(),prev=saved&&saved.round===rn?saved.games:(G.games||[]).concat(G.gamesOff||[]).filter(x=>{if(!prepBeforeGame(g,x)||!x.kind?.startsWith(rn)||!both(x))return false;const key=x.gid??x.day+':'+x.home+':'+x.away+':'+x.kind;if(seen.has(key))return false;seen.add(key);return true;}).sort((a,b)=>a.day-b.day||(a.gid??0)-(b.gid??0));
   const win=x=>x.hs>x.as?x.home:x.as>x.hs?x.away:null,wa=saved?.wins?.[g.away]??prev.filter(x=>win(x)===g.away).length,wh=saved?.wins?.[g.home]??prev.filter(x=>win(x)===g.home).length;
@@ -55920,7 +55984,7 @@ function rsymLegend(players,skip){ const on=new Set(); for(const p of players||[
 function lsegFix(s){ if(s==='board'||!s)return 'stand'; if(s==='sched'){ UI.it=UI.it||{}; UI.it.sres='cal'; return 'score'; } if(s==='games')return 'score'; if(s==='lead')return 'rec'; return s; }
 function leagueView(){ UI.lseg=lsegFix(UI.lseg); UI.lseg=ALIAS.league[UI.lseg]||UI.lseg; if(!SUBS.league.some(x=>x[0]===UI.lseg))UI.lseg='stand';
   const s=UI.lseg;
-  return subTabs('league')+(s==='stand'||s==='score'?lgStrip():'')+mergedBody('league',s,{feat:featView,abroad:abroadView,hist:histView,stand:standView,score:scoreHub,wire:wireView,world:worldNewsView,teams:teamsView,rec:recView,dist:distView,tdata:teamDataView,lrep:lrView,park:parkView,assoc:assocView,nt:ntView,am:()=>`<div class="ws-scroll lg-am-scroll" tabindex="0">${amHubPage()}</div>`,ovs:ovlView}); /* 고교·대학(사용자 11-21): 스카우트 화면의 아마추어 야구를 리그 탭에서도 리그처럼 본다 */
+  return subTabs('league')+(s==='stand'||s==='score'?lgStrip():'')+mergedBody('league',s,{feat:featView,abroad:abroadView,hist:histView,stand:standView,score:scoreHub,wire:wireView,world:worldNewsView,teams:teamsView,rec:recView,dist:distView,tdata:teamDataView,lrep:lrView,park:parkView,assoc:assocView,asg:asgHubView,nt:ntView,am:()=>`<div class="ws-scroll lg-am-scroll" tabindex="0">${amHubPage()}</div>`,ovs:ovlView}); /* 고교·대학(사용자 11-21): 스카우트 화면의 아마추어 야구를 리그 탭에서도 리그처럼 본다 */
 }
 /* 리그 스코어 줄(owner 12-01, 농구 FM류 리그 홈 참고): 최근 경기일 점수 + 오늘 예정 경기. 우리 경기 강조, 누르면 박스스코어. 날짜는 ‹ › 로 */
 function lgStrip(){ try{ const days=[...new Set(G.teams.flatMap(t=>tlOf(t.id).map(x=>x[5])))].sort((a,b)=>a-b); const today=(typeof dayGames==='function'?dayGames(G.day):[]).filter(x=>x[0]!=null&&x[1]!=null);
@@ -57419,7 +57483,7 @@ Object.assign(A,{
   cast(v){ const gi=+v; const g=G.games[gi]; if(!g||!g.pbp||!g.pbp.length)return; if(UI.castRet&&UI.castRet.parked&&UI.castRet.g===gi)return A.castResume(); UI.sheet=null;UI.posSheet=null;UI.game=null;UI.menu=false;UI.castRet=null; UI.cast={g:gi,k:0,play:true,pre:1,spd:UI.castSpd||1, /* 배속은 마지막에 고른 값을 이어 쓴다(사용자 요청 11-07: 다시 넣음) */mode:UI.castMode==='all'?'all':'hl',hold:UI._castHold?1:0}; UI._castHold=0; render(); }, /* 상단 위치·하위 탭도 '경기 중계'로 바꾼다 */
   castExit(){ const c=UI.cast||UI.castRet, g=c&&G.games[c.g]; if(c&&c.hold&&!c.fin&&g&&(c.k||0)<(g.pbp||[]).length){ UI.cfm={k:'castClose',v:'',doc:{head:'중계',subj:'중계를 끝내고 결과를 볼까요?',lines:['나가면 이 경기의 최종 결과가 홈·순위·일정·소식에 바로 반영됩니다.','다른 화면만 잠깐 보려면 아래 메뉴를 누르세요. 중계는 그 자리에서 멈췄다가 \'중계 이어 보기\'로 다시 볼 수 있습니다.'],ok:'결과 보고 나가기',no:'계속 보기',noMail:true}}; cfmRender(); return; } A.castClose(); }, /* 끝나지 않은 중계는 나가기 전에 묻는다(플레이테스트 4 #3) */
   castResume(){ const c=UI.castRet; if(!c||!c.parked||!G.games[c.g])return; delete c.parked; UI.sheet=null;UI.posSheet=null;UI.game=null;UI.menu=false;UI.mail=null; UI.castRet=null; UI.cast=c; c.play=!!c.wasPlay&&c.k<G.games[c.g].pbp.length; renderSheet(); render(); window.scrollTo(0,0); },
-  castClose(noCw){ const ul=!!((UI.cast&&UI.cast.ul)||(UI.castRet&&UI.castRet.ul)); if(ul){ try{ ulcClear(); }catch(e){} } sndStopAll(); CT.tok++; CT.run=false; UI.cast=null; try{ if(history.state&&history.state.foCastView){ UI._castPop=1; history.back(); } }catch(e){} /* 기록 화면에서 나가면 넣어 둔 뒤로 가기 한 칸도 지운다 */ UI.castRet=null; if(G&&G.castHold){ delete G.castHold; save(); } /* 닫은 중계가 새로고침 뒤 다시 열리지 않게 저장(검수 11-07) */ render(); if(ul)ulcBack(); /* 래더 3D 지휘: 빌려 둔 경기·선수를 돌려준다 */ spoilFlush(); const cw=UI.cwAfter; UI.cwAfter=null; if(!noCw&&cw&&G.cwS&&G.cwS.id===cw)A.cwOpen(); }, /* 함께 본 경기: 중계를 닫으면 동석 결과 */
+  castClose(noCw){ const ul=!!((UI.cast&&UI.cast.ul)||(UI.castRet&&UI.castRet.ul)), asg=!!((UI.cast&&UI.cast.asg)||(UI.castRet&&UI.castRet.asg)); if(ul){ try{ ulcClear(); }catch(e){} } sndStopAll(); CT.tok++; CT.run=false; UI.cast=null; try{ if(history.state&&history.state.foCastView){ UI._castPop=1; history.back(); } }catch(e){} /* 기록 화면에서 나가면 넣어 둔 뒤로 가기 한 칸도 지운다 */ UI.castRet=null; if(asg){ try{ asgCastBack(); }catch(e){} } /* 올스타전 중계: 빌린 기록·진영을 돌려준다(77b_all_star_hub) */ if(G&&G.castHold){ delete G.castHold; save(); } /* 닫은 중계가 새로고침 뒤 다시 열리지 않게 저장(검수 11-07) */ render(); if(ul)ulcBack(); /* 래더 3D 지휘: 빌려 둔 경기·선수를 돌려준다 */ spoilFlush(); const cw=UI.cwAfter; UI.cwAfter=null; if(!noCw&&cw&&G.cwS&&G.cwS.id===cw)A.cwOpen(); }, /* 함께 본 경기: 중계를 닫으면 동석 결과 */
   castStart(){ const c=UI.cast; if(!c||!c.pre)return; cPrepClose(c); c.play=true; const pb=document.getElementById('cs-play'); if(pb)pb.textContent='일시정지'; castResumePitch(); castLoop(); }, /* 경기 전 화면의 '경기 시작'(3D 준비 뒤 활성) */
   castDugout(){const open=!castPref('dugout');try{localStorage.setItem('fo-cast-dugout2',open?'1':'0');}catch(e){}const d=document.querySelector('.match-dashboard');if(d)d.dataset.dugout=open?'open':'closed';const b=document.querySelector('.md-dugout-toggle');if(b){b.setAttribute('aria-expanded',String(open));b.textContent=open?'선수단 ▾':'선수단 ▴';}},
   castMgr(){const open=!castPref('mgr');try{localStorage.setItem('fo-cast-mgr',open?'1':'0');}catch(e){}const d=document.querySelector('.match-dashboard');if(d)d.dataset.mgr=open?'open':'closed';const b=document.querySelector('.cs-mgr-h');if(b){b.setAttribute('aria-expanded',String(open));b.textContent='감독 운영 '+(open?'▾':'▴');}},
@@ -59158,8 +59222,10 @@ const asgSlotName=s=>({SP:'선발',MR:'중간',CP:'마무리',OF:'외야'})[s]||
 /* 명단 표: 자리 순(선발→지명), 같은 자리는 베스트12 먼저 */
 function asgSortRoster(L){ const i=s=>{ const k=ASG_SLOT_ORD.indexOf(s); return k<0?99:k; }; return [...L].sort((a,b)=>i(a.slot)-i(b.slot)||(b.starter?1:0)-(a.starter?1:0)); }
 function asgWho(id,name,t){ const p=G.players[id]; return `<button class="lnk asg-w"${asgHas(id)?` data-a="player" data-v="${id}"`:''}>${p?avImg(p):''}<span>${esc(name)}</span>${t!=null&&G.teams[t]?` <em>${badge(t,14)} ${esc(tshort(t))}</em>`:''}</button>`; }
+/* 더비 한 줄: 옛 4명(예선·결승) / v2 대진표(8강·4강·결승, 93c) */
+function asgHrdTxt(H,x){ if(H.v!==2)return `예선 ${x[3]}${x[4]!=null?` · 결승 ${x[4]}`:''}`; const R=(H.rd||[]).length, L=['8강','4강','결승'].slice(3-R); return [x[3],R>2?x[5]:null,R>1?x[4]:null].map((n,i)=>n==null?'':`${L[i===0?0:i===1?1:R-1]} ${n}`).filter(Boolean).join(' · '); }
 function asgEventCard(A,y=A&&A.y){ if(y==null)return ''; const V=(G.asVote||{})[y], parts=[];
-  if(A?.hrd){ const H=A.hrd; parts.push(`<div class="asg-ev"><h3 class="awb-t">홈런 더비</h3><div class="asg-hrd">${H.L.map(x=>`<div class="asg-hr${x[0]===H.w?' win':''}${x[2]===G.user?' me':''}">${asgWho(x[0],x[1],x[2])}<span class="num">예선 ${x[3]}${x[4]!=null?` · 결승 ${x[4]}`:''}</span>${x[0]===H.w?'<b class="pill good">우승</b>':''}</div>`).join('')}</div></div>`); }
+  if(A?.hrd){ const H=A.hrd; parts.push(`<div class="asg-ev"><h3 class="awb-t">홈런 더비</h3><div class="asg-hrd">${H.L.map(x=>`<div class="asg-hr${x[0]===H.w?' win':''}${x[2]===G.user?' me':''}">${asgWho(x[0],x[1],x[2])}<span class="num">${asgHrdTxt(H,x)}</span>${x[0]===H.w?'<b class="pill good">우승</b>':''}</div>`).join('')}</div></div>`); }
   if(A?.game){ const g=A.game, m=g.mvp, bx=g.box;
     const side=(k,lab)=>{ const s=bx&&bx[k]; if(!s)return ''; const B=s.bat.filter(r=>r.ab||r.bb||r.hbp), P=s.pit;
       return `<div><div class="eyebrow">${lab}</div><div class="tw"><table class="sqt asg-bx"><thead><tr><th>타자</th><th>타수</th><th>안타</th><th>홈런</th><th>타점</th></tr></thead><tbody>${B.map(r=>`<tr><td>${asgWho(r.id,r.n,r.t)}</td><td>${r.ab||0}</td><td>${r.h||0}</td><td>${r.hr||0}</td><td>${r.rbi||0}</td></tr>`).join('')}</tbody></table><table class="sqt asg-bx"><thead><tr><th>투수</th><th>이닝</th><th>자책</th><th>삼진</th><th></th></tr></thead><tbody>${P.map(r=>`<tr><td>${asgWho(r.id,r.n,r.t)}</td><td>${ipStr(r.outs||0)}</td><td>${r.er||0}</td><td>${r.so||0}</td><td>${esc(r.d||'')}</td></tr>`).join('')}</tbody></table></div></div>`; };
@@ -59216,6 +59282,64 @@ function asgField(side,L){
   const pen=S.filter(x=>x.isP&&x!==at.P);
   return `<section class="card asf-card"><div class="row between"><h2 class="sec">${side} 올스타 선발 라인업</h2><span class="small muted">베스트12 · ${L.length}명 선정</span></div><div class="asf"><svg viewBox="0 0 200 200" aria-hidden="true"><rect width="200" height="200" fill="#1d3a26"/><path d="M100 184 L2 86 Q100 -36 198 86 Z" fill="#3f8a3f"/><path d="M100 184 L2 86 Q100 -36 198 86 Z" fill="none" stroke="#c9b48a" stroke-width="5" opacity=".55"/><path d="M100 184 L40 124 Q100 52 160 124 Z" fill="#b8814f"/><path d="M100 170 L134 136 L100 102 L66 136 Z" fill="#4c9a48"/><circle cx="100" cy="138" r="7" fill="#b8814f"/><path d="M100 184 L2 86 M100 184 L198 86" stroke="#fff" stroke-width=".8" opacity=".8"/><g fill="#fff"><rect x="96.5" y="176" width="7" height="7"/><rect x="133" y="132.5" width="6" height="6" transform="rotate(45 136 135.5)"/><rect x="97" y="99" width="6" height="6" transform="rotate(45 100 102)"/><rect x="61" y="132.5" width="6" height="6" transform="rotate(45 64 135.5)"/></g></svg>${Object.keys(ASG_SPOT).map(k=>chip(k,at[k])).join('')}</div>${pen.length?`<p class="asf-pen small"><b>불펜</b> ${pen.map(x=>`<button class="lnk" ${asgHas(x.id)?`data-a="player" data-v="${x.id}"`:''}>${x.slot==='CP'?'마무리':x.slot==='SP'?'선발':'중간'} ${esc(x.name)}</button> <span class="muted">${esc(tshort(x.t))}</span>`).join(' · ')}</p>`:''}</section>`;
 }
+/* ===== 올스타 화면(cafe 12-02 "올스타전을 좀 더 재미있게 관전"): 리그 > 올스타 =====
+   명단(자리·구단·시즌 기록·팬 투표 순위, 다른 구단 선수도 선수 화면으로) · 홈런 더비 대진(93c v2, 옛 4명 결과도) · 올스타전(점수·이닝·MVP·박스·중계) · 역대.
+   Read-only: no state writes except the lent broadcast record (non-enumerable keys, removed on close like the ladder broadcast 07_uladder_cast). */
+function asgHubYears(){ return [...new Set([...Object.keys(G.allStars||{}),...Object.keys(G.asVote||{})].map(Number).filter(Number.isFinite))].sort((a,b)=>b-a); }
+const asgHubLine=(p,y,x)=>{ if(y===G.year&&p){ const h=seasonTotal(p,y,'1군'); if(h)return statLine(h,p); } return x.line||''; };
+/* the stored record is watchable while every player in it is still in the world (old seasons lose retirees) */
+function asgCanWatch(A){ const r=A&&A.game&&A.game.rec; if(!r||!Array.isArray(r.pbp)||!r.pbp.length)return false; for(const sd of ['h','a'])for(const k of ['bat','pit'])for(const q of (r.box&&r.box[sd]&&r.box[sd][k])||[])if(!G.players[q.id])return false; return true; }
+function asgHubRoster(A,y){ const side=s=>{ const L=asgSortRoster(A.teams[s]||[]);
+    return `<section class="card asgh-side"><div class="row between"><h2 class="sec">${s} 올스타</h2><span class="small muted">${L.length}명</span></div><div class="tw"><table class="sqt asgh-t"><thead><tr><th>자리</th><th>선수</th><th>시즌 기록</th><th>팬 투표</th></tr></thead><tbody>${L.map(x=>{ const p=G.players[x.id];
+      return `<tr class="${x.starter?'b12':''}${x.t===G.user?' me':''}"><td>${asgSlotName(x.slot)}${x.starter?'<i class="asgh-st" title="베스트12">★</i>':''}</td><td>${asgWho(x.id,x.name,x.t)}</td><td class="asgh-ln">${esc(asgHubLine(p,y,x))}</td><td class="num">${x.fr!=null?`${esc(asgSlotName(x.fk||x.slot))} ${x.fr}위`:'-'}</td></tr>`; }).join('')}</tbody></table></div></section>`; };
+  return `<div class="asgh-sq">${ASG_SIDES.map(side).join('')}</div>`; }
+function asgHubDuel(D,H){ const nm=id=>H.L.find(x=>x[0]===id)||[id,'',null], row=(id,n,m,so)=>{ const x=nm(id); return `<div class="hrd-r${D[6]===id?' win':''}${x[2]===G.user?' me':''}">${asgWho(id,x[1],x[2])}<b class="num">${n}</b><em class="num">${m?m+'m':'-'}</em>${D[7]?`<i class="num" title="스윙오프">${so}</i>`:''}</div>`; };
+  return `<div class="hrd-m">${row(D[0],D[1],D[2],D[8])}${row(D[3],D[4],D[5],D[9])}</div>`; }
+function asgHubDerby(A,y){ const H=A.hrd;
+  if(!H){ const P=hrdPick(A,Math.max(G.day,A.event??G.day)); return `<section class="card"><div class="row between"><h2 class="sec">홈런 더비 참가 예정</h2><span class="small muted">${A.event!=null?dmd(A.event):''}</span></div>${P.length?`<div class="tw"><table class="sqt asgh-t"><thead><tr><th>시드</th><th>선수</th><th>시즌 홈런</th></tr></thead><tbody>${P.map((p,i)=>`<tr class="${p.team===G.user?'me':''}"><td class="num">${i+1}</td><td>${asgWho(p.id,p.name,p.team)}</td><td class="num">${hrdSeasonHr(p,y)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="small muted">명단이 확정되면 시즌 홈런 상위 타자가 나옵니다.</p>'}</section>`; }
+  const w=H.L.find(x=>x[0]===H.w)||[];
+  if(H.v!==2)return `<section class="card"><h2 class="sec">홈런 더비 <span class="pill good">우승 ${esc(w[1]||'')}</span></h2><div class="asg-hrd">${H.L.map(x=>`<div class="asg-hr${x[0]===H.w?' win':''}">${asgWho(x[0],x[1],x[2])}<span class="num">예선 ${x[3]}${x[4]!=null?` · 결승 ${x[4]}`:''}</span></div>`).join('')}</div></section>`;
+  const R=H.rd.length, lab=['8강','4강','결승'].slice(3-R), far=H.far&&H.L.find(x=>x[0]===H.far[0]);
+  return `<section class="card asgh-hrd"><div class="row between wrapr"><h2 class="sec">홈런 더비 ${hiI('시즌 홈런 상위 타자들이 대진표로 겨룹니다. 타자마다 아웃 7개, 같으면 세 번씩 치는 스윙오프. 숫자는 홈런 수와 최장 비거리.')}</h2><span class="asgh-win">${asgWho(H.w,w[1],w[2])} <b class="pill good">우승</b>${far?` <span class="small muted">최장 ${H.far[1]}m ${esc(far[1])}</span>`:''}</span></div>
+    <div class="hrd-br" style="--hrd-n:${R}">${H.rd.map((row,i)=>`<div class="hrd-col"><div class="eyebrow">${lab[i]}</div><div class="hrd-ms">${row.map(D=>asgHubDuel(D,H)).join('')}</div></div>`).join('')}</div></section>`; }
+function asgHubBox(bx,k,lab){ const s=bx&&bx[k]; if(!s)return ''; const B=s.bat.filter(r=>r.ab||r.bb||r.hbp);
+  return `<div class="asgh-bx"><div class="eyebrow">${lab}</div><div class="tw"><table class="sqt asg-bx"><thead><tr><th>타자</th><th>타수</th><th>안타</th><th>홈런</th><th>타점</th></tr></thead><tbody>${B.map(r=>`<tr><td>${asgWho(r.id,r.n,r.t)}</td><td class="num">${r.ab||0}</td><td class="num">${r.h||0}</td><td class="num">${r.hr||0}</td><td class="num">${r.rbi||0}</td></tr>`).join('')}</tbody></table><table class="sqt asg-bx"><thead><tr><th>투수</th><th>이닝</th><th>실점</th><th>삼진</th><th></th></tr></thead><tbody>${s.pit.map(r=>`<tr><td>${asgWho(r.id,r.n,r.t)}</td><td class="num">${ipStr(r.outs||0)}</td><td class="num">${r.r??r.er??0}</td><td class="num">${r.so||0}</td><td>${esc(r.d||'')}</td></tr>`).join('')}</tbody></table></div></div>`; }
+function asgHubLineScore(g){ const L=g.line; if(!L||!Array.isArray(L.h)||!Array.isArray(L.a))return ''; const n=Math.max(9,L.h.length,L.a.length), c=(arr,i)=>arr[i]==null?'':arr[i];
+  return `<div class="tw"><table class="sqt asgh-ls"><thead><tr><th></th>${Array.from({length:n},(_,i)=>`<th>${i+1}</th>`).join('')}<th>R</th></tr></thead><tbody><tr><td>드림</td>${Array.from({length:n},(_,i)=>`<td class="num">${c(L.a,i)}</td>`).join('')}<td class="num"><b>${g.as}</b></td></tr><tr><td>나눔</td>${Array.from({length:n},(_,i)=>`<td class="num">${c(L.h,i)}</td>`).join('')}<td class="num"><b>${g.hs}</b></td></tr></tbody></table></div>`; }
+function asgHubGame(A,y){ const g=A.game;
+  if(!g)return `<p class="small muted">${A.event!=null?dmd(A.event)+' ':''}${esc(asgEventStatus(A))}</p><div class="league-event-grid">${ASG_SIDES.map(k=>asgField(k,A.teams[k]||[])).join('')}</div>`;
+  const m=g.mvp;
+  return `<section class="card asgh-g"><div class="row between wrapr"><h2 class="sec">올스타전 <span class="asg-sc num">나눔 ${g.hs} : ${g.as} 드림</span> <span class="pill">${g.win?esc(g.win)+' 승리':'무승부'}</span></h2></div>${asgHubLineScore(g)}${m?`<p class="asg-mvp"><b class="gm-mvp">MVP</b> ${asgWho(m.id,m.n,m.t)} <span class="muted">${esc(m.side)} · ${esc(m.line)}</span></p>`:''}${g.box?`<div class="asg-bxs">${asgHubBox(g.box,'a','드림')}${asgHubBox(g.box,'h','나눔')}</div>`:''}</section>`; }
+function asgHubHist(){ const ys=Object.keys(G.allStars||{}).map(Number).filter(Number.isFinite).sort((a,b)=>b-a); if(!ys.length)return '<p class="small muted">첫 올스타 행사가 끝나면 해마다 쌓입니다.</p>';
+  const nm=x=>x?`${esc(x[1]||x.n||'')}`:'-';
+  return `<section class="card"><div class="tw"><table class="sqt asgh-t asgh-h"><thead><tr><th>연도</th><th>올스타전</th><th>MVP</th><th>홈런 더비</th></tr></thead><tbody>${ys.map(y=>{ const S=G.allStars[y], g=S.game, H=S.hrd, w=H&&H.L.find(x=>x[0]===H.w);
+    return `<tr><td><button class="lnk" data-a="asgHubY" data-v="${y}">${y}</button></td><td class="num">${g?`나눔 ${g.hs} : ${g.as} 드림`:'-'}</td><td>${g&&g.mvp?asgWho(g.mvp.id,g.mvp.n,g.mvp.t):'-'}</td><td>${w?asgWho(w[0],w[1],w[2]):'-'}</td></tr>`; }).join('')}</tbody></table></div></section>`; }
+function asgHubView(){ const ys=asgHubYears(), y=ys.includes(+UI.asgY)?+UI.asgY:ys[0], A=y!=null&&G.allStars?G.allStars[y]:null;
+  const it=inTabs('asgh',[['roster','명단'],['hrd','홈런 더비'],['game','올스타전'],['hist','역대']],'roster');
+  const chips=ys.length>1?`<span class="chips">${ys.slice(0,5).concat(ys.slice(0,5).includes(y)?[]:[y]).map(v=>`<button data-a="asgHubY" data-v="${v}" class="${v===y?'on':''}">${v}</button>`).join('')}</span>`:'';
+  const watch=A&&asgCanWatch(A)?`<button class="btn primary small" data-a="asgWatch" data-v="${y}">올스타전 중계</button>`:'';
+  const head=`<div class="row between wrapr asgh-top"><div class="row wrapr"><b>${y!=null?y+' ':''}나눔·드림 올스타</b>${A?`<span class="small muted">${A.event!=null?dmd(A.event)+' · ':''}${esc(asgEventStatus(A))}</span>`:''}</div><div class="row wrapr">${chips}${watch}</div></div>`;
+  let body;
+  if(it.cur==='hist')body=asgHubHist();
+  else if(!A)body=`<section class="card"><p class="small muted">${G.cal&&G.cal.asg?dmd(G.cal.asg-14)+'에 ':''}명단을 발표합니다. 팬 투표 중간 발표는 리그 뉴스에서 볼 수 있습니다.</p></section>`;
+  else body=it.cur==='hrd'?asgHubDerby(A,y):it.cur==='game'?asgHubGame(A,y):asgHubRoster(A,y);
+  return `<div class="asgh ws-own">${head}${it.bar}<div class="asgh-body">${body}</div></div>`; }
+/* ---- 올스타전 중계: 저장된 경기 기록을 보는 동안만 빌려 둔다(저장·목록에 안 보이는 키) ---- */
+const ASGC={lent:null};
+function asgCastTeam(side,y){ const n=G.teams.length, host=G.teams[((y|0)+(side==='나눔'?0:1))%n]||G.teams[0], t=JSON.parse(JSON.stringify(host));
+  t.id='asg:'+side; t.disp=side+' 올스타'; t.abbr=side; t.logo=Object.assign({},t.logo||{},{c1:side==='나눔'?'#c8102e':'#0b4ea2',c2:'#ffffff',c3:side==='나눔'?'#5a0a16':'#06244d',code:side}); delete t.logo.img; return t; }
+function asgCastBack(){ const X=ASGC.lent; ASGC.lent=null; if(!X||!X.G)return; const W=X.G, own=(o,k)=>{ const d=o&&Object.getOwnPropertyDescriptor(o,k); return d&&!d.enumerable; };
+  if(own(W.games,'asg'))delete W.games.asg; for(const s of ASG_SIDES)if(own(W.teams,'asg:'+s))delete W.teams['asg:'+s]; }
+function asgCastLend(A){ asgCastBack(); const def=(o,k,v)=>Object.defineProperty(o,k,{value:v,enumerable:false,configurable:true,writable:true}), rec=JSON.parse(JSON.stringify(A.game.rec));
+  def(G.games,'asg',rec); for(const s of ASG_SIDES)def(G.teams,'asg:'+s,asgCastTeam(s,A.y)); ASGC.lent={G}; return rec; }
+Object.assign(A,{
+  asgHub(v){ if(v)UI.asgY=+v; try{ closeSheets(); }catch(e){} UI.mail=null; A.go('league:asg'); },
+  asgHubY(v){ UI.asgY=+v; render(); },
+  asgWatch(v){ const y=+v||G.year, S=(G.allStars||{})[y]; if(!asgCanWatch(S)){ toast('올스타전 중계 기록이 없습니다.'); return; }
+    if(UI.cast)A.castClose(true); try{ closeSheets(); }catch(e){} UI.mail=null; asgCastLend(S);
+    UI.sheet=null; UI.posSheet=null; UI.game=null; UI.menu=false; UI.castRet=null; UI.tab='league'; UI.lseg='asg'; UI.asgY=y;
+    UI.cast={g:'asg',k:0,play:true,pre:1,spd:UI.castSpd||1,mode:'all',hold:0,asg:y}; render(); }
+});
 /* ---------- 홈 상태 타일: FM 대시보드처럼 구단 상태를 한눈에 ----------
    순위·다음 일정·팀 분위기·부상자·구단주 신뢰·예산·여론을 숫자 하나와 짧은 설명으로 보여 주고, 누르면 해당 화면으로 간다 */
 function dashTiles(){ if(G.unemp||G.gameOver)return ''; const T=[]; const t=team(G.user); const per=period();

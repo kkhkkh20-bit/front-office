@@ -222,6 +222,7 @@
       "src/engine/media/92_gg_voting.js",
       "src/engine/media/93_award_race.js",
       "src/engine/media/93b_all_star_game.js",
+      "src/engine/media/93c_all_star_derby.js",
       "src/engine/media/95_kbo_news.js",
       "src/engine/career/83_personal_life.js",
       "src/engine/career/84_person_network.js",
@@ -371,6 +372,7 @@
       "src/ui/league/45b_award_board.js",
       "src/ui/league/45c_allstar_history.js",
       "src/ui/league/77_league_events.js",
+      "src/ui/league/77b_all_star_hub.js",
       "src/ui/shell/46_dash.js",
       "src/ui/staff/47_staff_league.js",
       "src/ui/staff/48_staff_profiles.js",
@@ -568,7 +570,8 @@
       "src/css/zz_features/50_no_side_bars.css",
       "src/css/zz_features/51_cast_simplify.css",
       "src/css/zz_features/52_ladder_cast.css",
-      "src/css/zz_features/53_cafe_1202.css"
+      "src/css/zz_features/53_cafe_1202.css",
+      "src/css/zz_features/54_all_star.css"
     ],
     "graphics": [
       "src/gfx/matches/kart.js",

@@ -87,6 +87,7 @@ globalThis.__foreign993TempUiSrc=()=>{const s=fs.readFileSync(path.join(__dirnam
 /* END foreign-993-host.js */
 
 /* allstar-display-999-final-host.js */
+globalThis.__asgHub1202Ui=()=>{const r=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8'),a=r('src/ui/league/77_league_events.js'),b=r('src/ui/league/45c_allstar_history.js'),c=r('src/ui/league/77b_all_star_hub.js');return 'const UI={it:{}},esc=x=>String(x??""),avImg=()=>"",badge=()=>"",hiI=()=>"",csec=(t,b)=>"<section><h2>"+t+"</h2>"+b+"</section>",inTabs=(k,t,d)=>({cur:UI.it[k]||d,bar:""});\n'+b.slice(0,b.indexOf('/* 리그 → 역사'))+'\n'+a.slice(a.indexOf('const asgHas='),a.indexOf('function ggVotingView('))+'\n'+a.slice(a.indexOf('const ASG_SPOT='))+'\n'+c.slice(0,c.indexOf('Object.assign(A,'))+'\n({UI,asgHubView,asgCanWatch,asgCastTeam})';}; /* [올스타 12-02] all-star hub view (77b) with the 45c/77 helpers it reads; UI stubs only */
 globalThis.__as999Ui=()=>{const a=fs.readFileSync(path.join(__dirname,'..','src/ui/league/77_league_events.js'),'utf8'),b=fs.readFileSync(path.join(__dirname,'..','src/ui/league/45c_allstar_history.js'),'utf8');return 'const UI={asgV:"list"},esc=x=>String(x??""),avImg=()=>"",badge=()=>"",hiI=()=>"",csec=(t,b)=>"<section><h2>"+t+"</h2>"+b+"</section>";\n'+b.slice(0,b.indexOf('/* 리그 → 역사'))+'\n'+a.slice(a.indexOf('const asgHas='),a.indexOf('function ggVotingView('))+'\n({UI,leagueEventsView,asgEventCard})';};
 
 /* END allstar-display-999-final-host.js */
@@ -14241,6 +14242,47 @@ T('[래더 3D 12-02 옛 저장] 감독 창에서 결정을 넣다 만 연전(기
   ok(x.mg&&ulMgVerify(L,x.mg)==='ok','꾸러미 검증'); ok(JSON.stringify(x.g.map(g=>[g[0],g[1]]))===JSON.stringify(c.games),'반영 점수 = 중계 점수'); ok(!Object.values(x.mg.g).some(g=>'w' in g),'본 표시는 꾸러미에 없음'); });
 T('[카페 12-02 운영비] 영입 가능액이 0이어도 캠프·코치 연수는 보유 현금에서 내고, 대출 상환·보상금 같은 확정 지출은 남긴다',()=>{fresh();const t=team(G.user);for(const p of ownedOf(G.user))p.sal=(p.sal||0)*25;t.cash=10400;const sp=spendable(G.user);ok(sp<400,'setup: big payroll leaves no 영입 가능액 '+sp);const hold=(t.faBDue||0)+faCompReserve(G.user)+champFundReserve(G.user)+loanHold(G.user);ok(opsFunds(G.user)===Math.max(0,sp,t.cash-hold),'ops = cash minus hard holds '+opsFunds(G.user));ok(sprcFree(G.user)>=400,'camp funds from cash '+sprcFree(G.user));ok(coachStudyFunds(G.user)>=400,'coach study from cash');t.faBDue=t.cash;ok(opsFunds(G.user)===Math.max(0,sp),'held obligations are not spent on camps');const ai=G.teams.find(x=>x.id!==G.user&&!x.indie);ok(opsFunds(ai.id)===Math.max(0,spendable(ai.id)),'AI unchanged (cash-based already)');});
 T('[도전과제 12-02 내가 뽑은 감독] 내가 단장일 때 지명한 선수가 우리 감독으로 시즌을 치르면 열리고, 다른 단장 시절 지명은 아니다',()=>{fresh();const U=G.user,oth=G.teams.find(t=>t.id!==U).id;G.ach={};G.achT=null;const T=achT();const p=Object.values(G.players).find(q=>q.team===U&&!q.foreign);const dy=G.year-15;p.draft={y:dy,tid:U,rd:1};const ob={id:'obH1',fid:p.id,name:p.name};(G.ob=G.ob||[]).push(ob);G.mgr[U].ob=ob.id;T.own={};T.own[dy]=oth;G.last={y:G.year,ps:{champ:oth,runner:U},order:G.teams.map((t,i)=>({tid:t.id,w:70,l:70,t:4})),fins:{}};achCheck({k:'season'});ok(!achHas('pupilHire'),'drafted while I ran another club: no');T.own[dy]=U;T.seaY=null;G.last={y:G.year+1,ps:{champ:oth,runner:U},order:G.teams.map((t,i)=>({tid:t.id,w:70,l:70,t:4})),fins:{}};achCheck({k:'season'});ok(achHas('pupilHire'),'my draft pick now manages my club');ok(!achHas('pupilMgr'),'the title version still needs a title');});
+/* [올스타 12-02] cafe 12-02: all-star hub, 8-man derby bracket, broadcastable game record, event-day stop mail (93c_all_star_derby, 77b_all_star_hub) */
+T('[올스타 12-02 더비] 홈런 더비는 명단 타자 가운데 시즌 홈런 상위 8명 시드 대진표이고 같은 저장이면 같은 결과, 주 난수를 쓰지 않는다',()=>{ const {y,A}=asg_setup(); const r=__rngState(); const seen=new Set(), bats=[];
+  for(const x of Object.values(A.teams).flat()){ if(x.isP||seen.has(x.id))continue; seen.add(x.id); const p=G.players[x.id]; if(p&&asgCanPlay(p,null,G.day,y))bats.push(p); }
+  const hr=p=>(seasonTotal(p,y,'1군')||{}).hr||0; bats.sort((a,b)=>hr(b)-hr(a)||b.r.pow-a.r.pow||a.id-b.id); ok(bats.length>=8,'준비 실패: 타자 부족');
+  const H=asgDerby(A); ok(H&&H.v===2&&H.L.length===8,'8명 대진이 아님'); ok(JSON.stringify(H.L.map(x=>x[0]))===JSON.stringify(bats.slice(0,8).map(p=>p.id)),'참가자가 시즌 홈런 상위 8명(같으면 파워·번호)이 아님');
+  ok(H.L.every(x=>x[6]===hr(G.players[x[0]])),'참가자 시즌 홈런 기록'); ok(H.rd.length===3&&H.rd[0].length===4&&H.rd[1].length===2&&H.rd[2].length===1,'라운드 구성');
+  const seed=id=>H.L.findIndex(x=>x[0]===id)+1; ok(JSON.stringify(H.rd[0].map(d=>[seed(d[0]),seed(d[3])]))==='[[1,8],[4,5],[2,7],[3,6]]','시드 대진 '+JSON.stringify(H.rd[0].map(d=>[seed(d[0]),seed(d[3])])));
+  for(let i=1;i<3;i++)H.rd[i].forEach((d,j)=>ok(d[0]===H.rd[i-1][2*j][6]&&d[3]===H.rd[i-1][2*j+1][6],'승자 진출 '+i+':'+j));
+  for(const row of H.rd)for(const d of row){ ok(d[6]===d[0]||d[6]===d[3],'승자가 대결 선수가 아님'); if(d[1]!==d[4])ok(d[6]===(d[1]>d[4]?d[0]:d[3]),'홈런이 많은 선수가 짐'); for(const [n,m] of [[d[1],d[2]],[d[4],d[5]]])ok(n?m>=95&&m<=160:m===0,'비거리 '+n+':'+m); }
+  ok(H.w===H.rd[2][0][6],'우승자가 결승 승자가 아님'); const far=Math.max(...H.L.map(x=>x[7])); ok(!far||H.far&&H.far[1]===far,'최장 비거리');
+  const keep=JSON.stringify(H); delete A.hrd; ok(JSON.stringify(asgDerby(A))===keep,'같은 상태에서 더비 결과가 달라짐'); ok(__rngState()===r,'더비가 주 난수를 씀');
+  const p=bats[0]; ok(hrdRate({r:{...p.r,pow:p.r.pow+15}},10)>hrdRate(p,10)&&hrdRate({r:{...p.r,con:p.r.con+15}},10)>hrdRate(p,10),'파워·컨택이 홈런 확률에 반영되지 않음');
+  const B={y,teams:{나눔:bats.slice(0,5).map(q=>({id:q.id,isP:false}))}}, H4=hrdRun(B); ok(H4&&H4.L.length===4&&H4.rd.length===2&&JSON.stringify(H4.L.map(x=>x[0]))===JSON.stringify(bats.slice(0,4).map(q=>q.id)),'5명이면 상위 4명 대진'); ok(__rngState()===r,'작은 대진도 주 난수를 씀'); });
+T('[올스타 12-02 기록] 행사 날 더비 우승·올스타전 MVP·중계 기록이 저장되고 우승자 수상 목록에 남으며, 안내 소식이 진행을 멈추고 반복 처리해도 한 번이다',()=>{ const {y,A}=asg_setup();
+  G.allStars[y-1]={y:y-1,teams:{},withdrawn:[],played:true,game:{hs:1,as:2,win:'드림',mvp:null,box:{h:{bat:[],pit:[]},a:{bat:[],pit:[]}},rec:{pbp:[[1]]}},hrd:{L:[[1,'옛선수',0,3,4]],w:1}};
+  G.day=G.cal.asg; G.mail=[]; G.stops=[]; const r=__rngState(), g0=G.games.length, seq=G.gSeq; allStarDaily();
+  ok(A.hrd&&A.hrd.v===2&&A.game&&A.game.mvp,'행사 결과 없음'); const rec=A.game.rec; ok(rec&&rec.pbp.length>20&&rec.home==='asg:나눔'&&rec.away==='asg:드림'&&rec.hs===A.game.hs&&rec.as===A.game.as&&rec.asg===y,'중계 기록');
+  ok(rec.box.h.bat.concat(rec.box.a.bat).every(b=>!b.pre||b.pre.length===PRE_B.length)&&!(rec.incidents||[]).length,'중계 기록 시즌 줄·사건');
+  ok(G.games.length===g0&&G.gSeq===seq,'올스타전이 일반 경기 목록·번호를 씀'); ok(!G.allStars[y-1].game.rec&&!G.allStars[y-1].game.box&&G.allStars[y-1].hrd.w===1,'지난해 중계 기록 정리·더비 보존');
+  const w=G.players[A.hrd.w]; ok((w.aw||[]).includes(y+' 홈런 더비 우승'),'우승자 수상 목록'); ok(!Object.values(G.players).some(p=>p.id!==w.id&&(p.aw||[]).includes(y+' 홈런 더비 우승')),'다른 선수에게도 우승');
+  const row=awardHistoryRows().find(o=>o.y===y); ok(row&&row.as.hrd&&row.as.hrd[0]===w.id&&row.as.game.mvp.id===A.game.mvp.id,'역대 줄');
+  ok(G.news.some(n=>n.t===y+' 홈런 더비 우승 '+w.name&&n.b.includes('결승')),'더비 기사');
+  const m=G.mail.find(x=>x.cat==='asg'); ok(m&&m.imp&&m.acts.some(a=>a.a==='asgHub')&&m.acts.some(a=>a.a==='asgWatch'),'행사 날 안내 소식'); ok(G.stops.includes(m)===stopOn(m)&&(easyStopsOff()||G.stops.includes(m)),'기본 설정에서 진행이 멈추지 않음');
+  const cfg=G.stopCfg; G.stopCfg={...(cfg||{}),asg:false}; ok(!stopOn(m),'멈춤 끄기를 따르지 않음'); G.stopCfg=cfg;
+  ok(__rngState()===r,'행사가 주 난수를 씀'); const n=G.mail.length, nn=G.news.length, aw=w.aw.length, gj=JSON.stringify(A.game); allStarDaily(); G.day++; allStarDaily(); ok(G.mail.length===n&&G.news.length===nn&&w.aw.length===aw&&JSON.stringify(A.game)===gj,'반복 처리 중복'); });
+T('[올스타 12-02 화면] 올스타 화면(명단·더비·경기·역대)과 팬 투표 순위는 다른 구단 선수까지 보여 주고 저장과 주 난수를 바꾸지 않는다',()=>{ const {y,A}=asg_setup(); const rows=Object.values(A.teams).flat();
+  ok(rows.length&&rows.every(x=>x.fr>=1&&x.fv>0&&x.fk),'팬 투표 순위 없음'); for(const side of ['나눔','드림']){ const L=A.teams[side]; for(const a of L)for(const b of L)if(a.fk===b.fk&&a.fv>b.fv)ok(a.fr<b.fr,'같은 자리에서 표가 많은데 순위가 낮음'); }
+  const ui=eval(__asgHub1202Ui()); let s0=JSON.stringify(G), r=__rngState();
+  for(const t of ['roster','hrd','game','hist']){ ui.UI.it.asgh=t; ok(ui.asgHubView().includes('asgh'),'화면 '+t); } ui.UI.it.asgh='hrd'; ok(ui.asgHubView().includes('참가 예정'),'더비 전 참가 예정');
+  ok(JSON.stringify(G)===s0&&__rngState()===r,'행사 전 화면이 상태·난수를 바꿈');
+  G.day=G.cal.asg; allStarDaily(); s0=JSON.stringify(G); r=__rngState(); const H={}; for(const t of ['roster','hrd','game','hist']){ ui.UI.it.asgh=t; H[t]=ui.asgHubView(); }
+  ok(JSON.stringify(G)===s0&&__rngState()===r,'행사 뒤 화면이 상태·난수를 바꿈'); ok(H.hrd.includes('8강')&&H.hrd.includes('4강')&&H.hrd.includes('결승')&&H.hrd.includes('우승'),'더비 대진표');
+  ok(H.game.includes('MVP')&&H.game.includes('나눔 '+A.game.hs+' : '+A.game.as+' 드림'),'올스타전 결과'); ok(H.hist.includes('>'+y+'<'),'역대 목록');
+  ok(rows.filter(x=>x.t!==G.user).every(x=>H.roster.includes('data-v="'+x.id+'"')),'다른 구단 선수가 선수 화면으로 이어지지 않음'); ok(ui.asgCanWatch(A),'중계 가능 표시');
+  const T0=ui.asgCastTeam('나눔',y); ok(T0.id==='asg:나눔'&&tfull(T0)==='나눔 올스타'&&!G.teams.includes(T0),'중계 진영'); ok(JSON.stringify(G)===s0,'중계 진영 만들기가 상태를 바꿈'); });
+T('[올스타 12-02 옛 저장] 옛 4명 더비·중계 기록 없는 올스타전·팬 투표 순위 없는 명단은 그대로 읽히고 다시 처리해도 바뀌지 않는다',()=>{ const {y,A}=asg_setup(); G.day=G.cal.asg; allStarDaily();
+  const ids=A.hrd.L.slice(0,4).map(x=>x[0]); A.hrd={L:ids.map((id,i)=>[id,G.players[id].name,G.players[id].team,3-i,i<2?5-i:null]),w:ids[0]}; delete A.game.rec; for(const x of Object.values(A.teams).flat()){ delete x.fr; delete x.fv; delete x.fk; }
+  const old=JSON.stringify(G.allStars), r=__rngState(); allStarDaily(); G.day++; allStarDaily(); ok(JSON.stringify(G.allStars)===old,'옛 행사 기록이 바뀜'); ok(__rngState()===r,'옛 기록 재처리가 주 난수를 씀');
+  const ui=eval(__asgHub1202Ui()); for(const t of ['roster','hrd','game','hist']){ ui.UI.it.asgh=t; ui.asgHubView(); } ui.UI.it.asgh='hrd'; ok(ui.asgHubView().includes('예선'),'옛 더비 표시'); ui.UI.it.asgh='roster'; ok(ui.asgHubView().includes('<td class="num">-</td>'),'순위 없는 옛 명단 표시');
+  ok(!ui.asgCanWatch(A),'기록 없는 경기에 중계 단추'); ok(hrdNewsBody(A.hrd).includes('결승'),'옛 더비 기사 본문'); ok(awardHistoryRows().find(o=>o.y===y).as.hrd[0]===ids[0],'옛 더비 역대');
+  ok(JSON.stringify(G.allStars)===old,'조회가 옛 기록을 바꿈'); const cfg=G.stopCfg; G.stopCfg={trade:true}; ok(stopOn({cat:'asg',kind:'일정'})===!easyStopsOff(),'옛 멈춤 설정의 기본값'); G.stopCfg=cfg; });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
