@@ -1,7 +1,7 @@
 /* 동작(이어서): 소식함·메일·화면 이동·메뉴·진행 */
 Object.assign(A,{
   openMail(v){ if(!v)return; const m=G.mail.find(x=>x.id===v); if(!m)return; m.read=true; ibReadDup(v); if(!mailFilter(UI.mf||'all').some(x=>x.id===v))UI.mf='all'; UI.mailFocus=v; UI.tab='inbox'; closeSheets(); save(); render(); },
-  mailJump(v){ if(!v)return;if(UI.cast&&!castPark())A.castClose(true); /* 중계 위에서 다른 화면·진행을 누르면 중계를 닫고 간다(사용자 제보 11-06: 경기 끝난 중계에서 '계속'을 눌러도 화면이 그대로) */  const m=G.mail.find(x=>x.id===v); if(!m)return; m.read=true; ibReadDup(v); UI.ibSel=v; UI._ibToCur=true; UI._ibDay=G.day; if(!ibWide()){ if(!UI.ibOpen)UI.ibY=window.scrollY; UI.ibOpen=v; } UI.tab='inbox'; save(); render(); if(!ibWide())window.scrollTo(0,0); },
+  mailJump(v){ if(!v)return;if(UI.cast&&!castPark())A.castClose(true); /* 중계 위에서 다른 화면·진행을 누르면 중계를 닫고 간다(사용자 제보 11-06: 경기 끝난 중계에서 '계속'을 눌러도 화면이 그대로) */  const m=G.mail.find(x=>x.id===v); if(!m)return; m.read=true; ibReadDup(v); if(typeof mailFilter==='function'&&!mailFilter(UI.mf||'all').some(x=>x.id===v))UI.mf='all'; /* Codex long play 12-02: reading removed it from the must-do filter and the body vanished */ UI.ibSel=v; UI._ibToCur=true; UI._ibDay=G.day; if(!ibWide()){ if(!UI.ibOpen)UI.ibY=window.scrollY; UI.ibOpen=v; } UI.tab='inbox'; save(); render(); if(!ibWide())window.scrollTo(0,0); },
   ibBack(){ UI.ibOpen=null; render(); },
   ibMore(){ UI.ibN=(UI.ibN||80)+80; UI._ibLS=0; UI._ibEnd=false; render(); },
   ibDecideGo(){ const m=ibDecideList()[0]; if(!m)return toast('결정할 일이 없습니다.'); UI.mf='all'; const F=ibFolds(); if(F[m.day])delete F[m.day]; A.mailJump(m.id); },

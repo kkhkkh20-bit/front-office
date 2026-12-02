@@ -81,7 +81,7 @@ function ngtReopenTxt(N,R){ const p=G.players[N.id]; if(R.st==='closed'){ if(N.k
   return `${dmd(R.next)}부터 다시 제안할 수 있습니다(협상 접음: ${CT_COOL_DAYS}일 뒤 다시 열림).`; }
 /* 라운드 상태(FA: G.fa.neg · 비FA: p.extNg) */
 function ngtRound(N){ const p=G.players[N.id]; if(N.k==='sal')return null; if(N.k==='ret'){ const q=p.retAsk; if(!q)return null; const S=ovsRetNeg(p); return {S,RM:RET_ROUNDS,n:S.n||0,cool:null,last:(S.n||0)===RET_ROUNDS-1,end:q.exp??null}; } const S=N.k==='fa'?(G.fa&&G.fa.neg&&G.fa.neg[p.id])||{}:p.extNg||{}; const ag=hasAgent(p)||N.k==='fa'?agentOf(p):null; const RM=N.k==='fa'?agRoundsMax(p):ctRoundsMax(ag);
-  const cool=S.fold!=null&&S.fold>G.day?S.fold:null; return {S,RM,n:S.rounds||0,cool,last:!cool&&(S.rounds||0)===RM-1,end:S.d0!=null?S.d0+CT_ROUND_DAYS:null}; }
+  const cool=S.fold!=null&&S.fold>G.day?S.fold:null, expired=N.k!=='fa'&&!cool&&S.d0!=null&&G.day-S.d0>CT_ROUND_DAYS&&(S.rounds||0)>0; /* same as ctGate days (Codex long play 12-02: expired window still offered a proposal) */ return {S,RM,n:S.rounds||0,cool,expired,last:!cool&&(S.rounds||0)===RM-1,end:S.d0!=null?S.d0+CT_ROUND_DAYS:null}; }
 /* 제안 결과 줄: 합의·역제안·거절·검토 중·결렬·접음과 다음에 할 수 있는 일 */
 function ngtResOf(N){ const p=G.players[N.id]; if(N.res){ if(N.k==='fa'&&N.res.st==='wait'&&!(G.fa&&G.fa.offers&&G.fa.offers[N.id]))return null; /* 철회한 제안은 '검토 중'이 아니다(검수 11-09r) */ return N.res; }
   if(N.k==='ext'&&p.extLast&&G.day-p.extLast.d<=6){ const c=p.extCounter&&p.extCounter.until>=G.day; const nx=extNextDay(p); if(p.extLast.st==='counter'&&c)return {st:'counter'}; if(nx)return {st:'fold',next:nx}; }
@@ -190,7 +190,7 @@ function ngtSheet(){ const N=UI.ngt; const p=G.players[N.id]; if(!p)return ''; c
       <button class="btn" data-a="ngtDemand"${closed?' disabled':''}>요구대로 채우기</button>${N.k==='fa'&&!closed&&G.day>=G.fa.openDay&&(()=>{ try{ const V=faRivalView(p.id); return V&&!V.dBeats; }catch(e){ return false; } })()?'<button class="btn" data-a="ngtBeat" title="요구 묶음 모양 그대로, 다른 구단 최고 조건보다 앞서는 금액으로 채웁니다(결재·예산은 제안할 때 확인)">다른 구단 넘기기</button>':''}${N.k==='fa'&&G.fa.offers[p.id]?'<button class="btn danger" data-a="ngtWithdraw">제안 철회</button>':''}
       <button class="btn ng-close" data-a="ngtClose">닫기</button>
       <button class="btn" data-a="ngtCounter"${C&&!closed?'':' disabled'}>역제안 수락</button>
-      <button class="btn primary" data-a="ngtSubmit"${closed||cool||salLock?' disabled':''}>${cool?`제안 ${dsh(cool)}부터`:R&&R.last?'제안(마지막 라운드)':'제안'}</button></div></div></div>`; }
+      <button class="btn primary" data-a="ngtSubmit"${closed||cool||salLock||R&&R.expired?' disabled':''}>${R&&R.expired?'협상 기한 지남':cool?`제안 ${dsh(cool)}부터`:R&&R.last?'제안(마지막 라운드)':'제안'}</button></div></div></div>`; }
 function ngtSet(v){ const N=UI.ngt; if(!N)return; const [f,x]=v.split(':'); const T=N.T;
   if(x[0]==='='&&f.startsWith('pm.')){ const k=f.slice(3), raw=x.slice(1), p=G.players[N.id]; const P=T.pm={...(T.pm||{})}; if(k==='ptc')P.ptc=pmPtC(p,raw); else if(k==='sg')P.sg=PM_SG[raw]?raw:''; else if(k==='pt'||k==='po')P[k]=clamp(Math.round(+raw)||0,0,k==='pt'?2:4);
     P.ptc=pmPtC(p,P.ptc); P.n=P.pt>0?pmPtN(p,P.ptc,P.pt):0; if(!P.sg)delete P.sg; return; } /* 약속 탭 */

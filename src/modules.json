@@ -13,6 +13,7 @@
       "src/engine/players/03c_third_squad.js",
       "src/engine/players/04_growth.js",
       "src/engine/players/04b_birth.js",
+      "src/engine/players/04c_age_cliff.js",
       "src/engine/league/05_calendar.js",
       "src/engine/matches/06_game.js",
       "src/engine/matches/06m_mgr_mode.js",
