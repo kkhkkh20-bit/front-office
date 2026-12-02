@@ -176,7 +176,7 @@ function ovsGamesFix(L,isP){isP=isP??(L?.outs!=null);for(const q of ovsParts(L))
 /* 장타는 안타에, 안타는 타수·타석에 포함한다. 큰 누적값으로 맞춰 항목이 줄어들지 않게 한다. */
 function ovsBatCumFix(o){if(typeof o.h==='number'&&typeof o.ab==='number'){o.h=Math.max(o.h,(o.d||0)+(o.tr||0)+(o.hr||0));o.ab=Math.max(o.ab,o.h);if(typeof o.pa==='number')o.pa=Math.max(o.pa,o.ab+(o.bb||0)+(o.hbp||0)+(o.sf||0));}return o;}
 /* 진행 중인 시즌 기록: 미리 만든 한 시즌 기록을 지금까지 치른 비율만큼 */
-function ovsPart(L,f){ if(!L)return null; if(f>=1)return L; const o={}; for(const k in L)o[k]=k==='x'?ovsPart(L.x,f):typeof L[k]==='number'&&!['y','c','o','rp','stint'].includes(k)?Math.round(L[k]*f):L[k]; ovsBatCumFix(o);o.live=1; return o; }
+function ovsPart(L,f){ if(!L)return null; if(f>=1)return L; const o={}; for(const k in L)o[k]=k==='x'?ovsPart(L.x,f):typeof L[k]==='number'&&!['y','c','o','rp','stint'].includes(k)?Math.round(L[k]*f):L[k]; ovsBatCumFix(o); if(o.g!=null&&o.g<1&&((o.outs||0)>0||(o.pa||0)>0||(o.ip||0)>0))o.g=1; /* a partial line with outs or plate appearances has at least one game (Codex review 12-02: 0 G with 0.1 IP) */ o.live=1; return o; }
 /* 재활 중인 기간만큼 못 뛴다. 첫 시즌은 개막 전까지 지난 재활 기간을 빼고(검수 11-08, 11-06) */
 function ovsAv(a,p){ const inj=a.d!=null&&!(a.lines||[]).length?Math.max(0,(p.injOut||0)-Math.max(0,dnum(G.year,3,22)-a.d)):(p.injOut||0); return clamp(1-inj/365,0,1); }
 /* 새해: 올 시즌을 해외에서 보낼 선수의 기록을 미리 만든다(시즌 중 화면에서 진행 비율만큼 보여 주고, 시즌을 마치면 그대로 확정). 그사이 능력이 바뀌면 확정 때 다시 만든다 */

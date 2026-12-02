@@ -74,7 +74,7 @@ function medFM(){ const ps=playersOf(G.user).filter(p=>!p.ys&&!(p.injOut>0)), R=
 function dhTeams(){ const so=standOrder(), y=so.y, O=so.order||[], cur=y===G.year&&!!(G.sea&&G.sea.y===y);
   const T=teamStats(y).map(t=>{ const i=O.findIndex(o=>(o.tid??o)===t.tid), r=O[i]||{}, w=r.w||0, l=r.l||0, d=r.t||0, g=w+l+d, rs=t.rs||0, ra=t.ra??t.p.er??0;
     const bip=(t.p.outs-(t.p.so||0))+(t.p.h-(t.p.hr||0)), px=rs+ra>0?Math.pow(rs,1.83)/(Math.pow(rs,1.83)+Math.pow(ra,1.83)):.5; /* 피타고리안 기대 승률(지수 1.83, 감독 평가와 같은 식) */
-    return {...t,w,l,d,g,rk:i+1,wp:w+l?w/(w+l):0,rpg:g?rs/g:0,rapg:g?ra/g:0,rd:rs-ra,px,xw:px*(w+l),der:bip>0?(t.p.outs-(t.p.so||0))/bip:0}; });
+    return {...t,w,l,d,g,rk:y===G.year&&typeof tieRank==='function'?tieRank(O,t.tid)||i+1:i+1,wp:w+l?w/(w+l):0,rpg:g?rs/g:0,rapg:g?ra/g:0,rd:rs-ra,px,xw:px*(w+l),der:bip>0?(t.p.outs-(t.p.so||0))/bip:0}; });
   return {y,cur,T}; }
 function dataFM(){ const {y,cur,T}=dhTeams(), me=T.find(t=>t.tid===G.user), has=!!(me&&me.g), all=k=>T.map(t=>t[k]), R=(l,k,f,low)=>({l,v:me[k],all:all(k),f,low}), rk=(k,low)=>sfRk({v:me[k],all:all(k)},low);
   const sg=v=>(v>0?'+':'')+v, f2=v=>v.toFixed(2), f3=v=>fmt3(v), pc=v=>fmt3(v);
