@@ -13722,6 +13722,10 @@ T('[카페 12-02 여론 NaN] 여론 영향값 없는 기사(1차 지명 표결)�
   prNaNFix(); ok(G.pr.fan===37&&G.pr.press===41,'마지막 정상 월말 기록으로 복구: '+G.pr.fan+'/'+G.pr.press); ok(G.pr.hist.length===1,'깨진 월말 기록 제거');
   ok(!(G.bLocks[G.user]&&G.bLocks[G.user].I==null),'깨진 예산 기준은 다시 계산'); const b=budget(); ok(Number.isFinite(b.goalSup)&&Number.isFinite(b.lockI)&&Number.isFinite(b.roomGoal),'예산 숫자 정상: '+b.goalSup+' '+b.lockI);
   const p0=JSON.stringify(G.pr); prNaNFix(); ok(JSON.stringify(G.pr)===p0,'두 번 돌려도 같음'); });
+T('[카페 12-02 여론 복구 2] 1차 지명 표결 뒤 작은 값으로 다시 오른 여론도 표결 전 11월 값으로 한 번 돌려 둔다',()=>{ fresh(); prInit(); const y=G.year-1;
+  G.terrD={on:false,from:null,last:null,prop:null,hist:[{y,kind:'on',yes:6,no:4,pass:true}]}; G.pr.hist=[{m:y+'.10',fan:52,press:47},{m:y+'.11',fan:50,press:46},{m:(y+1)+'.1',fan:4,press:3}]; G.pr.fan=17; G.pr.press=17; delete G.prFix2;
+  prVoteFix(); ok(G.pr.fan===50&&G.pr.press===46,'11월 값으로: '+G.pr.fan+'/'+G.pr.press); G.pr.fan=20; prVoteFix(); ok(G.pr.fan===20,'한 번만');
+  delete G.prFix2; G.terrD.hist=[]; G.pr.fan=17; prVoteFix(); ok(G.pr.fan===17,'표결 없던 저장은 그대로'); });
 T('[카페 12-02 현지 스카우트 복귀] 예전에 국내·다른 나라로 옮겨진 현지 계약 스카우트는 불러올 때 자기 나라로 돌아가고, 팀장 위임·고향 배치도 옮기지 않는다',()=>{ fresh();
   const mk=(id,nat,role,reg)=>{ const x={...G.scouts[0],id,name:id,nat,role,region:reg,since:G.day-100}; G.scouts.push(x); return x; };
   const a1=mk('locAU','au','am',REG[0]), a2=mk('locJP','jp','intl','us'), a3=mk('locLA','la','intl','la');

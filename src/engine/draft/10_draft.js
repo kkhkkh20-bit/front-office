@@ -180,7 +180,7 @@ function migrateDraft(){ worldReset(); try{ psCatchUp(G.day+1); }catch(e){} /* �
   /* 외국인 후보 채우기는 다음 날짜 진행(07_daily)에 맡긴다: 같은 저장을 두 번 열면 후보가 달라졌다(검수 11-09zr #13) */
   migrateDraftPool(); /* 학교 정보 하나가 없거나 풀이 작다는 이유로 저장한 후보를 다시 뽑지 않는다 */
   if(G.dmemo)for(const id in G.dmemo)if(!(G.players[id]&&G.players[id].prospect))delete G.dmemo[id]; /* 실제로 사라진 후보의 메모만 정리 */
-  recoverDraftLogs(); try{ hsJobUndo(); }catch(e){} try{ prNaNFix(); }catch(e){} try{ scLocalHomeFix(); }catch(e){} draftClubInit(); try{ draftBoardSortMigrate(); }catch(e){} rchkInit(); sdObFix(); ctMilClauseFix(); sdContractFix(); salMilFix(); migrateMoveContracts(); faClosedFix(); aiBlockDates();
+  recoverDraftLogs(); try{ hsJobUndo(); }catch(e){} try{ prNaNFix(); prVoteFix(); }catch(e){} try{ scLocalHomeFix(); }catch(e){} draftClubInit(); try{ draftBoardSortMigrate(); }catch(e){} rchkInit(); sdObFix(); ctMilClauseFix(); sdContractFix(); salMilFix(); migrateMoveContracts(); faClosedFix(); aiBlockDates();
   /* 검수 11-18 #731~750: 실제 구단·복무 상태를 복원한 뒤 소속별 기록을 조용히 정리한다. */
   pkMigrate(); try{ entryStaleFix(); }catch(e){} captainMigrate(); leadAdjMigrate(); playPromiseFix(); try{ faGrantMigrate(); }catch(e){} try{ trainingDelegationMigrate(); }catch(e){} try{ mentorStateMigrate(); }catch(e){} try{ campAttendanceMigrate(); }catch(e){} try{ retOutcomeMigrate(); }catch(e){} goalSupportFix(); foResFix(); ovsRenewFix(); try{ ovsSlimFix(); }catch(e){} try{ wpsMigrate(); }catch(e){} optProrationFix(); fovsMigrate(); facDealsMigrate(); try{ capexMigrate(); }catch(e){} newStadMigrate(); mreqDoneFix(); fTmpRecordFix(); flMigrate(); meTradeAgeMigrate();
   try{ psArchiveRainMigrate(); }catch(e){} try{ champGiftMigrate(); }catch(e){} try{ champFundMigrate(); }catch(e){} try{ archPsMigrate(); }catch(e){} try{ champArchiveMvpMigrate(); }catch(e){}
@@ -223,6 +223,10 @@ function prNaNFix(){ const ok=Number.isFinite, D={fan:55,press:50};
 function scLocalHomeFix(){ for(const s of G.scouts||[]){ if(!s||!s.nat||!IREG[s.nat])continue; if(s.role==='intl'&&s.region===s.nat)continue;
   try{ scFamBank(s); }catch(e){} s.role='intl'; s.region=s.nat; s.since=G.day; delete s.club; delete s.lg; delete s.half; delete s.hd; delete s.hp; delete s.trip;
   const L=(typeof SB_LG!=='undefined'&&SB_LG[s.nat])||[]; if(L[0]){ s.lg=L[0]; if(typeof WK_HALF!=='undefined'&&WK_HALF[L[0]])s.half='E'; } } }
+/* Second repair (cafe 12-02 카르텔: fan/press stayed ~17 after the first fix). A NaN fan/press saved as null was coerced back to small numbers by later news (null+tone), so prNaNFix saw finite values.
+   Saves that held a 1st-pick council vote (G.terrD.hist) get fan/press back to the last November record before the vote when they are still far (8+) below it. Once per save (G.prFix2), no RNG */
+function prVoteFix(){ if(G.prFix2||!G.pr)return; const V=((G.terrD&&G.terrD.hist)||[]).map(h=>h.y).filter(y=>y!=null); G.prFix2=1; if(!V.length)return; const y=Math.min(...V), H=(G.pr.hist||[]).filter(x=>x&&Number.isFinite(x.fan)&&Number.isFinite(x.press)), pre=H.filter(x=>{ const [yy,mm]=String(x.m).split('.').map(Number); return yy<y||yy===y&&mm<=11; }).pop(); if(!pre)return;
+  for(const k of ['fan','press'])if(Number.isFinite(G.pr[k])&&G.pr[k]<pre[k]-8)G.pr[k]=pre[k]; }
 function hsJobUndo(){ if(G.hsJob||G.hsOpen||G.hsHist){ delete G.hsJob; delete G.hsOpen; delete G.hsHist; } for(const S of Object.values(G.schools||{}))if(S.coach&&S.coach.user){ const c=withRng(rngHash('hsUndo',S.n),()=>schNewCoach(S,false)); schSetCoach(S,c); } }
 function migrateDraftPool(){
   const d=G.draft, live=!!(d&&!d.done), done=!!(d&&d.done&&(d.y==null||d.y===G.year));
