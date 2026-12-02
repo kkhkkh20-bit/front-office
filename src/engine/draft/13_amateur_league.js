@@ -67,7 +67,7 @@ function amGenCohort(gy,col,n){ const U=amPipe(); const lv=draftLevelAdj(); for(
 const AM_NH=()=>Math.round(DRAFT_POOL*.7), AM_NC=()=>DRAFT_POOL-AM_NH();
 /* 겨울 성장: 계획분 + 개인 편차 + 감독 성향(육성형이 가장 크다) */
 function amGrowAll(){ const U=amPipe(), FM=schFacMaps(); /* facility profile, zero-mean over schools (91b_school_rules; null in world build/replay) */ for(const e of Object.values(U.L)){ const sty=e.c?null:amSty(e.s); const inc=(e.gp.shift()||0)+N(0,.9)*(sty==='자율형'?1.35:1)+(AM_STY_GROW[sty]||0)+(e.c?0:schSponGrow(e.s)+hsdGrow(e.s,FM)+schTieGrow(e.s)); if(FM&&!e.c&&FM.j[e.s])e.inj=Math.round(clamp(e.inj-FM.j[e.s],.01,.6)*10000)/10000; /* weight room / turf: injury proneness eases a little */ /* 운영 이사 시설·전지훈련(13c_hs_dir, 맡지 않으면 시설 0) */
-    for(const k in e.r)e.r[k]=Math.round(clamp(e.r[k]+inc+N(0,.6),2,80)*10)/10;
+    for(const k in e.r)e.r[k]=Math.round(clamp(e.r[k]+inc+N(0,.6)+(e.c?0:hsfTilt(e,k)),2,80)*10)/10; /* director's training plan tilt (13f_hs_season; 0 for every other school) */
     if(e.ht<(e.P?190:186)&&R()<.5){ e.ht+=1; e.wt+=1; } e.wt+=ri(0,2); } }
 /* 해마다 1월 1일(makeDraftClass): 지난 시즌 정리(학교 전력 변화) → 겨울 성장 → 새 1학년 입학. 같은 해에 두 번 불러도 한 번만 */
 function amYearStart(Y){ const U=amPipe(); if(U.yr!=null&&U.yr>=Y)return false;
@@ -89,7 +89,8 @@ function amUnit(src,kind,sch,lvl,y){ const isP=kind==='e'?!!src.P:!!src.isP; con
   { const g0=kind==='e'?amGrade(src,y):kind==='p'?(src.college?4:3):src.gr, top=lvl==='hs'?3:4; if(g0<top&&C.yg)for(const k in E)E[k]-=Math.pow(top-g0,C.ygp||1)*C.yg; } /* 저학년 경기 경험: 상급생과 붙으면 체격·경험이 덜 차 그해 경기력이 능력보다 조금 낮다(능력·잠재력 평가에는 들어가지 않는다) */
   const sty=lvl==='hs'?amSty(sch):null; if(!isP){ if(sty==='데이터형')E.eye+=4; if(sty==='자율형'){ E.pow+=3; E.con-=1; } }
   const u={id:src.id,kind,src,sch,isP,E,gr:kind==='e'?amGrade(src,y):kind==='p'?(src.college?4:3):src.gr,out:(kind==='e'?src.ig===y:kind==='p'&&src.amIg===y)?dnum(y,6,1):0}; /* 부상 시즌: 6월부터 뛴다 */
-  { const tr=kind==='e'?src.trO:kind==='p'?src.amTrO:0; if(tr&&y===G.year&&tr>u.out)u.out=tr; } /* transfer: ineligible for 6 months from approval (13e_hs_recruit) */
+  { const tr=kind==='e'?src.trO:kind==='p'?src.amTrO:0; if(tr&&y===G.year&&tr>u.out)u.out=tr; } { const ho=kind==='e'?src.hOut:kind==='p'?src.amHOut:0; if(ho&&y===G.year&&ho>G.day&&ho>u.out)u.out=ho; } /* training injury / academic ineligibility (13f_hs_season) */ /* transfer: ineligible for 6 months from approval (13e_hs_recruit) */
+  { const gb=lvl==='hs'?hsfGameE(sch,y):0; if(gb)for(const k in E)E[k]+=gb; } /* director's 실전 training plan (13f_hs_season): production only */
   const st={id:u.id,r:E,isP}; if(isP){ u.q=amPitQ(st); u.sv=E0.stf*.44+E0.ctl*.44+E0.sta*.12; u.lim=Math.min(AM_LIM,Math.round(60+E.sta*.45)); u.ft=30+E.sta*.55; }
   else { const q=batProbs(st,0); u.q=q; u.bv=E0.con*.3+E0.pow*.25+E0.eye*.15+E0.spd*.1+E0.def*.2; u.ov=E0.con*.4+E0.pow*.35+E0.eye*.25; }
   return u; }

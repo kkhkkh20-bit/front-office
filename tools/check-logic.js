@@ -14505,6 +14505,60 @@ T('[학교 관계 12-03 옛 저장] 학교 교류 필드가 깨진 옛 저장은
   const s1=JSON.stringify(L.map(S=>[S.tie,S.tl])); schTieMigrate(); ok(JSON.stringify(L.map(S=>[S.tie,S.tl]))===s1,'멱등 아님');
   const S=L[4]; S.rel={}; const raw=JSON.stringify(S); schTieTop(S,3); schTieRel(S.n,G.user); schTieAlumni(); ok(JSON.stringify(S)===raw,'조회가 친분을 기록함');
   ok(__rngCalls()===r0,'주 난수 사용'); });
+T('[고교 이사 12-03 훈련 계획] 균형·기초체력·기술·실전(보통/고강도), 한 달에 한 번. 1월 겨울 성장에 지난해 달별 기울기(집중 +0.05, 나머지 -0.02, 고강도 x1.6, 최대 ±1), 실전은 3~8월 경기력 +1.2. 고강도는 다음 달 1일 해시 부상. 다른 학교와 월드 생성 중엔 0, 주 난수 없음',()=>{ fresh(); schList(); resignGM(); const n=hsDirOpenings()[0]; ok(hsDirTake(n)==='','부임'); const J=G.hsDir, r0=__rngCalls(), Y=G.year;
+  ok(hsfPlan().f==='bal'&&hsfPlan().h===0,'기본 균형'); G.day=dnum(Y,5,3); ok(hsfSetPlan('zz',0)!=='','없는 계획'); ok(hsfSetPlan('fit',0)==='','기초체력'); ok(hsfSetPlan('tech',0).includes('한 달'),'한 달 두 번'); ok(J.tpM.y===Y&&J.tpM.m[5][0]==='fit','달 기록');
+  J.tpMP=null; J.tpM={y:Y-1,m:{}}; for(let m=1;m<=12;m++)J.tpM.m[m]=['fit',0]; _hsfTm=null; let T=hsfTiltMap(Y-1); ok(Math.abs(T.sta-.6)<1e-9&&Math.abs(T.pow-.6)<1e-9&&Math.abs(T.con+.24)<1e-9&&Math.abs(T.ctl+.24)<1e-9,'기초체력 12개월 '+JSON.stringify(T));
+  for(let m=1;m<=12;m++)J.tpM.m[m]=['tech',1]; _hsfTm=null; T=hsfTiltMap(Y-1); ok(T.con===.96&&Math.abs(T.sta+.384)<1e-9,'고강도 기술 '+JSON.stringify(T)); for(let m=1;m<=12;m++)J.tpM.m[m]=['game',0]; _hsfTm=null; T=hsfTiltMap(Y-1); ok(Math.abs(T.con+.24)<1e-9&&Math.abs(T.sta+.24)<1e-9,'실전 겨울 성장 '+JSON.stringify(T));
+  for(let m=1;m<=12;m++)J.tpM.m[m]=['fit',0]; _hsfTm=null; G.year=Y; const U=amPipe(), e=Object.values(U.L).find(x=>!x.c&&x.s===n), o=Object.values(U.L).find(x=>!x.c&&x.s!==n);
+  ok(e&&hsfTilt(e,'sta')===.6&&hsfTilt(o,'sta')===0,'우리 학교만'); const W0=WORLD_BUILD; WORLD_BUILD=1; try{ ok(hsfTilt(e,'sta')===0&&hsfGameE(n,Y)===0,'월드 생성 중 작동'); } finally{ WORLD_BUILD=W0; }
+  const keep=JSON.stringify(U.L), grow=()=>{ withRng(12345,()=>amGrowAll()); return JSON.parse(JSON.stringify(U.L[e.id].r)); }; const a=grow(); U.L=JSON.parse(keep); const keepM=J.tpM; J.tpM=null; _hsfTm=null; const b=grow(); U.L=JSON.parse(keep); J.tpM=keepM; _hsfTm=null;
+  for(const k in a){ const d=a[k]-b[k], t=hsfTiltMap(Y-1)[k]||0; ok(Math.abs(d-t)<=.11,'겨울 성장 기울기 '+k+' '+d+' vs '+t); }
+  J.tp={f:'game',h:0,mk:-1}; ok(hsfGameE(n,Y)===1.2&&hsfGameE(o.s,Y)===0,'실전 경기력'); G.day=dnum(Y,11,3); ok(hsfGameE(n,Y)===0,'시즌 밖 실전'); G.day=dnum(Y,5,3); J.tp={f:'game',h:1,mk:-1}; ok(hsfGameE(n,Y)===1.8,'고강도 실전');
+  J.tpM={y:Y,m:{5:['fit',1]}}; J.tpMP=null; G.day=dnum(Y,6,1); const M=hsfMembers(), key=Y*12+6, exp=M.filter(x=>hsfU('inj',n,x.id,key)<HSF_INJ*.6).map(x=>x.id); hsfMonth(dobj(G.day)); const got=M.filter(x=>hsfOut(x)>G.day).map(x=>x.id);
+  ok(JSON.stringify(got)===JSON.stringify(exp),'고강도 부상 해시 '+got.length+'/'+exp.length); ok(M.length>=1,'부원 '+M.length); const L0=JSON.stringify(M.map(hsfOut)); J.tpk=null; J.tpM={y:Y,m:{6:['fit',0]}}; G.day=dnum(Y,7,1); hsfMonth(dobj(G.day)); ok(JSON.stringify(M.map(hsfOut))===L0,'보통 강도 부상');
+  ok(__rngCalls()===r0,'주 난수 사용 '+(__rngCalls()-r0)); });
+T('[고교 이사 12-03 입부 테스트] 1월 2일 지원자 5명(해시), 2월 말까지 3명 안에서 입부. 입부생은 우리 1학년으로 파이프라인에 들어가 부원 수가 는다. 3월엔 불가, 같은 학생 두 번 불가, 주 난수 없음',()=>{ fresh(); schList(); resignGM(); const n=hsDirOpenings()[0]; ok(hsDirTake(n)==='','부임'); const J=G.hsDir, Y=G.year, r0=__rngCalls();
+  G.day=dnum(Y,1,2); hsfDaily(dobj(G.day)); const W=hsfWo(); ok(W&&W.L.length===HSF_WO_N,'지원자 '+(W&&W.L.length)); ok(G.mail.some(m=>m.subj.includes('입부 테스트')),'점검 메일');
+  const W2=JSON.stringify(W.L.map(e=>e.id)); hsfDaily(dobj(G.day)); ok(JSON.stringify(hsfWo().L.map(e=>e.id))===W2,'두 번 만들어짐'); const sq0=hsdSquad(n), U=amPipe();
+  for(let i=0;i<3;i++)ok(hsfWoAdmit(W.L[i].id)==='','입부 '+i); ok(hsfWoAdmit(W.L[0].id).includes('이미'),'같은 학생 두 번'); ok(hsfWoAdmit(W.L[3].id).includes(String(HSF_WO_MAX)),'정원 3명');
+  ok(W.L.slice(0,3).every(e=>U.L[e.id]&&U.L[e.id].s===n&&U.L[e.id].gy===Y+2&&amGrade(U.L[e.id],Y)===1&&!U.L[e.id].wo),'파이프라인 1학년'); ok(hsdSquad(n)>=Math.min(HSF_SQ_MAX,sq0+3)-0,'부원 수 '+sq0+'->'+hsdSquad(n));
+  ok(!U.L[W.L[3].id],'불합격생이 들어감'); G.day=dnum(Y,3,2); ok(hsfWoWhy(W.L[4].id).includes('1~2월'),'3월 입부');
+  ok(__rngCalls()===r0,'주 난수 사용 '+(__rngCalls()-r0)); });
+T('[고교 이사 12-03 행사] 학부모 총회(설명회 불만 -5, 답 없으면 서면), 최저학력제(훈련 우선이면 해시 5% 8월 말까지 출전 제한, 보충이면 6월 균형), 폭력 신고(신고=명성 -1·불만 +4, 7일 무응답=신고), 에이스 휴식(이틀 등판 금지). 메일 버튼, 두 번 답 불가, 주 난수 없음',()=>{ fresh(); schList(); resignGM(); const n=hsDirOpenings()[0]; ok(hsDirTake(n)==='','부임'); const J=G.hsDir, Y=G.year, r0=__rngCalls(); J.bud=100;
+  G.day=dnum(Y,2,10); hsfDaily(dobj(G.day)); const m=G.mail.find(x=>x.subj==='학부모 총회'); ok(m&&m.acts.length===2&&m.acts[0].a==='hsfAns','총회 메일 버튼'); J.dis=50; ok(hsfAns('pa'+Y,0)===''&&J.dis===45&&Math.abs(J.bud-99.5)<1e-9,'설명회 '+J.dis+' '+J.bud); ok(hsfAns('pa'+Y,1).includes('이미'),'두 번 답');
+  G.day=dnum(Y,6,10); hsfDaily(dobj(G.day)); ok(hsfEv('ac'+Y)&&hsfEv('ac'+Y).c===-1,'최저학력 질문'); G.day=dnum(Y,7,1); const M=hsfMembers(), exp=M.filter(x=>hsfU('acad',n,x.id,Y)<.05).map(x=>x.id); hsfDaily(dobj(G.day));
+  ok(hsfEv('ac'+Y).c===1&&JSON.stringify(M.filter(x=>hsfOut(x)>=dnum(Y,9,1)).map(x=>x.id))===JSON.stringify(exp),'답 없으면 훈련 우선 · 해시 출전 제한 '+exp.length);
+  J.inc={y:Y,m:8}; G.day=dnum(Y,8,15); hsfDaily(dobj(G.day)); ok(hsfEv('inc'+Y)&&G.mail.some(x=>x.subj==='운동부 폭력 신고'&&x.imp),'폭력 신고 메일'); const rep0=G.rep??40, d0=J.dis; G.day+=7; hsfDaily(dobj(G.day));
+  ok(hsfEv('inc'+Y).c===0&&(G.rep===clamp(rep0-1,0,100))&&J.dis===Math.min(100,d0+4),'무응답 = 규정대로 신고'); ok(!(G.kbn&&G.kbn.n||[]).some(x=>x.t.includes(n))&&!(G.wire||[]).some(x=>String(x.t||x).includes('폭력')&&String(x.t||x).includes(n)),'학교 이름이 폭력 기사에');
+  const u=hsfMembers().find(x=>x.k==='e'), L0=G.amL; G.amL={y:Y,tour:{t9:{n:'시험배',cur:[n,'a','b','c'],rd:[]}},rest:{}}; try{ hsfEvNew('aceT',{k:'ace',tk:'t9',ace:u.id,an:u.n}); const dd=J.dis; ok(hsfAns('aceT',0)===''&&G.amL.rest[u.id][0]>=G.day+3&&J.dis===Math.max(0,dd-3),'에이스 휴식'); ok(amCanPitch(G.amL,{id:u.id},G.day+1)===false,'휴식인데 등판 가능'); } finally{ G.amL=L0; }
+  ok(__rngCalls()===r0,'주 난수 사용 '+(__rngCalls()-r0)); });
+T('[고교 이사 12-03 전국체전·옛 저장] 10월 1일 권역마다 대표 1개교, 10월 20일 전력 가중 해시로 금메달. 우리 학교가 따면 명성 +2·우승 기록. 새 필드 없는 옛 운영 이사 저장도 그대로 돌고, 다른 학교 기울기는 0. 주 난수 없음',()=>{ fresh(); schList(); resignGM(); const n=hsDirOpenings()[0]; ok(hsDirTake(n)==='','부임'); const J=G.hsDir, Y=G.year, r0=__rngCalls();
+  for(const k of ['tp','tpM','tpMP','wo','ev','evL','inc','tpk'])delete J[k]; G.hsfCt=null; const raw=JSON.stringify(J); hsdMigrate(); hsdMigrate(); ok(JSON.stringify(J)===raw,'마이그레이션이 바꿈'); ok(hsfPlan().f==='bal'&&hsfEvPending().length===0,'옛 저장 기본값');
+  G.day=dnum(Y,10,1); hsfDaily(dobj(G.day)); const C=G.hsfCt; ok(C&&C.y===Y&&C.reps.length===AREA.filter(a=>a.hs.some(x=>G.schools[x])).length,'시·도 대표 수'); ok(C.reps.every(x=>areaDef(x.a).hs.includes(x.n)),'대표가 다른 권역');
+  const me=C.reps.find(x=>x.n===n)||C.reps[0]; C.reps=[me].concat(C.reps.filter(x=>x!==me)); if(me.n!==n){ me.n=n; } const rep0=G.rep??40; G.day=dnum(Y,10,20); hsfDaily(dobj(G.day)); ok(C.w&&C.reps.some(x=>x.n===C.w),'금메달 '+C.w);
+  if(C.w===n)ok(G.rep===clamp(rep0+2,0,100)&&J.cr[Y+':체전']===2,'금메달 효과'); else ok(G.rep===rep0&&!J.cr[Y+':체전'],'못 땄는데 효과'); hsfDaily(dobj(G.day)); ok(G.hsfCt.w===C.w,'두 번 뽑음');
+  ok(__rngCalls()===r0,'주 난수 사용 '+(__rngCalls()-r0)); });
+T('[리그 소식 12-03 관중] 개막일·어린이날 하루 관중 기사(경기 뒤 누적 차이), 리그 누적 관중 300만~1000만 돌파, 구단 홈 100만 돌파는 시즌에 한 번. 옛 저장 첫 관찰은 기사 없음. 주 난수 없음',()=>{ fresh(); const c=G.cal, r0=__rngCalls(); G.sea.att={}; for(const t of G.teams)G.sea.att[t.id]={n:0,sum:0,so:0,best:0}; G.lcal=null; const K=lcalStore(); K.at=0; K.so=0; const T0=G.teams[0].id, T1=G.teams[1].id;
+  const add=(t,v,so)=>{ const A=G.sea.att[t]; A.n++; A.sum+=v; A.so+=so||0; }; G.day=c.open; add(T0,20000,1); add(T1,15000); lcalAtt(G.day); const kn=()=>kbnStore().n.map(x=>x.t);
+  ok(kn().some(t=>t.includes('개막')&&t.includes('3.5만')&&t.includes('1개 구장 매진')),'개막 기사 '+kn()[0]); G.day=KD(5,5); add(T0,23000); lcalAtt(G.day); ok(kn().some(t=>t.startsWith('어린이날 2.3만')),'어린이날 기사');
+  G.day++; add(T0,2990000); lcalAtt(G.day); ok(kn().some(t=>t.includes('관중 300만 돌파'))&&kn().some(t=>t.includes(tshort(T0)+', 시즌 홈 관중 100만'))&&!kn().some(t=>t.includes('500만')),'누적·구단 100만');
+  const n0=kn().length; G.day++; add(T0,1); lcalAtt(G.day); ok(kn().length===n0,'다시 돌파 기사'); G.lcal=null; lcalStore(); G.day++; add(T1,10); lcalAtt(G.day); ok(kn().length===n0,'첫 관찰에 기사');
+  const W0=WORLD_BUILD; WORLD_BUILD=1; try{ const s=JSON.stringify(G.lcal); lcalDaily(G.day+1); ok(JSON.stringify(G.lcal)===s,'월드 생성 중 작동'); } finally{ WORLD_BUILD=W0; }
+  ok(__rngCalls()===r0,'주 난수 사용'); });
+T('[리그 소식 12-03 엔트리·호국보훈] 월요일 주간 1군 엔트리 등록·말소 브리핑(지난 7일). 현충일: 5월 25일 우리 구단 메일(참여 2천만, 팬 +1), AI는 해시 85%로 같은 비용·효과. 주 난수 없음',()=>{ fresh(); const c=G.cal, r0=__rngCalls(); let d=c.open+7; while(dobj(d).w!==1)d++; G.day=d;
+  const P=Object.values(G.players).filter(p=>p.team!=null&&!p.retired).slice(0,6); P[0].upDay=d-2; P[1].downDay=d-3; P[2].upDay=d-9; P[3].upDay=d-1; P[3].downDay=d-5; lcalEntryWeek(d);
+  const it=kbnStore().n.find(x=>x.t.startsWith('주간 1군 엔트리 변동')); ok(it&&it.b.includes(P[0].name)&&it.b.includes(P[1].name)&&!it.b.includes(P[2].name)&&it.b.includes(P[3].name),'브리핑 '+(it&&it.t)); const n0=kbnStore().n.length; lcalEntryWeek(d); ok(kbnStore().n.length===n0,'같은 날 두 번');
+  G.lcal=null; G.day=KD(5,25); lcalHb(G.day); const m=G.mail.find(x=>x.subj==='현충일 호국보훈 경기 준비'); ok(m&&m.acts[0].a==='lcalHb','메일 버튼'); G.cash=1e6; team(G.user).cash=1e6; const f0=G.spend.fan||0; ok(lcalHbAns('1')===''&&(G.spend.fan||0)-f0===LCAL_HB_C,'참여 비용 '+((G.spend.fan||0)-f0)); ok(lcalHbAns('0')!=='','두 번 답');
+  prInit(); const fan0=G.pr.fan, AI=G.teams.filter(t=>t.id!==G.user), cash0=AI.map(t=>t.cash), pr0=AI.map(t=>prOf(t.id)?prOf(t.id).fan:null); G.day=KD(6,6); lcalHb(G.day);
+  ok(G.pr.fan===Math.min(100,fan0+1),'우리 팬 +1'); AI.forEach((t,i)=>{ const yes=lcalHbAi(t.id); ok(cash0[i]-t.cash===(yes?LCAL_HB_C:0),'AI 비용 '+t.id); if(pr0[i]!=null)ok(prOf(t.id).fan===(yes?Math.min(100,pr0[i]+1):pr0[i]),'AI 팬 '+t.id); });
+  ok(kbnStore().n.some(x=>x.t.startsWith('현충일 호국보훈 경기')),'현충일 기사'); lcalHb(G.day); ok(G.pr.fan===Math.min(100,fan0+1),'두 번 적용');
+  ok(__rngCalls()===r0,'주 난수 사용'); });
+T('[리그 소식 12-03 퓨처스 올스타] 올스타 전날 북부·남부 퓨처스 올스타전: 퓨처스 기록(타자 OPS 8명·투수 ERA 4명), 해시 점수·MVP(이긴 쪽), 뽑힌 선수 기분 +1·MVP +3(모든 구단 같음). 하루 한 번, 주 난수 없음',()=>{ fresh(); const c=G.cal, Y=G.year; flInit(); const r0=__rngCalls(); ok(c.asg>0,'올스타 날짜');
+  const mk=(p,i)=>{ p.hist=p.hist||[]; if(p.isP)p.hist.push({y:Y,lvl:'퓨처스',t:p.team,g:10,outs:90,er:5+i,h:20,bb:5,so:30}); else p.hist.push({y:Y,lvl:'퓨처스',t:p.team,g:30,ab:100,h:25+i,d:5,tr:0,hr:2,bb:10,hbp:0,sf:0,pa:110}); };
+  const F=G.fl; let i=0; for(const p of Object.values(G.players))if(p.team!=null&&!p.retired&&!p.prospect&&(F.div.N.includes(p.team)||F.div.S.includes(p.team))&&i<400){ mk(p,i%17); i++; }
+  const all0={}; for(const p of Object.values(G.players))all0[p.id]=p.mor; G.lcal=null; G.day=c.asg-1; lcalFa(G.day); const K=G.lcal.fa; ok(K&&K.N.length===12&&K.S.length===12,'명단 '+(K&&K.N.length)); ok((K.w==='N'?K.N:K.S).includes(K.mvp),'MVP가 이긴 쪽'); ok(K.sc[0]!==K.sc[1]&&(K.w==='N')===(K.sc[0]>K.sc[1]),'점수 '+K.sc);
+  for(const id of K.N.concat(K.S)){ const p=G.players[id]; ok(p.mor===clamp((all0[id]??60)+(id===K.mvp?3:1),0,100),'기분 '+id); } ok(kbnStore().n.some(x=>x.t.startsWith('퓨처스 올스타전')),'기사'); const s=JSON.stringify(K); lcalFa(G.day); ok(JSON.stringify(G.lcal.fa)===s,'두 번');
+  ok(__rngCalls()===r0,'주 난수 사용'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
