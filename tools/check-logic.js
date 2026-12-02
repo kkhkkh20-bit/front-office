@@ -14205,6 +14205,7 @@ T('[리뷰 13 12-02 병역] 전역 기록이 있는 옛 저장의 끝난 복무 
   p.mil={unit:'상무',from:f,until:u}; story(p,'상무 전역','mil'); const pf=payFrac(p,G.year); ok(pf<1,'setup: 연봉 비율 '+pf);
   const m0=(G.mail||[]).length, r0=__rngCalls(); ok(milProofFix(p)===true,'정정 안 됨'); ok(p.mil.done&&p.mil.pf===f&&p.mil.pu===u,'복무 날짜 사라짐 '+JSON.stringify(p.mil)); ok(Math.abs(payFrac(p,G.year)-pf)<1e-12,'연봉 비율 바뀜 '+pf+' -> '+payFrac(p,G.year));
   ok(__rngCalls()===r0,'주 난수'); ok((G.mail||[]).length===m0,'끝난 복무에 입대 취소 메일'); const j=JSON.stringify(p.mil); ok(milProofFix(p)===false&&JSON.stringify(p.mil)===j,'두 번째 정정'); });
+T('[카페 12-02 구단주 주문] 팬 여론이 95 이상이면 올리기 대신 지키기 주문이고, 100에서도 지킬 수 있다',()=>{fresh();prInit();const t=team(G.user),tr0=t.trust=50;G.pr.fan=100;G.ownReq={k:'fan',tid:G.user,person:bossOf(G.user).own.id,d:G.day-31,until:G.day-1,w0:0,l0:0,f0:100};ok(ownReqTxt(G.ownReq).includes('97 이상 지키기'),'text '+ownReqTxt(G.ownReq));ownReqDaily();ok(!G.ownReq,'settled');ok(t.trust>tr0,'kept at 100 counts as met: '+t.trust);G.pr.fan=50;G.ownReq={k:'fan',tid:G.user,person:bossOf(G.user).own.id,d:G.day-31,until:G.day-1,w0:0,l0:0,f0:50};ok(ownReqTxt(G.ownReq).includes('2 이상 올리기'),'low fan keeps the raise order');const tr1=t.trust;G.pr.fan=51;ownReqDaily();ok(t.trust<tr1,'+1 is not enough below 95');});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

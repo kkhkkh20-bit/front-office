@@ -66,6 +66,9 @@ const OQ=[
 ];
 const OSCN_BYE={win:'이번 주는 여기까지 합시다. 이기는 소식 들고 다시 오세요.',profit:'시간도 돈이에요. 이번 주는 이만하죠.',pr:'오늘 이야기는 홍보실에도 전해 두겠어요. 다음 주에 봅시다.'};
 const OREQ={win:'2주 동안 5할 승률',fan:'한 달 안에 팬 여론 2 이상 올리기'};
+/* fan order target (cafe 12-02: at fan opinion 100 '+2' could never be met): from 95 up the order is to keep opinion within 3 of today. Old saved orders get the same rule from f0 */
+const ownFanTgt=Q=>Q.f0>=95?Q.f0-3:Q.f0+2;
+const ownReqTxt=Q=>Q.k==='fan'&&Q.f0>=95?`한 달 동안 팬 여론 ${ownFanTgt(Q)} 이상 지키기`:OREQ[Q.k];
 function ownScnMem(){ const o=bossOf(G.user).own; return o.scn=o.scn||{d:-99,u:{},q:{}}; }
 function ownScnCtx(){ const X=mgrScnCtx(), t=team(G.user); X.mgr=G.mgr&&G.mgr[G.user]&&!G.mgr[G.user].interim?G.mgr[G.user]:null; X.etc=Math.round((G.spend&&G.spend.etc)||0);
   try{ const g=goalStatus(); X.goal=g&&g.rank.t<G.teams.length?g.rank.t:0; /* 순위 목표가 없는 창단 첫해는 묻지 않는다 */ }catch(e){ X.goal=0; } X.trust=t.trust; return X; }
@@ -88,10 +91,10 @@ function ownScnFx(fx,X){ const t=team(G.user), out=[];
   /* 선수 기분·선수단 분위기·지출은 감독 대화 처리와 같은 곳에서(감독이 있을 때만). 예전엔 감독 없이 불러 '감독과 나눈 대화가 아니라…' 문구가 매번 붙었다(11-12) */ { const mm=G.mgr&&G.mgr[G.user]; if((fx.pm||fx.mor||fx.cash)&&mm&&!mm.interim)out.push(...mgrScnFx(mm,{pm:fx.pm,mor:fx.mor,cash:fx.cash},X)); }
   if(fx.oreq&&OREQ[fx.oreq]){ if(G.ownReq&&G.ownReq.until>=G.day)out.push('구단주 주문이 이미 하나 있어 이번 말은 기억만 해 둡니다.');
     else { const r=(G.sea&&G.sea.rec&&G.sea.rec[G.user])||{w:0,l:0}; prInit(); const Q=G.ownReq={k:fx.oreq,tid:G.user,person:bossOf(G.user).own.id,d:G.day,until:G.day+(fx.oreq==='win'?14:30),w0:r.w,l0:r.l,f0:Math.round(G.pr.fan)};
-      out.push(`구단주 주문: ${dmd(Q.until)}까지 ${OREQ[Q.k]}`); } }
+      out.push(`구단주 주문: ${dmd(Q.until)}까지 ${ownReqTxt(Q)}`); } }
   return out; }
 /* 매일: 구단주 주문 판정(감독 요청과 같은 자리에서 부른다) */
 function ownReqDaily(){ const Q=G.ownReq; if(!Q)return; if(G.unemp||Q.tid!==G.user||(Q.person!=null&&Q.person!==bossOf(G.user).own.id)){ delete G.ownReq; return; } if(G.day<=Q.until)return; const t=team(G.user), B=bossOf(G.user);
-  let ok; if(Q.k==='win'){ const r=(G.sea&&G.sea.rec&&G.sea.rec[G.user])||{w:Q.w0,l:Q.l0}; const w=r.w-Q.w0, l=r.l-Q.l0; ok=w+l>0&&w>=l; } else { prInit(); ok=G.pr.fan>=Q.f0+2; }
+  let ok; if(Q.k==='win'){ const r=(G.sea&&G.sea.rec&&G.sea.rec[G.user])||{w:Q.w0,l:Q.l0}; const w=r.w-Q.w0, l=r.l-Q.l0; ok=w+l>0&&w>=l; } else { prInit(); ok=G.pr.fan>=ownFanTgt(Q); }
   t.trust=clamp(t.trust+(ok?3:-2),0,100); delete G.ownReq;
-  mail('구단주실',ok?`${B.own.name} 회장: "약속을 지켰군요"`:`${B.own.name} 회장: "말한 것과 다르군요"`,`면담 때 받은 주문(${OREQ[Q.k]})을 ${ok?'지켰습니다':'지키지 못했습니다'}. 구단주 신뢰가 ${ok?'올랐습니다':'떨어졌습니다'}.`,{kind:'구단주'}); }
+  mail('구단주실',ok?`${B.own.name} 회장: "약속을 지켰군요"`:`${B.own.name} 회장: "말한 것과 다르군요"`,`면담 때 받은 주문(${ownReqTxt(Q)})을 ${ok?'지켰습니다':'지키지 못했습니다'}. 구단주 신뢰가 ${ok?'올랐습니다':'떨어졌습니다'}.`,{kind:'구단주'}); }

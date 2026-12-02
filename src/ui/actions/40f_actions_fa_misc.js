@@ -141,3 +141,5 @@ Object.assign(A,{scgFocus(v){ const r=scgFocus(+v); save(); render(); if(r)toast
 Object.assign(A,{scgdFocus(v){ const r=scgdFocus(+v); save(); render(); if(r)toast(r); }, scgdOff(){ scgdSet('off'); save(); render(); }});
 /* 선수 1:1 비교(owner 11-30) */
 Object.assign(A,{ pcmpSwap(){ const L=UI.pcmp||[]; if(L.length===2)UI.pcmp=[L[1],L[0]]; renderSheet(); }, pcmpB(v){ const L=UI.pcmp=(UI.pcmp||[]).slice(0,1); L.push(+v); renderSheet(); } });
+/* cafe 12-02: 관심 명단 빼기 kept jumping back to the top of the list; the list keeps its scroll position across the re-render */
+{ const keepWatch=f=>function(...a){ const e=document.querySelector('.scn-watch .sf-tw'), y=e?e.scrollTop:null; const r=f.apply(A,a); if(y!=null){ const n=document.querySelector('.scn-watch .sf-tw'); if(n)n.scrollTop=y; } return r; }; A.star=keepWatch(A.star); A.fwatch=keepWatch(A.fwatch); }

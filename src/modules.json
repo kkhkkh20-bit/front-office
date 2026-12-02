@@ -567,7 +567,8 @@
       "src/css/zz_features/48_ootp2_1202.css",
       "src/css/zz_features/49_cast_log.css",
       "src/css/zz_features/50_no_side_bars.css",
-      "src/css/zz_features/51_cast_simplify.css"
+      "src/css/zz_features/51_cast_simplify.css",
+      "src/css/zz_features/53_cafe_1202.css"
     ],
     "graphics": [
       "src/gfx/matches/kart.js",
