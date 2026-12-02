@@ -19,7 +19,7 @@ function mgrBack(m){ const c=m.career||''; return /투수/.test(c)?'pit':/타격
 /* 지금 상황을 숫자로 정리 */
 function mgrSit(){ const tid=G.user; const per=period(); const r=G.sea&&G.sea.rec?G.sea.rec[tid]:null; const S={per,g:r?r.w+r.l+(r.t||0):0};
   if(r&&S.g>0&&(per==='season'||per==='post')){ const st=standingsNow(); const i=st.findIndex(x=>x.tid===tid); const me=st[i]; const lead=st[0], fifth=st[4], sixth=st[5];
-    const gb=(a,b)=>((a.w-a.l)-(b.w-b.l))/2; S.w=r.w; S.l=r.l; S.t=r.t||0; S.rank=i+1; S.gb1=gb(lead,me); S.gb5=i<5?gb(me,sixth):gb(fifth,me);
+    const gb=(a,b)=>((a.w-a.l)-(b.w-b.l))/2; S.w=r.w; S.l=r.l; S.t=r.t||0; S.rank=i+1; S.gb1=gb(lead,me); S.gb2=i===0&&st[1]?gb(me,st[1]):null; /* cafe 12-02 안토: when we lead, say the gap to 2nd */ S.gb5=i<5?gb(me,sixth):gb(fifth,me);
     const L=((G.sea.tl&&G.sea.tl[tid])||[]); const l10=L.slice(-10); S.l10w=l10.filter(x=>x[0]>0).length; S.l10l=l10.filter(x=>x[0]<0).length;
     let k=0; const s0=L.length?L[L.length-1][0]:0; for(let j=L.length-1;j>=0&&L[j][0]===s0&&s0!==0;j--)k++; S.streak=s0>0?k:s0<0?-k:0;
     S.rd=sum(L.map(x=>x[1]-x[2])); S.left=seasonG()-S.g; }
@@ -50,11 +50,11 @@ function mvSummary(m,S){ const v=mgrVoice(m);
   const rec=`${S.w}승 ${S.l}패${S.t?` ${S.t}무`:''}`; const l10=`최근 10경기 ${S.l10w}승 ${S.l10l}패`; const sk=S.streak>=3?`${S.streak}연승`:S.streak<=-3?`${-S.streak}연패`:'';
   const rs=S.rd; const px=S.w+S.l>0?(()=>{ const L=(G.sea.tl&&G.sea.tl[G.user])||[]; const r=sum(L.map(x=>x[1])), a=sum(L.map(x=>x[2])); return r+a>0?Math.pow(r,1.83)/(Math.pow(r,1.83)+Math.pow(a,1.83)):.5; })():.5; const act=S.w/Math.max(1,S.w+S.l);
   return {
-    data:`${rec}, ${S.rank}위. 선두와 ${S.gb1}경기, ${pos}입니다. ${l10}${sk?`(${sk})`:''}, 득실차 ${rs>=0?'+':''}${rs}. 득실로 계산한 기대 승률은 ${px.toFixed(3).replace(/^0/,'')}인데 실제는 ${act.toFixed(3).replace(/^0/,'')}라 ${act-px>.025?'운이 따른 편입니다':act-px<-.025?'운이 없었던 편입니다':'실력대로 가고 있습니다'}.`,
-    fire:`${S.rank}위${S.rank===1?', 선두입니다':`, 선두와 ${S.gb1}경기`}. ${S.rank<=5?(S.gb5>=3?'가을야구는 당연하고 더 위를 봅니다.':'아직 안심 못 합니다. 더 이겨야 합니다.'):`5위까지 ${S.gb5}경기, 충분히 뒤집습니다.`}${sk?` 지금 ${sk}입니다.`:''}`,
+    data:`${rec}, ${S.rank}위. ${S.rank===1&&S.gb2!=null?`2위와 ${S.gb2}경기 차`:`선두와 ${S.gb1}경기`}, ${pos}입니다. ${l10}${sk?`(${sk})`:''}, 득실차 ${rs>=0?'+':''}${rs}. 득실로 계산한 기대 승률은 ${px.toFixed(3).replace(/^0/,'')}인데 실제는 ${act.toFixed(3).replace(/^0/,'')}라 ${act-px>.025?'운이 따른 편입니다':act-px<-.025?'운이 없었던 편입니다':'실력대로 가고 있습니다'}.`,
+    fire:`${S.rank}위${S.rank===1?(S.gb2!=null?`, 2위와 ${S.gb2}경기 차 선두입니다`:', 선두입니다'):`, 선두와 ${S.gb1}경기`}. ${S.rank<=5?(S.gb5>=3?'가을야구는 당연하고 더 위를 봅니다.':'아직 안심 못 합니다. 더 이겨야 합니다.'):`5위까지 ${S.gb5}경기, 충분히 뒤집습니다.`}${sk?` 지금 ${sk}입니다.`:''}`,
     warm:`${rec}로 ${S.rank}위입니다. ${S.rank<=5?'애들이 정말 잘 버텨 주고 있습니다.':'성적은 아쉽지만 애들이 포기하지 않고 있습니다.'} ${l10}${sk?`, ${sk} 중`:''}입니다.`,
     old:`${S.rank}위, ${pos}. ${l10}.`,
-    calm:`${rec}, ${S.rank}위입니다. ${S.rank===1?'선두이고':`선두와 ${S.gb1}경기 차이고`} ${pos}입니다. ${l10}${sk?`, ${sk} 중`:''}이고 득실차는 ${rs>=0?'+':''}${rs}입니다.${S.left>0?` 남은 경기는 ${S.left}경기입니다.`:''}`}[v]; }
+    calm:`${rec}, ${S.rank}위입니다. ${S.rank===1?(S.gb2!=null?`2위와 ${S.gb2}경기 차 선두이고`:'선두이고'):`선두와 ${S.gb1}경기 차이고`} ${pos}입니다. ${l10}${sk?`, ${sk} 중`:''}이고 득실차는 ${rs>=0?'+':''}${rs}입니다.${S.left>0?` 남은 경기는 ${S.left}경기입니다.`:''}`}[v]; }
 /* 걸리는 점 */
 function mvIssues(m,S){ const v=mgrVoice(m); const out=[];
   if(S.inj.length)out.push(v==='warm'?`${S.inj.map(p=>p.name).join(', ')}이(가) 다쳐서 빠져 있는 게 제일 마음 아픕니다(${S.inj.map(p=>`${p.name} ${p.injOut}일`).join(', ')}).`:`부상자는 ${S.inj.map(p=>`${p.name}(${p.injOut}일)`).join(', ')}입니다.`);

@@ -9741,6 +9741,8 @@ table.lrmap tr.me td.stk .tname{color:var(--acc-hi,#5a9dff);font-weight:700}
 @media(min-width:1100px){#app main .ws-own.anl-fit.smkt-fit>section.card{overflow-y:auto}#app main .ws-own.anl-fit.smkt-fit>section.card>.tgrid.mgrg{flex:none;min-height:0;overflow:visible}}
 /* Cafe 12-02: staff market › 분석원: the sticky 'our staff' panel (9 analysts) was taller than the view and could not be wheel-scrolled; it scrolls on its own now */
 @media(min-width:900px){.cmk-cur{max-height:calc(100dvh - 200px);overflow-y:auto;overscroll-behavior:contain}}
+/* Cafe 12-02 리아네트: game result cards lost their win/loss colour with the left-bar cleanup; the whole thin outline carries it now (no side bar) */
+.wk-g.w{border-color:color-mix(in srgb,var(--good) 70%,transparent)!important}.wk-g.l{border-color:color-mix(in srgb,var(--bad) 70%,transparent)!important}
 /* All-star hub (cafe 12-02, src/ui/league/77b_all_star_hub.js): rosters, derby bracket, game, history. PC scrolls inside the page box, 390px stacks. */
 #app main.ws-frame>.asgh,.ws-frame>.asgh{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px;overscroll-behavior:contain;scrollbar-width:thin}
 .asgh-top{gap:8px;align-items:center}.asgh-top>.row{gap:8px;align-items:center;min-width:0}
@@ -32111,7 +32113,7 @@ function mgrBack(m){ const c=m.career||''; return /투수/.test(c)?'pit':/타격
 /* 지금 상황을 숫자로 정리 */
 function mgrSit(){ const tid=G.user; const per=period(); const r=G.sea&&G.sea.rec?G.sea.rec[tid]:null; const S={per,g:r?r.w+r.l+(r.t||0):0};
   if(r&&S.g>0&&(per==='season'||per==='post')){ const st=standingsNow(); const i=st.findIndex(x=>x.tid===tid); const me=st[i]; const lead=st[0], fifth=st[4], sixth=st[5];
-    const gb=(a,b)=>((a.w-a.l)-(b.w-b.l))/2; S.w=r.w; S.l=r.l; S.t=r.t||0; S.rank=i+1; S.gb1=gb(lead,me); S.gb5=i<5?gb(me,sixth):gb(fifth,me);
+    const gb=(a,b)=>((a.w-a.l)-(b.w-b.l))/2; S.w=r.w; S.l=r.l; S.t=r.t||0; S.rank=i+1; S.gb1=gb(lead,me); S.gb2=i===0&&st[1]?gb(me,st[1]):null; /* cafe 12-02 안토: when we lead, say the gap to 2nd */ S.gb5=i<5?gb(me,sixth):gb(fifth,me);
     const L=((G.sea.tl&&G.sea.tl[tid])||[]); const l10=L.slice(-10); S.l10w=l10.filter(x=>x[0]>0).length; S.l10l=l10.filter(x=>x[0]<0).length;
     let k=0; const s0=L.length?L[L.length-1][0]:0; for(let j=L.length-1;j>=0&&L[j][0]===s0&&s0!==0;j--)k++; S.streak=s0>0?k:s0<0?-k:0;
     S.rd=sum(L.map(x=>x[1]-x[2])); S.left=seasonG()-S.g; }
@@ -32142,11 +32144,11 @@ function mvSummary(m,S){ const v=mgrVoice(m);
   const rec=`${S.w}승 ${S.l}패${S.t?` ${S.t}무`:''}`; const l10=`최근 10경기 ${S.l10w}승 ${S.l10l}패`; const sk=S.streak>=3?`${S.streak}연승`:S.streak<=-3?`${-S.streak}연패`:'';
   const rs=S.rd; const px=S.w+S.l>0?(()=>{ const L=(G.sea.tl&&G.sea.tl[G.user])||[]; const r=sum(L.map(x=>x[1])), a=sum(L.map(x=>x[2])); return r+a>0?Math.pow(r,1.83)/(Math.pow(r,1.83)+Math.pow(a,1.83)):.5; })():.5; const act=S.w/Math.max(1,S.w+S.l);
   return {
-    data:`${rec}, ${S.rank}위. 선두와 ${S.gb1}경기, ${pos}입니다. ${l10}${sk?`(${sk})`:''}, 득실차 ${rs>=0?'+':''}${rs}. 득실로 계산한 기대 승률은 ${px.toFixed(3).replace(/^0/,'')}인데 실제는 ${act.toFixed(3).replace(/^0/,'')}라 ${act-px>.025?'운이 따른 편입니다':act-px<-.025?'운이 없었던 편입니다':'실력대로 가고 있습니다'}.`,
-    fire:`${S.rank}위${S.rank===1?', 선두입니다':`, 선두와 ${S.gb1}경기`}. ${S.rank<=5?(S.gb5>=3?'가을야구는 당연하고 더 위를 봅니다.':'아직 안심 못 합니다. 더 이겨야 합니다.'):`5위까지 ${S.gb5}경기, 충분히 뒤집습니다.`}${sk?` 지금 ${sk}입니다.`:''}`,
+    data:`${rec}, ${S.rank}위. ${S.rank===1&&S.gb2!=null?`2위와 ${S.gb2}경기 차`:`선두와 ${S.gb1}경기`}, ${pos}입니다. ${l10}${sk?`(${sk})`:''}, 득실차 ${rs>=0?'+':''}${rs}. 득실로 계산한 기대 승률은 ${px.toFixed(3).replace(/^0/,'')}인데 실제는 ${act.toFixed(3).replace(/^0/,'')}라 ${act-px>.025?'운이 따른 편입니다':act-px<-.025?'운이 없었던 편입니다':'실력대로 가고 있습니다'}.`,
+    fire:`${S.rank}위${S.rank===1?(S.gb2!=null?`, 2위와 ${S.gb2}경기 차 선두입니다`:', 선두입니다'):`, 선두와 ${S.gb1}경기`}. ${S.rank<=5?(S.gb5>=3?'가을야구는 당연하고 더 위를 봅니다.':'아직 안심 못 합니다. 더 이겨야 합니다.'):`5위까지 ${S.gb5}경기, 충분히 뒤집습니다.`}${sk?` 지금 ${sk}입니다.`:''}`,
     warm:`${rec}로 ${S.rank}위입니다. ${S.rank<=5?'애들이 정말 잘 버텨 주고 있습니다.':'성적은 아쉽지만 애들이 포기하지 않고 있습니다.'} ${l10}${sk?`, ${sk} 중`:''}입니다.`,
     old:`${S.rank}위, ${pos}. ${l10}.`,
-    calm:`${rec}, ${S.rank}위입니다. ${S.rank===1?'선두이고':`선두와 ${S.gb1}경기 차이고`} ${pos}입니다. ${l10}${sk?`, ${sk} 중`:''}이고 득실차는 ${rs>=0?'+':''}${rs}입니다.${S.left>0?` 남은 경기는 ${S.left}경기입니다.`:''}`}[v]; }
+    calm:`${rec}, ${S.rank}위입니다. ${S.rank===1?(S.gb2!=null?`2위와 ${S.gb2}경기 차 선두이고`:'선두이고'):`선두와 ${S.gb1}경기 차이고`} ${pos}입니다. ${l10}${sk?`, ${sk} 중`:''}이고 득실차는 ${rs>=0?'+':''}${rs}입니다.${S.left>0?` 남은 경기는 ${S.left}경기입니다.`:''}`}[v]; }
 /* 걸리는 점 */
 function mvIssues(m,S){ const v=mgrVoice(m); const out=[];
   if(S.inj.length)out.push(v==='warm'?`${S.inj.map(p=>p.name).join(', ')}이(가) 다쳐서 빠져 있는 게 제일 마음 아픕니다(${S.inj.map(p=>`${p.name} ${p.injOut}일`).join(', ')}).`:`부상자는 ${S.inj.map(p=>`${p.name}(${p.injOut}일)`).join(', ')}입니다.`);
@@ -61615,10 +61617,14 @@ Object.assign(A,{
 });
 /* 영입 집중 · 스카우트 추천 화면(owner 12-01, FM 스카우트 센터 참고, 엔진 35i_rec_focus)
    위: 영입 집중 조건(리그·포지션·나이·연봉·지금 문의 가능) 추가·삭제. 아래: 그 조건에 맞는 선수를 우리 선수단과 비교한 추천 등급(A~D)과 함께 */
-function rfOurLine(e,d0){ const d=d0||depth(G.user), v=p=>p?dv(ovr(p)):null, srt=L=>L.map(v).filter(x=>x!=null).sort((a,b)=>b-a);
-  if(e.P){ if(e.ro==='SP'){ const S=srt(d.sp); return {A:S[0]!=null?S[0]+3:null,B:S[1],C:S[3],who:`선발진 1선발 ${S[0]??'?'}`,ref:S}; } const P=srt(d.pen); return {A:P[0]!=null?P[0]+2:null,B:P[1],C:P[4],who:`불펜 마무리 ${P[0]??'?'}`,ref:P}; }
-  const k=e.ps==='DH'?'DH':e.ps, s=d.ln[k]||d.ln.DH, bv=srt(d.bench.filter(p=>p.pos===e.ps)); const sv=v(s);
-  return {A:sv!=null?sv+3:null,B:sv!=null?sv-2:null,C:bv[0]??(sv!=null?sv-6:null),who:`${POSK[k]||k} ${s?s.name:'없음'}(${sv??'?'})`}; }
+/* cafe 12-02 리아네트: a regular on the injured list (back within 60 days) still sets the bar, not his stand-in */
+/* lineup as if those regulars were healthy: injOut is zeroed only while depth() reads it, then restored (pure view, no RNG) */
+function rfHealthyDepth(back){ const keep=back.map(p=>[p,p.injOut]); for(const [p] of keep)p.injOut=0; try{ return depth(G.user); }finally{ for(const [p,v] of keep)p.injOut=v; } }
+const rfBackSoon=()=>Object.values(G.players).filter(p=>p.team===G.user&&p.injOut>0&&p.injOut<=60&&!p.ys&&!milServing(p));
+function rfOurLine(e,d0){ const d=d0||depth(G.user), v=p=>p?dv(ovr(p)):null, srt=L=>L.map(v).filter(x=>x!=null).sort((a,b)=>b-a); const back=rfBackSoon();
+  if(e.P){ if(e.ro==='SP'){ const S=srt([...d.sp,...back.filter(p=>p.isP&&isSPr(p))]); return {A:S[0]!=null?S[0]+3:null,B:S[1],C:S[3],who:`선발진 1선발 ${S[0]??'?'}`,ref:S}; } const P=srt([...d.pen,...back.filter(p=>p.isP&&!isSPr(p))]); return {A:P[0]!=null?P[0]+2:null,B:P[1],C:P[4],who:`불펜 마무리 ${P[0]??'?'}`,ref:P}; }
+  const k=e.ps==='DH'?'DH':e.ps, s0=d.ln[k]||d.ln.DH, dh=back.some(p=>!p.isP)?rfHealthyDepth(back):null, s1=dh?(dh.ln[k]||dh.ln.DH):null, hurt=s1&&back.includes(s1)?s1:null, s=hurt&&(!s0||ovr(hurt)>ovr(s0))?hurt:s0, bv=srt(d.bench.filter(p=>p.pos===e.ps)); const sv=v(s);
+  return {A:sv!=null?sv+3:null,B:sv!=null?sv-2:null,C:bv[0]??(sv!=null?sv-6:null),who:`${POSK[k]||k} ${s?s.name:'없음'}(${sv??'?'})${s&&s===hurt?' · 부상 복귀 예정':''}`}; }
 function rfGrade(e,S,D){ if(!S||!S.overall)return {g:'?',t:'능력 미확인',c:'muted'}; const mid=(S.overall.lo+S.overall.hi)/2, L=rfOurLine(e,D);
   const g=L.A!=null&&mid>=L.A?'A':L.B!=null&&mid>=L.B?'B':L.C!=null&&mid>=L.C?'C':'D';
   const t={A:'주전 이상',B:'주전 경쟁',C:'백업 보강',D:'지금 전력보다 낮음'}[g];

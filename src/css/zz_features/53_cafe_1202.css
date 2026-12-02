@@ -2,3 +2,5 @@
 @media(min-width:1100px){#app main .ws-own.anl-fit.smkt-fit>section.card{overflow-y:auto}#app main .ws-own.anl-fit.smkt-fit>section.card>.tgrid.mgrg{flex:none;min-height:0;overflow:visible}}
 /* Cafe 12-02: staff market › 분석원: the sticky 'our staff' panel (9 analysts) was taller than the view and could not be wheel-scrolled; it scrolls on its own now */
 @media(min-width:900px){.cmk-cur{max-height:calc(100dvh - 200px);overflow-y:auto;overscroll-behavior:contain}}
+/* Cafe 12-02 리아네트: game result cards lost their win/loss colour with the left-bar cleanup; the whole thin outline carries it now (no side bar) */
+.wk-g.w{border-color:color-mix(in srgb,var(--good) 70%,transparent)!important}.wk-g.l{border-color:color-mix(in srgb,var(--bad) 70%,transparent)!important}
