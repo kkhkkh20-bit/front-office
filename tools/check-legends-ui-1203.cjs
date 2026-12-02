@@ -1,0 +1,40 @@
+/* Club legends (owner 12-02): the club page shows a compact legends block (PC: 인물 box tab '레전드'; phone: card) with
+   invite buttons. Inviting a legend to a ceremony shows the result in the block. PC 1366x768 has no page scroll; 390px has
+   no horizontal overflow. SHOT=<dir> saves screenshots. */
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-server.cjs');
+(async()=>{
+ const root=path.resolve(__dirname,'..');
+ let server,browser;
+ try{
+  server=await startHtmlServer(path.join(root,'index.html'));
+  browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH||'/usr/bin/chromium'});
+  for(const [width,height] of [[1366,768],[390,844]]){
+   const context=await browser.newContext({viewport:{width,height},isMobile:width<1100,hasTouch:width<1100}),page=await context.newPage(),errors=[];
+   page.on('pageerror',e=>errors.push(e.message));
+   await page.route('https://**/*',r=>r.abort());await page.goto(server.url);
+   await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
+   const name=await page.evaluate(()=>{
+    DEMO.on=false;newGame(1);fdStart();fdAdvance(false);let n=0;while(G.fd&&!G.fd.done&&n++<500)fdAdvance(true);
+    hireMgr(G.mmarket[0].id,3);G.tut={done:true,step:99};G.medSet=true;UI.title=false;
+    const me=G.user; G.ob=G.ob||[]; const ob={id:'obUiLeg',fid:'fUi',name:'장태림',isP:true,pos:'선발',team:me,ys:16,war:72.4,tys:{[me]:{ys:16,war:72.4}},retY:G.year-5,age:38,pers:{pro:12,amb:8,loy:16,temp:10},path:'media',fame:90,readyY:0,log:[],hof:true}; G.ob.push(ob);
+    G.retNos=(G.retNos||[]).concat([{name:ob.name,no:41,y:G.year-5,ob:ob.id}]);
+    G.day=G.cal.open+10; legendDaily(); G.legend.log.unshift({d:G.day,y:G.year,tid:me,id:ob.id,n:ob.name,k:'sell',q:'솔직히 이해가 안 됩니다. 이런 선수를 왜 내보냅니까?',fx:-1});
+    A.go('club:info'); return ob.name; });
+   const fit=async tag=>{ const m=await page.evaluate(()=>({sw:document.documentElement.scrollWidth,cw:document.documentElement.clientWidth,sh:document.documentElement.scrollHeight,ch:document.documentElement.clientHeight}));
+    assert.ok(m.sw<=m.cw+1,`${width} ${tag}: horizontal overflow ${m.sw}>${m.cw}`); if(width>=1100)assert.ok(m.sh<=m.ch+1,`${width} ${tag}: page scroll ${m.sh}>${m.ch}`);
+    if(process.env.SHOT){fs.mkdirSync(process.env.SHOT,{recursive:true});await page.screenshot({path:path.join(process.env.SHOT,`legends-${tag}-${width}.png`)});} };
+   const open=async()=>{ if(width>=1100)await page.evaluate(()=>A.itab('clubppl:leg')); else await page.locator('button.ws-page',{hasText:'구단 레전드'}).first().click(); };
+   await open();
+   const box=page.locator('.leg-box').first(); await box.waitFor();
+   const text=await box.innerText(); assert.ok(text.includes(name)&&text.includes('최근 발언')&&text.includes('영구결번'),'legends block content: '+text.slice(0,200));
+   assert.ok(!/KBO/.test(text),'no league abbreviation'); await fit('block');
+   const bg=await page.evaluate(()=>{ const r=document.querySelector('.leg-row'); const cs=getComputedStyle(r); return [cs.borderLeftWidth,cs.borderLeftStyle]; }); assert.ok(bg[1]==='none'||parseFloat(bg[0])===0,'left accent bar');
+   await page.locator('.leg-box button[data-a="legInv"][data-v^="cer:"]').first().click();
+   if(!await page.locator('.leg-msg').first().isVisible())await open();
+   await page.locator('.leg-msg').first().waitFor(); const msg=await page.locator('.leg-msg').first().innerText(); assert.ok(/초청 시구/.test(msg),'invite result: '+msg); await fit('invited');
+   assert.deepEqual(errors,[],'page errors'); console.log(width,'ok',msg); await context.close();
+  }
+  console.log('PASS legends ui 1203');
+ }catch(e){ console.error(e); process.exitCode=1; } finally{ if(browser)await browser.close(); if(server)await server.close(); }
+})();
