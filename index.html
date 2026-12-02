@@ -65005,7 +65005,8 @@ function paintSchoolPortrait(im,cs,photo){
  for(let y=0;y<cs;y++)for(let x=0;x<cs;x++){
   const i=y*cs+x,j=i*4,r=d[j],g=d[j+1],b=d[j+2];
   const light=.2126*r+.7152*g+.0722*b;
-  const hat=mask?mask[i]:y<.36*cs?clamp((b-r-4)/16,0,1)*clamp((b-24)/15,0,1):0;
+  const hat=mask?mask[i]:y<.36*cs?clamp((.32-Math.abs(x/cs-.5))/.055,0,1)
+   *clamp((b-Math.max(r,g)-6)/14,0,1)*clamp((b-24)/15,0,1):0;
   const cloth=clamp((y/cs-.65)/.08,0,1)*clamp((light-125)/55,0,1)
    *clamp((40-(Math.max(r,g,b)-Math.min(r,g,b)))/28,0,1);
   // Transfer dye colors through the source luminance so fabric folds and seams keep their contrast.
