@@ -31,14 +31,14 @@ function asgSide(A,side,d){ const rows=(A.teams[side]||[]).filter(x=>asgCanPlay(
   for(const k of FGPOS)if(!ln[k]){const free=B.filter(p=>!used.has(p.id));const same=free.filter(p=>k==='DH'||k===p.pos||k!=='C'&&subsOf(p).includes(k)),q=(same.length?same:free).sort((a,b)=>posScore(b,k)-posScore(a,k)||a.id-b.id)[0];if(!q)return null;ln[k]=q;used.add(q.id);}
   const posOf={}; for(const k in ln)posOf[ln[k].id]=k; const start=Object.values(ln), order=orderList(ORDER.filter(k=>ln[k]).map(k=>ln[k]),null);
   const row=new Map(rows.map(x=>[x.id,x])),sp=[...P].sort((a,b)=>{const x=row.get(a.id),y=row.get(b.id),rank=z=>z.slot==='SP'?(z.starter?0:1):z.starter?2:3;return rank(x)-rank(y)||spV(b)-spV(a)||a.id-b.id;})[0],pen=P.filter(p=>p!==sp).sort((a,b)=>penV(b)-penV(a)||a.id-b.id);
-  const s={tid:'asg:'+side,rot:null,order,posOf,bench:B.filter(p=>!start.includes(p)),out:[],defv:teamDefV(ln),spAll:[sp],short:false,pen,used:new Set([sp.id]),cur:sp,sp,curIsSP:true,idx:0,box:new Map(),pitchers:[sp.id],entry:{},exit:{},farm:true,pitchPool:new Set(P.map(p=>p.id))};
+  const s={tid:'asg:'+side,rot:null,order,posOf,bench:B.filter(p=>!start.includes(p)),out:[],defv:teamDefV(ln),spAll:[sp],short:false,pen,used:new Set([sp.id]),cur:sp,sp,curIsSP:true,idx:0,box:new Map(),pitchers:[sp.id],entry:{},exit:{},farm:true,fest:true,pitchPool:new Set(P.map(p=>p.id))};
   s.start=order.map((p,o)=>({id:p.id,n:p.name,o,pos:posOf[p.id]})); s.changes=[]; s.box.set(sp.id,pz()); order.forEach(p=>s.box.set(p.id,bz())); sideTraits(s); return s; }
 /* 올스타전: 홈은 나눔(해마다 같은 규칙), 무승부 가능. 결과·박스·MVP를 A.game에 */
 function asgPlayGame(A){ if(!A||A.game)return A&&A.game; const y=A.y, d=Math.max(A.event??G.day,G.day); if(y!==G.year)return null; const keep=new Map(); let g=null, rec=null;
-  try{ withRng(asgSeed(y,'game'),()=>{ const sh=asgSide(A,'나눔',d), sa=asgSide(A,'드림',d); if(!sh||!sa)return; for(const s0 of [sh,sa])for(const q of [...s0.order,...s0.bench,...s0.pen,s0.sp])if(q&&!keep.has(q.id))keep.set(q.id,[q.gc,q.gcD,q.fat]);
+  try{ withRng(asgSeed(y,'game'),()=>{ const sh=asgSide(A,'나눔',d), sa=asgSide(A,'드림',d); if(!sh||!sa)return; for(const s0 of [sh,sa])for(const q of [...s0.order,...s0.bench,...s0.pen,s0.sp])if(q&&!keep.has(q.id)){ keep.set(q.id,[q.gc,q.gcD,q.fat,q.isP&&q.r?q.r.stf:undefined]); if(q.isP&&q.r&&Number.isFinite(q.r.stf))q.r.stf=Math.round(q.r.stf*.88); } /* festival game (owner 12-03): pitchers challenge hitters (stuff x0.88 for this game only, restored below), so more balls fly */
       g=simGame(d,null,null,false,{sides:{h:sh,a:sa}}); try{ rec=asgRecOf(g,d,y); }catch(e){ rec=null; } }); }
   catch(e){ (G.flErr=(G.flErr||[]).slice(-9)).push('asg:'+String(e&&e.message).slice(0,80)); g=null; }
-  finally{ for(const [id,v] of keep){ const q=G.players[id]; if(!q)continue; if(v[0]===undefined)delete q.gc; else q.gc=v[0]; if(v[1]===undefined)delete q.gcD; else q.gcD=v[1]; q.fat=v[2]; } } /* 시즌 기록·컨디션·피로에 남기지 않는다 */
+  finally{ for(const [id,v] of keep){ const q=G.players[id]; if(!q)continue; if(v[0]===undefined)delete q.gc; else q.gc=v[0]; if(v[1]===undefined)delete q.gcD; else q.gcD=v[1]; q.fat=v[2]; if(v[3]!==undefined&&q.r)q.r.stf=v[3]; } } /* 시즌 기록·컨디션·피로에 남기지 않는다 */
   if(!g)return null;
   const box=psBoxOf(g); box.h.side='나눔'; box.a.side='드림'; for(const k of ['h','a']){ for(const r of box[k].bat)r.t=(G.players[r.id]||{}).team; for(const r of box[k].pit)r.t=(G.players[r.id]||{}).team; }
   const win=g.score.h>g.score.a?'h':g.score.a>g.score.h?'a':null, m=psGameMvpBox(box,win), who=m&&G.players[m.id];
