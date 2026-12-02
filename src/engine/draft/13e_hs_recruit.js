@@ -13,7 +13,7 @@ const hsdGrp=e=>e.P?'P':e.pos==='C'?'C':['1B','2B','3B','SS'].includes(e.pos)?'I
 function hsdDepth(n,e,Y){ Y=Y??G.year; const g=hsdGrp(e); let d=0; for(const x of Object.values(amPipe().L))if(x!==e&&x.id!==e.id&&!x.c&&x.s===n&&(x.gy===Y+1||x.gy===Y+2)&&hsdGrp(x)===g)d++; return d; }
 const schAppealFee=n=>{ const J=hsDir(); if(J&&J.n===n){ const M=J.lg&&J.lg.y===G.year?J.lg.m:{}; const f=[9,10,11,12].map(m=>M[m]&&M[m].f).filter(x=>x>0); return f.length?f.reduce((a,b)=>a+b,0)/f.length:(J.fee||45); } const S=(G.schools||{})[n]; return S?schFeeOf(S):45; }; /* recruiting uses the fee actually charged Sep~Dec */
 function hsdAppeal(n,e,o){ o=o||{}; const S=(G.schools||{})[n]; if(!S)return {tot:-9,p:{}}; const Y=o.Y??G.year, d=hsdDepth(n,e,Y);
-  const p={play:clamp((e.P?1.2-d*.4:1.2-d*.6),-1.5,1.2),fac:Math.round((schFacSum(S,'pf')-1)*100)/100,coach:S.coach?((S.coach.rep||50)-55)/20:0,track:Math.min(1.5,hsdDrafted(n,3)*.4)-.4,lv:((S.lv||55)-55)/15,fee:(45-schAppealFee(n))/12};
+  const p={play:clamp((e.P?1.2-d*.4:1.2-d*.6),-1.5,1.2),fac:Math.round((schFacSum(S,'pf')-1)*100)/100,coach:S.coach?((S.coach.rep||50)-55)/20:0,track:Math.min(1.5,hsdDrafted(n,3)*.4)-.4,lv:((S.lv||55)-55)/15,pres:(hsPrestige(n)-45)/20,fee:(45-schAppealFee(n))/12};
   if(o.off)p.fee+=.8; if(e.w&&p[e.w]!=null)p[e.w]*=2; let tot=0; for(const k in p)tot+=p[k];
   if(o.nat)tot+=1.2; if(o.vis)tot+=[0,.7,1.1,1.35][Math.min(3,o.vis)]; if(o.dis!=null)tot-=clamp((o.dis-30)/30,-1,1.5); if(o.rv)tot+=o.rv;
   return {tot:Math.round(tot*100)/100,p}; }

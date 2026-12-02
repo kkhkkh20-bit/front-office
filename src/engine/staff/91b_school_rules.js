@@ -35,6 +35,17 @@ function schFacMaps(){ if(schWB()||(typeof HSD_REPLAY!=='undefined'&&HSD_REPLAY>
 function schFacGrow(n){ const M=schFacMaps(); return M&&M.g[n]||0; }
 function schFacUp(S){ let v=0; for(const k of SCH_FAC_K)if(schFacHas(S,k))v+=SCH_FAC[k].up; return v; }
 function schFacTxt(S){ const fc=schFac(S); return SCH_FAC_K.filter(k=>fc[k]).map(k=>SCH_FAC[k].n+(schFacOld(S,k)?'(노후)':'')); }
+/* ---------- school prestige (owner 12-02): separate from facilities. Strength + national titles (5 years, recent weigh more) + pro alumni (count and quality) + recent draft picks.
+   Deterministic, no RNG; drives freshman preference (hsdAppeal), alumni giving (hsdAlumN) and sponsor offers. Cached per day. */
+let _hsPrC=null;
+function hsPrestige(name){ const S=(G.schools||{})[name]; if(!S)return 0; if(!_hsPrC||_hsPrC.g!==G||_hsPrC.d!==G.day||_hsPrC.n!==Object.keys(G.players).length)_hsPrC={g:G,d:G.day,n:Object.keys(G.players).length,m:hsPrestigeAll()}; return _hsPrC.m[name]??0; }
+function hsPrestigeAll(){ const out={}, SL=G.schools||{}, pro={}, top={}, dr={};
+  for(const p of Object.values(G.players)){ if(!p.school||!SL[p.school]||p.college)continue; if(p.team!=null&&!p.prospect&&!p.retired){ pro[p.school]=(pro[p.school]||0)+1; const o=typeof ovr==='function'?ovr(p):0; if(o>=60)top[p.school]=(top[p.school]||0)+1; }
+    if(p.draft&&p.draft.tid!=null&&p.draft.y>G.year-3)dr[p.school]=(dr[p.school]||0)+1; }
+  const ti={}; for(const h of G.amH||[]){ const age=G.year-h.y; if(age<0||age>5)continue; const w=age<=1?1:age<=3?.7:.4; for(const x of Object.values(h.ch||{})){ if(!x)continue; if(SL[x[0]])ti[x[0]]=(ti[x[0]]||0)+6*w; if(SL[x[1]])ti[x[1]]=(ti[x[1]]||0)+2.5*w; } }
+  for(const n in SL){ const S=SL[n]; out[n]=Math.round(clamp(32+((S.lv||55)-55)*.9+Math.min(18,ti[n]||0)+Math.min(16,(pro[n]||0)*1.2)+Math.min(12,(top[n]||0)*3)+Math.min(8,(dr[n]||0)*2),0,100)); }
+  return out; }
+const hsPrestigeLbl=v=>v>=75?'명문':v>=60?'강호':v>=45?'중견':v>=30?'보통':'신흥';
 /* ---------- league support ban ---------- */
 const schLsBan=S=>!!S&&!!S.lsb&&G.year<S.lsb.until;
 /* ---------- pro farm support ---------- */

@@ -13786,6 +13786,11 @@ T('[고교 운영 12-02 공통 규칙] 프로 팜 지원(연고 권역·한 해 
   mk(S1.n); mk(S2.n); G.draft={done:true,y:G.year,picks:[]}; G.schLsY=null; const e0=S2.eqc||0; schDraftLs(); ok(S2.ls&&S2.ls.amt>=35&&S2.eqc>=e0+35,'계약금 7% 장비 지원'); ok(S1.ls&&S1.ls.lost>=35,'중단된 학교는 받지 못함');
   const q=Object.values(G.players).find(x=>!x.foreign&&x.team!=null&&!x.prospect&&!used.has(x.id)); q.school=S2.n; q.faC=true; q.lastFA=G.year; q.sal=1200; q.cyrs=4; delete G.schDonK['fa'+q.id+':'+G.year]; const d0=(S2.don||[]).length; schDonScan(); ok((S2.don||[]).length===d0+1&&S2.don[0].amt===48,'FA 대형 계약 동문 기부'); schDonScan(); ok(S2.don.length===d0+1,'한 번만');
   ok(__rngState()===r0,'주 난수와 무관'); });
+T('[고교 운영 12-02 학교 명성] 학교마다 명성(0~100)이 있고 같은 상태면 같은 값. 전국대회 우승·프로 졸업생이 올리고, 신입생 선호·동문회 규모에 들어간다. 주 난수 없음',()=>{ fresh(); const SL=schList(), r0=__rngState(); const L=Object.keys(SL);
+  const v=L.map(hsPrestige); ok(v.every(x=>Number.isInteger(x)&&x>=0&&x<=100),'0~100'); ok(JSON.stringify(L.map(n=>hsPrestigeAll()[n]))===JSON.stringify(v),'같은 상태면 같은 값'); ok(new Set(v).size>5,'학교마다 다름');
+  const n=L.slice().sort((a,b)=>hsPrestige(a)-hsPrestige(b)||(a<b?-1:1))[0], S=SL[n], p0=hsPrestige(n), a0=hsdAlumN(S); (G.amH=G.amH||[]).push({y:G.year-1,ch:{t0:[n,L[0]===n?L[1]:L[0]],t1:[n,L[2]===n?L[3]:L[2]]}}); _hsPrC=null; const p1=hsPrestige(n); ok(p1>=p0+8,'전국대회 우승 두 번: '+p0+' -> '+p1); ok(hsdAlumN(S)>a0,'동문회도 커짐');
+  const e={id:'zz1',P:0,pos:'SS',gy:G.year+3,w:null}; G.amH.pop(); _hsPrC=null; const s0=hsdAppeal(n,e).p.pres; G.amH.push({y:G.year-1,ch:{t0:[n,'x']}}); _hsPrC=null; ok(hsdAppeal(n,e).p.pres>s0,'신입생 선호에 들어감'); G.amH.pop(); _hsPrC=null;
+  ok(__rngState()===r0,'주 난수와 무관'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

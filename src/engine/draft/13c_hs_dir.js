@@ -47,7 +47,7 @@ function hsdSquad(n){ const S=(G.schools||{})[n]; if(!S)return 0; const Y=G.year
 function hsdTitles(n,yrs){ let c=0; for(const h of G.amH||[])if(h.y>=G.year-yrs)for(const x of Object.values(h.ch||{}))if(x&&x[0]===n)c++; const L=G.amL; if(L&&L.y===G.year&&L.tour&&!(G.amH||[]).some(h=>h.y===G.year))for(const k in L.tour){ const T=L.tour[k]; if(T&&k!=='ct'&&T.ch===n)c++; } return c; }
 function hsdPros(n){ let c=0; for(const p of Object.values(G.players))if(p.school===n&&p.team!=null&&!p.prospect&&!p.retired)c++; return c; }
 function hsdDrafted(n,yrs){ let c=0; for(const p of Object.values(G.players))if(p.school===n&&!p.college&&p.draft&&p.draft.tid!=null&&p.draft.y>G.year-yrs)c++; return c; }
-const hsdAlumN=S=>Math.round(50+(S.lv||55)*1.2+Math.min(25,hsdPros(S.n))*6+hsdTitles(S.n,3)*15);
+const hsdAlumN=S=>Math.round(40+(S.lv||55)*.8+hsPrestige(S.n)*1.2+Math.min(25,hsdPros(S.n))*4+hsdTitles(S.n,3)*10); /* prestige (91b hsPrestige) */
 const hsdAlumY=S=>Math.round(hsdAlumN(S)*12)/100;
 function hsdWaived(){ const J=hsDir(); if(!J)return 0; const U=amPipe().L; return (J.wv||[]).filter(x=>{ if(x.y1<G.year)return false; const e=U[x.id], p=G.players[x.id]; return e?e.s===J.n:!!p&&p.prospect&&p.school===J.n; }).length; }
 /* ---------- coaches ---------- */
@@ -135,7 +135,7 @@ function hsdMonth(o){ const J=hsDir(), S=hsDirSchool(); if(!J||!S)return; const 
     if(J.neg>=4&&J.ast>0&&J.neg%2===0){ J.ast--; J.log.push({y:o.y,t:'급여 체불로 코치 1명 사임'}); try{ mail(S.n,'코치 사임','급여가 밀려 코치 한 명이 그만뒀습니다.',{kind:'경력',imp:true}); }catch(e){} }
     if(J.neg>=6){ J.neg=3; const old=S.coach; hsdInterim(S,'급여 체불로 사임'); try{ mail(S.n,'감독 사임',`급여가 밀려 ${old?old.name:'감독'} 감독이 떠났습니다. 코치가 감독 대행을 맡습니다.`,{kind:'경력',imp:true}); }catch(e){} } }
   else J.neg=0;
-  /* sponsorship chance (fame, titles) */ if(u01('hsdOf',J.n+':'+key)<.015+Math.max(0,(G.rep??40)-40)*.0015+wins*.05)hsdOfferRoll('m');
+  /* sponsorship chance (fame, titles) */ if(u01('hsdOf',J.n+':'+key)<.01+Math.max(0,(G.rep??40)-40)*.001+Math.max(0,hsPrestige(S.n)-40)*.001+wins*.05)hsdOfferRoll('m'); /* director fame + school prestige */
   J.offs=(J.offs||[]).filter(x=>G.day-x.d<=30); }
 /* ---------- Jan 1 ---------- */
 function hsdNewYear(Y){ const J=hsDir(), S=hsDirSchool(); if(!J||!S||J.yIn===Y)return; if(!G.unemp)return; /* took a pro job: leaving next day (hsDirDaily) */ J.yIn=Y; hsdLgRoll(Y);

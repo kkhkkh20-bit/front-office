@@ -21639,7 +21639,7 @@ function hsdSquad(n){ const S=(G.schools||{})[n]; if(!S)return 0; const Y=G.year
 function hsdTitles(n,yrs){ let c=0; for(const h of G.amH||[])if(h.y>=G.year-yrs)for(const x of Object.values(h.ch||{}))if(x&&x[0]===n)c++; const L=G.amL; if(L&&L.y===G.year&&L.tour&&!(G.amH||[]).some(h=>h.y===G.year))for(const k in L.tour){ const T=L.tour[k]; if(T&&k!=='ct'&&T.ch===n)c++; } return c; }
 function hsdPros(n){ let c=0; for(const p of Object.values(G.players))if(p.school===n&&p.team!=null&&!p.prospect&&!p.retired)c++; return c; }
 function hsdDrafted(n,yrs){ let c=0; for(const p of Object.values(G.players))if(p.school===n&&!p.college&&p.draft&&p.draft.tid!=null&&p.draft.y>G.year-yrs)c++; return c; }
-const hsdAlumN=S=>Math.round(50+(S.lv||55)*1.2+Math.min(25,hsdPros(S.n))*6+hsdTitles(S.n,3)*15);
+const hsdAlumN=S=>Math.round(40+(S.lv||55)*.8+hsPrestige(S.n)*1.2+Math.min(25,hsdPros(S.n))*4+hsdTitles(S.n,3)*10); /* prestige (91b hsPrestige) */
 const hsdAlumY=S=>Math.round(hsdAlumN(S)*12)/100;
 function hsdWaived(){ const J=hsDir(); if(!J)return 0; const U=amPipe().L; return (J.wv||[]).filter(x=>{ if(x.y1<G.year)return false; const e=U[x.id], p=G.players[x.id]; return e?e.s===J.n:!!p&&p.prospect&&p.school===J.n; }).length; }
 /* ---------- coaches ---------- */
@@ -21727,7 +21727,7 @@ function hsdMonth(o){ const J=hsDir(), S=hsDirSchool(); if(!J||!S)return; const 
     if(J.neg>=4&&J.ast>0&&J.neg%2===0){ J.ast--; J.log.push({y:o.y,t:'급여 체불로 코치 1명 사임'}); try{ mail(S.n,'코치 사임','급여가 밀려 코치 한 명이 그만뒀습니다.',{kind:'경력',imp:true}); }catch(e){} }
     if(J.neg>=6){ J.neg=3; const old=S.coach; hsdInterim(S,'급여 체불로 사임'); try{ mail(S.n,'감독 사임',`급여가 밀려 ${old?old.name:'감독'} 감독이 떠났습니다. 코치가 감독 대행을 맡습니다.`,{kind:'경력',imp:true}); }catch(e){} } }
   else J.neg=0;
-  /* sponsorship chance (fame, titles) */ if(u01('hsdOf',J.n+':'+key)<.015+Math.max(0,(G.rep??40)-40)*.0015+wins*.05)hsdOfferRoll('m');
+  /* sponsorship chance (fame, titles) */ if(u01('hsdOf',J.n+':'+key)<.01+Math.max(0,(G.rep??40)-40)*.001+Math.max(0,hsPrestige(S.n)-40)*.001+wins*.05)hsdOfferRoll('m'); /* director fame + school prestige */
   J.offs=(J.offs||[]).filter(x=>G.day-x.d<=30); }
 /* ---------- Jan 1 ---------- */
 function hsdNewYear(Y){ const J=hsDir(), S=hsDirSchool(); if(!J||!S||J.yIn===Y)return; if(!G.unemp)return; /* took a pro job: leaving next day (hsDirDaily) */ J.yIn=Y; hsdLgRoll(Y);
@@ -21780,7 +21780,7 @@ const hsdGrp=e=>e.P?'P':e.pos==='C'?'C':['1B','2B','3B','SS'].includes(e.pos)?'I
 function hsdDepth(n,e,Y){ Y=Y??G.year; const g=hsdGrp(e); let d=0; for(const x of Object.values(amPipe().L))if(x!==e&&x.id!==e.id&&!x.c&&x.s===n&&(x.gy===Y+1||x.gy===Y+2)&&hsdGrp(x)===g)d++; return d; }
 const schAppealFee=n=>{ const J=hsDir(); if(J&&J.n===n){ const M=J.lg&&J.lg.y===G.year?J.lg.m:{}; const f=[9,10,11,12].map(m=>M[m]&&M[m].f).filter(x=>x>0); return f.length?f.reduce((a,b)=>a+b,0)/f.length:(J.fee||45); } const S=(G.schools||{})[n]; return S?schFeeOf(S):45; }; /* recruiting uses the fee actually charged Sep~Dec */
 function hsdAppeal(n,e,o){ o=o||{}; const S=(G.schools||{})[n]; if(!S)return {tot:-9,p:{}}; const Y=o.Y??G.year, d=hsdDepth(n,e,Y);
-  const p={play:clamp((e.P?1.2-d*.4:1.2-d*.6),-1.5,1.2),fac:Math.round((schFacSum(S,'pf')-1)*100)/100,coach:S.coach?((S.coach.rep||50)-55)/20:0,track:Math.min(1.5,hsdDrafted(n,3)*.4)-.4,lv:((S.lv||55)-55)/15,fee:(45-schAppealFee(n))/12};
+  const p={play:clamp((e.P?1.2-d*.4:1.2-d*.6),-1.5,1.2),fac:Math.round((schFacSum(S,'pf')-1)*100)/100,coach:S.coach?((S.coach.rep||50)-55)/20:0,track:Math.min(1.5,hsdDrafted(n,3)*.4)-.4,lv:((S.lv||55)-55)/15,pres:(hsPrestige(n)-45)/20,fee:(45-schAppealFee(n))/12};
   if(o.off)p.fee+=.8; if(e.w&&p[e.w]!=null)p[e.w]*=2; let tot=0; for(const k in p)tot+=p[k];
   if(o.nat)tot+=1.2; if(o.vis)tot+=[0,.7,1.1,1.35][Math.min(3,o.vis)]; if(o.dis!=null)tot-=clamp((o.dis-30)/30,-1,1.5); if(o.rv)tot+=o.rv;
   return {tot:Math.round(tot*100)/100,p}; }
@@ -41382,6 +41382,17 @@ function schFacMaps(){ if(schWB()||(typeof HSD_REPLAY!=='undefined'&&HSD_REPLAY>
 function schFacGrow(n){ const M=schFacMaps(); return M&&M.g[n]||0; }
 function schFacUp(S){ let v=0; for(const k of SCH_FAC_K)if(schFacHas(S,k))v+=SCH_FAC[k].up; return v; }
 function schFacTxt(S){ const fc=schFac(S); return SCH_FAC_K.filter(k=>fc[k]).map(k=>SCH_FAC[k].n+(schFacOld(S,k)?'(노후)':'')); }
+/* ---------- school prestige (owner 12-02): separate from facilities. Strength + national titles (5 years, recent weigh more) + pro alumni (count and quality) + recent draft picks.
+   Deterministic, no RNG; drives freshman preference (hsdAppeal), alumni giving (hsdAlumN) and sponsor offers. Cached per day. */
+let _hsPrC=null;
+function hsPrestige(name){ const S=(G.schools||{})[name]; if(!S)return 0; if(!_hsPrC||_hsPrC.g!==G||_hsPrC.d!==G.day||_hsPrC.n!==Object.keys(G.players).length)_hsPrC={g:G,d:G.day,n:Object.keys(G.players).length,m:hsPrestigeAll()}; return _hsPrC.m[name]??0; }
+function hsPrestigeAll(){ const out={}, SL=G.schools||{}, pro={}, top={}, dr={};
+  for(const p of Object.values(G.players)){ if(!p.school||!SL[p.school]||p.college)continue; if(p.team!=null&&!p.prospect&&!p.retired){ pro[p.school]=(pro[p.school]||0)+1; const o=typeof ovr==='function'?ovr(p):0; if(o>=60)top[p.school]=(top[p.school]||0)+1; }
+    if(p.draft&&p.draft.tid!=null&&p.draft.y>G.year-3)dr[p.school]=(dr[p.school]||0)+1; }
+  const ti={}; for(const h of G.amH||[]){ const age=G.year-h.y; if(age<0||age>5)continue; const w=age<=1?1:age<=3?.7:.4; for(const x of Object.values(h.ch||{})){ if(!x)continue; if(SL[x[0]])ti[x[0]]=(ti[x[0]]||0)+6*w; if(SL[x[1]])ti[x[1]]=(ti[x[1]]||0)+2.5*w; } }
+  for(const n in SL){ const S=SL[n]; out[n]=Math.round(clamp(32+((S.lv||55)-55)*.9+Math.min(18,ti[n]||0)+Math.min(16,(pro[n]||0)*1.2)+Math.min(12,(top[n]||0)*3)+Math.min(8,(dr[n]||0)*2),0,100)); }
+  return out; }
+const hsPrestigeLbl=v=>v>=75?'명문':v>=60?'강호':v>=45?'중견':v>=30?'보통':'신흥';
 /* ---------- league support ban ---------- */
 const schLsBan=S=>!!S&&!!S.lsb&&G.year<S.lsb.until;
 /* ---------- pro farm support ---------- */
@@ -60357,13 +60368,13 @@ function hsdRecView(J,S){ const M=hsdMs(), m=dobj(G.day).m;
     top=`<p class="small">이번 달 방문 <b>${vl}</b>/${HSD_VIS} · 회비 감면 ${M.off}/3 ${M.dec?'· <b>영입 끝(1월 1일 입학)</b>':'· 12월 31일 결정'}</p><div class="hsd-mss">${rows}</div>`; }
   const TL=hsdTrList(), T=J.trY&&J.trY.y===G.year?J.trY.n:0;
   const tr=`<section class="card"><h2 class="sec">전학 영입 <small class="muted">${T}/2</small> ${hiI('같은 권역에서 자기 학교 같은 포지션에 선배·동기가 많아 출전이 어려운 1·2학년. 설득 한 번에 방문 1번. 전학이 승인되면 6개월 동안 경기에 나갈 수 없습니다(창단 1년 안의 팀은 예외).')}</h2>${TL.length?TL.map(({e,est})=>`<div class="hsd-row"><span class="small"><button class="lnk" data-a="amP" data-v="${e.id}">${esc(e.n)}</button> <span class="muted">${esc(e.s)} ${amGrade(e,G.year)}학년 · ${e.P?'투수':POSK[e.pos]||e.pos}</span> · ${amTierOf(est.v)}</span><span class="row gap"><span class="small">${Math.round(hsdTrOdds(e)*100)}%</span><button class="btn small" data-a="hsdTr" data-v="${e.id}"${e.trA===G.year||T>=2||!hsdVisLeft()?' disabled':''}>설득</button></span></div>`).join(''):'<p class="small muted">대상 없음</p>'}</section>`;
-  return `<div class="hsd-grid2 hsd-rec"><section class="card"><h2 class="sec">신입생 영입 ${hiI('중학교 3학년(같은 권역). 확률은 연고 학교·경쟁 학교와 견준 우리 학교 몫입니다.\n출전 기회(같은 포지션 선배 수), 시설, 감독 명성, 3년 지명 실적, 학교 전력, 회비(9~12월 받은 회비 평균), 학부모 불만이 들어갑니다. 방문(선수당 3번, 한 달 '+HSD_VIS+'번)하면 오르고 그 선수가 중시하는 것을 알게 됩니다.\n회비 감면: 2학년까지 회비 절반, 한 해 3명. 금품 제공은 없습니다.')}</h2>${top}</section>${tr}</div>`; }
+  return `<div class="hsd-grid2 hsd-rec"><section class="card"><h2 class="sec">신입생 영입 ${hiI('중학교 3학년(같은 권역). 확률은 연고 학교·경쟁 학교와 견준 우리 학교 몫입니다.\n출전 기회(같은 포지션 선배 수), 학교 명성, 시설, 감독 명성, 3년 지명 실적, 학교 전력, 회비(9~12월 받은 회비 평균), 학부모 불만이 들어갑니다. 방문(선수당 3번, 한 달 '+HSD_VIS+'번)하면 오르고 그 선수가 중시하는 것을 알게 됩니다.\n회비 감면: 2학년까지 회비 절반, 한 해 3명. 금품 제공은 없습니다.')}</h2>${top}</section>${tr}</div>`; }
 function hsdGameView(J,S){ const n=J.n, L=G.amL&&G.amL.y===G.year?G.amL:null, res=L&&L.res&&L.res[n]?L.res[n].slice().reverse():[]; const tn=k=>((AM_TOURS().find(t=>t.k===k)||{}).n)||'주말리그';
   return `<section class="card"><h2 class="sec">최근 경기</h2>${res.length?`<div class="list">${res.slice(0,10).map(([d,op,rs,ra,tag,inn])=>`<div class="hsj-g"><span class="small muted">${dsh(d)} ${esc(tn(tag))}</span><span>${esc(op)}</span><b class="${rs>ra?'good':rs<ra?'bad':''}">${rs>ra?'승':rs<ra?'패':'무'} ${rs}:${ra}${inn&&inn<9?` <i class="small muted">${inn}회</i>`:''}</b></div>`).join('')}</div>`:'<p class="small muted">아직 경기가 없습니다. 주말리그는 3월 둘째 주말에 열립니다.</p>'}</section>`; }
 function hsDirView(){ const J=hsDir(); if(!J)return hsdOpenView();
   const S=hsDirSchool(); if(!S)return ''; const n=J.n, L=G.amL&&G.amL.y===G.year?G.amL:null, rec=L?hsDirRec(L,n):null, tours=L?hsDirTours(L,n):[];
   const head=`<section class="card hsj-h"><div class="row between"><h2 class="sec">${esc(n)} 야구부 <small class="muted">${esc(S.area)} · 전력 ${S.lv} · 운영 이사</small></h2><span class="row gap"><button class="btn small" data-a="amSch" data-v="${esc(n)}">학교 전체</button><button class="btn small" data-a="hsdQuit">사임</button></span></div>
-    <div class="hsj-kpi"><div><span>계좌</span><b class="${J.bud<0?'bad':''}">${hsdM(J.bud)}</b></div><div><span>학부모 불만 ${hiI('회비·분담금·적자로 오르고 우승·지명으로 내려갑니다. 75 이상이면 학교운영위원회 경고, 88 이상이 두 달 이어지면 회비를 강제로 내립니다. 영입에도 불리합니다.')}</span><b class="${J.dis>=75?'bad':J.dis<=30?'good':''}">${J.dis}</b></div><div><span>올해</span><b>${rec?`${rec[0]}승 ${rec[1]}패${rec[2]?` ${rec[2]}무`:''}`:'개막 전'}${tours.filter(t=>t.res!=='탈락').length?' · '+tours.filter(t=>t.res!=='탈락').map(t=>`${esc(t.n)} ${t.res}`).join(' · '):''}</b></div><div><span>명성</span><b>${Math.round(G.rep??40)}</b></div></div></section>`;
+    <div class="hsj-kpi"><div><span>계좌</span><b class="${J.bud<0?'bad':''}">${hsdM(J.bud)}</b></div><div><span>학부모 불만 ${hiI('회비·분담금·적자로 오르고 우승·지명으로 내려갑니다. 75 이상이면 학교운영위원회 경고, 88 이상이 두 달 이어지면 회비를 강제로 내립니다. 영입에도 불리합니다.')}</span><b class="${J.dis>=75?'bad':J.dis<=30?'good':''}">${J.dis}</b></div><div><span>올해</span><b>${rec?`${rec[0]}승 ${rec[1]}패${rec[2]?` ${rec[2]}무`:''}`:'개막 전'}${tours.filter(t=>t.res!=='탈락').length?' · '+tours.filter(t=>t.res!=='탈락').map(t=>`${esc(t.n)} ${t.res}`).join(' · '):''}</b></div><div><span>학교 명성 ${hiI('학교 전력, 최근 5년 전국대회 우승·준우승, 프로 졸업생 수와 수준, 최근 3년 지명으로 정해집니다. 신입생 선호·동문회 후원·후원 제안에 들어갑니다. 내 명성(단장 개인) '+Math.round(G.rep??40)+'.')}</span><b>${hsPrestige(n)} <small class="muted">${hsPrestigeLbl(hsPrestige(n))}</small></b></div></div></section>`;
   const it=inTabs('hsd',[['fin','재정'],['staff','지도자'],['fac','시설'],['rec','영입'],['game','경기']]);
   const body=it.cur==='staff'?hsdStaffView(J,S):it.cur==='fac'?hsdFacView(J,S):it.cur==='rec'?hsdRecView(J,S):it.cur==='game'?hsdGameView(J,S):hsdFinView(J,S);
   return `<div class="hsj">${head}${it.bar}${body}</div>`; }
@@ -60371,8 +60382,9 @@ function hsDirView(){ const J=hsDir(); if(!J)return hsdOpenView();
 function schSupportCard(S){ if(!S)return ''; const fc=schFac(S), tx=schFacTxt(S), L=S.ls&&S.ls.y===G.year?S.ls:null, ban=schLsBan(S);
   const farm=Object.entries(S.farm||{}).filter(([t,y])=>y===G.year).map(([t])=>tshort(+t)); const why=G.unemp?'':schFarmWhy(S,G.user);
   const btn=G.unemp||teamArea(G.user)!==S.area?'':schFarmOn(S,G.user)?' <span class="small muted">올해 팜 지원 중</span>':` <button class="btn small" data-a="schFarm" data-v="${esc(S.n)}"${why?` disabled title="${esc(why)}"`:''}>팜 지원 ${money(SCH_FARM_COST)}</button>`;
-  return csec(`시설·지원 ${hiI(`시설: 겨울 성장(전국 평균과 견준 만큼)·부상·신입생 선호에 들어갑니다. 노후되면 효과 절반.\n리그 지원: 지명된 졸업생 계약금의 7%를 장비로 받습니다. 졸업생이 해외 구단과 바로 계약하면 ${SCH_LS_BAN}년 동안 리그 지원과 프로 팜 지원을 받지 못합니다.\n프로 팜 지원: 연고 권역 학교, 구단마다 한 해 ${SCH_FARM_MAX}곳, ${money(SCH_FARM_COST)}. 장비·코치 파견으로 겨울 성장 +${SCH_FARM_G}, 친분 +12, 그 학교 후보 평가 오차가 줄어듭니다. AI 구단도 같은 규칙.`)}`,
-    `<p class="small">${tx.length?tx.map(t=>`<span class="pill">${esc(t)}</span>`).join(' '):'<span class="muted">시설 없음</span>'}</p>
+  return csec(`명성·시설·지원 ${hiI(`학교 명성: 전력·최근 전국대회 성적·프로 졸업생 수와 수준·최근 지명. 신입생 선호·동문 후원·후원 제안에 들어갑니다.
+시설: 겨울 성장(전국 평균과 견준 만큼)·부상·신입생 선호에 들어갑니다. 노후되면 효과 절반.\n리그 지원: 지명된 졸업생 계약금의 7%를 장비로 받습니다. 졸업생이 해외 구단과 바로 계약하면 ${SCH_LS_BAN}년 동안 리그 지원과 프로 팜 지원을 받지 못합니다.\n프로 팜 지원: 연고 권역 학교, 구단마다 한 해 ${SCH_FARM_MAX}곳, ${money(SCH_FARM_COST)}. 장비·코치 파견으로 겨울 성장 +${SCH_FARM_G}, 친분 +12, 그 학교 후보 평가 오차가 줄어듭니다. AI 구단도 같은 규칙.`)}`,
+    `<p class="small">학교 명성 <b>${hsPrestige(S.n)}</b> ${hsPrestigeLbl(hsPrestige(S.n))}</p><p class="small">${tx.length?tx.map(t=>`<span class="pill">${esc(t)}</span>`).join(' '):'<span class="muted">시설 없음</span>'}</p>
     <p class="small">${ban?`<span class="bad">리그 지원 중단 ~${S.lsb.until-1}</span> <span class="muted">(${esc(S.lsb.who)} 해외 직행)</span>`:`리그 지원 ${G.year}: ${L?`${money(L.amt)} (${L.n}명)`:'-'}`}${farm.length?` · 팜 지원 ${esc(farm.join(', '))}`:''}${btn}</p>
     ${(S.don||[]).length?`<p class="small muted">${S.don.slice(0,3).map(d=>`${d.y} ${esc(d.who)} ${money(d.amt)}(${esc(d.why)})`).join(' · ')}</p>`:''}`); }
 Object.assign(A,{
