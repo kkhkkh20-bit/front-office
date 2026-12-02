@@ -51,6 +51,12 @@ function ulcEnd(c){ const u=c&&c.ul, L=ulcL(); if(!u||!L||u.end)return; u.end=1;
   const lab=nx>=0?`${nx+1}차전 ▶`:'결과 반영', act=nx>=0?'ulcNext':'ulcCommit'; el.innerHTML=`<button type="button" class="ulc-b ulc-go" data-a="${act}">${lab}</button>`;
   /* the end card's own buttons are the better place once it is up (no button floating over the result) */
   let n=0; const put=()=>{ if(UI.cast!==c)return; const go=document.querySelector('#cs-endcard:not([hidden]) .cs-prep-go'); if(go){ if(!go.querySelector('[data-a="'+act+'"]'))go.insertAdjacentHTML('afterbegin',`<button type="button" class="btn primary ulc-endb" data-a="${act}">${lab}</button>`); el.hidden=true; return; } if(++n<15)setTimeout(put,250); }; put(); }
+/* shift on the field (owner 12-03): an alignment order at one of our defensive asks stays on our side's fs.align (06m mgPA) until another order, so the last
+   order at or before row k sets it. Only while we field (same half parity as that ask). Returns the infield turn in engine degrees (46c bpStart), 0 = none */
+function ulcShiftAt(g,k){ const c=UI.cast, u=c&&c.ul; if(!u||!g||g!==G.games[c.g]||!(k>=0))return 0; const P=g.pbp||[]; let j=k; while(P[j]&&typeof P[j][1]!=='number'&&P[j][0]===(P[k]||[])[0])j++; /* steal/pitching-change rows: the PA they belong to */ const x=P[j]; if(!x||typeof x[1]!=='number'||x[0]!==(P[k]||[])[0])return 0;
+  const L=ulcL(), D=((L&&L.mgl&&L.mgl[u.key]||{})[u.gi]||{}).d||{}; let s=0, half=null;
+  for(const q of u.asks||[]){ if(q[2]||q[1]>k)continue; const d=D[q[0]]; if(!d||d.al===undefined)continue; const r=g.pbp[q[1]]; if(!r)continue; half=r[0]; const A=mgAlign(d.al); s=A&&A.shift||0; }
+  if(!s||half==null||x[0]%2!==half%2)return 0; const b=G.players[x[1]], p=G.players[x[2]]; return b&&p?(bipSide(b,p)==='R'?-1:1)*s*12:0; }
 /* ---- the strip over the 3D field ---- */
 const ulcB=(a,v,l,on,t)=>`<button type="button" class="ulc-b${on?' on':''}" data-a="${a}" data-v="${esc(String(v))}"${t?` title="${esc(t)}"`:''}>${l}</button>`;
 function ulcNm(s,id){ const p=s.P[id]; return esc(p?p.n:''); }

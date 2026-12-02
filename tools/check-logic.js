@@ -10,6 +10,9 @@ globalThis.__src1122c=rel=>__readSrc(path.join(__dirname,'..'),rel);
 globalThis.__src1122b=rel=>__readSrc(path.join(__dirname,'..'),rel);
 const __readSrc=require('./lib/src-read.cjs').readSrc; /* old paths of split files still resolve (tools/data/split-map.json) */
 globalThis.__src1122=rel=>__readSrc(path.join(__dirname,'..'),rel);
+/* [리뷰 P2 12-03] source slices for UI checks: __p2s1203(file, from, to) = text from 'from' up to 'to'; __p2m1203(file, start) = 'start' through its matching close brace */
+globalThis.__p2s1203=(rel,a,b)=>{const s=fs.readFileSync(path.join(__dirname,'..',rel),'utf8'),i=s.indexOf(a);if(i<0)throw new Error(rel+': no '+a);const j=b==null?s.length:s.indexOf(b,i+a.length);if(j<0)throw new Error(rel+': no '+b);return s.slice(i,j);};
+globalThis.__p2m1203=(rel,a)=>{const s=fs.readFileSync(path.join(__dirname,'..',rel),'utf8'),i=s.indexOf(a);if(i<0)throw new Error(rel+': no '+a);let d=0,j=s.indexOf('{',i);for(;j<s.length;j++){if(s[j]==='{')d++;else if(s[j]==='}'&&--d===0)break;}return s.slice(i,j+1);};
 globalThis.__w1202Src=(rel,names)=>{const s=fs.readFileSync(path.join(__dirname,'..',rel),'utf8');return names.map(n=>{let i=s.indexOf('\nfunction '+n+'(');if(i<0)i=s.indexOf('\nconst '+n+'=');if(i<0)throw new Error(rel+': no '+n);i++;const m=/\r?\n(?=[^\s}])/g;m.lastIndex=i;const r=m.exec(s);return s.slice(i,r?r.index:s.length)+'\n';}).join('');}; /* winter review 12-02: one top-level declaration (column-0 start to the next column-0 line) */
 globalThis.__fnSrc1122=(rel,name)=>{const t=__readSrc(path.join(__dirname,'..'),rel);const i=t.indexOf('function '+name+'(');if(i<0)return '';let d=0,j=t.indexOf('{',i);for(;j<t.length;j++){if(t[j]==='{')d++;else if(t[j]==='}'&&--d===0)break;}return t.slice(i,j+1);};
 globalThis.__daily1120Src=()=>fs.readFileSync(path.join(__dirname,'../src/engine/progression/07_daily.js'),'utf8');
@@ -8724,7 +8727,7 @@ T('[검수 11-17 #269] 코치 훈련: 다음 시즌 합류 코치는 일반 성�
 T('[검수 11-17 #270] 코치 교육: 교육 중이거나 합류 전인 2군 투수코치는 승격할 수 없고 1군 투수코치가 그대로 일한다',()=>{ fresh(); const C=G.coach[G.user], fp=C.fp, pc=C.pc; ok(fp&&pc,'준비 실패'); delete fp.prY; fp.sisAway=G.day+14;
   const r=promoteCoach('fp'); ok(typeof r==='string'&&r.includes('교육'),'교육 중 코치 승격이 막히지 않음: '+JSON.stringify(r)); ok(C.pc===pc&&C.fp===fp&&pc.role==='pc'&&fp.role==='fp','막혔는데 보직이 바뀜'); ok(promoteTerms('fp').why.includes('교육'),'승격 조건에 이유가 없음');
   delete fp.sisAway; fp.jy=G.year+1; ok(String(promoteCoach('fp')).includes('합류'),'합류 전 코치 승격이 막히지 않음'); delete fp.jy; delete fp.cs;
-  const r2=promoteCoach('fp'); ok(r2&&r2.msg&&C.pc===fp&&C.fp===pc,'일하는 코치 승격이 안 됨: '+JSON.stringify(r2)); });
+  const cp0=cRolePref; let r2; try{ cRolePref=()=>'ok'; delete pc.rmY; r2=promoteCoach('fp'); } finally { cRolePref=cp0; } /* old: the 1군 coach's role preference was not checked; new (Codex review 12-02): a promotion is refused when he dislikes the 2군 role, so the partner agrees here (this test is about education/joining) */ ok(r2&&r2.msg&&C.pc===fp&&C.fp===pc,'일하는 코치 승격이 안 됨: '+JSON.stringify(r2)); });
 T('[검수 11-17 #271] 코치 내부 승격: 합류 전·교육 중인 수석코치·2군 감독은 AI 감독 후보에서 빠진다',()=>{ fresh(); const t=G.teams.find(x=>x.id!==G.user), C=coachesOf(t.id); for(const r of ['hc','fm']){ const c=C[r]; ok(c,'준비 실패'); c.sk=70; c.dv=70; c.age=50; delete c.interim; delete c.jy; delete c.cs; delete c.sisAway; }
   const has=r=>ipMgrCands(t).some(m=>m._ipFrom===C[r]); ok(has('hc')&&has('fm'),'준비 실패: 일하는 코치가 후보 아님'); C.hc.jy=G.year+1; C.fm.sisAway=G.day+14; ok(!has('hc'),'다음 시즌 합류 수석코치가 감독 후보'); ok(!has('fm'),'교육 중인 2군 감독이 감독 후보'); });
 const cf1119c_setup=()=>{ fresh(); const C=G.coach[G.user]; for(const r of ['hc','fm']){ const c=C[r]; delete c.interim; delete c.jy; delete c.cs; delete c.sisAway; c.age=50; c.sk=70; c.dv=66; } delete G.ipMy; return C; };
@@ -14284,6 +14287,57 @@ T('[올스타 12-02 옛 저장] 옛 4명 더비·중계 기록 없는 올스타�
   ok(!ui.asgCanWatch(A),'기록 없는 경기에 중계 단추'); ok(hrdNewsBody(A.hrd).includes('결승'),'옛 더비 기사 본문'); ok(awardHistoryRows().find(o=>o.y===y).as.hrd[0]===ids[0],'옛 더비 역대');
   ok(JSON.stringify(G.allStars)===old,'조회가 옛 기록을 바꿈'); const cfg=G.stopCfg; G.stopCfg={trade:true}; ok(stopOn({cat:'asg',kind:'일정'})===!easyStopsOff(),'옛 멈춤 설정의 기본값'); G.stopCfg=cfg; });
 T('[올스타 12-03 축제 경기] 투수는 한 이닝씩 던지고, 투수 구위 조정은 경기 뒤 그대로 돌아오며 기록·피로·부상·주 난수에 남지 않는다',()=>{ const {y,A}=asg_setup(); const st0=JSON.stringify(Object.values(G.players).filter(p=>p.isP).map(p=>[p.id,p.r.stf])), s0=asg_snap(), r=__rngState(); const g=asgPlayGame(A); ok(g&&g.box,'no game'); ok(__rngState()===r,'main RNG'); ok(asg_snap()===s0,'season state changed'); ok(JSON.stringify(Object.values(G.players).filter(p=>p.isP).map(p=>[p.id,p.r.stf]))===st0,'stuff not restored'); for(const k of ['h','a']){ const P=g.box[k].pit; ok(P.length>=Math.min(8,Math.ceil((g.inn||9)*.8)),k+' pitchers '+P.length); const long=P.filter(x=>(x.outs||0)>4); ok(!long.length,k+' long outing '+JSON.stringify(long.map(x=>x.outs))); } });
+T('[리뷰 P2 12-03 4] 특수 아카데미 카드와 결재 문서에 해마다 드는 제휴비가 보인다',()=>{ fresh(); G.acad={lv:1,d:G.day};
+  const ui=eval('const UI={},esc=x=>String(x==null?"":x),GUARD={};\\n'+__p2s1203('src/ui/actions/41_guard_boot.js','function spendSplitLines(','const pnm=')+'\\n'+__p2s1203('src/ui/league/97_spring_camp_ui.js','function acadCard(','Object.assign(A,{')+'\\n'+__p2s1203('src/ui/league/97_spring_camp_ui.js','Object.assign(GUARD,{ acadUp','/* 연습경기')+'\\n;({acadCard,GUARD})');
+  const h=ui.acadCard(); ok(h.includes('연 '+money(ACAD[1].y)),'지금 단계 연 제휴비 없음'); ok(h.includes('제휴비 연 '+money(ACAD[2].y)),'다음 단계 연 제휴비 없음');
+  const d=ui.GUARD.acadUp(2); ok(d&&d.lines.join(' ').includes('해마다 제휴비 '+money(ACAD[2].y)),'결재 문서에 연 제휴비 없음'); });
+T('[리뷰 P2 12-03 5] 시설 공사·구장·아카데미 결재 문서는 현금이 모자라면 현금과 구단주 지원으로 나뉘는 몫을 보여 준다',()=>{ fresh(); facInit(); const t=team(G.user); t.indie=false;
+  const ui=eval('const UI={},esc=x=>String(x==null?"":x);\\n'+__p2s1203('src/ui/actions/41_guard_boot.js','function spendSplitLines(','const pnm=')+'\\n;({spendSplitLines})');
+  const k=Object.keys(FACI).find(x=>!(G.fac.it[x]>=facMax(x))&&!G.fac.bld[x]), c=FACI[k].c[(G.fac.it[k]||0)+1]; t.cash=c*3; ok(Math.min(t.cash,sdCash(G.user))<c||ui.spendSplitLines(c).length===0,'현금이 충분한데 나눔 표시');
+  t.cash=Math.round(c*.6); const k0=Math.max(0,Math.min(c,t.cash,sdCash(G.user))), L=ui.spendSplitLines(c); ok(k0<c&&L.length===1&&L[0].includes('현금 '+money(k0))&&L[0].includes('구단주 지원 '+money(c-k0)),'나뉘는 몫 '+L.join('/'));
+  ok(__p2m1203('src/ui/actions/41_guard_boot.js','buildFacItem(v){').includes('spendSplitLines(c)'),'시설 공사 결재 문서에 나눔 줄 없음');
+  ok(__p2m1203('src/ui/actions/41_guard_boot.js','stadBuild(v){').includes('spendSplitLines(c)'),'구장 공사 결재 문서에 나눔 줄 없음');
+  ok(__p2s1203('src/ui/league/97_spring_camp_ui.js','Object.assign(GUARD,{ acadUp','/* 연습경기').includes('spendSplitLines(n.c)'),'아카데미 결재 문서에 나눔 줄 없음'); });
+T('[리뷰 P2 12-03 6] 코치 승격도 보직 이동과 같이, 밀려나는 코치가 싫어하는 자리거나 올해 이미 옮긴 코치면 승격 단추를 내지 않고 거절한다',()=>{ fresh(); const C=G.coach[G.user]; if(!C.pc)C.pc=mkCoach('pc'); if(!C.hc)C.hc=mkCoach('hc'); const c=C.pc, old=C.hc; delete c.prY; delete old.rmY;
+  const cp0=cRolePref; try{ cRolePref=(x,r)=>x===old&&r==='pc'?'dislike':'ok';
+    const T1=promoteTerms('pc'); ok(T1&&T1.why&&T1.why.includes('원하지 않아'),'싫어하는 자리로 밀려나는데 승격 가능: '+(T1&&T1.why)); const r1=promoteCoach('pc'); ok(typeof r1==='string'&&C.pc===c&&C.hc===old,'거절인데 바뀜');
+    cRolePref=()=>'ok'; old.rmY=G.year; const T2=promoteTerms('pc'); ok(T2.why&&T2.why.includes('올해 이미'),'올해 옮긴 코치를 다시 밀어냄'); ok(typeof promoteCoach('pc')==='string'&&C.pc===c,'거절인데 바뀜(한 해 한 번)');
+    delete old.rmY; ok(!promoteTerms('pc').why,'막을 이유가 없는데 거절: '+promoteTerms('pc').why); } finally { cRolePref=cp0; } });
+T('[리뷰 P2 12-03 11] 포지션 계획(올해)은 지금 그 자리에서 뛰는 선수를 주전으로 두고, 같은 외야·내야 안의 전환 후보도 보여 준다',()=>{ fresh(); const tid=G.user;
+  const ui=eval('const depth=()=>globalThis.__dep1203;\\n'+__p2s1203('src/ui/players/25_squad_glance.js','function projPlan(','function planPay(')+'\\n;({planCol,planConv})');
+  const p=playersOf(tid).find(q=>!q.isP&&['LF','RF'].includes(q.pos)&&!q.foreign)||playersOf(tid).find(q=>!q.isP&&['LF','RF'].includes(q.pos)); ok(p,'준비 실패: 코너 외야수 없음'); p.pexp={}; p.pexp[p.pos]=100;
+  globalThis.__dep1203={ln:{CF:p}}; const c0=ui.planCol(0); ok(c0.ln.CF===p,'지금 중견수로 뛰는 선수가 계획 중견 주전이 아님: '+(c0.ln.CF&&c0.ln.CF.name)); ok(Object.keys(c0.ln).filter(k=>c0.ln[k]===p).length===1,'한 선수가 두 자리');
+  ok(ui.planConv(p,'CF')&&!ui.planConv(p,'SS')&&!ui.planConv(p,p.pos),'전환 후보 규칙'); globalThis.__dep1203=null; const c1=ui.planCol(1); ok(c1.ln.CF!==p||(subsOf(p)||[]).includes('CF'),'내년 계획은 익힌 자리 기준'); });
+T('[이도류 PS 12-03] 이도류의 포스트시즌 지명타자 경기는 투구 기록과 섞이지 않고 따로(tw) 쌓이며, 선수 화면·시리즈 기록·보관·스포일러 가림에서도 나뉜다 [이도류1127]',()=>{ fresh(); const tid=G.user, op=G.teams.find(t=>t.id!==tid).id, y=G.year;
+  const P=playersOf(tid).filter(q=>q.isP&&!q.foreign), p=P[0], q=P[1]; TW1127(p,{m:'two',v:70,pot:72}); TW1127(q,{m:'two',v:70,pot:72}); delete p.psY; delete q.psY; G.psSer={};
+  const pit=()=>({outs:18,h:3,hr:0,r:1,bb:1,hbp:0,so:5,er:1,bf:24,e:0,pc:90}), bat=()=>({pa:4,ab:4,h:2,d:1,tr:0,hr:1,bb:0,hbp:0,sf:0,sh:0,so:1,r:1,rbi:2,sb:0,cs:0,e:0});
+  const game=(L,pits)=>({S:{h:{tid,box:new Map(L),pitchers:pits,sp:pits.length?{id:pits[0]}:null},a:{tid:op,box:new Map(),pitchers:[]}},dec:{w:pits[0],hld:[]}});
+  psRec('ks',game([[p.id,pit()]],[p.id])); psRec('ks',game([[p.id,bat()],[q.id,bat()]],[])); psRec('ks',game([[q.id,pit()]],[q.id]));
+  const Y=p.psY[y], S=G.psSer[y].ks[p.id]; for(const [o,w] of [[Y,'선수'],[S,'시리즈']]){ ok(o.isP&&o.g===1&&o.h===3&&o.so===5&&o.outs===18&&!o.pa,w+' 투구 줄에 지명타자 경기가 섞임 '+JSON.stringify(o)); ok(o.tw&&o.tw.isP===false&&o.tw.g===1&&o.tw.h===2&&o.tw.hr===1&&o.tw.pa===4&&!o.tw.outs,w+' 타격 줄 '+JSON.stringify(o.tw)); }
+  const Q=q.psY[y]; ok(!Q.isP&&Q.pa===4&&Q.g===1&&Q.tw&&Q.tw.isP&&Q.tw.outs===18&&Q.tw.g===1,'타석 먼저 선 이도류 '+JSON.stringify(Q)); ok(psSide(Q,true)===Q.tw&&psSide(Q,false)===Q&&psSide(Y,true)===Y,'psSide');
+  const m=psSeriesMvp(y,'ks',tid); ok(m&&m.games===2,'시리즈 MVP 경기 수 '+(m&&m.games));
+  const ui=eval('const esc=x=>String(x==null?"":x);\\n'+__p2s1203('src/ui/players/39_player_sheet.js','function psTable(','/* 통산 기록 범위')+'\\n'+__p2m1203('src/ui/players/39_player_sheet.js','function spoilPsMask(')+'\\n;({psTable,spoilPsMask})');
+  const h=ui.psTable(p); ok(h.includes('포스트시즌 타격(이도류)')&&h.includes('<td>4</td>'),'선수 화면에 타격 표 없음');
+  const g2={season:y,kind:'한국시리즈 2차전',box:{h:{bat:[Object.assign({id:p.id},bat())],pit:[]},a:{bat:[],pit:[]}}}; const back=ui.spoilPsMask(g2,p); ok(!p.psY[y].tw&&p.psY[y].h===3&&p.psY[y].g===1,'스포일러 가림이 타격 경기를 투구 줄에서 뺌 '+JSON.stringify(p.psY[y])); back(); ok(p.psY[y]===Y,'가림 되돌리기');
+  G.arch=G.arch||{}; G.arch[p.id]={id:p.id,name:p.name,isP:true,rows:[{y,t:tid}]}; archPsMigrate(); const a=G.arch[p.id].psY[y]; ok(a&&a.h===3&&a.tw&&a.tw.h===2&&a.tw.pa===4,'보관 기록 '+JSON.stringify(a)); delete G.arch[p.id]; });
+T('[3D 12-03 협살] 협살 장면은 카메라가 주자를 따라가고(송구마다 다시 잡는다) 태그 뒤 기본 화면으로 돌아온다',()=>{
+  const src=__p2s1203('src/ui/matches/25_scene_actions.js','async function c3DRundown(','async function c3DSteal(').split('await ').join('').split('async ').join('');
+  for(const back of [true,false]){ const log=[]; const M=new Proxy({},{get:(o,k)=>(...a)=>{ log.push([k,a[0]]); }});
+    const f=eval('(function(Match3D,cSleep,cBall,cCap,cFx,cSpd,c3DFielder,CFP){'+src+'\\nreturn c3DRundown;})')(M,()=>0,()=>0,()=>0,()=>0,()=>1,(g,k,pos)=>back?{id:pos==='SS'?16:13,pos}:null,{C:[50,97]});
+    f({},0,{key:'o9',fielder:{id:14,pos:'2B'},catcher:{id:2,pos:'C'},source:[74,66],target:[62,50],i:1});
+    const th=log.map((x,i)=>x[0]==='throwing'?i:-1).filter(i=>i>=0); ok(th.length>=1,'송구 없음'); for(const i of th)ok(log[i+1]&&log[i+1][0]==='trackRunner'&&log[i+1][1]==='o9','송구 뒤 주자를 다시 잡지 않음 '+JSON.stringify(log.slice(i,i+2)));
+    const tg=log.map(x=>x[0]).lastIndexOf('tag'), vh=log.map(x=>x[0]).lastIndexOf('viewHome'); ok(tg>=0&&vh>tg,'태그 뒤 기본 화면으로 돌아오지 않음'); }
+  ok(__p2s1203('src/scene3d/scene.mjs','export {').includes('viewHome'),'viewHome 내보내기 없음'); });
+T('[3D 12-03 시프트] 래더 3D 지휘의 시프트는 그 뒤 우리 수비 타석마다 중계 내야수를 당겨 치는 쪽으로 옮겨 세우고, 해제하면 제자리',()=>{ fresh();
+  const ui=eval('let LL=null;const UI={cast:null},ulcL=()=>LL;\\n'+__p2s1203('src/ui/matches/21_cast.js','const CFP=','\\n')+'\\n'+__p2s1203('src/ui/matches/21_cast.js','/* ladder 3D command shift','function cSync3D(')+'\\n'+__p2m1203('src/ui/uladder/07_uladder_cast.js','function ulcShiftAt(')+'\\n;({UI,setL:v=>{LL=v;},cFieldStart,CFP})');
+  const R=Object.values(G.players).find(x=>!x.isP&&x.bt==='우'), Lb=Object.values(G.players).find(x=>!x.isP&&x.bt==='좌'), pt=Object.values(G.players).find(x=>x.isP&&x.th==='우'); ok(R&&Lb&&pt,'준비 실패');
+  const g={pbp:[[0,R.id,pt.id,'K'],[1,R.id,pt.id,'K'],[2,R.id,pt.id,'K'],[2,Lb.id,pt.id,'K'],[2,R.id,pt.id,'K']]}; Object.defineProperty(G.games,'t1203',{value:g,configurable:true,enumerable:false});
+  try{ ui.UI.cast={g:'t1203',k:0,ul:{key:'L1',gi:0,asks:[[0,0,0,0,1,0,0],[1,1,1,0,1,0,0],[2,2,0,0,2,0,0],[3,3,0,0,2,0,0],[4,4,0,0,2,0,0]]}}; ui.setL({mgl:{L1:{0:{d:{0:{al:{s:1}},4:{al:{s:0}}},at:5}}}});
+    const st=h=>({half:h,bases:[0,0,0],outs:0,sa:0,sh:0}), at=(k,pos)=>{ ui.UI.cast.k=k; return ui.cFieldStart(g,st(g.pbp[k][0]),pos,true); }, m=FrontOfficeCore.fieldMetres;
+    for(const pos of ['SS','2B','3B','1B']){ const a=at(0,pos), b=ui.CFP[pos], ma=m(a), mb=m(b); ok(a[0]<b[0]-.5,pos+' 우타자 시프트가 3루 쪽으로 가지 않음 '+a+' / '+b); ok(Math.abs(Math.hypot(ma[0],ma[1])-Math.hypot(mb[0],mb[1]))<1,pos+' 홈에서 거리가 바뀜'); } /* the 3D grid has no depth between the 2B bag line (38.8 m) and 44.9 m: a 2B turned deeper stands on the bag line, under 1 m shallower */
+    ok(JSON.stringify(at(1,'SS'))===JSON.stringify(ui.CFP.SS),'공격할 때(상대 수비) 시프트가 적용됨'); ok(at(2,'SS')[0]<ui.CFP.SS[0]-.5,'다음 수비 이닝에도 시프트 유지'); ok(at(3,'SS')[0]>ui.CFP.SS[0]+.5,'좌타자는 1루 쪽으로');
+    ok(JSON.stringify(at(4,'SS'))===JSON.stringify(ui.CFP.SS),'해제 뒤 제자리가 아님'); ok(JSON.stringify(at(0,'CF'))===JSON.stringify(ui.CFP.CF),'외야는 그대로');
+    ui.UI.cast={g:'t1203',k:0}; ok(JSON.stringify(at(0,'SS'))===JSON.stringify(ui.CFP.SS),'래더 지휘가 아닌 중계에 시프트'); } finally { delete G.games.t1203; } });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

@@ -174,11 +174,15 @@ function psGameSeason(g){if(g.season!=null)return Number.isInteger(g.season)?g.s
 function psStoredGames(){const M=new Map(),score=g=>sum(['h','a'].map(k=>sum(['bat','pit'].map(t=>sum((Array.isArray(g.box&&g.box[k]&&g.box[k][t])?g.box[k][t]:[]).map(p=>p?Object.values(p).filter(Number.isFinite).length:0))))));
   for(const g of [...(G.games||[]),...(G.gamesOff||[])]){if(!g)continue;const key=JSON.stringify(g.gid!=null?[psGameSeason(g),String(g.gid)]:[psGameSeason(g),g.day,g.home,g.away,g.kind,g.dh||0]),old=M.get(key);if(!old||score(g)>score(old))M.set(key,g);}return [...M.values()];}
 const PS_BK=['pa','ab','h','d','tr','hr','bb','hbp','sf','sh','so','r','rbi','sb','cs','e'], /* 희생플라이·번트도 쌓는다: 출루율 분모(검수 11-17 #208) */ PS_PK=['outs','h','hr','r','bb','hbp','so','er','bf','e'];
+/* two-way players (47_two_way): the side a row was opened with keeps that side; the other side's games go to row.tw {isP,g,...} like the regular-season p.tw.hist
+   (review #38 12-02: DH games were added into the pitching line). psSide reads one side of a row (old merged rows have no tw). */
+function psSideW(o,isP,p){ if(!!o.isP===!!isP||!p||!p.tw)return o; return o.tw=o.tw&&typeof o.tw==='object'?{...o.tw}:{g:0,isP:!!isP}; }
+function psSide(o,isP){ if(!o||typeof o!=='object')return null; if(!!o.isP===!!isP)return o; return o.tw&&typeof o.tw==='object'&&!!o.tw.isP===!!isP?o.tw:null; }
 function psRec(round,g){ const y=G.year,copy=o=>o&&typeof o==='object'&&!Array.isArray(o)?{...o}:{},all=copy(G.psSer),Y=copy(all[y]),S=copy(Y[round]),personal=new Map();
   for(const k of ['h','a']){ const s=g.S[k]; for(const [id,x] of s.box){ const p=G.players[id]; if(!p)continue; const isP=s.pitchers.includes(id); const K=isP?PS_PK:PS_BK;
-      const prev=copy(S[id]),o=S[id]=Object.keys(prev).length?prev:{t:s.tid,n:p.name,isP,g:0}; o.g=(o.g||0)+1; for(const f of K)o[f]=(o[f]||0)+(x[f]||0);
+      const prev=copy(S[id]),o0=S[id]=Object.keys(prev).length?prev:{t:s.tid,n:p.name,isP,g:0},o=psSideW(o0,isP,p); o.g=(o.g||0)+1; for(const f of K)o[f]=(o[f]||0)+(x[f]||0);
       if(isP){if(id===(s.sp?.id??s.pitchers[0]))o.gs=(o.gs||0)+1; if(g.dec.w===id)o.w=(o.w||0)+1; if(g.dec.l===id)o.l=(o.l||0)+1; if(g.dec.sv===id)o.sv=(o.sv||0)+1; if((g.dec.hld||[]).includes(id))o.hld=(o.hld||0)+1; }
-      const P=personal.get(p)||copy(p.psY),old=copy(P[y]),t=P[y]=Object.keys(old).length?old:{t:s.tid,g:0,isP};t.g=(t.g||0)+1; for(const f of K)t[f]=(t[f]||0)+(x[f]||0); if(isP){if(id===(s.sp?.id??s.pitchers[0]))t.gs=(t.gs||0)+1; if(g.dec.w===id)t.w=(t.w||0)+1; if(g.dec.l===id)t.l=(t.l||0)+1; if(g.dec.sv===id)t.sv=(t.sv||0)+1;if((g.dec.hld||[]).includes(id))t.hld=(t.hld||0)+1; }
+      const P=personal.get(p)||copy(p.psY),old=copy(P[y]),t0=P[y]=Object.keys(old).length?old:{t:s.tid,g:0,isP},t=psSideW(t0,isP,p);t.g=(t.g||0)+1; for(const f of K)t[f]=(t[f]||0)+(x[f]||0); if(isP){if(id===(s.sp?.id??s.pitchers[0]))t.gs=(t.gs||0)+1; if(g.dec.w===id)t.w=(t.w||0)+1; if(g.dec.l===id)t.l=(t.l||0)+1; if(g.dec.sv===id)t.sv=(t.sv||0)+1;if((g.dec.hld||[]).includes(id))t.hld=(t.hld||0)+1; }
       personal.set(p,P);
       const ys=Object.keys(P); if(ys.length>25)delete P[Math.min(...ys.map(Number))]; } }
   /* 양 팀을 모두 계산한 뒤에만 저장한다. 손상된 옛 개인 컨테이너는 빈 기록으로 시작한다. */
