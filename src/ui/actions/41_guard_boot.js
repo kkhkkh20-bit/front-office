@@ -208,7 +208,7 @@ document.addEventListener('click',e=>{
 /* 선택 상자 대신 버튼 줄(optRow): 버튼을 누르면 같은 값을 고른 것처럼 아래 change 처리를 그대로 탄다 */
 function optRow(a,cur,opts,x,cls){ return `<span class="chips optrow${cls?' '+cls:''}" role="group">${opts.map(([v,l])=>`<button type="button" data-a="opt" data-k="${a}"${x!=null?` data-x="${x}"`:''} data-v="${esc(String(v))}" class="${String(cur)===String(v)?'on':''}" aria-pressed="${String(cur)===String(v)}">${l}</button>`).join('')}</span>`; }
 A.opt=(v,el,e)=>selApply({dataset:{a:el.dataset.k,v:el.dataset.x},value:v,tagName:'SELECT',files:null},e);
-document.addEventListener('change',e=>{ const el=e.target.closest('[data-a]'); if(!el)return; selApply(el,e); });
+document.addEventListener('change',e=>{ const el=e.target.closest('[data-a]'); if(!el)return; const sel=el.tagName==='SELECT'&&document.activeElement===el, k=el.dataset.a, v=el.dataset.v; selApply(el,e); if(sel&&!el.isConnected){ const n=[...document.querySelectorAll('select[data-a]')].find(x=>x.dataset.a===k&&x.dataset.v===v); if(n)try{ n.focus({preventScroll:true}); }catch(_){} } }); /* cafe 12-02: a select that re-renders keeps focus, so arrow keys step through its options (coach roles etc.) */
 /* change 처리 이름 중 A 액션과 같은 이름(castSeek·analysisY·mkt·offA·extA·fdPol·fdLogT·troF·admSort·dsAx 등)이 있어도 겹쳐 실행되지 않는다:
    클릭 디스패치는 위에서 선택 상자·슬라이더·파일·글상자를 건너뛰고, 버튼(data-a)은 change를 내지 않는다. optRow 버튼은 data-a="opt"라 클릭만 탄다.
    evPick·start처럼 change 분기가 없는 이름은 여기서 아무것도 하지 않는다. troF·admSort는 SELECT일 때만 받는다 */
