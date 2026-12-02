@@ -104,6 +104,32 @@ function c3DFieldingStyle(g,k,b,f,spot,arc,moves){
  }
  return null;
 }
+/* Defensive coverage (owner 12-02 "각 수비가 커버 가고 최선의 메이저 플레이"): every fielder not making the play goes where a big-league defense sends him.
+   Principles used (standard coverage charts): backups stand on the extension of the throw line behind the base; on throws home the cutoff is the 3B from left field and the 1B from center/right;
+   the middle infielder away from the ball covers 2B on grounders; extra-base hits get a trailer behind the relay man; the pitcher backs up home or 3B on throws there;
+   with the bases empty the catcher and right fielder back up 1B on infield grounders; outfielders back each other up; base owners return to their bags. Visual only: records are not touched */
+function c3DCoverage(g,k,o){ try{ const {f,spot,chase,outPlay,airOut,path,relayPos,relayPt,base,moves,b,used}=o; if(!f||!spot)return; const OF=['LF','CF','RF'], busy=new Set([f.pos,...(used||[])]), sp=(o.isHR)?null:spot;
+  const unit=(a,c)=>{ const dx=a[0]-c[0],dy=a[1]-c[1],l=Math.hypot(dx,dy)||1; return [dx/l,dy/l]; }, add=(p,u,d)=>[p[0]+u[0]*d,p[1]+u[1]*d];
+  const behind=(bs,from,d)=>add(bs,unit(bs,from),d); /* backup on the throw line, past the base */
+  const go=(pos,pt,lag=0)=>{ if(busy.has(pos)||!pt)return; const a=c3DFielder(g,k,pos); if(!a||a.id===f.id)return; busy.add(pos); const ms=Math.max(500,Match3D.distance(CFP[pos],pt)/7.5*1000); const run=()=>Match3D.move('d'+a.id,pt,ms/cSpd()); if(lag)castLater(run,lag/cSpd()); else run(); };
+  const on=i=>!!(b&&b.bases&&b.bases[i]), home=moves&&moves.some(m=>m.to===4&&!m.out)||on(1)&&!outPlay, leftSide=(chase||spot)[0]<50;
+  const ball=chase||spot;
+  if(OF.includes(f.pos)&&!airOut){ /* ball in the outfield */
+    const homeThrow=!path&&(home||moves&&moves.some(m=>m.to===4&&m.out));
+    const others=OF.filter(p=>p!==f.pos); for(const p of others){ const near=Math.abs(CFP[p][0]-ball[0])<Math.abs(CFP[others[0]===p?others[1]:others[0]][0]-ball[0]); go(p,near?add(ball,unit(ball,CHM),7):add(CFP[p],unit(CBS[1],CFP[p]),8),120); } /* nearest outfielder backs up the ball, the far one drifts toward the infield */
+    if(path){ const relay=relayPos, trail=relay==='SS'?'2B':'SS'; go(trail,add(relayPt||CBS[1],unit(relayPt||CBS[1],ball),-6)); /* trailer behind the relay man */ go('1B',CBS[1].map((v,i)=>v*.5+CBS[0][i]*.5)); go('3B',CBS[2]); go('P',behind(base===CBS[1]?CBS[2]:CHM,ball,6),200); go('C',CHM); return; }
+    if(homeThrow){ const cut=f.pos==='LF'?'3B':'1B', cutPt=CHM.map((v,i)=>v*.62+ball[i]*.38); go(cut,cutPt); go('P',behind(CHM,ball,7),150); go('C',CHM); if(cut==='3B'){ go('SS',CBS[2]); } else go('1B',cutPt); go(leftSide?'2B':'SS',CBS[1]); return; }
+    go(relayPos==='SS'?'2B':'SS',CBS[1]); go('1B',CBS[0].map((v,i)=>v*.85+CBS[1][i]*.15)); go('3B',CBS[2]); go('C',CHM); go('P',on(0)||on(1)?behind(CBS[2],ball,7):add(CBS[1],unit(CBS[1],ball),-6),200); return; }
+  if(OF.includes(f.pos)&&airOut){ /* fly out: bases owned, the nearest outfielder backs up, pitcher backs up home on a tag-up */
+    const others=OF.filter(p=>p!==f.pos); go(others.sort((a,c)=>Math.hypot(CFP[a][0]-spot[0],CFP[a][1]-spot[1])-Math.hypot(CFP[c][0]-spot[0],CFP[c][1]-spot[1]))[0],add(spot,unit(spot,CHM),6),100);
+    go('2B',CBS[1].map((v,i)=>v*.8+spot[i]*.2)); go('1B',CBS[0]); go('3B',CBS[2]); if(on(2))go('P',behind(CHM,spot,7),300); else if(on(1))go('P',behind(CBS[2],spot,7),300); return; }
+  if(!OF.includes(f.pos)&&!airOut){ /* infield ground ball: throw to first unless records say otherwise */
+    const empty=!on(0)&&!on(1)&&!on(2); if(empty||!on(2)){ go('C',behind(CBS[0],spot,5)); } go('RF',behind(CBS[0],spot,12),100); go('CF',add(CBS[1],unit(CBS[1],CHM),-10),100); go('LF',behind(CBS[2],CBS[0],10),100);
+    if(f.pos!=='3B')go('3B',CBS[2]); if(!busy.has('SS')&&!busy.has('2B')){ go(leftSide?'2B':'SS',CBS[1]); } return; }
+  /* infield fly / liner out: everyone holds their bag */
+  for(const [p,pt] of [['1B',CBS[0]],['3B',CBS[2]]])go(p,pt); go(leftSide?'2B':'SS',CBS[1]);
+ }catch(e){} }
+
 async function c3DContact(g,k,{x,b,spot,arc,opos,bat,after,moves,bTo}){
  let fieldReaction;
  const fact=gamePA(x),outTarget=cOutTarget(g,k),o=x[3],outPlay=['OUT','DP','SAC'].includes(o),isHR=o==='HR',_inP=outPlay&&typeof Match3D!=='undefined'&&typeof Match3D.inPark==='function'?(spot=Match3D.inPark(spot)):0, /* owner 11-30: outs are caught inside the wall */fielders=cFielders(g,x[0],k).concat([{id:cPit(g,k),pos:'P'}]);let f=opos?c3DFielder(g,k,opos):null;
@@ -133,6 +159,7 @@ async function c3DContact(g,k,{x,b,spot,arc,opos,bat,after,moves,bTo}){
  const cover=(pos,target)=>{target=c3DBeside(target,chase2);const receiver=c3DFielder(g,k,pos);if(receiver&&receiver.id!==f?.id)Match3D.move('d'+receiver.id,target,Match3D.distance(CFP[pos],target)/8.5*1000/cSpd());};
  if(f&&!isHR){if(outPlay){if(fieldStyle?.pitcherCover)cover('P',CBS[0]);else if(outTarget)cover(outTarget.pos,outTarget.point);if(o==='DP'){const dp=c3DDpPat(g,k,f,spot);if(dp.pivot)cover(dp.pivot,CBS[1]);if(dp.first!==f.pos)cover(dp.first,CBS[0]);}}else{const thrownOut=moves.find(m=>m.out);if(thrownOut)cover(['','1B','2B','3B','C'][thrownOut.to],CPATH[thrownOut.to]);else if(UI.cast.infHit)cover(firstReceiver,CBS[0]);else{if(direct)cover(directPos,directPt);else cover(relayPos,relayPt2);if(path)cover(basePos,base);}}}
 
+ if(!isHR)c3DCoverage(g,k,{f,spot,chase:chase2,outPlay,airOut,path,relayPos,relayPt:relayPt2,base,moves,b,isHR,used:[['LF','CF','RF'].includes(f?.pos)?relayPos:null,fieldStyle?.pitcherCover?'P':null,outTarget?.pos,...(fieldStyle?.converging||[]).map(c=>c.pos)].filter(Boolean)});
  const retire=id=>{retired.add(id);document.querySelector(`#cs-stage .cc[data-k="o${id}"]`)?.classList.add('gone');if(typeof Match3D.leave==='function')Match3D.leave('o'+id,3200/cSpd());else Match3D.hide('o'+id);}; /* 아웃된 주자는 사라지지 않고 뛰어 나간다 */
  const t0=performance.now(), arrive=(id,legs,start)=>{const c=CRUN&&CRUN.get(id);return c?cRunAt(id,c.from+legs):t0+(start||0)+legs*c3DRunTime(id)/cSpd();};CRUN=new Map();CRUNB={}; /* 아웃 판정: 주자는 끝까지 전력으로 뛰고, 송구가 그보다 먼저 도착하게 맞춘다(사용자 피드백 11-07) */
  const homeGo=(typeof pcH==='function'?pcH(g,k,'hometry'):0)<.3; /* 홈 송구(사용자 11-16): 득점 안타마다 홈으로 던지면 늘 세이프만 보게 된다. 기록상 홈 아웃은 득점 25번에 1번 꼴이라, 세이프 득점에서는 열에 셋만 홈 승부로 그리고 나머지는 중계로 돌린다. 기록상 홈 아웃은 그대로 홈 승부 */
