@@ -13,7 +13,8 @@ function ngtDemand(N){ const p=G.players[N.id];
   const n=salNeg(N.id); return {years:1,annual:n?n.ask:p.sal,bonus:0,opt:0,role:null,ntc:false}; }
 const ngtClean=T=>{ const X={...T}; delete X.ov; return X; };
 function ngtOpen(k,id){ const p=G.players[id]; if(!p)return; let T;
-  if(k==='fa'){ const o=G.fa&&G.fa.offers[id]; T=o&&o.terms?{...o.terms}:termsDemand(p,'fa',{annual:faWantA(p),years:p.ask.years}); }
+  if(k==='fa'){ const o=G.fa&&G.fa.offers[id], u=UI.offer&&UI.offer.id===id?UI.offer:null; /* 조건 추가는 지금 넣어 둔 제시(입력 중인 값 → 낸 제시)에서 시작한다. 요구대로 채우기는 따로 누를 때만(겨울 리뷰 12-02) */
+    if(!u&&o&&o.terms)T={...o.terms}; else { const s=u||o; const D=termsDemand(p,'fa',{annual:faWantA(p),years:p.ask.years}); T=s&&s.annual>0&&s.years>0?{...D,years:s.years,annual:s.annual,bonus:0,opt:0,role:null,ntc:false}:D; } }
   else if(k==='ext'){ const ec=p.extCounter&&p.extCounter.until>=G.day&&p.extCounter.terms?p.extCounter:null; /* 기한이 지난 역제안은 기본값으로 쓰지 않는다(검수 11-09s) */ const y=ec?ec.years:p.age<=29?4:p.age<=32?3:2; T=ec?{...ec.terms}:{...termsDemand(p,'ext',{annual:ngtExtDem(p,y),years:y}),role:null}; T.annual=round5(Math.max(MIN_SAL,T.annual*.94)); }
   else if(k==='ret'){ const q=p.retAsk; if(!q||p.retFrom!==G.user)return; const c=q.ng&&q.ng.ctr; T={years:c?c.yrs:q.yrs,annual:c?c.sal:q.sal,bonus:0,opt:0,role:null,ntc:false}; }
   else { const n=salNeg(id); T={years:1,annual:n?(n.cur??n.off):p.sal,bonus:0,opt:0,role:null,ntc:false}; }

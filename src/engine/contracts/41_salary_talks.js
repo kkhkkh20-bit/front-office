@@ -79,9 +79,12 @@ function holdStart(p,off,ask,quiet){ p.hold={off:Math.max(MIN_SAL,off),ask,d:G.d
   mail('운영팀',`${p.name} 연봉 미계약`,`${p.name}(${posLabel(p)})이(가) 구단 제시액 ${money(p.hold.off)}에 사인하지 않았습니다. 요구액은 ${money(ask)}입니다.\n미계약 선수는 계약할 때까지 훈련과 경기에 참가할 수 없고, 시간이 갈수록 기분이 떨어집니다. 개막 직전까지 계약하지 못하면 중간 금액으로 계약합니다.`,{imp:true,kind:'연봉',acts:[{l:`요구액 ${money(ask)}으로 계약`,a:'holdPay',v:p.id},{l:`중간 금액 ${money(holdMidAmt(p))} 제시`,a:'holdMid',v:p.id}]}); }
 function holdMidAmt(p){ return round5((p.hold.off+p.hold.ask)/2); }
 function holdSign(p,sal,why){ if(!p||!p.hold)return '미계약 선수가 아닙니다.'; if(milServing(p))return '군 복무 중에는 연봉 미계약 협상을 진행하지 않습니다.'; p.sal=Math.max(MIN_SAL,sal); delete p.hold; addLog(`${p.name} 연봉 ${money(p.sal)}에 계약(${why})`); return `${p.name}과(와) 연봉 ${money(p.sal)}에 계약했습니다.`; }
-function holdPay(id){ const p=G.players[id]; if(!p||!p.hold||p.team!==G.user)return '미계약 선수가 아닙니다.'; return holdSign(p,p.hold.ask,'요구액 수용'); }
+/* 미계약 선수에게 구단 제시액보다 더 주는 몫도 연봉 협상(salCapCheck)과 같은 상한 결재를 받는다. 개막 직전 자동 정리(holdDaily)는 의무 정리라 결재 없이 그대로(겨울 리뷰 12-02) */
+function holdCapCheck(p,amt){ if(!p||!p.hold||!(amt>p.hold.off))return null; const s=sponSeason(); return capOwnerCheck(capPayWith(G.user,p.id,amt,s).tot,capPayWith(G.user,p.id,p.hold.off,s).tot,s,'sal'+p.id); }
+function holdPay(id){ const p=G.players[id]; if(!p||!p.hold||p.team!==G.user)return '미계약 선수가 아닙니다.'; if(milServing(p))return holdSign(p,p.hold.ask,'요구액 수용'); const cc=holdCapCheck(p,p.hold.ask); if(cc&&!cc.ok)return cc.msg; const r=holdSign(p,p.hold.ask,'요구액 수용'); if(!p.hold)capOwnerOk(cc,`${p.name} 연봉 계약`); return r; }
 function holdMid(id){ const p=G.players[id]; if(!p||!p.hold||p.team!==G.user)return '미계약 선수가 아닙니다.'; if(milServing(p))return '군 복무 중에는 연봉 미계약 협상을 진행하지 않습니다.'; if(p.hold.midNo!=null&&G.day<p.hold.midNo)return `${dmd(p.hold.midNo)}부터 다시 제시할 수 있습니다.`;
-  const wk=Math.floor((G.day-p.hold.d)/7); if(R()<.45+wk*.1)return holdSign(p,holdMidAmt(p),'중간 금액 합의'); p.hold.midNo=G.day+3; p.mor=clamp((p.mor??60)-2,0,100); return `${p.name}이(가) 중간 금액을 거절했습니다. ${dmd(p.hold.midNo)}부터 다시 제시할 수 있습니다.`; }
+  const cc=holdCapCheck(p,holdMidAmt(p)); if(cc&&!cc.ok)return cc.msg; /* 결재가 막히면 제시 전에 멈춘다(난수를 쓰지 않음) */
+  const wk=Math.floor((G.day-p.hold.d)/7); if(R()<.45+wk*.1){ const r=holdSign(p,holdMidAmt(p),'중간 금액 합의'); capOwnerOk(cc,`${p.name} 연봉 계약`); return r; } p.hold.midNo=G.day+3; p.mor=clamp((p.mor??60)-2,0,100); return `${p.name}이(가) 중간 금액을 거절했습니다. ${dmd(p.hold.midNo)}부터 다시 제시할 수 있습니다.`; }
 /* AI 구단의 미계약 선수(AI 판단 점검 #7): 사용자처럼 쓸 선수(팀 내 국내 종합 9위 안)에게는 중간 금액을 제시한다. 성공 확률(45%+주당 10%)과 거절 뒤 3일 대기는 holdMid와 같다.
    예전에는 AI가 아무것도 하지 않고 선수가 날마다 낮은 확률로 굽히기만 기다렸다. 이 판정은 따로 씨앗을 둔 난수로 굴려 경기 난수 흐름을 바꾸지 않는다 */
 function aiHoldMid(p,day){ const h=p.hold; if(!h||milServing(p)||(h.midNo!=null&&day<h.midNo))return false; const o=ovr(p), rk=domestic(p.team).filter(q=>!q.ys&&ovr(q)>o).length+1; if(rk>9)return false;

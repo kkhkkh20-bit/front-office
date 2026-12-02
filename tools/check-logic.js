@@ -10,6 +10,7 @@ globalThis.__src1122c=rel=>__readSrc(path.join(__dirname,'..'),rel);
 globalThis.__src1122b=rel=>__readSrc(path.join(__dirname,'..'),rel);
 const __readSrc=require('./lib/src-read.cjs').readSrc; /* old paths of split files still resolve (tools/data/split-map.json) */
 globalThis.__src1122=rel=>__readSrc(path.join(__dirname,'..'),rel);
+globalThis.__w1202Src=(rel,names)=>{const s=fs.readFileSync(path.join(__dirname,'..',rel),'utf8');return names.map(n=>{let i=s.indexOf('\nfunction '+n+'(');if(i<0)i=s.indexOf('\nconst '+n+'=');if(i<0)throw new Error(rel+': no '+n);i++;const m=/\r?\n(?=\S)/g;m.lastIndex=i;const r=m.exec(s);return s.slice(i,r?r.index:s.length)+'\n';}).join('');}; /* winter review 12-02: one top-level declaration (column-0 start to the next column-0 line) */
 globalThis.__fnSrc1122=(rel,name)=>{const t=__readSrc(path.join(__dirname,'..'),rel);const i=t.indexOf('function '+name+'(');if(i<0)return '';let d=0,j=t.indexOf('{',i);for(;j<t.length;j++){if(t[j]==='{')d++;else if(t[j]==='}'&&--d===0)break;}return t.slice(i,j+1);};
 globalThis.__daily1120Src=()=>fs.readFileSync(path.join(__dirname,'../src/engine/progression/07_daily.js'),'utf8');
 globalThis.__ladderLive1019Ui=()=>fs.readFileSync(path.join(__dirname,'../src/ui/uladder/01_uladder_ui.js'),'utf8');
@@ -13888,6 +13889,37 @@ T('[드래프트 12-02 스카우트 이견] 두 아마추어 스카우트 평가
   const pool=dmPool(); for(const p of pool)p.gmSeen=G.year; const j=JSON.stringify(G), r0=__rngState(); const L=pool.map(p=>({p,s:scoutSplit(p)})).filter(x=>x.s);
   ok(L.length>0,'이견 후보 없음'); ok(L.every(x=>Math.abs(x.s.a.rd-x.s.b.rd)>=SC2_GAP&&Math.min(x.s.a.rd,x.s.b.rd)<=3&&x.s.a.nm!==x.s.b.nm),'이견 기준'); ok(JSON.stringify(L.map(x=>x.s))===JSON.stringify(pool.map(p=>scoutSplit(p)).filter(Boolean)),'같은 결과');
   ok(JSON.stringify(G)===j&&__rngState()===r0,'저장·난수 변경'); ok(sc2RdTxt(DRAFT_ROUNDS+1)==='지명 밖','표시'); });
+/* ---- winter play review 12-02: compensation sort leak, holdout cap approval, FA terms editor start, FA deadline vs next report, clipped inbox title ---- */
+T('[겨울 리뷰 12-02 보상선수 정렬] 보상선수 후보는 스카우트가 아는 현재 능력으로 정렬한다. 모르는 선수의 숨은 능력이 바뀌어도 순서가 그대로다',()=>{ const C=[{id:1,name:'가선수',age:25,sal:35,r:40},{id:2,name:'나선수',age:25,sal:35,r:60},{id:3,name:'다선수',age:25,sal:35,r:10}]; const RP={1:{cur:null,ofp:null,exact:false},2:{cur:null,ofp:null,exact:false},3:{cur:45,ofp:null,exact:true}};
+  const X={G:{user:0,comp:[{id:1,from:0,to:1,stage:'pick',grade:'B',name:'떠난선수',exp:10}]},UI:{},COMP:{B:{prot:25,withP:1,cash:2}},compPrev:()=>100,team:()=>({}),compCands:()=>C,scoutReport:q=>RP[q.id],ovr:q=>q.r,esc:String,dmd:String,tname:String,tshort:String,money:String,posLabel:()=>'',rchipG:v=>v==null?'?':String(v),potChip:()=>'',compPickCheck:()=>({ok:true}),capOwnerTxt:()=>''}; const K=Object.keys(X);
+  const mkF=()=>new Function(...K,__w1202Src('src/ui/contracts/10_requests.js',['compView'])+';return compView;')(...K.map(k=>X[k])); const order=F=>Array.from(F().matchAll(/class="lnk cp-n"[^>]*>([^<]+)</g),m=>m[1]).join();
+  const F=mkF(), a=order(F); ok(a==='다선수,가선수,나선수','아는 능력(45)이 먼저, 모르는 선수는 이름순: '+a); C[0].r=70; C[1].r=5; ok(order(F)===a,'숨은 능력만 바꿨는데 순서가 바뀜: '+order(F));
+  for(const s of ['pot','sal','age']){ X.UI.cpS=s; const F2=mkF(); const o1=order(F2); C[0].r=1; C[1].r=99; ok(order(F2)===o1,s+' 정렬도 숨은 능력에 흔들림'); C[0].r=70; C[1].r=5; } });
+T('[겨울 리뷰 12-02 미계약 결재] 미계약 선수 요구액 수용·중간 금액 제시도 연봉 협상과 같은 상한 결재를 받는다. 결재가 막히면 연봉·미계약이 그대로다',()=>{ fresh(); G.day=KD(12,1); contractStart(); const C=G.contract; salTalkInit(); const id=C.ended[0]; const n=C.neg[id]; const p=G.players[id]; ok(n&&p,'준비 실패: 협상 대상 없음');
+  n.st='open'; n.off=10000; n.cur=10000; n.ask=13000; confirmContracts(); ok(p.hold&&p.hold.off===10000,'준비 실패: 미계약 아님'); const s0=p.sal, c0=capOwnerCheck, calls=[];
+  try{ capOwnerCheck=(pay,before,s,key)=>{ calls.push([pay,before,key]); return pay>before?{ok:false,msg:'결재 거절 시험'}:null; };
+    ok(holdPay(id)==='결재 거절 시험'&&p.hold&&p.sal===s0,'결재 거절인데 요구액 계약이 됨'); ok(calls.length===1&&calls[0][0]>calls[0][1]&&calls[0][2]==='sal'+id,'요구액 수용이 결재를 보지 않음');
+    ok(holdMid(id)==='결재 거절 시험'&&p.hold&&p.sal===s0&&p.hold.midNo==null,'결재 거절인데 중간 금액 제시가 진행됨'); ok(calls.length===2,'중간 금액 제시가 결재를 보지 않음');
+    capOwnerCheck=(pay,before)=>{ calls.push([pay,before]); return null; }; const r=holdPay(id); ok(!p.hold&&p.sal===13000,'상한 안이면 요구액 계약: '+r); }
+  finally{ capOwnerCheck=c0; } });
+T('[겨울 리뷰 12-02 FA 조건 추가] 조건 추가 창은 지금 낸 제시(기간·연봉, 계약금 0)나 입력 중인 값에서 시작하고, 상세 조건이 있으면 그것을, 제시가 없을 때만 요구 조건을 쓴다',()=>{ const X={G:{players:{1:{id:1,ask:{years:4}}},fa:{offers:{1:{years:4,annual:685}}}},UI:{},faWantA:()=>675,termsDemand:()=>({years:4,annual:450,bonus:870,opt:0,role:0,ntc:false,ov:1}),optCrit:()=>({}),renderSheet:()=>{},salNeg:()=>null,round5:x=>x,MIN_SAL:30,ngtExtDem:()=>0,extMinY:()=>1}; const K=Object.keys(X);
+  const F=new Function(...K,__w1202Src('src/ui/contracts/54_contract_neg.js',['ngtClean','ngtOpen'])+';return ngtOpen;')(...K.map(k=>X[k]));
+  F('fa',1); let T0=X.UI.ngt.T; ok(T0.years===4&&T0.annual===685&&T0.bonus===0&&T0.opt===0&&T0.role===null,'낸 제시 대신 요구 조건으로 바뀜: '+JSON.stringify(T0)); ok(X.G.fa.offers[1].annual===685&&!X.G.fa.offers[1].terms,'창을 연 것만으로 제시가 바뀜');
+  X.UI.offer={id:1,annual:700,years:3}; F('fa',1); T0=X.UI.ngt.T; ok(T0.years===3&&T0.annual===700&&T0.bonus===0,'입력 중인 값이 아님: '+JSON.stringify(T0)); X.UI.offer=null;
+  X.G.fa.offers[1]={years:2,annual:500,terms:{years:2,annual:400,bonus:200,opt:10,role:1,ntc:false}}; F('fa',1); T0=X.UI.ngt.T; ok(T0.annual===400&&T0.bonus===200&&T0.opt===10,'상세 조건을 버림');
+  delete X.G.fa.offers[1]; F('fa',1); T0=X.UI.ngt.T; ok(T0.annual===450&&T0.bonus===870,'제시가 없으면 요구 조건'); });
+T('[겨울 리뷰 12-02 FA 결정 기한] 에이전트 결정 기한이 다음 시장 보고보다 먼저면 보고·FA 방·달력이 다음 보고 대신 결정 기한을 알린다(보고 일정은 그대로)',()=>{ const mails=[],mk={round:1,need:3,next:14};
+  const X={G:{user:0,fa:{rzV:1,offers:{},rz:{dl:{1:16}}}},WORLD_BUILD:0,faFinalRecord:()=>null,faPruneAi:()=>{},faOfferLive:()=>false,agentOf:()=>({name:'Agent',firm:'Firm'}),ri:lo=>lo,offScore:o=>o.annual,team:()=>({}),faBestOf:(_,o)=>o[0],agTell:()=>'다른 제안',negOf:()=>({log:[]}),dsh:String,agRel:()=>50,mail:(f,s,b)=>mails.push(b)}; const K=Object.keys(X);
+  const M=new Function(...K,__w1202Src('src/engine/contracts/42c_fa_raise.js',['faRzOn','faRzDlDue'])+__w1202Src('src/engine/contracts/42_agents.js',['faMkNextEv','agShopTick0'])+';return {faMkNextEv,agShopTick0};')(...K.map(k=>X[k]));
+  M.agShopTick0({id:1,name:'FA선수',faFrom:0},mk,{1:{annual:470,years:4}},14,false); ok(mk.next===17,'보고 일정이 바뀜: '+mk.next); ok(mails.length===1&&/결정 기한은 16입니다/.test(mails[0])&&!/다음 보고는 17/.test(mails[0]),'기한 뒤 보고를 약속함: '+mails[0]);
+  const a=M.faMkNextEv(1,{next:17}), b=M.faMkNextEv(1,{next:15}); ok(a.dl&&a.d===16&&!b.dl&&b.d===15,'다음 일정 = 보고와 기한 중 빠른 것');
+  X.G.fa.rz.dl={}; mails.length=0; const mk2={round:1,need:3,next:14}; M.agShopTick0({id:1,name:'FA선수',faFrom:0},mk2,{1:{annual:470,years:4}},14,false); ok(/다음 보고는 17/.test(mails[0]),'기한이 없으면 다음 보고 그대로');
+  ok(__w1202Src('src/ui/contracts/06_fa.js',['faRoom']).includes('faMkNextEv(p.id,mk)')&&__w1202Src('src/ui/league/27_calendar.js',['calEvents']).includes('faMkNextEv(+id,x)'),'FA 방·달력이 같은 기준을 쓰지 않음'); });
+T('[겨울 리뷰 12-02 메일 제목 잘림] 펼칠 수 없게 잘린 제목(…)이면 본문 첫 줄을 자르지 않아 단어가 반토막 나지 않는다. 짧은 첫 문장은 예전처럼 제목으로 펼친다',()=>{ const F=new Function(__w1202Src('src/ui/media/19_inbox.js',['ibSplit'])+';return ibSplit;')();
+  const full='2027년 입대 대상: 윤주환(불펜, 능력 38), 이이준(2루수, 능력 30), 박준우(포수, 능력 55), 손동규(1루수, 능력 43) 등 네 명은 내년 1월 20일 입대 예정이며 구단 운영에 반영해야 합니다. 이 명단은 병무청 통보를 그대로 옮긴 것입니다.'; const subj=full.slice(0,full.indexOf('능력')+1)+'…';
+  const a=F({subj,body:full}); ok(a.L[0]===full,'본문 첫 줄이 잘림: '+a.L[0].slice(0,20)); ok(!/^력/.test(a.L[0]),'단어가 반토막');
+  const b=F({subj:'김선수가 다쳤습…',body:'김선수가 다쳤습니다. 3주 쉽니다.'}); ok(b.subj==='김선수가 다쳤습니다'&&b.L[0]==='3주 쉽니다.','짧은 첫 문장 펼침: '+JSON.stringify(b));
+  const c=F({subj:'짧은 제목',body:'짧은 제목. 본문입니다.'}); ok(c.L[0]==='본문입니다.','안 잘린 제목은 겹친 문장을 덜어 냄: '+JSON.stringify(c)); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
