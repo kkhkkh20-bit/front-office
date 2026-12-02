@@ -56637,6 +56637,10 @@ if(typeof document!=='undefined'){
  4) 세션: session_start · session_end(플레이 시간, 읽은 소식 수, 진행 횟수, 마지막 화면과 게임 날짜)
  5) 오류: js_error(메시지, 위치, 화면, 게임 날짜)
  6) 앱 안 브라우저 안내(00_core.js inappBanner): inapp_notice_shown(app 앱 종류, os) · inapp_notice_click(app, act chrome/copy/close, os)
+ 7) 진입점(12-02, teleEntry): UTM 없이 이전 페이지 주소(document.referrer)·주소의 ?ref=/utm_source=·앱 안 브라우저 종류로 어디서 왔는지 계산해 모든 기록에 붙인다.
+    entry 이번 세션 경로(fmkorea·naver_cafe·dcinside·google·app:kakaotalk·tag:값·direct·other:주소 등), entry_ref 이전 글 주소(호스트+경로, 글 번호 외 검색어 등 쿼리는 버림, 100자),
+    entry1 이 기기에서 처음 들어온 경로(이번 업데이트 전에 저장이 있던 기기는 before), app 앱 안 브라우저 종류. session_start에는 visit_n(이 기기 몇 번째 방문)·days(첫 방문 뒤 며칠)
+ 8) 기능 사용(12-02): feature_use(act 누른 버튼 동작 이름, first_ever 이 기기에서 처음인지). 같은 세션에 같은 버튼은 한 번만. session_end에 clicks(누른 횟수)·acts(서로 다른 버튼 수)
  모든 기록의 ver: 게임 버전-배포 커밋(없으면 빌드 번호 앞 8자). 단독 파일은 게임 버전만 */
 var TELE={ph:'',phHost:'https://us.i.posthog.com',replay:true,ga:'G-78C5MN0LHM',lib:'https://cdn.jsdelivr.net/npm/posthog-js@1.435.5/dist/array.full.js'};
 var TELE_GA=TELE.ga; /* 예전 이름 호환 */
@@ -56645,7 +56649,21 @@ function teleUid(){ try{ let u=localStorage.getItem('dsj_uid'); if(!u){ u='u'+Ma
 var TS={q:[],ready:false,fail:false,t0:Date.now(),reads:0,adv:0,space:0,acts:0,err:0,scr:null,scrT:Date.now()};
 /* 배포 판별용 버전(11-17): GAME_VER만으로는 배포마다 같은 '0.9'라 어느 배포에서 생긴 일인지 몰랐다 */
 function teleVer(){ if(TS.ver!=null)return TS.ver; let v=typeof GAME_VER!=='undefined'?GAME_VER:''; try{ const q=n=>(document.querySelector('meta[name="fronttime-'+n+'"]')||{}).content||''; const c=q('commit'), b=q('build'); if(c||b)v+='-'+(c?c.slice(0,7):b.slice(0,8)); }catch(e){} return TS.ver=v; }
+/* 진입점 계산(12-02): 같은 세션은 새로고침해도 처음 계산한 값을 쓴다(sessionStorage). 우리 사이트 안에서 온 이동은 새 진입으로 보지 않는다 */
+const ENTRY_HOST=[['fmkorea',/(^|\.)fmkorea\.com$/],['dcinside',/(^|\.)dcinside\.com$/],['arca',/(^|\.)arca\.live$/],['ruliweb',/(^|\.)ruliweb\.com$/],['theqoo',/(^|\.)theqoo\.net$/],['clien',/(^|\.)clien\.net$/],['inven',/(^|\.)inven\.co\.kr$/],['mlbpark',/(^|\.)mlbpark\.donga\.com$/],['ppomppu',/(^|\.)ppomppu\.co\.kr$/],['instiz',/(^|\.)instiz\.net$/],['minigame',/(^|\.)minigame\.kr$/],['naver_cafe',/^(m\.)?cafe\.naver\.com$/],['naver_blog',/^(m\.)?blog\.naver\.com$/],['naver',/(^|\.)naver\.com$/],['daum_cafe',/^(m\.)?cafe\.daum\.net$/],['daum',/(^|\.)daum\.net$/],['google',/(^|\.)google\.[a-z.]+$/],['bing',/(^|\.)bing\.com$/],['youtube',/(^|\.)(youtube\.com|youtu\.be)$/],['x',/(^|\.)(x\.com|twitter\.com)$|^t\.co$/],['threads',/(^|\.)threads\.(net|com)$/],['instagram',/(^|\.)instagram\.com$/],['facebook',/(^|\.)facebook\.com$/],['reddit',/(^|\.)reddit\.com$/],['discord',/(^|\.)discord(app)?\.com$/],['kakao',/(^|\.)kakao\.com$/],['github',/(^|\.)github\.(com|io)$/],['itch',/(^|\.)itch\.io$/]];
+function teleEntry(){ if(TS.entry)return TS.entry; let E=null;
+  try{ E=JSON.parse(sessionStorage.getItem('fo_entry')||'null'); }catch(e){}
+  if(!E){ let ref='',ch='direct',tag=''; const app=typeof inappKind==='function'?inappKind():'';
+    try{ const r=document.referrer?new URL(document.referrer):null; if(r&&/^https?:$/.test(r.protocol)&&r.host!==location.host){ const host=r.hostname.replace(/^(www|m)\./,''); const keep=['document_srl','no','id','articleid','wr_id','idx','clubid','b'];
+        const q=[...r.searchParams].filter(([k])=>keep.includes(k.toLowerCase())).map(([k,v])=>k+'='+v).join('&'); ref=(host+r.pathname.replace(/\/+$/,'')+(q?'?'+q:'')).slice(0,100); ch='other:'+host; for(const [k,re] of ENTRY_HOST)if(re.test(r.hostname)){ ch=k; break; } } }catch(e){}
+    try{ const p=new URLSearchParams(location.search); tag=String(p.get('utm_source')||p.get('ref')||p.get('from')||'').replace(/[^\w.\-가-힣]/g,'').slice(0,40); }catch(e){}
+    if(ch==='direct'){ if(tag)ch='tag:'+tag; else if(app)ch='app:'+app; }
+    E={entry:ch.slice(0,60),entry_ref:ref,entry_tag:tag,app}; try{ sessionStorage.setItem('fo_entry',JSON.stringify(E)); }catch(e){} }
+  let F=null; try{ F=JSON.parse(localStorage.getItem('fo_entry1')||'null'); }catch(e){}
+  if(!F){ const old=typeof anySave==='function'&&anySave(); F={e:old?'before':E.entry,r:old?'':E.entry_ref,t:Date.now()}; try{ localStorage.setItem('fo_entry1',JSON.stringify(F)); }catch(e){} } /* 이번 업데이트 전부터 하던 기기는 첫 경로를 모른다 */
+  E.entry1=F.e; E.days=Math.max(0,Math.floor((Date.now()-(F.t||Date.now()))/864e5)); return TS.entry=E; }
 function teleBase(){ const b={ver:teleVer(),tab:UI&&UI.tab||'',sub:UI&&UI.tab&&UI.sub?UI.sub[UI.tab]||'':''};
+  try{ const E=teleEntry(); b.entry=E.entry; b.entry1=E.entry1; if(E.entry_ref)b.entry_ref=E.entry_ref; if(E.app)b.app=E.app; if(E.entry_tag)b.entry_tag=E.entry_tag; }catch(e){}
   try{ if(G){ b.game_year=G.year; b.game_date=dobj(G.day).m+'/'+dobj(G.day).d; b.period=period(); b.gm_year=(G.year-((G.gmP&&G.gmP.y0)||G.startY||G.year))+1; b.team=G.user; b.unemp=!!G.unemp; b.gm_bg=G.gmP?G.gmP.bg:''; } }catch(e){} return b; }
 function teleLoad(){ if(window._teleL||!teleOn())return; window._teleL=1;
   if(TELE.ph){ try{ const s=document.createElement('script'); s.async=true; s.crossOrigin='anonymous'; s.src=TELE.lib;
@@ -56700,17 +56718,21 @@ function teleHooks(){ if(window._teleH)return; window._teleH=1; const ev=teleEv,
   teleActWrap('start',Object.assign((a,r,pre)=>{ if(UI.sstep==='prof'&&UI.pickT===+a[0]&&pre!==UI.sstep+':'+UI.pickT)ev('team_pick',{pick:+a[0],mode:UI.smode==='take'?'take':'fd'}); },{pre:()=>UI.sstep+':'+UI.pickT})); /* 창단 지명 순서를 안 고르면 막힌다(fdNeed): 그때는 빼고 */
   /* 화면 이동: 렌더할 때 화면이 바뀌었으면 이전 화면에 머문 시간과 함께 */
   const R0=window.render; if(typeof R0==='function'&&!R0._tw){ const w=function(...a){ const r=R0.apply(this,a); try{ const k=UI.title?'title':(UI.tab||'')+(UI.sub&&UI.sub[UI.tab]?':'+UI.sub[UI.tab]:''); if(k!==TS.scr){ const now=Date.now(); if(TS.scr)ev('screen',{from:TS.scr,to:k,dwell_s:Math.round((now-TS.scrT)/1000)}); TS.scr=k; TS.scrT=now; } }catch(e){} return r; }; w._tw=1; window.render=w; }
+  /* 기능 사용(12-02): 버튼(data-a)을 누르면 세션마다 동작 이름별 한 번씩. 동작보다 먼저 잡혀(capture) 누른 화면이 tab·sub로 남는다 */
+  const seenA=new Set(); let everA; try{ everA=new Set(JSON.parse(localStorage.getItem('fo_acts')||'[]')); }catch(e){ everA=new Set(); }
+  document.addEventListener('click',e=>{ try{ const el=e.target&&e.target.closest&&e.target.closest('[data-a]'); if(!el||el.disabled)return; const a=String(el.dataset.a||'').slice(0,40); if(!a)return; TS.clicks=(TS.clicks||0)+1; if(seenA.has(a))return; seenA.add(a);
+      const first=!everA.has(a); if(first&&everA.size<600){ everA.add(a); try{ localStorage.setItem('fo_acts',JSON.stringify([...everA])); }catch(x){} } ev('feature_use',{act:a,first_ever:first}); }catch(x){} },true);
   /* 오류 */
   window.addEventListener('error',e=>{ if(TS.err++>=10)return; ev('js_error',{msg:String(e.message||'').slice(0,200),src:String(e.filename||'').split('/').pop()+':'+(e.lineno||0)}); });
   window.addEventListener('unhandledrejection',e=>{ if(TS.err++>=10)return; ev('js_error',{msg:String(e.reason&&e.reason.message||e.reason||'').slice(0,200),src:'promise'}); });
   /* 세션 끝: 창을 닫거나 다른 탭으로 갈 때 */
-  const end=()=>{ if(!teleOn()||TS.ended)return; TS.ended=true; ev('session_end',{dur_s:Math.round((Date.now()-TS.t0)/1000),reads:TS.reads,advances:TS.adv,mail_actions:TS.acts,last_screen:TS.scr||''},true); teleFlush(true); };
-  window.addEventListener('pagehide',end); document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden')end(); else if(TS.ended){ TS.ended=false; TS.t0=Date.now(); TS.reads=TS.adv=TS.acts=0; } });
+  const end=()=>{ if(!teleOn()||TS.ended)return; TS.ended=true; ev('session_end',{dur_s:Math.round((Date.now()-TS.t0)/1000),reads:TS.reads,advances:TS.adv,mail_actions:TS.acts,last_screen:TS.scr||'',clicks:TS.clicks||0,acts:seenA.size},true); teleFlush(true); };
+  window.addEventListener('pagehide',end); document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden')end(); else if(TS.ended){ TS.ended=false; TS.t0=Date.now(); TS.reads=TS.adv=TS.acts=TS.clicks=0; } });
   teleSession(); ev('title_view',{returning:!!(G||(typeof anySave==='function'&&anySave())),load_s:Math.round(performance.now()/100)/10}); }
-function teleSession(){ if(TS.sess)return; TS.sess=1; teleEv('session_start',{}); }
+function teleSession(){ if(TS.sess)return; TS.sess=1; let n=1; try{ n=(+localStorage.getItem('fo_visits')||0)+1; localStorage.setItem('fo_visits',String(n)); }catch(e){} let d=0; try{ d=teleEntry().days; }catch(e){} teleEv('session_start',{visit_n:n,days:d}); } /* 몇 번째 방문·첫 방문 뒤 며칠(12-02) */
 /* 개인정보 처리 안내(설정 카드·크레딧 공용). 보내는 항목이 바뀌면 이 문구와 docs/privacy.md를 같이 고친다 */
 function telePrivacyTxt(){ const by=[TELE.ga&&'Google Analytics(Google)',TELE.ph&&'PostHog'].filter(Boolean).join('와 ');
-  return `웹판은 게임을 다듬기 위해 ${by}로 플레이 기록을 보냅니다: 기기마다 무작위로 만든 번호, 화면 이동과 머문 시간, 기능 사용(트레이드·FA 금액 같은 게임 수치 포함), 게임 날짜·연차·구단과 시작 방식, 오류 메시지와 게임을 여는 데 걸린 시간, 앱 안 브라우저 안내를 눌렀는지. ${TELE.ga?'Google은 접속 IP·쿠키·브라우저 정보를 함께 처리합니다. ':''}이름·얼굴·저장 내용은 보내지 않습니다.${TELE.ph&&TELE.replay?' 화면 녹화에서는 입력칸을 가립니다.':''} 내려받은 파일이나 내 컴퓨터에서 실행하면 보내지 않습니다. 설정의 '플레이 기록' 카드에서 언제든 끌 수 있습니다.`; }
+  return `웹판은 게임을 다듬기 위해 ${by}로 플레이 기록을 보냅니다: 기기마다 무작위로 만든 번호, 화면 이동과 머문 시간, 기능 사용(트레이드·FA 금액 같은 게임 수치 포함), 게임 날짜·연차·구단과 시작 방식, 오류 메시지와 게임을 여는 데 걸린 시간, 앱 안 브라우저 안내를 눌렀는지, 어느 버튼을 눌렀는지(세션마다 한 번), 들어온 경로(이전 페이지 주소의 사이트와 글 주소, 앱 종류, 방문 횟수). ${TELE.ga?'Google은 접속 IP·쿠키·브라우저 정보를 함께 처리합니다. ':''}이름·얼굴·저장 내용은 보내지 않습니다.${TELE.ph&&TELE.replay?' 화면 녹화에서는 입력칸을 가립니다.':''} 내려받은 파일이나 내 컴퓨터에서 실행하면 보내지 않습니다. 설정의 '플레이 기록' 카드에서 언제든 끌 수 있습니다.`; }
 function teleCard(){ if(!TELE.ph&&!TELE.ga)return ''; const on=teleOn();
   return `<section class="card"><div class="row between"><h2 class="sec">플레이 기록</h2><button class="btn small" data-a="teleTog">${on?'끄기':'켜기'}</button></div><p class="small muted">${telePrivacyTxt()} 지금: <b>${on?'켜짐':'꺼짐'}</b></p></section>`; }
 Object.assign(A,{ inappGo(v){ const k=inappKind(); try{ teleEv('inapp_notice_click',{app:k,act:v,os:inappOs()}); }catch(e){}
