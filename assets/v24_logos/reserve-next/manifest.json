@@ -1,0 +1,110 @@
+{
+  "bundled": false,
+  "cities": "Chosen outside the 10 starting club cities and the eight current CI_CITY expansion candidates. Future expansion must still check the save's occupied cities.",
+  "teams": [
+    {
+      "key": "ulsan",
+      "city": "울산",
+      "nick": "타이드포지",
+      "en": "Tideforge",
+      "letters": "UT",
+      "col": [
+        "#123e56",
+        "#35b7b1",
+        "#f4f0e6"
+      ],
+      "status": "reserve-originals-only"
+    },
+    {
+      "key": "gangneung",
+      "city": "강릉",
+      "nick": "파인폭스",
+      "en": "Pine Foxes",
+      "letters": "GF",
+      "col": [
+        "#174b39",
+        "#d9c799",
+        "#f4f0e6"
+      ],
+      "status": "reserve-originals-only"
+    },
+    {
+      "key": "sejong",
+      "city": "세종",
+      "nick": "코스모스",
+      "en": "Cosmos",
+      "letters": "SC",
+      "col": [
+        "#3e286b",
+        "#c6afe9",
+        "#f4f0e6"
+      ],
+      "status": "reserve-originals-only"
+    },
+    {
+      "key": "yeosu",
+      "city": "여수",
+      "nick": "블루세일스",
+      "en": "Blue Sails",
+      "letters": "YS",
+      "col": [
+        "#09669a",
+        "#f0b842",
+        "#f4f0e6"
+      ],
+      "status": "reserve-originals-only"
+    },
+    {
+      "key": "suncheon",
+      "city": "순천",
+      "nick": "리드크레인스",
+      "en": "Reed Cranes",
+      "letters": "RC",
+      "col": [
+        "#354f32",
+        "#d6b259",
+        "#f4f0e6"
+      ],
+      "status": "reserve-originals-only"
+    },
+    {
+      "key": "gumi",
+      "city": "구미",
+      "nick": "코퍼윙스",
+      "en": "Copper Wings",
+      "letters": "GW",
+      "col": [
+        "#272a36",
+        "#c98555",
+        "#f4f0e6"
+      ],
+      "status": "reserve-originals-only"
+    },
+    {
+      "key": "iksan",
+      "city": "익산",
+      "nick": "스톤킹스",
+      "en": "Stone Kings",
+      "letters": "IK",
+      "col": [
+        "#61323b",
+        "#d0b681",
+        "#f4f0e6"
+      ],
+      "status": "reserve-originals-only"
+    },
+    {
+      "key": "mokpo",
+      "city": "목포",
+      "nick": "레드비컨스",
+      "en": "Red Beacons",
+      "letters": "MB",
+      "col": [
+        "#9d3032",
+        "#ecdfb8",
+        "#f4f0e6"
+      ],
+      "status": "reserve-originals-only"
+    }
+  ]
+}

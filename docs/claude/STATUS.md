@@ -1,32 +1,23 @@
-# Status
+﻿# Status
 
-Updated 2026-12-02 (ladder review/design).
+Updated 2026-12-02 (club and school identities).
 
-## Working mode (GitHub account suspended)
-- No push / PR / CI. Owner authorized Claude (12-01) to merge other agents' finished branches (Codex etc., reported in docs/claude/HANDOFF.md) and deploy after checks; see AGENTS.md.
-- Deploy only from one place. Worktrees cannot build the site (CRLF); build in a fresh clone with `git clone -c core.autocrlf=false <front-office> <tmp>` + `tools/node_modules` junction, then copy `site/ worker/ migrations/ src/core/*.mjs` + `wrangler.jsonc` minus lines 6-8 into a folder, `npx --yes wrangler deploy`. Verify release.json `"commit"`.
-- Checks: check-static; start world `node tools/check-foreign-market-baseline-1124.cjs` (PASS line); `ONLY="11-09b"`; ONLY filters for the area. Big filters (결산 156, 외국인 237) take 1h+ locally.
-- Do not commit: long11old.txt, long22.txt, notice-draft-1129.md, artifacts/.
+## Working mode
+- GitHub suspended: local checks and commits only; no push/PR/CI.
+- Deploy only when owner asks, from the designated front-office checkout. Never deploy a worktree or a branch missing current main. Other agents share this PC; do not switch/reset/stash/clean their folders.
+- Do not commit artifacts/, long11old.txt, long22.txt or notice-draft-1129.md.
 
-## Branches / folders
-- main = 7fca2e7 (deployed am 12-01: scout board, returnee door). `fixes-1201` (../fo-scout) = 78dbd79 + f0e4694 + 20cf9a9 (+ this STATUS), deploy pending the 외국인 filter run.
-- front-office folder: branch engine-1201, engine audit batch + another agent's uncommitted engine fixes (match UI files 21_cast/22_pbp/23_match_dashboard...). Do not switch branches there. Before deploying it: commit, `git merge main`, keep all patch-note entries, re-run world PASS and engine goldens.
-- codex/engine-rules: 56 open issues, no fixes. REVIEW-LADDER-BOUNDARIES-2026-12-02.md + docs/design/ladder-manager-expansion-2026-12-02.md. Manager UI/static/world/rule PASS; worker tests 41/44 (3 newline-only schema failures).
-- codex-balance branch: Codex balance harness (not reviewed yet).
+## Current Codex branch
+- codex/engine-rules: complete 98 overseas + 58 high-school + 25 university logos and UI integration, school/drafted/overseas portrait cap fixes. 181 transparent originals and generated compact WebP data; eight reserve club crest/cap/home-away identity sheets remain originals only. No deployment.
+- Final local checks: static 11323, world/main RNG baseline PASS, portrait tests 8/8, badge browser checks 37/37 at 1366x768 and 390x844. Full index growth 1,374,000 bytes. See latest HANDOFF.md entry and assets/v24_logos/README.md for files, evidence and reference limits.
+- Prior 56 review findings and ladder proposal remain separate documentation, not all fixed by this visual change. See REVIEW-LADDER-BOUNDARIES-2026-12-02.md and docs/design/ladder-manager-expansion-2026-12-02.md.
 
-## fixes-1201 contents
-- Overseas: 영입 가능 선수 tab (16b ovlAvailView), league FA list, recruitment focus + scout recommendations (35i_rec_focus, 33g; grade A-D vs our squad; weekly mail rfDaily).
-- Scouts: region familiarity for domestic REG too (scFam, +1 skill at 75 via effSkill, off in world build), legacy since -999 -> s.fs (scFsFix daily), local contract scouts outside scoutMax (scCount/stCnt, SB_LOC_MAX 3, 1 per country, own country only), analysts video/data first pass on league knowledge (wkData, capped below 'tight'), world assignment map (33f sbWorldMap).
-- Money: posting income excluded from surplus return; earmarked from reserve sweep (full this settlement, half next: postFundEar/postFundRoll); cash >= 50%/100% of cap -> owner overrun +5/+10%p and approval +.1/+.2 (capCashLv, all clubs).
-- Coaches: role-change offers for contracted coaches (89e coachMoveTerms/coachMove, like/ok(+10%)/dislike, swap).
-- UI: field diagram numbers = real batting order; design pass (mobile title, inbox bar/pill, roster/foreign/draft tables fit, ovfMark fade on scrollable cards, trade dup salary, calendar cell height, GM profile team-build card).
-- Tests updated old->new: #589/#591 (returnee mail acts 3->4), 스카우트 배치판 11-30 (local scouts cannot go domestic), 세계척도 P3 / 카페 11-19c (wkData excluded).
+## Other checkouts (last known, verify before integration)
+- main last recorded 7fca2e7; fixes-1201 (../fo-scout) had 78dbd79, f0e4694, 20cf9a9 with scouting/money/staff work. Its foreign filter/deploy was pending; this chat has not changed it.
+- front-office/ engine-1201 contains match-engine/broadcast work; this branch previously merged engine-1201 commit 832894a. Check later changes before integration. Preserve engine and scout patch-note entries.
+- codex-balance: balance harness review pending.
 
-## Known failing checks
-- `[대회 키트] 엔트리`; RNG goldens `자책 난수 호환`, `자책 오류 난수`, `#864 정상RNG`, `#980 정상경기RNG`; `#962 자격`; `카페 11-25 선수 화면`; check-overseas-league-rosters-1123 checksum; check-critical-warn-1121 timeout; check-more-menu.
-
-## Next
-- Design audit leftovers (12-01): button heights per toolbar, same-class H3 sizes, mobile tab strips under the "?" button, staff-data/club-info card text, settings patch-note table, standings mobile 차 column.
-- Match screen cleanup (owner 12-01): drop the bottom lineup bar, side panels show today's PA results, bench PH/PR options, bullpen readiness vs next 3 batters. Wait for engine-1201 merge (same files).
-- FM-style scope/budget strip; scout report text (strengths/weaknesses) on recommendations.
-- Roadmap memory roadmap-1129 (season recap, prospect overhaul, FM contract window, finer ratings).
+## Verification and cautions
+- Run filtered check-logic sets; full run takes hours. Always static and world/RNG baseline. UI uses installed Chrome when the documented Playwright executable is absent. No page scroll on PC, no horizontal overflow at 390px.
+- Known older failures: RNG goldens #980, 자책 난수 호환/오류, #864; #962 타격; 대회 키트; 카페 11-25 선수 화면; overseas-roster checksum/critical-warn timeout. Ladder worker tests previously had 3 CRLF/LF schema comparison failures.
+- Remaining earlier design work includes manager/workspace compactness and match lineup/bench/bullpen presentation; coordinate with engine-1201 before touching those files.

@@ -150,8 +150,8 @@ function face17SignedDefault(p){ return !!(G&&p&&p.foreign&&!p.persona&&p.id!=nu
 /* The portrait identity stays fixed; only the photographed cloth follows the current club. */
 /* Measured photographed home-cap midtones, rather than flat brand palette values. */
 const FOREIGN_CAP_PHOTO={"seoul_comets":[105,33,48],"seoul_hounds":[38,36,54],"incheon_seagulls":[150,21,35],"suwon_sparks":[40,38,40],"goyang_storm":[86,21,31],"daejeon_redfox":[220,97,41],"gwangju_blazes":[182,12,40],"daegu_thunders":[12,63,137],"busan_waves":[37,42,61],"changwon_anchors":[31,56,96],"expansion_a":[21,57,48],"expansion_b":[63,35,85]};
-function foreignPhotoKit(key){if(typeof FACE21==='undefined'||!FACE21.teams||!FOREIGN_CAP_PHOTO[key])return null;const id=Object.keys(FACE21.teams).find(k=>FACE21.teams[k]===key);if(id==null)return null;const custom=G&&G.teams&&G.teams[id]&&G.teams[id].logo&&G.teams[id].logo.c1,rgb=/^#[0-9a-f]{6}$/i.test(custom||'')?[1,3,5].map(i=>parseInt(custom.slice(i,i+2),16)):FOREIGN_CAP_PHOTO[key];return {tid:+id,rgb};}
-function foreignPhotoMark(key){const k=foreignPhotoKit(key),b=k&&(typeof BADGE_IMG!=='undefined'&&BADGE_IMG[k.tid]||typeof BADGE_EXP!=='undefined'&&BADGE_EXP[k.tid]);return b?faceImg('foreignPhotoMark:'+key,b.l||b.s):null;}
+function foreignPhotoKit(key){const ov=typeof BADGE_OV!=='undefined'&&BADGE_OV[key];if(ov)return {tid:null,rgb:[1,3,5].map(i=>parseInt(ov.col[0].slice(i,i+2),16))};if(typeof FACE21==='undefined'||!FACE21.teams||!FOREIGN_CAP_PHOTO[key])return null;const id=Object.keys(FACE21.teams).find(k=>FACE21.teams[k]===key);if(id==null)return null;const custom=G&&G.teams&&G.teams[id]&&G.teams[id].logo&&G.teams[id].logo.c1,rgb=/^#[0-9a-f]{6}$/i.test(custom||'')?[1,3,5].map(i=>parseInt(custom.slice(i,i+2),16)):FOREIGN_CAP_PHOTO[key];return {tid:+id,rgb};}
+function foreignPhotoMark(key){const k=foreignPhotoKit(key),b=(typeof BADGE_OV!=='undefined'&&BADGE_OV[key])||k&&(typeof BADGE_IMG!=='undefined'&&BADGE_IMG[k.tid]||typeof BADGE_EXP!=='undefined'&&BADGE_EXP[k.tid]);return b?faceImg('foreignPhotoMark:'+key,b.l||b.s):null;}
 function face17Address(p,c){const a={s:'f17',c},t=p&&p.team!=null&&typeof FACE21!=='undefined'&&FACE21.teams&&FACE21.teams[String(p.team)],kit=t&&foreignPhotoKit(t);if(kit){a.t=t;a.v='photo-kit26:'+kit.rgb.join(',');}return a;}
 function face17Idx(p){ if(typeof FACE17==='undefined'||typeof FACE6==='undefined'||!G||G.f6off||!p||p.persona||!p.foreign||p.id==null)return null;
   const old=G.f17?.[p.id];if(old!=null&&FACE17.ids[old])return old; /* Every previously saved identity keeps its original slot, including signed and archived players. */
@@ -402,7 +402,7 @@ const faceKeyOf=a=>a.s+(a.v||'')+':'+(a.t??'')+':'+a.c;
    예전에는 받는 중이면 캐시하지 않아 화면을 그릴 때마다 보이는 얼굴 전부를 캔버스로 다시 잘랐고(toDataURL), 큰 시트가 올 때마다 캐시를 통째로 비웠다(성능 11-18). 오래 안 쓴 것부터 F6_MAX개까지만 둔다 */
 const F6_MAX=2000; function f6Put(M,k,v){ if(M.has(k))M.delete(k); M.set(k,v); if(M.size>F6_MAX)M.delete(M.keys().next().value); }
 function faceCut(a,b){ if(!a)return null; b=!!b; const k=(b?'B':'S')+faceKeyOf(a); const c=F6C.get(k); if(c&&c.done){ if(!b&&!F6B.has(c.u))f6Put(F6B,c.u,a); return c.u; } let L; try{ L=faceSheets(a,b); }catch(e){ return null; }
-  let wait=false; for(const x of L){ const im=x.im; if(x.photo&&!x.photo.school&&(!x.photo.mark||!x.photo.mark.ok)){if(x.photo.mark&&!x.photo.mark.bad)wait=true;continue;}if(!im.ok){ if(!im.bad)wait=true; continue; }
+  let wait=false; for(const x of L){ const im=x.im; if(x.photo&&(!x.photo.school||x.photo.mark)&&(!x.photo.mark||!x.photo.mark.ok)){if(x.photo.mark&&!x.photo.mark.bad){wait=true;continue;}if(!x.photo.school)continue;}if(!im.ok){ if(!im.bad)wait=true; continue; }
     if(c&&c.im===im){ if(!wait)c.done=1; if(!b&&!F6B.has(c.u))f6Put(F6B,c.u,a); return c.u; }
     try{ const u=face6Cut(im,x.cs,x.cell,...x.cr,b,x.fc,x.photo); f6Put(F6C,k,{u,im,done:wait?0:1}); if(!b)f6Put(F6B,u,a); return u; }catch(e){ return null; } }
   return wait&&!b?F6WAIT:null; }
