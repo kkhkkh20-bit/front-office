@@ -1,6 +1,6 @@
 ﻿# Status
 
-Updated 2026-12-02 (club and school identities).
+Updated 2026-12-03 (prospect portrait age audit).
 
 ## Working mode
 - GitHub suspended: local checks and commits only; no push/PR/CI.
@@ -8,16 +8,18 @@ Updated 2026-12-02 (club and school identities).
 - Do not commit artifacts/, long11old.txt, long22.txt or notice-draft-1129.md.
 
 ## Current Codex branch
-- codex/engine-rules: complete 98 overseas + 58 high-school + 25 university logos and UI integration, school/drafted/overseas portrait cap fixes. 181 transparent originals and generated compact WebP data; eight reserve club crest/cap/home-away identity sheets remain originals only. No deployment.
-- Final local checks: static 11323, world/main RNG baseline PASS, portrait tests 8/8, badge browser checks 37/37 at 1366x768 and 390x844. Full index growth 1,374,000 bytes. See latest HANDOFF.md entry and assets/v24_logos/README.md for files, evidence and reference limits.
-- Prior 56 review findings and ladder proposal remain separate documentation, not all fixed by this visual change. See REVIEW-LADDER-BOUNDARIES-2026-12-02.md and docs/design/ladder-manager-expansion-2026-12-02.md.
+- codex/engine-rules fast-forwarded to requested engine-1201 base 2354abd; latest implementation 9544492 removes age-inappropriate prospect assignments. No deployment.
+- Reviewed 366 school sources (including 300 AM_FACES) and 260 amateur FACE21 sources. New exclusions: 32 school/pro + 86 amateur; existing 27 duplicate exclusions retained. Stable source indexes, only excluded saved slots repaired, drafted identities and kits preserved. No staff-route leak found.
+- PASS: static 11357; full initial-world/main-RNG baseline 1511372 calls; ONLY="11-09b" 15/15; portrait tests 11/11; both builds. Actual Chrome before/after captures 58 schools/1512 roster entries/all 255 draft candidates; all after contact sheets visually inspected; zero excluded slots, errors or staff-route calls. PC 1366x768 and 390x844 fit checks pass.
+- Evidence: artifacts/prospect-age-1203/index.html (uncommitted); docs/reviews/prospect-portrait-age-1203.md/.json. Exact reported Han Seo-jun save unavailable; slot 41 -> 272 proof uses a controlled fixture. White-cap recoloring edges predate this age-selection fix.
+- Previous completed identities: 98 overseas + 58 high-school + 25 university logos and portrait-cap integration. Eight reserve club sheets remain originals only. See assets/v24_logos/README.md and HANDOFF.md.
+- Prior 56 review findings and ladder proposal remain separate; not all fixed by these visual changes. See REVIEW-LADDER-BOUNDARIES-2026-12-02.md and docs/design/ladder-manager-expansion-2026-12-02.md.
 
-## Other checkouts (last known, verify before integration)
-- main last recorded 7fca2e7; fixes-1201 (../fo-scout) had 78dbd79, f0e4694, 20cf9a9 with scouting/money/staff work. Its foreign filter/deploy was pending; this chat has not changed it.
-- front-office/ engine-1201 contains match-engine/broadcast work; this branch previously merged engine-1201 commit 832894a. Check later changes before integration. Preserve engine and scout patch-note entries.
-- codex-balance: balance harness review pending.
+## Other checkouts
+- front-office/ engine-1201 is the integration checkout; this task used its requested 2354abd base. Verify newer changes before integration. Preserve engine/scout patch-note entries.
+- fo-scout, fo-cap and codex-balance may have independent uncommitted work. Verify live status; do not switch or clean them.
 
 ## Verification and cautions
-- Run filtered check-logic sets; full run takes hours. Always static and world/RNG baseline. UI uses installed Chrome when the documented Playwright executable is absent. No page scroll on PC, no horizontal overflow at 390px.
-- Known older failures: RNG goldens #980, 자책 난수 호환/오류, #864; #962 타격; 대회 키트; 카페 11-25 선수 화면; overseas-roster checksum/critical-warn timeout. Ladder worker tests previously had 3 CRLF/LF schema comparison failures.
-- Remaining earlier design work includes manager/workspace compactness and match lineup/bench/bullpen presentation; coordinate with engine-1201 before touching those files.
+- Run filtered check-logic sets; full run takes hours. Always static and world/RNG baseline. UI uses installed Chrome when documented Playwright executable is absent. No PC page scroll or 390px horizontal overflow.
+- Known older failures: RNG goldens #980, earned-run RNG compatibility/errors, #864; #962 batting; tournament kits; cafe 11-25 player screen; overseas-roster checksum/critical-warn timeout. Ladder worker tests previously had 3 CRLF/LF schema comparison failures.
+- Earlier manager/workspace and match lineup/bench/bullpen design work is separate; coordinate with engine-1201.
