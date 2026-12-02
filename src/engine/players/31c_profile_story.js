@@ -18,7 +18,7 @@ function pfMilYears(p){ const m=p&&p.mil; if(!m)return null; const a=m.from??m.p
 function pfJoin(p,t,y0,first){
   const M=(G.moves||[]).filter(m=>m.pid===p.id&&m.to===t&&m.from!==m.to&&(m.y===y0||m.y===y0-1));
   if(M.length){ const m=M[0]; return {k:PF_MV[m.t]||m.t,note:m.note||'',amt:m.amt||0}; }
-  if(p.draft&&p.draft.tid===t&&(first||y0<=p.draft.y+1))return {k:'신인 지명',note:`${p.draft.y} ${dpkTxt(p.draft)}`};
+  if(p.draft&&p.draft.tid===t&&(first||y0<=p.draft.y+1))return {k:'신인 지명',note:p.draft.rd!=null&&p.draft.no!=null?`${p.draft.y} ${dpkTxt(p.draft)}`:`${p.draft.y} 신인 입단`}; /* 카페 12-01 피카즈: 시작 세계 선수는 라운드·순번 기록이 없어 undefined로 보였다 */
   if(p.acq&&p.acq.tid===t&&(p.acq.y===y0||p.acq.y===y0-1))return {k:ACQ_K[p.acq.k]||'입단',note:''};
   const nm=t!=null&&G.teams[t]?tname(t):''; const st=nm?(p.story||[]).filter(s=>s.k==='move'&&(s.y===y0||s.y===y0-1)&&String(s.t).includes(nm)).pop():null;
   if(st)return {k:/트레이드/.test(st.t)?'트레이드':/FA/.test(st.t)?'FA 계약':/무적|방출/.test(st.t)?'방출 후 계약':/복귀/.test(st.t)?'해외 복귀':'이적',note:st.t};
@@ -26,6 +26,8 @@ function pfJoin(p,t,y0,first){
   if(first&&p.dev)return {k:'육성선수 입단',note:''};
   return {k:first?'입단':'이적',note:''}; }
 function pfAwardsY(p,y){ const L=(p.aw||[]).filter(a=>String(a).startsWith(String(y))).map(a=>String(a).slice(5)); for(const h of G.history||[])if(h.y===y&&h.champ!=null&&(p.hist||[]).some(r=>r.y===y&&r.lvl==='1군'&&r.t===h.champ))L.push('우승'); return L; }
+/* cafe 12-02 aging notes for a season row: a skill that collapsed the winter before, the arrival medical for an overseas veteran */
+function pfAgeTags(p,r){ const T=[]; for(const e of (p.agCl||[]))if(e.y+1===r.y)T.push('노쇠: '+agClTxt(e)); const a=p.arrD; if(a&&a.d>=4&&a.tid===r.t&&(a.fy??a.y)===r.y)T.push('입국 후 기량 하락'); return T; }
 function pfHistRows(p){ if(!p)return [];
   const H=(p.hist||[]).filter(h=>h&&h.y!=null), rows=[];
   const keys=[]; for(const h of H){ const k=h.y2?`${h.y}~${h.y2}:${h.t}`:`${h.y}:${h.t}`; if(!keys.includes(k))keys.push(k); }
@@ -45,7 +47,7 @@ function pfHistRows(p){ if(!p)return [];
       else if(r.prevL)r.how={k:'이전 소속',note:''};
       else { const m=(G.moves||[]).find(m=>m.pid===p.id&&m.t==='해외 진출'&&(m.y===r.y||m.y===r.y-1)); r.how={k:m?'해외 진출':'해외 리그',note:m?m.note:''}; } }
     if(r.kbo&&MY&&String(MY.unit)==='상무'&&r.y>=MY.y0&&r.y<=MY.y1&&r.lg==='2군')r.sm=1;
-    r.aw=r.kbo?pfAwardsY(p,r.y):[]; prev=key; }
+    r.aw=r.kbo?pfAwardsY(p,r.y):[]; if(r.kbo)r.ag=pfAgeTags(p,r); prev=key; }
   return rows.sort((a,b)=>b.y-a.y||(b.kbo?1:0)-(a.kbo?1:0)||(b.now?1:0)-(a.now?1:0)); }
 /* one season, every part (regular season 1군/2군 by club, postseason, national team, overseas) for the detail box under the table */
 function pfSeasonParts(p,y){ const L=[];

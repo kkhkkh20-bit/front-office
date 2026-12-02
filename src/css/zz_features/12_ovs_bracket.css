@@ -1,0 +1,9 @@
+/* Overseas league postseason bracket (16b ovlBracketView). */
+/* 해외 리그 포스트시즌 대진표(16b ovlBracketView) */
+.obr{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;overflow-x:auto}.obr.one{grid-template-columns:1fr auto}.obr-side h4{text-align:center;margin:0 0 6px;font-size:13px;color:var(--muted)}.obr-cols{display:flex;gap:10px;justify-content:flex-start}.obr-side.r .obr-cols{justify-content:flex-end}
+.obr-col{display:flex;flex-direction:column;justify-content:space-around;gap:10px;min-width:150px}.obr-rn{display:block;text-align:center;font-size:12px;color:var(--muted);margin-bottom:2px}
+.obr-m{border:1px solid var(--line);border-radius:6px;overflow:hidden;background:rgba(255,255,255,.03)}.obr-m>i{display:block;font-style:normal;font-size:10.5px;color:var(--muted);padding:2px 8px}.obr-t{display:flex;justify-content:space-between;gap:8px;padding:5px 8px;font-size:13px;opacity:.55}.obr-t.w{opacity:1;font-weight:700;background:rgba(79,163,255,.14)}.obr-t sup{font-size:9px;margin-left:2px;color:var(--muted)}.obr-t b{font-variant-numeric:tabular-nums}
+.obr-fin{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:190px}.obr-ch{font-size:16px}.obr-fin .obr-m{width:100%;border-color:#d9a521}
+@media(max-width:700px){.obr{grid-template-columns:1fr;}.obr-cols{flex-direction:column}.obr-side.r .obr-cols{flex-direction:column-reverse}}
+.obr-col{min-width:124px}.obr-t span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.obr-t sup{vertical-align:super;line-height:0}.obr-cols{gap:8px}.obr{gap:8px}.obr-fin{min-width:170px}
+.obr-sd{font-style:normal;font-size:10px;color:var(--muted);margin-right:4px;display:inline-block;min-width:8px}

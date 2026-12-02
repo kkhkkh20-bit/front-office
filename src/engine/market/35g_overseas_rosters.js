@@ -162,8 +162,8 @@ function ovrNewYear(){
   const S=G?.ovr;if(!S||S.ny>=G.year)return 0;S.ny=G.year;
   withRng(rngHash('ovr-year',G.year,S.nid,S.L.length),()=>{
     for(const e of S.L){
-      e.a++;ovqRosterAgeSync(e);const o=wpsOvr(e),age=e.a<=24?1:e.a<=27?.4:e.a<=30?0:e.a<=33?-.7:-1.7,up=e.a<=28?Math.min(Math.max(0,(e.pt||o)-o),rnd(0,1.4)):0,z=N(0,.45);
-      for(const k in e.r)e.r[k]=Math.round(clamp(e.r[k]+age+up+z,20,80)*10)/10;
+      e.a++;ovqRosterAgeSync(e);const r0c={...e.r},o=wpsOvr(e),age=e.a<=24?1:e.a<=27?.4:e.a<=30?0:e.a<=33?-.7:-1.7,up=e.a<=28?Math.min(Math.max(0,(e.pt||o)-o),rnd(0,1.4)):0,z=N(0,.45);
+      for(const k in e.r)e.r[k]=Math.round(clamp(e.r[k]+age+up+z,20,80)*10)/10; try{ agClCompact(e,r0c); }catch(x){} /* cafe 12-02 uneven aging (04c) */
       e.pt=Math.max(e.pt||0,wpsOvr(e));if(e.a>=34)e.t='v';else if(e.a>=26)e.t='r';
       delete e.osf;delete e.osn;e.cu=ovrLine(e,G.year,wpsInjRoll(e));ovrRecruitSnapshotSync(e);
     }
@@ -245,11 +245,16 @@ function ovrLifecycleWeek(){
   if(f>=.12&&f<=.92){
     const movable=e=>!e.ret&&!e.out&&!ovrOpportunityActive(e)&&e.ct?.y>0;
     for(let c=0;c<OVL_C.MLB.length;c++){
-      if(withRng(rngHash('ovr-affiliate-week',week,c),()=>R())>=.2)continue;
-      const people=[...(G.wps?.L||[]),...ovrAll()],down=people.filter(e=>e.lg==='MLB'&&e.c===c&&movable(e)).filter(e=>{const h=ovrObserved(e);return h&&(e.P?h.outs>=30&&h.er*27/Math.max(1,h.outs)>=5.5:h.pa>=45&&bRate(wpsH(h,false)).ops<.66);}).sort((a,b)=>wpsOvr(a)-wpsOvr(b)||a.i-b.i);
+      if(withRng(rngHash('ovr-affiliate-week',week,c),()=>R())>=.45)continue; /* owner 12-01 '트리플A·메이저 연계가 잘': .2 → .45, 강등 기준 ERA 5.5→5.0 · OPS .660→.690 */
+      const people=[...(G.wps?.L||[]),...ovrAll()],down=people.filter(e=>e.lg==='MLB'&&e.c===c&&movable(e)).filter(e=>{const h=ovrObserved(e);return h&&(e.P?h.outs>=30&&h.er*27/Math.max(1,h.outs)>=5.0:h.pa>=45&&bRate(wpsH(h,false)).ops<.69);}).sort((a,b)=>wpsOvr(a)-wpsOvr(b)||a.i-b.i);
       for(const d of down){const up=people.filter(e=>e.lg==='AAA'&&e.c===c&&movable(e)&&ovrRole(e)===ovrRole(d)&&e.a<=32&&wpsOvr(e)>=Math.max(wpsSt('MLB')-4,wpsOvr(d)+5)).sort((a,b)=>wpsOvr(b)-wpsOvr(a)||a.i-b.i)[0];if(up&&ovrSwap(d,up,'같은 산하 구단 승격·강등')){n++;break;}}
     }
     if(withRng(rngHash('ovr-trade-week',week),()=>R())<.35){const people=[...(G.wps?.L||[]),...ovrAll()].filter(e=>movable(e)&&e.lg==='AAA'&&e.ct.mi),rank=e=>rngHash('ovr-trade-person',week,e.i);people.sort((a,b)=>rank(a)-rank(b)||a.i-b.i);const a=people[0],b=a&&people.find(e=>e.c!==a.c&&ovrRole(e)===ovrRole(a));if(b&&ovrSwap(a,b,'해외 구단 간 트레이드 · 기존 계약 승계'))n++;}
+    /* MLB 마감 트레이드(owner 12-01 "해외 구단끼리도 트레이드가 일어나야"): 시즌 35~65% 구간, 주마다 30%. 하위 1/3 구단의 28세 이상 주전급을 상위 1/3 구단의 같은 보직 약한 선수와 맞바꾼다(우승 경쟁 구단이 보강). 별도 난수 */
+    if(f>=.35&&f<=.65&&withRng(rngHash('ovr-mlb-trade-week',week),()=>R())<.3){ const nC=OVL_C.MLB.length, rk=c=>{ try{ return ovlTeamRec('MLB',c,G.year)?.rk??99; }catch(x){ return 99; } }, cs=[...Array(nC).keys()].sort((x,y)=>rk(x)-rk(y)||x-y), top=cs.slice(0,Math.ceil(nC/3)), low=cs.slice(-Math.ceil(nC/3)), people=[...(G.wps?.L||[]),...ovrAll()].filter(e=>movable(e)&&e.lg==='MLB');
+      const pick=k=>rngHash('ovr-mlb-trade',week,k); const seller=low.slice().sort((x,y)=>pick(x)-pick(y))[0], buyer=top.slice().sort((x,y)=>pick(x)-pick(y))[0];
+      const vet=people.filter(e=>e.c===seller&&e.a>=28).sort((x,y)=>wpsOvr(y)-wpsOvr(x)||x.i-y.i)[0], back=vet&&people.filter(e=>e.c===buyer&&ovrRole(e)===ovrRole(vet)&&wpsOvr(e)<wpsOvr(vet)).sort((x,y)=>wpsOvr(x)-wpsOvr(y)||x.i-y.i)[0];
+      if(vet&&back&&ovrSwap(vet,back,'MLB 마감 트레이드 · 우승 경쟁 구단 보강'))n++; }
   }
   n+=ovrOpportunityWeek();ovrLineupsUpdate();return n;
 }

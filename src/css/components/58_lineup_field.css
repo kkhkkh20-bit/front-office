@@ -16,7 +16,7 @@ button.lf-m{cursor:pointer}button.lf-m:hover{background:rgba(18,24,36,.74);borde
 .lf-m.sp .av{box-shadow:0 0 0 2px rgba(240,198,74,.55)}
 .lf-no{position:absolute;left:-10%;top:-4%;display:grid;place-items:center;min-width:clamp(14px,2.6cqw,19px);height:clamp(14px,2.6cqw,19px);padding:0 3px;border-radius:999px;background:rgba(10,14,22,.82);color:#e8edf2;font:700 clamp(8.5px,1.45cqw,11px)/1 var(--f-num);font-style:normal;border:1px solid rgba(255,255,255,.3);white-space:nowrap}
 .lf-m.sp .lf-no{color:#f0c64a;border-color:rgba(240,198,74,.55);font-family:inherit;font-size:clamp(8px,1.3cqw,10.5px)}
-.lf-ov{position:absolute;right:-14%;bottom:-4%}.lf-ov .rc{min-width:clamp(18px,3.2cqw,25px);font-size:clamp(9.5px,1.55cqw,12.5px);line-height:clamp(13px,2.3cqw,17px);padding:0 3px;border-radius:3px;box-shadow:none;border:0}
+.lf-ov{position:absolute;right:-30%;bottom:-6%} /* owner 12-02: chip sat on the face; keep it mostly outside the photo */.lf-ov .rc{min-width:clamp(16px,2.6cqw,22px);font-size:clamp(9px,1.3cqw,11.5px);line-height:clamp(12px,1.9cqw,15px);padding:0 2px;border-radius:3px;box-shadow:none;border:0}
 .lf-nb{align-self:stretch;margin:0 4px;padding:1px 2px;border-radius:4px;background:rgba(255,255,255,.06);color:#fff;display:flex;flex-direction:column;min-width:0}
 .lf-m b{font-size:clamp(10px,1.9cqw,15px);font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 2px rgba(0,0,0,.5)}
 .lf-m em{font-style:normal;font-size:clamp(8.5px,1.35cqw,11.5px);font-weight:500;opacity:.68;line-height:1.15;white-space:nowrap}
@@ -41,7 +41,7 @@ body .cs-prep[data-view=field] .cs-prep-teams{display:grid;grid-template-columns
 body .cs-prep[data-view=field] .cs-prep-teams>section.cs-pcard[hidden]{display:grid}
 .cs-prep[data-view=field] .cs-prep-side{display:none}
 .cs-prep[data-view=field] .cs-pcard>.cs-lfw{justify-content:flex-end}.cs-prep[data-view=field] .cs-pcard+.cs-pcard>.cs-lfw{justify-content:flex-start}
-@media(max-width:700px){.cs-prep-heading .cs-prep-view{margin-left:auto}body .cs-prep .cs-prep-view button{padding:3px 8px;font-size:11px;min-height:26px}.cs-prep-view button>span{display:none}}
+@media(max-width:700px){.cs-prep-heading .cs-prep-view{margin-left:auto}body .cs-prep .cs-prep-view button{padding:3px 8px;font-size:12px;min-height:26px}.cs-prep-view button>span{display:none}}
 /* 휴대폰: 두 팀을 위아래로(목록과 같은 틀). 머리글은 보기 전환만 */
 @media(max-width:700px){
  body .cs-prep .cs-prep-heading{display:flex;flex-wrap:nowrap}

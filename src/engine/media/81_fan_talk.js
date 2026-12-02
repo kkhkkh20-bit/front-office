@@ -281,7 +281,7 @@ function newsFacts(n,c){ const t=String(n?.t||''),x=t+' '+String(n?.b||''),F={p:
   else if((m=x.match(/(\d+(?:\.\d)?)이닝 (\d+)실점/))){ F.IP=m[1]; F.ER=+m[2]; F.q=F.p; }
   if(F.IP){ const ip=Math.floor(+F.IP)+(+F.IP%1)*10/3; if(ip>0)F.era=(F.ER*9/ip).toFixed(2); }
   F.K=g(/(\d+)탈삼진/); F.age=g(/(\d{2})세/); F.rk=g(/(\d+)위/); F.won=g(/(\d+)억/); F.d=g(/(\d+)일(?:을 쉰| 만에)/);
-  m=x.match(/(?<![가-힣])([가-힣]{3}) 감독(?=[:"( ])/); if(m&&!/(?:^|\s)[가-힣]{2} $/.test(x.slice(0,m.index)))F.M=m[1];
+  m=x.match(/(?:^|[^가-힣])([가-힣]{3}) 감독(?=[:"( ])/); if(m&&!/(?:^|\s)[가-힣]{2} $/.test(x.slice(0,m.index)))F.M=m[1];
   m=x.match(/"([^"]{4,22}?)[.!]?"/); if(m)F.Q=m[1];
   return F; }
 /* 기사 종류와 사실로 반응 묶음을 고른다 */

@@ -333,4 +333,4 @@ export function ulAutoDue(A, now, h, alb) {
   return { due: !!why, why, day, upload: !!why && (h !== A.h || !!A.pend) };
 }
 /* 직접 '지금 덱으로 다시 등록': 하루 한 번(한국시간 날짜) */
-export const ulManOk = (A, now) => !A || A.man !== ulDayId(now);
+export const ulManOk = (A, now) => true; /* owner 12-02: re-register the deck freely; the server still caps changed decks at UL_REG_DAY (20) a day. Was once per Korean day (A.man) */

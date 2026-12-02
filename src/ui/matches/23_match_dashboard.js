@@ -77,7 +77,15 @@ function mdPreBat(g,id){ const q=mdRow(g,id); if(q&&Array.isArray(q.pre))return 
 /* 라인업 시즌 칸: 경기 전 기록 + 이 장면까지 오늘 기록(라이브 중계와 같게 장면마다 늘어난다) */
 function mdSeasonBat(id,g,r){ try{ const b=g?mdPreBat(g,id):null; if(!b){ const h=curLine(G.players[id]); return h&&h.ab?`${fmt3(bRate(h).avg)} · ${h.hr||0}홈런`:'-'; }
   const ab=b.ab+(r&&r.ab||0), h=b.h+(r&&r.h||0), hr=b.hr+(r&&r.hr||0); return ab?`${fmt3(h/ab)} · ${hr}홈런`:'-'; }catch(e){ return '-'; } }
+/* 오늘 타석 요약(owner 12-01: 좌우 패널 타순에 시즌 성적 대신 오늘 결과, 하단 선수단 바 정보를 여기로). 시즌은 마우스를 올리면 */
+function mdTodayBat(r){ if(!r)return '대기'; const pa=(r.ab||0)+(r.bb||0)+(r.hbp||0); if(!pa)return '대기'; return [`${r.ab}타수 ${r.h}안타`,r.hr?`${r.hr}홈런`:'',r.bb?`${r.bb}볼넷`:'',r.so?`${r.so}삼진`:''].filter(Boolean).join(' '); }
 function mdLineup(g,side,s){return s.teams[side].lineup.map((x,i)=>{const p=mdPlayer(g,x.id),r=s.players[x.id]||{ab:0,h:0},active=x.id===s.batter,hand=p.bt==='좌'?'좌':p.bt==='양'?'양':'우';return `<button class="md-lineup-row${active?' current':''}" data-a="castPlayer" data-v="${x.id}"><i>${i+1}</i><span title="${esc(p.name)}">${esc(p.name)}</span><em><span class="md-lineup-hand">${hand} · </span>${esc(x.pos||'—')}</em><small>${mdSeasonBat(x.id,g,s.players[x.id])}</small><b>${r.ab}타수 ${r.h}안타</b></button>`;}).join('');}
+/* 공격 쪽 벤치(대타·대주자 후보, owner 12-01): 타순에 없는 1군 야수. 지금 투수와 좌우 상성(반대 손이면 유리) */
+function mdBench(g,side,s){ try{ const tid=side==='h'?g.home:g.away, inL=new Set(s.teams[side].lineup.map(x=>x.id)), def=side==='h'?'a':'h', pid=s.teams[def].pitcher, pt=pid&&G.players[pid]?G.players[pid].th:null;
+  const L=(typeof actOf==='function'?actOf(tid):[]).filter(p=>!p.isP&&!inL.has(p.id)&&(typeof healthy!=='function'||healthy(p))).sort((a,b)=>ovr(b)-ovr(a)).slice(0,6); if(!L.length)return '';
+  return `<div class="md-bench"><b>벤치 · 대타·대주자</b>${L.map(p=>{ const bt=p.bt==='좌'?'좌':p.bt==='양'?'양':'우', adv=pt&&(bt==='양'||(bt==='좌')!==(pt==='좌')), sp=p.spd??(p.r&&p.r.spd); return `<button data-a="castPlayer" data-v="${p.id}"><span>${esc(p.name)}</span><em>${bt}타 · ${esc(posLabel?posLabel(p):p.pos)}</em><small class="${adv?'good':'muted'}">${pt?(adv?'투수 상대 유리':'같은 손'):''}</small></button>`; }).join('')}</div>`; }catch(e){ return ''; } }
+/* 수비 쪽 다음 타자 3명 좌우(불펜 판단, owner 12-01) */
+function mdNext3(g,side,s){ try{ const atk=side==='h'?'a':'h', L=s.teams[atk].lineup, i=Math.max(0,L.findIndex(x=>x.id===s.batter)); const N=[1,2,3].map(k=>L[(i+k)%L.length]).filter(Boolean).map(x=>{ const p=mdPlayer(g,x.id); return `${esc(p.name)}(${p.bt==='좌'?'좌':p.bt==='양'?'양':'우'})`; }); return N.length?`<div class="md-next3 small">다음 타자 ${N.join(' · ')}</div>`:''; }catch(e){ return ''; } }
 /* 불펜(사용자 11-16, OOTP 불펜 위젯 참고): 1군 구원 투수와 이 시점까지 등판 여부. 경기 뒤 일을 미리 알려 주지 않도록 지금 장면까지 나온 투수만 '등판'으로 표시한다 */
 function mdBullpen(g,side,s){ try{ const tid=side==='h'?g.home:g.away, seen=new Set((s.teams[side].pitchers||[]).concat(s.teams[side].pitcher?[s.teams[side].pitcher]:[])); const L=(typeof actOf==='function'?actOf(tid):[]).filter(p=>p.isP&&!isSPr(p)); if(!L.length)return ''; const latest=(G.games||[])[0]===g&&!/차전$/.test(g.kind||''); /* 등판일(lastApp·prevApp)은 지금 값이라 가장 최근 경기에서만 정확하다 */
   const rest=p=>{ if(!latest)return null; const last=p.lastApp===g.day?p.prevApp:p.lastApp; if(last==null)return {t:'휴식 충분',c:''}; const d=g.day-last; if(d<=1){ const prev=p.lastApp===g.day?null:p.prevApp; return {t:prev!=null&&last-prev<=1?'이틀 연속 등판':'어제 등판',c:'r'}; } return {t:d>=4?'휴식 충분':`휴식 ${d-1}일`,c:d===2?'y':''}; }; /* 이 경기 전 마지막 등판 기준 */
@@ -154,8 +162,8 @@ function castDashboardRoster(g,s){
 }
 function castDashboardUpdate(g,k){
   if(!document.querySelector('.match-dashboard'))return;
-  const s=castDashboardSnapshot(g,k);
-  for(const side of ['a','h']){const T=s.teams[side];mdSet('md-role-'+side,s.finished?'종료':side===s.attack?'공격':'수비');mdSet('md-field-'+side,mdMiniField(g,side,s));mdSet('md-lineup-'+side,mdLineup(g,side,s));mdSet('md-pitcher-'+side,`${s.legacy?'이전 기록 · 위치 일부 참고 · ':''}마운드 <b>${T.pitcher?esc(mdPlayer(g,T.pitcher).name):'기록 없음'}</b>${mdBullpen(g,side,s)}`);}
+  const s=castDashboardSnapshot(g,k),c=UI.cast;
+  for(const side of ['a','h']){const T=s.teams[side];mdSet('md-role-'+side,s.finished?'종료':side===s.attack?'공격':'수비');mdSet('md-field-'+side,mdMiniField(g,side,s));mdSet('md-lineup-'+side,mdLineup(g,side,s));mdSet('md-pitcher-'+side,side===s.attack&&!s.finished?mdBench(g,side,s):`${s.legacy?'이전 기록 · 위치 일부 참고 · ':''}마운드 <b>${T.pitcher?esc(mdPlayer(g,T.pitcher).name):'기록 없음'}</b>${s.finished?'':mdNext3(g,side,s)}${mdBullpen(g,side,s)}`); /* 공격 쪽은 벤치, 수비 쪽은 마운드·다음 타자·불펜(owner 12-01) */}
   mdSet('md-ticker',mdTicker(g,s));  mdSet('md-stats',mdStats(g,s));mdSet('md-events',mdEvents(g,s));mdSet('md-hits',mdHitBars(g,s));mdSet('md-flow',mdFlowChart(g,s,false));mdSet('md-prob',mdFlowChart(g,s,true));mdSet('md-linescore',mdScoreLine(g,s));
   mdSet('cs-vs',mdDuel(g,s));mdSet('cs-faces',mdFaces(g,s));mdSet('cs-mgr',mdMgr(g,s));
   castDashboardRoster(g,s);

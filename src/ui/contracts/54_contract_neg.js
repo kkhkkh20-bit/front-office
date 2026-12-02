@@ -9,11 +9,12 @@ function ngtExtDem(p,y){ return extDemandAll(p,y); }
 function ngtDemand(N){ const p=G.players[N.id];
   if(N.k==='fa')return termsDemand(p,'fa',{annual:faWantA(p),years:p.ask.years});
   if(N.k==='ret'){ const y=N.T.years||((p.retAsk||{}).yrs)||1; return {years:y,annual:ovsRetWant(p,y),bonus:0,opt:0,role:null,ntc:false}; }
-  if(N.k==='ext'){ const y=N.T.years; const d=ngtExtDem(p,y); const ag=hasAgent(p)?agentOf(p):null; const k=ag?agRel(ag):50; const est=round5(d*(1+(k>=60?0:k>=40?.03:.06)+hn('xe'+G.year,p.id)*.02)); return termsDemand(p,'ext',{annual:est,years:y}); }
+  if(N.k==='ext'){ const y=Math.max(N.T.years||1,typeof extMinY==='function'?extMinY(p)||1:1); /* fill-to-demand meets the agent minimum (Codex review 12-02: a 1-year draft burned a negotiation turn) */ const d=ngtExtDem(p,y); const ag=hasAgent(p)?agentOf(p):null; const k=ag?agRel(ag):50; const est=round5(d*(1+(k>=60?0:k>=40?.03:.06)+hn('xe'+G.year,p.id)*.02)); return termsDemand(p,'ext',{annual:est,years:y}); }
   const n=salNeg(N.id); return {years:1,annual:n?n.ask:p.sal,bonus:0,opt:0,role:null,ntc:false}; }
 const ngtClean=T=>{ const X={...T}; delete X.ov; return X; };
 function ngtOpen(k,id){ const p=G.players[id]; if(!p)return; let T;
-  if(k==='fa'){ const o=G.fa&&G.fa.offers[id]; T=o&&o.terms?{...o.terms}:termsDemand(p,'fa',{annual:faWantA(p),years:p.ask.years}); }
+  if(k==='fa'){ const o=G.fa&&G.fa.offers[id], u=UI.offer&&UI.offer.id===id?UI.offer:null; /* 조건 추가는 지금 넣어 둔 제시(입력 중인 값 → 낸 제시)에서 시작한다. 요구대로 채우기는 따로 누를 때만(겨울 리뷰 12-02) */
+    if(!u&&o&&o.terms)T={...o.terms}; else { const s=u||o; const D=termsDemand(p,'fa',{annual:faWantA(p),years:p.ask.years}); T=s&&s.annual>0&&s.years>0?{...D,years:s.years,annual:s.annual,bonus:0,opt:0,role:null,ntc:false}:D; } }
   else if(k==='ext'){ const ec=p.extCounter&&p.extCounter.until>=G.day&&p.extCounter.terms?p.extCounter:null; /* 기한이 지난 역제안은 기본값으로 쓰지 않는다(검수 11-09s) */ const y=ec?ec.years:p.age<=29?4:p.age<=32?3:2; T=ec?{...ec.terms}:{...termsDemand(p,'ext',{annual:ngtExtDem(p,y),years:y}),role:null}; T.annual=round5(Math.max(MIN_SAL,T.annual*.94)); }
   else if(k==='ret'){ const q=p.retAsk; if(!q||p.retFrom!==G.user)return; const c=q.ng&&q.ng.ctr; T={years:c?c.yrs:q.yrs,annual:c?c.sal:q.sal,bonus:0,opt:0,role:null,ntc:false}; }
   else { const n=salNeg(id); T={years:1,annual:n?(n.cur??n.off):p.sal,bonus:0,opt:0,role:null,ntc:false}; }
@@ -80,7 +81,7 @@ function ngtReopenTxt(N,R){ const p=G.players[N.id]; if(R.st==='closed'){ if(N.k
   return `${dmd(R.next)}부터 다시 제안할 수 있습니다(협상 접음: ${CT_COOL_DAYS}일 뒤 다시 열림).`; }
 /* 라운드 상태(FA: G.fa.neg · 비FA: p.extNg) */
 function ngtRound(N){ const p=G.players[N.id]; if(N.k==='sal')return null; if(N.k==='ret'){ const q=p.retAsk; if(!q)return null; const S=ovsRetNeg(p); return {S,RM:RET_ROUNDS,n:S.n||0,cool:null,last:(S.n||0)===RET_ROUNDS-1,end:q.exp??null}; } const S=N.k==='fa'?(G.fa&&G.fa.neg&&G.fa.neg[p.id])||{}:p.extNg||{}; const ag=hasAgent(p)||N.k==='fa'?agentOf(p):null; const RM=N.k==='fa'?agRoundsMax(p):ctRoundsMax(ag);
-  const cool=S.fold!=null&&S.fold>G.day?S.fold:null; return {S,RM,n:S.rounds||0,cool,last:!cool&&(S.rounds||0)===RM-1,end:S.d0!=null?S.d0+CT_ROUND_DAYS:null}; }
+  const cool=S.fold!=null&&S.fold>G.day?S.fold:null, expired=N.k!=='fa'&&!cool&&S.d0!=null&&G.day-S.d0>CT_ROUND_DAYS&&(S.rounds||0)>0; /* same as ctGate days (Codex long play 12-02: expired window still offered a proposal) */ return {S,RM,n:S.rounds||0,cool,expired,last:!cool&&(S.rounds||0)===RM-1,end:S.d0!=null?S.d0+CT_ROUND_DAYS:null}; }
 /* 제안 결과 줄: 합의·역제안·거절·검토 중·결렬·접음과 다음에 할 수 있는 일 */
 function ngtResOf(N){ const p=G.players[N.id]; if(N.res){ if(N.k==='fa'&&N.res.st==='wait'&&!(G.fa&&G.fa.offers&&G.fa.offers[N.id]))return null; /* 철회한 제안은 '검토 중'이 아니다(검수 11-09r) */ return N.res; }
   if(N.k==='ext'&&p.extLast&&G.day-p.extLast.d<=6){ const c=p.extCounter&&p.extCounter.until>=G.day; const nx=extNextDay(p); if(p.extLast.st==='counter'&&c)return {st:'counter'}; if(nx)return {st:'fold',next:nx}; }
@@ -152,6 +153,15 @@ function ngtChat(N,D){ const p=G.players[N.id]; const ag=hasAgent(p)||N.k==='fa'
   const left=R?Math.max(0,R.RM-Math.min(R.n,R.RM)):0; const md=fn?fn.mood:N.k==='fa'?faMood0(p):null; const mc=md==null?'':md>=60?'good':md>=35?'warn':'bad';
   const rd=R?`<div class="ng-rdw"><div class="ng-kpi"><div class="ng-kp ${R.cool?'bad':left<=1?'warn':''}"><i>남은 제안 횟수</i><b class="num">${R.cool?'중단':`${left}회`}</b><em>${R.cool?`${dsh(R.cool)}부터 다시`:`${R.RM}회 중 ${Math.min(R.n,R.RM)}회 사용${R.end!=null?` · ${dsh(R.end)}까지`:''}`}</em></div>${md!=null?`<div class="ng-kp ${mc}"><i>협상 분위기</i><b class="num">${md} · ${ngtMoodLab(md)}</b><em>${FA_CLOSE_MOOD} 아래로 내려가면 결렬</em><span class="gauge"><i style="width:${md}%;background:var(--${mc})"></i></span></div>`:''}</div>${R.last?'<div class="ng-rd small"><span class="warn">다음 제안이 마지막입니다</span></div>':''}</div>`:'<div class="ng-rd small"><span>한 주에 한 번 제시</span></div>';
   return `<aside class="ng-chat${N.chatOpen?' open':''}">${head}${rd}<div class="ng-msgs" aria-live="polite">${ngtMsgs(N,D,ag)}</div><button class="ng-more small" data-a="ngtChat">${N.chatOpen?'대화 접기':'대화 전체 보기'}</button>${C?ngtCtrCard(N,C):''}</aside>`; }
+/* 협상 왼쪽 선수 카드(owner 12-01, 농구 FM류 협상 화면 참고): 능력·유형·성격·기분·원하는 조건·부상 */
+function ngtPlayer(N,D){ const p=G.players[N.id]; if(!p)return ''; try{ initPers(p); }catch(e){} const rp=scoutReport(p), r=(k,l)=>`<div><dt>${l}</dt><dd>${esc(mentalRead(p,k).t)}</dd></div>`;
+  let sty=''; try{ sty=RF_STY_L[rfStyleOf(p.r,!!p.isP,p.isP?(isSPr(p)?'SP':'RP'):null)]||''; }catch(e){}
+  const mor=p.mor??60, ml=mor>=75?'좋음':mor>=55?'보통':mor>=40?'불만':'나쁨', inj=(p.injHist||[]).filter(h=>h&&h.y>=G.year-2).length;
+  const want=D&&D.annual?`${D.years?D.years+'년 · ':''}연 ${money(D.annual)}${D.bonus?` · 계약금 ${money(D.bonus)}`:''}`:'-';
+  return `<section class="ng-pl"><div class="ng-pl-h">${avImg(p)}<div><b>${esc(p.name)}</b><span class="small muted">${esc(posLabel(p))} · ${p.age}세${(p.isP?p.th:p.bt)?` · ${esc(p.isP?p.th:p.bt)}${p.isP?'투':'타'}`:''}</span></div></div>
+    <dl class="ng-pl-d"><div><dt>현재 · 잠재</dt><dd>${rchipRep(rp)}</dd></div>${sty?`<div><dt>유형</dt><dd>${esc(sty)}</dd></div>`:''}<div><dt>원하는 조건</dt><dd>${esc(want)}</dd></div><div><dt>지금 계약</dt><dd>${money(p.sal)} · ${esc(ctText(p))}</dd></div></dl>
+    <h4>성격 · 기분</h4><dl class="ng-pl-d">${r('pro','성실함')}${r('amb','야망')}${r('loy','충성')}${r('temp','기질')}<div><dt>지금 기분</dt><dd class="${mor>=55?'good':mor<40?'bad':''}">${ml}</dd></div></dl>
+    ${inj?`<p class="small warn">최근 2시즌 부상 ${inj}번</p>`:''}<p class="small muted">성격은 스카우트·코치가 파악한 만큼만 보입니다. 충성이 높으면 우리 구단에 남는 쪽을, 야망이 높으면 돈과 우승을 더 봅니다.</p></section>`; }
 function ngtSheet(){ const N=UI.ngt; const p=G.players[N.id]; if(!p)return ''; const D=ngtDemand(N); const T=N.T;
   const fn=N.k==='fa'&&G.fa&&G.fa.neg?G.fa.neg[p.id]:null; const [gc,gt]=ngtGap(N,D); const R=ngtRound(N); const C=ngtCtr(N);
   const closed=fn&&fn.closed&&!(N.k==='fa'&&faReopenOk(p.id)); /* 다시 열 수 있는 날이 되면 제안 버튼을 살린다 */
@@ -162,8 +172,9 @@ function ngtSheet(){ const N=UI.ngt; const p=G.players[N.id]; if(!p)return ''; c
     <div class="sheet-head"><div class="ng-h">${avImg(p)}<div><span class="eyebrow">${NGT_K[N.k]} · ${esc(posLabel(p))} · ${p.age}세</span><h2 class="sec">${esc(p.name)}</h2><span class="small muted">${N.k==='ret'&&p.retAsk?`${esc(p.retAsk.lg||'해외')} ${p.retAsk.n||''}년 뒤 복귀 · ${p.retAsk.post?'보류권(우리 구단과만 계약)':'원소속 우선협상'} · 기한 ${dsh(p.retAsk.exp)}`:N.k==='fa'?`${p.faGrade}등급 FA · 관심 구단 ${nAI}곳 · 마감 ${dsh(dl)}(D-${Math.max(0,dl-G.day)})`:`지금 연봉 ${money(p.sal)} · ${ctText(p)}`}${!p.foreign&&N.k!=='sal'?` · ${esc(milText(p))}`:''}</span></div></div><button class="x" data-a="ngtClose" aria-label="닫기">×</button></div>
     ${ngtResHtml(N)}
     <div class="ng3">
-      ${ngtReport(N,D)}
-      <section class="ng-mid">
+      ${ngtPlayer(N,D)}
+      ${ngtChat(N,D)}
+      <div class="ng-right"><section class="ng-mid">
         ${N.k==='ext'?(()=>{ const x=extParts(p,T.years); const m=Math.round((x.mkt-1)*100); return `<div class="ng-why"><span class="eyebrow">요구액 근거 · 전력분석팀</span><p class="small">${x.ytf?`FA까지 ${x.ytf}시즌`:'지금 FA 자격'} · FA 시장 분위기 <b>${faMktLabel(x.mkt)}</b>(${m>=0?'+':''}${m}%) · 예상 FA 시장가 연 <b>${money(x.expFA)}</b></p><p class="small muted keep">${x.why.map(esc).join(' · ')}</p>${(()=>{ const fl=extFloor(p,T.years), d=ngtExtDem(p,T.years); return fl&&d<=fl?`<p class="small">${T.years}년 하한 연 <b>${money(fl)}</b> = 지금 연봉 ${money(p.sal)}${fl<p.sal?(extFloor(p,1)>=p.sal?` − ${T.years}년 보장 할인 ${Math.round((1-fl/p.sal)*100)}%`:'의 감액 한도'):''} · 예상 FA 시장가보다 높아 요구가 이 하한 근처입니다</p>`:''; })()}</div>`; })():''}
         ${ngtMil(N)}${p.postPromise&&p.team===G.user?`<div class="ng-mil small"><b>포스팅 약속</b> ${p.postPromise}년 포스팅 허락을 약속했습니다. 이 계약을 맺어도 약속은 남습니다.</div>`:''}
         ${!ngtSim(N)?`<div class="seg ng-tabs" role="tablist" aria-label="협상 탭"><button role="tab" aria-selected="${N.tab!=='prom'}" class="${N.tab!=='prom'?'on':''}" data-a="ngtTab" data-v="terms">조건</button><button role="tab" aria-selected="${N.tab==='prom'}" class="${N.tab==='prom'?'on':''}" data-a="ngtTab" data-v="prom">약속${pmCount(T)?` ${pmCount(T)}`:''}</button></div>`:''}
@@ -171,7 +182,7 @@ function ngtSheet(){ const N=UI.ngt; const p=G.players[N.id]; if(!p)return ''; c
         ${N.k==='ext'&&N.kept?`<div class="note warn small">기간을 바꿨지만 직접 정한 금액은 그대로 두었습니다. ${T.years}년 기준 요구는 ${esc(termsTxt(D,true))}입니다.</div>`:''}
         <div class="ng-tot ng-gap ${gc}"><span><i>제안서</i><b class="num">${N.k==='sal'?money(T.annual):`${T.years}년 총 ${money(tot)}`}</b></span><span><i>요구 대비</i><b>${gt}</b></span>${allLk?'<span class="small warn">금액을 모두 잠갔습니다. 모자라면 에이전트가 풀 잠금을 알려 줍니다.</span>':''}${N.k==='fa'?`<span class="small muted">${esc(agCtxTxt(p,nAI,dl)||'아직 다른 구단 제안은 없습니다.')}</span>`:''}</div>
       </section>
-      ${ngtChat(N,D)}
+      ${ngtReport(N,D)}</div>
     </div>
     ${N.k==='fa'&&!closed&&G.day>=G.fa.openDay?faRivalHtml(p,false):''}
     <div class="ng-acts">
@@ -179,7 +190,7 @@ function ngtSheet(){ const N=UI.ngt; const p=G.players[N.id]; if(!p)return ''; c
       <button class="btn" data-a="ngtDemand"${closed?' disabled':''}>요구대로 채우기</button>${N.k==='fa'&&!closed&&G.day>=G.fa.openDay&&(()=>{ try{ const V=faRivalView(p.id); return V&&!V.dBeats; }catch(e){ return false; } })()?'<button class="btn" data-a="ngtBeat" title="요구 묶음 모양 그대로, 다른 구단 최고 조건보다 앞서는 금액으로 채웁니다(결재·예산은 제안할 때 확인)">다른 구단 넘기기</button>':''}${N.k==='fa'&&G.fa.offers[p.id]?'<button class="btn danger" data-a="ngtWithdraw">제안 철회</button>':''}
       <button class="btn ng-close" data-a="ngtClose">닫기</button>
       <button class="btn" data-a="ngtCounter"${C&&!closed?'':' disabled'}>역제안 수락</button>
-      <button class="btn primary" data-a="ngtSubmit"${closed||cool||salLock?' disabled':''}>${cool?`제안 ${dsh(cool)}부터`:R&&R.last?'제안(마지막 라운드)':'제안'}</button></div></div></div>`; }
+      <button class="btn primary" data-a="ngtSubmit"${closed||cool||salLock||R&&R.expired?' disabled':''}>${R&&R.expired?'협상 기한 지남':cool?`제안 ${dsh(cool)}부터`:R&&R.last?'제안(마지막 라운드)':'제안'}</button></div></div></div>`; }
 function ngtSet(v){ const N=UI.ngt; if(!N)return; const [f,x]=v.split(':'); const T=N.T;
   if(x[0]==='='&&f.startsWith('pm.')){ const k=f.slice(3), raw=x.slice(1), p=G.players[N.id]; const P=T.pm={...(T.pm||{})}; if(k==='ptc')P.ptc=pmPtC(p,raw); else if(k==='sg')P.sg=PM_SG[raw]?raw:''; else if(k==='pt'||k==='po')P[k]=clamp(Math.round(+raw)||0,0,k==='pt'?2:4);
     P.ptc=pmPtC(p,P.ptc); P.n=P.pt>0?pmPtN(p,P.ptc,P.pt):0; if(!P.sg)delete P.sg; return; } /* 약속 탭 */

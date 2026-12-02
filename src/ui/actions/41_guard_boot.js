@@ -196,7 +196,7 @@ document.addEventListener('click',e=>{
   /* 값을 고르는 칸(선택 상자·슬라이더·파일·글상자)은 클릭이 아니라 아래 change/input 처리(selApply)가 맡는다. 클릭 쪽은 태그로만 거른다.
      (예전 이름 목록 19개는 이제 optRow 버튼(data-a="opt")으로 바뀌었거나 슬라이더·파일 칸이라 이 줄과 같은 일을 했다) */
   if(el.matches('select,input[type=range],input[type=file],textarea'))return;
-  if(a==='closeSheet'){ if(e.target.closest('.x')||e.target.closest('button[data-a="closeSheet"]')||!e.target.closest('[data-stop]')){ /* 시트 안의 '닫기' 버튼도 닫는다(바깥 여백·× 말고) */ if(closeTop())return; const back=UI.sheet!=null&&UI.castRet&&!UI.castRet.parked&&UI.castRet; closeSheets(); if(back){ UI.cast=back; back.play=!!back.wasPlay&&back.k<G.games[back.g].pbp.length; renderSheet(); } /* 선수 창을 열기 전 재생 상태로 돌아간다(×·뒤로·Esc 같게, 검수 11-07) */ } return; }
+  if(a==='closeSheet'){ if(e.target.closest('.x')||e.target.closest('button[data-a="closeSheet"]')||!e.target.closest('[data-stop]')){ if(UI.castRet&&!UI.castRet.parked&&UI.sheet!=null&&typeof A.detailBack==='function'){ A.detailBack(); return; } /* owner 12-02: closing a player opened from the broadcast goes back to the paused game */ /* 시트 안의 '닫기' 버튼도 닫는다(바깥 여백·× 말고) */ if(closeTop())return; const back=UI.sheet!=null&&UI.castRet&&!UI.castRet.parked&&UI.castRet; closeSheets(); if(back){ UI.cast=back; back.play=!!back.wasPlay&&back.k<G.games[back.g].pbp.length; renderSheet(); } /* 선수 창을 열기 전 재생 상태로 돌아간다(×·뒤로·Esc 같게, 검수 11-07) */ } return; }
   /* 연속 터치 보호: 방금 누른 자리(30px 안)에 0.4초 안에 다른 내용의 버튼이 새로 그려졌는데 또 눌리면 무시한다.
      예) 인터뷰 답을 누르고 손가락을 한 번 더 대면 다음 질문의 같은 자리 답이 나가던 문제(커뮤니티 제보 2026-10-31). 같은 버튼(＋/− 등)의 빠른 연타는 그대로 */
   { const now=performance.now(), L=UI._clk, sig=a+'|'+(el.dataset.v||'')+'|'+(el.textContent||'').trim().slice(0,40);
@@ -225,7 +225,9 @@ function selApply(el,e){ const a=el.dataset.a;
   if(a==='intlFocus'){ setIntlFocus(el.dataset.r,el.value); save(); render(); return; }
   if(a==='scgSet'){ scgSet(el.dataset.k,el.value); save(); render(); return; }
   if(a==='sbRole'||a==='sbWhere'){ A[a](el.dataset.v,el.value); return; } /* 스카우트 배치판 */
-  if(a==='rfF'){ const k=el.dataset.v, N=UI.rfNew=UI.rfNew||{}; N[k]=k==='open'?(el.checked?1:0):(k==='lg'||k==='pos'?el.value:+el.value); render(); return; } /* 영입 집중 조건 고르기 */
+  if(a==='rfQ'){ UI.rfQ=UI.rfQ||{}; UI.rfQ[el.dataset.v]=el.value; render(); return; } /* 스카우트 직접 요청 고르기 */
+  if(a==='rfSrc'){ UI.rfSrc=el.value; render(); return; } /* 영입 집중 출처 필터 */
+  if(a==='rfF'){ const k=el.dataset.v; rfSet(k,k==='open'?(el.checked?1:0):el.value); save(); render(); return; } /* 영입 집중 필터: 바꾸면 바로 적용(owner 12-01) */
   if(a==='coachMoveAsk'){ UI.cmv=el.value?{k:el.dataset.v,to:el.value}:null; render(); return; } /* 코치 보직 변경 제안 */
   if(a==='scgdSet'){ scgdSet(el.dataset.k,el.value); save(); render(); return; } /* 국내 스카우트 센터 */ /* 스카우트 센터 목표(owner 11-30) */
   if(a==='castSeek'){A.castSeek(el.value);return;}
@@ -239,7 +241,9 @@ function selApply(el,e){ const a=el.dataset.a;
   if(a==='lrfT'){UI.lrf=Object.assign({q:true,t:'all'},UI.lrf,{t:el.value});render();}
   if(a==='impFile'){ const f=el.files&&el.files[0]; if(f){ const to={title:!!UI.title,slot:curSlot(),g:G,rev:SLOT_REV,j:G?prepG():null}; /* 파일 읽기를 시작한 게임·진행에만 가져온다 */ const r=new FileReader(); r.onload=()=>importText(String(r.result).trim(),to);r.onerror=()=>{UI.impMsg='파일을 읽지 못했습니다. 다시 선택해 주세요.';render();};r.readAsText(f); } }
   if(a==='blkWant'){ const p=G.players[+el.dataset.v]; if(p){p.lw=el.value; save(); render();} }
-  if(a==='sAssign'){ const [r,k]=el.value.split(':'); assignScout(el.dataset.v,r,k); save(); render(); }
+  if(a==='sAssign'){ const [r,k]=el.value.split(':'); const s0=(G.scouts||[]).find(x=>x.id===el.dataset.v), was=s0?(s0.role||'am')+':'+s0.region:''; assignScout(el.dataset.v,r,k);
+    try{ if(s0&&r==='intl'&&s0.role==='intl'&&was!==s0.role+':'+s0.region&&s0.half==null){ const lg=sbLg(s0); if(lg&&WK_HALF[lg])sbAssign(s0.id,'intl',typeof scoutChiefUs==='function'?scoutChiefUs(s0):lg+':E'); } }catch(e){} /* a scout newly sent to a US league must get an East/West side (no side = both sides at full value); legacy scouts that did not move keep theirs */
+    save(); render(); }
   if(a==='rosterTeam'){UI.rosterTeam=+el.value;render();window.scrollTo(0,0);}
   if(a==='fdPol'){ A.fdPol(el.value); }
   if(a==='fdSsel'){ UI.fdS=el.value; UI.fdD=0; UI.fdMore=60; render(); }

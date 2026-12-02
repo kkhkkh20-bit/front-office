@@ -21,7 +21,7 @@
 .mfc-h{display:flex;gap:10px;align-items:center;min-width:0}
 .mfc-t{display:grid;gap:2px;min-width:0}
 .mfc-s{font-size:16px;line-height:1.35}
-.mfc .mailbody{gap:0}.mfc .mailbody p{margin:0 0 .55em;font-size:14px;line-height:1.7}.mfc .mailbody p:last-child{margin:0}
+.mfc .mailbody{gap:0}.mfc .mailbody p{margin:0 0 .55em;font-size:13px;line-height:1.7}.mfc .mailbody p:last-child{margin:0}
 .mfc .btns{margin:0}
 .mfc>section.card{margin:0}
 @media (max-width:979px){.mfc{padding:11px 12px}}

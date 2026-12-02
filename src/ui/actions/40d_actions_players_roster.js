@@ -47,8 +47,10 @@ Object.assign(A,{
   pEditSave(v){ const id=+v, p=G.players[id]||(G.arch&&G.arch[id]); if(!p)return; const nm=$('#pe-nm'), no=$('#pe-no'); /* 이름·등번호만(능력 에디터 없음, 구단주 결정 11-17). 얼굴은 고르는 즉시 저장(cosmFace) */
     /* 모두 먼저 검사하고, 통과하면 한꺼번에 바꾼다: 등번호가 틀렸는데 이름만 바뀌던 문제(외부 검수 11-17) */
     const noCh=!!(no&&G.players[id]&&String(no.value).trim()!==String(jno(p))), nmCh=!!(nm&&cosmNameClean(nm.value)!==p.name);
-    let e=(nmCh?cosmNameErr(nm.value):'')||(noCh?playerNoErr(id,no.value):'');
-    if(!e&&noCh)e=setPlayerNo(id,no.value); if(!e&&nmCh)e=setPlayerName(id,nm.value);
+    const live=G.players[id], bm=$('#pe-bm'), bdd=$('#pe-bdd'), ar=$('#pe-ar'), sc=$('#pe-sc'), b0=live?bdOf(live):null; /* 생일(월·일)·고향(카페 12-01) */
+    const bdCh=!!(live&&bm&&bdd&&b0&&(+bm.value!==b0.m||+bdd.value!==b0.d)), ar0=live?(areaOf(live)??''):'', sc0=live?(homeSchool(live)??''):'', scV=sc?cosmSchoolClean(sc.value):'', hmCh=!!(live&&ar&&sc&&(ar.value!==ar0||(String(sc.value).trim()!==sc0&&scV!==sc0))); /* 권역을 알 수 없는 선수(빈 칸)·14자를 넘는 원래 학교 이름은 손대지 않았으면 바꾼 것으로 보지 않는다 */
+    let e=(nmCh?cosmNameErr(nm.value):'')||(noCh?playerNoErr(id,no.value):'')||(bdCh?cosmBdErr(live,bm.value,bdd.value):'')||(hmCh?(cosmHomeWhy(live)||(!areaDef(ar.value)?'권역을 고르세요.':'')||(!scV?'출신 학교를 입력하세요.':'')||(cosmBadWord(scV)?'쓸 수 없는 낱말이 들어 있습니다.':'')):''); /* cosmSetHome이 거르는 것을 모두 먼저 본다(뒤 단계가 실패해 이름·등번호만 바뀌는 일 없게) */
+    if(!e&&noCh)e=setPlayerNo(id,no.value); if(!e&&nmCh)e=setPlayerName(id,nm.value); if(!e&&bdCh)e=cosmSetBd(id,bm.value,bdd.value); if(!e&&hmCh)e=cosmSetHome(id,ar.value,sc.value);
     if(e){ pEditGrab(); UI.pEditErr=e; renderSheet(); return; } UI.pEdit=null; UI.pEditErr=''; UI.pEditD=null; note('선수',`${p.name}${G.players[id]&&p.team!=null?' · '+jno(p)+'번':''} 저장했습니다.`); save(); render(); },
   noTrade(v){ const p=G.players[+v]; if(!p||p.team!==G.user)return; p.noTrade=!p.noTrade; if(p.noTrade&&p.listed){ try{ blockRemove(p.id); }catch(e){ p.listed=false; } } toast(p.noTrade?`${p.name}을(를) 트레이드 불가로 지정했습니다. 다른 구단이 묻지 않습니다.`:`${p.name} 트레이드 불가를 풀었습니다.`); save(); render(); try{ if(UI.sheet!=null)renderSheet(); }catch(e){} },
   ovFiltFold(v,el){ const d=el&&el.closest('details'); if(!d)return; UI.ovFiltOpen=!d.open; setTimeout(()=>{ d.open=UI.ovFiltOpen; },0); }, /* 해외 구단 선수단 검색 옵션 접기(휴대폰, 카페 11-28) */

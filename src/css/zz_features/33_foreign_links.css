@@ -1,0 +1,3 @@
+/* Foreign candidate link row (fo-links). */
+/* UI 정리 B(owner 12-01) */
+.fo-links{display:flex;align-items:center;gap:6px;flex-wrap:wrap}

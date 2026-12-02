@@ -72,11 +72,11 @@ function c3DFieldingStyle(g,k,b,f,spot,arc,moves){
  const start=cFieldStart(g,b,pos,true),metres=FrontOfficeCore.fieldMetres,fieldCoord=FrontOfficeCore.fieldCoord;
  const [sx,sz]=metres(start),[px,pz]=metres(spot),dx=px-sx,dz=pz-sz,d=Math.hypot(dx,dz);
  const middle=['SS','2B','3B'].includes(pos),outfield=['LF','CF','RF'].includes(pos);
- const canDive=o==='OUT'&&UI.cast.gb&&middle&&!gamePA(x).fc&&Math.abs(dx)>=3.1&&d>=3.5;
+ const canDive=o==='OUT'&&UI.cast.gb&&middle&&!gamePA(x).fc&&Math.abs(dx)>=2.2&&d>=2.8; /* owner 12-02: show diving stops more often (was 3.1 / 3.5 m) */
  const groundSlide=o==='DP'&&middle&&d>=2.6&&Math.abs(dx)>=1.6;
- const flySlide=o==='OUT'&&arc&&outfield&&d>=10&&d<=32&&dz<-6&&!moves.some(m=>!m.out&&m.to!==m.from);
+ const flySlide=o==='OUT'&&(arc||!UI.cast.gb)&&outfield&&(d>=7.5&&d<=34&&dz<-4||d>=14&&d<=42)&&!moves.some(m=>!m.out&&m.to!==m.from); /* owner 12-02: an outfielder with a long run (14 m+) in any direction finishes with a sliding/diving catch */ /* sliding/diving catches on shallow flies and liners in front of an outfielder (owner 12-02, was flies only, 10 m+) */
  if(o==='OUT'&&arc&&outfield&&Match3D.wallGap(spot)<=5&&!moves.some(m=>!m.out&&m.to!==m.from))return {wallCatch:true};
- if(o==='OUT'&&UI.cast.gb&&pos==='1B'&&!gamePA(x).fc&&Match3D.distance(spot,CBS[0])>=7&&c3DFielder(g,k,'P'))return {pitcherCover:true};
+ if(o==='OUT'&&UI.cast.gb&&pos==='1B'&&!gamePA(x).fc&&Match3D.distance(spot,CBS[0])>=4&&c3DFielder(g,k,'P'))return {pitcherCover:true}; /* 1B leaves the bag on a grounder: the pitcher covers first (was 7 m) */
  if(groundSlide||flySlide){
   const margin=groundSlide?Math.min(1.9,d*.56):3.6;
   return {slide:groundSlide?'ground':'fly',approach:fieldCoord(px-dx/d*margin,pz-dz/d*margin),ms:groundSlide?420:620};
@@ -104,6 +104,36 @@ function c3DFieldingStyle(g,k,b,f,spot,arc,moves){
  }
  return null;
 }
+/* Defensive coverage (owner 12-02 "각 수비가 커버 가고 최선의 메이저 플레이"): every fielder not making the play goes where a big-league defense sends him.
+   Principles used (standard coverage charts): backups stand on the extension of the throw line behind the base; on throws home the cutoff is the 3B from left field and the 1B from center/right;
+   the middle infielder away from the ball covers 2B on grounders; extra-base hits get a trailer behind the relay man; the pitcher backs up home or 3B on throws there;
+   with the bases empty the catcher and right fielder back up 1B on infield grounders; outfielders back each other up; base owners return to their bags. Visual only: records are not touched */
+function c3DCoverage(g,k,o){ try{ const {f,spot,chase,outPlay,airOut,path,relayPos,relayPt,base,moves,b,used}=o; if(!f||!spot)return; const OF=['LF','CF','RF'], busy=new Set([f.pos,...(used||[])]), sp=(o.isHR)?null:spot;
+  const unit=(a,c)=>{ const dx=a[0]-c[0],dy=a[1]-c[1],l=Math.hypot(dx,dy)||1; return [dx/l,dy/l]; }, add=(p,u,d)=>[p[0]+u[0]*d,p[1]+u[1]*d];
+  const behind=(bs,from,d)=>add(bs,unit(bs,from),d); /* backup on the throw line, past the base */
+  const go=(pos,pt,lag=0)=>{ if(busy.has(pos)||!pt)return; const a=c3DFielder(g,k,pos); if(!a||a.id===f.id)return; busy.add(pos); const ms=Math.max(500,Match3D.distance(CFP[pos],pt)/7.5*1000); const run=()=>Match3D.move('d'+a.id,pt,ms/cSpd()); if(lag)castLater(run,lag/cSpd()); else run(); };
+  const on=i=>!!(b&&b.bases&&b.bases[i]), home=moves&&moves.some(m=>m.to===4&&!m.out)||on(1)&&!outPlay, leftSide=(chase||spot)[0]<50;
+  const ball=chase||spot;
+  if(OF.includes(f.pos)&&!airOut&&!(o.arc)){ /* a grounder or liner through the infield: the nearest infielder still lays out for it (owner 12-02) */
+    const seg=pt=>{ const ax=CHM[0],ay=CHM[1],bx=ball[0]-ax,by=ball[1]-ay,l2=bx*bx+by*by||1,t=Math.max(.15,Math.min(1,((pt[0]-ax)*bx+(pt[1]-ay)*by)/l2)); return [ax+bx*t,ay+by*t]; };
+    let best=null; for(const p of ['3B','SS','2B','1B']){ if(busy.has(p))continue; const q=seg(CFP[p]), d=Math.hypot(q[0]-CFP[p][0],q[1]-CFP[p][1]), r=Math.hypot(q[0]-CHM[0],q[1]-CHM[1]); if(d<16&&r<46&&(!best||d<best.d))best={p,q,d}; }
+    if(best){ const a=c3DFielder(g,k,best.p); if(a&&a.id!==f.id){ busy.add(best.p); const dv=add(best.q,unit(CFP[best.p],best.q),Math.min(1.6,best.d*.4)); castLater(()=>{ Match3D.move('d'+a.id,dv,Math.max(220,best.d*70)/cSpd()); castLater(()=>{ try{ Match3D.fieldSlide('d'+a.id,best.q,430/cSpd(),'dive'); }catch(e){} },Math.max(220,best.d*70)/cSpd()); },(o.reaction||140)/cSpd()); } } }
+  if(OF.includes(f.pos)&&!airOut){ /* ball in the outfield */
+    const homeThrow=!path&&(home||moves&&moves.some(m=>m.to===4&&m.out));
+    const others=OF.filter(p=>p!==f.pos); for(const p of others){ const near=Math.abs(CFP[p][0]-ball[0])<Math.abs(CFP[others[0]===p?others[1]:others[0]][0]-ball[0]); go(p,near?add(ball,unit(ball,CHM),7):add(CFP[p],unit(CBS[1],CFP[p]),8),120); } /* nearest outfielder backs up the ball, the far one drifts toward the infield */
+    if(path){ const relay=relayPos, trail=relay==='SS'?'2B':'SS'; go(trail,add(relayPt||CBS[1],unit(relayPt||CBS[1],ball),-6)); /* trailer behind the relay man */ go('1B',CBS[1].map((v,i)=>v*.5+CBS[0][i]*.5)); go('3B',CBS[2]); go('P',behind(base===CBS[1]?CBS[2]:CHM,ball,6),200); go('C',CHM); return; }
+    if(homeThrow){ const cut=f.pos==='LF'?'3B':'1B', cutPt=CHM.map((v,i)=>v*.62+ball[i]*.38); go(cut,cutPt); go('P',behind(CHM,ball,7),150); go('C',CHM); if(cut==='3B'){ go('SS',CBS[2]); } else go('1B',cutPt); go(leftSide?'2B':'SS',CBS[1]); return; }
+    go(relayPos==='SS'?'2B':'SS',CBS[1]); go('1B',CBS[0].map((v,i)=>v*.85+CBS[1][i]*.15)); go('3B',CBS[2]); go('C',CHM); go('P',on(0)||on(1)?behind(CBS[2],ball,7):add(CBS[1],unit(CBS[1],ball),-6),200); return; }
+  if(OF.includes(f.pos)&&airOut){ /* fly out: bases owned, the nearest outfielder backs up, pitcher backs up home on a tag-up */
+    const others=OF.filter(p=>p!==f.pos); go(others.sort((a,c)=>Math.hypot(CFP[a][0]-spot[0],CFP[a][1]-spot[1])-Math.hypot(CFP[c][0]-spot[0],CFP[c][1]-spot[1]))[0],add(spot,unit(spot,CHM),6),100);
+    go('2B',CBS[1].map((v,i)=>v*.8+spot[i]*.2)); go('1B',CBS[0]); go('3B',CBS[2]); if(on(2))go('P',behind(CHM,spot,7),300); else if(on(1))go('P',behind(CBS[2],spot,7),300); return; }
+  if(!OF.includes(f.pos)&&!airOut){ /* infield ground ball: throw to first unless records say otherwise */
+    const empty=!on(0)&&!on(1)&&!on(2); if(empty||!on(2)){ go('C',behind(CBS[0],spot,5)); } go('RF',behind(CBS[0],spot,12),100); go('CF',add(CBS[1],unit(CBS[1],CHM),-10),100); go('LF',behind(CBS[2],CBS[0],10),100);
+    if(f.pos!=='3B')go('3B',CBS[2]); if(!busy.has('SS')&&!busy.has('2B')){ go(leftSide?'2B':'SS',CBS[1]); } return; }
+  /* infield fly / liner out: everyone holds their bag */
+  for(const [p,pt] of [['1B',CBS[0]],['3B',CBS[2]]])go(p,pt); go(leftSide?'2B':'SS',CBS[1]);
+ }catch(e){} }
+
 async function c3DContact(g,k,{x,b,spot,arc,opos,bat,after,moves,bTo}){
  let fieldReaction;
  const fact=gamePA(x),outTarget=cOutTarget(g,k),o=x[3],outPlay=['OUT','DP','SAC'].includes(o),isHR=o==='HR',_inP=outPlay&&typeof Match3D!=='undefined'&&typeof Match3D.inPark==='function'?(spot=Match3D.inPark(spot)):0, /* owner 11-30: outs are caught inside the wall */fielders=cFielders(g,x[0],k).concat([{id:cPit(g,k),pos:'P'}]);let f=opos?c3DFielder(g,k,opos):null;
@@ -133,6 +163,7 @@ async function c3DContact(g,k,{x,b,spot,arc,opos,bat,after,moves,bTo}){
  const cover=(pos,target)=>{target=c3DBeside(target,chase2);const receiver=c3DFielder(g,k,pos);if(receiver&&receiver.id!==f?.id)Match3D.move('d'+receiver.id,target,Match3D.distance(CFP[pos],target)/8.5*1000/cSpd());};
  if(f&&!isHR){if(outPlay){if(fieldStyle?.pitcherCover)cover('P',CBS[0]);else if(outTarget)cover(outTarget.pos,outTarget.point);if(o==='DP'){const dp=c3DDpPat(g,k,f,spot);if(dp.pivot)cover(dp.pivot,CBS[1]);if(dp.first!==f.pos)cover(dp.first,CBS[0]);}}else{const thrownOut=moves.find(m=>m.out);if(thrownOut)cover(['','1B','2B','3B','C'][thrownOut.to],CPATH[thrownOut.to]);else if(UI.cast.infHit)cover(firstReceiver,CBS[0]);else{if(direct)cover(directPos,directPt);else cover(relayPos,relayPt2);if(path)cover(basePos,base);}}}
 
+ if(!isHR)c3DCoverage(g,k,{arc,reaction:timing.reaction,f,spot,chase:chase2,outPlay,airOut,path,relayPos,relayPt:relayPt2,base,moves,b,isHR,used:[['LF','CF','RF'].includes(f?.pos)?relayPos:null,fieldStyle?.pitcherCover?'P':null,outTarget?.pos,...(fieldStyle?.converging||[]).map(c=>c.pos)].filter(Boolean)});
  const retire=id=>{retired.add(id);document.querySelector(`#cs-stage .cc[data-k="o${id}"]`)?.classList.add('gone');if(typeof Match3D.leave==='function')Match3D.leave('o'+id,3200/cSpd());else Match3D.hide('o'+id);}; /* 아웃된 주자는 사라지지 않고 뛰어 나간다 */
  const t0=performance.now(), arrive=(id,legs,start)=>{const c=CRUN&&CRUN.get(id);return c?cRunAt(id,c.from+legs):t0+(start||0)+legs*c3DRunTime(id)/cSpd();};CRUN=new Map();CRUNB={}; /* 아웃 판정: 주자는 끝까지 전력으로 뛰고, 송구가 그보다 먼저 도착하게 맞춘다(사용자 피드백 11-07) */
  const homeGo=(typeof pcH==='function'?pcH(g,k,'hometry'):0)<.3; /* 홈 송구(사용자 11-16): 득점 안타마다 홈으로 던지면 늘 세이프만 보게 된다. 기록상 홈 아웃은 득점 25번에 1번 꼴이라, 세이프 득점에서는 열에 셋만 홈 승부로 그리고 나머지는 중계로 돌린다. 기록상 홈 아웃은 그대로 홈 승부 */
@@ -146,7 +177,7 @@ async function c3DContact(g,k,{x,b,spot,arc,opos,bat,after,moves,bTo}){
  runners.catch(()=>{});
  const batter=(async()=>{await cSleep(isHR?430:620);if(!bat)return;const follow=Match3D.swingFollowRemainingMs()*cSpd();if(follow>0)await cSleep(follow);if(isHR){Match3D.batFlip(bat.dataset.k,1000/cSpd());await cSleep(540);} /* 빠던: 화면이 타구로 넘어가기 전에 다 보이도록 조금 일찍 던진다(사용자 11-13) */const target=isHR?2:bTo>0?Math.min(4,bTo):1; /* 홈런은 2루까지만 돌고 넘긴다(사용자 요청 11-07) */const slideAt=target===3&&o==='3B'||target===2&&o==='2B'&&path&&pcH(g,k,'double-slide')<.36?target:0;if(!await cRunLegs(x[1],bat,0,target,isHR?1500:c3DRunTime(x[1]),{out:!isHR&&!after.includes(x[1])&&!(bTo>=4),slideAt,slideStyle:target===2?'hook_left':pcH(g,k,'triple-slide')<.46?'head':'hook_right',retired}))return;if(slideAt&&after.includes(x[1]))Match3D.move('o'+x[1],CPATH[slideAt],0);if(!retired.has(x[1])&&(bTo>=4||isHR))retire(x[1]);})();
  batter.catch(()=>{});
- const leap=fieldStyle?.wallCatch?'wall':!!(airOut&&!arc&&f&&pcH(g,k,'leap')<.3); /* 직선타 아웃 열에 셋은 뛰어올라 잡는다(기록은 그대로, 보이는 동작만) */
+ const leap=fieldStyle?.wallCatch?'wall':!!(airOut&&!arc&&f&&pcH(g,k,'leap')<.45); /* 직선타 아웃 열에 셋은 뛰어올라 잡는다(기록은 그대로, 보이는 동작만) */
  sfx('crack',1,1);Match3D.batted(o,(isHR?1500:650)/cSpd(),leap); /* 홈런은 타석 화면을 1.5초 잡아 빠던을 보여 준 뒤 타구로 넘어간다 */
  const landF=UI.cast.gb?.7:.6+.15*(((spot[0]*12.9898+spot[1]*78.233)%1+1)%1), short=fieldStyle?.landing??(!path&&!outPlay&&!isHR&&f?[50+(spot[0]-50)*landF,88+(spot[1]-88)*landF]:null);let rollWait=short?Math.max(450,Match3D.distance(short,spot)/20*1000,timing.reaction+timing.run-timing.flight):0; /* 떨어지는 자리: 직선타·텍사스 안타는 야수까지 거리의 60~75%에 떨어져 더 길게 구른다(사용자 11-17: 잔디에서 얼마 못 감) */ /* 떨어진 뒤 굴러가는 시간: 구르는 공은 초속 18m를 넘지 않게(예전에는 0.45초에 20m 넘게 굴러 공이 떨어진 뒤 더 빨라 보였다) */ /* 안타: 야수 앞에 떨어져 야수 쪽으로 굴러간다(떨어진 자리에 멈춰 있지 않게, 사용자 11-13) */
  if(UI.cast.infHit&&f&&!tagOut){
@@ -288,7 +319,16 @@ async function cRecordedRunnerMotion(g,k,b,card){
  }
  if(moved)await cSleep(530);
 }
-async function c3DSteal(g,k,b){const x=g.pbp[k],i=b.bases.indexOf(x[2]),to=i+2,runner=document.querySelector(`#cs-stage .cc[data-k="o${x[2]}"]`),catcher=c3DFielder(g,k,'C'),fielder=to===4?catcher:(to===2&&pcH(g,k,'steal-cover')<.5?c3DFielder(g,k,'SS'):null)||c3DFielder(g,k,to===2?'2B':'3B');if(i<0||!runner||!catcher||!fielder)return;const key='o'+x[2],target=CPATH[to],source=CPATH[i+1],safe=x[1]==='SB',name=G.players[x[2]]?.name||'주자',base=to===4?'홈':to+'루';cSpeak(g,k,'steal',{runner:name,base});cPlace(runner,target,2700);const style=pcH(g,k,'slide');const sliding=(async()=>{await cSleep(1800);Match3D.slide(key,target,900/cSpd(),style<.36?'head':style<.65&&to<4?(to===2?'hook_left':'hook_right'):false);})();Match3D.windup(500/cSpd(),pitchDelivery(G.players[cPit(g,k)]),true);await cSleep(500);await cBall(CFP.P,CHM,450,false);Match3D.caught('d'+catcher.id,'포구');if(to<4){Match3D.move('d'+fielder.id,target,900/cSpd());Match3D.throwing('d'+catcher.id,target,650/cSpd());cCap(`포수 ${c3DName(catcher)}, ${base} 송구`);await cSleep(650);const travel=safe?1100:800;Match3D.receive('d'+fielder.id,'throw',travel/cSpd(),CFP.C);await cBall(CFP.C,target,travel,false);Match3D.caught('d'+fielder.id,'태그 준비');}await sliding;Match3D.tag('d'+fielder.id,source,300/cSpd());await cSleep(300);if(safe)Match3D.move(key,target,0);Match3D.focus('d'+fielder.id,safe?'태그 · 세이프':'태그 · 아웃');if(!safe){runner.classList.add('gone');if(typeof Match3D.leave==='function')Match3D.leave(key,2800/cSpd());else Match3D.hide(key);} /* 도루자: 일어나서 걸어 나간다 */const final=pbpCall(g,k);cCap(final.c,safe?'good':'bad',final.a);cFx(safe?'도루 성공':'도루자',safe?'hit':'out');const st={...b,outs:x[3],bases:x[3]>=3?[0,0,0]:x[4]};cBoard(g,st,true);
+/* 협살(owner 12-02 '와리가리'): some caught-stealing plays become a rundown. The runner breaks early, stops between bases, the fielders chase and throw him back and forth, then tag. Visual only: the record is the same caught stealing */
+async function c3DRundown(g,k,o){ const {key,fielder,catcher,source,target,i}=o; const L=t=>[source[0]+(target[0]-source[0])*t,source[1]+(target[1]-source[1])*t];
+ const backPos=i===0?'1B':(fielder.pos==='SS'?'2B':'SS'), back=c3DFielder(g,k,backPos);
+ Match3D.move(key,L(.55),1500/cSpd()); Match3D.throwing('d'+catcher.id,target,650/cSpd()); cCap('주자가 너무 일찍 뛰었습니다'); await cSleep(650);
+ Match3D.receive('d'+fielder.id,'throw',700/cSpd(),CFP.C); await cBall(CFP.C,target,700,false); Match3D.caught('d'+fielder.id,'협살'); cCap('협살! 주자가 베이스 사이에 갇혔습니다','bad'); cFx('협살','out');
+ Match3D.move(key,L(.34),700/cSpd()); if(back)Match3D.move('d'+back.id,source,600/cSpd()); Match3D.move('d'+fielder.id,L(.6),700/cSpd()); await cSleep(720);
+ if(back){ Match3D.throwing('d'+fielder.id,source,420/cSpd()); await cSleep(280); Match3D.receive('d'+back.id,'throw',420/cSpd(),L(.6)); await cBall(L(.6),L(.14),420,false); Match3D.caught('d'+back.id,'협살');
+  Match3D.move(key,L(.5),600/cSpd()); Match3D.move('d'+back.id,L(.44),560/cSpd()); await cSleep(560); Match3D.tag('d'+back.id,L(.47),300/cSpd()); await cSleep(320); return back; }
+ Match3D.move('d'+fielder.id,L(.4),420/cSpd()); await cSleep(420); Match3D.tag('d'+fielder.id,L(.36),300/cSpd()); await cSleep(320); return fielder; }
+async function c3DSteal(g,k,b){const x=g.pbp[k],i=b.bases.indexOf(x[2]),to=i+2,runner=document.querySelector(`#cs-stage .cc[data-k="o${x[2]}"]`),catcher=c3DFielder(g,k,'C'),fielder=to===4?catcher:(to===2&&pcH(g,k,'steal-cover')<.5?c3DFielder(g,k,'SS'):null)||c3DFielder(g,k,to===2?'2B':'3B');if(i<0||!runner||!catcher||!fielder)return;const key='o'+x[2],target=CPATH[to],source=CPATH[i+1],safe=x[1]==='SB',name=G.players[x[2]]?.name||'주자',base=to===4?'홈':to+'루';cSpeak(g,k,'steal',{runner:name,base});cPlace(runner,target,2700);const style=pcH(g,k,'slide');const rd=!safe&&to<4&&pcH(g,k,'rundown')<.3;const sliding=rd?Promise.resolve():(async()=>{await cSleep(1800);Match3D.slide(key,target,900/cSpd(),style<.36?'head':style<.65&&to<4?(to===2?'hook_left':'hook_right'):false);})();Match3D.windup(500/cSpd(),pitchDelivery(G.players[cPit(g,k)]),true);await cSleep(500);await cBall(CFP.P,CHM,450,false);Match3D.caught('d'+catcher.id,'포구');let tagger=fielder;if(rd){tagger=await c3DRundown(g,k,{key,fielder,catcher,source,target,i});}else{if(to<4){Match3D.move('d'+fielder.id,target,900/cSpd());Match3D.throwing('d'+catcher.id,target,650/cSpd());cCap(`포수 ${c3DName(catcher)}, ${base} 송구`);await cSleep(650);const travel=safe?1100:800;Match3D.receive('d'+fielder.id,'throw',travel/cSpd(),CFP.C);await cBall(CFP.C,target,travel,false);Match3D.caught('d'+fielder.id,'태그 준비');}await sliding;Match3D.tag('d'+fielder.id,source,300/cSpd());await cSleep(300);if(safe)Match3D.move(key,target,0);}Match3D.focus('d'+tagger.id,safe?'태그 · 세이프':rd?'협살 · 태그 아웃':'태그 · 아웃');if(!safe){runner.classList.add('gone');if(typeof Match3D.leave==='function')Match3D.leave(key,2800/cSpd());else Match3D.hide(key);} /* 도루자: 일어나서 걸어 나간다 */const final=pbpCall(g,k);cCap(final.c,safe?'good':'bad',final.a);cFx(safe?'도루 성공':'도루자',safe?'hit':'out');const st={...b,outs:x[3],bases:x[3]>=3?[0,0,0]:x[4]};cBoard(g,st,true);
  const late=x[0]>=12&&Math.abs(st.sh-st.sa)<=2;
  if(!safe&&to===4){Match3D.reactToPlay('d'+catcher.id,'catcher_show_tag',CFP.P);await cSleep(Math.max(1000,900*cSpd()));}
  else if(safe&&to<4&&x[4][to-1]===x[2]&&(late||to===3)){

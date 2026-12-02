@@ -17,7 +17,7 @@ function clubMovesView(tid){ const L=(G.moves||[]).filter(m=>m.from!==m.to&&(m.t
   return `<section class="card ch-moves"><h3>이적 기록 <span class="small muted">최근 ${L.length}건 · 공개된 이동</span></h3>${L.length?`<div class="ch-tw"><table class="tbl"><thead><tr><th>연도</th><th>구분</th><th>선수</th><th>포지션</th><th>방식</th><th>상대 구단</th><th>조건</th></tr></thead><tbody>${L.map(row).join('')}</tbody></table></div>`:chNone('보관된 이적 기록이 없습니다.')}</section>`; }
 /* ---------- overseas club: the same cards ---------- */
 function ovClubFm(lg,c,y,players){ const F=fxFact, r=ovlTeamRec(lg,c,y), years=G.ovl&&G.ovl[lg]?ovlYears(lg):[], titles=(G.ovl?.[lg]?.h||[]).filter(h=>h.ch===c).map(h=>h.y);
-  const info=fxBox('fxc-info',fxHead(esc(ovlNm(lg,c)),esc(OVL_LBL[lg]||lg)),`<div class="fx-facts">${F('리그',esc(OVL_LBL[lg]||lg))}${F('지구',r?esc(r.dn):'-')}${F('운영 방침','정보 없음')}${F('홈 평균 관중','정보 없음')}</div><div class="fx-facts">${F('리그 순위',r?`${r.rk}위<small>${r.w}승 ${r.l}패</small>`:'-')}${F('우승',titles.length?titles.length+'회':'없음')}${F('공개 선수',players.length+'명')}${F('한국 선수',players.filter(p=>p.abr).length+'명')}</div>`);
+  const info=fxBox('fxc-info',fxHead(esc(ovlNm(lg,c)),esc(OVL_LBL[lg]||lg)),`<div class="fx-facts">${F('리그',esc(OVL_LBL[lg]||lg))}${F('지구',r?esc(r.dn):'-')}${F('구단 명성',(()=>{ try{ return ovClubFame(lg,c)+hiI(OV_CLUB_FAME_HELP); }catch(x){ return '-'; } })())}${F('홈 평균 관중','정보 없음')}</div><div class="fx-facts">${F('리그 순위',r?`${r.rk}위<small>${r.w}승 ${r.l}패</small>`:'-')}${F('우승',titles.length?titles.length+'회':'없음')}${F('공개 선수',players.length+'명')}${F('한국 선수',players.filter(p=>p.abr).length+'명')}</div>`);
   const fac=fxBox('fxc-fac',fxHead('훈련 시설'),chNone('해외 구단 시설 자료가 없습니다.'));
   const fin=fxBox('fxc-fin',fxHead('재정'),chNone('해외 구단 재정 자료가 없습니다.'));
   let L=null; try{ L=y===G.year?ovrClubLineup(lg,c):null; }catch(e){}
@@ -39,7 +39,7 @@ function ovClubRecords(lg,c){ const years=G.ovl&&G.ovl[lg]?ovlYears(lg):[]; cons
   return `<section class="card ch-rec"><h3>시즌별 성적</h3>${rows?`<div class="ch-tw"><table class="tbl"><thead><tr><th>시즌</th><th>지구</th><th>순위</th><th>승-패</th><th>승률</th><th>결과</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`:chNone('보관된 시즌 기록이 없습니다.')}</section>`; }
 /* opening another club (an action) assigns its photos once, the same rule as clubFaceAssign; renders stay pure */
 function chFaces(tid){ try{ if(tid==null||tid===G.user&&!G.unemp)return; clubFaceAssign(tid); const m=G.mgr&&G.mgr[tid]; if(m)avImg({persona:'mgr',pid:m.id,name:m.name,age:m.age,team:tid},true); }catch(e){} }
-{ const L0=A.lteam, T0=A.teamInspect; Object.assign(A,{ lteam(v){ if(v!=='')chFaces(+v); return L0.call(A,v); }, teamInspect(v){ chFaces(Number(v)); return T0.call(A,v); } }); }
+{ const L0=A.lteam, R0=A.lteamRos, T0=A.teamInspect; Object.assign(A,{ lteam(v){ if(v!=='')chFaces(+v); return L0.call(A,v); }, lteamRos(v){ if(v!=='')chFaces(+v); return R0.call(A,v); }, teamInspect(v){ chFaces(Number(v)); return T0.call(A,v); } }); }
 Object.assign(A,{
   chTab(v){ const insp=UI.clubInspect!=null&&UI.clubInspect!==G.user;
     if(insp){ A.teamInspectTab(v==='home'?'overview':v==='list'||v==='depth'?'roster':v); return; }

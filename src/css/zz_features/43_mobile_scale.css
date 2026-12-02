@@ -1,0 +1,20 @@
+/* Mobile size scale (owner 12-02 "글자·버튼 크기 제각각"): one size for every control on phones.
+   Controls 14px text and 36px tall, body 13px, secondary 12px. Bottom tab bar, top progress button and icon-only buttons keep their own sizes */
+@media(max-width:700px){
+ #app .shell :is(input[type=search],input[type=text],input[type=number],select,textarea){font-size:14px!important;min-height:36px;padding:6px 9px}
+ #app .shell :is(.btn,.btn.small,.seg button,.itabs button,.subtabs button,.chips button,.menu-subs button,.ws-tab-row button){font-size:14px!important;min-height:36px!important;padding-top:6px!important;padding-bottom:6px!important;line-height:1.25;height:auto!important}
+ #app .shell .btn.block{min-height:40px!important}
+ #app .shell :is(.pill,.tag){font-size:12px}
+ #app .shell :is(.hi-i,.helpbtn){min-height:0!important}
+}
+/* FA final answer (cafe 12-02 마루마루쉐): the keep/drop buttons sit on top of the negotiation screen and stay in view while scrolling */
+.fa-final-decision{position:sticky;top:0;z-index:6}
+@media(max-width:700px){.fa-final-decision>p.small:not(.warn){display:none}.fa-final-decision .talk{display:flex;gap:6px;flex-wrap:wrap}.fa-final-decision .talk .btn{flex:1 1 auto}}
+/* manager candidate comparison table (02_work_tabs mgrCmpTable) */
+.mgr-cmp{margin:0 0 10px}.mgr-cmp td,.mgr-cmp th{padding:6px 8px;white-space:nowrap}.mgr-cmp .num{text-align:center;font-variant-numeric:tabular-nums}.mgr-cmp td.good{color:var(--good,#6fe39a)}.mgr-cmp td.bad{color:var(--bad,#ff7b7b)}
+/* manager comparison table on wide screens (cafe 12-02 리아네트: columns drifted from headers and the candidate cards below were squeezed) */
+.mgr-cmp{max-height:232px;overflow:auto}
+.mgr-cmp table{width:auto;min-width:0}
+.mgr-cmp th,.mgr-cmp td{text-align:center!important}
+.mgr-cmp th:first-child,.mgr-cmp td:first-child{text-align:left!important}
+.mgr-cmp th:last-child,.mgr-cmp td:last-child{text-align:right!important}

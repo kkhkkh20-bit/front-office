@@ -35,10 +35,10 @@
  .mil-roster-table tbody{display:block}.mil-roster-table tr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:4px 8px;padding:10px 0;border-bottom:1px solid var(--line)}
  .mil-roster-table td{display:block;min-width:0;padding:0!important;border:0;text-align:left!important;font-size:12px}
  .mil-roster-table td:first-child{grid-row:span 2;align-self:start}.mil-roster-table td.mil-st{grid-column:2/-1}.mil-roster-table td.mil-when{grid-column:1/-1;color:var(--muted)}.mil-roster-table td.mil-when::before{content:'일정 · '}
- .mil-roster-table td.mil-cur::before{content:'현재 ';color:var(--muted);font-size:11px}.mil-roster-table td.mil-cur{display:flex;align-items:center}.mil-roster-table td.mil-cur,.mil-roster-table td.mil-pot{white-space:nowrap}
+ .mil-roster-table td.mil-cur::before{content:'현재 ';color:var(--muted);font-size:12px}.mil-roster-table td.mil-cur{display:flex;align-items:center}.mil-roster-table td.mil-cur,.mil-roster-table td.mil-pot{white-space:nowrap}
  .mil-roster-table .mil-roster-actions{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px;min-width:0}
  .mil-roster-table .mil-roster-actions .btn{margin:0;font-size:12px;padding:5px 8px}
- .mil-roster-table .mil-roster-player{white-space:normal;gap:7px}.mil-roster-advice{max-width:100%;font-size:11px}
+ .mil-roster-table .mil-roster-player{white-space:normal;gap:7px}.mil-roster-advice{max-width:100%;font-size:12px}
 }
 /* 하위 탭 선택 표시는 굵은 흰 글자만. 밑줄(붉은 구단색·중립색 모두)은 뺐다(구단주 11-26) */
 #app :is(nav.subtabs,.seg.itabs).rt-tabs>button.on{box-shadow:none}

@@ -2,8 +2,10 @@
    글과 댓글은 저장하지 않는다. 사건(기사·트레이드·감독·경기·순위)과 고정 시드로 매번 같은 내용을 만든다. */
 /* 우리 팬 분위기: 여론 지수 50 기준 */
 /* 지명 반응: 전체 순번과 언론 순위 차이로 스틸·오버드래프트를 가른다 */
-function draftFan(p){ const d=p.draft; if(!d)return {mood:'mix',bank:'drOk',lines:[]}; const n=d.rd===0?d.no:(d.rd-1)*10+d.no; const r=p.press||n;
-  const bank=r<=n-6?'drSteal':r>=n+12&&d.rd<=3?'drReach':'drOk'; const mood=bank==='drSteal'?'pos':bank==='drReach'?'neg':'mix';
+function draftFan(p){ const d=p.draft; if(!d)return {mood:'mix',bank:'drOk',lines:[]}; /* Overall pick number: rd 0 (founding priority · territorial) is its place among the rd-0 picks; later rounds add the rd-0 picks actually made that year (they took names off the board first) and use that year's draft width instead of a fixed 10. A territorial pick is limited to home-area prospects, so it is never called a reach */
+  let r0=0; try{ const D=G.draft; r0=D&&(D.y||G.year)===d.y&&D.picks?D.picks.filter(k=>k.rd===0&&k.pid>0).length:((G.dlog&&G.dlog[d.y])||[]).filter(x=>x.rd===0).length; }catch(e){}
+  const n=d.rd===0?Math.max(1,d.no):(d.rd-1)*(d.nt||10)+d.no+r0; const r=p.press||n;
+  const bank=r<=n-6?'drSteal':r>=n+12&&d.rd<=3&&!d.terr?'drReach':'drOk'; const mood=bank==='drSteal'?'pos':bank==='drReach'?'neg':'mix';
   return {bank,mood,n,r,lines:fComments('dr'+p.id,bank,mood,{p:p.name,n,r,pos:posLabel(p)},3,G.user,fanAdj())}; }
 const sn=id=>{ const p=G.players[id]; return p?p.name:''; };
 /* ---- 글 만들기 ---- */
@@ -45,7 +47,7 @@ function fanThreads(){ const T=[]; const me=G.user; const MN=tnick(me); const fa
   /* 4-2) 우리 드래프트 총평 */
   try{ const mine=Object.values(G.players).filter(p=>p.team===G.user&&p.draft&&p.draft.y===G.year&&p.draft.rd<=3).sort((a,b)=>a.draft.rd-b.draft.rd||a.draft.no-b.draft.no);
     if(mine.length&&G.cal&&G.day>=G.cal.draft){ const sc=sum(mine.map(p=>{ const n=(p.draft.rd-1)*10+p.draft.no, r=p.press||n; return clamp((n-r)/10,-1.5,1.5); }))/mine.length; const mood=sc>.25?'pos':sc<-.25?'neg':'mix';
-      add({id:'dr'+G.year,d:G.cal.draft,cat:'잡담',title:`${G.year} 드래프트 우리 픽 총평: ${mine.slice(0,3).map(p=>p.name).join(', ')}`,body:mine.map(p=>`${p.draft.rd===0?'우선':p.draft.rd+'R'} ${p.draft.no}순위 ${p.name}(${posLabel(p)}, 언론 ${p.press||'-'}위)`).join(' / '),tid:me,ref:mine[0].id,cm:fComments('drs'+G.year,'drSum',mood,{},6,me,fa)}); } }catch(e){}
+      add({id:'dr'+G.year,d:G.cal.draft,cat:'잡담',title:`${G.year} 드래프트 우리 픽 총평: ${mine.slice(0,3).map(p=>p.name).join(', ')}`,body:mine.map(p=>`${p.draft.terr?'1차 지명'/* territorial pick has no round/number label */:(p.draft.rd===0?'우선':p.draft.rd+'R')+' '+p.draft.no+'순위'} ${p.name}(${posLabel(p)}, 언론 ${p.press||'-'}위)`).join(' / '),tid:me,ref:mine[0].id,cm:fComments('drs'+G.year,'drSum',mood,{},6,me,fa)}); } }catch(e){}
   /* 5) 우리 트레이드 */
   for(const t of (G.trades||[]).slice(-6)){ const gets=(t.gi||[]).map(sn).filter(Boolean), gives=(t.go||[]).map(sn).filter(Boolean); if(!gets.length&&!gives.length)continue;
     const gr=t.grade||'C'; const good=/[AB]/.test(gr), bad=/[DF]/.test(gr); const p0=G.players[(t.gi||[])[0]]; const pos=p0?(p0.isP?(isSPr(p0)?'선발':'불펜'):POSS[p0.pos]||''):'';

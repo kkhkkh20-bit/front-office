@@ -1,0 +1,4 @@
+/* Broadcast decluttering (owner 12-02): players carry only their name (no action/role line such as 타구 추적, 송구, 포구 준비, 좌완 언더핸드); the batter/pitcher cards keep name, season line and today, without the extra matchup rows */
+.cs-nameplate>span{display:none!important}
+.cs-face .cf-rows,.cs-face .md-duel-more{display:none!important}
+.cs-face .cf-body{gap:4px}

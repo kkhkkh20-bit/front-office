@@ -1,0 +1,5 @@
+/* High-school score strip and weekly ranking (32_amateur_view amHsStrip/amRankBox). */
+/* 고교 스코어 줄·랭킹(32_amateur_view amHsStrip/amRankBox) */
+.am-strip{margin:0 0 10px}.am-strip .ls-g{min-width:150px}.am-strip .ls-t .lnk{color:inherit;font:inherit;text-align:left}.am-rk td{padding:4px 6px}.am-rk tr.fav td{font-weight:700}.am-rk-mv{font-size:12px;color:var(--muted)}.am-rk-mv.up{color:var(--good)}.am-rk-mv.dn{color:var(--bad)}.am-rk-mv.new{color:#d9a521}
+.am-sum.am-sum3{display:grid;grid-template-columns:minmax(260px,.9fr) minmax(240px,.8fr) minmax(0,1.4fr);gap:12px;align-items:start}.am-sum3>.am-sum-l{display:flex;flex-direction:column;gap:12px}
+@media(max-width:1100px){.am-sum.am-sum3{grid-template-columns:1fr}}

@@ -24,7 +24,7 @@ const OUT=process.env.CLUB_VIEWS_1127_OUT||path.join(os.tmpdir(),'club-views-112
   const FXC=['info','fac','fin','form','stad','ppl','pers','hof','uni','sch'];
   const sameCards=async sel=>{const k=await page.evaluate(sel=>[...document.querySelectorAll(sel+' > .fbox')].map(e=>[...e.classList].find(c=>c.startsWith('fxc-'))),sel);assert.deepEqual(k,FXC.map(x=>'fxc-'+x),'same cards as our club page '+k);};
   await t('KBO other club from the roster tab: our sub-tab bar (개요 · 선수 명단 · 전력 구성 · 스태프), 개요 = our 구단 정보 page read-only, tabs drive the shared roster table and staff lists',async()=>{
-   await page.evaluate(()=>{closeSheets();A.lteam('1');A.itab('roster:home');});const v=page.locator('#app .fmx-club[data-club-view="1"]');await v.waitFor();
+   await page.evaluate(()=>{closeSheets();A.lteamRos('1');A.itab('roster:home');});const v=page.locator('#app .fmx-club[data-club-view="1"]');await v.waitFor();
    const tabs=await page.evaluate(()=>[...document.querySelectorAll('[data-a="itab"][data-v^="roster:"]')].filter(b=>b.getClientRects().length).map(b=>b.dataset.v));
    assert.deepEqual([...new Set(tabs)],['roster:home','roster:list','roster:depth','roster:staff'],'other-club sub-tabs');
    await sameCards('#app .fmx-club[data-club-view="1"]');

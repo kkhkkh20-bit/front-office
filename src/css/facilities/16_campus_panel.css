@@ -5,8 +5,8 @@
 .cppanel{min-width:0;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:13px;display:grid;gap:6px;align-content:start}
 .cppanel p{margin:0}
 .cpph{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
-.cpnm{font-size:22px;font-weight:800;color:#ffd24d;line-height:1.15;min-width:0;overflow-wrap:anywhere}
-.cpnm.sm{font-size:17px;color:var(--ink)}
+.cpnm{font-size:20px;font-weight:800;color:#ffd24d;line-height:1.15;min-width:0;overflow-wrap:anywhere}
+.cpnm.sm{font-size:16px;color:var(--ink)}
 .cpx{all:unset;cursor:pointer;flex:none;font-size:12px;color:var(--muted);border:1px solid var(--line2);border-radius:4px;padding:3px 8px}
 .cpx:hover{color:var(--ink)}
 .cptag{display:inline-block;justify-self:start;font-size:var(--ui-caption);font-weight:700;padding:1px 6px;border-radius:3px;margin-right:6px;white-space:nowrap}

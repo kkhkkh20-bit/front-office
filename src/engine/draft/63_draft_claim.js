@@ -12,7 +12,7 @@ function gmObserve(p){if(!p)return;let o=p.gmObs;if(!o||o.y!==G.year)o=p.gmObs={
 /* 스카우트 관찰(스카우트 1단계): 배치 기간으로 세지 않고 실제 학교 방문·경기장 관찰 횟수(64_scout_obs obsCount)를 쓴다 */
 function dcScoutObs(p,sc){ return sc?Math.round(obsRaw(p,G.user)*100)/100:0; }
 function dcObs(p,sc){ return obsCount(p,G.user); }
-const dcEvalObs=(p,sc)=>dcObs(p,sc)+gmObsCount(p);
+const dcEvalObs=(p,sc)=>dcObs(p,sc)+(p&&p.prospect?0:gmObsCount(p)); /* obsCount already includes the GM's own visits for prospects (64_scout_obs); count them once (draft review 12-02: 3 visits counted as 6) */
 const DC_CONF=sd=>sd<=4.5?'높음':sd<=7?'보통':'낮음';
 let _dcc=null; /* 저장하지 않는 계산 캐시 */
 function draftClaims(){ const live=G.draft&&!G.draft.done; const ids=(live?G.draft.cls:G.draftClass)||[];

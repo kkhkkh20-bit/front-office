@@ -7,7 +7,7 @@ function newStadMegaTip(){ const M=NEWSTAD_MEGA, o=NEWSTAD.find(x=>x.mega); retu
 function stadXpOpen(){ const c=G.cal; if(!c)return null; return G.day<=c.end?c.open:onOrAfter(G.year+1,3,25,6); }
 function stadXpCard(tid){ tid=tid??G.user; const S=stadOf(tid), q=S.xq, D=stadXpDem(tid), cap=stadCap(tid), t=team(tid);
   const head=`<div class="row between"><b>관중석 증설 <button type="button" class="hi-i" aria-label="증설 규칙 보기" data-tip="${esc(stadXpTip())}">i</button></b><span class="small">지금 <b class="num">${cap.toLocaleString('ko-KR')}석</b>${S.xpN?` · 증설 ${S.xpN}/${STADX_RULE.n}번`:''}</span></div>`;
-  const dem=D?`<p class="small keep">${D.cur?'올해':D.y+'년'} 점유율 <b>${stadXpPct(D.occ)}%</b> · 매진 <b>${D.so}회</b>/${D.n}경기 → ${stadXpDemOk(D)?'<span class="good">증설 명분이 됩니다</span>':'<span class="bad">증설 명분이 부족합니다</span>'}</p>`:'<p class="small keep">관중 기록이 쌓이면(홈 36경기 이상) 증설을 검토할 수 있습니다.</p>';
+  const dem=D?`<p class="small keep">${D.cur?'올해':D.y+'년'} 점유율 <b>${stadXpPct(D.occ)}%</b> · 매진 <b>${D.so}회</b>/${D.n}경기 → ${stadXpDemOk(D)?'<span class="good">증설 명분이 됩니다</span>':'<span class="bad">증설 명분이 부족합니다</span>'}</p>`:'';
   if(q){ const X=STADX_K[q.k];
     const st=q.stage==='talk'?`<div class="note">${esc(t.city)}시와 ${X.l} 협의 중 · ${dmdA(q.res)}쯤 결과 · ${oddsShort(q.p??stadXpOdds(tid))}</div>`
       :q.stage==='ok'?`<div class="note good">${X.l} 합의 완료 · ${dmdA(q.exp)}까지 착공</div><div class="row between"><span class="small">구단 부담 <b class="num">${money(stadXpCost(q.k).club)}</b> · 지금 착공하면 ${dmdA(G.day+facPermitDays(tid)+X.days)}쯤 완공(인허가 ${facPermitDays(tid)}일 + 공사 ${X.days}일)</span><button class="btn small primary" data-a="stadXpStart" ${stadWindow()?'':'disabled'}>착공</button></div>${stadWindow()?'':'<p class="small keep muted">공사는 10월~2월에만 시작할 수 있습니다.</p>'}`
