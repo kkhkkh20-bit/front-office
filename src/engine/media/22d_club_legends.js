@@ -30,27 +30,22 @@ function legendMigrate(){ const S=G&&G.legend; if(!S||typeof S!=='object')return
 function legPers(id,loy){ const x=legU('legPers',id)+(Number.isFinite(loy)?(loy-12)/40:0); return x>.64?'loyal':x<.3?'crit':'out'; }
 /* --- who: deterministic, read-only --- */
 let _legC=null;
-function clubLegends(tid){ if(tid==null||typeof G==='undefined'||!G||!team(tid))return []; const key=[G.day,(G.ob||[]).length,(G.legends||[]).length].join(':');
+function clubLegends(tid){ if(tid==null||typeof G==='undefined'||!G||!team(tid))return []; const key=[G.day,(G.ob||[]).length,(G.legends||[]).length,G.plog&&G.plog.p?Object.keys(G.plog.p).length:0,(G.history||[]).length,(G.retNos||[]).length].join(':');
   if(!_legC||_legC.g!==G||_legC.k!==key)_legC={g:G,k:key,m:{}}; if(_legC.m[tid])return _legC.m[tid];
-  const L=[];
-  const lore=typeof clubLoreFor==='function'?clubLoreFor(tid):null;
-  for(const p of (lore&&lore.legends)||[]){ const ry=(String(p.career||'').match(/(\d{4})년 은퇴/)||[])[1], ends=[...String(p.career||'').matchAll(/(\d{4})–(\d{4})/g)].map(m=>+m[2]);
-    L.push({id:p.id,src:'lore',name:p.name,no:p.no??null,pos:p.pos,g:legGroupPos(p.pos),tid,ys:null,war:null,retNo:!!p.retiredNo,hof:false,retY:ry?+ry:(ends.length?Math.max(...ends):null),career:p.career||'',sum:p.summary||'',score:p.retiredNo?70:55,pers:legPers(p.id),busy:null,media:false}); }
-  const rn=typeof retNosOf==='function'?retNosOf(tid):[];
-  for(const o of G.ob||[]){ const c=o.tys?o.tys[tid]:(o.team===tid?{ys:o.ys,war:o.mineWar??o.war}:null); if(!c||!(c.ys>0))continue; const war=+c.war||0, ys=c.ys;
-    const row=rn.find(r=>(r.ob!=null&&r.ob===o.id)||(r.pid!=null&&r.pid===o.fid)), age=Number.isFinite(o.age)&&Number.isFinite(o.retY)?o.age+(G.year-o.retY):null;
-    if(age!=null&&age>85)continue;
-    if(!((ys>=6&&war>=15)||row||(o.hof&&ys>=8)))continue;
-    L.push({id:o.id,src:'ob',ob:o.id,name:o.name,no:row?row.no:(Number.isInteger(o.no)?o.no:null),pos:o.pos,g:legGroupPos(o.pos),tid,ys,war:+war.toFixed(1),retNo:!!row,hof:!!o.hof,retY:o.retY??null,age,career:'',sum:'',score:war+ys*1.5+(row?25:0)+(o.hof?12:0),pers:legPers(o.id,o.pers&&o.pers.loy),busy:null,media:o.path==='media'}); }
-  L.sort((a,b)=>b.score-a.score||String(a.id).localeCompare(String(b.id)));
-  const top=L.slice(0,LEG_N);
-  for(const x of top){ x.st=clamp((x.score-20)/70,0,1); if(x.src!=='ob')continue; const o=(G.ob||[]).find(q=>q.id===x.ob); let w=null; try{ w=o&&typeof obWhere==='function'?obWhere(o):null; }catch(e){} if(w&&['mgr','gm','coach','scout','front'].includes(w.k))x.busy=w.t; else if(w&&w.t)x.now=w.t; }
+  /* owner 12-03: the speaking legends are the club figures of the top two tiers (22e clubFigures) */
+  const L=[]; let F=[]; try{ F=clubFigures(tid); }catch(e){}
+  for(const f of F){ if(f.tier!=='leg'&&f.tier!=='sym')continue; if(f.age!=null&&f.age>85)continue; const o=f.src==='ob'?(G.ob||[]).find(q=>q.id===f.ob):null;
+    const score=f.src==='lore'?(f.tier==='leg'?75:55)+(f.retNo?5:0):f.src==='ob'?(f.war||0)+f.ys*1.5+(f.retNo?25:0)+(f.hof?12:0):f.ys*3+(f.ti||0)*10+20;
+    const x={id:f.id,src:f.src,name:f.name,role:f.role,tier:f.tier,no:f.no,pos:f.pos,g:legGroupPos(f.src==='staff'?'':f.pos),tid,ys:f.src==='lore'?null:f.ys,war:f.war,retNo:f.retNo,hof:f.hof,retY:f.retY,age:f.age??null,career:f.src==='lore'?f.years:'',sum:f.src==='lore'?f.sum:'',score,pers:legPers(f.id,o&&o.pers&&o.pers.loy),busy:f.busy||null,media:!!(o&&o.path==='media')};
+    if(f.ob)x.ob=f.ob; if(f.now)x.now=f.now; L.push(x); }
+  L.sort((a,b)=>FIG_RANK[a.tier]-FIG_RANK[b.tier]||b.score-a.score||String(a.id).localeCompare(String(b.id)));
+  const top=L.slice(0,LEG_N); for(const x of top)x.st=clamp((x.score-20)/70,0,1);
   return (_legC.m[tid]=top); }
 const legRelKey=(tid,id)=>tid+'|'+id;
 function legRel(tid,L){ const S=G.legend, v=S&&S.rel&&S.rel[legRelKey(tid,L.id)]; return Number.isFinite(v)?v:LEG_PERS[L.pers].base+(L.retNo?5:0); }
 function legRelAdd(tid,L,d){ const S=legState(); S.rel[legRelKey(tid,L.id)]=clamp(Math.round(legRel(tid,L)+d),0,100); }
 const legRelWord=v=>v>=70?'각별함':v>=50?'원만함':v>=LEG_REL_NO?'서먹함':'틀어짐';
-const legDesc=(L,T)=>`${L.ys?`${T}에서 ${L.ys}시즌을 뛴 `:''}${T} 레전드 ${L.name}${L.no!=null?`(${L.no}번)`:''}`;
+const legDesc=(L,T)=>L.src==='staff'?`${legJ(T,'을','를')} 이끌었던 ${L.role} ${L.name}`:`${L.ys?`${T}에서 ${L.ys}시즌을 뛴 `:''}${T} 레전드 ${L.name}${L.no!=null?`(${L.no}번)`:''}`;
 /* --- fan mood: bounded per club per season --- */
 function legFan(tid,d){ if(!d)return 0; const S=legState(); const C=S.cap[tid]&&S.cap[tid].y===G.year?S.cap[tid]:(S.cap[tid]={y:G.year,p:0,n:0});
   let x=d>0?Math.min(d,LEG_CAP-C.p):-Math.min(-d,LEG_CAP-C.n); x=Math.round(x*10)/10; if(!x)return 0;
