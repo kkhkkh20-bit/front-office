@@ -29093,7 +29093,7 @@ function ovwOn(id){ return (G.ovw||[]).some(w=>String(w.id)===String(id)); }
 function ovwForget(id){ if(G.ovw)G.ovw=G.ovw.filter(w=>String(w.id)!==String(id)); }
 function ovwToggle(id){ const t=ovqTarget(id); if(fwatchIntent(id))return fwatchToggle(t&&t.k==='mkt'?t.p.id:id);
   if(t&&t.k==='mkt')return fwatchToggle(t.p.id);
-  if(!t)return '지금 해외에서 뛰는 선수가 아니라 관찰할 수 없습니다.'; if((G.ovw||[]).length>=OVQ.wMax)return `해외 관찰 명단은 ${OVQ.wMax}명까지입니다.`;
+  if(!t)return '지금 해외에서 뛰는 선수가 아니라 관찰할 수 없습니다.'; if((G.ovw||[]).length>=OVQ.wMax)return `해외 관찰 명단은 ${OVQ.wMax}명까지입니다. 스카우트 › 관찰 명단에서 한 명을 빼고 다시 등록하세요.`;
   G.fwNo=(G.fwNo||[]).filter(x=>String(x)!==String(id)); const w={id:t.id,since:G.day}; if(t.k==='wps'){ w.y0=G.year; w.h=[]; w.nm=t.name; } (G.ovw=G.ovw||[]).push(w); if(t.k==='wps'){ for(const l of t.w.L)wpsWatchLog(t.w,l); return '해외 관찰 명단에 올렸습니다. 해마다 기록을 따로 남기고, 관찰한 주만큼 능력 범위가 좁아집니다.'; } return '해외 관찰 명단에 올렸습니다. 해외 소식에 먼저 오르고, 외국인 시장에 나오면 시장 관찰 명단으로 옮깁니다.'; }
 /* 직접 문의·다른 구단 문의 뒤 주간 처리의 이전 규칙. 알려 준 대기 사유는 저장해 재처리 때 같은 등장 메일을 반복하지 않는다. */
 function ovwMarket(p){ const w=(G.ovw||[]).find(w=>String(w.id)===String(p.id)); if(!w)return 0;
@@ -56600,7 +56600,7 @@ Object.assign(A,{
     const next=replayNextInning(L,c.k);
     castJump(next<0?L.length:next,false);
   },
-  castEvent(v){const c=UI.cast;if(c&&(+v<c.k||+v===c.k&&c.completed===c.k))castJump(+v,true);},
+  castEvent(v){const c=UI.cast;if(c&&(+v<c.k||+v===c.k&&c.completed===c.k)){castJump(+v,true);if((c.view||'field')!=='field')A.castView('field');}}, /* replay from the box score opens the field view too (Codex play review 12-02) */
   cast(v){ const gi=+v; const g=G.games[gi]; if(!g||!g.pbp||!g.pbp.length)return; if(UI.castRet&&UI.castRet.parked&&UI.castRet.g===gi)return A.castResume(); UI.sheet=null;UI.posSheet=null;UI.game=null;UI.menu=false;UI.castRet=null; UI.cast={g:gi,k:0,play:true,pre:1,spd:UI.castSpd||1, /* 배속은 마지막에 고른 값을 이어 쓴다(사용자 요청 11-07: 다시 넣음) */mode:UI.castMode==='all'?'all':'hl',hold:UI._castHold?1:0}; UI._castHold=0; render(); }, /* 상단 위치·하위 탭도 '경기 중계'로 바꾼다 */
   castExit(){ const c=UI.cast||UI.castRet, g=c&&G.games[c.g]; if(c&&c.hold&&!c.fin&&g&&(c.k||0)<(g.pbp||[]).length){ UI.cfm={k:'castClose',v:'',doc:{head:'중계',subj:'중계를 끝내고 결과를 볼까요?',lines:['나가면 이 경기의 최종 결과가 홈·순위·일정·소식에 바로 반영됩니다.','다른 화면만 잠깐 보려면 아래 메뉴를 누르세요. 중계는 그 자리에서 멈췄다가 \'중계 이어 보기\'로 다시 볼 수 있습니다.'],ok:'결과 보고 나가기',no:'계속 보기',noMail:true}}; cfmRender(); return; } A.castClose(); }, /* 끝나지 않은 중계는 나가기 전에 묻는다(플레이테스트 4 #3) */
   castResume(){ const c=UI.castRet; if(!c||!c.parked||!G.games[c.g])return; delete c.parked; UI.sheet=null;UI.posSheet=null;UI.game=null;UI.menu=false;UI.mail=null; UI.castRet=null; UI.cast=c; c.play=!!c.wasPlay&&c.k<G.games[c.g].pbp.length; renderSheet(); render(); window.scrollTo(0,0); },
@@ -61190,7 +61190,7 @@ Object.assign(A,{ handOff(v){ toast(handOff(v)); save(); render(); }, takeBack(v
     if(need(F.i)+F.i>cap)F.i=0; const g=need(F.i); if(g+F.i>cap){ F.g=Math.max(MIN_SAL,cap-F.i); F.msg=`재계약 상한 ${usdT(cap)} 안에서는 합의할 수 있는 조건이 없습니다. 상한까지 맞췄습니다.`; } else { F.g=g; F.msg='사인 가능한 최소 보장액으로 맞췄습니다.'; } renderSheet(); return; }
     foSlotRun(p,()=>{ const me=foAppeal(p,G.user,{rel:!!F.rel}) /* 넣은 보류권 해제 조항도 반영(검수 11-09b) */, Rv=foRivals(p), best=Rv[0]; const known=!!p.fneg||!best; const cap=foCap(p);
     /* 추천 조건은 실제 제안 판정과 같은 기준(경쟁 구단 조건 포함)으로 계산한다. 경쟁 조건을 아직 몰라도 에이전트 귀띔으로 맞춘다(플레이테스트 4 #12: 추천 조건이 거절됨) */
-    const room=foRoom(p), tgt=Math.max(foFloor(p),best?best.v*1.01:0)*1.005; const need=i=>{ const g=foNeedG(p,i,tgt,me.f); return g!=null&&g+i<=room?g:null; }; let g=need(F.i); if(g==null){ F.i=0; g=need(0); }
+    const room=foRoom(p), tgt=Math.max(foFloor(p),best?best.v*1.01:0); /* no extra 0.5%: the recommendation is the real minimum the player accepts (Codex play review 12-02: 99만 recommended, 98만 signed) */ const need=i=>{ const g=foNeedG(p,i,tgt,me.f); return g!=null&&g+i<=room?g:null; }; let g=need(F.i); if(g==null){ F.i=0; g=need(0); }
     if(g==null){ F.msg=room<cap?`외국인 총액 한도에서 남은 몫(${usdT(room)}) 안에서는 사인할 만한 조건이 없습니다.`:'상한 안에서는 사인할 만한 조건이 없습니다.'; } else { F.g=g; F.msg=known?'사인 가능한 최소 보장액으로 맞췄습니다.':'에이전트 귀띔(경쟁 구단 조건 포함)으로 사인 가능한 보장액에 맞췄습니다.'; } }); renderSheet(); } }); /* 외국인 슬롯을 고른 아시아쿼터 후보는 일반 외국인 기준으로 추천(카페 11-21) */
 /* ---------- 구단 > 언론·여론: 언론사와 기자, 친분 쌓기, 언론 플레이 ---------- */
 function pressCards(){ if(G.unemp)return ''; const L=pressInit();
@@ -65591,7 +65591,7 @@ function pnBody(x){ return `<ul class="pn-l">${x.items.map(t=>`<li>${pnItem(t)}<
 document.addEventListener('toggle',e=>{ const d=e.target; if(!d||!d.matches)return; if(d.matches('details.pn-past'))UI.pnPastOn=d.open;
   else if(d.matches('details.pn-old')){ const id=d.dataset.pn, x=PATCH.find(y=>y.id===id); (UI.pnPast=UI.pnPast||{})[id]=d.open; if(d.open&&x&&!d.querySelector('.pn-l'))d.insertAdjacentHTML('beforeend',pnBody(x)); } },true);
 /* 게임 화면에서 한 번 띄우는 공지(자동화 점검에서는 UI.patchTest일 때만) */
-function patchPop(){ if(!G||UI.title||!PATCH.length)return ''; if(navigator.webdriver&&!UI.patchTest)return ''; if(UI.patchClosed)return ''; const L=patchUnseen(); if(!L.length)return '';
+function patchPop(){ if(!G||UI.title||!PATCH.length)return ''; if(navigator.webdriver&&!UI.patchTest)return ''; if(UI.patchClosed)return ''; if(G.tut&&!G.tut.done)return ''; /* onboarding first (Codex play review 12-02): the update popup waits until the first-season guide is done */ const L=patchUnseen(); if(!L.length)return '';
   return `<div class="rv-w pn-w"><div class="rv pn"><div class="pn-top"><span class="eyebrow">업데이트 소식</span><span class="small muted">새 업데이트 ${L.length}개 · 위에서부터 최신</span></div><div class="pn-body">${L.map(x=>patchBlock(x,false)).join('')}${patchPast(L.length)}</div><a class="pn-cafe" href="${FEEDBACK_URL}" target="_blank" rel="noopener">${cafeMark(34)}<b>공식 카페 · 프런트야구</b><span>질문·건의·버그 제보는 네이버 카페에 남겨 주세요. 다음 업데이트에 반영합니다.</span><i>카페 가기 ›</i></a><div class="pn-foot"><button class="btn primary block" data-a="patchOk">확인</button></div></div></div>`; }
 /* 처음 화면·게임 설정용: 게시판처럼(구단주 11-24). 목록(번호·제목·날짜·항목 수, 새 글 표시) → 글 보기(이전·다음 글), 월별 보기·검색·쪽 넘김.
    읽은 위치는 이 화면 안에서만(UI). 저장·엔진과 무관 */
