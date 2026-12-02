@@ -57,6 +57,12 @@ const SCHOOL_PORTRAIT_KITS={
 };
 let schoolPortraitRoster=null;
 function schoolPortraitKey(p){return p.amDep||p.id;}
+const SCHOOL_PORTRAIT_AM_OFFSET=SCHOOL_ADULT_PHOTOS.length+PORTRAITS27.pro.small.length;
+// Near-identical images identified in a side-by-side review. Keep slot numbers stable for saved players.
+const SCHOOL_PORTRAIT_EXCLUDED=new Set([23,32,35,45,65,74,101,149,172,174,177,180,181,183,185,186,190,200,207,208,213,217,220,222,248,261,290].map(n=>SCHOOL_PORTRAIT_AM_OFFSET+n));
+function schoolPortraitSlotOK(slot,size){
+ return Number.isInteger(slot)&&slot>=0&&slot<size&&!SCHOOL_PORTRAIT_EXCLUDED.has(slot);
+}
 function schoolPortraitAssignments(rosters,size){
  const slots=G.schoolFaces||(G.schoolFaces={});
  if(schoolPortraitRoster===rosters)return slots;
@@ -68,17 +74,18 @@ function schoolPortraitAssignments(rosters,size){
   const used=new Uint16Array(size);
   for(const id of ids){
    const slot=slots[id];
-   if(Number.isInteger(slot)&&slot>=0&&slot<size){used[slot]++;totals[slot]++;}
+   if(schoolPortraitSlotOK(slot,size)){used[slot]++;totals[slot]++;}
   }
   groups.push({ids,used});
  }
  for(const {ids,used} of groups)for(const id of ids){
-  if(Number.isInteger(slots[id])&&slots[id]>=0&&slots[id]<size)continue;
+  if(schoolPortraitSlotOK(slots[id],size))continue;
   const start=rngHash('school-portrait-roster',id)%size;
-  let choice=start;
-  for(let step=1;step<size;step++){
+  let choice=null;
+  for(let step=0;step<size;step++){
    const slot=(start+step)%size;
-   if(used[slot]<used[choice]||(used[slot]===used[choice]&&totals[slot]<totals[choice]))choice=slot;
+   if(SCHOOL_PORTRAIT_EXCLUDED.has(slot))continue;
+   if(choice===null||used[slot]<used[choice]||(used[slot]===used[choice]&&totals[slot]<totals[choice]))choice=slot;
   }
   slots[id]=choice;
   used[choice]++;
@@ -89,12 +96,16 @@ function schoolPortraitAssignments(rosters,size){
 function schoolPortraitAddress(p){
  if(!p||p.id==null||p.college||!p.school||(!p.prospect&&!p.amSim&&!p.amDep)||!G||G.f6off)return null;
  if(!AREA.some(area=>area.hs.includes(p.school)))return null;
- const size=SCHOOL_ADULT_PHOTOS.length+PORTRAITS27.pro.small.length+AM_FACES.length;
+ const size=SCHOOL_PORTRAIT_AM_OFFSET+AM_FACES.length;
  const id=schoolPortraitKey(p);
  let c=G.schoolFaces?.[id];
- if(!Number.isInteger(c)||c<0||c>=size){
+ if(!schoolPortraitSlotOK(c,size)){
   const slots=schoolPortraitAssignments(amRosters(G.year),size);
-  c=slots[id]??rngHash('school-portrait-roster',id)%size;
+  c=slots[id];
+  if(!schoolPortraitSlotOK(c,size)){
+   c=rngHash('school-portrait-roster',id)%size;
+   while(SCHOOL_PORTRAIT_EXCLUDED.has(c))c=(c+1)%size;
+  }
   slots[id]=c;
  }
  const team=p.team!=null&&G.teams[p.team];
@@ -118,6 +129,18 @@ function schoolPortraitSheets(a,b,add,L){
  const size=generated?256:128;
  add(faceImg('school-photo:'+a.c,source),size,0,0,0,size,b?256:128,0);
  for(const item of L)item.photo=photo;
+ return L;
+}
+function foreignAddedPortraitSheets(a,b,add,L){
+ const id=a.c-FOREIGN_ADDED_PORTRAITS.offset;
+ const source=FOREIGN_ADDED_PORTRAITS.photos[id];
+ const im=faceImg('foreign-added:'+id,source),kit=a.t&&foreignPhotoKit(a.t);
+ add(im,256,0,0,0,256,b?256:128,0);
+ if(kit){
+  const cap='#'+kit.rgb.map(channel=>channel.toString(16).padStart(2,'0')).join('');
+  const [,shirt]=tpal(kit.tid);
+  L[0].photo={school:{v:JSON.stringify([cap,shirt,true])},generated:true};
+ }
  return L;
 }
 function paintSchoolPortrait(im,cs,photo){
@@ -184,13 +207,14 @@ function portrait27Canvas(im,cs,photo){
 /* Freeze the 360-person ID-derived defaults before an older save sees the larger catalog.
    This runs once at new-game/load/import boundaries, never in a roster/card read. */
 function portrait27Prepare(g,fresh=false){
- if(!g||typeof PORTRAITS27==='undefined'||g.f27?.v===1)return;
+ if(!g||typeof PORTRAITS27==='undefined'||g.f27?.v===2)return;
+ const previousCatalogSize=g.f27?.v===1?FOREIGN_ADDED_PORTRAITS.offset:360;
  const portraits={...(g.f17||{})};
  if(!fresh){const add=(id,nat,orig,foreign)=>{if(id==null||portraits[id]!=null||g.f6?.[id]!=null||g.fam?.[id])return;const p=g.players?.[id];if(p?.team!=null&&p.fjD==null&&!p.ovRecruit)return;
-  const asia=['jp','tw','kr','au','ph'].includes(orig)||/^(일본|대만|대한민국|한국|호주|필리핀)$/.test(nat||''),c=face17CatalogChoice({id,nat,orig,foreign:foreign||(asia?'아시아':'용병')},360);if(c!=null)portraits[id]=c;};
+  const asia=['jp','tw','kr','au','ph'].includes(orig)||/^(일본|대만|대한민국|한국|호주|필리핀)$/.test(nat||''),c=face17CatalogChoice({id,nat,orig,foreign:foreign||(asia?'아시아':'용병')},previousCatalogSize);if(c!=null)portraits[id]=c;};
   for(const p of Object.values(g.players||{}))if(p?.foreign)add(p.id,p.nat,p.orig,p.foreign);
   for(const L of [g.ovp?.L,g.wps?.L,g.ovr?.L,g.ovr?.A])for(const e of Array.isArray(L)?L:[])add(e.i,e.na,e.o,e.k?'아시아':null);
   for(const a of g.abroad||[]){let p=a.fr||g.players?.[a.id];if(!p&&a.pj)try{p=JSON.parse(a.pj);}catch(e){}add(a.id,p?.nat||a.nat,p?.orig||(!a.foreign?'kr':null),p?.foreign);}
  }
- g.f17=portraits;g.f27={v:1};
+ g.f17=portraits;g.f27={v:2};
 }

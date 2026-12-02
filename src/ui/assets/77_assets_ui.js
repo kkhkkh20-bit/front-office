@@ -356,6 +356,7 @@ function staffPhotoHdPath(a){
 function staffPhotoHd(a){ const src=staffPhotoHdPath(a); return src?faceImg('staff-hd:'+src,src,{big:1}):null; }
 function faceSheets(a,b){ const L=[], add=(im,cs,cell,x,y,w,o,pad,fc)=>{ if(im)L.push({im,cs,cell,cr:[x,y,w,o,pad||0],fc:fc??null}); }, s=a.s, c=a.c;
   if(s==='hsPortrait')return schoolPortraitSheets(a,b,add,L);
+  if(s==='f17'&&FACE17.ids[c]?.v==='28')return foreignAddedPortraitSheets(a,b,add,L);
   const p27=typeof portrait27Entry==='function'?portrait27Entry(a):null;if(p27)return portrait27Sheets(a,b,p27,add,L);
   if(s==='p'){ const tid=a.t, T=String(tid);
     if(f23Key(tid)){ f23P(a,b,add); return L.length&&!L.every(x=>x.im.bad)?L:f23Fb(a,b,L); } /* 신생 구단 전용 시트(v23) */
