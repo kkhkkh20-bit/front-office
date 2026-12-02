@@ -162,8 +162,8 @@ function ovrNewYear(){
   const S=G?.ovr;if(!S||S.ny>=G.year)return 0;S.ny=G.year;
   withRng(rngHash('ovr-year',G.year,S.nid,S.L.length),()=>{
     for(const e of S.L){
-      e.a++;ovqRosterAgeSync(e);const o=wpsOvr(e),age=e.a<=24?1:e.a<=27?.4:e.a<=30?0:e.a<=33?-.7:-1.7,up=e.a<=28?Math.min(Math.max(0,(e.pt||o)-o),rnd(0,1.4)):0,z=N(0,.45);
-      for(const k in e.r)e.r[k]=Math.round(clamp(e.r[k]+age+up+z,20,80)*10)/10;
+      e.a++;ovqRosterAgeSync(e);const r0c={...e.r},o=wpsOvr(e),age=e.a<=24?1:e.a<=27?.4:e.a<=30?0:e.a<=33?-.7:-1.7,up=e.a<=28?Math.min(Math.max(0,(e.pt||o)-o),rnd(0,1.4)):0,z=N(0,.45);
+      for(const k in e.r)e.r[k]=Math.round(clamp(e.r[k]+age+up+z,20,80)*10)/10; try{ agClCompact(e,r0c); }catch(x){} /* cafe 12-02 uneven aging (04c) */
       e.pt=Math.max(e.pt||0,wpsOvr(e));if(e.a>=34)e.t='v';else if(e.a>=26)e.t='r';
       delete e.osf;delete e.osn;e.cu=ovrLine(e,G.year,wpsInjRoll(e));ovrRecruitSnapshotSync(e);
     }

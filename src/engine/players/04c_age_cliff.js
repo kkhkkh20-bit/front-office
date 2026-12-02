@@ -79,3 +79,13 @@ const ARR_MAX=10;
 const AGCL_TIP='31세가 넘으면 겨울마다 능력 하나가 크게 떨어질 수 있습니다(나이가 많을수록, 몸이 약한 선수일수록 잦음). 나머지 능력은 평소처럼 완만하게 떨어지고, 무너진 능력은 다시 오르지 않습니다.';
 /* risk text for scouting cards: the band, in display points, never the draw */
 function aRiskTxt(p){ const a=aRiskLv(p); if(!a)return ''; const o=ovr(p); return `30세 이상 해외 베테랑은 입국 후 메디컬·첫 훈련에서 실제 기량이 스카우트 평가보다 낮게 나올 수 있습니다. 나이가 많고 빅리그 경력·명성이 클수록 폭이 큽니다. 이 선수: 평균 약 -${dv0d(o,o-a.ex)}, 나쁘면 -${dv0d(o,o-a.p90)}까지(종합). 계약해야 알 수 있습니다.`; }
+/* overseas compact rows (G.wps / G.ovr, ratings only): same chance and drop on one rating, the same offset/ease against this
+   year's uniform decline (no carry, no pitch/velocity there). Called inside their seeded new-year loops; hU nests its own seed */
+function agClCompact(e,r0){
+  if(WORLD_BUILD||!e||!e.r||e.ret||!Number.isFinite(e.a))return null; const age=e.a-1; if(age<AGCL_P[0][0])return null;
+  const W=e.P?OVR_W.P:OVR_W.B, room=k=>Math.max(0,(r0[k]??e.r[k])-e.r[k]);
+  const ease=(need,skip)=>{ let tot=0; for(const k in W)if(k!==skip&&e.r[k]!=null)tot+=W[k]*room(k); if(need<=0||tot<=0)return; const f=Math.min(1,need/tot); for(const k in W)if(k!==skip&&e.r[k]!=null)e.r[k]=Math.round(clamp(e.r[k]+room(k)*f,20,80)*10)/10; };
+  const ch=agClChance({id:'c'+e.i},age); if(hU('agclC',e.i,G.year)>=ch){ ease(ch*AGCL_EASE,null); return null; }
+  const B=e.P?AGCL_PW:AGCL_B, done=new Set((e.agCl||[]).map(x=>x.k)), Wk={}; for(const k in B)if(W[k]&&e.r[k]>=20+AGCL_MIN&&!done.has(k))Wk[k]=B[k]; if(!Object.keys(Wk).length)return null;
+  const k=agClPick(Wk,hU('agclCK',e.i,G.year)), d=Math.round((AGCL_MIN+AGCL_SPAN*Math.pow(hU('agclCD',e.i,G.year),1.4))*10)/10, o0=wpsOvr(e);
+  e.r[k]=Math.round(clamp(e.r[k]-d,20,80)*10)/10; ease((o0-wpsOvr(e))*AGCL_OFF,k); const ev={y:G.year,k,d}; (e.agCl=e.agCl||[]).push(ev); if(e.agCl.length>4)e.agCl.shift(); return ev; }

@@ -13901,6 +13901,13 @@ T('[노쇠 12-02 분포] 입국 하락 분포: 34세 빅리거(원래 척도 최
   const v=[]; for(let i=0;i<4000;i++)v.push(ARR_MAX*Math.pow(hU('arrD',100000+i),2.2)); v.sort((a,b)=>a-b);
   const med=v[2000], big=v.filter(x=>x>=ARR_MAX*2/3).length/v.length; ok(ARR_MAX===10&&med<2.5&&big>.1&&big<.25&&v[3999]<=ARR_MAX,'분포 중앙 '+med.toFixed(2)+' 큰 하락 '+big.toFixed(3));
   ok(aSev({age:30,mlbG:0})===.25&&aSev({age:36,mlbG:0})>.9,'나이 폭'); });
+T('[노쇠 12-02 해외 명단] 해외 리그 명단 선수(능력치만 있는 간이 기록)도 같은 확률로 능력 하나가 급감하고, 그 해 시드 난수 흐름은 그대로',()=>{ fresh();
+  const L=(G.wps&&G.wps.L||[]).concat(G.ovr&&G.ovr.L||[]).filter(e=>e&&e.r&&!e.ret&&!e.P&&e.r.con>=40&&e.r.pow>=40&&e.r.spd>=40&&e.r.def>=40&&e.r.eye>=40); ok(L.length,'준비: 해외 타자');
+  const e=L[0]; e.a=36; delete e.agCl; const y0=G.year; let y=y0; while(hU('agclC',e.i,y)>=agClChance({id:'c'+e.i},35)&&y<y0+400)y++; ok(y<y0+400,'준비: 발동 연도'); G.year=y;
+  const r0={...e.r}; for(const k in e.r)e.r[k]-=1; const a=withRng(77,()=>{ R(); const ev=agClCompact(e,r0); return [ev,R()]; }), b=withRng(77,()=>{ R(); return R(); }); G.year=y0;
+  ok(a[0]&&e.agCl&&e.agCl.length===1,'급감 기록'); ok(a[1]===b,'시드 난수 흐름 변경');
+  const k=a[0].k; ok(r0[k]-e.r[k]>=6.9,'급감 폭 '+(r0[k]-e.r[k])); ok(Object.keys(e.r).filter(x=>x!==k).every(x=>e.r[x]<=r0[x]+1e-9),'다른 능력이 작년 값을 넘음');
+  e.a=30; delete e.agCl; ok(agClCompact(e,{...e.r})===null,'30세 해당 없음'); });
 T('[노쇠 12-02 역사] 선수 역사 표: 겨울에 무너진 능력과 입국 하락이 그 시즌 줄에 붙는다',()=>{ fresh();
   const p=playersOf(G.user).find(q=>!q.foreign&&!q.prospect); p.agCl=[{y:G.year-1,k:'con',d:9}]; const R=pfHistRows(p); const r=R.find(x=>x.kbo&&x.y===G.year);
   ok(r&&(r.ag||[]).some(t=>t.includes('컨택 급감')),'역사 줄 '+JSON.stringify(r&&r.ag)); delete p.agCl; });
