@@ -136,14 +136,18 @@ function foreignAddedPortraitSheets(a,b,add,L){
  const source=FOREIGN_ADDED_PORTRAITS.photos[id];
  const im=faceImg('foreign-added:'+id,source),kit=a.t&&foreignPhotoKit(a.t);
  add(im,256,0,0,0,256,b?256:128,0);
+ if(!L.length)return L;
+ // Both variants use the same lossless output, so only the uniform pixels can differ.
+ L[0].photo={school:a,generated:true,unchanged:!kit};
  if(kit){
   const cap='#'+kit.rgb.map(channel=>channel.toString(16).padStart(2,'0')).join('');
-  const [,shirt]=tpal(kit.tid);
-  L[0].photo={school:{v:JSON.stringify([cap,shirt,true])},generated:true};
+  const [,,,shirt]=tpal(kit.tid);
+  L[0].photo.school={v:JSON.stringify([cap,shirt,true])};
  }
  return L;
 }
 function paintSchoolPortrait(im,cs,photo){
+ if(photo.unchanged)return null;
  const a=photo.school,[cap,shirt,club]=JSON.parse(a.v);
  const rgb=value=>/^#[0-9a-f]{6}$/i.test(value)?[1,3,5].map(i=>parseInt(value.slice(i,i+2),16)):[235,236,238];
  const capRGB=rgb(cap),shirtRGB=rgb(shirt).map(c=>club?Math.round(178+c*.26):c),canvas=document.createElement('canvas');canvas.width=canvas.height=cs;
@@ -154,7 +158,8 @@ function paintSchoolPortrait(im,cs,photo){
  for(let y=0;y<cs;y++)for(let x=0;x<cs;x++){
   const i=y*cs+x,j=i*4,r=d[j],g=d[j+1],b=d[j+2];
   const light=.2126*r+.7152*g+.0722*b;
-  const hat=mask?mask[i]:y<.36*cs?clamp((b-r-4)/16,0,1)*clamp((b-24)/15,0,1):0;
+  const hat=mask?mask[i]:y<.36*cs?clamp((.32-Math.abs(x/cs-.5))/.055,0,1)
+   *clamp((b-Math.max(r,g)-6)/14,0,1)*clamp((b-24)/15,0,1):0;
   const cloth=clamp((y/cs-.65)/.08,0,1)*clamp((light-125)/55,0,1)
    *clamp((40-(Math.max(r,g,b)-Math.min(r,g,b)))/28,0,1);
   // Transfer dye colors through the source luminance so fabric folds and seams keep their contrast.
