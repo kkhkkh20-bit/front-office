@@ -13972,6 +13972,66 @@ T('[OOTP 12-02 리그 리포트] 포지션 순위·예상 순위·유망주·육
   const J=lrProj().rows; ok(J.map(r=>r.rank).join()===J.map((r,i)=>i+1).join()&&new Set(J.map(r=>r.tid)).size===n,'예상 순위는 1~N 한 번씩'); for(let i=1;i<J.length;i++)ok(J[i].pw<=J[i-1].pw,'예상 승수 순서');
   const S=lrProspects(15).list; ok(S.every(x=>x.ofp!=null&&x.ofp>x.cur&&x.age<=LR_AGE),'유망주 조건'); for(let i=1;i<S.length;i++)ok(S[i].ofp<=S[i-1].ofp,'유망주 잠재력 순서'); ok(S.every(x=>scoutReport(G.players[x.id]).ofp===x.ofp),'우리 스카우트 평가와 다름');
   const F=lrFarm(); ok(F.length===n&&F.every(r=>(r.score==null?r.rank==null&&r.n===0:r.rank>=1&&r.rank<=n)&&r.seen<=LR_FARM),'육성 순위 범위'); const Fs=F.filter(r=>r.score!=null); for(let i=1;i<Fs.length;i++)ok(Fs[i].score<=Fs[i-1].score,'육성 점수 순서'); });
+/* ---- OOTP2 12-02: rest rules, trade block return wish, tactics presets ---- */
+T('[OOTP2 12-02 휴식 규칙] 우리 구단 휴식 규칙: 본게임 난수 호출 수는 그대로, 다른 구단 라인업은 규칙과 무관, 체력 기준 아래 주전은 대부분 쉬고 정한 백업이 나간다',()=>{ fresh(); const U=G.user, ai=G.teams.find(t=>t.id!==U).id, day=G.day;
+  const d=depth(U), pos=ORDER.filter(k=>k!=='C'&&d.ln[k]); const B=d.bench.filter(q=>!q.isP&&q.pos!=='C'); ok(pos.length>=6&&B.length>=1,'주전·백업 '+pos.length+'/'+B.length);
+  const sideOf=tid=>{ __seed(1202); const c0=__rngCalls(); const s=gameSide(tid,day,false); return {ids:s.order.map(p=>p.id+':'+s.posOf[p.id]).join(),n:__rngCalls()-c0}; };
+  for(const k of pos)d.ln[k].fat=50;
+  const a0=sideOf(ai), u0=sideOf(U);
+  for(const k of pos)setRestRule(k,'fat',80); setRestRule(pos[0],undefined,undefined,B[0].id); for(const k of pos)d.ln[k].fat=50;
+  const a1=sideOf(ai); ok(a1.ids===a0.ids&&a1.n===a0.n,'다른 구단 라인업이 바뀜');
+  const m=G.mgr[U]; m.ego=0; m.rel=100; ok(rrOverCh(m)===.02,'고집 낮은 감독 무시 확률 '+rrOverCh(m));
+  __seed(1202); const c1=__rngCalls(); const s=gameSide(U,day,false); const n1=__rngCalls()-c1; ok(n1===u0.n,'본게임 난수 호출 수가 바뀜 '+u0.n+' -> '+n1);
+  const rested=pos.filter(k=>!s.order.some(p=>p.id===d.ln[k].id)); const nb=B.length; ok(rested.length>=Math.min(pos.length,nb)-1,'체력 50%인데 쉰 주전 '+rested.length+'/'+pos.length+' 벤치 '+nb);
+  if(rested.includes(pos[0]))ok(s.posOf[B[0].id]===pos[0],'정한 백업이 그 자리에 나오지 않음');
+  delete G.restRules; delete G.rrSt; for(const k of pos)d.ln[k].fat=50; const u2=sideOf(U); ok(u2.n===u0.n&&u2.ids===u0.ids,'규칙을 지운 뒤 예전 라인업'); });
+T('[OOTP2 12-02 휴식 규칙 판정] 연속 출장·휴식 없음·포스트시즌·AI 판정과 저장 형태(백업은 우리 야수만, 다 지우면 G.restRules 없음)',()=>{ fresh(); const U=G.user, ai=G.teams.find(t=>t.id!==U).id, day=G.day, d=depth(U);
+  const pos=ORDER.find(k=>k!=='C'&&d.ln[k]), p=d.ln[pos]; const m=G.mgr[U]; m.ego=0; m.rel=100;
+  setRestRule(pos,'n',4); ok(G.restRules[pos].k==='n'&&G.restRules[pos].v===4,'저장 '+JSON.stringify(G.restRules));
+  G.rrSt={[p.id]:[day-1,3]}; const r0=__rngCalls(); ok(rrRest(U,day,false,pos,p,false,0)===false,'3경기 연속이면 아직 출전'); G.rrSt[p.id]=[day-1,4];
+  const want=rrRest(U,day,false,pos,p,false,0); ok(want===!rrOver(U,day,pos),'4경기 연속이면 휴식(감독 고집 예외만)'); ok(__rngCalls()===r0,'판정이 본게임 난수를 씀');
+  G.rrSt[p.id]=[day-5,9]; ok(rrStreak(p,day)===0,'경기 공백 뒤 연속 기록 초기화');
+  ok(rrRest(U,day,true,pos,p,false,0)===false&&rrRest(U,day,true,pos,p,true,0)===true,'포스트시즌은 감독 판단 그대로');
+  const q0=domestic(ai).find(q=>!q.isP); for(const c of [true,false])ok(rrRest(ai,day,false,pos,q0,c,90)===c,'AI 구단은 감독 판단 그대로');
+  setRestRule(pos,'never'); ok(rrRest(U,day,false,pos,p,false,99)===false,'휴식 없음: 감독이 쉬게 하지 않으면 출전'); ok(rrRest(U,day,false,pos,p,true,RR_HARD)===true,'휴식 없음이라도 체력 바닥이면 감독이 쉬게 함');
+  const pit=playersOf(U).find(q=>q.isP), pm=setRestRule(pos,undefined,undefined,pit.id); ok(/야수만/.test(pm)&&G.restRules[pos].b==null,'투수를 백업으로 정함 '+pm+' '+JSON.stringify(G.restRules));
+  ok(/야수만/.test(setRestRule(pos,undefined,undefined,q0.id)),'다른 구단 선수를 백업으로 정함');
+  setRestRule(pos,'n',4); G.rrSt={[p.id]:[day-1,2]}; __seed(5); gameSide(U,day,false); const st=G.rrSt[p.id]; ok(Array.isArray(st)&&st[0]===day&&(st[1]===3||st[1]===0),'연속 출장 기록 '+JSON.stringify(st));
+  setRestRule(pos,'',undefined,''); ok(!G.restRules&&!G.rrSt,'다 지우면 저장 항목 없음 '+JSON.stringify(G.restRules)); });
+T('[OOTP2 12-02 매물 조건] 내놓기 조건: 지명권·현금·포지션·즉시 전력 요청은 그 조건으로만 답하고(상대 예산 안), 상관없음·옛 투수/야수 조건은 예전 묶음 그대로, 본게임 난수를 쓰지 않는다',()=>{ fresh(); ok(tradeOpen(),'트레이드 기간');
+  const core=myCoreIds(); const L=domestic(G.user).filter(q=>!core.has(q.id)&&!q.ys&&!hasNtc(q)&&!(q.joinY>G.year)).sort((a,b)=>ovr(b)-ovr(a)); const p=L[0]; blockAdd(p.id); ok(p.listed&&blkWantOf(p).k==='any','기본 상관없음');
+  const r0=__rngCalls(); let nPk=0,nCash=0,nPos=0;
+  for(const t of G.teams){ if(t.id===G.user)continue; const v=tval(t,p,'in'), b=Math.max(2,v-tradeNeed(t,v*.6));
+    p.lw='any'; delete p.lpos; const A0=pickPackage(t.id,b,'any'), X0=blkAsk(t,b,blkWantOf(p)); ok(JSON.stringify(X0?X0.give:null)===JSON.stringify(A0)&&(!X0||!Object.keys(X0.ex).length),'상관없음 묶음이 예전과 다름');
+    p.lw='p'; const W=blkWantOf(p); ok(W.k==='any'&&W.pos==='P'&&W.legacy==='p','옛 투수 조건 읽기'); const X1=blkAsk(t,b,W); ok(JSON.stringify(X1?X1.give:null)===JSON.stringify(pickPackage(t.id,b,'p')),'옛 투수 조건 묶음이 예전과 다름');
+    const K=blkAsk(t,b,{k:'pick',pos:''}); if(K){ nPk++; const k=K.ex.pk.get[0]; ok(!K.give.length&&pkHeldF(t.id).includes(k),'상대가 가진 지명권'); const pv=pkVal(t,k)*pkKeep(t,k); ok(pv<=b+1e-9&&pv>=b*.45-1e-9,'지명권 값 범위 '+pv+'/'+b); }
+    const C=blkAsk(t,b,{k:'cash',pos:''}); if(C){ nCash++; const c=-C.ex.cash; ok(!C.give.length&&c>=50&&c%10===0&&c<=CASH_MID&&c/100*teamCtx(t).money*.9<=b+1e-9&&c<=(t.cash||0)-AI_CASH_BUF,'현금 범위 '+c); }
+    const P=blkAsk(t,b,{k:'any',pos:'OF'}); if(P){ nPos++; ok(P.give.every(id=>BLK_OF.includes(G.players[id].pos))&&P.ex.lpos==='OF','외야 요청인데 다른 포지션'); }
+    const N=blkAsk(t,b,{k:'now',pos:''}); if(N)ok(N.give.every(id=>ovr(G.players[id])>=blkNowBar()&&G.players[id].age>=23)&&N.ex.lw==='now','즉시 전력 조건'); }
+  ok(__rngCalls()===r0,'조건 답변이 본게임 난수를 씀'); ok(nPk+nCash+nPos>0,'아무 구단도 조건 답을 못 냄 '+[nPk,nCash,nPos]);
+  p.lw='any'; ok(setBlkWant(p.id,'cash',null)===''&&p.lw==='cash'&&!p.lpos,'현금 조건 저장 '+p.lw+' '+p.lpos); const ai=G.teams.find(t=>t.id!==G.user).id, q=domestic(ai)[0];
+  ok(blkMatch({from:ai,give:[],get:[p.id],cash:-100})===true&&blkMatch({from:ai,give:[q.id],get:[p.id]})===false,'현금 조건 맞음 표시');
+  setBlkWant(p.id,'any',''); ok(blkMatch({from:ai,give:[q.id],get:[p.id]})===null,'조건 없으면 표시 없음'); setBlkWant(p.id,'any','C'); ok(blkMatch({from:ai,give:[q.id],get:[p.id]})===(q.pos==='C'&&!q.isP),'포지션 조건 표시');
+  const o2=L[1]; ok(/매물/.test(setBlkWant(o2.id,'pick',null))&&!o2.lw,'매물이 아닌 선수에 조건'); });
+T('[OOTP2 12-02 매물 조건 제안] 지명권을 원하는 매물에 오는 매물 제안은 지명권을 담고, 조건 맞음으로 표시되며 수락할 수 있다',()=>{ fresh(); const core=myCoreIds();
+  const L=domestic(G.user).filter(q=>!core.has(q.id)&&!q.ys&&!hasNtc(q)&&!(q.joinY>G.year)).sort((a,b)=>ovr(b)-ovr(a)).slice(0,6); let got=[];
+  for(const p of L){ blockAdd(p.id); p.urgent=true; setBlkWant(p.id,'pick',null); }
+  for(let i=0;i<5&&!got.length;i++){ blockDaily(); got=(G.offers||[]).filter(o=>o.blk); if(!got.length)G.day++; }
+  ok(got.length>0,'매물 제안이 오지 않음'); for(const o of got){ ok(!o.give.length&&pkNorm(o.pk).get.length===1&&o.lw==='pick','지명권 제안이 아님 '+JSON.stringify(o)); ok(blkMatch(o)===true,'조건 맞음 표시'); ok(!offerBlockMsg(o),'수락할 수 없는 제안 '+offerBlockMsg(o)); }
+  if(got.length){ const o=got[0], k=pkNorm(o.pk).get[0], r=answerOffer(o.id,true); ok(r.ok,'수락 실패 '+r.msg); ok(pkHeldF(G.user).includes(pkCanon(k)),'지명권이 오지 않음'); } });
+T('[OOTP2 12-02 매물 조건 현금] 현금을 원하는 매물에 오는 매물 제안은 현금만 담고(선수 없음), 조건 맞음이며 수락하면 현금이 들어온다',()=>{ fresh(); const core=myCoreIds();
+  const L=domestic(G.user).filter(q=>!core.has(q.id)&&!q.ys&&!hasNtc(q)&&!(q.joinY>G.year)).sort((a,b)=>ovr(b)-ovr(a)).slice(0,6); let got=[];
+  for(const p of L){ blockAdd(p.id); p.urgent=true; setBlkWant(p.id,'cash',null); }
+  for(let i=0;i<6&&!got.length;i++){ blockDaily(); got=(G.offers||[]).filter(o=>o.blk); if(!got.length)G.day++; }
+  ok(got.length>0,'현금 매물 제안이 오지 않음'); for(const o of got){ ok(!o.give.length&&(o.cash||0)<=-50&&o.lw==='cash','현금 제안이 아님 '+JSON.stringify(o)); ok(blkMatch(o)===true,'조건 맞음 표시'); }
+  if(got.length){ const o=got[0], c0=(G.spend||{}).tradeIn||0, r=answerOffer(o.id,true); ok(r.ok,'수락 실패 '+r.msg); ok(((G.spend||{}).tradeIn||0)===c0-o.cash,'트레이드 현금 수입이 장부에 없음 '+c0+' '+JSON.stringify(G.spend)); } });
+T('[OOTP2 12-02 작전 프리셋] 프리셋은 기존 지시(운영 기조·휴식 보장·투수 관리·선발 인원)만 바꾸고, 같은 프리셋은 다시 묻지 않으며, 기조 2주 제한을 따른다',()=>{ fresh(); const m=G.mgr[G.user];
+  ok(Object.keys(tacKnobs()).join()==='pol,rest,arm,sp','지시 항목 '+Object.keys(tacKnobs())); ok(tacPresetCur()==='bal','처음은 균형 '+JSON.stringify(tacKnobs()));
+  ok(/이미/.test(applyTacPreset('bal')[0]),'같은 프리셋은 다시 묻지 않음');
+  const out=applyTacPreset('care'); const K=tacKnobs(), d=mgrDir(); ok(K.sp===6&&spRotationSize(G.user)===6,'6선발'); ok(d.rest&&d.rest.mid===m.id&&d.arm&&d.arm.mid===m.id,'휴식·투수 지시를 감독에게 물음'); ok(!G.policy,'균형 기조는 그대로');
+  ok((tacPresetCur()==='care')===(!!d.rest.ok&&!!d.arm.ok),'지금 프리셋 판정 '+tacPresetCur()+' '+out.join('|'));
+  applyTacPreset('all'); ok(G.policy&&G.policy.k==='win'&&spRotationSize(G.user)===5&&!tacKnobs().rest&&!tacKnobs().arm,'총력전 '+JSON.stringify(tacKnobs()));
+  const o2=applyTacPreset('youth'); ok(G.policy.k==='win'&&o2.some(x=>/2주/.test(x)),'운영 기조 2주 제한 '+o2.join('|')); ok(spRotationSize(G.user)===6,'다른 지시는 적용'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
