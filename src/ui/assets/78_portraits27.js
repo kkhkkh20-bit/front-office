@@ -55,12 +55,48 @@ const SCHOOL_PORTRAIT_KITS={
  "제주고":["#24262a","#eeefec"],
  "마산용마고":["#282729","#f2efec"]
 };
+let schoolPortraitRoster=null;
+function schoolPortraitKey(p){return p.amDep||p.id;}
+function schoolPortraitAssignments(rosters,size){
+ const slots=G.schoolFaces||(G.schoolFaces={});
+ if(schoolPortraitRoster===rosters)return slots;
+ schoolPortraitRoster=rosters;
+ const totals=new Uint16Array(size),groups=[];
+ for(const {lvl,B,P} of Object.values(rosters)){
+  if(lvl!=='hs')continue;
+  const ids=[...new Set([...B,...P].map(u=>schoolPortraitKey(u.src)))].sort();
+  const used=new Uint16Array(size);
+  for(const id of ids){
+   const slot=slots[id];
+   if(Number.isInteger(slot)&&slot>=0&&slot<size){used[slot]++;totals[slot]++;}
+  }
+  groups.push({ids,used});
+ }
+ for(const {ids,used} of groups)for(const id of ids){
+  if(Number.isInteger(slots[id])&&slots[id]>=0&&slots[id]<size)continue;
+  const start=rngHash('school-portrait-roster',id)%size;
+  let choice=start;
+  for(let step=1;step<size;step++){
+   const slot=(start+step)%size;
+   if(used[slot]<used[choice]||(used[slot]===used[choice]&&totals[slot]<totals[choice]))choice=slot;
+  }
+  slots[id]=choice;
+  used[choice]++;
+  totals[choice]++;
+ }
+ return slots;
+}
 function schoolPortraitAddress(p){
  if(!p||p.id==null||p.college||!p.school||(!p.prospect&&!p.amSim&&!p.amDep)||!G||G.f6off)return null;
  if(!AREA.some(area=>area.hs.includes(p.school)))return null;
- const sourceCount=SCHOOL_ADULT_PHOTOS.length+PORTRAITS27.pro.small.length;
- const id=p.amDep||p.id,extra=rngHash('school-portrait-extra',id)%(sourceCount+AM_FACES.length);
- const c=extra<AM_FACES.length?sourceCount+extra:rngHash('school-portrait-1',id)%sourceCount;
+ const size=SCHOOL_ADULT_PHOTOS.length+PORTRAITS27.pro.small.length+AM_FACES.length;
+ const id=schoolPortraitKey(p);
+ let c=G.schoolFaces?.[id];
+ if(!Number.isInteger(c)||c<0||c>=size){
+  const slots=schoolPortraitAssignments(amRosters(G.year),size);
+  c=slots[id]??rngHash('school-portrait-roster',id)%size;
+  slots[id]=c;
+ }
  const team=p.team!=null&&G.teams[p.team];
  if(team){
   const [cap,,,accent]=tpal(team);
