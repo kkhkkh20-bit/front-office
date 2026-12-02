@@ -5,7 +5,13 @@ function ovPublicRows(){const M=new Map();for(const e of [...(G.wps?.L||[]),...(
 function ovPublicView(e,K){K=K??wkKnowE(G.user,e);const keys=e.P?['stf','ctl','sta']:['con','pow','eye','spd','def'];if(K<WK.rough||!keys.every(k=>Number.isFinite(e.r?.[k])))return {K,s:'stat'};const v=wkView(G.user,e,K);return v.s==='hide'?{K,s:'stat'}:v;}
 const WPS_TAB=[['MLB',lgName('MLB',1)],['AAA','트리플A'],['NPB',lgName('NPB',1)],['CPBL',lgName('CPBL',1)],['LMB','멕시코']];
 const wpsPos=e=>e.P?(e.ro==='SP'?'선발':'불펜'):POSK[e.ps]||'';
-const wpsFlagH=e=>wpsFlags(e).map(([l,c])=>`<span class="pill ${c}">${esc(l)}</span>`).join('');
+/* 40-man status pill (owner 12-02): 26인·40인·마이너·DFA·방출, explanation in the title */
+const r40PillH=s=>s?`<span class="pill r40-st ${s.cls||''}" data-r40="${s.k}" title="${esc(s.t)}">${esc(s.l)}</span>`:'';
+const r40StH=e=>{ try{ return r40PillH(r40Status(e)); }catch(x){ return ''; } };
+const R40_HELP='빅리그 구단은 26인 현역 명단과 40인 명단을 둡니다. 40인 명단 선수만 빅리그에 오를 수 있고, 40인 명단 선수를 트리플A로 내리면 마이너 옵션 1년을 씁니다(3년까지). 옵션을 다 쓴 선수나 정원을 넘긴 선수는 양도 지명(DFA)되어 7일 웨이버를 거치고, 다른 구단이 데려가지 않으면 마이너 이관 또는 방출됩니다. 방출된 선수는 자유계약 선수라 영입 문의를 할 수 있습니다. 겨울에는 유망주를 40인 명단에 올려 보호합니다.';
+function r40ClubH(lg,c){ try{ if(!G.ovr||!(lg==='MLB'||lg==='AAA'))return ''; const n=r40Count(c), a=r40Active(c).size, d=r40People().filter(e=>e.c===c&&e.dfa).length;
+  return `<p class="small r40-club">40인 명단 <b>${n}/${R40.max}</b> · 26인 현역 <b>${a}</b>${d?` · DFA <b>${d}명</b>`:''}${hiI(R40_HELP)}</p>`; }catch(x){ return ''; } }
+const wpsFlagH=e=>r40StH(e)+wpsFlags(e).map(([l,c])=>`<span class="pill ${c}">${esc(l)}</span>`).join('');
 function wpsLineH(e,l){ const lg=ovlKey(l.lvl||l.l||l.lg||e.lg),club=l.c!=null?ovlNm(lg,l.c):''; return `<tr${l.live?' class="live"':''}><td>${l.y}${l.live?' <span class="small muted">진행 중</span>':''}</td><td class="wps-lc">${esc(ovsLvlL(l.lvl||l.l))}${club?`<span class="small muted">${ovqTeamBtn(l.lvl||lg,l.c,club,l.y)}</span>`:''}</td><td class="wps-ln">${lineTxt(l,!!e.P)}</td></tr>`; }
 const wpsHistT=(e,L)=>L.length?`<div class="tw"><table class="tbl wps-ht"><thead><tr><th>시즌</th><th>리그·구단</th><th>기록</th></tr></thead><tbody>${L.slice().reverse().map(l=>wpsLineH(e,l)).join('')}</tbody></table></div>`:'<p class="small muted">기록이 없습니다.</p>';
 /* 추정 능력 칸: 지식이 모자라면 '기록만' */

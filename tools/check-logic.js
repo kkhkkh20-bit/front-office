@@ -13728,6 +13728,35 @@ T('[카페 12-02 현지 스카우트 복귀] 예전에 국내·다른 나라로 
   scLocalHomeFix(); ok(a1.role==='intl'&&a1.region==='au','국내로 간 호주 현지인 복귀: '+a1.role+':'+a1.region); ok(a2.region==='jp'&&a2.lg==='NPB','미국으로 간 일본 현지인 복귀'); ok(a3.since===G.day-100,'제자리 현지인은 그대로');
   const k=JSON.stringify([a1,a2,a3]); scLocalHomeFix(); ok(JSON.stringify([a1,a2,a3])===k,'두 번 돌려도 같음');
   ok(assignScout('locAU','am',REG[1])&&a1.region==='au','직접 옮기기도 거절'); scHomeAuto(); ok(a1.region==='au','고향 자동 배치도 안 옮김'); });
+T('[메이저 40인 12-02 명단] 빅리그 구단마다 40인 명단은 40명 이하, 26인 현역은 26명, 빅리그 구단 선수는 모두 40인. 본게임 난수를 쓰지 않고 같은 주에 두 번 돌려도 그대로, 세계 생성 중에는 꺼져 있다 [해외]',()=>{ fresh(); const r0=__rngState(); WORLD_BUILD++; try{ ok(r40Week()===0&&!G.ovr.fm,'세계 생성 중 꺼짐'); }finally{ WORLD_BUILD--; }
+  r40Week(); ok(G.ovr.fm&&__rngState()===r0,'초기화 · 본게임 난수 그대로'); const k=JSON.stringify(G.ovr.L.map(e=>[e.i,e.r40,e.opy])); ok(r40Week()===0&&JSON.stringify(G.ovr.L.map(e=>[e.i,e.r40,e.opy]))===k,'같은 주 두 번');
+  for(let c=0;c<OVL_C.MLB.length;c++){ const n=r40Count(c), a=r40Active(c).size; ok(n<=R40.max&&n>=30,'구단 '+c+' 40인 '+n); ok(a===R40.act,'구단 '+c+' 26인 '+a);
+    const big=r40People().filter(e=>e.c===c&&e.lg==='MLB'&&!r40Free(e)); ok(big.every(e=>['a26','r40'].includes(r40Status(e).k)),'빅리그 구단 선수 상태'); }
+  const mi=r40People().filter(e=>e.lg==='AAA'&&r40Status(e).k==='mi'), on=r40People().filter(e=>e.lg==='AAA'&&r40Status(e).k==='r40'); ok(mi.length>200&&on.length>100,'트리플A 40인·마이너 나뉨 '+on.length+'/'+mi.length);
+  const S={}; for(const e of r40People()){ const s=r40Status(e); S[s.k]=1; ok(s.l&&s.t,'상태 이름·설명'); } ok(S.a26&&S.r40&&S.mi,'26인·40인·마이너'); });
+T('[메이저 40인 12-02 옵션] 40인 선수를 트리플A로 내리면 옵션 1년을 쓰고, 옵션 3년을 다 쓴 선수는 양도 지명(DFA) 뒤 7일 웨이버를 거쳐 클레임·마이너 이관·방출 중 하나로 끝난다. 40인 밖 선수를 올리면 40인에 추가된다 [해외]',()=>{ fresh(); r40Week(); G.day=KD(6,10); const r0=__rngState(); const P=r40People(), c=3;
+  const pair=used=>{ const d=P.find(e=>e.c===c&&e.lg==='MLB'&&!used.has(e)&&!r40Free(e)&&!e.kop&&e.r&&P.some(u=>u.c===c&&u.lg==='AAA'&&!used.has(u)&&!r40Free(u)&&u.r40!==1&&ovrRole(u)===ovrRole(e))); const u=d&&P.find(x=>x.c===c&&x.lg==='AAA'&&!used.has(x)&&!r40Free(x)&&x.r40!==1&&ovrRole(x)===ovrRole(d)); used.add(d); used.add(u); return [d,u]; };
+  const used=new Set(), [d1,u1]=pair(used), [d2,u2]=pair(used); ok(d1&&u1&&d2&&u2,'준비'); delete d1.opy; d2.opy=[G.year-3,G.year-2,G.year-1];
+  ok(ovrSwap(d1,u1,'시험 강등')&&ovrSwap(d2,u2,'시험 강등'),'강등·승격'); r40Week();
+  ok(d1.lg==='AAA'&&d1.r40===1&&d1.opy.includes(G.year)&&r40Status(d1).k==='r40','옵션 강등 1/3: '+JSON.stringify(d1.opy)); ok(u1.r40===1&&u2.r40===1&&r40Status(u1).k!=='mi','40인 밖 선수 승격 = 40인 추가');
+  ok(d2.dfa&&d2.r40==null&&r40Status(d2).k==='dfa'&&d2.lg==='AAA','옵션 소진 = DFA'); ok(r40Count(c)<=R40.max,'정원 40 이하 '+r40Count(c));
+  G.day+=7; r40Week(); ok(!d2.dfa,'7일 뒤 웨이버 처리'); const k=r40Status(d2)?.k; ok(d2.c!==c&&d2.r40===1||k==='mi'&&d2.outr===G.year||k==='rel'&&d2.fa===1&&d2.ct.y===0,'클레임·이관·방출: '+k+' '+d2.c); ok(__rngState()===r0,'본게임 난수 그대로'); });
+T('[메이저 40인 12-02 방출] 웨이버를 통과한 베테랑(32세+ 또는 두 번째 이관)은 방출돼 자유계약 선수가 되고 상태·소식에 보이며, 영입 문의 대상(FA)이 된다. 오래 미계약이면 마이너 계약을 맺는다 [해외][외국인]',()=>{ fresh(); r40Week(); G.day=KD(6,10); const e=r40People().find(x=>x.lg==='AAA'&&x.r40===1&&!r40Free(x)&&G.wps.L.includes(x))||r40People().find(x=>x.lg==='AAA'&&x.r40===1&&!r40Free(x)); ok(e,'준비');
+  e.a=34; e.outr=G.year-1; (G.ovw=G.ovw||[]).push({id:e.i,y0:G.year,since:G.day}); ok(r40Dfa(e,'시험'),'DFA'); ok(r40Status(e).k==='dfa','DFA 상태'); const c0=e.c; r40Resolve(e,r40People());
+  ok(e.fa===1&&e.ct.y===0&&e.rel&&e.rel.c===c0&&r40Status(e).k==='rel','방출 = 자유계약: '+JSON.stringify(e.rel)); ok((G.ovsFeed||[]).some(x=>x.id===e.i&&String(x.t).includes('방출')),'관찰 선수 소식'); ok(!/보장 계약|무상 방출에 동의/.test(ovqRosterContractWhy(e)),'계약 사유로 막히지 않음: '+ovqRosterContractWhy(e));
+  const f=r40People().find(x=>x!==e&&x.lg==='AAA'&&!r40Free(x)&&x.a<=28&&!(x.m>=150)&&x.t!=='s'); r40Release(f,'시험'); f.rel.d=G.day-30; let wk=0; while(f.rel&&wk<40){ G.day+=7; wk++; r40SignFree([f]); } ok(!f.rel&&!f.fa&&f.ct.mi===1&&f.ct.y===1,'미계약 방출 선수 마이너 계약 '+wk+'주'); });
+T('[메이저 40인 12-02 한국행 의지] 방출된 유명 빅리거는 방출 직후 한국행에 거의 관심이 없고, 실업 기간(방출일부터)이 길수록 열리며, 현역 의지가 강하면 더 빨리 열린다. 현역 의지가 낮은 베테랑은 오래 미계약이면 은퇴한다. 난수 없음 [해외][외국인]',()=>{ fresh(); const on0=fImportFutureOn; fImportFutureOn=()=>true; try{ const r0=__rngState();
+  ok(kwLate({i:1},1)===1.1&&Math.abs(kwLate({i:1},12)-(1-(.6+.25*clamp(kwPlay({i:1}),0,1))))<1e-9,'2개월까지 1.1, 12개월에 바닥');
+  const L=r40People().filter(e=>dv(wpsOvr(e))>=78&&e.a>=28&&e.a<=32).slice(0,12); ok(L.length>=5,'준비 '+L.length); const keep=G.day;
+  const at=(e,mo)=>{ G.day=keep; return kboWillOf({...e,lg:'AAA',fa:1,ct:{y:0,amt:100},m:600,rel:{y:G.year,d:keep-Math.round(mo*30.4),c:0,lg:'AAA'}}).v; };
+  const v1=L.map(e=>at(e,1)), v10=L.map(e=>at(e,10)); ok(v1.filter(v=>v>=KW.no).length<=Math.ceil(L.length*.25),'방출 직후 대부분 관심 없음: '+v1.join(',')); ok(v10.every((v,i)=>v>=v1[i])&&v10.some((v,i)=>v>v1[i]),'실업이 길수록 열림: '+v10.join(','));
+  const hi=L.slice().sort((a,b)=>kwPlay(b)-kwPlay(a))[0], lo=L.slice().sort((a,b)=>kwPlay(a)-kwPlay(b))[0]; ok(kwLate(hi,8)<=kwLate(lo,8),'현역 의지가 강하면 더 빨리 열림');
+  const x=r40People().find(e=>e.lg==='AAA'&&!r40Free(e)&&kwPlay(e)<=R40.retPlay); ok(x,'의지 낮은 선수'); x.a=35; r40Release(x,'시험'); x.rel.d=G.day-200; let wk=0; while(!x.ret&&wk<30){ G.day+=7; wk++; r40SignFree([x]); } ok(x.ret===G.year&&!ovrAll().includes(x)&&!(G.wps.L||[]).includes(x),'오래 미계약 · 은퇴 '+wk+'주');
+  ok(__rngState()===r0,'본게임 난수 그대로'); G.day=keep; } finally { fImportFutureOn=on0; } });
+T('[메이저 40인 12-02 겨울] 겨울에는 옵션 소진 선수를 정리하고 유망주를 40인에 올려 보호한다(39명까지). 해마다 한 번. 옛 저장 불러오기는 난수 없이 한 번만 만든다 [해외]',()=>{ fresh(); const r0=__rngState();
+  delete G.ovr.fm; for(const e of r40People()){ delete e.r40; delete e.opy; delete e.fl; } r40Migrate(); const k=JSON.stringify(r40People().map(e=>[e.i,e.r40,e.opy,e.fl])); r40Migrate(); ok(JSON.stringify(r40People().map(e=>[e.i,e.r40,e.opy,e.fl]))===k,'두 번 불러와도 같음'); ok(__rngState()===r0,'불러오기 난수 없음');
+  const aaa=r40People().find(e=>e.lg==='AAA'&&e.r40===1); aaa.opy=[G.year-3,G.year-2,G.year-1]; aaa.L.push({y:G.year,l:'AAA',lvl:'AAA',pa:300,c:aaa.c}); G.day=KD(10,20); const n=r40Winter();
+  ok(n>0&&aaa.dfa,'옵션 소진 트리플A 40인 = DFA'); for(let c=0;c<OVL_C.MLB.length;c++)ok(r40Count(c)<=R40.max&&r40Count(c)>=R40.fill-1,'겨울 보호 '+c+': '+r40Count(c)); ok(r40Winter()===0,'해마다 한 번'); ok(__rngState()===r0,'본게임 난수 그대로'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
