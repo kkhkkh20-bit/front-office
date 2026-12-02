@@ -19,7 +19,7 @@ check('Busan has 1984/1992 history and two distinct fictional retired icons',()=
  const player=playersOf(8)[0];player.no=10;player.noT=8;
  const draws=withRng(77,()=>{const first=R();clubLoreStart(true);return [first,R()];});assert.deepEqual(draws,withRng(77,()=>[R(),R()]));assert.ok(![10,11].includes(player.no),'new-career setup normalizes historical retired numbers before first save');
  const d=clubLoreFor(8);assert.deepEqual(d.titles.map(t=>t.y),[1984,1992]);
- const b=clubLorePerson('lore:BW:10'),p=clubLorePerson('lore:BW:11');assert.equal(b.name,'이강호');assert.equal(p.name,'최도현');
+ const b=clubLorePerson('lore:BW:10'),p=clubLorePerson('lore:BW:11');assert.equal(b.name,'박무열');assert.equal(p.name,'김윤배');
  assert.ok(b.events.some(e=>e.y===2010)&&b.events.some(e=>e.y===2022));assert.ok(p.events.some(e=>e.y===1984));
  assert.ok(!/한국시리즈\s*MVP/.test(p.events.map(e=>e.text).join(' ')),'four-win ace must not receive the actual Series MVP award');
  assert.ok(!/1984|1992/.test(b.events.map(e=>e.y+' '+e.text).join(' ')),'modern slugger does not inherit earlier championships');
@@ -42,7 +42,7 @@ check('Historical retired numbers block individual/batch edits without inventing
  const before=JSON.stringify(G),ledger=()=>JSON.stringify({history:G.history,retNos:G.retNos,myC:G.myC,achT:G.achT});
  const old=ledger(),p=playersOf(8)[0];p.no=10;p.noT=8;assert.ok(![10,11].includes(jno(p)),'assigned numbers respect historical retirement');
  assert.match(playerNoErr(p.id,'10'),/영구결번/);assert.match(setPlayerNos({[p.id]:11}).err,/영구결번/);assert.equal(ledger(),old,'historical honors are not GM retirement ceremonies');
- G.legends=[{pid:'lore-regression-candidate',name:'후대 선수',tid:8,no:10,canRetNo:true}];assert.match(retireNumber(0),/이미.*이강호/,'a later ceremony cannot retire the same historical number again');assert.equal(ledger(),old);
+ G.legends=[{pid:'lore-regression-candidate',name:'후대 선수',tid:8,no:10,canRetNo:true}];assert.match(retireNumber(0),/이미.*박무열/,'a later ceremony cannot retire the same historical number again');assert.equal(ledger(),old);
  clubLoreStart(false);assert.deepEqual(clubLoreReservedNos(8),[],'newly founded franchise owns its number choices');G=JSON.parse(before);
 });
 check('Renamed clubs retain history, expansion clubs do not inherit an unrelated preset',()=>{
@@ -65,9 +65,9 @@ async function ui(){
    const previews=await page.evaluate(()=>{const mode=UI.smode;try{UI.smode='take';const take=worldWaitView();UI.smode='fd';return {take,found:worldWaitView()};}finally{UI.smode=mode;}});
    assert.match(previews.take,/data-club-lore="8"/);assert.doesNotMatch(previews.found,/data-club-lore=/,'newly founded teams must not inherit the old franchise story');
    await page.screenshot({path:path.join(out,'club-'+width+'.webp'),type:'webp'});
-   await page.evaluate(()=>{const p=Object.values(G.players).find(p=>p.team===G.user);p.name='이강호';window._loreBefore=JSON.stringify(G);});
+   await page.evaluate(()=>{const p=Object.values(G.players).find(p=>p.team===G.user);p.name='박무열';window._loreBefore=JSON.stringify(G);});
    const button=page.locator('[data-a="clubLore"][data-v="lore:BW:10"]').first();if(!await button.isVisible())await lore.locator('summary').first().click();if(width<600)await button.tap();else await button.click();
-   await page.locator('.club-lore-sheet').waitFor();assert.match(await page.locator('.club-lore-sheet').innerText(),/이강호/);assert.match(await page.locator('.club-lore-sheet').innerText(),/2010/);assert.match(await page.locator('.club-lore-sheet').innerText(),/2022/);
+   await page.locator('.club-lore-sheet').waitFor();assert.match(await page.locator('.club-lore-sheet').innerText(),/박무열/);assert.match(await page.locator('.club-lore-sheet').innerText(),/2010/);assert.match(await page.locator('.club-lore-sheet').innerText(),/2022/);
    assert.equal(await page.evaluate(()=>JSON.stringify(G)===_loreBefore),true,'historical person does not initialize a live player or relationships');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true,'history sheet fits the viewport');
    await page.screenshot({path:path.join(out,'legend-'+width+'.webp'),type:'webp',fullPage:true});await page.keyboard.press('Escape');await page.locator('.club-lore-sheet').waitFor({state:'hidden'});

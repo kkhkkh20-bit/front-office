@@ -37,12 +37,12 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
    await page.locator('.leg-msg').first().waitFor(); const msg=await page.locator('.leg-msg').first().innerText(); assert.ok(/초청 시구/.test(msg),'invite result: '+msg); await fit('invited');
    /* owner 12-03: FM tiers. The legends tab groups every club figure by tier; the 구단 인물 tab (phone: card) shows three columns */
    const t2=await page.locator('.leg-box').first().innerText(); for(const w of ['전설적인 선수','상징적인 인물','좋아하는 인물'])assert.ok(t2.includes(w),'tier heading '+w);
-   assert.ok(t2.includes('주태혁')&&t2.includes('감독'),'lore manager in the tiered list');
+   assert.ok(t2.includes('위상훈')&&t2.includes('감독'),'lore manager in the tiered list');
    if(width>=1100)await page.evaluate(()=>A.itab('clubppl:fig')); else await page.locator('button.ws-page',{hasText:'구단 인물'}).first().click();
    const cols=page.locator('.fig-cols').first(); await cols.waitFor(); assert.equal(await cols.locator('.fig-col').count(),3,'three columns');
-   const ct=await cols.innerText(); assert.ok(ct.includes('주태혁')&&ct.includes('윤도겸')&&ct.includes(name),'figure columns: '+ct.slice(0,200)); await fit('fig');
+   const ct=await cols.innerText(); assert.ok(ct.includes('위상훈')&&ct.includes('윤도겸')&&ct.includes(name),'figure columns: '+ct.slice(0,200)); await fit('fig');
    await page.evaluate(()=>{ closeSheets(); A.lteamRos('6'); A.itab('roster:home'); A.itab('clubppl:fig'); });
-   const oc=page.locator('#app .fmx-club[data-club-view="6"] .fig-cols').first(); await oc.waitFor(); const ot=await oc.innerText(); assert.ok(ot.includes('마철웅')&&ot.includes('선도윤')&&ot.includes('문기훈'),'other club figures: '+ot.slice(0,200)); await fit('other-fig');
+   const oc=page.locator('#app .fmx-club[data-club-view="6"] .fig-cols').first(); await oc.waitFor(); const ot=await oc.innerText(); assert.ok(ot.includes('마철웅')&&ot.includes('구민혁')&&ot.includes('문기훈'),'other club figures: '+ot.slice(0,200)); await fit('other-fig');
    await page.evaluate(()=>A.itab('clubppl:leg')); const ol=page.locator('#app .fmx-club[data-club-view="6"] .leg-box').first(); await ol.waitFor(); const olt=await ol.innerText(); assert.ok(olt.includes('광주 1983–2000')&&olt.includes('좋아하는 인물')&&!/KBO/.test(olt),'other club legends tab'); await fit('other-leg');
    assert.deepEqual(errors,[],'page errors'); console.log(width,'ok',msg); await context.close();
   }

@@ -48,8 +48,8 @@
       "titles": [2021],
       "sources": ["https://www.ktwiz.co.kr/media/wizpress/175974"],
       "legends": [
-        {"id": "lore:SS:6", "fictional": "박현율", "real": "Park Kyung-su", "facts": "LG2003-2014,KT2015-2024;2021 Series MVP; retired after2024,ceremony2025.", "sources": ["https://www.ktwiz.co.kr/media/wizpress/193876", "https://www.yna.co.kr/amp/view/AKR20241018050700007"]},
-        {"id": "lore:SS:61", "fictional": "정이준", "real": "Yoo Han-joon", "facts": "KT2016-2021; helped first postseason2020 and title2021; retired after2021 Series; ceremony2022.", "sources": ["https://www.yna.co.kr/view/AKR20211124144800007", "https://www.yna.co.kr/view/AKR20220506087400007"]}
+        {"id": "lore:SS:6", "fictional": "윤기찬", "real": "Park Kyung-su", "facts": "LG2003-2014,KT2015-2024;2021 Series MVP; retired after2024,ceremony2025.", "sources": ["https://www.ktwiz.co.kr/media/wizpress/193876", "https://www.yna.co.kr/amp/view/AKR20241018050700007"]},
+        {"id": "lore:SS:61", "fictional": "문태섭", "real": "Yoo Han-joon", "facts": "KT2016-2021; helped first postseason2020 and title2021; retired after2021 Series; ceremony2022.", "sources": ["https://www.yna.co.kr/view/AKR20211124144800007", "https://www.yna.co.kr/view/AKR20220506087400007"]}
       ]
     },
     "4": {
@@ -67,8 +67,8 @@
       "dates": {"KBOFoundation": "1986-03-08", "rename": "1993-11-01", "renamedFirstSeason": 1994},
       "titles": [1999],
       "legends": [
-        {"id": "lore:DR:35", "fictional": "장서준", "real": "Jang Jong-hoon", "facts": "Developmental recruit1986;HR leader1990-1992,MVP1991-1992;1999 title; first club retired number2005.", "sources": ["https://www.koreabaseball.com/MediaNews/Notice/View.aspx?bdSe=8499", "https://www.xportsnews.com/article/16924", "https://m.joongdo.co.kr/view.php?key=20050915000002399"]},
-        {"id": "lore:DR:21", "fictional": "송우겸", "real": "Song Jin-woo", "facts": "Eagles1989-2009,210 career wins,1999 champion,2000 no-hitter.", "sources": ["https://www.koreabaseball.com/MediaNews/Notice/View.aspx?bdSe=8503"]}
+        {"id": "lore:DR:35", "fictional": "염규백", "real": "Jang Jong-hoon", "facts": "Developmental recruit1986;HR leader1990-1992,MVP1991-1992;1999 title; first club retired number2005.", "sources": ["https://www.koreabaseball.com/MediaNews/Notice/View.aspx?bdSe=8499", "https://www.xportsnews.com/article/16924", "https://m.joongdo.co.kr/view.php?key=20050915000002399"]},
+        {"id": "lore:DR:21", "fictional": "허태겸", "real": "Song Jin-woo", "facts": "Eagles1989-2009,210 career wins,1999 champion,2000 no-hitter.", "sources": ["https://www.koreabaseball.com/MediaNews/Notice/View.aspx?bdSe=8503"]}
       ]
     },
     "6": {
@@ -76,8 +76,8 @@
       "dates": {"predecessor": "1982-01-30", "currentIdentity": "2001-08-01"},
       "titles": [1983, 1986, 1987, 1988, 1989, 1991, 1993, 1996, 1997, 2009, 2017, 2024],
       "legends": [
-        {"id": "lore:GB:18", "fictional": "선도윤", "real": "Sun Dong-yol", "facts": "Haitai1985-1995,Japan1996-1999; six Haitai titles,1993 ERA0.78; retired1999.", "sources": ["https://www.koreabaseball.com/MediaNews/Notice/View.aspx?bdSe=8445", "https://www.yna.co.kr/view/AKR19991122002500007"]},
-        {"id": "lore:GB:7", "fictional": "이태범", "real": "Lee Jong-beom", "facts": "Haitai1993-1997,Japan1998-2001,KIA2001-2011;1993/1997 Series MVP,1994 MVP,.393/84 steals;2009 title; retired March2012.", "sources": ["https://www.koreabaseball.com/MediaNews/Notice/View.aspx?bdSe=8445", "https://sports.donga.com/sports/article/all/20120401/45214843/3"]}
+        {"id": "lore:GB:18", "fictional": "구민혁", "real": "Sun Dong-yol", "facts": "Haitai1985-1995,Japan1996-1999; six Haitai titles,1993 ERA0.78; retired1999.", "sources": ["https://www.koreabaseball.com/MediaNews/Notice/View.aspx?bdSe=8445", "https://www.yna.co.kr/view/AKR19991122002500007"]},
+        {"id": "lore:GB:7", "fictional": "윤서광", "real": "Lee Jong-beom", "facts": "Haitai1993-1997,Japan1998-2001,KIA2001-2011;1993/1997 Series MVP,1994 MVP,.393/84 steals;2009 title; retired March2012.", "sources": ["https://www.koreabaseball.com/MediaNews/Notice/View.aspx?bdSe=8445", "https://sports.donga.com/sports/article/all/20120401/45214843/3"]}
       ]
     },
     "7": {
@@ -86,8 +86,8 @@
       "titles": [{"year":1985,"kind":"league"},2002,2005,2006,2011,2012,2013,2014],
       "exception": "1985 combined first-/second-half league championship; no Korean Series. Recognized titles8,Series wins7.",
       "legends": [
-        {"id": "lore:DT:36", "fictional": "이승건", "real": "Lee Seung-yeop", "facts": "Samsung1995-2003/2012-2017,Japan2004-2011;56HR2003,2012 Series MVP,retired2017,#36 retired.", "sources": ["https://www.koreabaseball.com/MediaNews/Notice/View.aspx?bdSe=8445", "https://www.samsunglions.com/history/history_2.asp"]},
-        {"id": "lore:DT:10", "fictional": "양도혁", "real": "Yang Joon-hyuk", "facts": "Samsung1993-1998/2002-2010;1993 rookie/batting awards;four batting titles including2001 with LG;2318 career hits;2010 retirement/#10 retired.", "sources": ["https://www.samsunglions.com/history/history_2.asp", "https://www.samsunglions.com/intro/history_3_4.asp"]}
+        {"id": "lore:DT:36", "fictional": "백두환", "real": "Lee Seung-yeop", "facts": "Samsung1995-2003/2012-2017,Japan2004-2011;56HR2003,2012 Series MVP,retired2017,#36 retired.", "sources": ["https://www.koreabaseball.com/MediaNews/Notice/View.aspx?bdSe=8445", "https://www.samsunglions.com/history/history_2.asp"]},
+        {"id": "lore:DT:10", "fictional": "오재명", "real": "Yang Joon-hyuk", "facts": "Samsung1993-1998/2002-2010;1993 rookie/batting awards;four batting titles including2001 with LG;2318 career hits;2010 retirement/#10 retired.", "sources": ["https://www.samsunglions.com/history/history_2.asp", "https://www.samsunglions.com/intro/history_3_4.asp"]}
       ]
     },
     "8": {
@@ -96,16 +96,16 @@
       "titles": [1984, 1992],
       "sources": ["https://recruit.lotte.co.kr/companylife/affiliate/detail?compcd=30005"],
       "legends": [
-        {"id": "lore:BW:10", "fictional": "이강호", "real": "Lee Dae-ho", "facts": "Lotte2001-2011/2017-2022,Japan2012-2015,USA2016;2010 seven batting titles,nine consecutive games with HR,league MVP;retired2022,#10 retired. Never won Korean Series.", "sources": ["https://www.yna.co.kr/view/AKR20221007163800007", "https://www.yna.co.kr/view/AKR20220929060900007"]},
-        {"id": "lore:BW:11", "fictional": "최도현", "real": "Choi Dong-won", "facts": "Lotte1983-1988,Samsung1989-1990;won all four Lotte1984 Series victories,1984 league MVP;retired1990;number11 retired2011. NOT1984 Series MVP(Yu Du-yeol).", "sources": ["https://www.yna.co.kr/view/AKR20150911144700039", "https://www.koreabaseball.com/MediaNews/Notice/View.aspx?bdSe=8445", "https://onlinemuseum.koreabaseball.com/KoreanSeries/KoreanSeries01.aspx"]}
+        {"id": "lore:BW:10", "fictional": "박무열", "real": "Lee Dae-ho", "facts": "Lotte2001-2011/2017-2022,Japan2012-2015,USA2016;2010 seven batting titles,nine consecutive games with HR,league MVP;retired2022,#10 retired. Never won Korean Series.", "sources": ["https://www.yna.co.kr/view/AKR20221007163800007", "https://www.yna.co.kr/view/AKR20220929060900007"]},
+        {"id": "lore:BW:11", "fictional": "김윤배", "real": "Choi Dong-won", "facts": "Lotte1983-1988,Samsung1989-1990;won all four Lotte1984 Series victories,1984 league MVP;retired1990;number11 retired2011. NOT1984 Series MVP(Yu Du-yeol).", "sources": ["https://www.yna.co.kr/view/AKR20150911144700039", "https://www.koreabaseball.com/MediaNews/Notice/View.aspx?bdSe=8445", "https://onlinemuseum.koreabaseball.com/KoreanSeries/KoreanSeries01.aspx"]}
       ]
     },
     "9": {
       "code": "CA", "inspiration": "NC Dinos",
       "dates": {"foundation": "2011-03-31", "firstTeam": 2013}, "titles": [2020],
       "legends": [
-        {"id": "lore:CA:27", "fictional": "강호원", "real": "Lee Ho-joon", "facts": "NC2013-2017;300th career homer2015;retired2017;not member of2020 champions.", "sources": ["https://www.yna.co.kr/view/AKR20190110047800007", "https://www.yna.co.kr/view/AKR20150618195700007"]},
-        {"id": "lore:CA:54", "fictional": "한민재", "real": "Son Min-han", "facts": "NC2013-2015 comeback;11 wins at40 in2015;retired2015;not member of2020 champions.", "sources": ["https://www.yna.co.kr/view/AKR20190110047800007", "https://www.yna.co.kr/view/AKR20151112101300007"]}
+        {"id": "lore:CA:27", "fictional": "남궁찬", "real": "Lee Ho-joon", "facts": "NC2013-2017;300th career homer2015;retired2017;not member of2020 champions.", "sources": ["https://www.yna.co.kr/view/AKR20190110047800007", "https://www.yna.co.kr/view/AKR20150618195700007"]},
+        {"id": "lore:CA:54", "fictional": "표상률", "real": "Son Min-han", "facts": "NC2013-2015 comeback;11 wins at40 in2015;retired2015;not member of2020 champions.", "sources": ["https://www.yna.co.kr/view/AKR20190110047800007", "https://www.yna.co.kr/view/AKR20151112101300007"]}
       ]
     }
   }
