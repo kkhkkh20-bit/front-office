@@ -9535,6 +9535,16 @@ header.ibm-h>.ph-w>.av{width:76px;height:76px;border-radius:10px}
 .ov-public-player small .r40-st{vertical-align:0}
 .r40-club{margin:4px 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:4px}
 .r40-club b{font-variant-numeric:tabular-nums}
+/* Full menu (owner 12-02 "공간 비효율적"): single-link groups as one icon row, tighter sub buttons */
+.menu-quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.menu-q{all:unset;box-sizing:border-box;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:56px;padding:8px 4px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);font-size:12.5px;cursor:pointer;text-align:center}
+.menu-q.on{box-shadow:inset 0 -2px 0 var(--team-hi)}.menu-q .sdot{position:absolute;top:6px;right:8px}
+.menu-q .ico{width:20px;height:20px}
+.menu-subs{padding:0 10px 10px 12px;gap:5px}
+.menu-subs button{min-height:34px!important;padding:5px 10px!important;font-size:13px;border-radius:5px}
+.menu-h{min-height:40px!important;padding:9px 12px}
+/* League score strip on phones (owner 12-02): day pager as one row (‹ 5/14 ›) instead of a stacked column */
+@media(max-width:700px){.ls-strip{flex-direction:column;gap:6px}.ls-nav{flex-direction:row;gap:12px;padding:0}.ls-nav .btn{min-height:30px;min-width:40px}.ls-nav b{font-size:13px}}
 </style>
 </head>
 <body>
@@ -47826,7 +47836,7 @@ const ICO2={dumbbell:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><p
  club:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 22h18"/><path d="M6 18v-7"/><path d="M10 18v-7"/><path d="M14 18v-7"/><path d="M18 18v-7"/><path d="M12 2 20 7H4z"/></svg>',
  cog:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>', /* 톱니바퀴(Lucide settings, ISC). 예전 해 모양은 화면 밝기로 읽혔다(사용자 11-06) */
  menu:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg>',
- ladder:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v20M17 2v20M7 6h10M7 11h10M7 16h10"/></svg>'}; /* 래더: 사다리 모양(카페 11-17, 위 오른쪽 아이콘 줄) */
+ ladder:'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3 6 21M16 3l2 18M7.6 7h8.8M7.1 12h9.8M6.6 17h10.8"/></svg>'}; /* 래더: 사다리 모양(카페 11-17, 위 오른쪽 아이콘 줄) */
 const NAV=[['inbox','소식함','mail'],['home','홈','home'],['roster','선수단','users'],['trade','트레이드','swap'],['transfer','영입·계약','brief'],['staff','스태프·육성','clip'],['league','리그','trophy'],['overseas','해외 리그','globe'],['uld','래더','ladder'],['club','구단·재정','club']]; /* 래더를 주 메뉴로(사용자 11-17 "하나의 메인화면 탭으로 뺄수도 있으니까") */
 const BNAV=['inbox','home','roster','trade','transfer','league']; /* 하단 탭에 리그(순위·기록·통계) 추가(사용자 2026-11-01 20:48) */
 const SUBS={
@@ -47899,9 +47909,12 @@ function hiI(t){ return `<button type="button" class="hi-i" data-tip="${esc(t)}"
 /* 긴 설명 줄: 첫 문장만 보이고 나머지는 i로 */
 function tipRest(x){ const i=x.length>=45?x.search(/\. (?=\S)/):-1; return i<0?esc(x):esc(x.slice(0,i+1))+' '+hiI(x.slice(i+2)); }
 const csec=(title,body,extra)=>`<section class="card"><div class="row between"><h2 class="sec">${title}</h2>${extra||''}</div>${body}</section>`;
+/* scouting as its own menu group (owner 12-02: the scout pages were buried under staff) */
+const MENU_SC=[['focus','영입 집중'],['watch','관찰 명단'],['board','스카우트 배치'],['team','스카우트 팀'],['center','스카우트 센터'],['map','지역 정보망'],['am','아마추어 야구'],['agc','해외 에이전시'],['ovs','해외 구단 교류']];
+function menuScoutSec(){ const on=UI.tab==='staff'&&curSub('staff')==='scouts'; return `<div class="menu-sec"><button class="menu-h ${on?'on':''}" data-a="go" data-v="staff:scouts">${ICO2.search}<b>스카우트</b>${subAlert('staff','scouts')?'<i class="sdot"></i>':''}</button><div class="menu-subs">${MENU_SC.map(([k,l])=>`<button data-a="goSc" data-v="${k}">${l}</button>`).join('')}</div></div>`; }
 function menuSheet(){
   return `<div class="scrim" data-a="closeSheet"><div class="sheet gut" data-stop="1" role="dialog" aria-label="전체 메뉴"><div class="sheet-head"><h2 class="sec">전체 메뉴</h2><button class="x" data-a="closeSheet" aria-label="닫기">×</button></div>
-  <div class="menu-grid">${NAV.map(([k,l,i])=>`<div class="menu-sec"><button class="menu-h ${UI.tab===k?'on':''}" data-a="tab" data-v="${k}">${ICO[i]||ICO2[i]||ICO3[i]||''}<b>${l}</b>${tabAlert(k)?'<i class="sdot"></i>':''}</button>${SUBS[k]?`<div class="menu-subs">${SUBS[k].map(([s,sl])=>`<button data-a="go" data-v="${k}:${s}">${sl}${subAlert(k,s)?'<i class="sdot"></i>':''}</button>`).join('')}</div>`:''}</div>`).join('')}</div><button class="btn block" data-a="tab" data-v="me" style="margin-top:8px">${avImg(meAv())} 내 프로필 · 경력</button>${fullOk()&&!appAlone()?`<button class="btn block menu-full${fullOn()?' on':''}" data-a="fullTg" style="margin-top:8px">${ICO.full} 전체 화면 켜기·끄기 (주소창 숨기기)</button>`:''}<button class="btn block" data-a="go" data-v="cfg:set" style="margin-top:8px">${ICO2.cog} 설정 · 권한 (새 게임·저장·업무 맡기기)</button></div></div>`;
+  <div class="menu-quick">${NAV.filter(([k])=>!SUBS[k]).map(([k,l,i])=>`<button class="menu-q ${UI.tab===k?'on':''}" data-a="tab" data-v="${k}">${ICO[i]||ICO2[i]||ICO3[i]||''}<span>${l}</span>${tabAlert(k)?'<i class="sdot"></i>':''}</button>`).join('')}</div><div class="menu-grid">${NAV.filter(([k])=>SUBS[k]).flatMap(x=>x[0]==='staff'?[x,['scouts','스카우트','search']]:[x]).map(([k,l,i])=>k==='scouts'?menuScoutSec():`<div class="menu-sec"><button class="menu-h ${UI.tab===k?'on':''}" data-a="tab" data-v="${k}">${ICO[i]||ICO2[i]||ICO3[i]||''}<b>${l}</b>${tabAlert(k)?'<i class="sdot"></i>':''}</button>${SUBS[k]?`<div class="menu-subs">${SUBS[k].map(([s,sl])=>`<button data-a="go" data-v="${k}:${s}">${sl}${subAlert(k,s)?'<i class="sdot"></i>':''}</button>`).join('')}</div>`:''}</div>`).join('')}</div><button class="btn block" data-a="tab" data-v="me" style="margin-top:8px">${avImg(meAv())} 내 프로필 · 경력</button>${fullOk()&&!appAlone()?`<button class="btn block menu-full${fullOn()?' on':''}" data-a="fullTg" style="margin-top:8px">${ICO.full} 전체 화면 켜기·끄기 (주소창 숨기기)</button>`:''}<button class="btn block" data-a="go" data-v="cfg:set" style="margin-top:8px">${ICO2.cog} 설정 · 권한 (새 게임·저장·업무 맡기기)</button></div></div>`;
 }
 
 /* ---------- 리그 집계 도우미 ---------- */
@@ -58320,7 +58333,7 @@ function workspaceFit(host){
     root.querySelector(':scope > .roster-navigation')?.classList.add('ws-navigation');
   }
   if(own)return;
-  const fixed='.fahero,.rcnt,.dlb,.vsb,.seg,.subtabs,.ws-tab-select,.ws-navigation,.roster-heading,.roster-navigation,.note,.hi-i,.fabtn,.pgr,.trade-modes,.trade-back,.trade-partner,.trade-steps,.trade-basket,.trade-extra,button[data-a=tradePick]';
+  const fixed='.ls-strip,.fahero,.rcnt,.dlb,.vsb,.seg,.subtabs,.ws-tab-select,.ws-navigation,.roster-heading,.roster-navigation,.note,.hi-i,.fabtn,.pgr,.trade-modes,.trade-back,.trade-partner,.trade-steps,.trade-basket,.trade-extra,button[data-a=tradePick]';
   const panels=[];
   for(const node of [...root.children]){
     if(node.matches(fixed)||node.matches('p')||getComputedStyle(node).position==='fixed')continue;
@@ -60125,6 +60138,8 @@ function scgdBox(){ const g=Object.assign({on:false,pos:'all',type:'any',hand:'a
   const head=`<div class="scg-goal">${sel('pool',Object.entries(SCGD_POOL),g.pool,'대상')}${sel('pos',FFOC,g.pos,'포지션')}${sel('type',types,g.type,'유형')}${sel('hand',Object.entries(SCG_H),g.hand,'투타')}${sel('a1',[[0,'제한 없음'],...[24,26,28,30,32,34].map(a=>[a,a+'세'])],g.a1,'나이 상한')}${sel('sal',[[0,'제한 없음'],[100,'1억 이하'],[300,'3억 이하'],[500,'5억 이하'],[1000,'10억 이하'],[2000,'20억 이하']],g.sal,'연봉')}</div>
     <p class="small ${g.on?'':'muted'} keep">${g.on?`목표 <b>${esc(scgGoalTxt(g))}${g.pool!=='all'?' · '+SCGD_POOL[g.pool]:''}</b> · 조건에 맞는 다른 구단 선수 ${C.length}명 · 스카우트가 매주 2명까지 관찰 명단에 올립니다(발굴 ${(G.pwAuto||[]).length}/5)`:'목표를 정하면 스카우트가 매주 조건에 맞는 다른 구단 선수를 찾아 관찰 명단에 올리고 보고합니다.'} ${g.on?'<button class="lnk" data-a="scgdOff">목표 끄기</button>':''} · <button class="lnk" data-a="scgOpen">외국인 스카우트 센터 ›</button></p>`;
   return tfBox('tf-scg','국내 스카우트 센터',`관찰 ${W.length}명 · 조사도는 3단계`,head+tfT(['조사도','선수','현재','잠재력 추정','연봉',''],rows,'관찰 중인 국내 선수가 없습니다. 목표를 정하면 다음 주부터 스카우트가 채웁니다.')+'<p class="small muted tipme">관찰 명단의 국내 선수는 매주 스카우트가 지켜봐 조사도가 오르고(집중은 두 배), 잠재력 추정이 정확해집니다. 프로 담당 스카우트가 없는 지역 선수도 2주 이상 보면 거친 추정이 생깁니다. 유형은 1군 공개 기록으로 고릅니다.</p>'); }
+
+Object.assign(A,{ goSc(v){ UI.it=Object.assign(UI.it||{},{scoutpg:v}); A.go('staff:scouts'); } }); /* full menu scout group (03_menu menuScoutSec) */
 /* 스카우트 배치판 화면(owner 11-30, 엔진 35h_scout_board): 스카우트마다 임무·대상을 한 표에서 정하고, 리그·권역별로 누가 보고 있는지와 조사 수준을 한눈에 */
 const SB_ROLE=[['am','아마추어(고교·대학)'],['pro','타구단(트레이드·FA)'],['intl','해외(외국인 후보)']];
 const sbF=(s,r)=>{ try{ return scFam(s,r); }catch(e){ return 0; } }; /* 대상마다 그 스카우트의 지역 이해도를 붙여 익숙한 사람을 고르게(owner 12-01) */
@@ -62199,6 +62214,11 @@ Object.assign(A,{
    - 게임 화면에 들어왔을 때 아직 안 본 패치가 있으면 한 번 띄운다(본 기록은 이 기기의 브라우저에만 남는다).
    - 처음 화면과 게임 설정에서 언제든 다시 볼 수 있다 */
 const PATCH=[
+  {id:'2026-12-02-r40',d:'12월 2일',t:'빅리그 40인 명단 · 메뉴 정리',items:[
+    '빅리그 구단마다 26인 현역과 40인 명단이 생겼습니다. 옵션(3년)을 다 쓴 선수는 양도 지명 뒤 웨이버를 거쳐 다른 구단으로 가거나 방출됩니다. 해외 구단 화면과 선수 카드에 명단 상태가 보입니다.',
+    '방출된 유명 빅리거는 바로 한국행을 생각하지 않습니다. 빅리그 일자리 없이 지낸 기간이 길어질수록 마음이 열리고, 현역 의지가 약한 베테랑은 은퇴하기도 합니다.',
+    '전체 메뉴에 스카우트 묶음이 따로 생겼고, 메뉴가 한 화면에 더 많이 들어옵니다.',
+  ]},
   {id:'2026-12-02-hs-photo',d:'12월 2일',t:'고교 선수 사진',items:[
     '고교·대학 선수가 학교 유니폼을 입은 실사 사진으로 나옵니다. 같은 학교 안에서는 얼굴이 겹치지 않고, 드래프트로 프로에 와도 같은 얼굴입니다.',
   ]},
