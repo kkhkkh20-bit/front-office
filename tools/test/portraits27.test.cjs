@@ -18,11 +18,12 @@ test('school photos spread across the full catalog without repeat assignments wi
   for(const slot of choices)counts[slot]++;
  }
  const excluded=new Set(run('[...SCHOOL_PORTRAIT_EXCLUDED]')),eligible=size-excluded.size;
- assert.equal(excluded.size,27);
+ // 27 duplicate exclusions -> 59: additionally exclude 32 reviewed mature-looking pro photos.
+ assert.equal(excluded.size,59);
  counts.forEach((n,slot)=>assert.ok(excluded.has(slot)?n===0:n===Math.floor(rosterSize/eligible)||n===Math.ceil(rosterSize/eligible)));
  const old=assigned[1];
  c.G.schoolFaces[0]=[...excluded][0];
- c.rosters={...c.rosters};
+ // The same cached roster must also repair a newly loaded invalid assignment.
  const repaired=run('schoolPortraitAssignments(rosters,'+size+')');
  assert.equal(repaired[1],old);
  assert.ok(!excluded.has(repaired[0]));
