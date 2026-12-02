@@ -192,15 +192,15 @@ function cHlSegs(g){ let R=CHL.get(g); if(R&&R.n===g.pbp.length)return R; const 
     }
     let call=''; try{ call=(pbpCall(g,k)||{}).c||''; }catch(e){}
     const homeAssist=(()=>{ try{ return cRunnerMoves(g,k).some(m=>m.out&&m.to===4); }catch(e){ return false; } })();
-    const leap=x[3]==='OUT'&&/직선타/.test(call)&&(()=>{ try{ return pcH(g,k,'leap')<.3; }catch(e){ return false; } })();
-    if(homeAssist){ why='gem'; sc+=4; } else if(leap){ why='gem'; sc+=2.5; }
+    const leap=x[3]==='OUT'&&/직선타/.test(call)&&(()=>{ try{ return pcH(g,k,'leap')<.45; }catch(e){ return false; } })(); const risp=!!(b.bases[1]||b.bases[2]); const fine=['OUT','DP'].includes(x[3])&&(()=>{ try{ const pl=cContactPlan(g,k,b,false), fo=pl&&c3DFielder(g,k,pl.opos); if(!fo||!UI.cast)return false; const gb0=UI.cast.gb; UI.cast.gb=pl.gb; let st=null; try{ st=c3DFieldingStyle(g,k,b,fo,pl.spot,pl.arc,cRunnerMoves(g,k)); } finally { UI.cast.gb=gb0; } return !!(st&&(st.slide||st.wallCatch)); }catch(e){ return false; } })(); /* owner 12-02: diving/sliding/wall catches are highlights, more so with runners in scoring position */
+    if(homeAssist){ why='gem'; sc+=4; } else if(fine){ why='gem'; sc+=1.2+(risp?2.5:0)+(x[4]>=3&&risp?1.5:0); } else if(leap){ why='gem'; sc+=2.5+(risp?1.5:0); }
     else if(x[3]==='HR'){ why='hr'; sc+=2+(x[6]||1)*.5; }
     else if(x[3]==='DP'&&x[4]===3&&x[0]>=10&&Math.abs(x[7]-x[8])<=2){ why='doubleplay'; sc+=2.5; }
-    else if(x[4]>=3&&(b.bases[1]||b.bases[2])&&d>=.06){ why='escape'; sc+=1; }
+    else if(x[4]>=3&&(b.bases[1]||b.bases[2])&&d>=.04){ why='escape'; sc+=2; }
     else if(d>=.10){ why='big'; }
     if(k===L.length-1){ why=why||'final'; sc+=6; }
     if(why)P.push({kind:'play',why,s:k,j:k+1,half:x[0],sc}); }
-  let esc2=0; const plays=P.sort((a,b)=>b.sc-a.sc).filter(q=>q.why!=='escape'||esc2++<2).slice(0,7); /* 위기 탈출은 두 장면까지 */
+  let esc2=0, gem2=0; const plays=P.sort((a,b)=>b.sc-a.sc).filter(q=>q.why!=='escape'||esc2++<4).filter(q=>q.why!=='gem'||gem2++<3).slice(0,9); /* 위기 탈출은 네 장면까지(owner 12-02: 위기와 위기 탈출을 자주) */
   const scenes=[...full,...plays].sort((a,b)=>a.s-b.s), keep=new Set(), fullK=new Set(), start=new Map();
   scenes.forEach((q,n)=>{ for(let k=q.s;k<q.j;k++){ keep.add(k); if(q.kind!=='play'||q.why==='final')fullK.add(k); } const b=cBefore(g,q.s); start.set(q.s,Object.assign(q,{n:n+1,b})); });
   R={n:L.length,inSeg:fullK,keep,start,scenes}; CHL.set(g,R); return R; }
