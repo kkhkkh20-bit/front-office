@@ -1,0 +1,64 @@
+/* OOTP 12-02: roster symbols, trade need bar + 맞춰 보기 cards, league report */
+.rsyms{display:inline-flex;gap:2px;vertical-align:1px;margin-left:2px}
+.pill.rsym{min-width:17px;height:16px;padding:0 3px;justify-content:center;font:700 10.5px/1 var(--f-num,inherit);border-radius:3px;letter-spacing:-.2px}
+.pill.rsym.rs-mil{color:#c3ccd6;background:#8a96a426}
+.pill.rsym.rs-fgn{color:#c9b8f0;background:#8c6ad026}
+.rsym-leg{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:6px 0 2px;font-size:12px;color:var(--muted)}
+.rsym-leg .rsym-lt{font-weight:700;color:var(--ink)}
+.rsym-li{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.rsym-leg .hi-i{margin-left:0}
+/* trade: partner position strength strip */
+.tneed{display:flex;align-items:center;gap:2px;margin-top:4px;flex-wrap:nowrap}
+.tneed-l{font-style:normal;font-size:11px;color:var(--muted);margin-right:4px}
+.tneed-c{display:inline-flex;align-items:center;justify-content:center;width:20px;height:18px;border-radius:3px;font:700 11px/1 var(--f-num,inherit);color:#fff;background:color-mix(in srgb,var(--c) 70%,transparent);cursor:help}
+.tneed-c.q{color:var(--muted)}
+.tneed-c.want{outline:2px solid var(--warn);outline-offset:-2px}
+/* trade: 맞춰 보기 */
+.trfit{border:1px solid var(--line,#ffffff1c);border-radius:6px;padding:7px 8px;margin:8px 0;background:#ffffff06}
+.trfit-h{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.trfit-h>.small{flex:1;min-width:0}
+.trfit-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:6px;margin-top:6px}
+.trfit-c{display:flex;flex-direction:column;gap:5px;padding:6px;border-radius:5px;background:#ffffff0a;min-width:0}
+.trfit-ch{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.trfit-ch .num{margin-left:auto}
+.trfit-b{display:flex;flex-direction:column;gap:2px;flex:1}
+.trfit-p{display:flex;justify-content:space-between;gap:6px;font-size:13px;font-weight:600;min-width:0}
+.trfit-p i{font-style:normal;font-weight:400;font-size:11px;color:var(--muted);white-space:nowrap}
+.trfit-p.pk{color:#9cc4f2}.trfit-p.cash{color:var(--good)}
+.trfit-none{margin:6px 0 0;color:var(--muted)}
+/* league report */
+table.lrmap{border-collapse:separate;border-spacing:2px;width:100%}
+table.lrmap th{font-size:11px;font-weight:600;color:var(--muted);padding:2px 1px;text-align:center}
+table.lrmap td{padding:0}
+table.lrmap td.lrh{text-align:center;font:700 12px/22px var(--f-num,inherit);color:#fff;background:color-mix(in srgb,var(--c) 62%,transparent);border-radius:3px;min-width:22px;cursor:help}
+table.lrmap td.lrh.q{background:#ffffff0d;color:var(--muted)}
+table.lrmap td.lr-avg{font-size:12px;color:var(--muted);text-align:center;padding:0 2px}
+table.lrmap tr.me td.stk .tname{color:var(--acc-hi,#5a9dff);font-weight:700}
+.lr-c .tname{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-size:13px}
+.lr-list{display:flex;flex-direction:column;gap:1px}
+.lr-row{display:grid;grid-template-columns:20px minmax(64px,auto) minmax(30px,1fr) auto auto;align-items:center;gap:6px;padding:3px 2px;font-size:13px;border-radius:3px}
+.lr-row.me{background:#3d8bfd1f}
+.lr-row.cut{border-bottom:1px dashed #ffffff33}
+.lr-rk{font:700 12px var(--f-num,inherit);color:var(--muted);text-align:right}
+.lr-bar{height:6px;border-radius:3px;background:#ffffff12;overflow:hidden}
+.lr-bar i{display:block;height:100%;background:var(--acc,#3d8bfd)}
+.lr-pros .lr-row{grid-template-columns:20px minmax(0,1fr) auto auto}
+.lr-pn{display:flex;flex-direction:column;align-items:flex-start;text-align:left;min-width:0;font-weight:600}
+.lr-pn i{font-style:normal;font-weight:400;font-size:11px;color:var(--muted)}
+.lr-rt{display:inline-flex;align-items:center;gap:3px}.lr-rt i{font-style:normal;color:var(--muted);font-size:11px}
+.lr-farm .lr-row{grid-template-columns:20px minmax(64px,auto) minmax(30px,1fr) auto auto minmax(0,auto)}
+.lr-seen{white-space:nowrap;cursor:help}
+.lr-top{font-size:12px;max-width:7em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:480px){
+  .lr-row{gap:4px;font-size:12px}
+  .lr-proj .lr-now{display:none}
+  .lr-proj .lr-row{grid-template-columns:18px minmax(60px,auto) minmax(20px,1fr) auto}
+  .lr-farm .lr-row{grid-template-columns:18px minmax(60px,auto) minmax(20px,1fr) auto auto}
+  .lr-farm .lr-top{display:none}
+  table.lrmap td.lrh{min-width:0;font-size:11px;line-height:20px}
+  table.lrmap th{font-size:10px}
+  .lr-c .tname{font-size:12px}
+  .lr-c .tname img,.lr-c .tname svg{display:none}
+  .trfit-g{grid-template-columns:minmax(0,1fr)}
+  .tneed-c{width:18px}
+}
