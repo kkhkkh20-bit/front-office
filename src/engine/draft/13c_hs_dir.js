@@ -1,83 +1,175 @@
-/* ===== 고교 야구부 운영 이사 (owner 12-01 "고교 감독 말고 단장 같은 느낌, 1번으로") =====
-   야인(G.unemp)일 때 고교 야구부 한 곳의 운영 이사를 맡는다. 경기·기용은 학교 감독 몫(AI 감독과 같은 규칙), 이사는 사람·돈·선수 수급을 정한다.
-   - 감독 선임: 매달 지도자 후보 3명(쉬는 은퇴 선수 우선, 고정 씨앗). 연봉은 학교 예산에서. 감독 성향은 기존 규칙대로 성장·기용에 들어간다.
-   - 예산(G.hsDir.bud, 단위 100만 원: money()): 1월 1일 들어온다(기본 + 명성 + 전력 + 지난해 성과 후원금). 감독 연봉·장학금은 1월 1일에 나간다.
-   - 장학금 단계(0~3): 1월 1일 새 고1이 들어올 때 같은 권역 유망주 일부가 우리 학교를 고른다(잠재력 높은 순으로 따져, 해시 u01 → 주 R() 그대로).
-   - 실내연습장(S.fac 0~3, 학교에 남음)·동계 전지훈련(그해 겨울): 겨울 성장에 더한다(amGrowAll → hsdGrow, 난수 없음). 기존 후원 효과 +0.12와 같은 척도.
-   - 전국대회 우승·준우승, 제자 프로 지명 → 명성(G.rep). 프로 단장으로 부임하면(G.unemp 풀림) 다음 날 학교를 떠난다. 감독·시설은 학교에 남는다.
-   세계 생성 중에는 아무것도 하지 않는다. 운영 이사를 맡지 않으면 모든 함수가 0·빈 값이라 기존 세계와 같다 */
-const HSD_N=4, HSD_SCH=[0,30,60,100], HSD_SCHP=[0,.12,.22,.34], HSD_FAC=[0,50,100,200], HSD_FACG=[0,.15,.3,.45], HSD_CAMP=40, HSD_CAMPG=.25;
+/* ===== High-school program director (owner 12-01 "like a GM, not a coach"; rebuilt 12-02 "like a real Korean HS program") =====
+   While unemployed (G.unemp) the user can run one HS baseball program. Games and lineups stay with the school's coach (same rules as AI).
+   Money is a school account (G.hsDir.bud, unit 100만 = money()), booked monthly on the 1st (G.hsDir.lg ledger; last year in lgP):
+   - Income: parent fee per player per month (J.fee 30~70만, set by the director; high fee = more money, more parent discontent, weaker freshman appeal),
+     교육청 support (part of one coach, 3천만/yr), alumni association regular giving (1만/month per member, members grow with strength/pro alumni/titles),
+     league/pro equipment credit (S.eqc: 7% of drafted alums' bonuses + pro farm support, 91b_school_rules) used against equipment cost,
+     sponsorship offers (corporate lump, municipal monthly, company bus) by mail when results/fame rise, alumni donations.
+   - Expenses: head coach + 0~3 assistants on 1-year contracts (renewal in December, the demand rises with titles/drafted players),
+     meals/tournaments/lodging per squad member, equipment, facility upkeep, winter camp (none/국내/대만/필리핀, from the account or a parent levy).
+   - Deficit/discontent never ends the game: school board warnings, fee cut ordered by the board, assistants and finally the coach walk out.
+   Facilities are capital projects (13c below): 교육청·지자체 matching application (review 3~5 months, odds by standing), alumni campaign (12 months), donation offers.
+   Freshman recruiting Sep~Dec and transfers live in 13e_hs_recruit. Nothing here runs during world build; every random draw is hashed (u01/withRng). */
+const HSD_N=4, HSD_FEES=[30,35,40,45,50,55,60,65,70], HSD_EDU=30, HSD_AST0=45, HSD_AST_MAX=55, HSD_AST_G=.05, HSD_OPS=.12, HSD_EQ=18, HSD_VIS=4,
+  HSD_CAMPS={dom:{n:'국내',c:5,g:.12,dis:8,t:'국내 50일'},tw:{n:'대만',c:4.2,g:.18,dis:7,t:'대만 1개월'},ph:{n:'필리핀',c:6,g:.22,dis:10,t:'필리핀 1개월'}};
+const HSD_LG_IN={fee:'학부모 회비',edu:'교육청 지원',alu:'동문회',spo:'후원',don:'기부',ls:'리그·프로 장비 지원',lev:'전지훈련 분담금',ref:'분담금 환급'},
+  HSD_LG_OUT={hc:'감독',ac:'코치',ops:'식비·대회·숙소',eq:'장비',up:'시설 유지',camp:'전지훈련',cap:'시설 분담금'};
 function hsDir(){ return (typeof G!=='undefined'&&G&&G.hsDir)||null; }
 function hsDirSchool(){ const J=hsDir(); return J?(schList()[J.n]||null):null; }
-/* 운영 이사를 구하는 학교: 그달 고정, 명성이 높을수록 강한 학교도 */
+/* schools looking for a director: fixed for the month, stronger schools call as fame rises */
 function hsDirOpenings(){ if(WORLD_BUILD>0||!G.unemp||G.hsDir)return []; const o=dobj(G.day), key=G.year*12+o.m, C=G.hsdOpen; if(C&&C.k===key)return C.L.filter(n=>schList()[n]);
   const rep=G.rep??40, cap=40+rep*.5, pool=Object.values(schList()).filter(S=>S.lv<=cap).map(S=>S.n).sort();
   const L=withRng(rngHash('hsdOpen',G.year,o.m),()=>{ const P=[...pool], out=[]; while(out.length<HSD_N&&P.length)out.push(P.splice(Math.floor(R()*P.length),1)[0]); return out; });
   G.hsdOpen={k:key,L}; return L; }
-function hsDirWhy(n){ if(!G.unemp)return '프로 구단을 맡고 있을 때는 고교 운영 이사를 할 수 없습니다. 구단을 떠나 야인이 되면 맡을 수 있습니다.'; if(G.hsDir)return '이미 고교 야구부를 맡고 있습니다.'; { const H=G.hsdHist, h=H&&H[H.length-1]; if(h&&h.y1===G.year)return '올해 운영 이사에서 물러났습니다. 내년부터 다시 맡을 수 있습니다.'; } /* same-year retake would reset budget/hire limit/credit marks (farming) */ if(!hsDirOpenings().includes(n))return '이번 달 운영 이사를 구하는 학교가 아닙니다.'; return ''; }
-function hsDirBudget(S,first){ const rep=G.rep??40, J=hsDir(); const don=J?Object.keys(J.cr||{}).filter(k=>k.startsWith(String(G.year-1)+':')).reduce((a,k)=>a+(J.cr[k]===2?30:J.cr[k]===1?15:0),0):0;
-  const full=120+Math.round(rep*1.5)+Math.round((S.lv||50)*.6)+don; return first?Math.round(full*Math.max(.25,(KD(12,31)-G.day)/365)):full; }
-function hsDirTake(n){ const w=hsDirWhy(n); if(w)return w; const S=schList()[n];
-  G.hsDir={n,y0:G.year,d0:G.day,bud:0,sch:0,camp:null,cr:{},log:[{y:G.year,t:'운영 이사 부임'}],yIn:G.year}; G.hsDir.bud=hsDirBudget(S,true); G.hsdOpen=null; G.hsdCand=null;
-  try{ const J=G.hsDir, L=G.amL; if(L&&L.y===G.year&&L.tour)for(const k in L.tour){ const T=L.tour[k]; if(T&&T.ch&&k!=='ct')J.cr[G.year+':'+k]=-1; } const D=G.draft; if((D&&D.done&&D.y===G.year)||dobj(G.day).m>=9)J.cr['d'+G.year]=-1; }catch(e){} /* results decided before taking the job are not credited (-1 = seen, no reward/donation) */
+function hsDirWhy(n){ if(!G.unemp)return '프로 구단을 맡고 있을 때는 고교 운영 이사를 할 수 없습니다. 구단을 떠나 야인이 되면 맡을 수 있습니다.'; if(G.hsDir)return '이미 고교 야구부를 맡고 있습니다.'; { const H=G.hsdHist, h=H&&H[H.length-1]; if(h&&h.y1===G.year)return '올해 운영 이사에서 물러났습니다. 내년부터 다시 맡을 수 있습니다.'; } /* same-year retake would reset limits/credit marks (farming) */ if(!hsDirOpenings().includes(n))return '이번 달 운영 이사를 구하는 학교가 아닙니다.'; return ''; }
+/* school account when nobody ran it yet (deterministic), default parent fee */
+const hsdSeed=S=>S.acct!=null?Math.round(S.acct):Math.round(15+(S.lv||55)*.5+u01('hsdSeed',S.n)*30+(S.fund||0));
+const schFeeOf=S=>40+5*Math.floor(u01('sfee',S.n)*3)+((S.lv||55)>=65?5:0);
+const hsdCoachSal=rep=>Math.round(50+rep*.6); /* 6.8천만~1.05억 */
+function hsDirTake(n){ const w=hsDirWhy(n); if(w)return w; const S=schList()[n]; schFac(S);
+  const bud=hsdSeed(S); S.fund=0; delete S.acct;
+  G.hsDir={n,y0:G.year,d0:G.day,bud,cr:{},log:[{y:G.year,t:'운영 이사 부임'}],yIn:G.year,fee:schFeeOf(S),ast:2,astSal:HSD_AST0,dis:30,lg:{y:G.year,m:{}},prj:{bld:[],apY:{},apOk:[]},offs:[],wv:[],spm:[]};
+  if(S.coach){ if(!S.coach.sal)S.coach.sal=hsdCoachSal(S.coach.rep||50); S.coach.cy=G.year; } G.hsdOpen=null; G.hsdCand=null;
+  try{ const J=G.hsDir, L=G.amL; if(L&&L.y===G.year&&L.tour)for(const k in L.tour){ const T=L.tour[k]; if(T&&T.ch&&k!=='ct')J.cr[G.year+':'+k]=-1; } const D=G.draft; if((D&&D.done&&D.y===G.year)||dobj(G.day).m>=9)J.cr['d'+G.year]=-1; }catch(e){} /* results decided before taking the job are not credited (-1 = seen) */
   try{ wire('아마',`프로 단장 출신 ${meName()||'단장'}, ${n} 야구부 운영 이사로`); }catch(e){}
-  try{ mail(n,`${n} 야구부 운영 이사 부임`,`${n} 야구부 운영을 맡았습니다. 올해 예산 ${money(G.hsDir.bud)}. 리그 › 고교·대학 › 내 학교에서 감독 선임, 장학금(신입생 모집), 실내연습장·전지훈련(겨울 성장)을 정합니다. 경기와 기용은 감독이 합니다.`,{kind:'경력'}); }catch(e){}
+  try{ mail(n,`${n} 야구부 운영 이사 부임`,`${n} 야구부 운영을 맡았습니다. 학교 계좌 ${money(bud)} · 학부모 회비 월 ${G.hsDir.fee}만 원. 리그 › 고교·대학 › 내 학교에서 회비·지도자·시설·전지훈련·신입생 영입을 정합니다. 경기와 기용은 감독이 합니다.`,{kind:'경력'}); }catch(e){}
   return ''; }
-/* 감독 후보 3명: 그달 고정. 쉬는 은퇴 선수(연고·모교 우선) + 지도자 출신 */
+/* ---------- ledger ---------- */
+function hsdLgSum(lg){ const o={i:{},o:{}}; for(const m in (lg&&lg.m)||{})for(const d of ['i','o'])for(const k in lg.m[m][d])o[d][k]=Math.round(((o[d][k]||0)+lg.m[m][d][k])*100)/100; return o; }
+function hsdLgRoll(y){ const J=hsDir(); if(!J)return; if(!J.lg)J.lg={y,m:{}}; if(J.lg.y!==y){ if(J.lg.y<y)J.lgP=Object.assign({y:J.lg.y},hsdLgSum(J.lg)); J.lg={y,m:{}}; } }
+function hsdBook(dir,k,amt){ const J=hsDir(); if(!J||!amt)return; amt=Math.round(amt*100)/100; hsdLgRoll(G.year); const m=dobj(G.day).m, R0=J.lg.m[m]||(J.lg.m[m]={i:{},o:{}}), T=dir==='in'?R0.i:R0.o;
+  T[k]=Math.round(((T[k]||0)+amt)*100)/100; J.bud=Math.round((J.bud+(dir==='in'?amt:-amt))*100)/100; }
+function hsdEqCredit(amt,why){ const J=hsDir(); if(!J)return; try{ mail(J.n,`장비 지원 ${money(amt)}`,`${why}. 장비비에서 먼저 씁니다(남은 지원 ${money(Math.round(hsDirSchool().eqc||0))}).`,{kind:'경력'}); }catch(e){} }
+/* ---------- squad / alumni / record ---------- */
+function hsdSquad(n){ const S=(G.schools||{})[n]; if(!S)return 0; const Y=G.year; let k=0; for(const e of Object.values(amPipe().L))if(!e.c&&e.s===n){ const g=amGrade(e,Y); if(g>=1&&g<=3)k++; }
+  for(const id of G.draftClass||[]){ const p=G.players[id]; if(p&&p.prospect&&!p.college&&p.school===n&&p.team==null)k++; }
+  return clamp(Math.round(21+k+8+((S.lv||55)-55)*.2),26,48); } /* game roster (21 regulars + prospects) + bench members */
+function hsdTitles(n,yrs){ let c=0; for(const h of G.amH||[])if(h.y>=G.year-yrs)for(const x of Object.values(h.ch||{}))if(x&&x[0]===n)c++; const L=G.amL; if(L&&L.y===G.year&&L.tour&&!(G.amH||[]).some(h=>h.y===G.year))for(const k in L.tour){ const T=L.tour[k]; if(T&&k!=='ct'&&T.ch===n)c++; } return c; }
+function hsdPros(n){ let c=0; for(const p of Object.values(G.players))if(p.school===n&&p.team!=null&&!p.prospect&&!p.retired)c++; return c; }
+function hsdDrafted(n,yrs){ let c=0; for(const p of Object.values(G.players))if(p.school===n&&!p.college&&p.draft&&p.draft.tid!=null&&p.draft.y>G.year-yrs)c++; return c; }
+const hsdAlumN=S=>Math.round(50+(S.lv||55)*1.2+Math.min(25,hsdPros(S.n))*6+hsdTitles(S.n,3)*15);
+const hsdAlumY=S=>Math.round(hsdAlumN(S)*12)/100;
+function hsdWaived(){ const J=hsDir(); if(!J)return 0; const U=amPipe().L; return (J.wv||[]).filter(x=>{ if(x.y1<G.year)return false; const e=U[x.id], p=G.players[x.id]; return e?e.s===J.n:!!p&&p.prospect&&p.school===J.n; }).length; }
+/* ---------- coaches ---------- */
 function hsDirCands(){ const J=hsDir(), S=hsDirSchool(); if(!J||!S)return []; const o=dobj(G.day), key=G.year*12+o.m, C=G.hsdCand; if(C&&C.k===key&&C.n===J.n)return C.L;
   const used=new Set(Object.values(schList()).map(x=>x.coach&&x.coach.ob).filter(Boolean));
   const L=withRng(rngHash('hsdCand',J.n,G.year,o.m),()=>{ let obs=[]; try{ obs=(G.ob||[]).filter(x=>x.age>=33&&x.age<=64&&x.path!=='media'&&obWhere(x).k==='free'&&!used.has(x.id)); }catch(e){}
     obs.sort((a,b)=>((b.school===S.n)*2+(b.area===S.area))-((a.school===S.n)*2+(a.area===S.area))||(a.id<b.id?-1:1)); const out=[];
     for(const ob of obs.slice(0,6)){ if(out.length>=2)break; if(R()<.75)out.push({id:'h'+ob.id,name:ob.name,age:ob.age,sty:HS_STY[Math.floor(R()*4)],rep:Math.round(clamp(40+ob.fame/3+N(0,6),30,92)),ob:ob.id,from:ob.team,car:`전 ${tshort(ob.team)} ${ob.pos} · 통산 ${ob.seasons}시즌 WAR ${ob.war}`,alma:ob.school===S.n,y0:G.year}); }
     while(out.length<3){ let from=null; try{ from=pick(G.teams).id; }catch(e){} out.push({id:'h'+Math.floor(R()*1e9),name:genName(),age:ri(38,62),sty:pick(HS_STY),rep:Math.round(clamp(N(50,12),25,85)),ob:null,from,car:`${exCareer('bc')} · 고교 지도자`,alma:false,y0:G.year}); }
-    for(const c of out)c.sal=Math.round(25+c.rep*.6); return out; });
+    for(const c of out)c.sal=hsdCoachSal(c.rep); return out; });
   G.hsdCand={k:key,n:J.n,L}; return L; }
 function hsDirHire(id){ const J=hsDir(), S=hsDirSchool(); if(!J||!S)return '맡은 학교가 없습니다.'; const c=hsDirCands().find(x=>x.id===id); if(!c)return '이번 달 후보가 아닙니다.';
-  if(!G.unemp)return '프로 구단을 맡아 학교를 떠납니다.'; if(J.hired===G.year)return '감독은 1년에 한 번 바꿀 수 있습니다.'; if(c.ob){ let free=false; try{ const ob=(G.ob||[]).find(x=>x.id===c.ob); free=!!ob&&obWhere(ob).k==='free'&&!Object.values(schList()).some(x=>x.coach&&x.coach.ob===c.ob); }catch(e){} if(!free){ G.hsdCand.L=G.hsdCand.L.filter(x=>x.id!==id); return '그 사이 다른 자리를 맡아 선임할 수 없습니다.'; } } if(J.bud<c.sal)return `예산이 모자랍니다(연봉 ${money(c.sal)}, 남은 예산 ${money(J.bud)}).`;
-  const old=S.coach; J.bud-=c.sal; J.hired=G.year; J.hireAt={y:G.year,d:G.day,m:dobj(G.day).m}; /* salary paid at hire: hsdNewYear skips the next Jan 1 charge after an Oct+ hire (no double charge within 3 months) */ const nc=Object.assign({},c); delete nc.sal; nc.sal=c.sal;
+  if(!G.unemp)return '프로 구단을 맡아 학교를 떠납니다.'; if(J.hired===G.year)return '감독은 1년에 한 번 바꿀 수 있습니다.'; if(c.ob){ let free=false; try{ const ob=(G.ob||[]).find(x=>x.id===c.ob); free=!!ob&&obWhere(ob).k==='free'&&!Object.values(schList()).some(x=>x.coach&&x.coach.ob===c.ob); }catch(e){} if(!free){ G.hsdCand.L=G.hsdCand.L.filter(x=>x.id!==id); return '그 사이 다른 자리를 맡아 선임할 수 없습니다.'; } }
+  const need=Math.round(c.sal/4); if(J.bud<need)return `계좌 잔액이 모자랍니다(석 달 치 연봉 ${money(need)} 필요, 잔액 ${money(J.bud)}).`; /* salary is paid monthly; the account must cover a quarter */
+  const old=S.coach; J.hired=G.year; J.hireAt={y:G.year,d:G.day,m:dobj(G.day).m}; const nc=Object.assign({},c); nc.cy=G.year;
   if(nc.ob&&G.ob){ const ob=G.ob.find(x=>x.id===nc.ob); if(ob){ ob.alt={k:'hs',t:`${S.n} 감독`}; (ob.log=ob.log||[]).push({y:G.year,t:`${S.n} 감독 부임`}); } }
-  schSetCoach(S,nc,'dir'); G.hsdCand.L=G.hsdCand.L.filter(x=>x.id!==id); J.log.push({y:G.year,t:`${nc.name} 감독 선임`});
+  schSetCoach(S,nc,'dir'); G.hsdCand.L=G.hsdCand.L.filter(x=>x.id!==id); J.log.push({y:G.year,t:`${nc.name} 감독 선임`}); if(J.rn&&J.rn.y===G.year)J.rn.st=2; /* new coach: no December renewal for the old one */
   try{ wire('아마',`${S.n}, ${nc.name} 감독 선임${old?` · 전임 ${old.name}`:''}`); }catch(e){} return ''; }
-/* 장학금 단계(1월 1일 신입생 모집에 쓰인다, 비용도 그때) */
-function hsDirSch(k){ const J=hsDir(); if(!J)return '맡은 학교가 없습니다.'; k=+k; if(!(k>=0&&k<HSD_SCH.length))return ''; J.sch=k; return ''; }
-function hsDirFac(){ const J=hsDir(), S=hsDirSchool(); if(!J||!S)return '맡은 학교가 없습니다.'; if(!G.unemp)return '프로 구단을 맡아 학교를 떠납니다.'; const f=S.fac||0; if(f>=HSD_FAC.length-1)return '실내연습장이 이미 최고 단계입니다.'; const c=HSD_FAC[f+1]; if(J.bud<c)return `예산이 모자랍니다(${money(c)} 필요).`;
-  J.bud-=c; S.fac=f+1; J.log.push({y:G.year,t:`실내연습장 ${S.fac}단계`}); return ''; }
-function hsDirCamp(){ const J=hsDir(); if(!J)return '맡은 학교가 없습니다.'; if(!G.unemp)return '프로 구단을 맡아 학교를 떠납니다.'; const o=dobj(G.day); if(o.m<9)return '동계 전지훈련은 9월부터 그해 겨울 것을 신청합니다.'; if(J.camp===G.year)return '올겨울 전지훈련은 이미 신청했습니다.'; if(J.bud<HSD_CAMP)return `예산이 모자랍니다(${money(HSD_CAMP)} 필요).`;
-  J.bud-=HSD_CAMP; J.camp=G.year; J.log.push({y:G.year,t:'동계 전지훈련 신청'}); return ''; }
-/* 겨울 성장 가산(amGrowAll, 1월 1일): 시설은 그 학교에 늘, 전지훈련은 신청한 겨울(지난해 신청분) */
-var HSD_REPLAY=0; /* >0 while 13_amateur_league rebuilds a past cohort for old saves: history before the director existed gets no facility/camp growth */
-function hsdGrow(n){ if(HSD_REPLAY>0)return 0; const S=(G.schools||{})[n]; if(!S)return 0; let v=HSD_FACG[S.fac||0]||0; const J=hsDir(); if(J&&J.n===n&&J.camp===G.year-1)v+=HSD_CAMPG; return v; }
-/* 1월 1일 새 고1(amYearStart 뒤): 장학금·명성·전력으로 같은 권역 유망주 일부가 우리 학교로. 잠재력 높은 순으로 따지고 최대 3명 */
-function hsdRecruit(Y){ const J=hsDir(), S=hsDirSchool(); if(!J||!S||WORLD_BUILD>0)return []; if(!G.unemp)return []; /* took a pro job: hsDirDaily leaves the school next day, no recruiting/charge now */ if(J.rec===Y)return []; J.rec=Y; const k=J.sch||0, cost=HSD_SCH[k]||0;
-  const pay=cost&&J.bud>=cost; if(cost&&!pay){ J.sch=0; } if(pay)J.bud-=cost;
-  const pull=(pay?HSD_SCHP[k]:0)+clamp(((G.rep??40)-50)*.002,-.04,.06)+clamp((S.lv-55)*.002,-.04,.05); if(pull<=0)return [];
-  const U=amPipe(); const L=Object.values(U.L).filter(e=>!e.c&&e.gy===Y+2&&e.a===S.area&&e.s!==S.n).sort((a,b)=>b.pot-a.pot||(a.id<b.id?-1:1)).slice(0,12); const got=[];
-  const cnt={}; for(const e of Object.values(U.L))if(!e.c&&e.gy===Y+2)cnt[e.s]=(cnt[e.s]||0)+1; /* donor school must keep at least 2 freshmen of this cohort */
-  for(const e of L){ if(got.length>=3)break; if((cnt[e.s]||0)-1<2)continue; if(u01('hsdr',J.n+':'+e.id+':'+Y)<pull){ cnt[e.s]--; e.s=S.n; got.push(e); } }
-  if(got.length){ try{ _amRos=null; }catch(e){} J.log.push({y:Y,t:`장학생 ${got.length}명 입학`}); }
-  try{ mail(S.n,`${Y} 신입생 입학`,got.length?`장학금${pay?`(${money(cost)})`:''}과 학교 평판으로 같은 권역 유망주 ${got.length}명이 우리 학교를 골랐습니다: ${got.map(e=>`${e.n}(${e.P?'투수':'야수'})`).join(', ')}.`:`올해는 우리 학교를 고른 권역 유망주가 없습니다.${cost&&!pay?' 예산이 모자라 장학금을 주지 못했습니다.':''} 장학금 단계를 올리면 가능성이 커집니다.`,{kind:'경력'}); }catch(e){}
-  return got; }
-/* 1월 1일 예산·감독 연봉 */
-function hsdNewYear(Y){ const J=hsDir(), S=hsDirSchool(); if(!J||!S||J.yIn===Y)return; if(!G.unemp)return; /* took a pro job: leaving next day (hsDirDaily) */ J.yIn=Y;
-  const H=J.hireAt, late=!!(H&&H.y===Y-1&&H.m>=10); /* hired Oct or later last year: that salary was just paid at hire, skip this first Jan 1 charge */
-  const sal=late?0:(S.coach&&S.coach.sal)||0; const inc=hsDirBudget(S,false); J.bud=Math.max(0,J.bud)+inc-sal;
-  for(const k of Object.keys(J.cr||{})){ const m=/^[a-z]?([0-9]+)/.exec(k); if(m&&+m[1]<Y-1)delete J.cr[k]; } /* save size: credit marks older than last year are never read (donation reads Y-1 only; trimmed after hsDirBudget) */
-  if(J.log&&J.log.length>30)J.log=J.log.slice(-30);
-  try{ mail(S.n,`${Y} 야구부 예산`,`올해 예산 ${money(inc)}이 들어왔습니다${sal?`(감독 연봉 ${money(sal)} 지급)`:''}. 남은 예산 ${money(J.bud)}.`,{kind:'경력'}); }catch(e){} }
+function hsdSetAst(n){ const J=hsDir(); if(!J)return '맡은 학교가 없습니다.'; n=+n; if(!(n>=0&&n<=3))return ''; if(!G.unemp)return '프로 구단을 맡아 학교를 떠납니다.'; J.ast=n; return ''; }
+function hsdSetFee(v){ const J=hsDir(); if(!J)return '맡은 학교가 없습니다.'; v=+v; if(!HSD_FEES.includes(v))return ''; if(!G.unemp)return '프로 구단을 맡아 학교를 떠납니다.'; J.fee=v; return ''; }
+/* December renewal: demand rises with titles and drafted players (1-year contracts) */
+function hsdDemand(){ const J=hsDir(), S=hsDirSchool(); if(!J||!S||!S.coach)return 0; const sal=S.coach.sal||hsdCoachSal(S.coach.rep||50); let w=0,r=0; for(const k in J.cr)if(k.startsWith(G.year+':')){ if(J.cr[k]===2)w++; else if(J.cr[k]===1)r++; }
+  const d=Math.max(0,J.cr['d'+G.year]||0); return Math.round(Math.min(130,Math.max(sal+2,sal*(1.03+.06*w+.03*r+.03*Math.min(3,d))))); }
+function hsdRenew(v){ const J=hsDir(), S=hsDirSchool(); if(!J||!S)return '맡은 학교가 없습니다.'; const R0=J.rn; if(!R0||R0.y!==G.year||R0.st!==0)return '정할 재계약이 없습니다.'; if(!G.unemp)return '프로 구단을 맡아 학교를 떠납니다.';
+  if(String(v)==='1'){ R0.st=1; return ''; } R0.st=-1; const old=S.coach; hsdInterim(S,'결별'); J.log.push({y:G.year,t:`${old?old.name:'감독'}과 결별`}); return ''; }
+function hsdInterim(S,why){ const J=hsDir(); const c=withRng(rngHash('hsdInt',S.n,G.year,G.day),()=>schNewCoach(S,false)); c.sal=Math.round(40+(c.rep||50)*.5); c.cy=G.year; c.tmp=1; const old=S.coach; schSetCoach(S,c,'dir');
+  try{ wire('아마',`${S.n} ${old?old.name+' 감독 ':''}${why} · ${c.name} 감독 대행`); }catch(e){} if(J)J.log.push({y:G.year,t:`${c.name} 감독 대행`}); return c; }
+/* ---------- winter camp ---------- */
+function hsdCampCost(k){ const C=HSD_CAMPS[k], S=hsDirSchool(); return C&&S?Math.round(C.c*hsdSquad(S.n)):0; }
+function hsdCamp(k,pay){ const J=hsDir(), S=hsDirSchool(); if(!J||!S)return '맡은 학교가 없습니다.'; if(!G.unemp)return '프로 구단을 맡아 학교를 떠납니다.'; const C=HSD_CAMPS[k]; if(!C)return '';
+  if(dobj(G.day).m<9)return '동계 전지훈련은 9월부터 그해 겨울 것을 정합니다.'; if(J.wc&&J.wc.y===G.year)return '올겨울 전지훈련은 이미 정했습니다.'; const cost=hsdCampCost(k);
+  if(pay==='bud'){ if(J.bud<cost)return `계좌 잔액이 모자랍니다(${money(cost)} 필요).`; hsdBook('out','camp',cost); }
+  else { hsdBook('in','lev',cost); hsdBook('out','camp',cost); J.dis=Math.min(100,(J.dis||30)+C.dis); J.levy=(J.levy||0)+C.dis; }
+  J.wc={y:G.year,k,pay:pay==='bud'?'bud':'lev'}; J.log.push({y:G.year,t:`${C.n} 전지훈련(${pay==='bud'?'학교 부담':'학부모 분담'})`}); return ''; }
+/* winter growth add (amGrowAll on Jan 1): facility profile for every school (zero-mean) + the director's camp/assistants */
+var HSD_REPLAY=0; /* >0 while 13_amateur_league rebuilds a past cohort for old saves: no facility/camp growth for history */
+function hsdGrow(n,FM){ if(HSD_REPLAY>0)return 0; let v=FM===undefined?schFacGrow(n):(FM&&FM.g[n])||0; const J=hsDir(); if(J&&J.n===n){ if(J.wc&&J.wc.y===G.year-1&&HSD_CAMPS[J.wc.k])v+=HSD_CAMPS[J.wc.k].g; v+=(J.ast||0)*HSD_AST_G; } return Math.round(v*1000)/1000; }
+/* ---------- facility projects (director's school) ---------- */
+const hsdBuilding=k=>{ const J=hsDir(); return !!J&&!!J.prj&&(J.prj.bld||[]).some(b=>b.k===k); };
+function hsdOdds(k){ const J=hsDir(), S=hsDirSchool(); if(!J||!S)return 0; const F=SCH_FAC[k]; if(!F||!F.pub)return 0; const recent=(J.prj.apOk||[]).filter(y=>y>=G.year-2).length;
+  return Math.round(clamp((k==='turf'?.3:.35)+(S.lv-55)*.006+((G.rep??40)-40)*.003+hsdTitles(S.n,2)*.06+(schFacHas(S,k)&&schFacOld(S,k)?.2:0)-recent*.12,.1,.85)*100)/100; }
+function hsdFacWhy(k,route){ const J=hsDir(), S=hsDirSchool(); if(!J||!S)return '맡은 학교가 없습니다.'; if(!G.unemp)return '프로 구단을 맡아 학교를 떠납니다.'; const F=SCH_FAC[k]; if(!F)return '없는 시설입니다.';
+  if(hsdBuilding(k))return '공사 중입니다.'; if(schFacHas(S,k)&&!schFacOld(S,k))return '이미 있습니다(노후되면 교체할 수 있습니다).';
+  if(route==='app'){ if(!F.pub)return '공공 지원 대상이 아닙니다(동문 모금·기증으로 마련합니다).'; if(J.prj.app)return `심사 중인 신청이 있습니다(${SCH_FAC[J.prj.app.k].n}).`; if(J.prj.apY[k]===G.year)return '올해 탈락해 내년에 다시 신청할 수 있습니다.'; const sh=Math.round(F.c*F.sh); if(J.bud<sh)return `학교 분담금 ${money(sh)}이 모자랍니다.`; }
+  if(route==='fund'&&J.prj.fund)return `진행 중인 모금이 있습니다(${SCH_FAC[J.prj.fund.k].n}).`; return ''; }
+function hsdApply(k){ const w=hsdFacWhy(k,'app'); if(w)return w; const J=hsDir(), F=SCH_FAC[k], sh=Math.round(F.c*F.sh); if(sh)hsdBook('out','cap',sh);
+  J.prj.app={k,d0:G.day,dd:G.day+90+Math.floor(u01('hsdAppD',J.n+':'+k+':'+G.day)*61),sh}; J.log.push({y:G.year,t:`${F.n} 교육청·지자체 지원 신청`}); return ''; }
+function hsdFund(k){ const w=hsdFacWhy(k,'fund'); if(w)return w; const J=hsDir(), F=SCH_FAC[k]; J.prj.fund={k,tgt:F.c,got:0,m0:G.year*12+dobj(G.day).m,n:0}; J.log.push({y:G.year,t:`${F.n} 동문 모금 시작`}); return ''; }
+function hsdFundMo(S,key){ const t=hsdTitles(S.n,3), pros=Math.min(25,hsdPros(S.n)); let v=hsdAlumN(S)/100*6*(1+t*.3)*(.6+.8*u01('hsdFm',S.n+':'+key)); if(u01('hsdFg',S.n+':'+key)<.1+pros*.01)v+=30+u01('hsdFa',S.n+':'+key)*50; return Math.round(v*10)/10; }
+function hsdBuildStart(k,why){ const J=hsDir(); const F=SCH_FAC[k]; J.prj.bld.push({k,dd:G.day+F.bm*30}); J.log.push({y:G.year,t:`${F.n} 공사 시작(${why})`}); }
+function hsdPrjDaily(){ const J=hsDir(), S=hsDirSchool(); if(!J||!S)return; const P=J.prj;
+  if(P.app&&G.day>=P.app.dd){ const a=P.app, F=SCH_FAC[a.k], odds=hsdOdds(a.k); P.app=null; if(u01('hsdApp',J.n+':'+a.k+':'+a.d0)<odds){ P.apOk.push(G.year); hsdBuildStart(a.k,'공공 지원');
+      try{ mail(S.n,`${F.n} 지원 확정`,`교육청·지자체 심사를 통과했습니다(확률 ${Math.round(odds*100)}%). 공사 ${F.bm}개월.`,{kind:'경력'}); }catch(e){} }
+    else { if(a.sh)hsdBook('in','ref',a.sh); P.apY[a.k]=G.year; try{ mail(S.n,`${F.n} 지원 탈락`,`심사에서 떨어졌습니다(확률 ${Math.round(odds*100)}%). 분담금 ${money(a.sh)}은 돌려받았고 내년에 다시 신청할 수 있습니다.`,{kind:'경력'}); }catch(e){} } }
+  for(const b of [...P.bld])if(G.day>=b.dd){ P.bld=P.bld.filter(x=>x!==b); schFac(S)[b.k]={b:G.year}; J.log.push({y:G.year,t:`${SCH_FAC[b.k].n} 완공`}); try{ mail(S.n,`${SCH_FAC[b.k].n} 완공`,`${SCH_FAC[b.k].n}이 문을 열었습니다. 한 해 유지비 ${money(SCH_FAC[b.k].up)}.`,{kind:'경력'}); }catch(e){} } }
+/* ---------- sponsorship / donation offers (mail with accept/decline) ---------- */
+function hsdOfferRoll(tag){ const J=hsDir(), S=hsDirSchool(); if(!J||!S||!G.unemp)return null; if((J.offs||[]).length>=2)return null; const seed=J.n+':'+tag+':'+G.day;
+  const kinds=['corp','city']; if(!schFacHas(S,'bus')||schFacOld(S,'bus'))kinds.push('bus'); const t=kinds[Math.floor(u01('hsdOk',seed)*kinds.length)];
+  const o={id:'of'+G.day+tag.length+(J.offs||[]).length,t,d:G.day};
+  if(t==='corp')o.amt=50+Math.round(u01('hsdOa',seed)*10)*5; else if(t==='city')o.mo=2+Math.round(u01('hsdOa',seed)*4)*.5; (J.offs=J.offs||[]).push(o);
+  const T={corp:[`기업 훈련 지원금 ${money(o.amt)} 제안`,`지역 기업이 훈련 지원금 ${money(o.amt)}을 내겠다고 합니다. 조건: 후원사 행사에 선수단 참가(학부모 불만 조금 오름).`],
+    city:[`지자체 육성 지원 월 ${money(o.mo)} 제안`,`시청 체육과가 1년 동안 매달 ${money(o.mo)}을 지원하겠다고 합니다. 조건: 지역 유소년 야구 교실 운영.`],
+    bus:['기업 선수단 버스 기증 제안','지역 기업이 선수단 버스를 기증하겠다고 합니다. 원정 교통비가 줄고 유지비 연 '+money(SCH_FAC.bus.up)+'이 듭니다.']}[t];
+  try{ mail(S.n,T[0],T[1]+' 30일 안에 답합니다.',{kind:'경력',acts:[{l:'수락',a:'hsdOff',v:o.id+':1'},{l:'거절',a:'hsdOff',v:o.id+':0'}]}); }catch(e){} return o; }
+function hsdOffer(id,yes){ const J=hsDir(); if(!J)return '맡은 학교가 없습니다.'; const o=(J.offs||[]).find(x=>x.id===id); if(!o)return '이미 끝난 제안입니다.'; J.offs=J.offs.filter(x=>x!==o); if(!yes||String(yes)==='0')return '';
+  if(o.t==='corp'){ hsdBook('in','spo',o.amt); J.dis=Math.min(100,(J.dis||30)+3); } else if(o.t==='city'){ const k=G.year*12+dobj(G.day).m; (J.spm=J.spm||[]).push({mo:o.mo,k1:k+12}); } else if(o.t==='bus'){ if(!hsdBuilding('bus'))hsdBuildStart('bus','기업 기증'); }
+  J.log.push({y:G.year,t:{corp:'기업 훈련 지원금',city:'지자체 육성 지원',bus:'버스 기증'}[o.t]+' 수락'}); return ''; }
+/* ---------- monthly book (1st of each month) ---------- */
+function hsdMonth(o){ const J=hsDir(), S=hsDirSchool(); if(!J||!S)return; const key=o.y*12+o.m; if(J.mk===key)return; J.mk=key; hsdLgRoll(o.y);
+  const sq=hsdSquad(S.n), fee=J.fee||45, wv=hsdWaived(); const R0=J.lg.m[o.m]||(J.lg.m[o.m]={i:{},o:{}}); R0.f=fee; R0.q=sq;
+  hsdBook('in','fee',fee*(sq-wv*.5)/100); hsdBook('in','edu',HSD_EDU/12); hsdBook('in','alu',hsdAlumY(S)/12);
+  J.spm=(J.spm||[]).filter(x=>x.k1>key); for(const x of J.spm)hsdBook('in','spo',x.mo);
+  if(u01('hsdAg',J.n+':'+key)<.08)hsdBook('in','don',10); /* an alumnus' 1천만 gift */
+  hsdBook('out','hc',((S.coach&&S.coach.sal)||0)/12); hsdBook('out','ac',(J.ast||0)*(J.astSal||HSD_AST0)/12); hsdBook('out','ops',sq*HSD_OPS*(schFacHas(S,'bus')?.85:1));
+  const eq=HSD_EQ/12, cr=Math.min(S.eqc||0,eq); hsdBook('out','eq',eq); if(cr>0){ S.eqc=Math.round((S.eqc-cr)*100)/100; hsdBook('in','ls',cr); }
+  hsdBook('out','up',schFacUp(S)/12);
+  /* alumni campaign */ const F=J.prj.fund; if(F){ F.n++; F.got=Math.round((F.got+hsdFundMo(S,key))*10)/10; if(F.got>=F.tgt){ J.prj.fund=null; if(F.got>F.tgt)hsdBook('in','alu',F.got-F.tgt); hsdBuildStart(F.k,'동문 모금'); try{ mail(S.n,`${SCH_FAC[F.k].n} 모금 달성`,`동문 모금 ${money(F.got)}으로 공사를 시작합니다.`,{kind:'경력'}); }catch(e){} }
+    else if(F.n>=12){ J.prj.fund=null; hsdBook('in','alu',F.got); try{ mail(S.n,`${SCH_FAC[F.k].n} 모금 마감`,`12개월 동안 ${money(F.got)}(목표 ${money(F.tgt)})을 모았습니다. 모은 돈은 야구부 계좌로 들어왔습니다.`,{kind:'경력'}); }catch(e){} } }
+  /* parent discontent: fee, levy, deficit, results */ const wins=Object.keys(J.cr).filter(k=>k.startsWith(o.y+':')&&J.cr[k]>0).length;
+  const tgt=25+(fee-45)*1.8+(J.levy||0)+(J.bud<0?12:0)-wins*5-Math.min(3,Math.max(0,J.cr['d'+(o.y-(o.m<10?1:0))]||0))*2; J.levy=Math.round((J.levy||0)*.6*10)/10; J.dis=Math.round(clamp((J.dis??30)+(tgt-(J.dis??30))*.35,0,100));
+  if(J.dis>=88){ J.dhi=(J.dhi||0)+1; if(J.dhi>=2&&J.fee>HSD_FEES[0]){ J.fee-=5; J.dhi=0; J.log.push({y:o.y,t:`학교운영위원회 회비 인하(월 ${J.fee}만)`}); try{ mail(S.n,'학교운영위원회: 회비 인하 결정',`학부모 불만이 커 학교운영위원회가 회비를 월 ${J.fee}만 원으로 내렸습니다.`,{kind:'경력',imp:true}); }catch(e){} } } else J.dhi=0;
+  if(J.dis>=75&&(J.brd||0)<=key-3){ J.brd=key; try{ mail(S.n,'학교운영위원회 경고: 학부모 불만',`학부모 불만 ${J.dis}. 회비(월 ${J.fee}만 원)와 분담금을 줄이거나 성적으로 보여 줘야 합니다.`,{kind:'경력',imp:true}); }catch(e){} }
+  /* deficit: warnings, unpaid assistants leave, finally the coach */
+  if(J.bud<0){ J.neg=(J.neg||0)+1; if(J.neg===2)try{ mail(S.n,'학교운영위원회 경고: 야구부 적자',`야구부 계좌가 두 달째 적자(${money(J.bud)})입니다. 회비·코치 수·지출을 조정하세요.`,{kind:'경력',imp:true}); }catch(e){}
+    if(J.neg>=4&&J.ast>0&&J.neg%2===0){ J.ast--; J.log.push({y:o.y,t:'급여 체불로 코치 1명 사임'}); try{ mail(S.n,'코치 사임','급여가 밀려 코치 한 명이 그만뒀습니다.',{kind:'경력',imp:true}); }catch(e){} }
+    if(J.neg>=6){ J.neg=3; const old=S.coach; hsdInterim(S,'급여 체불로 사임'); try{ mail(S.n,'감독 사임',`급여가 밀려 ${old?old.name:'감독'} 감독이 떠났습니다. 코치가 감독 대행을 맡습니다.`,{kind:'경력',imp:true}); }catch(e){} } }
+  else J.neg=0;
+  /* sponsorship chance (fame, titles) */ if(u01('hsdOf',J.n+':'+key)<.015+Math.max(0,(G.rep??40)-40)*.0015+wins*.05)hsdOfferRoll('m');
+  J.offs=(J.offs||[]).filter(x=>G.day-x.d<=30); }
+/* ---------- Jan 1 ---------- */
+function hsdNewYear(Y){ const J=hsDir(), S=hsDirSchool(); if(!J||!S||J.yIn===Y)return; if(!G.unemp)return; /* took a pro job: leaving next day (hsDirDaily) */ J.yIn=Y; hsdLgRoll(Y);
+  const R0=J.rn; if(R0&&R0.y===Y-1&&(R0.st===0||R0.st===1)&&S.coach){ S.coach.sal=R0.dem; S.coach.cy=Y; R0.st=2; J.log.push({y:Y,t:`${S.coach.name} 감독 재계약(${money(R0.dem)})`}); }
+  if(S.coach)S.coach.cy=Y; if((J.cr['d'+(Y-1)]||0)>0||hsdTitles(S.n,1)>0)J.astSal=Math.min(HSD_AST_MAX,(J.astSal||HSD_AST0)+2);
+  J.wv=(J.wv||[]).filter(x=>x.y1>=Y);
+  for(const k of Object.keys(J.cr||{})){ const m=/^[a-z]?([0-9]+)/.exec(k); if(m&&+m[1]<Y-1)delete J.cr[k]; } if(J.log&&J.log.length>30)J.log=J.log.slice(-30);
+  const P=J.lgP; if(P&&P.y===Y-1){ const ti=Object.values(P.i).reduce((a,b)=>a+b,0), to=Object.values(P.o).reduce((a,b)=>a+b,0);
+    try{ mail(S.n,`${Y-1} 야구부 결산`,`수입 ${money(ti)} · 지출 ${money(to)} · 잔액 ${money(J.bud)}. 학부모 불만 ${J.dis}.${J.bud<0?' 학교운영위원회가 적자 해소 계획을 요구합니다.':''}`,{kind:'경력'}); }catch(e){} } }
 function hsDirRec(S,n){ S=S||G.amL; if(!S||!S.rec)return null; for(const g in S.rec)if(S.rec[g]&&S.rec[g][n])return S.rec[g][n]; return null; }
 function hsDirTours(S,n){ S=S||G.amL; const out=[]; if(!S||!S.tour)return out; for(const k in S.tour){ const T=S.tour[k]; if(!T||k==='ct')continue; const alive=(T.cur||[]).includes(n); if(!alive&&!T.rd.some(r=>r.some(x=>x[0]===n||x[1]===n)))continue; out.push({k,n:T.n,res:T.ch===n?'우승':T.ru===n?'준우승':T.ch?'탈락':alive?'진행 중':'탈락'}); } return out; }
-/* 매일(amDaily 끝) */
+/* daily (end of amDaily) */
 function hsDirDaily(o){ const J=hsDir(); if(!J||WORLD_BUILD>0)return; const S=hsDirSchool(); if(!S){ G.hsDir=null; return; }
   if(!G.unemp){ hsDirLeave('pro'); return; }
+  if(o&&o.d===1)hsdMonth(o); hsdPrjDaily(); if(o&&o.m>=9&&o.d===1)try{ hsdMs(); }catch(e){ console.error(e); } /* autumn middle-school list (13e_hs_recruit) */
   const L=G.amL; if(L&&L.y===G.year&&L.tour)for(const k in L.tour){ const T=L.tour[k]; if(!T||!T.ch||k==='ct')continue; const key=G.year+':'+k; if(J.cr[key])continue; const w=T.ch===J.n?2:T.ru===J.n?1:0; if(!w)continue; J.cr[key]=w;
     const add=w===2?5:2; G.rep=clamp((G.rep??40)+add,0,100); J.log.push({y:G.year,t:`${T.n} ${w===2?'우승':'준우승'}`});
     try{ wire('아마',`${J.n}, ${T.n} ${w===2?'우승':'준우승'}`); }catch(e){}
-    try{ mail(J.n,`${T.n} ${w===2?'우승':'준우승'}`,`${T.n}에서 ${w===2?'우승':'준우승'}했습니다. 명성 +${add}(지금 ${Math.round(G.rep)}), 내년 후원금 +${money(w===2?30:15)}.`,{kind:'경력'}); }catch(e){} }
+    try{ mail(J.n,`${T.n} ${w===2?'우승':'준우승'}`,`${T.n}에서 ${w===2?'우승':'준우승'}했습니다. 명성 +${add}(지금 ${Math.round(G.rep)}). 동문회 후원과 후원 제안이 늘고 학부모 불만이 줄며, 감독 재계약 요구액이 오릅니다.`,{kind:'경력'}); }catch(e){}
+    if(u01('hsdTo',J.n+':'+key)<(w===2?.7:.35))hsdOfferRoll('t'+k); }
   const D=G.draft; if(D&&D.done&&D.y===G.year&&!J.cr['d'+G.year]){ const P=Object.values(G.players).filter(p=>p.school===J.n&&p.draft&&p.draft.y===G.year&&p.draft.tid!=null); J.cr['d'+G.year]=P.length||-1;
     if(P.length){ const add=Math.min(6,Math.round(P.length*1.5)); G.rep=clamp((G.rep??40)+add,0,100); J.log.push({y:G.year,t:`제자 ${P.length}명 프로 지명`});
-      try{ mail(J.n,`제자 ${P.length}명 프로 지명`,`${P.map(p=>`${p.name}(${tshort(p.draft.tid)} ${dpkTxt(p.draft)})`).join(', ')}. 명성 +${add}.`,{kind:'경력'}); }catch(e){} } }
+      try{ mail(J.n,`제자 ${P.length}명 프로 지명`,`${P.map(p=>`${p.name}(${tshort(p.draft.tid)} ${dpkTxt(p.draft)})`).join(', ')}. 명성 +${add}. 계약금 7%가 장비 지원으로 들어옵니다.`,{kind:'경력'}); }catch(e){} } }
   if(o&&o.m===9&&o.d===2&&L&&L.y===G.year&&!J.cr['s'+G.year]){ J.cr['s'+G.year]=1; const r=hsDirRec(L,J.n), tr=hsDirTours(L,J.n).filter(x=>x.res!=='탈락');
-    try{ mail(J.n,`${G.year} 시즌 정리`,`주말리그 ${r?`${r[0]}승 ${r[1]}패${r[2]?` ${r[2]}무`:''}`:'기록 없음'}${tr.length?` · ${tr.map(x=>x.n+' '+x.res).join(', ')}`:''}. 9월부터 동계 전지훈련을, 12월까지 장학금 단계를 정해 두면 1월 1일에 반영됩니다.`,{kind:'경력'}); }catch(e){} } }
-function hsDirLeave(why){ const J=hsDir(); if(!J)return '맡은 학교가 없습니다.'; (G.hsdHist=G.hsdHist||[]).push({n:J.n,y0:J.y0,y1:G.year,why,log:J.log.slice(-12)}); G.hsDir=null; G.hsdCand=null;
+    try{ mail(J.n,`${G.year} 시즌 정리`,`주말리그 ${r?`${r[0]}승 ${r[1]}패${r[2]?` ${r[2]}무`:''}`:'기록 없음'}${tr.length?` · ${tr.map(x=>x.n+' '+x.res).join(', ')}`:''}. 9~12월에 중학교 3학년 영입(12월 말 결정)과 동계 전지훈련을, 12월에 감독 재계약을 정합니다.`,{kind:'경력'}); }catch(e){} }
+  if(o&&o.m===12&&o.d===1&&S.coach&&!S.coach.tmp&&!(J.rn&&J.rn.y===G.year)){ const dem=hsdDemand(); J.rn={y:G.year,dem,st:0};
+    try{ mail(J.n,`${S.coach.name} 감독 재계약`,`1년 계약이 끝납니다. 요구 연봉 ${money(dem)}(지금 ${money(S.coach.sal||0)}). 답하지 않으면 1월 1일에 요구대로 재계약합니다.`,{kind:'경력',acts:[{l:'재계약',a:'hsdRenew',v:'1'},{l:'결별',a:'hsdRenew',v:'0'}]}); }catch(e){} }
+  if(o&&o.m===12&&o.d===31)try{ hsdMsDecide(); }catch(e){ console.error(e); } }
+function hsDirLeave(why){ const J=hsDir(); if(!J)return '맡은 학교가 없습니다.'; const S=hsDirSchool(); if(S)S.acct=Math.round(J.bud); (G.hsdHist=G.hsdHist||[]).push({n:J.n,y0:J.y0,y1:G.year,why,log:J.log.slice(-12)}); G.hsDir=null; G.hsdCand=null;
   try{ wire('아마',`${meName()||'운영 이사'}, ${J.n} 운영 이사 ${why==='pro'?'떠나 프로 구단 단장으로':'사임'}`); }catch(e){} return ''; }
 function hsDirQuit(){ return hsDirLeave('quit'); }
+/* old saves (12-01 design): indoor hall level S.fac -> facility profile, scholarship/camp fields -> new fields. Idempotent, RNG-free */
+function hsdMigrate(){ for(const S of Object.values(G.schools||{})){ if(S.fac==null)continue; const f=+S.fac||0; if(f>0){ const fc=schFac(S); if(!fc.hall)fc.hall={b:G.year}; if(f>=2&&!fc.weight)fc.weight={b:G.year}; if(f>=3&&!fc.light)fc.light={b:G.year}; } delete S.fac; }
+  const J=G.hsDir; if(!J)return; const S=(G.schools||{})[J.n];
+  if(J.sch!=null)delete J.sch; if(J.rec!=null)delete J.rec; if(J.camp!=null){ if(!J.wc&&J.camp>=G.year-1)J.wc={y:J.camp,k:'dom',pay:'bud'}; delete J.camp; }
+  if(J.fee==null)J.fee=S?schFeeOf(S):45; if(J.ast==null)J.ast=2; if(J.astSal==null)J.astSal=HSD_AST0; if(J.dis==null)J.dis=30; if(!J.lg)J.lg={y:G.year,m:{}}; if(!J.prj)J.prj={bld:[],apY:{},apOk:[]}; if(!J.offs)J.offs=[]; if(!J.wv)J.wv=[]; if(!J.spm)J.spm=[];
+  if(S&&S.coach&&!S.coach.sal)S.coach.sal=hsdCoachSal(S.coach.rep||50); }
