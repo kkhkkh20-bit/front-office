@@ -78,7 +78,7 @@ function aiOwnerAsk(t,kind){ if(!t||t.id===ME()||t.indie)return null; const pl=p
 function aiGrantCheck(t){ for(const g of t.ownAsk||[]){ if(g.st!=='open')continue; let ok=false, fail=false;
     if(g.k==='fa'){ const M=(G.moves||[]).filter(m=>m.t==='FA'&&m.pid===g.pid&&m.d>=g.d); ok=M.some(m=>m.to===t.id&&m.d<=g.until); fail=!ok&&(M.some(m=>m.to!==t.id)||G.fa&&G.fa.closed||G.day>g.until); }
     else { const P=Object.values(G.players).filter(q=>q.team===t.id&&q.acq&&q.acq.tid===t.id&&(q.acq.k==='트레이드'||q.acq.k==='외국인')&&!q.ftmp&&q.acq.n>(g.an||0)&&q.acq.d<=g.until); ok=P.length>0&&sum(P.map(q=>q.sal||0))>=g.amt*BOOST_SAL; fail=!ok&&G.day>g.until; }
-    if(ok){ g.st='done'; t.trust=clamp((t.trust??55)+2,0,100); } else if(fail){ g.st='fail'; t.trust=clamp((t.trust??55)-3,0,100); } } }
+    if(ok){ g.st='done'; trustUp(t,1,'ev'); } /* owner 12-03: was +2 (ours: owner grant +2, CEO +1) */ else if(fail){ g.st='fail'; t.trust=clamp((t.trust??55)-3,0,100); } } }
 
 /* --- 감독이 미는 선수(시즌 개막 한 주 뒤, 해마다): 그 감독 안목으로 1~2명. 받아 주면 그해 성장 ×1.3, 같은 자리 경쟁자 기분 하락(우리와 같은 값) --- */
 function aiMpickPlan(){ for(const t of G.teams){ if(t.id===ME())continue; const m=G.mgr[t.id], mid=m&&!m.interim?m.id:null, P=t.mpick; if(P&&P.y===G.year&&P.mid===mid)continue;

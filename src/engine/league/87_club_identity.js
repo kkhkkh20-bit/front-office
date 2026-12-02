@@ -30,12 +30,12 @@ function clubRebrand(tid,o,why){ const t=team(tid); if(!t||ciNameWhy(tid,o))retu
 function ciOnSale(tid){ const t=team(tid); if(!t)return; const N=ciNickPool();
   if(tid===G.user&&!G.unemp){ if(!N.length)return; const a=pick(N), b=pick(N.filter(x=>x!==a))||a, own=bossOf(tid).own.name;
     const when=ciMidSeason()?'이번 시즌은 지금 이름, 결산 뒤 다음 시즌부터 새 이름':'다음 시즌부터 새 이름';
-    evNew('rebrand',`새 구단주가 구단 이름을 바꾸고 싶어 합니다`,`새 구단주 ${own}: "새 출발을 알리고 싶습니다. 연고와 기록은 그대로 두고 이름만 바꾸면 어떻겠습니까?"`,[{l:`${t.city} ${a}`,fx:when+'. 구단주 신뢰 +3'},{l:`${t.city} ${b}`,fx:when+'. 구단주 신뢰 +3'},{l:'지금 이름 유지',fx:'팬 여론 +3(팬들이 반김) · 구단주 신뢰 -4'}],{def:2,exp:14,data:{tid,a,b},from:'구단주'}); return; }
+    evNew('rebrand',`새 구단주가 구단 이름을 바꾸고 싶어 합니다`,`새 구단주 ${own}: "새 출발을 알리고 싶습니다. 연고와 기록은 그대로 두고 이름만 바꾸면 어떻겠습니까?"`,[{l:`${t.city} ${a}`,fx:when+'. 구단주 신뢰 조금 상승'},{l:`${t.city} ${b}`,fx:when+'. 구단주 신뢰 조금 상승'},{l:'지금 이름 유지',fx:'팬 여론 +3(팬들이 반김) · 구단주 신뢰 -4'}],{def:2,exp:14,data:{tid,a,b},from:'구단주'}); return; }
   const C=ciCityPool(); const small=(t.market||1)<=1&&t.region!=='수도권'&&!t.indie;
   if(small&&C.length&&R()<.12){ const c=pick(C); ciSched(tid,{city:c.city,nick:R()<.6&&N.length?pick(N):null},'새 운영 주체의 연고 이전'); return; }
   if(N.length&&R()<.55)ciSched(tid,{nick:pick(N)},'새 운영 주체');
 }
-EVH.rebrand={ pick(e,i){ const t=team(e.data.tid); if(!t||G.unemp||e.data.tid!==G.user)return ''; if(i<2){ const nk=i===0?e.data.a:e.data.b, err=ciNameWhy(e.data.tid,{nick:nk}); if(err)return err; const r=ciSched(e.data.tid,{nick:nk},'새 구단주'); if(!r)return '이미 반영된 이름이라 변경하지 않았습니다.'; t.trust=clamp((t.trust??50)+3,0,100); return r==='pend'?`이번 시즌은 ${tshort(e.data.tid)}(으)로 치르고, 결산 뒤 ${t.ciPend&&t.ciPend.city||t.city} ${nk}(으)로 새 출발합니다.`:`${tshort(e.data.tid)}(으)로 새 출발합니다.`; }
+EVH.rebrand={ pick(e,i){ const t=team(e.data.tid); if(!t||G.unemp||e.data.tid!==G.user)return ''; if(i<2){ const nk=i===0?e.data.a:e.data.b, err=ciNameWhy(e.data.tid,{nick:nk}); if(err)return err; const r=ciSched(e.data.tid,{nick:nk},'새 구단주'); if(!r)return '이미 반영된 이름이라 변경하지 않았습니다.'; if(t.trust==null)t.trust=50; trustUp(t,1.5,'ev'); /* owner 12-03: was +3 (missing trust still defaults to 50 here) */ return r==='pend'?`이번 시즌은 ${tshort(e.data.tid)}(으)로 치르고, 결산 뒤 ${t.ciPend&&t.ciPend.city||t.city} ${nk}(으)로 새 출발합니다.`:`${tshort(e.data.tid)}(으)로 새 출발합니다.`; }
   t.trust=clamp((t.trust??50)-4,0,100); prInit(); G.pr.fan=clamp(G.pr.fan+3,0,100); return '지금 이름을 지키기로 했습니다. 팬들은 반기지만 구단주는 아쉬워합니다.'; } }; /* 선택지 안내와 같은 효과(검수 11-17 #203: 팬 여론이 그대로였다) */
 /* 구단을 떠날 때 미답변 이름 안건은 이름 유지로 명시적으로 종료한다. 선택하지 않은 팬·신뢰 효과는 적용하지 않는다(#481). */
 function ciDecisionLeave(tid,closedOnly){ for(const e of G.evs||[]){ if(e.k!=='rebrand'||!e.data||e.data.tid!==tid||e.done&&e.res||closedOnly&&(!e.done||e.pick!=null))continue;

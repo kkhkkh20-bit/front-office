@@ -23,7 +23,7 @@ function pvForm(p){ const G0=p&&p.gl&&p.gl.y===G.year?p.gl.g||[]:[]; if(!G0.leng
 /* 최근 부상에서 돌아왔나(복귀 14일 안) */
 function pvInjBack(p){ if(!p||p.injOut>0)return false; const h=(p.injHist||[]).slice(-1)[0]; if(!h||h.d==null)return false; const back=h.bk??h.ret??h.d+(h.days||0); /* actual return day first (cafe review 11-22: a hospital change shortened 80 to 60 days, but 'just back' was counted from day 80) */ return back<=G.day&&G.day-back<=14; }
 /* Seasons until this player can file for FA: registration years still needed, or the 4-season wait after the last FA contract, whichever is longer (same rule as the contract talk in 29_mood) */
-function pvFaY(p){ const need=Math.max(0,faSvc(p)-(p.svc||0)), re=p.lastFA!=null?Math.max(0,p.lastFA+4-G.year):0; return Math.max(need,re); }
+function pvFaY(p){ const need=Math.max(0,faSvc(p)-(p.svc||0)), re=p.lastFA!=null?Math.max(0,p.lastFA+4-G.year):0, rl=p.ovsRetY!=null?Math.max(0,p.ovsRetY+4-G.year):0; return Math.max(need,re,rl); } /* rl: posting returnee FA clock (cafe 12-03, 35_abroad ovsRetLock) */
 /* 이적해 온 지 30일 안: 데려온 구단 이름 */
 function pvTradeIn(p){ const a=p&&p.acq; if(!a||a.tid!==G.user||G.day-a.d>30||a.k==='draft'||a.k==='fd')return null; return a.from!=null?tshort(a.from):''; }
 function pvTeamNow(){ const L=(G.sea&&G.sea.tl&&G.sea.tl[G.user])||[]; let k=0; const s0=L.length?L[L.length-1][0]:0; for(let j=L.length-1;j>=0&&L[j][0]===s0&&s0!==0;j--)k++; const r=G.sea&&G.sea.rec&&G.sea.rec[G.user]; const n=r?r.w+r.l:0;

@@ -129,9 +129,9 @@ function bossProfileView(kind,tid){ const mine=tid===G.user, t=team(tid), B=boss
   const hero=personHero({av:isOwn?{persona:'own',pid:x.id,team:tid,age:x.age,name:x.name}:{persona:'staff',pid:x.id,team:tid,age:x.age,name:x.name},tid,eyebrow:mine?(isOwn?'구단주 · 모기업 회장':'대표이사 사장'):`${tname(tid)} ${isOwn?'구단주':'사장'}`,name:x.name,sub:`${ageT(x)}${!isOwn&&x.car?' · '+esc(x.car):''}`,
     keys,sum:isOwn?{t:ow.label,d:OWNTRAIT[t.owner]||ow.msg}:{t:c>.5?'진취적':'보수적',d:c>.5?'투자에 비교적 열려 있습니다.':'지출 하나하나를 따집니다.'}});
   if(isOwn){ const radar=personRadar(OW_AX.map(([l,i])=>wordAx(l,clamp(25+ow.w[i]*40,20,95),owW(ow.w[i]))),'단장을 평가할 때 보는 비중입니다.','평가 비중');
-    const cols=[[{h:'평가 비중',rows:OW_AX.map(([,i,l])=>[l,owW(ow.w[i]),'w'])}],[{h:'구단',rows:[['사장',B.ceo.name,'w'],['단장',mine?(G.gmP?.name||'-'):(gmOf(tid)?gmOf(tid).name:'-'),'w'],...(mine?[['친밀도',cwRapLbl(cwRap('own')),'w','홈경기 동석으로 오릅니다']]:[['운영',modeLabel(t),'w']]),['구단 형태',t.indie?'독립구단(투자사)':'모기업 구단','w']]}]];
+    const cols=[[{h:'평가 비중',rows:OW_AX.map(([,i,l])=>[l,owW(ow.w[i]),'w'])}],[{h:'구단',rows:[['야구장',CW_ATT_S[cwAtt('own',tid)],'w'],['사장',B.ceo.name,'w'],['단장',mine?(G.gmP?.name||'-'):(gmOf(tid)?gmOf(tid).name:'-'),'w'],...(mine?[['친밀도',cwRapLbl(cwRap('own')),'w','홈경기 동석으로 오릅니다']]:[['운영',modeLabel(t),'w']]),['구단 형태',t.indie?'독립구단(투자사)':'모기업 구단','w']]}]];
     return personGrid(hero,radar,personAttrs('세부 정보',cols)); }
-  const cols=[[{h:'성향',rows:[['투자',c>.5?'진취적':'보수적','w'],['예산 재량',bud>=65?'넓음':bud>=52?'보통':'좁음','w'],['현장 이해',fld>=62?'깊음':fld>=46?'보통':'얕음','w']]}],[{h:'관계',rows:[['구단주',B.own.name,'w','구단주의 뜻을 단장에게 전합니다'],...(mine?[['친밀도',cwRapLbl(cwRap('ceo')),'w','홈경기를 함께 보면 오릅니다']]:[])]}]];
+  const cols=[[{h:'성향',rows:[['투자',c>.5?'진취적':'보수적','w'],['야구장',CW_ATT_S[cwAtt('ceo',tid)],'w'],['예산 재량',bud>=65?'넓음':bud>=52?'보통':'좁음','w'],['현장 이해',fld>=62?'깊음':fld>=46?'보통':'얕음','w']]}],[{h:'관계',rows:[['구단주',B.own.name,'w','구단주의 뜻을 단장에게 전합니다'],...(mine?[['친밀도',cwRapLbl(cwRap('ceo')),'w','홈경기를 함께 보면 오릅니다']]:[])]}]];
   return personGrid(hero,'',personAttrs('세부 정보',cols)); }
 
 /* 기자: 영향력(별) 하나뿐이라 차트 없이 */

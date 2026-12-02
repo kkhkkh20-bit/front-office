@@ -1,7 +1,7 @@
 /* ===== 구단주와 이야기 나누기(11-09e: 구단주 대화도 주고받게) =====
    감독 장면과 같은 틀(talkPick)을 쓴다. 구단주 성향(성적 우선·수익 우선·그룹 홍보 우선)과 지금 상황(순위·연패·지출·팬 여론·최근 영입·비시즌)으로
    장면을 고르고, 장면이 끝나 가면 구단주가 단장에게 묻는다(목표 순위·감독 평가·광고 모델·연봉 1위·돈·곧 FA·가족).
-   결과는 구단주 신뢰(작게)·친밀도·팬 여론·감독 관계·선수 기분, 그리고 구단주 주문(2주 승률 5할·한 달 팬 여론 +2: 지키면 신뢰 +3, 못 지키면 -2).
+   결과는 구단주 신뢰(작게)·친밀도·팬 여론·감독 관계·선수 기분, 그리고 구단주 주문(2주 승률 5할·한 달 팬 여론 +2: 지키면 신뢰 +1.5(owner 12-03, 상한 적용), 못 지키면 -2).
    신뢰가 경질과 이어지므로 일주일에 한 번만 열린다 */
 const OSCN=[
  {id:'own_lose',s:'win',w:X=>X.season&&X.st<=-3?4:0,b:X=>({o:[`${-X.st}연패라고 들었어요. 단장, 감독 문제예요, 선수 문제예요?`],c:[
@@ -84,8 +84,8 @@ function ownTalkStart(){ const t=team(G.user), M=ownScnMem(), s=t.owner, B=bossO
 function ownTalkPick(st,i){ if(!st||st.tid!==G.user||st.person!==bossOf(G.user).own.id)return {say:['면담 상대가 자리를 떠나 이야기를 마칩니다.'],sys:[],st:null}; return talkPick(ownTD(),st,i); }
 /* 결과: 구단주 신뢰·친밀도·팬 여론·감독 관계·선수 기분·구단주 주문 */
 function ownScnFx(fx,X){ const t=team(G.user), out=[];
-  if(fx.tr){ t.trust=clamp(t.trust+fx.tr,0,100); out.push(fxSoft('tr',fx.tr)); }
-  if(fx.rap){ const o=cwRapP('own'); o.rap=clamp(o.rap+fx.rap,0,100); out.push(fxSoft('rap',fx.rap)); }
+  if(fx.tr){ const v=trustUp(t,fx.tr>0?fx.tr/2:fx.tr,'meet'); out.push(v?fxSoft('tr',v):'구단주 신뢰는 그대로입니다'); } /* owner 12-03: meeting gains halved, capped */
+  if(fx.rap){ const v=cwRapAdd('own',fx.rap); out.push(v?fxSoft('rap',v):'친밀도는 그대로입니다'); }
   if(fx.fan){ prInit(); G.pr.fan=clamp(G.pr.fan+fx.fan,0,100); out.push(fxSoft('fan',fx.fan)); }
   if(fx.mrel){ const m=G.mgr&&G.mgr[G.user]; if(m&&!m.interim){ m.rel=clamp(m.rel+fx.mrel,0,100); out.push(fx.mrel>0?'이야기를 전해 들은 감독이 고마워합니다':'이야기를 전해 들은 감독이 서운해합니다'); } }
   /* 선수 기분·선수단 분위기·지출은 감독 대화 처리와 같은 곳에서(감독이 있을 때만). 예전엔 감독 없이 불러 '감독과 나눈 대화가 아니라…' 문구가 매번 붙었다(11-12) */ { const mm=G.mgr&&G.mgr[G.user]; if((fx.pm||fx.mor||fx.cash)&&mm&&!mm.interim)out.push(...mgrScnFx(mm,{pm:fx.pm,mor:fx.mor,cash:fx.cash},X)); }
@@ -96,5 +96,5 @@ function ownScnFx(fx,X){ const t=team(G.user), out=[];
 /* 매일: 구단주 주문 판정(감독 요청과 같은 자리에서 부른다) */
 function ownReqDaily(){ const Q=G.ownReq; if(!Q)return; if(G.unemp||Q.tid!==G.user||(Q.person!=null&&Q.person!==bossOf(G.user).own.id)){ delete G.ownReq; return; } if(G.day<=Q.until)return; const t=team(G.user), B=bossOf(G.user);
   let ok; if(Q.k==='win'){ const r=(G.sea&&G.sea.rec&&G.sea.rec[G.user])||{w:Q.w0,l:Q.l0}; const w=r.w-Q.w0, l=r.l-Q.l0; ok=w+l>0&&w>=l; } else { prInit(); ok=G.pr.fan>=ownFanTgt(Q); }
-  t.trust=clamp(t.trust+(ok?3:-2),0,100); delete G.ownReq;
+  trustUp(t,ok?1.5:-2,'order'); delete G.ownReq; /* owner 12-03: kept order +1.5 (was +3) */
   mail('구단주실',ok?`${B.own.name} 회장: "약속을 지켰군요"`:`${B.own.name} 회장: "말한 것과 다르군요"`,`면담 때 받은 주문(${ownReqTxt(Q)})을 ${ok?'지켰습니다':'지키지 못했습니다'}. 구단주 신뢰가 ${ok?'올랐습니다':'떨어졌습니다'}.`,{kind:'구단주'}); }

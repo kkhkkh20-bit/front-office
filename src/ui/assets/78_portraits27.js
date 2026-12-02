@@ -55,18 +55,18 @@ const SCHOOL_PORTRAIT_KITS={
  "제주고":["#24262a","#eeefec"],
  "마산용마고":["#282729","#f2efec"]
 };
-let schoolPortraitRoster=null;
 function schoolPortraitKey(p){return p.amDep||p.id;}
 const SCHOOL_PORTRAIT_AM_OFFSET=SCHOOL_ADULT_PHOTOS.length+PORTRAITS27.pro.small.length;
+// Age review: exclude mature-looking pro photos only from the school family; retain all source indexes.
+const SCHOOL_PORTRAIT_AGE_EXCLUDED=new Set([9,10,11,13,14,16,17,22,23,24,25,28,29,33,34,35,40,41,45,46,47,50,51,52,53,57,58,59,62,63,64,65]);
 // Near-identical images identified in a side-by-side review. Keep slot numbers stable for saved players.
-const SCHOOL_PORTRAIT_EXCLUDED=new Set([23,32,35,45,65,74,101,149,172,174,177,180,181,183,185,186,190,200,207,208,213,217,220,222,248,261,290].map(n=>SCHOOL_PORTRAIT_AM_OFFSET+n));
+const SCHOOL_PORTRAIT_EXCLUDED=new Set([...SCHOOL_PORTRAIT_AGE_EXCLUDED,...[23,32,35,45,65,74,101,149,172,174,177,180,181,183,185,186,190,200,207,208,213,217,220,222,248,261,290].map(n=>SCHOOL_PORTRAIT_AM_OFFSET+n)]);
 function schoolPortraitSlotOK(slot,size){
  return Number.isInteger(slot)&&slot>=0&&slot<size&&!SCHOOL_PORTRAIT_EXCLUDED.has(slot);
 }
 function schoolPortraitAssignments(rosters,size){
  const slots=G.schoolFaces||(G.schoolFaces={});
- if(schoolPortraitRoster===rosters)return slots;
- schoolPortraitRoster=rosters;
+ // Revalidate saved slots even when the roster object survives a save reload.
  const totals=new Uint16Array(size),groups=[];
  for(const {lvl,B,P} of Object.values(rosters)){
   if(lvl!=='hs')continue;
@@ -111,7 +111,7 @@ function schoolPortraitAddress(p){
  const team=p.team!=null&&G.teams[p.team];
  if(team){
   const [cap,,,accent]=tpal(team);
-  return {s:'hsPortrait',c,t:p.team,v:JSON.stringify([cap,accent,true])};
+  return {s:'hsPortrait',c,t:p.team,v:JSON.stringify([cap,accent,true,'cap24'])};
  }
  const [cap,jersey]=SCHOOL_PORTRAIT_KITS[p.school]||[];
  return {s:'hsPortrait',c,t:p.school,v:JSON.stringify([cap||'#242b36',jersey||'#efeeeb'])};
@@ -121,7 +121,7 @@ function schoolPortraitSheets(a,b,add,L){
  const original=SCHOOL_ADULT_PHOTOS[a.c],added=AM_FACES[n-PORTRAITS27.pro.small.length];
  const generated=!!(original||added);
  const source=original||added||PORTRAITS27.pro.small[n];
- const photo={school:a,generated,n};
+ const photo={school:a,generated,n,mark:schoolPortraitMark(a)};
  if(b&&!generated){
   const url=PORTRAITS27.base+'pro/'+String(n).padStart(3,'0')+'.webp?v='+PORTRAITS27.pro.h[n];
   add(faceImg('portrait27-large:pro:'+n,url,{big:1}),384,0,0,0,384,384,0);
@@ -141,7 +141,8 @@ function foreignAddedPortraitSheets(a,b,add,L){
  L[0].photo={school:a,generated:true,unchanged:!kit};
  if(kit){
   const cap='#'+kit.rgb.map(channel=>channel.toString(16).padStart(2,'0')).join('');
-  const [,,,shirt]=tpal(kit.tid);
+  const shirt=kit.tid==null?BADGE_OV[a.t].col[2]:tpal(kit.tid)[3];
+  L[0].photo.mark=foreignPhotoMark(a.t);
   L[0].photo.school={v:JSON.stringify([cap,shirt,true])};
  }
  return L;
@@ -154,12 +155,13 @@ function paintSchoolPortrait(im,cs,photo){
  const ctx=canvas.getContext('2d');ctx.drawImage(im,0,0,cs,cs);
  const pixels=ctx.getImageData(0,0,cs,cs),d=pixels.data;
  const mask=photo.generated?null:portrait27CapMask('pro',photo.n,cs);
- const capLight=photo.generated?28:49;
+ const capLight=photo.generated?28:49,capMask=new Float32Array(cs*cs);
  for(let y=0;y<cs;y++)for(let x=0;x<cs;x++){
   const i=y*cs+x,j=i*4,r=d[j],g=d[j+1],b=d[j+2];
   const light=.2126*r+.7152*g+.0722*b;
   const hat=mask?mask[i]:y<.36*cs?clamp((.32-Math.abs(x/cs-.5))/.055,0,1)
-   *clamp((b-Math.max(r,g)-6)/14,0,1)*clamp((b-24)/15,0,1):0;
+   *clamp((b-Math.max(r,g)-2)/7,0,1)*clamp((b-14)/10,0,1):0;
+  capMask[i]=hat;
   const cloth=clamp((y/cs-.65)/.08,0,1)*clamp((light-125)/55,0,1)
    *clamp((40-(Math.max(r,g,b)-Math.min(r,g,b)))/28,0,1);
   // Transfer dye colors through the source luminance so fabric folds and seams keep their contrast.
@@ -177,6 +179,7 @@ function paintSchoolPortrait(im,cs,photo){
    for(let k=0;k<3;k++)d[j+k]=d[j+k]*(1-strength)+clamp(shirtRGB[k]*shade,0,255)*strength;
   }
  }
+ schoolCapCrest(d,cs,photo,capMask);
  ctx.putImageData(pixels,0,0);
  return canvas;
 }

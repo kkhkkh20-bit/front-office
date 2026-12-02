@@ -23,13 +23,13 @@ function b3OpsNow(tid){ if(_b3In)throw new Error('b3OpsNow re-entered'); _b3In++
 function b3OpsNow0(tid){ const b=budget(), S=G.spend||{}, tag=k=>sum(b.exp.filter(x=>x[2]===k).map(x=>x[1])); return Math.round(tag('ops')+tag('mgr')-Math.min(S.trC||0,S.etc||0)-Math.min(S.etcCx||0,Math.max(0,(S.etc||0)-(S.trC||0)))+(S.opsP||0)-(S.sgnX||0)-(S.devRef||0)); } /* devRef: refunded running costs (fall league) come back to 운영비 */
 function b3Hold(t){ return (t.faBDue||0)+(typeof faCompReserve==='function'?faCompReserve(t.id):0)+champFundReserve(t.id)+loanHold(t.id); }
 /* T: user = spendable (cash + owner goal room - holds); AI parent club = the same sum from its own books (cash - holds - self-cover + aiTradeRoom); independent = cash - holds */
-function b3Pool(t){ const sp=spendable(t.id); if(b3MeRun(t.id)||t.indie)return sp; const P=aiTradeParts(t.id); return sp-P.selfC+P.room; }
+function b3Pool(t){ const sp=spendable(t.id)-Math.max(0,champFundEarmark(t.id)-champFundReserve(t.id)); /* the unspent title FA fund comes in through b3GiftNext, not twice */ if(b3MeRun(t.id)||t.indie)return sp; const P=aiTradeParts(t.id); return sp-P.selfC+P.room; }
 function b3Make(t,fy,src){ const tid=t.id, EI=ecoIdx(fy), T=Math.max(0,Math.round(b3Pool(t))), free=Math.max(0,Math.round((t.cash||0)-b3Hold(t)));
   const D=Math.min(clamp(Math.round(T*B3_OPS_R),Math.round(B3_OPS_MIN*EI),Math.round(B3_OPS_MAX*EI)),Math.max(T,free));
   const rest=Math.max(0,T-D), sh=b3ShareOf(t), sign=Math.round(rest*sh), N=t.b3n&&t.b3n.fy===fy?t.b3n:null;
   const r={fy,src,d:G.day,T,D,sign,room:rest-sign,pay0:Math.round(capInfo(tid).pay),line:b3PayLine(t,fy),sh,mv:0,uS:0,uO:0,gS:0,gO:0,gain:0,
     carry:N?N.carry||0:0,cutS:N?N.cutS||0:0,cutP:N?N.cutP||0:0,cutO:N?N.cutO||0:0,R0:Math.round(((t.indie?19000:24000)+3000)*EI),oMe:null};
-  if(N)delete t.b3n; t.b3=r; if(b3MeRun(tid))r.oMe=b3OpsNow(tid); return r; }
+  if(N)delete t.b3n; { const Q=t.b3pre&&t.b3pre.fy===fy?t.b3pre:null; if(Q){ r.gS+=Q.s||0; r.gO+=Q.o||0; } if(t.b3pre&&t.b3pre.fy<=fy)delete t.b3pre; } t.b3=r; if(b3MeRun(tid))r.oMe=b3OpsNow(tid); return r; }
 /* the record for the current fiscal year; made on first use (daily tick right after settlement, or on load for old saves) */
 function b3Of(tid){ if(!b3On()||_b3Busy)return null; const t=team(tid); if(!t)return null; const fy=sponSeason(); if(t.b3&&t.b3.fy===fy)return t.b3;
   _b3Busy=1; try{ return b3Make(t,fy,t.b3?'new':'mig'); }catch(e){ return null; }finally{ _b3Busy=0; } }
@@ -48,6 +48,8 @@ function b3OpsBack(tid,amt){ const r=b3Of(tid); if(!r||!amt)return; if(b3MeRun(t
 function b3Gain(tid,amt){ if(!(amt>0))return; const r=b3Of(tid); if(r)r.gain=Math.round(r.gain+amt*B3_SALE); }
 /* owner grants: k 's' signing, 'o' running costs, 'x' capex (stays on spendable) */
 function b3Grant(tid,amt,k){ if(!amt||k==='x')return; const r=b3Of(tid); if(!r)return; if(k==='o')r.gO=Math.round(r.gO+amt); else r.gS=Math.round(r.gS+amt); }
+/* title gifts (58_champion): money for the coming year. Before settlement it waits for next year's record (t.b3pre) */
+function b3GiftNext(t,amt,k){ if(!b3On()||!t||!amt)return; const fy=G.last&&G.last.y>=G.year?sponSeason():G.year+1; if(t.b3&&t.b3.fy===fy){ b3Grant(t.id,amt,k); return; } const Q=t.b3pre&&t.b3pre.fy===fy?t.b3pre:(t.b3pre={fy,s:0,o:0}); if(k==='o')Q.o+=amt; else Q.s+=amt; }
 function b3GrantKind(pur,why){ const k=(pur&&pur.k)||null; if(k==='fac'||why==='fac')return 'x'; if(k==='fa'||k==='frep'||k==='boost'||why==='fa'||why==='frep'||why==='push')return 's'; return 'o'; }
 /* ledger hook (19_budget ledger): FA bonus and compensation/second-draft fees are signing spends; compensation received returns a share */
 const B3_OPS_KEYS={etc:1,dev:1,fan:1,opsP:1}; /* AI one-off running spends (camps, study, fall league, events). Staff pay and severance are fixed costs; the user's are in the budget() projection */ let _b3NoOps=0;

@@ -150,8 +150,8 @@ function face17SignedDefault(p){ return !!(G&&p&&p.foreign&&!p.persona&&p.id!=nu
 /* The portrait identity stays fixed; only the photographed cloth follows the current club. */
 /* Measured photographed home-cap midtones, rather than flat brand palette values. */
 const FOREIGN_CAP_PHOTO={"seoul_comets":[105,33,48],"seoul_hounds":[38,36,54],"incheon_seagulls":[150,21,35],"suwon_sparks":[40,38,40],"goyang_storm":[86,21,31],"daejeon_redfox":[220,97,41],"gwangju_blazes":[182,12,40],"daegu_thunders":[12,63,137],"busan_waves":[37,42,61],"changwon_anchors":[31,56,96],"expansion_a":[21,57,48],"expansion_b":[63,35,85]};
-function foreignPhotoKit(key){if(typeof FACE21==='undefined'||!FACE21.teams||!FOREIGN_CAP_PHOTO[key])return null;const id=Object.keys(FACE21.teams).find(k=>FACE21.teams[k]===key);if(id==null)return null;const custom=G&&G.teams&&G.teams[id]&&G.teams[id].logo&&G.teams[id].logo.c1,rgb=/^#[0-9a-f]{6}$/i.test(custom||'')?[1,3,5].map(i=>parseInt(custom.slice(i,i+2),16)):FOREIGN_CAP_PHOTO[key];return {tid:+id,rgb};}
-function foreignPhotoMark(key){const k=foreignPhotoKit(key),b=k&&(typeof BADGE_IMG!=='undefined'&&BADGE_IMG[k.tid]||typeof BADGE_EXP!=='undefined'&&BADGE_EXP[k.tid]);return b?faceImg('foreignPhotoMark:'+key,b.l||b.s):null;}
+function foreignPhotoKit(key){const ov=typeof BADGE_OV!=='undefined'&&BADGE_OV[key];if(ov)return {tid:null,rgb:[1,3,5].map(i=>parseInt(ov.col[0].slice(i,i+2),16))};if(typeof FACE21==='undefined'||!FACE21.teams||!FOREIGN_CAP_PHOTO[key])return null;const id=Object.keys(FACE21.teams).find(k=>FACE21.teams[k]===key);if(id==null)return null;const custom=G&&G.teams&&G.teams[id]&&G.teams[id].logo&&G.teams[id].logo.c1,rgb=/^#[0-9a-f]{6}$/i.test(custom||'')?[1,3,5].map(i=>parseInt(custom.slice(i,i+2),16)):FOREIGN_CAP_PHOTO[key];return {tid:+id,rgb};}
+function foreignPhotoMark(key){const k=foreignPhotoKit(key),b=(typeof BADGE_OV!=='undefined'&&BADGE_OV[key])||k&&(typeof BADGE_IMG!=='undefined'&&BADGE_IMG[k.tid]||typeof BADGE_EXP!=='undefined'&&BADGE_EXP[k.tid]);return b?faceImg('foreignPhotoMark:'+key,b.l||b.s):null;}
 function face17Address(p,c){const a={s:'f17',c},t=p&&p.team!=null&&typeof FACE21!=='undefined'&&FACE21.teams&&FACE21.teams[String(p.team)],kit=t&&foreignPhotoKit(t);if(kit){a.t=t;a.v='photo-kit26:'+kit.rgb.join(',');}return a;}
 function face17Idx(p){ if(typeof FACE17==='undefined'||typeof FACE6==='undefined'||!G||G.f6off||!p||p.persona||!p.foreign||p.id==null)return null;
   const old=G.f17?.[p.id];if(old!=null&&FACE17.ids[old])return old; /* Every previously saved identity keeps its original slot, including signed and archived players. */
@@ -163,11 +163,19 @@ function face17Idx(p){ if(typeof FACE17==='undefined'||typeof FACE6==='undefined
  - FACE21 번호표 모듈(v21 아마추어 200명, docs/asset-requests/2026-11-17-codex-v21-amateur-faces.md: base·pitch·h·ids[{a,g}])을 더하면 아래가 켜진다. 그 전에는 아무것도 하지 않는다
  - 배정 G.fam[선수]={k:'21',c:칸}: 같은 아마추어는 늘 같은 얼굴. 지금 드래프트 대상끼리 덜 쓰인 얼굴부터, 나이 가까운 얼굴. 고교 hs_home·대학 univ
  - 지명되면 같은 신원의 구단 홈 유니폼 시트(FACE21 팀 변형, 구단 열쇠는 FACE21.teams 또는 v18과 같은 표)로 잇는다 */
+// Visual review of the complete amateur catalog, 2026-12-03. Source indexes never move.
+const AM_PORTRAIT_AGE_EXCLUDED=new Set([0,3,5,7,8,9,10,12,13,14,17,18,20,21,22,25,27,28,37,39,42,43,44,45,46,47,48,51,55,58,59,61,62,63,64,65,68,73,77,80,83,87,88,93,94,95,97,98,101,108,110,115,117,118,119,123,128,134,138,139,141,143,147,152,156,158,165,168,169,171,172,173,174,177,178,181,182,183,185,186,187,188,189,191,195,197]);
 function amFaceOn(p){ return !!p&&!!p.prospect&&!p.foreign&&p.team==null&&p.id!=null&&!p.persona; }
 function amIdx(p){ if(typeof FACE21==='undefined'||!FACE21.ids||!FACE21.ids.length||!G||G.f6off||!p||p.id==null)return null; const M=G.fam||(G.fam={}), cur=M[p.id];
-  if(cur&&cur.k==='21'&&FACE21.ids[cur.c])return cur; if(!amFaceOn(p))return null; /* 지명된 선수는 받은 얼굴 그대로, 아마추어 때 배정이 없으면 새로 주지 않는다 */
+  if(cur&&cur.k==='21'&&FACE21.ids[cur.c]){
+    if(!AM_PORTRAIT_AGE_EXCLUDED.has(cur.c))return cur;
+    // Repair this player only, including drafted alumni. Independent of browsing order and main RNG.
+    let c=rngHash('am-portrait-age-1203',p.id)%FACE21.ids.length;
+    while(AM_PORTRAIT_AGE_EXCLUDED.has(c))c=(c+1)%FACE21.ids.length;
+    return M[p.id]={...cur,c};
+  } if(!amFaceOn(p))return null; /* 지명된 선수는 받은 얼굴 그대로, 아마추어 때 배정이 없으면 새로 주지 않는다 */
   const U={}; for(const id of Object.keys(M)){ const q=G.players[id]||(G.amU&&G.amU.L&&G.amU.L[id]); if(!q){ delete M[id]; continue; } if((q.prospect||q.gy)&&M[id].k==='21')U[M[id].c]=(U[M[id].c]||0)+1; } /* 저학년(G.amU)도 같은 얼굴을 지켜 졸업 학년까지 이어 간다(스카우트 1단계 관찰 명단) */ /* 사라진 선수 배정은 지운다 */
-  const ad=c=>Math.round(Math.abs(FACE21.ids[c].a-(p.age||19))/3); const C=FACE21.ids.map((x,i)=>i).sort((a,b)=>(U[a]||0)-(U[b]||0)||ad(a)-ad(b)||hn('fam'+a,p.id)-hn('fam'+b,p.id));
+  const ad=c=>Math.round(Math.abs(FACE21.ids[c].a-(p.age||19))/3); const C=FACE21.ids.map((x,i)=>i).filter(c=>!AM_PORTRAIT_AGE_EXCLUDED.has(c)).sort((a,b)=>(U[a]||0)-(U[b]||0)||ad(a)-ad(b)||hn('fam'+a,p.id)-hn('fam'+b,p.id));
   return M[p.id]={k:'21',c:C[0]}; }
 /* 시트 한 장: A·B × 128·256·384 × 변형(고교 hs_home, 대학 univ, 구단 열쇠) */
 function amVar(p){ if(p.team==null)return p.college?'univ':'hs_home'; const T=FACE21.teams||FACE6.v18&&FACE6.v18.teams||{}, direct=T[String(p.team)];
@@ -402,7 +410,7 @@ const faceKeyOf=a=>a.s+(a.v||'')+':'+(a.t??'')+':'+a.c;
    예전에는 받는 중이면 캐시하지 않아 화면을 그릴 때마다 보이는 얼굴 전부를 캔버스로 다시 잘랐고(toDataURL), 큰 시트가 올 때마다 캐시를 통째로 비웠다(성능 11-18). 오래 안 쓴 것부터 F6_MAX개까지만 둔다 */
 const F6_MAX=2000; function f6Put(M,k,v){ if(M.has(k))M.delete(k); M.set(k,v); if(M.size>F6_MAX)M.delete(M.keys().next().value); }
 function faceCut(a,b){ if(!a)return null; b=!!b; const k=(b?'B':'S')+faceKeyOf(a); const c=F6C.get(k); if(c&&c.done){ if(!b&&!F6B.has(c.u))f6Put(F6B,c.u,a); return c.u; } let L; try{ L=faceSheets(a,b); }catch(e){ return null; }
-  let wait=false; for(const x of L){ const im=x.im; if(x.photo&&!x.photo.school&&(!x.photo.mark||!x.photo.mark.ok)){if(x.photo.mark&&!x.photo.mark.bad)wait=true;continue;}if(!im.ok){ if(!im.bad)wait=true; continue; }
+  let wait=false; for(const x of L){ const im=x.im; if(x.photo&&(!x.photo.school||x.photo.mark)&&(!x.photo.mark||!x.photo.mark.ok)){if(x.photo.mark&&!x.photo.mark.bad){wait=true;continue;}if(!x.photo.school)continue;}if(!im.ok){ if(!im.bad)wait=true; continue; }
     if(c&&c.im===im){ if(!wait)c.done=1; if(!b&&!F6B.has(c.u))f6Put(F6B,c.u,a); return c.u; }
     try{ const u=face6Cut(im,x.cs,x.cell,...x.cr,b,x.fc,x.photo); f6Put(F6C,k,{u,im,done:wait?0:1}); if(!b)f6Put(F6B,u,a); return u; }catch(e){ return null; } }
   return wait&&!b?F6WAIT:null; }

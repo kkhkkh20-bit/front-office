@@ -1,9 +1,13 @@
 /* 영입 집중 · 스카우트 추천 화면(owner 12-01, FM 스카우트 센터 참고, 엔진 35i_rec_focus)
    위: 영입 집중 조건(리그·포지션·나이·연봉·지금 문의 가능) 추가·삭제. 아래: 그 조건에 맞는 선수를 우리 선수단과 비교한 추천 등급(A~D)과 함께 */
-function rfOurLine(e,d0){ const d=d0||depth(G.user), v=p=>p?dv(ovr(p)):null, srt=L=>L.map(v).filter(x=>x!=null).sort((a,b)=>b-a);
-  if(e.P){ if(e.ro==='SP'){ const S=srt(d.sp); return {A:S[0]!=null?S[0]+3:null,B:S[1],C:S[3],who:`선발진 1선발 ${S[0]??'?'}`,ref:S}; } const P=srt(d.pen); return {A:P[0]!=null?P[0]+2:null,B:P[1],C:P[4],who:`불펜 마무리 ${P[0]??'?'}`,ref:P}; }
-  const k=e.ps==='DH'?'DH':e.ps, s=d.ln[k]||d.ln.DH, bv=srt(d.bench.filter(p=>p.pos===e.ps)); const sv=v(s);
-  return {A:sv!=null?sv+3:null,B:sv!=null?sv-2:null,C:bv[0]??(sv!=null?sv-6:null),who:`${POSK[k]||k} ${s?s.name:'없음'}(${sv??'?'})`}; }
+/* cafe 12-02 리아네트: a regular on the injured list (back within 60 days) still sets the bar, not his stand-in */
+/* lineup as if those regulars were healthy: injOut is zeroed only while depth() reads it, then restored (pure view, no RNG) */
+function rfHealthyDepth(back){ const keep=back.map(p=>[p,p.injOut]); for(const [p] of keep)p.injOut=0; try{ return depth(G.user); }finally{ for(const [p,v] of keep)p.injOut=v; } }
+const rfBackSoon=()=>Object.values(G.players).filter(p=>p.team===G.user&&p.injOut>0&&p.injOut<=60&&!p.ys&&!milServing(p));
+function rfOurLine(e,d0){ const d=d0||depth(G.user), v=p=>p?dv(ovr(p)):null, srt=L=>L.map(v).filter(x=>x!=null).sort((a,b)=>b-a); const back=rfBackSoon();
+  if(e.P){ if(e.ro==='SP'){ const S=srt([...d.sp,...back.filter(p=>p.isP&&isSPr(p))]); return {A:S[0]!=null?S[0]+3:null,B:S[1],C:S[3],who:`선발진 1선발 ${S[0]??'?'}`,ref:S}; } const P=srt([...d.pen,...back.filter(p=>p.isP&&!isSPr(p))]); return {A:P[0]!=null?P[0]+2:null,B:P[1],C:P[4],who:`불펜 마무리 ${P[0]??'?'}`,ref:P}; }
+  const k=e.ps==='DH'?'DH':e.ps, s0=d.ln[k]||d.ln.DH, dh=back.some(p=>!p.isP)?rfHealthyDepth(back):null, s1=dh?(dh.ln[k]||dh.ln.DH):null, hurt=s1&&back.includes(s1)?s1:null, s=hurt&&(!s0||ovr(hurt)>ovr(s0))?hurt:s0, bv=srt(d.bench.filter(p=>p.pos===e.ps)); const sv=v(s);
+  return {A:sv!=null?sv+3:null,B:sv!=null?sv-2:null,C:bv[0]??(sv!=null?sv-6:null),who:`${POSK[k]||k} ${s?s.name:'없음'}(${sv??'?'})${s&&s===hurt?' · 부상 복귀 예정':''}`}; }
 function rfGrade(e,S,D){ if(!S||!S.overall)return {g:'?',t:'능력 미확인',c:'muted'}; const mid=(S.overall.lo+S.overall.hi)/2, L=rfOurLine(e,D);
   const g=L.A!=null&&mid>=L.A?'A':L.B!=null&&mid>=L.B?'B':L.C!=null&&mid>=L.C?'C':'D';
   const t={A:'주전 이상',B:'주전 경쟁',C:'백업 보강',D:'지금 전력보다 낮음'}[g];
