@@ -14042,6 +14042,22 @@ T('[수비 훈련 리뷰 12-02 사인 앤 트레이드 자금] 사인 앤 트레
     const c=faFundsCheck(p,o,U); ok(c&&c.need===Math.round(600*COMP.A.cash),'준비: 일반 FA는 보상금 '+(c&&c.need)); ok(faFundsCheck(p,{...o,snt:{from,ret:300}},U)==null,'사인 앤 트레이드인데 보상금 자금을 요구');
     spendable=()=>200; const d=faFundsCheck(p,{...o,snt:{from,ret:300}},U); ok(d&&d.need===300&&d.msg.includes('원소속 구단에 줄 현금'),'현금 대가가 모자라면 막힘'); }
   finally{ spendable=sp0; } ok(__w1202Src('src/engine/contracts/09c_sign_trade.js',['sntUserWhy']).includes('snt:{from:p.faFrom,ret:k.ret}'),'미리보기가 실행과 다른 조건'); });
+/* ---- draft/military review 12-02: second-draft lock lifts when this season meets the obligation, enlistment cancel after a trade, pitcher cut after 7 games, LD double-off RBI, GM observations counted once ---- */
+const BM1202=()=>{ fresh(); const U=G.user, O=G.teams.find(t=>t.id!==U&&!t.indie).id; G.day=KD(6,1); G.entryY=G.year; G.regTrk=G.year; setEntry(U); setEntry(O); worldReset(); const np=(isP)=>{ const p=newPlayer({age:24,isP:!!isP,base:50,pot:60,team:U,pos:isP?'P':'LF'}); p.mil={done:true}; p.joinY=G.year; p.injOut=0; return p; }; return {U,O,np}; };
+T('[병역 기록 리뷰 12-02 2차 드래프트 의무] 올 시즌 등록일로 의무(1라운드 50일·2라운드 30일)를 채우면 그날부터 트레이드할 수 있다. 부상자 명단 30일도 같고, 두 시즌을 더하지 않는다',()=>{ const {U,O,np}=BM1202();
+  const d=np(); d.e1=true; d.sd2={y:G.year-1,rd:1,from:O,to:U,dt:U,fee:400,need:50,reg:40}; d.regD={y:G.year,n:48,il:0,tm:{[U]:48}}; regDaily(); ok(sdRegN(d,d.sd2)===49&&sdLock(d),'49일(지난 시즌 40일과 더하지 않음)은 아직 잠김'); regDaily(); ok(sdRegN(d,d.sd2)===50&&!sdLock(d)&&tradeEligible(d),'50일을 채웠는데 트레이드 금지');
+  const e=np(); e.sd2={y:G.year-1,rd:2,from:O,to:U,dt:U,fee:300,need:30,reg:0}; e.regD={y:G.year,n:29,il:0,tm:{[U]:29}}; ok(sdLock(e),'2라운드 29일은 잠김'); e.regD.tm[U]=30; e.regD.n=30; ok(!sdLock(e),'2라운드 30일');
+  const f=np(); f.sd2={y:G.year-1,rd:1,from:O,to:U,dt:U,fee:400,need:50,reg:0}; f.regD={y:G.year,n:30,il:30,tm:{[U]:30}}; ok(!sdLock(f),'부상자 명단 30일 인정'); const g2=np(); g2.sd2={y:G.year,rd:1,from:O,to:U,dt:U,fee:400,need:50,reg:0}; g2.regD={y:G.year,n:60,il:0,tm:{[U]:60}}; ok(sdLock(g2),'지명한 해 기록은 의무 시즌이 아님'); });
+T('[병역 기록 리뷰 12-02 입대 예약 취소] 입대 예약 뒤 트레이드된 선수의 예약을 새 구단이 취소해도 전 구단 연봉 협상이 살아나 미계약이 되지 않는다',()=>{ const {U,O,np}=BM1202(); G.day=KD(12,1); const p=np(); p.mil=null; p.sal=200; p.newSal=100; delete p.ext; delete p.extNext; delete p.faC;
+  G.contract={tid:U,done:false,ended:[p.id],neg:{[p.id]:{st:'open',off:100,cur:100,ask:200}}}; ok(enlistNow(p.id)==='','준비: 입대 예약'); tradeTerms(p,O); p.team=O; mvLog('트레이드',p,U,O); ok(p.sal===200&&!(p.mil&&p.mil.neg),'트레이드 뒤 전 구단 협상 기록이 남음');
+  G.user=O; try{ G.contract={tid:O,done:true,ended:[],neg:{}}; worldReset(); ok(enlistCancel(p.id)==='','준비: 예약 취소'); ok(!p.hold&&p.sal===200,'전 구단 협상이 살아나 미계약: '+JSON.stringify(p.hold)); } finally{ G.user=U; } });
+T('[병역 기록 리뷰 12-02 투수 연봉 감액] 고액 연봉 투수의 2군 감액은 날짜가 아니라 구단 7경기를 치른 뒤부터',()=>{ const {U,np}=BM1202(); const q=np(true); q.sal=1200; q.e1=false; q.regD={y:G.year,n:0,il:0}; G.day=G.cal.open+8;
+  G.sea.rec[U]={w:2,l:1,t:0}; regDaily(); ok(!q.regD.cut,'3경기 치렀는데 감액 '+q.regD.cut); G.sea.rec[U]={w:3,l:3,t:0}; regDaily(); ok(!q.regD.cut,'6경기'); G.sea.rec[U]={w:4,l:3,t:0}; regDaily(); ok(q.regD.cut===1,'7경기 뒤에는 감액 '+q.regD.cut); });
+T('[병역 기록 리뷰 12-02 직선타 병살 타점] 런앤히트 직선타 귀루 실패 병살 사이에 3루 주자가 들어오면 타점(희생플라이)이고, 땅볼 병살 득점은 타점이 아니다',()=>{ const {U,O}=BM1202(); let found=null, gbBad=0;
+  for(let i=0;i<220&&!found;i++){ const mgr=mgNew(null,'h',null,{pol:info=>info.off?{pl:'hr'}:null}); const g=simGame(G.day,U,O,false,{mgr}); for(const r of g.pbp||[]){ if(r[3]==='DP'&&r[6]>0&&r[18]&&r[18].bipType==='GB'&&r[12]>0)gbBad++; if(!found&&r[3]==='DP'&&r[6]>0&&r[13]>0&&r[18]&&r[18].bipType==='LD')found=r; } }
+  ok(found,'준비: 득점이 난 직선타 병살 없음'); ok(found[12]===found[6],'직선타 병살 득점 '+found[6]+'점에 타점 '+found[12]); ok(gbBad===0,'땅볼 병살 득점에 타점'); });
+T('[병역 기록 리뷰 12-02 단장 관찰 횟수] 단장이 직접 본 3번은 평가 정확도에서도 3번으로 센다(화면 관찰 수와 같음)',()=>{ const {np}=BM1202(); const p=np(); p.team=null; p.prospect=true; p.amObs={}; delete p.gmObs; delete p.gmSeen;
+  for(let i=0;i<3;i++){ G.day++; gmObserve(p); } ok(obsCount(p,G.user)===3,'준비: 관찰 3번'); ok(dcEvalObs(p,null)===3,'평가에 쓰는 관찰 수 '+dcEvalObs(p,null)); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
