@@ -177,7 +177,7 @@ html:has(.ws-frame),body:has(.ws-frame){height:100%;overflow:hidden;overscroll-b
  .fx-g b{font-size:var(--ui-caption);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fx-g span{font-size:var(--ui-micro);color:var(--muted)}.fx-g em{font:600 12px var(--f-num);font-style:normal}.fx-g.w em{color:var(--good)}.fx-g.l em{color:var(--bad)}
 }
 /* 한 화면 맞춤: 높이가 넉넉한 PC에서는 본문을 화면 높이에 고정하고 상자 안에서만 스크롤(낮은 화면은 페이지 스크롤). 구단 정보는 상자가 많아 900px부터 */
-@media(min-width:1100px) and (min-height:760px){
+@media(min-width:1100px) and (min-height:700px){ /* 12-03: 1280x720 fits too (was 760px: 일정·결과·국가대표 scrolled the whole page area) */
  .fmsh:has(.fmx-fit) .fmmain{display:flex;flex-direction:column;overflow:hidden}
  .fmsh:has(.fmx-fit) .fmmain>.blk{flex:none}
  .fmsh:has(.fmx-fit) .fmmain>.gut{flex:1;min-height:0;overflow:hidden}
