@@ -172,6 +172,7 @@ function faAppeal(p,tid,o){ const C=faCtx(); const P=[]; const t=team(tid);
   { const h=homeTie(p,tid); if(h)P.push([h.l,h.v]); else if(p.region&&t.region===p.region)P.push([`연고(${p.region} 출신)`,.03]); } /* 같은 권역(고향 도시)이면 고향 팀, 넓은 지역만 같으면 조금(11-09d) */
   { const st=typeof schTieFa==='function'?schTieFa(p,tid):null; if(st)P.push(st); } /* alma mater close to this club (91c_school_ties) */
   { const fv=ppFond(p,tid); if(fv)P.push(['단장의 공개 구애',fv/250]); }
+  { const rp=typeof relFaPart==='function'?relFaPart(p,tid):null; if(rp)P.push(rp); } /* 12-03: favoured/disliked GM and manager of that club (84c), every club the same */
   { const lk=facXLv(tid,'locker'); if(lk)P.push(['선수 라커룸·클럽하우스',lk*FACX_FX.lockFa]); } /* 모든 구단 같은 식(39_facilities) */
   { const ft=typeof foundTie==='function'?foundTie(p,tid):0; if(ft)P.push(['단장 장학재단과의 인연',ft]); } /* 오래 운영한 장학재단은 연고 출신 FA에게 조금 끌린다(11-13) */
   const f=1+sum(P.map(x=>x[1])); return {f:clamp(f,.8,1.3),parts:P.filter(x=>Math.abs(x[1])>=.005)}; }

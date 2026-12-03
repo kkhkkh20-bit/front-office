@@ -14675,6 +14675,42 @@ T('[구단 인물 12-03 싫어하는 로어] 로어 싫어하는 인물은 가�
     let F=clubFigures(me); ok(F.some(x=>x.tier==='dis'&&x.pid===880021)&&!F.some(x=>x.id===o.id),'심한 경우가 레전드 단계를 대신하지 않음'); ok(!clubLegends(me).some(x=>x.id===o.id),'싫어하는 인물이 말함');
     G.discL=[]; G.players[880021]={id:880021,name:o.name,treqN:1,hist:[]}; G.plog.p['pl:880021']=[{y:G.year-6,k:'move',f:me,t:otherT(),why:'트레이드'}]; DIS1203reset(); F=clubFigures(me); ok(!F.some(x=>x.tier==='dis'&&x.pid===880021)&&F.some(x=>x.id===o.id),'가벼운 경우인데 레전드 단계를 밀어냄'); delete G.players[880021];
   } finally{ G.plog=P0; G.discL=L0; DIS1203reset(); } });
+const PR1203=()=>{ fresh(); G.rels={}; G.day=G.cal.open+40; team(G.user).indie=false; for(const z of domestic(G.user)){ z.sal=MIN_SAL; delete z.newSal; }
+  const p=domestic(G.user).filter(q=>!q.isP&&!q.foreign&&!q.prospect&&!q.ys&&!milServing(q)).sort((a,b)=>ovr(b)-ovr(a))[0]; p.age=27; p.faC=false; p.ext=false; p.yrs=1; p.svc=faSvc(p)-1; delete p.extNext; delete p.joinY; delete p.extNg; delete p.extCounter;
+  p.hist=[Object.assign({y:G.year,t:G.user,lvl:'1군'},ZB,{pa:400,ab:350,h:110,d:20,tr:2,hr:15,bb:40,g:100})]; initPers(p); return p; };
+T('[인물 관계 12-03 단장] 요청을 외면하고 다년계약 협상을 두 번 접게 만들면 그 선수의 싫어하는 인물에 우리 단장이 들어가고 다음 협상 요구가 오른다 [불만] [계약]',()=>{ const p=PR1203(), k='pl:'+p.id;
+  const d0=extDemandAll(p,4); ok(relWantMul(p,G.user)===1,'준비: 관계 없을 때 배수 1');
+  delete p.listed; delete p.promise; delete p.treq; EVH.treq.make(p); const e=G.evs[G.evs.length-1]; ok(e&&e.k==='treq','준비: 트레이드 요청 면담'); evPick(e.id,e.data.ks.indexOf('wait'));
+  ok(relVal(k,'me')===-6,'요청 외면이 관계에 남지 않음 '+relVal(k,'me')); ok(!relLikes(k).dis.some(x=>x.me),'요청 한 번으로 바로 싫어하는 인물');
+  let fold=0, n=0; const a=round5(d0*.82); for(;n<30&&fold<2;n++){ const r=offerExtension(p.id,a,4,false,null); ok(r&&!r.ok,'준비: 낮은 제안이 합의됨 '+JSON.stringify(r)); if(r.st==='fold'||(extNgOf(p).fold>G.day&&r.st!=='locked')){ fold++; G.day=extNgOf(p).fold+1; } else if(r.st==='locked')G.day=extNgOf(p).fold+1; }
+  ok(fold===2,'협상이 두 번 접히지 않음 '+fold); const v=relVal(k,'me'); ok(v<=-18,'협상 두 번 접힘이 쌓이지 않음 '+v);
+  const D=relLikes(k).dis; ok(D.some(x=>x.me&&x.n===(meName()||'우리 단장')&&/단장/.test(x.w)),'선수 카드의 싫어하는 인물에 우리 단장이 없음 '+JSON.stringify(D));
+  ok(relLikes('me').dis.some(x=>x.k===k),'우리 단장 쪽 목록에 그 선수가 없음');
+  const d1=extDemandAll(p,4); ok(d1>d0,'다음 협상 요구가 그대로 '+d0+'→'+d1); ok(Math.abs(relWantMul(p,G.user)-(1-v/1000))<1e-9,'요구 배수 식');
+  ok(relMood0(p,G.user)<0,'FA 첫 분위기에 반영되지 않음'); const A=faAppeal(p,G.user,{tid:G.user,annual:d0,years:4}); ok(A.parts.some(x=>x[0]==='싫어하는 단장'&&x[1]<0),'FA 구단 매력에 싫어하는 단장이 없음 '+JSON.stringify(A.parts));
+  G.rels[relPK(k,'me')].v=-55; const r=offerExtension(p.id,round5(d0*1.5),4,false,null); ok(!r.ok&&r.st==='locked'&&/단장님과는/.test(r.msg),'사이가 아주 나쁜데 다년계약 협상에 응함 '+JSON.stringify(r));
+  ok(D.find(x=>x.me).link&&D.find(x=>x.me).link.v==='me','선수 카드의 우리 단장이 단장 프로필로 이어지지 않음'); });
+T('[인물 관계 12-03 단장] AI 구단도 같은 규칙: 요청을 외면하고 협상을 깨면 그 구단 단장을 싫어하고, 요구가 오르며 FA 매력이 줄고, 아주 나쁘면 다년계약을 하지 않는다 [불만] [계약] [FA]',()=>{ fresh(); G.rels={};
+  const t=G.teams.find(x=>x.id!==G.user&&x.gm&&!x.gm.interim), gk=relGmKey(t.id); const p=playersOf(t.id).filter(q=>!q.foreign&&!q.prospect&&!q.ys).sort((a,b)=>ovr(a)-ovr(b))[0], k='pl:'+p.id; initPers(p);
+  const r0=__rngCalls(); relNegOut(p,t.id,'close'); ok(__rngCalls()===r0,'관계 기록이 주 난수를 씀'); ok(relVal(k,gk)===-12,'AI 협상 결렬 '+relVal(k,gk));
+  const m0=relWantMul(p,t.id); relNegOut(p,t.id,'fold'); ok(relLikes(k).dis.some(x=>x.n===t.gm.name),'AI 단장이 싫어하는 인물에 없음'); ok(relWantMul(p,t.id)>m0&&relWantMul(p,t.id)>1,'AI 구단 요구 배수');
+  ok(relWantMul(p,G.user)===1,'다른 구단 요구까지 오름'); const pa=relFaPart(p,t.id); ok(pa&&pa[1]<0,'AI 구단 FA 매력 감소 없음'); ok(relFaPart(p,G.user)===null,'관계 없는 구단 매력이 바뀜');
+  ok(relLikes(gk).dis.some(x=>x.k===k&&x.w==='협상이 겉돈 선수'||x.k===k&&x.w==='협상이 깨진 선수'),'AI 단장 쪽 사유 '+JSON.stringify(relLikes(gk).dis));
+  G.rels[relPK(k,gk)].v=-55; ok(aiExtNeg(p,t,3,1e6)===null,'AI 구단과 다년계약을 함'); G.rels[relPK(k,gk)].v=0;
+  const q=playersOf(t.id).filter(x=>!x.foreign&&!x.prospect&&x!==p)[0]; delete q.pd; delete q.treq; q.grv={}; delete q.aiWhy; pdAiReact(q,1); /* non-core ignored or soothed */ const v1=relVal('pl:'+q.id,gk); ok(v1===-4||v1===4,'AI 구단 공개 불만 대응이 관계에 없음 '+v1);
+  const c=playersOf(t.id).filter(x=>!x.foreign&&!x.prospect&&x!==p&&x!==q)[0]; mvLog('방출',c,t.id,null); ok(relVal('pl:'+c.id,gk)===(c.age>=35?-5:-10),'방출한 AI 단장 관계 '+relVal('pl:'+c.id,gk)); });
+T('[인물 관계 12-03 단장] 약속을 지키면 좋아하고 어기면 싫어한다, 큰 계약·고향 복귀는 좋아한다, 공개 반박·징계는 싫어한다 [불만]',()=>{ const p=PR1203(), k='pl:'+p.id;
+  p.promise=mkPromise(p,30); p.mor=60; playPromFinish(p,true); ok(relVal(k,'me')===12,'약속 이행 '+relVal(k,'me')); ok(relLikes(k).like.some(x=>x.me&&x.w==='약속을 지킨 단장'),'좋아하는 인물에 우리 단장이 없음 '+JSON.stringify(relLikes(k).like));
+  const q=domestic(G.user).find(x=>x!==p&&!x.foreign&&!x.prospect), kq='pl:'+q.id; q.promise=mkPromise(q,30); playPromFinish(q,false); ok(relVal(kq,'me')===-12,'약속 위반 '+relVal(kq,'me')); ok(relLikes(kq).dis.some(x=>x.me&&x.w==='약속을 어긴 단장'),'약속 위반 단장');
+  const t=G.teams.find(x=>x.id!==G.user&&x.gm&&!x.gm.interim), f=playersOf(t.id).find(x=>!x.foreign&&!x.prospect); relNegOut(f,t.id,'ok',900,4); ok(relLikes('pl:'+f.id).like.some(x=>x.n===t.gm.name&&x.w==='큰 계약을 준 단장'),'큰 계약 '+JSON.stringify(relLikes('pl:'+f.id).like));
+  relNegOut(f,G.user,'home',200,1); ok(relVal('pl:'+f.id,'me')===12,'고향 복귀 '+relVal('pl:'+f.id,'me'));
+  const s=domestic(G.user).find(x=>x!==p&&x!==q&&!x.foreign&&!x.prospect); s.pd={st:1,d:G.day}; const E={id:'t1203',data:{pid:s.id,ks:['talk','rebut','disc','list','ignore'],k:'pt',side:0}}; EVH.pmed.pick(E,1); ok(relVal('pl:'+s.id,'me')===-6,'공개 반박 '+relVal('pl:'+s.id,'me')); EVH.pmed.pick(E,2); ok(relVal('pl:'+s.id,'me')<=-12,'징계 누적'); });
+T('[인물 관계 12-03 동료] 오래 함께한 주축 동료와 같은 학교 선후배는 서로 좋아하고, 트레이드 요구를 들어주면 좋아한다',()=>{ fresh(); G.rels={}; const L=playersOf(G.user).filter(p=>!p.prospect&&!p.ys&&!p.foreign).sort((a,b)=>ovr(b)-ovr(a)); const [a,b,c,d]=L; const y=G.year;
+  for(const p of [a,b,c,d])p.hist=(p.hist||[]).filter(h=>h.t!==G.user); for(const p of [a,b])for(let i=0;i<5;i++)p.hist.push({y:y-i,t:G.user,lvl:'1군'}); for(const p of [c,d])p.hist.push({y,t:G.user,lvl:'1군'});
+  c.school='검수고1203'; d.school='검수고1203'; relMatesYear(y); relMatesYear(y); relMatesYear(y); ok(relLikes('pl:'+a.id).like.some(x=>x.k==='pl:'+b.id&&x.w==='오래 함께한 동료'),'오래 함께한 동료 '+JSON.stringify(relLikes('pl:'+a.id).like)); ok(relLikes('pl:'+c.id).like.some(x=>x.k==='pl:'+d.id&&x.w==='같은 학교 선후배')&&relVal('pl:'+c.id,'pl:'+d.id)===12,'같은 학교 '+relVal('pl:'+c.id,'pl:'+d.id));
+  const t=G.teams.find(x=>x.id!==G.user); const w=playersOf(G.user).find(x=>!x.foreign&&!x.prospect&&x!==a&&x!==b&&x!==c&&x!==d); w.treq={day:G.day,done:true}; mvLog('트레이드',w,G.user,t.id); ok(relVal('pl:'+w.id,'me')===5,'요구한 트레이드를 들어줌 '+relVal('pl:'+w.id,'me')); });
+T('[인물 관계 12-03 새 게임] 세계 생성 중에는 선수-단장 관계를 만들지 않고, 주 난수를 쓰지 않는다 [11-09b]',()=>{ fresh(); G.rels={}; const p=domestic(G.user).find(x=>!x.prospect), w0=WORLD_BUILD; try{ WORLD_BUILD=1; relNegOut(p,G.user,'close'); relPlGm(p,G.user,'cut'); ok(!Object.keys(G.rels).length,'세계 생성 중 관계가 생김'); } finally{ WORLD_BUILD=w0; }
+  const r0=__rngCalls(); relNegOut(p,G.user,'close'); relMatesYear(G.year); relWantMul(p,G.user); relFaPart(p,G.user); ok(__rngCalls()===r0,'주 난수'); const j=JSON.stringify(G.rels); relLikes('pl:'+p.id); relLikes('me'); ok(JSON.stringify(G.rels)===j,'조회가 관계를 바꿈'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

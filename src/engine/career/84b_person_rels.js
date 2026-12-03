@@ -8,7 +8,7 @@
  선임·재계약(+)·경질·교체(-), 같은 구단에서 함께 일함(+), 감독 아래 출전 기회(+/-), 멘토 지정(+). 해마다 0 쪽으로 돌아간다(gmRelYear와 같은 식: 최근에 만났을수록 덜).
  효과는 작게: AI끼리 트레이드 요구치(tradeNeed)가 친분을 따르고 아주 사이가 나쁘면 거래하지 않는다. 감독·코치를 뽑을 때 좋아하는 사람을 조금 더, 싫어하는 사람은 피한다.
  무작위는 relU(날짜·구단으로 고정)만 쓴다: 경기 난수 흐름을 건드리지 않는다 */
-const REL_CAP=1600, REL_LIKE=12;
+const REL_CAP=2400, REL_LIKE=12; /* 12-03: players join the graph (84c), cap raised from 1600 */
 /* 고정 균등 난수 [0,1): u01은 정규 잡음을 눌러 만든 값이라 확률 문턱(p)으로 쓰면 치우친다 */
 function relU(a,b){ let h=2166136261>>>0; const s=a+'|'+b; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619)>>>0; } h^=h>>>13; h=Math.imul(h,2246822507)>>>0; h=(h^(h>>>16))>>>0; return h/4294967296; }
 /* 사유 코드 → 카드에 보일 말. [주체 쪽에서 본 말, 상대 쪽에서 본 말, 좋은 일(1)/나쁜 일(-1)] */
@@ -112,13 +112,14 @@ function relPlayYear(y){ for(const t of G.teams){ const rows=Object.values(G.pla
 function relMentorYear(){ for(const t of G.teams){ const M=t.id===G.user?G.mentor:((G.clubT||{})[t.id]||{}).mentor; if(!M||M.y!==G.year)continue; const v=G.players[M.id]; if(!v||v.team!==t.id)continue;
     for(const p of playersOf(t.id).filter(p=>p.age<=24&&!p.prospect).sort((a,b)=>b.pot-a.pot).slice(0,3))relAdd('pl:'+v.id,'pl:'+p.id,6,'men','pl:'+v.id); } }
 /* 크기 관리: 2년 넘게 그대로인 옅은 관계는 지우고, 상한을 넘으면 옅은 것부터 */
-function relPrune(){ const R0=relsG(); for(const k in R0){ const e=R0[k]; if(!e||!Number.isFinite(e.v)){ delete R0[k]; continue; } if(Math.abs(e.v)<5&&G.day-(e.d||0)>730)delete R0[k]; }
+function relPrune(){ const R0=relsG(); let W=null; try{ W=relWho(); }catch(e){} const gone=x=>!!W&&x.startsWith('pl:')&&!W.has(x); /* 12-03: a pair with a player nobody can show any more (not active, archived, OB or staff) goes after 2 idle years */
+  for(const k in R0){ const e=R0[k]; if(!e||!Number.isFinite(e.v)){ delete R0[k]; continue; } if(G.day-(e.d||0)>730){ const i=k.indexOf('|'); if(gone(k.slice(0,i))||gone(k.slice(i+1))){ delete R0[k]; continue; } } if(Math.abs(e.v)<5&&G.day-(e.d||0)>730)delete R0[k]; }
   const K=Object.keys(R0); if(K.length>REL_CAP){ K.sort((a,b)=>Math.abs(R0[a].v)-Math.abs(R0[b].v)||(R0[a].d||0)-(R0[b].d||0)); for(const k of K.slice(0,K.length-REL_CAP))delete R0[k]; } }
 function relsYear(){ if(!G.teams)return; const y=G.year; const R0=relsG();
   for(const k in R0){ const e=R0[k]; e.v=Math.round(e.v*relYearK(plIdle(e.d,/(^|\|)me(\||$)/.test(k)))*10)/10; } /* gmRelYear와 같은 식(마지막으로 바뀐 날부터 지난 날수)으로 0 쪽으로 */
   try{ relWorkYear(); }catch(e){} relSyncMe(); relPrune(); }
 /* 시즌 결산 직후(감독이 바뀌기 전): 출전 기회·멘토·트레이드 평가 */
-function relsSeason(y){ if(!G.teams||G.relSea===y)return; G.relSea=y; try{ relPlayYear(y); }catch(e){} try{ relMentorYear(); }catch(e){} try{ relTradeYear(y); }catch(e){} }
+function relsSeason(y){ if(!G.teams||G.relSea===y)return; G.relSea=y; try{ relPlayYear(y); }catch(e){} try{ relMentorYear(); }catch(e){} try{ relTradeYear(y); }catch(e){} try{ relMatesYear(y); }catch(e){} }
 function relsMonth(){ try{ relNetMonth(); }catch(e){} try{ gmInvMonth(); }catch(e){} relSyncMe(); }
 
 /* ----- 다른 구단 단장이 우리 단장을 부른다: 사이가 좋거나 거래하고 싶을 때 더 자주. 리그 전체에서 한 시즌 몇 번 ----- */
@@ -182,7 +183,7 @@ function relWho(){ const sig=relWhoSig(); if(_relWho&&_relWho.g===G&&_relWho.sig
     safe(()=>{ const m=G.mgr&&G.mgr[t.id]; if(m&&!m.interim)put(relKeyOf(m,'mgr'),{n:m.name,r:tshort(t.id)+' 감독',link:{a:'person',v:me?'mgr':'omgr:'+t.id}}); });
     safe(()=>{ for(const [role,c] of Object.entries(coachesOf(t.id)))if(c)put(relKeyOf(c,'coach'),{n:c.name,r:tshort(t.id)+' '+((CROLE[role]||{}).l||'코치'),link:{a:'person',v:me?'c:'+role:'oc:'+t.id+':'+role}}); });
     safe(()=>{ const S=me?G.scouts||[]:(G.lgStaff&&G.lgStaff[t.id]&&G.lgStaff[t.id].sc)||[]; for(const s of S)put(relKeyOf(s,'scout'),{n:s.name,r:tshort(t.id)+' 스카우트',link:{a:'person',v:me?'sc:'+s.id:'ost:sc:'+t.id+':'+s.id}}); }); }
-  put('me',{n:meName()||'우리 단장',r:G.unemp?'야인 단장':tshort(G.user)+' 단장 · 나',me:1});
+  put('me',{n:meName()||'우리 단장',r:G.unemp?'야인 단장':tshort(G.user)+' 단장 · 나',me:1,link:{a:'tab',v:'me'}});
   _relWho={g:G,sig,d:G.day,u:G.user,x:!!G.unemp,m:M}; return M; }
 /* 사유 한 마디: 좋아하는 쪽이면 좋은 일, 싫어하는 쪽이면 나쁜 일 중 가장 최근 것 */
 function relWhyWord(e,owner,other,pos){ const lo=owner<other?owner:other; const W=(e&&e.why)||[]; const pick=W.find(w=>REL_WHY[w[0]]&&(REL_WHY[w[0]][2]>0)===pos)||W.find(w=>REL_WHY[w[0]]); if(!pick)return pos?'가까운 사이':'껄끄러운 사이';
