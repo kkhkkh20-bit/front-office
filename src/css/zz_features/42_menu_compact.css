@@ -21,3 +21,12 @@
 .menu-sheet.detail-page>.sheet-head{display:none!important} /* owner 12-04: 위 줄 제목이 이미 '전체 메뉴' */
 @media(max-width:700px){#app .dg-card>.row:first-child{display:none}} /* owner 12-04: 위 야수·투수 고르기와 같은 제목 */
 .menu-sheet.detail-page{padding-top:10px!important}
+/* owner 12-04: PC 정원 줄은 표 머리 줄 안에서 테두리 없이 */
+#app .roster-caption .rcnt-cap{border:0;background:none;padding:0 8px;align-self:center;position:relative}
+#app .roster-caption .rcnt-cap .rcnt-h{display:none}
+#app .roster-caption .rcnt-cap .rcnt-top b{font-size:14px}
+#app .roster-caption .rcnt-cap>.rcnt-parts{position:absolute;left:0;top:100%;z-index:30;background:var(--panel,#141a22);border:1px solid var(--line,#ffffff2e);border-radius:6px;padding:6px;min-width:320px}
+#app .roster-caption .rcnt-cap:not(.more)>.rcnt-parts{display:none}
+#app .roster-caption .rh-cap{gap:6px;align-items:center;flex-wrap:nowrap;white-space:nowrap}
+#app .roster-caption .rh-cap .rh-act{display:inline-flex;gap:6px}
+#app .roster-heading:not(:has(>.rh-tools)):has(>.row:first-child:empty){display:none}

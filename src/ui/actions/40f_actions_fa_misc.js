@@ -55,7 +55,7 @@ Object.assign(A,{
   reroll(){ UI.world=null; render(); },
   psTab(v){ UI.psTab=v; renderSheet(); }, /* 인물 카드 구역 탭(UI 3단계 3-0) */
   tsTab(v){ UI.tsTab=v; renderSheet(); }, /* 구단 정보 창 구역 탭(UI 3단계 3-0) */
-  ownView(v){ UI.ownView=v; render(); }, /* 구단주 화면 구역(UI 3단계 3-0) */
+  ownView(v){ UI.ownView=v; render(); }, ownGo(v){ UI.it=UI.it||{}; if(v==='rel')UI.it.mg_club_owner='rel'; else { delete UI.it.mg_club_owner; UI.ownView=v==='rec'?'rec':'main'; } render(); }, /* owner 12-04: 구단주 세 칸 한 줄 */ /* 구단주 화면 구역(UI 3단계 3-0) */
   person(v,el){ peopleCapture(v,el);UI.sheet=null; UI.person=v; UI.personMsg=null; UI.teamSh=null; renderSheet(); }, /* 선수 정보 안의 인물 링크(11-09r)와 구단 정보 창의 감독·코치(카페 11-09c)도 인물 창으로 */
   peopleStep(v){peopleStep(v);},
   relGo(v){ peopleCapture(v);const [a,id]=relKey({k:v}); UI.relK=v; A[a](id); }, /* 관계도 인물·선수 이전/다음(카페 11-10) */

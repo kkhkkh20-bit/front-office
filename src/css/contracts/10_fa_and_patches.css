@@ -386,3 +386,15 @@ a.pl,a.tl{color:inherit;text-decoration:underline;text-decoration-color:rgba(143
 @media(min-width:1100px){ .drf-c .candidate-table .cn-risk{font-size:10px} .drf-c .candidate-table td.cn-pot{white-space:normal;min-width:104px;max-width:112px;line-height:1.25} .drf-c .candidate-table th{min-width:2.8em} }
 /* 12-03 owner (위 칸이 표를 밀어냄): 이적 현황 filters are two selects in one line */
 .tf-mvf{flex-wrap:wrap;gap:6px;margin:0 0 6px}.tf-mvf select{min-height:30px;font-size:13px;max-width:100%}
+/* owner 12-04: 외국인 선수 · 아시아쿼터 고르기 — 이름 + 큰 숫자, 같은 너비 두 칸 */
+.tf-q{display:grid;grid-template-columns:1fr 1fr;gap:6px;flex:0 0 auto;min-width:260px;align-self:stretch}
+.tf-qb{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:8px 14px;border:1px solid var(--line2,#ffffff26);border-radius:6px;background:var(--panel2,#ffffff08);color:var(--muted);text-align:left;cursor:pointer;min-height:56px}
+.tf-qb>span{font-size:12px;font-weight:600}
+.tf-qb>b{font:700 22px/1 var(--f-num,inherit);color:var(--ink)}.tf-qb>b i{font-style:normal;font-size:14px;color:var(--muted);margin-left:1px}
+.tf-qb>b.warn{color:var(--warn)}.tf-qb>b.good{color:var(--good)}
+.tf-qb:hover{border-color:color-mix(in srgb,var(--team-hi,#7fb3ff) 60%,transparent)}
+.tf-qb.on{border-color:var(--team-hi,#e5484d);background:color-mix(in srgb,var(--team-hi,#e5484d) 14%,var(--panel2,#1b222c));color:var(--ink)}
+@media(max-width:699px){.tf-q{min-width:0;width:100%;flex-basis:100%}}
+/* PC: 두 칸이 위 줄 탭으로 올라가면 이름과 숫자 사이를 띄우고 기울임 없이 */
+.fm-sub nav button>span+b{margin-left:5px;font-weight:700}.fm-sub nav button>b i{font-style:normal;opacity:.7}
+.fm-sub nav button>b.warn{color:var(--warn)}.fm-sub nav button>b.good{color:var(--good)}
