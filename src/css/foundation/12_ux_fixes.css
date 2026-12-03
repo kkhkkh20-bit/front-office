@@ -834,5 +834,17 @@ button.ne-fn:hover{border-color:var(--acc,#6aa8ff)}.ne-fn.ret{opacity:.45;text-d
 /* 카드 안 스크롤 표시(01_layout ovfMark): 더 있으면 아래 22px를 흐리게 */
 #app .ovf:not(.ovf-end){-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 22px),transparent)}
 .me-tb{display:flex;flex-direction:column;min-height:0}.me-tb>.me-tb-b{flex:1;min-height:0;overflow:auto;margin-top:8px;scrollbar-width:thin}.me-tb>.me-tb-b .card{box-shadow:none;border:0;padding:0;background:none}
-@media (max-width:420px){ /* 12-03: phone top bar names the section (훈련·육성, 데이터 분석 …) in full */ #app .top .club{flex:1 1 auto;min-width:92px} #app .top .club>div{min-width:0} #app .top .club b{font-size:14px;letter-spacing:-.05em;text-overflow:clip;white-space:normal;line-height:1.1;word-break:keep-all} #app .top .club b .cb-v{display:none} #app .goset .continue .cl i{max-width:60px} #app .goset .continue{min-width:0;flex:0 1 auto} }
+@media (max-width:420px){ /* 12-03: phone top bar names the section (훈련·육성, 데이터 분석 …) in full */ #app .top .club{flex:1 1 auto;min-width:104px} #app .top .club>div{min-width:0} #app .top .club b{font-size:14px;letter-spacing:-.06em;text-overflow:clip;white-space:nowrap;line-height:1.2;word-break:keep-all} #app .top .club b .cb-v{display:none} #app .goset .continue .cl i{max-width:60px} #app .goset .continue{min-width:0;flex:0 1 auto} }
 @media (max-width:420px){ /* owner 12-04: '트레이 / 드'처럼 한 단어가 갈라지지 않게. 줄바꿈은 띄어쓰기·가운뎃점에서만 */ #app .top .club{min-width:118px} #app .top .club b{overflow-wrap:normal;word-break:keep-all;hyphens:none} }
+
+/* owner 12-04 (phone, say it once / no split words / one control height) */
+@media (max-width:699px){
+ #app nav.subtabs button,#app nav.subtabs .ws-page{white-space:nowrap;word-break:keep-all}
+ #app nav.subtabs>.ws-pages.ph-wsp{display:inline-flex;flex:none;gap:2px;margin:0}
+ #app nav.subtabs>.ws-pages.ph-wsp>.ws-page{background:none;border:0;border-radius:6px;padding:6px 10px;font:inherit;color:inherit;min-height:0}
+ #app nav.subtabs>.ws-pages.ph-wsp>.ws-page.on{color:var(--ink);font-weight:700;background:color-mix(in srgb,var(--team-hi,#4fa3ff) 16%,transparent)}
+ #app .fbar-selects .fbar-ig>.fbar-gl{display:none} /* the select carries the label (aria-label); no lone label line */
+ #app .fbar-selects .fbar-ig{flex:1 1 auto;min-width:0}
+ #app .am-pfilt :is(.chips>button,.am-fsel){min-height:34px;height:34px;box-sizing:border-box}
+ #app main.content :is(h2,h3,th,b,strong){word-break:keep-all}
+}
