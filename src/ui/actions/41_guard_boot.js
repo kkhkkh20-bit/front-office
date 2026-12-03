@@ -235,7 +235,7 @@ function selApply(el,e){ const a=el.dataset.a;
   if(a==='scgdSet'){ scgdSet(el.dataset.k,el.value); save(); render(); return; } /* 국내 스카우트 센터 */ /* 스카우트 센터 목표(owner 11-30) */
   if(a==='castSeek'){A.castSeek(el.value);return;}
   if(a==='analysisY'){ A.analysisY(el.value); return; }
-  if(a==='tsel'||a==='mkt'||a==='b3sl')A[a](el.dataset.v,el,e);
+  if(a==='tsel'||a==='mkt'||a==='b3sl'||a==='b3so')A[a](el.dataset.v,el,e);
   if(a==='lfTeam'){UI.lf.team=el.value;render();}
   if(a==='anaRole'){ setAnaRole(el.dataset.v,el.value); save(); render(); return; }
   if(a==='recF'){ UI.rec=Object.assign({k:'SS',type:'now',age:'',sal:''},UI.rec||{}); UI.rec[el.dataset.v]=el.value; UI._rec=null; render(); }
@@ -267,7 +267,8 @@ document.addEventListener('input',e=>{ const el=e.target.closest('[data-a]'); if
   if(el.dataset.a==='offA')A.offA(el.dataset.v,el);
   if(el.dataset.a==='extA')A.extA(el.dataset.v,el);
   if(el.dataset.a==='mkt'){ const o=document.getElementById('mktv'); if(o)o.textContent=money(+el.value); }
-  if(el.dataset.a==='b3sl'){ const o=document.getElementById('b3v'), v=+el.value; if(o)o.textContent=v>0?`연봉으로 ${money(v)}`:v<0?`영입으로 ${money(-v)}`:'조정 없음'; } });
+  if(el.dataset.a==='b3sl'){ const o=document.getElementById('b3v'), v=+el.value; if(o)o.textContent=v>0?`연봉으로 ${money(v)}`:v<0?`영입으로 ${money(-v)}`:'조정 없음'; }
+  if(el.dataset.a==='b3so'){ const o=document.getElementById('b3o'), v=+el.value; if(o)o.textContent=v>0?`운영비로 ${money(v)}`:v<0?`영입으로 ${money(-v)}`:'조정 없음'; } });
 window.__readingWidth=innerWidth;
 window.addEventListener('resize',()=>{const zoomed=appZoom();const widthChanged=zoomed||Math.abs(innerWidth-window.__readingWidth)>1;window.__readingWidth=innerWidth;const touch=matchMedia('(pointer:coarse)').matches;window.__readingRedraw=window.__readingRedraw||widthChanged||!touch;clearTimeout(window.__rz);window.__rz=setTimeout(()=>{const redraw=window.__readingRedraw;window.__readingRedraw=false;if(!G)return;if(redraw||(!UI.title&&UI.tab==='home'&&!UI.homeFocus&&UI.sheet==null&&!document.querySelector('details[open]')))render();else{appFrameSync();workspaceRefit();if(UI.tab==='inbox')ibFit();if(UI.meet)meetWire();dayTickPosition(document.getElementById('dtick'));}},150);});
 document.addEventListener('toggle',e=>{ const d=e.target; if(d&&d.matches&&d.matches('details')){if(d.dataset.readingKey)(UI.readingOpen=UI.readingOpen||{})[d.dataset.readingKey]=d.open;if(d.dataset.k)UI.open[d.dataset.k]=d.open; if(d.open&&d.dataset.lazy==='1'){ const y=window.scrollY; render(); window.scrollTo(0,y); }else workspaceRefit(); } },true);

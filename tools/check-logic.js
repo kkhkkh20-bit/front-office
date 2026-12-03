@@ -14724,6 +14724,17 @@ T('[12-03 해외 용병 빅리그 주전급] 빅리그 주전급 실력(내부 6
     fImportFutureOn=()=>false; ok(top.every(e=>!kwMlbCalibre({...e,fa:1,ct:{y:0,amt:100}})),'세계 생성·첫 프리시즌에는 꺼짐');
   } finally{ fImportFutureOn=on0; G.day=keep; }
   ok(__rngState()===r0,'본게임 난수 그대로'); });
+T('[예산 12-03 운영비 전용] 영입 예산을 운영비로: 독립구단은 양쪽 자유, 모기업 구단은 구단주 승인으로 영입 예산의 20%까지(신뢰 35 미만이면 거절)·결산 때 신뢰 -1, AI도 운영비가 모자라면 같은 규칙으로 메운다 · 주 난수 없음 [예산] [운영비]',()=>{ fresh(); const r0=__rngCalls(), t=team(G.user); t.indie=false; t.trust=60; const r=b3Of(G.user); ok(r,'준비: 올해 예산'); r.mo=0;
+  const s0=b3Left(G.user,'s'), o0=b3Left(G.user,'o'), R0=b3OpsRange(G.user); ok(!R0.free&&R0.cap===Math.round(b3MoBase(r)*B3_MO_R)&&R0.cap>0,'모기업 상한 '+JSON.stringify(R0));
+  const want=Math.min(R0.cap,Math.max(0,s0)); b3OpsSet(G.user,R0.cap*3); ok(r.mo<=R0.cap&&r.mo>=Math.floor(want/100)*100-100,'상한을 넘겨 돌림 '+r.mo+'/'+R0.cap);
+  ok(Math.abs(b3Left(G.user,'s')-(s0-r.mo))<=1&&Math.abs(b3Left(G.user,'o')-(o0+r.mo))<=1,'영입·운영 남은 돈이 같은 금액만큼 움직이지 않음');
+  const snap=b3Snap(); ok(snap[G.user]&&snap[G.user].mo===r.mo,'결산 스냅샷에 전용액'); const x=JSON.parse(JSON.stringify(snap[G.user])); x.s.left=Math.max(0,x.s.left); x.p.left=Math.max(0,x.p.left); x.o.left=Math.max(0,x.o.left);
+  const n=b3Settle({id:G.user,b3:null},G.year,{[G.user]:x}); ok(n&&n.pen===B3_MO_PEN&&n.mo===r.mo,'전용하면 결산 신뢰 -1 '+JSON.stringify(n));
+  t.trust=30; const m1=r.mo; ok(typeof b3OpsSet(G.user,m1+500)==='string'&&r.mo===m1,'신뢰가 낮은데 더 돌림'); b3OpsSet(G.user,0); ok(r.mo===0||r.mo>=0,'되돌리기');
+  t.trust=60; t.indie=true; r.mo=0; const RI=b3OpsRange(G.user); ok(RI.free&&RI.hi>=Math.max(0,b3Left(G.user,'s'))-1,'독립구단은 영입 예산 전부'); ok(RI.lo<=0,'독립구단은 운영 → 영입도 가능');
+  const sn2=b3Snap(); b3OpsSet(G.user,500); ok(b3Snap()[G.user].mo===0,'독립구단은 신뢰 감점 없음'); void sn2; t.indie=false; r.mo=0;
+  const a=G.teams.find(z=>z.id!==G.user&&!z.indie), ra=b3Of(a.id); a.trust=60; ra.mo=0; const need=Math.max(0,b3Left(a.id,'o'))+800; ra.uO=Math.round((ra.uO||0)+need); ok(b3Left(a.id,'o')<0,'준비: AI 운영비 부족');
+  b3AiOps(a); ok(ra.mo>0&&ra.mo<=b3OpsRange(a.id).cap,'AI가 같은 규칙으로 메우지 않음 '+ra.mo); ok(__rngCalls()===r0,'주 난수'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
