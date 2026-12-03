@@ -51,9 +51,9 @@ const TRADE_RULE={
   cashMax:(d,c,x)=>{ if(Math.abs(x.cash)>3000)return c.path==='ai'?{ok:false}:{ok:false,msg:'현금은 한 번에 30억 원까지 주고받을 수 있습니다.'}; },
   cashInNoGive:(d,c,x)=>{ if(x.cash<0&&!d.give.length)return {ok:false,msg:'선수를 보내지 않고 현금만 받는 거래는 할 수 없습니다.'}; },
   cashOutNoGet:(d,c,x)=>{ if(x.cash>0&&!d.get.length)return {ok:false,msg:'현금만 주고 선수를 받지 않는 거래는 할 수 없습니다.'}; },
-  cashTheirs:(d,c,x)=>{ const t=team(d.to); if(x.cash<0&&(b3Of(d.to)?signFunds(d.to):(t.cash||0))<-x.cash)return {ok:false,msg:c.path==='offer'?'상대 구단의 트레이드 현금 여유가 부족합니다.':`${tname(d.to)}은(는) 그만한 현금 여유가 없습니다(보유 ${money(Math.max(0,t.cash||0))}).`}; },
+  cashTheirs:(d,c,x)=>{ const t=team(d.to); if(x.cash<0&&(b3Of(d.to)?Math.min(signFunds(d.to),t.cash||0):(t.cash||0))<-x.cash) /* 19d: the paying club needs the cash on hand and the 영입 예산 */return {ok:false,msg:c.path==='offer'?'상대 구단의 트레이드 현금 여유가 부족합니다.':`${tname(d.to)}은(는) 그만한 현금 여유가 없습니다(보유 ${money(Math.max(0,t.cash||0))}).`}; },
   cashMine:(d,c,x)=>{ if(!(x.cash>0))return; const myC=signFunds(G.user); /* 19d: trade cash comes out of the 영입 예산 */ if(myC>=x.cash)return;
-    return {ok:false,msg:c.path==='offer'?'우리 구단의 트레이드 현금 여유가 부족합니다.':`우리 구단 영입 가능액(${team(G.user).indie?'독립구단이라 보유 현금만, 앞선 거래 약정분 제외':'보유 현금 + 구단주 지원 여유'} ${money(Math.max(0,myC))})이 얹을 현금 ${money(x.cash)}보다 적습니다.`}; },
+    return {ok:false,msg:c.path==='offer'?'우리 구단의 트레이드 현금 여유가 부족합니다.':`우리 구단 영입 예산 남은 돈(앞선 거래 약정분 제외) ${money(Math.max(0,myC))}이 얹을 현금 ${money(x.cash)}보다 적습니다.`}; },
   cashParse:(d,c,x)=>{ x.cash=d.cash==null?0:+d.cash; x.pk=pkNorm(d.pk); }, /* 받은 제안은 저장된 조건을 여기서 읽는다(간격 검사는 저장된 값 그대로) */
   cashInt:(d,c,x)=>{ if(!Number.isSafeInteger(x.cash)||Math.abs(x.cash)>3000)return {ok:false,msg:'현금 조건이 올바르지 않습니다(최대 30억 원).'}; },
   cashAi:(d,c,x)=>{ const A=team(d.from), B=team(d.to); if((x.cash>0&&b3Of(d.from)&&x.cash>signFunds(d.from))||(x.cash<0&&b3Of(d.to)&&-x.cash>signFunds(d.to)))return {ok:false}; /* 19d: trade cash comes out of the payer's 영입 예산 */ if((x.cash>0&&(!d.get.length||x.cash>(A.cash||0)-aiCashBuf(A,B)))||(x.cash<0&&(!d.give.length||-x.cash>(B.cash||0)-aiCashBuf(B,A))))return {ok:false}; },
