@@ -8,3 +8,6 @@
 .menu-h{min-height:40px!important;padding:9px 12px}
 /* League score strip on phones (owner 12-02): day pager as one row (‹ 5/14 ›) instead of a stacked column */
 @media(max-width:700px){.ls-strip{flex-direction:column;gap:6px}.ls-nav{flex-direction:row;gap:12px;padding:0}.ls-nav .btn{min-height:30px;min-width:40px}.ls-nav b{font-size:13px}}
+
+/* owner 12-03: filled side-menu icons (ico-f) on phone menus too */
+#app .bnav .ico-f,#app .rail .ico-f,.menu-q .ico-f,.menu-h .ico-f{fill:currentColor;stroke:none}
