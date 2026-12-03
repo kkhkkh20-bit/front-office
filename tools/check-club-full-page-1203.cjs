@@ -36,10 +36,21 @@ const OUT=process.env.CLUB_FULL_1203_OUT||path.join(os.tmpdir(),'club-full-page-
    await page.evaluate(()=>{A.go('league:stand');A.lteam('1');});await page1(await page.evaluate(()=>tname(1)),'teamInspectTab');
    assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('main.content>.fmx-club[data-club-view="1"]>.fbox')].map(e=>[...e.classList].find(c=>c.startsWith('fxc-')))),['fxc-info','fxc-fac','fxc-fin','fxc-form','fxc-stad','fxc-ppl','fxc-pers','fxc-hof','fxc-uni','fxc-sch']);
    assert.doesNotMatch(await page.locator('.fxc-fin').innerText(),/보유 현금/,'no private cash on another club');
-   await walk('kbo','main.content>.fmx-club[data-club-view="1"]');await back();assert.equal(await page.evaluate(()=>UI.tab+':'+UI.lseg+':'+(UI.clubInspect??'')),'league:stand:');});
+   assert.deepEqual(await tabs(),['overview','roster','lineup','staff','sched','moves','fin','honors','chron']);
+   await walk('kbo','main.content>.fmx-club[data-club-view="1"]');
+   /* our own screens for another club, read-only: 선수단 list without a nested mode strip, 라인업 field + depth, staff photos, 영입·이적 */
+   const tab=async v=>{await page.locator(`nav.club-page-tabs button[data-v="${v}"]:visible`).first().click();await page.waitForTimeout(120);};
+   await tab('roster');assert.equal(await page.locator('main.content [data-a="publicRosterMode"]').count(),0,'roster: no 선수 명단/전력 구성 strip inside the tab');assert.ok(await page.locator('main.content .public-domestic-roster .roster-list tr').count()>3,'roster table rows');
+   await tab('lineup');assert.ok(await page.locator('main.content .public-roster-depth .lf-box .lf-m').count()>=9,'lineup field cards');assert.match(await page.locator('main.content .public-roster-depth').innerText(),/선발 로테이션[\s\S]*불펜/);assert.equal(await page.locator('main.content [data-a="publicRosterMode"]').count(),0);
+   await tab('staff');const st=await page.evaluate(()=>({img:document.querySelectorAll('main.content .club-profile-person>summary>img.av').length,rows:document.querySelectorAll('main.content .club-profile-person').length}));assert.ok(st.rows>5&&st.img>=st.rows-2,'staff photos '+JSON.stringify(st));
+   await tab('moves');assert.match(await page.locator('main.content .club-transfer').innerText(),/트레이드 매물[\s\S]*FA 영입 경쟁[\s\S]*이적 기록/);
+   assert.equal(await page.evaluate(()=>[...document.querySelectorAll('main.content button[data-a]')].map(b=>b.dataset.a).filter(a=>/trade|tpartner|toTrade|faSel|offer|blk|rel/i.test(a)).length),0,'no action buttons that change our game');
+   await tab('overview');await back();assert.equal(await page.evaluate(()=>UI.tab+':'+UI.lseg+':'+(UI.clubInspect??'')),'league:stand:');});
   await t('overseas club from the 해외 리그 tab: card grid, 구단 정보 · 선수단 · 역사 at the top, ‹ 이전 back',async()=>{
    await page.evaluate(()=>{A.tab('overseas');A.ovlClub('MLB:2');});await page1(await page.evaluate(()=>ovlNm('MLB',2)),'ovClubTab');
-   assert.deepEqual(await tabs(),['home','roster','rec']);await walk('overseas','main.content>.ov-fmx[data-club-view="ovs:MLB:2"]');
+   assert.deepEqual(await tabs(),['home','roster','lineup','sched','rec']);await walk('overseas','main.content>.ov-fmx[data-club-view="ovs:MLB:2"]');
+   await page.locator('nav.club-page-tabs button[data-v="lineup"]:visible').first().click();await page.waitForTimeout(120);assert.ok(await page.locator('main.content .ov-lineup-page .lf-box .lf-m').count()>=9,'overseas lineup field');assert.ok(await page.locator('main.content .ov-lineup-page [data-overseas-lineup]').count()===1,'order/rotation/bullpen lists');
+   await page.locator('nav.club-page-tabs button[data-v="sched"]:visible').first().click();await page.waitForTimeout(120);assert.match(await page.locator('main.content .ch-sched').innerText(),/올해 성적[\s\S]*최근 경기/);
    await page.locator('nav.club-page-tabs button[data-v="roster"]:visible').first().click();await page.locator('.ov-club-card .ov-public-table').waitFor();
    await page.locator('.ov-club-card [data-list-action="ovClubYear"]').waitFor({state:'attached'}); /* phones fold the filters */
    await page.locator('nav.club-page-tabs button[data-v="home"]:visible').first().click();await back();assert.equal(await page.evaluate(()=>UI.tab),'overseas');});
