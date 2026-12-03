@@ -61,10 +61,11 @@
 .tc-f{display:flex;gap:8px;align-items:center;font-size:12px}.tc-f>span:first-child{color:var(--muted)}.tc-f b.good{color:var(--good)}.tc-f b.warn{color:var(--warn)}.tc-f b.bad{color:var(--bad)}.tc-f .muted{margin-left:auto}
 .tc-t{width:100%;border-collapse:collapse;font-size:12px}.tc-t td{padding:3px 4px;border-top:1px solid var(--line);white-space:nowrap}.tc-t td:last-child{text-align:right}.tc-t b{font-family:var(--f-num)}
 @media(min-width:1100px){
-  .tc{overflow:hidden}
-  .tc-groups{flex:1;min-height:0;grid-template-columns:repeat(4,minmax(0,1fr))}
-  .tc-g{display:grid;grid-template-rows:auto repeat(3,minmax(0,1fr))}
-  .tc-card{overflow:auto;scrollbar-width:thin}
+  /* 12-03 owner (카드 안이 잘리고 작은 스크롤 12개): cards are at least as tall as their content and the page area scrolls once instead */
+  .tc{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin}
+  .tc-groups{flex:1 0 auto;min-height:0;grid-template-columns:repeat(4,minmax(0,1fr))}
+  .tc-g{display:grid;grid-template-rows:auto repeat(3,minmax(max-content,1fr))}
+  .tc-card{overflow:visible}
 }
 /* PC 의료 센터(34b_staff_fm.js medFM) */
 @media(min-width:1100px){
@@ -83,6 +84,10 @@
   .md-risk.r0{background:color-mix(in srgb,var(--good) 18%,transparent)}.md-risk.r1{background:var(--panel2)}.md-risk.r2{background:color-mix(in srgb,#c8642a 55%,transparent);color:#fff}.md-risk.r3{background:color-mix(in srgb,var(--bad) 60%,transparent);color:#fff}
   .md-sv{font-size:12px;font-weight:600;color:var(--muted)}.md-sv.warn{color:var(--warn)}.md-sv.bad{color:var(--bad)}
   .md-tag{display:inline-block;padding:1px 6px;border-radius:3px;font-size:var(--ui-caption);background:var(--panel2)}.md-tag.s2{background:#c8642a;color:#fff}.md-tag.s3{background:var(--bad);color:#fff}
+  /* 12-03 owner (표가 작게 보임): the risk table gets the height; the injury/return boxes only take what they need (up to 32%), risk label and reason on one line */
+  .md{grid-template-rows:auto minmax(0,1fr) fit-content(32%)}
+  .md-bt>.card{min-height:120px}
+  .md-risk{grid-auto-flow:column;justify-content:start;align-items:baseline;gap:8px;padding:4px 10px}
 }
 /* PC 데이터 허브(34b_staff_fm.js dataFM)·스카우팅 센터(scoutFM): 세 칸을 다시 나눠 화면 높이를 빈틈없이 채우고 상자 안에서만 스크롤 */
 @media(min-width:1100px){

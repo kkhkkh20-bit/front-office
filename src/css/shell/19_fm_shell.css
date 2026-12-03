@@ -256,3 +256,5 @@ main.ws-frame>.authx.ws-own{flex:1;min-height:0;overflow:auto;overscroll-behavio
 }
 @keyframes fmsOn{from{background-color:#ffffff0f;box-shadow:none}to{}}
 @media(prefers-reduced-motion:reduce){#app .fmside button,#app .fmside .ico-f{transition:none}#app .fmside button.on{animation:none}}
+.sis-md .scm-r>.scm-tbl{margin-top:12px} /* 12-03: club list under the chosen club's detail */
+.sis-md>.scm-l{align-content:start} /* 12-03: without the list the left card's rows stretched the 방문단 buttons */

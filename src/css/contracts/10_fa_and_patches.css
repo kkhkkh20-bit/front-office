@@ -384,3 +384,5 @@ a.pl,a.tl{color:inherit;text-decoration:underline;text-decoration-color:rgba(143
 /* owner 12-01 디자인 점검: PC 드래프트 후보 표가 칸(770)보다 175px 넓어 잠재력·남을 확률·관찰이 가려졌다. 머리글은 두 줄로, 칸 여백·아마 기록 폭을 줄인다 */
 @media(min-width:1100px){ .drf-c .candidate-table th{white-space:normal;word-break:keep-all;line-height:1.2;vertical-align:bottom} .drf-c .candidate-table :is(th,td){padding-inline:4px} .drf-c .candidate-table td .cn-l2,.drf-c .candidate-table td:has(.cn-l2){max-width:126px;overflow:hidden;text-overflow:ellipsis} }
 @media(min-width:1100px){ .drf-c .candidate-table .cn-risk{font-size:10px} .drf-c .candidate-table td.cn-pot{white-space:normal;min-width:104px;max-width:112px;line-height:1.25} .drf-c .candidate-table th{min-width:2.8em} }
+/* 12-03 owner (위 칸이 표를 밀어냄): 이적 현황 filters are two selects in one line */
+.tf-mvf{flex-wrap:wrap;gap:6px;margin:0 0 6px}.tf-mvf select{min-height:30px;font-size:13px;max-width:100%}
