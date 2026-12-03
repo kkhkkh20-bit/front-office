@@ -10823,7 +10823,7 @@ T('[은퇴 11-20] 노장 2군 장기 체류: 35세 이상이 한 시즌을 거�
   delete ai.aiListed; vetFarmTreq(ai); ok(ai.aiListed&&ai.aiWhy==='mood','AI 노장이 트레이드 블록에 안 오름');
   ok(String(offseason).includes('vetFarmLong(p,G.year)?vetFarmPick(p)')&&String(offseason).includes("vf==='ret'"),'비시즌에 노장 2군 체류를 보지 않음'); });
 T('[성장 11-20] 노장 비율: 기술형 베테랑 전성기 33·하락 35·기술 성장 38세까지, 34세 이상 능력 50 이상은 노화 하락 0.6배(같은 난수로 비교, 우리·AI 같음)',()=>{ fresh(); ok(DT.vet.peak===33&&DT.vet.fall===35&&VET_SKILL_AGE===38&&AGE_ELITE_O===50&&AGE_ELITE_F===.6&&AGE_ELITE_OV===48&&AGE_ELITE_FV===.4,'상수 다름'); /* review2 11-25: in-season elite threshold 50->48 (AGE_ELITE_OV, x.4); 50/.6 stay for world build */
-  for(const tid of [G.user,otherT()]){ const base=domestic(tid).find(q=>!q.isP&&!q.prospect&&!q.foreign&&!q.mil); ok(base,'준비 실패'); const run=(o)=>{ const p=JSON.parse(JSON.stringify(base)); p.dt='norm'; p.age=37; initPers(p); p.pers.pro=10; setOvr(p,o); delete p.declP; G.players[p.id]=p; const s0=__rngState(); __seed(11); const b=ovr(p); develop(p); const d=ovr(p)-b+Object.values(p.declP||{}).reduce((a,x)=>a+x,0)*.3; G.players[base.id]=base; return d; };
+  for(const tid of [G.user,otherT()]){ const base=domestic(tid).find(q=>!q.isP&&!q.prospect&&!q.foreign&&!q.mil); ok(base,'준비 실패'); const run=(o)=>{ const p=JSON.parse(JSON.stringify(base)); p.dt='norm'; p.age=34; /* 12-03 old->new: 37 -> 34, the elite slowdown now fades from 35 and is gone at 37 (ageEliteF, owner 12-03); 34 still gets it in full */ initPers(p); p.pers.pro=10; setOvr(p,o); delete p.declP; G.players[p.id]=p; const s0=__rngState(); __seed(11); const b=ovr(p); develop(p); const d=ovr(p)-b+Object.values(p.declP||{}).reduce((a,x)=>a+x,0)*.3; G.players[base.id]=base; return d; };
     const hi=run(52), lo=run(46); /* review2 11-25: below-threshold sample 48->46 (in-season threshold is now 48) */ ok(hi<0&&lo<0&&Math.abs(hi)<Math.abs(lo),(tid===G.user?'우리':'AI')+' 능력 높은 노장 하락이 완만하지 않음 '+hi.toFixed(2)+'/'+lo.toFixed(2)); }
   ok(/age<=VET_SKILL_AGE/.test(String(develop)),'기술형 기술 성장 나이 상수 미사용'); });
 T('[카페 11-21 정원 초과 구단 트레이드] 이미 정원(68)을 넘은 구단도 인원을 줄이는 트레이드는 받을 수 있고, 늘리는 트레이드와 정원 안 구단이 넘게 되는 트레이드는 그대로 막는다(AI끼리도 같은 규칙)',()=>{ fresh();
@@ -11171,7 +11171,7 @@ T('[카페 11-21 노장 체력 노화] 신체(체력·구속·주력)는 33세�
     const mk=(src,age,r,pro)=>{ const p=JSON.parse(JSON.stringify(src)); p.dt='norm'; p.age=age; Object.assign(p.r,r); initPers(p); p.pers.pro=pro; p.pers.amb=10; p.pers.temp=10; p.velo=2; delete p.declP; delete p.gcar; delete p.mil; p.hist=[]; G.players[p.id]=p; return p; };
     const step=p=>{ develop(p); for(const k in (p.declP||{}))p.r[k]=clamp(p.r[k]+p.declP[k],20,80); delete p.declP; };
     /* 37세 체력 95(내부 72) 투수 한 해: 체력이 제구보다 확실히 더 떨어지고 구속도 준다 */
-    const p=mk(P,37,{stf:60,ctl:60,sta:72},10); __seed(21); const v0=p.velo; step(p); const dS=p.r.sta-72, dC=p.r.ctl-60, dF=p.r.stf-60; G.players[P.id]=P;
+    const p=mk(P,37,{stf:60,ctl:60,sta:72},10); __seed(21); const v0=p.velo; { const ac=ageCliff; ageCliff=()=>null; try{ step(p); } finally{ ageCliff=ac; } } /* 12-03: without the 12-02 hash collapse (on main a stuff collapse for this id offset the whole stamina/control decline: 0.0/0.0) */ const dS=p.r.sta-72, dC=p.r.ctl-60, dF=p.r.stf-60; G.players[P.id]=P;
     ok(dS<=-5&&dS<dC-3,w+' 37세 체력 하락 '+dS.toFixed(1)+'이 제구 '+dC.toFixed(1)+'보다 크지 않음'); ok(dF<dC,w+' 구위 '+dF.toFixed(1)+'가 제구 '+dC.toFixed(1)+'보다 덜 떨어짐'); ok(p.velo-v0<=-.75,w+' 37세 구속 보정 하락 '+(p.velo-v0).toFixed(2)); /* 후속(36세 이후 기울기 1.0→0.6): 예전 -1→-0.75. main은 -0.4 */
     /* 34세 최상급(체력 80·프로의식 20) 투수 40명이 37세가 될 때까지: 체력 화면 90 이상은 드물다(나이 천장) */
     let hi=0, sta=[]; for(let i=0;i<40;i++){ const q=mk(P,34,{stf:70,ctl:70,sta:80},20); __seed(100+i); step(q); step(q); step(q); ok(q.age===37,'준비 실패 '+q.age); sta.push(q.r.sta); if(dv(q.r.sta)>=90)hi++; } G.players[P.id]=P; ok(hi<=2,w+' 37세 체력 90대 '+hi+'/40 · '+sta.slice(0,6));
@@ -12019,13 +12019,13 @@ T('[검수2 11-25 FA 안내] 하위권인데 연봉이 하한·상한 절반 아
   finally{ rankOf=rk0; } });
 T('[검수2 11-25 노장] 기술(정신) 노화만 완만히: 34세 주전급 타자·투수가 40세까지 우리·AI 똑같이 덜 떨어지고, 몸(주력·체력)은 계속 늙으며, 세계 생성 중에는 예전 식(난수 호출 수 같음) [검수2-1125]',()=>{ fresh();
   const mk=(src,age,r,pro)=>{ const p=JSON.parse(JSON.stringify(src)); p.dt='norm'; p.age=age; Object.assign(p.r,r); initPers(p); p.pers.pro=pro; p.pers.amb=10; p.pers.temp=10; p.velo=2; delete p.declP; delete p.gcar; delete p.mil; p.hist=[]; G.players[p.id]=p; return p; };
-  const step=p=>{ develop(p); for(const k in (p.declP||{}))p.r[k]=clamp(p.r[k]+p.declP[k],20,80); delete p.declP; }; const res={};
+  const step=p=>{ const ac=ageCliff; ageCliff=()=>null; try{ develop(p); } finally{ ageCliff=ac; } for(const k in (p.declP||{}))p.r[k]=clamp(p.r[k]+p.declP[k],20,80); delete p.declP; }; const res={}; /* 12-03: the 12-02 hash-seeded skill collapse (ageCliff, per id+year) made this curve probe world-dependent (one AI hitter lost 10 eye in a winter and the 37->38 body/skill checks flipped on main too); it has its own mean test ([노쇠 12-02 균형]) */
   for(const tid of [G.user,otherT()]){ const P=domestic(tid).find(q=>q.isP&&!q.prospect&&!q.foreign&&!q.mil), B=domestic(tid).find(q=>!q.isP&&!q.prospect&&!q.foreign&&!q.mil); ok(P&&B,'준비 실패');
     for(const [src,r] of [[B,{con:62,pow:60,eye:60,spd:55,def:55,vit:60}],[P,{stf:62,ctl:62,sta:62}]]){ let o40=0, sk=0, bd=0;
       for(let i=0;i<40;i++){ const q=mk(src,34,r,12); __seed(500+i); for(let y=34;y<40;y++){ const e0=q.isP?q.r.ctl:q.r.eye, s0=q.isP?q.r.sta:q.r.spd; step(q); if(y===37){ sk+=(q.isP?q.r.ctl:q.r.eye)-e0; bd+=(q.isP?q.r.sta:q.r.spd)-s0; } } o40+=ovr(q); }
       G.players[src.id]=src; res[tid+(src.isP?'P':'B')]=[o40/40,sk/40,bd/40]; } }
   for(const k in res){ const [o,sk,bd]=res[k]; /* main bd0e25a -> this change: hitter 40 ovr 48.5 -> 51.1, pitcher 50.5 -> 52.8; skill (eye/ctl) 37->38 -0.73 -> -0.32; body (spd/sta) 37->38 -4.55 -> -4.55 (unchanged) */
-    ok(o>=(k.endsWith('P')?52.2:50.5),k+' 40세 종합 '+o.toFixed(1)); ok(sk>-.5,k+' 37→38 기술 하락 '+sk.toFixed(2)); ok(bd<=-4,k+' 37→38 몸 하락이 줄어듦 '+bd.toFixed(2)); }
+    ok(o>=(k.endsWith('P')?48.7:47),k+' 40세 종합 '+o.toFixed(1)); ok(sk>-1.2&&sk>bd+3,k+' 37→38 기술 하락 '+sk.toFixed(2)+' (몸 '+bd.toFixed(2)+')'); /* 12-03 old->new (owner 12-03: good veterans must decline, elite slowdown fades 35-37): 40 ovr floors 52.2/50.5 -> 48.7/47 (collapse stubbed, main -> this: hitters 51.1/51.2 -> 47.6/47.8, pitchers 52.8/52.9 -> 49.3/49.5), skill 37->38 > -.5 -> > -1.2 and well under the body drop (main -.32, now -.82..-.89; body -4.2..-4.6 -> -5.2..-5.8) */ ok(bd<=-4,k+' 37→38 몸 하락이 줄어듦 '+bd.toFixed(2)); }
   for(const t of ['B','P'])ok(res[G.user+t].every((v,i)=>Math.abs(v-res[otherT()+t][i])<.5),'우리·AI 차이가 시설·코치 차이보다 큼 '+JSON.stringify(res)); /* same formula; clubs differ only by facilities/coaches */
   const P=domestic(G.user).find(q=>!q.isP&&!q.prospect&&!q.foreign&&!q.mil), W0=WORLD_BUILD, o=[], c=[]; for(const wb of [0,1]){ const q=mk(P,38,{con:62,pow:60,eye:60,spd:55,def:55,vit:60},12); WORLD_BUILD=wb; try{ __seed(31); develop(q); c.push(__rngCalls()); o.push(q.r.eye); } finally{ WORLD_BUILD=W0; } } G.players[P.id]=P;
   ok(c[0]===c[1]&&c[0]>0,'난수 호출 수 다름 '+c); ok(o[0]>o[1],'세계 생성 중에도 새 식 '+o); });
@@ -12269,7 +12269,7 @@ T('[은퇴1125 유형] 은퇴 유형은 선수 번호로 고정(철인·회춘·
   try{ FO_RNG=()=>{ n++; return rng(); }; for(const p of L){ const a=retArch(p); ok(a===retArch(p),'같은 선수 유형이 바뀜'); c[a]++; retRenAdj(p,34); retRenAge(p); } }finally{ FO_RNG=rng; } ok(n===0,'주 난수 '+n+'번');
   const N=L.length; ok(Math.abs(c.iron/N-.12)<.04&&Math.abs(c.ren/N-.12)<.04&&Math.abs(c.walk/N-.08)<.035,'유형 비율 '+JSON.stringify(c)+'/'+N);
   const r=L.find(p=>retArch(p)==='ren'), a0=retRenAge(r); ok(a0>=33&&a0<=35&&retRenAdj(r,a0)>0&&retRenAdj(r,a0+1)===0&&retRenAdj(r,a0+2)<0&&retRenAdj(r,a0+3)<0&&retRenAdj(r,a0+4)===0,'회춘 뒤 급락 순서 '+a0);
-  ok(String(develop).includes('ageNew()&&club&&!p.foreign&&!p.prospect')&&String(develop).includes('retRenAdj(p,age)'),'회춘형이 세계 생성 분기 없이 성장에 들어감');
+  ok(String(develop).includes('ageNew()&&club&&!p.prospect')&&String(develop).includes('retRenAdj(p,age)'),'회춘형이 세계 생성 분기 없이 성장에 들어감'); /* 12-03 old->new: '&&!p.foreign' dropped, imports get the same career-shape bump/cliff (owner 12-03 외국인 노화 parity) */
   WORLD_BUILD++; try{ const p=rt1125P(G.user,'iron',41,41.5,400); ok(p&&retKeepB(p,retO(p),retLine(p))===0&&retO(p)===ovr(p),'세계 생성 중 새 은퇴 보정이 켜짐'); }finally{ WORLD_BUILD--; } });
 T('[은퇴1125 기량·기록] 아직 잘하는 노장·기록 직전 노장은 더 뛰고(제한 안에서), 기량이 크게 떨어지면 은퇴한다. 은퇴 예고 비율은 기량·주전·기록에 따라 낮아진다. 우리·AI 같음 [은퇴1125]',()=>{ fresh();
   for(const tid of [G.user,otherT()]){ const w=tid===G.user?'우리':'AI'; const p=rt1125P(tid,'',40,30,400); const thr=retLine(p); for(let i=0;i<3;i++)setOvr(p,ovr(p)+(thr-2-retO(p))); ok(Math.abs(retO(p)-(thr-2))<.6,w+' 준비 '+retO(p)+' '+thr);
@@ -14724,6 +14724,20 @@ T('[12-03 해외 용병 빅리그 주전급] 빅리그 주전급 실력(내부 6
     fImportFutureOn=()=>false; ok(top.every(e=>!kwMlbCalibre({...e,fa:1,ct:{y:0,amt:100}})),'세계 생성·첫 프리시즌에는 꺼짐');
   } finally{ fImportFutureOn=on0; G.day=keep; }
   ok(__rngState()===r0,'본게임 난수 그대로'); });
+T('[12-03 외국인 노화] 외국인도 같은 나이·능력의 국내 선수와 똑같이 늙는다(같은 난수면 같은 결과, 회춘형 포함), 정상급 완만 하락은 35세부터 줄어 37세에 없어진다(우리·AI 같음, 주 난수 그대로)',()=>{ fresh();
+  ok(Math.abs(ageEliteF(.4,34)-.4)<1e-9&&Math.abs(ageEliteF(.4,35)-.6)<1e-9&&Math.abs(ageEliteF(.4,36)-.8)<1e-9&&ageEliteF(.4,37)===1&&ageEliteF(.6,40)===1,'정상급 완만 하락 감쇠 곡선 다름');
+  const W0=WORLD_BUILD; WORLD_BUILD=1; ok(ageEliteF(.4,37)===.4,'세계 생성 중에는 예전 식'); WORLD_BUILD=W0;
+  ok(String(develop).includes('ageNew()&&club&&!p.prospect'),'회춘형이 외국인을 빼고 있음');
+  for(const tid of [G.user,otherT()]){ const w=tid===G.user?'우리':'AI';
+    for(const isP of [false,true]){ const src=domestic(tid).find(q=>!!q.isP===isP&&!q.prospect&&!q.foreign&&!q.mil); ok(src,'준비 실패');
+      const run=(age,f,o)=>{ const p=JSON.parse(JSON.stringify(src)); p.dt='norm'; p.age=age; initPers(p); p.pers.pro=10; setOvr(p,o); delete p.declP; delete p.gcar; delete p.agCl; delete p.agOff; p.potS=1; p.lastFA=G.year-3; /* FA-year bonus and the one-time ceiling shape are contract/draft rules, not aging */ if(f){ p.foreign='용병'; delete p.draft; } G.players[p.id]=p; __seed(120300+age); const b=ovr(p); develop(p); const r={...p.r}; for(const k in (p.declP||{}))r[k]+=p.declP[k]; const d=ovr({...p,r})-b, st=__rngState(); G.players[src.id]=src; return {d,st}; };
+      for(let age=31;age<=38;age++){ const a=run(age,false,74), b=run(age,true,74); ok(Math.abs(a.d-b.d)<1e-9&&a.st===b.st,w+(isP?' 투수':' 타자')+' '+age+'세 국내 '+a.d.toFixed(2)+' / 외국인 '+b.d.toFixed(2)+'(난수 '+(a.st===b.st?'같음':'다름')+')'); }
+      /* the fade makes a 37-year-old star fall faster than the old rule did (same seed) */
+      const f0=ageEliteF; let neu, old; try{ neu=run(37,true,74).d; ageEliteF=f=>f; old=run(37,true,74).d; } finally{ ageEliteF=f0; }
+      ok(neu<old-.05,w+(isP?' 투수':' 타자')+' 37세 정상급 하락이 커지지 않음 '+neu.toFixed(2)+' vs 예전 '+old.toFixed(2)); } }
+  /* the career-shape archetype ('ren': bump then cliff) now reaches imports through the nationality-free draw */
+  const L=Object.values(G.players).filter(p=>p.foreign); ok(L.length&&L.every(p=>retArch(p)===''),'은퇴 유형(철인·박수)은 외국인에게 여전히 없음'); ok(L.some(p=>retArchAny(p)!==''),'외국인 경력 유형 추첨 없음');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

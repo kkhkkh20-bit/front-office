@@ -16,7 +16,8 @@ function retO(p,o){ o=o??ovr(p); if((typeof WORLD_BUILD!=='undefined'&&WORLD_BUI
 const RET_ARCH=[['iron',.12],['ren',.12],['walk',.08]], RET_ARCH_L={iron:'철인형',ren:'회춘형',walk:'박수 칠 때 떠나는 형'};
 const RET_IRON_B=3, RET_MILE_B=3, RET_MILE_AGE=43, RET_NO_NEAR=10;
 const retNewOn=()=>!(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD>0);
-function retArch(p){ if(!p||p.foreign||p.id==null)return ''; const x=seededRand('retArch:'+p.id)(); let a=0; for(const [k,w] of RET_ARCH){ a+=w; if(x<a)return k; } return ''; }
+function retArchAny(p){ if(!p||p.id==null)return ''; const x=seededRand('retArch:'+p.id)(); let a=0; for(const [k,w] of RET_ARCH){ a+=w; if(x<a)return k; } return ''; } /* owner 12-03: the career-shape draw ignores nationality; only retirement uses (iron/walk) skip imports */
+function retArch(p){ if(!p||p.foreign||p.id==null)return ''; return retArchAny(p); }
 function retPlayedY(p){ if(!p.hist)return false; const f=y=>{ const a=seasonTotal(p,y,'1군')||{}; return p.isP?(a.outs||0)>=90:(a.pa||0)>=100; }; return f(G.year)||f(G.year-1); } /* this season, or last season before this one has games (Feb 1 notice, new-year free agents) */
 function retMileNear(p){ if(!p||p.foreign||!p.hist)return null; let c; try{ c=careerOf(p); }catch(e){ return null; }
   for(const [k,l,goals,near,isP] of MILE_W){ if(!!p.isP!==isP)continue; const v=c[k]||0, g=goals.find(x=>x>v); if(v>0&&g!=null&&g-v<=near)return {k,t:`통산 ${g}${l}`,left:g-v}; }
@@ -25,7 +26,7 @@ function retMileNear(p){ if(!p||p.foreign||!p.hist)return null; let c; try{ c=ca
 function retKeepB(p,v,thr){ if(!retNewOn()||p.age>=RET_CAP)return 0; let b=retArch(p)==='iron'?RET_IRON_B:0; if(v+b>=thr)return b; if(p.age<RET_MILE_AGE&&v+b+RET_MILE_B>=thr&&retPlayedY(p)&&retMileNear(p))b+=RET_MILE_B; return b; }
 const REN_UP=3.5, REN_DN=3.5; /* 'ren': winter at age a0 (33-35 by id hash) base +REN_UP (pot raised to fit), winters a0+2 and a0+3 base -REN_DN */
 function retRenAge(p){ return 33+Math.floor(seededRand('retRen:'+p.id)()*3); }
-function retRenAdj(p,age){ if(retArch(p)!=='ren')return 0; const a0=retRenAge(p); return age===a0?REN_UP:(age===a0+2||age===a0+3)?-REN_DN:0; }
+function retRenAdj(p,age){ if(retArchAny(p)!=='ren')return 0; const a0=retRenAge(p); return age===a0?REN_UP:(age===a0+2||age===a0+3)?-REN_DN:0; }
 function retireVetRule(p,o){ o=o??ovr(p); if(p.age>=RET_CAP)return true; if(p.age<RET_VET_AGE)return false; const v=retO(p,o), thr=p.age>=RET_AGE?retOldO(p.age):RET_VET_O; if(v>=thr)return false; return v+retKeepB(p,v,thr)<thr; } /* same line as before (40+: retOldO > RET_VET_O), plus retKeepB */ /* 나이·기량 은퇴(계약과 무관): FA 자격의 은퇴 예상도 같은 함수 */
 /* KBO 비율 기준(11-20 구단주 결정, 2026 최고령 최형우 42세·40대 현역이 시즌마다 몇 명): 35~36세(RET_FREE_AGE~RET_VET_AGE-1)는 능력으로 강제 은퇴하지 않는다. 이 나이는 FA 미계약·무적 기간만으로 은퇴한다.
    베테랑 기준 40(RET_VET_O)은 37세부터(예전 35세부터), 계약 없는 약체 기준 34(RET_MID_O)는 32~34세에만. 우리·AI 같음 */
