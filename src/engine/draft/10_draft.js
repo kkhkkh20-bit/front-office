@@ -104,12 +104,21 @@ function potShape(p){ if(!p||p.foreign||p.potS||WORLD_BUILD)return false; p.potS
   if(p.starT&&p.starG==null)p.starG=withRng(rngHash('starG',p.starT,p.id),()=>R())<STAR_G?1:0; if(p.starG)return false;
   const v=Math.round(Math.max(ovr(p),potShV(p.pot))*10)/10; if(v>=p.pot)return false; p.pot=v; return true; }
 function potRaise(p,v){ if(!p||!p.potS||p.starG||!(v>p.pot))return v; const a=p.pot, k=Math.max(a,POT_SH_K); return v<=k?v:k+(v-k)*POT_SH_C; }
+/* cafe 12-03 (다찌리찌: HS seniors show 10-20 below college seniors, so clubs prefer college picks, unlike the real draft where HS talent fills round 1).
+   A high-school senior with a pro-level ceiling (visible potential HS_LIFT_MIN+, hidden talent not counted) starts no lower than HS_LIFT_GAP under it:
+   the best HS bats/arms are about as polished as an average college senior of the same ceiling, ordinary HS seniors are unchanged. Applied at graduation
+   (Jan 1 class) before the ready/star picks; off in world build (the start class is unchanged); same for every club; no RNG */
+const HS_LIFT_MIN=50, HS_LIFT_GAP=19;
+function hsLift(L){ if(WORLD_BUILD)return 0; let n=0; for(const p of L||[]){ if(!p||p.college||p.ovsRet||p.foreign||p.age>19)continue; const v=p.pot-(p.hidT||0); if(v<HS_LIFT_MIN)continue; const t=Math.round((v-HS_LIFT_GAP)*10)/10; if(ovr(p)<t-.05){ setOvr(p,t); n++; } } return n; }
+/* College pool ceiling (cafe 12-03): the best amateurs sign out of high school, so a college class is thinner at the top. College entries generated after the
+   start world take COL_POT_D off the drawn ceiling (same draw, no extra RNG); entries already in school keep theirs */
+const COL_POT_D=3;
 function makeDraftClass(){
   const cls=[]; const lvAdj=draftLevelAdj();
   /* 고1·대1부터 실제 경기를 치러 온 졸업 학년(13_amateur_league). 아마 리그를 끈 저장·실패할 때만 예전처럼 새로 만든다 */
-  let sen=[]; try{ sen=amSeniors(G.year); }catch(e){ console.error(e); sen=[]; } for(const b of sen)cls.push(b.id);
+  let sen=[]; try{ sen=amSeniors(G.year); }catch(e){ console.error(e); sen=[]; } for(const b of sen)cls.push(b.id); hsLift(sen);
   for(let i=sen.length?DRAFT_POOL:0;i<DRAFT_POOL;i++){
-    const college=R()<.3; const age=college?22:18; const T=clamp(N(43,8)+(R()<.04?rnd(3,8):0)-lvAdj,26,77); /* 해마다 리그 상위권(60+)으로 클 재목이 몇 명 섞인다. 커뮤니티 피드백(11-07: 탱킹 2~3년이면 주전이 대어로 채워짐)으로 폭을 줄였다 */
+    const college=R()<.3; const age=college?22:18; const T=clamp(N(43,8)+(R()<.04?rnd(3,8):0)-lvAdj-(college&&!WORLD_BUILD?COL_POT_D:0),26,77); /* 해마다 리그 상위권(60+)으로 클 재목이 몇 명 섞인다. 커뮤니티 피드백(11-07: 탱킹 2~3년이면 주전이 대어로 채워짐)으로 폭을 줄였다 */
     const cur=clamp(T-(27-age)*rnd(2.2,3.4),20,60);
     const b=newPlayer({age,base:cur,pot:T,college}); b.prospect=true;
     if(T<56&&R()<.07){ const h=ri(6,12); b.pot=Math.min(78,b.pot+h); b.hidT=h; } /* 숨은 재능: 실제 잠재력이 겉보기보다 크다. 대부분의 스카우트는 놓치고, 능력 좋은 스카우트만 알아본다(유저 요청 11-07) */

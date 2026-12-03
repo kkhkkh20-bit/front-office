@@ -14724,6 +14724,37 @@ T('[12-03 해외 용병 빅리그 주전급] 빅리그 주전급 실력(내부 6
     fImportFutureOn=()=>false; ok(top.every(e=>!kwMlbCalibre({...e,fa:1,ct:{y:0,amt:100}})),'세계 생성·첫 프리시즌에는 꺼짐');
   } finally{ fImportFutureOn=on0; G.day=keep; }
   ok(__rngState()===r0,'본게임 난수 그대로'); });
+T('[12-03 드래프트 성장] 고졸 상위 재목은 졸업 때 현재 능력이 잠재력보다 19 아래까지 올라오고(숨은 재능 제외), 보통 고졸·대졸은 그대로. 세계 생성 중 꺼짐 · 주 난수 없음',()=>{ fresh();
+  const mk=(o)=>{ const p=withRng(rngHash('hsl',o.b,o.pot,o.c||0,o.h||0),()=>newPlayer({age:o.c?22:18,isP:false,base:o.b,pot:o.pot,college:!!o.c})); p.prospect=true; if(o.h)p.hidT=o.h; return p; };
+  const a=mk({b:30,pot:60}), b=mk({b:30,pot:45}), c=mk({b:30,pot:60,c:1}), d=mk({b:30,pot:60,h:11}), e=mk({b:45,pot:60}); const oe=ovr(e), r0=__rngState();
+  WORLD_BUILD++; try{ ok(hsLift([a])===0&&Math.abs(ovr(a)-30)<1,'세계 생성 중에도 올라감'); } finally{ WORLD_BUILD--; }
+  const n=hsLift([a,b,c,d,e]); ok(n===1,'올라간 수 '+n);
+  ok(Math.abs(ovr(a)-41)<.6,'고졸 잠재력 60: 41 근처 '+ovr(a).toFixed(1)); ok(Math.abs(ovr(b)-30)<1,'잠재력 45 고졸은 그대로');
+  ok(Math.abs(ovr(c)-30)<1,'대졸은 그대로'); ok(Math.abs(ovr(d)-30)<1,'숨은 재능은 겉보기 잠재력(50 미만)으로'); ok(Math.abs(ovr(e)-oe)<.01,'이미 높은 선수는 내리지 않음');
+  ok(hsLift([a])===0,'두 번 불러도 그대로'); ok(__rngState()===r0,'본게임 난수 그대로'); });
+T('[12-03 드래프트 성장] 실현율 기준: 같은 잠재력·실현율이면 고졸(지명 때 30)과 대졸(46)의 성장 목표가 같고, 대졸 간격(14) 안쪽은 예전 식 그대로. 세계 생성 중 예전 식',()=>{ fresh();
+  const P=(potB,pot,k)=>({potB,pot,realK:k}); const hs=P(30,60,.5), col=P(46,60,.5);
+  ok(Math.abs(potEffOf(hs)-53)<1e-9&&Math.abs(potEffOf(col)-53)<1e-9,'고졸·대졸 목표 '+potEffOf(hs)+'/'+potEffOf(col));
+  ok(Math.abs(potEffOf(P(50,60,.6))-56)<1e-9,'간격 14 안쪽은 예전 식'); ok(potEffOf({pot:55})===55,'실현율 없으면 잠재력');
+  WORLD_BUILD++; try{ ok(Math.abs(potEffOf(hs)-45)<1e-9,'세계 생성 중 예전 식(30+30×0.5)'); } finally{ WORLD_BUILD--; } });
+T('[12-03 드래프트 성장] 24세 이하 성장 배수: 출전이 많을수록 크고(2군 주전 1.0→1.69, 1군 주전 1.15→2.2), 벤치(0.8 이하)·25세 이상·현역 복무·외국인·세계 생성 중은 1',()=>{ fresh(); const p={};
+  ok(Math.abs(youngGrowF(p,20,1.15,null)-2.2)<1e-9,'1군 주전'); ok(Math.abs(youngGrowF(p,19,1,null)-(1+1.2*.2/.35))<1e-9,'2군 주전'); ok(youngGrowF(p,20,.8,null)===1,'벤치');
+  ok(youngGrowF(p,25,1.15,null)===1,'25세'); ok(youngGrowF(p,20,1.15,'현역')===1,'현역'); ok(youngGrowF({foreign:true},20,1.15,null)===1,'외국인'); ok(youngGrowF(p,20,1.15,'상무')>1,'상무는 출전 비중대로');
+  WORLD_BUILD++; try{ ok(youngGrowF(p,20,1.15,null)===1,'세계 생성 중'); } finally{ WORLD_BUILD--; } });
+T('[12-03 드래프트 성장] 하위 지명 늦깎이: 4라운드 이하 지명만 첫 겨울에 시드 난수로 정해지고(같은 선수 같은 결과, 약 5%), 터지면 잠재력이 주전감(56~64, 잠재력 정리 적용)·실현율 0.85 이상. 주 난수 그대로 · 모든 구단 같음',()=>{ fresh(); const NP=(a)=>withRng(rngHash('lbt',a,Object.keys(G.players).length),()=>newPlayer({age:a,isP:false,base:30,pot:45}));
+  const L=[]; for(let i=0;i<400;i++){ const p=NP(19); p.draft={y:G.year,rd:4+(i%7),no:1}; L.push(p); } const r0=__rngState();
+  for(const p of L)lateBloomRoll(p,19); const hit=L.filter(p=>p.lbY>0); ok(hit.length>=8&&hit.length<=36,'4라운드 이하 400명 중 '+hit.length);
+  ok(hit.every(p=>p.lbY>G.year&&p.lbY<=G.year+3),'1~3년 뒤'); const s=L.map(p=>p.lbY).join(); for(const p of L){ delete p.lbY; lateBloomRoll(p,19); } ok(L.map(p=>p.lbY).join()===s,'같은 선수 같은 결과');
+  const top=NP(19); top.draft={y:G.year,rd:2,no:1}; lateBloomRoll(top,19); ok(!top.lbY,'상위 지명은 대상 아님');
+  const old=NP(24); old.draft={y:G.year,rd:6,no:1}; lateBloomRoll(old,24); ok(old.lbY==null,'24세 이상 첫 겨울은 대상 아님');
+  const q=hit[0]; q.realK=.4; q.potB=30; G.year=q.lbY; ok(lateBloomHit(q,21)&&q.pot>=56-1e-9&&q.pot<=64&&q.realK>=.85&&q.lbY===0,'터짐 '+q.pot+'/'+q.realK); ok(!lateBloomHit(q,22),'한 번만');
+  const w=hit[1]; w.realK=.5; w.potB=30; G.year=w.lbY; WORLD_BUILD++; try{ ok(!lateBloomHit(w,21)&&w.pot===45,'세계 생성 중 꺼짐'); } finally{ WORLD_BUILD--; }
+  ok(__rngState()===r0,'본게임 난수 그대로'); });
+T('[12-03 드래프트 성장] 대학 입학생 잠재력: 세계 생성 뒤 새로 뽑는 대학 입학생만 같은 뽑기에서 3 낮고, 고교 입학생과 세계 생성 중은 그대로 · 주 난수 그대로',()=>{ fresh(); const r0=__rngState(); let n=0;
+  for(let s=1;s<=12;s++){ const g=(col,wb)=>{ if(wb)WORLD_BUILD++; try{ return withRng(rngHash('cpd',s),()=>amGenEntry(G.year+3,col,0)); } finally{ if(wb)WORLD_BUILD--; } };
+    const c0=g(true,true), c1=g(true,false), h0=g(false,true), h1=g(false,false); if(!h0.hidT&&!h1.hidT)ok(h0.pot===h1.pot,'고교 그대로 '+s+' '+h0.pot+'/'+h1.pot);
+    if(!c0.hidT&&!c1.hidT&&c0.pot>29&&c0.pot<77){ ok(Math.abs(c0.pot-c1.pot-COL_POT_D)<.11,'대학 3 낮음 '+c0.pot+'/'+c1.pot); n++; } }
+  ok(n>=6,'비교 표본 '+n); ok(__rngState()===r0,'본게임 난수 그대로'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
