@@ -14780,6 +14780,19 @@ T('[12-03 외국인 노화] 외국인도 같은 나이·능력의 국내 선수�
   /* the career-shape archetype ('ren': bump then cliff) now reaches imports through the nationality-free draw */
   const L=Object.values(G.players).filter(p=>p.foreign); ok(L.length&&L.every(p=>retArch(p)===''),'은퇴 유형(철인·박수)은 외국인에게 여전히 없음'); ok(L.some(p=>retArchAny(p)!==''),'외국인 경력 유형 추첨 없음');
 });
+T('[perf 12-04 long saves] retirement-year lookups use one index (same answers as the per-player scan), and settlementUndo still rolls back archive books while skipping deep copies of records from two or more seasons ago',()=>{ fresh(); const y=G.year;
+  G.arch=G.arch||{}; G.clubHist=G.clubHist||{}; const L0=G.clubHist[0]=G.clubHist[0]||[]; const n0=L0.length;
+  const mk=(id,why,yy)=>({id,name:'perf'+id,isP:false,pos:'1B',age:33,y:yy,rows:[{y:yy,t:0,g:10,pa:30}],why});
+  G.arch[910001]=mk(910001,'',y-6); G.arch[910002]=mk(910002,'은퇴',y-4); G.arch[910003]=mk(910003,'',y-3); G.arch[910004]=mk(910004,'',y);
+  L0.push({id:'chp1',y:y-6,d:1,tid:0,k:'retire',t:'a',ref:910001},{id:'chp2',y:y-2,d:2,tid:0,k:'retire',t:'b',ref:910001},{id:'chp3',y:y-3,d:3,tid:0,k:'retire',t:'c',ref:910003});
+  const ix=retiredYearIx(); for(const a of Object.values(G.arch))ok(retiredYearOf(a)===retiredYearOf(a,ix),'index answer differs for '+a.id+': '+retiredYearOf(a)+' vs '+retiredYearOf(a,ix));
+  ok(retiredYearOf(G.arch[910001],ix)===y-6&&retiredYearOf(G.arch[910003],ix)===y-3&&retiredYearOf(G.arch[910004],ix)===null,'first retire entry wins');
+  G.awards=G.awards||{}; G.awards[y-5]={y:y-5,mark:1}; const before=JSON.stringify(G), oldRec=G.arch[910001], newRec=G.arch[910004];
+  const undo=settlementUndo();
+  L0.push({id:'chp4',y,d:9,tid:0,k:'move',t:'x'}); delete G.arch[910002]; G.arch[910005]=mk(910005,'',y); newRec.age=40; newRec.rows.push({y,t:1}); G.awards[y-5]={y:y-5,mark:2}; G.awards[y+1]={y:y+1}; (G.moves=G.moves||[]).push({y,d:1,pid:1});
+  undo();
+  ok(JSON.stringify(G)===before,'archive books not rolled back'); ok(G.arch[910001]===oldRec&&G.arch[910004]===newRec&&newRec.age===33&&newRec.rows.length===1,'records keep identity and recent edits roll back'); ok(L0.length===n0+3,'chronicle length');
+  for(const id of [910001,910002,910003,910004])delete G.arch[id]; L0.splice(n0); delete G.awards[y-5]; });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

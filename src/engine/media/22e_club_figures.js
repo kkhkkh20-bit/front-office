@@ -21,11 +21,12 @@ function figBottom(tid,y){ for(const yy of [y,y-1]){ const h=(G.history||[]).fin
 function clubDisliked(tid){ const out={}, T=tshort(tid), age=y=>G.year-(y??G.year);
   const add=(key,ev)=>{ if(age(ev.y)>DIS_FADE&&!ev.sev)return; const x=out[key]=out[key]||{key,ev:[],s:0,sev:false,y:ev.y}; x.ev.push(ev); x.s+=ev.v; x.sev=x.sev||!!ev.sev; x.y=Math.max(x.y,ev.y); };
   const L=G.plog&&G.plog.p||{}, RV=(G.rivalries&&G.rivalries.pairs)||{};
+  let fa=null; const faMv=()=>{ if(fa)return fa; fa=new Map(); for(const m of G.moves||[])if(m&&m.t==='FA'&&m.from===tid){ const k=m.pid+'|'+m.y; if(!fa.has(k))fa.set(k,m); } return fa; }; /* perf 12-04: first FA move per player-year, built once instead of a scan of every move per FA departure */
   for(const key in L){ if(!key.startsWith('pl:'))continue; const id=+key.slice(3), E=L[key]||[]; let back=false;
     E.forEach((e,i)=>{ if(!e||e.k!=='move'||e.f!==tid||e.t==null||e.t===tid)return; if(E.slice(i+1).some(q=>q&&q.k==='move'&&q.t===tid))back=true;
       const {p}=figPl(id), ys=figHistAt(p,tid).filter(y=>y<=e.y).length;
       if(e.why==='FA'){ const rv=RV[rivalPair(tid,e.t)]; if(rv&&rv.label)add(key,{v:4,sev:true,y:e.y,t:`라이벌 ${tshort(e.t)}(으)로 FA 이적`});
-        else { const m=(G.moves||[]).find(m=>m.pid===id&&m.y===e.y&&m.t==='FA'&&m.from===tid); const o=m?m.o:(p&&typeof ovr==='function'&&p.r?ovr(p):0); if(ys>=5&&o>=68)add(key,{v:3,y:e.y,t:`${ys}시즌 뛴 뒤 ${tshort(e.t)}(으)로 FA 이적`}); } }
+        else { const m=faMv().get(id+'|'+e.y); const o=m?m.o:(p&&typeof ovr==='function'&&p.r?ovr(p):0); if(ys>=5&&o>=68)add(key,{v:3,y:e.y,t:`${ys}시즌 뛴 뒤 ${tshort(e.t)}(으)로 FA 이적`}); } }
       else if(e.why==='트레이드'&&p&&(p.treqN||0)>0)add(key,{v:3,y:e.y,t:'트레이드를 요구해 떠남'}); });
     if(back&&out[key])out[key].s-=2; }
   const fn={};
@@ -55,6 +56,8 @@ function figObTier(o,tid,rn){ const c=o.tys?o.tys[tid]:(o.team===tid?{ys:o.ys,wa
   return tier?{tier,S:+S.toFixed(1),ys,war:+war.toFixed(1),row,ti,big}:null; }
 /* staff spells from the person ledger: {key:{n,tid:{mgr:{ys,ti,y0,y1},coach:{...}}}} */
 function figStaffIdx(){ const L=G.plog; if(!L||!L.p)return {}; const H=(G.history||[]).filter(h=>h&&h.order&&Number.isFinite(h.d)), out={};
+  const HD=H.map((h,i)=>[h.d-30,i]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]), lo=v=>{ let a=0,b=HD.length; while(a<b){ const m=(a+b)>>1; if(HD[m][0]<v)a=m+1; else b=m; } return a; };
+  const inRange=(a,b)=>{ a=Number(a); b=Number(b); if(Number.isNaN(a)||Number.isNaN(b))return []; const I=[]; for(let k=lo(a);k<HD.length&&HD[k][0]<=b;k++)I.push(HD[k][1]); return I.sort((x,y)=>x-y).map(i=>H[i]); }; /* perf 12-04: same seasons as H.filter(h=>h.d-30>=a&&h.d-30<=b), in H order */
   const seats={}; for(const s in L.seat||{}){ const x=L.seat[s]; if(x&&x.key)(seats[x.key]=seats[x.key]||[]).push(s); }
   const keys=new Set([...Object.keys(L.p),...Object.keys(seats)]);
   for(const key of keys){ if(String(key).startsWith('me:'))continue; const E=(L.p[key]||[]).filter(e=>e&&(e.k==='start'||e.k==='end')&&e.role&&e.role!=='단장'), iv=[], open={};
@@ -62,7 +65,7 @@ function figStaffIdx(){ const L=G.plog; if(!L||!L.p)return {}; const H=(G.histor
     for(const e of E){ const g=grp(e.role)+':'+e.tid; if(e.k==='start')open[g]=e.d; else { iv.push({g,a:open[g]??-Infinity,b:e.d}); delete open[g]; } }
     for(const g in open)iv.push({g,a:open[g],b:Infinity});
     for(const s of seats[key]||[]){ const tid=+s.split(':')[0], g=(s.split(':')[1]==='mgr'?'mgr':s.split(':')[1]==='c'?'coach':null); if(!g)continue; const k=g+':'+tid; if(!iv.some(x=>x.g===k&&x.b===Infinity))iv.push({g:k,a:-Infinity,b:Infinity}); }
-    for(const x of iv){ const [g,t]=x.g.split(':'), tid=+t; const Y=H.filter(h=>h.d-30>=x.a&&h.d-30<=x.b); if(!Y.length)continue;
+    for(const x of iv){ const [g,t]=x.g.split(':'), tid=+t; const Y=inRange(x.a,x.b); if(!Y.length)continue;
       const P=out[key]=out[key]||{n:(L.n||{})[key]||null}; const T=(P[tid]=P[tid]||{}), R=T[g]=T[g]||{ys:0,ti:0,pn:0,y0:null,y1:null,now:false,ys_:{}};
       for(const h of Y){ if(R.ys_[h.y])continue; R.ys_[h.y]=1; R.ys++; if(h.champ===tid)R.ti++; if(h.order[0]&&h.order[0].tid===tid)R.pn++; R.y0=R.y0==null?h.y:Math.min(R.y0,h.y); R.y1=R.y1==null?h.y:Math.max(R.y1,h.y); }
       if(x.b===Infinity)R.now=true; } }
