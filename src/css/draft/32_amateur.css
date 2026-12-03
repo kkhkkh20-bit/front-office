@@ -14,7 +14,7 @@
 .am-roster{margin:0 0 6px}
 .am-roster td{font-size:12px;padding:4px 8px}
 @media(min-width:980px){
-  .am-ply{display:grid;grid-template-columns:minmax(0,1fr) 340px;align-items:stretch;height:calc(100dvh - 196px);min-height:420px}
+  .am-ply{display:grid;grid-template-columns:minmax(0,1fr) 340px;align-items:stretch;height:calc(100dvh / var(--z,1) - 122px);min-height:420px} /* 12-03: tabs moved to the shell row, so the list runs to the bottom */
   .am-plist{min-height:0;margin:0;overflow:hidden}
   .am-pscroll{flex:1 1 auto;min-height:0;max-height:none}
   .am-pside{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:12px}

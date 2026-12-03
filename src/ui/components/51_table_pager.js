@@ -170,7 +170,8 @@ function workspaceFit(host){
     const sync=()=>{show();buttons.forEach((b,i)=>{b.classList.toggle('on',i===page);b.setAttribute('aria-current',i===page?'true':'false');});wsRowHint(bar);};
     bar.append(...buttons);const navigation=root.querySelector(':scope > .ws-navigation');
     const rh=fmOn()&&!workspaceCompact()&&root.querySelector(':scope > .roster-heading>div:first-child'); /* PC 선수단: 묶음 버튼 줄은 본문 첫 줄 왼쪽 빈자리로(사용자 11-18) */
-    if(navigation&&innerHeight<500&&innerWidth>=500)navigation.append(bar);else if(rh)rh.append(bar);else root.insertBefore(bar,deck);sync();
+    const fsub=fmOn()&&!workspaceCompact()&&document.querySelector('#app .fm-sub'); /* owner 12-03 (다 탭을 메인으로): on PC the group buttons sit in the shell row, not as a row inside the page */
+    if(fsub){ fsub.querySelectorAll(':scope>.ws-pages,:scope>.fm-wsep').forEach(x=>x.remove()); fsub.insertAdjacentHTML('beforeend','<i class="fm-hsep fm-wsep" aria-hidden="true"></i>'); bar.classList.add('subtabs'); fsub.append(bar); fsub.classList.add('fm-hoisted'); } else if(navigation&&innerHeight<500&&innerWidth>=500)navigation.append(bar);else if(rh)rh.append(bar);else root.insertBefore(bar,deck);sync();
   }
   root.querySelectorAll('.ws-tab-row').forEach(wsRowHint);
   workspaceObserve();
@@ -214,7 +215,7 @@ function workspaceObserve(){if(typeof ResizeObserver==='undefined')return;
 
 function workspaceReveal(selector){
   const panel=document.querySelector(selector)?.closest('.ws-panel');
-  if(panel&&panel.hidden){ const deck=panel.parentElement,bar=deck.parentElement.querySelector(':scope > .ws-pages,:scope > .ws-navigation > .ws-pages,:scope > .roster-heading .ws-pages');
+  if(panel&&panel.hidden){ const deck=panel.parentElement,bar=deck.parentElement.querySelector(':scope > .ws-pages,:scope > .ws-navigation > .ws-pages,:scope > .roster-heading .ws-pages')||document.querySelector('#app .fm-sub>.ws-pages');
     const columns=+deck.style.getPropertyValue('--ws-columns')||1;
     bar?.querySelector(`[data-ws-page="${panel._wsPage??Math.floor([...deck.children].indexOf(panel)/columns)}"]`)?.click(); }
   const fb=document.querySelector(selector)?.closest('.fbar-p[hidden]')?.closest('[data-fbar]'); if(fb)A.fbarTog(fb.dataset.fbar); /* 필터 바 칸 안의 조건이면 칸을 연다 */

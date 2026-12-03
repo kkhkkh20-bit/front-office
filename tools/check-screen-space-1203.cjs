@@ -8,7 +8,7 @@ const {build}=require('./build.cjs'),{chromium}=require('playwright'),{startHtml
 const OUT=process.env.SCREEN_SPACE_OUT||path.join(os.tmpdir(),'screen-space-1203'),AUDIT=!!process.env.AUDIT,ONLY=process.env.ONLY||'';
 /* Known engine lazy inits that run on first render (engine-owned, reported 12-03): anaMarket() refills the analyst market monthly with R(); crewMkt() builds the cheer-crew market. */
 const KNOWN_IMPURE=['staff:anl','club:fans >mg_club_fans:crew'];
-const SIZES=(process.env.SIZES||'1366x768,1280x720,390x844').split(',').map(s=>s.split('x').map(Number));
+const SIZES=(process.env.SIZES||'1366x768,1280x720,1600x900,1920x1080,390x844').split(',').map(s=>s.split('x').map(Number));
 (async()=>{
  fs.mkdirSync(OUT,{recursive:true});
  const built=build({write:false}),dir=fs.mkdtempSync(path.join(os.tmpdir(),'space-1203-')),file=path.join(dir,'source.html');fs.writeFileSync(file,built.html);
@@ -38,6 +38,18 @@ const SIZES=(process.env.SIZES||'1366x768,1280x720,390x844').split(',').map(s=>s
    /* main table: the visible table with most rows (or the biggest list) */
    const tabs=[...root.querySelectorAll('table')].filter(vis).map(t=>({t,n:t.querySelectorAll('tbody tr,tr').length})).filter(x=>x.n>=6).sort((a,b)=>b.n-a.n);
    if(tabs[0]){const t=tabs[0].t,r=t.getBoundingClientRect(),v=clipRect(t);f.table={sel:path_(t),rows:tabs[0].n,top:Math.round(r.top),full:Math.round(r.height),vis:Math.round(v),ratio:+(v/H).toFixed(2)};}
+   /* owner 12-03 (이중탭): tab strips left inside the page; on PC every strip belongs in the shell's second row */
+   f.tabRows=[...root.querySelectorAll('.seg.itabs,nav.subtabs')].filter(vis).filter(b=>b.querySelector('button.on')&&!b.closest('.fbox,.hw-panel,.sf-c,.tc-card')).length; /* a strip inside a dashboard card switches that card only and stays there */
+   /* owner 12-03 (화면을 비율에 맞게 꽉 채워): leaf cards' union width, empty space under the last card, a column ending early, … while there is room */
+   const mr=root.getBoundingClientRect(),mB=Math.min(H,mr.bottom),CARD='.card,.fbox,.hw-panel,.tc-card,section.card,.sf-c';
+   const cards=[...root.querySelectorAll(CARD)].filter(vis).filter(e=>!e.querySelector(CARD)&&!e.closest('details:not([open])')).map(e=>e.getBoundingClientRect()).filter(r=>r.width>40&&r.height>20&&r.top<mB&&r.bottom>mr.top);
+   if(cards.length){const L=Math.min(...cards.map(r=>r.left)),R=Math.max(...cards.map(r=>r.right)),B=Math.min(mB,Math.max(...cards.map(r=>r.bottom)));
+    f.fillW=+((R-L)/Math.max(1,mr.width)).toFixed(2);f.emptyBelow=+(Math.max(0,mB-B)/H).toFixed(2);
+    const cols={};for(const r of cards){const k=Math.round(r.left/40);cols[k]=Math.max(cols[k]||0,Math.min(mB,r.bottom));}
+    const ends=Object.values(cols);f.shortCol=ends.length>1?+((Math.max(...ends)-Math.min(...ends))/H).toFixed(2):0;}
+   f.ellipsis=[...root.querySelectorAll('*')].filter(e=>e.childElementCount===0&&e.clientWidth>0&&e.scrollWidth>e.clientWidth+2&&/ellipsis/.test(getComputedStyle(e).textOverflow)).length;
+   const act=[...document.querySelectorAll('.fm-sub button.on,.fm-sub .fm-ttl')].map(b=>b.textContent.trim()).filter(Boolean);
+   f.dupHead=[...root.querySelectorAll('h1,h2,h3')].filter(vis).map(h=>h.textContent.trim()).filter(t=>act.includes(t)).slice(0,3);
    f.text=(root.innerText||'').length;return f;},[width,height]);
   const shot=async tag=>{const p=path.join(OUT,`${tag.replace(/[^\w가-힣:-]+/g,'_').replace(/:/g,'-')}-${width}.png`);await page.screenshot({path:p});return p;};
   const go=async r=>page.evaluate(r=>{closeSheets&&closeSheets();UI.clubInspect=null;UI.clubExt=null;if(r.includes(':'))A.go(r);else A.tab(r);},r);
@@ -47,12 +59,15 @@ const SIZES=(process.env.SIZES||'1366x768,1280x720,390x844').split(',').map(s=>s
     const flags=[];if(width>=1100&&m.pageScroll>1)flags.push('PAGE-SCROLL '+m.pageScroll);if(width<768&&m.hOverflow>1)flags.push('H-OVERFLOW '+m.hOverflow);
     if(m.clipped.length)flags.push('clipped');if(m.tiny.length)flags.push('tiny-scroll');if(m.nested.length)flags.push('nested-scroll');
     if(m.table&&m.table.full>m.table.vis+20&&m.table.ratio<0.4)flags.push('table-squeezed '+m.table.ratio+' top '+m.table.top);
+    if(width>=1100&&m.tabRows)flags.push('tab-row-in-page '+m.tabRows);if(width<768&&m.tabRows>=2)flags.push('tab-rows '+m.tabRows);
+    if(width>=1100&&m.fillW!=null&&m.fillW<0.8)flags.push('narrow '+m.fillW);if(width>=1100&&m.emptyBelow>0.08)flags.push('empty-below '+m.emptyBelow);
+    if(width>=1100&&m.shortCol>0.25)flags.push('short-column '+m.shortCol);if(width>=1100&&m.ellipsis>3)flags.push('ellipsis '+m.ellipsis);if(m.dupHead.length)flags.push('dup-heading '+m.dupHead.join('/'));
     if(before!==after)flags.push('IMPURE');
     const hard=flags.filter(x=>/^(PAGE-SCROLL|H-OVERFLOW)/.test(x)||x==='IMPURE'&&!KNOWN_IMPURE.some(k=>tag.startsWith(k)));if(hard.length&&!AUDIT)fails++;
     const row={size:width+'x'+height,tag,flags,...m};if(flags.length||process.env.SHOTS)row.shot=await shot(tag);report.push(row);
     console.log((flags.length?'FLAG ':'ok   ')+width+' '+tag+(flags.length?' :: '+flags.join(', '):''));
     if(depth<2){const used=(tag.match(/>([^:\s]+):/g)||[]).map(s=>s.slice(1,-1));
-     const its=await page.evaluate(()=>[...document.querySelectorAll('main.content [data-a="itab"]')].filter(b=>b.getClientRects().length&&!b.classList.contains('on')).map(b=>b.dataset.v));
+     const its=await page.evaluate(()=>[...document.querySelectorAll('main.content [data-a="itab"],.fm-sub [data-a="itab"]')].filter(b=>b.getClientRects().length&&!b.classList.contains('on')).map(b=>b.dataset.v));
      for(const v of its.filter(v=>!used.includes(v.split(':')[0]))){const st=await page.evaluate(()=>JSON.stringify(UI.it||{}));await page.evaluate(v=>A.itab(v),v);await page.waitForTimeout(60);await visit(tag+' >'+v,depth+1);await page.evaluate(s=>{UI.it=JSON.parse(s);render();},st);await go(r);}}};
    await visit(r,0);}
   if(errors.length){fails++;console.error('FAIL '+width+' page errors: '+[...new Set(errors)].slice(0,5).join(' | '));}

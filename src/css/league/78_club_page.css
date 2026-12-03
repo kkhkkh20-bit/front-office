@@ -45,3 +45,10 @@ section.club-page-body.ov-club-card .ov-club-scroll{overflow:auto;overscroll-beh
 /* cafe 12-03 다다고: on phones the club page body sat in the ws-frame with flex-shrink:0, so the overseas roster (and any long tab) could not scroll */
 @media(max-width:1099px),(max-height:639px){ #app main.ws-frame>.club-page-body,#app main.ws-frame>.fmx-club{flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain} }
 @media(max-width:1099px),(max-height:639px){ #app main.ws-frame>.fmx-club{grid-template-rows:none!important;grid-auto-rows:max-content!important;align-content:start} #app main.ws-frame>.fmx-club>.fbox{min-height:auto;height:auto} }
+/* owner 12-03 ("공간 제대로 활용못한탭 꽉꽉 채워"): other-club 라인업 and 재정·시설 fill the page on PC: wider field column, cards stretch to the bottom, fact cards in balanced rows (2 columns, 3 from 1600px) */
+@media(min-width:1100px){
+ .club-page-body .public-roster-depth{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(0,.9fr);align-items:stretch;flex:1 1 auto;min-height:0}
+ .club-page-body .public-roster-depth>.card{display:flex;flex-direction:column;min-height:0;overflow:hidden}.club-page-body .public-roster-depth .gl1{flex:1 1 0;max-height:none;min-height:0}
+ .club-page-body .club-profile-grid{align-items:stretch;grid-auto-rows:minmax(min-content,1fr)}
+}
+@media(min-width:1600px){ .club-page-body .club-profile-grid{grid-template-columns:repeat(3,minmax(0,1fr))} }

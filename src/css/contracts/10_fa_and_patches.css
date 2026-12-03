@@ -376,7 +376,7 @@ a.pl,a.tl{color:inherit;text-decoration:underline;text-decoration-color:rgba(143
 .scg-sw button{white-space:nowrap}
 
 /* 스카우트 배치판(owner 11-30) */
-.sb-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:12px;align-items:start}.sb-grid>.tf-sb{grid-row:span 3}.sb-grid select{min-height:30px;max-width:100%;width:100%;min-width:120px;font-size:13px}.tf-sb td{white-space:nowrap}
+.sb-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:12px;align-items:stretch}.sb-grid>.tf-sb{grid-row:span 3}.sb-grid select{min-height:30px;max-width:100%;width:100%;min-width:120px;font-size:13px}.tf-sb td{white-space:nowrap}
 .sb-fam{display:inline-block;width:64px;height:6px;border-radius:3px;background:var(--line);vertical-align:middle;overflow:hidden}.sb-fam i{display:block;height:100%;background:var(--acc)}.sb-famv{margin-left:6px;font-size:12px}
 @media(max-width:900px){.sb-grid{grid-template-columns:minmax(0,1fr)}.sb-grid>.tf-sb{grid-row:auto}}
 /* owner 12-01 디자인 점검: 외국인 화면 표가 칸보다 11~19px 넓어 오른쪽(현장 관찰·비용)이 잘렸다 */
