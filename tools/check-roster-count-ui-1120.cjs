@@ -21,7 +21,8 @@ for(const [width,height] of [[1440,900],[390,844]]){const touch=width<1100,ctx=a
   for(const k of ['now','next','rk','nx','mb','out','mx'])assert.equal(await num(k),exp[k],`${width} 패널 ${k} 숫자가 rosterParts와 다름`);
   assert.equal(await num('max'),await p.evaluate(()=>ROSTER_MAX));
   const ex=P.locator('[data-k="mx"]'); assert.ok(await ex.isVisible(),'세지 않는 군 복무 줄이 없음'); assert.match(await ex.innerText(),/세지 않음/);
-  const top=await P.locator('.rcnt-top').innerText(); assert.match(top,/지금 정식\s*60/); assert.match(top,new RegExp(`다음 개막\\s*${exp.next}\\s*/\\s*한도\\s*68`));
+  /* owner 12-04: phone hides the words 지금·다음·한도 (shows '정식 60 · 개막 N / 68'); the full wording stays in the markup (old: innerText) */
+  const top=(await P.locator('.rcnt-top').textContent()).replace(/\s+/g,' '); assert.match(await P.locator('.rcnt-top').innerText(),/정식\s*60/); assert.match(top,/지금 정식\s*60/); assert.match(top,new RegExp(`다음 개막\\s*${exp.next}\\s*/\\s*한도\\s*68`));
   if(exp.next>=68)assert.match(await P.locator('[data-rcnt-warn]').innerText(),/FA·무적·트라이아웃 계약이 막힙니다/);
   /* 숫자를 눌러 이름 보기 */ const it=P.locator('details[data-k="mx"]>summary'); await (touch?it.tap():it.click()); await p.waitForTimeout(150); const pop=P.locator('details[data-k="mx"] .rcnt-pop'); assert.ok(await pop.isVisible(),'명단이 펼쳐지지 않음'); assert.match(await pop.innerText(),new RegExp(exp.mxN[0]));
   if(touch){ await it.first().waitFor({state:'visible',timeout:15000}); const h=(await it.boundingBox()).height; assert.ok(h>=40,'탭 크기 '+h); }

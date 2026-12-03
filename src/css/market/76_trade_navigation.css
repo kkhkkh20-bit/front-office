@@ -38,3 +38,10 @@
  .trade-task-tools>.btn{white-space:nowrap;max-width:none}
  #app .trade-workspace .ws-panel{padding:4px 8px!important}
 }
+/* owner 12-04: 휴대폰 찾는 방법 줄 — 이름표 없이 고르기 칸과 버튼을 같은 높이 한 줄로 */
+@media(max-width:699px){
+ #app .trade-task-tools{flex-wrap:nowrap;align-items:stretch}
+ #app .trade-mode-select{display:flex;flex:1 1 auto;font-size:0;gap:0}
+ #app .trade-mode-select select,#app .trade-task-tools>.btn{height:36px;min-height:36px;font-size:13px;margin:0}
+ #app .trade-task-tools>.btn{max-width:none;white-space:nowrap;padding:0 10px}
+}
