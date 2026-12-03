@@ -14711,6 +14711,19 @@ T('[인물 관계 12-03 동료] 오래 함께한 주축 동료와 같은 학교 
   const t=G.teams.find(x=>x.id!==G.user); const w=playersOf(G.user).find(x=>!x.foreign&&!x.prospect&&x!==a&&x!==b&&x!==c&&x!==d); w.treq={day:G.day,done:true}; mvLog('트레이드',w,G.user,t.id); ok(relVal('pl:'+w.id,'me')===5,'요구한 트레이드를 들어줌 '+relVal('pl:'+w.id,'me')); });
 T('[인물 관계 12-03 새 게임] 세계 생성 중에는 선수-단장 관계를 만들지 않고, 주 난수를 쓰지 않는다 [11-09b]',()=>{ fresh(); G.rels={}; const p=domestic(G.user).find(x=>!x.prospect), w0=WORLD_BUILD; try{ WORLD_BUILD=1; relNegOut(p,G.user,'close'); relPlGm(p,G.user,'cut'); ok(!Object.keys(G.rels).length,'세계 생성 중 관계가 생김'); } finally{ WORLD_BUILD=w0; }
   const r0=__rngCalls(); relNegOut(p,G.user,'close'); relMatesYear(G.year); relWantMul(p,G.user); relFaPart(p,G.user); ok(__rngCalls()===r0,'주 난수'); const j=JSON.stringify(G.rels); relLikes('pl:'+p.id); relLikes('me'); ok(JSON.stringify(G.rels)===j,'조회가 관계를 바꿈'); });
+T('[12-03 해외 용병 빅리그 주전급] 빅리그 주전급 실력(내부 68, 34세 이상 70)의 해외 선수는 FA·방출이어도 한국행 문의를 거절하고, 그 아래는 기존 규칙 그대로. 모든 구단 같은 답 · 세계 생성 중 꺼짐 · 주 난수 없음',()=>{ fresh(); const r0=__rngState(), on0=fImportFutureOn, keep=G.day;
+  const E=[...(G.wps.L||[]),...ovrAll()].filter(e=>!e.ret&&!e.out&&e.r);
+  const top=E.filter(e=>wpsOvr(e)>=72&&e.a<=33), vet=E.filter(e=>e.a>=34&&wpsOvr(e)>=68&&wpsOvr(e)<70), mid=E.filter(e=>wpsOvr(e)>=60&&wpsOvr(e)<66); ok(top.length>=5&&mid.length>=5,'준비 '+top.length+'/'+mid.length);
+  const why=e=>ovqRosterContractWhy({...e,fa:1,ct:{y:0,amt:100},a:e.a});
+  try{ fImportFutureOn=()=>true; G.day=dnum(G.year,12,5);
+    ok(top.every(e=>/빅리그 주전급/.test(why(e))),'빅리그 주전급 FA는 거절');
+    ok(top.every(e=>/빅리그 주전급/.test(why({...e,a:35}))&&wpsOvr(e)>=KW.mlbOld),'노장도 70 이상이면 거절');
+    ok(vet.every(e=>!/빅리그 주전급/.test(why(e))),'34세 이상 68~70은 드문 예외로 남음 '+vet.length);
+    ok(mid.every(e=>!/빅리그 주전급/.test(why(e))),'그 아래 실력은 이 규칙과 무관');
+    const e=top[0], c={...e,fa:1,ct:{y:0,amt:100}}; ok(kwMlbCalibre(c)&&G.teams.every(t=>kwMlbCalibre(c)),'구단과 무관한 같은 값');
+    fImportFutureOn=()=>false; ok(top.every(e=>!kwMlbCalibre({...e,fa:1,ct:{y:0,amt:100}})),'세계 생성·첫 프리시즌에는 꺼짐');
+  } finally{ fImportFutureOn=on0; G.day=keep; }
+  ok(__rngState()===r0,'본게임 난수 그대로'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
