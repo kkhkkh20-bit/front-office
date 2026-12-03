@@ -58,7 +58,7 @@ function sbBoard(){ if(G.unemp)return csec('스카우트 배치','<p class="smal
   const hire=tfBox('tf-sbh','현지 계약 스카우트',`${nLoc}/${SB_LOC_MAX}명 · 정원 밖`,`<div class="row wrap gap">${loc}</div><p class="small muted tipme">그 나라에 사는 계약 스카우트입니다. 일반 스카우트 정원과 따로 나라마다 1명, 모두 ${SB_LOC_MAX}명까지 둡니다. 이해도 85로 시작하지만 능력은 2~3이고, 그 나라 리그만 맡습니다(다른 나라·국내로 옮길 수 없음). 연봉은 일반 스카우트보다 쌉니다.</p>`);
   let map=''; try{ map=tfBox('tf-sbm','세계 배치도','지역별 담당·조사 수준',sbWorldMap()); }catch(e){ console.error(e); }
   const cov=tfBox('tf-sbl','리그별 조사 현황','자료가 부족한 리그는 더 조사',rfCoverage()+'<p class="small muted">지식 45%부터 넓은 범위, 70%부터 좁은 범위로 능력을 추정합니다. 발견은 스카우트가 찾아낸 선수 수입니다.</p>'), req=tfBox('tf-rfq','스카우트에게 요청','이런 선수를 찾아 달라',rfReqBox()); /* owner 12-01: 조사 현황·요청은 영입 집중 표와 따로, 스카우트를 운영하는 이 탭으로 */
-  return `<div class="sb-grid">${map?`<div class="sb-wide">${map}</div>`:''}${board}${cov}${req}${dom}${hire}</div>`; }
+  return `<div class="sb-grid">${board}${cov}${req}${dom}${hire}${map?`<div class="sb-wide">${map}</div>`:''}</div>`; } /* 12-03 owner (위 칸이 표를 밀어냄): the assignment table first, the world map under it */
 Object.assign(A,{
   sbRole(id,v){ const s=(G.scouts||[]).find(x=>x.id===id); if(!s)return; let key=v==='intl'?((SB_LG[s.region]||[])[0]||'MLB'):(REG.includes(s.region)?s.region:REG[0]); if(v==='intl'&&WK_HALF[key])key=sbSideKey(s,SB_LG[s.region]?key:null); /* switching to overseas lands on a US league: always send a side key so s.half is never left undefined */ const e=sbAssign(id,v,key); if(e)toast(e); save(); render(); },
   sbWhere(id,v){ const s=(G.scouts||[]).find(x=>x.id===id); if(!s)return;

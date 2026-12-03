@@ -32,10 +32,13 @@ function movesView(){ if(fmOn())return movesFM(); const W=mvWindow(); const st=m
 
 /* PC 이적 현황(FM 이적 소식처럼): 위 유형별 건수, 왼쪽 전체 기록 표(유형·구단 버튼 줄), 오른쪽 시장 일정 · 구단별 영입·이탈 · 큰 계약 */
 function movesFM(){ const W=mvWindow(), st=mvStatus(); UI.mvf=UI.mvf||{}; const f=UI.mvf;
-  const top=tfKpi([['기간',esc(mvWinLabel()),'',`이동 ${W.length}건`],...MV_TYPES.map(k=>[k,`${W.filter(m=>m.t===k).length}건`])]);
+  /* 12-03 owner (위 칸이 표를 밀어냄): one KPI row (main types + 그 밖), type/club filters as two selects in one line instead of four chip rows */
+  const nT=k=>W.filter(m=>m.t===k).length, MAIN=['FA','트레이드','외국인','방출'], REST=MV_TYPES.filter(k=>!MAIN.includes(k)), nR=REST.reduce((a,k)=>a+nT(k),0);
+  const top=tfKpi([['기간',esc(mvWinLabel()),'',`이동 ${W.length}건`],...MAIN.map(k=>[k,`${nT(k)}건`]),['그 밖',`${nR}건`,'',`<span title="${esc(REST.map(k=>k+' '+nT(k)).join(' · '))}">${esc(REST.filter(k=>nT(k)).map(k=>k+' '+nT(k)).join(' · ')||'웨이버·2차·해외 등')}</span>`]]);
+  const sel=(cur,opts,lbl)=>`<select data-a="mvF" aria-label="${lbl}">${opts.map(([k,l])=>`<option value="${k}"${cur===k?' selected':''}>${l}</option>`).join('')}</select>`;
   const all=(G.moves||[]).filter(m=>(!f.t||m.t===f.t)&&(f.tm==null||m.to===f.tm||m.from===f.tm)).slice(0,200);
   const pl=m=>pAttr(m.pid)?`<button class="lnk"${pAttr(m.pid)}>${esc(m.n)}</button>`:esc(m.n);
-  const tbl=tfBox('tf-mv','전체 기록',`${all.length}건${all.length>=200?' · 최근 200건':''}`,tfChips('mvF',`t:${f.t||''}`,[['t:','전체'],...MV_TYPES.map(k=>[`t:${k}`,k])])+tfChips('mvF',`tm:${f.tm??''}`,[['tm:','모든 구단'],...G.teams.map(t=>[`tm:${t.id}`,esc(tshort(t.id))])])
+  const tbl=tfBox('tf-mv','전체 기록',`${all.length}건${all.length>=200?' · 최근 200건':''}`,`<div class="row gap tf-mvf">${sel(`t:${f.t||''}`,[['t:','모든 유형'],...MV_TYPES.map(k=>[`t:${k}`,k])],'유형')}${sel(`tm:${f.tm??''}`,[['tm:','모든 구단'],...G.teams.map(t=>[`tm:${t.id}`,esc(tshort(t.id))])],'구단')}</div>`
     +tfT(['날짜','유형','선수','포지션 · 나이','이동','내용'],all.map(m=>`<tr class="${m.to===G.user||m.from===G.user?'me':''}"><td>${dsh(m.d)}</td><td><span class="pill mv-${MV_TYPES.indexOf(m.t)}">${esc(m.t)}</span></td><td>${pl(m)}</td><td>${esc(m.pos)} · ${m.age}세</td><td>${mvDir(m)}</td><td class="wrap small">${esc(m.note||'')}</td></tr>`),'기록이 없습니다.'));
   const sch=tfBox('tf-mvst','시장 일정',esc(mvWinLabel()),st.length?`<ul class="tf-ul">${st.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:'<p class="small muted">열린 시장 없음</p>');
   const led=G.teams.map(t=>({t:t.id,in:W.filter(m=>m.to===t.id&&m.from!==t.id),out:W.filter(m=>m.from===t.id&&m.to!==t.id),stay:W.filter(m=>m.t==='FA'&&m.from===t.id&&m.to===t.id)}));

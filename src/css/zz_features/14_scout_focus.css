@@ -12,3 +12,5 @@
 .rf-main .rf-add{gap:4px;margin:0}.rf-main .rf-add select{height:28px;padding:0 6px;font-size:12px;max-width:150px}.rf-main .rf-add label{white-space:nowrap}
 .card.rf-main .rf-add.row select{height:30px;min-height:30px;padding:0 24px 0 8px;font-size:13px;width:auto;max-width:160px}
 @media(max-width:700px){.card.rf-main .rf-add.row{display:grid;grid-template-columns:1fr 1fr;gap:4px}.card.rf-main .rf-add.row select{max-width:none;width:100%}.card.rf-main .rf-add.row label,.card.rf-main .rf-add.row .btn{grid-column:span 1;align-self:center}}
+/* 12-03 owner (휴대폰에서 표 안에서 드래그가 막힘): on phones the 영입 집중 and agency client tables scroll sideways only; the page scrolls them vertically (same as the overseas club roster, 77_club_home) */
+@media(max-width:1099px){ #app .rf-main .ov-public-scroll,#app .tf-agcl .ov-public-scroll{max-height:none;overflow-x:auto;overflow-y:hidden;overscroll-behavior:auto;overscroll-behavior-x:contain;touch-action:pan-x pan-y} }

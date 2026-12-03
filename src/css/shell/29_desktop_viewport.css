@@ -249,6 +249,8 @@ html:has(.ws-frame),body:has(.ws-frame){height:100%;overflow:hidden;overscroll-b
  /* 국가대표 */
  .fmx-nt{grid-template-columns:minmax(0,1fr) minmax(0,1.7fr) minmax(0,.95fr);grid-template-areas:"in sq me" "ps sq tm"}
  .fxn-in{grid-area:in}.fxn-sq{grid-area:sq}.fxn-me{grid-area:me}.fxn-ps{grid-area:ps}.fxn-tm{grid-area:tm}
+ /* 12-03: with the 구단 추천 box the grid had a third row with an empty middle; the squad table runs down all three rows and 우리 선수 gets two */
+ .fmx-nt:has(>.fxn-rc){grid-template-areas:"in sq me" "ps sq me" "rc sq tm"}.fmx-nt>.fxn-rc{grid-area:rc}
  .fx-pl1{grid-template-columns:minmax(0,1fr)}.fx-ntt :is(td,th){text-align:left!important;font-family:var(--f-ui)!important}.fx-ntt td i{font-style:normal;color:var(--muted);font-size:var(--ui-caption)}
  /* 역사 */
  .fmx-hi{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr);grid-template-areas:"sm ch aw" "sm me ld"}
