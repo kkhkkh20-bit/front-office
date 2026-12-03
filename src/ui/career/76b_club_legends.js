@@ -3,9 +3,9 @@
    - legendsBlock: the 레전드 tab: the full tiered list (role, years, summary, retired number, current job); the speaking
      legends (top two tiers) also show stance, recent words and, for our club, invitations.
    Render is pure: reading never creates G.legend. Invitations go through legendInvite (engine). */
-const figOpen=x=>x.src==='ob'?`data-a="person" data-v="ob:${esc(x.id)}"`:x.src==='lore'?`data-a="clubLore" data-v="${esc(x.id)}"`:'';
+const figOpen=x=>x.src==='pl'&&x.pid!=null?'data-a="player" data-v="'+esc(x.pid)+'"':x.src==='ob'?`data-a="person" data-v="ob:${esc(x.ob||x.id)}"`:x.src==='lore'?`data-a="clubLore" data-v="${esc(x.id)}"`:'';
 function figColsBlock(tid){ let G3=[]; try{ G3=clubFigGroups(tid); }catch(e){} if(!G3.some(g=>g[2].length))return `<p class="fx-none">아직 구단 인물이 없습니다. 오래 뛰며 큰 기록을 남긴 선수와 우승 감독이 은퇴하면 이곳에 오릅니다.</p>`;
-  const row=x=>{ const o=figOpen(x), nm=`<b>${esc(x.name)}</b>`; return `<li>${o?`<button class="lnk" ${o}>${nm}</button>`:nm}<span>${esc(x.role)}</span></li>`; };
+  const row=x=>{ const o=figOpen(x), nm=`<b>${esc(x.name)}</b>`; return `<li${x.tier==='dis'&&x.sum?` title="${esc(x.sum)}"`:''}><div>${o?`<button class="lnk" ${o}>${nm}</button>`:nm}<span>${esc(x.role)}</span></div>${x.tier==='dis'&&x.sum?`<small>${esc(x.sum)}</small>`:''}</li>`; };
   return `<div class="fig-cols nolink">${G3.map(([k,l,L])=>`<section class="fig-col" data-tier="${k}"><h4>${l}</h4>${L.length?`<ul>${L.map(row).join('')}</ul>`:'<p class="fx-none">없음</p>'}</section>`).join('')}</div>`; }
 function legendsBlock(tid,mine){ let F=[], L=[]; try{ F=clubFigures(tid); L=clubLegends(tid); }catch(e){} const S=G.legend||{}, T=tshort(tid);
   if(!F.length)return `<p class="fx-none">아직 구단 인물이 없습니다. 한 구단에서 오래 뛰며 큰 기록을 남긴 선수나 우승 감독이 은퇴하면 이곳에 오릅니다.</p>`;

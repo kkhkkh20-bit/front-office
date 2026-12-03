@@ -186,3 +186,11 @@ const CLUB_LORE_FIGS={
     {id:'lore:CA:f4',tier:'fav',name:'어진태',role:'선수',pos:'내야수',career:'창원 2013–2020',summary:'첫 우승 시리즈에서 깜짝 활약한 베테랑 내야수.'},
     {id:'lore:CA:f5',tier:'fav',name:'진하늘',role:'선수',pos:'불펜투수',career:'창원 2014–2019',summary:'마산 시절 불펜의 막내로 응원받은 투수.'}]
 };
+/* 싫어하는 인물 (dis): mild, invented episodes with no single real counterpart (left for the rival, public feud). */
+for(const [k,f] of [
+  [0,{id:'lore:SC:d1',tier:'dis',name:'탁무성',role:'선수',pos:'투수',career:'서울 1996–2001',summary:'FA 직후 같은 구장을 쓰는 라이벌로 떠나 더비 때마다 야유를 받았다.'}],
+  [1,{id:'lore:SH:d1',tier:'dis',name:'편재웅',role:'감독',pos:'감독',career:'하운즈 2012',summary:'부임 첫해 선수단과 공개 갈등을 빚고 시즌 도중 물러났다.'}],
+  [6,{id:'lore:GB:d1',tier:'dis',name:'권오찬',role:'선수',pos:'외야수',career:'광주 2003–2010',summary:'FA로 대구에 가며 남긴 말 한마디로 팬들의 원성을 샀다.'}],
+  [7,{id:'lore:DT:d1',tier:'dis',name:'제갈윤',role:'선수',pos:'투수',career:'대구 1998–2004',summary:'연봉 분쟁 끝에 훈련을 거부하다 트레이드됐다.'}],
+  [8,{id:'lore:BW:d1',tier:'dis',name:'노경탁',role:'선수',pos:'내야수',career:'부산 2005–2012',summary:'주장 완장을 내려놓자마자 라이벌로 이적해 사직의 야유를 받았다.'}]
+])CLUB_LORE_FIGS[k].push(f);

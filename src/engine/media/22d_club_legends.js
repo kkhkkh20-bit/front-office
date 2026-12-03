@@ -30,7 +30,7 @@ function legendMigrate(){ const S=G&&G.legend; if(!S||typeof S!=='object')return
 function legPers(id,loy){ const x=legU('legPers',id)+(Number.isFinite(loy)?(loy-12)/40:0); return x>.64?'loyal':x<.3?'crit':'out'; }
 /* --- who: deterministic, read-only --- */
 let _legC=null;
-function clubLegends(tid){ if(tid==null||typeof G==='undefined'||!G||!team(tid))return []; const key=[G.day,(G.ob||[]).length,(G.legends||[]).length,G.plog&&G.plog.p?Object.keys(G.plog.p).length:0,(G.history||[]).length,(G.retNos||[]).length].join(':');
+function clubLegends(tid){ if(tid==null||typeof G==='undefined'||!G||!team(tid))return []; const key=[G.day,(G.ob||[]).length,(G.legends||[]).length,G.plog&&G.plog.p?Object.keys(G.plog.p).length:0,(G.history||[]).length,(G.retNos||[]).length,(G.discL||[]).length,G.chronN||0].join(':');
   if(!_legC||_legC.g!==G||_legC.k!==key)_legC={g:G,k:key,m:{}}; if(_legC.m[tid])return _legC.m[tid];
   /* owner 12-03: the speaking legends are the club figures of the top two tiers (22e clubFigures) */
   const L=[]; let F=[]; try{ F=clubFigures(tid); }catch(e){}
