@@ -146,8 +146,8 @@ function sqAnswer(p,k,src){ if(!p||p.team==null)return ''; initPers(p); const me
   else { p.mor=clamp((p.mor??60)-5*dk,0,100); let i=0; while(g0<3&&sqGrade(p)<=g0&&i++<60)p.sqD=Math.min(10,Math.round(((p.sqD||0)+.25)*100)/100); line='...알겠습니다. 제 생각도 정리해 보겠습니다.'; fx='기분 하락 · 불만 단계 상승'; if(g0>=3){ sqPublic(p,'no'); fx+=' · 공개 불만'; } }
   SQ_LAST={pid:p.id,line,fx}; if(me&&src==='ai')note('면담',`${p.name}: "${line}" (${fx})`,p.id);
   return `${p.name}: "${line}" ${fx}.`; }
-function sqKept(p,k){ const N=sqStat(); N.k++; grvCut(p,.4); p.sqD=0; if(k!=='pt')p.mor=clamp((p.mor??60)+5,0,100); if(p.team===G.user&&!G.unemp&&k!=='pt')note('면담',`${p.name}: "약속을 지켜 주셔서 감사합니다." 불만이 크게 줄었습니다.`,p.id); }
-function sqBroken(p,k){ sqStat().b++; sqPublic(p,k); }
+function sqKept(p,k){ const N=sqStat(); N.k++; if(k!=='pt')try{ relPlGm(p,p.team,'kpt',6); }catch(e){} /* 12-03 (84c); 'pt' is counted in playPromFinish */ grvCut(p,.4); p.sqD=0; if(k!=='pt')p.mor=clamp((p.mor??60)+5,0,100); if(p.team===G.user&&!G.unemp&&k!=='pt')note('면담',`${p.name}: "약속을 지켜 주셔서 감사합니다." 불만이 크게 줄었습니다.`,p.id); }
+function sqBroken(p,k){ sqStat().b++; if(k!=='pt')try{ relPlGm(p,p.team,'brp',-8); }catch(e){} sqPublic(p,k); }
 /* close teammates: same school, same draft class of the same club, same nationality (foreigners), or long-time teammates of an age */
 function sqClose(p,q){ if(p.school&&p.school===q.school)return true; if(p.foreign&&q.foreign&&p.nat&&p.nat===q.nat)return true;
   const a=p.draft,b=q.draft; if(a&&b&&a.y!=null&&a.y===b.y&&a.tid!=null&&a.tid===b.tid)return true;

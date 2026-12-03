@@ -129,9 +129,11 @@ const DOC_STY={보수형:'복귀를 서두르지 않습니다. 재발을 가장 
 function teamDoc(tid){ tid=tid??G.user; const s='doc'+tid+':'+(team(tid).code||tid); return {name:nameH(s),age:40+Math.floor(u01(s,'da')*20),sty:Object.keys(DOC_STY)[Math.floor(u01(s,'ds')*3)],car:['정형외과 전문의','스포츠의학 전문의','재활의학 전문의','대학병원 스포츠의학센터 출신'][Math.floor(u01(s,'dc')*4)]}; }
 
 /* 좋아하는 인물·싫어하는 인물(사용자 11-14, FM의 Favoured/Disliked personnel처럼). 수치 없이 이름과 사유 한 마디만. 규칙은 i 설명에 */
-const REL_TIP='함께 일한 시간, 선임과 경질, 식사와 연락, 트레이드 결과, 출전 기회가 쌓여 정해집니다. 오래 만나지 않으면 옅어집니다.\n단장끼리 사이가 좋으면 트레이드가 조금 수월하고, 아주 나쁘면 거래하지 않습니다. 감독·코치를 뽑을 때도 단장이 좋아하는 사람을 조금 더 봅니다.';
-function relLikesBox(key){ if(!key||typeof relLikes!=='function')return ''; let R; try{ R=relLikes(key,3); }catch(e){ return ''; } if(!R.like.length&&!R.dis.length)return '';
+const REL_TIP='함께 일한 시간, 선임과 경질, 식사와 연락, 트레이드 결과, 출전 기회, 계약 협상, 선수 요청에 대한 대응, 약속, 방출·트레이드가 쌓여 정해집니다. 오래 만나지 않으면 옅어집니다.\n단장끼리 사이가 좋으면 트레이드가 조금 수월하고, 아주 나쁘면 거래하지 않습니다. 감독·코치를 뽑을 때도 단장이 좋아하는 사람을 조금 더 봅니다.\n선수는 싫어하는 단장에게 연봉을 더 요구하고 FA로 그 구단을 덜 원하며, 사이가 아주 나쁘면 다년계약 협상을 거부합니다. 좋아하는 단장·감독이 있는 구단에는 조금 더 끌립니다.';
+function relLikesBox(key,H,empty){ if(!key||typeof relLikes!=='function')return ''; let R; try{ R=relLikes(key,5); }catch(e){ return ''; } if(!R.like.length&&!R.dis.length)return empty||''; H=H||['좋아하는 인물','싫어하는 인물']; /* 12-03: five each (FM lists); headings vary for our GM */
   const row=x=>`<li>${x.link?`<button class="lnk" data-a="${esc(x.link.a)}" data-v="${esc(x.link.v)}">${esc(x.n)}</button>`:`<b>${esc(x.n)}</b>`} <span class="small muted">${esc(x.r)} · ${esc(x.w)}</span></li>`;
   const sec=(h,L,tip)=>L.length?`<div class="ps-s rel-likes"><div class="eyebrow">${h}${tip?hiI(REL_TIP):''}</div><ul class="ps-l">${L.map(row).join('')}</ul></div>`:'';
-  return `<div class="rel-likes-box">${sec('좋아하는 인물',R.like,true)}${sec('싫어하는 인물',R.dis,!R.like.length)}</div>`; }
+  return `<div class="rel-likes-box">${sec(H[0],R.like,true)}${sec(H[1],R.dis,!R.like.length)}</div>`; }
+/* our GM profile: who favours / dislikes us (the graph is symmetric) */
+function relMeCard(){ return csec('나를 보는 사람들',relLikesBox('me',['나를 좋아하는 인물','나를 싫어하는 인물'],'<p class="small muted">아직 단장님을 특별히 좋아하거나 싫어하는 사람이 없습니다.</p>')); }
 function relLikesCard(k){ try{ return relLikesBox(relCardKey(k)); }catch(e){ return ''; } }
