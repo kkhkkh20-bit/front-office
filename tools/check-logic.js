@@ -14793,6 +14793,21 @@ T('[perf 12-04 long saves] retirement-year lookups use one index (same answers a
   undo();
   ok(JSON.stringify(G)===before,'archive books not rolled back'); ok(G.arch[910001]===oldRec&&G.arch[910004]===newRec&&newRec.age===33&&newRec.rows.length===1,'records keep identity and recent edits roll back'); ok(L0.length===n0+3,'chronicle length');
   for(const id of [910001,910002,910003,910004])delete G.arch[id]; L0.splice(n0); delete G.awards[y-5]; });
+T('[12-04 연대기 요약] club chronicle detail older than 30 seasons (moves, coach/scout/analyst, military, draft after round 1) becomes one summary per club/season/kind; protected kinds, round-1 picks, entries still in G.chron and single entries stay; counts add up; idempotent; no RNG',()=>{ fresh(); chronArchiveInit();
+  const keep0=JSON.stringify(G.clubHist), chron0=(G.chron||[]).slice(), y=G.year-40, mk=(id,k,t,extra)=>Object.assign({id,y,d:100,tid:0,k,t,ref:null,gm:0},extra||{});
+  const P={aw:mk('cht1','award','홍길동 MVP'),re:mk('cht2','retire','홍길동 은퇴',{ref:77}),mg:mk('cht3','mgr','김감독 감독 경질'),fa:mk('cht4','fac','시설 완공',{source:'facility:fac:완공:x:1:1'}),d1:mk('cht5','draft','신인 1라운드 3순위 박일번(투수, 18세) 지명'),mil:mk('cht6','mil','송군인 현역 입대'),live:mk('cht7','move','이살아(투수, 20세) · 방출')};
+  const R={m1:mk('chr1','move','강이동(투수, 27세) · 무적 영입'),m2:mk('chr2','move','박이동(포수, 30세) · FA',{gm:1}),m3:mk('chr3','move','최이동 · 방출'),c1:mk('chr4','coach','정코치 수비코치 영입'),c2:mk('chr5','coach','오코치 수비코치 계약 종료'),d5:mk('chr6','draft','신인 5라운드 2순위 김오번(내야수, 18세) 지명'),d6:mk('chr7','draft','신인 11라운드 2순위 이십일(투수, 18세) 지명')};
+  const L=G.clubHist[0]=G.clubHist[0]||[]; L.push(...Object.values(P),...Object.values(R)); G.chron.push(P.live); const n0=L.length;
+  let calls=0; const mr=Math.random; Math.random=()=>{calls++;return mr();}; const fr=typeof FO_RNG!=='undefined'?FO_RNG:null; if(fr)FO_RNG=()=>{calls++;return fr();};
+  let a,b,c; try{ a=chronSummarize(); var once=JSON.stringify(G.clubHist); b=chronSummarize(); var twice=JSON.stringify(G.clubHist); L2=G.clubHist[0]; L2.push(mk('chr8','move','윤추가 · 방출')); c=chronSummarize(); }finally{ Math.random=mr; if(fr)FO_RNG=fr; }
+  var L2; const S=k=>G.clubHist[0].filter(x=>x.sumN&&x.y===y&&x.k===k);
+  ok(calls===0,'RNG used '+calls); ok(a===7,'summarized '+a); ok(b===0&&once===twice,'not idempotent'); ok(c===1,'merge new raw '+c);
+  for(const x of Object.values(P))ok(G.clubHist[0].includes(x),'protected entry gone: '+x.t);
+  ok(S('move').length===1&&S('move')[0].sumN===4&&S('move')[0].t.includes('이적·계약 기록 4건 (요약)')&&S('move')[0].gm===1,'move summary '+JSON.stringify(S('move')));
+  ok(S('coach').length===1&&S('coach')[0].sumN===2,'coach summary'); ok(S('draft').length===1&&S('draft')[0].sumN===2&&/2명/.test(S('draft')[0].t),'draft summary'); ok(!S('mil').length,'single entry stays raw');
+  const raw=G.clubHist[0].filter(x=>x.y===y&&!x.sumN).length, sum=G.clubHist[0].filter(x=>x.y===y&&x.sumN).reduce((t,x)=>t+x.sumN,0); ok(raw+sum===Object.keys(P).length+Object.keys(R).length+1,'counts '+raw+'+'+sum); void n0;
+  ok(retiredYearOf({id:77})===y,'retire entry still read'); ok(clubChron(0).some(x=>x.sumN),'summary shows in club chronicle');
+  G.clubHist=JSON.parse(keep0); G.chron=chron0; _chronGame=null; });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
