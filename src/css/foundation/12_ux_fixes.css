@@ -834,3 +834,4 @@ button.ne-fn:hover{border-color:var(--acc,#6aa8ff)}.ne-fn.ret{opacity:.45;text-d
 /* 카드 안 스크롤 표시(01_layout ovfMark): 더 있으면 아래 22px를 흐리게 */
 #app .ovf:not(.ovf-end){-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 22px),transparent)}
 .me-tb{display:flex;flex-direction:column;min-height:0}.me-tb>.me-tb-b{flex:1;min-height:0;overflow:auto;margin-top:8px;scrollbar-width:thin}.me-tb>.me-tb-b .card{box-shadow:none;border:0;padding:0;background:none}
+@media (max-width:420px){ /* 12-03: phone top bar names the section (훈련·육성, 데이터 분석 …) in full */ #app .top .club{flex:1 1 auto;min-width:92px} #app .top .club>div{min-width:0} #app .top .club b{font-size:14px;letter-spacing:-.05em;text-overflow:clip;white-space:normal;line-height:1.1;word-break:keep-all} #app .top .club b .cb-v{display:none} #app .goset .continue .cl i{max-width:60px} #app .goset .continue{min-width:0;flex:0 1 auto} }
