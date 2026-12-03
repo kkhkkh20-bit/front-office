@@ -210,6 +210,24 @@ function ovClubRosterLineup(players,kind,lg,c,y){
   const L=ovrClubLineup(lg,c),people=new Map(players.map(p=>[String(p.id),p])),group=(title,rows)=>`<section class="ov-public-depth-group"><h4>${title}</h4>${rows.map(r=>{const p=people.get(String(r.id));return p?`<div class="ov-public-depth-row"><b>${r.order?r.order+'번':esc(r.role)}</b>${ovClubRosterName(p,true)}<span>${esc(r.pos?POSK[r.pos]||r.pos:p.pos)}</span></div>`:'';}).join('')||'<p class="muted">명단 없음</p>'}</section>`;
   return `<p class="small muted">구단이 매주 정하는 기본 선발 타순·투수 보직입니다. 능력은 관찰한 범위만 표시하며, 승격·강등·트레이드도 같은 선수 번호로 이어집니다.</p><div class="ov-public-depth" data-overseas-lineup="${lg}:${c}">${kind!=='P'?group('선발 타순',L.batting):''}${kind!=='B'?group('선발 로테이션',L.rotation)+group('불펜 보직',L.bullpen):''}</div>`;
 }
+/* owner 12-03 (FM other-club 전술 tab): the club's current lineup on our lineup field (58_lineup_field.js) + the same order/rotation/bullpen lists as the roster's 기본 선발·보직 view */
+function ovClubLineupPage(lg,c,y,players){ const V=`data-ov-club="${lg}:${c}" data-ov-club-tab="lineup"`;
+  if(y!==G.year)return `<section class="club-page-body ws-own ov-club-card ov-lineup-page" ${V}>${emptyState('라인업은 현재 시즌만 공개됩니다. 지난 시즌은 선수단·역사 탭에서 확인하세요.')}</section>`;
+  let L=null; try{ L=ovrClubLineup(lg,c); }catch(e){} if(!L)return `<section class="club-page-body ws-own ov-club-card ov-lineup-page" ${V}>${emptyState('공개된 라인업이 없습니다.')}</section>`;
+  const pm=new Map(players.map(p=>[String(p.id),p])), card=(x,pos,no)=>{ const p=pm.get(String(x.id)); if(!p)return null; return {p:null,name:p.name,pos,no,btn:`data-a="ovlPlayer" data-v="${esc(String(p.id))}"`,av:ovPortrait((ovPlayerData(p.id)||{}).e||{i:p.id,n:p.name},true),ovH:''}; };
+  const used=new Set(), rows=[]; for(const x of L.batting){ const pos=LF_SPOT[x.pos]&&x.pos!=='P'&&!used.has(x.pos)?x.pos:null; if(!pos)continue; const r=card(x,pos,x.order); if(r){ used.add(pos); rows.push(r); } }
+  const sp=L.rotation[0]?card(L.rotation[0],'P',0):null;
+  const field=lineupField({tid:null,name:ovlNm(lg,c),badge:ovBadge(lg,c,30),col:'#2b5b8a',sub:'기본 선발 타순 · 1선발',rows,sp});
+  return `<section class="club-page-body ws-own ov-club-card ov-lineup-page" ${V}><div class="ov-club-scroll"><div class="ov-lineup-grid"><section class="card"><h3 class="sec">포지션 배치도</h3>${field}<p class="small muted">선수를 누르면 선수 정보를 봅니다.</p></section><section class="card ov-public-roster">${ovClubRosterLineup(players.map(p=>ovClubRosterPerson(p,y)),'all',lg,c,y)}</section></div></div></section>`; }
+/* 일정·결과: overseas leagues keep the season record and the last game days only (35k_ovs_games OVG_KEEP); opponents are drawn on each game day, so future matchups do not exist */
+function ovClubSchedPage(lg,c,y){ const V=`data-ov-club="${lg}:${c}" data-ov-club-tab="sched"`, L=G.ovl&&G.ovl[lg], gm=L&&L.cur&&L.cur.y===G.year?L.cur.gm:null, r=ovlTeamRec(lg,c,G.year), F=clubProfileFact;
+  const nm=id=>{ if(id==null)return '—'; const e=wpsGet(id); return e?esc(e.n):'—'; }, tm=k=>`<button class="lnk" data-a="ovlClub" data-v="${lg}:${k}">${ovBadge(lg,k,16)} ${esc(ovlNm(lg,k))}</button>`;
+  const games=gm?gm.last.flatMap(D=>D.g.map(g0=>{ const x=Array.isArray(g0)?{h:g0[0],a:g0[1],rh:g0[2],ra:g0[3],sh:g0[4],sa:g0[5]}:g0; if(x.h!==c&&x.a!==c)return ''; const home=x.h===c, me=home?x.rh:x.ra, op=home?x.ra:x.rh;
+    return `<tr><td>${dmd(D.d)}</td><td>${home?'홈':'원정'}</td><td><span class="ch-op">${tm(home?x.a:x.h)}</span></td><td class="${me>op?'good':'bad'}"><b>${me>op?'승':'패'}</b> ${me}-${op}</td><td class="small">${nm(home?x.sh:x.sa)}</td></tr>`; })).join(''):'';
+  const gp=gm?gm.W[c]+gm.Lo[c]:null, tot=OVL_G[lg]||null;
+  const sum=`<section class="card"><h3>올해 성적 <span class="small muted">${G.year}년</span></h3><dl class="club-profile-facts">${F('성적',r?`${r.w}승 ${r.l}패`:null)}${F('순위',r?`${esc(r.dn)} ${r.rk}위${r.live?' · 진행 중':''}`:null)}${F('치른 경기',gp!=null?`${gp}${tot?' / '+tot:''}경기`:null)}${F('남은 경기',gp!=null&&tot?Math.max(0,tot-gp)+'경기':null)}${F('득점',gm?String(gm.RS[c]):null)}${F('실점',gm?String(gm.RA[c]):null)}</dl><p class="small muted">해외 리그는 경기일마다 대진을 정해 남은 경기의 상대는 공개되지 않습니다. 정규 시즌은 3월 27일~9월 28일입니다.</p>${y!==G.year?`<p class="small muted">${y}년 시즌 성적은 역사 탭에 있습니다.</p>`:''}</section>`;
+  const res=`<section class="card"><h3>최근 경기</h3>${games?`<div class="ch-tw"><table class="tbl"><thead><tr><th>날짜</th><th>장소</th><th>상대</th><th>결과</th><th>선발</th></tr></thead><tbody>${games}</tbody></table></div><p class="small muted">최근 경기일 결과만 보관됩니다.</p>`:chNone(gm?'최근 경기 기록이 없습니다.':'이번 시즌 경기 기록이 없습니다.')}</section>`;
+  return `<section class="club-page-body ws-own ov-club-card" ${V}><div class="ov-club-scroll"><div class="ch-sched">${sum}${res}</div></div></section>`; }
 function ovClubPageBody(value,tab){
   const [lg,rawC,rawY]=String(value).split(':'),c=Number(rawC),years=OVL_C[lg]&&G.ovl?.[lg]?ovlYears(lg):[];
   if(!OVL_C[lg]||!Number.isInteger(c)||c<0||c>=OVL_C[lg].length)return emptyState('구단을 찾을 수 없습니다.');
@@ -226,6 +244,8 @@ function ovClubPageBody(value,tab){
   const rosterSec=`<section class="ov-card-section ov-public-roster"><h3>${y} 선수단 <span class="small muted">전체 ${players.length}명 · 표시 ${shown.length}명</span></h3>${filters}${note}${list}</section>`;
   /* owner 12-03: 구단 정보 · 선수단 · 역사 are the page's top tabs (shell second row); this returns one tab's body */
   if(tab==='home')return ovClubFm(lg,c,y,players);
+  if(tab==='lineup')return ovClubLineupPage(lg,c,y,players);
+  if(tab==='sched')return ovClubSchedPage(lg,c,y);
   return `<section class="club-page-body ws-own ov-club-card" data-ov-club="${lg}:${c}" data-ov-club-tab="${tab}">${tab==='rec'?`<div class="ov-club-scroll"><div class="ov-public-club-summary">${facts}<p class="small muted">${titles.length?'우승 · '+titles.join(', '):'보관된 우승 기록이 없습니다.'}</p></div>${ovClubRecords(lg,c)}<div class="ov-card-actions"><button class="btn" data-a="ovlTeam" data-v="${lg}:${c}:${y}">리그 순위 보기</button></div></div>`:`${affiliates?`<div class="ov-club-aff">${affiliates}${y===G.year?r40ClubH(lg,c):''}</div>`:''}${rosterSec}`}</section>`;
 }
 Object.assign(A,{

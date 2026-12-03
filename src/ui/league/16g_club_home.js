@@ -47,8 +47,8 @@ function chFaces(tid){ try{ if(tid==null||tid===G.user&&!G.unemp)return; clubFac
 { const L0=A.lteam, R0=A.lteamRos, T0=A.teamInspect; Object.assign(A,{ lteam(v){ if(v!=='')chFaces(+v); return L0.call(A,v); }, lteamRos(v){ if(v!=='')chFaces(+v); return R0.call(A,v); }, teamInspect(v){ chFaces(Number(v)); return T0.call(A,v); } }); }
 Object.assign(A,{
   chTab(v){ const insp=UI.clubInspect!=null&&UI.clubInspect!==G.user;
-    if(insp){ A.teamInspectTab(v==='home'?'overview':v==='list'||v==='depth'?'roster':v); return; }
+    if(insp){ A.teamInspectTab(v==='home'?'overview':v==='list'?'roster':v==='depth'?'lineup':v); return; }
     if(v==='chron'){ const tid=UI.rosterTeam; if(tid!=null){ A.teamInspect(tid); A.teamInspectTab('chron'); } return; }
     UI.it=UI.it||{}; UI.it.roster=v; render(); },
-  ovClubTab(v){ if(!ovClubPageKey())return; UI.clubExtTab=['home','roster','rec'].includes(v)?v:'home'; render(); } /* owner 12-03: page tab (16h_club_page.js) */
+  ovClubTab(v){ if(!ovClubPageKey())return; UI.clubExtTab=['home','roster','lineup','sched','rec'].includes(v)?v:'home'; render(); } /* owner 12-03: page tab (16h_club_page.js) */
 });

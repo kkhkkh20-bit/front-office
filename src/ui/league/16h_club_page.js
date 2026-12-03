@@ -12,7 +12,7 @@ const clubExtOn=()=>UI.tab==='club'&&UI.clubInspect==null&&!!clubExtParse();
 function clubPageOn(){ return UI.tab==='club'&&(UI.clubInspect!=null||clubExtOn()); }
 function ovClubPageKey(){ const p=clubExtOn()?clubExtParse():null; return p&&p.k==='ovs'?p.lg+':'+p.c:null; }
 function schPageName(){ const p=clubExtOn()?clubExtParse():null; return p&&p.k==='sch'?p.n:null; }
-const CLUB_EXT_TABS={ovs:[['home','구단 정보'],['roster','선수단'],['rec','역사']],sch:[['home','학교 정보'],['roster','선수단'],['res','경기·대회'],['tie','구단과의 관계']]};
+const CLUB_EXT_TABS={ovs:[['home','구단 정보'],['roster','선수단'],['lineup','라인업'],['sched','일정·결과'],['rec','역사']],sch:[['home','학교 정보'],['roster','선수단'],['res','경기·대회'],['tie','구단과의 관계']]};
 function clubPageTabList(){
   if(UI.tab==='club'&&UI.clubInspect!=null)return {list:CLUB_PROFILE_TABS,cur:UI.clubInspectTab||'overview',act:'teamInspectTab'};
   const p=clubExtOn()?clubExtParse():null; if(!p)return null;
