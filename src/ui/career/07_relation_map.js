@@ -103,7 +103,7 @@ function peopleStep(d){
   else A.person(next);
   sheetScrollTo(y);
 }
-function personSheet(k){ if(String(k).startsWith('ovp:'))return ovPlayerSheet(String(k).slice(4)); if(String(k).startsWith('ovc:'))return ovClubSheet(String(k).slice(4)); const gs=relPeople(); let x=null; for(const [,L] of gs)for(const y of L)if(y.k===k)x=y; if(!x)x=personX(k); if(!x)return '';
+function personSheet(k){ if(String(k).startsWith('ovp:'))return ovPlayerSheet(String(k).slice(4)); if(String(k).startsWith('ovc:')){ const v=String(k).slice(4); setTimeout(()=>{ if(UI.person===k){ UI.person=null; A.ovlClub(v); } },0); return ''; } /* owner 12-03: clubs are pages now (16h_club_page.js) */ const gs=relPeople(); let x=null; for(const [,L] of gs)for(const y of L)if(y.k===k)x=y; if(!x)x=personX(k); if(!x)return '';
   const t=team(G.user); const sec=(h,b)=>b?`<div class="ps-s"><div class="eyebrow">${h}</div>${b}</div>`:'';
   const btn=(l,a,v,pri)=>`<button class="btn ${pri?'primary':''}" data-a="${a}" data-v="${v}">${l}</button>`;
   let info=x.info||'', infoPF=null, moves=[], fx=[], acts=x.acts||[], recent=''; /* infoPF: 인물 카드 틀이 있을 때 카드와 겹치는 줄을 뺀 정보 */ /* info·acts: 떠난 사람 카드(personGone) */

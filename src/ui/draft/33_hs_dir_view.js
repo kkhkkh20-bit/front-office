@@ -94,27 +94,29 @@ function hsDirView(){ const J=hsDir(); if(!J)return hsdOpenView();
   const body=it.cur==='staff'?hsdStaffView(J,S):it.cur==='fac'?hsdFacView(J,S):it.cur==='rec'?hsdRecView(J,S):it.cur==='game'?hsdGameView(J,S):it.cur==='tr'?hsfTrainView(J,S):hsdFinView(J,S);
   return `<div class="hsj">${head}${it.bar}${body}</div>`; }
 /* school screen card: facilities, league support, pro farm support, donations (every school, 91b_school_rules) */
-function schSupportCard(S){ if(!S)return ''; const fc=schFac(S), tx=schFacTxt(S), L=S.ls&&S.ls.y===G.year?S.ls:null, ban=schLsBan(S);
+function schSupportBody(S){ if(!S)return ''; const fc=schFac(S), tx=schFacTxt(S), L=S.ls&&S.ls.y===G.year?S.ls:null, ban=schLsBan(S);
   const farm=Object.entries(S.farm||{}).filter(([t,y])=>y===G.year).map(([t])=>tshort(+t)); const why=G.unemp?'':schFarmWhy(S,G.user);
   const btn=G.unemp||teamArea(G.user)!==S.area?'':schFarmOn(S,G.user)?' <span class="small muted">올해 팜 지원 중</span>':` <button class="btn small" data-a="schFarm" data-v="${esc(S.n)}"${why?` disabled title="${esc(why)}"`:''}>팜 지원 ${money(SCH_FARM_COST)}</button>`;
-  return csec(`명성·시설·지원 ${hiI(`학교 명성: 전력·최근 전국대회 성적·프로 졸업생 수와 수준·최근 지명. 신입생 선호·동문 후원·후원 제안에 들어갑니다.
-시설: 겨울 성장(전국 평균과 견준 만큼)·부상·신입생 선호에 들어갑니다. 노후되면 효과 절반.\n리그 지원: 지명된 졸업생 계약금의 7%를 장비로 받습니다. 졸업생이 해외 구단과 바로 계약하면 ${SCH_LS_BAN}년 동안 리그 지원과 프로 팜 지원을 받지 못합니다.\n프로 팜 지원: 연고 권역 학교, 구단마다 한 해 ${SCH_FARM_MAX}곳, ${money(SCH_FARM_COST)}. 장비·코치 파견으로 겨울 성장 +${SCH_FARM_G}, 친분 +12, 그 학교 후보 평가 오차가 줄어듭니다. AI 구단도 같은 규칙.`)}`,
-    `<p class="small">학교 명성 <b>${hsPrestige(S.n)}</b> ${hsPrestigeLbl(hsPrestige(S.n))}</p><p class="small">${tx.length?tx.map(t=>`<span class="pill">${esc(t)}</span>`).join(' '):'<span class="muted">시설 없음</span>'}</p>
+  return `<p class="small">학교 명성 <b>${hsPrestige(S.n)}</b> ${hsPrestigeLbl(hsPrestige(S.n))}</p><p class="small">${tx.length?tx.map(t=>`<span class="pill">${esc(t)}</span>`).join(' '):'<span class="muted">시설 없음</span>'}</p>
     <p class="small">${ban?`<span class="bad">리그 지원 중단 ~${S.lsb.until-1}</span> <span class="muted">(${esc(S.lsb.who)} 해외 직행)</span>`:`리그 지원 ${G.year}: ${L?`${money(L.amt)} (${L.n}명)`:'-'}`}${farm.length?` · 팜 지원 ${esc(farm.join(', '))}`:''}${btn}</p>
-    ${(S.don||[]).length?`<p class="small muted">${S.don.slice(0,3).map(d=>`${d.y} ${esc(d.who)} ${money(d.amt)}(${esc(d.why)})`).join(' · ')}</p>`:''}`); }
+    ${(S.don||[]).length?`<p class="small muted">${S.don.slice(0,3).map(d=>`${d.y} ${esc(d.who)} ${money(d.amt)}(${esc(d.why)})`).join(' · ')}</p>`:''}`; }
+const schSupportHelp=()=>`학교 명성: 전력·최근 전국대회 성적·프로 졸업생 수와 수준·최근 지명. 신입생 선호·동문 후원·후원 제안에 들어갑니다.
+시설: 겨울 성장(전국 평균과 견준 만큼)·부상·신입생 선호에 들어갑니다. 노후되면 효과 절반.\n리그 지원: 지명된 졸업생 계약금의 7%를 장비로 받습니다. 졸업생이 해외 구단과 바로 계약하면 ${SCH_LS_BAN}년 동안 리그 지원과 프로 팜 지원을 받지 못합니다.\n프로 팜 지원: 연고 권역 학교, 구단마다 한 해 ${SCH_FARM_MAX}곳, ${money(SCH_FARM_COST)}. 장비·코치 파견으로 겨울 성장 +${SCH_FARM_G}, 친분 +12, 그 학교 후보 평가 오차가 줄어듭니다. AI 구단도 같은 규칙.`;
+function schSupportCard(S){ return S?csec(`명성·시설·지원 ${hiI(schSupportHelp())}`,schSupportBody(S)):''; } /* owner 12-03: body split out for the club page cards */
 /* school screen card: club ties (91c_school_ties). Our relation, closest clubs, this year's ties, alumni, clinic / practice-game buttons */
 const SCH_TIE_K={c:'클리닉',p:'연습경기',v:'졸업생 방문'};
-function schTieCard(S){ if(!S)return ''; const me=G.user, r=schRelPeek(S,me), A=schTieAlumni()[S.n]||{n:0,st:0,L:[]}, c=S.coach;
+function schTieBody(S){ if(!S)return ''; const me=G.user, r=schRelPeek(S,me), A=schTieAlumni()[S.n]||{n:0,st:0,L:[]}, c=S.coach;
   const our=[schGave(S,me)?'장비 후원':'',schFarmOn(S,me)?'팜 지원':'',schTieDone(S,me,'c')?'클리닉':'',schTieDone(S,me,'p')?'연습경기':''].filter(Boolean);
   const top=schTieTop(S,3).map(x=>`${esc(tshort(x.tid))} <b>${x.r}</b>`).join(' · ');
   const btn=k=>{ const T=SCH_TIE[k], w=schTieWhy(S,me,k); return schTieDone(S,me,k)?`<span class="small muted">올해 ${T.n} 함</span>`:`<button class="btn small" data-a="${k==='c'?'schClinic':'schPrac'}" data-v="${esc(S.n)}"${w?` disabled title="${esc(w)}"`:''}>${T.n} ${money(T.cost)}</button>`; };
   const log=(S.tl||[]).slice(0,4).map(x=>`${x.y} ${esc(tshort(x.t))} ${esc(SCH_TIE_K[x.k]||'')}${x.who?' '+esc(x.who):''}`).join(' · ');
-  const help=`친분은 장비 후원(+8), 팜 지원(+12), 코칭 클리닉(+${SCH_TIE.c.rel}, 모교 출신 코치면 +${SCH_TIE.c.rel+SCH_TIE.c.alum}), 2군 연습경기(+${SCH_TIE.p.rel}), 스카우트 방문·지명으로 천천히 오르고, 안 챙기면 해마다 조금씩 식습니다.\n클리닉: 11~2월, 2군 코치 한 명이 하루 지도. 한 해 ${SCH_TIE.c.max}곳. 다음 겨울 그 학교 선수 성장이 아주 조금 오릅니다.\n연습경기: 4~9월, 같은 지역 학교만. 한 해 ${SCH_TIE.p.max}곳. 그 학교 선수들을 한 번 더 봅니다.\n친분 ${SCH_TIE_CLOSE} 이상이면: 그 학교 선수 평가가 더 정확하고, 우리가 지명한 선수가 조금 더 반기고, 그 학교 출신 FA가 우리를 조금 더 좋게 보고, 해외 직행 설득에 감독이 거듭니다. 보장되는 것은 없습니다.\n모든 구단이 같은 규칙입니다.`;
-  return csec(`구단과의 관계 ${hiI(help)}`,`<p class="small">우리 친분 <b>${r}</b> ${schRelLbl(r)}${our.length?` · 올해 ${esc(our.join(', '))}`:''}</p><div class="scm-bar"><i style="width:${r}%;background:${netCol(r)}"></i></div>
+  return `<p class="small">우리 친분 <b>${r}</b> ${schRelLbl(r)}${our.length?` · 올해 ${esc(our.join(', '))}`:''}</p><div class="scm-bar"><i style="width:${r}%;background:${netCol(r)}"></i></div>
     <p class="small">가까운 구단 ${top}</p>
     <p class="small">프로 졸업생 ${A.n}명${A.st?` · 최근 수상 ${A.st}명(${A.L.slice(0,3).map(p=>`<button class="lnk" data-a="player" data-v="${p.id}">${esc(p.name)}</button>`).join(', ')})`:''}${c&&c.ob&&c.alma?` · 감독 ${esc(c.name)} 모교 출신 프로 OB`:''}</p>
     ${G.unemp?'':`<p class="row gap sct-act">${btn('c')}${btn('p')}<span class="small muted">올해 클리닉 ${schTieCnt(me,'c')}/${SCH_TIE.c.max} · 연습경기 ${schTieCnt(me,'p')}/${SCH_TIE.p.max}</span></p>`}
-    ${log?`<p class="small muted">최근 교류 ${log}</p>`:''}`); }
+    ${log?`<p class="small muted">최근 교류 ${log}</p>`:''}`; }
+const schTieHelp=()=>`친분은 장비 후원(+8), 팜 지원(+12), 코칭 클리닉(+${SCH_TIE.c.rel}, 모교 출신 코치면 +${SCH_TIE.c.rel+SCH_TIE.c.alum}), 2군 연습경기(+${SCH_TIE.p.rel}), 스카우트 방문·지명으로 천천히 오르고, 안 챙기면 해마다 조금씩 식습니다.\n클리닉: 11~2월, 2군 코치 한 명이 하루 지도. 한 해 ${SCH_TIE.c.max}곳. 다음 겨울 그 학교 선수 성장이 아주 조금 오릅니다.\n연습경기: 4~9월, 같은 지역 학교만. 한 해 ${SCH_TIE.p.max}곳. 그 학교 선수들을 한 번 더 봅니다.\n친분 ${SCH_TIE_CLOSE} 이상이면: 그 학교 선수 평가가 더 정확하고, 우리가 지명한 선수가 조금 더 반기고, 그 학교 출신 FA가 우리를 조금 더 좋게 보고, 해외 직행 설득에 감독이 거듭니다. 보장되는 것은 없습니다.\n모든 구단이 같은 규칙입니다.`;
+function schTieCard(S){ return S?csec(`구단과의 관계 ${hiI(schTieHelp())}`,schTieBody(S)):''; } /* owner 12-03: body split out for the club page cards */
 Object.assign(A,{
   hsdTake(v){ const e=hsDirTake(v); toast(e||`${v} 야구부 운영 이사가 되었습니다.`); UI.it=UI.it||{}; UI.it.amhub='dir'; save(); render(); },
   hsdQuit(){ const e=hsDirQuit(); toast(e||'운영 이사에서 물러났습니다.'); save(); render(); },

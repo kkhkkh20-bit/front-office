@@ -16,7 +16,7 @@ const OUT=process.env.OV_WILL_1130_OUT||path.join(os.tmpdir(),'overseas-will-113
    /* the AAA club with the most willing current roster players */
    let best=null;for(let c=0;c<OVL_C.AAA.length;c++){const L=ovClubPlayers('AAA',c,G.year).map(p=>ovClubRosterPerson(p,G.year)).filter(p=>p.W);const n=L.length;if(!best||n>best.n)best={c,n,v30:L.filter(p=>p.W.v>=30).length,free:L.filter(p=>p.free).length};}
    UI.ovClubTab='roster';UI.ovClubFilter={key:'AAA:'+best.c,kind:'all',pos:'all',view:'record',layout:'list',will:'all'};UI.ovFiltOpen=true;render();return best;});
-  await page.evaluate(c=>{closeSheets();A.ovlClub('AAA:'+c);UI.ovClubTab='roster';renderSheet();},pick.c);await page.locator('.ov-club-card').waitFor();
+  await page.evaluate(c=>{closeSheets();A.ovlClub('AAA:'+c);A.ovClubTab('roster'); /* 12-03: page tab (old: UI.ovClubTab + renderSheet on the card) */},pick.c);await page.locator('.ov-club-card').waitFor();
   const t=async(name,fn)=>{try{await fn();console.log('PASS '+width+'x'+height+' '+name);}catch(e){fails++;console.error('FAIL '+width+'x'+height+' '+name+': '+e.message.split('\n')[0]);}};
   const rows=()=>page.$$eval('.ov-public-table tr[data-ov-player]',T=>T.map(tr=>({id:tr.dataset.ovPlayer,will:tr.querySelector('.ov-will-cell')?.textContent.trim()})));
   await t('roster rows carry a 한국행 cell matching kboWillOf',async()=>{

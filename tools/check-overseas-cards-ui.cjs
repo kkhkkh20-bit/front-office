@@ -31,22 +31,23 @@ const {chromium}=require('playwright'),{buildSite}=require('./build-site.cjs'),{
    if(await page.evaluate(()=>ovlFrac(G.year)===0))assert.ok(expected.years.every(y=>y<expected.year),'No preseason forecast is presented as a played season');
    if(process.env.SHOT){fs.mkdirSync(process.env.SHOT,{recursive:true});await page.screenshot({path:path.join(process.env.SHOT,`overseas-player-${width}.png`)});}
    const oldest=page.locator('.wps-ht [data-a="ovlClub"]').last(),oldestValue=await oldest.getAttribute('data-v');
-   await oldest.click();assert.ok((await page.locator('.ov-club-card').innerText()).includes(oldestValue.split(':')[2]),'Player history keeps its year even without saved club standings');
-   await page.locator('#sheet [data-a="detailBack"]').click();
+   await oldest.click();assert.ok((await page.locator('main.content .ov-club-card').innerText()).includes(oldestValue.split(':')[2]),'Player history keeps its year even without saved club standings');
+   await page.locator('[data-a="clubBack"]:visible').first().click(); /* owner 12-03: clubs are full pages (old: a card in the sheet) */ /* ‹ 이전 returns to the player card */
    if(expected.state==='stat')assert.ok((await page.locator('.ov-card-report').innerText()).includes('기록만'));
    await page.locator('.ov-player-card [data-a="ovwT"]').click();
    assert.ok(await page.evaluate(id=>G.ovw.some(w=>String(w.id)===String(id)),data.world),'Watch action uses the real watch list');
    await page.locator('.ov-player-hero [data-a="ovlClub"]').click();
-   assert.equal(await page.locator('.ov-club-card h2').innerText(),data.club);
+   assert.equal((await page.locator('.fm-context strong:visible, .club-page-head h1:visible').first().innerText()).trim(),data.club); /* owner 12-03: clubs are full pages (old: a card in the sheet) */ /* the header names the club */
    /* The roster now starts with batters; choose all players before testing complete club membership. */
+   await page.locator('nav.club-page-tabs [data-a="ovClubTab"][data-v="roster"]:visible').click(); /* 12-03: a plain club link opens 구단 정보 first; the roster is the page's 선수단 top tab */
    await page.locator('.ov-public-kind [data-a="ovClubKind"][data-v="all"]').click();
    assert.ok(await page.locator(`.ov-club-card [data-a="ovlPlayer"][data-v="${data.world}"]`).isVisible(),'Known current roster is available before opening day');
    if(process.env.SHOT)await page.screenshot({path:path.join(process.env.SHOT,`overseas-club-${width}.png`)});
    const rosterIds=await page.locator('.ov-club-card [data-a="ovlPlayer"]').evaluateAll(nodes=>nodes.map(n=>n.dataset.v));
    assert.ok(data.publicClub.length>=28&&data.publicClub.every(id=>rosterIds.includes(String(id))),'Club roster exposes every public player identity at normal scouting');
    await page.locator(`.ov-club-card [data-a="ovlPlayer"][data-v="${data.world}"]`).click();
-   await page.locator('#sheet [data-a="detailBack"]').click();assert.ok(await page.locator('.ov-club-card').isVisible());
-   await page.locator('#sheet [data-a="detailBack"]').click();assert.ok(await page.locator('.ov-player-card').isVisible());
+   await page.locator('#sheet [data-a="detailBack"]').click();assert.ok(await page.locator('main.content .ov-club-card').isVisible());
+   await page.locator('[data-a="clubBack"]:visible').first().click();assert.ok(await page.locator('.ov-player-card').isVisible()); /* owner 12-03: clubs are full pages (old: a card in the sheet) */
    await page.locator('#sheet [data-a="detailBack"]').click();assert.equal(await page.locator('#sheet .sheet').count(),0);
    assert.equal(await page.evaluate(()=>JSON.stringify(G.wps.L)),expected.source,'Reading cards does not alter source abilities or records');
    await page.evaluate(()=>{A.itab('ovlv:stand');A.itab('ovls:AAA');A.itab('ovlh:pl');});
@@ -56,14 +57,14 @@ const {chromium}=require('playwright'),{buildSite}=require('./build-site.cjs'),{
    assert.equal(await page.locator('.ov-player-card h2').innerText(),data.poolName);
    assert.equal(await page.locator('.ov-player-card [data-a="ovqAsk"]').count(),1,'Candidate inquiry remains available');
    await page.locator('.ov-player-hero [data-a="ovlClub"]').click();
-   assert.match(await page.locator('.ov-club-card').innerText(),/미국 프로야구.*산하/s); /* old→new: fictional league names (owner 11-24) */
-   await page.locator('.ov-club-card p [data-a="ovlClub"]').first().click();assert.match(await page.locator('.ov-club-card .eyebrow').innerText(),/미국 프로야구/); /* old→new: fictional league names (owner 11-24) */
-   await page.locator('.ov-card-actions [data-a="ovlTeam"]').click();assert.equal(await page.locator('#sheet .sheet').count(),0);
+   assert.match(await page.locator('main.content').innerText(),/미국 프로야구/); /* old→new: fictional league names (owner 11-24) */
+   await page.locator('main.content [data-a="ovlClub"]').first().click();assert.match(await page.locator('.fm-context small:visible, .club-page-head .eyebrow:visible').first().innerText(),/미국 프로야구/); /* old→new: fictional league names (owner 11-24); 12-03: the affiliate link opens that club's page, its league is in the header */
+   await page.locator('main.content [data-a="ovlTeam"]').first().click();assert.equal(await page.locator('#sheet .sheet').count(),0);
    assert.equal(await page.evaluate(()=>UI.it.ovlh),'stand');
    await page.locator('#app [data-a="ovlClub"]').first().click();assert.ok(await page.locator('.ov-club-card').isVisible(),'Standings open club card');
-   await page.evaluate(()=>closeSheets());await page.evaluate(()=>A.itab('ovlh:hist'));
+   await page.evaluate(()=>A.clubBack());await page.evaluate(()=>A.itab('ovlh:hist')); /* owner 12-03: clubs are full pages (old: a card in the sheet) */ /* back to the standings, then history */
    const history=page.locator('#app [data-a="ovlClub"]').first(),value=await history.getAttribute('data-v');await history.click();
-   assert.ok((await page.locator('.ov-club-card').innerText()).includes(value.split(':')[2]),'Historical link keeps the selected year');
+   assert.ok((await page.locator('main.content .ov-club-card').innerText()).includes(value.split(':')[2]),'Historical link keeps the selected year');
    const dimensions=await page.evaluate(()=>({w:innerWidth,sw:document.documentElement.scrollWidth}));assert.ok(dimensions.sw<=dimensions.w+1,`${width}: no horizontal page overflow`);
    await page.evaluate(()=>{closeSheets();A.go('staff:med');});
    assert.equal(await page.locator('.ops-photo,.scene-im').count(),0,'Decorative photos are hidden by default');assert.equal(photos.length,0,'Hidden decorations do not request photo assets');
