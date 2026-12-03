@@ -62,7 +62,8 @@ function tabAlert(tab){ return (SUBS[tab]||[]).some(([k])=>((MERGE[tab]&&MERGE[t
 function subTabs(tab){ return fmOn()?'':subTabsRaw(tab); } /* PC(FM식)에서는 위 두 번째 줄이 하위 탭이다 */
 function subTabsRaw(tab){
   const s=curSub(tab),cur=tab==='trade'?(s==='gms'||s==='table'?'sell':s==='report'||s==='offers'?'block':s):s;
-  return `<nav class="subtabs" aria-label="${TITLE[tab]} 하위 메뉴">${SUBS[tab].map(([k,l])=>`<button data-a="${tab==='league'?'lseg':'sub'}" data-v="${tab==='league'?k:tab+':'+k}" class="${cur===k?'on':''}">${l}${((MERGE[tab]&&MERGE[tab][k])||[k]).some(x=>subAlert(tab,x))?'<i class="sdot"></i>':''}</button>`).join('')}</nav>`;
+  const sec=typeof fmSecSubs==='function'?fmSecSubs(tab,cur):null, L=sec?SUBS[tab].filter(([k])=>sec.includes(k)):SUBS[tab]; if(sec&&L.length<=1)return ''; /* PC section (01b FM_SEC): a one-screen section has no sub row; its in-page tabs take the row */
+  return `<nav class="subtabs" aria-label="${TITLE[tab]} 하위 메뉴">${L.map(([k,l])=>`<button data-a="${tab==='league'?'lseg':'sub'}" data-v="${tab==='league'?k:tab+':'+k}" class="${cur===k?'on':''}">${l}${((MERGE[tab]&&MERGE[tab][k])||[k]).some(x=>subAlert(tab,x))?'<i class="sdot"></i>':''}</button>`).join('')}</nav>`;
 }
 /* 부가설명은 화면에 펼치지 않고 제목·라벨 옆 i 말풍선으로 */
 /* 초보자용 용어 풀이(플레이테스트 4 #14): 점선 밑줄 글자를 누르면(마우스는 올리면) 설명이 뜬다 */

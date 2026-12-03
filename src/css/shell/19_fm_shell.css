@@ -258,3 +258,5 @@ main.ws-frame>.authx.ws-own{flex:1;min-height:0;overflow:auto;overscroll-behavio
 @media(prefers-reduced-motion:reduce){#app .fmside button,#app .fmside .ico-f{transition:none}#app .fmside button.on{animation:none}}
 .sis-md .scm-r>.scm-tbl{margin-top:12px} /* 12-03: club list under the chosen club's detail */
 .sis-md>.scm-l{align-content:start} /* 12-03: without the list the left card's rows stretched the 방문단 buttons */
+/* owner 12-03 (이중탭): in-page tab strips are lifted into the shell's second row (01b fmHoistTabs); groups are split by a thin rule */
+@media(min-width:1100px){ .fm-sub.fm-hoisted{overflow-x:auto;overflow-y:hidden;scrollbar-width:none}.fm-sub.fm-hoisted>nav{flex:none;overflow:visible} .fm-sub .fm-hsep{flex:none;width:1px;height:18px;background:#ffffff40;margin:0 10px} }

@@ -59,6 +59,15 @@ function fmFwd(){ const H=UI.navH||[]; if(UI.navI==null||UI.navI>=H.length-1)ret
 /* 카드가 세로로 길게 쌓이는 화면은 PC에서 두 칸으로(FM 대시보드처럼). 표가 넓은 화면에는 쓰지 않는다 */
 function fmCols(h){ return fmOn()?`<div class="fmcols">${h}</div>`:h; }
 const FM_SUBROW={roster:()=>rosterSubRow(),inbox:()=>inboxSubRow()};
+/* owner 12-03 (이중탭 · "다 탭을 메인으로 넘겨"): on PC every side-menu item is its own section. The shell's second row shows only that
+   section's sub screens, and every in-page tab strip (.seg.itabs from inTabs) is lifted into the same row after them, so no tab row sits
+   inside the page. Routes, sub keys and A.itab keys are unchanged; only where the buttons are drawn moves. Phones keep the old layout. */
+const FM_SEC={staff:{scouts:['scouts'],train:['train'],med:['med'],data:['data']},league:{am:['am']},club:{owner:['owner','fans','cup'],fin:['fin','spon'],info:['info','chron','share'],inv:['inv']}};
+function fmSecSubs(tab,cur){ const S=FM_SEC[tab], all=SUBS[tab].map(x=>x[0]); if(!S||!fmOn())return null; for(const k in S)if(S[k].includes(cur))return S[k]; const used=Object.values(S).flat(); return all.filter(k=>!used.includes(k)); }
+function fmHoistTabs(app){ try{ if(!fmOn())return; const sub=app.querySelector('.fm-sub'), mc=app.querySelector('main.content'); if(!sub||!mc||clubPageOn()||UI.meet||UI.cast)return;
+  const bars=[...mc.querySelectorAll('.seg.itabs')].filter(b=>!b.closest('details:not([open]),dialog,.no-hoist,[hidden]')&&b.querySelector(':scope>button[data-a="itab"]')); if(!bars.length)return;
+  const grp=bars.map(b=>`<nav class="subtabs fm-hoist" aria-label="화면 메뉴">${[...b.querySelectorAll(':scope>button')].map(x=>`<button data-a="${x.dataset.a}" data-v="${esc(x.dataset.v||'')}" class="${x.classList.contains('on')?'on':''}">${x.innerHTML}</button>`).join('')}</nav>`).join('<i class="fm-hsep" aria-hidden="true"></i>');
+  bars.forEach(b=>b.remove()); sub.insertAdjacentHTML('beforeend',(sub.querySelector('nav,button,.fm-ttl')?'<i class="fm-hsep" aria-hidden="true"></i>':'')+grp); sub.classList.add('fm-hoisted'); }catch(e){ console.error(e); } }
 function fmSubRow(){ if(UI.meet)return `<button class="fm-ib" data-a="meetClose">‹ 이전 화면으로</button><span class="fm-ttl">${esc(meetWho(UI.meet)?.place||'면담')} · 대화</span>`;if(UI.cast)return '<span class="fm-ttl">경기 중계</span>'; /* 중계 중에는 홈 하위 탭(눌러도 중계가 그대로)을 숨긴다 */ const tab=UI.tab; if(clubPageOn())return clubPageSubRow(); /* owner 12-03: another club's own top tab bar (16h_club_page.js) */ const back=UI.fromMail&&tab!=='inbox'?'<button class="fm-ib" data-a="ibReturn">◀ 소식함으로</button>':'';
   if(draftFocusOn()){ const d=G.draft, pk=d.picks[d.cur]; return back+`<button class="fm-ib dfocus-x" data-a="dfocusOff" title="영입·계약 하위 탭과 왼쪽 메뉴를 다시 펼칩니다">← 영입·계약</button><span class="fm-ttl">${d.y||G.year} 신인 드래프트 · ${dpkTxt(pk)}${pk.tid===G.user?' · 우리 차례':''}</span>`; } /* 드래프트 집중 모드(카페 11-19) */
   if(SUBS[tab])return back+subTabsRaw(tab);
