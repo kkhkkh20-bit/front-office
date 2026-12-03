@@ -23,7 +23,7 @@
 .mgr-md .mgr-cmp{max-height:none;overflow:auto}.mgr-md .mgr-cmp table{width:100%}
 .mgr-md tr.mgr-row{cursor:pointer}.mgr-md tr.mgr-row:hover td{background:color-mix(in srgb,var(--team-hi,#c33) 8%,transparent)}
 .mgr-md tr.mgr-row.on td{background:color-mix(in srgb,var(--team-hi,#c33) 18%,transparent)}
-.mgr-md-r>.tcard{margin:0}.mpl-pick{display:flex;flex-direction:column;gap:4px;margin:6px 0}.mpl-pick .chips{display:flex;flex-wrap:wrap;gap:6px}
+.mgr-md-r>.tcard{margin:0}.mpl-pick{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:6px 0}.mpl-pick .chips{display:flex;flex-wrap:wrap;gap:6px}
 @media(min-width:1100px){
  .mgr-md{grid-template-columns:minmax(0,1.15fr) minmax(340px,1fr);height:calc(100dvh / var(--z,1) - 250px);min-height:300px}
  .mgr-md>.mgr-md-l,.mgr-md>.mgr-md-r{height:100%;min-height:0;display:flex;flex-direction:column}
