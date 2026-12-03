@@ -29,7 +29,7 @@ await shot('1-inbox-all');await fit('소식함 전체');
 await p.evaluate(()=>A.mfFrom('스카우트팀'));
 let rows=await p.evaluate(()=>[...document.querySelectorAll('.ibx-list .ibr')].map(b=>G.mail.find(m=>m.id===b.dataset.mid)).map(m=>[m.from,m.read]));
 assert.ok(rows.length>=2&&rows.every(r=>r[0]==='스카우트팀'),'보낸이 필터: '+JSON.stringify(rows));
-assert.equal(await p.evaluate(()=>document.querySelector('.ibx-from button.on[data-a=mfFrom]').dataset.v),'스카우트팀');
+assert.equal(await p.evaluate(()=>(document.querySelector('.ibx-from button.on[data-a=mfFrom]')?.dataset.v??document.querySelector('select[data-a=mfFrom]').value)),'스카우트팀');
 await p.evaluate(()=>A.mfUnread());
 rows=await p.evaluate(()=>[...document.querySelectorAll('.ibx-list .ibr')].map(b=>G.mail.find(m=>m.id===b.dataset.mid)).map(m=>[m.from,m.read]));
 assert.ok(rows.length>=1&&rows.every(r=>r[0]==='스카우트팀'&&!r[1]),'보낸이+읽지 않음: '+JSON.stringify(rows));
