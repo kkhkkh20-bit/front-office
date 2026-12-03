@@ -32,3 +32,6 @@ section.club-page-body.ov-club-card .ov-club-scroll{overflow:auto;overscroll-beh
 @media(max-width:1099px){
  .fmx-club.sch-fmx .fx-who{cursor:default} .club-page-body.sch-page .sch-scroll{max-height:none}
 }
+/* overseas key persons: portrait the same size as the domestic key-person photos */
+.fx-who .ov-player-portrait.big{width:72px;height:72px}
+@media(max-width:1099px){ .fx-who .ov-player-portrait.big{width:44px;height:44px} }
