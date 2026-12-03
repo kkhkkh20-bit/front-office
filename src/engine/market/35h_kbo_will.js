@@ -10,6 +10,13 @@
    - Elite bidding (foEliteBid): clubs that rate a candidate as elite bid on value (up to the cap), not just the ask,
      and every interested club with a matching need joins. The player compares money x club appeal (role, stature). */
 const KW={willTop:59,faHold:58,faAge:31,elite:62.5,no:15,agentKeep:.08,scoutKeep:.09,scoutLv:.015,scoutMax:.15,tail:57.4,tailK:.45,bidAt:61}; /* cafe 11-27 (80+ imports too common, 70-75 should be the usual good import): tail 57.4 = display 72; faHold 50->58 (fewer MLB veterans wait for Korea); keeps were agent .1, scout .15+.03/lv max .3 */
+/* MLB-regular calibre (owner 12-03 "저런 용병이 왜 크보에 와": a 2063 save had 35-38y imports rated 87-93 putting up 1.1+ OPS for years, all reached by
+   direct overseas-roster inquiries, which no import cap covered). A player whose ability is at the MLB-regular level (internal 68 = display ~78; MLB regular
+   average is 73) still has big-league offers, so he does not take a capped Korean deal at all: the soft will penalties above can fade to near zero for a
+   low-ambition veteran a few months unemployed. Veterans 34+ get a little room (70, display ~80) so a rare declining ex-regular can still come as a short-lived
+   outlier. Applies to every club through ovqRosterContractWhy (inquiry, AI fills, opportunity windows). Off in world build and the first preseason. Pure: no RNG */
+KW.mlb=68; KW.mlbOld=70;
+function kwMlbCalibre(e){ return !!(e&&Number.isFinite(e.a)&&e.r&&fImportFutureOn()&&wpsOvr(e)>=(e.a>=34?KW.mlbOld:KW.mlb)); }
 /* Same rule as ovrPromotionBlocked; affiliate depth is memoized only inside one batch read (kwBatch) where rosters cannot move. */
 let KW_M=null;
 function kwBatch(fn){ const o=KW_M; KW_M=o||new Map(); try{ return fn(); } finally{ KW_M=o; } }

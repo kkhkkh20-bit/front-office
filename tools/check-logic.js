@@ -14673,6 +14673,19 @@ T('[구단 인물 12-03 싫어하는 로어] 로어 싫어하는 인물은 가�
     let F=clubFigures(me); ok(F.some(x=>x.tier==='dis'&&x.pid===880021)&&!F.some(x=>x.id===o.id),'심한 경우가 레전드 단계를 대신하지 않음'); ok(!clubLegends(me).some(x=>x.id===o.id),'싫어하는 인물이 말함');
     G.discL=[]; G.players[880021]={id:880021,name:o.name,treqN:1,hist:[]}; G.plog.p['pl:880021']=[{y:G.year-6,k:'move',f:me,t:otherT(),why:'트레이드'}]; DIS1203reset(); F=clubFigures(me); ok(!F.some(x=>x.tier==='dis'&&x.pid===880021)&&F.some(x=>x.id===o.id),'가벼운 경우인데 레전드 단계를 밀어냄'); delete G.players[880021];
   } finally{ G.plog=P0; G.discL=L0; DIS1203reset(); } });
+T('[12-03 해외 용병 빅리그 주전급] 빅리그 주전급 실력(내부 68, 34세 이상 70)의 해외 선수는 FA·방출이어도 한국행 문의를 거절하고, 그 아래는 기존 규칙 그대로. 모든 구단 같은 답 · 세계 생성 중 꺼짐 · 주 난수 없음',()=>{ fresh(); const r0=__rngState(), on0=fImportFutureOn, keep=G.day;
+  const E=[...(G.wps.L||[]),...ovrAll()].filter(e=>!e.ret&&!e.out&&e.r);
+  const top=E.filter(e=>wpsOvr(e)>=72&&e.a<=33), vet=E.filter(e=>e.a>=34&&wpsOvr(e)>=68&&wpsOvr(e)<70), mid=E.filter(e=>wpsOvr(e)>=60&&wpsOvr(e)<66); ok(top.length>=5&&mid.length>=5,'준비 '+top.length+'/'+mid.length);
+  const why=e=>ovqRosterContractWhy({...e,fa:1,ct:{y:0,amt:100},a:e.a});
+  try{ fImportFutureOn=()=>true; G.day=dnum(G.year,12,5);
+    ok(top.every(e=>/빅리그 주전급/.test(why(e))),'빅리그 주전급 FA는 거절');
+    ok(top.every(e=>/빅리그 주전급/.test(why({...e,a:35}))&&wpsOvr(e)>=KW.mlbOld),'노장도 70 이상이면 거절');
+    ok(vet.every(e=>!/빅리그 주전급/.test(why(e))),'34세 이상 68~70은 드문 예외로 남음 '+vet.length);
+    ok(mid.every(e=>!/빅리그 주전급/.test(why(e))),'그 아래 실력은 이 규칙과 무관');
+    const e=top[0], c={...e,fa:1,ct:{y:0,amt:100}}; ok(kwMlbCalibre(c)&&G.teams.every(t=>kwMlbCalibre(c)),'구단과 무관한 같은 값');
+    fImportFutureOn=()=>false; ok(top.every(e=>!kwMlbCalibre({...e,fa:1,ct:{y:0,amt:100}})),'세계 생성·첫 프리시즌에는 꺼짐');
+  } finally{ fImportFutureOn=on0; G.day=keep; }
+  ok(__rngState()===r0,'본게임 난수 그대로'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
