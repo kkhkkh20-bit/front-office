@@ -263,3 +263,5 @@ html:has(.ws-frame),body:has(.ws-frame){height:100%;overflow:hidden;overscroll-b
 
 /* 구단 정보 상자 안 내용은 상자 안에서 스크롤 */
 @media(min-width:1100px){.fmsh:has(main.content>.fmx-club) .fmx-club .fx-b{overflow:auto;scrollbar-width:thin;min-height:0}}
+/* 12-03: with 고교·대학 the side menu has 19 items; at 720px tall it overflowed (check-layout 1280x720) */
+@media(min-width:1100px) and (max-height:760px){ #app .fmside{gap:2px;padding-bottom:6px} #app .fmside button{min-height:28px;padding-block:4px} #app .fmside .fms-g{padding:2px 0} }
