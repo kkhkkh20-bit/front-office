@@ -39,7 +39,7 @@ const SIZES=(process.env.SIZES||'1366x768,1280x720,1600x900,1920x1080,390x844').
    const tabs=[...root.querySelectorAll('table')].filter(vis).map(t=>({t,n:t.querySelectorAll('tbody tr,tr').length})).filter(x=>x.n>=6).sort((a,b)=>b.n-a.n);
    if(tabs[0]){const t=tabs[0].t,r=t.getBoundingClientRect(),v=clipRect(t);f.table={sel:path_(t),rows:tabs[0].n,top:Math.round(r.top),full:Math.round(r.height),vis:Math.round(v),ratio:+(v/H).toFixed(2)};}
    /* owner 12-03 (이중탭): tab strips left inside the page; on PC every strip belongs in the shell's second row */
-   f.tabRows=[...root.querySelectorAll('.seg.itabs,nav.subtabs')].filter(vis).filter(b=>b.querySelector('button.on')&&!b.closest('.fbox,.hw-panel,.sf-c,.tc-card')).length; /* a strip inside a dashboard card switches that card only and stays there */
+   f.tabRows=[...root.querySelectorAll('.seg.itabs,nav.subtabs')].filter(vis).filter(b=>b.querySelector('button.on')&&!b.closest('.fbox,.hw-panel,.sf-c,.tc-card')&&b.querySelectorAll(':scope>button').length>1&&!(b.previousElementSibling&&b.previousElementSibling.matches('h1,h2,h3,.fmd-h'))).length; /* a strip inside a dashboard card switches that card only and stays there */
    /* owner 12-03 (화면을 비율에 맞게 꽉 채워): leaf cards' union width, empty space under the last card, a column ending early, … while there is room */
    const mr=root.getBoundingClientRect(),mB=Math.min(H,mr.bottom),CARD='.card,.fbox,.hw-panel,.tc-card,section.card,.sf-c';
    const cards=[...root.querySelectorAll(CARD)].filter(vis).filter(e=>!e.querySelector(CARD)&&!e.closest('details:not([open])')).map(e=>e.getBoundingClientRect()).filter(r=>r.width>40&&r.height>20&&r.top<mB&&r.bottom>mr.top);

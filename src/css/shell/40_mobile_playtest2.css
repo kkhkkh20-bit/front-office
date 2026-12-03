@@ -90,3 +90,6 @@ nav.subtabs.dfocus-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;o
 }
 /* cafe 11-23: round-by-round draft results fit all clubs on wide screens (the table pager split 10-12 club columns into one club per page on PC). Phones (<=600px) keep the column pager */
 @media(min-width:601px){.tw>table.dres{table-layout:fixed;width:100%}.tw>table.dres th,.tw>table.dres td{padding:4px 5px;font-size:12px;line-height:1.25;white-space:normal;overflow-wrap:anywhere;vertical-align:top}.tw>table.dres tbody th,.tw>table.dres thead th:first-child{width:38px}.tw>table.dres td .lnk{display:block;font-size:12px;padding:0;text-align:left}.tw>table.dres td i{display:block;font-style:normal;font-size:12px;color:var(--mut)}}
+/* owner 12-03 (공간 있는데 … 로 잘림): on wide screens the draft 아마 기록 note gets the room the table has */
+@media(min-width:1800px){ #app .drf-c .candidate-table .candidate-note,#app .drf-c .candidate-table small.block,#app .drf-c .candidate-table .candidate-note .cn-l1{max-width:420px} }
+@media(min-width:1500px) and (max-width:1799px){ #app .drf-c .candidate-table .candidate-note,#app .drf-c .candidate-table small.block,#app .drf-c .candidate-table .candidate-note .cn-l1{max-width:320px} }

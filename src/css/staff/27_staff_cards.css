@@ -406,3 +406,9 @@ button.st-n:hover b{text-decoration:underline}
 @media (max-width:420px){ .cmr-g{grid-template-columns:1fr} }
 /* owner 12-03 ("우측하단은 왜 비어?"): the 전력분석 right column splits its height among the cards it actually has */
 @media(min-width:1100px){ .dh>.dh-r{grid-template-rows:none;grid-auto-rows:minmax(0,1fr)} }
+/* owner 12-03 rebalance ("공간이 비효율적"): 코치진 overview gives the staff lists the height (summary and comparison take what they need, comparison scrolls past 200px); 스카우트 팀: 배정 table on top-left, 출장 일정 runs down under it, 지식 범위 and 보고 run down their columns */
+@media(min-width:1100px){
+ .sf{grid-template-rows:minmax(0,auto) minmax(0,auto) minmax(200px,1fr)} .sf>.sf-c>.sf-cmp{max-height:200px} .sf>.sf-c>.sf-cmp .sf-rows{justify-content:flex-start;gap:6px}
+ .scn{grid-template-rows:minmax(0,auto) minmax(0,1fr) minmax(0,.8fr);grid-template-areas:"asg know bud" "job know rep" "job watch rep"} .scn>.scn-asg{grid-area:asg;max-height:44vh}.scn>.scn-know{grid-area:know}.scn>.scn-bud{grid-area:bud}.scn>.scn-job{grid-area:job}.scn>.scn-watch{grid-area:watch}.scn>.scn-rep{grid-area:rep}
+ #app .own-d.v-main{grid-template-columns:minmax(500px,1fr) minmax(0,1.5fr)} #app .own-d.v-main>.own-fb{column-count:2;column-gap:20px;display:block!important;overflow:auto} #app .own-d.v-main>.own-fb>*{break-inside:avoid}
+}
