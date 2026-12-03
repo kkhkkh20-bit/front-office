@@ -61,7 +61,14 @@ function ibKindAtt(m,pid){ const k=m.kind, T=ibdTeamsIn(m), nx=(nextGames(1)||[]
   else if(k==='구단주'){ add(ibdPR(true)); if(live)add(ibdStand()); }
   else if(k==='언론'){ add(ibdPR(false)); if(live)add(ibdNext(4)); }
   else if(k==='재정'||k==='스폰서')add(ibdFin());
-  else if(k==='일정'||k==='엔트리'){ add(ibdNext(6)); add(ibdForm(G.user,'우리 수비 배치')); }
-  if(!['분석','월간','감독','언론'].includes(k)&&T.length){ add(ibdOpp(T[0],'소식 속 구단')); add(ibdForm(T[0],'소식 속 구단 수비 배치')); }
+  else if(k==='일정'||k==='엔트리'){ add(ibdNext(6)); add(ibdForm(G.user,'우리 수비 배치')); if(live&&nx){ add(ibdOpp(nx.op,'다음 상대')); add(ibdForm(nx.op,'다음 상대 수비 배치')); } } /* owner 12-04: 경기 전 소식엔 상대 구단 정보 */
+  /* owner 12-04 (과대정보): 영입·계약 소식에 상대 구단 수비 배치까지 붙이지 않는다. 영입 소식엔 우리 쪽 여유(자리·예산)만, 그 밖의 소식엔 구단 한 칸만 */
+  const deal=/협상|영입|계약|제시액|FA|트레이드|외국인|아시아쿼터/.test(ibdTxt(m));
+  if(deal)add(ibdDeal(m,pid));
+  else if(!['분석','월간','감독','언론'].includes(k)&&T.length)add(ibdOpp(T[0],'소식 속 구단'));
+  if(k==='감독'&&live&&nx)add(ibdForm(nx.op,'다음 상대 수비 배치')); /* 감독 경기 전 보고: 다음 상대 배치까지 */
   const P=ibdPlayersIn(m,pid); if(P.length>=(pid!=null?2:1))add(ibdPlayers(P));
   return S; }
+/* owner 12-04: 영입·계약 소식 곁 정보는 '우리가 데려올 여유'만: 외국인 소식이면 외국인·아시아쿼터 자리, 그다음 영입 예산 남음 */
+function ibdDeal(m,pid){ try{ const s=ibdTxt(m), fo=/외국인|아시아쿼터|달러/.test(s)||(pid!=null&&G.players[pid]&&G.players[pid].foreign), L=fStayOf(G.user)||[], yb=L.filter(p=>p.foreign==='용병').length, as=L.filter(p=>p.foreign==='아시아').length, left=b3Left(G.user,'s');
+  return ibdSec('우리 쪽 여유',`${fo?ibdRow('외국인 선수',`${yb} / ${fMaxYB(G.user)}`)+ibdRow('아시아쿼터',`${as} / 1`):''}${ibdRow('영입 예산 남음',`<span class="${left<0?'bad':''}">${money(left)}</span>`)}`); }catch(e){ return ''; } }

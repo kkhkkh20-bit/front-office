@@ -31,6 +31,10 @@ const MLBL={'staff:tc':'코치 배정','staff:camp':'훈련장','staff:sc':'스�
 function mergedBody(tab,s,H){ const ks=((MERGE[tab]&&MERGE[tab][s])||[s]).filter(k=>H[k]); if(!ks.length)return H[SUBS[tab][0][0]]?H[SUBS[tab][0][0]]():'';
   const why=ks.map(k=>{ try{ return alertWhy(tab,k); }catch(e){ return ''; } }).join('');
   if(ks.length===1)return why+H[ks[0]]();
+  if(tab==='club'&&s==='owner'&&fmOn()&&H.owner&&H.rel){ /* owner 12-04 (관계도를 누르면 다른 탭 줄로 바뀜): 목표·요청 · 평가 기록·재정 · 관계도를 한 줄 세 칸으로. 어느 칸에서도 줄이 그대로 */
+    const cur=UI.it&&UI.it.mg_club_owner==='rel'?'rel':UI.ownView==='rec'?'rec':'main'; UI._ownMerged=true;
+    const bar=`<div class="seg itabs own-g" role="tablist">${[['main','목표·요청'],['rec','평가 기록·재정'],['rel','관계도']].map(([k,l])=>`<button type="button" role="tab" data-a="ownGo" data-v="${k}" class="${k===cur?'on':''}" aria-selected="${k===cur}">${l}</button>`).join('')}</div>`;
+    let body; try{ body=cur==='rel'?H.rel():H.owner(); } finally{ UI._ownMerged=false; } return why+bar+body; }
   const lab=k=>MLBL[tab+':'+k]||MFOLD[tab+':'+k]||((SUBS[tab].find(x=>x[0]===k)||[])[1])||k;
   const it=inTabs(`mg_${tab}_${s}`,ks.map(k=>[k,lab(k)]),s); return why+it.bar+H[it.cur](); }
 const GW={구장:['club','stad'],감독:['staff','mgr'],코치진:['staff','coach'],외국인선수:['transfer','foreign'],'부상방지·병원':['staff','med'],'2군연수':['staff','dev'],트레이드:['trade','block'],병역:['staff','mil'],비FA다년계약:['transfer','contract'],드래프트후보:['transfer','draft'],스카우트팀:['staff','scouts'],해외스카우트망:['scout','intl'],전력분석:['staff','data'],마케팅:['club','mkt'],일지:['club','log'],연봉협상:['transfer','contract'],신인드래프트:['transfer','draft'],FA시장:['transfer','fa'],시즌결산:['club','result'],스프링캠프:['staff','sc'],순위:['league','stand']};
