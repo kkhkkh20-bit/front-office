@@ -298,3 +298,4 @@ main.ws-frame>.authx.ws-own{flex:1;min-height:0;overflow:auto;overscroll-behavio
 #app .fm-sub nav .sec-dd::after{margin-left:0}
 #app main .ph-hoist>button.has-menu{padding-right:inherit}
 #app main .ph-hoist .sec-dd{margin-left:3px;padding:0;width:12px;text-align:center}#app main .ph-hoist .sec-dd::after{margin-left:0}
+@media(max-width:1099px){ #app main.content nav.sec-row{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none} } /* 12-04: the phone section row scrolls sideways, never wraps */
