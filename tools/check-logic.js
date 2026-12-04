@@ -14815,6 +14815,51 @@ T('[12-04 해외 시장 경험 스카우트] 스카우트 후보 열에 셋쯤�
   ok(scFam(s,r)===60,'경험 나라 이해도 '+scFam(s,r)); ok(scFam(s,other)<=20,'다른 나라 이해도 '+scFam(s,other));
   ok(scOvHome({id:'n1',nat:'jp'})===null,'현지 계약 스카우트는 따로(85)'); ok(new Set(H.filter(Boolean)).size>=4,'나라가 고루');
   ok(__rngCalls()===r0,'주 난수'); });
+const bd1204=()=>{ fresh(); G.aiTruth=1; const A=otherT(), B=G.teams.find(t=>t.id!==G.user&&t.id!==A).id; const dom=tid=>playersOf(tid).filter(p=>!p.foreign&&!p.prospect).sort((a,b)=>a.id-b.id);
+  const mk=(p,s,age)=>{ delete p.home0; p.school=s; p.age=age; }; _bdI=null; return {A,B,dom}; };
+T('[12-04 인연] 동기·선후배는 원래 학교와 태어난 해로 정해지고 서로 같은 관계로 보인다 (꾸민 학교·외국인·4년 차이는 없음) [인연]',()=>{ const {A,dom}=bd1204(); const [a,b,c,d]=dom(A); const r0=__rngCalls();
+  for(const p of [a,b,c,d]){ delete p.home0; p.school='덕수고'; } a.age=24; b.age=24; c.age=26; d.age=28; _bdI=null;
+  const k=(p,q)=>{ const x=bonds(p).find(y=>y.pid===q.id); return x?x.ks.slice().sort().join(','):''; };
+  ok(k(a,b)==='dong'&&k(b,a)==='dong','동기 '+k(a,b)+'/'+k(b,a)); ok(k(a,c)==='sun'&&k(c,a)==='hoo','선후배 '+k(a,c)+'/'+k(c,a)); ok(k(a,d)===''&&k(d,a)==='','4년 차이 '+k(a,d));
+  ok(bonds(a).find(y=>y.pid===b.id).why==='덕수고 고교 동기','설명 '+bonds(a).find(y=>y.pid===b.id).why);
+  b.home0={a:'서울',s:'충암고'}; _bdI=null; ok(k(a,b)==='','꾸미기 전 학교가 다르면 동기 아님'); delete b.home0;
+  b.foreign='용병'; _bdI=null; ok(k(a,b)===''&&!bonds(b).length,'외국인'); delete b.foreign; _bdI=null; ok(k(a,b)==='dong','되돌림');
+  /* every bond is mutual (school kinds mirror) */ let bad=0; for(const p of dom(A).concat(dom(G.user)))for(const x of bonds(p)){ if(x.pid==null)continue; const q=G.players[x.pid]; const y=bonds(q).find(z=>z.pid===p.id); const M={dong:'dong',sun:'hoo',hoo:'sun',riv:'riv',tch:'pup',pup:'tch'}; if(!y||!x.ks.every(k=>y.ks.includes(M[k]||k)))bad++; }
+  ok(!bad,'대칭 아님 '+bad); ok(__rngCalls()===r0,'주 난수'); });
+T('[12-04 인연] 라이벌은 같은 해 같은 라운드 지명·같은 자리·나이 1살 안쪽이고, 한 선수에 둘까지, 서로 라이벌 [인연]',()=>{ const {A,B,dom}=bd1204(); const r0=__rngCalls();
+  const P=dom(A).filter(p=>p.isP&&(p.pot||0)<56), Q=dom(B).filter(p=>p.isP&&(p.pot||0)<56); const a=P[0], b=Q[0]; ok(a&&b,'준비');
+  a.age=b.age=23; a.pot=b.pot=50; a.draft={y:1990,rd:1,tid:A}; b.draft={y:1990,rd:1,tid:B}; _bdI=null;
+  ok(bondRivals(a).includes(b)&&bondRivals(b).includes(a),'드래프트 라이벌'); ok(/1990 드래프트 1라운드 라이벌/.test(bonds(a).find(x=>x.pid===b.id).why),'설명');
+  b.age=26; _bdI=null; ok(!bondRivals(a).includes(b),'3살 차이는 아님'); b.age=23; b.draft={y:1990,rd:3,tid:B}; _bdI=null; ok(!bondRivals(a).includes(b),'3라운드는 아님');
+  let bad=0, n=0; for(const p of Object.values(G.players)){ if(!bondIn(p))continue; const R=bondRivals(p); n+=R.length; if(R.length>2)bad++; for(const q of R){ if(!bondRivals(q).includes(p)||bondPG(q)!==bondPG(p)||Math.abs(bdYear(p)-bdYear(q))>1)bad++; } }
+  ok(!bad,'규칙 위반 '+bad); ok(n>0,'새 세계에도 라이벌이 있다'); ok(__rngCalls()===r0,'주 난수'); });
+T('[12-04 인연] 효과는 작고 우리·AI 같다: 기분 주 +0.12씩 최대 0.3, 라이벌 상대 경기 집중은 해시 ±0.6(평균 0), FA 매력 +0.015씩 최대 0.03 · 라이벌 주전 -0.02, 세계 생성 중 꺼짐 [인연]',()=>{ const {A,dom}=bd1204(); const r0=__rngCalls();
+  const U=dom(G.user), O=dom(A); for(const L of [U,O]){ for(const p of L)if(p.school==='덕수고'||homeSchool0(p)==='덕수고'){ p.school='충암고'; delete p.home0; } for(const p of L.slice(0,4)){ delete p.home0; p.school='덕수고'; p.age=L===U?25:31; } }
+  _bdI=null; const u=U[0], o=O[0]; ok(bondMoodWk(u)===bondMoodWk(o)&&bondMoodWk(u)===BD_MOR_CAP,'기분 같음 '+bondMoodWk(u)+'/'+bondMoodWk(o));
+  ok(Object.values(G.players).every(p=>bondMoodWk(p)<=BD_MOR_CAP),'기분 상한');
+  O[1].team=G.user; _bdI=null; const fa=bondFaParts(O[0],G.user).filter(x=>x[1]>0), fb=0; ok(fa.length===1&&fa[0][1]===BD_FA&&/고교 동기/.test(fa[0][0]),'FA 우리 '+JSON.stringify(fa)); O[1].team=A; U[1].team=A; _bdI=null; ok(JSON.stringify(bondFaParts(U[0],A).filter(x=>x[1]>0).map(x=>x[1]))===JSON.stringify([BD_FA]),'FA AI 같은 값'); U[1].team=G.user; void fb;
+  const P=dom(A).filter(p=>p.isP), Q=dom(G.user).filter(p=>p.isP); const a=P[0], b=Q[0]; a.age=b.age=23; a.pot=b.pot=50; a.draft={y:1990,rd:1,tid:A}; b.draft={y:1990,rd:1,tid:G.user}; _bdI=null; ok(bondRivals(a).includes(b),'준비');
+  const p0=PARK, s0=SIMDAY; let sa=0, sb=0, mx=0, pos=0; try{ PARK=G.user; BDA=A; for(let d=0;d<600;d++){ SIMDAY=G.day+d; const va=bondRivB(a), vb=bondRivB(b); sa+=va; sb+=vb; mx=Math.max(mx,Math.abs(va),Math.abs(vb)); if(va>0)pos++; } } finally{ PARK=p0; SIMDAY=s0; BDA=null; _bdG=null; }
+  ok(Math.abs(sa/600)<.06&&Math.abs(sb/600)<.06,'평균 0 '+(sa/600).toFixed(3)+'/'+(sb/600).toFixed(3)); ok(mx<=BD_RIV+1e-9&&mx>.4,'폭 '+mx); ok(pos>240&&pos<360,'양쪽 '+pos);
+  BDA=null; ok(bondRivB(a)===0,'경기 밖 0');
+  WORLD_BUILD=1; try{ _bdI=null; ok(!bondOn()&&bondMoodWk(u)===0&&!bondFaParts(O[0],A).length,'세계 생성 중 꺼짐'); } finally{ WORLD_BUILD=0; }
+  ok(__rngCalls()===r0,'주 난수'); });
+T('[12-04 인연] 한솥밥 소식은 시즌마다 우리 4건·리그 4건(스타만)까지, 같은 짝은 한 번 · 둘 다 기분 +2 · 데뷔 소식 우리 3건 · 저장 뒤에도 같다 [인연]',()=>{ const {A,dom}=bd1204(); const r0=__rngCalls();
+  const U=dom(G.user), O=dom(A); const pairs=[]; for(let i=0;i<6;i++){ const q=U[i], p=O[i]; for(const x of [p,q]){ delete x.home0; x.school='경기고'; x.age=30+i; } pairs.push([p,q]); } _bdI=null; G.bdE=null;
+  const n0=(G.news||[]).length; for(const [p,q] of pairs){ const m=p.mor=60, mq=q.mor=60; p.team=G.user; bondMove('트레이드',p,A,G.user); ok(p.mor===m+BD_REU&&q.mor===mq+BD_REU,'기분 +2'); }
+  const N=(G.news||[]).filter(n=>/한솥밥/.test(JSON.stringify(n))); void n0; ok(N.length===4&&G.bdE.u.reu===4,'우리 소식 4건 '+N.length);
+  const [p1,q1]=pairs[0]; p1.team=A; bondMove('트레이드',q1,G.user,A); ok(G.bdE.a.reu==null||G.bdE.a.reu<=1,'AI 소식'); const s1=G.bdE.seen.length; p1.team=G.user; bondMove('트레이드',p1,A,G.user); ok(G.bdE.seen.length===s1,'같은 짝 한 번');
+  /* debut */ const D=dom(G.user).slice(10,16); for(const p of D)p.bdC={k:'coach:x',n:'가나다',y:G.year-1,t:G.user,r:'fb'}; _bdI=null; G.bdE.u.deb=0; const pr=period; period=()=>'season'; try{ for(const p of D)bondDebut(p,G.day,A); } finally{ period=pr; } ok(G.bdE.u.deb===3,'데뷔 상한 '+G.bdE.u.deb);
+  const before=bonds(D[0]).map(b=>b.id+':'+b.ks.join('+')).join('|'), E=JSON.stringify(G.bdE); G=JSON.parse(JSON.stringify(G)); _bdI=null; const D0=G.players[D[0].id];
+  ok(bonds(D0).map(b=>b.id+':'+b.ks.join('+')).join('|')===before&&JSON.stringify(G.bdE)===E,'저장 뒤 같음'); ok(bonds(D0).some(b=>b.id==='coach:x'&&b.k==='tch'&&/2군 시절 코치/.test(b.why)),'2군 스승');
+  ok(__rngCalls()===r0,'주 난수'); });
+T('[12-04 인연] 시즌 결산 때 2군에서 크는 젊은 선수는 2군 코치를 스승으로 남기고, 같은 구단 동기는 좋아하는 인물 사유가 학교 동기 [인연]',()=>{ const {dom}=bd1204(); const r0=__rngCalls();
+  const U=dom(G.user); const y=G.year, p=U.find(x=>!x.isP&&x.age<=24)||U[0]; p.age=21; p.isP=false; const h=lineFor(p,y,G.user,'퓨처스'); h.pa=260; ok(seasonTotal(p,y,'퓨처스').pa>=200,'준비');
+  const q=U.find(x=>x!==p), r=U.find(x=>x!==p&&x!==q); for(const x of [q,r]){ delete x.home0; x.school='휘문고'; x.age=27; } _bdI=null;
+  bondSeason(y); const c=coachesOf(G.user).fb||coachesOf(G.user).fm; ok(!c||(p.bdC&&p.bdC.n===c.name&&p.bdC.y===y),'2군 코치 기록 '+JSON.stringify(p.bdC));
+  const L=relLikes('pl:'+q.id,9).like; ok(L.some(x=>x.k==='pl:'+r.id&&x.w==='학교 동기')||relVal('pl:'+q.id,'pl:'+r.id)>0,'동기 관계 '+JSON.stringify(L.map(x=>x.w)));
+  G.aiTruth=0; const p2=U.find(x=>x!==p&&x!==q&&x!==r); delete p2.bdC; bondSeason(y); ok(!p2.bdC,'첫날 전에는 꺼짐'); G.aiTruth=1;
+  ok(__rngCalls()===r0,'주 난수'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
