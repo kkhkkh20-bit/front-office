@@ -55,7 +55,7 @@ function schClubPageBody(n,tab){ const S=schList()[n], C=amCols()[n], o=S||C; if
   const histH=hist.length?hist.map(x=>`<p class="small">${esc(x)}</p>`).join(''):chNone('최근 전국대회 결승 기록이 없습니다.');
   const w=res.filter(r=>r[2]>r[3]).length, l=res.filter(r=>r[2]<r[3]).length;
   if(tab==='roster')return `<section class="club-page-body ws-own card sch-page" ${V}><h2 class="sec">선수단 · ${yy} 기록</h2><div class="am-sch-r sch-scroll" tabindex="0" role="region" aria-label="${esc(n)} 선수단">${roster}</div></section>`;
-  if(tab==='res')return `<section class="club-page-body ws-own sch-page" ${V}><div class="club-profile-grid">${csec(`올해 경기 <span class="small muted">${w}승 ${l}패</span>`,res.length?res.slice().reverse().map(game).join(''):emptyState('올해 치른 경기가 없습니다.'))}${csec('대회 성적',histH)}</div></section>`;
+  if(tab==='res')return `<section class="club-page-body ws-own sch-page" ${V}><div class="club-profile-grid">${csec(`올해 경기 <span class="small muted">${w}승 ${l}패</span>`,res.length?res.slice().reverse().map(game).join(''):emptyState('올해 치른 경기가 없습니다.'))}${amRvCard(n)}${csec('대회 성적',histH)}</div></section>`;
   if(tab==='tie'&&S)return `<section class="club-page-body ws-own sch-page" ${V}><div class="club-profile-grid">${schTieCard(S)}${schSupportCard(S)}${csec(`프로 졸업생 ${al.length}`,alH(40))}</div></section>`;
   /* 학교 정보: the same card frames as our 구단 정보 page */
   const lh=o.lh||[], rel=S?schRelPeek(S,G.user):null, pres=S?hsPrestige(n):null;
