@@ -18,14 +18,18 @@ const {build}=require('./build.cjs'),{chromium}=require('playwright'),{startHtml
   const state=()=>page.evaluate(ROW=>{const nav=document.querySelector(ROW);const vis=e=>e.getClientRects().length>0;
    const strips=[...document.querySelectorAll('main.content .seg.itabs,main.content [role="tablist"],main.content nav.subtabs:not(.sec-row),main.content .ws-pages:not([hidden])')].filter(vis).filter(b=>!b.closest('.in-ctl,.fbox,.hw-panel,.sf-c,.tc-card')&&b.querySelectorAll('button').length>1);
    const extras=[...document.querySelectorAll('.fm-sub>*')].filter(e=>vis(e)&&!e.matches('nav.sec-row,nav.subtabs,.fm-hsep,i')).length; /* owner 12-04: the shell row holds tabs only (budget/record chips and ? live in .fm-meta) */
-   return nav?{extras,row:[...nav.querySelectorAll(':scope>button')].map(b=>b.textContent.replace(/\s+/g,' ').trim()),on:nav.querySelectorAll(':scope>button.on').length,menus:[...nav.querySelectorAll(':scope>button .sec-dd')].length,strips:strips.length,backs:innerWidth>=1100?[...document.querySelectorAll('main.content [data-a],.fm-sub [data-a]')].filter(b=>vis(b)&&['amBack','clubBack','ibReturn','lteamGo','backTo'].includes(b.dataset.a)&&/[‹←◀]/.test(b.textContent)).length:0}:null;},ROW);
+   /* owner 12-04 (phone, cafe "목차 눌러서 가야 해서 불편"): on phones a page's cards are stacked and scrolled, never switched one at a time:
+      no hidden workspace card and no card-group select (.ws-sel). Content-view selects (secsel) are listed for review, not failed. */
+   const ph=innerWidth<700, hid=ph?[...document.querySelectorAll('main.content .ws-panel[hidden]')].length+[...document.querySelectorAll('main.content .ws-sel')].filter(vis).length:0,
+    sel=ph?[...document.querySelectorAll('main.content select[data-a="secsel"]')].filter(vis).map(s=>[...s.options].map(o=>o.text).join('/')):[];
+   return nav?{hid,sel,extras,row:[...nav.querySelectorAll(':scope>button')].map(b=>b.textContent.replace(/\s+/g,' ').trim()),on:nav.querySelectorAll(':scope>button.on').length,menus:[...nav.querySelectorAll(':scope>button .sec-dd')].length,strips:strips.length,backs:innerWidth>=1100?[...document.querySelectorAll('main.content [data-a],.fm-sub [data-a]')].filter(b=>vis(b)&&['amBack','clubBack','ibReturn','lteamGo','backTo'].includes(b.dataset.a)&&/[‹←◀]/.test(b.textContent)).length:0}:null;},ROW);
   for(const k of side){
    await page.evaluate(k=>{closeSheets();UI.clubInspect=null;UI.clubExt=null;const [a,t,s]=k.split(':');if(a==='go')A.go(t+':'+s);else A.tab(t);},k);await page.waitForTimeout(120);
    const s0=await state(); if(!s0)continue; checks++;
    const tag=width+' '+k;
    if(new Set(s0.row).size!==s0.row.length)bad(tag+': duplicate labels '+s0.row.join(' | '));
    if(s0.on!==1)bad(tag+': '+s0.on+' highlighted tabs');
-   if(s0.strips)bad(tag+': '+s0.strips+' tab strip(s) left in the page');if(s0.extras)bad(tag+': '+s0.extras+' non-tab control(s) in the shell row');if(s0.backs)bad(tag+': '+s0.backs+' in-page back button(s) on PC (the top-left ‹ goes back)');
+   if(s0.strips)bad(tag+': '+s0.strips+' tab strip(s) left in the page');if(s0.hid)bad(tag+': '+s0.hid+' card(s) hidden behind a group switch on the phone (stack them)');if(s0.extras)bad(tag+': '+s0.extras+' non-tab control(s) in the shell row');if(s0.backs)bad(tag+': '+s0.backs+' in-page back button(s) on PC (the top-left ‹ goes back)');
    for(let i=0;i<s0.row.length;i++){
     await page.evaluate(([ROW,i])=>{const b=document.querySelectorAll(ROW.split(',').map(x=>x+'>button').join(','))[i];b&&b.click();},[ROW,i]);await page.waitForTimeout(100);
     await page.evaluate(()=>secMenuClose&&secMenuClose());
@@ -34,6 +38,8 @@ const {build}=require('./build.cjs'),{chromium}=require('playwright'),{startHtml
     if(s1.row.join('|')!==s0.row.join('|'))bad(tag+' tab '+s0.row[i]+': row changed -> '+s1.row.join(' | '));
     if(s1.on!==1)bad(tag+' tab '+s0.row[i]+': '+s1.on+' highlighted');
     if(s1.strips)bad(tag+' tab '+s0.row[i]+': '+s1.strips+' strip(s) in the page');
+    if(s1.hid)bad(tag+' tab '+s0.row[i]+': '+s1.hid+' card(s) hidden behind a group switch on the phone (stack them)');
+    if(s1.sel.length)console.log('note '+tag+' tab '+s0.row[i]+': view select '+s1.sel.join(' ; '));
     /* the ▾ menu of this tab */
     const n=await page.evaluate(([ROW,i])=>{const b=document.querySelectorAll(ROW.split(',').map(x=>x+'>button').join(','))[i];const dd=b&&b.querySelector('.sec-dd');if(!dd)return 0;dd.click();return document.querySelectorAll('.sec-menu>button').length;},[ROW,i]);
     for(let j=0;j<n;j++){
@@ -41,6 +47,7 @@ const {build}=require('./build.cjs'),{chromium}=require('playwright'),{startHtml
      const s2=await state();checks++;
      if(!s2||s2.row.join('|')!==s0.row.join('|'))bad(tag+' '+s0.row[i]+' ▾ item '+(j+1)+': row changed');
      else if(s2.on!==1)bad(tag+' '+s0.row[i]+' ▾ item '+(j+1)+': '+s2.on+' highlighted');
+     else if(s2.hid)bad(tag+' '+s0.row[i]+' ▾ item '+(j+1)+': '+s2.hid+' card(s) hidden behind a group switch on the phone');
     }
     await page.evaluate(()=>secMenuClose&&secMenuClose());
    }
