@@ -75,6 +75,8 @@ async function geometry(page){
 async function fit(page,label){const g=await geometry(page);assert.ok(g.overflowX<=1,label+' has no page horizontal overflow');assert.ok(g.overflowY<=2,label+' keeps scrolling inside the workspace');return g;}
 async function shot(page,name){if(!output)return;fs.mkdirSync(output,{recursive:true});await page.screenshot({path:path.join(output,name+'.png')});}
 async function hitArea(page,selector,label){
+ /* owner 12-04: on phones 등번호 정리 / 정리 모드 live at the bottom of the list (old: top row), so bring them into view before measuring their 44px area */
+ if(label==='number editor'||label==='management'){ const L=page.locator(selector+':visible').first(); if(await L.count())await L.evaluate(e=>e.scrollIntoView({block:'center'})); await page.waitForTimeout(150); }
  await page.waitForFunction(selector=>[...document.querySelectorAll(selector)].some(e=>{const r=e.getBoundingClientRect();return Number.isFinite(r.width)&&r.width>0&&Number.isFinite(r.height)&&r.height>0;}),selector);
  const result=await page.evaluate(selector=>{
   const e=[...document.querySelectorAll(selector)].find(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.height>0;});

@@ -30,3 +30,6 @@
 #app .roster-caption .rh-cap{gap:6px;align-items:center;flex-wrap:nowrap;white-space:nowrap}
 #app .roster-caption .rh-cap .rh-act{display:inline-flex;gap:6px}
 #app .roster-heading:not(:has(>.rh-tools)):has(>.row:first-child:empty){display:none}
+@media(max-width:700px){#app .roster-heading .rcnt-tog{min-height:44px;min-width:44px;padding:0 6px;display:inline-flex;align-items:center;justify-content:center;margin:-8px 0}} /* 12-04: 내역 tap target 44px (check-roster-ux-1123) */
+@media(max-width:700px){#app .rh-foot .btn{min-height:44px!important;height:44px!important}#app .rh-foot{margin-bottom:8px}} /* 12-04: bottom roster tools 44px tap targets */
+@media(max-width:700px){html body #app main .roster-list .rh-foot>button.btn.small{min-height:44px!important;height:44px!important;max-height:none!important}}
