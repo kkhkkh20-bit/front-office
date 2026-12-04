@@ -21,41 +21,31 @@ function bspCards(home){ const r3=b3Of(G.user); if(!r3)return bspCardsOld(home);
   const bar=fmOn()?'':`<div class="b3adj-row">${b3PopBtn()}</div>`; /* phone: 예산 조정 ▾ under the table (PC: right 예산 column) */
   const L=t.b3last&&t.b3last.y===r3.fy-1?t.b3last:null, extra=[r3.carry?`작년 남은 운영비에서 영입 +${money(r3.carry)}`:'',r3.cutS||r3.cutP||r3.cutO?`작년 초과로 ${[r3.cutS?`영입 -${money(r3.cutS)}`:'',r3.cutP?`연봉 -${money(r3.cutP)}`:'',r3.cutO?`운영 -${money(r3.cutO)}`:''].filter(Boolean).join(' · ')}`:'',r3.gS||r3.gO?`구단주 추가 지원 ${money(r3.gS+r3.gO)}`:'',r3.gain?`선수 판매 몫 +${money(r3.gain)}`:''].filter(Boolean); void L;
   return `<div class="b3">${tbl}${bar}${extra.length?`<p class="small b3-n keep">${extra.join(' · ')}</p>`:''}<p class="small b3-n">보유 현금 ${m(Math.round(t.cash||0))} · 시설 공사 가용 ${money(Math.max(0,Math.round(spendable(G.user))))}</p></div>`; }
-/* owner 12-04 (FM 예산 조정): the '예산 조정 ▾' button opens an anchored panel with one relative bar 연봉 | 영입 | 운영 and two handles.
-   Left handle = 연봉↔영입 (r.mv, b3Set), right handle = 영입↔운영 (r.mo, b3OpsSet). Dragging only previews; 확인 applies through the same setters, 취소/Esc/outside discards.
-   UI only: limits mirror b3MoveRange / b3OpsRange; both handles take from 영입, so the preview applies the joint limit and 확인 gives exactly the previewed amounts.
-   Wiring (drag, keys, open/close, apply) is in 41_guard_boot (b3Pop*). Positions are money from the bar's left edge */
-function b3BarData(r3){ const u=G.user, A=b3Allow(u,r3), R=b3MoveRange(u), RO=b3OpsRange(u), r=v=>Math.round(v);
-  const P=r(A.p), S=r(A.s), O=r(A.o), rg=(l,h,v)=>{ let a=Math.ceil(l/100)*100, b=Math.floor(h/100)*100; if(b<a)a=b=v; return [Math.min(a,v),Math.max(b,v)]; };
-  const [lo,hi]=rg(R.lo,R.hi,R.mv), [olo,ohi]=rg(RO.lo,RO.hi,RO.mo), ls=r(b3Left(u,'s')), lp=r(b3Left(u,'p')), lO=r(b3Left(u,'o')), room=r(r3.room||0), cap=r(RO.cap||0);
-  const capHit=!RO.free&&!RO.no&&cap<=RO.mo+Math.max(0,ls);
-  return {t:Math.max(1,Math.max(0,P)+Math.max(0,S)+Math.max(0,O)),p0:P-R.mv,s0:S,o0:O,mv:R.mv,mo:RO.mo,lo,hi,olo,ohi,ls,lp,lO,cap,no:RO.no?1:0,free:RO.free?1:0,
-    why:{lhi:'영입 예산 남은 돈까지',llo:-room>=R.mv-Math.max(0,lp)?`연봉 → 영입은 현금 여유 ${money(Math.max(0,room))}까지`:'연봉 예산 남은 돈까지',
-      rhi:RO.no?`신뢰 ${B3_MO_TR} 미만: 운영비 전용 불가`:capHit?`구단주 승인 한도 ${money(cap)}`:'영입 예산 남은 돈까지',rlo:RO.free||RO.mo-Math.max(0,lO)>0?'운영비 남은 돈까지':'운영비 → 영입은 돌린 만큼만'}}; }
-/* preview range of one handle given the other handle's pending value. Same formulas as b3MoveRange / b3OpsRange after the other move is applied
-   (확인 applies the move that gives money back to 영입 first) */
-function b3BarRange(d,k,mv,mo){ const f=v=>Math.floor(v/100)*100;
-  if(k==='l'){ const hi=Math.max(d.mv,f(d.mv+Math.max(0,d.ls-(mo-d.mo)))); return [d.lo,Math.max(d.lo,hi)]; }
-  const top=d.mo+Math.max(0,d.ls-(mv-d.mv)), hi=d.no?d.mo:Math.max(d.mo,f(d.free?top:Math.min(top,d.cap))); return [d.olo,Math.max(d.olo,hi)]; }
-/* live numbers for a pending (mv, mo) pair (no page render while previewing). hint only when a limit is hit */
-function b3BarState(d,mv,mo,hit){ const dv=mv-d.mv, dm=mo-d.mo, P=d.p0+mv, S=d.s0-dv-dm, O=d.o0+dm, m=v=>v<0?'-'+money(-v):money(v), T=d.t, c=v=>clamp(v,0,T)/T*100;
-  const x1=c(Math.max(0,P)), x2=c(Math.max(0,P)+Math.max(0,S));
-  let hint=hit?d.why[hit]||'':''; if(d.no&&(hit==='rhi'||hit==='rlo'))hint=d.why.rhi;
-  const chg=[dv>0?`영입 → 연봉 ${money(dv)}`:dv<0?`연봉 → 영입 ${money(-dv)}`:'',dm>0?`영입 → 운영 ${money(dm)}`:dm<0?`운영 → 영입 ${money(-dm)}`:''].filter(Boolean).join(' · ')||'변경 없음';
-  const cap=d.free?'독립구단: 영입 예산과 운영비를 자유롭게 옮깁니다':d.no?d.why.rhi:`구단주 승인 한도 ${money(d.cap)} · 운영비로 돌림 ${money(Math.max(0,mo))}`;
-  if(hint&&cap.startsWith(hint))hint=''; /* said once on the cap line */
-  return {x1,x2,p:m(P),s:m(S),o:m(O),left:`연봉 ${m(d.lp+dv)} · 영입 ${m(d.ls-dv-dm)} · 운영 ${m(d.lO+dm)}`,hint,chg,cap,
-    lt:mv>0?`연봉으로 ${money(mv)} 옮김`:mv<0?`영입으로 ${money(-mv)} 옮김`:'조정 없음', rt:mo>0?`운영비로 ${money(mo)} 옮김`:mo<0?`영입으로 ${money(-mo)} 옮김`:'조정 없음'}; }
+/* owner 12-04 (FM 예산 조정, 100분위): '예산 조정 ▾' opens an anchored panel. The bar is ONE pool = the three budgets' unspent money (b3Split), split 연봉 | 영입 | 운영
+   by two handles in 1% steps. Dragging only previews; 확인 applies through b3SplitSet, 취소/Esc/outside discards. The owner cap on the net move into 운영 is drawn as shaded no-go zones.
+   Wiring (drag, keys, open/close, apply) is in 41_guard_boot (b3Pop*). Positions are % of the pool from the bar's left edge */
+function b3BarData(){ const u=G.user, S=b3Split(u); if(!S)return null; const r=b3Of(u), A=b3Allow(u,r), L={p:Math.round(b3Left(u,'p')),s:Math.round(b3Left(u,'s')),o:Math.round(b3Left(u,'o'))};
+  return Object.assign({},S,{A:{p:Math.round(A.p),s:Math.round(A.s),o:Math.round(A.o)},L}); }
+/* allowed share range of one handle given the other one's pending amount */
+function b3BarRange(d,k,p,o){ return k==='l'?[0,Math.max(0,d.pool-o)]:[d.oLo,Math.max(d.oLo,Math.min(d.oHi,d.pool-p))]; }
+function b3BarState(d,p,o,hit){ const s=d.pool-p-o, D={p:p-d.p,s:s-d.s,o:o-d.o}, T=Math.max(1,d.pool), m=v=>v<0?'-'+money(-v):money(v), sg=v=>(v>0?'+':'-')+money(Math.abs(v)), pc=v=>Math.round(v/T*100);
+  const mo=d.mo+D.o, cap=d.free?'독립구단: 세 예산을 자유롭게 나눕니다':d.no?`신뢰 ${B3_MO_TR} 미만: 운영비 전용 불가`:`구단주 승인 한도 ${money(d.cap)} · 운영비로 돌림 ${money(Math.max(0,mo))}`;
+  const H={lhi:'영입 남은 돈을 다 옮김',llo:'연봉 남은 돈을 다 옮김',rhi:d.free?'운영 최대':d.no?'':o>=d.oHi&&d.oHi<d.pool-p?`구단주 승인 한도 ${money(d.cap)}`:'영입 남은 돈을 다 옮김',rlo:!d.free&&d.oLo>0?'운영비 → 영입은 돌린 만큼만':'운영비 남은 돈을 다 옮김'};
+  let hint=hit?H[hit]||'':''; if(hint&&cap.startsWith(hint))hint='';
+  const chg=[['연봉','p'],['영입','s'],['운영','o']].filter(([,k])=>D[k]).map(([l,k])=>`${l} ${sg(D[k])}`).join(' · ')||'변경 없음';
+  return {x1:p/T*100,x2:(p+s)/T*100,pp:pc(p),ps:pc(s),po:pc(o),a:{p:m(d.A.p+D.p),s:m(d.A.s+D.s),o:m(d.A.o+D.o)},l:{p:m(d.L.p+D.p),s:m(d.L.s+D.s),o:m(d.L.o+D.o)},hint,chg,cap,
+    lt:`연봉 ${pc(p)}% (${money(p)}) · 영입 ${pc(s)}%`, rt:`운영 ${pc(o)}% (${money(o)}) · 영입 ${pc(s)}%`}; }
 function b3PopBtn(){ return b3On()&&b3Of(G.user)?`<button type="button" class="btn small b3adj" data-a="b3pop" aria-haspopup="dialog" aria-expanded="false">예산 조정 ▾</button>`:''; }
-/* panel body; numbers, handle positions and ticks are painted by b3BarPaint right after it is placed */
-function b3PopHtml(){ const r3=b3Of(G.user); if(!r3)return ''; const d=b3BarData(r3);
-  const tip=`막대의 두 손잡이를 끌어 올해 예산을 나눕니다. 왼쪽 손잡이는 연봉↔영입, 오른쪽 손잡이는 영입↔운영이며 연봉과 운영비는 서로 바로 옮기지 못합니다. 확인을 눌러야 바뀝니다. 연봉 → 영입은 현금으로 받은 연봉 예산(구단주 연봉 한도 밖 여유)까지만 돌릴 수 있습니다. ${d.free?'독립구단은 세 예산이 모두 보유 현금이라 영입 예산과 운영비를 자유롭게 옮길 수 있습니다.':`영입 예산을 운영비로 돌리려면 구단주 승인이 필요하고 영입 예산의 ${Math.round(B3_MO_R*100)}%(${money(d.cap)})까지만 됩니다. 구단주 신뢰가 ${B3_MO_TR} 미만이면 거절되고, 돌려 쓰면 결산 때 구단주 신뢰가 조금 떨어집니다.`} 결산 때 남은 운영비의 ${Math.round(B3_CARRY*100)}%는 다음 해 영입 예산으로 넘어가고, 넘겨 쓴 예산은 다음 해 같은 예산에서 깎이며 구단주 신뢰가 떨어집니다.`;
-  const h=(k,lab)=>`<div class="b3h b3h-${k}" role="slider" tabindex="0" data-b3h="${k}" aria-label="${lab}"></div>`;
-  return `<div class="b3pop" role="dialog" aria-label="예산 조정"><div class="b3pop-h"><b>예산 조정</b><button type="button" class="hi-i" data-tip="${esc(tip)}" aria-label="예산 나누기 규칙">i</button></div>
-    <div class="b3bar" data-b3bar="${esc(JSON.stringify(d))}"><div class="b3bl"><span class="b3l b3l-p"><i></i>연봉 <b class="num" data-b3="p"></b></span><span class="b3l b3l-s"><i></i>영입 <b class="num" data-b3="s"></b></span><span class="b3l b3l-o"><i></i>운영 <b class="num" data-b3="o"></b></span></div>
-    <div class="b3track"><div class="b3seg b3-p"></div><div class="b3seg b3-s"></div><div class="b3seg b3-o"></div><i class="b3k k1 k1a"></i><i class="b3k k1 k1b"></i><i class="b3k k2 k2a"></i><i class="b3k k2 k2b"></i>${h('l','연봉 예산과 영입 예산 경계')}${h('r','영입 예산과 운영비 경계')}</div>
-    <p class="small b3chg"><b data-b3="chg"></b></p><p class="small b3left keep"><span>남음 <span class="num" data-b3="left"></span></span><span class="b3hint" data-b3="hint"></span></p><p class="small b3cap" data-b3="cap"></p>
-    <p class="small muted b3rule keep">확인을 눌러야 바뀝니다.${d.free?'':' 운영비로 돌리면 결산 때 구단주 신뢰 -1.'}</p></div>
+/* panel body; numbers, handle positions and zones are painted by b3BarPaint right after it is placed */
+function b3PopHtml(){ const d=b3BarData(); if(!d)return '';
+  const tip=`세 예산의 남은 돈을 한 덩어리로 보고 막대의 두 손잡이로 1%씩 나눕니다(FM 급료·영입 예산 조정처럼). 이미 쓰거나 계약한 돈 아래로는 줄일 수 없습니다. 연봉과 영입은 자유롭게 오갑니다. ${d.free?'독립구단은 세 예산이 모두 보유 현금이라 운영비도 자유롭게 나눕니다.':`운영비로 더 돌리는 돈(연봉에서 오든 영입에서 오든)은 구단주 승인이 필요하고 영입 예산 기준의 ${Math.round(B3_MO_R*100)}%(${money(d.cap)})까지만 됩니다. 구단주 신뢰가 ${B3_MO_TR} 미만이면 거절되고, 돌려 쓰면 결산 때 구단주 신뢰가 조금 떨어집니다. 운영비에서 영입·연봉으로는 돌린 만큼만 되돌릴 수 있습니다. 빗금 친 곳은 오른쪽 손잡이가 갈 수 없는 곳입니다.`} 결산 때 남은 운영비의 ${Math.round(B3_CARRY*100)}%는 다음 해 영입 예산으로 넘어가고, 넘겨 쓴 예산은 다음 해 같은 예산에서 깎이며 구단주 신뢰가 떨어집니다.`;
+  const h=(k,lab)=>`<div class="b3h b3h-${k}" role="slider" tabindex="0" data-b3h="${k}" aria-label="${lab}"></div>`, row=(k,l)=>`<tr><th scope="row"><i class="b3sw b3sw-${k}"></i>${l}</th><td class="num" data-b3="a${k}"></td><td class="num" data-b3="l${k}"></td></tr>`;
+  return `<div class="b3pop" role="dialog" aria-label="예산 조정"><div class="b3pop-h"><b>예산 조정</b><span class="small muted">남은 돈 ${money(d.pool)} 나누기</span><button type="button" class="hi-i" data-tip="${esc(tip)}" aria-label="예산 나누기 규칙">i</button></div>
+    <div class="b3bar" data-b3bar="${esc(JSON.stringify(d))}"><div class="b3bl"><span class="b3l b3l-p"><i></i>연봉 <b class="num" data-b3="pp"></b></span><span class="b3l b3l-s"><i></i>영입 <b class="num" data-b3="ps"></b></span><span class="b3l b3l-o"><i></i>운영 <b class="num" data-b3="po"></b></span></div>
+    <div class="b3track"><div class="b3seg b3-p"></div><div class="b3seg b3-s"></div><div class="b3seg b3-o"></div><i class="b3no b3no-a"></i><i class="b3no b3no-b"></i>${h('l','연봉과 영입 경계')}${h('r','영입과 운영 경계')}</div>
+    <table class="b3pt"><thead><tr><th></th><th>예산</th><th>남음</th></tr></thead><tbody>${row('p','연봉')}${row('s','영입')}${row('o','운영')}</tbody></table>
+    <p class="small b3chg"><b data-b3="chg"></b> <span class="b3hint" data-b3="hint"></span></p><p class="small b3cap" data-b3="cap"></p>
+    <p class="small muted b3rule keep">확인을 눌러야 바뀝니다. 쓴 돈·계약한 연봉 아래로는 못 줄입니다.</p></div>
     <div class="b3pop-b"><button type="button" class="btn small" data-b3pop="cancel">취소</button><button type="button" class="btn small primary" data-b3pop="ok">확인</button></div></div>`; }
 function bspCardsOld(home){ const s=budgetSplit(), B=s.buy, P=s.pay, O=s.ops;
   const bar=(v,mx,bad,mk)=>`<i class="bsp-bar"><em class="${bad?'bad':''}" style="width:${clamp(v/Math.max(1,mx)*100,0,100).toFixed(1)}%"></em>${mk!=null?`<u style="left:${clamp(mk/Math.max(1,mx)*100,0,100).toFixed(1)}%"></u>`:''}</i>`;

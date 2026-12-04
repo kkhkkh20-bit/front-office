@@ -267,47 +267,48 @@ document.addEventListener('input',e=>{ const el=e.target.closest('[data-a]'); if
   if(el.dataset.a==='offA')A.offA(el.dataset.v,el);
   if(el.dataset.a==='extA')A.extA(el.dataset.v,el);
   if(el.dataset.a==='mkt'){ const o=document.getElementById('mktv'); if(o)o.textContent=money(+el.value); } });
-/* owner 12-04 예산 조정 ▾ panel (38_finance_tab b3PopHtml): drag or arrow keys only preview (G untouched, no page render); 확인 applies once through b3Set / b3OpsSet; 취소, Esc or a click outside discards */
-let _b3drag=null, _b3pv=null; /* _b3pv: pending preview of the open panel {bar,d,mv,mo,hit} */
-function b3BarPaint(bar,d,mv,mo,hit){ const s=b3BarState(d,mv,mo,hit), q=k=>bar.querySelector(k), pc=v=>v.toFixed(2)+'%', T=d.t;
-  q('.b3-p').style.width=pc(s.x1); const bs=q('.b3-s'); bs.style.left=pc(s.x1); bs.style.width=pc(s.x2-s.x1); q('.b3-o').style.left=pc(s.x2); q('.b3-o').style.right='0';
-  const L=b3BarRange(d,'l',mv,mo), R=b3BarRange(d,'r',mv,mo), hl=q('.b3h-l'), hr=q('.b3h-r');
-  const hs=(h,x,on,mn,mx,now,txt)=>{ h.style.left=pc(x); h.classList.toggle('off',!on); h.setAttribute('tabindex',on?'0':'-1'); if(on)h.removeAttribute('aria-disabled'); else h.setAttribute('aria-disabled','true'); h.setAttribute('aria-valuemin',mn); h.setAttribute('aria-valuemax',mx); h.setAttribute('aria-valuenow',now); h.setAttribute('aria-valuetext',txt); };
-  hs(hl,s.x1,L[1]>L[0],L[0],L[1],mv,s.lt); hs(hr,s.x2,R[1]>R[0],-R[1],-R[0],-mo,s.rt); /* right handle's value is -mo: moving right = less 운영 */
-  const x2of=m=>d.p0+d.mv+d.s0+d.mo-m, tk=(c,v,on)=>{ const e=q('.'+c); if(!e)return; const ok=on&&v>0&&v<T; e.style.display=ok?'':'none'; if(ok)e.style.left=pc(v/T*100); };
-  tk('k1a',d.p0+L[0],L[1]>L[0]); tk('k1b',d.p0+L[1],L[1]>L[0]); tk('k2a',x2of(R[0]),R[1]>R[0]); tk('k2b',x2of(R[1]),R[1]>R[0]);
-  for(const k of ['p','s','o','left','hint','chg','cap']){ const o=q(`[data-b3="${k}"]`); if(o)o.textContent=s[k]; } }
-/* k 'l': v = mv (연봉 쪽으로 옮긴 돈); k 'r': v = mo (운영 쪽으로 옮긴 돈). Returns [snapped value, limit hit] */
-function b3BarClamp(P,k,v){ v=Math.round(v/100)*100; const [lo,hi]=b3BarRange(P.d,k,P.mv,P.mo); return v>=hi?[hi,k+'hi']:v<=lo?[lo,k+'lo']:[v,null]; }
-function b3PvSet(k,v,hit){ const P=_b3pv; if(!P)return; if(k==='l')P.mv=v; else P.mo=v; P.hit=hit; b3BarPaint(P.bar,P.d,P.mv,P.mo,hit); P.bar.classList.toggle('b3act-l',k==='l'); P.bar.classList.toggle('b3act-r',k==='r'); }
+/* owner 12-04 예산 조정 ▾ panel (38_finance_tab b3PopHtml): one pool split 연봉 | 영입 | 운영 in 1% steps. Drag or arrow keys only preview (G untouched, no page render);
+   확인 applies once through b3SplitSet; 취소, Esc or a click outside discards */
+let _b3drag=null, _b3pv=null; /* _b3pv: pending preview of the open panel {bar,d,p,o,hit} (p = 연봉 share, o = 운영 share of the pool) */
+function b3BarPaint(bar,d,p,o,hit){ const s=b3BarState(d,p,o,hit), q=k=>bar.querySelector(k), pc=v=>clamp(v,0,100).toFixed(2)+'%', T=Math.max(1,d.pool), on=d.pool>0;
+  q('.b3-p').style.width=pc(s.x1); const bs=q('.b3-s'); bs.style.left=pc(s.x1); bs.style.width=pc(s.x2-s.x1); const bo=q('.b3-o'); bo.style.left=pc(s.x2); bo.style.right='0';
+  const za=q('.b3no-a'), zb=q('.b3no-b'), A0=100-d.oHi/T*100, B0=100-d.oLo/T*100; /* right handle cannot go left of A0 (owner cap) nor right of B0 */
+  za.style.left='0'; za.style.width=pc(on?A0:0); za.style.display=on&&A0>.2?'':'none'; zb.style.left=pc(B0); zb.style.right='0'; zb.style.display=on&&B0<99.8?'':'none';
+  const L=b3BarRange(d,'l',p,o), R=b3BarRange(d,'r',p,o), hl=q('.b3h-l'), hr=q('.b3h-r'), P=v=>Math.round(v/T*100);
+  const hs=(h,x,ok,mn,mx,now,txt)=>{ h.style.left=pc(x); h.classList.toggle('off',!ok); h.setAttribute('tabindex',ok?'0':'-1'); if(ok)h.removeAttribute('aria-disabled'); else h.setAttribute('aria-disabled','true'); h.setAttribute('aria-valuemin',mn); h.setAttribute('aria-valuemax',mx); h.setAttribute('aria-valuenow',now); h.setAttribute('aria-valuetext',txt); };
+  hs(hl,s.x1,on&&L[1]>L[0],0,P(L[1]),P(p),s.lt); hs(hr,s.x2,on&&R[1]>R[0],100-P(R[1]),100-P(R[0]),100-P(o),s.rt); /* values are bar positions in %: right handle right = less 운영 */
+  const set=(k,v)=>{ const e=q(`[data-b3="${k}"]`); if(e)e.textContent=v; };
+  set('pp',s.pp+'%'); set('ps',s.ps+'%'); set('po',s.po+'%'); for(const k of ['p','s','o']){ set('a'+k,s.a[k]); set('l'+k,s.l[k]); } set('hint',s.hint); set('chg',s.chg); set('cap',s.cap); }
+/* k 'l': wanted 연봉 share, k 'r': wanted 운영 share. Returns [amount inside the rule, limit hit] */
+function b3BarClamp(P,k,v){ v=Math.round(v); const [lo,hi]=b3BarRange(P.d,k,P.p,P.o); return v>=hi?[hi,k==='l'?'lhi':'rhi']:v<=lo?[lo,k==='l'?'llo':'rlo']:[v,null]; }
+/* a bar position (% of the pool, snapped to whole %) to the wanted share of the dragged handle */
+function b3BarAt(d,k,pct){ const a=clamp(Math.round(pct),0,100), T=d.pool; return k==='l'?Math.round(T*a/100):T-Math.round(T*a/100); }
+function b3PvSet(k,v,hit){ const P=_b3pv; if(!P)return; if(k==='l')P.p=v; else P.o=v; P.hit=hit; b3BarPaint(P.bar,P.d,P.p,P.o,hit); P.bar.classList.toggle('b3act-l',k==='l'); P.bar.classList.toggle('b3act-r',k==='r'); }
 function b3PopOff(e){ const t=e.target; if(t&&t.closest&&(t.closest('.b3pop')||t.closest('.b3adj')||t.closest('.tip,.gtip,[role="tooltip"]')))return; b3PopClose(); }
 function b3PopClose(){ document.querySelectorAll('.b3pop').forEach(p=>p.remove()); _b3pv=null; _b3drag=null; document.querySelectorAll('.b3adj[aria-expanded="true"]').forEach(b=>b.setAttribute('aria-expanded','false'));
   removeEventListener('pointerdown',b3PopOff,true); removeEventListener('scroll',b3PopOff,true); }
 function b3PopOpen(btn){ b3PopClose(); try{ secMenuClose(); }catch(e){} const html=b3PopHtml(); if(!html||!btn)return; const w=document.createElement('div'); w.innerHTML=html; const p=w.firstElementChild; document.body.append(p);
-  const bar=p.querySelector('.b3bar'), d=JSON.parse(bar.dataset.b3bar); _b3pv={bar,d,mv:d.mv,mo:d.mo,hit:null}; b3BarPaint(bar,d,d.mv,d.mo,null);
+  const bar=p.querySelector('.b3bar'), d=JSON.parse(bar.dataset.b3bar); _b3pv={bar,d,p:d.p,o:d.o,hit:null}; b3BarPaint(bar,d,d.p,d.o,null);
   const r=btn.getBoundingClientRect(); if(innerWidth<700){ p.style.left='8px'; p.style.right='8px'; p.style.width='auto'; } else { const pw=p.offsetWidth; p.style.left=Math.max(8,Math.min(r.right-pw,innerWidth-pw-8))+'px'; }
   const h=p.offsetHeight, below=r.bottom+4, up=r.top-4-h; p.style.top=Math.round(below+h<=innerHeight-8||up<8?Math.max(8,Math.min(below,innerHeight-h-8)):up)+'px'; /* under the button; above it when there is no room below (PC right column) */
   btn.setAttribute('aria-expanded','true'); const f=p.querySelector('.b3h:not(.off)')||p.querySelector('[data-b3pop="cancel"]'); if(f)f.focus({preventScroll:true});
   setTimeout(()=>{ if(!document.querySelector('.b3pop'))return; addEventListener('pointerdown',b3PopOff,true); addEventListener('scroll',b3PopOff,true); },0); }
-function b3PopApply(){ const P=_b3pv; if(!P)return; const {d,mv,mo}=P, dv=mv-d.mv, dm=mo-d.mo; b3PopClose(); if(!dv&&!dm)return; const msg=[];
-  const l=()=>{ if(dv){ const r=b3Set(G.user,mv); if(typeof r==='string')msg.push(r); } }, o=()=>{ if(dm){ const r=b3OpsSet(G.user,mo); if(typeof r==='string')msg.push(r); } };
-  if(dm<0){ o(); l(); } else { l(); o(); } /* the move that gives money back to 영입 goes first, so the other one fits exactly as previewed */
-  if(msg.length)toast(msg[0]); save(); render(); }
+function b3PopApply(){ const P=_b3pv; if(!P)return; const {d,p,o}=P; b3PopClose(); if(p===d.p&&o===d.o)return; const r=b3SplitSet(G.user,{p,o}); if(typeof r==='string')toast(r); save(); render(); }
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-b3pop]'); if(!b)return; e.preventDefault(); if(b.dataset.b3pop==='ok')b3PopApply(); else b3PopClose(); });
 document.addEventListener('pointerdown',e=>{ const h=e.target.closest&&e.target.closest('.b3pop .b3h'); if(!h||h.classList.contains('off')||!_b3pv)return; const P=_b3pv, bar=P.bar;
   e.preventDefault(); try{ h.setPointerCapture(e.pointerId); }catch(err){} h.focus({preventScroll:true}); const k=h.dataset.b3h;
   const o=bar.querySelector('.b3h-'+(k==='l'?'r':'l')), cx=el=>{ const b=el.getBoundingClientRect(); return b.left+b.width/2; }, both=o&&!o.classList.contains('off')&&Math.abs(cx(o)-cx(h))<10; /* handles on top of each other: the first move direction picks the one that can move */
   _b3drag={k,id:e.pointerId,x0:e.clientX,both,rect:bar.querySelector('.b3track').getBoundingClientRect()}; });
 document.addEventListener('pointermove',e=>{ const D=_b3drag, P=_b3pv; if(!D||!P||e.pointerId!==D.id)return; e.preventDefault(); const d=P.d;
-  if(D.both){ const dx=e.clientX-D.x0; if(Math.abs(dx)<3)return; D.both=false; const L=b3BarRange(d,'l',P.mv,P.mo), R=b3BarRange(d,'r',P.mv,P.mo); D.k=dx>0?(P.mo>R[0]||P.mv>=L[1]?'r':'l'):(P.mv>L[0]||P.mo>=R[1]?'l':'r'); }
-  const x=(e.clientX-D.rect.left)/Math.max(1,D.rect.width)*d.t; const [v,hit]=b3BarClamp(P,D.k,D.k==='l'?x-d.p0:d.p0+d.mv+d.s0+d.mo-x); b3PvSet(D.k,v,hit); });
+  if(D.both){ const dx=e.clientX-D.x0; if(Math.abs(dx)<3)return; D.both=false; const L=b3BarRange(d,'l',P.p,P.o), R=b3BarRange(d,'r',P.p,P.o); D.k=dx>0?(P.o>R[0]||P.p>=L[1]?'r':'l'):(P.p>L[0]||P.o>=R[1]?'l':'r'); }
+  const pct=(e.clientX-D.rect.left)/Math.max(1,D.rect.width)*100; const [v,hit]=b3BarClamp(P,D.k,b3BarAt(d,D.k,pct)); b3PvSet(D.k,v,hit); });
 const b3BarUp=e=>{ const D=_b3drag; if(!D||e.pointerId!==D.id)return; _b3drag=null; if(_b3pv)_b3pv.bar.classList.remove('b3act-l','b3act-r'); };
 document.addEventListener('pointerup',b3BarUp); document.addEventListener('pointercancel',b3BarUp);
 document.addEventListener('keydown',e=>{ if(!_b3pv)return; if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); b3PopClose(); const b=document.querySelector('.b3adj'); if(b)b.focus({preventScroll:true}); return; }
   const h=e.target.closest&&e.target.closest('.b3pop .b3h'); if(!h||h.classList.contains('off'))return; if(e.key==='Enter'){ e.preventDefault(); e.stopPropagation(); b3PopApply(); return; }
-  const k=h.dataset.b3h, P=_b3pv, st={ArrowRight:100,ArrowUp:100,ArrowLeft:-100,ArrowDown:-100,PageUp:1000,PageDown:-1000}[e.key]; if(st==null&&e.key!=='Home'&&e.key!=='End')return; e.preventDefault(); e.stopPropagation();
-  const [lo,hi]=b3BarRange(P.d,k,P.mv,P.mo), cur=k==='l'?P.mv:P.mo, sg=k==='l'?1:-1; /* aria value of the right handle is -mo: right arrow = less 운영 */
-  const tgt=e.key==='Home'?(k==='l'?lo:hi):e.key==='End'?(k==='l'?hi:lo):cur+sg*st; const [v,hit]=b3BarClamp(P,k,tgt); b3PvSet(k,v,hit); },true);
+  const k=h.dataset.b3h, P=_b3pv, d=P.d, st={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1,PageUp:10,PageDown:-10}[e.key]; if(st==null&&e.key!=='Home'&&e.key!=='End')return; e.preventDefault(); e.stopPropagation();
+  const T=Math.max(1,d.pool), pos=k==='l'?P.p/T*100:100-P.o/T*100; /* handle position in %, moved by whole % */
+  const want=e.key==='Home'?(k==='l'?0:d.oHi):e.key==='End'?(k==='l'?d.pool:d.oLo):b3BarAt(d,k,(st>0?Math.floor(pos+1e-9):Math.ceil(pos-1e-9))+st); const [v,hit]=b3BarClamp(P,k,want); b3PvSet(k,v,hit); },true);
 window.__readingWidth=innerWidth;
 window.addEventListener('resize',()=>{const zoomed=appZoom();const widthChanged=zoomed||Math.abs(innerWidth-window.__readingWidth)>1;window.__readingWidth=innerWidth;const touch=matchMedia('(pointer:coarse)').matches;window.__readingRedraw=window.__readingRedraw||widthChanged||!touch;clearTimeout(window.__rz);window.__rz=setTimeout(()=>{const redraw=window.__readingRedraw;window.__readingRedraw=false;if(!G)return;if(redraw||(!UI.title&&UI.tab==='home'&&!UI.homeFocus&&UI.sheet==null&&!document.querySelector('details[open]')))render();else{appFrameSync();workspaceRefit();if(UI.tab==='inbox')ibFit();if(UI.meet)meetWire();dayTickPosition(document.getElementById('dtick'));}},150);});
 document.addEventListener('toggle',e=>{ const d=e.target; if(d&&d.matches&&d.matches('details')){if(d.dataset.readingKey)(UI.readingOpen=UI.readingOpen||{})[d.dataset.readingKey]=d.open;if(d.dataset.k)UI.open[d.dataset.k]=d.open; if(d.open&&d.dataset.lazy==='1'){ const y=window.scrollY; render(); window.scrollTo(0,y); }else workspaceRefit(); } },true);

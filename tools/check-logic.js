@@ -14973,6 +14973,23 @@ T('[12-04 라이벌리] 인연: 라이벌 학교에서 학창 시절이 겹친 �
   const pr=period; period=()=>'season'; G.bdE=null; const n0=(G.news||[]).length; try{ for(let i=0;i<4;i++){ const d=G.day+i, p=U[i]; for(const q of amRvBondIdx().get(p.id)||[])amRvProMeet(G.players[q],d,G.user); amRvProMeet(p,d,A); } } finally{ period=pr; }
   ok(G.bdE.u.srv===BD_CAP.u.srv,'우리 소식 상한 '+G.bdE.u.srv); void n0; ok((G.news||[]).some(n=>/고교 시절 라이벌 부산고 vs 경남고 출신 맞대결/.test(JSON.stringify(n))),'소식');
   WORLD_BUILD=1; try{ _bdI=null; ok(!bondOn(),'세계 생성 중 꺼짐'); } finally{ WORLD_BUILD=0; } ok(__rngCalls()===r0,'주 난수'); });
+T('[예산 12-04 100분위 분배] 세 예산의 남은 돈을 한 덩어리로 1%씩 나눈다: 합은 그대로, 쓴 돈 아래로 못 줄이고, 연봉↔영입 자유, 운영으로 더 돌리는 돈만 모기업 상한(신뢰 35 미만 거절), 독립구단 자유, AI도 같은 규칙 · 주 난수 없음 [예산] [운영비]',()=>{ fresh(); const r0=__rngCalls(), u=G.user, t=team(u); t.indie=false; t.trust=60; const r=b3Of(u); ok(r,'준비: 올해 예산'); r.mv=0; r.mo=0;
+  const lift=tid=>{ const q=b3Of(tid); for(const [k,f] of [['s','gS'],['o','gO']]){ const l=b3Left(tid,k); if(l<2000)q[f]=Math.round((q[f]||0)+2000-l); } const lp=b3Left(tid,'p'); if(lp<2000)q.room=Math.round(q.room+2000-lp); }; lift(u);
+  const L=tid=>({p:Math.round(b3Left(tid,'p')),s:Math.round(b3Left(tid,'s')),o:Math.round(b3Left(tid,'o'))}), sum=x=>x.p+x.s+x.o;
+  const S=b3Split(u), l0=L(u); ok(S.pool===sum(l0)&&S.p===l0.p&&S.s===l0.s&&S.o===l0.o,'덩어리 = 세 예산 남은 돈 '+JSON.stringify([S,l0]));
+  b3SplitSet(u,{p:S.p+S.s,o:S.o}); let l=L(u); ok(l.s===0&&l.p===S.p+S.s&&l.o===S.o&&sum(l)===S.pool,'영입 전부 → 연봉 '+JSON.stringify(l));
+  b3SplitSet(u,{p:0,o:S.o}); l=L(u); ok(l.p===0&&l.s===S.p+S.s&&sum(l)===S.pool,'연봉 전부 → 영입(현금 여유 제한 없음) '+JSON.stringify(l)); ok(r.mv===-S.p,'연봉 이동 '+r.mv);
+  b3SplitSet(u,{p:-99999,o:-99999}); l=L(u); ok(l.p>=0&&l.s>=0&&l.o>=0&&sum(l)===S.pool&&r.mo===0,'쓴 돈 아래로 못 줄임·모기업은 운영비를 돌린 만큼만 되돌림 '+JSON.stringify([l,r.mo]));
+  const S1=b3Split(u); b3SplitSet(u,{p:0,o:S1.pool}); l=L(u); ok(r.mo===Math.min(S1.cap,S1.pool-S1.o)&&r.mo<=S1.cap&&sum(l)===S1.pool,'운영으로는 구단주 상한까지 '+JSON.stringify([r.mo,S1.cap]));
+  b3SplitSet(u,{p:S1.pool,o:0}); ok(r.mo===0&&L(u).o===S1.o-0&&sum(L(u))===S1.pool,'운영 되돌리기 '+r.mo);
+  const A=b3SplitPct(S1,30,30), x=Math.round(S1.pool*.3); ok(A.p===x&&A.o===Math.max(S1.oLo,Math.min(S1.oHi,S1.pool-x))&&A.s===S1.pool-A.p-A.o&&A.s>=0,'1% 단위 '+JSON.stringify([A,x]));
+  const B=b3SplitPct(S1,12.4,97), y=Math.round(S1.pool*.12); ok(B.p===y&&B.o===Math.max(S1.oLo,Math.min(S1.oHi,S1.pool-Math.round(S1.pool*.97))),'1% 반올림 '+JSON.stringify(B));
+  b3SplitSet(u,{p:0,o:S1.o+300}); const m1=r.mo; ok(m1===300,'준비: 운영으로 3억 '+m1); t.trust=30; const S2=b3Split(u); ok(S2.no&&S2.oHi===S2.o,'신뢰 35 미만이면 더 못 돌림 '+JSON.stringify(S2));
+  b3SplitSet(u,{p:0,o:S2.pool}); ok(r.mo===m1,'신뢰 낮은데 운영으로 더 돌림'); b3SplitSet(u,{p:0,o:S2.o-100}); ok(r.mo===m1-100,'신뢰 낮아도 되돌리기는 됨 '+r.mo); t.trust=60;
+  t.indie=true; r.mo=0; r.mv=0; lift(u); const S3=b3Split(u); ok(S3.free&&S3.oLo===0&&S3.oHi===S3.pool,'독립구단 범위 '+JSON.stringify(S3));
+  b3SplitSet(u,{p:0,o:S3.pool}); l=L(u); ok(l.o===S3.pool&&l.p===0&&l.s===0,'독립구단은 운영으로 전부'); b3SplitSet(u,{p:S3.pool,o:0}); l=L(u); ok(l.p===S3.pool&&r.mo<0,'독립구단은 운영 → 연봉도 '+r.mo); t.indie=false; r.mo=0; r.mv=0;
+  const a=G.teams.find(z=>z.id!==u&&!z.indie), ra=b3Of(a.id); a.trust=60; ra.mo=0; ra.mv=0; lift(a.id); const SA=b3Split(a.id); b3SplitSet(a.id,{p:0,o:SA.pool}); ok(ra.mo===Math.min(SA.cap,SA.pool-SA.o)&&sum(L(a.id))===SA.pool,'AI도 같은 규칙 '+JSON.stringify([ra.mo,SA.cap]));
+  ok(__rngCalls()===r0,'주 난수'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
