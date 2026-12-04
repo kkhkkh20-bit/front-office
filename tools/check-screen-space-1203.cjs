@@ -64,20 +64,21 @@ const SIZES=(process.env.SIZES||'1366x768,1280x720,1600x900,1920x1080,390x844').
   const go=async r=>page.evaluate(r=>{closeSheets&&closeSheets();UI.clubInspect=null;UI.clubExt=null;if(r.includes(':'))A.go(r);else A.tab(r);},r);
   for(const r of routes){if(ONLY&&!ONLY.split(',').some(o=>r===o||r.includes(o)))continue;
    await go(r);await page.waitForTimeout(80);
-   const visit=async(tag,depth)=>{const before=await page.evaluate(()=>JSON.stringify(G));const m=await measure();const after=await page.evaluate(()=>{render();return JSON.stringify(G);});
+   const rowOf=()=>page.evaluate(()=>[...document.querySelectorAll('.fm-sub nav button,main.content nav.subtabs button')].filter(b=>b.dataset.a).map(b=>b.dataset.a+':'+b.dataset.v));
+   const visit=async(tag,depth,prow)=>{const before=await page.evaluate(()=>JSON.stringify(G));const m=await measure();const srow=await rowOf();const after=await page.evaluate(()=>{render();return JSON.stringify(G);});
     const flags=[];if(width>=1100&&m.pageScroll>1)flags.push('PAGE-SCROLL '+m.pageScroll);if(width<768&&m.hOverflow>1)flags.push('H-OVERFLOW '+m.hOverflow);
     if(m.clipped.length)flags.push('clipped');if(m.tiny.length)flags.push('tiny-scroll');if(m.nested.length)flags.push('nested-scroll');
     if(m.table&&m.table.full>m.table.vis+20&&m.table.ratio<0.4)flags.push('table-squeezed '+m.table.ratio+' top '+m.table.top);
     if(width>=1100&&m.tabRows)flags.push('tab-row-in-page '+m.tabRows);if(width<768&&m.tabRows>=2)flags.push('tab-rows '+m.tabRows);
     if(width>=1100&&m.fillW!=null&&m.fillW<0.8)flags.push('narrow '+m.fillW);if(width>=1100&&m.emptyBelow>0.08)flags.push('empty-below '+m.emptyBelow);
     if(width>=1100&&m.shortCol>0.25)flags.push('short-column '+m.shortCol);if(width>=1100&&m.ellipsis>3)flags.push('ellipsis '+m.ellipsis);if(m.dupHead.length)flags.push('dup-heading '+m.dupHead.join('/'));if(width>=1100&&m.topNote.length)flags.push('top-note '+m.topNote.join(' | '));if(m.dupTop.length)flags.push('dup-top '+m.dupTop.join('/'));if(width<768&&m.mixRows.length)flags.push('mixed-height '+m.mixRows.length);if(width<768&&m.loneLabel.length)flags.push('lone-label '+m.loneLabel.join('/'));if(m.split.length)flags.push('word-split '+m.split.join('/'));
-    if(before!==after)flags.push('IMPURE');
+    if(prow){const own=x=>!x.startsWith('itab:')||x.startsWith('itab:mg_');const lost=prow.filter(x=>own(x)&&!srow.includes(x)); /* the section's own items: sub tabs and merged-screen tabs; a deeper strip of another option may go */if(lost.length)flags.push('row-swap '+lost.slice(0,3).join(','));} /* owner 12-04: clicking a tab never swaps the section row */if(before!==after)flags.push('IMPURE');
     const hard=flags.filter(x=>/^(PAGE-SCROLL|H-OVERFLOW)/.test(x)||x==='IMPURE'&&!KNOWN_IMPURE.some(k=>tag.startsWith(k)));if(hard.length&&!AUDIT)fails++;
     const row={size:width+'x'+height,tag,flags,...m};if(flags.length||process.env.SHOTS)row.shot=await shot(tag);report.push(row);
     console.log((flags.length?'FLAG ':'ok   ')+width+' '+tag+(flags.length?' :: '+flags.join(', '):''));
     if(depth<2){const used=(tag.match(/>([^:\s]+):/g)||[]).map(s=>s.slice(1,-1));
      const its=await page.evaluate(()=>[...document.querySelectorAll('main.content [data-a="itab"],.fm-sub [data-a="itab"]')].filter(b=>b.getClientRects().length&&!b.classList.contains('on')).map(b=>b.dataset.v));
-     for(const v of its.filter(v=>!used.includes(v.split(':')[0]))){const st=await page.evaluate(()=>JSON.stringify(UI.it||{}));await page.evaluate(v=>A.itab(v),v);await page.waitForTimeout(60);await visit(tag+' >'+v,depth+1);await page.evaluate(s=>{UI.it=JSON.parse(s);render();},st);await go(r);}}};
+     for(const v of its.filter(v=>!used.includes(v.split(':')[0]))){const st=await page.evaluate(()=>JSON.stringify(UI.it||{}));await page.evaluate(v=>A.itab(v),v);await page.waitForTimeout(60);await visit(tag+' >'+v,depth+1,srow);await page.evaluate(s=>{UI.it=JSON.parse(s);render();},st);await go(r);}}};
    await visit(r,0);}
   if(errors.length){fails++;console.error('FAIL '+width+' page errors: '+[...new Set(errors)].slice(0,5).join(' | '));}
   await ctx.close();}
