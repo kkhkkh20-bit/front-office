@@ -14990,6 +14990,11 @@ T('[예산 12-04 100분위 분배] 세 예산의 남은 돈을 한 덩어리로 
   b3SplitSet(u,{p:0,o:S3.pool}); l=L(u); ok(l.o===S3.pool&&l.p===0&&l.s===0,'독립구단은 운영으로 전부'); b3SplitSet(u,{p:S3.pool,o:0}); l=L(u); ok(l.p===S3.pool&&r.mo<0,'독립구단은 운영 → 연봉도 '+r.mo); t.indie=false; r.mo=0; r.mv=0;
   const a=G.teams.find(z=>z.id!==u&&!z.indie), ra=b3Of(a.id); a.trust=60; ra.mo=0; ra.mv=0; lift(a.id); const SA=b3Split(a.id); b3SplitSet(a.id,{p:0,o:SA.pool}); ok(ra.mo===Math.min(SA.cap,SA.pool-SA.o)&&sum(L(a.id))===SA.pool,'AI도 같은 규칙 '+JSON.stringify([ra.mo,SA.cap]));
   ok(__rngCalls()===r0,'주 난수'); });
+T('[카페 12-04 지명권 되돌려주기] 상대 구단의 그다음 드래프트 지명권 2장을 가진 채, 그중 1장을 돌려주고 1라운드를 받는 거래는 한도에 걸리지 않는다(넘긴 장수는 2장 그대로) [지명권]',()=>{ fresh(); const U=G.user, y1=pkYear()+1; const lo=draftOrders().r1.find(o=>o!==U);
+  pkMove({give:[],get:['2:'+lo+':'+y1,'3:'+lo+':'+y1]},lo); ok(pkFutOut(lo)===2,'준비: 상대가 2장 넘김');
+  const p=domestic(U).find(x=>!x.ys&&!x.foreign), q=domestic(lo).find(x=>!x.ys&&!x.foreign);
+  ok(pkCheck(lo,[p.id],[q.id],{give:['3:'+lo+':'+y1],get:['1:'+lo+':'+y1]})==='','3R을 돌려주고 1R 받기가 막힘: '+pkCheck(lo,[p.id],[q.id],{give:['3:'+lo+':'+y1],get:['1:'+lo+':'+y1]}));
+  ok(/2장까지/.test(pkCheck(lo,[p.id],[q.id],{get:['1:'+lo+':'+y1]})),'돌려주지 않으면 여전히 막혀야 함'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
