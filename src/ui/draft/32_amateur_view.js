@@ -84,7 +84,7 @@ const AM_STY_TXT={육성형:'겨울마다 선수들이 조금 더 자랍니다.'
 /* 저학년 선수 카드: 능력 수치 없이 기록·체격·스카우트 한마디 */
 function amWord(e){ const T=amTier(amEstU(e,G.user)); return T.lo===T.hi?`${T.t}(${T.w})`:`${T.t}(${T.lo}~${T.hi} · ${T.w})`; }
 function amPlayerView(id){ const e=amPipe().L[id]||(typeof id==='string'&&id[0]==='f'?amDepE(id):null); /* 부원도 한 사람(13b_am_depth, 사용자 11-17) */ const back=fmOn()?'':`<button class="btn small" data-a="amBack">← 고교·대학</button>`; /* PC: the top-left ‹ goes back (owner 12-04) */
-  if(!e){ const p=G.players[id]; if(p){ UI.amP=null; return back+`<p class="small"><button class="lnk" data-a="player" data-v="${p.id}">${esc(p.name)}</button> 선수 화면에서 볼 수 있습니다.</p>`; } return back+emptyState('선수 정보가 없습니다.'); }
+  if(!e){ /* cafe 12-04 (학생을 누르면 엉뚱한 구단 선수가 나옴): 아마추어 번호와 프로 선수 번호는 서로 다른 번호라, 같은 숫자의 프로 선수를 보여 주면 엉뚱한 사람이 나온다. 졸업·지명으로 사라진 학생은 안내만 */ const p=typeof id==='number'?null:G.players[id]; if(p){ UI.amP=null; return back+`<p class="small"><button class="lnk" data-a="player" data-v="${p.id}">${esc(p.name)}</button> 선수 화면에서 볼 수 있습니다.</p>`; } return back+emptyState('이 학생은 졸업했거나 지명되어 아마추어 명단에 없습니다. 지명된 선수는 선수 검색에서 이름으로 찾을 수 있습니다.'); }
   const p={isP:!!e.P,college:!!e.c,amY:e.y.map(r=>amRowObj(e,r)).sort((a,b)=>a.y-b.y)}; const K=e.P?AM_PK:AM_BK; p.am=p.amY.length?{}:null; if(p.am)for(const k of K)p.am[k]=p.amY.reduce((a,r)=>a+(r[k]||0),0); /* 기록이 없는 부원은 '기록 없음'(0 합계 줄을 만들지 않는다) */
   const fol=amFollowing(G.user,e.id);
   const image=amAv(e,e.s,!!e.c,true);

@@ -18660,7 +18660,7 @@ function gameSide(tid,day,ps){
   if(sp)s.box.set(sp.id,pz()); order.forEach(p=>s.box.set(p.id,bz())); sideTraits(s);
   return s;
 }
-function boostOf(p){ const tm=milServing(p)?null:p.team; /* 상무 복무 중에는 원소속 구단 코치·감독·분위기를 받지 않는다(검수 11-09zk) */ let b=(tm!=null&&G.coach)?coachBoost(p):0; if(SIMDAY!=null&&p.gcD===SIMDAY)b+=(p.gc||0)*(WORLD_BUILD>0?1:p.isP?4:1.8); /* engine audit 11-30: 그날 컨디션이 1점 남짓이라 '오늘 공이 좋은 투수'가 없었다. 같은 값(난수 그대로)을 투수 4배·타자 1.8배로(평균 0). 새 게임 세계 생성 중은 예전 */ if(tm!=null)b+=mgrRelBoost(p); const f=G.form; if(f&&tm!=null&&tm===G.user&&!G.unemp&&G.day<=f.until)b+=f.b; else if(tm!=null&&tm!==ME()){ const tf=G.teams[tm]&&G.teams[tm].form; if(tf&&G.day<=tf.until)b+=tf.b; } /* 다른 구단도 캠프 실전 감각 효과(사용자 11-13) */ if(tm!=null&&p.form&&G.day<=p.form.until)b+=p.form.b; if(tm!=null){ b+=tpBoost(p)+tpXtr(p); } /* weekly team plan + approved special training (76b) */ if(p.mor!=null)b+=clamp((p.mor-60)/36,-1.1,.8); /* 사기: 이기는 팀일수록 오르므로 효과가 크면 강팀이 더 강해진다(되먹임). 폭을 줄였다 */ if(tm!=null){ b+=(mgrOf(tm).tac-50)/60; b+=climateOf(tm).boost; if(p.e1)b+=chemPerf(tm); /* dressing room + cohesion (30_chemistry, owner 11-26) */ } if(p.foreign&&p.fy===G.year&&p.adapt!=null)b+=(p.adapt-50)/22; if(p.foreign)b+=fBoost(p); /* 숨은 KBO 적합도·태업(73_foreign_drama) */
+function boostOf(p){ const tm=milServing(p)?null:p.team; /* 상무 복무 중에는 원소속 구단 코치·감독·분위기를 받지 않는다(검수 11-09zk) */ let b=(tm!=null&&G.coach)?coachBoost(p):0; if(SIMDAY!=null&&p.gcD===SIMDAY)b+=(p.gc||0)*(WORLD_BUILD>0?1:p.isP?4:1.8); /* engine audit 11-30: 그날 컨디션이 1점 남짓이라 '오늘 공이 좋은 투수'가 없었다. 같은 값(난수 그대로)을 투수 4배·타자 1.8배로(평균 0). 새 게임 세계 생성 중은 예전 */ if(tm!=null)b+=mgrRelBoost(p); const f=G.form; if(f&&tm!=null&&tm===G.user&&!G.unemp&&G.day<=f.until)b+=f.b; else if(tm!=null&&tm!==ME()){ const tf=G.teams[tm]&&G.teams[tm].form; if(tf&&G.day<=tf.until)b+=tf.b; } /* 다른 구단도 캠프 실전 감각 효과(사용자 11-13) */ if(tm!=null&&p.form&&G.day<=p.form.until)b+=p.form.b; if(tm!=null){ b+=tpBoost(p)+tpXtr(p); } /* weekly team plan + approved special training (76b) */ if(p.mor!=null)b+=clamp((p.mor-60)/36,-1.1,.8); /* 사기: 이기는 팀일수록 오르므로 효과가 크면 강팀이 더 강해진다(되먹임). 폭을 줄였다 */ if(tm!=null){ b+=(mgrOf(tm).tac-50)/60; b+=climateOf(tm).boost; if(p.e1)b+=chemPerf(tm); /* dressing room + cohesion (30_chemistry, owner 11-26) */ if(BDA!=null)b+=bondRivB(p); /* facing his rival's club: hashed focus swing, mean 0 (84d) */ } if(p.foreign&&p.fy===G.year&&p.adapt!=null)b+=(p.adapt-50)/22; if(p.foreign)b+=fBoost(p); /* 숨은 KBO 적합도·태업(73_foreign_drama) */
   if(p.sf&&p.sf.y===G.year)b+=p.sf.v+(p.sf.m||0)*(WORLD_BUILD>0?1:1.8); /* engine audit 11-30: 주간 상승세·슬럼프 폭 1.8배(평균 0) */
   if(p.fat>45)b-=(p.fat-45)/18;
   if(p.wear){ const cap=p.isP?40+p.r.sta*1.7:70+(p.r.vit||52)*1.0; if(p.wear>cap)b-=Math.min(3,(p.wear-cap)/25); }
@@ -18745,7 +18745,7 @@ function outcome(b,p,dv,fp,fs){ /* fp: 경기 중 피로(투구 수와 체력, �
   if(pm<1&&x<bb+k+hr){ const side=bipSide(b,p); LBIP={t:'FB',pos:bipPos('FB',parkHRDir(PARK,side),side),side,wall:true}; if(BPH&&fs){ LBIP=bpLBIP(bpWallBall(LBIP,rngHash('bpwall1124',x,b.id,p.id)),side,fs,b); LBIP.wall=true; } return '2B'; } /* 담장에 막힌 타구는 2루타 */
   return bipResolve(b,p,babip,qb,qp,fs); /* 인플레이: 타구 유형·방향 → 그 자리 야수 수비(46b_bip) */
 }
-let PARK=null; /* 지금 경기 구장(홈 팀) */
+let PARK=null; /* 지금 경기 구장(홈 팀) */ let BDA=null; /* away club of the game being simulated (player bonds, 84d) */
 /* 가을야구 불펜·선발 피로(cafe 11-27 뿌꾸; owner 11-27: real arm fatigue, no flat ability drop). Korean Series upsets were ~54% because a pitcher's fatigue (fat, 15/day recovery)
    never carried between rounds. In postseason games a pitcher now starts each game with the arm load of his recent outings: PS_CARRY_W[days ago] x pitches of the last 5 days are
    added to the in-game pitch count that drives his fatigue (fp in outcome; real box pitch counts and pull decisions unchanged). A reliever with PS_PC3+ pitches over the last 3 days
@@ -18758,8 +18758,8 @@ const psOn=ps=>!!ps&&!(WORLD_BUILD>0)&&!!G&&!!G.ps;
 function psCy(p,day){ if(!PSCY)return 0; let v=PSCY.get(p.id); if(v==null){ v=psArmCarry(p,day); PSCY.set(p.id,v); } return v; }
 let LRULE={ball:1,zone:0};
 /* Perf (11-21): one game never changes who is on a roster (team, joinY, military, national-team or sister-club leave), so roster lists are read once per game. */
-function simGame(day,hid,aid,ps,options){ if(_rosM)return simGame0(day,hid,aid,ps,options); rosterMemoOn(); try{ return simGame0(day,hid,aid,ps,options); } finally{ rosterMemoOff(); BPH=0; } }
-function simGame0(day,hid,aid,ps,options){ const CALON=!(WORLD_BUILD>0); BPH=CAL.phys&&CALON?1:0; let calN=0,calS=null; const cR=t=>{ if(calS==null)calS=rngHash(day,hid,aid,ps?1:0,...['h','a'].flatMap(k=>S[k].order.map(q=>(q.gc||0).toFixed(6)))); return withRng(rngHash('cal1122',calS,t,++calN),R); }; /* 경기마다 그날 컨디션(본 난수로 이미 정해진 값)을 씨앗에 섞어 같은 대진도 돌릴 때마다 다르게 */ try{ LRULE=lgRuleNow(); }catch(e){ LRULE={ball:1,zone:0}; } PARK=hid; SIMDAY=day; PSH=0; PSCY=null; if(psOn(ps)&&!(options&&options.sides)){ PSH=HOME_ADV>0?PS_HOME_ADV:0; PSCY=new Map(); } if(options&&options.sides){ for(const k of ['h','a']){ const s=options.sides[k]; for(const q of [...s.order,...s.bench,...s.pen,...(s.sp?[s.sp]:[])]){ q.gc=N(0,.55*volF(q)); q.gcD=day; } } } else for(const tid of [hid,aid])for(const q of playersOf(tid)){ q.gc=N(0,.55*volF(q)); q.gcD=day; } /* 그날 컨디션: 기복이 큰 선수일수록 흔들림이 크다 */
+function simGame(day,hid,aid,ps,options){ if(_rosM)return simGame0(day,hid,aid,ps,options); rosterMemoOn(); try{ return simGame0(day,hid,aid,ps,options); } finally{ rosterMemoOff(); BPH=0; BDA=null; } }
+function simGame0(day,hid,aid,ps,options){ const CALON=!(WORLD_BUILD>0); BPH=CAL.phys&&CALON?1:0; let calN=0,calS=null; const cR=t=>{ if(calS==null)calS=rngHash(day,hid,aid,ps?1:0,...['h','a'].flatMap(k=>S[k].order.map(q=>(q.gc||0).toFixed(6)))); return withRng(rngHash('cal1122',calS,t,++calN),R); }; /* 경기마다 그날 컨디션(본 난수로 이미 정해진 값)을 씨앗에 섞어 같은 대진도 돌릴 때마다 다르게 */ try{ LRULE=lgRuleNow(); }catch(e){ LRULE={ball:1,zone:0}; } PARK=hid; BDA=aid; SIMDAY=day; PSH=0; PSCY=null; if(psOn(ps)&&!(options&&options.sides)){ PSH=HOME_ADV>0?PS_HOME_ADV:0; PSCY=new Map(); } if(options&&options.sides){ for(const k of ['h','a']){ const s=options.sides[k]; for(const q of [...s.order,...s.bench,...s.pen,...(s.sp?[s.sp]:[])]){ q.gc=N(0,.55*volF(q)); q.gcD=day; } } } else for(const tid of [hid,aid])for(const q of playersOf(tid)){ q.gc=N(0,.55*volF(q)); q.gcD=day; } /* 그날 컨디션: 기복이 큰 선수일수록 흔들림이 크다 */
   const S=options&&options.sides?options.sides:{h:gameSide(hid,day,ps),a:gameSide(aid,day,ps)}; /* 퓨처스리그: 2군 라인업을 넘겨받는다(92_futures_league) */
   const broadcast=options?.pitchRecords===false?null:gameBroadcastContext(day,S,!ps);
   const psx=ps&&typeof ps==='object'?ps:null;
@@ -28285,7 +28285,7 @@ function moraleWeek(){
     const cap=captainOf(t.id); /* 주장 효과는 모든 구단(사용자 11-13) */ const capB=cap&&healthy(cap)?((cap.pers&&cap.pers.pro)||10)>=14?.4:.2:0;
     const hcC=G.coach&&coachesOf(t.id).hc; const comB=hcC?(cAb(hcC).com-50)/80:-.1; /* 수석코치 소통: 주에 ±0.3 안팎 */ const gmK=G.rels&&relPlOn()?relGmKeyC(t.id):null; /* 12-03: feelings about the club's GM (84c) */
     for(const p of playersOf(t.id)){ initPers(p); const cb=captainAvailable(p,t.id)?capB:0;let dd=cb+comB; const star=ovr(p)>=55||p.sal>=500; const r=reg.has(p.id)||(per==='season'&&playedReg(p)); const MP={}; if(cb){MP.cap=cb;MP.capSrc={id:cap.id,n:cap.name,t:t.id,d:G.day,acting:team(t.id).cap!==cap.id};} if(comB)MP.hc=Math.round(comB*100)/100; if(gmK){ const gv=relMoodWk(p,gmK); if(gv){ dd+=gv; MP.gm=gv; } } /* 이번 주에 실제로 더한 몫(기분 이유 목록, 30_chemistry) */
-      if(per==='season'){ let a=0; if(sqOn())a=sqMoodPt(p); /* squad status vs actual playing time (30b_squad_status) */ else if(star&&!r&&healthy(p))a=-3*(p.pers.temp>=14?1.3:1); else if(!r&&healthy(p)&&p.age>=27&&ovr(p)>=46)a=-1; else if(r)a=1; const b=wp>.56?1:wp<.44?-1:0; dd+=a+b; if(a)MP.pt=a; if(b)MP.res=b; }
+      if(per==='season'){ let a=0; if(sqOn())a=sqMoodPt(p); /* squad status vs actual playing time (30b_squad_status) */ else if(star&&!r&&healthy(p))a=-3*(p.pers.temp>=14?1.3:1); else if(!r&&healthy(p)&&p.age>=27&&ovr(p)>=46)a=-1; else if(r)a=1; const b=wp>.56?1:wp<.44?-1:0; dd+=a+b; if(a)MP.pt=a; if(b)MP.res=b; const bv=bondMoodWk(p); if(bv){ dd+=bv; MP.bd=bv; } /* 동기·선후배·스승 on the club (84d) */ }
       if(Object.keys(MP).length)p.morP=MP; else delete p.morP;
       if(p.promise&&playPromKept(p))dd+=playPromFinish(p,true);
       if(p.promise&&G.day>=p.promise.until&&!healthy(p)&&per==='season'){ p.promise.until=G.day+Math.min(30,Math.max(7,p.injOut||7)); p.promise.inj=(p.promise.inj||0)+1; } /* 아직 채우지 못한 약속만 부상으로 평가를 미룬다 */
@@ -34475,7 +34475,7 @@ function sponMigrate(){ if(!G)return 0; let n=0; const books=[]; if(G.spon)books
 /* 계약 이전 시점에 연봉을 확정하고 전 구단 협상·조정은 종료한다. */
 function moveSalary(p,from){ { const C=G.contract; if(C&&!C.done&&from!=null&&from===(C.tid??G.user)&&(C.ended||[]).includes(p.id)){ const n=C.neg&&C.neg[p.id]; const v=n?(n.st==='ok'?p.newSal:(n.st==='arb'&&n.arb?n.arb.club:(n.cur??n.off))):p.newSal; if(v!=null){ p.sal=Math.max(MIN_SAL,v); } delete p.newSal; if(C.neg)delete C.neg[p.id]; C.ended=C.ended.filter(x=>x!==p.id); } } delete p.arbP; if(from!=null&&p.mil&&p.mil.neg)delete p.mil.neg; /* the enlistment snapshot of the old club's talk ends with the contract transfer: cancelling the reservation at the new club must not revive it (draft/military review 12-02). A GM job change moves no player and keeps it */ }
 /* ===== 이적 기록: 리그 모든 선수 이동을 구조화해 남긴다(이적시장 요약·주간 정리·구단별 영입/이탈) ===== */
-function mvLog(type,p,from,to,note,amt,tr){ if(!p)return;try{pdDisciplineMove(p,from,to);}catch(e){} if(from!==to)try{cpromAcquire(p,from,to);}catch(e){}try{if(from!==to)postMove(p,from,to);}catch(e){} if(from!==to)try{scoutDeparture(p,from,to);}catch(e){} if(to!==from)offerDropMoved([p.id]); if(to!=null&&to!==from)p.mvD=G.day; /* 새 구단 합류일: AI가 막 데려온 선수를 바로 매물로 내놓지 않게(일고회장 11-12) */ if(/트레이드|FA/.test(type||''))try{ rivalMove(p,from,to,type); }catch(e){} try{ relMove(type,p,from,to); }catch(e){} /* 12-03 person graph (84c) */ try{ if((from!=null||to!=null)&&from!==to)plogMove(p,from,to,type); }catch(e){} try{ trStintMove(p,from,to); }catch(e){} /* 트레이드 성과: 거래로 시작한 소속 기간의 끝(검수 11-17 #197) */ G.mvN=(G.mvN||0)+1; if((from!=null||to!=null)&&from!==to&&!p.foreign){ /* 방출·무적 영입도 남긴다: 시즌 마지막 날 방출해도 그해 연봉은 그날까지 낸다 */ const L=p.tLog=(p.tLog||[]).filter(x=>x.y>=G.year-1); L.push({y:G.year,d:G.day,f:from,t:to,s:p.sal}); } /* s: 떠나기 전 연봉(옛 구단 몫은 그 연봉으로, 검수 11-08) */ /* 구단 사이 이동: 그해 연봉을 소속 기간대로 나눈다(payYear) */ /* 선수 이동 횟수: 전력표 캐시를 다시 계산하는 기준 */
+function mvLog(type,p,from,to,note,amt,tr){ if(!p)return;try{pdDisciplineMove(p,from,to);}catch(e){} if(from!==to)try{cpromAcquire(p,from,to);}catch(e){}try{if(from!==to)postMove(p,from,to);}catch(e){} if(from!==to)try{scoutDeparture(p,from,to);}catch(e){} if(to!==from)offerDropMoved([p.id]); if(to!=null&&to!==from)p.mvD=G.day; /* 새 구단 합류일: AI가 막 데려온 선수를 바로 매물로 내놓지 않게(일고회장 11-12) */ if(/트레이드|FA/.test(type||''))try{ rivalMove(p,from,to,type); }catch(e){} try{ relMove(type,p,from,to); }catch(e){} try{ bondMove(type,p,from,to); }catch(e){} /* 동기·스승 reunion (84d) */ /* 12-03 person graph (84c) */ try{ if((from!=null||to!=null)&&from!==to)plogMove(p,from,to,type); }catch(e){} try{ trStintMove(p,from,to); }catch(e){} /* 트레이드 성과: 거래로 시작한 소속 기간의 끝(검수 11-17 #197) */ G.mvN=(G.mvN||0)+1; if((from!=null||to!=null)&&from!==to&&!p.foreign){ /* 방출·무적 영입도 남긴다: 시즌 마지막 날 방출해도 그해 연봉은 그날까지 낸다 */ const L=p.tLog=(p.tLog||[]).filter(x=>x.y>=G.year-1); L.push({y:G.year,d:G.day,f:from,t:to,s:p.sal}); } /* s: 떠나기 전 연봉(옛 구단 몫은 그 연봉으로, 검수 11-08) */ /* 구단 사이 이동: 그해 연봉을 소속 기간대로 나눈다(payYear) */ /* 선수 이동 횟수: 전력표 캐시를 다시 계산하는 기준 */
   if(to!==from)moveSalary(p,from); if(to!==from){ p.e1=false; delete p.downDay; /* 1군 등록은 새 구단이 다시 정한다(엔트리 한도 초과 방지). 말소 10일 규정은 같은 구단 재등록이라 새 구단은 바로 올릴 수 있다 */
     delete p.noTrade; delete p.extCounter; delete p.extNg; delete p.ntcOk; delete p.listed; delete p.lw; delete p.urgent; delete p.promise; delete p.pconv; delete p.treq; delete p.aiListed; if(p.grv)p.grv={}; delete p.pd; delete p.upW; /* 전 구단에서 쌓인 출전·콜업 불만은 새 구단으로 가져가지 않는다(커뮤니티 11-13) */ /* 옛 구단·단장이 건 표시는 끝난다 */
     if(to!=null)hospAcquire(p,to); /* 합류한 날부터 새 구단 병원에서 남은 재활을 받는다. */
@@ -35342,6 +35342,7 @@ function moraleList(p){ if(!p||p.team==null)return []; const P=p.morP||{}, out=[
   if(P.chem){ const v=clubChem(p.team).v; if(chemBand(v)!==2)add('chem',`팀 분위기가 ${chemPred(v)}`,P.chem,1); }
   if(P.cap){const s=P.capSrc,k=s?.acting?'주장 대행':'주장',club=s&&s.t!==p.team?`${tshort(s.t)}에서 `:'';add('cap',s?club+(s.id===p.id?`${k}으로서 책임감을 느낍니다`:`${k} ${s.n}이(가) 선수단을 잘 이끕니다`):'당시 주장의 리더십으로 사기가 올랐습니다',P.cap,1);}
   if(Math.abs(P.hc||0)>=.15)add('hc',P.hc>0?'수석코치와 말이 잘 통합니다':'수석코치와 말이 잘 안 통합니다',P.hc,1); else if(P.hc&&P.hc<0&&!(G.coach&&coachesOf(p.team).hc))add('hc','기댈 수석코치가 없습니다',P.hc,1);
+  if(P.bd)add('bd','동기·선후배·스승과 한 팀이라 든든합니다',P.bd,1); /* 84d */
   if(P.gm)add('gm',P.gm>0?'단장을 믿고 따릅니다':'단장과 사이가 좋지 않습니다',P.gm,1); /* 12-03 (84c) */
   for(const k in p.morW||{}){ const [d,v]=p.morW[k]; if(G.day-d<=8&&Math.abs(v)>=.05)add(k,MOR_EV[k][v>0?0:1],v,1); }
   const J=new Map(); for(const [d,k,v,lab] of p.morL||[]){ if(G.day-d>MOR_KEEP)continue; const id=k+'|'+(lab||''), x=J.get(id); if(x)x.v+=v; else J.set(id,{d,k,v,lab}); } /* 몇 주에 걸친 같은 일은 한 줄로 */
@@ -36928,6 +36929,7 @@ function faAppeal(p,tid,o){ const C=faCtx(); const P=[]; const t=team(tid);
   let pt=0; const s=C.slot[tid]||{}; if(p.isP){ if(isSPr(p))pt=spV(p)>s.SP5+1?.05:spV(p)<s.SP5-6?-.08:spV(p)<s.SP5-2?-.03:0; } else { const inc=s[p.pos]; pt=inc==null?.05:ovr(p)>inc+2?.05:ovr(p)<inc-5?-.12:ovr(p)<inc-1?-.05:0; } P.push(['주전 기회',pt*(p.age<=29?1.3:1)]); { const sc=typeof sqCrowd==='function'&&sqWants(p,'fa')?sqCrowd(tid,p):0; if(sc)P.push(['주전 약속 경쟁',-Math.min(.09,.03*sc)*(p.age<=29?1.3:1)]); } { const sp=typeof sqFaPart==='function'?sqFaPart(p,tid,o):null; if(sp)P.push(sp); } /* rebuild 11-27: the status this club offers (our terms' role, AI clubs by depth) vs the status he wants */ /* status promises collide (30b_squad_status) */ /* 주전 경쟁이 막힌 구단은 돈만으로 데려오기 어렵게(설문 11-12: 경쟁자가 많아도 돈만 주면 영입). 확실한 주전 자리 +5%, 밀리면 최대 -12%(29세 이하 -16%) */
   { const h=homeTie(p,tid); if(h)P.push([h.l,h.v]); else if(p.region&&t.region===p.region)P.push([`연고(${p.region} 출신)`,.03]); } /* 같은 권역(고향 도시)이면 고향 팀, 넓은 지역만 같으면 조금(11-09d) */
   { const st=typeof schTieFa==='function'?schTieFa(p,tid):null; if(st)P.push(st); } /* alma mater close to this club (91c_school_ties) */
+  { const bp=typeof bondFaParts==='function'?bondFaParts(p,tid):[]; for(const x of bp)P.push(x); } /* 동기·스승 at the club, rival the regular there (84d) */
   { const fv=ppFond(p,tid); if(fv)P.push(['단장의 공개 구애',fv/250]); }
   { const rp=typeof relFaPart==='function'?relFaPart(p,tid):null; if(rp)P.push(rp); }
   { const fp=typeof famFaPart==='function'?famFaPart(p,tid):null; if(fp)P.push(fp); } /* 12-04: father/uncle/brother's club (84d), every club the same */ /* 12-03: favoured/disliked GM and manager of that club (84c), every club the same */
@@ -45889,7 +45891,7 @@ function relsYear(){ if(!G.teams)return; const y=G.year; const R0=relsG();
   for(const k in R0){ const e=R0[k]; e.v=Math.round(e.v*relYearK(plIdle(e.d,/(^|\|)me(\||$)/.test(k)))*10)/10; } /* gmRelYear와 같은 식(마지막으로 바뀐 날부터 지난 날수)으로 0 쪽으로 */
   try{ relWorkYear(); }catch(e){} relSyncMe(); relPrune(); }
 /* 시즌 결산 직후(감독이 바뀌기 전): 출전 기회·멘토·트레이드 평가 */
-function relsSeason(y){ if(!G.teams||G.relSea===y)return; G.relSea=y; try{ relPlayYear(y); }catch(e){} try{ relMentorYear(); }catch(e){} try{ relTradeYear(y); }catch(e){} try{ relMatesYear(y); }catch(e){} }
+function relsSeason(y){ if(!G.teams||G.relSea===y)return; G.relSea=y; try{ relPlayYear(y); }catch(e){} try{ relMentorYear(); }catch(e){} try{ relTradeYear(y); }catch(e){} try{ relMatesYear(y); }catch(e){} try{ bondSeason(y); }catch(e){} }
 function relsMonth(){ try{ relNetMonth(); }catch(e){} try{ gmInvMonth(); }catch(e){} relSyncMe(); }
 
 /* ----- 다른 구단 단장이 우리 단장을 부른다: 사이가 좋거나 거래하고 싶을 때 더 자주. 리그 전체에서 한 시즌 몇 번 ----- */
@@ -46149,6 +46151,125 @@ function famDrafted(p,tid){ if(!famOn())return; const f=famOf(p); if(!f)return; 
 function famDebut(p){ if(!famOn()||!p||(!p.fam&&!p.father))return; const f=famOf(p); if(!f)return; const W=famWho(f.k); if(!W)return; const kid=FAM_REL[f.rel][0];
   const t=`${famLegend(f.k,W)?'전설 ':''}${W.n}의 ${kid} ${p.name}, 1군 데뷔`;
   if(p.team===G.user&&!G.unemp)news('선수',t,`${W.n}의 ${kid} ${p.name}이(가) ${tname(p.team)} 유니폼을 입고 처음 1군 경기에 나섰습니다.`,1,{fanW:1,ref:p.id}); else wire('기록',t,{tid:p.team,ref:p.id}); }
+/* ===== Player bonds 인연 (owner 12-04 "인연·사건 연결": 동기·선후배·라이벌·스승) =====
+ Derived on demand from data the save already has; one index per day/roster signature (bondIdx). Stored only:
+  - p.bdC={k,n,y,t,r}: the 2nd-team coach of the last season a young player (<=24) spent developing in the futures league (bondSeason)
+  - G.bdE={y,u:{},a:{},seen:[]}: this season's event counters (rate caps) and pairs already announced
+ bonds(p) -> [{k,ks,id,pid,n,label,why,link}] merged per person. k (primary) / ks (all):
+  dong 동기 (same school, same birth year) · sun 선배 / hoo 후배 (same school, 1-3 years apart) · riv 라이벌 · tch 스승 · pup 제자.
+  Rivals: same position group, birth years within 1, and the same draft class in round 1-2 (first-pick/territorial = round 1)
+  or the same U-18 squad, or both among the 3 best (potential >= BD_RIV_POT) of one birth year at that group; each player keeps at most 2, matched greedily by closeness (symmetric by construction).
+  스승: veteran mentor (84b 'men' pairs), the 2nd-team coach in p.bdC, or his high-school coach if still at the school and there since before he graduated.
+ Family ties (p.fam, separate work) slot in through BOND_SRC: push a function p=>[{k:'fam',id,pid,n,label,why,link}].
+ Effects (every club the same; off in WORLD_BUILD and before the first processed day, so a new game's world is unchanged; no main R()):
+  - weekly morale in season: +BD_MOR per bonded teammate (동기·선후배·스승·제자), max BD_MOR_CAP (29_mood moraleWeek, shows as a 기분 reason)
+  - game: facing the club of his rival, a hashed focus swing uniform in [-BD_RIV,+BD_RIV] rating points (mean 0) for that day (06_game boostOf)
+  - FA club appeal: +BD_FA per 동기/스승 at the club (max BD_FA_MAX); -BD_FA_RIV when his rival is that club's regular in his spot (58_champion faAppeal)
+  - reunion (move to a club with his 동기/스승/제자): both +BD_REU morale once; graph pair +4 (동기)
+  - season end: 동기 teammates +4 in the person graph ('bdd'), 2nd-team coach and pupil +5 ('bdc'): shows in 좋아하는 인물
+ Events (few, capped per season): reunion news (our club 4 / league wire 4, stars only), pupil's 1군 debut (ours 3 / league 2).
+ Rival note before games: UI only (19b ibdOpp) via bondRivMeet. */
+const BD_MOR=.12, BD_MOR_CAP=.3, BD_RIV=.6, BD_FA=.015, BD_FA_MAX=.03, BD_FA_RIV=.02, BD_REU=2;
+const BD_RIV_POT=56; /* strong enough to be a same-age rival (internal potential, about 68 on screen) */
+const BD_CAP={u:{reu:4,deb:3},a:{reu:4,deb:2}};
+const BOND_SRC=[]; /* extension point: family ties etc. */
+const BOND_L={dong:'동기',sun:'선배',hoo:'후배',riv:'라이벌',tch:'스승',pup:'제자',fam:'가족'};
+const BOND_ORD=['fam','tch','pup','dong','riv','sun','hoo'];
+function bondOn(){ return !(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD>0)&&!!G&&!!G.teams&&!!G.aiTruth&&!G.bdOff; }
+let _bdSchSet=null;
+function bondSchLv(n){ if(!_bdSchSet){ _bdSchSet=new Map(); for(const a of AREA){ for(const s of a.hs)_bdSchSet.set(s,'hs'); for(const s of a.un||[])_bdSchSet.set(s,'un'); } } return _bdSchSet.get(n)||null; }
+/* original school (not the cosmetic edit, so renaming cannot make bonds) */
+function bondSch(p){ if(!p||p.foreign)return null; let n=null; try{ n=homeSchool0(p); }catch(e){} const lv=n&&bondSchLv(n); return lv?{n,lv}:null; }
+const bondIn=p=>!!p&&!p.retired&&!p.foreign&&!p.prospect&&!p.fdPool&&p.age!=null;
+const bondPG=p=>p.isP?'P':p.pos==='C'?'C':['1B','2B','3B','SS'].includes(p.pos)?'IF':'OF';
+let _bdI=null;
+function bondSig(){ return G.year+':'+G.day+':'+(G.mvN||0)+':'+G.nextId+':'+(G.relSea||0)+':'+(G.bdE&&G.bdE.seen?G.bdE.seen.length:0); }
+function bondIdx(){ const sig=bondSig(); if(_bdI&&_bdI.g===G&&_bdI.sig===sig)return _bdI;
+  const S=new Map(), me=new Map(), pool=[];
+  for(const p of Object.values(G.players||{})){ if(!bondIn(p))continue; const by=bdYear(p); if(by==null)continue; pool.push(p); const s=bondSch(p); if(!s)continue;
+    me.set(p.id,{s:s.n,lv:s.lv,by}); let m=S.get(s.n); if(!m)S.set(s.n,m=new Map()); let L=m.get(by); if(!L)m.set(by,L=[]); L.push(p.id); }
+  /* rivals */
+  const grp=new Map(), put=(k,p)=>{ let L=grp.get(k); if(!L)grp.set(k,L=[]); L.push(p); };
+  for(const p of pool){ const g=bondPG(p), d=p.draft; if(d&&d.y!=null&&(d.terr||d.pri||(d.rd>=1&&d.rd<=2)))put('d:'+d.y+':'+(d.terr||d.pri?1:d.rd)+':'+g,p); if(p.u18)put('u:'+p.u18+':'+g,p); }
+  { const A=new Map(); for(const p of pool){ if((p.pot||0)<BD_RIV_POT)continue; const k='g:'+bdYear(p)+':'+bondPG(p); let L=A.get(k); if(!L)A.set(k,L=[]); L.push(p); } /* the strongest of one birth year at one position group (also covers the founding world, which has no draft class or U-18 record) */
+    for(const [k,L] of A){ L.sort((a,b)=>(b.pot||0)-(a.pot||0)||a.id-b.id); for(const p of L.slice(0,3))put(k,p); } }
+  const cand=new Map();
+  for(const [k,L] of grp){ if(L.length<2)continue; L.sort((a,b)=>a.id-b.id); for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){ const a=L[i],b=L[j], dy=Math.abs(bdYear(a)-bdYear(b)); if(dy>1)continue;
+      const s=Math.abs((a.pot||0)-(b.pot||0))+(a.pos===b.pos?0:2)+dy*2+(k[0]==='g'?3:0), pk=a.id+'|'+b.id, o=cand.get(pk); if(!o||s<o.s)cand.set(pk,{a:a.id,b:b.id,s,w:k}); } }
+  const riv=new Map(), rn=id=>(riv.get(id)||[]).length;
+  for(const c of [...cand.values()].sort((x,y)=>x.s-y.s||x.a-y.a||x.b-y.b)){ if(rn(c.a)>=2||rn(c.b)>=2)continue; for(const [x,y] of [[c.a,c.b],[c.b,c.a]]){ let L=riv.get(x); if(!L)riv.set(x,L=[]); L.push({id:y,w:c.w}); } }
+  /* veteran mentor pairs from the person graph (84b relMentorYear) */
+  const men=new Map(), addM=(id,o)=>{ let L=men.get(id); if(!L)men.set(id,L=[]); if(!L.some(x=>x.id===o.id))L.push(o); };
+  for(const pk in G.rels||{}){ if(!pk.startsWith('pl:'))continue; const e=G.rels[pk], w=e&&Array.isArray(e.why)?e.why.find(x=>x&&x[0]==='men'):null; if(!w)continue; const i=pk.indexOf('|'), a=pk.slice(0,i), b=pk.slice(i+1); if(!b.startsWith('pl:'))continue;
+    const sj=w[2]===1?b:a, ot=sj===a?b:a, mi=+sj.slice(3), pi=+ot.slice(3); if(!G.players[mi]||!G.players[pi])continue; addM(pi,{id:mi,k:'tch'}); addM(mi,{id:pi,k:'pup'}); }
+  /* current coaches by person key (FA appeal, morale) */
+  const ck=new Map(); for(const t of G.teams||[])for(const c of Object.values(coachesOf(t.id))){ if(!c||!c.name)continue; let k=null; try{ k=relKeyOf(c,'coach'); }catch(e){} if(k)ck.set(k,t.id); }
+  return _bdI={g:G,sig,S,me,riv,men,ck}; }
+/* all bonds of one player, merged per person, ordered by importance */
+function bonds(p){ if(!p||p.foreign||!G||!G.players)return []; const I=bondIdx(), M=new Map();
+  const add=(id,k,o)=>{ let x=M.get(id); if(!x){ x=Object.assign({id,k,ks:[]},o); M.set(id,x); } if(!x.ks.includes(k))x.ks.push(k); if(BOND_ORD.indexOf(k)<BOND_ORD.indexOf(x.k)){ x.k=k; Object.assign(x,o); } };
+  const pl=(q,k,why)=>add('pl:'+q.id,k,{pid:q.id,n:q.name,why,link:{a:'player',v:String(q.id)}});
+  const m=I.me.get(p.id);
+  if(m){ const lv=m.lv==='hs'?'고교':'대학', Sm=I.S.get(m.s); for(let dy=-3;dy<=3;dy++){ for(const id of (Sm&&Sm.get(m.by+dy))||[]){ if(id===p.id)continue; const q=G.players[id]; if(!q)continue; pl(q,dy===0?'dong':dy<0?'sun':'hoo',`${m.s} ${lv} ${dy===0?'동기':dy<0?'선배':'후배'}`); } } }
+  for(const r of I.riv.get(p.id)||[]){ const q=G.players[r.id]; if(!q)continue; const P=r.w.split(':'); pl(q,'riv',P[0]==='d'?`${P[1]} 드래프트 ${P[2]}라운드 라이벌`:P[0]==='u'?`${P[1]} U-18 대표 라이벌`:`${P[1]}년생 동갑내기 라이벌`); }
+  for(const r of I.men.get(p.id)||[]){ const q=G.players[r.id]; if(q)pl(q,r.k,r.k==='tch'?'베테랑 멘토':'멘토로 이끈 후배'); }
+  if(p.bdC&&p.bdC.k)add(p.bdC.k,'tch',{n:p.bdC.n,why:`${p.bdC.y} ${tshort(p.bdC.t)} 2군 시절 코치`,link:bondCoachLink(p.bdC.k)});
+  if(m&&m.lv==='hs'){ const c=bondSchCoach(m.s,m.by); if(c)add('hs:'+m.s,'tch',{n:c.name,why:`${m.s} 감독 · 고교 은사`,link:c.ob!=null?{a:'person',v:'ob:'+c.ob}:null}); }
+  for(const f of BOND_SRC){ try{ for(const b of f(p)||[])if(b&&b.id&&b.k)add(b.id,b.k,b); }catch(e){} }
+  const out=[...M.values()]; for(const x of out)x.label=x.ks.slice().sort((a,b)=>BOND_ORD.indexOf(a)-BOND_ORD.indexOf(b)).map(k=>BOND_L[k]||k).join(' · ');
+  return out.sort((a,b)=>BOND_ORD.indexOf(a.k)-BOND_ORD.indexOf(b.k)||(String(a.id)<String(b.id)?-1:1)); }
+/* high-school coach who was there before the player graduated (G.schools is read only, never created here) */
+function bondSchCoach(n,by){ const S=G.schools&&G.schools[n], c=S&&S.coach; if(!c||!c.name||c.y0==null)return null; return c.y0<=by+17?c:null; }
+function bondCoachLink(k){ try{ const W=relWho().get(k); return W&&W.link||null; }catch(e){ return null; } }
+const bondHas=(b,...K)=>K.some(k=>b.ks.includes(k));
+/* short tie words without the school or year: '고교 동기', '2군 시절 코치', '베테랑 멘토', '고교 은사' */
+const bondShort=b=>/(고교|대학) (동기|선배|후배)$/.test(b.why||'')?b.why.replace(/^\S+ /,''):String(b.why||BOND_L[b.k]||'').split(' · ').pop().replace(/^\d{4} \S+ /,'');
+/* rivals of p (player objects) */
+function bondRivals(p){ const I=bondIdx(); return (I.riv.get(p&&p.id)||[]).map(r=>G.players[r.id]).filter(Boolean); }
+/* bonded people on a club right now: players with him on that club, coaches on its staff */
+function bondAt(p,tid,K){ if(tid==null)return []; const I=bondIdx(); return bonds(p).filter(b=>bondHas(b,...K)&&(b.pid!=null?(G.players[b.pid]&&G.players[b.pid].team===tid):I.ck.get(b.id)===tid)); }
+/* ----- effects ----- */
+function bondMoodWk(p){ if(!bondOn()||!p||p.team==null||p.foreign)return 0; const n=bondAt(p,p.team,['dong','sun','hoo','tch','pup','fam']).length; return n?Math.round(Math.min(BD_MOR_CAP,n*BD_MOR)*100)/100:0; }
+let _bdG=null;
+function bondRivB(p){ if(BDA==null||PARK==null||SIMDAY==null||!p||p.foreign||(p.team!==PARK&&p.team!==BDA))return 0;
+  const key=SIMDAY+':'+PARK+':'+BDA; if(!_bdG||_bdG.key!==key||_bdG.g!==G){ _bdG={key,g:G,m:new Map()}; if(bondOn()){ for(const [tid,op] of [[PARK,BDA],[BDA,PARK]])for(const q of playersOf(tid)){ if(q.foreign)continue; if(bondRivals(q).some(r=>r.team===op))_bdG.m.set(q.id,Math.round(((rngHash('bdriv',SIMDAY,q.id)>>>0)/4294967296*2-1)*BD_RIV*1000)/1000); } } }
+  return _bdG.m.get(p.id)||0; }
+/* FA club appeal parts [label, value] */
+function bondFaParts(p,tid){ if(!bondOn()||!p||p.foreign||tid==null)return []; const out=[];
+  const B=bondAt(p,tid,['dong','tch','fam']); if(B.length)out.push([`${bondShort(B[0])} ${B[0].n}${B.length>1?` 외 ${B.length-1}명`:''}`,Math.min(BD_FA_MAX,B.length*BD_FA)]);
+  const rv=bondRivals(p).find(q=>q.team===tid&&bondPG(q)===bondPG(p)&&(!p.isP||isSPr(p)===isSPr(q))&&(()=>{ try{ return isRegular(q); }catch(e){ return false; } })());
+  if(rv)out.push([`라이벌 ${rv.name}이(가) 주전`,-BD_FA_RIV]); return out; }
+/* ----- events ----- */
+function bondEv(){ let E=G.bdE; if(!E||E.y!==G.year)E=G.bdE={y:G.year,u:{},a:{},seen:[]}; return E; }
+function bondEvTake(kind,me,pk){ const E=bondEv(); if(pk&&E.seen.includes(pk))return false; const C=me?E.u:E.a; if((C[kind]||0)>=BD_CAP[me?'u':'a'][kind])return false; C[kind]=(C[kind]||0)+1; if(pk){ E.seen.push(pk); if(E.seen.length>60)E.seen.shift(); } return true; }
+const bondWa=w=>w+(jB(w)?'과':'와');
+/* mvLog hook (50_moves): a move to a club where his 동기/스승/제자 already plays */
+function bondMove(type,p,from,to){ if(!bondOn()||!p||to==null||from===to||p.foreign||p.prospect||/지명|드래프트/.test(type||''))return;
+  const B=bondAt(p,to,['dong','tch','pup','fam']).filter(b=>b.pid!=null); if(!B.length)return; const b=B[0], q=G.players[b.pid];
+  for(const x of [p,q]){ const m0=x.mor??60; x.mor=clamp(m0+BD_REU,0,100); try{ morLog(x,'bdr',x.mor-m0); }catch(e){} }
+  if(bondHas(b,'dong'))try{ relAdd('pl:'+p.id,'pl:'+q.id,4,'bdd'); }catch(e){}
+  const me=to===G.user&&!G.unemp; if(!me&&Math.max(ovr(p),ovr(q))<58)return; if(!bondEvTake('reu',me,'r'+relPK('pl:'+p.id,'pl:'+q.id)))return;
+  const lab=bondShort(b), t=`${p.name}, ${lab} ${bondWa(q.name)} 한솥밥`;
+  withRng(rngHash('bdreu',p.id,q.id,G.day),()=>{ if(me)news('선수',t,`${tshort(to)}에 합류한 ${p.name}(${posLabel(p)})이(가) ${b.why} ${bondWa(q.name)} 다시 한 팀이 됐습니다. "${bondHas(b,'tch')?'다시 배울 수 있어 든든합니다.':bondHas(b,'pup')?'이번엔 제가 옆에서 돕겠습니다.':'학교 다닐 때처럼 같이 웃고 싶습니다.'}"`,1,{ref:p.id,tid:to}); else wire('이적',t,{tid:to,ref:p.id}); }); }
+/* storyGame wrap: a pupil's 1군 debut, told from his teacher */
+function bondDebut(p,day,opp){ if(!bondOn()||!p||p.team==null||p.foreign||period()!=='season')return; const T=bonds(p).filter(b=>bondHas(b,'tch')); if(!T.length)return;
+  const b=T.find(x=>x.why.includes('2군'))||T[0], me=p.team===G.user&&!G.unemp; if(!bondEvTake('deb',me,'d'+p.id))return;
+  const t=`${p.name} 1군 데뷔… ${bondShort(b)} ${b.n} "기다렸습니다"`;
+  withRng(rngHash('bddeb',p.id,day),()=>{ if(me)news('선수',t,`${p.name}(${posLabel(p)})이(가) ${dmd(day)} ${tshort(opp)}전에서 1군 데뷔전을 치렀습니다. ${b.why} ${b.n}이(가) 누구보다 먼저 축하를 전했습니다.`,1,{ref:p.id,tid:p.team}); else wire('선수',t,{tid:p.team,ref:p.id}); }); }
+(function(){ try{ const f=storyGame; storyGame=function(p,x,day,opp){ let pre=false; try{ pre=bondOn()&&!!p&&p.team!=null&&(cumInit(p),!p.fl.deb); }catch(e){} const r=f.apply(this,arguments); if(pre)try{ if(p.fl&&p.fl.deb)bondDebut(p,day,opp); }catch(e){} return r; }; }catch(e){} })();
+/* season end (84b relsSeason): 2nd-team coach record + graph pairs that show in 좋아하는 인물 */
+function bondSeason(y){ if(!bondOn())return;
+  for(const t of G.teams){ const C=coachesOf(t.id);
+    for(const p of playersOf(t.id)){ if(p.foreign||p.prospect||p.age>24)continue; const h=seasonTotal(p,y,'퓨처스'); if(!h||!(p.isP?(h.outs||0)>=150:(h.pa||0)>=200))continue;
+      const r=p.isP?(C.fp?'fp':'fm'):(C.fb?'fb':'fm'), c=C[r]; if(!c||!c.name||c.interim)continue; let k=null; try{ k=relKeyOf(c,'coach'); }catch(e){} if(!k)continue;
+      p.bdC={k,n:c.name,y,t:t.id,r}; try{ relAdd('pl:'+p.id,k,5,'bdc',k); }catch(e){} }
+    const done=new Set(); for(const p of playersOf(t.id)){ if(p.foreign)continue; for(const b of bondAt(p,t.id,['dong'])){ const pk=relPK('pl:'+p.id,b.id); if(done.has(pk))continue; done.add(pk); try{ relAdd('pl:'+p.id,b.id,4,'bdd'); }catch(e){} } } } }
+try{ Object.assign(REL_WHY,{bdd:['학교 동기','학교 동기',1],bdc:['2군 시절 제자','2군 시절 스승',1]}); }catch(e){}
+try{ Object.assign(MOR_EV,{bdr:['옛 인연과 다시 한 팀이 됐습니다','옛 인연과 다시 한 팀이 됐습니다']}); }catch(e){}
+/* pre-game: rival pairs between our club and the opponent where both are regulars (19b ibdOpp) */
+function bondRivMeet(tid,op){ if(tid==null||op==null)return []; const out=[], seen=new Set(); const reg=q=>{ try{ return isRegular(q); }catch(e){ return false; } };
+  for(const p of playersOf(tid)){ if(p.foreign||!reg(p))continue; for(const q of bondRivals(p)){ if(q.team!==op||!reg(q))continue; const k=relPK('pl:'+p.id,'pl:'+q.id); if(seen.has(k))continue; seen.add(k); const b=bonds(p).find(x=>x.pid===q.id); out.push({p,q,why:b?b.why:'라이벌'}); } }
+  return out.slice(0,3); }
 /* ===== 웨이버 공시 (KBO 규약 제10장 선수계약의 양도) =====
    출처: KBO 규약 웨이버 조항(공시 기간 7일, 7월 24일 공시 마감·7월 31일 이후 양도 불가: 스포츠경향 2013.7.24), 2017년 규약 개정(정규시즌 성적 역순, 동률이면 전년도 역순: 경북매일 2017.1.18).
    - 등록 선수를 방출하면 7일 동안 웨이버 공시된다. 그동안 다른 구단이 양수를 신청할 수 있고, 여럿이면 지금 성적의 역순(하위 구단 우선)으로 데려간다.
@@ -53452,7 +53573,7 @@ function ibdForm(tid,title){ const d=depth(tid), ord=new Map(orderList(d.start,t
 /* 상대 구단 요약: 순위·전적·최근 흐름·팀 기록 순위·맞대결 */
 function ibdOpp(tid,label){ const T=teamStats(G.year), me=T.find(x=>x.tid===tid), l10=l10Of(tid), h=h2hOf(G.user,tid), rk=ibdRank(tid);
   const nx=nextGames(200).filter(x=>x.op===tid).slice(0,3) /* whole remaining schedule (Codex long play 12-02: a meeting after the next 40 games showed as none) */, gp=me&&me.g>0;
-  return ibdSec(`${label} <em>${badge(tid,14)} ${esc(tshort(tid))}</em>`,`${ibdRow('순위',rk?(standOrder().live?rk+'위':`지난 시즌 ${rk}위`)+' · '+ibdRec(tid):ibdRec(tid))}${ibdRow('최근 10경기',l10.n?`${l10.w}승 ${l10.l}패${l10.t?' '+l10.t+'무':''}`:'경기 전')}${gp?ibdRow('팀 OPS',`${fmt3(me.ops)} (${rankIn(T,tid,'ops')}위)`)+ibdRow('팀 평균자책점',`${me.era.toFixed(2)} (${rankIn(T,tid,'era',true)}위)`)+ibdRow('홈런',`${me.hr}개 (${rankIn(T,tid,'hr')}위)`):''}${ibdRow('올해 맞대결',h.w+h.l+h.t?`우리 ${h.w}승 ${h.l}패${h.t?' '+h.t+'무':''}`:'아직 없음')}${ibdRow('다음 맞대결',nx.length?nx.map(x=>dmd(x.d)+(x.home?'(홈)':'(원정)')).join(', '):'일정 없음')}<button class="btn small" data-a="lteam" data-v="${tid}">구단 선수단 보기 ›</button>`); }
+  return ibdSec(`${label} <em>${badge(tid,14)} ${esc(tshort(tid))}</em>`,`${ibdRow('순위',rk?(standOrder().live?rk+'위':`지난 시즌 ${rk}위`)+' · '+ibdRec(tid):ibdRec(tid))}${ibdRow('최근 10경기',l10.n?`${l10.w}승 ${l10.l}패${l10.t?' '+l10.t+'무':''}`:'경기 전')}${gp?ibdRow('팀 OPS',`${fmt3(me.ops)} (${rankIn(T,tid,'ops')}위)`)+ibdRow('팀 평균자책점',`${me.era.toFixed(2)} (${rankIn(T,tid,'era',true)}위)`)+ibdRow('홈런',`${me.hr}개 (${rankIn(T,tid,'hr')}위)`):''}${ibdRow('올해 맞대결',h.w+h.l+h.t?`우리 ${h.w}승 ${h.l}패${h.t?' '+h.t+'무':''}`:'아직 없음')}${ibdRow('다음 맞대결',nx.length?nx.map(x=>dmd(x.d)+(x.home?'(홈)':'(원정)')).join(', '):'일정 없음')}${label==='다음 상대'?bondRivRow(tid):''}<button class="btn small" data-a="lteam" data-v="${tid}">구단 선수단 보기 ›</button>`); }
 function ibdStand(){ const {order}=standOrder(); if(!order||!order.length)return ''; const top=order[0], gb=x=>((top.w-x.w)+(x.l-top.l))/2;
   return ibdSec('순위',`<table class="ibd-t ibd-st"><thead><tr><th></th><th>구단</th><th>승</th><th>패</th><th>무</th><th>승차</th><th>최근 10</th></tr></thead><tbody>${order.map((x,i)=>{ const t=x.tid??x, r=x.w!=null?x:(G.sea.rec[t]||{w:0,l:0}), L=l10Of(t);
     return `<tr class="${t===G.user?'me':''}${i===4?' cut':''}"><td>${i+1}</td><td>${badge(t,14)} ${esc(tnick(t))}</td><td>${r.w}</td><td>${r.l}</td><td>${r.t||0}</td><td>${i?gb(r).toFixed(1):'-'}</td><td>${L.n?L.w+'-'+L.l:'-'}</td></tr>`; }).join('')}</tbody></table>`,'ibd-wide'); }
@@ -58738,7 +58859,7 @@ function renderSheet0(){
    `:''}
    ${T==='inj'?injuryTab(p):''}
    ${T==='story'?`
-   ${p.prospect||p.fdPool?'':pfHistTab(p)+careerHub(p)}${personTimelineBox('pl:'+p.id)}${p.prospect||p.fdPool?'':relLikesBox('pl:'+p.id)}${st}
+   ${p.prospect||p.fdPool?'':pfHistTab(p)+careerHub(p)}${personTimelineBox('pl:'+p.id)}${p.prospect||p.fdPool?'':relLikesBox('pl:'+p.id)+bondBox(p)}${st}
    `:''}
    ${T==='mgmt'?`
    <div class="pf-mgmt">${actions}</div>${personalAdviceBox(p,'contract')}
@@ -61549,6 +61670,19 @@ function relLikesBox(key,H,empty){ if(!key||typeof relLikes!=='function')return 
 /* our GM profile: who favours / dislikes us (the graph is symmetric) */
 function relMeCard(){ return csec('나를 보는 사람들',relLikesBox('me',['나를 좋아하는 인물','나를 싫어하는 인물'],'<p class="small muted">아직 단장님을 특별히 좋아하거나 싫어하는 사람이 없습니다.</p>')); }
 function relLikesCard(k){ try{ return relLikesBox(relCardKey(k)); }catch(e){ return ''; } }
+/* ===== Player bonds 인연 on the player sheet (story tab) and the rival line in pre-game mail (84d) ===== */
+const BOND_SHOW=8;
+function bondWhere(b){ if(b.pid==null)return ''; const q=G.players[b.pid]; if(!q)return ''; return q.retired?'은퇴':q.team!=null?tshort(q.team):'무적'; }
+function bondBox(p){ if(!p||p.foreign||p.prospect||p.fdPool||typeof bonds!=='function')return ''; let B; try{ B=bonds(p); }catch(e){ return ''; } if(!B.length)return '';
+  const same=b=>b.pid!=null&&G.players[b.pid]&&p.team!=null&&G.players[b.pid].team===p.team;
+  const L=B.slice().sort((a,b)=>(same(b)?1:0)-(same(a)?1:0)).slice(0,BOND_SHOW); /* teammates first, then by kind */
+  const row=b=>{ const w=bondWhere(b); return `<li>${b.link?`<button class="lnk" data-a="${esc(b.link.a)}" data-v="${esc(b.link.v)}">${esc(b.n)}</button>`:`<b>${esc(b.n)}</b>`} <span class="small muted">${b.ks.length>1?esc(b.label)+' · ':''}${esc(b.why)}${w?' · '+esc(w):''}${same(b)?' · 한 팀':''}</span></li>`; };
+  return `<div class="ps-s bond-box"><div class="eyebrow">인연</div><ul class="ps-l">${L.map(row).join('')}</ul>${B.length>L.length?`<p class="small muted">외 ${bondRest(B.slice(L.length))}</p>`:''}</div>`; }
+/* the rest as counts per kind: '선배 12명 · 후배 9명' */
+function bondRest(R){ const C={}; for(const b of R)C[b.k]=(C[b.k]||0)+1; return Object.keys(C).sort((a,b)=>BOND_ORD.indexOf(a)-BOND_ORD.indexOf(b)).map(k=>`${BOND_L[k]||k} ${C[k]}명`).join(' · '); }
+/* pre-game mail: our regulars whose rival starts for the opponent */
+function bondRivRow(op){ if(G.unemp||typeof bondRivMeet!=='function')return ''; const per=period(); if(per!=='season'&&per!=='post')return ''; let L=[]; try{ L=bondRivMeet(G.user,op); }catch(e){ return ''; } if(!L.length)return '';
+  return ibdRow('라이벌 맞대결',L.map(x=>`${esc(x.p.name)}(${esc(posLabel(x.p))}) ↔ ${esc(x.q.name)}(${esc(posLabel(x.q))})`).join(', ')); }
 /* ---------- 트레이드 제안 받았을 때: 감독·전력분석팀·스카우트(메디컬)에게 의견 묻기 ----------
    소식함에서 바로 묻고, 답이 제안 카드 아래에 쌓인다. 감독에게 먼저 물으면 존중받았다고 느껴 관계 +1(제안당 한 번) */
 /* 받는 선수 메디컬 상태 요약: 검진 뒤 부상 등으로 바뀌면 다시 확인하게 한다(검수 11-09v) */
@@ -63868,7 +64002,7 @@ const AM_STY_TXT={육성형:'겨울마다 선수들이 조금 더 자랍니다.'
 /* 저학년 선수 카드: 능력 수치 없이 기록·체격·스카우트 한마디 */
 function amWord(e){ const T=amTier(amEstU(e,G.user)); return T.lo===T.hi?`${T.t}(${T.w})`:`${T.t}(${T.lo}~${T.hi} · ${T.w})`; }
 function amPlayerView(id){ const e=amPipe().L[id]||(typeof id==='string'&&id[0]==='f'?amDepE(id):null); /* 부원도 한 사람(13b_am_depth, 사용자 11-17) */ const back=fmOn()?'':`<button class="btn small" data-a="amBack">← 고교·대학</button>`; /* PC: the top-left ‹ goes back (owner 12-04) */
-  if(!e){ const p=G.players[id]; if(p){ UI.amP=null; return back+`<p class="small"><button class="lnk" data-a="player" data-v="${p.id}">${esc(p.name)}</button> 선수 화면에서 볼 수 있습니다.</p>`; } return back+emptyState('선수 정보가 없습니다.'); }
+  if(!e){ /* cafe 12-04 (학생을 누르면 엉뚱한 구단 선수가 나옴): 아마추어 번호와 프로 선수 번호는 서로 다른 번호라, 같은 숫자의 프로 선수를 보여 주면 엉뚱한 사람이 나온다. 졸업·지명으로 사라진 학생은 안내만 */ const p=typeof id==='number'?null:G.players[id]; if(p){ UI.amP=null; return back+`<p class="small"><button class="lnk" data-a="player" data-v="${p.id}">${esc(p.name)}</button> 선수 화면에서 볼 수 있습니다.</p>`; } return back+emptyState('이 학생은 졸업했거나 지명되어 아마추어 명단에 없습니다. 지명된 선수는 선수 검색에서 이름으로 찾을 수 있습니다.'); }
   const p={isP:!!e.P,college:!!e.c,amY:e.y.map(r=>amRowObj(e,r)).sort((a,b)=>a.y-b.y)}; const K=e.P?AM_PK:AM_BK; p.am=p.amY.length?{}:null; if(p.am)for(const k of K)p.am[k]=p.amY.reduce((a,r)=>a+(r[k]||0),0); /* 기록이 없는 부원은 '기록 없음'(0 합계 줄을 만들지 않는다) */
   const fol=amFollowing(G.user,e.id);
   const image=amAv(e,e.s,!!e.c,true);
@@ -65837,6 +65971,10 @@ Object.assign(A,{
    - 게임 화면에 들어왔을 때 아직 안 본 패치가 있으면 한 번 띄운다(본 기록은 이 기기의 브라우저에만 남는다).
    - 처음 화면과 게임 설정에서 언제든 다시 볼 수 있다 */
 const PATCH=[
+  {id:'2026-12-04-bonds',d:'12월 4일',t:'선수 사이 인연',items:[
+    '고교 동기·선후배·라이벌·스승이 선수 카드 역사 탭에 나옵니다. 같은 팀이 되면 기분이 조금 좋아지고, 동기·스승이 있는 구단은 FA 때 조금 더 끌립니다. AI 구단도 같은 규칙입니다.',
+    '고교 동기와 한솥밥, 제자의 1군 데뷔 소식이 오고, 경기 전 소식에 라이벌 맞대결이 나옵니다.'
+  ]},
   {id:'2026-12-04-family',d:'12월 4일',t:'야구인 가족',items:[
     '해마다 고교·대학에 은퇴 선수의 아들·조카, 현역 선수의 동생이 몇 명씩 입학합니다. 선수 카드에 "○○○의 아들"이 나오고 누르면 아버지 카드로 갑니다. 아버지 카드에는 아들 이름과 학교가 나옵니다.',
     '아들의 좋아하는 인물에 아버지가 오릅니다. 아버지가 전설·상징적인 인물이거나 지금 뛰거나 일하는 구단은 FA 때 조금 더 끌리고, 그 구단에 지명되면 기뻐합니다. AI 구단도 같은 규칙입니다.',
