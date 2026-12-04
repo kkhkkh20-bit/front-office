@@ -8201,6 +8201,16 @@ html:has(.inbox-workspace),body:has(.inbox-workspace){height:100%;overflow:hidde
 @media(max-width:700px){.top .mmenu-i[data-a="calOpen"]{display:none}}
 /* PC 트레이드 상대 고르기: 낮은 창(1366×768)에서도 9개 구단 카드가 한 화면에. '이 구단과 협상'은 매물 줄 오른쪽에, 원하는 보강은 한 줄로(UI 3단계 3-9) */
 @media(min-width:1100px) and (max-height:900px){.tp-grid{gap:6px}.tp-card{position:relative;gap:3px;padding:7px 12px}.tp-st{gap:1px}.tp-card>em{position:absolute;right:12px;bottom:8px}.tp-meta i{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}.tp-card .tp-h .av{width:40px;height:40px}}
+/* owner 12-04: phone pages stack their cards in one scroll area (no one-card-at-a-time switch); >4 cards get a jump-chip row */
+@media(max-width:699px){
+ #app .ws-panels.ws-stack{display:flex;flex-direction:column;flex:1 1 0;min-height:0;overflow:hidden auto;overscroll-behavior:contain;gap:8px}
+ #app .ws-panels.ws-stack>.ws-panel{display:flex!important;flex:none;height:auto;min-height:0;max-height:none;overflow:visible}
+ #app .ws-panels.ws-stack>.ws-panel[hidden]{display:flex!important}
+ #app .ws-stack :is(.tw,.tblwrap,.ovf,.fdt-w,.ws-flow){max-height:none!important;height:auto!important} /* tables grow in the stack: one scroll, no box-in-box */
+ #app .stk-jump{flex:none;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0 6px;margin:0}
+ #app .stk-jump::-webkit-scrollbar{display:none}
+ #app .stk-jump>button{flex:none;white-space:nowrap;font-size:12px;line-height:1;padding:7px 10px;min-height:30px;border:1px solid var(--line2);border-radius:14px;background:var(--panel);color:inherit}
+}
 .mil-roster-page{min-width:0}.mil-roster-summary{display:flex;flex-wrap:wrap;gap:6px 20px;padding:10px 0;font-size:13px;border-bottom:1px solid var(--line,#30404c)}.mil-roster-window{margin:10px 0;color:var(--acc,#80b9ff)}.mil-roster-filters{display:flex;flex-wrap:wrap;gap:10px 18px;padding:10px 0}.mil-roster-filters label{display:flex;align-items:center;gap:8px;font-size:13px}.mil-roster-filters select{max-width:220px;min-width:100px}.mil-roster-scroll{max-height:57vh;overflow:auto;min-width:0}.mil-roster-table{width:100%;min-width:860px}.mil-roster-table td.mil-cur,.mil-roster-table td.mil-pot{white-space:nowrap;vertical-align:middle}.mil-roster-table th{position:sticky;top:0;z-index:2}.mil-roster-table td{vertical-align:top;padding:10px 12px}.mil-roster-player{display:flex;align-items:center;gap:10px;text-align:left;white-space:nowrap}.mil-roster-player .av{width:34px;height:42px;flex-shrink:0}.mil-roster-player small{display:block;color:var(--muted);font-size:12px;margin-top:3px}.mil-roster-advice{max-width:340px;font-size:12px;margin-top:4px}.mil-roster-advice summary{cursor:pointer;color:var(--acc,#80b9ff)}.mil-roster-advice p{white-space:normal;line-height:1.6}.mil-roster-actions{min-width:170px}.mil-roster-actions .btn{margin:0 4px 4px 0}.mil-roster-rules{font-size:12px;line-height:1.7;margin-top:12px;color:var(--muted)}.mil-roster-rules summary{cursor:pointer;color:var(--text)}@media(max-width:600px){.mil-roster-filters{gap:8px}.mil-roster-filters label{gap:5px}.mil-roster-filters{padding:6px 0}.mil-roster-filters select{max-width:150px;min-width:0}.mil-roster-summary{gap:5px 12px}.mil-roster-scroll{max-height:none;overflow:visible}.mil-roster-page{overflow:visible}} /* cafe 11-30 부올: on phones the list had its own 62vh scroll inside the tab scroll, so filters ate the box and one player showed. One scroll for the whole tab, filters wrap and scroll away */
 
 /* Public club profiles keep the same compact rows, with independent filters. */
@@ -61925,6 +61935,7 @@ function wsStack(h){ return typeof innerWidth!=='undefined'&&innerWidth<700?`<di
 /* 긴 화면 바로 가기(UI 3단계 3-9): 휴대폰에서 칸 맨 위에 붙어 있는 한 줄. 누르면 그 구역으로 내려간다. PC에서는 숨긴다(CSS) */
 function jumpBar(L){ L=L.filter(Boolean); return L.length>1?`<nav class="jump-bar" aria-label="바로 가기">${L.map(([id,l])=>`<button type="button" data-a="jumpTo" data-v="${id}">${l}</button>`).join('')}</nav>`:''; }
 function workspaceCompact(){return matchMedia('(max-width:699px), (max-height:599px), (max-width:1099px) and (pointer:coarse)').matches;}
+function wsStackOn(host,root,main){ return !host&&root===main&&matchMedia('(max-width:699px)').matches; } /* phone stacked cards (owner 12-04) */
 function twPager(){ if(typeof document==='undefined')return; const focus=twPagerFocusKeep(),narrow=innerWidth<=TWP_W; UI.twPg=UI.twPg||{};
   const TL=[]; /* 성능(11-18): 먼저 모든 표를 원래대로 되돌리고(쓰기), 넘치는지 한꺼번에 잰 뒤(읽기 한 번), 넘치는 표만 나눈다. 표마다 쓰기·읽기를 번갈아 화면 배치를 여러 번 다시 계산했다 */
   document.querySelectorAll('.tw,.fdt-w').forEach((tw,ix)=>{ if(tw.closest('.cs-bg,.pf-season-table'))return; /* 선수 상황판 시즌 통계는 열을 넘기지 않고 옆으로 스크롤 */ const tb=tw.querySelector(':scope > table'); if(!tb||!tb.tHead)return;
@@ -62030,6 +62041,16 @@ function workspaceFit(host){
   const positions=UI.workspaceScroll=UI.workspaceScroll||{};
   const scrollSelectors='.tw,.fdt-w,.tgrid,.cgrid,.cgr,.fl,.feed,.dealg,.sched,.stop-l,.tn-l,.slots,.bud-t,.cpwrap,.ltiles,.covm';
   const label=el=>{if(el.dataset&&el.dataset.wsl)return el.dataset.wsl; /* 칸이 직접 짧은 이름을 주면 그것으로(전력 구성 묶음 탭, 11-17) */const h=el.querySelector('h2,h3,.sec,.eyebrow,summary');if(!h)return '보고';const c=h.cloneNode(true);c.querySelectorAll('.hi-i,button,.tc-i').forEach(x=>x.remove());return c.textContent.replace(/\s+/g,' ').trim()||'보고';};
+  /* owner 12-04 (cafe "하위 항목을 목차 눌러서 가야 해서 불편, 스크롤이 훨씬 편했다"): on phones (<=699px) the cards of one page are never
+     switched one at a time. They are stacked and the page area scrolls as one; more than four cards get a jump-chip row (scroll only, nothing hidden).
+     Tool screens with their own list layout (roster, trade) and the player sheet keep the workspace. PC is unchanged. */
+  if(wsStackOn(host,root,main)){
+    panels.forEach(panel=>{deck.append(panel);panel.classList.add('ws-panel');});
+    deck.classList.add('ws-stack','ws-scroll');deck.tabIndex=0;deck.setAttribute('role','region');deck.setAttribute('aria-label','화면 내용');
+    if(panels.length>4){ const nav=document.createElement('nav');nav.className='stk-jump';nav.setAttribute('aria-label','카드로 이동'); const seen=new Set();
+      panels.forEach(panel=>{ const l=label(panel); if(!l||l==='보고'||seen.has(l))return; seen.add(l); const b=document.createElement('button');b.type='button';b.textContent=l;b.onclick=()=>{ deck.scrollTo({top:deck.scrollTop+panel.getBoundingClientRect().top-deck.getBoundingClientRect().top-4,behavior:'smooth'}); };nav.append(b); });
+      if(nav.children.length>1)deck.before(nav); }
+    return; }
   panels.forEach((panel,index)=>{
     deck.append(panel);panel.classList.add('ws-panel');
     if(innerHeight<500){const heading=panel.querySelector(':scope > .row:first-child:has(h2,h3)'),pager=panel.querySelector(':scope > .pgr');if(heading&&pager){heading.append(pager);heading.classList.add('ws-panel-heading');pager.classList.add('ws-inline-pager');}}
