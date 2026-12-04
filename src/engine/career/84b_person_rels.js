@@ -119,7 +119,7 @@ function relsYear(){ if(!G.teams)return; const y=G.year; const R0=relsG();
   for(const k in R0){ const e=R0[k]; e.v=Math.round(e.v*relYearK(plIdle(e.d,/(^|\|)me(\||$)/.test(k)))*10)/10; } /* gmRelYear와 같은 식(마지막으로 바뀐 날부터 지난 날수)으로 0 쪽으로 */
   try{ relWorkYear(); }catch(e){} relSyncMe(); relPrune(); }
 /* 시즌 결산 직후(감독이 바뀌기 전): 출전 기회·멘토·트레이드 평가 */
-function relsSeason(y){ if(!G.teams||G.relSea===y)return; G.relSea=y; try{ relPlayYear(y); }catch(e){} try{ relMentorYear(); }catch(e){} try{ relTradeYear(y); }catch(e){} try{ relMatesYear(y); }catch(e){} }
+function relsSeason(y){ if(!G.teams||G.relSea===y)return; G.relSea=y; try{ relPlayYear(y); }catch(e){} try{ relMentorYear(); }catch(e){} try{ relTradeYear(y); }catch(e){} try{ relMatesYear(y); }catch(e){} try{ bondSeason(y); }catch(e){} }
 function relsMonth(){ try{ relNetMonth(); }catch(e){} try{ gmInvMonth(); }catch(e){} relSyncMe(); }
 
 /* ----- 다른 구단 단장이 우리 단장을 부른다: 사이가 좋거나 거래하고 싶을 때 더 자주. 리그 전체에서 한 시즌 몇 번 ----- */
