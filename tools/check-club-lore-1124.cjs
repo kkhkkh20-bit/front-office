@@ -8,12 +8,13 @@ const tests=[],check=(name,fn)=>{fn();tests.push({name,pass:true});};
 check('Ten franchise presets have verified pre-2026 title years and unique historical identities',()=>{
  const expected=[3,6,5,1,0,1,12,8,2,1],ids=new Set(); /* club 0: 4 -> 3 (12-04: the 2025 title was dropped; 2025 is a simulated season, CLUB_LORE_SIM_FROM) */
  for(let tid=0;tid<10;tid++){
-  const d=clubLoreFor(tid,true);assert.equal(d.titles.length,expected[tid]);assert.ok(d.since<=2025&&d.fans&&d.region);
+  const d=clubLoreFor(tid,true);assert.equal(d.titles.filter(t=>!t.der).length,expected[tid]); /* 12-04 old->new: static titles only; the derived 2025 title (histPsDerived) is checked below */assert.ok(d.since<=2025&&d.fans&&d.region);
   for(const t of d.titles)assert.ok(t.y<=2025&&['ks','league'].includes(t.kind));
   for(const p of d.legends){assert.ok(p.id.startsWith('lore:'));assert.ok(!ids.has(p.id));ids.add(p.id);assert.ok(p.name&&p.career&&p.events.length>=2);for(const e of p.events)assert.ok(e.y<=2025);}
  }
+ const der=[];for(let tid=0;tid<10;tid++)for(const t of clubLoreFor(tid,true).titles)if(t.der)der.push([tid,t.y]);const h25=G.history.find(h=>h.y===2025);assert.deepEqual(der,h25&&h25.order&&h25.order.length>=5?[[histChamp(h25),2025]]:[],'exactly one derived 2025 title, the derived champion');
  assert.equal(ids.size,20);assert.equal(clubLoreFor(7,true).titles.filter(t=>t.kind==='ks').length,7);
- assert.equal(clubLoreFor(7,true).titles.find(t=>t.y===1985).kind,'league');assert.equal(clubLoreFor(4,true).titles.length,0);
+ assert.equal(clubLoreFor(7,true).titles.find(t=>t.y===1985).kind,'league');assert.equal(clubLoreFor(4,true).titles.filter(t=>!t.der).length,0);
 });
 check('Busan has 1984/1992 history and two distinct fictional retired icons',()=>{
  const player=playersOf(8)[0];player.no=44;player.noT=8; /* legal-safety 12-04: Busan lore re-authored, old -> new: 박무열 10 -> 하석준 44, 김윤배 11 -> 천명수 16, events 2010/2022 -> 2009/2021, 서민율 -> 권도해 */
