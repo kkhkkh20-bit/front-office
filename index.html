@@ -5656,6 +5656,17 @@ body .fx-g b{white-space:normal!important;word-break:break-all;overflow:visible!
 @media(max-width:899px){.kpa-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:480px){.kpa-reps{grid-template-columns:minmax(0,1fr)}}
 .kpa-line{margin:0;padding:5px 2px;border-bottom:1px solid var(--line);line-height:1.45}.kpa-line.me{background:var(--panel2)}.kpa-line .muted{margin-right:4px}
+/* 리그 > 협회 > 도시·시장 (63_assoc.js cityView) */
+.city-wrap{display:block}
+.city-t{margin-top:6px}.city-t table{width:100%}
+.city-t th,.city-t td{padding:4px 6px;white-space:nowrap}
+.city-t thead th:first-child,.city-t thead th:nth-child(5){text-align:left}
+.city-t .cp-reg th{text-align:left;background:var(--panel2);font-size:12px;padding-top:6px}
+.city-t .cp-c{text-align:left;font-weight:600}
+.city-t .cp-t{text-align:left}.city-t .cp-t .lnk{display:inline-flex;align-items:center;gap:3px;padding:0;margin-right:6px}
+.city-t tr.me td{font-weight:700}
+.city-t i{font-style:normal;font-size:10px;margin-left:2px}
+@media(max-width:480px){.city-t th,.city-t td{padding:3px 3px;font-size:12px}.city-t .cp-t .lnk span{display:none}}
 /* 경기장은 하나의 화면, 주변 패널은 현재 재생 시점의 기록만 보여 준다. */
 .cast.match-dashboard{height:calc(100dvh / var(--z,1));box-sizing:border-box;padding:10px;gap:6px;grid-template-rows:50px minmax(0,1fr) 30px 45px 84px 32px;background:#0b1118;color:#dce5ec;overflow:hidden;--md-line:#303d48;--md-panel:#17212b}
 .match-dashboard .cs-top{padding:0 8px;background:#141e28;border:1px solid var(--md-line);border-radius:5px;gap:8px;min-width:0}
@@ -18583,8 +18594,8 @@ function buildCalendar(y){
   const asg=onOrAfter(y,7,8,6);
   /* 시리즈 일정(KBO 방식, 사용자 11-11: 시리즈가 요일과 어긋나 2연전이 아무 때나 끼던 문제): 월요일 휴식, 3연전은 화~목·금~일, 2연전은 화·수/목·금/토·일.
      개막은 토·일 2연전, 2연전 주간은 주로 시즌 후반(올스타 뒤), 올스타 주간(화~일)은 쉰다. 시즌 중 임의 휴식일은 두지 않는다(우천 취소는 따로 재편성).
-     구단 수에 따라(리그 확장): 10개 구단 상대별 16경기(144), 11개 구단 14경기(140, 라운드마다 한 구단 휴식), 12개 구단 12경기(132) */
-  const NT=typeof G!=='undefined'&&G&&G.teams&&G.teams.length?G.teams.length:10, LEN=NT<=10?[3,3,3,3,2,2]:NT===11?[3,3,2,2,2,2]:[3,3,2,2,2]; /* 12구단도 2연전을 둔다: 3연전만이면 개막 토·일 2연전이 없어 개막일에 경기가 없었다(검수 11-17 #162) */
+     구단 수에 따라(리그 확장): 10개 구단 상대별 16경기(144), 11개 구단 14경기(140, 라운드마다 한 구단 휴식), 12개 구단 12경기(132), 13개 구단 12경기(144), 14~16개 구단 10경기 */
+  const NT=typeof G!=='undefined'&&G&&G.teams&&G.teams.length?G.teams.length:10, LEN=NT<=10?[3,3,3,3,2,2]:NT===11?[3,3,2,2,2,2]:NT<=13?[3,3,2,2,2]:[3,3,2,2]; /* owner 12-04 (up to 16 clubs): 13 clubs 144 games, 14~16 clubs 10 per opponent (130/140/150) so the season still ends by early October */ /* 12구단도 2연전을 둔다: 3연전만이면 개막 토·일 2연전이 없어 개막일에 경기가 없었다(검수 11-17 #162) */
   const T=NT%2?NT+1:NT; let arr=[...Array(T).keys()]; const rounds=[];
   for(let r=0;r<T-1;r++){ const pr=[]; for(let i=0;i<T/2;i++){ const x=arr[i], z=arr[T-1-i]; if(x<NT&&z<NT)pr.push([x,z]); } rounds.push(pr); arr=[arr[0],arr[T-1],...arr.slice(1,T-1)]; } /* 홀수면 가짜 구단(NT)과 짝지어진 구단이 그 라운드에 쉰다 */
   /* 같은 구장을 쓰는 두 구단은 같은 날 함께 홈경기를 하지 않는다(검수 11-17 #163): 라운드마다 두 구단 중 하나만 기본 홈이 되게 뒤집는다. 그날 쓰는 라운드는 모든 짝이 함께 뒤집히므로 어느 날도 겹치지 않는다 */
@@ -20869,7 +20880,7 @@ function newYear(){
   for(const p of Object.values(G.players)){ if(p.devY===G.year){ delete p.devY; continue; } if(p.team!=null||(!p.prospect&&!p.foreign&&!p.fdPool)){ if(p.devQ){ p.gy={y:G.year+1,o:Math.floor(ovr(p)*100+1e-6)/100,pre:1}; /* 남은 분기 몫도 새해 +5 안에 센다(04_growth develop이 이어받는다) */ for(let j=p.devQ.i;j<3;j++)devQApply(p,j); } /* 지난 시즌 남은 분기 몫 정리 */ const B={...p.r}; develop(p); try{ devSplit(p,B); }catch(e){} } } /* 분기 성장: 겨울엔 일부, 나머지는 시즌 중 세 번(04_growth) */ /* 소속 없는 FA·무적 선수도 나이를 먹는다 */ try{ abroadDev(); }catch(e){}
   if(G.draftClass)for(const id of G.draftClass){ const p=G.players[id]; if(p&&p.prospect)dropP(id); }
   draftRefsPrune();
-  G.year++; try{ chronSummarize(); }catch(e){} /* 12-04 연대기 요약: chronicle detail older than 30 seasons */ try{ ovlNewYear(); }catch(e){} /* 해외 리그 새 시즌·해외파 올해 기록 미리 만들기 */ try{ trnNewYear(); }catch(e){} try{ posYear(); }catch(e){} syncMinSal(); for(const p of Object.values(G.players))if(!p.foreign&&p.sal>0&&p.sal<MIN_SAL)p.sal=MIN_SAL; /* 군 복무·해외 등 소속이 잠시 비어 있는 선수도 함께 올린다 */
+  G.year++; try{ chronSummarize(); }catch(e){} try{ popYear(G.year-1); }catch(e){ console.error(e); } /* 88c: city population drift + club market blend (withRng only) */ /* 12-04 연대기 요약: chronicle detail older than 30 seasons */ try{ ovlNewYear(); }catch(e){} /* 해외 리그 새 시즌·해외파 올해 기록 미리 만들기 */ try{ trnNewYear(); }catch(e){} try{ posYear(); }catch(e){} syncMinSal(); for(const p of Object.values(G.players))if(!p.foreign&&p.sal>0&&p.sal<MIN_SAL)p.sal=MIN_SAL; /* 군 복무·해외 등 소속이 잠시 비어 있는 선수도 함께 올린다 */
   milNewYear(); delete G.futLn; /* 지난 시즌 2군 라인업을 새 시즌에 보여 주지 않는다(검수 11-09zi) */
   for(const p of Object.values(G.players)){ if(!(p.injOut>0))delete p.injK; delete p.lastStart; delete p.lastApp; delete p.prevApp; } /* 남은 재활 기간은 새해로 그대로 넘긴다(매일 줄어 0이 되면 평소처럼 복귀·재발 위험 처리). 예전에는 45일 이하를 1월 1일에 한꺼번에 지웠다 */
   for(const t of G.teams){ if(t.id!==ME()){ try{ aiYsPrune(t.id); }catch(e){} let up=0; try{ up=Math.max(0,rosterN(t.id,dnum(G.year,9,30))-rosterN(t.id)); }catch(e){} trimRoster(t.id,ROSTER_MAX-up); fillRoster(t.id,56);} /* 우리와 같은 정원(68명): 시즌 중 전역해 돌아올 몫만 비워 둔다(예전 61명, 공략 방지·AI 동등) */ t.rot=0; }
@@ -21266,7 +21277,7 @@ function migrateDraft(){ worldReset(); try{ psCatchUp(G.day+1); }catch(e){} /* �
   prInit(); if(!G.goals&&period()==='season')setGoals();
   if((period()==='season'||period()==='post')&&G.entryY!==G.year){ G.entryY=G.year; for(const t of G.teams)setEntry(t.id); }
   if(!G.intl)G.intl={us:1,la:0,jp:0,tw:0,au:0}; if(!G.data)G.data={lv:1}; if(G.spend&&G.spend.intl==null)G.spend.intl=0; if(!G.fac)G.fac={lv:2,build:null}; try{ facInit(); }catch(e){} if(G.spend.fac==null)G.spend.fac=0;
-  for(const t of G.teams)if(t.fac==null)t.fac=ri(2,4); try{ aiFacAll(); }catch(e){} try{ facOverdueFix(); }catch(e){} try{ facStateMigrate(); }catch(e){} try{ extStaleFix(); }catch(e){} try{ faAskMigrate(); }catch(e){} try{ faRzMigrate(); }catch(e){} try{ ovsPostFix(); }catch(e){} try{ ovsRetAskFix(); }catch(e){} try{ for(const e of G.evs||[])if(e.k==="ovsback"&&!e.done&&e.data&&G.players[e.data.pid])ovsRetDoor(G.players[e.data.pid]); }catch(e){} /* 복귀 결정 소식에 협상 테이블 문(11-30, 난수 없음·반복 안전) */ /* 카페 11-21: 미계약 해외 복귀 요구 재산정(난수 없음) */ try{ ntLoadFix(); }catch(e){} /* 검수 11-17: WBC 해외파 포지션·모습, 상무 안내 표시 */ /* 카페 11-17: 포스팅 복귀 선수의 FA 연차·계약 수리 */try{ fanOpsFix(); }catch(e){} try{ expKitMigrate(); }catch(e){} try{ faceTMigrate(); }catch(e){} /* 신생 구단 키트 색·실사 얼굴 시트(카페 11-19) */ /* 팬 운영 구단 상태·응원단 단원 사진 키(검수 11-17) */ /* 카페 11-17: 포스팅 복귀 선수의 FA 연차·계약 수리 */try{ sponMigrate(); }catch(e){} /* 스폰서 옛 저장 수리(검수 11-17 #284·#287) */ try{ expMigrate(); }catch(e){ console.error(e); } /* 창단 단계·모기업·남은 제의(검수 11-17 #158·159·164) */ /* 카페 11-17: 포스팅 복귀 선수의 FA 연차·계약 수리 */
+  for(const t of G.teams)if(t.fac==null)t.fac=ri(2,4); try{ aiFacAll(); }catch(e){} try{ facOverdueFix(); }catch(e){} try{ facStateMigrate(); }catch(e){} try{ extStaleFix(); }catch(e){} try{ faAskMigrate(); }catch(e){} try{ faRzMigrate(); }catch(e){} try{ ovsPostFix(); }catch(e){} try{ ovsRetAskFix(); }catch(e){} try{ for(const e of G.evs||[])if(e.k==="ovsback"&&!e.done&&e.data&&G.players[e.data.pid])ovsRetDoor(G.players[e.data.pid]); }catch(e){} /* 복귀 결정 소식에 협상 테이블 문(11-30, 난수 없음·반복 안전) */ /* 카페 11-21: 미계약 해외 복귀 요구 재산정(난수 없음) */ try{ ntLoadFix(); }catch(e){} /* 검수 11-17: WBC 해외파 포지션·모습, 상무 안내 표시 */ /* 카페 11-17: 포스팅 복귀 선수의 FA 연차·계약 수리 */try{ fanOpsFix(); }catch(e){} try{ expKitMigrate(); }catch(e){} try{ faceTMigrate(); }catch(e){} try{ popInit(); }catch(e){} /* city population & market model (88c): fixed starting data, RNG-free, idempotent */ /* 신생 구단 키트 색·실사 얼굴 시트(카페 11-19) */ /* 팬 운영 구단 상태·응원단 단원 사진 키(검수 11-17) */ /* 카페 11-17: 포스팅 복귀 선수의 FA 연차·계약 수리 */try{ sponMigrate(); }catch(e){} /* 스폰서 옛 저장 수리(검수 11-17 #284·#287) */ try{ expMigrate(); }catch(e){ console.error(e); } /* 창단 단계·모기업·남은 제의(검수 11-17 #158·159·164) */ /* 카페 11-17: 포스팅 복귀 선수의 FA 연차·계약 수리 */
   for(const p of Object.values(G.players))playerLoadDefaults(p);
   if(G.formY!==G.year&&G.day>=G.cal.camp)formLoadFix();
   /* 외국인 후보 채우기는 다음 날짜 진행(07_daily)에 맡긴다: 같은 저장을 두 번 열면 후보가 달라졌다(검수 11-09zr #13) */
@@ -44926,7 +44937,7 @@ const CI_NICK=['레인저스','썬더스','팰컨스','마린스','블루윙스'
 const CI_CITY=[{city:'청주',region:'충청',market:.88},{city:'전주',region:'호남',market:.86},{city:'포항',region:'영남',market:.84},{city:'천안',region:'충청',market:.9},{city:'김해',region:'영남',market:.87},{city:'원주',region:'강원',market:.82},{city:'제주',region:'제주',market:.8},{city:'춘천',region:'강원',market:.8}];
 function ciHist(tid){ G.tnames=G.tnames||{}; const t=team(tid); if(!G.tnames[tid])G.tnames[tid]=[Object.assign({y0:-Infinity,y1:null,city:t.city,nick:t.nick},t.disp?{disp:t.disp}:{},t.abbr?{abbr:t.abbr}:{})]; return G.tnames[tid]; }
 function ciNickPool(){ const used=new Set(G.teams.map(t=>t.nick)); for(const k in (G.tnames||{}))for(const e of G.tnames[k])used.add(e.nick); for(const t of G.teams)if(t.ciPend&&t.ciPend.nick)used.add(t.ciPend.nick); return CI_NICK.filter(n=>!used.has(n)); }
-function ciCityPool(){ const used=new Set(G.teams.map(t=>t.city)); for(const t of G.teams)if(t.ciPend&&t.ciPend.city)used.add(t.ciPend.city); return CI_CITY.filter(c=>!used.has(c.city)); }
+function ciCityPool(){ const used=new Set(G.teams.map(t=>t.city)); for(const t of G.teams)if(t.ciPend&&t.ciPend.city)used.add(t.ciPend.city); const E=G.exp; if(E&&(E.stage==='talk'||E.stage==='approved')&&E.city)used.add(E.city); /* not the city of a pending expansion club */ return CI_CITY.filter(c=>!used.has(c.city)); }
 /* 이름이 그날 무엇이었나(검수 11-17 #206): 이력 항목의 시작일(d0, 없으면 시작 시즌)로 찾는다. 옛 이적 장부로 연대기를 다시 만들 때 그 거래 날의 이름 */
 function tnameOn(tid,d){ if(tid==null)return '-'; const L=G.tnames&&G.tnames[tid]; if(!L||d==null)return tname(tid); const y=dobj(d).y; let x=null; for(const e of L)if(e.d0!=null?e.d0<=d:e.y0<=y)x=e; return !x||x===L[L.length-1]?tname(tid):tfull(x); }
 /* 시즌 중(개막 뒤·결산 전)에 정한 이름·연고 변경은 이번 시즌 결산 뒤에 적용한다(검수 11-17 #202: '다음 시즌부터'인데 그날 바로 바뀜). 사람·AI 구단 공통 */
@@ -44942,8 +44953,8 @@ function ciPendApply(){ for(const t of G.teams||[]){ const P=t.ciPend; if(!P||(P
 function clubRebrand(tid,o,why){ const t=team(tid); if(!t||ciNameWhy(tid,o))return false; const L=ciHist(tid), cur=L[L.length-1]; const nick=o.nick||t.nick, city=o.city||t.city; if(nick===t.nick&&city===t.city)return false;
   try{ chronArchiveInit(); }catch(e){} /* 먼저 옛 이력을 복구한 뒤 이번 전이를 저장해 같은 사건을 이중 복구하지 않는다. */
   const old=tshort(tid), y=sponSeason(); cur.y1=y-1; L.push({y0:y,y1:null,d0:G.day,city,nick,why:why||''}); /* 결산 뒤면 다음 시즌부터 새 이름. d0: 이름이 바뀐 날(#206) */
-  if(o.city&&o.city!==t.city){ const C=CI_CITY.find(c=>c.city===o.city); ciRelocStad(tid,t.city,o.city,y); if(C){ t.market=C.market; t.region=C.region; } }
-  t.city=city; t.nick=nick; delete t.disp; delete t.abbr; const nw=tshort(tid); /* 새 이름이 생기면 플레이어가 붙인 표시 이름·약칭은 옛 이름 이력(G.tnames)에만 남는다 */
+  if(o.city&&o.city!==t.city){ const C=CI_CITY.find(c=>c.city===o.city); ciRelocStad(tid,t.city,o.city,y); if(C){ t.market=C.market; t.mkt0=C.market; t.region=C.region; } }
+  t.city=city; t.nick=nick; if(o.city&&typeof popMkt==='function'){ t.market=popMkt(t); popClubJoined(city); } /* city market model (88c): same blend as every club */ delete t.disp; delete t.abbr; const nw=tshort(tid); /* 새 이름이 생기면 플레이어가 붙인 표시 이름·약칭은 옛 이름 이력(G.tnames)에만 남는다 */
   try{ chron('rebrand',`${old} → ${nw}${o.city?' · 연고 이전':''}${why?' · '+why:''}`,null,tid,{source:'rebrand:'+tid+':'+y+':'+G.day+':'+(L.length-1)}); }catch(e){}
   try{ wire('구단',`${old}, ${y}시즌부터 ${nw}(으)로${o.city?' 연고를 옮겨':' 이름을 바꿔'} 새 출발`,{tid}); }catch(e){} return true; }
 /* 인수 완료 뒤 호출: AI 구단은 확률로, 우리 구단은 단장에게 묻는다 */
@@ -45001,7 +45012,7 @@ function ciRelocStad(tid,from,city,y,d,fix){ const t=team(tid), S=stadOf(tid); d
 function ciMigrate(){ if(!G||!G.teams)return; try{ ciPendApply(); civicMigrate(); for(const t of G.teams)ciDecisionLeave(t.id,true); }catch(e){ console.error(e); }
   for(const k in (G.tnames||{})){ const tid=+k, L=G.tnames[k], t=team(tid); if(!t||!Array.isArray(L))continue; let C=null;
     for(let i=1;i<L.length;i++){ const e=L[i]; if(e.d0!=null)continue; if(!C){ C=[]; try{ C=clubChron(tid); }catch(err){} } const transition=tfull(L[i-1])+' → '+tfull(e), match=C.filter(x=>x.k==='rebrand'&&(x.t===transition||String(x.t||'').startsWith(transition+' · '))), c=match.length===1?match[0]:L.filter(x=>x.y0===e.y0).length===1?C.find(x=>x.k==='rebrand'&&x.source==='rebrand:'+tid+':'+e.y0):null; if(c&&Number.isFinite(c.d))e.d0=c.d; }
-    let i=L.length-1; while(i>0&&L[i].city===L[i-1].city)i--; const S=t.stad; if(i<1||!S||L[i].city!==t.city)continue; const city=CI_CITY.find(c=>c.city===t.city); if(city){ t.market=city.market; t.region=city.region; } if(S.reloc){ if(S.reloc.to===t.city&&Number.isFinite(S.reloc.d)){ const old=((S.names||[]).find(x=>x.until===S.reloc.d)||{}).n||S.reloc.from+' 야구장'; stadAttBegin(tid,old,S.reloc.d,true); } continue; } /* 이전 뒤 별칭만 바꾼 경우에도 마지막 도시 변경을 찾는다 */
+    let i=L.length-1; while(i>0&&L[i].city===L[i-1].city)i--; const S=t.stad; if(i<1||!S||L[i].city!==t.city)continue; const city=CI_CITY.find(c=>c.city===t.city); if(city){ t.mkt0=city.market; t.market=typeof popMkt==='function'?popMkt(t):city.market; t.region=city.region; } if(S.reloc){ if(S.reloc.to===t.city&&Number.isFinite(S.reloc.d)){ const old=((S.names||[]).find(x=>x.until===S.reloc.d)||{}).n||S.reloc.from+' 야구장'; stadAttBegin(tid,old,S.reloc.d,true); } continue; } /* 이전 뒤 별칭만 바꾼 경우에도 마지막 도시 변경을 찾는다 */
     const d=L[i].d0??dnum(L[i].y0-1,11,1); if(ciLaterStad(S,t.city,L[i].y0,d)){ if(typeof ciCityRelocate==='function')ciCityRelocate(tid,L[i-1].city,t.city,d,true); S.reloc={y:L[i].y0,d,from:L[i-1].city,to:t.city,fix:1}; continue; } /* 이전한 뒤 새 구장을 지었으면 그 구장 그대로 */
     ciRelocStad(tid,L[i-1].city,t.city,L[i].y0,d,true); } }
 /* ===== 협회 규정 변화·시대 변화 (장기 기획 11-11) =====
@@ -45027,13 +45038,80 @@ function lgrDecide(){ const L=lgrInit(), y=G.year+1; if(L.y[y])return; const cur
   if(!G.unemp)mail(ASSOC.s,`${y}시즌 규정 변경 안내`,why.map(w=>'· '+w).join('\n')+`\n\n공인구 홈런 지수 ${Math.round(nx.ball*100)} · ABS 존 ${nx.zone>0?'넓음':nx.zone<0?'좁음':'기본'} · 외국인 연봉 총액 상한 ${money(Math.round(F_TOTAL_CAP*nx.fcap))}`,{kind:'리그'}); }
 function lgrDaily(day){ if(!G.franNews)try{ franIntro(); }catch(e){} /* 프랜차이즈 예외 시행 안내(한 번, 01_rules) */ if(day===KD(12,18))try{ lgrDecide(); }catch(e){} if(day===KD(...AG_EX_LAW.d))try{ agExLawCheck(); }catch(e){} } /* 아시안게임 금메달 특례 여론 회복·재인정(84_national) */
 function lgrTxt(y){ const r=lgRuleOf(y); return `협회 규정: 공인구 홈런 지수 ${Math.round(r.ball*100)}(기준 100) · ABS 존 ${r.zone>0?'넓음(삼진↑)':r.zone<0?'좁음(볼넷↑)':'기본'} · 외국인 연봉 총액 상한 ${money(Math.round(F_TOTAL_CAP*r.fcap))}`+(G.agExOff&&y>G.agExOff?` · 병역 특례: 올림픽 3위 이내만(${G.agExOff}년 대표팀 선발 논란으로 아시안게임 금메달 특례 불인정)`:''); }
-/* ===== 리그 확장: 11·12구단 (장기 기획 11-11) =====
+/* ===== City population & baseball market (long-run plan phase 1, owner 12-04) =====
+   G.pop = {v, y: last drifted season, w: market blend weight now applied, c: {city: {r, pop (만 명), fan (baseball fan share), st (stadium readiness 0..1), tr (pop trend/yr), f0, h: [[y,pop,fan]...last 11]}}, dec: {year: {city: pop}} every 10 seasons}.
+   - Starting figures are fixed data (rough 2020s levels). G.pop is created on load (migrateDraft) or at the first year turn, never in newGame (initial world stays identical).
+   - Yearly drift at the year turn (popYear, after G.year++): national ageing decline that steepens over decades, capital-area / new-town growth (new towns mature), regional decline,
+     fan share nudged by local club rank, a championship and a newly opened ballpark, mean-reverting to the city's starting share. Randomness only via withRng(rngHash('pop',y,city)).
+     Per-year caps: population ±2.5%, fan share ±0.8%p.
+   - Market link: t.market = (1-w)*t.mkt0 + w*model, w = 10% at the first year turn, +1%p a season, 100% after 90 seasons. t.mkt0 = the old constant (TEAM_DEF / CI_CITY / expansion).
+     model = clamp(.47 + .14*ln(city fans / clubs_in_city^.6), .7, 1.35) (calibrated so today's league averages ~1.05 vs the constants' 1.035). Same for AI and user.
+     Everything that reads t.market (attendance, merch/ads, sponsors, prestige, stadium odds, salaries) picks it up.
+   - Expansion (89_league_expansion): candidate score = city fans × stadium readiness × regional room, regional room = clamp(region fans / (region clubs+1) / 60, .3, 1.5). */
+const POP_REG=['수도권','강원','충청','호남','영남','제주'];
+/* [city, region, pop 만 명, fan share, stadium readiness, base trend/yr] */
+const POP_CITY=[['서울','수도권',940,.30,1,-.004],['인천','수도권',300,.28,1,.002],['수원','수도권',120,.27,1,.001],['고양','수도권',108,.22,.7,.002],['성남','수도권',92,.22,.5,-.002],['용인','수도권',108,.20,.4,.006],
+  ['화성','수도권',95,.18,.35,.015],['부천','수도권',78,.20,.45,-.005],['안산','수도권',62,.20,.4,-.005],['평택','수도권',60,.18,.35,.01],
+  ['원주','강원',36,.20,.4,.003],['춘천','강원',29,.20,.5,0],['강릉','강원',21,.20,.35,-.006],
+  ['대전','충청',144,.30,1,-.004],['청주','충청',85,.25,.6,.002],['천안','충청',66,.24,.5,.004],['세종','충청',39,.22,.35,.025],
+  ['광주','호남',141,.33,1,-.004],['전주','호남',64,.26,.55,-.004],['순천','호남',28,.22,.35,-.005],['목포','호남',21,.22,.3,-.01],
+  ['부산','영남',330,.32,1,-.008],['대구','영남',237,.32,1,-.007],['울산','영남',110,.27,.6,-.007],['창원','영남',101,.28,1,-.007],['포항','영남',50,.25,.55,-.008],['김해','영남',53,.23,.45,-.002],
+  ['제주','제주',67,.18,.35,.003]];
+const POP_MAX_G=.025, POP_MAX_F=.008, POP_TH=10; /* per-year caps; expansion score threshold */
+const POP_REG_OF={'호남·충청':'충청'}; /* team.region labels that are not model regions */
+function popDefault(){ const c={}; for(const [n,r,pop,fan,st,tr] of POP_CITY)c[n]={r,pop,fan,st,tr,f0:fan,b:tr,h:[]}; return {v:1,y:null,w:0,c,dec:{}}; }
+let _popDef=null;
+/* pure read: never writes G (renders call this) */
+function popGet(){ if(typeof G!=='undefined'&&G&&G.pop&&G.pop.c)return G.pop; if(!_popDef||_popDef.g!==G)_popDef={g:typeof G!=='undefined'?G:null,p:popDefault()}; popAddLeague(_popDef.p); return _popDef.p; }
+/* league cities missing from the list (defensive: future relocation targets) get fixed defaults from their market constant */
+function popAddLeague(P){ if(typeof G==='undefined'||!G||!G.teams)return; for(const t of G.teams){ if(!t||!t.city||P.c[t.city])continue; const m=t.mkt0??t.market??.9; const r=POP_REG.includes(t.region)?t.region:POP_REG_OF[t.region]||'수도권'; P.c[t.city]={r,pop:Math.round(30+Math.max(0,m-.7)*300),fan:.25,st:1,tr:0,f0:.25,b:0,h:[]}; } }
+/* old saves and the first year turn: idempotent, RNG-free (fixed data) */
+function popInit(){ if(typeof G==='undefined'||!G)return null; if(!G.pop||!G.pop.c)G.pop=popDefault(); const P=G.pop; for(const [n] of POP_CITY)if(!P.c[n]){ const d=popDefault().c[n]; P.c[n]=d; } popAddLeague(P); P.dec=P.dec||{}; if(P.w==null)P.w=0; return P; }
+function popCity(city){ return city?popGet().c[city]||null:null; }
+function popReg(city,t){ const c=popCity(city); if(c)return c.r; const r=t&&t.region; return POP_REG.includes(r)?r:POP_REG_OF[r]||null; }
+function popClubs(city){ return (typeof G!=='undefined'&&G&&G.teams?G.teams:[]).filter(t=>t.city===city); }
+const popFans=c=>c?c.pop*c.fan:0;
+/* market model for one club: city fans shared by the clubs in that city */
+function popMktModel(tid){ const t=team(tid), c=t&&popCity(t.city); if(!c)return t?(t.mkt0??t.market??1):1; const n=Math.max(1,popClubs(t.city).length); return clamp(.47+.14*Math.log(Math.max(1,popFans(c)/Math.pow(n,.6))),.7,1.35); }
+function popMktOf(city){ const c=popCity(city); return c?Math.round(clamp(.47+.14*Math.log(Math.max(1,popFans(c))),.7,1.35)*100)/100:.88; }
+function popBlendW(y){ const s=(typeof G!=='undefined'&&G&&G.startY)||2026; return clamp(.1+.01*(y-s-1),.1,1); }
+/* t.market from the stored blend weight; RNG-free so load repairs (ciMigrate) can call it */
+function popMkt(t){ const P=typeof G!=='undefined'&&G&&G.pop; const b=t.mkt0??t.market; if(!P||!(P.w>0))return b; return Math.round(((1-P.w)*b+P.w*popMktModel(t.id))*1000)/1000; }
+function popMarketAll(){ const P=popInit(); if(!P)return; P.w=popBlendW(G.year); for(const t of G.teams){ if(t.mkt0==null)t.mkt0=t.market; t.market=popMkt(t); } }
+/* yearly drift: y = the season that just ended (called right after G.year++) */
+function popYear(y){ if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD)return; const P=popInit(); if(!P||(P.y!=null&&P.y>=y))return; const s=G.startY||2026, yrs=Math.max(0,y-s);
+  if(!Object.keys(P.dec).length){ const D={}; for(const n in P.c)D[n]=P.c[n].pop; P.dec[y-1]=D; } /* starting snapshot (before the first drift) */
+  const nat=clamp(-.0015-.00006*yrs,-.007,0); /* national decline: -0.15%/yr now, about -0.5%/yr after 60 seasons, at most -0.7%/yr */ const H=(G.history||[]).find(h=>h.y===y), ord=H&&H.order?H.order.map(x=>x.tid):[], N=G.teams.length;
+  for(const name of Object.keys(P.c).sort()){ const c=P.c[name]; withRng(rngHash('pop',y,name),()=>{ const e1=R()-.5, e2=R()-.5, e3=R();
+    const base=c.b>0?c.b*Math.pow(.5,yrs/40):c.b; c.tr=c.tr*.85+base*.15+e1*.004; const g=clamp(c.tr+nat,-POP_MAX_G,POP_MAX_G); c.pop=Math.max(3,Math.round(c.pop*(1+g)*10)/10);
+    const C=popClubs(name); let d=(c.f0-c.fan)*.03+e2*.002;
+    for(const t of C){ const i=ord.indexOf(t.id); if(i>=0&&N>1)d+=.004*(N-1-2*i)/(N-1); if(H&&H.champ===t.id)d+=.004; const S=t.stad; if(S&&S.opened!=null&&dobj(S.opened).y===y)d+=.003; }
+    c.fan=Math.round(clamp(c.fan+clamp(d,-POP_MAX_F,POP_MAX_F),.08,.45)*1000)/1000;
+    c.st=C.length?1:Math.round(Math.min(.9,c.st+(.002+.006*e3)*(c.pop>=50?1:.5))*1000)/1000;
+    c.h=(c.h||[]).concat([[y,c.pop,c.fan]]).slice(-11); }); }
+  if(y%10===0){ const D={}; for(const n in P.c)D[n]=P.c[n].pop; P.dec[y]=D; }
+  P.y=y; popMarketAll(); }
+/* 10-season (or shorter) trend for a city: {pop,fan,dp (pop % change), df (fan %p change), yrs} */
+function popTrend(city){ const c=popCity(city); if(!c)return null; const h=c.h||[], o=h[0]; return {pop:c.pop,fan:c.fan,st:c.st,r:c.r,dp:o?(c.pop/o[1]-1)*100:0,df:o?(c.fan-o[2])*100:0,yrs:o?h[h.length-1][0]-o[0]:0}; }
+/* expansion candidates: cities without a club (and not a pending relocation target), best first */
+function popExpScores(){ const P=popGet(), used=new Set((typeof G!=='undefined'&&G&&G.teams?G.teams:[]).map(t=>t.city)); for(const t of G.teams||[])if(t.ciPend&&t.ciPend.city)used.add(t.ciPend.city);
+  const regF={}, regN={}; for(const n in P.c){ const c=P.c[n]; regF[c.r]=(regF[c.r]||0)+popFans(c); } for(const t of G.teams||[]){ const r=popReg(t.city,t); if(r)regN[r]=(regN[r]||0)+1; }
+  return Object.keys(P.c).filter(n=>!used.has(n)).map(n=>{ const c=P.c[n], room=clamp((regF[c.r]||0)/((regN[c.r]||0)+1)/60,.3,1.5); return {city:n,region:c.r,fans:popFans(c),st:c.st,room,score:Math.round(popFans(c)*c.st*room*10)/10}; }).sort((a,b)=>b.score-a.score||(a.city<b.city?-1:1)); }
+/* the association's pick: best candidate at or above the threshold; within 10% of the best, a hash-weighted pick (deterministic). force: best even under the threshold (tests, old callers) */
+function popExpPick(force){ const L=popExpScores(); if(!L.length)return null; const best=L[0]; if(best.score<POP_TH&&!force)return null;
+  const close=L.filter(x=>x.score>=best.score*.9&&(force||x.score>=POP_TH)); if(close.length<2)return best;
+  return withRng(rngHash('expCity',G.year,close.map(x=>x.city).join(',')),()=>{ const tot=sum(close.map(x=>x.score)); let v=R()*tot; for(const x of close){ v-=x.score; if(v<0)return x; } return close[close.length-1]; }); }
+/* a city gets a club (expansion or relocation): ballpark ready */
+function popClubJoined(city){ const P=typeof G!=='undefined'&&G&&G.pop; if(P&&P.c&&P.c[city])P.c[city].st=1; }
+/* ===== 리그 확장: 11~16구단 (장기 기획 11-11; city model 12-04) =====
    흐름(게임 기준, 실제 KBO 9·10구단 창단 과정을 단순화):
-   1) 추진: 게임을 시작한 지 10년째(2026년 시작이면 2036년)부터 해마다 12월 20일 10% 확률로 협회가 신생 구단 창단을 추진한다(마지막 확장 뒤 6년은 쉼). 연고 후보 도시는 리그 밖 도시.
+   1) 추진: 게임을 시작한 지 10년째(2026년 시작이면 2036년)부터 해마다 12월 20일, 도시·시장 모형(88c_city_pop)에서 창단 후보 점수가 기준(POP_TH)을 넘는 도시가 있으면 협회가 추진한다(마지막 확장 뒤 6년은 쉼, 최대 EXP_MAX구단).
+      owner 12-04: the old 10% roll is replaced by the model; its R() call is still made (only while < 12 clubs, as before) so the main RNG stream is unchanged. Proposal randomness (nick) uses withRng.
    2) 표결: 다음 해 6월 30일 구단 표결. 리그가 건강할수록(구단 평균 현금) 통과가 쉽다. 부결되면 3년 뒤 다시.
    3) 창단 단장: 승인 직후 명성이 높은(60 이상) 단장이거나 야인이면 창단 단장 제안이 온다.
    4) 특별지명(11월 20일): 기존 구단은 국내 선수 20명을 보호하고, 신생 구단은 구단마다 보호 밖 1명을 지명한다(구단마다 보상금 10억). 나머지는 신인·독립리그 선수로 채운다.
    5) 다음 시즌 1군 진입. 일정은 구단 수에 맞게(11구단 140경기, 12구단 132경기). 첫 신인 드래프트는 1라운드 첫 순번 */
+const EXP_MAX=16; /* club cap (owner 12-04: up to 16, then a council vote may split into two leagues by region, phases 2-3). Clubs past EXP_KIT get hue-generated colours and a placeholder badge until the logo phase */
 const EXP_NICK=['다이노스','위즈','히어로즈','레인저스','썬더스','팰컨스','마린스','블루윙스','스타즈','유니콘스'];
 /* 창단 유예(카페 11-13: 창단 첫해 구단주 목표 7위·3주 5할 지시로 1년 만에 경질). 실제 KBO도 NC(2013)·KT(2015)에 몇 해 시간을 줬다.
    1군 첫 시즌부터 3시즌(창단 겨울 포함)은 구단주 목표를 낮추고(1년차 순위 부담 없음 → 2년차 탈꼴찌 → 3년차 뒤에서 셋째), 단기 승률 지시를 내리지 않으며,
@@ -45046,14 +45124,14 @@ function expFinDisaster(tid){ const t=team(tid); return (t.cash||0)<-8000*(typeo
 function expInit(){ return G.exp=G.exp||{stage:'idle',last:null,cool:null,hist:[]}; }
 function expDaily(day){ const E=expInit(); const o=dobj(day);
   if(o.m===12&&o.d===31)try{ expFBonusEnd(); }catch(e){}
-  if(o.m===12&&o.d===20&&E.stage==='idle'&&G.teams.length<12&&G.year>=(G.startY||2026)+10&&!(E.cool&&G.year<E.cool)&&!(E.last&&G.year-E.last<6)&&R()<.1)expPropose(); /* 사용자 11-11: 2030년보다 한참 뒤에. 게임 시작 10년째부터 해마다 10% */
+  if(o.m===12&&o.d===20&&E.stage==='idle'&&G.year>=(G.startY||2026)+10&&!(E.cool&&G.year<E.cool)&&!(E.last&&G.year-E.last<6)){ if(G.teams.length<12)R(); /* legacy 10% roll: value unused, call kept for main-RNG parity */ if(G.teams.length<EXP_MAX){ const c=popExpPick(false); if(c)expPropose(c); } } /* 사용자 11-11: 2030년보다 한참 뒤에. 게임 시작 10년째부터 해마다 검토(owner 12-04: 도시 모형 점수) */
   if(o.m===6&&o.d===30&&E.stage==='talk'&&E.y0<G.year)expVote();
   if(o.m===11&&o.d===20&&E.stage==='approved'&&E.ay===G.year)expDraft(); }
-function expPropose(){ const E=expInit(); const C=(typeof ciCityPool==='function'?ciCityPool():[]).filter(c=>!G.teams.some(t=>t.city===c.city)); if(!C.length)return; const c=pick(C);
-  const used=new Set(G.teams.map(t=>t.nick)); const nick=pick(EXP_NICK.filter(n=>!used.has(n)))||'뉴스타즈'; const par=(typeof ownershipParent==='function'?ownershipParent({id:G.teams.length,indie:false},7).name:'새 기업');
+function expPropose(cand){ const E=expInit(); const P=cand||popExpPick(true); if(!P)return; const ci=CI_CITY.find(x=>x.city===P.city); const c={city:P.city,region:P.region||(ci&&ci.region)||popReg(P.city),market:ci?ci.market:popMktOf(P.city)}; /* market constant: CI_CITY's, else the model value for a one-club city */
+  const used=new Set(G.teams.map(t=>t.nick)); const nick=withRng(rngHash('expNick',G.year,c.city),()=>pick(EXP_NICK.filter(n=>!used.has(n))))||'뉴스타즈'; const par=(typeof ownershipParent==='function'?ownershipParent({id:G.teams.length,indie:false},7).name:'새 기업');
   for(const k of ['userGm','gmAsk','gmBack','votes','comp','ay'])delete E[k]; /* 지난 창단의 단장 수락·표결이 다음 창단으로 넘어가지 않게(검수 11-17 #158) */
-  Object.assign(E,{stage:'talk',y0:G.year,city:c.city,region:c.region,market:c.market,nick,parent:par});
-  news('리그',`${ASSOC.s}, ${G.teams.length+1}번째 구단 창단 추진`,`${par}이(가) ${c.city}를 연고로 하는 신생 구단 창단을 신청했습니다. 내년 6월 30일 구단 표결로 승인 여부를 정합니다.`,2,{});
+  Object.assign(E,{stage:'talk',y0:G.year,city:c.city,region:c.region,market:c.market,nick,parent:par,score:P.score});
+  news('리그',`${ASSOC.s}, ${G.teams.length+1}번째 구단 창단 추진`,`${par}이(가) ${c.city}를 연고로 하는 신생 구단 창단을 신청했습니다.${(()=>{ const q=popCity(c.city); return q?` ${c.city}는 인구 약 ${Math.round(q.pop)}만 명, 야구 팬 ${Math.round(q.fan*100)}%(협회 창단 후보 점수 상위 도시).`:''; })()} 내년 6월 30일 구단 표결로 승인 여부를 정합니다.`,2,{});
   if(!G.unemp)mail(ASSOC.s,`${G.teams.length+1}번째 구단 창단 추진 안내`,`${c.city} 연고, ${par} 운영 예정. 승인되면 그해 11월 특별지명(구단마다 보호 20명 밖 1명, 보상금 10억)을 거쳐 다음 시즌 1군에 들어옵니다.`,{kind:'리그'}); }
 function expVote(){ const E=expInit(); const cashOk=avg(G.teams.map(t=>t.cash||0))>-500; const yes=G.teams.filter(t=>R()<(cashOk?.72:.45)+(t.market<1?.05:-.05)).length, need=Math.ceil(G.teams.length*2/3);
   E.votes={yes,no:G.teams.length-yes,need};
@@ -45083,8 +45161,8 @@ function faceTMigrate(){ if(typeof G==='undefined'||!G||!G.teams)return 0; let n
    불러올 때 실행: 난수 없음·여러 번 해도 같음. 구단 색(tpal)은 번호로 키트 색을 쓰므로 hue만 고친다. 사진 시트를 빌린 기록(G.faceT)은 그대로 둔다(전용 시트가 없을 때만 쓰는 대체 경로) */
 function expKitMigrate(){ if(typeof G==='undefined'||!G||!G.teams)return 0; let n=0; for(let i=TEAM_DEF.length;i<G.teams.length;i++){ const t=G.teams[i], k=expKit(i); if(t&&k&&t.hue!==k.hue){ t.hue=k.hue; n++; } } return n; }
 /* 새 구단 만들기 */
-function expAddTeam(){ const E=expInit(), id=G.teams.length; const t={id,city:E.city,nick:E.nick,code:E.city.slice(0,2),hue:expKit(id)?expKit(id).hue:Math.round(u01('expHue',id)*360),market:E.market||.88,region:E.region||'충청',cash:4000,pop:.9,trust:60,rel:50,owner:'pr',mode:'rebuild',scoutSd:rnd(4,9),capOver:0,expW:.5,rot:0,fac:2,born:G.year+1};
-  G.teams.push(t); const S=stadOf(id); S.name=`${E.city} 야구장`; S.cap=17000; S.built=G.year-ri(5,25); S.dim={lf:98,cf:121,rf:98,wl:3,wc:3,wr:3};
+function expAddTeam(){ const E=expInit(), id=G.teams.length; const t={id,city:E.city,nick:E.nick,code:E.city.slice(0,2),hue:expKit(id)?expKit(id).hue:Math.round(u01('expHue',id)*360),market:E.market||.88,mkt0:E.market||.88,region:E.region||'충청',cash:4000,pop:.9,trust:60,rel:50,owner:'pr',mode:'rebuild',scoutSd:rnd(4,9),capOver:0,expW:.5,rot:0,fac:2,born:G.year+1};
+  G.teams.push(t); try{ popClubJoined(E.city); if(G.pop&&G.pop.w>0)t.market=popMkt(t); }catch(e){} const S=stadOf(id); S.name=`${E.city} 야구장`; S.cap=17000; S.built=G.year-ri(5,25); S.dim={lf:98,cf:121,rf:98,wl:3,wc:3,wr:3};
   G.mgr[id]=mkMgr(); G.mgr[id].yrs=3; try{ coachInit(); }catch(e){} if(G.sea&&G.sea.rec&&!G.sea.rec[id])G.sea.rec[id]={w:0,l:0,t:0}; try{ ownershipInit(); }catch(e){} try{ if(G.lgStaff&&!G.lgStaff[id]){ G.lgStaff[id]=stMakeTeam(t); stSync(id); } }catch(e){} /* 스카우트·분석원 */
   try{ faceTeamOf(id); }catch(e){} try{ chron('found',`${tfull(E)} 창단 · ${G.year+1}시즌 1군 진입`,null,id,{source:'found:'+id}); }catch(e){} return id; }
 /* 모기업은 창단 추진 기사에 나온 이름 하나로(검수 11-17 #159: 기사는 E.parent, 운영 화면은 ownershipParent(g=0)라 이름이 달랐다) */
@@ -46728,14 +46806,14 @@ const pkNorm=pk=>({give:[...new Set((pk&&pk.give)||[])],get:[...new Set((pk&&pk.
 const pkSig=pk=>{ pk=pkNorm(pk); return pk.give.length||pk.get.length?'|p'+pk.y+':'+[...pk.give].sort().join(',')+'/'+[...pk.get].sort().join(','):''; };
 /* 그다음 드래프트 자기 지명권 한도: 이미 남에게 넘긴 장수 + 이번에 내줄 장수가 PK_FUT_OUT을 넘으면 안 된다. 우리·AI 같은 함수 */
 function pkFutOut(tid){ const y=pkYear(); let n=0; for(const yy of pkYears())if(yy>y)for(let rd=1;rd<=DRAFT_ROUNDS;rd++)if(pkOwner(yy,rd,tid)!==tid)n++; return n; }
-function pkFutWhy(tid,out){ const y=pkYear(); const add=new Set((out||[]).map(pkCanon).filter(k=>{ const a=pkParse(k); return a.o===tid&&a.y>y&&pkOwner(a.y,a.rd,tid)===tid; })).size; if(!add)return ''; const n=pkFutOut(tid);
+function pkFutWhy(tid,out,back){ const y=pkYear(); const add=new Set((out||[]).map(pkCanon).filter(k=>{ const a=pkParse(k); return a.o===tid&&a.y>y&&pkOwner(a.y,a.rd,tid)===tid; })).size; if(!add)return ''; /* cafe 12-04: 같은 거래로 되돌아오는 자기 지명권은 넘긴 장수에서 뺀다(삼성 3R을 돌려받고 1R을 주는 거래) */ const ret=new Set((back||[]).map(pkCanon).filter(k=>{ const a=pkParse(k); return a.o===tid&&a.y>y&&pkOwner(a.y,a.rd,tid)!==tid; })).size; const n=Math.max(0,pkFutOut(tid)-ret);
   return n+add>PK_FUT_OUT?`${tid===G.user?'우리 구단':tname(tid)}은(는) ${y+1} 드래프트 자기 지명권을 ${n?`이미 ${n}장 넘겨 `:''}더 내줄 수 없습니다(그다음 드래프트 자기 지명권은 구단당 ${PK_FUT_OUT}장까지).`:''; }
 function pkCheck(tid,give,get,pk,me){ me=me??G.user; pk=pkNorm(pk); /* me: 지명권을 주는 쪽(기본 우리 구단). AI끼리 거래도 같은 검사(AI 규칙 동등 11-19) */ if(!pk.give.length&&!pk.get.length)return '';
   if(G.draft&&!G.draft.done)return '신인 드래프트가 진행 중이라 지명권을 주고받을 수 없습니다.';
   if(pk.y!==pkYear())return `거래안의 지명권은 ${pk.y} 드래프트 때 고른 것입니다. 지금 주고받을 수 있는 것은 ${pkYears().join('·')} 드래프트 지명권입니다. 다시 골라 주세요.`;
   const mine=pkHeldF(me), their=pkHeldF(tid); if(pk.give.some(k=>!mine.includes(pkCanon(k)))||pk.get.some(k=>!their.includes(pkCanon(k))))return '지명권 보유 구단이 바뀌었습니다. 다시 골라 주세요.';
   if((pk.give.length&&!get.length)||(pk.get.length&&!give.length))return '리그 규약상 지명권은 선수와 맞바꿀 때만 넘길 수 있습니다. 지명권을 주려면 선수를 받고, 지명권을 받으려면 선수를 보내야 합니다.';
-  return pkFutWhy(me,pk.give)||pkFutWhy(tid,pk.get); }
+  return pkFutWhy(me,pk.give,pk.get)||pkFutWhy(tid,pk.get,pk.give); }
 /* ===== 상위 지명권 기준선(소유자 11-18 "정말 류현진이면 거래하겠지") =====
    1라운드 지명권 값은 '적어도 주전, 잘되면 간판'의 기대값이다(주전 확률 × 주전 값 + 간판 확률 × 간판 값, 활약까지 남은 해만큼 할인: PK_V·PK_R1S·pkDisc).
    1~5순번(미래 지명권은 예상 순번 5순번 안)은 값 비교 전에 기준선을 넘어야 한다: 리그 A급 선수(리그 주전 가운데 현재 능력 상위 8%)를 연봉 부담이 크지 않게(연봉 ≤ 그 능력 한 해 값) 받고,
@@ -51062,12 +51140,12 @@ const SUBS={
   uld:[['lobby','로비'],['league','리그'],['deck','덱'],['data','기록·데이터'],['rank','순위'],['rec','기록실']]}; /* 래더 v2 하위 탭(src/ui/uladder/02_uladder_pages.js), 기록실(사용자 11-18) */
 /* 탭 정리: 보이는 탭 하나가 예전 화면 여러 개를 이어서 보여 준다 */
 const MERGE={trade:{block:['block']},staff:{train:['tc','camp','sc','dev','lead']}, /* 예전 '훈련' 메뉴는 스태프·육성 > 훈련·육성 안쪽 탭 */
-  league:{hist:['hist','feat'],stat:['lrep','tdata','dist','park'],assoc:['assoc','kpa']},club:{owner:['owner','rel'],fans:['fans','ops','crew','news','media'],chron:['build','chron','result','ob','log']}};
+  league:{hist:['hist','feat'],stat:['lrep','tdata','dist','park'],assoc:['assoc','kpa','city']},club:{owner:['owner','rel'],fans:['fans','ops','crew','news','media'],chron:['build','chron','result','ob','log']}};
 const ALIAS={}; for(const t in MERGE){ ALIAS[t]={}; for(const v in MERGE[t])for(const k of MERGE[t][v])ALIAS[t][k]=v; } ALIAS.trade.offers='block';
 /* 합친 탭에서 부가 화면은 접어 둔다(제목만 보이고 누르면 펼침) */
 const MFOLD={'trade:find':'선수 찾기','trade:report':'트레이드 성적표','league:teams':'구단 둘러보기','league:feat':'대기록 연표','league:dist':'리그 분포','league:tdata':'구단 지표','league:lrep':'리그 리포트','league:park':'구장 효과','league:abroad':'해외파','club:rel':'관계도','club:ob':'OB·레전드','club:log':'구단 일지','club:result':'지난 시즌 결산','staff:mil':'병역','staff:coach':'코치진'};
 /* 합쳐진 메뉴는 세로로 쌓지 않고 안쪽 탭으로 나눈다: 한 화면에 한 주제 */
-const MLBL={'staff:tc':'코치 배정','staff:camp':'훈련장','staff:sc':'스프링캠프','staff:lead':'리더십','club:media':'여론·기자','club:fans':'팬 게시판','club:ops':'마케팅·이벤트','club:crew':'응원단장·치어리더','club:build':'내가 꾸린 팀','club:news':'우리 구단 기사','club:mkt':'마케팅','trade:market':'데려올 선수 찾기','trade:gms':'단장들','staff:mgr':'감독','staff:dev':'육성','staff:med':'부상 관리','league:stand':'순위','league:rec':'기록','league:hist':'역사','league:assoc':'리그 협회','league:kpa':'선수협회','club:owner':'구단주·목표','club:fin':'재정','club:chron':'연대기'};
+const MLBL={'staff:tc':'코치 배정','staff:camp':'훈련장','staff:sc':'스프링캠프','staff:lead':'리더십','club:media':'여론·기자','club:fans':'팬 게시판','club:ops':'마케팅·이벤트','club:crew':'응원단장·치어리더','club:build':'내가 꾸린 팀','club:news':'우리 구단 기사','club:mkt':'마케팅','trade:market':'데려올 선수 찾기','trade:gms':'단장들','staff:mgr':'감독','staff:dev':'육성','staff:med':'부상 관리','league:stand':'순위','league:rec':'기록','league:hist':'역사','league:assoc':'리그 협회','league:city':'도시·시장','league:kpa':'선수협회','club:owner':'구단주·목표','club:fin':'재정','club:chron':'연대기'};
 function mergedBody(tab,s,H){ const ks=((MERGE[tab]&&MERGE[tab][s])||[s]).filter(k=>H[k]); if(!ks.length)return H[SUBS[tab][0][0]]?H[SUBS[tab][0][0]]():'';
   const why=ks.map(k=>{ try{ return alertWhy(tab,k); }catch(e){ return ''; } }).join('');
   if(ks.length===1)return why+H[ks[0]]();
@@ -57481,7 +57559,7 @@ function clubProfileFact(l,v){ return `<div><dt>${esc(l)}</dt><dd>${v==null?'<sp
 function clubProfileFinances(tid){ const rows=[],seen=new Set(); for(const h of G.history||[]){const fin=h.fins?.[tid];if(fin&&!seen.has(h.y)){rows.push({y:h.y,d:h.d??null,fin});seen.add(h.y);}}const last=G.last;if(last?.fins?.[tid]&&!seen.has(last.y))rows.push({y:last.y,d:last.d??null,fin:last.fins[tid]});return rows.sort((a,b)=>b.y-a.y); }
 function clubProfileFinanceHistory(rows){ if(!rows.length)return '<p class="small muted">이 구단의 결산 장부가 아직 없습니다.</p>'; const total=L=>sum((L||[]).map(x=>x[1]));
   return `<h3>연도별 실제 결산</h3><p class="small muted keep">${rows.length}개 연도</p><div class="club-profile-table"><table class="tbl"><thead><tr><th>연도</th><th>수입</th><th>지출</th><th>손익</th><th>기말 현금</th></tr></thead><tbody>${rows.map(({y,fin:f})=>`<tr><td>${y}</td><td>${money(total(f.inc))}</td><td>${money(total(f.exp))}</td><td>${Number.isFinite(f.net)?money(f.net):'기록 없음'}</td><td>${Number.isFinite(f.cash)?money(f.cash):'기록 없음'}</td></tr>`).join('')}</tbody></table></div>${rows.map(({y,d,fin:f})=>`<details class="club-profile-fin-year"><summary>${y}년 수입·지출 세부 장부</summary><p class="small muted keep">${d!=null?'결산일 '+dobj(d).y+'년 '+dmd(d):'결산 일자 기록 없음'}</p><h4>수입</h4><div class="club-profile-ledger">${(f.inc||[]).map(([l,v])=>`<p><span>${esc(l)}</span><b>${money(v)}</b></p>`).join('')||'<p>세부 항목 없음</p>'}</div><h4>지출</h4><div class="club-profile-ledger">${(f.exp||[]).map(([l,v])=>`<p><span>${esc(l)}</span><b>${money(v)}</b></p>`).join('')||'<p>세부 항목 없음</p>'}</div></details>`).join('')}`; }
-function clubProfileFinView(tid){ const t=team(tid), ci=capInfo(tid), fins=clubProfileFinances(tid); return `<div class="club-profile-grid">${csec('재정 요약',`<dl class="club-profile-facts">${(tid===G.user&&!G.unemp?clubProfileFact('현재 보유 현금',Number.isFinite(t.cash)?money(t.cash):null):'')}${clubProfileFact('샐러리캡 산정 연봉',money(ci.pay)+' / '+money(ci.cap))}${clubProfileFact('연고 시장 규모',`리그 ${G.teams.filter(x=>x.market>t.market).length+1}위`)}</dl><p class="small muted keep">예상 수입·지출·예산은 구단 내부 자료라 보이지 않습니다. 공개된 결산만 보입니다.</p>${clubProfileFinanceHistory(fins)}`)}</div>`; }
+function clubProfileFinView(tid){ const t=team(tid), ci=capInfo(tid), fins=clubProfileFinances(tid); return `<div class="club-profile-grid">${csec('재정 요약',`<dl class="club-profile-facts">${(tid===G.user&&!G.unemp?clubProfileFact('현재 보유 현금',Number.isFinite(t.cash)?money(t.cash):null):'')}${clubProfileFact('샐러리캡 산정 연봉',money(ci.pay)+' / '+money(ci.cap))}${clubProfileFact('연고 시장 규모',`리그 ${G.teams.filter(x=>x.market>t.market).length+1}위${(()=>{ const x=popClubTxt(tid); return x?` · ${x}`:''; })()}`)}</dl><p class="small muted keep">예상 수입·지출·예산은 구단 내부 자료라 보이지 않습니다. 공개된 결산만 보입니다.</p>${clubProfileFinanceHistory(fins)}`)}</div>`; }
 function clubProfileOverview(tid,inFm){ const t=team(tid), F=clubProfileFact, R=G.sea?.rec?.[tid], A=G.sea?.att?.[tid], S=t.stad, fac=tid===G.user?G.fac:t.fi, B=G.boss?.[tid], ownership=typeof ownershipView==='function'?ownershipView(tid):null, pr=tid===G.user?G.pr:G.clubT?.[tid]?.pr, fins=clubProfileFinances(tid), fin=fins[0]?.fin, finYear=fins[0]?.y, ci=capInfo(tid);
   const identity=csec('구단 개요',`<dl class="club-profile-facts">${F('연고지',esc(t.city)+(t.region?' · '+esc(t.region):''))}${F('구단 명성',clubPrestige(tid)+'점')}${F('운영 방침',modeLabel(t))}${F('구단주',ownership?.owner?esc(ownership.owner):B?.own?.name?esc(B.own.name):null)}${F('구단주 성향',esc(OWNER[t.owner]?.label||t.owner))}${F('구단주 신뢰',t.trust!=null?String(Math.round(t.trust)):null)}${F('팬 여론',pr?.fan!=null?String(Math.round(pr.fan))+(tid===G.user?'':' <small>마지막 보관값</small>'):null)}${F('구단 인기 지수',t.pop!=null?t.pop.toFixed(2):null)}${F('올해 성적',R?`${R.w}승 ${R.l}패 ${R.t||0}무`:null)}${F('홈 평균 관중',A?.n?Math.round(A.sum/A.n).toLocaleString('ko-KR')+'명':null)}</dl>`);
   const cash=csec('재정',`<dl class="club-profile-facts">${tid===G.user&&!G.unemp?F('현재 보유 현금',Number.isFinite(t.cash)?money(t.cash):null):''}${F('샐러리캡 산정 연봉',money(ci.pay)+' / '+money(ci.cap))}${F('마지막 결산',fin?finYear+'년':null)}${F('결산 수입',fin?money(sum((fin.inc||[]).map(x=>x[1]))):null)}${F('결산 지출',fin?money(sum((fin.exp||[]).map(x=>x[1]))):null)}${F('결산 손익',fin&&Number.isFinite(fin.net)?money(fin.net):null)}</dl>${clubProfileFinanceHistory(fins)}`);
@@ -57544,7 +57622,7 @@ function clubFm0(tid0,noOwn){ const tid=tid0??G.user, mine=tid===G.user&&!G.unem
   const fb=(a,v,l)=>mine?ob(a,v,l):''; const avP=(o,big)=>mine?avImg(o,big):o.persona==='mgr'?(G.f7&&G.f7['mgr:'+o.pid]!=null?avImg(o,big):`<span class="av ini" aria-hidden="true">${esc((o.name||'?').slice(0,1))}</span>`):clubProfileAvatar(o); /* reading another club never assigns photos (pure render); photos are assigned when the club is opened (chFaces) */ const pubFan=mine?Math.round(G.pr.fan):(G.clubT?.[tid]?.pr?.fan!=null?Math.round(G.clubT[tid].pr.fan):'-');
   const A=(G.sea.att&&G.sea.att[tid])||{n:0,sum:0,so:0}, pv=clubPrestige(tid), prk=G.teams.filter(x=>clubPrestige(x.id)>pv).length+1, mrk=G.teams.filter(x=>x.market>t.market).length+1, rk=ibdRank(tid);
   const info=fxBox('fxc-info',fxHead(esc(tname(tid)),`구단 명성 ${pv}점 · 리그 ${prk}위`),
-    `<div class="fx-id">${F('연고지',esc(t.city)+(t.region?`<small>${esc(t.region)}</small>`:''))}${badge(tid,104)}${F('리그 순위',rk?`${rk}위<small>${ibdRec(tid)}</small>`:'-')}</div><div class="fx-facts">${F('구단 명성',`<em class="stars-t">${starTxt(prestigeStars(pv))}</em>`)}${F('구단주 성향',OWNER[t.owner]?OWNER[t.owner].label:'-')}${F('운영 방침',modeLabel(t))}${F('홈 평균 관중',A.n?Math.round(A.sum/A.n).toLocaleString('ko-KR')+'명':'-')}</div>
+    `<div class="fx-id">${F('연고지',esc(t.city)+(()=>{ const x=popClubTxt(tid,true); return t.region||x?`<small>${[t.region?esc(t.region):'',x].filter(Boolean).join(' · ')}</small>`:''; })())}${badge(tid,104)}${F('리그 순위',rk?`${rk}위<small>${ibdRec(tid)}</small>`:'-')}</div><div class="fx-facts">${F('구단 명성',`<em class="stars-t">${starTxt(prestigeStars(pv))}</em>`)}${F('구단주 성향',OWNER[t.owner]?OWNER[t.owner].label:'-')}${F('운영 방침',modeLabel(t))}${F('홈 평균 관중',A.n?Math.round(A.sum/A.n).toLocaleString('ko-KR')+'명':'-')}</div>
     
     <div class="fx-facts">${F('홈구장',esc(stadName(tid)))}${F('구단주 신뢰',t.trust??'-')}${F('팬 여론',pubFan)}${F('연고 시장 규모',`리그 ${mrk}위`)}</div>${noOwn?'':ownershipCard(tid,true)}${clubLoreView(tid,true)}`);
   const stars=lv=>`<em class="stars-t" title="${lv}/${FAC_MAX}단계">${starTxt(clamp(Math.round(lv/FAC_MAX*5),0,5))}</em>`;
@@ -58162,7 +58240,7 @@ function rsymLegend(players,skip){ const on=new Set(); for(const p of players||[
 function lsegFix(s){ if(s==='board'||!s)return 'stand'; if(s==='sched'){ UI.it=UI.it||{}; UI.it.sres='cal'; return 'score'; } if(s==='games')return 'score'; if(s==='lead')return 'rec'; return s; }
 function leagueView(){ UI.lseg=lsegFix(UI.lseg); UI.lseg=ALIAS.league[UI.lseg]||UI.lseg; if(!SUBS.league.some(x=>x[0]===UI.lseg))UI.lseg='stand';
   const s=UI.lseg;
-  return subTabs('league')+(s==='stand'||s==='score'?lgStrip():'')+mergedBody('league',s,{feat:featView,abroad:abroadView,hist:histView,stand:standView,score:scoreHub,wire:wireView,world:worldNewsView,teams:teamsView,rec:recView,dist:distView,tdata:teamDataView,lrep:lrView,park:parkView,assoc:assocView,kpa:kpaView,asg:asgHubView,nt:ntView,am:()=>`<div class="ws-scroll lg-am-scroll" tabindex="0">${amHubPage()}</div>`,ovs:ovlView}); /* 고교·대학(사용자 11-21): 스카우트 화면의 아마추어 야구를 리그 탭에서도 리그처럼 본다 */
+  return subTabs('league')+(s==='stand'||s==='score'?lgStrip():'')+mergedBody('league',s,{feat:featView,abroad:abroadView,hist:histView,stand:standView,score:scoreHub,wire:wireView,world:worldNewsView,teams:teamsView,rec:recView,dist:distView,tdata:teamDataView,lrep:lrView,park:parkView,assoc:assocView,kpa:kpaView,city:cityView,asg:asgHubView,nt:ntView,am:()=>`<div class="ws-scroll lg-am-scroll" tabindex="0">${amHubPage()}</div>`,ovs:ovlView}); /* 고교·대학(사용자 11-21): 스카우트 화면의 아마추어 야구를 리그 탭에서도 리그처럼 본다 */
 }
 /* 리그 스코어 줄(owner 12-01, 농구 FM류 리그 홈 참고): 최근 경기일 점수 + 오늘 예정 경기. 우리 경기 강조, 누르면 박스스코어. 날짜는 ‹ › 로 */
 function lgStrip(){ try{ const days=[...new Set(G.teams.flatMap(t=>tlOf(t.id).map(x=>x[5])))].sort((a,b)=>a-b); const today=(typeof dayGames==='function'?dayGames(G.day):[]).filter(x=>x[0]!=null&&x[1]!=null);
@@ -63578,6 +63656,25 @@ function terrMini(){ const S=terrSt(), P=S.prop&&S.prop.y===G.year&&!S.prop.done
   return `<h4>신인 1차 지명(연고 지명) ${hiI('1라운드 앞에서 구단마다 연고 권역 출신 후보 1명을 먼저 지명하는 제도입니다(건너뛸 수 있음). 단장이 안건을 올리면 12월 10일 표결하고, 과반이면 다음 해 드래프트부터 바뀝니다. 연고 유망주 몫이 큰 구단일수록 찬성하고, 안건을 올린 단장과 친한 구단은 조금 기웁니다. 표결 뒤 '+TERR_GAP+'년은 다시 올릴 수 없습니다. 연고 유망주 몫(리그 평균 100%): '+top.map(x=>tshort(x.t.id)+' '+(teamArea(x.t.id)||'-')+' '+Math.round(x.sh*100)+'%').join(' · '))}</h4>
     <p class="fx-none">지금: <b>${S.on?`1차 지명 시행${S.from>G.year?` (${S.from}년부터)`:''}`:'전면 드래프트'}</b>${G.unemp?'':` · 우리 연고 몫 ${Math.round(terrShare(G.user)*100)}%`}${h?` · ${h.y} ${h.kind==='on'?'부활':'폐지'}안 ${h.pass?'가결':'부결'} ${h.yes}:${h.no}`:''}</p>
     ${P?`<span class="pill warn">${P.kind==='on'?'부활':'폐지'} 안건 상정됨 · 12월 10일 표결</span>`:`<button class="btn small" data-a="terrProp"${why?' disabled title="'+esc(why)+'"':''}>${S.on?'폐지':'부활'} 안건 상정</button>${why?` <span class="small muted">${esc(why)}</span>`:''}`}`; }
+
+/* ---------- 리그 > 협회 > 도시·시장 (88c_city_pop): city population, fan share, ballpark readiness, clubs, expansion candidate score.
+   Pure render: popGet/popExpScores never write G. Grouped by region (header rows) so phones keep 6 narrow columns. ---------- */
+function popArrow(d){ return d>=.5?'<i class="good">▲</i>':d<=-.5?'<i class="bad">▼</i>':''; }
+/* club page line: "울산 인구 108만▼ · 야구 팬 27%" (short: without the city; ▲▼ = last 10 seasons) */
+function popClubTxt(tid,short){ const t=team(tid), T=t&&popTrend(t.city); return T?`${short?'':esc(t.city)+' '}인구 ${Math.round(T.pop)}만${T.yrs?popArrow(T.dp):''} · 야구 팬 ${Math.round(T.fan*100)}%${T.yrs?popArrow(T.df):''}`:''; }
+function expNextTxt(){ const E=G.exp||{}, s0=(G.startY||2026)+10;
+  if(E.stage==='talk')return `${esc(E.city)} 창단안 ${E.y0+1}년 6월 30일 구단 표결`; if(E.stage==='approved')return `${esc(E.city)} 창단 승인 · ${E.ay+1}시즌 1군 진입`;
+  if(G.teams.length>=EXP_MAX)return `최대 ${EXP_MAX}구단이라 더 늘리지 않습니다`;
+  return `다음 검토 ${Math.max(s0,E.cool||0,E.last!=null?E.last+6:0,G.year)}년 12월 20일`; }
+function cityView(){ const P=popGet(), L0=popExpScores(), S={}; for(const x of L0)S[x.city]=x;
+  const tip=hiI(`창단 후보 점수 = 야구 팬 수(인구 × 야구 팬 비율, 만 명) × 구장 여건 × 권역 여유(그 권역 팬을 구단 수+1로 나눈 몫. 같은 권역에 구단이 많을수록 낮습니다).\n게임을 시작하고 10년째부터 해마다 12월 20일, 기준 ${POP_TH}점을 넘는 도시 가운데 점수가 가장 높은 곳을 협회가 창단 후보로 올리고, 다음 해 6월 30일 구단 표결로 정합니다(최대 ${EXP_MAX}구단, 창단 뒤 6년·부결 뒤 3년은 쉼).\n인구는 해마다 조금씩 바뀝니다(전국 고령화·감소, 수도권 신도시 성장, 지방 감소). 야구 팬 비율은 지역 구단의 성적·우승·새 구장에 따라 움직입니다.\n구단 시장 규모(관중·광고·후원 수입)는 원래 값에 이 모형을 조금씩 섞습니다: 첫해 10%, 해마다 1%p씩. ▲▼는 최근 10년 변화입니다.`);
+  const rows=POP_REG.map(r=>{ const L=Object.keys(P.c).filter(n=>P.c[n].r===r).sort((a,b)=>P.c[b].pop-P.c[a].pop); if(!L.length)return '';
+    const tot=sum(L.map(n=>P.c[n].pop)), cl=G.teams.filter(t=>popReg(t.city,t)===r).length;
+    return `<tr class="cp-reg"><th colspan="6">${r} <span class="small muted">인구 ${Math.round(tot).toLocaleString('ko-KR')}만 · 구단 ${cl}</span></th></tr>`+L.map(n=>{ const c=P.c[n], T=popTrend(n), C=popClubs(n), sc=S[n];
+      return `<tr class="${C.some(t=>t.id===G.user)&&!G.unemp?'me':''}"><td class="cp-c">${esc(n)}</td><td class="num">${Math.round(c.pop).toLocaleString('ko-KR')}만${T.yrs?popArrow(T.dp):''}</td><td class="num">${Math.round(c.fan*100)}%</td><td class="num">${Math.round(c.st*100)}</td><td class="cp-t">${C.length?C.map(t=>`<button class="lnk" data-a="lteamGo" data-v="${t.id}">${badge(t.id,14)}<span>${esc(tnick(t))}</span></button>`).join(''):'<span class="muted">-</span>'}</td><td class="num${sc&&sc.score>=POP_TH?' good':''}">${sc?sc.score.toFixed(1):'-'}</td></tr>`; }).join(''); }).join('');
+  const best=L0[0];
+  return `<div class="ws-scroll city-wrap">${csec(`도시·시장 ${tip}`,`<p class="small">지금 ${G.teams.length}구단(최대 ${EXP_MAX}) · 창단 기준 ${POP_TH}점${best?` · 1위 후보 ${esc(best.city)} ${best.score.toFixed(1)}점`:''} · ${expNextTxt()}</p>
+    <div class="tblwrap city-t"><table class="tbl"><thead><tr><th>도시</th><th>인구</th><th title="야구 팬 비율">야구 팬</th><th title="0~100, 프로 구장이 있으면 100">구장 여건</th><th>연고 구단</th><th title="기준 ${POP_TH}점">창단 후보</th></tr></thead><tbody>${rows}</tbody></table></div>`)}</div>`; }
 /* ---------- 리그 > 협회 > 선수협회 (68b_kpa): 회장, 사무총장, 구단별 선수 대표, 안건, 성명, 우리 관계 ----------
    Render is pure: reading never creates G.kpa (it is created on the first played day). */
 function kpaPl(id,fb){ const p=id!=null&&G.players[id]; return p?`<button class="lnk" data-a="player" data-v="${p.id}">${esc(p.name)}</button>`:esc(fb||'-'); }
@@ -66248,6 +66345,11 @@ Object.assign(A,{
    - 게임 화면에 들어왔을 때 아직 안 본 패치가 있으면 한 번 띄운다(본 기록은 이 기기의 브라우저에만 남는다).
    - 처음 화면과 게임 설정에서 언제든 다시 볼 수 있다 */
 const PATCH=[
+  {id:'2026-12-04-city-pop',d:'12월 4일',t:'도시 인구와 야구 시장',items:[
+    '리그 › 협회 › 도시·시장에서 28개 도시의 인구·야구 팬 비율·구장 여건·연고 구단·창단 후보 점수를 볼 수 있습니다. 인구는 해마다 조금씩 바뀝니다(전국 감소·고령화, 수도권 신도시 성장). 야구 팬 비율은 지역 구단의 성적·우승·새 구장에 따라 움직입니다.',
+    '구단 시장 규모가 연고 도시의 인구와 야구 팬을 조금씩 따라갑니다(첫해 10%, 해마다 1%p). 구단 정보의 연고 시장 규모 옆에 도시 인구와 최근 10년 변화가 나옵니다. AI 구단도 같은 규칙입니다.',
+    '신생 구단 창단은 추첨 대신 창단 후보 점수가 기준을 넘는 도시가 있을 때 협회가 추진합니다. 리그는 최대 16구단까지 커질 수 있습니다.'
+  ]},
   {id:'2026-12-04-budget-pool',d:'12월 4일',t:'남은 예산을 한 바에서 나누기',items:[
     '예산 조정 칸의 바가 연봉·영입·운영의 남은 돈 전체를 1% 단위로 나눕니다. 연봉과 영입 사이는 자유롭게 옮기고, 운영비는 모기업 구단이면 구단주 승인 한도 안에서 옮깁니다.'
   ]},
