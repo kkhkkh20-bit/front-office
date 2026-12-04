@@ -14907,6 +14907,66 @@ T('[12-04 인연] 시즌 결산 때 2군에서 크는 젊은 선수는 2군 코�
   const L=relLikes('pl:'+q.id,9).like; ok(L.some(x=>x.k==='pl:'+r.id&&x.w==='학교 동기')||relVal('pl:'+q.id,'pl:'+r.id)>0,'동기 관계 '+JSON.stringify(L.map(x=>x.w)));
   G.aiTruth=0; const p2=U.find(x=>x!==p&&x!==q&&x!==r); delete p2.bdC; bondSeason(y); ok(!p2.bdC,'첫날 전에는 꺼짐'); G.aiTruth=1;
   ok(__rngCalls()===r0,'주 난수'); });
+const rv1204=()=>{ fresh(); G.aiTruth=1; makeDraftClass(); const S=amLive(); S.live=true; delete G.amRv; _amRvE=null; return S; };
+const rvG1204=(h,a,hs,as,o)=>Object.assign({h,a,hs,as,inn:9,w:hs>as?h:as>hs?a:null},o||{});
+T('[12-04 라이벌리] 전통 라이벌 짝은 실제 학교·같은 급·같은 지역이고 서로 같은 관계, 학교마다 둘까지 [라이벌리]',()=>{ fresh(); const r0=__rngCalls(); _amRvE=null;
+  const hs=new Map(), un=new Map(); for(const a of AREA){ for(const n of a.hs)hs.set(n,a); for(const n of a.un)un.set(n,a); } const seen=new Set(), cnt={}; let bad=[];
+  for(const [a,b] of AMRV_T){ const A1=hs.get(a)||un.get(a), B1=hs.get(b)||un.get(b); if(!A1||!B1||a===b)bad.push('없는 학교 '+a+'/'+b); else { if(hs.has(a)!==hs.has(b))bad.push('급 '+a+'/'+b); if(A1.reg!==B1.reg)bad.push('지역 '+a+'/'+b); }
+    const pk=amRvPK(a,b); if(seen.has(pk))bad.push('중복 '+pk); seen.add(pk); cnt[a]=(cnt[a]||0)+1; cnt[b]=(cnt[b]||0)+1;
+    if(!(amRvIs(a,b)&&amRvIs(b,a)&&amRvIs(a,b).t==='t'))bad.push('대칭 '+pk); }
+  for(const n in cnt)if(cnt[n]>2)bad.push('셋 이상 '+n); ok(!bad.length,bad.join(', ')); ok(AMRV_T.length>=25,'짝 수 '+AMRV_T.length); ok(amRvIs('부산고','경남고')&&amRvIs('고려대','연세대')&&!amRvIs('덕수고','부산고'),'대표 짝');
+  ok(!/KBO/.test(JSON.stringify(AMRV_T)),'KBO 문자열'); ok(__rngCalls()===r0,'주 난수'); });
+T('[12-04 라이벌리] 새 라이벌: 3시즌 안에 결승·4강에서 두 번 만나면 생기고(4시즌 차이는 아님), 전통 짝은 겹치지 않고, 학교마다 둘까지, 결정적 [라이벌리]',()=>{ fresh(); const r0=__rngCalls(); const Y=G.year;
+  const hsN=AREA.flatMap(a=>a.hs).filter(n=>!AMRV_T.some(p=>p.includes(n))); const [x,y,z,w,v,u]=hsN; ok(hsN.length>=6,'준비');
+  G.amH=[{y:Y-9,ch:{t1:[z,w]}},{y:Y-1,ch:{t0:[x,y]}},{y:Y-3,ch:{t2:[x,y]}},{y:Y-5,ch:{t0:[z,w]}},{y:Y-2,ch:{t3:['덕수고','장충고']}},{y:Y-4,ch:{t1:['덕수고','장충고']}}]; G.amRv={r:{},m:[]}; _amRvE=null;
+  ok(amRvIs(x,y)&&amRvIs(x,y).t==='e'&&amRvIs(y,x).t==='e','결승 두 번(2시즌 차이) -> 새 라이벌'); ok(!amRvIs(z,w),'4시즌 차이는 아님');
+  ok(amRvOf('덕수고').filter(r=>r.n==='장충고').length===1&&amRvIs('덕수고','장충고').t==='t','전통 짝 그대로');
+  G.amRv.m.push([Y,'t1',z,w,'s']); _amRvE=null; ok(!amRvIs(z,w),'5시즌 전 결승 + 올해 4강은 아님'); G.amRv.m.push([Y-1,'t4',z,w,'s']); _amRvE=null; ok(amRvIs(z,w)&&amRvIs(z,w).t==='e','4강 두 번 -> 새 라이벌');
+  G.amRv.m.push([Y,'t0',x,v,'s'],[Y-1,'t2',x,v,'f'],[Y,'t3',x,u,'f'],[Y-2,'t2',x,u,'s']); _amRvE=null; const e=amRvOf(x).filter(r=>r.t==='e'); ok(e.length===AMRV_E_MAX,'학교마다 둘까지 '+e.map(r=>r.n));
+  const a1=JSON.stringify([...amRvIdx().T]); _amRvE=null; ok(JSON.stringify([...amRvIdx().T])===a1,'결정적'); let bad=0; for(const [n,L] of amRvIdx().T)for(const r of L)if(!amRvIs(r.n,n)||amRvIs(r.n,n).t!==r.t)bad++; ok(!bad,'대칭');
+  G.amH=[{y:Y-14,ch:{t0:[x,y]}},{y:Y-13,ch:{t1:[x,y]}}]; G.amRv={r:{},m:[]}; _amRvE=null; ok(!amRvIs(x,y),'10시즌 지난 기록은 빠짐'); ok(__rngCalls()===r0,'주 난수'); });
+T('[12-04 라이벌리] 맞대결 기록: 짝마다 통산·올해 승패무와 최근 4경기, 양쪽에서 같은 숫자, 라이벌 아닌 경기·지난 시즌 시뮬은 기록 안 함, 저장 뒤 같음 [라이벌리]',()=>{ const S=rv1204(); const r0=__rngCalls(); const d=G.day;
+  amRvGame(S,rvG1204('덕수고','장충고',5,3),d,{g:'x',lvl:'hs'}); amRvGame(S,rvG1204('장충고','덕수고',4,2),d+1,{g:'x',lvl:'hs'}); amRvGame(S,rvG1204('덕수고','장충고',1,1),d+2,{g:'x',lvl:'hs'}); amRvGame(S,rvG1204('덕수고','장충고',7,0),d+3,{t:'t1',lvl:'hs'});
+  const a=amRvH2H('덕수고','장충고'), b=amRvH2H('장충고','덕수고'); ok(a.w===2&&a.l===1&&a.t===1&&b.w===1&&b.l===2&&b.t===1,'통산 '+JSON.stringify([a.w,a.l,a.t,b.w,b.l,b.t])); ok(a.sy===S.y&&a.sw===2&&a.sl===1&&a.st===1,'올해');
+  ok(a.L.length===4&&a.L[3].me===7&&b.L[3].op===7&&a.L[3].tag==='t1','최근 경기'); amRvGame(S,rvG1204('덕수고','장충고',2,0),d+4,{g:'x',lvl:'hs'}); ok(amRvH2H('덕수고','장충고').L.length===4,'최근 4경기까지');
+  amRvGame(S,rvG1204('덕수고','부산고',2,0),d,{g:'x',lvl:'hs'}); ok(!G.amRv.r[amRvPK('덕수고','부산고')],'라이벌 아님');
+  const S2=amNewSeason(G.year-1,false); amRvGame(S2,rvG1204('경기고','서울고',2,0),d,{g:'x',lvl:'hs'}); ok(!G.amRv.r[amRvPK('경기고','서울고')],'지난 시즌 시뮬(세계 생성)은 기록 안 함');
+  WORLD_BUILD=1; try{ amRvGame(S,rvG1204('경기고','서울고',2,0),d,{g:'x',lvl:'hs'}); } finally{ WORLD_BUILD=0; } ok(!G.amRv.r[amRvPK('경기고','서울고')],'세계 생성 중 꺼짐');
+  const o=G.amRv.r[amRvPK('덕수고','장충고')]; o.s[0]=S.y-1; amRvGame(S,rvG1204('덕수고','장충고',2,0),d+5,{g:'x',lvl:'hs'}); const c=amRvH2H('덕수고','장충고'); ok(c.sw===1&&c.sl===0&&c.w===4,'새 시즌 올해 기록 초기화 '+JSON.stringify([c.sw,c.sl,c.w]));
+  const J=JSON.stringify(amRvH2H('장충고','덕수고')); G=JSON.parse(JSON.stringify(G)); _amRvE=null; ok(JSON.stringify(amRvH2H('장충고','덕수고'))===J&&amRvIs('덕수고','장충고'),'저장 뒤 같음');
+  delete G.amRv; _amRvE=null; ok(amRvH2H('덕수고','장충고').n===0&&amRvPride('덕수고')===0&&amRvOf('덕수고').length>0,'옛 저장: 기록 없이 시작'); ok(__rngCalls()===r0,'주 난수'); });
+T('[12-04 라이벌리] 소식 상한: 결과 소식은 결승·4강·접전만 시즌 6건, 예고는 3건, 같은 시즌 카운터는 저장된다 [라이벌리]',()=>{ const S=rv1204(); const r0=__rngCalls(); const d=G.day, n0=(G.wire||[]).length;
+  amRvGame(S,rvG1204('경기고','서울고',9,1),d,{g:'x',lvl:'hs'}); ok((G.wire||[]).length===n0,'큰 점수 차 리그 경기는 소식 없음');
+  for(let i=0;i<12;i++)amRvGame(S,rvG1204(i%2?'경기고':'고려대',i%2?'서울고':'연세대',3,2),d+i,{g:'x',lvl:i%2?'hs':'col'});
+  const W=(G.wire||[]).slice(0,(G.wire||[]).length-n0).filter(x=>/라이벌전/.test(x.t)); ok(W.length===AMRV_NEWS,'결과 소식 '+W.length); ok(W.some(x=>/U-리그/.test(x.t))&&W.some(x=>/주말리그/.test(x.t)),'리그 이름');
+  const T0={k:'t1',n:'황금사자기',days:[d,d+1,d+2,d+3,d+4,d+5],rd:[[],[],[],[]],cur:[],ch:null}; let pv=0; for(let i=0;i<5;i++){ const n1=(G.wire||[]).length; amRvTour(S,T0,[['덕수고','부산고',3,1,9]],['덕수고','장충고','경기고','서울고']); pv+=(G.wire||[]).length-n1; }
+  ok(pv===AMRV_PRE,'예고 '+pv); ok(G.amRv.m.length===0,'8강 결과는 기록 안 함'); amRvTour(S,T0,[['덕수고','장충고',3,1,9],['경기고','서울고',2,1,9]],['덕수고','경기고']); ok(G.amRv.m.length===2&&G.amRv.m.every(x=>x[4]==='s'),'4강 기록'); ok(S.news.rv>AMRV_NEWS&&JSON.parse(JSON.stringify(G)).amL.news.rvp>=AMRV_PRE,'카운터 저장'); ok(__rngCalls()===r0,'주 난수'); });
+T('[12-04 라이벌리] 효과는 작고 모든 학교 같다: 라이벌전 집중 ±0.006(평균 0, 해시), 학교 자부심 ±1 -> 신입생 선택 지수 ±0.05·운영 이사 영입 매력 ±0.08, 주 난수 한 번 그대로 [라이벌리]',()=>{ const S=rv1204(); const r0=__rngCalls();
+  let s=0, mx=0, n=0, pos=0; for(let d=0;d<600;d++){ const m=amRvMv(S,{h:'덕수고',a:'장충고'},G.day+d); s+=m[0]+m[1]; n+=2; mx=Math.max(mx,Math.abs(m[0]),Math.abs(m[1])); if(m[0]>0)pos++; }
+  ok(Math.abs(s/n)<.0006,'평균 0 '+(s/n)); ok(mx<=AMRV_BAB+1e-9&&mx>AMRV_BAB*.8,'폭 '+mx); ok(pos>240&&pos<360,'양쪽 '+pos); ok(amRvMv(S,{h:'덕수고',a:'부산고'},G.day)===null,'라이벌 아님');
+  ok(amRvMv(amNewSeason(G.year,false),{h:'덕수고',a:'장충고'},G.day)===null,'시뮬 시즌(세계 생성) 꺼짐');
+  amRvGame(S,rvG1204('덕수고','장충고',3,1),G.day,{g:'x',lvl:'hs'}); amRvGame(S,rvG1204('경기고','서울고',0,4),G.day,{g:'x',lvl:'hs'}); const Y=G.year; G.day=dnum(Y+1,1,1); G.year=Y+1;
+  ok(amRvPride('덕수고')===1&&amRvPride('장충고')===-1&&amRvPride('서울고')===1&&amRvPride('부산고')===0,'자부심 '+[amRvPride('덕수고'),amRvPride('장충고')]); ok(amRvPrW('덕수고')===AMRV_PR&&amRvPrW('장충고')===-AMRV_PR&&amRvPrW('부산고')===0,'신입생 지수');
+  schList(); const r1=__rngCalls(); const e={id:-9,P:0,pos:'SS',gy:Y+4}; const pa=hsdAppeal('덕수고',e,{Y:Y+1}).p, pb=hsdAppeal('장충고',e,{Y:Y+1}).p, pc=hsdAppeal('부산고',e,{Y:Y+1}).p; ok(pa.rvp===AMRV_HSD&&pb.rvp===-AMRV_HSD&&pc.rvp==null,'영입 매력 '+[pa.rvp,pb.rvp]);
+  G.hsDir={n:'덕수고',log:[],dis:30}; ok(hsdAppeal('덕수고',e,{Y:Y+1}).p.rvp===pa.rvp,'운영 이사 학교도 같은 값'); delete G.hsDir;
+  const A0=AREA.find(a=>a.hs.includes('덕수고')); let c0=__rngCalls(); amPickSchool(A0,false,50); ok(__rngCalls()-c0===1,'학교 선택은 주 난수 한 번');
+  let hit=0, hit0=0; const N0=4000; withRng(77,()=>{ for(let i=0;i<N0;i++)if(amPickSchool(A0,false,55)==='덕수고')hit++; }); const sv=G.amRv; G.amRv=null; withRng(77,()=>{ for(let i=0;i<N0;i++)if(amPickSchool(A0,false,55)==='덕수고')hit0++; }); G.amRv=sv;
+  ok(hit>=hit0&&hit-hit0<N0*.02,'신입생 몫 조금만 '+hit0+'->'+hit); WORLD_BUILD=1; try{ ok(amRvPrW('덕수고')===0,'세계 생성 중 0'); } finally{ WORLD_BUILD=0; } ok(__rngCalls()-r1===1,'주 난수(학교 선택 한 번만) '+(__rngCalls()-r1)+'/'+(r1-r0)); });
+T('[12-04 라이벌리] 실제 시즌: 라이벌전이 기록되고 주 난수 사용 횟수는 라이벌리를 꺼도 같다, 운영 이사 목표 판정 [라이벌리]',()=>{ const S0=rv1204(); const y=G.year, a=dnum(y,3,1), b=dnum(y,5,31); const snap=JSON.stringify(G);
+  const run=off=>{ G=JSON.parse(snap); G.amRvOff=off; _amRvE=null; _amRos=null; const S=amLive(); S.live=true; S.from=a; const c0=__rngCalls(); for(let d=a;d<=b;d++){ G.day=d; amPlayDay(S,d); } return {c:__rngCalls()-c0,G}; };
+  const x=run(false), on=x.G, y0=run(true); ok(x.c===y0.c,'주 난수 '+x.c+'/'+y0.c); ok(!y0.G.amRv,'끄면 기록 없음'); G=on; _amRvE=null;
+  const R=G.amRv&&G.amRv.r||{}, ks=Object.keys(R); ok(ks.length>=5,'라이벌전 기록 '+ks.length); ok(ks.every(k=>{ const [p,q]=k.split('|'); return !!amRvIs(p,q); }),'라이벌만'); const gm=ks.reduce((s,k)=>s+R[k].w[0]+R[k].w[1]+R[k].w[2],0); ok(gm>=ks.length,'경기 수 '+gm);
+  const k=ks.find(k=>R[k].s[0]===y), [p,q]=k.split('|'); G.unemp=1; G.hsDir={n:p,log:[],dis:30,y0:y}; ok(amRvGoalSet('부산고')!==''||amRvIs(p,'부산고'),'라이벌 아닌 목표 거절'); ok(/이미 맞붙/.test(amRvGoalSet(q)),'맞붙은 뒤에는 못 정함'); const sv0=G.amRv.r[k].s; G.amRv.r[k].s=[y-1,0,0,0]; ok(amRvGoalSet(q)==='','목표'); G.amRv.r[k].s=sv0; ok(amRvGoalSet(q)!=='','한 해 한 번');
+  const h=amRvH2H(p,q); amRvSeasonEnd(G.amL); ok(G.hsDir.rvG.r===(h.sw>h.sl?1:0)&&G.hsDir.dis===30+(h.sw>h.sl?-AMRV_G_OK:AMRV_G_NO),'목표 판정 '+JSON.stringify([h.sw,h.sl,G.hsDir.dis])); amRvSeasonEnd(G.amL); ok(G.hsDir.dis===30+(h.sw>h.sl?-AMRV_G_OK:AMRV_G_NO),'한 번만'); });
+T('[12-04 라이벌리] 인연: 라이벌 학교에서 학창 시절이 겹친 프로 선수는 라이벌 학교 출신(서로, 한 명에 둘까지), 첫 1군 맞대결 소식은 시즌 상한 [라이벌리]',()=>{ const {A,dom}=bd1204(); const r0=__rngCalls();
+  for(const p of Object.values(G.players)){ const s=homeSchool0(p); if(s==='부산고'||s==='경남고'){ p.school='제주고'; delete p.home0; } } const U=dom(G.user), O=dom(A);
+  for(let i=0;i<4;i++){ for(const [x,s] of [[U[i],'부산고'],[O[i],'경남고']]){ delete x.home0; x.school=s; x.age=24+(i>1?1:0); } } O[4].school='경남고'; delete O[4].home0; O[4].age=U[0].age+3; _bdI=null; _amRvB=null;
+  const b=bonds(U[0]).filter(x=>x.ks.includes('schrival')); ok(b.length>=1&&b.length<=AMRV_BD_MAX&&b.every(x=>/부산고·경남고 라이벌 학교 출신/.test(x.why)),'인연 '+JSON.stringify(b.map(x=>x.why)));
+  let bad=0; for(const p of [...U,...O]){ const L=amRvBondIdx().get(p.id)||[]; if(L.length>AMRV_BD_MAX)bad++; for(const id of L)if(!(amRvBondIdx().get(id)||[]).includes(p.id))bad++; } ok(!bad,'대칭·상한'); ok(!(amRvBondIdx().get(O[4].id)||[]).includes(U[0].id),'3살 차이는 아님');
+  ok(BOND_L.schrival==='라이벌 학교 출신'&&BOND_ORD.indexOf('schrival')===BOND_ORD.indexOf('riv')+1,'라벨·순서');
+  const pr=period; period=()=>'season'; G.bdE=null; const n0=(G.news||[]).length; try{ for(let i=0;i<4;i++){ const d=G.day+i, p=U[i]; for(const q of amRvBondIdx().get(p.id)||[])amRvProMeet(G.players[q],d,G.user); amRvProMeet(p,d,A); } } finally{ period=pr; }
+  ok(G.bdE.u.srv===BD_CAP.u.srv,'우리 소식 상한 '+G.bdE.u.srv); void n0; ok((G.news||[]).some(n=>/고교 시절 라이벌 부산고 vs 경남고 출신 맞대결/.test(JSON.stringify(n))),'소식');
+  WORLD_BUILD=1; try{ _bdI=null; ok(!bondOn(),'세계 생성 중 꺼짐'); } finally{ WORLD_BUILD=0; } ok(__rngCalls()===r0,'주 난수'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
