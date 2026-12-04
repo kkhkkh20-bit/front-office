@@ -16,11 +16,11 @@ check('Ten franchise presets have verified pre-2026 title years and unique histo
  assert.equal(clubLoreFor(7,true).titles.find(t=>t.y===1985).kind,'league');assert.equal(clubLoreFor(4,true).titles.length,0);
 });
 check('Busan has 1984/1992 history and two distinct fictional retired icons',()=>{
- const player=playersOf(8)[0];player.no=10;player.noT=8;
- const draws=withRng(77,()=>{const first=R();clubLoreStart(true);return [first,R()];});assert.deepEqual(draws,withRng(77,()=>[R(),R()]));assert.ok(![10,11].includes(player.no),'new-career setup normalizes historical retired numbers before first save');
+ const player=playersOf(8)[0];player.no=44;player.noT=8; /* legal-safety 12-04: Busan lore re-authored, old -> new: 박무열 10 -> 하석준 44, 김윤배 11 -> 천명수 16, events 2010/2022 -> 2009/2021, 서민율 -> 권도해 */
+ const draws=withRng(77,()=>{const first=R();clubLoreStart(true);return [first,R()];});assert.deepEqual(draws,withRng(77,()=>[R(),R()]));assert.ok(![44,16].includes(player.no),'new-career setup normalizes historical retired numbers before first save');
  const d=clubLoreFor(8);assert.deepEqual(d.titles.map(t=>t.y),[1984,1992]);
- const b=clubLorePerson('lore:BW:10'),p=clubLorePerson('lore:BW:11');assert.equal(b.name,'박무열');assert.equal(p.name,'김윤배');
- assert.ok(b.events.some(e=>e.y===2010)&&b.events.some(e=>e.y===2022));assert.ok(p.events.some(e=>e.y===1984));
+ const b=clubLorePerson('lore:BW:10'),p=clubLorePerson('lore:BW:11');assert.equal(b.name,'하석준');assert.equal(p.name,'천명수');
+ assert.ok(b.events.some(e=>e.y===2009)&&b.events.some(e=>e.y===2021));assert.ok(p.events.some(e=>e.y===1984));
  assert.ok(!/한국시리즈\s*MVP/.test(p.events.map(e=>e.text).join(' ')),'four-win ace must not receive the actual Series MVP award');
  assert.ok(!/1984|1992/.test(b.events.map(e=>e.y+' '+e.text).join(' ')),'modern slugger does not inherit earlier championships');
  assert.equal(clubLorePerson('lore:BW:missing'),null);assert.equal(clubLorePerson(String(Object.keys(G.players)[0])),null);
@@ -40,9 +40,9 @@ check('Existing saves retain their own history without importing a new backgroun
 });
 check('Historical retired numbers block individual/batch edits without inventing GM awards',()=>{
  const before=JSON.stringify(G),ledger=()=>JSON.stringify({history:G.history,retNos:G.retNos,myC:G.myC,achT:G.achT});
- const old=ledger(),p=playersOf(8)[0];p.no=10;p.noT=8;assert.ok(![10,11].includes(jno(p)),'assigned numbers respect historical retirement');
- assert.match(playerNoErr(p.id,'10'),/영구결번/);assert.match(setPlayerNos({[p.id]:11}).err,/영구결번/);assert.equal(ledger(),old,'historical honors are not GM retirement ceremonies');
- G.legends=[{pid:'lore-regression-candidate',name:'후대 선수',tid:8,no:10,canRetNo:true}];assert.match(retireNumber(0),/이미.*박무열/,'a later ceremony cannot retire the same historical number again');assert.equal(ledger(),old);
+ const old=ledger(),p=playersOf(8)[0];p.no=44;p.noT=8;assert.ok(![44,16].includes(jno(p)),'assigned numbers respect historical retirement');
+ assert.match(playerNoErr(p.id,'44'),/영구결번/);assert.match(setPlayerNos({[p.id]:16}).err,/영구결번/);assert.equal(ledger(),old,'historical honors are not GM retirement ceremonies');
+ G.legends=[{pid:'lore-regression-candidate',name:'후대 선수',tid:8,no:44,canRetNo:true}];assert.match(retireNumber(0),/이미.*하석준/,'a later ceremony cannot retire the same historical number again');assert.equal(ledger(),old);
  clubLoreStart(false);assert.deepEqual(clubLoreReservedNos(8),[],'newly founded franchise owns its number choices');G=JSON.parse(before);
 });
 check('Renamed clubs retain history, expansion clubs do not inherit an unrelated preset',()=>{
@@ -65,9 +65,9 @@ async function ui(){
    const previews=await page.evaluate(()=>{const mode=UI.smode;try{UI.smode='take';const take=worldWaitView();UI.smode='fd';return {take,found:worldWaitView()};}finally{UI.smode=mode;}});
    assert.match(previews.take,/data-club-lore="8"/);assert.doesNotMatch(previews.found,/data-club-lore=/,'newly founded teams must not inherit the old franchise story');
    await page.screenshot({path:path.join(out,'club-'+width+'.webp'),type:'webp'});
-   await page.evaluate(()=>{const p=Object.values(G.players).find(p=>p.team===G.user);p.name='박무열';window._loreBefore=JSON.stringify(G);});
+   await page.evaluate(()=>{const p=Object.values(G.players).find(p=>p.team===G.user);p.name='하석준';window._loreBefore=JSON.stringify(G);});
    const button=page.locator('[data-a="clubLore"][data-v="lore:BW:10"]').first();if(!await button.isVisible())await lore.locator('summary').first().click();if(width<600)await button.tap();else await button.click();
-   await page.locator('.club-lore-sheet').waitFor();assert.match(await page.locator('.club-lore-sheet').innerText(),/박무열/);assert.match(await page.locator('.club-lore-sheet').innerText(),/2010/);assert.match(await page.locator('.club-lore-sheet').innerText(),/2022/);
+   await page.locator('.club-lore-sheet').waitFor();assert.match(await page.locator('.club-lore-sheet').innerText(),/하석준/);assert.match(await page.locator('.club-lore-sheet').innerText(),/2009/);assert.match(await page.locator('.club-lore-sheet').innerText(),/2021/);
    assert.equal(await page.evaluate(()=>JSON.stringify(G)===_loreBefore),true,'historical person does not initialize a live player or relationships');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true,'history sheet fits the viewport');
    await page.screenshot({path:path.join(out,'legend-'+width+'.webp'),type:'webp',fullPage:true});await page.keyboard.press('Escape');await page.locator('.club-lore-sheet').waitFor({state:'hidden'});
@@ -83,7 +83,7 @@ async function ui(){
    result.tests.push({name:'Historical/played trophy totals, 1985 exception, founding cutoff, unchanged old-save display '+width,pass:true});
    await page.evaluate(()=>{A.go('league:hist');UI.it=UI.it||{};UI.it.histv='lore';render();window._loreRoomBefore=JSON.stringify(G);});
    const picker=page.locator('[data-list-action="clubLoreTeam"]');await picker.waitFor();assert.equal(await picker.inputValue(),'8');await picker.selectOption('0');await page.locator('.club-lore-room [data-club-lore="0"]').waitFor();assert.equal(await page.locator('.club-lore-room [data-club-lore]').count(),1);assert.equal(await page.evaluate(()=>JSON.stringify(G)===_loreRoomBefore),true);
-   await page.locator('.club-lore-room [data-a="clubLore"][data-v="lore:SC:33"]').click();await page.locator('.club-lore-sheet').waitFor();assert.match(await page.locator('.club-lore-sheet').innerText(),/서민율/);await page.keyboard.press('Escape');await page.locator('.club-lore-sheet').waitFor({state:'hidden'});assert.equal(await page.evaluate(()=>JSON.stringify(G)===_loreRoomBefore),true);
+   await page.locator('.club-lore-room [data-a="clubLore"][data-v="lore:SC:33"]').click();await page.locator('.club-lore-sheet').waitFor();assert.match(await page.locator('.club-lore-sheet').innerText(),/권도해/);await page.keyboard.press('Escape');await page.locator('.club-lore-sheet').waitFor({state:'hidden'});assert.equal(await page.evaluate(()=>JSON.stringify(G)===_loreRoomBefore),true);
    result.tests.push({name:'Native single-club selector and another franchise historical person '+width,pass:true});
    const ordinary=page.locator('[data-a="person"]:visible').first();if(await ordinary.count()){await ordinary.click();await page.locator('.ps').waitFor();assert.equal(await page.locator('.club-lore-sheet').count(),0);await page.keyboard.press('Escape');}
    result.tests.push({name:'Native lore link / same-name live-player control / Esc / viewport '+width,pass:true});await context.close();

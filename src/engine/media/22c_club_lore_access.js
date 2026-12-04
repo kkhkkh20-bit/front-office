@@ -33,7 +33,7 @@ function clubLoreFigs(tid){
 }
 function clubLoreStart(take){
   if(typeof G==='undefined'||!G)return;
-  G.clubLore={v:1,cutoff:CLUB_LORE_CUTOFF,excluded:take?[]:[G.user]};
+  G.clubLore={v:1,dv:CLUB_LORE_DATA_V,cutoff:CLUB_LORE_CUTOFF,excluded:take?[]:[G.user]};
   /* The prepared world may already contain shirt numbers. Normalize only those
      made unavailable by the selected new career, before its first save. */
   for(const p of Object.values(G.players||{}))if(p.team!=null&&p.no!=null&&clubLoreReservedNos(p.team).some(r=>r.no===p.no))jno(p);
@@ -47,3 +47,19 @@ function clubLoreReservedNos(tid){
 /* owner 12-04 ("그 경우에도 시작 전 기록 보이게 해"): 연대기·구단 역사 표시용. 정식 로어가 꺼진 세이브(로어 이전 저장, 역사를 넘겨받지 않고 시작한 우리 구단)도
    시작 전 우승·사건은 보여 준다. 전설·영구결번은 지금 등번호와 어긋날 수 있어 빼고(legends 비움), 세계는 바꾸지 않는다 */
 function clubLoreShow(tid){ const L=clubLoreFor(tid); if(L)return L; if(typeof G==='undefined'||!G||!Array.isArray(G.teams))return null; const id=Number(tid), t=G.teams.find(t=>t.id===id); if(!t||t.born>CLUB_LORE_CUTOFF)return null; const P=clubLoreFor(id,true); return P?{...P,legends:[],partial:true}:null; }
+
+/* Lore data version (legal-safety rework 12-04): person-level lore (legends, figures) was re-authored so no entry mirrors a real
+   person; ids ('lore:..') stay, names/numbers/years/texts changed. Reserved numbers are read live from CLUB_LORE, so a save needs
+   no number rewrite, only this grandfather rule: a current player whose number the new data newly reserves for his club keeps it
+   (p.noLoreKeep={tid,no}) until the next season-start renumbering (noPrefSeason drops the flag and jno() moves him, hash-based).
+   Runs on every load (migrateDraft); idempotent (G.clubLore.dv gate, same result if re-run) and RNG-free (no jno/R here). */
+const CLUB_LORE_DATA_V=2;
+function clubLoreKeepOk(p){ const k=p&&p.noLoreKeep; return !!(k&&k.tid===p.team&&k.no===p.no); }
+function clubLoreMigrate(){
+  if(typeof G==='undefined'||!G||!G.clubLore||(G.clubLore.dv|0)>=CLUB_LORE_DATA_V)return 0;
+  let n=0; for(const p of Object.values(G.players||{})){ if(!p||p.team==null||p.no==null||p.noT!==p.team||p.noLoreKeep)continue;
+    if(clubLoreReservedNos(p.team).some(r=>r.no===p.no)){ p.noLoreKeep={tid:p.team,no:p.no}; n++; } }
+  G.clubLore.dv=CLUB_LORE_DATA_V; return n;
+}
+/* Season start: grandfathered numbers end. Returns the user's moved players for the renumbering mail. */
+function clubLoreKeepEnd(){ const out=[]; for(const p of Object.values(G.players||{})){ if(!p||!p.noLoreKeep)continue; const keep=clubLoreKeepOk(p), from=p.no; delete p.noLoreKeep; if(!keep)continue; const to=jno(p); if(to!==from&&p.team===G.user&&!G.unemp)out.push({p,from,to}); } return out; }
