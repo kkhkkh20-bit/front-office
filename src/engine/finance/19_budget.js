@@ -40,9 +40,21 @@ function postFundEar(t,y){ if(WORLD_BUILD>0||!t||t.indie)return 0; const prev=t.
 function postFundRoll(t,y){ if(WORLD_BUILD>0||!t)return; const a=postInOf(t); if(a>0)t.postF={y,amt:a}; else if(t.postF&&t.postF.y<y)delete t.postF; }
 function financeCashReturns(tid,y,cash,net,o={}){ const t=team(tid),capital=o.capital||0,post=WORLD_BUILD>0||t.indie||tid!==G.user?0:postInOf(t),pe=postFundEar(t,y),rate=(t.indie?.5:(o.owner||t.owner)==='profit'?.6:(o.owner||t.owner)==='pr'?.5:.4)+(tid===ME()&&HARD()?.1:tid===ME()&&SOFT()?-.05:0),operating=net-capital-(o.relief||0)-post,available=cash+net-capital;
   const EI=ecoIdx(y),big=t.indie||WORLD_BUILD>0?0:Math.max(0,operating-Math.round(SURP_HI*EI))*SURP_HI_R; /* cafe tomseaver 11-27: progressive tier, a parent club's surplus above 40억 is returned at +20%p */
-  const back=operating>0?Math.min(Math.round(operating*rate+big),Math.max(0,Math.round(available))):0,after=available-back;
-  const lim=financeReserveLimit(tid,y,(o.ear||0)+pe).total, div=t.indie?Math.round(Math.max(0,after-Math.round(INDIE_DIV_T*EI))*INDIE_DIV_R):0,sweep=t.indie?0:Math.round(Math.max(0,after-lim)*RES_RATE+(WORLD_BUILD>0?0:Math.max(0,after-lim-Math.round(RES_CAP*EI))*RES_HI_R)); /* cash above twice the reserve cap: +25%p (80% swept) */
-  return {rate,rateEff:big>0&&operating>0?back/operating:rate,back,div,sweep,postEar:pe,endCash:after-div-sweep+capital}; }
+  const ID=t.indie&&!(WORLD_BUILD>0)?indieDivCalc(t,y,available,operating,o.owner):null; /* independent club (cafe 12-04): one bounded dividend, no profit-share line */
+  const back=ID?0:operating>0?Math.min(Math.round(operating*rate+big),Math.max(0,Math.round(available))):0,after=available-back;
+  const lim=financeReserveLimit(tid,y,(o.ear||0)+pe).total, div=ID?ID.div:t.indie?Math.round(Math.max(0,after-Math.round(INDIE_DIV_T*EI))*INDIE_DIV_R):0,sweep=t.indie?0:Math.round(Math.max(0,after-lim)*RES_RATE+(WORLD_BUILD>0?0:Math.max(0,after-lim-Math.round(RES_CAP*EI))*RES_HI_R)); /* cash above twice the reserve cap: +25%p (80% swept) */
+  return {rate,rateEff:big>0&&operating>0?back/operating:rate,back,div,sweep,postEar:pe,endCash:after-div-sweep+capital,...(ID?{divI:ID}:{})}; }
+/* Independent club investor dividend (cafe 12-04). The old rule took 50% of the season profit and then 50% of cash above 40억, so a 400억-profit club kept
+   little cash while its 운영비 budget ran short and camps could not be booked. Now (every independent club, user and AI; no RNG; old rule while the world is built):
+     reserve = next season's operating reserve: INDIE_RES_K of the base 운영비 (INDIE_RES_OPS, paid before in-season income comes in) + camp costs (INDIE_RES_CAMP), economy index of next season, + money already owed (b3Hold)
+     excess  = cash after settlement (before the dividend) - reserve
+     dividend = excess x rate (investor type: win 50%, pr 55%, profit 60%; hard +10%p, easy -5%p; at most INDIE_DIV_MAX), and never more than this season's operating profit.
+   The club always keeps at least the reserve (or what it had, if less): no dividend can leave it unable to run next season */
+function indieDivCalc(t,y,available,operating,owner){ const EN=ecoIdx(y+1); let hold=0; try{ hold=Math.max(0,Math.round(b3Hold(t)||0)); }catch(e){}
+  const ops=Math.round(INDIE_RES_OPS*INDIE_RES_K*EN), camp=Math.round(INDIE_RES_CAMP*EN), res=ops+camp+hold, own=owner||t.owner;
+  const rate=Math.max(0,Math.min(INDIE_DIV_MAX,(INDIE_DIV_RATE[own]??INDIE_DIV_RATE.pr)+(t.id===ME()&&HARD()?.1:t.id===ME()&&SOFT()?-.05:0)));
+  const avail=Math.round(available), ex=Math.max(0,avail-res), prof=Math.max(0,Math.round(operating)), raw=Math.round(ex*rate), div=Math.min(raw,prof);
+  return {div,res,ops,camp,hold,avail,ex,rate,prof,capped:div<raw}; }
 /* 적자 자체 충당(결산·예산 전망 공통): 보유 현금 30억 초과분의 절반까지. 아직 쓰지 않은 우승 포상 FA 특별 자금(ear)은 보유 현금에서 뺀다(11-20) */
 function finSelfCover(gap,cash,ear=0){ return gap>0?Math.min(gap,Math.max(0,cash-(ear||0)-3000)*.5):0; }
 /* 다음 시즌 모기업 지원 한도 축소(결산): 현금(특별 자금 제외)이 50억(경제 지수)을 넘는 부분의 35~60%. 그해 구단 현금으로 적자를 메웠으면 그만큼 덜 줄인다(구단주 11-20 ①) */
