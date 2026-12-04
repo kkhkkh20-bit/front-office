@@ -1650,6 +1650,7 @@ button.chipn.lk{cursor:pointer;font:inherit;font-size:12px}button.chipn.lk:hover
 .b3left{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;margin:0;color:var(--muted);min-width:0}.b3left .num{color:var(--ink)}.b3hint{color:var(--warn)}.b3hint:empty{display:none}.b3left .hi-i{margin-left:auto}.b3-n{margin:0;line-height:1.5;color:var(--muted)}.b3-home{padding:8px 10px 0}.b3-home .b3t{font-size:12px}
 @media(max-width:420px){.b3t{font-size:12px}.b3t th,.b3t td{padding:4px 3px}}
 .b3pop{position:fixed;z-index:1000;width:min(460px,calc(100vw - 16px));box-sizing:border-box;display:grid;gap:8px;padding:12px 14px;background:var(--panel,#1b2229);border:1px solid var(--line2,#334250);border-radius:6px;box-shadow:0 10px 28px #0009}.b3pop-h{display:flex;align-items:center;justify-content:space-between;gap:8px}.b3pop-h .hi-i{margin-left:0}.b3pop p{margin:0;max-width:none}.b3pop .b3bar{gap:4px;padding-top:0}.b3chg b{color:var(--ink)}.b3cap{color:var(--muted)}.b3pop-b{display:flex;justify-content:flex-end;gap:6px}.b3pop-b .btn{min-width:72px;min-height:32px}.b3adj-row{display:flex;justify-content:flex-end}
+.b3no{position:absolute;top:-3px;bottom:-3px;z-index:1;pointer-events:none;border-radius:3px;background:repeating-linear-gradient(135deg,rgba(13,18,23,.55) 0 3px,rgba(13,18,23,.12) 3px 7px);box-shadow:inset 0 0 0 1px rgba(227,180,76,.35)}.b3pt{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12.5px}.b3pt th,.b3pt td{padding:3px 6px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}.b3pt thead th{color:var(--muted);font-weight:600}.b3pt th[scope=row]{text-align:left;font-weight:600}.b3pt thead th:first-child{width:30%}.b3sw{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}.b3sw-p{background:var(--b3p,#4f7394)}.b3sw-s{background:var(--b3s,#5a8a62)}.b3sw-o{background:var(--b3o,#937c4f)}.b3pop{--b3p:#4f7394;--b3s:#5a8a62;--b3o:#937c4f}
 
 /* owner 12-04 (phone): the same two views as PC (목표·요청 / 평가 기록·재정) in the one section row, instead of the section name repeated as a tab */
 @media(max-width:1099px){ .own-d.v-main>:is(.own-plan,.own-fin,.own-req,.own-dat){display:none!important} .own-d.v-rec>:is(.own-goal,.own-fb,.own-adj){display:none!important} }
@@ -25211,6 +25212,22 @@ function b3OpsRange(tid){ const r=b3Of(tid); if(!r)return null; const t=team(tid
 function b3OpsSet(tid,v){ const R0=b3OpsRange(tid); if(!R0)return '올해 예산이 아직 없습니다.'; if(R0.no&&(+v||0)>R0.mo)return '구단주 신뢰가 낮아 영입 예산을 운영비로 돌리는 것을 승인받지 못했습니다.'; const r=b3Of(tid); r.mo=Math.round(clamp(Math.round((+v||0)/100)*100,Math.ceil(R0.lo/100)*100,Math.floor(R0.hi/100)*100)); return r; }
 function b3AiOps(t){ if(b3MeRun(t.id))return; const o=b3Left(t.id,'o'); if(o==null||o>=0)return; const R0=b3OpsRange(t.id); if(!R0||R0.hi<=R0.mo)return; b3OpsSet(t.id,R0.mo+Math.ceil(-o/100)*100); }
 function b3Move(tid,amt){ const r=b3Of(tid); if(!r)return '올해 예산이 아직 없습니다.'; return b3Set(tid,r.mv+(+amt||0)); }
+/* owner 12-04 (FM 100분위): the unspent money of the three budgets (each line's 남음, floored at 0) is ONE pool the GM splits 연봉 | 영입 | 운영 (FM wage/transfer adjuster).
+   연봉 ↔ 영입 is free (no cash-room / 영입-left limit beyond the pool). No line can go below what it already spent or committed (share >= 0; 연봉 used = committed payroll, winter = agreed next-season payroll).
+   운영 keeps the 12-03 owner rule as the only extra limit, on the net move into 운영 (r.mo, whatever line it came from): parent clubs 0..cap (cap = B3_MO_R of the 영입 base, trust < B3_MO_TR = no new move;
+   settlement trust B3_MO_PEN), independent clubs free. Shares change r.mv (연봉) and r.mo (운영); 영입 takes the rest, so the pool is conserved exactly. Same rule for every club; AI keeps
+   its own decisions (b3AiOps, which stays inside this range). The screen moves the handles in 1% steps of the pool (b3SplitPct). No RNG */
+function b3Split(tid){ const r=b3Of(tid); if(!r)return null; const t=team(tid), z=k=>Math.max(0,Math.round(b3Left(tid,k)));
+  const p=z('p'), s=z('s'), o=z('o'), pool=p+s+o, mo=r.mo||0, cap=Math.round(b3MoBase(r)*B3_MO_R), no=!t.indie&&(t.trust??50)<B3_MO_TR;
+  const oLo=t.indie?0:Math.min(o,Math.max(0,o-mo)), oHi=t.indie?pool:Math.max(o,Math.min(pool,o+(no?0:Math.max(0,cap-mo)))); /* parent: net move into 운영 stays in 0..cap; never forced off where it already is */
+  return {pool,p,s,o,mo,mv:r.mv,oLo,oHi,cap:t.indie?0:cap,no,free:!!t.indie}; }
+/* clamp a wanted split {p,o} (amounts of the pool; 영입 = the rest) to the rule. Pure: the screen previews with it, b3SplitSet applies it */
+function b3SplitFit(S,p,o){ o=clamp(Math.round(+o||0),S.oLo,S.oHi); p=clamp(Math.round(+p||0),0,S.pool-o); return {p,s:S.pool-p-o,o}; }
+/* 1% steps: a = left handle (연봉 | 영입), b = right handle (영입 | 운영), in % of the pool, 0 <= a <= b <= 100 */
+function b3SplitPct(S,a,b){ return b3SplitFit(S,Math.round(S.pool*clamp(Math.round(a),0,100)/100),S.pool-Math.round(S.pool*clamp(Math.round(b),0,100)/100)); }
+function b3SplitSet(tid,w){ const S=b3Split(tid); if(!S)return '올해 예산이 아직 없습니다.'; const r=b3Of(tid), x=b3SplitFit(S,w&&w.p!=null?w.p:S.p,w&&w.o!=null?w.o:S.o);
+  if(S.no&&x.o>S.o)return `구단주 신뢰가 낮아 영입 예산을 운영비로 돌리는 것을 승인받지 못했습니다.`;
+  r.mv=Math.round(r.mv+(x.p-S.p)); r.mo=Math.round((r.mo||0)+(x.o-S.o)); return r; }
 /* parent-company event (Nov 12) after the record was made: scale the owner's money the same way */
 function b3PcEv(t,m,cm){ const r=t.b3; if(!r||r.fy!==sponSeason()||!(m>0))return; r.sign=Math.round(r.sign*m); if(r.fab)r.fab=Math.round(r.fab*m); r.room=Math.round(r.room*m); r.D=Math.round(r.D*m); if(cm>0&&r.line)r.line=Math.round(r.line*cm); r.pcm=m; }
 /* settlement: snapshot every club before the books move, then carry/cut into next year */
@@ -58302,41 +58319,31 @@ function bspCards(home){ const r3=b3Of(G.user); if(!r3)return bspCardsOld(home);
   const bar=fmOn()?'':`<div class="b3adj-row">${b3PopBtn()}</div>`; /* phone: 예산 조정 ▾ under the table (PC: right 예산 column) */
   const L=t.b3last&&t.b3last.y===r3.fy-1?t.b3last:null, extra=[r3.carry?`작년 남은 운영비에서 영입 +${money(r3.carry)}`:'',r3.cutS||r3.cutP||r3.cutO?`작년 초과로 ${[r3.cutS?`영입 -${money(r3.cutS)}`:'',r3.cutP?`연봉 -${money(r3.cutP)}`:'',r3.cutO?`운영 -${money(r3.cutO)}`:''].filter(Boolean).join(' · ')}`:'',r3.gS||r3.gO?`구단주 추가 지원 ${money(r3.gS+r3.gO)}`:'',r3.gain?`선수 판매 몫 +${money(r3.gain)}`:''].filter(Boolean); void L;
   return `<div class="b3">${tbl}${bar}${extra.length?`<p class="small b3-n keep">${extra.join(' · ')}</p>`:''}<p class="small b3-n">보유 현금 ${m(Math.round(t.cash||0))} · 시설 공사 가용 ${money(Math.max(0,Math.round(spendable(G.user))))}</p></div>`; }
-/* owner 12-04 (FM 예산 조정): the '예산 조정 ▾' button opens an anchored panel with one relative bar 연봉 | 영입 | 운영 and two handles.
-   Left handle = 연봉↔영입 (r.mv, b3Set), right handle = 영입↔운영 (r.mo, b3OpsSet). Dragging only previews; 확인 applies through the same setters, 취소/Esc/outside discards.
-   UI only: limits mirror b3MoveRange / b3OpsRange; both handles take from 영입, so the preview applies the joint limit and 확인 gives exactly the previewed amounts.
-   Wiring (drag, keys, open/close, apply) is in 41_guard_boot (b3Pop*). Positions are money from the bar's left edge */
-function b3BarData(r3){ const u=G.user, A=b3Allow(u,r3), R=b3MoveRange(u), RO=b3OpsRange(u), r=v=>Math.round(v);
-  const P=r(A.p), S=r(A.s), O=r(A.o), rg=(l,h,v)=>{ let a=Math.ceil(l/100)*100, b=Math.floor(h/100)*100; if(b<a)a=b=v; return [Math.min(a,v),Math.max(b,v)]; };
-  const [lo,hi]=rg(R.lo,R.hi,R.mv), [olo,ohi]=rg(RO.lo,RO.hi,RO.mo), ls=r(b3Left(u,'s')), lp=r(b3Left(u,'p')), lO=r(b3Left(u,'o')), room=r(r3.room||0), cap=r(RO.cap||0);
-  const capHit=!RO.free&&!RO.no&&cap<=RO.mo+Math.max(0,ls);
-  return {t:Math.max(1,Math.max(0,P)+Math.max(0,S)+Math.max(0,O)),p0:P-R.mv,s0:S,o0:O,mv:R.mv,mo:RO.mo,lo,hi,olo,ohi,ls,lp,lO,cap,no:RO.no?1:0,free:RO.free?1:0,
-    why:{lhi:'영입 예산 남은 돈까지',llo:-room>=R.mv-Math.max(0,lp)?`연봉 → 영입은 현금 여유 ${money(Math.max(0,room))}까지`:'연봉 예산 남은 돈까지',
-      rhi:RO.no?`신뢰 ${B3_MO_TR} 미만: 운영비 전용 불가`:capHit?`구단주 승인 한도 ${money(cap)}`:'영입 예산 남은 돈까지',rlo:RO.free||RO.mo-Math.max(0,lO)>0?'운영비 남은 돈까지':'운영비 → 영입은 돌린 만큼만'}}; }
-/* preview range of one handle given the other handle's pending value. Same formulas as b3MoveRange / b3OpsRange after the other move is applied
-   (확인 applies the move that gives money back to 영입 first) */
-function b3BarRange(d,k,mv,mo){ const f=v=>Math.floor(v/100)*100;
-  if(k==='l'){ const hi=Math.max(d.mv,f(d.mv+Math.max(0,d.ls-(mo-d.mo)))); return [d.lo,Math.max(d.lo,hi)]; }
-  const top=d.mo+Math.max(0,d.ls-(mv-d.mv)), hi=d.no?d.mo:Math.max(d.mo,f(d.free?top:Math.min(top,d.cap))); return [d.olo,Math.max(d.olo,hi)]; }
-/* live numbers for a pending (mv, mo) pair (no page render while previewing). hint only when a limit is hit */
-function b3BarState(d,mv,mo,hit){ const dv=mv-d.mv, dm=mo-d.mo, P=d.p0+mv, S=d.s0-dv-dm, O=d.o0+dm, m=v=>v<0?'-'+money(-v):money(v), T=d.t, c=v=>clamp(v,0,T)/T*100;
-  const x1=c(Math.max(0,P)), x2=c(Math.max(0,P)+Math.max(0,S));
-  let hint=hit?d.why[hit]||'':''; if(d.no&&(hit==='rhi'||hit==='rlo'))hint=d.why.rhi;
-  const chg=[dv>0?`영입 → 연봉 ${money(dv)}`:dv<0?`연봉 → 영입 ${money(-dv)}`:'',dm>0?`영입 → 운영 ${money(dm)}`:dm<0?`운영 → 영입 ${money(-dm)}`:''].filter(Boolean).join(' · ')||'변경 없음';
-  const cap=d.free?'독립구단: 영입 예산과 운영비를 자유롭게 옮깁니다':d.no?d.why.rhi:`구단주 승인 한도 ${money(d.cap)} · 운영비로 돌림 ${money(Math.max(0,mo))}`;
-  if(hint&&cap.startsWith(hint))hint=''; /* said once on the cap line */
-  return {x1,x2,p:m(P),s:m(S),o:m(O),left:`연봉 ${m(d.lp+dv)} · 영입 ${m(d.ls-dv-dm)} · 운영 ${m(d.lO+dm)}`,hint,chg,cap,
-    lt:mv>0?`연봉으로 ${money(mv)} 옮김`:mv<0?`영입으로 ${money(-mv)} 옮김`:'조정 없음', rt:mo>0?`운영비로 ${money(mo)} 옮김`:mo<0?`영입으로 ${money(-mo)} 옮김`:'조정 없음'}; }
+/* owner 12-04 (FM 예산 조정, 100분위): '예산 조정 ▾' opens an anchored panel. The bar is ONE pool = the three budgets' unspent money (b3Split), split 연봉 | 영입 | 운영
+   by two handles in 1% steps. Dragging only previews; 확인 applies through b3SplitSet, 취소/Esc/outside discards. The owner cap on the net move into 운영 is drawn as shaded no-go zones.
+   Wiring (drag, keys, open/close, apply) is in 41_guard_boot (b3Pop*). Positions are % of the pool from the bar's left edge */
+function b3BarData(){ const u=G.user, S=b3Split(u); if(!S)return null; const r=b3Of(u), A=b3Allow(u,r), L={p:Math.round(b3Left(u,'p')),s:Math.round(b3Left(u,'s')),o:Math.round(b3Left(u,'o'))};
+  return Object.assign({},S,{A:{p:Math.round(A.p),s:Math.round(A.s),o:Math.round(A.o)},L}); }
+/* allowed share range of one handle given the other one's pending amount */
+function b3BarRange(d,k,p,o){ return k==='l'?[0,Math.max(0,d.pool-o)]:[d.oLo,Math.max(d.oLo,Math.min(d.oHi,d.pool-p))]; }
+function b3BarState(d,p,o,hit){ const s=d.pool-p-o, D={p:p-d.p,s:s-d.s,o:o-d.o}, T=Math.max(1,d.pool), m=v=>v<0?'-'+money(-v):money(v), sg=v=>(v>0?'+':'-')+money(Math.abs(v)), pc=v=>Math.round(v/T*100);
+  const mo=d.mo+D.o, cap=d.free?'독립구단: 세 예산을 자유롭게 나눕니다':d.no?`신뢰 ${B3_MO_TR} 미만: 운영비 전용 불가`:`구단주 승인 한도 ${money(d.cap)} · 운영비로 돌림 ${money(Math.max(0,mo))}`;
+  const H={lhi:'영입 남은 돈을 다 옮김',llo:'연봉 남은 돈을 다 옮김',rhi:d.free?'운영 최대':d.no?'':o>=d.oHi&&d.oHi<d.pool-p?`구단주 승인 한도 ${money(d.cap)}`:'영입 남은 돈을 다 옮김',rlo:!d.free&&d.oLo>0?'운영비 → 영입은 돌린 만큼만':'운영비 남은 돈을 다 옮김'};
+  let hint=hit?H[hit]||'':''; if(hint&&cap.startsWith(hint))hint='';
+  const chg=[['연봉','p'],['영입','s'],['운영','o']].filter(([,k])=>D[k]).map(([l,k])=>`${l} ${sg(D[k])}`).join(' · ')||'변경 없음';
+  return {x1:p/T*100,x2:(p+s)/T*100,pp:pc(p),ps:pc(s),po:pc(o),a:{p:m(d.A.p+D.p),s:m(d.A.s+D.s),o:m(d.A.o+D.o)},l:{p:m(d.L.p+D.p),s:m(d.L.s+D.s),o:m(d.L.o+D.o)},hint,chg,cap,
+    lt:`연봉 ${pc(p)}% (${money(p)}) · 영입 ${pc(s)}%`, rt:`운영 ${pc(o)}% (${money(o)}) · 영입 ${pc(s)}%`}; }
 function b3PopBtn(){ return b3On()&&b3Of(G.user)?`<button type="button" class="btn small b3adj" data-a="b3pop" aria-haspopup="dialog" aria-expanded="false">예산 조정 ▾</button>`:''; }
-/* panel body; numbers, handle positions and ticks are painted by b3BarPaint right after it is placed */
-function b3PopHtml(){ const r3=b3Of(G.user); if(!r3)return ''; const d=b3BarData(r3);
-  const tip=`막대의 두 손잡이를 끌어 올해 예산을 나눕니다. 왼쪽 손잡이는 연봉↔영입, 오른쪽 손잡이는 영입↔운영이며 연봉과 운영비는 서로 바로 옮기지 못합니다. 확인을 눌러야 바뀝니다. 연봉 → 영입은 현금으로 받은 연봉 예산(구단주 연봉 한도 밖 여유)까지만 돌릴 수 있습니다. ${d.free?'독립구단은 세 예산이 모두 보유 현금이라 영입 예산과 운영비를 자유롭게 옮길 수 있습니다.':`영입 예산을 운영비로 돌리려면 구단주 승인이 필요하고 영입 예산의 ${Math.round(B3_MO_R*100)}%(${money(d.cap)})까지만 됩니다. 구단주 신뢰가 ${B3_MO_TR} 미만이면 거절되고, 돌려 쓰면 결산 때 구단주 신뢰가 조금 떨어집니다.`} 결산 때 남은 운영비의 ${Math.round(B3_CARRY*100)}%는 다음 해 영입 예산으로 넘어가고, 넘겨 쓴 예산은 다음 해 같은 예산에서 깎이며 구단주 신뢰가 떨어집니다.`;
-  const h=(k,lab)=>`<div class="b3h b3h-${k}" role="slider" tabindex="0" data-b3h="${k}" aria-label="${lab}"></div>`;
-  return `<div class="b3pop" role="dialog" aria-label="예산 조정"><div class="b3pop-h"><b>예산 조정</b><button type="button" class="hi-i" data-tip="${esc(tip)}" aria-label="예산 나누기 규칙">i</button></div>
-    <div class="b3bar" data-b3bar="${esc(JSON.stringify(d))}"><div class="b3bl"><span class="b3l b3l-p"><i></i>연봉 <b class="num" data-b3="p"></b></span><span class="b3l b3l-s"><i></i>영입 <b class="num" data-b3="s"></b></span><span class="b3l b3l-o"><i></i>운영 <b class="num" data-b3="o"></b></span></div>
-    <div class="b3track"><div class="b3seg b3-p"></div><div class="b3seg b3-s"></div><div class="b3seg b3-o"></div><i class="b3k k1 k1a"></i><i class="b3k k1 k1b"></i><i class="b3k k2 k2a"></i><i class="b3k k2 k2b"></i>${h('l','연봉 예산과 영입 예산 경계')}${h('r','영입 예산과 운영비 경계')}</div>
-    <p class="small b3chg"><b data-b3="chg"></b></p><p class="small b3left keep"><span>남음 <span class="num" data-b3="left"></span></span><span class="b3hint" data-b3="hint"></span></p><p class="small b3cap" data-b3="cap"></p>
-    <p class="small muted b3rule keep">확인을 눌러야 바뀝니다.${d.free?'':' 운영비로 돌리면 결산 때 구단주 신뢰 -1.'}</p></div>
+/* panel body; numbers, handle positions and zones are painted by b3BarPaint right after it is placed */
+function b3PopHtml(){ const d=b3BarData(); if(!d)return '';
+  const tip=`세 예산의 남은 돈을 한 덩어리로 보고 막대의 두 손잡이로 1%씩 나눕니다(FM 급료·영입 예산 조정처럼). 이미 쓰거나 계약한 돈 아래로는 줄일 수 없습니다. 연봉과 영입은 자유롭게 오갑니다. ${d.free?'독립구단은 세 예산이 모두 보유 현금이라 운영비도 자유롭게 나눕니다.':`운영비로 더 돌리는 돈(연봉에서 오든 영입에서 오든)은 구단주 승인이 필요하고 영입 예산 기준의 ${Math.round(B3_MO_R*100)}%(${money(d.cap)})까지만 됩니다. 구단주 신뢰가 ${B3_MO_TR} 미만이면 거절되고, 돌려 쓰면 결산 때 구단주 신뢰가 조금 떨어집니다. 운영비에서 영입·연봉으로는 돌린 만큼만 되돌릴 수 있습니다. 빗금 친 곳은 오른쪽 손잡이가 갈 수 없는 곳입니다.`} 결산 때 남은 운영비의 ${Math.round(B3_CARRY*100)}%는 다음 해 영입 예산으로 넘어가고, 넘겨 쓴 예산은 다음 해 같은 예산에서 깎이며 구단주 신뢰가 떨어집니다.`;
+  const h=(k,lab)=>`<div class="b3h b3h-${k}" role="slider" tabindex="0" data-b3h="${k}" aria-label="${lab}"></div>`, row=(k,l)=>`<tr><th scope="row"><i class="b3sw b3sw-${k}"></i>${l}</th><td class="num" data-b3="a${k}"></td><td class="num" data-b3="l${k}"></td></tr>`;
+  return `<div class="b3pop" role="dialog" aria-label="예산 조정"><div class="b3pop-h"><b>예산 조정</b><span class="small muted">남은 돈 ${money(d.pool)} 나누기</span><button type="button" class="hi-i" data-tip="${esc(tip)}" aria-label="예산 나누기 규칙">i</button></div>
+    <div class="b3bar" data-b3bar="${esc(JSON.stringify(d))}"><div class="b3bl"><span class="b3l b3l-p"><i></i>연봉 <b class="num" data-b3="pp"></b></span><span class="b3l b3l-s"><i></i>영입 <b class="num" data-b3="ps"></b></span><span class="b3l b3l-o"><i></i>운영 <b class="num" data-b3="po"></b></span></div>
+    <div class="b3track"><div class="b3seg b3-p"></div><div class="b3seg b3-s"></div><div class="b3seg b3-o"></div><i class="b3no b3no-a"></i><i class="b3no b3no-b"></i>${h('l','연봉과 영입 경계')}${h('r','영입과 운영 경계')}</div>
+    <table class="b3pt"><thead><tr><th></th><th>예산</th><th>남음</th></tr></thead><tbody>${row('p','연봉')}${row('s','영입')}${row('o','운영')}</tbody></table>
+    <p class="small b3chg"><b data-b3="chg"></b> <span class="b3hint" data-b3="hint"></span></p><p class="small b3cap" data-b3="cap"></p>
+    <p class="small muted b3rule keep">확인을 눌러야 바뀝니다. 쓴 돈·계약한 연봉 아래로는 못 줄입니다.</p></div>
     <div class="b3pop-b"><button type="button" class="btn small" data-b3pop="cancel">취소</button><button type="button" class="btn small primary" data-b3pop="ok">확인</button></div></div>`; }
 function bspCardsOld(home){ const s=budgetSplit(), B=s.buy, P=s.pay, O=s.ops;
   const bar=(v,mx,bad,mk)=>`<i class="bsp-bar"><em class="${bad?'bad':''}" style="width:${clamp(v/Math.max(1,mx)*100,0,100).toFixed(1)}%"></em>${mk!=null?`<u style="left:${clamp(mk/Math.max(1,mx)*100,0,100).toFixed(1)}%"></u>`:''}</i>`;
@@ -60655,47 +60662,48 @@ document.addEventListener('input',e=>{ const el=e.target.closest('[data-a]'); if
   if(el.dataset.a==='offA')A.offA(el.dataset.v,el);
   if(el.dataset.a==='extA')A.extA(el.dataset.v,el);
   if(el.dataset.a==='mkt'){ const o=document.getElementById('mktv'); if(o)o.textContent=money(+el.value); } });
-/* owner 12-04 예산 조정 ▾ panel (38_finance_tab b3PopHtml): drag or arrow keys only preview (G untouched, no page render); 확인 applies once through b3Set / b3OpsSet; 취소, Esc or a click outside discards */
-let _b3drag=null, _b3pv=null; /* _b3pv: pending preview of the open panel {bar,d,mv,mo,hit} */
-function b3BarPaint(bar,d,mv,mo,hit){ const s=b3BarState(d,mv,mo,hit), q=k=>bar.querySelector(k), pc=v=>v.toFixed(2)+'%', T=d.t;
-  q('.b3-p').style.width=pc(s.x1); const bs=q('.b3-s'); bs.style.left=pc(s.x1); bs.style.width=pc(s.x2-s.x1); q('.b3-o').style.left=pc(s.x2); q('.b3-o').style.right='0';
-  const L=b3BarRange(d,'l',mv,mo), R=b3BarRange(d,'r',mv,mo), hl=q('.b3h-l'), hr=q('.b3h-r');
-  const hs=(h,x,on,mn,mx,now,txt)=>{ h.style.left=pc(x); h.classList.toggle('off',!on); h.setAttribute('tabindex',on?'0':'-1'); if(on)h.removeAttribute('aria-disabled'); else h.setAttribute('aria-disabled','true'); h.setAttribute('aria-valuemin',mn); h.setAttribute('aria-valuemax',mx); h.setAttribute('aria-valuenow',now); h.setAttribute('aria-valuetext',txt); };
-  hs(hl,s.x1,L[1]>L[0],L[0],L[1],mv,s.lt); hs(hr,s.x2,R[1]>R[0],-R[1],-R[0],-mo,s.rt); /* right handle's value is -mo: moving right = less 운영 */
-  const x2of=m=>d.p0+d.mv+d.s0+d.mo-m, tk=(c,v,on)=>{ const e=q('.'+c); if(!e)return; const ok=on&&v>0&&v<T; e.style.display=ok?'':'none'; if(ok)e.style.left=pc(v/T*100); };
-  tk('k1a',d.p0+L[0],L[1]>L[0]); tk('k1b',d.p0+L[1],L[1]>L[0]); tk('k2a',x2of(R[0]),R[1]>R[0]); tk('k2b',x2of(R[1]),R[1]>R[0]);
-  for(const k of ['p','s','o','left','hint','chg','cap']){ const o=q(`[data-b3="${k}"]`); if(o)o.textContent=s[k]; } }
-/* k 'l': v = mv (연봉 쪽으로 옮긴 돈); k 'r': v = mo (운영 쪽으로 옮긴 돈). Returns [snapped value, limit hit] */
-function b3BarClamp(P,k,v){ v=Math.round(v/100)*100; const [lo,hi]=b3BarRange(P.d,k,P.mv,P.mo); return v>=hi?[hi,k+'hi']:v<=lo?[lo,k+'lo']:[v,null]; }
-function b3PvSet(k,v,hit){ const P=_b3pv; if(!P)return; if(k==='l')P.mv=v; else P.mo=v; P.hit=hit; b3BarPaint(P.bar,P.d,P.mv,P.mo,hit); P.bar.classList.toggle('b3act-l',k==='l'); P.bar.classList.toggle('b3act-r',k==='r'); }
+/* owner 12-04 예산 조정 ▾ panel (38_finance_tab b3PopHtml): one pool split 연봉 | 영입 | 운영 in 1% steps. Drag or arrow keys only preview (G untouched, no page render);
+   확인 applies once through b3SplitSet; 취소, Esc or a click outside discards */
+let _b3drag=null, _b3pv=null; /* _b3pv: pending preview of the open panel {bar,d,p,o,hit} (p = 연봉 share, o = 운영 share of the pool) */
+function b3BarPaint(bar,d,p,o,hit){ const s=b3BarState(d,p,o,hit), q=k=>bar.querySelector(k), pc=v=>clamp(v,0,100).toFixed(2)+'%', T=Math.max(1,d.pool), on=d.pool>0;
+  q('.b3-p').style.width=pc(s.x1); const bs=q('.b3-s'); bs.style.left=pc(s.x1); bs.style.width=pc(s.x2-s.x1); const bo=q('.b3-o'); bo.style.left=pc(s.x2); bo.style.right='0';
+  const za=q('.b3no-a'), zb=q('.b3no-b'), A0=100-d.oHi/T*100, B0=100-d.oLo/T*100; /* right handle cannot go left of A0 (owner cap) nor right of B0 */
+  za.style.left='0'; za.style.width=pc(on?A0:0); za.style.display=on&&A0>.2?'':'none'; zb.style.left=pc(B0); zb.style.right='0'; zb.style.display=on&&B0<99.8?'':'none';
+  const L=b3BarRange(d,'l',p,o), R=b3BarRange(d,'r',p,o), hl=q('.b3h-l'), hr=q('.b3h-r'), P=v=>Math.round(v/T*100);
+  const hs=(h,x,ok,mn,mx,now,txt)=>{ h.style.left=pc(x); h.classList.toggle('off',!ok); h.setAttribute('tabindex',ok?'0':'-1'); if(ok)h.removeAttribute('aria-disabled'); else h.setAttribute('aria-disabled','true'); h.setAttribute('aria-valuemin',mn); h.setAttribute('aria-valuemax',mx); h.setAttribute('aria-valuenow',now); h.setAttribute('aria-valuetext',txt); };
+  hs(hl,s.x1,on&&L[1]>L[0],0,P(L[1]),P(p),s.lt); hs(hr,s.x2,on&&R[1]>R[0],100-P(R[1]),100-P(R[0]),100-P(o),s.rt); /* values are bar positions in %: right handle right = less 운영 */
+  const set=(k,v)=>{ const e=q(`[data-b3="${k}"]`); if(e)e.textContent=v; };
+  set('pp',s.pp+'%'); set('ps',s.ps+'%'); set('po',s.po+'%'); for(const k of ['p','s','o']){ set('a'+k,s.a[k]); set('l'+k,s.l[k]); } set('hint',s.hint); set('chg',s.chg); set('cap',s.cap); }
+/* k 'l': wanted 연봉 share, k 'r': wanted 운영 share. Returns [amount inside the rule, limit hit] */
+function b3BarClamp(P,k,v){ v=Math.round(v); const [lo,hi]=b3BarRange(P.d,k,P.p,P.o); return v>=hi?[hi,k==='l'?'lhi':'rhi']:v<=lo?[lo,k==='l'?'llo':'rlo']:[v,null]; }
+/* a bar position (% of the pool, snapped to whole %) to the wanted share of the dragged handle */
+function b3BarAt(d,k,pct){ const a=clamp(Math.round(pct),0,100), T=d.pool; return k==='l'?Math.round(T*a/100):T-Math.round(T*a/100); }
+function b3PvSet(k,v,hit){ const P=_b3pv; if(!P)return; if(k==='l')P.p=v; else P.o=v; P.hit=hit; b3BarPaint(P.bar,P.d,P.p,P.o,hit); P.bar.classList.toggle('b3act-l',k==='l'); P.bar.classList.toggle('b3act-r',k==='r'); }
 function b3PopOff(e){ const t=e.target; if(t&&t.closest&&(t.closest('.b3pop')||t.closest('.b3adj')||t.closest('.tip,.gtip,[role="tooltip"]')))return; b3PopClose(); }
 function b3PopClose(){ document.querySelectorAll('.b3pop').forEach(p=>p.remove()); _b3pv=null; _b3drag=null; document.querySelectorAll('.b3adj[aria-expanded="true"]').forEach(b=>b.setAttribute('aria-expanded','false'));
   removeEventListener('pointerdown',b3PopOff,true); removeEventListener('scroll',b3PopOff,true); }
 function b3PopOpen(btn){ b3PopClose(); try{ secMenuClose(); }catch(e){} const html=b3PopHtml(); if(!html||!btn)return; const w=document.createElement('div'); w.innerHTML=html; const p=w.firstElementChild; document.body.append(p);
-  const bar=p.querySelector('.b3bar'), d=JSON.parse(bar.dataset.b3bar); _b3pv={bar,d,mv:d.mv,mo:d.mo,hit:null}; b3BarPaint(bar,d,d.mv,d.mo,null);
+  const bar=p.querySelector('.b3bar'), d=JSON.parse(bar.dataset.b3bar); _b3pv={bar,d,p:d.p,o:d.o,hit:null}; b3BarPaint(bar,d,d.p,d.o,null);
   const r=btn.getBoundingClientRect(); if(innerWidth<700){ p.style.left='8px'; p.style.right='8px'; p.style.width='auto'; } else { const pw=p.offsetWidth; p.style.left=Math.max(8,Math.min(r.right-pw,innerWidth-pw-8))+'px'; }
   const h=p.offsetHeight, below=r.bottom+4, up=r.top-4-h; p.style.top=Math.round(below+h<=innerHeight-8||up<8?Math.max(8,Math.min(below,innerHeight-h-8)):up)+'px'; /* under the button; above it when there is no room below (PC right column) */
   btn.setAttribute('aria-expanded','true'); const f=p.querySelector('.b3h:not(.off)')||p.querySelector('[data-b3pop="cancel"]'); if(f)f.focus({preventScroll:true});
   setTimeout(()=>{ if(!document.querySelector('.b3pop'))return; addEventListener('pointerdown',b3PopOff,true); addEventListener('scroll',b3PopOff,true); },0); }
-function b3PopApply(){ const P=_b3pv; if(!P)return; const {d,mv,mo}=P, dv=mv-d.mv, dm=mo-d.mo; b3PopClose(); if(!dv&&!dm)return; const msg=[];
-  const l=()=>{ if(dv){ const r=b3Set(G.user,mv); if(typeof r==='string')msg.push(r); } }, o=()=>{ if(dm){ const r=b3OpsSet(G.user,mo); if(typeof r==='string')msg.push(r); } };
-  if(dm<0){ o(); l(); } else { l(); o(); } /* the move that gives money back to 영입 goes first, so the other one fits exactly as previewed */
-  if(msg.length)toast(msg[0]); save(); render(); }
+function b3PopApply(){ const P=_b3pv; if(!P)return; const {d,p,o}=P; b3PopClose(); if(p===d.p&&o===d.o)return; const r=b3SplitSet(G.user,{p,o}); if(typeof r==='string')toast(r); save(); render(); }
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-b3pop]'); if(!b)return; e.preventDefault(); if(b.dataset.b3pop==='ok')b3PopApply(); else b3PopClose(); });
 document.addEventListener('pointerdown',e=>{ const h=e.target.closest&&e.target.closest('.b3pop .b3h'); if(!h||h.classList.contains('off')||!_b3pv)return; const P=_b3pv, bar=P.bar;
   e.preventDefault(); try{ h.setPointerCapture(e.pointerId); }catch(err){} h.focus({preventScroll:true}); const k=h.dataset.b3h;
   const o=bar.querySelector('.b3h-'+(k==='l'?'r':'l')), cx=el=>{ const b=el.getBoundingClientRect(); return b.left+b.width/2; }, both=o&&!o.classList.contains('off')&&Math.abs(cx(o)-cx(h))<10; /* handles on top of each other: the first move direction picks the one that can move */
   _b3drag={k,id:e.pointerId,x0:e.clientX,both,rect:bar.querySelector('.b3track').getBoundingClientRect()}; });
 document.addEventListener('pointermove',e=>{ const D=_b3drag, P=_b3pv; if(!D||!P||e.pointerId!==D.id)return; e.preventDefault(); const d=P.d;
-  if(D.both){ const dx=e.clientX-D.x0; if(Math.abs(dx)<3)return; D.both=false; const L=b3BarRange(d,'l',P.mv,P.mo), R=b3BarRange(d,'r',P.mv,P.mo); D.k=dx>0?(P.mo>R[0]||P.mv>=L[1]?'r':'l'):(P.mv>L[0]||P.mo>=R[1]?'l':'r'); }
-  const x=(e.clientX-D.rect.left)/Math.max(1,D.rect.width)*d.t; const [v,hit]=b3BarClamp(P,D.k,D.k==='l'?x-d.p0:d.p0+d.mv+d.s0+d.mo-x); b3PvSet(D.k,v,hit); });
+  if(D.both){ const dx=e.clientX-D.x0; if(Math.abs(dx)<3)return; D.both=false; const L=b3BarRange(d,'l',P.p,P.o), R=b3BarRange(d,'r',P.p,P.o); D.k=dx>0?(P.o>R[0]||P.p>=L[1]?'r':'l'):(P.p>L[0]||P.o>=R[1]?'l':'r'); }
+  const pct=(e.clientX-D.rect.left)/Math.max(1,D.rect.width)*100; const [v,hit]=b3BarClamp(P,D.k,b3BarAt(d,D.k,pct)); b3PvSet(D.k,v,hit); });
 const b3BarUp=e=>{ const D=_b3drag; if(!D||e.pointerId!==D.id)return; _b3drag=null; if(_b3pv)_b3pv.bar.classList.remove('b3act-l','b3act-r'); };
 document.addEventListener('pointerup',b3BarUp); document.addEventListener('pointercancel',b3BarUp);
 document.addEventListener('keydown',e=>{ if(!_b3pv)return; if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); b3PopClose(); const b=document.querySelector('.b3adj'); if(b)b.focus({preventScroll:true}); return; }
   const h=e.target.closest&&e.target.closest('.b3pop .b3h'); if(!h||h.classList.contains('off'))return; if(e.key==='Enter'){ e.preventDefault(); e.stopPropagation(); b3PopApply(); return; }
-  const k=h.dataset.b3h, P=_b3pv, st={ArrowRight:100,ArrowUp:100,ArrowLeft:-100,ArrowDown:-100,PageUp:1000,PageDown:-1000}[e.key]; if(st==null&&e.key!=='Home'&&e.key!=='End')return; e.preventDefault(); e.stopPropagation();
-  const [lo,hi]=b3BarRange(P.d,k,P.mv,P.mo), cur=k==='l'?P.mv:P.mo, sg=k==='l'?1:-1; /* aria value of the right handle is -mo: right arrow = less 운영 */
-  const tgt=e.key==='Home'?(k==='l'?lo:hi):e.key==='End'?(k==='l'?hi:lo):cur+sg*st; const [v,hit]=b3BarClamp(P,k,tgt); b3PvSet(k,v,hit); },true);
+  const k=h.dataset.b3h, P=_b3pv, d=P.d, st={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1,PageUp:10,PageDown:-10}[e.key]; if(st==null&&e.key!=='Home'&&e.key!=='End')return; e.preventDefault(); e.stopPropagation();
+  const T=Math.max(1,d.pool), pos=k==='l'?P.p/T*100:100-P.o/T*100; /* handle position in %, moved by whole % */
+  const want=e.key==='Home'?(k==='l'?0:d.oHi):e.key==='End'?(k==='l'?d.pool:d.oLo):b3BarAt(d,k,(st>0?Math.floor(pos+1e-9):Math.ceil(pos-1e-9))+st); const [v,hit]=b3BarClamp(P,k,want); b3PvSet(k,v,hit); },true);
 window.__readingWidth=innerWidth;
 window.addEventListener('resize',()=>{const zoomed=appZoom();const widthChanged=zoomed||Math.abs(innerWidth-window.__readingWidth)>1;window.__readingWidth=innerWidth;const touch=matchMedia('(pointer:coarse)').matches;window.__readingRedraw=window.__readingRedraw||widthChanged||!touch;clearTimeout(window.__rz);window.__rz=setTimeout(()=>{const redraw=window.__readingRedraw;window.__readingRedraw=false;if(!G)return;if(redraw||(!UI.title&&UI.tab==='home'&&!UI.homeFocus&&UI.sheet==null&&!document.querySelector('details[open]')))render();else{appFrameSync();workspaceRefit();if(UI.tab==='inbox')ibFit();if(UI.meet)meetWire();dayTickPosition(document.getElementById('dtick'));}},150);});
 document.addEventListener('toggle',e=>{ const d=e.target; if(d&&d.matches&&d.matches('details')){if(d.dataset.readingKey)(UI.readingOpen=UI.readingOpen||{})[d.dataset.readingKey]=d.open;if(d.dataset.k)UI.open[d.dataset.k]=d.open; if(d.open&&d.dataset.lazy==='1'){ const y=window.scrollY; render(); window.scrollTo(0,y); }else workspaceRefit(); } },true);
@@ -66229,6 +66237,9 @@ Object.assign(A,{
    - 게임 화면에 들어왔을 때 아직 안 본 패치가 있으면 한 번 띄운다(본 기록은 이 기기의 브라우저에만 남는다).
    - 처음 화면과 게임 설정에서 언제든 다시 볼 수 있다 */
 const PATCH=[
+  {id:'2026-12-04-budget-pool',d:'12월 4일',t:'남은 예산을 한 바에서 나누기',items:[
+    '예산 조정 칸의 바가 연봉·영입·운영의 남은 돈 전체를 1% 단위로 나눕니다. 연봉과 영입 사이는 자유롭게 옮기고, 운영비는 모기업 구단이면 구단주 승인 한도 안에서 옮깁니다.'
+  ]},
   {id:'2026-12-04-school-rival',d:'12월 4일',t:'학교 라이벌전',items:[
     '고교·대학 야구에 라이벌전이 생겼습니다. 덕수고–장충고 같은 전통 라이벌과 전국대회에서 거듭 만난 새 라이벌의 맞대결 기록을 학교 화면에서 볼 수 있습니다.',
     '라이벌을 이기면 학교 자존심이 올라 신입생 영입에 조금 유리합니다. 고교 운영 이사는 라이벌 이기기를 시즌 목표로 삼을 수 있습니다.',
