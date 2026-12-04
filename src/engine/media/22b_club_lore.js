@@ -1,10 +1,13 @@
 /* Historical inspiration is documented internally in docs/data/club-lore-sources-1124.json.
    Product identities and player names are fictional. This immutable reference data never enters simulated records. */
 const CLUB_LORE_CUTOFF=2025;
+/* First season buildWorld simulates (the 2025 regular season, no postseason: history champ stays null).
+   Its results belong to the sim, so the lore never claims a title or a series result for it or later (bug 12-04). */
+const CLUB_LORE_SIM_FROM=2025;
 const CLUB_LORE={
   0:{since:1982,root:'1982년 원년 구단에서 출발 · 1990년 코메츠로 새 출발',region:'서울·수도권',identity:'서울의 원년 구단으로, 긴 기다림 끝에 다시 우승 시대를 연 팀.',fans:'잠실을 가득 채우는 응원과 세대를 잇는 서울 팬층.',
-    titles:[{y:1990,kind:'ks'},{y:1994,kind:'ks'},{y:2023,kind:'ks'},{y:2025,kind:'ks'}],
-    events:[{y:1982,text:'서울을 연고로 원년 리그 참가.'},{y:1990,text:'코메츠로 새 출발한 해 첫 한국시리즈 우승.'},{y:1994,text:'두 번째 우승으로 서울의 전성기 완성.'},{y:2023,text:'29년의 기다림 끝에 한국시리즈 정상 복귀.'},{y:2025,text:'통산 네 번째 한국시리즈 우승.'}],
+    titles:[{y:1990,kind:'ks'},{y:1994,kind:'ks'},{y:2023,kind:'ks'}],
+    events:[{y:1982,text:'서울을 연고로 원년 리그 참가.'},{y:1990,text:'코메츠로 새 출발한 해 첫 한국시리즈 우승.'},{y:1994,text:'두 번째 우승으로 서울의 전성기 완성.'},{y:2023,text:'29년의 기다림 끝에 한국시리즈 정상 복귀.'}],
     legends:[
       {id:'lore:SC:41',retiredNo:true,name:'장태림',no:41,pos:'투수',career:'서울 1985–2000 · 2000년 은퇴',summary:'선발과 마무리를 오가며 두 번의 우승을 지킨 베테랑.',events:[{y:1990,text:'선발 2승으로 한국시리즈 MVP.'},{y:1994,text:'1승 2세이브로 두 번째 한국시리즈 MVP.'},{y:1999,text:'현역 선수로 영구결번 지정.'}]},
       {id:'lore:SC:33',retiredNo:true,name:'서민율',no:33,pos:'외야수·지명타자',career:'코메츠 2002–2020 · 2020년 은퇴',summary:'한 구단에서 2,504안타를 쌓은 꾸준함의 상징.',events:[{y:2002,text:'코메츠에서 프로 생활 시작.'},{y:2020,text:'2,504안타를 남기고 선수 생활 마감.'},{y:2022,text:'은퇴식과 함께 33번 영구결번.'}]}
@@ -39,7 +42,7 @@ const CLUB_LORE={
     ]},
   5:{since:1986,root:'1986년 대전 구단 창단 · 1994년 레드폭스 이름 사용',region:'대전·충청',identity:'강타자와 긴 이닝을 책임진 투수들의 전통을 가진 충청 구단.',fans:'성적이 어려운 해에도 대전의 야구를 지켜 온 끈질긴 응원.',
     titles:[{y:1999,kind:'ks'}],
-    events:[{y:1986,text:'대전을 연고로 리그 참가.'},{y:1988,text:'첫 한국시리즈 진출.'},{y:1994,text:'레드폭스 이름으로 새 시즌 시작.'},{y:1999,text:'구단 첫 한국시리즈 우승.'},{y:2025,text:'오랜 기다림 끝에 한국시리즈에 복귀해 준우승.'}],
+    events:[{y:1986,text:'대전을 연고로 리그 참가.'},{y:1988,text:'첫 한국시리즈 진출.'},{y:1994,text:'레드폭스 이름으로 새 시즌 시작.'},{y:1999,text:'구단 첫 한국시리즈 우승.'}],
     legends:[
       {id:'lore:DR:35',retiredNo:true,name:'염규백',no:35,pos:'유격수·1루수',career:'대전 1986–2005 · 2005년 은퇴',summary:'연습생에서 리그를 대표하는 거포로 성장한 노력의 상징.',events:[{y:1986,text:'연습생 신분으로 구단 입단.'},{y:1992,text:'3년 연속 홈런왕과 2년 연속 정규시즌 MVP.'},{y:1999,text:'구단 첫 한국시리즈 우승 기여.'},{y:2005,text:'은퇴와 함께 구단 첫 영구결번 지정.'}]},
       {id:'lore:DR:21',name:'허태겸',no:21,pos:'투수',career:'대전 1989–2009 · 2009년 은퇴',summary:'한 구단에서 210승을 쌓고 선발과 구원을 책임진 베테랑.',events:[{y:1999,text:'구단 첫 우승의 마운드 지탱.'},{y:2000,text:'노히트노런 달성.'},{y:2009,text:'통산 210승을 남기고 은퇴.'}]}
@@ -80,7 +83,7 @@ const CLUB_LORE={
 const CLUB_LORE_FIGS={
   0:[{ref:'lore:SC:41',tier:'leg'},{ref:'lore:SC:33',tier:'leg'},
     {id:'lore:SC:f1',tier:'leg',name:'석주완',role:'선수',pos:'투수',career:'서울 1993–1997·2002–2004',summary:'1994년 우승을 이끈 좌완 에이스. 마운드 위 기백으로 세대를 사로잡았다.'},
-    {id:'lore:SC:m1',tier:'leg',name:'도명환',role:'감독',pos:'감독',career:'코메츠 2023–2025',summary:'29년의 기다림을 끝내고 3년 사이 두 번의 우승을 안긴 감독.'},
+    {id:'lore:SC:m1',tier:'leg',name:'도명환',role:'감독',pos:'감독',career:'코메츠 2023–2025',summary:'29년의 기다림을 끝내고 2023년 한국시리즈 우승을 안긴 감독.'},
     {id:'lore:SC:f2',tier:'sym',name:'구명환',role:'선수',pos:'외야수',career:'서울 1997–2016',summary:'빠른 발과 정교한 타격으로 20년 가까이 외야를 지킨 프랜차이즈 스타.'},
     {id:'lore:SC:f3',tier:'sym',name:'나경수',role:'선수',pos:'유격수',career:'서울 1994–2004',summary:'1994년 신인 돌풍의 중심에 섰던 리드오프 유격수.'},
     {id:'lore:SC:f4',tier:'sym',name:'윤채성',role:'선수',pos:'외야수',career:'서울 1994–2004',summary:'고졸 신인으로 우승 타선에 합류한 호쾌한 왼손 타자.'},

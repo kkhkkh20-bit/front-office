@@ -6,7 +6,7 @@ const result=new Function('assert',built.engine+String.raw`
 withRng(112424,()=>{DEMO.on=false;buildWorld({lite:true});claimTeam(8);});
 const tests=[],check=(name,fn)=>{fn();tests.push({name,pass:true});};
 check('Ten franchise presets have verified pre-2026 title years and unique historical identities',()=>{
- const expected=[4,6,5,1,0,1,12,8,2,1],ids=new Set();
+ const expected=[3,6,5,1,0,1,12,8,2,1],ids=new Set(); /* club 0: 4 -> 3 (12-04: the 2025 title was dropped; 2025 is a simulated season, CLUB_LORE_SIM_FROM) */
  for(let tid=0;tid<10;tid++){
   const d=clubLoreFor(tid,true);assert.equal(d.titles.length,expected[tid]);assert.ok(d.since<=2025&&d.fans&&d.region);
   for(const t of d.titles)assert.ok(t.y<=2025&&['ks','league'].includes(t.kind));

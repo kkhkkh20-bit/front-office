@@ -14815,6 +14815,20 @@ T('[12-04 해외 시장 경험 스카우트] 스카우트 후보 열에 셋쯤�
   ok(scFam(s,r)===60,'경험 나라 이해도 '+scFam(s,r)); ok(scFam(s,other)<=20,'다른 나라 이해도 '+scFam(s,other));
   ok(scOvHome({id:'n1',nat:'jp'})===null,'현지 계약 스카우트는 따로(85)'); ok(new Set(H.filter(Boolean)).size>=4,'나라가 고루');
   ok(__rngCalls()===r0,'주 난수'); });
+T('[12-04 시작 전 우승 기록] 새 게임: 시뮬로 치른 시즌(2025~)의 우승은 G.history에서만 나온다. 시작 전 구단 역사(로어)의 우승·한국시리즈 결과가 그 해 시뮬 결과와 어긋나지 않고, 시뮬 우승 구단은 정확히 한 번만 우승으로 보인다',()=>{ fresh(); G.clubLore={v:1,cutoff:CLUB_LORE_CUTOFF,excluded:[]}; const r0=__rngCalls(), g0=JSON.stringify(G);
+  const ys=(G.history||[]).map(h=>h.y).filter(y=>y!=null); ok(ys.length&&Math.min(...ys)===CLUB_LORE_SIM_FROM,'첫 시뮬 시즌이 로어 경계와 다름 '+Math.min(...ys)+'/'+CLUB_LORE_SIM_FROM);
+  const H=G.history.filter(h=>h.y>=CLUB_LORE_SIM_FROM&&h.y<=CLUB_LORE_CUTOFF); ok(H.length>=1,'준비 실패: 시작 전 시뮬 시즌 없음');
+  for(const h of H){ let n=0;
+    for(const t of G.teams){ const L=clubLoreFor(t.id), lt=L?(L.titles||[]).filter(x=>x.y===h.y):[], ev=L?(L.events||[]).filter(e=>e.y===h.y&&/우승|한국시리즈/.test(e.text)):[];
+      ok(lt.every(()=>h.champ===t.id),h.y+' 로어 우승이 시뮬 결과와 다름: 구단 '+t.id+' (시뮬 우승 '+h.champ+', '+(h.order.findIndex(o=>o.tid===t.id)+1)+'위)'); ok(lt.length<=1,'같은 해 로어 우승 중복 '+t.id);
+      ok(ev.length===0||h.champ===t.id||h.runner===t.id,h.y+' 로어 연혁의 한국시리즈 결과가 시뮬과 다름: 구단 '+t.id+' '+(ev[0]&&ev[0].text));
+      const P=clubLoreFor(t.id,true); ok(!P||!(P.titles||[]).some(x=>x.y===h.y&&h.champ!==t.id),h.y+' 새 게임 구단 고르기 미리보기 우승이 시뮬과 다름: 구단 '+t.id); n+=(lt.length+(h.champ===t.id?1:0))>0?1:0; }
+    ok(n===(h.champ!=null?1:0),h.y+' 우승 구단 수 '+n+' (시뮬 우승 '+h.champ+')'); }
+  /* Future data guard: a static title or series line for a simulated season is filtered at read time. */
+  const D=CLUB_LORE[0], t0=D.titles, e0=D.events; try{ D.titles=t0.concat([{y:CLUB_LORE_SIM_FROM,kind:'ks'}]); D.events=e0.concat([{y:CLUB_LORE_SIM_FROM,text:'한국시리즈 우승.'},{y:CLUB_LORE_SIM_FROM,text:'새 응원가 발표.'}]);
+    const L=clubLoreFor(0), P=clubLoreFor(0,true); ok(!L.titles.some(x=>x.y>=CLUB_LORE_SIM_FROM)&&!P.titles.some(x=>x.y>=CLUB_LORE_SIM_FROM),'시뮬 시즌 로어 우승이 남음'); ok(L.events.length===e0.length+1&&L.events.some(e=>e.text==='새 응원가 발표.'),'결과가 아닌 연혁까지 지움');
+  } finally{ D.titles=t0; D.events=e0; }
+  ok(__rngCalls()===r0,'주 난수'); ok(JSON.stringify(G)===g0,'조회가 세계를 바꿈'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
