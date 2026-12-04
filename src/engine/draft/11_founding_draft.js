@@ -263,6 +263,7 @@ function doPick(pid){
   { G.sea.bonus=G.sea.bonus||{}; G.sea.bonus[pk.tid]=(G.sea.bonus[pk.tid]||0)+p.draft.bonus; } pk.pid=pid; d.cur++; try{ ddtExpire(); }catch(e){}
   chron('draft',`신인 ${dpkTxt(pk)} ${p.name}(${posLabel(p)}, ${p.age}세) 지명 · 계약금 ${money(p.draft.bonus)} · ${p.joinY}년 합류`,p.id,pk.tid,{source:'draft:'+d.y+':'+pk.no+':'+pk.rd+':'+pk.tid});
   if(mine&&p.father)try{ sonDrafted(p); }catch(e){} /* 옛 선수의 아들(11-09r) */
+  try{ famDrafted(p,pk.tid); }catch(e){} /* family tie: news/wire, affinity club morale (84d, every club) */
   if(p.gmVis&&p.gmVis.t===pk.tid&&p.gmVis.y===G.year)p.mor=clamp((p.mor??62)+4,0,100); try{ schTieDraftMood(p,pk.tid); }catch(e){} /* close to his high school (91c) */ /* 단장이 직접 찾아왔던 구단에 지명되면 조금 반긴다 */
   if(mine)addLog(`${dpkTxt(pk)}로 ${p.name}(${p.college?'대졸':'고졸'}·${posLabel(p)})을(를) 지명했습니다.`);
   if(pk.tid!==G.user&&(G.shortlist||[]).includes(pid)){ (d.lost=d.lost||[]).push({pid,tid:pk.tid,rd:pk.rd,no:pk.no,nm:p.name}); }

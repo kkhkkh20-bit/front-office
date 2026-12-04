@@ -14829,6 +14829,39 @@ T('[12-04 시작 전 우승 기록] 새 게임: 시뮬로 치른 시즌(2025~)�
     const L=clubLoreFor(0), P=clubLoreFor(0,true); ok(!L.titles.some(x=>x.y>=CLUB_LORE_SIM_FROM)&&!P.titles.some(x=>x.y>=CLUB_LORE_SIM_FROM),'시뮬 시즌 로어 우승이 남음'); ok(L.events.length===e0.length+1&&L.events.some(e=>e.text==='새 응원가 발표.'),'결과가 아닌 연혁까지 지움');
   } finally{ D.titles=t0; D.events=e0; }
   ok(__rngCalls()===r0,'주 난수'); ok(JSON.stringify(G)===g0,'조회가 세계를 바꿈'); });
+T('[가족 12-04] 야구인 가족: 새 게임 세계에는 없고 첫날·해마다 몇 명씩, 성이 같고 아버지·삼촌은 보관 기록·OB, 형은 현역, 주 난수 그대로',()=>{ DEMO.on=false; newGame(6); G.tut={done:true,step:99};
+  ok(G.famY==null&&!Object.values(G.players).some(p=>p.fam)&&!Object.values(G.amU.L).some(e=>e.fam),'새 게임 세계에 가족 관계가 생김');
+  G.arch=G.arch||{}; G.arch[990001]={id:990001,name:'탁무진',isP:false,pos:'SS',age:38,y:G.year-8,rows:Array.from({length:12},(_,i)=>({y:G.year-20+i,t:G.teams[0].id,pa:500,war:3})),aw:['MVP']};
+  const c0=__rngCalls(); const n0=famBoot(G.year,null,true); ok(__rngCalls()===c0,'가족 생성이 주 난수를 씀');
+  ok(n0>=6&&n0<=16,'첫 생성 수(4개 학년, 학년당 2~4명) '+n0); ok(G.famY===G.year&&famYear(G.year,[])===0,'같은 해 두 번 생성');
+  let tot=0; for(let y=1;y<=2;y++){ const b=G.famN||0; amYearStart(G.year+y); const d=(G.famN||0)-b; ok(d>=0&&d<=4,'한 해 새 가족 수 '+d); tot+=d; }
+  ok(tot>=2,'두 해 동안 새 가족이 거의 없음 '+tot);
+  const all=Object.values(G.players).filter(p=>p.fam).concat(Object.values(G.amU.L).filter(e=>e.fam)); ok(all.length>=8,'가족 관계 수 '+all.length);
+  for(const x of all){ const W=famWho(x.fam.k), nm=x.n||x.name; ok(W,'친척을 찾을 수 없음 '+x.fam.k); ok(nm[0]===W.n[0]&&nm!==W.n&&nm.slice(1)!==W.n.slice(1),'성이 다르거나 이름이 같음 '+nm+'/'+W.n);
+    const v=x.fam.k.slice(3); if(x.fam.rel==='brother'){ const q=G.players[+v]; ok(q&&!q.prospect&&q.team!=null,'형이 현역이 아님 '+x.fam.k); }
+    else ok(x.fam.k.startsWith('ob:')?(G.ob||[]).some(o=>o.id===v):!!(G.arch&&G.arch[v])||(G.ob||[]).some(o=>o.fid===+v),'아버지·삼촌이 보관 기록·OB에 없음 '+x.fam.k);
+    ok(['father','uncle','brother'].includes(x.fam.rel),'관계 종류 '+x.fam.rel); }
+  ok([...famKidsIdx().values()].every(L=>L.length<=2),'한 사람에게 셋 이상');
+  const e=Object.values(G.amU.L).find(e=>e.fam); const p=amMat(e); ok(p.fam&&p.fam.k===e.fam.k&&p.fam.rel===e.fam.rel&&p.fam!==e.fam,'지명 후보가 될 때 가족 관계가 빠짐');
+  /* the same career started again gives the same ties (own seed) */
+  const famAll=()=>JSON.stringify(Object.values(G.players).filter(p=>p.fam).concat(Object.values(G.amU.L).filter(e=>e.fam)).map(x=>[x.id,x.fam])), sig=famAll(); const S=JSON.stringify(G); G=JSON.parse(S); ok(famAll()===sig,'저장·불러오기 뒤 가족 관계가 바뀜'); });
+T('[가족 12-04] 야구인 가족: 좋아하는 인물·아버지 카드 목록, 구단 인연은 유저·AI 같은 규칙(FA 매력·지명 기분), 옛 저장은 관계 없음',()=>{ fresh(); const u=G.user, a=G.teams.find(t=>t.id!==u).id;
+  const dad=playersOf(a).find(q=>!q.foreign&&q.age>=27), p=playersOf(u).find(q=>!q.foreign&&q!==dad&&q.age<=26); ok(dad&&p,'준비');
+  ok(!famOf(p)&&famLikeRows('pl:'+p.id).length===0&&famFaPart(p,a)==null,'옛 저장(가족 없음) 선수에게 관계가 생김');
+  p.fam={k:'pl:'+dad.id,rel:'brother'}; G.famN=(G.famN||0)+1; _famC=null;
+  const L=relLikes('pl:'+p.id).like; ok(L[0]&&L[0].k==='pl:'+dad.id&&L[0].w==='형'&&L[0].link&&L[0].link.v===String(dad.id),'좋아하는 인물 첫 줄이 형이 아님 '+JSON.stringify(L[0]));
+  ok(relLikes('pl:'+dad.id).like.some(x=>x.k==='pl:'+p.id&&x.w==='동생'),'형의 좋아하는 인물에 동생이 없음');
+  const fa=tid=>faAppeal(p,tid).parts.find(x=>/^가족 인연/.test(x[0]));
+  ok(fa(a)&&fa(a)[1]===FAM_FA&&!fa(u),'형이 뛰는 AI 구단에만 FA 매력 '+JSON.stringify([fa(a),fa(u)]));
+  dad.team=u; _famC=null; ok(fa(u)&&fa(u)[1]===FAM_FA&&!fa(a),'형이 우리 구단이면 우리도 같은 크기 '+JSON.stringify([fa(u),fa(a)]));
+  p.draft={y:G.year,rd:1,no:3,nt:G.teams.length,tid:u}; for(const [tid,aff] of [[u,true],[a,false]]){ p.mor=60; famDrafted(p,tid); ok(p.mor===(aff?60+FAM_MOR:60),'지명 기분 '+tid+' '+p.mor); }
+  dad.team=a; _famC=null; p.mor=60; famDrafted(p,a); ok(p.mor===60+FAM_MOR,'AI 구단 지명도 같은 기분 '+p.mor); ok((G.wire||[]).some(w=>w.ref===p.id&&/의 동생/.test(w.t)),'AI 지명 소식 없음');
+  /* a retired club figure: the same clubs for every club rule */
+  const o=G.ob.find(o=>{ const k=famObKey(o); return k&&G.teams.some(t=>clubFigures(t.id).some(x=>x.src==='ob'&&x.ob===o.id&&x.tier!=='dis')); }); ok(o,'구단 인물 OB 없음');
+  p.fam={k:famObKey(o),rel:'father'}; G.famN++; _famC=null; const C=famClubs(p).map(c=>c.tid);
+  for(const t of G.teams){ const fig=clubFigures(t.id).some(x=>x.src==='ob'&&x.ob===o.id&&x.tier!=='dis'); if(fig)ok(C.includes(t.id),'구단 인물인데 인연 구단이 아님 '+t.id); }
+  ok(relLikes('pl:'+p.id).like[0].w==='아버지'&&famKids(famObKey(o)).some(c=>c.id===p.id&&c.where===tshort(p.team)),'아버지 카드 목록에 아들·소속이 없음');
+  G=JSON.parse(JSON.stringify(G)); _famC=null; const q=G.players[p.id]; ok(famOf(q).k===famObKey(o)&&relLikes('pl:'+q.id).like[0].w==='아버지','저장·불러오기 뒤 관계가 사라짐'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

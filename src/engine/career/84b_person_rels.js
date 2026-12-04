@@ -195,7 +195,8 @@ function relLikes(k,n){ n=n||3; if(!k)return {like:[],dis:[]}; const W=relWho(),
   if(k==='me'){ for(const o of relMeLiveKeys())if(!rows.some(r=>r.o===o)&&W.get(o))rows.push({o,e:R0[relPK('me',o)],v:relVal('me',o),who:W.get(o)}); }
   else if(!rows.some(r=>r.o==='me')&&relMeLive(k)!=null)rows.push({o:'me',e:R0[relPK('me',k)],v:relVal('me',k),who:W.get('me')});
   const mk=(r,pos)=>({k:r.o,n:r.who.n,r:r.who.r,w:relWhyWord(r.e,k,r.o,pos),link:r.who.link||null,me:!!r.who.me});
-  return {like:rows.filter(r=>r.v>=REL_LIKE).sort((x,y)=>y.v-x.v).slice(0,n).map(r=>mk(r,true)),dis:rows.filter(r=>r.v<=-REL_LIKE).sort((x,y)=>x.v-y.v).slice(0,n).map(r=>mk(r,false))}; }
+  let fam=[]; try{ fam=typeof famLikeRows==='function'?famLikeRows(k):[]; }catch(e){} /* family first (84d, owner 12-04) */
+  return {like:fam.concat(rows.filter(r=>r.v>=REL_LIKE&&!fam.some(f=>f.k===r.o)).sort((x,y)=>y.v-x.v).slice(0,Math.max(0,n-fam.length)).map(r=>mk(r,true))),dis:rows.filter(r=>r.v<=-REL_LIKE).sort((x,y)=>x.v-y.v).slice(0,n).map(r=>mk(r,false))}; }
 /* 인물 카드 키 → 사람(카드에 좋아하는·싫어하는 인물을 붙일 때) */
 function relCardPerson(k){ const P=String(k||'').split(':'), kind=P[0];
   try{ if(kind==='mgr')return {s:G.mgr[G.user],kind:'mgr'}; if(kind==='omgr')return {s:G.mgr[+P[1]],kind:'mgr'}; if(kind==='xmgr'){ const id=P.slice(1).join(':'); return {s:(G.mmarket||[]).find(x=>x.id===id)||(G.exMgr||[]).find(x=>x.id===id),kind:'mgr'}; }

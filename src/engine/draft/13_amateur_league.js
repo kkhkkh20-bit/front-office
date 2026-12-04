@@ -73,9 +73,9 @@ function amGrowAll(){ const U=amPipe(), FM=schFacMaps(); /* facility profile, ze
 function amYearStart(Y){ const U=amPipe(); if(U.yr!=null&&U.yr>=Y)return false;
   if(G.amL&&G.amL.y<Y){ try{ if(!G.amL.done)amSeasonEnd(G.amL); amLvDrift(G.amL); }catch(e){ console.error(e); } amFKeep(G.amL); G.amLp=amLiteRes(G.amL); delete G.amL; }
   if(U.yr!=null){ amGrowAll(); amSpecLate(); } U.yr=Y; try{ amFClean(Y); for(const a of AREA)for(const n of a.hs.concat(a.un))amFLv(n,Y,amLvOf(n),true); }catch(e){ console.error(e); } /* 부원 기록 보관·새 입학생의 학교 전력(13b_am_depth) */
-  amGenCohort(Y+2,false,AM_NH()); amGenCohort(Y+3,true,AM_NC());
+  const ids0=new Set(Object.keys(U.L)); amGenCohort(Y+2,false,AM_NH()); amGenCohort(Y+3,true,AM_NC()); const idsN=Object.keys(U.L).filter(k=>!ids0.has(k));
   try{ hsdNewYear(Y); hsdEnroll(Y); }catch(e){ console.error(e); } /* director's year roll + freshmen recruited Sep~Dec (13c_hs_dir, 13e_hs_recruit) */
-  for(const id in U.L)if(U.L[id].gy<Y)delete U.L[id]; return true; }
+  for(const id in U.L)if(U.L[id].gy<Y)delete U.L[id]; try{ famYear(Y,idsN); }catch(e){ console.error(e); } /* family ties among the new entrants (84d; off in world build, own seed) */ return true; }
 /* 처음 세계(새 게임)·예전 저장: 3년 전부터 시즌을 실제로 돌려 지금 학년까지의 기록을 만든다(그때부터 경기가 있었던 것처럼) */
 function amBoot(Y,minGy){ const U=amPipe(); if(U.yr!=null)return; const t0=Date.now(); const want=gy=>gy>=Y&&(minGy==null||gy>=minGy);
   for(let y=Y-3;y<=Y;y++){ if(y>Y-3)amGrowAll(); if(want(y+2))amGenCohort(y+2,false,AM_NH()); if(want(y+3))amGenCohort(y+3,true,AM_NC());
@@ -304,7 +304,7 @@ function amMat(e){ const ageS=e.c?22:18; const p=newPlayer({age:ageS,base:clamp(
   delete G.players[p.id]; p.id=e.id; G.players[p.id]=p; p.th=e.t; p.bt=e.b; p.velo=e.v; p.inj=e.inj;
   for(const k in e.r)p.r[k]=clamp(e.r[k],20,80); roundR(p); p.pot=clamp(Math.max(ovr(p),e.pot),20,80); p.prospect=true; p.school=e.s; p.area=e.a; p.region=(areaDef(e.a)||{}).reg||p.region; p.ht=e.ht; p.wt=e.wt;
   if(R()<AM_SL_P)p.amSl=R()<.5?'inj':'form'; /* 졸업 학년 부진(가벼운 부상·컨디션): 그해 아마 경기에서만 조금 못 하고, 능력·잠재력은 그대로. 어느 구단도 직접 보지 못한다 */
-  if(e.hidT)p.hidT=e.hidT; if(e.trO)p.amTrO=e.trO; if(e.ai){ p.amInj=e.ai; if(e.ig===e.gy)p.amIg=e.gy; } if(e.ty)p.amTy=e.ty; if(e.amObs)p.amObs=e.amObs; if(e.sp)p.sp=e.sp; if(e.vm)p.vm=e.vm; if(e.obsD!=null)p.obsD=e.obsD; if(e.obsDT)p.obsDT={...e.obsDT}; if(e.obsDTid!=null)p.obsDTid=e.obsDTid; if(e.fw)p.amFw=e.fw; if(e.u18)p.u18=e.u18; if(e.spec)p.spec=e.spec; else delete p.spec; /* specialist tag follows the amateur entry (22e_body) */
+  if(e.hidT)p.hidT=e.hidT; if(e.trO)p.amTrO=e.trO; if(e.ai){ p.amInj=e.ai; if(e.ig===e.gy)p.amIg=e.gy; } if(e.ty)p.amTy=e.ty; if(e.amObs)p.amObs=e.amObs; if(e.sp)p.sp=e.sp; if(e.vm)p.vm=e.vm; if(e.obsD!=null)p.obsD=e.obsD; if(e.obsDT)p.obsDT={...e.obsDT}; if(e.obsDTid!=null)p.obsDTid=e.obsDTid; if(e.fw)p.amFw=e.fw; if(e.u18)p.u18=e.u18; if(e.spec)p.spec=e.spec; else delete p.spec; if(e.fam)p.fam={...e.fam}; /* family tie (84d) */ /* specialist tag follows the amateur entry (22e_body) */
   p.amR={}; for(const k in e.r)p.amR[k]=e.r[k]; p.amY=e.y.map(r=>amRowObj(e,r)).sort((a,b)=>a.y-b.y); for(const r of p.amY){ if(e.ig===r.y)r.inj=1; } amTotFix(p); p.amV=3; p.amSim=1;
   delete p.delivery; if(p.isP)p.delivery=pitchDelivery(p); p.schoolHue=Math.floor(u01('sh',p.school)*360); p.amLevel=''; return p; }
 /* 지명 준비가 끝난(완성형 등) 뒤: 1군 능력이 바뀐 항목은 아마 능력도 맞춘다(바닥 20 아래는 아마 능력 그대로) */

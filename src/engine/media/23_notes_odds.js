@@ -117,7 +117,7 @@ function storySeasonCounter(p,repair=false){const h=seasonTotal(p,G.year,'1군')
 function storyCountersMigrate(){let n=0;for(const p of Object.values(G.players||{})){const before=JSON.stringify([p.cum,p.fl,p.sct]);cumInit(p);storySeasonCounter(p,true);if(JSON.stringify([p.cum,p.fl,p.sct])!==before)n++;}return n;}
 function storyGame(p,x,day,opp,dec,game){ // 1군 경기 하나가 끝난 뒤
   cumInit(p); const f=p.fl, c=p.cum; const vs=`${dmd(day)} vs ${tshort(opp)}`;
-  if(!f.deb){ f.deb=1; story(p,`1군 데뷔 · ${vs}`,'debut'); }
+  if(!f.deb){ f.deb=1; story(p,`1군 데뷔 · ${vs}`,'debut'); try{ famDebut(p); }catch(e){} }
   const add=(k,v)=>{ if(!v)return; const b=c[k]; c[k]+=v; for(const m of MILE[k]) if(b<m&&c[k]>=m){ story(p,`통산 ${m}${MILEK[k]} 달성 · ${vs}`,'mile'); try{const emit=()=>featAdd('mile',p,`통산 ${m}${MILEK[k]}`,{vs,maj:m>=({hr:400,h:2000,w:150,sv:300,so:2000,hld:200,rbi:1000,sb:400})[k]});if(['hld','rbi','sb'].includes(k)||k==='h'&&m===3000)withRng(rngHash('careerMile',p.id,G.year,day,k,m),emit);else emit();}catch(e){} } };
   { const S=storySeasonCounter(p); const up=(k,v,ms,txt)=>{ if(!v||G.ps&&G.ps.cur&&period()==='post')return; const b=S[k]; S[k]+=v; for(const m of ms)if(b<m&&S[k]>=m){ story(p,`시즌 ${m}${txt} · ${vs}`,'mile'); if(G.user!=null)wire('기록',`${p.name}(${tshort(p.team)}) 시즌 ${m}${txt} 달성`,{tid:p.team,ref:p.id}); if(p.team===G.user&&G.pr)news('선수',`${p.name}, 시즌 ${m}${txt} 고지`,`${p.name}이(가) ${vs} 경기에서 올 시즌 ${jEulReul(m+txt)} 채웠습니다. 구단 기록에 이름을 올립니다.`,2,{ref:p.id}); } }; /* 실제 기록은 이 호출 뒤 반영된다. 지금까지의 시즌 합계에서 이번 경기만 한 번 더한다. */
     if(p.isP){ up('w',dec.w===p.id?1:0,[20],'승'); up('sv',dec.sv===p.id?1:0,[40],'세이브'); } else { up('h',x.h||0,[200],'안타'); up('hr',x.hr||0,[40,50],'홈런'); } }
