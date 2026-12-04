@@ -75,3 +75,11 @@ Object.assign(A,{
       if(G.res||G.live){closeSheets();UI.tab='home';UI.mail=null;}else if(G.stops.length){closeSheets();stopsOpen();}else{closeSheets();UI.mail=null;UI.fromMail=null;UI.tab='inbox';UI.mf='all';UI._ibEnd=true;UI.ibSel=null;UI.ibOpen=null;}
       if(G.dig&&G.dig.games?.length&&!G.res&&!G.live)UI.wkres={from:G.dig.from,to:G.dig.to,rk0:G.dig.rk};save();render();window.scrollTo(0,0);});},
 });
+
+/* owner 12-04 (탭 정리): fixed section row actions (01b secRow / secMenuOpen / ovsRow) */
+Object.assign(A,{ ovGo(v){ const [k,x]=String(v).split(':'); UI.it=UI.it||{}; if(k==='h'){ UI.it.ovlv='stand'; UI.it.ovlh=x; } else UI.it.ovlv=x; render(); },
+  secgo(v,el){ const [tab,s,a,x]=String(v).split('|'); const here=UI.tab===tab&&curSub(tab)===s;
+    if(!a&&here&&secItems(tab,s)&&!(el&&el.closest&&el.closest('.sec-menu'))){ const b=el&&el.closest?el.closest('button'):null; return secMenuOpen(tab,s,b); } /* the active tab with a ▾ opens its menu */
+    secMenuClose(); if(!here){ if(tab==='league')A.lseg(s); else A.go(tab+':'+s); } if(a&&A[a])A[a](x); },
+  secmenu(v,el){ const [tab,s]=String(v).split('|'); secMenuOpen(tab,s,el&&el.closest?el.closest('button'):null); },
+  secsel(v){ const [a,x]=String(v).split('|'); if(A[a])A[a](x); } });

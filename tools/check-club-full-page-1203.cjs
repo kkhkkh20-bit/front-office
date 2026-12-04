@@ -30,7 +30,9 @@ const OUT=process.env.CLUB_FULL_1203_OUT||path.join(os.tmpdir(),'club-full-page-
   const walk=async(tag,grid)=>{await page.locator(grid).first().waitFor();await fit(tag+' home');assert.ok(await pure(),tag+': render changes the game');await page.screenshot({path:path.join(OUT,`${tag}-home-${width}.png`)});
    for(const v of (await tabs()).slice(1)){await page.locator(`nav.club-page-tabs button[data-v="${v}"]:visible`).first().click();await page.waitForTimeout(120);await fit(tag+' '+v);assert.equal(await page.locator('nav.club-page-tabs button.on').first().getAttribute('data-v'),v);assert.ok(await pure(),tag+' '+v+': render changes the game');await page.screenshot({path:path.join(OUT,`${tag}-${v}-${width}.png`)});}
    await page.locator(`nav.club-page-tabs button:visible`).first().click();await page.locator(grid).first().waitFor();};
-  const back=async()=>{await page.locator('[data-a="clubBack"]:visible').first().click();await page.waitForTimeout(100);};
+  /* owner 12-04: PC has no in-page back button; the top-left ‹ (fmBack) goes back. Phones keep their own */
+  const backBtn=async a=>{const b=page.locator(`[data-a="${a}"]:visible`);if(await b.count())return b.first();return page.locator('[data-a="fmBack"]:visible').first();};
+  const back=async()=>{await (await backBtn('clubBack')).click();await page.waitForTimeout(100);};
 
   await t('domestic other club from the standings: our 구단 정보 cards, flat club tabs, ‹ 이전 back to standings',async()=>{
    await page.evaluate(()=>{A.go('league:stand');A.lteam('1');});await page1(await page.evaluate(()=>tname(1)),'teamInspectTab');
@@ -63,7 +65,7 @@ const OUT=process.env.CLUB_FULL_1203_OUT||path.join(os.tmpdir(),'club-full-page-
    assert.ok(await page.locator('main.content .sch-fmx .am-sch-r tr').count()>0,'roster rows on the school page');
    await walk('school','main.content>.sch-fmx');
    await page.locator('main.content .sch-fmx [data-a="amP"]').first().click();await page.waitForTimeout(150);assert.equal(await page.evaluate(()=>UI.tab+':'+UI.lseg+':'+(UI.amP!=null)),'league:am:true','school player opens in the 고교·대학 view');
-   await page.locator('[data-a="amBack"]:visible').first().click();await page.waitForTimeout(150);assert.equal(await page.evaluate(()=>schPageName()),school,'player back returns to the school page');
+   await (await backBtn('amBack')).click();await page.waitForTimeout(150);assert.equal(await page.evaluate(()=>schPageName()),school,'player back returns to the school page');
    await back();assert.equal(await page.evaluate(()=>UI.tab+':'+UI.lseg),'league:am');});
   await t('university team: no club-ties tab',async()=>{const u=await page.evaluate(()=>{const n=Object.keys(amCols())[0];A.amSch(n);return n;});await page1(u,'schTab');assert.deepEqual(await tabs(),['home','roster','res']);await fit('university');await page.screenshot({path:path.join(OUT,`university-${width}.png`)});});
   await t('entry points: teamInspect, lteamGo, ovlPerson/ovCardOpen ovc:, a stale ovc: card, amSch; lteamRos keeps the roster route',async()=>{
