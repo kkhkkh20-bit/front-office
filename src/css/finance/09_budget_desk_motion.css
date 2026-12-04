@@ -258,3 +258,6 @@ button.chipn.lk{cursor:pointer;font:inherit;font-size:12px}button.chipn.lk:hover
 
 /* owner 12-04 (phone): the same two views as PC (목표·요청 / 평가 기록·재정) in the one section row, instead of the section name repeated as a tab */
 @media(max-width:1099px){ .own-d.v-main>:is(.own-plan,.own-fin,.own-req,.own-dat){display:none!important} .own-d.v-rec>:is(.own-goal,.own-fb,.own-adj){display:none!important} }
+/* owner 12-04 ("초록색 두꺼운 바 뭐야?"): 구단주 신뢰 한 줄은 색 상자가 아니라 글자 한 줄로 (신뢰 숫자는 바로 위에 있다) */
+#app .own-sum{background:none!important;color:var(--muted)!important;padding:2px 0!important;font-size:12.5px;border-radius:0;min-height:0;height:auto}
+#app .own-sum b{color:var(--warn)}#app .own-sum.good b{color:var(--good)}#app .own-sum.bad b{color:var(--bad)}
