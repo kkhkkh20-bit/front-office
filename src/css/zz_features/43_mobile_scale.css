@@ -37,3 +37,4 @@
 #app .mgr-cw .mgr-md-h{margin:0}
 #app .mgr-cards-h{margin:0 0 8px}
 @media(max-width:699px){#app .mgr-cards{grid-template-columns:1fr}}
+#app .mpl-pick>.chips{flex:1 1 0;min-width:0} /* 12-04: 받아 둘 약속 label sits inline with its chips (also inside the manager cards) */
