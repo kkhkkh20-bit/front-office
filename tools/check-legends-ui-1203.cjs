@@ -26,7 +26,7 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
    const fit=async tag=>{ const m=await page.evaluate(()=>({sw:document.documentElement.scrollWidth,cw:document.documentElement.clientWidth,sh:document.documentElement.scrollHeight,ch:document.documentElement.clientHeight}));
     assert.ok(m.sw<=m.cw+1,`${width} ${tag}: horizontal overflow ${m.sw}>${m.cw}`); if(width>=1100)assert.ok(m.sh<=m.ch+1,`${width} ${tag}: page scroll ${m.sh}>${m.ch}`);
     if(process.env.SHOT){fs.mkdirSync(process.env.SHOT,{recursive:true});await page.screenshot({path:path.join(process.env.SHOT,`legends-${tag}-${width}.png`)});} };
-   const open=async()=>{ if(width>=1100)await page.evaluate(()=>A.itab('clubppl:leg')); else await page.locator('button.ws-page',{hasText:'구단 레전드'}).first().click(); };
+   const open=async()=>{ if(width>=1100)await page.evaluate(()=>A.itab('clubppl:leg')); else await page.evaluate(()=>[...document.querySelectorAll('button.ws-page')].find(b=>/구단 레전드/.test(b.textContent)).click()); }; /* old: clicked the visible ws-page button; new (12-04 탭 정리): the group switch is a .ws-sel select driving hidden buttons */
    await open();
    const box=page.locator('.leg-box').first(); await box.waitFor();
    const text=await box.innerText(); assert.ok(text.includes(name)&&text.includes('최근 발언')&&text.includes('영구결번'),'legends block content: '+text.slice(0,200));
@@ -38,7 +38,7 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
    /* owner 12-03: FM tiers. The legends tab groups every club figure by tier; the 구단 인물 tab (phone: card) shows three columns */
    const t2=await page.locator('.leg-box').first().innerText(); for(const w of ['전설적인 선수','상징적인 인물','좋아하는 인물','싫어하는 인물'])assert.ok(t2.includes(w),'tier heading '+w);
    assert.ok(t2.includes('위상훈')&&t2.includes('감독'),'lore manager in the tiered list');
-   if(width>=1100)await page.evaluate(()=>A.itab('clubppl:fig')); else await page.locator('button.ws-page',{hasText:'구단 인물'}).first().click();
+   if(width>=1100)await page.evaluate(()=>A.itab('clubppl:fig')); else await page.evaluate(()=>[...document.querySelectorAll('button.ws-page')].find(b=>/구단 인물/.test(b.textContent)).click()); /* old→new: see open() */
    const cols=page.locator('.fig-cols').first(); await cols.waitFor(); assert.equal(await cols.locator('.fig-col').count(),4,'four columns');
    const ct=await cols.innerText(); assert.ok(ct.includes('위상훈')&&ct.includes('윤도겸')&&ct.includes(name),'figure columns: '+ct.slice(0,200)); await fit('fig');
    await page.evaluate(()=>{ closeSheets(); A.lteamRos('6'); A.itab('roster:home'); A.itab('clubppl:fig'); });
