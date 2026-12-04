@@ -12,7 +12,10 @@ function clubLoreFor(tid,preview=false){
        displaying an imported dynasty there could contradict played history. */
     if(!G.clubLore||(G.clubLore.excluded||[]).includes(id))return null;
   }
-  return {...D,tid:id,cutoff:CLUB_LORE_CUTOFF};
+  /* Simulated seasons (>= CLUB_LORE_SIM_FROM) take their results from G.history only: the static titles
+     and title/series events for those years are never shown, so lore and standings cannot disagree. */
+  const simRes=e=>e&&e.y>=CLUB_LORE_SIM_FROM&&/우승|준우승|한국시리즈|포스트시즌|가을야구|정규시즌/.test(e.text||'');
+  return {...D,titles:(D.titles||[]).filter(x=>x.y<CLUB_LORE_SIM_FROM),events:(D.events||[]).filter(e=>!simRes(e)),tid:id,cutoff:CLUB_LORE_CUTOFF};
 }
 function clubLorePerson(id){
   if(typeof id!=='string'||!id.startsWith('lore:'))return null;
