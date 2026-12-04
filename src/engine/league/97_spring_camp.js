@@ -83,10 +83,11 @@ function sprcFree(tid){ const c=opsFunds(tid); /* owner 12-02: camps are running
 function sprcBook(lvl,k){ if(G.unemp)return '구단을 맡고 있지 않습니다.'; if(!sprcOpen())return '캠프 장소는 11월부터 1월 24일까지 정합니다.'; lvl=+lvl; const D=(lvl===1?SPRC1:SPRC2)[k]; if(!D)return '없는 장소입니다.';
   const P=sprcPlan(G.user), key=lvl===1?'s1':'s2'; if(P[key]===k)return ''; if(sprcTaken(lvl,k)>=D.sl&&!sisSite(G.user,lvl,k))return `${D.l}은(는) 이미 다른 구단으로 꽉 찼습니다.`; /* 자매구단이 자리를 마련해 준다 */
   const f=P.fail[lvl+k]; if(f!=null&&G.day-f<7)return `${D.l} 측과 협상이 결렬된 지 얼마 안 됐습니다. ${7-(G.day-f)}일 뒤 다시 시도할 수 있습니다.`;
-  const o=sprcOdds(G.user,lvl,k),old=P[key]&&P['c'+lvl]||0; if(sprcFree(G.user)+Math.round(old*.7)<o.c)return `캠프 예약 자금이 부족합니다(${money(o.c)} 필요).`;
+  const o=sprcOdds(G.user,lvl,k),old=P[key]&&P['c'+lvl]||0; if(sprcFree(G.user)+Math.round(old*.7)<o.c)return `캠프 예약 자금이 부족합니다(${money(o.c)} 필요, 쓸 수 있는 운영비 ${money(Math.max(0,sprcFree(G.user)))}).${team(G.user).indie?'':' 재정 › 예산 조정 ▾에서 영입 예산을 운영비로 옮길 수 있습니다(구단주 승인 한도 안).'}`;
   if(R()>=o.q){ P.fail[lvl+k]=G.day; return `${D.l} 예약 협상이 결렬됐습니다. 현지 측이 다른 구단과 먼저 이야기 중이라고 합니다. 7일 뒤 다시 시도하거나 다른 곳을 잡으세요.`; }
   const back=sprcRefund(G.user,P,lvl); sprcCharge(G.user,P,lvl,k,o.c); if(P.s1&&P.s2)P.pgN=Math.min(P.pgN,sprcPgCap(P));
-  addLog(`스프링캠프 ${lvl}차 장소: ${D.l} 예약(추가 비용 ${money(o.c)}${old?`, 이전 예약 위약금 ${money(old-back)}`:''}).`); return ''; }
+  let mvd=0; try{ mvd=b3IndieCover(G.user); }catch(e){} /* cafe 12-04: independent club, 운영비 short -> covered from 영입 money left at once */
+  addLog(`스프링캠프 ${lvl}차 장소: ${D.l} 예약(추가 비용 ${money(o.c)}${old?`, 이전 예약 위약금 ${money(old-back)}`:''}).${mvd?` 운영비가 모자라 영입 예산 ${money(mvd)}을(를) 운영비로 옮겼습니다(독립구단은 세 예산이 모두 구단 현금이라 자유롭게 옮깁니다).`:''}`); return ''; }
 function sprcSetInt(k){ if(!SPRC_INT[k])return '없는 강도입니다.'; if(!sprcOpen())return '훈련 강도는 캠프 시작 전에 정합니다.'; sprcPlan(G.user).int=k; return ''; }
 function sprcSetPg(n,lv){ if(!sprcOpen())return '연습경기는 캠프 시작 전에 잡습니다.'; const P=sprcPlan(G.user); if(n!=null&&n!==''){ if(!SPRC_PGN.includes(+n)&&+n!==sprcPgCap(P))return '선택할 수 없는 경기 수입니다.'; if(!P.s1||!P.s2)return '먼저 1·2차 캠프 장소를 정하세요.'; if(+n>sprcPgCap(P))return `지금 장소에서는 최대 ${sprcPgCap(P)}경기까지 가능합니다.`; P.pgN=+n; } if(lv&&SPRC_LV[lv])P.pgLv=lv; return ''; }
 /* 다른 구단 예약: 11월엔 드문드문, 12월엔 많이, 1월이면 거의 다 끝난다 */
