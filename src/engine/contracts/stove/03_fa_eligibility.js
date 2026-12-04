@@ -51,12 +51,13 @@ function faUpcoming(p0){ if(G.rolled===G.year||(G.fa&&G.fa.y0===G.year))return [
     let why=null, sure=true; const svcEnd=(p.svc||0)+(faSvcOk(p)?1:0);
     let free=false; /* 옵트아웃·구단 옵션 포기로 나오는 선수: 실제 공시(offseason)와 같은 규칙으로 재자격 기간을 면제하고 신청도 확정(검수 11-09r) */
     if(p.faC){ const out=ctOn(p)&&p.pOut&&!p.pOut.used&&p.pOut.y<=G.year&&(p.yrs||0)>1&&pOutDecide(p,faSvcOk(p)?1:0); /* 스토브리그처럼 올해 등록일수까지 센다(검수 11-09zzb) */ if((p.yrs||0)>1&&!out)continue;
-      if(!out&&p.cOpt&&!p.cOpt.used&&ctOn(p)){ if(p.cOpt.dec??cOptAI(p))continue; /* 실행할 구단 옵션: FA가 아니라 계약 연장 */ free=true; }
+      let opt=false; if(!out&&p.cOpt&&!p.cOpt.used&&ctOn(p)){ if(p.cOpt.dec??cOptAI(p))continue; /* 실행할 구단 옵션: FA가 아니라 계약 연장 */ free=true; opt=true; }
+      if(!out&&!opt&&!p.ext&&faRqWait(p,G.year))continue; /* owner 12-04: FA deal ends before re-qualification -> stays a reserve, not an upcoming FA (same rule as offseason) */
       if(out||!p.ext&&(p.yrs||0)<=1)free=true; why=out?'out':'end'; }
     else if((p.svc||0)>=faSvc(p))why='re';
     else if((p.svc||0)===faSvc(p)-1){ why='svc'; sure=faSvcOk(p); if(!sure&&G.regTrk===G.year&&(p.svcD||0)+regN(p)+Math.max(0,(G.cal&&G.cal.end||G.day)-Math.max(G.day,(G.cal&&G.cal.open||G.day)-1))<145)continue; }
     else continue;
-    if(why!=='svc'&&svcEnd<faSvc(p))continue; if(p.lastFA!=null&&G.year-p.lastFA<4&&!free&&p.faHold==null)continue; if(ovsRetLock(p,G.year))continue; /* posting returnee FA clock (cafe 12-03) */
+    if(why!=='svc'&&svcEnd<faSvc(p))continue; if(p.lastFA!=null&&G.year<faRqY(p)&&!free&&p.faHold==null)continue; if(ovsRetLock(p,G.year))continue; /* posting returnee FA clock (cafe 12-03) */
     L.push({p,why,sure,dp:free?(why==='out'||p.cOpt&&!p.cOpt.used&&ctOn(p)?1:faCtEndP(p)):faDeclP(p)}); }
   return L; }
 function faCapLimit(F=G.fa){ if(!F)return 2; if(F.cap===2||F.cap===3)return F.cap; return new Set([...(F.pool||[]),...(F.results||[]).map(r=>r.id)]).size>20?3:2; }
