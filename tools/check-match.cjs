@@ -1,3 +1,4 @@
+/* owner 12-04: PC has no in-page detail back bar; the top-left ‹ (fmBack) goes back (old: .detail-back) */
 /* 3D 구장·동작은 check-match3d.cjs에서, 이 검사는 WebGL 대체 중계와 기록 UI를 확인한다. */
 /* 경기 대시보드: 실제 경기 기록으로 재생·시간 경계·화면 배치·상세 복귀를 확인한다. */
 const assert=require('node:assert/strict');
@@ -73,7 +74,7 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
     r=await page.evaluate(()=>{const c=UI.cast,g=G.games[0];castJump(0,false);const a=document.querySelector('#cs-sa').textContent,b=document.querySelector('#cs-sh').textContent;A.castTeam('a');const away=document.querySelector('#md-roster').dataset.team==='a';castJump(g.pbp.length,false);const end=document.querySelector('#cs-sa').textContent===String(g.as)&&document.querySelector('#cs-sh').textContent===String(g.hs);castJump(3,false);const p=g.box.h.bat[0].id;A.castPlayer(p);return {a,b,away,end,profile:!!document.querySelector('.pf-overview'),sidebar:!document.documentElement.classList.contains('cast-page-open')&&getComputedStyle(document.querySelector('.fmside,.rail')).display!=='none'};});
     check(r.a==='0'&&r.b==='0'&&r.away&&r.end&&r.profile&&r.sidebar,'처음/끝/팀 전환/선수 상세 연결 실패');
     /* CI 11-25: under load the profile's back button appeared after the 1.5 s click window, so the click was skipped. Wait for it, then for the restored cast state. */
-    await page.locator('.detail-back').click({timeout:15000}).catch(()=>{});
+    await page.locator('.detail-back:visible,[data-a="fmBack"]:visible').first().click({timeout:15000}).catch(()=>{});
     await page.waitForFunction(()=>!!UI.cast&&UI.cast.k===3&&!UI.cast.play&&!!document.querySelector('.match-dashboard')&&document.documentElement.classList.contains('cast-page-open'),null,{timeout:15000}).catch(()=>{});
     r=await page.evaluate(()=>({back:!!UI.cast&&UI.cast.k===3&&!UI.cast.play,visible:!!document.querySelector('.match-dashboard'),full:document.documentElement.classList.contains('cast-page-open')&&getComputedStyle(document.querySelector('.fmside,.rail')).display==='none'}));check(r.back&&r.visible&&r.full,'선수 상세에서 같은 재생 시점으로 복귀 실패');
     await page.evaluate(()=>A.castClose(true));check(await page.locator('.cast').count()===0&&await page.evaluate(()=>!document.documentElement.classList.contains('cast-page-open')&&getComputedStyle(document.querySelector('.fmside,.rail')).display!=='none'),'중계 종료 실패');

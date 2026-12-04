@@ -289,3 +289,4 @@ main.ws-frame>.authx.ws-own{flex:1;min-height:0;overflow:auto;overscroll-behavio
 #app .in-ctl.chips>button{min-height:30px!important;height:30px;padding:0 10px!important;font-size:12.5px;border-radius:15px;white-space:nowrap}
 #app .in-ctl-row{display:flex;justify-content:flex-end;margin:0 0 6px}
 #app .ws-pages[hidden]{display:none!important}
+#app .in-tools{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}#app .in-tools :is(select,.btn,button){height:30px;min-height:30px;font-size:12.5px}#app .in-tools label{font-size:12px;color:var(--muted)}

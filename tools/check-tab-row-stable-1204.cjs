@@ -14,17 +14,18 @@ const {build}=require('./build.cjs'),{chromium}=require('playwright'),{startHtml
   await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
   await page.evaluate(()=>{DEMO.on=false;withRng(112724,()=>{buildWorld({lite:true});claimTeam(6);});ovsWorldStart();wpsMigrate();G.tut={done:true,step:99};G.medSet=true;G.evs=[];G.stops=[];UI.title=false;UI.trimHidden=true;G.day=KD(5,10);render();});
   const side=await page.evaluate(()=>FM_SIDE.flat().map(x=>x[0]));
-  const ROW='.fm-sub nav.sec-row,main.content nav.sec-row';
+  const ROW='.fm-sub nav.subtabs:not(.pf-subtabs),main.content nav.sec-row'; /* PC: any shell-row nav (sections, 소식함, 선수단); phones: the section row */
   const state=()=>page.evaluate(ROW=>{const nav=document.querySelector(ROW);const vis=e=>e.getClientRects().length>0;
    const strips=[...document.querySelectorAll('main.content .seg.itabs,main.content [role="tablist"],main.content nav.subtabs:not(.sec-row),main.content .ws-pages:not([hidden])')].filter(vis).filter(b=>!b.closest('.in-ctl,.fbox,.hw-panel,.sf-c,.tc-card')&&b.querySelectorAll('button').length>1);
-   return nav?{row:[...nav.querySelectorAll(':scope>button')].map(b=>b.textContent.replace(/\s+/g,' ').trim()),on:nav.querySelectorAll(':scope>button.on').length,menus:[...nav.querySelectorAll(':scope>button .sec-dd')].length,strips:strips.length,backs:innerWidth>=1100?[...document.querySelectorAll('main.content [data-a],.fm-sub [data-a]')].filter(b=>vis(b)&&['amBack','clubBack','ibReturn','lteamGo','backTo'].includes(b.dataset.a)&&/[‹←◀]/.test(b.textContent)).length:0}:null;},ROW);
+   const extras=[...document.querySelectorAll('.fm-sub>*')].filter(e=>vis(e)&&!e.matches('nav.sec-row,nav.subtabs,.fm-hsep,i')).length; /* owner 12-04: the shell row holds tabs only (budget/record chips and ? live in .fm-meta) */
+   return nav?{extras,row:[...nav.querySelectorAll(':scope>button')].map(b=>b.textContent.replace(/\s+/g,' ').trim()),on:nav.querySelectorAll(':scope>button.on').length,menus:[...nav.querySelectorAll(':scope>button .sec-dd')].length,strips:strips.length,backs:innerWidth>=1100?[...document.querySelectorAll('main.content [data-a],.fm-sub [data-a]')].filter(b=>vis(b)&&['amBack','clubBack','ibReturn','lteamGo','backTo'].includes(b.dataset.a)&&/[‹←◀]/.test(b.textContent)).length:0}:null;},ROW);
   for(const k of side){
    await page.evaluate(k=>{closeSheets();UI.clubInspect=null;UI.clubExt=null;const [a,t,s]=k.split(':');if(a==='go')A.go(t+':'+s);else A.tab(t);},k);await page.waitForTimeout(120);
    const s0=await state(); if(!s0)continue; checks++;
    const tag=width+' '+k;
    if(new Set(s0.row).size!==s0.row.length)bad(tag+': duplicate labels '+s0.row.join(' | '));
    if(s0.on!==1)bad(tag+': '+s0.on+' highlighted tabs');
-   if(s0.strips)bad(tag+': '+s0.strips+' tab strip(s) left in the page');if(s0.backs)bad(tag+': '+s0.backs+' in-page back button(s) on PC (the top-left ‹ goes back)');
+   if(s0.strips)bad(tag+': '+s0.strips+' tab strip(s) left in the page');if(s0.extras)bad(tag+': '+s0.extras+' non-tab control(s) in the shell row');if(s0.backs)bad(tag+': '+s0.backs+' in-page back button(s) on PC (the top-left ‹ goes back)');
    for(let i=0;i<s0.row.length;i++){
     await page.evaluate(([ROW,i])=>{const b=document.querySelectorAll(ROW.split(',').map(x=>x+'>button').join(','))[i];b&&b.click();},[ROW,i]);await page.waitForTimeout(100);
     await page.evaluate(()=>secMenuClose&&secMenuClose());
