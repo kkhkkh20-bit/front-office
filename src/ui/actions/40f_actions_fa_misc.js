@@ -28,8 +28,6 @@ Object.assign(A,{
   cmode(v){ UI.cmode=v; UI.it=UI.it||{}; UI.it.coach=v==='other'?'po':'mk'; UI.poachMsg=null; render(); },
   poach(v){ const [t,k,to]=v.split(':'); UI.poachMsg=poachCoach(+t,k,to); note('감독',UI.poachMsg); save(); render(); },
   mgrDir(v){ const [k,on]=v.split(':'); UI.dirMsg=setMgrDir(k,on==='1'); note('감독',UI.dirMsg); save(); render(); },
-  proleLock(v,el){ if(UI.advRun){ toast('진행을 먼저 멈춰 주세요.'); render(); return; } const id=+(el&&el.dataset.listX); if(!id)return; const t=proleSet(id,v); UI.prlMsg=t||''; UI.prlOpen=true; save(); render(); },
-  prlToggle(){ UI.prlOpen=!UI.prlOpen; render(); },
   spRotationSize(v,el){ if(UI.advRun){ if(el)el.value=String(spRotationSize(G.user)); toast('진행을 먼저 멈춰 주세요.'); return; } const msg=setSpRotationSize(+v); note('감독',msg); save(); render(); },
   pitchArg(v){ const st=UI.pitch; if(!st)return; const i=st.args.indexOf(v); if(i>=0)st.args.splice(i,1); else { st.args.push(v); if(st.args.length>2)st.args.shift(); } renderSheet(); },
   pitchCmt(v){ const st=UI.pitch; if(!st)return; const i=st.cmts.indexOf(v); if(i>=0)st.cmts.splice(i,1); else st.cmts.push(v); renderSheet(); },

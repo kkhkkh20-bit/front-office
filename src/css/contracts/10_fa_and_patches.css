@@ -398,5 +398,3 @@ a.pl,a.tl{color:inherit;text-decoration:underline;text-decoration-color:rgba(143
 /* PC: 두 칸이 위 줄 탭으로 올라가면 이름과 숫자 사이를 띄우고 기울임 없이 */
 .fm-sub nav button>span+b{margin-left:5px;font-weight:700}.fm-sub nav button>b i{font-style:normal;opacity:.7}
 .fm-sub nav button>b.warn{color:var(--warn)}.fm-sub nav button>b.good{color:var(--good)}
-/* pitcher role locks (cafe 12-04) */
-.prl{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:8px 10px;margin:6px 0}.prl-h{all:unset;cursor:pointer;display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;width:100%}.prl:not(.on)>.prl-b{display:none}.prl-b{min-width:0}.prl-list{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;max-height:260px;overflow-y:auto;min-width:0}.prl-row{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(96px,130px);gap:8px;align-items:center;min-width:0}.prl-row>span,.prl-row>button{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;min-width:0}.prl-row select{width:100%;min-width:0}

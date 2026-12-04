@@ -47,11 +47,11 @@ const SP_ORD_GAP=3;
  clearly better. The hold follows the incumbent's last 5 starts smoothly (no on/off line to bounce on): SP_HOLD with under 2 starts, up to SP_HOLD_MAX when he
  pitches well (only injury, entry, rest rules or a GM relief request move him), down to a small edge (2) after 3+ bad starts so a clearly better arm takes the place; a newcomer to the rotation keeps SP_HOLD for two weeks (t.spO.j).
  A starter who left the rotation hurt or sent down (t.spO.away, kept 60 days) counts as an incumbent when he is back, so he reclaims a place.
- A GM 'starter' request on an incumbent is a lock (SP_LOCK). Post-season untouched. Same rule for every club; no RNG. */
-const SP_HOLD=6, SP_HOLD_MAX=20, SP_LOCK=40;
+ Post-season untouched. Same rule for every club; no RNG. */
+const SP_HOLD=6, SP_HOLD_MAX=20;
 function spForm(p){ const L=p&&p.gl&&p.gl.y===G.year?p.gl.g:null; if(!L)return null; let n=0,o=0,e=0; for(let i=L.length-1;i>=0&&n<5;i--){ const r=L[i]; if(r[11]!==1)continue; n++; o+=r[2]||0; e+=r[7]||0; } return n?{n,era:o?e*27/o:99}:null; }
 function spHoldOn(){ return !(WORLD_BUILD>0)&&period()==='season'; }
-function spHold(tid,p,inc){ if(!inc||!inc.has(p.id))return 0; if(rpPlanOf(tid,p)==='sp')return SP_LOCK; const f=spForm(p); if(!f||f.n<2)return SP_HOLD; let lgE=4.6; try{ lgE=lgOf(G.year).era||4.6; }catch(e){}
+function spHold(tid,p,inc){ if(!inc||!inc.has(p.id))return 0; const f=spForm(p); if(!f||f.n<2)return SP_HOLD; let lgE=4.6; try{ lgE=lgOf(G.year).era||4.6; }catch(e){}
   const t=team(tid), j=t&&t.spO&&t.spO.j&&t.spO.j[p.id], fresh=j!=null&&G.day-j<14; /* a pitcher who just joined the rotation gets two turns before his old starts count against him */
   return clamp(SP_HOLD+(.5-(f.era-lgE))*8,fresh?SP_HOLD:f.n>=3?2:SP_HOLD/2,SP_HOLD_MAX); } /* last-5-starts ERA: league-1.25 or better -> 20, league+0.5 -> 6, a slump over 3+ starts -> 2 (still a small edge so two struggling arms do not swap daily) */
 function spIncumbents(tid){ if(!spHoldOn())return null; const t=team(tid), o=t&&t.spO&&t.spO.y===G.year?t.spO:null; if(!o||!o.ids||!o.ids.length)return null; const S=new Set(o.ids); for(const x of o.away||[])S.add(x[0]); return S; }
