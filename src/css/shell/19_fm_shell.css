@@ -290,3 +290,11 @@ main.ws-frame>.authx.ws-own{flex:1;min-height:0;overflow:auto;overscroll-behavio
 #app .in-ctl-row{display:flex;justify-content:flex-end;margin:0 0 6px}
 #app .ws-pages[hidden]{display:none!important}
 #app .in-tools{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}#app .in-tools :is(select,.btn,button){height:30px;min-height:30px;font-size:12.5px}#app .in-tools label{font-size:12px;color:var(--muted)}
+/* owner 12-04 (탭 간격 맞춰줘): 글자와 글자 사이가 모든 탭에서 같게. ▾ 탭은 오른쪽 여백을 ▾ 폭만큼 줄인다 */
+#app .fm-sub nav{gap:0!important}
+#app .fm-sub nav>button{padding-left:12px!important;padding-right:12px!important}
+#app .fm-sub nav>button.has-menu{padding-right:12px!important}
+#app .fm-sub nav .sec-dd{margin-left:3px;padding:0;width:12px;text-align:center}
+#app .fm-sub nav .sec-dd::after{margin-left:0}
+#app main .ph-hoist>button.has-menu{padding-right:inherit}
+#app main .ph-hoist .sec-dd{margin-left:3px;padding:0;width:12px;text-align:center}#app main .ph-hoist .sec-dd::after{margin-left:0}
