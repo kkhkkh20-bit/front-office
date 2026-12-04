@@ -30,3 +30,10 @@
  .mgr-md>.mgr-md-l>.mgr-cmp{flex:1;min-height:0}.mgr-md>.mgr-md-r{overflow:auto;overscroll-behavior:contain}
 }
 .mgr-md-h{margin:0 0 6px;align-items:center}
+/* owner 12-04: 감독 후보 카드 나열 */
+#app .mgr-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:10px;align-items:start}
+#app .mgr-cw{display:flex;flex-direction:column;gap:6px;min-width:0;padding:10px;border:1px solid var(--line,#ffffff1f);border-radius:8px;background:var(--panel2,#ffffff06)}
+#app .mgr-cw>.tcard{margin:0;border:0;padding:0;background:none}
+#app .mgr-cw .mgr-md-h{margin:0}
+#app .mgr-cards-h{margin:0 0 8px}
+@media(max-width:699px){#app .mgr-cards{grid-template-columns:1fr}}

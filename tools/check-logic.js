@@ -14808,6 +14808,13 @@ T('[12-04 연대기 요약] club chronicle detail older than 30 seasons (moves, 
   const raw=G.clubHist[0].filter(x=>x.y===y&&!x.sumN).length, sum=G.clubHist[0].filter(x=>x.y===y&&x.sumN).reduce((t,x)=>t+x.sumN,0); ok(raw+sum===Object.keys(P).length+Object.keys(R).length+1,'counts '+raw+'+'+sum); void n0;
   ok(retiredYearOf({id:77})===y,'retire entry still read'); ok(clubChron(0).some(x=>x.sumN),'summary shows in club chronicle');
   G.clubHist=JSON.parse(keep0); G.chron=chron0; _chronGame=null; });
+T('[12-04 해외 시장 경험 스카우트] 스카우트 후보 열에 셋쯤은 해외 한 나라 시장 경험이 있고(그 나라 이해도 60에서 시작), 같은 스카우트는 늘 같은 나라 · 다른 나라는 0~20 · 주 난수 없음 [스카우트]',()=>{ fresh(); const r0=__rngCalls();
+  const L=Array.from({length:300},(_,i)=>({id:'sx'+i,name:'x',skill:3,region:REG[0],role:'am'})); const H=L.map(scOvHome), n=H.filter(Boolean).length;
+  ok(n>=60&&n<=120,'해외 경험 비율 '+n+'/300'); ok(L.every((s,i)=>scOvHome(s)===H[i]),'같은 스카우트가 매번 다름');
+  const s=L.find((x,i)=>H[i]), r=scOvHome(s), other=Object.keys(IREG).find(k=>k!==r);
+  ok(scFam(s,r)===60,'경험 나라 이해도 '+scFam(s,r)); ok(scFam(s,other)<=20,'다른 나라 이해도 '+scFam(s,other));
+  ok(scOvHome({id:'n1',nat:'jp'})===null,'현지 계약 스카우트는 따로(85)'); ok(new Set(H.filter(Boolean)).size>=4,'나라가 고루');
+  ok(__rngCalls()===r0,'주 난수'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
