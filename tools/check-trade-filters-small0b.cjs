@@ -10,15 +10,15 @@ for(const [width,height,touch] of [[1366,768,false],[390,664,true]]){
   const tid=G.teams.find(t=>t.id!==G.user).id, L=domestic(tid).filter(q=>!q.ys&&!q.isP&&!(q.joinY>G.year)).sort((a,b)=>ovr(b)-ovr(a));
   const blk=L[0], urg=L[1], fa=L[2], ntc=L[3];
   blk.aiListed=true; blk.aiUrg=false; blk.aiLd=G.day; urg.aiListed=true; urg.aiUrg=true; urg.aiLd=G.day;
-  fa.faTrY=G.year+1; ntc.ctT=ntc.team; ntc.ntc=G.year+1;
+  fa.faTrY=G.year+1; ntc.ctT=ntc.team; ntc.ntc=G.year+1; ntc.ntcAsk={[G.user]:G.day}; /* 11-25 조항 감사 뒤로 상대 거부권 선수는 물어볼 수 있어 숨기지 않는다. 숨김 대상은 30일 안에 우리 구단행을 거절한 선수(old: ntc만 걸어도 숨김) */
   const mine=domestic(G.user).filter(q=>!q.ys&&!q.isP&&!(q.joinY>G.year)).sort((a,b)=>ovr(b)-ovr(a)); mine[0].noTrade=true; mine[1].faTrY=G.year+1;
   return {tid,blk:blk.id,urg:urg.id,fa:fa.id,ntc:ntc.id,mineNo:mine[0].id,mineFa:mine[1].id}; });
  /* 1. 선수 찾기: 트레이드 불가 기본 숨김, 매물만 */
  const ids=()=>p.evaluate(()=>UI._findPool.map(q=>q.id));
  await p.evaluate(()=>{UI.it=Object.assign(UI.it||{},{mkv:'find'});UI.findTeam='all';A.go('trade:market');});
  let pool=await ids(); assert.ok(!pool.includes(fx.fa)&&!pool.includes(fx.ntc),'트레이드 불가 선수는 기본으로 숨김');assert.ok(pool.includes(fx.blk)&&pool.includes(fx.urg));
- assert.ok(await p.locator('[data-a="opt"][data-k="findBlk"]').count()>=2,'매물만 조건 버튼');
- const fbk=(width>700?'.fbar-inl ':'.fbar-p ')+'[data-a="opt"][data-k="findBlk"][data-v="blk"]'; /* 11-16: 넓은 화면은 펼친 조건 줄(.fbar-inl), 휴대폰은 필터 칸(.fbar-p)에 같은 버튼 */await p.evaluate(sel=>{document.querySelectorAll('details.ws-filter-controls').forEach(d=>d.open=true);workspaceReveal(sel);},fbk);/* 조건은 필터 바 칸 안(UI 2단계 2-4) */await p.locator(fbk).first().click();await p.keyboard.press('Escape');pool=await ids();
+ /* 12-03 화면 정리: 매물·트레이드 불가 조건은 버튼 줄이 아니라 필터 줄의 고르기 칸(select)이다(old: [data-a="opt"][data-k="findBlk"] 버튼 2개) */ assert.ok(await p.locator('select[data-list-action="findBlk"]').count()>=1,'매물만 조건 고르기 칸');
+ await p.evaluate(()=>{document.querySelectorAll('details.ws-filter-controls').forEach(d=>d.open=true);}); const fsel=p.locator('select[data-list-action="findBlk"]').first(); if(!(await fsel.isVisible()))await p.evaluate(()=>{const b=document.querySelector('[data-a="fbarTog"]');if(b)b.click();}); await p.locator('select[data-list-action="findBlk"]:visible').first().selectOption('blk'); await p.keyboard.press('Escape');pool=await ids();
  assert.ok(pool.length>=2&&await p.evaluate(()=>UI._findPool.every(q=>q.aiListed)),'매물만: 매물 선수만');assert.ok(pool.includes(fx.blk)&&pool.includes(fx.urg));
  await p.evaluate(t=>{UI.findTeam=String(t);render();},fx.tid);
  const tags=await p.locator('.trtag').allInnerTexts();assert.ok(tags.includes('매물')&&tags.includes('급매'),'매물·급매 꼬리표 '+tags.join(','));
@@ -30,16 +30,16 @@ for(const [width,height,touch] of [[1366,768,false],[390,664,true]]){
  await p.evaluate(()=>{UI.findNT='hide';UI.findName='';render();});
  /* 2. 협상하기: 상대 선수 숨김·표시, 우리 선수는 숨기지 않음 */
  await p.evaluate(t=>{A.tpartnerGo(t);},fx.tid);
- const poolIds=()=>p.evaluate(()=>[...document.querySelectorAll('.trws [data-a="tpick"]')].map(b=>+b.dataset.v.split(':')[1]));
- await p.evaluate(()=>{UI.trade.sort='cur';render();});
+ /* owner 12-01: PC 협상 화면은 양쪽 선수단 나란히(tradeBoth)가 기본이고, 자세히 고르기(.trws)는 tr.det일 때 열린다(old: 처음부터 .trws) */ const poolIds=()=>p.evaluate(()=>[...document.querySelectorAll('.trws [data-a="tpick"]')].map(b=>+b.dataset.v.split(':')[1]));
+ await p.evaluate(()=>{UI.trade.sort='cur';UI.trade.det=true;render();});
  if(width<700)await p.evaluate(()=>{UI.trade.stage=null;render();});
- let tp=await poolIds();assert.ok(!tp.includes(fx.fa)&&!tp.includes(fx.ntc)&&tp.includes(fx.blk),'협상 상대 목록 기본 숨김');
+ let tp=await poolIds();assert.ok(!tp.includes(fx.fa)&&!tp.includes(fx.ntc)&&tp.includes(fx.blk),'협상 상대 목록 기본 숨김 fa:'+tp.includes(fx.fa)+' ntc:'+tp.includes(fx.ntc)+' blk:'+tp.includes(fx.blk)+' n:'+tp.length);
  await p.evaluate(()=>{UI.findBlk='blk';render();});tp=await poolIds();assert.ok(tp.length>=2&&await p.evaluate(v=>v.every(id=>G.players[id].aiListed),tp),'협상 목록 매물만');
  await shot('table-get');
  await p.evaluate(()=>{UI.findBlk='all';A.tside('give');});
  tp=await poolIds();assert.ok(tp.includes(fx.mineNo)&&tp.includes(fx.mineFa),'우리 선수는 숨기지 않음');
  const mineTags=await p.evaluate(f=>{const r=[...document.querySelectorAll('.trws .trw')].find(e=>e.querySelector(`[data-v="give:${f}"]`));return r?[...r.querySelectorAll('.trtag')].map(e=>e.textContent+'|'+e.dataset.tip):[];},fx.mineFa);assert.ok(mineTags.some(t=>t.startsWith('트레이드 불가|FA로 계약')),'우리 FA 계약 선수 꼬리표 '+mineTags);
- const noTags=await p.evaluate(f=>{const r=[...document.querySelectorAll('.trws .trw')].find(e=>e.querySelector(`[data-v="give:${f}"]`));return r?[...r.querySelectorAll('.trtag')].map(e=>e.dataset.tip):[];},fx.mineNo);assert.ok(noTags.some(t=>/지정한 선수/.test(t)),'트레이드 불가 지정 꼬리표');
+ const noTags=await p.evaluate(f=>{const r=[...document.querySelectorAll('.trws .trw')].find(e=>e.querySelector(`[data-v="give:${f}"]`));return r?[...r.querySelectorAll('.trtag')].map(e=>e.dataset.tip):[];},fx.mineNo);/* 조항 감사 11-25: 문구가 '트레이드 불가 선수입니다…우리가 먼저 제안할 수는 있습니다'로 바뀜(old: /지정한 선수/) */ assert.ok(noTags.some(t=>/트레이드 불가 선수/.test(t)),'트레이드 불가 지정 꼬리표 '+noTags.join('|'));
  await shot('table-give');
  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'가로 넘침 없음');
  /* 3. 관심 선수 명단: 잠재력 열(스카우트 추정만) */
@@ -56,9 +56,9 @@ for(const [width,height,touch] of [[1366,768,false],[390,664,true]]){
  assert.ok(R.some(r=>r.startsWith('1군 합계'))&&!R.some(r=>r.startsWith('2군 합계'))&&!R.some(r=>/ F\|/.test(r)),'1군만 기본 '+R);
  assert.ok(R.find(r=>r.startsWith('1군 합계')).endsWith('|15'),'1군 합계 홈런 15 '+R);
  await shot('career-1');
- await p.locator('[data-a="opt"][data-k="cLvl"][data-v="2"]').first().click();R=await rows();
+ await (async()=>{ const sl=p.locator('select[data-list-action="cLvl"]:visible'); if(await sl.count())await sl.first().selectOption('2'); else await p.locator('[data-a="opt"][data-k="cLvl"][data-v="2"]').first().click(); })(); /* 12-03: 조건은 고르기 칸일 수 있다 */R=await rows();
  assert.ok(R.some(r=>r.startsWith('2군 합계|10'))||R.find(r=>r.startsWith('2군 합계')).endsWith('|10'),'2군만 합계 '+R);assert.ok(!R.some(r=>r.startsWith('1군 합계'))&&R.filter(r=>/ F\|/.test(r)).length===2,'2군만 '+R);
- await p.locator('[data-a="opt"][data-k="cLvl"][data-v="all"]').first().click();R=await rows();
+ await (async()=>{ const sl=p.locator('select[data-list-action="cLvl"]:visible'); if(await sl.count())await sl.first().selectOption('all'); else await p.locator('[data-a="opt"][data-k="cLvl"][data-v="all"]').first().click(); })(); /* 12-03: 조건은 고르기 칸일 수 있다 */R=await rows();
  assert.ok(R.some(r=>r.startsWith('1군 합계'))&&R.some(r=>r.startsWith('2군 합계'))&&R.length===6,'2군 포함 '+R);
  await shot('career-all');
  assert.equal(await p.evaluate(()=>UI.cLvl),'all','선택이 UI 상태에 남음');

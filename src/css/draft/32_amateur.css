@@ -164,3 +164,5 @@
 @media(max-width:700px){.amp-h .av.big{width:64px;height:80px}}
 .am-pfilt .am-fsel{min-height:28px;font-size:12px;padding:0 6px;max-width:100%} /* 12-03: 정렬·권역 selects */
 @media (max-width:699px){ #app .am-seg{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none} #app .am-seg>button{white-space:nowrap!important;min-height:36px!important;height:36px!important;flex:0 0 auto!important} #app .am-pside p.small .btn{min-height:30px!important;height:30px!important;padding:0 10px} } /* 12-04: one control height per row on phones */
+@media(max-width:699px){#app .btn.am-fb{min-height:30px!important;height:30px!important;line-height:28px;padding:0 10px!important}} /* owner 12-04: 관심 단추를 이름 줄 높이(30px)에 맞춤 */
+@media(max-width:699px){#app .am-pfilt>.chips{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;white-space:nowrap}#app .am-pfilt>.chips>button{flex:none}} /* owner 12-04: 학년·포지션 고르기는 한 줄씩 옆으로 */

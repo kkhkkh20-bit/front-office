@@ -4068,6 +4068,8 @@ button.ibx-day{display:flex;align-items:center;gap:6px;width:100%;text-align:lef
 @media(max-width:700px){.amp-h .av.big{width:64px;height:80px}}
 .am-pfilt .am-fsel{min-height:28px;font-size:12px;padding:0 6px;max-width:100%} /* 12-03: 정렬·권역 selects */
 @media (max-width:699px){ #app .am-seg{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none} #app .am-seg>button{white-space:nowrap!important;min-height:36px!important;height:36px!important;flex:0 0 auto!important} #app .am-pside p.small .btn{min-height:30px!important;height:30px!important;padding:0 10px} } /* 12-04: one control height per row on phones */
+@media(max-width:699px){#app .btn.am-fb{min-height:30px!important;height:30px!important;line-height:28px;padding:0 10px!important}} /* owner 12-04: 관심 단추를 이름 줄 높이(30px)에 맞춤 */
+@media(max-width:699px){#app .am-pfilt>.chips{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;white-space:nowrap}#app .am-pfilt>.chips>button{flex:none}} /* owner 12-04: 학년·포지션 고르기는 한 줄씩 옆으로 */
 /* 훈련 시설 비교 표: 휴대폰 폭에서도 가로 스크롤 없이 8칸 */
 .fcmp{width:100%;table-layout:fixed;border-collapse:collapse;font-size:12px;margin-top:4px}
 .fcmp th,.fcmp td{padding:5px 1px;text-align:center;border-bottom:1px solid var(--line);font-family:var(--f-num);font-variant-numeric:tabular-nums}
@@ -62993,7 +62995,7 @@ function lgClubView(){ const tid=UI.lgT!=null&&team(UI.lgT)?UI.lgT:(G.user??0); 
     return `<div class="item wa${x.u?' lg-me':''}" style="cursor:default">${badge(x.t,22)}<span class="nm">${esc(x.n)}${x.u&&x.k===legMeK()?' <span class="pill acc">나</span>':x.u?' <span class="pill">내 계보</span>':''}${cur?' <span class="pill">재임 중</span>':''}${hon?' <span class="pill warn">구단 공로자</span>':''}</span>
       <span class="sub">${x.y0}~${cur?'':x.y1} · ${x.s}시즌 · 승률 ${lgPct(x)} · 배출 스타 ${st.length}${st.length?` (${st.slice(0,3).map(s=>esc(s.name)).join(', ')}${st.length>3?' 외':''})`:''}</span><span class="rt">${x.c?`<b>우승 ${x.c}</b>`:'<span class="muted">우승 없음</span>'}</span></div>`; };
   const P=G.gmLeg&&G.gmLeg.pres;
-  return csec(`${esc(tname(tid))} 역대 단장`,pick+(L.length?`<div class="list">${L.map(row).join('')}</div>`:'<p class="small muted">아직 기록이 없습니다. 시즌을 마치면 그해 단장이 쌓입니다.</p>')
+  return csec(esc(tname(tid)),/* owner 12-04: 탭 이름(역대 단장)을 되풀이하지 않는다 */pick+(L.length?`<div class="list">${L.map(row).join('')}</div>`:'<p class="small muted">아직 기록이 없습니다. 시즌을 마치면 그해 단장이 쌓입니다.</p>')
     +`<p class="small muted">기록은 ${D.L.length?Math.min(...D.L.map(x=>x.y0)):G.year}년부터 남아 있습니다. 배출 스타는 그 단장 재임 중 지명한 선수 가운데 MVP·골든글러브·프랜차이즈 스타·명예의 전당 선수입니다.</p>`)
    +csec('구단이 공로를 기리는 방법'+hiI(`한 구단에서 ${LEG_HON.s}시즌 이상 일하며 우승 ${LEG_HON.c}회 이상, 또는 그 구단 우승 ${LEG_HON.c5}회를 이룬 단장이 구단을 떠나거나 물러나면 '구단 공로자'로 구단 역사에 이름이 남고 기사가 납니다. 한 구단을 ${LEG_PRES.s}시즌 이상 연속해서 맡고 구단주 신뢰가 ${LEG_PRES.trust} 이상이면 모기업이 있는 구단의 구단주가 대표이사(사장)나 고문 자리를 한 번 제안합니다. 답은 기록으로만 남고 단장 업무는 그대로 이어집니다.`),`<p class="small muted">구단 공로자 ${LEG_HON.s}시즌·우승 ${LEG_HON.c}회 · 사장·고문 제안 ${LEG_PRES.s}시즌 연속·신뢰 ${LEG_PRES.trust}${P?` · <b>${P.y}년 ${esc(P.role)} 제안 · ${P.ans==null?'답하지 않음':P.ans?'수락':'사양'}</b>`:''}</p>
     ${(G.gmLeg&&G.gmLeg.hon||[]).length?`<p class="small">내 계보의 구단 공로자: ${G.gmLeg.hon.map(h=>`${esc(h.n)}(${esc(tshort(h.t))} ${h.y0}~${h.y1}, 우승 ${h.c}회)`).join(', ')}</p>`:''}`); }
