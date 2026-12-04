@@ -78,8 +78,13 @@ Object.assign(A,{
 
 /* owner 12-04 (탭 정리): fixed section row actions (01b secRow / secMenuOpen / ovsRow) */
 Object.assign(A,{ ovGo(v){ const [k,x]=String(v).split(':'); UI.it=UI.it||{}; if(k==='h'){ UI.it.ovlv='stand'; UI.it.ovlh=x; } else UI.it.ovlv=x; render(); },
-  secgo(v,el){ const [tab,s,a,x]=String(v).split('|'); const here=UI.tab===tab&&curSub(tab)===s;
+  secgo(v,el){ const [tab,s,a,x]=String(v).split('|'); const here=UI.tab===tab&&(!SUBS[tab]||!s||curSub(tab)===s);
     if(!a&&here&&secItems(tab,s)&&!(el&&el.closest&&el.closest('.sec-menu'))){ const b=el&&el.closest?el.closest('button'):null; return secMenuOpen(tab,s,b); } /* the active tab with a ▾ opens its menu */
-    secMenuClose(); if(!here){ if(tab==='league')A.lseg(s); else A.go(tab+':'+s); } if(a&&A[a])A[a](x); },
+    secMenuClose(); if(!here){ if(!SUBS[tab]||!s)A.tab(tab); else if(tab==='league')A.lseg(s); else A.go(tab+':'+s); } if(a&&A[a])A[a](x); },
   secmenu(v,el){ const [tab,s]=String(v).split('|'); secMenuOpen(tab,s,el&&el.closest?el.closest('button'):null); },
   secsel(v){ const [a,x]=String(v).split('|'); if(A[a])A[a](x); } });
+Object.assign(A,{ ibOpts(v,el){ const b=el&&el.closest?el.closest('button'):null; menuShow(b,ibOptItems()); } }); /* 소식함 옵션 ▾ (owner 12-04) */
+Object.assign(A,{ /* folder tabs (01b SEC_FOLD, owner 12-04) */
+  secfold(v,el){ const [key,i]=String(v).split('|'), def=SEC_FOLD[key]&&SEC_FOLD[key](), x=def&&def[+i]; if(!x)return; const a=UI._foldAct||{}, b=el&&el.closest?el.closest('button'):null;
+    if(a.key===key&&a.i===+i&&!(el&&el.closest&&el.closest('.sec-menu')))return foldMenu(key,+i,b); const mem=foldMembers(x); const j=Math.min(mem.length-1,Math.max(0,((UI._foldLast||{})[key+'|'+i])??0)); A.secgo(refEnc(mem[j]),null); },
+  secfoldm(v,el){ const [key,i]=String(v).split('|'); foldMenu(key,+i,el&&el.closest?el.closest('button'):null); } });

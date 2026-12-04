@@ -1,3 +1,4 @@
+/* owner 12-04: PC has no in-page detail back bar; the top-left ‹ (fmBack) goes back (old: .detail-back) */
 /* 3D 구장·동작은 check-match3d.cjs에서, 이 검사는 WebGL 대체 중계와 기록 UI를 확인한다. */
 /* 실제 저장된 공을 DOM·애니메이션·일시정지·이전 저장에서 검증한다. */
 const assert=require('node:assert/strict'),path=require('node:path');
@@ -41,7 +42,7 @@ await page.waitForFunction(()=>UI.cast?.pitch?.shown>=1,{},{timeout:10000});awai
 const paused=await page.evaluate(()=>({state:JSON.stringify(UI.cast.pitch),info:document.querySelector('#cs-pitch').textContent}));await page.waitForTimeout(500);
 assert.deepEqual(await page.evaluate(()=>({state:JSON.stringify(UI.cast.pitch),info:document.querySelector('#cs-pitch').textContent})),paused,'일시정지 후 늦은 공 표시');
 const teamStable=await page.evaluate(()=>{const a=document.querySelector('#cs-pitcher-count').textContent;A.castTeam('h');return a===document.querySelector('#cs-pitcher-count').textContent;});assert.equal(teamStable,true,'팀 전환으로 투구 수 소실');
-await page.evaluate(k=>A.castPlayer(G.games[0].pbp[k][1]),k);await page.locator('.detail-back').click();await page.waitForFunction(()=>document.querySelector('#cs-pitch')?.textContent.length>0);assert.equal(await page.locator('#cs-pitch').textContent(),paused.info,'선수 상세 복귀로 투구 정보 소실');
+await page.evaluate(k=>A.castPlayer(G.games[0].pbp[k][1]),k);await page.locator('.detail-back:visible,[data-a="fmBack"]:visible').first().click();await page.waitForFunction(()=>document.querySelector('#cs-pitch')?.textContent.length>0);assert.equal(await page.locator('#cs-pitch').textContent(),paused.info,'선수 상세 복귀로 투구 정보 소실');
 const shown=await page.evaluate(()=>UI.cast.pitch.shown);await page.locator('#cs-play').click();await page.waitForFunction(n=>UI.cast?.pitch?.shown>n,shown,{timeout:10000});
 await page.evaluate(k=>castJump(k+1,false),k);await page.waitForTimeout(500);assert.equal(await page.locator('.md-pitch-dot').count(),0,'이동 후 이전 공 표시');
 const stable=await page.evaluate(k=>{const g=G.games[0],row=g.pbp[k],before=JSON.stringify(row[15]),p=G.players[row[2]],r={...p.r},velo=p.velo;G.games[0]=JSON.parse(JSON.stringify(g));p.r.stf=80;p.velo=161;const same=JSON.stringify(cPitchSeq(G.games[0],k))===JSON.stringify(row[15].pitches);p.r=r;if(velo==null)delete p.velo;else p.velo=velo;return same&&JSON.stringify(row[15])===before;},k);assert.equal(stable,true,'저장·선수 변경으로 과거 투구 변동');
