@@ -1644,7 +1644,10 @@ button.chipn.lk{cursor:pointer;font:inherit;font-size:12px}button.chipn.lk:hover
 @media(max-width:1099px){#adv-progress.has-stand .ap-main{grid-template-columns:minmax(0,1fr) 250px}.aps-r{grid-template-columns:18px 18px minmax(0,1fr) 54px 28px 26px;gap:4px;padding-inline:6px}}
 /* 올해 예산 (owner 12-02, three budgets) */
 .b3{display:grid;gap:6px;min-width:0}.b3t{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px}.b3t th,.b3t td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.b3t th[scope=row],.b3t thead th:first-child{text-align:left;width:28%}.b3t thead th{font-size:12px;color:var(--muted);font-weight:600}.b3t td.good b{color:var(--good)}.b3t td.bad b{color:var(--bad)}
-.b3-sl{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}.b3-sl input{flex:1 1 140px;min-width:0}.b3-sl output{min-width:96px;text-align:right}.b3-n{margin:0;line-height:1.5;color:var(--muted)}.b3-home{padding:8px 10px 0}.b3-home .b3t{font-size:12px}
+.b3bar{display:grid;gap:2px;min-width:0;padding-top:4px;--b3p:#4f7394;--b3s:#5a8a62;--b3o:#937c4f}.b3bl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;font-size:12px;color:var(--muted)}.b3l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.b3l-s{text-align:center}.b3l-o{text-align:right}.b3l i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:4px}.b3l-p i{background:var(--b3p)}.b3l-s i{background:var(--b3s)}.b3l-o i{background:var(--b3o)}.b3l b{color:var(--ink);font-weight:700}
+.b3track{position:relative;height:14px;margin:9px 9px;border-radius:7px;background:var(--panel2)}.b3seg{position:absolute;top:0;bottom:0}.b3-p{left:0;background:var(--b3p);border-radius:7px 0 0 7px}.b3-s{background:var(--b3s)}.b3-o{background:var(--b3o);border-radius:0 7px 7px 0}.b3k{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;border-radius:1px;background:rgba(226,232,237,.4);pointer-events:none}.b3bar.b3act-l .b3k.k1,.b3bar.b3act-r .b3k.k2{background:var(--warn)}
+.b3h{position:absolute;top:50%;width:32px;height:32px;margin:-16px 0 0 -16px;border-radius:50%;cursor:ew-resize;touch-action:none;z-index:2;outline:none;-webkit-tap-highlight-color:transparent}.b3h::before{content:'';position:absolute;left:7px;top:7px;width:18px;height:18px;box-sizing:border-box;border-radius:50%;background:#e6ebf0;border:2px solid var(--panel);box-shadow:0 1px 3px rgba(0,0,0,.55)}.b3h:focus-visible::before,.b3h:active::before{box-shadow:0 0 0 3px var(--acc)}.b3h.off{cursor:default;pointer-events:none;z-index:1}.b3h.off::before{background:var(--dim)}
+.b3left{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;margin:0;color:var(--muted);min-width:0}.b3left .num{color:var(--ink)}.b3hint{color:var(--warn)}.b3hint:empty{display:none}.b3left .hi-i{margin-left:auto}.b3-n{margin:0;line-height:1.5;color:var(--muted)}.b3-home{padding:8px 10px 0}.b3-home .b3t{font-size:12px}
 @media(max-width:420px){.b3t{font-size:12px}.b3t th,.b3t td{padding:4px 3px}}
 
 /* owner 12-04 (phone): the same two views as PC (목표·요청 / 평가 기록·재정) in the one section row, instead of the section name repeated as a tab */
@@ -57744,12 +57747,32 @@ function bspCards(home){ const r3=b3Of(G.user); if(!r3)return bspCardsOld(home);
   const rows=[['영입 예산','s','FA 계약금·보상금, 트레이드 현금, 2차 드래프트 양도금'],['연봉 예산','p','선수 연봉 총액(사용 = 지금 연봉 총액)'],['운영비','o','직원·캠프·연수·의료·팬 행사 등 1년 운영 비용(사용 = 이미 쓴 돈 + 남은 기간 고정비)']].map(([l,k,tip])=>{ const x=b3Row(G.user,k); return `<tr title="${tip}"><th scope="row">${l}</th><td class="num">${m(x.a)}</td><td class="num">${m(x.u)}</td><td class="num ${x.left<0?'bad':'good'}"><b>${m(x.left)}</b></td></tr>`; }).join('');
   const tbl=`<table class="b3t"><thead><tr><th></th><th>예산</th><th>사용</th><th>남음</th></tr></thead><tbody>${rows}</tbody></table>`;
   if(home)return `<div class="b3 b3-home">${tbl}</div>`;
-  const R=b3MoveRange(G.user), lo=Math.ceil(R.lo/100)*100, hi=Math.floor(R.hi/100)*100;
-  const sl=hi>lo?`<div class="b3-sl"><span class="small">영입</span><input type="range" min="${lo}" max="${hi}" step="100" value="${R.mv}" data-a="b3sl" aria-label="영입 예산과 연봉 예산 나누기"><span class="small">연봉</span><output id="b3v" class="small num">${R.mv>0?`연봉으로 ${money(R.mv)}`:R.mv<0?`영입으로 ${money(-R.mv)}`:'조정 없음'}</output></div>`:'';
-  const RO=b3OpsRange(G.user), olo=Math.ceil(RO.lo/100)*100, ohi=Math.floor(RO.hi/100)*100; /* cafe 12-03 다다고: 영입 → 운영 */
-  const osl=(ohi>olo?`<div class="b3-sl"><span class="small">영입</span><input type="range" min="${olo}" max="${ohi}" step="100" value="${RO.mo}" data-a="b3so" aria-label="영입 예산을 운영비로 돌리기"><span class="small">운영</span><output id="b3o" class="small num">${RO.mo>0?`운영비로 ${money(RO.mo)}`:RO.mo<0?`영입으로 ${money(-RO.mo)}`:'조정 없음'}</output></div>`:'')+`<p class="small b3-n keep">${RO.free?'독립구단은 세 예산이 모두 보유 현금이라 영입 예산과 운영비를 자유롭게 옮길 수 있습니다.':RO.no?'구단주 신뢰가 낮아 영입 예산을 운영비로 돌리는 것을 승인받지 못합니다.':`구단주 승인으로 영입 예산의 ${Math.round(B3_MO_R*100)}%(${money(RO.cap)})까지 운영비로 돌릴 수 있습니다. 돌려 쓰면 결산 때 구단주 신뢰가 조금 떨어집니다.`}</p>`;
+  const bar=b3BarHtml(r3);
   const L=t.b3last&&t.b3last.y===r3.fy-1?t.b3last:null, extra=[r3.carry?`작년 남은 운영비에서 영입 +${money(r3.carry)}`:'',r3.cutS||r3.cutP||r3.cutO?`작년 초과로 ${[r3.cutS?`영입 -${money(r3.cutS)}`:'',r3.cutP?`연봉 -${money(r3.cutP)}`:'',r3.cutO?`운영 -${money(r3.cutO)}`:''].filter(Boolean).join(' · ')}`:'',r3.gS||r3.gO?`구단주 추가 지원 ${money(r3.gS+r3.gO)}`:'',r3.gain?`선수 판매 몫 +${money(r3.gain)}`:''].filter(Boolean); void L;
-  return `<div class="b3">${tbl}${sl}${osl}<p class="small b3-n keep">결산 때 남은 운영비의 ${Math.round(B3_CARRY*100)}%는 다음 해 영입 예산으로 넘어가고, 넘겨 쓴 예산은 다음 해 같은 예산에서 깎이며 구단주 신뢰가 떨어집니다.</p>${extra.length?`<p class="small b3-n keep">${extra.join(' · ')}</p>`:''}<p class="small b3-n">보유 현금 ${m(Math.round(t.cash||0))} · 시설 공사 가용 ${money(Math.max(0,Math.round(spendable(G.user))))}</p></div>`; }
+  return `<div class="b3">${tbl}${bar}${extra.length?`<p class="small b3-n keep">${extra.join(' · ')}</p>`:''}<p class="small b3-n">보유 현금 ${m(Math.round(t.cash||0))} · 시설 공사 가용 ${money(Math.max(0,Math.round(spendable(G.user))))}</p></div>`; }
+/* owner 12-04 (FM-style): one relative bar 연봉 | 영입 | 운영 with two handles. Left handle moves 연봉↔영입 (A.b3sl → b3Set, r.mv), right handle 영입↔운영 (A.b3so → b3OpsSet, r.mo).
+   UI only: limits come from b3MoveRange / b3OpsRange unchanged; drag/keyboard wiring is in 41_guard_boot (b3Bar*). Positions are money from the bar's left edge */
+function b3BarData(r3){ const u=G.user, A=b3Allow(u,r3), R=b3MoveRange(u), RO=b3OpsRange(u), r=v=>Math.round(v);
+  const P=r(A.p), S=r(A.s), O=r(A.o), rg=(l,h,v)=>{ let a=Math.ceil(l/100)*100, b=Math.floor(h/100)*100; if(b<a)a=b=v; return [Math.min(a,v),Math.max(b,v)]; };
+  const [lo,hi]=rg(R.lo,R.hi,R.mv), [olo,ohi]=rg(RO.lo,RO.hi,RO.mo), ls=r(b3Left(u,'s')), lp=r(b3Left(u,'p')), lO=r(b3Left(u,'o')), room=r(r3.room||0), cap=r(RO.cap||0);
+  const capHit=!RO.free&&!RO.no&&cap<=RO.mo+Math.max(0,ls);
+  return {t:Math.max(1,Math.max(0,P)+Math.max(0,S)+Math.max(0,O)),p0:P-R.mv,s0:S,o0:O,mv:R.mv,mo:RO.mo,lo,hi,olo,ohi,ls,lp,lO,cap,no:RO.no?1:0,
+    why:{lhi:'영입 예산 남은 돈까지',llo:-room>=R.mv-Math.max(0,lp)?`연봉 → 영입은 현금 여유 ${money(Math.max(0,room))}까지`:'연봉 예산 남은 돈까지',
+      rhi:RO.no?`신뢰 ${B3_MO_TR} 미만: 운영비 전용 불가`:capHit?`구단주 승인 한도 ${money(cap)}`:'영입 예산 남은 돈까지',rlo:RO.free||RO.mo-Math.max(0,lO)>0?'운영비 남은 돈까지':'운영비 → 영입은 돌린 만큼만'}}; }
+/* live numbers for a (mv, mo) pair: first paint and drag share it (no re-render while dragging). hint only when a limit is hit */
+function b3BarState(d,mv,mo,hit){ const dv=mv-d.mv, dm=mo-d.mo, P=d.p0+mv, S=d.s0-dv-dm, O=d.o0+dm, m=v=>v<0?'-'+money(-v):money(v), T=d.t, c=v=>clamp(v,0,T)/T*100;
+  const x1=c(Math.max(0,P)), x2=c(Math.max(0,P)+Math.max(0,S));
+  let hint=hit?d.why[hit]||'':''; if(d.no&&hit!=='lhi'&&hit!=='llo')hint=d.why.rhi; else if(!hint&&mo>0&&mo>=d.ohi&&d.ohi>d.olo&&/승인/.test(d.why.rhi))hint=d.why.rhi;
+  return {x1,x2,p:m(P),s:m(S),o:m(O),left:`연봉 ${m(d.lp+dv)} · 영입 ${m(d.ls-dv-dm)} · 운영 ${m(d.lO+dm)}`,hint,
+    lt:mv>0?`연봉으로 ${money(mv)} 옮김`:mv<0?`영입으로 ${money(-mv)} 옮김`:'조정 없음', rt:mo>0?`운영비로 ${money(mo)} 옮김`:mo<0?`영입으로 ${money(-mo)} 옮김`:'조정 없음'}; }
+function b3BarHtml(r3){ const d=b3BarData(r3), H=UI.b3hit, hit=H==='lhi'&&d.mv>=d.hi||H==='llo'&&d.mv<=d.lo||H==='rhi'&&d.mo>=d.ohi||H==='rlo'&&d.mo<=d.olo?H:null, st=b3BarState(d,d.mv,d.mo,hit), RO=b3OpsRange(G.user), T=d.t, pc=v=>(clamp(v,0,T)/T*100).toFixed(2)+'%';
+  const tip=`막대의 두 손잡이를 끌어 올해 예산을 나눕니다. 왼쪽 손잡이는 연봉↔영입, 오른쪽 손잡이는 영입↔운영이며 연봉과 운영비는 서로 바로 옮기지 못합니다. 연봉 → 영입은 현금으로 받은 연봉 예산(구단주 연봉 한도 밖 여유)까지만 돌릴 수 있습니다. ${RO.free?'독립구단은 세 예산이 모두 보유 현금이라 영입 예산과 운영비를 자유롭게 옮길 수 있습니다.':`영입 예산을 운영비로 돌리려면 구단주 승인이 필요하고 영입 예산의 ${Math.round(B3_MO_R*100)}%(${money(d.cap)})까지만 됩니다. 구단주 신뢰가 ${B3_MO_TR} 미만이면 거절되고, 돌려 쓰면 결산 때 구단주 신뢰가 조금 떨어집니다.`} 결산 때 남은 운영비의 ${Math.round(B3_CARRY*100)}%는 다음 해 영입 예산으로 넘어가고, 넘겨 쓴 예산은 다음 해 같은 예산에서 깎이며 구단주 신뢰가 떨어집니다.`;
+  const x2of=mo=>d.p0+d.mv+d.s0+d.mo-mo, tk=(v,c)=>v>0&&v<T?`<i class="b3k ${c}" style="left:${pc(v)}"></i>`:'';
+  const ticks=(d.hi>d.lo?tk(d.p0+d.lo,'k1')+tk(d.p0+d.hi,'k1'):'')+(d.ohi>d.olo?tk(x2of(d.olo),'k2')+tk(x2of(d.ohi),'k2'):'');
+  const h=(k,on,x,mn,mx,now,txt,lab)=>`<div class="b3h b3h-${k}${on?'':' off'}" role="slider" tabindex="${on?0:-1}" data-b3h="${k}" style="left:${x.toFixed(2)}%" aria-label="${lab}" aria-valuemin="${mn}" aria-valuemax="${mx}" aria-valuenow="${now}" aria-valuetext="${txt}"${on?'':' aria-disabled="true"'}></div>`;
+  return `<div class="b3bar" data-b3bar="${esc(JSON.stringify(d))}"><div class="b3bl"><span class="b3l b3l-p"><i></i>연봉 <b class="num" data-b3="p">${st.p}</b></span><span class="b3l b3l-s"><i></i>영입 <b class="num" data-b3="s">${st.s}</b></span><span class="b3l b3l-o"><i></i>운영 <b class="num" data-b3="o">${st.o}</b></span></div>
+    <div class="b3track"><div class="b3seg b3-p" style="width:${st.x1.toFixed(2)}%"></div><div class="b3seg b3-s" style="left:${st.x1.toFixed(2)}%;width:${(st.x2-st.x1).toFixed(2)}%"></div><div class="b3seg b3-o" style="left:${st.x2.toFixed(2)}%;right:0"></div>${ticks}${h('l',d.hi>d.lo,st.x1,d.lo,d.hi,d.mv,st.lt,'연봉 예산과 영입 예산 경계')}${h('r',d.ohi>d.olo,st.x2,-d.ohi,-d.olo,-d.mo,st.rt,'영입 예산과 운영비 경계')}</div>
+    <p class="small b3left keep"><span>남음 <span class="num" data-b3="left">${st.left}</span></span><span class="b3hint" data-b3="hint">${st.hint}</span><button type="button" class="hi-i" data-tip="${esc(tip)}" aria-label="예산 나누기 규칙">i</button></p></div>`; }
 function bspCardsOld(home){ const s=budgetSplit(), B=s.buy, P=s.pay, O=s.ops;
   const bar=(v,mx,bad,mk)=>`<i class="bsp-bar"><em class="${bad?'bad':''}" style="width:${clamp(v/Math.max(1,mx)*100,0,100).toFixed(1)}%"></em>${mk!=null?`<u style="left:${clamp(mk/Math.max(1,mx)*100,0,100).toFixed(1)}%"></u>`:''}</i>`;
   const card=(h,big,bad,rows,b,note)=>`<div class="bsp-c"><span class="bsp-h">${h}</span><b class="bsp-big ${bad?'bad':''}">${big}</b>${b}<div class="bsp-rs">${rows.slice(0,home?1:9).map(([k,v])=>`<div class="bsp-r"><span>${k}</span><b>${v}</b></div>`).join('')}</div>${home||!note?'':`<p class="small muted">${note}</p>`}</div>`;
@@ -60022,7 +60045,7 @@ function selApply(el,e){ const a=el.dataset.a;
   if(a==='scgdSet'){ scgdSet(el.dataset.k,el.value); save(); render(); return; } /* 국내 스카우트 센터 */ /* 스카우트 센터 목표(owner 11-30) */
   if(a==='castSeek'){A.castSeek(el.value);return;}
   if(a==='analysisY'){ A.analysisY(el.value); return; }
-  if(a==='tsel'||a==='mkt'||a==='b3sl'||a==='b3so')A[a](el.dataset.v,el,e);
+  if(a==='tsel'||a==='mkt')A[a](el.dataset.v,el,e);
   if(a==='lfTeam'){UI.lf.team=el.value;render();}
   if(a==='anaRole'){ setAnaRole(el.dataset.v,el.value); save(); render(); return; }
   if(a==='recF'){ UI.rec=Object.assign({k:'SS',type:'now',age:'',sal:''},UI.rec||{}); UI.rec[el.dataset.v]=el.value; UI._rec=null; render(); }
@@ -60053,9 +60076,32 @@ function selApply(el,e){ const a=el.dataset.a;
 document.addEventListener('input',e=>{ const el=e.target.closest('[data-a]'); if(!el)return;
   if(el.dataset.a==='offA')A.offA(el.dataset.v,el);
   if(el.dataset.a==='extA')A.extA(el.dataset.v,el);
-  if(el.dataset.a==='mkt'){ const o=document.getElementById('mktv'); if(o)o.textContent=money(+el.value); }
-  if(el.dataset.a==='b3sl'){ const o=document.getElementById('b3v'), v=+el.value; if(o)o.textContent=v>0?`연봉으로 ${money(v)}`:v<0?`영입으로 ${money(-v)}`:'조정 없음'; }
-  if(el.dataset.a==='b3so'){ const o=document.getElementById('b3o'), v=+el.value; if(o)o.textContent=v>0?`운영비로 ${money(v)}`:v<0?`영입으로 ${money(-v)}`:'조정 없음'; } });
+  if(el.dataset.a==='mkt'){ const o=document.getElementById('mktv'); if(o)o.textContent=money(+el.value); } });
+/* owner 12-04 예산 막대 (38_finance_tab b3BarHtml): drag or arrow keys move numbers in place, release commits once through A.b3sl / A.b3so (same setters, same limits) */
+let _b3drag=null, _b3key=null;
+function b3BarPaint(bar,d,mv,mo,hit){ const s=b3BarState(d,mv,mo,hit), q=k=>bar.querySelector(k), pc=v=>v.toFixed(2)+'%';
+  q('.b3-p').style.width=pc(s.x1); const bs=q('.b3-s'); bs.style.left=pc(s.x1); bs.style.width=pc(s.x2-s.x1); q('.b3-o').style.left=pc(s.x2);
+  const hl=q('.b3h-l'), hr=q('.b3h-r'); hl.style.left=pc(s.x1); hr.style.left=pc(s.x2); hl.setAttribute('aria-valuenow',mv); hl.setAttribute('aria-valuetext',s.lt); hr.setAttribute('aria-valuenow',-mo); hr.setAttribute('aria-valuetext',s.rt);
+  for(const k of ['p','s','o','left','hint']){ const o=q(`[data-b3="${k}"]`); if(o)o.textContent=s[k]; } }
+/* k 'l': v = mv (연봉 쪽으로 옮긴 돈); k 'r': v = mo (운영 쪽으로 옮긴 돈). Returns [snapped value, limit hit] */
+function b3BarClamp(d,k,v){ v=Math.round(v/100)*100; const [lo,hi]=k==='l'?[d.lo,d.hi]:[d.olo,d.ohi]; return v>=hi?[hi,k+'hi']:v<=lo?[lo,k+'lo']:[v,null]; }
+function b3BarSet(bar,d,k,v,hit){ if(k==='l')b3BarPaint(bar,d,v,d.mo,hit); else b3BarPaint(bar,d,d.mv,v,hit); bar.classList.toggle('b3act-l',k==='l'); bar.classList.toggle('b3act-r',k==='r'); }
+function b3BarCommit(k,v,hit,refocus){ UI.b3hit=hit; const d0=_b3drag||_b3key; _b3drag=_b3key=null; if(d0&&v===(k==='l'?d0.d.mv:d0.d.mo)){ if(d0.bar)d0.bar.classList.remove('b3act-l','b3act-r'); return; }
+  A[k==='l'?'b3sl':'b3so'](null,{value:String(v)}); if(refocus){ const h=document.querySelector('.b3h-'+k); if(h)h.focus({preventScroll:true}); } }
+document.addEventListener('pointerdown',e=>{ const h=e.target.closest&&e.target.closest('.b3h'); if(!h||h.classList.contains('off'))return; const bar=h.closest('.b3bar'); if(!bar)return;
+  e.preventDefault(); try{ h.setPointerCapture(e.pointerId); }catch(err){} h.focus({preventScroll:true}); const d=JSON.parse(bar.dataset.b3bar), k=h.dataset.b3h;
+  const o=bar.querySelector('.b3h-'+(k==='l'?'r':'l')), cx=el=>{ const b=el.getBoundingClientRect(); return b.left+b.width/2; }, both=o&&!o.classList.contains('off')&&Math.abs(cx(o)-cx(h))<10; /* handles on top of each other (a segment near 0): the first move direction picks one, right = right handle */
+  _b3drag={bar,d,k,id:e.pointerId,x0:e.clientX,both,rect:bar.querySelector('.b3track').getBoundingClientRect(),v:k==='l'?d.mv:d.mo,hit:null}; });
+document.addEventListener('pointermove',e=>{ const D=_b3drag; if(!D||e.pointerId!==D.id)return; e.preventDefault(); if(D.both){ const dx=e.clientX-D.x0; if(Math.abs(dx)<3)return; D.both=false; const d0=D.d; D.k=dx>0?(d0.mo>d0.olo||d0.mv>=d0.hi?'r':'l'):(d0.mv>d0.lo||d0.mo>=d0.ohi?'l':'r'); D.v=D.k==='l'?D.d.mv:D.d.mo; }
+  const d=D.d, x=(e.clientX-D.rect.left)/Math.max(1,D.rect.width)*d.t;
+  const [v,hit]=b3BarClamp(d,D.k,D.k==='l'?x-d.p0:d.p0+d.mv+d.s0+d.mo-x); D.v=v; D.hit=hit; b3BarSet(D.bar,d,D.k,v,hit); });
+const b3BarUp=e=>{ const D=_b3drag; if(!D||e.pointerId!==D.id)return; b3BarCommit(D.k,D.v,D.hit,false); };
+document.addEventListener('pointerup',b3BarUp); document.addEventListener('pointercancel',b3BarUp);
+document.addEventListener('keydown',e=>{ const h=e.target.closest&&e.target.closest('.b3h'); if(!h||h.classList.contains('off'))return; const bar=h.closest('.b3bar'), k=h.dataset.b3h, d=JSON.parse(bar.dataset.b3bar);
+  const st={ArrowRight:100,ArrowUp:100,ArrowLeft:-100,ArrowDown:-100,PageUp:1000,PageDown:-1000}[e.key]; if(st==null&&e.key!=='Home'&&e.key!=='End')return; e.preventDefault(); e.stopPropagation();
+  if(!_b3key||_b3key.k!==k)_b3key={bar,d,k,v:k==='l'?d.mv:d.mo}; const sg=k==='l'?1:-1; /* aria value of the right handle is -mo: right arrow = less 운영 */
+  const tgt=e.key==='Home'?(k==='l'?d.lo:d.ohi):e.key==='End'?(k==='l'?d.hi:d.olo):_b3key.v+sg*st; const [v,hit]=b3BarClamp(d,k,tgt); _b3key.v=v; _b3key.hit=hit; b3BarSet(bar,d,k,v,hit); },true);
+document.addEventListener('keyup',e=>{ const K=_b3key; if(!K||!(e.target.closest&&e.target.closest('.b3h-'+K.k)))return; b3BarCommit(K.k,K.v,K.hit,true); });
 window.__readingWidth=innerWidth;
 window.addEventListener('resize',()=>{const zoomed=appZoom();const widthChanged=zoomed||Math.abs(innerWidth-window.__readingWidth)>1;window.__readingWidth=innerWidth;const touch=matchMedia('(pointer:coarse)').matches;window.__readingRedraw=window.__readingRedraw||widthChanged||!touch;clearTimeout(window.__rz);window.__rz=setTimeout(()=>{const redraw=window.__readingRedraw;window.__readingRedraw=false;if(!G)return;if(redraw||(!UI.title&&UI.tab==='home'&&!UI.homeFocus&&UI.sheet==null&&!document.querySelector('details[open]')))render();else{appFrameSync();workspaceRefit();if(UI.tab==='inbox')ibFit();if(UI.meet)meetWire();dayTickPosition(document.getElementById('dtick'));}},150);});
 document.addEventListener('toggle',e=>{ const d=e.target; if(d&&d.matches&&d.matches('details')){if(d.dataset.readingKey)(UI.readingOpen=UI.readingOpen||{})[d.dataset.readingKey]=d.open;if(d.dataset.k)UI.open[d.dataset.k]=d.open; if(d.open&&d.dataset.lazy==='1'){ const y=window.scrollY; render(); window.scrollTo(0,y); }else workspaceRefit(); } },true);
@@ -65518,6 +65564,9 @@ Object.assign(A,{
    - 게임 화면에 들어왔을 때 아직 안 본 패치가 있으면 한 번 띄운다(본 기록은 이 기기의 브라우저에만 남는다).
    - 처음 화면과 게임 설정에서 언제든 다시 볼 수 있다 */
 const PATCH=[
+  {id:'2026-12-04-budget-bar',d:'12월 4일',t:'예산 조절 바 하나로',items:[
+    '재정 › 올해 예산의 두 슬라이더를 연봉 | 영입 | 운영으로 나뉜 바 하나로 바꿨습니다. 손잡이 두 개를 끌면 이웃한 두 예산 사이에서만 돈이 옮겨지고, 옮길 수 있는 한도가 바 위에 표시됩니다.'
+  ]},
   {id:'2026-12-04-scout-ovs',d:'12월 4일',t:'해외 시장 경험 스카우트 · 고교·대학 요약 · 경기 전 상대 정보',items:[
     '스카우트 후보 가운데 일부는 미국·중남미·일본·대만·호주 중 한 나라의 시장 경험이 있습니다. 그 나라를 맡기면 처음부터 시장 이해도가 높고, 후보 카드에 표시됩니다. AI 구단도 같은 규칙입니다.',
     '고교·대학 요약에 전국대회 진행 상황, 우리 관심 선수, 올해 졸업반 유망주를 함께 보여 줍니다.',
