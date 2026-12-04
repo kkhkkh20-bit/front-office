@@ -51,6 +51,14 @@ const {build}=require('./build.cjs'),{chromium}=require('playwright'),{startHtml
     }
     await page.evaluate(()=>secMenuClose&&secMenuClose());
    }
+   /* cafe 12-04 (live bug "메뉴가 안 넘어간다"): every phone jump chip must bring its card into view (the header-slide scroll handler ate the jump) */
+   if(width<700){ await page.evaluate(k=>{closeSheets();const [a,t,s]=k.split(':');if(a==='go')A.go(t+':'+s);else A.tab(t);},k);await page.waitForTimeout(150);
+    const nChip=await page.locator('.stk-jump button').count();
+    for(let c=0;c<nChip;c++){ await page.locator('.stk-jump button').nth(c).tap();await page.waitForTimeout(120);checks++;
+     const r=await page.evaluate(c=>{const b=document.querySelectorAll('.stk-jump button')[c],d=document.querySelector('.ws-stack');if(!b||!d)return {gone:true};const t=b.textContent.trim(),dr=d.getBoundingClientRect();
+      const P=[...d.children].find(p=>{const h=p.querySelector('h2,h3,.sec,.eyebrow,summary');return h&&h.textContent.replace(/\s+/g,' ').trim().startsWith(t.slice(0,6));});if(!P)return {t,none:true};const pr=P.getBoundingClientRect();
+      const atEnd=d.scrollTop+d.clientHeight>=d.scrollHeight-2;return {t,ok:pr.top<dr.bottom-20&&pr.bottom>dr.top+10&&(pr.top<=dr.top+40||atEnd)};},c);
+     if(!r.gone&&!r.none&&!r.ok)bad(tag+': phone jump chip "'+r.t+'" did not bring its card into view'); } }
    console.log('ok   '+tag+' :: '+s0.row.join(' · '));
   }
   const pure=await page.evaluate(()=>{const a=JSON.stringify(G);render();return a===JSON.stringify(G);});if(!pure)bad(width+': render changed the game');
