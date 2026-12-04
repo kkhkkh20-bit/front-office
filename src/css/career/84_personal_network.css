@@ -8,3 +8,5 @@
 .rt-t{width:100%;border-collapse:collapse;font-size:13px}.rt-t tr{cursor:pointer}.rt-t tr:hover td{background:color-mix(in srgb,var(--team-hi,#4fa3ff) 8%,transparent)}.rt-t td{padding:5px 6px;border-top:1px solid var(--line);vertical-align:top}
 .rt-t .rt-role,.rt-t .rt-l{display:block;font-size:var(--ui-caption,12px);color:var(--muted);font-weight:400}.rt-t td.rt-r{text-align:right;white-space:nowrap}
 @media(min-width:1100px){ .rel-text{flex:1 1 0;min-height:0;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(0,1fr)} .rel-text>.card{min-height:0;overflow:hidden}.rt-sc{flex:1;min-height:0;overflow:auto;scrollbar-width:thin} }
+@media (max-width:1099px){ #app main.ws-frame>.rel-text{flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;align-content:start} } /* 12-04: phone 관계도 text view scrolls (was clipped) */
+@media (max-width:699px){ #app main.content :is(h2,h3):has(>.hi-i){white-space:nowrap} } /* 12-04: '감독 (i)' stays on one line */
