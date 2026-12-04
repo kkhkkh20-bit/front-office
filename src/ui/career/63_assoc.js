@@ -39,3 +39,22 @@ function terrMini(){ const S=terrSt(), P=S.prop&&S.prop.y===G.year&&!S.prop.done
   return `<h4>신인 1차 지명(연고 지명) ${hiI('1라운드 앞에서 구단마다 연고 권역 출신 후보 1명을 먼저 지명하는 제도입니다(건너뛸 수 있음). 단장이 안건을 올리면 12월 10일 표결하고, 과반이면 다음 해 드래프트부터 바뀝니다. 연고 유망주 몫이 큰 구단일수록 찬성하고, 안건을 올린 단장과 친한 구단은 조금 기웁니다. 표결 뒤 '+TERR_GAP+'년은 다시 올릴 수 없습니다. 연고 유망주 몫(리그 평균 100%): '+top.map(x=>tshort(x.t.id)+' '+(teamArea(x.t.id)||'-')+' '+Math.round(x.sh*100)+'%').join(' · '))}</h4>
     <p class="fx-none">지금: <b>${S.on?`1차 지명 시행${S.from>G.year?` (${S.from}년부터)`:''}`:'전면 드래프트'}</b>${G.unemp?'':` · 우리 연고 몫 ${Math.round(terrShare(G.user)*100)}%`}${h?` · ${h.y} ${h.kind==='on'?'부활':'폐지'}안 ${h.pass?'가결':'부결'} ${h.yes}:${h.no}`:''}</p>
     ${P?`<span class="pill warn">${P.kind==='on'?'부활':'폐지'} 안건 상정됨 · 12월 10일 표결</span>`:`<button class="btn small" data-a="terrProp"${why?' disabled title="'+esc(why)+'"':''}>${S.on?'폐지':'부활'} 안건 상정</button>${why?` <span class="small muted">${esc(why)}</span>`:''}`}`; }
+
+/* ---------- 리그 > 협회 > 도시·시장 (88c_city_pop): city population, fan share, ballpark readiness, clubs, expansion candidate score.
+   Pure render: popGet/popExpScores never write G. Grouped by region (header rows) so phones keep 6 narrow columns. ---------- */
+function popArrow(d){ return d>=.5?'<i class="good">▲</i>':d<=-.5?'<i class="bad">▼</i>':''; }
+/* club page line: "울산 인구 108만▼ · 야구 팬 27%" (short: without the city; ▲▼ = last 10 seasons) */
+function popClubTxt(tid,short){ const t=team(tid), T=t&&popTrend(t.city); return T?`${short?'':esc(t.city)+' '}인구 ${Math.round(T.pop)}만${T.yrs?popArrow(T.dp):''} · 야구 팬 ${Math.round(T.fan*100)}%${T.yrs?popArrow(T.df):''}`:''; }
+function expNextTxt(){ const E=G.exp||{}, s0=(G.startY||2026)+10;
+  if(E.stage==='talk')return `${esc(E.city)} 창단안 ${E.y0+1}년 6월 30일 구단 표결`; if(E.stage==='approved')return `${esc(E.city)} 창단 승인 · ${E.ay+1}시즌 1군 진입`;
+  if(G.teams.length>=EXP_MAX)return `최대 ${EXP_MAX}구단이라 더 늘리지 않습니다`;
+  return `다음 검토 ${Math.max(s0,E.cool||0,E.last!=null?E.last+6:0,G.year)}년 12월 20일`; }
+function cityView(){ const P=popGet(), L0=popExpScores(), S={}; for(const x of L0)S[x.city]=x;
+  const tip=hiI(`창단 후보 점수 = 야구 팬 수(인구 × 야구 팬 비율, 만 명) × 구장 여건 × 권역 여유(그 권역 팬을 구단 수+1로 나눈 몫. 같은 권역에 구단이 많을수록 낮습니다).\n게임을 시작하고 10년째부터 해마다 12월 20일, 기준 ${POP_TH}점을 넘는 도시 가운데 점수가 가장 높은 곳을 협회가 창단 후보로 올리고, 다음 해 6월 30일 구단 표결로 정합니다(최대 ${EXP_MAX}구단, 창단 뒤 6년·부결 뒤 3년은 쉼).\n인구는 해마다 조금씩 바뀝니다(전국 고령화·감소, 수도권 신도시 성장, 지방 감소). 야구 팬 비율은 지역 구단의 성적·우승·새 구장에 따라 움직입니다.\n구단 시장 규모(관중·광고·후원 수입)는 원래 값에 이 모형을 조금씩 섞습니다: 첫해 10%, 해마다 1%p씩. ▲▼는 최근 10년 변화입니다.`);
+  const rows=POP_REG.map(r=>{ const L=Object.keys(P.c).filter(n=>P.c[n].r===r).sort((a,b)=>P.c[b].pop-P.c[a].pop); if(!L.length)return '';
+    const tot=sum(L.map(n=>P.c[n].pop)), cl=G.teams.filter(t=>popReg(t.city,t)===r).length;
+    return `<tr class="cp-reg"><th colspan="6">${r} <span class="small muted">인구 ${Math.round(tot).toLocaleString('ko-KR')}만 · 구단 ${cl}</span></th></tr>`+L.map(n=>{ const c=P.c[n], T=popTrend(n), C=popClubs(n), sc=S[n];
+      return `<tr class="${C.some(t=>t.id===G.user)&&!G.unemp?'me':''}"><td class="cp-c">${esc(n)}</td><td class="num">${Math.round(c.pop).toLocaleString('ko-KR')}만${T.yrs?popArrow(T.dp):''}</td><td class="num">${Math.round(c.fan*100)}%</td><td class="num">${Math.round(c.st*100)}</td><td class="cp-t">${C.length?C.map(t=>`<button class="lnk" data-a="lteamGo" data-v="${t.id}">${badge(t.id,14)}<span>${esc(tnick(t))}</span></button>`).join(''):'<span class="muted">-</span>'}</td><td class="num${sc&&sc.score>=POP_TH?' good':''}">${sc?sc.score.toFixed(1):'-'}</td></tr>`; }).join(''); }).join('');
+  const best=L0[0];
+  return `<div class="ws-scroll city-wrap">${csec(`도시·시장 ${tip}`,`<p class="small">지금 ${G.teams.length}구단(최대 ${EXP_MAX}) · 창단 기준 ${POP_TH}점${best?` · 1위 후보 ${esc(best.city)} ${best.score.toFixed(1)}점`:''} · ${expNextTxt()}</p>
+    <div class="tblwrap city-t"><table class="tbl"><thead><tr><th>도시</th><th>인구</th><th title="야구 팬 비율">야구 팬</th><th title="0~100, 프로 구장이 있으면 100">구장 여건</th><th>연고 구단</th><th title="기준 ${POP_TH}점">창단 후보</th></tr></thead><tbody>${rows}</tbody></table></div>`)}</div>`; }
