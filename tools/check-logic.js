@@ -13012,9 +13012,9 @@ T('[선수 화면 11-27] 선수단 위계: 팀 리더(주장·고참)가 먼저,
 T('[구단주 11-27 FA 신청 포기] 1군 언저리 선수(종합 44 미만, 또는 주전급 아래에 최근 1군 WAR 0 이하)는 FA 자격을 얻어도 대부분 신청하지 않고 원소속 구단에 남아 자격을 이어 간다. 계약이 끝난 주전은 그대로 신청, 우리·AI 같은 식, 우리 선수는 공시 메일로 알린다. 30세 이상 언저리 미계약 FA는 넉 달 넘게 못 구하면 새해 은퇴',()=>{ fresh(); simTo(()=>period()==='post'||(G.sea&&G.sea.over));
   const ai=G.teams.find(t=>t.id!==G.user).id, pick=(tid,n)=>domestic(tid).filter(q=>!q.ys&&!q.foreign&&!milOn(q,faAssessDay())&&!q.extNext).sort((a,b)=>a.id-b.id).slice(0,n);
   const low=q=>{ for(const k in q.r)q.r[k]=Math.min(q.r[k],22); q.pot=Math.min(q.pot||0,30); }, base=q=>{ q.svc=12; q.faN=1; q.ext=false; delete q.pOut; delete q.cOpt; delete q.extNext; delete q.faSkip; delete q.faHold; q.hist=[]; q.age=29; };
-  const FR=[...pick(G.user,4),...pick(ai,4)]; FR.forEach(q=>{ base(q); low(q); q.lastFA=G.year-2; q.faC=true; q.yrs=1; }); /* FA 계약이 끝나는 언저리 선수(예전에는 무조건 신청) */
+  const FR=[...pick(G.user,4),...pick(ai,4)]; FR.forEach(q=>{ base(q); low(q); q.lastFA=G.year-4; q.faC=true; q.yrs=1; }); /* FA 계약이 끝나는 언저리 선수(예전에는 무조건 신청) */ /* 12-04 old->new: lastFA G.year-2 -> G.year-4: a deal ending before re-qualification now leaves a reserve (no FA decision); keep the re-qualified contract-end case */
   const W=[...pick(G.user,6).slice(4),...pick(ai,6).slice(4)]; W.forEach(q=>{ base(q); q.lastFA=null; q.faC=false; q.yrs=0; for(let v=40;v<80&&ovr(q)+pvShift(q)<46;v++)for(const k in q.r)q.r[k]=v; }); /* 주전급 아래 + 1군 기록 없음(WAR 0) */
-  const S=domestic(G.user).filter(q=>!q.ys&&!q.foreign&&!FR.includes(q)&&!W.includes(q)&&!milOn(q,faAssessDay())).sort((a,b)=>ovr(b)-ovr(a))[0]; base(S); S.lastFA=G.year-2; S.faC=true; S.yrs=1; for(const k in S.r)S.r[k]=Math.max(S.r[k],72);
+  const S=domestic(G.user).filter(q=>!q.ys&&!q.foreign&&!FR.includes(q)&&!W.includes(q)&&!milOn(q,faAssessDay())).sort((a,b)=>ovr(b)-ovr(a))[0]; base(S); S.lastFA=G.year-4; /* 12-04 old->new: was G.year-2 (see FR) */ S.faC=true; S.yrs=1; for(const k in S.r)S.r[k]=Math.max(S.r[k],72);
   ok(FR.every(q=>ovr(q)+pvShift(q)<FA_FR_O&&faFringe(q)),'준비 실패: 언저리 아님 '+FR.map(q=>ovr(q)+pvShift(q))); ok(W.every(q=>{ const o=ovr(q)+pvShift(q); return o>=FA_FR_O&&o<FA_REG_O&&faFringe(q)&&faStayP(q)<=FA_FR_P; }),'WAR 0 주전급 아래가 언저리로 안 봄 '+W.map(q=>ovr(q)+pvShift(q)+':'+faStayP(q)));
   ok(!faFringe(S)&&faCtEndP(S)===1&&faCtEndP(FR[0])===FA_FR_P,'주전·언저리 신청 확률');
   { const r0=__rngCalls(); FR.concat(W,[S]).forEach(q=>{ faFringe(q); faStayP(q); faCtEndP(q); faFrWar(q); }); ok(__rngCalls()===r0,'언저리 판단이 본게임 난수를 씀'); }
@@ -15095,6 +15095,36 @@ T('[12-04 라인업] 감독은 지치지 않은 주전을 이유 없이 쉬게 �
     for(const p of Object.values(d.ln)){ if(!healthy(p))continue; const f=p.fat||0; if(f<15){ C[k][0]++; if(!ids.has(p.id))C[k][1]++; } else if(!ids.has(p.id))C[k][2]++; } return S; };
   try{ simTo(()=>period()!=='season'||G.day>=G.cal.open+20); } finally{ gameSide=_gs; }
   for(const k of ['u','a']){ const [n,r]=C[k]; ok(n>50,'준비: 경기 수 '+k+' '+n); ok(r/n<=.02,(k==='u'?'우리':'AI')+' 구단 감독이 지치지 않은 주전을 '+(100*r/n).toFixed(1)+'% 쉬게 함 (우리 '+(100*C.u[1]/C.u[0]).toFixed(1)+'% · AI '+(100*C.a[1]/C.a[0]).toFixed(1)+'%)'); } });
+T('[구단주 12-04 FA 재자격] 1년 FA 계약이 재자격(직전 FA 뒤 4시즌) 전에 끝나면 FA가 아니라 원소속 구단 보류 선수로 남아 연봉 협상을 한다. 우리·AI 같은 규칙, 4시즌을 채운 선수·옵트아웃·구단 옵션 포기는 그대로 FA [재자격][FA 자격]',()=>{ fresh(); G.mail=[]; G.rolled=G.year-1; G.fa=null; const A=otherT(), Y=G.year;
+  const pk=(tid,n)=>domestic(tid).filter(q=>!q.ys&&!q.foreign&&!q.isP&&!isRookie(q)&&!milOn(q,faAssessDay())&&!q.extNext&&!(q.joinY>G.year)).sort((a,b)=>ovr(b)-ovr(a)).slice(0,n);
+  const base=(q,lf,y)=>{ for(const k of ['pOut','cOpt','extNext','faSkip','faHold','faRq','ovsRetY','ntc'])delete q[k]; Object.assign(q,{svc:12,faN:1,ext:false,faC:true,yrs:y,cyrs:y,age:29,hist:[],lastFA:lf,ctT:q.team}); };
+  const [U,O,D]=pk(G.user,3), [Ai,C]=pk(A,2); ok(U&&O&&D&&Ai&&C,'준비 실패: 선수');
+  base(U,Y-1,1); base(Ai,Y-1,1); base(C,Y-4,1); base(O,Y-1,3); O.sal=MIN_SAL; termsApply(O,{years:3,annual:MIN_SAL,pOut:1},'fa',Y); base(D,Y-1,1); termsApply(D,{years:1,annual:D.sal,cOpt:1},'fa',Y); D.cOpt.dec=false; ok(pOutDecide(O),'준비 실패: 옵트아웃 판정');
+  const r0=__rngCalls(); ok(faRqY(U)===Y+3&&faRqWait(U,Y)&&faRqHold(U)&&faRqHold(Ai)&&!faRqWait(C,Y)&&!faRqHold(C),'재자격 계산 '+faRqY(U));
+  ok(ctText(U).includes('계약 만료 뒤 보류(재자격 '+(Y+3)+' 시즌 뒤)')&&!ctText(C).includes('보류'),'계약 설명 '+ctText(U)+' / '+ctText(C)); ok(ctrlYears(U)===4&&ctrlYears(C)===1,'보유 가능 기간 '+ctrlYears(U)+'/'+ctrlYears(C));
+  { const m0=U.mil; U.mil={unit:'상무',from:dnum(Y,6,1),until:dnum(Y+1,12,1)}; ok(faRqY(U)===Y+5,'군 복무 시즌이 재자격 4시즌에 들어감 '+faRqY(U)); if(m0===undefined)delete U.mil; else U.mil=m0; }
+  ok(__rngCalls()===r0,'재자격 계산이 본게임 난수를 씀');
+  ok(!faUpcoming(U).length&&!faUpcoming(Ai).length&&faUpcoming(C).length&&faUpcoming(O).length&&faUpcoming(D).length,'FA 예정 목록(보류 예정 선수 제외, 나머지 포함)');
+  offseason(); const P=G.fa.pool;
+  for(const q of [U,Ai]){ const w=q===U?'우리':'AI'; ok(!P.includes(q.id)&&q.team===(q===U?G.user:A)&&!q.faC&&q.ctEnd===Y&&q.faRq===Y+3&&q.ctFree!==Y,w+' 1년 FA 계약 선수가 다음 겨울 FA가 됨 '+JSON.stringify({t:q.team,f:q.faC,rq:q.faRq,cf:q.ctFree}));
+    ok(faLeft(q)===3&&/3시즌 뒤 FA/.test(ctText(q)),w+' 보류 선수 FA 시점 '+ctText(q)); ok((q.story||[]).some(s=>/보류 선수로 남음/.test(s.t||'')),w+' 이력 없음'); }
+  ok([C,O,D].every(q=>P.includes(q.id)&&q.team==null),'재자격을 채운 선수·옵트아웃·구단 옵션 포기 선수가 FA가 아님 '+[C,O,D].map(q=>q.team));
+  ok(G.mail.some(m=>/FA 계약 만료 → 보류 선수/.test(m.subj||'')&&(m.subj||'').includes(U.name))&&!G.mail.some(m=>(m.subj||'').includes(Ai.name)&&/보류 선수/.test(m.subj||'')),'우리 보류 전환 알림');
+  contractStart(); ok(G.contract.ended.includes(U.id)&&salNeg(U.id)&&U.newSal>0,'우리 보류 선수가 연봉 협상 대상이 아님'); ok(Ai.team===A&&!Ai.faC&&salReset(Ai)&&Ai.sal>=MIN_SAL&&!G.contract.ended.includes(Ai.id),'AI 보류 선수 연봉 협상 '+JSON.stringify({t:Ai.team,s:Ai.sal,fc:Ai.faC})); });
+T('[구단주 12-04 FA 재자격 2] 보류로 남은 선수는 4시즌을 채운 겨울에 FA(씨앗 난수로 신청 판단, 본게임 R() 수 그대로), 3시즌째엔 아직 아님. 우리·AI 같고, faHold 이월은 그대로 [재자격][FA 자격]',()=>{ fresh(); G.mail=[]; G.rolled=G.year-1; G.fa=null; const A=otherT(), Y=G.year;
+  const pk=(tid,n)=>domestic(tid).filter(q=>!q.ys&&!q.foreign&&!q.isP&&!isRookie(q)&&!milOn(q,faAssessDay())&&!q.extNext&&!(q.joinY>G.year)).sort((a,b)=>ovr(b)-ovr(a)).slice(0,n);
+  const base=(q,lf)=>{ for(const k of ['pOut','cOpt','extNext','faSkip','faHold','faRq','ovsRetY','ntc','cyrs'])delete q[k]; Object.assign(q,{svc:12,faN:1,ext:false,faC:false,yrs:0,age:29,hist:[],lastFA:lf}); for(const k in q.r)q.r[k]=Math.max(q.r[k],72); }; /* starters: declare surely (dp 1) */
+  const [X,Z,H]=pk(G.user,3), [W]=pk(A,1); base(X,Y-4); X.faRq=Y; base(W,Y-4); W.faRq=Y; base(Z,Y-3); Z.faRq=Y+1; base(H,Y-2); H.faHold=Y-1;
+  ok(faUpcoming(X).length&&faUpcoming(W).length&&!faUpcoming(Z).length&&faUpcoming(H).length,'FA 예정 '+[X,W,Z,H].map(q=>faUpcoming(q).length));
+  const s0=JSON.stringify(G), r0=__rngState(), ids=[X,Z,H,W].map(q=>q.id);
+  const run=f=>{ G=JSON.parse(s0); worldReset(); __seed(r0); if(f)f(G.players[ids[0]]); offseason(); return {n:__rngCalls(),st:__rngState()}; };
+  const b=run(x=>{ delete x.faRq; x.faHold=Y-1; }), c=run(x=>{ delete x.faRq; }), a=run();
+  ok(a.n===b.n&&a.st===b.st,'재자격 신청 판단이 본게임 난수를 씀 '+a.n+'/'+b.n); ok(c.st!==a.st,'점검 설정: 씨앗 없이 판단하면 본게임 난수가 달라져야 함');
+  const [xi,zi,hi,wi]=ids, z=G.players[zi], isFA=id=>G.fa.pool.includes(id)||(G.abroad||[]).some(e=>e.id===id&&/FA/.test(e.how||'')), gone=id=>{ const q=G.players[id]; return !q||(q.team==null&&q.faRq==null&&q.faHold==null); }; /* a strong FA may sign abroad at once (ovsFA) */
+  ok(isFA(xi)&&isFA(wi)&&gone(xi)&&gone(wi),'4시즌을 채운 보류 선수가 FA가 아님(우리·AI)');
+  ok(!isFA(zi)&&z.team===G.user&&z.faRq===Y+1,'3시즌째 보류 선수가 FA가 됨'); ok(isFA(hi)&&gone(hi),'faHold 이월 선수가 FA가 아님'); });
+T('[구단주 12-04 FA 재자격 화면] FA 제안 기간이 재자격보다 짧으면 끝나도 보류 선수로 남는다고 알린다 [재자격]',()=>{ const F=new Function('faRqOn','stoveY','ngtSeasons',__w1202Src('src/ui/contracts/54_contract_neg.js',['ngtFaRqHint'])+';return ngtFaRqHint;')(()=>true,()=>2030,N=>[2031,2031+(N.T.years||1)-1]);
+  ok(F({k:'fa',T:{years:1}}).includes('2034년까지는 FA가 아니라 우리 구단 보류 선수로 남습니다'),'1년 제안 안내 '+F({k:'fa',T:{years:1}})); ok(F({k:'fa',T:{years:3}}).includes('2034년까지는'),'3년 제안 안내'); ok(F({k:'fa',T:{years:4}})===''&&F({k:'fa',T:{years:6}})==='','4년 이상에 안내가 붙음'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
