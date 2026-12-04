@@ -178,7 +178,8 @@ function workspaceFit(host){
     bar.hidden=true;root.insertBefore(bar,deck);
     const place=()=>{sel.value=page;const pn=panels.find(x=>!x.hidden),hd=pn&&[...pn.children].find(c=>c.matches('h1,h2,h3,.row,header'));
       if(hd){ if(hd.matches('.row,header'))hd.append(sel); else { let w=hd.parentElement.matches('.in-hd')?hd.parentElement:null; if(!w){ hd.insertAdjacentHTML('beforebegin','<div class="row between in-hd"></div>'); w=hd.previousElementSibling; w.append(hd); } w.append(sel); } }
-      else if(pn)pn.prepend(sel); };
+      else if(pn)pn.prepend(sel);
+      panels.forEach(x=>x.querySelectorAll('.ws-dup-h').forEach(h=>{h.classList.remove('ws-dup-h');h.style.display='';})); const ht=pn&&pn.querySelector('h1,h2,h3'), t=ht&&[...ht.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim(); if(ht&&t&&sel.selectedOptions[0]&&sel.selectedOptions[0].textContent.split(' · ').includes(t)){ ht.classList.add('ws-dup-h'); ht.style.display='none'; } }; /* the select names the card: its repeated title is hidden (say it once) */
     const sync0=sync;buttons.forEach(b=>b.addEventListener('click',()=>setTimeout(place,0)));sync0();place(); }
   }
   root.querySelectorAll('.ws-tab-row').forEach(wsRowHint);
