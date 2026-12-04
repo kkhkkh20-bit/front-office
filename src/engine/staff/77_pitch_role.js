@@ -39,6 +39,26 @@ function rpBias(tid,p){ const k=rpPlanOf(tid,p); return k==='sp'?12:k==='rp'?-25
  순번은 쉽게 바뀌지 않는다: 어제 순번을 그대로 두고, 아래 순번 투수의 평가가 SP_ORD_GAP 넘게 앞설 때만 자리를 바꾼다. 새로 들어온 투수는 평가에 맞는 자리에 끼운다. 새 시즌에는 처음부터 다시 매긴다.
  순번 기억(t.spO)은 하루 한 번 roleSync에서만 저장한다(화면 조회는 저장하지 않는다). 모든 구단 같은 규칙. 주 난수를 쓰지 않는다 */
 const SP_ORD_GAP=3;
+/* ===== Rotation membership is sticky (cafe 12-04: a 66-ovr starter with an ERA in the 1s kept bouncing between rotation and pen) =====
+ Root cause: the five were re-picked from scratch every day with no hysteresis. The weekly roleWeek bonus for a sharp reliever (rAdj +6) decays once he starts,
+ so a reliever promoted for pitching well fell back to the pen a few weeks later while still pitching well, then got promoted again; ERA crossing roleKeep's
+ league+1.0 line flipped another 7 points either way. Now, in the regular season only (pre-season/world build unchanged), yesterday's rotation (t.spO, saved
+ once a day by roleSync) keeps its places: an incumbent gets a hold bonus in the membership pick only (order inside the five is unchanged), so a challenger must be
+ clearly better. The hold follows the incumbent's last 5 starts smoothly (no on/off line to bounce on): SP_HOLD with under 2 starts, up to SP_HOLD_MAX when he
+ pitches well (only injury, entry, rest rules or a GM relief request move him), down to a small edge (2) after 3+ bad starts so a clearly better arm takes the place; a newcomer to the rotation keeps SP_HOLD for two weeks (t.spO.j).
+ A starter who left the rotation hurt or sent down (t.spO.away, kept 60 days) counts as an incumbent when he is back, so he reclaims a place.
+ Post-season untouched. Same rule for every club; no RNG. */
+const SP_HOLD=6, SP_HOLD_MAX=20;
+function spForm(p){ const L=p&&p.gl&&p.gl.y===G.year?p.gl.g:null; if(!L)return null; let n=0,o=0,e=0; for(let i=L.length-1;i>=0&&n<5;i--){ const r=L[i]; if(r[11]!==1)continue; n++; o+=r[2]||0; e+=r[7]||0; } return n?{n,era:o?e*27/o:99}:null; }
+function spHoldOn(){ return !(WORLD_BUILD>0)&&period()==='season'; }
+function spHold(tid,p,inc){ if(!inc||!inc.has(p.id))return 0; const f=spForm(p); if(!f||f.n<2)return SP_HOLD; let lgE=4.6; try{ lgE=lgOf(G.year).era||4.6; }catch(e){}
+  const t=team(tid), j=t&&t.spO&&t.spO.j&&t.spO.j[p.id], fresh=j!=null&&G.day-j<14; /* a pitcher who just joined the rotation gets two turns before his old starts count against him */
+  return clamp(SP_HOLD+(.5-(f.era-lgE))*8,fresh?SP_HOLD:f.n>=3?2:SP_HOLD/2,SP_HOLD_MAX); } /* last-5-starts ERA: league-1.25 or better -> 20, league+0.5 -> 6, a slump over 3+ starts -> 2 (still a small edge so two struggling arms do not swap daily) */
+function spIncumbents(tid){ if(!spHoldOn())return null; const t=team(tid), o=t&&t.spO&&t.spO.y===G.year?t.spO:null; if(!o||!o.ids||!o.ids.length)return null; const S=new Set(o.ids); for(const x of o.away||[])S.add(x[0]); return S; }
+/* roleSync: starters who dropped out hurt or off the active roster are remembered for 60 days; spJoinNext keeps the day each starter joined the rotation */
+function spJoinNext(prev,ids){ if(!spHoldOn())return null; const o=prev&&prev.y===G.year?prev:null, j={}; for(const id of ids)j[id]=o&&(o.ids||[]).includes(id)?(o.j&&o.j[id]!=null?o.j[id]:G.cal.open):G.day; return j; }
+function spAwayNext(tid,prev,ids){ if(!spHoldOn()||!prev||prev.y!==G.year)return null; const now=new Set(ids), keep=(prev.away||[]).filter(([id,d])=>G.day-d<=60&&!now.has(id)&&G.players[id]&&G.players[id].team===tid);
+  for(const id of prev.ids||[]){ const p=G.players[id]; if(now.has(id)||!p||p.team!==tid||keep.some(x=>x[0]===id))continue; if(!healthy(p)||(entryOn()&&!p.e1))keep.push([id,G.day]); } return keep.length?keep:null; }
 function spAskB(tid,p){ return (rpPlanOf(tid,p)==='sp'?rpBias(tid,p)-staGate0(p):0)+rpB(tid,p,'SP'); } /* 단장 요청·보직 약속이 선발 고르기에 준 가산: 순번에서는 뺀다 */
 function spOrder(tid,five,nat){ const t=team(tid), V=new Map(five.map(p=>[p.id,nat(p)])), v=p=>V.get(p.id); const byV=[...five].sort((a,b)=>v(b)-v(a));
   const o=t&&t.spO&&t.spO.y===G.year?t.spO.ids:null; if(!o)return byV;

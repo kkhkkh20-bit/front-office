@@ -15047,6 +15047,54 @@ T('[로어 12-04 법적 안전] 시작 전 레전드는 옛 (등번호, 첫해, 
   const j2=JSON.stringify(G), P=()=>G.players[p.id]; G.players[p.id].team=7; ok(!clubLoreKeepOk(P()),'구단을 옮기면 유예 끝'); G=JSON.parse(j2);
   noPrefSeason(); ok(!P().noLoreKeep&&![16,44].includes(P().no),'시즌 초 등번호 정리에서 새 번호로 '+P().no); ok(!Object.values(G.players).some(x=>x.team===8&&x.noT===8&&[16,44].includes(x.no)),'부산 현역 중 결번 착용 없음');
   /* new careers: clubLoreStart stamps the data version, so nothing is grandfathered there */ fresh(); clubLoreStart(true); ok(G.clubLore.dv===CLUB_LORE_DATA_V&&clubLoreMigrate()===0,'새 경력은 이전 대상 없음'); });
+T('[12-04 선발 유지] 감독은 어제 선발진을 쉽게 바꾸지 않고, 잘 던지는 선발은 빼지 않고, 연속 부진이면 다시 경쟁시키며, 다쳐서 빠졌던 선발은 돌아오면 자리를 되찾는다(모든 구단 같은 규칙, 주 난수 없음) [로테이션][투수][감독]',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+2);
+  const y=G.year, reset=()=>{ _rkD=null; }; const gs=(p,n,outs,er)=>{ p.gl={y,g:[]}; for(let i=0;i<n;i++)p.gl.g.push([G.day-5*(n-i),25,outs,5,2,6,1,er,er,0,0,1]); }; const clear=p=>{ p.hist=(p.hist||[]).filter(h=>h.y<y-1); p.gl={y,g:[]}; delete p.roleProm; p.rAdj=0; if(G.prole)delete G.prole[p.id]; if(G.rplan)delete G.rplan[p.id]; if(G.bprole)delete G.bprole[p.id]; };
+  const r0=__rngCalls();
+  for(const tid of [G.teams.find(t=>t.id!==G.user).id,G.user]){ const P=playersOf(tid).filter(p=>p.isP&&healthy(p)&&p.e1); for(const p of P)clear(p); reset(); roleSync(tid); reset();
+    const d0=depth(tid), s=d0.sp[d0.sp.length-1], r=d0.pen.find(q=>q!==s&&!d0.sp.includes(q)); ok(s&&r&&d0.sp.length>=5,'준비 실패 '+tid);
+    ok(team(tid).spO&&team(tid).spO.ids.includes(s.id),'준비: 어제 선발진 기억 없음 '+tid); for(const q of d0.sp)if(q!==s)gs(q,3,18,1); /* the other starters pitch well (full hold) so s is the one place in play */
+    const c0={...r.r}, a0=r.age; for(const k of ['stf','ctl','sta'])r.r[k]=s.r[k]; r.age=s.age; r.r.stf=s.r.stf+2; reset();
+    ok(depth(tid).sp.includes(s)&&!depth(tid).sp.includes(r),'조금 나은 계투 하나에 선발이 바로 밀림(유지 없음) '+tid);
+    { const sv=team(tid).spO; delete team(tid).spO; reset(); ok(depth(tid).sp.includes(r),'대조 실패: 기억이 없으면 나은 투수가 선발 '+tid); team(tid).spO=sv; reset(); }
+    r.r.stf=s.r.stf+12; r.r.ctl=s.r.ctl+12; reset(); ok(depth(tid).sp.includes(r)&&!depth(tid).sp.includes(s),'분명히 나은 투수도 선발에 못 듦 '+tid);
+    gs(s,3,18,1); reset(); ok(depth(tid).sp.includes(s),'최근 선발 3경기 평균자책 0.50인 선발이 밀림 '+tid);
+    gs(s,3,12,8); reset(); ok(!depth(tid).sp.includes(s)&&depth(tid).sp.includes(r),'선발 3경기 연속 부진인데도 자리 유지 '+tid);
+    gs(s,3,18,1); r.r=c0; reset(); roleSync(tid); reset(); ok(depth(tid).sp.includes(s),'준비: 잘 던지는 선발 '+tid);
+    s.injOut=6; reset(); roleSync(tid); reset(); ok(!depth(tid).sp.includes(s)&&(team(tid).spO.away||[]).some(x=>x[0]===s.id),'다친 선발을 기억하지 않음 '+tid); const rep=depth(tid).sp.find(q=>!d0.sp.includes(q));
+    s.injOut=0; reset(); ok(depth(tid).sp.includes(s),'부상에서 돌아온 선발이 자리를 못 찾음 '+tid); ok(!rep||!depth(tid).sp.includes(rep)||depth(tid).sp.length>5,'대체 선발이 남고 돌아온 선발이 밀림 '+tid); roleSync(tid);
+    r.r=c0; r.age=a0; for(const q of d0.sp)q.gl={y,g:[]}; reset(); }
+  ok(__rngCalls()===r0,'선발 유지 판단이 주 난수를 씀'); });
+T('[12-04 선발 유지] 개막 뒤 30일 동안 건강한 1군 투수의 선발↔불펜 왕복은 드물다(투수당 2번 이하, 구단당 평균 6번 이하) · 개막 전에는 규칙이 꺼져 있다 [로테이션][투수][감독]',()=>{ fresh();
+  ok(!spHoldOn(),'개막 전에 선발 유지 규칙이 켜짐(새 게임 세계가 바뀜)');
+  simTo(()=>period()==='season'&&G.day>=G.cal.open); const prev={}, fl={}; let tot=0;
+  simTo(()=>{ for(const t of G.teams){ const S=new Set((t.spO&&t.spO.ids)||[]); for(const p of playersOf(t.id)){ if(!p.isP)continue; const k=p.id, now=S.has(p.id); if(prev[k]!=null&&prev[k]!==now&&healthy(p)&&p.e1){ fl[k]=(fl[k]||0)+1; tot++; } prev[k]=now; } } return period()!=='season'||G.day>=G.cal.open+30; });
+  const mx=Math.max(0,...Object.values(fl)); ok(mx<=2,'한 투수가 30일 동안 선발↔불펜을 '+mx+'번 오감'); ok(tot<=G.teams.length*6,'선발진 변경이 너무 잦음: '+tot); });
+T('[12-04 라인업] 2루수가 빠지면 숙련된 백업 2루수가 나가고, 2루 경험 없는 좌익수(수비 좋음)를 2루로 옮기지 않는다 · 모든 구단 같은 규칙 · 주 난수 없음 [라인업][감독]',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+1); const r0=__rngCalls();
+  for(const tid of [G.teams.find(t=>t.id!==G.user).id,G.user]){ const d=depth(tid), s2=d.ln['2B'], lf=d.ln.LF; ok(s2&&lf&&s2!==lf,'준비 '+tid);
+    const b=d.bench.find(q=>!q.isP&&q.pos!=='C'&&q!==s2&&q!==lf); ok(b,'준비: 벤치 야수 '+tid); const keep=[lf,b].map(q=>[q,JSON.stringify({r:q.r,pos:q.pos,pexp:q.pexp})]);
+    lf.r.def=95; lf.pexp={...pexpOf(lf),'2B':0}; b.pos='2B'; b.pexp={}; for(const k of ['con','pow','eye','spd'])b.r[k]=42; b.r.def=55; s2.injOut=10; _pvC.clear();
+    const ln=makeLineup(tid); ok(ln['2B']&&(ln['2B'].pos==='2B'||(pexpOf(ln['2B'])['2B']||0)>=50),'2루 경험 없는 선수가 2루 선발: '+(ln['2B']&&ln['2B'].name)+' '+(ln['2B']&&ln['2B'].pos)+' '+tid);
+    ok(ln.LF===lf,'좌익수가 좌익을 비움 '+tid);
+    s2.injOut=0; for(const [q,j] of keep){ const o=JSON.parse(j); q.r=o.r; q.pos=o.pos; if(o.pexp)q.pexp=o.pexp; else delete q.pexp; } _pvC.clear(); }
+  ok(__rngCalls()===r0,'라인업 판단이 주 난수를 씀'); });
+T('[12-04 라인업] 주전이 쉬는 날 지명타자가 그 자리를 맡을 수 있으면 지타를 옮기고 벤치 강타자를 지명으로 쓴다 · 낯선 자리면 옮기지 않는다 [라인업][감독]',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+1);
+  for(const tid of [G.teams.find(t=>t.id!==G.user).id,G.user]){ const d=depth(tid), ln={...d.ln}, bench=[...d.bench.filter(q=>!q.isP)], p=ln['3B'], dh=ln.DH; ok(p&&dh&&bench.length>=2,'준비 '+tid);
+    const back=bench.find(q=>q.pos!=='C'), q=bench.find(x=>x!==back&&x.pos!=='C'); ok(back&&q,'준비: 벤치 '+tid); const sv=[dh,back,q].map(x=>[x,JSON.stringify({r:x.r,pos:x.pos,pexp:x.pexp})]);
+    dh.pos='3B'; dh.pexp={}; back.pos='3B'; back.pexp={}; for(const k of ['con','pow','eye','spd'])back.r[k]=35; back.r.def=50; for(const k of ['con','pow','eye','spd'])q.r[k]=75; q.pexp={};
+    const rest=new Set([p.id]); ok(restDhMove(tid,G.day,ln,bench,rest,'3B',p,back),'지타 이동 안 함 '+tid); ok(ln['3B']===dh&&ln.DH===q&&bench.includes(p)&&!bench.includes(q),'배치가 이상함 '+tid);
+    const ln2={...d.ln}, bench2=[...d.bench.filter(x=>!x.isP)]; dh.pos='LF'; dh.pexp={}; ok(!restDhMove(tid,G.day,ln2,bench2,new Set([d.ln.SS.id]),'SS',d.ln.SS,back)||ln2.SS!==dh,'유격 경험 없는 지타를 유격으로 옮김 '+tid);
+    for(const [x,j] of sv){ const o=JSON.parse(j); x.r=o.r; x.pos=o.pos; if(o.pexp)x.pexp=o.pexp; else delete x.pexp; } _pvC.clear(); } });
+T('[12-04 라인업] 타순: 가장 잘 치는 다섯 명이 1~5번, 약한 넷이 6~9번(감독 성향은 다섯 안의 순서만) · 모든 구단 [라인업][감독]',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+1);
+  const opsR=p=>.24+(p.r.eye-20)*.0022+(p.r.con-20)*.0018+.25+(p.r.pow-20)*.0055+(p.r.con-20)*.002; const styles=[[70,50],[30,50],[50,70],[50,50]];
+  for(const t of G.teams){ const m=mgrOf(t.id); if(!m)continue; const sv=[m.small,m.tac]; for(const [sm,tac] of styles){ m.small=sm; m.tac=tac; const start=ORDER.filter(k=>depth(t.id).ln[k]).map(k=>depth(t.id).ln[k]); if(start.length<9)continue; const o=orderList(start,t.id);
+      const top=new Set([...start].sort((a,b)=>opsR(b)-opsR(a)).slice(0,5).map(p=>p.id)); ok(o.slice(0,5).every(p=>top.has(p.id)),t.nick+' 성향 '+sm+'/'+tac+': 약한 타자가 1~5번 '+o.map(p=>opsR(p).toFixed(3)).join(',')); }
+    m.small=sv[0]; m.tac=sv[1]; } });
+T('[12-04 라인업] 감독은 지치지 않은 주전을 이유 없이 쉬게 하지 않는다(쉬는 날은 피로에 따라) · 우리 구단과 AI 구단 같은 규칙 · 단장 라인업 지시 기능은 없다 [라인업][감독][휴식]',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open);
+  ok(restFatW(0)<=.11&&restFatW(50)>=.99&&restFatW(30)>restFatW(10),'휴식 확률이 피로를 따르지 않음'); ok(typeof setLnReq==='undefined'&&typeof lnReqPanel==='undefined'&&typeof pitchRoleLocks==='undefined','단장 라인업·보직 고정 기능이 남아 있음');
+  const C={u:[0,0,0],a:[0,0,0]}; const _gs=gameSide; gameSide=function(tid,day,ps){ const d=depth(tid), S=_gs.apply(this,arguments); if(ps||period()!=='season')return S; const k=tid===G.user?'u':'a', ids=new Set(S.order.map(p=>p.id));
+    for(const p of Object.values(d.ln)){ if(!healthy(p))continue; const f=p.fat||0; if(f<15){ C[k][0]++; if(!ids.has(p.id))C[k][1]++; } else if(!ids.has(p.id))C[k][2]++; } return S; };
+  try{ simTo(()=>period()!=='season'||G.day>=G.cal.open+20); } finally{ gameSide=_gs; }
+  for(const k of ['u','a']){ const [n,r]=C[k]; ok(n>50,'준비: 경기 수 '+k+' '+n); ok(r/n<=.02,(k==='u'?'우리':'AI')+' 구단 감독이 지치지 않은 주전을 '+(100*r/n).toFixed(1)+'% 쉬게 함 (우리 '+(100*C.u[1]/C.u[0]).toFixed(1)+'% · AI '+(100*C.a[1]/C.a[0]).toFixed(1)+'%)'); } });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

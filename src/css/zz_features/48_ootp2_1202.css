@@ -35,3 +35,4 @@
 .tacp-go{gap:8px;align-items:center}
 .tacp-go .small{flex:1;min-width:0}
 @media (max-width:600px){.lf-seg button{padding:3px 8px;white-space:nowrap}}
+.rr-log ul{margin:2px 0 0;padding-left:16px}
