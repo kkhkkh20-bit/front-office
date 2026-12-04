@@ -29207,7 +29207,7 @@ function raceOf(o){ if(o==='sec')return 'asian'; const nat=o.nat; if(!o.foreign|
 function moodMouth(m){ return m>=74?'smile':m>=62?'smile-closed':m>=46?null:m>=32?'straight':'closed'; } /* 이를 드러낸 angry는 우스꽝스러워 처진 입으로 */
 const ageB=a=>a==null?0:a<=23?0:a<=29?1:a<=33?2:3;
 const ageP=a=>a==null?1:a<40?0:a<50?1:a<60?2:3; /* 단장·감독·코치 얼굴 나이 구간 */
-const grayB=a=>a==null||a<35?0:Math.min(a,41)-34; /* 35세부터 해마다 흰머리 단계 */
+const grayB=a=>a==null||a<40?0:Math.min(a,46)-39; /* 흰머리 단계: 40세부터 해마다, 45세 넘어 하얗게 (cafe 12-04: 37세 백발은 과함; was 35-41) */
 function faceKey(o){ return o==='sec'?'sec':o.persona?'P:'+o.persona+':'+o.pid+':'+(o.team??'x')+':'+(o.expr||'')+(o.female?':f':'')+':a'+ageP(o.age)+(o.mod?':'+JSON.stringify(o.mod):''):o.id+':'+(o.team??'x')+':'+(moodMouth(o.mor??60)||'n')+':'+ageB(o.age)+':g'+grayB(o.age)+(typeof bodyFat==='function'&&bodyFat(o)!=null?':b'+bodyFat(o):''); } /* :b = body fatness bucket (22e_body): face width follows weight */
 /* 머리색을 회색 쪽으로 섞는다(k: 0~1) */
 function grayMix(hex,k){ const m=/^#?([0-9a-f]{6})$/i.exec(hex||''); if(!m)return hex; const n=parseInt(m[1],16); const c=[n>>16&255,n>>8&255,n&255].map(v=>Math.round(v+(168-v)*k)); return '#'+c.map(v=>v.toString(16).padStart(2,'0')).join(''); }
@@ -69771,24 +69771,30 @@ function f23Img(set,cs,tid){ const k=f23Key(tid); if(!k)return null; const F=FAC
 function f6A(tid){ if(tid==null||typeof FACE6==='undefined')return null; const t=typeof faceTeamOf==='function'?faceTeamOf(tid):tid; return t!=null&&FACE6.sheet[String(t)]?t:null; }
 function f6T(tid){ if(tid!=null&&typeof FACE6!=='undefined'&&f23Key(tid))return +tid; return f6A(tid); }
 function f6Mates(tid){ const st=f6A(tid); if(st==null||!G||!G.teams||G.teams.length<=TEAM_DEF.length)return []; const L=[]; for(let i=0;i<G.teams.length;i++)if(i!==+tid&&f6A(i)===st)L.push(i); return L; }
+/* cafe 12-04 ("37세에 백발은 좀 빡세다"): how old a player photo LOOKS. Most cells look their listed age; the v27 cells below were reviewed by eye
+   (395 white hair, 401 gray, 407 gray temples, 389/383 graying, 419/377 a little). Active players under 40 get no visibly gray photo, noticeable gray
+   only from 40, white hair from 45; the age match aims a little younger for 33-39 (a 37-year-old veteran reads as mid-30s). Assignment is the same
+   lazy UI-side face slot as before (no RNG); a player already holding a too-old photo for his age gets a fitting one the next time he is drawn. */
+const F6LOOK={395:55,401:50,407:46,389:44,383:42,419:41,377:38};
+const f6Look=i=>F6LOOK[i]??FACE6.ids[i].a, f6Max=a=>a==null?99:a<40?39:a<45?44:99, f6Tgt=a=>a==null?27:a<=32?a:a<40?32+(a-32)*.6:a;
 function face6Idx(p){ if(!G||G.f6off||!p||p.persona||p.id==null||p.team==null||typeof FACE6==='undefined'||f6T(p.team)==null)return null;
   if(face17SignedDefault(p))return null; /* An unseen overseas signing keeps its ID-derived face instead of allocating a new club face. */
   if(typeof FACE21!=='undefined'&&G.fam&&G.fam[p.id]&&G.fam[p.id].k==='21'&&FACE21.ids&&FACE21.ids[G.fam[p.id].c]&&(amPhotoKit(FACE21.teams[String(p.team)])||FACE21.ids[G.fam[p.id].c].v==='27'))return null; /* FACE21 identity must not allocate a different professional face during profile preflight. */
   const fv=FACE6.v==='6c'?3:2; if(G.f6v!==fv){ G.f6={}; G.f6r={}; G.f6s={}; G.f6cd={}; G.f6v=fv; } /* 얼굴 세트가 바뀌면(v6b→v6c) 배정을 새로 */
-  const M=G.f6, Rv=G.f6r, t=p.team, key=i=>t+':'+i; const cur=M[p.id]; if(cur!=null&&Rv[key(cur)]===p.id)return cur;
+  const M=G.f6, Rv=G.f6r, t=p.team, key=i=>t+':'+i; let cur=M[p.id]; if(cur!=null&&f6Look(cur)>f6Max(p.age)){ if(Rv[key(cur)]===p.id)delete Rv[key(cur)]; delete M[p.id]; cur=null; } if(cur!=null&&Rv[key(cur)]===p.id)return cur;
   const Y=G.year||0;
   const free=i=>{ if(G.f6s&&G.f6s[key(i)]){ const sy=G.f6sY=G.f6sY||{}, y=sy[key(i)]; if(y==null)sy[key(i)]=Y; if(y==null||Y-y<=F6OB)return false; (G.f6cd=G.f6cd||{})[key(i)]=y; delete G.f6s[key(i)]; delete sy[key(i)]; return true; } /* 선수 출신 지도자가 쓰는 얼굴: 화면에 나온 지 F6OB시즌 안이면 잡아 두고, 그보다 오래 안 보이면(리그를 떠남) 그때부터 쉰다 */ const o=Rv[key(i)]; if(o==null||o===p.id)return true; const q=G.players[o]; if(!q||q.team==null&&q.retY!=null){ (G.f6cd=G.f6cd||{})[key(i)]=q?Math.min(q.retY,Y):Y; delete Rv[key(i)]; return true; } /* 기록 없이 떠난 선수(예전 저장)는 지금을, 은퇴했지만 기록만 남은 선수(외국인 은퇴)는 은퇴한 해를 떠난 해로 적고 쉬게 한다 */ return q.team!==t; };
   const own=k=>{ Rv[k]=p.id; if(G.f6cd)delete G.f6cd[k]; };
   if(cur!=null&&face6Pool(p).includes(cur)){ if(free(cur))own(key(cur)); return cur; } /* 이적해도 같은 얼굴(유니폼만 바뀜). 새 구단에 같은 얼굴이 있어도 바꾸지 않는다(사용자 11-14: 트레이드되면 얼굴이 바뀜) */
   const mt=f6Mates(t), clash=i=>mt.some(g=>{ const o=Rv[g+':'+i], q=o!=null&&o!==p.id&&G.players[o]; return !!q&&q.team===g; });
-  const B=face6Pool(p).filter(i=>free(i)&&!clash(i)); if(!B.length)return null;
+  const B0=face6Pool(p).filter(i=>free(i)&&!clash(i)), B1=B0.filter(i=>f6Look(i)<=f6Max(p.age)), B=B1.length?B1:B0; if(!B.length)return null;
   const cdY=i=>{ const y=G.f6cd&&G.f6cd[key(i)]; return y!=null&&Y-y<F6CD?y:-Infinity; };
   let C=B.filter(i=>cdY(i)===-Infinity); if(!C.length){ const m=Math.min(...B.map(cdY)); C=B.filter(i=>cdY(i)===m); } /* 모두 쉬는 중이면 가장 오래 쉰 칸 */
   /* 리그 전체에서 덜 쓰인 얼굴부터(사용자 11-08: 외국인 얼굴이 늘 같다) — 같은 구단 안 중복은 위 free가 막는다 */
   const U={}; for(const k in Rv){ const q=G.players[Rv[k]]; if(q&&q.team!=null&&q.id!==p.id&&String(q.team)===k.split(':')[0]){ const i=+k.split(':')[1]; U[i]=(U[i]||0)+1; } }
   const L={}; for(const k in (G.f6cd||{})){ const i=+k.split(':')[1]; L[i]=Math.max(L[i]??-Infinity,G.f6cd[k]); } const ly=i=>L[i]??-Infinity; /* 리그 어디서든 가장 최근에 놓인 해(놓인 적 없으면 가장 오래) */
-  const fu=p.foreign?1:0, ad=i=>Math.round(Math.abs(FACE6.ids[i].a-p.age)/4); /* 외국인은 덜 쓰인 얼굴 먼저, 국내는 나이대(4살 단위) 안에서 덜 쓰인 얼굴 */
-  C.sort((a,b)=>fu*((U[a]||0)-(U[b]||0))||ad(a)-ad(b)||(U[a]||0)-(U[b]||0)||(ly(a)-ly(b)||0)||Math.abs(FACE6.ids[a].a-p.age)-Math.abs(FACE6.ids[b].a-p.age)||hn('f6'+a,p.id)-hn('f6'+b,p.id)); const i=C[0]; M[p.id]=i; own(key(i)); return i; }
+  const fu=p.foreign?1:0, tg=f6Tgt(p.age), ad=i=>Math.round(Math.abs(f6Look(i)-tg)/4); /* 외국인은 덜 쓰인 얼굴 먼저, 국내는 나이대(4살 단위) 안에서 덜 쓰인 얼굴 */
+  C.sort((a,b)=>fu*((U[a]||0)-(U[b]||0))||ad(a)-ad(b)||(U[a]||0)-(U[b]||0)||(ly(a)-ly(b)||0)||Math.abs(f6Look(a)-tg)-Math.abs(f6Look(b)-tg)||hn('f6'+a,p.id)-hn('f6'+b,p.id)); const i=C[0]; M[p.id]=i; own(key(i)); return i; }
 /* 얼굴 칸별 머리 가로 중심(00j2_face_centers_data.js, 칸 너비 비율). 원본 그림에서 사람이 한쪽으로 밀린 칸만 있다(v18 4명 묶음 자르기 밀림 등) */
 function fcAt(set,key,c){ const v=typeof FACECTR!=='undefined'&&FACECTR[set]&&FACECTR[set][key], q=v&&v[c]; return q?q/1000:null; }
 /* 자르는 창(칸 안 x,y,w)을 머리 중심 fc 쪽으로 옮긴다. 칸 밖(검은 테두리·옆 칸)으로 나가야 하면 창을 줄여(최대 1.39배 확대) 칸 안에서 최대한 가운데로. 위가 0이면(모자 끝 맞춤) 위는 그대로 */
