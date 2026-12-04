@@ -14913,6 +14913,27 @@ T('[12-04 시작 전 기록 표시] 역사를 넘겨받지 않고 시작한 우�
   if(CLUB_LORE[G.user]&&(CLUB_LORE[G.user].titles||[]).some(x=>x.y<CLUB_LORE_SIM_FROM))ok((clubLoreShow(G.user).titles||[]).length>0,'시작 전 우승');
   ok(JSON.stringify(G)===before,'표시 함수가 세계를 바꿈'); delete G.clubLore; const o=G.teams.find(t=>CLUB_LORE[t.id]); ok(!o||clubLoreShow(o.id),'로어 이전 저장도 표시');
   G.clubLore=cl; ok(__rngCalls()===r0,'주 난수'); });
+T('[12-04 선발 유지] 감독은 어제 선발진을 쉽게 바꾸지 않고, 잘 던지는 선발은 빼지 않고, 연속 부진이면 다시 경쟁시키며, 단장 선발·계투 고정을 지킨다(모든 구단 같은 규칙, 주 난수 없음) [로테이션][투수][감독]',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+2);
+  const y=G.year, reset=()=>{ _rkD=null; }; const gs=(p,n,outs,er)=>{ p.gl={y,g:[]}; for(let i=0;i<n;i++)p.gl.g.push([G.day-5*(n-i),25,outs,5,2,6,1,er,er,0,0,1]); }; const clear=p=>{ p.hist=(p.hist||[]).filter(h=>h.y<y-1); p.gl={y,g:[]}; delete p.roleProm; p.rAdj=0; if(G.prole)delete G.prole[p.id]; if(G.rplan)delete G.rplan[p.id]; if(G.bprole)delete G.bprole[p.id]; };
+  const r0=__rngCalls();
+  for(const tid of [G.teams.find(t=>t.id!==G.user).id,G.user]){ const P=playersOf(tid).filter(p=>p.isP&&healthy(p)&&p.e1); for(const p of P)clear(p); reset(); roleSync(tid); reset();
+    const d0=depth(tid), s=d0.sp[d0.sp.length-1], r=d0.pen.find(q=>q!==s&&!d0.sp.includes(q)); ok(s&&r&&d0.sp.length>=5,'준비 실패 '+tid);
+    ok(team(tid).spO&&team(tid).spO.ids.includes(s.id),'준비: 어제 선발진 기억 없음 '+tid); for(const q of d0.sp)if(q!==s)gs(q,3,18,1); /* the other starters pitch well (full hold) so s is the one place in play */
+    const c0={...r.r}, a0=r.age; for(const k of ['stf','ctl','sta'])r.r[k]=s.r[k]; r.age=s.age; r.r.stf=s.r.stf+2; reset();
+    ok(depth(tid).sp.includes(s)&&!depth(tid).sp.includes(r),'조금 나은 계투 하나에 선발이 바로 밀림(유지 없음) '+tid);
+    { const sv=team(tid).spO; delete team(tid).spO; reset(); ok(depth(tid).sp.includes(r),'대조 실패: 기억이 없으면 나은 투수가 선발 '+tid); team(tid).spO=sv; reset(); }
+    r.r.stf=s.r.stf+12; r.r.ctl=s.r.ctl+12; reset(); ok(depth(tid).sp.includes(r)&&!depth(tid).sp.includes(s),'분명히 나은 투수도 선발에 못 듦 '+tid);
+    gs(s,3,18,1); reset(); ok(depth(tid).sp.includes(s),'최근 선발 3경기 평균자책 0.50인 선발이 밀림 '+tid);
+    gs(s,3,12,8); reset(); ok(!depth(tid).sp.includes(s)&&depth(tid).sp.includes(r),'선발 3경기 연속 부진인데도 자리 유지 '+tid);
+    if(tid===G.user){ G.prole=G.prole||{}; G.prole[s.id]={k:'sp',d:G.day,tid}; reset(); ok(depth(tid).sp.includes(s),'단장 선발 고정 투수가 부진으로 빠짐');
+      G.prole[s.id]={k:'rp',d:G.day,tid}; gs(s,3,18,0); reset(); ok(!depth(tid).sp.includes(s),'단장 계투 고정 투수가 선발'); delete G.prole[s.id]; }
+    r.r=c0; r.age=a0; for(const q of d0.sp)q.gl={y,g:[]}; reset(); }
+  ok(__rngCalls()===r0,'선발 유지 판단이 주 난수를 씀'); });
+T('[12-04 선발 유지] 개막 뒤 30일 동안 건강한 1군 투수의 선발↔불펜 왕복은 드물다(투수당 2번 이하, 구단당 평균 6번 이하) · 개막 전에는 규칙이 꺼져 있다 [로테이션][투수][감독]',()=>{ fresh();
+  ok(!spHoldOn(),'개막 전에 선발 유지 규칙이 켜짐(새 게임 세계가 바뀜)');
+  simTo(()=>period()==='season'&&G.day>=G.cal.open); const prev={}, fl={}; let tot=0;
+  simTo(()=>{ for(const t of G.teams){ const S=new Set((t.spO&&t.spO.ids)||[]); for(const p of playersOf(t.id)){ if(!p.isP)continue; const k=p.id, now=S.has(p.id); if(prev[k]!=null&&prev[k]!==now&&healthy(p)&&p.e1){ fl[k]=(fl[k]||0)+1; tot++; } prev[k]=now; } } return period()!=='season'||G.day>=G.cal.open+30; });
+  const mx=Math.max(0,...Object.values(fl)); ok(mx<=2,'한 투수가 30일 동안 선발↔불펜을 '+mx+'번 오감'); ok(tot<=G.teams.length*6,'선발진 변경이 너무 잦음: '+tot); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
