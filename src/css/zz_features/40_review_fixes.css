@@ -42,3 +42,10 @@
 
 /* owner 12-03: no ranking box -> two columns, leaders fill the right side (32_amateur_view am-sum2) */
 @media(min-width:1100px){ .am-sum.am-sum3.am-sum2{grid-template-columns:minmax(300px,.75fr) minmax(0,2.25fr)} .am-sum2 .am-lg{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))!important} .am-sum2 .am-lg .am-lt td.n{max-width:none;overflow:visible;text-overflow:clip} }
+
+/* owner 12-04: 요약 = season + tournaments | our watch list + draft-year prospects | record leaders */
+@media(min-width:1100px){ .am-sum.am-sum3.am-sum2.am-sum-x{grid-template-columns:minmax(0,.85fr) minmax(0,.95fr) minmax(0,1.7fr)} .am-sum-m{display:flex;flex-direction:column;gap:12px;min-width:0}.am-sum-m>.card{margin:0} }
+.am-sumt{width:100%}.am-sumt td{padding:4px 6px;vertical-align:top}.am-sumt td.n{width:30px;min-width:30px;max-width:none!important;white-space:nowrap;overflow:visible!important;text-overflow:clip!important;color:var(--muted)}.am-sumt small.block{display:block;color:var(--muted);font-size:var(--ui-caption)}
+@media(min-width:1100px){ .am-sum.am-sum3.am-sum2.am-sum-x{align-items:stretch} .am-sum-x>.am-sum-l>.card:last-child,.am-sum-x>.am-sum-m>.card:last-child{flex:1 1 auto} }
+@media(min-width:1600px){ .am-sum.am-sum3.am-sum2.am-sum-x{grid-template-columns:minmax(0,.75fr) minmax(0,.85fr) minmax(0,2.2fr)} .am-sum-x .am-lg{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))!important} }
+@media(min-width:1100px){ .am-sum-x .card{align-content:start;grid-auto-rows:max-content} .am-sum-x>.card,.am-sum-x>.am-sum-l>.card,.am-sum-x>.am-sum-m>.card{display:flex;flex-direction:column;justify-content:flex-start} }
