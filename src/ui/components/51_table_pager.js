@@ -19,7 +19,12 @@ function twPager(){ if(typeof document==='undefined')return; const focus=twPager
     const rows=[...tb.rows].filter(r=>r.cells.length===n); /* 그룹 제목처럼 칸이 합쳐진 줄은 그대로 둔다 */
     const w=H.map(c=>c.getBoundingClientRect().width); const marked=H.findIndex(c=>c.hasAttribute('data-tw-pin')),pin=marked>0?marked:H[n-1].textContent.trim()==='행동'?n-1:-1; /* 지명 같은 행동 버튼 열은 어느 쪽을 넘겨도 보이게 */ let avail=tw.clientWidth-w[0]-2-(pin>0?w[pin]:0), pages, key, pg;
     /* 열을 숨기면 남은 열이 넓어져 표가 칸보다 넓어질 수 있다(옆으로 밀림). 넘친 만큼 묶음을 다시 나눈다 */
-    for(let k=0;k<=n;k++){ pages=[]; let cur=[],sum=0;
+    /* named column groups (th data-twg, e.g. the phone roster 기본 · 추이 · 상태): one page per group, the pager shows the group's name */
+    const GN=H.map(c=>c.dataset.twg||''), gnames=narrow&&GN.slice(1).some(Boolean)?[...new Set(GN.slice(1).filter(Boolean))]:null; let gl=null;
+    if(gnames){ pages=[]; gl=[]; for(const g of gnames){ const L=GN.map((x,i)=>i>0&&x===g?i:-1).filter(i=>i>0); const parts=[]; let cur=[],sum=0; for(const i of L){ if(cur.length&&sum+w[i]>avail){ parts.push(cur); cur=[]; sum=0; } cur.push(i); sum+=w[i]; } if(cur.length)parts.push(cur); parts.forEach((c,k)=>{ pages.push(c); gl.push(parts.length>1?g+' '+(k+1):g); }); } /* a group wider than the screen splits into 기록 1, 기록 2 … */ key=(UI.sheet!=null&&tw.closest('#sheet')?'s':UI.tab)+':'+ix+':'+n+':g'; pg=Math.min(UI.twPg[key]||0,pages.length-1);
+      const show=new Set([0,...pages[pg],...(pin>0?[pin]:[])]); for(const r of rows)[...r.cells].forEach((c,i)=>{ if(!show.has(i))c.classList.add('twh'); });
+      for(const r of tb.rows){ const c=r.cells; if(c.length===2&&c[0].colSpan===1&&c[1].colSpan===n-1){ c[1].dataset.cs0=c[1].colSpan; c[1].colSpan=pages[pg].length+(pin>0?1:0); c[1].classList.add('twspan'); } } }
+    else for(let k=0;k<=n;k++){ pages=[]; let cur=[],sum=0;
     for(let i=1;i<n;i++){ if(i===pin)continue; if(cur.length&&sum+w[i]>avail){ pages.push(cur); cur=[]; sum=0; } cur.push(i); sum+=w[i]; } if(cur.length)pages.push(cur);
     if(pages.length<2){ tw.classList.remove('twp'); return; }
     key=(UI.sheet!=null&&tw.closest('#sheet')?'s':UI.tab)+':'+ix+':'+n; pg=Math.min(UI.twPg[key]||0,pages.length-1);
@@ -34,10 +39,10 @@ function twPager(){ if(typeof document==='undefined')return; const focus=twPager
     avail=Math.min(avail-over,tw.clientWidth-w[0]-2-(pin>0?w[pin]:0)); }
     tw.classList.add('twp');
     const hn0=c=>{ const e=c.querySelector('button')||c; const t=[...e.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim(); return (t||e.innerText.split('\n')[0]).replace(/[▲▼]/g,'').trim(); };
-    const lab=i=>{ const a=hn0(H[pages[i][0]]), b=hn0(H[pages[i][pages[i].length-1]]); return a===b||!b?a:`${a} ~ ${b}`; };
+    const lab=i=>{ if(gl)return gl[i]; const a=hn0(H[pages[i][0]]), b=hn0(H[pages[i][pages[i].length-1]]); return a===b||!b?a:`${a} ~ ${b}`; };
     const bar=document.createElement('div'); bar.className='twpg';
     if(G&&tw.closest('.roster-list'))bar._pagerContext={game:G,view:twPagerView(),key};
-    bar.innerHTML=`<button type="button" ${pg>0?'':'disabled'} aria-label="앞 열">◀</button><span><b>${pg+1}/${pages.length}</b><span class="twpg-range"> ${esc(lab(pg))}</span></span><button type="button" ${pg<pages.length-1?'':'disabled'} aria-label="다음 열">▶</button>`;
+    bar.innerHTML=`<button type="button" ${pg>0?'':'disabled'} aria-label="앞 열">◀</button><span>${gl?`<b>${esc(gl[pg])}</b><span class="twpg-range"> ${pg+1}/${pages.length}</span>`:`<b>${pg+1}/${pages.length}</b><span class="twpg-range"> ${esc(lab(pg))}</span>`}</span><button type="button" ${pg<pages.length-1?'':'disabled'} aria-label="다음 열">▶</button>`;
     const [bp,bn]=bar.querySelectorAll('button'); tw._twpg=bar; const go=d=>{ const had=bar.contains(document.activeElement); UI.twPg[key]=pg+d; twPager(); if(had)twPagerFocus(tw,d); }; /* 버튼을 다시 만들어도 키보드 초점은 같은 쪽 버튼에(검수 11-17 #7) */
     bp.onclick=()=>go(-1); bn.onclick=()=>go(1); const rtools=matchMedia('(max-width:699px) and (min-height:600px)').matches?tw.closest('.roster-list')?.querySelector('.roster-pager-slot,.roster-tools'):null; /* 세로 휴대폰은 명단 제목 줄을 재사용한다. 다른 표와 낮은 가로 화면은 기존 위치를 유지한다. */ if(tw.matches('.fdl-main .fdt-w')&&fdCompact())tw.before(bar); else if(rtools)rtools.append(bar); else tw.insertBefore(bar,tb); tw._twGo=d=>{ if(pg+d>=0&&pg+d<pages.length)go(d); }; });
   cssVarSet(document.documentElement,'--toph',(document.querySelector('.top')?.offsetHeight||56)+'px'); try{ tabRowHints(); }catch(e){} twPagerFocusRestore(focus); }
