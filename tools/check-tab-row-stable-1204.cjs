@@ -1,0 +1,53 @@
+/* Owner 12-04 ("탭 정리 … 어느 탭을 누르면 탭 위치가 바뀌는 거 체크"): every side-menu section at 1366x768 and 390x844.
+   For each tab in the section row: click it; the row texts and order stay identical, exactly one tab is highlighted, no duplicate labels,
+   no tab strip left in the page (only the compact in-card control .in-ctl is allowed). Every ▾ menu lists its sub-pages and choosing each
+   keeps the row identical. Renders stay pure (no game-state change). */
+const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
+const {build}=require('./build.cjs'),{chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-server.cjs');
+(async()=>{
+ const built=build({write:false}),dir=fs.mkdtempSync(path.join(os.tmpdir(),'tabrow-')),file=path.join(dir,'source.html');fs.writeFileSync(file,built.html);
+ const srv=await startHtmlServer(file);let browser,fails=0,checks=0;const bad=m=>{fails++;console.error('FAIL '+m);};
+ try{browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE_PATH});
+ for(const [width,height] of [[1366,768],[390,844]]){
+  const touch=width<768,ctx=await browser.newContext({viewport:{width,height},isMobile:touch,hasTouch:touch}),page=await ctx.newPage(),errors=[];
+  page.on('pageerror',e=>errors.push(e.message));await page.route('https://**/*',r=>r.abort());await page.goto(srv.url);
+  await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
+  await page.evaluate(()=>{DEMO.on=false;withRng(112724,()=>{buildWorld({lite:true});claimTeam(6);});ovsWorldStart();wpsMigrate();G.tut={done:true,step:99};G.medSet=true;G.evs=[];G.stops=[];UI.title=false;UI.trimHidden=true;G.day=KD(5,10);render();});
+  const side=await page.evaluate(()=>FM_SIDE.flat().map(x=>x[0]));
+  const ROW='.fm-sub nav.sec-row,main.content nav.sec-row';
+  const state=()=>page.evaluate(ROW=>{const nav=document.querySelector(ROW);const vis=e=>e.getClientRects().length>0;
+   const strips=[...document.querySelectorAll('main.content .seg.itabs,main.content [role="tablist"],main.content nav.subtabs:not(.sec-row),main.content .ws-pages:not([hidden])')].filter(vis).filter(b=>!b.closest('.in-ctl,.fbox,.hw-panel,.sf-c,.tc-card')&&b.querySelectorAll('button').length>1);
+   return nav?{row:[...nav.querySelectorAll(':scope>button')].map(b=>b.textContent.replace(/\s+/g,' ').trim()),on:nav.querySelectorAll(':scope>button.on').length,menus:[...nav.querySelectorAll(':scope>button .sec-dd')].length,strips:strips.length,backs:innerWidth>=1100?[...document.querySelectorAll('main.content [data-a],.fm-sub [data-a]')].filter(b=>vis(b)&&['amBack','clubBack','ibReturn','lteamGo','backTo'].includes(b.dataset.a)&&/[‹←◀]/.test(b.textContent)).length:0}:null;},ROW);
+  for(const k of side){
+   await page.evaluate(k=>{closeSheets();UI.clubInspect=null;UI.clubExt=null;const [a,t,s]=k.split(':');if(a==='go')A.go(t+':'+s);else A.tab(t);},k);await page.waitForTimeout(120);
+   const s0=await state(); if(!s0)continue; checks++;
+   const tag=width+' '+k;
+   if(new Set(s0.row).size!==s0.row.length)bad(tag+': duplicate labels '+s0.row.join(' | '));
+   if(s0.on!==1)bad(tag+': '+s0.on+' highlighted tabs');
+   if(s0.strips)bad(tag+': '+s0.strips+' tab strip(s) left in the page');if(s0.backs)bad(tag+': '+s0.backs+' in-page back button(s) on PC (the top-left ‹ goes back)');
+   for(let i=0;i<s0.row.length;i++){
+    await page.evaluate(([ROW,i])=>{const b=document.querySelectorAll(ROW.split(',').map(x=>x+'>button').join(','))[i];b&&b.click();},[ROW,i]);await page.waitForTimeout(100);
+    await page.evaluate(()=>secMenuClose&&secMenuClose());
+    const s1=await state();checks++;
+    if(!s1){bad(tag+' tab '+s0.row[i]+': row gone');continue;}
+    if(s1.row.join('|')!==s0.row.join('|'))bad(tag+' tab '+s0.row[i]+': row changed -> '+s1.row.join(' | '));
+    if(s1.on!==1)bad(tag+' tab '+s0.row[i]+': '+s1.on+' highlighted');
+    if(s1.strips)bad(tag+' tab '+s0.row[i]+': '+s1.strips+' strip(s) in the page');
+    /* the ▾ menu of this tab */
+    const n=await page.evaluate(([ROW,i])=>{const b=document.querySelectorAll(ROW.split(',').map(x=>x+'>button').join(','))[i];const dd=b&&b.querySelector('.sec-dd');if(!dd)return 0;dd.click();return document.querySelectorAll('.sec-menu>button').length;},[ROW,i]);
+    for(let j=0;j<n;j++){
+     await page.evaluate(([ROW,i,j])=>{let m=document.querySelectorAll('.sec-menu>button');if(!m.length){const b=document.querySelectorAll(ROW.split(',').map(x=>x+'>button').join(','))[i];b.querySelector('.sec-dd').click();m=document.querySelectorAll('.sec-menu>button');}m[j]&&m[j].click();},[ROW,i,j]);await page.waitForTimeout(100);
+     const s2=await state();checks++;
+     if(!s2||s2.row.join('|')!==s0.row.join('|'))bad(tag+' '+s0.row[i]+' ▾ item '+(j+1)+': row changed');
+     else if(s2.on!==1)bad(tag+' '+s0.row[i]+' ▾ item '+(j+1)+': '+s2.on+' highlighted');
+    }
+    await page.evaluate(()=>secMenuClose&&secMenuClose());
+   }
+   console.log('ok   '+tag+' :: '+s0.row.join(' · '));
+  }
+  const pure=await page.evaluate(()=>{const a=JSON.stringify(G);render();return a===JSON.stringify(G);});if(!pure)bad(width+': render changed the game');
+  if(errors.length)bad(width+' page errors: '+[...new Set(errors)].slice(0,4).join(' | '));
+  await ctx.close();}
+ }catch(e){fails++;console.error('FAIL setup: '+e.stack);}finally{if(browser)await browser.close();srv.close&&srv.close();}
+ console.log(fails?`tab row stable 1204: ${fails} failed (${checks} checks)`:`tab row stable 1204: all passed (${checks} checks)`);process.exit(fails?1:0);
+})();

@@ -169,10 +169,18 @@ function workspaceFit(host){
     const buttons=[...Array(pages)].map((_,i)=>{const b=document.createElement('button');b.type='button';b.className='ws-page';b.dataset.wsPage=i;b.textContent=panels.filter((_,k)=>pageOf[k]===i).map(label).join(' · ');b.onclick=()=>{page=i;sync();try{ fitPages(); }catch(e){}};return b;}); /* 새로 보인 칸의 목록도 쪽으로 나눈다(UI 3단계 3-0) */
     const sync=()=>{show();buttons.forEach((b,i)=>{b.classList.toggle('on',i===page);b.setAttribute('aria-current',i===page?'true':'false');});wsRowHint(bar);};
     bar.append(...buttons);const navigation=root.querySelector(':scope > .ws-navigation');
-    const rh=fmOn()&&!workspaceCompact()&&root.querySelector(':scope > .roster-heading>div:first-child'); /* PC 선수단: 묶음 버튼 줄은 본문 첫 줄 왼쪽 빈자리로(사용자 11-18) */
-    const fsub=fmOn()&&!workspaceCompact()&&document.querySelector('#app .fm-sub'); /* owner 12-03 (다 탭을 메인으로): on PC the group buttons sit in the shell row, not as a row inside the page */
-    const pnav=!fmOn()&&root.closest('main.content')?.querySelector('nav.subtabs'), pon=pnav&&[...pnav.querySelectorAll(':scope>button.on')].pop(); /* after the deepest active tab */ /* owner 12-04 (phone): the group buttons take the place of the active tab in the one section row, not a second row */
-    if(pon&&!fsub){ bar.classList.add('ph-wsp'); pon.after(bar); /* inserted after the active tab: the section's own tabs always stay (owner 12-04) */ const dedup=()=>{ const on=bar.querySelector('.ws-page.on'); const L=on?[on.textContent.trim(),...on.textContent.split(' · ').map(x=>x.trim())]:[]; panels.forEach(pn=>{ if(pn.hidden)return; const h=pn.querySelector('h2,h3'); const tn=h&&[...h.childNodes].find(x=>x.nodeType===3&&x.textContent.trim()); if(tn&&L.includes(tn.textContent.trim())){ tn.remove(); if(!h.textContent.trim()&&!h.querySelector('button,img'))h.hidden=true; } }); }; setTimeout(dedup,0); buttons.forEach(b=>b.addEventListener('click',()=>setTimeout(dedup,0))); } /* the group button already names the card: its repeated card title goes (owner 12-04 say it once) */ else if(fsub){ fsub.querySelectorAll(':scope>.ws-pages,:scope>.fm-wsep').forEach(x=>x.remove()); fsub.insertAdjacentHTML('beforeend','<i class="fm-hsep fm-wsep" aria-hidden="true"></i>'); bar.classList.add('subtabs'); fsub.append(bar); fsub.classList.add('fm-hoisted'); } else if(navigation&&innerHeight<500&&innerWidth>=500)navigation.append(bar);else if(rh)rh.append(bar);else root.insertBefore(bar,deck);sync();
+    /* owner 12-04 (탭 정리): the group switch is a compact select at the right end of the shown card's header, never a row of tabs (in the page or the shell row).
+       The hidden button bar stays for workspaceReveal; the select drives the same buttons */
+    if(root.closest('#sheet')){ root.insertBefore(bar,deck);sync(); } else { /* player/person cards keep their own group buttons */
+    const sel=document.createElement('select');sel.className='in-ctl ws-sel';sel.setAttribute('aria-label','표·보고 묶음');
+    buttons.forEach((b,i)=>{const o=document.createElement('option');o.value=i;o.textContent=b.textContent;sel.append(o);});
+    sel.onchange=()=>{buttons[+sel.value]&&buttons[+sel.value].click();};
+    bar.hidden=true;root.insertBefore(bar,deck);
+    const place=()=>{sel.value=page;const pn=panels.find(x=>!x.hidden),hd=pn&&[...pn.children].find(c=>c.matches('h1,h2,h3,.row,header'));
+      if(hd){ if(hd.matches('.row,header'))hd.append(sel); else { let w=hd.parentElement.matches('.in-hd')?hd.parentElement:null; if(!w){ hd.insertAdjacentHTML('beforebegin','<div class="row between in-hd"></div>'); w=hd.previousElementSibling; w.append(hd); } w.append(sel); } }
+      else if(pn)pn.prepend(sel);
+      panels.forEach(x=>x.querySelectorAll('.ws-dup-h').forEach(h=>{h.classList.remove('ws-dup-h');h.style.display='';})); const ht=pn&&pn.querySelector('h1,h2,h3'), t=ht&&[...ht.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim(); if(ht&&t&&sel.selectedOptions[0]&&sel.selectedOptions[0].textContent.split(' · ').includes(t)){ ht.classList.add('ws-dup-h'); ht.style.display='none'; } }; /* the select names the card: its repeated title is hidden (say it once) */
+    const sync0=sync;buttons.forEach(b=>b.addEventListener('click',()=>setTimeout(place,0)));sync0();place(); }
   }
   root.querySelectorAll('.ws-tab-row').forEach(wsRowHint);
   workspaceObserve();

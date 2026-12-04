@@ -33,7 +33,7 @@ function clubPageInfo(){ if(UI.tab!=='club')return null;
 function clubPageHeadH(){ if(fmOn())return ''; const I=clubPageInfo(); if(!I)return '';
   return `<header class="club-page-head">${I.badge}<div><span class="eyebrow">${esc(I.sub)}</span><h1>${esc(I.name)}</h1></div><button class="btn small" data-a="clubBack">‹ 이전</button></header>${clubPageTabsH()}`; }
 /* PC shell second row */
-function clubPageSubRow(){ return `<button class="fm-ib" data-a="clubBack" title="이전 화면으로 (Esc)">‹ 이전</button>${clubPageTabsH()}`; }
+function clubPageSubRow(){ return clubPageTabsH(); } /* owner 12-04: the top-left ‹ (fmBack -> clubBack) and Esc go back */
 function extClubPage(){ const p=clubExtParse(); if(!p)return ''; const T=clubPageTabList(), tab=T?T.cur:'home';
   return clubPageHeadH()+(p.k==='ovs'?ovClubPageBody(String(UI.clubExt).slice(4),tab):schClubPageBody(p.n,tab)); }
 /* where the club was opened from: the page key plus any open card (player card, overseas card trail) */
