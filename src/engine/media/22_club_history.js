@@ -342,7 +342,7 @@ function noAt(p,tid){ return p.noT===tid&&p.no!=null?p.no:p.noBy&&p.noBy[tid]!=n
    Order-free rule: the user-set number (noLk) keeps it, then more seasons with the club, then the lower id; the other one picks a new number below. */
 function jnoKeeps(p,q,tid){ const a=p.noLk===tid, b=q.noLk===tid; if(a!==b)return a; const sa=noPrefSeas(p,tid), sb=noPrefSeas(q,tid); if(sa!==sb)return sa>sb; return String(p.id)<String(q.id); }
 function jnoClash(p){ const tid=p.team; for(const q of Object.values(G.players))if(q&&q!==p&&q.team===tid&&q.no===p.no&&q.noT===tid&&!jnoKeeps(p,q,tid))return true; return false; }
-function jno(p){ if(!p)return null; if(p.no!=null&&(p.noT===p.team||p.team==null)&&!clubLoreReservedNos(p.team).some(r=>r.no===p.no)&&(p.team==null||!jnoClash(p)))return p.no;
+function jno(p){ if(!p)return null; if(p.no!=null&&(p.noT===p.team||p.team==null)&&(clubLoreKeepOk(p)||!clubLoreReservedNos(p.team).some(r=>r.no===p.no))&&(p.team==null||!jnoClash(p)))return p.no;
   const used=teamNos(p.team,p); let n=p.no!=null&&!used.has(p.no)?p.no:1+Math.floor(u01('jno',p.id)*99); let g=0; while(used.has(n)&&g++<100)n=(n+1)%100; /* 0번까지 돌아본다(KBO 0~99, 검수 11-09zz) */ if(p.team!=null){ if(p.noT!=null&&p.no!=null)(p.noBy=p.noBy||{})[p.noT]=p.no; p.no=n; p.noT=p.team; } return n; }
 /* 등번호 고치기(유저 편집). 0~99, 같은 구단 선수와 겹치면 안 되고 그 구단 영구결번은 쓸 수 없다. 이름은 22c_cosmetic.js(setPlayerName). 능력·잠재력·나이 에디터는 없앴다(구단주 결정 11-17) */
 function playerNoPermit(p,r){ const a=p.retNoPermit; return !!(a&&a.tid===p.team&&a.no===r.no&&a.ob===p.father&&sonRetOwn(r,fatherOf(p))); }
@@ -378,8 +378,8 @@ function noPrefPlan(tid,o){ o=o||{}; const D=o.draft||{}; const L=Object.values(
       cnt.set(c,cnt.get(c)-1); cnt.set(w,1); cur.set(p.id,w); any=true; } if(!any)break; }
   return L.filter(p=>cur.get(p.id)!==from.get(p.id)).map(p=>({p,from:from.get(p.id),to:cur.get(p.id)})); }
 /* 시즌 초(스프링캠프 시작) 모든 구단이 같은 규칙으로 맞춘다. 우리 구단은 끌 수 있고(G.noPrefOff), 직접 정한 번호는 그대로 둔다. 창단(buildWorld) 중에는 하지 않는다 */
-function noPrefSeason(){ if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD)return []; let mine=[]; for(const t of G.teams){ const tid=t.id, own=tid===G.user&&!G.unemp; if(own&&G.noPrefOff)continue; const ch=noPrefPlan(tid,{locks:true}); for(const c of ch){ c.p.no=c.to; c.p.noT=tid; } if(own)mine=ch; }
-  if(mine.length){ const s=mine.slice(0,8).map(c=>`${c.p.name} ${c.from}→${c.to}번`).join(', ')+(mine.length>8?` 외 ${mine.length-8}명`:''); mail('운영팀','새 시즌 등번호 정리',`선수들이 원하던 번호(선호 등번호)가 비어 있어 ${mine.length}명의 등번호를 바꿨습니다: ${s}. 직접 정한 번호는 그대로 둡니다. 선수단 → 등번호 정리에서 자동 맞추기를 끌 수 있습니다.`,{imp:false,kind:'일반',acts:[{l:'등번호 정리',a:'noEditOpen'}]}); }
+function noPrefSeason(){ if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD)return []; const loreEnd=clubLoreKeepEnd(); /* lore v2 grandfathered numbers end here (22c clubLoreMigrate) */ let mine=[]; for(const t of G.teams){ const tid=t.id, own=tid===G.user&&!G.unemp; if(own&&G.noPrefOff)continue; const ch=noPrefPlan(tid,{locks:true}); for(const c of ch){ c.p.no=c.to; c.p.noT=tid; } if(own)mine=ch; } if(loreEnd.length)mine=loreEnd.filter(c=>!mine.some(m=>m.p===c.p)).concat(mine.map(c=>{ const l=loreEnd.find(x=>x.p===c.p); return l?{...c,from:l.from}:c; }));
+  if(mine.length){ const s=mine.slice(0,8).map(c=>`${c.p.name} ${c.from}→${c.to}번`).join(', ')+(mine.length>8?` 외 ${mine.length-8}명`:''); mail('운영팀','새 시즌 등번호 정리',`선수들이 원하던 번호(선호 등번호)가 비어 있어 ${mine.length}명의 등번호를 바꿨습니다: ${s}. ${loreEnd.length?"구단 역사 정리로 새로 영구결번이 된 번호는 이번 시즌부터 쓰지 않습니다. ":""}직접 정한 번호는 그대로 둡니다. 선수단 → 등번호 정리에서 자동 맞추기를 끌 수 있습니다.`,{imp:false,kind:'일반',acts:[{l:'등번호 정리',a:'noEditOpen'}]}); }
   return mine; }
 /* 영구결번 후보: 지금 맡은 구단 후보만(이직하면 옛 구단 후보는 그 구단 것, 검수 11-09zp) */
 /* 이미 은퇴한 선수도 지금 기준으로 다시 본다(전영준 11-17 '영구결번 나중에 지정'): 은퇴 때 남긴 우리 구단 기록(mine: 시즌·WAR)이 지금 영구결번 기준을 채우면 후보가 된다.

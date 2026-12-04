@@ -14641,10 +14641,10 @@ T('[구단 인물 12-03 감독] 감독은 인물 이력부(G.plog)의 재임 시
     const F=clubFigures(me), x=F.filter(q=>q.name===o.name); ok(x.length===1&&x[0].role==='선수·감독','선수 출신 감독이 두 줄 '+JSON.stringify(x.map(q=>q.role)));
     ok(__rngCalls()===r0,'주 난수'); } finally{ G.history=H0; G.plog=P0; } });
 T('[구단 인물 12-03 레전드 탭] 로어를 받은 경력: 광주 구단 인물은 세 단계로 나오고 말하는 레전드는 위 두 단계에서. 단계별 상한을 지키고 조회는 상태를 만들지 않는다 [레전드]',()=>{ fresh(); FIG1203lore(); const g0=JSON.stringify(G), r0=__rngCalls();
-  const Gs=clubFigGroups(6); ok(Gs.map(g=>g[1]).join('|')==='전설적인 선수|상징적인 인물|좋아하는 인물|싫어하는 인물','단계 이름·순서'); ok(Gs[0][2].some(x=>x.name==='구민혁')&&Gs[0][2].some(x=>x.name==='마철웅'),'광주 최상위 인물'); ok(Gs[2][2].some(x=>x.name==='문기훈'),'광주 좋아하는 인물');
+  const Gs=clubFigGroups(6); ok(Gs.map(g=>g[1]).join('|')==='전설적인 선수|상징적인 인물|좋아하는 인물|싫어하는 인물','단계 이름·순서'); /* 12-04 lore re-authored: 구민혁 -> 도현강 */ ok(Gs[0][2].some(x=>x.name==='도현강')&&Gs[0][2].some(x=>x.name==='마철웅'),'광주 최상위 인물'); ok(Gs[2][2].some(x=>x.name==='문기훈'),'광주 좋아하는 인물');
   ok(clubLegends(6).length===LEG_N&&clubLegends(6).every(x=>x.tier==='leg'||x.tier==='sym'),'말하는 레전드 단계');
   const all=clubFigures(6); ok(all.filter(x=>x.tier==='leg').length<=FIG_CAP.leg&&all.filter(x=>x.tier==='sym').length<=FIG_CAP.sym&&all.filter(x=>x.tier==='fav').length<=FIG_CAP.fav,'단계별 상한');
-  const mg=all.find(x=>x.name==='마철웅'); ok(mg&&mg.src==='lore'&&mg.years==='광주 1983–2000'&&mg.role==='감독','로어 감독 정보');
+  const mg=all.find(x=>x.name==='마철웅'); ok(mg&&mg.src==='lore'&&/* 12-04 lore re-authored: 1983–2000 -> 1983–1999 */ mg.years==='광주 1983–1999'&&mg.role==='감독','로어 감독 정보');
   ok(__rngCalls()===r0,'주 난수'); ok(JSON.stringify(G)===g0,'조회가 저장을 바꿈'); });
 T('[구단 인물 12-03 새 게임] 새 게임 세계와 저장에는 구단 인물 상태가 없다(조회 때 계산) [11-09b]',()=>{ DEMO.on=false; newGame(6); ok(G.legend==null&&G.figures===undefined&&G.clubFig===undefined,'새 상태'); const j=JSON.stringify(G); clubFigures(6); clubLegends(6); ok(JSON.stringify(G)===j,'조회가 저장을 바꿈'); });
 const DIS1203used=new Set(); const DIS1203=(tid,ys)=>{ const p=domestic(tid).find(q=>!q.foreign&&!q.prospect&&!DIS1203used.has(q.id)); DIS1203used.add(p.id); p.hist=[]; for(let i=1;i<=ys;i++)p.hist.push({y:G.year-i,lvl:'1군',t:tid,g:100}); p.treqN=0; return p; };
@@ -15031,6 +15031,22 @@ T('[도시시장 12-04] 60년 빠른 모의: 인구는 서서히 줄고 창단�
   ok(G.teams.length>=11&&G.teams.length<=EXP_MAX,'60년 구단 수 '+G.teams.length); ok(joined.every((y,i)=>y>=s+11&&(i===0||y-joined[i-1]>=6)),'창단 간격 '+joined.join(','));
   ok(tot(now)<tot(D0)&&tot(now)>tot(D0)*.55,'인구 합 '+tot(D0)+'→'+tot(now)); ok(now['서울']===Math.max(...Object.values(now)),'서울이 가장 크지 않음'); ok(now['세종']>D0['세종'],'신도시 성장 없음');
   ok(G.teams.every(t=>t.market>=.69&&t.market<=1.36),'시장 규모 범위'); });
+T('[로어 12-04 법적 안전] 시작 전 레전드는 옛 (등번호, 첫해, 마지막 해)·옛 이름·옛 고유 기록 문구를 쓰지 않는다. 불러온 세이브는 새 결번을 따르고, 새로 결번이 된 번호를 달던 현역은 다음 시즌 초 등번호 정리까지 그 번호를 유지한다(멱등, 주 난수 없음) [결번]',()=>{ fresh();
+  const OLD=[['SC:41',41,1985,2000,'장태림'],['SC:33',33,2002,2020,'서민율'],['SH:21',21,1982,1996,'윤도겸'],['SH:18',18,1998,2014,'강태원'],['IS:36',36,2004,2019,'문재혁'],['IS:0',0,2001,2023,'오시헌'],['SS:6',6,2003,2024,'윤기찬'],['SS:61',61,2016,2021,'문태섭'],['GS:29',29,2008,2020,'서태오'],['GS:1',1,2008,2019,'류지완'],
+    ['DR:35',35,1986,2005,'염규백'],['DR:21',21,1989,2009,'허태겸'],['GB:18',18,1985,1999,'구민혁'],['GB:7',7,1993,2011,'윤서광'],['DT:36',36,1995,2017,'백두환'],['DT:10',10,1993,2010,'오재명'],['BW:10',10,2001,2022,'박무열'],['BW:11',11,1983,1990,'김윤배'],['CA:27',27,2013,2017,'남궁찬'],['CA:54',54,2013,2015,'표상률']];
+  const all=[]; for(const k in CLUB_LORE)for(const p of CLUB_LORE[k].legends)all.push(p); ok(all.length===OLD.length,'레전드 수 '+all.length);
+  const yrs=s=>{ const Y=(String(s).match(/\d{4}/g)||[]).map(Number); return [Math.min(...Y),Math.max(...Y)]; };
+  for(const [id,no,y0,y1,nm] of OLD){ const p=all.find(x=>x.id==='lore:'+id); ok(p,'id 유지 '+id); if(!p)continue; const [a,b]=yrs(p.career); ok(p.no!==no,'옛 등번호 '+id); ok(!(a===y0&&b===y1),'옛 활동 연도 '+id+' '+a+'-'+b); ok(p.name!==nm,'옛 이름 '+id); }
+  const txt=JSON.stringify(CLUB_LORE)+JSON.stringify(CLUB_LORE_FIGS); for(const w of [...OLD.map(o=>o[4]),'2,504','22연승','0.78','.393','84도루','56홈런','2,318','210승','161승','7관왕','9경기 연속','홀로 4승','최고령','4년 연속 홈런왕','40홈런·40도루','200안타','꽃처럼','돌직구','형님','지키는 야구','노히트노런','원년 1호','만루 홈런','46세이브','300홈런','40세 시즌'])ok(!txt.includes(w),'옛 고유 문구 '+w);
+  /* old save (lore taken before 12-04, no dv): one Busan player wears the newly reserved 44, another the formerly reserved 10 */
+  G.clubLore={v:1,cutoff:CLUB_LORE_CUTOFF,excluded:[]}; const B=playersOf(8); const p=B[0], q=B[1]; for(const x of B)if(x!==p&&x!==q&&[44,10].includes(x.no))x.no=70+B.indexOf(x)%20; p.no=44; p.noT=8; delete p.noLk; q.no=10; q.noT=8;
+  ok(JSON.stringify(clubLoreReservedNos(8).map(r=>r.no).sort((a,b)=>a-b))==='[16,44]','부산 결번은 새 데이터 '+JSON.stringify(clubLoreReservedNos(8)));
+  const r0=__rngCalls(); const n=clubLoreMigrate(); ok(n>=1&&p.noLoreKeep&&p.noLoreKeep.tid===8&&p.noLoreKeep.no===44&&!q.noLoreKeep,'유예 표시 '+n); ok(G.clubLore.dv===CLUB_LORE_DATA_V,'데이터 버전');
+  ok(jno(p)===44&&p.no===44,'새 결번을 달던 현역은 시즌 초까지 유지'); ok(jno(q)===10,'옛 결번(이제 빈 번호)은 그대로'); ok(/영구결번/.test(playerNoErr(q.id,'44')),'다른 선수는 새 결번을 못 씀'); ok(!freeNos(8).free.includes(44)&&freeNos(8).ret.includes(44),'빈 번호 목록');
+  const j1=JSON.stringify(G); ok(clubLoreMigrate()===0&&JSON.stringify(G)===j1,'두 번째 실행은 그대로'); delete G.clubLore.dv; clubLoreMigrate(); ok(JSON.stringify(G)===j1,'버전 표시를 지워도 같은 결과(멱등)'); ok(__rngCalls()===r0,'주 난수');
+  const j2=JSON.stringify(G), P=()=>G.players[p.id]; G.players[p.id].team=7; ok(!clubLoreKeepOk(P()),'구단을 옮기면 유예 끝'); G=JSON.parse(j2);
+  noPrefSeason(); ok(!P().noLoreKeep&&![16,44].includes(P().no),'시즌 초 등번호 정리에서 새 번호로 '+P().no); ok(!Object.values(G.players).some(x=>x.team===8&&x.noT===8&&[16,44].includes(x.no)),'부산 현역 중 결번 착용 없음');
+  /* new careers: clubLoreStart stamps the data version, so nothing is grandfathered there */ fresh(); clubLoreStart(true); ok(G.clubLore.dv===CLUB_LORE_DATA_V&&clubLoreMigrate()===0,'새 경력은 이전 대상 없음'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
