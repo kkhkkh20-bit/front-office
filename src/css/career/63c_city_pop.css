@@ -1,0 +1,11 @@
+/* 리그 > 협회 > 도시·시장 (63_assoc.js cityView) */
+.city-wrap{display:block}
+.city-t{margin-top:6px}.city-t table{width:100%}
+.city-t th,.city-t td{padding:4px 6px;white-space:nowrap}
+.city-t thead th:first-child,.city-t thead th:nth-child(5){text-align:left}
+.city-t .cp-reg th{text-align:left;background:var(--panel2);font-size:12px;padding-top:6px}
+.city-t .cp-c{text-align:left;font-weight:600}
+.city-t .cp-t{text-align:left}.city-t .cp-t .lnk{display:inline-flex;align-items:center;gap:3px;padding:0;margin-right:6px}
+.city-t tr.me td{font-weight:700}
+.city-t i{font-style:normal;font-size:10px;margin-left:2px}
+@media(max-width:480px){.city-t th,.city-t td{padding:3px 3px;font-size:12px}.city-t .cp-t .lnk span{display:none}}

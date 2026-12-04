@@ -14907,6 +14907,42 @@ T('[12-04 인연] 시즌 결산 때 2군에서 크는 젊은 선수는 2군 코�
   const L=relLikes('pl:'+q.id,9).like; ok(L.some(x=>x.k==='pl:'+r.id&&x.w==='학교 동기')||relVal('pl:'+q.id,'pl:'+r.id)>0,'동기 관계 '+JSON.stringify(L.map(x=>x.w)));
   G.aiTruth=0; const p2=U.find(x=>x!==p&&x!==q&&x!==r); delete p2.bdC; bondSeason(y); ok(!p2.bdC,'첫날 전에는 꺼짐'); G.aiTruth=1;
   ok(__rngCalls()===r0,'주 난수'); });
+T('[도시시장 12-04] 도시 인구 모형은 불러올 때 고정 자료로 만들고(난수 없음) 여러 번 불러도 같으며 새 게임에는 없다',()=>{ fresh(); ok(!G.pop,'새 게임 세계에 G.pop이 생김'); const r0=__rngCalls(); popInit(); const a=JSON.stringify(G.pop); popInit(); ok(__rngCalls()===r0,'주 난수 사용 '+(__rngCalls()-r0)); migrateDraft(); ok(JSON.stringify(G.pop)===a,'두 번 부르면 달라짐');
+  const C=Object.keys(G.pop.c); ok(C.length>=28,'도시 수 '+C.length); ok(C.every(n=>POP_REG.includes(G.pop.c[n].r)),'권역 밖 도시');
+  ok(G.teams.every(t=>G.pop.c[t.city]),'리그 도시 빠짐'); ok(G.pop.c['서울'].pop>900&&G.pop.c['서울'].st===1&&G.pop.c['울산'].st<1,'시작 값 '+JSON.stringify(G.pop.c['서울']));
+  ok(G.teams.every(t=>t.mkt0==null),'불러오기만으로 시장 규모가 바뀜'); delete G.pop; const v=popGet(), sc=popExpScores(), tr=popTrend('울산'); ok(!G.pop&&v.c['울산']&&sc.length&&tr&&tr.yrs===0,'읽기만으로 G.pop이 생기거나 값이 없음'); });
+T('[도시시장 12-04] 해마다 바뀌는 인구·팬은 같은 해면 결정적이고, 한 해 변화가 상한 안이며 주 난수를 쓰지 않는다',()=>{ fresh(); popInit(); const y=G.year; G.year=y+1; const base=JSON.stringify(G.pop), mk=G.teams.map(t=>t.market);
+  const r0=__rngCalls(); popYear(y); ok(__rngCalls()===r0,'주 난수 사용'); const A=JSON.stringify(G.pop); const P0=JSON.parse(base);
+  for(const n in G.pop.c){ const a=P0.c[n], b=G.pop.c[n]; ok(Math.abs(b.pop/a.pop-1)<=POP_MAX_G+.002,n+' 인구 변화 '+a.pop+'→'+b.pop); ok(Math.abs(b.fan-a.fan)<=POP_MAX_F+.001,n+' 팬 변화 '+a.fan+'→'+b.fan); ok(b.h.length===1&&b.h[0][0]===y,n+' 기록'); }
+  popYear(y); ok(JSON.stringify(G.pop)===A,'같은 해 두 번 적용됨');
+  G.pop=JSON.parse(base); G.teams.forEach((t,i)=>{ t.market=mk[i]; delete t.mkt0; }); popYear(y); ok(JSON.stringify(G.pop)===A,'같은 해 다시 계산하면 다름');
+  for(let k=0;k<100;k++){ G.year++; popYear(G.year-1); } const s=G.pop.c; ok(Object.values(s).every(c=>c.pop>=3&&c.fan>=.08&&c.fan<=.45&&c.st<=1),'100년 뒤 범위 밖');
+  ok(s['서울'].pop>940*.4&&s['서울'].pop<940,'서울 100년 '+s['서울'].pop); ok(G.teams.every(t=>t.market>=.69&&t.market<=1.36),'시장 규모 범위 '+G.teams.map(t=>t.market).join(',')); });
+T('[도시시장 12-04] 구단 시장 규모는 첫해 모형을 10%만 섞고(사용자·AI 같은 식) 해마다 1%p씩 늘어난다',()=>{ fresh(); popInit(); const y=G.year, m0=G.teams.map(t=>t.market); G.year=y+1; popYear(y);
+  ok(Math.abs(G.pop.w-.1)<1e-9,'첫해 가중 '+G.pop.w); G.teams.forEach((t,i)=>{ const want=Math.round((.9*m0[i]+.1*popMktModel(t.id))*1000)/1000; ok(t.mkt0===m0[i]&&Math.abs(t.market-want)<.0011,t.city+' '+m0[i]+'→'+t.market+' (기대 '+want+')'); ok(Math.abs(t.market-m0[i])<=.05,t.city+' 첫해 변화가 큼 '+m0[i]+'→'+t.market); });
+  G.year++; popYear(y+1); ok(Math.abs(G.pop.w-.11)<1e-9,'둘째 해 가중 '+G.pop.w); const S=JSON.parse(JSON.stringify(G.teams.map(t=>t.market))); popMarketAll(); ok(JSON.stringify(G.teams.map(t=>t.market))===JSON.stringify(S),'다시 적용하면 바뀜');
+  const L=JSON.parse(JSON.stringify(G)); ok(JSON.stringify(L.pop)===JSON.stringify(G.pop)&&L.teams.every((t,i)=>t.mkt0===G.teams[i].mkt0&&t.market===G.teams[i].market),'저장 왕복'); });
+T('[도시시장 12-04] 창단 추진은 10% 추첨 대신 점수 1위 도시(기준 이상)를 고르고, 예전 추첨 난수 한 번은 그대로 쓴다',()=>{ fresh(); popInit(); const E=expInit(); G.year=(G.startY||2026)+10; E.stage='idle'; E.last=null; E.cool=null;
+  G.pop.c['포항'].fan=.45; G.pop.c['포항'].st=.9; const top=popExpScores()[0]; ok(top.city==='포항'&&top.score>=POP_TH,'준비 실패: '+JSON.stringify(top));
+  const r0=__rngCalls(); expDaily(dnum(G.year,12,20)); ok(__rngCalls()-r0===1,'주 난수 '+(__rngCalls()-r0)+'번(예전 추첨 1번이어야)'); ok(E.stage==='talk'&&E.city==='포항'&&E.region==='영남','추진 도시 '+E.city+' '+E.stage);
+  fresh(); popInit(); const E2=expInit(); G.year=(G.startY||2026)+10; for(const n in G.pop.c)G.pop.c[n].fan=.08; ok(popExpScores()[0].score<POP_TH,'준비 실패');
+  expDaily(dnum(G.year,12,20)); ok(E2.stage==='idle','기준 미달인데 추진됨 '+E2.city);
+  fresh(); popInit(); G.year=(G.startY||2026)+9; expDaily(dnum(G.year,12,20)); ok(G.exp.stage==='idle','10년째 전에 추진됨'); });
+T('[도시시장 12-04] 최대 16구단: 16구단이면 추진하지 않고, 13~16구단 일정은 상대마다 같은 경기 수·하루 한 경기·홈 균형·10월 초 안에 끝난다',()=>{ fresh(); popInit(); ok(EXP_MAX===16,'상한 '+EXP_MAX);
+  const cs=['울산','성남','용인','화성','청주','천안']; for(let n=G.teams.length;n<16;n++){ const E=expInit(); Object.assign(E,{city:cs[n-10],region:popReg(cs[n-10]),market:popMktOf(cs[n-10]),nick:'테스트'+n,parent:'모기업'}); expAddTeam();
+    const c=buildCalendar(G.year+1), g={}, h={}, pr={}; let dup=0; for(const d in c.sched){ const s=new Set(); for(const [a,b] of c.sched[d]){ if(s.has(a)||s.has(b))dup++; s.add(a); s.add(b); g[a]=(g[a]||0)+1; g[b]=(g[b]||0)+1; h[a]=(h[a]||0)+1; const k=Math.min(a,b)+'-'+Math.max(a,b); pr[k]=(pr[k]||0)+1; } }
+    const N=G.teams.length, P=Object.values(pr), Gm=Object.values(g), Hm=Object.values(h); ok(dup===0,N+'구단 하루 두 경기'); ok(P.length===N*(N-1)/2&&Math.min(...P)===Math.max(...P),N+'구단 상대별 경기 수 '+Math.min(...P)+'~'+Math.max(...P));
+    ok(Math.min(...Gm)===Math.max(...Gm)&&Math.max(...Hm)-Math.min(...Hm)<=2,N+'구단 경기·홈 '+Math.min(...Gm)+' '+Math.min(...Hm)+'~'+Math.max(...Hm)); ok(c.end<=dnum(G.year+1,10,10),N+'구단 시즌 끝 '+dmd(c.end)); }
+  ok(G.teams.length===16&&G.teams.slice(10).every(t=>t.hue!=null&&tpal(t).length===4&&t.mkt0>0),'신생 구단 색·시장');
+  const E=expInit(); E.stage='idle'; E.last=null; E.cool=null; G.year=(G.startY||2026)+20; G.pop.c['포항'].fan=.45; expDaily(dnum(G.year,12,20)); ok(E.stage==='idle','16구단인데 추진됨'); });
+T('[도시시장 12-04] 60년 빠른 모의: 인구는 서서히 줄고 창단은 10년째 뒤 6년 이상 간격으로 몇 번 일어난다',()=>{ fresh(); popInit(); const s=G.startY||G.year, y0=G.year, joined=[]; G.history=G.history||[];
+  for(let y=y0;y<y0+60;y++){ G.year=y; const ord=withRng(rngHash('t60',y),()=>{ const L=G.teams.map(t=>t.id); shuffle(L); return L; }); G.history.push({y,order:ord.map(tid=>({tid})),champ:ord[0]});
+    G.day=dnum(y,12,20); expDaily(G.day); G.year=y+1; popYear(y); G.day=dnum(y+1,6,30); expDaily(G.day); G.day=dnum(y+1,11,20); const n0=G.teams.length; expDaily(G.day); if(G.teams.length>n0)joined.push(y+1); }
+  const P=G.pop, D0=P.dec[y0-1]||P.dec[y0], tot=o=>Object.values(o).reduce((a,b)=>a+b,0), now={}; for(const n in P.c)now[n]=P.c[n].pop;
+  console.log('    60년: '+G.teams.length+'구단, 창단 '+joined.join(',')+' · 인구 합 '+Math.round(tot(D0))+'→'+Math.round(tot(now))+' · 서울 '+Math.round(D0['서울'])+'→'+Math.round(now['서울'])+' · 세종 '+Math.round(D0['세종'])+'→'+Math.round(now['세종']));
+  ok(G.teams.length>=11&&G.teams.length<=EXP_MAX,'60년 구단 수 '+G.teams.length); ok(joined.every((y,i)=>y>=s+11&&(i===0||y-joined[i-1]>=6)),'창단 간격 '+joined.join(','));
+  ok(tot(now)<tot(D0)&&tot(now)>tot(D0)*.55,'인구 합 '+tot(D0)+'→'+tot(now)); ok(now['서울']===Math.max(...Object.values(now)),'서울이 가장 크지 않음'); ok(now['세종']>D0['세종'],'신도시 성장 없음');
+  ok(G.teams.every(t=>t.market>=.69&&t.market<=1.36),'시장 규모 범위'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
