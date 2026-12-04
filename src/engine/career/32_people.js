@@ -8,7 +8,7 @@ function raceOf(o){ if(o==='sec')return 'asian'; const nat=o.nat; if(!o.foreign|
 function moodMouth(m){ return m>=74?'smile':m>=62?'smile-closed':m>=46?null:m>=32?'straight':'closed'; } /* 이를 드러낸 angry는 우스꽝스러워 처진 입으로 */
 const ageB=a=>a==null?0:a<=23?0:a<=29?1:a<=33?2:3;
 const ageP=a=>a==null?1:a<40?0:a<50?1:a<60?2:3; /* 단장·감독·코치 얼굴 나이 구간 */
-const grayB=a=>a==null||a<35?0:Math.min(a,41)-34; /* 35세부터 해마다 흰머리 단계 */
+const grayB=a=>a==null||a<40?0:Math.min(a,46)-39; /* 흰머리 단계: 40세부터 해마다, 45세 넘어 하얗게 (cafe 12-04: 37세 백발은 과함; was 35-41) */
 function faceKey(o){ return o==='sec'?'sec':o.persona?'P:'+o.persona+':'+o.pid+':'+(o.team??'x')+':'+(o.expr||'')+(o.female?':f':'')+':a'+ageP(o.age)+(o.mod?':'+JSON.stringify(o.mod):''):o.id+':'+(o.team??'x')+':'+(moodMouth(o.mor??60)||'n')+':'+ageB(o.age)+':g'+grayB(o.age)+(typeof bodyFat==='function'&&bodyFat(o)!=null?':b'+bodyFat(o):''); } /* :b = body fatness bucket (22e_body): face width follows weight */
 /* 머리색을 회색 쪽으로 섞는다(k: 0~1) */
 function grayMix(hex,k){ const m=/^#?([0-9a-f]{6})$/i.exec(hex||''); if(!m)return hex; const n=parseInt(m[1],16); const c=[n>>16&255,n>>8&255,n&255].map(v=>Math.round(v+(168-v)*k)); return '#'+c.map(v=>v.toString(16).padStart(2,'0')).join(''); }
