@@ -146,12 +146,18 @@ function secRow(mc){ const tab=UI.tab; { const fk=secKeyOf(tab,SUBS[tab]?curSub(
   bars.forEach(b=>{ if(b===navBar)b.remove(); else secCtl(b); });
   let one=false; row.forEach(x=>{ if(x.on){ if(one)x.on=false; one=true; } }); if(!one){ const f=row.find(x=>x.s===cur); if(f)f.on=true; }
   return `<nav class="subtabs sec-row" aria-label="${esc(TITLE[tab]||'')} 화면">${row.map(x=>`<button type="button" data-a="secgo" data-v="${esc([tab,x.s,x.a||'',x.v||''].join('|'))}" class="${x.on?'on':''}${x.menu?' has-menu':''}"${x.menu?' aria-haspopup="menu"':''}>${esc(x.l)}${x.menu?'<i class="sec-dd" data-a="secmenu" data-v="'+esc(tab+'|'+x.s)+'" aria-label="하위 화면" role="button"></i>':''}</button>`).join('')}</nav>`; }
-function fmHoistTabs(app){ try{ secMenuClose(); const mc=app.querySelector('main.content'); if(!mc||clubPageOn()||UI.meet||UI.cast)return;
+function fmHoistTabs(app){ try{ { const m=document.querySelector('.sec-menu'); if(m&&m.dataset.screen!==secMenuScreen())secMenuClose(); } const mc=app.querySelector('main.content'); if(!mc||clubPageOn()||UI.meet||UI.cast)return;
   if(!fmOn()){ const tb=app.querySelector('.top .club b'); if(tb){ let f=13; while(tb.scrollWidth>tb.clientWidth+1&&f>10.5){ f-=.5; tb.style.fontSize=f+'px'; } } /* phone title fits on one line, whole (owner 12-04) */
     const html=secRow(mc); if(html==null){ fmTabBars(mc).forEach(secCtl); return; } const nav=[...mc.querySelectorAll('nav.subtabs')].find(n=>!n.closest('.card,.fbox')); const h=html.replace('subtabs sec-row','subtabs sec-row ph-hoist'); if(nav)nav.outerHTML=h; else mc.insertAdjacentHTML('afterbegin',h); return; }
   const sub=app.querySelector('.fm-sub'); if(!sub)return;
   const html=secRow(mc); if(html==null){ fmTabBars(mc).forEach(secCtl); return; } const nav=sub.querySelector(':scope>nav.subtabs:not(.pf-subtabs)'); if(nav)nav.outerHTML=html; else sub.insertAdjacentHTML('beforeend',html); sub.classList.add('fm-hoisted'); }catch(e){ console.error(e); } }
 /* FM-style ▾ menu under a tab: vertical list of the page's sub-pages, current one marked; arrows/Enter/Esc; closes on outside click, scroll or choice */
+/* 12-04 phone regress: an open ▾ menu closed by itself a moment after opening. Two causes: (1) every render (late photo refresh, metaSync) ran
+   fmHoistTabs, which closed it; (2) any scroll event anywhere (a list restoring its position, the phone header sliding) closed it. Now a render keeps
+   the menu while the screen (tab + page) is the same, and only a scroll that moves the tab row (an ancestor of the anchor) closes it. */
+function secMenuScreen(){ try{ return UI.tab+':'+(SUBS[UI.tab]?curSub(UI.tab):'')+':'+JSON.stringify(UI.it||{}); }catch(e){ return ''; } }
+function secMenuOff(anchor){ const m=document.querySelector('.sec-menu'); if(m)m.dataset.screen=secMenuScreen();
+  setTimeout(()=>{ const off=ev=>{ if(ev.target.closest&&ev.target.closest('.sec-menu'))return; if(ev.type==='scroll'&&!(ev.target===document||ev.target.contains&&anchor&&ev.target.contains(anchor)))return; secMenuClose(); removeEventListener('pointerdown',off,true); removeEventListener('scroll',off,true); }; addEventListener('pointerdown',off,true); addEventListener('scroll',off,true); },0); }
 function secMenuClose(){ try{ document.querySelectorAll('.sec-menu').forEach(m=>m.remove()); document.removeEventListener('keydown',secMenuKey,true); }catch(e){} }
 function secMenuKey(e){ const m=document.querySelector('.sec-menu'); if(!m)return; const L=[...m.querySelectorAll('button')], i=L.indexOf(document.activeElement);
   if(e.key==='Escape'){ e.preventDefault(); secMenuClose(); } else if(e.key==='ArrowDown'||e.key==='ArrowUp'){ e.preventDefault(); const n=L[(i+(e.key==='ArrowDown'?1:-1)+L.length)%L.length]; n&&n.focus(); } }
@@ -159,13 +165,13 @@ function menuShow(anchor,items){ secMenuClose(); if(!anchor||!items||!items.leng
   m.innerHTML=items.map(x=>x.sep?`<div class="sec-mh">${esc(x.l||'')}</div>`:`<button type="button" role="menuitemradio" aria-checked="${!!x.on}" data-a="${x.a}" data-v="${esc(x.v||'')}" class="${x.on?'on':''}">${esc(x.l)}</button>`).join('');
   document.body.append(m); const w=Math.max(180,m.offsetWidth); m.style.left=Math.max(4,Math.min(r.right-w,innerWidth-w-4))+'px'; m.style.top=Math.round(r.bottom+2)+'px'; if(innerWidth<700){ m.style.left='8px'; m.style.right='8px'; }
   document.addEventListener('keydown',secMenuKey,true); (m.querySelector('button.on')||m.querySelector('button')).focus({preventScroll:true});
-  setTimeout(()=>{ const off=ev=>{ if(!ev.target.closest||!ev.target.closest('.sec-menu')){ secMenuClose(); removeEventListener('pointerdown',off,true); removeEventListener('scroll',off,true); } }; addEventListener('pointerdown',off,true); addEventListener('scroll',off,true); },0); }
+  secMenuOff(anchor); }
 function secMenuOpen(tab,s,anchor){ secMenuClose(); const it=secItems(tab,s); if(!it||!anchor)return; const r=anchor.getBoundingClientRect(), curV=curSub(tab)===s?(UI._pgOn||{})[tab+':'+s]:null;
   const m=document.createElement('div'); m.className='sec-menu'; m.setAttribute('role','menu');
   m.innerHTML=it.map(x=>`<button type="button" role="menuitem" data-a="secgo" data-v="${esc([tab,s,x.a,x.v].join('|'))}" class="${curV===x.v?'on':''}">${esc(x.l)}</button>`).join('');
   document.body.append(m); const w=Math.max(180,m.offsetWidth), left=Math.max(4,Math.min(r.left,innerWidth-w-4)); m.style.left=left+'px'; m.style.top=Math.round(r.bottom+2)+'px'; if(innerWidth<700){ m.style.left='8px'; m.style.right='8px'; }
   document.addEventListener('keydown',secMenuKey,true); (m.querySelector('button.on')||m.querySelector('button')).focus({preventScroll:true});
-  setTimeout(()=>{ const off=ev=>{ if(!ev.target.closest||!ev.target.closest('.sec-menu')){ secMenuClose(); removeEventListener('pointerdown',off,true); removeEventListener('scroll',off2,true); } }, off2=ev=>{ if(!ev.target.closest||!ev.target.closest('.sec-menu')){ secMenuClose(); removeEventListener('pointerdown',off,true); removeEventListener('scroll',off2,true); } }; addEventListener('pointerdown',off,true); addEventListener('scroll',off2,true); },0); }
+  secMenuOff(anchor); }
 
 /* owner 12-03 ("이것도 한 줄 공간을 차지해야해?"): a lone row of buttons above the page's first card moves to the right end of the shell row */
 function fmLiftLoneRow(app){ try{ if(!fmOn())return; const mc=app.querySelector('main.content'), sub=app.querySelector('.fm-sub'); if(!mc||!sub||clubPageOn())return;
