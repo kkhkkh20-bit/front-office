@@ -14907,6 +14907,12 @@ T('[12-04 인연] 시즌 결산 때 2군에서 크는 젊은 선수는 2군 코�
   const L=relLikes('pl:'+q.id,9).like; ok(L.some(x=>x.k==='pl:'+r.id&&x.w==='학교 동기')||relVal('pl:'+q.id,'pl:'+r.id)>0,'동기 관계 '+JSON.stringify(L.map(x=>x.w)));
   G.aiTruth=0; const p2=U.find(x=>x!==p&&x!==q&&x!==r); delete p2.bdC; bondSeason(y); ok(!p2.bdC,'첫날 전에는 꺼짐'); G.aiTruth=1;
   ok(__rngCalls()===r0,'주 난수'); });
+T('[12-04 시작 전 기록 표시] 역사를 넘겨받지 않고 시작한 우리 구단·로어 이전 저장도 연대기에 시작 전 우승·사건이 보이고(전설은 빼고), 세계는 바뀌지 않는다 [연대기]',()=>{ fresh(); const r0=__rngCalls(), cl=G.clubLore;
+  G.clubLore={v:1,cutoff:CLUB_LORE_CUTOFF,excluded:[G.user]}; const before=JSON.stringify(G);
+  ok(clubLoreFor(G.user)===null,'준비: 정식 로어는 꺼짐'); const S=clubLoreShow(G.user); ok(!CLUB_LORE[G.user]||(S&&S.partial&&S.legends.length===0),'표시용 로어 '+JSON.stringify(S&&S.partial));
+  if(CLUB_LORE[G.user]&&(CLUB_LORE[G.user].titles||[]).some(x=>x.y<CLUB_LORE_SIM_FROM))ok((clubLoreShow(G.user).titles||[]).length>0,'시작 전 우승');
+  ok(JSON.stringify(G)===before,'표시 함수가 세계를 바꿈'); delete G.clubLore; const o=G.teams.find(t=>CLUB_LORE[t.id]); ok(!o||clubLoreShow(o.id),'로어 이전 저장도 표시');
+  G.clubLore=cl; ok(__rngCalls()===r0,'주 난수'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

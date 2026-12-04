@@ -44,3 +44,6 @@ function clubLoreReservedNos(tid){
   if(WORLD_BUILD>0)return [];
   const D=clubLoreFor(tid);return D?(D.legends||[]).filter(p=>p.retiredNo).map(p=>({name:p.name,no:p.no,pid:p.id,preset:true})):[];
 }
+/* owner 12-04 ("그 경우에도 시작 전 기록 보이게 해"): 연대기·구단 역사 표시용. 정식 로어가 꺼진 세이브(로어 이전 저장, 역사를 넘겨받지 않고 시작한 우리 구단)도
+   시작 전 우승·사건은 보여 준다. 전설·영구결번은 지금 등번호와 어긋날 수 있어 빼고(legends 비움), 세계는 바꾸지 않는다 */
+function clubLoreShow(tid){ const L=clubLoreFor(tid); if(L)return L; if(typeof G==='undefined'||!G||!Array.isArray(G.teams))return null; const id=Number(tid), t=G.teams.find(t=>t.id===id); if(!t||t.born>CLUB_LORE_CUTOFF)return null; const P=clubLoreFor(id,true); return P?{...P,legends:[],partial:true}:null; }
