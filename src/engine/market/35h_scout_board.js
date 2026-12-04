@@ -21,8 +21,10 @@ function sbLg(s){ if(!s||s.role!=='intl')return null; const L=SB_LG[s.region]||[
 function scStint(s){ return s.since==null||s.since<0?Math.max(0,G.day-(s.fs??G.day-60)):Math.max(0,G.day-s.since); } /* 예전 저장·처음부터 있던 스카우트의 '적응 끝'(-999)은 첫 확인 날 60일로 보고 그 뒤로 쌓는다(s.fs, scFsFix) */
 /* 처음부터 있던 스카우트(since -999)의 근무 시작일 기록: 매일(세계 생성 밖), 난수 없음, 한 번만 */
 function scFsFix(){ if(WORLD_BUILD>0)return; for(const s of G.scouts||[])if((s.since==null||s.since<0)&&s.fs==null)s.fs=G.day-60; }
+/* owner 12-04 ("해외시장을 아는 스카우터가 없는데"): 스카우트 열에 셋은 해외 한 나라 시장 경험이 있다. id에서 정하는 값이라 난수·저장 필드 없음, 우리·AI·예전 저장 같은 규칙 */
+function scOvHome(s){ if(!s||s.nat)return null; if(u01("scov",String(s.id))>=.3)return null; const K=Object.keys(IREG); return K[Math.min(K.length-1,Math.floor(u01("scovk",String(s.id))*K.length))]; }
 function scFam(s,r){ if(!s||!r)return 0; const dom=REG.includes(r); let home=null; if(dom)try{ home=scHomeReg(s); }catch(e){}
-  const base=s.nat===r?85:dom?(home===r?55:15+Math.floor(u01('scfam',String(s.id)+':'+r)*16)):Math.floor(u01('scfam',String(s.id)+':'+r)*21), past=(s.famD&&s.famD[r])||0, now=s.region===r&&(dom?(s.role||'am')!=='intl':s.role==='intl')&&(G.scouts||[]).includes(s)?scStint(s):0; /* 시장 후보는 근무일 없음 */
+  const base=s.nat===r?85:!dom&&scOvHome(s)===r?60:dom?(home===r?55:15+Math.floor(u01('scfam',String(s.id)+':'+r)*16)):Math.floor(u01('scfam',String(s.id)+':'+r)*21), past=(s.famD&&s.famD[r])||0, now=s.region===r&&(dom?(s.role||'am')!=='intl':s.role==='intl')&&(G.scouts||[]).includes(s)?scStint(s):0; /* 시장 후보는 근무일 없음 */
   return Math.min(100,Math.round(base+(past+now)/3)); }
 const scFamF=(s,r)=>.55+.45*scFam(s,r)/100;
 /* 배치를 바꿀 때 지난 해외 파견 날을 이해도로 남긴다(assignScout가 부른다) */

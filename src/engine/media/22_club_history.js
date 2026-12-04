@@ -53,6 +53,27 @@ function legacyClubChron(tid,existing=[]){const L=[...legacyClubRescueChron(tid,
   for(const r of retNosOf(tid)){if(!Number.isInteger(r.y))continue;if(existing.some(x=>x.k==='retNo'&&x.y===r.y&&(x.ref===r.pid||x.t.includes(r.name))))continue;add({y:r.y,d:null,k:'retNo',t:`${r.name} ${r.no}번 영구결번 · 지정 연도 ${r.y}년 (지정일 기록 없음)`,ref:r.pid??null,source:'retNo:'+r.y+':'+r.no,basis:'영구결번 장부',dateUnknown:true});}
   return L; }
 function clubChron(tid){const A=[...((G.clubHist||{})[tid]||[]),...(G.chron||[]).filter(x=>x.tid===tid)],M=new Map();A.push(...(G.clubHistV?[...legacyClubRescueChron(tid,A),...legacyClubIdentityChron(tid,A)]:legacyClubChron(tid,A)));for(const x of A)M.set(chronIdentity(x),x);return [...M.values()].sort((a,b)=>(a.y-b.y)||((a.d??Infinity)-(b.d??Infinity))||String(a.id||'').localeCompare(String(b.id||''),undefined,{numeric:true}));}
+/* 12-04 연대기 요약 (owner-approved): club chronicle entries older than CHRON_SUM_Y seasons of low-value kinds (moves, coach/scout/analyst
+   changes, military, draft picks after round 1) become one summary record per club/season/kind with the count and a few names.
+   Rules never read these kinds from the chronicle (they use G.moves, plog, dlog, stories); every other kind stays as it was.
+   Entries still in G.chron and single entries stay raw. Same for every club, RNG-free, idempotent (summaries merge into themselves).
+   Runs on load (migrateDraft) and at each year turn; a new world has nothing that old. */
+const CHRON_SUM_Y=30, CHRON_SUM_K={move:['이적·계약 기록','건'],coach:['코치진 변동','건'],mil:['병역 기록','건'],scout:['스카우트 변동','건'],analyst:['전력분석원 변동','건'],draft:['신인 지명(2라운드 이후)','명']};
+function chronSumName(x){ const m=/^([^\s(·]+)/.exec(String(x.t||'')); return m?m[1]:''; }
+function chronSumOk(x,live,cut){ return !!x&&!x.sumN&&Number.isInteger(x.y)&&x.y<cut&&!!CHRON_SUM_K[x.k]&&!(x.id&&live.has(x.id))&&!(x.k==='draft'&&/(^|[^0-9])1라운드|1차|우선|창단/.test(String(x.t||''))); }
+function chronSummarize(){ if(!G||!G.clubHist||typeof G.clubHist!=='object'||!Number.isInteger(G.year))return 0; const cut=G.year-CHRON_SUM_Y; let n=0, live=null;
+  for(const tid of Object.keys(G.clubHist)){ const L=G.clubHist[tid]; if(!Array.isArray(L))continue; if(!L.some(x=>x&&Number.isInteger(x.y)&&x.y<cut&&CHRON_SUM_K[x.k]&&!x.sumN))continue;
+    live=live||new Set((G.chron||[]).map(x=>x&&x.id).filter(Boolean));
+    const cnt=new Map(); for(const x of L)if(chronSumOk(x,live,cut)){ const k=x.y+':'+x.k; cnt.set(k,(cnt.get(k)||0)+1); }
+    const G2=new Map(), out=[]; let cut0=0;
+    for(const x of L){ const raw=chronSumOk(x,live,cut), old=!!(x&&x.sumN&&x.y<cut&&CHRON_SUM_K[x.k]); const key=x&&x.y+':'+x.k;
+      if(!(raw||old)||(raw&&cnt.get(key)===1&&!L.some(o=>o&&o.sumN&&o.y===x.y&&o.k===x.k))){ out.push(x); continue; }
+      let g=G2.get(key); if(!g){ g={y:x.y,k:x.k,tid:x.tid??+tid,n:0,names:[],gm:0}; G2.set(key,g); out.push(g); }
+      g.n+=x.sumN||1; g.gm=Math.max(g.gm,x.gm?1:0); for(const nm of (x.sumN?(x.sumL||[]):[chronSumName(x)]))if(nm&&g.names.length<5&&!g.names.includes(nm))g.names.push(nm); if(raw)cut0++; }
+    if(!cut0)continue; n+=cut0;
+    G.clubHist[tid]=out.map(x=>{ if(!(x&&x.names&&x.n!=null&&!x.id))return x; const [lab,unit]=CHRON_SUM_K[x.k], N=x.names.slice(0,3);
+      return {id:'chs:'+x.tid+':'+x.y+':'+x.k,y:x.y,d:null,tid:x.tid,k:x.k,t:`${lab} ${x.n}${unit} (요약)${N.length?' · '+N.join(', ')+(x.n>N.length?' 외':''):''}`,ref:null,gm:x.gm,source:'chronSum:'+x.y+':'+x.k,sumN:x.n,sumL:x.names}; }); }
+  if(n){ _chronGame=null; _chronIds=null; _chronSources=null; } return n; }
 function chronArchiveInit(){if(_chronGame===G)return;const B=G.clubHist=G.clubHist||{};_chronIds=new Set();_chronSources=new Map();let seq=G.chronN||0;
   for(const [tid,L] of Object.entries(B))for(const x of L){if(x.id){_chronIds.add(x.id);const n=+String(x.id).replace(/^ch/,'');if(Number.isFinite(n))seq=Math.max(seq,n);}if(x.source)_chronSources.set(tid+':'+x.source,x);}
   const put=x=>{if(!x.id)x.id='ch'+(++seq);if(!_chronIds.has(x.id)){(B[x.tid]=B[x.tid]||[]).push(x);_chronIds.add(x.id);}if(x.source)_chronSources.set(x.tid+':'+x.source,x);};
