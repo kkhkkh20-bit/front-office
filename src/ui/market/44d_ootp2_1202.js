@@ -40,3 +40,25 @@ Object.assign(A,{
   tacPk(v){ UI.tacPk=v; UI.tacMsg=null; render(); },
   tacApply(v){ if(UI.advRun){ toast('진행을 먼저 멈춰 주세요.'); return; } const out=applyTacPreset(v); UI.tacMsg=out; note('감독',`작전 프리셋 ${(TACP.find(x=>x.k===v)||{}).l||''}: ${out.join(' ')}`); save(); render(); }
 });
+/* 12-04 선발 라인업 요청 (선수단 > 전력 구성, 네 번째 보기): per 1군 position player = 자리 고정 · 타순 고정 · 주전 고정/휴식 금지. Engine: 47b lnReq. */
+function lnReqPanel(tid){ if(tid!==G.user||G.unemp)return ''; let d=null; try{ d=depth(tid); }catch(e){ return ''; }
+  const st=ORDER.filter(k=>d.ln[k]).map(k=>d.ln[k]), ids=new Set(st.map(p=>p.id)), ps=[...st,...d.bench.filter(p=>!p.isP&&!ids.has(p.id))];
+  const posOf={}; for(const k of ORDER)if(d.ln[k])posOf[d.ln[k].id]=k;
+  const sel=(act,pid,cur,opts,lab)=>`<select data-list-action="${act}" data-list-x="${pid}" aria-label="${esc(lab)}"${UI.advRun?' disabled':''}>${opts.map(([v,l])=>`<option value="${esc(String(v))}"${String(cur)===String(v)?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
+  const rows=ps.map(p=>{ const x=lnReqOf(tid,p)||{}; const posOpts=[['','자리: 감독'],...ORDER.filter(k=>k!=='C'||p.pos==='C').map(k=>[k,`${POSS[k]||k} 고정${k===p.pos||k==='DH'||(pexpOf(p)[k]||0)>=50?'':' (낯섦)'}`])];
+    const batOpts=[['','타순: 감독'],...[1,2,3,4,5,6,7,8,9].map(n=>[n,`${n}번 고정`])]; const nrLive=x.nr>=G.day; const useCur=x.reg?'reg':nrLive?'nr:'+Math.max(1,x.nr-G.day):'';
+    const useOpts=[['','출전: 감독'],['reg','주전 고정'],...LN_NR_DAYS.map(n=>['nr:'+n,`휴식 금지 ${n}일`])]; if(nrLive&&!LN_NR_DAYS.some(n=>'nr:'+n===useCur))useOpts.push([useCur,`휴식 금지 ${x.nr-G.day}일 남음`]);
+    const sta=rrSta(p), stc=sta<50?'bad':sta<65?'warn':'good';
+    return `<div class="lq-r"><span class="lq-pos">${posOf[p.id]?esc(POSS[posOf[p.id]]||posOf[p.id]):'벤치'}</span><button class="lq-p lnk" data-a="player" data-v="${p.id}"><b>${esc(p.name)}</b><i class="${stc}" title="체력 ${sta}%">${esc(POSS[p.pos]||p.pos)} · ${sta}%</i></button>${sel('lnPos',p.id,x.pos||'',posOpts,p.name+' 자리')}${sel('lnBat',p.id,x.bat||'',batOpts,p.name+' 타순')}${sel('lnUse',p.id,useCur,useOpts,p.name+' 출전')}</div>`; }).join('');
+  const L=(G.restLog||[]).slice(0,5).map(x=>{ const p=G.players[x.p], b=x.b!=null?G.players[x.b]:null, dh=x.dh!=null?G.players[x.dh]:null; if(!p)return ''; return `<li>${esc(dmd(x.d))} ${esc(p.name)}(${esc(POSS[x.pos]||x.pos)}, 체력 ${x.st}%) 휴식 → ${dh?`${esc(dh.name)} ${esc(POSS[x.pos]||x.pos)} 이동, ${b?esc(b.name):'-'} 지명`:b?esc(b.name):'-'}</li>`; }).join('');
+  const m=G.mgr[tid], ch=Math.round(rrOverCh(m)*50);
+  return `<div class="rr lq"><div class="rr-h"><b>선발 라인업 요청</b>${hiI(`선수마다 자리·타순·출전을 정해 감독에게 요청합니다. 감독은 따르되 부상·말소·체력 바닥(85 이상 피로)이면 빼고, 고집에 따라 가끔(지금 감독 약 ${ch}%) 자기 판단대로 하며 그날은 메일로 알립니다. 정규시즌 경기에 적용됩니다.`)}${G.lnReq?`<button class="btn small" data-a="lnClear">모두 감독에게</button>`:''}</div>
+  ${rows||emptyState('1군 야수가 없습니다.')}${L?`<div class="small muted lq-log"><b>최근 휴식</b><ul>${L}</ul></div>`:''}${UI.lnMsg?`<div class="note small">${esc(UI.lnMsg)}</div>`:''}</div>`; }
+function lnToggleBtn(){ const tid=UI.rosterTeam??G.user; if(tid!==G.user||G.unemp)return ''; const on=UI.lufView==='req'; return `<button type="button" data-a="lufReq" class="${on?'on':''}" aria-pressed="${on}">라인업 요청</button>`; }
+Object.assign(A,{
+  lufReq(){ UI.lufView=UI.lufView==='req'?'list':'req'; render(); },
+  lnPos(v,el){ if(UI.advRun)return; UI.lnMsg=setLnReq(+el.dataset.listX,'pos',v); save(); render(); },
+  lnBat(v,el){ if(UI.advRun)return; UI.lnMsg=setLnReq(+el.dataset.listX,'bat',v); save(); render(); },
+  lnUse(v,el){ if(UI.advRun)return; const id=+el.dataset.listX; const [k,n]=String(v||'').split(':'); if(!k){ setLnReq(id,'reg',''); UI.lnMsg=setLnReq(id,'nr',''); } else if(k==='reg'){ setLnReq(id,'nr',''); UI.lnMsg=setLnReq(id,'reg',1); } else { setLnReq(id,'reg',''); UI.lnMsg=setLnReq(id,'nr',n); } save(); render(); },
+  lnClear(){ if(UI.advRun)return; delete G.lnReq; UI.lnMsg='라인업 요청을 모두 감독에게 맡겼습니다.'; save(); render(); },
+});

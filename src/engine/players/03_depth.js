@@ -30,14 +30,22 @@ function posBest(p){ if(!p||p.isP)return {pos:'P',v:p?ovr(p):0}; const k=G.day+'
 const pvShift=p=>p&&!p.isP?posBest(p).v-ovr(p):0; /* 종합 능력에 더할 포지션 보정(투수 0) */
 const posScore=(p,pos)=>{ if(pos==='DH')return offV(p); const w=DWR0[pos]!=null?.2+DWR0[pos]*.3:.38; return offV(p)*(1-w)+defAt(p,pos)*w; }; /* 수비가 중요한 자리일수록 수비를 더 본다: 유격 .53 · 3루·2루 .45 · 중견 .41 · 포수 .4 · 코너 외야 .33 · 1루 .32 */
 const ORDER=['C','SS','CF','2B','3B','RF','LF','1B','DH'];
+/* Position familiarity (cafe 11-22, 12-04). An untrained position is a big penalty: cafe 12-04 had a LF with 0 experience at 2B (a good glove at LF scored
+   over the 16-point IF<->OF penalty) while the real backup 2B sat, and a replacement-level bat then played left. Outside the world build an untrained
+   IF<->OF move costs 32, an untrained move inside the infield 8 (SS 12) and into CF 10 (corner OF 2), falling to 1 at 50 experience. Old values in the
+   world build so new worlds match. Shared by makeLineup and the rest-day replacement in gameSide. */
+function posFitPen(p,pos){ if(pos==='DH')return p.pos==='C'?1:0; if(p.pos===pos)return 0; if(p.pos==='C')return 400; /* 포수는 포수·지명만(다른 자리는 대안이 아예 없을 때뿐). 40이면 방망이가 아주 좋은 포수가 코너 외야로 나갔다 */
+  const e=(pexpOf(p)[pos]||0)/100; const IF=['2B','SS','3B'], OF=['LF','CF','RF']; const cross=(IF.includes(p.pos)&&OF.includes(pos))||(OF.includes(p.pos)&&IF.includes(pos))||(p.pos==='1B'&&pos!=='DH');
+  const b=WORLD_BUILD?(pos==='C'?40:pos==='1B'?3:cross?16:OF.includes(pos)?2:4):(pos==='C'?40:pos==='1B'?(OF.includes(p.pos)?12:3):cross?32:pos==='SS'?12:pos==='CF'?10:OF.includes(pos)?2:8);
+  return e>=.5?Math.min(1,b):b-(b-1)*e/.5; } /* cafe 11-22: outfielders need some 1B practice first (12 -> 1 at 50 experience); infielders keep 3. 같은 무리(내야끼리·외야끼리) 이동은 쉽고, 내야↔외야는 경험 없이는 꺼린다 */
 function makeLineup(tid,pool){
   const bats=(pool||actOf(tid)).filter(p=>!p.isP&&healthy(p));
   const used=new Set(); const ln={};
-  const ov={}; const mg=G.mgr[tid]; const promo=()=>0; void mg; /* 약속 가산은 polBonus(promB)로 옮김: 등록·투수 기용에도 반영 */
+  const ov=WORLD_BUILD?{}:lnPosLocks(tid,bats); const mg=G.mgr[tid]; /* GM position locks (47b lnReq, 12-04) are fixed places like the old overrides */ const promo=()=>0; void mg; /* 약속 가산은 polBonus(promB)로 옮김: 등록·투수 기용에도 반영 */
   for(const pos of ORDER){ const id=ov[pos]; const p=id&&G.players[id]; if(p&&p.team===tid&&!p.isP&&healthy(p)&&!used.has(p.id)){ln[pos]=p;used.add(p.id);} }
   /* 감독은 이기는 배치를 찾는다: 공격(시즌 득점) + 그 자리 수비가 막는 실점(자리별 무게 DWR, 감독 수비 성향만큼)이 가장 큰 9명 조합.
      낯선 자리는 숙련도가 낮을수록 꺼린다(fitPen). 포수는 포수·지명 말고는 거의 옮기지 않는다 */
-  const fitPen0=(p,pos)=>{ if(pos==='DH')return p.pos==='C'?1:0; if(p.pos===pos)return 0; if(p.pos==='C')return 400; /* 포수는 포수·지명만(다른 자리는 대안이 아예 없을 때뿐). 40이면 방망이가 아주 좋은 포수가 코너 외야로 나갔다 */ const e=(pexpOf(p)[pos]||0)/100; const IF=['2B','SS','3B'], OF=['LF','CF','RF']; const cross=(IF.includes(p.pos)&&OF.includes(pos))||(OF.includes(p.pos)&&IF.includes(pos))||(p.pos==='1B'&&pos!=='DH'); const b=pos==='C'?40:pos==='1B'?(OF.includes(p.pos)&&!WORLD_BUILD?12:3):cross?16:OF.includes(pos)?2:4; return e>=.5?Math.min(1,b):b-(b-1)*e/.5; }; /* cafe 11-22: an elite-glove LF with no 1B experience was put at 1B (penalty 3) while a weaker LF stayed in left. Outfielders now need some 1B practice first (12 → 1 at 50 experience, below the 16 IF↔OF cross); infielders keep 3. Off during buildWorld so new worlds match */ /* 같은 무리(내야끼리·외야끼리) 이동은 쉽고, 내야↔외야는 경험 없이는 꺼린다 */
+  const fitPen0=posFitPen; /* position familiarity penalty: see posFitPen above */
   /* Review3 11-25: a non-catcher never catches while a healthy catcher is available (same rule both ways as fitPen's 400 for catchers elsewhere).
      Long saves: a SS/1B started 20~80 games at C because the 1군 catchers rated ~28 (bats outscored the 40 penalty), and that catching then raised his
      C experience so the penalty fell to 1. A C trainee (pconv) also waits until he is a catcher (posYear) - 10-season sims had a SS trainee catch 66 games
@@ -46,7 +54,7 @@ function makeLineup(tid,pool){
   const fitPen=(p,pos)=>cHere&&pos==='C'&&p.pos!=='C'?400:fitPen0(p,pos);
   const lean=teamLean(tid); const pb=p=>polBonus(tid,p,lean); const wD=mgrDefW(tid);
   const open=new Set(ORDER.filter(pos=>!ln[pos]));
-  const mf=wD/.38; const SC=new Map(); for(const p of bats){ const o=offV(p)*1.25, ex=promo(p)+pb(p)+rpB(tid,p,'B'); const m={}; for(const pos of ORDER)m[pos]=(pos==='DH'?o:o+(defAt(p,pos)-DAVG[pos])*DWR0[pos]*mf)+ex-fitPen(p,pos)+(typeof posAskB==='function'?posAskB(tid,p,pos):0); /* 단장 포지션 기용 건의를 감독이 받아들이면 그 자리 쪽으로 */ SC.set(p.id,m); }
+  const mf=wD/.38; const SC=new Map(); for(const p of bats){ const o=offV(p)*1.25, ex=promo(p)+pb(p)+rpB(tid,p,'B')+(WORLD_BUILD?0:lnRegB(tid,p)); const m={}; for(const pos of ORDER)m[pos]=(pos==='DH'?o:o+(defAt(p,pos)-DAVG[pos])*DWR0[pos]*mf)+ex-fitPen(p,pos)+(typeof posAskB==='function'?posAskB(tid,p,pos):0); /* 단장 포지션 기용 건의를 감독이 받아들이면 그 자리 쪽으로 */ SC.set(p.id,m); }
   while(open.size){ let bp=null,bq=null,bs=-1e9;
     for(const pos of open){ if(pos==='DH'&&open.size>1)continue; for(const p of bats){ if(used.has(p.id))continue; const s=SC.get(p.id)[pos]; if(s>bs){bs=s;bp=pos;bq=p;} } }
     if(!bq)break; ln[bp]=bq; used.add(bq.id); open.delete(bp); }
