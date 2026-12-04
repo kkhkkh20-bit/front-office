@@ -37,7 +37,7 @@ const SIZES=(process.env.SIZES||'1366x768,1280x720,1600x900,1920x1080,390x844').
      for(let a=e.parentElement;a&&a!==root;a=a.parentElement){const ac=getComputedStyle(a);if((ac.overflowY==='auto'||ac.overflowY==='scroll')&&a.scrollHeight>a.clientHeight+10){f.nested.push(path_(e)+' in '+name(a));break;}}}}
    /* main table: the visible table with most rows (or the biggest list) */
    const tabs=[...root.querySelectorAll('table')].filter(vis).map(t=>({t,n:t.querySelectorAll('tbody tr,tr').length})).filter(x=>x.n>=6).sort((a,b)=>b.n-a.n);
-   if(tabs[0]){const t=tabs[0].t,r=t.getBoundingClientRect(),v=clipRect(t);f.table={sel:path_(t),rows:tabs[0].n,top:Math.round(r.top),full:Math.round(r.height),vis:Math.round(v),ratio:+(v/H).toFixed(2)};}
+   if(tabs[0]){const t=tabs[0].t,r=t.getBoundingClientRect(),v=clipRect(t);f.table={sel:path_(t),rows:tabs[0].n,top:Math.round(r.top),full:Math.round(r.height),vis:Math.round(v),ratio:+(v/H).toFixed(2),stack:innerWidth<700&&!!t.closest(".ws-stack,.ws-own")};}
    /* owner 12-03 (이중탭): tab strips left inside the page; on PC every strip belongs in the shell's second row */
    f.tabRows=[...root.querySelectorAll('.seg.itabs,nav.subtabs')].filter(vis).filter(b=>b.querySelector('button.on')&&!b.closest('.fbox,.hw-panel,.sf-c,.tc-card')&&b.querySelectorAll(':scope>button').length>1&&!(b.previousElementSibling&&b.previousElementSibling.matches('h1,h2,h3,.fmd-h'))).length; /* a strip inside a dashboard card switches that card only and stays there */
    /* owner 12-03 (화면을 비율에 맞게 꽉 채워): leaf cards' union width, empty space under the last card, a column ending early, … while there is room */
@@ -68,7 +68,8 @@ const SIZES=(process.env.SIZES||'1366x768,1280x720,1600x900,1920x1080,390x844').
    const visit=async(tag,depth,prow)=>{const before=await page.evaluate(()=>JSON.stringify(G));const m=await measure();const srow=await rowOf();const after=await page.evaluate(()=>{render();return JSON.stringify(G);});
     const flags=[];if(width>=1100&&m.pageScroll>1)flags.push('PAGE-SCROLL '+m.pageScroll);if(width<768&&m.hOverflow>1)flags.push('H-OVERFLOW '+m.hOverflow);
     if(m.clipped.length)flags.push('clipped');if(m.tiny.length)flags.push('tiny-scroll');if(m.nested.length)flags.push('nested-scroll');
-    if(m.table&&m.table.full>m.table.vis+20&&m.table.ratio<0.4)flags.push('table-squeezed '+m.table.ratio+' top '+m.table.top);
+    /* owner 12-04: phone pages stack their cards in one scroll area, so a table further down is reached by scrolling (not squeezed) unless it scrolls inside the stack */
+    if(m.table&&m.table.full>m.table.vis+20&&m.table.ratio<0.4&&!(m.table.stack&&!m.nested.length))flags.push('table-squeezed '+m.table.ratio+' top '+m.table.top);
     if(width>=1100&&m.tabRows)flags.push('tab-row-in-page '+m.tabRows);if(width<768&&m.tabRows>=2)flags.push('tab-rows '+m.tabRows);
     if(width>=1100&&m.fillW!=null&&m.fillW<0.8)flags.push('narrow '+m.fillW);if(width>=1100&&m.emptyBelow>0.08)flags.push('empty-below '+m.emptyBelow);
     if(width>=1100&&m.shortCol>0.25)flags.push('short-column '+m.shortCol);if(width>=1100&&m.ellipsis>3)flags.push('ellipsis '+m.ellipsis);if(m.dupHead.length)flags.push('dup-heading '+m.dupHead.join('/'));if(width>=1100&&m.topNote.length)flags.push('top-note '+m.topNote.join(' | '));if(m.dupTop.length)flags.push('dup-top '+m.dupTop.join('/'));if(width<768&&m.mixRows.length)flags.push('mixed-height '+m.mixRows.length);if(width<768&&m.loneLabel.length)flags.push('lone-label '+m.loneLabel.join('/'));if(m.split.length)flags.push('word-split '+m.split.join('/'));
