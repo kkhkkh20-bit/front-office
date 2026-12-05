@@ -27,7 +27,7 @@ function potSeenD(t,p){ if(!t||!p||t.id===G.user||t.id===ME()||p.team===t.id)ret
 function potSeenIn(t,p){ return Math.min(0,potSeenD(t,p)); }
 function aiVal(t,p){
   const ps=pvShift(p); /* 같은 능력이면 유격·포수·2루가 귀하다 */ const o=ovr(p)+ps+hn('o'+t.id,p.id)*3+seenDelta(t,p), pt=p.pot+ps+potSeenIn(t,p); /* 예전: 자기 선수까지 모두 ±5 오차 */
-  const gw=t.mode==='rebuild'?.75:.5, gf=aiGrowOn()?aiGrowF(p.age,aiGrowEnd(t,p)):p.age<=25?1:0; let eff=gf>0?o+Math.max(0,pt-o)*gw*gf:p.age>=32?o-(p.age-31)*1.3:o;
+  const gw=aiGrowOn()?.4+.4*aiGrowW(t):t.mode==='rebuild'?.75:.5, /* owner 12-05: by club situation (contender .54, middle .64, rebuilding .76-.8); old .5/.75 while the world is built */ gf=aiGrowOn()?aiGrowF(p.age,aiGrowEnd(t,p)):p.age<=25?1:0; let eff=gf>0?o+Math.max(0,pt-o)*gw*gf:p.age>=32?o-(p.age-31)*1.3:o;
   let v=Math.pow(Math.max(0,eff-36),1.7)/10;
   v-=(p.sal/100)*(t.owner==='profit'?.45:.3)*(p.faC?Math.max(1,p.yrs)*.6:.6);
   if(milFree(p)&&p.age>=26)v*=.82;
@@ -51,6 +51,13 @@ function seasonWorth(o){ return Math.pow(Math.max(0,o-40),1.6)/6; }
 function aiGrowOn(){ return !WORLD_BUILD&&!!(G&&G.aiTruth); }
 function aiGrowEnd(t,p){ const own=p&&(t?p.team===t.id:true); return ((own&&DT[p.dt])||DT.norm).grow; }
 function aiGrowing(t,p){ const E=aiGrowEnd(t,p); return p.pot-ovr(p)>=6&&p.age<=E&&aiGrowF(p.age,E)>0; } /* a club's own player who still has real room to grow */
+/* Owner 12-05 (AI prospects): how much a club cares about a young player's growth, by its situation. Rebuilding / youth-collecting clubs
+   most, contenders least (but never zero); a prospect-minded GM or a youth-minded manager adds a little. Same rule for every AI club, no RNG. */
+function aiGrowW(t){ if(!t)return .6; const pl=planOf(t), hot=pl==='win'&&(t.allIn===sponSeason()||despOf(t)>=.5); let w=pl==='build'?1:pl==='tight'?.55:pl==='next'?.6:pl==='star'?.5:pl==='win'?(hot?.25:.35):t.mode==='rebuild'?.9:t.mode==='contend'?.4:.6;
+  if(gmTrait(t.id)==='prospect')w+=.15; const m=G.mgr&&G.mgr[t.id]; if(m&&!m.interim&&m.youth>=65)w+=.1; return clamp(w,.2,1); }
+/* Seasons past the valuation horizon a club still counts for a young player with real room to grow (through his age-28 season, at most 5).
+   The old horizon (2-5 seasons) ended before a 20-year-old's prime, so clubs priced top prospects on their weak early years only. Off while the world is built. */
+function prosTail(p,dp,HL){ if(!aiGrowOn()||!p||p.foreign||p.age>24)return 0; if((p.pot||0)+(dp||0)-ovr(p)<6)return 0; return clamp(28-(p.age+HL)+1,0,5); }
 function aiGrowF(age,E){ return age<=25?1:clamp((E-age+.5)/3.5,0,1); } /* share of the youth potential weight: unchanged (1) through 25, then fades to 0 after E */
 function projO(p,i,dp,E){ const o=ovr(p)+pvShift(p)+(i===0?condOf(p)*.3:0); const per=period(); const k=i+(per==='off'||per==='post'?1:0); if(k<=0)return o;
   if(E!=null&&p.age+k>26&&p.age<E){ const g=Math.max(0,p.pot+(dp||0)-ovr(p)), D=Math.max(1.5,(p.age<=25?26:E)-p.age+1.5); return o+g*Math.min(1,Math.min(k,E-p.age+1)/D)-Math.max(0,Math.min(k,p.age+k-30))*1.3; } /* growth no longer stops at 26: up to 25 the curve below is kept and simply reaches its end; from 26 even growth to E, then the 31+ decline */
@@ -96,9 +103,9 @@ function tvCore6(tid){ const pick6=()=>new Set(domestic(tid).filter(q=>!q.ys).so
 function tval(t,p,dir){ return _slHold?tvalM(t,p,dir):slotsHold(()=>tvalM(t,p,dir)); } /* 성능(외부 검수 11-20 ①): 평가 하나 동안 리그 자리표 열쇠는 한 번만(읽기 전용) */
 function tvalM(t,p,dir){ if(!_rosM||!p||!t||!_rosM.get('tvOK')||t.id===G.user||((_evOut||_evRole)&&!_evKey))return tval0(t,p,dir); /* 거래 평가 중(evalTrade의 _evOut·_evRole)에는 값이 그 거래 묶음에 따라 달라 묶음 열쇠(_evKey)까지 붙여 기억한다(묶음 없이 기억하면 다른 묶음 값이 쓰여 기억을 끈 계산과 결과가 달랐다, AI 규칙 동등 11-19) */ let W=_rosM.get('tv'); if(!W){ W=new WeakMap(); _rosM.set('tv',W); } let M=W.get(t); if(!M){ M=new Map(); W.set(t,M); } const k=p.id+':'+dir+((_evOut||_evRole)?'|'+_evKey:''); let v=M.get(k); if(v===undefined){ v=tval0(t,p,dir); M.set(k,v); } return v; } /* AI끼리 트레이드 평가 구간(aiTradeTryRun)에서만 같은 구단·선수·방향 값을 한 번만 계산(성능 11-18). 우리 구단이 끼는 평가(묶음 찾기)는 계산 중 값이 바뀔 수 있어 기억하지 않는다 */
 function tval0(t,p,dir){ if(!p)return 0; const c=teamCtx(t); const ny=ctrlYears(p); let v=0; const sd=seenDelta(t,p), dp=dir==='in'?potSeenIn(t,p):potSeenD(t,p); /* 사 오는 쪽은 좋게 본 몫을 크게 깎는다: 파는 구단이 자기 선수를 더 잘 안다(사람 단장도 남이 내놓는 유망주는 의심한다). 공략 방지 */ const cur=ovr(p)+sd; /* sd: AI 단장 눈에 보이는 능력(성적의 운 반영), dp: 남의 선수 잠재력은 스카우트 추정 */
-  const pw=trProsMul(p,dp)>1?TR_TUNE.prosW:0; /* 11-18 4차: 고잠재 유망주는 성장 반영을 +0.1, 내다보는 기간 +1년 */ const E=aiGrowOn()?aiGrowEnd(t,p):null; for(let i=0;i<c.H+(pw?1:0);i++){ let o=projO(p,i,dp,E)+sd; if(o>cur){ const rb=t.mode==='rebuild'; o=cur+(o-cur)*Math.min(1,(i===0?(rb?.85:.8):i<=1?(rb?.7:.62):(rb?.6:.5))+pw); } /* 먼 미래 성장일수록 더 불확실하다 */ const d=Math.pow(.85,i); const w=seasonWorth(o)*(i===0?c.now:1)*d; /* KBO 구단은 먼 미래보다 지금을 더 친다 */
-    if(i>=ny){ v+=w*.55; continue; }
-    const sal=p.faC||p.foreign?p.sal/100:Math.min(seasonWorth(o),p.sal/100*Math.pow(1.3,i)); v+=w-sal*c.money*d; }
+  const pw=trProsMul(p,dp)>1?TR_TUNE.prosW:0; /* 11-18 4차: 고잠재 유망주는 성장 반영을 +0.1, 내다보는 기간 +1년 */ const E=aiGrowOn()?aiGrowEnd(t,p):null; const HL=c.H+(pw?1:0), XT=prosTail(p,dp,HL), GW0=aiGrowOn()?aiGrowW(t):0, GW=XT?GW0*(dir==='in'?.6:1):1, OWN=!!GW0&&dir==='out'&&p.team===t.id&&p.age<=24; /* owner 12-05: prime years of a growing prospect, weighted by the club's growth weight; a buying club counts only 60% of it (another club's prospect is trusted less, anti-exploit) */ for(let i=0;i<HL+XT;i++){ const tw=i>=HL?GW:1; let o=projO(p,i,dp,E)+sd; if(o>cur){ const rb=t.mode==='rebuild'; let f=i===0?(rb?.85:.8):i<=1?(rb?.7:.62):(rb?.6:.5); if(OWN&&i>=1)f=Math.max(f,i<=1?.62+.15*GW0:.55+.25*GW0); o=cur+(o-cur)*Math.min(1,f+pw); } /* owner 12-05: a club trusts the growth of its OWN young player more (it sees him daily and knows his potential), by its growth weight; buying stays as before (anti-exploit) */ /* 먼 미래 성장일수록 더 불확실하다 */ const d=Math.pow(.85,i); const w=seasonWorth(o)*(i===0?c.now:1)*d; /* KBO 구단은 먼 미래보다 지금을 더 친다 */
+    if(i>=ny){ v+=w*.55*tw; continue; }
+    const sal=p.faC||p.foreign?p.sal/100:Math.min(seasonWorth(o),p.sal/100*Math.pow(1.3,i)); v+=(w-sal*c.money*d)*tw; }
   if(v>0)v*=roleFactor(t,p,dir);
   if(v>0)v*=trProsMul(p,dp); /* 11-18 4차: 고잠재 유망주는 조금 더 비싸게(받을 때·지킬 때 모두) */
   const gt=gmTrait(t.id); if(v>0){ if(gt==='prospect'&&p.age<=24)v*=1.22; if(gt==='gambler'&&dir==='in'&&ovr(p)>=60)v*=1.15; if(gt==='data'){ const cd=condOf(p); v*=1-cd*.02; } }
@@ -226,6 +233,9 @@ function trNeedAs(t,outV,bench,relOv,mid){ const n=tradeNeed(t,outV,relOv); retu
    ③ 주전을 내주는 거래에서 받는 선수가 그 구단의 빈 자리(내주는 주전 자리 말고 다른 자리)를 메우면(그 자리 가장 약한 주전보다 3 이상) 기본 요구치 ×0.5·독주 견제 웃돈 ×0.75.
       받는 값이 내주는 값보다 커야 하는 조건(최소 마진)은 그대로. 우리·AI 같은 식(27_other_gms aiTradeTryRun도 이 함수를 쓴다) */
 const TR_TUNE={lstDay:.02,prosW:.1,midSlot:.9,prosGap:10,prosLo:.05,prosHi:.15,pk:1.15,midAge:23,midGap:4,midOld:28,midNeed:.75,midMin:.1,midMargin:.01,fitUp:3,fitNeed:.5,fitDom:.75};
+/* Owner 12-05: a club's core prospects = its designated core prospects (cpIds, 36_relations) plus its two young players (<=24) with the most growth room
+   (true potential, the club sees its own players daily; gap >= 8). Off while the world is built. Same for every club the user or an AI club trades with. */
+function trProsCore(t){ if(!t||!aiGrowOn())return new Set(); /* every club, ours included (cross-review 12-05: the user's club was left out) */ const L=domestic(t.id).filter(q=>!q.ys&&!q.foreign&&!q.aiListed&&q.age<=24&&(q.pot||0)-ovr(q)>=8&&(q.joinY==null||q.joinY<=G.year)).sort((a,b)=>(b.pot-a.pot)||a.id-b.id).slice(0,2).map(q=>q.id); return new Set([...cpIds(t.id),...L]); }
 function trProsMul(p,dp){ if(!p||p.age>24)return 1; const g=(p.pot||0)+(dp||0)-ovr(p); return g>=TR_TUNE.prosGap?1+Math.min(TR_TUNE.prosHi,TR_TUNE.prosLo+(g-TR_TUNE.prosGap)*.01):1; }
 function trMid(tid,p){ if(!p)return false; if(p.age>=TR_TUNE.midOld)return true; if(p.age<TR_TUNE.midAge)return false; return (p.pot||0)+potSeenD(team(tid),p)-ovr(p)<=TR_TUNE.midGap; }
 function trMidOnly(tid,ids){ return !!(ids&&ids.length)&&ids.every(id=>trMid(tid,G.players[id])); }
@@ -259,7 +269,8 @@ function evalTrade0(tid,give,get,cash,pk,actorTid,relOv){ const actor=actorTid??
     if(HARD())need+=Math.max(1.5,outV)*.4; /* 하드 모드: 다른 단장들이 40% 더 요구한다(구단주 11-26: 25%→40%) */
     if(SOFT()&&actor===G.user)need-=Math.max(1.5,outV)*.15; /* 쉬움: 우리와의 거래만 15% 덜 요구한다. 아래 최소 이득(plainV 3%)·관문·독주 견제는 그대로라 공짜 거래는 안 된다 */
     { const S=startersOf(tid); const D=domTradeTax(t,actor,get.some(id=>S.has(id)&&!(P(id)&&P(id).aiListed)),bench); if(D.k>0&&!lstOnly){ const dv=trDomBase(premiumV,bench)*D.k*(fit?TR_TUNE.fitDom:1); need+=dv; domX={k:D.k,refuse:D.refuse,v:dv}; parts.dom=D.k; parts.domV=dv; } } /* 독주 견제(86b_dynasty): 우리가 독주 구단이면 경쟁 구단은 값을 올리고, 우승 경쟁 중인 구단은 주전을 내주지 않는다. 리빌딩 구단은 팔되 비싸게 */
-    const core=new Set(domestic(tid).filter(q=>!q.ys&&!q.aiListed).sort((a,b)=>ovr(b)-ovr(a)).slice(0,3).map(q=>q.id)); if(get.some(id=>core.has(id))){ need+=Math.max(1,outV)*.2; parts.core=true; } }
+    const core=new Set(domestic(tid).filter(q=>!q.ys&&!q.aiListed).sort((a,b)=>ovr(b)-ovr(a)).slice(0,3).map(q=>q.id)); if(get.some(id=>core.has(id))){ need+=Math.max(1,outV)*.2; parts.core=true; }
+    { const PC=trProsCore(t); if(PC.size&&get.some(id=>PC.has(id))){ need+=Math.max(1,outV)*(.12+.18*aiGrowW(t)); parts.core=true; parts.pros=true; } } } /* owner 12-05: the club's core prospects are not for sale unless clearly overpaid (more so for rebuilding clubs) */
   /* 한 명의 주축을 여러 명의 B급과 바꾸지 않는다: 받는 선수 중 가장 좋은 선수가 내주는 주축의 75%는 돼야 한다 */
   { const outs=get.map(id=>tval(t,P(id),'out')).filter(x=>x>0); const ins=give.map(id=>tval(t,P(id),'in')); const topO=outs.length?Math.max(...outs):0, topI=ins.length?Math.max(...ins):0;
     if(topO>=3&&give.length>get.length&&topI<topO*.75)need+=(topO*.75-topI)*1.3; }

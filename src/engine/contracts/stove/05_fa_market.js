@@ -62,7 +62,7 @@ function faInterest(t,p,nc){ /* nc: sign-and-trade view (cafe 11-23): the buyer 
   if(t.id!==p.faFrom&&t.cash<-3000&&!hd)return 0;
   if(t.id!==p.faFrom&&ovr(p)<47)return 0;
   /* 보상 비용(보상금)을 계약 총액과 견준다: 몸값보다 보상금이 크면 외부 구단은 거의 손대지 않는다 */
-  let compF=1; if(t.id!==p.faFrom&&!nc){ const ps=p.faPrevSal||p.sal||0; const cc=p.faGrade==='A'?ps*2:p.faGrade==='B'?ps:ps*1.5; { const T=Math.max(1,p.ask.annual*p.ask.years); compF=p.faGrade==='C'?clamp(1.4*T/(T+cc)-.4,.08,1):clamp(1-cc/Math.max(1,T*.8),.08,1); } /* C등급(35세 이상 등, 보상선수 없이 연봉 150%)은 보상금을 계약 총액에 얹는 비용으로 본다: 노장 FA에게 외부 제안이 거의 없던 문제(카페 11-11) */
+  let compF=1; if(t.id!==p.faFrom&&!nc){ const ps=p.faPrevSal||p.sal||0; const cc=p.faGrade==='A'?ps*2:p.faGrade==='B'?ps:ps*1.5; { const T=Math.max(1,p.ask.annual*p.ask.years); const S=p.faGrade==='C'&&!WORLD_BUILD&&Math.max(ovr(p),mktBase(p))>=AI_MVP_O?Math.max(0,mktWTP(t,p)-p.ask.annual)*Math.max(1,p.ask.years):0; /* owner 12-05: for an MVP-class C-grade veteran the club also counts the value he gives over his salary (the compensation is paid once; a 35-year-old MVP drew almost no offers) */ compF=p.faGrade==='C'?clamp(1.4*(T+S)/(T+S+cc)-.4,.08,1):clamp(1-cc/Math.max(1,T*.8),.08,1); } /* C등급(35세 이상 등, 보상선수 없이 연봉 150%)은 보상금을 계약 총액에 얹는 비용으로 본다: 노장 FA에게 외부 제안이 거의 없던 문제(카페 11-11) */
     if(t.id!==ME()&&t.cash-cc<-2500&&!hd)return 0; } /* 보상금을 내면 현금이 크게 마이너스가 되는 AI 구단은 외부 FA를 포기한다 */
   const debt=t.id===p.faFrom&&t.id!==ME()&&(t.cash<-5000||capPay(t.id)>capOf(sponSeason())*1.1)?.35:1;
   if(t.cash<-8000&&t.id!==p.faFrom&&!hd)return 0;
@@ -100,7 +100,8 @@ function faBidUp(p,rounds=4,byScore=false){ const F=G.fa,ai=F&&F.ai&&F.ai[p.id];
   for(let r=0;r<rounds;r++)for(const k of K){let best,behind;if(byScore){const rivals=K.filter(j=>j!==k).map(j=>({tid:+j,...ai[j]}));if(uo)rivals.push({tid:G.user,...uo});const score=Math.max(0,...rivals.map(o=>faScore(p,o))),unit=faScore(p,{tid:+k,annual:1,years:ai[k].years});if(unit<=0)continue;best=score/unit;behind=faScore(p,{tid:+k,...ai[k]})<=score;}else{best=Math.max(uo?uo.annual:0,...K.filter(j=>j!==k).map(j=>ai[j].annual));behind=ai[k].annual<=best;}
     if(behind){const raw=Math.min(W[k],best*1.02),na=byScore?Math.min(Math.floor(W[k]/5)*5,round5(raw)):round5(raw);if(na>ai[k].annual){if(!(WORLD_BUILD>0)){const o2={...ai[k],annual:na};if(!faAiCapOk(+k,p,o2)||faFundsCheck(p,o2,+k))continue;}ai[k].annual=na;n++;}}}return n;}
 /* Shared existing signing-roll slot, including a confirmed final round. */
-function faTrySign(p,offers,pr,hold){if(R()<pr&&!hold)faSign(p,offers);} /* hold: the draw is still used (main R() unchanged), only the signing waits */
+function faTrySign(p,offers,pr,hold){if(R()<pr&&!hold)faSign(p,offers);} /* hold: the draw is still used (main R() unchanged), only the signing waits */
+
 /* 12-05b playtest: the outbid mail (faOutbidPing) arrived the same day the rival signed. A deal that would beat our live offer cannot close on the day we were first told
    we are behind (or on a day that warning repeats for new rival terms): we get that day to raise or step back. Deadline and report rounds wait one day too. No RNG */
 function faObHold(id,day){ if(G.unemp||WORLD_BUILD>0)return false; const n=G.fa&&G.fa.neg&&G.fa.neg[id]; return !!(n&&n.obD===day&&faOfferLive(id)); }

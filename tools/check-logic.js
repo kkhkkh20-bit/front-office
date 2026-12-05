@@ -7231,7 +7231,7 @@ T('[독주 견제] 드래프트: 그해 대어 셋은 잠재력 최상위이고 
   const kb=roll(B[0],true), kn=roll(o,false), m=a=>a.reduce((s,v)=>s+v,0)/a.length, sh=(a,f)=>a.filter(f).length/a.length;
   ok(m(kb)>m(kn)+.005,'대어 실현율이 일반 후보보다 높지 않음 '+m(kb).toFixed(2)+' / '+m(kn).toFixed(2));
   ok(sh(kb,k=>k<.5)>=.03&&sh(kb,k=>k<.5)<=.3,'대어 불발(실현율 0.5 미만) 비율 '+sh(kb,k=>k<.5).toFixed(2)+' (기대 0.03~0.3: 대어도 실패할 수 있되 드물게)');
-  ok(sh(kn,k=>k<.6)>=.28&&sh(kn,k=>k<.6)<=.5,'일반 후보 불발(0.6 미만) 비율 '+sh(kn,k=>k<.6).toFixed(2)); ok(DRAFT_READY<=.35&&DRAFT_SUPER<=.3,'즉시 전력 비율이 다시 커짐'); });
+  ok(sh(kn,k=>k<.6)>=.05&&sh(kn,k=>k<.6)<=.25,'일반 후보 불발(0.6 미만) 비율 '+sh(kn,k=>k<.6).toFixed(2)); /* owner 12-05 (prospects reach their potential): work ethic 7+ busts ~35% as often (04_growth REALK_LO_PRO); old range .28-.5 at work ethic 10. Work ethic <=6 keeps the old bands (12-05p test) */ ok(DRAFT_READY<=.35&&DRAFT_SUPER<=.3,'즉시 전력 비율이 다시 커짐'); });
 T('[드래프트 보정] 확대 엔트리: 1군 경험 없는 젊은 선수에게 9월 1군 자리 몇 개를 먼저 주고, 한 번 뛰면 다음 후보로 바꾼다(모든 구단 같은 식)',()=>{ fresh(); simTo(()=>period()==='season'); const t=G.teams.find(x=>x.id!==G.user).id;
   for(const tid of [t,G.user]){ const k=newPlayer({age:21,isP:false,base:30,pot:50,team:tid}); k.draft={y:G.year-2,rd:8,no:3,tid}; k.joinY=G.year-1; ok(debutDue(k),'1군 경험 없는 지명 선수가 대상이 아님');
     const old=newPlayer({age:27,isP:false,base:46,pot:50,team:tid}); old.draft={y:G.year-2,rd:8,no:3,tid}; ok(!debutDue(old),'27세도 대상'); const ys=newPlayer({age:21,isP:false,base:46,pot:58,team:tid}); ys.draft=k.draft; ys.ys=true; ok(!debutDue(ys),'육성선수가 대상(1군 등록 불가)');
@@ -13039,7 +13039,8 @@ T('[카페 11-27 늦게 터진 재능] 구단은 자기 26~27세 선수가 28세
   ok(Math.abs(oldRoom.av-oldFlat.av)<1e-9&&Math.abs(oldRoom.ks-oldFlat.ks-1.3)<1e-9,'첫 날 전(세계 생성)에는 예전 값이 아님');
   p.pot=66; G.aiTruth=1; ok(aiGrowing(t,p),'27세 성장 중 선수를 급매·중복 매물 후보로 봄'); p.age=29; ok(!aiGrowing(t,p),'29세를 성장 중으로 봄'); p.age=27;
   p.dt='early'; const early=at(66,1); ok(early.av<room.av,'조기 완성형(25세에 성장 끝)인 자기 선수까지 성장으로 봄'); p.dt='norm';
-  p.age=23; const y1=at(66,1), y0=at(66,0); ok(Math.abs(y1.av-y0.av)<1e-9&&Math.abs(y1.ks-y0.ks)<1e-9,'25세 이하 가중치가 바뀜');
+  p.age=23; const y1=at(66,1), y0=at(66,0); G.aiTruth=1; const gN=.4+.4*aiGrowW(t), gO=t.mode==='rebuild'?.75:.5; /* owner 12-05 (AI prospects): the <=25 growth weight is now by club situation (16_trade aiGrowW); old: identical aiVal for age 23. keepScore is still unchanged */
+  ok(Math.abs(y1.ks-y0.ks)<1e-9&&(Math.abs(gN-gO)<1e-9?Math.abs(y1.av-y0.av)<1e-9:gN>gO?y1.av>y0.av:y1.av<y0.av),'25세 이하 가중치가 구단 상황(12-05)을 따르지 않음 '+[gO,gN.toFixed(2),y0.av.toFixed(2),y1.av.toFixed(2)]);
 });
 T('[카페 11-27 FA 자금] 돈이 없으면 레이즈 시장 제시는 사인 관문과 같은 자금 검사로 미리 막히고(이유 안내), 제시·관심으로 남지 않는다',()=>{ const {p}=RZ_FA(600); const t=team(G.user); G.grants=[]; t.cash=-9100; { const r3=b3Of(G.user); r3.uS=Math.round(b3Allow(G.user).s); } /* 12-02 old->new: FA money is the 영입 예산 left (19d); empty it as the old scenario emptied cash */ const need=faGrantComp(p); ok(need>0&&signFunds(G.user)<need,'준비 실패: 영입 예산 '+signFunds(G.user)+' / 보상금 '+need);
   const B=faRzBlock(p.id); ok(B.open&&B.open.includes('자금 부족'),'패널이 막힌 이유를 모름: '+B.open); const r=faRzAct(p.id,'open'); ok(r.blocked&&/제시를 할 수 없습니다.*자금 부족/.test(r.msg),'제시가 이유와 함께 막히지 않음: '+r.msg);
@@ -15053,7 +15054,7 @@ T('[12-04 선발 유지] 감독은 어제 선발진을 쉽게 바꾸지 않고, 
   const r0=__rngCalls();
   for(const tid of [G.teams.find(t=>t.id!==G.user).id,G.user]){ const P=playersOf(tid).filter(p=>p.isP&&healthy(p)&&p.e1); for(const p of P)clear(p); reset(); roleSync(tid); reset();
     const d0=depth(tid), s=d0.sp[d0.sp.length-1], r=d0.pen.find(q=>q!==s&&!d0.sp.includes(q)); ok(s&&r&&d0.sp.length>=5,'준비 실패 '+tid);
-    ok(team(tid).spO&&team(tid).spO.ids.includes(s.id),'준비: 어제 선발진 기억 없음 '+tid); for(const q of d0.sp)if(q!==s)gs(q,3,18,1); /* the other starters pitch well (full hold) so s is the one place in play */
+    ok(team(tid).spO&&team(tid).spO.ids.includes(s.id),'준비: 어제 선발진 기억 없음 '+tid); { const sv=team(tid).spO; for(let k=0;k<6;k++){ delete team(tid).spO; reset(); const x=depth(tid).sp.filter(q=>!d0.sp.includes(q)&&q!==r); team(tid).spO=sv; reset(); if(!x.length)break; for(const q of x)q.r.sta=Math.min(q.r.sta,20); } } /* 12-05p setup: an arm outside the rotation that already beats s without memory (prospects-branch world: a rested 20-year-old, sta 70) would take the open slot and hide the r-vs-s control below; push it out of starter contention */ for(const q of d0.sp)if(q!==s)gs(q,3,18,1); /* the other starters pitch well (full hold) so s is the one place in play */
     const c0={...r.r}, a0=r.age; for(const k of ['stf','ctl','sta'])r.r[k]=s.r[k]; r.age=s.age; r.r.stf=s.r.stf+2; reset();
     ok(depth(tid).sp.includes(s)&&!depth(tid).sp.includes(r),'조금 나은 계투 하나에 선발이 바로 밀림(유지 없음) '+tid);
     { const sv=team(tid).spO; delete team(tid).spO; reset(); ok(depth(tid).sp.includes(r),'대조 실패: 기억이 없으면 나은 투수가 선발 '+tid); team(tid).spO=sv; reset(); }
@@ -15257,6 +15258,56 @@ T('[12-05b 40인 계획 #81] 같은 날 다른 저장을 불러오면 이전 세
   G=save; worldReset(); const r0=__rngCalls(); const got=[...r40Plan(c)]; const keep=R40_PLAN; R40_PLAN=null; const cold=[...r40Plan(c)]; R40_PLAN=keep; ok(__rngCalls()===r0,'난수를 씀'); ok(JSON.stringify(got.sort())===JSON.stringify(cold.sort())&&cold.includes(target),'불러온 세계가 이전 세계의 보호 계획을 씀'); });
 T('[카페 12-05 전역 선수 트레이드 요청] 시즌 6월 이후 전역(또는 복무 중)한 선수는 그해 1군 출전이 적어도 트레이드를 요청하지 않는다 · 일찍 전역한 선수는 그대로 (RNG 없음)',()=>{ fresh(); const p=Object.values(G.players).find(x=>x.team===G.user&&!x.isP); const y=G.year; const c0=__rngCalls();
   p.mil={done:true,unit:'상무',pf:dnum(y-2,12,10),pu:dnum(y,8,20)}; ok(treqMil(p,y)===true,'8월 전역은 제외'); p.mil={done:true,unit:'상무',pf:dnum(y-2,3,10),pu:dnum(y,3,1)}; ok(treqMil(p,y)===false,'3월 전역은 그대로'); p.mil={unit:'상무',from:dnum(y,6,10),until:dnum(y+1,12,9)}; ok(treqMil(p,y)===true,'복무 중 제외'); p.mil=null; ok(treqMil(p,y)===false,'미복무'); ok(__rngCalls()===c0,'RNG 없음'); });
+T('[구단주 12-05p AI 유망주 가치] 자기 유망주는 전성기까지 보고(성장 비중: 리빌딩 > 우승 도전 > 0) 사 오는 구단은 덜 쳐준다 · 핵심 유망주는 웃돈 없이는 안 판다 · 세계 생성 중에는 예전 값 · 주 난수 무사용 [트레이드] [AI유망주]',()=>{ fresh(); G.aiTruth=1; G.day=KD(12,1);
+  const A=G.teams.find(t=>t.id!==G.user), B=G.teams.find(t=>t.id!==G.user&&t.id!==A.id);
+  const p=domestic(A.id).find(q=>!q.isP&&!q.foreign&&!q.ys&&!startersOf(A.id).has(q.id)); ok(p,'준비: 비주전 야수');
+  Object.assign(p,{age:20,pot:66,sal:30,svc:0,injOut:0,mil:{done:true},mor:60,dt:'norm',joinY:G.year-1}); delete p.aiListed; delete p.ext; delete p.faC; delete p.extNext; setOvr(p,44);
+  const plan=(t,k)=>{ t.plan={k,y:G.year,d:G.day}; t.mode=k==='build'?'rebuild':k==='win'?'contend':'mid'; G.day++; };
+  const r0=__rngCalls();
+  plan(A,'build'); const vb=tval(A,p,'out'); plan(A,'win'); const vw=tval(A,p,'out');
+  G.aiTruth=0; const old=tval(A,p,'out'); G.aiTruth=1; const vw2=tval(A,p,'out');
+  ok(vb>vw&&vw>0,'성장 비중: 리빌딩 '+vb.toFixed(2)+' > 우승 도전 '+vw.toFixed(2)+' > 0'); ok(vw2>old,'첫 날짜 전(세계 생성) 예전 값보다 큼 '+old.toFixed(2)+'→'+vw2.toFixed(2));
+  ok(aiGrowW(A)>=.2&&aiGrowW(A)<.5,'우승 도전 성장 비중 '+aiGrowW(A)); plan(A,'build'); ok(aiGrowW(A)>=.9,'리빌딩 성장 비중');
+  plan(B,'build'); const vin=tval(B,p,'in'), vout=tval(A,p,'out'); ok(vin<vout,'사 오는 구단은 덜 쳐준다(공략 방지) '+vin.toFixed(2)+' < '+vout.toFixed(2));
+  ok(trProsCore(A).has(p.id),'핵심 유망주(성장 여지 상위 2명)'); const q=domestic(G.user).find(x=>!x.foreign&&!x.ys); const e=evalTrade(A.id,[q.id],[p.id],0); ok(e.parts.pros&&e.parts.core,'핵심 유망주 웃돈 '+JSON.stringify(e.parts));
+  WORLD_BUILD++; try{ ok(prosTail(p,0,5)===0&&trProsCore(A).size===0&&aiExtStarMul(A,p)===1,'세계 생성 중에는 꺼짐'); }finally{ WORLD_BUILD--; }
+  ok(__rngCalls()===r0,'주 난수 무사용'); });
+T('[구단주 12-05p AI 유망주 육성·간판 연장] AI 핵심 유망주도 2군 주전으로 뛰고(우리 2군 기용 요청과 같은 규칙) 2군은 성장 여지 큰 젊은 타자·투수에게 기회를 더 주며 돈 있는 구단은 국내 상위 3명 간판 연장 한도를 4~8% 늘린다 · 주 난수 무사용 [AI유망주]',()=>{ fresh(); G.aiTruth=1;
+  const A=G.teams.find(t=>t.id!==G.user); G.day=G.cal.open+10; ok(period()==='season','준비: 시즌 중');
+  const p=domestic(A.id).find(q=>!q.isP&&!q.foreign&&!q.ys&&q.e1===false&&healthy(q))||domestic(A.id).find(q=>!q.isP&&!q.foreign&&!q.ys&&!startersOf(A.id).has(q.id)); ok(p,'준비: 2군 야수');
+  Object.assign(p,{age:20,pot:70,injOut:0,mil:{done:true},joinY:G.year-1,e1:false}); setOvr(p,30); A.core={y:G.year,ids:[p.id]};
+  const L=depth(A.id).futB.filter(q=>healthy(q)&&!futUpToday(q)); ok(L.includes(p),'준비: 2군 명단'); ok(futReqOn(p),'핵심 유망주 2군 기용 요청');
+  const ln=futLineupE(A.id,L); ok(Object.values(ln).includes(p),'AI 핵심 유망주가 2군 라인업에 든다'); ok(futYB(p)===4&&futYBP(p)===6,'성장 여지 큰 젊은 선수 2군 기용 가산 '+futYB(p)+'/'+futYBP(p)); WORLD_BUILD++; try{ ok(futYB(p)===0&&futYBP(p)===0,'세계 생성 중 가산 없음'); }finally{ WORLD_BUILD--; } p.age=27; ok(futYB(p)===0,'25세 이상 가산 없음'); p.age=20;
+  const r0=__rngCalls(); const s=domestic(A.id).filter(q=>!q.ys&&!q.foreign).sort((a,b)=>ovr(b)-ovr(a)||a.id-b.id)[0]; s.age=Math.min(s.age,28);
+  A.cash=12000; const m1=aiExtStarMul(A,s); A.cash=6000; const m2=aiExtStarMul(A,s); A.cash=1000; const m3=aiExtStarMul(A,s); s.age=31; A.cash=12000; setOvr(s,60); const m4=ovr(s)<AI_MVP_O&&s===domestic(A.id).filter(q=>!q.ys&&!q.foreign).sort((a,b)=>ovr(b)-ovr(a)||a.id-b.id).slice(0,3).find(q=>q===s)?aiExtStarMul(A,s):1;
+  setOvr(s,66); s.age=35; const m5=aiExtStarMul(A,s); s.age=37; const m6=aiExtStarMul(A,s);
+  ok(m1===1.08&&m2===1.04&&m3===1&&m4===1&&m5===1.08&&m6===1,'간판 연장 한도(서른 넘으면 MVP급만, 36세까지) '+[m1,m2,m3,m4,m5,m6]); ok(__rngCalls()===r0,'주 난수 무사용'); });
+T('[구단주 12-05p 노장 MVP FA·외국인 빈자리] MVP급 노장 C등급 FA도 외부 관심을 받는다 · 약한 자리(유격 등)를 메울 외국인 타자를 더 친다 · 세계 생성 중 꺼짐 · 주 난수 무사용 [FA] [AI유망주]',()=>{ fresh(); G.aiTruth=1; const r0=__rngCalls();
+  const t=G.teams.find(x=>x.id!==G.user), o=G.teams.find(x=>x.id!==G.user&&x.id!==t.id);
+  const L=domestic(o.id).filter(q=>!q.ys&&!q.isP&&!q.foreign).sort((a,b)=>ovr(b)-ovr(a)); const p=L[0]; setOvr(p,66); p.age=35; p.faFrom=o.id; p.faGrade='C'; p.faPrevSal=1500; p.sal=1500; p.ask={annual:900,years:1}; p.ask0=900; p.team=null; t.cash=8000;
+  G.fa={pool:[p.id],offers:{},ai:{},open:true,openDay:G.day,closed:false,results:[],cap:3,outN:{},y0:G.year,neg:{},warned:{}}; aiPlanSet(t,'win','',true);
+  faInterest(t,p); /* first call sets up the player's agent/personality lazily (main RNG, same on main) */ const r1=__rngCalls(); const iMvp=faInterest(t,p), wMvp=mktWinPrice(t,p); setOvr(p,55); const iMid=faInterest(t,p), wMid=mktWinPrice(t,p); setOvr(p,66);
+  ok(wMvp>wMid*1.3,'MVP급 노장의 1승 값이 덜 깎인다 '+wMvp.toFixed(0)+' vs '+wMid.toFixed(0)); ok(iMvp>iMid&&iMvp>=.15,'MVP급 노장 C등급 FA에 외부 관심 '+iMvp.toFixed(3)+' (평범한 노장 '+iMid.toFixed(3)+')');
+  WORLD_BUILD++; try{ const w0=mktWinPrice(t,p); setOvr(p,55); ok(Math.abs(w0-mktWinPrice(t,p))<1e-9,'세계 생성 중에는 예전 나이 배율'); setOvr(p,66); }finally{ WORLD_BUILD--; }
+  p.team=o.id; delete p.faFrom; G.fa=null;
+  const d=mktDepth(t.id), ss=d.ln&&d.ln.SS; ok(ss,'준비: 유격수 주전'); const q=domestic(o.id).find(x=>!x.isP&&!x.ys&&x!==p); const q0={...q,id:-77,team:null,pos:'SS',foreign:'용병',r:{...q.r}};
+  setOvr(q0,64); setOvr(ss,38); _mkD.k=null; const nW=fPosNeed(t.id,q0); setOvr(ss,60); _mkD.k=null; const nS=fPosNeed(t.id,q0);
+  { setOvr(ss,38); _mkD.k=null; const s2=mktDepth(t.id).ln.SS; ok(nW>0&&nW<=4&&nS===0,'약한 유격 자리 외국인 가산 '+nW.toFixed(2)+' / 강한 자리 '+nS+' (주전 '+(s2&&posScore(s2,'SS')).toFixed(1)+')'); } q0.isP=true; ok(fPosNeed(t.id,q0)===0,'투수는 가산 없음'); q0.isP=false;
+  WORLD_BUILD++; try{ setOvr(ss,38); _mkD.k=null; ok(fPosNeed(t.id,q0)===0,'세계 생성 중 가산 없음'); }finally{ WORLD_BUILD--; }
+  ok(__rngCalls()===r1,'주 난수 무사용'); });
+T('[구단주 12-05p 유망주 잠재력 실현] 성실성 7 이상 젊은 선수는 잠재력 실현율 불발이 드물고(약 13%) 절반 가까이 거의 다 실현한다 · 성실성 6 이하는 예전 분포 · 우리 구단도 같은 규칙 · 세계 생성 중 예전 분포(같은 R() 호출, 대응만 바뀜) [AI유망주]',()=>{ fresh();
+  const mk=(pro,n)=>{ const ks=[]; for(let i=0;i<n;i++){ const q=domestic(G.user).find(x=>!x.foreign&&!x.ys); const p=JSON.parse(JSON.stringify(q)); p.id=-900-i; p.age=19; p.realK=null; p.pers={...p.pers,pro,temp:10,amb:10}; delete p.blue; delete p.starT; G.players[p.id]=p; develop(p); ks.push(p.realK); delete G.players[p.id]; } return ks; };
+  const good=mk(12,300), low=mk(5,300); const bust=L=>L.filter(k=>k<.6).length/L.length, top=L=>L.filter(k=>k>=.95).length/L.length;
+  ok(bust(good)<.2&&top(good)>.35,'성실한 유망주: 불발 '+bust(good).toFixed(2)+' 상위 '+top(good).toFixed(2)); ok(bust(low)>.3,'성실성 낮은 유망주는 예전처럼 불발 '+bust(low).toFixed(2));
+  ok(realKNew({pers:{pro:7}})&&!realKNew({pers:{pro:6}}),'기준 성실성 7'); WORLD_BUILD++; try{ ok(!realKNew({pers:{pro:15}}),'세계 생성 중 예전 분포'); }finally{ WORLD_BUILD--; }
+  });
+T('[구단주 12-05p 핵심 유망주 웃돈 동등] 같은 조건의 유망주라면 우리 구단(ME)과 AI 구단 모두 핵심 유망주로 보고 같은 웃돈 규칙을 쓴다(교차 검수 12-05) · 주 난수 무사용 [트레이드] [AI유망주]',()=>{ fresh(); G.aiTruth=1; G.day=KD(12,1); const r0=__rngCalls();
+  const U=team(ME()), A=G.teams.find(t=>t.id!==ME()); const mk=t=>{ const p=domestic(t.id).find(q=>!q.isP&&!q.foreign&&!q.ys&&!startersOf(t.id).has(q.id)); Object.assign(p,{age:20,pot:70,injOut:0,mil:{done:true},joinY:G.year-1}); delete p.aiListed; setOvr(p,45); return p; };
+  for(const t of [U,A])for(const q of domestic(t.id))if(q.age<=24&&!q.foreign)q.pot=Math.min(q.pot,ovr(q)+2); const pu=mk(U), pa=mk(A); U.core=null; A.core=null;
+  ok(trProsCore(U).has(pu.id),'우리 구단 핵심 유망주 '+[...trProsCore(U)]); ok(trProsCore(A).has(pa.id),'AI 구단 핵심 유망주 '+[...trProsCore(A)]);
+  const q1=domestic(A.id).find(x=>!x.foreign&&!x.ys&&x!==pa), q2=domestic(U.id).find(x=>!x.foreign&&!x.ys&&x!==pu);
+  const eU=evalTrade0(U.id,[q1.id],[pu.id],0,null,A.id), eA=evalTrade0(A.id,[q2.id],[pa.id],0,null,U.id); ok(eU.parts&&eU.parts.pros&&eA.parts&&eA.parts.pros,'양쪽 모두 핵심 유망주 웃돈 '+JSON.stringify([eU.parts,eA.parts]));
+  ok(__rngCalls()===r0,'주 난수 무사용'); });
 T('[12-05r 구단 지정 영구결번] 기준 미달 프랜차이즈 선수: 8시즌 이상·완화된 WAR 하한이면 구단 지정 후보, 자동 기준 선수·짧은 경력은 제외 [영구결번]',()=>{ fresh(); G.cfg=G.cfg||{}; G.retNos=[]; G.legends=[]; const U=G.user;
   const mk=(pid,war,ys,no)=>{ const r={name:'선수'+pid,isP:false,pos:'유격수',y:G.year-1,age:37,seasons:ys,teams:[U],war,id:pid,pid,aw:[],awP:[],no,mineTid:U,retByTeam:{[U]:{war,ys,no}}}; G.legends.push(r); return r; };
   G.cfg.retWar=40; const cafe=mk(912001,39.9,10,27); ok(!retNoCands().some(x=>x.r===cafe),'자동 기준(40·8시즌) 미달인데 자동 후보가 됨');

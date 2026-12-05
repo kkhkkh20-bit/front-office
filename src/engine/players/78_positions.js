@@ -99,14 +99,19 @@ function posYear(){ const y=G.year-1; try{ posSettle(y); }catch(e){} for(const p
  2군 감독이 매주 라인업을 짠다. 전환 훈련 중인 선수를 그 자리에 먼저 넣고, 나머지는 자리별로 가장 나은 선수를 넣되 24세 이하에게 기회를 더 준다(조금씩 돌려 쓴다).
  선발 9명은 한 주 3경기, 나머지는 1경기 정도 나간다. 2군에서 그 자리로 뛴 경기도 숙련으로 쌓인다(1군 경기의 75%). */
 const FGPOS=['C','SS','2B','CF','3B','RF','LF','1B','DH'];
+/* Owner 12-05 (AI prospects reach their potential): the 2군 staff gives young players with growth room the reps (batters in the lineup, pitchers in the
+   rotation and bullpen): up to +4 on top of the old +3 youth lean for batters. Winter growth counts playing time (04_growth playShare), and idle 20-23-year-old
+   prospects stuck behind 2군 veterans lost growth. Same for every club (the 2군 manager is not the GM); no RNG; off while the world is built. */
+function futYB(p){ if(WORLD_BUILD||!p||p.age>24||p.foreign)return 0; return Math.min(4,Math.max(0,(p.pot||0)-ovr(p))*.2); }
+function futYBP(p){ return !p||WORLD_BUILD||p.age>24?0:2+futYB(p); } /* pitchers had no youth lean at all in the 2군 rotation/bullpen */
 function futLineupE(tid,list){ const used=new Set(), ln={};
   const realC=list.some(q=>q.pos==='C'&&!q.pconv);
   const tr={}; for(const p of list){ const c=p.pconv; if(c&&POS_F.includes(c.pos))(tr[c.pos]=tr[c.pos]||[]).push(p); } const wi=Math.floor(G.day/7);
   for(const q in tr){ const L=tr[q].sort((a,b)=>a.id-b.id); const p=L[wi%L.length], c=p.pconv; if(!ln[c.pos]){ /* 같은 자리 전환생이 여럿이면 주마다 돌아가며 그 자리에 선다(검수 11-09o) */ if(c.pos==='C'&&realC&&posExp(p,'C')<40&&(G.day+p.id)%3)continue; /* 포수는 숙련이 필요하다: 전문 포수가 있으면 전환 훈련생은 사흘에 한 번만 마스크를 쓴다 */ ln[c.pos]=p; used.add(p.id); } }
-  if(tid===G.user)for(const p of list.filter(q=>!q.isP&&futReqOn(q)&&!used.has(q.id))){ const k=[p.pos,...FGPOS].find(x=>!ln[x]&&(x==='DH'||x===p.pos||posExp(p,x)>=50)); if(k){ ln[k]=p; used.add(p.id); } } /* 단장의 2군 주전 기용 요청이 먼저(카페 11-11) */
+  if(tid===G.user||!WORLD_BUILD)for(const p of list.filter(q=>!q.isP&&futReqOn(q)&&!used.has(q.id))){ /* owner 12-05: every club's standing 2군 requests (an AI club's core prospects, 36_relations aiCpPlan) start too, not only ours */ const k=[p.pos,...FGPOS].find(x=>!ln[x]&&(x==='DH'||x===p.pos||posExp(p,x)>=50)); if(k){ ln[k]=p; used.add(p.id); } } /* 단장의 2군 주전 기용 요청이 먼저(카페 11-11) */
   const nz=new Map(list.map(p=>[p.id,N(0,2.5)]));
   for(const k of FGPOS){ if(ln[k])continue; const free=list.filter(p=>!used.has(p.id)&&!(k==='C'&&realC&&p.pconv&&p.pconv.pos==='C'&&posExp(p,'C')<40)); /* 쉬는 순번의 포수 전환생은 빈자리 채우기에서도 포수로 고르지 않는다(검수 11-09zi) */ if(!free.length)continue;
-    const sc=p=>(k==='DH'?offV(p):posScore(p,k))+(p.age<=24?3:0)-(k!=='DH'&&k!==p.pos&&posExp(p,k)<50?6:0)-(k==='C'&&p.pos!=='C'&&posExp(p,'C')<40?30:0)+nz.get(p.id); /* 포수 경험이 거의 없는 선수는 전문 포수를 제치지 못한다 */
+    const sc=p=>(k==='DH'?offV(p):posScore(p,k))+(p.age<=24?3:0)+futYB(p)-(k!=='DH'&&k!==p.pos&&posExp(p,k)<50?6:0)-(k==='C'&&p.pos!=='C'&&posExp(p,'C')<40?30:0)+nz.get(p.id); /* 포수 경험이 거의 없는 선수는 전문 포수를 제치지 못한다 */
     const c=free.sort((a,b)=>sc(b)-sc(a))[0]; ln[k]=c; used.add(c.id); }
   return ln; }
 function futUse(p,pos,g,opts={}){ const y=G.year; if(!p.fuse||p.fuse.y!==y)p.fuse={y,g:0,pos:{}}; p.fuse.g+=g; if(pos){p.fuse.pos[pos]=(p.fuse.pos[pos]||0)+g;const mil=opts.mil??(milServing(p)&&milPeriod(p).unit==='상무');if(mil){const M=p.fuse.milPos=p.fuse.milPos||{};M[pos]=(M[pos]||0)+g;}} }
