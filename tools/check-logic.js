@@ -13039,7 +13039,8 @@ T('[카페 11-27 늦게 터진 재능] 구단은 자기 26~27세 선수가 28세
   ok(Math.abs(oldRoom.av-oldFlat.av)<1e-9&&Math.abs(oldRoom.ks-oldFlat.ks-1.3)<1e-9,'첫 날 전(세계 생성)에는 예전 값이 아님');
   p.pot=66; G.aiTruth=1; ok(aiGrowing(t,p),'27세 성장 중 선수를 급매·중복 매물 후보로 봄'); p.age=29; ok(!aiGrowing(t,p),'29세를 성장 중으로 봄'); p.age=27;
   p.dt='early'; const early=at(66,1); ok(early.av<room.av,'조기 완성형(25세에 성장 끝)인 자기 선수까지 성장으로 봄'); p.dt='norm';
-  p.age=23; const y1=at(66,1), y0=at(66,0); ok(Math.abs(y1.av-y0.av)<1e-9&&Math.abs(y1.ks-y0.ks)<1e-9,'25세 이하 가중치가 바뀜');
+  p.age=23; const y1=at(66,1), y0=at(66,0); G.aiTruth=1; const gN=.4+.4*aiGrowW(t), gO=t.mode==='rebuild'?.75:.5; /* owner 12-05 (AI prospects): the <=25 growth weight is now by club situation (16_trade aiGrowW); old: identical aiVal for age 23. keepScore is still unchanged */
+  ok(Math.abs(y1.ks-y0.ks)<1e-9&&(Math.abs(gN-gO)<1e-9?Math.abs(y1.av-y0.av)<1e-9:gN>gO?y1.av>y0.av:y1.av<y0.av),'25세 이하 가중치가 구단 상황(12-05)을 따르지 않음 '+[gO,gN.toFixed(2),y0.av.toFixed(2),y1.av.toFixed(2)]);
 });
 T('[카페 11-27 FA 자금] 돈이 없으면 레이즈 시장 제시는 사인 관문과 같은 자금 검사로 미리 막히고(이유 안내), 제시·관심으로 남지 않는다',()=>{ const {p}=RZ_FA(600); const t=team(G.user); G.grants=[]; t.cash=-9100; { const r3=b3Of(G.user); r3.uS=Math.round(b3Allow(G.user).s); } /* 12-02 old->new: FA money is the 영입 예산 left (19d); empty it as the old scenario emptied cash */ const need=faGrantComp(p); ok(need>0&&signFunds(G.user)<need,'준비 실패: 영입 예산 '+signFunds(G.user)+' / 보상금 '+need);
   const B=faRzBlock(p.id); ok(B.open&&B.open.includes('자금 부족'),'패널이 막힌 이유를 모름: '+B.open); const r=faRzAct(p.id,'open'); ok(r.blocked&&/제시를 할 수 없습니다.*자금 부족/.test(r.msg),'제시가 이유와 함께 막히지 않음: '+r.msg);
