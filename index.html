@@ -24757,6 +24757,7 @@ function news(kind,title,body,tone,o){ if(G._away)return null; /* 떠난 구단 
   try{ const ut=tshort(G.user); if(o.tid!=null&&o.tid!==G.user)it.oth=true; else if(!title.includes(ut)&&!title.includes(tnick(G.user))&&G.teams.some(x=>x.id!==G.user&&title.includes(tshort(x.id))))it.oth=true; }catch(e){} /* 다른 구단 기사: 우리 구단 기사 묶음에서 뺀다 */
   /* 기사 댓글은 발행 당시 주체·본문에 고정한다. 현재 단장/선수/리그 상태로 재해석하지 않는다. */
   if(o.tid!=null)it.tid=o.tid; const fc=newsContext(it,true); it.tid=fc.tid; it.fanCtx={...fc,source:newsContextStamp(it)}; if(it.tid!=null)it.oth=it.tid!==G.user;
+  if(o.rd)it.rd=o.rd; /* discretionary retired-number facts for its fan comments (12-05r) */
   if(o.by)it.by=o.by; /* 쓴 기자(기자 카드 '최근'은 본인 기사로, 백로그 210) */ if(o.img)it.img=o.img; if(o.act)it.act=o.act; /* 기사 아래 바로 가기 버튼 {l,a,v} */ /* 기사 사진 대신 그림(예: 트럭 시위 LED 전광판) */
   if(o.by)it.by=o.by; else { const rp0=kind==='팬'?null:outletRep(outlet); if(rp0)it.by=rp0.name; }
   G.news.unshift(it); if(G.news.length>80)G.news.length=80;
@@ -26119,7 +26120,7 @@ function aiRetireNumbers(p,c,rec){
     if(ob){ ob.retNo=true; (ob.retNos=ob.retNos||[]).push({tid,no,y:G.year}); }
     for(const q of Object.values(G.players))if(q.team===tid&&q.id!==p.id&&q.no===no){ q.noT=null; jno(q); }
     const title=`${tshort(tid)}, ${p.name}의 ${no}번 ${disc?'구단 지정 ':''}영구결번`;
-    wire('영구결번',title,{tid,ref:p.id});
+    wire('영구결번',title,{tid,ref:p.id,...(disc?{x:{disc:true,p:p.name,n:no,w:+T.war.toFixed(1),y:years.size,r:rule.war}}:{})});
     chron('retNo',`${title} (${years.size}시즌 · WAR ${T.war.toFixed(1)} ${cy.length?` · 한국시리즈 우승 ${cy.join('·')}년`:''})`,p.id,tid,{source:'retNo:'+G.year+':'+no});
     const event=G.chron[G.chron.length-1]; if(event&&event.ref===p.id&&event.tid===tid)event.gm=0;
   }
@@ -26211,12 +26212,12 @@ function retireNumberDisc(i,o){ o=o||{}; if(G.unemp||G.user==null)return '맡은
   if(!o.cer){ const cw=fanCashWhy(RET_DISC.cash); if(cw)return cw; ledgerMe('etc',RET_DISC.cash); }
   const no=b.no, war=+(+b.war).toFixed(1), g=c.grade, F=RET_DISC_FX[g], t=team(G.user), indie=!!(t&&t.indie);
   r.retNo=true; r.retDisc=g; r.tid=G.user; r.no=no; const ob=(G.ob||[]).find(x=>x.fid===r.pid);
-  (G.retNos=G.retNos||[]).push({name:r.name,no,y:G.year,pid:r.pid,...(ob?{ob:ob.id}:{}),disc:true,war,ys:b.ys,grade:g});
+  (G.retNos=G.retNos||[]).push({name:r.name,no,y:G.year,pid:r.pid,...(ob?{ob:ob.id}:{}),disc:true,war,ys:b.ys,grade:g,rw:c.rule.war,d:G.day});
   if(ob){ ob.retNo=true; ob.no=no; ob.bond=(ob.bond||0)+(g==='weak'?10:20); }
   const mv=[]; for(const q of Object.values(G.players))if(q.team===G.user&&q.id!==r.pid&&q.no===no){ q.noT=null; jno(q); mv.push(`${q.name} ${q.no}번`); }
   if(!indie&&t&&F.trust)t.trust=clamp((t.trust??50)+F.trust,0,100);
   chron('retNo',`${r.name} ${no}번 영구결번 지정(구단 지정 · ${b.ys}시즌 WAR ${war})`,r.pid??null,G.user,{source:'retNo:'+G.year+':'+no});
-  news('선수',g==='weak'?`${tshort(G.user)}, ${r.name} ${no}번 구단 지정 결번… 기준 논란`:`${tshort(G.user)}, ${r.name}의 ${no}번 구단 지정 영구결번`,g==='weak'?`우리 구단에서 ${b.ys}시즌 WAR ${war}. 영구결번 기준(WAR ${c.rule.war})에 크게 못 미쳐 팬들 사이에서도 의견이 갈립니다.`:`우리 구단에서 ${b.ys}시즌 동안 WAR ${war}를 남긴 프랜차이즈 선수입니다. 기준(WAR ${c.rule.war})에는 못 미쳤지만 구단이 재량으로 번호를 남겼습니다.`,F.tone,{fanW:F.fanW});
+  news('선수',g==='weak'?`${tshort(G.user)}, ${r.name} ${no}번 구단 지정 결번… 기준 논란`:`${tshort(G.user)}, ${r.name}의 ${no}번 구단 지정 영구결번`,g==='weak'?`우리 구단에서 ${b.ys}시즌 WAR ${war}. 영구결번 기준(WAR ${c.rule.war})에 크게 못 미쳐 팬들 사이에서도 의견이 갈립니다.`:`우리 구단에서 ${b.ys}시즌 동안 WAR ${war}를 남긴 프랜차이즈 선수입니다. 기준(WAR ${c.rule.war})에는 못 미쳤지만 구단이 재량으로 번호를 남겼습니다.`,F.tone,{fanW:F.fanW,ref:r.pid??null,rd:{p:r.name,n:no,w:war,y:b.ys,r:c.rule.war}});
   if(!indie&&g==='weak')mail('구단주',`${r.name} 영구결번에 대한 구단주 의견`,`"영구결번은 아무에게나 주는 게 아닙니다. ${b.ys}시즌 WAR ${war}로 결번이면 앞으로 기준을 어떻게 설명합니까. 이번 결정은 단장 책임으로 기록해 두겠습니다."`,{kind:'일반'});
   return `${no}번을 구단 지정 영구결번으로 지정했습니다. ${o.cer?'':`비용 ${money(RET_DISC.cash)}. `}${retDiscFxText(g,indie)}.${mv.length?` 그 번호를 쓰던 선수는 바꿨습니다: ${mv.join(', ')}.`:''}`; }
 /* AI clubs: same check and cap, but only for players who stayed 12+ seasons with 80%+ of the WAR line, and not always. Own hash stream, off during buildWorld. */
@@ -41496,7 +41497,7 @@ const FIP1=[1,14,27,39,58,59,61,106,110,112,115,117,118,121,175,211,220,222,223]
 function fNickDC(r,tid,profile){ const ip=()=>'('+fPick(r,FIP1)+'.'+Math.floor(r()*256)+')'; if(r()<.78)return 'ㅇㅇ'+ip();
   const t=profile||(tid!=null?team(tid):null); return (t&&r()<.5?t.nick.slice(0,1)+'갤러':fPick(r,FNICK_A)+fPick(r,['갤러','러','장인','맨']))+(r()<.4?ip():''); }
 /* 사이트: 한 묶음은 갤러리식(유동 닉·IP) 또는 엠팍식(평범한 닉) 하나. 추천·비추, 베스트, 답글(└)까지 */
-function fComments(key,bank,mood,vars,n,tid,fanAdj,options){ const r=fRng(key); const B=options?.bank||FB[bank]||FB.newsNeu; const W={...(FMOOD_W[mood]||FMOOD_W.mix)};
+function fComments(key,bank,mood,vars,n,tid,fanAdj,options){ const r=fRng(key); const B=options?.bank||FB[bank]||FB.newsNeu; const W={...(options?.w||FMOOD_W[mood]||FMOOD_W.mix)};
   if(fanAdj){ W.pos=(W.pos||0)*(1+fanAdj); W.neg=(W.neg||0)*(1-fanAdj); }
   if(options?.strict)for(const k of Object.keys(W))if(!Array.isArray(B[k])||!B[k].length)delete W[k];
   const dc=r()<.55, site=dc?'dc':'mp', nick=t=>dc?fNickDC(r,t,options?.subject):fNick(r,t,options?.subject), gen=!options?.strict&&!FB_NOGEN.has(bank), tot=Object.values(W).reduce((a,b)=>a+b,0);
@@ -41668,7 +41669,18 @@ const NEWS_JO={는:['은','는'],가:['이','가'],를:['을','를'],와:['과',
 function newsJo(w,j){ w=String(w); const c=w.charCodeAt(w.length-1),bat=c>=0xAC00&&c<=0xD7A3?(c-0xAC00)%28>0:/[013678]$/.test(w),P=NEWS_JO[j]||[j,j]; return w+(bat?P[0]:P[1]); }
 const NEWS_KEY=s=>[...s.matchAll(/\{(\w+)(?:\|\S+?)?\}/g)].map(m=>m[1]);
 /* 기사 댓글: 기사 사실을 짚은 댓글을 먼저 고르고, 재치 있는 댓글에 추천이 몰리며, 답글은 부모 댓글에 답한다 */
-function newsComments(n){ const c=newsContext(n),key='article:'+JSON.stringify([n?.id??null,n?.d??null,n?.k??'',n?.t??'',n?.b??'',c.source]),r=fRng(key),F=newsFacts(n,c),L=newsTopics(n,c,F);
+/* Discretionary retired number (cafe 12-05r): fans puzzle over a number retired below the rule. The skeptical share grows as WAR / rule WAR falls
+   from 80% (mostly warm) to 50% (mostly skeptical). Seeded with fRng(key) like every fan comment: no main R(), same lines on every render. */
+const FB_RETDISC={
+  pos:['{p} {n}번은 우리한테는 영구결번 맞다','{y}시즌 동안 {T} 유니폼만 입은 선수다. 자격 충분','기록보다 세월이 중요할 때도 있다','{p} 유니폼 다시 꺼내 입는다','이런 결번은 구단만 해 줄 수 있는 거다','숫자로 다 설명 안 되는 선수였다','{p} 응원가 아직도 외운다 결번 환영'],
+  mix:['오래 뛴 건 고맙지만 결번까지?','{p} 좋아했지만 기준은 기준인데','은퇴식까진 이해하는데 결번은 애매하다','구단 재량이라니 할 말은 없다만','{y}시즌 의리는 인정한다. 근데 결번은 글쎄','결번 기준을 구단이 먼저 정리해 줬으면'],
+  neg:['WAR {w}로 영구결번은 좀…','다음엔 누구 번호를 걸 건데','이러면 결번 기준이 무슨 의미냐','결번 남발하면 번호 남아나겠냐','{p}가 레전드였나? 기억이 잘 안 나는데','기준이 WAR {r}인데 {w}? 프런트 설명 좀','이 정도면 웬만한 주전은 다 결번이다','프런트가 팬서비스 한다고 기준을 깼네'],
+  fun:['{n}번 달고 싶던 신인 눈물 ㅋㅋ','등번호 품귀 현상 오겠다 ㅋㅋ','결번 벽 공사 또 하냐 ㅋㅋ','이러다 0번부터 99번까지 다 결번']};
+function retDiscMix(ratio){ const g=clamp((.8-(Number.isFinite(ratio)?ratio:.8))/.3,0,1); return {pos:.55-.45*g,mix:.28,neg:.05+.55*g,fun:.12}; }
+/* rd: {p:name,n:no,w:war,y:seasons,r:rule WAR}; tid: the club whose fans talk */
+function retDiscComments(key,rd,tid){ const v={p:rd.p,n:rd.n,w:(+rd.w).toFixed(1),y:rd.y,r:rd.r,T:tid!=null&&team(tid)?team(tid).nick:''};
+  return fComments(key,'retDisc','mix',v,6,tid,0,{bank:FB_RETDISC,w:retDiscMix(rd.w/rd.r),strict:true}); }
+function newsComments(n){ if(n&&n.rd)return retDiscComments('article:rd:'+(n.id??n.d)+':'+n.rd.p,n.rd,n.tid??null); const c=newsContext(n),key='article:'+JSON.stringify([n?.id??null,n?.d??null,n?.k??'',n?.t??'',n?.b??'',c.source]),r=fRng(key),F=newsFacts(n,c),L=newsTopics(n,c,F);
   const mood=F.res==='W'||F.sw||F.sb||['champ','regularFirst','awardB','newsReturn','feat','win'].includes(c.bank)||L.includes(NEWS_TOPICS.bat)||L.includes(NEWS_TOPICS.debut)||L.includes(NEWS_TOPICS.life)?'pos':F.res==='L'||F.sl||['loss','injury'].includes(c.bank)?'neg':'mix';
   const W=FMOOD_W[mood],dc=r()<.55,subj=c.tid!=null?{nick:c.teamNick,city:c.teamCity||''}:null;
   const nick=rival=>rival&&F.O?F.O+fPick(r,['빠','팬','러'])+Math.floor(r()*999):dc?fNickDC(r,c.tid,subj):fNick(r,c.tid,subj);
@@ -52678,7 +52690,11 @@ function fanThreads(){ const T=[]; const me=G.user; const MN=tnick(me); const fa
     if(w.k==='감독'){ const text=String(w.t||''); if(!text)continue; const fire=!!w.x?.fire, article={id:'wire:manager:'+w.d+':'+w.tid+':'+text,d:w.d,k:'감독',t:text,b:text,v:0,tid:w.tid??null,ref:null};
       const ours=w.tid===me; add({id:'mg'+w.d+w.tid+(fire?'f':''),d:w.d,cat:'감독',title:fire?`[속보] ${text}`:`${text} 어떻게 봄?`,body:text,tid:w.tid,hot:ours,cm:newsComments(article)}); }
     else if(w.k==='기록'){ const p=w.ref!=null?G.players[w.ref]:null; const nm=p?p.name:(w.t.split(' ')[0]); add({id:'ft'+w.d+w.t.length,d:w.d,cat:'기록',title:`ㄷㄷ ${w.t}`,body:'',tid:p?p.team:null,ref:p?p.id:null,hot:true,cm:fComments('ftc'+w.d+nm,'feat','pos',{p:nm},5,p?p.team:null,0)}); }
+    else if(w.k==='영구결번'&&w.x&&w.x.disc&&w.tid!==me){ const x=w.x; add({id:'rdw'+w.d+w.tid+x.n,d:w.d,cat:'기사',title:`${w.t}… WAR ${x.w}로?`,body:`${tname(w.tid)}이(가) 기준(WAR ${x.r})에 못 미친 ${x.p}(${x.y}시즌 WAR ${x.w})의 ${x.n}번을 구단 재량으로 결번했다.`,tid:w.tid,ref:w.ref,cm:retDiscComments('rdw'+w.d+w.tid+x.n,x,w.tid)}); } /* AI discretionary retirement (12-05r) */
     else if(w.k==='외국인'&&w.tid===me){ add({id:'fo'+w.d+w.t.length,d:w.d,cat:'외국인',title:w.t,body:'',tid:me,cm:fComments('foc'+w.d,'forChg','mix',{},4,me,fa)}); } }
+  /* 7-2) our discretionary retired numbers (12-05r): skeptical share grows with the WAR gap */
+  for(const r of (G.retNos||[]).filter(r=>r&&r.disc&&r.y>=G.year-1)){ const rd={p:r.name,n:r.no,w:r.war,y:r.ys,r:r.rw||retNoRule().war}, low=r.war/rd.r<.65;
+    add({id:'rd'+r.y+':'+r.no,d:r.d??G.day,cat:'선수',title:low?`${r.name} ${r.no}번 영구결번… 이게 맞냐`:`${r.name} ${r.no}번 구단 지정 영구결번 어떻게 봄?`,body:`우리 구단 ${r.ys}시즌 · WAR ${r.war} (영구결번 기준 WAR ${rd.r})`,tid:me,ref:r.pid??null,hot:low,cm:retDiscComments('rd'+r.y+':'+r.no,rd,me)}); }
   /* 8) 기사와 본문 옆 반응은 같은 엔진 경로를 사용한다. */
   for(const n of (G.news||[]).slice(0,14)){ if(n.k==='경기')continue; const c=newsContext(n);
     add({id:'n'+(n.id??('legacy:'+newsContextStamp(n))),d:n.d,cat:'기사',title:`[${n.o}] ${n.t}`,body:n.b||'',tid:c.tid,ref:n.ref,nid:n.id,cm:newsComments(n)}); }

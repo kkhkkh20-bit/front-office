@@ -334,7 +334,7 @@ function aiRetireNumbers(p,c,rec){
     if(ob){ ob.retNo=true; (ob.retNos=ob.retNos||[]).push({tid,no,y:G.year}); }
     for(const q of Object.values(G.players))if(q.team===tid&&q.id!==p.id&&q.no===no){ q.noT=null; jno(q); }
     const title=`${tshort(tid)}, ${p.name}의 ${no}번 ${disc?'구단 지정 ':''}영구결번`;
-    wire('영구결번',title,{tid,ref:p.id});
+    wire('영구결번',title,{tid,ref:p.id,...(disc?{x:{disc:true,p:p.name,n:no,w:+T.war.toFixed(1),y:years.size,r:rule.war}}:{})});
     chron('retNo',`${title} (${years.size}시즌 · WAR ${T.war.toFixed(1)} ${cy.length?` · 한국시리즈 우승 ${cy.join('·')}년`:''})`,p.id,tid,{source:'retNo:'+G.year+':'+no});
     const event=G.chron[G.chron.length-1]; if(event&&event.ref===p.id&&event.tid===tid)event.gm=0;
   }
@@ -426,12 +426,12 @@ function retireNumberDisc(i,o){ o=o||{}; if(G.unemp||G.user==null)return '맡은
   if(!o.cer){ const cw=fanCashWhy(RET_DISC.cash); if(cw)return cw; ledgerMe('etc',RET_DISC.cash); }
   const no=b.no, war=+(+b.war).toFixed(1), g=c.grade, F=RET_DISC_FX[g], t=team(G.user), indie=!!(t&&t.indie);
   r.retNo=true; r.retDisc=g; r.tid=G.user; r.no=no; const ob=(G.ob||[]).find(x=>x.fid===r.pid);
-  (G.retNos=G.retNos||[]).push({name:r.name,no,y:G.year,pid:r.pid,...(ob?{ob:ob.id}:{}),disc:true,war,ys:b.ys,grade:g});
+  (G.retNos=G.retNos||[]).push({name:r.name,no,y:G.year,pid:r.pid,...(ob?{ob:ob.id}:{}),disc:true,war,ys:b.ys,grade:g,rw:c.rule.war,d:G.day});
   if(ob){ ob.retNo=true; ob.no=no; ob.bond=(ob.bond||0)+(g==='weak'?10:20); }
   const mv=[]; for(const q of Object.values(G.players))if(q.team===G.user&&q.id!==r.pid&&q.no===no){ q.noT=null; jno(q); mv.push(`${q.name} ${q.no}번`); }
   if(!indie&&t&&F.trust)t.trust=clamp((t.trust??50)+F.trust,0,100);
   chron('retNo',`${r.name} ${no}번 영구결번 지정(구단 지정 · ${b.ys}시즌 WAR ${war})`,r.pid??null,G.user,{source:'retNo:'+G.year+':'+no});
-  news('선수',g==='weak'?`${tshort(G.user)}, ${r.name} ${no}번 구단 지정 결번… 기준 논란`:`${tshort(G.user)}, ${r.name}의 ${no}번 구단 지정 영구결번`,g==='weak'?`우리 구단에서 ${b.ys}시즌 WAR ${war}. 영구결번 기준(WAR ${c.rule.war})에 크게 못 미쳐 팬들 사이에서도 의견이 갈립니다.`:`우리 구단에서 ${b.ys}시즌 동안 WAR ${war}를 남긴 프랜차이즈 선수입니다. 기준(WAR ${c.rule.war})에는 못 미쳤지만 구단이 재량으로 번호를 남겼습니다.`,F.tone,{fanW:F.fanW});
+  news('선수',g==='weak'?`${tshort(G.user)}, ${r.name} ${no}번 구단 지정 결번… 기준 논란`:`${tshort(G.user)}, ${r.name}의 ${no}번 구단 지정 영구결번`,g==='weak'?`우리 구단에서 ${b.ys}시즌 WAR ${war}. 영구결번 기준(WAR ${c.rule.war})에 크게 못 미쳐 팬들 사이에서도 의견이 갈립니다.`:`우리 구단에서 ${b.ys}시즌 동안 WAR ${war}를 남긴 프랜차이즈 선수입니다. 기준(WAR ${c.rule.war})에는 못 미쳤지만 구단이 재량으로 번호를 남겼습니다.`,F.tone,{fanW:F.fanW,ref:r.pid??null,rd:{p:r.name,n:no,w:war,y:b.ys,r:c.rule.war}});
   if(!indie&&g==='weak')mail('구단주',`${r.name} 영구결번에 대한 구단주 의견`,`"영구결번은 아무에게나 주는 게 아닙니다. ${b.ys}시즌 WAR ${war}로 결번이면 앞으로 기준을 어떻게 설명합니까. 이번 결정은 단장 책임으로 기록해 두겠습니다."`,{kind:'일반'});
   return `${no}번을 구단 지정 영구결번으로 지정했습니다. ${o.cer?'':`비용 ${money(RET_DISC.cash)}. `}${retDiscFxText(g,indie)}.${mv.length?` 그 번호를 쓰던 선수는 바꿨습니다: ${mv.join(', ')}.`:''}`; }
 /* AI clubs: same check and cap, but only for players who stayed 12+ seasons with 80%+ of the WAR line, and not always. Own hash stream, off during buildWorld. */

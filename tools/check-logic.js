@@ -15328,6 +15328,15 @@ T('[12-05h 이도류 MVP] 투수 출전 없이 600타석 60홈런 이도류 선�
   pp.hist=[]; pp.tw={m:'two',r:{...b.r},pot:70,pos:'1B',hist:[]}; const fake=Object.assign({},pp,{isP:false,hist:pp.tw.hist}); const r=lineFor(fake,y,tid,'1군'); Object.assign(r,{g:140,pa:600,ab:540,h:170,d:30,tr:2,hr:60,rbi:140,r:110,bb:50,hbp:5,so:120,sb:5,pos:'1B',pp:{'1B':140}});
   const S=JSON.stringify(G); ok(awRaceTop(y,'mvp',30).some(c=>c.id===pp.id),'MVP 레이스에 없음'); const r0=__rngCalls(); const A=seasonAwards(y); const d1=__rngCalls()-r0; ok((A.cand.mvp||[]).some(c=>c.id===pp.id),'MVP 후보에 없음');
   G=JSON.parse(S); worldReset(); delete G.players[pp.id].tw; const r1=__rngCalls(); seasonAwards(y); ok(__rngCalls()-r1===d1,'주 난수 호출 수가 달라짐: '+d1+' vs '+(__rngCalls()-r1)); });
+T('[12-05r 구단 지정 영구결번] 팬 반응: 기준에 크게 못 미칠수록 의아해하는 댓글이 늘고, 기사·게시판·AI 리그 소식에 붙으며 본 난수를 쓰지 않고 매번 같다 [영구결번]',()=>{ fresh(); const U=G.user;
+  ok(retDiscMix(.5).neg>retDiscMix(.65).neg&&retDiscMix(.65).neg>retDiscMix(.8).neg&&retDiscMix(.8).pos>retDiscMix(.5).pos,'의아한 댓글 비율이 기준 미달 폭에 따라 늘지 않음');
+  const r0=__rngCalls(); const neg=rd=>{ let n=0,t=0; for(let k=0;k<40;k++){ const L=retDiscComments('rdt'+k,rd,U).filter(c=>!c.re); t+=L.length; n+=L.filter(c=>c.cat==='neg').length; } return n/Math.max(1,t); };
+  const weak=neg({p:'가나',n:27,w:31,y:10,r:60}), love=neg({p:'가나',n:27,w:50,y:12,r:60}); ok(__rngCalls()===r0,'팬 반응이 본 난수를 씀'); ok(weak>love+.25,'논란 등급에 의아한 댓글이 충분히 많지 않음: '+weak.toFixed(2)+' / '+love.toFixed(2));
+  const a=JSON.stringify(retDiscComments('rdx',{p:'가나',n:27,w:31,y:10,r:60},U)); ok(a===JSON.stringify(retDiscComments('rdx',{p:'가나',n:27,w:31,y:10,r:60},U)),'같은 시드인데 댓글이 달라짐'); ok(/WAR 31\.0로 영구결번은 좀|다음엔 누구 번호를|결번까지\?/.test(JSON.stringify([0,1,2,3,4,5,6,7].map(k=>retDiscComments('rdy'+k,{p:'가나',n:27,w:31,y:10,r:60},U)))),'예시 톤의 의아한 댓글이 나오지 않음');
+  G.cfg=G.cfg||{}; G.cfg.retWar=60; G.retNos=[]; const t=team(U); t.indie=false; t.cash=5000; G.legends=[{name:'다라',isP:false,pos:'유격수',y:G.year-1,age:37,seasons:10,teams:[U],war:31,id:913001,pid:913001,aw:[],awP:[],no:26,mineTid:U,retByTeam:{[U]:{war:31,ys:10,no:26}}}];
+  retireNumberDisc('p913001'); const n=(G.news||[]).find(x=>x.rd&&x.rd.p==='다라'); ok(n&&n.rd.w===31&&n.rd.r===60,'구단 지정 기사에 반응용 기록이 없음'); ok(JSON.stringify(newsComments(n))===JSON.stringify(retDiscComments('article:rd:'+(n.id??n.d)+':다라',n.rd,n.tid??null)),'기사 댓글이 구단 지정 반응을 쓰지 않음');
+  const row=G.retNos.find(r=>r.disc); ok(row.rw===60&&row.d===G.day,'결번 기록에 기준·날짜가 없음'); const fb=__src1122('src/ui/media/12_fanboard.js'); ok(fb.includes("retDiscComments('rd'+r.y+':'+r.no,rd,me)")&&fb.includes("w.k==='영구결번'&&w.x&&w.x.disc"),'팬 게시판에 우리·AI 구단 지정 결번 글이 없음');
+  ok(/x:\{disc:true,p:p\.name,n:no/.test(aiRetireNumbers.toString())||aiRetireNumbers.toString().includes('x:{disc:true,p:p.name,n:no'),'AI 구단 지정 리그 소식에 반응용 기록이 없음'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
