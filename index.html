@@ -2099,6 +2099,8 @@ a.pl,a.tl{color:inherit;text-decoration:underline;text-decoration-color:rgba(143
 /* PC: 두 칸이 위 줄 탭으로 올라가면 이름과 숫자 사이를 띄우고 기울임 없이 */
 .fm-sub nav button>span+b{margin-left:5px;font-weight:700}.fm-sub nav button>b i{font-style:normal;opacity:.7}
 .fm-sub nav button>b.warn{color:var(--warn)}.fm-sub nav button>b.good{color:var(--good)}
+/* fan board insider rumours (cafe 12-05k) */
+.fcat.lk{background:#5a4513;color:#ffe9b3}.fleak{font-style:normal;font-size:var(--ui-caption);font-weight:700;border-radius:3px;padding:0 4px;margin-left:4px;background:#2a333e;color:#c9d1dc}.fleak.hit{background:#1d5a33;color:#c9f5d6}
 /* 읽기·누르기 개선: 작은 글씨 11px, 버튼 높이 30px 이상 */
 .cal-notes{display:grid;gap:8px;padding-top:12px;margin-top:12px;border-top:1px solid var(--line);min-width:0}.cal-note-form{display:flex;flex-wrap:wrap;gap:6px;min-width:0}.cal-note-form input{flex:1 1 200px;min-width:0;max-width:100%}.cal-note-form select{max-width:100%}.cal-notes>.row{flex-wrap:wrap;gap:6px}.cal-note-form input,.cal-note-form select,.cal-notes .btn{min-height:36px}@media(max-width:620px){.cal-note-form input{flex-basis:100%}.cal-note-form input,.cal-note-form select,.cal-notes .btn{min-height:44px}}
 .tc-rt span,.tc-tools span,.tc-tools i,.teamc-top i,.fsq em,.sbr .small,.pc-l,.cnd,table.rt i.f,.trend,.rd,.tp-r i,.tp-g i,.posfit i,table.tcmp td i,.cmp-k i,.sl span,.growth span,.prchart span{font-size:var(--ui-caption)}
@@ -19482,7 +19484,7 @@ function processDay(){ if(faDecisionBlock())return; if(!G.aiTruth&&!WORLD_BUILD)
   ownershipDaily();
   try{ stDaily(); }catch(e){} try{ cmDaily(); }catch(e){}
   try{ ivDaily(); }catch(e){}
-  try{ fanPulseDaily(); }catch(e){} try{ truckWeekly(); }catch(e){} try{ legendDaily(); }catch(e){} /* club legends (22d) */
+  try{ fanLeakDaily(); }catch(e){} try{ fanPulseDaily(); }catch(e){} try{ truckWeekly(); }catch(e){} try{ legendDaily(); }catch(e){} /* club legends (22d) */
   try{ cwDaily(); }catch(e){} try{ aiPlanDaily(); }catch(e){} try{ gmAiFieldDaily(); }catch(e){} try{ achFirstDaily(); }catch(e){} try{ gmPlanDaily(); }catch(e){} try{ champDaily(); }catch(e){} try{ mgrVisit(); }catch(e){} try{ fdEvalDaily(); }catch(e){}
   try{ awPredDaily(); }catch(e){} /* 시상식 전날 예상 기사(93_award_race) */
   try{ awardsDaily(); }catch(e){} /* 미결 시상은 발표 연도와 실제 날짜로 처리한다. 연말에 정한 작년 시상도 다음 해에 이어진다. */
@@ -23956,6 +23958,11 @@ function newGame(userTid,o){ buildWorld(); if(o&&o.real)realStartApply(); if(o&&
 /* ===== 구단 이름 바꾸기 =====
    기본은 가상 구단이다. 플레이어가 별칭을 직접 바꿀 수 있다(연고지는 고정). 표시 이름 disp(14자)·약칭 abbr(6자)은 선택: 있으면 화면에 '연고지 별칭' 대신 보인다(tfull·tnick). 실제 구단명처럼 바꾸는 것도 플레이어 몫. 엠블럼·구단색은 원래 구단 기준 그대로.
    L: [{id,city,nick,disp?,abbr?}] (disp·abbr가 없는 항목은 그대로 둔다). 문제가 있으면 이유 문자열, 없으면 '' */
+/* cafe 12-05 rename: news, mail and logs written before a rename keep the old club name as text. Remember the names a club had before the
+   player renamed it (G.tnOld[tid], newest last, display only: the UI swaps them to the current name, 00_core tnAliasScrub). Not during buildWorld
+   (the new-game preset is applied before anything is written). No RNG. */
+function tnOldNote(t,n){ if(!t||typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD)return; const nf=tfull(n), nk=tnick(n), of=tfull(t), ok=tnick(t); if(of===nf&&ok===nk)return;
+  if(of===nf)return; const O=(G.tnOld=G.tnOld||{}), L=(O[t.id]=O[t.id]||[]); if(!L.includes(of))L.push(of); if(L.length>8)L.splice(0,L.length-8); } /* full names only: a short nick can be a common word (Codex 12-06 #5) */
 function applyTeamNames(L){ if(!G||!G.teams||!Array.isArray(L))return '바꿀 구단이 없습니다.'; const next=G.teams.map(t=>({id:t.id,city:t.city,nick:t.nick,disp:t.disp||'',abbr:t.abbr||''}));
   const bad=v=>/[<>&"'`]/.test(v);
   for(const x of L){ const n=next.find(t=>t.id===+x.id); if(!n)continue; const c=String(x.city??'').trim(), k=String(x.nick??'').trim();
@@ -23964,7 +23971,7 @@ function applyTeamNames(L){ if(!G||!G.teams||!Array.isArray(L))return '바꿀 �
     if('abbr' in x){ const a=String(x.abbr??'').trim(); if(a.length>6)return '약칭은 6자까지입니다.'; if(/\s/.test(a))return '약칭에는 띄어쓰기를 쓸 수 없습니다.'; if(bad(a))return '이름에 쓸 수 없는 기호가 있습니다.'; n.abbr=a; } }
   const full=next.map(tfull); if(new Set(full).size!==full.length)return '같은 이름의 구단이 둘 있습니다.'; if(new Set(next.map(t=>t.nick)).size!==next.length)return '별칭이 겹치는 구단이 있습니다(기사·기록에서 헷갈립니다).';
   const sh=next.map(tnick); if(new Set(sh).size!==sh.length)return '약칭이 겹치는 구단이 있습니다(순위표에서 헷갈립니다).';
-  for(const n of next){ const t=G.teams[n.id]; t.city=n.city; t.nick=n.nick; if(n.disp)t.disp=n.disp; else delete t.disp; if(n.abbr)t.abbr=n.abbr; else delete t.abbr; } return ''; }
+  for(const n of next){ const t=G.teams[n.id]; tnOldNote(t,n); t.city=n.city; t.nick=n.nick; if(n.disp)t.disp=n.disp; else delete t.disp; if(n.abbr)t.abbr=n.abbr; else delete t.abbr; } return ''; }
 /* ===== 구단 로고 바꾸기(사용자 2026-11-01 21:15) =====
    t.logo={emb 상징, c1 주색, c2 보조색(테두리), c3 바탕색, code 글자(대문자·숫자 3자), img 이미지(data:image png·jpeg·webp·gif, 64KB까지)}. 없으면 원래 로고.
    주색·보조색·바탕색은 구단 색(tpal)에도 쓰여 화면 강조색이 같이 바뀐다. 잘못된 값은 거절(이유 문자열), 문제없으면 '' */
@@ -23976,7 +23983,7 @@ function setTeamLogo(tid,patch){ const t=G&&G.teams&&G.teams[tid]; if(!t)return 
   if('code' in P){ const c=String(P.code??'').trim().toUpperCase(); if(c&&!/^[A-Z0-9]{1,3}$/.test(c))return '글자는 영문 대문자·숫자 3자까지입니다.'; L.code=c||null; }
   if('img' in P){ if(P.img!=null){ const s=String(P.img); if(!/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(s))return '이미지 파일(png·jpg·webp·gif)만 쓸 수 있습니다.'; if(s.length>64000)return '이미지가 너무 큽니다(64KB까지). 작게 줄여서 올려 주세요.'; L.img=s; } else delete L.img; }
   for(const k of Object.keys(L))if(L[k]==null)delete L[k]; if(Object.keys(L).length)t.logo=L; else delete t.logo; return ''; }
-function resetTeamNames(){ if(!G||!G.teams)return; for(const t of G.teams){ const d=TEAM_DEF[t.id]; if(d){ t.city=d.city; t.nick=d.nick; } delete t.disp; delete t.abbr; } }
+function resetTeamNames(){ if(!G||!G.teams)return; for(const t of G.teams){ const d=TEAM_DEF[t.id]; if(d){ tnOldNote(t,{city:d.city,nick:d.nick}); t.city=d.city; t.nick=d.nick; } delete t.disp; delete t.abbr; } }
 
 /* 시작 세계 전력 고르기(사용자 11-12 "평준화"): 무작위로 만든 선수단은 표본 운만으로도 구단 전력 차가 커서(구단 전력 표준편차 1.3~2.4)
    첫해부터 승률 .65 대 .32가 나왔다. 가장 센 구단과 가장 약한 구단 사이에서 같은 자리(투수끼리·같은 포지션 타자끼리) 주전급 선수를 맞바꿔
@@ -24912,6 +24919,7 @@ function news(kind,title,body,tone,o){ if(G._away)return null; /* 떠난 구단 
   try{ const ut=tshort(G.user); if(o.tid!=null&&o.tid!==G.user)it.oth=true; else if(!title.includes(ut)&&!title.includes(tnick(G.user))&&G.teams.some(x=>x.id!==G.user&&title.includes(tshort(x.id))))it.oth=true; }catch(e){} /* 다른 구단 기사: 우리 구단 기사 묶음에서 뺀다 */
   /* 기사 댓글은 발행 당시 주체·본문에 고정한다. 현재 단장/선수/리그 상태로 재해석하지 않는다. */
   if(o.tid!=null)it.tid=o.tid; const fc=newsContext(it,true); it.tid=fc.tid; it.fanCtx={...fc,source:newsContextStamp(it)}; if(it.tid!=null)it.oth=it.tid!==G.user;
+  if(!(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD))try{ const st=fanCtxState(it.tid); if(st)it.fanCtx.st=st; }catch(e){} /* cafe 12-05k: club form / rank / fan mood at publication for the comments (81_fan_talk). Not during world build */
   if(o.rd)it.rd=o.rd; /* discretionary retired-number facts for its fan comments (12-05r) */
   if(o.by)it.by=o.by; /* 쓴 기자(기자 카드 '최근'은 본인 기사로, 백로그 210) */ if(o.img)it.img=o.img; if(o.act)it.act=o.act; /* 기사 아래 바로 가기 버튼 {l,a,v} */ /* 기사 사진 대신 그림(예: 트럭 시위 LED 전광판) */
   if(o.by)it.by=o.by; else { const rp0=kind==='팬'?null:outletRep(outlet); if(rp0)it.by=rp0.name; }
@@ -41750,7 +41758,7 @@ const NEWS_TOPICS={
   talk:{mix:['!말은 누가 못 하냐 성적으로 보여 줘라','"{Q}" 캡처 완료 시즌 끝나고 보자','{M} 감독 인터뷰는 늘 모범답안','~이렇게 자신 있게 말해도 되냐','멘트는 좋다 이제 결과로','말은 좋은데 행동으로 보여 줘라','인터뷰 영상 돌려 보는 중이다','!멘트는 좋은데 성적이 말해 줄 거다'],fun:['인터뷰 짤 벌써 돈다 ㅋㅋ','인터뷰 짤 만들었다 ㅋㅋ']}
 };
 /* 짧은 반응: 기사 묶음에 그 분위기 칸이 있을 때만 섞는다 */
-const NEWS_SHORT={pos:['ㅋㅋㅋㅋ','캬','ㄷㄷ','미쳤다','ㅋㅋ 개이득','크~','인정'],neg:['하...','ㅠㅠ','에휴','어휴','아쉽다 ㅠ'],mix:['ㅋㅋ','흠','ㅇㅇ','글쎄','오'],fun:['ㅋㅋㅋ','출첵','ㅋㅋㅋㅋ 웃기네','빵 터짐']};
+const NEWS_SHORT={pos:['ㅋㅋㅋㅋ','캬','ㄷㄷ','미쳤다','ㅋㅋ 개이득','크~','인정'],neg:['하...','ㅠㅠ','에휴','어휴','아쉽다 ㅠ'],mix:['ㅋㅋ','흠','ㅇㅇ','글쎄','오'],fun:['ㅋㅋㅋ','출첵','ㅋㅋㅋㅋ 웃기네','빵 터짐'],wor:['불안하다','하… 걱정','괜찮겠지?']};
 /* 답글: 부모 댓글이 짚은 사실(같은 칸)에 답하거나, 부모의 분위기에 맞장구·반박·드립 */
 const NEWS_RE={
   p:{agree:['{p} 요즘 진짜 물올랐음','ㄹㅇ {p|는} 믿고 본다','{p} 유니폼 사러 간다','{p} 마킹 유니폼 품절 각'],disagree:['{p} 한 경기로 호들갑 ㄴㄴ 표본 1이다','{p} 기복 있는 거 다 알잖아'],joke:['{p} 본인 등판 ㄷㄷ','{p} 엄마 계정 아님? ㅋㅋ']},
@@ -41772,12 +41780,16 @@ const NEWS_RE={
   age:{agree:['{age}세면 지금이 승부처 맞음'],disagree:['{age}세면 아직 젊다 기다려라'],joke:['{age}세면 나보다 어리네 ㅠ']},
   Q:{agree:['"{Q}" 이 멘트 좋다'],disagree:['"{Q}" 말만 하지 말고 보여 줘'],joke:['"{Q}" 이 멘트 국룰임 ㅋㅋ']},
   won:{agree:['{won}억이면 합리적이다'],disagree:['~{won}억은 오버페이 맞다'],joke:['{won}억이면 평생 직관 가능 ㅋㅋ']},
+  w10:{agree:['최근 {w10}승이면 기세는 진짜다'],disagree:['최근 {w10}승도 상대 운이 컸다'],joke:['{w10}승 하는 동안 같은 자리에서 봤다 ㅋㅋ']},
+  l10:{agree:['최근 {l10}패면 할 말 없지'],disagree:['{l10}패여도 내용은 나쁘지 않았다'],joke:['{l10}패 동안 갤 접속을 끊었다 ㅋㅋ']},
+  cr:{agree:['{cr}위 맞다 ㅇㅈ'],disagree:['{cr}위는 아직 의미 없다'],joke:['{cr}위 캡처 완료 ㅋㅋ']},
   d:{agree:['{d}일 동안 재활 고생했다'],disagree:['{d}일 쉬고 바로 무리시키면 안 됨'],joke:['{d}일 동안 갤에서 기다림']}
 };
 const NEWS_RE_CAT={pos:{agree:['ㄹㅇ 오늘은 즐기자','이 댓 개념글 가자','ㅇㅈ 오늘은 칭찬만 하자','나도 같은 생각 ㅋㅋ'],disagree:['샴페인 아직 이르다','행복회로 과열 주의','이러다 다음 경기 지면 또 욕함'],joke:['캡처함 ㅋㅋ 나중에 박제','이 형 기분 좋은 거 티 난다 ㅋㅋ']},
   neg:{agree:['ㄹㅇ 할 말 없다','팩트 폭행 ㄷㄷ 맞는 말임','이 댓글이 정답'],disagree:['억까 ㄴ 내일 보고 말해','한 경기로 그러지 마라','선수들도 사람이다 좀 참자'],joke:['내일 또 올 거면서 ㅋㅋ','이분 매 경기 이러심','혈압 재고 오세요 ㅋㅋ']},
   mix:{agree:['ㅇㅈ 지켜보자','반박 불가'],disagree:['ㄴㄴ 이건 좀 다르게 봄','중립기어 박는 척 ㄴ'],joke:['3줄 요약 감사','결론 없는 댓글 ㅋㅋ']},
-  fun:{agree:['ㅋㅋㅋㅋ 나도','ㄹㅇㅋㅋ'],disagree:['갑자기? ㅋㅋ'],joke:['닉값 하네 ㅋㅋ']}};
+  fun:{agree:['ㅋㅋㅋㅋ 나도','ㄹㅇㅋㅋ'],disagree:['갑자기? ㅋㅋ'],joke:['닉값 하네 ㅋㅋ']},
+  wor:{agree:['나도 그게 제일 걱정이다','ㄹㅇ 불안하다','이 걱정 나만 하는 거 아니었네'],disagree:['걱정은 나중에 해도 된다','너무 비관적이다 아직 몰라'],joke:['걱정 인형 하나 보내 드림 ㅋㅋ','이분 매일 걱정만 하심 ㅋㅋ']}};
 function newsContextStamp(n){const key=JSON.stringify([n?.id??null,n?.d??null,n?.k??'',n?.tid??null,n?.ref??null,n?.t??'',n?.b??'',n?.o??'']);return Math.floor(fRng('article-context:'+key)()*4294967296).toString(36);}
 function newsBankFromText(n){const t=String(n?.t||''),lead=String(n?.b||'').split(/[.!?。\n]/)[0];
   if(/[?？]|초읽기|좌절|미수상|수상(?:을)?\s*(?:못|취소)/.test(t))return 'newsNeu';
@@ -41862,12 +41874,46 @@ function retDiscMix(ratio){ const g=clamp((.8-(Number.isFinite(ratio)?ratio:.8))
 /* rd: {p:name,n:no,w:war,y:seasons,r:rule WAR}; tid: the club whose fans talk */
 function retDiscComments(key,rd,tid){ const v={p:rd.p,n:rd.n,w:(+rd.w).toFixed(1),y:rd.y,r:rd.r,T:tid!=null&&team(tid)?team(tid).nick:''};
   return fComments(key,'retDisc','mix',v,6,tid,0,{bank:FB_RETDISC,w:retDiscMix(rd.w/rd.r),strict:true}); }
-function newsComments(n){ if(n&&n.rd)return retDiscComments('article:rd:'+(n.id??n.d)+':'+n.rd.p,n.rd,n.tid??null); const c=newsContext(n),key='article:'+JSON.stringify([n?.id??null,n?.d??null,n?.k??'',n?.t??'',n?.b??'',c.source]),r=fRng(key),F=newsFacts(n,c),L=newsTopics(n,c,F);
+/* ---- cafe 12-05k: comments that know the club's situation when the story ran ----
+ news() stores fanCtx.st = {w,l: last-10 record, s: streak (+wins / -losses), rk: rank, f: fan opinion (user club only)} at publication
+ (never during world build; old articles have none and keep the old lines). Tones: pos supportive · neg critical · fun joking · wor worried.
+ Fan opinion tilts supportive vs critical; form and rank add their own lines. Lines a recent article of the same kind already showed are pushed down. */
+function fanCtxState(tid){ if(tid==null||!team(tid)||!G.sea||!G.sea.rec)return null; const L=((G.sea.tl||[])[tid]||[]).slice(-10); if(L.length<5)return null;
+  const w=L.filter(x=>x[0]>0).length, l=L.filter(x=>x[0]<0).length, n=L.length; /* n: games looked at, draws included (Codex 12-06 #8) */ let s=0; const s0=L[L.length-1][0]; for(let i=L.length-1;i>=0&&s0!==0&&Math.sign(L[i][0])===Math.sign(s0);i--)s+=Math.sign(s0);
+  let rk=null; try{ const r=G.sea.rec[tid]; if(r&&r.w+r.l+(r.t||0)>=10)rk=rankOf(tid); }catch(e){} const o={w,l,s,n}; if(rk)o.rk=rk; if(tid===G.user&&G.pr&&Number.isFinite(G.pr.fan))o.f=Math.round(G.pr.fan); return o; }
+const NEWS_FORM={
+  hot:{pos:['최근 {g10}경기 {w10}승이면 지금 리그에서 제일 뜨겁다','!요즘 {T} 경기는 질 것 같지가 않다','분위기 탔을 때 최대한 승수 쌓자','최근 {w10}승 {l10}패, 이 흐름 놓치지 말자','요즘 덕아웃 분위기 보면 이길 팀 표정이다'],mix:['~최근 {w10}승이라도 상대 일정 운도 있었다','좋을 때 부상 관리가 제일 중요하다','상승세일 때 약점 보강해야 한다'],fun:['최근 {g10}경기 {w10}승이라 출근길 발걸음이 가볍다 ㅋㅋ','요즘 {T} 경기 보는 맛에 산다'],wor:['이렇게 잘 나갈 때 꼭 한 번 꺾이더라','불펜 많이 썼는데 여름에 탈 날까 걱정']},
+  cold:{neg:['!최근 {g10}경기 {l10}패면 변명할 게 없다','~요즘 경기력은 1군 팀이 맞나 싶다','최근 {w10}승 {l10}패, 이대로면 순위 금방 내려간다','타선이고 마운드고 다 같이 처졌다','~이 흐름 끊을 카드가 프런트에 있긴 하냐'],wor:['최근 {l10}패... 선수들 자신감까지 떨어질까 걱정','요즘 경기 보면 더그아웃이 너무 조용하다','이러다 시즌 통째로 꺾일까 무섭다','분위기 반전할 계기가 필요한데 안 보인다'],pos:['그래도 응원한다 한 번 이기면 또 달라진다','안 될 때일수록 팬이라도 버텨야지'],fun:['최근 {g10}경기 {l10}패라 유니폼 빨래만 늘었다 ㅋㅋ']},
+  top:{pos:['!{cr}위 자리 지키면서 이 정도면 충분히 강팀','순위표 {cr}위 캡처해 둔다','{cr}위 팀 팬 하기 쉽지 않은데 올해는 즐긴다'],mix:['{cr}위라도 아직 시즌 길다','{cr}위 수성하려면 선발 한 명은 더 필요하다'],wor:['{cr}위인데도 불안한 건 나만 그런가','위에서 떨어질 때가 제일 아프다']},
+  low:{neg:['!{cr}위면 리빌딩 얘기 나와도 할 말 없다','~{cr}위 팀이 무슨 기사냐 성적부터','{cr}위 실화냐 시즌 전 예상이랑 다르잖아'],wor:['{cr}위에서 반등할 수 있을까','이 순위면 관중 줄어들까 걱정이다'],pos:['{cr}위여도 어린 선수들 크는 거 보는 맛은 있다'],fun:['{cr}위라 순위표 아래부터 읽는 습관 생김 ㅋㅋ']},
+  fanHi:{pos:['요즘 프런트 일 잘한다는 말 나올 만하다','!올해는 구단 믿고 간다','팬들 사이 분위기 좋을 때 성적까지 따라와라'],mix:['팬 여론 좋을 때가 제일 조심할 때다']},
+  fanLo:{neg:['!프런트는 팬들 목소리 듣고 있긴 하냐','~요즘 구단 기사는 다 변명처럼 들린다','팬들 등 돌리기 직전이다','이러다 직관 관중 확 빠진다'],wor:['팬 여론 이대로 가면 내년 시즌권 판매 걱정된다','구단이 뭔가 보여 줘야 할 시점이다'],mix:['결국 성적으로 말해야 여론도 돌아온다']}};
+const NEWS_FORM_OFF=new Set(['champ','runnerUp','regularFirst','retire','life','awardB','feat','drSum','retDisc']);
+function newsFormTopics(c,F,L){ const st=c&&c.st; if(!st||NEWS_FORM_OFF.has(c.bank))return []; const out=[]; const g=stGames(st); F.w10=st.w; F.l10=st.l; F.g10=g; if(st.rk)F.cr=st.rk;
+  if(g>=8&&st.w>=7)out.push(NEWS_FORM.hot); else if(g>=8&&st.l>=7)out.push(NEWS_FORM.cold);
+  if(st.rk&&st.rk<=2)out.push(NEWS_FORM.top); else if(st.rk&&st.rk>=9)out.push(NEWS_FORM.low);
+  if(st.f!=null){ if(st.f>=72)out.push(NEWS_FORM.fanHi); else if(st.f<=35)out.push(NEWS_FORM.fanLo); }
+  return out; }
+/* tone weights: outcome mood, then the club's fans (opinion) and form */
+function newsMoodW(mood,c,F){ const W={...FMOOD_W[mood],wor:mood==='neg'?.16:mood==='mix'?.1:.03}; const st=c&&c.st; if(!st)return W;
+  if(st.f!=null){ const a=clamp((st.f-50)/80,-.45,.45); W.pos*=1+a; W.neg*=1-a; W.wor*=1-a*.6; }
+  const g=stGames(st); if(g>=8){ const fm=(st.w-st.l)/g; W.pos*=1+fm*.3; W.neg*=1-fm*.3; W.wor*=1-fm*.4; if(st.l>=7)W.wor+=.12; }
+  if(st.f!=null&&st.f<=35)W.wor+=.06; return W; }
+const stGames=st=>Number.isInteger(st.n)?st.n:st.w+st.l; /* articles saved before n existed */
+/* lines (top-level) that the last few articles of the same kind already showed, so the board does not repeat itself.
+   Only for articles that carry the publication snapshot (old articles keep their old comments, Codex 12-06 #7); cache is per loaded game. */
+let _newsAv=new Map(), _newsAvG=null;
+function newsAvoid(n){ const N=G.news||[]; const c=newsContext(n); if(!c.st)return null; const i=N.indexOf(n); if(i<0)return null; if(_newsAvG!==G){ _newsAvG=G; _newsAv=new Map(); } const S=new Set(); let k=0;
+  for(let j=i+1;j<N.length&&k<3;j++){ const m=N[j]; if(!m||m.rd||m.k==='경기'||n.d-m.d>12)continue; if(newsContext(m).bank!==c.bank)continue; k++;
+    const ck=JSON.stringify([m.id??null,m.d,m.t,m.b??'',newsContextStamp(m),m.fanCtx&&m.fanCtx.st||null]); let L=_newsAv.get(ck); if(!L){ L=newsComments0(m,null).filter(x=>!x.re).map(x=>x.t); if(_newsAv.size>300)_newsAv.clear(); _newsAv.set(ck,L); } for(const t of L)S.add(t); }
+  return S.size?S:null; }
+function newsComments(n){ if(n&&n.rd)return retDiscComments('article:rd:'+(n.id??n.d)+':'+n.rd.p,n.rd,n.tid??null); return newsComments0(n,newsAvoid(n)); }
+function newsComments0(n,avoid){ const c=newsContext(n),key='article:'+JSON.stringify([n?.id??null,n?.d??null,n?.k??'',n?.t??'',n?.b??'',c.source]),r=fRng(key),F=newsFacts(n,c),L=newsTopics(n,c,F),FL=newsFormTopics(c,F,L);
   const mood=F.res==='W'||F.sw||F.sb||['champ','regularFirst','awardB','newsReturn','feat','win'].includes(c.bank)||L.includes(NEWS_TOPICS.bat)||L.includes(NEWS_TOPICS.debut)||L.includes(NEWS_TOPICS.life)?'pos':F.res==='L'||F.sl||['loss','injury'].includes(c.bank)?'neg':'mix';
-  const W=FMOOD_W[mood],dc=r()<.55,subj=c.tid!=null?{nick:c.teamNick,city:c.teamCity||''}:null;
+  const W=newsMoodW(mood,c,F),dc=r()<.55,subj=c.tid!=null?{nick:c.teamNick,city:c.teamCity||''}:null;
   const nick=rival=>rival&&F.O?F.O+fPick(r,['빠','팬','러'])+Math.floor(r()*999):dc?fNickDC(r,c.tid,subj):fNick(r,c.tid,subj);
   const fill=s=>{ const f=s.replace(/^[!~@]+/,'').replace(/\{(\w+)\|(\S+?)\}/g,(m,k,j)=>F[k]==null||F[k]===''?'{'+k+'}':newsJo(F[k],j)),t=fFill(f,F); return t&&{t,keys:NEWS_KEY(s),zing:s.includes('!'),hot:s.includes('~'),rival:s.includes('@')}; };
-  const pool=[]; for(const B of L)for(const cat of Object.keys(B))for(const s of B[cat]){ const o=fill(s); if(o)pool.push({...o,cat,w:(W[cat]||.05)*(o.keys.some(k=>k!=='T')?3:1)*(o.zing?1.4:1)}); }
+  const pool=[]; for(const B of [...L,...FL])for(const cat of Object.keys(B))for(const s of B[cat]){ const o=fill(s); if(o)pool.push({...o,cat,w:(W[cat]||.05)*(o.keys.some(k=>k!=='T')?3:1)*(o.zing?1.4:1)*(FL.includes(B)?1.2:1)*(avoid&&avoid.has(o.t)?.1:1)}); }
   for(const cat of new Set(pool.map(o=>o.cat)))for(const t of NEWS_SHORT[cat]||[])pool.push({t,keys:[],cat,w:(W[cat]||.05)*.25,short:true});
   const out=[],seen=new Set(),N=5+Math.floor(r()*3);
   for(let i=0;i<N&&pool.length;i++){ let x=r()*pool.reduce((s,o)=>s+o.w,0),j=0; while(j<pool.length-1&&(x-=pool[j].w)>0)j++; const o=pool.splice(j,1)[0]; if(seen.has(o.t)){ i--; continue; } seen.add(o.t);
@@ -41948,6 +41994,103 @@ function fpThread(x){ if(!x||!x.k)return null; const me=G.user, r=fRng('fpt'+x.b
     const pub=`${p.school||s} · ${posLabel(p)} · 언론 순위 ${x.press}위${p.isP?` · 최고 구속 ${amVmax(p)}km/h`:''}`;
     return {id,d:x.d,cat:'여론',title:fFill(fPick(r,FP_T.pros),vv),body:`${s} 유망주 ${p.name}: ${pub}.`,tid:null,ref:p.id,cm,poll:{sum:`여론 정리: '1라운드감' ${x.r1}% · '거품' ${x.bub}% · '지켜보자' ${mid}%. 팬 평가는 아마 기록·영상·언론 순위만 보고 한 것이라 실제 잠재력과 다를 수 있습니다.`,bars:[['1라운드감',x.r1],['거품',x.bub],['지켜보자',mid]]}}; }
   return null; }
+/* ===== 팬 게시판 '썰' 글: 공식 발표 전에 도는 카더라 (cafe 12-05k) =====
+ Every FL_BLK days the fan board may get one insider rumour about our club or the league. A rumour is either drawn from real hidden state
+ (an AI club asking for our player, an AI club shopping a player, FA interest from us or from an AI club, friction between our manager and
+ the front office, an injury longer than it looks, contract talks) or made up. Never shows hidden numbers (potential, ratings, amounts).
+  - leak rate: bigger market and a better scouting staff (best scout skill) -> more rumours reach the fans
+  - accuracy: the same two raise the chance that a rumour is drawn from real state; the rest are made-up subjects
+ Each rumour is checked later against what really happened inside its window (dated team moves p.tLog, signings, manager change, the same
+ injury episode, re-signing) and the thread shows whether it came true. The save keeps only what the thread shows plus public facts needed to
+ settle it (subject, team at the time, contract length/salary, injury episode id): never whether it was drawn from real state (Codex 12-06 #1).
+ Stored in G.fanLeak: unsettled rumours stay until settled, settled ones are kept to FL_KEEP; empty blocks are only a counter (#3).
+ Settled daily by fanLeakDaily (engine, no RNG) so window checks use the day things happened (#2). Made only when the fan board is read (UI),
+ never during world build.
+ Randomness: withRng(rngHash(...)) for the decisions, fRng hashes for wording. No main R() stream. */
+const FL_BLK=6, FL_KEEP=8;
+const flBlock=d=>Math.floor(d/FL_BLK);
+/* insider network 0..1: best scout skill (1..5) and market size */
+function flNet(){ let sk=0; try{ for(const s of G.scouts||[])sk=Math.max(sk,effSkill(s)); }catch(e){} const mk=(team(G.user)||{}).market||1;
+  return {sq:clamp((sk-1)/4,0,1),mk:clamp((mk-.85)/.4,0,1)}; }
+function flRate(N){ return clamp(.3+.25*N.sq+.3*N.mk,.2,.8); }
+function flAcc(N){ return clamp(.45+.25*N.sq+.15*N.mk,.35,.85); }
+const flMine=()=>Object.values(G.players).filter(p=>p.team===G.user&&!p.prospect&&!p.retired);
+const flVal=p=>{ try{ return ovr(p); }catch(e){ return 50; } };
+/* rumours drawn from real hidden state right now */
+function flTrue(){ const me=G.user, L=[], P=G.players;
+  for(const o of G.offers||[]){ if(!o||o.from==null||o.from===me||!team(o.from))continue; for(const id of [...(o.give||[]),...(o.get||[])]){ const p=P[id]; if(p&&p.team===me)L.push({k:'trdIn',pid:p.id,tid:o.from,w:3}); } }
+  for(const p of Object.values(P))if(p.aiListed&&p.team!=null&&p.team!==me&&!p.prospect&&flVal(p)>=55)L.push({k:'trdBlk',pid:p.id,tid:p.team,w:1});
+  const F=G.fa; if(F&&F.open&&!F.closed){ for(const id in F.offers||{}){ const p=P[id]; if(p&&p.team==null)L.push({k:'faUs',pid:p.id,tid:me,w:3}); }
+    for(const tid in F.tgt||{}){ const p=P[F.tgt[tid]]; if(p&&p.team==null&&+tid!==me)L.push({k:'faAi',pid:p.id,tid:+tid,w:2}); }
+    for(const id in F.neg||{}){ const p=P[id], n=F.neg[id]; if(p&&n&&!n.closed&&(n.rounds||0)>0&&(p.team===me||p.team==null&&p.faFrom===me))L.push({k:'ext',pid:p.id,tid:me,w:2}); } } /* a live negotiation with our own player only (Codex #4) */
+  const m=G.mgr&&G.mgr[me]; if(m&&!m.interim&&Number.isFinite(m.rel)&&m.rel<40)L.push({k:'mgr',mid:m.id,tid:me,w:2});
+  for(const p of flMine())if(p.injOut>=21&&flVal(p)>=50)L.push({k:'inj',pid:p.id,tid:me,w:1});
+  return L; }
+/* a made-up rumour: a real name, an invented story */
+function flFake(){ const me=G.user, mine=flMine().filter(p=>flVal(p)>=55), ai=G.teams.filter(t=>t.id!==me), R1=()=>R(), pk=a=>a[Math.floor(R1()*a.length)];
+  const k=pk(['trdIn','trdIn','trdBlk','mgr','inj','ext',...(G.fa&&G.fa.open&&!G.fa.closed?['faUs','faAi']:[])]);
+  if(k==='trdIn'&&mine.length&&ai.length)return {k,pid:pk(mine).id,tid:pk(ai).id};
+  if(k==='trdBlk'){ const L=Object.values(G.players).filter(p=>p.team!=null&&p.team!==me&&!p.prospect&&flVal(p)>=60); if(L.length){ const p=pk(L); return {k,pid:p.id,tid:p.team}; } }
+  if((k==='faUs'||k==='faAi')&&G.fa){ const L=(G.fa.pool||[]).map(id=>G.players[id]).filter(p=>p&&p.team==null&&flVal(p)>=55); if(L.length){ const p=pk(L); return {k,pid:p.id,tid:k==='faUs'?me:pk(ai).id}; } }
+  if(k==='mgr'){ const m=G.mgr&&G.mgr[me]; if(m&&!m.interim)return {k,mid:m.id,tid:me}; }
+  if(k==='inj'){ const L=flMine().filter(p=>flVal(p)>=50&&p.injOut>0&&p.injOut<21); if(L.length)return {k,pid:pk(L).id,tid:me}; }
+  if(k==='ext'){ const L=mine.filter(p=>{ try{ return ctrlYears(p)<=1; }catch(e){ return false; } }); if(L.length)return {k,pid:pk(L).id,tid:me}; }
+  return null; }
+/* how long until we can tell whether it came true */
+const FL_H={trdIn:40,trdBlk:50,faUs:40,faAi:40,ext:60,mgr:90,inj:14};
+/* dbg (tests only): receives {real} — never stored */
+function flMake(b,dbg){ const me=G.user; return withRng(rngHash('fanLeak',G.year,b,me),()=>{ const N=flNet(); if(R()>=flRate(N))return {b,k:null};
+    const T=flTrue(); let x=null, real=false;
+    if(T.length&&R()<flAcc(N)){ const W=T.reduce((s,y)=>s+y.w,0); let v=R()*W; for(const y of T){ if((v-=y.w)<=0){ x=y; break; } } x=x||T[0]; real=true; }
+    else x=flFake();
+    if(dbg)dbg.real=real; if(!x)return {b,k:null}; const o={b,d:G.day,k:x.k,tid:x.tid};
+    if(x.pid!=null){ const p=G.players[x.pid]; o.pid=x.pid; o.t0=p?p.team:null; o.nm=p?p.name:''; if(p&&x.k==='ext')o.c0=[p.yrs||1,p.sal||0]; if(p&&x.k==='inj')o.i0=p.injId||null; }
+    if(x.mid!=null)o.mid=x.mid; return o; }); }
+/* came true? 'hit' / 'miss' / null (not yet). Only what happened between the post day and its deadline counts (Codex #2). */
+const flDue=x=>x.d+(FL_H[x.k]||40);
+function flMoves(x){ const p=G.players[x.pid]; return p?(p.tLog||[]).filter(m=>m.d>=x.d&&m.d<=flDue(x)):[]; }
+function flCheck(x){ if(!x||!x.k||x.res)return x&&x.res||null; const me=G.user, p=x.pid!=null?G.players[x.pid]:null, late=G.day>flDue(x);
+  if(x.k==='trdIn'||x.k==='faUs'||x.k==='faAi'){ const M=flMoves(x); if(M.some(m=>m.t===x.tid))return 'hit'; if(x.k!=='trdIn'&&M.some(m=>m.t!=null&&m.t!==x.tid))return 'miss'; return late||!p?'miss':null; }
+  if(x.k==='trdBlk'){ if(flMoves(x).some(m=>m.f===x.t0&&m.t!=null&&m.t!==x.t0))return 'hit'; return late||!p?'miss':null; }
+  if(late)return 'miss'; /* the kinds below have no dated log: fanLeakDaily looks every day inside the window */
+  if(x.k==='ext'){ if(!p)return 'miss'; if(flMoves(x).some(m=>m.t!=null&&m.t!==me))return 'miss'; const c=x.c0||[1,0]; if(p.team===me&&(p.yrs||1)>c[0])return 'hit'; return null; }
+  if(x.k==='mgr'){ const m=G.mgr&&G.mgr[me]; return !m||m.id!==x.mid?'hit':null; }
+  if(x.k==='inj'){ if(!p)return 'miss'; if(x.i0==null||p.injId!==x.i0||!(p.injOut>0))return 'miss'; return G.day>=flDue(x)?'hit':null; }
+  return null; }
+/* engine daily: settle open rumours on the day (no RNG, nothing new is made) */
+function fanLeakDaily(){ if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD)return; const S=G.fanLeak; if(!S||S.v!==1)return; flSettle(S); }
+function flSettle(S){ for(const x of S.L){ if(!x.k||x.res)continue; const r=flCheck(x); if(r){ x.res=r; x.rd=Math.min(G.day,flDue(x)); } }
+  S.L=S.L.filter(x=>x&&x.k); const open=S.L.filter(x=>!x.res).slice(0,16), done=S.L.filter(x=>x.res).slice(0,Math.max(0,FL_KEEP-open.length)); S.L=S.L.filter(x=>open.includes(x)||done.includes(x)); }
+/* rumours to show (newest first); makes this block's rumour on first read and settles old ones */
+function fanLeaks(){ if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD)return []; if(G.user==null||G.unemp||!G.cal)return [];
+  const S=G.fanLeak&&G.fanLeak.v===1?G.fanLeak:(G.fanLeak={v:1,L:[]}), b=flBlock(G.day);
+  if(S.b!==b&&!S.L.some(x=>x.b===b)){ S.b=b; let x=null; try{ x=flMake(b); }catch(e){ console.error(e); } if(x&&x.k)S.L.unshift(x); }
+  flSettle(S); return S.L.map(flThread).filter(Boolean); }
+const FL_T={
+  trdIn:['구단 관계자 말로는 {O}랑 {p} 트레이드 얘기 오간다던데','{O}에서 {p} 달라고 했다는 썰 있음','{p} 트레이드 카드로 거론된다는 얘기 들음','지인 피셜) {O}가 {p} 꽤 탐낸다더라'],
+  trdBlk:['{O}가 {p} 트레이드 시장에 내놨다는 썰','{O} 쪽에서 {p} 정리하려 한다던데','{p} 곧 {O} 떠난다는 얘기 돈다','{O} 프런트가 {p} 카드 맞추는 중이라는 썰'],
+  faUs:['FA {p} 우리 쪽에서 관심 있다는 썰','{p} 영입전에 우리도 뛰어들었다던데','구단 관계자 말로는 {p} 측이랑 연락했다더라','FA {p} 우리 팀 유니폼 입는다는 썰 돌던데'],
+  faAi:['FA {p} {O}가 찍었다는 얘기 있음','{p} 행선지 {O}라는 썰','{O}가 {p} 잡으려고 돈 푼다더라','{p} 이미 {O}랑 얘기 끝났다는 카더라'],
+  ext:['{p} 구단이랑 다년계약 얘기 오간다더라','{p} 재계약 협상 시작했다는 썰','{p} 잡는다는 쪽으로 분위기 기운다던데','{p} 측이랑 계약 조건 맞추는 중이라는 얘기'],
+  mgr:['감독이랑 프런트 사이 삐걱댄다는 얘기 돈다','{M} 감독 요즘 프런트랑 말이 안 통한다던데','덕아웃이랑 사무실 분위기 안 좋다는 썰','{M} 감독 거취 얘기 슬슬 나온다는 카더라'],
+  inj:['{p} 부상 생각보다 길다는 썰','{p} 복귀 일정 밀린다던데','{p} 몸 상태 발표보다 안 좋다는 얘기 있음','트레이닝 파트 쪽 얘기로는 {p} 시간 좀 걸린다더라']};
+const FL_B={trdIn:'아직 공식 발표는 없음. 지인이 구단 쪽 사람인데 {p} 얘기가 나왔다고 함. 믿거나 말거나.',trdBlk:'{O} 쪽 사정 아는 사람한테 들은 얘기. 카더라니까 걸러 들어라.',faUs:'협상 중이라는 얘기만 들었다. 금액 같은 건 모름.',faAi:'다른 팀 커뮤에서 퍼온 썰. 확실한 건 없음.',ext:'구단 근처에서 들은 얘기. 조건은 모름.',mgr:'선수단 쪽 지인 썰. 과장일 수도 있음.',inj:'병원 쪽에서 들었다는 사람 얘기. 공식 발표 기다려 보자.'};
+const FL_C={
+  bel:['이거 진짜면 대박인데','!소식통 형 이번엔 믿어 본다','어쩐지 요즘 분위기가 이상하더라','이 형 썰 지난번에도 맞았음','기사 나기 전에 캡처해 둔다','작년에도 이런 썰 돌고 진짜 됐잖아'],
+  sk:['~출처 없는 썰은 거른다','카더라 ㄴㄴ 공식 발표 보고 말하자','지인 피셜은 믿는 거 아니다','~이런 썰 매주 나옴','이 형 저번 썰은 틀렸잖아','뇌피셜에 지인 붙이면 썰 되는 거임?'],
+  wor:['이거 사실이면 큰일인데','진짜면 프런트 설명 좀 해 줬으면','하 제발 아니길','이런 썰 돌 때마다 심장 떨어진다'],
+  fun:['출처: 내 꿈 ㅋㅋ','썰 푸는 형 정체가 궁금하다 ㅋㅋ','ㅋㅋㅋ 오늘도 카더라 통신','팝콘 들고 기다린다'],
+  hit:['썰 맞았네 ㄷㄷ 소식통 인정','!이 형 진짜 구단 사람임?','그때 거른다던 사람들 어디 갔냐 ㅋㅋ','캡처해 둔 거 꺼낸다 썰 적중'],
+  miss:['역시 카더라였네','썰 푼 형 해명 좀 ㅋㅋ','거르길 잘했다','이래서 공식 발표만 믿는 거다']};
+function flThread(x){ if(!x||!x.k)return null; const me=G.user, p=x.pid!=null?G.players[x.pid]:null, m=x.mid!=null?((G.mgr&&G.mgr[me]&&G.mgr[me].id===x.mid)?G.mgr[me]:(G.exMgr||[]).find(z=>z.id===x.mid)):null;
+  const nm=p?p.name:x.nm||''; if(x.pid!=null&&!nm)return null; const O=x.tid!=null&&x.tid!==me&&team(x.tid)?tnick(x.tid):'', id='leak'+x.b+':'+x.k, r=fRng(id);
+  const vv={p:nm,O,M:m&&m.name||'',T:tnick(me)}; const L=FL_T[x.k].map(t=>fFill(t,vv)).filter(Boolean); if(!L.length)return null; const title=fPick(r,L);
+  const worry=['trdIn','mgr','inj'].includes(x.k)&&x.tid===me||x.k==='trdIn', mix=worry?{bel:3,sk:3,wor:3,fun:1}:{bel:4,sk:3,fun:2};
+  const cm=[]; for(const [k,n] of Object.entries(mix))cm.push(...fpoCm(id+':'+k,FL_C[k],vv,me,n));
+  if(x.res)cm.push(...fpoCm(id+':'+x.res,FL_C[x.res],vv,me,2).map(c=>Object.assign(c,{ago:Math.floor(fRng(id+c.t)()*120),like:c.like+40})));
+  cm.sort((a,b)=>b.like-a.like); if(cm[0])cm[0].best=true;
+  const body=(fFill(FL_B[x.k],vv)||'')+(x.res==='hit'?` → ${dsh(x.rd)}, 썰이 사실로 드러났다.`:x.res==='miss'?` → ${dsh(x.rd)}까지 아무 일도 없었다. 빗나간 썰.`:'');
+  return {id,d:x.d,cat:'썰',title,body,tid:x.tid!=null&&team(x.tid)?x.tid:me,ref:p&&!p.prospect?p.id:null,hot:x.res==='hit',cm,leak:{res:x.res||null}}; }
 /* ===== 팬 게시판·기사 반응을 소식함으로 =====
  홍보팀이 팬 게시판과 기사 반응을 모아 소식함으로 보낸다. 여론을 읽는 창구다.
  - 화제 글: 우리 구단 이야기로 게시판이 달아오르면(트레이드·연승·연패·감독 교체·대승·대패 등) 닷새에 한 번까지 바로 알린다.
@@ -50186,7 +50329,30 @@ function josaFix(root){ if(!root)return; const W=document.createTreeWalker(root,
 const NOLINK='a,button,[data-a],select,option,textarea,input,svg,script,style,.nolink,.kbar,.seg,.chips,.bnav,.sbar,.cast,label,.tcd';
 /* 표 머리 WAR·OPS에 용어 풀이(마우스를 올리면). 정렬 버튼을 막지 않게 title만 단다(플레이테스트 4 #14) */
 function glossTh(root){ if(typeof GLOSS==='undefined')return; for(const th of root.querySelectorAll('th')){ if(th.title)continue; const t=th.textContent.trim(); if(t==='WAR'||t==='OPS')th.title=GLOSS[t]; } }
-function autoLink(root){ try{ josaFix(root); }catch(e){} try{ glossTh(root); }catch(e){} if(!G||!root||UI.cast)return; const L=linkMap(); const W=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{ const v=n.nodeValue; if(!v||v.length<2||!/[가-힣A-Za-z]/.test(v))return NodeFilter.FILTER_REJECT; const pe=n.parentElement; if(!pe||pe.closest(NOLINK))return NodeFilter.FILTER_REJECT; return L.re1.test(v)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT; }});
+/* cafe 12-05 rename: text written before the player renamed a club (news, mail, logs, fan posts) still holds the old name. Display only:
+   swap a club's former FULL names for its current full name. Sources: G.tnOld (applyTeamNames/resetTeamNames), postseason name snapshots,
+   the club name saved with each article (fanCtx, also in saves renamed before this update) and the default name when the club never had an
+   in-game rename (Codex 12-06 #6). Whole names only: an alias must have a space or 4+ characters, may not be (or be inside) any name in use
+   or any name the club really had in an earlier season, and is matched only as a whole token (a particle such as 은/는/이/가/전 may follow).
+   A target name with a real-league trademark (LG_TM) is never written into old text (#9). Keys live in a Map (no prototype names, #5). */
+let _tnA={k:null,re:null,m:null};
+const TN_JOSA='(?:에서|에게|으로|까지|부터|보다|처럼|이다|은|는|이|가|을|를|의|와|과|도|에|로|만|전|다)';
+function tnAliasMap(){ if(!G||!G.teams)return null; const k=JSON.stringify([G.teams.map(t=>[t.city,t.nick,t.disp||'',t.abbr||'']),G.tnOld||null,(G.history||[]).length,(G.news||[]).length,G.year,!!(G.ps&&G.ps.names),!!(G.last&&G.last.ps)]);
+  if(_tnA.g===G&&_tnA.k===k)return _tnA; const cand=new Map(), add=(tid,v)=>{ tid=+tid; if(typeof v!=='string')return; v=v.trim(); if(!G.teams[tid]||!(/\s/.test(v)||v.length>=4))return; if(!cand.has(v))cand.set(v,new Set()); cand.get(v).add(tid); };
+  const hist=tid=>(G.tnames&&G.tnames[tid])||[], closed=(tid,y)=>hist(tid).some(x=>x.y1!=null&&x.y0<=y&&x.y1>=y);
+  for(const tid in (G.tnOld||{}))for(const v of (Array.isArray(G.tnOld[tid])?G.tnOld[tid]:[]))add(tid,v);
+  const snap=(P,y)=>{ if(!P||!P.names)return; y=Number.isInteger(P.y)?P.y:y; for(const tid in P.names){ const n=P.names[tid]; if(n&&typeof n==='object'&&!closed(+tid,y))add(tid,tfull(n)); } };
+  try{ snap(G.ps,G.year); for(const h of G.history||[])snap(h.ps,h.y); if(G.last)snap(G.last.ps,G.last.y); }catch(e){}
+  for(const n of G.news||[]){ const c=n&&n.fanCtx; if(c&&Number.isInteger(c.tid)&&c.teamCity&&c.teamNick&&!closed(c.tid,dobj(n.d||0).y))add(c.tid,c.teamCity+' '+c.teamNick); }
+  if(typeof TEAM_DEF!=='undefined')for(const t of G.teams){ const d=TEAM_DEF[t.id]; if(d&&!hist(t.id).length)add(t.id,d.city+' '+d.nick); }
+  const now=[]; for(const t of G.teams)now.push(tfull(t),tnick(t),t.nick); for(const tid in (G.tnames||{}))for(const x of hist(tid))if(x.y1!=null)now.push(tfull(x),tnick(x),x.nick);
+  const m=new Map(); for(const [v,S] of cand){ if(S.size!==1||now.some(n=>n&&(n===v||n.includes(v))))continue; const tid=[...S][0], to=tfull(G.teams[tid]); if(!to||to===v||typeof LG_TM!=='undefined'&&(LG_TM.lastIndex=0,LG_TM.test(to)))continue; m.set(v,to); }
+  const keys=[...m.keys()].sort((a,b)=>b.length-a.length).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
+  _tnA={g:G,k,m,re:keys.length?new RegExp(`(^|[^가-힣A-Za-z0-9])(${keys.join('|')})(?=$|[^가-힣A-Za-z0-9]|${TN_JOSA}(?:$|[^가-힣A-Za-z0-9]))`,'g'):null}; return _tnA; }
+function tnAliasTxt(v){ const A=tnAliasMap(); if(!A||!A.re||v==null)return v; A.re.lastIndex=0; return String(v).replace(A.re,(x,pre,a)=>pre+(A.m.get(a)||a)); }
+function tnAliasScrub(root){ const A=tnAliasMap(); if(!A||!A.re||!root)return; const W=document.createTreeWalker(root,NodeFilter.SHOW_TEXT); const L=[]; let n; while((n=W.nextNode())){ A.re.lastIndex=0; if(A.re.test(n.nodeValue))L.push(n); }
+  for(const t of L){ const pe=t.parentElement; if(pe&&(/^(SCRIPT|STYLE|TEXTAREA|INPUT)$/.test(pe.tagName)||pe.closest('.tn-l')))continue; const nv=tnAliasTxt(t.nodeValue); if(nv!==t.nodeValue)t.nodeValue=nv; } }
+function autoLink(root){ try{ tnAliasScrub(root); }catch(e){} try{ josaFix(root); }catch(e){} try{ glossTh(root); }catch(e){} if(!G||!root||UI.cast)return; const L=linkMap(); const W=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{ const v=n.nodeValue; if(!v||v.length<2||!/[가-힣A-Za-z]/.test(v))return NodeFilter.FILTER_REJECT; const pe=n.parentElement; if(!pe||pe.closest(NOLINK))return NodeFilter.FILTER_REJECT; return L.re1.test(v)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT; }});
   const list=[]; let n; while((n=W.nextNode()))list.push(n); for(const t of list){ const sp=document.createElement('span'); const pe=t.parentElement; sp.innerHTML=linkify(esc(t.nodeValue),!!(pe&&(pe.closest('[data-person]')||(UI.tab==='staff'&&!pe.closest('[data-player-ctx]')))),L,pe&&pe.closest('[data-self-name]')?.dataset.selfName); const f=document.createDocumentFragment(); while(sp.firstChild)f.appendChild(sp.firstChild); t.parentNode.replaceChild(f,t); } }
 const lk=t=>linkify(esc(lgTxt(t))); /* stored news/wire/mail text from old saves may hold real league names: show fictional names (owner 11-24) */
 /* Display-only scrub of real league trademarks (owner 11-24, lgTxt in 01b_league_lv). Old saves keep display text and keys
@@ -52435,6 +52601,9 @@ function obView(){ obInit(); const t=team(G.user); const RN=[...playerReservedNo
 
 /* ---------- 진기록 ---------- */
 const FEATI={cyc:'◎',hr4:'4',hr3:'3',h6:'6',h5:'5',rbi8:'타',pg:'P',nh:'N',tnh:'N',k15:'K',cg0:'완',r20:'20',hs:'연',mile:'★',s3030:'30',s4040:'40',hr50:'50',h200:'200',avg400:'.4',tcB:'3',tcP:'3',w20:'20',sv40:'40',k200:'K',era0:'0',era1:'1',srec:'신',ovs:'해',hrc:'연',gs:'만',wohr:'끝',woh:'끝',hr40:'40',s330:'3'};
+/* cafe 12-05 rename: team feats (no player) stored the club name as text when they happened. Show the club's name for that year (tshort(tid,y): renamed clubs show the new name, in-game rebrands keep the old one) */
+function ftName(x){ return x.pid==null&&x.tid!=null&&team(x.tid)?tshort(x.tid,x.y):x.name; }
+function ftTxt(x){ let t=x.txt||''; if(x.pid==null&&x.name&&t.startsWith(x.name))t=ftName(x)+t.slice(x.name.length); return t.startsWith(FEATK[x.k])?t.slice(FEATK[x.k].length).trim():t; }
 function featView(){ const F=G.feats||[]; const f=UI.ftf||'all'; const yr=UI.fy||'all';
   const ys=[...new Set(F.map(x=>x.y))].sort((a,b)=>b-a);
   const L=F.filter(x=>(yr==='all'||x.y===+yr)&&(f==='all'||f==='mine'&&x.tid===G.user||f==='maj'&&x.maj||f==='g'&&FEATG[x.k]==='g'||f==='s'&&!FEATG[x.k]||f==='m'&&x.k==='mile'));
@@ -52442,7 +52611,7 @@ function featView(){ const F=G.feats||[]; const f=UI.ftf||'all'; const yr=UI.fy|
   const best=`<div class="sbbest">${sbl.filter(([k])=>SB[k]).map(([k,l,fm])=>{ const b=SB[k]; const p=G.players[b.pid]; return `<div class="sb"${p?` data-a="player" data-v="${b.pid}" role="button" tabindex="0"`:''}><i>시즌 최다 ${l}${k==='era'?'(최저)':k==='avg'?'(최고)':''}</i><b class="num">${fm(b.v)}</b><span>${b.tid!=null?badge(b.tid,13):''} ${esc(b.name)} · ${b.y}</span></div>`; }).join('')}</div>`;
   const cnt={}; for(const x of F.filter(x=>x.y===G.year))cnt[x.k]=(cnt[x.k]||0)+1;
   const row=x=>{ const p=x.pid!=null?G.players[x.pid]:null; const ob=!p&&x.pid!=null&&G.ob?G.ob.find(o=>o.fid===x.pid):null;
-    return `<div class="ft ${x.maj?'maj':''} ${x.tid===G.user?'me':''}"${p?` data-a="player" data-v="${x.pid}" role="button" tabindex="0"`:goneAttr(x.pid,ob)}>${featIcon(x)}${p?avImg(p):x.tid!=null?badge(x.tid,30):''}<div><b>${esc(x.name)}${x.tid!=null&&p?` <span class="small muted">${esc(tshort(x.tid))}</span>`:''}${!p&&x.pid!=null?` <span class="small muted">${ob?'은퇴':'리그 떠남'}</span>`:''}</b><span><em class="pill ${x.maj?'acc':''}">${FEATK[x.k]}</em> ${esc(x.txt.startsWith(FEATK[x.k])?x.txt.slice(FEATK[x.k].length).trim():x.txt)}${x.n?` <span class="small muted">· 리그 ${x.n}번째</span>`:''}</span></div><i>${x.y}<br>${x.vs?esc(x.vs.split(' vs ')[0]):'시즌'}</i></div>`; };
+    return `<div class="ft ${x.maj?'maj':''} ${x.tid===G.user?'me':''}"${p?` data-a="player" data-v="${x.pid}" role="button" tabindex="0"`:goneAttr(x.pid,ob)}>${featIcon(x)}${p?avImg(p):x.tid!=null?badge(x.tid,30):''}<div><b>${esc(ftName(x))}${x.tid!=null&&p?` <span class="small muted">${esc(tshort(x.tid))}</span>`:''}${!p&&x.pid!=null?` <span class="small muted">${ob?'은퇴':'리그 떠남'}</span>`:''}</b><span><em class="pill ${x.maj?'acc':''}">${FEATK[x.k]}</em> ${esc(ftTxt(x))}${x.n?` <span class="small muted">· 리그 ${x.n}번째</span>`:''}</span></div><i>${x.y}<br>${x.vs?esc(x.vs.split(' vs ')[0]):'시즌'}</i></div>`; };
   return csec('리그 단일 시즌 최고 기록',best+'<p class="small muted">2025시즌부터 이 리그에서 나온 기록입니다. 깨지면 "시즌 신기록"으로 남습니다.</p>')
    +csec(`대기록 연표 · ${F.length}건`,`<div class="chips">${[['all','전체'],['maj','대기록'],['mine','우리 팀'],['g','경기'],['s','시즌'],['m','통산 이정표']].map(([k,l])=>`<button data-a="featF" data-v="${k}" class="${f===k?'on':''}">${l}</button>`).join('')}</div>
       <div class="chips">${['all',...ys].map(y=>`<button data-a="featY" data-v="${y}" class="${String(yr)===String(y)?'on':''}">${y==='all'?'전 시즌':y}</button>`).join('')}</div>
@@ -52895,22 +53064,24 @@ function fanThreads(){ const T=[]; const me=G.user; const MN=tnick(me); const fa
     add({id:'n'+(n.id??('legacy:'+newsContextStamp(n))),d:n.d,cat:'기사',title:`[${n.o}] ${n.t}`,body:n.b||'',tid:c.tid,ref:n.ref,nid:n.id,cm:newsComments(n)}); }
   /* 9) 여론 투표 글(cafe 11-28, 81b_fan_polls): 2주마다 하나, 여론 정리로 끝난다 */
   try{ for(const t of fanPolls())add(t); }catch(e){ console.error(e); }
+  /* 10) 썰 글(cafe 12-05k, 81c_fan_leaks): 공식 발표 전 카더라. 나중에 맞았는지 본문에 붙는다 */
+  try{ for(const t of fanLeaks())add(t); }catch(e){ console.error(e); }
   const seen=new Set(); return T.filter(t=>{ if(seen.has(t.id))return false; seen.add(t.id); return true; }).sort((a,b)=>b.d-a.d||(b.hot?1:0)-(a.hot?1:0)).slice(0,40); }
 /* 최근 우리 트레이드 반응 두 줄 (트레이드 성사 도장에 붙인다) */
 function tradeFanLines(){ const t=(G.trades||[])[G.trades.length-1]; if(!t)return []; const th=fanThreads().find(x=>x.id==='tr'+t.d+(t.gi||[]).join('.')); return th?th.cm.filter(c=>!c.re).slice(0,3):[]; }
 function gameFanLines(g){ if(!g)return []; const th=fanThreads().find(x=>x.id==='g'+g.day); return th?th.cm.filter(c=>!c.re).slice(0,2):[]; }
 /* ---- 화면 ---- */
-const FCAT={여론:'pl',경기:'',트레이드:'tr',오피셜:'of',감독:'mg',선수:'pl',기록:'ft',외국인:'fo',잡담:'',기사:'nw'};
+const FCAT={썰:'lk',여론:'pl',경기:'',트레이드:'tr',오피셜:'of',감독:'mg',선수:'pl',기록:'ft',외국인:'fo',잡담:'',기사:'nw'};
 function cmtRow(c){ return `<div class="fcm${c.best?' best':''}${c.re?' re':''}"><div class="fcm-h">${c.re?'<i class="fre">└</i>':''}${c.best?'<i class="fbest">베스트</i>':''}${c.tid!=null?badge(c.tid,12):''}<b>${esc(c.nick)}</b><span>${c.ago<60?c.ago+'분 전':Math.floor(c.ago/60)+'시간 전'}</span><em>추천 ${c.like}${c.dis?` · 비추 ${c.dis}`:''}</em></div><p>${lk(c.t)}</p></div>`; }
-function fanBoard(){ const L=fanThreads(); const f=UI.fbf||'all'; const cats=['all','경기','트레이드','감독','선수','여론','기사'];
+function fanBoard(){ const L=fanThreads(); const f=UI.fbf||'all'; const cats=['all','경기','트레이드','감독','선수','여론','썰','기사'];
   const pass=t=>f==='all'||(f==='트레이드'?(t.cat==='트레이드'||t.cat==='오피셜'):f==='선수'?(t.cat==='선수'||t.cat==='외국인'||t.cat==='기록'):t.cat===f);
   const R=L.filter(pass); const open=UI.fbo;
-  const row=t=>{ const o=open===t.id; const best=t.cm.filter(c=>c.best).length; return `<div class="fth${o?' open':''}"><button class="fth-h" data-a="fbo" data-v="${esc(t.id)}"><span class="fcat ${FCAT[t.cat]||''}">${t.cat}</span><span class="fth-t"><b>${lk(t.title)}</b> <i class="fcn">[${t.cm.length}]</i>${t.hot?'<i class="fhot">인기</i>':''}</span><span class="fth-m">${t.tid!=null?badge(t.tid,12):''}${esc(fNick(fRng(t.id+'w'),t.tid))} · ${(()=>{ const d=Math.max(0,t.d), y=dobj(d).y; return y!==G.year?`${y}년 ${dsh(d)}`:dsh(d); })()} · 조회 ${t.views.toLocaleString()} · 추천 ${Math.floor(t.views/40)}</span></button>
+  const row=t=>{ const o=open===t.id; const best=t.cm.filter(c=>c.best).length; return `<div class="fth${o?' open':''}"><button class="fth-h" data-a="fbo" data-v="${esc(t.id)}"><span class="fcat ${FCAT[t.cat]||''}">${t.cat}</span><span class="fth-t"><b>${lk(t.title)}</b> <i class="fcn">[${t.cm.length}]</i>${t.hot?'<i class="fhot">인기</i>':''}${t.leak&&t.leak.res?`<i class="fleak ${t.leak.res}">${t.leak.res==='hit'?'썰 적중':'빗나감'}</i>`:''}</span><span class="fth-m">${t.tid!=null?badge(t.tid,12):''}${esc(fNick(fRng(t.id+'w'),t.tid))} · ${(()=>{ const d=Math.max(0,t.d), y=dobj(d).y; return y!==G.year?`${y}년 ${dsh(d)}`:dsh(d); })()} · 조회 ${t.views.toLocaleString()} · 추천 ${Math.floor(t.views/40)}</span></button>
       ${o?`<div class="fth-b">${t.body?`<p class="fbody">${lk(t.body)}</p>`:''}${t.ref!=null&&G.players[t.ref]?`<button class="tc-i" data-a="player" data-v="${t.ref}">${esc(G.players[t.ref].name)} 카드</button>`:''}<div class="fcms">${t.cm.map(cmtRow).join('')}</div>${t.poll?fpollBox(t.poll):''}</div>`:''}</div>`; };
   return `<section class="card"><div class="row between"><h2 class="sec">팬 게시판</h2><span class="small muted">팬 여론 ${Math.round(G.pr?G.pr.fan:50)} · 글을 누르면 댓글</span></div>
     <div class="chips">${cats.map(k=>`<button data-a="fbf" data-v="${k}" class="${f===k?'on':''}">${k==='all'?'전체':k}</button>`).join('')}</div>
     ${R.length?`<div class="fboard">${R.map(row).join('')}</div>`:'<p class="small muted">아직 글이 없습니다. 경기가 시작되면 팬들이 글을 올립니다.</p>'}
-    <p class="small muted">팬 게시판은 경기·트레이드·감독 선임·선수 성적·기사를 보고 팬들이 남기는 반응입니다. 팬 여론이 높을수록 우리 구단에 너그럽습니다.</p></section>`; }
+    <p class="small muted">팬 게시판은 경기·트레이드·감독 선임·선수 성적·기사를 보고 팬들이 남기는 반응입니다. '썰'은 공식 발표 전에 도는 소문이라 틀릴 수도 있습니다. 팬 여론이 높을수록 우리 구단에 너그럽습니다.</p></section>`; }
 /* 여론 정리 box at the end of a poll thread: bars + summary line */
 function fpollBox(P){ return `<div class="fpoll"><span class="eyebrow">여론 정리</span>${(P.bars||[]).map(([l,v,id])=>`<div class="fpoll-r"><span class="fpoll-l">${id!=null&&G.players[id]?`<button class="lnk" data-a="player" data-v="${esc(String(id))}">${esc(l)}</button>`:esc(l)}</span><span class="fpoll-b"><i style="width:${clamp(+v||0,0,100)}%"></i></span><b class="num">${v}%</b></div>`).join('')}<p class="small">${lk(P.sum)}</p></div>`; }
 function fanLinesHtml(L,title){ return L.length?`<div class="fanl"><span class="eyebrow">${title||'팬 반응'}</span>${L.map(c=>`<p><b>${esc(c.nick)}</b> ${lk(c.t)} <em>추천 ${c.like}</em></p>`).join('')}</div>`:''; }
@@ -53293,7 +53464,9 @@ const BK_S={wc:'와일드카드',spo:'준플레이오프',po:'플레이오프'};
 /* PC 배치(%): 열 왼쪽, 칸 위치·크기. CSS(.bk-wc 등)와 같은 값이어야 선이 맞는다 */
 const BK_X=[1,20.8,40.6,60.4,80.2], BK_Y=[51,35,19,3], BK_W=16, BK_H=20, BK_SY=86;
 function psYearOf(P){ return Number.isInteger(P.y)?P.y:P===G.ps&&Number.isInteger(G.sea&&G.sea.y)?G.sea.y:G.year; }
-function bkTeam(D,t){if(D.names&&D.names[t])return D.names[t];const L=(G.tnames&&G.tnames[t])||[],h=L.filter(x=>x.y0<=D.y&&(x.y1==null||x.y1>=D.y)).slice(-1)[0];return h||team(t);}
+/* cafe 12-05: the bracket used the name snapshot taken when the postseason began (P.names), so a club renamed afterwards (구단 이름 설정 = applyTeamNames, which writes no G.tnames history)
+   kept its old name. Same rule as tshort(id,y): only a CLOSED G.tnames entry (an in-game rebrand/relocation, 87_club_identity) is a past name; otherwise the club's current name. P.names stays stored but is not shown. */
+function bkTeam(D,t){const L=(G.tnames&&G.tnames[t])||[],h=L.filter(x=>x.y0<=D.y&&x.y1!=null&&x.y1>=D.y).slice(-1)[0];return h||team(t);}
 const bkName=(D,t)=>t==null?'-':tfull(bkTeam(D,t)),bkNick=(D,t)=>t==null?'-':tnick(bkTeam(D,t)),bkSplit=(D,t)=>tsplit(bkTeam(D,t));
 function bkYears(){ const S=new Set(histList().filter(h=>h.ps&&h.ps.ks).map(h=>h.y)); if(G.last&&G.last.ps&&G.last.ps.ks)S.add(G.last.y); if(G.ps)S.add(psYearOf(G.ps)); return [...S].sort((a,b)=>a-b); }
 function bkData(y){ const P=G.ps;
@@ -66978,6 +67151,11 @@ Object.assign(A,{
    - 게임 화면에 들어왔을 때 아직 안 본 패치가 있으면 한 번 띄운다(본 기록은 이 기기의 브라우저에만 남는다).
    - 처음 화면과 게임 설정에서 언제든 다시 볼 수 있다 */
 const PATCH=[
+  {id:'2026-12-05-fan-community',d:'12월 5일',t:'팬 게시판 썰과 상황에 맞는 댓글',items:[
+    '팬 게시판에 공식 발표 전에 도는 \'썰\' 글이 올라옵니다. 트레이드 문의, FA 관심, 감독과 프런트 사이 분위기, 부상, 재계약 협상처럼 실제로 진행 중인 일이 새어 나오기도 하고, 근거 없는 소문일 때도 있습니다.',
+    '시간이 지나면 썰이 맞았는지 글에 표시됩니다. 시장이 크고 스카우트가 뛰어난 구단일수록 썰이 자주 돌고 잘 맞습니다. 능력치 같은 숫자는 썰에 나오지 않습니다.',
+    '기사 댓글이 그때 구단의 최근 10경기 흐름, 순위, 팬 여론을 보고 달립니다. 응원·비판·농담·걱정이 섞이고, 비슷한 기사에 같은 댓글이 반복되지 않게 했습니다.'
+  ]},
   {id:'2026-12-05-staff-offer',d:'12월 5일',t:'은퇴 후 스태프 제안',items:[
     '36세 이상 우리 선수에게 은퇴 권유 옆 \'은퇴 후 스태프 제안\'으로 은퇴하고 코치(타격·투수·배터리·수비·주루 등)·스카우트·프런트로 남자고 제안할 수 있습니다. 자리마다 연봉·예상 능력·받아들일 가능성을 먼저 보여 줍니다.',
     '받아들이면 비시즌엔 바로, 시즌 중엔 시즌을 마치고 은퇴해 약속한 자리로 합류합니다. 팬과 선수단이 반기고, 프랜차이즈 선수라면 더 크게 반깁니다. 거절하면 기분과 관계가 조금 나빠지고 그해에는 다시 묻지 못합니다.',
