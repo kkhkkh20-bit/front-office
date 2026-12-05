@@ -53,6 +53,8 @@ function foSignable(q,g,i,v,target){ return v>=target&&!foPackageWhy(q,g,i); }
 function foFloor(q){ return foVal(q.ask*.85,q.ask*.15)*.98; }
 function foNeg(q){if(!q.fneg&&!WORLD_BUILD&&q.foreign==='용병'){if(q.fprice!==1){q.ask=fAsk(q);q.sal=q.ask;q.fprice=1;}q.fpkg=1;} q.fneg=q.fneg||{n:0,mood:70,since:G.day,wk:G.day}; if(G.day-q.fneg.wk>=7){ q.fneg.wk=G.day; q.fneg.n=0; } return q.fneg; }
 /* 이기려면 필요한 보장액(인센티브 i 고정). 한도를 넘으면 null */
+/* 추천 조건(12-05b playtest): keep the GM's incentive when a deal fits with it, else try a guarantee-only deal; null = no deal possible, the caller keeps the current terms (it used to zero the incentive and leave a worse offer). need(i) -> guarantee or null. No RNG */
+function foRecPick(i,need){ i=Math.max(0,+i||0); const g=need(i); if(g!=null)return {i,g}; if(i>0){ const g0=need(0); if(g0!=null)return {i:0,g:g0}; } return null; }
 function foNeedG(q,i,target,f){ const g=Math.max(Math.ceil((target/f-i*FO_INC_W)/USD)*USD,Math.ceil((foPackageMin(q)-i)/USD)*USD,MIN_SAL); /* 1만 달러 단위로 올림, 최소 보장을 먼저 적용한 뒤 상한 검사(검수 11-06) */ return g+i<=foCap(q)?g:null; }
 function foOffer(id,g,i,rel,yb){ rel=!!rel; { const q0=G.players[id]; if(yb&&q0&&q0.foreign==='아시아'&&q0.team==null)return fAsYB(q0,()=>foOffer(id,g,i,rel)); } /* yb: 아시아쿼터 후보를 일반 외국인 슬롯으로(카페 11-21) */ const q=G.players[id]; if(!q||q.team!=null)return {ok:false,msg:'이미 다른 곳과 계약했습니다.'}; if(!foreignOpen())return {ok:false,msg:'지금은 외국인 선수를 영입할 수 없습니다.'};
   g=Math.round(g); i=Math.round(Math.max(0,i)); const cap=foCap(q); if(g+i>cap)return {ok:false,msg:`신규 계약은 보장과 인센티브를 합쳐 ${Math.round(cap/USD)}만 달러(${money(cap)})까지입니다.`};

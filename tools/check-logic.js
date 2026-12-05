@@ -15167,6 +15167,69 @@ T('[카페 12-04 2025 포스트시즌] 시작용 2025시즌 우승은 저장된 
   const L=G.teams.map(t=>[t.id,(clubLoreFor(t.id,true)?.titles||[]).filter(x=>x.y===h.y).length]); ok(L.filter(x=>x[1]).length===1&&L.find(x=>x[1])[0]===D.champ,'구단 로어 2025 우승 '+JSON.stringify(L.filter(x=>x[1])));
   ok(histList().find(x=>x.y===h.y).ps.ks[0]===D.champ&&histDisp(h).runner===D.runner&&kboFinalOrder(histDisp(h))[0].tid===D.champ,'표시용 기록(대진표·최종 순위)');
   ok(JSON.stringify(G)===g0&&h.champ==null,'저장 상태 그대로'); ok(__rngCalls()===r0,'주 난수'); });
+/* 12-05b playtest + budget review (#59~#63) */
+T('[12-05b FA 밀림 알림] 다른 구단에 밀린다는 알림을 받은 날에는 그 구단 계약이 성사되지 않고(주 난수 그대로) 다음 날부터 된다',()=>{ const p=FAN_FA(); const F=G.fa, U=G.user; F.offers[p.id]={annual:800,years:3};
+  const b=G.teams.map(t=>t.id).find(tid=>{ if(tid===U)return false; const o={annual:1600,years:3}; return !faOutBlocked(tid,p)&&!faRosterFull(tid)&&!faFundsCheck(p,o,tid)&&faAiCapOk(tid,p,o); }); ok(b!=null,'준비 실패: 제안할 수 있는 구단 없음'); const ao={annual:1600,years:3}; F.ai[p.id]={[b]:ao};
+  ok(faOfferLive(p.id),'준비 실패: 우리 제안이 살아 있지 않음'); ok(faScore(p,{tid:b,...ao})>faScore(p,{tid:U,...F.offers[p.id]}),'준비 실패: 다른 구단이 앞서지 않음');
+  const n=negOf(p.id), m0=G.mail.length, r0=__rngCalls(); faOutbidPing(p.id,n,p,false); ok(__rngCalls()===r0,'알림이 난수를 씀'); ok(n.obD===G.day,'알림 날짜 기록 없음'); ok(G.mail.slice(0,G.mail.length-m0+1).concat(G.mail.slice(-3)).some(m=>m.subj&&m.subj.includes('다른 구단 제안이 앞서고 있습니다')),'밀림 알림 메일 없음');
+  ok(faObHold(p.id,G.day),'알림 받은 날 계약을 막지 않음'); const offers=[{tid:b,...ao},{tid:U,...F.offers[p.id]}]; const r1=__rngCalls(); faTrySign(p,offers,1,faObHold(p.id,G.day)); ok(__rngCalls()===r1+1,'계약 추첨 난수 수가 바뀜 '+(__rngCalls()-r1)); ok(p.team==null,'알림 받은 날 다른 구단과 계약됨');
+  const d1=G.day+1; faOutbidPing(p.id,n,p,false); ok(n.obD===G.day,'같은 조건으로 알림 날짜가 다시 갱신됨'); ok(!faObHold(p.id,d1),'다음 날에도 막음'); G.day=d1; faTrySign(p,offers,1,faObHold(p.id,G.day)); ok(p.team===b,'하루 뒤에도 계약되지 않음: '+p.team);
+  const q=FAN_FA(); G.fa.ai[q.id]={}; negOf(q.id).obD=G.day; ok(!faObHold(q.id,G.day),'우리 제안이 없는데 계약을 막음'); });
+T('[12-05b FA 최고 조건 넘기기] 넘기기 금액은 다른 구단의 구단 매력까지 넣은 선수 평가로 앞선다(같은 돈이면 그쪽을 19% 더 쳐 줘도)',()=>{ const p=FAN_FA(); const U=G.user; p.faFrom=G.teams.find(t=>t.id!==U).id; const b=G.teams.find(t=>t.id!==U&&t.id!==p.faFrom).id; const co=capOwnerCheck; capOwnerCheck=()=>null; team(U).cash=Math.max(team(U).cash,500000);
+  const fa0=faAppeal; const ao={annual:round5(p.ask.annual*1.2),years:p.ask.years}; G.fa.ai[p.id]={[b]:ao}; const m0=agMatchOffer(p.id); ok(m0,'준비 실패: 넘기기 없음');
+  faAppeal=(q,tid,o)=>{ const A=fa0(q,tid,o); return tid===b?{f:A.f*1.19,parts:[...A.parts,['테스트 매력',.19]]}:A; };
+  try{ ok(faAiOk(b,p,ao),'준비 실패: AI 제안 무효'); const sR=faScore(p,{tid:b,...ao});
+    const m=agMatchOffer(p.id); ok(m&&faScore(p,{tid:U,...m})>=sR*FA_BEAT_M,'넘기기 금액이 선수 평가(매력 포함)로 앞서지 않음: '+JSON.stringify(m)+' '+sR); ok(m.annual>=m0.annual*1.15,'매력 차이를 넣지 않고 연봉만 맞춤 '+m0.annual+' → '+m.annual);
+    /* 돈은 더 많지만 선수가 덜 쳐 주는 구단이 있어도, 조건 올리기·에이전트 판정은 선수가 실제로 고를 구단 기준 */ const c=G.teams.find(t=>t.id!==U&&t.id!==b&&t.id!==p.faFrom&&faAiOk(t.id,p,{annual:round5(ao.annual*1.1),years:ao.years})&&faScore(p,{tid:t.id,annual:round5(ao.annual*1.1),years:ao.years})<sR); ok(c,'준비 실패: 돈은 많고 덜 끌리는 구단 없음'); if(c){ G.fa.ai[p.id][c.id]={annual:round5(ao.annual*1.1),years:ao.years};
+      ok(faRzTop(p).tid===b&&faRzBest(p,U).tid===c.id,'선수가 고를 구단을 돈만으로 고름'); const ro=faRzRaiseO(p.id); ok(ro&&faScore(p,{tid:U,...ro})>=sR*FA_BEAT_M,'조건 올리기가 돈 많은 구단에만 맞춤 '+JSON.stringify(ro)); delete G.fa.ai[p.id][c.id]; }
+    const V=faRivalView(p.id); ok(V&&V.need===m.annual&&V.needY===m.years,'풀이의 필요 연봉이 넘기기와 다름 '+JSON.stringify(V));
+    const B=faBeatTerms(p.id); const D=termsDemand(p,'fa',{annual:faWantA(p),years:p.ask.years}); ok(B&&faScore(p,{tid:U,annual:Math.round(termsVal(B,D)),years:B.years,terms:B})>=sR*FA_BEAT_M,'조건 묶음 넘기기가 앞서지 않음'); }
+  finally{ faAppeal=fa0; capOwnerCheck=co; } });
+T('[12-05b 스폰서 기한] 답하지 않은 스폰서 제안은 기한이 지나면 빈자리마다 가장 좋은 제안으로 자동 계약하고 알리며, 5일 전에 미리 알린다(난수 없음)',()=>{ fresh(); const S=sponInit(); const ks=Object.keys(SPON_SLOT).filter(k=>!SPON_SLOT[k].indie); const k=ks[0], k2=ks[1]; delete S.c[k]; delete S.c[k2]; S.off=[];
+  const mk=(slot,amt,yrs,exp)=>{ const x={id:S.nid++,slot,co:'테스트'+amt,ind:'식품',amt,yrs,ps:10,champ:20,img:false,style:'std',day:G.day,exp,cnt:0,renew:false}; S.off.push(x); return x; };
+  mk(k,500,2,G.day-1); mk(k,700,1,G.day-1); const rejected=mk(k2,900,1,G.day-1); S.off=S.off.filter(x=>x!==rejected); /* 거절한 제안은 목록에서 빠진다 */ const inc0=sponIncome();
+  const r0=__rngCalls(), m0=G.mail.length; const n=sponAutoAcc(S); ok(__rngCalls()===r0,'자동 계약이 난수를 씀'); ok(n===1&&S.c[k]&&S.c[k].amt===700&&S.c[k].co==='테스트700','가장 좋은 제안으로 계약하지 않음 '+JSON.stringify(S.c[k])); ok(!S.c[k2],'거절한 자리를 계약함');
+  ok(G.mail.length>m0&&G.mail.some(m=>m.subj&&m.subj.includes('자동 계약')),'자동 계약 알림 없음'); ok(sponIncome()>inc0,'자동 계약 뒤에도 스폰서 수입이 그대로');
+  mk(k2,400,1,G.day+5); const m1=G.mail.length; sponAutoAcc(S); ok(!S.c[k2],'기한 전에 계약함'); ok(G.mail.length>m1&&G.mail.some(m=>m.subj&&m.subj.includes('답변 기한 5일 전')),'기한 5일 전 알림 없음');
+  ok(__src1122('src/ui/finance/43_sponsor.js').includes('자동 계약'),'제안 카드에 자동 계약 안내 없음'); });
+T('[12-05b 연장 시장가] 다년계약 화면의 시장가는 FA 요구와 같은 시장가(예상 FA 시장가)이고, FA 전 해 보류권 기준은 계약 기준액으로 따로 보인다',()=>{ fresh(); const p=domestic(G.user).filter(q=>!q.foreign&&faSvc(q)-(q.svc||0)>=4).sort((a,b)=>ovr(b)-ovr(a))[0]; ok(p,'준비 실패: FA까지 4시즌 넘게 남은 선수 없음');
+  const x=extParts(p,4); ok(x.faP>0&&x.faP>=x.expFA,'시장가가 보류권 기준으로 깎인 값 '+JSON.stringify([x.faP,x.expFA])); const amk=a=>a<30?1.12:a<=32?1:a<=34?.75:.55; ok(Math.abs(x.faP-round5(mktPrice(p)*amk(p.age+x.ytf)/amk(p.age)))<=5,'시장가가 FA 시장가 계산과 다름');
+  const s=__src1122('src/ui/contracts/54_contract_neg.js'); ok(s.includes('x.faP')&&s.includes('이 계약 기준액'),'화면이 시장가와 계약 기준액을 나눠 보이지 않음'); });
+T('[12-05b 외국인 추천 조건] 합의할 수 있는 조건이 없으면 추천이 인센티브를 0으로 깎지 않고 지금 조건을 둔다',()=>{ ok(foRecPick(30,()=>null)===null,'합의 불가인데 조건을 돌려줌'); const a=foRecPick(30,i=>i===0?100:null); ok(a&&a.i===0&&a.g===100,'인센티브 없이만 되는 경우'); const b=foRecPick(30,i=>80); ok(b&&b.i===30&&b.g===80,'인센티브를 그대로 둘 수 있는데 바꿈');
+  const s=__src1122('src/ui/decisions/67_delegate.js'); ok(!s.includes('F.i=0')&&s.includes('지금 조건을 그대로 둡니다'),'추천 조건이 여전히 인센티브를 0으로 만듦'); });
+const B3_1205=()=>{ fresh(); G.day=G.cal.open+1; G.entryY=G.year; setEntry(G.user); worldReset(); return {U:G.user,A:G.teams.find(t=>t.id!==G.user&&!t.indie).id}; };
+const FREE_1205=()=>{ const p=newPlayer({age:27,isP:false,base:65,pot:65,team:null,pos:'LF'}); p.mil={done:true}; p.freeSince=G.year; p.freeDay=G.day; p.sal=2000; return p; };
+T('[12-05b 예산 #59] 무적 선수 계약도 연봉 예산을 본다(남은 연봉 예산 0이면 거절, AI도 같은 규칙)',()=>{ const {U,A}=B3_1205(); const S=b3Split(U); b3SplitSet(U,{p:0,o:S.o}); worldReset(); const p=FREE_1205(); ok(isFree(p),'준비 실패: 무적 선수 아님');
+  const left0=b3Row(U,'p').left; const why=freeWhy(p,U); ok(why.includes('연봉 예산'),'연봉 예산이 없는데 계약 가능: '+why); const r=signFree(p.id,U); ok(p.team==null&&b3Row(U,'p').left===left0,'연봉 예산을 넘겨 계약됨 '+r);
+  const rA=b3Of(A); const ask=freeAsk(p,A), before=capPayWith(A,null,null,sponSeason()).tot; rA.cutP=(rA.cutP||0)+Math.max(0,b3Allow(A,rA).p-before); ok(freeWhy(p,A).includes('연봉 예산'),'AI 구단은 연봉 예산 없이 계약 가능: '+freeWhy(p,A)+' '+ask); });
+T('[12-05b 예산 #60] 미계약 FA는 보상금만 영입 예산에서, 연봉은 연봉 예산에서 본다',()=>{ const {U,A}=B3_1205(); const p=FREE_1205(); p.faLeft={from:A,g:'B',prev:500,d0:G.day,ask0:600}; const fc=faLeftComp(p,U); ok(fc>0,'준비 실패: 보상금 없음'); const r=b3Of(U); r.uS=b3Allow(U,r).s-fc; worldReset();
+  ok(signFunds(U)===fc,'준비 실패: 영입 예산 '+signFunds(U)+' / '+fc); const why=freeWhy(p,U); ok(!why.includes('보상금')&&!why.includes('영입 예산'),'보상금만큼 영입 예산이 있는데 연봉까지 영입 예산에서 요구: '+why);
+  r.uS+=5; worldReset(); ok(freeWhy(p,U).includes('보상금'),'보상금이 모자라는데 통과'); });
+T('[12-05b 예산 #61] 해외 연수 신청은 운영비(참가비 + 출발 때 동행비)를 확인한다: 운영비 0이면 거절, 바로 하나, 일괄은 남은 만큼만',()=>{ const {U}=B3_1205(); G.day=dnum(G.year,9,15); worldReset(); G.ovs=[]; const L=domestic(U).filter(p=>ovsElig(p,'us')&&!isAway(p)&&!ovsEnlBlock(p,'us')); ok(L.length>=2,'준비 실패: 보낼 선수 부족');
+  const r=b3Of(U); r.cutO=(r.cutO||0)+b3Allow(U,r).o-b3OpsUsed(U,r); worldReset(); const o0=b3Row(U,'o').left; const why=setOvs(L[0].id,'us'); ok(why.includes('운영비'),'운영비 0인데 신청됨: '+why); ok(!(G.ovs||[]).length&&b3Row(U,'o').left===o0,'거절했는데 예약·지출이 남음');
+  r.cutO-=OVS.us.c+OVS.us.fix; worldReset(); ok(setOvs(L[0].id,'us')==='','참가비·동행비만큼 있는데 거절'); ok(setOvs(L[1].id,'us').includes('운영비'),'출발 때 낼 동행비를 빼지 않고 둘째를 받음');
+  const bk=ovsBulk('us',[L[1].id]); ok(bk.n===0,'일괄 신청이 운영비 확인을 건너뜀'); setOvs(L[0].id,null); ok(!(G.ovs||[]).length,'취소 안 됨'); });
+T('[12-05b 예산 #62] 이어받은 해외 연수 예약을 출발 전에 취소하면 현금과 함께 운영비도 한 번만 돌아온다',()=>{ const {U,A}=B3_1205(); G.day=dnum(G.year,9,15); worldReset(); const p=domestic(A).find(q=>ovsElig(q,'us')&&!isAway(q)); ok(p,'준비 실패');
+  ledger(A,'dev',OVS.us.c+OVS.us.fix); G.ovs=[]; G.ovsAi={y:G.year,us:{[A]:[p.id]},fall:{}}; G.user=A; ovsHandOff(U,A); worldReset(); ok(G.ovs.length===1&&G.ovs[0].inh,'준비 실패: 이어받은 예약 없음');
+  const c0=team(A).cash, o0=b3Row(A,'o').left; const r0=__rngCalls(); setOvs(p.id,null); worldReset(); ok(__rngCalls()===r0,'환급이 난수를 씀'); ok(Math.abs(team(A).cash-c0-OVS.us.c)<1e-6,'현금 환급 '+(team(A).cash-c0)); ok(Math.abs(b3Row(A,'o').left-o0-OVS.us.c)<1e-6,'운영비가 돌아오지 않음 '+o0+' → '+b3Row(A,'o').left);
+  setOvs(p.id,null); worldReset(); ok(Math.abs(b3Row(A,'o').left-o0-OVS.us.c)<1e-6,'두 번 돌려받음'); });
+T('[12-05b 예산 #63] 사인 앤 트레이드도 받는 구단의 연봉 예산을 본다(같은 조건의 일반 FA가 막히면 막힌다)',()=>{ const {U,A}=B3_1205(); const p=FREE_1205(); p.faFrom=A; p.faGrade='B'; p.faPrevSal=500; p.ask={annual:600,years:2}; p.ask0=600;
+  G.fa={pool:[p.id],offers:{},ai:{},results:[],outN:{},snt:{},closed:false,start:G.day-50}; const S=b3Split(U); b3SplitSet(U,{p:0,o:S.o}); worldReset(); const o={tid:U,annual:600,years:2};
+  const nf=faFundsCheck(p,o,U), sf=faFundsCheck(p,{...o,snt:{from:A,ret:250}},U); ok(nf&&nf.pay,'준비 실패: 일반 FA가 연봉 예산에 막히지 않음'); ok(sf&&sf.pay,'사인 앤 트레이드는 연봉 예산을 건너뜀');
+  const left0=b3Row(U,'p').left; const res=sntExec(p,{...o,ret:250}); ok(!res&&p.team!==U&&b3Row(U,'p').left===left0,'연봉 예산을 넘긴 사인 앤 트레이드가 성사됨'); });
+T('[12-05b 대출 #64] 대출을 받자마자 갚으면 영입 예산도 그대로(세 번 반복해도), 일부 상환은 그만큼만, 이미 쓴 돈은 되돌리지 않는다(난수 없음)',()=>{ const {U}=B3_1205(); const t=team(U); t.indie=true; delete t.b3; delete t.loans; worldReset(); b3Of(U); const s0=signFunds(U), c0=t.cash, r0=__rngCalls();
+  for(let i=0;i<3;i++){ const l=loanTake(U,'bank',1000,3); ok(typeof l!=='string','준비 실패: 대출 불가 '+l); worldReset(); ok(signFunds(U)===s0+1000,'대출금이 영입 예산에 들어가지 않음'); loanRepay(U,l.id,1000); worldReset(); ok(t.cash===c0&&loanDebt(U)===0,'현금·빚 '+t.cash+' '+loanDebt(U)); ok(signFunds(U)===s0,(i+1)+'번째 바로 갚았는데 영입 예산이 늘어남 '+s0+' → '+signFunds(U)); }
+  ok(__rngCalls()===r0,'난수를 씀'); const l=loanTake(U,'bank',1000,3); loanRepay(U,l.id,400); worldReset(); ok(signFunds(U)===s0+600,'일부 상환이 그만큼만 줄지 않음 '+(signFunds(U)-s0));
+  const r=b3Of(U); r.uS+=signFunds(U); worldReset(); ok(signFunds(U)===0,'준비 실패: 영입 예산 다 씀'); loanRepay(U,l.id,600); worldReset(); ok(signFunds(U)===0&&!l.gS,'이미 쓴 대출금을 갚을 때 영입 예산이 음수가 되거나 남음 '+signFunds(U)); });
+T('[12-05b 미계약 FA #67·#68] 미계약 FA도 외부 FA 영입 한도에 들고(원소속 구단은 예외) 계약하면 한도 수가 늘며, FA 계약으로 기록된다(일반 무적 선수는 아님)',()=>{ const {U,A}=B3_1205(); const mk=()=>{ const p=FREE_1205(); p.faFrom=A; p.svc=10; p.lastFA=G.year-5; p.faN=1; p.faC=false; p.faLeft={from:A,g:'B',prev:100,d0:G.day,ask0:600}; return p; };
+  G.fa={y0:G.year-1,pool:[],results:[],outN:{},closed:true,cap:2,n0:15}; const cap=faCapN(); G.fa.outN[U]=cap; const p=mk(); ok(faOutBlocked(U,p),'준비 실패');
+  const why=freeWhy(p,U); ok(why.includes('명까지만'),'한도를 채웠는데 미계약 FA 계약 가능: '+why); signFree(p.id,U); ok(p.team!==U,'한도를 넘겨 계약됨');
+  ok(!freeWhy(p,A).includes('명까지만'),'원소속 구단도 한도에 막힘'); G.fa.outN[U]=cap-1; worldReset(); const r0=__rngCalls(); const r=signFree(p.id,U); ok(__rngCalls()===r0,'난수를 씀'); ok(p.team===U,'계약 실패: '+r); ok(faOutN(U)===cap,'영입 수가 늘지 않음 '+faOutN(U));
+  ok(p.faC&&p.yrs===1&&p.cyrs===1&&p.lastFA===stoveY()&&p.faN===2,'FA 계약 기록이 없음 '+JSON.stringify([p.faC,p.yrs,p.lastFA,p.faN])); ok(ctText(p).includes('FA'),'계약 표시 '+ctText(p));
+  const q=FREE_1205(); const f0=q.faC, n0=q.faN, l0=q.lastFA; signFree(q.id,U); ok(q.team===U&&q.faC===f0&&q.faN===n0&&q.lastFA===l0&&faOutN(U)===cap,'일반 무적 선수를 FA 계약으로 기록함'); });
+T('[12-05b 2차 드래프트 복귀 옵션 #69] 정규시즌 뒤 의무 등록 미달로 돌아온 선수의 구단 연장 옵션을 바로 묻고, 같은 질문을 두 번 만들지 않는다',()=>{ const {U,A}=B3_1205(); G.day=G.cal.end; const p=domestic(A).find(q=>!q.foreign&&!q.isP); p.faC=true; p.yrs=1; p.ctT=A; p.cOpt={y:2,a:500,at:G.year};
+  G.evs=[]; cOptAsk(); ok(!G.evs.some(e=>e.k==='copt'&&e.data.pid===p.id),'준비 실패: 다른 구단 선수에게 물음'); G.day++; const o={y:G.year-2,from:U,to:A,dt:A,fee:400,need:50,reg:0,rd:1}; sdBackDo(p,o,true);
+  ok(p.team===U&&p.cOpt&&p.cOpt.y===2,'준비 실패: 복귀·옵션 승계 '+p.team); ok(G.evs.filter(e=>e.k==='copt'&&e.data.pid===p.id).length===1,'돌아온 선수의 옵션을 묻지 않음'); cOptAsk(); ok(G.evs.filter(e=>e.k==='copt'&&e.data.pid===p.id).length===1,'같은 옵션 질문을 두 번 만듦'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

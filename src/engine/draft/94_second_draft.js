@@ -100,7 +100,8 @@ function sdBackDo(p,o,back){
   sdObMark(p,o,back?'back':'free');
   if(back){ const r=Math.round(o.fee/2); payOut(o.from,r,'comp'); payIn(o.dt??o.to,r); /* 반환은 처음 2차 지명 두 구단 사이(KBO 규약) */ termsCarry(p,o.from); /* 지명 이적 때처럼 남은 계약 조건(옵션·거부권)은 이어진다(검수 11-06) */ p.listed=false; if(o.to===G.user&&G.lineup)for(const k in G.lineup)if(G.lineup[k]===p.id)delete G.lineup[k];
       story(p,`2차 드래프트 의무 등록(1군 ${o.need}일) 미달로 ${tname(o.from)} 복귀`,'move'); mvLog('2차 드래프트',p,o.to,o.from,`의무 등록 미달 복귀 · 양도금 반환 ${money(r)}`,r);
-      if(o.to===G.user||o.from===G.user||o.dt===G.user)note('드래프트',`${p.name}이(가) 2차 드래프트 의무 등록(두 시즌 중 한 시즌 1군 ${o.need}일)을 채우지 못해 ${tname(o.from)}(으)로 돌아갑니다. 양도금 절반 ${money(r)}을(를) ${tname(o.from)}이(가) ${tname(o.dt??o.to)}에 돌려줍니다.`,p.id); }
+      if(o.to===G.user||o.from===G.user||o.dt===G.user)note('드래프트',`${p.name}이(가) 2차 드래프트 의무 등록(두 시즌 중 한 시즌 1군 ${o.need}일)을 채우지 못해 ${tname(o.from)}(으)로 돌아갑니다. 양도금 절반 ${money(r)}을(를) ${tname(o.from)}이(가) ${tname(o.dt??o.to)}에 돌려줍니다.`,p.id);
+      if(p.team===G.user&&G.cal&&G.day>=G.cal.end&&G.rolled!==G.year)try{ cOptAsk([p.id]); }catch(e){} /* review 12-05 #69: he came back after the season-end option scan; ask our club's option decision now (as when taking over a club after the season) */ }
     else { const c=relCost(p).tot; payOut(o.to,c,'rel'); if(o.to===G.user&&G.lineup)for(const k in G.lineup)if(G.lineup[k]===p.id)delete G.lineup[k]; /* 일반 방출과 같은 보장계약 정산(검수 11-09f) */
       toFree(p,`2차 드래프트 의무 등록 미달 · ${tname(o.from)} 복귀 거부`,c,true); if(o.to===G.user)note('드래프트',`${p.name}이(가) 의무 등록을 채우지 못했고 ${tname(o.from)}이(가) 복귀를 원하지 않아 자유계약 선수가 됐습니다.${c?` 남은 보장계약 정산금 ${money(c)}을(를) 지급합니다.`:''}`,p.id); }
 }

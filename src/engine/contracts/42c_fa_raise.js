@@ -62,7 +62,9 @@ function faRzDaily(p,day){ const F=G.fa, Z=faRzS(), id=p.id; if(p.foreign)return
     if(Z.dl[id]==null&&Z.st[id]!=null&&live>=1&&(sty==='hard'||sty==='fast'||agTier(p)==='star'&&sty==='auction')&&R()<.25){ Z.dl[id]=day+ri(4,7); faRzLog(id,`에이전트: ${dsh(Z.dl[id])}까지 최종 조건을 받겠다`); if(U!=null&&faRzUserIn(p))faRzTell(p,`${p.name} 건: ${dsh(Z.dl[id])}까지 답을 주십시오`,`${p.name} 측은 ${dsh(Z.dl[id])}까지 들어온 조건 가운데 가장 나은 곳과 계약하겠다고 합니다. 그 전에 조건을 올리거나 더하실지 정해 주십시오.${faRzStand(p)}`,true); }
     if(ev.length&&U!=null&&faRzUserIn(p))faRzRelay(p,ev);
     if(ev.some(e=>e.kind==='raise')&&U!=null&&faRzUserIn(p)&&!Z.mp[id]&&R()<(sty==='auction'||sty==='hard'?.45:.25))faRzPress(p,ev.filter(e=>e.kind==='raise').slice(-1)[0]); }); }
-function faRzStand(p){ const F=G.fa, uo=faOfferLive(p.id)?F.offers[p.id]:null; if(!uo)return ''; const rv=faRzBest(p,G.user); if(!rv)return ' 지금은 단장님 제안이 가장 좋습니다.'; const mine={tid:G.user,annual:uo.annual,years:uo.years,...(uo.terms?{terms:uo.terms}:{})}; return faScore(p,mine)>=faScore(p,rv)?' 지금은 단장님 제안이 앞섭니다.':' 지금은 단장님 제안이 밀립니다.'; }
+/* 12-05b playtest: the rival the player actually prefers (faScore: money x club appeal, home, agent), not the richest offer. The agent's 앞섭니다/밀립니다 and our raise use it; AI raises keep faRzBest. No RNG */
+function faRzTop(p){ const ai=(G.fa&&G.fa.ai&&G.fa.ai[p.id])||{}; return faBestOf(p,Object.entries(ai).filter(([k,o])=>o&&+k!==G.user).map(([k,o])=>({tid:+k,annual:o.annual,years:o.years})).filter(o=>faAiOk(o.tid,p,o))); }
+function faRzStand(p){ const F=G.fa, uo=faOfferLive(p.id)?F.offers[p.id]:null; if(!uo)return ''; const rv=faRzTop(p); if(!rv)return ' 지금은 단장님 제안이 가장 좋습니다.'; const mine={tid:G.user,annual:uo.annual,years:uo.years,...(uo.terms?{terms:uo.terms}:{})}; return faScore(p,mine)>=faScore(p,rv)?' 지금은 단장님 제안이 앞섭니다.':' 지금은 단장님 제안이 밀립니다.'; }
 function faRzTell(p,subj,body,imp){ const ag=agNeg(p); const Z=faRzS(); Z.rl[p.id]=G.day; mail(ag.self?p.name:`${ag.name} 에이전트`,subj,body,{imp:!!imp,kind:'FA',ref:p.id,acts:[{l:'조건 올리기',a:'faRaise',v:p.id},{l:'협상실 열기',a:'faOpen',v:p.id},{l:'포기',a:'faQuit',v:p.id}]}); }
 /* the agent relays a rival opening/raise: "○○ 구단이 연 X억 4년을 제시했습니다" (club named when the agent trusts us, rel>=40) */
 function faRzRelay(p,ev){ const F=G.fa, Z=faRzS(), id=p.id; if(Z.rl[id]===G.day)return; const sl=(G.shortlist||[]).includes(id)||mreqOpen('fa').some(r=>r.data&&r.data.pid===id); if(!F.warned||!F.warned[id]){ if(!faOfferLive(id)&&(sl||p.faFrom===G.user))return; } /* the first rival offer is already announced by the existing FA warning */
@@ -93,7 +95,7 @@ function faRzInt(id){ const F=G.fa, p=G.players[id]; if(!F||F.closed||!p||p.team
 /* opening price: a feeler a little under the ask (the agent answers through the normal negotiation) */
 function faRzOpenO(p){ return {annual:round5(Math.max(MIN_SAL,p.ask.annual*.92)),years:p.ask.years}; }
 /* raise: beat the best rival offer (agMatchOffer), else +5% on our offer, else the ask itself */
-function faRzRaiseO(id){ const p=G.players[id], F=G.fa; if(!p)return null; const uo=F.offers[id]; const rv=faRzBest(p,G.user); const mine=uo&&!uo.rej?{tid:G.user,annual:uo.annual,years:uo.years}:null;
+function faRzRaiseO(id){ const p=G.players[id], F=G.fa; if(!p)return null; const uo=F.offers[id]; const rv=faRzTop(p); const mine=uo&&!uo.rej?{tid:G.user,annual:uo.annual,years:uo.years,...(uo.terms?{terms:uo.terms}:{})}:null;
   if(rv&&(!mine||faScore(p,mine)<faScore(p,rv))){ const m=agMatchOffer(id); if(m)return {annual:m.annual,years:m.years}; }
   if(uo)return {annual:round5(Math.max(uo.annual*1.05,uo.annual+5)),years:uo.years}; return {annual:p.ask.annual,years:p.ask.years}; }
 function faRzAct(id,k){ const p=G.players[id]; if(!p||!G.fa||G.fa.closed||p.team!=null||G.unemp)return {msg:'이미 계약했거나 협상할 수 없는 선수입니다.'}; const o=k==='open'?faRzOpenO(p):faRzRaiseO(id); if(!o)return {msg:'제시할 수 없습니다.'};
