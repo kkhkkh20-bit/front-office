@@ -17957,7 +17957,7 @@ const ORDER=['C','SS','CF','2B','3B','RF','LF','1B','DH'];
    (world build, pre-season) so new worlds and spring games match. Shared by makeLineup and the rest-day replacement in gameSide. */
 function posFitPen(p,pos){ if(pos==='DH')return p.pos==='C'?1:0; if(p.pos===pos)return 0; if(p.pos==='C')return 400; /* 포수는 포수·지명만(다른 자리는 대안이 아예 없을 때뿐). 40이면 방망이가 아주 좋은 포수가 코너 외야로 나갔다 */
   const e=(pexpOf(p)[pos]||0)/100; const IF=['2B','SS','3B'], OF=['LF','CF','RF']; const cross=(IF.includes(p.pos)&&OF.includes(pos))||(OF.includes(p.pos)&&IF.includes(pos))||(p.pos==='1B'&&pos!=='DH');
-  const nw=lnNewOn(), b=pos==='C'?40:pos==='1B'?(OF.includes(p.pos)&&!WORLD_BUILD?12:3):cross?(nw?32:16):nw?(pos==='SS'?12:pos==='CF'?10:OF.includes(pos)?2:8):(OF.includes(pos)?2:4);
+  const nw=lnMgrOn(), b=pos==='C'?40:pos==='1B'?(OF.includes(p.pos)&&!WORLD_BUILD?12:3):cross?(nw?32:16):nw?(pos==='SS'?12:pos==='CF'?10:OF.includes(pos)?2:8):(OF.includes(pos)?2:4);
   return e>=.5?Math.min(1,b):b-(b-1)*e/.5; } /* cafe 11-22: outfielders need some 1B practice first (12 -> 1 at 50 experience); infielders keep 3. 같은 무리(내야끼리·외야끼리) 이동은 쉽고, 내야↔외야는 경험 없이는 꺼린다 */
 function makeLineup(tid,pool){
   const bats=(pool||actOf(tid)).filter(p=>!p.isP&&healthy(p));
@@ -17975,7 +17975,11 @@ function makeLineup(tid,pool){
   const fitPen=(p,pos)=>cHere&&pos==='C'&&p.pos!=='C'?400:fitPen0(p,pos);
   const lean=teamLean(tid); const pb=p=>polBonus(tid,p,lean); const wD=mgrDefW(tid);
   const open=new Set(ORDER.filter(pos=>!ln[pos]));
-  const mf=wD/.38; const SC=new Map(); for(const p of bats){ const o=offV(p)*1.25, ex=promo(p)+pb(p)+rpB(tid,p,'B'); const m={}; for(const pos of ORDER)m[pos]=(pos==='DH'?o:o+(defAt(p,pos)-DAVG[pos])*DWR0[pos]*mf)+ex-fitPen(p,pos)+(typeof posAskB==='function'?posAskB(tid,p,pos):0); /* 단장 포지션 기용 건의를 감독이 받아들이면 그 자리 쪽으로 */ SC.set(p.id,m); }
+  /* 12-05 cafe: defense-first managers (mf up to 1.6) moved good gloves to positions they never played, because the glove's credit above the
+     position average grew with mf while the familiarity penalty did not. Credit above average at a foreign position now needs experience there
+     (full at 50, none at 0); a below-average glove still costs in full. Off while the world is built */
+  const gate=lnMgrOn(), dCred=(p,pos)=>{ const d=defAt(p,pos)-DAVG[pos]; if(!gate||d<=0||p.pos===pos)return d; return d*clamp((pexpOf(p)[pos]||0)/50,0,1); };
+  const mf=wD/.38; const SC=new Map(); for(const p of bats){ const o=(offV(p)+mgrForm(tid,p))*1.25, ex=promo(p)+pb(p)+rpB(tid,p,'B')+youthB(tid,p,'B'); /* 12-05 youthB: out of the race, prospects play */ /* 12-05: this season's form (mgrForm) */ const m={}; for(const pos of ORDER)m[pos]=(pos==='DH'?o:o+dCred(p,pos)*DWR0[pos]*mf)+ex-fitPen(p,pos)+(typeof posAskB==='function'?posAskB(tid,p,pos):0); /* 단장 포지션 기용 건의를 감독이 받아들이면 그 자리 쪽으로 */ SC.set(p.id,m); }
   while(open.size){ let bp=null,bq=null,bs=-1e9;
     for(const pos of open){ if(pos==='DH'&&open.size>1)continue; for(const p of bats){ if(used.has(p.id))continue; const s=SC.get(p.id)[pos]; if(s>bs){bs=s;bp=pos;bq=p;} } }
     if(!bq)break; ln[bp]=bq; used.add(bq.id); open.delete(bp); }
@@ -18025,18 +18029,56 @@ function entryPerfOf(p,h,lv){ if(!h)return 0; const L=EP_LG[lv];
   const n=h.pa||0; if(n<(lv==='1군'?60:30))return 0; return (bRate(h).ops-posOpsBar(p,L.ops))/.12*n/(n+150); } /* owner 11-29: key-position defenders are measured against a lower bar (12_foreign posOpsBar) */
 function entryPerf(tid,p){ if(period()!=='season')return 0; try{ if(!p.e1)return clamp(entryPerfOf(p,seasonTotalT(p,G.year,'퓨처스',tid),'퓨처스')*1.5,-.75,1.5);
   return clamp(entryPerfOf(p,seasonTotalT(p,G.year,'1군',tid),'1군')*1.2,-1,0); }catch(e){ return 0; } }
-/* 확대 엔트리 첫 기회(11-17 드래프트 보정): 실제 KBO는 지명 선수 3분의 2가 1군 무대를 밟는다.
-   - KCI 논문 "신인 드래프트 이후 프로야구선수의 1군 지위 성취가능성과 프로 지위 유지가능성 분석": 2010~2013 지명 320명 8년 추적, 66%가 1군 경험
-   - yagoonara.com 드래프트 정리(확인 못 함): 2010~2020 지명 952명 중 607명(63.8%) 1군 데뷔, 1라운드 103명 중 98명(95.1%)
-   - 한겨레 김양희 칼럼(2021): 2020 지명 110명 중 46명이 약 1.7시즌 안에 1군, 2019 지명은 47명
-   게임은 1군 등록이 능력순이라 하위 지명은 1군을 거의 못 밟았다(지명 전체 약 32%). 확대 엔트리(9월) 동안 1군 경험이 없는 젊은 선수(지명·입단 6년 안, 26세 이하)에게
-   1군 자리 DEBUT_N개를 먼저 준다(entryManage). 1군에 한 번 서면 다음 후보와 바꾼다. 주전·선발·필승조·포수 2명은 건드리지 않는다. 모든 구단 같은 식.
-   (기용 점수에 가산 8을 더하는 첫 판은 2군 하위권과 차이가 커서 9월 1군 경험이 구단당 한 해 1명 늘어나는 데 그쳤다) */
+/* Manager form (12-05 playtest: a 2군 hitter with OPS 1.05 never came up while a 1군 regular with OPS ~.5 played all season; a 12억 import sat
+   on the bench). The manager blends the ratings with this season's results for lineups, call-ups and send-downs. Results are read against what the
+   ratings predict (one season of all clubs, 2 seeds: 1군 OPS .757+.0156*(offV-50.7), 퓨처스 .825+.011*(offV-36.6); ERA 1군 4.28-.108*(spV-55.1),
+   퓨처스 5.83-.136*(spV-35.7)) and turned back into rating points, trusted by sample size (PA/(PA+250), outs/(outs+300); 퓨처스 at half weight).
+   A player who hits as his ratings say gets 0; a slumping regular drops up to 6 points, a hot 2군 bat gains up to 5. An import gets the benefit of the
+   doubt until his 1군 sample speaks (real clubs play the player they paid for): up to +3 points by salary, fading with PA/(PA+120).
+   Units: batters offV points, pitchers spV/penV points. Same rule for every club (the user's manager too), no RNG, regular season and postseason only,
+   off while the world is built so new worlds match. The 11-14 entryPerf (absolute OPS vs league, +-1.5) is replaced by this in entryVal. */
+const MF={b1:[.757,.0156,50.7],bF:[.825,.011,36.6],p1:[4.28,.108,55.1],pF:[5.83,.136,35.7]};
+const mgrFormOn=()=>!(WORLD_BUILD>0)&&(period()==='season'||period()==='post');
+let _mfG=null,_mfC=null;
+/* this season's 1군/퓨처스 rate and sample for this club, cached by the rows' sample sizes (so a new game line or an edited row is seen at once) */
+function mgrFormRows(tid,p){ let sig=''; for(const h of p.hist||[])if(h.y===G.year&&h.t===tid&&!h.y2&&(h.lvl==='1군'||h.lvl==='퓨처스'))sig+=(h.lvl==='1군'?'A':'F')+(p.isP?h.outs||0:h.pa||0)+':'+(p.isP?h.er||0:h.h||0)+',';
+  if(_mfG!==G||_mfC.size>20000){ _mfC=new Map(); _mfG=G; } const ck=G.year+':'+tid+':'+p.id+':'+sig; let r=_mfC.get(ck); if(r)return r;
+  const st=lv=>{ const h=sig.includes(lv==='1군'?'A':'F')?seasonTotalT(p,G.year,lv,tid):null; return !h?{n:0,x:0}:p.isP?{n:h.outs||0,x:h.outs?pRate(h).era:0}:{n:h.pa||0,x:h.pa?bRate(h).ops:0}; };
+  r={a:st('1군'),f:st('퓨처스')}; _mfC.set(ck,r); return r; }
+function mgrForm(tid,p){ if(!p||!p.r||tid==null||!mgrFormOn())return 0; let v=0; try{ v=mgrForm0(tid,p); }catch(e){ v=0; } return Number.isFinite(v)?v:0; }
+function mgrForm0(tid,p){ const R=mgrFormRows(tid,p), n1=R.a.n, nF=R.f.n; let v=0, w1=0;
+  if(!p.isP){ const o=offV(p), gap=(x,[a,s,m])=>(x-a)/s-(o-m); if(n1>=40){ w1=n1/(n1+250); v+=w1*gap(R.a.x,MF.b1); }
+    if(nF>=30)v+=(1-w1)*nF/(nF+250)*.5*gap(R.f.x,MF.bF); v=clamp(v,-6,5); }
+  else{ const o=isSPr(p)?spV(p):penV(p), gap=(x,[a,s,m])=>(a-x)/s-(o-m); if(n1>=45){ w1=n1/(n1+300); v+=w1*gap(R.a.x,MF.p1); }
+    if(nF>=24)v+=(1-w1)*nF/(nF+300)*.5*gap(R.f.x,MF.pF); v=clamp(v,-5,4); }
+  if(p.foreign&&p.team===tid)v+=clamp((p.sal||0)/1000,0,1.5)*2*(1-n1/(n1+(p.isP?150:120)));
+  return v; }
+/* 9월 확대 엔트리(owner 12-05, replaces the 11-17 forced "첫 1군 기회" that filled every extra spot with rookies who rotated out after one game).
+   Nobody is obliged to register rookies; the expanded roster is for the pennant push.
+   - Clubs in the race fill the extra spots by value and need (bullpen arms first, a 3rd catcher, then the best bat: entryVal already counts a pinch
+     runner, prRoleV). At most one first call-up (debutDue) at a time; a first-look player who has not played within 10 days goes back down.
+     Real KBO: 2025 한화 2 pitchers + a catcher; 2023 LG 2 infielders, a catcher, 2 pitchers; 2024 한화 4 incl. one first call-up.
+   - Clubs out of the race (mathematically, or 8+ games behind 5th with under 20% of the season left), AI clubs in rebuild mode and a user club whose
+     manager pledged youth (mplOn('youth')) give prospects real experience once the standings are settled ("하위권팀은 순위 결정되면 아예 유망주들
+     경험치 먹이기도 해"): up to DEBUT_N young players (24 or younger, or debutDue) are called up and stay up, and they get starts (YOUTH_LB in the
+     lineup, YOUTH_SB in the rotation pick).
+   debutDue (1군 경험 없는 지명·입단 6년 안, 26세 이하) is unchanged. Same rule for every club, no RNG, off while the world is built. */
 const DEBUT_N=ENTRY_EXP; /* 확대 엔트리 인원만큼(KBO 9월 확대 5명) */
-const debutOn=()=>period()==='season'&&entryLimit()>=ENTRY_BASE+ENTRY_EXP;
+const debutOn=()=>!(WORLD_BUILD>0)&&period()==='season'&&entryLimit()>=ENTRY_BASE+ENTRY_EXP;
 function debutDue(p){ if(p.d1g||p.foreign||p.age>26||p.ys)return false; const y0=p.draft?p.draft.y:p.tryS?p.tryS.y:p.joinY; if(y0==null||G.year-y0>6)return false;
   if((p.hist||[]).some(h=>h.lvl==='1군'&&(h.g||0)>0)){ p.d1g=1; return false; } return true; }
-function entryVal(tid,p,lean){ const f=p.sf&&p.sf.y===G.year?(p.sf.v+(p.sf.m||0))*.6:0; const yb=tid===G.user&&p.age<=24&&mplOn('youth')&&!p.e1&&(()=>{ const h=seasonTotalT(p,G.year,'퓨처스',tid); /* 이 구단 퓨처스 기록만(검수 11-09zx) */ return h&&(p.isP?h.outs>=30&&pRate(h).era<=3.8:h.pa>=40&&bRate(h).ops>=.76); })()?3:0; return yb+entryPerf(tid,p)+(p.isP?(isSPr(p)?spV(p)+2:penV(p)):offV(p)*(1-mgrDefW(tid)*.74)+p.r.def*mgrDefW(tid)*.74)+polBonus(tid,p,lean)+(p.roleProm&&rpromK(tid,p)?30:0)+f-(p.fat||0)/25+prRoleV(tid,p) }
+/* out of the postseason race: no way into the top 5 even winning out (win%, ties excluded, as psClinched), or 8+ games behind 5th with <20% left */
+function raceOut(tid){ const R=G.sea&&G.sea.rec; if(!R||!R[tid])return false; const teams=seaTeams(); if(teams.length<=5)return false; const N=seasonG(), gp=r=>r.w+r.l+(r.t||0), me=R[tid], left=Math.max(0,N-gp(me));
+  const hi=(me.w+left)/Math.max(1,me.w+me.l+left); const above=teams.filter(t=>{ const r=R[t.id]; if(t.id===tid||!r)return false; return r.w/Math.max(1,r.w+r.l+Math.max(0,N-gp(r)))>hi; }).length; if(above>=5)return true;
+  const pct=r=>r.w/Math.max(1,r.w+r.l), others=teams.filter(t=>t.id!==tid&&R[t.id]).map(t=>R[t.id]).sort((a,b)=>pct(b)-pct(a)), fifth=others[4]; if(!fifth)return false;
+  const gb=((fifth.w-me.w)+(me.l-fifth.l))/2; return left<N*.2&&gb>=8; }
+/* contender: one first call-up per season (p.fcuY marks him, set in entryManage); no RNG */
+function fcuBlock(tid,p){ return debutOn()&&!youthOn(tid)&&debutDue(p)&&playersOf(tid).some(q=>q!==p&&q.fcuY===G.year); }
+function youthOn(tid){ if(!debutOn())return false; const t=team(tid); return raceOut(tid)||(tid===G.user?mplOn('youth'):!!(t&&t.mode==='rebuild')); }
+const youthCand=p=>!p.isP?(p.age<=24||debutDue(p)):(p.age<=24||debutDue(p)); /* who counts as a prospect to look at */
+const YOUTH_LB=5, YOUTH_SB=4;
+function youthB(tid,p,k){ if(!p||p.foreign||p.age>24||!(p.pot>=ovr(p)+4)||!youthOn(tid))return 0; return k==='SP'?YOUTH_SB:YOUTH_LB; }
+function entryVal(tid,p,lean){ const f=p.sf&&p.sf.y===G.year?(p.sf.v+(p.sf.m||0))*.6:0; const yb=tid===G.user&&p.age<=24&&mplOn('youth')&&!p.e1&&(()=>{ const h=seasonTotalT(p,G.year,'퓨처스',tid); /* 이 구단 퓨처스 기록만(검수 11-09zx) */ return h&&(p.isP?h.outs>=30&&pRate(h).era<=3.8:h.pa>=40&&bRate(h).ops>=.76); })()?3:0; return yb+mgrForm(tid,p)*(p.isP?1:1-mgrDefW(tid)*.74)+(p.isP?(isSPr(p)?spV(p)+2:penV(p)):offV(p)*(1-mgrDefW(tid)*.74)+p.r.def*mgrDefW(tid)*.74)+polBonus(tid,p,lean)+(p.roleProm&&rpromK(tid,p)?30:0)+f-(p.fat||0)/25+prRoleV(tid,p) }
 /* 대주자 요원(카페 11-24·구단주: 대주자로 뽑는 게 아니라 발 빠르고 어리고 기본기 있는 선수를 1군 벤치에 둔다). 27세 이하·주력 58 이상·수비 42 이상 야수에게
    1군 등록 점수를 더 준다(최대 약 6, 작전 성향 높은 감독일수록). 세계 만들기 중 없음, 난수 없음, 모든 구단 같은 규칙 */
 function prRoleV(tid,p){ if(p.isP||!p.r||WORLD_BUILD>0||p.age>27||(p.r.spd??0)<58||(p.r.def??0)<42)return 0; const m=G.mgr&&G.mgr[tid]; const sm=!m||m.interim?50:(mgrAttr(m),m.small??50); return clamp((p.r.spd-55)*.5,0,6)*clamp(.6+(sm-50)/80,.3,1.1); }
@@ -18055,6 +18097,25 @@ function futLn(p){ const h=seasonTotal(p,G.year,'퓨처스'); if(!h)return ''; r
 const isC=p=>!p.isP&&p.pos==='C', cN=L=>L.filter(p=>isC(p)&&healthy(p)).length; /* 포수 보호는 뛸 수 있는 포수만 센다(검수 11-09zh) */
 /* 포수가 아닌 선수를 올리려고 1군 포수를 2명 아래로 내리지 않는다(자동 등록·단장 콜업 공통, 검수 11-09) */
 const cProt=(x,c,L)=>isC(x)&&!isC(c)&&cN(L)<=2;
+/* 12-05 playtest: an AI 1군 carried 5 catchers and 2 outfielders for months (bench picks and swaps went by value alone; a catcher's glove lifts his value
+   though he plays nowhere else). The manager keeps a playable bench: at most 3 catchers, at least 4 outfielders and 5 infielders (1B included) when 2군
+   has them. A player counts for a group by his position or a trained one (subsOf, experience 50+). Every club (the user's manager too), no RNG, off while
+   the world is built so new worlds match. */
+const SHAPE_G={IF:['1B','2B','3B','SS'],OF:['LF','CF','RF']}, SHAPE_MIN={IF:5,OF:4}, C_MAX=3;
+const shapeCan=(p,g)=>!p.isP&&p.pos!=='C'&&(SHAPE_G[g].includes(p.pos)||subsOf(p).some(k=>SHAPE_G[g].includes(k)));
+const shapeN=(L,g)=>L.filter(p=>healthy(p)&&shapeCan(p,g)).length;
+/* moving inn up (and out down) keeps the bench shape: no 4th catcher, and a group at or under its minimum does not lose a man */
+function shapeOk(ent,inn,out){ if(WORLD_BUILD>0)return true; if(inn&&isC(inn)&&!(out&&isC(out))&&ent.filter(isC).length>=C_MAX)return false;
+  if(out&&!out.isP&&healthy(out))for(const g in SHAPE_G)if(shapeCan(out,g)&&!(inn&&shapeCan(inn,g))&&shapeN(ent,g)<=SHAPE_MIN[g])return false; return true; }
+function entryShapeFix(tid,PS,v,moves){ if(WORLD_BUILD>0)return 0; let n=0;
+  for(let it=0;it<6;it++){ const ent=PS.filter(p=>p.e1), d=depth(tid), core=new Set([...d.start,...d.sp,...d.pen.slice(0,4)].map(p=>p.id)), up=PS.filter(p=>canUp(p)&&!p.isP);
+    let out=null, inn=null, why='';
+    if(ent.filter(isC).length>C_MAX){ out=ent.filter(p=>isC(p)&&!core.has(p.id)).sort((a,b)=>Number(healthy(a))-Number(healthy(b))||v(a)-v(b))[0]; const short=Object.keys(SHAPE_G).filter(g=>shapeN(ent,g)<SHAPE_MIN[g]);
+      inn=up.filter(p=>!isC(p)).sort((a,b)=>short.filter(g=>shapeCan(b,g)).length-short.filter(g=>shapeCan(a,g)).length||v(b)-v(a))[0]; why='포수 과다'; }
+    else for(const g of ['OF','IF']){ if(shapeN(ent,g)>=SHAPE_MIN[g])continue; inn=up.filter(p=>shapeCan(p,g)).sort((a,b)=>v(b)-v(a))[0]; if(!inn)continue;
+      out=ent.filter(p=>!p.isP&&!core.has(p.id)&&!shapeCan(p,g)&&(isC(p)?cN(ent)>2:true)&&shapeOk(ent,inn,p)).sort((a,b)=>Number(healthy(a))-Number(healthy(b))||v(a)-v(b))[0]; why=g==='OF'?'외야 자원 부족':'내야 자원 부족'; if(out)break; }
+    if(!out||!inn)break; out.e1=false; out.downDay=G.day; inn.e1=true; inn.upDay=G.day; n++; moves.push(`${out.name} 말소 · ${inn.name} 콜업(${why}${futLn(inn)})`); }
+  return n; }
 function entryManage(tid,weekly,quiet){ if(!entryOn())return; if(psEntryOpen(tid)===false)return; /* KBO: no entry change mid-series, AI and user alike (owner 11-27) */ const lim=entryLimit(); const lean=teamLean(tid); const VM=[new Map(),new Map()]; const v=p=>{ const M=VM[p.e1?1:0]; let x=M.get(p.id); if(x===undefined){ x=entryVal(tid,p,lean); M.set(p.id,x); } return x; }; /* 성능: 기용 점수는 한 번 호출 안에서 선수·1군 여부마다 한 번만(entryVal이 1군 여부를 본다) */ const PS=playersOf(tid); /* 이 안에서는 소속이 바뀌지 않는다: 명단은 한 번만 */ const moves=[];
   for(const p of PS)if(p.e1&&(p.injOut>3||p.ys||p.hold||p.susp>G.day||p.boy>G.day||(p.isP&&rpPlanOf(tid,p)==='sp2')||!psOk(p))){ p.e1=false; p.downDay=G.day; moves.push(`${p.name} 말소(${p.injOut>3?'부상':p.ys?'육성':p.boy>G.day?'훈련 불참':p.hold?'연봉 미계약':p.susp>G.day?'출장 정지':!psOk(p)?'포스트시즌 등록 마감 뒤 영입':'2군 선발 수업'})`); } /* 미계약·출장 정지 선수가 1군 자리를 차지하지 않게(검수 11-07) */
   let ent=PS.filter(p=>p.e1);
@@ -18063,16 +18124,21 @@ function entryManage(tid,weekly,quiet){ if(!entryOn())return; if(psEntryOpen(tid
   for(let g=0;g<9&&ent.filter(p=>!p.isP&&healthy(p)).length<9;g++){ const c=PS.filter(p=>canUp(p)&&!p.isP).sort((a,b)=>v(b)-v(a))[0]; if(!c)break;
     if(ent.length>=lim){ const d=depth(tid); const out=ent.filter(p=>!p.isP&&!healthy(p)).sort((a,b)=>v(a)-v(b))[0]||ent.filter(p=>p.isP&&!d.sp.includes(p)&&!d.pen.slice(0,4).includes(p)).sort((a,b)=>v(a)-v(b))[0]; if(!out)break; out.e1=false; out.downDay=G.day; ent=ent.filter(p=>p!==out); moves.push(`${out.name} 말소(${healthy(out)?'야수 자리 확보':'부상'})`); }
     c.e1=true; c.upDay=G.day; ent.push(c); moves.push(`${c.name} 콜업(건강한 야수 9명 채우기${futLn(c)})`); }
-  while(ent.length<lim){ const np=ent.filter(p=>p.isP).length; const needP=np<Math.round(lim*.5); const pool=PS.filter(canUp);
-    const c=pool.filter(p=>p.isP===needP).sort((a,b)=>v(b)-v(a))[0]||pool.sort((a,b)=>v(b)-v(a))[0]; if(!c)break; c.e1=true; c.upDay=G.day; ent.push(c); moves.push(`${c.name} 콜업(${c.isP?'투수':'야수'} 빈자리 보충${futLn(c)})`); }
-  if(debutOn()){ const due=PS.filter(p=>p.e1&&debutDue(p)).length; if(due<DEBUT_N){ const d=depth(tid); const core=new Set([...d.start,...d.sp,...d.pen.slice(0,4)].map(p=>p.id)); /* 확대 엔트리 첫 기회(위 DEBUT_N) */
-      const C=PS.filter(p=>canUp(p)&&debutDue(p)).sort((a,b)=>v(b)-v(a)).slice(0,DEBUT_N-due);
-      for(const c of C){ ent=PS.filter(p=>p.e1); const out=ent.filter(p=>!core.has(p.id)&&!debutDue(p)&&!cProt(p,c,ent)&&G.day-(p.upDay||0)>=3).sort((a,b)=>v(a)-v(b))[0]; if(!out)break;
-        out.e1=false; out.downDay=G.day; c.e1=true; c.upDay=G.day; moves.push(`${out.name} 말소 · ${c.name} 콜업(확대 엔트리 첫 1군 기회${futLn(c)})`); } ent=PS.filter(p=>p.e1); } }
+  while(ent.length<lim){ const np=ent.filter(p=>p.isP).length; const xp=debutOn()&&!youthOn(tid); /* 12-05 expanded roster, in the race: by need (arms to 16, a 3rd catcher), at most one first call-up */
+    const needP=xp?np<16:np<Math.round(lim*.5), needC=xp&&!needP&&ent.filter(isC).length<3; const pool=PS.filter(p=>canUp(p)&&!(xp&&debutDue(p)&&ent.some(debutDue))&&!fcuBlock(tid,p));
+    const pool2=pool.filter(p=>shapeOk(ent,p,null)&&(!needC||isC(p))); const c=pool2.filter(p=>p.isP===needP).sort((a,b)=>v(b)-v(a))[0]||pool2.sort((a,b)=>v(b)-v(a))[0]||pool.sort((a,b)=>v(b)-v(a))[0]; if(!c)break; c.e1=true; c.upDay=G.day; ent.push(c); moves.push(`${c.name} 콜업(${c.isP?'투수':'야수'} 빈자리 보충${futLn(c)})`); }
+  if(debutOn()&&!WORLD_BUILD){ const yo=youthOn(tid), d=depth(tid), core=new Set([...d.start,...d.sp,...d.pen.slice(0,4)].map(p=>p.id)); /* 9월 확대 엔트리(위 DEBUT_N 설명) */
+    if(yo){ const isY=p=>p.e1&&!core.has(p.id)&&!p.foreign&&!p.ys&&youthCand(p); const due=PS.filter(isY).length; /* out of the race / rebuild: prospects up and staying */
+      const C=PS.filter(p=>canUp(p)&&!p.foreign&&youthCand(p)).sort((a,b)=>(b.pot-a.pot)||v(b)-v(a)).slice(0,Math.max(0,DEBUT_N-due));
+      for(const c of C){ ent=PS.filter(p=>p.e1); const out=ent.filter(p=>!core.has(p.id)&&!youthCand(p)&&!cProt(p,c,ent)&&shapeOk(ent,c,p)&&G.day-(p.upDay||0)>=3).sort((a,b)=>v(a)-v(b))[0]; if(!out)break;
+        out.e1=false; out.downDay=G.day; c.e1=true; c.upDay=G.day; moves.push(`${out.name} 말소 · ${c.name} 콜업(순위가 정해져 유망주 기회${futLn(c)})`); } }
+    else for(const p of PS.filter(q=>q.e1&&debutDue(q)&&!core.has(q.id)&&G.day-(q.upDay||0)>=10)){ /* contender: a first look who has not played in 10 days goes back down */
+      const c=PS.filter(q=>canUp(q)&&q.isP===p.isP&&!debutDue(q)&&shapeOk(PS.filter(z=>z.e1),q,p)).sort((a,b)=>v(b)-v(a))[0]; p.e1=false; p.downDay=G.day; moves.push(`${p.name} 말소(첫 1군 기회, 10일 동안 출전 없음)`); if(c){ c.e1=true; c.upDay=G.day; moves.push(`${c.name} 콜업(확대 엔트리${futLn(c)})`); } }
+    if(!yo)for(const p of PS)if(p.e1&&debutDue(p)&&p.fcuY!==G.year)p.fcuY=G.year; ent=PS.filter(p=>p.e1); }
   if(weekly){ const d=depth(tid); const core=new Set([...d.start,...d.sp,...d.pen.slice(0,4)].map(p=>p.id));
-    for(const isP of [false,true]){ const out=ent.filter(p=>p.isP===isP&&!core.has(p.id)&&G.day-(p.upDay||0)>=7&&!(isC(p)&&cN(ent)<=2)&&!(debutOn()&&debutDue(p))).sort((a,b)=>v(a)-v(b))[0]; const inn=PS.filter(p=>canUp(p)&&p.isP===isP).sort((a,b)=>v(b)-v(a))[0];
+    for(const isP of [false,true]){ const out=ent.filter(p=>p.isP===isP&&!core.has(p.id)&&G.day-(p.upDay||0)>=7&&!(isC(p)&&cN(ent)<=2)&&!(youthOn(tid)&&youthCand(p))).sort((a,b)=>v(a)-v(b))[0]; const inn=PS.filter(p=>canUp(p)&&p.isP===isP&&(!out||shapeOk(ent,p,out))&&!fcuBlock(tid,p)).sort((a,b)=>v(b)-v(a))[0];
       if(out&&inn&&v(inn)>v(out)+2.5){ out.e1=false; out.downDay=G.day; inn.e1=true; inn.upDay=G.day; moves.push(`${out.name} 말소(주전·필승조 밖, 최근 1주 넘게 쓰임 적음) · ${inn.name} 콜업(2군에서 더 나은 선수${futLn(inn)})`); } } }
-  entryRecall(tid,PS,v,moves);
+  entryRecall(tid,PS,v,moves); entryShapeFix(tid,PS,v,moves);
   /* 포수는 1군에 2명 이상: 주전이 지치면 쉬게 할 백업이 있어야 한다(카페 피드백 11-08: 백업 포수를 2군으로 내려 지친 주전이 계속 나옴) */
   for(let g=0;g<3&&(ent=PS.filter(p=>p.e1)).filter(p=>isC(p)&&healthy(p)).length<2;g++){ /* 다친 포수는 세지 않는다(검수 11-09t) */ const c=PS.filter(p=>canUp(p)&&isC(p)).sort((a,b)=>v(b)-v(a))[0]; if(!c)break;
     if(ent.length>=lim){ const d=depth(tid); const core=new Set([...d.start,...d.sp,...d.pen.slice(0,4)].map(p=>p.id)); const out=ent.filter(p=>isC(p)&&!healthy(p)).sort((a,b)=>v(a)-v(b))[0]||ent.filter(p=>!p.isP&&!isC(p)&&!core.has(p.id)).sort((a,b)=>v(a)-v(b))[0]||ent.filter(p=>!core.has(p.id)&&!isC(p)).sort((a,b)=>v(a)-v(b))[0]; if(!out)break; out.e1=false; out.downDay=G.day; moves.push(`${out.name} 말소(백업 포수 자리)`); }
@@ -18094,10 +18160,10 @@ function entryManage(tid,weekly,quiet){ if(!entryOn())return; if(psEntryOpen(tid
    No RNG; off while the world is built. */
 const RECALL_GAP=2.5;
 function entryRecall(tid,PS,v,moves){ if(WORLD_BUILD>0||period()!=='season')return 0; let n=0;
-  for(const isP of [false,true]){ const C=PS.filter(p=>p.isP===isP&&canUp(p)); if(!C.length)continue; const c=C.sort((a,b)=>v(b)-v(a))[0];
+  for(const isP of [false,true]){ const C=PS.filter(p=>p.isP===isP&&canUp(p)&&!fcuBlock(tid,p)); if(!C.length)continue; const c=C.sort((a,b)=>v(b)-v(a))[0];
     const ent=PS.filter(p=>p.e1), d=depth(tid), coreL=isP?[...d.sp,...d.pen.slice(0,4)]:d.start, core=new Set([...d.start,...d.sp,...d.pen.slice(0,4)].map(p=>p.id));
     const reg=coreL.filter(p=>p.e1&&healthy(p)); if(!reg.length||v(c)<=Math.min(...reg.map(v)))continue; /* not regular-calibre: leave it to the weekly swap */
-    const out=ent.filter(p=>p.isP===isP&&!core.has(p.id)&&!cProt(p,c,ent)&&!(debutOn()&&debutDue(p))).sort((a,b)=>v(a)-v(b))[0];
+    const out=ent.filter(p=>p.isP===isP&&!core.has(p.id)&&!cProt(p,c,ent)&&shapeOk(ent,c,p)&&!(youthOn(tid)&&youthCand(p))).sort((a,b)=>v(a)-v(b))[0];
     if(!out||!(v(c)>v(out)+RECALL_GAP))continue;
     out.e1=false; out.downDay=G.day; c.e1=true; c.upDay=G.day; n++; moves.push(`${out.name} 말소 · ${c.name} 콜업(주축 복귀${futLn(c)})`); }
   return n; }
@@ -18112,7 +18178,7 @@ function entryStaleFix(){ if(!G||!G.players)return 0; let n=0; for(const p of Ob
 function entryUpgrade(tid,cands,why){ if(!entryOn())return []; if(psEntryOpen(tid)===false)return []; const lean=teamLean(tid), v=p=>entryVal(tid,p,lean), lim=entryLimit(), moves=[];
   for(const c of cands.filter(p=>p&&p.team===tid&&canUp(p)) /* 10일 재등록 규칙·입단 예정·차출 중도 같은 기준(검수 11-07) */ /* 2군 선발 수업 투수는 올리지 않는다(바로 말소됨) */.sort((a,b)=>v(b)-v(a))){ const ent=playersOf(tid).filter(p=>p.e1);
     if(ent.length<lim){ c.e1=true; c.upDay=G.day; moves.push(`${c.name} 등록`); continue; }
-    const out=ent.filter(p=>p.isP===c.isP&&!cands.includes(p)&&!cProt(p,c,ent)).sort((a,b)=>(isC(c)?Number(isC(b)&&!healthy(b))-Number(isC(a)&&!healthy(a)):0)||v(a)-v(b))[0]; if(out&&(!healthy(out)||v(c)>v(out)+1)){ out.e1=false; out.downDay=G.day; c.e1=true; c.upDay=G.day; moves.push(`${c.name} 등록 · ${out.name} 말소`); } }
+    const out=ent.filter(p=>p.isP===c.isP&&!cands.includes(p)&&!cProt(p,c,ent)&&shapeOk(ent,c,p)).sort((a,b)=>(isC(c)?Number(isC(b)&&!healthy(b))-Number(isC(a)&&!healthy(a)):0)||v(a)-v(b))[0]; if(out&&(!healthy(out)||v(c)>v(out)+1)){ out.e1=false; out.downDay=G.day; c.e1=true; c.upDay=G.day; moves.push(`${c.name} 등록 · ${out.name} 말소`); } }
   if(tid===G.user&&moves.length)note('엔트리',`감독이 1군 엔트리를 조정했습니다${why?`(${why})`:''}: ${moves.join(', ')}.`); return moves; }
 /* 1군에 올릴 수 없는 사유(canUp이 거짓일 때). 엔트리 관리 화면이 버튼 옆에 같은 문구를 보여 준다(카페 피드백 11-09v) */
 function upWhy(p){ return p.isP&&rpPlanOf(p.team,p)==='sp2'?'2군 선발 수업 중입니다. 보직을 먼저 바꿔 주세요.':p.ys?'육성선수는 정식 선수로 등록해야 1군에 올릴 수 있습니다.':p.susp>G.day?`출장 정지 중입니다(${dmd(p.susp)}부터 출장 가능).`:p.hold?'연봉 미계약 상태입니다. 계약을 먼저 마쳐야 합니다.':p.boy>G.day?`훈련 불참 중입니다(${dmd(p.boy)}부터 복귀 가능).`:p.fLeave>G.day?`귀국 휴가·결장 요청 중입니다(${dmd(p.fLeave)}부터 복귀 가능).`:p.injOut>0?'부상 중입니다.':p.frehab?'부상 대체 외국인을 둔 재활 명단에 있습니다.':p.e1?'이미 1군에 있습니다.':!psOk(p)?'8월 15일 이후 영입한 선수는 포스트시즌 엔트리에 넣을 수 없습니다.':isAway(p)?'대표팀 차출·군 복무 중입니다.':p.joinY>G.year?'다음 시즌 입단 선수입니다.':p.downDay!=null&&G.day-p.downDay<10?`말소 후 10일이 지나야 다시 등록할 수 있습니다(${dmd(p.downDay+10)}부터).`:'지금은 등록할 수 없습니다.'; }
@@ -18168,13 +18234,13 @@ function depth(tid,rotation=spRotationSize(tid)){
   const bat=by(act.filter(p=>!p.isP&&healthy(p)&&!startIds.has(p.id)),p=>ovr(p)+pb(p));
   const futB0=by(ps.filter(p=>!p.isP&&healthy(p)&&!actIds.has(p.id)),ovr), futP0=by(ps.filter(p=>p.isP&&healthy(p)&&!actIds.has(p.id)),ovr);
   const pit=act.filter(p=>p.isP&&healthy(p));
-  const spF=p=>spV(p)+roleBias(tid,p)+roleKeepSP(p)+pb(p)+rpB(tid,p,'SP')-rpB(tid,p,'RP'), inc=spIncumbents(tid), spS=inc?p=>spF(p)+spHold(tid,p,inc):spF, selected=[...by(pit.filter(p=>rpPlanOf(tid,p)!=='rp'),spS),...by(pit.filter(p=>rpPlanOf(tid,p)==='rp'),spS)].slice(0,rotation===6?6:5), spN=p=>spF(p)-spAskB(tid,p), sp=[...spOrder(tid,selected.filter(p=>rpPlanOf(tid,p)!=='rp'),spN),...selected.filter(p=>rpPlanOf(tid,p)==='rp')]; /* Requests affect membership in the selected five/six; order keeps the existing manager evaluation and stability rules. Cup exports explicitly request five. */ /* 계투로 정한 투수는 선발 자리가 남을 때만(검수 11-08: 계투 요청을 받아들였는데 선발 등판) */ /* 보직 저장은 roleSync에서만: 화면 조회가 보직·부하 한도를 바꾸지 않게(검수 11-09zh) */
+  const spF=p=>spV(p)+roleBias(tid,p)+roleKeepSP(p)+pb(p)+rpB(tid,p,'SP')-rpB(tid,p,'RP')+youthB(tid,p,'SP'), inc=spIncumbents(tid), spS=inc?p=>spF(p)+spHold(tid,p,inc)-spDrop(tid,p):spF, selected=[...by(pit.filter(p=>rpPlanOf(tid,p)!=='rp'),spS),...by(pit.filter(p=>rpPlanOf(tid,p)==='rp'),spS)].slice(0,rotation===6?6:5), spN=p=>spF(p)-spAskB(tid,p), sp=[...spOrder(tid,selected.filter(p=>rpPlanOf(tid,p)!=='rp'),spN),...selected.filter(p=>rpPlanOf(tid,p)==='rp')]; /* Requests affect membership in the selected five/six; order keeps the existing manager evaluation and stability rules. Cup exports explicitly request five. */ /* 계투로 정한 투수는 선발 자리가 남을 때만(검수 11-08: 계투 요청을 받아들였는데 선발 등판) */ /* 보직 저장은 roleSync에서만: 화면 조회가 보직·부하 한도를 바꾸지 않게(검수 11-09zh) */
   const rest=penArrange(tid,by(pit.filter(p=>!sp.includes(p)),p=>penV(p)+roleKeepPen(p)+pb(p)*.6+rpB(tid,p,'RP'))); /* 단장이 정한 불펜 역할(마무리·필승조·추격조·롱릴리프) 순서 반영 */ /* 감독이 받아들인 역할 약속(61_contract_terms mgrUseAsk) */
   const start=ORDER.filter(k=>ln[k]).map(k=>ln[k]);
   const on=entryOn();
   return {ln,start,bench:on?bat:bat.slice(0,5),futB:on?futB0:bat.slice(5).concat(futB0),sp,pen:on?rest:rest.slice(0,7),futP:on?futP0:rest.slice(7).concat(futP0),inj:ps.filter(p=>!healthy(p))};
 }
-function roleSync(tid){ const d=depth(tid); for(const p of actOf(tid))if(p.isP&&healthy(p))p.role=d.sp.includes(p)?'SP':'RP'; const t=team(tid); if(t){ const ids=d.sp.map(p=>p.id), aw=spAwayNext(tid,t.spO,ids), j=spJoinNext(t.spO,ids); t.spO={y:G.year,ids}; if(aw)t.spO.away=aw; if(j)t.spO.j=j; } /* 선발 순번 기억(spOrder) */ return d; }
+function roleSync(tid){ const d=depth(tid); for(const p of actOf(tid))if(p.isP&&healthy(p))p.role=d.sp.includes(p)?'SP':'RP'; const t=team(tid); if(t){ const ids=d.sp.map(p=>p.id), aw=spAwayNext(tid,t.spO,ids), j=spJoinNext(t.spO,ids), dr=spDropNext(tid,t.spO,ids); t.spO={y:G.year,ids}; if(aw)t.spO.away=aw; if(j)t.spO.j=j; if(dr)t.spO.dr=dr; } /* 선발 순번 기억(spOrder) */ return d; }
 /* 전력 예상용 전력(사용자 11-11): 시즌 준비 기간에는 AI 구단이 외국인을 아직 다 채우지 않아 우리 예상 순위가 높게 나왔다.
    정규시즌·포스트시즌이 아니면 일반 외국인(fMaxYB)·아시아쿼터(1명) 빈자리를 채운다고 보고 한 자리마다 FSLOT_V를 더한다.
    FSLOT_V: 개막일 구단별 '외국인 4명 있을 때 - 뺐을 때' 전력 차이 평균 약 1.8(0.8~2.9, 시드 3개 30구단) ÷ 4 */
@@ -18728,7 +18794,7 @@ function orderList(start,tid){
   const obpR=p=>.24+(p.r.eye-20)*.0022+(p.r.con-20)*.0018, opsR=p=>obpR(p)+.25+(p.r.pow-20)*.0055+(p.r.con-20)*.002;
   const obp=p=>{ const o=st(p); return o?obpR(p)*(1-o.w)+o.obp*o.w:obpR(p); }, ops=p=>{ const o=st(p); return o?opsR(p)*(1-o.w)+o.ops*o.w:opsR(p); };
   const lead=p=>obp(p)*100+p.r.spd*.25-p.r.pow*.18, two=p=>p.r.con*1.2+p.r.eye*.4+p.r.spd*.3-p.r.pow*.25, slug=p=>p.r.pow+p.r.con*.45;
-  if(lnNewOn())return orderCore(s,tid,{obp,ops,lead,two,slug,sm,tac,h}); /* 12-04: top five hitters bat 1-5 (47b orderCore) */
+  if(lnMgrOn())return orderCore(s,tid,{obp,ops,lead,two,slug,sm,tac,h}); /* 12-04: top five hitters bat 1-5 (47b orderCore); 12-05: spring games too (lnMgrOn) */
   if(sm>=62){ const a=take(p=>obp(p)*80+p.r.spd*.6-p.r.pow*.2,1), b=take(p=>p.r.con*1.3+p.r.eye*.3+p.r.spd*.3-p.r.pow*.5,1), mid=take(slug,3); by(ops); return [...a,...b,...mid,...s]; }
   if(sm<=38){ const a=take(lead,1), b=take(ops,1), mid=take(slug,3); by(ops); return [...a,...b,...mid,...s]; }
   if(tac>=64&&h<50){ const top3=take(ops,3); const one=top3.sort((x,y)=>obp(y)-obp(x)).shift(); const four=top3.sort((x,y)=>slug(y)-slug(x)).shift(); const twoP=top3[0]; const nx=take(ops,2).sort((x,y)=>slug(x)-slug(y)); by(ops); return [one,twoP,nx[0],four,nx[1],...s]; }
@@ -18740,7 +18806,7 @@ function gameSide(tid,day,ps){
   const ov={}, rest=new Set();
   const twc=twDHCands(tid,d), ro0={}, sp0=twc?pickStarter(tid,d,day,ps,ro0):null; /* 이도류(47_two_way): 오늘 선발을 먼저 알아야 지명타자로 쓸 수 있다. 이도류가 없는 구단은 예전 순서 그대로 */
   for(const pos of ORDER){ const p=ln[pos]; if(!p||ov[pos]===p.id||!bench.length)continue;
-    const m=mgrOf(tid), re=m.interim?50:mgrRestEff(m); const dh2=!ps&&rainDh2(tid,day); /* 더블헤더 2경기: 주전 포수는 대개 쉬고, 지친 주전도 더 쉽게 뺀다(93_rain, 모든 구단 같은 규칙) */ const fat=p.fat||0, thr=(pos==='C'?55:66)+(50-re)*.35-(dh2?12:0); const c0=R()<(.004+re/4000+(re>=60?(re-55)/500:0))*(lnNewOn()?restFatW(fat):1)||(dh2&&pos==='C'&&R()<clamp(.72+(re-50)/250,.5,.92))||(fat>thr&&R()<clamp((fat-thr)/30+(re-50)/150,.12,.95))||platRest(tid,day,p,pos,bench,rest,re,ps); if(rrRest(tid,day,ps,pos,p,c0,fat)){ /* OOTP2 12-02: the user club rest rule (47b_rest_rules) decides after the same draws; other clubs return c0 */ const bc=pos==='C'?bench.filter(q=>isC(q)&&!rest.has(q.id)):null; if(bc&&!bc.length)continue; /* 주전 포수 휴식은 백업 포수로만(외야수를 포수로 넣지 않는다, 검수 11-09t) */ let best=null,bs=-1e9; for(const q of (bc||bench)){ if(rest.has(q.id)||(!bc&&isC(q)&&bench.filter(isC).length<=1))continue; /* 하나뿐인 백업 포수는 다른 자리에 쓰지 않는다(검수 11-09zh) */ const s=posScore(q,pos)-(lnNewOn()?posFitPen(q,pos)/1.25:0); if(s>bs){bs=s;best=q}} { const bq=rrBack(tid,ps,pos); if(bq&&(bc||bench).includes(bq)&&!rest.has(bq.id)&&!(!bc&&isC(bq)&&bench.filter(isC).length<=1))best=bq; } /* the GM-picked backup for this slot, when he can play it */ if(!best)continue; rest.add(p.id); if(lnNewOn()&&!ps&&restDhMove(tid,day,ln,bench,rest,pos,p,best))continue; ln[pos]=best; bench.splice(bench.indexOf(best),1,p); restLog(tid,day,p,best,pos,fat); } } /* 쉬는 주전은 벤치에 남아 대타·대수비로 나갈 수 있다(검수 11-08) */
+    const m=mgrOf(tid), re=m.interim?50:mgrRestEff(m); const dh2=!ps&&rainDh2(tid,day); /* 더블헤더 2경기: 주전 포수는 대개 쉬고, 지친 주전도 더 쉽게 뺀다(93_rain, 모든 구단 같은 규칙) */ const fat=p.fat||0, thr=(pos==='C'?55:66)+(50-re)*.35-(dh2?12:0); const c0=R()<(.004+re/4000+(re>=60?(re-55)/500:0))*(lnNewOn()?restFatW(fat):1)||(dh2&&pos==='C'&&R()<clamp(.72+(re-50)/250,.5,.92))||(fat>thr&&R()<clamp((fat-thr)/30+(re-50)/150,.12,.95))||platRest(tid,day,p,pos,bench,rest,re,ps); if(rrRest(tid,day,ps,pos,p,c0,fat)){ /* OOTP2 12-02: the user club rest rule (47b_rest_rules) decides after the same draws; other clubs return c0 */ const bc=pos==='C'?bench.filter(q=>isC(q)&&!rest.has(q.id)):null; if(bc&&!bc.length)continue; /* 주전 포수 휴식은 백업 포수로만(외야수를 포수로 넣지 않는다, 검수 11-09t) */ let best=null,bs=-1e9; for(const q of (bc||bench)){ if(rest.has(q.id)||(!bc&&isC(q)&&bench.filter(isC).length<=1))continue; /* 하나뿐인 백업 포수는 다른 자리에 쓰지 않는다(검수 11-09zh) */ const s=posScore(q,pos)+mgrForm(tid,q)*.7-(lnNewOn()?posFitPen(q,pos)/1.25:0); /* 12-05 form (mgrForm, 0 outside season/postseason) */ if(s>bs){bs=s;best=q}} { const bq=rrBack(tid,ps,pos); if(bq&&(bc||bench).includes(bq)&&!rest.has(bq.id)&&!(!bc&&isC(bq)&&bench.filter(isC).length<=1))best=bq; } /* the GM-picked backup for this slot, when he can play it */ if(!best)continue; rest.add(p.id); if(lnNewOn()&&!ps&&restDhMove(tid,day,ln,bench,rest,pos,p,best))continue; ln[pos]=best; bench.splice(bench.indexOf(best),1,p); restLog(tid,day,p,best,pos,fat); } } /* 쉬는 주전은 벤치에 남아 대타·대수비로 나갈 수 있다(검수 11-08) */
   rrTrack(tid,day,ps,d.ln,rest);
   const twB=twc?twDHSet(ln,bench,twc,sp0,day):null; /* 선발하지 않는 날·선발 다음 날이 아닌 날 지명타자(모든 구단 같은 규칙) */
   const posOf={}; for(const k in ln)posOf[ln[k].id]=k;
@@ -28278,7 +28344,7 @@ function switchTeam(tid){ try{ gmClubMigrate(); }catch(e){} draftClubInit(); rch
   { const O=G.orgT=G.orgT||{}; O[old]={med:G.med,intl:G.intl,data:G.data,acad:G.acad||null,retNos:G.retNos||[],capex:G.capex||null,truck:G.truck||null,coachX:G.unemp&&O[old]&&O[old].coachX?O[old].coachX:(G.coachX||[])}; /* 야인이면 사임 때 남겨 둔 보조 코치 */ const n=O[tid]; delete O[tid]; G.coachX=n&&n.coachX?n.coachX:[]; /* 보조 코치도 구단 것(검수 11-07) */ G.retNos=n&&n.retNos?n.retNos:[]; G._capexN=n?n.capex:null; G.truck=n&&n.truck?n.truck:null; /* 시설 투자 요청 제한·트럭 시위 이력도 구단 것 */ /* 영구결번도 그 구단 것 */
     { const W=G.fwatchT=G.fwatchT||{}; if(!(G.unemp&&W[old]))W[old]=G.fwatch||[]; G.fwatch=fwatchTeam(tid).map(w=>({...w})); delete W[tid]; if(G.fwAI)delete G.fwAI[tid]; const X=G.fwNoT=G.fwNoT||{}; if(!(G.unemp&&X[old]))X[old]=G.fwNo||[]; G.fwNo=X[tid]||[]; delete X[tid]; } /* 자동 관찰 제외 기록도 구단별(검수 11-09b) */ /* 외국인 관찰 명단·파악도는 구단 스카우트의 것(검수 11-08) */ G.med=n&&n.med?n.med:{prev:1,hosp:'none'}; G.acad=n&&n.acad?n.acad:null; /* 아카데미 제휴도 비용을 낸 구단 것(검수 11-09zza) */ G.intl=n&&n.intl?n.intl:{us:1,la:0,jp:0,tw:0,au:0}; G.data=n&&n.data?n.data:{lv:1}; }
   { const m=G.mgr[tid]; if(m&&m.act){ m.interim=true; m.sal=m.sal||150; } } /* AI 구단 감독대행은 부임하면 우리 대행과 같은 대행으로(정식 감독처럼 면담·경질되지 않게, 검수 11-07) */
-  if(!G.unemp||!ot.gm||ot.gm.interim){ ot.gm=mkGM(old); ot.rel=60;oldNewGM=ot.gm; } /* 야인이던 때 전 구단은 이미 후임이 있다(검수 11-07) */ try{ stRaidSettle(); }catch(e){} /* 다른 구단이 낸 우리 스태프 영입 제안은 아직 옛 구단 단장일 때 정리: 그 구단으로 이직해도 스태프가 시장으로 새지 않게(검수 11-08) */ gmExAdd(previousGM,tid); nt.gm=null; const tr0=nt.trust; G.user=tid; try{ gmClubMigrate(); }catch(e){} try{ rmSnap(true); }catch(e){} /* 새 구단 선수 능력치 기록 시작 */ champAdopt(tid); nt.trust=55; nt.rel=50;
+  if(!G.unemp||!ot.gm||ot.gm.interim){ ot.gm=mkGM(old); ot.rel=60;oldNewGM=ot.gm; } /* 야인이던 때 전 구단은 이미 후임이 있다(검수 11-07) */ try{ stRaidSettle(); }catch(e){} /* 다른 구단이 낸 우리 스태프 영입 제안은 아직 옛 구단 단장일 때 정리: 그 구단으로 이직해도 스태프가 시장으로 새지 않게(검수 11-08) */ gmExAdd(previousGM,tid); nt.gm=null; const tr0=nt.trust; G.user=tid; try{ if(!G.unemp)rrSync(); }catch(e){} /* 12-05: rest rules/log follow their club (47b_rest_rules) */ try{ gmClubMigrate(); }catch(e){} try{ rmSnap(true); }catch(e){} /* 새 구단 선수 능력치 기록 시작 */ champAdopt(tid); nt.trust=55; nt.rel=50;
   { const K=G.clubT=G.clubT||{}; K[old]={goals:G.goals,mentor:oldActive?G.mentor:K[old]?.mentor,pr:G.pr,fy:sponSeason()}; } /* 구단주 시즌 목표·멘토 지정·팬/언론 여론은 그 구단 것: 같은 시즌에 돌아오면 이어받는다(검수 11-09zs) */ G.goals=null; G.policy=null; G.devProg=[]; try{ ovsHandOff(old,tid); }catch(e){ G.ovs=[]; } G.lineup={}; G.offers=[]; G.offerContact={}; /* 제안 연락 제한도 전 구단 것(검수 11-08c). 보드는 아래 draftClubLeave가 원구단에 남기고 새 구단 것을 복원합니다. */ G.tsug=null; const KB=G.clubT[tid]; delete G.clubT[tid]; const back=KB&&KB.fy===sponSeason()?KB:null; if(back&&!back.ai&&tr0!=null)nt.trust=tr0; /* ai: AI 구단 멘토만 적힌 기록(사람 단장이 떠나며 남긴 것이 아님) */ /* 같은 시즌에 돌아오면 그 구단 구단주 신뢰도 그대로(진행 중인 신구장 협상 결과가 바뀌지 않게, 검수 11-09zza) */ G.mentor=back&&back.mentor&&back.mentor.y===G.year?back.mentor:null;
   /* 캠프: 옛 구단 훈련 방향·시작 기록은 두고, 새 구단 캠프를 합류 시점 기준으로 이어받는다(방향은 기본 '균형', 결산 비교는 합류일부터) */
   G.camp=G.camp&&!G.camp.done?(B=>{ const f=B[tid]||'balance'; delete B[tid]; const S=Object.assign({},G.camp.snT||{},{[old]:{snap:G.camp.snap,join:G.camp.join}}), r=S[tid]; delete S[tid]; return {focus:f,done:false,snap:r?r.snap:campSnap(),join:r?r.join:G.day,byT:B,snT:S}; })(Object.assign({},G.camp.byT||{},G.camp.focus?{[old]:G.camp.focus}:{})):null; /* 같은 캠프 중 돌아온 구단은 그 구단에 남긴 방향을 되살린다(검수 11-09o) */
@@ -30994,7 +31060,7 @@ function wpsWatchLog(e,L){ for(const w of G.ovw||[]){ if(String(w.id)!==String(e
 function wpsSeasonEnd(){ const W=G.wps; if(!W)return 0;if(W.y>=G.year){ovrSeasonEnd();return 0;} W.y=G.year; let ch=0;
   withRng(wpsSeed('end',W.nid,W.L.length),()=>{ const used=new Set(W.L.map(e=>e.n)), out=new Set(), watched=new Set((G.ovw||[]).map(w=>String(w.id))), cnt0={}; for(const e of W.L)cnt0[e.lg+':'+e.c]=(cnt0[e.lg+':'+e.c]||0)+1;
     const room=(lg,c)=>(cnt0[lg+':'+c]||0)<WPS.cap, mv=(e,lg,c)=>{ cnt0[e.lg+':'+e.c]--; cnt0[lg+':'+c]=(cnt0[lg+':'+c]||0)+1; e.lg=lg; e.c=c; }; /* 한 구단에 주목 선수가 몰리지 않게(WPS.cap) */
-    for(const e of W.L){ const L=e.cu&&e.cu.y===G.year?ovrObserved(e,1):wpsLine(e,G.year,1); delete e.cu;delete e.osf;delete e.osn;if(!e.L.some(l=>ovrLineKey(l)===ovrLineKey(L)))e.L.push(L);ovrKeepLines(e); wpsWatchLog(e,L);
+    for(const e of W.L){ const L=e.cu&&e.cu.y===G.year?ovrObserved(e,1):wpsLine(e,G.year,1); delete e.cu;delete e.osf;delete e.osn;delete e.ose;if(!e.L.some(l=>ovrLineKey(l)===ovrLineKey(L)))e.L.push(L);ovrKeepLines(e); wpsWatchLog(e,L);
       if(e.ct){ e.ct.y--; if(e.ct.y<=0)e.fa=1; }
       const o=wpsOvr(e), st=wpsSt(e.lg), sd=wpsSd(e.lg);
       const retP=e.a>=39?.85:e.a>=37?.45:e.a>=35?.2:e.a>=33?.06:0, dropP=o<st-sd*1.6?(watched.has(String(e.i))?.0:.35):0;
@@ -31425,7 +31491,7 @@ function ovrSeasonEnd(){
       // A newly demoted spotlight already closed this year in its original loop.
       if(e.ovrY===G.year){delete e.ovrY;ovrRenewContract(e);delete e.fa;active.push(e);continue;}
       delete e.ovrY;
-      const l=e.cu?.y===G.year?ovrObserved(e,1):ovrLine(e,G.year,1);delete e.cu;delete e.osf;delete e.osn;
+      const l=e.cu?.y===G.year?ovrObserved(e,1):ovrLine(e,G.year,1);delete e.cu;delete e.osf;delete e.osn;delete e.ose;
       if(!e.L.some(h=>ovrLineKey(h)===ovrLineKey(l)))e.L.push(l);ovrKeepLines(e);wpsWatchLog(e,l);
       if(e.ct)e.ct.y--;
       const retire=e.a>=40?1:e.a>=38?.55:e.a>=36?.2:0;
@@ -31485,16 +31551,19 @@ function ovrOpportunityWeek(){
 /* Midseason compact-world stints conserve already observed statistics. A new
    projection is generated once on the actual move, never on a screen read. */
 const ovrLineKey=l=>[l.y,ovlKey(l.l||l.lvl),l.c??'',l.stint??0].join(':');
-function ovrObserved(e,f=ovlFrac(G.year)){if(!e?.cu||e.cu.y!==G.year)return null;return ovsPart(e.cu,clamp(f-(e.osf??0),0,1));}
+/* 12-05 review #83: a released player's stint ends at release (e.ose, season fraction): nothing accrues while he is unsigned, and the next club's stint starts at signing (ovrMove clears it) */
+function ovrObserved(e,f=ovlFrac(G.year)){if(!e?.cu||e.cu.y!==G.year)return null;const end=e.ose!=null?Math.min(f,e.ose):f;return ovsPart(e.cu,clamp(end-(e.osf??0),0,1));}
 function ovrKeepLines(e){const min=G.year-OVR.keep+1,kept=e.L.filter(l=>l.y>=min);ovqKeepMlbProof(e,kept);e.L=kept;}
 function ovrSaveObserved(e,f=ovlFrac(G.year)){
   const raw=ovrObserved(e,f);if(!raw||!((raw.pa||0)+(raw.outs||0)))return null;const L={...raw,stint:e.osn??0};delete L.live;
   const key=ovrLineKey(L),i=e.L.findIndex(l=>ovrLineKey(l)===key);if(i<0)e.L.push(L);else e.L[i]=L;ovrKeepLines(e);wpsWatchLog(e,L);return L;
 }
-function ovrCanMove(e,lg,c){return !!(!WORLD_BUILD&&G.ovr&&e&&e.r&&!e.ret&&!e.out&&OVL_C[lg]?.[c]&&!(e.lg===lg&&e.c===c)&&(lg===e.lg||['MLB','AAA'].includes(lg)&&['MLB','AAA'].includes(e.lg)));}
+/* 12-05 review #82: a player in DFA waivers (e.dfa) moves only through the waiver resolution (35l r40Resolve sets OVR_WAIVER_MOVE), never by a promotion, swap or trade */
+let OVR_WAIVER_MOVE=0;
+function ovrCanMove(e,lg,c){return !!(!WORLD_BUILD&&G.ovr&&e&&e.r&&!e.ret&&!e.out&&(!e.dfa||OVR_WAIVER_MOVE>0)&&OVL_C[lg]?.[c]&&!(e.lg===lg&&e.c===c)&&(lg===e.lg||['MLB','AAA'].includes(lg)&&['MLB','AAA'].includes(e.lg)));}
 function ovrMove(e,lg,c,why){
   if(!ovrCanMove(e,lg,c))return false;
-  const from=e.lg,fc=e.c,f=ovlFrac(G.year);ovrSaveObserved(e,f);e.osf=f;e.osn=(e.osn||0)+1;e.lg=lg;e.c=c;delete e.kop;
+  const from=e.lg,fc=e.c,f=ovlFrac(G.year);ovrSaveObserved(e,f);e.osf=f;delete e.ose;e.osn=(e.osn||0)+1;e.lg=lg;e.c=c;delete e.kop;
   if(from==='AAA'&&lg==='MLB'&&e.ct?.mi){e.ct={y:Math.max(1,e.ct.y||1),amt:Math.max(74,e.ct.amt||0)};e.mlbContract={y:G.year,lg:'MLB',c,kind:'40인 명단 승격'};delete e.mlbRelease;}
   else if(from==='MLB'&&lg==='AAA'&&e.ct?.y>0){e.mlbContract={y:G.year,lg:'MLB',c:fc,kind:'옵션 강등 · 보장계약 유지'};}
   e.cu=withRng(rngHash('ovr-move-line',e.i,G.year,G.day,lg,c,e.osn),()=>ovrLine(e,G.year,1));e.cu.stint=e.osn;
@@ -31511,7 +31580,7 @@ function ovrYearLine(e,y,lg,endedOnly=false){
 /* Coaches choose actual roles; the UI exposes the resulting names/order only,
    with the same restricted scouting grades as every other overseas card. */
 function ovrLineupPeople(lg,c,base){
-  const out=base?base.slice():[...(G.wps?.L||[]),...ovrAll()].filter(e=>!e.ret&&!e.out&&e.lg===lg&&e.c===c),ids=new Set(out.map(e=>String(e.i)));
+  const out=base?base.slice():[...(G.wps?.L||[]),...ovrAll()].filter(e=>!e.ret&&!e.out&&!e.dfa&&!e.fa&&e.lg===lg&&e.c===c), /* 12-05 review #80/#82: a released free agent (e.fa, 35l r40Release) or a player in DFA waivers keeps his club for history but is off the active roster: no lineup, rotation or bullpen */ids=new Set(out.map(e=>String(e.i)));
   for(const a of G.abroad||[]){if(a.back||a.end!=null||ovlKey(a.lg)!==lg||a.ci!==c||ids.has(String(a.id)))continue;let p=G.players[a.id]||a.fr;if(!p&&a.pj)try{p=JSON.parse(a.pj);}catch(x){}if(!p?.r)continue;out.push({i:a.id,n:a.name,P:a.isP?1:0,r:p.r,ps:p.pos,ro:p.role||(p.r.sta>=48?'SP':'RP')});ids.add(String(a.id));}return out;
 }
 function ovrDeriveLineup(lg,c,base){
@@ -31526,7 +31595,7 @@ function ovrLineupsUpdate(){if(WORLD_BUILD||!G.ovr)return 0;G.ovr.lineups=Object
 function ovrLifecycleWeek(){
   const S=G?.ovr;if(WORLD_BUILD||!S)return 0;const week=G.year+':'+Math.floor(G.day/7);if(S.lifeWeek===week)return 0;S.lifeWeek=week;let n=0;const f=ovlFrac(G.year);
   if(f>=.12&&f<=.92){
-    const movable=e=>!e.ret&&!e.out&&!ovrOpportunityActive(e)&&e.ct?.y>0;
+    const movable=e=>!e.ret&&!e.out&&!e.dfa&&!e.fa&&!ovrOpportunityActive(e)&&e.ct?.y>0; /* 12-05 review #82: not during DFA waivers */
     for(let c=0;c<OVL_C.MLB.length;c++){
       if(withRng(rngHash('ovr-affiliate-week',week,c),()=>R())>=.45)continue; /* owner 12-01 '트리플A·메이저 연계가 잘': .2 → .45, 강등 기준 ERA 5.5→5.0 · OPS .660→.690 */
       const people=[...(G.wps?.L||[]),...ovrAll()],down=people.filter(e=>e.lg==='MLB'&&e.c===c&&movable(e)).filter(e=>{const h=ovrObserved(e);return h&&(e.P?h.outs>=30&&h.er*27/Math.max(1,h.outs)>=5.0:h.pa>=45&&bRate(wpsH(h,false)).ops<.69);}).sort((a,b)=>wpsOvr(a)-wpsOvr(b)||a.i-b.i);
@@ -31737,10 +31806,10 @@ function r40Waiver(e,P){ const c0=e.dfa.c, n=OVL_C.MLB.length, rec=c=>{ try{ con
   for(const c of order){ const mine=P.filter(p=>p.c===c&&p!==e&&r40On40(p)&&ovrRole(p)===role); if(!mine.length)continue;
     const weak=Math.min(...mine.map(r40Score)); if(s>=weak+1&&r40H('fm-claim',e.i,e.dfa.d,c)<R40.claimP)return c; }
   return null; }
-function r40Release(e,why){ const c=e.c,lg=e.lg; delete e.dfa; delete e.r40; e.ct={...(e.ct||{amt:0}),y:0}; e.fa=1; delete e.kop; e.rel={y:G.year,d:G.day,c,lg,why};
+function r40Release(e,why){ const c=e.c,lg=e.lg; { const f=ovlFrac(G.year); if(e.cu&&e.cu.y===G.year&&f>0&&f<1){ ovrSaveObserved(e,f); e.ose=f; } } /* 12-05 review #83: the stint ends here (35g ovrObserved) */ delete e.dfa; delete e.r40; e.ct={...(e.ct||{amt:0}),y:0}; e.fa=1; delete e.kop; e.rel={y:G.year,d:G.day,c,lg,why};
   r40News(e,`${e.n}, ${ovlNm('MLB',c)}에서 방출 · 자유계약 선수(${why})`,7); }
 function r40Resolve(e,P){ const c0=e.dfa.c, c=r40Waiver(e,P);
-  if(c!=null){ if(r40Relocate(e,'AAA',c,'웨이버 클레임 · 기존 계약 승계')){ delete e.dfa; e.r40=1; e.fl=e.lg; r40News(e,`${e.n}, 웨이버 클레임으로 ${ovlNm('MLB',c0)}에서 ${ovlNm('MLB',c)} 이적 · 40인 명단`,6); return 'claim'; } }
+  if(c!=null){ let mv=false; OVR_WAIVER_MOVE++; try{ mv=r40Relocate(e,'AAA',c,'웨이버 클레임 · 기존 계약 승계'); }finally{ OVR_WAIVER_MOVE--; } if(mv){ delete e.dfa; e.r40=1; e.fl=e.lg; r40News(e,`${e.n}, 웨이버 클레임으로 ${ovlNm('MLB',c0)}에서 ${ovlNm('MLB',c)} 이적 · 40인 명단`,6); return 'claim'; } }
   if(e.outr||r40MlbYears(e)>=R40.relMlbY||e.a>=R40.relAge){ r40Release(e,e.outr?'두 번째 마이너 이관 거부':'마이너 이관 거부'); return 'rel'; }
   delete e.dfa; delete e.r40; e.outr=G.year; e.fl=e.lg; r40News(e,`${e.n}, 웨이버 통과 · ${ovlNm('AAA',c0)} 마이너 이관(40인 명단 제외)`,5); return 'out'; }
 /* First 40-man state for a save that has none (old save or a new game's first week). Deterministic, no RNG. */
@@ -31945,7 +32014,12 @@ function mreqGate(k,d,r){
 }
 function mreqAcquired(p,r){const a=r.k==='frep'?fRepAcq(p):p&&p.acq;return !!(p&&p.team===G.user&&a&&a.tid===G.user&&a.d>=r.day&&a.d<=r.until&&(r.an==null||a.n>r.an)&&(!(r.ids||[]).includes(p.id)||r.k==='frep'&&a===p.ftmpFormal));}
 /* 정리 요청을 해도 공정한 선수인지: 지금 뛰고 있고, 부상에서 막 돌아온 게 아니고(3주), 막 데려온 선수가 아니며(3주), 이미 매물로 내놓았거나 곧 입대할 선수가 아니다 */
-function mgrOutFair(p){ if(!p||!healthy(p)||isAway(p)||p.listed||mgrLeaving(p,30))return false; const h=(p.injHist||[]).slice(-1)[0]; if(h&&h.bk!=null&&G.day-h.bk<21)return false; const a=p.acq; if(a&&a.tid===G.user&&G.day-a.d<21)return false; return true; }
+function mgrOutFair(p){ if(!p||!healthy(p)||isAway(p)||p.listed||mgrLeaving(p,30))return false; const h=(p.injHist||[]).slice(-1)[0]; if(h&&h.bk!=null&&G.day-h.bk<21)return false; const a=p.acq; if(a&&a.tid===G.user&&G.day-a.d<21)return false; if(mgrOwnPlan(p))return false; return true; }
+/* 12-05 playtest: the manager asked to release a pitcher he had lined up as his own next starter. He does not call a player dead weight while his own
+   plan still uses him: a lineup regular, a rotation member (depth, the remembered order spO, an agreed starter role) or a top-4 reliever. Same depth()
+   the games use; no RNG */
+function mgrOwnPlan(p){ const tid=p&&p.team; if(tid==null)return false; try{ const d=depth(tid); if(!p.isP)return d.start.includes(p);
+  if(d.sp.includes(p)||d.pen.slice(0,4).includes(p)||rpPlanOf(tid,p)==='sp')return true; const o=team(tid)&&team(tid).spO; return !!(o&&o.y===G.year&&(o.ids||[]).includes(p.id)); }catch(e){ return false; } }
 /* 외국인 교체 후보(우리 스카우트가 아는 시장 선수, 지금 계약할 수 있는 선수만), 감독 눈으로 좋은 순 */
 function mgrFrepAlts(p,thr){ return (G.fmarket||[]).map(id=>G.players[id]).filter(q=>{ if(!q||q.team!=null||q.foreign!==p.foreign||q.isP!==p.isP||!fKnows(G.user,q)||foHeld(q))return false; try{ if(foreignCheck(G.user,{...q,ask:Math.min(q.ask,fNewCap())},p.id))return false; return fAiEst(G.user,q)>=thr; }catch(e){ return false; } }).sort((a,b)=>fAiEst(G.user,b)-fAiEst(G.user,a)); }
 /* 외국인 교체를 부탁할 이유: 'bad'(기록 부진) · 'inj'(45일 넘는 부상, AI 구단과 같은 기준). 짧은 부상이면 돌아오길 기다리고, 교체 횟수가 없거나 같은 쿼터 새 외국인을 막 데려왔거나 시장에 나은 대안이 없으면 부탁하지 않는다 */
@@ -32639,7 +32713,15 @@ const COMP={A:{prot:20,kbo:20,withP:2,cash:3},B:{prot:25,kbo:25,withP:1,cash:2},
 function stoveY(){ return dobj(G.day).m<=2?G.year-1:G.year; }
 function autoProt(q){ const sy=stoveY(); return !!(q.foreign||q.joinY>G.year||(q.draft&&q.draft.y>=sy)||isAway(q)||(q.lastFA!=null&&q.lastFA>=sy)); }
 function compPool(tid){ return domestic(tid).concat(awayOf(tid).filter(q=>!q.foreign)).filter(q=>!autoProt(q)); }
-function aiProtect(tid,n){ const t=team(tid); return compPool(tid).sort((a,b)=>aiVal(t,b)-aiVal(t,a)).slice(0,n).map(q=>q.id); }
+function aiProtect(tid,n){ const t=team(tid); const V=new Map(compPool(tid).map(q=>[q,protVal(t,q)])); return [...V.keys()].sort((a,b)=>V.get(b)-V.get(a)||a.id-b.id).slice(0,n).map(q=>q.id); }
+/* 12-05 playtest: an AI protection list left the club's best young starter unprotected. It ranked by the trade value aiVal, which puts a per-club
+   +-3 hash on the club's own players, charges salary and counts only half of a young player's upside, so a 22-year-old SP with high potential fell
+   behind paid veterans. Protection decides who stays for years: the club knows its own players (true ovr/pot), counts most of a young player's
+   upside, and a young starting pitcher (the scarcest piece) gets a premium. Salary barely matters (the taker inherits the deal). Same rule for every
+   club, also the staff's recommended list for the user; no RNG */
+function protVal(t,p){ const ps=pvShift(p), o=ovr(p)+ps, pt=(p.pot||0)+ps; const yw=p.age<=23?.8:p.age<=25?.7:p.age<=27?.45:p.age<=29?.15:0;
+  let eff=o+Math.max(0,pt-o)*yw; if(p.age>=32)eff-=(p.age-31)*1.3; if(p.isP&&p.age<=27&&isSPr(p))eff+=3;
+  let v=Math.pow(Math.max(0,eff-36),1.7)/10-(p.sal||0)/100*.08; if(t&&t.mode==='rebuild'&&p.age>=30)v*=.8; if(t&&t.mode==='contend'&&p.age>=29)v*=1.05; return v; }
 /* 우리 구단의 일회성 현금 지출·수입은 결산 장부(G.spend)에 올려 예산 여유와 결산에 함께 반영한다 */
 function payOut(tid,amt,key){ if(!amt)return; ledger(tid,key,amt); } /* 재정 장부 공통 창구(ledger, 19_budget)의 얇은 포장 */
 function payIn(tid,amt,key='compIn'){ if(!amt)return; ledger(tid,key,amt,{inc:true}); } /* key: 장부 수입 항목(기본 보상금·양도금, 트레이드 현금은 tradeIn) */
@@ -34301,7 +34383,7 @@ function blowSub(fs){ const m=mgrOf(fs.tid); const re=!m||m.interim?50:mgrRestEf
   for(let k=0;k<maxN;k++){ let best=null;
     for(const p of fs.order){ const pos=fs.posOf[p.id]; if(!pos||pos==='C'||(fs.subIn&&fs.subIn[p.id]!=null))continue;
       for(const q of fs.bench){ if(q.isP||!healthy(q)||fs.order.includes(q)||fs.out.includes(q)||(isC(q)&&freeC()<=1))continue; if(pos!=='DH'&&defAt(q,pos)<defAt(p,pos)-12)continue;
-        const sc=(p.fat||0)+(p.age>=32?6:0)+(ovr(q)-ovr(p))*.2+(debutOn()&&debutDue(q)?8:0); /* 확대 엔트리 첫 1군 기회(03_depth DEBUT_N): 크게 앞선 경기에 먼저 낸다 */ if(!best||sc>best.sc)best={p,q,pos,sc}; } }
+        const sc=(p.fat||0)+(p.age>=32?6:0)+(ovr(q)-ovr(p))*.2+(debutOn()&&(debutDue(q)||q.age<=24&&youthOn(fs.tid))?8:0); /* 확대 엔트리 첫 1군 기회·순위가 정해진 구단의 유망주(03_depth youthOn): 크게 앞선 경기에 먼저 낸다 */ if(!best||sc>best.sc)best={p,q,pos,sc}; } }
     if(!best)break; const i=fs.order.indexOf(best.p); (fs.outI=fs.outI||{})[best.p.id]=i; (fs.subIn=fs.subIn||{})[best.q.id]=i; fs.order[i]=best.q; fs.posOf[best.q.id]=best.pos; fs.out.push(best.p); fs.bench.splice(fs.bench.indexOf(best.q),1); fs.box.set(best.q.id,bz());
     out.push(`${best.p.name} → ${best.q.name}(${POSS[best.pos]||best.pos})`); }
   if(out.length){ fs.defv=sideDefV(fs); sideTraits(fs); } return out.join(', '); }
@@ -34331,9 +34413,9 @@ function prSub(bs,inn,lead,base){ if(WORLD_BUILD>0||bs.farm||inn<6||lead<-3||lea
 /* 비슷한 백업과 나눠 쓰기(카페 11-23 지뇽이: 같은 자리에 비슷한 선수가 있어도 주전만 쓰고, 휴식 지시를 해도 로테이션을 안 돌린다).
    그 자리에 주전과 3점 안쪽(posScore)인 백업이 있으면 체력과 별개로 가끔 쉬게 한다: 기본 8%, 휴식 중시 감독·단장 휴식 지시(mgrRestEff 70 이상)면 13% 안팎.
    주 난수와 따로 정해진 난수(그날·선수별 고정), 가을야구·세계 만들기 중 제외, 모든 구단 같은 규칙 */
-function platRest(tid,day,p,pos,bench,rest,re,ps){ if(WORLD_BUILD>0||ps||!p||!pos)return false; const sp=posScore(p,pos); let best=-1e9;
-  for(const q of bench){ if(!q||q.isP||rest.has(q.id)||!healthy(q))continue; if(pos==='C'&&!isC(q))continue; if(pos!=='C'&&isC(q)&&bench.filter(isC).length<=1)continue; const v=posScore(q,pos); if(v>best)best=v; }
-  if(best<sp-3)return false; const ch=clamp(.08+(re-50)/400,.04,.2)*(lnNewOn()?Math.max(.2,restFatW(p.fat)):1); /* 12-04: a fresh regular rarely sits for a near-equal backup (47b restFatW); spring games unchanged */ return withRng(rngHash('plat1123',tid,day,p.id),R)<ch; }
+function platRest(tid,day,p,pos,bench,rest,re,ps){ if(WORLD_BUILD>0||ps||!p||!pos)return false; const fm=x=>posScore(x,pos)+mgrForm(tid,x)*.7, sp=fm(p); let best=-1e9; /* 12-05: same season form the lineup used (mgrForm), so a regular benched by form is not seen as a near-equal backup */
+  for(const q of bench){ if(!q||q.isP||rest.has(q.id)||!healthy(q))continue; if(pos==='C'&&!isC(q))continue; if(pos!=='C'&&isC(q)&&bench.filter(isC).length<=1)continue; const v=fm(q); if(v>best)best=v; }
+  if(best<sp-3)return false; const ch=clamp(.08+(re-50)/400,.04,.2)*(lnNewOn()?restFatW(p.fat):1); /* 12-04: a fresh regular rarely sits for a near-equal backup (47b restFatW); spring games unchanged. 12-05: floor .2 -> .1 (restFatW's own floor): the bench-shape fix (03_depth entryShapeFix) puts more near-equal backups on 1군 benches, and a fresh regular sat 2.4% of games */ return withRng(rngHash('plat1123',tid,day,p.id),R)<ch; }
 /* 유형 이름: 성향 조합으로 한 줄 요약 */
 const MTYPE={combo_d:['수비·작전 야구형','수비가 좋은 선수를 쓰고 번트·도루로 한 점을 짜냅니다. 앞서면 수비를 굳힙니다.'],combo_o:['공격 야구형','수비가 약해도 잘 치는 선수를 씁니다. 번트 없이 장타로 이깁니다.'],
   pen_all:['불펜 총력형','선발을 일찍 내리고 필승조를 연투·멀티이닝으로 쏟아붓습니다. 투수 부상 위험이 큽니다.'],sp_care:['선발 관리형','선발에게 긴 이닝을 맡기고 불펜 연투를 피합니다.'],
@@ -34357,7 +34439,14 @@ function mgrType0(m){ const s=(m.small-50)*.8, d=(m.dfn-50)*1.05, p=(m.pen-50)*.
  Old saves have no G.restRules (= no rules); nothing to migrate. */
 const RR_KIND={'':'감독에게 맡김',fat:'체력 기준',n:'연속 출장',never:'휴식 없음'};
 const RR_FAT=[80,70,60,50], RR_N=[3,4,5,6,8,10], RR_HARD=85, RR_GAP=3;
-function rrAll(){ const A=G&&G.restRules; return A&&typeof A==='object'?A:null; }
+/* 12-05 review #65: rest rules, streaks and the rest log belong to the club that set them (G.rrT). After the GM changes clubs the old club's set is
+   parked in G.rrBy[tid] and the new club's own set (if he managed it before) comes back. Lazy, idempotent, no RNG; old saves have no tag and keep theirs. */
+function rrSync(){ if(!G||G.unemp)return; const t=G.rrT; if(t==null||t===G.user)return; const B=G.rrBy=G.rrBy&&typeof G.rrBy==='object'?G.rrBy:{}, o={};
+  if(G.restRules)o.rules=G.restRules; if(G.rrSt)o.st=G.rrSt; if(Array.isArray(G.restLog)&&G.restLog.length)o.log=G.restLog; if(Object.keys(o).length)B[t]=o; else delete B[t];
+  delete G.restRules; delete G.rrSt; delete G.restLog; const s=B[G.user]; if(s){ if(s.rules)G.restRules=s.rules; if(s.st)G.rrSt=s.st; if(s.log)G.restLog=s.log; delete B[G.user]; }
+  G.rrT=G.user; if(!Object.keys(B).length)delete G.rrBy; }
+const rrMine=()=>{ if(G&&!G.unemp)G.rrT=G.user; };
+function rrAll(){ rrSync(); const A=G&&G.restRules; return A&&typeof A==='object'?A:null; }
 function rrOf(pos){ const A=rrAll(), r=A&&A[pos]; return r&&typeof r==='object'?r:null; }
 function rrOn(tid,ps){ return !ps&&!WORLD_BUILD&&tid===G.user&&!G.unemp&&!!rrAll(); }
 /* stamina % the UI shows (fatigue 0-100 is p.fat) */
@@ -34374,13 +34463,17 @@ function rrRest(tid,day,ps,pos,p,c0,fat){ if(!rrOn(tid,ps))return c0; const r=rr
   return want&&!rrOver(tid,day,pos); }
 function rrBack(tid,ps,pos){ if(!rrOn(tid,ps))return null; const r=rrOf(pos); const q=r&&r.b!=null?G.players[r.b]:null; return q&&q.team===tid&&!q.isP&&healthy(q)?q:null; }
 /* streaks only for slots with an 'n' rule (keeps the save small); the starter the manager picked counts a start unless he rested */
-function rrTrack(tid,day,ps,ln,rest){ if(!rrOn(tid,ps))return; const A=rrAll(); let S=G.rrSt;
+/* 12-05 review #66: a doubleheader is two starts. The streak row keeps the day's game number ([day,n,gi]); a repeat of the same game (retry,
+   re-prepared lineup) still counts once */
+const rrGi=(tid,day)=>typeof RAIN_GI==='object'&&RAIN_GI&&RAIN_GI.day===day&&(RAIN_GI.h===tid||RAIN_GI.a===tid)?RAIN_GI.i||1:1;
+function rrTrack(tid,day,ps,ln,rest){ if(!rrOn(tid,ps))return; const A=rrAll(); let S=G.rrSt; const gi=rrGi(tid,day);
   for(const pos in A){ const r=A[pos], p=ln&&ln[pos]; if(!r||r.k!=='n'||!p)continue; S=S||(G.rrSt={});
-    const x=S[p.id]; if(rest.has(p.id)){ S[p.id]=[day,0]; continue; } if(Array.isArray(x)&&x[0]===day)continue; S[p.id]=[day,rrStreak(p,day)+1]; }
+    const x=S[p.id]; if(Array.isArray(x)&&x[0]===day&&(x[2]||1)>=gi)continue; if(rest.has(p.id)){ S[p.id]=gi>1?[day,0,gi]:[day,0]; continue; } S[p.id]=gi>1?[day,rrStreak(p,day)+1,gi]:[day,rrStreak(p,day)+1]; }
+  rrMine();
   if(S)for(const id in S)if(!Array.isArray(S[id])||day-S[id][0]>30)delete S[id]; }
 /* GM sets one slot. k '' clears the rule (the backup stays if set), b null/'' clears the backup. Returns a short message. */
 function setRestRule(pos,k,v,b){ if(G.unemp)return '맡은 구단이 없습니다.'; if(!ORDER.includes(pos))return '자리를 골라 주세요.';
-  const A=G.restRules&&typeof G.restRules==='object'?G.restRules:{}; const r=Object.assign({},A[pos]||{});
+  rrSync(); rrMine(); const A=G.restRules&&typeof G.restRules==='object'?G.restRules:{}; const r=Object.assign({},A[pos]||{});
   if(k!==undefined){ if(!(k in RR_KIND))return '규칙을 골라 주세요.'; if(k){ r.k=k; const L=k==='fat'?RR_FAT:k==='n'?RR_N:null; if(L){ v=+v; r.v=L.includes(v)?v:(L.includes(r.v)?r.v:L[2]); } else delete r.v; } else { delete r.k; delete r.v; } }
   if(b!==undefined){ const q=b===''||b==null?null:G.players[b]; if(b!==''&&b!=null&&!q)return '선수를 찾을 수 없습니다.'; if(q&&(q.team!==G.user||q.isP))return '우리 구단 야수만 백업으로 정할 수 있습니다.'; if(q)r.b=q.id; else delete r.b; }
   if(r.k||r.b!=null)A[pos]=r; else delete A[pos];
@@ -34396,23 +34489,30 @@ function rrToday(pos,p){ const r=rrOf(pos); if(!r||!r.k||!p)return ''; if(r.k===
  restLog: the user club's last 12 rest days with the reason, shown under 선수단 > 전력 구성 > 휴식 규칙 (information only). All clubs same rules; no main R(); off in the world build. */
 /* 12-04 lineup changes apply in the regular season and postseason only (not the world build, not spring games), so new worlds match main */
 function lnNewOn(){ return !WORLD_BUILD&&!!G&&!!G.cal&&(period()==='season'||period()==='post'); }
+/* 12-05 cafe: batting order and position familiarity are the manager's judgment in every game he runs, spring games included (a big-ball leadoff hole,
+   a small-ball #5 hole and defense-first managers moving gloves to positions they never played came from the old spring-game rules). Off only while the world is built */
+function lnMgrOn(){ return !WORLD_BUILD&&!!G&&!!G.cal; }
 function restFatW(fat){ return clamp(((fat||0)-10)/40,.1,1); }
 function restDhMove(tid,day,ln,bench,rest,pos,p,best){ if(pos==='DH'||pos==='C')return false; const dh=ln.DH; if(!dh||dh===p||rest.has(dh.id)||dh.pos==='C'||posFitPen(dh,pos)>1)return false; /* only to a position he has played (natural or 50+ experience) */
   const fp=(q,k)=>posFitPen(q,k)/1.25; let q=null, qs=-1e9; for(const b of bench){ if(!b||b.isP||rest.has(b.id)||!healthy(b)||b===p)continue; if(isC(b)&&bench.filter(isC).length<=1)continue; const v=offV(b); if(v>qs){ qs=v; q=b; } }
   if(!q)return false; const a=posScore(best,pos)-fp(best,pos)+offV(dh), b=posScore(dh,pos)-fp(dh,pos)+offV(q); if(b<=a+.5)return false;
   ln[pos]=dh; ln.DH=q; bench.splice(bench.indexOf(q),1,p); restLog(tid,day,p,q,pos,p.fat||0,dh); return true; }
-function restLog(tid,day,p,b,pos,fat,dh){ if(tid!==G.user||G.unemp||WORLD_BUILD||!p)return; const L=G.restLog=Array.isArray(G.restLog)?G.restLog:[]; if(L.some(x=>x.d===day&&x.p===p.id))return;
+function restLog(tid,day,p,b,pos,fat,dh){ if(tid!==G.user||G.unemp||WORLD_BUILD||!p)return; rrSync(); rrMine(); const L=G.restLog=Array.isArray(G.restLog)?G.restLog:[]; if(L.some(x=>x.d===day&&x.p===p.id))return;
   L.unshift({d:day,p:p.id,b:b?b.id:null,pos,st:Math.round(100-clamp(fat||0,0,100)),...(dh?{dh:dh.id}:{})}); if(L.length>12)L.length=12; }
 /* Batting order sanity (cafe 12-04: weak hitters batted 1st, 2nd and 5th). The five best hitters (OPS, ratings blended with this season's line) bat 1-5,
    the manager's style only decides who of those five bats where; 6-9 follow OPS. Off in the world build (orderList keeps the old order there). */
 function orderCore(s,tid,f){ const {obp,ops,lead,two,slug,sm,tac,h}=f; const by=(arr,g)=>arr.sort((a,b)=>g(b)-g(a)); const take=(arr,g)=>{ by(arr,g); return arr.shift(); };
   const all=by([...s],ops), core=all.slice(0,5), low=all.slice(5);
+  /* 12-05 cafe: a big-ball leadoff could be the 6th-best on-base man (lead/speed scores outweighed OBP). Every style's leadoff comes from the top-three
+     on-base hitters among the five (when one is there); the style only picks which of them */
+  const big=[...core].sort((a,b)=>slug(b)-slug(a))[0], pick=(c,g)=>{ by(c,g); core.splice(core.indexOf(c[0]),1); return c[0]; }, nb=c=>{ const x=c.filter(p=>p!==big); return x.length?x:c; }; /* the best slugger bats 3-5 in every style */
+  const ob3=new Set(by([...s],obp).slice(0,3).map(p=>p.id)), takeLead=g=>{ const c=nb(core).filter(p=>ob3.has(p.id)); return pick(c.length?c:nb(core),g); }, take2=g=>pick(nb(core),g);
   let top;
-  if(sm>=62){ const a=take(core,p=>obp(p)*80+p.r.spd*.6-p.r.pow*.2), b=take(core,p=>p.r.con*1.3+p.r.eye*.3+p.r.spd*.3-p.r.pow*.5); by(core,slug); top=[a,b,...core]; }
-  else if(sm<=38){ const a=take(core,lead), b=take(core,ops); by(core,slug); top=[a,b,...core]; }
-  else if(tac>=64&&h<50){ const t3=core.slice(0,3), r2=core.slice(3); const one=take(t3,obp), four=take(t3,slug), two_=t3[0]; by(r2,slug); top=[one,two_,r2[0],four,r2[1]].filter(Boolean); }
-  else if(h>=82){ top=core; }
-  else { const four=take(core,slug), three=take(core,ops), a=take(core,lead), b=take(core,two); top=[a,b,three,four,...core]; }
+  if(sm>=62){ const a=takeLead(p=>obp(p)*80+p.r.spd*.6-p.r.pow*.2), b=take2(p=>p.r.con*1.3+p.r.eye*.3+p.r.spd*.3-p.r.pow*.5); by(core,slug); top=[a,b,...core]; }
+  else if(sm<=38){ const a=takeLead(lead), b=take2(two); by(core,slug); top=[a,b,...core]; } /* 12-05: #2 is the contact bat (was the best OPS), so the three best sluggers bat 3-5 */
+  else if(tac>=64&&h<50){ const one=takeLead(obp), four=take(core,slug), two_=take(core,ops); by(core,slug); top=[one,two_,core[0],four,core[1]].filter(Boolean); } /* 12-05: leadoff by the on-base rule; still the best remaining bat 2nd and the top slugger 4th */
+  else if(h>=82){ const a=takeLead(obp), b=take2(ops); by(core,ops); top=[a,b,...core]; } /* 12-05: was plain OPS order (best bat leading off, the on-base rule above) */
+  else { const a=takeLead(lead), four=take(core,slug), three=take(core,ops), b=take(core,two); top=[a,b,three,four,...core]; } /* 12-05: leadoff is chosen first (on-base rule), then cleanup, #3, #2 */
   return [...top,...low]; }
 /* ===== OOTP2 12-02 작전 프리셋 (one-tap team strategy presets) =====
  A preset is only a bundle of the GM's existing manager instructions; applying one calls the same setters the separate controls call:
@@ -40828,6 +40928,12 @@ function spHold(tid,p,inc){ if(!inc||!inc.has(p.id))return 0; const f=spForm(p);
   const t=team(tid), j=t&&t.spO&&t.spO.j&&t.spO.j[p.id], fresh=j!=null&&G.day-j<14; /* a pitcher who just joined the rotation gets two turns before his old starts count against him */
   return clamp(SP_HOLD+(.5-(f.era-lgE))*8,fresh?SP_HOLD:f.n>=3?2:SP_HOLD/2,SP_HOLD_MAX); } /* last-5-starts ERA: league-1.25 or better -> 20, league+0.5 -> 6, a slump over 3+ starts -> 2 (still a small edge so two struggling arms do not swap daily) */
 function spIncumbents(tid){ if(!spHoldOn())return null; const t=team(tid), o=t&&t.spO&&t.spO.y===G.year?t.spO:null; if(!o||!o.ids||!o.ids.length)return null; const S=new Set(o.ids); for(const x of o.away||[])S.add(x[0]); return S; }
+/* 12-05: a healthy starter the manager took out of the rotation (form) does not walk back in the next day: for 7 days he needs SP_HOLD more than the
+   pitcher whose place he would take (t.spO.dr, [id, day], regular season only, same rule for every club, no RNG). Two slumping arms swapped back and forth
+   when a hot 2군 call-up reshuffled the five (12-04 rotation stability test: one pitcher in/out 3 times in 30 days) */
+function spDrop(tid,p){ const t=team(tid), o=t&&t.spO; if(!spHoldOn()||!o||o.y!==G.year||!o.dr)return 0; const x=o.dr.find(z=>z[0]===p.id); return x&&G.day-x[1]<=7?SP_HOLD:0; }
+function spDropNext(tid,prev,ids){ if(!spHoldOn()||!prev||prev.y!==G.year)return null; const now=new Set(ids), keep=(prev.dr||[]).filter(([id,d])=>G.day-d<=7&&!now.has(id));
+  for(const id of prev.ids||[]){ const p=G.players[id]; if(now.has(id)||!p||p.team!==tid||!healthy(p)||(entryOn()&&!p.e1)||keep.some(x=>x[0]===id))continue; keep.push([id,G.day]); } return keep.length?keep:null; }
 /* roleSync: starters who dropped out hurt or off the active roster are remembered for 60 days; spJoinNext keeps the day each starter joined the rotation */
 function spJoinNext(prev,ids){ if(!spHoldOn())return null; const o=prev&&prev.y===G.year?prev:null, j={}; for(const id of ids)j[id]=o&&(o.ids||[]).includes(id)?(o.j&&o.j[id]!=null?o.j[id]:G.cal.open):G.day; return j; }
 function spAwayNext(tid,prev,ids){ if(!spHoldOn()||!prev||prev.y!==G.year)return null; const now=new Set(ids), keep=(prev.away||[]).filter(([id,d])=>G.day-d<=60&&!now.has(id)&&G.players[id]&&G.players[id].team===tid);
@@ -61678,7 +61784,7 @@ function rrPanel(tid){ if(tid!==G.user||G.unemp)return '';
   const m=G.mgr[tid], ch=Math.round(rrOverCh(m)*100);
   return `<div class="rr"><div class="rr-h"><b>주전 휴식 규칙</b>${hiI(`자리마다 백업과 휴식 규칙을 정합니다. 주전이 쉬는 날은 정한 백업이 나갑니다(1군 벤치에 있고 건강할 때). 감독이 지시를 따르지만 고집에 따라 가끔(지금 감독 약 ${ch}%) 자기 판단대로 합니다. 정규시즌 경기만 적용됩니다.`)}${rrAll()?`<button class="btn small" data-a="rrClear">모두 감독에게</button>`:''}</div>${rows||emptyState('1군 라인업이 없습니다.')}${restLogView()}</div>`; }
 /* 12-04: the manager's recent rest days for the user club (47b restLog), information only */
-function restLogView(){ const L=(G.restLog||[]).slice(0,4).map(x=>{ const p=G.players[x.p], b=x.b!=null?G.players[x.b]:null, dh=x.dh!=null?G.players[x.dh]:null; if(!p)return ''; return `<li>${esc(dmd(x.d))} ${esc(p.name)}(${esc(POSS[x.pos]||x.pos)}, 체력 ${x.st}%) 휴식 → ${dh?`${esc(dh.name)} ${esc(POSS[x.pos]||x.pos)}로 이동, ${b?esc(b.name):'-'} 지명`:b?esc(b.name):'-'}</li>`; }).join(''); return L?`<div class="small muted rr-log"><b>감독의 최근 휴식</b><ul>${L}</ul></div>`:''; }
+function restLogView(){ rrSync(); const L=(G.restLog||[]).slice(0,4).map(x=>{ const p=G.players[x.p], b=x.b!=null?G.players[x.b]:null, dh=x.dh!=null?G.players[x.dh]:null; if(!p)return ''; return `<li>${esc(dmd(x.d))} ${esc(p.name)}(${esc(POSS[x.pos]||x.pos)}, 체력 ${x.st}%) 휴식 → ${dh?`${esc(dh.name)} ${esc(POSS[x.pos]||x.pos)}로 이동, ${b?esc(b.name):'-'} 지명`:b?esc(b.name):'-'}</li>`; }).join(''); return L?`<div class="small muted rr-log"><b>감독의 최근 휴식</b><ul>${L}</ul></div>`:''; }
 /* lineup card toggle gains a third view for the user club */
 function rrToggleBtn(){ const tid=UI.rosterTeam??G.user; if(tid!==G.user||G.unemp)return ''; const on=UI.lufView==='rest'; return `<button type="button" data-a="lufRest" class="${on?'on':''}" aria-pressed="${on}">휴식 규칙</button>`; }
 /* trade block: return kind + position need per listed player */
@@ -66608,6 +66714,11 @@ Object.assign(A,{
    - 게임 화면에 들어왔을 때 아직 안 본 패치가 있으면 한 번 띄운다(본 기록은 이 기기의 브라우저에만 남는다).
    - 처음 화면과 게임 설정에서 언제든 다시 볼 수 있다 */
 const PATCH=[
+  {id:'2026-12-05-mgr-sept',d:'12월 5일',t:'감독 기용 · 9월 확대 엔트리',items:[
+    '감독이 올해 성적을 보고 기용합니다. 크게 부진한 주전은 벤치로, 2군에서 잘 치고 던지는 선수는 1군으로 올립니다. 큰돈 들인 외국인 선수는 1군 기록이 쌓일 때까지 기회를 더 받습니다.',
+    '9월 확대 엔트리: 순위 싸움 중인 구단은 불펜·세 번째 포수·대주자처럼 필요한 선수로 채우고, 첫 1군 기회는 한 명까지 줍니다. 가을야구가 어려워진 구단과 리빌딩 구단은 유망주를 올려 실제로 내보냅니다.',
+    '이직하면 이전 구단에서 정한 휴식 규칙은 그 구단에 남고, 새 구단에서 예전에 정한 규칙이 있으면 다시 적용됩니다.'
+  ]},
   {id:'2026-12-05-subtabs',d:'12월 5일',t:'하위 화면 줄',items:[
     '▾ 탭에 들어가면 그 안의 하위 화면이 바로 아래 줄에 늘 펼쳐져 보입니다. ▾를 누르지 않아도 됩니다(휴대폰은 옆으로 미는 칩 줄).',
     '위쪽 검색에서 화면 이름(예: 대출, 스폰서)을 찾아 바로 갈 수 있습니다.'
