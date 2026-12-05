@@ -15257,6 +15257,52 @@ T('[12-05b 40인 계획 #81] 같은 날 다른 저장을 불러오면 이전 세
   G=save; worldReset(); const r0=__rngCalls(); const got=[...r40Plan(c)]; const keep=R40_PLAN; R40_PLAN=null; const cold=[...r40Plan(c)]; R40_PLAN=keep; ok(__rngCalls()===r0,'난수를 씀'); ok(JSON.stringify(got.sort())===JSON.stringify(cold.sort())&&cold.includes(target),'불러온 세계가 이전 세계의 보호 계획을 씀'); });
 T('[카페 12-05 전역 선수 트레이드 요청] 시즌 6월 이후 전역(또는 복무 중)한 선수는 그해 1군 출전이 적어도 트레이드를 요청하지 않는다 · 일찍 전역한 선수는 그대로 (RNG 없음)',()=>{ fresh(); const p=Object.values(G.players).find(x=>x.team===G.user&&!x.isP); const y=G.year; const c0=__rngCalls();
   p.mil={done:true,unit:'상무',pf:dnum(y-2,12,10),pu:dnum(y,8,20)}; ok(treqMil(p,y)===true,'8월 전역은 제외'); p.mil={done:true,unit:'상무',pf:dnum(y-2,3,10),pu:dnum(y,3,1)}; ok(treqMil(p,y)===false,'3월 전역은 그대로'); p.mil={unit:'상무',from:dnum(y,6,10),until:dnum(y+1,12,9)}; ok(treqMil(p,y)===true,'복무 중 제외'); p.mil=null; ok(treqMil(p,y)===false,'미복무'); ok(__rngCalls()===c0,'RNG 없음'); });
+T('[12-05f perf] settlementUndo rolls back players exactly, including in-place edits to career rows from old seasons, added/removed players and 4-digit player ids (cross review 12-05 P3)',()=>{ fresh(); const y=G.year, P=Object.values(G.players).filter(p=>p.team!=null);
+  const p0=P[0], old={y:y-4,t:0,g:1,pa:9}, cur={y,t:0,g:1,pa:4}; p0.hist=[old,...(p0.hist||[]),cur]; const n0=p0.hist.length, sal0=p0.sal;
+  const twin=JSON.parse(JSON.stringify(P[1])); twin.id=1999; twin.hist=twin.hist||[]; G.players[1999]=twin; /* a 4-digit id below the year: still an id, not a year */
+  if(G.plog&&G.plog.p)G.plog.p[1999]={rows:[{y:y-3,v:1}]};
+  const before=JSON.stringify(G), del=P[2];
+  const undo=settlementUndo();
+  old.g=99; old.extra=1; delete old.pa; p0.hist.push({y,t:1,g:1}); cur.pa=99; p0.sal=sal0+777; p0.newKey=1; twin.sal=(twin.sal||0)+555; twin.hist.push({y,x:1}); delete G.players[del.id]; G.players[987654]={id:987654,name:'tmp'};
+  if(G.plog&&G.plog.p)G.plog.p[1999].rows.push({y,v:2});
+  undo();
+  ok(JSON.stringify(G)===before,'state not rolled back'); ok(G.players[p0.id]===p0&&p0.hist.length===n0&&p0.hist[0]===old&&old.g===1&&old.pa===9&&!('extra' in old)&&cur.pa===4&&p0.sal===sal0&&!('newKey' in p0),'player rows/fields (old row g='+old.g+')');
+  ok(G.players[1999]===twin&&!twin.hist.some(r=>r.x===1),'4-digit id player rolled back'); ok(G.players[del.id]===del&&!G.players[987654],'added/removed players');
+  if(G.plog&&G.plog.p){ ok(G.plog.p[1999].rows.length===1,'4-digit id plog entry rolled back'); delete G.plog.p[1999]; }
+  delete G.players[1999]; p0.hist=p0.hist.filter(r=>r!==old&&r!==cur); });
+T('[12-05f perf] boxSnap restores a player exactly, including in-place edits to career rows from old seasons (cross review 12-05 P3)',()=>{ fresh(); const y=G.year, P=Object.values(G.players).filter(p=>p.team!=null), p=P[0], q=P.find(x=>x.team!==p.team&&x.team!=null);
+  const old=Array.from({length:8},(_,i)=>({y:y-12+i,g:i})); p.hist=[...old,...(p.hist||[])]; const j0=JSON.stringify(p), o0=p.hist[0];
+  const box=new Map([[p.id,{}]]), g={S:{h:{tid:p.team,box},a:{tid:q.team,box:new Map()}}}; const undo=boxSnap(g);
+  o0.g=99; o0.extra=1; p.hist[3].g=-1; p.hist.push({y,g:2}); p.sal=(p.sal||0)+5; p.extra=1;
+  undo(); ok(JSON.stringify(G.players[p.id])===j0,'restored JSON differs (old row g='+G.players[p.id].hist[0].g+')'); ok(G.players[p.id]===p,'player identity');
+  p.hist=p.hist.slice(8); });
+T('[12-05f perf] contractStart AI salary talks keep club payrolls between players (only the negotiating club is recomputed): same world as recomputing every payroll every time',()=>{ fresh(); const S=JSON.stringify(G), keep=FO_RNG, cp=capPay, ph=pofHold;
+  const run=()=>{ FO_RNG=FrontOfficeCore.createSeededRandom(1205); try{ contractStart(); } finally{ FO_RNG=keep; } return JSON.stringify(G); };
+  G=JSON.parse(S); migrateDraft(); const a=run(); G=JSON.parse(S); migrateDraft(); /* both runs start from the same reloaded copy */
+  capPay=tid=>{ const C=_faPC; _faPC=null; try{ return cp(tid); } finally{ _faPC=C; } }; pofHold=fn=>fn();
+  let b; try{ b=run(); } finally{ capPay=cp; pofHold=ph; }
+  ok(a===b,'contractStart differs with the payroll cache ('+a.length+' vs '+b.length+')'); ok(_faPC===null,'cache left on'); });
+T('[12-05f perf] capInfo/payYear inside an evaluation region (rosterMemo) are computed once and handed out as copies; values equal the uncached ones',()=>{ fresh(); const t=G.teams.find(x=>x.id!==G.user).id, y=sponSeason();
+  const c0=capInfo(t), p0=payYear(t,y); rosterMemoOn(); try{ const a=capInfo(t); a.pay=-1; const b=capInfo(t); ok(JSON.stringify(b)===JSON.stringify(c0),'memo copy edited or differs: '+JSON.stringify(b)+' vs '+JSON.stringify(c0)); ok(payYear(t,y)===p0&&payYear(t,y)===p0,'payYear differs'); } finally{ rosterMemoOff(); } });
+T('[12-05f perf] AI legend invites: building a club legend list only on its two action days gives the same world as building every list every day (no main RNG)',()=>{ fresh(); const S=JSON.stringify(G);
+  const old=()=>{ if(!G.cal)return; const o=dobj(G.day); for(const t of G.teams){ if(t.id===ME())continue; const Ls=clubLegends(t.id).filter(L=>!L.busy); if(!Ls.length)continue;
+    const cd=G.cal.open+7+Math.floor(legU('legAiCerD',t.id+':'+G.year)*Math.max(1,G.cal.end-G.cal.open-30));
+    if(G.day===cd&&legU('legAiCer',t.id+':'+G.year)<.55)legInviteDo(t.id,Ls[0].id,'cer');
+    if(o.m===1&&o.d===20&&legU('legAiCamp',t.id+':'+G.year)<((t.cash||0)>3000?.4:.2)){ const L=Ls[Math.floor(legU('legAiCampW',t.id+':'+G.year)*Ls.length)%Ls.length]; legInviteDo(t.id,L.id,'camp'); } } };
+  const days=[KD(1,20),KD(3,3)]; for(const t of G.teams)days.push(G.cal.open+7+Math.floor(legU('legAiCerD',t.id+':'+G.year)*Math.max(1,G.cal.end-G.cal.open-30)));
+  let acted=0; for(const d of [...new Set(days)]){ const run=f=>{ G=JSON.parse(S); migrateDraft(); G.day=d; const r0=__rngCalls(); withRng(rngHash('legendDay',G.year,G.day),f); ok(__rngCalls()===r0,'main RNG used'); return JSON.stringify(G); };
+    const a=run(old), b=run(legAiInvites); ok(a===b,'legend invites differ on day '+dstr(d)); if(a!==run(()=>{}))acted++; }
+  G=JSON.parse(S); migrateDraft(); ok(days.length>2&&acted>0,'no invite happened on the checked days (acted '+acted+')'); });
+T('[12-05f perf] overseas game day: per-league grouping (ovrPeopleByClub) gives each club the same people, lineup and strength as the full scans',()=>{ fresh(); let n=0;
+  for(const lg of OVL_LGS){ const M=ovrPeopleByClub(lg); for(let c=0;c<OVL_C[lg].length;c++){ const base=M.get(c)||[];
+      ok(JSON.stringify(ovrLineupPeople(lg,c,base))===JSON.stringify(ovrLineupPeople(lg,c)),'people differ '+lg+c); ok(JSON.stringify(ovrClubLineup(lg,c,base))===JSON.stringify(ovrClubLineup(lg,c)),'lineup differs '+lg+c);
+      const keep=G.ovr.lineups; delete G.ovr.lineups; try{ ok(JSON.stringify(ovrClubLineup(lg,c,base))===JSON.stringify(ovrClubLineup(lg,c)),'derived lineup differs '+lg+c); } finally{ if(keep)G.ovr.lineups=keep; }
+      _ovgC={k:null}; _ovgIdx=null; const a=JSON.stringify(ovgTeam(lg,c)); _ovgC={k:null}; _ovgIdx={lg,m:null}; let b; try{ b=JSON.stringify(ovgTeam(lg,c)); } finally{ _ovgIdx=null; _ovgC={k:null}; } ok(a===b,'strength differs '+lg+c); n++; } }
+  ok(n>20,'clubs checked '+n); });
+T('[12-05f perf] weekly bond mood count without coach links equals the count from the full bond list; links still resolve outside it',()=>{ fresh(); let n=0, any=0;
+  for(const p of Object.values(G.players)){ if(p.team==null||p.foreign)continue; const full=bondAt(p,p.team,['dong','sun','hoo','tch','pup','fam']).length; const m=bondMoodWk(p);
+    ok(m===(full&&bondOn()?Math.round(Math.min(BD_MOR_CAP,full*BD_MOR)*100)/100:0),'mood differs for '+p.id); n++; if(full)any++; }
+  ok(_bdNoLink===false,'flag left on'); ok(n>100&&(any>0||!bondOn()),'players '+n+' with bonds '+any); });
 T('[12-05r 구단 지정 영구결번] 기준 미달 프랜차이즈 선수: 8시즌 이상·완화된 WAR 하한이면 구단 지정 후보, 자동 기준 선수·짧은 경력은 제외 [영구결번]',()=>{ fresh(); G.cfg=G.cfg||{}; G.retNos=[]; G.legends=[]; const U=G.user;
   const mk=(pid,war,ys,no)=>{ const r={name:'선수'+pid,isP:false,pos:'유격수',y:G.year-1,age:37,seasons:ys,teams:[U],war,id:pid,pid,aw:[],awP:[],no,mineTid:U,retByTeam:{[U]:{war,ys,no}}}; G.legends.push(r); return r; };
   G.cfg.retWar=40; const cafe=mk(912001,39.9,10,27); ok(!retNoCands().some(x=>x.r===cafe),'자동 기준(40·8시즌) 미달인데 자동 후보가 됨');

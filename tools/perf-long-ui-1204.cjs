@@ -5,7 +5,7 @@
    env HTML (page file, default index.html), CHROMIUM_EXECUTABLE_PATH, SCREENS=home,me,... to limit. Renders must not change the game: G hash before/after is compared. */
 const fs=require('fs'),path=require('path'),crypto=require('crypto'); const {chromium}=require('playwright'); const {startHtmlServer}=require('./lib/ui-server.cjs');
 const SNAPS=process.argv.slice(2); if(!SNAPS.length){ console.error('usage: node tools/perf-long-ui-1204.cjs <snapshot.json>...'); process.exit(2); }
-const SCREENS=[['home','tab','home'],['inbox','tab','inbox'],['me','tab','me'],['roster','tab','roster'],['chron','go','club:chron'],['clubinfo','go','club:info'],['rec','go','league:rec'],['hist','go','league:hist'],['stand','go','league:stand'],['moves','go','transfer:moves'],['player','player',null],['retired','player','arch']];
+const SCREENS=[['home','tab','home'],['inbox','tab','inbox'],['me','tab','me'],['roster','tab','roster'],['chron','go','club:chron'],['clubinfo','go','club:info'],['rec','go','league:rec'],['stat','go','league:stat'],['hist','go','league:hist'],['stand','go','league:stand'],['moves','go','transfer:moves'],['player','player',null],['retired','player','arch']];
 const want=process.env.SCREENS?new Set(process.env.SCREENS.split(',')):null;
 (async()=>{ const server=await startHtmlServer(process.env.HTML||path.resolve(__dirname,'../index.html'));
   const b=await chromium.launch(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH}:{});
@@ -23,6 +23,11 @@ const want=process.env.SCREENS?new Set(process.env.SCREENS.split(',')):null;
     const h1=await hash(); out.rendersKeepG=h0===h1||('changed '+h0+' -> '+h1);
     out.save=await p.evaluate(()=>{ const r={}; let t=performance.now(); const j=prepG(); r.prepG=Math.round(performance.now()-t); t=performance.now(); const z=packJ(j); r.packJ=Math.round(performance.now()-t); r.zMB=+(z.length*2/1e6).toFixed(2);
       _svJ=null; t=performance.now(); saveNow(); r.saveNow=Math.round(performance.now()-t); return r; });
+    if(+process.env.DAYS>0)out.days=await p.evaluate(n=>{ /* DAYS=n: what one day of 진행 costs on the UI thread: engine day, inbox render, save string (median of n) */
+      const q=L=>{ const a=L.slice().sort((x,y)=>x-y); return Math.round(a[Math.floor(a.length/2)]); }; const A0=[],R0=[],S0=[]; A.tab('inbox');
+      for(let i=0;i<n;i++){ G.live=null; G.res=null; G.stops=[]; G.matchAwait=null; for(const e of (G.evs||[]))if(!e.done)try{ evPick(e.id,e.def??0,true); }catch(x){ e.done=true; }
+        let t=performance.now(); try{ advance('day'); }catch(e){} A0.push(performance.now()-t); G.res=null; t=performance.now(); render(); R0.push(performance.now()-t); t=performance.now(); prepG(); S0.push(performance.now()-t); }
+      return {adv:q(A0),render:q(R0),prepG:q(S0)}; },+process.env.DAYS);
     if(errs.length)out.errors=errs.slice(0,3);
     console.log(JSON.stringify(out)); await p.context().close(); } }
   finally{ await b.close(); await server.close(); } })().catch(e=>{ console.error(e); process.exit(1); });

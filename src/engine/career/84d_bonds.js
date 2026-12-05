@@ -67,7 +67,8 @@ function bonds(p){ if(!p||p.foreign||!G||!G.players)return []; const I=bondIdx()
   return out.sort((a,b)=>BOND_ORD.indexOf(a.k)-BOND_ORD.indexOf(b.k)||(String(a.id)<String(b.id)?-1:1)); }
 /* high-school coach who was there before the player graduated (G.schools is read only, never created here) */
 function bondSchCoach(n,by){ const S=G.schools&&G.schools[n], c=S&&S.coach; if(!c||!c.name||c.y0==null)return null; return c.y0<=by+17?c:null; }
-function bondCoachLink(k){ try{ const W=relWho().get(k); return W&&W.link||null; }catch(e){ return null; } }
+let _bdNoLink=false; /* perf 12-05f: the weekly mood count does not read links; relWho() re-signs every player and archived player per call */
+function bondCoachLink(k){ if(_bdNoLink)return null; try{ const W=relWho().get(k); return W&&W.link||null; }catch(e){ return null; } }
 const bondHas=(b,...K)=>K.some(k=>b.ks.includes(k));
 /* short tie words without the school or year: '고교 동기', '2군 시절 코치', '베테랑 멘토', '고교 은사' */
 const bondShort=b=>/(고교|대학) (동기|선배|후배)$/.test(b.why||'')?b.why.replace(/^\S+ /,''):String(b.why||BOND_L[b.k]||'').split(' · ').pop().replace(/^\d{4} \S+ /,'');
@@ -76,7 +77,7 @@ function bondRivals(p){ const I=bondIdx(); return (I.riv.get(p&&p.id)||[]).map(r
 /* bonded people on a club right now: players with him on that club, coaches on its staff */
 function bondAt(p,tid,K){ if(tid==null)return []; const I=bondIdx(); return bonds(p).filter(b=>bondHas(b,...K)&&(b.pid!=null?(G.players[b.pid]&&G.players[b.pid].team===tid):I.ck.get(b.id)===tid)); }
 /* ----- effects ----- */
-function bondMoodWk(p){ if(!bondOn()||!p||p.team==null||p.foreign)return 0; const n=bondAt(p,p.team,['dong','sun','hoo','tch','pup','fam']).length; return n?Math.round(Math.min(BD_MOR_CAP,n*BD_MOR)*100)/100:0; }
+function bondMoodWk(p){ if(!bondOn()||!p||p.team==null||p.foreign)return 0; const nl=_bdNoLink; _bdNoLink=true; let n=0; try{ n=bondAt(p,p.team,['dong','sun','hoo','tch','pup','fam']).length; } finally{ _bdNoLink=nl; } return n?Math.round(Math.min(BD_MOR_CAP,n*BD_MOR)*100)/100:0; }
 let _bdG=null;
 function bondRivB(p){ if(BDA==null||PARK==null||SIMDAY==null||!p||p.foreign||(p.team!==PARK&&p.team!==BDA))return 0;
   const key=SIMDAY+':'+PARK+':'+BDA; if(!_bdG||_bdG.key!==key||_bdG.g!==G){ _bdG={key,g:G,m:new Map()}; if(bondOn()){ for(const [tid,op] of [[PARK,BDA],[BDA,PARK]])for(const q of playersOf(tid)){ if(q.foreign)continue; if(bondRivals(q).some(r=>r.team===op))_bdG.m.set(q.id,Math.round(((rngHash('bdriv',SIMDAY,q.id)>>>0)/4294967296*2-1)*BD_RIV*1000)/1000); } } }

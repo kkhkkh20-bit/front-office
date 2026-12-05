@@ -200,7 +200,10 @@ function settlementUndo(){ const game=G,nodes=new Map(); const take=o=>{if(!o||t
     const shelf=(o,depth)=>{if(!o||typeof o!=='object'||nodes.has(o)||o instanceof Map||o instanceof Set)return;
       if(Array.isArray(o)){const n=o.length;for(let i=0;i<n;i++)if(!Object.hasOwn(o,i))return;if(Object.keys(o).length!==n)return;const v=o.slice();nodes.set(o,{type:'array',v,len:n});for(let i=0;i<n;i++){const x=v[i];if(!x||typeof x!=='object'||old(x))continue;if(depth>0)shelf(x,depth-1);if(!nodes.has(x))take(x);}return;}
       const ks=Object.keys(o),n=ks.length,vs=new Array(n);for(let i=0;i<n;i++)vs[i]=o[ks[i]];nodes.set(o,{type:'obj',ks,vs});for(let i=0;i<n;i++){const x=vs[i];if(!x||typeof x!=='object'||old(x)||yk.test(ks[i])&&+ks[i]<cut)continue;if(depth>0)shelf(x,depth-1);if(!nodes.has(x))take(x);}};
-    for(const k of ['arch','moves','history','awards','psSer','allStars','dlog','cupAlb'])shelf(game[k],0);shelf(game.clubHist,1);if(game.plog)shelf(game.plog.p,1);}
+    for(const k of ['arch','moves','history','awards','psSer','allStars','dlog','cupAlb'])shelf(game[k],0);/* id-keyed maps (players, plog.p): copy every entry key (a 4-digit id is not a year), then shelve inside each entry */
+    const byId=(o,depth)=>{if(!o||typeof o!=='object'||Array.isArray(o)||nodes.has(o)||o instanceof Map||o instanceof Set)return;const ks=Object.keys(o),n=ks.length,vs=new Array(n);for(let i=0;i<n;i++)vs[i]=o[ks[i]];nodes.set(o,{type:'obj',ks,vs});for(let i=0;i<n;i++){const x=vs[i];if(!x||typeof x!=='object')continue;shelf(x,depth);if(!nodes.has(x))take(x);}};
+    shelf(game.clubHist,1);if(game.plog)byId(game.plog.p,0);
+    /* Players are copied whole (take below): a rollback must restore in-place edits to old career rows too (cross review 12-05 P3). */}
   take(game);
   const clear=o=>{for(const k of Object.keys(o))if(Object.getOwnPropertyDescriptor(o,k)?.configurable)delete o[k];};
   return ()=>{G=game;for(const[o,s]of nodes){if(s.type==='map'){o.clear();for(const[k,v]of s.v)o.set(k,v);}else if(s.type==='set'){o.clear();for(const v of s.v)o.add(v);}
