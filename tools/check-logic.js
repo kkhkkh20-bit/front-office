@@ -2838,11 +2838,11 @@ T('[감독 지시] 거절된 지시를 바로 다시 꺼내도 관계가 또 깎
   const r=setMgrDir('arm',true); ok(m.rel===56,'관계 '+m.rel); ok(/재논의/.test(r),r); ok(mgrDirWait('arm'),'버튼 대신 재논의 안내'); m.rel=61; ok(!mgrDirWait('arm'),'관계가 5 오르면 다시 지시 가능'); m.rel=56; G.day+=31; ok(!mgrDirWait('arm'),'30일 지나면 다시 지시 가능'); });
 T('[2군 포수] 전문 포수가 있으면 포수 경험이 거의 없는 선수(전환 훈련 중 포함)가 매일 마스크를 쓰지 않는다',()=>{ fresh(); const d=depth(G.user); const B=d.futB.filter(healthy); const ss=B.find(p=>p.pos==='SS'||p.pos==='2B'); let cat=B.find(p=>p.pos==='C'); if(!cat&&ss){ cat=B.find(p=>p!==ss&&p.pos!=='SS'&&p.pos!=='2B'); if(cat){ cat.pos='C'; (cat.pexp=cat.pexp||{}).C=95; } } /* 세계에 따라 2군에 전문 포수가 없을 수 있어 한 명을 포수로 둔다 */ ok(cat&&ss,'준비 실패');
   ss.pconv={pos:'C',d:G.day}; (ss.pexp=ss.pexp||{}).C=2; let n=0; for(let i=0;i<9;i++){ G.day++; const ln=futLineupE(G.user,B); if(ln.C===ss)n++; } ok(n<=3,'9경기 중 전환 훈련생 포수 선발 '+n+'번'); delete ss.pconv; let m=0; for(let i=0;i<5;i++){ G.day++; const ln=futLineupE(G.user,B); if(ln.C&&ln.C.pos!=='C')m++; } ok(m===0,'전환 훈련이 아닐 때 비포수가 포수로 '+m+'번'); });
-T('[2군 성적 콜업] 2군 호성적은 표본만큼만 기용 점수에 더하고(최대 +1.5) 1군 부진은 -1까지, 모든 구단 같은 식',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+3); const op=G.teams.find(t=>t.id!==G.user).id; const lean=t=>teamLean(t);
+T('[2군 성적 콜업] 2군 호성적은 표본만큼만 기용 점수에 더하고 1군 부진은 깎고(12-05 감독 성적 반영 mgrForm), 모든 구단 같은 식',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+3); const op=G.teams.find(t=>t.id!==G.user).id; const lean=t=>teamLean(t);
   const pick=tid=>playersOf(tid).find(q=>!q.isP&&!q.e1&&!q.foreign&&healthy(q)); const add=(p,tid,lvl,o)=>{ const h=lineFor(p,G.year,tid,lvl); for(const k in o)h[k]=(h[k]||0)+o[k]; };
   const hot={g:40,pa:160,ab:136,h:50,d:12,tr:1,hr:9,bb:20,hbp:2,sf:2,so:22}, few={g:6,pa:20,ab:16,h:9,d:2,tr:0,hr:3,bb:4,hbp:0,sf:0,so:2};
-  for(const tid of [G.user,op]){ const p=pick(tid); ok(p,'준비 실패: 2군 야수 없음'); p.hist=p.hist.filter(h=>h.y!==G.year); const v0=entryVal(tid,p,lean(tid)); add(p,tid,'퓨처스',few); ok(Math.abs(entryVal(tid,p,lean(tid))-v0)<1e-9,'작은 표본(20타석)이 기용 점수를 바꿈'); add(p,tid,'퓨처스',hot); const d=entryVal(tid,p,lean(tid))-v0; ok(d>.5&&d<=1.5+1e-9,tshort(tid)+' 2군 호성적 가산이 '+d.toFixed(2)+'(0.5~1.5 기대)'); }
-  for(const tid of [G.user,op]){ const p=playersOf(tid).find(q=>!q.isP&&q.e1&&!q.foreign&&healthy(q)); ok(p,'준비 실패: 1군 야수 없음'); p.hist=p.hist.filter(h=>!(h.y===G.year&&h.lvl==='1군')); const v0=entryVal(tid,p,lean(tid)); add(p,tid,'1군',{g:60,pa:220,ab:200,h:30,d:4,tr:0,hr:1,bb:12,hbp:1,sf:2,so:70}); const d=entryVal(tid,p,lean(tid))-v0; ok(d<-.4&&d>=-1-1e-9,tshort(tid)+' 1군 부진 감점이 '+d.toFixed(2)+'(-1~-0.4 기대)'); } });
+  for(const tid of [G.user,op]){ const p=pick(tid); ok(p,'준비 실패: 2군 야수 없음'); p.hist=p.hist.filter(h=>h.y!==G.year); const v0=entryVal(tid,p,lean(tid)); add(p,tid,'퓨처스',few); ok(Math.abs(entryVal(tid,p,lean(tid))-v0)<1e-9,'작은 표본(20타석)이 기용 점수를 바꿈'); add(p,tid,'퓨처스',hot); const d=entryVal(tid,p,lean(tid))-v0; /* 12-05 old->new: 11-14 entryPerf capped this at +1.5; mgrForm reads results against the ratings (max +5 rating points, x0.72 in entryVal) */ ok(d>1&&d<=5+1e-9,tshort(tid)+' 2군 호성적 가산이 '+d.toFixed(2)+'(1~5 기대)'); }
+  for(const tid of [G.user,op]){ const p=playersOf(tid).find(q=>!q.isP&&q.e1&&!q.foreign&&healthy(q)); ok(p,'준비 실패: 1군 야수 없음'); p.hist=p.hist.filter(h=>!(h.y===G.year&&h.lvl==='1군')); const v0=entryVal(tid,p,lean(tid)); add(p,tid,'1군',{g:60,pa:220,ab:200,h:30,d:4,tr:0,hr:1,bb:12,hbp:1,sf:2,so:70}); const d=entryVal(tid,p,lean(tid))-v0; /* 12-05 old->new: was -1..-0.4 (entryPerf); mgrForm max -6 rating points */ ok(d<-1&&d>=-6-1e-9,tshort(tid)+' 1군 부진 감점이 '+d.toFixed(2)+'(-6~-1 기대)'); } });
 T('[성격 결정성] 성격·리더십이 비어 있는 선수(옛 저장)를 읽어도 난수를 쓰지 않고, 읽는 순서와 상관없이 같은 값이 된다',()=>{ fresh(); const tid=G.user; const L=domestic(tid).filter(p=>p.age>=27); ok(L.length>=3,'준비 실패');
   const strip=()=>{ for(const p of L){ delete p.pers; delete p.lead; } }; strip(); const r0=__rngState(); _ldC.clear(); const top=teamLeaders(tid).map(p=>p.id); teamCulture(tid); ok(__rngState()===r0,'리더 조회가 난수를 썼다');
   const snap=()=>JSON.stringify(L.map(p=>[p.id,p.pers,p.lead||leadOf(p)])); const a=snap(); strip(); [...L].reverse().forEach(p=>leadOf(p)); ok(snap()===a,'읽는 순서에 따라 성격·리더십이 달라짐'); _ldC.clear(); ok(JSON.stringify(teamLeaders(tid).map(p=>p.id))===JSON.stringify(top),'리더 선정이 달라짐');
@@ -15167,6 +15167,60 @@ T('[카페 12-04 2025 포스트시즌] 시작용 2025시즌 우승은 저장된 
   const L=G.teams.map(t=>[t.id,(clubLoreFor(t.id,true)?.titles||[]).filter(x=>x.y===h.y).length]); ok(L.filter(x=>x[1]).length===1&&L.find(x=>x[1])[0]===D.champ,'구단 로어 2025 우승 '+JSON.stringify(L.filter(x=>x[1])));
   ok(histList().find(x=>x.y===h.y).ps.ks[0]===D.champ&&histDisp(h).runner===D.runner&&kboFinalOrder(histDisp(h))[0].tid===D.champ,'표시용 기록(대진표·최종 순위)');
   ok(JSON.stringify(G)===g0&&h.champ==null,'저장 상태 그대로'); ok(__rngCalls()===r0,'주 난수'); });
+const f1205=()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+3); return {u:G.user,a:G.teams.find(t=>t.id!==G.user).id}; };
+const add1205=(p,tid,lvl,o)=>{ const h=lineFor(p,G.year,tid,lvl); for(const k in o)h[k]=(h[k]||0)+o[k]; };
+T('[12-05 감독 성적 반영] 1군 부진 주전은 기용 점수가 깎이고 2군 호성적은 오른다(능력이 예상한 기록 대비, 표본만큼), 작은 표본은 그대로, 우리·AI 같은 식, 주 난수 없음, 세계 생성 중 꺼짐 [감독]',()=>{ const {u,a}=f1205(); const r0=__rngCalls(); let p0=null;
+  for(const tid of [u,a]){ const p=depth(tid).start.find(q=>!q.foreign&&q.pos!=='C'); ok(p,'준비: 주전'); p0=p0||p; p.hist=p.hist.filter(h=>!(h.y===G.year&&h.lvl==='1군'));
+    ok(Math.abs(mgrForm(tid,p))<1e-9,'기록 없으면 0');
+    add1205(p,tid,'1군',{g:8,pa:30,ab:28,h:2,bb:1,so:10}); ok(Math.abs(mgrForm(tid,p))<1e-9,'30타석은 반영하지 않음 '+mgrForm(tid,p));
+    const lean=teamLean(tid), v0=entryVal(tid,p,lean);
+    add1205(p,tid,'1군',{g:80,pa:320,ab:290,h:45,d:6,hr:2,bb:20,hbp:2,sf:3,so:90}); const f1=mgrForm(tid,p); ok(f1<-3&&f1>=-6-1e-9,tshort(tid)+' 부진 주전 '+f1.toFixed(2)); ok(entryVal(tid,p,lean)<v0-2,'기용 점수에 반영');
+    const q=playersOf(tid).filter(x=>!x.isP&&!x.e1&&!x.foreign&&healthy(x)).sort((x,y)=>offV(x)-offV(y))[0]; ok(q,'준비: 2군 야수'); q.hist=q.hist.filter(h=>h.y!==G.year);
+    add1205(q,tid,'퓨처스',{g:60,pa:250,ab:215,h:80,d:18,tr:2,hr:14,bb:30,hbp:3,sf:2,so:30}); const f2=mgrForm(tid,q); ok(f2>1&&f2<=5+1e-9,tshort(tid)+' 2군 호성적 '+f2.toFixed(2)+' offV '+offV(q).toFixed(1)); }
+  ok(__rngCalls()===r0,'주 난수');
+  const W0=WORLD_BUILD; WORLD_BUILD=1; try{ ok(mgrForm(u,p0)===0,'세계 생성 중 꺼짐'); }finally{ WORLD_BUILD=W0; } });
+T('[12-05 감독 성적 반영] 능력이 조금 나은 주전도 크게 부진하면 같은 자리 벤치 선수가 선발로 나간다(감독 라인업), AI·우리 같은 식 [감독]',()=>{ const {u,a}=f1205();
+  for(const tid of [a,u]){ const d=depth(tid); const p=d.start.filter(q=>q.pos!=='C'&&q.pos!=='DH'&&!q.foreign&&!(q.promise&&q.promise.until>=G.day)).sort((x,y)=>offV(x)-offV(y))[0]; /* the weakest bat, so the copy below is no regular by ratings */ const q=d.bench.find(x=>!x.isP&&x.pos!=='C'&&healthy(x)&&!(x.promise&&x.promise.until>=G.day)); ok(p&&q,'준비');
+    q.r=JSON.parse(JSON.stringify(p.r)); q.r.con=Math.max(1,q.r.con-3); q.pos=p.pos; q.pexp=JSON.parse(JSON.stringify(p.pexp||{})); q.age=p.age; q.hist=q.hist.filter(h=>h.y!==G.year); p.hist=p.hist.filter(h=>!(h.y===G.year&&h.lvl==='1군'));
+    const in0=Object.values(makeLineup(tid)); ok(in0.includes(p)&&!in0.includes(q),tshort(tid)+' 준비: 기록 없을 때는 능력 좋은 주전');
+    add1205(p,tid,'1군',{g:90,pa:360,ab:325,h:50,d:6,hr:2,bb:22,hbp:2,sf:3,so:100}); const in1=Object.values(makeLineup(tid)); ok(!in1.includes(p)&&in1.includes(q),tshort(tid)+' 부진 주전이 계속 선발(또는 비슷한 벤치 선수가 못 나감) '+mgrForm(tid,p).toFixed(2)); } });
+T('[12-05 외국인 기회] 큰돈 들인 외국인은 1군 표본이 쌓일 때까지 기용 점수를 더 받고(연봉 비례, 최대 +3), 표본이 쌓이면 기록대로, 우리·AI 같은 식 [감독]',()=>{ const {u,a}=f1205();
+  for(const tid of [u,a]){ let f=foreignOf(tid).find(q=>!q.isP); if(!f){ f=domestic(tid).find(q=>!q.isP); f.foreign='용병'; } f.hist=f.hist.filter(h=>h.y!==G.year); f.sal=1218;
+    const b0=mgrForm(tid,f); ok(b0>2.3&&b0<=3+1e-9,tshort(tid)+' 첫 기회 가산 '+b0.toFixed(2)); f.sal=300; ok(mgrForm(tid,f)<b0-1,'연봉이 적으면 덜'); f.sal=1218;
+    add1205(f,tid,'1군',{g:120,pa:500,ab:445,h:120,d:24,tr:2,hr:15,bb:45,hbp:5,sf:5,so:100}); const x=mgrForm(tid,f), fl=f.foreign; f.foreign=null; const y=mgrForm(tid,f); f.foreign=fl; ok(x-y>0&&x-y<.6,'표본이 쌓이면 가산이 줄어듦 '+(x-y).toFixed(2)); } });
+T('[12-05 1군 야수 구성] 감독은 1군 포수를 3명까지만 두고 외야 4명·내야 5명을 채운다(2군에 있으면): 포수 5명·외야 2명이 된 1군을 바로잡는다, 우리·AI 같은 규칙 [로스터]',()=>{ const {u,a}=f1205();
+  for(const tid of [a,u]){ const PS=playersOf(tid); for(const p of PS)if(!p.e1&&p.downDay!=null)p.downDay=G.day-20;
+    const d=depth(tid), core=new Set([...d.start,...d.sp,...d.pen.slice(0,4)].map(p=>p.id)); const OF=['LF','CF','RF'];
+    let n=PS.filter(p=>p.e1&&isC(p)).length; for(const p of PS.filter(p=>p.e1&&!p.isP&&!core.has(p.id)&&p.pos!=='C'&&!OF.includes(p.pos)&&healthy(p))){ if(n>=5)break; p.pos='C'; p.pexp={C:90}; n++; }
+    for(const p of PS.filter(p=>p.e1&&!p.isP&&!core.has(p.id)&&OF.includes(p.pos)))p.e1=false;
+    const ent0=PS.filter(p=>p.e1); ok(ent0.filter(isC).length>=4,tshort(tid)+' 준비: 포수 '+ent0.filter(isC).length);
+    const ofUp=PS.filter(p=>canUp(p)&&shapeCan(p,'OF')).length, ifUp=PS.filter(p=>canUp(p)&&shapeCan(p,'IF')).length;
+    entryManage(tid,false,true); const ent=PS.filter(p=>p.e1);
+    ok(ent.filter(isC).length<=3,tshort(tid)+' 1군 포수 '+ent.filter(isC).length); ok(ent.filter(isC).length>=2,'포수 2명 유지');
+    ok(shapeN(ent,'OF')>=Math.min(4,shapeN(ent0,'OF')+ofUp),tshort(tid)+' 외야 '+shapeN(ent,'OF')+' (2군 후보 '+ofUp+')'); ok(shapeN(ent,'IF')>=Math.min(5,shapeN(ent0,'IF')+ifUp),'내야 '+shapeN(ent,'IF'));
+    ok(ent.length<=entryLimit(),'엔트리 인원'); } });
+T('[12-05 보상 보호명단] AI 보호명단(운영팀 추천 포함)은 구단의 젊은 선발 유망주(능력 상위권·높은 잠재력)를 빼지 않는다, 주 난수 없음 [보상]',()=>{ fresh(); for(const t of G.teams){ const pool=compPool(t.id); const sp=pool.filter(p=>p.isP).sort((x,y)=>x.age-y.age)[0]; ok(sp,'준비');
+    const target=pool.map(ovr).sort((x,y)=>y-x)[21]; const keys=Object.keys(sp.r).filter(k=>typeof sp.r[k]==='number'&&k!=='inj');
+    for(let i=0;i<80&&ovr(sp)<target;i++)for(const k of keys)sp.r[k]=Math.min(99,sp.r[k]+1);
+    sp.age=22; sp.role='SP'; sp.pot=Math.round(ovr(sp))+15; sp.sal=40; const r0=__rngCalls(); const P=aiProtect(t.id,20);
+    ok(P.includes(sp.id),tshort(t.id)+' 젊은 선발 '+ovr(sp).toFixed(1)+'/'+sp.pot+' 보호 안 됨'); ok(__rngCalls()===r0,'주 난수'); ok(JSON.stringify(aiProtect(t.id,20))===JSON.stringify(P),'결정적'); } });
+T('[12-05 감독 정리 요청] 감독은 자기 선발 로테이션·주전·필승조에 넣은 선수의 정리를 요청하지 않고, 구상 밖 부진 선수는 그대로 대상 [감독요청검수]',()=>{ const {u}=f1205(); const d=depth(u);
+  const sp=d.sp.find(p=>healthy(p)&&!isAway(p)); ok(sp,'준비'); sp.listed=false; sp.acq=null; sp.injHist=[]; ok(mgrOwnPlan(sp)&&!mgrOutFair(sp),'로테이션 투수를 정리 요청 대상으로 봄');
+  const st=d.start.find(p=>!p.listed&&healthy(p)); st.acq=null; st.injHist=[]; ok(!mgrOutFair(st),'주전 야수를 정리 요청 대상으로 봄');
+  const o=team(u).spO, other=playersOf(u).find(p=>p.isP&&p.e1&&healthy(p)&&!isAway(p)&&!mgrLeaving(p,30)&&!d.sp.includes(p)&&!d.pen.slice(0,4).includes(p)&&rpPlanOf(u,p)!=='sp'&&!(o&&o.y===G.year&&(o.ids||[]).includes(p.id)));
+  ok(other,'준비: 구상 밖 투수'); other.listed=false; other.acq=null; other.injHist=[]; ok(mgrOutFair(other),'구상 밖 투수도 대상에서 빠짐'); });
+T('[12-05 휴식 규칙 구단별] 이직하면 옛 구단 휴식 규칙·연속 출장·휴식 기록은 새 구단에 적용되지 않고, 옛 구단으로 돌아오면 그대로 돌아온다, 주 난수 없음 [휴식 규칙]',()=>{ fresh(); const a=G.user, b=otherT(); const d=depth(a); const pos=ORDER.find(k=>k!=='C'&&d.ln[k]);
+  setRestRule(pos,'fat',80); G.restLog=[{d:G.day,p:d.ln[pos].id,b:null,pos,st:70}]; G.rrSt={[d.ln[pos].id]:[G.day,2]};
+  switchTeam(b); ok(G.user===b,'준비: 이직'); const r0=__rngCalls(); ok(rrAll()===null&&!G.restRules,'전 구단 규칙이 남음 '+JSON.stringify(G.restRules)); ok(!(G.restLog||[]).length&&!G.rrSt,'전 구단 휴식 기록이 남음');
+  const q=depth(b).ln[pos]; ok(q,'준비: 새 구단 주전'); let n=0; for(let i=0;i<10;i++)if(rrRest(b,G.day+i,false,pos,q,false,30))n++; ok(n===0,'옛 체력 규칙으로 새 구단 주전이 쉼 '+n);
+  setRestRule(pos,'n',4); ok(G.restRules[pos].k==='n','새 구단 규칙 저장'); ok(__rngCalls()===r0,'주 난수');
+  switchTeam(a); ok(G.restRules&&G.restRules[pos].k==='fat'&&G.restRules[pos].v===80,'복귀 때 원래 규칙 '+JSON.stringify(G.restRules)); ok(G.restLog&&G.restLog.length===1&&G.rrSt,'복귀 때 원래 기록');
+  switchTeam(b); ok(G.restRules&&G.restRules[pos].k==='n'&&!(G.restLog||[]).length,'새 구단 규칙 보관 '+JSON.stringify(G.restRules)); });
+T('[12-05 휴식 규칙 더블헤더] 더블헤더 두 경기에 모두 선발로 나가면 연속 출장 2경기로 세고, 같은 경기를 다시 준비해도 한 번만 센다 [휴식 규칙]',()=>{ fresh(); const U=G.user, d=depth(U); const pos=ORDER.find(k=>k!=='C'&&d.ln[k]), p=d.ln[pos], day=G.day, o=otherT();
+  setRestRule(pos,'n',10); G.rrSt={[p.id]:[day-1,2]}; const keep=RAIN_GI;
+  try{ RAIN_GI={day,h:U,a:o,i:1,dh:true}; rrTrack(U,day,false,d.ln,new Set()); ok(G.rrSt[p.id][1]===3,'1차전 '+JSON.stringify(G.rrSt[p.id])); rrTrack(U,day,false,d.ln,new Set()); ok(G.rrSt[p.id][1]===3,'1차전 다시 준비');
+    RAIN_GI={day,h:o,a:U,i:2,dh:true}; rrTrack(U,day,false,d.ln,new Set()); ok(G.rrSt[p.id][1]===4,'2차전 '+JSON.stringify(G.rrSt[p.id])); rrTrack(U,day,false,d.ln,new Set()); ok(G.rrSt[p.id][1]===4,'2차전 다시 준비');
+    RAIN_GI=null; rrTrack(U,day+1,false,d.ln,new Set()); ok(G.rrSt[p.id][1]===5&&rrStreak(p,day+1)===5,'다음 날 '+JSON.stringify(G.rrSt[p.id])); } finally{ RAIN_GI=keep; } });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

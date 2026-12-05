@@ -10,7 +10,14 @@
  Old saves have no G.restRules (= no rules); nothing to migrate. */
 const RR_KIND={'':'감독에게 맡김',fat:'체력 기준',n:'연속 출장',never:'휴식 없음'};
 const RR_FAT=[80,70,60,50], RR_N=[3,4,5,6,8,10], RR_HARD=85, RR_GAP=3;
-function rrAll(){ const A=G&&G.restRules; return A&&typeof A==='object'?A:null; }
+/* 12-05 review #65: rest rules, streaks and the rest log belong to the club that set them (G.rrT). After the GM changes clubs the old club's set is
+   parked in G.rrBy[tid] and the new club's own set (if he managed it before) comes back. Lazy, idempotent, no RNG; old saves have no tag and keep theirs. */
+function rrSync(){ if(!G||G.unemp)return; const t=G.rrT; if(t==null||t===G.user)return; const B=G.rrBy=G.rrBy&&typeof G.rrBy==='object'?G.rrBy:{}, o={};
+  if(G.restRules)o.rules=G.restRules; if(G.rrSt)o.st=G.rrSt; if(Array.isArray(G.restLog)&&G.restLog.length)o.log=G.restLog; if(Object.keys(o).length)B[t]=o; else delete B[t];
+  delete G.restRules; delete G.rrSt; delete G.restLog; const s=B[G.user]; if(s){ if(s.rules)G.restRules=s.rules; if(s.st)G.rrSt=s.st; if(s.log)G.restLog=s.log; delete B[G.user]; }
+  G.rrT=G.user; if(!Object.keys(B).length)delete G.rrBy; }
+const rrMine=()=>{ if(G&&!G.unemp)G.rrT=G.user; };
+function rrAll(){ rrSync(); const A=G&&G.restRules; return A&&typeof A==='object'?A:null; }
 function rrOf(pos){ const A=rrAll(), r=A&&A[pos]; return r&&typeof r==='object'?r:null; }
 function rrOn(tid,ps){ return !ps&&!WORLD_BUILD&&tid===G.user&&!G.unemp&&!!rrAll(); }
 /* stamina % the UI shows (fatigue 0-100 is p.fat) */
@@ -27,13 +34,17 @@ function rrRest(tid,day,ps,pos,p,c0,fat){ if(!rrOn(tid,ps))return c0; const r=rr
   return want&&!rrOver(tid,day,pos); }
 function rrBack(tid,ps,pos){ if(!rrOn(tid,ps))return null; const r=rrOf(pos); const q=r&&r.b!=null?G.players[r.b]:null; return q&&q.team===tid&&!q.isP&&healthy(q)?q:null; }
 /* streaks only for slots with an 'n' rule (keeps the save small); the starter the manager picked counts a start unless he rested */
-function rrTrack(tid,day,ps,ln,rest){ if(!rrOn(tid,ps))return; const A=rrAll(); let S=G.rrSt;
+/* 12-05 review #66: a doubleheader is two starts. The streak row keeps the day's game number ([day,n,gi]); a repeat of the same game (retry,
+   re-prepared lineup) still counts once */
+const rrGi=(tid,day)=>typeof RAIN_GI==='object'&&RAIN_GI&&RAIN_GI.day===day&&(RAIN_GI.h===tid||RAIN_GI.a===tid)?RAIN_GI.i||1:1;
+function rrTrack(tid,day,ps,ln,rest){ if(!rrOn(tid,ps))return; const A=rrAll(); let S=G.rrSt; const gi=rrGi(tid,day);
   for(const pos in A){ const r=A[pos], p=ln&&ln[pos]; if(!r||r.k!=='n'||!p)continue; S=S||(G.rrSt={});
-    const x=S[p.id]; if(rest.has(p.id)){ S[p.id]=[day,0]; continue; } if(Array.isArray(x)&&x[0]===day)continue; S[p.id]=[day,rrStreak(p,day)+1]; }
+    const x=S[p.id]; if(Array.isArray(x)&&x[0]===day&&(x[2]||1)>=gi)continue; if(rest.has(p.id)){ S[p.id]=gi>1?[day,0,gi]:[day,0]; continue; } S[p.id]=gi>1?[day,rrStreak(p,day)+1,gi]:[day,rrStreak(p,day)+1]; }
+  rrMine();
   if(S)for(const id in S)if(!Array.isArray(S[id])||day-S[id][0]>30)delete S[id]; }
 /* GM sets one slot. k '' clears the rule (the backup stays if set), b null/'' clears the backup. Returns a short message. */
 function setRestRule(pos,k,v,b){ if(G.unemp)return '맡은 구단이 없습니다.'; if(!ORDER.includes(pos))return '자리를 골라 주세요.';
-  const A=G.restRules&&typeof G.restRules==='object'?G.restRules:{}; const r=Object.assign({},A[pos]||{});
+  rrSync(); rrMine(); const A=G.restRules&&typeof G.restRules==='object'?G.restRules:{}; const r=Object.assign({},A[pos]||{});
   if(k!==undefined){ if(!(k in RR_KIND))return '규칙을 골라 주세요.'; if(k){ r.k=k; const L=k==='fat'?RR_FAT:k==='n'?RR_N:null; if(L){ v=+v; r.v=L.includes(v)?v:(L.includes(r.v)?r.v:L[2]); } else delete r.v; } else { delete r.k; delete r.v; } }
   if(b!==undefined){ const q=b===''||b==null?null:G.players[b]; if(b!==''&&b!=null&&!q)return '선수를 찾을 수 없습니다.'; if(q&&(q.team!==G.user||q.isP))return '우리 구단 야수만 백업으로 정할 수 있습니다.'; if(q)r.b=q.id; else delete r.b; }
   if(r.k||r.b!=null)A[pos]=r; else delete A[pos];
@@ -54,7 +65,7 @@ function restDhMove(tid,day,ln,bench,rest,pos,p,best){ if(pos==='DH'||pos==='C')
   const fp=(q,k)=>posFitPen(q,k)/1.25; let q=null, qs=-1e9; for(const b of bench){ if(!b||b.isP||rest.has(b.id)||!healthy(b)||b===p)continue; if(isC(b)&&bench.filter(isC).length<=1)continue; const v=offV(b); if(v>qs){ qs=v; q=b; } }
   if(!q)return false; const a=posScore(best,pos)-fp(best,pos)+offV(dh), b=posScore(dh,pos)-fp(dh,pos)+offV(q); if(b<=a+.5)return false;
   ln[pos]=dh; ln.DH=q; bench.splice(bench.indexOf(q),1,p); restLog(tid,day,p,q,pos,p.fat||0,dh); return true; }
-function restLog(tid,day,p,b,pos,fat,dh){ if(tid!==G.user||G.unemp||WORLD_BUILD||!p)return; const L=G.restLog=Array.isArray(G.restLog)?G.restLog:[]; if(L.some(x=>x.d===day&&x.p===p.id))return;
+function restLog(tid,day,p,b,pos,fat,dh){ if(tid!==G.user||G.unemp||WORLD_BUILD||!p)return; rrSync(); rrMine(); const L=G.restLog=Array.isArray(G.restLog)?G.restLog:[]; if(L.some(x=>x.d===day&&x.p===p.id))return;
   L.unshift({d:day,p:p.id,b:b?b.id:null,pos,st:Math.round(100-clamp(fat||0,0,100)),...(dh?{dh:dh.id}:{})}); if(L.length>12)L.length=12; }
 /* Batting order sanity (cafe 12-04: weak hitters batted 1st, 2nd and 5th). The five best hitters (OPS, ratings blended with this season's line) bat 1-5,
    the manager's style only decides who of those five bats where; 6-9 follow OPS. Off in the world build (orderList keeps the old order there). */
