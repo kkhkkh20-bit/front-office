@@ -7231,7 +7231,7 @@ T('[독주 견제] 드래프트: 그해 대어 셋은 잠재력 최상위이고 
   const kb=roll(B[0],true), kn=roll(o,false), m=a=>a.reduce((s,v)=>s+v,0)/a.length, sh=(a,f)=>a.filter(f).length/a.length;
   ok(m(kb)>m(kn)+.005,'대어 실현율이 일반 후보보다 높지 않음 '+m(kb).toFixed(2)+' / '+m(kn).toFixed(2));
   ok(sh(kb,k=>k<.5)>=.03&&sh(kb,k=>k<.5)<=.3,'대어 불발(실현율 0.5 미만) 비율 '+sh(kb,k=>k<.5).toFixed(2)+' (기대 0.03~0.3: 대어도 실패할 수 있되 드물게)');
-  ok(sh(kn,k=>k<.6)>=.28&&sh(kn,k=>k<.6)<=.5,'일반 후보 불발(0.6 미만) 비율 '+sh(kn,k=>k<.6).toFixed(2)); ok(DRAFT_READY<=.35&&DRAFT_SUPER<=.3,'즉시 전력 비율이 다시 커짐'); });
+  ok(sh(kn,k=>k<.6)>=.05&&sh(kn,k=>k<.6)<=.25,'일반 후보 불발(0.6 미만) 비율 '+sh(kn,k=>k<.6).toFixed(2)); /* owner 12-05 (prospects reach their potential): work ethic 7+ busts ~35% as often (04_growth REALK_LO_PRO); old range .28-.5 at work ethic 10. Work ethic <=6 keeps the old bands (12-05p test) */ ok(DRAFT_READY<=.35&&DRAFT_SUPER<=.3,'즉시 전력 비율이 다시 커짐'); });
 T('[드래프트 보정] 확대 엔트리: 1군 경험 없는 젊은 선수에게 9월 1군 자리 몇 개를 먼저 주고, 한 번 뛰면 다음 후보로 바꾼다(모든 구단 같은 식)',()=>{ fresh(); simTo(()=>period()==='season'); const t=G.teams.find(x=>x.id!==G.user).id;
   for(const tid of [t,G.user]){ const k=newPlayer({age:21,isP:false,base:30,pot:50,team:tid}); k.draft={y:G.year-2,rd:8,no:3,tid}; k.joinY=G.year-1; ok(debutDue(k),'1군 경험 없는 지명 선수가 대상이 아님');
     const old=newPlayer({age:27,isP:false,base:46,pot:50,team:tid}); old.draft={y:G.year-2,rd:8,no:3,tid}; ok(!debutDue(old),'27세도 대상'); const ys=newPlayer({age:21,isP:false,base:46,pot:58,team:tid}); ys.draft=k.draft; ys.ys=true; ok(!debutDue(ys),'육성선수가 대상(1군 등록 불가)');
