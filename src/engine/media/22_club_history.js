@@ -323,7 +323,8 @@ function aiRetireNumbers(p,c,rec){
   for(const h of Object.values(G.champEvents||{}))win(h.tid,h.y); /* 구단·연도가 명시된 우승만 */
   if(G.ps&&G.ps.champ!=null)win(G.ps.champ,G.year);
   const rule=retNoRule();for(const key in c.byTeam){ const tid=+key, T=retNoStats(p,tid);
-    if(!Number.isInteger(tid)||!team(tid)||tid===ME()||!Number.isFinite(T.war)||T.war<rule.war||T.ys<rule.seasons)continue;
+    if(!Number.isInteger(tid)||!team(tid)||tid===ME()||!Number.isFinite(T.war))continue;
+    const disc=!(T.war>=rule.war&&T.ys>=rule.seasons)&&aiRetDiscPick(p,tid,T); if(!disc&&(T.war<rule.war||T.ys<rule.seasons))continue;
     const years=new Set(T.years);
     const cy=[...(wins.get(tid)||[])].filter(y=>years.has(y)).sort((a,b)=>a-b);
     const no=noAt(p,tid); if(!Number.isInteger(no)||no<0||no>99)continue;
@@ -331,12 +332,13 @@ function aiRetireNumbers(p,c,rec){
     const L=tid===G.user?(G.retNos=G.retNos||[]):(state.retNos=state.retNos||[]);
     if(L.some(r=>r.no===no||r.pid===p.id))continue; /* 동일 번호의 중복 결번·동일 인물 재지정 금지 */
     if(tid===G.user)state.retNos=L; /* 야인일 때도 옛 구단 목록과 같은 장부 */
-    const ob=(G.ob||[]).find(o=>o.fid===p.id), row={tid,no,name:p.name,pid:p.id,ob:ob?ob.id:null,y:G.year,war:+T.war.toFixed(1),ys:years.size,champYears:cy,rule:{...rule},auto:true}; L.push(row);
+    if(disc&&p.team!==tid)ledger(tid,'etc',RET_DISC.cash); /* former club: no ceremony there, pays at designation (12-05 P2) */
+    const ob=(G.ob||[]).find(o=>o.fid===p.id), row={tid,no,name:p.name,pid:p.id,ob:ob?ob.id:null,y:G.year,war:+T.war.toFixed(1),ys:years.size,champYears:cy,rule:{...rule},auto:true,...(disc?{disc:true,grade:retDiscGrade(T,rule)}:{})}; L.push(row);
     (rec.retNos=rec.retNos||[]).push({tid,no,y:G.year});
     if(ob){ ob.retNo=true; (ob.retNos=ob.retNos||[]).push({tid,no,y:G.year}); }
     for(const q of Object.values(G.players))if(q.team===tid&&q.id!==p.id&&q.no===no){ q.noT=null; jno(q); }
-    const title=`${tshort(tid)}, ${p.name}의 ${no}번 영구결번`;
-    wire('영구결번',title,{tid,ref:p.id});
+    const title=`${tshort(tid)}, ${p.name}의 ${no}번 ${disc?'구단 지정 ':''}영구결번`;
+    wire('영구결번',title,{tid,ref:p.id,...(disc?{x:{disc:true,p:p.name,n:no,w:+T.war.toFixed(1),y:years.size,r:rule.war}}:{})});
     chron('retNo',`${title} (${years.size}시즌 · WAR ${T.war.toFixed(1)} ${cy.length?` · 한국시리즈 우승 ${cy.join('·')}년`:''})`,p.id,tid,{source:'retNo:'+G.year+':'+no});
     const event=G.chron[G.chron.length-1]; if(event&&event.ref===p.id&&event.tid===tid)event.gm=0;
   }
@@ -401,6 +403,46 @@ function retNoRecheck(){ const rule=retNoRule(); for(const r of G.legends||[]){i
 function retNoCands(){ try{ retNoRecheck(); }catch(e){} return (G.legends||[]).map((r,i)=>({r,i})).filter(x=>x.r.canRetNo&&!x.r.retNo&&(x.r.tid==null||x.r.tid===G.user)); }
 function retireNumber(i){retNoRecheck(); const L=G.legends||[]; const r=typeof i==='string'&&i[0]==='p'?L.find(x=>'p'+x.pid===i):L[+i]; /* 위치 대신 선수 id로 찾는다(목록이 잘려 위치가 밀려도 맞는 선수) */ if(!r||!r.canRetNo||r.retNo||r.tid!==G.user||G.unemp)return '대상이 아닙니다.'; { const d=playerReservedNos(G.user).find(x=>x.no===r.no); if(d)return `${r.no}번은 이미 ${d.name}의 영구결번입니다. 같은 번호는 한 번만 지정할 수 있습니다.`; } /* 검수 11-08 */ r.retNo=true; (G.retNos=G.retNos||[]).push({name:r.name,no:r.no,y:G.year,pid:r.pid,...(()=>{const o=(G.ob||[]).find(o=>o.fid===r.pid);return o?{ob:o.id}:{};})()}); { const o=(G.ob||[]).find(o=>o.fid===r.pid); if(o){ o.retNo=true; o.no=r.no; } } /* OB 카드도 같은 결번(검수 11-09zp) */ const mv=[]; for(const q of Object.values(G.players))if(q.team===G.user&&q.id!==r.pid&&q.no===r.no){ q.noT=null; jno(q); mv.push(`${q.name} ${q.no}번`); } /* 그 번호를 쓰던 현역은 새 번호로 */ chron('retNo',`${r.name} ${r.no}번 영구결번 지정`,r.pid??null,G.user,{source:'retNo:'+G.year+':'+r.no});news('선수',`${tshort(G.user)}, ${r.name}의 ${r.no}번 영구결번`,`구단 역사에 길이 남을 이름이 됐습니다.`,3,{fanW:3}); return `${r.no}번을 영구결번으로 지정했습니다.${mv.length?` 그 번호를 쓰던 선수는 바꿨습니다: ${mv.join(', ')}.`:''}`; }
 
+/* Discretionary retirement (cafe 12-05): a club may retire the number of a long-time franchise player who misses the automatic rule (retNoRule).
+   Same eligibility and cap for user and AI; AI uses only a strict subset (RET_DISC.ai). Rows carry disc:true; the wall labels them '구단 지정'. */
+const RET_DISC={ys:8,ysLong:10,f8:.65,f10:.5,love:.8,ok:.65,cap:2,win:10,cash:100,ai:{ys:12,r:.8,p:.4}};
+function retDiscFloor(ys,rule){ return rule.war*(ys>=RET_DISC.ysLong?RET_DISC.f10:RET_DISC.f8); }
+function retDiscGrade(b,rule){ const r=b.war/rule.war; return r>=RET_DISC.love||(b.ys>=12&&r>=RET_DISC.ok)?'love':r>=RET_DISC.ok?'ok':'weak'; }
+function retDiscUsed(tid,y){ y=y??G.year; return retNosOf(tid).filter(r=>r&&r.disc&&r.y>y-RET_DISC.win); }
+function retDiscCheck(b,tid){ const rule=retNoRule(); if(!b||!(b.ys>0)||!Number.isFinite(b.war))return {ok:false,why:'우리 구단 1군 기록이 없습니다.'};
+  if(b.ys>=rule.seasons&&b.war>=rule.war)return {ok:false,auto:true,why:'영구결번 기준을 채운 선수입니다.'};
+  if(b.ys<RET_DISC.ys)return {ok:false,why:`구단 지정은 우리 구단 ${RET_DISC.ys}시즌 이상 뛴 선수만 할 수 있습니다.`};
+  const floor=+retDiscFloor(b.ys,rule).toFixed(1); if(b.war<floor)return {ok:false,why:`구단 지정에도 우리 구단 WAR ${floor} 이상이 필요합니다(${b.ys>=RET_DISC.ysLong?RET_DISC.ysLong+'시즌 이상':b.ys+'시즌'} 기준).`};
+  if(!Number.isInteger(b.no)||b.no<0||b.no>99)return {ok:false,why:'우리 구단 등번호 기록이 없습니다.'};
+  const d=playerReservedNos(tid).find(x=>x.no===b.no); if(d)return {ok:false,why:`${b.no}번은 이미 ${d.name}의 영구결번입니다.`};
+  const U=retDiscUsed(tid); if(U.length>=RET_DISC.cap){ const free=Math.min(...U.map(r=>r.y))+RET_DISC.win; return {ok:false,cap:true,why:`구단 지정 영구결번은 ${RET_DISC.win}년에 ${RET_DISC.cap}명까지입니다. ${free}년부터 다시 지정할 수 있습니다.`}; }
+  return {ok:true,grade:retDiscGrade(b,rule),floor,rule,left:RET_DISC.cap-U.length}; }
+/* Fan effect goes through the news article (tone x fanW, like retireNumber's tone 3 x fanW 3), owner trust is direct. */
+const RET_DISC_FX={love:{fanW:2,trust:0,tone:3,t:'팬들이 크게 반깁니다',f:'팬 여론 상승'},ok:{fanW:1,trust:-1,tone:1,t:'팬들은 반기지만 구단주는 기준을 걱정합니다',f:'팬 여론 소폭 상승'},weak:{fanW:2,trust:-3,tone:-1,t:'구단주가 반대하고 팬 여론도 갈립니다',f:'팬 여론 하락'}};
+function retDiscFxText(g,indie){ const f=RET_DISC_FX[g]; return `${indie&&g!=='love'?(g==='weak'?'팬 여론이 갈립니다':'팬들이 반깁니다'):f.t} (${f.f}${!indie&&f.trust?` · 구단주 신뢰 ${f.trust}`:''})`; }
+/* Retired players at our club who fit the discretionary rule (cap reason still shown). */
+function retDiscCands(){ if(G.unemp||G.user==null)return []; try{ retNoRecheck(); }catch(e){} const own=new Set(retNosOf(G.user).map(r=>String(r.pid))); const out=[];
+  (G.legends||[]).forEach((r,i)=>{ if(r.retNo||r.canRetNo||(r.tid!=null&&r.tid!==G.user)||own.has(String(r.pid)))return; const b=retNoBasisAt(r,G.user); if(!b||!(b.ys>=RET_DISC.ys))return; const c=retDiscCheck(b,G.user); if(c.ok||c.cap)out.push({r,i,b,c}); });
+  return out.sort((a,b)=>b.b.war-a.b.war); }
+function retireNumberDisc(i,o){ o=o||{}; if(G.unemp||G.user==null)return '맡은 구단이 없습니다.'; const L=G.legends||[]; const r=typeof i==='string'&&i[0]==='p'?L.find(x=>'p'+x.pid===i):L[+i];
+  if(!r||r.retNo||(r.tid!=null&&r.tid!==G.user))return '대상이 아닙니다.'; if(r.canRetNo)return '영구결번 기준을 채운 선수입니다. 영구결번 지정을 이용하세요.';
+  const b=retNoBasisAt(r,G.user), c=retDiscCheck(b,G.user); if(!c.ok)return c.why;
+  if(!o.cer){ const cw=fanCashWhy(RET_DISC.cash); if(cw)return cw; ledgerMe('etc',RET_DISC.cash); }
+  const no=b.no, war=+(+b.war).toFixed(1), g=c.grade, F=RET_DISC_FX[g], t=team(G.user), indie=!!(t&&t.indie);
+  r.retNo=true; r.retDisc=g; r.tid=G.user; r.no=no; const ob=(G.ob||[]).find(x=>x.fid===r.pid);
+  (G.retNos=G.retNos||[]).push({name:r.name,no,y:G.year,pid:r.pid,...(ob?{ob:ob.id}:{}),disc:true,war,ys:b.ys,grade:g,rw:c.rule.war,d:G.day});
+  if(ob){ ob.retNo=true; ob.no=no; ob.bond=(ob.bond||0)+(g==='weak'?10:20); }
+  const mv=[]; for(const q of Object.values(G.players))if(q.team===G.user&&q.id!==r.pid&&q.no===no){ q.noT=null; jno(q); mv.push(`${q.name} ${q.no}번`); }
+  if(!indie&&t&&F.trust)t.trust=clamp((t.trust??50)+F.trust,0,100);
+  chron('retNo',`${r.name} ${no}번 영구결번 지정(구단 지정 · ${b.ys}시즌 WAR ${war})`,r.pid??null,G.user,{source:'retNo:'+G.year+':'+no});
+  news('선수',g==='weak'?`${tshort(G.user)}, ${r.name} ${no}번 구단 지정 결번… 기준 논란`:`${tshort(G.user)}, ${r.name}의 ${no}번 구단 지정 영구결번`,g==='weak'?`우리 구단에서 ${b.ys}시즌 WAR ${war}. 영구결번 기준(WAR ${c.rule.war})에 크게 못 미쳐 팬들 사이에서도 의견이 갈립니다.`:`우리 구단에서 ${b.ys}시즌 동안 WAR ${war}를 남긴 프랜차이즈 선수입니다. 기준(WAR ${c.rule.war})에는 못 미쳤지만 구단이 재량으로 번호를 남겼습니다.`,F.tone,{fanW:F.fanW,ref:r.pid??null,rd:{p:r.name,n:no,w:war,y:b.ys,r:c.rule.war}});
+  if(!indie&&g==='weak')mail('구단주',`${r.name} 영구결번에 대한 구단주 의견`,`"영구결번은 아무에게나 주는 게 아닙니다. ${b.ys}시즌 WAR ${war}로 결번이면 앞으로 기준을 어떻게 설명합니까. 이번 결정은 단장 책임으로 기록해 두겠습니다."`,{kind:'일반'});
+  return `${no}번을 구단 지정 영구결번으로 지정했습니다. ${o.cer?'':`비용 ${money(RET_DISC.cash)}. `}${retDiscFxText(g,indie)}.${mv.length?` 그 번호를 쓰던 선수는 바꿨습니다: ${mv.join(', ')}.`:''}`; }
+/* AI clubs: same check, cap and 1억 funds rule as the user, but only for players who stayed 12+ seasons with 80%+ of the WAR line, and not always. Own hash stream, off during buildWorld.
+   Cost parity (review 12-05 P2): a club the player retires from pays through its ceremony (aiRetCeremony charges 100 with the number, like the user's ceremony option); any other club pays 100 at designation, like the user's later designation. */
+function aiRetDiscPick(p,tid,T){ if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD)return false; const rule=retNoRule(); if(T.ys<RET_DISC.ai.ys||T.war<rule.war*RET_DISC.ai.r)return false;
+  const c=retDiscCheck({war:T.war,ys:T.ys,no:noAt(p,tid)},tid); if(!c.ok)return false; if(!(withRng(rngHash('retDisc',p.id,tid,G.year),()=>R())<RET_DISC.ai.p))return false; return aiRetDiscFunds(tid); }
+function aiRetDiscFunds(tid){ let f=0; try{ f=opsFunds(tid); }catch(e){ return false; } return Number.isFinite(f)&&f>=RET_DISC.cash; }
 /* 원본이 남은 은퇴 요약만 복원한다. 반올림된 표시값으로 정밀 기록이나 구단 귀속을 추정하지 않는다. */
 function retirementMigrate(){if(!G)return;const invalid=new Set(),knownKeys=new Set(),records=[...(G.legends||[]),...(G.hof||[])];for(const r of records){const id=r.pid??r.id,a=G.arch?.[id],rows=(a?.rows||[]).filter(careerPlayed);let known=false;
     if(rows.length){if(!Number.isFinite(r.warExact)&&rows.every(h=>Number.isFinite(h.war))){r.warExact=sum(rows.map(h=>h.war));known=true;}if(r.isP&&!Number.isFinite(r.outs)){r.outs=sum(rows.map(h=>h.outs||0));r.ip=r.outs/3;}if(!r.retByTeam){const p=archP(a),owner=r.mineTid??((r.teams||[]).length===1?r.teams[0]:null);r.retByTeam={};for(const tid of new Set(rows.map(h=>h.t).filter(t=>t!=null&&team(t))))r.retByTeam[tid]={...retNoStats(p,tid),no:owner===tid?r.noU??r.no:null};}if(!r.est&&Number.isFinite(r.seasons)&&r.seasons===new Set(rows.map(h=>h.y)).size&&(r.teams||[]).every(t=>rows.some(h=>h.t===t)))r.retByTeamFull=true;}
