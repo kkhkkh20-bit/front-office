@@ -18,6 +18,7 @@ function tradeEligible(p,ctx){ const c=ctx||{}; if(!p)return false;
   if(c.healthy!==false&&!healthy(p))return false;
   const nt=c.ntc===undefined?true:c.ntc; if(nt===true?hasNtc(p):nt!==false&&ntcFor(p,nt))return false;
   if(c.faLock!==false&&faLock(p))return false;
+  if(p.stfOf)return false; /* 은퇴 후 스태프로 남기로 합의한 선수(01c_staff_offer) */
   if(sdLock(p))return false; /* 2차 드래프트 의무 미달: 규약상 트레이드 금지, 모든 경로 공통(카페 11-21) */
   const rc=c.recent===undefined?'tr':c.recent; if(rc==='tr'?recentTr(p):rc==='mv'&&mvRecent(p))return false;
   return true; }
