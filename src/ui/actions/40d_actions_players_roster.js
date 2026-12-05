@@ -33,6 +33,7 @@ Object.assign(A,{
   hy(v){UI.hy=+v;render();},
   fmBack(){ fmBack(); }, fmFwd(){ fmFwd(); }, fmKeysX(){ UI.fmKeys=false; render(); }, fmKeysOpen(){ UI.fmKeys=true; render(); }, fmPlan(){ UI.tab='roster'; UI.rosterTeam=null; UI.it=UI.it||{}; UI.it.roster='depth'; UI.it.rdepth='glance'; closeSheets(); render(); },
   retNo(v){ note('기록',retireNumber(v)); save(); render(); },
+  retNoDisc(v){ note('기록',retireNumberDisc(v)); save(); render(); },
   pEditOpen(v){ UI.pEdit=v===''||v==null?null:+v; UI.pEditErr=''; UI.pEditD=null; renderSheet(); },
   noEditOpen(){ if(UI.trimOn){ UI.trimOn=false; UI.trimHidden=true; UI.trimSel=[]; UI.trimN=0; } closeSheets(); UI.noEdit=true; UI.noDraft={}; UI.noErr=''; UI.noMsg=''; UI.noSel=null; render(); },
   noEditClose(){ UI.noEdit=false; UI.noDraft=null; UI.noErr=''; UI.noMsg=''; UI.noSel=null; render(); },

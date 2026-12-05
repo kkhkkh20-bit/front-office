@@ -101,7 +101,10 @@ function hsfScouts(J,Y){ hsfEvNew('sc'+Y,{k:'sc',c:0}); const P=(G.draftClass||[
   const ours=P.filter(p=>p.school===J.n).sort((a,b)=>(b.pot||0)-(a.pot||0)||a.id-b.id)[0]; if(!ours)return; const rk=P.filter(p=>(p.pot||0)>(ours.pot||0)).length+1;
   const n=rk<=10?G.teams.length:rk<=30?6+Math.floor(hsfU('scN',J.n,Y)*3):2+Math.floor(hsfU('scN',J.n,Y)*3);
   hsfLog(`프로 스카우트 ${n}개 구단 방문(${ours.name})`,1); try{ wire('아마',`${J.n} ${ours.name} 보러 ${n>=G.teams.length?'전 구단':n+'개 구단'} 스카우트 집결`); }catch(e){}
-  try{ mail(J.n,`프로 스카우트 ${n}개 구단 방문`,`${ours.name}의 연습경기에 ${n}개 구단 스카우트가 찾아왔습니다. 고3 가운데 잠재력 ${rk}번째 정도로 보입니다. 지명 결과는 9월 드래프트에서 나옵니다.`,{kind:'경력'}); }catch(e){} }
+  try{ mail(J.n,`프로 스카우트 ${n}개 구단 방문`,`${ours.name}의 연습경기에 ${n}개 구단 스카우트가 찾아왔습니다. 스카우트들은 고3 가운데 ${hsfScoutBand(J,Y,rk)} 정도로 본다고 합니다. 지명 결과는 9월 드래프트에서 나옵니다.`,{kind:'경력'}); }catch(e){} }
+/* review 12-05h: the visit mail showed the exact hidden potential rank. Scouts' estimate instead: hashed error (about ±35% of the rank, ±2), shown as a range */
+function hsfScoutBand(J,Y,rk){ const e=hsfU('scE1',J.n,Y)+hsfU('scE2',J.n,Y)-1, est=Math.max(1,Math.round(rk*(1+.35*e)+2*e)), sp=Math.max(2,Math.round(est*.3)), lo=Math.max(1,est-sp), hi=est+sp;
+  return lo<=1?`잠재력 상위 ${hi}명 안`:`잠재력 ${lo}~${hi}번째`; }
 /* ---------- 에이스 연투 논란 (national tournament, our school in the last four) ---------- */
 function hsfAce(J){ const R0=amRosters(G.year)[J.n]; if(!R0||!R0.P.length)return null; return R0.P.filter(u=>u.kind!=='f').sort((a,b)=>b.sv-a.sv||(String(a.id)<String(b.id)?-1:1))[0]||null; }
 function hsfAceDaily(J,Y){ const L=G.amL; if(!L||L.y!==Y||!L.tour)return; for(const k in L.tour){ if(k==='ct')continue; const T=L.tour[k]; if(!T)continue; const id='ace'+Y+k, E=hsfEv(id);

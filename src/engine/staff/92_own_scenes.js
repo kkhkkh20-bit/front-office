@@ -94,7 +94,7 @@ function ownScnFx(fx,X){ const t=team(G.user), out=[];
       out.push(`구단주 주문: ${dmd(Q.until)}까지 ${ownReqTxt(Q)}`); } }
   return out; }
 /* 매일: 구단주 주문 판정(감독 요청과 같은 자리에서 부른다) */
-function ownReqDaily(){ const Q=G.ownReq; if(!Q)return; if(G.unemp||Q.tid!==G.user||(Q.person!=null&&Q.person!==bossOf(G.user).own.id)){ delete G.ownReq; return; } if(G.day<=Q.until)return; const t=team(G.user), B=bossOf(G.user);
-  let ok; if(Q.k==='win'){ const r=(G.sea&&G.sea.rec&&G.sea.rec[G.user])||{w:Q.w0,l:Q.l0}; const w=r.w-Q.w0, l=r.l-Q.l0; ok=w+l>0&&w>=l; } else { prInit(); ok=G.pr.fan>=ownFanTgt(Q); }
+function ownReqDaily(){ const Q=G.ownReq; if(!Q)return; if(G.unemp||Q.tid!==G.user||(Q.person!=null&&Q.person!==bossOf(G.user).own.id)){ delete G.ownReq; return; } const keep=Q.k==='fan'&&Q.f0>=95; if(keep){ prInit(); Q.fm=Math.min(Q.fm??G.pr.fan,G.pr.fan); } /* review C1205-06: a 'keep' order tracks the lowest opinion seen each day; orders saved before this start tracking on the first day after load */ if(G.day<=Q.until)return; const t=team(G.user), B=bossOf(G.user);
+  let ok; if(Q.k==='win'){ const r=(G.sea&&G.sea.rec&&G.sea.rec[G.user])||{w:Q.w0,l:Q.l0}; const w=r.w-Q.w0, l=r.l-Q.l0; ok=w+l>0&&w>=l; } else { prInit(); ok=G.pr.fan>=ownFanTgt(Q)&&!(keep&&Q.fm<ownFanTgt(Q)); }
   trustUp(t,ok?1.5:-2,'order'); delete G.ownReq; /* owner 12-03: kept order +1.5 (was +3) */
   mail('구단주실',ok?`${B.own.name} 회장: "약속을 지켰군요"`:`${B.own.name} 회장: "말한 것과 다르군요"`,`면담 때 받은 주문(${ownReqTxt(Q)})을 ${ok?'지켰습니다':'지키지 못했습니다'}. 구단주 신뢰가 ${ok?'올랐습니다':'떨어졌습니다'}.`,{kind:'구단주'}); }

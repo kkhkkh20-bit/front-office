@@ -134,7 +134,7 @@ const FIP1=[1,14,27,39,58,59,61,106,110,112,115,117,118,121,175,211,220,222,223]
 function fNickDC(r,tid,profile){ const ip=()=>'('+fPick(r,FIP1)+'.'+Math.floor(r()*256)+')'; if(r()<.78)return 'ㅇㅇ'+ip();
   const t=profile||(tid!=null?team(tid):null); return (t&&r()<.5?t.nick.slice(0,1)+'갤러':fPick(r,FNICK_A)+fPick(r,['갤러','러','장인','맨']))+(r()<.4?ip():''); }
 /* 사이트: 한 묶음은 갤러리식(유동 닉·IP) 또는 엠팍식(평범한 닉) 하나. 추천·비추, 베스트, 답글(└)까지 */
-function fComments(key,bank,mood,vars,n,tid,fanAdj,options){ const r=fRng(key); const B=options?.bank||FB[bank]||FB.newsNeu; const W={...(FMOOD_W[mood]||FMOOD_W.mix)};
+function fComments(key,bank,mood,vars,n,tid,fanAdj,options){ const r=fRng(key); const B=options?.bank||FB[bank]||FB.newsNeu; const W={...(options?.w||FMOOD_W[mood]||FMOOD_W.mix)};
   if(fanAdj){ W.pos=(W.pos||0)*(1+fanAdj); W.neg=(W.neg||0)*(1-fanAdj); }
   if(options?.strict)for(const k of Object.keys(W))if(!Array.isArray(B[k])||!B[k].length)delete W[k];
   const dc=r()<.55, site=dc?'dc':'mp', nick=t=>dc?fNickDC(r,t,options?.subject):fNick(r,t,options?.subject), gen=!options?.strict&&!FB_NOGEN.has(bank), tot=Object.values(W).reduce((a,b)=>a+b,0);
@@ -306,7 +306,18 @@ const NEWS_JO={는:['은','는'],가:['이','가'],를:['을','를'],와:['과',
 function newsJo(w,j){ w=String(w); const c=w.charCodeAt(w.length-1),bat=c>=0xAC00&&c<=0xD7A3?(c-0xAC00)%28>0:/[013678]$/.test(w),P=NEWS_JO[j]||[j,j]; return w+(bat?P[0]:P[1]); }
 const NEWS_KEY=s=>[...s.matchAll(/\{(\w+)(?:\|\S+?)?\}/g)].map(m=>m[1]);
 /* 기사 댓글: 기사 사실을 짚은 댓글을 먼저 고르고, 재치 있는 댓글에 추천이 몰리며, 답글은 부모 댓글에 답한다 */
-function newsComments(n){ const c=newsContext(n),key='article:'+JSON.stringify([n?.id??null,n?.d??null,n?.k??'',n?.t??'',n?.b??'',c.source]),r=fRng(key),F=newsFacts(n,c),L=newsTopics(n,c,F);
+/* Discretionary retired number (cafe 12-05r): fans puzzle over a number retired below the rule. The skeptical share grows as WAR / rule WAR falls
+   from 80% (mostly warm) to 50% (mostly skeptical). Seeded with fRng(key) like every fan comment: no main R(), same lines on every render. */
+const FB_RETDISC={
+  pos:['{p} {n}번은 우리한테는 영구결번 맞다','{y}시즌 동안 {T} 유니폼만 입은 선수다. 자격 충분','기록보다 세월이 중요할 때도 있다','{p} 유니폼 다시 꺼내 입는다','이런 결번은 구단만 해 줄 수 있는 거다','숫자로 다 설명 안 되는 선수였다','{p} 응원가 아직도 외운다 결번 환영'],
+  mix:['오래 뛴 건 고맙지만 결번까지?','{p} 좋아했지만 기준은 기준인데','은퇴식까진 이해하는데 결번은 애매하다','구단 재량이라니 할 말은 없다만','{y}시즌 의리는 인정한다. 근데 결번은 글쎄','결번 기준을 구단이 먼저 정리해 줬으면'],
+  neg:['WAR {w}로 영구결번은 좀…','다음엔 누구 번호를 걸 건데','이러면 결번 기준이 무슨 의미냐','결번 남발하면 번호 남아나겠냐','{p}가 레전드였나? 기억이 잘 안 나는데','기준이 WAR {r}인데 {w}? 프런트 설명 좀','이 정도면 웬만한 주전은 다 결번이다','프런트가 팬서비스 한다고 기준을 깼네'],
+  fun:['{n}번 달고 싶던 신인 눈물 ㅋㅋ','등번호 품귀 현상 오겠다 ㅋㅋ','결번 벽 공사 또 하냐 ㅋㅋ','이러다 0번부터 99번까지 다 결번']};
+function retDiscMix(ratio){ const g=clamp((.8-(Number.isFinite(ratio)?ratio:.8))/.3,0,1); return {pos:.55-.45*g,mix:.28,neg:.05+.55*g,fun:.12}; }
+/* rd: {p:name,n:no,w:war,y:seasons,r:rule WAR}; tid: the club whose fans talk */
+function retDiscComments(key,rd,tid){ const v={p:rd.p,n:rd.n,w:(+rd.w).toFixed(1),y:rd.y,r:rd.r,T:tid!=null&&team(tid)?team(tid).nick:''};
+  return fComments(key,'retDisc','mix',v,6,tid,0,{bank:FB_RETDISC,w:retDiscMix(rd.w/rd.r),strict:true}); }
+function newsComments(n){ if(n&&n.rd)return retDiscComments('article:rd:'+(n.id??n.d)+':'+n.rd.p,n.rd,n.tid??null); const c=newsContext(n),key='article:'+JSON.stringify([n?.id??null,n?.d??null,n?.k??'',n?.t??'',n?.b??'',c.source]),r=fRng(key),F=newsFacts(n,c),L=newsTopics(n,c,F);
   const mood=F.res==='W'||F.sw||F.sb||['champ','regularFirst','awardB','newsReturn','feat','win'].includes(c.bank)||L.includes(NEWS_TOPICS.bat)||L.includes(NEWS_TOPICS.debut)||L.includes(NEWS_TOPICS.life)?'pos':F.res==='L'||F.sl||['loss','injury'].includes(c.bank)?'neg':'mix';
   const W=FMOOD_W[mood],dc=r()<.55,subj=c.tid!=null?{nick:c.teamNick,city:c.teamCity||''}:null;
   const nick=rival=>rival&&F.O?F.O+fPick(r,['빠','팬','러'])+Math.floor(r()*999):dc?fNickDC(r,c.tid,subj):fNick(r,c.tid,subj);
