@@ -10,7 +10,8 @@
    - draft: AI rounds 1-2 picks, potential rank among players still available, shortfall to the best available potential.
    Usage: node tools/check-ai-prospects-1205.cjs [--seeds 11,22,33] [--seasons 8] [--out file.json]
           node tools/check-ai-prospects-1205.cjs --sum a.json b.json ...   (merge per-seed outputs into one summary)
-   ENGINE=<engine.js> picks another engine (default dist/engine.js). */
+   ENGINE=<engine.js> picks another engine (default dist/engine.js). STRONG=6 makes the user club dominant (+6 to every domestic player at the start)
+   to measure how far ahead a strong team stays (margin.userGapMean: games ahead of the best other club). */
 const fs=require('node:fs'),path=require('node:path');
 const { parseArgs } = require('node:util');
 const { values, positionals } = parseArgs({ allowPositionals:true, options:{ seeds:{type:'string',default:'11,22,33'}, seasons:{type:'string',default:'8'}, out:{type:'string',default:''}, sum:{type:'boolean',default:false} } });
@@ -23,6 +24,7 @@ DEMO.on=false; newGame(6);
 fdStart(); fdAdvance(false); let g=0; while(G.fd&&!G.fd.done&&g++<500)fdAdvance(true); G.tut={done:true,step:99};
 hireMgr(G.mmarket[0].id,3); G.medSet=true;
 for(const id of [...(G.fmarket||[])]){ const p=G.players[id]; try{ if(p&&!foreignCheck(G.user,p))signForeign(G.user,id); }catch(e){} }
+if(STRONG)for(const p of Object.values(G.players))if(p.team===G.user&&!p.foreign){ setOvr(p,ovr(p)+STRONG); p.pot=Math.max(p.pot,ovr(p)); } /* STRONG=n: a dominant user-like club (+n to every domestic player at the start) */
 G.auto={sal:true,fre:true,mgr:true,tro:true,raid:true}; G.scoutAuto=true; try{ G.deleg=Object.fromEntries(Object.keys(EV_NAME).map(k=>[k,1])); }catch(e){}
 const replyFA=()=>{for(let i=0;i<(G.fa?.pool?.length||0)*2+2;i++){const x=faFinalWait();if(x){const turn=x.q.turn||0;faFinalAnswer(x.p.id,'keep');const after=faFinalRecord(x.p.id);if(after&&(after.q.turn||0)===turn)faFinalAnswer(x.p.id,'drop');continue;}const ll=faLastLookWait();if(ll){faLastLookDrop(ll.p.id);continue;}break;}};
 const step=()=>{ G.live=null; G.res=null; G.stops=[]; G.matchAwait=null;
@@ -77,7 +79,7 @@ try{ reachEnd(); }catch(e){ errs.push("re "+e.message); }
 const champs=(G.history||[]).filter(h=>h.y>=y0&&h.champ!=null).map(h=>{ const O=h.order||[], m=x=>(x.w-x.l)/2, u=O.find(x=>x.tid===G.user), oth=O.filter(x=>x.tid!==G.user).map(m); const lead=O.length>1?Math.max(...O.map(m))-Math.max(...O.filter(x=>x!==O.reduce((a,b)=>m(b)>m(a)?b:a)).map(m)):null; return {y:h.y,champ:h.champ,runner:h.runner,uGap:u&&oth.length?m(u)-Math.max(...oth):null,lead,top:O.length?O.reduce((a,b)=>m(b)>m(a)?b:a).tid:null}; }); /* uGap: user games ahead (+) / behind (-) of the best other club; lead: 1st-place margin */
 return {holes,dev,reach:Object.values(reach),errs,y0,user:G.user,seasons:SEASONS,cohort:Object.values(cohort),snaps,trades,probes,drafts,champs,calls};})();`;
 
-function runSeed(seed,seasons){ const src=fs.readFileSync(ENGINE,'utf8'); return new Function('SEED','SEASONS','POT_TOP',src+RUNNER)(seed,seasons,POT_TOP); }
+function runSeed(seed,seasons){ const src=fs.readFileSync(ENGINE,'utf8'); return new Function('SEED','SEASONS','POT_TOP','STRONG',src+RUNNER)(seed,seasons,POT_TOP,+(process.env.STRONG||0)); }
 const r2=x=>Math.round(x*100)/100;
 const med=a=>{ if(!a.length)return null; const s=[...a].sort((x,y)=>x-y); return s.length%2?s[(s.length-1)/2]:(s[s.length/2-1]+s[s.length/2])/2; };
 const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;

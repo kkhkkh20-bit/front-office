@@ -15295,6 +15295,12 @@ T('[구단주 12-05p AI 지명·노장 MVP FA·외국인 빈자리] 정기 드�
   { setOvr(ss,38); _mkD.k=null; const s2=mktDepth(t.id).ln.SS; ok(nW>0&&nW<=4&&nS===0,'약한 유격 자리 외국인 가산 '+nW.toFixed(2)+' / 강한 자리 '+nS+' (주전 '+(s2&&posScore(s2,'SS')).toFixed(1)+')'); } q0.isP=true; ok(fPosNeed(t.id,q0)===0,'투수는 가산 없음'); q0.isP=false;
   WORLD_BUILD++; try{ setOvr(ss,38); _mkD.k=null; ok(fPosNeed(t.id,q0)===0,'세계 생성 중 가산 없음'); }finally{ WORLD_BUILD--; }
   ok(__rngCalls()===r1,'주 난수 무사용'); });
+T('[구단주 12-05p 유망주 잠재력 실현] 성실성 7 이상 젊은 선수는 잠재력 실현율 불발이 드물고(약 13%) 절반 가까이 거의 다 실현한다 · 성실성 6 이하는 예전 분포 · 우리 구단도 같은 규칙 · 세계 생성 중 예전 분포(같은 R() 호출, 대응만 바뀜) [AI유망주]',()=>{ fresh();
+  const mk=(pro,n)=>{ const ks=[]; for(let i=0;i<n;i++){ const q=domestic(G.user).find(x=>!x.foreign&&!x.ys); const p=JSON.parse(JSON.stringify(q)); p.id=-900-i; p.age=19; p.realK=null; p.pers={...p.pers,pro,temp:10,amb:10}; delete p.blue; delete p.starT; G.players[p.id]=p; develop(p); ks.push(p.realK); delete G.players[p.id]; } return ks; };
+  const good=mk(12,300), low=mk(5,300); const bust=L=>L.filter(k=>k<.6).length/L.length, top=L=>L.filter(k=>k>=.95).length/L.length;
+  ok(bust(good)<.2&&top(good)>.35,'성실한 유망주: 불발 '+bust(good).toFixed(2)+' 상위 '+top(good).toFixed(2)); ok(bust(low)>.3,'성실성 낮은 유망주는 예전처럼 불발 '+bust(low).toFixed(2));
+  ok(realKNew({pers:{pro:7}})&&!realKNew({pers:{pro:6}}),'기준 성실성 7'); WORLD_BUILD++; try{ ok(!realKNew({pers:{pro:15}}),'세계 생성 중 예전 분포'); }finally{ WORLD_BUILD--; }
+  });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
