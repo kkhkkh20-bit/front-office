@@ -15268,13 +15268,20 @@ T('[12-05c 골든글러브 C1205-01] 골든글러브 수비 자격은 출장 수
   ok(!run('SS',N('SS',26,80)),'719⅓이닝(2159아웃 미만) 유격수가 후보');
   ok(!run('C',N('C',3,100)),'100경기 한 이닝씩 포수가 후보'); ok(run('C',N('C',27,80)),'720이닝 포수가 후보에서 빠짐');
   ok(run('LF',N('LF',27,40).concat(N('CF',27,40))),'좌익·중견 합산 720이닝 외야수가 후보에서 빠짐'); ok(!run('LF',N('LF',1,60).concat(N('CF',1,30))),'외야 90경기 한 아웃씩이 후보');
-  p.pos='SS'; p.hist=[{...bz(),y:G.year,t:G.user,lvl:'1군',pos:'SS',g:80,pa:10,ab:10,h:1}]; delete p.use; ok(!seasonTotal(p,G.year,'1군').fd,'준비 실패'); ok(!!(seasonAwards(G.year).cand.gg.SS||[]).some(c=>c.id===p.id),'수비 기록 없는 옛 시즌 80경기 유격수가 빠짐(출장 수 기준 유지)'); });
+  p.pos='SS'; p.hist=[{...bz(),y:G.year,t:G.user,lvl:'1군',pos:'SS',g:80,pa:10,ab:10,h:1}]; delete p.use; ok(!seasonTotal(p,G.year,'1군').fd,'준비 실패'); ok(!!(seasonAwards(G.year).cand.gg.SS||[]).some(c=>c.id===p.id),'수비 기록 없는 옛 시즌 80경기 유격수가 빠짐(출장 수 기준 유지)');
+  /* cross review 12-05 P2: a game missing from the fd ledger is a full 27-out game only when this year's usage ledger shows it (pre-11-22 games); the row's total games (here 79 SS + 1 DH) is no evidence */
+  p.hist=[{...bz(),y:G.year,t:G.user,lvl:'1군',pos:'SS',g:80,pa:10,ab:10,h:1,fd:{SS:{g:79,o:2133,po:0,a:0,e:0}}}]; delete p.use; ok(ggPositionOuts(seasonTotal(p,G.year,'1군'),'SS',80,p,G.year)===2133,'장부에 없는 경기를 9이닝으로 채움');
+  ok(!(seasonAwards(G.year).cand.gg.SS||[]).some(c=>c.id===p.id),'711이닝(지명타자 1경기 포함 80경기) 유격수가 후보');
+  p.use={y:G.year,g:80,pos:{SS:80}}; ok(!!(seasonAwards(G.year).cand.gg.SS||[]).some(c=>c.id===p.id),'출장 장부가 보여 주는 수비 기록 이전 1경기를 9이닝으로 치지 않음'); });
 T('[12-05c 국가대표 C1205-02] 국가대표 감독이 없을 때 대표팀 예상 명단을 먼저 열어도 주 난수를 쓰지 않고, 첫 발표 때 원래 자리의 난수를 그대로 쓴다',()=>{ fresh(); delete G.ntMgr; const save=JSON.stringify(G), st=__rngState();
   G=JSON.parse(save); worldReset(); __seed(st); const nm=genName(); const old=__rngCalls();
   G=JSON.parse(save); worldReset(); __seed(st); const M=ntMgrLive(); ok(M.name===nm&&__rngCalls()===old,'열지 않은 경로의 감독 선임이 예전과 다름 '+M.name+'/'+nm+' '+__rngCalls()+'/'+old); const nextB=R();
-  G=JSON.parse(save); worldReset(); __seed(st); const S=ntSquad('ag'); ntSquad('ag'); ntMgr(); ok(S.length>0,'준비 실패: 명단 없음'); ok(__rngCalls()===0,'예상 명단 조회가 주 난수를 씀 '+__rngCalls()); ok(G.ntMgr&&G.ntMgr.rb,'조회로 만든 감독에 빚진 난수 표시가 없음');
-  const nm2=G.ntMgr.name; ntMgrLive(); ok(__rngCalls()===old&&!G.ntMgr.rb&&G.ntMgr.name===nm2,'첫 발표가 원래 난수 자리를 쓰지 않음 '+__rngCalls()+'/'+old); ok(R()===nextB,'조회 뒤 다음 난수가 달라짐'); ntMgrLive(); ok(__rngCalls()===old+1,'두 번째 사용이 난수를 씀');
-  G=JSON.parse(save); worldReset(); __seed(st); ntSquad('ag'); const a=G.ntMgr.name; G=JSON.parse(save); worldReset(); __seed(st); ntSquad('ag'); ok(G.ntMgr.name===a,'같은 저장에서 조회한 감독 이름이 다름'); });
+  /* cross review 12-05 P1 (old -> new): a read used to store an isolated manager (rb:1) and register its name for the day, so the later appointment could spend other draws and keep the read's name. Now a read stores nothing and leaves the name registry as it was */
+  G=JSON.parse(save); worldReset(); __seed(st); nameTaken('x'); const reg=[..._nmSet].sort().join(); const S=ntSquad('ag'); ntSquad('ag'); const P=ntMgr(); ok(S.length>0,'준비 실패: 명단 없음'); ok(__rngCalls()===0,'예상 명단 조회가 주 난수를 씀 '+__rngCalls());
+  ok(G.ntMgr===undefined&&P.prov,'조회가 감독을 저장함'); ok([..._nmSet].sort().join()===reg,'조회가 그날 이름 목록을 바꿈'); ok(JSON.stringify(G)===save,'조회가 저장을 바꿈');
+  const M2=ntMgrLive(); ok(__rngCalls()===old&&M2.name===nm,'조회 뒤 첫 선임이 원래 난수 자리·이름과 다름 '+__rngCalls()+'/'+old+' '+M2.name+'/'+nm); ok(R()===nextB,'조회 뒤 다음 난수가 달라짐'); ntMgrLive(); ok(__rngCalls()===old+1,'두 번째 사용이 난수를 씀');
+  G=JSON.parse(save); worldReset(); __seed(st); G.ntMgr={name:'옛조회',since:G.year,rb:1}; ok(ntMgr().prov,'옛 빌드 조회 감독을 선임으로 봄'); const M3=ntMgrLive(); ok(M3.name===nm&&!M3.rb&&__rngCalls()===old,'옛 빌드 조회 감독이 선임 때 바뀌지 않음');
+  G=JSON.parse(save); worldReset(); ok(ntMgr().name===ntMgr().name,'같은 저장에서 조회한 감독 이름이 다름'); });
 T('[12-05c 해외 C1205-03] 포스팅 복귀 선수의 FA 제한은 달력 연도가 아니라 복귀 뒤 인정된 등록 시즌 4개(모자란 등록일 이월 포함)로 푼다',()=>{ fresh(); const p=domestic(G.user).find(q=>!q.isP&&!q.prospect); p.age=27; p.svc=7; p.svcD=0; p.faC=false; p.mil={done:true}; p.regD={y:G.year,n:0}; delete p.lastFA; delete p.extNext; G.abroad=[];
   ovsLeave(p,'MLB',MLBT[0],1,100,'포스팅',0); const a=G.abroad[0]; a.bn={y:G.year,v:1}; G.day=KD(11,5); abroadYear(); const q=G.players[p.id]; ok(a.back&&q.retAsk&&q.retAsk.post,'준비 실패: 복귀 안 함'); q.retAsk.yrs=1; ovsBackSign(q); ok(q.ovsRetY!=null&&q.ovsRetSv===7*145,'복귀 기준 연차 기록 없음 '+q.ovsRetSv);
   const y0=G.year, season=(y,n)=>{ G.year=y; G.day=KD(10,15); G.regTrk=y; q.regD={y,n}; svcCredit(q); };
@@ -15285,7 +15292,11 @@ T('[12-05c 해외 C1205-03] 포스팅 복귀 선수의 FA 제한은 달력 연�
   season(y0+8,145); ok(!ovsRetLock(q),'복귀 뒤 4시즌(이월 포함) 채웠는데 잠김');
   /* old save: no baseline yet -> rebuilt once from completed 1군 seasons (no-ledger service rule), RNG-free and idempotent */
   const r=domestic(G.user).find(x=>!x.isP&&!x.prospect&&x.id!==q.id); const y=G.year; G.rolled=y; r.svc=10; r.svcD=50; r.ovsRetY=y-4; delete r.ovsRetSv; r.hist=(r.hist||[]).filter(h=>h.y<y-4).concat([{...bz(),y:y-3,t:G.user,lvl:'1군',pos:'SS',g:120,pa:450,ab:400,h:100},{...bz(),y:y-2,t:G.user,lvl:'1군',pos:'SS',g:20,pa:40,ab:35,h:5}]);
-  ok(!ovsRetLock(r),'준비 실패: 옛 달력 계산은 풀려 있어야 함'); const c0=__rngCalls(); ovsRetSvFix(); ok(r.ovsRetSv===9*145+50&&ovsRetLock(r)&&ovsRetYLeft(r)===3,'옛 저장 기준 복원 '+r.ovsRetSv); const j=JSON.stringify(G); ovsRetSvFix(); ok(JSON.stringify(G)===j&&__rngCalls()===c0,'옛 저장 수리가 멱등이 아니거나 난수를 씀'); });
+  ok(!ovsRetLock(r),'준비 실패: 옛 달력 계산은 풀려 있어야 함'); const c0=__rngCalls(); ovsRetSvFix(); ok(r.ovsRetSv===6*145+50&&!ovsRetLock(r)&&ovsRetYLeft(r)===0,'옛 저장 수리가 이미 끝난 FA 시계를 다시 잠금 '+r.ovsRetSv); const j=JSON.stringify(G); ovsRetSvFix(); ok(JSON.stringify(G)===j&&__rngCalls()===c0,'옛 저장 수리가 멱등이 아니거나 난수를 씀');
+  /* cross review 12-05 P2 (old -> new): the repair used to count only seasons with 85 G/260 PA and relocked fully registered bench players. Now every finished season since the return counts; later seasons need real credited service */
+  const b=domestic(G.user).find(x=>!x.isP&&!x.prospect&&x.id!==q.id&&x.id!==r.id); b.svc=4; b.svcD=0; b.ovsRetY=y-4; delete b.ovsRetSv; b.hist=(b.hist||[]).filter(h=>h.y<y-4).concat([1,2,3,4].map(i=>({...bz(),y:y-4+i,t:G.user,lvl:'1군',pos:'SS',g:30,pa:70,ab:60,h:15}))); b.svc=8;
+  const w=domestic(G.user).find(x=>!x.isP&&!x.prospect&&![q.id,r.id,b.id].includes(x.id)); w.svc=6; w.svcD=0; w.ovsRetY=y-2; delete w.ovsRetSv; ovsRetSvFix(); ok(!ovsRetLock(b)&&b.ovsRetSv===4*145,'30경기·등록 145일 선수의 끝난 FA 시계를 다시 잠금 '+b.ovsRetSv);
+  ok(ovsRetLock(w)&&ovsRetYLeft(w)===2,'복귀 뒤 2시즌 선수의 남은 시즌 '+ovsRetYLeft(w)); w.regD={y,n:0}; G.regTrk=y; w.svc=7; ok(ovsRetLock(w),'수리 뒤 시즌은 실제 등록 연차로 센다'); });
 T('[12-05c 확장 C1205-04] 13~16개 구단 일정의 팀당 경기 수(144/130/140/150)와 seasonG·포스트시즌 확정 계산이 같다',()=>{ fresh(); const want={10:144,11:140,12:132,13:144,14:130,15:140,16:150};
   for(let n=10;n<=16;n++){ while(G.teams.length<n){ G.exp={city:'신도시'+G.teams.length,nick:'스타즈',region:'충청',market:.88,hist:[]}; expAddTeam(); } for(const t of G.teams)if(t.born)t.born=G.year;
     G.cal=withRng(1205+n,()=>buildCalendar(G.year)); const pairs=Object.values(G.cal.sched).flat(); const cnt=G.teams.map(t=>pairs.filter(x=>x.includes(t.id)).length);

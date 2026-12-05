@@ -56,9 +56,12 @@ const NT_SLOTS={P:11,C:2,IF:7,OF:4}, NT_WILD=3, NT_WILD_AGE=29;
 const ntBucket=p=>p.isP?'P':p.pos==='C'?'C':['LF','CF','RF'].includes(p.pos)?'OF':'IF';
 const ntProY=(p,y)=>{ y=y||G.year; return p.draft&&p.draft.y?Math.max(1,y-p.draft.y):Math.max(1,p.age+y-G.year-19); }; /* 프로 몇 년 차(지명 이듬해가 1년 차). y: 대회 연도(미래 대회 예상은 그해 기준, 검수 11-09u) */
 const ntU25=(p,y)=>p.age+(y||G.year)-G.year<=25||ntProY(p,y)<=4; /* 아시안게임 자격: 둘 중 하나만 맞으면 된다(2026: 2001년 이후 출생 또는 2023년 이후 입단) */
-/* Reads (screen, projection) must not touch the shared RNG (review C1205-02): a manager first created by a read gets an isolated name and owes the genName() draws, which the first scheduled use (pre-announce/announce/dismissal) spends, so the shared draw slots stay where they were */
-function ntMgr(){ if(!G.ntMgr)G.ntMgr={name:withRng(rngHash('ntMgr',G.year,G.user),genName),since:G.year,rb:1}; return G.ntMgr; }
-function ntMgrLive(){ if(!G.ntMgr)G.ntMgr={name:genName(),since:G.year}; else if(G.ntMgr.rb){ genName(); delete G.ntMgr.rb; } return G.ntMgr; }
+/* Reads (screen, projection) must not touch the shared RNG (review C1205-02, cross review 12-05 P1): before the first appointment a read gets a provisional manager that is not stored,
+   named under its own seed with the day's name registry (_nmSet) restored, so a later scheduled genName() spends exactly the draws it would have without the read.
+   Appointment (ntMgrLive: pre-announce/announce/tour auto squad/dismissal) uses the shared RNG as before. rb:1 = a manager stored by a read on an earlier build of this fix: replaced at appointment. */
+function ntMgrPeek(){ const s0=_nmSet, d0=_nmDay, keep=s0&&d0===G.day?new Set(s0):null; try{ return {name:withRng(rngHash('ntMgr',G.year,G.user),genName),since:G.year,prov:1}; }finally{ _nmSet=keep||s0; _nmDay=d0; } }
+function ntMgr(){ return G.ntMgr&&!G.ntMgr.rb?G.ntMgr:ntMgrPeek(); }
+function ntMgrLive(){ if(!G.ntMgr||G.ntMgr.rb)G.ntMgr={name:genName(),since:G.year}; return G.ntMgr; }
 /* 다음 대회들(올해부터 몇 년 안) */
 function ntUpcoming(n){ const L=[]; for(let y=G.year;y<=G.year+4&&L.length<(n||4);y++)for(const k of ['wbc','oly','ag','p12']){ const e=NT_EV[k]; if(!e.yr(y))continue; const end=dnum(y,e.to[0],e.to[1]); if(y===G.year&&end<G.day)continue; L.push({k,y,n:e.n,from:dnum(y,e.from[0],e.from[1]),to:end}); } return L.slice(0,n||4); }
 function ntPool(d1){ return Object.values(G.players).filter(p=>p.team!=null&&!p.foreign&&!p.prospect&&!(p.ntAway&&p.ntAway>G.day&&p.ntFrom<=G.day)&&(healthy(p)||d1&&p.injOut===1&&!(p.susp>G.day)&&!p.frehab&&!p.hold)&&!(p.joinY>G.year)&&!(milServing(p)&&p.mil.unit!=='상무')&&!ntDisp(p)); } /* 실제처럼 상무 복무·입대 예정 선수는 뽑을 수 있고, 현역 복무 중인 선수는 뽑지 않는다. 특례를 받으면 복무가 면제된다 */
