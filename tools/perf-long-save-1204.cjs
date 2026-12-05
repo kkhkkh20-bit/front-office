@@ -42,6 +42,7 @@ const step=()=>{ const a=now(); G.live=null; G.res=null; G.stops=[]; G.matchAwai
   try{ if(!G.unemp){ const n=rosterN(G.user), up=Math.max(0,rosterN(G.user,G.day+1)-n); if(n+up>ROSTER_MAX)trimRoster(G.user,ROSTER_MAX-up); } }catch(x){}
   try{ if(!G.unemp&&!G.mgr[G.user]){ if(!G.mmarket||!G.mmarket.length)refreshMgrMarket(); hireMgr(G.mmarket[0].id,2); } }catch(x){}
   try{ replyFA(); }catch(x){}
+  try{ if(!G.unemp){ const L=ysList(G.user).filter(p=>!(p.joinY>G.year)).sort((a,b)=>ovr(a)-ovr(b)); for(let i=0;i<L.length-YS_MAX;i++)releasePlayer(L[i].id); } }catch(x){} /* over the development-player cap: release the weakest (a stop the autopilot could not clear) */
   gmMs+=now()-a; const d0=G.day, b=now(); try{ advance('day'); }catch(e){ H.errs.push('advance '+dstr(G.day)+' '+e.message); G.day++; } return {ms:now()-b,moved:G.day!==d0}; };
 let loadMs=0; const loadSnap=s=>{ const a=now(); G=JSON.parse(s); migrateDraft(); loadMs=now()-a; setup(); };
 /* Profiling only: pad the history to about N seasons by copying the archive with shifted ids/years. Not a playable save. */
