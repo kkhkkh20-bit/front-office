@@ -270,4 +270,4 @@ button.ibx-day{display:flex;align-items:center;gap:6px;width:100%;text-align:lef
 @media(max-width:699px){#app main.content.inbox-workspace>.ibx-lw{flex:1 1 auto;min-height:0;overflow:hidden;display:flex;flex-direction:column}#app main.content.inbox-workspace>.ibx-lw>.ibx-list{flex:1 1 auto;min-height:0;height:auto;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}}
 
 /* review 12-05: the absolute 옵션 button covered the first header line of the list ("224건 · 확인할…"); keep that line clear of it */
-.ibx-lw>.ibx-list>:first-child{padding-right:76px}
+.ibx-lw>.ibx-list>.ibx-pinh:first-child,.ibx-lw>.ibx-list>:first-child>.ibx-pinh:first-child{padding-right:84px} /* cafe 12-05 (마스터쉐프): padding the whole first group clipped the unread mail rows; only the header row makes room for the "안 읽은 소식 n건" pill */
