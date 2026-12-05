@@ -18044,7 +18044,7 @@ const MF={b1:[.757,.0156,50.7],bF:[.825,.011,36.6],p1:[4.28,.108,55.1],pF:[5.83,
 const mgrFormOn=()=>!(WORLD_BUILD>0)&&(period()==='season'||period()==='post');
 let _mfG=null,_mfC=null;
 /* this season's 1군/퓨처스 rate and sample for this club, cached by the rows' sample sizes (so a new game line or an edited row is seen at once) */
-function mgrFormRows(tid,p){ let sig=''; for(const h of p.hist||[])if(h.y===G.year&&h.t===tid&&!h.y2&&(h.lvl==='1군'||h.lvl==='퓨처스'))sig+=(h.lvl==='1군'?'A':'F')+(p.isP?h.outs||0:h.pa||0)+':'+(p.isP?h.er||0:h.h||0)+',';
+function mgrFormRows(tid,p){ let sig=''; for(const h of p.hist||[])if(h.y===G.year&&h.t===tid&&!h.y2&&(h.lvl==='1군'||h.lvl==='퓨처스'))sig+=(h.lvl==='1군'?'A':'F')+(p.isP?(h.outs||0)+':'+(h.er||0):['pa','ab','h','d','tr','hr','bb','hbp','sf'].map(k=>h[k]||0).join(':'))+','; /* 12-05 review: every OPS input is in the key (a corrected row with the same PA and hits is seen) */
   if(_mfG!==G||_mfC.size>20000){ _mfC=new Map(); _mfG=G; } const ck=G.year+':'+tid+':'+p.id+':'+sig; let r=_mfC.get(ck); if(r)return r;
   const st=lv=>{ const h=sig.includes(lv==='1군'?'A':'F')?seasonTotalT(p,G.year,lv,tid):null; return !h?{n:0,x:0}:p.isP?{n:h.outs||0,x:h.outs?pRate(h).era:0}:{n:h.pa||0,x:h.pa?bRate(h).ops:0}; };
   r={a:st('1군'),f:st('퓨처스')}; _mfC.set(ck,r); return r; }
@@ -18111,7 +18111,7 @@ const shapeN=(L,g)=>L.filter(p=>healthy(p)&&shapeCan(p,g)).length;
 function shapeOk(ent,inn,out){ if(WORLD_BUILD>0)return true; if(inn&&isC(inn)&&!(out&&isC(out))&&ent.filter(isC).length>=C_MAX)return false;
   if(out&&!out.isP&&healthy(out))for(const g in SHAPE_G)if(shapeCan(out,g)&&!(inn&&shapeCan(inn,g))&&shapeN(ent,g)<=SHAPE_MIN[g])return false; return true; }
 function entryShapeFix(tid,PS,v,moves){ if(WORLD_BUILD>0)return 0; let n=0;
-  for(let it=0;it<6;it++){ const ent=PS.filter(p=>p.e1), d=depth(tid), core=new Set([...d.start,...d.sp,...d.pen.slice(0,4)].map(p=>p.id)), up=PS.filter(p=>canUp(p)&&!p.isP);
+  for(let it=0;it<6;it++){ const ent=PS.filter(p=>p.e1), d=depth(tid), core=new Set([...d.start,...d.sp,...d.pen.slice(0,4)].map(p=>p.id)), up=PS.filter(p=>canUp(p)&&!p.isP&&!fcuBlock(tid,p)&&!(debutOn()&&!youthOn(tid)&&debutDue(p)&&ent.some(debutDue))); /* 12-05 review: the contender's one-first-call-up limit holds here too */
     let out=null, inn=null, why='';
     if(ent.filter(isC).length>C_MAX){ out=ent.filter(p=>isC(p)&&!core.has(p.id)).sort((a,b)=>Number(healthy(a))-Number(healthy(b))||v(a)-v(b))[0]; const short=Object.keys(SHAPE_G).filter(g=>shapeN(ent,g)<SHAPE_MIN[g]);
       inn=up.filter(p=>!isC(p)).sort((a,b)=>short.filter(g=>shapeCan(b,g)).length-short.filter(g=>shapeCan(a,g)).length||v(b)-v(a))[0]; why='포수 과다'; }

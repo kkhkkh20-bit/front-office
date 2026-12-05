@@ -15394,6 +15394,19 @@ T('[12-05h 이도류 MVP] 투수 출전 없이 600타석 60홈런 이도류 선�
   pp.hist=[]; pp.tw={m:'two',r:{...b.r},pot:70,pos:'1B',hist:[]}; const fake=Object.assign({},pp,{isP:false,hist:pp.tw.hist}); const r=lineFor(fake,y,tid,'1군'); Object.assign(r,{g:140,pa:600,ab:540,h:170,d:30,tr:2,hr:60,rbi:140,r:110,bb:50,hbp:5,so:120,sb:5,pos:'1B',pp:{'1B':140}});
   const S=JSON.stringify(G); ok(awRaceTop(y,'mvp',30).some(c=>c.id===pp.id),'MVP 레이스에 없음'); const r0=__rngCalls(); const A=seasonAwards(y); const d1=__rngCalls()-r0; ok((A.cand.mvp||[]).some(c=>c.id===pp.id),'MVP 후보에 없음');
   G=JSON.parse(S); worldReset(); delete G.players[pp.id].tw; const r1=__rngCalls(); seasonAwards(y); ok(__rngCalls()-r1===d1,'주 난수 호출 수가 달라짐: '+d1+' vs '+(__rngCalls()-r1)); });
+T('[12-05 감독 성적 캐시] 같은 타석·안타라도 홈런·볼넷 등 OPS 재료가 바뀐 기록은 바로 기용 점수에 반영된다(검수 12-05 Codex) · 우리·AI 같은 식 [감독]',()=>{ const {u,a}=f1205();
+  for(const tid of [u,a]){ const p=playersOf(tid).find(q=>!q.isP&&q.e1&&!q.foreign&&healthy(q)); ok(p,'준비'); p.hist=p.hist.filter(h=>h.y!==G.year); add1205(p,tid,'1군',{g:25,pa:100,ab:100,h:25});
+    const x0=mgrFormRows(tid,p).a.x, f0=mgrForm(tid,p); ok(Math.abs(x0-.5)<1e-9,'준비 OPS '+x0); lineFor(p,G.year,tid,'1군').hr=5;
+    const x1=mgrFormRows(tid,p).a.x, want=bRate(seasonTotalT(p,G.year,'1군',tid)).ops; ok(Math.abs(x1-want)<1e-9&&x1>x0+.1,tshort(tid)+' 고친 기록이 캐시에 묻힘 '+x0.toFixed(3)+' -> '+x1.toFixed(3)+' (실제 '+want.toFixed(3)+')'); ok(mgrForm(tid,p)>f0,'기용 점수가 그대로'); } });
+T('[12-05 확대 엔트리 야수 구성] 순위 경쟁 구단은 외야가 모자라 채울 때도 그해 첫 1군 기회를 이미 준 뒤면 다른 신인을 올리지 않는다(검수 12-05 Codex) · 우리·AI 같은 규칙 · 주 난수 없음 [엔트리][로스터]',()=>{ fresh(); simTo(()=>period()==='season');
+  const rec=(w,l)=>({w,l,t:0}); for(const x of seaTeams())G.sea.rec[x.id]=rec(65,65); G.day=KD(9,4); ok(debutOn(),'준비: 9월 확대 엔트리');
+  for(const tid of [G.teams.find(x=>x.id!==G.user).id,G.user]){ const T0=team(tid); if(tid!==G.user)T0.mode='contend'; G.sea.rec[tid]=rec(70,60); ok(!youthOn(tid),'준비: 순위 경쟁 '+tid);
+    const PS=playersOf(tid), d=depth(tid), core=new Set([...d.start,...d.sp,...d.pen.slice(0,4)].map(p=>p.id)); const fc=PS.find(p=>p.e1&&!p.isP&&!core.has(p.id)&&!shapeCan(p,'OF')); ok(fc,'준비: 첫 기회 선수'); fc.fcuY=G.year; fc.d1g=true;
+    for(const p of PS)if(p.e1&&!p.isP&&!core.has(p.id)&&p!==fc&&shapeCan(p,'OF')){ p.e1=false; p.downDay=G.day; }
+    const k=newPlayer({age:21,isP:false,base:62,pot:70,team:tid}); k.pos='CF'; k.draft={y:G.year-1,rd:2,no:3,tid}; k.joinY=G.year; k.e1=false; ok(debutDue(k)&&canUp(k)&&fcuBlock(tid,k),'준비: 막힌 신인 외야수');
+    for(const p of PS.filter(q=>q.e1&&shapeCan(q,'OF')&&healthy(q)))if(shapeN(playersOf(tid).filter(q=>q.e1),'OF')>=SHAPE_MIN.OF)p.injOut=10; /* injured outfielders stay registered: the bench is short */
+    ok(shapeN(playersOf(tid).filter(p=>p.e1),'OF')<SHAPE_MIN.OF,'준비: 외야 부족 '+shapeN(playersOf(tid).filter(p=>p.e1),'OF'));
+    const r0=__rngCalls(); entryShapeFix(tid,playersOf(tid),p=>entryVal(tid,p,teamLean(tid)),[]); ok(!k.e1,tshort(tid)+' 야수 구성 보정이 두 번째 첫 1군 기회를 줌'); ok(__rngCalls()===r0,'주 난수'); } });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
