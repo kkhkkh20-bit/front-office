@@ -15257,6 +15257,26 @@ T('[12-05b 40인 계획 #81] 같은 날 다른 저장을 불러오면 이전 세
   G=save; worldReset(); const r0=__rngCalls(); const got=[...r40Plan(c)]; const keep=R40_PLAN; R40_PLAN=null; const cold=[...r40Plan(c)]; R40_PLAN=keep; ok(__rngCalls()===r0,'난수를 씀'); ok(JSON.stringify(got.sort())===JSON.stringify(cold.sort())&&cold.includes(target),'불러온 세계가 이전 세계의 보호 계획을 씀'); });
 T('[카페 12-05 전역 선수 트레이드 요청] 시즌 6월 이후 전역(또는 복무 중)한 선수는 그해 1군 출전이 적어도 트레이드를 요청하지 않는다 · 일찍 전역한 선수는 그대로 (RNG 없음)',()=>{ fresh(); const p=Object.values(G.players).find(x=>x.team===G.user&&!x.isP); const y=G.year; const c0=__rngCalls();
   p.mil={done:true,unit:'상무',pf:dnum(y-2,12,10),pu:dnum(y,8,20)}; ok(treqMil(p,y)===true,'8월 전역은 제외'); p.mil={done:true,unit:'상무',pf:dnum(y-2,3,10),pu:dnum(y,3,1)}; ok(treqMil(p,y)===false,'3월 전역은 그대로'); p.mil={unit:'상무',from:dnum(y,6,10),until:dnum(y+1,12,9)}; ok(treqMil(p,y)===true,'복무 중 제외'); p.mil=null; ok(treqMil(p,y)===false,'미복무'); ok(__rngCalls()===c0,'RNG 없음'); });
+T('[카페 12-05b2 외국인 타자 포지션] 경기 시작 뒤 만드는 외국인 타자 중 포수·유격수·2루수·중견수는 타격 툴이 낮아(종합 -5·-3.5·-3·-2) 1루·코너 타자보다 약하다. 수비·주루는 그대로, 기록·요구액은 같은 선수로 다시 맞춘다. 투수·아시아쿼터·1루수는 그대로, 세계 생성·첫 시즌 준비 중은 예전. 본게임 난수 없음 [외국인]',()=>{ fresh(); const on0=fImportFutureOn; try{
+  const mk=(pos,seed,kind)=>withRng(seed,()=>{ const n0=G.nextId; const q=newForeign(kind||'용병',{src:'scout',finder:G.user,flv:4,pos,isP:false}); delete G.players[q.id]; G.nextId=n0; return q; });
+  fImportFutureOn=()=>true; const pb0=fPosBat; fPosBat=()=>0; const raw={}; try{ for(const pos of ['C','SS','2B','CF','1B','LF']){ raw[pos]=[]; for(let i=0;i<120;i++)raw[pos].push(mk(pos,1205000+i)); } } finally { fPosBat=pb0; }
+  const now={}; for(const pos of ['C','SS','2B','CF','1B','LF']){ now[pos]=[]; for(let i=0;i<120;i++)now[pos].push(mk(pos,1205000+i)); }
+  const avg=L=>L.reduce((s,q)=>s+ovr(q),0)/L.length;
+  for(const [pos,pen] of [['C',5],['SS',3.5],['2B',3],['CF',2]]){ const d=avg(raw[pos])-avg(now[pos]); ok(d>pen*.7&&d<pen+.3,pos+' 종합 하락 '+d.toFixed(2));
+    const a=raw[pos][0], b=now[pos][0]; ok(a.r.def===b.r.def&&a.r.spd===b.r.spd,pos+' 수비·주루가 바뀜'); ok(b.r.con<a.r.con&&b.r.pow<=a.r.pow,pos+' 타격 툴이 그대로');
+    ok(now[pos].every(q=>q.pot>=ovr(q)),pos+' 잠재가 현재보다 낮음'); }
+  for(const pos of ['1B','LF'])ok(Math.abs(avg(raw[pos])-avg(now[pos]))<1e-9,pos+' 바뀜');
+  ok(avg(now.C)<avg(now['1B'])-3.5,'포수가 1루수만큼 강함 '+avg(now.C).toFixed(1)+' '+avg(now['1B']).toFixed(1));
+  /* records and ask follow the weaker bat: same player, deterministic */
+  const c1=now.C[3], c2=mk('C',1205003); ok(JSON.stringify(c1.prev)===JSON.stringify(c2.prev)&&c1.ask===c2.ask,'같은 선수인데 기록·요구액이 다름');
+  const ops=L=>L.reduce((s,q)=>s+(q.prev?bRate(q.prev).ops:0),0)/L.length; ok(ops(now.C)<ops(raw.C)-.015,'기록이 약해진 타격을 따르지 않음 '+ops(raw.C).toFixed(3)+' '+ops(now.C).toFixed(3));
+  ok(now.C.reduce((s,q)=>s+q.ask,0)<raw.C.reduce((s,q)=>s+q.ask,0),'요구액이 그대로');
+  /* pitchers, Asian quota and the helper's RNG use */
+  const r0=__rngState(); const q=withRng(77,()=>{ const n0=G.nextId; const x=newForeign('아시아',{src:'scout',finder:G.user,flv:4,pos:'SS',isP:false}); delete G.players[x.id]; G.nextId=n0; return x; }); const before=JSON.stringify(q.r); ok(fPosBat(q)===0&&JSON.stringify(q.r)===before,'아시아쿼터가 바뀜');
+  const pit=withRng(78,()=>{ const n0=G.nextId; const x=newForeign('용병',{market:true,isP:true}); delete G.players[x.id]; G.nextId=n0; return x; }); ok(fPosBat(pit)===0,'투수가 바뀜');
+  const z=withRng(79,()=>{ const n0=G.nextId; const x=newForeign('용병',{src:'scout',finder:G.user,flv:4,pos:'SS',isP:false}); delete G.players[x.id]; G.nextId=n0; return x; }); fImportFutureOn=()=>false; ok(fPosBat(z)===0,'세계 생성·첫 준비 기간에 적용됨'); fImportFutureOn=()=>true;
+  ok(__rngState()===r0,'본게임 난수 사용');
+  } finally { fImportFutureOn=on0; } });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
