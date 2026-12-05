@@ -30,14 +30,15 @@ function obMake(o){ G.obSeq=(G.obSeq||0)+1; const pers=o.pers||{pro:ri(4,20),amb
     retY:o.retY,age:o.age,pers,fame,path,aim,...obSkDv(o.war||0,o.cat,pers),
     sc:clamp(Math.round(1.5+pers.pro/8+R()),1,5),readyY:o.retY+(path==='media'?ri(2,5):path==='coach'?(R()<.5?0:1):0),cy:0,sy:0,fy:0,my:0,bond:o.team===G.user?10:0,log:[],pr:o.pr||null};
   G.ob.push(ob); return ob; }
-function obFromPlayer(p,rec){ if(!G.ob)obInit(); const pc=typeof pcLive==='function'?pcLive(p):null; /* 플레잉코치: 길을 다시 정하지 않고 그 구단 코치로(99c_playing_coach) */ const O=obCareer(p,rec), c=O.c, fm=O.fm; let war=O.war, seasons=O.seasons, ys=O.ys;
-  if(!pc&&seasons<5&&war<5&&!(p.team===G.user&&ys>=3)&&!obMinorOk(p))return null; /* 짧은 경력도 일부는 야구계에 남는다(33b_ob_cycle) */ initPers(p);
+function obFromPlayer(p,rec){ if(!G.ob)obInit(); const pc=p.stfOf?null:typeof pcLive==='function'?pcLive(p):null; /* agreed staff job wins over the playing-coach path (01c_staff_offer) */ /* 플레잉코치: 길을 다시 정하지 않고 그 구단 코치로(99c_playing_coach) */ const O=obCareer(p,rec), c=O.c, fm=O.fm; let war=O.war, seasons=O.seasons, ys=O.ys;
+  if(!pc&&!p.stfOf&&seasons<5&&war<5&&!(p.team===G.user&&ys>=3)&&!obMinorOk(p))return null; /* 짧은 경력도 일부는 야구계에 남는다(33b_ob_cycle) */ initPers(p);
   const ob=obMake({fid:p.id,name:p.name,isP:p.isP,pos:posLabel(p),team:p.team,ys,war,seasons,age:p.age,retY:G.year,awards:(p.aw||[]).length,hof:rec&&rec.hof,cat:!p.isP&&p.pos==='C',pers:{...p.pers},pr:{...p.r},path:pc?'coach':null}); if(pc)ob.pc=1;
+  if(typeof stfOn==='function'&&stfOn())try{ const S=stfProf(p); ob.sk=S.sk; ob.dv=S.dv; ob.sc=S.scout.sc; ob.fa=S.front.fa; ob.abKey='sf'+p.id; }catch(e){} /* 지도자 자질 카드와 같은 정해진 값(01c stfProf): 카드의 추정 범위가 실제 은퇴 후 능력을 담는다. 주 난수 소비는 그대로 */
   /* 은퇴 심사 때 먼저 지정된 AI 구단 결번을 새 OB 인물에 연결한다. */
   for(const r of (rec&&rec.retNos)||[]){ const row=retNosOf(r.tid).find(n=>n.pid===p.id&&n.no===r.no); if(row)row.ob=ob.id; ob.retNo=true; (ob.retNos=ob.retNos||[]).push({...r}); }
   ob.mineWar=fm!==undefined?(fm?fm.war:0):rec&&rec.mine?rec.mine.war:p.team===G.user?+(war*(ys/Math.max(1,seasons))).toFixed(1):c.byTeam[G.user]?+c.byTeam[G.user].war.toFixed(1):0; ob.school=p.school||null; ob.area=p.area||null; /* 모교로 돌아가 고교 감독이 되기도 한다(11-08c) */ ob.no=rec&&rec.canRetNo?rec.no:jno(p); if(rec&&rec.canRetNo)ob.canRetNo='p'+p.id;
   ob.hb=(p.th||'')+(p.bt||''); try{ ob.ht=bodyOf(p).ht; }catch(e){} /* 아들에게 물려줄 투타·키(2대 선수, 11-09r) */
-  ob.tys={}; for(const t in c.byTeam)ob.tys[t]={ys:c.byTeam[t].ys.size,war:+c.byTeam[t].war.toFixed(1)}; if(ob.mine||ob.mineWar)ob.tys[G.user]={ys:ob.mine?ys:(ob.tys[G.user]||{}).ys||0,war:ob.mineWar}; /* 실제로 뛴 구단별 경력: 이직해도 '우리 구단 출신'이 맞게(검수 11-09zp) */ const result=obCycle(ob,p);if(result)personNetworkTrace('ob',result,'은퇴',p.team);if(result&&pc)try{ pcRetire(result,p,pc); }catch(e){} return result; }
+  ob.tys={}; for(const t in c.byTeam)ob.tys[t]={ys:c.byTeam[t].ys.size,war:+c.byTeam[t].war.toFixed(1)}; if(ob.mine||ob.mineWar)ob.tys[G.user]={ys:ob.mine?ys:(ob.tys[G.user]||{}).ys||0,war:ob.mineWar}; /* 실제로 뛴 구단별 경력: 이직해도 '우리 구단 출신'이 맞게(검수 11-09zp) */ const result=obCycle(ob,p);if(result&&p.stfOf)try{ stfJoin(result,p); }catch(e){} /* 은퇴 후 스태프 제안(01c_staff_offer) */if(result)personNetworkTrace('ob',result,'은퇴',p.team);if(result&&pc)try{ pcRetire(result,p,pc); }catch(e){} return result; }
 /* 지금 맡은 구단 출신인가·그 구단 경력: 뛴 구단 기록(tys)으로. 옛 저장은 은퇴 때 소속 */
 function obMine(o){ return o.tys?!!(o.tys[G.user]&&o.tys[G.user].ys):o.team===G.user; }
 function obMineC(o){ return o.tys?(o.tys[G.user]||{ys:0,war:0}):o.team===G.user?{ys:o.ys,war:o.mineWar||0}:{ys:0,war:0}; }
@@ -53,7 +54,7 @@ function obWhere(ob){ for(const t of G.teams){ const m=G.mgr[t.id]; if(m&&m.ob==
 function obRole(ob){ if(ob.isP)return ob.cy>=6?'hc':ob.cy<2&&R()<.5?'fp':'pc'; if(ob.pos==='포수')return 'cc'; const r=pick(['bc','bc','dc','rc','fb']); return ob.cy>=6&&R()<.4?'hc':r; }
 /* 은퇴 선수 코치의 세부 능력: 지도자 수준(ob.sk·dv, 경력으로 오름)에 선수 시절 강점의 모양을 얹는다. 제구가 좋던 투수는 제구 지도, 포수 출신은 포수 지도.
    소통은 충성심·성격(무던할수록), 데이터는 프로의식, 유망주 육성은 육성력 */
-function obAb(ob,role){ const P=ob.pers||{pro:10,amb:10,loy:10,temp:10}; const h=k=>hn('oab'+k,String(ob.id)); const a={}; for(const k in CAB)a[k]=44+h(k)*6;
+function obAb(ob,role){ const P=ob.pers||{pro:10,amb:10,loy:10,temp:10}; const h=k=>hn('oab'+k,String(ob.abKey||ob.id)); /* abKey: 선수 시절 지도자 자질과 같은 잡음(01c) */ const a={}; for(const k in CAB)a[k]=44+h(k)*6;
   const pr=ob.pr; const keys=ob.isP?['stf','ctl','sta']:['con','pow','eye','spd','def'];
   if(pr){ const m=avg(keys.map(k=>pr[k]||50)); for(const k of keys)a[k]=ob.sk+((pr[k]||50)-m)*.6+h('s'+k)*3; } else for(const k of keys)a[k]=ob.sk+h('s'+k)*5;
   if(ob.cat||ob.pos==='포수')a.cat=ob.sk+5+h('cat')*3;
@@ -74,7 +75,7 @@ function obGM(ob,tid){ const g=mkGM(tid); g.name=ob.name; g.age=ob.age; const P=
 function obYear(){ obInit(); for(const ob of G.ob)try{ if(ob.retY!==G.year)ob.age++; /* 올해 은퇴한 사람은 은퇴 소식의 나이 그대로(사용자 피드백 11-05: 은퇴 38세·코치 시장 39세) */ const w=obWhere(ob);
     if(w.k==='coach'){ ob.cy++; const c=w.ax||G.coach[w.tid][w.role]; if(ob.age<=56)cGrow(c,ri(0,2)); else if(ob.age>=61)cGrow(c,-ri(0,2)); /* 60대부터는 현장 감각이 떨어진다 */ ob.sk=c.sk; ob.dv=c.dv; c.age=ob.age; }
     else if(w.k==='mgr'){ ob.cy++; } else if(w.k==='scout'){ ob.sy++; const s=G.scouts.find(x=>x.ob===ob.id); if(s&&ob.sy%3===0&&s.skill<5)s.skill++; ob.sc=s?s.skill:ob.sc; }
-    else if(w.k==='front'||ob.alt&&ob.alt.k==='front'){ ob.fy++; } else if(ob.path==='media'&&G.year>=ob.retY){ ob.my++; }
+    else if(w.k==='front'||ob.alt&&ob.alt.k==='front'){ ob.fy++; try{ stfFrontPay(ob); }catch(e){} } else if(ob.path==='media'&&G.year>=ob.retY){ ob.my++; }
     else if(w.k==='free'&&G.year>=ob.readyY){ // 자리를 못 찾으면 일부는 다른 구단 프런트·2군으로 간다
       if(ob.path==='front'||ob.path==='scout'){ if(R()<.6){ const tid=R()<.5?ob.team:pick(G.teams).id; if(tid!==G.user)ob.alt={k:'front',tid,t:`${tshort(tid)} ${ob.path==='scout'?'스카우트':'프런트'}`}; } }
       if(ob.alt&&ob.alt.k==='front'){ ob.fy++; if(ob.path==='scout'){ ob.sy++; ob.fy--; } } }
@@ -94,7 +95,7 @@ function obAiGMTake(ob,g,tid){ ob.alt=null; obTaken(ob.id,g); ob.log.push({y:G.y
   if(obMine(ob)){ team(tid).rel=clamp(66+Math.round(ob.bond/2),0,100); mail('홍보팀',`우리 구단 출신 ${ob.name}, ${tshort(tid)} 단장으로`,`${ob.name}이(가) ${tshort(tid)} 단장에 올랐습니다. 우리 구단 출신이라 처음부터 사이가 가깝습니다.`,{kind:'OB'}); } return g; }
 /* 우리 선수 은퇴: 은퇴식·영구결번·구단에 남기기 */
 function obRetireEvents(list){ const L=list.filter(o=>o&&o.mine&&(o.ys>=3)).sort((a,b)=>b.mineWar-a.mineWar).slice(0,3);
-  for(const ob of L){ const leg=ob.mineWar>=12||ob.ys>=8; const rn=ob.canRetNo!=null; const stay=ob.path==='media'||obWhere(ob).k==='coach'?null:ob.path==='coach'?'코치 우선 협상 후보로 등록':ob.path==='scout'?'스카우트로 채용':'프런트 직원으로 채용';
+  for(const ob of L){ const leg=ob.mineWar>=12||ob.ys>=8; const rn=ob.canRetNo!=null; const stay=ob.stfOf||ob.path==='media'||obWhere(ob).k==='coach'?null:ob.path==='coach'?'코치 우선 협상 후보로 등록':ob.path==='scout'?'스카우트로 채용':'프런트 직원으로 채용';
     const opts=[{l:rn?'레전드 은퇴식과 영구결번 (1억)':leg?'레전드 은퇴식 (5천만)':'은퇴식 열어 주기 (2천만)',fx:rn?`${ob.no}번 영구결번. 팬 여론이 크게 오르고, 훗날 구단으로 돌아올 가능성이 커집니다.`:'팬 여론이 오르고, 훗날 구단으로 돌아올 가능성이 커집니다.'}];
     if(stay)opts.push({l:`은퇴식 + ${stay}`,fx:`은퇴식을 열어 주고(비용 같음) 구단에 남깁니다.${ob.path==='scout'?' 스카우트 자리가 꽉 차 있으면 한 자리를 비워 둘 때까지 후보 맨 앞에 둡니다.':''}`}); /* 둘 다(커뮤니티 요청 11-07) */
     if(stay)opts.push({l:stay,fx:ob.path==='coach'?'코치 후보에 우선 협상 대상으로 올라옵니다(연봉 20% 할인).':ob.path==='scout'?'빈자리가 있으면 바로 스카우트로 합류합니다.':'우리 프런트에서 일하며 경력을 쌓습니다. 언젠가 다른 구단 단장이 될 수도 있습니다.'});

@@ -260,10 +260,11 @@ function releaseMany(ids){ const L=relPick(ids), cost=L.reduce((s,p)=>s+relCost(
 const REL_FUT=.8;
 const relSettled=()=>!!(G.last&&G.last.y>=G.year); /* 올해 결산을 마쳤다(올해 연봉은 다 줬다) */
 function relCurFrac(p){ if(relSettled())return 0; const per=period(); if(per==='pre'&&(trimUnsigned(p)||p.hold))return 0; if(per==='season'||per==='pre'){ const [a,b]=payWin(G.year), start=per==='season'?Math.max(a,G.day):a, m=milPeriod(p); const away=m?Math.max(0,Math.min(b,m.until)-Math.max(start,m.from)):0; return clamp((b-start-away)/(b-a),0,1); } return 0; }
-function relCost(p){ if(!p||p.foreign)return {cur:0,next:0,fut:0,tot:0}; const c0=Math.round((p.sal||0)*relCurFrac(p)); const left=(p.yrs||1)-(relSettled()&&G.rolled===G.year?0:1); /* 계약 넘김(rolled) 뒤 겨울에는 남은 연수가 모두 다음 시즌부터 */ const fut=p.faC?Math.round(p.sal*Math.max(0,left)*REL_FUT):0, next=p.extNext?Math.round(p.extNext.annual*p.extNext.years*REL_FUT):0; const cur=c0+fut; return {cur,next,fut,tot:cur+next}; }
+function relCost(p){ if(!p||p.foreign||(p.stfOf&&p.stfOf.tid===G.user))return {cur:0,next:0,fut:0,tot:0}; /* stfOf: 방출 대신 은퇴(stfRelease) */ const c0=Math.round((p.sal||0)*relCurFrac(p)); const left=(p.yrs||1)-(relSettled()&&G.rolled===G.year?0:1); /* 계약 넘김(rolled) 뒤 겨울에는 남은 연수가 모두 다음 시즌부터 */ const fut=p.faC?Math.round(p.sal*Math.max(0,left)*REL_FUT):0, next=p.extNext?Math.round(p.extNext.annual*p.extNext.years*REL_FUT):0; const cur=c0+fut; return {cur,next,fut,tot:cur+next}; }
 function releasePlayer(id){
   const p=G.players[id]; if(!p||p.team!==G.user)return;
   if(p.foreign){ releaseForeign(id); return; }
+  if(p.stfOf&&p.stfOf.tid===G.user&&typeof stfRelease==='function'){ stfRelease(p); return; } /* 은퇴 후 스태프 합의 선수: 무적으로 풀지 않고 지금 은퇴해 합의한 자리로 */
   const c=relCost(p), cost=c.tot, cd=capDeadAmt(p,G.user); payOut(G.user,cost,'rel'); /* 상한에 남는 금액은 방출 전 계약으로 미리 잰다 */
   addLog(`${p.name}을(를) 방출했습니다.${cost?` 정산금 ${money(cost)}${c.next?`(다음 시즌 확정 계약 ${money(c.next)} 포함)`:''}.`:''}${cd?` ${cd.y}시즌 경쟁균형세 상한 합계에는 연봉 ${money(cd.a)}이 그대로 남습니다.`:''} ${wvNeed(p)?`${WV_DAYS}일 동안 웨이버 공시되고, 다른 구단이 데려가면 남은 계약을 이어받아 정산금은 돌려받습니다.`:'다른 구단과 계약할 때까지 무적 선수로 남습니다.'}`);
   /* 연봉 협상 명단(ended)은 toFree의 mvLog가 합의액을 연봉으로 확정한 뒤 정리한다(검수 11-09g: 먼저 빼서 합의 연봉을 잃고 옛 연봉으로 승계) */
