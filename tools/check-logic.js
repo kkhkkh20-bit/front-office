@@ -20,7 +20,7 @@ globalThis.__ladderLive1019Ui=()=>fs.readFileSync(path.join(__dirname,'../src/ui
 globalThis.__ladderPhase1020Ui=()=>fs.readFileSync(path.join(__dirname,'../src/ui/uladder/05_uladder_auto.js'),'utf8');
 globalThis.__faSupportUiSrc=()=>{const s=fs.readFileSync(path.join(__dirname,'..','src/ui/players/39_player_sheet.js'),'utf8');return 'const UI={},esc=x=>String(x);\n'+s.slice(s.indexOf('function pitchCard('),s.indexOf('/* 최근 3년 한눈에:',s.indexOf('function pitchCard(')))+'\n;({UI,pitchCard})';};
 
-globalThis.__draft1033UiSrc=()=>{const read=f=>__readSrc(path.join(__dirname,'..'),f);return 'const UI={},render=()=>{},save=()=>{},toast=()=>{},renderSheet=()=>{};\n'+read('src/ui/draft/31_draft_board.js')+'\n'+read('src/ui/actions/40_actions.js')+'\n;({A,dbSortOf,dbAutoApply})';};
+globalThis.__draft1033UiSrc=()=>{const read=f=>__readSrc(path.join(__dirname,'..'),f);return 'const UI={},render=()=>{},save=()=>{},toast=()=>{},renderSheet=()=>{},document={querySelector:()=>null};\n'+read('src/ui/draft/31_draft_board.js')+'\n'+read('src/ui/actions/40_actions.js')+'\n;({A,dbSortOf,dbAutoApply})';}; /* old: no document stub -> new: A.star/A.fwatch are wrapped by keepWatch (src/ui/actions), which reads the scouting-watch scroll box; headless it finds none */
 
 globalThis.__calendar1054UiSrc=()=>require(path.join(__dirname,'lib','calendar-1054-ui.cjs'))(path.join(__dirname,'..'));
 
