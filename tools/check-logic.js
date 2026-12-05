@@ -15613,6 +15613,28 @@ T('[카페 12-05k 검토 #7 #8] 상황 기록이 없는 옛 기사 댓글은 그
   G.sea.tl=G.sea.tl||[]; G.sea.rec=G.sea.rec||{}; G.sea.tl[U]=[1,1,1,1,1,1,1,0,0].map((v,i)=>[v,1,1,G.day-9+i,0]); const st=fanCtxState(U); ok(st&&st.n===9&&st.w===7&&st.l===0,'경기 수 '+JSON.stringify(st));
   const c={bank:'newsNeu',st}; ok(newsFormTopics(c,{},[]).includes(NEWS_FORM.hot),'9경기 7승 2무가 상승세에서 빠짐'); const c2={bank:'newsNeu',st:{w:7,l:2,s:0,n:9}}; ok(newsFormTopics(c2,{},[]).includes(NEWS_FORM.hot),'7승 2패');
   const F={}; newsFormTopics(c,F,[]); ok(F.g10===9,'경기 수 표기 '+F.g10); });
+T('[카페 12-06h 고교 직접 지원] 모든 고교에 지원: 명성·학교 수준으로 가능성, 명문일수록 낮음, 거절하면 90일 같은 학교 금지, 구인 중이면 바로 부임, 난수 그대로 [12-06h]',()=>{ fresh(); schList();
+  const any=Object.keys(schList())[0]; ok(!hsDirApply(any).ok&&!G.hsDir,'프로 단장은 지원 불가'); resignGM(); const r0=__rngState(), c0=__rngCalls();
+  const SL=Object.values(schList()), open=hsDirOpenings(); ok(open.every(n=>hsDirOdds(n)===1),'구인 중인 학교는 100%');
+  const rest=SL.filter(S=>!open.includes(S.n)); ok(rest.every(S=>{ const p=hsDirOdds(S.n); return p>=.03&&p<=.9; }),'가능성 3~90%');
+  const hi=rest.slice().sort((a,b)=>b.lv-a.lv)[0], lo=rest.slice().sort((a,b)=>a.lv-b.lv)[0]; ok(hsDirOdds(hi.n)<hsDirOdds(lo.n),'명문일수록 낮음 '+hsDirOdds(hi.n)+' '+hsDirOdds(lo.n));
+  const rep0=G.rep; G.rep=90; const pUp=hsDirOdds(hi.n); G.rep=10; const pDn=hsDirOdds(hi.n); G.rep=rep0; ok(pUp>pDn,'명성이 높으면 가능성 상승');
+  const roll=n=>u01('hsdApp',n+':'+G.year+':'+G.day); const bad=rest.find(S=>roll(S.n)>=hsDirOdds(S.n)), good=rest.find(S=>roll(S.n)<hsDirOdds(S.n)&&S!==bad);
+  ok(!!bad&&!!good,'거절·합격 학교를 찾음');
+  const r=hsDirApply(bad.n); ok(!r.ok&&r.rej&&!G.hsDir,'거절'); ok(hsDirCool(bad.n)===HSD_COOL,'90일 금지 '+hsDirCool(bad.n)); ok(/일 뒤/.test(hsDirAppWhy(bad.n)),'다시 지원하면 이유');
+  const r2=hsDirApply(bad.n); ok(!r2.ok&&!r2.rej,'금지 중 재지원은 굴리지 않음'); ok(G.mail.some(m=>m.from===bad.n&&/지원 결과/.test(m.subj)),'학교가 결과 소식');
+  ok(hsDirAppWhy(good.n)==='','다른 학교는 지원 가능'); const keep=G.day; G.day+=HSD_COOL; ok(hsDirCool(bad.n)===0&&hsDirAppWhy(bad.n)==='','90일 뒤 다시 지원'); G.day=keep;
+  const g=hsDirApply(good.n); ok(g.ok&&G.hsDir&&G.hsDir.n===good.n,'합격하면 부임 '+JSON.stringify(g)); ok(!hsDirApply(lo.n).ok,'이미 맡으면 지원 불가');
+  ok(__rngState()===r0&&__rngCalls()===c0,'본 난수를 쓰지 않음');
+  hsDirQuit(); ok(/올해/.test(hsDirAppWhy(lo.n)),'같은 해 사임 뒤에는 지원 불가'); });
+T('[카페 12-06h 프로 제의 받지 않기] 설정을 켜면 야인일 때 단장직 제의(경질 직후·AI 경질·창단)가 오지 않고, 기본은 꺼져 있다 [12-06h]',()=>{ fresh(); schList();
+  ok(!G.hsNoPro&&!hsNoPro(),'기본 꺼짐'); hsNoProSet(1); ok(!hsNoPro(),'현직일 때는 해당 없음'); G.rep=85; const j0=(G.jobs||[]).length; resignGM(); ok(hsNoPro(),'야인이면 켜짐');
+  ok((G.jobs||[]).filter(j=>!j.done).length===0&&(G.jobs||[]).length===j0,'경질 직후 제의 없음');
+  const t=G.teams.find(x=>x.id!==G.user&&x.id!==G.unemp.from), g=gmOf(t.id); const f=FO_RNG; FO_RNG=()=>.01; try{ gmReplace(t,g,{why:'점검 경질'}); }finally{ FO_RNG=f; }
+  ok(!(G.jobs||[]).some(j=>!j.done),'AI 경질에도 제의 없음'); ok(t.gm&&!t.gm.interim,'구단은 다른 단장을 선임');
+  const E=expInit(); delete E.gmAsk; expGmOffer(); ok(E.gmAsk==null,'창단 단장 제안 없음');
+  hsNoProSet(0); ok(!G.hsNoPro,'끄기'); const t2=G.teams.find(x=>x.id!==G.user&&x.id!==G.unemp.from&&x!==t); FO_RNG=()=>.01; try{ gmReplace(t2,gmOf(t2.id),{why:'점검 경질'}); }finally{ FO_RNG=f; }
+  ok((G.jobs||[]).some(j=>!j.done&&j.tid===t2.id),'끄면 다시 제의'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
