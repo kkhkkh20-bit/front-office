@@ -40,6 +40,7 @@ globalThis.__tr644UiSrc=()=>{
   return 'const UI={};const esc=s=>String(s);\n'+s.slice(0,s.indexOf('Object.assign(A,'))+'\n;({tripBox})';
 };
 
+globalThis.__src1205k=rel=>fs.readFileSync(path.join(__dirname,'..',rel),'utf8');
 globalThis.__obsUiSrc=()=>{const s=fs.readFileSync(path.join(__dirname,'..','src/ui/staff/33d_obs_watch.js'),'utf8');return s.slice(s.indexOf('function obsWatchPage('),s.indexOf('Object.assign(A,'));};
 globalThis.__sc659CompareSrc=()=>{const R=path.join(__dirname,'..','src/ui')+'/',a=fs.readFileSync(R+'draft/32_amateur_view.js','utf8'),b=fs.readFileSync(R+'staff/33d_obs_watch.js','utf8');return 'function draftPool(){return (G.draftClass||[]).map(id=>G.players[id]).filter(p=>p&&p.prospect&&p.team==null);}'+'\n'+a.slice(a.indexOf('function amRecYear('),a.indexOf('function amPlyPage('))+'\n'+b.slice(b.indexOf('function obsRecVsEval('),b.indexOf('function obsDetail('))+'\n;({obsRecVsEval})';};
 globalThis.__psBracketReviewSrc=()=>{const s=fs.readFileSync(process.env.PS_BRACKET_UI||path.join(__dirname,'..','src/ui/league/16_league.js'),'utf8');return "const UI={}; const esc=s=>String(s).replace(/[&<>\"]/g,''); const spoilG=()=>G._bracketHidden||null; const badge=(t,z)=>'<i data-t='+t+'></i>'; const tpal=()=>['red','white','black']; const champTrophyImg=()=>''; const optRow=()=>''; const v3=()=>''; const hiI=()=>''; const standOrder=()=>({order:G.ps?.order||G.history[0]?.order||[],live:false}); "+s.slice(s.indexOf('function psLadder('),s.indexOf('/* ===== 시즌 구간',s.indexOf('function psLadder('))>0?s.indexOf('/* ===== 시즌 구간',s.indexOf('function psLadder(')):s.indexOf('/* 순위·가을야구 규칙',s.indexOf('function psLadder(')))+"\n;({UI,psLadder,psBracket,bkData,bkSeries,bkGames,bkHid,bkDet,bkYears,psYearOf})";};
@@ -15535,6 +15536,83 @@ T('[12-05r 구단 지정 영구결번] 자금이 모자라 은퇴식도 못 열�
     ok(!/은퇴식만 열었습니다/.test(m),'은퇴식을 못 열었는데 열었다고 함: '+m); ok(ob.ceremony==null&&(G.spend.etc||0)===e0,'은퇴식·비용이 생김'); ok(e.pick===e.opts.length-1&&!(e.actualChoice&&/은퇴식/.test(e.actualChoice.l)),'실제 선택이 조용히 보내기로 기록되지 않음: '+JSON.stringify(e.actualChoice)+' pick '+e.pick);
     const s=mk(1); fanCashWhy=c=>c>=100?'운영비가 부족합니다.':''; const e1=G.spend.etc||0; const m2=evPick(s.e.id,s.e.data.dni); ok(/은퇴식만 열었습니다/.test(m2)&&s.ob.ceremony===G.year&&(G.spend.etc||0)-e1===50&&!G.retNos.some(r=>r.disc),'1억만 모자랄 때 레전드 은퇴식만: '+m2);
   }finally{ fanCashWhy=fc0; } });
+T('[카페 12-05k 구단 이름 변경] 이름을 바꾸면 대진표·간이 대진·지난 시즌 대진·팀 기록이 새 이름을 쓰고, 경기 중 개명 이력(옛 이름)은 그해 대진에 남는다 [12-05k]',()=>{ fresh(); const U=G.user, O=G.teams.find(t=>t.id!==U).id, y=G.year, S=G.teams.map(t=>t.id).filter(t=>t!==U&&t!==O);
+  const order=[U,S[0],S[1],O,S[2]].map((tid,i)=>({tid,w:90-i,l:54+i,t:0})), d=G.cal.end+30; G.day=d;
+  const old=tshort(U), oldN=tnick(U); G.ps={y,names:psNameSnapshot(y),seeds:order.map(x=>x.tid),order,res:{wc:[S[1],S[2],1,0]},resD:{},days:{},round:'spo',done:false,cur:mkSeries('spo',S[1],S[1],d+1)};
+  G.ps.cur=mkSeries('spo',order[2].tid,S[1],d+1); G.history=[{y:y-1,order:order.map(x=>({...x})),ps:{y:y-1,names:psNameSnapshot(y-1),wc:[U,S[2],1,0],spo:[U,S[1],3,1],po:[U,S[0],3,2],ks:[U,O,4,2]}}].concat(G.history||[]);
+  const r0=globalThis.__rngState(); const e=applyTeamNames([{id:U,nick:team(U).nick,disp:'점검 라이온즈',abbr:'점라'}]); ok(!e,'이름 바꾸기 실패 '+e);
+  ok(globalThis.__rngState()===r0,'이름 바꾸기가 주 난수를 씀'); ok(G.tnOld&&G.tnOld[U]&&G.tnOld[U].includes(old),'옛 이름 기록 없음 '+JSON.stringify(G.tnOld));
+  const Q=eval(__psBracketReviewSrc()); const D=Q.bkData(y), D1=Q.bkData(y-1);
+  const nowTxt=[Q.psLadder(G.ps.order)].join(' '); ok(nowTxt.includes('점라')||nowTxt.includes('점검 라이온즈'),'간이 대진에 새 이름 없음');
+  ok(!nowTxt.includes(old)&&!new RegExp('(^|[^가-힣])'+oldN+'([^가-힣]|$)').test(nowTxt.replace(/점검 라이온즈/g,'')),'간이 대진에 옛 이름: '+old);
+  const html=Q.psBracket(); ok(html.includes('점검 라이온즈')||html.includes('점라'),'대진표에 새 이름 없음'); ok(!html.includes(old),'대진표에 옛 이름 '+old);
+  const bt=(DD,t)=>tfull((G.tnames&&G.tnames[t]||[]).filter(x=>x.y0<=DD.y&&x.y1!=null&&x.y1>=DD.y).slice(-1)[0]||team(t));
+  ok(bt(D,U)==='점검 라이온즈'&&bt(D1,U)==='점검 라이온즈','올해·지난해 대진 이름 '+bt(D,U)+' / '+bt(D1,U));
+  /* 경기 중 개명(87_club_identity 이력, 닫힌 항목)은 그해 이름으로 남는다 */
+  G.tnames={[O]:[{y0:-Infinity,y1:y-1,city:team(O).city,nick:'옛별칭즈'},{y0:y,y1:null,city:team(O).city,nick:team(O).nick}]};
+  Q.UI.psY=y-1; const h1=Q.psBracket(); ok(h1.includes('옛별칭즈'),'지난 시즌 대진의 당시 이름(경기 중 개명) 사라짐'); ok(tshort(O,y-1).includes('옛별칭즈')&&!tshort(O,y).includes('옛별칭즈'),'tshort 연도 이름');
+  /* 팀 기록(합작 노히트 등): 저장된 옛 이름 대신 지금 이름 */
+  G.feats=[{id:1,k:'r20',tid:U,y,name:old,txt:old+' 21득점',d:G.day}]; const src=__src1205k('src/ui/career/08_ob_feats_abroad.js');
+  const F=eval('const FEATK={r20:"20득점"};'+src.slice(src.indexOf('function ftName('),src.indexOf('function featView('))+';({ftName,ftTxt})'); ok(F.ftName(G.feats[0])==='점검 라이온즈'&&F.ftTxt(G.feats[0]).startsWith('점검 라이온즈'),'팀 기록 이름 '+F.ftName(G.feats[0]));
+  /* 옛 기사 글자: 표시할 때 지금 이름으로(옛 이름이 다른 구단 지금 이름이면 바꾸지 않는다) */
+  const cs=__src1205k('src/ui/runtime/00_core.js'); const A=eval(cs.slice(cs.indexOf('let _tnA='),cs.indexOf('function autoLink('))+';({tnAliasTxt,tnAliasMap})');
+  ok(A.tnAliasTxt(old+', 3연승 질주')==='점검 라이온즈, 3연승 질주','옛 기사 제목 치환 '+A.tnAliasTxt(old+', 3연승 질주')); ok(A.tnAliasTxt(tshort(O)+' 승리')===tshort(O)+' 승리','다른 구단 이름이 바뀜');
+  G.tnOld[U].push(tshort(S[0])); const m=A.tnAliasMap(); ok(!(tshort(S[0]) in m.m),'지금 쓰는 다른 구단 이름을 옛 이름으로 바꿈');
+  ok(globalThis.__rngState()===r0,'표시가 주 난수를 씀'); });
+T('[카페 12-05k 구단 이름 변경] 새 게임 시작 이름(설정 미리 정한 이름)은 옛 이름으로 남기지 않는다 [12-05k]',()=>{ fresh(); delete G.tnOld; WORLD_BUILD++; try{ applyTeamNames([{id:G.user,nick:'점검빌드즈'}]); }finally{ WORLD_BUILD--; } ok(!G.tnOld,'buildWorld 중 옛 이름 기록'); });
+T('[카페 12-05k 썰] 실제 상황(트레이드 문의)에서 나온 썰은 결과로 적중을 가리고, 숨은 수치·주 난수를 쓰지 않는다 [12-05k]',()=>{ fresh(); const U=G.user, O=G.teams.find(t=>t.id!==U).id;
+  const p=playersOf(U).filter(x=>!x.prospect).sort((a,b)=>ovr(b)-ovr(a))[0]; G.offers=[{id:'t1205k',from:O,give:[],get:[p.id]}];
+  for(const s of G.scouts||[])s.skill=5; team(U).market=1.25; const N=flNet(); ok(flRate(N)>flRate({sq:0,mk:0})&&flAcc(N)>flAcc({sq:0,mk:0}),'시장·스카우트가 썰 빈도·정확도를 올리지 않음');
+  const r0=globalThis.__rngState(), s0=JSON.stringify(Object.values(G.players).map(x=>[x.id,x.team,x.pot]));
+  let x=null; for(let b=0;b<400&&!x;b++){ const g={}, y=flMake(b,g); if(y&&y.k&&g.real&&y.pid===p.id)x=y; } ok(x&&x.k==='trdIn'&&x.tid===O,'진짜 트레이드 문의 썰이 안 나옴');
+  const fk=[]; G.offers=[]; for(let b=0;b<200&&fk.length<3;b++){ const g={}, y=flMake(b,g); if(y&&y.k&&!g.real)fk.push(y); } ok(!('real' in x)&&fk.every(y=>!('real' in y)),'썰의 실제 출처 표시가 저장됨'); ok(fk.length>=1,'근거 없는 썰이 없음');
+  ok(globalThis.__rngState()===r0,'썰 생성이 주 난수를 씀'); ok(JSON.stringify(Object.values(G.players).map(z=>[z.id,z.team,z.pot]))===s0,'썰 생성이 선수 상태를 바꿈');
+  const th=flThread(x); ok(th&&th.cat==='썰'&&th.title.includes(p.name)&&th.cm.length>=5,'썰 글 '+JSON.stringify(th&&th.title));
+  ok(!/[0-9]/.test(th.title)&&!th.body.includes(String(p.pot)),'썰에 숫자(숨은 수치)가 보임: '+th.title+' / '+th.body);
+  ok(flCheck(x)===null,'바로 결과가 남'); const tl0=p.tLog; p.tLog=[{y:G.year,d:G.day+3,f:U,t:O}]; ok(flCheck(x)==='hit','기한 안에 트레이드되면 적중'); p.tLog=tl0; G.day+=FL_H.trdIn+1; ok(flCheck(x)==='miss','기한이 지나면 빗나감'); });
+T('[카페 12-05k 썰] 게시판을 읽을 때 블록마다 하나, 새 게임 세계 만들 때는 만들지 않는다 [12-05k]',()=>{ fresh(); delete G.fanLeak; WORLD_BUILD++; let L; try{ L=fanLeaks(); }finally{ WORLD_BUILD--; } ok(L.length===0&&!G.fanLeak,'buildWorld 중 썰 생성');
+  const r0=globalThis.__rngState(); fanLeaks(); ok(G.fanLeak&&G.fanLeak.b===flBlock(G.day),'첫 블록 기록'); const n1=G.fanLeak.L.length; fanLeaks(); ok(G.fanLeak.L.length===n1,'같은 블록에 또 만듦');
+  const d0=G.day; for(let i=1;i<=12;i++){ G.day=d0+i*FL_BLK; fanLeaks(); } ok(G.fanLeak.L.length<=Math.max(FL_KEEP,G.fanLeak.L.filter(x=>!x.res).length)&&G.fanLeak.L.every(x=>x.k),'보관 '+G.fanLeak.L.length); ok(G.fanLeak.L.length>0,'12블록 동안 썰이 하나도 없음');
+  ok(globalThis.__rngState()===r0,'주 난수 사용'); for(const t of fanLeaks())ok(t.cat==='썰'&&!/[0-9]/.test(t.title),'썰 제목 '+t.title); });
+T('[카페 12-05k 기사 댓글] 기사 당시 구단 흐름·순위·팬 여론을 보고 걱정·비판 댓글이 섞이며, 같은 종류 기사에 같은 댓글을 덜 반복한다 [12-05k]',()=>{ fresh(); const U=G.user;
+  G.sea.tl=G.sea.tl||[]; G.sea.rec=G.sea.rec||{}; G.sea.tl[U]=Array.from({length:10},(_,i)=>[i<1?1:-1,1,5,G.day-10+i,0]); G.pr.fan=25; const r0=globalThis.__rngState();
+  const n=news('구단',tshort(U)+', 투수 운용 논란','최근 경기에서 불펜 운용을 두고 말이 많다.',-1,{tid:U}); ok(n&&n.fanCtx&&n.fanCtx.st&&n.fanCtx.st.l===9&&n.fanCtx.st.f===25,'기사 당시 상황 '+JSON.stringify(n&&n.fanCtx&&n.fanCtx.st));
+  const C=newsComments(n); const all=new Set(); for(const B of Object.values(NEWS_FORM))for(const k in B)for(const s of B[k])all.add(s.replace(/^[!~@]+/,''));
+  ok(C.some(c=>c.cat==='wor'),'걱정 댓글 없음 '+C.map(c=>c.cat+':'+c.t).join(' | ')+' '+newsContext(n).bank); ok(C.filter(c=>all.has(c.t)||c.t.includes('최근 ')).length>=2,'상황 댓글 부족 '+C.map(c=>c.t).join(' | '));
+  ok(globalThis.__rngState()===r0,'기사 댓글이 주 난수를 씀'); ok(JSON.stringify(newsComments(n))===JSON.stringify(C),'같은 기사 댓글이 바뀜');
+  /* 예전 기사(상황 없음)는 예전 그대로 */ const n0={...n,fanCtx:{...n.fanCtx}}; delete n0.fanCtx.st; ok(newsFormTopics(newsContext(n0),{},[]).length===0,'예전 기사에 상황 댓글');
+  /* 반복 줄이기 */ let ov0=0, ov1=0; for(let i=0;i<6;i++){ const a=news('구단',tshort(U)+' 점검 기사 '+i+'호','불펜 운용 이야기 '+i,-1,{tid:U}), b=news('구단',tshort(U)+' 점검 후속 '+i+'호','불펜 운용 후속 '+i,-1,{tid:U}); const A=new Set(newsComments0(a,null).filter(c=>!c.re).map(c=>c.t));
+    ov0+=newsComments0(b,null).filter(c=>!c.re&&A.has(c.t)).length; ov1+=newsComments(b).filter(c=>!c.re&&A.has(c.t)).length; } ok(ov1<=ov0,'반복 줄이기 '+ov0+' -> '+ov1);
+  /* 세계를 만들 때는 상황을 저장하지 않는다 */ WORLD_BUILD++; let m; try{ m=news('구단',tshort(U)+' 빌드 점검 기사','본문',0,{tid:U}); }finally{ WORLD_BUILD--; } ok(m&&!m.fanCtx.st,'buildWorld 중 기사 상황 저장'); });
+T('[카페 12-05k 검토 #1 #3] 썰 저장에 실제 출처 표시가 없고, 판정 전인 썰은 8블록이 지나도 지워지지 않는다 [12-05k]',()=>{ fresh(); const U=G.user;
+  G.fanLeak={v:1,L:[{b:-5,d:G.day,k:'mgr',tid:U,mid:(G.mgr[U]||{}).id}]}; const d0=G.day; for(let i=1;i<=14;i++){ G.day=d0+i*FL_BLK; fanLeaks(); }
+  ok(G.fanLeak.L.some(x=>x.b===-5&&x.k==='mgr'),'판정 전 감독 썰이 보관 기간에 밀려 사라짐'); ok(!/"real"/.test(JSON.stringify(G.fanLeak)),'저장에 real'); ok(G.fanLeak.L.every(x=>x.k),'빈 블록이 보관 칸을 차지함');
+  G.day=d0+FL_H.mgr+1; fanLeakDaily(); const m=G.fanLeak.L.find(x=>x.b===-5); ok(m&&m.res==='miss','감독이 그대로면 기한 뒤 빗나감 '+JSON.stringify(m)); });
+T('[카페 12-05k 검토 #2] 썰 판정은 기한 안의 일만 본다(늦은 이적·원래 계약·다른 부상·관계 수치) [12-05k]',()=>{ fresh(); const U=G.user, O=G.teams.find(t=>t.id!==U).id, Q=G.teams.find(t=>t.id!==U&&t.id!==O).id;
+  const p=playersOf(U).filter(x=>!x.prospect)[0], d=G.day; const tr={b:0,d,k:'trdIn',tid:O,pid:p.id,t0:U};
+  p.tLog=[{y:G.year,d:d+FL_H.trdIn+1,f:U,t:O}]; p.team=O; G.day=d+FL_H.trdIn+1; ok(flCheck(tr)==='miss','기한 뒤 이적을 적중으로 봄');
+  p.tLog=[{y:G.year,d:d+5,f:U,t:O},{y:G.year,d:d+9,f:O,t:Q}]; p.team=Q; ok(flCheck(tr)==='hit','기한 안에 갔다가 다시 옮긴 선수를 놓침'); p.team=U; p.tLog=[]; G.day=d;
+  const ex={b:0,d,k:'ext',tid:U,pid:p.id,c0:[3,p.sal||0]}; const y0=p.yrs; p.yrs=3; G.day=d+3; ok(flCheck(ex)===null,'계약을 안 바꿨는데 재계약 적중'); p.yrs=4; ok(flCheck(ex)==='hit','계약 연장 적중'); p.yrs=y0;
+  const ij={b:0,d,k:'inj',tid:U,pid:p.id,i0:'inj:old'}; const io=p.injOut, ii=p.injId; p.injId='inj:new'; p.injOut=1; G.day=d+FL_H.inj; ok(flCheck(ij)==='miss','다른 새 부상을 부상 연장 적중으로 봄'); p.injId='inj:old'; p.injOut=5; ok(flCheck(ij)==='hit','같은 부상이 이어지면 적중'); p.injOut=io; p.injId=ii;
+  const m=G.mgr[U]; const mg={b:0,d,k:'mgr',tid:U,mid:m.id}; const r0=m.rel; m.rel=44; G.day=d+FL_H.mgr; ok(flCheck(mg)===null,'감독이 그대로인데 관계 수치로 적중'); G.day=d+FL_H.mgr+1; ok(flCheck(mg)==='miss','기한 뒤 빗나감'); m.rel=r0; });
+T('[카페 12-05k 검토 #4] 다른 구단 출신 FA·끝난 협상은 재계약 썰의 근거가 아니다 [12-05k]',()=>{ fresh(); const U=G.user, O=G.teams.find(t=>t.id!==U).id; const p=playersOf(O).filter(x=>!x.prospect)[0];
+  p.team=null; p.faFrom=O; G.fa={open:true,closed:false,pool:[p.id],offers:{},tgt:{},neg:{[p.id]:{rounds:0,closed:true}}}; ok(!flTrue().some(x=>x.k==='ext'),'결렬된 타 구단 FA 협상이 재계약 썰');
+  G.fa.neg[p.id]={rounds:2,closed:false}; ok(!flTrue().some(x=>x.k==='ext'),'타 구단 출신 FA가 재계약 썰'); p.faFrom=U; ok(flTrue().some(x=>x.k==='ext'&&x.pid===p.id),'우리 출신 FA와 진행 중 협상이 빠짐'); });
+T('[카페 12-05k 검토 #5 #6 #9] 이름 치환은 옛 전체 이름만 통째로 바꾸고, 일반 낱말·특수 이름에 망가지지 않으며 업데이트 전 개명 저장도 기사 기록으로 찾는다 [12-05k]',()=>{ fresh(); const U=G.user, cs=__src1205k('src/ui/runtime/00_core.js');
+  const mk=()=>eval(cs.slice(cs.indexOf('let _tnA='),cs.indexOf('function autoLink('))+';({tnAliasTxt,tnAliasMap})'); const t=team(U);
+  applyTeamNames([{id:U,nick:'선수',disp:''}]); applyTeamNames([{id:U,nick:'새별즈',disp:'constructor'}]); applyTeamNames([{id:U,nick:'새별즈',disp:''}]);
+  let A=mk(), out; try{ out=A.tnAliasTxt('선수단과 선수 성적'); }catch(e){ out='ERR '+e.message; } ok(out==='선수단과 선수 성적','일반 낱말이 바뀜: '+out);
+  const cur=tshort(U), old=TEAM_DEF[U].city+' '+TEAM_DEF[U].nick; ok(A.tnAliasTxt(old+'는 이겼다')===cur+'는 이겼다','옛 전체 이름 치환 '+A.tnAliasTxt(old+'는 이겼다')); ok(A.tnAliasTxt(old+'단')===old+'단','이름 뒤 낱말까지 바꿈');
+  /* 업데이트 전에 개명한 저장: tnOld 없음, 기사에 당시 이름만 남음 */ delete G.tnOld; G.tnames={[U]:[{y0:-Infinity,y1:null,city:t.city,nick:'새별즈'}]}; G.news=[{id:9,d:G.day,t:t.city+' 옛별즈, 3연승',b:'',fanCtx:{v:1,tid:U,teamCity:t.city,teamNick:'옛별즈'}}];
+  A=mk(); ok(A.tnAliasTxt(t.city+' 옛별즈, 3연승')===cur+', 3연승','업데이트 전 개명 저장의 옛 기사 이름 '+A.tnAliasTxt(t.city+' 옛별즈, 3연승'));
+  /* 상표가 든 새 이름으로는 옛 글자를 바꾸지 않는다 */ applyTeamNames([{id:U,nick:'KBO즈',disp:''}]); A=mk(); ok(!A.tnAliasTxt(t.city+' 옛별즈 소식').includes('KBO'),'옛 글자에 상표 이름을 씀'); delete G.tnames; });
+T('[카페 12-05k 검토 #7 #8] 상황 기록이 없는 옛 기사 댓글은 그대로이고, 무승부를 포함한 경기 수로 흐름을 본다 [12-05k]',()=>{ fresh(); const U=G.user, tn=tshort(U);
+  const mkN=(id,t)=>({id,d:G.day,o:'점검일보',t,b:'본문 '+id,k:'구단',v:0,tid:U,fanCtx:{v:1,tid:U,teamNick:team(U).nick,teamCity:team(U).city,bank:'newsNeu',playerName:'',kind:'구단'}});
+  const a=mkN(901,tn+' 점검 기사 하나'), b=mkN(902,tn+' 점검 기사 둘'); for(const x of [a,b])x.fanCtx.source=newsContextStamp(x); G.news=[b,a];
+  ok(JSON.stringify(newsComments(b))===JSON.stringify(newsComments0(b,null)),'옛 기사 댓글이 반복 줄이기로 바뀜');
+  G.sea.tl=G.sea.tl||[]; G.sea.rec=G.sea.rec||{}; G.sea.tl[U]=[1,1,1,1,1,1,1,0,0].map((v,i)=>[v,1,1,G.day-9+i,0]); const st=fanCtxState(U); ok(st&&st.n===9&&st.w===7&&st.l===0,'경기 수 '+JSON.stringify(st));
+  const c={bank:'newsNeu',st}; ok(newsFormTopics(c,{},[]).includes(NEWS_FORM.hot),'9경기 7승 2무가 상승세에서 빠짐'); const c2={bank:'newsNeu',st:{w:7,l:2,s:0,n:9}}; ok(newsFormTopics(c2,{},[]).includes(NEWS_FORM.hot),'7승 2패');
+  const F={}; newsFormTopics(c,F,[]); ok(F.g10===9,'경기 수 표기 '+F.g10); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
