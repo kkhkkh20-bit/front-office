@@ -25997,8 +25997,9 @@ function awCand(x,extra){ const tt=awTeamOf(x.p,x.h); /* 성적을 낸 구단(�
 function awRookieOK(x,y){ const joinY=p=>p.draft&&p.draft.y!=null?p.draft.y+1:Math.min(...p.hist.map(h=>h.y).concat([p.joinY??y,y,y-Math.max(0,(p.svc||0)-1)])); /* 드래프트 다음 해가 입단 첫 시즌이다. 기록이 짧은 옛 선수는 등록 연차도 함께 본다. */
   return !x.p.foreign&&!x.p.ovsExp&&!(G.abroad||[]).some(a=>a.id===x.p.id)&&joinY(x.p)>=y-4&&((x.h.pa||0)+(x.h.outs||0))>0&&(()=>{ const H=x.p.hist.filter(h=>h.lvl==='1군'&&h.y<y&&!h.y2); return sum(H.map(h=>h.pa||0))<=60&&sum(H.map(h=>h.outs||0))<=90; })(); } /* 카페 11-11(알중식): 홀드도 누적 기록으로 치고, 기자 표심의 흔들림(표준편차)을 0.45→0.25로 줄여 WAR 1 이상 앞선 후보가 밀리는 일을 줄인다 */
 /* GG 수비 출전은 실제 경기 장부 우선. 옛 저장의 확인된 선발·대표포지션 근거는 유지한다. */
-/* Golden Glove innings gate (review C1205-01): defensive outs from h.fd when the season line has fielding evidence; games the fd ledger did not see (season started before the 11-22 fd update) count as 27 outs each. null = no fd at all (legacy: games rule). */
-function ggPositionOuts(h,pos,gAt){ const D=h&&h.fd; if(!D)return null; let any=false; for(const k in D)if(k!=='P'&&k!=='DH'&&D[k]&&((D[k].g||0)>0||(D[k].o||0)>0)){any=true;break;} if(!any)return null; const ks=pos==='OF'?['LF','CF','RF']:[pos]; let o=0,g=0; for(const k of ks){ const r=D[k]; if(r){o+=r.o||0;g+=r.g||0;} } return o+Math.max(0,(gAt||0)-g)*27; }
+/* Golden Glove innings gate (review C1205-01): defensive outs from h.fd when the season line has fielding evidence. null = no fd at all (legacy: games rule).
+   Games the fd ledger did not see count as 27 outs only when this year's per-position usage ledger (p.use) shows them, i.e. games before the 11-22 fd update; a season row's total games (may include DH/PH) is no evidence (cross review 12-05). */
+function ggPositionOuts(h,pos,gAt,p,y){ const D=h&&h.fd; if(!D)return null; let any=false; for(const k in D)if(k!=='P'&&k!=='DH'&&D[k]&&((D[k].g||0)>0||(D[k].o||0)>0)){any=true;break;} if(!any)return null; const ks=pos==='OF'?['LF','CF','RF']:[pos]; let o=0,g=0; for(const k of ks){ const r=D[k]; if(r){o+=r.o||0;g+=r.g||0;} } const u=p&&p.use, led=!!(u&&u.y===y&&(u.fpos||u.pos)); return o+(led?Math.max(0,(gAt||0)-g)*27:0); }
 function ggPositionGames(p,h,y,pos){ const u=p&&p.use, P=u&&u.y===y&&(u.fpos||u.pos); if(P){ if(pos==='OF')return u.fpos&&u.fOf!=null?u.fOf:['LF','CF','RF'].reduce((n,k)=>n+(P[k]||0),0); return P[pos]||0; } return ((['LF','CF','RF'].includes(h.pos)?'OF':h.pos)===pos)?h.g||0:0; }
 /* 실제 타이틀 순위의 1위(공동 포함)는 시즌 시상·진행 중 레이스가 같은 자격으로 읽는다. 조회는 저장과 난수를 바꾸지 않는다. */
 function awTitleHolders(y){ const tit=new Set(); try{ for(const [,k,isP,low] of TITLES){ const B=titleBoard(y,k,isP,low); if(B[0])B.filter(z=>Math.abs(z.v-B[0].v)<1e-9).forEach(z=>tit.add(z.p.id)); } }catch(e){} return tit; }
@@ -26024,7 +26025,7 @@ function seasonAwards(y){ const rows=[]; for(const p of Object.values(G.players)
   /* 신인상(KBO 표창규정 제7조): 그해 입단 또는 최근 5년 이내 입단, 이전 시즌까지 1군 누적 투수 30이닝·타자 60타석 이하, 해외 프로리그 소속 경험 없음(외국인 제외) */
   A.cand.roy=awVote(rows.filter(x=>awRookieOK(x,y)).sort((a,b)=>b.w-a.w).slice(0,8).map(x=>awCand(x)),125);
   const gpos=x=>{ const u=x.p.use, F=u&&u.y===y&&(u.fpos||u.pos); if(F){ const P={}; for(const k in F){ const kk=['LF','CF','RF'].includes(k)?'OF':k; P[kk]=ggPositionGames(x.p,x.h,y,kk); } let b=null,n=-1; for(const k in P)if(P[k]>n){n=P[k];b=k;} if(b)return b; } const pos=x.h.pos||x.p.pos;return ['LF','CF','RF'].includes(pos)?'OF':pos; };
-  const ggQ=(x,pos)=>{ if(tit.has(x.p.id))return true; if(pos==='DH')return ((x.h.pp&&x.h.pp.DH)||0)>=Math.floor(Math.round(tg(x)*3.1)*2/3); /* 규정타석 446의 2/3 = 297 */ const gAt=ggPositionGames(x.p,x.h,y,pos), o=ggPositionOuts(x.h,pos,gAt); return o==null?gAt>=Math.round(tg(x)*5/9):o>=tg(x)*15; }; /* 포지션별 출장 정보가 없으면 그 시즌 주 포지션만 전체 출장 수로 본다(지명타자가 포수 후보가 되지 않게, 검수 11-06) */ /* KBO: 그 포지션 수비 720이닝(팀 경기 수×5이닝) 이상 = 9이닝 경기로 80경기 */
+  const ggQ=(x,pos)=>{ if(tit.has(x.p.id))return true; if(pos==='DH')return ((x.h.pp&&x.h.pp.DH)||0)>=Math.floor(Math.round(tg(x)*3.1)*2/3); /* 규정타석 446의 2/3 = 297 */ const gAt=ggPositionGames(x.p,x.h,y,pos), o=ggPositionOuts(x.h,pos,gAt,x.p,y); return o==null?gAt>=Math.round(tg(x)*5/9):o>=tg(x)*15; }; /* 포지션별 출장 정보가 없으면 그 시즌 주 포지션만 전체 출장 수로 본다(지명타자가 포수 후보가 되지 않게, 검수 11-06) */ /* KBO: 그 포지션 수비 720이닝(팀 경기 수×5이닝) 이상 = 9이닝 경기로 80경기 */
   const gposQ=x=>{ const g=gpos(x); if(ggQ(x,g))return g; const n=k=>ggPositionGames(x.p,x.h,y,k); return ['C','1B','2B','3B','SS','DH','OF'].filter(k=>ggQ(x,k)).sort((a,b)=>n(b)-n(a))[0]||null; }; /* 가장 많이 선 자리가 기준 미달이면 기준을 채운 다른 자리로(한 선수 한 자리) */
   const voteGG=(pos,L,seats)=>{if(!L.length)return;const C=L.map(x=>ggCandidate(x,pos));A.ggVote.ballots[pos]=ggReporterVote(C,288,seats,y).length; /* 투표지 원본은 읽는 곳이 없어 수만 남긴다(저장 크기) */A.cand.gg[pos]=C;};
   for(const pos of ['C','1B','2B','3B','SS','DH'])voteGG(pos,rows.filter(x=>!x.p.isP&&gposQ(x)===pos),1);
@@ -30372,11 +30373,11 @@ function ovsRetLockUp(p){ if(!p||p.ovsRetY==null)return 0; if(p.ovsRetSv==null)r
   const left=c?Math.max(0,(c.end||G.day)-Math.max(G.day,(c.open||G.day)-1)):0; return cur+Math.min(145,n+left)>=need?1:2; }
 /* seasons still needed before the returnee can file (0 = free); used by player voice/mood lines */
 function ovsRetYLeft(p){ if(!p||p.ovsRetY==null)return 0; const n=ovsRetN(p); return n!=null?Math.max(0,RET_FA_N-n):Math.max(0,p.ovsRetY+RET_FA_N-G.year); }
-/* Old saves (load repair, no RNG, idempotent): rebuild the baseline from completed seasons since the return. A season counts when the game's own no-ledger service rule (faSvcOk legacy branch: 1군 85 G/260 PA, pitchers 40 G/270 outs/16 GS) is met;
-   carried partial days are treated as pre-return (conservative: they do not shorten the clock). */
+/* Old saves (load repair, no RNG, idempotent): yearly registration days are not kept, so seasons finished before this repair cannot be told apart. Every finished season since the return counts as credited (capped by svc):
+   the repair never relocks a clock the calendar rule had already run (cross review 12-05: an appearance-based guess relocked lightly used but fully registered players). Seasons after the repair need real credited service. */
 function ovsRetSvFix(){ let n=0; const lastR=G.rolled===G.year?G.year:G.year-1;
   for(const p of Object.values(G.players||{})){ if(!p||p.ovsRetY==null||p.ovsRetSv!=null)continue; let k=0;
-    for(let y=p.ovsRetY+1;y<=lastR;y++){ const h=seasonTotal(p,y,'1군'); if(h&&(p.isP?((h.g||0)>=40||(h.outs||0)>=270||(h.gs||0)>=16):((h.g||0)>=85||(h.pa||0)>=260)))k++; }
+    k=Math.max(0,lastR-p.ovsRetY);
     k=Math.min(k,p.svc||0); p.ovsRetSv=((p.svc||0)-k)*145+(p.svcD||0); n++; }
   return n; }
 /* No agreement: one-year imposed salary (salary-arbitration-like). The player stays with the club; mood, loyalty and a salary grievance by the gap */
@@ -42127,9 +42128,12 @@ const NT_SLOTS={P:11,C:2,IF:7,OF:4}, NT_WILD=3, NT_WILD_AGE=29;
 const ntBucket=p=>p.isP?'P':p.pos==='C'?'C':['LF','CF','RF'].includes(p.pos)?'OF':'IF';
 const ntProY=(p,y)=>{ y=y||G.year; return p.draft&&p.draft.y?Math.max(1,y-p.draft.y):Math.max(1,p.age+y-G.year-19); }; /* 프로 몇 년 차(지명 이듬해가 1년 차). y: 대회 연도(미래 대회 예상은 그해 기준, 검수 11-09u) */
 const ntU25=(p,y)=>p.age+(y||G.year)-G.year<=25||ntProY(p,y)<=4; /* 아시안게임 자격: 둘 중 하나만 맞으면 된다(2026: 2001년 이후 출생 또는 2023년 이후 입단) */
-/* Reads (screen, projection) must not touch the shared RNG (review C1205-02): a manager first created by a read gets an isolated name and owes the genName() draws, which the first scheduled use (pre-announce/announce/dismissal) spends, so the shared draw slots stay where they were */
-function ntMgr(){ if(!G.ntMgr)G.ntMgr={name:withRng(rngHash('ntMgr',G.year,G.user),genName),since:G.year,rb:1}; return G.ntMgr; }
-function ntMgrLive(){ if(!G.ntMgr)G.ntMgr={name:genName(),since:G.year}; else if(G.ntMgr.rb){ genName(); delete G.ntMgr.rb; } return G.ntMgr; }
+/* Reads (screen, projection) must not touch the shared RNG (review C1205-02, cross review 12-05 P1): before the first appointment a read gets a provisional manager that is not stored,
+   named under its own seed with the day's name registry (_nmSet) restored, so a later scheduled genName() spends exactly the draws it would have without the read.
+   Appointment (ntMgrLive: pre-announce/announce/tour auto squad/dismissal) uses the shared RNG as before. rb:1 = a manager stored by a read on an earlier build of this fix: replaced at appointment. */
+function ntMgrPeek(){ const s0=_nmSet, d0=_nmDay, keep=s0&&d0===G.day?new Set(s0):null; try{ return {name:withRng(rngHash('ntMgr',G.year,G.user),genName),since:G.year,prov:1}; }finally{ _nmSet=keep||s0; _nmDay=d0; } }
+function ntMgr(){ return G.ntMgr&&!G.ntMgr.rb?G.ntMgr:ntMgrPeek(); }
+function ntMgrLive(){ if(!G.ntMgr||G.ntMgr.rb)G.ntMgr={name:genName(),since:G.year}; return G.ntMgr; }
 /* 다음 대회들(올해부터 몇 년 안) */
 function ntUpcoming(n){ const L=[]; for(let y=G.year;y<=G.year+4&&L.length<(n||4);y++)for(const k of ['wbc','oly','ag','p12']){ const e=NT_EV[k]; if(!e.yr(y))continue; const end=dnum(y,e.to[0],e.to[1]); if(y===G.year&&end<G.day)continue; L.push({k,y,n:e.n,from:dnum(y,e.from[0],e.from[1]),to:end}); } return L.slice(0,n||4); }
 function ntPool(d1){ return Object.values(G.players).filter(p=>p.team!=null&&!p.foreign&&!p.prospect&&!(p.ntAway&&p.ntAway>G.day&&p.ntFrom<=G.day)&&(healthy(p)||d1&&p.injOut===1&&!(p.susp>G.day)&&!p.frehab&&!p.hold)&&!(p.joinY>G.year)&&!(milServing(p)&&p.mil.unit!=='상무')&&!ntDisp(p)); } /* 실제처럼 상무 복무·입대 예정 선수는 뽑을 수 있고, 현역 복무 중인 선수는 뽑지 않는다. 특례를 받으면 복무가 면제된다 */
@@ -42445,7 +42449,7 @@ function ntRR(L){ const T=L.slice(); if(T.length%2)T.push(null); const n=T.lengt
 /* 대회 만들기: 소집일에 명단이 정해진 뒤 */
 /* 한국 대표 명단이 비었으면(발표 뒤 모두 빠짐·빈 발표) 소집일에 뽑을 수 있는 실제 선수로 다시 뽑는다(검수 11-17 #216: 대체 선수만으로 전 경기를 치르고 금·은메달).
    그래도 경기를 꾸릴 수 없으면(ntKrReady) 한국 경기는 몰수패다. 난수를 쓰지 않는다(ntSquad: 감독 눈은 해시) */
-function ntAutoSquad(N){ if((N.ids||[]).some(id=>G.players[id])||(N.ovs||[]).length)return 0; let S=[]; try{ S=ntSquad(N.k,N.ref||[]); }catch(err){} if(!S.length)return 0; const e=NT_EV[N.k], to=KD(e.to[0],e.to[1]);
+function ntAutoSquad(N){ if((N.ids||[]).some(id=>G.players[id])||(N.ovs||[]).length)return 0; let S=[]; try{ ntMgrLive(); S=ntSquad(N.k,N.ref||[]); }catch(err){} /* appoint first: the shared-RNG slot main used here (ntSquad->ntVal->ntMgr) now that reads no longer appoint */ if(!S.length)return 0; const e=NT_EV[N.k], to=KD(e.to[0],e.to[1]);
   N.ids=S.map(x=>x.id); N.wild=S.filter(x=>x.wild).map(x=>x.id); N.bk=Object.assign(N.bk||{},Object.fromEntries(S.map(x=>[x.id,ntBucket(G.players[x.id])]))); N.auto=G.day;
   for(const id of N.ids){ const p=G.players[id]; p.ntFrom=G.day; p.ntAway=to; p.e1=false; }
   try{ if(N.ids.some(id=>G.players[id].team===G.user))ntShortGuard(G.day); }catch(err){}
@@ -70014,7 +70018,7 @@ function ntView(){ const M=ntMgr(); const N=ntState(); const up=ntUpcoming(4); c
   const exL=k=>NT_EV[k].ex==='gold'?'금메달':NT_EV[k].ex==='top3'?'3위 이내':k==='ag'&&G.agExOff?'논란으로 불인정':'없음'; const agL=up.some(x=>x.k==='ag')&&agExShort()?`<p class="small nt-agex">아시안게임 특례: ${esc(agExShort())} ${hiI(agExTxt())}</p>`:''; /* 아시안게임 특례 상태·여론(카페 11-20): 명단 발표 전에 본다 */
   const live=N&&N.y===G.year&&(!N.res||G.day<KD(...NT_EV[N.k].to))?N:null; /* 결과가 나와도 복귀일까지는 최종 명단(검수 11-09u) */ const medH=live&&(live.med||[]).length?`<p class="small">소집일 제외: ${live.med.map(x=>{ const p=G.players[x.id], r=x.rep!=null?G.players[x.rep]:null; return `${esc(p?p.name:pNmAny(x.id))}(${esc(x.why)})${r?` → ${esc(r.name)}`:''}`; }).join(', ')}</p>`:''; const e=live&&NT_EV[live.k]; const canRef=!G.unemp&&live&&G.day<KD(e.from[0],e.from[1]);
   const pre=!live&&G.ntPre&&G.ntPre.y===G.year&&nx&&G.ntPre.k===nx.k&&nx.y===G.year?G.ntPre:null;
-  let h=csec('국가대표',`${natHead()}<dl class="tsum"><div><dt>감독</dt><dd>${esc(M.name)}</dd></div><div><dt>다음 대회</dt><dd>${nx?`${nx.y} ${nx.n}`:'없음'}</dd></div>${agL?`<div class="nt-agex" title="${esc(agExTxt())}"><dt>AG 병역 특례</dt><dd>${esc(agExShort())}</dd></div>`:''}</dl>${agL}
+  let h=csec('국가대표',`${natHead()}<dl class="tsum"><div><dt>감독</dt><dd>${M.prov?'미정':esc(M.name)}</dd></div><div><dt>다음 대회</dt><dd>${nx?`${nx.y} ${nx.n}`:'없음'}</dd></div>${agL?`<div class="nt-agex" title="${esc(agExTxt())}"><dt>AG 병역 특례</dt><dd>${esc(agExShort())}</dd></div>`:''}</dl>${agL}
     ${UI.ntMsg?`<div class="note">${esc(UI.ntMsg)}</div>`:''}
     <div class="tw"><table class="sqt rt lst"><thead><tr><th>대회</th><th>소집 기간</th><th>병역 특례</th></tr></thead><tbody>${up.map(x=>`<tr><td>${x.y} ${x.n}</td><td>${dmd(x.from)} ~ ${dmd(x.to)}</td><td>${exL(x.k)}</td></tr>`).join('')}</tbody></table></div>`);
   if(live){ const mine=live.ids.map(id=>G.players[id]).filter(p=>p&&p.team===G.user);
@@ -70029,7 +70033,7 @@ function ntView(){ const M=ntMgr(); const N=ntState(); const up=ntUpcoming(4); c
       :pre?{t:`${G.year} ${NT_EV[pre.k].n} 예비 명단 · ${pre.ids.length}명`,ids:pre.ids,k:pre.k,o:{},s:`최종 발표 ${dmd(KD(NT_EV[pre.k].ann[0],NT_EV[pre.k].ann[1]))}`}
       :nx?(()=>{ const S=ntProj(nx.k,nx.y); return {t:`상비군 · ${nx.y} ${nx.n} 지금 뽑는다면`,ids:S.map(x=>x.id),k:nx.k,o:{wild:S.filter(x=>x.wild).map(x=>x.id),dy:nx.y-G.year},s:'지금 능력·성적 기준 예상'}; })():null;
     const P=sq?sq.ids.map(id=>G.players[id]).filter(Boolean):[], mine=P.filter(p=>p.team===G.user), cnt=G.teams.map(t=>({t,n:P.filter(p=>p.team===t.id).length})).sort((a,b)=>b.n-a.n), mx=Math.max(1,...cnt.map(x=>x.n));
-    const info=fxBox('fxn-in',fxHead('국가대표',`감독 ${esc(M.name)} · 다음 대회 ${nx?`${nx.y} ${nx.n}`:'없음'}`),`${natHead()}${UI.ntMsg?`<div class="note">${esc(UI.ntMsg)}</div>`:''}${agL}<h4>다가오는 대회</h4><table class="fx-t fx-ntt"><thead><tr><th>대회</th><th>소집 기간</th><th>병역 특례</th></tr></thead><tbody>${up.map(x=>`<tr><td>${x.y} ${x.n}</td><td>${dmd(x.from)} ~ ${dmd(x.to)}</td><td>${exL(x.k)}</td></tr>`).join('')}</tbody></table>`);
+    const info=fxBox('fxn-in',fxHead('국가대표',`감독 ${M.prov?'미정':esc(M.name)} · 다음 대회 ${nx?`${nx.y} ${nx.n}`:'없음'}`),`${natHead()}${UI.ntMsg?`<div class="note">${esc(UI.ntMsg)}</div>`:''}${agL}<h4>다가오는 대회</h4><table class="fx-t fx-ntt"><thead><tr><th>대회</th><th>소집 기간</th><th>병역 특례</th></tr></thead><tbody>${up.map(x=>`<tr><td>${x.y} ${x.n}</td><td>${dmd(x.from)} ~ ${dmd(x.to)}</td><td>${exL(x.k)}</td></tr>`).join('')}</tbody></table>`);
     const past=fxBox('fxn-ps',fxHead('지난 대회',H.length?H.length+'회':'기록 없음'),H.length?`<table class="fx-t fx-ntt"><thead><tr><th>대회</th><th>성적</th><th>대표팀 영웅</th></tr></thead><tbody>${H.map(x=>{ const q=x.hero&&G.players[x.hero], p=x.hn?{name:x.hn,team:x.ht}:q; /* 대회 당시 이름·구단(검수 11-07). 구단명도 대회 연도 이름(개명 뒤에도, 검수 11-22) */ return `<tr><td>${x.y} ${NT_EV[x.k]?NT_EV[x.k].n:x.k}</td><td>${v3Img(awV3(`${NT_EV[x.k]?NT_EV[x.k].n:x.k} ${x.res}`)[0]||'',20,'nt-md')}${esc(x.res)}</td><td>${p?`${esc(p.name)}${p.team!=null?` <i>${esc(tshort(p.team,x.y))}</i>`:''}`:'-'}</td></tr>`; }).join('')}</tbody></table>`:'<p class="fx-none">이 리그에서 치른 국제대회가 아직 없습니다.</p>');
     const list=fxBox('fxn-sq',fxHead(sq?sq.t:'명단 없음',sq?sq.s:''),sq?`<div class="fx-scr">${live?medH:''}${ntRows(sq.ids,sq.o)}</div>`:'<p class="fx-none">다가오는 대회가 없습니다.</p>');
     const me=G.unemp?'':fxBox('fxn-me',fxHead(`우리 선수 ${mine.length}명`,sq?NT_EV[sq.k].n:''),sq?ntImpact(sq.ids,sq.k)+(mine.length?`<div class="fx-pls fx-pl1">${mine.map(p=>`<button class="fx-pl" data-a="player" data-v="${p.id}">${avImg(p)}<span><i>${esc(posLabel(p))} · ${p.age+((sq.o&&sq.o.dy)||0)}세${milFree(p)?' · 미필':''}</i><b>${esc(p.name)}</b><em>능력 ${dvo(p)}</em></span></button>`).join('')}</div>`:''):'<p class="fx-none">명단이 없습니다.</p>');
