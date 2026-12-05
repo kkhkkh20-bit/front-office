@@ -82,7 +82,7 @@ function roleWeek(){ if(period()!=='season')return; const y=G.year;
     if(up.length||down.length){ const ln=[...up.map(p=>`${p.name}: 불펜 → 선발`),...down.map(p=>`${p.name}: 선발 → 불펜`)];
       mail('감독실',`투수 보직 변경 (${ln.length}명)`,`${m.name} 감독: 이번 주부터 선발진을 바꿉니다.\n\n${ln.join('\n')}\n\n체력과 최근 투구 내용을 보고 정했습니다. 내용이 바뀌면 다시 조정합니다.`,{kind:'감독'}); } } }
 function moraleWeek(){
-  try{captainReconcileAll(false,true);}catch(e){}
+  try{captainReconcileAll(false,true,!!(G.cal&&G.cal.camp&&period()==='pre'&&G.day<G.cal.camp));}catch(e){} /* review 12-05: a new game fills empty captaincies in January; stay silent until the camp vote (campStart) announces the real election */
   const per=period();
   for(const t of G.teams){
     const d=depth(t.id); const reg=new Set([...d.start,...d.sp,...d.pen.slice(0,4)].map(p=>p.id));
@@ -251,7 +251,7 @@ EVH.treq={ w:.7, check(){ const T=G.treqLog||{}; if(T.last!=null&&G.day-T.last<3
     const per=period(), live=per==='season', young=live&&p.age<=24; const h=seasonTotal(p,live||per==='off'?G.year:G.year-1,'1군')||{}; const pt=p.isP?`${ipStr(h.outs||0)}이닝`:`${h.pa||0}타석`;
     const say=hard?'지난번에 감독님께 말씀해 주신다고 해서 기다렸습니다. 그런데 달라진 게 없었습니다. 이번에는 정말 부탁드립니다. 저를 보내 주십시오.'
       :live?`바쁘신데 시간 내 주셔서 감사합니다. 돌려 말하지 않겠습니다. 올해 1군에서 ${pt}밖에 못 나갔습니다. 몸은 준비돼 있는데 벤치에만 있으니 감이 자꾸 떨어집니다. 저를 쓰려는 팀이 있으면 거기서 뛰고 싶습니다. 트레이드를 생각해 주셨으면 합니다.`
-      :`쉬는 기간에 찾아와서 죄송합니다. 지난 시즌 1군에서 ${pt}밖에 못 나갔습니다. 내년에도 같은 자리라면 제 나이에 시간이 아깝습니다. 저를 원하는 팀이 있으면 보내 주셨으면 합니다.`;
+      :`쉬는 기간에 찾아와서 죄송합니다. 지난 시즌 1군에서 ${pt}밖에 못 나갔습니다. ${per==='pre'?'올해도':'내년에도'} 같은 자리라면 제 나이에 시간이 아깝습니다. 저를 원하는 팀이 있으면 보내 주셨으면 합니다.`;
     const O=[['list','트레이드 매물로 올려 주겠다',`기분이 오르고 다른 구단이 매물로 봅니다.${tradeOpen()?'':' 거래는 트레이드 기간이 열리면 시작됩니다.'}`],
       ['promise','감독에게 기회를 더 주라고 말하겠다',`기분이 조금 오르고 감독 관계가 조금 내려갑니다. ${live?'한 달':'개막 뒤 한 달'} 안에 출전이 늘지 않으면 더 강하게 다시 요청합니다.`],
       ...(young?[['farm','2군에서 꾸준히 뛰게 해 주겠다','기분이 조금 오릅니다. 한 달 뒤 2군 출전을 확인하고, 거의 못 뛰었으면 실망합니다.']]:[]),

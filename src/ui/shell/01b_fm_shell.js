@@ -247,3 +247,13 @@ function fmTitleSync(){ const ctx=typeof document!=='undefined'&&document.queryS
   if(sub.dataset.orig==null)sub.dataset.orig=sub.innerHTML;
   if(tabs){ sub.innerHTML=`<nav class="subtabs pf-subtabs" aria-label="선수 화면">${[...tabs.querySelectorAll('button')].map(b=>`<button data-a="ptab" data-v="${b.dataset.v}" class="${b.classList.contains('on')?'on':''}">${esc(b.textContent)}</button>`).join('')}</nav>`; document.documentElement.classList.add('fm-ptabs'); }
   else { if(sub.querySelector('.pf-subtabs'))sub.innerHTML=sub.dataset.orig; document.documentElement.classList.remove('fm-ptabs'); } }
+
+/* owner 12-05: on PC (mouse), hovering a ▾ folder tab opens its menu; leaving the tab and the menu closes it after a short delay. Phones keep tap-to-open */
+let _secHov=null, _secHovT=0;
+function secHovPC(){ try{ return innerWidth>=700&&matchMedia('(hover:hover) and (pointer:fine)').matches; }catch(e){ return false; } }
+document.addEventListener('pointerover',e=>{ if(e.pointerType&&e.pointerType!=='mouse'||!secHovPC())return; const t=e.target;
+  if(t.closest&&t.closest('.sec-menu')){ clearTimeout(_secHovT); return; }
+  const b=t.closest&&t.closest('nav.sec-row button.has-menu'); if(!b){ if(_secHov){ clearTimeout(_secHovT); _secHovT=setTimeout(()=>{ if(_secHov){ _secHov=null; secMenuClose(); } },220); } return; }
+  clearTimeout(_secHovT); if(_secHov===b&&document.querySelector('.sec-menu'))return;
+  _secHovT=setTimeout(()=>{ try{ const dd=b.querySelector('.sec-dd'); if(!dd)return; const [k,i]=String(dd.dataset.v).split('|');
+    if(dd.dataset.a==='secfoldm')foldMenu(k,+i,b); else secMenuOpen(k,i,b); _secHov=b; const m=document.querySelector('.sec-menu'); if(m)m.classList.add('sec-hov'); }catch(err){} },120); });

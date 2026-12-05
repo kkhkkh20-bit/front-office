@@ -268,3 +268,6 @@ button.ibx-day{display:flex;align-items:center;gap:6px;width:100%;text-align:lef
 .sec-menu>.sec-mh{padding:6px 12px 2px;font-size:11px;color:var(--muted,#9aa7b4);border-top:1px solid var(--line,#ffffff1a);margin-top:4px}.sec-menu>.sec-mh:first-child{border-top:0;margin-top:0}
 /* cafe 12-04 (휴대폰 소식함 스크롤이 안 됨): 목록 묶음(.ibx-lw)이 높이 제한 없이 늘어나 main이 잘렸다. 휴대폰에서는 소식함 화면 자체가 스크롤된다 */
 @media(max-width:699px){#app main.content.inbox-workspace>.ibx-lw{flex:1 1 auto;min-height:0;overflow:hidden;display:flex;flex-direction:column}#app main.content.inbox-workspace>.ibx-lw>.ibx-list{flex:1 1 auto;min-height:0;height:auto;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}}
+
+/* review 12-05: the absolute 옵션 button covered the first header line of the list ("224건 · 확인할…"); keep that line clear of it */
+.ibx-lw>.ibx-list>:first-child{padding-right:76px}

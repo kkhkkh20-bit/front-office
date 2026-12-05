@@ -181,7 +181,7 @@ function captainTitle(tid,p=captainOf(tid)){const t=team(tid);return p&&t&&t.cap
 function captainReconcile(tid,quiet){if(tid==null)return null;const t=team(tid);if(!t||t.cap==null)return null;const old=G.players[t.cap],gone=!old||old.team!==tid||old.foreign;if(!gone&&!milServing(old))return captainOf(tid);const name=old?.name||t.capName||'전임 주장';
   if(gone&&!quiet){for(const p of playersOf(tid))p.mor=clamp((p.mor??60)-2,0,100);if(tid===G.user&&!G.unemp)news('구단',`${tshort(tid)} 주장 ${name} 떠나… 선수단 술렁`,'주장이 팀을 떠나 더그아웃 분위기가 가라앉았습니다.',-1);}
   const next=electCaptain(tid,gone?'전임 주장 이탈':'주장 군 복무',quiet);if(!next)t.cap=null;G._cl=null;_ldC.delete(tid);return next;}
-function captainReconcileAll(quiet,fill){for(const t of G.teams||[])if(fill&&t.cap==null)electCaptain(t.id,'선수단 주장 선출',quiet);else captainReconcile(t.id,quiet);}
+function captainReconcileAll(quiet,fill,quietFill){for(const t of G.teams||[])if(fill&&t.cap==null)electCaptain(t.id,'선수단 주장 선출',quiet||quietFill);else captainReconcile(t.id,quiet);}
 function captainMigrate(){captainReconcileAll(true,true);for(const t of G.teams||[]){const p=G.players[t.cap];if(p&&p.team===t.id)t.capName=p.name;delete t.capt;}}
 
 /* ===== 시상: 정규시즌이 끝나면 후보와 투표를 정하고, 발표는 실제 일정대로 한다

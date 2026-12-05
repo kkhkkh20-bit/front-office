@@ -220,6 +220,7 @@ function selApply(el,e){ const a=el.dataset.a;
   if(a&&/^ul[A-Z]/.test(a)&&el.tagName==='SELECT'&&A[a]){A[a](el.value,el,e);return;} /* 유저 래더 덱 고치기(src/ui/uladder) */
   if(a==='admSort'&&el.tagName==='SELECT'&&A[a]){A[a](el.value,el,e);return;}
   if((a==='troF'||a==='stalkT'||a==='mvF'||a==='amF'||a==='mfFrom'||a==='secsel')&&el.tagName==='SELECT'&&A[a]){A[a](el.value,el,e);return;} /* 받은 트레이드 제안 세부 필터(권한 탭) */ /* 프런트컵 관리자 접수 목록 정렬·검색 */ /* 단장 대전 구단 만들기(src/ui/ladder) */
+  if((a==='tcashR'||a==='tcashN')&&el.tagName==='INPUT'){ const lo=+el.min, hi=+el.max, v=a==='tcashN'?Math.round((+el.value||0)*10)*10:Math.round(+el.value||0); A.tcash(clamp(v,lo*(a==='tcashN'?100:1),hi*(a==='tcashN'?100:1))); return; } /* cafe 12-05 (날두날두맥도날두): trade cash by bar or typed amount in 0.1억 steps */
   if(a==='playerTab'){A.ptab(el.value);return;}
   if(a==='psY'){UI.psY=+el.value;UI.psSel=null;render();return;}
   if(a==='personalTarget'||a==='personalGmTarget'){UI[a]=+el.value;render();return;}
@@ -266,6 +267,7 @@ function selApply(el,e){ const a=el.dataset.a;
 document.addEventListener('input',e=>{ const el=e.target.closest('[data-a]'); if(!el)return;
   if(el.dataset.a==='offA')A.offA(el.dataset.v,el);
   if(el.dataset.a==='extA')A.extA(el.dataset.v,el);
+  if(el.dataset.a==='tcashR'){ const v=+el.value, n=document.querySelector('input[data-a=tcashN]'), l=document.getElementById('tcashL'); if(n)n.value=v/100; if(l)l.textContent=v>0?'주기':v<0?'받기':''; }
   if(el.dataset.a==='mkt'){ const o=document.getElementById('mktv'); if(o)o.textContent=money(+el.value); } });
 /* owner 12-04 예산 조정 ▾ panel (38_finance_tab b3PopHtml): one pool split 연봉 | 영입 | 운영 in 1% steps. Drag or arrow keys only preview (G untouched, no page render);
    확인 applies once through b3SplitSet; 취소, Esc or a click outside discards */

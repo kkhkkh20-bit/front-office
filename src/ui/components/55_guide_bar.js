@@ -30,7 +30,7 @@ function guideItems(){ const ph=guidePhase(); let L=[];
   else if(ph==='off'){ const Cy=C&&(C.y===gy||C.y==null)?C:null, fp=Cy&&typeof fRePending==='function'?fRePending().length:1;
     L=[{k:'fa',t:'FA 시장',why:'FA 영입과 우리 FA 잔류 협상은 단장이 직접 합니다. 관심 없는 선수는 지나쳐도 됩니다.',ok:G.year>gy||!!(G.fa&&G.fa.closed)||(!G.fa&&d>=KD(12,1)),go:['goWork','FA시장'],prog:G.fa&&G.fa.openDay&&!G.fa.closed?`${dmd(G.fa.openDay)}부터`:''},
        {k:'fre',t:'외국인 재계약',why:'남길 외국인을 정합니다. 맡기면 운영팀이 기준(WAR·능력)대로 재계약하거나 보류권을 쥔 채 결별합니다.',ok:guideAuto('fre')||!!(Cy&&(Cy.done||!fp)),go:['goWork','연봉협상'],prog:Cy?'':'12월 1일 시작',deleg:['fre']},
-       {k:'sal',t:'국내 연봉 협상',why:'1월 5일에 확정됩니다. 맡기면 운영팀이 산정안과 요구액 중간쯤에서 합의합니다.',ok:guideAuto('sal')||!!(Cy&&Cy.done),go:['goWork','연봉협상'],prog:Cy?'1월 5일 확정':'12월 1일 시작',deleg:['sal']}]; }
+       {k:'sal',t:'국내 연봉 협상',why:'1월 31일까지 계약합니다. 맡기면 1월 5일에 운영팀이 산정안과 요구액 중간쯤에서 합의합니다.',ok:guideAuto('sal')||!!(Cy&&Cy.done),go:['goWork','연봉협상'],prog:Cy?(guideAuto('sal')?'1월 5일 자동 확정':'1월 31일 마감'):'12월 1일 시작',deleg:['sal']}]; }
   for(const x of L)if(x.deleg)x.deleg=x.deleg.filter(k=>!guideAuto(k)); return L; }
 function guideRoute(){ try{ return UI.tab+':'+(typeof curSub==='function'?curSub(UI.tab)||'':''); }catch(e){ return UI.tab; } }
 /* 홈 카드 아랫줄: 쉬운 진행 켜기·끄기 */ /* 강조(primary) 버튼은 화면당 하나: 홈은 경기 버튼이 맡는다(디자인 점검) */

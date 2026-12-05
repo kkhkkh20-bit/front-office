@@ -15156,7 +15156,7 @@ T('[카페 12-04 독립구단 초과 연쇄] 독립구단은 남은 예산·결�
   const x=()=>({s:{a:17300,u:800,left:16500},p:{a:15600,u:12300,left:3300},o:{a:41475,u:44810,left:-3335},mo:0});
   let cut=0; for(let i=0;i<3;i++){ const n=b3Settle(t,y+i,{[t.id]:x()}); cut+=n.cutO+n.cutS+n.cutP; ok(!n.pen,'신뢰 감점 없음 '+n.pen); } ok(cut===0,'연쇄 삭감 없음 '+cut); ok(t.b3last.cov===3335,'메운 초과 기록 '+t.b3last.cov);
   t.cash=-8000; const y2={s:{left:0},p:{left:0},o:{left:-3000},mo:0}; const n2=b3Settle(t,y+5,{[t.id]:y2}); ok(n2.cutO===0&&n2.cutS===3000&&n2.pen===B3_PEN,'못 메운 초과는 영입에서 '+JSON.stringify(n2));
-  t.indie=false; t.cash=1016; const n3=b3Settle(t,y+6,{[t.id]:x()}); ok(n3.cutO===3335&&n3.pen===B3_PEN,'모기업 구단은 예전 규칙 '+JSON.stringify(n3)); });
+  t.indie=false; t.cash=1016; const n3=b3Settle(t,y+6,{[t.id]:x()}); /* owner 12-05 (KBO-like): old = parent clubs had 운영비 cut 3335 next year; new = the parent covers it (covO), no cut, trust -2 only because 3335 > the discretionary money */ ok(n3.cutO===0&&n3.covO===3335&&n3.pen===B3_PEN,'모기업 구단은 모기업이 메움 '+JSON.stringify(n3)); });
 T('[카페 12-04 2025 포스트시즌] 시작용 2025시즌 우승은 저장된 순위에서 해시로 정한 표시용 포스트시즌(상위 5팀, 게임과 같은 형식): 우승 1팀, 같은 세계는 같은 결과, 저장·주 난수 그대로, 역대 우승·연도별 요약·대진표·구단 로어에 같은 구단 [시작 전 우승]',()=>{ fresh(); const h=G.history.find(x=>x.y===CLUB_LORE_SIM_FROM); ok(h&&h.champ==null,'준비: 2025 저장 우승 없음'); const r0=__rngCalls(), g0=JSON.stringify(G);
   const D=histPsDerived(h); ok(D&&D.champ!=null&&D.runner!=null&&D.champ!==D.runner,'우승·준우승 '+JSON.stringify(D)); const top=h.order.slice(0,5).map(o=>o.tid);
   ok(D.ps.ks[0]===D.champ&&D.ps.ks[1]===D.runner&&D.ps.ks[2]===4&&D.ps.ks[3]<4,'한국시리즈 4선승 '+D.ps.ks); ok(D.ps.ks.slice(0,2).includes(top[0]),'정규 1위는 한국시리즈 직행');
@@ -15167,6 +15167,11 @@ T('[카페 12-04 2025 포스트시즌] 시작용 2025시즌 우승은 저장된 
   const L=G.teams.map(t=>[t.id,(clubLoreFor(t.id,true)?.titles||[]).filter(x=>x.y===h.y).length]); ok(L.filter(x=>x[1]).length===1&&L.find(x=>x[1])[0]===D.champ,'구단 로어 2025 우승 '+JSON.stringify(L.filter(x=>x[1])));
   ok(histList().find(x=>x.y===h.y).ps.ks[0]===D.champ&&histDisp(h).runner===D.runner&&kboFinalOrder(histDisp(h))[0].tid===D.champ,'표시용 기록(대진표·최종 순위)');
   ok(JSON.stringify(G)===g0&&h.champ==null,'저장 상태 그대로'); ok(__rngCalls()===r0,'주 난수'); });
+T('[운영비 12-05 모기업 보전] 모기업 구단의 운영비 초과는 다음 해 운영비에서 깎지 않고 모기업이 메운다(AI도 같게) · 재량분 안의 초과는 신뢰 감점 없음 · 옛 세이브에 이미 깎인 운영비는 한 번만 돌려받음(RNG 없음) [예산] [재정]',()=>{ fresh(); const ai=G.teams.find(t=>t.id!==G.user&&!t.indie), y=G.year; delete ai.b3; delete ai.b3n; const tr=ai.trust;
+  const n=b3Settle(ai,y,{[ai.id]:{s:{left:100},p:{left:100},o:{left:-900},mo:0}}); ok(n.cutO===0&&n.covO===900&&!n.pen,'작은 초과: 삭감·감점 없음 '+JSON.stringify(n)); ok(ai.trust===tr,'AI 신뢰 그대로');
+  const n2=b3Settle(ai,y+1,{[ai.id]:{s:{left:100},p:{left:100},o:{left:-9000},mo:0}}); ok(n2.cutO===0&&n2.penO&&n2.pen===B3_PEN,'큰 초과: 삭감 없이 신뢰만 '+JSON.stringify(n2));
+  const r=b3Of(G.user); ok(r,'준비: 올해 예산'); const o0=b3Left(G.user,'o'); r.cutO=2000; delete r.cutO0; const c0=__rngCalls(); b3Daily(); b3Daily(); ok(r.cutO===0&&r.cutO0===2000&&Math.abs(b3Left(G.user,'o')-o0)<=1,'옛 삭감 돌려받음 '+b3Left(G.user,'o')+'/'+o0); ok(__rngCalls()===c0,'RNG 없음');
+  const t=team(G.user); t.indie=true; r.cutO=700; delete r.cutO0; b3Daily(); ok(r.cutO===700,'독립구단은 그대로'); t.indie=false; });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

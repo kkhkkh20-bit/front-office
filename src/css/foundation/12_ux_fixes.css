@@ -848,3 +848,6 @@ button.ne-fn:hover{border-color:var(--acc,#6aa8ff)}.ne-fn.ret{opacity:.45;text-d
  #app .am-pfilt :is(.chips>button,.am-fsel){min-height:34px;height:34px;box-sizing:border-box}
  #app main.content :is(h2,h3,th,b,strong){word-break:keep-all}
 }
+
+/* review 12-05 (390px scout center): the table was cut at the panel edge with no scroll */
+@media(max-width:699px){.tf-scg{overflow-x:auto;max-width:100%}}

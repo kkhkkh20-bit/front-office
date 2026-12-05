@@ -561,3 +561,11 @@ td.num.warn{color:var(--warn,#d90)} td.num.bad{color:var(--bad,#c33)}
 .sdiff-d{flex-basis:100%;text-align:right;font-size:12px;color:var(--muted)}
 /* owner 12-01 디자인 점검: 휴대폰 달력에서 '외 1건'이 있는 주만 줄이 110px로 늘어 칸 높이가 들쭉날쭉했다. 칸 높이를 고정 */
 @media (max-width:600px){ .cal-c{height:96px;overflow:hidden} }
+
+/* review 12-05 (390px home): a long club title squeezed the button and the label wrapped to "진행하 / 기"; keep the label on one line and let the date line shrink */
+.goset .continue .cl b{white-space:nowrap}.goset .continue .cl i{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.tcash-in{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.tcash-in input[type=range]{flex:1 1 160px;min-width:0}.tcash-in input[type=number]{width:72px}
+
+/* owner 12-05: fixed layout takes widths from the first row (thead), so the label column was a full third on phones */
+.pl-t tr>th:first-child{width:44px}
