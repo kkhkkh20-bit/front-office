@@ -375,7 +375,24 @@ function josaFix(root){ if(!root)return; const W=document.createTreeWalker(root,
 const NOLINK='a,button,[data-a],select,option,textarea,input,svg,script,style,.nolink,.kbar,.seg,.chips,.bnav,.sbar,.cast,label,.tcd';
 /* 표 머리 WAR·OPS에 용어 풀이(마우스를 올리면). 정렬 버튼을 막지 않게 title만 단다(플레이테스트 4 #14) */
 function glossTh(root){ if(typeof GLOSS==='undefined')return; for(const th of root.querySelectorAll('th')){ if(th.title)continue; const t=th.textContent.trim(); if(t==='WAR'||t==='OPS')th.title=GLOSS[t]; } }
-function autoLink(root){ try{ josaFix(root); }catch(e){} try{ glossTh(root); }catch(e){} if(!G||!root||UI.cast)return; const L=linkMap(); const W=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{ const v=n.nodeValue; if(!v||v.length<2||!/[가-힣A-Za-z]/.test(v))return NodeFilter.FILTER_REJECT; const pe=n.parentElement; if(!pe||pe.closest(NOLINK))return NodeFilter.FILTER_REJECT; return L.re1.test(v)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT; }});
+/* cafe 12-05 rename: text written before the player renamed a club (news, mail, logs, fan posts) still holds the old name. Display only:
+   swap a club's former names (G.tnOld from applyTeamNames, and postseason name snapshots taken before the rename) for its current name.
+   Names a club really had in an earlier season (closed G.tnames entry: in-game rebrand or relocation) and any name in use now are left alone. Runs before josaFix. */
+let _tnA={k:null,re:null,m:null};
+function tnAliasMap(){ if(!G||!G.teams)return null; const k=JSON.stringify([G.teams.map(t=>[t.city,t.nick,t.disp||'',t.abbr||'']),G.tnOld||null,(G.history||[]).length,G.year,!!(G.ps&&G.ps.names),!!(G.last&&G.last.ps)]);
+  if(_tnA.g===G&&_tnA.k===k)return _tnA; const cand={}, add=(tid,v)=>{ if(!v||String(v).length<2||!G.teams[tid])return; (cand[v]=cand[v]||new Set()).add(+tid); };
+  const closed=(tid,y)=>((G.tnames&&G.tnames[tid])||[]).some(x=>x.y1!=null&&x.y0<=y&&x.y1>=y);
+  for(const tid in (G.tnOld||{}))for(const v of G.tnOld[tid]||[])add(tid,v);
+  const snap=(P,y)=>{ if(!P||!P.names)return; y=Number.isInteger(P.y)?P.y:y; for(const tid in P.names){ const n=P.names[tid]; if(!n||closed(+tid,y))continue; add(tid,tfull(n)); add(tid,tnick(n)); add(tid,n.nick); } };
+  try{ snap(G.ps,G.year); for(const h of G.history||[])snap(h.ps,h.y); if(G.last)snap(G.last.ps,G.last.y); }catch(e){}
+  const now=[]; for(const t of G.teams)now.push(tfull(t),tnick(t),t.nick); for(const tid in (G.tnames||{}))for(const x of G.tnames[tid]||[])if(x.y1!=null)now.push(tfull(x),tnick(x),x.nick);
+  const m={}; for(const v in cand){ if(cand[v].size!==1||now.some(n=>n&&(n===v||n.includes(v))))continue; const tid=[...cand[v]][0]; m[v]=/\s/.test(v)?tfull(G.teams[tid]):tnick(G.teams[tid]); }
+  const keys=Object.keys(m).sort((a,b)=>b.length-a.length).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
+  _tnA={g:G,k,m,re:keys.length?new RegExp(`(^|[^가-힣A-Za-z0-9])(${keys.join('|')})(?![A-Za-z0-9])`,'g'):null}; return _tnA; }
+function tnAliasTxt(v){ const A=tnAliasMap(); if(!A||!A.re||v==null)return v; return String(v).replace(A.re,(x,pre,a)=>pre+A.m[a]); }
+function tnAliasScrub(root){ const A=tnAliasMap(); if(!A||!A.re||!root)return; const W=document.createTreeWalker(root,NodeFilter.SHOW_TEXT); const L=[]; let n; while((n=W.nextNode())){ A.re.lastIndex=0; if(A.re.test(n.nodeValue))L.push(n); }
+  for(const t of L){ const pe=t.parentElement; if(pe&&/^(SCRIPT|STYLE|TEXTAREA|INPUT)$/.test(pe.tagName))continue; const nv=tnAliasTxt(t.nodeValue); if(nv!==t.nodeValue)t.nodeValue=nv; } }
+function autoLink(root){ try{ tnAliasScrub(root); }catch(e){} try{ josaFix(root); }catch(e){} try{ glossTh(root); }catch(e){} if(!G||!root||UI.cast)return; const L=linkMap(); const W=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{ const v=n.nodeValue; if(!v||v.length<2||!/[가-힣A-Za-z]/.test(v))return NodeFilter.FILTER_REJECT; const pe=n.parentElement; if(!pe||pe.closest(NOLINK))return NodeFilter.FILTER_REJECT; return L.re1.test(v)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT; }});
   const list=[]; let n; while((n=W.nextNode()))list.push(n); for(const t of list){ const sp=document.createElement('span'); const pe=t.parentElement; sp.innerHTML=linkify(esc(t.nodeValue),!!(pe&&(pe.closest('[data-person]')||(UI.tab==='staff'&&!pe.closest('[data-player-ctx]')))),L,pe&&pe.closest('[data-self-name]')?.dataset.selfName); const f=document.createDocumentFragment(); while(sp.firstChild)f.appendChild(sp.firstChild); t.parentNode.replaceChild(f,t); } }
 const lk=t=>linkify(esc(lgTxt(t))); /* stored news/wire/mail text from old saves may hold real league names: show fictional names (owner 11-24) */
 /* Display-only scrub of real league trademarks (owner 11-24, lgTxt in 01b_league_lv). Old saves keep display text and keys

@@ -153,6 +153,11 @@ function newGame(userTid,o){ buildWorld(); if(o&&o.real)realStartApply(); if(o&&
 /* ===== 구단 이름 바꾸기 =====
    기본은 가상 구단이다. 플레이어가 별칭을 직접 바꿀 수 있다(연고지는 고정). 표시 이름 disp(14자)·약칭 abbr(6자)은 선택: 있으면 화면에 '연고지 별칭' 대신 보인다(tfull·tnick). 실제 구단명처럼 바꾸는 것도 플레이어 몫. 엠블럼·구단색은 원래 구단 기준 그대로.
    L: [{id,city,nick,disp?,abbr?}] (disp·abbr가 없는 항목은 그대로 둔다). 문제가 있으면 이유 문자열, 없으면 '' */
+/* cafe 12-05 rename: news, mail and logs written before a rename keep the old club name as text. Remember the names a club had before the
+   player renamed it (G.tnOld[tid], newest last, display only: the UI swaps them to the current name, 00_core tnAliasScrub). Not during buildWorld
+   (the new-game preset is applied before anything is written). No RNG. */
+function tnOldNote(t,n){ if(!t||typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD)return; const nf=tfull(n), nk=tnick(n), of=tfull(t), ok=tnick(t); if(of===nf&&ok===nk)return;
+  const O=(G.tnOld=G.tnOld||{}), L=(O[t.id]=O[t.id]||[]); for(const v of [of,ok,t.nick])if(v&&v!==nf&&v!==nk&&!L.includes(v))L.push(v); if(L.length>12)L.splice(0,L.length-12); }
 function applyTeamNames(L){ if(!G||!G.teams||!Array.isArray(L))return '바꿀 구단이 없습니다.'; const next=G.teams.map(t=>({id:t.id,city:t.city,nick:t.nick,disp:t.disp||'',abbr:t.abbr||''}));
   const bad=v=>/[<>&"'`]/.test(v);
   for(const x of L){ const n=next.find(t=>t.id===+x.id); if(!n)continue; const c=String(x.city??'').trim(), k=String(x.nick??'').trim();
@@ -161,7 +166,7 @@ function applyTeamNames(L){ if(!G||!G.teams||!Array.isArray(L))return '바꿀 �
     if('abbr' in x){ const a=String(x.abbr??'').trim(); if(a.length>6)return '약칭은 6자까지입니다.'; if(/\s/.test(a))return '약칭에는 띄어쓰기를 쓸 수 없습니다.'; if(bad(a))return '이름에 쓸 수 없는 기호가 있습니다.'; n.abbr=a; } }
   const full=next.map(tfull); if(new Set(full).size!==full.length)return '같은 이름의 구단이 둘 있습니다.'; if(new Set(next.map(t=>t.nick)).size!==next.length)return '별칭이 겹치는 구단이 있습니다(기사·기록에서 헷갈립니다).';
   const sh=next.map(tnick); if(new Set(sh).size!==sh.length)return '약칭이 겹치는 구단이 있습니다(순위표에서 헷갈립니다).';
-  for(const n of next){ const t=G.teams[n.id]; t.city=n.city; t.nick=n.nick; if(n.disp)t.disp=n.disp; else delete t.disp; if(n.abbr)t.abbr=n.abbr; else delete t.abbr; } return ''; }
+  for(const n of next){ const t=G.teams[n.id]; tnOldNote(t,n); t.city=n.city; t.nick=n.nick; if(n.disp)t.disp=n.disp; else delete t.disp; if(n.abbr)t.abbr=n.abbr; else delete t.abbr; } return ''; }
 /* ===== 구단 로고 바꾸기(사용자 2026-11-01 21:15) =====
    t.logo={emb 상징, c1 주색, c2 보조색(테두리), c3 바탕색, code 글자(대문자·숫자 3자), img 이미지(data:image png·jpeg·webp·gif, 64KB까지)}. 없으면 원래 로고.
    주색·보조색·바탕색은 구단 색(tpal)에도 쓰여 화면 강조색이 같이 바뀐다. 잘못된 값은 거절(이유 문자열), 문제없으면 '' */
@@ -173,7 +178,7 @@ function setTeamLogo(tid,patch){ const t=G&&G.teams&&G.teams[tid]; if(!t)return 
   if('code' in P){ const c=String(P.code??'').trim().toUpperCase(); if(c&&!/^[A-Z0-9]{1,3}$/.test(c))return '글자는 영문 대문자·숫자 3자까지입니다.'; L.code=c||null; }
   if('img' in P){ if(P.img!=null){ const s=String(P.img); if(!/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(s))return '이미지 파일(png·jpg·webp·gif)만 쓸 수 있습니다.'; if(s.length>64000)return '이미지가 너무 큽니다(64KB까지). 작게 줄여서 올려 주세요.'; L.img=s; } else delete L.img; }
   for(const k of Object.keys(L))if(L[k]==null)delete L[k]; if(Object.keys(L).length)t.logo=L; else delete t.logo; return ''; }
-function resetTeamNames(){ if(!G||!G.teams)return; for(const t of G.teams){ const d=TEAM_DEF[t.id]; if(d){ t.city=d.city; t.nick=d.nick; } delete t.disp; delete t.abbr; } }
+function resetTeamNames(){ if(!G||!G.teams)return; for(const t of G.teams){ const d=TEAM_DEF[t.id]; if(d){ tnOldNote(t,{city:d.city,nick:d.nick}); t.city=d.city; t.nick=d.nick; } delete t.disp; delete t.abbr; } }
 
 /* 시작 세계 전력 고르기(사용자 11-12 "평준화"): 무작위로 만든 선수단은 표본 운만으로도 구단 전력 차가 커서(구단 전력 표준편차 1.3~2.4)
    첫해부터 승률 .65 대 .32가 나왔다. 가장 센 구단과 가장 약한 구단 사이에서 같은 자리(투수끼리·같은 포지션 타자끼리) 주전급 선수를 맞바꿔

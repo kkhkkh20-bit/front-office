@@ -189,6 +189,7 @@
       "src/engine/media/80_media_day.js",
       "src/engine/media/81_fan_talk.js",
       "src/engine/media/81b_fan_polls.js",
+      "src/engine/media/81c_fan_leaks.js",
       "src/engine/media/81_fan_pulse.js",
       "src/engine/media/88_truck_protest.js",
       "src/engine/career/82_team_build.js",
