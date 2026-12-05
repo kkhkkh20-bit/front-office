@@ -99,12 +99,13 @@ function obRetireEvents(list){ const L=list.filter(o=>o&&o.mine&&(o.ys>=3)).sort
     const opts=[{l:rn?'레전드 은퇴식과 영구결번 (1억)':leg?'레전드 은퇴식 (5천만)':'은퇴식 열어 주기 (2천만)',fx:rn?`${ob.no}번 영구결번. 팬 여론이 크게 오르고, 훗날 구단으로 돌아올 가능성이 커집니다.`:'팬 여론이 오르고, 훗날 구단으로 돌아올 가능성이 커집니다.'}];
     if(stay)opts.push({l:`은퇴식 + ${stay}`,fx:`은퇴식을 열어 주고(비용 같음) 구단에 남깁니다.${ob.path==='scout'?' 스카우트 자리가 꽉 차 있으면 한 자리를 비워 둘 때까지 후보 맨 앞에 둡니다.':''}`}); /* 둘 다(커뮤니티 요청 11-07) */
     if(stay)opts.push({l:stay,fx:ob.path==='coach'?'코치 후보에 우선 협상 대상으로 올라옵니다(연봉 20% 할인).':ob.path==='scout'?'빈자리가 있으면 바로 스카우트로 합류합니다.':'우리 프런트에서 일하며 경력을 쌓습니다. 언젠가 다른 구단 단장이 될 수도 있습니다.'});
+    let dn=null,dni=-1; if(!rn){ try{ const rec=(G.legends||[]).find(r=>r.pid===ob.fid&&!r.retNo&&!r.canRetNo), b=rec&&retNoBasisAt(rec,G.user), c=b&&retDiscCheck(b,G.user); if(c&&c.ok){ dn='p'+rec.pid; dni=opts.length; const tu=team(G.user); opts.push({l:`레전드 은퇴식과 구단 지정 영구결번 (${money(RET_DISC.cash)})`,fx:`기준(WAR ${c.rule.war})에는 못 미치지만 구단 재량으로 ${b.no}번을 결번합니다. ${retDiscFxText(c.grade,!!(tu&&tu.indie))}. ${RET_DISC.win}년에 ${RET_DISC.cap}명까지.`}); } }catch(x){} } /* discretionary retirement (cafe 12-05): never the default pick */
     opts.push({l:'조용히 보내 주기',fx:`${OBPATH[ob.path]}의 길을 스스로 찾습니다.`});
-    evNew('ret',`${ob.name} 은퇴`,`${ob.name}(${ob.pos}, ${ob.age}세)이(가) 은퇴합니다. 우리 구단에서 ${ob.ys}시즌 · WAR ${ob.mineWar}. 은퇴 후 ${ob.path==='media'?'해설위원 제안을 받았다고 합니다':`${OBPATH[ob.path]}의 길을 생각하고 있습니다`}${ob.aim?` (${ob.aim==='mgr'?'언젠가 감독':'언젠가 단장'}을 꿈꿉니다)`:''}.`,opts,{from:ob.name,face:'ob:'+ob.id,data:{ob:ob.id,rn:ob.canRetNo,leg,stay:!!stay,combo:!!stay},def:retDef(ob,leg,rn,opts),key:leg||rn||ob.ys>=5,exp:10}); ob.retEv={leg,rn:ob.canRetNo??null}; } }
+    evNew('ret',`${ob.name} 은퇴`,`${ob.name}(${ob.pos}, ${ob.age}세)이(가) 은퇴합니다. 우리 구단에서 ${ob.ys}시즌 · WAR ${ob.mineWar}. 은퇴 후 ${ob.path==='media'?'해설위원 제안을 받았다고 합니다':`${OBPATH[ob.path]}의 길을 생각하고 있습니다`}${ob.aim?` (${ob.aim==='mgr'?'언젠가 감독':'언젠가 단장'}을 꿈꿉니다)`:''}.`,opts,{from:ob.name,face:'ob:'+ob.id,data:{ob:ob.id,rn:ob.canRetNo,leg,stay:!!stay,combo:!!stay,...(dn?{dn,dni}:{})},def:retDef(ob,leg,rn,opts),key:leg||rn||ob.ys>=5,exp:10}); ob.retEv={leg,rn:ob.canRetNo??null}; } }
 /* 은퇴 결정의 기본안(기한·비서): 영구결번 대상·레전드 급(우리 구단 8시즌 이상 또는 WAR 12 이상)과 우리 구단 5시즌 이상은 은퇴식(결번 대상이면 결번 포함), 그보다 짧으면 조용히 보내 주기.
    5시즌 이상·레전드 급은 비서에게 넘어가지 않는다(evOwn·key). 자금이 모자라면 은퇴식 처리에서 결번→은퇴식만→조용히 순서로 물러난다(피드백 11-18) */
 function retDef(ob,leg,rn,opts){ return rn||leg||ob.ys>=5?0:opts.length-1; }
-EVH.ret={ pick(e,i){ const ob=(G.ob||[]).find(o=>o.id===e.data.ob); if(!ob)return ''; if(e.data.combo){ if(i===1){ const ce={...e,data:{...e.data,combo:false}},a=EVH.ret.pick(ce,0), b=EVH.ret.pick({...e,data:{...e.data,combo:false}},1); if(ob.ceremony!==G.year)e.pick=2; else e.actualChoice={i:1,l:evChoiceLabel(ce,0)+' + '+e.opts[2].l,cost:ce.retOutcome?.cost??0,retNo:!!ob.retNo}; /* 자금이 모자라 은퇴식을 못 열면 구단에 남기기만 */ return a+' '+b; } if(i>=2)i--; } const t=team(G.user); const L=e.opts.length;
+EVH.ret={ pick(e,i){ const ob=(G.ob||[]).find(o=>o.id===e.data.ob); if(!ob)return ''; if(e.data.dn&&i===e.data.dni)return retDiscCer(e,ob); if(e.data.combo){ if(i===1){ const ce={...e,data:{...e.data,combo:false}},a=EVH.ret.pick(ce,0), b=EVH.ret.pick({...e,data:{...e.data,combo:false}},1); if(ob.ceremony!==G.year)e.pick=2; else e.actualChoice={i:1,l:evChoiceLabel(ce,0)+' + '+e.opts[2].l,cost:ce.retOutcome?.cost??0,retNo:!!ob.retNo}; /* 자금이 모자라 은퇴식을 못 열면 구단에 남기기만 */ return a+' '+b; } if(i>=2)i--; } const t=team(G.user); const L=e.opts.length;
     if(i===0){ const cw=fanCashWhy(e.data.leg?50:20); if(cw){ if(e.opts&&e.opts.length)e.pick=e.opts.length-1; return `은퇴식을 열지 못해 조용히 보내 드렸습니다. ${cw}`; } /* 자금 부족(독립구단): 조용히 보내 주기로 */
       let r='', note=''; const n0=(G.retNos||[]).length; if(e.data.rn!=null){ const cw2=fanCashWhy(100); if(cw2)note=`영구결번 행사까지 열 자금이 부족해 은퇴식만 열었습니다(결번은 구단 역사에서 따로 지정할 수 있습니다). `; else r=retireNumber(e.data.rn); } const rn=(G.retNos||[]).length>n0; /* 지정이 거절되면(이미 쓰인 번호 등) 일반 은퇴식 비용만, 결번 표시 없이(검수 11-09zz) */ const cost=rn?100:e.data.leg?50:20; e.retOutcome={cost,retNo:rn,ceremony:true}; if(e.data.rn!=null&&!rn)e.actualChoice={i:0,l:`${e.data.leg?'레전드 은퇴식':'은퇴식'} (${money(cost)})`,cost,retNo:false}; ledgerMe('etc',cost); ob.bond+=rn?30:20; ob.ceremony=G.year;
       if(rn)ob.retNo=true; const f=rn?5:e.data.leg?3:1; G.pr.fan=clamp(G.pr.fan+f,0,100);
@@ -115,6 +116,16 @@ EVH.ret={ pick(e,i){ const ob=(G.ob||[]).find(o=>o.id===e.data.ob); if(!ob)retur
       if(ob.path==='scout'){ const s=obScout(ob); if(scCount()<scoutMax()){ s.since=G.day; G.scouts.push(s); return `${ob.name}이(가) 스카우트로 합류했습니다.`; } G.scoutMarket.unshift(s); return '스카우트 자리가 꽉 차서 후보 명단에 올렸습니다.'; }
       ob.alt={k:'front',tid:G.user,t:`${tfull(t)} 프런트`}; return `${ob.name}이(가) 우리 프런트에서 일을 시작합니다.`; }
     return ''; } };
+/* Discretionary pick at retirement: legend ceremony + '구단 지정' number for one 1억 total. Falls back to the plain ceremony if funds or the check fail. */
+function retDiscCer(e,ob){ const n0=(G.retNos||[]).length, cw=fanCashWhy(RET_DISC.cash); let r='';
+  if(!cw)r=retireNumberDisc(e.data.dn,{cer:true}); const rn=(G.retNos||[]).length>n0;
+  if(!rn){ const a=EVH.ret.pick({...e,data:{...e.data,rn:null,combo:false,dn:null},opts:[]},0);
+    if(ob.ceremony!==G.year){ if(e.opts&&e.opts.length)e.pick=e.opts.length-1; delete e.actualChoice; return `${cw?'구단 지정 결번 행사를 열 자금이 부족합니다. ':r?r+' ':''}${a}`; } /* the plain ceremony was refused too: no ceremony claim (review 12-05 P3) */
+    const cost=e.data.leg?50:20; e.actualChoice={i:0,l:`${e.data.leg?'레전드 은퇴식':'은퇴식'} (${money(cost)})`,cost,retNo:false}; return `${cw?'구단 지정 결번 행사까지 열 자금이 부족해 은퇴식만 열었습니다. ':r?r+' ':''}${a}`; }
+  ledgerMe('etc',RET_DISC.cash); ob.ceremony=G.year; e.retOutcome={cost:RET_DISC.cash,retNo:true,ceremony:true,disc:true}; const t=team(G.user);
+  news('선수',`${tfull(t)} ${ob.name} 레전드 은퇴식, ${ob.no}번 구단 지정 영구결번`,`${ob.ys}시즌 동안 뛴 ${ob.name}의 은퇴식이 열렸습니다. 구단은 기준에 못 미친 기록에도 그의 번호를 남기기로 했습니다.`,1,{fanW:0});
+  try{ chron('honor',`${ob.name} 레전드 은퇴식 · ${ob.no}번 구단 지정 영구결번`,null,G.user,{source:'legcer:'+ob.id}); }catch(x){}
+  return `${r} 은퇴식 비용 포함 ${money(RET_DISC.cash)}.`; }
 /* 은퇴식을 열지 않고 보낸 우리 선수(조용히·비서·기한 처리): 그 겨울(다음 시즌 개막 전)까지 OB 화면에서 한 번 열 수 있다. 비용·효과는 결정 메일의 은퇴식과 같다(피드백 11-18) */
 /* 예전 저장(이 패치 전에 이미 처리된 결정)은 남아 있는 은퇴 결정 기록에서 읽는다(저장은 바꾸지 않음) */
 function obRetEv(ob){ if(!ob)return null; if(ob.retEv)return ob.retEv; const e=(G.evs||[]).find(x=>x.k==='ret'&&x.data&&x.data.ob===ob.id&&!x.void); return e?{leg:!!e.data.leg,rn:e.data.rn??null}:null; }
