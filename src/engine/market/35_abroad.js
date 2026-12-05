@@ -221,8 +221,26 @@ function ovsRetPostSal(p,a){ const ls=p.sal||MIN_SAL, d=ovsRetDom(p); return rou
 function ovsRetImpFloor(p){ const q=p&&p.retAsk; if(!q)return MIN_SAL; return round5(Math.min(q.sal,Math.max(MIN_SAL,q.ls??p.sal??MIN_SAL,q.sal*RET_IMP_F))); }
 function ovsRetImpSal(p){ const q=p&&p.retAsk; if(!q)return MIN_SAL; const L=(q.ng&&q.ng.log||[]).filter(x=>x&&x.w==='구단'&&Number.isFinite(x.a)), last=L.length?L[L.length-1].a:0; return round5(Math.min(q.sal,Math.max(ovsRetImpFloor(p),last))); }
 /* FA clock: ovsRetY = the offseason he came back; FA from the offseason 4 seasons later (same arithmetic as the re-FA gap after lastFA) */
-function ovsRetLock(p,y){ return !!p&&p.ovsRetY!=null&&(y??G.year)-p.ovsRetY<RET_FA_N; }
-function ovsRetFaLeft(p,cs){ return p&&p.ovsRetY!=null?p.ovsRetY+RET_FA_N-cs+1:0; }
+/* Review C1205-03: the clock counts credited service after the return, not calendar years. ovsRetSv = service days at return (svc*145+svcD, the svcCredit ledger incl. partial-day carry); a season of 145 registered days (or carried days reaching 145) is one season back.
+   Saves without ovsRetSv (ovsRetSvFix not run yet) keep the calendar arithmetic. */
+function ovsSvcDays(p){ return (p.svc||0)*145+(p.svcD||0); }
+function ovsRetMark(p,y){ if(p.ovsRetY==null){ p.ovsRetY=y; p.ovsRetSv=ovsSvcDays(p); } }
+function ovsRetN(p){ return p.ovsRetSv!=null?Math.max(0,Math.floor((ovsSvcDays(p)-p.ovsRetSv)/145)):null; }
+function ovsRetLock(p,y){ if(!p||p.ovsRetY==null)return false; const n=ovsRetN(p); return n!=null?n<RET_FA_N:(y??G.year)-p.ovsRetY<RET_FA_N; }
+function ovsRetFaLeft(p,cs){ if(!p||p.ovsRetY==null)return 0; const n=ovsRetN(p); return n!=null?Math.max(0,RET_FA_N-n):p.ovsRetY+RET_FA_N-cs+1; }
+/* In-season FA preview (faUpcoming, before this season is credited): 0 = free after this season's credit as it stands, 1 = free only if the remaining regular-season days are registered, 2 = still locked. Mirrors svcCredit (+min(days,145), or +145 by the no-ledger rule) */
+function ovsRetLockUp(p){ if(!p||p.ovsRetY==null)return 0; if(p.ovsRetSv==null)return ovsRetLock(p,G.year)?2:0; const cur=ovsSvcDays(p), need=p.ovsRetSv+RET_FA_N*145, c=G.cal;
+  if(G.regTrk!==G.year)return cur+(faSvcOk(p)?145:0)>=need?0:2; const n=regN(p); if(cur+Math.min(145,n)>=need)return 0;
+  const left=c?Math.max(0,(c.end||G.day)-Math.max(G.day,(c.open||G.day)-1)):0; return cur+Math.min(145,n+left)>=need?1:2; }
+/* seasons still needed before the returnee can file (0 = free); used by player voice/mood lines */
+function ovsRetYLeft(p){ if(!p||p.ovsRetY==null)return 0; const n=ovsRetN(p); return n!=null?Math.max(0,RET_FA_N-n):Math.max(0,p.ovsRetY+RET_FA_N-G.year); }
+/* Old saves (load repair, no RNG, idempotent): rebuild the baseline from completed seasons since the return. A season counts when the game's own no-ledger service rule (faSvcOk legacy branch: 1군 85 G/260 PA, pitchers 40 G/270 outs/16 GS) is met;
+   carried partial days are treated as pre-return (conservative: they do not shorten the clock). */
+function ovsRetSvFix(){ let n=0; const lastR=G.rolled===G.year?G.year:G.year-1;
+  for(const p of Object.values(G.players||{})){ if(!p||p.ovsRetY==null||p.ovsRetSv!=null)continue; let k=0;
+    for(let y=p.ovsRetY+1;y<=lastR;y++){ const h=seasonTotal(p,y,'1군'); if(h&&(p.isP?((h.g||0)>=40||(h.outs||0)>=270||(h.gs||0)>=16):((h.g||0)>=85||(h.pa||0)>=260)))k++; }
+    k=Math.min(k,p.svc||0); p.ovsRetSv=((p.svc||0)-k)*145+(p.svcD||0); n++; }
+  return n; }
 /* No agreement: one-year imposed salary (salary-arbitration-like). The player stays with the club; mood, loyalty and a salary grievance by the gap */
 function ovsRetImpose(p){ const q=p&&p.retAsk; if(!q||p.team!=null||p.retFrom==null)return ''; const tid=p.retFrom, ask=q.sal, s=ovsRetImpSal(p), g=ask>0?clamp((ask-s)/ask,0,1):0;
   q.sal=s; q.yrs=1; q.imp=1; q.ask0=ask; const res=ovsBackSign(p,true); if(p.team!==tid)return res;
@@ -236,7 +254,7 @@ function ovsRetImpose(p){ const q=p&&p.retAsk; if(!q||p.team!=null||p.retFrom==n
 function ovsRetRelease(p,why){ const q=p&&p.retAsk; if(!q||p.team!=null)return; const tid=p.retFrom, t=team(tid), v=ovr(p), star=v>=60, good=v>=52;
   if(t&&Number.isFinite(t.trust)&&good)t.trust=clamp(t.trust-(star?3:1),0,100);
   if(tid===G.user&&!G.unemp&&good)news('선수',`${tshort(tid)}, ${p.name} 보류권 해제`,`${tshort(tid)}이(가) 해외에서 돌아온 ${p.name}의 보류권을 풀었습니다. 다른 구단이 보상 없이 데려갈 수 있습니다.${star?' 팬들 사이에서 거센 비판이 나옵니다.':''}`,star?-3:-1,{ref:p.id,fanW:star?1.5:1});
-  if(p.ovsRetY==null)p.ovsRetY=q.by??G.year; /* the 4-season FA clock runs wherever he plays */ ovsBackFree(p,why||'보류권 해제(임의 해지): 다른 구단과 계약할 수 있습니다.'); }
+  ovsRetMark(p,q.by??G.year); /* the 4-season FA clock runs wherever he plays */ ovsBackFree(p,why||'보류권 해제(임의 해지): 다른 구단과 계약할 수 있습니다.'); }
 /* 조정 제안(카페 11-21: 요구가 협상 불가였다): 한 번, 연봉 10% 낮춰 제안. 선수 애착·기분이 높을수록 받는다(씨앗 난수, 우리·AI 같은 식). 거절해도 원래 요구는 남는다 */
 const ovsCntSal=q=>round5(Math.max(MIN_SAL,q.sal*.9));
 function ovsCntP(p){ initPers(p); return clamp(.45+((p.pers.loy??10)-10)*.03+((p.mor??60)-60)/100,.15,.85); }
@@ -270,7 +288,7 @@ function ovsBackStateFix(){ for(const p of Object.values(G.players||{})){ if(!p.
 function ovsBackExpired(p){ return !!p?.retAsk&&G.day>(p.retAsk.exp??0); }
 function ovsBackReady(p){ if(!p?.retAsk)return false; if(p.team!=null){ ovsBackStale(p); return false; } if(ovsBackExpired(p)){ if(ovsRetPost(p)&&!WORLD_BUILD&&p.retFrom!=null)ovsRetImpose(p); else ovsBackFree(p,'해외 복귀 우선협상 기한 만료'); return false; } /* cafe 12-03: posting returnee is not freed by the deadline; one-year imposed salary */ return p.retFrom!=null; }
 /* 해외 복귀 선수: 원소속 구단 우선협상 */
-function ovsBackSign(p,imp){ if(imp?!(p&&p.retAsk&&p.team==null&&p.retFrom!=null):!ovsBackReady(p))return '이미 정리되었거나 기한이 지난 복귀 요청입니다.'; const q=p.retAsk, tid=p.retFrom, post=ovsRetPost(p); ovsBackMarketClear(p); delete p.retMin; p.team=tid; p.sal=q.sal; p.yrs=q.yrs; p.cyrs=q.yrs; p.faC=true; p.ext=post&&q.yrs>1; if(post&&q.yrs<=1){ p.faC=false; p.yrs=1; delete p.cyrs; } /* 포스팅 복귀는 FA가 아니다(카페 11-17): 원소속 구단과 비FA 다년계약(류현진 2024 한화 8년·김광현 2022 SSG 4년), 1년이면 보류 선수 연봉 계약. 계약이 끝나면 FA 연차(등록 연수)로 FA인지 정한다. 해외 FA 복귀는 예전처럼 FA 계약 */ if(post&&!WORLD_BUILD&&p.ovsRetY==null)p.ovsRetY=q.by??G.year; /* cafe 12-03: FA only after 4 seasons back (ovsRetLock) */ p.relT=null; p.ctT=tid; p.e1=false; /* 예전 저장본 보관 데이터의 1군 등록 상태도 지운다: 복귀 뒤 등록은 엔트리 조정이 정한다 */ story(p,`${q.lg} 생활을 마치고 ${tname(tid)} 복귀(${q.why?q.why+' · ':''}${q.imp?'연봉 합의 불발 · 구단 결정 ':post?(q.yrs>1?'비FA 다년계약 ':'연봉 계약 '):''}${q.yrs}년 연 ${money(q.sal)}${q.imp&&q.ask0?' · 요구 연 '+money(q.ask0):''})`,'move');
+function ovsBackSign(p,imp){ if(imp?!(p&&p.retAsk&&p.team==null&&p.retFrom!=null):!ovsBackReady(p))return '이미 정리되었거나 기한이 지난 복귀 요청입니다.'; const q=p.retAsk, tid=p.retFrom, post=ovsRetPost(p); ovsBackMarketClear(p); delete p.retMin; p.team=tid; p.sal=q.sal; p.yrs=q.yrs; p.cyrs=q.yrs; p.faC=true; p.ext=post&&q.yrs>1; if(post&&q.yrs<=1){ p.faC=false; p.yrs=1; delete p.cyrs; } /* 포스팅 복귀는 FA가 아니다(카페 11-17): 원소속 구단과 비FA 다년계약(류현진 2024 한화 8년·김광현 2022 SSG 4년), 1년이면 보류 선수 연봉 계약. 계약이 끝나면 FA 연차(등록 연수)로 FA인지 정한다. 해외 FA 복귀는 예전처럼 FA 계약 */ if(post&&!WORLD_BUILD)ovsRetMark(p,q.by??G.year); /* cafe 12-03: FA only after 4 seasons back (ovsRetLock) */ p.relT=null; p.ctT=tid; p.e1=false; /* 예전 저장본 보관 데이터의 1군 등록 상태도 지운다: 복귀 뒤 등록은 엔트리 조정이 정한다 */ story(p,`${q.lg} 생활을 마치고 ${tname(tid)} 복귀(${q.why?q.why+' · ':''}${q.imp?'연봉 합의 불발 · 구단 결정 ':post?(q.yrs>1?'비FA 다년계약 ':'연봉 계약 '):''}${q.yrs}년 연 ${money(q.sal)}${q.imp&&q.ask0?' · 요구 연 '+money(q.ask0):''})`,'move');
   mvLog('해외 복귀',p,null,tid,`${q.lg} ${q.n}년 뒤 복귀${q.why?'('+q.why+')':''} · ${q.yrs}년 연 ${money(q.sal)}`,q.sal*q.yrs); wire('해외',q.imp?`${p.name}, ${tshort(tid)}와 복귀 연봉 합의 불발 · 구단 결정 1년 연 ${money(q.sal)}로 잔류`:`${p.name}, ${tshort(tid)}와 ${q.yrs}년 연 ${money(q.sal)} 복귀 계약`,{tid,ref:p.id}); if(tid===G.user&&!q.imp)news('선수',`${p.name}, 친정 복귀`,`${q.lg}에서 ${q.n}년을 뛰고 돌아왔습니다.${q.why?` ${q.why}했습니다.`:''} 연봉 ${money(q.sal)} · ${q.yrs}년 계약.`,2,{ref:p.id,fanW:1.5});
   const res=q.imp?`${p.name}: 합의하지 못해 구단 결정 1년 연 ${money(q.sal)}으로 남습니다.`:`${p.name}과(와) ${q.yrs}년 연 ${money(q.sal)}에 복귀 계약을 했습니다.`; ovsBackClose(p,res,q.imp?null:0); delete p.retAsk; delete p.retFrom; return res; }
 function ovsBackFree(p,why){ if(!p?.retAsk)return; if(p.team!=null){ ovsBackStale(p); return; } const tid=p.retFrom, post=ovsRetPost(p); ovsBackClose(p,why||'해외 복귀 우선협상을 마치고 자유계약 선수로 풀립니다.',1); ovsBackMarketClear(p); p._retQ=p.retAsk; delete p.retAsk; delete p.retFrom; p.team=null; if(tid!=null&&p._retQ)p.retOwn={tid,sal:p._retQ.sal,until:G.day+365}; /* cafe 11-30 (폰세형 그립다): the home club that let priority talks lapse (often while clearing cap room) may still sign him as a free agent, but only at his full return ask for a year (was a 1-year ban). Blocks decline-then-sign-cheap, same rule for every club */ if(p.isP==null)return; const q0=p._retQ; wire('해외',`${p.name}, ${tshort(tid)}와 복귀 계약 불발 · ${post?'보류권을 풀어 ':''}자유계약 선수로`,{tid,ref:p.id}); /* 포스팅 복귀 선수는 원소속 구단이 보류권을 풀어 줘야(방출) 다른 구단과 계약할 수 있다(카페 11-17) */ try{ toFree(p,why||'해외 복귀 우선협상 불발'); }catch(e){} if(q0){ p.sal=Math.max(p.sal||0,Math.round(q0.sal*.85)); p.retMin={sal:Math.round(q0.sal*.85),until:G.day+120}; } delete p._retQ; } /* 다른 구단도 복귀 요구액에 가깝게 줘야 한다(검수 11-07: 최저연봉 근처 영입) */
