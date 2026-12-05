@@ -15419,6 +15419,22 @@ T('[12-05u 해외 진출 의사] 미국 제안을 받은 드래프트 대상은 
 T('[12-05u 소식함 옵션 칸] 소식 줄은 목록 폭을 다 쓰고, 옵션 버튼 자리는 첫 머리 줄에만 둔다(태블릿 오른쪽 빈 띠)',()=>{ const css=__src1122('src/css/inbox/13_inbox.css'), js=__src1122('src/ui/media/19_inbox.js');
   const rules=css.split('}').map(x=>x.trim()).filter(x=>x.includes('padding-right')&&x.includes('ibx')); const bad=rules.filter(x=>{ const sel=x.split('{')[0], v=(x.split('padding-right:')[1]||'').trim(); return v!=='0'&&!/ibx-pinh|button\\.ibx-day|\\.ibx-opt/.test(sel.split(',').pop()); });
   ok(!bad.length,'머리 줄 밖에 오른쪽 여백: '+bad.join(' | ')); ok(/\\.ibx-lw>\\.ibx-list \\.ibr\\{width:100%/.test(css),'소식 줄 전체 폭 규칙 없음'); ok(js.includes('function ibOptPad(')&&css.includes('var(--ibx-opt-w,84px)'),'옵션 폭 맞춤 없음'); });
+T('[12-05a 아마 카드] 아마추어 위험도 라벨과 이유는 같은 목록(riskWhy)에서 나오고, 확신은 관찰 횟수·스카우트 정확도로 정한다(관찰 1회에 확신 높음 없음) · 주 난수 호출 수 그대로',()=>{ const {p}=oe659_setup(); const sc=G.scouts[1]; sc.skill=5; G.scouts=[sc];
+  const look=q=>{ const r0=__rngCalls(); const rp=scoutReport(q), c=amConf(q,rp), R=amRisk(q,rp), V=draftView(q,rp), W=riskWhy(q,rp); ok(__rngCalls()===r0,'표시 계산이 주 난수를 씀'); return {rp,c,R,V,W}; };
+  let L=look(p); ok(L.rp.ofp==null&&L.R.lv==='판단 불가'&&L.rp.risk==='판단 불가','관찰 0회인데 위험도 판단: '+L.R.lv+'/'+L.rp.risk);
+  obsAdd(p,G.user,1); L=look(p); ok(L.rp.ofp!=null,'준비 실패: 관찰 1회 후 평가 없음'); ok(L.c==='낮음'&&L.V.conf==='낮음','능력 5 스카우트라도 관찰 1회면 확신 낮음이어야: '+L.c+' (오차 '+L.rp.sd.toFixed(2)+', 오차만 보면 '+DC_CONF(L.rp.sd)+')');
+  ok(L.W.some(x=>/평가 확신 낮음/.test(x)),'확신 낮음인데 위험 이유에 없음'); ok(L.R.lv!=='낮음'&&L.rp.risk===L.R.lv,'이유가 있는데 위험도 '+L.R.lv+' / 보고서 '+L.rp.risk);
+  obsAdd(p,G.user,2); L=look(p); ok(L.c!=='높음','관찰 3회에 확신 높음');
+  obsAdd(p,G.user,5); L=look(p); ok(L.c===DC_CONF(L.rp.sd),'관찰 8회면 오차 구간 그대로여야: '+L.c+' vs '+DC_CONF(L.rp.sd));
+  /* every evaluated prospect: label, reasons, confidence line up */
+  const Q=G.draftClass.map(id=>G.players[id]).filter(q=>q&&q.prospect).slice(0,60); let n=0;
+  Q.forEach((q,i)=>{ q.region=p.region; q.area=p.area; delete q.gmSeen; delete q.gmObs; if(q.amObs)delete q.amObs[G.user]; if(i%7)obsAdd(q,G.user,i%7); if(i%11===0)q.amInj='팔꿈치 수술(2학년)';
+    const {rp,c,R,V,W}=look(q); if(rp.ofp==null){ ok(R.lv==='판단 불가','평가 없는 후보의 위험도 '+R.lv); return; } n++;
+    ok(rp.risk===R.lv,q.name+': 보고서 위험도 '+rp.risk+' / 이유 기준 '+R.lv); ok((R.lv==='낮음')===(W.length===0),q.name+': 위험도 '+R.lv+'인데 이유 '+JSON.stringify(W));
+    ok(R.txt===(W.length?W.join(' · '):'뚜렷한 위험 요인 없음'),'위험 설명이 이유 목록과 다름'); ok(V.conf===c,'성장 전망 확신과 카드 확신이 다름');
+    ok(W.some(x=>/평가 확신 낮음/.test(x))===(c==='낮음'),q.name+': 확신 '+c+'인데 위험 이유 '+JSON.stringify(W)); if(obsCount(q,G.user)<2)ok(c==='낮음',q.name+': 관찰 '+obsCount(q,G.user)+'회에 확신 '+c);
+    if(q.amInj)ok(R.lv==='높음'&&W.some(x=>/^건강/.test(x)),q.name+': 수술 이력인데 위험도 '+R.lv); });
+  ok(n>=20,'준비 실패: 평가된 후보 '+n+'명'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
