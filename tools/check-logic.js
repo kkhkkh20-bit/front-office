@@ -15284,6 +15284,25 @@ T('[12-05f perf] contractStart AI salary talks keep club payrolls between player
   ok(a===b,'contractStart differs with the payroll cache ('+a.length+' vs '+b.length+')'); ok(_faPC===null,'cache left on'); });
 T('[12-05f perf] capInfo/payYear inside an evaluation region (rosterMemo) are computed once and handed out as copies; values equal the uncached ones',()=>{ fresh(); const t=G.teams.find(x=>x.id!==G.user).id, y=sponSeason();
   const c0=capInfo(t), p0=payYear(t,y); rosterMemoOn(); try{ const a=capInfo(t); a.pay=-1; const b=capInfo(t); ok(JSON.stringify(b)===JSON.stringify(c0),'memo copy edited or differs: '+JSON.stringify(b)+' vs '+JSON.stringify(c0)); ok(payYear(t,y)===p0&&payYear(t,y)===p0,'payYear differs'); } finally{ rosterMemoOff(); } });
+T('[12-05f perf] AI legend invites: building a club legend list only on its two action days gives the same world as building every list every day (no main RNG)',()=>{ fresh(); const S=JSON.stringify(G);
+  const old=()=>{ if(!G.cal)return; const o=dobj(G.day); for(const t of G.teams){ if(t.id===ME())continue; const Ls=clubLegends(t.id).filter(L=>!L.busy); if(!Ls.length)continue;
+    const cd=G.cal.open+7+Math.floor(legU('legAiCerD',t.id+':'+G.year)*Math.max(1,G.cal.end-G.cal.open-30));
+    if(G.day===cd&&legU('legAiCer',t.id+':'+G.year)<.55)legInviteDo(t.id,Ls[0].id,'cer');
+    if(o.m===1&&o.d===20&&legU('legAiCamp',t.id+':'+G.year)<((t.cash||0)>3000?.4:.2)){ const L=Ls[Math.floor(legU('legAiCampW',t.id+':'+G.year)*Ls.length)%Ls.length]; legInviteDo(t.id,L.id,'camp'); } } };
+  const days=[KD(1,20),KD(3,3)]; for(const t of G.teams)days.push(G.cal.open+7+Math.floor(legU('legAiCerD',t.id+':'+G.year)*Math.max(1,G.cal.end-G.cal.open-30)));
+  let acted=0; for(const d of [...new Set(days)]){ const run=f=>{ G=JSON.parse(S); migrateDraft(); G.day=d; const r0=__rngCalls(); withRng(rngHash('legendDay',G.year,G.day),f); ok(__rngCalls()===r0,'main RNG used'); return JSON.stringify(G); };
+    const a=run(old), b=run(legAiInvites); ok(a===b,'legend invites differ on day '+dstr(d)); if(a!==run(()=>{}))acted++; }
+  G=JSON.parse(S); migrateDraft(); ok(days.length>2&&acted>0,'no invite happened on the checked days (acted '+acted+')'); });
+T('[12-05f perf] overseas game day: per-league grouping (ovrPeopleByClub) gives each club the same people, lineup and strength as the full scans',()=>{ fresh(); let n=0;
+  for(const lg of OVL_LGS){ const M=ovrPeopleByClub(lg); for(let c=0;c<OVL_C[lg].length;c++){ const base=M.get(c)||[];
+      ok(JSON.stringify(ovrLineupPeople(lg,c,base))===JSON.stringify(ovrLineupPeople(lg,c)),'people differ '+lg+c); ok(JSON.stringify(ovrClubLineup(lg,c,base))===JSON.stringify(ovrClubLineup(lg,c)),'lineup differs '+lg+c);
+      const keep=G.ovr.lineups; delete G.ovr.lineups; try{ ok(JSON.stringify(ovrClubLineup(lg,c,base))===JSON.stringify(ovrClubLineup(lg,c)),'derived lineup differs '+lg+c); } finally{ if(keep)G.ovr.lineups=keep; }
+      _ovgC={k:null}; _ovgIdx=null; const a=JSON.stringify(ovgTeam(lg,c)); _ovgC={k:null}; _ovgIdx={lg,m:null}; let b; try{ b=JSON.stringify(ovgTeam(lg,c)); } finally{ _ovgIdx=null; _ovgC={k:null}; } ok(a===b,'strength differs '+lg+c); n++; } }
+  ok(n>20,'clubs checked '+n); });
+T('[12-05f perf] weekly bond mood count without coach links equals the count from the full bond list; links still resolve outside it',()=>{ fresh(); let n=0, any=0;
+  for(const p of Object.values(G.players)){ if(p.team==null||p.foreign)continue; const full=bondAt(p,p.team,['dong','sun','hoo','tch','pup','fam']).length; const m=bondMoodWk(p);
+    ok(m===(full&&bondOn()?Math.round(Math.min(BD_MOR_CAP,full*BD_MOR)*100)/100:0),'mood differs for '+p.id); n++; if(full)any++; }
+  ok(_bdNoLink===false,'flag left on'); ok(n>100&&(any>0||!bondOn()),'players '+n+' with bonds '+any); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
