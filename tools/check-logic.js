@@ -11818,8 +11818,9 @@ T('[카페 11-25 선수 화면] 연장 협상 입구는 canExtend와 같은 조�
   const own=playersOf(G.user).find(p=>canExtend(p)), ai=playersOf(1).find(p=>!p.foreign&&!p.prospect), fr=playersOf(G.user).find(p=>p.foreign);
   ok(own&&F.pfExtBtn(own).includes('data-a="jump" data-v="ext"'),'우리 선수 연장 협상 단추 없음');
   ok(ai&&F.pfExtBtn(ai)==='','다른 구단 선수에게 연장 협상 단추'); if(fr)ok(F.pfExtBtn(fr)==='','외국인 선수에게 연장 협상 단추');
-  const sh=__src1122('src/ui/players/39_player_sheet.js'), i=sh.indexOf('<div id="s-ext"></div>'), j=sh.indexOf('if(canExtend(p))parts.push(',i);
-  ok(i>0&&j>i&&sh.slice(i,j).includes('pf-ct-kv')&&sh.slice(i,j).includes('ctKvHtml(p)'),'관리 탭 연봉·계약 표가 다년계약 칸 앞(s-ext)에 없음');
+  /* old: empty <div id="s-ext"></div> followed by an inline pf-ct-kv card with ctKvHtml(p) -> new (owner 11-30): the s-ext id sits on the pfContractFrame card itself (39e_profile_tabs), which renders ctKvHtml(p) in its pf-ct-kv section */
+  const sh=__src1122('src/ui/players/39_player_sheet.js'), i=sh.indexOf('id="s-ext"'), j=sh.indexOf('if(canExtend(p))parts.push(',i), cfr=__fnSrc1122('src/ui/players/39e_profile_tabs.js','pfContractFrame');
+  ok(i>0&&j>i&&sh.slice(sh.lastIndexOf('parts.push(',i),j).includes('pfContractFrame(p)')&&sh.slice(sh.lastIndexOf('parts.push(',i),j).includes('pf-ct-kv')&&cfr.includes('pf-ct-kv')&&cfr.includes('ctKvHtml(p)'),'관리 탭 연봉·계약 표가 다년계약 칸 앞(s-ext)에 없음');
   ok(!sh.includes("['sum','요약']"),'요약 탭이 다시 생김');
   const rt=__src1122('src/ui/players/36_roster_tab.js'), ct=rt.slice(rt.indexOf("case 'sal':return"),rt.indexOf("case 'ct':return")); ok(ct.includes('!pub&&extSoon(p)')&&ct.includes('data-a="extOpen" data-v="'+D+'p.id}"'),'선수 명단 연봉 칸에 연장 협상 단추 없음'); });
 T('[카페 11-25 선수 화면] 선수 창 안의 그 선수 이름은 이름으로(동명이인) 잇지 않고, 능력 탭 시즌 통계는 열을 숨기지 않고 옆으로 민다 [선수화면1125]',()=>{ const D='$'+'{';
