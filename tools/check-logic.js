@@ -15230,6 +15230,12 @@ T('[12-05b 미계약 FA #67·#68] 미계약 FA도 외부 FA 영입 한도에 들
 T('[12-05b 2차 드래프트 복귀 옵션 #69] 정규시즌 뒤 의무 등록 미달로 돌아온 선수의 구단 연장 옵션을 바로 묻고, 같은 질문을 두 번 만들지 않는다',()=>{ const {U,A}=B3_1205(); G.day=G.cal.end; const p=domestic(A).find(q=>!q.foreign&&!q.isP); p.faC=true; p.yrs=1; p.ctT=A; p.cOpt={y:2,a:500,at:G.year};
   G.evs=[]; cOptAsk(); ok(!G.evs.some(e=>e.k==='copt'&&e.data.pid===p.id),'준비 실패: 다른 구단 선수에게 물음'); G.day++; const o={y:G.year-2,from:U,to:A,dt:A,fee:400,need:50,reg:0,rd:1}; sdBackDo(p,o,true);
   ok(p.team===U&&p.cOpt&&p.cOpt.y===2,'준비 실패: 복귀·옵션 승계 '+p.team); ok(G.evs.filter(e=>e.k==='copt'&&e.data.pid===p.id).length===1,'돌아온 선수의 옵션을 묻지 않음'); cOptAsk(); ok(G.evs.filter(e=>e.k==='copt'&&e.data.pid===p.id).length===1,'같은 옵션 질문을 두 번 만듦'); });
+T('[12-05b 예산 #70] 웨이버 양수도 연봉 예산을 본다: 남은 예산이 없으면 신청할 수 없고, 신청 뒤 예산이 모자라지면 결정일에 빠진다(AI도 같은 규칙, 난수 그대로)',()=>{ const {U,A}=B3_1205(); const mk=()=>{ const p=FREE_1205(); p.team=A; p.sal=600; p.yrs=2; p.faC=true; p.ctT=A; toFree(p,'테스트',0); return p; };
+  const p=mk(); ok(p.wv&&p.wv.ok,'준비 실패: 웨이버 공시 안 됨'); const S=b3Split(U); b3SplitSet(U,{p:0,o:S.o}); worldReset(); const left0=b3Row(U,'p').left; const r=wvClaim(p.id); ok(r.includes('연봉 예산')&&!p.wv.cl.includes(U),'연봉 예산 없이 웨이버 신청됨: '+r);
+  b3SplitSet(U,S); worldReset(); const q=mk(); ok(!wvPayWhy(U,q),'준비 실패: 예산이 있는데 막힘'); wvClaim(q.id); ok(q.wv.cl.includes(U),'준비 실패: 신청 안 됨'); b3SplitSet(U,{p:0,o:S.o}); worldReset();
+  for(const t of G.teams)G.sea.rec[t.id]={...(G.sea.rec[t.id]||{}),w:t.id===U?0:10,l:t.id===U?10:0}; const fa=wvWants; wvWants=()=>false; /* AI 신청은 이 시나리오 밖 */ const r0=__rngCalls(); try{ G.day=q.wv.end; wvDaily(); worldReset(); }finally{ wvWants=fa; }
+  ok(q.team!==U,'신청 뒤 연봉 예산이 모자라졌는데 결정일에 양수됨'); ok(b3Row(U,'p').left>=Math.min(0,left0),'연봉 예산이 음수 '+b3Row(U,'p').left);
+  const B=G.teams.find(t=>t.id!==U&&t.id!==A&&!t.indie).id, rB=b3Of(B); ok(rB,'준비 실패: AI 예산 없음'); const z=mk(); const before=capInfo(B).pay; rB.cutP=(rB.cutP||0)+Math.max(0,b3Allow(B,rB).p-before); worldReset(); ok(wvPayWhy(B,z).includes('연봉 예산'),'AI 구단은 연봉 예산 없이 양수 가능'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
