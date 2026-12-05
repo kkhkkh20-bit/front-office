@@ -15257,6 +15257,43 @@ T('[12-05b 40인 계획 #81] 같은 날 다른 저장을 불러오면 이전 세
   G=save; worldReset(); const r0=__rngCalls(); const got=[...r40Plan(c)]; const keep=R40_PLAN; R40_PLAN=null; const cold=[...r40Plan(c)]; R40_PLAN=keep; ok(__rngCalls()===r0,'난수를 씀'); ok(JSON.stringify(got.sort())===JSON.stringify(cold.sort())&&cold.includes(target),'불러온 세계가 이전 세계의 보호 계획을 씀'); });
 T('[카페 12-05 전역 선수 트레이드 요청] 시즌 6월 이후 전역(또는 복무 중)한 선수는 그해 1군 출전이 적어도 트레이드를 요청하지 않는다 · 일찍 전역한 선수는 그대로 (RNG 없음)',()=>{ fresh(); const p=Object.values(G.players).find(x=>x.team===G.user&&!x.isP); const y=G.year; const c0=__rngCalls();
   p.mil={done:true,unit:'상무',pf:dnum(y-2,12,10),pu:dnum(y,8,20)}; ok(treqMil(p,y)===true,'8월 전역은 제외'); p.mil={done:true,unit:'상무',pf:dnum(y-2,3,10),pu:dnum(y,3,1)}; ok(treqMil(p,y)===false,'3월 전역은 그대로'); p.mil={unit:'상무',from:dnum(y,6,10),until:dnum(y+1,12,9)}; ok(treqMil(p,y)===true,'복무 중 제외'); p.mil=null; ok(treqMil(p,y)===false,'미복무'); ok(__rngCalls()===c0,'RNG 없음'); });
+T('[12-05r 구단 지정 영구결번] 기준 미달 프랜차이즈 선수: 8시즌 이상·완화된 WAR 하한이면 구단 지정 후보, 자동 기준 선수·짧은 경력은 제외 [영구결번]',()=>{ fresh(); G.cfg=G.cfg||{}; G.retNos=[]; G.legends=[]; const U=G.user;
+  const mk=(pid,war,ys,no)=>{ const r={name:'선수'+pid,isP:false,pos:'유격수',y:G.year-1,age:37,seasons:ys,teams:[U],war,id:pid,pid,aw:[],awP:[],no,mineTid:U,retByTeam:{[U]:{war,ys,no}}}; G.legends.push(r); return r; };
+  G.cfg.retWar=40; const cafe=mk(912001,39.9,10,27); ok(!retNoCands().some(x=>x.r===cafe),'자동 기준(40·8시즌) 미달인데 자동 후보가 됨');
+  const d=retDiscCands().find(x=>x.r===cafe); ok(d&&d.c.ok&&d.c.grade==='love','10시즌 WAR 39.9가 구단 지정 후보(팬 지지)가 아님: '+JSON.stringify(d&&d.c));
+  G.cfg.retWar=60; ok(retDiscFloor(10,retNoRule())===30&&Math.abs(retDiscFloor(8,retNoRule())-39)<1e-9,'하한 식: 10시즌 50%, 8시즌 65%');
+  const d2=retDiscCands().find(x=>x.r===cafe); ok(d2&&d2.c.ok&&d2.c.grade==='ok','60 기준에서 39.9는 무난 등급이어야 함: '+JSON.stringify(d2&&d2.c));
+  const short=mk(912002,45,7,31), low8=mk(912003,38,9,32), auto=mk(912004,70,12,33); ok(!retDiscCands().some(x=>x.r===short),'7시즌 선수가 구단 지정 후보'); ok(!retDiscCands().some(x=>x.r===low8),'9시즌 WAR 38(하한 39) 선수가 후보');
+  ok(!retDiscCands().some(x=>x.r===auto)&&retDiscCheck(auto.retByTeam[U],U).auto,'자동 기준 선수가 구단 지정 후보에 섞임');
+  const other=mk(912005,40,11,34); other.tid=(U+1)%G.teams.length; ok(!retDiscCands().some(x=>x.r===other),'다른 구단 후보가 우리 구단 지정 후보로 섞임'); });
+T('[12-05r 구단 지정 영구결번] 지정하면 1억이 들고 등급에 따라 팬 여론·구단주 신뢰가 움직이며 결번 벽에 구단 지정으로 표시된다 [영구결번]',()=>{ fresh(); G.cfg=G.cfg||{}; G.cfg.retWar=60; G.retNos=[{name:'옛 전설',no:1,y:G.year-5}]; G.legends=[]; const U=G.user, t=team(U); t.indie=false; t.cash=5000; t.trust=60; G.pr.fan=50;
+  const mk=(pid,war,ys,no)=>{ const r={name:'선수'+pid,isP:false,pos:'유격수',y:G.year-1,age:37,seasons:ys,teams:[U],war,id:pid,pid,aw:[],awP:[],no,mineTid:U,retByTeam:{[U]:{war,ys,no}}}; G.legends.push(r); return r; };
+  const love=mk(912011,52,11,44), weak=mk(912012,31,10,45); const cur=domestic(U)[0]; cur.no=44; cur.noT=U;
+  const e0=G.spend.etc||0; const m=retireNumberDisc('p'+love.pid); ok(love.retNo&&G.retNos.some(r=>r.no===44&&r.disc&&r.grade==='love'),'지정 실패: '+m); ok((G.spend.etc||0)-e0===100,'비용 1억이 아님: '+((G.spend.etc||0)-e0));
+  ok(G.pr.fan>50&&t.trust===60,'팬 지지 등급 효과: 팬 '+G.pr.fan+' 신뢰 '+t.trust); const f1=G.pr.fan; ok(jno(cur)!==44,'그 번호를 쓰던 현역이 번호를 바꾸지 않음'); ok(/이미 영구결번|대상이 아닙니다/.test(retireNumberDisc('p'+love.pid)),'같은 선수를 두 번 지정');
+  const mails0=(G.mail||[]).length; const m2=retireNumberDisc('p'+weak.pid); ok(weak.retNo&&G.pr.fan<f1&&t.trust===57,'논란 등급 효과: '+m2+' 팬 '+G.pr.fan+' 신뢰 '+t.trust); ok((G.mail||[]).length>mails0||(G.mail||[]).some(x=>/구단주 의견/.test(x.subj||x.t||'')),'구단주 반대 메일이 없음');
+  const ob=__src1122('src/ui/career/08_ob_feats_abroad.js'), hi=__src1122('src/ui/career/27_history.js'), keep="r.preset?'시작 전 지정':r.y+'년 지정'", tag="r.disc?' · 구단 지정':''"; ok(ob.includes(keep)&&ob.includes(tag)&&hi.includes(keep)&&hi.includes(tag),'결번 벽·전체 구단 결번 화면에 구단 지정 표시가 없거나 기존 표시가 바뀜'); ok(ob.includes('data-a="retNoDisc"')&&__src1122('src/ui/actions/40d_actions_players_roster.js').includes("retNoDisc(v){ note('기록',retireNumberDisc(v))"),'OB 화면 구단 지정 버튼·액션이 없음'); });
+T('[12-05r 구단 지정 영구결번] 10년에 2명까지: 세 번째는 막히고 10년이 지나면 다시 열린다 · 자금이 모자라면 지정하지 않는다 [영구결번]',()=>{ fresh(); G.cfg=G.cfg||{}; G.cfg.retWar=60; G.retNos=[]; G.legends=[]; const U=G.user, t=team(U); t.indie=false; t.cash=5000;
+  const mk=(pid,war,ys,no)=>{ const r={name:'선수'+pid,isP:false,pos:'유격수',y:G.year-1,age:37,seasons:ys,teams:[U],war,id:pid,pid,aw:[],awP:[],no,mineTid:U,retByTeam:{[U]:{war,ys,no}}}; G.legends.push(r); return r; };
+  const a=mk(912021,50,11,61), b=mk(912022,49,11,62), c=mk(912023,48,11,63); retireNumberDisc('p'+a.pid); retireNumberDisc('p'+b.pid); const m=retireNumberDisc('p'+c.pid);
+  ok(!c.retNo&&/10년에 2명/.test(m),'한도를 넘어 지정됨: '+m); const row=retDiscCands().find(x=>x.r===c); ok(row&&!row.c.ok&&row.c.cap,'한도에 걸린 후보가 사유와 함께 보이지 않음');
+  const y0=G.year; G.year=y0+10; ok(retDiscCheck(c.retByTeam[U],U).ok,'10년이 지나도 다시 열리지 않음'); G.year=y0;
+  const d=mk(912024,47,11,64); G.retNos=[]; const etc0=G.spend.etc||0; t.cash=10; const cw=fanCashWhy(100); if(cw){ const m2=retireNumberDisc('p'+d.pid); ok(!d.retNo&&(G.spend.etc||0)===etc0,'자금이 모자란데 지정됨: '+m2); } });
+T('[12-05r 구단 지정 영구결번] AI도 같은 자격·한도를 쓰되 12시즌·기준 80% 이상만, 본 난수를 쓰지 않고 세계 생성 중에는 꺼진다 [영구결번]',()=>{ fresh(); G.cfg=G.cfg||{}; G.cfg.retWar=60; const A=G.teams.find(t=>t.id!==G.user).id; const p=playersOf(A).find(q=>!q.foreign); p.no=19; p.noT=A;
+  const O=G.orgT=G.orgT||{}; O[A]=O[A]||{}; O[A].retNos=[]; const r0=__rngCalls();
+  const picks=[]; for(let k=0;k<40;k++){ const y0=G.year; G.year=y0+k; picks.push(aiRetDiscPick(p,A,{war:50,ys:12})); G.year=y0; }
+  ok(__rngCalls()===r0,'AI 구단 지정 판단이 본 난수를 씀'); ok(picks.some(Boolean)&&!picks.every(Boolean),'AI 구단 지정이 늘 되거나 전혀 안 됨: '+picks.filter(Boolean).length+'/40');
+  const again=[]; for(let k=0;k<40;k++){ const y0=G.year; G.year=y0+k; again.push(aiRetDiscPick(p,A,{war:50,ys:12})); G.year=y0; } ok(JSON.stringify(again)===JSON.stringify(picks),'같은 선수·해에 결과가 달라짐(해시 난수가 아님)');
+  let any=false; for(let k=0;k<40;k++){ const y0=G.year; G.year=y0+k; any=any||aiRetDiscPick(p,A,{war:50,ys:11})||aiRetDiscPick(p,A,{war:47,ys:14}); G.year=y0; } ok(!any,'AI가 12시즌 미만·기준 80% 미만에게 구단 지정');
+  const W0=WORLD_BUILD; WORLD_BUILD=1; let wb=false; for(let k=0;k<40;k++){ const y0=G.year; G.year=y0+k; wb=wb||aiRetDiscPick(p,A,{war:50,ys:12}); G.year=y0; } WORLD_BUILD=W0; ok(!wb,'세계 생성 중에도 AI 구단 지정이 켜짐');
+  O[A].retNos=[{name:'a',no:1,y:G.year-1,disc:true},{name:'b',no:2,y:G.year-3,disc:true}]; let capd=false; for(let k=0;k<5;k++){ const y0=G.year; G.year=y0+k; capd=capd||aiRetDiscPick(p,A,{war:50,ys:12}); G.year=y0; } ok(!capd,'AI가 10년 2명 한도를 넘음');
+  ok(aiRetireNumbers.toString().includes('aiRetDiscPick')&&/disc:true/.test(aiRetireNumbers.toString()),'AI 은퇴 결번 처리에 구단 지정이 연결되지 않음'); });
+T('[12-05r 구단 지정 영구결번] 은퇴 결정에 구단 지정 선택지가 붙고(기본안 아님), 고르면 은퇴식과 함께 1억으로 결번된다 · 마이그레이션이 지우지 않는다 [영구결번]',()=>{ fresh(); G.cfg=G.cfg||{}; G.cfg.retWar=60; const U=G.user, t=team(U); t.indie=false; t.cash=5000; G.retNos=[]; const p=domestic(U).find(q=>!q.foreign&&!q.prospect); const pid=p.id;
+  G.legends=[{name:p.name,isP:false,pos:'유격수',y:G.year,age:37,seasons:11,teams:[U],war:40,id:pid,pid,aw:[],awP:[],no:23,mineTid:U,retByTeam:{[U]:{war:40,ys:11,no:23}}}];
+  const ob={id:'ob-1205r',fid:pid,name:'구단지정',pos:'유격수',age:37,no:23,mine:true,team:U,ys:11,mineWar:40,bond:0,path:'front',log:[],retY:G.year}; G.ob=(G.ob||[]).concat([ob]);
+  obRetireEvents([ob]); const e=G.evs.filter(x=>x.k==='ret'&&x.data.ob===ob.id).pop(); ok(e,'은퇴 결정 없음'); const di=e.data.dni; ok(e.data.dn==='p'+pid&&/구단 지정 영구결번/.test(e.opts[di].l)&&di===e.opts.length-2,'구단 지정 선택지가 조용히 보내 주기 바로 앞에 없음'); ok(e.def!==di,'구단 지정이 기본안');
+  const e0=G.spend.etc||0; const m=evPick(e.id,di); ok(G.retNos.some(r=>r.pid===pid&&r.no===23&&r.disc),'구단 지정 결번이 안 됨: '+m); ok((G.spend.etc||0)-e0===100&&ob.ceremony===G.year&&ob.retNo,'비용·은퇴식: '+((G.spend.etc||0)-e0));
+  retirementMigrate(); ok(G.retNos.some(r=>r.pid===pid&&r.disc)&&G.legends[0].retNo,'마이그레이션이 구단 지정 결번을 걷음'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
