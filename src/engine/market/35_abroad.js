@@ -234,11 +234,11 @@ function ovsRetLockUp(p){ if(!p||p.ovsRetY==null)return 0; if(p.ovsRetSv==null)r
   const left=c?Math.max(0,(c.end||G.day)-Math.max(G.day,(c.open||G.day)-1)):0; return cur+Math.min(145,n+left)>=need?1:2; }
 /* seasons still needed before the returnee can file (0 = free); used by player voice/mood lines */
 function ovsRetYLeft(p){ if(!p||p.ovsRetY==null)return 0; const n=ovsRetN(p); return n!=null?Math.max(0,RET_FA_N-n):Math.max(0,p.ovsRetY+RET_FA_N-G.year); }
-/* Old saves (load repair, no RNG, idempotent): rebuild the baseline from completed seasons since the return. A season counts when the game's own no-ledger service rule (faSvcOk legacy branch: 1군 85 G/260 PA, pitchers 40 G/270 outs/16 GS) is met;
-   carried partial days are treated as pre-return (conservative: they do not shorten the clock). */
+/* Old saves (load repair, no RNG, idempotent): yearly registration days are not kept, so seasons finished before this repair cannot be told apart. Every finished season since the return counts as credited (capped by svc):
+   the repair never relocks a clock the calendar rule had already run (cross review 12-05: an appearance-based guess relocked lightly used but fully registered players). Seasons after the repair need real credited service. */
 function ovsRetSvFix(){ let n=0; const lastR=G.rolled===G.year?G.year:G.year-1;
   for(const p of Object.values(G.players||{})){ if(!p||p.ovsRetY==null||p.ovsRetSv!=null)continue; let k=0;
-    for(let y=p.ovsRetY+1;y<=lastR;y++){ const h=seasonTotal(p,y,'1군'); if(h&&(p.isP?((h.g||0)>=40||(h.outs||0)>=270||(h.gs||0)>=16):((h.g||0)>=85||(h.pa||0)>=260)))k++; }
+    k=Math.max(0,lastR-p.ovsRetY);
     k=Math.min(k,p.svc||0); p.ovsRetSv=((p.svc||0)-k)*145+(p.svcD||0); n++; }
   return n; }
 /* No agreement: one-year imposed salary (salary-arbitration-like). The player stays with the club; mood, loyalty and a salary grievance by the gap */

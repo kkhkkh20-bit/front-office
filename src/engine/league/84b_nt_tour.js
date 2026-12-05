@@ -116,7 +116,7 @@ function ntRR(L){ const T=L.slice(); if(T.length%2)T.push(null); const n=T.lengt
 /* 대회 만들기: 소집일에 명단이 정해진 뒤 */
 /* 한국 대표 명단이 비었으면(발표 뒤 모두 빠짐·빈 발표) 소집일에 뽑을 수 있는 실제 선수로 다시 뽑는다(검수 11-17 #216: 대체 선수만으로 전 경기를 치르고 금·은메달).
    그래도 경기를 꾸릴 수 없으면(ntKrReady) 한국 경기는 몰수패다. 난수를 쓰지 않는다(ntSquad: 감독 눈은 해시) */
-function ntAutoSquad(N){ if((N.ids||[]).some(id=>G.players[id])||(N.ovs||[]).length)return 0; let S=[]; try{ S=ntSquad(N.k,N.ref||[]); }catch(err){} if(!S.length)return 0; const e=NT_EV[N.k], to=KD(e.to[0],e.to[1]);
+function ntAutoSquad(N){ if((N.ids||[]).some(id=>G.players[id])||(N.ovs||[]).length)return 0; let S=[]; try{ ntMgrLive(); S=ntSquad(N.k,N.ref||[]); }catch(err){} /* appoint first: the shared-RNG slot main used here (ntSquad->ntVal->ntMgr) now that reads no longer appoint */ if(!S.length)return 0; const e=NT_EV[N.k], to=KD(e.to[0],e.to[1]);
   N.ids=S.map(x=>x.id); N.wild=S.filter(x=>x.wild).map(x=>x.id); N.bk=Object.assign(N.bk||{},Object.fromEntries(S.map(x=>[x.id,ntBucket(G.players[x.id])]))); N.auto=G.day;
   for(const id of N.ids){ const p=G.players[id]; p.ntFrom=G.day; p.ntAway=to; p.e1=false; }
   try{ if(N.ids.some(id=>G.players[id].team===G.user))ntShortGuard(G.day); }catch(err){}
