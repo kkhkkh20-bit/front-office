@@ -15236,6 +15236,13 @@ T('[12-05b 예산 #70] 웨이버 양수도 연봉 예산을 본다: 남은 예�
   for(const t of G.teams)G.sea.rec[t.id]={...(G.sea.rec[t.id]||{}),w:t.id===U?0:10,l:t.id===U?10:0}; const fa=wvWants; wvWants=()=>false; /* AI 신청은 이 시나리오 밖 */ const r0=__rngCalls(); try{ G.day=q.wv.end; wvDaily(); worldReset(); }finally{ wvWants=fa; }
   ok(q.team!==U,'신청 뒤 연봉 예산이 모자라졌는데 결정일에 양수됨'); ok(b3Row(U,'p').left>=Math.min(0,left0),'연봉 예산이 음수 '+b3Row(U,'p').left);
   const B=G.teams.find(t=>t.id!==U&&t.id!==A&&!t.indie).id, rB=b3Of(B); ok(rB,'준비 실패: AI 예산 없음'); const z=mk(); const before=capInfo(B).pay; rB.cutP=(rB.cutP||0)+Math.max(0,b3Allow(B,rB).p-before); worldReset(); ok(wvPayWhy(B,z).includes('연봉 예산'),'AI 구단은 연봉 예산 없이 양수 가능'); });
+T('[12-05b 대출 #71] 원금을 다 미리 갚아도 남은 이자는 저장·불러오기 뒤에도 남고 앞으로의 지출 전망에 보이며, 결산에서 낸 뒤에만 사라진다(수리는 난수 없이 여러 번 같아야)',()=>{ const {U}=B3_1205(); const t=team(U); t.indie=true; delete t.b3; delete t.loans; worldReset(); b3Of(U);
+  const l=loanTake(U,'bank',1000,3); ok(typeof l!=='string','준비 실패: '+l); G.day+=90; loanRepay(U,l.id,1000); const y=sponSeason(), day=loanSetDay(y); const d0=loanDue(U,y,day).int; ok(d0>0,'준비 실패: 이자 없음');
+  const l2=loanTake(U,'bank',500,3); G.day+=30; loanRepay(U,l2.id,400); const dAll=loanDue(U,y,day);
+  G=JSON.parse(JSON.stringify(G)); worldReset(); const r0=__rngCalls(); loanMigrate(); const s1=JSON.stringify(team(U).loans); loanMigrate(); ok(__rngCalls()===r0,'수리가 난수를 씀'); ok(JSON.stringify(team(U).loans)===s1,'수리를 두 번 하면 달라짐');
+  const d1=loanDue(U,y,day); ok(d1.int===dAll.int&&d1.rep===dAll.rep,'불러온 뒤 이자·원금이 달라짐 '+JSON.stringify([dAll.int,d1.int,dAll.rep,d1.rep])); ok(team(U).loans.some(x=>x.id===l.id&&x.bal===0),'원금을 다 갚은 대출의 남은 이자가 지워짐');
+  const S=loanSched(U,[y,y+1]); ok(S.int[0]>=Math.round(team(U).loans.find(x=>x.id===l.id).accI),'전망에 남은 이자가 빠짐 '+S.int[0]);
+  loanSettle(team(U),y,day); ok(!(team(U).loans||[]).some(x=>x.id===l.id),'결산 뒤에도 다 갚은 대출이 남음'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
