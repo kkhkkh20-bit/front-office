@@ -9936,7 +9936,7 @@ T('[국사왕 11-18 교육리그] 가을 교육리그 자동 신청: 직접 켜�
   const m=G.mail.find(x=>x.subj===y+' 가을 교육리그 신청'); ok(m&&m.body.includes('맡기신 대로'),'안내에 자동 신청 결과 없음'); ok((G.autoLog||[]).some(x=>/교육리그/.test(x.t)),'자동 처리 기록 없음');
   const s1=G.spend.dev; G.day+=7; autoDaily(G.day); devRemindDaily(); ok(G.spend.dev===s1,'두 번 신청함');
   setFall(''); ok(G.fall.k===null,'불참 준비 실패'); ok(fallAutoApply()===''&&G.fall.k===null,'직접 정한 불참을 자동 신청이 바꿈');
-  const t=G.teams.find(x=>x.id!==G.user), c0=t.cash; t.cash=100; ok(fallFit(t.id,'jp')==='ul','미야자키 비용이 모자라면 울산'); t.cash=10; ok(fallFit(t.id,'ul')===null&&fallFit(t.id,'jp')===null,'돈이 모자라도 신청'); t.cash=5000; ok(fallFit(t.id,'jp')==='jp','돈이 넉넉하면 원하는 쪽'); t.cash=c0;
+  const t=G.teams.find(x=>x.id!==G.user), c0=t.cash; { const r3=b3Of(t.id); if(r3)r3.D+=Math.max(0,10000-b3Left(t.id,'o')); } /* 12-02 old->new (three budgets, 19d): an AI club needs the 운영비 left as well as the cash (opsFunds); by September this club had 30 left, so give it room and keep the cash as the binding limit under test */ t.cash=100; ok(fallFit(t.id,'jp')==='ul','미야자키 비용이 모자라면 울산'); t.cash=10; ok(fallFit(t.id,'ul')===null&&fallFit(t.id,'jp')===null,'돈이 모자라도 신청'); t.cash=5000; ok(fallFit(t.id,'jp')==='jp','돈이 넉넉하면 원하는 쪽'); t.cash=c0;
   ok(String(ovsAiPlan).includes('fallFit('),'AI 교육리그 신청이 같은 함수를 쓰지 않음'); ok(String(fallRoll).includes('fallPool('),'결과 계산과 안내 명단이 다름');
   takeBack('fall'); ok(!autoOn('fall'),'끄기 실패'); });
 /* [카페 11-18 지명권 트레이드] 1순위 지명권(소유자: 1순위는 진짜 희귀, AI는 줘봤자 6순위 이하)·미래 지명권. 실제 KBO 사례 기준은 96_pick_trade 주석 */
