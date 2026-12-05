@@ -26684,8 +26684,10 @@ function legInviteDo(tid,lid,k){ const L=clubLegends(tid).find(x=>x.id===lid), w
 function legendInvite(lid,k){ if(G.unemp)return '지금은 구단 단장이 아닙니다.'; return withRng(rngHash('legInv',G.day,lid,k),()=>legInviteDo(G.user,lid,k).msg); }
 /* AI: same rules, hash decisions. Ceremony once a season on a hash day, camp coach on 1/20 with odds by plan and cash */
 function legAiInvites(){ if(!G.cal)return; const o=dobj(G.day);
-  for(const t of G.teams){ if(t.id===ME())continue; const Ls=clubLegends(t.id).filter(L=>!L.busy); if(!Ls.length)continue;
+  for(const t of G.teams){ if(t.id===ME())continue;
     const cd=G.cal.open+7+Math.floor(legU('legAiCerD',t.id+':'+G.year)*Math.max(1,G.cal.end-G.cal.open-30));
+    if(G.day!==cd&&!(o.m===1&&o.d===20))continue; /* perf 12-05f: a club acts on two days a year; its legend list (pure, no RNG) is built only then */
+    const Ls=clubLegends(t.id).filter(L=>!L.busy); if(!Ls.length)continue;
     if(G.day===cd&&legU('legAiCer',t.id+':'+G.year)<.55)legInviteDo(t.id,Ls[0].id,'cer');
     if(o.m===1&&o.d===20&&legU('legAiCamp',t.id+':'+G.year)<((t.cash||0)>3000?.4:.2)){ const L=Ls[Math.floor(legU('legAiCampW',t.id+':'+G.year)*Ls.length)%Ls.length]; legInviteDo(t.id,L.id,'camp'); } } }
 /* camp effect at camp end: season form up a little for young players at the legend's position */
