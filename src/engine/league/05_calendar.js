@@ -16,7 +16,10 @@ const tradeDL=()=>KD(7,31), foreignDL=()=>KD(8,15);
 
 /* ===== 시즌 일정: 3연전·2연전, 월요일 휴식, 올스타 휴식기 ===== */
 /* 구단당 정규시즌 경기 수(구단 수에 따라) */
-function seasonG(){ const n=typeof G!=='undefined'&&G&&G.teams?seaTeams().length:10; return n<=10?144:n===11?140:132; }
+/* series lengths per opponent per round, by club count (one table for buildCalendar and seasonG, review C1205-04) */
+function calLens(n){ return n<=10?[3,3,3,3,2,2]:n===11?[3,3,2,2,2,2]:n<=13?[3,3,2,2,2]:[3,3,2,2]; }
+/* games per club = per-opponent games x opponents: 144/140/132/144/130/140/150 for 10..16 clubs. Clubs that join next season (t.born) are not counted until then (seaTeams) */
+function seasonG(){ const n=typeof G!=='undefined'&&G&&G.teams?seaTeams().length:10; return calLens(n).reduce((a,b)=>a+b,0)*(Math.max(2,n)-1); }
 /* 이번 시즌 일정에 든 구단(검수 11-17 #161): 11월 특별지명으로 들어온 신생 구단은 다음 시즌(t.born)부터 순위·경기 수 기준에 넣는다 */
 function seaTeams(y){ y=y??(G.sea&&G.sea.y)??G.year; return G.teams.filter(t=>!(t.born>y)); }
 /* 일정에 든 구단 수: 새로 만든 일정은 nt로 적어 두고, 예전 일정은 경기에서 센다 */
@@ -34,7 +37,7 @@ function buildCalendar(y){
   /* 시리즈 일정(KBO 방식, 사용자 11-11: 시리즈가 요일과 어긋나 2연전이 아무 때나 끼던 문제): 월요일 휴식, 3연전은 화~목·금~일, 2연전은 화·수/목·금/토·일.
      개막은 토·일 2연전, 2연전 주간은 주로 시즌 후반(올스타 뒤), 올스타 주간(화~일)은 쉰다. 시즌 중 임의 휴식일은 두지 않는다(우천 취소는 따로 재편성).
      구단 수에 따라(리그 확장): 10개 구단 상대별 16경기(144), 11개 구단 14경기(140, 라운드마다 한 구단 휴식), 12개 구단 12경기(132), 13개 구단 12경기(144), 14~16개 구단 10경기 */
-  const NT=typeof G!=='undefined'&&G&&G.teams&&G.teams.length?G.teams.length:10, LEN=NT<=10?[3,3,3,3,2,2]:NT===11?[3,3,2,2,2,2]:NT<=13?[3,3,2,2,2]:[3,3,2,2]; /* owner 12-04 (up to 16 clubs): 13 clubs 144 games, 14~16 clubs 10 per opponent (130/140/150) so the season still ends by early October */ /* 12구단도 2연전을 둔다: 3연전만이면 개막 토·일 2연전이 없어 개막일에 경기가 없었다(검수 11-17 #162) */
+  const NT=typeof G!=='undefined'&&G&&G.teams&&G.teams.length?G.teams.length:10, LEN=calLens(NT); /* owner 12-04 (up to 16 clubs): 13 clubs 144 games, 14~16 clubs 10 per opponent (130/140/150) so the season still ends by early October */ /* 12구단도 2연전을 둔다: 3연전만이면 개막 토·일 2연전이 없어 개막일에 경기가 없었다(검수 11-17 #162) */
   const T=NT%2?NT+1:NT; let arr=[...Array(T).keys()]; const rounds=[];
   for(let r=0;r<T-1;r++){ const pr=[]; for(let i=0;i<T/2;i++){ const x=arr[i], z=arr[T-1-i]; if(x<NT&&z<NT)pr.push([x,z]); } rounds.push(pr); arr=[arr[0],arr[T-1],...arr.slice(1,T-1)]; } /* 홀수면 가짜 구단(NT)과 짝지어진 구단이 그 라운드에 쉰다 */
   /* 같은 구장을 쓰는 두 구단은 같은 날 함께 홈경기를 하지 않는다(검수 11-17 #163): 라운드마다 두 구단 중 하나만 기본 홈이 되게 뒤집는다. 그날 쓰는 라운드는 모든 짝이 함께 뒤집히므로 어느 날도 겹치지 않는다 */
