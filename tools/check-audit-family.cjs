@@ -2,7 +2,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const root=path.resolve(__dirname,'..'),baseline=process.argv.includes('--baseline');
 function baseSource(f){try{return cp.execFileSync('git',['show','01ffefcf:'+f],{cwd:root,encoding:'utf8'});}catch(e){if(e.status===0&&e.stdout)return e.stdout;throw e;}}
 let engine=require('./build.cjs').build({root,write:false}).engine;
-if(baseline)for(const f of ['src/engine/career/33_ob.js','src/engine/players/83_stars.js','src/engine/media/22_club_history.js','src/engine/career/27_other_gms.js'])engine=engine.replace(fs.readFileSync(path.join(root,f),'utf8'),()=>baseSource(f));
+if(baseline)for(const f of ['src/engine/career/33_ob.js','src/engine/players/83_stars.js','src/engine/media/22_club_history.js','src/engine/career/27_other_gms.js'])engine=engine.replace(require('./lib/src-read.cjs').readSrc(root,f),()=>baseSource(f));
 // Fix only the commemorative-demand normal draw so the upper-tail regression is deterministic.
 engine=engine.replace('Math.exp(N(0,.35))','Math.exp(1.7)');
 new Function('assert','baseline',engine+String.raw`

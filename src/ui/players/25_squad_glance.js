@@ -5,8 +5,8 @@ function growDelta(p){ const g=G.ovr0&&G.ovr0.y===G.year?G.ovr0.m[p.id]:null; re
 /* 우리 팀에 어떻게 왔나: 쌓아 온 과정이 보이게 */
 function originOf(p){ if(!p||p.team!==G.user)return ''; if(p.foreign)return '외국인'; const nm=tname(G.user);
   const S=(p.story||[]).slice().reverse().find(x=>x.t&&x.t.includes(nm)&&(x.k==='move'||x.k==='draft'));
-  if(S){ const m=S.t.match(/(\d+)라운드/); if(S.t.includes('창단 드래프트'))return `창단 ${m?m[1]:''}R`; if(S.t.includes('신인 드래프트'))return `${String(S.y).slice(2)}신인 ${m?m[1]:''}R`; if(S.t.includes('트레이드'))return `${String(S.y).slice(2)} 트레이드`; if(S.t.includes('FA'))return `${String(S.y).slice(2)} FA`; }
-  if(p.draft&&p.draft.tid===G.user)return `${String(p.draft.y).slice(2)}신인 ${p.draft.rd===0?'우선':p.draft.rd+'R'}`;
+  if(S){ const m=S.t.match(/(\d+)라운드/); if(S.t.includes('창단 드래프트'))return `창단 ${m?m[1]:''}R`; if(S.t.includes('신인 드래프트'))return `${String(S.y).slice(2)}신인 ${m?m[1]+'R':S.t.includes('1차 지명')?'1차':S.t.includes('우선지명')?'우선':''}`; /* rd 0 stories have no 'N라운드': territorial = '1차', founding priority = '우선' (was a bare 'R') */ if(S.t.includes('트레이드'))return `${String(S.y).slice(2)} 트레이드`; if(S.t.includes('FA'))return `${String(S.y).slice(2)} FA`; }
+  if(p.draft&&p.draft.tid===G.user)return `${String(p.draft.y).slice(2)}신인 ${p.draft.terr?'1차':p.draft.rd===0?'우선':p.draft.rd+'R'}`; /* terr: territorial first pick */
   if(G.fd&&(G.fd.all||[]).includes(p.id))return '창단 배분'; return '자체 영입'; }
 /* 앞으로 몇 년의 예상 능력: 어리면 잠재 쪽으로, 31세부터 하락 */
 /* 선수별 장기 연봉표(OOTP식): 선수와 시즌을 교차해 확정액·협상 예상·FA·미계약을 구분한다. 복무 중 시즌은 지급하지 않는 게임 규칙을 따른다 */
@@ -16,7 +16,7 @@ function cgCell(p,k,Y){ const y=Y+k; const m=p.mil; const srv=m&&m.until&&dobj(m
   const tag=srv?' <i class="cg-m">복무</i>':due?' <i class="cg-m">입대 기한</i>':''; const fr=s=>s<3?.35:s<6?.55:s<faSvc(p)?.78:1;
   if(p.foreign)return k===0?{t:'fix',v:p.sal,h:`${money(p.sal)}`}:{t:'neg',v:0,h:'재계약 협상'};
   if(p.extNext){ if(k===0)return {t:'fix',v:Math.round(p.sal*payFrac(p,y)),h:`${money(p.sal)}${tag}`}; const elapsed=cgElapsed(p,Y+1,y); if(elapsed<p.extNext.years)return {t:'fix',v:Math.round(p.extNext.annual*payFrac(p,y)),h:`${money(p.extNext.annual)}${tag}`}; return elapsed===p.extNext.years?{t:'fa',v:0,h:'FA'}:{t:'none',v:0,h:'미계약'}; }
-  if(p.faC){ const n=Math.max(1,p.yrs||1), elapsed=cgElapsed(p,Y,y); if(elapsed<n)return {t:'fix',v:Math.round(p.sal*payFrac(p,y)),h:`${money(p.sal)}${tag}`}; return elapsed===n?{t:'fa',v:0,h:'FA'}:{t:'none',v:0,h:'미계약'}; }
+  if(p.faC){ const n=Math.max(1,p.yrs||1), elapsed=cgElapsed(p,Y,y); if(elapsed<n)return {t:'fix',v:Math.round(p.sal*payFrac(p,y)),h:`${money(p.sal)}${tag}`}; const rq=faRqHold(p)?faRqY(p):null; /* owner 12-04: short FA deal -> reserve until re-qualification */ if(rq!=null&&y<=rq){ const v=Math.max(MIN_SAL,round5(marketSal(projPlan(p,k)))); return {t:'est',v:Math.round(v*payFrac(p,y)),h:`~${money(v)} 보류${tag}`}; } return (rq!=null?y===rq+1:elapsed===n)?{t:'fa',v:0,h:'FA'}:{t:'none',v:0,h:'미계약'}; }
   const cy=ctrlYears(p); if(k===0)return {t:'fix',v:Math.round(p.sal*payFrac(p,y)),h:`${money(p.sal)}${tag}`};
   if(k<cy){ const e=round5(marketSal(projPlan(p,k))*Math.min(1,fr((p.svc||0)+k))); const v=Math.max(MIN_SAL,e); return {t:'est',v:Math.round(v*payFrac(p,y)),h:`~${money(v)}${tag}`}; }
   return k===cy?{t:'fa',v:0,h:`FA 예상${tag}`}:{t:'none',v:0,h:'미계약'}; }
@@ -36,10 +36,13 @@ function projPlan(p,k){ let o=ovr(p), a=p.age; const pot=Math.max(scoutReport(p)
    그해 7월(시즌 한가운데)에 복무 중이면 그 시즌 계획에서 뺀다. 아직 입대 일정이 없는 미필 선수는 기한 다음 해를 복무로 본다 */
 const planDueY=p=>milFree(p)?G.year+Math.max(0,27-p.age):null;
 function milOut(p,y){ if(milPeriod(p))return milOn(p,dnum(y,7,1)); const d=planDueY(p); if(d==null)return false; const from=dnum(d+1,1,20), day=dnum(y,7,1); return from<=day&&day<from+MIL_DAYS; }
+/* conversion option the manager also uses (makeLineup: no cross-group penalty inside the outfield or the 2B/SS/3B group) */
+const planConv=(p,pos)=>{ const OF=['LF','CF','RF'], IF=['2B','SS','3B']; return !!p&&!p.isP&&p.pos!==pos&&(OF.includes(p.pos)&&OF.includes(pos)||IF.includes(p.pos)&&IF.includes(pos)); };
 function planCol(k){ const Y=G.year, EX=new Set(G.plEx&&G.plEx.y===Y?G.plEx.ids:[]); const av=Object.values(G.players).filter(p=>p.team===G.user&&!(p.joinY>Y+k)&&(k===0||!EX.has(p.id))&&!milOut(p,Y+k));
     const leave=p=>p.foreign?(k>=1?'재계약':''):k>=ctrlYears(p)?'FA':planDueY(p)===Y+k?'입대 기한':''; const v=p=>projPlan(p,k);
     const bats=av.filter(p=>!p.isP), pits=av.filter(p=>p.isP); const used=new Set(), ln={}, bk={};
-    for(const pos of ['C','SS','2B','CF','3B','RF','LF','1B']){ const el=bats.filter(p=>!used.has(p.id)&&(p.pos===pos||(subsOf(p)||[]).includes(pos))).sort((a,b)=>(v(b)-(b.pos===pos?0:2))-(v(a)-(a.pos===pos?0:2))); if(el[0]){ ln[pos]=el[0]; used.add(el[0].id); } }
+    if(k===0){ let D=null; try{ D=depth(G.user).ln; }catch(e){} for(const pos of ['C','SS','2B','CF','3B','RF','LF','1B']){ const q=D&&D[pos], p=q&&bats.find(x=>x.id===q.id); if(p&&!used.has(p.id)){ ln[pos]=p; used.add(p.id); } } } /* this year starts from today's lineup: a converted outfielder playing CF is the CF (Codex review 12-02: current CF missing from the plan) */
+    for(const pos of ['C','SS','2B','CF','3B','RF','LF','1B']){ if(ln[pos])continue; const el=bats.filter(p=>!used.has(p.id)&&(p.pos===pos||(subsOf(p)||[]).includes(pos))).sort((a,b)=>(v(b)-(b.pos===pos?0:2))-(v(a)-(a.pos===pos?0:2))); if(el[0]){ ln[pos]=el[0]; used.add(el[0].id); } }
     { const r=bats.filter(p=>!used.has(p.id)).sort((a,b)=>v(b)-v(a)); if(r[0]){ ln.DH=r[0]; used.add(r[0].id); } }
     for(const pos of ['C','1B','2B','3B','SS','LF','CF','RF']){ const el=bats.filter(p=>!used.has(p.id)&&(p.pos===pos||(subsOf(p)||[]).includes(pos))).sort((a,b)=>v(b)-v(a)); if(el[0])bk[pos]=el[0]; }
     const sp=[...pits].sort((a,b)=>(v(b)+roleBias(G.user,b))-(v(a)+roleBias(G.user,a))).slice(0,5); const rp=pits.filter(p=>!sp.includes(p)).sort((a,b)=>v(b)-v(a)).slice(0,7);
@@ -125,8 +128,8 @@ function planFM(){ const Y=G.year; if(!G.plEx||G.plEx.y!==Y)G.plEx={y:Y,ids:[]};
   const posOf={}; for(const k in c.ln)posOf[c.ln[k].id]=k; let R=[];
   if(pos==='SP'){ R=c.sp.map((p,i)=>[p,`${i+1}선발`,1]); R.push(...c.pits.filter(p=>!c.sp.includes(p)).sort((a,b)=>c.v(b)-c.v(a)).slice(0,6).map(p=>[p,c.rp.includes(p)?'불펜':'후보',0])); }
   else if(pos==='RP'){ R=c.rp.map((p,i)=>[p,`불펜 ${i+1}`,1]); R.push(...c.pits.filter(p=>!c.rp.includes(p)&&!c.sp.includes(p)).sort((a,b)=>c.v(b)-c.v(a)).slice(0,6).map(p=>[p,'후보',0])); }
-  else { const can=p=>pos==='DH'||p.pos===pos||(subsOf(p)||[]).includes(pos), st=c.ln[pos], b=c.bk[pos]; if(st)R.push([st,'주전',1]); if(b)R.push([b,'백업',1]);
-    R.push(...c.bats.filter(p=>p!==st&&p!==b&&can(p)).sort((x,z)=>(c.v(z)-(z.pos===pos?0:2))-(c.v(x)-(x.pos===pos?0:2))).slice(0,8).map(p=>[p,posOf[p.id]?`${SLOTS_S[posOf[p.id]]} 주전`:'후보',0])); }
+  else { const can=p=>pos==='DH'||p.pos===pos||(subsOf(p)||[]).includes(pos), conv=p=>!can(p)&&planConv(p,pos), st=c.ln[pos], b=c.bk[pos]; if(st)R.push([st,'주전',1]); if(b)R.push([b,'백업',1]);
+    R.push(...c.bats.filter(p=>p!==st&&p!==b&&(can(p)||conv(p))).sort((x,z)=>(c.v(z)-(z.pos===pos?0:conv(z)?4:2))-(c.v(x)-(x.pos===pos?0:conv(x)?4:2))).slice(0,8).map(p=>[p,posOf[p.id]?`${SLOTS_S[posOf[p.id]]} 주전`:conv(p)?`${SLOTS_S[p.pos]||p.pos}→전환`:'후보',0])); }
   const W0=warn(c,pos), exL=G.plEx.ids.map(id=>G.players[id]).filter(Boolean);
   const row=([p,r,on])=>{ const T=potTierP(scoutReport(p),p);
     return `<tr class="${on?'':'sub'}"><td><span class="spn-role${on?' on':''}">${r}</span></td><td><div class="md-p">${avImg(p)}<div><button class="lnk" data-a="player" data-v="${p.id}">${esc(p.name)}</button><span>${esc(posLabel(p))} · ${p.age+sk}세${p.foreign?' · 외국인':''}</span></div></div></td>
@@ -162,10 +165,12 @@ function glanceRow(p,lab,own,lvl){ const rp=scoutReport(p); const y=G.year; cons
   const org=own?originOf(p):'';
   return `<button class="gl-r" data-a="player" data-v="${p.id}"><span class="gl-l">${lab}</span><span class="gl-a">${gt}</span>${avImg(p)}<span class="gl-m"><b>${esc(p.name)}${tag}</b><i>${posLabel(p)} · ${p.age}세 · ${money(p.sal)} · ${st}${org?` · <span class="org">${org}</span>`:''}</i></span><span class="gl-o">${rchipG(rp.cur,rp.exact)}</span></button>`; }
 /* 1군 투수진(선발 로테이션·불펜 보직)과 벤치: 전력 구성 화면에서 배치도 옆에 붙인다 */
-function glancePitch(tid){ const own=tid===G.user; const d=depth(tid); const R=(p,lab)=>glanceRow(p,lab,own,'1'); const roles=['마무리','필승조','필승조','추격조','추격조','롱릴리프','롱릴리프'];
+/* Bullpen role label (cafe 노르디 11-27): same default as the other pitching views (1st closer, 2nd-4th setup, rest mop-up) plus the GM's requested role (bproleOf). */
+function penRoleLab(tid,p,i){ const k=typeof bproleOf==='function'?bproleOf(tid,p):null; return k==='lr'?'롱릴리프':k==='mr'?'추격조':k==='su'&&i>0?'필승조':i===0?'마무리':i<4?'필승조':'추격조'; }
+function glancePitch(tid){ const own=tid===G.user; const d=depth(tid); const R=(p,lab)=>glanceRow(p,lab,own,'1');
   const order=orderList(d.start,tid), posOf={}; for(const k in d.ln)posOf[d.ln[k].id]=k; /* 1군 야수도 목록으로(사용자 피드백 11-07: 전력 구성에 1군 야수가 안 보임) */
   /* 야수 백업(벤치)은 타순 바로 아래: 스크롤하지 않고 주전과 백업을 함께 본다(카페 11-18). PC는 줄을 낮춰 한 칸에 담는다 */
-  return `<div class="gl1"><div class="eyebrow">1군 타순</div>${order.map((p,i)=>R(p,`${i+1} ${SLK[posOf[p.id]]||''}`)).join('')}${d.bench.length?`<div class="eyebrow">벤치 · 야수 백업 ${d.bench.length}명</div><div class="gl-chips gl-bench">${d.bench.map(p=>`<button class="lnk" data-a="player" data-v="${p.id}">${esc(p.name)}<i>${SLK[pSlot(p)]||posLabel(p)} ${rchipRep(scoutReport(p))}</i></button>`).join('')}</div>`:''}<div class="eyebrow">선발 로테이션</div>${d.sp.map((p,i)=>R(p,`${i+1}선발`)).join('')}<div class="eyebrow">불펜</div>${d.pen.slice(0,7).map((p,i)=>R(p,roles[i]||'불펜')).join('')}</div>`; }
+  return `<div class="gl1"><div class="eyebrow">1군 타순</div>${order.map((p,i)=>R(p,`${i+1} ${SLK[posOf[p.id]]||''}`)).join('')}${d.bench.length?`<div class="eyebrow">벤치 · 야수 백업 ${d.bench.length}명</div><div class="gl-chips gl-bench">${d.bench.map(p=>`<button class="lnk" data-a="player" data-v="${p.id}">${esc(p.name)}<i>${SLK[pSlot(p)]||posLabel(p)} ${rchipRep(scoutReport(p))}</i></button>`).join('')}</div>`:''}<div class="eyebrow">선발 로테이션</div>${d.sp.map((p,i)=>R(p,`${i+1}선발`)).join('')}<div class="eyebrow">불펜 ${d.pen.length}명</div>${d.pen.map((p,i)=>R(p,penRoleLab(tid,p,i))).join('')}</div>`; } /* every 1군 bullpen arm (cafe 노르디 11-27: slice(0,7) hid the 8th+ arms, usually 추격조) */
 /* 빠진 선수: 부상·징계와 대표팀 차출(playersOf는 차출 선수를 빼므로 따로 더한다, 검수 11-09zi) */
 const outList=tid=>playersOf(tid).filter(p=>!healthy(p)).concat(awayOf(tid).filter(p=>!milServing(p)));
 /* 2군 화면이 읽는 실제 2군 라인업: 올해 것만, 지금 1군·부상·차출·이적 선수는 뺀다(검수 11-09zi) */
@@ -188,7 +193,7 @@ function lineupCard(tid){
     return `<div class="lu" data-a="player" data-v="${p.id}" role="button" tabindex="0"><span class="lu-n">${i+1}</span>${avImg(p)}<div class="lu-m"><b>${esc(p.name)}${condChip(p)}</b><span class="lu-p"><span class="pp main${off?' off':''}">${POSS[pos]}</span>${off?`<i>본래 ${POSS[p.pos]}</i>`:''} <i>${hand(p)}</i></span><span class="lu-s">${bLine(p)}</span><span class="lu-u">${l10Text(p)?l10Text(p)+' · ':''}${useText(p)}</span></div>${tid===G.user?fatBar(p):(()=>{const r=scoutReport(p); return r.cur!=null?rchipG(r.cur,r.exact):'<span></span>';})()}</div>`; };
   const bench=d.bench.map(p=>`<div class="lu sm" data-a="player" data-v="${p.id}" role="button" tabindex="0">${avImg(p)}<div class="lu-m"><b>${esc(p.name)}${condChip(p)}</b><span class="lu-p">${posChips(p)}</span><span class="lu-s">${bLine(p)}</span><span class="lu-u">${useText(p)}</span></div></div>`).join('');
   return `<section class="card"><div class="row between"><h2 class="sec">${tid===G.user?'감독 라인업':'예상 라인업'}</h2><span class="small muted">${m?esc(m.name)+' 감독 · ':''}${tid===G.user&&G.policy?POL[G.policy.k].l+' 지시 · ':''}다음 경기 기준</span>${typeof lineupFieldToggle==='function'?lineupFieldToggle():''}</div>
-    ${UI.lufView==='field'&&typeof lineupFieldPanel==='function'?lineupFieldPanel(tid):`<div class="lus">${order.map(row).join('')}</div>
+    ${UI.lufView==='rest'&&tid===G.user&&typeof rrPanel==='function'?rrPanel(tid):UI.lufView==='field'&&typeof lineupFieldPanel==='function'?lineupFieldPanel(tid):`<div class="lus">${order.map(row).join('')}</div>
     ${bench?`<div class="eyebrow">벤치</div><div class="lus two">${bench}</div>`:''}`}
     <p class="small muted">타순과 수비 위치는 감독이 타격·수비 적합도로 정합니다. 노란 위치는 본래 포지션이 아닌 자리입니다. 출장 기록은 이번 시즌 실제 선발 기록입니다.</p></section>`;
 }

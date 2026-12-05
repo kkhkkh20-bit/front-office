@@ -53,7 +53,7 @@ function tryRun(){ const T=tryCur(); if(!T||T.ran)return; T.ran=G.day; T.ids=T.i
   const q=gmPlanAt(G.day); if(!G.unemp&&q&&q.k==='tryout'&&!q.done){ q.done=true; T.att[G.user]=1; }
   for(const t of G.teams)if(t.id!==ME()&&t.gm&&!t.gm.interim&&relU('tryatt'+T.y,t.id)<.5)T.att[t.id]=1; /* 다른 구단 단장도 절반쯤 직접 온다 */
   if(!G.unemp){ const L=T.ids.map(id=>G.players[id]).filter(p=>p&&tryKindOf(p)!=='ovs').map(p=>({p,e:tryEst(p,G.user)})).sort((a,b)=>tryVal(b.e,b.p)-tryVal(a.e,a.p)).slice(0,4);
-    mail('스카우트팀장',`트라이아웃 결과${T.att[G.user]?' · 단장 참관':''}`,`${T.ids.length}명이 테스트를 받았습니다.${T.att[G.user]?' 직접 보신 덕분에 평가가 더 정확합니다.':''}\n\n눈에 띈 선수\n${L.map(x=>`${x.p.name}(${posLabel(x.p)}, ${x.p.age}세, ${TRY_K[tryKindOf(x.p)]}) ${T.res[x.p.id]||''} · ${x.e.cw}`).join('\n')||'없음'}\n\n계약은 ${dmd(T.close)}까지입니다.`,{kind:'스카우트',acts:[{l:'트라이아웃',a:'go',v:'transfer:tryout'}]}); } }
+    mail('스카우트팀장',`트라이아웃 결과${T.att[G.user]?' · 단장 참관':''}`,`${T.ids.length}명이 테스트를 받았습니다.${T.att[G.user]?' 직접 보신 덕분에 평가가 더 정확합니다.':''}\n\n눈에 띈 선수\n${L.map(x=>`${x.p.name}(${posLabel(x.p)}, ${x.p.age}세, ${TRY_K[tryKindOf(x.p)]}) ${T.res[x.p.id]||''} · ${x.e.cw}`).join('\n')||'없음'}\n\n오늘부터 계약할 수 있고, 다른 구단은 내일부터 데려가기 시작합니다. 계약은 ${dmd(T.close)}까지입니다.`,{kind:'스카우트',imp:!WORLD_BUILD,acts:[{l:'트라이아웃',a:'go',v:'transfer:tryout'}]}); } } /* cafe 11-28: first signing day is a stop (imp, must) so multi-day advance does not skip it; AI signs from T.ran+1 (tryDaily), so the user gets this whole day first. Gated off in WORLD_BUILD */
 /* 구단 tid가 본 추정: 현재·성장 여지를 말로, 확신은 오차로. 단장이 직접 보면 오차 0.55배 */
 function trySd(p,tid){ const T=G.tryout, k=tryKindOf(p); let sd={vet:3.5,indie:6.5,ud:6,ovs:6.5}[k]||6;
   let f; if(tid===G.user){ const sk=(G.scouts||[]).reduce((a,s)=>Math.max(a,s.skill||0),0); f=SCOUT_SD[clamp(sk,0,5)]/SCOUT_SD[3]; } else f=((team(tid)||{}).scoutSd||6)/SCOUT_SD[3];
@@ -75,14 +75,14 @@ function tryWhy(p,tid,ys,noCap){ const T=tryCur(); if(!T||!p||!T.ids.includes(p.
   const k=tryKindOf(p); if(k==='ovs')return p.ovsWait?`해외 복귀 2년 유예 중이라 ${p.ovsWait}년 신인 드래프트로만 데려올 수 있습니다.`:`${tryDraftY(p)}년 신인 드래프트 참가 선수라 드래프트로만 데려올 수 있습니다.`;
   if(k!=='ud'&&!(T.ran&&G.day>=T.day))return `${dmd(T.day)} 테스트가 끝나야 계약할 수 있습니다.`; if(k==='ud'&&!ys)return '미지명 신인은 육성선수로만 계약할 수 있습니다.';
   if(G.day>T.close)return '계약 기간이 끝났습니다.';
-  if((p.relT===tid&&G.day-(p.relD??-999)<365)||(p.relBan&&p.relBan[tid]>G.day))return '방출한 구단은 1년 동안 다시 계약할 수 없습니다.';
+  if((p.relT===tid&&G.day-(p.relD??-999)<365)||(p.relBan&&p.relBan[tid]>G.day&&!retOwnMin(p,tid)))return '방출한 구단은 1년 동안 다시 계약할 수 없습니다.'; if(retOwnMin(p,tid))return '해외 복귀 우선협상을 마친 원소속 구단은 무적 선수 계약(복귀 요구액 이상)으로만 다시 데려올 수 있습니다.';
   if(p.wv)return '웨이버 공시 중입니다.';
   if(ys){ if(!noCap&&ysN(tid)>=YS_MAX)return `육성선수가 ${YS_MAX}명으로 꽉 찼습니다.`; if(k==='vet'&&freeAsk(p)>100)return '요구 연봉이 1억 원을 넘어 육성선수로는 계약할 수 없습니다.'; }
   else if(!noCap&&tryRegN(tid)>=ROSTER_MAX)return domesticRosterWhy(tid,tryNextY());
-  if(tid===G.user&&G.unemp)return '구단을 맡고 있지 않습니다.'; return domesticCapWhy(domesticCapCheck(p,tid,trySal(p,ys),'try'+p.id,tryCapSeason())); }
+  if(tid===G.user&&G.unemp)return '구단을 맡고 있지 않습니다.'; if(p.faLeft){ const fw=freeFaWhy(p,tid,trySal(p,ys)); if(fw)return fw; } /* review 12-05 #79: an unsigned FA signed at the tryout owes the same compensation and limits as signFree */ return domesticCapWhy(domesticCapCheck(p,tid,trySal(p,ys),'try'+p.id,tryCapSeason())); }
 function trySal(p,ys){ return tryKindOf(p)==='vet'?(ys?Math.max(MIN_SAL,Math.min(100,freeAsk(p))):freeAsk(p)):MIN_SAL; }
 function trySign(id,tid,ys){ tid=tid??G.user; const p=G.players[id]; const why=tryWhy(p,tid,!!ys); if(why)return why; const T=tryCur(), k=tryKindOf(p), sal=trySal(p,!!ys);
-  const cc=domesticCapCheck(p,tid,sal,'try'+p.id,tryCapSeason());
+  const cc=domesticCapCheck(p,tid,sal,'try'+p.id,tryCapSeason()); freeFaSettle(p,tid); /* review 12-05 #79: compensation to the old club, FA contract record (signFree path) */
   p.team=tid; p.sal=sal; p.yrs=1; p.ys=!!ys; p.e1=false; delete p.freeSince; delete p.freeDay; delete p.udY; if(tryNextY())p.joinY=G.year+1; else delete p.joinY; p.mor=clamp((p.mor??55)+8,0,100);
   p.tryS={y:T.y,k,ys:!!ys,tid,d:G.day}; delete p.tryK; try{ draftClassPrune(); }catch(e){} /* 계약한 선수는 어떤 길이든 드래프트 명단에 남지 않는다 */
   mvLog('트라이아웃',p,null,tid,`${ys?'육성선수':'정식 선수'} · 연 ${money(sal)}`,sal); story(p,`${T.y} ${k==='ud'?'드래프트 미지명 뒤':'KBO 공개 트라이아웃'} · ${tname(tid)} ${ys?'육성선수':'정식'} 계약`,'move');

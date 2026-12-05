@@ -24,9 +24,11 @@ function ovqRosterContractWhy(e){
      flag is not proof of release; require explicit expiry/FA for such careers. */
   if(!free&&ct.mi&&!ovrMlbReleased(e)&&((e.mlbPast||e.m||e.mlbG||0)>0||(e.L||[]).some(h=>(h.l||h.lvl)==='MLB')))return 'MLB 경력 선수의 기존 계약 해제를 확인할 수 없습니다. 보장 계약이 끝나 FA가 된 뒤 문의할 수 있습니다.';
   if(!free&&!(e.lg==='AAA'&&ct.mi))return '원 소속구단의 보장 계약이 남아 있습니다. 이적료를 내는 바이아웃은 지원하지 않으며, FA·방출 뒤 문의할 수 있습니다.';
+  if(kwMlbCalibre(e))return `${e.n}은(는) 빅리그 주전급 실력이라 빅리그 계약을 먼저 노립니다. 한국행을 생각하지 않습니다.`;
   if(!ovrOpportunityActive(e)&&((e.a<=24&&(e.pt||wpsOvr(e))>=58)||(wpsOvr(e)>=64&&e.a<=30)))return '빅리그 진입을 우선하는 유망주라 한국행을 생각하지 않습니다.';
   const cap=(ovqRosterKind(e)==='아시아'?asiaCap():fNewCap())/USD;
   if(!ct.mi&&!free&&ct.amt>cap)return '해외 계약 요구액이 KBO 신규 계약 상한보다 높아 한국행을 생각하지 않습니다.';
+  if(ovqRosterKind(e)==='아시아'&&aqCapOn()&&((e.ctN||ct).amt||0)>cap*AQ_PAY_X)return `지금 받는 연봉이 아시아쿼터 상한(${cap}만 달러)보다 훨씬 많아 한국행을 생각하지 않습니다.`; /* cafe 11-27: an NPB/CPBL regular (even as a free agent) does not take an Asian-quota deal; public contract only, same for every club */
   if(!free&&!ovrOpportunityActive(e)&&ovqH('ovq-release',e.i,G.year,ct.y,ct.amt)>=(e.a>=27?.72:.45))return '원 소속구단이 마이너 계약 선수의 무상 방출에 동의하지 않았습니다. 다음 시즌 계약 상태를 다시 확인하세요.';
   return '';
 }
@@ -41,8 +43,9 @@ function ovqKeepMlbProof(e,kept){if(WORLD_BUILD||e.lg!=='AAA'||!e.ct?.mi||e.ct.y
    same age before a later trim/re-inquiry. Signed players use normal aging. */
 function ovqRosterAgeSync(e){if(WORLD_BUILD||!e||!Number.isFinite(e.a))return 0;const p=G.players?.[e.i];if(!p?.ovRecruit||p.ovRecruit.joined||p.team!=null||p.age===e.a)return 0;p.age=e.a;return 1;}
 function ovqRosterQuote(e){const L=e.L||[],last=L.slice(-1)[0],prev=L.slice(-2,-1)[0],p={...wpsFr(e),foreign:ovqRosterKind(e),mlbG:e.m||0,prevLvl:ovsCandLvlOf(last?.l||WPS_LV[e.lg]),prev:last?wpsH(last,!!e.P):null,prev2:prev&&prev.l===last?.l?wpsH(prev,!!e.P):null};if(e.ij&&e.ij.y>=G.year-1){p.flaw='inj';p.inj=.3;}const base=fAsk(p);if(WORLD_BUILD)return base;const cap=p.foreign==='아시아'?asiaCap():fNewCap();return Math.min(cap,Math.round(base*kboWillAsk(kboWillOf(e).v)/USD)*USD);} /* owner 11-25: reluctant players ask more, eager ones a little less (same for every club) */
-function ovqRosterPlayer(e){
-  const p=wpsExpand(e);if(!p)return null;p.foreign=ovqRosterKind(e);
+/* Public-record fields of an expanded roster person (shared by the real inquiry and the read-only full profile view). Pure: copies only. */
+function ovqRosterFill(p,e){
+  p.foreign=ovqRosterKind(e);
   p.th=e.th||p.th;p.bt=e.bt||p.bt;p.adapt=50;p.sx=e.sx||0;p.mlbG=e.m||0;
   if(e.ij&&e.ij.y>=G.year-1){p.flaw='inj';p.inj=Math.max(p.inj||0,.3);}
   const L=JSON.parse(JSON.stringify(e.L||[])),last=L.slice(-1)[0],prev=L.slice(-2,-1)[0];
@@ -50,12 +53,32 @@ function ovqRosterPlayer(e){
   if(last){p.prev=line(last);p.prevLvl=p.prev.lvl;p.ovpY=last.y;if(prev&&prev.l===last.l)p.prev2=line(prev);}
   p.ovpL=L;if(e.cu?.y===G.year){p.ovpCur=JSON.parse(JSON.stringify(e.cu));const f=ovlFrac(G.year);if(f>0){p.now=line(ovrObserved(e,f));p.ovpSeen=JSON.parse(JSON.stringify(p.now));p.ovpNowD=G.day;}}
   if(!p.prevLvl)p.prevLvl=ovsCandLvlOf(WPS_LV[e.lg]);
+  return p;
+}
+function ovqRosterPlayer(e){
+  const p=wpsExpand(e);if(!p)return null;ovqRosterFill(p,e);
   p.ovRecruit={lg:e.lg,c:e.c,a:e.a,d:G.day,mode:e.fa||e.ct.y<=0?'fa':'release',ct:JSON.stringify(e.ct),fee:0,window:e.kop?.id,will:kboWillOf(e).v};
   p.ask=ovqRosterQuote(e);p.sal=p.ask;if(p.foreign==='용병')p.fprice=1;p.fpkg=1;p.fsrc='agent';G.players[p.id]=p;return p;
 }
+/* Overseas full profile (owner 11-26): read-only expanded person for the detail screen. Seeded by id (withRng), so the same
+   person as a later inquiry; never put in G.players, never saved, no main R() and no G.nextId use. Cached per world/day/record
+   state outside G (a later read in the same day reuses it; day/year/club/record changes rebuild it). */
+let _ovView=null;
+function ovViewKey(e){return [e.i,G.year,G.day,e.lg??e.l??'',e.c??'',e.a,(e.L||[]).length,JSON.stringify(e.r||{})].join('|');}
+function ovViewPlayer(kind,e){
+  if(!G||!e||!e.r)return null;if(!_ovView||_ovView.g!==G)_ovView={g:G,m:new Map()};
+  const M=_ovView.m,k=kind+':'+ovViewKey(e);if(M.has(k))return M.get(k);
+  let p=null;
+  if(kind==='wps'){p=wpsExpand(e);if(p)ovqRosterFill(p,e);}
+  else if(kind==='pool'){const n0=G.nextId,keep=G.players[n0];
+    try{p=withRng(rngHash('ovpX',e.i),()=>{const q=newPlayer({age:e.a,isP:!!e.P,base:50,pos:e.ps,foreign:e.k?'아시아':'용병',nat:e.na||null,name:e.n});if(G.players[q.id]===q)delete G.players[q.id];
+      q.id=e.i;q.r=Object.assign({},e.r);q.th=e.th||q.th;q.bt=e.bt||q.bt;if(e.ro)q.role=e.ro;if(e.v!=null)q.velo=e.v;if(e.in!=null)q.inj=e.in;if(e.ap)q.addP=e.ap.slice();q.team=null;q.orig=e.o;q.adapt=e.ad??50;q.sx=e.sx||0;q.mlbG=e.m||0;return q;});}
+    finally{G.nextId=n0;if(keep)G.players[n0]=keep;}}
+  if(M.size>=40)M.clear();M.set(k,p);return p;
+}
 /* Keep the overseas roster until an actual signing. A failed or expired market
    approach leaves the same person playing there, with all subsequent records. */
-function ovqRosterJoin(p,tid){const q=p?.ovRecruit;if(!q||q.joined)return;const e=wpsGet(p.id);if(!e)return;
+function ovqRosterJoin(p,tid){const q=p?.ovRecruit;if(!q||q.joined)return;const e=wpsGet(p.id);if(!e)return;if(tid===G.user)try{agcSigned(p.id);}catch(x){} /* 에이전시 소개 선수와 계약하면 관계 +10(35j) */
   const L=JSON.parse(JSON.stringify(e.L||[])),f=ovlFrac(G.year);if(e.cu?.y===G.year&&f>0){const h=ovrObserved(e,f);if(h&&((h.pa||0)+(h.outs||0))&&!L.some(l=>ovrLineKey(l)===ovrLineKey(h)))L.push({...h,y:G.year});}
   e.L=L;delete e.cu;e.out=G.year;e.toKbo=tid;q.joined=G.year;
   if(G.wps)G.wps.L=G.wps.L.filter(x=>x.i!==e.i);if(G.ovr){G.ovr.L=G.ovr.L.filter(x=>x.i!==e.i);if(!G.ovr.A.some(x=>x.i===e.i))G.ovr.A.push(e);}
@@ -63,11 +86,13 @@ function ovqRosterJoin(p,tid){const q=p?.ovRecruit;if(!q||q.joined)return;const 
   if(G.ovr)withRng(rngHash('ovq-roster-fill',p.id,G.year,G.day),()=>ovrFill(G.year-1));
 }
 /* 해외 관찰 명단. 시장에 나왔어도 정원·야인 사유로 이전을 못 하면 개인 추적은 남긴다. */
+/* watch-list size follows overseas network investment (owner 12-02): 15 + 5 per invested level across regions, max 40 */
+function ovwMax(){ let n=0; try{ n=sum(Object.keys(IREG).map(r=>intlNet(r))); }catch(e){} return Math.min(40,15+5*n); }
 function ovwOn(id){ return (G.ovw||[]).some(w=>String(w.id)===String(id)); }
 function ovwForget(id){ if(G.ovw)G.ovw=G.ovw.filter(w=>String(w.id)!==String(id)); }
 function ovwToggle(id){ const t=ovqTarget(id); if(fwatchIntent(id))return fwatchToggle(t&&t.k==='mkt'?t.p.id:id);
   if(t&&t.k==='mkt')return fwatchToggle(t.p.id);
-  if(!t)return '지금 해외에서 뛰는 선수가 아니라 관찰할 수 없습니다.'; if((G.ovw||[]).length>=OVQ.wMax)return `해외 관찰 명단은 ${OVQ.wMax}명까지입니다.`;
+  if(!t)return '지금 해외에서 뛰는 선수가 아니라 관찰할 수 없습니다.'; if((G.ovw||[]).length>=ovwMax())return `해외 관찰 명단은 지금 ${ovwMax()}명까지입니다(해외 스카우트망 투자를 늘리면 최대 40명). 스카우트 › 관찰 명단에서 한 명을 빼고 다시 등록하세요.`;
   G.fwNo=(G.fwNo||[]).filter(x=>String(x)!==String(id)); const w={id:t.id,since:G.day}; if(t.k==='wps'){ w.y0=G.year; w.h=[]; w.nm=t.name; } (G.ovw=G.ovw||[]).push(w); if(t.k==='wps'){ for(const l of t.w.L)wpsWatchLog(t.w,l); return '해외 관찰 명단에 올렸습니다. 해마다 기록을 따로 남기고, 관찰한 주만큼 능력 범위가 좁아집니다.'; } return '해외 관찰 명단에 올렸습니다. 해외 소식에 먼저 오르고, 외국인 시장에 나오면 시장 관찰 명단으로 옮깁니다.'; }
 /* 직접 문의·다른 구단 문의 뒤 주간 처리의 이전 규칙. 알려 준 대기 사유는 저장해 재처리 때 같은 등장 메일을 반복하지 않는다. */
 function ovwMarket(p){ const w=(G.ovw||[]).find(w=>String(w.id)===String(p.id)); if(!w)return 0;
@@ -130,6 +155,10 @@ function ovqTransaction(t){ const value=v=>{if(!v||typeof v!=='object')return ()
   field(G.players,G.nextId);field(G.players,t.id);if(t.k==='wps'){const restore=value(t.w);undo.push(restore);}else if(t.k==='abr'){const restore=value(t.a);undo.push(restore);}else if(G.ovp)field(G.ovp,'L');
   return ()=>{for(const restore of undo)restore();}; }
 /* 문의: 대상을 외국인 시장 후보로 불러낸다. 반환 {p, why}. p가 있으면 기존 외국인 영입 협상으로 이어진다 */
+/* owner 11-28: every overseas player can be asked. Only league/office rules block the inquiry itself (not a GM, closed import window, inquiries used up);
+   any other reason from ovqWhy is the player's or his club's answer (league level, age, contract, no interest) and does not use an inquiry. Pure, no RNG */
+function ovqSysWhy(tid,id){ const t=ovqTarget(id); if(!t)return '지금 해외에서 뛰는 문의 대상 선수가 아닙니다.'; if(tid==null||!G.teams[tid]||(tid===G.user&&G.unemp))return '구단 단장만 문의할 수 있습니다.'; const w=ovqWindowWhy(tid,t.kind); if(w)return w; if(t.k==='mkt')return ''; const why=ovqWhy(tid,id); return why&&why.startsWith(`이번 ${period()==='season'?'시즌 교체 기간':'겨울 시장'}에는 해외 영입 문의를`)?why:''; }
+function ovqReplyTxt(t,why){ return `${t.name}에게 한국행 의사를 물었습니다. 답변: ${why}`; }
 function ovsInquire(tid,id){ const t=ovqTarget(id), why=ovqWhy(tid,id); if(!t)return {why}; if(t.k==='mkt')return {p:t.p,why};
   if(why)return {why}; const lv=ovqLvl(t), sea=period()==='season', n0=G.nextId, undo=ovqTransaction(t);
   try{ const cur=t.k==='abr'?ovqCurrent(t.a):null;
@@ -157,7 +186,7 @@ function ovqAiWeek(){ return kwBatch(ovqAiWeek0); }
 function ovqAiWeek0(){ if(WORLD_BUILD)return 0; const me=ME(); let n=0; for(const t of G.teams){ if(t.id===me)continue; const nd=fNeed(t.id); if(!nd||nd.up)continue; if(ovqWindowWhy(t.id,nd.kind))continue; if(ovqH('ovqAi',t.id,G.day)>=OVQ.aiP)continue;
     const C=(G.abroad||[]).filter(a=>a.foreign===nd.kind&&!a.cand&&!a.back&&a.end==null&&a.fr&&(nd.isP==null||!!a.isP===nd.isP)&&!ovqWhy(t.id,a.id)).map(a=>({a,s:ovqAiScore(a)})).filter(x=>x.s>=OVQ.aiMin).sort((x,y)=>y.s-x.s||String(x.a.id).localeCompare(String(y.a.id)));
     if(!C.length){const W=[...(G.wps?.L||[]),...ovrAll()].filter(e=>{const q=ovqTarget(e.i);return q&&q.k==='wps'&&q.kind===nd.kind&&(nd.isP==null||!!e.P===nd.isP)&&!ovqWhy(t.id,e.i);}).map(e=>({e,s:Math.max(0,...wpsLines(e).map(h=>ovsVal(h,!!e.P))),w:kboWillOf(e).v})).filter(x=>x.s>=OVQ.aiMin||ovqRosterQuote(x.e)>=(ovqRosterKind(x.e)==='아시아'?asiaCap():fNewCap())*.85).sort((a,b)=>b.s*(.7+b.w/200)-a.s*(.7+a.w/200)||a.e.i-b.e.i); /* owner 11-25: AI also prefers players willing to come (same willingness the user sees) */if(W.length){const r=ovsInquire(t.id,W[0].e.i);if(r.p&&!r.why)n++;}continue;} const r=ovsInquire(t.id,C[0].a.id); if(r.p&&!r.why)n++; } return n; }
-function ovqWeek(){ try{ wpsKboFaSign(); }catch(e){} try{ ovrLifecycleWeek(); }catch(e){} try{ ovwSync(); }catch(e){} try{ ovqAiWeek(); }catch(e){} try{ wkDigestWeek(); }catch(e){} }
+function ovqWeek(){ try{ wpsKboFaSign(); }catch(e){} try{ ovrLifecycleWeek(); }catch(e){} try{ r40Week(); }catch(e){} /* 40-man rules (35l) */ try{ ovwSync(); }catch(e){} try{ ovqAiWeek(); }catch(e){} try{ wkDigestWeek(); }catch(e){} }
 /* ===== 저장 정리(해외 활성화 8-7): G.abroad가 시즌마다 커진다. 난수 없이 몇 번 불러도 같은 결과 =====
    - 돌아오거나(back) 은퇴한(end) 기록의 보관본(pj)·능력 사본(fr)·진행 중 줄(cur)은 다시 쓰지 않는다(돌아온 선수는 G.players에 있다).
    - 끝난 외국인·후보 기록은 최근 3시즌 줄만 남긴다(주목 선수·인물 카드는 최근 시즌만 본다). 국내 선수 기록 줄은 모두 남긴다(선수 기록 표).

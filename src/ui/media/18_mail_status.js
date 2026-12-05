@@ -1,5 +1,5 @@
 /* 당시 소식의 업무 상태. 읽음과 완료는 별개이며, 기록을 여는 링크는 계속 쓸 수 있다. */
-const MAIL_TASK_ACTS=new Set(['evPick','ivOpen','ivSkip','faOpen','faMatch','faLL','agPitchOk','renewMgr','mdRep','mdGoal','posReqOk','posReqNo','posConv','proleSet','keepP','listP','fcampSet','stKeep','stLet','cmKeep','cmLet','jobYes','jobNo','pactKeep','pactEnd','scoutPlanGo','tripPlanGo','handOff','retNo','cwOpen','fdBegin','pmgmt','expGmCancel','stRenew','stRenewAll','holdPay','holdMid','sntYes','sntNo']);
+const MAIL_TASK_ACTS=new Set(['evPick','ivOpen','ivSkip','faOpen','faMatch','faLL','agPitchOk','faInt','faRaise','faQuit','renewMgr','mdRep','mdGoal','posReqOk','posReqNo','posConv','proleSet','keepP','listP','fcampSet','stKeep','stLet','cmKeep','cmLet','jobYes','jobNo','pactKeep','pactEnd','scoutPlanGo','tripPlanGo','handOff','retNo','cwOpen','fdBegin','pmgmt','expGmCancel','stRenew','stRenewAll','holdPay','holdMid','sntYes','sntNo']);
 const mailStamp=m=>m.day0??m.day;
 const mailEnd=(text,expired=false)=>({label:expired?'기한 종료':'처리 완료',text,expired});
 /* 이전 구단 업무: 같은 구단으로 돌아오면 다시 열리므로 종료 상태로 저장하지 않는다(검수 11-09za) */
@@ -21,7 +21,7 @@ function mailActionStatus(m,a){
   if(a.a==='watchPlan'){const d=+a.v,P=gmPlanAt(d),nx=nextGames(1)[0];if(!P||P.k!=='attend'||P.done||!nx||nx.d!==d)return mailEnd('열리지 않거나 이미 지난 경기입니다.',true);return null;} /* 시리즈가 끝나 열리지 않는 경기의 직관 버튼(검수 11-08) */
   if(a.a==='evPick'){const e=(G.evs||[]).find(x=>String(x.id)===id);if(!e)return mailEnd('이미 처리했거나 끝난 결정입니다.');if(e.done)return mailEnd(e.fovsDone?'이직으로 후임 단장이 처리했습니다.':e.auto?(e.deleg?'맡긴 대로 담당 부서가 처리했습니다.':'답변 기한이 지나 기본안으로 처리했습니다.'):'이미 결정을 마쳤습니다.');if(evExpired(e)&&!evCanLate(e))return mailEnd('결정 답변 기한이 지났습니다.',true);return null;}
   if(a.a==='ivOpen'||a.a==='ivSkip'){const v=G.iv;if(!v||String(v.id)!==String(a.v))return mailEnd('이 인터뷰 요청은 끝났습니다.',true);if(v.done)return mailEnd(v.ans?.length?'이미 인터뷰를 마쳤습니다.':'이미 인터뷰를 거절했습니다.');return G.day>v.exp?mailEnd('인터뷰 응답 기한이 지났습니다.',true):null;}
-  if(['faOpen','faMatch','faLL','agPitchOk'].includes(a.a)){
+  if(['faOpen','faMatch','faLL','agPitchOk','faInt','faRaise','faQuit'].includes(a.a)){
     if(p?.team!=null)return mailEnd(p.team===G.user?'이미 우리 구단과 계약한 선수입니다.':'이미 다른 구단과 계약한 선수입니다.');
     const F=G.fa,fy=c.fa??dobj(d).y;if(!p||!F||F.closed||F.y0!==fy)return mailEnd('이 FA 협상 기간은 끝났습니다.',true);
     if(a.a==='agPitchOk'){const o=F.pitch?.[id];if(!o||G.day>o.until)return mailEnd('우선 제안을 이미 처리했거나 기한이 지났습니다.',true);}
@@ -103,5 +103,5 @@ function mailStatus(m){
   const tasks=A.filter(a=>MAIL_TASK_ACTS.has(a.a)||a.done);if(tasks.length){const S=tasks.map(a=>mailActionStatus(m,a));if(S.every(Boolean))return S[0];}
   return null;
 }
-function mailButtonStatus(m,a){if(a.done)return mailActionStatus(m,a);const st=mailActionStatus(m,a);if(st)return st;return /^(player|fbOpen|cerOpen|wkOpen|leagueEvents|fdEvalGo)$/.test(a.a)||/^mgr\|use:/.test(a.v)?null:mailStatus(m);} /* 선수 기용 건의는 양해를 구한 뒤에도 할 수 있다(11-09w) */
+function mailButtonStatus(m,a){if(a.done)return mailActionStatus(m,a);const st=mailActionStatus(m,a);if(st)return st;return /^(player|fbOpen|cerOpen|wkOpen|leagueEvents|asgHub|asgWatch|fdEvalGo)$/.test(a.a)||/^mgr\|use:/.test(a.v)?null:mailStatus(m);} /* 선수 기용 건의는 양해를 구한 뒤에도 할 수 있다(11-09w) */
 function mailActionHTML(m,a,i){const st=mailButtonStatus(m,a);return `<span class="ibm-act${st?' ended':''}"><button class="btn${st?' ibm-act-done':i===0?' primary':''}" ${st?`disabled aria-disabled="true" title="${esc(st.text)}"`:`data-a="mailAct" data-v="${m.id}:${i}"`}>${esc(a.l)}</button>${st?`<span class="ibm-act-state">${esc(st.label)}</span>`:''}</span>`;}

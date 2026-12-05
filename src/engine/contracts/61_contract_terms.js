@@ -27,7 +27,7 @@ function termsDemand(p,kind,base){ const y=Math.max(1,base.years||1); const o=ov
   const role=kind==='fa'?(o>=58?0:o>=50?1:2):null; const ntc=ntcWant(p,kind);
   const ag=hasAgent(p)?agentOf(p):null; return {years:y,bonus,annual,opt:0,role,ntc,ov:agOptV(ag),...(kind!=='sal'?{pv:pmVals(p,kind)}:{})}; }
 /* FA 실제 요구(환산 연봉): 에이전트 성향·경쟁 구단 수·원소속 할인을 반영한 금액. 이만큼이면 '요구 충족'(다른 구단과의 비교는 별도) */
-function faWantA(p){ const ag=agNeg(p); const ai=Object.entries((G.fa&&G.fa.ai&&G.fa.ai[p.id])||{}).filter(([tid,o])=>o&&faAiOk(+tid,p,o)).length; return Math.ceil(p.ask.annual*agWantMul(ag)*(1+.03*ai)*(p.faFrom===G.user?.95:1)*.97/5)*5; }
+function faWantA(p){ const ag=agNeg(p); const ai=Object.entries((G.fa&&G.fa.ai&&G.fa.ai[p.id])||{}).filter(([tid,o])=>o&&faAiOk(+tid,p,o)).length; return Math.ceil(p.ask.annual*agWantMul(ag)*(1+.03*ai)*(p.faFrom===G.user?.95:1)*relWantMul(p,G.user)*.97/5)*5; }
 /* 묶음을 '같은 가치'로 맞추며 연봉만 조정한다(역제안을 우리 묶음 모양 그대로 돌려줄 때) */
 /* 역제안 묶음: 우리 묶음 모양을 유지하고, 잠그지 않은 항목으로만 '같은 가치(val)'까지 채운다(계약 1단계 조건 잠금).
    lock: 잠근 항목 이름 배열(annual·bonus·years·opt·role·ntc·cOpt·pOut). pref: 에이전트 선호(tot·bonus·years).
@@ -68,8 +68,8 @@ function ctCashYears(T,s0){ const py=sponSeason(), yrs=Math.max(1,T.years||1), s
 function optPaid(tid,a){ const L=G.sea.optPd=G.sea.optPd||{}; L[tid]=(L[tid]||0)+a; }
 /* 최근 트레이드로 옮긴 선수(30일): 같은 선수를 곧바로 다시 트레이드하지 않는다(플레이테스트 4 #19·#25) */
 function recentTr(p,d){ const t=p&&(p.trDay??(typeof p.trD==='number'?p.trD:null)); return t!=null&&G.day-t<(d||30); } /* trade day lives in trDay: p.trD is the weekly focus-training record (76_dev_plan), which overwrote the date and lifted the 30-day lock (cafe review 11-22). Old saves' numeric trD still reads as the trade day */
-function tradeTerms(p,to){ if(p){ moveSalary(p,p.team); p.trDay=G.day; } try{ if(p&&p.team!=null&&!p.foreign&&optEarned(p)&&p.opt.paidY!==G.year){ optPaid(p.team,p.opt.a); p.opt.paidY=G.year; if(p.team===G.user)addLog(`${p.name}이(가) 이미 달성한 성과 옵션 ${money(p.opt.a)}을(를) 트레이드와 함께 지급합니다.`); } }catch(e){} try{ capDeadBonus(p); }catch(e){}
-  if(p&&to!=null&&ctOn(p)){ optLedKeep(p); delete p.capB; delete p.roleProm; delete p.cprom; delete p.ntcOk; if(p.cOpt)delete p.cOpt.dec; if(postClause(p))p.postPromiseT=to; p.ctT=to; return; } /* 계약 양도(KBO 규약: 양수 구단이 선수계약을 그대로 승계): 성과 옵션·거부권·구단 옵션·옵트아웃·포스팅 허용 조항은 새 구단으로 이어지고, 구두 약속(역할·출전·보강)만 끝난다. 2차 드래프트·웨이버 승계(termsCarry)와 같다(조항 점검 11-21) */
+function tradeTerms(p,to){ if(p){ moveSalary(p,p.team); p.trDay=G.day; } try{ if(p&&p.team!=null&&!p.foreign&&optEarnedNow(p)&&p.opt.paidY!==G.year){ optPaid(p.team,p.opt.a); p.opt.paidY=G.year; if(p.team===G.user)addLog(`${p.name}이(가) 이미 달성한 성과 옵션 ${money(p.opt.a)}을(를) 트레이드와 함께 지급합니다.`); } }catch(e){} try{ capDeadBonus(p); }catch(e){}
+  if(p&&to!=null&&ctOn(p)){ optLedKeep(p); delete p.capB; delete p.roleProm; delete p.sqFix; delete p.cprom; delete p.ntcOk; if(p.cOpt)delete p.cOpt.dec; if(postClause(p))p.postPromiseT=to; p.ctT=to; return; } /* 계약 양도(KBO 규약: 양수 구단이 선수계약을 그대로 승계): 성과 옵션·거부권·구단 옵션·옵트아웃·포스팅 허용 조항은 새 구단으로 이어지고, 구두 약속(역할·출전·보강)만 끝난다. 2차 드래프트·웨이버 승계(termsCarry)와 같다(조항 점검 11-21) */
   termsClear(p); } /* 계약금 반영액은 낸 구단 상한에 남긴다 */
 /* 끝나지 않은 수상 옵션 장부(리뷰② 11-17): 정규시즌 뒤 시상식 전에 계약이 바뀌거나(재계약·다년 시작·트레이드·방출) FA가 되면 p.opt가 지워져
    12월 골든글러브 옵션이 사라졌다. 지우기 전에 {pid,y 시즌,tid 계약 구단,a 금액,paid}를 G.optLed에 남기고 시상식에서 그 시즌 수상이면 원래 구단이 한 번만 낸다. 사용자·AI 같은 규칙 */
@@ -79,9 +79,9 @@ function optLedPay(pid,y,name){ const L=G.optLed; if(!L)return false; let n=fals
 function optLedDone(y){ if(G.optLed)G.optLed=G.optLed.filter(x=>x.y>y||(x.paid&&x.y>=y-1)); if(G.optLed&&!G.optLed.length)delete G.optLed; } /* 시상식이 끝난 시즌의 못 받은 몫은 지우고, 지급 기록은 한 해만 남긴다 */
 /* 계약을 승계하는 2차 지명·복귀: 선지급 계약금과 지난 시즌 수상 옵션은 낸 구단에 남긴다. */
 function termsCarry(p,to){ const keep=ctOn(p); capDeadBonus(p); optLedKeep(p);
-  if(keep&&optEarned(p)&&p.opt.paidY!==G.year){ optPaid(p.team,p.opt.a); p.opt.paidY=G.year; }
-  delete p.capB; delete p.roleProm; if(keep&&postClause(p))p.postPromiseT=to; /* 포스팅 허용 조항도 계약과 함께(트레이드와 같게, 조항 감사 11-25: 2차 드래프트에서 사라졌다) */ p.team=to; if(keep)p.ctT=to; else termsClear(p); }
-function termsClear(p){ optLedKeep(p); delete p.milPause; delete p.milClausePause; delete p.milPauseY; delete p.ntcOk; delete p.cprom; delete p.capB; delete p.opt; delete p.ntc; delete p.roleProm; delete p.ctT; delete p.cOpt; delete p.pOut; delete p.ctB; delete p.cOptAdd; }
+  if(keep&&optEarnedNow(p)&&p.opt.paidY!==G.year){ optPaid(p.team,p.opt.a); p.opt.paidY=G.year; }
+  delete p.capB; delete p.roleProm; delete p.sqFix; if(keep&&postClause(p))p.postPromiseT=to; /* 포스팅 허용 조항도 계약과 함께(트레이드와 같게, 조항 감사 11-25: 2차 드래프트에서 사라졌다) */ p.team=to; if(keep)p.ctT=to; else termsClear(p); }
+function termsClear(p){ optLedKeep(p); delete p.milPause; delete p.milClausePause; delete p.milPauseY; delete p.ntcOk; delete p.cprom; delete p.capB; delete p.opt; delete p.ntc; delete p.roleProm; delete p.sqFix; delete p.ctT; delete p.cOpt; delete p.pOut; delete p.ctB; delete p.cOptAdd; }
 /* 옵트아웃을 넣을 수 있는 해: 그 시즌을 마쳤을 때 FA 자격(등록 연수)이 생기는 해부터. 비FA 다년계약에서 자격 전 옵트아웃은 FA로 나갈 수 없어 막는다.
    st: 계약 첫 시즌(지금 시즌이면 0, 다음 시즌 시작이면 1을 더한다) */
 function pOutMin(p,st){ const add=st!=null&&st>G.year?1:0; return Math.max(1,faSvc(p)-(p.svc||0)-add); } /* 계약 몇 시즌을 마치면 FA 자격(등록 연차)이 되는가: 남은 연차에서 계약 시작 전에 채울 올 시즌을 뺀다(검수 11-06: 하나 더 세어 첫해 옵트아웃이 막혔다) */
@@ -90,7 +90,7 @@ const ctOn=p=>p&&p.ctT!=null&&p.ctT===p.team;
 function pOutDecide(p,add){ return p.age<=33&&(p.svc||0)+(add||0)>=faSvc(p)&&marketSal(projO(p,1))>=p.sal*1.15; } /* FA 자격이 있어야 나간다 */
 function cOptAI(p){ return p.age<=36&&marketSal(projO(p,1))>=p.cOpt.a*.9; }
 /* 정규시즌이 끝나면 우리 선수의 구단 연장 옵션을 묻는다(스토브리그 계약 정리 전에 정한다) */
-function cOptAsk(){ if(G.unemp)return; for(const p of Object.values(G.players).filter(q=>q.team===G.user&&!(q.joinY>G.year))){ /* 계약 결정 대상은 '출전 가능한 선수'가 아니라 구단이 계약을 가진 선수 전부(군 복무 중 포함) */ if(!p.faC||(p.yrs||0)!==1||!ctOn(p)||!p.cOpt||p.cOpt.used||p.cOpt.dec!=null||p.extNext)continue; /* 다음 시즌 새 계약에 합의했으면 옛 옵션은 쓸 일이 없다(검수 11-09zzb) */ const v=marketSal(projO(p,1)); const rec=cOptAI(p); const fa=copFA(p); /* 본문과 버튼 안내를 같은 판정으로(검수 11-09s) */
+function cOptAsk(only){ if(G.unemp)return; for(const p of Object.values(G.players).filter(q=>q.team===G.user&&!(q.joinY>G.year)&&(!only||only.includes(q.id)))){ if((G.evs||[]).some(e=>e.k==='copt'&&!e.done&&e.data&&e.data.pid===p.id))continue; /* only: just these players (a player who joined after the season-end scan, review 12-05 #69); one open question per player */ /* 계약 결정 대상은 '출전 가능한 선수'가 아니라 구단이 계약을 가진 선수 전부(군 복무 중 포함) */ if(!p.faC||(p.yrs||0)!==1||!ctOn(p)||!p.cOpt||p.cOpt.used||p.cOpt.dec!=null||p.extNext)continue; /* 다음 시즌 새 계약에 합의했으면 옛 옵션은 쓸 일이 없다(검수 11-09zzb) */ const v=marketSal(projO(p,1)); const rec=cOptAI(p); const fa=copFA(p); /* 본문과 버튼 안내를 같은 판정으로(검수 11-09s) */
     evNew('copt',`${p.name} 구단 연장 옵션`,`${p.name}(${posLabel(p)}, ${p.age}세)의 보장 계약이 올 시즌으로 끝납니다. 계약에 구단 연장 옵션 ${p.cOpt.y}년(연 ${money(p.cOpt.a)})이 있습니다. 운영팀이 본 시장 가치는 연 ${money(v)} 안팎입니다.${milServing(p)?` 지금 군 복무 중이며 ${dmd(p.mil.until)} 전역 예정입니다.`:''}${!fa?' FA 자격 전이라 옵션을 포기해도 FA가 아니라 보류 선수로 남아 연봉 협상을 합니다.':''}`,
       [{l:`옵션 실행: ${p.cOpt.y}년 연 ${money(p.cOpt.a)} 연장`,fx:'같은 연봉으로 계약이 늘어납니다.'},{l:'옵션 포기',fx:fa?'시즌 뒤 FA 시장으로 나갑니다(FA 재자격 기간과 상관없이).':'FA 자격 전이라 보류 선수로 남아 연봉 협상을 합니다.'}],{ref:p.id,face:p.id,from:'운영팀',data:{pid:p.id},def:rec?0:1,exp:12}); } }
 /* 옵션 포기 뒤 FA가 되는가: 스토브리그와 같이 올해 등록 연차(등록일수 145일 또는 누적)까지 더해서 본다 */
@@ -104,7 +104,7 @@ function termsApply(p,t,from,sy,noPay){ termsClear(p); if(!t)return; const y=Mat
   if(t.pOut>0&&t.pOut<y&&t.pOut>=pOutMin(p,sy))p.pOut={y:sy+t.pOut-1}; /* FA 자격이 생기는 해부터만 효력 */
   if(t.bonus>0)p.ctB={b:t.bonus,sy,years:y,tid:p.team}; /* 계약 총액 기록용 계약금(상한 반영 기간이 끝나도 총액에서 빠지지 않게) */ /* 선수 옵트아웃: y시즌을 마친 뒤 남은 계약을 버리고 FA로 나갈 수 있다 */
   if(t.role===0)p.roleProm={k:0,t:p.isP?(isSPr(p)?'SP':'RP'):'B',until:sy+Math.min(y,2)-1,l:roleSet(p)[0],from:from||'fa'}; else delete p.roleProm;
-  pmApply(p,t,sy,y); }
+  pmApply(p,t,sy,y); try{ sqSignFix(p,from||'fa',y,sy,t); }catch(e){} } /* squad status promise (30b_squad_status) */
 /* ---------- 약속 탭(계약 2단계): 계약서 밖 구두 약속. t.pm={pt 출전량 단계(0 없음·1 보통·2 많이), ptc 기준(pa 타석·g 경기·outs 이닝), n 기준 수, sg 보강 자리('' 없음·SP·RP·C·IF·OF), po 포스팅 허락(0 없음·n년 뒤), d 합의한 날}.
    역할 약속은 예전처럼 t.role(FA는 요구 대비 배수, 비FA 다년계약은 '보장'만 고른다). 선수는 성향만큼 약속을 쳐 준다(약속 하나에 0~5%, 합계 8% 이하).
    확인은 시즌 결산 때(cpromSeason): 지키면 기분 +3·에이전트 친분 +1·기억 '약속 이행', 어기면 기분 -8(보강 -6)·불만(약속)·에이전트 친분 -3·기억 '약속 위반'.
@@ -152,7 +152,7 @@ function cpromSeason(y){ for(const p of Object.values(G.players)){ const C=p.cpr
     const ag=C.ag!=null?agById(C.ag):null; const me=C.tid===G.user&&!G.unemp; const bad=res.filter(r=>!r[1]), good=res.filter(r=>r[1]);
     for(const [x] of good){ p.mor=clamp((p.mor??60)+3,0,100); if(ag)agRelAdd(ag,1,`${p.name} 약속 이행`,C.tid); }
     for(const [x] of bad){ p.mor=clamp((p.mor??60)-(x.k==='pt'?8:6),0,100); try{ grvAdd(p,'prom',5); }catch(e){} if(ag)agRelAdd(ag,-3,`${p.name} 약속 불이행`,C.tid); }
-    if(ag)agMemSet(ag,C.tid,bad.length?'broke':'kept',p.id); /* 하나라도 어기면 '약속 위반'으로 기억한다 */
+    if(ag)agMemSet(ag,C.tid,bad.length?'broke':'kept',p.id); relNegOut(p,C.tid,bad.length?'broke':'kept'); /* 하나라도 어기면 '약속 위반'으로 기억한다 */
     initPers(p); const req=bad.length&&(p.mor??60)<30&&p.pers.amb>=11&&!p.listed;
     if(me){ const who=ag?`${ag.name} 에이전트`:p.name; const L=res.map(([x,r])=>`${r?'지킴':'어김'} · ${cpromLab(p,x)}`).join('\n');
       if(req){ p.treq={day:G.day}; mail(p.name,'트레이드 요청',`계약 때 한 약속이 지켜지지 않았습니다.\n${L}\n\n이대로라면 다른 팀에서 뛰고 싶습니다. 트레이드를 요청드립니다.`,{imp:true,ref:p.id,face:p.id,kind:'선수',acts:[{l:'트레이드 명단에 올리기',a:'listP',v:p.id},{l:'남아 달라고 설득',a:'keepP',v:p.id},{l:'선수 보기',a:'player',v:p.id}]}); }
@@ -194,6 +194,10 @@ function optMet(c,h,p,sc){ const o=OPT_CRIT[c]; if(!o||!h)return false; sc=sc||1
 function optEarned(p){ if(!ctOn(p)||!p.opt||p.opt.until<G.year||p.opt.from>G.year)return false; const c=p.opt.c||optCrit(p);
   if(c==='gg')return false; /* 골든글러브는 결산 뒤(12월) 시상식에서 optAward가 지급한다 */ if(c==='as')return (p.aw||[]).some(l=>l.startsWith(G.year+' 올스타'));
   const h=seasonTotal(p,G.year,'1군'); if(!h)return false; return optMet(c,h,p,1); }
+/* Review 13 (12-02, #43): settlement on trade/release/contract move is irreversible, so a rate option (AVG/OPS/ERA) counts only once the regular season is over;
+   mid-season a rate can still fall below the line (2 hits on opening day = .667). Counting/award options are final once reached. Trades carry the option to the new club (optSettle at season end). */
+const OPT_RATE={avg:1,ops:1,era:1};
+function optEarnedNow(p){ if(!optEarned(p))return false; const c=p.opt.c||optCrit(p); return !OPT_RATE[c]||!!(G.cal&&G.day>=G.cal.end); }
 /* 골든글러브 옵션: 시상식에서 받으면 계약한 구단의 다음 결산 지출(t.optDue)로 잡는다. AI 구단도 같다 */
 function optAward(p,y){ try{ if(!p||!p.opt||(G.optLed||[]).some(x=>x.pid===p.id&&x.y===y)||(p.opt.c)!=='gg'||p.opt.from>y||p.opt.until<y||p.opt.paidY===y)return; const tid=p.ctT; const t=tid!=null&&team(tid); if(!t)return; t.optDue=(t.optDue||0)+p.opt.a; p.opt.paidY=y; story(p,`계약 옵션 달성: 골든글러브 (${money(p.opt.a)})`,'move'); if(tid===G.user)note('운영팀',`${p.name} 골든글러브 옵션 ${money(p.opt.a)}을(를) 다음 결산에 지급합니다.`); }catch(e){} }
 function optSettle(tid){ let tot=0; const L=[]; for(const p of Object.values(G.players)){ if(p.team!==tid||p.joinY>G.year)continue; /* 시즌 중 입대·대표팀으로 빠진 선수도 이미 달성한 옵션은 받는다 */ if(!ctOn(p)||!p.opt||p.opt.until<G.year||p.opt.paidY===G.year)continue; /* 방출 때 이미 준 옵션은 다시 주지 않는다 */ if(optEarned(p)){ tot+=p.opt.a; p.opt.paidY=G.year; /* 결산에서 준 옵션은 방출·트레이드 때 다시 주지 않는다(검수 11-08) */ L.push(`${p.name} ${money(p.opt.a)}`); story(p,`계약 옵션 달성 (${money(p.opt.a)})`,'move'); } }
@@ -272,6 +276,7 @@ function ntcAskOdds(p,tid,bonus){ initPers(p); const s=p.pers; let x=.3-(s.loy-1
   try{ const L=leagueSlots()[tid], sl=L&&L[pSlot(p)]; if(sl&&sl.v!=null&&ovr(p)>sl.v+1){ x+=.12; why.push('그 팀에선 주전'); } }catch(e){}
   try{ if(teamCtx(team(tid)).contend){ x+=.1; why.push('우승 경쟁 구단'); } }catch(e){}
   try{ if(homeTie(p,tid)){ x+=.15; why.push('고향 구단'); } }catch(e){}
+  { const sa=typeof sqNtcAdj==='function'?sqNtcAdj(p,tid):0; if(sa){ x+=sa; why.push(sa>0?'그 팀에선 위상이 더 높다':'그 팀에선 위상이 낮다'); } } /* rebuild 11-27 (30b_squad_status) */
   const pr=p.grv&&p.grv.prom||0; if(pr>0){ x-=Math.min(.2,pr*.02); why.push('지켜지지 않은 약속'); }
   if(bonus){ x+=.2; why.push('포기 대가'); }
   return {p:clamp(x,.03,.92),why}; }
@@ -284,9 +289,9 @@ function ntcAskAI(p,tid){ if(!p||!ntcFor(p,tid))return true; if(p.team===ME()||n
 function ntcAsk(id,tid,bonus){ const p=G.players[+id]; tid=+tid; if(!p||p.team!==G.user||G.unemp)return '우리 선수가 아닙니다.'; if(!hasNtc(p))return `${p.name}은(는) 거부권이 없습니다.`; if(!team(tid)||tid===G.user)return '상대 구단을 먼저 고르세요.';
   if(!ntcFor(p,tid))return `${p.name}은(는) 이미 ${tshort(tid)}행에 동의했습니다(${dmd(p.ntcOk.until)}까지).`;
   const A=p.ntcAsk=p.ntcAsk||{}; if(A[tid]!=null&&G.day-A[tid]<30)return `${p.name}에게는 ${tshort(tid)}행을 ${dmd(A[tid])}에 이미 물었습니다. 30일 뒤에 다시 물을 수 있습니다.`;
-  const cost=bonus?round5(Math.max(MIN_SAL,p.sal*NTC_BONUS_F)):0; if(cost&&spendable(G.user)<cost)return `포기 대가 ${money(cost)}을(를) 낼 돈이 부족합니다(${spendTxt()}).`;
+  const cost=bonus?round5(Math.max(MIN_SAL,p.sal*NTC_BONUS_F)):0; if(cost&&signFunds(G.user)<cost)return `포기 대가 ${money(cost)}을(를) 낼 돈이 부족합니다(${spendTxt()}).`;
   const o=ntcAskOdds(p,tid,!!bonus); A[tid]=G.day;
-  if(R()<o.p){ if(cost){ ledgerPay(G.user,'opsP',cost,{me:true}); /* 현금 몫은 이미 낸 지출, 모자란 몫만 미지급 기타 지출(원장 검수 11-19 #5) */ story(p,`${G.year} 트레이드 거부권 포기 대가 ${money(cost)}`,'move'); } p.ntcOk={tid,until:G.day+14}; return `${p.name}: "${tshort(tid)}(이)라면 가겠습니다." ${dmd(G.day+14)}까지 ${tname(tid)}과(와)의 트레이드에 동의했습니다.${cost?` 포기 대가 ${money(cost)}을(를) 지급했습니다.`:''}`; }
+  if(R()<o.p){ if(cost){ b3SignPay(G.user,cost,true); /* 19d: NTC waiver money is a signing spend */ /* 현금 몫은 이미 낸 지출, 모자란 몫만 미지급 기타 지출(원장 검수 11-19 #5) */ story(p,`${G.year} 트레이드 거부권 포기 대가 ${money(cost)}`,'move'); } p.ntcOk={tid,until:G.day+14}; return `${p.name}: "${tshort(tid)}(이)라면 가겠습니다." ${dmd(G.day+14)}까지 ${tname(tid)}과(와)의 트레이드에 동의했습니다.${cost?` 포기 대가 ${money(cost)}을(를) 지급했습니다.`:''}`; }
   p.mor=clamp((p.mor??60)-3,0,100); return `${p.name}: "${tshort(tid)}행은 생각이 없습니다." 거부권을 지키겠다고 합니다. (기분 하락${o.why.length?` · 고려한 점: ${o.why.join(', ')}`:''})`; } /* 스토브리그 뒤에는 다음 시즌 계약 기준: 끝난 해까지인 거부권이 11월 거래를 막았다(검수 11-09zzb) */
 /* 계약 금액 표기 통일: 그 시즌 현금 지출(연봉 + 그 회계연도에 준 계약금) · 보장 총액(계약금 + 연봉×기간) · 연평균(상한 반영 = 연봉 + 계약금/기간) */
 function ctMoney(p){ if(!p||!p.faC||!ctOn(p))return null; const c=ctInfo(p); const yrs=c?c.tot:Math.max(1,p.yrs||1); const sy=ctSeason(); const B=p.capB&&p.capB.until>=sy?p.capB:null;

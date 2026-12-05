@@ -58,7 +58,15 @@ function splAdd(b,p,o,f,rsp,home){ const y=G.year; const tb={'1B':1,'2B':2,'3B':
 function vsAdd(b,p,o,noAB,tb){ const y=G.year; if(!b.vs||b.vs.y!==y)b.vs={y,m:{}}; const M=b.vs.m; const a=M[p.id]||(M[p.id]=[0,0,0,0,0,0,0,0,0]); if(a.length<9){a[6]=0;a[7]=0;a[8]=a[4]||0;} a[0]++; if(!noAB)a[1]++; if(tb)a[2]++; if(o==='HR')a[3]++; if(o==='BB'||o==='HBP')a[4]++; if(o==='BB')a[6]++; if(o==='HBP')a[7]++; if(o==='K')a[5]++;
   const ks=Object.keys(M); if(ks.length>80){ ks.sort((x,z)=>M[x][0]-M[z][0]); for(const k of ks.slice(0,ks.length-70))delete M[k]; } }
 /* 선수 경기별 기록(모든 구단, 이동 구간 추세·중계 연속 기록용, 이번 시즌만): 타자 [날짜, 타석, 타수, 안타, 루타, 볼넷, 삼진, 홈런], 투수 [날짜, 상대 타자, 아웃, 삼진, 볼넷, 피안타, 피홈런, 자책] */
-function glAdd(p,day,x){ const y=G.year; if(!p.gl||p.gl.y!==y)p.gl={y,g:[]}; p.gl.g.push(p.isP?[day,x.bf||0,x.outs||0,x.so||0,x.bb||0,x.h||0,x.hr||0,x.er||0,x.r??null]:[day,x.pa||0,x.ab||0,x.h||0,(x.h||0)+(x.d||0)+2*(x.tr||0)+3*(x.hr||0),x.bb||0,x.so||0,x.hr||0,x.hbp||0,x.sf||0,x.sh||0]); } /* 타자 끝 칸: 사구 */
+function glAdd(p,day,x,opp,dec,gs){ const y=G.year; if(!p.gl||p.gl.y!==y)p.gl={y,g:[]}; const r=p.isP?[day,x.bf||0,x.outs||0,x.so||0,x.bb||0,x.h||0,x.hr||0,x.er||0,x.r??null]:[day,x.pa||0,x.ab||0,x.h||0,(x.h||0)+(x.d||0)+2*(x.tr||0)+3*(x.hr||0),x.bb||0,x.so||0,x.hr||0,x.hbp||0,x.sf||0,x.sh||0]; if(!WORLD_BUILD&&opp!=null)r.push(...(p.isP?[opp,dec||0,gs?1:0]:[opp,x.rbi||0,x.sb||0,x.r||0,x.d||0,x.tr||0])); p.gl.g.push(r); } /* 타자 끝 칸: 사구. Game log tail (cafe 11-28): pitcher [9]opp [10]dec 1W2L3S4H [11]start; batter [11]opp [12]rbi [13]sb [14]r [15]2B [16]3B. Old rows lack the tail (glOpp falls back to the team log). */
+const GL_DEC=['','승','패','세','홀'];
+function glDecOf(g,id){ return !g||!g.dec?0:g.dec.w===id?1:g.dec.l===id?2:g.dec.sv===id?3:(g.dec.hld||[]).includes(id)?4:0; }
+/* Opponent of one game-log row: stored tail, else the team's game list (G.sea.tl) of that day (old rows; ambiguous double headers give null). */
+function glOpp(p,r){ const i=p.isP?9:11; if(r[i]!=null)return r[i]; const t=p.team; const L=t!=null&&G.sea&&G.sea.tl?G.sea.tl[t]:null; if(!L)return null; const m=L.filter(z=>z[5]===r[0]); return m.length===1?m[0][4]:null; }
+/* Recent game log (newest first, capped). Public record: shown for every club's player. */
+function glRecent(p,n){ const L=p&&p.gl&&p.gl.y===G.year?p.gl.g||[]:[]; return L.slice(-(n||15)).reverse(); }
+function glText(p,r){ if(p.isP){ const ip=typeof ipStr==='function'?ipStr(r[2]||0):String(r[2]||0); const run=r[8]!=null?r[8]:r[7]; const a=[`${ip}이닝`,`${run}실점${r[8]!=null&&r[8]!==r[7]?`(${r[7]}자책)`:''}`]; if(r[5])a.push(`${r[5]}피안타`); if(r[6])a.push(`${r[6]}피홈런`); if(r[3])a.push(`${r[3]}삼진`); if(r[4])a.push(`${r[4]}볼넷`); return {main:a.join(' '),dec:GL_DEC[r[10]||0]||'',gs:!!r[11]}; }
+  const a=[`${r[2]}타수 ${r[3]}안타`]; if(r[7])a.push(`${r[7]}홈런`); if(r[13])a.push(`${r[13]}도루`); if(r[6])a.push(`${r[6]}삼진`); const x=[]; if(r[12])x.push(`${r[12]}타점`); if(r[14])x.push(`${r[14]}득점`); if(r[5])x.push(`${r[5]}볼넷`); if(r[8])x.push(`${r[8]}사구`); return {main:a.join(' '),extra:x.join(' '),dec:'',gs:false}; }
 function lineFor(p,y,t,lvl){ let h=p.hist.find(x=>x.y===y&&x.t===t&&x.lvl===lvl); const j=p.hist.indexOf(h); if(h&&p.hist.some((x,i)=>i>j&&x.y===y&&x.lvl===lvl)){ p.hist.splice(j,1); p.hist.push(h); } /* A→B→A로 돌아와 뛰면 그 줄을 맨 뒤로: 시즌 합계 소속은 마지막으로 뛴 팀(검수 11-09l) */ if(!h){ h=Object.assign({y,t,lvl},p.isP?ZP:ZB); p.hist.push(h); if(!p.salYr)p.salYr={}; if(p.salYr[y]==null)p.salYr[y]=p.sal||0; } return h; }
 /* 그 시즌 연봉: 그해 첫 기록이 생길 때 남긴 값. 기록이 없는 해는 비운다(지금 연봉을 지난 성적에 붙이지 않는다). 기록 전인 이번 시즌만 지금 연봉 */
 function salOfY(p,y){ if(!p)return null; const v=p.salYr?p.salYr[y]:null; if(v!=null)return v; const o=Array.isArray(p.salH)?p.salH.find(x=>x.y===y):null; if(o)return o.s; /* 스토브리그 연봉 기록(국내 선수, 4년) */ return y===G.year?(p.sal||0):null; }
@@ -66,7 +74,7 @@ function addTo(h,o){ for(const k in o) if(k!=='y'&&k!=='t'&&typeof o[k]==='numbe
 /* Fielding by position on a season line: h.fd={pos:{g,o,po,a,e}} (o = defensive outs; innings = o/3). 1군 regular season only, from the 11-22 update on */
 const FD_K=['g','o','po','a','e','sb','cs','pb','pko'];
 function fdHist(h,fd,gset,pOuts){ if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD>0)return; if(!fd&&!(gset&&[...gset].some(p=>p!=='DH'))&&pOuts==null)return; const D=h.fd||(h.fd={}); const R0=pos=>D[pos]||(D[pos]={g:0,o:0,po:0,a:0,e:0});
-  for(const pos of gset||[])if(pos!=='DH')R0(pos).g++; for(const pos in fd||{}){ const r=R0(pos), x=fd[pos]; for(const k of ['o','po','a','e','sb','cs'])if(x[k])r[k]=(r[k]||0)+x[k]; } if(pOuts!=null)R0('P').o+=pOuts; }
+  for(const pos of gset||[])if(pos!=='DH')R0(pos).g++; for(const pos in fd||{}){ const r=R0(pos), x=fd[pos]; for(const k of FD_K)if(k!=='g'&&x[k])r[k]=(r[k]||0)+x[k]; } /* every counting field incl. passed balls and pickoffs (pb·pko were dropped from season lines, fielding review 12-02); games come from gset only */ if(pOuts!=null)R0('P').o+=pOuts; }
 function fdMerge(L){ let out=null; for(const d of L)if(d)for(const pos in d){ out=out||{}; const r=out[pos]||(out[pos]={g:0,o:0,po:0,a:0,e:0}); for(const k of FD_K)if(d[pos][k])r[k]=(r[k]||0)+d[pos][k]; } return out; }
 const fdPct=r=>{ const tc=(r.po||0)+(r.a||0)+(r.e||0); return tc?((r.po||0)+(r.a||0))/tc:null; }; /* fielding % = (PO+A)/(PO+A+E) */
 // 비율 기록
@@ -132,7 +140,10 @@ function wrcPlus(h,y){ if(!h||!h.pa)return null; const yy=y??h.y; if(typeof yy!=
 /* 여러 시즌 wRC+: 시즌별 값을 타석으로 가중 평균(통산·최근 3년 합계용) */
 function wrcMulti(L){ let a=0,n=0; for(const h of L){ if(h.y2){ const g=futAgg(h); if(g&&g.wn){ a+=g.ws; n+=g.wn; } continue; } /* 여러 해 합산 줄: 연도별 wRC+×타석 합(검수 11-17 #210) */ const w=wrcPlus(h,h.y); if(w==null)continue; a+=w*h.pa; n+=h.pa; } return n?Math.round(a/n):null; }
 /* 한 시즌 1군 기록 줄 전부: 지금 선수 목록 + 리그를 떠난 선수의 보관 기록(시즌 중 교체된 외국인 등). 팀·리그 합계는 이걸로 센다(이미 치른 경기 기록은 선수가 떠나도 그대로) */
-function y1Rows(y){ const L=[]; for(const p of Object.values(G.players)) for(const h of p.hist) if(h.y===y&&h.lvl==='1군'&&!h.y2)L.push({isP:!!p.isP,h}); const A=G.arch||{}; for(const id in A){ if(G.players[id])continue; const a=A[id]; for(const r of a.rows||[])if(r.y===y)L.push({isP:!!a.isP,h:archFull(r)}); } for(const k in (G.archRest||{})){ const r=G.archRest[k]; if(r.y===y)L.push({isP:!!r.isP,h:archFull(r)}); } /* 보관 한도로 이름이 지워진 선수의 몫(검수 11-09zz) */ return L; }
+function y1Rows(y){ const L=[]; for(const p of Object.values(G.players)) for(const h of p.hist) if(h.y===y&&h.lvl==='1군'&&!h.y2)L.push({isP:!!p.isP,h}); const A=G.arch||{}; for(const id in A){ if(G.players[id])continue; const a=A[id]; for(const r of a.rows||[])if(r.y===y)L.push({isP:!!a.isP,h:archFull(r)}); } for(const k in (G.archRest||{})){ const r=G.archRest[k]; if(r.y===y)L.push({isP:!!r.isP,h:archFull(r)}); } /* 보관 한도로 이름이 지워진 선수의 몫(검수 11-09zz) */
+  for(const p of Object.values(G.players)){ const T=p.tw; if(!T||!Array.isArray(T.hist))continue; for(const h of T.hist)if(h.y===y&&h.lvl==='1군'&&!h.y2)L.push({isP:!p.isP,h}); } /* review 13 (12-02, #47): two-way other-side rows (DH batting of a pitcher) */
+  for(const id in A){ if(G.players[id])continue; const w=A[id]&&A[id].tw; if(!w)continue; for(const r of w.rows||[])if(r.y===y)L.push({isP:!!w.isP,h:archFull(r)}); }
+  return L; }
 function updateLg(y){
   const bl=[],pl=[];
   for(const x of y1Rows(y))(x.isP?pl:bl).push(x.h);
@@ -163,11 +174,15 @@ function psGameSeason(g){if(g.season!=null)return Number.isInteger(g.season)?g.s
 function psStoredGames(){const M=new Map(),score=g=>sum(['h','a'].map(k=>sum(['bat','pit'].map(t=>sum((Array.isArray(g.box&&g.box[k]&&g.box[k][t])?g.box[k][t]:[]).map(p=>p?Object.values(p).filter(Number.isFinite).length:0))))));
   for(const g of [...(G.games||[]),...(G.gamesOff||[])]){if(!g)continue;const key=JSON.stringify(g.gid!=null?[psGameSeason(g),String(g.gid)]:[psGameSeason(g),g.day,g.home,g.away,g.kind,g.dh||0]),old=M.get(key);if(!old||score(g)>score(old))M.set(key,g);}return [...M.values()];}
 const PS_BK=['pa','ab','h','d','tr','hr','bb','hbp','sf','sh','so','r','rbi','sb','cs','e'], /* 희생플라이·번트도 쌓는다: 출루율 분모(검수 11-17 #208) */ PS_PK=['outs','h','hr','r','bb','hbp','so','er','bf','e'];
+/* two-way players (47_two_way): the side a row was opened with keeps that side; the other side's games go to row.tw {isP,g,...} like the regular-season p.tw.hist
+   (review #38 12-02: DH games were added into the pitching line). psSide reads one side of a row (old merged rows have no tw). */
+function psSideW(o,isP,p){ if(!!o.isP===!!isP||!p||!p.tw)return o; return o.tw=o.tw&&typeof o.tw==='object'?{...o.tw}:{g:0,isP:!!isP}; }
+function psSide(o,isP){ if(!o||typeof o!=='object')return null; if(!!o.isP===!!isP)return o; return o.tw&&typeof o.tw==='object'&&!!o.tw.isP===!!isP?o.tw:null; }
 function psRec(round,g){ const y=G.year,copy=o=>o&&typeof o==='object'&&!Array.isArray(o)?{...o}:{},all=copy(G.psSer),Y=copy(all[y]),S=copy(Y[round]),personal=new Map();
   for(const k of ['h','a']){ const s=g.S[k]; for(const [id,x] of s.box){ const p=G.players[id]; if(!p)continue; const isP=s.pitchers.includes(id); const K=isP?PS_PK:PS_BK;
-      const prev=copy(S[id]),o=S[id]=Object.keys(prev).length?prev:{t:s.tid,n:p.name,isP,g:0}; o.g=(o.g||0)+1; for(const f of K)o[f]=(o[f]||0)+(x[f]||0);
+      const prev=copy(S[id]),o0=S[id]=Object.keys(prev).length?prev:{t:s.tid,n:p.name,isP,g:0},o=psSideW(o0,isP,p); o.g=(o.g||0)+1; for(const f of K)o[f]=(o[f]||0)+(x[f]||0);
       if(isP){if(id===(s.sp?.id??s.pitchers[0]))o.gs=(o.gs||0)+1; if(g.dec.w===id)o.w=(o.w||0)+1; if(g.dec.l===id)o.l=(o.l||0)+1; if(g.dec.sv===id)o.sv=(o.sv||0)+1; if((g.dec.hld||[]).includes(id))o.hld=(o.hld||0)+1; }
-      const P=personal.get(p)||copy(p.psY),old=copy(P[y]),t=P[y]=Object.keys(old).length?old:{t:s.tid,g:0,isP};t.g=(t.g||0)+1; for(const f of K)t[f]=(t[f]||0)+(x[f]||0); if(isP){if(id===(s.sp?.id??s.pitchers[0]))t.gs=(t.gs||0)+1; if(g.dec.w===id)t.w=(t.w||0)+1; if(g.dec.l===id)t.l=(t.l||0)+1; if(g.dec.sv===id)t.sv=(t.sv||0)+1;if((g.dec.hld||[]).includes(id))t.hld=(t.hld||0)+1; }
+      const P=personal.get(p)||copy(p.psY),old=copy(P[y]),t0=P[y]=Object.keys(old).length?old:{t:s.tid,g:0,isP},t=psSideW(t0,isP,p);t.g=(t.g||0)+1; for(const f of K)t[f]=(t[f]||0)+(x[f]||0); if(isP){if(id===(s.sp?.id??s.pitchers[0]))t.gs=(t.gs||0)+1; if(g.dec.w===id)t.w=(t.w||0)+1; if(g.dec.l===id)t.l=(t.l||0)+1; if(g.dec.sv===id)t.sv=(t.sv||0)+1;if((g.dec.hld||[]).includes(id))t.hld=(t.hld||0)+1; }
       personal.set(p,P);
       const ys=Object.keys(P); if(ys.length>25)delete P[Math.min(...ys.map(Number))]; } }
   /* 양 팀을 모두 계산한 뒤에만 저장한다. 손상된 옛 개인 컨테이너는 빈 기록으로 시작한다. */

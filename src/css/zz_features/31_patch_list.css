@@ -1,0 +1,4 @@
+/* Patch notes list in settings > info (pnb). */
+/* UI 정리 A(owner 12-01) */
+/* 패치 노트 표(설정 › 정보 가운데 칸이 좁아 제목이 4~5줄로 꺾이던 것): 번호·항목 수는 빼고 제목 한 줄 + 날짜 */
+.pnb .pnb-hd,.pnb .pnb-r{grid-template-columns:minmax(0,1fr) 78px;gap:8px}.pnb .pnb-no,.pnb .pnb-n{display:none}.pnb .pnb-r .pnb-t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

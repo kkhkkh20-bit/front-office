@@ -74,6 +74,8 @@ step "코치 구단 지원 연수·성장·잔류 선호"
 for audit in training training-loyalty training-boundaries training-ui; do
  node "tools/check-coach-${audit}.cjs" || fail=1
 done
+step "주간 훈련 계획·코치 특별 훈련 요청(카드·메일 승인·390px/PC)"; node tools/check-training-plan-1127.cjs || fail=1
+step "투타겸업·이도류(능력 토글·타격 기록·진로 메일·390px/PC)"; node tools/check-two-way-1127.cjs || fail=1
 step "후속 50건·연수/계약 경계 검증"
 for audit in sister camp records operations boundaries; do
  node "tools/check-feedback-${audit}-20261110.cjs" || fail=1
@@ -100,14 +102,20 @@ step "다년계약 협상 연도별 지출 줄"; node tools/check-contract-cash-
 step "기기 옮기기(코드로 저장 옮기기) 화면 왕복"; node tools/check-save-transfer-ui.cjs || fail=1
 step "기기 옮기기 A→B→A 왕복(같은 게임 슬롯 비교·바꾸기)"; node tools/check-xfer-roundtrip.cjs || fail=1
 step "개인 활동 상대·검색·빠른 설정 변경"; node tools/check-career-review.cjs || fail=1
+step "개인 생활 묶음·사비 기부·소식통·지원 시설(11-27)"; node tools/check-gm-spend-facilities-1127.cjs || fail=1
 step "인물 이전·다음·연속 면담"; node tools/check-people-navigation.cjs || fail=1
 step "사진·소식함·코치 표시·시즌 행사·영구결번"; node tools/check-community-ui.cjs || fail=1
 step "전체 구단 영구결번·이직·모바일 이동"; node tools/check-retired-navigation.cjs || fail=1
+step "동명이인 기록·이름 링크·통산 순위 구분(카페 11-27)"; node tools/check-homonym-records-1127.cjs || fail=1
 step "현재·잠재력 별과 드래프트 별 배치"; node tools/check-player-stars.cjs || fail=1
 step "신인 드래프트 지명 간격·남을 확률 계산(카페 11-19)"; node tools/check-draft-pace-1119.cjs || fail=1
 step "선수단 정리 모드 실행·종료"; node tools/check-roster-cleanup.cjs || fail=1
 step "등번호 정리 창과 정리 모드·뒤로·이동(카페 11-25)"; node tools/check-jersey-modal-1125.cjs || fail=1
 step "선수 화면 연봉·연장 협상 입구와 시즌 통계 가로 밀기(카페 11-25)"; node tools/check-player-profile-1125.cjs || fail=1
+step "선수 화면 보고서·역사·일대기·계약 업무·선수단 만족도(구단주 11-27)"; node tools/check-player-tabs-1127.cjs || fail=1
+step "다른 구단·해외 구단 개요·선수단 탭(구단주 11-27)"; node tools/check-club-views-1127.cjs || fail=1
+step "선수 능력 차트 크기·전력 구성 불펜 전원·부상 탭(카페 11-27)"; node tools/check-profile-depth-injury-1127.cjs || fail=1
+step "카페 11-28 제안(최근 경기별 기록·코치 보직·유니폼 판매·팬 게시판 여론)"; node tools/check-cafe-1128.cjs || fail=1
 step "병역 관리 표의 현재 능력·잠재력 열과 정렬(카페 11-26)"; node tools/check-military-page-1126.cjs || fail=1
 step "3군(잔류군) 태그: 선수 명단·선수 창·직원 화면 담당 표시(구단주 11-25)"; node tools/check-third-squad-1125.cjs || fail=1
 step "타구 분석·2차 수비: 선수 창 탭·기록 수비 표·리그 순위표(구단주 11-26)"; node tools/check-def-stats-1126.cjs || fail=1
@@ -143,7 +151,7 @@ step "중계 얼굴(시트 늦게 도착)"; node tools/check-cast-face-redraw-11
 step "중계 수비 연출(타구 자리·처리 야수)"; node tools/check-cast-fielding.cjs || fail=1
 step "사이트 배포·파일 크기·3D 재시도"; node tools/check-site.cjs || fail=1
 step "인게임 동작·이름·수비·전광판"; node tools/check-gameplay.cjs || fail=1
-step "래더 감독 모드(직접 운영·작전·재실행·결과 제출, PC/휴대폰)"; node tools/check-ladder-manager-1125.cjs || fail=1
+step "래더 3D 지휘(중계 안 작전·재실행·결과 반영, PC/휴대폰)"; node tools/check-ladder-cast-1202.cjs || fail=1
 step "3D 경기장·동작·오프라인"; node tools/check-match3d.cjs || fail=1
 step "계약 금액 직접 입력"; node tools/check-contract-input.cjs || fail=1
 step "계약 조항 화면(포스팅 허용·트레이드 승계)"; node tools/check-contract-clauses-1121.cjs || fail=1
@@ -174,7 +182,15 @@ step "해외 리그 허브·리그별 기록·역대 화면"; node tools/check-o
 step "해외 선수·구단 카드·공개 정보·장식 사진 설정"; node tools/check-overseas-cards-ui.cjs || fail=1
 step "해외 리그 전체 선수단·스카우트 경계·선수 카드"; node tools/check-overseas-league-rosters-1123.cjs || fail=1
 step "해외 선수단 카드·한국행 의향·관찰·문의"; node tools/check-foreign-scouting-1125.cjs || fail=1
+step "구단주 11-26: 해외 리그 선수 전체 선수 정보 화면(탭·스카우트 범위·Esc 복귀)"; node tools/check-overseas-profile-1126.cjs || fail=1
 step "구단주 11-26: 선수단 하위 탭 중립색 선택 표시·업데이트 소식 창 지난 패치노트"; node tools/check-ui-owner-1126.cjs || fail=1
+step "구단주 11-26: 스쿼드 지위·불만 단계·면담 약속 선택지(1366·390)"; node tools/check-squad-status-1126.cjs || fail=1
+step "구단주 11-27: 위상(동의·실제·목표·미래)·출전 시간 표·선수 상황판(1366·390)"; node tools/check-squad-status-1127.cjs || fail=1
+step "카페 464: 포스트시즌 엔트리 시리즈마다 변경 가능·시리즈 중 잠금 표시(1366·390)"; node tools/check-ps-entry-464.cjs || fail=1
+step "구단주 11-26: 재정 보고서·대출·약정 지출 화면(1366·1024·390)"; node tools/check-finance-1126.cjs || fail=1
+step "카페 449: 휴대폰 뒤로 가기는 게임 안에서 뒤로(창 닫기·이전 화면), 갈 곳이 없으면 한 번 더 눌러 종료"; node tools/check-back-button-1126.cjs || fail=1
+step "구단주 11-26: FA 레이즈 시장(관심 구단·최고 공개 조건·남은 기간·관심 등록·제시·레이즈·포기, 1366·390)"; node tools/check-fa-raise-1126.cjs || fail=1
+step "카페 건의·구단주 11-27: 꼴찌팀으로 시작(단장 취임 선택·예상 꼴찌·구단 설정 표시, 1366·390)"; node tools/check-weak-start-1127.cjs || fail=1
 echo
 if [ $fail = 0 ]; then echo "전체 점검: 통과"; else echo "전체 점검: 실패 — 위 내용을 확인하세요"; fi
 exit $fail

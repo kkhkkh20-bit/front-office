@@ -6,23 +6,23 @@
 .cupx .cup-v{margin-top:10px;display:grid;gap:6px}.cupx .cup-pre{max-height:min(60vh,520px);overflow:auto;white-space:pre-wrap;font:12px/1.5 var(--f-num,monospace);background:var(--panel2,rgba(127,127,127,.08));padding:8px;border-radius:6px;margin:0;tab-size:6}
 /* 프런트컵 명예의 전당(처음 화면·설정 › 정보·구단 › 프런트컵 공용) */
 .cuphof{display:grid;gap:8px}.cuphof .hof-cup{padding:8px 0;border-top:1px solid var(--line)}.cuphof .hof-cup:first-child{border-top:0}.cuphof p{margin:2px 0}
-.cuphof .hof-h{font-size:15px}.cuphof .hof-k{display:inline-block;min-width:3.5em;font-size:12px;font-weight:700;color:var(--muted)}
+.cuphof .hof-h{font-size:16px}.cuphof .hof-k{display:inline-block;min-width:3.5em;font-size:12px;font-weight:700;color:var(--muted)}
 .cuphof .hof-team{margin:4px 0}.cuphof .hof-d{margin:2px 0}.cuphof .hof-d>summary{cursor:pointer;color:var(--muted)}
 .cuphof .hof-ros{display:flex;flex-wrap:wrap;gap:4px 10px;margin:4px 0}.cuphof .hof-tb{border-collapse:collapse;margin:4px 0;max-width:100%}.cuphof .hof-tb td,.cuphof .hof-tb th{padding:2px 6px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
 .cuphof .hof-win{padding:6px 8px;border-radius:8px;background:color-mix(in srgb,#d4a017 12%,transparent)}.cuphof .hof-badge{display:inline-block;padding:1px 8px;border-radius:999px;background:#d4a017;color:#1b1400;font-weight:800;font-size:12px}
 /* 덱 보기(명예의 전당·유저 래더) */
-.dk{display:grid;gap:6px;margin:6px 0}.dk-h{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}.dk-ovr b{font-size:15px}
+.dk{display:grid;gap:6px;margin:6px 0}.dk-h{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}.dk-ovr b{font-size:16px}
 .dk-c{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:4px 14px}.dk-t{margin:4px 0 2px;font-size:12px;font-weight:700;color:var(--muted)}
 .dk-r{display:grid;grid-template-columns:28px 4.6em minmax(0,1fr) auto auto;gap:6px;align-items:center;padding:2px 0;border-bottom:1px solid var(--line);font-size:13px}
 .dk-f{width:28px;height:28px;border-radius:6px;object-fit:cover;background:var(--panel2,rgba(127,127,127,.12))}.dk-f0{display:inline-block}
-.dk-l{color:var(--muted);font-size:12px;white-space:nowrap}.dk-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dk-o{font-weight:700}.dk-x{font-size:11px;color:var(--bad,#c33)}.dk-bn{margin:2px 0}
+.dk-l{color:var(--muted);font-size:12px;white-space:nowrap}.dk-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dk-o{font-weight:700}.dk-x{font-size:12px;color:var(--bad,#c33)}.dk-bn{margin:2px 0}
 /* 프런트컵 관리자 */
 .admx .adm-in{display:grid;grid-template-columns:11em minmax(0,1fr);gap:6px;align-items:center;margin:4px 0}.admx .adm-in input{min-width:0}
 .admx .adm-ents{display:grid;gap:4px;margin-top:6px}.admx .adm-e{border:1px solid var(--line);border-radius:8px;padding:4px 8px}.admx .adm-e>summary{cursor:pointer}.admx .adm-drop{opacity:.6}.admx .adm-warn{color:var(--bad,#c33)}
 .admx .adm-days{display:grid;gap:4px;margin:6px 0}.admx .adm-day{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--line);font-size:13px}.admx .adm-day.on>span:first-child{color:var(--muted)}
 .admx .adm-text{width:100%;min-height:10em;font:12px/1.5 var(--f-num,monospace)}.adm-link{margin:8px 0 0;text-align:right}
 .admx .adm-now{border:1px solid color-mix(in srgb,var(--accent,#3b7dd8) 45%,transparent)}.admx .adm-stat{display:flex;align-items:center;gap:6px;margin:0 0 6px;font-size:13px}.admx .adm-stat i{width:9px;height:9px;border-radius:50%;background:#999;flex:none}.admx .adm-ok i{background:#2f9a4a}.admx .adm-bad i{background:#c33}.admx .adm-bad{color:var(--bad,#c33)}
-.admx .adm-steps{list-style:none;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:0;margin:6px 0}.admx .adm-steps li{display:grid;justify-items:center;gap:2px;text-align:center;font-size:11px;color:var(--muted)}.admx .adm-steps li b{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1px solid var(--line);font-size:12px}
+.admx .adm-steps{list-style:none;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:0;margin:6px 0}.admx .adm-steps li{display:grid;justify-items:center;gap:2px;text-align:center;font-size:12px;color:var(--muted)}.admx .adm-steps li b{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1px solid var(--line);font-size:12px}
 .admx .adm-steps li.done b{background:color-mix(in srgb,#2f9a4a 25%,transparent);border-color:#2f9a4a}.admx .adm-steps li.now{color:inherit;font-weight:700}.admx .adm-steps li.now b{background:var(--accent,#3b7dd8);border-color:var(--accent,#3b7dd8);color:#fff}
 .admx .adm-what{margin:4px 0 8px}.admx .adm-go{font-size:16px;padding:10px 18px;min-width:12em}.admx .adm-seed{margin:4px 0;padding-left:1.6em;columns:2;column-gap:16px}
 .admx .adm-flag{border-color:var(--bad,#c33);box-shadow:inset 3px 0 var(--bad,#c33)}.admx .adm-tools{margin:6px 0;gap:6px}.admx .adm-prev{margin-top:8px;padding:8px;border:1px dashed var(--line);border-radius:8px}
@@ -30,14 +30,14 @@
 .admx .adm-day .btns{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end}.admx .adm-day .btns .btn{width:auto;min-width:0;padding:4px 10px;flex:none}
 /* 래더 v3(사용자 11-17): 대회 상태 단계 · 내 신청 카드 · 연봉 상한 선수 빼기 · 주최 단계 일곱 칸·지금 단계 칸 */
 .cupx .cup-st{margin:8px 0;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--panel2,rgba(127,127,127,.06))}.cupx .cup-st p{margin:4px 0 0}
-.cup-steps{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:0;margin:0}.cup-steps li{display:grid;justify-items:center;gap:2px;text-align:center;font-size:11px;color:var(--muted)}
-.cup-steps li b{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;border:1px solid var(--line);font-size:11px}.cup-steps li.done b{background:color-mix(in srgb,#2f9a4a 25%,transparent);border-color:#2f9a4a}.cup-steps li.now{color:inherit;font-weight:700}.cup-steps li.now b{background:var(--accent,#3b7dd8);border-color:var(--accent,#3b7dd8);color:#fff}
+.cup-steps{list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:0;margin:0}.cup-steps li{display:grid;justify-items:center;gap:2px;text-align:center;font-size:12px;color:var(--muted)}
+.cup-steps li b{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;border:1px solid var(--line);font-size:12px}.cup-steps li.done b{background:color-mix(in srgb,#2f9a4a 25%,transparent);border-color:#2f9a4a}.cup-steps li.now{color:inherit;font-weight:700}.cup-steps li.now b{background:var(--accent,#3b7dd8);border-color:var(--accent,#3b7dd8);color:#fff}
 .cupx .cup-mine{margin:6px 0;padding:8px;border-radius:8px;border:1px solid var(--accent,#3b7dd8);background:color-mix(in srgb,var(--accent,#3b7dd8) 8%,transparent)}.cupx .cup-mine p{margin:2px 0}.cupx .cup-mine .dk{margin-top:6px}
 .cupx .ul-cap{margin:8px 0;padding:8px 10px;border:1px solid var(--line);border-radius:10px}.cupx .ul-cap.ul-cap-over{border-color:var(--bad,#d9534f);background:color-mix(in srgb,var(--bad,#d9534f) 7%,transparent)}.cupx .ul-cap p{margin:2px 0}
 .cupx .ul-crs{display:grid;gap:3px;margin:4px 0}.cupx .ul-cr{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:8px;align-items:center;padding:3px 0;border-bottom:1px solid var(--line);font-size:13px}.cupx .ul-cr b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cupx .ul-cr em{font-style:normal}
 .ul-bx{width:100%;border-collapse:collapse}.ul-bx td{border-bottom:1px solid var(--line);white-space:nowrap;text-align:left}.ul-box{overflow:auto;max-width:100%;max-height:min(50vh,420px);border:1px solid var(--line);border-radius:8px}
 .adm-steps.adm-steps7{grid-template-columns:repeat(7,minmax(0,1fr))}.adm-steps li .lnk{display:grid;justify-items:center;gap:2px;color:inherit;text-decoration:none;font:inherit;padding:0;background:none;border:0;cursor:pointer}
-.admx .adm-cur{border-color:var(--accent,#3b7dd8);box-shadow:0 0 0 1px var(--accent,#3b7dd8)}.adm-pill{background:var(--accent,#3b7dd8);color:#fff;margin-left:6px;font-size:11px}
+.admx .adm-cur{border-color:var(--accent,#3b7dd8);box-shadow:0 0 0 1px var(--accent,#3b7dd8)}.adm-pill{background:var(--accent,#3b7dd8);color:#fff;margin-left:6px;font-size:12px}
 @media(max-width:640px){.cupx .ul-cr{grid-template-columns:minmax(0,1fr) auto auto}.cupx .ul-cr>span.small{display:none}.adm-steps.adm-steps7{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .admx h2.sec small{margin-left:6px;font-weight:600;color:var(--muted)}
 .cupx .cup-warn{color:var(--warn,#e3b44c)}.cupx .cup-pin{border-color:var(--warn,#e3b44c)}

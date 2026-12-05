@@ -1,5 +1,14 @@
 /* ---------- 외국인 선수 협상 패널(선수 상세): 보장·인센티브 정하기, 우리 매력과 경쟁 구단 비교 ---------- */
 /* 아시아쿼터 후보의 영입 슬롯(카페 11-21): '외국인 슬롯으로 영입'을 고르면 협상 화면·버튼·추천이 모두 일반 외국인 기준(fAsYB)으로 계산한다 */
+/* Owner 11-29 (FM style): candidates who refuse Korea for now (MLB-track prospect, guaranteed deal, original club not reviewing) open the negotiation window
+   and the player's side turns us down at once, with the reason and what would change it. Club-side blocks we can fix ourselves (roster full, cap, quota) stay disabled buttons. Display only */
+function foRefuse(e){ e=e||''; return /한국행을 생각하지 않/.test(e)?'kor':/보장 계약|계약 해제|바이아웃|무상 방출/.test(e)?'ct':/검토 기간이 아닙니다|검토 기한/.test(e)?'win':/소속이 바뀌|계약이 바뀌|기회가 끝/.test(e)?'chg':/확인할 수 없어/.test(e)?'unk':''; }
+function foRefuseCard(p,why){ const k=foRefuse(why), me=tshort(G.user);
+  const say={kor:`지금은 ${me} 쪽 이야기를 들을 생각이 없습니다. ${p.name} 선수는 아직 빅리그 도전이 먼저라, 한국 구단 제안은 받지 않겠다고 합니다.`,ct:`원 소속구단과 계약이 남아 있어 지금은 협상 테이블에 앉을 수 없습니다. 계약이 풀리면 그때 다시 이야기하시죠.`,win:`원 구단이 지금은 이 선수의 이적을 검토하지 않습니다. 검토 기간이 열리면 연락드리겠습니다.`,chg:`그사이 소속과 계약 조건이 바뀌었습니다. 새 조건을 확인한 뒤 다시 문의해 주십시오.`,unk:`원 구단과의 계약 상태가 확인되지 않아 지금은 이야기를 진행할 수 없습니다.`}[k]||'지금은 협상할 수 없습니다.';
+  const w=fwatchIntent(p.id);
+  return `<section class="card fo fo-refuse"><div class="eyebrow">선수 측 에이전트</div><p class="keep">"${esc(say)}"</p><p class="small muted keep">${esc(why)}</p>
+    <p class="small keep">관찰을 이어 가면 강등·방출·계약 만료·이적 검토처럼 상황이 바뀔 때 알 수 있습니다.</p>
+    <div class="row"><button class="btn small${w?' on':''}" data-a="fwatch" data-v="${p.id}" aria-pressed="${w}">${fwatchOn(p.id)?'관찰 중':w?'이전 대기':'관찰 명단에 올리기'}</button><button class="btn small" data-a="negClose">닫기</button></div></section>`; }
 function foSlotRun(p,fn){ const F=UI.fo; return F&&p&&F.id===p.id&&F.slot==='yb'?fAsYB(p,fn):fn(); }
 function foPanel(p){ if(p&&p.foreign==='아시아'&&p.team==null){ let F0=UI.fo&&UI.fo.id===p.id?UI.fo:null; if(!F0)F0=UI.fo={id:p.id,msg:'',g:null,i:null,slot:foListErr0(p)&&foYBOk(p)?'yb':'asia'}; if(F0.slot==='yb')return fAsYB(p,()=>foPanel(p)); } /* 아시아쿼터 자리가 막히고 일반 슬롯이 비어 있으면 일반 슬롯부터 */
   const per=period(); const mid=per==='season'; const repl=mid&&fReplLeft(G.user,p.foreign)<=0; const open=foreignOpen();
@@ -8,7 +17,7 @@ function foPanel(p){ if(p&&p.foreign==='아시아'&&p.team==null){ let F0=UI.fo&
   const me=foAppeal(p,G.user,{rel:!!F.rel}); const Rv=foRivals(p); const best=Rv[0]; const N=p.fneg; const known=!!N||Rv.length===0;
   const pct=f=>{ const v=Math.round((f-1)*100); return `${v>=0?'+':''}${v}%`; };
   const parts=me.parts.map(x=>`<div class="row between small"><span>${esc(x[0])}</span><b class="${x[1]>0?'good':x[1]<0?'bad':''}">${x[1]>0?'+':''}${Math.round(x[1]*100)}%</b></div>`).join('');
-  const v=foVal(F.g,F.i)*me.f, floor=foFloor(p), tgt=Math.max(floor,best?best.v*1.01:0);
+  const v=foVal(F.g,F.i)*me.f, floor=foFloor(p), tgt=Math.max(floor,best?best.v*1.01:0), pkW=foPackageWhy(p,F.g,F.i), signOk=foSignable(p,F.g,F.i,v,tgt); /* 제출과 같은 판정(최소 총액 포함, 봄 리뷰 12-02) */
   const room=foRoom(p), atTop=F.g+F.i>=room;
   const step=(k,d,l)=>`<button class="btn small" data-a="foStep" data-v="${k}:${d}"${d>0&&atTop?` disabled title="${esc(foRoomWhy(p,room))}"`:''}>${l} 달러</button>`;
   const err=!open?'지금은 외국인 선수를 영입할 수 없습니다.':repl?'이번 시즌 외국인 교체 횟수를 다 썼습니다.':(()=>{ const a0=p.ask; p.ask=F.g+F.i; const e=foreignCheck(G.user,p); p.ask=a0; return e; })();
@@ -25,7 +34,7 @@ function foPanel(p){ if(p&&p.foreign==='아시아'&&p.team==null){ let F0=UI.fo&
     <details class="small"${UI.foOpen?' open':''}><summary>우리 구단 매력 ${pct(me.f)} 근거</summary>${parts||'<p class="small muted">특별한 장단점이 없습니다.</p>'}</details>
     <div class="fo-cmp small"><div class="row between"><span>경쟁</span><b>${Rv.length?`${Rv.length}개 구단 관심`:'관심 구단 없음'}</b></div>
       ${best?(known?`<div class="row between"><span>가장 강한 곳: ${badge(best.tid,16)} ${esc(tshort(best.tid))}</span><span>보장 ${usdT(best.g)} + ${usdT(best.i)} · 매력 ${pct(best.f)}</span></div>`:'<p class="muted">한 번 제안하면 에이전트가 경쟁 구단 조건을 알려 줍니다.</p>'):''}
-      <div class="row between"><span>지금 조건으로</span><b class="${v>=tgt?'good':'bad'}">${v>=tgt?'사인 가능':known||!best?'모자람':'경쟁 조건에 따라 다름'}</b></div>
+      <div class="row between"><span>지금 조건으로</span><b class="${signOk?'good':'bad'}">${signOk?'사인 가능':pkW?'최소 총액 모자람':known||!best?'모자람':'경쟁 조건에 따라 다름'}</b></div>${pkW?`<p class="bad">${esc(pkW)}</p>`:''}
       ${N&&N.dl?`<p class="warn">${dmd(N.dl)}까지 기다려 준다고 했습니다. ${best?`그 뒤에는 지금 가장 강한 ${esc(tshort(best.tid))}로 갈 가능성이 큽니다(그사이 경쟁 구단 사정이 바뀌면 달라집니다).`:'지금은 데려갈 구단이 없어 기한 뒤에도 시장에 남습니다.'}${mid?' 기한 중에도 미국·일본 구단과 계약하면 협상이 끝날 수 있습니다.':''}</p>`:''}${N?`<p class="muted">이번 주 제안 ${N.n}/3 · 분위기 ${N.mood}</p>`:''}</div>
     <div class="fo-error">${err?`<div class="note bad">${esc(err)}</div>`:''}</div>
     <div class="row" style="gap:6px"><button class="btn" data-a="foRec" data-v="${p.id}">추천 조건</button><button class="btn primary" style="flex:1" data-a="foGo" data-v="${p.id}" ${err?'disabled':''}>이 조건으로 제안</button></div>${F.msg?`<div class="note">${esc(F.msg)}</div>`:''}</section>`; }

@@ -1,9 +1,9 @@
 /* FM식 하위 탭과 메뉴 */
 .subtabs{display:flex;overflow-x:auto;border-bottom:1px solid var(--line);margin:2px 0 4px;scrollbar-width:none}
 .subtabs::-webkit-scrollbar{display:none}
-.subtabs button{flex:none;position:relative;border:0;background:none;color:var(--muted);padding:9px 14px 10px;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap}
+.subtabs button{flex:none;position:relative;border:0;background:none;color:var(--muted);padding:9px 14px 10px;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap}
 .subtabs button:hover{color:var(--ink)}
-.subtabs button.on{color:var(--ink);font-weight:700;box-shadow:inset 0 -2px 0 var(--team-hi)}
+.subtabs button.on{color:var(--ink);font-weight:700;box-shadow:none}
 .sdot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--warn);margin-left:6px;vertical-align:2px}
 .rail button .sdot{margin-left:auto}
 .bnav .in{grid-template-columns:repeat(7,1fr)}
@@ -36,7 +36,7 @@
 /* 카드 공용 보강 */
 .seg.sm button{white-space:nowrap;min-width:44px}
 .grp-h{display:flex;align-items:baseline;gap:8px;margin:6px 0 2px;padding-bottom:4px;border-bottom:1px solid var(--line)}
-.grp-h span{font-weight:700;font-size:14px}.grp-h i{font-style:normal;color:var(--muted);font-size:12px}
+.grp-h span{font-weight:700;font-size:13px}.grp-h i{font-style:normal;color:var(--muted);font-size:12px}
 .teamc{border-top:3px solid var(--th)}
 .teamc.me{box-shadow:inset 0 0 0 1px var(--team-hi)}
 .teamc-top{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}

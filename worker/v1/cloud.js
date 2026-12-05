@@ -88,8 +88,10 @@ const devId = h => 'd' + String(h || '').slice(0, 16);
 const nextKstMidnight = now => { const d = Date.parse(kstDay(now) + 'T00:00:00+09:00') + 86400e3; return Math.max(60, Math.ceil((d - now) / 1000)); };
 const summary = r => r && r.rev > 0 ? { slot: r.slot, rev: r.rev, wid: r.wid || null, day: r.day, date: r.date_label || '', team: r.team || '', ver: r.ver || '', device_id: r.device_id || '', device_name: r.device_name || '', bytes: r.bytes, saved_at: r.saved_at || null, updated: r.updated } : null;
 function parseRev(req) {
-  const inm = (req.headers.get('If-None-Match') || '').trim(), im = (req.headers.get('If-Match') || '').trim();
-  if (inm === '*') return { base: 0 };
+  const inm = (req.headers.get('If-None-Match') || '').trim(), xb = (req.headers.get('X-Save-Base') || '').trim(); let im = (req.headers.get('If-Match') || '').trim();
+  /* cafe 11-30 리아네트: conditional headers can be dropped on the way (428 on a slot that exists). X-Save-Base carries the same base: "0" = new slot, n = If-Match n */
+  if (inm === '*' || (!im && xb === '0')) return { base: 0 };
+  if (!im && /^\d{1,12}$/.test(xb)) im = xb;
   if (!im) return { error: 'precondition_required' };
   const m = im.match(/^(?:W\/)?"?(\d{1,12})"?$/); if (!m || +m[1] < 1) return { error: 'bad_rev' };
   return { base: +m[1] };

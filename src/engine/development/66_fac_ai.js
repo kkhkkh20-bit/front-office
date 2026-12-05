@@ -9,12 +9,13 @@
 const FAC_NEWS={indoor:['','간이 실내 연습장','실내 연습장','실내 훈련동'],weight:['','웨이트장','컨디셔닝 센터','퍼포먼스 센터'],rehab:['','물리치료실','재활센터','회복 센터'],
   lab:['','피칭·타격 랩','트래킹 랩','바이오메카닉스 랩'],fut:['','2군 구장 천연잔디','2군 구장 조명·라커룸','2군 전용 구장'],dorm:['','기숙사','기숙사 영양 식당','선수촌']};
 for(const k of FACK)for(let lv=4;lv<=FAC_MAX;lv++)FAC_NEWS[k][lv]=FACI[k].lv[lv];
+for(const k of FACX)FAC_NEWS[k]=['',...FACI[k].lv.slice(1)];
 function facU(a,b){ let h=2166136261>>>0; const s=a+'|'+b; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619)>>>0; }
   h=Math.imul(h^(h>>>15),2246822507)>>>0; h=Math.imul(h^(h>>>13),3266489909)>>>0; return ((h^(h>>>16))>>>0)/4294967296; }
 /* 세계마다 다른 구단 성향이 나오게 하는 열쇠(공용 난수를 쓰지 않으려고 창단 때 정해진 값을 쓴다) */
 function facWK(){ const t=G.teams&&G.teams[0]; return t?String(Math.round((t.scoutSd||5)*1e6)):'0'; }
 function facCalcLv(it){ const a=sum(FACK.map(k=>it[k]||0))/FACK.length; return clamp(Math.round(1+a*4/3),1,5); }
-function facUpOf(it){ return sum(FACK.map(k=>FACI[k].up[it[k]||0])); }
+function facUpOf(it){ return sum(FACKA.map(k=>FACI[k].up[it[k]||0])); }
 /* 종합 등급에서 시설별 단계를 나눈다. 합계는 종합 등급에 맞추고, 어느 시설에 먼저 투자했는지는 구단 성향으로 정한다(랩은 새 장비라 조금 늦게) */
 function facAlloc(t,lv){ const W=facWK(); const pf={}; for(const k of FACK)pf[k]=.75+facU('fpf'+W+':'+t.id,k)*.5;
   const ord=[...FACK].sort((a,b)=>(pf[b]-(b==='lab'?.3:0))-(pf[a]-(a==='lab'?.3:0)));
@@ -38,7 +39,7 @@ function facAiFut(tid){ return tid==null?0:(facImpact(facLvK(tid,'fut'))-2)*.05;
 /* 증설분 유지비: 시작 때보다 늘어난 유지비만 결산에 붙인다(기본 시설 유지비는 구단 운영비에 들어 있다) */
 /* 야인 기간 전 구단은 아직 G.fac·G.bus에 있다(검수 11-09zza). 우리가 떠난 날(hoD)이 이번 결산 기간이면 그 전 유지비는 인계 장부에 이미 냈으므로 떠난 뒤 몫만(검수 11-09zza) */
 function aiFacUpExtra(t){ const me=t.id===G.user, F=me?G.fac:t.fi, bl=me?G.bus:t.bus; const s0=F&&F.hoD!=null&&F.hoD>G.day-365?F.hoD:G.day-365, f=clamp((G.day-s0)/365,0,1);
-  const bus=bl!=null?Math.round(Math.max(0,BUS[bl].up-BUS[1].up)*f):0; /* 우리가 산 리무진의 추가 운영비(다른 구단 기본은 우등 버스, 검수 11-06) */ if(!F||!F.it)return bus; const up=sum(FACK.map(k=>{ const l=F.it[k]||0, cur=FACI[k].up[l], d=F.dn&&F.dn[k]; if(d!=null&&d>s0&&l>0){ const pv=FACI[k].up[l-1]; return pv*f+(cur-pv)*clamp((G.day-d)/365,0,1); } return cur*f; })); return Math.max(0,Math.round(up-(F.up0||0)*f))+bus+(me?0:Math.round(facCityUp(t)*f)); } /* 올해 완공한 증설분은 쓴 기간만(우리 구단처럼 일할, 검수 11-08) */ /* 올해 완공한 증설분은 쓴 기간만(우리 구단처럼 일할, 검수 11-08) */
+  const bus=bl!=null?Math.round(Math.max(0,BUS[bl].up-BUS[1].up)*f):0; /* 우리가 산 리무진의 추가 운영비(다른 구단 기본은 우등 버스, 검수 11-06) */ if(!F||!F.it)return bus; const up=sum(FACKA.map(k=>{ const l=F.it[k]||0, cur=FACI[k].up[l], d=F.dn&&F.dn[k]; if(d!=null&&d>s0&&l>0){ const pv=FACI[k].up[l-1]; return pv*f+(cur-pv)*clamp((G.day-d)/365,0,1); } return cur*f; })); return Math.max(0,Math.round(up-(F.up0||0)*f))+bus+(me?0:Math.round(facCityUp(t)*f)); } /* 올해 완공한 증설분은 쓴 기간만(우리 구단처럼 일할, 검수 11-08) */ /* 올해 완공한 증설분은 쓴 기간만(우리 구단처럼 일할, 검수 11-08) */
 /* 구단 이동: 떠나는 구단에 시설을 그대로 남기고, 가는 구단의 시설을 그대로 가져온다 */
 function facMoveTeam(oldTid,newTid){ if(oldTid===newTid)return; const ot=team(oldTid), nt=team(newTid); facInit();
   const S=G.fac; S.dn=S.dn||{}; S.hist=S.hist||[]; if(S.up0==null)S.up0=Math.min(facUpOf(S.it),facUpOf(facAlloc(ot,2).it)); /* 예전 저장: 증설된 현재 단계가 아니라 리그 기본(2단계) 기준(검수 11-06) */ if(!S.pf)S.pf=facAlloc(ot,ot.fac||3).pf;
@@ -46,7 +47,7 @@ function facMoveTeam(oldTid,newTid){ if(oldTid===newTid)return; const ot=team(ol
   const N=aiFacInit(nt); delete nt.fi; N.build=null; G.fac=N; G.bus=nt.bus!=null?nt.bus:1; delete nt.bus; facInit(); }
 /* 완공과 투자 결정(매일). 야인일 때 전 소속 구단 시설도 그 구단(AI)이 운영한다 */
 /* 다른 구단 공사 완공: 우리 구단(facDaily)과 같은 판정(facDue) */
-function aiFacDone(t,S){ for(const k of Object.keys(S.bld)){ const b=S.bld[k]; if(!FACI[k]){ delete S.bld[k]; continue; } if(!facDue(b))continue; const old=S.it[k]||0,lv=Math.min(FAC_MAX,b.lv>0?b.lv:old+1); S.it[k]=Math.max(old,lv); S.dn[k]=G.day; if(S.it[k]>old)facAgeComplete(t.id,k,S.it[k]); delete S.bld[k]; S.lv=facCalcLv(S.it); t.fac=S.lv;
+function aiFacDone(t,S){ for(const k of Object.keys(S.bld)){ const b=S.bld[k]; if(!FACI[k]){ delete S.bld[k]; continue; } if(!facDue(b))continue; const old=S.it[k]||0,lv=Math.min(facMax(k),b.lv>0?b.lv:old+1); S.it[k]=Math.max(old,lv); S.dn[k]=G.day; if(S.it[k]>old)facAgeComplete(t.id,k,S.it[k]); delete S.bld[k]; S.lv=facCalcLv(S.it); t.fac=S.lv;
   clubFacilityHistory('fac',t.id,FACI[k].l,'완공',b); wire('시설',`${t.city} ${FAC_NEWS[k][lv]} ${lv>=4?'개관':'완공'}`,{tid:t.id}); } }
 /* 불러오기 수리(제보 11-16): 완공일이 지났는데 남은 공사는 우리·다른 구단 모두 바로 완공한다 */
 function facOverdueFix(){ try{ facDaily(); }catch(e){} for(const t of G.teams||[]){ if(t.id===G.user)continue; const S=t.fi&&t.fi.it?aiFacInit(t):null; if(S)try{ aiFacDone(t,S); }catch(e){} } }
@@ -61,15 +62,16 @@ function aiFacDaily(){ if(!G||!G.teams)return; const o=dobj(G.day); const plan=(
 function aiFacPlan(t,S,summer,o){ o=o||{}; const nb=Object.keys(S.bld).length; if(nb>=2)return null;
   const key='fai'+facWK()+':'+t.id+':'+G.year+(summer?'s':'w')+(o.force?'f'+nb:'')+(o.tag||''); const tr=gmTrait(t.id);
   const cash=spendable(t.id); /* 독립구단은 결산 때 낼 신구장 분담금을 남긴다(검수 11-09zza) */ const tight=cash<1500||(t.indie&&cash<3000), rich=!tight&&(cash>=6000||(t.market>=1.1&&cash>=4500));
-  const pl=planOf(t);
-  if(!o.force){ let p=tight?.15:rich?.7:.5; p+={win:.08,pr:.03,profit:-.08}[t.owner]||0; if(t.mode==='contend')p+=.04; if(tr==='miser')p*=.6; if(pl==='build')p+=.25; /* 유망주 수집 구단은 남는 돈을 육성 시설에 돌린다 */ if(pl==='tight')p*=.3; if(!aiWB()&&!tight)p+=.15; /* owner 11-24: AI clubs build more eagerly (off during world building) */ if(summer)p*=pl==='build'?.6:.3; if(nb)p*=.5;
+  const pl=planOf(t), wl=!WORLD_BUILD&&typeof aiWinLv==='function'?aiWinLv(t):0; /* owner 11-26: title window (86_ai_plan) */
+  if(!o.force){ let p=tight?.15:rich?.7:.5; if(wl&&!tight)p+=.12; p+={win:.08,pr:.03,profit:-.08}[t.owner]||0; if(t.mode==='contend')p+=.04; if(tr==='miser')p*=.6; if(pl==='build')p+=.25; /* 유망주 수집 구단은 남는 돈을 육성 시설에 돌린다 */ if(pl==='tight')p*=.3; if(!aiWB()&&!tight)p+=.15; /* owner 11-24: AI clubs build more eagerly (off during world building) */ if(summer)p*=pl==='build'?.6:.3; if(nb)p*=.5;
     if(facU(key,'go')>=p){ if(t.indie||capexWait(t.id))return null; o.capOnly=true; } } /* 직접 지을 생각이 없어도 모기업 투자 요청은 해 본다(사람 단장처럼, 같은 승인 식·120일 간격) */
-  const maps=[]; if(rich)maps.push({lab:2.2,rehab:1.8}); if(tight)maps.push({weight:1.8,rehab:1.3});
-  maps.push(pl==='build'?{fut:2.6,dorm:2.4,indoor:1.6}:pl==='tight'?{weight:1.3}:pl==='win'?{rehab:2,weight:1.8,lab:1.6}:pl==='star'?{indoor:1.4,rehab:1.3}:t.mode==='rebuild'?{fut:2.2,dorm:2.2}:{rehab:1.8,weight:1.8});
-  if(tr==='data')maps.push({lab:1.6}); else if(tr==='prospect')maps.push({fut:1.4,dorm:1.4}); else if(tr==='gambler')maps.push({rehab:1.3,weight:1.2});
+  const maps=[]; if(rich)maps.push({lab:2.2,rehab:1.8,ana:1.6,locker:1.3}); if(tight)maps.push({weight:1.8,rehab:1.3,ana:.5,locker:.6});
+  maps.push(pl==='build'?{fut:2.6,dorm:2.4,indoor:1.6}:pl==='tight'?{weight:1.3}:pl==='win'?{rehab:2,weight:1.8,lab:1.6,pen:1.5,locker:1.2}:pl==='star'?{indoor:1.4,rehab:1.3,locker:1.5}:t.mode==='rebuild'?{fut:2.2,dorm:2.2}:{rehab:1.8,weight:1.8});
+  if(wl)maps.push({rehab:1.6,weight:1.6,lab:1.3,pen:1.3}); /* what helps the 1st team now */
+  if(tr==='data')maps.push({lab:1.6,ana:2}); else if(tr==='prospect')maps.push({fut:1.4,dorm:1.4}); else if(tr==='gambler')maps.push({rehab:1.3,weight:1.2});
   const base=o.reserve??(aiWB()?(pl==='build'?1500:rich?2000:2500):(pl==='build'?1000:rich?1500:2000)); /* owner 11-24: parent-company backing (aiOwnerBail) lets AI keep a smaller reserve */
   const reserve=WORLD_BUILD?base:Math.max(base,aiDevReserve(t)+(o.development?0:aiDevHold(t)));
-  const C=FACK.filter(k=>(!o.keys||o.keys.includes(k))&&!facCanStart(t.id,k)).map(k=>{ const lv=S.it[k]||0, c=FACI[k].c[lv+1]; let w=((S.pf&&S.pf[k])||1)*(1+(2-lv)*.25); for(const M of maps)w*=M[k]||1;
+  const C=(aiWB()?FACK:FACKA).filter(k=>(!o.keys||o.keys.includes(k))&&!facCanStart(t.id,k)) /* 지원 시설(데이터 장비·라커룸·실내 불펜)은 세계 생성 뒤부터 고른다(시작 세계 그대로) */.map(k=>{ const lv=S.it[k]||0, c=FACI[k].c[lv+1]; let w=((S.pf&&S.pf[k])||1)*(1+(2-lv)*.25); for(const M of maps)w*=M[k]||1;
       if(tight&&c>1500)w=0; if(o.strict&&c>o.budget)w=0; if(o.budget!=null&&c>o.budget*1.6)w*=.15; return {k,lv,c,w}; }).filter(x=>x.w>0);
   if(!C.length)return null;
   /* 먼저 하고 싶은 공사를 고르고, 돈은 그다음에 본다: 모기업 요청 → 명명권·지자체 → 적립금, 안 되면 작은 공사로 바꾸거나 접는다 */
@@ -92,7 +94,7 @@ function aiFacPlan(t,S,summer,o){ o=o||{}; const nb=Object.keys(S.bld).length; i
 
 /* 유지·보수를 못 해 시설이 낡는다: 가장 높은 시설 하나가 한 단계 내려간다(공사 중인 시설은 제외) */
 function facNeglect(t){ const mine=t.id===G.user; const it=mine?(G.fac&&G.fac.it):(t.fi&&t.fi.it); if(!it)return; const bld=mine?(G.fac.bld||{}):(t.fi.bld||{});
-  const k=FACK.filter(k=>(it[k]||0)>=2&&!bld[k]).sort((a,b)=>it[b]-it[a])[0]; if(!k)return; it[k]--; 
+  const k=FACKA.filter(k=>(it[k]||0)>=2&&!bld[k]).sort((a,b)=>it[b]-it[a])[0]; if(!k)return; it[k]--; 
   if(mine){ try{ facRecalc(); }catch(e){} mail('운영팀',`${FACI[k].l} 시설이 낡았습니다`,`구단 빚이 커 유지·보수를 미뤘습니다. ${FACI[k].l}이(가) ${FACI[k].lv[it[k]]} 수준으로 내려갔습니다. 다시 공사하면 회복됩니다.`,{kind:'시설'}); }
   else { t.fi.lv=facCalcLv(it); t.fac=t.fi.lv; wire('구단',`${tfull(t)}, 재정난에 ${FACI[k].l} 관리 소홀`,{tid:t.id}); } }
 
@@ -122,11 +124,11 @@ function facStateMigrate(){
 }
 function facAgeStore(t){ const mine=t.id===G.user; const it=mine?(G.fac&&G.fac.it):(t.fi&&t.fi.it); if(!it)return null; const box=mine?G.fac:t.fi; const A=box.age=box.age||{};
   for(const k of FACK){ const lv=it[k]||0; if(!A[k]){const fallback=G.year-ri(0,6),d=facAgeAnchor(t.id,box,k,lv);A[k]=d==null?{lv,y:fallback}:{lv,y:dobj(d).y,d,why:'build'};}else if(A[k].lv!==lv){const d=facAgeAnchor(t.id,box,k,lv);A[k]=d==null?{lv,y:G.year}:{lv,y:dobj(d).y,d,why:'build'};} } return {it,A,bld:box.bld||{},mine}; }
-function facAgeOf(tid,k){ const t=team(tid); const S=t&&facAgeStore(t); return S?Math.max(0,G.year-S.A[k].y):0; }
+function facAgeOf(tid,k){ const t=team(tid); const S=t&&facAgeStore(t); return S&&S.A[k]?Math.max(0,G.year-S.A[k].y):0; } /* 지원 시설(FACX)은 연식이 없다 */
 function facRefurbCost(k,tid=G.user){ const F=FACI[k],S=facAgeBox(tid),lv=S?.it?.[k]||0; return F?Math.round(F.c[Math.min(lv,F.c.length-1)]*FAC_AGE.fix*ecoIdx()/10)*10:0; }
 function facRefurbCommit(t,S,k,c){const box=facAgeBox(t.id),id=k+':'+G.day+':'+S.it[k];if((box.refurbs||[]).some(r=>r.id===id))return false;const undo=settlementUndo();try{const me=t.id===ME(),paid=ledgerPay(t.id,'facB',c,{me});S.A[k]={lv:S.it[k],y:G.year,d:G.day,why:'refurb'};const h={id,tid:t.id,d:G.day,y:G.year,fy:fyNow(),k,lv:S.it[k],c,paid,sup:c-paid,account:me?'facB':'cash',bookEp:G.spEp||0};(box.refurbs=box.refurbs||[]).push(h);if(box.refurbs.length>80)box.refurbs.shift();clubFacilityHistory('fac',t.id,FACI[k].l,'보수',{lv:S.it[k],c,costLabel:'보수비',source:'facility:fac:보수:'+id});if(me){addLog(`${FACI[k].l} 보수 공사(${money(c)}). 연식을 새로 셉니다.`);Object.assign(G.log[0],{tid:t.id,facRefurb:id,paid});}return true;}catch(e){undo();worldReset();_chronGame=null;_chronIds=null;_chronSources=null;throw e;}}
-function facRefurb(k){ if(G.unemp)return '맡은 구단이 없습니다.'; const S=facAgeStore(team(G.user)); if(!S||!FACI[k])return '없는 시설입니다.'; if((S.it[k]||0)<2)return '보수할 시설이 없습니다.'; if(S.bld[k])return '공사 중입니다.';
-  const id=k+':'+G.day+':'+S.it[k];if((G.fac.refurbs||[]).some(r=>r.id===id))return '오늘 이 시설의 보수 공사를 이미 마쳤습니다.';const c=facRefurbCost(k); if(spendable(G.user)<c)return `자금이 부족합니다(${spendTxt()}). 보수비 ${money(c)}이 필요합니다.`;facRefurbCommit(team(G.user),S,k,c);return ''; }
+function facRefurb(k){ if(G.unemp)return '맡은 구단이 없습니다.'; const S=facAgeStore(team(G.user)); if(!S||!FACI[k])return '없는 시설입니다.'; if((S.it[k]||0)<2||!S.A[k])return '보수할 시설이 없습니다.'; if(S.bld[k])return '공사 중입니다.';
+  const id=k+':'+G.day+':'+S.it[k];if((G.fac.refurbs||[]).some(r=>r.id===id))return '오늘 이 시설의 보수 공사를 이미 마쳤습니다.';const c=facRefurbCost(k); if(spendable(G.user)<c)return `자금이 부족합니다(${capexTxt()}). 보수비 ${money(c)}이 필요합니다.`;facRefurbCommit(team(G.user),S,k,c);return ''; }
 function facAgeYear(){ for(const t of G.teams){ const S=facAgeStore(t); if(!S)continue;
   for(const k of FACK){ const lv=S.it[k]||0; if(lv<3||S.bld[k])continue; const age=G.year-S.A[k].y;
     const raw=FACI[k].c[Math.min(lv,FACI[k].c.length-1)]*FAC_AGE.fix,wasRepair=!S.mine&&age>=FAC_AGE.warn&&(t.cash||0)>Math.max(3000,raw*2),oldRoll=age>=FAC_AGE.old&&!wasRepair,candidate=t.id!==ME()&&age>=FAC_AGE.warn,c=candidate?facRefurbCost(k,t.id):0,repair=candidate&&(t.cash||0)>Math.max(3000,c*2);let draw;if(oldRoll)draw=R();if(repair){facRefurbCommit(t,S,k,c);continue;} /* 사임 뒤 전 구단도 AI가 보수한다. 옛 노후 굴림 슬롯은 그대로 소비한다. */

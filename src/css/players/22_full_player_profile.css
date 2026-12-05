@@ -1,13 +1,13 @@
 /* FM식 전체 화면 프로필: 정보 밀도는 속성 표에 집중하고 반복 설명은 접는다. */
 .sheet.psh.pf-screen{position:fixed;inset:0;width:calc(100vw / var(--z,1));max-width:none;height:calc(100dvh / var(--z,1));box-sizing:border-box;padding:0 20px 20px;display:block;border:0;animation:none;overflow:auto;background:var(--bg)}
 .pf-topnav{position:sticky;top:0;z-index:5;background:var(--bg);margin:0 -20px 14px;padding:0 20px;border-bottom:1px solid var(--line2)}
-.pf-screen .pf-masthead{margin:0 -20px;padding:12px 20px;align-items:center;min-height:90px;gap:18px;box-sizing:border-box}.pf-name{display:flex;align-items:center;gap:14px;min-width:0;flex:1}.pf-name>.av{width:68px;height:68px;flex-shrink:0}.pf-name h2.sec{display:flex;align-items:center;gap:7px;margin:3px 0;font-size:25px}.pf-name .pinfo{margin:0;font-size:13px}.pf-name .eyebrow{font-size:12px}.pf-contract-head{display:flex;align-items:center;gap:26px}.pf-contract-head>span{display:flex;flex-direction:column;font-size:var(--ui-caption);color:#c6cdd3;gap:3px;min-width:64px}.pf-contract-head b{font-size:22px;color:white;line-height:1.1}.pf-contract-head small{font-size:var(--ui-micro);max-width:160px}.pf-window-actions{display:flex;align-items:center;gap:8px;align-self:flex-start}.pf-window-actions .x{font-size:25px}.pf-toolbar{display:flex;align-items:center;gap:12px;min-height:31px;padding:5px 0}.pf-toolbar>.row{gap:6px}.pf-toolbar .btn{font-size:var(--ui-caption);padding:4px 9px;min-height:25px}.pf-screen .ptabs{margin:0;border:0;border-radius:0;display:flex;gap:0;flex-wrap:nowrap;overflow-x:auto;min-height:35px}.pf-screen .ptabs button{flex:0 0 auto;padding:8px 22px;font-size:13px;border:0;border-bottom:3px solid transparent;border-radius:0}.pf-screen .ptabs button.on{border-bottom-color:var(--acc);background:var(--panel2)}
-.pf-overview{display:grid;grid-template-columns:210px minmax(0,1fr) 245px;gap:14px;align-items:start}.pf-overview .card{margin:0;padding:12px;border-radius:5px;min-width:0}.pf-sidebar,.pf-insights,.pf-main{display:grid;gap:12px;min-width:0}.pf-overview h3{margin:0 0 10px;font-size:14px;font-weight:700}.pf-overview .pf-state{border-top:2px solid var(--acc)}.pf-status{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0 10px}.pf-status .pill{font-size:var(--ui-caption)}.pf-fact{display:flex;justify-content:space-between;gap:10px;padding:5px 0;font-size:12px;border-bottom:1px solid var(--line)}.pf-fact>span{color:var(--muted);flex-shrink:0}.pf-fact b{text-align:right;font-weight:500}.pf-state .small,.pf-role .small{font-size:12px;margin:8px 0}.pf-availability{font-size:12px;margin:10px 0 0}.pf-section-title{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}.pf-section-title h3{margin:0}.pf-section-title>span{font-size:var(--ui-caption);color:var(--muted)}.pf-core-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}.pf-core-grid.pitcher{grid-template-columns:repeat(3,minmax(0,1fr))}.pf-core-grid .pr-tool{display:grid;grid-template-columns:1fr;gap:2px;padding:7px;background:var(--panel2);text-align:center;border-bottom:2px solid var(--line2)}.pf-core-cell>span{font-size:12px}.pf-core-cell strong{font-size:26px;text-align:center;line-height:1.2}.pf-core-cell small{font-size:var(--ui-micro);color:var(--muted)}
+.pf-screen .pf-masthead{margin:0 -20px;padding:12px 20px;align-items:center;min-height:90px;gap:18px;box-sizing:border-box}.pf-name{display:flex;align-items:center;gap:14px;min-width:0;flex:1}.pf-name>.av{width:68px;height:68px;flex-shrink:0}.pf-name h2.sec{display:flex;align-items:center;gap:7px;margin:3px 0;font-size:25px}.pf-name .pinfo{margin:0;font-size:13px}.pf-name .eyebrow{font-size:12px}.pf-contract-head{display:flex;align-items:center;gap:26px}.pf-contract-head>span{display:flex;flex-direction:column;font-size:var(--ui-caption);color:#c6cdd3;gap:3px;min-width:64px}.pf-contract-head b{font-size:20px;color:white;line-height:1.1}.pf-contract-head small{font-size:var(--ui-micro);max-width:160px}.pf-window-actions{display:flex;align-items:center;gap:8px;align-self:flex-start}.pf-window-actions .x{font-size:25px}.pf-toolbar{display:flex;align-items:center;gap:12px;min-height:31px;padding:5px 0}.pf-toolbar>.row{gap:6px}.pf-toolbar .btn{font-size:var(--ui-caption);padding:4px 9px;min-height:25px}.pf-screen .ptabs{margin:0;border:0;border-radius:0;display:flex;gap:0;flex-wrap:nowrap;overflow-x:auto;min-height:35px}.pf-screen .ptabs button{flex:0 0 auto;padding:8px 22px;font-size:13px;border:0;border-bottom:3px solid transparent;border-radius:0}.pf-screen .ptabs button.on{border-bottom-color:var(--acc);background:var(--panel2)}
+.pf-overview{display:grid;grid-template-columns:210px minmax(0,1fr) 245px;gap:14px;align-items:start}.pf-overview .card{margin:0;padding:12px;border-radius:5px;min-width:0}.pf-sidebar,.pf-insights,.pf-main{display:grid;gap:12px;min-width:0}.pf-overview h3{margin:0 0 10px;font-size:13px;font-weight:700}.pf-overview .pf-state{border-top:2px solid var(--acc)}.pf-status{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0 10px}.pf-status .pill{font-size:var(--ui-caption)}.pf-fact{display:flex;justify-content:space-between;gap:10px;padding:5px 0;font-size:12px;border-bottom:1px solid var(--line)}.pf-fact>span{color:var(--muted);flex-shrink:0}.pf-fact b{text-align:right;font-weight:500}.pf-state .small,.pf-role .small{font-size:12px;margin:8px 0}.pf-availability{font-size:12px;margin:10px 0 0}.pf-section-title{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}.pf-section-title h3{margin:0}.pf-section-title>span{font-size:var(--ui-caption);color:var(--muted)}.pf-core-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}.pf-core-grid.pitcher{grid-template-columns:repeat(3,minmax(0,1fr))}.pf-core-grid .pr-tool{display:grid;grid-template-columns:1fr;gap:2px;padding:7px;background:var(--panel2);text-align:center;border-bottom:2px solid var(--line2)}.pf-core-cell>span{font-size:12px}.pf-core-cell strong{font-size:26px;text-align:center;line-height:1.2}.pf-core-cell small{font-size:var(--ui-micro);color:var(--muted)}
 .pf-attribute-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.pf-attribute-column{min-width:0}.pf-attribute-group{margin-bottom:14px}.pf-attribute-group h3{font-size:13px;color:var(--muted);padding:0 4px 7px;border-bottom:2px solid var(--line2);margin-bottom:2px}.pf-attribute-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px;min-height:27px;padding:3px 5px;box-sizing:border-box;font-size:13px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}.pf-attribute-row:nth-child(even){background:var(--panel2)}.pf-attribute-row>span{line-height:1.25;overflow-wrap:anywhere}.pf-score{font:700 17px var(--f-num);text-align:right;min-width:23px}.pf-attribute-row.text{grid-template-columns:minmax(0,1fr);font-size:var(--ui-caption);gap:1px}.pf-attribute-row.text .pf-score{font-size:12px;font-weight:500;text-align:left;overflow-wrap:anywhere;white-space:normal}.pf-attribute-legend{display:flex;flex-wrap:wrap;gap:5px 14px;font-size:var(--ui-micro);color:var(--muted);border-top:1px solid var(--line);padding-top:7px}.pf-radar .radar{display:block;width:100%;height:auto;max-height:200px}.pf-radar .small{font-size:var(--ui-micro);text-align:center;margin:4px 0 0}.pf-season-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.pf-season-grid>div{display:flex;justify-content:space-between;gap:8px;align-items:center}.pf-season-grid span{font-size:var(--ui-caption);color:var(--muted)}.pf-season-grid b{font:700 18px var(--f-num)}.pf-pitch-head .small{font-size:12px;margin:9px 0}.pf-more{grid-column:1/-1;border-top:1px solid var(--line2);padding-top:10px}.pf-more>summary{font-size:12px;color:var(--muted);cursor:pointer}.pf-more-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:12px}.pf-more-grid .dgrid{grid-template-columns:1fr}.pf-more-grid .dgroups{grid-template-columns:repeat(2,minmax(0,1fr))}
-@media(min-width:1700px){.pf-overview{grid-template-columns:240px minmax(0,1fr) 285px;gap:18px}.pf-attribute-row{font-size:15px;min-height:30px}.pf-score{font-size:19px}.pf-overview h3{font-size:16px}.pf-radar .radar{max-height:230px}.pf-fact{font-size:13px}}
+@media(min-width:1700px){.pf-overview{grid-template-columns:240px minmax(0,1fr) 285px;gap:18px}.pf-attribute-row{font-size:16px;min-height:30px}.pf-score{font-size:20px}.pf-overview h3{font-size:16px}.pf-radar .radar{max-height:230px}.pf-fact{font-size:13px}}
 @media(max-width:1250px) and (min-width:901px){.pf-overview{grid-template-columns:180px minmax(0,1fr) 205px;gap:10px}.pf-overview .card{padding:10px}.pf-attribute-grid{gap:8px}.pf-attribute-row{font-size:12px;min-height:25px}.pf-contract-head{gap:15px}.pf-contract-head b{font-size:20px}.pf-core-cell strong{font-size:24px}.pf-attribute-legend{font-size:var(--ui-caption)}.pf-section-title>span{font-size:var(--ui-micro)}}
-@media(max-width:900px){.pf-overview{grid-template-columns:180px minmax(0,1fr)}.pf-insights{grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr))}.pf-contract-head{gap:12px}.pf-contract-head>span{min-width:45px}.pf-contract-head b{font-size:17px}.pf-contract-head small{display:none}.pf-attribute-grid{gap:8px}.pf-attribute-row{font-size:12px}.pf-name .pinfo{font-size:var(--ui-caption)}.pf-window-actions .tc-i{font-size:var(--ui-micro)}.pf-name h2.sec{font-size:22px}}
-@media(max-width:600px){.sheet.psh.pf-screen{padding:0 12px 20px}.pf-topnav{margin:0 -12px 12px;padding:0 12px;position:relative}.pf-screen .pf-masthead{margin:0 -12px;padding:10px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px}.pf-name{gap:9px}.pf-name>.av{width:64px;height:64px}.pf-name h2.sec{font-size:20px;flex-wrap:wrap;gap:4px}.pf-name .pe-b{font-size:var(--ui-micro)}.pf-name .pno{font-size:13px}.pf-name .pinfo{font-size:var(--ui-caption);line-height:1.5}.pf-contract-head{grid-column:1/-1;grid-row:2;justify-content:space-around;padding:6px 0;background:rgba(0,0,0,.15)}.pf-contract-head>span{flex-direction:row;align-items:center;gap:6px;font-size:var(--ui-micro)}.pf-contract-head b{font-size:18px}.pf-window-actions{grid-column:2;grid-row:1;gap:4px}.pf-window-actions .tc-i{display:none}.pf-toolbar .btn{font-size:var(--ui-micro);padding:5px 7px}.pf-toolbar{padding:7px 0;gap:5px}.pf-toolbar>.row{gap:4px}.pf-screen .ptabs button{font-size:12px;padding:8px 14px}.pf-overview{grid-template-columns:minmax(0,1fr);gap:12px}.pf-main{grid-row:1}.pf-sidebar{grid-row:2;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pf-sidebar .pf-state{grid-column:1/-1}.pf-state .pf-fact{display:inline-flex;width:calc(50% - 10px);margin-right:10px;box-sizing:border-box}.pf-insights{grid-column:auto;grid-template-columns:repeat(2,minmax(0,1fr))}.pf-pitch-head{grid-column:1/-1}.pf-core-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.pf-attribute-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.pf-attribute-column:last-child{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.pf-attribute-row{font-size:13px;min-height:29px}.pf-attribute-group h3{font-size:13px}.pf-section-title{align-items:flex-start}.pf-section-title>span{font-size:var(--ui-micro);max-width:170px;text-align:right}.pf-more-grid{grid-template-columns:minmax(0,1fr)}.pf-core-cell strong{font-size:26px}.pf-radar .radar{max-height:180px}.pf-bio,.pf-role{font-size:12px}.pf-fact{font-size:var(--ui-caption)}.pf-state h3{margin-bottom:6px}}
+@media(max-width:900px){.pf-overview{grid-template-columns:180px minmax(0,1fr)}.pf-insights{grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr))}.pf-contract-head{gap:12px}.pf-contract-head>span{min-width:45px}.pf-contract-head b{font-size:16px}.pf-contract-head small{display:none}.pf-attribute-grid{gap:8px}.pf-attribute-row{font-size:12px}.pf-name .pinfo{font-size:var(--ui-caption)}.pf-window-actions .tc-i{font-size:var(--ui-micro)}.pf-name h2.sec{font-size:20px}}
+@media(max-width:600px){.sheet.psh.pf-screen{padding:0 12px 20px}.pf-topnav{margin:0 -12px 12px;padding:0 12px;position:relative}.pf-screen .pf-masthead{margin:0 -12px;padding:10px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px}.pf-name{gap:9px}.pf-name>.av{width:64px;height:64px}.pf-name h2.sec{font-size:20px;flex-wrap:wrap;gap:4px}.pf-name .pe-b{font-size:var(--ui-micro)}.pf-name .pno{font-size:13px}.pf-name .pinfo{font-size:var(--ui-caption);line-height:1.5}.pf-contract-head{grid-column:1/-1;grid-row:2;justify-content:space-around;padding:6px 0;background:rgba(0,0,0,.15)}.pf-contract-head>span{flex-direction:row;align-items:center;gap:6px;font-size:var(--ui-micro)}.pf-contract-head b{font-size:16px}.pf-window-actions{grid-column:2;grid-row:1;gap:4px}.pf-window-actions .tc-i{display:none}.pf-toolbar .btn{font-size:var(--ui-micro);padding:5px 7px}.pf-toolbar{padding:7px 0;gap:5px}.pf-toolbar>.row{gap:4px}.pf-screen .ptabs button{font-size:12px;padding:8px 14px}.pf-overview{grid-template-columns:minmax(0,1fr);gap:12px}.pf-main{grid-row:1}.pf-sidebar{grid-row:2;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pf-sidebar .pf-state{grid-column:1/-1}.pf-state .pf-fact{display:inline-flex;width:calc(50% - 10px);margin-right:10px;box-sizing:border-box}.pf-insights{grid-column:auto;grid-template-columns:repeat(2,minmax(0,1fr))}.pf-pitch-head{grid-column:1/-1}.pf-core-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.pf-attribute-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.pf-attribute-column:last-child{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.pf-attribute-row{font-size:13px;min-height:29px}.pf-attribute-group h3{font-size:13px}.pf-section-title{align-items:flex-start}.pf-section-title>span{font-size:var(--ui-micro);max-width:170px;text-align:right}.pf-more-grid{grid-template-columns:minmax(0,1fr)}.pf-core-cell strong{font-size:26px}.pf-radar .radar{max-height:180px}.pf-bio,.pf-role{font-size:12px}.pf-fact{font-size:var(--ui-caption)}.pf-state h3{margin-bottom:6px}}
 /* 기존 FM 셸의 calc(84vw / var(--z,1)) 제한과 카드의 세로 grid 간격을 프로필에서 해제한다. */
 body .sheet.psh.pf-screen{width:calc(100vw / var(--z,1));max-width:none}
 .pf-screen .pf-overview .card{display:block}
@@ -160,7 +160,7 @@ body .sheet.psh.pf-screen{width:calc(100vw / var(--z,1));max-width:none}
 .pf-field{flex:1;min-height:0;width:100%;max-height:100%}
 .pf-field .pfd-v{font:700 11px var(--f-num);fill:#071014}.pf-field .pfd-l{font:500 9px var(--f-ui);fill:#c7d1da}.pf-field .pfd.main .pfd-l{fill:#fff;font-weight:700}
 .pf-posfield>p{margin:0;font-size:var(--ui-caption)}
-.pf-field .pfd-v{font-size:14px}.pf-field .pfd-l{font-size:var(--ui-caption)}
+.pf-field .pfd-v{font-size:13px}.pf-field .pfd-l{font-size:var(--ui-caption)}
 @media(min-width:1100px){#sheet .pf-overview .pf-posfield>p{display:none}#sheet .pf-overview .pf-posfield{overflow:hidden}.pf-field{height:100%}}
 .pf-field .pfd-v{font:700 10.5px var(--f-num);fill:#071014}.pf-field .pfd.main .pfd-v{font-size:12px}
 .pf-field .pfd-l{font:600 9px var(--f-ui);fill:#f2f5f7;paint-order:stroke;stroke:#0b1014;stroke-width:2.4px;stroke-linejoin:round}.pf-field .pfd:not(.main):not(.ok) .pfd-l{fill:#9fb0bd}
@@ -168,10 +168,10 @@ body .sheet.psh.pf-screen{width:calc(100vw / var(--z,1));max-width:none}
 @media(min-width:1100px){#sheet .pf-overview .pf-posfield .pf-field{width:100%;height:auto;max-height:100%;flex:1 1 0;min-height:0}}
 .pf-rg-s{display:block;font-size:12px;font-weight:600;opacity:.85}
 /* 경력·수상 탭: PC는 위 요약 띠 + 세 열(수상 연표 · 대기록 · 이정표·소속), 휴대폰은 한 줄 */
-.ch-grid{display:grid;gap:10px;margin-bottom:10px}.ch-grid .card{margin:0;min-width:0}.ch-grid h3{margin:0 0 8px;font-size:14px}.ch-grid h3+*{margin-top:0}.ch-side h3:not(:first-child){margin-top:14px}
+.ch-grid{display:grid;gap:10px;margin-bottom:10px}.ch-grid .card{margin:0;min-width:0}.ch-grid h3{margin:0 0 8px;font-size:13px}.ch-grid h3+*{margin-top:0}.ch-side h3:not(:first-child){margin-top:14px}
 .ch-top{display:grid;gap:12px}.ch-sum{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.ch-sum-i{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:6px 8px;display:grid;line-height:1.2}.ch-sum-i span{font-size:var(--ui-caption);color:var(--muted)}.ch-sum-i b{font-size:20px;font-family:var(--f-num)}.ch-sum-i i{font-style:normal;font-size:var(--ui-caption);color:var(--muted)}
 .ch-shelf{display:flex;flex-wrap:wrap;gap:6px}.ch-tro{display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;column-gap:6px;align-items:center;padding:6px 10px;border:1px solid var(--line);border-radius:4px;background:linear-gradient(180deg,rgba(227,180,76,.12),transparent);min-width:96px}.ch-tro>:first-child{grid-row:1/3}.ch-tro b{font-size:20px;line-height:1;color:var(--warn)}.ch-tro span{font-size:var(--ui-caption);color:var(--muted)}.ch-tro .trophy-img,.ch-tro .art{width:34px;height:34px}
-.ch-tl{list-style:none;margin:0;padding:0 0 0 12px;border-left:2px solid var(--line);display:grid;gap:8px}.ch-tl li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;position:relative}.ch-tl li::before{content:'';position:absolute;left:-18px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--warn);border:2px solid var(--bg)}.ch-tl li>b{font-size:14px}.ch-tl li>div{display:flex;flex-wrap:wrap;gap:4px}
+.ch-tl{list-style:none;margin:0;padding:0 0 0 12px;border-left:2px solid var(--line);display:grid;gap:8px}.ch-tl li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;position:relative}.ch-tl li::before{content:'';position:absolute;left:-18px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--warn);border:2px solid var(--bg)}.ch-tl li>b{font-size:13px}.ch-tl li>div{display:flex;flex-wrap:wrap;gap:4px}
 .ch-aw{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:2px 7px 2px 4px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);white-space:nowrap}.ch-aw .art,.ch-aw .trophy-img{width:16px;height:16px}.ch-aw.k-mvp,.ch-aw.k-ring{border-color:var(--warn);color:var(--warn)}.ch-aw.k-gg{border-color:#b8862b}.ch-aw.k-roy{border-color:var(--good)}
 .ch-fl{display:grid;gap:5px}.ch-ft{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:8px;align-items:center;border:1px solid var(--line);background:var(--panel2);border-radius:4px;padding:6px 8px}.ch-ft .ft-i{width:28px;height:28px;font-size:12px}.ch-ft.maj .ft-i{background:#8b5cf6;color:#fff;border-color:#a78bfa}.ch-ft.maj{border-color:#8b5cf6}.ch-ft>div{display:grid;line-height:1.3;min-width:0}.ch-ft>div b{font-size:13px}.ch-ft>div span{font-size:12px;color:var(--muted)}.ch-ft>i{font-style:normal;font-size:var(--ui-caption);color:var(--muted);text-align:right;line-height:1.3}.ch-ft>em{grid-column:2/4;font-style:normal;font-size:var(--ui-caption);color:var(--muted);margin-top:-4px}
 .ch-mi{margin-bottom:8px}.ch-mi-h{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;color:var(--muted)}.ch-mi-h b{font-size:16px;color:var(--ink);font-family:var(--f-num)}.ch-mi-b{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
@@ -270,7 +270,7 @@ body .sheet.psh.pf-screen{width:calc(100vw / var(--z,1));max-width:none}
 .pf-rd-key{display:flex;justify-content:center;align-items:center;gap:5px;margin:0;color:var(--muted)}
 .pf-rd-key i{display:inline-block;width:14px;height:0;border-top:2.5px solid #fff;margin-left:6px}.pf-rd-key i.k2{border-top:2px dashed #ffd85a}.pf-rd-key i.k3{border-top:1.5px dashed #c5ccd4}
 /* 좁은 머리말: 긴 외국인 종합 추정이 잠재력·연봉 라벨을 세로로 밀지 않게 세 칸을 고정한다. */
-@media(max-width:600px){.pf-contract-head{display:grid;grid-template-columns:minmax(0,1.35fr) repeat(2,minmax(0,1fr));align-items:start;gap:6px}.pf-contract-head>span{display:grid;justify-items:center;align-content:start;gap:3px;min-width:0;text-align:center;line-height:1.4}.pf-contract-head>span>b{font-size:17px;line-height:1.3;max-width:100%}.pf-contract-head>span>.current-rating-stars{flex-basis:auto}}
+@media(max-width:600px){.pf-contract-head{display:grid;grid-template-columns:minmax(0,1.35fr) repeat(2,minmax(0,1fr));align-items:start;gap:6px}.pf-contract-head>span{display:grid;justify-items:center;align-content:start;gap:3px;min-width:0;text-align:center;line-height:1.4}.pf-contract-head>span>b{font-size:16px;line-height:1.3;max-width:100%}.pf-contract-head>span>.current-rating-stars{flex-basis:auto}}
 /* ---------- 선수 상황판 PC: 한 화면에 맞춘다(UI 3단계 3-0, 구단주 11-16 "드래그 없게") ----------
    페이지도, 상자 안도 스크롤하지 않는다. 줄은 위(내용만큼)·가운데(남는 높이)·아래(내용만큼) 세 줄.
    들어가지 않는 상자는 pfFit()이 낮은 순서부터 접는다(.pf-off). 접힌 내용은 위 탭(기록·관리·경력·수상)에 그대로 있다.
@@ -338,7 +338,7 @@ body .sheet.psh.pf-screen{width:calc(100vw / var(--z,1));max-width:none}
   #sheet .pf-overview .pf-season-table>.tw thead th{position:sticky;top:0;background:var(--panel);z-index:1}
   #sheet .pf-rp-pers{border-top:1px solid var(--line);padding-top:8px;display:grid;gap:4px}
   #sheet .pf-rp-pers h3{display:flex;align-items:center;gap:8px}
-  #sheet .pf-rp-pers .pf-fact{display:flex;justify-content:space-between;gap:8px;font-size:12.5px}
+  #sheet .pf-rp-pers .pf-fact{display:flex;justify-content:space-between;gap:8px;font-size:13px}
   #sheet .pf-rp-pers .pf-fact span{color:var(--muted)}
 }
 /* 능력 탭 재배치(카페 국사왕 11-17, 1600px 이상 다섯 열): 계약은 왼쪽 인물 카드 아래(아래 줄), 오른쪽 열은 신분 → 경력.
@@ -385,7 +385,7 @@ body .sheet.psh.pf-screen{width:calc(100vw / var(--z,1));max-width:none}
   #sheet .pf-overview .pf-fmcard:is(.ph,.card)>.pf-fm-key>div{padding:4px 2px;gap:1px}
   #sheet .pf-overview .pf-fmcard:is(.ph,.card)>.pf-fm-key b{line-height:1.05}
   #sheet .pf-overview .pf-fmcard:is(.ph,.card)>.pf-fm-key b.pf-fm-pot,#sheet .pf-overview .pf-fmcard:is(.ph,.card)>.pf-fm-key .current-rating-stars{font-size:13px;line-height:1.3}
-  #sheet .pf-overview .pf-fmcard:is(.ph,.card)>.pf-fm-key .pf-rg-s{display:inline;margin-left:3px;font-size:11px}
+  #sheet .pf-overview .pf-fmcard:is(.ph,.card)>.pf-fm-key .pf-rg-s{display:inline;margin-left:3px;font-size:12px}
   /* 올해 성적: 이름과 숫자를 한 줄로 */
   #sheet .pf-overview .pf-fmcard:is(.ph,.card)>.pf-fm-stats>div{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:0 4px;padding:3px 2px}
   #sheet .pf-overview .pf-fmcard:is(.ph,.card)>.pf-fm-stats b{font-size:16px;line-height:1.2} /* 공통 글꼴 단계(12·13·16·20·24, UI 3단계)에 맞춤 */
@@ -420,3 +420,153 @@ body .sheet.psh.pf-screen{width:calc(100vw / var(--z,1));max-width:none}
 .pf-contract-head .pf-ext-b{align-self:flex-start;font-size:var(--ui-micro,11px);padding:1px 6px;min-height:0;margin-top:2px}
 .pf-ext-b.on{border-color:var(--acc,#4c8dff);color:var(--ink)}
 .rt .rt-ext{margin-left:6px;padding:0 6px;min-height:0;font-size:var(--ui-micro,11px);white-space:nowrap}
+/* Overseas full profile (owner 11-26, 16e_overseas_cards.js ovPlayerSheet): same pf-screen page as a domestic player.
+   PC: | person card | detail rows | ability report (radar + tool ranges) | scout survey |
+       |             |             |                                      | report       |
+       | contract    | season table (wide)                                | KBO interest |   (1600px+: identity/career column)
+   Phone/tablet: one column, person card first (the domestic person card is PC-only). */
+.ov-full .ov-hero-club{display:block;margin-top:2px}.ov-full .ov-hero-club .lnk{font-weight:700}
+.ov-full .ov-ability-body{grid-template-columns:minmax(0,1fr);gap:12px}
+.ov-full .ov-abilities{padding:0;border:0;background:none}.ov-full .ov-ability-head{margin-bottom:8px}.ov-full .ov-ability-head h3{font-size:var(--ui-heading,16px)}
+.ov-full .ov-ability-grid,.ov-full .ov-ability-grid.pitcher{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+.ov-full .ov-ability>b{font-size:16px}.ov-full .ov-player-radar .radar{max-width:260px}
+.ov-full .ov-radar-unknown{min-height:120px}
+.ov-full .ov-card-actions{margin-top:10px;gap:8px}.ov-full .ov-card-report{gap:8px}
+.ov-full .ov-will{margin:0}.ov-full .ov-will-why{grid-template-columns:minmax(0,1fr)}
+.ov-full .ov-story .pf-st,.ov-full .ov-story .row{margin-top:6px}.ov-full .ov-story .pf-st{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px;align-items:baseline}.ov-full .ov-story .pf-st p{margin:0}
+.ov-full .ov-rec,.ov-full .ov-analysis,.ov-full .ov-story{margin-top:12px}
+.ov-full .ov-st :is(th,td),.ov-full .ov-an :is(th,td){white-space:nowrap}.ov-full .ov-st td.wps-lc{white-space:normal;min-width:120px}
+.ov-full .pf-fmcard .pf-fm-face{position:relative;overflow:hidden}
+.ov-full .pf-fmcard .pf-fm-face>.ov-player-portrait.big{display:block;width:100%;height:100%;border-radius:0}
+.ov-full .pf-fmcard .pf-fm-face>.av.ini{display:grid;place-items:center;width:100%;height:100%;font-size:56px}
+@media(min-width:1100px){
+  #sheet .pf-overview.ov-overview{grid-template-columns:250px minmax(0,1.25fr) minmax(0,1fr) 270px}
+  #sheet .pf-overview.ov-overview .pf-fmcard.ov-player-hero{grid-area:1/1/3/2}
+  #sheet .pf-overview.ov-overview .pf-fmcard.ov-player-hero .pf-fm-face{min-height:140px}
+  #sheet .pf-overview.ov-overview .pf-ctc.ov-ctc{grid-area:3/1/4/2;display:block!important}
+  #sheet .pf-overview.ov-overview .pf-attributes{grid-area:1/2/3/3}
+  #sheet .pf-overview.ov-overview .pf-radar.ov-radar-card{grid-area:1/3/3/4;display:block!important}
+  #sheet .pf-overview.ov-overview .pf-season-table.ov-season{grid-area:3/2/4/4}
+  #sheet .pf-overview.ov-overview .pf-state.ov-scout{grid-area:1/4/2/5}
+  #sheet .pf-overview.ov-overview .pf-report.ov-report{grid-area:2/4/3/5}
+  #sheet .pf-overview.ov-overview .ov-will{grid-area:3/4/4/5;margin:0!important;padding:12px;border:1px solid var(--line);border-radius:5px;background:var(--panel)}
+  #sheet .pf-overview.ov-overview :is(.pf-season-table,.pf-ctc,.ov-will){max-height:clamp(170px,28vh,320px)}
+  #sheet .pf-overview.ov-overview .pf-extra>*{display:none!important}
+}
+@media(min-width:1600px){
+  #sheet .pf-overview.ov-overview{grid-template-columns:250px minmax(0,1.3fr) minmax(0,1fr) 270px 240px}
+  #sheet .pf-overview.ov-overview .pf-extra>*{display:block!important}
+  #sheet .pf-overview.ov-overview .pf-fm-info.pf-ident{grid-area:1/5/3/6}
+  #sheet .pf-overview.ov-overview .pf-career{grid-area:3/5/4/6}
+}
+@media(max-width:1099px){
+  #sheet .pf-overview.ov-overview{display:flex!important;flex-direction:column;gap:12px}
+  #sheet .pf-overview.ov-overview>:is(.pf-sidebar,.pf-main,.pf-main-top,.pf-insights,.pf-extra),#sheet .pf-overview.ov-overview .pf-main-top{display:contents!important}
+  #sheet .pf-overview.ov-overview .card,#sheet .pf-overview.ov-overview .ov-will{margin:0;min-width:0;width:100%;max-width:none;box-sizing:border-box;align-self:stretch;grid-column:auto}
+  #sheet .pf-overview.ov-overview .pf-fmcard.ov-player-hero{display:grid!important;order:1;grid-template-columns:104px minmax(0,1fr);gap:8px 12px;padding:10px!important;align-items:center}
+  #sheet .pf-overview.ov-overview .pf-fmcard.ov-player-hero>.pf-fm-face{grid-row:1/4;width:104px;height:104px}
+  #sheet .pf-overview.ov-overview .pf-fmcard.ov-player-hero>:not(.pf-fm-face){grid-column:2}
+  #sheet .pf-overview.ov-overview .pf-fmcard.ov-player-hero>.pf-fm-name{display:grid;gap:2px;text-align:left}
+  #sheet .pf-overview.ov-overview .pf-fmcard.ov-player-hero>.pf-fm-key{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  #sheet .pf-overview.ov-overview .pf-fmcard.ov-player-hero>.pf-fm-stats{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+  #sheet .pf-overview.ov-overview .pf-fmcard.ov-player-hero>.pf-fm-role{display:none}
+  #sheet .pf-overview.ov-overview .ov-radar-card{order:2}
+  #sheet .pf-overview.ov-overview .ov-scout{order:3}
+  #sheet .pf-overview.ov-overview .pf-attributes{order:4}
+  #sheet .pf-overview.ov-overview .ov-report{order:5}
+  #sheet .pf-overview.ov-overview .pf-season-table.ov-season{order:6;display:block!important} /* the domestic phone page hides its table (it has an inline season card); overseas pages keep it */
+  #sheet .pf-overview.ov-overview .ov-will{order:7;padding:12px;border:1px solid var(--line);border-radius:5px;background:var(--panel)}
+  #sheet .pf-overview.ov-overview .ov-ctc{order:8;display:block!important}
+  #sheet .pf-overview.ov-overview .pf-extra>*{order:9;display:block!important}
+  #sheet .pf-overview.ov-overview .pf-attribute-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+}
+@media(max-width:600px){#sheet .pf-overview.ov-overview .pf-attribute-grid{grid-template-columns:minmax(0,1fr)}}
+.ov-full>.ov-will{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:5px;background:var(--panel)}
+/* Cafe 11-27 (다다고 "외인 능력치 그래프"): column 4 (현재 상태/스카우트 조사 -> 능력 차트 -> 구속·사용 구종 or 수비 위치) squeezed the chart to ~20px:
+   the chart's min-height above never applied (".pf-overview>*>*{min-height:0!important}" wins), the status box (row 1, auto) grew with long
+   scouting text, and the 구속 box was stretched to the bottom row height set by the season table (31vh at 1600+).
+   Now: 4 rows (top auto | middle 1fr | bottom split in two auto rows). The season table / contract / identity span both bottom rows, the 구속 or
+   수비 위치 box sits only in the last one (its own height), and the chart takes the middle row plus the freed bottom row. The status box is capped
+   by window height (it scrolls inside; owner 11-17 allows box scroll), the 구속 box is compact, and the chart keeps a real minimum. */
+@media(min-width:1100px){
+  #sheet .pf-overview{--pf-rmin:150px;grid-template-rows:auto minmax(var(--pf-rmin),1fr) auto auto!important}
+  #sheet .pf-overview .pf-fmcard,#sheet .pf-overview:not(:has(.pf-teampos)) .pf-fmcard{grid-area:1/1/5/2}
+  #sheet .pf-overview .pf-season-table{grid-area:3/2/5/4}
+  #sheet .pf-overview .pf-radar,#sheet .pf-overview:has(.pf-pitch-head) .pf-radar,#sheet .pf-overview:not(:has(.pf-recent)) .pf-radar{grid-area:2/4/4/5}
+  #sheet .pf-overview :is(.pf-pitch-head,.pf-pos-mini),#sheet .pf-overview:not(:has(.pf-recent)) .pf-pos-mini{grid-area:4/4/5/5}
+  #sheet .pf-overview:not(:has(:is(.pf-pitch-head,.pf-pos-mini):not(.pf-off))) .pf-radar{grid-area:2/4/5/5}
+  #sheet .pf-overview .pf-career,#sheet .pf-overview:not(:has(.pf-teampos)) .pf-career,#sheet .pf-overview:not(:has(.pf-recent)) .pf-career{grid-area:3/5/5/6}
+  #sheet .pf-overview:has(.pf-career.pf-off) .pf-fm-info.pf-ident{grid-area:1/5/5/6}
+  #sheet .pf-overview:has(.pf-fm-info.pf-ident.pf-off) .pf-career{grid-area:1/5/5/6}
+  #sheet .pf-overview .pf-state{max-height:clamp(150px,calc(100vh - 580px),440px)}
+  #sheet .pf-overview .pf-radar{min-height:var(--pf-rmin)!important;overflow:hidden!important;justify-content:flex-start}
+  #sheet .pf-overview .pf-radar>h3{flex:none}
+  #sheet .pf-overview .pf-radar .radar{flex:1 1 0;min-height:110px;height:auto;max-height:100%;width:100%}
+  #sheet .pf-overview .pf-radar .pf-rd-key{flex:none;margin:2px 0 0}
+  #sheet .pf-overview .pf-pitch-head>h3{margin-bottom:4px}
+  #sheet .pf-overview .pf-pitch-head .pf-fact{display:inline-flex;flex-direction:column;align-items:flex-start;gap:0;width:calc(50% - 4px);margin-right:4px;padding:0 0 3px;border:0;vertical-align:top;line-height:1.3}
+  #sheet .pf-overview .pf-pitch-head .pf-fact>b{text-align:left}
+  #sheet .pf-overview .pf-pos-mini{min-height:clamp(110px,17vh,180px)!important}
+  body.fm #sheet .sheet.pf-screen:not(:has(.qacts)) .pf-overview{padding-bottom:8px!important} /* no action buttons (foreign candidate): the 52px bottom gap was empty */
+}
+@media(min-width:1600px){
+  #sheet .pf-overview .pf-fmcard,#sheet .pf-overview:not(:has(.pf-teampos)) .pf-fmcard{grid-area:1/1/3/2}
+  #sheet .pf-overview .pf-ctc{grid-area:3/1/5/2}
+  #sheet .pf-overview:has(.pf-ctc.pf-off) .pf-fmcard{grid-area:1/1/5/2}
+  #sheet .pf-overview .pf-career,#sheet .pf-overview:not(:has(.pf-teampos)) .pf-career,#sheet .pf-overview:not(:has(.pf-recent)) .pf-career{grid-area:1/5/3/6}
+  #sheet .pf-overview .pf-fm-info.pf-ident{grid-area:3/5/5/6}
+}
+/* 부상 탭(카페 11-27): 요약 | 기록 표. PC는 두 칸, 좁은 화면은 한 줄 */
+.inj-tab{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}.inj-tab>.card{margin:0;min-width:0}.inj-tab h3{margin:0 0 8px;font-size:13px}
+.inj-tab .pf-status{margin-bottom:6px}.inj-t :is(th,td){text-align:left}.inj-t :is(th,td):nth-child(4){text-align:right}.inj-t td,.inj-t th{white-space:nowrap}.inj-t td:nth-child(3){white-space:normal;min-width:120px}.inj-t tr.inj-now td{background:color-mix(in srgb,var(--bad,#c33) 10%,transparent)}
+@media(min-width:900px){.inj-tab{grid-template-columns:minmax(260px,340px) minmax(0,1fr);align-items:start}}
+@media(min-width:1100px){.inj-tab .inj-list .tw{max-height:calc(100dvh / var(--z,1) - 260px);overflow:auto}.inj-tab .inj-list thead th{position:sticky;top:0;background:var(--panel);z-index:1}}
+
+/* Owner 11-28 ("창 비율이 안 맞는다"): on wide PCs every column breaks at the same band line. Top band: card · abilities · report · state+chart · career;
+   bottom band: contract · season stats · pitch mix / field position · identity. Before, column 4 split at its own heights (state/chart/pitch) and
+   cards kept min-content heights, so edges did not line up. Cards scroll inside their box (overflow:auto above). */
+@media(min-width:1500px){
+#sheet .pf-overview:not(.ov-overview){grid-template-rows:minmax(0,.95fr) minmax(0,1fr) minmax(0,.9fr)!important}
+#sheet .pf-overview:not(.ov-overview) .pf-fmcard{grid-area:1/1/3/2!important}
+#sheet .pf-overview:not(.ov-overview) .pf-ctc{grid-area:3/1/4/2!important}
+#sheet .pf-overview:not(.ov-overview):has(.pf-ctc.pf-off) .pf-fmcard{grid-area:1/1/4/2!important}
+#sheet .pf-overview:not(.ov-overview) .pf-attributes{grid-area:1/2/3/3!important}
+#sheet .pf-overview:not(.ov-overview) .pf-report{grid-area:1/3/3/4!important}
+#sheet .pf-overview:not(.ov-overview) .pf-season-table{grid-area:3/2/4/4!important}
+#sheet .pf-overview:not(.ov-overview) .pf-state{grid-area:1/4/2/5!important}
+#sheet .pf-overview:not(.ov-overview) .pf-radar{grid-area:2/4/3/5!important}
+#sheet .pf-overview:not(.ov-overview) :is(.pf-pitch-head,.pf-pos-mini){grid-area:3/4/4/5!important}
+#sheet .pf-overview:not(.ov-overview):not(:has(:is(.pf-pitch-head,.pf-pos-mini):not(.pf-off))) .pf-radar{grid-area:2/4/4/5!important}
+#sheet .pf-overview:not(.ov-overview) .pf-career{grid-area:1/5/3/6!important;max-height:none!important}
+#sheet .pf-overview:not(.ov-overview) .pf-ident{grid-area:3/5/4/6!important}
+#sheet .pf-overview:not(.ov-overview):has(.pf-career.pf-off) .pf-ident{grid-area:1/5/4/6!important}
+#sheet .pf-overview:not(.ov-overview):has(.pf-ident.pf-off) .pf-career{grid-area:1/5/4/6!important}
+#sheet .pf-overview:not(.ov-overview)>*>*{min-height:0!important}
+}
+/* Owner 11-28 ("해외리그 선수 화면 깨진다"): later generic placements (same specificity, e.g. the radar 2/4/5/5 and career 1/5/3/6 rules above)
+   overrode the overseas card layout, so the chart fell into column 4 and career covered identity. Pin the overseas placements and use the same band rows. */
+@media(min-width:1100px){
+#sheet .pf-overview.ov-overview .pf-fmcard.ov-player-hero{grid-area:1/1/3/2!important}
+#sheet .pf-overview.ov-overview .pf-ctc.ov-ctc{grid-area:3/1/4/2!important}
+#sheet .pf-overview.ov-overview .pf-attributes{grid-area:1/2/3/3!important}
+#sheet .pf-overview.ov-overview .pf-radar.ov-radar-card{grid-area:1/3/3/4!important}
+#sheet .pf-overview.ov-overview .pf-season-table.ov-season{grid-area:3/2/4/4!important}
+#sheet .pf-overview.ov-overview .pf-state.ov-scout{grid-area:1/4/2/5!important}
+#sheet .pf-overview.ov-overview .pf-report.ov-report{grid-area:2/4/3/5!important}
+#sheet .pf-overview.ov-overview .ov-will{grid-area:3/4/4/5!important}
+#sheet .pf-overview.ov-overview{grid-template-rows:minmax(0,.95fr) minmax(0,1fr) minmax(0,.9fr)!important}
+#sheet .pf-overview.ov-overview>*>*{min-height:0!important;max-height:none!important}
+}
+@media(min-width:1600px){
+#sheet .pf-overview.ov-overview .pf-fm-info.pf-ident{grid-area:1/5/3/6!important;max-height:none!important}
+#sheet .pf-overview.ov-overview .pf-career{grid-area:3/5/4/6!important;max-height:none!important}
+}
+/* Short wide windows (e.g. 1600x800): give the chart row more height so the ability chart stays readable (check-profile-depth-injury-1127: svg >= 165px); the state box above scrolls inside. */
+@media(min-width:1500px) and (max-height:860px){
+#sheet .pf-overview:not(.ov-overview){grid-template-rows:minmax(0,.7fr) minmax(0,1.3fr) minmax(0,.75fr)!important}
+}
+@media(min-width:1100px) and (max-height:860px){
+#sheet .pf-overview.ov-overview{grid-template-rows:minmax(0,.7fr) minmax(0,1.3fr) minmax(0,.75fr)!important}
+}
+/* owner 12-01 디자인 점검: 선수 명단(PC) 연봉 칸 옆 '연장' 버튼이 표를 125px 넓혀 오른쪽이 잘렸다. 연봉 아래 작은 줄로 */
+.rt td:has(>.rt-ext){white-space:nowrap;line-height:1.15}.rt .rt-ext{display:block;margin:2px 0 0 auto;padding:0 5px;font-size:10px;line-height:15px;min-height:0;height:auto}

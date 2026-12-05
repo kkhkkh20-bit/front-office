@@ -14,7 +14,7 @@ function anaRuleTxt(){ return `분석원은 모두 ${ANA_MAX}명까지 · 역할
 const anaNow=a=>a.skill*(G.day-(a.since??-999)<30?.5:1); /* 새로 온 분석원은 30일 적응 기간(사람에게 붙는 상태: AI·유저 구단 같은 계산, 이직해도 재직 기간 인정) */
 function anaPow(role,tid){ if(tid==null)tid=G.user; if(tid!==G.user||G.unemp){ const v=G.lgStaff?stAnaPow(tid,role):null; return v!=null?v:2+(hn('ap'+role+(G.year>>1),tid)>.4?1:0); }
   const L=anaList().filter(a=>a.role===role).map(anaNow).sort((a,b)=>b-a); return (L[0]||0)+(L[1]||0)*.6+(L[2]||0)*.3; } /* 새로 온 분석원은 30일 적응 기간 */
-function anaEff(tid){if(tid==null)tid=G.user; const o=anaPow('opp',tid)*anaRoleQuality(tid,'opp'), t=anaPow('trk',tid)*anaRoleQuality(tid,'trk'), v=anaPow('vid',tid)*anaRoleQuality(tid,'vid'); return {sdm:1-Math.min(.35,t*.045+v*.012),bab:Math.min(.007,o*.0008),bat:Math.min(.005,v*.0006),rep:clamp(Math.floor((anaPow('opp',tid)+anaPow('trk',tid)+anaPow('vid',tid))/3),0,3)}; }
+function anaEff(tid){if(tid==null)tid=G.user; const o=anaPow('opp',tid)*anaRoleQuality(tid,'opp'), t=anaPow('trk',tid)*anaRoleQuality(tid,'trk'), v=anaPow('vid',tid)*anaRoleQuality(tid,'vid'); return {sdm:(1-Math.min(.35,t*.045+v*.012))*facAnaSdm(tid) /* 데이터 분석 장비(39_facilities): 단계마다 오차 -4%, 0단계면 1 */,bab:Math.min(.007,o*.0008),bat:Math.min(.005,v*.0006),rep:clamp(Math.floor((anaPow('opp',tid)+anaPow('trk',tid)+anaPow('vid',tid))/3),0,3)}; }
 function dataLv(tid){ return anaEff(tid).rep; }
 function anaSal(){ return sum(anaList().map(a=>a.sal)); }
 function anaMarket(){ const mk=G.year*100+dobj(G.day).m; if(!G.amarket||G.amarketM!==mk){ const keep=(G.amarket||[]).filter(s=>s.acc||(s.bid&&s.bid.exp>=G.day)||loyWait(s)||R()<.4); /* 재제안 기한이 남은 후보는 월초 교체에서 빼지 않는다 */ G.amarket=keep; while(G.amarket.length<12){ const sk=R()<.05?5:R()<.17?4:R()<.42?3:R()<.75?2:1; G.amarket.push(mkAnalyst(sk)); } G.amarketM=mk; } return G.amarket; }
@@ -37,6 +37,6 @@ function dataReport(m){ if(G.unemp||!anaList().length)return; const lv=dataLv(G.
 
 /* 옛 저장 정리: 예전 규칙(먼저 영입, 7일 안에 정리)으로 정원을 넘긴 채 저장된 경우 바로 실력이 가장 낮은 사람과 계약을 끝낸다(사용자 결정 11-15) */
 function stOverCheck(){ if(G.stOver)delete G.stOver; if(G.unemp)return;
-  for(const k of ['sc','an']){ const L=k==='sc'?(G.scouts||[]):anaList(), cap=k==='sc'?scoutMax():ANA_MAX, nm=k==='sc'?'스카우트':'전력분석원'; if(L.length<=cap)continue;
+  for(const k of ['sc','an']){ const L=k==='sc'?(G.scouts||[]).filter(x=>!x.nat):anaList(), cap=k==='sc'?scoutMax():ANA_MAX, nm=k==='sc'?'스카우트':'전력분석원'; if(L.length<=cap)continue;
     const lo=[...L].sort((a,b)=>(a.skill||0)-(b.skill||0)||(a.since||0)-(b.since||0)).slice(0,L.length-cap); for(const x of lo){ try{ k==='sc'?scoutFire(x.id):fireAna(x.id); }catch(e){} }
     if(lo.length)mail('운영팀',`${nm} 정원 정리`,`${nm}이(가) 정원 ${cap}명을 넘어 실력이 가장 낮은 ${lo.map(x=>x.name).join(', ')}와(과) 계약을 끝냈습니다. 이제는 정원이 찼을 때 후보가 수락하면 그 자리에서 누구 대신 데려올지 고릅니다.`,{kind:'스태프'}); } }

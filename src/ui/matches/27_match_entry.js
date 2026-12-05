@@ -20,7 +20,7 @@ function matchPrepLineups(g){UI.prepAt=Date.now();if(UI.prepSideG!==g.day){UI.pr
  const card=side=>{const tid=side==='a'?g.away:g.home,rows=castLineup(g,side,0).slice(0,9),pit=g.box[side].pit[0],col=cTeamCol(tid);
   const chip=(p,label,pos,n)=>{const xy=PREP_XY[pos]||PREP_XY.DH;return `<div class="cs-pc" style="left:${xy[0]/1.2}%;top:${xy[1]}%"${p?` data-fpid="${p.id}"`:''}>${p?avImg(p):'<span class="av ini">?</span>'}<b><em>${label}</em>${esc(p?.name||n||'')}</b></div>`;};
   const bl=id=>g.box[side].bat.find(b=>b.id===id),ps=pit?prepSeason(g,pit.id,pit,true):null,pp=pit&&G.players[pit.id];
-  const recT=(()=>{const r=prepTeamFacts(g)?.teams?.[tid]?.rec;return !r?'당시 전적 미보관':r.w+r.l+r.t?recStr(r):'시즌 첫 경기';})();
+  const recT=g.asg?'올스타전':(()=>{const r=prepTeamFacts(g)?.teams?.[tid]?.rec;return !r?'당시 전적 미보관':r.w+r.l+r.t?recStr(r):'시즌 첫 경기';})();
   const list=`<div class="cs-pl" style="--tc:${col}"><header>${badge(tid,40)}<div><b>${esc(tname(tid))}</b><small>${side==='a'?'원정':'홈'} · ${esc(recT)}</small></div></header><div class="cs-pl-h"><span>#</span><span>선수</span><span>포지션</span><span>타율</span><span>홈런</span><span>타점</span></div><ol>${rows.map((r,i)=>{const st=prepSeason(g,r.id,bl(r.id));const q=G.players[r.id];return `<li><i>${i+1}</i><b>${esc(q?.name||r.n||'')}<small>${q?esc(q.bt+'타'):''}</small></b><span>${esc(r.pos==='DH'?'지명':POSK[r.pos]||r.pos)}</span><em>${st&&!st.unknown?st.avg:'-'}</em><em>${st&&!st.unknown?st.hr:'-'}</em><em>${st&&!st.unknown?(st.rbi??'-'):'-'}</em></li>`;}).join('')}</ol>${pit?`<div class="cs-pl-sp"><span>선발투수</span><b>${esc(pp?.name||pit.n||'')}<small>${pp?esc(pp.th+'투'):''}</small></b><em>${prepPitchText(ps)}</em></div>`:''}</div>`;
 
   const field=`<div class="cs-pf" style="--tc:${col}"><div class="cs-pfi"><svg viewBox="0 0 120 100" aria-hidden="true"><defs><pattern id="pfs" width="10" height="100" patternUnits="userSpaceOnUse"><rect width="5" height="100" fill="#ffffff0d"/></pattern></defs><path d="M60 92 L7.7 39.7 A74 74 0 0 1 112.3 39.7 Z" class="gr"/><path d="M60 92 L7.7 39.7 A74 74 0 0 1 112.3 39.7 Z" fill="url(#pfs)"/><path d="M60 95 L35.5 68.5 A34.6 34.6 0 0 1 84.5 68.5 Z" class="dt"/><path d="M60 88 L76 72 L60 56.5 L44 72 Z" class="ig"/><path d="M60 92 L7.7 39.7 M60 92 L112.3 39.7" class="ln"/><circle cx="60" cy="73.5" r="3.2" class="md"/><rect x="58.9" y="72.4" width="2.2" height=".6" class="bs"/>${[[77,75],[60,58],[43,75]].map(([x,y])=>`<rect x="${x-1.3}" y="${y-1.3}" width="2.6" height="2.6" transform="rotate(45 ${x} ${y})" class="bs"/>`).join('')}<path d="M58.6 91.2 h2.8 v1.3 l-1.4 1.3 l-1.4 -1.3 z" class="bs"/></svg><div class="cs-pfx tl"><b>${esc(tshort(tid))}</b><span>${esc(recT)}</span></div>${pit?`<div class="cs-pfx bl"><span>선발</span><b>${esc(pp?.name||pit.n||'')}</b><span>${ps?.unknown?'당시 기록 미보관':ps?`${ps.rec} · ${ps.era}`:'시즌 첫 등판'}</span></div>`:''}${rows.map((r,i)=>chip(G.players[r.id],i+1,r.pos,r.n)).join('')}${pit?chip(G.players[pit.id],'P','P',pit.n):''}</div></div>`;
@@ -32,9 +32,10 @@ function matchPrepLineups(g){UI.prepAt=Date.now();if(UI.prepSideG!==g.day){UI.pr
 /* 경기 전 화면: 우리 팀 라인업을 보여 준 뒤 5초마다 상대 팀과 번갈아 띄운다(FM처럼). 단장이 버튼을 직접 누르면 멈춘다 */
 setInterval(()=>{ try{ const c=UI.cast; if(!c||!c.pre||UI.prepManual||Date.now()-(UI.prepAt||0)<4800)return; const el=document.querySelector('#cs-3d[data-pre] .cs-pcard:not([hidden])'); const b=el&&document.querySelector(`.cs-prep-side button:not(.on)`); if(b)A.prepSide(b.dataset.v,null,null,true); }catch(e){} },500);
 /* 경기 전 해설: 결과가 미리 계산돼 있으므로 이 경기 날짜 이전 기록만 쓴다(점수·결과·이날 성적 금지) */
-function matchPrepTalk(g){const facts=prepTeamFacts(g),A=g.broadcast?.teams?.a||tshort(g.away),H=g.broadcast?.teams?.h||tshort(g.home),out=[];
+function matchPrepTalk(g){const facts=g.asg?null:prepTeamFacts(g),A=g.broadcast?.teams?.a||tshort(g.away),H=g.broadcast?.teams?.h||tshort(g.home),out=[];
  const sp=side=>{const q=g.box[side].pit[0],p=q&&G.players[q.id];return q?`${side==='a'?A:H} ${q.n||p?.name||'선수'}(${q.th||p?.th||'우'}투)`:null;},pa=sp('a'),ph=sp('h');
- if(/차전/.test(g.kind||'')){
+ if(g.asg)out.push(`${g.asg} 나눔·드림 올스타전입니다. 기록은 정규시즌에 넣지 않습니다.`); /* 올스타전 중계(77b_all_star_hub) */
+ else if(/차전/.test(g.kind||'')){
   const rn=g.kind.replace(/\s*\d+차전.*$/,''),both=x=>[x.home,x.away].includes(g.home)&&[x.home,x.away].includes(g.away),saved=g.broadcast?.pregame?.series;
   const seen=new Set(),prev=saved&&saved.round===rn?saved.games:(G.games||[]).concat(G.gamesOff||[]).filter(x=>{if(!prepBeforeGame(g,x)||!x.kind?.startsWith(rn)||!both(x))return false;const key=x.gid??x.day+':'+x.home+':'+x.away+':'+x.kind;if(seen.has(key))return false;seen.add(key);return true;}).sort((a,b)=>a.day-b.day||(a.gid??0)-(b.gid??0));
   const win=x=>x.hs>x.as?x.home:x.as>x.hs?x.away:null,wa=saved?.wins?.[g.away]??prev.filter(x=>win(x)===g.away).length,wh=saved?.wins?.[g.home]??prev.filter(x=>win(x)===g.home).length;
@@ -54,7 +55,17 @@ function cPrepDone(ok){const c=UI.cast;if(!c?.pre)return;if(!ok){cPrepClose(c);r
  const t0=c.preAt||Date.now();setTimeout(()=>{if(UI.cast===c&&c.pre)A.castStart();},Math.max(1200,6000-(Date.now()-t0)));}
 function cPrepClose(c){c.pre=0;document.getElementById('cs-3d')?.removeAttribute('data-pre');}
 /* 휴대폰 중계는 화면 세로에 딱 맞춘다(사용자 11-05: 드래그하지 않게): 중계 판 위쪽부터 아래 탭바 위까지 */
-function castFit(){ try{ const el=document.querySelector('.cast.match-dashboard'); if(!el)return; mdBugPlace(); if(innerWidth>1000){ if(el.style.height){ el.style.height=''; el.style.minHeight=''; } return; }
+function castHudPlace(cast){
+ const header=cast.querySelector('.cs-top'),strip=cast.querySelector('.md-live-strip'),hud=cast.querySelector('.md-field-hud');
+ const score=cast.querySelector('#md-live-score'),players=cast.querySelector('#cs-vs');
+ const tracker=cast.querySelector('.md-field-track'),zone=cast.querySelector('.md-zone-map'),detail=cast.querySelector('.md-pitch-detail-body');
+ const field=innerWidth>1000&&cast.dataset.view==='field';
+ if(field&&score.parentElement!==hud){hud.append(players,score);tracker.querySelector('.md-field-zone').append(zone);}
+ if(!field&&score.parentElement!==header){header.prepend(score);strip.append(players);detail.insertBefore(zone,detail.querySelector('.md-pitch-history'));}
+ if(hud.hidden===field)hud.hidden=tracker.hidden=!field;
+ cast.toggleAttribute('data-field-hud',field);
+}
+function castFit(){ try{ const el=document.querySelector('.cast.match-dashboard'); if(!el)return; castHudPlace(el); if(innerWidth>1000){ if(el.style.height){ el.style.height=''; el.style.minHeight=''; } return; }
   const host=el.closest('#sheet'),bn=document.querySelector('.bnav'),bh=bn&&getComputedStyle(bn).display!=='none'?bn.getBoundingClientRect().height:0;
   const room=host?host.clientHeight:innerHeight-el.getBoundingClientRect().top-bh;
   const h=Math.max(0,Math.floor(room))+'px'; if(el.style.height!==h||el.style.minHeight!=='0px'){el.style.height=h;el.style.minHeight='0px';} /* 가로 모드의 420px 최소 높이가 재생 탐색 줄을 화면 아래로 밀지 않게 */ }catch(e){} }

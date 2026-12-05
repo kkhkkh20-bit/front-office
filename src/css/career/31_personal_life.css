@@ -3,7 +3,7 @@
 .pl-stats>div{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:6px 10px;min-width:0}
 .pl-stats i{display:block;font-style:normal;font-size:var(--ui-caption);color:var(--muted)}
 .pl-stats b{display:block;font:600 20px/26px var(--f-num);overflow-wrap:anywhere}
-.pl-stats div:last-child b{font:600 15px/20px var(--f-ui)}
+.pl-stats div:last-child b{font:600 16px/26px var(--f-ui)}
 .pl-stats .plb{margin-top:4px}
 @media (max-width:560px){.pl-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .pls{margin-top:14px}
@@ -13,8 +13,8 @@
 .plc{display:flex;flex-direction:column;gap:6px;background:var(--panel2);border:1px solid var(--line);border-left:3px solid var(--good);border-radius:4px;padding:8px 10px;min-width:0}
 .plc.off{border-left-color:var(--line2)}
 .plc header{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
-.plc header b{font-size:14px;min-width:0}
-.plc-cost{flex:none;font:600 17px/20px var(--f-num);color:var(--warn)}
+.plc header b{font-size:var(--ui-body);min-width:0}
+.plc-cost{flex:none;font:600 16px/20px var(--f-num);color:var(--warn)}
 .plc.off .plc-cost{color:var(--muted)}
 .plc p{margin:0;font-size:var(--ui-caption);line-height:var(--ui-caption-line);color:var(--muted)}
 .plc-fx{display:flex;flex-wrap:wrap;gap:4px}
@@ -36,3 +36,17 @@
 .plb{display:block;height:3px;border-radius:2px;background:var(--line2);overflow:hidden}
 .plb i{display:block;height:100%;background:var(--good)}
 .chips.pl-who button.on .plb{background:rgba(255,255,255,.25)}.chips.pl-who button.on .plb i{background:#fff}
+/* 묶음(구단주 11-27 개편): 관계·기부·후원·학습·정보·생활. 묶음마다 윗선과 팀 색 표시, 안쪽은 소제목(.pls)과 카드 격자(.plg) */
+.pl-jump{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 4px}
+.pl-jump button{font-size:var(--ui-caption)}
+.plgrp{margin-top:16px;padding-top:10px;border-top:2px solid var(--line2);scroll-margin-top:8px}
+.plgrp-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.plgrp-h h3{margin:0;font-size:var(--ui-title);line-height:26px;color:var(--team-hi,var(--ink))}
+.plgrp-h p{margin:0;font-size:var(--ui-caption);color:var(--muted);min-width:0}
+.plgrp>.pls:first-of-type{margin-top:8px}
+.plgrp .pls>h3{font-size:var(--ui-body);font-weight:600}
+.pl-intel{margin-top:8px;overflow-x:auto;max-width:100%}
+.pl-intel .tbl{width:100%;font-size:var(--ui-caption)}
+.pl-intel td,.pl-intel th{white-space:nowrap}
+@media (max-width:560px){.plg{grid-template-columns:minmax(0,1fr)}.plgrp-h h3{font-size:var(--ui-heading)}}
+.pl-rec{margin:4px 0 6px;padding-left:18px;font-size:var(--ui-body);line-height:20px}

@@ -1,4 +1,4 @@
-/* Owner 11-26: (1) roster sub-tab active indicator is neutral (not the red team colour) and identical on 포지션 진단 and other tabs, 1366/1024/390;
+/* Owner 11-26: (3) update popup confirm button is centered. (1) roster sub-tab active mark has no underline (no red team colour) and identical on 포지션 진단 and other tabs, 1366/1024/390;
    (2) update popup shows the unseen entries expanded plus a collapsed '지난 패치노트' section whose entries expand on click (body filled lazily), 1366/390.
    PC no page scroll, 390 no horizontal overflow. UI_OWNER_1126_OUT: screenshot directory. */
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),assert=require('node:assert/strict');
@@ -29,12 +29,13 @@ const {build}=require('./build.cjs'),{chromium}=require('playwright'),{startHtml
    assert.deepEqual({s:diag.shadow,b:diag.border,g:diag.bg},{s:ent.shadow,b:ent.border,g:ent.bg},'diag active == ent active '+JSON.stringify([diag,ent]));
    assert.deepEqual({s:diag.shadow,b:diag.border,g:diag.bg},{s:list.shadow,b:list.border,g:list.bg},'diag active == list active');
    assert.ok(!/rgb\(255, 74, 92\)/.test(diag.shadow+diag.border),'no red team colour on the indicator: '+diag.shadow);
-   assert.match(diag.shadow,/inset/,'still has an underline indicator');
+   /* owner 11-26 (later): the underline itself is removed; the active tab is marked by bold ink text only (old: neutral inset underline) */
+   assert.equal(diag.shadow,'none','no underline under the active sub-tab');
    await tabStyle('diag');const wp=page.locator('main .ws-pages>.ws-page.on');
    if(await wp.count()){const c=await wp.first().evaluate(e=>getComputedStyle(e).borderColor+' '+getComputedStyle(e).backgroundColor);assert.ok(!/rgb\(255, 74, 92\)|rgba?\((2[3-5]\d), (\d{1,2}), /.test(c),'no red on the 야수/투수 group button: '+c);}
    await page.screenshot({path:path.join(OUT,`diag-${width}.png`)});});
   if(width!==1024)await t('patch popup: unseen expanded + collapsed past history',async()=>{
-   const info=await page.evaluate(()=>{try{localStorage.setItem(PATCH_KEY,PATCH[2].id);}catch(e){UI.patchSeenMem=PATCH[2].id;}UI.patchTest=true;UI.patchClosed=false;UI.pnPast={};UI.pnPastOn=false;A.go('home');return {n:PATCH.length,id:PATCH[2].id};});
+   const info=await page.evaluate(()=>{ /* old→new (11-27): seen = list of read ids (was the top id only, which hid new same-day entries filed below it) */ const v=JSON.stringify(PATCH.slice(2).map(x=>x.id)); try{localStorage.setItem(PATCH_KEY,v);}catch(e){} UI.patchSeenMem=v;UI.patchTest=true;UI.patchClosed=false;UI.pnPast={};UI.pnPastOn=false;A.go('home');return {n:PATCH.length,id:PATCH[2].id};});
    const pop=page.locator('.rv.pn');await pop.waitFor({state:'visible'});await settle();
    assert.equal(await page.locator('.pn-body>div.pn-i').count(),2,'two unseen entries expanded');
    assert.ok(await page.locator('.pn-body>div.pn-i .pn-l').first().isVisible(),'unseen body visible');
@@ -42,6 +43,7 @@ const {build}=require('./build.cjs'),{chromium}=require('playwright'),{startHtml
    assert.equal(await past.evaluate(d=>d.open),false,'past collapsed');
    assert.equal(await page.locator('details.pn-old').count(),info.n-2,'all older entries listed');
    assert.equal(await page.locator(`details.pn-old[data-pn="${info.id}"]`).count(),1,'first past = last seen entry');
+   {const fb=await page.locator('.pn-foot').boundingBox(),bb=await page.locator('.pn-foot [data-a="patchOk"]').boundingBox();assert.ok(Math.abs((bb.x+bb.width/2)-(fb.x+fb.width/2))<2,'confirm button centered in footer (owner 11-26)');}
    await fit();await page.screenshot({path:path.join(OUT,`popup-${width}.png`)});
    await past.locator('>summary').click();await page.locator('details.pn-old').first().waitFor({state:'visible'});
    const first=page.locator('details.pn-old').first();assert.equal(await first.locator('.pn-l').count(),0,'body not rendered while collapsed');
@@ -50,7 +52,10 @@ const {build}=require('./build.cjs'),{chromium}=require('playwright'),{startHtml
    assert.ok(await page.locator('.pn-body').evaluate(b=>b.scrollHeight>b.clientHeight&&getComputedStyle(b).overflowY!=='visible'),'popup body scrolls');
    await fit();await page.screenshot({path:path.join(OUT,`popup-open-${width}.png`)});
    await page.locator('[data-a=patchOk]').click();await pop.waitFor({state:'detached'});
-   assert.equal(await page.evaluate(()=>patchSeen()||UI.patchSeenMem),await page.evaluate(()=>PATCH[0].id),'seen tracking unchanged');});
+   assert.deepEqual(await page.evaluate(()=>JSON.parse(patchSeen()||UI.patchSeenMem)),await page.evaluate(()=>PATCH.map(x=>x.id)),'all entries marked read');
+   /* legacy value (top id only): same-day entries other than that id stay new, older days are read (11-27 fix) */
+   const lg=await page.evaluate(()=>{ const d=x=>x.id.slice(0,10), top=PATCH[0], same=PATCH.filter(x=>d(x)===d(top)&&x!==top).map(x=>x.id); const older=PATCH.find(x=>d(x)<d(top)); try{localStorage.setItem(PATCH_KEY,top.id);}catch(e){} UI.patchSeenMem=top.id; const U=patchUnseen().map(x=>x.id); return {same,U,older:older&&older.id,topIn:U.includes(top.id)}; });
+   assert.ok(lg.same.every(id=>lg.U.includes(id))&&!lg.topIn&&!lg.U.includes(lg.older),'legacy seen value: same-day entries new, older read '+JSON.stringify(lg).slice(0,200));});
   await t('no page errors',async()=>{assert.deepEqual(errors,[]);});
   await ctx.close();
  }

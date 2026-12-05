@@ -1,0 +1,54 @@
+/* One full club page for every club (owner 12-03, 16h_club_page.js): shell header shows the club, the shell's second row is the
+   club's top tab bar (PC); phones get the same head + tab bar at the top of the page. Tabs other than 구단 정보 fill the page and
+   scroll inside their own region on PC (no page scroll). */
+.fm-cp{display:flex;align-items:center;flex:none}html.detail-page-open .fm-cp,html.fm-ptabs .fm-cp{display:none} /* a player card over the club page owns the header */.fm-cp .club-identity,.fm-cp img,.fm-cp svg{width:34px;height:34px;max-width:34px}
+.fm-sub .club-page-tabs{display:flex;align-items:stretch;min-width:0;overflow-x:auto;scrollbar-width:none}
+.club-page-head{display:flex;align-items:center;gap:10px;padding:8px 10px;margin:0 0 6px;background:var(--panel);border:1px solid var(--line2);border-radius:5px;min-width:0}
+.club-page-head>div{flex:1;min-width:0}.club-page-head h1{font-size:16px;line-height:1.25;margin:2px 0 0;overflow-wrap:anywhere}.club-page-head .eyebrow{display:block;font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.club-page-head>.club-identity,.club-page-head>img,.club-page-head>svg{flex:none;width:36px;height:36px;max-width:36px}.club-page-head>.btn{flex:none}
+main.content>nav.club-page-tabs{margin:0 0 8px}
+.club-page-body{min-width:0}
+.sch-page .sch-scroll{overflow:auto;overscroll-behavior:contain;min-height:0}
+.sch-page .club-profile-grid>.card{min-width:0}
+.sch-fmx .am-sch-r .am-roster{overflow-x:auto;max-width:100%}.sch-fmx .am-sch-r h4{margin:6px 0 4px}
+.sch-fmx .fx-li .lnk{text-align:left}
+.ov-fmx .ov-emb{display:flex;align-items:center;gap:12px;min-width:0}.ov-fmx .ov-emb .club-identity,.ov-fmx .ov-emb img,.ov-fmx .ov-emb svg{flex:none}
+.ov-fmx .fx-fact .lnk{white-space:normal;text-align:left}.ov-fmx .r40-club{margin:6px 0 0;font-size:12px}
+section.club-page-body.ov-club-card{display:flex;flex-direction:column;min-height:0}
+section.club-page-body.ov-club-card .ov-club-aff{flex:none}.ov-club-card .ov-club-aff p{margin:0 0 6px}
+section.club-page-body.ov-club-card .ov-club-scroll{overflow:auto;overscroll-behavior:contain;min-height:0;flex:1}
+@media(min-width:1100px) and (min-height:640px){
+ .fmsh:has(main.content>.club-page-body) .fmmain{display:flex;flex-direction:column;overflow:hidden}
+ .fmsh:has(main.content>.club-page-body) .fmmain>.blk{flex:none}
+ .fmsh:has(main.content>.club-page-body) .fmmain>.gut{flex:1;min-height:0;overflow:hidden}
+ .fmsh:has(main.content>.club-page-body) .fmwrap{height:100%;min-height:0;display:flex;flex-direction:column}
+ .fmsh:has(main.content>.club-page-body) main.content{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;box-sizing:border-box;padding-bottom:8px}
+ .fmsh main.content>.club-page-body{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;margin:0}
+ .fmsh main.content>.club-page-body.card>.sch-scroll{flex:1}
+ .fmsh main.content>.club-page-body>.club-profile-grid{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;align-content:start}
+ .fmsh main.content>.club-page-body .ov-public-roster{flex:1;min-height:0}
+ .fmsh .sch-fmx .fxc-pers .fx-b{overflow:auto}
+}
+@media(max-width:1099px){
+ .fmx-club.sch-fmx .fx-who{cursor:default} .club-page-body.sch-page .sch-scroll{max-height:none}
+}
+/* overseas key persons: portrait the same size as the domestic key-person photos */
+.fx-who .ov-player-portrait.big{width:72px;height:72px}
+@media(max-width:1099px){ .fx-who .ov-player-portrait.big{width:44px;height:44px} }
+/* other-club staff rows with photos, overseas lineup page (owner 12-03: other clubs show the same screens as ours) */
+.club-profile-person>summary>.av{flex:none;width:44px;height:44px;max-width:44px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;object-fit:cover;object-position:top}
+.club-profile-person>summary>span:not(.av){flex:1}
+.ov-lineup-grid{display:grid;grid-template-columns:minmax(320px,1.1fr) minmax(260px,1fr);gap:12px;align-items:start;min-width:0}
+.ov-lineup-grid>.card{margin:0;min-width:0}
+.lf-m .lf-ph>.ov-player-portrait{display:block;width:clamp(30px,9.4cqw,64px);height:clamp(30px,9.4cqw,64px);min-width:0;border-radius:50%;border:1px solid rgba(255,255,255,.22);box-shadow:0 0 0 2px color-mix(in srgb,var(--tc,#c33) 45%,transparent)}.lf-m .lf-ph>.ov-player-portrait>.av.ov-portrait-native{width:100%;height:100%;border:0;border-radius:0;box-shadow:none}
+@media(max-width:1099px){ .ov-lineup-grid{grid-template-columns:minmax(0,1fr)} }
+/* cafe 12-03 다다고: on phones the club page body sat in the ws-frame with flex-shrink:0, so the overseas roster (and any long tab) could not scroll */
+@media(max-width:1099px),(max-height:639px){ #app main.ws-frame>.club-page-body,#app main.ws-frame>.fmx-club{flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain} }
+@media(max-width:1099px),(max-height:639px){ #app main.ws-frame>.fmx-club{grid-template-rows:none!important;grid-auto-rows:max-content!important;align-content:start} #app main.ws-frame>.fmx-club>.fbox{min-height:auto;height:auto} }
+/* owner 12-03 ("공간 제대로 활용못한탭 꽉꽉 채워"): other-club 라인업 and 재정·시설 fill the page on PC: wider field column, cards stretch to the bottom, fact cards in balanced rows (2 columns, 3 from 1600px) */
+@media(min-width:1100px){
+ .club-page-body .public-roster-depth{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(0,.9fr);align-items:stretch;flex:1 1 auto;min-height:0}
+ .club-page-body .public-roster-depth>.card{display:flex;flex-direction:column;min-height:0;overflow:hidden}.club-page-body .public-roster-depth .gl1{flex:1 1 0;max-height:none;min-height:0}
+ .club-page-body .club-profile-grid{align-items:stretch;grid-auto-rows:minmax(min-content,1fr)}
+}
+@media(min-width:1600px){ .club-page-body .club-profile-grid{grid-template-columns:repeat(3,minmax(0,1fr))} }

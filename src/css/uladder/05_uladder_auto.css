@@ -1,10 +1,10 @@
 /* 래더 v4(구단주 11-18): 설정 › 래더(자동 참가·닉네임·다시 등록)와 관리자 '래더 현황' 한눈 보기(등록 현황·이상 감지·리그 상황·시즌 판·덱 목록) */
 .ul-auto .chips{margin:4px 0 8px}.ul-auto .ul-auto-new{color:var(--accent,#3b7dd8)}
-.ul-nick .ul-nick-now{margin:2px 0 8px;font-size:15px;overflow-wrap:anywhere}
+.ul-nick .ul-nick-now{margin:2px 0 8px;font-size:16px;overflow-wrap:anywhere}
 .ul-nick .cup-in input{max-width:100%}
 .ldax .ldb-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:6px;margin:4px 0 8px}
 .ldax .ldb-kpi>div{display:grid;gap:2px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;min-width:0}
-.ldax .ldb-kpi span{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ldax .ldb-kpi b{font-size:18px}
+.ldax .ldb-kpi span{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ldax .ldb-kpi b{font-size:16px}
 .ldax .ldb-t th[scope=row]{font-weight:600;text-align:left;overflow-wrap:anywhere}.ldax .ldb-t td{white-space:nowrap}
 .ldax .ldb-warn{color:#e0603a}.ldax .pill.ldb-warn{border-color:#e0603a}
 .ldax .ldb-hot{border-color:color-mix(in srgb,#e0603a 60%,var(--line))}

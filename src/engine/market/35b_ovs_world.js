@@ -64,11 +64,11 @@ const ovpFill=(h,isP)=>{if(h.g==null){const n=isP?h.outs||0:h.pa||0;h.g=n?Math.m
 const ovpLineE=(h,y)=>{ const o={y,l:h.lvl}; for(const k of ['stint','c','g','pa','ab','h','d','tr','hr','bb','hbp','so','sb','outs','er','sf'])if(h[k]||((k==='c'||k==='stint')&&h[k]!=null))o[k]=h[k]; return o; };
 /* 선수 → 후보군 한 줄(능력·성향·지난 기록만) */
 function ovpE(p,lines){ const e={i:p.id,n:p.name,k:p.foreign==='아시아'?1:0,na:p.nat,o:p.orig,P:p.isP?1:0,a:p.age,r:Object.assign({},p.r),pt:Math.round(p.pot*10)/10,th:p.th,bt:p.bt,ad:p.adapt,sx:p.sx||0,m:p.mlbG||0,l:(lines[lines.length-1]||{}).l||p.prevLvl,L:ovsKeepSeasons(lines,OVP.keep)};
-  if(!p.isP)e.ps=p.pos; else if(p.role)e.ro=p.role; if(p.velo)e.v=Math.round(p.velo*100)/100; if(p.inj!=null)e.in=Math.round(p.inj*1000)/1000; if(p.flaw)e.fl=p.flaw; if(p.ovp)e.s=p.ovp; if(p.addP&&p.addP.length)e.ap=p.addP;
+  if(!p.isP)e.ps=p.pos; else if(p.role)e.ro=p.role; if(p.velo)e.v=Math.round(p.velo*100)/100; if(p.inj!=null)e.in=Math.round(p.inj*1000)/1000; if(p.flaw)e.fl=p.flaw; if(p.ovp)e.s=p.ovp; if(p.ftc)e.tc=1; if(p.addP&&p.addP.length)e.ap=p.addP;
   if(e.l==='트리플A')e.c=p.fkbo&&p.fkbo.c!=null?p.fkbo.c:ovlHashIdx('aaa',p.id,OVL_C.AAA.length); return e; }
 /* 새 후보군 선수: 시장 후보와 같은 식(newForeign)으로 만들고 상주 리그만 남긴다 */
 function ovpFresh(){ const n0=G.nextId; let q=null; for(let t=0;t<4;t++){ const k=R()<.25?'아시아':'용병'; q=newForeign(k,k==='아시아'?{market:true,reg:R()<.6?'jp':'tw'}:{market:true,lvl:wpick({'트리플A':7,'더블A':1,'멕시코리그':1})}); delete G.players[q.id]; if(OVP_LV.has(q.prevLvl))break; q=null; }
-  G.nextId=n0; if(!q)return null; q.id=ovsNid(); const y=ovpPrevY(); const L=[]; if(q.prev2)L.push(ovpLineE(q.prev2,y-1)); L.push(ovpLineE(q.prev,y)); return ovpE(q,L); }
+  G.nextId=n0; if(!q)return null; if(fImportFutureOn())q.ftc=1; /* already through the market caps (fPoolCap) */ q.id=ovsNid(); const y=ovpPrevY(); const L=[]; if(q.prev2)L.push(ovpLineE(q.prev2,y-1)); L.push(ovpLineE(q.prev,y)); return ovpE(q,L); }
 function ovpInit(){ const O=G.ovp=G.ovp||{v:1,L:[]}; let g=0; while(O.L.length<OVP.n&&g++<OVP.n*2){ const e=ovpFresh(); if(e)O.L.push(e); } return O; }
 /* 한 시즌 예상 원본과 실제 공개 관측을 구분한다. 관측 뒤에는 원본의 남은 기간 증가분만 더하며 다시 비례 축소하지 않는다. */
 function ovpCurrent(e,f){const c=e.cur;if(!c)return null;const o=e.obs;if(!o||o.y!==c.y||!o.h)return ovsPart(c,f);const h=JSON.parse(JSON.stringify(o.h));if(o.forecast&&f>o.f){for(const k of e.P?OVP_ZP:OVP_ZB)h[k]=(h[k]||0)+Math.max(0,Math.round((c[k]||0)*f)-Math.round((c[k]||0)*o.f));if(!e.P)ovsBatCumFix(h);}if(f<1)h.live=1;else delete h.live;return h;}
@@ -81,6 +81,7 @@ function ovpP(e){ const O=G.ovp; if(O)O.L=O.L.filter(x=>x!==e);
   p.pot=Math.max(ovr(p),e.pt||0); p.orig=e.o||origOf(p); p.adapt=e.ad??50; p.sx=e.sx||0; if(e.fl)p.flaw=e.fl; p.mlbG=e.m||0;
   const L=e.L||[], [l,l2]=ovsPrevLines(L); const st=x=>{ const {l:lv,...h}=x; h.lvl=lv;if(h.g==null){const n=p.isP?h.outs||0:h.pa||0;h.g=n?Math.max(1,Math.round(n/(p.isP?(isSPr(p)?17:3.5):4.1))):0;}ovpFill(h,p.isP); return h; };
   if(l){ p.prevLvl=l.l; p.prev=st(l); if(l2&&l2.l===l.l)p.prev2=st(l2); } p.ovpY=l?l.y:null;p.ovpL=L.map(x=>ovpLineE(st(x),x.y));
+  fPoolCap(p,e); /* cafe 11-27: same import tail / Asian-quota ceiling as fresh candidates (once per person) */
   p.ask=fAsk(p,ovr(p)+N(0,3.5)+(p.mlbG>=30?1.5:p.mlbG>0?.7:0)); if(WORLD_BUILD||p.foreign==='아시아'){if(p.orig==='la'||p.orig==='ve')p.ask=round5(p.ask*.8); if(p.flaw)p.ask=round5(p.ask*.88);}else if(p.foreign==='용병')p.fprice=1; p.sal=p.ask;
   if(e.cur&&e.cur.y===G.year){p.ovpCur=JSON.parse(JSON.stringify(e.cur));if(e.obs?.y===G.year)p.ovpObs=JSON.parse(JSON.stringify(e.obs));if(period()==='season'){const f=ovlFrac(G.year);if(f>0){const {y,l:lv,live,...h}=ovpCurrent(e,f);p.now=ovpFill(Object.assign({y:G.year,lvl:lv},h),p.isP);p.ovpSeen=JSON.parse(JSON.stringify(p.now));p.ovpNowD=G.day;}}} /* 작년과 다른 리그라도 올해 공개 기록과 원래 시즌 사본을 함께 잇는다. */
   p.fsrc='agent'; p.fday=G.day; p.fpub=G.day; p.ovp=(e.s||0)+1; return p; }

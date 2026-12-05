@@ -79,7 +79,7 @@ function plHeatMonth(S){ const h=S.heat||0; if(h<=0)return; if(!G.unemp&&h>=6&&R
    한 사람이 별칭 키(gm:구단·gm-person:ID)로 두 번 있어도 한 번만 식는다 */
 const PL_GRACE=60, PL_RAMP=90, PL_DECAY=.06;
 function personalTripSpans(S){ const L=[...(S?.trips||[]),...(S?.trip?[S.trip]:[])]; for(const x of S?.history||[])if(Number.isFinite(x.day)&&String(x.text||'').includes('프런트 견학:'))L.push({from:x.day,to:x.day+14}); const M=new Map();for(const t of L){const from=t.from??t.to-14,to=t.to;if(Number.isFinite(from)&&Number.isFinite(to)&&to>from)M.set(from+':'+to,{from,to});}return [...M.values()].sort((a,b)=>a.from-b.from||a.to-b.to); }
-function personalMigrate(){const S=G&&G.personal;if(S){S.trips=personalTripSpans(S);personalGMContactsMigrate();}try{gmContactMigrate();gmInvMigrate();}catch(e){}return S;}
+function personalMigrate(){const S=G&&G.personal;if(S){S.trips=personalTripSpans(S);personalGMContactsMigrate();}try{gmContactMigrate();gmInvMigrate();}catch(e){}try{personalInvRefund();}catch(e){}return S;}
 function plDutyDays(a,b,mine=true){ if(!(b>a))return 0; const L=[];for(let y=dobj(a).y;y<=dobj(b).y;y++)L.push({from:dnum(y,1,25),to:dnum(y,3,5)});if(mine)L.push(...personalTripSpans(G.personal).map(t=>({...t,to:Math.min(t.to,G.day)})));let n=0,end=a;for(const t of L.sort((x,y)=>x.from-y.from)){const s=Math.max(a,t.from,end),e=Math.min(b,t.to);if(e>s){n+=e-s;end=e;}}return n; }
 function plIdle(last,mine=true){ if(!Number.isFinite(last)||G.day-last>3650)return 1e9; return Math.max(0,G.day-last-plDutyDays(last,G.day,mine)); } /* mine=false: AI끼리는 우리 단장 출장을 빼지 않는다 */
 function plContactLast(C){ let d=-1e9; for(const L of [C.history,C.networkTalk,Object.values(C.talk||{})])for(const x of Array.isArray(L)?L:[])if(x&&Number.isFinite(x.day))d=Math.max(d,x.day); if(Number.isFinite(C.seen))d=Math.max(d,C.seen); return d; }
@@ -130,9 +130,9 @@ function obSupport(S=personalState(),m=1){obInit();const L=G.ob.filter(obMine); 
 /* 해외 프런트 견학: 스토브리그에 1년 한 번, 2주 출장. 실무 교육을 한 단계 올린다(이미 5단계면 명성 +2) */
 /* 견학 공통 효과: 실무 교육 +study, 이미 5단계면 대신 명성 +done */
 const TOUR_FX={study:1,done:2};
-const TOUR={mlb:{l:'MLB 프런트 견학',cost:50,rep:1},npb:{l:'NPB 프런트 견학',cost:30,rep:0}};
+const TOUR={mlb:{l:'MLB 프런트 견학',cost:50,rep:1},mlb4:{l:'MLB 데이터·육성 부서 연수(4주)',cost:150,rep:2,days:28,c:'us'},npb:{l:'NPB 프런트 견학',cost:30,rep:0}};
 function personalTour(k){const T=TOUR[k];if(!T||G.unemp)return '지금은 갈 수 없습니다.';const S=personalState();if(period()!=='off')return '프런트 견학은 스토브리그(포스트시즌이 끝난 뒤)에만 갈 수 있습니다.';if(S.tourY===G.year)return '올해는 이미 견학을 다녀왔습니다(1년 한 번).';if(S.cash<T.cost)return `개인 잔액이 부족합니다(${money(T.cost)} 필요). 구단 돈은 사용하지 않습니다.`;
- S.cash-=T.cost;S.spent+=T.cost;S.tourY=G.year;S.trips=personalTripSpans(S);S.trip={from:G.day,to:G.day+14,l:T.l};S.trips.push({from:G.day,to:G.day+14});S.tours=(S.tours||0)+1;let gain='';if((S.study||0)<5){S.study=Math.min(5,(S.study||0)+TOUR_FX.study);gain=`실무 교육 ${S.study}/5`;}const rep=plRepAdd(S,T.rep+(gain?0:TOUR_FX.done));
+ S.cash-=T.cost;S.spent+=T.cost;S.tourY=G.year;S.trips=personalTripSpans(S);const td=T.days||14;S.trip={from:G.day,to:G.day+td,l:T.l};S.trips.push({from:G.day,to:G.day+td});S.tours=(S.tours||0)+1;let gain='';if((S.study||0)<5){S.study=Math.min(5,(S.study||0)+TOUR_FX.study);gain=`실무 교육 ${S.study}/5`;}const rep=plRepAdd(S,T.rep+(gain?0:TOUR_FX.done));
  /* 자리를 비우는 값(11-13): FA 시장이 열린 동안 떠나면 성적을 바라는 구단주가 못마땅해한다 */ let away='';{const t=team(G.user);if(G.fa&&G.fa.open&&!G.fa.closed&&!t.indie){if(t.owner==='win')t.trust=clamp(t.trust-1,0,100);cwRapAdd('own',-1);away=' FA 시장이 열린 때 자리를 비워 구단주실 눈치가 보입니다.';}}
  const say=mySay('up','tour'),text=`${say?`"${say}" `:''}${T.l}: ${dmd(S.trip.to)}까지 출장. ${[gain,rep?'단장 평판이 조금 올랐습니다':''].filter(Boolean).join(', ')}.${away}${sisTour(k)}`; /* 그 나라 구단들과 관계(98_sister_club.js) */personalLog(S,text,-T.cost);return text;}
 /* 개인 장학재단: 설립 3,000만 + 매년 1월 500만. 해마다 명성 +1·팬 여론 +1, 연고 지역 고교 유망주 한 명에게 장학금(그 학교 감독 친분 +4) */
@@ -147,28 +147,91 @@ function personalFound(){if(G.unemp)return '지금은 할 수 없습니다.';con
  S.cash-=FOUND.cost;S.spent+=FOUND.cost;const F=S.found={y:G.year,paid:G.year,area:teamArea(G.user),list:[]};const who=foundAward(F);plRepAdd(S,FOUND.fx.rep);cityRelAdd(G.user,3);const say=mySay('up','found');
  news('구단',`${meCall()}, 사비로 고교 야구 장학재단 설립`,`${meName()||'단장'} 장학재단이 문을 열었습니다. 연고 지역 고교 야구 선수들을 해마다 돕겠다고 합니다.${who?` 첫 장학생은 ${who}.`:''}${say?` "${say}"`:''}`,2,{fanW:1});
  const text=`장학재단 설립${who?`: 첫 장학생 ${who}. 그 학교 감독과 가까워졌습니다`:''}. 오래 운영할수록 연고 지역에서 단장 이름이 알려집니다. 매년 1월 ${money(FOUND.year)}이 나갑니다.`;personalLog(S,text,-FOUND.cost);return text;}
-function foundYear(S){const F=S.found;if(!F||F.paid>=G.year)return;F.paid=G.year;if(S.cash<FOUND.year){personalLog(S,'장학재단: 잔액이 부족해 올해 장학금을 내지 못했습니다.',0);return;}
- S.cash-=FOUND.year;S.spent+=FOUND.year;const who=foundAward(F);const rv=plRepAdd(S,FOUND.fx.rep),local=!G.unemp&&(F.area==null||teamArea(G.user)===F.area);if(local){prInit();G.pr.fan=clamp(G.pr.fan+FOUND.fx.fan,0,100);cityRelAdd(G.user,2);news('구단',`${meName()||'단장'} 장학재단, ${G.year}년 장학금 전달`,`올해 장학생은 ${who||'연고 지역 고교 야구부'}입니다.`,1);}
- personalLog(S,`장학재단 ${G.year}년 장학금${who?`: ${who}`:''}.${rv?' 단장 평판이 조금 올랐습니다.':''}${local?' 지역 팬들이 반깁니다.':''}`,-FOUND.year);}
-/* 재테크(11-13 조절): 매달 1일 시장 흐름(모든 상품 공통) 한 번 + 상품별 흔들림. 시장은 급락을 빼면 연 9% 안팎(급락 포함 5~6%)·변동 연 14% 안팎, 드물게 급락(한 달 -12% 안팎)이 온다.
-   펀드는 시장을 절반쯤 따라가고 보수가 빠진다. 고위험 주식은 시장보다 크게 움직인다. 예금만 손실이 없다. 구단과 무관 */
-const PL_INV={dep:{l:'예금',d:'연 3% · 손실 없음'},fund:{l:'펀드',beta:.7,sd:.012,fee:.0005,d:'시장을 따라 오르내림 · 보수'},stock:{l:'고위험 주식',beta:1.4,sd:.06,fee:0,d:'크게 오르내림 · 큰 손실 가능'}};
+function foundYear(S){const F=S.found;if(!F||F.paid>=G.year)return;F.paid=G.year;const fy=foundYearCost(F);if(S.cash<fy){personalLog(S,'장학재단: 잔액이 부족해 올해 장학금을 내지 못했습니다.',0);return;}
+ S.cash-=fy;S.spent+=fy;const who=[foundAward(F)];for(let i=1;i<foundLv(F);i++)who.push(withRng(rngHash('foundYearX',G.year,i),()=>foundAward(F))); /* 기금 확대(2·3단계) 장학생은 따로 씨앗(본 난수 흐름 그대로) */const rv=plRepAdd(S,FOUND.fx.rep),local=!G.unemp&&(F.area==null||teamArea(G.user)===F.area);if(local){prInit();G.pr.fan=clamp(G.pr.fan+FOUND.fx.fan,0,100);cityRelAdd(G.user,2);news('구단',`${meName()||'단장'} 장학재단, ${G.year}년 장학금 전달`,`올해 장학생은 ${who.filter(Boolean).join(', ')||'연고 지역 고교 야구부'}입니다.`,1);}
+ personalLog(S,`장학재단 ${G.year}년 장학금${who.some(Boolean)?`: ${who.filter(Boolean).join(', ')}`:''}.${rv?' 단장 평판이 조금 올랐습니다.':''}${local?' 지역 팬들이 반깁니다.':''}`,-fy);}
+/* 재테크 폐지(구단주 11-27, 카페 카르텔: 단장 예금만 100억 넘게 쌓였다). 넣어 둔 돈은 옛 저장을 처음 불러올 때 한 번 개인 지갑으로 돌려준다(personalInvRefund).
+   본 난수 흐름은 그대로: 예전 재테크는 S.inv가 있으면 매달 1일 시장 흐름(plMarket)을 한 번 뽑았다. 돌려받은 뒤(상품 잔액 0)의 예전 동작과 같게, S.inv가 있는 저장은 계속 한 번 뽑고 버린다 */
 const PL_MKT={mu:.0075,sd:.04,crash:.025,cd:-.12};
 function plMarket(){ const o=dobj(G.day),k=o.y*100+o.m; if(G.plMkt&&G.plMkt.k===k)return G.plMkt.x; let x=N(PL_MKT.mu,PL_MKT.sd); if(R()<PL_MKT.crash)x+=PL_MKT.cd; G.plMkt={k,x}; return x; }
-function personalInvest(k,amt){const I=PL_INV[k];if(!I)return '없는 상품입니다.';const S=personalState();S.inv=S.inv||{};let text;
- if(amt>0){if(S.cash<amt)return `개인 잔액이 부족합니다(${money(amt)} 필요).`;S.cash-=amt;S.inv[k]=(S.inv[k]||0)+amt;text=`${I.l}에 ${money(amt)} 넣었습니다.`;personalLog(S,text,-amt);return text;}
- const v=S.inv[k]||0;if(v<=0)return `${I.l}에 찾을 돈이 없습니다.`;
- /* 일부 찾기(amt<0): 넣은 돈보다 많이 찾으면 있는 만큼만(커뮤니티 11-12) */
- if(amt<0){const w=Math.min(v,-amt);S.cash+=w;S.inv[k]=Math.round((v-w)*1e4)/1e4;text=`${I.l}에서 ${pmoney(w)} 찾았습니다.`;personalLog(S,text,w);return text;}
- S.cash+=v;S.inv[k]=0;text=`${I.l} ${pmoney(v)}을(를) 모두 찾았습니다.`;personalLog(S,text,v);return text;}
-function invMonth(S){if(!S.inv)return;let tot=0;const r={};const mk=plMarket();for(const k in PL_INV){const v=S.inv[k]||0;if(v<=0)continue;const I=PL_INV[k],x=k==='dep'?.0025:clamp(I.beta*mk+N(0,I.sd)-I.fee,-.35,.3),d=Math.round(v*x*1e4)/1e4; /* 100원 단위(검수 11-09zc) */S.inv[k]=Math.max(0,v+d);tot+=d;r[k]=Math.round(x*1000)/10;}
- if(!Object.keys(r).length)return;(S.invLog=S.invLog||[]).unshift({day:G.day,r,d:Math.round(tot*1e4)/1e4});S.invLog.length=Math.min(S.invLog.length,12);}
+/* 옛 재테크 잔액을 개인 지갑으로(난수 없음, 두 번 불러도 한 번만) */
+function personalInvRefund(){ const S=G&&G.personal; if(!S||!S.inv||typeof S.inv!=='object')return 0; let tot=0; for(const k of Object.keys(S.inv)){ const v=+S.inv[k]; if(Number.isFinite(v)&&v>0)tot+=v; } S.inv={}; delete S.invLog; tot=Math.round(tot*1e4)/1e4; if(tot>0){ S.cash=Math.round(((S.cash||0)+tot)*1e4)/1e4; personalLog(S,`재테크 상품이 없어졌습니다. 넣어 둔 ${pmoney(tot)}을(를) 개인 지갑으로 돌려받았습니다.`,tot); } return tot; }
+/* ===== 사비 쓰기 3(구단주 11-27: 100억 넘게 쌓이는 지갑에 쓸 곳). 수입 상품 없이 '쓰는 곳'만.
+   원칙: 개인 돈은 선수 연봉·이적료를 내지 않고 선수 능력을 직접 올리지 않는다. 효과는 단장 명성·팬 여론·구단주 친밀도·지역 관계·학교 친분·정보뿐이고,
+   한 해 상한(PL_YCAP)과 횟수 제한·반복 감쇠가 있다. AI 단장은 지갑이 없으므로 구단 전력에 닿는 효과는 두지 않는다 */
+const PL_YCAP={fan:3,city:6};
+function plYAdd(S,k,x){ const y=G.year; if(!S.yc||S.yc.y!==y)S.yc={y}; const v=Math.max(0,Math.min(PL_YCAP[k]-(S.yc[k]||0),x)); if(v>0)S.yc[k]=Math.round(((S.yc[k]||0)+v)*100)/100; return v; }
+function plFanAdd(S,x){ prInit(); const v=plYAdd(S,'fan',x); if(v>0)G.pr.fan=clamp(G.pr.fan+v,0,100); return v; }
+function plCityAdd(S,x){ const v=plYAdd(S,'city',x); if(v>0)cityRelAdd(G.user,v); return v; }
+/* 기부·후원 목록(화면 카드도 이 표를 읽는다). per: 'y'=한 해 한 번, max: 평생 횟수 */
+const PL_GIVE={
+  cup:{l:'단장배 유소년 야구대회',cost:300,per:'y',fx:{fan:1.5,sch:2,rep:1},d:'연고 지역 초·중학교 팀을 불러 사비로 대회를 엽니다. 지역 학교 감독들과 가까워집니다.'},
+  field:{l:'리틀야구장 건립 기부',cost:2000,per:'y',max:5,fx:{fan:1,rep:1,own:1},d:'연고 지역에 리틀야구장 한 곳을 지어 기부합니다. 곳마다 이름이 남고, 지을수록 새 소식으로서 효과는 줄어듭니다.'},
+  hof:{l:'야구 박물관·명예의전당 기부',tiers:[1000,3000,10000],tl:['명예 기부자(동)','명예 기부자(은)','명예 기부자(금)'],per:'y',fx:{rep:1,own:1,fan:.5},d:'한국야구 역사 보존 사업에 기부합니다. 한 해 한 단계씩, 단계마다 기부자 명패가 바뀝니다.'},
+  academy:{l:'연고지 유소년 아카데미 설립',cost:3000,per:'y',max:1,fx:{fan:1,sch:3,rep:1},d:'연고 지역 초·중학생이 무료로 배우는 야구 아카데미를 세웁니다. 지역 학교 감독들과 가까워지고 지역 팬들이 반깁니다. 선수 능력·지명에는 영향이 없습니다.'},
+  equip:{l:'아카데미·학교 장비 기부',cost:100,per:'y',fx:{sch:1,fan:.5},need:'academy',d:'세운 아카데미와 연고 지역 학교 야구부에 배트·포수 장비·피칭머신을 보냅니다.'},
+  bonus:{l:'선수단 격려금(사비)',cost:500,per:'y',fx:{bond:2,mgr:1},d:'선수·코치진에게 사비로 격려금을 돌립니다. 단장과의 친분만 쌓이고, 기분·경기력은 바뀌지 않습니다.'},
+  aide:{l:'개인 비서·분석가 고용',cost:300,per:'y',fx:{},d:'한 해 동안 개인 비서와 분석가를 둡니다. 다른 구단의 공개 매물과 최근 거래를 정리해 이 화면에서 빨리 봅니다. 거래 조건이나 선수 가치는 바뀌지 않습니다.'},
+  statue:{l:'장기 근속 기념 단장 동상',cost:1000,club:1,tenure:10,fx:{},d:'한 구단에서 10시즌 넘게 일한 단장만 세울 수 있습니다. 구장 앞에 이름과 재임 기간이 남는 기념물이며, 다른 효과는 없습니다.'},
+  intel:{l:'개인 정보망(리그 소식통)',cost:200,per:'y',fx:{},d:'기자·에이전트·전직 프런트로 이뤄진 개인 소식통을 한 해 동안 씁니다. 다른 구단의 보강 방향·자금 사정을 이 화면에서 봅니다.'}};
+/* 장학재단 기금 확대: 2·3단계. 단계마다 한 해 장학생이 한 명 늘고(그 학교 감독 친분) 매년 1월 내는 돈이 늘어난다. 연고 FA 인연(FOUND_FA)은 그대로 */
+const FOUND_UP=[null,null,{l:'장학재단 기금 확대',cost:500,year:15},{l:'장학재단 대학 장학 신설',cost:2000,year:40}];
+function foundLv(F){ return F?(F.lv||1):0; }
+function foundYearCost(F){ const lv=foundLv(F); return lv>=2?FOUND_UP[lv].year:FOUND.year; }
+/* 지금 구단에서 일한 시즌 수(취임한 해 포함) */
+function personalTenure(){ return G.unemp?0:Math.max(0,G.year-(G.gmSince??G.startY??G.year)+1); }
+function personalGiveWhy(k){ const X=PL_GIVE[k]; if(!X)return '없는 항목입니다.'; if(G.unemp)return '구단을 맡고 있을 때만 할 수 있습니다.'; const S=personalState(), g=(S.give||{})[k]||{};
+  if(S.trip&&G.day<S.trip.to)return `${S.trip.l} 출장 중입니다(${dmd(S.trip.to)} 귀국).`;
+  if(X.per==='y'&&g.y===G.year)return k==='intel'?'올해 소식통 계약이 이미 있습니다.':'올해는 이미 했습니다. 다음 시즌에 다시 할 수 있습니다.';
+  if(X.max&&(g.n||0)>=X.max)return k==='academy'?'이미 아카데미를 세웠습니다.':`이미 ${X.max}곳을 지었습니다.`;
+  if(X.need&&!(S.give||{})[X.need])return '유소년 아카데미를 먼저 세워야 합니다.';
+  if(X.tenure){ const yrs=personalTenure(); if((S.statues||[]).some(x=>x.tid===G.user))return '이 구단에는 이미 동상이 있습니다.'; if(yrs<X.tenure)return `이 구단에서 ${X.tenure}시즌을 채워야 합니다(지금 ${yrs}시즌).`; }
+  if(X.tiers&&(g.n||0)>=X.tiers.length)return '가장 높은 기부 단계입니다.';
+  const c=personalGiveCost(k); if(S.cash<c)return `개인 잔액이 부족합니다(${money(c)} 필요). 구단 돈은 사용하지 않습니다.`;
+  if(k==='cup'&&plWeek(S).n>=PL_WEEK)return '이번 주 개인 일정이 꽉 찼습니다. 다음 주에 다시 잡으세요.';
+  return ''; }
+function personalGiveCost(k){ const X=PL_GIVE[k], g=(G.personal&&G.personal.give||{})[k]||{}; return X.tiers?X.tiers[Math.min(X.tiers.length-1,g.n||0)]:X.cost; }
+/* 반복 감쇠: 이 항목을 해 온 횟수 n마다 효과가 줄어든다(첫 번째 1, 두 번째 .67, 세 번째 .5 …) */
+const plGiveDim=n=>1/(1+.5*(n||0));
+/* 새 사비 쓰기는 따로 씨앗을 쓴다(기사 매체 고르기 등): 본 난수 흐름 그대로 */
+function personalGive(k){ return withRng(rngHash('personalGive',k,G.year,G.day),()=>personalGive0(k)); }
+function personalGive0(k){ const e=personalGiveWhy(k); if(e)return e; const X=PL_GIVE[k], S=personalState(), G0=S.give=S.give||{}, g=G0[k]=G0[k]||{n:0}, c=personalGiveCost(k), m=plGiveDim(g.n), area=teamArea(G.user), ind=team(G.user).indie; let text='';
+  if(k==='cup'){ const L=Object.values(schList()).filter(s=>s.area===area).sort((a,b)=>schRel(b)-schRel(a)||String(a.n).localeCompare(String(b.n))).slice(0,6); for(const sc of L)schAdd(sc,X.fx.sch); const fv=plFanAdd(S,X.fx.fan), cv=plCityAdd(S,2), rv=plRepAdd(S,X.fx.rep); plWeek(S).n++;
+    news('구단',`제${g.n+1}회 ${meName()||'단장'}배 유소년 야구대회`,`${meCall()}이(가) 사비로 연고 지역 유소년 야구대회를 열었습니다.${L.length?` 지역 학교 ${L.length}곳 감독들이 고마워합니다.`:''}`,1,{fanW:0});
+    text=`단장배 유소년 야구대회를 열었습니다.${L.length?` 지역 학교 ${L.length}곳 감독과 가까워졌습니다.`:''} 팬 여론이 ${plWord(fv,X.fx.fan)}${rv?', 단장 평판도 조금 올랐습니다':''}${cv?'. 시와의 관계도 좋아졌습니다':''}.`; }
+  if(k==='field'){ const nm=`${team(G.user).city} ${['제1','제2','제3','제4','제5'][g.n]||''} ${meName()||'단장'} 리틀야구장`.replace(/\s+/g,' '); (S.fields=S.fields||[]).push({y:G.year,n:nm}); const fv=plFanAdd(S,X.fx.fan*m), cv=plCityAdd(S,3*m), rv=plRepAdd(S,X.fx.rep); if(!ind&&!g.n)cwRapAdd('own',X.fx.own);
+    news('구단',`${meCall()}, 사비로 리틀야구장 기부`,`${nm}이(가) 문을 엽니다. 지역 어린이 야구팀이 쓸 수 있습니다.`,g.n?0:1,{fanW:0});
+    text=`${nm}을(를) 지어 기부했습니다. 팬 여론이 ${plWord(fv,X.fx.fan)}${cv?', 시와의 관계도 좋아졌습니다':''}${rv?'. 단장 평판이 조금 올랐습니다':''}.${g.n?' 같은 기부가 이어져 예전만큼 화제가 되지는 않습니다.':''}`; }
+  if(k==='hof'){ const tl=X.tl[g.n]; const rv=plRepAdd(S,X.fx.rep), fv=plFanAdd(S,X.fx.fan); if(!ind)cwRapAdd('own',X.fx.own); S.hofT=tl;
+    news('구단',`${meCall()}, 야구 박물관에 ${money(c)} 기부`,`한국야구 역사 보존 사업에 사비를 내놓았습니다. 기부자 명패에 ${tl}로 이름이 올라갑니다.`,1,{fanW:0});
+    text=`야구 박물관·명예의전당에 ${money(c)}을(를) 기부했습니다. ${tl}${rv?'. 단장 평판이 조금 올랐습니다':''}${fv?'. 팬들이 반깁니다':''}.`; }
+  if(k==='academy'||k==='equip'){ const L=Object.values(schList()).filter(s=>s.area===area).sort((a,b)=>schRel(b)-schRel(a)||String(a.n).localeCompare(String(b.n))).slice(0,k==='academy'?10:6); for(const sc of L)schAdd(sc,X.fx.sch); const fv=plFanAdd(S,X.fx.fan), cv=plCityAdd(S,k==='academy'?3:.5), rv=X.fx.rep?plRepAdd(S,X.fx.rep):0;
+    if(k==='academy'){ S.academy={y:G.year,n:`${team(G.user).city} ${meName()||'단장'} 유소년 야구 아카데미`.replace(/\s+/g,' ')}; news('구단',`${meCall()}, 사비로 유소년 야구 아카데미 설립`,`${S.academy.n}이(가) 문을 엽니다. 연고 지역 어린이들이 무료로 배웁니다.`,1,{fanW:0}); }
+    text=k==='academy'?`${S.academy.n}을(를) 세웠습니다. 지역 학교 ${L.length}곳 감독과 가까워졌고, 팬 여론이 ${plWord(fv,X.fx.fan)}${rv?'. 단장 평판이 조금 올랐습니다':''}${cv?'. 시와의 관계도 좋아졌습니다':''}.`:`장비 기부: 지역 학교 ${L.length}곳 감독과 조금 더 가까워졌습니다.`; }
+  if(k==='bonus'){ const P=domestic(G.user).filter(p=>!p.ys); if(!P.length)return '선수단이 없습니다.'; for(const q of P){ const C=contactRecord('pl:'+q.id); C.bond=clamp(C.bond+X.fx.bond*(g.n?.67:1),0,100); C.history.unshift({day:G.day,kind:'bonus',text:'단장 사비 격려금'}); C.history.length=Math.min(C.history.length,12); } const mg=G.mgr&&G.mgr[G.user]; let md=0; if(mg&&!mg.interim&&!g.n){ md=X.fx.mgr; mg.rel=clamp((mg.rel??50)+md,0,100); }
+    text=`선수단 ${P.length}명에게 사비 격려금을 돌렸습니다. 단장과의 친분이 ${g.n?'조금 ':''}쌓였습니다${md?'. 감독도 고마워합니다':''}. 기분·경기력은 그대로입니다.`; }
+  if(k==='aide'){ S.aide={y:G.year,d:G.day}; text=`개인 비서·분석가를 ${G.year}년 말까지 둡니다. '다른 구단 사정' 표에 공개 매물과 최근 거래가 더해집니다.`; }
+  if(k==='statue'){ const yrs=personalTenure(); (S.statues=S.statues||[]).push({tid:G.user,y:G.year,n:yrs}); news('구단',`${tshort(G.user)} 구장 앞에 ${meName()||'단장'} 동상`,`${yrs}시즌을 이끈 단장의 동상이 사비로 세워졌습니다.`,0,{fanW:0}); text=`${tshort(G.user)} 구장 앞에 ${yrs}시즌 근속 기념 동상을 세웠습니다. 기록으로 남습니다.`; }
+  if(k==='intel'){ S.intel={y:G.year,d:G.day}; text=`개인 정보망을 ${G.year}년 말까지 씁니다. 이 화면의 '다른 구단 사정'에서 구단별 보강 방향과 자금 사정을 볼 수 있습니다.`; }
+  g.n=(g.n||0)+1; g.y=G.year; g.d=G.day; S.cash-=c; S.spent+=c; personalLog(S,text,-c); return text; }
+/* 소식통 정보: 다른 구단의 보강 자리·자금 사정·운영 방향(판단 참고, 구단 전력은 바뀌지 않는다) */
+function personalIntelOn(){ const I=G.personal&&G.personal.intel; return !!I&&I.y===G.year&&!G.unemp; }
+function personalAideOn(){ const I=G.personal&&G.personal.aide; return !!I&&I.y===G.year&&!G.unemp; }
+function personalIntelRows(){ const on=personalIntelOn(), aide=personalAideOn(); if(!on&&!aide)return []; return G.teams.filter(t=>t.id!==G.user).map(t=>{ const ax=aide?{listed:domestic(t.id).filter(p=>p.aiListed&&!p.ys).sort((a,b)=>b.sal-a.sal||a.id-b.id).slice(0,2).map(p=>p.name),trades:(G.trades||[]).filter(x=>(x.with===t.id||x.a===t.id||x.b===t.id)&&x.d!=null&&G.day-x.d<=90).length}:{}; if(!on)return {tid:t.id,...ax}; let N={weak:[],money:'normal'}; try{ N=teamNeeds(t.id); }catch(e){} const mode={contend:'우승 도전',mid:'전력 정비',rebuild:'재건'}[t.mode]||(N.contend?'우승 도전':'전력 정비'); return {tid:t.id,weak:(N.weak||[]).map(k=>SLOTK[k]),money:N.money==='tight'?'빠듯함':N.money==='rich'?'여유':'보통',mode,...ax}; }); }
+/* 개인 소장(저택·전용기 등): 기록뿐. FA 협상·평판·구단에는 아무 효과가 없다(구단주 11-27) */
+const PL_COLL={memo:{l:'야구 기념품 컬렉션',cost:1000},art:{l:'미술품 컬렉션',cost:5000},yacht:{l:'요트',cost:10000},villa:{l:'교외 저택',cost:30000},jet:{l:'개인 전용기',cost:50000}};
+function personalCollectWhy(k){ const X=PL_COLL[k]; if(!X)return '없는 항목입니다.'; const S=personalState(); if(S.coll&&S.coll[k])return '이미 가지고 있습니다.'; if(S.cash<X.cost)return `개인 잔액이 부족합니다(${money(X.cost)} 필요).`; return ''; }
+function personalCollect(k){ const e=personalCollectWhy(k); if(e)return e; const X=PL_COLL[k], S=personalState(); (S.coll=S.coll||{})[k]={y:G.year,d:G.day}; S.cash-=X.cost; S.spent+=X.cost; const text=`${X.l}을(를) 샀습니다. 단장 기록에 남습니다.`; personalLog(S,text,-X.cost); return text; }
+function personalFoundUp(){ return withRng(rngHash('personalFoundUp',G.year,G.day),personalFoundUp0); }
+function personalFoundUp0(){ if(G.unemp)return '지금은 할 수 없습니다.'; const S=personalState(), F=S.found; if(!F)return '장학재단을 먼저 세워야 합니다.'; const lv=foundLv(F), U=FOUND_UP[lv+1]; if(!U)return '장학재단이 이미 가장 큰 규모입니다.'; if(F.upY===G.year)return '올해는 이미 기금을 늘렸습니다.'; if(S.cash<U.cost)return `개인 잔액이 부족합니다(${money(U.cost)} 필요). 구단 돈은 사용하지 않습니다.`;
+  S.cash-=U.cost; S.spent+=U.cost; F.lv=lv+1; F.upY=G.year; const rv=plRepAdd(S,1); news('구단',`${meName()||'단장'} 장학재단, ${U.l}`,`장학재단이 한 해 장학생을 ${F.lv}명으로 늘립니다.`,1,{fanW:0});
+  const text=`${U.l}: 이제 해마다 장학생 ${F.lv}명에게 장학금을 줍니다(매년 1월 ${money(U.year)})${rv?'. 단장 평판이 조금 올랐습니다':''}.`; personalLog(S,text,-U.cost); return text; }
 /* 생활비: 야인이면 생활 등급별 월 생활비, 현직이면 등급 유지비(원룸은 0). 지갑이 바닥나면 0에서 멈추고(게임 오버 없음) 제의 연봉이 10% 낮게 들어온다 */
 const LIVE_UNEMP=[1,2,4,6],LIVE_UP=[0,1,1,2];
 const personalBroke=()=>!!G.unemp&&!!G.personal&&G.personal.cash<=0;
-function personalMonth(){const S=personalState(),o=dobj(G.day);invMonth(S);if(o.m===1)foundYear(S);try{plHeatMonth(S);plBondDecay(S);}catch(e){}
+function personalMonth(){const S=personalState(),o=dobj(G.day);if(S.inv)plMarket(); /* 예전 재테크가 뽑던 시장 흐름 한 번(본 난수 흐름 유지, 결과는 쓰지 않는다) */if(o.m===1)foundYear(S);try{plHeatMonth(S);plBondDecay(S);}catch(e){}
  const c=(G.unemp?LIVE_UNEMP:LIVE_UP)[S.life||0]||0,pay=Math.min(c,Math.max(0,S.cash));if(c){S.cash-=pay;S.spent+=pay;/* 유지비·생활비도 누적 사용에(검수 11-09zc) */personalLog(S,(G.unemp?'야인 생활비':'생활 등급 유지비')+(pay<c?`(${money(c)} 중 잔액만큼만 냈습니다)`:''),-pay);}
- if(personalBroke()&&!S.brokeMail){S.brokeMail=1;mail('야인','생활비가 바닥났습니다','개인 잔액이 0원입니다. 게임이 끝나지는 않지만, 구단들이 사정을 알고 단장직 제의 연봉을 최대 10% 낮춰 부릅니다. 재테크에 넣어 둔 돈이 있으면 단장 프로필 > 개인 지갑에서 찾을 수 있습니다.',{kind:'경력'});}if(S.cash>0)S.brokeMail=0;}
+ if(personalBroke()&&!S.brokeMail){S.brokeMail=1;mail('야인','생활비가 바닥났습니다','개인 잔액이 0원입니다. 게임이 끝나지는 않지만, 구단들이 사정을 알고 단장직 제의 연봉을 최대 10% 낮춰 부릅니다.',{kind:'경력'});}if(S.cash>0)S.brokeMail=0;}
 
 /* 단체 안부는 기존 gmContact('call')의 무료 통화·인당 14일 조건을 그대로 쓴다. */
 function gmContactBulkView(targets,expectedTid=G.user){const seen=new Set(),rows=(Array.isArray(targets)?targets:[]).map(t=>{const tid=t?.tid,id=t?.id,T=(G.teams||[]).find(T=>T.id===tid),g=T?.gm,c=gmContactView(tid),key='gm:'+tid+':'+id;let reason='';if(G.unemp)reason='구단을 맡고 있지 않습니다.';else if(expectedTid!==G.user)reason='선택한 뒤 소속 구단이 바뀌었습니다. 명단을 다시 선택하세요.';else if(!T||tid===G.user||id==null)reason='다른 구단의 현재 단장을 선택하세요.';else if(!g||g.id!==id)reason='선택한 단장이 바뀌었거나 더 이상 재직 중이 아닙니다.';else if(g.interim||!relKeyOf(g,'gm'))reason='현재 정식 단장을 선택하세요.';else if(seen.has(id))reason='중복 선택한 단장에게는 한 번만 연락합니다.';else {seen.add(id);reason=gmContactWhy(tid,'call');if(!reason&&c?.call!=null&&c.call>G.day-14)reason=g.name+' 단장과는 '+dmd(c.call+14)+'부터 다시 연락할 수 있습니다.';}return {key,kind:'gm',id:id??null,tid:tid??null,name:g?.id===id?g.name:t?.name||'선택한 단장',topic:'call',ok:!reason,reason,msg:reason,cost:0,...(c?.call!=null&&c.call>G.day-14?{nextDay:c.call+14}:{})};});return bulkTalkResult('gm','call',expectedTid,rows);}

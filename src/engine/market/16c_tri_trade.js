@@ -34,7 +34,7 @@ function triLegal(S){ const U=G.user, P=id=>G.players[id], gmn=t=>`${tfull(team(
   const cs=[S.cash[S.a],S.cash[S.b]], tot=cs[0]+cs[1];
   if(cs.some(c=>!Number.isSafeInteger(c)||c<0||c>3000))return {ok:false,msg:'현금은 구단마다 30억 원까지, 우리가 주는 쪽만 얹을 수 있습니다.'};
   if(tot>0&&!side[U].in.length)return {ok:false,msg:'현금만 주고 선수를 받지 않는 거래는 할 수 없습니다.'};
-  if(tot>0){ const myC=spendable(U); if(myC<tot)return {ok:false,msg:`우리 구단 영입 가능액(${money(Math.max(0,myC))})이 얹을 현금 ${money(tot)}보다 적습니다.`}; }
+  if(tot>0){ const myC=signFunds(U); if(myC<tot)return {ok:false,msg:`우리 구단 영입 예산(${money(Math.max(0,myC))})이 얹을 현금 ${money(tot)}보다 적습니다.`}; }
   for(const t of [S.a,S.b]){ const cd=tradeCool(t,side[t].out,S.cash[t]); if(cd)return {ok:false,cool:true,msg:cd.cap?`${gmn(t)}: 올해 귀 구단과는 벌써 ${cd.n}번 거래했습니다. 내년에 다시 이야기합시다.`:`${gmn(t)}: 지난번 거래(${dsh(cd.d)}) 뒤 받은 선수들이 자리 잡는 걸 먼저 보겠습니다. ${dsh(cd.until)}부터 다시 이야기합시다.`};
     const ni=negInfo(t); if(!ni.left)return {ok:false,closed:true,msg:`${gmn(t)}: 이번 달은 더 시간을 내기 어렵습니다. ${ni.next}에 다시 연락 주십시오.`}; }
   { const ab=S.legs.filter(l=>P(l.pid).team===S.b&&l.to===S.a).map(l=>l.pid), ba=S.legs.some(l=>P(l.pid).team===S.a&&l.to===S.b); /* the two AI clubs also deal with each other: same interval/yearly cap as any AI pair */
@@ -47,6 +47,13 @@ function triClubVerdict(t,side,cash){ const T=team(t), gmn=`${tfull(T)} ${gmOf(t
   if(e.dom&&e.dom.refuse)return {ok:false,e,msg:`${gmn}: 우승 경쟁팀을 도와줄 수는 없습니다. 주전은 시즌이 끝날 때까지 내주지 않겠습니다.`};
   if(!e.ok){ const why=((e.capT?`이 연봉을 받으면 상한을 넘겨 경쟁균형세(약 ${money(e.capT.tax)})를 내야 해 그만큼 더 받아야 합니다. `:'')+tradeWhyNot(T,inn,out,null)+' '+tradeGapNote(e)).trim(); return {ok:false,e,msg:`${gmn}: 이대로는 어렵습니다.${why?' '+why:''}`}; }
   return {ok:true,e,msg:`${gmn}: 저희 쪽은 좋습니다.${e.capT?` 상한을 넘겨 경쟁균형세 약 ${money(e.capT.tax)}를 감수합니다.`:''}`}; }
+/* coarse live read of one AI club's verdict (cafe 11-27 랄프111112): accept / a little short / far short / a non-value condition.
+   Same knowledge as the two-club reaction bar (trMoodRead: one read error per club per year, scaled by relation): no numbers, and an
+   accepted part always reads 수락 가능 because the screen already shows the club's actual answer. Hash noise only, no main RNG. */
+const TRI_MOOD={ok:'수락 가능',near:'조금 모자람',far:'많이 모자람',cond:'조건 문제'};
+function triMood(t,c){ if(!c)return null; const m=k=>({k,l:TRI_MOOD[k]}); if(c.ok)return m('ok'); const e=c.e;
+  if(!e||!tradeSizeOk(e)||(e.capT&&e.capT.hard)||(e.dom&&e.dom.refuse))return m('cond');
+  return m(trMoodRead(t,e).x>=-4?'near':'far'); }
 /* full judgement: legality, both AI verdicts, then our owner/cap approval. Never moves anything. */
 function triTradeEval(spec){ const S=triNorm(spec), U=G.user; const L=triLegal(S); if(!L.ok)return {...L,invalid:true,clubs:{}};
   const side=L.side, clubs={}; slotsHold(()=>{ for(const t of [S.a,S.b])clubs[t]=triClubVerdict(t,side,S.cash[t]); });

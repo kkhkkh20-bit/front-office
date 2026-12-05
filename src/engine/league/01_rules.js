@@ -13,14 +13,14 @@ function floorOf(y){ return Math.round(6065*capOf(y)/capOf(2027)); } /* KBO 하�
 let MIN_SAL=30;              // 최저 연봉 3,000만원(금액 단위: 백만원). 2027년부터 3,300만원(2026년 1월 KBO 이사회)
 function syncMinSal(){ MIN_SAL=minSalOf(typeof G!=='undefined'&&G?G.year:0); }
 /* s시즌에 적용되는 최저 연봉(겨울 예상은 다음 시즌 기준, 검수 11-17 #195) */
-function minSalOf(s){ return s>=2027?33:30; }
+function minSalOf(s){ return (s>=2027?33:30)+(typeof kpaMinAdd==='function'?kpaMinAdd(s):0); } /* + players' association deal (68b_kpa, bounded) */
 const ROSTER_MAX=68, ROSTER_MIN=45; // KBO 소속선수 한도: 2025년까지 65명, 2026년 68명으로 확대
 /* 1군 엔트리(KBO 2026: 29명, 9월 1일부터 5명 확대(아시안게임 해는 후반기 30명 + 8월 25일부터 4명), 말소 후 10일 뒤 재등록)와 육성선수 */
 const ENTRY_BASE=29, ENTRY_EXP=5, YS_MAX=15;
 const rosterN=(tid,d)=>ownedOf(tid,d).filter(p=>!p.ys&&!(p.frehab&&p.frehab!=='hold')).length; /* 부상 대체 외국인을 둔 재활 선수 명단 원선수는 빼고 센다(대체 선수가 자리를 쓴다, 검수 11-09t) */ /* 국가대표 차출 선수도 구단 선수 수에 들어간다(군 복무는 빠짐) */
 const ysList=tid=>Object.values(G.players).filter(p=>p.team===tid&&p.ys&&!milServing(p)), ysN=tid=>ysList(tid).length; /* KBO처럼 군 복무 중(군보류)은 빼고, 대표팀 차출 중은 센다(사용자 11-09). 내년 합류(9월 뒤 트라이아웃·미지명 육성 계약)도 센다: 육성 한도는 이 한 곳에서만 세고 사람·AI·전환·트라이아웃 모두 이 값을 쓴다(합류하는 날 한도를 넘지 않게) */
 const FA_SVC=8; // 고졸 8시즌, 대졸 7시즌 (2022시즌 종료 후 적용)
-const faSvc=p=>p&&p.college?7:FA_SVC;
+const faSvc=p=>(p&&p.college?7:FA_SVC)-(typeof kpaFaCut==='function'?kpaFaCut():0); /* players' association deal can cut one year once (68b_kpa) */
 const DRAFT_ROUNDS=11, DRAFT_POOL=140;
 /* 신인 계약금(백만원): 실제 2025~2026 신인 계약 기준.
    1라운드는 순번별(1·2순위 5억, 3순위 4억, 4~5순위 3억, 6순위 2.6억, 7~8순위 2.2억, 9~10순위 2억, 최대어 1순위는 6.5억 안팎),
@@ -76,7 +76,7 @@ const TPAL={SC:['#A50034','#111111','#2b000e','#ff3f78'],SH:['#131230','#ED1C24'
 const EXP_KIT=[{key:'expansion_a',hue:155,pal:['#0B5D3B','#C9A227','#04261a','#3fae78']},{key:'expansion_b',hue:265,pal:['#4B2A7B','#A7A9AC','#1d1033','#9a72d6']}];
 function expKit(t){ const id=t!=null&&typeof t==='object'?t.id:t; if(id==null||id===''||!Number.isInteger(+id))return null; const i=+id-TEAM_DEF.length; return i>=0&&i<EXP_KIT.length?EXP_KIT[i]:null; }
 function tpBase(t){ const k=expKit(t); return k?k.pal:(t&&TPAL[t.code])||null; } /* 구단 기본 색: 원년 구단은 TPAL(code), 신생 구단은 키트 색 */
-function tpal(t){ if(t==null)return ['#4b5b6c','#e3e9ee','#26313c','#8a99aa']; if(typeof t==='number')t=(typeof G!=='undefined'&&G&&G.teams&&G.teams[t])||TEAM_DEF[t]; if(t&&t.logo&&t.logo.c1){ const b=tpBase(t)||[hslHex(t.hue,58,40),hslHex(t.hue,62,62),hslHex(t.hue,45,18),hslHex(t.hue,62,55)]; const L=t.logo; return [L.c1||b[0],L.c2||b[1],L.c3||b[2],L.c4||L.c1||b[3]]; } return tpBase(t)||[hslHex(t.hue,58,40),hslHex(t.hue,62,62),hslHex(t.hue,45,18),hslHex(t.hue,62,55)]; }
+function tpal(t){ if(t==null)return ['#4b5b6c','#e3e9ee','#26313c','#8a99aa']; if(typeof t!=='object')t=(typeof G!=='undefined'&&G&&G.teams&&G.teams[t])||TEAM_DEF[t]; if(!t)return ['#4b5b6c','#e3e9ee','#26313c','#8a99aa']; /* string ids too (lent ladder teams 'ul0'/'ul1', 07_uladder_cast) */ if(t&&t.logo&&t.logo.c1){ const b=tpBase(t)||[hslHex(t.hue,58,40),hslHex(t.hue,62,62),hslHex(t.hue,45,18),hslHex(t.hue,62,55)]; const L=t.logo; return [L.c1||b[0],L.c2||b[1],L.c3||b[2],L.c4||L.c1||b[3]]; } return tpBase(t)||[hslHex(t.hue,58,40),hslHex(t.hue,62,62),hslHex(t.hue,45,18),hslHex(t.hue,62,55)]; }
 const OWNVOICE={win:'저는 가을야구를 기본으로 봅니다. 성적이 나면 지원은 아끼지 않겠습니다.',profit:'저는 적자를 가장 싫어합니다. 숫자로 보여 주세요.',pr:'관중이 꽉 찬 야구장을 보고 싶습니다. 화제가 되는 구단을 만들어 주세요.'};
 const OWNER={
   win:{label:'성적 우선',msg:'구단주는 가을야구를 기본으로 봅니다.',w:[1.4,1.3,.5,.5]},
@@ -101,6 +101,17 @@ const FN={
   tw:{nat:'대만',f:['쯔웨이','보원','지하오','안러','웨이룬','청한'],l:['린','천','황','장','왕','우','차이'],rev:true},
   au:{nat:'호주',f:['잭','리암','노아','윌','톰','샘','루크'],l:['오닐','캠벨','해리스','월시','톰슨','켈리','머피']},
 };
+/* Bigger name pools (cafe tomseaver 11-27: 스미스·하퍼·쯔웨이 and Korean names repeated too often). Used only for people made after the first played day (nameNew): the start world keeps the old pools */
+const GN_X='경덕 경록 경모 경배 경범 경빈 경식 경완 경운 경율 경일 경준 경찬 경환 관영 관호 관희 광래 광명 광섭 광연 광영 광우 광일 광재 광진 광철 광호 광휘 교빈 교민 규빈 규석 규식 규원 규진 규찬 규환 규혁 근영 근호 근혁 근형 기범 기석 기완 기욱 기태 기현 기혁 기환 남규 남우 남일 남준 남혁 남호 다온 다율 대건 대규 대근 대민 대연 대원 대윤 대일 대준 대철 대환 도겸 도균 도연 도완 도욱 도원 도율 도준 도진 도한 도헌 도혁 도협 도희 동근 동길 동렬 동범 동섭 동엽 동완 동우 동일 동재 동진 동찬 동한 동헌 동협 동호 동희 두리 두민 두성 두영 두원 두진 두환 두희 명관 명규 명근 명석 명섭 명우 명재 명철 명현 명호 명환 무열 무영 무현 문규 문석 문영 문호 문환 민건 민결 민겸 민균 민서 민섭 민승 민영 민욱 민웅 민율 민제 민중 민철 민태 민표 민학 민한 민훈 범근 범모 범수 범식 범영 범호 범희 병건 병관 병구 병규 병길 병만 병선 병수 병욱 병일 병주 병진 병철 병호 병희 보겸 보근 보람 보석 보성 보영 보원 보율 봉규 봉석 봉수 상건 상경 상구 상덕 상래 상록 상모 상문 상범 상엽 상오 상완 상원 상일 상재 상준 상태 상학 상헌 상협 상화 상희 서우 서율 서한 서후 서호 서빈 석규 석빈 석영 석우 석원 석주 석준 석호 석환 선규 선민 선열 선영 선욱 선일 선준 선진 선형 선홍 성곤 성국 성근 성록 성범 성식 성엽 성오 성완 성운 성윤 성제 성찬 성하 성한 성혁 성효 성휘 세광 세민 세범 세빈 세영 세완 세웅 세종 세찬 세창 세혁 세호 세환 수겸 수근 수명 수웅 수종 수찬 수한 수형 수환 승건 승곤 승관 승구 승근 승엽 승욱 승일 승제 승찬 승한 승협 승희 시경 시완 시욱 시찬 시현 시형 시환 신영 신혁 신호 연준 연호 연성 연재 영관 영근 영길 영모 영배 영범 영복 영식 영완 영욱 영일 영택 영표 영필 영학 영한 영현 영효 예성 예건 예승 예환 완규 완석 완식 완희 요한 용규 용근 용대 용범 용빈 용선 용성 용식 용운 용주 용찬 용철 용하 용한 용호 용화 용희 우경 우근 우민 우상 우재 우제 우찬 우형 원규 원식 원우 원일 원중 원진 원창 원표 원형 원호 원혁 유건 유근 유민 유신 유안 유환 윤건 윤구 윤상 윤식 윤오 윤일 윤철 윤태 윤형 윤환 윤후 은규 은상 은수 은오 은율 은종 은준 은철 은환 은후 의건 의성 의수 의재 의찬 의택 이삭 이안 이찬 이환 인범 인선 인영 인재 인준 인철 인태 인표 인환 일규 일영 일웅 일준 일환 재건 재곤 재관 재규 재명 재모 재빈 재상 재섭 재승 재식 재연 재엽 재오 재완 재욱 재익 재진 재찬 재필 재하 재한 재형 정곤 정길 정래 정록 정배 정범 정섭 정용 정운 정일 정재 정준 정진 정철 정택 정필 정호 정효 정후 제민 제윤 제혁 제현 제훈 종관 종규 종대 종덕 종률 종빈 종서 종섭 종성 종완 종욱 종원 종인 종일 종찬 종철 종태 종하 종한 종환 종희 주광 주빈 주승 주안 주연 주용 주일 주진 주혁 주희 준구 준범 준빈 준상 준오 준원 준일 준재 준규 준석 준후 중권 중석 중원 중호 중훈 지광 지섭 지승 지언 지오 지율 지인 지태 지홍 지효 진곤 진규 진명 진범 진서 진섭 진솔 진식 진오 진용 진웅 진원 진재 진태 진표 진하 진헌 진효 찬빈 찬서 찬식 찬열 찬용 찬웅 찬유 찬율 찬일 찬주 찬형 창근 창래 창모 창빈 창석 창섭 창식 창완 창욱 창일 창주 창준 창희 철규 철수 철웅 철진 철환 철희 충근 충식 충희 태곤 태관 태구 태근 태동 태룡 태림 태산 태상 태석 태승 태식 태연 태오 태완 태욱 태인 태주 태진 태철 태청 태희 택민 택수 택진 택희 하늘 하람 하민 하언 하원 한길 한별 한서 한성 한영 한욱 한종 한준 한진 해강 해건 해든 해람 해솔 해원 해찬 해환 현곤 현구 현균 현덕 현동 현명 현모 현범 현상 현서 현송 현재 현제 현주 현중 현창 현택 현표 현필 현학 현효 현후 형구 형곤 형모 형빈 형섭 형수 형식 형욱 형원 형일 형찬 형택 형훈 호근 호동 호민 호범 호성 호열 호용 호윤 호재 호정 호진 호찬 호철 호현 호형 홍구 홍석 홍식 홍열 홍우 홍재 홍주 홍철 홍현 효건 효근 효빈 효석 효선 효성 효영 효재 효찬 효철 효택 훈민 휘성 휘준 휘찬 희건 희범 희상 희섭 희승 희영 희완 희웅 희원 희윤 희철 희태 희택 희훈 강규 강록 강모 강산 강석 강섭 강수 강식 강우 강욱 강원 강유 강윤 강일 강재 강준 강진 강찬 강철 강태 강호 강훈 강희 건률 건모 건빈 건수 건식 건열 건웅 건율 건일 건재 건주 건준 건진 건태 건하 건형 건화 국현 국환 권영 권우 권혁 구현 구민 금성 라온 로운 리안 여준 여훈 오성 오현 오준 장우 장훈 장호 장민 장혁 치훈 치원 필승 필재 필주 필호 필환 혁준 혁진 혁수 혁민'.split(' ');
+const FN_X={
+  us:{f:'마이클 매튜 앤드루 제이슨 조던 브라이언 애덤 숀 스콧 그레그 제프 마크 폴 스티브 토니 대니 바비 지미 조이 개럿 체이스 콜 케일럽 딜런 에반 이선 개빈 그랜트 헤이든 잭슨 제이든 조너선 로건 루크 메이슨 노아 오언 파커 리스 라일리 세스 셰인 스펜서 트레버 트리스탄 웨스 재커리 브록 브래들리 카터 클레이 콜튼 대럴 드루 에디 프랭키 게이브 그레이슨 행크 이안 제러드 제시 키스 랜스 마커스 미치 네이트 패트릭 피트 랜디 리키 로비 라이더 샘 스카일러 테드 토드 트로이 타이 빈스 웨이드 윌 브레이든 데인 디클런 쿠퍼 콜린 밴스 커티스 앤서니 대니얼 데이비드 제임스 케이시 콜비 제이콥 알렉스 벤 브루스 칼 데미안 엘리엇 프레스턴 그리핀 아이작 조엘 캘빈 레이 트렌트 잰더'.split(' '),l:'앤더슨 토머스 무어 마틴 톰프슨 화이트 클라크 로빈슨 워커 앨런 킹 라이트 힐 그린 애덤스 베이커 넬슨 미첼 로버츠 터너 필립스 에번스 콜린스 에드워즈 스튜어트 모리슨 로저스 피터슨 와그너 하워드 워드 콕스 리처드슨 브룩스 왓슨 샌더스 프라이스 베넷 러셀 그리핀 헤인스 하트 버틀러 시먼스 포스터 브라이언트 알렉산더 해밀턴 그레이엄 월리스 웨스트 오언스 레이놀즈 피셔 엘리스 해리슨 깁슨 맥도널드 마셜 길버트 허드슨 헌트 블랙 게이츠 홀 브래들리 로슨 스틸 벡 놀런 커크 페인 웹 플레처 크레이그 키퍼 로우 버크 헤일 코크런 덩컨 맥기 빈센트 셸턴 쇼 놀스 갤러거 피츠제럴드 오코너 뱅크스 맥케이 허프 카슨 위버 로웰 테이트 로스 홉킨스 밸런타인 엘더 칸 프랭클린 랭퍼드 매덕스 오스본'.split(' ')},
+  la:{f:'헤수스 알레한드로 프란시스코 안토니오 마누엘 호르헤 리카르도 에두아르도 페르난도 로베르토 하비에르 세르히오 다니엘 빅토르 오스카르 알베르토 훌리오 마리오 라울 헥토르 아르투로 로헬리오 에밀리오 펠릭스 이스마엘 넬슨 윌리 프랭클린 요안 요엘 예우디 엘비스 프레디 레오넬 오마르 에디손 크리스티안 다리엘 호수에 엔더 지오반니 아리엘 라이넬 알렉시스 아돌리스 레이날도 마르셀 에밀 데니스 구스타보 오를란도 산티아고 마테오 디에고 에스테반 이반 파블로 니콜라스 기예르모 헤르만 아니발 라사로'.split(' '),l:'고메스 모랄레스 크루스 오르티스 구티에레스 차베스 라모스 레예스 알바레스 멘도사 카스티요 히메네스 바스케스 로메로 에레라 메디나 아길라르 바르가스 카스트로 레온 소토 마르케스 누녜스 오르테가 델가도 게레로 세페다 피네다 발렌수엘라 몬테로 산토스 테하다 베탄세스 알칸타라 파레데스 폴랑코 아브레우 피냐 루나 벨레스 로사리오 비스카이노 오수나 메르세데스 프리아스 두란 콘트레라스 알폰소 세구라 페랄타 바예호 칼데론 우레냐 로블레스 소사 몬카다 데헤수스 브리토'.split(' ')},
+  ve:{f:'페드로 안드레스 라몬 엔리케 프란시스코 안토니오 마누엘 호르헤 리카르도 에두아르도 페르난도 로베르토 하비에르 세르히오 다니엘 빅토르 오스카르 알베르토 훌리오 마리오 라울 헥토르 아르투로 로헬리오 에밀리오 펠릭스 이스마엘 넬슨 윌리 프랭클린 요안 요엘 예우디 엘비스 프레디 레오넬 오마르 에디손 크리스티안 다리엘 호수에 엔더 지오반니 아리엘 라이넬 알렉시스 아돌리스 레이날도 마르셀 에밀 데니스 구스타보 오를란도 산티아고 마테오 디에고 에스테반 이반 파블로 니콜라스 기예르모 헤르만 아니발 라사로'.split(' '),l:'라미레스 플로레스 메히아 페냐 디아스 고메스 모랄레스 크루스 오르티스 구티에레스 차베스 라모스 레예스 알바레스 멘도사 카스티요 히메네스 바스케스 로메로 에레라 메디나 아길라르 바르가스 카스트로 레온 소토 마르케스 누녜스 오르테가 델가도 게레로 세페다 피네다 발렌수엘라 몬테로 산토스 테하다 베탄세스 알칸타라 파레데스 폴랑코 아브레우 피냐 루나 벨레스 로사리오 비스카이노 오수나 메르세데스 프리아스 두란 콘트레라스 알폰소 세구라 페랄타 바예호 칼데론 우레냐 로블레스 소사 몬카다 데헤수스 브리토'.split(' ')},
+  jp:{f:'다쿠미 유토 히로키 다이스케 고스케 신노스케 슌스케 료타 유키 가즈키 다카시 히로시 겐지 사토시 마사토 나오키 다쓰야 가즈야 유야 다쿠야 쇼고 게이타 겐토 하야토 유다이 다이치 소마 리쿠 이쓰키 미나토 하루키 유이치 고헤이 준야 마사히로 노부히로 데쓰야 도모야 아키라 쓰바사 쇼마 리쿠토 세이야 고키 유스케 요스케 다이가 류타 류세이 고다이 하루마 슈토 겐세이'.split(' '),l:'요시다 야마다 사사키 야마구치 마쓰모토 이노우에 기무라 하야시 시미즈 야마자키 모리 이케다 하시모토 야마시타 이시카와 나카지마 마에다 후지타 오가와 고토 오카다 하세가와 무라카미 곤도 이시이 사이토 사카모토 엔도 아오키 후지이 니시무라 후쿠다 미우라 후지와라 오카모토 마쓰다 나카가와 나카노 하라다 오노 다무라 다케우치 가네코 와다 나카야마 이시다 우에다 모리타 하라 시바타 사카이 구도 요코야마 미야자키 미야모토 우치다 다카기 안도 다니구치 마루야마 이마이 고노 후지모토 무라타 다케다 우에노 스기야마 마스다 히라노 오쓰카 지바 구보'.split(' ')},
+  tw:{f:'쥔제 자하오 즈하오 관위 위쉬안 청언 보위 쯔하오 웨이팅 전위 쥔훙 즈웨이 자룬 성하오 위천 판위 쭝셴 칭원 진룽 정위 후이원 리위안 젠훙 스언 이천 위안하오 자웨이 쭝한 원보 즈청 융정 진하오 웨이청 관팅 보쉬안 쥔하오 성제 위룬 즈안 융셴 칭위 이쉬안 쯔룽 젠즈 전하오 리청 핀웨이'.split(' '),l:'리 류 양 쉬 정 셰 궈 훙 쩡 추 랴오 라이 저우 쑤 예 좡 뤼 허 샤오 뤄 가오 판 젠 주 중 펑 유 잔 후 스 선 위 자오 루 량 옌 커 쑨 웨이 웡 다이 쑹 팡 덩 두 푸 허우 차오 쉐 딩 줘 롼 마 둥 탕 란'.split(' ')},
+  au:{f:'올리버 제임스 이선 해리 찰리 조시 라클런 맥스 벤 대니얼 매슈 미첼 라일리 카일 브래드 스콧 딜런 조엘 휴 오스카 패트릭 루이스 블레이크 캘럼 제이든 트렌트 셰인 대럴 그렉 코리 대니 닉 애런 리 저스틴 제러미 캠 브로디 제이크 타이 키런'.split(' '),l:'존스 윌리엄스 브라운 윌슨 테일러 화이트 마틴 앤더슨 니컬슨 라이언 스튜어트 로버트슨 맥도널드 오브라이언 깁슨 클라크 베일리 리처즈 허드슨 하인스 쿠퍼 페이턴 그레이엄 데이비스 에번스 홀 로스 영 윌리스 매카시 쇼 헌트 엘리엇 터커 키팅 버크 맥켄지 도일 퀸 닐슨 콜린스 패터슨'.split(' ')},
+};
+
 
 let G=null;
 /* 해외 스카우트망: 지역별 정보 수준 0~3 */
@@ -120,8 +131,21 @@ const intlCost=()=>sum(Object.keys(IREG).map(r=>INET[intlNet(r)].c));
 let _nmSet=null, _nmDay=null;
 function nameTaken(n){ if(typeof G==='undefined'||!G||!G.players)return false; if(_nmDay!==G.day||!_nmSet){ _nmSet=new Set(Object.values(G.players).map(p=>p.name)); for(const o of (G.ob||[]))_nmSet.add(o.name); _nmDay=G.day; } return _nmSet.has(n); }
 /* 성은 한 번만 뽑고 이름만 다시 뽑는다: 겹칠 때 성까지 다시 뽑으면 흔한 성이 차면서 희성이 점점 늘었다(사용자 11-09) */
-function genName(){ const s=surAt(R()); let n=s+'도윤'; for(let i=0;i<60;i++){ const m=s+pick(GN); if(BLOCK.has(m)||nameBad(m))continue; n=m; if(!nameTaken(m))break; } if(_nmSet)_nmSet.add(n); return n; }
-function genFName(k){ const d=FN[k]; for(let i=0;i<30;i++){ const n=d.rev?pick(d.l)+' '+pick(d.f):pick(d.f)+' '+pick(d.l); if(!BLOCK.has(n)&&!Object.values(G.players).some(p=>p.name===n))return n; } return pick(d.f)+' '+pick(d.l); }
+function genName(){ const s=surAt(R()); let n=s+'도윤'; for(let i=0;i<60;i++){ const m=s+pick(GN); if(BLOCK.has(m)||nameBad(m))continue; n=m; if(!nameTaken(m))break; }
+  if(nameNew())n=nameBig('k',n,()=>s+pick(GN_ALL)); /* same main draws as before; the bigger pool is read with its own seed */
+  if(_nmSet)_nmSet.add(n); return n; }
+function genFName(k){ const d=FN[k]; let n=null; for(let i=0;i<30;i++){ const m=d.rev?pick(d.l)+' '+pick(d.f):pick(d.f)+' '+pick(d.l); if(!BLOCK.has(m)&&!Object.values(G.players).some(p=>p.name===m)){ n=m; break; } } if(n==null)n=pick(d.f)+' '+pick(d.l);
+  if(nameNew()){ const B=fnAll(k); n=nameBig('f'+k,n,()=>d.rev?pick(B.l)+' '+pick(B.f):pick(B.f)+' '+pick(B.l)); } return n; }
+/* After the start (first played day) names come from the bigger pools and avoid every current, OB and archived (retired/left) name.
+   Main RNG is untouched: the old draws above still run and only seed this pick (withRng). Start world stays identical (WORLD_BUILD, G.aiTruth) */
+const GN_ALL=[...new Set(GN.concat(GN_X))].filter(g=>!GBAD.has(g)&&g[1]!=='기');
+const _fnAll={}; function fnAll(k){ return _fnAll[k]||(_fnAll[k]={f:[...new Set(FN[k].f.concat((FN_X[k]||{}).f||[]))],l:[...new Set(FN[k].l.concat((FN_X[k]||{}).l||[]))]}); }
+function nameNew(){ return typeof G!=='undefined'&&!!G&&!!G.players&&!WORLD_BUILD&&!!G.aiTruth; }
+let _nmAll={g:null,d:null,s:null};
+function nameUsedAll(){ if(_nmAll.g!==G||_nmAll.d!==G.day||!_nmAll.s){ const s=new Set(); for(const p of Object.values(G.players))if(p&&p.name)s.add(p.name); for(const o of (G.ob||[]))if(o&&o.name)s.add(o.name); for(const a of Object.values(G.arch||{}))if(a&&a.name)s.add(a.name); _nmAll={g:G,d:G.day,s}; } return _nmAll.s; }
+function nameBig(kind,old,make){ const U=nameUsedAll(), k=G.nmK=(G.nmK||0)+1;
+  const n=withRng(rngHash('name1127',kind,old,G.day,G.nextId,k),()=>{ let last=null; for(let i=0;i<40;i++){ const m=make(); if(BLOCK.has(m)||nameBad(m))continue; last=m; if(!U.has(m))return m; } return last; })||old;
+  U.add(n); return n; }
 /* 종합 능력: 타자는 컨택·파워·선구·주력·수비가 득점에 기여하는 비중(+10 실험과 일치).
    투수는 선발 275명(8개 세계) WAR 회귀 비중 구위 .47·제구 .46·체력 .07에 맞춰 구위 .44·제구 .44·체력 .12(체력은 선발을 맡을 수 있는지가 더 크다). 리그 평균 종합 능력은 그대로 */
 function ovr(p){const r=p.r;return p.isP? r.stf*.44+r.ctl*.44+r.sta*.12 : r.con*.3+r.pow*.25+r.eye*.15+r.spd*.1+r.def*.2;}
@@ -134,9 +158,9 @@ const POSS={C:'포수','1B':'1루','2B':'2루','3B':'3루',SS:'유격',LF:'좌�
 const FIELD=['C','1B','2B','3B','SS','LF','CF','RF'];
 /* 투수는 선발·불펜이 정해져 있지 않다. 소속 구단 감독이 체력과 성적을 보고 정하고, 시즌 중에도 바꾼다 */
 const isSPr=p=>p.isP&&(p.role?p.role==='SP':isSP(p));
-const posLabel=p=>p.isP?(p.team==null||p.fdPool||p.prospect||!p.role?'투수':(p.role==='SP'?'선발':'불펜')):POSK[p.pos];
+const posLabel=p=>(p.isP?(p.team==null||p.fdPool||p.prospect||!p.role?'투수':(p.role==='SP'?'선발':'불펜')):POSK[p.pos])+(p.tw?twTag(p):''); /* 투타겸업·이도류 꼬리표(47_two_way) */
 /* 선발 체력 문턱(커뮤니티 11-12): 표시 체력(100점) 60 이상 선발, 50~59는 5선발·대체 선발, 50 미만은 선발이 모자랄 때만. 단장이 '선발'로 요청한 투수는 요청을 따른다 */
-function staGate0(p){ const d=FrontOfficeCore.dv(p.r.sta); return d>=60?0:d>=50?-6:-40; }
+function staGate0(p){ const d=FrontOfficeCore.dvL(p.r.sta); return d>=60?0:d>=50?-6:-40; }
 function staGate(tid,p){ return rpPlanOf(tid,p)==='sp'?0:staGate0(p); }
 function roleBias(tid,p){ const thr=rpThr(tid); return clamp((p.r.sta-thr)*.9,-14,8)+(p.rAdj||0)+rpBias(tid,p)+staGate(tid,p); } /* 체력 기준은 감독 성향(불펜 의존·스몰볼), 보직 계획(신인 계투 시작·단장 요청)은 77_pitch_role.js */
 const team=id=>G.teams[id];

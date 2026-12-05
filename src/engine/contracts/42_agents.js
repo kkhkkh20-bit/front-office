@@ -135,7 +135,7 @@ function agRelAdd(ag,d,why,tid,solo){ if(!ag||!d||ag.self)return; tid=tid??G.use
   if(tid===G.user&&!solo){ (ag.log=ag.log||[]).push({y:G.year,d:G.day,v:Math.round(v),t:why||''}); if(ag.log.length>30)ag.log.shift(); }
   if(!solo&&Math.abs(d)>=1)for(const m of agMates(ag))agRelAdd(m,d*.2,'',tid,true); } /* 같은 회사 동료에게 20%가 번진다(회사 평판). 동료 몫은 기록하지 않는다 */ /* 기록(30건)은 우리 구단 것만 남긴다(저장 크기) */
 /* 제안 수준에 따른 친분 변화: 사용자와 AI 구단이 같은 표를 쓴다. r = 제안 ÷ 요구 기준 */
-function agOfferRel(ag,r,tid,name,pid){ if(!ag)return; if(r>=1&&r<1.15)agRelAdd(ag,1,`${name} 성의 있는 제안`,tid); else if(r<.75){ agRelAdd(ag,-4,`${name} 무리한 제안`,tid); agMemSet(ag,tid,'low',pid); } else if(r<.9)agRelAdd(ag,-1,`${name} 낮은 제안`,tid); }
+function agOfferRel(ag,r,tid,name,pid){ if(!ag)return; if(r>=1&&r<1.15)agRelAdd(ag,1,`${name} 성의 있는 제안`,tid); else if(r<.75){ agRelAdd(ag,-4,`${name} 무리한 제안`,tid); agMemSet(ag,tid,'low',pid); try{ relNegOut(G.players[pid],tid,'low'); }catch(e){} } else if(r<.9)agRelAdd(ag,-1,`${name} 낮은 제안`,tid); }
 /* 협상 라운드(트레이드 역제안 왕복과 같은 방식, 16_trade TRADE_ROUNDS): 우리 제안 → 에이전트 답(수락·거절·역제안) 한 번이 1라운드.
    성향별 한도: 강경형 TRADE_ROUNDS-1, 경매형·실속형 TRADE_ROUNDS, 관계형 TRADE_ROUNDS+1. 첫 제안 뒤 CT_ROUND_DAYS(트레이드 역제안 유효 7일과 같음)가 지나도록 못 끝내면 접는다.
    접으면 CT_COOL_DAYS 동안 새 제안을 받지 않고 분위기가 떨어진다. 이미 걸어 둔 제안은 그대로 남는다. AI 구단의 입찰·인상도 같은 규칙(agShopTick) */
@@ -193,22 +193,24 @@ function agPitchOk(id){ const F=G.fa; const p=G.players[id]; const o=F&&F.pitch&
   faSign(p,[{tid:G.user,annual:o.annual,years:o.years}]); if(p.team!==G.user)return `${p.name}과(와) 계약이 성사되지 않았습니다. 우선 제안은 그대로 남아 있습니다.`; /* 협상 결렬 등으로 faSign이 사인하지 않으면 제안·보상 유지 */
   delete F.pitch[id]; agRelAdd(agById(o.ag),3,'우선 제안 수락'); return `${p.name}과(와) ${o.years}년 연 ${money(o.annual)}에 계약했습니다.`; }
 /* 시장 확인 라운드: 대어는 바로 사인하지 않는다. 4~6일마다 다른 구단 제안을 모아 다시 묻고, 라운드를 다 돌면 가장 좋은 조건과 계약한다 */
-function agMk(p){ const F=G.fa; F.mk=F.mk||{}; const need=agShopN(p); if(!need)return null; return F.mk[p.id]||(F.mk[p.id]={round:0,need,next:null,done:false}); }
+function agMk(p){ const F=G.fa; F.mk=F.mk||{}; let need=agShopN(p); if(!need)return null; if(!F.mk[p.id]&&faRzOn()&&!p.foreign)need=Math.min(need,3); /* raise market (owner 11-27): the raises test the market, so at most three report rounds */ return F.mk[p.id]||(F.mk[p.id]={round:0,need,next:null,done:false}); }
 /* 다른 구단 제안이 얼마나 정확히 전달되는지는 친분에 달렸다 */
 function agTell(ag,b){ const r=agRel(ag); if(!b)return '아직 다른 구단 제안은 없습니다.';
   if(r>=60)return `${tname(b.tid)}이(가) ${b.years}년 총 ${money(b.annual*b.years)}(연 ${money(b.annual)})을 제시했습니다.`;
   if(r>=40)return `다른 구단 한 곳이 ${b.years}년 연 ${money(round5(b.annual*rnd(.97,1.03)))} 안팎을 제시했습니다.`;
   return '다른 구단에서 더 나은 조건이 들어왔다고만 말씀드리겠습니다.'; }
+/* next thing the user can act on: the next market report, or the agent's decision deadline when it comes first (signing may happen on the deadline even with report rounds left, 05_fa_market). Display only; mk.next itself is unchanged (winter review 12-02) */
+function faMkNextEv(id,mk){ const Z=G.fa&&G.fa.rz, dl=faRzOn()&&Z&&Z.dl?Z.dl[id]:null; if(dl!=null&&(mk==null||mk.next==null||dl<=mk.next))return {d:dl,dl:true}; return mk&&mk.next!=null?{d:mk.next,dl:false}:null; }
 function agShopTick(p,mk,ai,day){ const F=G.fa, o=F.offers&&F.offers[p.id]; const rj=mk.round<mk.need&&mk.next!=null&&day>=mk.next&&!Object.keys(ai||{}).length&&!G.unemp&&!!(o&&o.rej)&&!faOutBlocked(G.user,p);
   return rj?withRng(rngHash('mkrej',p.id,day),()=>agShopTick0(p,mk,ai,day,true)):agShopTick0(p,mk,ai,day,false); } /* cafe 11-22: a rejected user offer is still a market. Without counting it the round never advanced, the player was never ready at 1-25 close and fell to the free list, then signed for the cheaper free-agent ask. That round runs on its own stream so main R() calls stay unchanged */
 function agShopTick0(p,mk,ai,day,rj){ const F=G.fa; const id=p.id;if(faFinalRecord(id)){mk.done=false;return;}
   if(mk.round>=mk.need){ mk.round=mk.need; if(!mk.ll||day>mk.ll.until)mk.done=true; return; } /* 라스트 룩은 완료한 시장 보고의 답변 기한이며 추가 라운드가 아니다. 옛 저장의 초과 횟수도 정리한다. */
-  if(mk.next==null){ mk.next=day+ri(3,5); return; } if(day<mk.next)return;
+  if(mk.next==null){ mk.next=day+(faRzOn()&&!p.foreign?ri(2,3):ri(3,5)); return; } /* raise market (owner 11-27 earlier signings): the raises already test the market, so report rounds come every 2-4 days (same single draw) */ if(day<mk.next)return;
   faPruneAi(id);
   const offs=Object.entries(ai).map(([tid,o])=>({tid:+tid,annual:o.annual,years:o.years})); const uo=faOfferLive(id)?F.offers[id]:null; /* 선수가 거절한 조건·한도에 걸린 제안은 비교 대상이 아니다 */
   const rejOnly=rj&&!offs.length&&!uo;
   if(!offs.length&&!uo&&!rejOnly){ mk.next=day+3; return; } /* 제안이 하나도 없으면 라운드를 세지 않는다 */
-  const ag=agentOf(p); mk.round++; mk.next=day+ri(4,6);
+  const ag=agentOf(p); mk.round++; mk.next=day+(faRzOn()&&!p.foreign?ri(3,4):ri(4,6));
   /* 다른 구단은 경쟁을 보고 조건을 올리기도 한다(자기 평가액의 112%까지) */
   const top0=[...offs,...(uo?[{tid:G.user,...uo}]:[])].sort((a,b)=>offScore(b)-offScore(a))[0];
   for(const o of offs){ const t=team(o.tid); if(!t||top0.tid===o.tid)continue; if(R()<(faTgt(t,p)?.9:ag.style==='auction'?.6:.45)){ const A0=ai[o.tid]; if(offScore(A0)>=faWantFor(p,o.tid)*.97)ctReset(A0); /* 요구를 채운 제안은 사용자처럼 라운드가 끝난 것으로 본다 */ const g=ctGate(A0,ctRoundsMax(ag)); if(g){ if(g!=='cool')ctFold(A0); continue; } /* AI 구단의 인상도 사용자와 같은 라운드·기간 한도(계약 1단계): 한도를 넘기면 접고, 걸어 둔 제안만 남는다 */ const cap=faWorth(t,p)*1.12; /* 구단주가 찍은 선수는 거의 늘 따라 올린다 */ const na=round5(Math.min(cap,Math.max(o.annual,top0.annual*(top0.years>o.years?1.04:1.01)*rnd(1,1.05)))); if(na>o.annual){ ctStep(A0); ai[o.tid].annual=na; if(top0.years>o.years&&R()<.5)ai[o.tid].years=Math.min(o.years+1,top0.years); } } }
@@ -216,7 +218,7 @@ function agShopTick0(p,mk,ai,day,rj){ const F=G.fa; const id=p.id;if(faFinalReco
   const last=mk.round>=mk.need; const uoRaw=F.offers[id]; const mine=uoRaw||p.faFrom===G.user;
   const uoWhy=uo?faUserBlock(p,{tid:G.user,...uo}):''; const myO=uo&&!uoWhy?{tid:G.user,...uo}:null; const ahead=!!myO&&(!best||faScore(p,myO)>=faScore(p,best)); const tell=agTell(ag,best)+(best&&best.tid===p.faFrom?' 원소속 구단이라 선수 마음도 그쪽으로 조금 기웁니다.':'');
   if(mine&&!G.unemp){
-    const n=negOf(id), final=last&&faFinalArm(p,mk,day); const body=`${ag.firm} ${ag.name}입니다. ${p.name} 건 시장 보고(${mk.round}/${mk.need}라운드)입니다.\n\n${ahead?'지금은 단장님 제안이 가장 좋습니다.':tell+(myO&&best?faLostWhy(p,myO,best,true):'')}\n${uo?`우리 구단 제안: ${uo.terms?termsTxt(uo.terms):`${uo.years}년 총 ${money(uo.annual*uo.years)}(연 ${money(uo.annual)})`}${uoWhy?`\n다만 지금 그대로는 계약할 수 없어 비교에서 뺐습니다. ${uoWhy}`:''}`:uoRaw?(uoRaw.rej?'단장님 제안은 선수가 이미 거절한 조건이라 비교에서 뺐습니다. 조건을 올려 다시 제안해 주십시오.':'단장님 구단은 외부 FA 영입 한도를 채워 제안이 효력이 없습니다.'):'우리 구단은 아직 제안하지 않았습니다.'}\n\n${last?(ahead?'선수와 상의해 곧 결정하겠습니다.':'이번이 마지막 라운드입니다. 곧 결정합니다.'):(ahead?'다른 구단 반응을 한 번 더 보겠습니다. 조건을 지키시면 유리합니다.':`다음 보고는 ${dsh(mk.next)}입니다. 조건을 올리실지 알려 주십시오.`)}`;
+    const n=negOf(id), final=last&&faFinalArm(p,mk,day); const body=`${ag.firm} ${ag.name}입니다. ${p.name} 건 시장 보고(${mk.round}/${mk.need}라운드)입니다.\n\n${ahead?'지금은 단장님 제안이 가장 좋습니다.':tell+(myO&&best?faLostWhy(p,myO,best,true):'')}\n${uo?`우리 구단 제안: ${uo.terms?termsTxt(uo.terms):`${uo.years}년 총 ${money(uo.annual*uo.years)}(연 ${money(uo.annual)})`}${uoWhy?`\n다만 지금 그대로는 계약할 수 없어 비교에서 뺐습니다. ${uoWhy}`:''}`:uoRaw?(uoRaw.rej?'단장님 제안은 선수가 이미 거절한 조건이라 비교에서 뺐습니다. 조건을 올려 다시 제안해 주십시오.':'단장님 구단은 외부 FA 영입 한도를 채워 제안이 효력이 없습니다.'):'우리 구단은 아직 제안하지 않았습니다.'}\n\n${last?(ahead?'선수와 상의해 곧 결정하겠습니다.':'이번이 마지막 라운드입니다. 곧 결정합니다.'):(ahead?'다른 구단 반응을 한 번 더 보겠습니다. 조건을 지키시면 유리합니다.':(()=>{ const nx=faMkNextEv(id,mk); return nx&&nx.dl?`결정 기한은 ${dsh(nx.d)}입니다. 그 전에 조건을 올리실지 알려 주십시오.`:`다음 보고는 ${dsh(mk.next)}입니다. 조건을 올리실지 알려 주십시오.`; })())}`;
     n.log.push({d:day,w:'에이전트',t:`시장 보고 ${mk.round}/${mk.need}: ${ahead?'우리 제안이 가장 좋음':tell}`});
     const acts=[{l:'협상실 열기',a:'faOpen',v:id}];if(final)acts.push({l:'현재 제안으로 최종 답변',a:'faFinalKeep',v:id+':'+(mk.final?.turn||0)},{l:'영입 포기',a:'faFinalDrop',v:id+':'+(mk.final?.turn||0)}); if(!ahead&&best&&agRel(ag)>=40)acts.push({l:'최고 조건에 맞추기',a:'faMatch',v:id});
     mail(`${ag.name} 에이전트`,`${p.name} 건: 시장 보고 ${mk.round}/${mk.need}`,body+(final?'\n\n최종 입찰에 답해주세요. 조건을 수정하거나 현재 제안을 확정하거나 영입을 포기하기 전에는 날짜가 진행되지 않습니다.':''),{imp:final||!ahead,kind:'FA',ref:id,acts}); }
@@ -241,9 +243,10 @@ function agLastLook(id){ const blocked=agLastLookBlock(id); if(blocked)return bl
   { const why=faUserBlock(p,{tid:G.user,annual:mk.ll.annual,years:mk.ll.years}); if(why)return `${p.name}과(와) 지금은 계약할 수 없습니다. ${why} 라스트 룩 조건은 그대로 남아 있습니다.`; const cc=faCapCheck(p,{annual:mk.ll.annual,years:mk.ll.years}); if(cc&&!cc.ok)return `${cc.msg} 라스트 룩 조건은 그대로 남아 있습니다.`; }
   const o={annual:mk.ll.annual,years:mk.ll.years}, o0=F.offers[id]; F.offers[id]=o; faSign(p,[{tid:G.user,...o}]); if(p.team!==G.user){ if(o0)F.offers[id]=o0; else delete F.offers[id]; return `${p.name}과(와) 계약이 성사되지 않았습니다. 라스트 룩 조건은 그대로 남아 있습니다.`; } delete mk.ll;if(mk.final?.tid===G.user){mk.final.state='signed';mk.final.answered=G.day;} mk.done=true; agRelAdd(agentOf(p),2,'라스트 룩 수용'); return `${p.name}과(와) ${o.years}년 연 ${money(o.annual)}에 계약했습니다.`; }
 /* 지금 최고 조건에 맞추기: 다른 구단 최고 제안보다 조금 높게(같은 기간) 다시 제시한다 */
+const FA_BEAT_M=1.02; /* the margin our "넘기기" keeps over the rival the player prefers, in his own score (faScore: money x appeal x home x agent) */
 function agMatchOffer(id){ const p=G.players[id]; { const n0=G.fa&&G.fa.neg&&G.fa.neg[id]; if(n0&&n0.closed)return null; } /* 결렬된 협상은 맞출 수 없다(점수 음수로 터무니없는 금액, 검수 11-08) */ const L=p?Object.entries(G.fa.ai[id]||{}).map(([tid,o])=>({tid:+tid,annual:o.annual,years:o.years})).filter(o=>faAiOk(o.tid,p,o)):[]; const rv=faBestOf(p,L); /* 정원·한도로 더 계약할 수 없는 구단 제안은 맞출 대상이 아니다(검수 11-09r) */ if(!p||!rv)return null;
   /* 같은 기간으로 점수가 앞서는 최소 연봉(원소속 정까지 감안), 에이전트 역제안이 있으면 그 이상 */
-  const unit=faScore(p,{tid:G.user,annual:100,years:rv.years})/100; const need=round5(faScore(p,rv)*1.02/Math.max(.01,unit)+2); const n=G.fa.neg&&G.fa.neg[id];
+  const unit=faScore(p,{tid:G.user,annual:100,years:rv.years})/100; const need=round5(faScore(p,rv)*FA_BEAT_M/Math.max(.01,unit)+2); const n=G.fa.neg&&G.fa.neg[id];
   if(!(unit>0)||!isFinite(need))return null; return {annual:Math.max(need,n&&n.counter&&n.counter.years===rv.years?n.counter.annual:0),years:rv.years}; }
 
 /* 다른 구단 최고 조건 풀이(제보 11-20 FC서울: 요구 연 7.6억인데 '최고 조건 넘기기'는 연 30.65억, 다른 구단 3년 연 40억이라더니 연봉 20억에 계약).

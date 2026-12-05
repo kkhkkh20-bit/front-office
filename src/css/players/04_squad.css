@@ -28,7 +28,7 @@ div.dg{cursor:default}.dg:hover{border-color:var(--line2);border-left-color:var(
 .lu{display:grid;grid-template-columns:auto 40px minmax(0,1fr);gap:8px;align-items:center;background:#0b1014;border:1px solid var(--line);border-radius:3px;padding:5px 8px;cursor:pointer}
 .lu.sm{grid-template-columns:40px minmax(0,1fr)}.lu:hover{border-color:var(--line2)}.lu.nx{box-shadow:inset 3px 0 0 var(--team-hi)}
 .lu-n{font:700 18px var(--f-num);min-width:18px;text-align:center;color:var(--muted)}.lu-n.sm{font-size:var(--ui-caption);min-width:40px;font-family:var(--f-ui);font-weight:600}
-.lu-m{display:grid;gap:1px;min-width:0}.lu-m b{font-size:14px}.lu-p{display:flex;gap:4px;align-items:center;flex-wrap:wrap}.lu-p i{font-style:normal;font-size:var(--ui-caption);color:var(--muted)}
+.lu-m{display:grid;gap:1px;min-width:0}.lu-m b{font-size:13px}.lu-p{display:flex;gap:4px;align-items:center;flex-wrap:wrap}.lu-p i{font-style:normal;font-size:var(--ui-caption);color:var(--muted)}
 .lu-s{font-size:13px}.lu-u{font-size:var(--ui-caption);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .field .ord{fill:var(--team-hi);stroke:#0a0f13;stroke-width:1.5}.field .ordt{font:700 10px var(--f-num);fill:#fff}
 .field g.ov .box{stroke:var(--warn)}
@@ -47,7 +47,7 @@ div.dg{cursor:default}.dg:hover{border-color:var(--line2);border-left-color:var(
 
 .mailbody{font-size:16px;line-height:1.75;max-width:68ch}.mailbody p{margin:0 0 .8em}
 .field .ovt{font:700 11px var(--f-num);fill:#071014}
-select[data-a=rosterTeam]{max-width:100%;font-size:14px;padding:7px 10px}
+select[data-a=rosterTeam]{max-width:100%;font-size:13px;padding:7px 10px}
 .covc p{margin:0}
 
 /* 구단주·언론 */
@@ -60,7 +60,7 @@ select[data-a=rosterTeam]{max-width:100%;font-size:14px;padding:7px 10px}
 .lg{display:inline-block;width:9px;height:9px;border-radius:2px;margin:0 4px 0 8px;vertical-align:-1px}.lg.f{background:var(--r65)}.lg.p{background:var(--warn)}
 .newslist{display:grid;gap:6px}.news{display:grid;gap:3px;background:#0b1014;border:1px solid var(--line);border-left:3px solid var(--line2);border-radius:3px;padding:9px 11px}.news[data-a]{cursor:pointer}
 .news.pos{border-left-color:var(--good)}.news.neg{border-left-color:var(--bad)}.news b{font-size:16px}.news p{margin:0;line-height:1.6}.news .tone{font-weight:700;color:var(--muted)}.news.pos .tone{color:var(--good)}.news.neg .tone{color:var(--bad)}
-.news.sm{padding:6px 9px;margin-top:4px}.news.sm b{font-size:14px}
+.news.sm{padding:6px 9px;margin-top:4px}.news.sm b{font-size:13px}
 .covm{display:grid;gap:4px}.covr{display:grid;grid-template-columns:52px repeat(auto-fit,minmax(44px,1fr));gap:4px;align-items:stretch}.covr>i{font-style:normal;font-size:12px;color:var(--muted);align-self:center}
 .cov{display:grid;gap:1px;background:#0b1014;border:1px solid var(--line);border-radius:3px;padding:5px 7px;font-size:12px}.cov span{color:var(--muted)}.cov b{font-size:12px;color:var(--bad)}.cov.on b{color:var(--good)}
 .tc-ft select{font-size:12px;padding:3px 6px;max-width:170px}
@@ -78,7 +78,7 @@ textarea.code{width:100%;min-height:80px;background:#0b1014;color:var(--ink);bor
   .spn{display:grid;grid-template-columns:330px minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(220px,31%);gap:10px;flex:1;min-height:0;height:calc(100dvh / var(--z,1) - 200px)}
   main.ws-frame>.spn{height:auto}
   .spn>.card,.spn-bt>.card{margin:0;min-height:0;display:flex;flex-direction:column;overflow:hidden}
-  .spn h3{margin:0 0 6px;font-size:13px;color:var(--team-hi,#4fa3ff);display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}.spn h3>em{font-style:normal;color:var(--ink);font-size:14px}
+  .spn h3{margin:0 0 6px;font-size:13px;color:var(--team-hi,#4fa3ff);display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}.spn h3>em{font-style:normal;color:var(--ink);font-size:13px}
   .spn-fld{grid-row:1/3;gap:8px}
   .spn-yr button{font-size:12px;min-height:30px}
   .spn-sum{display:flex;justify-content:space-between;gap:6px;font-size:12px;color:var(--muted)}.spn-sum b{font:700 14px var(--f-num);color:var(--ink);margin-left:3px}.spn-sum .warn b{color:var(--warn)}.spn-sum .good b{color:var(--good)}
@@ -312,3 +312,9 @@ table.rt.rt :is(th,td).rtc-cur{text-align:center;padding-right:26px!important}
  #app .roster-filter-body .rcp-bar{flex:0 0 auto}
  #app .roster-filter-body .rcp-view select{flex:none;width:auto;min-width:100px}
 }
+
+/* discontent grade mark in the roster mood cell (owner 11-26 phase B) */
+.sq-mark{display:inline-block;margin-left:3px;font-size:12px;font-weight:800;line-height:1;vertical-align:middle}
+.sq-mark.warn{color:var(--warn)}.sq-mark.bad{color:var(--bad)}.sq-mark.muted{color:var(--muted,#888)}
+/* owner 12-01 디자인 점검: PC 선수 명단 표가 칸(1150)보다 97px 넓어 계약·연장이 잘렸다. 한 줄 높이는 그대로 두고 현재 칸 오른쪽 여백·잠재력 별·계약 칸(말줄임)·칸 여백을 줄인다 */
+@media(min-width:1100px){ table.sqt.rt :is(th,td){padding-left:5px;padding-right:5px} table.sqt.rt.rt :is(th,td).rtc-cur{padding-right:8px!important} table.sqt.rt td.rtc-ct{max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} table.sqt.rt td.rtc-fut .pst{transform:scale(.82);transform-origin:center;margin:0 -8px} table.sqt.rt :is(th,td).rta-c{padding-left:3px!important;padding-right:3px!important} table.sqt.rt td.rtc-pos{font-size:12px;letter-spacing:-.02em} table.sqt.rt td.rtc-pos i.f{font-size:12px} table.sqt.rt td.rtc-cur .abc{grid-template-columns:34px 14px 22px} table.sqt.rt td .btn.rt-ext{display:block;margin:1px 0 0 auto;padding:0 5px;font-size:10px;line-height:14px;min-height:0;height:auto} }

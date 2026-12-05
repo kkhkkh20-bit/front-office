@@ -1,7 +1,7 @@
 /* Complete overseas club rosters supplement the existing spotlight players.
    Compact people and seasonal records stay outside G.players. Their independent
    RNG/IDs cannot change domestic games, legacy WPS draws or future names. */
-const OVR={v:1,nid0:3000001,keep:4};
+const OVR={v:2,nid0:3000001,keep:4};
 const OVR_SLOTS=[['C',2],['1B',2],['2B',2],['3B',1],['SS',2],['LF',1],['CF',2],['RF',1],['DH',1],['SP',5],['RP',9]];
 const ovrAll=()=>Array.isArray(G?.ovr?.L)?G.ovr.L:[];
 function ovrGet(id){
@@ -57,7 +57,7 @@ function ovrFill(y,used=ovrNames(),ids=ovrIds()){
     /* Spotlight position turnover must not grow every club forever. Surplus
        supplemental people leave the active roster; their real history remains. */
     let excess=group.length-34;
-    for(const e of group.filter(e=>e.rr).sort((a,b)=>wpsOvr(a)-wpsOvr(b)||b.a-a.a||a.i-b.i)){
+    for(const e of group.filter(e=>e.rr).sort((a,b)=>(a.dp===2)-(b.dp===2)||wpsOvr(a)-wpsOvr(b)||b.a-a.a||a.i-b.i)){ /* deep-league prospects (dp 2) leave last */
       if(excess<=0)break;const role=ovrRole(e);if((have[role]||0)<=(target[role]||0))continue;
       have[role]--;excess--;e.out=G.year;delete e.cu;S.A.push(e);remove.add(e.i);
     }
@@ -65,13 +65,71 @@ function ovrFill(y,used=ovrNames(),ids=ovrIds()){
   if(remove.size)S.L=S.L.filter(e=>!remove.has(e.i));
   return count;
 }
+/* Deep leagues (owner 11-26): MLB/AAA/NPB clubs carry about 30 people = 9 regulars + 5 SP + 4 key RP (the club's own
+   lineup) + bench/bullpen depth + 3-5 young prospects. CPBL/LMB keep the 28-slot fill above unchanged.
+   e.dp (supplemental people only): 0 regular, 1 bench/bullpen, 2 prospect; wpsLine gives depth fewer PA/IP. */
+const OVR_DEEP={MLB:1,AAA:1,NPB:1},OVR_DN={n:30,max:32,trim:30}; /* season end: trim surplus depth to 30, prospects may lift a club to 32 */
+const ovrDeepN=(lg,c)=>3+rngHash('ovr-depth-n',lg,c)%3; /* prospects per club, fixed per club (3-5) */
+function ovrTiers(lg,c,base){const L=ovrDeriveLineup(lg,c,base);return new Set([...L.batting.map(x=>x.id),...L.rotation.map(x=>x.id),...L.bullpen.slice(0,4).map(x=>x.id)]);}
+const ovrTierOf=(e,reg)=>reg.has(e.i)?0:e.a<=23?2:1;
+function ovrMakeDepth(lg,c,kind,used,ids){
+  const S=G.ovr,pro=kind==='p',st=wpsSt(lg),sd=wpsSd(lg),nk=wpick(WPS_NAT[lg]),isP=R()<.5;
+  const role=isP?(R()<(pro?.5:.3)?'SP':'RP'):wpick(pro?{C:.9,'1B':.5,'2B':1,'3B':.9,SS:1.4,LF:.7,CF:1.3,RF:.8}:{C:1.2,'1B':.6,'2B':1,'3B':.8,SS:1,LF:.7,CF:1,RF:.7});
+  const age=pro?ri(19,23):ri(24,34),o=clamp(st-sd*(pro?rnd(1.5,2.3):rnd(1,1.4)),25,76);
+  let id=Math.max(OVR.nid0,S.nid||OVR.nid0);while(ids.has(String(id)))id++;S.nid=id+1;ids.add(String(id));
+  const e={i:id,n:wpsName(nk,used),na:nk==='mx'?'멕시코':(FN[nk]||FN.us).nat,o:WPS_REG[nk]||'us',lg,c,t:pro?'p':age>=34?'v':'r',P:isP?1:0,a:age,r:wpsRat(isP,isP?null:role,isP?role:null,o),L:[],rr:1,dp:pro?2:1};
+  if(isP)e.ro=role;else e.ps=role;
+  e.pt=Math.round(clamp(Math.max(wpsOvr(e),o)+(pro?rnd(8,16):age<=27?rnd(0,3):0),20,80)*10)/10;
+  e.th=R()<.25?'좌':'우';e.bt=R()<.06?'양':R()<.3?'좌':'우';
+  e.ct=wpsCt(e);bdSetW(e);return e;
+}
+/* Season-end call-up: one ready AAA youngster replaces the weakest same-role MLB supplement (no RNG; contracts as ovrMove). */
+function ovrSeasonMove(e,lg,c,why){const from=e.lg,fc=e.c;e.lg=lg;e.c=c;delete e.kop;
+  if(from==='AAA'&&lg==='MLB'&&e.ct?.mi){e.ct={y:Math.max(1,e.ct.y||1),amt:Math.max(74,e.ct.amt||0)};e.mlbContract={y:G.year,lg:'MLB',c,kind:'40인 명단 승격'};delete e.mlbRelease;}
+  else if(from==='MLB'&&lg==='AAA'&&e.ct?.y>0){e.mlbContract={y:G.year,lg:'MLB',c:fc,kind:'옵션 강등 · 보장계약 유지'};}
+  (e.moves=e.moves||[]).push({y:G.year,d:G.day,from,fc,to:lg,tc:c,why});if(e.moves.length>12)e.moves.splice(0,e.moves.length-12);
+  if(G.wps)wpsEv(e.n+', '+ovlNm(from,fc)+' → '+ovlNm(lg,c)+' · '+why,e.i);}
+function ovrCallUps(){const S=G.ovr,st=wpsSt('MLB'),sd=wpsSd('MLB');let n=0;
+  for(let c=0;c<OVL_C.MLB.length;c++){const ok=e=>e.rr&&!e.ret&&!e.out&&e.r&&!ovrOpportunityActive(e);
+    const up=S.L.filter(e=>ok(e)&&e.lg==='AAA'&&e.c===c&&e.a<=25&&wpsOvr(e)>=st-sd).sort((a,b)=>wpsOvr(b)-wpsOvr(a)||a.i-b.i);
+    for(const u of up){const d=S.L.filter(e=>ok(e)&&e.lg==='MLB'&&e.c===c&&e.dp===1&&ovrRole(e)===ovrRole(u)&&wpsOvr(e)+3<=wpsOvr(u)).sort((a,b)=>wpsOvr(a)-wpsOvr(b)||a.i-b.i)[0];if(!d)continue;
+      ovrSeasonMove(u,'MLB',c,'시즌 뒤 유망주 승격');ovrSeasonMove(d,'AAA',c,'시즌 뒤 마이너 강등');n++;break;}}
+  if(n)delete S.lineups;return n;}
+/* Season end trims surplus depth to OVR_DN.trim; then prospects (up to OVR_DN.max) and depth (to OVR_DN.n) are topped up; tiers are stored last.
+   rebuild: a store made in this call -> regenerate its single build line/projection with the final tier. */
+function ovrDepth(y,used=ovrNames(),ids=ovrIds(),rebuild=false,seasonEnd=false){
+  const S=G.ovr;let n=0;if(!S)return 0;if(seasonEnd&&!WORLD_BUILD)n+=ovrCallUps();
+  const target=Object.fromEntries(OVR_SLOTS),wset=new Set(G.wps?.L||[]),clubs=new Map(),removed=new Set();
+  for(const e of [...(G.wps?.L||[]),...S.L]){if(e.ret||e.out||!OVR_DEEP[e.lg])continue;const k=e.lg+':'+e.c;if(!clubs.has(k))clubs.set(k,[]);clubs.get(k).push(e);}
+  for(const lg of WPS_LGS){if(!OVR_DEEP[lg])continue;for(let c=0;c<OVL_C[lg].length;c++){
+    const group=clubs.get(lg+':'+c)||[];
+    if(seasonEnd&&group.length>OVR_DN.trim){const have={};for(const e of group){const k=ovrRole(e);have[k]=(have[k]||0)+1;}let excess=group.length-OVR_DN.trim;
+      for(const e of group.filter(e=>!wset.has(e)&&e.dp!==2&&e.a>23&&!ovrOpportunityActive(e)).sort((a,b)=>wpsOvr(a)-wpsOvr(b)||b.a-a.a||a.i-b.i)){if(excess<=0)break;const r=ovrRole(e);if((have[r]||0)<=(target[r]||0))continue;have[r]--;excess--;e.out=G.year;delete e.cu;S.A.push(e);removed.add(e);n++;}
+      const left=group.filter(e=>!removed.has(e)).length; if(!WORLD_BUILD&&left>OVR_DN.max){let over=left-OVR_DN.max; /* owner 11-28 step 2b: the role-safe pass can leave a club above the hard max (raised leagues move more people between MLB/AAA); drop the weakest non-spotlight veterans past max */
+        for(const e of group.filter(e=>!removed.has(e)&&!wset.has(e)&&e.dp!==2&&e.a>23&&!ovrOpportunityActive(e)).sort((a,b)=>wpsOvr(a)-wpsOvr(b)||b.a-a.a||a.i-b.i)){if(over<=0)break;over--;e.out=G.year;delete e.cu;S.A.push(e);removed.add(e);n++;}}
+      if(removed.size)for(let k=group.length-1;k>=0;k--)if(removed.has(group[k]))group.splice(k,1);}
+    const add=k=>{const e=ovrMakeDepth(lg,c,k,used,ids);e.L.push(ovrLine(e,y,1));if(y<G.year)e.cu=ovrLine(e,G.year,1);S.L.push(e);group.push(e);n++;};
+    const reg0=ovrTiers(lg,c,group);let pros=group.filter(e=>e.a<=23&&!reg0.has(e.i)).length;const nP=ovrDeepN(lg,c);
+    while(pros<nP&&group.length<OVR_DN.max){add('p');pros++;}
+    while(group.length<OVR_DN.n)add('d');
+    const reg=ovrTiers(lg,c,group);
+    for(const e of group){if(wset.has(e))continue;const t=ovrTierOf(e,reg),was=e.dp;e.dp=t;
+      if(rebuild&&was!==t){e.L=e.L.filter(l=>l.y!==y);e.L.push(ovrLine(e,y,1));if(y<G.year)e.cu=ovrLine(e,G.year,1);}}
+  }}
+  if(removed.size)S.L=S.L.filter(e=>!removed.has(e));
+  return n;
+}
 function ovrMigrate(){
   if(!G||!G.wps||!Array.isArray(G.wps.L))return null;
   if(G.ovr?.v>=OVR.v&&Array.isArray(G.ovr.L)&&Array.isArray(G.ovr.A))return G.ovr;
+  /* v1 save (28-slot fill everywhere): keep every person and line, top up MLB/AAA/NPB depth once. Seeded, no main RNG/nextId. */
+  if(G.ovr?.v===1&&Array.isArray(G.ovr.L)&&Array.isArray(G.ovr.A)){const S=G.ovr;withRng(rngHash('ovr-depth-up',G.year,S.nid,S.L.length),()=>ovrDepth(Number(S.y)||G.year));S.v=OVR.v;return S;}
   const previous=G.ovr;
   try{
     const y=wpsDone()||Number(G.wps.y)===G.year?G.year:G.year-1;G.ovr={v:OVR.v,y,ny:G.year,nid:OVR.nid0,L:[],A:[]};
     withRng(rngHash('ovr-build',G.year,G.wps.nid,(G.wps.L||[]).map(e=>e.i).join('|')),()=>ovrFill(y));
+    /* Separate seed after the unchanged fill: CPBL/LMB people stay byte-identical to the v1 build. */
+    withRng(rngHash('ovr-depth',G.year,G.ovr.nid,G.ovr.L.length),()=>ovrDepth(y,undefined,undefined,true));
     return G.ovr;
   }catch(e){if(previous===undefined)delete G.ovr;else G.ovr=previous;throw e;}
 }
@@ -97,14 +155,15 @@ function ovrSeasonEnd(){
     S.A=S.A.filter(e=>(e.ret??e.out)>=G.year-OVR.keep||watched.has(String(e.i)));
     changes+=ovrFill(G.year,used,ids);
   });
+  withRng(rngHash('ovr-depth-end',G.year,S.nid,S.L.length),()=>{changes+=ovrDepth(G.year,undefined,undefined,false,true);});
   return changes;
 }
 function ovrNewYear(){
   const S=G?.ovr;if(!S||S.ny>=G.year)return 0;S.ny=G.year;
   withRng(rngHash('ovr-year',G.year,S.nid,S.L.length),()=>{
     for(const e of S.L){
-      e.a++;ovqRosterAgeSync(e);const o=wpsOvr(e),age=e.a<=24?1:e.a<=27?.4:e.a<=30?0:e.a<=33?-.7:-1.7,up=e.a<=28?Math.min(Math.max(0,(e.pt||o)-o),rnd(0,1.4)):0,z=N(0,.45);
-      for(const k in e.r)e.r[k]=Math.round(clamp(e.r[k]+age+up+z,20,80)*10)/10;
+      e.a++;ovqRosterAgeSync(e);const r0c={...e.r},o=wpsOvr(e),age=e.a<=24?1:e.a<=27?.4:e.a<=30?0:e.a<=33?-.7:-1.7,up=e.a<=28?Math.min(Math.max(0,(e.pt||o)-o),rnd(0,1.4)):0,z=N(0,.45);
+      for(const k in e.r)e.r[k]=Math.round(clamp(e.r[k]+age+up+z,20,80)*10)/10; try{ agClCompact(e,r0c); }catch(x){} /* cafe 12-02 uneven aging (04c) */
       e.pt=Math.max(e.pt||0,wpsOvr(e));if(e.a>=34)e.t='v';else if(e.a>=26)e.t='r';
       delete e.osf;delete e.osn;e.cu=ovrLine(e,G.year,wpsInjRoll(e));ovrRecruitSnapshotSync(e);
     }
@@ -168,12 +227,12 @@ function ovrYearLine(e,y,lg,endedOnly=false){
 }
 /* Coaches choose actual roles; the UI exposes the resulting names/order only,
    with the same restricted scouting grades as every other overseas card. */
-function ovrLineupPeople(lg,c){
-  const out=[...(G.wps?.L||[]),...ovrAll()].filter(e=>!e.ret&&!e.out&&e.lg===lg&&e.c===c),ids=new Set(out.map(e=>String(e.i)));
+function ovrLineupPeople(lg,c,base){
+  const out=base?base.slice():[...(G.wps?.L||[]),...ovrAll()].filter(e=>!e.ret&&!e.out&&e.lg===lg&&e.c===c),ids=new Set(out.map(e=>String(e.i)));
   for(const a of G.abroad||[]){if(a.back||a.end!=null||ovlKey(a.lg)!==lg||a.ci!==c||ids.has(String(a.id)))continue;let p=G.players[a.id]||a.fr;if(!p&&a.pj)try{p=JSON.parse(a.pj);}catch(x){}if(!p?.r)continue;out.push({i:a.id,n:a.name,P:a.isP?1:0,r:p.r,ps:p.pos,ro:p.role||(p.r.sta>=48?'SP':'RP')});ids.add(String(a.id));}return out;
 }
-function ovrDeriveLineup(lg,c){
-  const people=ovrLineupPeople(lg,c),bat=e=>(e.r.con||0)*.4+(e.r.pow||0)*.4+(e.r.eye||0)*.2,pit=e=>(e.r.stf||0)*.45+(e.r.ctl||0)*.35+(e.r.sta||0)*.2,used=new Set(),field=[];
+function ovrDeriveLineup(lg,c,base){
+  const people=ovrLineupPeople(lg,c,base),bat=e=>(e.r.con||0)*.4+(e.r.pow||0)*.4+(e.r.eye||0)*.2,pit=e=>(e.r.stf||0)*.45+(e.r.ctl||0)*.35+(e.r.sta||0)*.2,used=new Set(),field=[];
   for(const pos of ['C','SS','2B','CF','3B','RF','LF','1B','DH']){const L=people.filter(e=>!e.P&&!used.has(e.i)&&(pos==='DH'||e.ps===pos)).sort((a,b)=>bat(b)-bat(a)||a.i-b.i);if(L.length){const e=L[0];used.add(e.i);field.push({id:e.i,pos,e});}}
   const pool=field.slice(),take=score=>{pool.sort((a,b)=>score(b.e)-score(a.e)||a.id-b.id);return pool.shift();},order=[];order[0]=take(e=>(e.r.con||0)*.3+(e.r.eye||0)*.45+(e.r.spd||0)*.25);order[3]=take(e=>(e.r.pow||0)*.7+bat(e)*.3);order[2]=take(bat);order[1]=take(e=>(e.r.con||0)*.5+(e.r.eye||0)*.4+(e.r.spd||0)*.1);for(let i=4;i<9;i++)order[i]=take(bat);
   const batting=order.filter(Boolean).map((p,i)=>({id:p.id,pos:p.pos,order:i+1})),rotation=people.filter(e=>e.P&&e.ro==='SP').sort((a,b)=>pit(b)-pit(a)||a.i-b.i).slice(0,5).map((e,i)=>({id:e.i,role:(i+1)+'선발'}));
@@ -186,11 +245,16 @@ function ovrLifecycleWeek(){
   if(f>=.12&&f<=.92){
     const movable=e=>!e.ret&&!e.out&&!ovrOpportunityActive(e)&&e.ct?.y>0;
     for(let c=0;c<OVL_C.MLB.length;c++){
-      if(withRng(rngHash('ovr-affiliate-week',week,c),()=>R())>=.2)continue;
-      const people=[...(G.wps?.L||[]),...ovrAll()],down=people.filter(e=>e.lg==='MLB'&&e.c===c&&movable(e)).filter(e=>{const h=ovrObserved(e);return h&&(e.P?h.outs>=30&&h.er*27/Math.max(1,h.outs)>=5.5:h.pa>=45&&bRate(wpsH(h,false)).ops<.66);}).sort((a,b)=>wpsOvr(a)-wpsOvr(b)||a.i-b.i);
-      for(const d of down){const up=people.filter(e=>e.lg==='AAA'&&e.c===c&&movable(e)&&ovrRole(e)===ovrRole(d)&&e.a<=32&&wpsOvr(e)>=Math.max(59,wpsOvr(d)+5)).sort((a,b)=>wpsOvr(b)-wpsOvr(a)||a.i-b.i)[0];if(up&&ovrSwap(d,up,'같은 산하 구단 승격·강등')){n++;break;}}
+      if(withRng(rngHash('ovr-affiliate-week',week,c),()=>R())>=.45)continue; /* owner 12-01 '트리플A·메이저 연계가 잘': .2 → .45, 강등 기준 ERA 5.5→5.0 · OPS .660→.690 */
+      const people=[...(G.wps?.L||[]),...ovrAll()],down=people.filter(e=>e.lg==='MLB'&&e.c===c&&movable(e)).filter(e=>{const h=ovrObserved(e);return h&&(e.P?h.outs>=30&&h.er*27/Math.max(1,h.outs)>=5.0:h.pa>=45&&bRate(wpsH(h,false)).ops<.69);}).sort((a,b)=>wpsOvr(a)-wpsOvr(b)||a.i-b.i);
+      for(const d of down){const up=people.filter(e=>e.lg==='AAA'&&e.c===c&&movable(e)&&ovrRole(e)===ovrRole(d)&&e.a<=32&&wpsOvr(e)>=Math.max(wpsSt('MLB')-4,wpsOvr(d)+5)).sort((a,b)=>wpsOvr(b)-wpsOvr(a)||a.i-b.i)[0];if(up&&ovrSwap(d,up,'같은 산하 구단 승격·강등')){n++;break;}}
     }
     if(withRng(rngHash('ovr-trade-week',week),()=>R())<.35){const people=[...(G.wps?.L||[]),...ovrAll()].filter(e=>movable(e)&&e.lg==='AAA'&&e.ct.mi),rank=e=>rngHash('ovr-trade-person',week,e.i);people.sort((a,b)=>rank(a)-rank(b)||a.i-b.i);const a=people[0],b=a&&people.find(e=>e.c!==a.c&&ovrRole(e)===ovrRole(a));if(b&&ovrSwap(a,b,'해외 구단 간 트레이드 · 기존 계약 승계'))n++;}
+    /* MLB 마감 트레이드(owner 12-01 "해외 구단끼리도 트레이드가 일어나야"): 시즌 35~65% 구간, 주마다 30%. 하위 1/3 구단의 28세 이상 주전급을 상위 1/3 구단의 같은 보직 약한 선수와 맞바꾼다(우승 경쟁 구단이 보강). 별도 난수 */
+    if(f>=.35&&f<=.65&&withRng(rngHash('ovr-mlb-trade-week',week),()=>R())<.3){ const nC=OVL_C.MLB.length, rk=c=>{ try{ return ovlTeamRec('MLB',c,G.year)?.rk??99; }catch(x){ return 99; } }, cs=[...Array(nC).keys()].sort((x,y)=>rk(x)-rk(y)||x-y), top=cs.slice(0,Math.ceil(nC/3)), low=cs.slice(-Math.ceil(nC/3)), people=[...(G.wps?.L||[]),...ovrAll()].filter(e=>movable(e)&&e.lg==='MLB');
+      const pick=k=>rngHash('ovr-mlb-trade',week,k); const seller=low.slice().sort((x,y)=>pick(x)-pick(y))[0], buyer=top.slice().sort((x,y)=>pick(x)-pick(y))[0];
+      const vet=people.filter(e=>e.c===seller&&e.a>=28).sort((x,y)=>wpsOvr(y)-wpsOvr(x)||x.i-y.i)[0], back=vet&&people.filter(e=>e.c===buyer&&ovrRole(e)===ovrRole(vet)&&wpsOvr(e)<wpsOvr(vet)).sort((x,y)=>wpsOvr(x)-wpsOvr(y)||x.i-y.i)[0];
+      if(vet&&back&&ovrSwap(vet,back,'MLB 마감 트레이드 · 우승 경쟁 구단 보강'))n++; }
   }
   n+=ovrOpportunityWeek();ovrLineupsUpdate();return n;
 }

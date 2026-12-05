@@ -22,18 +22,19 @@ const base=await p.evaluate(()=>{DEMO.on=false;newGame(6);fdStart();fdAdvance(fa
   const by={};for(const m of G.mail)by[m.from]=(by[m.from]||0)+1;return {n:G.mail.length,unread:G.mail.filter(m=>!m.read).length,by,gkeys:Object.keys(G)};});
 assert.ok(base.n>=12,'소식 수 '+base.n);
 /* 1. 보낸이 칩 */
-const chips=await p.evaluate(()=>[...document.querySelectorAll('.ibx-from button[data-a=mfFrom]')].map(b=>b.dataset.v));
+/* owner 12-04: sender / unread filters live in the list's 옵션 ▾ menu (old: chips, then a select on the shell row) */const opts=()=>p.evaluate(()=>{secMenuClose();const b=document.querySelector('.ibx-opt');if(b)A.ibOpts('',b);const r=[...document.querySelectorAll('.sec-menu button')].map(x=>({a:x.dataset.a,v:x.dataset.v,on:x.classList.contains('on')}));secMenuClose();return r;});
+const chips=(await opts()).filter(x=>x.a==='mfFrom').map(x=>x.v);
 assert.ok(chips.includes('')&&chips.includes('스카우트팀')&&chips.includes('구단주실'),'보낸이 칩 '+chips.join(','));
-assert.ok(await p.evaluate(()=>!!document.querySelector('.ibx-from .ibx-unread-only')),'읽지 않음만 단추');
+assert.ok((await opts()).some(x=>x.a==='mfUnread'),'읽지 않음만 메뉴 항목');
 await shot('1-inbox-all');await fit('소식함 전체');
 await p.evaluate(()=>A.mfFrom('스카우트팀'));
 let rows=await p.evaluate(()=>[...document.querySelectorAll('.ibx-list .ibr')].map(b=>G.mail.find(m=>m.id===b.dataset.mid)).map(m=>[m.from,m.read]));
 assert.ok(rows.length>=2&&rows.every(r=>r[0]==='스카우트팀'),'보낸이 필터: '+JSON.stringify(rows));
-assert.equal(await p.evaluate(()=>document.querySelector('.ibx-from button.on[data-a=mfFrom]').dataset.v),'스카우트팀');
+assert.equal((await opts()).find(x=>x.a==='mfFrom'&&x.on)?.v,'스카우트팀');
 await p.evaluate(()=>A.mfUnread());
 rows=await p.evaluate(()=>[...document.querySelectorAll('.ibx-list .ibr')].map(b=>G.mail.find(m=>m.id===b.dataset.mid)).map(m=>[m.from,m.read]));
 assert.ok(rows.length>=1&&rows.every(r=>r[0]==='스카우트팀'&&!r[1]),'보낸이+읽지 않음: '+JSON.stringify(rows));
-assert.equal(await p.evaluate(()=>document.querySelector('.ibx-unread-only').getAttribute('aria-pressed')),'true');
+assert.equal((await opts()).find(x=>x.a==='mfUnread')?.on,true);
 await shot('2-inbox-filtered');await fit('소식함 필터');
 /* 저장에 안 남는다 */
 const saved=await p.evaluate(()=>{const s=JSON.stringify(G);return {from:/mfFrom/.test(s),un:/mfUnread/.test(s),ui:[UI.mfFrom,UI.mfUnread]};});
@@ -48,7 +49,7 @@ assert.equal(await p.evaluate(()=>document.querySelectorAll('.ibx-list .ibr').le
 const am=await p.evaluate(()=>{ /* 저학년 명단을 불려 수천 명으로(화면 성능 재기): 기존 항목을 복제해 번호만 바꾼다 */
   const L=amPipe().L,ids=Object.keys(L);let k=0;const src=ids.map(i=>L[i]);const want=3000;let id=Math.max(...ids.map(Number))+1;
   while(Object.keys(L).length<want&&src.length){const e=src[k++%src.length];const c=JSON.parse(JSON.stringify(e));c.id=id;c.n=e.n+'·'+id;L[id]=c;id++;}
-  UI.tab='staff';UI.sub=UI.sub||{};UI.sub.staff='scouts';UI.it=Object.assign({},UI.it||{},{scoutpg:'am',amhub:'ply'});UI.amF={gr:'all',pg:'all',ar:'all',srt:'est',p:0};
+  /* 12-03: PC 아마추어 야구 lives in the 고교·대학 section (was staff>scouts>am) */UI.tab='league';UI.lseg='am';UI.it=Object.assign({},UI.it||{},{amhub:'ply'});UI.amF={gr:'all',pg:'all',ar:'all',srt:'est',p:0};
   const t0=performance.now();render();const ms=performance.now()-t0;
   const rows=document.querySelectorAll('.am-ptable tbody tr').length,N=amProspectRows('all').length;
   const html=document.querySelector('.am-plist').innerHTML;const hid=Object.values(L).filter(e=>e.hidT).slice(0,20).some(e=>new RegExp('\\b'+e.pot+'\\b').test(html.split(e.n+'<')[1]?.slice(0,300)||''));

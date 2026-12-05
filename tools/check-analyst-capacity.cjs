@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs');
 const root=path.resolve(__dirname,'..'),engine=require('./build.cjs').build({root,write:false}).engine;
-const hireMethod=fs.readFileSync(path.join(root,'src/ui/actions/40_actions.js'),'utf8').split('\n').find(l=>l.trimStart().startsWith('anaHire(v)'));
+const hireMethod=require('./lib/src-read.cjs').readAbs(path.join(root,'src/ui/actions/40_actions.js')).split('\n').find(l=>l.trimStart().startsWith('anaHire(v)'));
 assert.ok(hireMethod);
 new Function('assert','toast','save','render',engine+'\nconst hireUi=({'+hireMethod+'}).anaHire;\n'+`
 {

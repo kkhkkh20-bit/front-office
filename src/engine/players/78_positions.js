@@ -80,7 +80,7 @@ function posEtaW(p,q,e1,tid){ let e=posExp(p,q), wk=0; const g=(1.5+(e1?0:2))*po
 function posReqWeeks(p,q,tid){ return posEtaW(p,q,false,tid); }
 function posReqMonth(){ const m=dobj(G.day).m; if(m<3||m>8)return; let mine=0;
   for(const t of G.teams){ const ln=makeLineup(t.id);
-    for(const p of domestic(t.id)){ if(p.posReq&&G.day-p.posReq.d<150)continue; const c=posChallenge(p,ln); if(!c)continue; const amb=(p.pers&&p.pers.amb)||10; if(R()>clamp(amb/20,.15,1)*.45)continue;
+    for(const p of domestic(t.id)){ if(p.posReq&&G.day-p.posReq.d<150)continue; const c=posChallenge(p,ln); if(!c)continue; const amb=(p.pers&&p.pers.amb)||10; if(R()>clamp(amb/20,.15,1)*.45)continue; { const cur=ln[p.pos]; if(!cur||cur===p||posValAt(cur,p.pos)<=posValAt(p,p.pos))continue; } /* cafe 11-28 리아네트: only when the regular at his own spot is really better (a player back from injury in the 2군 is not 'blocked' by a weaker stand-in). Checked after the draw so the main RNG order is unchanged */
       const wk=posReqWeeks(p,c.q,t.id); const ok2=p.age<=29&&versOf(p)>=POS_NEED[c.q]+5; /* 2군 감독: 될까 */
       const me=t.id===ME()&&!G.unemp; if(me&&mine>=2)continue; /* 우리 구단은 한 달에 두 명까지만 찾아온다 */
       p.posReq={q:c.q,d:G.day,open:true,wk,ok2};

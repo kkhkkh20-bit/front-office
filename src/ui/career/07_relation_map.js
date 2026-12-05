@@ -57,11 +57,14 @@ function relView(){ const groups=relPeople();
   const warn=[]; const t=team(G.user); const m=G.mgr[G.user];
   if(t.trust<25)warn.push(`구단주 신뢰 ${t.trust}: 시즌 종료 때 12 아래면 경질됩니다.`); if(m&&m.rel<35)warn.push(`감독과의 관계 ${relLabel(m.rel)}: 콜업·말소 요청과 운영 기조가 잘 먹히지 않습니다.`);
   const sad=groups[2][1].filter(x=>x.rel<40).length; if(sad)warn.push(`불만 선수 ${sad}명: 기분이 낮으면 경기력이 떨어집니다.`);
-  const G2=groups.filter(([,L])=>L.length); const it=inTabs('relv',[['map','지도'],['network','내 인맥'],...G2.map(([h,L])=>[h,`${h} ${L.length}`])],'map'); /* 지도와 사람 묶음을 안쪽 탭으로 */
+  const G2=groups.filter(([,L])=>L.length); const it=inTabs('relv',[['map','한눈에'],['network','내 인맥'],...G2.map(([h,L])=>[h,`${h} ${L.length}`])],'map'); /* 지도와 사람 묶음을 안쪽 탭으로 */
   const W=warn.length?`<div class="note bad">${warn.map(esc).join('<br>')}</div>`:''; const g=G2.find(([h])=>h===it.cur);
   if(it.cur==='network')return it.bar+personalNetworkUI();
   const bulk=g&&relBulkKind(g[0]);if(bulk)return it.bar+csec(g[0],relBulkGroup(bulk,g[1]),relBulkModeButton(bulk)).replace('<section class="card">','<section class="card rel-bulk-group">');
-  return it.bar+(g?csec(g[0],`${g[0]==='선수단'?'<p class="small muted">이 목록은 선수 기분(사기)을 보여 줍니다. 단장 개인 친밀도와 교류 기록은 ‘내 인맥’에서 보세요.</p>':''}<div class="rpg">${g[1].map(relCard).join('')}</div>`):csec('관계 지도',relMap(groups))+W); }
+  return it.bar+(g?csec(g[0],`${g[0]==='선수단'?'<p class="small muted">이 목록은 선수 기분(사기)을 보여 줍니다. 단장 개인 친밀도와 교류 기록은 ‘내 인맥’에서 보세요.</p>':''}<div class="rpg">${g[1].map(relCard).join('')}</div>`):relText(groups,W)); }
+/* owner 12-03 ("관계도 지도 촌스러우니까 글로"): the circle map became a text overview: one column per group, each person a row with role and a coloured relationship word; rows open the person card */
+function relText(groups,W){ const row=x=>{ const [a,v]=relKey(x); return `<tr data-a="${a}" data-v="${v}"><td><b>${esc(x.name)}</b><span class="rt-role">${esc(x.role)}</span></td><td class="rt-r">${x.rel!=null?`<b style="color:${relCol(x.rel)}">${esc(x.lab)}</b>${dChip(x.k)}<span class="rt-l">${esc(x.rl)}${(x.k==='fan'||x.k==='press')?' '+x.rel:''}</span>`:`<span class="rt-l">${esc(x.lab)}</span>`}</td></tr>`; };
+  return `${W}<div class="rel-text ws-own">${groups.filter(([,L])=>L.length).map(([h,L])=>`<section class="card rt-g"><h3>${esc(h)} <em>${L.length}</em></h3><div class="rt-sc"><table class="rt-t"><tbody>${L.map(row).join('')}</tbody></table></div></section>`).join('')}</div>`; }
 /* 홈: 핵심 관계 한 줄 */
 function relStrip(){ if(G.gameOver||G.unemp)return ''; const gs=relPeople(); const pick2=k=>{ for(const [,L] of gs)for(const x of L)if(x.k===k)return x; return null; };
   const L=['own','mgr','fan','press'].map(pick2).filter(Boolean); const g=gs[3][1]; if(g.length)L.push(g[0],g[g.length-1]);
@@ -78,11 +81,11 @@ function peopleCapture(k,el){
   if(!el&&(UI.person||UI.sheet!=null||UI.meet)&&UI.peopleBrowse?.g===G&&UI.peopleBrowse.keys.includes(k))return;
   const group=peopleGroup(k);if(!group){UI.peopleBrowse=null;return;}
   const root=el?.closest('#app main.content')&&el.closest('.rpg,tbody,.tgrid,.cgrid,.fl,.st-list,.relmap');
-  const allowed=new Set(group[1].map(p=>p.k)),keys=root?[...root.querySelectorAll('[data-a="person"],[data-a="player"]')].map(e=>e.dataset.a==='player'?'p:'+e.dataset.v:e.dataset.v).filter(k=>allowed.has(k)):[];
+  const allowed=new Set(group[1].map(p=>p.k)),keys=root?[...root.querySelectorAll('[data-a="person"],[data-a="player"]')].map(e=>e.dataset.a==='player'?'p:'+e.dataset.v:e.dataset.v).filter(k=>allowed.has(k)||k.startsWith('p:')&&!!G.players[+k.slice(2)]):[]; /* a captured player list keeps every club in its order (Codex review 12-02: next skipped other clubs) */
   const list=[...new Set(keys)];UI.peopleBrowse={g:G,label:root?'현재 목록':group[0],keys:list.includes(k)?list:group[1].map(p=>p.k)};
 }
 function peopleInfo(k,groups){
-  const group=peopleGroup(k,groups);if(!group)return null;const by=new Map(group[1].map(p=>[p.k,p]));
+  const group=peopleGroup(k,groups);if(!group)return null;const by=new Map(group[1].map(p=>[p.k,p])); if(UI.peopleBrowse?.g===G)for(const x of UI.peopleBrowse.keys)if(!by.has(x)&&x.startsWith('p:')){const q=G.players[+x.slice(2)];if(q)by.set(x,{k:x,name:q.name});}
   const saved=UI.peopleBrowse,keys=saved?.g===G&&saved.keys.includes(k)?saved.keys:group[1].map(p=>p.k),L=keys.filter(k=>by.has(k)).map(k=>by.get(k)),i=L.findIndex(p=>p.k===k);
   return i>=0?{L,i,label:saved?.g===G&&saved.keys.includes(k)?saved.label:group[0]}:null;
 }
@@ -103,12 +106,12 @@ function peopleStep(d){
   else A.person(next);
   sheetScrollTo(y);
 }
-function personSheet(k){ if(String(k).startsWith('ovp:'))return ovPlayerSheet(String(k).slice(4)); if(String(k).startsWith('ovc:'))return ovClubSheet(String(k).slice(4)); const gs=relPeople(); let x=null; for(const [,L] of gs)for(const y of L)if(y.k===k)x=y; if(!x)x=personX(k); if(!x)return '';
+function personSheet(k){ if(String(k).startsWith('ovp:'))return ovPlayerSheet(String(k).slice(4)); if(String(k).startsWith('ovc:')){ const v=String(k).slice(4); setTimeout(()=>{ if(UI.person===k){ UI.person=null; A.ovlClub(v); } },0); return ''; } /* owner 12-03: clubs are pages now (16h_club_page.js) */ const gs=relPeople(); let x=null; for(const [,L] of gs)for(const y of L)if(y.k===k)x=y; if(!x)x=personX(k); if(!x)return '';
   const t=team(G.user); const sec=(h,b)=>b?`<div class="ps-s"><div class="eyebrow">${h}</div>${b}</div>`:'';
   const btn=(l,a,v,pri)=>`<button class="btn ${pri?'primary':''}" data-a="${a}" data-v="${v}">${l}</button>`;
   let info=x.info||'', infoPF=null, moves=[], fx=[], acts=x.acts||[], recent=''; /* infoPF: 인물 카드 틀이 있을 때 카드와 겹치는 줄을 뺀 정보 */ /* info·acts: 떠난 사람 카드(personGone) */
   if(k==='own'){ const B=bossOf(G.user); const s=goalStatus(); const w=OWNER[t.owner].w;
-    info=`<p>${esc(OWNER[t.owner].msg)} ${esc(OWNTRAIT[t.owner])}</p><p class="small muted">평가 비중 · 순위 ${w[0]} · 재정 ${w[2]} · 여론 ${w[3]}</p>${s?`<p class="small">목표: ${goalRankTxt(s.rank.t)} ${s.rank.ok==null?'':s.rank.ok?'(달성 중)':'(미달)'} · 팬 여론 ${s.fan.t} 이상 ${s.fan.ok?'(달성 중)':'(미달)'}</p>`:''}<p class="small">친밀도 ${cwRapLbl(cwRap('own'))} · 관심사 ${CW_SECL[cwSec()]}${cwOrdLine()?` · ${esc(cwOrdLine())}`:''}</p>`;
+    info=`<p>${esc(OWNER[t.owner].msg)} ${esc(OWNTRAIT[t.owner])}</p><p class="small muted">평가 비중 · 순위 ${w[0]} · 재정 ${w[2]} · 여론 ${w[3]}</p>${s?`<p class="small">목표: ${goalRankTxt(s.rank.t)} ${s.rank.ok==null?'':s.rank.ok?'(달성 중)':'(미달)'} · 팬 여론 ${s.fan.t} 이상 ${s.fan.ok?'(달성 중)':'(미달)'}</p>`:''}<p class="small">친밀도 ${cwRapLbl(cwRap('own'))} · 관심사 ${CW_SECL[cwSec()]} · ${CW_ATT[cwAtt('own')]}${cwOrdLine()?` · ${esc(cwOrdLine())}`:''}</p>`;
     moves=['매달 말 보고: 순위, 팬 여론, 언론 논조, 예상 적자 보전을 봅니다','시즌 결산: 목표 달성 여부와 언론 논조를 크게 봅니다','홈경기 동석 초대를 받아 함께 보면 친밀도가 오릅니다(신뢰와 별개)'];
     fx=[`모기업 지원 한도가 신뢰에 따라 달라집니다. 지금 한도 ${money(supportCap(t))}`,'시즌이 끝날 때 12 아래면 경질됩니다'];
     recent=(G.ownerLog||[]).slice(0,3).map(o=>`<div class="ps-r"><span class="pill ${o.mood==='만족'?'good':o.mood==='관망'?'':'bad'}">${o.m}월 ${o.mood}</span> <span class="small">신뢰 ${o.trust} (${o.delta>=0?'+':''}${o.delta})</span></div>`).join('');
@@ -133,7 +136,7 @@ function personSheet(k){ if(String(k).startsWith('ovp:'))return ovPlayerSheet(St
     const gmOb=g&&g.ob&&obOf(g.ob)?`<p class="small muted">선수 시절: ${esc(tshort(obOf(g.ob).team))} ${esc(obOf(g.ob).pos)} · ${obOf(g.ob).seasons}시즌 · 통산 WAR ${obOf(g.ob).war}</p>`:'';
     infoPF=`${gmOb}<p class="small">${esc(needText(tid))}</p>`;
     info=`<p class="small">${g?`${g.age}세 · ${esc(g.car)} · ${g.since}년부터 재임`:'단장대행 체제'}${g&&g.ob?obTag(g.ob):''}</p>${gmOb}${g?`<p><span class="pill acc">${GMT[g.trait].l}</span> ${esc(GMT[g.trait].d)}</p>`:''}<p class="small">${esc(needText(tid))}</p>
-      <p class="small">${ni.free?`<b style="color:#6fe39a">맞대결 중 · 협상 ${ni.left}/${ni.cap}</b>`:`이번 달 협상 <b>${ni.left}</b>/${ni.cap} ${ni.cap>NEG_MONTH?' · 친분 덕에 1회 추가':ni.cap<NEG_MONTH?' · 친분이 낮아 1회 줄어듦':''}`}</p>`; infoPF+=info.slice(info.lastIndexOf('<p class="small">'));
+      <p class="small">${ni.free?`<b style="color:#6fe39a">맞대결 중 · 남은 협상 ${ni.left}/${ni.cap}</b>`:`이번 달 남은 협상 <b>${ni.left}</b>/${ni.cap} ${ni.cap>NEG_MONTH?' · 친분 덕에 1회 추가':ni.cap<NEG_MONTH?' · 친분이 낮아 1회 줄어듦':''}`}</p>`; infoPF+=info.slice(info.lastIndexOf('<p class="small">'));
     moves=['안부 연락은 조금, 식사는 꽤 친분을 올립니다. 의리파는 더 쉽게, 강경파는 더디게 오릅니다','거래가 성사되면 오르고, 헐값 제안은 깎입니다','강경파 단장에게 한 달에 여러 번 거절당하면 조금 깎입니다'];
     fx=['친분이 높을수록 같은 선수를 더 싸게 넘깁니다','아주 가까우면 월 협상이 1회 늘고, 사이가 나쁘면 1회 줄어듭니다','사이가 서먹하면 상대가 원하는 것을 읽기 어렵습니다'];
     const tr=(G.trades||[]).filter(z=>z.with===tid).slice(-3).reverse(); recent=tr.map(z=>`<div class="ps-r small">${z.y} ${dsh(z.d)} · 보냄 ${esc(z.give.join(', ')||'없음')} ↔ 받음 ${esc(z.get.join(', ')||'없음')}</div>`).join('');

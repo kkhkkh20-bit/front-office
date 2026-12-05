@@ -4,7 +4,7 @@
  o.me: 우리 장부 판정을 호출부가 정할 때(기본 tid===ME()). 장부 회차·이직 여부까지 보는 곳은 그 판정을 넘긴다
  o.ho: AI 구단 연간 장부(hoBook) 항목. 이름이면 지출(o.inc면 수입)로 amt를 적고, [수입목록, 지출목록]이면 그대로 넘긴다
  돌려주는 값: 우리 장부에 적었으면 true */
-function ledger(tid,key,amt,o){ const me=o&&o.me!=null?!!o.me:tid===ME();
+function ledger(tid,key,amt,o){ try{ b3Led(tid,key,amt,!!(o&&o.inc)); }catch(e){} /* three budgets (19d): signing spends and compensation received */ const me=o&&o.me!=null?!!o.me:tid===ME();
   if(me){ G.spend=G.spend||{}; G.spend[key]=(G.spend[key]||0)+amt; return true; }
   const inc=!!(o&&o.inc); if(inc)team(tid).cash+=amt; else team(tid).cash-=amt;
   const ho=o&&o.ho; if(ho){ if(Array.isArray(ho))hoBook(tid,ho[0],ho[1]); else if(inc)hoBook(tid,[[ho,amt]],[]); else hoBook(tid,[],[[ho,amt]]); }
@@ -15,10 +15,10 @@ function ledgerMe(key,amt){ return ledger(G.user,key,amt,{me:true}); }
  AI 구단은 현금에서 전액. 돌려주는 값: 현금에서 낸 몫(AI는 전액)
  key는 이미 낸 돈 항목(SPEND_PAID)만: 결산·이직 정산(spendHandOff)이 다시 빼지 않고 예산표에 따로 보인다. 결산 때 낼 항목(fac·etc 등)에 적으면 두 번 빠진다(원장 검수 11-19) */
 const SPEND_PAID={stad:'구장 공사비',facB:'시설 투자',opsP:'보유 현금에서 바로 낸 지출'}; /* opsP: 보조금·후원금 반환, 지역 야구 교실, 거부권 포기 대가처럼 현금에서 바로 낸 운영 지출 */
-function ledgerPay(tid,key,amt,o){ const me=o&&o.me!=null?!!o.me:tid===ME(); if(me){ const k0=spendPay(amt); ledger(tid,key,k0,{me:true}); return k0; } ledger(tid,key,amt,Object.assign({},o,{me:false})); return amt; }
+function ledgerPay(tid,key,amt,o){ const me=o&&o.me!=null?!!o.me:tid===ME(); if(me){ const k0=spendPay(amt,key!=='opsP'); ledger(tid,key,k0,{me:true}); return k0; } ledger(tid,key,amt,Object.assign({},o,{me:false})); return amt; }
 /* 트레이드 현금(from이 to에게 amt): 낸 구단은 기타 지출(우리 구단이면 트레이드 약정 현금 trC에도), 받은 구단은 트레이드 수입(tradeIn).
  우리 구단 거래·받은 제안 수락·AI끼리 거래가 같은 함수를 쓴다 */
-function tradeCashPay(from,to,amt){ if(!amt)return; if(ledger(from,'etc',amt))ledgerMe('trC',amt); ledger(to,'tradeIn',amt,{inc:true}); try{ aiRoomCash(from,amt); aiRoomCash(to,-amt); }catch(e){} } /* AI 구단 예산 여유(16_trade aiTradeRoom)에도 */
+function tradeCashPay(from,to,amt){ if(!amt)return; try{ b3Use(from,'s',amt); if(amt>0)b3Gain(to,amt); }catch(e){} /* 19d: trade cash is a signing spend; half of cash received returns to the signing budget */ _b3NoOps++; try{ if(ledger(from,'etc',amt))ledgerMe('trC',amt); }finally{ _b3NoOps--; } ledger(to,'tradeIn',amt,{inc:true}); try{ aiRoomCash(from,amt); aiRoomCash(to,-amt); }catch(e){} } /* AI 구단 예산 여유(16_trade aiTradeRoom)에도 */
 /* 흑자 조정·유보금 회수 안내(구단주 11-19): 회수되는 돈은 연봉을 줄이는 돈이 아니다 */
 const FIN_RET_NOTE='선수 연봉은 구단주 지원이 포함된 예산에서 나가며, 회수되는 것은 쓰지 않고 쌓인 현금입니다.';
 /* ===== 올해 예산(다음 결산까지 연간 예상) ===== */
@@ -31,10 +31,30 @@ function financeReserveLimit(tid,y,ear=0){const base=Math.round(RES_CAP*ecoIdx(y
    현금을 쌓아 두면 기존 지원 축소(finSupCutCalc)가 그대로 걸려, 번 돈을 다시 쓰는 쪽이 유리하다. 독립구단은 수입이 곧 쓸 돈이라 해당 없음. 우리·AI 같은 규칙, 난수 없음, 세계 만들기 중 없음 */
 const SUPB_K=.3, SUPB_CAP=4000;
 function supBoostCalc(t,y,inc,exp,capital,support){ if(t.indie||WORLD_BUILD>0)return 0; const op=sum(inc.map(x=>x[1]))-sum(exp.map(x=>x[1]))-(capital||0)-(support||0)+(t.id!==G.user?(t.postIn||0):0); /* AI 포스팅 수입은 바로 현금으로 들어가 장부에 없다: 따로 더한다 */ return Math.round(Math.min(SUPB_CAP*ecoIdx(y+1),Math.max(0,op)*SUPB_K)); }
-function financeCashReturns(tid,y,cash,net,o={}){ const t=team(tid),capital=o.capital||0,rate=(t.indie?.5:(o.owner||t.owner)==='profit'?.6:(o.owner||t.owner)==='pr'?.5:.4)+(tid===ME()&&HARD()?.1:tid===ME()&&SOFT()?-.05:0),operating=net-capital-(o.relief||0),available=cash+net-capital;
-  const back=operating>0?Math.min(Math.round(operating*rate),Math.max(0,Math.round(available))):0,after=available-back,EI=ecoIdx(y);
-  const div=t.indie?Math.round(Math.max(0,after-Math.round(INDIE_DIV_T*EI))*INDIE_DIV_R):0,sweep=t.indie?0:Math.round(Math.max(0,after-financeReserveLimit(tid,y,o.ear||0).total)*RES_RATE);
-  return {rate,back,div,sweep,endCash:after-div-sweep+capital}; }
+/* Long-run cash sinks (cafe tomseaver 11-27: after ~20 seasons money piles up). Only large surpluses and cash piles: early seasons and clubs near break-even are unchanged. Same rule for every parent club, none while the world is built */
+const SURP_HI=4000, SURP_HI_R=.2, RES_HI_R=.25;
+/* 포스팅 보강 예산(카페 12-01 pjunon: "포스팅비 200억을 못 쓰고 구단주가 50억을 가져간다"). 포스팅 수입은 흑자 조정(광고·후원 축소) 대상에서 빼고,
+   받은 시즌 결산에는 전액, 다음 시즌 결산에는 절반을 유보금 상한에 얹어 회수하지 않는다. 그 사이 영입·시설에 쓰라는 돈. 모든 모기업 구단 같은 규칙(AI 포스팅비는 바로 현금이라 흑자 조정에 원래 들어가지 않는다). 세계 생성 중에는 끈다 */
+function postInOf(t){ return !t||t.indie?0:t.id===G.user?((G.spend&&G.spend.postIn)||0):(t.postIn||0); }
+function postFundEar(t,y){ if(WORLD_BUILD>0||!t||t.indie)return 0; const prev=t.postF&&t.postF.y===y-1?Math.round((t.postF.amt||0)/2):0; return postInOf(t)+prev; }
+function postFundRoll(t,y){ if(WORLD_BUILD>0||!t)return; const a=postInOf(t); if(a>0)t.postF={y,amt:a}; else if(t.postF&&t.postF.y<y)delete t.postF; }
+function financeCashReturns(tid,y,cash,net,o={}){ const t=team(tid),capital=o.capital||0,post=WORLD_BUILD>0||t.indie||tid!==G.user?0:postInOf(t),pe=postFundEar(t,y),rate=(t.indie?.5:(o.owner||t.owner)==='profit'?.6:(o.owner||t.owner)==='pr'?.5:.4)+(tid===ME()&&HARD()?.1:tid===ME()&&SOFT()?-.05:0),operating=net-capital-(o.relief||0)-post,available=cash+net-capital;
+  const EI=ecoIdx(y),big=t.indie||WORLD_BUILD>0?0:Math.max(0,operating-Math.round(SURP_HI*EI))*SURP_HI_R; /* cafe tomseaver 11-27: progressive tier, a parent club's surplus above 40억 is returned at +20%p */
+  const ID=t.indie&&!(WORLD_BUILD>0)?indieDivCalc(t,y,available,operating,o.owner):null; /* independent club (cafe 12-04): one bounded dividend, no profit-share line */
+  const back=ID?0:operating>0?Math.min(Math.round(operating*rate+big),Math.max(0,Math.round(available))):0,after=available-back;
+  const lim=financeReserveLimit(tid,y,(o.ear||0)+pe).total, div=ID?ID.div:t.indie?Math.round(Math.max(0,after-Math.round(INDIE_DIV_T*EI))*INDIE_DIV_R):0,sweep=t.indie?0:Math.round(Math.max(0,after-lim)*RES_RATE+(WORLD_BUILD>0?0:Math.max(0,after-lim-Math.round(RES_CAP*EI))*RES_HI_R)); /* cash above twice the reserve cap: +25%p (80% swept) */
+  return {rate,rateEff:big>0&&operating>0?back/operating:rate,back,div,sweep,postEar:pe,endCash:after-div-sweep+capital,...(ID?{divI:ID}:{})}; }
+/* Independent club investor dividend (cafe 12-04). The old rule took 50% of the season profit and then 50% of cash above 40억, so a 400억-profit club kept
+   little cash while its 운영비 budget ran short and camps could not be booked. Now (every independent club, user and AI; no RNG; old rule while the world is built):
+     reserve = next season's operating reserve: INDIE_RES_K of the base 운영비 (INDIE_RES_OPS, paid before in-season income comes in) + camp costs (INDIE_RES_CAMP), economy index of next season, + money already owed (b3Hold)
+     excess  = cash after settlement (before the dividend) - reserve
+     dividend = excess x rate (investor type: win 50%, pr 55%, profit 60%; hard +10%p, easy -5%p; at most INDIE_DIV_MAX), and never more than this season's operating profit.
+   The club always keeps at least the reserve (or what it had, if less): no dividend can leave it unable to run next season */
+function indieDivCalc(t,y,available,operating,owner){ const EN=ecoIdx(y+1); let hold=0; try{ hold=Math.max(0,Math.round(b3Hold(t)||0)); }catch(e){}
+  const ops=Math.round(INDIE_RES_OPS*INDIE_RES_K*EN), camp=Math.round(INDIE_RES_CAMP*EN), res=ops+camp+hold, own=owner||t.owner;
+  const rate=Math.max(0,Math.min(INDIE_DIV_MAX,(INDIE_DIV_RATE[own]??INDIE_DIV_RATE.pr)+(t.id===ME()&&HARD()?.1:t.id===ME()&&SOFT()?-.05:0)));
+  const avail=Math.round(available), ex=Math.max(0,avail-res), prof=Math.max(0,Math.round(operating)), raw=Math.round(ex*rate), div=Math.min(raw,prof);
+  return {div,res,ops,camp,hold,avail,ex,rate,prof,capped:div<raw}; }
 /* 적자 자체 충당(결산·예산 전망 공통): 보유 현금 30억 초과분의 절반까지. 아직 쓰지 않은 우승 포상 FA 특별 자금(ear)은 보유 현금에서 뺀다(11-20) */
 function finSelfCover(gap,cash,ear=0){ return gap>0?Math.min(gap,Math.max(0,cash-(ear||0)-3000)*.5):0; }
 /* 다음 시즌 모기업 지원 한도 축소(결산): 현금(특별 자금 제외)이 50억(경제 지수)을 넘는 부분의 35~60%. 그해 구단 현금으로 적자를 메웠으면 그만큼 덜 줄인다(구단주 11-20 ①) */
@@ -58,11 +78,12 @@ function budget0(){ const EY=sponSeason(); /* 예산표 전체를 그 시즌 경
     ['해외 연수',S.dev||0,'ops'],['구장 시설 유지비',SPj.up,'ops'],['신인 계약금',settled?0:((G.sea.bonus&&G.sea.bonus[G.user])||0),'pay'],['신구장 분담금',newStadDue(G.user),'ops'],['단장 결정 지출',S.etc||0,'ops'],['팬 마케팅·구단 이벤트',Math.round((S.fan||0)+fanMonthCost()*Math.max(0,Math.round(rem*12))+fanPeakExtra()+fanPlanCost()),'ops'] /* 응원단·채널 월 운영비는 남은 달만큼(검수 11-08) */,['FA 보상금·양도금',S.comp||0,'pay'],['FA·다년 계약금',S.faB||0,'pay'],['계약 옵션(예상)',optProj(G.user,settled?G.year+1:G.year),'pay'],['방출 정산금',S.rel||0,'pay'],['경쟁균형세',tax,'pay'],['하한 미달 발전기금',flo,'pay']].filter(x=>x[1]>0||x[0]==='팬 마케팅·구단 이벤트'&&x[1]<0);
   const r=G.sea&&G.sea.rec&&!settled?G.sea.rec[G.user]:null; const wp=r&&r.w+r.l>=10?r.w/(r.w+r.l):.5;
   const att=SPj.att;
-  const inc=[['입장 수입',SPj.ticket],['중계권 배분',Math.round(9000*ecoIdx(EY)*asRev())],['광고·상품',Math.round((2200*ecoIdx(EY)+G.marketing*1.6)*t.market*t.pop*(0.85+G.pr.fan/333)*(0.95+G.pr.press/1000)*(G.user===ME()&&HARD()?.9:G.user===ME()&&SOFT()?1.05:1))]]; /* 하드 모드 광고·상품 -10%도 결산과 같게(검수 11-17 #278) */ { const sx=Math.max(0,SPj.fnb)+SPj.prem+SPj.ad; /* 결산처럼 매점 손실은 0으로(검수 11-08) */ if(sx>0)inc.push(['구장 부대 수입',sx]); }
+  const inc=[['입장 수입',SPj.ticket],['중계권 배분',Math.round(9000*ecoIdx(EY)*asRev())],]; const AM=adMerch(G.user,(2200*ecoIdx(EY)+G.marketing*1.6)*t.market*t.pop*(0.85+G.pr.fan/333)*(0.95+G.pr.press/1000)*(G.user===ME()&&HARD()?.9:G.user===ME()&&SOFT()?1.05:1),{wp,...(!settled&&G.ps&&G.ps.champ!=null?merchResOf(G.user,G.ps):{})}); inc.push(['광고 수입',AM.ad],['유니폼·상품 판매',AM.merch]); /* owner 11-26: the old '광고·상품' line split; merchandise follows stars, fans and results (19b adMerch, same as settlement) */ /* 하드 모드 광고·상품 -10%도 결산과 같게(검수 11-17 #278) */ { const sx=Math.max(0,SPj.fnb)+SPj.prem+SPj.ad; /* 결산처럼 매점 손실은 0으로(검수 11-08) */ if(sx>0)inc.push(['구장 부대 수입',sx]); }
   { sponInit(); const sp=sponIncome(); if(sp>0)inc.push(['스폰서 계약',sp]); } { const si=starIncome(G.user); if(si>0)inc.push(['스타 마케팅',si]); } { for(const r of fanInRows(G.spend))if(r[1]>0)inc.push(r); } /* 기념 유니폼 수입은 fanIn 안에서 따로 보인다 */ { const due=newStadDue(G.user); if(due&&!team(G.user).indie)inc.push(['모기업 신구장 출자',Math.round(due*.7)]); } if((S.compIn||0)>0)inc.push(['보상금·양도금 수령',Math.round(S.compIn)]); if((S.coachCompIn||0)>0)inc.push(['코치 보상금',Math.round(S.coachCompIn)]); if((S.tradeIn||0)>0)inc.push(['트레이드 현금 수령',Math.round(S.tradeIn)]); if((S.postIn||0)>0)inc.push(['포스팅 수입',Math.round(S.postIn)]); if((S.devRef||0)>0)inc.push(['연수비 환급',Math.round(S.devRef)]); /* 결산과 같은 항목 */
   { const P=G.ps; if(!settled&&P&&P.champ!=null&&P.res){ try{ const ord=P.order||[]; const pool=Math.round(14500*.6), rest=pool*.8; const tid=G.user; let sh=0; if(ord[0]&&ord[0].tid===tid)sh+=Math.round(pool*.2); const w=[[P.champ,.5],[P.runner,.24],[P.res.po&&P.res.po[1],.14],[P.res.spo&&P.res.spo[1],.09],[P.res.wc&&P.res.wc[1],.03]]; for(const [x,f] of w)if(x===tid)sh+=Math.round(rest*f); if(sh)inc.push(['포스트시즌 배당금(예상)',sh]); /* 입장 수익 평균으로 추정, 결산 때 확정(검수 11-07) */
     if(P.champ===tid&&!t.indie)inc.push(['모기업 우승 보너스(예상)',Math.round(pool*.5*(financeSeasonOwner(tid,EY).owner==='profit'?.6:1))]); const gb=myCBonus({champ:P.champ,runner:P.runner},ord,true); if(gb>0)exp.push(['단장 성과급(예상)',gb,'mgr']); /* 결산 때 낼 성과급도 전망에(검수 11-09x) */ }catch(e){} } if(!settled)try{ const sb=sponBonusEst(G.year,P&&P.champ); if(sb)inc.push(['스폰서 성과 보너스',sb]); }catch(e){} } /* 가을야구 확정·진출만으로도 진출 보너스는 전망에(우승팀 확정 전에도, 검수 11-09i) */ { const ct=!settled&&G.sea&&G.sea.cut&&G.sea.cut[G.user]; if(ct>0)inc.push(['연봉 감액(고액 연봉 선수 2군 체류)',Math.round(ct)]); } /* 이미 생긴 감액은 결산 때 돌려받는다 */ /* 결산과 같은 항목 */
   try{ promoBudget(inc,exp); }catch(e){} /* 프로모션 데이(38_promotions) */
+  const LD=loanDue(G.user,EY,finYearEnd()); if(LD.int>0)exp.push(['대출 이자',LD.int,'ops']); /* loans (19b): interest is an expense, principal leaves cash at settlement */
   if(HO){ const add=(A,o)=>{ for(const [l,v] of Object.entries(o)){ const r=A.find(x=>x[0]===l); if(r)r[1]+=v; else A.push([l,v,'ops']); } }; add(inc,HO.inc); add(exp,HO.exp); }
   const E=sum(exp.map(x=>x[1])), I=sum(inc.map(x=>x[1])),capital=financeCapitalYear(G.user,EY); const gap=E-I+capital; const cap=supportCap(t);
   const g=G.goals&&G.goals.y===G.year&&!settled?G.goals:null; const plan=!g&&!settled&&G.supPlan&&G.supPlan.y===G.year?G.supPlan.gf:null; const gf=g?goalSupportBase(t,g,EY):plan!=null?plan:settled?(G.goals&&(G.goals.baseSup??G.goals.sup)!=null?(G.goals.baseSup??G.goals.sup):.6):clamp((cap?Math.max(0,gap)/cap:0)*(t.owner==='profit'?.85:t.owner==='pr'?1:1.15)+.05,.2,1); const fy=sponSeason(); const gfW=(settled&&!g&&plan==null&&!t.indie&&cap>0&&fy>G.year)?(()=>{ try{ const g0=clamp(Math.max(0,gap)/cap*(t.owner==='profit'?.85:t.owner==='pr'?1:1.15)+.05,.2,1); return Math.round(clamp(Math.max(g0,(gap+foundReserve().tot)/cap),.2,1)*100)/100; }catch(e){ return gf; } })():gf; /* 카페 11-20 리아네트: 결산 뒤 겨울(다음 시즌 예산)은 1월 1일 지원 계획(planSup) 전이라 지난 시즌 목표율로 셌다. 그 사이 예산 여유가 -73억으로 보여 트레이드가 구단주 승인에 걸리고, 1월 1일 +100억으로 뛰었다. 겨울에도 1월 1일과 같은 식(예상 적자 + 재량 여유분)으로 미리 본다 */ const grantNow=t.grant&&t.grant.y===fy?t.grant.amt:0; const goalSup=t.indie?0:Math.round(gfW*(cap-grantNow))+grantNow; /* 추가 승인분을 기본 목표율에 다시 섞지 않는다(검수 11-18 #487). */
@@ -76,8 +97,8 @@ function budget0(){ const EY=sponSeason(); /* 예산표 전체를 그 시즌 경
   /* 독립구단은 모기업이 없어 늘어난 수입이 곧 쓸 수 있는 돈이다: 스폰서 계약·관중 증가가 예산 여유에 바로 들어간다(플레이 테스트 11-13: 연 77억 스폰서 뒤에도 두 달 그대로) */
   const IL=t.indie?I:(lock?lock.I:I), capL=lock?lock.capB+grantNow:cap, goalL=t.indie?0:(lock?Math.round(lock.gf*lock.capB)+grantNow:goalSup);
   const gapL=E-IL, selfCL=finSelfCover(gapL,cash,ear), needL=gapL-selfCL;
-  const returns=financeCashReturns(G.user,EY,cash,I+support-E,{capital,ear,owner:financeSeasonOwner(G.user,EY).owner});
-  return {exp,inc,E,I,gap,cap,support,selfC,goalSup:goalL,goalFrac:lock?lock.gf:gfW,grant:t.indie?0:grantNow,cash:t.cash,endCash:returns.endCash,ear,divEst:returns.div,sweepEst:returns.sweep,backEst:returns.back,capital, /* 결산과 같은 흑자 조정·유보금·배당을 거친 기말 현금이다. */
+  const returns=financeCashReturns(G.user,EY,cash-LD.rep,I+support-E,{capital,ear,owner:financeSeasonOwner(G.user,EY).owner});
+  return {exp,inc,E,I,gap,cap,support,selfC,goalSup:goalL,goalFrac:lock?lock.gf:gfW,grant:t.indie?0:grantNow,cash:t.cash,endCash:returns.endCash,loanRep:LD.rep,loanInt:LD.int,ear,divEst:returns.div,sweepEst:returns.sweep,backEst:returns.back,capital, /* 결산과 같은 흑자 조정·유보금·배당을 거친 기말 현금이다. */
     lockI:IL, selfCL, extra:Math.round(I-IL), lockD:lock?lock.d:null, capLock:capL, goalLive:goalSup,
     roomGoal:goalL-needL, roomCap:capL-needL, roomMax:capL-gapL+Math.max(0,cash), rem, indie:!!t.indie, trust:t.trust,
     fR,fRoom:Math.max(0,fR-fs),fUsed:sum(fStayOf(G.user).filter(p=>p.foreign==='용병').map(p=>fRe(p)?p.newSal+(p.fInc||0):fCommit(p))), fCap:fCap(G.user), aUsed:sum(fStayOf(G.user).filter(p=>p.foreign==='아시아').map(p=>fRe(p)?p.newSal:p.sal)), ci}; }
@@ -138,7 +159,7 @@ function ownerMonth(m,rk){ const t=team(G.user); const g=G.goals; if(!g)return; 
   if(early)s=clamp(s,-1,1);
   const fy=g.fd&&G.year===G.startY; if(fy&&s<0)s*=.6; /* 창단 첫해: 구단주도 참을성이 있다 */
   const ex=expYr(G.user); if(ex&&s<0)s*=.35; /* 신생 구단 유예(89_league_expansion): 성적이 나빠도 크게 나무라지 않는다 */
-  const d=gp<10?0:clamp(Math.round(s),early||ex?(ex&&!early?-1:0):fy?-2:-4,early?1:3); /* 평가 보류면 신뢰도 그대로(검수 11-09zzd) */ t.trust=clamp(t.trust+(HARD()&&d<0?Math.round(d*1.3):SOFT()&&d<0?Math.round(d*.8):d),0,100); /* 하드 모드: 신뢰 하락 1.3배 */
+  const d=gp<10?0:clamp(Math.round(s),early||ex?(ex&&!early?-1:0):fy?-2:-4,early?1:3); /* 평가 보류면 신뢰도 그대로(검수 11-09zzd) */ trustUp(t,(HARD()&&d<0?Math.round(d*1.3):SOFT()&&d<0?Math.round(d*.8):d),'month'); /* owner 12-03: monthly gains capped 4 a season and diminishing; drops unchanged */ /* 하드 모드: 신뢰 하락 1.3배 */
   const mood=s>=2?'만족':s>=-1?'관망':s>=-4?'불만':'격노';
   const demands=[]; if(!early&&!ex&&rkW>=.5&&rk>g.rank+1)demands.push(`순위를 ${g.rank}위 안으로 끌어올리라`); if(ps>g.sup+.15)demands.push('적자 폭을 줄이라'); if(G.pr.press<38)demands.push('언론 보도를 관리하라'); if(G.pr.fan<g.fan-8)demands.push('팬심을 돌려 놓으라');
   const txt=mood==='만족'?`구단주께서 ${m}월 보고를 받고 만족해하셨습니다. 지금 방향을 유지하라는 말씀입니다.`:mood==='관망'?(early?`구단주께서 ${m}월 보고를 받으셨습니다. 아직 ${gp}경기라 성적은 더 지켜보겠다고 하셨습니다.`:`구단주께서 ${m}월 보고를 받으셨습니다. 아직 판단을 미루고 지켜보겠다고 하셨습니다.`):`구단주께서 ${m}월 보고에 ${mood==='격노'?'크게 화를 내셨습니다':'불만을 표하셨습니다'}. ${demands.length?demands.join(', ')+'고 하셨습니다.':''}${ex?` 창단 ${ex}년차라 성적보다 기반을 보겠다고 덧붙이셨습니다.`:t.trust<25?' 단장 교체 이야기가 그룹 안에서 나오고 있습니다.':''}`;
@@ -164,3 +185,18 @@ function budgetSplit(){ const b=budget(), t=team(G.user), ci=b.ci, S=G.spend||{}
     buy:{avail:Math.max(0,Math.round(spendable(G.user))),cash:Math.max(0,Math.round(t.cash||0)),room:Math.round(spendRoom()),spent:bSp,yr:bSp},
     pay:{capLeft:ci.cap-ci.pay,floorGap:Math.max(0,ci.floor-ci.pay),pay:ci.pay,cap:ci.cap,floor:ci.floor,room:Math.round(b.roomGoal),fRoom:Math.round(b.fRoom||0),spent:Math.round(pY),yr:Math.round(pY)},
     ops:{budget:Math.round(oY),spent:oSp,left:Math.round(oY)-oSp,yr:Math.round(oY)}}; }
+
+/* ===== Parent-company events (owner 11-26): a club's backer can suddenly tighten or loosen its purse =====
+   Every Nov 12 (after the Nov 5 settlement, before the FA market) each non-independent club rolls once, seeded per club/year (never the main R()):
+   cut 9%  (parent-company results worsen: next season's owner support x0.7, AI clubs spend to 92% of their usual cap line),
+   freeze 3% (group restructuring: support x0.45, AI clubs to 85%), boost 7% (parent business booming: support x1.2, AI clubs to 105%).
+   Same rules for the user's club and AI clubs. The user gets a mail, AI clubs a wire line. Off in world build. */
+const PC_EV={cut:{p:.09,m:.7,cap:.92,t:'모기업 실적 악화',txt:'모기업 실적이 나빠져 다음 시즌 구단 지원이 줄어듭니다'},freeze:{p:.03,m:.45,cap:.85,t:'그룹 구조조정',txt:'그룹 구조조정으로 다음 시즌 구단 지원이 크게 줄어듭니다'},boost:{p:.07,m:1.2,cap:1.05,t:'모기업 투자 확대',txt:'모기업 사업이 잘돼 다음 시즌 구단 지원이 늘어납니다'}};
+function pcEvOf(t,y){ const e=t&&t.pcEv; return e&&e.y===(y??sponSeason())?e:null; }
+function pcSupMul(t){ const e=pcEvOf(t); return e?PC_EV[e.k].m:1; }
+function pcCapMul(t){ const e=pcEvOf(t); return e?PC_EV[e.k].cap:1; }
+function pcEvYear(){ if(WORLD_BUILD||!G||!G.teams)return; const y=G.year+1;
+  for(const t of G.teams){ if(t.indie||(t.pcEv&&t.pcEv.y===y))continue; const r=withRng(rngHash('pcEv',y,t.id),()=>R()); let acc=0,k=null; for(const [kk,v] of Object.entries(PC_EV)){ acc+=v.p; if(r<acc){ k=kk; break; } } if(!k)continue;
+    t.pcEv={y,k,d:G.day}; const E=PC_EV[k]; try{ b3PcEv(t,E.m,E.cap); }catch(e){}
+    if(t.id===G.user&&!G.unemp){ try{ mail('구단주',`${E.t}: ${y}시즌 지원 ${E.m<1?'축소':'확대'}`,`${E.txt}(구단주 지원 한도 약 ${Math.round((E.m-1)*100)}%).\n\n이 변화는 ${y}시즌 한 해 동안 적용됩니다. 영입 예산과 구단주 지원 요청에 그대로 반영되니 FA·연장 계획을 다시 점검하세요.`,{kind:'재정',imp:true}); }catch(e){} }
+    else { try{ wire('구단',`${tshort(t.id)}, ${E.t}로 ${y}시즌 ${E.m<1?'씀씀이를 줄일 듯':'지갑을 열 듯'}`,{tid:t.id}); }catch(e){} } } }

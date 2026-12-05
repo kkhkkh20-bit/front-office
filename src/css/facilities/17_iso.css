@@ -33,3 +33,6 @@ svg.campus.iso .cpn{font-size:var(--ui-tiny)}
 @keyframes imar{from{transform:translateY(0)}to{transform:translateY(-1.6px)}}
 @keyframes imlift{0%,100%{transform:translateY(5px)}50%{transform:translateY(0)}}
 @media (prefers-reduced-motion:reduce){.cpp .imb,.cpp .imx{animation:none!important}}
+
+/* cafe 11-30: stadium rename row (club > stadium) */
+.stad-rn{gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap}.stad-rn-in{flex:1 1 180px;min-width:0;max-width:280px}

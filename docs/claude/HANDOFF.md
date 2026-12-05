@@ -1,0 +1,332 @@
+# Balance harness handoff
+
+- Worktree branch: `codex-balance`, based on local `main` at `7fca2e7`.
+- Run the default three worlds for twenty seasons with `node tools/balance-harness.cjs`. Pass a comma-separated `--seeds` list and `--seasons` to change the run. An optional `--label` keeps test files separate.
+- The harness starts an existing-club career and resigns before the first game. It uses the engine's spectator path and fixed random seeds. It disables pitch-by-pitch replay storage for the measurement.
+- Finance is sampled after season settlement and before winter roster turnover. Cap ratios use the engine's cap charges and the nominal league cap. The top-40 sums use players' contracted annual salaries, including imports. Cash of exactly KRW 10 billion is flagged. Exactly 70% of cap is within the requested cutoff.
+- Retirement counts use the retirement record hook. Stars are the top 40 by recorded career first-team WAR among rostered players at year-end and players who retired that year. An empty star cohort is reported as unavailable.
+- Winter FA markets can stay open into January. End-of-year metrics are captured separately, and a season row is only published after its corresponding FA market has closed. The tool also rejects stalled dates, overdue settlement, and invalid financial values.
+
+## Verification
+
+- `node tools/balance-harness.cjs --seeds 1 --seasons 2 --label smoke` completed for 2026–2027. The two raw rows matched the corresponding rows of the twenty-season run exactly.
+- Multi-seed aggregation was checked with two input worlds, including the 70% and KRW 10 billion boundaries and empty star cohorts.
+- The complete sample belongs in `artifacts/balance/2026-12-01.json` and `artifacts/balance/2026-12-01.md`. The harness updates those two files at each completed season. Result files stay local as directed by the repository status notes.
+
+## Sample result
+
+- Seed 1 completed all 20 seasons (2026–2045). JSON and Markdown were validated against the raw rows, retirement distributions, and anomaly cutoffs.
+- The cap ratio averaged 44.8% in 2026 and 65.0% in 2045.
+- Payroll below 70% of the cap was observed in 93 of 200 club-seasons. Cash of KRW 10 billion or more was observed in 4 club-seasons.
+- Peak cash was KRW 10.99 billion at 고양 스톰 in 2044.
+- The sample logged 2390 retirements, including 59 top-40 career-WAR retirees, and 916 contracts among 1037 FA market entrants.
+- This is a single-seed sample. No gameplay source, deployment configuration, or release was changed.
+# Handoff
+
+## 2026-12-01 — Engine substitutions and bunt rulings
+
+- Branch: codex/engine-rules, based on engine-1201 at e36db4a. Engine commit: b5f8b62.
+- Fixed manual pitcher eligibility, false emergency substitution reports, empty-base bunt outs, bunt-hit advancement in reconstructed innings, squeeze earned-run reconstruction, and home-plate squeeze fielding and scoring.
+- Verification: all six new cases failed against the original engine and passed with ONLY="엔진 결함 12-01". ONLY="감독 모드 11-25" passed 6 cases, ONLY="승계" passed 16, and the pitch and commentary tests passed 17.
+- Static check passed. Full new-game state and main RNG matched the e36db4a engine (1,511,372 draws and the same next value). Rebuilt index.html and dist/engine.js.
+- Browser playthrough and a full-season simulation were outside this verification. No merge or deployment.
+
+## 2026-12-01 — Season and postseason recovery
+
+- Branch: codex/engine-rules. Engine commit: e2a5f16.
+- Preserved retry queues across snapshot failures, assigned stable IDs to legacy retries, retried regular-season close atomically, and shared wild-card advancement rules with save recovery.
+- Verification: ONLY="시즌 진행 결함 12-01" passed four new cases. #528, #546, #548, #566, PS원자정상, and PS원자재시도 passed 11 cases total. ONLY="11-09b" passed 13. Static review and full new-game state/RNG baseline passed.
+- Ran the real-career spectator path using seed 1201 and advance("day"). The final engine recorded 720 regular-season games (144 per club), 18 postseason games, the same winner and series results as the original engine, season settlement, and FA close on 2027-01-25.
+- The full-season run disabled pitch-by-pitch replay storage. Browser playthrough and other seeds were outside this verification. Rebuilt the tracked HTML. No merge or deployment.
+
+## 2026-12-01 ? Three-seed rain and save/resume verification
+
+- Branch: codex/engine-rules. Engine commit: 199addd.
+- Resuming after the first game of a regular-season makeup doubleheader could drop the second game's rest adjustment and admit a third game that day. Resume now includes already committed games when allocating slots.
+- Added two rule tests under ONLY="Rain resume 12-01" for the interrupted makeup doubleheader and a postseason rainout carried through reload to exactly one completed game. The doubleheader test failed on the previous engine and passed after the fix.
+- Real-career spectator runs used seeds 1201, 1202, and 1203, with engine day advancement and no pitch-by-pitch replay storage. Resumed from persisted JSON immediately after the first regular rainout on the rebuilt engine. Saved and reloaded again during the postseason, after postseason rain where applicable, and during open free agency. Reloads preserved standings, schedules, rain, the FA pool and results where present, and the seeded RNG.
+- In Chrome, saved a seed 1202 postseason rainout to an actual local slot, reloaded the page, verified the recovered league state, and advanced one day. No browser errors or deployment.
+
+| Seed | Regular games | Regular rainouts | Postseason games | Postseason rainouts | FA close |
+|---|---:|---:|---:|---:|---|
+| 1201 | 720 | 38 | 18 | 2 | 2027-01-25 |
+| 1202 | 720 | 36 | 14 | 1 | 2027-01-25 |
+| 1203 | 720 | 35 | 15 | 0 | 2027-01-25 |
+
+All clubs played 144 regular-season games. The three run summaries matched the previous engine, including postseason series results and reload checkpoints.
+
+Checks passed: static, full new-game state and main RNG (1,511,372 draws), Rain resume 12-01 (2), season progression 12-01 (4), rain scheduling (8), #546 (1), postseason scheduling (7), and postseason atomic retry (2). Rebuilt index.html and dist/engine.js. The full rule suite was outside this run.
+
+## 2026-12-01 ? Match replay and simulation consistency
+
+- Branch: codex/engine-rules. Change commit: f2f6aa1.
+- Give synthesized audio and visual effects private random streams, include pickoff and other runner-advance throwing or fielding errors in the replay totals, and resolve 3D scoreboard names from the game record. The end card now uses the same team error total as the box score, including pitcher errors.
+- All three browser regression checks reproduced on the previous build and passed on the new build. Chrome also passed check-match.cjs at six viewport sizes with WebGL disabled. The scoreboard data was tested directly.
+- The standard full build did not finish during verification. Rebuilt index.html with the four changed UI modules, verified the existing engine bundle matched dist/engine.js, and reused the unchanged embedded 3D bundle. Parsed the updated UI bundle. Static and full new-game state/main RNG baseline checks passed. No deployment.
+- Rule checks passed: ONLY="감독 모드 11-25" (6), ONLY="투수 정보" (6), and ONLY="공별 기록" (6).
+
+## 2026-12-01 — WebGL replay controls
+
+- Branch: codex/engine-rules. Change commit: eea2054.
+- On the previous build, pausing while a scored play was being announced reverted the visible score from 1-0 to 0-0. Playback now advances its cursor past a committed play when pausing or changing playback mode, and canceled animation callbacks are bound to their original scene. A new next-inning control seeks to the first recorded event of the following inning and pauses there.
+- Rebuilt the HTML with the changed UI modules. The engine and embedded 3D bundle were unchanged. Static and new-game state/main RNG baseline checks passed.
+- The new browser test uses a native simulation fixture with 70 recorded events and Chrome WebGL on an Intel Direct3D 11 renderer. It covers pausing during pitches and after scoring, resuming, and skipping under active playback with a pending callback.
+- Full WebGL playback reached the final card through the normal replay loop. The recorded 2-0 score, 6-2 hits and 0-1 errors matched the 3D board after all 70 events. The renderer recorded 5,006 frames and 48 field camera shots. The full-game test accelerated animation time. The active-skip controls test, check-match.cjs at six viewport sizes, and the two targeted rule cases for pitch-record RNG and walk-off runner movements also passed. No deployment.
+
+## 2026-12-01 — Batting motions and follow-through grip
+
+- Branch: codex/engine-rules. Change commit: 63cc5eb.
+- Retargeted the four owner-supplied FBXs to the existing player rig. Added two swing variations, one alternate stance, and one walk-in clip. The plate-appearance key chooses the swing without touching the simulation RNG. The walk-in is used for selected first appearances in full replay.
+- A right-handed hitter carries the bat in the left glove throughout the swing, with the right hand supporting the bat until contact. Switch hitters use the mirrored rig. Running or a home-run bat flip waits for the swing follow-through.
+- Full HTML and 3D build completed. Static, full new-game state and main RNG, and the pitch-record RNG rule check passed. The new Chrome WebGL batting test verifies all three swing choices, 30 right- and left-handed poses, the alternate stance, and the walk-in. The previous build failed the left-hand grip assertion.
+- Normal Chrome WebGL playback reached the end after all 70 recorded events with a 2-0 score, 6-2 hits, and 0-1 errors matching the box score. It rendered 5,184 frames. No deployment.
+
+## 2026-12-01 — Broadcast crowd and fielding continuity
+
+- Branch: codex/engine-rules. Change commit: a9c122e.
+- Separate the crowd reaction from audio gain. Deep balls trigger a low-key anticipatory response. A confirmed homer or deep catch resolves it for the batting or fielding side, and ordinary hits and scored runs get different intensities. Attendance, colors and movement now use the same location for overlapping crowd meshes.
+- Tie delayed outfield pursuit and pickup audio to the current scene. Scene changes clear crowd and dugout reactions.
+- References for the timing and contrast between air time and the outcome. [Freeman walk-off field view](https://www.mlb.com/video/field-view-electric-crowd-reaction-of-freeman-s-slam) and [Mullins warning-track catch](https://www.mlb.com/news/cedric-mullins-robs-homer-hits-game-winning-homer-vs-mariners).
+- Full HTML/3D build, static checks, the new-game/main RNG baseline, and the walk-off runner movement rule check passed. The original build completed the 70-event full-game playback with the recorded 2-0 score.
+- Chrome WebGL targeted checks used recorded away home-run and deep fly-out plays. Away crowd and dugout reacted while muted, the defending side reacted after the catch, and inning skip cleared the previous reactions. The six-viewport dashboard check also passed.
+- The updated build also finished all 70 events in Chrome WebGL. Its 2-0 score, 6-2 hits, and 0-1 errors matched the recorded box score. No deployment.
+
+## 2026-12-01 — Between-pitch replay records
+
+- Branch: codex/engine-rules. Change commit: 691130f.
+- The old WebGL replay assigned a home-plate tag to the third baseman, left multiple runners stationary on a wild-pitch advance, left a picked-off runner on base, and showed the reliever before a change at the first recorded event. All four reproduced in the new regression fixture on the previous build.
+- Replay now animates the catcher tag at home, moves every recorded runner, removes picked-off runners, and uses the recorded starter until the incoming reliever enters. The plays commit to the score and base displays at the same time.
+- The first fix exposed a second scene synchronization bug. A runner model could retain a queued exit from the previous play after a seek and overwrite the recorded movement. Scene reset now clears exit timings and the old visibility state.
+- Full HTML build, static checks, and full new-game/main RNG baseline passed.
+- Chrome WebGL regression passed all five cases using controlled replay rows on a native game fixture. The basic dashboard passed six viewport checks. The rule check for caught stealing and pitcher outs passed.
+- The final build completed all 70 recorded events in Chrome WebGL. Both score displays matched the box score at 2-0, with 6-2 hits and 0-1 errors. No deployment.
+
+## 2026-12-01 — Completed-play dashboard consistency
+
+- Branch: codex/engine-rules. Change commit: 67ac9ce.
+- Reproduced four issues in Chrome WebGL on the previous build. The inning-by-inning totals lagged after a run, switching the roster brought back the last pitch and overwrote the result, the 3D board capped the third out at two, and the runner name appeared in the pitcher slot on a steal.
+- Update the dashboard from the committed play immediately. A result snapshot preserves the current offensive half and excludes substitutions from the next play. The roster toggle redraws only the roster. Use the active pitcher for the corner scorebug and show the actual third out on the physical board.
+- Full HTML and 3D build, static check, and pitch-record RNG rule check passed.
+- The four Chrome WebGL transition assertions now pass. The five prior baserunning and pitching-change assertions, six-viewport dashboard checks, and the full new-game state and main RNG baseline also passed.
+- The final build also played all 70 events in Chrome WebGL. The 2-0 score, 6-2 hits and 0-1 errors matched the game record. No deployment.
+
+## 2026-12-01 — Extra innings and final replay records
+
+- Branch: codex/engine-rules. Change commit: 091faeb.
+- Reproduced four issues before the fix. Text playback skipped only half an inning. The physical board hid inning columns after the twelfth. Partial replay data left the final innings, hits and errors inconsistent with the saved summary. The final indicator still showed the running-broadcast label.
+- Share the next-inning rule, render up to 15 actual columns with a rolling window in longer games, and use the authoritative saved score, inning totals, hits and errors only after the replay ends. The score-flow endpoint and the hits-by-inning chart now match the final record.
+- Full HTML and 3D build, new-game state and main RNG baseline, and walk-off runner movement rule check passed.
+- Targeted Chrome tests passed for 15th and 18th inning columns, the archived partial replay fallback and graphs, and text navigation. Previous transition and six-viewport dashboard checks also passed.
+- The final build completed all 70 replay events in Chrome WebGL. Final score 2-0, hits 6-2, and errors 0-1 matched the box score. No deployment.
+
+## 2026-12-01 — Situational player reactions
+
+- Branch: codex/engine-rules. Change commit: 788240e.
+- Add an original pitcher fist pump after a scoreless, inning-ending strikeout with a runner in scoring position and the score within two runs. After a triple or a qualifying double, the batter-runner settles on the recorded base and raises a hand toward the batting team's dugout. Doubles use scoring, late close-game context or a deterministic replay hash to limit repetition.
+- Reactions start after results commit, during the existing caption time. The moving camera gives a brief close-up. Fixed-camera mode keeps its view. Skips clear the animation, and game-ending celebrations take priority.
+- References for the moment and direction: [Castillo's inning-ending strikeout](https://www.mlb.com/news/luis-castillo-throws-seven-scoreless-innings-against-pirates) and [Boston's dugout-facing reaction after a double](https://www.mlb.com/redsox/news/red-sox-hit-celebration-roman-anthony-tiktok).
+- Full HTML/3D build, static check, new-game state and main RNG baseline, and the rule filter `투구 기록 생성은 경기 난수` passed. Chrome WebGL `--reactions` passed with controlled replay rows using a seeded game roster. It verifies the committed result, planted feet and hand lift, safe base, dugout-facing pose, fixed-camera setting and seek cleanup. Broadcast viewport checks passed at 1366×768 and 390×844.
+- The full Chrome WebGL replay passed pause/resume, inning skip and all 70 recorded events. The final score was 2-0, with 6-2 hits and 0-1 errors, matching the box score. No deployment.
+- The broad viewport scan reported clipped select controls in `staff:scouts` at 390×844. Both controls also clipped in the parent build under the same focused viewport check.
+
+## 2026-12-01 — Defense, baserunning and broadcast variety
+
+- Branch: codex/engine-rules. Change commit: da71744.
+- Add seven situation-driven reaction clips: outfielder shows the secured glove, catcher shows the ball after a home tag, receiving fielder acknowledges an inning-ending double play, runner brushes off dirt after a steal, pitcher looks toward a late home run, and batters react differently after a called or swinging strikeout. Keep late strikeout batters visible through the result caption. The shared close-up entry point respects the fixed camera.
+- Turn suitable recorded double plays after a sliding infield pickup. A fielder who ranged away from first can carry momentum and turn through a reverse-direction throw. Charging outfielders can slide into a low catch. On eligible shallow air singles, two outfielders and a middle infielder converge, the ball drops between them, and backup fielders stop at staggered points.
+- Animate pursuit, pickup and recovery throw after a fielding error. A throw on a recorded runner out starts from the actual recovering fielder. Add hook and head-first slides to running plays, using the arrival window at the selected playback speed. Highlights can include late double plays and close or home steal attempts.
+- Reviewed all three owner-supplied Honeycam clips for the view of the full infield and continuity of pickup, relay and baserunning. Other references: [OOTP replay documentation](https://wiki.ootpdevelopments.com/index.php?title=OOTP_Baseball%3AScreens_and_Menus%2FLeague_Menu%2FScores), [MLB The Show 26 presentation](https://blog.playstation.com/2026/02/03/mlb-the-show-26-gameplay-revealed/), [Swanson's reverse throw](https://www.mlb.com/cubs/video/shota-imanaga-in-play-out-s-to-geraldo-perdomo-dpup6n) and [three-fielder convergence on a shallow hit](https://www.mlb.com/cut4/chris-carter-drops-double-in-between-three-white-sox-fielders/c-129720972).
+- Full HTML and 3D build, static check and new-game state/main RNG baseline passed. Rule filters `투구 기록 생성은 경기 난수`, `도루 실패로 잡은 아웃` and `끝내기 주자 이동이 중계 기록과 같으며` passed.
+- Chrome WebGL `--situational-reactions` and `--fielding-motions` passed. They use controlled play rows with a seeded real roster and exercise all seven new reaction clips, six fielding or running situations, results, highlights, fixed camera and seek cleanup. The 1366×768 and 390×844 broadcast viewport checks passed.
+- Full Chrome WebGL replay passed pause/resume, inning skip and all 70 plays. The 2-0 final score, 6-2 hits and 0-1 errors matched the record. The `--baserunning` check also passed home tag, multi-runner advances, pickoff, seek and opening pitching change. No deployment.
+
+## 2026-12-01 — More fielding and runner variants
+
+- Branch: codex/engine-rules. Change commit: b855bb7.
+- Select a leaping catch on a recorded fly out near the fence and a diving stop on suitable lateral infield ground-outs. Add the low catch and one-bounce ball path for a first-base scoop, plus pitcher coverage when the first baseman ranges away from the bag. The animations use the existing player rig.
+- Wait for the actual catch before releasing the scoring runner on a recorded sacrifice fly. Allow second baseman or shortstop coverage on second-base steals and vary the runner between feet-first, headfirst and hook slides.
+- Baseball references: [leaping catch and diving stop](https://www.mlb.com/news/michael-bourn-makes-leaping-catch-at-wall/c-148802584) and [first-base scoops](https://www.mlb.com/glossary/positions/first-baseman).
+- HTML and 3D build, static check, new-game state/main RNG check, the rule filters `끝내기 주자 이동이 중계 기록과 같으며` and `도루 실패로 잡은 아웃`, and 1366×768 / 390×844 broadcast viewport checks passed. Chrome WebGL `--fielding-motions` verified all six new situations using controlled play records. It also verified the existing sliding double play, reverse throw, outfield slide, bloop, error recovery, third-base slide and seek cleanup.
+- Full Chrome WebGL replay passed pause/resume, inning skip and all 70 events. The final 2-0 score, 6-2 hits and 0-1 errors matched the game record. No deployment.
+
+## 2026-12-01 — Unified broadcast HUD and batter readiness
+
+- Branch: codex/engine-rules. Change commit: 4aba7c4.
+- The previous HTML never showed the existing runner name list at the reviewed PC and mobile widths. It also duplicated team scores, outs, and pitcher information. The header now displays a single score and B/S/O, three visible base slots with runner names, and one compact matchup row. The latest pitch and replay controls sit below the field. Pitch location and history open from the pitch-detail control. The lineups and player detail cards default to closed and respect explicit preferences.
+- The supplied batting frames matched a backward gaze in the alternate stance and early portions of the imported swings. The alternate stance also leaned roughly 35 degrees. Limit excessive torso lean in readiness, line up the gaze with the mound, and ease back into the swing tracking after the load.
+- HTML and 3D build, static check, full new-game state/main RNG check and rule filter `투구 기록 생성은 경기 난수` passed. Chrome tested the HUD at 1366×768, 390×844 and 844×390 with both 2D fallback and WebGL. Tests assert zero to three named runners, scoreboard and third-out agreement, viewport fit, and the optional pitch view. The pitch history/old-save checks and WebGL `--transitions` also passed.
+- WebGL `--batting` passed 30 readiness samples across both handednesses, two stances, and three swings. It also checked the lead-hand grip at 30 swing frames, trail-hand release, and the walk-in clip.
+- Full Chrome WebGL replay passed all 70 events, pause/resume, and inning skip. The 2-0 score, 6-2 hits and 0-1 errors matched the saved record. Two local screenshots under `artifacts/hud-review/` show the final desktop and portrait layout. No deployment.
+
+## 2026-12-01 — Desktop field HUD and scoring graphics
+
+- Branch: codex/engine-rules. Change commit: 7d3867f.
+- Desktop defaults to compact away and home lineups. One score/count/runner/matchup HUD sits inside the field at top left. It includes the batter's game line and the pitcher's innings, strikeouts and pitch count. On mobile and when switching to records, move the same DOM nodes back to the header.
+- Update the scoring team's number and display a short home run or scoring notice from the committed score difference. Seeking clears the notice and reads the score from the requested play.
+- HTML/3D build, static check, new-game state/main RNG and rule filter `투구 기록 생성은 경기 난수` passed. Chrome WebGL `--crowd` confirmed a recorded away homer kept the pre-play score during ball flight, then updated the physical board and HUD with the matching run delta. `--transitions` verified ordinary scoring, the third out and seek cleanup. The 2D/WebGL HUD check passed 1366×768, 390×844 and 844×390 including lineup toggles, named runners and pitch details. No deployment.
+
+## 2026-12-01 — Broadcast field corners and contact data
+
+- Branch: codex/engine-rules. Change commit: 20e27cd.
+- Based on the owner's supplied broadcast images, place the game type, batting slot, historical season average, pitcher line, scoreboard, numerical count and occupied-base diamond in a custom lower-left PC HUD. The three named base slots remain visible.
+- Place the catcher-view strike zone in the lower right. On contact with a stored physics record, show recorded exit speed, launch angle, distance to the recorded point and a miniature landing/fielding plot. Seeking clears the contact card. Mobile keeps the pitch chart in its optional panel.
+- HTML/3D build, static, new-game state/main RNG and `투구 기록 생성은 경기 난수` passed. Chrome `--crowd` verified a real recorded home run's in-flight metric values and score commit, plus seek cleanup. The pitch-record browser check and both renderers' HUD checks passed at 1366×768, 390×844 and 844×390. Local captures `broadcast-corners-pc.png` and `broadcast-contact-pc.png` show the two states. No deployment.
+
+## 2026-12-01 — Light scoreboard and persistent pitch location
+
+- Branch: codex/engine-rules. Change commit: 976ac50.
+- Use a compact light scoreboard with team-color rows and a muted translucent pitch overlay. Keep the outlined, numbered last-pitch marker in the rightmost strike-zone panel when contact analytics appear beside it. The marker uses the stored coordinates. Extreme locations stay visible at the outer plot edges with the original coordinates available in the DOM.
+- HTML and 3D build, static check, new-game state/main RNG and `투구 기록 생성은 경기 난수` passed. Chrome `--crowd` verified that the real home-run frame shows both the contact metrics and the visible final pitch at its recorded coordinates. The pitch/old-save check and HUD checks passed at 1366×768, 390×844 and 844×390. No deployment.
+
+2026-12-01 | codex/engine-rules | 9fbdc8a. Broadcast HUD uses primary club colors, B/S/O lamps and base occupancy. Pitch tracking switches only after a recorded HR is scored. Passed static, start-world/RNG baseline, ONLY="투구 기록 생성은 경기 난수", check-pitches, check-cast-portrait-hud (2D/WebGL, three sizes) and check-match3d-playback --crowd. Local only.
+
+2026-12-01 | codex/engine-rules | 70d38a7. PC reference HUD: 160x126 score, 148x188 speed/zone graphic. Layer opacity visually estimated from flattened JPEGs. Static, new-world RNG, pitch RNG rule, portrait HUD 2D/WebGL and check-pitches passed. Concurrent first check-pitches run failed the fixed-delay detail-return assertion; standalone rerun passed. Local only.
+
+2026-12-01 | codex/engine-rules | fc796c7. PC count lamps 9px, inning 20px with 9px arrow, numbered pitch marks 18px with bold 12px text. Verified local Chrome screenshot, 2D/WebGL HUD at three sizes, static, world/RNG and pitch RNG rule. No deploy.
+
+2026-12-01 | codex/engine-rules | 5f6b205. Click scoreboard to open current game data or pitch tracker to inspect all revealed pitches with location. Fixed fallback retry-button overlap, and synchronized the detail-return test with content readiness. Passed static, start-world, pitch RNG rule, check-pitches and HUD in 2D/WebGL at three sizes. Local only.
+
+2026-12-01 | codex/engine-rules | eeac629. Reduced background opacity on desktop score, pitch/contact, score notification and commentary overlays. Verified WebGL screenshot, HUD 2D/WebGL at three sizes, static, world/RNG and pitch RNG rule. Local only.
+
+2026-12-01 | codex/engine-rules | 5cf93e9. Grouped available broadcast view controls and removed the scoreboard zoom button. Verified WebGL screenshot and state, fallback/WebGL HUD at three sizes, static, world/RNG and pitch RNG rule. Local only.
+
+2026-12-01 | codex/engine-rules | 8aece7e. Solid settings menu, lower opacity 3D caption backgrounds including home run animation. Verified Chrome screenshot, 2D/WebGL HUD at three sizes, static, world/RNG and pitch RNG rule. Local only.
+
+2026-12-01 | codex/engine-rules | 475cf26. Opaque commentary row between field and pitch dock, including home run flash. Passed geometry regression on three sizes in 2D/WebGL, --crowd home run, static, start-world and pitch RNG rule. Local only.
+
+2026-12-01 | codex/engine-rules | ddfdfd1. Cast-only subheader removal adds 32px of field at 1366x768. Opaque score bug and live AB/H for both lineups. Passed static, start-world, pitch RNG and HUD 2D/WebGL at three sizes; screenshot verified. Local only.
+
+2026-12-01 | codex/engine-rules | 2a9053c. Both field lineups now show order, position, name and live batting line; full name available on hover. Passed static, start-world, pitch RNG and HUD 2D/WebGL at three sizes. Local only.
+
+2026-12-01 | codex/engine-rules | 917d149. Applied bat-body clearance across stance/swing clips after pose corrections, with trail elbow clearance. Both sides sampled every 0.08s: 92 intersecting poses before, zero after. Passed --batting (including grip/release), portrait HUD 2D/WebGL, static, start-world and pitch RNG rule. Local only.
+
+2026-12-02 | codex/engine-rules | 67338d9. Recorded short infield singles keep the pickup location and play the throw to first, with pitcher coverage for 1B. Regression failed on old build and passed on final WebGL --fielding-motions; static, world/RNG and pitch RNG passed. Portrait audit in one new game: 616 club players, 295 distinct assigned faces. No deploy.
+
+2026-12-02 | codex/engine-rules | c41646b. High-school player details use adult portraits from six generated faces and 60 existing professional photos, styled with fictional school uniforms. Stable identity through actual draft selection and converted member IDs. Chrome checked all 58 schools and 66 source faces plus cropped before/after images. Static, start-world and amateur record draft filter passed. Local only.
+
+2026-12-02 | codex/engine-rules | 13b1c6e. No lettering on school/pro portrait uniforms. 54 of 58 schools have at least one documented color, 36 have both; unverified fields use a neutral palette. References in HIGH-SCHOOL-UNIFORMS.md. Chrome verified the 58 school routes and Wonju preview, static, start-world parity and amateur draft filter passed. Local only.
+
+2026-12-02 | codex/engine-rules | 30e5a9c. Replaced six generated school portrait sources with deeper cap fit and preserved luminance through cap and fabric recoloring. Existing 60 source poses remain in the rotation. Verified browser comparison against active domestic roster photo, static, start-world and amateur draft filter. Local only.
+
+2026-12-02 | codex/engine-rules | 761ebc5. Adds 12 adult amateur photos to AM_FACES (78 school source identities total) and ports the school roster and profile photo slots from 0fabfcb. When merging engine-1201, keep the one AM_FACES fallback after face6Src so the school uniform path wins. Preserve school and college metadata on the roster portrait descriptor. Chrome verified 58 schools, 78 source IDs, a draft selection, and roster/profile rendering at desktop and mobile widths. Static, start-world and amateur draft rule filter passed. Local only.
+
+2026-12-02 | codex/engine-rules | dc3af4b. Added 288 generated adult portrait assets (366 total). Saved roster-aware assignments prioritize unused school slots and least used league slots. Chrome counted 1,512 players at 58 schools, zero within-school repeats and 4–5 uses per source. Actual draft preserved the slot; a separate Chrome pixel check confirmed face pixels match across uniforms. Portrait unit checks, static, world/RNG and amateur draft filter passed. The combined browser flow hit a wait timeout after the allocation and draft assertions. Existing saves receive a balanced assignment on first use. Local only.
+
+2026-12-02 | codex/engine-rules | ae117a6, 24d2cd1, 23d6920. Added 64 foreign and Asian-quota portraits (544 total); pre-existing v27 identities frozen on load. Excluded 27 similar school sources after face-crop review, with saved non-excluded IDs untouched. Chrome checked 58 schools / 1,512 players / 339 sources without in-school repeats and actual foreign signing with identical face pixels and changed fabric. Portrait tests (5), static, and start-world/RNG passed. The broad overseas-return filter was stopped after passing cases; it was not used as a completion gate for the portrait UI. Local only.
+
+2026-12-02 | codex/engine-rules | local verification audit (commit containing this entry). No src changes or deployment. Fixed site v21/v23 metadata extraction on CRLF with two LF/CRLF regression tests, and repaired the playthrough harness to use the current delegation control and await asynchronous progression including confirmation.
+- PASS: static (10,797 declarations), full newGame/main RNG baseline (1,511,372 calls), engine build, rule filters 12-01 (18), PS원자 (8), 11-09b (13), 승계 (16). Site packaging and two new parser tests pass.
+- PASS: portrait browser suite 40 checks (signing, kits, identity, custom photos, actual save/reload), 2D/WebGL HUD at 1366x768 / 390x844 / 844x390, WebGL pause/resume/scoring/inning skip. Fielding planning: 12 games, 916 PA, 618 in-play. Full-storage IndexedDB fallback/reload/slot recovery/deletion pass.
+- PASS: actual Continue playthrough, 24 interactions per case. Phone seed 7 reaches 2026-04-26 (26 games), PC seed 3 reaches 2026-04-30 (28 games); reports, roster/profile navigation and actual save/reload pass with no page errors. This is not a complete season or exhaustive rule run.
+- Module suite on Node 26.13.1: 229 tests, 216 pass, 13 unresolved. An audit-only ESM path hook under artifacts was needed for Windows absolute imports; no assertions were altered. Remaining: missing bash (2), SQL CRLF comparisons (6; normalized SQL matches independently), workflow LF-only regex (1), Windows symlink privilege (1), missing cFieldStart in contact-timing fixture (1), old display-curve expectations in modules/cup-worker (2; owner-requested current curve confirmed). Do not report the module suite as green.
+- Local evidence: artifacts/validation-report.json, validation-*.log, validation-play-verified/*; intentionally uncommitted.
+
+2026-12-02 | codex/engine-rules | manual play review (commit containing this entry; reviewed build 4ac0cc5). Documentation only, no deployment.
+- Played through the real UI: new Gwangju game, manager appointment, Cody Johnson negotiation/signing, owner target, opening-game WebGL highlight playback to final (Changwon 4:1 Gwangju; H 9:4; E 0:1), pause/inning/score seek, player detail return, and save/reload. Final result and 0-1 standings survived. Captured console error/warn: none. Not every pitch was watched.
+- Reproduced open P2: foRec recommends USD 990k as minimum after agent quotes USD 980k; manual USD 980k signing succeeds. 67_delegate.js:62 adds 1.005 safety factor absent from foOffer. Difference KRW 14m in this case.
+- Reproduced open P2: data-view highlight replay (1st-inning Ju Jaehyeon HR) seeks and plays while remaining in data view; requires separate field-tab click. 40e_actions_cast_league_trade.js:17 does not switch view.
+- UX opinions: easy progression still requires discovering separate stop conditions; tall manager candidate cards impede comparison; patch popup precedes initial onboarding. These are not engine defects.
+- Evidence: artifacts/play-review-2026-12-02.md and play-review-2026-12-02-result.jpg (uncommitted). Two bugs remain unfixed. No src changes; previous static/world/rule results apply to the unchanged build, not a new test run. Scope is one PC game, not complete-season/mobile/animation coverage.
+
+2026-12-02 | codex/engine-rules | management play review (commit containing this entry; reviewed 448e4b5). Documentation only; no deployment.
+- Actual UI: continued Gwangju 2026-03-28 save, medical program/hospital approval and budget check, recovery-first training, scout focus additions, roster injury restriction, trade search/detail/offer/rejection. No page console warnings/errors captured. Mobile training width 390px has no document overflow.
+- New open P2: first weekly-plan panel is blank on PC/mobile; its only empty-state explanation is hidden by markHints (69b_week_plan.js:5, 23_trade_compare.js:128, 06_cast_misc.css:95).
+- New open P2: scouting headline 393 candidates, only 60 rows, all 60 unavailable in the broad SP search; no paging. The intentional top-60 disclaimer is also hidden by markHints (33g_rec_focus.js:23). Unavailable entries themselves are valid when the open-only filter is off.
+- New open P2: mixed-club trade search starts Lee Juntae, An Hyeonjun, Lee Jisu; detail navigation says 1/2 and next actually skips An to Lee Jisu. peopleGroup/peopleCapture/peopleInfo restrict captured lists to the selected player's club (07_relation_map.js:72-87).
+- UX only: high medical risk with no specific factors; unitless trade valuation 2208.6 vs 5.7; unclear remaining-attempt label; training mail wording. Do not count these as engine defects.
+- Evidence: artifacts/review-management-2026-12-02.md and review-management-training[-mobile].jpg. Three new defects remain unfixed; two prior gameplay issues remain. No src changes or new automated rule run. Scope is these UI flows, not full season/mobile coverage.
+
+2026-12-02 | codex/engine-rules | operations play review (commit containing this entry; reviewed b388ceb). Documentation only; no deployment.
+- Actual UI: Gwangju 2026-03-28, military application/reservation/cancellation, squad planning vs position diagnosis, academy purchase, indoor facility construction, budget changes. No captured console warn/error. Military next-opening count 59->58->59 passed; actual enlistment and facility completion dates were not advanced.
+- New open P2: academy purchase and current-level card omit recurring fee amounts (levels 1/2/3: KRW 80m/180m/300m yearly). Level 1 purchase showed KRW 300m, but acquisition funds fell 9202m->8858m while cash fell 4000m->3700m. Recurring-cost projection explains the extra reduction; not a double-charge claim. UI 97_spring_camp_ui.js:79-89 omits ACAD.y; engine 97_spring_camp.js:231 defines it.
+- New open P2: facility cash route does not disclose its actual cash/owner-budget split. Actual indoor project 4000m used cash 3700m plus 300m owner budget, leaving cash 0 and support room 4858m. Label 61_fac_routes.js:5 says cash; guard 41_guard_boot.js:46 lists balances but no split. spendPay in 94_second_draft.js:36 intentionally books the remainder to etc. This is misleading disclosure, not broken accounting or bypass of special capital-investment approval. Zero-cash weight-room purchase dialog also reproduced, then canceled.
+- Improvement, not counted as confirmed engine defect: current CF Jo Dogyeong (60 overall, CF comparison 55) is excluded from plan candidates, which show Lee Seungho 38 and weak starter. planCol/candidates require main/sub position >=50 experience, whereas makeLineup allows same-outfield conversion. Show current players and conversion options separately. Funding-card season-spend label also excludes facility capital expenditures; narrow the label or add separate investment spending, do not double-book costs.
+- Evidence: artifacts/review-operations-2026-12-02.md and review-operations-{academy,funding,plan}.jpg (uncommitted). Seven open UI issues across all three reviews; no fixes. No new automated tests on unchanged src. Test save now has academy level 1 and indoor construction, cash 0 / funds 4858m; military booking, academy level 2 and weight project were canceled.
+
+2026-12-02 | codex/engine-rules | expanded review (commit containing this entry; reviewed 19af268). Documentation only; no deployment. Five additional P2 findings, twelve open across review batches; no fixes.
+- UI reproduced: coach role menu refuses Kim Jihan -> farm pitching because Ji Seongjae dislikes the reverse move, but separate promotion confirms and swaps both. Salary 115m->130m. promoteTerms in 24_coaches.js:153 does not share preference guards from 89e_coach_role_pref.js:37-45.
+- Isolated production-function reproduction: A moves pc->bc; A's direct next move is refused by rmY, but unmoved C can swap into A's role, moving A to ap again in 2026. coachMoveTerms checks c.rmY but not old.rmY. Equal-skill same-level fixture; real preference/terms/mutation functions, side-effect helpers stubbed. Not claimed as a UI reproduction.
+- UI reproduced: Han Geonho extension requires >=2 years. Select 1 year then demand autofill: it still writes 1 year/2085m and calls that the agent demand. Submission refuses duration and consumes a round (3->2). 54_contract_neg.js:12 and 40a_actions_core.js:85 preserve selected years rather than making the minimum valid demand.
+- UI and isolated function reproduced: Josh Williams AAA current line has g=0 with outs=1 (0.1 IP). ovsPart in 35a_ovs_league.js:171 independently rounds games/outs; valid g=62, outs=198, fraction=1/162 reproduces it.
+- UI reproduced: Gwangju 0-1 is joint 6th in header/performance, 9th in standings and analysis prose. rankOf uses live tied ranks; 16_league.js:206 and 34b_staff_fm.js:77,92 instead use array index+1.
+- Evidence: artifacts/review-expanded-2026-12-02.md, review-expanded-*.jpg, review-expanded-repro.cjs/json. `node artifacts/review-expanded-repro.cjs` reproduced two defects, not a passing regression suite. No captured console warnings/errors; no new static/world/full-rule run on unchanged src.
+- Test save remains March 28: coach promotion applied, Josh watched, Han has one rejected offer, Chae waiver application pending March 29, bank loan 1000m taken (cash 1000m / funds 5492m). Auto approval rejected the attempted 333m early repayment as an unauthorized costly action; it was not executed or bypassed. Repayment/settlement and waiver resolution remain unverified.
+
+2026-12-02 | codex/engine-rules | authorized loan prepayment follow-up (commit containing this entry; reviewed baed5db). Owner explicitly approved the previously blocked simulated repayment. No source changes or deployment.
+- Actual local game UI: paid 333m on the 1000m bank loan on March 28. Cash and outstanding principal both 1000m->667m; projected interest 25m->17m; available funds 5492m->5167m; bank room 9400m->9733m. Next settlement principal remains 333m.
+- Reloaded page, continued saved game and reopened finance/loans: all resulting values persisted, with no captured console warnings/errors. Earlier repayment blocker is resolved.
+- loanRepay (19b_fin_report.js:84-86) reduces bal/cash; loanDue (:88) keeps the original annual principal until the remaining balance is smaller. This payment does not exempt the next instalment. No new confirmed defect added; actual annual settlement and accrued interest after elapsed days remain unverified. No fresh automated suite on unchanged src.
+- Evidence: artifacts/review-loan-prepayment-after.txt and review-loan-prepayment-reloaded.txt. Test save remains 2026-03-28 with cash/principal 667m, funds 5167m; earlier review changes remain.
+
+2026-12-02 | codex/engine-rules | extended season play review (commit containing this entry; reviewed ef3299c). Documentation only, no fixes or deployment. Detailed reproduction/source references: REVIEW-LONG-PLAY-2026-12-02.md.
+- Real UI advanced the existing Gwangju save March 28 -> November 5: waiver acquisition, recovery, rain postponements, September draft (8 selected / 3 skipped), facility completion, all 144 regular games (72-68-4, fifth), wildcard 2-0, semi-playoff elimination 1-3, league champion November 3 and annual settlement November 5. Real 3D broadcasts checked with pause/inning/end seeks; not every pitch watched.
+- Four additional confirmed issues (16 open total): P2 important-notification row disappears on read before its article is shown; P2 expired extension still advertises two offers and enabled submission; P2 opponent preview truncates to 40 games before filtering, falsely saying no schedule; P3 college fourth-year decline labeled third-year decline. All have UI observations and isolated production-function reproductions. No fixes in this review.
+- Annual settlement and actual reload passed: cash/principal 667m -> 334m, instalment 333m, interest 18m, operating deficit 4339m covered by owner; next interest forecast 15m. Earlier annual-settlement verification gap is resolved. Last captured browser warning/error list empty.
+- Clarification: military reservation cancellation restored the previous Sangmu application, so the April result is expected. Postseason MVP and today's player use box-score versus WPA scoring; different winners are not counted as an engine defect.
+- `node artifacts/review-long-repro.cjs` reproduced four existing bugs (not regression passes); evidence in review-long-*.txt/jpg/json, intentionally uncommitted. No fresh static/world/rule/build suites on unchanged source. FA deadline, January rookie joining, multiple seeds and new mobile coverage remain unverified. Test save is November 5 after settlement/reload.
+
+2026-12-02 | codex/engine-rules | winter play review (commit containing this entry; reviewed e83d59d). Documentation only; no fixes or deployment. Details: REVIEW-WINTER-PLAY-2026-12-02.md.
+- Owner approved local test-save changes after automatic approval blocked the simulated Lee Dohyeong acquisition confirmation. Block resolved. Continued actual UI November 5, 2026 -> February 9, 2027: Oh Siu quick bid/counter/final offer/signing (4 years, 685m/year), Han Geonho departure, Lee Dohyeong compensation pick, protected 25, Kim Jihyeok sent as compensation; Seo Wonhui development signing; salary batch and existing delegation through January closure.
+- Eight drafted rookies joined January 1. Four age-limit enlistments completed: Yun Juhwan, Lee Ijun, Park Junu, Son Donggyu; military total five. Formal roster/opening projection both 62/68, development 1/15. FA closed with 18 recorded contracts out of 19 announced; last two incumbent contracts January 25. Final unsigned player's disposition not independently reconciled.
+- Five new issues (21 open total): P2 compensation default sort leaks hidden true overall; P2 holdout demand acceptance skips salary-cap approval; P2 FA terms editor replaces existing simple bid with demand; P2 next agent report can be scheduled after decision deadline; P3 clipped mail subject splits the first body word. Source references and suggested regression cases in the review. Cap bypass is isolated production-function reproduction, not a live-save exploit.
+- `node artifacts/review-winter-repro.cjs` reproduced all five current defects (not passing regression tests). Evidence review-winter-*.txt/cjs/json intentionally uncommitted. Real reload preserved February 9, payroll 8463m / cap payroll 7704m, Oh's contract and salary closure; final captured warn/error list empty.
+- Fresh checks: `node tools/check-static.js` -> problem-free, 10797 declarations; `node tools/check-foreign-market-baseline-1124.cjs` -> PASS full newGame state and main RNG match main16c369cd (1511372 calls). Node localStorage experimental warning only. No src/build/rule changes; no full logic suite, new mobile coverage or three-seed run. Live holdout/arbitration paths remain unverified.
+
+2026-12-02 | codex/engine-rules | spring/opening review (commit containing this entry; reviewed e9606fc). Documentation only; no fixes or deployment. Details: REVIEW-SPRING-PLAY-2026-12-02.md.
+- Authorized local UI advanced February 9 -> March 28, 2027: camp closure (first team 1-3, futures 0-3-1), foreign negotiation rejection, exhibition period and opening two games (1:17 loss, 8:4 win). Reload preserved date and results, 2 played / 142 remaining. Captured final browser warnings/errors empty. Individual exhibition box scores not reconciled.
+- Four new findings (25 open total): P2 foreign preview says signable below minimum package and consumes a rejected attempt (live UI); P2 AI replacement releases incumbent before package rejection; P2 automatic independent-club camp booking ignores unpaid commitments; P3 extension-demand mail labels last-season fallback as this-year record (live UI). AI replacement and independent-club cases reproduced with extracted production functions and documented stubs, not live saves.
+- `node artifacts/review-spring-repro.cjs` reproduced three defects (not fixed regression passes); foreign preview verified by actual submission. Evidence review-spring-* remains uncommitted. Fresh static PASS (10797); world/RNG baseline PASS main16c369cd (1511372 calls). Node localStorage experimental warning only. No source/build/rule changes, full suite, new mobile check or multiple seeds.
+
+2026-12-02 | codex/engine-rules | roster/recovery review (commit containing this entry; reviewed 7ca9c1b). Documentation only, no fixes/deployment. Details: REVIEW-SEASON-ROSTER-2026-12-02.md.
+- Actual authorized local UI March 28 -> May 1, 2027: 30 games, 13-17, seventh. Inspected injuries/recovery and entry management; Yun Sinu returned in April, 19 first-team innings by May 1. Registered development player Seo Wonhui formally on May 1; current/next-opening roster 62 -> 63, development 1 -> 0, first-team stayed 29. Reload preserved date/counts; final captured warnings/errors empty.
+- Three new P2 defects (28 open total), reproduced in full production-engine fixtures without helper stubs: completed exposure hides injury losses still held by annual growth cap; AI development promotion admits a 69th next-opening player while manual promotion rejects; third-squad share credits pre-call-up appearances against the latest demotion window. These exact edge cases were not observed in the live UI save.
+- Fixed-seed `node artifacts/review-season-repro.cjs` reproduced all three existing bugs, not fixed regression passes. Script/JSON/UI evidence review-season-* uncommitted. Fresh static PASS 10797; world/RNG PASS main16c369cd, 1511372 calls; `ONLY="[3군 11-25]" node tools/check-logic.js` 4/4 PASS (existing cases miss re-demotion history). Node localStorage warning only. No source/build changes, full suite, mobile or multi-seed season run.
+
+2026-12-02 | codex/engine-rules | training/fielding/contract review (commit containing this entry; reviewed 9347221). Documentation only; no source fixes or deployment. Details: REVIEW-TRAINING-FIELDING-2026-12-02.md.
+- Six new P2 findings, 34 open total: season fielding drops PB/PK; focused training grows during boycott; stale club training commands silently reject an identical new request; hit-and-run LD double play records an extra putout; SNT funds gate requires nonexistent compensation; mid-inning defensive replacements inherit predecessor innings.
+- Complete production engine, fixed seed 20261202. Twelve ordinary games produced PB/PK; one manager substitution game confirmed 0 vs 1 out for the outgoing LF and 27 vs 26 for the replacement; fourth hit-and-run game showed 25 PO vs 24 outs. Other cases use controlled state with real production functions, no helper stubs. UI save untouched (May 1, 2027).
+- Final node artifacts/review-training-fielding-repro.cjs reproduced all six existing defects, not corrected-behavior passes. Source checks PASS: static 10797; baseline main16c369cd / 1511372 calls; ONLY="[카페 11-23 사인 앤 트레이드]" 1/1 and ONLY="[수비 기록 11-22] 경기마다" 1/1. Node localStorage experimental warning only. Early fixture entry initialization failures resolved with founding draft/setEntry, not counted as bugs.
+- No src/build changes, browser/mobile checks, full suite or multi-seed season run. Raw evidence uncommitted. Earlier review-expanded raw filenames were accidentally reused; original written report/screenshots survived, and its two isolated cases were reconstructed and rerun at the legacy paths with explicit reconstruction labels. New evidence uses distinct review-training-fielding paths.
+
+2026-12-02 | codex/engine-rules | draft/military/postseason/scouting review (commit containing this entry; reviewed 347894c). Documentation only; no source fixes or deployment. Details: REVIEW-DRAFT-MILITARY-2026-12-02.md.
+- Six new P2 findings, 40 open total: second-draft current registration fails to lift trade lock; transferred enlistment cancellation revives old club holdout; pitcher deduction grace period uses dates instead of games; two-way postseason batting/pitching stats merge; scoring LD double-off loses RBI; direct GM observation double-counts scouting confidence.
+- Full production engine, seed 20261202; five controlled-state/box fixtures without helper stubs and 32 complete simGame games to reproduce the scoring LD play (one run, SF 1, RBI 0). Search games share a fixed date and are not a continuous season. Reproduction script asserts existing defects, not fixed behavior. Raw script/JSON: artifacts/review-draft-military-repro.cjs/.json, uncommitted. UI save unchanged May 1, 2027.
+- Fresh checks PASS: static (10797 declarations); world/main RNG baseline main16c369cd (1511372 calls); ONLY="카페 11-21 2차 드래프트 트레이드" 1/1; ONLY="리뷰 11-02e" 4/4; ONLY="검수 11-08 스카우팅" 2/2. Node localStorage experimental warning only. No src/build/rule edits, browser/mobile check, real rainout sequence, full suite or multi-seed season run. Review report links scoring-rule evidence and states the limits of the historical salary-rule reference.
+
+2026-12-02 | codex/engine-rules | contract/record review (commit containing this entry; reviewed 916bd82). Documentation only; no fixes or deployment. Details: REVIEW-CONTRACT-RECORDS-2026-12-02.md.
+- Seven new P2 findings, 47 open total: unsigned-FA home discount becomes a surcharge (470 outside / 860 home); AI compensation-funds bypass (cash 0 -> -2000); one-game AVG qualifies for an irreversible 500 option payment; two-way batting career lost on archive; FA closure raises last ask 470 -> 850; closed-market repair erases 1800 compensation rights; active two-way batting omitted from team/league totals. Amounts are million KRW.
+- Full production engine, seed 20261203, two complete games: opening hitter 4 PA / 3 AB / 2 H; configured two-way DH 5 PA / 4 AB / 1 H / 1 BB / 1 RBI. Team actual 42 PA versus aggregate increase 37 PA. Other cases use controlled contract/market/legacy state and real functions without helper stubs. AI signing is an entry-point parity test, not autonomous search; archive/deletion is direct, not natural retirement. Script/JSON artifacts/review-contract-records-repro remain uncommitted and assert existing defects, not corrected behavior.
+- Fresh checks PASS: static 10797; world/main RNG baseline main16c369cd, 1511372 calls; ONLY="구단주 11-26 미계약 FA" 1/1; ONLY="계약 1단계] 옵션은 종류별" 1/1; ONLY="검수 11-17 #369" 2/2; ONLY="검수 11-23 은퇴 수비 기록" 1/1. Node localStorage experimental warning only. These existing tests do not cover the reproduced edge cases.
+- UI save unchanged May 1, 2027. No source/build/rule edits, new browser/mobile checks, full suite or multi-seed season run. Postseason year-turn and futures fielding-compaction candidates excluded after inspecting their normal paths.
+
+2026-12-02 | codex/engine-rules | role-transition review (commit containing this entry; reviewed 43219ad). Four new findings, 51 cumulative; no fixes/deployment. See REVIEW-ROLE-TRANSITIONS-2026-12-02.md. Departed choice mail stays actionable; role-change form aliases; learned CF experience 99 -> 0 after career round trip; two-way 60-HR hitter omitted from individual title board. Full-engine controlled fixtures, no helper stubs or new browser play. Static/world baseline PASS; ONLY="진로 교환은 능력" 1/1 PASS. Failed option-candidate setup excluded. Raw evidence artifacts/review-role-transition-repro.cjs/.json uncommitted.
+
+2026-12-02 | codex/engine-rules | continuous lifecycle/persistence review (commit containing this entry; reviewed 18bf83e). Documentation only, no fixes/deployment. Details: REVIEW-CONTINUOUS-LIFECYCLE-2026-12-02.md.
+- Two confirmed additions, 53 cumulative: military proof repair discards payroll service dates (45.7% -> 100% pay fraction); two-way DH consumes pitching rehabilitation and writes NaN into secondary batting ratings. Full simGame/applyGame reproduced the latter both with controlled ledger and production elbow-inflammation/recovery functions. Position conversion during boycott extends issue 30, not another count.
+- Three isolated browser seed/device playthroughs (7 phone, 21 tablet, 3 PC), all 144-game regular seasons through January 2027 and date-preserving reload, all PASS. Combined 323 advances / 42 mail reads / 214 result batches / 110 confirmations. Original UI save untouched. Founding draft/administration use production helpers; normal progress uses real controls. FA closure, natural user postseason and 3D not certified.
+- Fresh checks PASS: static 10797; world/RNG main16c369cd, 1511372 calls; ONLY="카페 11-27 병역 특례 복구" 1/1; ONLY="이도류 선발 투수는" 1/1; save-orphan 29/29; save-validate 6/6; postseason-main single-file UI 55/55. Raw reproduction scripts assert existing bugs, not fixed behavior; artifacts intentionally uncommitted. Installed Chrome used because documented Chromium was absent. Initial localhost sandbox denial and ASCII fixture transport failures are environment issues, excluded from bug count. Corrected historical filter spellings in earlier docs and reran previous role fixture successfully.
+
+2026-12-02 | codex/engine-rules | ladder boundary review/design (commit containing this entry; reviewed 6bbeeff). No fixes/build/deployment.
+- Three additions, 56 cumulative: two-way career DH loses batting role in exported ladder deck (career 5 PA, exported three games 0 PA); friendly three-game action consumes 2126 main RNG calls despite unchanged G; season recap promises tier retention while v1 resets tier 3 -> 2. Full-engine games and local Worker/SQLite + Chrome renderer reproduction; controlled state, no live service changes. See REVIEW-LADDER-BOUNDARIES-2026-12-02.md.
+- Owner-facing proposal docs/design/ladder-manager-expansion-2026-12-02.md: preserve current rules; add pre-series preparation and decision/result recap using existing manager controls. Cosmetic-only rewards; future competition limits explicitly optional. No feature implementation.
+- Actual manager UI PASS: registration -> direct games 1/3 -> eight tactic classes -> resume/replay -> series and league completion -> one local server result. PC/mobile fit PASS. Static 10797 and full world/main RNG baseline PASS; ONLY="래더 v3(사용자 11-17" 1/1 PASS (does not actually assert exhibition RNG consumption). Seven worker/client test files: 41 PASS / 3 FAIL / 0 skipped, 44 total. Failures are migration 0004/0005/0006 LF/CRLF strict text comparisons, independently equal after normalization. Tests unchanged. Windows import adapter and raw evidence kept uncommitted under artifacts/review-ladder-*. No 3D or live PVP verification.
+
+2026-12-02 | codex/engine-rules | traditional school crest originals (commit containing this entry).
+- Added 12 transparent PNG originals and school-traditional-12.json with reference URL, design prompts and integration status. User requested one Hanja only and close references to actual Korean school crests; all twelve use a single High-school character. Round/anchor, triangle/wings, shield/flame, standalone letter, flower, rays, pine, square seal, pinecones, ribbon, laurel and vertical seal silhouettes are deliberately distinct.
+- Visual comparison PASS: node tools/preview-school-traditional-v24.cjs; artifacts/school-traditional-12-proof.png (uncommitted). Source reference sheet downloaded from the public image URL recorded in the manifest to artifacts/school-ref-tournament.jpg. Preview tool needs this local reference file and installed Chrome. All twelve compared against the reference; names remain outside the logos. Built-in image generation used.
+- ORIGINALS ONLY: these twelve are not wired into BADGE_SCH yet. Broader overseas/school/reserve logo redesign, portrait-cap fixes and UI integration remain uncommitted and unfinished. Existing generated badge data/index.html still contain the previously rejected procedural draft artwork; do not deploy or merge those drafts as final. No deployment, engine change or fresh gameplay verification in this asset-only checkpoint.
+
+2026-12-02 | codex/engine-rules | completed club/school identities and portrait-cap integration (commit containing this entry; initial 12-school checkpoint a3ca35a). Supersedes the earlier partial/draft warning.
+- Added and visually reviewed 181 transparent PNG originals: 98 overseas clubs, 58 high schools, 25 universities. Generated BADGE_OV/BADGE_SCH 64/128px WebP and palettes; connected standings, club cards/home/roster affiliations, transfer/news headings, school lists/headers and player alma mater. Eight reserve club identity sheets contain crest, cap monogram and home/away kits, originals only, excluded from modules and the generator. Assets/recipe/reference mapping: assets/v24_logos/README.md and SCHOOL_REFERENCES.md. Rejected procedural drafts moved under uncommitted artifacts/rejected-v24.
+- Cap root causes: school-photo painting had no crest-compositing path, and the generated-photo dye threshold excluded very dark navy crowns. Added masked crest placement, existing native anchors, delayed-image handling and failed-mark portrait fallback. Domestic 10 plus two expansion palettes retain the face slot; overseas foreign-portrait addresses now carry current club colors/marks, including the added portrait family. Existing SCHOOL_PORTRAIT_KITS colors and all source faces/saved assignments remain intact.
+- PASS: node tools/gen-badges-v24.cjs (181 originals; all alpha-bearing; data 1,337,189 bytes); node tools/build.cjs; node tools/build.cjs --engine-out dist/engine.js; node tools/check-static.js (11323 declarations); node tools/check-foreign-market-baseline-1124.cjs (PASS full newGame state and main RNG match main16c369cd; 1,511,372 calls). Baseline redirected PowerShell run emitted a Node localStorage warning after PASS; this is not a baseline mismatch. Final index growth versus pre-logo HEAD: 1,374,000 bytes, below 1.5 MB.
+- PASS: node --test tools/test/portraits27.test.cjs tools/test/foreign-photo-catalog.test.cjs (8/8); node tools/check-badges-v24.cjs (37 checks). Actual Chrome: 1366x768 and 390x844; overseas standings, club overview and roster tabs, school and player screens, no PC page scroll, no mobile horizontal overflow, no uncaught errors. All 362 WebP exports decode at declared dimensions. Five photo slots across three source families receive marks without changed pixels below the crown; saved-face stability, overseas kit transitions, failed-mark fallback, preserved school colors and full-name news matching covered. No engine rule filters/full rule suite or season simulation: this change is UI/assets only.
+- Evidence (uncommitted): artifacts/logos-v24/report.json, cap-pixels.json, drafted-caps-12.png; overseas/club/club-roster/school/player-{1366,390}.png. Expansion portraits use two renderer fixtures, not a simulated expansion draft. Originals contact sheets artifacts/logo-review/logos-{0,24,48,72,96,120,144,168}.png; reserve-{0,4}.png. All 366 school source crops visually inspected in photos-{0,96,192,288}.png: no legible school names/crests observed. No photo regeneration or face replacement.
+- Reference scope: user approved close traditional school references with one Hanja, superseding the original avoidance brief. Twelve specific school crests compared against the cited tournament chart; remaining high schools extend those families and university marks are fictional athletic interpretations, not claims of 83 verified official reproductions. Canonical new-world names are in AREA, but existing saves store school-name strings in several records; future renaming needs aliases/migration (documented, not added here).
+- No push, PR, merge to main or deployment. Assets and fixes are on this branch for the owner's designated integrator.
+
+2026-12-03 | codex/engine-rules | prospect portrait age audit/fix | implementation commit 9544492, based on engine-1201 2354abd (fast-forward merge).
+- Root cause: the 366-slot school family reused 60 general-pro photos without an age-appearance exclusion. Visually reviewed all 366 school sources (including all 300 AM_FACES) and 260 amateur FACE21 sources. Excluded 32 mature-looking school/pro slots and 86 amateur slots (7 mature, 79 too juvenile for the requested early-twenties look). No catalog reindexing or source deletion; all 27 previous duplicate exclusions retained. Lists: docs/reviews/prospect-portrait-age-1203.json.
+- Saved eligible assignments remain unchanged. Only excluded assignments repair deterministically; drafted alumni keep their repaired identity. Removed stale roster-object cache guard; preserved school/team kits and amDep identity. faceSVG persona gate and actual 255-candidate routing probe found zero coach/staff route calls. No main R() change.
+- PASS: both Node builds; static 11357; full newGame state/main RNG baseline (1511372 calls); ONLY="11-09b" 15/15; portrait tests 11/11 (six new); browser before/after complete 58 schools, 1512 roster entries, 255 draft candidates (195 school/60 amateur), zero excluded after-slots/errors; PC1366x768 no page scroll, 390x844 no horizontal overflow. Every after-school/draft contact sheet visually reviewed, not sampled. Details: docs/reviews/prospect-portrait-age-1203.md.
+- Uncommitted captures/index: artifacts/prospect-age-1203/index.html and before/after directories. Controlled old-save proof slot41 ->272 is not the exact reported Han Seo-jun save; that save was not provided. Existing white-cap recoloring artifacts are visible and outside this age-selection fix. No push, PR, main merge or deployment.

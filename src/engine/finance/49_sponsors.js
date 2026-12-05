@@ -5,7 +5,8 @@
    계약에는 연 금액, 기간, 가을야구·우승 보너스가 있고 일부는 이미지 조항(언론 논조가 나쁘면 감액)이 붙는다 */
 /* 독립구단 재정(카페 11-11): 메인 스폰서 기준액과 투자사 배당(결산 뒤 현금이 기준을 넘으면 넘는 몫의 일부를 회수) */
 var RES_CAP=6000, RES_RATE=.6; /* 모기업 구단 유보금 상한(백만원, 경제 지수 곱)·회수 비율 */
-var INDIE_MAIN_B=6800, INDIE_DIV_T=4000, INDIE_DIV_R=.5; /* 11-11: 90억·80억이면 고양 시즌 예산 여유가 10개 구단 중 1위(시작 39.5억)라 독립구단이 오히려 넉넉했다. 68억이면 보통 성적일 때 개막 여유가 모기업 구단 중간 수준, 성적이 좋아 쌓인 흑자는 40억 기준으로 투자사가 절반 회수 */
+var INDIE_MAIN_B=6800, INDIE_DIV_T=4000, INDIE_DIV_R=.5; /* cafe 12-04 (고양 20th season: "흑자 400억인데 스프링캠프도 못 간다"): investor dividend rework, see indieDivCalc (19_budget). INDIE_DIV_T/R are the pre-12-04 rule, kept only for the world build */
+var INDIE_RES_OPS=22000, INDIE_RES_K=.3, INDIE_RES_CAMP=1000, INDIE_DIV_RATE={win:.5,pr:.55,profit:.6}, INDIE_DIV_MAX=.7; /* 11-11: 90억·80억이면 고양 시즌 예산 여유가 10개 구단 중 1위(시작 39.5억)라 독립구단이 오히려 넉넉했다. 68억이면 보통 성적일 때 개막 여유가 모기업 구단 중간 수준, 성적이 좋아 쌓인 흑자는 40억 기준으로 투자사가 절반 회수 */
 const SPON_SLOT={main:{l:'메인 스폰서(구단 명칭)',get b(){ return INDIE_MAIN_B; },indie:1},kit:{l:'공식 용품(유니폼 공급)',b:1400},sleeve:{l:'유니폼 소매 패치',b:1100},fence:{l:'외야 펜스 메인 보드',b:1000},helmet:{l:'헬멧',b:650},back:{l:'유니폼 등·바지',b:550}};
 const SPON_IND={kit:['스포츠용품'],main:['금융','통신','건설','게임','유통'],sleeve:['금융','통신','자동차','제약','게임','식품'],fence:['주류','식품','편의점','보험','가전'],helmet:['보험','제약','식품','자동차'],back:['편의점','식품','게임','여행']};
 const SPON_CO={스포츠용품:['스트라이드','에이스기어','배터박스','루키스포츠'],금융:['한결은행','미래로카드','새벽증권','든든캐피탈'],통신:['하나로텔레콤','오로라모바일'],건설:['대명건설','한빛이앤씨'],게임:['픽셀웍스','넥스타게임즈','라운드원'],유통:['모아마트','하루몰'],
@@ -87,12 +88,23 @@ function sponCancel(k,why,S0,tid){ const S=S0||G.spon; const c=S&&S.c[k]; if(!c)
   (S.cutL=S.cutL||[]).push(x); delete S.c[k]; return x; }
 function sponOpen(k){ const c=G.spon.c[k]; const y=sponSeason(); return !c||c.until<y; }
 /* 제안: 11월 10일·12월 1일·1월 10일, 시즌 중에는 매달 1일 빈자리에 가끔 */
-function sponDaily(){ try{ sponPitchOld(); }catch(e){} /* 무직 중에도 떠난 구단 영업 결과는 예정일에 낸다(검수 11-07) */ if(G.unemp)return; const S=sponInit(); const o=dobj(G.day); const t=team(G.user); S.off=S.off.filter(x=>x.exp>=G.day); /* 영업 결과보다 먼저: 만료된 제안이 새 제안을 중복으로 막지 않게(검수 11-09i) */ try{ sponPitchDaily(); }catch(e){}
+function sponDaily(){ try{ sponPitchOld(); }catch(e){} /* 무직 중에도 떠난 구단 영업 결과는 예정일에 낸다(검수 11-07) */ if(G.unemp)return; const S=sponInit(); const o=dobj(G.day); const t=team(G.user); try{ sponAutoAcc(S); }catch(e){} S.off=S.off.filter(x=>x.exp>=G.day); /* 영업 결과보다 먼저: 만료된 제안이 새 제안을 중복으로 막지 않게(검수 11-09i) */ try{ sponPitchDaily(); }catch(e){}
   const off=(o.m===11&&o.d===10)||(o.m===12&&o.d===1)||(o.m===1&&o.d===10)||(o.m===2&&o.d===1)||(o.m===3&&o.d===1); const sea=o.d===1&&period()==='season'&&R()<.35;
   if(!off&&!sea)return; const made=[];
   for(const k of Object.keys(SPON_SLOT)){ if(SPON_SLOT[k].indie&&!t.indie)continue; if(!sponOpen(k))continue; const have=S.off.filter(x=>x.slot===k).length; const n=off?ri(1,2):(R()<.5?1:0);
     for(let i=0;i<n&&have+i<3;i++){ const old=S.c[k]||[...(S.hist||[])].reverse().find(h=>h.slot===k&&!h.cut&&h.until===sponSeason()-1); /* 떠난 사이 결산으로 계약서에서 빠진 만료 계약도 이력으로 재계약 제안(검수 11-08) */ const x=sponMake(k,{renew:old&&old.until===sponSeason()-1&&i===0 /* 막 끝난 계약 시즌 기준(1월에도 재계약 제안, 검수 11-07) */&&!S.off.some(z=>z.slot===k&&z.renew)}); if(x.renew){ x.co=old.co; x.ind=old.ind; } if(S.off.some(z=>z.slot===k&&z.co===x.co))continue; /* 같은 자리 같은 기업 중복 제안 없음(검수 11-07) */ S.off.push(x); made.push(x); sponPitchRoomStop(S,G.user); } }
-  if(made.length)mail('마케팅팀',`스폰서 제안 ${made.length}건`,`${made.map(x=>`${SPON_SLOT[x.slot].l}: ${x.co}(${x.ind}) ${x.yrs}년 연 ${money(x.amt)}${x.renew?' · 재계약':''}`).join('\n')}\n\n제안은 3주 동안 유효합니다. 구단 가치 지수 ${Math.round(sponVal()*100)}.`,{kind:'스폰서',imp:true,acts:[{l:'스폰서 보기',a:'go',v:'club:spon'}]}); }
+  if(made.length)mail('마케팅팀',`스폰서 제안 ${made.length}건`,`${made.map(x=>`${SPON_SLOT[x.slot].l}: ${x.co}(${x.ind}) ${x.yrs}년 연 ${money(x.amt)}${x.renew?' · 재계약':''}`).join('\n')}\n\n제안은 3주 동안(${dsh(G.day+21)}까지) 유효합니다. 기한까지 답하지 않은 빈자리는 그 자리 최고 제안으로 자동 계약합니다. 구단 가치 지수 ${Math.round(sponVal()*100)}.`,{kind:'스폰서',imp:true,acts:[{l:'스폰서 보기',a:'go',v:'club:spon'}]}); }
+/* 12-05b playtest: an offer left unanswered expired and the season's sponsor income for those slots was 0 (AI clubs always have their slots filled by default, sponPay).
+   Now: 5 days before the last offer for an empty slot expires the marketing team reminds us; on expiry the best offer still standing for a slot that is still empty
+   is signed (highest yearly amount, then the longer term) and a mail says so. Offers we rejected are gone and are not signed. No RNG; off during the world build */
+function sponOffBest(L){ return [...L].sort((a,b)=>b.amt-a.amt||b.yrs-a.yrs||a.id-b.id)[0]||null; }
+function sponAutoAcc(S){ if(WORLD_BUILD>0||G.unemp||!S||!S.off||!S.off.length)return 0; const t=team(G.user); if(!t)return 0; const done=[], warn=[];
+  for(const k of Object.keys(SPON_SLOT)){ if(SPON_SLOT[k].indie&&!t.indie||!sponOpen(k))continue; const L=S.off.filter(x=>x.slot===k); if(!L.length)continue; const live=L.filter(x=>x.exp>=G.day);
+    if(live.length){ const last=Math.max(...live.map(x=>x.exp)), b=sponOffBest(live); if(last-G.day===5)warn.push(`${SPON_SLOT[k].l}: 제안 ${live.length}건 · 최고 ${b.co} 연 ${money(b.amt)}`); continue; }
+    const o=sponOffBest(L); sponSign(o); done.push(`${SPON_SLOT[k].l}: ${o.co}(${o.ind}) ${o.yrs}년 연 ${money(o.amt)}`); }
+  if(warn.length)mail('마케팅팀',`스폰서 제안 답변 기한 5일 전(${dsh(G.day+5)}까지)`,`${warn.join('\n')}\n\n기한까지 답하지 않으면 자리마다 가장 좋은 제안으로 자동 계약합니다. 다른 제안을 원하시면 그 전에 수락·상향 요청·거절하세요.`,{kind:'스폰서',imp:true,acts:[{l:'스폰서 보기',a:'go',v:'club:spon'}]});
+  if(done.length)mail('마케팅팀',`답이 없던 스폰서 제안 ${done.length}건 자동 계약`,`답변 기한이 지나 빈자리마다 가장 좋은 제안으로 계약했습니다.\n${done.join('\n')}`,{kind:'스폰서',imp:true,acts:[{l:'스폰서 보기',a:'go',v:'club:spon'}]});
+  return done.length; }
 function sponAcceptWhy(id){ const S=G.spon,o=S&&(S.off||[]).find(x=>x.id===id);if(!o)return '제안이 없습니다.';if(o.exp<G.day)return '기한이 지난 제안입니다.';if(SPON_SLOT[o.slot].indie&&!team(G.user).indie)return '모기업이 있는 구단은 메인 스폰서(구단 명칭) 계약을 할 수 없습니다.';const c=S.c&&S.c[o.slot];if(c&&c.until>=sponSeason())return '이미 계약된 자리입니다.';return ''; }
 function sponAccept(id){const why=sponAcceptWhy(id),S=G.spon;if(why){if(why==='기한이 지난 제안입니다.')S.off=S.off.filter(x=>x.id!==id);return why;}const o=S.off.find(x=>x.id===id);sponSign(o);return `계약 완료: ${o.co}, ${SPON_SLOT[o.slot].l} ${o.yrs}년 연 ${money(o.amt)}`;}
 function sponReject(id){ const S=G.spon; S.off=S.off.filter(x=>x.id!==id); return '제안을 거절했습니다.'; }
@@ -121,7 +133,7 @@ function sponMonthly(){ const L=[[G.user,G.spon]]; for(const k in (G.sponT||{}))
 function sponPitchWhy(slot){ if(G.unemp)return '지금은 구단 단장이 아닙니다.';const S=G.spon||{c:{},off:[]};if(!SPON_SLOT[slot])return '없는 자리입니다.';if(SPON_SLOT[slot].indie&&!team(G.user).indie)return '모기업이 있는 구단은 메인 스폰서 영업을 할 수 없습니다.';const c=S.c&&S.c[slot];if(c&&c.until>=sponSeason())return '이미 계약된 자리입니다.';
   if((S.pitch||[]).some(x=>x.slot===slot&&G.day-x.day<30))return '이 자리는 이미 영업 중이거나 이번 달에 시도했습니다.';
   if((S.off||[]).filter(o=>o.slot===slot&&o.exp>=G.day).length>=3)return `${SPON_SLOT[slot].l}에는 이미 유효한 제안이 3건 있어 영업해도 새 제안을 받을 수 없습니다(자리마다 제안은 3건까지). 제안을 거절하거나 기한이 지난 뒤 다시 지시하세요. 영업비는 나가지 않았습니다.`;
-  if(team(G.user).indie&&spendable(G.user)-Math.max(0,(G.spend.etc||0)-(G.spend.trC||0))<30)return '스폰서 영업비 3천만 원을 낼 구단 현금이 부족합니다.';return ''; }
+  if(b3Of(G.user)?opsFunds(G.user)<30:team(G.user).indie&&spendable(G.user)-Math.max(0,(G.spend.etc||0)-(G.spend.trC||0))<30)return '스폰서 영업비 3천만 원을 낼 구단 현금이 부족합니다.';return ''; }
 function sponPitch(slot){if(G.unemp)return '지금은 구단 단장이 아닙니다.';const S=sponInit(),why=sponPitchWhy(slot);if(why)return why;S.pitch=S.pitch||[];
   ledgerMe('etc',30); S.pitch.push({slot,day:G.day,due:G.day+ri(7,14),done:false,fee:30,rep:G.rep??50,fy:fyNow(),ep:G.spEp||0,tid:G.user});
   return `마케팅팀이 ${SPON_SLOT[slot].l} 영업을 시작했습니다(영업비 3천만 원). 1~2주 뒤 결과를 보고합니다.`; }

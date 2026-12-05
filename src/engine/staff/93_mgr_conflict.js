@@ -177,10 +177,10 @@ function ownCutPick(e,i){ const t=team(G.user); const B=bossOf(G.user);
   if(i===1){ const amt=round5(800*ecoIdx(sponSeason())); t.ownCut={y:sponSeason(),amt}; return `올해 모기업 지원 한도 ${money(amt)} 삭감.`; }
   t.trust=clamp(t.trust-4,0,100); if(R()<.4)return `${B.own.name} 회장: "...그럼 결과로 보여 주세요." 회장이 물러섰습니다. 구단주 신뢰 하락.`; const amt=round5(500*ecoIdx(sponSeason())); t.ownCut={y:sponSeason(),amt}; return `회장이 물러서지 않았습니다. 지원 한도 ${money(amt)} 삭감, 구단주 신뢰 하락.`; }
 function ownCutFollow(d,tid){ tid=tid??G.user; const t=team(tid); if(!t)return; const kept=capPay(tid)<=d.pay0*.95;
-  if(tid!==G.user||G.unemp){ t.trust=clamp(t.trust+(kept?3:-6),0,100); return; } /* 단장이 떠난 구단도 회장은 같은 기준으로 본다(#254): 소식은 지금 구단에만 */ const B=bossOf(G.user); if(kept){ t.trust=clamp(t.trust+3,0,100); mail('구단주실','비용 절감 확인',`${B.own.name} 회장: "약속을 지켰군요." 구단주 신뢰 상승.`,{kind:'구단주'}); } else { t.trust=clamp(t.trust-6,0,100); mail('구단주실','비용 절감 약속 불이행',`${B.own.name} 회장: "말만 하고 줄인 게 없어요." 구단주 신뢰 크게 하락.`,{imp:true,kind:'구단주'}); } }
+  if(tid!==G.user||G.unemp){ trustUp(t,kept?1.5:-6,'ev'); return; } /* owner 12-03: kept +1.5 (was +3), same for AI */ /* 단장이 떠난 구단도 회장은 같은 기준으로 본다(#254): 소식은 지금 구단에만 */ const B=bossOf(G.user); if(kept){ trustUp(t,1.5,'ev'); mail('구단주실','비용 절감 확인',`${B.own.name} 회장: "약속을 지켰군요." 구단주 신뢰 상승.`,{kind:'구단주'}); } else { t.trust=clamp(t.trust-6,0,100); mail('구단주실','비용 절감 약속 불이행',`${B.own.name} 회장: "말만 하고 줄인 게 없어요." 구단주 신뢰 크게 하락.`,{imp:true,kind:'구단주'}); } }
 function ownFavPick(e,i){ const t=team(G.user); const p=G.players[e.data.pid]; const m=G.mgr[G.user];
   if(i===1){ t.trust=clamp(t.trust-2,0,100); return '구단주 신뢰 조금 하락.'; }
-  t.trust=clamp(t.trust+1,0,100); if(!p||!m||m.interim)return '구단주 신뢰 조금 상승.'; const S=mcf(); const r=mcfOrder(m,1); if(r==='no')return `구단주 신뢰 조금 상승. 하지만 ${m.name} 감독이 "위에서 선수를 정해 주는 건 받아들일 수 없다"며 거절했습니다. 감독 관계 악화.`;
+  trustUp(t,.5,'ev'); /* owner 12-03: was +1 */ if(!p||!m||m.interim)return '구단주 신뢰 조금 상승.'; const S=mcf(); const r=mcfOrder(m,1); if(r==='no')return `구단주 신뢰 조금 상승. 하지만 ${m.name} 감독이 "위에서 선수를 정해 주는 건 받아들일 수 없다"며 거절했습니다. 감독 관계 악화.`;
   S.fav[p.id]={v:3,until:G.day+30,half:r==='half',why:'own'}; return `구단주 신뢰 조금 상승. ${m.name} 감독이 ${r==='half'?'마지못해 ':''}${p.name} 기용을 늘립니다.`; }
 
 /* ---------- 6. 면담 관계 상승 체감: 자주 할수록·관계가 높을수록 덜 오른다 ---------- */

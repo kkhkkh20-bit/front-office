@@ -6,6 +6,9 @@ function potChip(rp,p){ if(!rp||rp.ofp==null)return '<span class="ptier q" title
    화면 문구만 우리 기존 선수와 같은 꼴로(구단주 11-19: "평가가 어떻다느니 이런 건 왜 나와? 이제 실전인데"). 아마추어 스카우트의 '지명 당시 평가(현재 관찰과 구분)'·'지명 당시에는 … 기대' 문장을 내지 않는다 */
 function rpOwnView(p,rp){ if(!rp||!p||!G||p.team!==G.user||p.prospect||!rp.draftEstimate)return rp; let sc=null; try{ sc=bestScout(); }catch(e){} return Object.assign({},rp,{who:`전력분석팀·${sc?`${sc.name} 스카우트`:'코치진'} 합동 · 우리 팀에서 관찰 시작`,notes:(rp.notes||[]).filter(n=>!/지명 당시|과거 지명 평가/.test(n))}); }
 /* 이름 옆 잠재력 칩(계약·연봉 협상·무적 선수 목록, 카페 피드백 11-08) */
+/* Story lines a club may read (cafe 11-27 고양스톰: another club's late bloomer showed '늦게 터진 재능: 잠재력이 크게 올랐다' in 경력·수상/최근 이력,
+   i.e. true potential beyond our scouting). Potential notes stay with the player's own club; records, moves and awards are public. Display only. */
+function storyPub(p){ const S=(p&&p.story)||[]; return p&&p.team===G.user&&!G.unemp?S.slice():S.filter(s=>!/잠재력/.test(String(s.t||''))); }
 function potChipP(p){ try{ return ' '+potChip(rpOwnView(p,scoutReport(p)),p); }catch(e){ return ''; } }
 
 /* 별 그림: 회색 별 5개 위에 금색 별을 비율만큼 덮는다(반 칸) */

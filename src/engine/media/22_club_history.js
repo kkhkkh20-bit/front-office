@@ -6,18 +6,26 @@ function careerOf(p){ const c={seasons:new Set(),teams:new Set(),pa:0,h:0,hr:0,r
   return c; }
 /* 통산 순위 대상은 한곳에서: 기록이 있는 모든 선수(현역·FA 협상·무적·해외·은퇴, 외국인 포함). 리그에 있으면 선수 기록, 떠났으면 보관 기록(G.arch)의 실제 1군 기록만.
  보관 기록이 없는 옛 은퇴 기록은 추정치를 뺀 값을 쓰고, 뺄 수 없으면 '추정 포함'으로 밝힌다(검수 11-09zp) */
-function careerBoard(){ const L=[], seen=new Set(), A=G.arch||{};
+function careerBoard(){ const L=[], seen=new Set(), A=G.arch||{}; let ix=null;
   for(const p of Object.values(G.players)){ if(p.fdPool)continue; const c=careerOf(p);if(!c.seasons.size)continue;seen.add(String(p.id));
-    L.push({name:p.name,id:p.id,t:p.team,isP:!!p.isP,war:c.war,h:c.h,hr:c.hr,w:c.w,sv:c.sv,act:p.team!=null,lab:p.team!=null?'':p.retY!=null?`${p.retY} 은퇴`:p.faFrom!=null?'FA':'무적'}); }
-  for(const id in A){ const a=A[id]; if(seen.has(id)||!a||!a.rows)continue;const rows=a.rows.filter(careerPlayed);if(!rows.length)continue; seen.add(id); const s=k=>rows.reduce((t,r)=>t+(r[k]||0),0),ry=retiredYearOf(a);
-    L.push({name:a.name,id:a.id,isP:!!a.isP,war:s('war'),h:s('h'),hr:s('hr'),w:s('w'),sv:s('sv'),act:false,lab:ry!=null?`${ry} 은퇴`:(G.abroad||[]).some(r=>r.id===a.id&&!r.back&&r.end==null)?'해외':'소속 미확인'}); }
+    L.push({name:p.name,id:p.id,by:Number.isFinite(+p.age)?G.year-p.age:null,t:p.team,isP:!!p.isP,war:c.war,h:c.h,hr:c.hr,w:c.w,sv:c.sv,act:p.team!=null,lab:p.team!=null?'':p.retY!=null?`${p.retY} 은퇴`:p.faFrom!=null?'FA':'무적'}); }
+  for(const id in A){ const a=A[id]; if(seen.has(id)||!a||!a.rows)continue;const rows=a.rows.filter(careerPlayed);if(!rows.length)continue; seen.add(id); const s=k=>rows.reduce((t,r)=>t+(r[k]||0),0),ry=a.retY!=null?a.retY:retiredYearOf(a,ix=ix||retiredYearIx());
+    L.push({name:a.name,id:a.id,by:Number.isFinite(+a.age)?(a.y??G.year)-a.age:null,isP:!!a.isP,war:s('war'),h:s('h'),hr:s('hr'),w:s('w'),sv:s('sv'),act:false,lab:ry!=null?`${ry} 은퇴`:(G.abroad||[]).some(r=>r.id===a.id&&!r.back&&r.end==null)?'해외':'소속 미확인'}); }
   for(const r of (G.legends||[]).concat(G.hof||[])){ const id=String(r.pid??r.id); if(seen.has(id))continue; /* 옛 저장의 G.hof에만 남은 헌액자도(hofList와 같은 대상, 검수 11-09zz) */ seen.add(id); const est=!!r.est&&r.warA==null;
     L.push({name:r.name,id:r.pid??r.id,isP:!!r.isP,war:r.warA??r.war,h:r.h,hr:r.hr,w:r.w,sv:r.sv,act:false,lab:`${r.y} 은퇴${est?' · 추정 포함':''}`}); }
+  return nameDis(L); }
+/* Same-name players in one list (cafe tomseaver 11-27): dn adds the birth year ('98년생), then I·II by id when that is equal too */
+function nameDis(L){ const by={}; for(const x of L)if(x&&x.name)(by[x.name]=by[x.name]||[]).push(x);
+  for(const g of Object.values(by)){ if(g.length<2)continue; const yc={}; for(const x of g)if(x.by!=null)yc[x.by]=(yc[x.by]||0)+1; const ord=[...g].sort((a,b)=>(+a.id||0)-(+b.id||0));
+    for(const x of g){ const y=x.by!=null&&yc[x.by]===1?`'${String(x.by).slice(-2)}년생`:['I','II','III','IV','V','VI','VII','VIII','IX','X'][ord.indexOf(x)]||String(ord.indexOf(x)+1); x.dn=`${x.name}(${y})`; } }
   return L; }
 /* 명예의 전당은 은퇴 기록(G.legends)에서 읽는다: 따로 둔 사본은 저장·불러오기 뒤 갈라져 마지막 수상이 빠졌다(검수 11-09zp). 옛 저장의 G.hof에만 남은 헌액자도 보탠다 */
 const retiredKey=r=>String(r.pid??r.id??('name:'+r.name+':'+r.y));
 function hofList(){ const L=[],ids=new Set();for(const r of [...(G.legends||[]).filter(r=>r.hof),...(G.hof||[]).filter(r=>r.hof!==false)]){const k=retiredKey(r);if(ids.has(k))continue;ids.add(k);L.push(r);}return L; }
-function retiredYearOf(a){if(a.retY!=null)return a.retY;const id=String(a.id),r=(G.legends||[]).find(r=>retiredKey(r)===id),o=(G.ob||[]).find(o=>String(o.fid)===id);if(r)return r.y;if(o?.retY!=null)return o.retY;for(const x of [...(G.chron||[]),...Object.values(G.clubHist||{}).flat()])if(x&&x.k==='retire'&&String(x.ref)===id)return x.y;if(/은퇴/.test(a.why||''))return a.y;return null;}
+function retiredYearOf(a,ix){if(a.retY!=null)return a.retY;const id=String(a.id);let r,o,x;if(ix){r=ix.leg.get(id);o=ix.ob.get(id);x=ix.ret.get(id);}else{r=(G.legends||[]).find(r=>retiredKey(r)===id);o=(G.ob||[]).find(o=>String(o.fid)===id);}if(r)return r.y;if(o?.retY!=null)return o.retY;if(ix){if(x)return x.y;}else for(const x of [...(G.chron||[]),...Object.values(G.clubHist||{}).flat()])if(x&&x.k==='retire'&&String(x.ref)===id)return x.y;if(/은퇴/.test(a.why||''))return a.y;return null;}
+/* Lookup maps for retiredYearOf over the whole archive (perf 12-04: one scan of chron+clubHist per archived player made loading a 50-season save take ~17s). First match wins, same order as the scans. */
+function retiredYearIx(){const leg=new Map(),ob=new Map(),ret=new Map();for(const r of G.legends||[]){const k=retiredKey(r);if(!leg.has(k))leg.set(k,r);}for(const o of G.ob||[]){const k=String(o.fid);if(!ob.has(k))ob.set(k,o);}
+  const put=x=>{if(x&&x.k==='retire'){const k=String(x.ref);if(!ret.has(k))ret.set(k,x);}};for(const x of G.chron||[])put(x);for(const L of Object.values(G.clubHist||{}))for(const x of L)put(x);return {leg,ob,ret};}
 const hofAwardCounts=aw=>{const L=[...new Set(aw||[])];return {mvp:L.filter(a=>/MVP/.test(a)&&!/한국시리즈|KS|올스타|포스트시즌|WBC|프리미어|올림픽|아시안|월드시리즈|챔피언십/.test(a)).length,gg:L.filter(a=>/골든/.test(a)).length};};
 const hofQual=(war,mvp,gg)=>war>=38||mvp>=2||gg>=6||(war>=30&&mvp>=1);
 function awardListFix(){let n=0;const fix=p=>{if(!p||!Array.isArray(p.aw))return;const a=[...new Set(p.aw)];if(a.length!==p.aw.length){n+=p.aw.length-a.length;p.aw=a;}};for(const p of Object.values(G.players||{}))fix(p);for(const a of Object.values(G.arch||{}))fix(a);for(const r of [...(G.legends||[]),...(G.hof||[])])fix(r);for(const a of G.abroad||[]){fix(a);if(!a.pj)continue;try{const p=JSON.parse(a.pj),old=n;fix(p);if(n!==old)a.pj=JSON.stringify(p);}catch(e){}}return n;}
@@ -45,6 +53,27 @@ function legacyClubChron(tid,existing=[]){const L=[...legacyClubRescueChron(tid,
   for(const r of retNosOf(tid)){if(!Number.isInteger(r.y))continue;if(existing.some(x=>x.k==='retNo'&&x.y===r.y&&(x.ref===r.pid||x.t.includes(r.name))))continue;add({y:r.y,d:null,k:'retNo',t:`${r.name} ${r.no}번 영구결번 · 지정 연도 ${r.y}년 (지정일 기록 없음)`,ref:r.pid??null,source:'retNo:'+r.y+':'+r.no,basis:'영구결번 장부',dateUnknown:true});}
   return L; }
 function clubChron(tid){const A=[...((G.clubHist||{})[tid]||[]),...(G.chron||[]).filter(x=>x.tid===tid)],M=new Map();A.push(...(G.clubHistV?[...legacyClubRescueChron(tid,A),...legacyClubIdentityChron(tid,A)]:legacyClubChron(tid,A)));for(const x of A)M.set(chronIdentity(x),x);return [...M.values()].sort((a,b)=>(a.y-b.y)||((a.d??Infinity)-(b.d??Infinity))||String(a.id||'').localeCompare(String(b.id||''),undefined,{numeric:true}));}
+/* 12-04 연대기 요약 (owner-approved): club chronicle entries older than CHRON_SUM_Y seasons of low-value kinds (moves, coach/scout/analyst
+   changes, military, draft picks after round 1) become one summary record per club/season/kind with the count and a few names.
+   Rules never read these kinds from the chronicle (they use G.moves, plog, dlog, stories); every other kind stays as it was.
+   Entries still in G.chron and single entries stay raw. Same for every club, RNG-free, idempotent (summaries merge into themselves).
+   Runs on load (migrateDraft) and at each year turn; a new world has nothing that old. */
+const CHRON_SUM_Y=30, CHRON_SUM_K={move:['이적·계약 기록','건'],coach:['코치진 변동','건'],mil:['병역 기록','건'],scout:['스카우트 변동','건'],analyst:['전력분석원 변동','건'],draft:['신인 지명(2라운드 이후)','명']};
+function chronSumName(x){ const m=/^([^\s(·]+)/.exec(String(x.t||'')); return m?m[1]:''; }
+function chronSumOk(x,live,cut){ return !!x&&!x.sumN&&Number.isInteger(x.y)&&x.y<cut&&!!CHRON_SUM_K[x.k]&&!(x.id&&live.has(x.id))&&!(x.k==='draft'&&/(^|[^0-9])1라운드|1차|우선|창단/.test(String(x.t||''))); }
+function chronSummarize(){ if(!G||!G.clubHist||typeof G.clubHist!=='object'||!Number.isInteger(G.year))return 0; const cut=G.year-CHRON_SUM_Y; let n=0, live=null;
+  for(const tid of Object.keys(G.clubHist)){ const L=G.clubHist[tid]; if(!Array.isArray(L))continue; if(!L.some(x=>x&&Number.isInteger(x.y)&&x.y<cut&&CHRON_SUM_K[x.k]&&!x.sumN))continue;
+    live=live||new Set((G.chron||[]).map(x=>x&&x.id).filter(Boolean));
+    const cnt=new Map(); for(const x of L)if(chronSumOk(x,live,cut)){ const k=x.y+':'+x.k; cnt.set(k,(cnt.get(k)||0)+1); }
+    const G2=new Map(), out=[]; let cut0=0;
+    for(const x of L){ const raw=chronSumOk(x,live,cut), old=!!(x&&x.sumN&&x.y<cut&&CHRON_SUM_K[x.k]); const key=x&&x.y+':'+x.k;
+      if(!(raw||old)||(raw&&cnt.get(key)===1&&!L.some(o=>o&&o.sumN&&o.y===x.y&&o.k===x.k))){ out.push(x); continue; }
+      let g=G2.get(key); if(!g){ g={y:x.y,k:x.k,tid:x.tid??+tid,n:0,names:[],gm:0}; G2.set(key,g); out.push(g); }
+      g.n+=x.sumN||1; g.gm=Math.max(g.gm,x.gm?1:0); for(const nm of (x.sumN?(x.sumL||[]):[chronSumName(x)]))if(nm&&g.names.length<5&&!g.names.includes(nm))g.names.push(nm); if(raw)cut0++; }
+    if(!cut0)continue; n+=cut0;
+    G.clubHist[tid]=out.map(x=>{ if(!(x&&x.names&&x.n!=null&&!x.id))return x; const [lab,unit]=CHRON_SUM_K[x.k], N=x.names.slice(0,3);
+      return {id:'chs:'+x.tid+':'+x.y+':'+x.k,y:x.y,d:null,tid:x.tid,k:x.k,t:`${lab} ${x.n}${unit} (요약)${N.length?' · '+N.join(', ')+(x.n>N.length?' 외':''):''}`,ref:null,gm:x.gm,source:'chronSum:'+x.y+':'+x.k,sumN:x.n,sumL:x.names}; }); }
+  if(n){ _chronGame=null; _chronIds=null; _chronSources=null; } return n; }
 function chronArchiveInit(){if(_chronGame===G)return;const B=G.clubHist=G.clubHist||{};_chronIds=new Set();_chronSources=new Map();let seq=G.chronN||0;
   for(const [tid,L] of Object.entries(B))for(const x of L){if(x.id){_chronIds.add(x.id);const n=+String(x.id).replace(/^ch/,'');if(Number.isFinite(n))seq=Math.max(seq,n);}if(x.source)_chronSources.set(tid+':'+x.source,x);}
   const put=x=>{if(!x.id)x.id='ch'+(++seq);if(!_chronIds.has(x.id)){(B[x.tid]=B[x.tid]||[]).push(x);_chronIds.add(x.id);}if(x.source)_chronSources.set(x.tid+':'+x.source,x);};
@@ -152,7 +181,7 @@ function captainTitle(tid,p=captainOf(tid)){const t=team(tid);return p&&t&&t.cap
 function captainReconcile(tid,quiet){if(tid==null)return null;const t=team(tid);if(!t||t.cap==null)return null;const old=G.players[t.cap],gone=!old||old.team!==tid||old.foreign;if(!gone&&!milServing(old))return captainOf(tid);const name=old?.name||t.capName||'전임 주장';
   if(gone&&!quiet){for(const p of playersOf(tid))p.mor=clamp((p.mor??60)-2,0,100);if(tid===G.user&&!G.unemp)news('구단',`${tshort(tid)} 주장 ${name} 떠나… 선수단 술렁`,'주장이 팀을 떠나 더그아웃 분위기가 가라앉았습니다.',-1);}
   const next=electCaptain(tid,gone?'전임 주장 이탈':'주장 군 복무',quiet);if(!next)t.cap=null;G._cl=null;_ldC.delete(tid);return next;}
-function captainReconcileAll(quiet,fill){for(const t of G.teams||[])if(fill&&t.cap==null)electCaptain(t.id,'선수단 주장 선출',quiet);else captainReconcile(t.id,quiet);}
+function captainReconcileAll(quiet,fill,quietFill){for(const t of G.teams||[])if(fill&&t.cap==null)electCaptain(t.id,'선수단 주장 선출',quiet||quietFill);else captainReconcile(t.id,quiet);}
 function captainMigrate(){captainReconcileAll(true,true);for(const t of G.teams||[]){const p=G.players[t.cap];if(p&&p.team===t.id)t.capName=p.name;delete t.capt;}}
 
 /* ===== 시상: 정규시즌이 끝나면 후보와 투표를 정하고, 발표는 실제 일정대로 한다
@@ -313,7 +342,7 @@ function noAt(p,tid){ return p.noT===tid&&p.no!=null?p.no:p.noBy&&p.noBy[tid]!=n
    Order-free rule: the user-set number (noLk) keeps it, then more seasons with the club, then the lower id; the other one picks a new number below. */
 function jnoKeeps(p,q,tid){ const a=p.noLk===tid, b=q.noLk===tid; if(a!==b)return a; const sa=noPrefSeas(p,tid), sb=noPrefSeas(q,tid); if(sa!==sb)return sa>sb; return String(p.id)<String(q.id); }
 function jnoClash(p){ const tid=p.team; for(const q of Object.values(G.players))if(q&&q!==p&&q.team===tid&&q.no===p.no&&q.noT===tid&&!jnoKeeps(p,q,tid))return true; return false; }
-function jno(p){ if(!p)return null; if(p.no!=null&&(p.noT===p.team||p.team==null)&&!clubLoreReservedNos(p.team).some(r=>r.no===p.no)&&(p.team==null||!jnoClash(p)))return p.no;
+function jno(p){ if(!p)return null; if(p.no!=null&&(p.noT===p.team||p.team==null)&&(clubLoreKeepOk(p)||!clubLoreReservedNos(p.team).some(r=>r.no===p.no))&&(p.team==null||!jnoClash(p)))return p.no;
   const used=teamNos(p.team,p); let n=p.no!=null&&!used.has(p.no)?p.no:1+Math.floor(u01('jno',p.id)*99); let g=0; while(used.has(n)&&g++<100)n=(n+1)%100; /* 0번까지 돌아본다(KBO 0~99, 검수 11-09zz) */ if(p.team!=null){ if(p.noT!=null&&p.no!=null)(p.noBy=p.noBy||{})[p.noT]=p.no; p.no=n; p.noT=p.team; } return n; }
 /* 등번호 고치기(유저 편집). 0~99, 같은 구단 선수와 겹치면 안 되고 그 구단 영구결번은 쓸 수 없다. 이름은 22c_cosmetic.js(setPlayerName). 능력·잠재력·나이 에디터는 없앴다(구단주 결정 11-17) */
 function playerNoPermit(p,r){ const a=p.retNoPermit; return !!(a&&a.tid===p.team&&a.no===r.no&&a.ob===p.father&&sonRetOwn(r,fatherOf(p))); }
@@ -349,8 +378,8 @@ function noPrefPlan(tid,o){ o=o||{}; const D=o.draft||{}; const L=Object.values(
       cnt.set(c,cnt.get(c)-1); cnt.set(w,1); cur.set(p.id,w); any=true; } if(!any)break; }
   return L.filter(p=>cur.get(p.id)!==from.get(p.id)).map(p=>({p,from:from.get(p.id),to:cur.get(p.id)})); }
 /* 시즌 초(스프링캠프 시작) 모든 구단이 같은 규칙으로 맞춘다. 우리 구단은 끌 수 있고(G.noPrefOff), 직접 정한 번호는 그대로 둔다. 창단(buildWorld) 중에는 하지 않는다 */
-function noPrefSeason(){ if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD)return []; let mine=[]; for(const t of G.teams){ const tid=t.id, own=tid===G.user&&!G.unemp; if(own&&G.noPrefOff)continue; const ch=noPrefPlan(tid,{locks:true}); for(const c of ch){ c.p.no=c.to; c.p.noT=tid; } if(own)mine=ch; }
-  if(mine.length){ const s=mine.slice(0,8).map(c=>`${c.p.name} ${c.from}→${c.to}번`).join(', ')+(mine.length>8?` 외 ${mine.length-8}명`:''); mail('운영팀','새 시즌 등번호 정리',`선수들이 원하던 번호(선호 등번호)가 비어 있어 ${mine.length}명의 등번호를 바꿨습니다: ${s}. 직접 정한 번호는 그대로 둡니다. 선수단 → 등번호 정리에서 자동 맞추기를 끌 수 있습니다.`,{imp:false,kind:'일반',acts:[{l:'등번호 정리',a:'noEditOpen'}]}); }
+function noPrefSeason(){ if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD)return []; const loreEnd=clubLoreKeepEnd(); /* lore v2 grandfathered numbers end here (22c clubLoreMigrate) */ let mine=[]; for(const t of G.teams){ const tid=t.id, own=tid===G.user&&!G.unemp; if(own&&G.noPrefOff)continue; const ch=noPrefPlan(tid,{locks:true}); for(const c of ch){ c.p.no=c.to; c.p.noT=tid; } if(own)mine=ch; } if(loreEnd.length)mine=loreEnd.filter(c=>!mine.some(m=>m.p===c.p)).concat(mine.map(c=>{ const l=loreEnd.find(x=>x.p===c.p); return l?{...c,from:l.from}:c; }));
+  if(mine.length){ const s=mine.slice(0,8).map(c=>`${c.p.name} ${c.from}→${c.to}번`).join(', ')+(mine.length>8?` 외 ${mine.length-8}명`:''); mail('운영팀','새 시즌 등번호 정리',`선수들이 원하던 번호(선호 등번호)가 비어 있어 ${mine.length}명의 등번호를 바꿨습니다: ${s}. ${loreEnd.length?"구단 역사 정리로 새로 영구결번이 된 번호는 이번 시즌부터 쓰지 않습니다. ":""}직접 정한 번호는 그대로 둡니다. 선수단 → 등번호 정리에서 자동 맞추기를 끌 수 있습니다.`,{imp:false,kind:'일반',acts:[{l:'등번호 정리',a:'noEditOpen'}]}); }
   return mine; }
 /* 영구결번 후보: 지금 맡은 구단 후보만(이직하면 옛 구단 후보는 그 구단 것, 검수 11-09zp) */
 /* 이미 은퇴한 선수도 지금 기준으로 다시 본다(전영준 11-17 '영구결번 나중에 지정'): 은퇴 때 남긴 우리 구단 기록(mine: 시즌·WAR)이 지금 영구결번 기준을 채우면 후보가 된다.
@@ -370,7 +399,7 @@ function retirementMigrate(){if(!G)return;const invalid=new Set(),knownKeys=new 
     if(Number.isFinite(r.warExact))known=true;if(known)knownKeys.add(retiredKey(r));
     if(r.canRetNo&&!r.retNo&&r.tid!=null&&r.retByTeam){const b=r.retByTeam[r.tid],rule=r.retNoRule||retNoRule();if(!b||b.ys<rule.seasons||b.war<rule.war){r.canRetNo=false;delete r.tid;delete r.retNoBasis;}}
   }const groups=new Map();for(const r of records){const k=retiredKey(r);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(r);}for(const [k,L] of groups){const exact=L.find(r=>Number.isFinite(r.warExact))?.warExact,detail=L.find(r=>Array.isArray(G.arch?.[r.pid??r.id]?.aw))||L.find(r=>(G.legends||[]).includes(r)&&Array.isArray(r.aw)&&r.aw.some(x=>/MVP/.test(x))),mvp=detail?detail.mvp||0:Math.max(0,...L.map(r=>r.mvp||0)),gg=Math.max(0,...L.map(r=>r.gg||0));for(const r of L){if(exact!=null)r.warExact=exact;r.mvp=mvp;r.gg=gg;}const ref=L.find(r=>r.warA!=null)||L.find(r=>r.war!=null)||L[0],war=exact??ref.warA??ref.war;if(knownKeys.has(k)&&!hofQual(war,mvp,gg)){for(const r of L)if(r.hof||(G.hof||[]).includes(r))r.hof=false;invalid.add(k);const o=(G.ob||[]).find(o=>String(o.fid)===k);if(o)o.hof=false;}}
-  if(Array.isArray(G.hof))G.hof=hofList().filter(r=>!invalid.has(retiredKey(r)));for(const a of Object.values(G.arch||{}))if(a.retY==null){const y=retiredYearOf(a);if(y!=null)a.retY=y;}retNoWrongClubFix();retNoRecheck();}
+  if(Array.isArray(G.hof))G.hof=hofList().filter(r=>!invalid.has(retiredKey(r)));{let ix=null;for(const a of Object.values(G.arch||{}))if(a.retY==null){ix=ix||retiredYearIx();const y=retiredYearOf(a,ix);if(y!=null)a.retY=y;}}retNoWrongClubFix();retNoRecheck();}
 /* 완전한 구단별 원본이 그 구단 출장·공헌이 없음을 증명할 때만 잘못 귀속된 결번을 걷는다. */
 function retNoWrongClubFix(){const proof=new Map();for(const r of [...(G.legends||[]),...(G.hof||[])])if(r.retByTeamFull&&r.retByTeam)proof.set(retiredKey(r),r);const removed=[],pid=r=>r.pid??(G.ob||[]).find(o=>o.id===r.ob)?.fid,books=[{tid:G.user,L:G.retNos},...Object.entries(G.orgT||{}).map(([tid,o])=>({tid:+tid,L:o?.retNos}))];
   for(const {tid,L} of books){if(!Array.isArray(L))continue;for(let i=L.length-1;i>=0;i--){const row=L[i],id=pid(row),r=proof.get(String(id));if(!r)continue;const b=r.retByTeam[tid];if(b&&((b.ys||0)>0||(b.kwar??b.war??0)!==0||(b.ovs||0)!==0))continue;removed.push({tid,row,id});L.splice(i,1);}}

@@ -24,13 +24,16 @@ function teamArea(tid){ const t=(G&&G.teams&&G.teams[tid])||TEAM_DEF[tid]; const
 /* 후보의 권역: 새 후보는 만들 때 정하고, 예전 후보는 지역(3곳) 안에서 고정 해시로 고른다 */
 function areaOf(p){ if(!p)return null; if(p.area)return p.area; const L=AREA.filter(a=>a.reg===p.region); if(!L.length)return null; const tot=L.reduce((s,a)=>s+a.w,0); let x=u01('ar',p.id)*tot; for(const a of L){ x-=a.w; if(x<=0)return a.k; } return L[L.length-1].k; }
 /* ===== 고향·모교(사용자 11-09d): FA가 고향 팀을 조금 더 반기고, 구단은 팬·구단주 앞에 데려올 명분이 선다 =====
-   고향 권역은 areaOf(예전 선수는 3지역 안에서 고정 해시). 모교는 기록된 p.school(대학이면 대학 그대로, 검수 11-09s), 기록이 없는 예전 선수만 권역 고교 중 고정 해시 */
+   고향 권역은 areaOf(예전 선수는 3지역 안에서 고정 해시). 모교는 기록된 p.school(대학이면 대학 그대로, 검수 11-09s), 기록이 없는 예전 선수만 권역 고교 중 고정 해시.
+   Fairness: the cosmetic hometown edit (22c_cosmetic cosmSetHome) changes p.area/p.school for display only. Gameplay (homeTie) reads the ORIGINAL hometown kept in p.home0={a,s}, so the user cannot buy a home-team signing edge the AI cannot */
+const homeArea0=p=>!p?null:p.home0?(p.home0.a||null):areaOf(p); /* original area for outcomes; edited area stays display-only */
+const homeSchool0=p=>p&&p.home0?(p.home0.s||null):homeSchool(p);
 function homeSchool(p){ const a=areaDef(areaOf(p)); if(!a)return null; return p.school?p.school:a.hs[Math.floor(u01('hs',p.id)*a.hs.length)]; }
 const homeTxt=p=>{ const k=areaOf(p); return k?`${k} · ${homeSchool(p)}`:(p.region||'-'); };
 /* 고향 팀 연결: 국내 선수만. 기본 +4%, 처음 지명한 구단으로 돌아오면 +2%, 33세 이상 귀향은 1.5배(최대 +9%) */
-function homeTie(p,tid){ if(!p||p.foreign||tid==null)return null; const k=areaOf(p); if(!k||teamArea(tid)!==k)return null;
+function homeTie(p,tid){ if(!p||p.foreign||tid==null)return null; const k=homeArea0(p); if(!k||teamArea(tid)!==k)return null; /* original hometown, not the cosmetic edit (user-only exploit otherwise) */ const sch=homeSchool0(p);
   const first=!!(p.draft&&p.draft.tid===tid&&p.team!==tid&&p.faFrom!==tid), vet=p.age>=33; const v=(.04+(first?.02:0))*(vet?1.5:1);
-  return {k,sch:homeSchool(p),first,vet,v:Math.round(v*1000)/1000,l:`고향 팀 · ${homeSchool(p)} 출신${first?' · 친정':''}`}; }
+  return {k,sch,first,vet,v:Math.round(v*1000)/1000,l:`고향 팀 · ${sch||k} 출신${first?' · 친정':''}`}; }
 function pickArea(){ const tot=AREA.reduce((s,a)=>s+a.w,0); let x=R()*tot; for(const a of AREA){ x-=a.w; if(x<=0)return a; } return AREA[0]; }
 /* 새 드래프트 후보에 권역·학교를 붙인다(10_draft.js makeDraftClass) */
 function setProspectArea(b){ const a=pickArea(); b.area=a.k; b.region=a.reg; b.school=b.college?pick(a.un):pick(a.hs); return b; }
@@ -40,7 +43,7 @@ function areaNet(tid,k){ const a=areaDef(k); if(!a)return 0; const home=teamArea
   let v=k===home?62:hd&&hd.reg===a.reg?30:12;
   if(tid===G.user){
     const sc=(G.scouts||[]).filter(s=>(s.role||'am')==='am'&&s.region===a.reg);
-    for(const s of sc){ const mon=Math.max(0,Math.min(36,(G.day-(s.since??-999))/30)); const nA=AREA.filter(x=>x.reg===a.reg).length; v+=Math.min(22,(mon*.6+effSkill(s)*2.5)*(k===home?1:3/nA)); if(scHome(s)===k)v+=12; }
+    for(const s of sc){ const mon=Math.max(0,Math.min(36,(G.day-(s.since??-999))/30)); const nA=AREA.filter(x=>x.reg===a.reg).length; v+=Math.min(22,(mon*.6+effSkill(s)*2.5)*(k===home?1:Math.max(1,3/nA))); /* 카페 12-01 빈님: 호남·충청은 권역이 4곳이라 3/4로 묽어져 충청 연고 구단만 이웃 정보망이 낮았다(수도권 3곳=1, 영남 2곳=1.5). 4곳도 1 */ if(scHome(s)===k)v+=12; }
     v+=Math.min(8,(areaVisits(tid)[k]||0)*.5); /* 그 권역 대회를 직접 본 횟수(구단별, 해마다 절반, 상한) */
   } else v+=10+Math.min(8,(areaVisits(tid)[k]||0)*.5); /* 다른 구단은 기본 배치를 둔 것으로 본다. AI 단장 현장 활동(gmAiFieldDaily)도 우리와 같은 상한 */
   return Math.round(clamp(v,0,100)); }
@@ -50,8 +53,8 @@ function scHome(s){ if(!s)return null; if(s.area)return s.area; const tot=AREA.r
 function scHomeReg(s){ const k=scHome(s); const a=AREA.find(x=>x.k===k); return a?a.reg:null; }
 function scHomeTxt(s){ const k=scHome(s); const r=scHomeReg(s); return k?`${k}${r?` (${r})`:''}`:'-'; }
 /* 고향 우선 자동 배치(커뮤니티 건의 11-11): 아마추어 스카우트를 고향 권역이 든 지역으로. 빈 지역이 생기면 남는 스카우트가 메운다 */
-function scHomeAuto(){ const am=(G.scouts||[]).filter(s=>(s.role||'am')==='am'); if(!am.length)return '아마추어 스카우트가 없습니다.'; let n=0;
-  for(const s of am){ const r=scHomeReg(s); if(r&&s.region!==r){ s.region=r; s.since=G.day; n++; } }
+function scHomeAuto(){ const am=(G.scouts||[]).filter(s=>(s.role||'am')==='am'&&!s.nat); /* local contract scouts stay in their country */ if(!am.length)return '아마추어 스카우트가 없습니다.'; let n=0;
+  for(const s of am){ let r=scHomeReg(s); try{ r=scBestReg(s)||r; }catch(e){} if(r&&s.region!==r){ try{ scFamBank(s); }catch(e){} s.region=r; s.since=G.day; n++; } } /* 고향보다 오래 일해 더 익숙한 지역이 있으면 그곳(지역 이해도, owner 12-01) */
   for(const r of REG){ if(am.some(s=>s.region===r))continue; const by={}; for(const s of am)by[s.region]=(by[s.region]||0)+1; const d=am.filter(s=>by[s.region]>1).sort((a,b)=>a.skill-b.skill)[0]; if(d){ d.region=r; d.since=G.day; n++; } } /* 담당이 없는 지역은 후보 잠재력을 못 보니, 겹친 지역의 스카우트 한 명을 보낸다 */
   return n?`${n}명을 옮겼습니다.`:'이미 고향 지역에 배치돼 있습니다.'; }
 /* 평가 오차 배수: 정보망 100이면 0.75배, 0이면 1.3배 */

@@ -31,7 +31,7 @@ function cupEntryNow(o){ o=o||{}; const tid=o.tid??G.user, t=team(tid); if(!t)re
     mgr,P,ln,bn,rot,pen,bp,...(last?{res:last}:{}),ts:o.ts||0};
   e.h=FrontOfficeCore.cupEntryHash(e); e.ovr=cupOvr(e); return e; }
 /* 팀 OVR(표시 척도): 총 = 본게임 teamRating과 같은 식(공격 .4 · 투수 .45 · 수비 .15), 투수 = 선발 .65 + 불펜 .35, 타자 = 공격·수비만 */
-function cupOvr(e){ const P=new Map(e.P.map(p=>[p.id,p])), ok=p=>p&&!(p.injOut>0); const D=FrontOfficeCore.dv;
+function cupOvr(e){ const P=new Map(e.P.map(p=>[p.id,p])), ok=p=>p&&!(p.injOut>0); const D=FrontOfficeCore.dvL; /* deck OVR stays on the pre-11-28 curve like every cup/ladder limit and AI tier target (UL_TIER_OVR); since 11-28 it used the new curve, so AI ladder decks were scaled about 8 internal points too strong. Screens convert with dvLtoN */
   const L=e.ln.map(([id,pos])=>[P.get(id),pos]).filter(x=>x[0]);
   const off=avg(L.map(x=>offV(x[0])))*(Math.min(9,L.length)/9), def=avg(L.filter(x=>x[1]!=='DH').map(x=>defAt(x[0],x[1])));
   const rot=e.rot.map(id=>P.get(id)).filter(ok), pen=e.pen.map(id=>P.get(id)).filter(ok);
@@ -77,6 +77,7 @@ function cupMatch(EA,EB,o){ o=o||{}; const Core=FrontOfficeCore; const best=Math
       if(lg){ const mk=aHome===(o.mgr.side==='A')?'h':'a', mC=mk==='h'?H:W; MG=mgNew(lg,mk,o.mgr.stop,{gi:i,pol:o.mgr.pol||null}); try{ const pre=mgAsk(MG,{pt:'pre',gi:i},()=>mgPreSnap(MG,mC,sd[mk],sd[mk==='h'?'a':'h'])); if(pre)mgLineup(sd[mk],mC,pre); }catch(e){ if(e&&e.mgPause)e.games=games.map(x=>[x.sa,x.sb]); throw e; } }
       let g; try{ g=simGame(day,H.tid,W.tid,ps,MG?{sides:sd,pitchRecords:false,bipLog:true,mgr:MG}:{sides:sd,pitchRecords:false,bipLog:true}); }catch(e){ if(e&&e.mgPause)e.games=games.map(x=>[x.sa,x.sb]); throw e; }
       if(lg)lg.r=aHome?[g.score.h,g.score.a]:[g.score.a,g.score.h];
+      if(o.onGame)withRng(rngHash('ulcast',key,i),()=>o.onGame(i,g,{i,day,H,W,aHome})); /* 래더 3D 중계(12-02): 이 경기 기록을 받아 간다. 자기 난수에서 돌아 연전 난수·본게임 난수를 건드리지 않는다 */
       games.push(cupGameOut(g,{i,aHome,CA,CB,key,best})); ladderAfter(g,day); day++; ladderRest(); }
     const wa=games.filter(g=>g.sa>g.sb).length, wb=games.filter(g=>g.sb>g.sa).length, t=games.length-wa-wb, fin=Core.cupSeriesState(spec,games);
     const win=o.all?(wa>wb?'A':wb>wa?'B':'T'):fin.win||(wa>=wb?'A':'B');

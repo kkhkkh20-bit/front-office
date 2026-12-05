@@ -29,6 +29,10 @@ const OUT=process.env.MILITARY_1126_OUT||path.join(os.tmpdir(),'military-page-11
    const tw=await page.locator('.mil-roster-scroll').evaluate(e=>e.scrollWidth<=e.clientWidth+2);assert.ok(tw,'table fits its own box without sideways scrolling');
    assert.ok(await fits(),'layout fits (PC no page scroll, phone no horizontal overflow)');
    await page.screenshot({path:path.join(OUT,`military-${width}x${height}.png`)});});
+  if(width<600)await t('phone: the list scrolls with the tab (no box inside a box), so the filters scroll away and several players fit (cafe 11-30 부올)',async()=>{
+   const own=await page.locator('.mil-roster-scroll').evaluate(e=>e.scrollHeight<=e.clientHeight+2);assert.ok(own,'military list has its own vertical scroll on the phone');
+   const n=await page.evaluate(()=>{const sc=[...document.querySelectorAll('*')].find(e=>e.contains(document.querySelector('.mil-roster-filters'))&&e.scrollHeight>e.clientHeight+20&&/auto|scroll/.test(getComputedStyle(e).overflowY));if(sc)sc.scrollTop=document.querySelector('.mil-roster-table tr[data-mil-player]').getBoundingClientRect().top-sc.getBoundingClientRect().top+sc.scrollTop;const nav=document.querySelector('.bnav,nav.bottom,.tabbar');const bottom=nav?nav.getBoundingClientRect().top:innerHeight;return [...document.querySelectorAll('.mil-roster-table tr[data-mil-player]')].filter(tr=>{const r=tr.getBoundingClientRect();return r.top>=0&&r.bottom<=bottom;}).length;});
+   assert.ok(n>=3,'players fully visible once the tab is scrolled to the list: '+n);});
   await t('sort by 현재 능력 / 잠재력 orders the rows',async()=>{
    const sel=page.locator('[data-list-action="milRosterSort"]');
    await sel.selectOption('cur');await page.waitForFunction(()=>UI.milRoster.sort==='cur');

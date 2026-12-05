@@ -3,7 +3,10 @@
    범위 = 같은 능력대 선수들의 실제 성적 흩어짐 + 평가 오차 */
 const TOOL_LV=[[64,'최상급'],[58,'플러스'],[53,'평균 이상'],[47,'1군 평균'],[42,'평균 이하'],[0,'뚜렷한 약점']];
 function toolLv(v){ return (TOOL_LV.find(t=>v>=t[0])||TOOL_LV[TOOL_LV.length-1])[1]; }
-function curBand(c){ return c>=60?'리그 상위 5% 수준':c>=56?'확실한 주전급':c>=52?'1군 주전 평균 수준':c>=48?'1군 백업 수준':c>=44?'1군과 2군 경계':'2군 수준'; }
+/* Scout tier words (owner 11-28), one absolute scale for every league. Cuts are internal values at the display tier edges:
+   95 MLB MVP · 90 MLB all-star · 85 MLB regular · 80 MLB challenger (domestic once in ~20 years) · 70 domestic top · 65 elite · 60 upper · 55 solid regular · 50 regular · 46 rotation/platoon · 40 bench · 33 1군/2군 edge */
+const CUR_TIERS=[[79,'메이저 MVP급'],[76,'메이저 올스타급'],[73,'메이저 주전급'],[70.2,'메이저 도전급 · 국내 역대급'],[62,'국내 최정상급'],[59.2,'특급'],[56.25,'상급 주전'],[52.75,'확실한 주전'],[49,'주전'],[47,'로테이션 · 플래툰'],[44,'1군 후보'],[39.5,'1군과 2군 경계'],[35.5,'2군 주전'],[-99,'육성 단계']];
+function curBand(c){ for(const [v,t] of CUR_TIERS)if(c>=v)return t; return '육성 단계'; }
 let _pjC={};
 function projFit(isP){ const key=G.year+':'+Math.floor(G.day/14)+':'+(isP?1:0); if(_pjC.g===G&&_pjC[key]!==undefined)return _pjC[key]; /* 다른 세이브면 같은 날짜라도 다시 계산(검수 11-06) */
   const fit=y=>{ const X=[],Y=[]; for(const p of Object.values(G.players)){ if(p.team==null||!!p.isP!==!!isP)continue; const h=seasonTotal(p,y,'1군'); if(!h)continue;

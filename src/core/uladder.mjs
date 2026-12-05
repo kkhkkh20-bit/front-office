@@ -1,7 +1,7 @@
 /* 유저 래더(덱 리그) 공용 규칙: 단계·승강·상대 고르기·기록 요약. 게임 상태(G)·화면을 참조하지 않는다. 게임과 Worker(/api/ladder)가 같은 코드를 쓴다.
    덱 = 프런트컵 엔트리 형식(src/core/cup.mjs) 그대로. 리그 = 내 덱 + 같은 단계 덱 9개, 짝마다 3연전(팀당 27경기). 1·2위 승격, 9·10위 강등.
    리그는 유저 기기에서 돈다(평범한 난수). 결과 조작은 신경 쓰지 않는다(구단주: 래더는 덱 전력을 재는 곳) */
-import { dv } from './ratings.mjs';
+import { dvL as dv } from './ratings.mjs'; /* ladder profiles/limits stay on the pre-11-28 curve (stored server-side, compared across client versions) */
 import { cupPayCheck, cupValidate, cupWon, cupName, cupBadName, cupPOvr } from './cup.mjs';
 export const UL_V = 2; /* 2: 래더 v2(선수·상대 누적 기록, 사용자 11-17) */
 export const UL_TIERS = Object.freeze(['루키', '마이너', '1부', '챔피언스', '레전드']);
@@ -333,4 +333,4 @@ export function ulAutoDue(A, now, h, alb) {
   return { due: !!why, why, day, upload: !!why && (h !== A.h || !!A.pend) };
 }
 /* 직접 '지금 덱으로 다시 등록': 하루 한 번(한국시간 날짜) */
-export const ulManOk = (A, now) => !A || A.man !== ulDayId(now);
+export const ulManOk = (A, now) => true; /* owner 12-02: re-register the deck freely; the server still caps changed decks at UL_REG_DAY (20) a day. Was once per Korean day (A.man) */

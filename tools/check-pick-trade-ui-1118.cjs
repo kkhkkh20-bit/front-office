@@ -10,6 +10,9 @@ try{browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABL
  for(const [width,height] of [[1920,1080],[1366,768],[390,844]]){ await p.setViewportSize({width,height}); await p.waitForTimeout(250); await p.evaluate(()=>{ if(UI.trade.tid!==_pkO)UI.trade={tid:_pkO,give:[_pkMe],get:[],msg:'',seg:'bat',side:'get',sort:'cur'}; UI.trade.stage=innerWidth<700?'review':undefined; render(); }); await p.waitForTimeout(120);
   const y1=info.y+1; const btn=p.locator(`button[data-a="pkT"][data-v="get:1:${info.o}:${y1}"]`); assert.equal(await btn.count(),1,width+': 그다음 드래프트 상대 1라운드 칩이 없음');
   assert.ok(await p.locator(`button[data-a="pkT"][data-v="give:1:${await p.evaluate(()=>G.user)}"]`).count()===1,width+': 다음 드래프트 우리 1라운드 칩이 없음');
+  /* owner 11-27: 지명권 칩이 펼침 메뉴(.pk-box) 안으로 들어감 → 닫힌 메뉴는 요약 줄을 눌러 펼친 뒤 점검 */
+  assert.equal(await p.locator('.tcash details.pk-box').count(),2,width+': 지명권 펼침 메뉴 2개(보내기·받기)가 없음');
+  for(let i=0;i<2;i++){ const sm=p.locator('.tcash details.pk-box:not([open]) > summary').first(); if(!await sm.count())break; await sm.scrollIntoViewIfNeeded(); await sm.click(); await p.waitForTimeout(60); }
   const yl=await p.locator('.pk-y .small').allInnerTexts(); assert.ok(yl.includes(String(info.y))&&yl.includes(String(y1)),width+': 연도 구분이 없음 '+yl);
   if(!(await btn.getAttribute('class')||'').includes('on')){ await btn.scrollIntoViewIfNeeded(); await btn.click(); await p.waitForTimeout(120); }
   const txt=await p.locator('.tcash').allInnerTexts(); const want=await p.evaluate(([o,y])=>tshort(o)+' '+y+' 1라운드',[info.o,y1]); assert.ok(txt.join(' ').includes(want),width+': 고른 지명권 표시 없음 '+want);

@@ -29,7 +29,7 @@ function cmtNear(){ return G.teams.filter(t=>cmtRatio(t)>=CMT_TH||(t.capOver||0)
 /* 구단이 바라는 인상 폭: 상한에 붙을수록, 우승을 노릴수록, 구단주가 성적파일수록 높다. 돈이 없거나 수익파 구단주면 낮다 */
 function cmtIdeal(t){ const r=cmtRatio(t); let x=(r-.82)*.4; let c={}; try{ c=teamCtx(t); }catch(e){}
   x+=t.owner==='win'?.01:t.owner==='profit'?-.015:0; if(t.indie)x-=.025; if(t.cash<0)x-=.01; if(c.contend)x+=.005;
-  const tr=gmTrait(t.id); if(tr==='gambler')x+=.01; if(tr==='miser')x-=.015; return clamp(x,0,.1); }
+  const tr=gmTrait(t.id); if(tr==='gambler')x+=.01; if(tr==='miser')x-=.015; try{ x+=kpaCapBias(); }catch(e){} /* players' association cap campaign (68b_kpa) */ return clamp(x,0,.1); }
 const cmtSnap=x=>CMT_OPT.reduce((b,o)=>Math.abs(o-x)<Math.abs(b-x)?o:b,0);
 
 /* 12월 3일: 소집 요건을 보고 통지한다 */
@@ -133,5 +133,6 @@ function assocDaily(day){ try{ asInit(); }catch(e){ return; }
   if(day===KD(11,10))try{ asElCall(); }catch(e){}
   if(day===KD(12,3))try{ cmtCall(); }catch(e){} else if(day>KD(12,3)&&day<KD(12,10))try{ cmtAsk(); }catch(e){}
   if(day>KD(11,10)&&day<KD(12,15))try{ asElAsk(); }catch(e){}
-  if(day===KD(12,15))try{ asElect(); }catch(e){} }
-EV_KEY.add('cmt'); EV_KEY.add('asEl'); /* 상한 표결·협회장 지지는 놓치면 안 되는 결정이라 진행을 멈춘다 */
+  if(day===KD(12,15))try{ asElect(); }catch(e){}
+  try{ terrDaily(day); }catch(e){ console.error(e); } /* 1차 지명 부활·폐지 안건(10b_terr_pick) */ }
+EV_KEY.add('terr'); EV_KEY.add('cmt'); EV_KEY.add('asEl'); /* 상한 표결·협회장 지지는 놓치면 안 되는 결정이라 진행을 멈춘다 */

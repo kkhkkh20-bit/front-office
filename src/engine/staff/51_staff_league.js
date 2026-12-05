@@ -42,15 +42,16 @@ function stInterest(s){ const h=k=>hn('sti'+(G.year*100+dobj(G.day).m)+':'+k,s.i
 /* 우리 제안: 관심 구단과 경쟁. raise=연봉 인상률 */
 /* 우리 구단 스카우트·분석원 명단과 정원. 모든 영입 경로(제안·재제안·빼 오기·직접 채용)가 같은 검사를 쓴다 */
 function stOwnList(kind){ return kind==='sc'?(G.scouts=G.scouts||[]):anaList(); }
+function stCnt(kind){ return kind==='sc'?scCount():anaList().length; } /* 현지 스카우트(35h)는 정원 밖 */
 function stOwnCap(kind){ return kind==='sc'?scoutMax():ANA_MAX; }
 /* 정원(사용자 결정 11-15): 꽉 차 있어도 제안은 보낼 수 있다. 후보가 수락하면 그 자리에서 누구 대신 데려올지 고르고(G.stAcc),
    영입과 계약 종료가 한 번에 일어난다. 정원을 넘는 날은 하루도 없다. 철회하면 아무도 내보내지 않고 후보는 시장에 남는다 */
 const stKindNm=kind=>kind==='sc'?'스카우트':'전력분석원';
-function stFullMsg(kind){ const n=stOwnList(kind).length, cap=stOwnCap(kind); return n>=cap?`${stKindNm(kind)} 정원이 찼습니다(${n}/${cap}명). 누구 대신 데려올지 골라야 영입할 수 있습니다.`:''; }
+function stFullMsg(kind){ const n=stCnt(kind), cap=stOwnCap(kind); return n>=cap?`${stKindNm(kind)} 정원이 찼습니다(${n}/${cap}명). 누구 대신 데려올지 골라야 영입할 수 있습니다.`:''; }
 /* 제안 화면 안내 */
-function stCapNote(kind){ const n=stOwnList(kind).length, cap=stOwnCap(kind); return n>=cap?`정원이 찼습니다(${n}/${cap}명). 제안은 그대로 보낼 수 있고, 후보가 수락하면 그 자리에서 누구 대신 데려올지 고릅니다.`:''; }
+function stCapNote(kind){ const n=stCnt(kind), cap=stOwnCap(kind); return n>=cap?`정원이 찼습니다(${n}/${cap}명). 제안은 그대로 보낼 수 있고, 후보가 수락하면 그 자리에서 누구 대신 데려올지 고릅니다.`:''; }
 /* 내보낼 사람 추천 순서: 능력 낮은 순, 같으면 연봉 높은 순 */
-function stOutOrder(kind){ return [...stOwnList(kind)].sort((a,b)=>(a.skill||0)-(b.skill||0)||(b.sal||0)-(a.sal||0)); }
+function stOutOrder(kind){ return [...stOwnList(kind)].filter(x=>!x.nat).sort((a,b)=>(a.skill||0)-(b.skill||0)||(b.sal||0)-(a.sal||0)); }
 function stRelease(kind,x){ return kind==='sc'?scoutFire(x.id):fireAna(x.id); }
 /* 수락한 후보를 찾는다: 시장 후보거나(빼 오기면) 그 구단 명단 */
 function stAccCand(P){ if(!P)return null; if(P.tid!=null){ const L=G.lgStaff&&G.lgStaff[P.tid]; return L?(P.k==='sc'?L.sc:L.an).find(x=>x.id===P.id)||null:null; } return ((P.k==='sc'?G.scoutMarket:G.amarket)||[]).find(x=>x.id===P.id)||null; }
@@ -70,7 +71,7 @@ function stSignOwn(kind,s,sal,rv){ s.sal=sal; s.since=G.day; s.loy=20; delete s.
   staffHistory(kind==='sc'?'scout':'analyst',s,'영입',G.user,`연 ${money(sal)}`); stResMail(kind,s,true,G.user,sal,true,rv||null);
   try{ if(kind==='sc')obHireBonus(s.ob,'스카우트'); }catch(e){} addLog(kind==='sc'?`스카우트 ${s.name}(${s.region}·능력 ${s.skill})을 영입했습니다.`:`${AROLE[s.role].l} 분석원 ${s.name}(능력 ${s.skill})을(를) 연 ${money(sal)}에 채용했습니다.`); }
 /* 영입이 성사된 사람을 우리 명단에 넣는다. 스카우트는 이미 사람이 있는 자리면 같은 지역의 빈 업무, 없으면 다른 지역 빈자리로 보낸다 */
-function stPlaceOwn(kind,s){ const L=stOwnList(kind); if(L.some(x=>x.id===s.id))return; s.since=G.day; if(kind==='sc'){ s.role=s.role||'am'; const ld=scoutLoad(); if(ld[s.role+':'+s.region]){ const fr=['am','pro'].flatMap(r=>[s.region,...REG.filter(x=>x!==s.region)].map(g=>r+':'+g)).sort((a,b)=>(b.endsWith(s.region)?1:0)-(a.endsWith(s.region)?1:0)).find(k=>!ld[k]); if(fr){ const [r,g]=fr.split(':'); s.role=r; s.region=g; } } }
+function stPlaceOwn(kind,s){ const L=stOwnList(kind); if(L.some(x=>x.id===s.id))return; s.since=G.day; if(kind==='sc'){ s.role=s.role||'am'; const ld=scoutLoad(), fam=g=>{ try{ return scFam(s,g); }catch(e){ return 0; } }; if(s.role!=='intl'){ const byF=REG.slice().sort((a,b)=>fam(b)-fam(a)); if(!ld[s.role+':'+byF[0]])s.region=byF[0]; } if(ld[s.role+':'+s.region]){ const fr=['am','pro'].flatMap(r=>REG.slice().sort((a,b)=>fam(b)-fam(a)).map(g=>r+':'+g)).find(k=>!ld[k]); if(fr){ const [r,g]=fr.split(':'); s.role=r; s.region=g; } } } /* 빈 업무 중 그 스카우트가 가장 익숙한 지역부터(owner 12-01) */
   L.push(s); }
 function stOffer(kind,id,raise){ stInit(); if(stOwnList(kind).some(x=>x.id===id))return {ok:false,msg:'이미 우리 구단에서 일하고 있습니다.'}; if(G.stAcc&&stAccBlock())return {ok:false,pend:true,msg:G.stAcc.id===id?`${G.stAcc.name}은(는) 이미 오기로 했습니다. 누구 대신 데려올지 고르세요.`:stAccBlock()}; /* 두 번 눌러도 같은 결과(이미 합류) */ const mkt=kind==='sc'?scoutMkt():anaMarket(); const s=mkt.find(x=>x.id===id); if(!s)return {ok:false,msg:'후보가 없습니다.'}; if(typeof schMarketWhy==='function'){ const why=schMarketWhy(s); if(why)return {ok:false,msg:why}; } stAttr(s);
   const sal=round5(s.sal*(1+raise)); const me=stScore(s,G.user,sal,false);
@@ -86,7 +87,7 @@ function stOffer(kind,id,raise){ stInit(); if(stOwnList(kind).some(x=>x.id===id)
     /* 상대 조건은 제안한 자리에서 바로 보이고, 후보 카드에 '다시 제안·포기' 버튼이 생긴다. 소식함에는 결과(영입 완료·무산)만 남긴다 */
     return {ok:false,bid:true,msg:head+' '+tail+' 후보 카드에서 다시 제안하거나 포기할 수 있습니다.'}; }
   const tail=rivals.length?` ${rivals.map(r=>tshort(r.t)).join('·')}도 노렸지만 우리를 택했습니다.`:'';
-  if(stOwnList(kind).length>=stOwnCap(kind)){ stAccHold(kind,s,sal,B?B.t:null); return {ok:true,pend:true,s,msg:`${s.name}이(가) 연 ${money(sal)}에 오기로 했습니다.${tail} 정원이 차 있어 누구 대신 데려올지 고르세요.`}; } /* 수락 순간에 정한다(사용자 결정 11-15) */
+  if(stCnt(kind)>=stOwnCap(kind)){ stAccHold(kind,s,sal,B?B.t:null); return {ok:true,pend:true,s,msg:`${s.name}이(가) 연 ${money(sal)}에 오기로 했습니다.${tail} 정원이 차 있어 누구 대신 데려올지 고르세요.`}; } /* 수락 순간에 정한다(사용자 결정 11-15) */
   stSignOwn(kind,s,sal,B?B.t:null); return {ok:true,s,msg:`${s.name}이(가) 연 ${money(sal)}에 합류합니다.${tail}`}; }
 /* 돌려주는 값: 후보가 그 구단 명단에 실제로 남았는가(계약 완료 메일은 이때만 보낸다). 우리 구단(이직해 온 구단)이면 AI 명단이 없으니 처리하지 않는다 */
 function stJoin(kind,s,tid,sal,quiet,from){ const own=kind==='sc'?G.scouts:anaList(), moving=from===ME()&&own.includes(s); if(s.acc&&!moving)return false; /* 우리 구단에 오기로 한 후보(누구 대신 데려올지 고르는 중) */ if(!moving&&typeof schMarketWhy==='function'&&schMarketWhy(s))return false; const L=stTeamL(tid); if(!L||!team(tid))return false; { const l=kind==='sc'?L.sc:L.an, ev=l.length>=(kind==='sc'?ST_SC_N[1]+1:ANA_MAX)?[...l].sort((a,b)=>a.skill-b.skill)[0]:null; if(!stAiFits(tid,sal||s.sal||0,ev?ev.sal:0))return false; } /* AI 스태프 예산 한도는 모든 영입 경로에 적용(검수 11-09zw #25·#26) */ if(sal)s.sal=sal; /* 경쟁 구단이 제시한 연봉으로 계약 */ s.since=G.day; s.loy=20; delete s.gmFol; const sc=kind==='sc', mk=sc?'scoutMarket':'amarket', list=sc?L.sc:L.an, cap=sc?ST_SC_N[1]+1:ANA_MAX;
@@ -112,7 +113,7 @@ function stPoach(kind,tid,id,raise){ stInit(); if(!stPoachOpen())return STAFF_MO
   P.n++; P.t.push(tid); const sal=round5(s.sal*(1+raise)); const go=stScore(s,G.user,sal,false), stay=stScore(s,tid,s.sal*1.05,true);
   const t=team(tid); t.rel=clamp((t.rel??50)-3,0,100);
   if(go<=stay)return `${s.name}: "제안은 감사하지만 ${tshort(tid)}에 남겠습니다." ${s.loy>=60?'오래 몸담은 구단이라 마음이 쉽게 움직이지 않습니다.':'조건이나 구단 위상이 부족했습니다.'} (${tshort(tid)} 관계 악화)`;
-  if(stOwnList(kind).length>=stOwnCap(kind)){ stAccHold(kind,s,sal,null,tid); return `${s.name}이(가) 연 ${money(sal)}에 오기로 했습니다. 정원이 차 있어 누구 대신 데려올지 고르세요. (${tshort(tid)} 관계 악화)`; }
+  if(stCnt(kind)>=stOwnCap(kind)){ stAccHold(kind,s,sal,null,tid); return `${s.name}이(가) 연 ${money(sal)}에 오기로 했습니다. 정원이 차 있어 누구 대신 데려올지 고르세요. (${tshort(tid)} 관계 악화)`; }
   list.splice(list.indexOf(s),1); if(kind==='sc')stSync(tid); stPoachDone(kind,tid,s,sal);
   return `${s.name}이(가) 우리 구단으로 옵니다. 연 ${money(sal)}. (${tshort(tid)} 관계 악화)`; }
 function stPoachDone(kind,tid,s,sal){ s.sal=sal; s.since=G.day; s.loy=15; delete s.acc; stPlaceOwn(kind,s);
@@ -151,15 +152,18 @@ function stBidDrop(id){ for(const [kind,mkt] of [['sc',G.scoutMarket||[]],['an',
 function stDaily(){ try{ stBidExpire(); }catch(e){} try{ stBidMailsDone(null); }catch(e){} try{ scVacWarn(); }catch(e){} const o=dobj(G.day); if(o.d===1)try{ stAiMonthly(); }catch(e){} if((o.m===11||o.m===12)&&o.d===15){ try{ stRaid(); }catch(e){} stRaidAuto(); }
   for(const r of (G.stRaid||[]).filter(r=>r.exp<G.day)){ const s=(r.k==='sc'?G.scouts:anaList()).find(x=>x.id===r.id); if(s&&stScore(s,G.user,s.sal,true)>=stScore(s,r.tid,r.sal,false)){ G.stRaid=G.stRaid.filter(x=>x!==r); note('스태프',`${s.name}은(는) 고민 끝에 남기로 했습니다.`); } else note('스태프',stLeave(r)); } }
 /* 새해: 경험이 쌓여 성장(젊을수록), 노장은 감각이 떨어지고 은퇴, 충성도 상승, 연봉은 실력에 맞춰 재계약 */
+/* owner 11-29: unemployed staff on the market age and change too (same chances as staff in a club), so a long-time market name is not frozen. Hashed draws only (no main R() calls), never during world build */
+function stMarketYear(){ if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD>0)return 0; let n=0; for(const [key,k] of [['scoutMarket','sc'],['amarket','an']]){ const L=G[key]; if(!Array.isArray(L))continue; G[key]=L.filter(s=>{ if(!s||s.mky===G.year)return true; s.mky=G.year; stAttr(s); s.age++; n++; const x=withRng(rngHash('stMkY',G.year,String(s.id)),()=>[R(),R(),R()]); const up=(s.age<=40?.2:s.age<=50?.1:.03)*(s.skill>=4?.5:1); if(s.skill<5&&x[0]<up)s.skill++; if(s.skill>1&&x[1]<(s.age>=58?.25:s.age>=52?.1:0))s.skill--; s.sal=Math.max(s.sal||0,(k==='sc'?SCOUT_SAL:ANA_SAL)[s.skill]); return !(s.age>=66||(s.age>=60&&x[2]<.15)); }); } return n; }
 function stYear(){ stInit(); const all=[...G.scouts.map(s=>['sc',s,G.user]),...anaList().map(a=>['an',a,G.user])]; for(const tid in G.lgStaff){ for(const s of G.lgStaff[tid].sc)all.push(['sc',s,+tid]); for(const a of G.lgStaff[tid].an)all.push(['an',a,+tid]); }
   const grew=[], gone=[], out=new Set(); let fell=[];
   for(const [k,s,tid] of all){ stAttr(s); s.age++; s.loy=clamp(s.loy+12,0,100); const sk0=s.skill; const up=(s.age<=40?.2:s.age<=50?.1:.03)*(s.skill>=4?.5:1); if(s.skill<5&&R()<up)s.skill++; /* 4·5단계로 올라가기는 더 어렵다 */
-    if(s.skill>1&&R()<(s.age>=58?.25:s.age>=52?.1:.03))s.skill--; /* 감이 떨어지거나 현장과 멀어진다 */
+    if(s.skill>1&&R()<(s.age>=58?.25:s.age>=52?.1:0))s.skill--; /* 감이 떨어지거나 현장과 멀어진다. 52세 미만은 떨어지지 않는다(카페 11-29: 37세 4성이 갑자기 3성). R() call kept so the main RNG stream is unchanged */
     if(tid===ME()){ if(s.skill>sk0)grew.push(s.name); else if(s.skill<sk0)fell.push([s,`${s.name}(${k==='sc'?'스카우트':'전력분석원'} · ${s.age}세 · 별 ${s.skill}개)`]); } /* 떨어진 사람도 메일에 알린다(제보 11-17) */ s.sal=Math.max(s.sal,(k==='sc'?SCOUT_SAL:ANA_SAL)[s.skill]);
     if(s.age>=66||(s.age>=60&&R()<.15)){ out.add(s); staffHistory(k==='sc'?'scout':'analyst',s,'은퇴',tid,`${s.age}세`); if(tid===ME()){ /* 무직이면 전 구단 명단은 lgStaff에 있다(검수 11-09zv #5) */ if(k==='sc')G.scouts=G.scouts.filter(x=>x!==s); else G.analysts=G.analysts.filter(x=>x!==s); gone.push(s.name); } else { const L=G.lgStaff[tid]; if(k==='sc')L.sc=L.sc.filter(x=>x!==s); else L.an=L.an.filter(x=>x!==s); } } }
   for(const tid in G.lgStaff)stSync(+tid);
+  try{ stMarketYear(); }catch(e){}
   fell=fell.filter(([s])=>!out.has(s)).map(x=>x[1]); /* 같은 해 은퇴한 사람은 은퇴 줄에만 */
-  if(grew.length||gone.length||fell.length){ const m=mail('운영팀','스태프 연간 변동',`${[grew.length?`경험이 쌓여 실력이 오른 스태프: ${grew.join(', ')}`:'',fell.length?`나이·감각 저하로 실력이 내려간 스태프: ${fell.join(', ')}`:'',gone.length?`은퇴한 스태프: ${gone.join(', ')}${(()=>{ const gap=G.unemp?[]:REG.filter(r=>!G.scouts.some(x=>(x.role||'am')==='am'&&x.region===r)); return gap.length?`\n아마추어 담당이 없는 지역: ${gap.join(', ')}. 이 지역 고교·대학 후보는 관찰이 쌓이지 않아 잠재력을 판단하지 못합니다(드래프트 보드 '잠재력 ?'). 스태프 화면에서 스카우트를 영입하세요.`:''; })()}`:''].filter(Boolean).join('\n')}${fell.length?'\n스태프는 나이가 들수록 실력이 떨어질 수 있습니다(52세부터 더 자주, 58세부터 크게).':''}\n\n오래 함께한 스태프일수록 충성도가 올라 다른 구단 제안에 잘 흔들리지 않습니다.`,{kind:'스태프'}); if(gone.length&&!G.unemp&&scVacNeed()>0)scVacMail(m); } /* 스카우트가 빠져 정한 인원보다 적으면 '위임하기 · 스카우트 빈자리 보강' 버튼 */ }
+  if(grew.length||gone.length||fell.length){ const m=mail('운영팀','스태프 연간 변동',`${[grew.length?`경험이 쌓여 실력이 오른 스태프: ${grew.join(', ')}`:'',fell.length?`나이·감각 저하로 실력이 내려간 스태프: ${fell.join(', ')}`:'',gone.length?`은퇴한 스태프: ${gone.join(', ')}${(()=>{ const gap=G.unemp?[]:REG.filter(r=>!G.scouts.some(x=>(x.role||'am')==='am'&&x.region===r)); return gap.length?`\n아마추어 담당이 없는 지역: ${gap.join(', ')}. 이 지역 고교·대학 후보는 관찰이 쌓이지 않아 잠재력을 판단하지 못합니다(드래프트 보드 '잠재력 ?'). 스태프 화면에서 스카우트를 영입하세요.`:''; })()}`:''].filter(Boolean).join('\n')}${fell.length?'\n스태프는 52세부터 실력이 떨어질 수 있습니다(58세부터 더 자주).':''}\n\n오래 함께한 스태프일수록 충성도가 올라 다른 구단 제안에 잘 흔들리지 않습니다.`,{kind:'스태프'}); if(gone.length&&!G.unemp&&scVacNeed()>0)scVacMail(m); } /* 스카우트가 빠져 정한 인원보다 적으면 '위임하기 · 스카우트 빈자리 보강' 버튼 */ }
 
 /* AI 구단 스태프 운영(매달 1일): 우리와 같은 시장(스카우트·분석원 영입 후보)에서 뽑는다. 좋은 후보를 먼저 데려가면 우리 몫이 줄어든다.
    목표 인원·수준은 구단 재정(보유 현금)·시장 규모·전략으로 정한다. 빈자리는 아무 달에나 채우고, 사람 바꾸기(약한 사람 내보내고 더 나은 사람)는 11~2월에.
@@ -186,9 +190,9 @@ function stFillCands(mk,room){ const pickC=mk.filter(c=>!c.acc&&!(c.bid&&c.bid.e
 function scVacPost(){ const ld=scoutLoad(); for(const [r,keys] of [['am',REG],['intl',Object.keys(IREG)],['pro',REG]])for(const g of keys)if(!ld[r+':'+g])return [r,g]; return null; }
 /* 빈자리: 정한 인원(AI 기준)보다 적음, 또는 아마추어 담당이 없는 지역이 있음(제보 원인, 코디네이터 결정 11-19). 뒤의 경우는 우리 정원(scoutMax) 안에서만 */
 function scVacGap(){ return REG.filter(r=>!(G.scouts||[]).some(x=>(x.role||'am')==='am'&&x.region===r)); }
-function scVacNeed(){ const t=team(G.user); if(!t||G.unemp)return 0; const n=(G.scouts||[]).length, cap=scoutMax(); return Math.max(0,Math.min(stAiPlan(t).tSc,cap)-n,Math.min(scVacGap().length,cap-n)); }
+function scVacNeed(){ const t=team(G.user); if(!t||G.unemp)return 0; const n=scCount(), cap=scoutMax(); return Math.max(0,Math.min(stAiPlan(t).tSc,cap)-n,Math.min(scVacGap().length,cap-n)); }
 /* 담당 없는 지역이 있는데 정원이 가득: 뽑지 않고 알림만(같은 상황은 한 번만) */
-function scVacFullNote(){ const gap=scVacGap(), n=(G.scouts||[]).length, cap=scoutMax(); if(!gap.length||n<cap||G.unemp){ if(!gap.length)delete G.svacFull; return; } const key=G.year+':'+gap.join(','); if(G.svacFull===key)return; G.svacFull=key;
+function scVacFullNote(){ const gap=scVacGap(), n=scCount(), cap=scoutMax(); if(!gap.length||n<cap||G.unemp){ if(!gap.length)delete G.svacFull; return; } const key=G.year+':'+gap.join(','); if(G.svacFull===key)return; G.svacFull=key;
   autoLogAdd('스카우트 빈자리 보강(운영팀)','정원 가득 · 영입 안 함',`담당 없는 지역: ${gap.join(', ')}`);
   mail('운영팀','스카우트 빈자리: 담당 없는 지역 + 정원 가득',`아마추어 담당이 없는 지역: ${gap.join(', ')}. 이 지역 고교·대학 후보는 관찰이 쌓이지 않아 잠재력을 판단하지 못합니다(드래프트 보드 '잠재력 ?').\n스카우트 정원(${n}/${cap}명)이 가득 차 운영팀이 새로 뽑지 않았습니다. 다른 담당 스카우트를 이 지역으로 옮기거나 한 명을 내보내면 다음 날 채웁니다.`,{kind:'스태프',imp:true,acts:[{l:'스카우트 보기',a:'goWork',v:'스카우트팀'}]}); }
 function scVacUser(){ if(G.unemp)return []; if(!scVacNeed()){ scVacFullNote(); return []; } if(G.stAcc&&stAccBlock())return []; const got=[];
@@ -204,7 +208,7 @@ function scVacUser(){ if(G.unemp)return []; if(!scVacNeed()){ scVacFullNote(); r
    지명 선수 능력 확인률이 92%→52%까지 떨어졌다. 빈자리 보강을 맡기지 않은 구단에 담당 없는 아마추어 지역이 생기면(은퇴·이적·해고 어느 쪽이든) 그 지역 묶음이 바뀔 때마다 한 번 알린다.
    메일에는 '위임하기 · 스카우트 빈자리 보강' 버튼이 붙는다(scVacMail). 난수를 쓰지 않는다 */
 function scVacWarn(){ if(G.unemp||!G.scouts||autoOn('svac')||!G.cal)return; const gap=scVacGap(); if(!gap.length){ delete G.svacWarn; return; } const key=gap.join(','); if(G.svacWarn===key)return; G.svacWarn=key;
-  const n=(G.scouts||[]).filter(x=>(x.role||'am')==='am').length, full=(G.scouts||[]).length>=scoutMax();
+  const n=(G.scouts||[]).filter(x=>(x.role||'am')==='am').length, full=scCount()>=scoutMax();
   scVacMail(mail('운영팀',`아마추어 스카우트 공석: ${gap.join(', ')}`,`${gap.join(', ')} 지역을 맡은 아마추어 스카우트가 없습니다(지금 아마추어 스카우트 ${n}명). 이 지역 고교·대학 선수는 관찰이 쌓이지 않아 드래프트 보드에서 능력·잠재력이 '미확인'으로 남습니다.\n\n${full?'스카우트 정원이 찼습니다. 프로·해외 담당을 아마추어로 돌리거나 한 명을 정리한 뒤 영입하세요.':'스카우트 화면에서 영입하거나, 아래 위임하기로 운영팀에 맡기면 AI 구단과 같은 기준으로 빈자리를 바로 채웁니다.'}`,{imp:true,kind:'스태프',acts:[{l:'스카우트 보기',a:'goWork',v:'스카우트팀'}]})); }
 function scVacMail(m){ if(m&&typeof m==='object'&&m.id)m.auto=[...new Set([...(m.auto||[]),'svac'])]; return m; }
 function stAiStaff(){ if(G.unemp&&G.user==null)return; const L=stInit(); try{ stBidSettle(); }catch(e){} const m=dobj(G.day).m, off=m>=11||m<=2; const ids=Object.keys(L).map(Number).sort(()=>R()-.5); const moved=[]; /* 능력 4 이상은 리그 전체에서 한 달에 한 명만 AI가 데려간다(우리에게도 기회가 남게) */

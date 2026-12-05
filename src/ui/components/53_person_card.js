@@ -85,7 +85,7 @@ function staffProfileView(s,kind,o){ o=o||{}; stAttr(s); const P=staffProfile(s,
   const hero=personHero({av:{persona:'staff',role:sc?'scout':'ana',pid:s.id,team:tid,age:s.age,name:s.name},tid,eyebrow:o.eyebrow,name:s.name,sub:`${ageT(s)}${s.car?' · '+esc(s.car):''}`,pills:sc&&s.spec?`<span class="pill acc">${esc(SC_SPEC[s.spec])}</span>`:'',
     keys:[['능력',pcStars(s.skill),''],[tid==null?'요구 연봉':'연봉',money(s.sal||0),'1년']],sum:{t:staffJob(s,kind),d:sumD}}).replace('pc-hero','pc-hero nolink');
   const radar=personRadar([...F.map(([k,,l])=>{ const v=staffOfficeV(s,kind,k); return [l,v,v]; }),...Object.entries(STAFF_MENTAL).map(([k,l])=>wordAx(l,traitPos(P.mental[k]),staffTraitWord(P.mental[k])))],'프로의식·인내심·적응력은 말로만 봅니다.');
-  const duty=[['보직',staffJob(s,kind),'w'],...(sc&&s.spec?[['특기',SC_SPEC[s.spec],'w','그 유형 선수를 볼 때 한 단계 정확합니다']]:[]),...(sc&&typeof scHomeTxt==='function'?[['고향',scHomeTxt(s),'w']]:[]),['소속',tid==null?'무소속 · 채용 후보':tname(tid),'w']];
+  const duty=[['보직',staffJob(s,kind),'w'],...(sc&&s.spec?[['특기',SC_SPEC[s.spec],'w',(s.skill||0)<5?`${s.spec==='P'?'투수':'타자'}를 볼 때 한 단계 정확합니다(${s.spec==='P'?'투수':'타자'} 평가에 반영)`:'능력이 이미 최고 단계라 특기로 더 정확해지지는 않습니다']]:[]),...(sc&&typeof scHomeTxt==='function'?[['고향',scHomeTxt(s),'w']]:[]),...(sc&&typeof scFam==='function'?(()=>{ const R=[...Object.keys(typeof IREG==='object'?IREG:{}),...(typeof REG!=='undefined'?REG:[])], L=R.map(r=>[r,scFam(s,r)]).filter(x=>x[1]>=30).sort((a,b)=>b[1]-a[1]).slice(0,4); return [['현지 이해도',L.length?L.map(([r,v])=>`${IREG&&IREG[r]?IREG[r].l:r} ${v}`).join(' · '):'익숙한 지역 없음','w']]; })():[]), /* cafe 12-05 (다다고): show which regions (incl. overseas) a scout knows */['소속',tid==null?'무소속 · 채용 후보':tname(tid),'w']];
   const cols=[[{h:'업무 능력',rows:F.map(([k,l])=>[l,staffOfficeV(s,kind,k),'n'])}],[{h:'담당',rows:duty}]];
   return personGrid(hero,radar,personAttrs('세부 능력',cols));
 }
@@ -129,9 +129,9 @@ function bossProfileView(kind,tid){ const mine=tid===G.user, t=team(tid), B=boss
   const hero=personHero({av:isOwn?{persona:'own',pid:x.id,team:tid,age:x.age,name:x.name}:{persona:'staff',pid:x.id,team:tid,age:x.age,name:x.name},tid,eyebrow:mine?(isOwn?'구단주 · 모기업 회장':'대표이사 사장'):`${tname(tid)} ${isOwn?'구단주':'사장'}`,name:x.name,sub:`${ageT(x)}${!isOwn&&x.car?' · '+esc(x.car):''}`,
     keys,sum:isOwn?{t:ow.label,d:OWNTRAIT[t.owner]||ow.msg}:{t:c>.5?'진취적':'보수적',d:c>.5?'투자에 비교적 열려 있습니다.':'지출 하나하나를 따집니다.'}});
   if(isOwn){ const radar=personRadar(OW_AX.map(([l,i])=>wordAx(l,clamp(25+ow.w[i]*40,20,95),owW(ow.w[i]))),'단장을 평가할 때 보는 비중입니다.','평가 비중');
-    const cols=[[{h:'평가 비중',rows:OW_AX.map(([,i,l])=>[l,owW(ow.w[i]),'w'])}],[{h:'구단',rows:[['사장',B.ceo.name,'w'],['단장',mine?(G.gmP?.name||'-'):(gmOf(tid)?gmOf(tid).name:'-'),'w'],...(mine?[['친밀도',cwRapLbl(cwRap('own')),'w','홈경기 동석으로 오릅니다']]:[['운영',modeLabel(t),'w']]),['구단 형태',t.indie?'독립구단(투자사)':'모기업 구단','w']]}]];
+    const cols=[[{h:'평가 비중',rows:OW_AX.map(([,i,l])=>[l,owW(ow.w[i]),'w'])}],[{h:'구단',rows:[['야구장',CW_ATT_S[cwAtt('own',tid)],'w'],['사장',B.ceo.name,'w'],['단장',mine?(G.gmP?.name||'-'):(gmOf(tid)?gmOf(tid).name:'-'),'w'],...(mine?[['친밀도',cwRapLbl(cwRap('own')),'w','홈경기 동석으로 오릅니다']]:[['운영',modeLabel(t),'w']]),['구단 형태',t.indie?'독립구단(투자사)':'모기업 구단','w']]}]];
     return personGrid(hero,radar,personAttrs('세부 정보',cols)); }
-  const cols=[[{h:'성향',rows:[['투자',c>.5?'진취적':'보수적','w'],['예산 재량',bud>=65?'넓음':bud>=52?'보통':'좁음','w'],['현장 이해',fld>=62?'깊음':fld>=46?'보통':'얕음','w']]}],[{h:'관계',rows:[['구단주',B.own.name,'w','구단주의 뜻을 단장에게 전합니다'],...(mine?[['친밀도',cwRapLbl(cwRap('ceo')),'w','홈경기를 함께 보면 오릅니다']]:[])]}]];
+  const cols=[[{h:'성향',rows:[['투자',c>.5?'진취적':'보수적','w'],['야구장',CW_ATT_S[cwAtt('ceo',tid)],'w'],['예산 재량',bud>=65?'넓음':bud>=52?'보통':'좁음','w'],['현장 이해',fld>=62?'깊음':fld>=46?'보통':'얕음','w']]}],[{h:'관계',rows:[['구단주',B.own.name,'w','구단주의 뜻을 단장에게 전합니다'],...(mine?[['친밀도',cwRapLbl(cwRap('ceo')),'w','홈경기를 함께 보면 오릅니다']]:[])]}]];
   return personGrid(hero,'',personAttrs('세부 정보',cols)); }
 
 /* 기자: 영향력(별) 하나뿐이라 차트 없이 */

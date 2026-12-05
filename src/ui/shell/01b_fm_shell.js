@@ -9,54 +9,222 @@ const ICO3={list:SV('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"
  file:SV('<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>'),act:SV('<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>'),
  net:SV('<circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="12" cy="18" r="3"/><path d="M8.5 7.5 10.5 16M15.5 7.5 13.5 16M9 6h6"/>'),clock:SV('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
  grid:SV('<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>'),news:SV('<path d="M4 4h13v16H6a2 2 0 0 1-2-2z"/><path d="M17 8h3v10a2 2 0 0 1-2 2M8 8h5M8 12h5M8 16h3"/>')};
+/* owner 11-30 (cafe: the left menu looked like a stock AI template, line icons included): filled baseball icons drawn for this game, used by the PC side menu */
+const ICO4={f_home:'<svg class="ico ico-f" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 9.5V21h6.5v-6h5v6H21V9.5z"/></svg>',
+ f_mail:'<svg class="ico ico-f" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Zm1.4 2L12 12.2 19.6 7H4.4Z"/></svg>',
+ f_jersey:'<svg class="ico ico-f" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M8 2.5 3 5 1.5 10l3.5 1.3V21h14v-9.7l3.5-1.3L21 5l-5-2.5c-.4 1.7-2 3-4 3s-3.6-1.3-4-3Zm2.2 7.5h3.6v1.6h-1v5.4h-1.6v-5.4h-1z"/></svg>',
+ f_swap:'<svg class="ico ico-f" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5h12.6l-3-3L14 3l5.5 5.5L14 14l-1.4-1.5 3-3H3zM21 16.5H8.4l3 3L10 21l-5.5-5.5L10 10l1.4 1.5-3 3H21z"/></svg>',
+ f_pen:'<svg class="ico ico-f" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M5 2h9l5 5v6.2l-2 2V8h-4V4H7v16h5.5l-.5 2H5V2Z"/><path d="M20.6 12.6 22 14l-7.6 7.6-2.4.6.6-2.4zM9 11h6v1.6H9zm0 3.5h4.5v1.6H9z"/></svg>',
+ f_radar:'<svg class="ico ico-f" viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.4 15.4 21 21"/><path d="M7.6 8.2c1.3 1 1.3 3.6 0 4.6M13.4 8.2c-1.3 1-1.3 3.6 0 4.6"/></svg>',
+ f_cap:'<svg class="ico ico-f" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4c-4.7 0-8 3.3-8 7.6V14h16v-2.4C20 7.3 16.7 4 12 4Zm-.8 1.7h1.6v4.6h-1.6z"/><path d="M2 15.5h14.5c2.6 0 4.6.9 5.5 2.5H4.2c-1.3 0-2.2-1-2.2-2.5z"/></svg>',
+ f_bat:'<svg class="ico ico-f" viewBox="0 0 24 24" aria-hidden="true"><path d="M21.3 2.7a2.3 2.3 0 0 0-3.3 0L7.6 13.2l3.2 3.2L21.3 6a2.3 2.3 0 0 0 0-3.3ZM6.5 14.3l3.2 3.2-1.4 1.4-1-1-2.6 2.6-1.8-1.8 2.6-2.6-1-1z"/><circle cx="17.5" cy="17.5" r="3.5"/></svg>',
+ f_med:'<svg class="ico ico-f" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M9 2h6v2h4a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h4zm1 7v3H7v3h3v3h4v-3h3v-3h-3V9z"/></svg>',
+ f_bars:'<svg class="ico ico-f" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20h18v2H3zM4 12h3.5v6.5H4zm6-5h3.5v11.5H10zm6 3h3.5v8.5H16zM4.5 8.6 9.6 4.5l4 2.6 4.8-4 1.2 1.5-5.9 4.9-4-2.6-3.9 3.2z"/></svg>',
+ f_cal:'<svg class="ico ico-f" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M7 2h2v2h6V2h2v2h3a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3zm-2 7v10h14V9zm2 2h3v3H7z"/></svg>',
+ f_trophy:'<svg class="ico ico-f" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M6 2h12v2h3v3a5 5 0 0 1-4.7 5A6 6 0 0 1 13 15.9V18h3.5v4h-9v-4H11v-2.1A6 6 0 0 1 7.7 12 5 5 0 0 1 3 7V4h3zm0 4H5v1a3 3 0 0 0 1.4 2.5A7 7 0 0 1 6 7zm12 0v1a7 7 0 0 1-.4 2.5A3 3 0 0 0 19 7V6z"/></svg>',
+ f_globe:'<svg class="ico ico-f" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20Zm-5.6 4.5A7.9 7.9 0 0 0 4.1 11c1.6.3 2.9 1.4 3.3 3l.4 1.6 2 .8V19a8 8 0 0 0 1.2.1V17l2.4-2.6-1-2.4H9.2L8 10.4l1.6-2.3V6.3a8 8 0 0 0-3.2.2Zm9.5-.6-1.4 2 1.3 2.4h2.9a8 8 0 0 0-2.8-4.4Zm3.9 6.9h-2.6l-1.6 2.9 1 2.9a8 8 0 0 0 3.2-5.8Z"/></svg>',
+ f_school:'<svg class="ico ico-f" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 1.5 7.5 12 13l8.5-4.45V15H22V7.5z"/><path d="M5.5 11.8v4.4C5.5 18.3 8.4 20 12 20s6.5-1.7 6.5-3.8v-4.4L12 15.2z"/></svg>',
+ f_crown:'<svg class="ico ico-f" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5 7.5 11 12 4l4.5 7L21 7.5 19.5 17h-15zM4.5 18.5h15V21h-15z"/></svg>',
+ f_coins:'<svg class="ico ico-f" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="9" cy="6" rx="6" ry="2.6"/><path d="M3 7.8c1 1.4 3.5 2.3 6 2.3s5-.9 6-2.3v2.6c0 1.4-2.7 2.6-6 2.6s-6-1.2-6-2.6zM9 14.6c1.2 0 2.3-.1 3.3-.4V17c-1 .3-2.1.4-3.3.4-3.3 0-6-1.2-6-2.6v-2.6c1 1.4 3.5 2.4 6 2.4Z"/><ellipse cx="17" cy="14" rx="4.5" ry="2"/><path d="M12.5 15.4c.9 1 2.6 1.6 4.5 1.6s3.6-.6 4.5-1.6v2.3c0 1.1-2 2.1-4.5 2.1s-4.5-1-4.5-2.1z"/></svg>',
+ f_shield:'<svg class="ico ico-f" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M12 2 4 5v6.5c0 5 3.4 8.7 8 10.5 4.6-1.8 8-5.5 8-10.5V5zm0 4.2 1.4 3 3.3.3-2.5 2.2.8 3.2L12 13.2l-3 1.7.8-3.2-2.5-2.2 3.3-.3z"/></svg>',
+ f_stadium:'<svg class="ico ico-f" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 2h3v1.6h-3zm13.8 0h3v1.6h-3zM4.4 3.6H5.8V9H4.4zm13.8 0h1.4V9h-1.4z"/><path d="M2 21v-8.4C2 10.6 6.5 9 12 9s10 1.6 10 3.6V21h-6.8v-3.3a3.2 3.2 0 0 0-6.4 0V21z"/></svg>'};
 /* FM처럼 자주 가는 화면을 왼쪽에 바로 둔다(2026-11-04 사용자 결정: 15개 안팎). 'go:탭:하위'는 그 하위 화면으로 바로 간다. */
-const FM_SIDE=[[['tab:home','홈','home'],['tab:inbox','소식함','mail'],['tab:roster','선수단','users']],
-  [['tab:trade','트레이드','swap'],['tab:transfer','영입·계약','brief'],['go:staff:scouts','스카우트','target']],
-  [['go:staff:coach','스태프','clip',1],['go:staff:train','훈련·육성','act'],['go:staff:med','의료','med'],['go:staff:data','데이터 분석','chart']],
-  [['tab:cal','일정','clock'],['tab:league','리그','trophy'],['tab:overseas','해외 리그','globe']], /* 래더는 위 오른쪽 아이콘 줄(설정 옆)로 옮김(카페 11-17) */
-  [['go:club:owner','구단주·목표','flag'],['go:club:fin','재정','coin'],['go:club:info','구단 정보','club'],['go:club:inv','시설','grid']]];
+const FM_SIDE=[[['tab:home','홈','f_home'],['tab:inbox','소식함','f_mail'],['tab:roster','선수단','f_jersey']],
+  [['tab:trade','트레이드','f_swap'],['tab:transfer','영입·계약','f_pen'],['go:staff:scouts','스카우트','f_radar']],
+  [['go:staff:coach','스태프','f_cap',1],['go:staff:train','훈련·육성','f_bat'],['go:staff:med','의료','f_med'],['go:staff:data','데이터 분석','f_bars']],
+  [['tab:cal','일정','f_cal'],['tab:league','리그','f_trophy'],['tab:overseas','해외 리그','f_globe'],['go:league:am','고교·대학','f_school']], /* owner 12-03: 고교·대학 was hard to find under 리그 › sub tabs */ /* 래더는 위 오른쪽 아이콘 줄(설정 옆)로 옮김(카페 11-17) */
+  [['go:club:owner','구단주·목표','f_crown'],['go:club:fin','재정','f_coins'],['go:club:info','구단 정보','f_shield'],['go:club:inv','시설','f_stadium']]];
 const fmPlanOn=()=>UI.tab==='roster'&&UI.it&&UI.it.roster==='depth'&&UI.it.rdepth==='glance';
-function fmSideOn(k){ const [a,t,s]=k.split(':'); if(a==='x')return fmPlanOn(); if(a==='tab')return UI.tab===t;
-  if(a==='go'){ if(UI.tab!==t||!SUBS[t])return false; const cur=curSub(t); if(cur===s)return true; { const PAR={'club:spon':'fin','club:chron':'info','club:share':'info','club:fans':'owner'}; const pr=PAR[t+':'+cur]; if(pr)return pr===s; } /* 왼쪽에 없는 하위 화면은 가까운 항목에(플레이 테스트 11-13: 스폰서 화면에서 '구단주·목표'에 불) */ const items=FM_SIDE.flat().filter(([x])=>x.startsWith('go:'+t+':')),mine=items.map(([x])=>x.split(':')[2]),home=(items.find(x=>x[3])||items[0])[0].split(':')[2]; return !mine.includes(cur)&&home===s; } /* 네 번째 값 1 = 그 탭의 대표 항목 */ /* 왼쪽에 없는 하위 화면(감독·스태프 시장 등)은 그 탭의 첫 항목에 불을 켠다 */
+function fmSideOn(k){ const [a,t,s]=k.split(':'); if(a==='x')return fmPlanOn(); if(a==='tab'){ if(UI.tab!==t)return false; const sub=SUBS[t]?curSub(t):null; return !(sub&&FM_SIDE.flat().some(x=>x[0]==='go:'+t+':'+sub)); } /* a sub screen with its own side item lights only that item */
+  if(a==='go'){ if(UI.tab!==t||!SUBS[t])return false; const cur=curSub(t); if(cur===s)return true; { const PAR={'club:spon':'fin','club:chron':'info','club:share':'info','club:fans':'owner'}; const pr=PAR[t+':'+cur]; if(pr)return pr===s; } /* 왼쪽에 없는 하위 화면은 가까운 항목에(플레이 테스트 11-13: 스폰서 화면에서 '구단주·목표'에 불) */ const items=FM_SIDE.flat().filter(([x])=>x.startsWith('go:'+t+':')),mine=items.map(([x])=>x.split(':')[2]),home=(items.find(x=>x[3])||items[0])[0].split(':')[2]; if(FM_SIDE.flat().some(x=>x[0]==='tab:'+t))return false; /* 12-03: league has its own 리그 item, so 순위·국가대표 no longer also light 고교·대학 */ return !mine.includes(cur)&&home===s; } /* 네 번째 값 1 = 그 탭의 대표 항목 */ /* 왼쪽에 없는 하위 화면(감독·스태프 시장 등)은 그 탭의 첫 항목에 불을 켠다 */
   return false; }
-function fmSide(unread){ const ic=i=>ICO[i]||ICO2[i]||ICO3[i]||'';
+function fmSide(unread){ const ic=i=>ICO4[i]||ICO[i]||ICO2[i]||ICO3[i]||'';
   const groups=FM_SIDE.map(g=>{
     const items=g.filter(([k])=>!G.unemp||['home','inbox','league','overseas','cal'].includes(k.split(':')[1]));
     if(!items.length)return '';
     return `<div class="fms-g">${items.map(([k,l,i])=>{const t=k.split(':')[1],on=fmSideOn(k);
       const [a,,s]=k.split(':');
-      return `<button data-a="${a==='go'?'go':'tab'}" data-v="${a==='go'?t+':'+s:t}" class="${on?'on':''}"${on?' aria-current="page"':''}>${ic(i)}<span>${esc(l)}</span>${t==='inbox'&&unread?`<i class="cnt">${unread>99?'99+':unread}</i>`:(a==='go'?subAlert(t,s):tabAlert(t))?'<i class="sdot"></i>':''}</button>`;
+      const lg=k==='tab:league'&&curSub('league')==='am'; /* owner 12-03: 리그 after 고교·대학 kept the am sub tab, so the click looked dead */
+      return `<button data-a="${a==='go'||lg?'go':'tab'}" data-v="${lg?'league:stand':a==='go'?t+':'+s:t}" class="${on?'on':''}"${on?' aria-current="page"':''}>${ic(i)}<span>${esc(l)}</span>${t==='inbox'&&unread?`<i class="cnt">${unread>99?'99+':unread}</i>`:(a==='go'?subAlert(t,s):tabAlert(t))?'<i class="sdot"></i>':''}</button>`;
     }).join('')}</div>`;
   }).join('');
   return `<aside class="fmside" aria-label="주 메뉴">${groups}</aside>`;
 }
 /* 뒤로·앞으로: 메뉴와 하위 탭 이동을 기억한다(최근 40개) */
-function fmKey(){ if(UI.tab==='club'&&UI.clubInspect!=null)return 'clubInspect:'+UI.clubInspect+':'+(UI.clubInspectTab||'overview'); const t=UI.tab; return SUBS[t]?t+':'+curSub(t):t; }
+function fmKey(){ if(UI.tab==='club'&&UI.clubInspect!=null)return 'clubInspect:'+UI.clubInspect+':'+(UI.clubInspectTab||'overview'); if(typeof clubExtOn==='function'&&clubExtOn())return 'clubX|'+UI.clubExt+'|'+(UI.clubExtTab||'home'); /* overseas / school club page (16h_club_page.js) */ const t=UI.tab; return SUBS[t]?t+':'+curSub(t):t; }
 function fmNavRec(){ const H=UI.navH=UI.navH||[]; if(UI.navI==null)UI.navI=-1; const k=fmKey(); if(UI._navSkip){ UI._navSkip=false; return; } if(H[UI.navI]===k)return; H.length=UI.navI+1; H.push(k); if(H.length>40)H.shift(); UI.navI=H.length-1; }
-function fmGoKey(k){ const [t,s,p]=k.split(':'); if(t==='clubInspect'){ UI.clubInspect=+s; UI.clubInspectTab=p||'overview'; UI.clubInspectTabs=UI.clubInspectTabs||{}; UI.clubInspectTabs[s]=UI.clubInspectTab; UI.tab='club'; UI._navSkip=true; closeSheets(); render(); return; } UI.clubInspect=null; UI.tab=t; if(s){ if(t==='league')UI.lseg=s; else { UI.sub=UI.sub||{}; UI.sub[t]=s; } } UI._navSkip=true; closeSheets(); render(); try{ scrollTo(0,0); }catch(e){} }
-function fmBack(){ if(UI.meet){A.detailBack();return;}if(document.documentElement.classList.contains('detail-page-open')){ A.detailBack(); return; } const H=UI.navH||[]; if(!(UI.navI>0))return; UI.navI--; fmGoKey(H[UI.navI]); }
+function fmGoKey(k){ if(String(k).startsWith('clubX|')){ const [,ext,tab]=String(k).split('|'); UI.clubInspect=null; UI.clubExt=ext; UI.clubExtTab=tab||'home'; UI.tab='club'; UI._navSkip=true; closeSheets(); render(); return; }
+  const [t,s,p]=k.split(':'); if(t!=='clubInspect')UI.clubFrom=[]; UI.clubExt=null; if(t==='clubInspect'){ UI.clubInspect=+s; UI.clubInspectTab=p||'overview'; UI.clubInspectTabs=UI.clubInspectTabs||{}; UI.clubInspectTabs[s]=UI.clubInspectTab; UI.tab='club'; UI._navSkip=true; closeSheets(); render(); return; } UI.clubInspect=null; UI.tab=t; if(s){ if(t==='league')UI.lseg=s; else { UI.sub=UI.sub||{}; UI.sub[t]=s; } } UI._navSkip=true; closeSheets(); render(); try{ scrollTo(0,0); }catch(e){} }
+/* the top-left ‹ is live whenever it has somewhere to go (history, a detail page, a club page, an amateur page, the inbox return, another club's roster) */
+function fmBackOn(){ try{ return !!(UI.meet||UI.navI>0||document.documentElement.classList.contains('detail-page-open')||(typeof clubPageOn==='function'&&clubPageOn())||(UI.tab==='league'&&(UI.amP!=null||UI.amSch))||(UI.fromMail&&UI.tab!=='inbox')||(UI.tab==='roster'&&UI.rosterTeam!=null&&UI.rosterTeam!==G.user)); }catch(e){ return UI.navI>0; } }
+function fmBackSync(){ try{ document.querySelectorAll('#app [data-a="fmBack"]').forEach(b=>b.disabled=!fmBackOn()); }catch(e){} }
+function fmBack(){ if(UI.meet){A.detailBack();return;}if(document.documentElement.classList.contains('detail-page-open')){ A.detailBack(); return; }
+  /* owner 12-04 ("뒤로가기 버튼이 좌측 상단에 있으니 따로 돌아가기 버튼은 빼"): the top-left ‹ now does what the in-page back buttons did */
+  if(typeof clubPageOn==='function'&&clubPageOn()&&A.clubBack){ A.clubBack(); return; }
+  if(UI.tab==='league'&&(UI.amP!=null||UI.amSch)&&A.amBack){ A.amBack(); return; }
+  if(UI.fromMail&&UI.tab!=='inbox'&&A.ibReturn){ A.ibReturn(); return; }
+  if(UI.tab==='roster'&&UI.rosterTeam!=null&&UI.rosterTeam!==G.user&&A.lteamGo){ A.lteamGo(String(G.user)); return; } const H=UI.navH||[]; if(!(UI.navI>0))return; UI.navI--; fmGoKey(H[UI.navI]); }
 function fmFwd(){ const H=UI.navH||[]; if(UI.navI==null||UI.navI>=H.length-1)return; UI.navI++; fmGoKey(H[UI.navI]); }
 /* 카드가 세로로 길게 쌓이는 화면은 PC에서 두 칸으로(FM 대시보드처럼). 표가 넓은 화면에는 쓰지 않는다 */
 function fmCols(h){ return fmOn()?`<div class="fmcols">${h}</div>`:h; }
 const FM_SUBROW={roster:()=>rosterSubRow(),inbox:()=>inboxSubRow()};
-function fmSubRow(){ if(UI.meet)return `<button class="fm-ib" data-a="meetClose">‹ 이전 화면으로</button><span class="fm-ttl">${esc(meetWho(UI.meet)?.place||'면담')} · 대화</span>`;if(UI.cast)return '<span class="fm-ttl">경기 중계</span>'; /* 중계 중에는 홈 하위 탭(눌러도 중계가 그대로)을 숨긴다 */ const tab=UI.tab; if(tab==='club'&&UI.clubInspect!=null)return '<span class="fm-ttl">'+esc(tname(UI.clubInspect))+' · 공개 구단 기록</span>'; const back=UI.fromMail&&tab!=='inbox'?'<button class="fm-ib" data-a="ibReturn">◀ 소식함으로</button>':'';
+/* owner 12-03 (이중탭 · "다 탭을 메인으로 넘겨"): on PC every side-menu item is its own section. The shell's second row shows only that
+   section's sub screens, and every in-page tab strip (.seg.itabs from inTabs) is lifted into the same row after them, so no tab row sits
+   inside the page. Routes, sub keys and A.itab keys are unchanged; only where the buttons are drawn moves. Phones keep the old layout. */
+const FM_SEC={staff:{scouts:['scouts'],train:['train'],med:['med'],data:['data']},league:{am:['am']},club:{owner:['owner','fans','cup'],fin:['fin','spon'],info:['info','chron','share'],inv:['inv']}};
+function fmSecTitle(){ const t=UI.tab,S=FM_SEC[t]; if(!S||!G||UI.title)return null; const cur=curSub(t); for(const k in S)if(S[k].includes(cur))return (FM_SIDE.flat().find(x=>x[0]==='go:'+t+':'+k)||[])[1]||null; return t==='staff'?'스태프':null; } /* the page title names the section (스카우트, 재정 …) */
+function fmSecSubs(tab,cur){ const S=FM_SEC[tab], all=SUBS[tab].map(x=>x[0]); if(!S)return null; for(const k in S)if(S[k].includes(cur))return S[k]; const used=Object.values(S).flat(); return all.filter(k=>!used.includes(k)); }
+function fmTabBars(mc){ mc.querySelectorAll('.seg.itabs').forEach(b=>{ if(b.querySelectorAll(':scope>button').length===1&&!b.closest('.fbox,.hw-panel,.sf-c,.tc-card'))b.remove(); }); /* 12-03: a strip with one choice (국가대표 › 대표팀·명단) is just a dead row */ const bars=UI.tab==='inbox'?[]:[...mc.querySelectorAll('.seg.itabs,[role="tablist"]')].filter(b=>!b.closest('details:not([open]),dialog,.no-hoist,[hidden],.fbox,.hw-panel,.sf-c,.tc-card')&&b.querySelector(':scope>button[data-a]')&&b.querySelector(':scope>button.on')&&b.querySelectorAll(':scope>button').length>1&&!(b.previousElementSibling&&b.previousElementSibling.matches('h1,h2,h3,.fmd-h'))); /* a strip right under a card title switches that card (구단주 평가 기록 연도) and stays there */ return bars; }
+/* one flat row (owner 12-04 "탭 누르면 다른 창으로 넘어가면 안 돼"): the section's own tabs always stay; a deeper strip is added right AFTER its active tab, after a thin rule, never replacing it. Items whose name is already in the row are skipped (no repeats) */
+function tabsFlatten(nav,bars){ const nm=x=>String(x.textContent||'').replace(/\s+/g,' ').trim(), btn=(x,inn)=>({a:x.dataset.a,v:x.dataset.v||'',on:x.classList.contains('on'),h:x.innerHTML,t:nm(x),inn}); let row=nav?[...nav.querySelectorAll(':scope>button')].map(x=>btn(x,0)):[];
+  bars.forEach((b,d)=>{ const have=new Set(row.filter(x=>!x.sep).map(x=>x.t)); const items=[...b.querySelectorAll(':scope>button')].map(x=>btn(x,d+1)).filter(x=>!have.has(x.t)); if(!items.length)return; if(!row.length){ row=items; return; }
+    let at=-1; row.forEach((x,k)=>{ if(x.on)at=k; }); let end=at; while(end>=0&&row[end+1]&&row[end+1].inn>row[at].inn)end++; const ins=[{sep:1},...items,{sep:1}]; if(at>=0)row.splice(end+1,0,...ins); else row.push({sep:1},...items); });
+  while(row.length&&row[row.length-1].sep)row.pop(); row=row.filter((x,k)=>!(x.sep&&row[k+1]&&row[k+1].sep));
+  bars.forEach(b=>b.remove()); return `<nav class="subtabs fm-hoist" aria-label="화면 메뉴">${row.map(x=>x.sep?'<span class="fm-hsep" aria-hidden="true"></span>':`<button data-a="${x.a}" data-v="${esc(x.v)}" class="${x.on?'on':''}${x.inn?' fm-in':''}">${x.h}</button>`).join('')}</nav>`; }
+/* owner 12-04 ("탭 정리", "FM처럼 ▾ 눌러 선택창"): each section's shell row is a FIXED list of its pages that never changes with selection.
+   - one tab per page; a page with sub-pages (a merged group, 구단주 목표·요청/평가/관계도, or the page's own first strip) gets a ▾ that opens an FM-style menu
+   - a single-page section (스카우트, 고교·대학, 훈련·육성 …) and the first page of a two-page section (재정 + 스폰서) show their sub-pages as tabs instead
+   - every other strip in the page becomes a compact control (select when >3, chips otherwise) at the right end of the first card header
+   - exactly one tab is highlighted; clicking only moves the highlight. Phones get the same row at the top of the page */
+const SEC_OWN=[['ownGo','main','목표·요청'],['ownGo','rec','평가 기록·재정'],['ownGo','rel','관계도']];
+function secLabel(tab,k){ return MLBL[tab+':'+k]||MFOLD[tab+':'+k]||((SUBS[tab].find(x=>x[0]===k)||[])[1])||k; }
+function secItems(tab,s){ const R=(UI._pgReg=UI._pgReg||{})[tab+':'+s]; if(R)return R; if(tab==='club'&&s==='owner')return SEC_OWN.map(([a,v,l])=>({a,v,l}));
+  const M=MERGE[tab]&&MERGE[tab][s]; if(M&&M.length>1)return M.map(k=>({a:'itab',v:`mg_${tab}_${s}:${k}`,l:secLabel(tab,k)})); return null; }
+function secCtl(b){ /* a non-navigation strip -> compact control in the first card header after it */
+  const bt=[...b.querySelectorAll(':scope>button')], on=bt.find(x=>x.classList.contains('on'));
+  const ctl=bt.length>3?`<select class="in-ctl" data-a="secsel" aria-label="${esc(b.getAttribute('aria-label')||'보기')}">${bt.map(x=>`<option value="${esc(x.dataset.a+'|'+(x.dataset.v||''))}"${x===on?' selected':''}>${esc(x.textContent.replace(/\s+/g,' ').trim())}</option>`).join('')}</select>`
+    :`<span class="in-ctl chips">${bt.map(x=>`<button type="button" data-a="${x.dataset.a}" data-v="${esc(x.dataset.v||'')}" class="${x===on?'on':''}">${x.innerHTML}</button>`).join('')}</span>`;
+  let card=null; for(let n=b.nextElementSibling;n&&!card;n=n.nextElementSibling)card=n.matches('.card,section')?n:n.querySelector('.card,section.card');
+  if(!card){ const all=[...b.closest('main.content').querySelectorAll('.card')]; card=all.find(c=>b.compareDocumentPosition(c)&Node.DOCUMENT_POSITION_FOLLOWING)||null; }
+  const hd=card&&[...card.children].find(c=>c.matches('h1,h2,h3,.row,header,.fx-h'));
+  if(hd){ if(hd.matches('.row,header,.fx-h'))hd.insertAdjacentHTML('beforeend',ctl); else { hd.insertAdjacentHTML('beforebegin','<div class="row between in-hd"></div>'); const w=hd.previousElementSibling; w.append(hd); w.insertAdjacentHTML('beforeend',ctl); } b.remove(); }
+  else b.outerHTML=`<div class="in-ctl-row">${ctl}</div>`; }
+/* 해외 리그 (owner 12-04 "리그별·미국 프로야구 같은 고정 칸은 왜 들어간 거야? 빼"): one fixed row = the league pages + the world views; the league choice is a select in the content */
+const OVS_ROW=[['h','stand','순위'],['h','games','경기 결과'],['h','ps','포스트시즌'],['h','clubs','구단·선수단'],['h','pl','주요 선수'],['h','rec','기록 순위'],['h','hist','우승·역대'],['v','world','세계 선수'],['v','top','주목 선수'],['v','alum','국내 리그 출신'],['v','moves','진출 기록']];
+function ovsRow(mc){ const it=UI.it||{}, v=it.ovlv&&it.ovlv!=='avail'?it.ovlv:'stand', h=it.ovlh||'stand';
+  fmTabBars(mc).forEach(b=>{ if(b.querySelector(':scope>button[data-v^="ovlv:"],:scope>button[data-v^="ovlh:"]'))b.remove(); else secCtl(b); });
+  return `<nav class="subtabs sec-row" aria-label="해외 리그 화면">${OVS_ROW.map(([k,x,l])=>`<button type="button" data-a="ovGo" data-v="${k}:${x}" class="${(k==='h'?v==='stand'&&h===x:v===x)?'on':''}">${l}</button>`).join('')}</nav>`; }
+/* owner 12-04 ("탭에 ▾ 메뉴 많이 넣어서 폴더링 제대로"): sections with many pages get at most ~6 top tabs; related pages share one ▾ folder.
+   A page ref is [label, sub, action, value]: sub '' = the tab itself; action '' = just open the sub; 'itab' = open the sub and pick 'key:val'.
+   R(label,sub) = a folder of that sub's own page strip (items learned when the page is drawn, e.g. 순위표 / 파워랭킹 …).
+   Clicking a folder label opens its last-used (else first) page; clicking ▾, or the active folder's label, opens the menu. Exactly one top tab is lit. */
+const SP=(l,s,a='',v='')=>({l,s,a,v}), SF=(l,m)=>({l,m}), SR=(l,s)=>({l,r:s});
+const SEC_FOLD={
+ roster:()=>[SP('선수 명단','','itab','roster:list'),SP('엔트리 관리','','itab','roster:ent'),SF('전력',[SP('포지션 진단','','itab','roster:diag'),SP('전력 구성','','itab','roster:depth'),SP('출전 시간','','itab','roster:ptime')]),SF('선수단 관리',[SP('선수단 계획','','itab','roster:plan'),SP('만족도','','itab','roster:sat'),SP('병역','','itab','roster:mil')])],
+ transfer:()=>[SF('FA·자유계약',[SP('FA 시장','fa'),SP('무적 선수','free'),SP('트라이아웃','tryout'),SP('웨이버·2차','kbo')]),SP('외국인','foreign'),SP('신인 드래프트','draft'),SF('계약',[SP('계약','contract'),SP('에이전트','agents')]),SP('이적 현황','moves')],
+ 'staff:scouts':()=>[SP('영입 집중','scouts','itab','scoutpg:focus'),SP('관찰 명단','scouts','itab','scoutpg:watch'),SF('스카우트 운영',[SP('스카우트 배치','scouts','itab','scoutpg:board'),SP('스카우트 팀','scouts','itab','scoutpg:team'),SP('스카우트 센터','scouts','itab','scoutpg:center')]),SP('지역 정보망','scouts','itab','scoutpg:map'),SF('해외',[SP('해외 에이전시','scouts','itab','scoutpg:agc'),SP('해외 구단 교류','scouts','itab','scoutpg:ovs'),...(fmOn()?[]:[SP('아마추어 야구','scouts','itab','scoutpg:am')])])],
+ 'staff:train':()=>[SP('코치 배정','train','itab','mg_staff_train:tc'),SF('훈련',[SP('훈련장','train','itab','mg_staff_train:camp'),SP('스프링캠프','train','itab','mg_staff_train:sc')]),SP('육성','train','itab','mg_staff_train:dev'),SP('리더십','train','itab','mg_staff_train:lead')],
+ league:()=>[SR('순위','stand'),SP('일정·결과','score'),SF('기록·통계',[SP('기록','rec'),...MERGE.league.stat.map(k=>SP(secLabel('league',k),'stat','itab','mg_league_stat:'+k))]),SF('뉴스',[SP('리그 뉴스','wire'),SP('해외 뉴스','world')]),SF('협회',MERGE.league.assoc.map(k=>SP(secLabel('league',k),'assoc','itab','mg_league_assoc:'+k))),SF('대표팀·올스타',[SP('국가대표','nt'),SP('올스타','asg')]),SF('역사',MERGE.league.hist.map(k=>SP(secLabel('league',k),'hist','itab','mg_league_hist:'+k)))],
+ overseas:()=>[SF('순위·결과',[SP('순위','','ovGo','h:stand'),SP('경기 결과','','ovGo','h:games'),SP('포스트시즌','','ovGo','h:ps')]),SP('구단·선수단','','ovGo','h:clubs'),SF('선수',[SP('주요 선수','','ovGo','h:pl'),SP('세계 선수','','ovGo','v:world'),SP('주목 선수','','ovGo','v:top')]),SF('기록',[SP('기록 순위','','ovGo','h:rec'),SP('우승·역대','','ovGo','h:hist')]),SF('국내 리그 출신',[SP('국내 리그 출신','','ovGo','v:alum'),SP('진출 기록','','ovGo','v:moves')])],
+ 'league:am':()=>[SP('요약','am','itab','amhub:sum'),SF('대회',[SP('주말리그','am','itab','amhub:lg'),SP('전국대회','am','itab','amhub:tour')]),SF('기록',[SP('기록','am','itab','amhub:rec'),SP('수상','am','itab','amhub:aw')]),SF('선수·학교',[SP('유망주','am','itab','amhub:ply'),SP('학교','am','itab','amhub:sch')]),SP('대학','am','itab','amhub:col'),SP(typeof hsDir==='function'&&hsDir()?'내 학교':'운영 이사','am','itab','amhub:dir')],
+ 'club:fin':()=>[SP('올해 예산','fin','itab','fin:bud'),SF('보고서',[SP('재정 보고서','fin','itab','fin:rep'),SP('수입·지출','fin','itab','fin:flow'),SP('지난 결산','fin','itab','fin:last')]),SF('연봉·한도',[SP('한도·캡','fin','itab','fin:lim'),SP('향후 연봉','fin','itab','fin:fut'),SP('약정 지출','fin','itab','fin:cmt')]),SP('대출','fin','itab','fin:loan'),SF('수입원',[...(fmOn()?[SP('선수 홍보','fin','itab','fin:star')]:[]),SP('스폰서','spon')])]};
+function secKeyOf(tab,cur){ const S=FM_SEC[tab]; if(S)for(const k in S)if(S[k].includes(cur))return tab+':'+k; return tab; }
+function foldMembers(x){ if(x.m)return x.m; if(x.r){ const R=(UI._pgReg||{})['league:'+x.r]||(UI._pgReg||{})[UI.tab+':'+x.r]; return R?R.map(y=>SP(y.l,x.r,y.a,y.v)):[SP(x.l,x.r)]; } return null; }
+function refEnc(r){ return [UI.tab,r.s,r.a,r.v].join('|'); }
+/* owner 12-05 (통합검색 '화면'): every reachable page as a path of on-screen labels (side item › folder/tab › page). a/v = the same action the tab or ▾ menu uses. Pure UI */
+function screenIndex(){ const out=[], seen=new Set();
+  const add=(path,a,v)=>{ const p=path.filter((x,i)=>x&&x!==path[i-1]), k=p.join(' › '); if(!p.length||seen.has(k))return; seen.add(k); out.push({path:p,a,v:String(v)}); };
+  const enc=(t,r)=>[t,r.s||'',r.a||'',r.v||''].join('|');
+  const mem=(t,x)=>{ if(x.m)return x.m; if(x.r){ const R=(UI._pgReg||{})['league:'+x.r]||(UI._pgReg||{})[t+':'+x.r]; return R?R.map(y=>SP(y.l,x.r,y.a,y.v)):[SP(x.l,x.r)]; } return null; };
+  const sect=(t,s,L)=>{ const F=SEC_FOLD[secKeyOf(t,s)];
+    if(F){ for(const x of F()){ const m=mem(t,x); if(!m){ add([L,x.l],'secgo',enc(t,x)); continue; } add([L,x.l],'secgo',enc(t,m[0])); for(const r of m)add([L,x.l,r.l],'secgo',enc(t,r)); } return; }
+    if(!SUBS[t])return;
+    for(const k of fmSecSubs(t,s)||SUBS[t].map(x=>x[0])){ const lab=((SUBS[t].find(x=>x[0]===k)||[])[1])||secLabel(t,k); add([L,lab],'secgo',[t,k,'',''].join('|')); for(const it of secItems(t,k)||[])add([L,lab,it.l],'secgo',[t,k,it.a||'',it.v||''].join('|')); } };
+  for(const g of FM_SIDE)for(const [route,L] of g){ const [a,t,s]=route.split(':'); if(a!=='go'&&a!=='tab')continue; add([L],a,a==='go'?t+':'+s:t); sect(t,a==='go'?s:(SUBS[t]?SUBS[t][0][0]:''),L); }
+  for(const [t,L] of NAV||[])add([L],'tab',t);
+  if(!G||!G.unemp){ add([TITLE.cfg],'tab','cfg'); sect('cfg',SUBS.cfg[0][0],TITLE.cfg); add([TITLE.me],'tab','me'); }
+  return out; }
+function screenRows(q){ const n=x=>String(x).normalize('NFKC').toLocaleLowerCase('ko').replace(/\s+/g,''); q=n(q); if(!q)return [];
+  let L=[]; try{ L=screenIndex(); }catch(e){ console.error(e); return []; }
+  return L.map((x,i)=>{ const last=n(x.path[x.path.length-1]); const sc=last===q?0:last.includes(q)?1:n(x.path.join('')).includes(q)?2:-1; return {x,i,sc}; }).filter(o=>o.sc>=0)
+   .sort((a,b)=>a.sc-b.sc||a.x.path.length-b.x.path.length||a.i-b.i).slice(0,12)
+   .map(({x})=>({key:'screen:'+x.path.join('›'),name:x.path[x.path.length-1],label:'화면'+(x.path.length>1?' · '+x.path.slice(0,-1).join(' › '):''),a:x.a,v:x.v,screen:1})); }
+function foldRow(mc,key){ const def=SEC_FOLD[key](), cur=SUBS[UI.tab]?curSub(UI.tab):'', on={};
+  const bars=fmTabBars(mc); [...bars,...document.querySelectorAll('#app .fm-sub nav.subtabs')].forEach(b=>b.querySelectorAll('button.on[data-v]').forEach(x=>{ const [k,v]=String(x.dataset.v).split(':'); if(x.dataset.a==='itab'&&v!=null)on[k]=v; }));
+  if(UI.tab==='overseas'){ const it=UI.it||{}, v=it.ovlv&&it.ovlv!=='avail'?it.ovlv:'stand'; on.__ov=v==='stand'?'h:'+(it.ovlh||'stand'):'v:'+v; }
+  /* the current page's own strip is remembered for R() folders (순위 ▾) */
+  const nb=bars[0]; if(nb&&cur){ UI._pgReg=UI._pgReg||{}; const ks=[...nb.querySelectorAll(':scope>button')]; if(ks.length&&ks.every(x=>x.dataset.a==='itab')&&!String(ks[0].dataset.v).startsWith('mg_'))UI._pgReg[UI.tab+':'+cur]=ks.map(x=>({a:'itab',v:x.dataset.v,l:x.textContent.replace(/\s+/g,' ').trim()})); }
+  const hit=r=>{ if(r.a==='ovGo')return on.__ov===r.v; if(r.s&&r.s!==cur)return false; if(r.a==='itab'){ const [k,v]=r.v.split(':'); return on[k]===v; } return !!r.s; };
+  let act=null; const items=def.map((x,i)=>{ const mem=foldMembers(x); if(!mem){ if(!act&&hit(x))act={i}; return {i,x}; } const j=mem.findIndex(hit); if(!act&&j>=0)act={i,j}; return {i,x,mem}; });
+  if(!act){ const i=items.findIndex(o=>(o.mem||[o.x]).some(r=>r.s&&r.s===cur&&!r.a)); if(i>=0)act={i,j:0}; }
+  { const ao=act&&items[act.i]; _sr2=ao&&ao.mem&&ao.mem.length>1?ao.mem.map((r,j)=>({v:refEnc(r),l:r.l,on:j===act.j})):null; } /* owner 12-05: the lit folder's pages as a second row */
+  UI._foldAct={key,i:act?act.i:-1,j:act&&typeof act.j==='number'?act.j:-1}; if(act&&typeof act.j==='number'){ (UI._foldLast=UI._foldLast||{})[key+'|'+act.i]=act.j; }
+  bars.forEach(b=>{ const ks=[...b.querySelectorAll(':scope>button')]; const nav=ks.length&&ks.every(x=>x.dataset.a==='itab'||x.dataset.a==='ownGo'||x.dataset.a==='ovGo')&&def.some(d=>(foldMembers(d)||[d]).some(r=>ks.some(x=>x.dataset.v===r.v)))||b===nb&&(UI._pgReg||{})[UI.tab+':'+cur]&&def.some(d=>d.r===cur); if(nav)b.remove(); else secCtl(b); });
+  return `<nav class="subtabs sec-row fold-row" aria-label="${esc(TITLE[UI.tab]||'')} 화면">${items.map(o=>{ const lit=act&&act.i===o.i; if(!o.mem)return `<button type="button" data-a="secgo" data-v="${esc(refEnc(o.x))}" class="${lit?'on':''}">${esc(o.x.l)}</button>`;
+    return `<button type="button" data-a="secfold" data-v="${esc(key+'|'+o.i)}" class="has-menu${lit?' on':''}" aria-haspopup="menu">${esc(o.x.l)}<i class="sec-dd" data-a="secfoldm" data-v="${esc(key+'|'+o.i)}" aria-label="${esc(o.x.l)} 화면 목록" role="button"></i></button>`; }).join('')}</nav>`; }
+function foldMenu(key,i,anchor){ const x=SEC_FOLD[key]()[i]; const mem=x&&foldMembers(x); if(!mem)return; const a=UI._foldAct||{};
+  menuShow(anchor,mem.map((r,j)=>({a:'secgo',v:refEnc(r),l:r.l,on:a.key===key&&a.i===i&&a.j===j}))); }
+function secRow(mc){ const tab=UI.tab; _sr2=null; { const fk=secKeyOf(tab,SUBS[tab]?curSub(tab):''); if(SEC_FOLD[fk]&&!clubPageOn()&&!(tab==='roster'&&UI.rosterTeam!=null&&UI.rosterTeam!==G.user))return foldRow(mc,fk); } if(!SUBS[tab]||clubPageOn())return null; const cur=curSub(tab), subs=fmSecSubs(tab,cur)||SUBS[tab].map(x=>x[0]);
+  const bars=fmTabBars(mc), isM=s=>(tab==='club'&&s==='owner')||(MERGE[tab]&&MERGE[tab][s]&&MERGE[tab][s].length>1);
+  const navBar=isM(cur)?bars.find(b=>b.classList.contains('own-g')||b.querySelector(`:scope>button[data-v^="mg_${tab}_${cur}:"]`)):bars[0];
+  if(navBar){ UI._pgReg=UI._pgReg||{}; (UI._pgOn=UI._pgOn||{})[tab+':'+cur]=(navBar.querySelector(':scope>button.on')||{dataset:{}}).dataset.v; UI._pgReg[tab+':'+cur]=[...navBar.querySelectorAll(':scope>button')].map(x=>({a:x.dataset.a,v:x.dataset.v||'',l:x.textContent.replace(/\s+/g,' ').trim()})); }
+  const onV=navBar?(navBar.querySelector(':scope>button.on')||{}).dataset:null, exp=s=>subs.length===1||(subs.length===2&&s===subs[0]);
+  const row=[]; for(const s of subs){ const it=secItems(tab,s);
+    if(exp(s)&&it){ it.forEach((x,k)=>row.push({s,a:x.a,v:x.v,l:x.l,on:s===cur&&(onV?onV.v===x.v:k===0)})); continue; }
+    row.push({s,l:((SUBS[tab].find(x=>x[0]===s)||[])[1])||secLabel(tab,s),menu:!!it,on:s===cur}); } /* a tab is named by its section page (팬·언론), its menu by the member pages */
+  bars.forEach(b=>{ if(b===navBar)b.remove(); else secCtl(b); });
+  let one=false; row.forEach(x=>{ if(x.on){ if(one)x.on=false; one=true; } }); if(!one){ const f=row.find(x=>x.s===cur); if(f)f.on=true; }
+  { const ax=row.find(x=>x.on&&x.menu), it=ax&&secItems(tab,ax.s); if(it&&it.length>1){ const cv=(UI._pgOn||{})[tab+':'+ax.s], hasOn=it.some(x=>x.v===cv); _sr2=it.map((x,k)=>({v:[tab,ax.s,x.a||'',x.v||''].join('|'),l:x.l,on:hasOn?x.v===cv:k===0})); } }
+  return `<nav class="subtabs sec-row" aria-label="${esc(TITLE[tab]||'')} 화면">${row.map(x=>`<button type="button" data-a="secgo" data-v="${esc([tab,x.s,x.a||'',x.v||''].join('|'))}" class="${x.on?'on':''}${x.menu?' has-menu':''}"${x.menu?' aria-haspopup="menu"':''}>${esc(x.l)}${x.menu?'<i class="sec-dd" data-a="secmenu" data-v="'+esc(tab+'|'+x.s)+'" aria-label="하위 화면" role="button"></i>':''}</button>`).join('')}</nav>`; }
+/* owner 12-05 ("하위 화면 찾기 어렵다"): FM-style second row = the member pages of the active folder / ▾ tab, current one lit. Not a .subtabs/.sec-row nav,
+   so the shell-row logic (fmTabBars, hover menus, check-tab-row-stable ROW) never sees it. PC: sticky strip at the top of .fmmain; phones: chip row under the section row */
+let _sr2=null;
+function sec2Html(){ return _sr2&&_sr2.length>1?`<nav class="sec-row2" aria-label="${esc(TITLE[UI.tab]||'')} 하위 화면">${_sr2.map(x=>`<button type="button" data-a="secgo" data-v="${esc(x.v)}" class="${x.on?'on':''}"${x.on?' aria-current="page"':''}>${esc(x.l)}</button>`).join('')}</nav>`:''; }
+function fmHoistTabs(app){ try{ { const m=document.querySelector('.sec-menu'); if(m&&m.dataset.screen!==secMenuScreen())secMenuClose(); } const mc=app.querySelector('main.content'); app.querySelectorAll('nav.sec-row2').forEach(n=>n.remove()); _sr2=null; if(!mc||clubPageOn()||UI.meet||UI.cast)return;
+  if(!fmOn()){ const tb=app.querySelector('.top .club b'); if(tb){ let f=13; while(tb.scrollWidth>tb.clientWidth+1&&f>10.5){ f-=.5; tb.style.fontSize=f+'px'; } } /* phone title fits on one line, whole (owner 12-04) */
+    const html=secRow(mc); if(html==null){ fmTabBars(mc).forEach(secCtl); return; } const nav=[...mc.querySelectorAll('nav.subtabs')].find(n=>!n.closest('.card,.fbox')); const h=html.replace('subtabs sec-row','subtabs sec-row ph-hoist'); if(nav)nav.outerHTML=h; else mc.insertAdjacentHTML('afterbegin',h); { const s2=sec2Html(), r=s2&&mc.querySelector('nav.ph-hoist'); if(r)r.insertAdjacentHTML('afterend',s2); } return; }
+  const sub=app.querySelector('.fm-sub'); if(!sub)return;
+  const html=secRow(mc); if(html==null){ fmTabBars(mc).forEach(secCtl); return; } const nav=sub.querySelector(':scope>nav.subtabs:not(.pf-subtabs)'); if(nav)nav.outerHTML=html; else sub.insertAdjacentHTML('beforeend',html); sub.classList.add('fm-hoisted'); { const s2=sec2Html(), fm=app.querySelector('.fmmain'); if(s2&&fm)fm.insertAdjacentHTML('afterbegin',s2); } }catch(e){ console.error(e); } }
+/* FM-style ▾ menu under a tab: vertical list of the page's sub-pages, current one marked; arrows/Enter/Esc; closes on outside click, scroll or choice */
+/* 12-04 phone regress: an open ▾ menu closed by itself a moment after opening. Two causes: (1) every render (late photo refresh, metaSync) ran
+   fmHoistTabs, which closed it; (2) any scroll event anywhere (a list restoring its position, the phone header sliding) closed it. Now a render keeps
+   the menu while the screen (tab + page) is the same, and only a scroll that moves the tab row (an ancestor of the anchor) closes it. */
+function secMenuScreen(){ try{ return UI.tab+':'+(SUBS[UI.tab]?curSub(UI.tab):'')+':'+JSON.stringify(UI.it||{}); }catch(e){ return ''; } }
+function secMenuOff(anchor){ const m=document.querySelector('.sec-menu'); if(m)m.dataset.screen=secMenuScreen();
+  setTimeout(()=>{ const off=ev=>{ if(ev.target.closest&&ev.target.closest('.sec-menu'))return; if(ev.type==='scroll'&&!(ev.target===document||ev.target.contains&&anchor&&ev.target.contains(anchor)))return; secMenuClose(); removeEventListener('pointerdown',off,true); removeEventListener('scroll',off,true); }; addEventListener('pointerdown',off,true); addEventListener('scroll',off,true); },0); }
+function secMenuClose(){ try{ document.querySelectorAll('.sec-menu').forEach(m=>m.remove()); document.removeEventListener('keydown',secMenuKey,true); }catch(e){} }
+function secMenuKey(e){ const m=document.querySelector('.sec-menu'); if(!m)return; const L=[...m.querySelectorAll('button')], i=L.indexOf(document.activeElement);
+  if(e.key==='Escape'){ e.preventDefault(); secMenuClose(); } else if(e.key==='ArrowDown'||e.key==='ArrowUp'){ e.preventDefault(); const n=L[(i+(e.key==='ArrowDown'?1:-1)+L.length)%L.length]; n&&n.focus(); } }
+function menuShow(anchor,items){ secMenuClose(); if(!anchor||!items||!items.length)return; const r=anchor.getBoundingClientRect(), m=document.createElement('div'); m.className='sec-menu'; m.setAttribute('role','menu');
+  m.innerHTML=items.map(x=>x.sep?`<div class="sec-mh">${esc(x.l||'')}</div>`:`<button type="button" role="menuitemradio" aria-checked="${!!x.on}" data-a="${x.a}" data-v="${esc(x.v||'')}" class="${x.on?'on':''}">${esc(x.l)}</button>`).join('');
+  document.body.append(m); const w=Math.max(180,m.offsetWidth); m.style.left=Math.max(4,Math.min(r.right-w,innerWidth-w-4))+'px'; m.style.top=Math.round(r.bottom+2)+'px'; if(innerWidth<700){ m.style.left='8px'; m.style.right='8px'; }
+  document.addEventListener('keydown',secMenuKey,true); (m.querySelector('button.on')||m.querySelector('button')).focus({preventScroll:true});
+  secMenuOff(anchor); }
+function secMenuOpen(tab,s,anchor){ secMenuClose(); const it=secItems(tab,s); if(!it||!anchor)return; const r=anchor.getBoundingClientRect(), curV=curSub(tab)===s?(UI._pgOn||{})[tab+':'+s]:null;
+  const m=document.createElement('div'); m.className='sec-menu'; m.setAttribute('role','menu');
+  m.innerHTML=it.map(x=>`<button type="button" role="menuitem" data-a="secgo" data-v="${esc([tab,s,x.a,x.v].join('|'))}" class="${curV===x.v?'on':''}">${esc(x.l)}</button>`).join('');
+  document.body.append(m); const w=Math.max(180,m.offsetWidth), left=Math.max(4,Math.min(r.left,innerWidth-w-4)); m.style.left=left+'px'; m.style.top=Math.round(r.bottom+2)+'px'; if(innerWidth<700){ m.style.left='8px'; m.style.right='8px'; }
+  document.addEventListener('keydown',secMenuKey,true); (m.querySelector('button.on')||m.querySelector('button')).focus({preventScroll:true});
+  secMenuOff(anchor); }
+
+/* owner 12-03 ("이것도 한 줄 공간을 차지해야해?"): a lone row of buttons above the page's first card moves to the right end of the shell row */
+function fmLiftLoneRow(app){ try{ if(!fmOn())return; const mc=app.querySelector('main.content'), sub=app.querySelector('.fm-sub'); if(!mc||!sub||clubPageOn())return;
+  for(const r of mc.querySelectorAll('.trade-task-tools,.fm-lone')){ if(r.closest('.card'))continue; const btns=[...r.querySelectorAll(':scope>button[data-a],:scope>a[data-a],:scope>label,:scope>select')]; if(!btns.length||r.querySelector(':scope>:not(button):not(a):not(details):not(span):not(label):not(select)'))continue;
+   { const html=`<span class="in-ctl in-tools">${btns.map(b=>b.outerHTML).join('')}</span>`; let card=null; for(let n=r.nextElementSibling;n&&!card;n=n.nextElementSibling)card=n.matches('.card,section')?n:n.querySelector('.card'); const hd=card&&[...card.children].find(c=>c.matches('h1,h2,h3,.row,header')); if(hd){ if(hd.matches('.row,header'))hd.insertAdjacentHTML('beforeend',html); else { hd.insertAdjacentHTML('beforebegin','<div class="row between in-hd"></div>'); const w=hd.previousElementSibling; w.append(hd); w.insertAdjacentHTML('beforeend',html); } } else if(card)card.insertAdjacentHTML('afterbegin',`<div class="in-ctl-row">${html}</div>`); else continue; } btns.forEach(b=>b.remove()); /* owner 12-04: the shell row holds tabs only; page tools sit at the right of the first card header */ const det=r.querySelector(':scope>details'); if(det){ const c=mc.querySelector('.card'); if(c){ c.after(det); det.classList.add('fm-lone-det'); } } if(!r.querySelector('button,a,details,span:not(:empty)'))r.remove(); } }catch(e){ console.error(e); } }
+/* owner 12-03 ("선수찾기 글씨가 중복 아닐까?"): a heading that only repeats the active tab's name is dropped; its counts, (i) and buttons stay */
+function fmDropDupHeads(app){ try{ const mc=app.querySelector('main.content'), sub=app.querySelector('.fm-sub')||mc; if(!mc||clubPageOn())return; /* phones too (owner 12-04: say each thing once) */
+  const norm=t=>String(t||'').replace(/▾/g,'').replace(/\s+/g,' ').trim(), act=new Set([...sub.querySelectorAll(fmOn()?'button.on,.fm-ttl':'nav.subtabs button.on'),...app.querySelectorAll('.fm-context strong,.top .club b'),...mc.querySelectorAll('.seg>button.on,[role="tablist"]>button.on')].map(b=>norm(b.textContent)).filter(Boolean)); if(!act.size)return; let n=0;
+  for(const h of mc.querySelectorAll('h1,h2,h3')){ if(n>=2)break; const tn=[...h.childNodes].find(x=>x.nodeType===3&&norm(x.textContent)); const t=tn?norm(tn.textContent):''; const same=a=>t===a||t.length>=3&&(a.endsWith(' '+t)||a.replace(/\s*[0-9]+$/,'')===t); if(!t||![...act].some(same)||norm([...h.childNodes].filter(x=>x.nodeType===3).map(x=>x.textContent).join(' ')).replace(t,'').match(/[가-힣A-Za-z]{2,}/))continue; /* a count or note in a child element (em, small) may stay */
+   tn.remove(); n++; const row=h.parentElement; if(!h.textContent.trim()&&!h.querySelector('button,img,svg'))h.remove(); else h.classList.add('fm-dup-cut'); if(row&&row!==mc&&row.matches('.row,.row.between,header')&&!row.querySelector('button,select,input,a,[data-a]')&&row.textContent.trim().length<40)row.remove(); } }catch(e){ console.error(e); } }
+function fmSubRow(){ if(UI.meet)return `<button class="fm-ib" data-a="meetClose">‹ 이전 화면으로</button><span class="fm-ttl">${esc(meetWho(UI.meet)?.place||'면담')} · 대화</span>`;if(UI.cast)return '<span class="fm-ttl">경기 중계</span>'; /* 중계 중에는 홈 하위 탭(눌러도 중계가 그대로)을 숨긴다 */ const tab=UI.tab; if(clubPageOn())return clubPageSubRow(); /* owner 12-03: another club's own top tab bar (16h_club_page.js) */ const back=''; /* owner 12-04: the top-left ‹ returns to the inbox (fmBack -> ibReturn) */
   if(draftFocusOn()){ const d=G.draft, pk=d.picks[d.cur]; return back+`<button class="fm-ib dfocus-x" data-a="dfocusOff" title="영입·계약 하위 탭과 왼쪽 메뉴를 다시 펼칩니다">← 영입·계약</button><span class="fm-ttl">${d.y||G.year} 신인 드래프트 · ${dpkTxt(pk)}${pk.tid===G.user?' · 우리 차례':''}</span>`; } /* 드래프트 집중 모드(카페 11-19) */
   if(SUBS[tab])return back+subTabsRaw(tab);
   { const f=FM_SUBROW[tab], h=f&&f(); if(h)return back+h; } /* 화면이 자기 하위 탭(UI.it)을 이 줄에 건다(사용자 11-17: 선수단 탭이 본문 아래에 묻혔다) */
   return back+`<span class="fm-ttl">${esc(TITLE[tab]||'')}</span>`; }
 function fmShell(t,per,unread,b){ const ic=i=>ICO[i]||ICO2[i]||ICO3[i]; const H=UI.navH||[];
-  const location=UI.cast?'경기 중계':UI.tab==='club'&&UI.clubInspect!=null?tname(UI.clubInspect)+' · 공개 구단 기록':draftFocusOn()?'신인 드래프트':TITLE[UI.tab]||NAV.find(x=>x[0]===UI.tab)?.[1]||'단장실';
+  const cpI=!UI.cast&&clubPageOn()?clubPageInfo():null; /* another club's page: the header names that club (badge, name, league · standing) */
+  const location=UI.cast?'경기 중계':cpI?cpI.name:draftFocusOn()?'신인 드래프트':fmSecTitle()||TITLE[UI.tab]||NAV.find(x=>x[0]===UI.tab)?.[1]||'단장실';
   const ico=(a,v,i,l,on,n)=>`<button class="fm-i${on?' on':''}" data-a="${a}"${v?` data-v="${v}"`:''} aria-label="${l}" title="${l}">${ic(i)}${n?`<i>${n>99?'99+':n}</i>`:''}</button>`;
   const d=dobj(G.day);
   return `<div class="shell fmsh${draftFocusOn()?' dfocus':''}${UI.tab==='home'&&!UI.meet&&!G.unemp&&!G.gameOver&&!G.demoEnd&&!G.live?' fm-home':''}">
   <header class="fmtop"><div class="fm1">
-    <div class="fm-nav"><button class="fm-a" data-a="fmBack" ${UI.meet||UI.navI>0?'':'disabled'} aria-label="뒤로">‹</button><button class="fm-a" data-a="fmFwd" ${UI.navI!=null&&UI.navI<H.length-1?'':'disabled'} aria-label="앞으로">›</button></div>
+    <div class="fm-nav"><button class="fm-a" data-a="fmBack" ${fmBackOn()?'':'disabled'} aria-label="뒤로">‹</button><button class="fm-a" data-a="fmFwd" ${UI.navI!=null&&UI.navI<H.length-1?'':'disabled'} aria-label="앞으로">›</button></div>
     <button class="fm-club" ${G.unemp?'':'data-a="tab" data-v="home" title="홈으로" aria-label="홈으로"'}>${G.unemp?'<span class="tdi">야</span>':badge(G.user,36)}</button>
-    <div class="fm-context" data-club="${esc(G.unemp?'자유 계약 단장':tshort(G.user))}" data-loc="${esc(location)}"><small>${esc(G.unemp?'자유 계약 단장':tshort(G.user))}${G.gmP&&meAge()?`<span class="fm-age"> · ${esc(G.gmP.name)} 단장 ${meAge()}세</span>`:''}</small><strong>${esc(location)}</strong></div>
+    ${cpI?`<span class="fm-cp" aria-hidden="true">${cpI.badge}</span>`:''}<div class="fm-context" data-club="${esc(cpI?cpI.sub:G.unemp?'자유 계약 단장':tshort(G.user))}" data-loc="${esc(location)}"><small>${cpI?esc(cpI.sub):`${esc(G.unemp?'자유 계약 단장':tshort(G.user))}${G.gmP&&meAge()?`<span class="fm-age"> · ${esc(G.gmP.name)} 단장 ${meAge()}세</span>`:''}`}</small><strong>${esc(location)}</strong></div>
     ${globalSearchHeader()}
     <div class="fm-r">${G.unemp?'':ico('calOpen','','cal','캘린더 · 마감과 일정')}${ico('tab','inbox','mail','소식함'+(unread?` · 확인할 중요 소식 ${unread}건`:''),UI.tab==='inbox',unread)}${ico('tab','me','users','단장 프로필'+(G.gmP&&!G.unemp?` · ${G.gmP.name} ${meAge()}세`:''),UI.tab==='me')}${G.unemp?'':ico('tab','uld','ladder','래더',UI.tab==='uld')}${ico('go','cfg:set','cog','설정 · 권한 (Shift+P)',UI.tab==='cfg')}${fullOk()?ico('fullTg','','full','전체 화면 켜기·끄기',fullOn()):''}<button class="fm-i fm-k" data-a="fmKeysOpen" aria-label="단축키 (F1)" title="단축키 (F1)">F1</button>
       <div class="fm-date"><b>${WD[d.w]} ${d.m}월 ${d.d}일</b><span>${d.y} · ${esc(G.unemp?`야인 · 명성 ${G.rep}`:PERIOD[per])}</span></div>${goSet(per,b)}</div>
-  </div><div class="fm2"><div class="fm-sub">${fmSubRow()}</div><div class="fm-meta">${UI.tab==='club'&&UI.clubInspect!=null?'<span class="small muted">공개 구단 자료</span>':metaChips()}<button class="helpbtn${helpOn()?' on':''}" data-a="help" aria-label="설명 ${helpOn()?'숨기기':'보기'}" title="설명 ${helpOn()?'숨기기':'보기'}">?</button></div></div></header>
+  </div><div class="fm2"><div class="fm-sub">${fmSubRow()}</div><div class="fm-meta">${clubPageOn()?'<span class="small muted">공개 구단 자료</span>':metaChips()}<button class="helpbtn${helpOn()?' on':''}" data-a="help" aria-label="설명 ${helpOn()?'숨기기':'보기'}" title="설명 ${helpOn()?'숨기기':'보기'}">?</button></div></div></header>
   <div class="fmbody">${fmSide(unread)}<div class="fmmain">${UI.meet?'':topBlocks(b)}
   <div class="gut"><div class="wrap fmwrap"><main class="content">${tabBody()}</main>${UI.stamp?stampView():''}${patchPop()}</div></div></div></div>
   </div>`; }
@@ -93,11 +261,23 @@ if(typeof document!=='undefined')document.addEventListener('mouseup',e=>{ try{ i
 
 /* FM처럼 선수 정보를 열면 상단 제목이 '등번호. 이름', 작은 줄이 '포지션 - 소속'이 된다(상세는 renderSheet만 다시 그리므로 여기서 맞춘다) */
 function fmTitleSync(){ const ctx=typeof document!=='undefined'&&document.querySelector('#app .fm-context'); if(!ctx)return; const st=ctx.querySelector('strong'),sm=ctx.querySelector('small'),p=UI.sheet!=null&&!UI.cast?G.players[UI.sheet]:null;
+  const ov=!p&&UI.sheet==null&&!UI.cast&&String(UI.person||'').startsWith('ovp:')?document.querySelector('#sheet .ov-full'):null;
   const put=(e,t)=>{ if(e&&(e.textContent!==t||e.firstElementChild))e.textContent=t; }; /* 같은 글이면 건드리지 않는다: 매번 다시 쓰면 화면 전체 스타일 계산이 한 번 더 돈다(카페 11-17 코치 채용 렉) */
   if(p){ put(st,(p.team!=null?jno(p)+'. ':'')+p.name); put(sm,posLabel(p)+' - '+(p.team!=null?tshort(p.team):p.prospect?'드래프트 대상':'소속 없음')+(typeof bdText==='function'&&bdText(p)?' · 생년월일 '+bdText(p):'')); } /* 생년월일(구단주 11-19): PC 선수 카드는 사진 칸이 좁아 상단 작은 줄에 */
+  else if(ov){ put(st,ov.dataset.ovTitle||''); put(sm,ov.dataset.ovSub||''); } /* overseas full profile (owner 11-26): same title line and player tabs */
   else { put(st,ctx.dataset.loc||''); put(sm,ctx.dataset.club||''); }
   /* 상단 하위 탭 줄도 선수 탭(능력·육성·요약…)으로 바꾼다. 원래 줄은 보관했다가 닫으면 되돌린다 */
-  const sub=document.querySelector('#app .fm-sub'),tabs=p&&fmOn()?document.querySelector('#sheet .pf-topnav .ptabs'):null; if(!sub)return;
+  const sub=document.querySelector('#app .fm-sub'),tabs=(p||ov)&&fmOn()?document.querySelector('#sheet .pf-topnav .ptabs'):null; if(!sub)return;
   if(sub.dataset.orig==null)sub.dataset.orig=sub.innerHTML;
   if(tabs){ sub.innerHTML=`<nav class="subtabs pf-subtabs" aria-label="선수 화면">${[...tabs.querySelectorAll('button')].map(b=>`<button data-a="ptab" data-v="${b.dataset.v}" class="${b.classList.contains('on')?'on':''}">${esc(b.textContent)}</button>`).join('')}</nav>`; document.documentElement.classList.add('fm-ptabs'); }
   else { if(sub.querySelector('.pf-subtabs'))sub.innerHTML=sub.dataset.orig; document.documentElement.classList.remove('fm-ptabs'); } }
+
+/* owner 12-05: on PC (mouse), hovering a ▾ folder tab opens its menu; leaving the tab and the menu closes it after a short delay. Phones keep tap-to-open */
+let _secHov=null, _secHovT=0;
+function secHovPC(){ try{ return innerWidth>=700&&matchMedia('(hover:hover) and (pointer:fine)').matches; }catch(e){ return false; } }
+document.addEventListener('pointerover',e=>{ if(e.pointerType&&e.pointerType!=='mouse'||!secHovPC())return; const t=e.target;
+  if(t.closest&&t.closest('.sec-menu')){ clearTimeout(_secHovT); return; }
+  const b=t.closest&&t.closest('nav.sec-row button.has-menu'); if(!b){ if(_secHov){ clearTimeout(_secHovT); _secHovT=setTimeout(()=>{ if(_secHov){ _secHov=null; secMenuClose(); } },220); } return; }
+  clearTimeout(_secHovT); if(_secHov===b&&document.querySelector('.sec-menu'))return;
+  _secHovT=setTimeout(()=>{ try{ const dd=b.querySelector('.sec-dd'); if(!dd)return; const [k,i]=String(dd.dataset.v).split('|');
+    if(dd.dataset.a==='secfoldm')foldMenu(k,+i,b); else secMenuOpen(k,i,b); _secHov=b; const m=document.querySelector('.sec-menu'); if(m)m.classList.add('sec-hov'); }catch(err){} },120); });

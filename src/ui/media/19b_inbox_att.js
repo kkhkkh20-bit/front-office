@@ -24,7 +24,7 @@ function ibdPlayersIn(m,skip){ const s=ibdTxt(m), seen=new Set(), L=[];
 function ibdPlayers(L){ const sy=period()!=='season'&&period()!=='post'&&dobj(G.day).m<=3?G.year-1:G.year; /* 겨울(1~3월)에는 지난 시즌 기록: 연봉조정 근거(사용자 피드백 11-05) */ return ibdSec(`소식에 나온 선수 <em>${L.length}명</em>`,`<table class="ibd-t"><thead><tr><th>선수</th><th>소속</th><th>포지션</th><th>나이</th><th>종합</th><th>${sy===G.year?'올해':sy+'년'} 1군</th></tr></thead><tbody>${L.map(p=>{ const o=ibdOvr(p);
     return `<tr><td><button class="lnk" data-a="player" data-v="${p.id}">${esc(p.name)}</button></td><td>${p.team!=null?badge(p.team,14)+' '+esc(tnick(p.team)):'-'}</td><td>${esc(posLabel(p))}</td><td>${p.age}</td><td><b style="color:${o!=null?rcol(o):'var(--muted)'}">${o!=null?dv(o):'?'}</b></td><td class="small">${esc(statLine(seasonTotal(p,sy,'1군'),p))}</td></tr>`; }).join('')}</tbody></table>`,'ibd-wide'); }
 /* 수비 배치: 세로로 본 구장 위에 선발 야수(타순 번호), 옆에 선발진·불펜 */
-function ibdForm(tid,title){ const d=depth(tid), ord=new Map(d.start.map((p,i)=>[p.id,i+1]));
+function ibdForm(tid,title){ const d=depth(tid), ord=new Map(orderList(d.start,tid).map((p,i)=>[p.id,i+1])); /* 실제 타순(경기와 같은 orderList). d.start는 포지션 순서라 번호가 어긋났다(카페 12-01) */
   const dot=(p,x,y,lab)=>{ if(!p)return ''; const o=ibdOvr(p), r=11;
     return `<g class="pfd ok"><title>${esc(p.name)} · ${lab}${o!=null?' · 종합 '+dv(o):''}</title><circle cx="${x}" cy="${y}" r="${r}" fill="${o!=null?rcol(o):'#5b6b79'}" stroke="#0b1014" stroke-width="1.2"/><text x="${x}" y="${y+3.6}" text-anchor="middle" class="pfd-v">${ord.get(p.id)||''}</text>${y+r+10>214?`<text x="${x+r+4}" y="${y+4}" class="pfd-l">${esc(p.name)}</text>`:`<text x="${x}" y="${y+r+10}" text-anchor="middle" class="pfd-l">${esc(p.name)}</text>`}</g>`; }; /* 포수는 구장 아래 끝이라 이름을 오른쪽에 */
   const dots=FIELD.map(k=>dot(d.ln[k],POS_XY[k][0],POS_XY[k][1],POSK[k])).join('')+(d.ln.DH?`<text x="38" y="178" text-anchor="middle" class="pfd-l">지명타자</text>${dot(d.ln.DH,38,194,'지명타자')}`:'');
@@ -32,8 +32,8 @@ function ibdForm(tid,title){ const d=depth(tid), ord=new Map(d.start.map((p,i)=>
   return ibdSec(`${title} <em>${badge(tid,14)} ${esc(tshort(tid))}</em>`,`<div class="ibd-form"><svg viewBox="0 0 300 222" class="pf-field" role="img" aria-label="${esc(tshort(tid))} 수비 배치" preserveAspectRatio="xMidYMid meet">${POS_FIELD}${dots}</svg><div class="ibd-plist"><h4>선발진</h4>${d.sp.slice(0,5).map((p,i)=>pl(p,i)).join('')||'<p class="small muted">없음</p>'}<h4>불펜 핵심</h4>${d.pen.slice(0,3).map((p,i)=>pl(p,i,i?'':'마무리')).join('')||'<p class="small muted">없음</p>'}</div></div><p class="small muted">숫자는 타순 · 색은 종합 능력(모르면 회색)</p>`,'ibd-wide ibd-formsec'); }
 /* 상대 구단 요약: 순위·전적·최근 흐름·팀 기록 순위·맞대결 */
 function ibdOpp(tid,label){ const T=teamStats(G.year), me=T.find(x=>x.tid===tid), l10=l10Of(tid), h=h2hOf(G.user,tid), rk=ibdRank(tid);
-  const nx=nextGames(40).filter(x=>x.op===tid).slice(0,3), gp=me&&me.g>0;
-  return ibdSec(`${label} <em>${badge(tid,14)} ${esc(tshort(tid))}</em>`,`${ibdRow('순위',rk?(standOrder().live?rk+'위':`지난 시즌 ${rk}위`)+' · '+ibdRec(tid):ibdRec(tid))}${ibdRow('최근 10경기',l10.n?`${l10.w}승 ${l10.l}패${l10.t?' '+l10.t+'무':''}`:'경기 전')}${gp?ibdRow('팀 OPS',`${fmt3(me.ops)} (${rankIn(T,tid,'ops')}위)`)+ibdRow('팀 평균자책점',`${me.era.toFixed(2)} (${rankIn(T,tid,'era',true)}위)`)+ibdRow('홈런',`${me.hr}개 (${rankIn(T,tid,'hr')}위)`):''}${ibdRow('올해 맞대결',h.w+h.l+h.t?`우리 ${h.w}승 ${h.l}패${h.t?' '+h.t+'무':''}`:'아직 없음')}${ibdRow('다음 맞대결',nx.length?nx.map(x=>dmd(x.d)+(x.home?'(홈)':'(원정)')).join(', '):'일정 없음')}<button class="btn small" data-a="lteam" data-v="${tid}">구단 선수단 보기 ›</button>`); }
+  const nx=nextGames(200).filter(x=>x.op===tid).slice(0,3) /* whole remaining schedule (Codex long play 12-02: a meeting after the next 40 games showed as none) */, gp=me&&me.g>0;
+  return ibdSec(`${label} <em>${badge(tid,14)} ${esc(tshort(tid))}</em>`,`${ibdRow('순위',rk?(standOrder().live?rk+'위':`지난 시즌 ${rk}위`)+' · '+ibdRec(tid):ibdRec(tid))}${ibdRow('최근 10경기',l10.n?`${l10.w}승 ${l10.l}패${l10.t?' '+l10.t+'무':''}`:'경기 전')}${gp?ibdRow('팀 OPS',`${fmt3(me.ops)} (${rankIn(T,tid,'ops')}위)`)+ibdRow('팀 평균자책점',`${me.era.toFixed(2)} (${rankIn(T,tid,'era',true)}위)`)+ibdRow('홈런',`${me.hr}개 (${rankIn(T,tid,'hr')}위)`):''}${ibdRow('올해 맞대결',h.w+h.l+h.t?`우리 ${h.w}승 ${h.l}패${h.t?' '+h.t+'무':''}`:'아직 없음')}${ibdRow('다음 맞대결',nx.length?nx.map(x=>dmd(x.d)+(x.home?'(홈)':'(원정)')).join(', '):'일정 없음')}${label==='다음 상대'?bondRivRow(tid):''}<button class="btn small" data-a="lteam" data-v="${tid}">구단 선수단 보기 ›</button>`); }
 function ibdStand(){ const {order}=standOrder(); if(!order||!order.length)return ''; const top=order[0], gb=x=>((top.w-x.w)+(x.l-top.l))/2;
   return ibdSec('순위',`<table class="ibd-t ibd-st"><thead><tr><th></th><th>구단</th><th>승</th><th>패</th><th>무</th><th>승차</th><th>최근 10</th></tr></thead><tbody>${order.map((x,i)=>{ const t=x.tid??x, r=x.w!=null?x:(G.sea.rec[t]||{w:0,l:0}), L=l10Of(t);
     return `<tr class="${t===G.user?'me':''}${i===4?' cut':''}"><td>${i+1}</td><td>${badge(t,14)} ${esc(tnick(t))}</td><td>${r.w}</td><td>${r.l}</td><td>${r.t||0}</td><td>${i?gb(r).toFixed(1):'-'}</td><td>${L.n?L.w+'-'+L.l:'-'}</td></tr>`; }).join('')}</tbody></table>`,'ibd-wide'); }
@@ -61,7 +61,14 @@ function ibKindAtt(m,pid){ const k=m.kind, T=ibdTeamsIn(m), nx=(nextGames(1)||[]
   else if(k==='구단주'){ add(ibdPR(true)); if(live)add(ibdStand()); }
   else if(k==='언론'){ add(ibdPR(false)); if(live)add(ibdNext(4)); }
   else if(k==='재정'||k==='스폰서')add(ibdFin());
-  else if(k==='일정'||k==='엔트리'){ add(ibdNext(6)); add(ibdForm(G.user,'우리 수비 배치')); }
-  if(!['분석','월간','감독','언론'].includes(k)&&T.length){ add(ibdOpp(T[0],'소식 속 구단')); add(ibdForm(T[0],'소식 속 구단 수비 배치')); }
+  else if(k==='일정'||k==='엔트리'){ add(ibdNext(6)); add(ibdForm(G.user,'우리 수비 배치')); if(live&&nx){ add(ibdOpp(nx.op,'다음 상대')); add(ibdForm(nx.op,'다음 상대 수비 배치')); } } /* owner 12-04: 경기 전 소식엔 상대 구단 정보 */
+  /* owner 12-04 (과대정보): 영입·계약 소식에 상대 구단 수비 배치까지 붙이지 않는다. 영입 소식엔 우리 쪽 여유(자리·예산)만, 그 밖의 소식엔 구단 한 칸만 */
+  const deal=/협상|영입|계약|제시액|FA|트레이드|외국인|아시아쿼터/.test(ibdTxt(m));
+  if(deal)add(ibdDeal(m,pid));
+  else if(!['분석','월간','감독','언론'].includes(k)&&T.length)add(ibdOpp(T[0],'소식 속 구단'));
+  if(k==='감독'&&live&&nx)add(ibdForm(nx.op,'다음 상대 수비 배치')); /* 감독 경기 전 보고: 다음 상대 배치까지 */
   const P=ibdPlayersIn(m,pid); if(P.length>=(pid!=null?2:1))add(ibdPlayers(P));
   return S; }
+/* owner 12-04: 영입·계약 소식 곁 정보는 '우리가 데려올 여유'만: 외국인 소식이면 외국인·아시아쿼터 자리, 그다음 영입 예산 남음 */
+function ibdDeal(m,pid){ try{ const s=ibdTxt(m), fo=/외국인|아시아쿼터|달러/.test(s)||(pid!=null&&G.players[pid]&&G.players[pid].foreign), L=fStayOf(G.user)||[], yb=L.filter(p=>p.foreign==='용병').length, as=L.filter(p=>p.foreign==='아시아').length, left=b3Left(G.user,'s');
+  return ibdSec('우리 쪽 여유',`${fo?ibdRow('외국인 선수',`${yb} / ${fMaxYB(G.user)}`)+ibdRow('아시아쿼터',`${as} / 1`):''}${ibdRow('영입 예산 남음',`<span class="${left<0?'bad':''}">${money(left)}</span>`)}`); }catch(e){ return ''; } }

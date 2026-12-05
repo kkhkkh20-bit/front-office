@@ -42,7 +42,7 @@
 .drest-pass-row{margin-top:2px}.drest-pass-row .btn.text.danger{display:inline;padding:0 4px;min-height:0;font-size:12px;text-decoration:underline;text-underline-offset:2px;border:0;background:none}
 .drest-pass-row .btn.text.danger.primary{text-decoration:none;border:1px solid var(--bad);border-radius:4px;padding:1px 6px}
 /* 드래프트 집중 모드: 하위 탭 대신 '← 영입·계약' 한 줄, 왼쪽 메뉴는 접고 후보 표를 넓게 */
-nav.subtabs.dfocus-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;overflow:visible;margin:2px 0 8px;padding:0 0 6px;min-width:0;border-bottom:1px solid var(--line)}.dfocus-bar .dfocus-t{font-size:15px;white-space:nowrap}.dfocus-bar.off{margin:0 0 6px}
+nav.subtabs.dfocus-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;overflow:visible;margin:2px 0 8px;padding:0 0 6px;min-width:0;border-bottom:1px solid var(--line)}.dfocus-bar .dfocus-t{font-size:16px;white-space:nowrap}.dfocus-bar.off{margin:0 0 6px}
 .shell.dfocus{grid-template-columns:minmax(0,1fr)}.shell.dfocus>.rail{display:none}
 @media(min-width:1100px){
   .fmsh.dfocus>.fmbody{grid-template-columns:52px minmax(0,1fr)}
@@ -89,4 +89,7 @@ nav.subtabs.dfocus-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;o
   #app .draft-candidates .candidate-table td{padding-inline:4px}#app .draft-candidates .candidate-table td:last-child button{white-space:nowrap;word-break:keep-all}#app .draft-candidates .candidate-table .candidate-name small{white-space:normal;word-break:keep-all}
 }
 /* cafe 11-23: round-by-round draft results fit all clubs on wide screens (the table pager split 10-12 club columns into one club per page on PC). Phones (<=600px) keep the column pager */
-@media(min-width:601px){.tw>table.dres{table-layout:fixed;width:100%}.tw>table.dres th,.tw>table.dres td{padding:4px 5px;font-size:12px;line-height:1.25;white-space:normal;overflow-wrap:anywhere;vertical-align:top}.tw>table.dres tbody th,.tw>table.dres thead th:first-child{width:38px}.tw>table.dres td .lnk{display:block;font-size:12px;padding:0;text-align:left}.tw>table.dres td i{display:block;font-style:normal;font-size:11px;color:var(--mut)}}
+@media(min-width:601px){.tw>table.dres{table-layout:fixed;width:100%}.tw>table.dres th,.tw>table.dres td{padding:4px 5px;font-size:12px;line-height:1.25;white-space:normal;overflow-wrap:anywhere;vertical-align:top}.tw>table.dres tbody th,.tw>table.dres thead th:first-child{width:38px}.tw>table.dres td .lnk{display:block;font-size:12px;padding:0;text-align:left}.tw>table.dres td i{display:block;font-style:normal;font-size:12px;color:var(--mut)}}
+/* owner 12-03 (공간 있는데 … 로 잘림): on wide screens the draft 아마 기록 note gets the room the table has */
+@media(min-width:1800px){ #app .drf-c .candidate-table .candidate-note,#app .drf-c .candidate-table small.block,#app .drf-c .candidate-table .candidate-note .cn-l1{max-width:420px} }
+@media(min-width:1500px) and (max-width:1799px){ #app .drf-c .candidate-table .candidate-note,#app .drf-c .candidate-table small.block,#app .drf-c .candidate-table .candidate-note .cn-l1{max-width:320px} }

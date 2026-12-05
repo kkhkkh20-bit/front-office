@@ -27,7 +27,7 @@ function ulSeasonEndHtml(U){ const C=FrontOfficeCore, se=C.ulSeason(Date.now()),
     ${T.length?`<div class="ul-bgs">${T.map(t=>`<span class="ul-bg on">시즌 ${t.s} ${esc(C.ulTierName(t.tier))} ${t.rank}위</span>`).join('')}</div>`:''}<p class="small muted">단계는 그대로 이어집니다. 새 시즌 목표·순위는 처음부터 셉니다.</p><div class="btns"><button class="btn small" data-a="ulSeenS" data-v="${S.id}">확인</button></div></section>`; }
 /* 리그 시작 전 미리보기(로비): 이 단계 상대 전력과 내 덱 비교 */
 function ulPreviewHtml(U){ const C=FrontOfficeCore, t=U.tier|0, my=U.deck&&U.deck.e.ovr; if(!my)return ''; const M=ulMetaFor(t), avg=M&&M.agg&&M.agg.n?M.agg.t.avg:0, n=M&&M.agg?M.agg.n:0, ai=C.UL_TIER_OVR[t], ref=avg||ai, d=Math.round(((my.t||0)-ref)*10)/10;
-  return `<div class="ul-prev"><p class="dk-t">이번 리그 상대 미리보기</p><p class="small">${n?`${M.src==='srv'?'서버':'이 기기에서 만난'} ${esc(C.ulTierName(t))} 덱 ${n}개 평균 OVR <b class="num">${avg}</b> · `:''}AI 구단 기준 <b class="num">${ai}</b>(±2) · 우리 <b class="num">${my.t}</b></p>
+  return `<div class="ul-prev"><p class="dk-t">이번 리그 상대 미리보기</p><p class="small">${n?`${M.src==='srv'?'서버':'이 기기에서 만난'} ${esc(C.ulTierName(t))} 덱 ${n}개 평균 OVR <b class="num">${C.dvLtoN(avg)}</b> · `:''}AI 구단 기준 <b class="num">${C.dvLtoN(ai)}</b> · 우리 <b class="num">${C.dvLtoN(my.t)}</b></p>
     <p class="small ${d>=1?'ul-up':d<=-1?'ul-dn':''}">${d>=2?'평균보다 셉니다. 승격을 노릴 만합니다.':d>=-1?'비슷한 전력입니다. 공은 둥그니까 해 봐야 압니다.':'평균보다 약합니다. 덱을 다듬으면 잔류가 쉬워집니다.'}</p></div>`; }
 /* 리그 시작 직후(0라운드): 상대 9팀을 전력 순으로 */
 function ulRosterHtml(L){ const C=FrontOfficeCore, X=L.exp||C.ulExpect(L.teams.map(t=>(t.e.ovr&&t.e.ovr.t)||0)), R=L.teams.map((t,i)=>({t,i,o:(t.e.ovr&&t.e.ovr.t)||0,w:X.w[i],r:X.rank[i]})).sort((a,b)=>b.o-a.o||a.r-b.r), me=R.findIndex(x=>x.i===0)+1, ex=R.find(x=>x.i===0);

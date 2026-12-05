@@ -41,8 +41,8 @@ function v19People(root){ const b='assets/v19/secretary20/', M=JSON.parse(fs.rea
    manifest runtime_files 밖(미리보기·검수·체크포인트)은 저장소에 들이지 않았다. HTML에 넣은 128px(v6c·v13·staff)은 올리지 않는다 */
 /* v21b 고교·대학 선수 얼굴 200명(A·B × 128·256·384 × 12변형 = 72장, 납품 그대로). 앱 HTML에는 넣지 않고(00m_faces_v21_data.js는 번호표만) 같은 경로로 받는다(77_assets_ui.js faceCut 'am').
    manifest·시트 외 미리보기·검수 자료는 저장소에 들이지 않았다 */
-function v21Faces(root){ const F=fs.readFileSync(path.join(root,'src/ui/assets/00m_faces_v21_data.js'),'utf8'), i=F.indexOf('const FACE21=')+13, J=JSON.parse(F.slice(i,F.indexOf(';\n',i))); const L=Object.keys(J.h).map(k=>{ const [sc,v]=k.split('/'), p=J.base+sc[0]+'/'+sc.slice(1)+'/'+v+'.webp'; return {filename:p,data:fs.readFileSync(path.join(root,p))}; }); if(L.length!==72)throw Error('v21 시트가 72장이 아님: '+L.length); return L; }
-function v23Faces(root){ const F=fs.readFileSync(path.join(root,'src/ui/assets/00l_faces_v23_data.js'),'utf8'), i=F.indexOf('const FACE23=')+13, J=JSON.parse(F.slice(i,F.indexOf(';\n',i))), b=J.base; if(!/^assets\/v23b?\/expansion_kits\/sheets\/$/.test(b))throw Error('신생 구단 시트 경로가 이상함: '+b); /* 게임이 받는 판(FACE23.base, 지금은 v23b)만 올린다 */
+function v21Faces(root){ const F=fs.readFileSync(path.join(root,'src/ui/assets/00m_faces_v21_data.js'),'utf8').replace(/\r\n/g,'\n'), i=F.indexOf('const FACE21=')+13, J=JSON.parse(F.slice(i,F.indexOf(';\n',i))); const L=Object.keys(J.h).map(k=>{ const [sc,v]=k.split('/'), p=J.base+sc[0]+'/'+sc.slice(1)+'/'+v+'.webp'; return {filename:p,data:fs.readFileSync(path.join(root,p))}; }); if(L.length!==72)throw Error('v21 시트가 72장이 아님: '+L.length); return L; }
+function v23Faces(root){ const F=fs.readFileSync(path.join(root,'src/ui/assets/00l_faces_v23_data.js'),'utf8').replace(/\r\n/g,'\n'), i=F.indexOf('const FACE23=')+13, J=JSON.parse(F.slice(i,F.indexOf(';\n',i))), b=J.base; if(!/^assets\/v23b?\/expansion_kits\/sheets\/$/.test(b))throw Error('신생 구단 시트 경로가 이상함: '+b); /* 게임이 받는 판(FACE23.base, 지금은 v23b)만 올린다 */
  const L=Object.keys(J.h).map(k=>{ const p=b+k+'.webp'; return {filename:p,data:fs.readFileSync(path.join(root,p))}; }); if(L.length!==14)throw Error('v23 파일 시트가 14장이 아님: '+L.length); return L; }
 /* v16 우승 장면·배너·256px 트로피(52_champion.js champPic, 77_assets_ui.js tro16). 1024 트로피·투명 PNG·검수 자료는 올리지 않는다 */
 function champFiles(root){ const b='assets/v16/champ/', M=JSON.parse(fs.readFileSync(path.join(root,b,'manifest.json'),'utf8'));
@@ -70,5 +70,5 @@ function buildSite({root=path.resolve(__dirname,'..'),out=path.join(root,'site')
  try{fs.mkdirSync(staging,{recursive:true});for(const f of files){const target=path.join(staging,f.filename);fs.mkdirSync(path.dirname(target),{recursive:true});fs.writeFileSync(target,f.data);}fs.rmSync(out,{recursive:true,force:true});fs.renameSync(staging,out);}finally{fs.rmSync(staging,{recursive:true,force:true});}
  return {out,release};
 }
-module.exports={portraits27PhotoFiles,coach25PhotoFiles,foreign26PhotoFiles,foreignPhotoFiles,staffPhotoFiles,appManifest,buildSite,MAX_ASSET_BYTES};
+module.exports={v21Faces,v23Faces,portraits27PhotoFiles,coach25PhotoFiles,foreign26PhotoFiles,foreignPhotoFiles,staffPhotoFiles,appManifest,buildSite,MAX_ASSET_BYTES};
 if(require.main===module){try{const {release}=buildSite();console.log(`Cloudflare 배포 생성: ${release.build}; HTML ${release.files.find(f=>f.path==='index.html').bytes} bytes; 최대 ${Math.max(...release.files.map(f=>f.bytes))} bytes; 모든 파일 25 MiB 이하`);}catch(e){console.error(e);process.exitCode=1;}}

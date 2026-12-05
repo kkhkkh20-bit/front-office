@@ -28,7 +28,10 @@ function mgSt(MG,bs,to,f){ if(!MG||MG.sd!==bs)return f(); const ai=f(), P=MG.cur
 /* fielding alignment from a compact order {i: infield in, dp: double-play depth, c: corners in, l: guard lines, s: shift -1..1, o: OF -1 shallow / 0 / +1 deep} */
 function mgAlign(a){ if(!a||typeof a!=='object')return null; const s=clamp(+a.s||0,-1,1), o=+a.o||0, A={};
   if(a.i)A.ifIn=1; else if(a.dp)A.dp=1; if(a.c)A.cin=1; if(a.l)A.ln=1; if(s)A.shift=s; if(o)A.of=o<0?-7:6; return Object.keys(A).length?A:null; }
-function mgElig(fs,p,day){ return !!p&&p.isP&&p.team===fs.tid&&p!==fs.cur&&!fs.used.has(p.id)&&!(p.injOut>0)&&p.lastApp!==day; }
+function mgElig(fs,p,day){
+  return !!p&&p.isP&&p.team===fs.tid&&p!==fs.cur&&!fs.used.has(p.id)&&p.lastApp!==day
+    &&healthyAt(p,day)&&!mcfPitchRest(p,day)&&(fs.pen.includes(p)||(fs.spAll||[]).includes(p));
+}
 /* bullpen for the panel/orders: the relievers of the game side plus rested starters (same pool the AI's reserve search uses) */
 function mgPen(fs){ const m=new Map(); for(const p of [...(fs.pen||[]),...(fs.spAll||[])])if(p&&p.isP)m.set(p.id,p); return [...m.values()]; }
 /* ---- applying orders (between plate appearances) ---- */
@@ -40,15 +43,15 @@ function mgWarm(MG,X,id){ const p=G.players[id]; if(!mgElig(X.fs,p,X.day)||MG.wa
 function mgVisit(MG,X){ const fs=X.fs, c=fs.cur; if(!c||MG.mv>=MG_VISITS||MG.mvI[c.id]===X.half)return false; MG.mv++; MG.mvI[c.id]=X.half; MG.calm[c.id]=3; const x=fs.box.get(c.id); fs.rH={id:c.id,r:x?x.r:0,h:fs.hNow}; /* the blow-up hook starts counting again */ if(X.ev.length<400)X.ev.push({h:X.half,t:`마운드 방문: ${c.name}`}); return true; }
 function mgSwap(s,p,q,pos){ const i=s.order.indexOf(p); (s.outI=s.outI||{})[p.id]=i; (s.subIn=s.subIn||{})[q.id]=i; s.order[i]=q; s.posOf[q.id]=pos; s.out.push(p); s.bench.splice(s.bench.indexOf(q),1); s.box.set(q.id,bz()); s.defv=sideDefV(s); sideTraits(s); }
 const mgBenchOk=(s,q)=>!!q&&!q.isP&&s.bench.includes(q)&&!s.order.includes(q)&&!s.out.includes(q)&&!(q.injOut>0);
-function mgLineupMark(s,X){ s.changes.push({at:X.pbp.length,half:X.half,lineup:s.order.map((p,o)=>({id:p.id,n:p.name,o,pos:s.posOf[p.id]}))}); }
+function mgLineupMark(s,X,runner){ s.changes.push({at:X.pbp.length,half:X.half,...(runner?{runner}:{}),lineup:s.order.map((p,o)=>({id:p.id,n:p.name,o,pos:s.posOf[p.id]}))}); }
 function mgDefSub(MG,X,ds){ const fs=X.fs; if(!Array.isArray(ds))return false; const p=G.players[ds[0]], q=G.players[ds[1]]; if(!p||!fs.order.includes(p)||!mgBenchOk(fs,q))return false;
-  const pos=ds[2]&&ORDER.includes(ds[2])?ds[2]:fs.posOf[p.id]; if(!pos)return false; const old=fs.posOf[p.id]; if(pos!==old){ const o=fs.order.find(z=>z!==p&&fs.posOf[z.id]===pos); if(!o)return false; fs.posOf[o.id]=old; } /* the new man takes pos; whoever played pos moves to the vacated spot */
+  const pos=ds[2]&&ORDER.includes(ds[2])?ds[2]:fs.posOf[p.id]; if(!pos)return false; const old=fs.posOf[p.id]; if(pos!==old&&!fs.order.some(z=>z!==p&&fs.posOf[z.id]===pos))return false; fdOutsAt(fs,X.outs); if(pos!==old){ const o=fs.order.find(z=>z!==p&&fs.posOf[z.id]===pos); if(!o)return false; fs.posOf[o.id]=old; } /* the new man takes pos; whoever played pos moves to the vacated spot */
   mgSwap(fs,p,q,pos); mgLineupMark(fs,X); if(X.ev.length<400)X.ev.push({h:X.half,t:`수비 교체: ${p.name} → ${q.name}(${POSS[pos]||pos})`}); return true; }
 function mgPinchHit(MG,X,id){ const bs=X.bs, i=bs.idx%bs.order.length, p=bs.order[i], q=G.players[id]; if(!p||!mgBenchOk(bs,q))return false; const pos=bs.posOf[p.id];
   mgSwap(bs,p,q,pos); bs.phN=(bs.phN||0)+1; mgLineupMark(bs,X); if(X.ev.length<400)X.ev.push({h:X.half,t:`대타: ${p.name} → ${q.name}(${POSS[pos]||pos})`}); return true; }
 function mgPinchRun(MG,X,pr){ const bs=X.bs; if(!Array.isArray(pr))return false; const k=pr[0]|0, o=X.base[k], q=G.players[pr[1]]; if(k<0||k>2||!o||!bs.order.includes(o)||!mgBenchOk(bs,q))return false;
-  mgSwap(bs,o,q,bs.posOf[o.id]); bs.prN=(bs.prN||0)+1; X.base[k]=q; for(const M of [X.resp,X.runnerRefs,X.pendingRuns])if(M.has(o.id))M.set(q.id,M.get(o.id)); if(X.ueR.has(o.id))X.ueR.add(q.id); /* the runner's scoring responsibility moves with the base (as prSub) */
-  mgLineupMark(bs,X); if(X.ev.length<400)X.ev.push({h:X.half,t:`대주자: ${o.name} → ${q.name}`}); return true; }
+  mgSwap(bs,o,q,bs.posOf[o.id]); bs.prN=(bs.prN||0)+1; X.base[k]=q; const {runnerRefs,resp,ueR}=X; const ref=runnerRefs.get(o.id); if(ref){ ref.id=q.id; runnerRefs.set(q.id,ref); runnerRefs.delete(o.id); } if(resp.has(o.id)){ resp.set(q.id,resp.get(o.id)); resp.delete(o.id); } if(ueR.delete(o.id))ueR.add(q.id); /* the runner's scoring responsibility moves with the base (as prSub) */
+  mgLineupMark(bs,X,[k,o.id,q.id]); if(X.ev.length<400)X.ev.push({h:X.half,t:`대주자: ${o.name} → ${q.name}`}); return true; }
 /* pickoff throw ordered by the manager: separate stream; a good move (hold) and a slow runner make outs more likely, a bad throw moves him up */
 function mgPickoff(MG,X){ const fs=X.fs, k=X.base[0]&&!X.base[1]?0:X.base[1]&&!X.base[2]?1:-1; if(k<0)return null; const r=X.base[k], u=MG.R('pko');
   const pO=clamp(.03+(holdOf(fs.cur)-50)*.0012-((r.r&&r.r.spd||50)-50)*.0004+(k===1?-.012:0),.008,.07), pE=.012;
@@ -57,7 +60,7 @@ function mgPickoff(MG,X){ const fs=X.fs, k=X.base[0]&&!X.base[1]?0:X.base[1]&&!X
   if(u<pO+pE)X.calAdv('PKE',k?[[1,2]]:[[0,1]],'P'); else if(X.ev.length<400)X.ev.push({h:X.half,t:`견제: ${r.name} 귀루`}); return null; }
 /* the step at the top of the PA loop: ask, then apply standing orders and between-PA moves. Returns 'c' when the loop must start again (out made). */
 function mgPA(MG,X){ const off=MG.sd===X.bs, def=MG.sd===X.fs; MG.cur=null; if(!off&&!def)return null;
-  const info={pt:'pa',inn:X.inn,top:!X.isBot,outs:X.outs,off,risp:!!(X.base[1]||X.base[2]),on:X.base.filter(Boolean).length,lead:off?X.lead():-X.lead()};
+  const info={pt:'pa',k:X.pbp.length,inn:X.inn,top:!X.isBot,outs:X.outs,off,risp:!!(X.base[1]||X.base[2]),on:X.base.filter(Boolean).length,lead:off?X.lead():-X.lead()};
   const d=mgAsk(MG,info,()=>mgSnap(MG,X)); if(!d)return null;
   if(d.so&&typeof d.so==='object')for(const k of ['pc','sub','run'])if(d.so[k]==='a'||d.so[k]==='m')MG.so[k]=d.so[k];
   const P={}; MG.cur=P;
@@ -109,6 +112,6 @@ function mgLineup(s,C,d){ if(!d)return false; const ok=p=>p&&!(p.injOut>0); let 
   if(d.sp!=null){ const p=[...C.rot,...C.pen].find(x=>x&&x.id===d.sp); if(ok(p)&&p!==s.sp){ s.sp=s.cur=p; s.used=new Set([p.id]); s.pitchers=[p.id]; s.pen=C.pen.filter(x=>x!==p&&ok(x)); done=true; } }
   if(done){ s.box=new Map(); s.box.set(s.sp.id,pz()); s.order.forEach(p=>s.box.set(p.id,bz())); sideTraits(s); } return done; }
 /* bunt for a hit: cut points on the existing bunt roll r -> [hit below, sacrifice below, batter out below, else force]. Bases empty: hit or out */
-function mgBhCut(b,base){ const ph=clamp(.18+((b.r.spd||50)-50)*.008+((b.r.con||50)-50)*.002,.05,.45); return base[0]||base[1]?[ph,ph+.5,ph+.8]:[ph,ph,1.01]; }
+function mgBhCut(b,base){ const ph=clamp(.18+((b.r.spd||50)-50)*.008+((b.r.con||50)-50)*.002,.05,.45); return base[0]||base[1]?[ph,ph+.5,ph+.8]:[ph,ph,Infinity]; }
 /* where the nine fielders stand for this batter (default depth + alignment), physics coordinates in m (x right, y to CF) */
 function mgFpos(fs,b){ const D=bpDim(), side=b&&fs.cur?bipSide(b,fs.cur):'R', o={}; for(const pos of ['P','C','1B','2B','3B','SS','LF','CF','RF'])o[pos]=bpStart(fs,pos,D,side).map(v=>Math.round(v*10)/10); return o; }

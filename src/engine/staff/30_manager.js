@@ -12,9 +12,9 @@ function mgrLean(m){ return clamp((m.youth-50)/40,-1,1); }
 function teamLean(tid){ const m=mgrOf(tid);
   if(tid!==G.user){ const T=team(tid); const pl=T?planOf(T):null; const want=pl?({build:.7,tight:.5,next:-.15,star:-.3,win:-.6}[pl]):T&&T.mode==='rebuild'?.6:-.5; /* 운영 전략: 유망주 수집 구단은 어린 선수를 쓴다 */ /* 상무(퓨처스리그)처럼 구단이 아닌 팀은 기본 성향 */ return clamp(want*.5+mgrLean(m)*.5,-1,1); }
   if(!G.policy)return mgrLean(m); const f=G.policy.follow??1; return clamp(POL[G.policy.k].lean*f+mgrLean(m)*(1-f),-1,1); }
-function polBonus(tid,p,lean){ return polBonus0(tid,p,lean)+mgrFitB(tid,p)+promB(tid,p)+(typeof mcfB==='function'?mcfB(tid,p):0); } /* mcfB: 단장과 합의한 기용·감독의 검증된 선수 선호(93_mgr_conflict) */
+function polBonus(tid,p,lean){ return polBonus0(tid,p,lean)+mgrFitB(tid,p)+promB(tid,p)+(typeof cpIds==='function'&&cpIds(tid).includes(p.id)?1.2:0)+ /* 핵심 유망주(카페 11-28): 감독 맞춤 선수(mgrFitB)만큼 기용 쪽으로 */ (typeof mcfB==='function'?mcfB(tid,p):0); } /* mcfB: 단장과 합의한 기용·감독의 검증된 선수 선호(93_mgr_conflict) */
 /* 출전 기회 약속(선수 면담·감독 상의): 약속 기간에는 1군 등록·라인업·불펜 기용에 가산. 기강을 중시하는 감독은 덜 따른다(사용자 제보 11-07: 약속해도 한 번도 안 뜀) */
-function promB(tid,p){ if(!p.promise||!(p.promise.until>=G.day)||(p.promise.tid??G.user)!==tid)return 0; /* 약속한 구단의 감독만(모든 구단 같은 몫) */ const m=G.mgr[tid]; return m&&!m.interim&&m.disc>=62?4:7; } /* 감독이 원하는 역할에 맞는 선수를 기용에서 조금 더 쳐준다(85_mgr_fit) */
+function promB(tid,p){ const u=typeof sqUpB==='function'?sqUpB(tid,p)+sqMgB(tid,p):0; if(!p.promise||!(p.promise.until>=G.day)||(p.promise.tid??G.user)!==tid)return u; /* 약속한 구단의 감독만(모든 구단 같은 몫) */ const m=G.mgr[tid]; return u+(m&&!m.interim&&m.disc>=62?4:7)+(p.promise.sq?4:0); } /* sqUpB / promise.sq: squad-status meeting promises; sqMgB: usage change the manager agreed to in a talk or a GM target suggestion (30b_squad_status), same for every club */ /* 감독이 원하는 역할에 맞는 선수를 기용에서 조금 더 쳐준다(85_mgr_fit) */
 function polBonus0(tid,p,lean){ if(lean==null)lean=teamLean(tid); const pa=tid===G.user?pactB(p):0; if(Math.abs(lean)<.05)return pa;
   if(lean>0){ const gap=Math.max(0,p.pot-ovr(p)); return pa+lean*(p.age<=24?3+gap*.18:p.age<=26?1.5:p.age>=31?-1:0); }
   return pa-lean*(p.age>=28?1.5:p.age<=23?-1.5:0); }

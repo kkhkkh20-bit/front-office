@@ -25,7 +25,7 @@
   .mmenu-p{position:fixed;inset:auto 0 var(--app-footer-h,0px) 0;top:auto;max-width:none;min-width:0;z-index:1000;padding:8px 12px 12px;border-radius:14px 14px 0 0;border-width:1px 0 0;box-shadow:0 0 0 100vmax #0009,0 -8px 24px #000a}
   .mmenu.up>.mmenu-p,.mmenu.left>.mmenu-p{top:auto;bottom:var(--app-footer-h,0px);left:0;right:0}
   .mmenu-h{display:block;padding:6px 12px 8px;font-size:var(--ui-caption,12px);color:var(--muted)}
-  :is(#app,#sheet,body) .mmenu-i{min-height:48px;font-size:15px}
+  :is(#app,#sheet,body) .mmenu-i{min-height:48px;font-size:16px}
 }
 /* PC 상세 이동 줄에 복사된 행동 버튼: 펼침 메뉴가 잘리지 않게 */
 @media(min-width:1100px){.fm-ptabs .detail-navigation .detail-acts:has(.mmenu){overflow:visible}}

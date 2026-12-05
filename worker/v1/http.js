@@ -60,7 +60,7 @@ export function cors(req, url, env, res) {
   if (!o || o === url.origin || !originOk(req, url, env)) return res;
   const h = new Headers(res.headers);
   h.set('Access-Control-Allow-Origin', o); h.append('Vary', 'Origin');
-  h.set('Access-Control-Allow-Headers', 'Authorization, Content-Type, X-FT-Client, If-Match, If-None-Match, X-Save-Day, X-Save-Wid, X-Save-Date, X-Save-Team, X-Save-Ver, X-Save-At');
+  h.set('Access-Control-Allow-Headers', 'Authorization, Content-Type, X-FT-Client, If-Match, If-None-Match, X-Save-Base, X-Save-Day, X-Save-Wid, X-Save-Date, X-Save-Team, X-Save-Ver, X-Save-At');
   h.set('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS'); h.set('Access-Control-Max-Age', '86400');
   h.set('Access-Control-Expose-Headers', 'Retry-After, ETag, X-Save-Rev, X-Save-Current, X-Save-Day, X-Save-Wid'); /* 429의 기다릴 시간을 앱이 읽게(srv2) */
   return new Response(res.body, { status: res.status, headers: h });

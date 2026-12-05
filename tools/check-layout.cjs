@@ -1,3 +1,4 @@
+/* owner 12-04: PC has no in-page detail back bar; the top-left ‹ (fmBack) goes back (old: .detail-back) */
 /* 노트북 본문·상세 화면 이동 회귀. 임시 서버와 브라우저는 이 검사가 소유한다. */
 const assert=require('node:assert/strict');
 const path=require('node:path');
@@ -32,17 +33,17 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
       check(!r.overflow,`${size.width}: 명단 가로 넘침`);
       if(size.width>=1100){/* 제보 11-16: 넓은 화면은 필터 조건(범위·시즌·포지션·보기)을 버튼 안에 숨기지 않고 두 줄로 펼친다. 그만큼(약 80px) 기준을 내렸다 */check(r.top<450,`${size.width}: 명단 첫 선수가 너무 아래에 있음 (${Math.round(r.top)}px)`);check(!r.pager,`${size.width}: PC 명단에서 열을 페이지로 숨김`);}
       const returnY=await page.evaluate(()=>{scrollTo(0,240);const y=scrollY;A.player(playersOf(G.user).find(p=>!p.isP).id);A.ptab('abil');return y;});
-      r=await page.evaluate(()=>{const sheet=document.querySelector('#sheet .sheet'),radar=document.querySelector('.pf-radar'),core=document.querySelector('.pf-core-compact');return{app:getComputedStyle(document.querySelector('#app')).display,back:!!document.querySelector('.detail-back'),left:sheet.getBoundingClientRect().left,width:sheet.getBoundingClientRect().width,core:!!core,under:!!core&&!!radar&&radar.contains(core),large:!!document.querySelector('.pf-main .pf-core'),hostLeft:document.querySelector('#sheet').getBoundingClientRect().left,hostWidth:document.querySelector('#sheet').clientWidth,header:!!document.querySelector('.fmtop,.top'),overflow:sheet.scrollWidth>sheet.clientWidth+2};});
+      r=await page.evaluate(()=>{const sheet=document.querySelector('#sheet .sheet'),radar=document.querySelector('.pf-radar'),core=document.querySelector('.pf-core-compact');return{app:getComputedStyle(document.querySelector('#app')).display,back:!!document.querySelector('.detail-back,[data-a="fmBack"]'),left:sheet.getBoundingClientRect().left,width:sheet.getBoundingClientRect().width,core:!!core,under:!!core&&!!radar&&radar.contains(core),large:!!document.querySelector('.pf-main .pf-core'),hostLeft:document.querySelector('#sheet').getBoundingClientRect().left,hostWidth:document.querySelector('#sheet').clientWidth,header:!!document.querySelector('.fmtop,.top'),overflow:sheet.scrollWidth>sheet.clientWidth+2};});
       check(r.app!=='none'&&r.back&&r.header,`${size.width}: 상세에서 상단 셸·뒤로 유지 실패`);check(Math.abs(r.left-r.hostLeft)<2&&Math.abs(r.width-r.hostWidth)<2,`${size.width}: 상세 화면 폭 불일치`);
       check(r.core&&r.under&&!r.large,`${size.width}: 핵심 능력이 레이더 아래의 작은 요약으로 이동하지 않음`);check(!r.overflow,`${size.width}: 프로필 가로 넘침`);
       if(size.width>=1100){const fit=await page.evaluate(()=>{const bat=UI.sheet,host=document.querySelector('#sheet'),a=host.scrollHeight;A.player(playersOf(G.user).find(p=>p.isP).id);const p=host.scrollHeight;A.player(bat);return {page:a,pitcher:p,h:host.clientHeight};});check(fit.page<=fit.h+3&&fit.pitcher<=fit.h+3,`${size.width}: 능력 화면에서 페이지 스크롤이 필요함 (타자 ${fit.page}, 투수 ${fit.pitcher}/${fit.h})`);}
       if(size.width===1366){
         await page.keyboard.press('F1');check(await page.locator('#sheet .fmkeys.detail-page').count()===1,'선수 상세에서 F1 안내가 숨겨짐');await page.keyboard.press('Escape');check(await page.locator('#sheet .pf-overview').count()===1,'F1 안내에서 선수 상세로 복귀 실패');
         const y=await page.evaluate(()=>{A.ngtOpen('ext:'+UI.sheet);UI._ngtY=300;renderSheet();A.fmKeysOpen();return sheetScrollY();});
-        check(y===0,'협상 화면의 스크롤 위치가 F1 안내에 섞임');await page.keyboard.press('Escape');check(await page.locator('#sheet .ngt.detail-page').count()===1,'F1 안내에서 협상 화면으로 복귀 실패');await page.locator('.detail-back').click();
+        check(y===0,'협상 화면의 스크롤 위치가 F1 안내에 섞임');await page.keyboard.press('Escape');check(await page.locator('#sheet .ngt.detail-page').count()===1,'F1 안내에서 협상 화면으로 복귀 실패');await page.locator('.detail-back:visible,[data-a="fmBack"]:visible').first().click();
         check(await page.locator('#sheet .pf-overview').count()===1,'협상 화면에서 선수 상세로 복귀 실패');
       }
-      await page.locator('.detail-back').click({timeout:5000}); /* Photo completion can rerender this button; let Playwright reacquire it and report actual click errors. */
+      await page.locator('.detail-back:visible,[data-a="fmBack"]:visible').first().click({timeout:5000}); /* Photo completion can rerender this button; let Playwright reacquire it and report actual click errors. */
       r=await page.evaluate(()=>({sheet:!!document.querySelector('#sheet .sheet'),tab:UI.tab,y:scrollY}));
       check(!r.sheet&&r.tab==='roster'&&Math.abs(r.y-returnY)<3,`${size.width}: 목록·스크롤 복귀 실패 (${r.y}/${returnY})`);
     }
@@ -54,9 +55,9 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
     const diagnosis=await page.evaluate(()=>{A.itab('roster:depth');const depth=!document.querySelector('#app').textContent.includes('야수 포지션 진단');A.itab('roster:diag');render();return depth&&UI.it.roster==='diag'&&document.querySelectorAll('#app .dg').length===12;});check(diagnosis,'포지션 진단이 전력 구성에서 독립 탭으로 분리되지 않음');await page.evaluate(()=>A.itab('roster:list'));
     const marketing=await page.evaluate(()=>{const p=playersOf(G.user).find(p=>!p.foreign),aw=p.aw;p.aw=[G.year+' MVP'];const div=document.createElement('div');div.innerHTML=starPanel();const button=div.querySelector('[data-v="'+p.id+':m"]'),income=Math.round(smEst(p,'m')*clamp((finYearEnd()-G.day)/365,0,1)),net=income-300;const valid=!!button&&div.textContent.includes('자동 수입 예상')&&button.textContent.includes('비용 '+money(300))&&button.textContent.includes('추가 수입 예상 '+money(income))&&button.querySelector('.sm-net').textContent.includes((net>=0?'+':'−')+money(Math.abs(net)));p.aw=aw;return valid;});check(marketing,'선수 홍보의 자동 수입·비용·추가 수입·순이익 설명 누락');
     await page.evaluate(()=>A.go('staff:smkt'));
-    let candidates=await page.locator('.mgrg .mgrc [data-a="mgrCandidate"]').count();
-    check(candidates>0,'감독 후보가 평가·계약이 있는 카드로 표시되지 않음');
-    await page.locator('.mgrg .mgrc [data-a="mgrCandidate"]').first().click({timeout:1000}).catch(()=>{});
+    let candidates=await page.locator('.mgr-cards [data-a="mgrCandidate"]').count(); /* owner 12-04: candidates are a card grid (old: list + chosen-candidate pane .mgr-md) */
+    check(candidates>0,'감독 후보 카드가 표시되지 않음(owner 12-04: 카드 나열, old: 목록+선택 칸)');
+    await page.locator('.mgr-cards [data-a="mgrCandidate"]').first().click({timeout:1000}).catch(()=>{});
     check(await page.locator('.manager-profile.detail-page').count()===1,'감독 후보 상세가 전체 페이지로 열리지 않음');
     await page.keyboard.press('Escape');
     await page.evaluate(()=>{A.go('transfer:foreign');A.player(G.fmarket[0]);});

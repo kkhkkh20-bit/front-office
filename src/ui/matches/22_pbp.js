@@ -1,10 +1,32 @@
 /* ---------- B: 중계 ---------- */
 const OUTK={'1B':'안타','2B':'2루타','3B':'3루타',HR:'홈런',HBP:'사구',BB:'볼넷',K:'삼진',OUT:'범타',DP:'병살타',SAC:'희생번트'};
 const PBPOS={C:[50,93],'1B':[71,63],'2B':[61,47],SS:[39,47],'3B':[29,63],LF:[17,27],CF:[50,13],RF:[83,27],P:[50,67]};
+function pbpRunnerChanges(g,k,half,bases){
+  for(const change of g.box?.[half%2?'h':'a']?.changes||[]){
+    if(change.at!==k||change.half!==half||!change.runner)continue;
+    const [base,from,to]=change.runner;
+    if(bases[base]===from){ bases=bases.slice(); bases[base]=to; }
+  }
+  return bases;
+}
+function replayNextInning(rows,k){
+  const inning=Math.floor(rows[k][0]/2);
+  return rows.findIndex((row,i)=>i>k&&Math.floor(row[0]/2)>inning);
+}
+function replayFinalState(g,state){
+  let half=state.half;
+  for(const [side,offset] of [['a',0],['h',1]]){
+    const innings=g.line?.[side]||[];
+    for(let i=innings.length-1;i>=0;i--)if(Number.isFinite(innings[i])){
+      half=Math.max(half,i*2+offset);break;
+    }
+  }
+  return {...state,sa:g.as,sh:g.hs,half,outs:half===state.half?state.outs:0,bases:[0,0,0]};
+}
 function pbpState(g,k){ // k번째 기록까지 반영한 상태
   const L=g.pbp; let sa=0,sh=0,outs=0,bases=[0,0,0],cur={h:null,a:null}; let half=0;
   for(let i=0;i<=k&&i<L.length;i++){ const x=L[i]; if(x[0]!==half){ half=x[0]; outs=0; bases=[0,0,0]; }
-    if(x[1]==='PC'){ cur[x[0]%2?'a':'h']=x[2]; continue; }
+    if(x[1]==='PC'){ bases=pbpRunnerChanges(g,i,half,bases); cur[x[0]%2?'a':'h']=x[2]; continue; }
     if(x[1]==='SB'||x[1]==='CS'){ outs=x[3]; bases=x[4]; continue; }
     outs=x[4]; bases=x[5]; sa=x[7]; sh=x[8]; cur[x[0]%2?'a':'h']=x[2]; }
   if(outs>=3)bases=[0,0,0];
@@ -32,7 +54,7 @@ function pbpView(gi){
     ${[0,1,2].map(i=>s.bases[i]?`<text x="${bpos[i][0]}" y="${bpos[i][1]+(i===1?-5:8)}" class="rn">${esc(runner(i))}</text>`:'').join('')}
   </svg>`;
   const bat=typeof x[1]==='number'?G.players[x[1]]:null;
-  const nxtInn=L.findIndex((y,i)=>i>k&&y[0]!==half);
+  const nxtInn=replayNextInning(L,k);
   const recent=L.slice(Math.max(0,k-5),k+1).reverse();
   return `<div class="pbp">
     <div class="pbp-top"><span class="pill ${top?'':'acc'}">${inn}회${top?'초':'말'}</span><span class="num pbp-sc">${tshort(g.away)} ${s.sa} : ${s.sh} ${tshort(g.home)}</span><span class="outs">${[0,1,2].map(i=>`<i class="${i<s.outs?'on':''}"></i>`).join('')} ${s.outs}아웃</span></div>
@@ -89,11 +111,11 @@ function truckArt(x){ const t=team(x.tid)||{}; const col=t.c1||t.color||'#c0392b
     return `<figure class="trk2"><img src="${T[sc]}" alt="${esc(x.where||'')} 팬 트럭 시위" loading="lazy"><div class="trk2-led" style="left:${r[0]*100}%;top:${r[1]*100}%;width:${r[2]*100}%;height:${r[3]*100}%"><div class="trk2-run">${esc(x.line)}</div></div><figcaption>${esc(x.where||'')} · 팬 모금 LED 전광판 트럭${x.sev===3?' · 나흘째':''}</figcaption></figure>`; } }
   return `<figure class="trk"><div class="trk-sky"></div><div class="trk-bld"><span>${esc(x.where||'')}</span></div><div class="trk-body" style="--tc:${col}"><div class="trk-led"><div class="trk-run">${esc(x.line)}&nbsp;&nbsp;&nbsp;&nbsp;${esc(x.line)}&nbsp;&nbsp;&nbsp;&nbsp;</div></div><div class="trk-cab"><i></i></div><b class="trk-w w1"></b><b class="trk-w w2"></b><b class="trk-w w3"></b></div><figcaption>팬 모금 LED 전광판 트럭${x.sev===3?' · 나흘째':''}</figcaption></figure>`; }
 function newsItem(n,full){ const nw=(n.id||0)>newsSeen(); const p=n.ref!=null?G.players[n.ref]:null;
-  return `<div class="news ${n.v>=2?'pos':n.v<=-2?'neg':''}${full?'':' sm'}${p?' wf':''}"${p?pAttr(p.id):pAttr(n.ref)}>${p?avImg(p):''}<div><span class="small muted">${nw?'<i class="nwdot"></i>':''}${n.k?`<span class="pill tag ${NKC[n.k]||''}" data-a="nk" data-v="${esc(n.k)}">${esc(n.k)}</span> `:''}${esc(n.o)}${n.by?` ${esc(n.by)} 기자`:''} · ${dsh(n.d)}</span><b>${lk(n.t)}</b>${n.img&&n.img.k==='truck'?truckArt(n.img):''}${n.b?`<p class="small">${lk(n.b)}</p>`:''}${n.act&&full?`<button class="btn small news-act" data-a="${esc(n.act.a)}" data-v="${esc(n.act.v)}">${esc(n.act.l)}</button>`:''}${full?(()=>{ const C=newsComments(n); const o=(UI.nco||{})[n.id]; return `<button class="ncm-b" data-a="nco" data-v="${n.id}">댓글 ${C.length}${o?' 접기':''}</button>${o?`<div class="fcms">${C.map(cmtRow).join('')}</div>`:C[0]?`<p class="ncm1"><b>${esc(C[0].nick)}</b> ${lk(C[0].t)}</p>`:''}`; })():''}</div></div>`; }
+  return `<div class="news ${n.v>=2?'pos':n.v<=-2?'neg':''}${full?'':' sm'}${p?' wf':''}"${p?pAttr(p.id):pAttr(n.ref)}>${p?avImg(p):''}<div><span class="small muted">${nw?'<i class="nwdot"></i>':''}${n.k?`<span class="pill tag ${NKC[n.k]||''}" data-a="nk" data-v="${esc(n.k)}">${esc(n.k)}</span> `:''}${esc(n.o)}${n.by?` ${esc(n.by)} 기자`:''} · ${dsh(n.d)}</span><b>${ovNewsBadges(n)}${lk(n.t)}</b>${n.img&&n.img.k==='truck'?truckArt(n.img):''}${n.b?`<p class="small">${lk(n.b)}</p>`:''}${n.act&&full?`<button class="btn small news-act" data-a="${esc(n.act.a)}" data-v="${esc(n.act.v)}">${esc(n.act.l)}</button>`:''}${full?(()=>{ const C=newsComments(n); const o=(UI.nco||{})[n.id]; return `<button class="ncm-b" data-a="nco" data-v="${n.id}">댓글 ${C.length}${o?' 접기':''}</button>${o?`<div class="fcms">${C.map(cmtRow).join('')}</div>`:C[0]?`<p class="ncm1"><b>${esc(C[0].nick)}</b> ${lk(C[0].t)}</p>`:''}`; })():''}</div></div>`; }
 
 /* 연도별 시즌 요약 */
 function seasonSummary(raw){ /* raw: 표만(PC 역사 칸) */
-  const H=[...G.history].reverse(); if(!H.length)return '';
+  const H=histList().reverse(); if(!H.length)return ''; /* 12-04: 2025 derived postseason */
   const who=x=>x?`${esc(x.name)} <span class="muted">${tshort(x.t)}</span>`:'-';
   const T=`<table class="ssum"><thead><tr><th>연도</th><th>우승</th><th>준우승</th><th>정규 1위</th><th>MVP</th><th>신인왕</th><th>${esc(tshort(G.user))}</th><th>내 재임 구단</th></tr></thead><tbody>${H.map(h=>{ const A=(G.awards||{})[h.y]; const ui=h.order.findIndex(o=>o.tid===G.user); const uo=h.order[ui];
     return `<tr class="${h.champ===G.user?'me':''}"><td>${h.y}</td><td>${h.champ!=null?`${badge(h.champ,16)} ${tshort(h.champ)}`:'-'}</td><td>${h.runner!=null?tshort(h.runner):'-'}</td><td>${tshort(h.order[0].tid)}</td><td>${A&&awShown(A,'mvp')?who(A.mvp):A?'발표 전':'-'}</td><td>${A&&awShown(A,'mvp')?who(A.roy):A?'발표 전':'-'}</td><td>${G.startY!=null&&h.y<G.startY?'<span class="muted">창단 전</span>':`${kboFinalRank(h,G.user)||ui+1}위${uo?` · ${uo.w}-${uo.l}`:''}${h.champ===G.user?' · 우승':h.runner===G.user?' · 준우승':''}`}</td><td>${(()=>{ const s=((G.myC&&G.myC.seas)||[]).find(x=>x.y===h.y); return s?`${badge(s.tid,14)} ${esc(tshort(s.tid))} ${s.rank}위 · ${s.w}-${s.l}`:'<span class="muted">-</span>'; })()}</td></tr>`; }).join('')}</tbody></table>`; return raw?T:csec('연도별 시즌 요약',`<div class="tw">${T}</div>`); }

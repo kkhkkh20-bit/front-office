@@ -64,14 +64,14 @@ const pkNorm=pk=>({give:[...new Set((pk&&pk.give)||[])],get:[...new Set((pk&&pk.
 const pkSig=pk=>{ pk=pkNorm(pk); return pk.give.length||pk.get.length?'|p'+pk.y+':'+[...pk.give].sort().join(',')+'/'+[...pk.get].sort().join(','):''; };
 /* 그다음 드래프트 자기 지명권 한도: 이미 남에게 넘긴 장수 + 이번에 내줄 장수가 PK_FUT_OUT을 넘으면 안 된다. 우리·AI 같은 함수 */
 function pkFutOut(tid){ const y=pkYear(); let n=0; for(const yy of pkYears())if(yy>y)for(let rd=1;rd<=DRAFT_ROUNDS;rd++)if(pkOwner(yy,rd,tid)!==tid)n++; return n; }
-function pkFutWhy(tid,out){ const y=pkYear(); const add=new Set((out||[]).map(pkCanon).filter(k=>{ const a=pkParse(k); return a.o===tid&&a.y>y&&pkOwner(a.y,a.rd,tid)===tid; })).size; if(!add)return ''; const n=pkFutOut(tid);
+function pkFutWhy(tid,out,back){ const y=pkYear(); const add=new Set((out||[]).map(pkCanon).filter(k=>{ const a=pkParse(k); return a.o===tid&&a.y>y&&pkOwner(a.y,a.rd,tid)===tid; })).size; if(!add)return ''; /* cafe 12-04: 같은 거래로 되돌아오는 자기 지명권은 넘긴 장수에서 뺀다(삼성 3R을 돌려받고 1R을 주는 거래) */ const ret=new Set((back||[]).map(pkCanon).filter(k=>{ const a=pkParse(k); return a.o===tid&&a.y>y&&pkOwner(a.y,a.rd,tid)!==tid; })).size; const n=Math.max(0,pkFutOut(tid)-ret);
   return n+add>PK_FUT_OUT?`${tid===G.user?'우리 구단':tname(tid)}은(는) ${y+1} 드래프트 자기 지명권을 ${n?`이미 ${n}장 넘겨 `:''}더 내줄 수 없습니다(그다음 드래프트 자기 지명권은 구단당 ${PK_FUT_OUT}장까지).`:''; }
 function pkCheck(tid,give,get,pk,me){ me=me??G.user; pk=pkNorm(pk); /* me: 지명권을 주는 쪽(기본 우리 구단). AI끼리 거래도 같은 검사(AI 규칙 동등 11-19) */ if(!pk.give.length&&!pk.get.length)return '';
   if(G.draft&&!G.draft.done)return '신인 드래프트가 진행 중이라 지명권을 주고받을 수 없습니다.';
   if(pk.y!==pkYear())return `거래안의 지명권은 ${pk.y} 드래프트 때 고른 것입니다. 지금 주고받을 수 있는 것은 ${pkYears().join('·')} 드래프트 지명권입니다. 다시 골라 주세요.`;
   const mine=pkHeldF(me), their=pkHeldF(tid); if(pk.give.some(k=>!mine.includes(pkCanon(k)))||pk.get.some(k=>!their.includes(pkCanon(k))))return '지명권 보유 구단이 바뀌었습니다. 다시 골라 주세요.';
   if((pk.give.length&&!get.length)||(pk.get.length&&!give.length))return '리그 규약상 지명권은 선수와 맞바꿀 때만 넘길 수 있습니다. 지명권을 주려면 선수를 받고, 지명권을 받으려면 선수를 보내야 합니다.';
-  return pkFutWhy(me,pk.give)||pkFutWhy(tid,pk.get); }
+  return pkFutWhy(me,pk.give,pk.get)||pkFutWhy(tid,pk.get,pk.give); }
 /* ===== 상위 지명권 기준선(소유자 11-18 "정말 류현진이면 거래하겠지") =====
    1라운드 지명권 값은 '적어도 주전, 잘되면 간판'의 기대값이다(주전 확률 × 주전 값 + 간판 확률 × 간판 값, 활약까지 남은 해만큼 할인: PK_V·PK_R1S·pkDisc).
    1~5순번(미래 지명권은 예상 순번 5순번 안)은 값 비교 전에 기준선을 넘어야 한다: 리그 A급 선수(리그 주전 가운데 현재 능력 상위 8%)를 연봉 부담이 크지 않게(연봉 ≤ 그 능력 한 해 값) 받고,
@@ -84,7 +84,7 @@ let _pkLn={k:null,g:null,v:null};
 function pkLines(){ const k=G.year+':'+G.day; if(_pkLn.k===k&&_pkLn.g===G)return _pkLn.v; const S=new Set(); for(const t of G.teams)for(const id of startersOf(t.id))S.add(id);
   const V=[...S].map(id=>G.players[id]).filter(Boolean).map(ovr).sort((a,b)=>a-b), at=f=>V.length?V[Math.min(V.length-1,Math.floor(V.length*f))]:99; const v={a:at(PK_A_PCT),star:at(PK_STAR_PCT)}; _pkLn={k,g:G,v}; return v; }
 /* 2: 특급(1순위 기준), 1: A급(2~5순위 기준), 0: 그 밖. 연봉이 그 능력 한 해 값보다 많으면 0 */
-function pkGrade(p){ if(!p||p.ys||p.age>33||!healthy(p))return 0; const o=ovr(p); if(p.sal/100>seasonWorth(o+pvShift(p)))return 0; const L=pkLines(); return o>=L.star&&dv(o)>=80?2:o>=L.a?1:0; }
+function pkGrade(p){ if(!p||p.ys||p.age>33||!healthy(p))return 0; const o=ovr(p); if(p.sal/100>seasonWorth(o+pvShift(p)))return 0; const L=pkLines(); return o>=L.star&&dvL(o)>=80?2:o>=L.a?1:0; }
 function pkAce(p){ return pkGrade(p)>=2; }
 function pkTopSlot(k){ const a=pkParse(k); return a.rd===1&&pkSlotY(a.o,1,a.y)<PK_GATE-.5; }
 /* 자리가 필요하다: 그 선수가 뛸 자리(지명타자 제외)가 리그 아래쪽 절반(순위 n/2 이하)이고, 그 자리 가장 약한 주전보다 3 이상 낫다(trFills와 같은 기준) */

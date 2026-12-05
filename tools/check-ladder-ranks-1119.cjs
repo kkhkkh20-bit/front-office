@@ -12,7 +12,7 @@ const { makeD1, hasSqlite } = require('./lib/d1-shim.cjs');
 if (!hasSqlite) { console.log('래더 순위·덱 구경 화면 점검 건너뜀: node:sqlite 없음'); process.exit(0); }
 const { chromium } = require('playwright');
 (async () => {
-  const { handle } = await import(path.resolve(__dirname, '../worker/index.js'));
+  const { handle } = await import(require('url').pathToFileURL(path.resolve(__dirname, '../worker/index.js')).href);
   const DB = makeD1(), env = { CUP_ADMIN: 'test-admin', DB }, html = fs.readFileSync(path.resolve(__dirname, '../index.html'));
   const call = async (method, p, body, h = {}) => { const r = await handle(new Request('http://seed.local' + p, { method, body: body == null ? undefined : JSON.stringify(body), headers: Object.assign({ 'CF-Connecting-IP': h.ip || '10.0.0.1' }, h.auth ? { Authorization: h.auth } : {}) }), env, Date.now()); return r.json(); };
   const seen = [], mode = { deck: '', board: '' }; /* 화면이 받은 순위·덱 응답(개인 정보 검사) · 실패 흉내 */

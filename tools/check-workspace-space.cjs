@@ -15,7 +15,7 @@ for(const [width,height]of [[320,568],[390,664],[430,740],[768,1024],[1024,768],
    if(mode){await open();await p.evaluate(v=>A.itab(v),mode);}
    const groups=await p.locator('.ws-pages [data-ws-page]').count()||1;
    for(let group=0;group<groups;group++){
-    if(groups>1)await p.locator('.ws-pages [data-ws-page="'+String(group)+'"]').click();await p.waitForTimeout(50);
+    if(groups>1)await p.evaluate(g=>document.querySelector('.ws-pages [data-ws-page="'+g+'"]').click(),String(group));await p.waitForTimeout(50); /* old: clicked the visible group button; new (owner 12-04 탭 정리): on PC a .ws-sel select drives the hidden buttons */
     const inspect=()=>p.evaluate(()=>{const main=document.querySelector('main.content');return {outer:document.documentElement.scrollHeight>innerHeight+2||document.documentElement.scrollWidth>innerWidth+2,main:main.clientHeight,overflow:main.scrollHeight>main.clientHeight+2,selectors:[...main.querySelectorAll('.ws-tab-row')].map(el=>({height:el.getBoundingClientRect().height,panel:el.classList.contains('ws-panel')})),panels:[...main.querySelectorAll('.ws-panel:not([hidden])')].map(el=>{const s=el.querySelector('.ws-scroll');return {label:el.querySelector('h2,h3,summary')?.textContent,height:el.clientHeight,body:s?.clientHeight,content:s?.scrollHeight,overflow:el.scrollHeight>el.clientHeight+2};})};});
     const state=await inspect(),label=[width,height,route,mode,group].filter(x=>x!=null).join(' ');
     const bad=state.outer||state.overflow||state.selectors.some(q=>q.height>48||q.panel)||state.panels.some(q=>q.overflow||(q.content>10&&q.body+2<Math.min(120,Math.max(32,(q.height-16)*.5))));
@@ -35,7 +35,7 @@ if(!process.env.WEBKIT){
  for(const route of ['trade:market','transfer:foreign','staff:coach']){
   await p.evaluate(v=>{UI.open={};UI.readingOpen={};UI.it={};UI.workspacePages={};UI.pg={};UI.ff={t:'yb',r:'all',s:'rk'};A.go(v);},route);await p.waitForTimeout(100);
   if(route==='transfer:foreign'){ const h=p.locator('.ws-panel:not([hidden]) .candidate-help>summary'); if(await h.isVisible())await h.click(); } /* 휴대폰(700px 이하)에서는 읽는 법 안내를 숨기는 설계(10_fa_and_patches.css) */
-  const list=p.locator('.ws-panel:not([hidden])>.ws-scroll').first();await list.waitFor({state:'visible',timeout:15000}); /* wait for layout before measuring (CI 11-25 boundingBox-null pattern) */const box=await list.boundingBox();
+  const list=p.locator('.ws-panel:not([hidden])>.ws-scroll, main .ws-panels.ws-stack').first(); /* old: a panel's own scroll; new (owner 12-04): phone pages stack their cards and the stack is the one scroll area */await list.waitFor({state:'visible',timeout:15000}); /* wait for layout before measuring (CI 11-25 boundingBox-null pattern) */const box=await list.boundingBox();
   const scrollable=await list.evaluate(el=>el.scrollHeight>el.clientHeight+10);assert.ok(scrollable,route+' 실제 터치로 확인할 긴 목록');
   const session=await p.context().newCDPSession(p),x=box.x+box.width*.8,y=box.y+box.height-12;
   await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
@@ -47,6 +47,11 @@ if(!process.env.WEBKIT){
 }
 for(const width of [390,1366]){
  await p.setViewportSize({width,height:768});await p.waitForTimeout(180);await p.evaluate(()=>{UI.workspacePages={};A.go('league:nt');});await p.waitForTimeout(100);
+ /* old: the 390 report table pinned its header inside its own panel scroll; new (owner 12-04 "스크롤이 훨씬 편했다"): phones stack the cards in one
+    scroll area, so there the table must be reachable by scrolling that area (a wide table's header cannot pin to the outer scroll) */
+ if(width<700){ const st=p.locator('main .ws-panels.ws-stack').first(); await st.waitFor({state:'visible',timeout:15000});
+  const r=await st.evaluate(el=>{const t=el.querySelector('table thead');if(t)t.scrollIntoView({block:'nearest'});const a=el.getBoundingClientRect(),b=t&&t.closest('table').getBoundingClientRect();return {t:!!t,fits:a.bottom<=innerHeight+2,inView:!!b&&b.bottom>a.top&&b.top<a.bottom};});
+  assert.ok(r.t&&r.fits&&r.inView,width+' 쌓인 카드 스크롤로 표 도달 '+JSON.stringify(r)); console.log(width,'쌓인 카드 스크롤 통과'); continue; }
  const list=p.locator('.ws-panel:not([hidden])>.ws-scroll, main .fmx .fx-scr:has(table thead)').first(); /* PC는 FM식 배치(.fmx)의 표 스크롤 칸 */
  // A long report fixture exercises the heading after the illustration has scrolled away.
  await list.evaluate(el=>{const body=el.querySelector('table tbody'),row=body.rows[0];while(body.rows.length<30)body.append(row.cloneNode(true));el.scrollTop=600;});

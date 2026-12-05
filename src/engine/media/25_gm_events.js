@@ -58,7 +58,7 @@ function evWeek(){ try{ aiScandalWeek(); }catch(err){} try{ aiTeamWeek(); }catch
   const cands=[]; for(const k in EVH){ const h=EVH[k]; if(recent.has(k)||!h.check)continue; let d=null; try{ d=h.check(); }catch(err){} if(!d)continue; const pid=pidOf(d); if(pid!=null&&((RC[k+':'+pid]||-999)>G.day-90||(!EV_KEY.has(k)&&(RC['p:'+pid]||-999)>G.day-45)))continue; cands.push([k,d,h.w||1]); }
   if(!cands.length)return; let x=R()*sum(cands.map(c=>c[2])); for(const c of cands){ x-=c[2]; if(x<=0){ EVH[c[0]].make(c[1]); return; } } }
 const evP=id=>G.players[id];
-const evLine=p=>{ const h=curLine(p); return h?yrTag(h)+' '+statLine(h,p):'기록 없음'; };
+const evLine=p=>{ const h=curLine(p); return h?yrTag(h)+' '+statLine(h,p):'기록 없음'; }; const evRec=p=>{ const h=curLine(p); return `${h&&h.y===G.year?'올해':'최근'} 기록: ${evLine(p)}`; }; /* 시즌 초 표본이 작아 지난 시즌 기록을 보여 줄 때 '올해 기록'이라 쓰지 않는다(봄 리뷰 12-02) */
 function evSince(day){ return playersOf(G.user).filter(p=>(p.story||[]).some(s=>s.k==='move'&&s.y===G.year&&s.d>=day&&/이적|입단/.test(s.t))); }
 /* Player scandals. lv[0..2]: the same kind grows with the size of the case; KBO (상벌위, 규약 151조 품위손상) penalty follows real rulings:
    gamble: casino visits at camp 50G (2026), overseas gambling 72G (2016). drink: fine 300~500 + service (2018, 2023 WBC), leaving the hotel for a drinking party 36G (2021),
@@ -100,7 +100,7 @@ const EVH={
       if(i===0){ G.pr.fan=clamp(G.pr.fan-4,0,100); G.pr.press=clamp(G.pr.press-6,0,100); p.mor=clamp((p.mor??60)+4,0,100); evFollow(21,'scandal',{...f,c:0}); return '팬 여론 악화, 언론 논조 크게 악화. 선수는 구단에 고마워합니다.'; }
       if(i===1||i===2){ const dn=i===2; p.susp=base+gDays(cg); fineCase(G.user,p,'priv',what,fa,dn); G.pr.fan=clamp(G.pr.fan+(dn?1:-1),0,100); if(dn)G.pr.press=clamp(G.pr.press+2,0,100); p.mor=clamp((p.mor??60)-8,0,100); evFollow(21,'scandal',{...f,c:1});
         if(dn)news('구단',`${tshort(G.user)}, ${p.name} 벌금 ${fineWon(fa)} 전액 기부`,`구단은 ${p.name}에게 출장정지 ${cg}경기와 벌금 ${fineWon(fa)}의 자체 징계를 내리고 벌금 전액을 기부하기로 했습니다.`,1,{ref:p.id});
-        return `${p.name} 출장정지가 ${cg}경기 늘고 벌금 ${fineWon(fa)}을(를) 물렸습니다${dn?'. 벌금은 전액 기부해 여론이 조금 나아졌습니다':' (선수단 기금)'}. 선수 기분 크게 하락.`; }
+        return `${p.name} 출장정지가 ${cg}경기 늘고${base>G.day?` (협회 징계가 끝나는 ${dmd(base)} 다음부터 이어서, 복귀 예정 ${dmd(p.susp)})`:''} 벌금 ${fineWon(fa)}을(를) 물렸습니다${dn?'. 벌금은 전액 기부해 여론이 조금 나아졌습니다':' (선수단 기금)'}. 선수 기분 크게 하락.`; }
       if(i===3){ fineCase(G.user,p,'priv',what,fa,false); G.pr.fan=clamp(G.pr.fan-2,0,100); G.pr.press=clamp(G.pr.press-3,0,100); p.mor=clamp((p.mor??60)-3,0,100); evFollow(21,'scandal',{...f,c:1}); return `${p.name}에게 벌금 ${fineWon(fa)}만 물렸습니다(선수단 기금). 징계가 가볍다는 말이 조금 나옵니다.`; }
       if(i===4){ p.susp=Math.max(base,G.cal?G.cal.end+1:base+120); G.pr.fan=clamp(G.pr.fan+3,0,100); G.pr.press=clamp(G.pr.press+4,0,100); p.mor=clamp((p.mor??60)-20,0,100); evFollow(21,'scandal',{...f,c:2}); return `${p.name}은(는) 올 시즌 뛸 수 없습니다. 팬 여론 호전, 언론 논조 호전.`; }
       const nm=p.name; if(p.foreign)releaseForeign(p.id); else releasePlayer(p.id); G.pr.fan=clamp(G.pr.fan+4,0,100); G.pr.press=clamp(G.pr.press+5,0,100); evFollow(21,'scandal',{...f,pid:null,c:3,nm}); return `${nm}을(를) 방출했습니다. 팬 여론 호전, 언론 논조 호전.`; },
@@ -115,8 +115,8 @@ const EVH={
     make(p){const m=G.mgr[G.user];if(!m||evOpen().some(e=>e.k==='pt'))return null;const tn=tshort(G.user);
       if(R()<clamp((70-m.ego)/100,.1,.45)){ p.promise=mkPromise(p,30); p.mor=clamp(p.mor+5,0,100);
         news('선수',`${tn} ${p.name}, ${m.name} 감독과 면담 뒤 "기회 받겠다"`,`출전 시간 문제로 감독실을 찾은 ${p.name}에게 ${m.name} 감독이 남은 시즌 기회를 약속했습니다. 감독이 직접 수습한 일이라 프런트 개입은 없었습니다.`,0,{ref:p.id});p.ptDay=G.day;return true;}
-      const hot=m.ego>=65; news('선수',`${tn} ${p.name}, ${m.name} 감독과 출전 문제로 ${hot?'언쟁':'충돌'}`,`${p.name}(${posLabel(p)}, ${p.age}세)이(가) 출전 시간 문제로 ${m.name} 감독을 찾아갔다가 ${hot?'고성이 오갔다는 이야기가 나옵니다':'서로 입장 차이만 확인했습니다'}. 올해 기록: ${evLine(p)}.`,-1,{ref:p.id});
-      const made=evNew('pt',`${p.name}-${m.name} 감독 갈등: 후속 조치`,`[기사] ${tn} ${p.name}이(가) 출전 시간 문제로 ${m.name} 감독과 ${hot?'언쟁을 벌였다':'부딪쳤다'}는 기사가 났습니다.\n선수 말: "${moraleWhy(p)}"\n감독 쪽: "${hot?'기용은 감독이 정합니다. 선수가 감독실에 와서 따질 일은 아닙니다.':'팀 사정상 지금은 어렵다고 설명했습니다.'}"\n올해 기록: ${evLine(p)}`,
+      const hot=m.ego>=65; news('선수',`${tn} ${p.name}, ${m.name} 감독과 출전 문제로 ${hot?'언쟁':'충돌'}`,`${p.name}(${posLabel(p)}, ${p.age}세)이(가) 출전 시간 문제로 ${m.name} 감독을 찾아갔다가 ${hot?'고성이 오갔다는 이야기가 나옵니다':'서로 입장 차이만 확인했습니다'}. ${evRec(p)}.`,-1,{ref:p.id});
+      const made=evNew('pt',`${p.name}-${m.name} 감독 갈등: 후속 조치`,`[기사] ${tn} ${p.name}이(가) 출전 시간 문제로 ${m.name} 감독과 ${hot?'언쟁을 벌였다':'부딪쳤다'}는 기사가 났습니다.\n선수 말: "${moraleWhy(p)}"\n감독 쪽: "${hot?'기용은 감독이 정합니다. 선수가 감독실에 와서 따질 일은 아닙니다.':'팀 사정상 지금은 어렵다고 설명했습니다.'}"\n${evRec(p)}`,
       [{l:'감독 편에 서기',fx:'감독 관계가 오르고 기강이 섭니다. 선수 기분은 크게 떨어집니다.'},
        {l:'선수 면담 뒤 감독에게 기용 건의',fx:'선수 기분이 오르고 감독 관계는 내려갑니다. 한 달 안에 기회를 못 얻으면 선수가 크게 실망합니다.'},
        p.foreign?{l:'통역과 함께 따로 면담하기',fx:'선수 기분이 조금 오릅니다. 출전은 그대로입니다. 외국인 선수는 트레이드 명단에 올릴 수 없어 교체는 외국인 화면에서 직접 정합니다.'}
@@ -150,10 +150,17 @@ const EVH={
       return {area,rank:L[0][1]}; },
     make(x){ const m=G.mgr[G.user]; G.mgrReqD=G.day; evNew('reinf',`감독의 ${x.area} 보강 요청`,`${m.name} 감독: "우리 ${x.area}이(가) 리그 ${x.rank}위입니다. 이대로는 버티기 어렵습니다. 보강을 부탁드립니다."`,
       [{l:'30일 안에 보강 약속',fx:'감독 관계가 오릅니다. 30일 안에 트레이드·외국인 교체 등으로 선수를 데려오지 못하면 크게 떨어집니다.'},
-       {l:'지금 전력으로 버티자',fx:'감독 관계가 내려갑니다.'}],{from:'감독실',data:{area:x.area},def:1}); },
+       {l:'지금 전력으로 버티자',fx:'감독 관계가 내려갑니다.'},
+       {l:'내부에서 해결하겠다',fx:'2군 유망주·백업을 올려 그 자리를 맡기겠다고 답합니다. 감독이 우리 선수단을 보고 맡길 선수가 있다고 보면 약속이 되고(30일 안에 그 선수가 그 자리를 맡으면 관계 개선), 없다고 보면 거절로 받아들여 관계가 내려갑니다.'}],{from:'감독실',data:{area:x.area},def:1}); },
     pick(e,i){ const m=G.mgr[G.user]; if(!m)return ''; if(i===0){ m.rel=clamp(m.rel+4,0,100); evFollow(30,'reinf',{ev:e.id,day:G.day,area:e.data.area,mid:m.id}); return '감독 관계 개선. 30일 안에 선수를 데려와야 합니다.'; }
+      if(i===2){ const c=reinfInner(e.data.area,m); if(!c){ m.rel=clamp(m.rel-7,0,100); return `${m.name} 감독: "우리 선수단에 그 자리를 맡길 선수가 보이지 않습니다." 감독은 거절로 받아들였습니다. 감독 관계 악화.`; }
+        m.rel=clamp(m.rel+2,0,100); evFollow(30,'reinf',{ev:e.id,day:G.day,area:e.data.area,mid:m.id,inner:c.id}); return `${m.name} 감독: "${c.name}(${posLabel(c)})라면 맡겨 볼 만합니다. 30일 안에 그 자리에서 쓰겠습니다." 약속이 됐습니다.`; }
       m.rel=clamp(m.rel-5,0,100); return '감독 관계 악화. 감독은 아쉬운 표정입니다.'; },
-    follow(d){ const m=G.mgr[G.user]; if(!m||m.id!==d.mid)return; const got=evSince(d.day);
+    follow(d){ const m=G.mgr[G.user]; if(!m||m.id!==d.mid)return;
+      if(d.inner!=null){ const c=G.players[d.inner], on=!!c&&c.team===G.user&&reinfGroup(d.area,depth(G.user)).some(q=>q.id===c.id);
+        if(on){ m.rel=clamp(m.rel+5,0,100); const t=`${m.name} 감독: "${c.name}이(가) 그 자리를 잘 맡아 주고 있습니다. 내부에서 해결한다는 말씀이 맞았습니다." 감독 관계 개선.`; evResult(d.ev,t); note('감독',t); }
+        else { m.rel=clamp(m.rel-8,0,100); const t=`${m.name} 감독: "내부에서 해결하겠다고 하셨는데 ${c?c.name+'은(는) ':''}그 자리에 오지 않았습니다." 약속 불이행으로 감독 관계 악화.`; evResult(d.ev,t); stop('감독',t); } return; }
+      const got=evSince(d.day);
       if(got.length){ m.rel=clamp(m.rel+6,0,100); if(!G.form||G.day>G.form.until)G.form={until:G.day+14,b:.6}; const t=`${m.name} 감독: "약속을 지켜 주셨습니다. ${got.slice(0,2).map(p=>p.name).join(', ')} 합류로 선수단 분위기가 살아났습니다." 감독 관계 개선, 2주간 팀 분위기 상승.`; evResult(d.ev,t); note('감독',t); }
       else { m.rel=clamp(m.rel-10,0,100); const t=`${m.name} 감독: "보강 약속은 어떻게 된 겁니까?" 30일이 지났지만 데려온 선수가 없습니다. 감독 관계 크게 악화.`; evResult(d.ev,t); stop('감독',t); } } },
   /* 더그아웃 충돌 */
@@ -203,7 +210,7 @@ const EVH={
       if(i===1){ ledgerMe('etc',80); G.pr.fan=clamp(G.pr.fan+3,0,100); return '8천만 지출. 팬 여론 호전.'; } return ''; } },
   /* FA 앞둔 주축의 다년계약 요구 */
   agent:{ w:.8, check(){ const top=playersOf(G.user).map(ovr).sort((a,b)=>b-a); const bar=top[11]||50; const L=playersOf(G.user).filter(p=>canExtend(p)&&!p.faC&&p.svc===faSvc(p)-1&&ovr(p)>=bar&&!p.agentY); /* 다년계약을 실제로 협상할 수 있는 선수만(피드백 11-17 연장: 35세 이상은 요구만 오고 협상 버튼이 없었다) */ return L.sort((a,b)=>ovr(b)-ovr(a))[0]||null; },
-    make(p){ p.agentY=G.year; evNew('agent',`${p.name} 측, 다년계약 요구`,`올 시즌 뒤 FA가 되는 ${p.name}(${posLabel(p)}, ${p.age}세)의 에이전트가 시즌 중 다년계약 협상을 원합니다.\n올해 기록: ${evLine(p)}`,
+    make(p){ p.agentY=G.year; evNew('agent',`${p.name} 측, 다년계약 요구`,`올 시즌 뒤 FA가 되는 ${p.name}(${posLabel(p)}, ${p.age}세)의 에이전트가 시즌 중 다년계약 협상을 원합니다.\n${evRec(p)}`,
       [{l:'다년계약 협상하기',fx:'연장 협상 화면이 열리고 조건을 제시합니다. 협상이 틀어지면 기분이 내려갈 수 있습니다.'},
        {l:'시즌 끝나고 이야기하자',fx:'선수 기분이 조금 내려가고, FA 시장에 나갈 가능성이 커집니다.'}],{ref:p.id,face:p.id,from:'에이전트',data:{pid:p.id},def:1}); },
     pick(e,i){ const p=evP(e.data.pid); if(!p)return ''; if(i===0){ const why=extWhy(p); return why?`연장 협상을 열 수 없습니다: ${why}`:'연장 협상 화면에서 다년계약 조건을 제시하세요. 이 소식의 \'연장 협상 열기\'나 선수 화면 위 \'연장 협상\' 버튼으로 다시 열 수 있습니다.'; } p.mor=clamp(p.mor-5,0,100); return `${p.name} 기분 하락.`; },
@@ -221,7 +228,7 @@ const EVH={
     follow(d){ const p=evP(d.pid); if(!p)return; const L=p.l10||[]; const ab=sum(L.map(x=>x[0])),h=sum(L.map(x=>x[1])); const t=ab?`${p.name} 조정 이후 최근 10경기 타율 ${fmt3(h/ab)}.`:`${p.name}은(는) 아직 1군 경기에 나오지 않았습니다.`; evResult(d.ev,t); note('경기',t,p.id); } },
   /* 외국인 선수 부진 */
   fx:{ w:1, check(){ if(G.day>foreignDL())return null; const L=foreignOf(G.user).filter(p=>!p.fxAsk&&fReplLeft(G.user,p.foreign)>0).map(p=>{ const h=seasonTotal(p,G.year,'1군'); if(!h)return null;
-        if(p.isP){ if(h.outs<120)return null; const era=h.er*27/h.outs; return era>=5.4?{p,h,s:era}:null; } if(h.pa<120)return null; const ops=bRate(h).ops; return ops<.7?{p,h,s:1-ops}:null; }).filter(Boolean).sort((a,b)=>b.s-a.s); return L[0]||null; },
+        if(p.isP){ if(h.outs<120)return null; const era=h.er*27/h.outs; return era>=5.4?{p,h,s:era}:null; } if(h.pa<120)return null; const ops=bRate(h).ops; return ops<fOpsBar(p,.7)?{p,h,s:1-ops}:null; }).filter(Boolean).sort((a,b)=>b.s-a.s); return L[0]||null; },
     make(x){ const p=x.p; p.fxAsk=G.year; evNew('fx',`외국인 ${p.name} 부진`,`${p.name}이(가) ${statLine(x.h,p)}에 머물고 있습니다. 교체 여론이 나옵니다. 교체 기한은 8월 15일입니다.`,
       [{l:'교체 후보 보기',fx:'외국인 시장으로 이동합니다. 교체하면 남은 연봉을 정산합니다.'},
        {l:'한 달 더 지켜본다',fx:'한 달 뒤 성적을 다시 보고합니다. 그사이 교체 기한이 지날 수 있습니다.'}],{ref:p.id,face:p.id,from:'전력분석팀',data:{pid:p.id},def:1}); },
@@ -235,4 +242,11 @@ function evInjury(p,days,reg){ if(p.team!==G.user||period()!=='season'||days<12|
   evNew('inj',`${p.name} 복귀 시점`,`${p.name}이(가) 부상으로 약 ${days}일 빠집니다. 의무팀은 무리하면 일찍 돌아올 수 있다고 합니다.`,
     [{l:'조기 복귀',fx:'빨리 돌아오지만, 복귀 후 한 달 동안 부상 위험이 3배입니다.'},
      {l:'정상 재활',fx:'예정대로 복귀합니다.'}],{ref:p.id,face:p.id,from:'팀 닥터 · 의무팀',data:{pid:p.id,injId:injToken(p),n:(p.injHist||[]).length},def:1,exp:2}); injSync(p); }
-
+/* cafe 11-26 (질수없뜸): '내부에서 해결하겠다' for the manager's reinforcement request. The group is the area's current core in depth():
+   선발진 = top-5 SP, 불펜 = top-5 pen, 타선 = starting nine. A candidate outside it is credible when close to the weakest member (ovr >= floor - 1),
+   or a younger arm/bat with clear upside (age <= 25, ovr >= floor - 3, pot >= floor + 8). A youth-minded manager (youth >= 60) accepts 2 points lower. No RNG */
+function reinfGroup(area,d){ return area==='선발진'?d.sp.slice(0,5):area==='불펜'?d.pen.slice(0,5):d.start; }
+function reinfInner(area,m){ const d=depth(G.user), cur=reinfGroup(area,d); if(!cur.length)return null; const fl=Math.min(...cur.map(ovr)), ids=new Set(cur.map(p=>p.id)), slack=(m&&(m.youth||0)>=60)?2:0;
+  const fits=p=>area==='타선'?!p.isP:area==='선발진'?p.isP&&(p.r&&p.r.sta||0)>=45:p.isP;
+  const L=playersOf(G.user).filter(p=>!ids.has(p.id)&&!p.ys&&!p.foreign&&healthy(p)&&fits(p)).filter(p=>ovr(p)>=fl-1-slack||(p.age<=25&&ovr(p)>=fl-3-slack&&(p.pot||0)>=fl+8));
+  return L.sort((a,b)=>ovr(b)-ovr(a))[0]||null; }

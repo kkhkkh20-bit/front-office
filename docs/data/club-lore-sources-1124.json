@@ -1,6 +1,6 @@
 {
   "cutoff": 2025,
-  "purpose": "Internal research provenance only. Real names below must not be copied into product text. Data represents fictional adaptations of pre-2026 facts, not live player records.",
+  "purpose": "Internal research provenance for club-level facts only (founding, relocation, renaming, title years). Person-level lore is original fiction and has no per-person real-world source.",
   "commonSources": {
     "clubYearsLocalesTitles": "https://www.koreabaseball.com/Kbo/League/TeamInfo.aspx",
     "franchiseDates": "https://www.koreabaseball.com/Kbo/League/TeamHistory.aspx",
@@ -11,101 +11,243 @@
     "KBO current pages include 2026 staff changes. No staff data was copied; historical facts are capped at 2025.",
     "Championships and Korean Series wins are distinct: Samsung 1985 is a recognized league championship with no Series played.",
     "Goyang remains the game's independent Goyang franchise. Its competitive milestones adapt Kiwoom, whose real first team is in Seoul. No Hyundai titles or Seoul relocation are assigned to Goyang.",
-    "Career strings sometimes show only the relevant home-club tenure rather than a full professional biography.",
-    "Fictional player stories are reference lore only; they must not synthesize career WAR, dates of birth, simulated stats, active rosters, or game-save awards."
+    "Legal-safety rework 12-04: legends and club figures (CLUB_LORE legends, CLUB_LORE_FIGS) were re-authored so that no entry reproduces a real person (number, active years, career totals, nicknames, signature records or titles tied to one person). Person-level real-name mappings were removed from this file on purpose; do not add them back.",
+    "Fictional people must not synthesize career WAR, dates of birth, simulated stats, active rosters, or game-save awards."
   ],
   "clubs": {
     "0": {
-      "code": "SC", "inspiration": "LG Twins / MBC Chungyong",
-      "dates": {"predecessor": "1982-01-26", "currentIdentity": "1990-03-15"},
-      "titles": [1990, 1994, 2023, 2025],
+      "code": "SC",
+      "inspiration": "LG Twins / MBC Chungyong",
+      "dates": {
+        "predecessor": "1982-01-26",
+        "currentIdentity": "1990-03-15"
+      },
+      "titles": [
+        1990,
+        1994,
+        2023,
+        2025
+      ],
       "legends": [
-        {"id": "lore:SC:41", "fictional": "장태림", "real": "Kim Yong-su", "facts": "MBC/LG 1985-2000; Series MVP 1990 and 1994; number retired while active in 1999.", "sources": ["https://www.koreabaseball.com/MediaNews/Notice/View.aspx?bdSe=8503", "https://news.sbs.co.kr/news/endPage.do?news_id=N0300159301"]},
-        {"id": "lore:SC:33", "fictional": "서민율", "real": "Park Yong-taek", "facts": "LG 2002-2020; 2504 career hits; retired number33, ceremony2022. Avoid ongoing all-time-hit ranking claims.", "sources": ["https://www.koreabaseball.com/MediaNews/News/KboPhoto/View.aspx?bdSe=428452"]}
+        {
+          "id": "lore:SC:41"
+        },
+        {
+          "id": "lore:SC:33"
+        }
       ]
     },
     "1": {
-      "code": "SH", "inspiration": "Doosan Bears / OB Bears",
-      "dates": {"predecessor": "1982-01-15", "SeoulRelocation": 1985, "currentIdentity": "1999-01-05"},
-      "titles": [1982, 1995, 2001, 2015, 2016, 2019],
+      "code": "SH",
+      "inspiration": "Doosan Bears / OB Bears",
+      "dates": {
+        "predecessor": "1982-01-15",
+        "SeoulRelocation": 1985,
+        "currentIdentity": "1999-01-05"
+      },
+      "titles": [
+        1982,
+        1995,
+        2001,
+        2015,
+        2016,
+        2019
+      ],
       "legends": [
-        {"id": "lore:SH:21", "fictional": "윤도겸", "real": "Park Chul-soon", "facts": "22 consecutive wins, league MVP and title in1982; retired1996.", "sources": ["https://www.koreabaseball.com/MediaNews/Notice/View.aspx?bdSe=8453", "https://www.yna.co.kr/amp/view/AKR19961004001000007"]},
-        {"id": "lore:SH:18", "fictional": "강태원", "real": "Kim Dong-joo", "facts": "Debut two homers1998, third-base Gold Glove2000,2001 title; retired Jan2015. Club registration tenure1998-2014; last first-team playing season2013.", "sources": ["https://www.koreabaseball.com/MediaNews/Notice/View.aspx?bdSe=8499", "https://www.yna.co.kr/view/AKR20150131040600007"]}
+        {
+          "id": "lore:SH:21"
+        },
+        {
+          "id": "lore:SH:18"
+        }
       ]
     },
     "2": {
-      "code": "IS", "inspiration": "SSG Landers / SK Wyverns",
-      "dates": {"predecessor": "2000-03-31", "currentIdentityKBOListed": "2021-03-05"},
-      "titles": [2007, 2008, 2010, 2018, 2022],
+      "code": "IS",
+      "inspiration": "SSG Landers / SK Wyverns",
+      "dates": {
+        "predecessor": "2000-03-31",
+        "currentIdentityKBOListed": "2021-03-05"
+      },
+      "titles": [
+        2007,
+        2008,
+        2010,
+        2018,
+        2022
+      ],
       "legends": [
-        {"id": "lore:IS:36", "fictional": "문재혁", "real": "Park Jung-kwon", "facts": "SK2004-2019,2010 Series MVP, retired2019, ceremony2021.", "sources": ["https://www.ssglanders.com/media/news/detail?idx=19701", "https://www.yna.co.kr/view/AKR20210923068200007"]},
-        {"id": "lore:IS:0", "fictional": "오시헌", "real": "Kim Kang-min", "facts": "Incheon2001-2023,Hanwha2024; contributed to five Incheon titles;2022 Series oldest MVP; SSG retirement ceremony June2025.", "sources": ["https://www.ssglanders.com/media/news/detail?idx=19770", "https://www.yna.co.kr/view/AKR20250628044900007"]}
+        {
+          "id": "lore:IS:36"
+        },
+        {
+          "id": "lore:IS:0"
+        }
       ]
     },
     "3": {
-      "code": "SS", "inspiration": "kt wiz",
-      "dates": {"approval": "2013-01-17", "declaration": "2013-04-01", "firstTeam": 2015},
-      "titles": [2021],
-      "sources": ["https://www.ktwiz.co.kr/media/wizpress/175974"],
+      "code": "SS",
+      "inspiration": "kt wiz",
+      "dates": {
+        "approval": "2013-01-17",
+        "declaration": "2013-04-01",
+        "firstTeam": 2015
+      },
+      "titles": [
+        2021
+      ],
+      "sources": [
+        "https://www.ktwiz.co.kr/media/wizpress/175974"
+      ],
       "legends": [
-        {"id": "lore:SS:6", "fictional": "박현율", "real": "Park Kyung-su", "facts": "LG2003-2014,KT2015-2024;2021 Series MVP; retired after2024,ceremony2025.", "sources": ["https://www.ktwiz.co.kr/media/wizpress/193876", "https://www.yna.co.kr/amp/view/AKR20241018050700007"]},
-        {"id": "lore:SS:61", "fictional": "정이준", "real": "Yoo Han-joon", "facts": "KT2016-2021; helped first postseason2020 and title2021; retired after2021 Series; ceremony2022.", "sources": ["https://www.yna.co.kr/view/AKR20211124144800007", "https://www.yna.co.kr/view/AKR20220506087400007"]}
+        {
+          "id": "lore:SS:6"
+        },
+        {
+          "id": "lore:SS:61"
+        }
       ]
     },
     "4": {
-      "code": "GS", "inspiration": "Kiwoom / Nexen / Seoul Heroes competitive motif only",
-      "dates": {"realFoundation": "2008-03-24"}, "titles": [],
+      "code": "GS",
+      "inspiration": "Kiwoom / Nexen / Seoul Heroes competitive motif only",
+      "dates": {
+        "realFoundation": "2008-03-24"
+      },
+      "titles": [],
       "fictionalAdaptation": "Retain independent Goyang locale and ownership. First postseason2013 and KS runner-up2014,2019,2022 adapt Heroes. Real Heroes first team founded in Seoul; Goyang is the Futures affiliate since2019. No Hyundai championships inherited.",
-      "sources": ["https://heroesbaseball.co.kr/heroes/introduce/introduce.do", "https://heroesbaseball.co.kr/mobile/story/nexenNews/view.do?num=17981"],
+      "sources": [
+        "https://heroesbaseball.co.kr/heroes/introduce/introduce.do",
+        "https://heroesbaseball.co.kr/mobile/story/nexenNews/view.do?num=17981"
+      ],
       "legends": [
-        {"id": "lore:GS:29", "fictional": "서태오", "real": "Lee Taek-keun", "facts": "Heroes2008-2009 and2012-2020,FA return after LG2010-2011;2014 captain; retired after2020.", "sources": ["https://heroesbaseball.co.kr/story/nexenNews/view.do?num=14165", "https://www.koreabaseball.com/Record/Retire/Hitter.aspx?playerId=73342", "https://www.yna.co.kr/amp/view/AKR20140508206700007"]},
-        {"id": "lore:GS:1", "fictional": "류지완", "real": "Son Seung-lak", "facts": "Heroes through2015,Lotte2016-2019;46 saves2013,consecutive save titles2013-2014; retired February2020.", "sources": ["https://m.heroesbaseball.co.kr/mobile/story/heroesNews/view.do?num=10822", "https://heroesbaseball.co.kr/mobile/story/nexenNews/view.do?num=12531", "https://www.yna.co.kr/view/AKR20200207139200007"]}
+        {
+          "id": "lore:GS:29"
+        },
+        {
+          "id": "lore:GS:1"
+        }
       ]
     },
     "5": {
-      "code": "DR", "inspiration": "Hanwha Eagles / Binggrae Eagles",
-      "dates": {"KBOFoundation": "1986-03-08", "rename": "1993-11-01", "renamedFirstSeason": 1994},
-      "titles": [1999],
+      "code": "DR",
+      "inspiration": "Hanwha Eagles / Binggrae Eagles",
+      "dates": {
+        "KBOFoundation": "1986-03-08",
+        "rename": "1993-11-01",
+        "renamedFirstSeason": 1994
+      },
+      "titles": [
+        1999
+      ],
       "legends": [
-        {"id": "lore:DR:35", "fictional": "장서준", "real": "Jang Jong-hoon", "facts": "Developmental recruit1986;HR leader1990-1992,MVP1991-1992;1999 title; first club retired number2005.", "sources": ["https://www.koreabaseball.com/MediaNews/Notice/View.aspx?bdSe=8499", "https://www.xportsnews.com/article/16924", "https://m.joongdo.co.kr/view.php?key=20050915000002399"]},
-        {"id": "lore:DR:21", "fictional": "송우겸", "real": "Song Jin-woo", "facts": "Eagles1989-2009,210 career wins,1999 champion,2000 no-hitter.", "sources": ["https://www.koreabaseball.com/MediaNews/Notice/View.aspx?bdSe=8503"]}
+        {
+          "id": "lore:DR:35"
+        },
+        {
+          "id": "lore:DR:21"
+        }
       ]
     },
     "6": {
-      "code": "GB", "inspiration": "KIA Tigers / Haitai Tigers",
-      "dates": {"predecessor": "1982-01-30", "currentIdentity": "2001-08-01"},
-      "titles": [1983, 1986, 1987, 1988, 1989, 1991, 1993, 1996, 1997, 2009, 2017, 2024],
+      "code": "GB",
+      "inspiration": "KIA Tigers / Haitai Tigers",
+      "dates": {
+        "predecessor": "1982-01-30",
+        "currentIdentity": "2001-08-01"
+      },
+      "titles": [
+        1983,
+        1986,
+        1987,
+        1988,
+        1989,
+        1991,
+        1993,
+        1996,
+        1997,
+        2009,
+        2017,
+        2024
+      ],
       "legends": [
-        {"id": "lore:GB:18", "fictional": "선도윤", "real": "Sun Dong-yol", "facts": "Haitai1985-1995,Japan1996-1999; six Haitai titles,1993 ERA0.78; retired1999.", "sources": ["https://www.koreabaseball.com/MediaNews/Notice/View.aspx?bdSe=8445", "https://www.yna.co.kr/view/AKR19991122002500007"]},
-        {"id": "lore:GB:7", "fictional": "이태범", "real": "Lee Jong-beom", "facts": "Haitai1993-1997,Japan1998-2001,KIA2001-2011;1993/1997 Series MVP,1994 MVP,.393/84 steals;2009 title; retired March2012.", "sources": ["https://www.koreabaseball.com/MediaNews/Notice/View.aspx?bdSe=8445", "https://sports.donga.com/sports/article/all/20120401/45214843/3"]}
+        {
+          "id": "lore:GB:18"
+        },
+        {
+          "id": "lore:GB:7"
+        }
       ]
     },
     "7": {
-      "code": "DT", "inspiration": "Samsung Lions",
-      "dates": {"foundation": "1982-02-03"},
-      "titles": [{"year":1985,"kind":"league"},2002,2005,2006,2011,2012,2013,2014],
+      "code": "DT",
+      "inspiration": "Samsung Lions",
+      "dates": {
+        "foundation": "1982-02-03"
+      },
+      "titles": [
+        {
+          "year": 1985,
+          "kind": "league"
+        },
+        2002,
+        2005,
+        2006,
+        2011,
+        2012,
+        2013,
+        2014
+      ],
       "exception": "1985 combined first-/second-half league championship; no Korean Series. Recognized titles8,Series wins7.",
       "legends": [
-        {"id": "lore:DT:36", "fictional": "이승건", "real": "Lee Seung-yeop", "facts": "Samsung1995-2003/2012-2017,Japan2004-2011;56HR2003,2012 Series MVP,retired2017,#36 retired.", "sources": ["https://www.koreabaseball.com/MediaNews/Notice/View.aspx?bdSe=8445", "https://www.samsunglions.com/history/history_2.asp"]},
-        {"id": "lore:DT:10", "fictional": "양도혁", "real": "Yang Joon-hyuk", "facts": "Samsung1993-1998/2002-2010;1993 rookie/batting awards;four batting titles including2001 with LG;2318 career hits;2010 retirement/#10 retired.", "sources": ["https://www.samsunglions.com/history/history_2.asp", "https://www.samsunglions.com/intro/history_3_4.asp"]}
+        {
+          "id": "lore:DT:36"
+        },
+        {
+          "id": "lore:DT:10"
+        }
       ]
     },
     "8": {
-      "code": "BW", "inspiration": "Lotte Giants",
-      "dates": {"industrialPrecursor": 1975, "professionalFoundation": "1982-02-12"},
-      "titles": [1984, 1992],
-      "sources": ["https://recruit.lotte.co.kr/companylife/affiliate/detail?compcd=30005"],
+      "code": "BW",
+      "inspiration": "Lotte Giants",
+      "dates": {
+        "industrialPrecursor": 1975,
+        "professionalFoundation": "1982-02-12"
+      },
+      "titles": [
+        1984,
+        1992
+      ],
+      "sources": [
+        "https://recruit.lotte.co.kr/companylife/affiliate/detail?compcd=30005"
+      ],
       "legends": [
-        {"id": "lore:BW:10", "fictional": "이강호", "real": "Lee Dae-ho", "facts": "Lotte2001-2011/2017-2022,Japan2012-2015,USA2016;2010 seven batting titles,nine consecutive games with HR,league MVP;retired2022,#10 retired. Never won Korean Series.", "sources": ["https://www.yna.co.kr/view/AKR20221007163800007", "https://www.yna.co.kr/view/AKR20220929060900007"]},
-        {"id": "lore:BW:11", "fictional": "최도현", "real": "Choi Dong-won", "facts": "Lotte1983-1988,Samsung1989-1990;won all four Lotte1984 Series victories,1984 league MVP;retired1990;number11 retired2011. NOT1984 Series MVP(Yu Du-yeol).", "sources": ["https://www.yna.co.kr/view/AKR20150911144700039", "https://www.koreabaseball.com/MediaNews/Notice/View.aspx?bdSe=8445", "https://onlinemuseum.koreabaseball.com/KoreanSeries/KoreanSeries01.aspx"]}
+        {
+          "id": "lore:BW:10"
+        },
+        {
+          "id": "lore:BW:11"
+        }
       ]
     },
     "9": {
-      "code": "CA", "inspiration": "NC Dinos",
-      "dates": {"foundation": "2011-03-31", "firstTeam": 2013}, "titles": [2020],
+      "code": "CA",
+      "inspiration": "NC Dinos",
+      "dates": {
+        "foundation": "2011-03-31",
+        "firstTeam": 2013
+      },
+      "titles": [
+        2020
+      ],
       "legends": [
-        {"id": "lore:CA:27", "fictional": "강호원", "real": "Lee Ho-joon", "facts": "NC2013-2017;300th career homer2015;retired2017;not member of2020 champions.", "sources": ["https://www.yna.co.kr/view/AKR20190110047800007", "https://www.yna.co.kr/view/AKR20150618195700007"]},
-        {"id": "lore:CA:54", "fictional": "한민재", "real": "Son Min-han", "facts": "NC2013-2015 comeback;11 wins at40 in2015;retired2015;not member of2020 champions.", "sources": ["https://www.yna.co.kr/view/AKR20190110047800007", "https://www.yna.co.kr/view/AKR20151112101300007"]}
+        {
+          "id": "lore:CA:27"
+        },
+        {
+          "id": "lore:CA:54"
+        }
       ]
     }
   }

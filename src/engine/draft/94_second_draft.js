@@ -21,19 +21,25 @@ function sdLost(tid){ return G.sd2.seq.filter(s=>s.pid&&s.from===tid).length; }
 /* 지명 후보: 다른 구단의 보호명단 밖 선수. 이번 드래프트로 이미 옮긴 선수와 4명을 잃은 구단 선수는 뺀다 */
 function sdCands(tid){ const S=G.sd2; const taken=new Set(S.seq.map(s=>s.pid).filter(Boolean)); /* 지명이 시작되면 보호명단은 확정: 후보 조회가 명단을 다시 짜지 않는다(검수 11-06). AI 명단은 지명 시작 때(sdStart) 한 번 새로 짠다 */
   return G.teams.filter(t=>t.id!==tid&&sdLost(t.id)<SD_LOSS).flatMap(t=>sdPool(t.id).filter(q=>!taken.has(q.id)&&!(S.prot[t.id]||[]).includes(q.id)&&(!S.pool||(S.pool[t.id]||[]).includes(q.id)))); } /* 지명 시작 뒤 영입한 선수는 새 구단이 보호할 기회가 없었다: 시작 때 명단 대상만(검수 11-08) */
-function sdCash(tid){ let c=team(tid).cash||0; if(tid===ME()){ const P=G.spend||{}; c+=(P.compIn||0)+(P.coachCompIn||0)+(P.tradeIn||0)-(P.comp||0)-(P.rel||0)-(P.faB||0)-(P.trC||0); } return c-(team(tid).faBDue||0)-(typeof faCompReserve==='function'?faCompReserve(tid):0)-champFundReserve(tid); } /* 우리 양도금·보상금은 결산 장부에 쌓이고 트레이드 약정 현금도 이미 쓴 돈이다. 이직 때 장부는 옛 구단 현금으로 정산되므로 장부만 보면 이중 계산이 없다(검수 11-09f) */ /* 단장 결정 지출 장부(etc) 전체를 여기서 빼지 않는다: 모기업 구단의 etc는 구단주 지원 예산이 메우는 몫이라 빼면 spendPay가 현금이 있어도 전액을 지원 예산으로 돌려 시설 투자 이력이 어긋났고(검수 11-09zza), 독립구단 행사·연수 자금(fanCashWhy·coachStudyFunds 등)은 etc-trC를 따로 빼므로 두 번 빠졌다. 약정 트레이드 현금(trC)만 뺀다(검수 308~429 회귀 수정) */
+function sdCash(tid){ let c=team(tid).cash||0; if(tid===ME()){ const P=G.spend||{}; c+=(P.compIn||0)+(P.coachCompIn||0)+(P.tradeIn||0)-(P.comp||0)-(P.rel||0)-(P.faB||0)-(P.trC||0); } return c-(team(tid).faBDue||0)-(typeof faCompReserve==='function'?faCompReserve(tid):0)-champFundReserve(tid)-loanHold(tid); } /* loanHold: loan principal the next settlement takes (19b) */ /* 우리 양도금·보상금은 결산 장부에 쌓이고 트레이드 약정 현금도 이미 쓴 돈이다. 이직 때 장부는 옛 구단 현금으로 정산되므로 장부만 보면 이중 계산이 없다(검수 11-09f) */ /* 단장 결정 지출 장부(etc) 전체를 여기서 빼지 않는다: 모기업 구단의 etc는 구단주 지원 예산이 메우는 몫이라 빼면 spendPay가 현금이 있어도 전액을 지원 예산으로 돌려 시설 투자 이력이 어긋났고(검수 11-09zza), 독립구단 행사·연수 자금(fanCashWhy·coachStudyFunds 등)은 etc-trC를 따로 빼므로 두 번 빠졌다. 약정 트레이드 현금(trC)만 뺀다(검수 308~429 회귀 수정) */
 /* 쓸 수 있는 돈: 모기업 구단은 보유 현금 + 구단주 지원 목표 안의 예산 여유(실제 KBO처럼 모기업이 예산 안에서 대 준다). 약정 현금·양도금 장부는 이미 예산 여유에 들어 있다. 독립구단은 현금만(피드백 11-09j) */
-function spendable(tid){ const t=team(tid); if(tid!==ME()||t.indie)return sdCash(tid)-(t.indie?newStadDue(tid):0); /* 독립구단은 결산 때 낼 신구장 분담금도 쓸 수 없는 돈(AI 포함, 검수 11-09zza) */ const b=budget(); return (t.cash||0)+Math.max(0,b.roomGoal)+Math.min(0,b.roomCap)-(t.faBDue||0)-(typeof faCompReserve==='function'?faCompReserve(tid):0)-champFundReserve(tid); }
+/* cafe 11-27 (spend did not lower cash or 영입 가능액): two pools, goal room first, then own cash. (a) settlement first covers the deficit from cash (finSelfCover), so that share (selfCL) is no longer free cash;
+   before, spending inside the self-cover band left both numbers unchanged. (b) Over the owner goal the overrun comes out of own cash; the old max(0,roomGoal) clamp let every further spend leave the chip unchanged until the support cap.
+   Equivalent: cash + goal support - projected net deficit. Settlement is unchanged (the owner still covers up to the cap with the trust penalty), so this is a budget limit, not a cash forecast */
+/* Operating funds (owner 12-02, cafe 마스터쉐프: 104억 in cash but no 4억 spring camp because 영입 가능액 was 0). Running costs such as camps and coach study are paid from cash the way a real club runs its year: the projected-deficit hold and the owner budget room only limit signings. Hard obligations stay held (loan repayment due, FA compensation, champion-fund return, deferred FA bonus). AI clubs: spendable is already cash-based, unchanged (parity: both pay from cash) */
+function opsFunds(tid){ const t=team(tid); if(!t)return 0; { const x=b3OpsFungible(tid); /* cafe 12-04: independent clubs may use 영입 money left too (19d b3IndieCover moves it) */ if(x!=null)return Math.max(0,tid===ME()?x:Math.min(x,sdCash(tid)-(t.indie?newStadDue(tid):0))); } /* AI clubs pay running costs in cash at once: they need the cash as well as the 운영비 */ /* owner 12-02 three budgets (19d): the 운영비 left this year, same for every club. Below: the old pool (world build) */ const sp=spendable(tid); if(tid!==ME()||t.indie)return Math.max(0,sp); const hold=(t.faBDue||0)+(typeof faCompReserve==='function'?faCompReserve(tid):0)+champFundReserve(tid)+loanHold(tid); return Math.max(0,sp,(t.cash||0)-hold); }
+function spendable(tid){ const t=team(tid); if(tid!==ME()||t.indie)return sdCash(tid)-(t.indie?newStadDue(tid):0); /* 독립구단은 결산 때 낼 신구장 분담금도 쓸 수 없는 돈(AI 포함, 검수 11-09zza) */ const b=budget(); return (t.cash||0)-(b.selfCL||0)+Math.min(b.roomGoal,b.roomCap)-(t.faBDue||0)-(typeof faCompReserve==='function'?faCompReserve(tid):0)-champFundReserve(tid)-loanHold(tid); }
 function spendRoom(){ const t=team(G.user); return t.indie?0:Math.max(0,spendable(G.user)-(t.cash||0)); } /* 그중 구단주 지원 여유(화면 안내용) */
 /* 지출: 보유 현금에서 먼저, 모자란 몫은 단장 결정 지출로 장부에 올려 결산 때 구단주 지원(적자 보전)이 메운다 */
 function spendTxt(){ const t=team(G.user), a=Math.max(0,spendable(G.user)), r=typeof faCompReserve==='function'?faCompReserve(G.user):0;
   const held=(r?` · 미결 FA 보상금 ${money(r)} 유보`:'')+(champFundReserve(G.user)?` · 특별 자금 반환금 ${money(champFundReserve(G.user))} 유보`:'');
+  if(b3Of(G.user)){ const m=v=>v<0?'-'+money(-v):money(v); return `영입 예산 ${m(b3Left(G.user,'s'))} 남음 · 연봉 예산 ${m(b3Left(G.user,'p'))} 남음${held}`; } /* owner 12-02 three budgets (19d) */
   return t.indie?`영입 가능액(확정 지출을 뺀 가용 현금) ${money(a)}${newStadDue(G.user)?' · 신구장 분담금 제외':''}${held}`:`영입 가능액 ${money(a)} · 보유 현금 ${money(Math.max(0,t.cash||0))} · 구단주 지원 여유 ${money(spendRoom())}${held}`; }
 
-function spendPay(c){ const t=team(G.user), k=t.indie?c:clamp(Math.min(t.cash||0,sdCash(G.user)),0,c); t.cash-=k; if(c>k)G.spend.etc=(G.spend.etc||0)+c-k; return k; } /* 돌려주는 값: 현금에서 낸 몫. 트레이드 약정 현금·양도금처럼 이미 장부에 잡힌 돈은 현금에서 다시 쓰지 않는다(검수 11-09zza) */
+function spendPay(c,cx){ const t=team(G.user), k=t.indie?c:clamp(Math.min(t.cash||0,sdCash(G.user)),0,c); t.cash-=k; if(c>k){ G.spend.etc=(G.spend.etc||0)+c-k; if(cx)G.spend.etcCx=(G.spend.etcCx||0)+c-k; } return k; } /* cx: capex (stadium/facility) overflow, kept out of the 운영비 budget (19d) */ /* 돌려주는 값: 현금에서 낸 몫. 트레이드 약정 현금·양도금처럼 이미 장부에 잡힌 돈은 현금에서 다시 쓰지 않는다(검수 11-09zza) */
 const sdSubd=tid=>{ const S=G.sd2; return !!S&&(!!(S.subs&&S.subs[tid])||S.sub===tid); }; /* 구단별 제출 여부: 이직해도 전 구단 제출 명단이 남는다(검수 11-09f) */
 function sdBackWhy(o){ if(Math.max(rosterN(o.from),rosterProj(o.from))>=ROSTER_MAX)return `다음 개막 예상 인원이 정원 ${ROSTER_MAX}명에 찼습니다. 선수를 정리한 뒤 복귀를 받으세요.`;
-  const r=Math.round(o.fee/2); return spendable(o.from)<r?`반환금 ${money(r)}을(를) 낼 자금이 모자랍니다.`:''; }
+  const r=Math.round(o.fee/2); return signFunds(o.from)<r?`반환금 ${money(r)}을(를) 낼 자금이 모자랍니다.`:''; }
 const sdBackAI=(p,o)=>!sdBackWhy(o)&&aiVal(team(o.from),p)>=0;
 function sdOpen(){ if(G.sd2&&G.sd2.y!==G.year){ const o=G.sd2; (G.sd2h=G.sd2h||{})[o.y]={y:o.y,stage:'done',done:o.done,seq:o.seq.filter(s=>s.pid)}; } /* 지난 회차는 지명 결과만 보관 */ const order=(G.last&&G.last.y===G.year&&G.last.order?kboFinalOrder({order:G.last.order,champ:G.last.ps&&G.last.ps.champ,runner:G.last.ps&&G.last.ps.runner}):standingsNow()).map(x=>x.tid).reverse(); /* 성적 역순 = KBO 최종 순위의 역순(카페 11-21) */
   const prot={}; for(const t of G.teams)if(t.id!==ME())prot[t.id]=sdProtAI(t.id);
@@ -51,7 +57,7 @@ function sdStart(){ const S=G.sd2;
   S.pool={}; for(const t of G.teams)S.pool[t.id]=sdPool(t.id).map(q=>q.id); S.stage='pick'; sdRun(); }
 /* 지명할 수 없는 이유(정원·양도금 현금·다음 시즌 상한): AI 지명·우리 지명·지명 화면이 같은 판정(검수 11-09ze). pid 없으면 구단 전체 조건만 */
 function sdWhy(tid,rd,pid){ if(Math.max(rosterN(tid),rosterProj(tid))>=ROSTER_MAX)return {k:'정원 초과',t:`다음 개막 예상 인원이 정원 ${ROSTER_MAX}명에 찼습니다. 한 명을 정리해야 지명할 수 있습니다.`};
-  if(spendable(tid)<sdFee(rd))return {k:'현금 부족',t:`양도금 ${money(sdFee(rd))}을(를) 낼 돈이 모자랍니다(${tid===ME()?spendTxt():'보유 현금 '+money(Math.max(0,sdCash(tid)))}).`}; /* 양도금을 낼 현금(검수 11-07·11-08) */
+  if(Math.min(signFunds(tid),tid===ME()?Infinity:sdCash(tid))<sdFee(rd))return {k:'현금 부족', /* 19d: AI pays the fee in cash at once, so it needs the cash and the 영입 예산 */t:`양도금 ${money(sdFee(rd))}을(를) 낼 돈이 모자랍니다(${tid===ME()?spendTxt():'영입 예산 '+money(Math.max(0,signFunds(tid)))}).`}; /* 양도금을 낼 현금(검수 11-07·11-08) */
   if(pid!=null){ const a=capPayAs(tid,[pid],[]), c=capOf(sponSeason())*aiCapMul(team(tid)); if(a>c)return {k:'상한 초과',t:`지명하면 다음 시즌 샐러리캡 반영액이 ${money(a)}(으)로 상한 ${money(c)}을(를) 넘습니다. 넘긴 만큼 경쟁균형세를 냅니다.`,soft:tid===G.user}; } return null; } /* 상한 초과는 실제 규정처럼 막지 않고 세금을 낸다(우리 구단은 경고만, AI는 상한 안에서만 지명) */
 function sdAiPick(tid,rd){ if(sdWhy(tid,rd))return null; const t=team(tid); let best=null,bv=-1e9; for(const q of sdCands(tid)){ if(sdWhy(tid,rd,q.id))continue; /* 다음 시즌 샐러리캡 안에서만 */ const v=aiVal(t,q); if(v>bv){ bv=v; best=q; } } return best&&bv>=sdFee(rd)/100?best.id:null; }
 function sdTake(s,pid){ const q=G.players[pid]; const from=q.team, fee=sdFee(s.rd); termsCarry(q,s.tid); /* 계약은 이어진다: 성과 옵션·구단 옵션·옵트아웃·거부권도 승계(계약금 상한 반영·주전 약속은 원구단 몫) */ q.listed=false; if(from===G.user&&G.lineup)for(const k in G.lineup)if(G.lineup[k]===pid)delete G.lineup[k];
@@ -63,7 +69,7 @@ function sdTake(s,pid){ const q=G.players[pid]; const from=q.team, fee=sdFee(s.r
 /* 우리 차례에서 멈춘다. quiet: 화면에서 지명한 직후라 따로 알리지 않는다 */
 function sdRun(quiet){ const S=G.sd2; if(!S||S.stage!=='pick')return;
   while(S.cur<S.seq.length){ const s=S.seq[S.cur];
-    if(s.tid===ME()){ const can=Math.max(rosterN(s.tid),rosterProj(s.tid))<ROSTER_MAX&&sdCands(s.tid).length; if(can&&spendable(s.tid)<sdFee(s.rd))note('드래프트',`2차 드래프트 ${s.rd}라운드: 양도금 ${money(sdFee(s.rd))}을(를) 낼 현금이 없어 건너뛰었습니다.`); /* 아무도 지명할 수 없으면 멈추지 않는다(검수 11-09f) */
+    if(s.tid===ME()){ const can=Math.max(rosterN(s.tid),rosterProj(s.tid))<ROSTER_MAX&&sdCands(s.tid).length; if(can&&signFunds(s.tid)<sdFee(s.rd))note('드래프트',`2차 드래프트 ${s.rd}라운드: 양도금 ${money(sdFee(s.rd))}을(를) 낼 현금이 없어 건너뛰었습니다.`); /* 아무도 지명할 수 없으면 멈추지 않는다(검수 11-09f) */
       else if(can){ if(S.wait!==S.cur){ S.wait=S.cur; S.exp=G.day+1; if(!quiet){ const t=`2차 드래프트 ${s.rd}라운드, 우리 차례입니다. 지명하거나 건너뛰세요(내일까지 정하지 않으면 건너뜁니다).`; mail(FROM['드래프트']||'운영팀',headline(t),t,{imp:true,kind:'드래프트',acts:[{l:'2차 드래프트에서 지명',a:'go',v:'transfer:kbo'}]}); } /* 신인 드래프트 화면이 아니라 웨이버·2차 화면으로(사용자 제보 11-15) */ } return; } }
     else { const id=sdAiPick(s.tid,s.rd); if(id)sdTake(s,id); }
     if(!s.pid)s.pass=true; S.cur++; }
@@ -94,7 +100,8 @@ function sdBackDo(p,o,back){
   sdObMark(p,o,back?'back':'free');
   if(back){ const r=Math.round(o.fee/2); payOut(o.from,r,'comp'); payIn(o.dt??o.to,r); /* 반환은 처음 2차 지명 두 구단 사이(KBO 규약) */ termsCarry(p,o.from); /* 지명 이적 때처럼 남은 계약 조건(옵션·거부권)은 이어진다(검수 11-06) */ p.listed=false; if(o.to===G.user&&G.lineup)for(const k in G.lineup)if(G.lineup[k]===p.id)delete G.lineup[k];
       story(p,`2차 드래프트 의무 등록(1군 ${o.need}일) 미달로 ${tname(o.from)} 복귀`,'move'); mvLog('2차 드래프트',p,o.to,o.from,`의무 등록 미달 복귀 · 양도금 반환 ${money(r)}`,r);
-      if(o.to===G.user||o.from===G.user||o.dt===G.user)note('드래프트',`${p.name}이(가) 2차 드래프트 의무 등록(두 시즌 중 한 시즌 1군 ${o.need}일)을 채우지 못해 ${tname(o.from)}(으)로 돌아갑니다. 양도금 절반 ${money(r)}을(를) ${tname(o.from)}이(가) ${tname(o.dt??o.to)}에 돌려줍니다.`,p.id); }
+      if(o.to===G.user||o.from===G.user||o.dt===G.user)note('드래프트',`${p.name}이(가) 2차 드래프트 의무 등록(두 시즌 중 한 시즌 1군 ${o.need}일)을 채우지 못해 ${tname(o.from)}(으)로 돌아갑니다. 양도금 절반 ${money(r)}을(를) ${tname(o.from)}이(가) ${tname(o.dt??o.to)}에 돌려줍니다.`,p.id);
+      if(p.team===G.user&&G.cal&&G.day>=G.cal.end&&G.rolled!==G.year)try{ cOptAsk([p.id]); }catch(e){} /* review 12-05 #69: he came back after the season-end option scan; ask our club's option decision now (as when taking over a club after the season) */ }
     else { const c=relCost(p).tot; payOut(o.to,c,'rel'); if(o.to===G.user&&G.lineup)for(const k in G.lineup)if(G.lineup[k]===p.id)delete G.lineup[k]; /* 일반 방출과 같은 보장계약 정산(검수 11-09f) */
       toFree(p,`2차 드래프트 의무 등록 미달 · ${tname(o.from)} 복귀 거부`,c,true); if(o.to===G.user)note('드래프트',`${p.name}이(가) 의무 등록을 채우지 못했고 ${tname(o.from)}이(가) 복귀를 원하지 않아 자유계약 선수가 됐습니다.${c?` 남은 보장계약 정산금 ${money(c)}을(를) 지급합니다.`:''}`,p.id); }
 }
@@ -108,7 +115,9 @@ function sdObEnd(p,why){ const o=p&&p.sd2; if(!o)return; if(o.ly!==G.year&&o.y<G
 /* KBO 규약 제182조(2025 개정): 다음 두 시즌 가운데 한 시즌에 1군 등록 1라운드 50일·2라운드 30일. 두 시즌을 더하지 않는다. 한 시즌 부상자·재활 명단 30일 이상이면 채운 것으로 본다. o.reg는 가장 많이 등록한 시즌 값(결과표 표시) */
 function sdSeason(p,o){ const n=sdRegN(p,o), R=p.regD&&p.regD.y===G.year?p.regD:null; o.reg=Math.max(o.reg||0,n); if(n>=o.need||(R&&(R.il||0)>=30))o.ok=1; }
 /* 2025 개정 규약: 의무를 채우기 전 1·2라운드 지명 선수는 다른 구단으로 트레이드할 수 없다(3라운드 이하는 의무가 없어 p.sd2가 없다). 우리·AI 같은 검사 */
-function sdLock(p){ const o=p&&p.sd2; return !!(o&&o.rd<=SD_REG.length&&!o.ok&&!(o.reg>=o.need)); }
+function sdLock(p){ const o=p&&p.sd2; return !!(o&&o.rd<=SD_REG.length&&!o.ok&&!(o.reg>=o.need)&&!sdLiveOk(p,o)); }
+/* this season alone already meets the obligation (registration days counted daily by regDaily, or 30 injured-list days); never adds two seasons. The season-end snapshot (sdSeason) still records it (draft/military review 12-02: 50/50 days still blocked trades until season end) */
+function sdLiveOk(p,o){ if(!o||o.y>=G.year)return false; const R=p.regD&&p.regD.y===G.year?p.regD:null; return sdRegN(p,o)>=o.need||!!(R&&(R.il||0)>=30); }
 function sdLockWhy(p){ return `2차 드래프트 ${p.sd2.rd}라운드 지명 선수는 의무 등록(한 시즌 1군 ${p.sd2.need}일)을 채우기 전에는 트레이드할 수 없습니다(KBO 규약).`; }
 function sdLockMsg(ids){ const L=ids.map(id=>G.players[id]).filter(sdLock); return L.length?`${L.map(p=>p.name).join(', ')}: ${sdLockWhy(L[0])}`:''; }
 /* 구버전: 의무 계약 뒤 방출 이력이 있으면 새 계약에 의무를 되살리지 않는다. */

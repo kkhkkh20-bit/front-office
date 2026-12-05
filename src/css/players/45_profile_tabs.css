@@ -1,0 +1,100 @@
+/* Player profile tabs 11-27 (39e_profile_tabs): 역사 table, 보고서 frame, 계약 frame, 일대기, 선수단 만족도 */
+.pfh-tw,.sat-tw{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
+.pfh-t,.sat-t{width:100%;border-collapse:collapse;font-size:13px;white-space:nowrap}
+.pfh-t th,.sat-t th{font-size:12px;font-weight:600;color:var(--muted);text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+.pfh-t td,.sat-t td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:middle;font-size:13px}
+.pfh-t td.key,.pfh-t th.key{font-weight:700}
+.pfh-r,.sat-r{cursor:pointer}.pfh-r:hover td,.sat-r:hover td{background:var(--panel2)}
+.pfh-r.on td{background:color-mix(in srgb,var(--acc) 18%,var(--panel))}
+.pfh-y{font-weight:700}
+.pfh-club{display:inline-flex;align-items:center;gap:6px}
+.pfh-nob{display:inline-block;width:18px;height:18px;border-radius:50%;border:1px dashed var(--line2)}
+.pfh-how{white-space:normal;min-width:120px;max-width:260px}.pfh-how b{display:block;font-size:13px}.pfh-how span{display:block;font-size:12px;color:var(--muted)}
+.pfh-awp{display:inline-block;font-size:12px;padding:1px 6px;margin:1px 2px;border-radius:8px;background:var(--panel2)}
+.pfh-awp.pfh-ag{color:var(--bad)}
+.pfh-aw{white-space:normal;min-width:80px}
+.pfh-t td:first-child,.pfh-t th:first-child,.sat-t td:first-child,.sat-t th:first-child{position:sticky;left:0;background:var(--panel);z-index:1}
+.pfh-sea{margin-top:12px;padding-top:8px;border-top:1px solid var(--line)}.pfh-sea h3{font-size:16px;margin:0}
+.pfr-head .pfr-vd{font-size:20px;font-weight:700;margin-bottom:2px}.pfr-vd.good{color:var(--good)}.pfr-vd.warn{color:var(--warn)}.pfr-vd.bad{color:var(--bad)}
+.pfr-stars{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:10px}
+.pfr-stars>div{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:16px;min-width:0}
+.pfr-k{font-size:12px;color:var(--muted);min-width:56px}.pfr-tx{font-size:13px}
+.pfr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:12px}.pfr-grid>.card{margin:0;min-width:0}
+.pfr-grid h3,.pfr-cmp h3{font-size:16px;margin:0 0 6px}
+.pfr-pc{list-style:none;margin:0;padding:0}.pfr-pc li{display:flex;gap:8px;align-items:center;padding:4px 0;font-size:13px}
+.pfr-pc i{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;font-style:normal;font-weight:700;font-size:13px;flex-shrink:0;color:var(--bg)}
+.pfr-pc.pro i{background:var(--good)}.pfr-pc.con i{background:var(--bad)}
+.pfr-cmp-l{display:flex;flex-direction:column;gap:2px}
+.pfr-cmp-r{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:8px;align-items:center;text-align:left;background:none;border:0;border-radius:6px;padding:5px 6px;font-size:13px;color:inherit;cursor:pointer}
+.pfr-cmp-r .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pfr-cmp-r.on{background:color-mix(in srgb,var(--acc) 20%,transparent);font-weight:700}
+.pfc-top{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:8px 0}
+.pfc-top>div{display:flex;flex-direction:column;gap:2px;padding:8px;border:1px solid var(--line);border-radius:8px;min-width:0}
+.pfc-top span{font-size:12px;color:var(--muted)}.pfc-top b{font-size:16px;overflow-wrap:anywhere}
+.pfc-menu{position:relative}.pfc-menu>summary{list-style:none;cursor:pointer;font-size:13px;padding:5px 12px;border:1px solid var(--line2);border-radius:8px}
+.pfc-menu>summary::-webkit-details-marker{display:none}.pfc-menu>summary::after{content:' ▾'}
+.pfc-menu>ul{position:absolute;right:0;top:calc(100% + 4px);z-index:20;list-style:none;margin:0;padding:6px;width:300px;max-width:calc(100vw - 32px);background:var(--panel);border:1px solid var(--line2);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.pfc-menu li{display:flex;flex-direction:column;padding:2px 0}
+.pfc-menu li button{text-align:left;background:none;border:0;padding:7px 8px;border-radius:6px;font-size:13px;color:inherit;cursor:pointer}
+.pfc-menu li button:hover:not([disabled]){background:var(--panel2)}
+.pfc-menu li.off button{opacity:.5;cursor:not-allowed}.pfc-menu li.off span{padding:0 8px 4px;white-space:normal}
+.pfb-p{display:grid;grid-template-columns:72px minmax(0,1fr);gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.pfb-p p{margin:0;font-size:13px;line-height:1.6}.pfb-k{font-size:12px;color:var(--muted);font-weight:600;padding-top:2px}
+.pfb-p.arch p{color:var(--muted)}
+.sat-h{gap:8px;flex-wrap:wrap}
+.sat-g th{background:var(--panel2);font-size:13px;color:inherit}
+.sat-nm b{display:block;font-size:13px}.sat-nm span{display:block}
+.sat-pr{white-space:normal;max-width:180px}.sat-pr .pill{font-size:12px;margin:1px}
+.sat-c{display:inline-block;min-width:56px;text-align:center;font-size:12px;font-weight:600;padding:2px 6px;border-radius:6px}
+.sat-c.good{background:color-mix(in srgb,var(--good) 22%,transparent);color:var(--good)}
+.sat-c.warn{background:color-mix(in srgb,var(--warn) 22%,transparent);color:var(--warn)}
+.sat-c.bad{background:color-mix(in srgb,var(--bad) 22%,transparent);color:var(--bad)}
+.sat-c.mid{background:var(--panel2)}
+@media(max-width:600px){.pfb-p{grid-template-columns:1fr;gap:2px}.pfr-stars>div{font-size:13px}.pfc-menu>ul{position:fixed;left:16px;right:16px;top:auto;width:auto;max-width:none}}
+.pfh-t td,.pfh-t th{text-align:right}.pfh-t td:nth-child(-n+4),.pfh-t th:nth-child(-n+4),.pfh-t td:last-child,.pfh-t th:last-child{text-align:left}
+.pfh-st td:nth-child(-n+2),.pfh-st th:nth-child(-n+2){text-align:left}.pfh-st td:nth-child(n+3),.pfh-st th:nth-child(n+3),.pfh-st td:last-child,.pfh-st th:last-child{text-align:right}
+.pfr-grid{align-items:start}.pfr-grid>.card{display:block}
+.pfr-kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;margin:0;font-size:13px}.pfr-kv dt{color:var(--muted);font-size:12px;padding-top:1px}.pfr-kv dd{margin:0;font-weight:600}
+.sat-t th,.sat-t td{text-align:center}.sat-t th:nth-child(-n+2),.sat-t td:nth-child(-n+2),.sat-g th{text-align:left}
+/* phone: release buttons now sit mid-tab (personality card follows); keep them clear of the bottom tab bar when scrolled to */
+@media(max-width:900px){#sheet :is([data-a=relAsk],[data-a=release],[data-a=relCancel],[data-a=retSugAsk]){scroll-margin-bottom:96px}}
+/* 최근 경기별 기록 (gameLogCard) */
+.pgl-l{list-style:none;margin:6px 0 0;padding:0}
+.pgl-r{display:grid;grid-template-columns:62px minmax(64px,auto) minmax(0,1fr) auto;gap:8px;align-items:baseline;padding:5px 0;border-top:1px solid var(--line);font-size:13px}
+.pgl-r:first-child{border-top:0}
+.pgl-d{color:var(--muted);font-size:12px;white-space:nowrap}
+.pgl-op{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-size:12px}
+.pgl-m{min-width:0;overflow-wrap:anywhere}
+.pgl-dec{font-size:12px;padding:0 6px;border-radius:8px;background:var(--panel2)}.pgl-dec.d1{color:var(--good,#2e8b57)}.pgl-dec.d2{color:var(--bad,#c0392b)}
+.pgl-gs{font-size:12px;color:var(--muted)}
+@media (max-width:420px){ .pgl-r{grid-template-columns:52px minmax(0,1fr) auto;row-gap:2px}.pgl-m{grid-column:1/-1} }
+/* 인기·유니폼 판매 (plPopCard) */
+.ppop-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;margin:6px 0}
+.ppop-v{font-size:20px;font-weight:700}
+.ppop-f{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 6px}
+.pfh-t tfoot td{font-weight:700;background:var(--panel2);border-top:2px solid var(--line)}.pfh-t tfoot td:first-child{background:var(--panel2)}
+
+/* owner 11-30 (FM 계약 세부): the contract tab is one compact band, cards side by side on PC instead of full-width stacked rows */
+.pf-mgmt{display:flex;flex-direction:column;gap:10px}.pf-mgmt>.card{margin:0}
+.pfc-top{display:flex;flex-wrap:wrap;gap:4px 22px;margin:4px 0 6px}.pfc-top>div{padding:0;border:0;flex-direction:row;align-items:baseline;gap:6px}.pfc-top b{font-size:16px}
+.pf-ct-kv .kv{margin:0}
+@media(min-width:1100px){.pf-mgmt{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));align-items:start;gap:12px}.pf-mgmt>:not(.card){grid-column:1/-1}}
+@media(max-width:700px){.pf-ct-kv .row.between{flex-wrap:wrap}.pfc-menu{flex-basis:100%}.pfc-menu>ul{position:static;width:auto;max-width:none;margin-top:6px;box-shadow:none}} /* phones: the menu opens in the flow so its last items can always be scrolled to (the tab is short since 성격·관계 moved) */
+
+/* 선수 1:1 비교(owner 11-30) */
+.pc2{display:flex;flex-direction:column;gap:10px;font-size:13px}
+.pc2-head{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:stretch}
+.pc2-card{position:relative;display:flex;gap:10px;padding:10px 12px;border-radius:8px;border:1px solid color-mix(in srgb,var(--pc) 55%,transparent);background:linear-gradient(135deg,color-mix(in srgb,var(--tc) 30%,#0d141b),#0d141b 70%)}
+.pc2-face .av{width:64px;height:64px}.pc2-id{min-width:0;display:flex;flex-direction:column;gap:3px}.pc2-id p{margin:0}
+.pc2-tag{display:inline-block;background:var(--pc);color:#081018;font-weight:800;font-size:12px;border-radius:4px;padding:0 6px;margin-right:6px;width:max-content}
+.pc2-name{font-size:16px;font-weight:800;color:#fff}.pc2-ov{display:flex;align-items:center;gap:6px}.pc2-ov>span{font-size:12px;color:var(--muted)}
+.pc2-x{position:absolute;top:8px;right:8px}.pc2-sw{align-self:center}
+.pc2-sug{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pc2-verdict{padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:#ffffff05;font-size:16px}
+.pc2-sec h3{font-size:16px;margin:0 0 6px}
+.pc2-r{display:grid;grid-template-columns:72px minmax(40px,1fr) 150px minmax(40px,1fr) 72px;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid #ffffff0d}
+.pc2-l{text-align:center;color:var(--muted)}.pc2-v{font-family:var(--f-num);font-variant-numeric:tabular-nums}.pc2-v.a{text-align:right}.pc2-v.w.a{color:var(--pa);font-weight:800}.pc2-v.w.b{color:var(--pb);font-weight:800}
+.pc2-b{height:8px;border-radius:4px;background:#ffffff12;overflow:hidden;display:flex}.pc2-b.a{justify-content:flex-end}.pc2-b i{display:block;height:100%;border-radius:4px}.pc2-b.a i{background:var(--pa)}.pc2-b.b i{background:var(--pb)}
+.pc2-tools{display:grid;grid-template-columns:240px minmax(0,1fr);gap:12px;align-items:center}.pc2-radar{width:240px;height:230px;color:var(--muted)}
+.pc2-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:760px){.pc2-head{grid-template-columns:1fr}.pc2-sw{justify-self:center}.pc2-tools,.pc2-two{grid-template-columns:1fr}.pc2-radar{justify-self:center}.pc2-r{grid-template-columns:56px minmax(20px,1fr) 96px minmax(20px,1fr) 56px;gap:4px;font-size:12px}}

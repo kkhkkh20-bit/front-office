@@ -9,7 +9,8 @@ Current state / open PRs / pending replies: `docs/claude/STATUS.md` (read it fir
 - Site for browser checks: `node -e "require('./tools/build-site.cjs').buildSite({root:process.cwd()})"`.
 - Static: `node tools/check-static.js`. Rules: `ONLY="<name part>" node tools/check-logic.js` (full run is slow; CI runs 32 shards balanced by `tools/data/rule-test-seconds.json`; `RULE_SHARD=i/32 RULE_SHARD_LIST=1` lists a shard).
 - New rule tests go INSIDE the template string, right before "`);\ntry{ env(T); }". Helpers: `fresh()`, `ok(cond,msg)`.
-- Browser checks: `CHROMIUM_EXECUTABLE_PATH=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome`; in a worktree symlink `tools/node_modules`.
+- Browser checks: `CHROMIUM_EXECUTABLE_PATH=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome`; in a worktree symlink `tools/node_modules`. Owner PC (Windows): Playwright Chromium 1248 is installed. Scripts without an explicit path run directly; most default to `/usr/bin/chromium`, so set `CHROMIUM_EXECUTABLE_PATH=C:\Users\알랑\AppData\Local\ms-playwright\chromium_headless_shell-1248\chrome-headless-shell-win64\chrome-headless-shell.exe` (backslash path; chrome.exe with forward slashes fails with spawn UNKNOWN).
+- Refactor guard: `node tools/check-same-output.cjs` (3 seeds to 40 days after opening, ~2 min; `FULL=1` adds first season end + winter). Pure refactors must print `PASS same output`. Rewrite the baseline (`--write`, `FULL=1 ... --write`) only on a known-good tree and only for intended behavior changes. It cannot see changes that leave stored state identical in that window.
 
 ## Game rules (never break)
 - User team and AI follow the same rules (parity).
@@ -18,6 +19,7 @@ Current state / open PRs / pending replies: `docs/claude/STATUS.md` (read it fir
 - Old-save migrations: idempotent, RNG-free. `ONLY="11-09b"` must pass.
 - Never weaken tests. Fix scenario setup, or update a world-dependent baseline with an old→new comment.
 - UI: PC has no page scroll; 390px has no horizontal overflow.
+- Patch notes (src/ui/media/75_patch_notes.js): Korean, new features only; no bug-fix lines and no minor numeric/balance tweaks (owner 11-05, 11-27); never the string "KBO". New entries go ABOVE every already-deployed entry (the popup shows entries above the last-seen one).
 
 ## Git / deploy
 - Branch per change, draft PR, CI = 32 `rules` shards + 6 `browser-and-sim` (~25-30 min, mostly runner queue). Refresh shard timings from CI logs with `node tools/rule-timings-update.cjs [--browser] <job logs>` when shards drift. No force-push/rebase; bring main in with `git merge origin/main`.
@@ -28,6 +30,6 @@ Current state / open PRs / pending replies: `docs/claude/STATUS.md` (read it fir
 
 ## Token discipline
 - Do small fixes directly; use a subagent only for long independent work, give one complete brief, avoid repeated resume/interim reports.
-- Accuracy first (owner 11-25): default subagents to opus. Use sonnet/haiku only for purely mechanical work (lookups, log greps, conflict-free merges). Subagents still read this file.
+- Model choice (owner 11-27): game logic, balance, bug root-cause and anything touching RNG/world/save rules -> opus. Simple work -> sonnet: lookups, log greps, conflict-free merges, text/name lists, patch-note wording, test-setup fixes, small UI tweaks. Prefer doing small fixes in the main session over spawning. Max 1-2 subagents at a time. Subagents still read this file.
 - CI logs: download, then grep `FAIL |AssertionError|Error:` and section headers `== `; never read whole logs.
 - Read files by range/grep, not whole large files (`src/` files have very long lines).

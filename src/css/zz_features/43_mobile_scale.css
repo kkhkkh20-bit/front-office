@@ -1,0 +1,40 @@
+/* Mobile size scale (owner 12-02 "글자·버튼 크기 제각각"): one size for every control on phones.
+   Controls 14px text and 36px tall, body 13px, secondary 12px. Bottom tab bar, top progress button and icon-only buttons keep their own sizes */
+@media(max-width:700px){
+ #app .shell :is(input[type=search],input[type=text],input[type=number],select,textarea){font-size:14px!important;min-height:36px;padding:6px 9px}
+ #app .shell :is(.btn,.btn.small,.seg button,.itabs button,.subtabs button,.chips button,.menu-subs button,.ws-tab-row button){font-size:14px!important;min-height:36px!important;padding-top:6px!important;padding-bottom:6px!important;line-height:1.25;height:auto!important}
+ #app .shell .btn.block{min-height:40px!important}
+ #app .shell :is(.pill,.tag){font-size:12px}
+ #app .shell :is(.hi-i,.helpbtn){min-height:0!important}
+}
+/* FA final answer (cafe 12-02 마루마루쉐): the keep/drop buttons sit on top of the negotiation screen and stay in view while scrolling */
+.fa-final-decision{position:sticky;top:0;z-index:6}
+@media(max-width:700px){.fa-final-decision>p.small:not(.warn){display:none}.fa-final-decision .talk{display:flex;gap:6px;flex-wrap:wrap}.fa-final-decision .talk .btn{flex:1 1 auto}}
+/* manager candidate comparison table (02_work_tabs mgrCmpTable) */
+.mgr-cmp{margin:0 0 10px}.mgr-cmp td,.mgr-cmp th{padding:6px 8px;white-space:nowrap}.mgr-cmp .num{text-align:center;font-variant-numeric:tabular-nums}.mgr-cmp td.good{color:var(--good,#6fe39a)}.mgr-cmp td.bad{color:var(--bad,#ff7b7b)}
+/* manager comparison table on wide screens (cafe 12-02 리아네트: columns drifted from headers and the candidate cards below were squeezed) */
+.mgr-cmp{max-height:232px;overflow:auto}
+.mgr-cmp table{width:auto;min-width:0}
+.mgr-cmp th,.mgr-cmp td{text-align:center!important}
+.mgr-cmp th:first-child,.mgr-cmp td:first-child{text-align:left!important}
+.mgr-cmp th:last-child,.mgr-cmp td:last-child{text-align:right!important}
+/* owner 12-03: manager hiring = one candidate list + the chosen candidate (was a 232px table plus duplicate cards) */
+.mgr-md{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;align-items:start}
+.mgr-md .mgr-cmp{max-height:none;overflow:auto}.mgr-md .mgr-cmp table{width:100%}
+.mgr-md tr.mgr-row{cursor:pointer}.mgr-md tr.mgr-row:hover td{background:color-mix(in srgb,var(--team-hi,#c33) 8%,transparent)}
+.mgr-md tr.mgr-row.on td{background:color-mix(in srgb,var(--team-hi,#c33) 18%,transparent)}
+.mgr-md-r>.tcard{margin:0}.mpl-pick{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:6px 0}.mpl-pick .chips{display:flex;flex-wrap:wrap;gap:6px}
+@media(min-width:1100px){
+ .mgr-md{grid-template-columns:minmax(0,1.15fr) minmax(340px,1fr);height:calc(100dvh / var(--z,1) - 250px);min-height:300px}
+ .mgr-md>.mgr-md-l,.mgr-md>.mgr-md-r{height:100%;min-height:0;display:flex;flex-direction:column}
+ .mgr-md>.mgr-md-l>.mgr-cmp{flex:1;min-height:0}.mgr-md>.mgr-md-r{overflow:auto;overscroll-behavior:contain}
+}
+.mgr-md-h{margin:0 0 6px;align-items:center}
+/* owner 12-04: 감독 후보 카드 나열 */
+#app .mgr-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:10px;align-items:start}
+#app .mgr-cw{display:flex;flex-direction:column;gap:6px;min-width:0;padding:10px;border:1px solid var(--line,#ffffff1f);border-radius:8px;background:var(--panel2,#ffffff06)}
+#app .mgr-cw>.tcard{margin:0;border:0;padding:0;background:none}
+#app .mgr-cw .mgr-md-h{margin:0}
+#app .mgr-cards-h{margin:0 0 8px}
+@media(max-width:699px){#app .mgr-cards{grid-template-columns:1fr}}
+#app .mpl-pick>.chips{flex:1 1 0;min-width:0} /* 12-04: 받아 둘 약속 label sits inline with its chips (also inside the manager cards) */

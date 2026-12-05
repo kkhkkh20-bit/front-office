@@ -1,0 +1,10 @@
+/* Two-way player view (39d_two_way, owner 11-27) */
+.tw-bar{gap:8px;flex-wrap:wrap;margin:6px 0}
+.tw-bar .tw-seg button{min-width:88px}
+.tw-st{min-width:0;overflow-wrap:anywhere}
+.tw-card{max-width:100%;overflow:hidden}
+.tw-card .tw-core{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:6px;margin:8px 0}
+.tw-card .tw-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}
+.tw-card .tw-lines{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px;margin:8px 0}
+.tw-acts{gap:6px;flex-wrap:wrap;margin-top:6px}
+.tw-rec p{margin:2px 0}

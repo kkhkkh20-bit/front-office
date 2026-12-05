@@ -21,15 +21,25 @@ function trHintMargin(tid,give,get,cash,pk){ const e=evalTrade(tid,give,get,cash
    the hint (cafe 11-25 마스터쉐프: 6.9% of shown up/down hints disagreed with the bar on seeded worlds). Now bar delta == margin delta. */
 function trMoodRead(tid,e){ const t=team(tid), sd=1.2+Math.max(0,75-((t&&t.rel)??50))/10; return {x:e.gain-e.need+hn('tm'+tid,G.year)*sd,sd}; }
 function trMoodW(x){ return Math.round(clamp((x+14)/20,0.03,1)*100); }
+/* tier reader for one AI club: 'want' = how much it would value receiving p, 'stance' = how it feels about giving its own p. Shared by the two-club and three-way screens */
+function trHintTierFn(tid,kind){ const t=team(tid);
+  if(kind==='want'){ const I=interestKnown(tid)?aiInterest(tid):[]; return p=>trHintTier('want',tval(t,p,'in'),{hit:I.includes(p.id)}); }
+  const S=startersOf(tid), core=new Set(domestic(tid).filter(q=>!q.ys&&!q.aiListed).sort((a,b)=>ovr(b)-ovr(a)).slice(0,3).map(q=>q.id));
+  return p=>trHintTier('stance',tval(t,p,'out'),{listed:!!p.aiListed,core:core.has(p.id),starter:S.has(p.id)}); }
+/* three-way screen (16c/44b, cafe 11-27 랄프111112): tiers per AI club, no direction arrow (a player's destination can be either club).
+   our player: want tier from both AI clubs; an AI club's player: its own club's stance + the other AI club's want. Returns {id:[{tid,t}]} */
+function triHintsFor(a,b,ids){ if(!trHintOn()||a==null||b==null||!ids.length)return {}; const U=G.user, out={};
+  const F={}; const fn=(tid,k)=>F[tid+k]||(F[tid+k]=trHintTierFn(tid,k));
+  for(const tid of [a,b])trHintSafe(tid,()=>{ for(const id of ids){ const p=G.players[id]; if(!p)continue; const own=p.team===tid; if(p.team!==U&&p.team!==a&&p.team!==b)continue;
+    (out[id]=out[id]||[]).push({tid,t:own?fn(tid,'stance')(p):fn(tid,'want')(p),own}); } });
+  for(const id in out)out[id].sort((x,y)=>y.own-x.own); /* the selling club first */
+  return out; }
 /* hints for the given players (one side), current proposal {give,get,cash,pk}. Returns {id:{t,d}} */
 function trHintsFor(tid,side,ids,tr){ if(!trHintOn()||tid==null||tid===G.user||!ids.length)return {};
   const give=(tr&&tr.give)||[], get=(tr&&tr.get)||[], cash=(tr&&tr.cash)||0, pk=tr&&tr.pk; const t=team(tid);
   return trHintSafe(tid,()=>{ const out={}; const sel=side==='give'?give:get; const m0=trHintMargin(tid,give,get,cash,pk);
-    const I=side==='give'&&interestKnown(tid)?aiInterest(tid):[]; const S=side==='get'?startersOf(tid):null;
-    const core=side==='get'?new Set(domestic(tid).filter(q=>!q.ys&&!q.aiListed).sort((a,b)=>ovr(b)-ovr(a)).slice(0,3).map(q=>q.id)):null;
-    for(const id of ids){ const p=G.players[id]; if(!p)continue; let tier;
-      if(side==='give')tier=trHintTier('want',tval(t,p,'in'),{hit:I.includes(id)});
-      else tier=trHintTier('stance',tval(t,p,'out'),{listed:!!p.aiListed,core:core.has(id),starter:S.has(id)});
+    const tierOf=trHintTierFn(tid,side==='give'?'want':'stance');
+    for(const id of ids){ const p=G.players[id]; if(!p)continue; const tier=tierOf(p);
       const inn=sel.includes(id); const g2=side==='give'?(inn?give.filter(x=>x!==id):give.concat(id)):give, t2=side==='get'?(inn?get.filter(x=>x!==id):get.concat(id)):get;
       const m2=trHintMargin(tid,g2,t2,cash,pk); const d=inn?m0-m2:m2-m0;
       out[id]={t:tier,d:trHintTier('dir',d)}; }

@@ -8,7 +8,7 @@
  선임·재계약(+)·경질·교체(-), 같은 구단에서 함께 일함(+), 감독 아래 출전 기회(+/-), 멘토 지정(+). 해마다 0 쪽으로 돌아간다(gmRelYear와 같은 식: 최근에 만났을수록 덜).
  효과는 작게: AI끼리 트레이드 요구치(tradeNeed)가 친분을 따르고 아주 사이가 나쁘면 거래하지 않는다. 감독·코치를 뽑을 때 좋아하는 사람을 조금 더, 싫어하는 사람은 피한다.
  무작위는 relU(날짜·구단으로 고정)만 쓴다: 경기 난수 흐름을 건드리지 않는다 */
-const REL_CAP=1600, REL_LIKE=12;
+const REL_CAP=2400, REL_LIKE=12; /* 12-03: players join the graph (84c), cap raised from 1600 */
 /* 고정 균등 난수 [0,1): u01은 정규 잡음을 눌러 만든 값이라 확률 문턱(p)으로 쓰면 치우친다 */
 function relU(a,b){ let h=2166136261>>>0; const s=a+'|'+b; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619)>>>0; } h^=h>>>13; h=Math.imul(h,2246822507)>>>0; h=(h^(h>>>16))>>>0; return h/4294967296; }
 /* 사유 코드 → 카드에 보일 말. [주체 쪽에서 본 말, 상대 쪽에서 본 말, 좋은 일(1)/나쁜 일(-1)] */
@@ -48,7 +48,7 @@ const relTraitMul=g=>g&&g.trait==='loyal'?1.5:g&&g.trait==='hard'?.6:1;
 function relTalkCap(e0,d){ const v=e0?e0.v:0, cap=(GM_TALK_CAP-50)*2; return d<=0?d:v>=cap?0:Math.min(d,cap-v); }
 function relMeet(t,o,kind){ const a=relKeyOf(t.gm,'gm'), b=relKeyOf(o.gm,'gm'); if(!a||!b||t===o)return 0;if(kind==='meal'&&gmMealFunds(t.id)<10)return 0; const R0=G.rels||{}, pk=relPK(a,b); const e0=R0[pk]; const dim=relDim(e0?e0.v:0,1);
   if(kind==='meal'){ if(e0&&e0.m!=null&&G.day-e0.m<30)return 0; const u=relU('rmeal'+G.day,t.id*17+o.id); const base=3+Math.floor(u*3); /* ri(3,5)과 같은 폭 */
-    const d=relTalkCap(e0,Math.round(base*relTraitMul(o.gm)*dim)*2); /* 0~100 눈금(t.rel)의 값을 -100~100 눈금으로 */ const e=relAdd(a,b,d,'meal',null,true); e.m=G.day; t.cash=(t.cash||0)-10; /* 1천만 원: 우리 식사와 같은 비용 */ return d; }
+    const d=relTalkCap(e0,Math.round(base*relTraitMul(o.gm)*dim)*2); /* 0~100 눈금(t.rel)의 값을 -100~100 눈금으로 */ const e=relAdd(a,b,d,'meal',null,true); e.m=G.day; t.cash=(t.cash||0)-10; try{ b3Use(t.id,'o',10); }catch(e){} /* 19d: AI meals are a running cost too */ /* 1천만 원: 우리 식사와 같은 비용 */ return d; }
   if(e0&&e0.c!=null&&G.day-e0.c<14)return 0; const u=relU('rcall'+G.day,t.id*19+o.id); const tr=o.gm.trait; const d=relTalkCap(e0,Math.round(Math.max(0,(tr==='loyal'?2:1)*(1+Math.floor(u*2))-(tr==='hard'?1:0))*dim)*2); const e=relAdd(a,b,d,d>0?'call':null,null,true)||(relsG()[pk]={v:0,why:[],d:G.day});e.c=G.day; return d; }
 /* 매달 1일: AI 단장끼리 만난다. 의리파는 자주, 강경파는 드물게. 상대는 거의 고르게 고른다(친한 사이는 아주 조금 더): 가까운 둘만 매달 만나 저절로 더 가까워지지 않게 */
 function relNetMonth(){ if(!G.teams)return 0; const L=G.teams.filter(t=>t.id!==ME()&&t.gm&&!t.gm.interim); let n=0;
@@ -112,13 +112,14 @@ function relPlayYear(y){ for(const t of G.teams){ const rows=Object.values(G.pla
 function relMentorYear(){ for(const t of G.teams){ const M=t.id===G.user?G.mentor:((G.clubT||{})[t.id]||{}).mentor; if(!M||M.y!==G.year)continue; const v=G.players[M.id]; if(!v||v.team!==t.id)continue;
     for(const p of playersOf(t.id).filter(p=>p.age<=24&&!p.prospect).sort((a,b)=>b.pot-a.pot).slice(0,3))relAdd('pl:'+v.id,'pl:'+p.id,6,'men','pl:'+v.id); } }
 /* 크기 관리: 2년 넘게 그대로인 옅은 관계는 지우고, 상한을 넘으면 옅은 것부터 */
-function relPrune(){ const R0=relsG(); for(const k in R0){ const e=R0[k]; if(!e||!Number.isFinite(e.v)){ delete R0[k]; continue; } if(Math.abs(e.v)<5&&G.day-(e.d||0)>730)delete R0[k]; }
+function relPrune(){ const R0=relsG(); let W=null; try{ W=relWho(); }catch(e){} const gone=x=>!!W&&x.startsWith('pl:')&&!W.has(x); /* 12-03: a pair with a player nobody can show any more (not active, archived, OB or staff) goes after 2 idle years */
+  for(const k in R0){ const e=R0[k]; if(!e||!Number.isFinite(e.v)){ delete R0[k]; continue; } if(G.day-(e.d||0)>730){ const i=k.indexOf('|'); if(gone(k.slice(0,i))||gone(k.slice(i+1))){ delete R0[k]; continue; } } if(Math.abs(e.v)<5&&G.day-(e.d||0)>730)delete R0[k]; }
   const K=Object.keys(R0); if(K.length>REL_CAP){ K.sort((a,b)=>Math.abs(R0[a].v)-Math.abs(R0[b].v)||(R0[a].d||0)-(R0[b].d||0)); for(const k of K.slice(0,K.length-REL_CAP))delete R0[k]; } }
 function relsYear(){ if(!G.teams)return; const y=G.year; const R0=relsG();
   for(const k in R0){ const e=R0[k]; e.v=Math.round(e.v*relYearK(plIdle(e.d,/(^|\|)me(\||$)/.test(k)))*10)/10; } /* gmRelYear와 같은 식(마지막으로 바뀐 날부터 지난 날수)으로 0 쪽으로 */
   try{ relWorkYear(); }catch(e){} relSyncMe(); relPrune(); }
 /* 시즌 결산 직후(감독이 바뀌기 전): 출전 기회·멘토·트레이드 평가 */
-function relsSeason(y){ if(!G.teams||G.relSea===y)return; G.relSea=y; try{ relPlayYear(y); }catch(e){} try{ relMentorYear(); }catch(e){} try{ relTradeYear(y); }catch(e){} }
+function relsSeason(y){ if(!G.teams||G.relSea===y)return; G.relSea=y; try{ relPlayYear(y); }catch(e){} try{ relMentorYear(); }catch(e){} try{ relTradeYear(y); }catch(e){} try{ relMatesYear(y); }catch(e){} try{ bondSeason(y); }catch(e){} }
 function relsMonth(){ try{ relNetMonth(); }catch(e){} try{ gmInvMonth(); }catch(e){} relSyncMe(); }
 
 /* ----- 다른 구단 단장이 우리 단장을 부른다: 사이가 좋거나 거래하고 싶을 때 더 자주. 리그 전체에서 한 시즌 몇 번 ----- */
@@ -182,7 +183,7 @@ function relWho(){ const sig=relWhoSig(); if(_relWho&&_relWho.g===G&&_relWho.sig
     safe(()=>{ const m=G.mgr&&G.mgr[t.id]; if(m&&!m.interim)put(relKeyOf(m,'mgr'),{n:m.name,r:tshort(t.id)+' 감독',link:{a:'person',v:me?'mgr':'omgr:'+t.id}}); });
     safe(()=>{ for(const [role,c] of Object.entries(coachesOf(t.id)))if(c)put(relKeyOf(c,'coach'),{n:c.name,r:tshort(t.id)+' '+((CROLE[role]||{}).l||'코치'),link:{a:'person',v:me?'c:'+role:'oc:'+t.id+':'+role}}); });
     safe(()=>{ const S=me?G.scouts||[]:(G.lgStaff&&G.lgStaff[t.id]&&G.lgStaff[t.id].sc)||[]; for(const s of S)put(relKeyOf(s,'scout'),{n:s.name,r:tshort(t.id)+' 스카우트',link:{a:'person',v:me?'sc:'+s.id:'ost:sc:'+t.id+':'+s.id}}); }); }
-  put('me',{n:meName()||'우리 단장',r:G.unemp?'야인 단장':tshort(G.user)+' 단장 · 나',me:1});
+  put('me',{n:meName()||'우리 단장',r:G.unemp?'야인 단장':tshort(G.user)+' 단장 · 나',me:1,link:{a:'tab',v:'me'}});
   _relWho={g:G,sig,d:G.day,u:G.user,x:!!G.unemp,m:M}; return M; }
 /* 사유 한 마디: 좋아하는 쪽이면 좋은 일, 싫어하는 쪽이면 나쁜 일 중 가장 최근 것 */
 function relWhyWord(e,owner,other,pos){ const lo=owner<other?owner:other; const W=(e&&e.why)||[]; const pick=W.find(w=>REL_WHY[w[0]]&&(REL_WHY[w[0]][2]>0)===pos)||W.find(w=>REL_WHY[w[0]]); if(!pick)return pos?'가까운 사이':'껄끄러운 사이';
@@ -194,7 +195,8 @@ function relLikes(k,n){ n=n||3; if(!k)return {like:[],dis:[]}; const W=relWho(),
   if(k==='me'){ for(const o of relMeLiveKeys())if(!rows.some(r=>r.o===o)&&W.get(o))rows.push({o,e:R0[relPK('me',o)],v:relVal('me',o),who:W.get(o)}); }
   else if(!rows.some(r=>r.o==='me')&&relMeLive(k)!=null)rows.push({o:'me',e:R0[relPK('me',k)],v:relVal('me',k),who:W.get('me')});
   const mk=(r,pos)=>({k:r.o,n:r.who.n,r:r.who.r,w:relWhyWord(r.e,k,r.o,pos),link:r.who.link||null,me:!!r.who.me});
-  return {like:rows.filter(r=>r.v>=REL_LIKE).sort((x,y)=>y.v-x.v).slice(0,n).map(r=>mk(r,true)),dis:rows.filter(r=>r.v<=-REL_LIKE).sort((x,y)=>x.v-y.v).slice(0,n).map(r=>mk(r,false))}; }
+  let fam=[]; try{ fam=typeof famLikeRows==='function'?famLikeRows(k):[]; }catch(e){} /* family first (84d, owner 12-04) */
+  return {like:fam.concat(rows.filter(r=>r.v>=REL_LIKE&&!fam.some(f=>f.k===r.o)).sort((x,y)=>y.v-x.v).slice(0,Math.max(0,n-fam.length)).map(r=>mk(r,true))),dis:rows.filter(r=>r.v<=-REL_LIKE).sort((x,y)=>x.v-y.v).slice(0,n).map(r=>mk(r,false))}; }
 /* 인물 카드 키 → 사람(카드에 좋아하는·싫어하는 인물을 붙일 때) */
 function relCardPerson(k){ const P=String(k||'').split(':'), kind=P[0];
   try{ if(kind==='mgr')return {s:G.mgr[G.user],kind:'mgr'}; if(kind==='omgr')return {s:G.mgr[+P[1]],kind:'mgr'}; if(kind==='xmgr'){ const id=P.slice(1).join(':'); return {s:(G.mmarket||[]).find(x=>x.id===id)||(G.exMgr||[]).find(x=>x.id===id),kind:'mgr'}; }

@@ -55,7 +55,7 @@ function sntUserWhy(p){ const F=G.fa; if(G.unemp)return '단장으로 재임 중
   if(G.day-F.openDay<SNT_DAY)return `협상 시작 ${SNT_DAY}일 뒤부터 원소속 구단과 사인 앤 트레이드를 논의할 수 있습니다.`;
   if(Object.keys(F.ai[p.id]||{}).length)return '다른 구단(원소속 포함) 제안이 있는 선수라 원소속 구단이 사인 앤 트레이드에 응하지 않습니다.';
   const ng=F.neg&&F.neg[p.id]; if(ng&&ng.closed)return '우리와 협상을 접은 선수입니다.';
-  const k=sntUserTerms(p), b=faUserBlock(p,k); if(b)return b; if(k.ret>0&&(team(G.user).cash||0)<k.ret)return `원소속 구단에 줄 현금 ${money(k.ret)}이(가) 모자랍니다.`; return ''; }
+  const k=sntUserTerms(p), b=faUserBlock(p,{...k,snt:{from:p.faFrom,ret:k.ret}}); /* 실행(sntExec→faSignRun)과 같은 조건으로: 보상금 대신 현금 대가만 */ if(b)return b; if(k.ret>0&&(team(G.user).cash||0)<k.ret)return `원소속 구단에 줄 현금 ${money(k.ret)}이(가) 모자랍니다.`; return ''; }
 function sntAsk(id){ const p=G.players[id]; if(!p)return {ok:false,msg:'선수를 찾을 수 없습니다.'}; const why=sntUserWhy(p); if(why)return {ok:false,msg:why};
   const k=sntUserTerms(p), from=p.faFrom; if(!sntExec(p,k))return {ok:false,msg:'계약 조건이 맞지 않아 사인 앤 트레이드가 무산됐습니다.'};
   return {ok:true,msg:`사인 앤 트레이드 성사: ${tname(from)}이(가) ${p.name}과 ${k.years}년 연 ${money(k.annual)}에 계약해 우리 구단으로 보냈습니다. 현금 ${money(k.ret)}.`}; }

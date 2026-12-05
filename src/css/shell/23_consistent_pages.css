@@ -39,7 +39,7 @@ body #sheet .sheet.detail-page{position:relative;inset:auto;width:100%;max-width
 .pf-core-compact .pf-core-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
 .pf-core-compact .pf-core-cell{padding:4px 2px;border:0;background:var(--panel2)}
 .pf-core-compact .pf-core-cell>span{font-size:var(--ui-micro)}
-.pf-core-compact .pf-core-cell strong{font-size:19px}
+.pf-core-compact .pf-core-cell strong{font-size:20px}
 .pf-core-compact .pf-core-cell small{display:none}
 /* 목록의 공통 기준: 제목·필터·표, 선택한 한 사람의 상세로 이동. */
 .candidate-list,.roster-list{min-width:0}
@@ -73,7 +73,7 @@ body #sheet .sheet.detail-page{position:relative;inset:auto;width:100%;max-width
 .todo-rest{font-size:12px;padding:8px 0}.todo-rest>summary{cursor:pointer;color:var(--muted)}
 .manager-overview{display:grid;grid-template-columns:220px minmax(0,1fr) 330px;gap:14px;align-items:start}
 .manager-overview>.card{min-width:0;margin:0;padding:14px;display:block}
-.manager-overview h3{font-size:15px;margin:0 0 12px}.manager-overview h3:not(:first-child){margin-top:18px}
+.manager-overview h3{font-size:16px;margin:0 0 12px}.manager-overview h3:not(:first-child){margin-top:18px}
 .manager-bio>.av{width:70px;height:70px;margin-bottom:12px}
 .manager-overview .mabil{max-width:none}.manager-overview .msty{margin-bottom:18px}
 .manager-overview .manager-deals{flex-wrap:wrap;gap:6px;margin:14px 0}
@@ -82,7 +82,7 @@ body #sheet .sheet.detail-page{position:relative;inset:auto;width:100%;max-width
 .fd-position-list{display:none}
 @media(min-width:1100px){
   .fm1{height:46px;gap:6px;padding-inline:10px}
-  .fmm-b{font-size:14px;padding-inline:9px}
+  .fmm-b{font-size:13px;padding-inline:9px}
   .fm-i{width:28px;height:30px}.fm-r{gap:3px}.fm-date b{font-size:12px}.fm-date span{font-size:var(--ui-micro)}
   .fm1 .goset .continue{min-width:140px;min-height:35px}.fm1 .goset .step{min-height:35px}
   .fm2{height:29px}.fm2 .subtabs button{font-size:12px;padding:6px 12px}
@@ -110,7 +110,7 @@ body #sheet .sheet.detail-page{position:relative;inset:auto;width:100%;max-width
   .roster-navigation .seg button{font-size:12px;padding:6px 13px;min-height:30px}
   .roster-navigation .seg.itabs{margin:0}
   .roster-list.card{padding:10px 12px;margin:0}
-  .roster-list .roster-caption{margin-bottom:7px}.roster-caption h2.sec{font-size:15px}
+  .roster-list .roster-caption{margin-bottom:7px}.roster-caption h2.sec{font-size:16px}
   .roster-caption .small{font-size:var(--ui-micro)}
   .roster-list .seg.sm button,.roster-list .chips button,.roster-list .tc-i{padding:4px 8px;min-height:27px;font-size:var(--ui-caption)}
   .roster-list .rt td,.roster-list .rt th{font-size:12px;padding:6px 8px}
@@ -166,7 +166,7 @@ body #sheet .sheet.detail-page{position:relative;inset:auto;width:100%;max-width
   .detail-navigation{margin-inline:-12px;padding-inline:12px}.detail-navigation>span{font-size:var(--ui-micro)}
   .detail-page .sheet-head{margin-inline:-12px;padding-inline:12px}
   .detail-page .kv{grid-template-columns:100px minmax(0,1fr);font-size:12px;gap:6px 10px}
-  .pf-core-compact .pf-core-cell strong{font-size:18px}.pf-core-caption{display:block}
+  .pf-core-compact .pf-core-cell strong{font-size:16px}.pf-core-caption{display:block}
   .pf-core-caption>span{display:block;margin-top:3px}
   .roster-navigation{display:block}.roster-navigation .rseg{margin:8px 0}
   .roster-caption>.row>.small{display:none}
@@ -309,3 +309,28 @@ body .fx-g b{white-space:normal!important;word-break:break-all;overflow:visible!
 /* 정리 모드 육성선수 칸(카페 11-18): 몇 명이어도 위 추천 후보 카드와 같은 폭 */
 .trimc .trim-q{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 8px}#app .trimc .trim-q .btn.small.small.small{min-height:40px!important;white-space:nowrap}.trimc .trim-q .trim-qn{flex:1 1 240px;min-width:0}
 .trimc .trim-ys+.tgrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr))}.trimc .trim-ys{margin-top:12px}
+
+/* owner 11-30 (tabs "shake" when switching, first rows of uneven height and type): on PC every main tab starts its content at the same line,
+   the first tool row of 소식함·선수단·트레이드 is one 40px band with 13px text, and inner scroll areas keep their scrollbar gutter so the right edge never jumps. */
+@media(min-width:980px){
+ #app main.content{padding-top:12px}
+ #app .shell:has(.home-workspace) main.content{padding-top:12px;padding-bottom:4px}
+ #app main.content .ibx-bar :is(button,b,span,label){font-size:13px}
+ #app main.content .trade-task-tools{margin-top:0}
+ #app main.content :is(.ibx-bar,.roster-heading,.trade-task-tools){min-height:40px;align-items:center;font-size:13px;box-sizing:border-box}
+ #app main.content .roster-heading :is(b,.rcnt-h,.rcnt-dot){font-size:13px;line-height:20px}
+ #app main.content :is(.ws-scroll,.tw,.sf-tw){scrollbar-gutter:stable}
+}
+
+/* owner 11-30 (font sizes not organized): PC text moved onto the 12/13/16/20/24 scale (tools/measure-type-scale-1130.cjs lists what is left).
+   Chart SVG text and big display numbers (30px+) keep their own sizes. */
+@media(min-width:980px){
+ #app main.content :is(.fx-h b,.tc-h b,.scn-st b,.ops-med-heading em,.tcd-rec,.tc-g h3,.card>h3,.dh-eff b){font-size:16px}
+ #app main.content :is(.fence-seg .fc-b,.fx-fx span,.mtype b,.fvx-t .fvx-n,.tcd-r b,.tcd-r em,.scn-c b,.md-risk b,.psl-t b,.fx-vt b,.fence-l b,.fx-who b,.tf-ul li,.fvx-db p,.fvx-db b,.tcd-meta span,.tcd-meta b,.own-sum,.own-sum b,.fth-t b,.cafe-go span,.mt-door b){font-size:13px}
+ #app main.content :is(.am-sc,.am-sc .lnk,.ul-sc span,.ul-fl span){font-size:12px}
+ #app main.content :is(.fx-tro b,.ul-sc b.num,.spo-top b.num,.tc-top h2,.fvx-db h2){font-size:20px}
+ #app main.content :is(.ul-hero-t h2,.mt-door em){font-size:24px}
+}
+
+/* 11-30 owner: card titles never slant (tfBox puts the count in <em>, browsers italicize em) */
+.card :is(h2,h3)>em{font-style:normal;font-weight:500;color:var(--muted);font-size:13px;margin-left:6px}

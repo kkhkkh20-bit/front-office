@@ -78,6 +78,7 @@ function schDaily(){ if(!G.teams)return; const SL=schList(), o=dobj(G.day);
     if(!mk.some(k=>k.id===x.id))G.schOut=G.schOut.filter(y=>y!==x);
   }
   if(o.d===1)for(const p of Object.values(G.players)){ if(p.schR||p.prospect||!p.draft||p.draft.y<G.year-1)continue; p.schR=1; const S=schOf(p); if(S&&team(p.draft.tid))schAdd(S,5,p.draft.tid); } /* 지명 친분은 지금 소속이 아니라 지명한 구단이 받는다(검수 11-09e #14) */
+  try{ schRulesDaily(o); }catch(e){ console.error(e); } try{ schTieDaily(o); }catch(e){ console.error(e); } /* clinics, practice games, alumni visits (91c_school_ties) */ /* facilities, 7% league support, donations (91b_school_rules) */
   if(G.unemp)return;
   /* 스카우트 방문 친분은 매주 학교 방문(64_scout_obs obsVisitWeek)에서 모든 구단 같은 규칙으로 쌓는다. 예전 달마다 학교 두 곳을 고르던 난수 순서는 그대로 소비해 기존 세계(시드)의 진행이 바뀌지 않게 한다 */
   if(o.d===1)for(const s of (G.scouts||[]).filter(s=>(s.role||'am')==='am')){ const n=Object.values(SL).filter(S=>areaDef(S.area).reg===s.region).length; for(let i=0;i<2&&i<n;i++)R(); }
@@ -96,7 +97,7 @@ const schGave=(S,tid)=>!!S&&!!S.gy&&typeof S.gy==='object'&&S.gy[tid??G.user]===
 function schGift(n){ if(G.unemp)return '구단을 맡고 있지 않습니다.'; const S=schList()[n]; if(!S)return '학교가 없습니다.'; if(schGave(S))return `${n}에는 올해 이미 후원했습니다.`;
   schSponsor(S,G.user); try{ _dcc=null; }catch(e){} /* 스카우트 주장 캐시도 새로(검수 11-09e #24) */ ledgerMe('etc',10); return `${n} 야구부에 장비를 후원했습니다(${money(10)}). ${S.coach.name} 감독과 친분 ${schRelLbl(schRel(S))}.`; }
 /* 학교 친분이 평가 오차에 주는 배수(우리 구단만): 친분 0이면 1.08배, 100이면 0.92배, 귀띔받은 선수는 0.85배 더 */
-function schSdM(p,tid){ tid=tid??G.user; const S=p&&p.prospect&&p.school&&G.schools?G.schools[p.school]||null:null; /* 학교 목록을 여기서 만들지 않는다(난수 소비 없이, 저장·불러오기 결정성) */ if(!S)return 1; return clamp((1.08-schRel(S,tid)*.0016)*(schTipKnown(p,tid)?.85:1),.75,1.08); } /* 모든 구단 같은 식(스카우트 1단계) */
+function schSdM(p,tid){ tid=tid??G.user; const S=p&&p.prospect&&p.school&&G.schools?G.schools[p.school]||null:null; /* 학교 목록을 여기서 만들지 않는다(난수 소비 없이, 저장·불러오기 결정성) */ if(!S)return 1; return clamp((1.08-schRel(S,tid)*.0016)*(schTipKnown(p,tid)?.85:1)*(schFarmOn(S,tid)?.94:1),.75,1.08); } /* 모든 구단 같은 식(스카우트 1단계) */
 
 /* 권역 학교 한꺼번에 후원(카페 11-15: 하나씩 누르기 번거롭다). 학교마다 규칙은 schGift와 같다 */
 function schGiftTargets(area){ return Object.values(schList()).filter(S=>(area==='all'||S.area===area)&&!schGave(S)); }
@@ -110,9 +111,9 @@ function schGiftMany(area){ if(G.unemp)return '구단을 맡고 있지 않습니
 function schSponsor(S,tid){ if(!S.gy||typeof S.gy!=='object')S.gy={}; S.gy[tid]=G.year; schAdd(S,8,tid); const t=team(tid);
   if(t&&S.area===teamArea(tid)){ const k=t.spPop&&t.spPop.y===G.year?t.spPop:(t.spPop={y:G.year,v:0}); const d=Math.min(.0015,.01-k.v); if(d>0){ k.v+=d; t.pop=(t.pop||1)+d; } } }
 /* 후원 학교 겨울 성장 가산: 지난해나 올해 어느 구단이든 후원했으면 */
-function schSponGrow(n){ const S=(G.schools||{})[n]; if(!S||!S.gy||typeof S.gy!=='object')return 0; return Object.values(S.gy).some(y=>y>=G.year-1)?.12:0; }
+function schSponGrow(n){ const S=(G.schools||{})[n]; if(!S)return 0; if(schFarmAny(S))return SCH_FARM_G; if(!S.gy||typeof S.gy!=='object')return 0; return Object.values(S.gy).some(y=>y>=G.year-1)?.12:0; } /* pro farm support (91b) beats the plain gift */
 /* AI 구단: 4월 1일 연고 권역 고교를 형편만큼(운영 자금 5천만 원은 남긴다) 후보 많은 학교부터 후원한다 */
 function schAiSponsor(t){ const A0=areaDef(teamArea(t.id)); if(!A0||!G.schools)return 0; const cnt=n=>Object.values(amPipe().L).filter(e=>e.s===n).length; let n=0;
-  for(const name of [...A0.hs].sort((p,q)=>cnt(q)-cnt(p)||(p<q?-1:1))){ const S=G.schools[name]; if(!S||schGave(S,t.id)||(t.cash||0)<60)continue; ledger(t.id,'etc',10); schSponsor(S,t.id); n++; } return n; }
+  for(const name of [...A0.hs].sort((p,q)=>cnt(q)-cnt(p)||(p<q?-1:1))){ const S=G.schools[name]; if(!S||schGave(S,t.id)||(t.cash||0)<60)continue; ledger(t.id,'etc',10); schSponsor(S,t.id); n++; } try{ schAiFarm(t); }catch(e){} return n; }
 /* 후원 현황(화면): 그 구단이 올해 후원한 학교 수와 연고 권역 안 수 */
 function schSponSum(tid){ tid=tid??G.user; const L=Object.values(schList()).filter(S=>schGave(S,tid)); const home=teamArea(tid); return {n:L.length,home:L.filter(S=>S.area===home).length,homeAll:(areaDef(home)||{hs:[]}).hs.length}; }

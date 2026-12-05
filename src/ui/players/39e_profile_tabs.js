@@ -1,0 +1,118 @@
+/* ===== Player profile tabs (owner 11-27, FM-style): 역사 table, 보고서 frame, 계약 frame + actions menu, 일대기, and the 선수단 만족도 screen.
+ Text and rows come from the engine helpers in 31c_profile_story.js (deterministic, no main RNG). Knowledge limits: the report uses
+ scoutReport/scoutTraitRead (other clubs' players are estimates), mental ratings only for our own players; records are public. */
+const pfStarOf=v=>v==null||!isFinite(v)?'?':potStars(potStarN(v));
+function pfStatCells(p,r){ const h=r.h; const W=r.war!=null?r.war.toFixed(1):'-';
+  if(!h)return p.isP?'<td>-</td><td>-</td><td>-</td><td>-</td><td>-</td>':'<td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td>';
+  if(p.isP){ const e=pRate(h); return `<td>${h.g||0}</td><td>${ipStr(h.outs||0)}</td><td class="key">${h.outs?e.era.toFixed(2):'-'}</td><td>${h.w||0}-${h.l||0}-${h.sv||0}</td><td class="key">${W}</td>`; }
+  const b=bRate(h); return `<td>${h.g||0}</td><td>${h.pa||0}</td><td>${h.pa?fmt3(b.avg):'-'}</td><td>${h.hr||0}</td><td class="key">${h.pa?fmt3(b.ops):'-'}</td><td class="key">${W}</td>`; }
+function pfClubCell(r){ return r.t!=null&&G.teams[r.t]?`<span class="pfh-club">${badge(r.t,18)}<span>${esc(tshort(r.t,r.y))}</span></span>`:`<span class="pfh-club"><i class="pfh-nob" aria-hidden="true"></i><span>${esc(r.club||'-')}</span></span>`; }
+function pfHistTab(p){ const R=pfHistRows(p); if(!R.length)return '<section class="card"><p class="small muted keep">아직 기록이 없습니다.</p></section>';
+  const sel=UI.pfHy&&UI.pfHy.id===p.id?UI.pfHy.y:null;
+  const head=p.isP?'<th>경기</th><th>이닝</th><th class="key">ERA</th><th>승-패-세</th><th class="key">WAR</th>':'<th>경기</th><th>타석</th><th>타율</th><th>홈런</th><th class="key">OPS</th><th class="key">WAR</th>';
+  const body=R.map(r=>`<tr class="pfh-r${sel===r.y?' on':''}" data-a="pfHy" data-v="${p.id}:${r.y}" tabindex="0" title="${r.y}시즌 자세히"><td class="pfh-y">${esc(r.yl)}</td><td>${pfClubCell(r)}</td><td class="pfh-how">${r.how?`<b>${esc(r.how.k)}</b>${r.how.note?`<span>${esc(r.how.note)}</span>`:''}`:'<span class="muted">·</span>'}</td><td class="pfh-lg">${esc(r.lg)}${r.sm?' <span class="muted">(상무)</span>':''}${r.now?' <span class="muted">(올해)</span>':''}</td>${pfStatCells(p,r)}<td class="pfh-aw">${r.aw&&r.aw.length?r.aw.map(a=>`<span class="pfh-awp">${esc(a)}</span>`).join(''):''}${(r.ag||[]).map(a=>`<span class="pfh-awp pfh-ag" title="${esc(AGCL_TIP)}">${esc(a)}</span>`).join('')}</td></tr>`).join('');
+  const y=sel!=null?sel:null;
+  return `<section class="card pfh"><div class="row between"><h2 class="sec">역사</h2><span class="small muted">시즌을 누르면 그해 기록을 나눠 봅니다</span></div>
+   <div class="pfh-tw"><table class="pfh-t"><thead><tr><th>시즌</th><th>구단</th><th>정보</th><th>리그</th>${head}<th>수상</th></tr></thead><tbody>${body}</tbody>${pfTotFoot(p,R)}</table></div>
+   ${y!=null?pfSeasonBox(p,y):''}</section>`; }
+/* career totals under the season table: KBO 1군 and overseas leagues, summed from the same rows (render only, nothing stored) */
+function pfTotFoot(p,R){ const out=[]; const tot=(L,k,lg)=>{ if(!L.length)return; const h=Object.assign({},p.isP?ZP:ZB); for(const r of L)addTo(h,r.h); const ys=new Set(L.map(r=>r.y)).size, W=L.some(r=>r.war!=null)?sum(L.map(r=>r.war||0)):null, aw=k==='통산'?L.reduce((n,r)=>n+((r.aw||[]).length),0):0;
+    out.push(`<tr class="pfh-tot"><td class="pfh-y">${k}</td><td>${ys}시즌</td><td></td><td class="pfh-lg">${esc(lg)}</td>${pfStatCells(p,{h,war:W})}<td class="pfh-aw">${aw?`<span class="pfh-awp">수상 ${aw}</span>`:''}</td></tr>`); };
+  tot(R.filter(r=>r.kbo&&r.lg==='1군'&&r.h),'통산','1군'); tot(R.filter(r=>r.ovs&&r.h),'해외','해외 리그');
+  return out.length?`<tfoot>${out.join('')}</tfoot>`:''; }
+function pfSeasonBox(p,y){ const L=pfSeasonParts(p,y);
+  const row=x=>{ if(x.ev)return `<tr><td>${esc(x.k)}</td><td>대한민국</td><td colspan="${p.isP?5:6}">${x.ev.map(esc).join(' · ')}</td></tr>`;
+    return `<tr><td>${esc(x.k)}</td><td>${x.t!=null&&G.teams[x.t]?pfClubCell({t:x.t,y}):esc(x.club||'-')}</td>${pfStatCells(p,{h:x.h,war:x.war})}</tr>`; };
+  const head=p.isP?'<th>경기</th><th>이닝</th><th>ERA</th><th>승-패-세</th><th>WAR</th>':'<th>경기</th><th>타석</th><th>타율</th><th>홈런</th><th>OPS</th><th>WAR</th>';
+  return `<div class="pfh-sea"><div class="row between"><h3>${y}시즌 자세히</h3><button class="tc-i" data-a="pfHy" data-v="${p.id}:x">닫기</button></div>${L.length?`<div class="pfh-tw"><table class="pfh-t pfh-st"><thead><tr><th>구분</th><th>구단</th>${head}</tr></thead><tbody>${L.map(row).join('')}</tbody></table></div>`:'<p class="small muted keep">이 시즌에는 경기 기록이 없습니다.</p>'}</div>`; }
+/* ---------- 보고서 ---------- */
+function pfProCon(p,rp){ const pro=[], con=[], own=p.team===G.user&&!G.unemp, show=!hideOvr(p);
+  if(show)for(const t of rp.tools||[]){ const l=TOOLK[t.k]; if(t.cur>=60)pro.push(t.k==='sta'||t.k==='vit'?'체력이 좋음':`${l}이(가) 뛰어남`); else if(t.cur<45)con.push(t.k==='sta'||t.k==='vit'?'체력이 약함':`${l}이(가) 약함`); }
+  if(own){ const m=mentalRt(p), c=consRt(p); if(m>=62)pro.push('큰 경기에 강함'); else if(m<=38)con.push('압박감에 약함'); if(c>=62)pro.push('기복이 적음'); else if(c<=38)con.push('기복이 큼'); }
+  try{ const st=scoutTraitRead(p); if(st)for(const x of st.L){ const good=x.k==='pro'?/성실/.test(x.t)&&!/않|들쭉/.test(x.t):x.k==='temp'?/흔들리지|무던/.test(x.t):x.k==='inj'?/튼튼/.test(x.t):x.k==='amb'?/욕심/.test(x.t):false; (good?pro:con).push(x.t); } }catch(e){}
+  if(p.injOut>0){ let n=''; try{ n=injNow(p); }catch(e){} con.unshift(`부상 중${n?' · '+n:''}`); }
+  if((p.injHist||[]).filter(i=>(i.days||0)>=120).length)con.push('큰 부상 이력');
+  const ps=Object.values(p.psY||{}).map(h=>h&&h.isP==null?h:psSide(h,!!p.isP)).filter(Boolean); /* main side only (two-way rows keep the other side in h.tw, review #38) */ if(ps.length){ const t={}; for(const h of ps)for(const k in h)if(typeof h[k]==='number')t[k]=(t[k]||0)+h[k];
+    if(!p.isP&&(t.pa||0)>=20){ const o=bRate(t).ops; if(o>=.85)pro.push('가을야구에 강함'); else if(o<.6)con.push('가을야구에서 약했음'); }
+    if(p.isP&&(t.outs||0)>=30){ const e=pRate(t).era; if(e<=2.8)pro.push('가을야구에 강함'); else if(e>=5.5)con.push('가을야구에서 약했음'); } }
+  if(own){ const D=yrDelta(p); if(D&&D.x>=3)pro.push('최근 1년 크게 성장'); else if(D&&D.x<=-3)con.push('최근 1년 능력 하락'); else if(p.age>=26&&p.age<=30&&D&&D.x<=0&&potGapEst(p)>=3)con.push('성장 정체'); }
+  if(p.age>=34)con.push('노쇠 우려');
+  if(!p.isP)try{ if(subsOf(p).length>=2)pro.push('여러 포지션 소화'); }catch(e){}
+  try{ if(p.team!=null&&teamLeaders(p.team).includes(p))pro.push(team(p.team).cap===p.id?'주장 · 팀 리더':'팀 리더'); }catch(e){}
+  return {pro:[...new Set(pro)].slice(0,6),con:[...new Set(con)].slice(0,6)}; }
+function pfPosCmp(p){ const own=G.unemp?null:G.user; if(own==null)return ''; const grp=q=>q.isP?(String(posLabel(q)).includes('선발')?'SP':'RP'):q.pos;
+  const g=grp(p), L=playersOf(own).filter(q=>!q.prospect&&!(q.joinY>G.year)&&q.isP===p.isP&&(p.isP?grp(q)===g:q.pos===p.pos||subsOf(q).includes(p.pos)));
+  if(p.team!==own)L.push(p); const sc=q=>{ try{ return rpOwnView(q,scoutReport(q)); }catch(e){ return null; } };
+  const R=L.map(q=>({q,rp:sc(q)})).filter(x=>x.rp).sort((a,b)=>(b.rp.cur??0)-(a.rp.cur??0)||a.q.id-b.q.id).slice(0,9); if(!R.some(x=>x.q===p)){ const me=sc(p); if(me)R.push({q:p,rp:me}); }
+  const lab=p.isP?(g==='SP'?'선발 투수':'불펜 투수'):POSK[p.pos]||posLabel(p);
+  return `<section class="card pfr-cmp"><h3>포지션 비교 · ${esc(lab)}${p.team!==own?' <span class="small muted">우리 선수단과 비교</span>':''}</h3><div class="pfr-cmp-l">${R.map(({q,rp})=>`<button class="pfr-cmp-r${q===p?' on':''}" data-a="player" data-v="${q.id}"${q===p?' aria-current="true"':''}><span class="nm">${esc(q.name)}${q.team!==own?' <span class="small muted">(이 선수)</span>':''}</span><span class="small muted">${q.age}세</span><span class="pfr-st" title="현재 능력">${pfStarOf(rp.cur)}</span><span class="pfr-st pot" title="잠재력">${rp.ofp!=null?potStars(potTierP(rp,q).st):'?'}</span></button>`).join('')}</div><p class="small muted keep">왼쪽 별은 현재 능력, 오른쪽 별은 잠재력(스카우트 추정)입니다.</p></section>`; }
+function pfReportTab(p){ let rp; try{ rp=rpOwnView(p,scoutReport(p)); }catch(e){ rp=null; } if(!rp)return '<section class="card"><p class="small muted keep">평가 자료가 없습니다.</p></section>';
+  const V=pfVerdict(p,rp), T=rp.ofp!=null?potTierP(rp,p):null, PC=pfProCon(p,rp); let role=''; try{ role=squadRole(p); }catch(e){}
+  const li=(L,c)=>L.length?`<ul class="pfr-pc ${c}">${L.map(t=>`<li><i aria-hidden="true">${c==='pro'?'+':'−'}</i><span>${esc(t)}</span></li>`).join('')}</ul>`:'<p class="small muted keep">눈에 띄는 항목이 없습니다.</p>';
+  return `<div class="pfr"><section class="card pfr-head"><div class="pfr-vd ${V.c}">${esc(V.t)}</div><div class="small muted">${esc(rp.who||'스카우트')} · 정확도 ${esc(rp.conf||'-')}</div>
+   <div class="pfr-stars"><div><span class="pfr-k">현재 능력</span>${hideOvr(p)&&rp.cur==null?'?':pfStarOf(rp.cur)}<span class="pfr-tx">${rp.cur!=null?esc(curBand(rp.cur)):'판단 불가'}</span></div><div><span class="pfr-k">잠재력</span>${T?potStars(T.st):'?'}<span class="pfr-tx">${T?esc(T.l):'담당 스카우트가 없어 판단할 수 없습니다'}</span></div></div></section>
+   <div class="pfr-grid"><section class="card"><h3>장점</h3>${li(PC.pro,'pro')}</section><section class="card"><h3>단점</h3>${li(PC.con,'con')}</section>
+   <section class="card pfr-role"><h3>역할 · 포지션</h3><dl class="pfr-kv"><dt>최적 역할</dt><dd>${rp.role?esc(rp.role):'판단 불가'}</dd><dt>지금 역할</dt><dd>${esc(role||'-')}</dd><dt>포지션</dt><dd>${esc(posLabel(p))}${!p.isP&&subsOf(p).length?` (${subsOf(p).map(k=>POSK[k]||k).join('·')} 가능)`:''}</dd><dt>유형</dt><dd>${esc(rp.arch||'-')}</dd></dl></section>
+   ${p.prospect||p.fdPool?'':pfPosCmp(p)}</div></div>`; }
+/* ---------- 계약 frame + actions menu ---------- */
+function pfPayShare(p){ if(p.team==null)return null; const tot=sum(playersOf(p.team).filter(q=>!(q.joinY>G.year)).map(q=>q.sal||0)); return tot?Math.round((p.sal||0)/tot*1000)/10:null; }
+function pfCtMenu(p){ if(p.team!==G.user||G.unemp||p.joinY>G.year)return '';
+  const it=(l,a,why,v)=>why?`<li class="off"><button disabled aria-disabled="true">${esc(l)}</button><span class="small muted">${esc(why)}</span></li>`:`<li><button data-a="${a}" data-v="${v??p.id}">${esc(l)}</button></li>`;
+  let ag=null; try{ ag=hasAgent(p)?agentOf(p):null; }catch(e){}
+  const exW=canExtend(p)?'':(extWhy(p)||'지금은 연장 협상 대상이 아닙니다.');
+  const salOn=typeof autoOn==='function'&&autoOn('sal');
+  const rc=relCost(p);
+  return `<details class="pfc-menu" data-k="pfcMenu"${UI.open&&UI.open.pfcMenu?' open':''}><summary>계약 업무</summary><ul>
+   ${it('계약 협상 시작(연장)','pfExt',exW)}
+   ${it(ag?`에이전트와 논의 · ${ag.name}`:'에이전트와 논의','person',ag?'':'에이전트가 없는 선수입니다. 구단과 직접 협상합니다.',ag?'agt:'+ag.id:'')}
+   ${p.foreign?it('연봉 협상 운영팀 위임','handOff','외국인 선수 재계약은 외국인 시장에서 다룹니다.'):it(salOn?'연봉 협상 위임 끄기(단장 직접)':'국내 연봉 협상 운영팀 위임',salOn?'takeBack':'handOff','','sal')}
+   ${it(`방출(웨이버 공시)${rc.tot?` · 정산 ${money(rc.tot)}`:''}`,'pfRel','')}
+   ${it('상호 해지','pfMut','선수와 합의해 계약을 해지하는 제도는 없습니다. 방출하면 남은 연봉을 정산하고 웨이버에 공시합니다.')}
+  </ul></details>`; }
+function pfContractFrame(p){ const sh=pfPayShare(p); let ag=null; try{ ag=hasAgent(p)?agentOf(p):null; }catch(e){}
+  const ends=p.foreign?ctSeason():p.faC?ctSeason()+Math.max(1,p.yrs)-1:ctSeason();
+  return `<section class="card pf-ct-kv pfc"><div class="row between"><div class="eyebrow">연봉·계약</div>${pfCtMenu(p)}</div>
+   <div class="pfc-top"><div><span>계약 만료</span><b>${ends}시즌</b></div><div><span>팀 연봉 대비</span><b>${sh!=null?sh+'%':'-'}</b></div><div><span>에이전트</span><b>${ag?esc(ag.name):'없음'}</b></div></div>
+   ${ctKvHtml(p)}</section>`; }
+/* ---------- 일대기 ---------- */
+const PF_BIO_K={origin:'출신',entry:'입단',debut:'데뷔',peak:'전성기',mile:'이정표',move:'이적',abroad:'해외',nt:'국가대표',award:'수상·우승',body:'부상·병역',now:'현재',arch:'기록 보관'};
+function pfBioTab(p){ const B=pfBio(p); return `<section class="card pfb"><h2 class="sec">일대기</h2>${B.length?B.map(x=>`<div class="pfb-p${x.k==='arch'?' arch':''}"><span class="pfb-k">${PF_BIO_K[x.k]||''}</span><p>${esc(x.t)}</p></div>`).join(''):'<p class="small muted keep">아직 남길 이야기가 없습니다.</p>'}<p class="small muted keep">선수 기록·이적·수상·부상·병역 기록으로 자동 작성합니다.</p></section>`; }
+/* ---------- 선수단 만족도 (roster > 만족도) ---------- */
+/* hover reasons (owner 11-27): each cell's title lists why — mood items of that category (moraleList), playing time vs expectation, open grievances */
+function satWhy(p){ let M=[]; try{ M=moraleList(p)||[]; }catch(e){} const g=p.grv||{}, txt=L=>L.length?L.map(x=>(x.v>0?'＋ ':x.v<0?'－ ':'· ')+x.t).join('\n'):'';
+  const by=keys=>M.filter(x=>keys.includes(x.k)).slice(0,5); const W={};
+  W.mor=txt(M.slice(0,6))||'최근 기분에 영향을 준 일이 없습니다';
+  W.trn=txt(by(PF_SAT_K.trn))||'훈련 환경에 특별한 불만이나 칭찬이 없습니다';
+  W.pay=[txt(by(PF_SAT_K.pay)),p.hold?'· 연봉 미계약 상태입니다':'',(g.sal||0)>=2?'· 연봉에 대한 불만이 쌓여 있습니다':''].filter(Boolean).join('\n')||'대우에 특별한 의견이 없습니다';
+  W.club=[txt(by(PF_SAT_K.club)),(p.treq&&!p.treq.done)?'· 이적을 요청했습니다':'',(g.prom||0)>=4?'· 지켜지지 않은 약속에 실망했습니다':''].filter(Boolean).join('\n')||'구단에 특별한 의견이 없습니다';
+  W.mgr=[txt(by(PF_SAT_K.mgr)),(g.crit||0)>=4?'· 감독의 공개 비판에 서운합니다':'',(g.demo||0)>=4?'· 2군 강등에 불만입니다':''].filter(Boolean).join('\n')||'감독에 특별한 의견이 없습니다';
+  let I=null; try{ I=sqInfo(p); }catch(e){} W.pt=p.injOut>0?'부상으로 쉬고 있습니다':milServing(p)?'군 복무 중입니다':I&&I.share!=null?`기대 출전 ${Math.round(I.exp)}% · 실제 ${Math.round(I.share)}%${(g.pt||0)>=1?`\n출전 불만이 쌓이는 중입니다`:''}`:'아직 출전 기록이 부족합니다';
+  const top=M.filter(x=>x.v).sort((a,b)=>Math.abs(b.v)-Math.abs(a.v)).slice(0,4); W.all=txt(top)||'특별히 기쁘거나 서운한 일이 없습니다'; return W; }
+function satView(){ if(G.unemp)return ''; const tid=G.user, M=pfHier(tid), L=pfSquad(tid); const c=clubChem(tid);
+  const cell=(x,w)=>`<td${w?` title="${esc(w)}"`:''}><span class="sat-c ${x[1]||'mid'}"${w?` aria-label="${esc(x[0]+': '+w)}"`:''}>${esc(x[0])}</span></td>`;
+  const grp=[0,1,2,3].map(k=>({k,L:L.filter(q=>M.get(q.id)===k).sort((a,b)=>(b.isP?0:1)-(a.isP?0:1)||ovr(b)-ovr(a)||a.id-b.id)})).filter(g=>g.L.length);
+  const row=q=>{ const S=pfSat(q), W=satWhy(q); return `<tr class="sat-r" data-a="player" data-v="${q.id}" tabindex="0"><td class="sat-nm"><b>${esc(q.name)}</b><span class="small muted">${esc(posLabel(q))} · ${q.age}세</span></td><td class="sat-pr">${S.prom.length?S.prom.map(t=>`<span class="pill">${esc(t)}</span>`).join(''):'<span class="muted">-</span>'}</td>${cell(S.mor,W.mor)}${cell(S.trn,W.trn)}${cell(S.pay,W.pay)}${cell(S.club,W.club)}${cell(S.mgr,W.mgr)}${cell(S.pt,W.pt)}${cell(S.all,W.all)}</tr>`; };
+  const bad=L.filter(q=>{ try{ return sqGrade(q)>=2; }catch(e){ return false; } }).length;
+  return `<section class="card sat"><div class="row between sat-h"><h2 class="sec">선수단 만족도</h2><div class="row" style="gap:8px"><span class="small">라커룸 분위기</span>${chemLine(tid)}${bad?`<span class="pill warn">불만 ${bad}명</span>`:''}</div></div>
+   <div class="sat-tw"><table class="sat-t"><thead><tr><th>선수</th><th>약속</th><th>사기</th><th>훈련</th><th>대우</th><th>구단</th><th>감독</th><th>출전 시간</th><th>종합 만족도</th></tr></thead>
+   ${grp.map(g=>`<tbody><tr class="sat-g"><th colspan="9">${PF_HIER_L[g.k]} <span class="small muted">${g.L.length}명</span></th></tr>${g.L.map(row).join('')}</tbody>`).join('')}</table></div>
+   <p class="small muted keep">팀 리더는 주장과 선수단이 따르는 고참, 영향력은 리더십·함께한 시즌·선수단 위치·나이·연봉으로 정합니다. 칸에 마우스를 올리면 그렇게 느끼는 이유가 나옵니다. 줄을 누르면 선수 화면이 열립니다.</p></section>`; }
+Object.assign(A,{
+  pfHy(v){ const [id,y]=String(v).split(':'); UI.pfHy=y==='x'||(UI.pfHy&&UI.pfHy.id===+id&&UI.pfHy.y===+y)?null:{id:+id,y:+y}; renderSheet(); },
+  pfExt(){ if(UI.open)UI.open.pfcMenu=false; A.jump('ext'); },
+  pfRel(v){ if(UI.open)UI.open.pfcMenu=false; A.relAsk(v); setTimeout(()=>{ const b=document.querySelector('#sheet [data-a="release"]'); if(b)b.scrollIntoView({block:'center'}); },0); },
+  pfMut(){} });
+/* 최근 경기별 기록 (cafe 11-28 뤼롱): last 15 1군 games, newest first, from p.gl (02_records glAdd). Public record, so every club's player shows it. */
+function gameLogCard(p){ if(p.prospect||p.fdPool)return ''; const L=glRecent(p,15); const md=d=>{ const o=dobj(d); return `${o.m}월 ${o.d}일`; };
+  const row=r=>{ const t=glText(p,r), o=glOpp(p,r); const opp=o!=null&&G.teams[o]?`<span class="pgl-op">vs ${badge(o,14)}${esc(tshort(o,G.year))}</span>`:'<span class="pgl-op muted">-</span>';
+    const tag=t.dec?`<b class="pgl-dec d${r[10]}">${t.dec}</b>`:t.gs?'<span class="pgl-gs">선발</span>':'';
+    return `<li class="pgl-r"><span class="pgl-d">${md(r[0])}</span>${opp}<span class="pgl-m">${esc(t.main)}${t.extra?` <span class="muted">(${esc(t.extra)})</span>`:''}</span>${tag}</li>`; };
+  return `<section class="card pgl"><div class="row between"><h3>최근 경기별 기록</h3><span class="small muted">1군 · 최근 ${L.length}경기</span></div>${L.length?`<ul class="pgl-l">${L.map(row).join('')}</ul>`:'<p class="small muted keep">올해 1군 출장 기록이 아직 없습니다.</p>'}</section>`; }
+/* 인기(스타성)·유니폼 판매 (cafe 11-28, 19c_merch_players): popularity is public, so every club's player shows it. */
+function plPopCard(p){ if(p.prospect||p.fdPool||p.team==null)return ''; const P=plPopParts(p); if(!P)return '';
+  let rk=null; try{ const L=merchSplit(p.team,10000); const i=L.findIndex(x=>x.p===p); if(i>=0)rk={i:i+1,n:L.length,sh:L[i].sh}; }catch(e){}
+  const H=(p.mchH||[]).slice().reverse(), ch=(y,v)=>{ const pv=mchOf(p,y-1); return pv>0?` <span class="${v>=pv?'good':'bad'}">${v>=pv?'+':''}${Math.round((v/pv-1)*100)}%</span>`:''; };
+  return `<section class="card ppop"><div class="row between"><h3>인기·유니폼 판매</h3><span class="small muted">성적과 별개인 스타성</span></div>
+   <div class="ppop-top"><b class="ppop-v num">${P.v}</b><span>${esc(popWord(P.v))}</span>${rk?`<span class="small">${esc(tshort(p.team))} 유니폼 판매 예상 ${rk.i}위 / ${rk.n}명 · 비중 ${Math.round(rk.sh*100)}%</span>`:''}</div>
+   ${P.parts.length?`<div class="ppop-f">${P.parts.map(([k,v])=>`<span class="pill${v>0?' good':v<0?' bad':''}">${esc(k)} ${v>0?'+':''}${v}</span>`).join('')}</div>`:''}
+   ${H.length?`<p class="small">${H.map(([y,v])=>`${y} 판매 ${money(v)}${ch(y,v)}`).join(' · ')}</p>`:'<p class="small muted keep">시즌 결산 뒤 선수별 판매액이 기록됩니다.</p>'}</section>`; }

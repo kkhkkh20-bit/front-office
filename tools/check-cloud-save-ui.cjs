@@ -14,7 +14,7 @@ function fakeR2(){ const m=new Map(); return { m,
   async delete(k){ for(const x of [].concat(k))m.delete(x); },
   async list({prefix=''}={}){ return {objects:[...m.keys()].filter(k=>k.startsWith(prefix)).map(key=>({key})),truncated:false}; } }; }
 (async()=>{ if(!hasSqlite){ console.log('node:sqlite 없음(노드 22.5 이상 필요): 건너뜀'); return; }
- const {handle}=await import(path.join(root,'worker/index.js')); const server=await startHtmlServer(path.join(root,'index.html')); let b;
+ const {handle}=await import(require('url').pathToFileURL(path.join(root,'worker/index.js')).href); /* Windows: absolute paths must be file:// URLs */ const server=await startHtmlServer(path.join(root,'index.html')); let b;
  const env={DB:makeD1(),CUP_ADMIN:'s3cret'}, calls=[]; let ipN=1;
  const route=ip=>async r=>{ const q=r.request(), h=Object.assign({},q.headers(),{'cf-connecting-ip':ip}), body=['POST','PUT','DELETE'].includes(q.method())?q.postDataBuffer()||undefined:undefined;
    const res=await handle(new Request(q.url(),{method:q.method(),headers:h,body}),env); calls.push(q.method()+' '+new URL(q.url()).pathname+' '+res.status); await r.fulfill({status:res.status,headers:Object.fromEntries(res.headers),body:Buffer.from(await res.arrayBuffer())}); };

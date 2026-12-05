@@ -8,7 +8,7 @@
 .ibx-tabs button.on{color:var(--ink);border-bottom-color:var(--team-hi,#4fa3ff);font-weight:600}
 .ibx-tabs button i{font-style:normal;font-size:var(--ui-caption);font-weight:600;min-width:18px;padding:0 5px;line-height:17px;border-radius:9px;background:#ffffff14;color:var(--ink);text-align:center}
 .ibx-tabs button.hot i{background:var(--warn);color:#1a1405}
-.ibx-meta{display:flex;align-items:center;gap:12px;font-size:12px;color:var(--muted);padding:6px 0}
+.ibx-meta{display:flex;align-items:center;gap:12px;font-size:12px;color:var(--muted);padding:6px 0;flex-wrap:wrap}.ibx-meta>.ibx-fwrap{margin:0}.ibx-meta>.ibx-fwrap[open]{flex-basis:100%}
 .ibx-meta b{color:var(--ink)}
 .ibx-meta .lnk{font-size:12px}
 .ibx-key{font-size:var(--ui-caption);color:var(--dim);border:1px solid var(--line);border-radius:3px;padding:1px 6px;cursor:help}
@@ -28,7 +28,7 @@
 .ibr-top{display:flex;align-items:center;gap:6px;min-width:0}
 .ibr-from{font-size:12px;font-weight:500;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .ibr-d{margin-left:auto;font-size:var(--ui-caption);color:var(--dim);flex:none}
-.ibr-s{font-size:13.5px;line-height:1.35;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ibr-s{font-size:13px;line-height:1.35;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ibr-tag{flex:none;font-size:var(--ui-micro);font-weight:600;color:var(--warn);border:1px solid #e3b44c55;border-radius:2px;padding:0 4px;line-height:15px}
 /* 안 읽음: 굵은 글씨 + 왼쪽 점 하나로만 표시 */
 .ibr.unread .ibr-s{color:var(--ink);font-weight:600}
@@ -41,7 +41,7 @@
 .ibm{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:18px 20px 20px;display:grid;gap:14px;min-width:0}
 .ibm.unread,.ibm.rdm{border-left:1px solid var(--line)}
 .ibm-h{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:start;padding-bottom:14px;border-bottom:1px solid var(--line)}
-.ibm-h>.av{width:44px;height:44px;font-size:15px}
+.ibm-h>.av{width:44px;height:44px;font-size:16px}
 .ibm-t{display:grid;gap:4px;min-width:0}
 .ibm-from{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
 .ibm-from b{color:var(--ink);font-weight:600}
@@ -49,7 +49,7 @@
 .ibm-d{font-size:12px;color:var(--dim)}
 .ibm-nav{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--dim);white-space:nowrap}
 .ibm-nav .btn{min-width:32px;padding:4px 8px}
-.ibm .mailbody{display:block;max-width:none;font-size:14.5px;line-height:1.75;color:#d6dee5}
+.ibm .mailbody{display:block;max-width:none;font-size:13px;line-height:1.75;color:#d6dee5}
 /* 사용자 11-17 "수신함을 제대로 풀로 못채우는것 같은데 글자가": 본문을 68자 폭으로 묶지 않고 읽기 칸 전체를 쓴다 */
 .ibm .mailbody p{margin:0 0 .7em}.ibm .mailbody p:last-child{margin:0}
 .ibm-acts{display:flex;gap:8px;flex-wrap:wrap}
@@ -67,7 +67,7 @@
 .ibx-mback{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px}
 @media (max-width:979px){
   .ibx-bar{margin:0 -4px 10px}
-  .ibx-tabs button{padding:10px 10px 9px;font-size:13.5px}
+  .ibx-tabs button{padding:10px 10px 9px;font-size:13px}
   .ibx-meta{width:100%;justify-content:space-between;padding:4px 4px 8px}
   .ibr{padding:11px 12px 11px 10px}
   .ibm{padding:14px 14px 16px}
@@ -120,7 +120,7 @@ button.ibx-day{display:flex;align-items:center;gap:6px;width:100%;text-align:lef
 @keyframes ibFlash{0%{box-shadow:inset 0 0 0 2px var(--team-hi,#4fa3ff),0 0 14px color-mix(in srgb,var(--team-hi,#4fa3ff) 60%,transparent)}100%{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--team-hi,#4fa3ff) 55%,transparent)}}
 @media (prefers-reduced-motion:reduce){ .ibr.flash{animation:none} }
 
-.ibx-up{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:3;border:1px solid var(--acc,#3d8bfd);background:#0f1720;color:#fff;border-radius:999px;padding:5px 12px;font:600 12px inherit;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.4)}
+.ibx-up{position:absolute;top:46px;left:50%;transform:translateX(-50%);z-index:3;border:1px solid var(--acc,#3d8bfd);background:#0f1720;color:#fff;border-radius:999px;padding:5px 12px;font:600 12px inherit;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.4)}
 .ibx-ur b{color:var(--acc,#3d8bfd)}
 .ibr:not(.unread) .ibr-s{color:var(--mut,#8b97a3)}
 /* 고른 줄은 무채색으로(파란색은 안 읽음·확인 필요에만), 끝난 일은 흐리게(사용자 2026-11-01 22:58) */
@@ -137,12 +137,12 @@ button.ibx-day{display:flex;align-items:center;gap:6px;width:100%;text-align:lef
   .ibs-face .av,.ibs-face .av.big{width:120px;height:120px;font-size:34px;border:0;background:none}.ibs-from b{font-size:16px}.ibs-from span{font-size:12px;color:var(--muted)}
   .ibx-fm{display:block;height:100%;min-height:0}
   .ibx-fm>.ibm{height:100%;box-sizing:border-box;margin:0;display:flex;flex-direction:column;gap:12px;overflow:auto;scrollbar-width:thin;padding:18px 24px 14px;background:var(--panel);border:1px solid var(--line);border-radius:4px}
-  .ibx-fm .ibm-h{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:start;padding:0 0 10px;border-bottom:1px solid var(--line)}
-  .ibx-fm .ibm-h>.av,.ibx-fm .ibm-h>.ob-av{display:none}
+  .ibx-fm .ibm-h{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 16px;align-items:start;padding:0 0 10px;border-bottom:1px solid var(--line)}
+  .ibx-fm .ibm-h>.av,.ibx-fm .ibm-h>.ob-av{width:64px;height:64px;border-radius:8px;font-size:20px}
   .ibx-fm .ibm-from{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--team-hi,#4fa3ff)}.ibx-fm .ibm-from b{font-weight:600}
   .ibx-fm .ibm-s{font-size:26px;line-height:1.3;margin:2px 0 0}
   .ibx-fm .ibm-d{font-size:12px;color:var(--muted)}
-  .ibx-fm .mailbody{font-size:15px;line-height:1.75;max-width:none}
+  .ibx-fm .mailbody{font-size:16px;line-height:1.75;max-width:none}
   .ibx-fm .ibm-acts{margin-top:auto;padding-top:10px;display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
   .ibx-fm .ibm-acts .btn{border-radius:16px;padding-inline:16px}
   /* 문서 안 자료 칸: 상자 대신 얇은 구분선과 제목, 남는 폭을 칸으로 나눠 채운다 */
@@ -155,7 +155,7 @@ button.ibx-day{display:flex;align-items:center;gap:6px;width:100%;text-align:lef
 @media(min-width:1100px){
   /* 자료 칸은 본문 바로 아래에서 남은 높이를 채우고, 행동 버튼은 문서 맨 아래 오른쪽 */
   .ibx-fm>.ibm>.ibd-att{order:5;flex:1 0 auto;align-content:stretch}
-  .ibx-fm>.ibm>.ibm-acts{order:9;margin-top:0;position:sticky;bottom:0;z-index:2;padding-block:8px;background:var(--panel,#151a20)} /* 노트북 높이에서도 자료 칸 밑으로 숨지 않게 문서 아래에 붙인다 */
+  .ibx-fm>.ibm>.ibm-acts{order:9;margin-top:0;position:sticky;bottom:-14px;margin-bottom:-14px;z-index:2;padding:10px 0;background:var(--panel,#151a20);border-top:1px solid var(--line);box-shadow:0 -8px 12px -8px rgba(0,0,0,.5)} /* owner 12-01: .ibm 아래 여백(14px)만큼 내려 붙여 버튼 줄 밑으로 글자가 비치지 않게 */ /* 노트북 높이에서도 자료 칸 밑으로 숨지 않게 문서 아래에 붙인다 */
   .ibx-fm>.ibm>.ibm-res{order:8}
 }
 /* 소식 종류별 자료(19b_inbox_att.js): 순위표·수비 배치·상대 구단·자리별 순위·여론 막대·예산. PC·휴대폰 같은 자료 */
@@ -164,10 +164,10 @@ button.ibx-day{display:flex;align-items:center;gap:6px;width:100%;text-align:lef
   .ibd-sec{padding:12px 14px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:6px;min-width:0}.ibd-sec:first-child{border-left:0;padding-left:0}
   .ibd-sec.ibd-wide{grid-column:span 2}
   .ibd-sec h3{margin:0 0 4px;font-size:13px;color:var(--team-hi,#4fa3ff)}
-  .ibd-pl{display:flex;gap:12px;align-items:center}.ibd-pl .av{width:72px;height:72px}.ibd-pl b{display:block;font-size:17px}.ibd-pl span{font-size:12px;color:var(--muted)}
+  .ibd-pl{display:flex;gap:12px;align-items:center}.ibd-pl .av{width:72px;height:72px}.ibd-pl b{display:block;font-size:16px}.ibd-pl span{font-size:12px;color:var(--muted)}
   .ibd-key{display:flex;gap:14px;margin-top:6px}.ibd-key span{font-size:12px;color:var(--muted)}.ibd-key b{display:inline;font:700 20px var(--f-num);color:var(--ink);margin-left:4px}
   .ibd-core{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin-top:6px}.ibd-core>div{display:grid;justify-items:center;padding:4px 0;border-top:2px solid var(--line)}.ibd-core span{font-size:var(--ui-caption);color:var(--muted)}.ibd-core b{font:700 20px var(--f-num)}
-  .ibd-core b.rg{font-size:15px;white-space:nowrap}.ibd-key .ibd-rg{margin-left:4px;font:500 12px var(--f-num);color:var(--muted)}.ibd-resid{margin:4px 0 0} /* 추정 범위(선수 정보와 같은 숫자) */
+  .ibd-core b.rg{font-size:16px;white-space:nowrap}.ibd-key .ibd-rg{margin-left:4px;font:500 12px var(--f-num);color:var(--muted)}.ibd-resid{margin:4px 0 0} /* 추정 범위(선수 정보와 같은 숫자) */
   .ibd-bars>div{display:grid;grid-template-columns:44px minmax(0,1fr) 40px;gap:6px;align-items:center;font-size:12px;padding:2px 0}.ibd-bars span{color:var(--muted)}.ibd-bars i{display:block;height:8px;border-radius:2px;background:var(--team-hi,#4fa3ff)}.ibd-bars b{text-align:right;font-family:var(--f-num)}
   .ibd-sec .pf-fact{display:flex;justify-content:space-between;gap:8px;font-size:12px;padding:4px 0;border-bottom:1px solid var(--line)}.ibd-sec .pf-fact span{color:var(--muted);flex:none}.ibd-sec .pf-fact b{text-align:right;font-weight:600}
   .ibd-sec>.btn{align-self:flex-start;margin-top:4px}
@@ -202,7 +202,7 @@ button.ibx-day{display:flex;align-items:center;gap:6px;width:100%;text-align:lef
 @media all{
   .ibd-sec.trp,.ibd-sec.trp:first-child{grid-column:1/-1;padding:12px 0 14px;border-left:0;gap:10px}
   .trp-h{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;padding-bottom:8px;border-bottom:2px solid var(--team-hi,#4fa3ff)}
-  .trp-h h3{margin:2px 0 0!important;font-size:17px!important;color:var(--ink)!important}.trp-k{font-size:var(--ui-caption);color:var(--team-hi,#4fa3ff);font-weight:600}
+  .trp-h h3{margin:2px 0 0!important;font-size:16px!important;color:var(--ink)!important}.trp-k{font-size:var(--ui-caption);color:var(--team-hi,#4fa3ff);font-weight:600}
   .trp-h dl{display:flex;gap:16px;margin:0;flex-wrap:wrap}.trp-h dl div{display:grid}.trp-h dt{font-size:var(--ui-caption);color:var(--muted)}.trp-h dd{margin:0;font-size:12px;font-weight:600}
   .trp h4{margin:0 0 4px!important;font-size:12px!important;color:var(--ink)!important}.trp h4 em{font-style:normal;font-weight:400;color:var(--muted);margin-left:4px}
   .trp-sum ul,.trp-chk ul{margin:0;padding-left:18px;font-size:13px;line-height:1.6}.trp-chk p,.trp-none{margin:0;font-size:12px;color:var(--muted)}
@@ -255,9 +255,19 @@ button.ibx-day{display:flex;align-items:center;gap:6px;width:100%;text-align:lef
 
 /* Put the league's current game in the formerly empty reader, while selected mail remains a document. */
 .ibx-read>.ps-main{height:100%;display:flex;flex-direction:column;min-height:0;overflow:auto;scrollbar-width:thin}.ibx-read>.ps-main>.ps-main-match{flex:1;align-content:center}.ibx-read>.ps-main>.ps-main-title{min-height:165px}
-.inbox-workspace>.ps-main{flex:none;margin:0 0 10px}.inbox-workspace>.ps-main .ps-main-match{padding-block:12px;gap:8px}.inbox-workspace>.ps-main .ps-main-round{font-size:18px}.inbox-workspace>.ps-main .ps-main-team{display:flex;gap:5px;justify-content:center}.inbox-workspace>.ps-main .ps-main-team .badge{width:28px;height:28px}.inbox-workspace>.ps-main .ps-main-team b{font-size:14px}.inbox-workspace>.ps-main .ps-main-score{font-size:22px}.inbox-workspace>.ps-main .ps-main-title{min-height:112px;padding:14px 16px}.inbox-workspace>.ps-main .ps-main-title strong{font-size:20px}
+.inbox-workspace>.ps-main{flex:none;margin:0 0 10px}.inbox-workspace>.ps-main .ps-main-match{padding-block:12px;gap:8px}.inbox-workspace>.ps-main .ps-main-round{font-size:16px}.inbox-workspace>.ps-main .ps-main-team{display:flex;gap:5px;justify-content:center}.inbox-workspace>.ps-main .ps-main-team .badge{width:28px;height:28px}.inbox-workspace>.ps-main .ps-main-team b{font-size:13px}.inbox-workspace>.ps-main .ps-main-score{font-size:20px}.inbox-workspace>.ps-main .ps-main-title{min-height:112px;padding:14px 16px}.inbox-workspace>.ps-main .ps-main-title strong{font-size:20px}
 @media(min-width:1100px){.ibx-read:has(>.ps-main){overflow:hidden}}
 
 .ibx-read>.ps-main:not(:has(.ps-match-photo)){height:auto;align-self:start}.ibx-read>.ps-main:not(:has(.ps-match-photo))>.ps-main-match{flex:none;align-content:start}
 
-@media(min-width:1100px) and (max-height:720px){.ibx-read>.ps-main>.ps-main-title{min-height:100px;padding:14px 18px;box-sizing:border-box}.ibx-read>.ps-main .ps-main-title strong{font-size:21px}.ibx-read>.ps-main>.ps-main-match{padding:12px 18px;gap:7px}.ibx-read>.ps-main .ps-main-round{font-size:19px}.ibx-read>.ps-main .ps-main-team>.badge{width:38px;height:38px}.ibx-read>.ps-main .ps-main-team b{font-size:15px}.ibx-read>.ps-main .ps-main-score{font-size:26px}.ibx-read>.ps-main .ps-main-match>footer{padding-top:7px}}
+@media(min-width:1100px) and (max-height:720px){.ibx-read>.ps-main>.ps-main-title{min-height:100px;padding:14px 18px;box-sizing:border-box}.ibx-read>.ps-main .ps-main-title strong{font-size:20px}.ibx-read>.ps-main>.ps-main-match{padding:12px 18px;gap:7px}.ibx-read>.ps-main .ps-main-round{font-size:20px}.ibx-read>.ps-main .ps-main-team>.badge{width:38px;height:38px}.ibx-read>.ps-main .ps-main-team b{font-size:16px}.ibx-read>.ps-main .ps-main-score{font-size:26px}.ibx-read>.ps-main .ps-main-match>footer{padding-top:7px}}
+
+/* owner 12-04: 소식함 옵션 ▾ at the top-right of the list (no tool line above it) */
+.ibx-lw{position:relative}.ibx-opt{position:absolute;top:4px;right:6px;z-index:3;height:26px;padding:0 8px;border:1px solid var(--line,#ffffff22);border-radius:13px;background:var(--panel,#1b2229);color:var(--muted,#9aa7b4);font-size:12px;cursor:pointer;white-space:nowrap}.ibx-opt.on{color:var(--ink,#e8ecf3);border-color:var(--team-hi,#4fa3ff)}.ibx-opt .sec-dd::after{content:'\25BE';margin-left:3px;font-style:normal}
+.ibx-empty{position:relative}
+.sec-menu>.sec-mh{padding:6px 12px 2px;font-size:11px;color:var(--muted,#9aa7b4);border-top:1px solid var(--line,#ffffff1a);margin-top:4px}.sec-menu>.sec-mh:first-child{border-top:0;margin-top:0}
+/* cafe 12-04 (휴대폰 소식함 스크롤이 안 됨): 목록 묶음(.ibx-lw)이 높이 제한 없이 늘어나 main이 잘렸다. 휴대폰에서는 소식함 화면 자체가 스크롤된다 */
+@media(max-width:699px){#app main.content.inbox-workspace>.ibx-lw{flex:1 1 auto;min-height:0;overflow:hidden;display:flex;flex-direction:column}#app main.content.inbox-workspace>.ibx-lw>.ibx-list{flex:1 1 auto;min-height:0;height:auto;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}}
+
+/* review 12-05: the absolute 옵션 button covered the first header line of the list ("224건 · 확인할…"); keep that line clear of it */
+.ibx-lw>.ibx-list>:first-child{padding-right:76px}

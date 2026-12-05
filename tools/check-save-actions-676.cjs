@@ -1,6 +1,6 @@
 /* 저장 동작의 확정·실패·다른 탭 확인 회귀: 실제 UI 동작+SaveStore 테스트 어댑터. */
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const root=process.env.SAVE_ACTION_ROOT||path.resolve(__dirname,'..'),rd=f=>fs.readFileSync(path.join(root,f),'utf8');
+const root=process.env.SAVE_ACTION_ROOT||path.resolve(__dirname,'..'),rd=f=>require('./lib/src-read.cjs').readAbs(path.join(root,f));
 const SRC=[rd('src/ui/runtime/00_core.js'),'SaveStore.use(__impl);',rd('src/ui/shell/01_layout.js'),'render=function(){};',rd('src/ui/actions/40_actions.js')].join('\n;\n');
 const store=new Map(),big=new Map(),H={hold:null,fail:false,quota:null};
 const impl={name:'676-test',get:k=>store.get(k)??null,set:(k,v)=>{if(H.quota?.(k))throw Error('quota');store.set(k,String(v));},remove:k=>store.delete(k),keys:()=>[...store.keys()],usage:()=>0,big:{ok:()=>true,put:(n,v)=>new Promise((res,rej)=>{const run=()=>H.fail?rej(Error('idb write failed')):(big.set(n,v),res());H.hold?H.hold.push(run):queueMicrotask(run);}),read:async n=>big.get(n),drop:async n=>{big.delete(n);},keys:async()=>[...big.keys()]}};

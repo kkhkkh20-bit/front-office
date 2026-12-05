@@ -9,13 +9,22 @@ function fillRoster(tid,min){
 const AI_YS_MAX=YS_MAX;
 function trimRoster(tid,max){
   let ps=playersOf(tid).filter(p=>!p.foreign&&!p.ys); const out=[]; max=(max||ROSTER_MAX)-(rosterN(tid)-ps.length); /* 정원은 rosterN과 같은 기준(국가대표 차출 포함, 부상 대체를 둔 재활 외국인 제외, 검수 11-09zx) */ const ysCap=tid===ME()?YS_MAX:AI_YS_MAX;
-  const keep=p=>keepScore(p)+(team(tid).mode==='contend'?(p.age>=26?1:0):(p.age<=24?1:0));
+  const keep=p=>relKeep(p)+(team(tid).mode==='contend'?(p.age>=26?1:0):(p.age<=24?1:0));
   while(ps.length>max){ ps.sort((a,b)=>keep(a)-keep(b)); const p=ps.shift(); out.push(p); if(p.age<=24&&ysOk(p)&&p.pot-ovr(p)>=8&&ysN(tid)<ysCap){ ysSet(p); } /* 사용자와 같은 전환 조건(다음 시즌 계약 선수 제외, 검수 11-07) */ else { const c=relCost(p).tot; if(c>0)ledger(tid,'rel',c); /* 다른 방출과 같은 기준(ME): 야인 기간 전 구단 정리분이 우리 장부(G.spend)로 새지 않게(AI 규칙 동등 11-19) */ /* 일반 방출과 같은 잔여 연봉 정산(검수 11-05: AI가 계약 부담을 공짜로 없앴다) */ if(relGoFree(p))toFree(p,`${tname(tid)}에서 방출`,c); else retireOut(p,`${tname(tid)}에서 방출된 뒤 은퇴`); } }
   return out;
 }
+/* owner 11-30: users cut low-ceiling, low-overall players on a schedule; AI clubs now do the same. Every week an AI club over ROSTER_MAX-AI_ROOM releases up to 3 players
+   from its bottom 12 by relKeep who are 24+ with no growth left (pot <= overall+3, or 30+), signed before last season and cheap to cut (release cost <= 2억).
+   Same release accounting as trimRoster. Keeps room for trades, waivers and imports. No RNG; off in world build. */
+const AI_ROOM=6;
+function aiDeadwood(tid){ if(WORLD_BUILD||tid===ME()||period()==='post')return 0; let n=Math.min(3,rosterN(tid)-(ROSTER_MAX-AI_ROOM)); if(n<=0)return 0;
+  const all=domestic(tid).filter(p=>!p.ys).sort((a,b)=>relKeep(a)-relKeep(b)||a.id-b.id), low=new Set(all.slice(0,12).map(p=>p.id));
+  const C=all.filter(p=>low.has(p.id)&&!(p.joinY>=G.year-1)&&!milServing(p)&&p.age>=24&&(p.age>=30||p.pot<=ovr(p)+3)&&relCost(p).tot<=200); let k=0;
+  for(const p of C.slice(0,n)){ const c=relCost(p).tot; if(c>0)ledger(tid,'rel',c); if(relGoFree(p))toFree(p,`${tname(tid)}에서 방출`,c); else retireOut(p,`${tname(tid)}에서 방출된 뒤 은퇴`); k++; }
+  return k; }
 /* AI 구단 겨울 정리: 육성선수는 25세가 넘거나 한도를 넘으면 내보낸다(실제 구단도 해마다 10명 안팎을 정리한다).
    정식 선수는 newYear에서 우리와 같은 정원(68명)까지 줄이고, 시즌 중 군 제대로 늘어나는 몫만 남겨 둔다 */
-function aiYsPrune(tid){ if(tid===ME())return 0; const ys=ysList(tid).filter(p=>!p.foreign).sort((a,b)=>keepScore(b)-keepScore(a)); let n=0; /* 한도는 ysN과 같은 명단으로 센다(내년 합류 포함, 군보류 제외) */
+function aiYsPrune(tid){ if(tid===ME())return 0; const ys=ysList(tid).filter(p=>!p.foreign).sort((a,b)=>relKeep(b)-relKeep(a)); let n=0; /* 한도는 ysN과 같은 명단으로 센다(내년 합류 포함, 군보류 제외) */
   const fresh=p=>p.tryS&&p.tryS.tid===tid&&p.tryS.y>=G.year-1; /* 지난겨울 트라이아웃·미지명으로 데려온 선수는 한 시즌은 본다(계약하자마자 새해에 내보내지 않게) */
   ys.forEach((p,i)=>{ if(i>=AI_YS_MAX||!fresh(p)&&(p.age>=26||p.pot<=ovr(p)+2)){ if(p.age<=33&&ovr(p)>=30)toFree(p,`${tname(tid)}에서 방출(육성선수 정리)`); else retireOut(p,`${tname(tid)}에서 방출된 뒤 은퇴`); n++; } }); return n; }
 /* 스카우트 특기: 투수 감별·타자 감별은 그 유형 선수를 볼 때 능력이 한 단계 높다. 경력은 성격 묘사용 */
@@ -26,11 +35,13 @@ function scSd(sc,p){ if(!sc)return SCOUT_SD[0]*netSdM(p); const b=sc.spec&&p&&((
 /* 스카우트 업무: 아마추어(지역) · 프로(지역 연고 구단) · 해외(나라) 중 하나를 맡는다. 바꾸면 30일 적응 기간 동안 능력이 1 낮다. */
 const SCOUT_MAX=8;
 /* 스카우트 한도: 피칭·타격 랩(데이터 시설) 4단계부터 1명, 6단계에 1명 더(커뮤니티 요청 11-07) */
+function scCount(){ return (G.scouts||[]).filter(s=>!s.nat).length; } /* 정원에 드는 스카우트: 현지 계약 스카우트(s.nat, 35h)는 따로(owner 12-01) */
 function scoutMax(){ const l=typeof facOf==='function'?facOf('lab'):0; return SCOUT_MAX+(l>=4?1:0)+(l>=6?1:0); }
 const SROLE={am:'아마추어',pro:'프로',intl:'해외'};
-function effSkill(s){ return Math.max(1,s.skill-(G.day-(s.since??-999)<30?1:0)); }
-function scoutOf(role,key){ const s=G.scouts.filter(x=>(x.role||'am')===role&&x.region===key).sort((a,b)=>effSkill(b)-effSkill(a))[0]; return s?Object.assign({},s,{skill:effSkill(s)}):null; }
-function assignScout(id,role,key){ const s=G.scouts.find(x=>x.id===id); if(!s)return; if(!SROLE[role]||(role==='intl'&&!IREG[key]))return '지원하지 않는 배치입니다.'; /* 값 검사를 먼저 해 기존 담당을 잃지 않게(검수 11-07) */ if((s.role||'am')===role&&s.region===key)return; staffAttach(s,'scout');s.role=role; s.region=key; s.since=G.day; delete s.trip; try{obsFocusFix(G.user);}catch(e){} addLog(`${s.name} 스카우트를 ${SROLE[role]} ${role==='intl'?IREG[key].l:key} 담당으로 바꿨습니다.`); }
+function effSkill(s){ const r=s.role||'am', dom=r!=='intl'; let b=0; if(dom&&!s.nat&&!(WORLD_BUILD>0)&&REG.includes(s.region))try{ if(scFam(s,s.region)>=SC_FAM_HI)b=1; }catch(e){} /* 지역 이해도 75 이상 +1(35h) */
+  return Math.max(1,Math.min(5,s.skill+b)-(G.day-(s.since??-999)<30?1:0)-(s.nat&&dom?1:0)); } /* 현지인 스카우트(35h)는 국내 임무에서 -1 */
+function scoutOf(role,key){ const fam=x=>{ try{ return scFam(x,x.region); }catch(e){ return 0; } }; const s=G.scouts.filter(x=>(x.role||'am')===role&&x.region===key).sort((a,b)=>effSkill(b)-effSkill(a)||fam(b)-fam(a))[0]; return s?Object.assign({},s,{skill:effSkill(s)}):null; }
+function assignScout(id,role,key){ const s=G.scouts.find(x=>x.id===id); if(!s)return; if(!SROLE[role]||(role==='intl'&&!IREG[key]))return '지원하지 않는 배치입니다.'; /* 값 검사를 먼저 해 기존 담당을 잃지 않게(검수 11-07) */ if((s.role||'am')===role&&s.region===key)return; if(s.nat&&(role!=='intl'||key!==s.nat))return '현지 계약 스카우트는 그 나라 리그만 맡습니다.'; /* 팀장 위임 배치도 현지 스카우트를 옮기지 않는다(owner 12-01) */ staffAttach(s,'scout');try{ scFamBank(s); }catch(e){} s.role=role; s.region=key; s.since=G.day; delete s.lg; delete s.half; delete s.hd; delete s.hp; /* 지역을 옮기면 예전 리그·동서 표시는 지운다 */ if(role==='intl'&&!(WORLD_BUILD>0))try{ const L0=(SB_LG[key]||[])[0]; if(L0&&WK_HALF[L0]){ const tk=new Set(G.scouts.filter(x=>x!==s&&x.role==='intl'&&x.region===key&&x.half&&sbLg(x)===L0).map(x=>x.half)); s.lg=L0; s.half=tk.has('E')&&!tk.has('W')?'W':'E'; } }catch(e){} /* 미국으로 새로 보내면 한쪽(동부·서부)을 맡는다: 쪽 없음(양쪽 그대로)은 나누기 전에 배치한 스카우트만. 배치판·팀장이 바로 다시 정한다 */ delete s.trip; try{obsFocusFix(G.user);}catch(e){} addLog(`${s.name} 스카우트를 ${SROLE[role]} ${role==='intl'?IREG[key].l:key} 담당으로 바꿨습니다.`); }
 function scoutLoad(){ const c={}; for(const s of G.scouts)c[(s.role||'am')+':'+s.region]=(c[(s.role||'am')+':'+s.region]||0)+1; return c; }
 /* 스카우트 후보 12명. 매달 일부가 다른 구단으로 가고 새 후보가 들어온다 */
 const SC_MKT=12; function scSkillRoll(){ return clamp(Math.round(N(2.45,1.0)),1,5); }
@@ -49,11 +60,11 @@ function updateModes(){ const rs=G.teams.map(t=>({id:t.id,r:teamRating(t.id)})).
     const rk=(i+1)*10/G.teams.length; aiPlanSet(t,aiPlanChoose({rk,rkL:rk,age:28,cash:t.cash||0,owner:t.owner,tr:gmTrait(t.id),mid:false},null,0,true),'',true); }); }
 /* AI 운영 방향: win 우승 도전(연봉을 상한 근처까지 실제 전력으로), next 내년 도전(25~30세 주전급·유망주), rebuild 리빌딩(유망주, 비싼 베테랑 정리). mode(contend/rebuild)를 잘게 나눈 것 */
 function stanceOf(t){ return t.mode==='rebuild'?'rebuild':t.stance||'win'; }
-function supportCap(t){ return t.indie?0:Math.max(0,Math.round(16000*ecoIdx(sponSeason())*ownershipSupportPct(t,sponSeason())/100*(.5+t.trust/100)*(1+((austOn(t)||{}).d||0)))-(t.supCut&&t.supCut.y===sponSeason()?t.supCut.amt:0)-(t.ownCut&&t.ownCut.y===sponSeason()?t.ownCut.amt:0))+(t.grant&&t.grant.y===sponSeason()?t.grant.amt:0)+(t.supBoost&&t.supBoost.y===sponSeason()?t.supBoost.amt:0); } /* 재정 성과 증액(supBoost, 19_budget): 신뢰와 무관하게 지난 결산 흑자만큼 */ /* 지원금은 그 시즌 몫(결산 뒤 겨울에 받으면 다음 시즌) */ /* 쌓인 현금이 많으면 그만큼 지원 한도가 줄어든다(supCut) */
+function supportCap(t){ return t.indie?0:Math.max(0,Math.round(16000*ecoIdx(sponSeason())*ownershipSupportPct(t,sponSeason())/100*(.5+t.trust/100)*(1+((austOn(t)||{}).d||0))*pcSupMul(t)*pcStrMul(t))-(t.supCut&&t.supCut.y===sponSeason()?t.supCut.amt:0)-(t.ownCut&&t.ownCut.y===sponSeason()?t.ownCut.amt:0))+(t.grant&&t.grant.y===sponSeason()?t.grant.amt:0)+(t.supBoost&&t.supBoost.y===sponSeason()?t.supBoost.amt:0); } /* pcStrMul: parent-company strength grade (19b_fin_report, owner 11-26) */ /* 재정 성과 증액(supBoost, 19_budget): 신뢰와 무관하게 지난 결산 흑자만큼 */ /* 지원금은 그 시즌 몫(결산 뒤 겨울에 받으면 다음 시즌) */ /* 쌓인 현금이 많으면 그만큼 지원 한도가 줄어든다(supCut) */
 /* 상한 초과 제재(2025년 개정 규정): 1회 초과분 30%, 2회 연속 50%, 3회 연속 100% + 다음 해 1라운드 지명권 9단계 하락 */
 /* 경쟁균형세(KBO 2025-09 개정, 2026~): 초과분 1회 30%·2회 연속 50%·3회 연속 100% + 3회 연속이면 다음 해 1라운드 지명 9단계 하락.
    AI 구단의 상한 감각: 지난해 넘은 구단은 2회 연속을 피하려고 더 아낀다(실제로 초과 다음 해 FA 영입을 포기한 사례가 있다). 가끔 한 구단은 세금을 감수하고 우승에 올인한다 */
-function aiCapMul(t){ if(!t||t.id===ME())return 1; if(t.allIn===sponSeason())return t.capOver>=2?1.02:1.12; return t.capOver>=1?.97:1; }
+function aiCapMul(t){ if(!t||t.id===ME())return 1; const pc=pcCapMul(t); /* parent-company event (19_budget, owner 11-26) */ if(t.allIn===sponSeason())return (t.capOver>=2?1.02:1.12)*pc; return (t.capOver>=1?.97:1)*pc; }
 /* FA 시장이 열릴 때 올인 구단을 고른다: 구단주가 우승형·현금 여유·전력 상위·최근 3년 올인 없음·연속 초과 2회 미만. 한 해 한 구단(독주 구단이 있으면 두 구단까지) */
 function allInPick(){ const sy=sponSeason(); const ord=(G.last&&G.last.order)||[]; const rk=id=>{ const i=ord.findIndex(o=>(o.tid??o)===id); return i<0?6:i+1; };
   /* 독주 견제(86b_dynasty): 한 구단이 달아나면 상위권 경쟁 구단이, 자리가 위태로운 단장은 빚을 져서라도 올인한다(한 해 두 구단까지). 독주 구단 자신은 올인하지 않는다 */
@@ -75,7 +86,7 @@ function capTaxEst(over,tid=G.user){ const n=((team(tid)||{}).capOver||0)+1; ret
    같은 해 같은 건의 결재 결과는 고정(다시 올려도 결과가 바뀌지 않는다. 금액을 줄이면 가능성이 올라간다). 독립구단은 결재 없이 투자사 현금으로 세금을 낸다(capOverOwner·tradeOwnerCheck와 같게) */
 const CAP_SMALL=.02;
 /* 경쟁균형세 규칙 한 줄 설명(화면 ⓘ). 소프트캡: 넘길 수 있고, 넘긴 만큼 세금·지명 불이익 */
-function capRuleTxt(tid=G.user){ const t=team(tid)||{}; return `경쟁균형세 상한은 넘길 수 있는 상한(소프트캡)입니다. 시즌 결산 때 상위 40명 연봉이 상한을 넘으면 초과분의 30%(1회)·50%(2회 연속)·100%(3회 연속)를 야구발전기금으로 내고, 3회 연속이면 다음 해 1라운드 지명 순서가 9단계 밀립니다.${t.indie?'':` 상한을 더 넘기는 영입·트레이드는 구단주 결재가 필요합니다. 한 건에 상한의 2% 안쪽으로 더 넘기면 승인되고, 그보다 크면 구단주 성향·신뢰에 따라 갈리며, 상한의 ${Math.round(capOwnerLim(t)*100)}%를 넘는 지출은 허락하지 않습니다.`} 다른 구단도 같은 규칙입니다. 상한을 넘겨 연봉을 떠안는 구단은 낼 세금만큼 값을 더 요구합니다.`; }
+function capRuleTxt(tid=G.user){ const t=team(tid)||{}; return `경쟁균형세 상한은 넘길 수 있는 상한(소프트캡)입니다. 시즌 결산 때 상위 40명 연봉이 상한을 넘으면 초과분의 30%(1회)·50%(2회 연속)·100%(3회 연속)를 야구발전기금으로 내고, 3회 연속이면 다음 해 1라운드 지명 순서가 9단계 밀립니다.${t.indie?'':` 상한을 더 넘기는 영입·트레이드는 구단주 결재가 필요합니다. 한 건에 상한의 2% 안쪽으로 더 넘기면 승인되고, 그보다 크면 구단주 성향·신뢰에 따라 갈리며, 상한의 ${Math.round(capOwnerLim(t)*100)}%를 넘는 지출은 허락하지 않습니다. 구단 보유 현금이 상한의 절반 이상이면 5%p, 상한 이상이면 10%p 더 허락하고 결재도 쉬워집니다.`} 다른 구단도 같은 규칙입니다. 상한을 넘겨 연봉을 떠안는 구단은 낼 세금만큼 값을 더 요구합니다.`; }
 /* 초과 상태 짧은 문구: 상한 대비와 낼 세금 예상 */
 function capStateTxt(pay,tid=G.user){ const cap=capOf(sponSeason()), over=Math.round(pay-cap); if(over<=0)return `여유 ${money(-over)}`; const E=capTaxEst(over,tid); return `초과 ${money(over)} · 세금 약 ${money(E.tax)}(${E.n}회째 ${Math.round(capRate(E.n)*100)}%)${E.pen?' · 1라운드 9단계 하락':''}`; }
 /* 트레이드로 연봉을 떠안는 AI 구단의 상한 판단(11-15 커뮤니티 "다른 팀도 죄다 상한에 걸려 넘기지도 못한다"). 예전에는 상한을 1원이라도 넘기면 무조건 거절했다.
@@ -85,8 +96,15 @@ function aiCapTake(tid,pay,before,s){ const t=team(tid); if(!t||tid===ME())retur
   if(!(pay>cap)||pay<=before)return null; const inc=pay-Math.max(cap,before), lim=Math.floor(cap*(1+capOwnerLim(t))), n=(t.capOver||0)+1;
   const tight=!t.indie&&((t.cash||0)<-3000||planOf(t)==='tight'), hard=pay>lim||tight;
   return {hard,tight:tight&&pay<=lim,pay,inc,over:pay-cap,lim,n,tax:Math.round(inc*capRate(n))}; }
-function capOwnerLim(t){ return t.owner==='win'&&t.trust>=70?.15:.10; }
-function capOwnerP(t,r){ const L=capOwnerLim(t), n=t.capOver||0; return clamp((t.owner==='win'?.85:t.owner==='pr'?.6:.35)+((t.trust??50)-50)/100-.15*n-(n>=2?.15:0)-.5*clamp(r/L,0,1),.05,.95); } /* n: 지난 시즌까지 연속 초과 횟수(이번에 넘기면 n+1회째) */
+/* owner 11-30 ("a club that can win should break the cap, 110% or 130%"): an AI club in a real title race gets a much bigger overrun from its owner (AI plan; our club keeps the plain limit):
+   from June 1 in the season, 1st place +20%p and 2nd +10%p; over the winter a club in its title window (aiWinLv 2) +8%p. Profit-first owners give half, PR owners 80%. Ceiling 30%. Off in world build */
+let _capRace={k:''};
+function capRaceRank(tid){ if(WORLD_BUILD||!G||!G.sea||period()!=='season'||G.day<KD(6,1))return 0; const k=G.year+':'+G.day+':'+((G.sea.tl&&G.sea.tl.length)||0); if(_capRace.k!==k||_capRace.g!==G){ let st=[]; try{ st=standingsNow(); }catch(e){} _capRace={k,g:G,m:Object.fromEntries(st.map((x,i)=>[x.tid,i+1]))}; } return _capRace.m[tid]||0; }
+function capRaceBonus(t){ if(WORLD_BUILD||!t||t.indie||t.id===ME())return 0; /* owner 11-30: an AI club plan only; our owner keeps the plain limit (the user can still ask to go over) */ const rk=capRaceRank(t.id); let b=rk===1?.20:rk===2?.10:0; if(!b&&period()!=='season'&&t.id!==ME()){ try{ if(aiWinLv(t)===2)b=.08; }catch(e){} } return b*(t.owner==='profit'?.5:t.owner==='pr'?.8:1); }
+/* 쌓인 현금(카페 12-01 pjunon: "돈이 남는데 구단주가 세금 내기 싫다고 막는다"): 보유 현금이 상한의 절반 이상이면 +5%p, 상한 이상이면 +10%p, 결재 가능성도 +.10/+.20. 모든 구단 같은 규칙, 세계 생성 중에는 끈다 */
+function capCashLv(t){ if(WORLD_BUILD>0||!t||t.indie)return 0; const c=t.cash||0, cap=capOf(sponSeason()); return c>=cap?2:c>=cap*.5?1:0; }
+function capOwnerLim(t){ return Math.min(.30,(t.owner==='win'&&t.trust>=70?.15:.10)+capRaceBonus(t)+capCashLv(t)*.05); }
+function capOwnerP(t,r){ const L=capOwnerLim(t), n=t.capOver||0; return clamp((t.owner==='win'?.85:t.owner==='pr'?.6:.35)+((t.trust??50)-50)/100-.15*n-(n>=2?.15:0)-.5*clamp(r/L,0,1)+(capRaceBonus(t)>0?.12:0)+capCashLv(t)*.10,.05,.95); } /* owner 11-30: an owner in a title race says yes more often */ /* n: 지난 시즌까지 연속 초과 횟수(이번에 넘기면 n+1회째) */
 function capRoll(key,tid){ let h=2166136261>>>0; const s='capOwn|'+G.year+'|'+(tid??G.user)+'|'+key; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619)>>>0; } h=Math.imul(h^(h>>>13),2246822507)>>>0; return (h>>>0)/4294967296; } /* 경기 난수를 쓰지 않는 고정값 */
 const capPLabel=p=>p>=.7?'높음':p>=.4?'반반':'낮음';
 /* pay: 움직임 뒤 상한 합계, before: 움직임 전, s: 그 합계를 재는 시즌, key: 결재 건(선수·거래). 결재가 필요 없으면 null */
@@ -110,7 +128,7 @@ function floorRate(n){ return n>=3?1:n===2?.5:.3; } /* KBO 하한(2027~): 미달
 const ME=()=>G.unemp?-99:G.user;
 /* 정리 순서: 연봉 1원당 가치가 낮은 선수부터. 가치가 0 이하이면 나눗셈이 순서를 뒤집으므로(값 -5인 40억 선수가 값 -1인 3억 선수보다 뒤로 밀렸다) 그런 선수를 먼저, 연봉이 클수록 먼저 */
 const capCutKey=(t,p)=>{ const v=aiVal(t,p); return v>0?v/p.sal:v-p.sal/100; };
-function aiCapFix(tid,frac,noRel,maxN){ const t=team(tid); if(!t||tid===ME())return 0; if(t.allIn===sponSeason()&&(t.cash||0)>0)return 0; /* 올인 구단은 세금을 내고 버틴다 */ const cap=capOf(sponSeason())*(frac||.985)*Math.min(1,aiCapMul(t)); let n=0, guard=0;
+function aiCapFix(tid,frac,noRel,maxN){ const t=team(tid); if(!t||tid===ME())return 0; if((t.capOver||0)<2&&(t.allIn===sponSeason()||aiTitleShot(t))&&(t.cash||0)>0)return 0; /* 올인·우승 경쟁 구단은 세금을 내고 버틴다. owner 11-30 (return plan): after two straight overruns the third would cost the 1st-round pick (9 slots), so every club cuts back under the cap */ const cap=capOf(sponSeason())*(frac||.985)*Math.min(1,aiCapMul(t)); let n=0, guard=0;
   while(capPay(tid)>cap&&guard++<12&&n<(maxN||99)){
     const core=new Set(domestic(tid).sort((a,b)=>ovr(b)-ovr(a)).slice(0,4).map(p=>p.id));
     const c=domestic(tid).filter(p=>!core.has(p.id)&&!isRookie(p)&&p.sal>=150&&!(p.joinY>G.year)&&!hasNtc(p)&&!sdLock(p)) /* 거부권 선수는 동의 없이 보낼 수 없다(일반 트레이드와 같은 규칙). 못 맞추면 초과 제재를 받는다 */.sort((a,b)=>capCutKey(t,a)-capCutKey(t,b))[0];
@@ -139,7 +157,7 @@ function aiFloorFix(tid){ if(tid===ME()||G.year<2027||fNewBonus(tid,G.year))retu
   wire('구단',`${tfull(t)}, 연봉 하한 맞추려 주축 선수들과 다년계약`,{tid}); }
 /* 빚이 깊은 AI 구단(현금 -40억 아래): 모기업이 허리띠를 졸라맨다. 고액 베테랑을 여유 있는 구단에 넘겨 상위 40명 연봉을 상한의 80%까지 낮춘다(방출 위약금은 빚을 늘리므로 트레이드만) */
 /* 긴축 계획 구단(빚이 그만큼 깊지 않아도)은 상한의 88%까지 덜어낸다. 빚이 깊은 구단은 그 자리에서 긴축으로 돌아선다 */
-function aiDebtDump(){ let n=0; for(const t of G.teams){ if(t.id===ME())continue; const deep=t.cash<-4000; if(!deep&&planOf(t)!=='tight')continue; if(deep)try{ aiPlanSet(t,'tight','빚 누적'); }catch(e){ t.mode='rebuild'; } n+=aiCapFix(t.id,deep?.8:.88,true,deep?3:2); } return n; }
+function aiDebtDump(){ let n=0; for(const t of G.teams){ if(t.id===ME())continue; const deep=t.cash-loanDebt(t.id)*.5<-4000; /* loans lift cash but are still debt (19b) */ if(!deep&&planOf(t)!=='tight')continue; if(deep)try{ aiPlanSet(t,'tight','빚 누적'); }catch(e){ t.mode='rebuild'; } n+=aiCapFix(t.id,deep?.8:.88,true,deep?3:2); } return n; }
 function aiCapAll(frac){ for(const t of G.teams)if(t.id!==ME())try{ aiFloorFix(t.id); }catch(e){} let n=0; for(const t of G.teams)if(t.id!==ME())n+=aiCapFix(t.id,frac); return n; }
 /* 경쟁균형세 상한 결정(capCouncil)은 68_assoc.js의 실행위원회·이사회로 옮겼다 */
 function capInfo(tid){ return viewMemo('ci'+tid+':'+G.day,()=>capInfo0(tid)); }

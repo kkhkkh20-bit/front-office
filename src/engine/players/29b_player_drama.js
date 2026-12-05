@@ -42,8 +42,8 @@ function pdWeek(){ if(G.gameOver)return; const per=period(); if(per!=='season'&&
     const L=playersOf(t.id); let boy=null;
     for(const p of L){ if(p.ys||p.foreign&&p.foreign!=='용병'&&p.foreign!=='아시아')continue; initPers(p); grvCut(p,.88); const g=grvOf(p);
       if(per==='season'){ const r=reg.has(p.id); const star=ovr(p)>=55||p.sal>=500;
-        if(r){ if(g.pt)g.pt=Math.max(0,g.pt-1.5); if(g.demo)g.demo=Math.max(0,g.demo-1); }
-        else if(healthy(p)&&!isAway(p)&&!(p.joinY>G.year)){ if(star)grvAdd(p,'pt',1.8); else if(p.e1&&p.age>=26&&ovr(p)>=46&&p.pers.amb>=11)grvAdd(p,'pt',.6); }
+        if(r){ if(g.pt&&!sqOn())g.pt=Math.max(0,g.pt-1.5); if(g.demo)g.demo=Math.max(0,g.demo-1); } /* while the game runs, playing time is judged against squad status (30b_squad_status) */
+        else if(!sqOn()&&healthy(p)&&!isAway(p)&&!(p.joinY>G.year)){ if(star)grvAdd(p,'pt',1.8); else if(p.e1&&p.age>=26&&ovr(p)>=46&&p.pers.amb>=11)grvAdd(p,'pt',.6); }
         const w=wantUp(p); if(w){ p.upW=(p.upW||0)+1; if(p.upW>=3)grvAdd(p,'up',1+(p.upW>=6?.6:0)); if(t.id===G.user&&!G.unemp)pdUpVoice(p,w); } else if(p.e1&&p.upW){ p.upW=0; if(g.up)g.up=Math.round(g.up*.4*10)/10; }
         if(p._e1w&&!p.e1&&healthy(p)&&p.downDay!=null&&G.day-p.downDay<=7&&ovr(p)>=50&&!(p.boy>G.day))grvAdd(p,'demo',2.5+(star?1.5:0));
         p._e1w=!!p.e1; }
@@ -52,7 +52,7 @@ function pdWeek(){ if(G.gameOver)return; const per=period(); if(per!=='season'&&
     if(boy||capHeat>=12){ for(const q of L){ if(q===boy||q===cap||!q.pers||q.pers.amb<12)continue; q.mor=clamp((q.mor??60)-(boy?.7:.4)*damp,0,100); } }
     /* 2군 동요: 1군을 원하는데 오래 묵힌 선수가 있으면 2군 선수단 분위기도 처진다 */
     const longUp=L.filter(p=>!p.e1&&(p.upW||0)>=6).length; if(longUp)for(const q of L)if(!q.e1&&!q.ys&&q.pers&&q.pers.amb>=12&&!(q.upW>=6))q.mor=clamp((q.mor??60)-.3*Math.min(2,longUp)*damp,0,100);
-    if(per==='season')pdEscalate(t,L); }
+    if(per==='season'&&sqOn())sqTeamWeek(t,L); if(per==='season')pdEscalate(t,L); if(per==='season'&&sqOn())sqAskWeek(t,L); }
   pdBoyDaily(true); }
 /* 단계 오르기: 언론 플레이(열기 10) → 트레이드 요구(열기 16, 발언 3주 뒤) → 시위(요구가 묵살되면) */
 function pdEscalate(t,L){ const me=t.id===G.user&&!G.unemp; if(me&&!G.mgr[G.user])return; /* 야인일 때 옛 구단은 AI 규칙으로(코드 리뷰 11-13) */ const c=pdCnt(t.id);
@@ -82,14 +82,14 @@ function pdDiscipline(p,source,options={}){if(!p||p.team==null)return null;const
   const [a,b]=payWin(G.year),r={pid:p.id,tid:p.team,source,y:G.year,d:G.day,fine:options.fine?pdDiscFine(p):0,unpaid:!!options.unpaid&&!active,from:G.day,last:G.day,until:options.unpaid?Math.max(G.day,p.boy||G.day):G.day,rate:Math.max(0,p.sal||0)/Math.max(1,b-a),a,b,days:0,paid:0};L.push(r);if(r.fine)pdDiscBook(r.tid,r.fine,'선수 징계 벌금');return r;}
 function pdDisciplineAccrue(){for(const r of G.discL||[]){if(!r.unpaid||r.closed)continue;const p=G.players[r.pid],end=Math.max(r.last,Math.min(G.day,r.until,p?.boy??r.last));const n=Math.max(0,Math.min(end,r.b)-Math.max(r.last,r.a));r.days+=n;r.last=end;const paid=Math.round(r.days*r.rate),due=paid-r.paid;if(due>0){pdDiscBook(r.tid,due,'훈련 불참 무급 환급');r.paid=paid;}if(!p||p.team!==r.tid||!(p.boy>G.day)||G.day>=r.until)r.closed=true;}}
 function pdDisciplineMove(p,from,to){if(!p||from===to)return;pdDisciplineAccrue();for(const r of G.discL||[])if(r.pid===p.id&&r.tid===from&&r.unpaid&&!r.closed){r.until=Math.min(r.until,G.day);r.closed=true;}}
-function ownReact(kind,star){ const t=team(G.user); const ow=t.owner; let d=0; if(kind==='disc')d=ow==='profit'?1:ow==='pr'?-1:star?-1:0; if(kind==='boyGive')d=ow==='win'?1:ow==='pr'?0:-1; if(!d)return ''; t.trust=clamp(t.trust+d,0,100); return ` 구단주 신뢰 ${d>0?'조금 상승':'조금 하락'}.`; }
+function ownReact(kind,star){ const t=team(G.user); const ow=t.owner; let d=0; if(kind==='disc')d=ow==='profit'?1:ow==='pr'?-1:star?-1:0; if(kind==='boyGive')d=ow==='win'?1:ow==='pr'?0:-1; if(!d)return ''; trustUp(t,d>0?.5:d,'ev'); /* owner 12-03: gains +0.5 (was +1) */ return ` 구단주 신뢰 ${d>0?'조금 상승':'조금 하락'}.`; }
 EVH.pmed={ pick(e,i){ const p=evP(e.data.pid); if(!p||p.team!==G.user)return '이미 팀을 떠난 선수입니다.'; const k=e.data.ks[i]; const D=p.pd||(p.pd={st:1,d:G.day}); initPers(p); prInit();
-    if(k==='talk'){ D.talkN=(D.talkN||0)+1; if(R()<pdTalkOk(p)){ grvCut(p,.45); p.mor=clamp(p.mor+5,0,100); D.st=0; return `${p.name}: "제 마음을 알아주셔서 감사합니다. 경기로 보여 드리겠습니다." 기분 상승, 불만 크게 줄어듦.${pdMgrAgree(e,1)}`; }
+    if(k==='talk'){ D.talkN=(D.talkN||0)+1; if(R()<pdTalkOk(p)){ grvCut(p,.45); p.mor=clamp(p.mor+5,0,100); D.st=0; relPlGm(p,G.user,'lis'); return `${p.name}: "제 마음을 알아주셔서 감사합니다. 경기로 보여 드리겠습니다." 기분 상승, 불만 크게 줄어듦.${pdMgrAgree(e,1)}`; }
       p.mor=clamp(p.mor-2,0,100); return `${p.name}: "말씀은 알겠습니다. 그런데 달라지는 게 없으면 저도 생각이 있습니다." 기분 조금 하락, 불만 그대로.`; }
-    if(k==='rebut'){ grvAdd(p,'crit',4); p.mor=clamp(p.mor-8,0,100); G.pr.press=clamp(G.pr.press+1,0,100); news('구단',`${tshort(G.user)}, ${p.name} 발언에 "구단 방침은 변함없다"`,`구단이 ${p.name}의 공개 발언에 대해 공식 입장을 냈습니다. 선수와 구단의 온도 차가 드러났다는 평가입니다.`,0,{ref:p.id}); return `구단 입장을 밝혔습니다. ${p.name}은(는) 체면을 구겼다고 느낍니다. 기분 크게 하락, 언론 조금 호전.${pdMgrAgree(e,-1)}`; }
-    if(k==='disc'){const star=ovr(p)>=55;pdDiscipline(p,e.id,{fine:true});leadAdjBoost(G.user,3,30);grvAdd(p,'crit',5);p.mor=clamp(p.mor-10,0,100);G.pr.fan=clamp(G.pr.fan+(star?-1:1),0,100);let n=0;for(const q of playersOf(G.user))if(q!==p&&q.pers&&q.pers.pro>=14){q.mor=clamp((q.mor??60)+1,0,100);n++;}return `${p.name}에게 벌금을 물렸습니다. (기분 크게 하락${n?`, 프로의식 강한 선수 ${n}명 기분 조금 상승`:''}, 팬 여론 ${star?'조금 악화':'조금 호전'})${ownReact('disc',star)}${pdMgrAgree(e,-1)}`;}
+    if(k==='rebut'){ grvAdd(p,'crit',4); relPlGm(p,G.user,'rbt'); p.mor=clamp(p.mor-8,0,100); G.pr.press=clamp(G.pr.press+1,0,100); news('구단',`${tshort(G.user)}, ${p.name} 발언에 "구단 방침은 변함없다"`,`구단이 ${p.name}의 공개 발언에 대해 공식 입장을 냈습니다. 선수와 구단의 온도 차가 드러났다는 평가입니다.`,0,{ref:p.id}); return `구단 입장을 밝혔습니다. ${p.name}은(는) 체면을 구겼다고 느낍니다. 기분 크게 하락, 언론 조금 호전.${pdMgrAgree(e,-1)}`; }
+    if(k==='disc'){const star=ovr(p)>=55;pdDiscipline(p,e.id,{fine:true});leadAdjBoost(G.user,3,30);grvAdd(p,'crit',5);relPlGm(p,G.user,'dsc');p.mor=clamp(p.mor-10,0,100);G.pr.fan=clamp(G.pr.fan+(star?-1:1),0,100);let n=0;for(const q of playersOf(G.user))if(q!==p&&q.pers&&q.pers.pro>=14){q.mor=clamp((q.mor??60)+1,0,100);n++;}return `${p.name}에게 벌금을 물렸습니다. (기분 크게 하락${n?`, 프로의식 강한 선수 ${n}명 기분 조금 상승`:''}, 팬 여론 ${star?'조금 악화':'조금 호전'})${ownReact('disc',star)}${pdMgrAgree(e,-1)}`;}
     if(k==='list'){ listPlayer(p.id); grvCut(p,.6); p.mor=clamp(p.mor+3,0,100); D.st=0; return `${p.name}을(를) 트레이드 명단에 올렸습니다. 기분 상승. 다른 구단은 급한 매물로 봅니다.`; }
-    evFollow(10,'pmed',{pid:p.id,ev:e.id}); return `대응하지 않았습니다. ${p.name}의 다음 행동을 지켜봐야 합니다.`; },
+    relPlGm(p,G.user,'ign',-4); evFollow(10,'pmed',{pid:p.id,ev:e.id}); return `대응하지 않았습니다. ${p.name}의 다음 행동을 지켜봐야 합니다.`; },
   follow(d,tid){ if(G.unemp||tid!==G.user)return; const p=evP(d.pid); if(!p||p.team!==G.user)return; if(grvHeat(p)>=12&&R()<.5){ news('선수',`${p.name}, 계속되는 불만… "구단 대답이 없다"`,`${p.name}이(가) 구단이 아무 답을 주지 않는다며 재차 불만을 드러냈다는 소식입니다.`,-1,{ref:p.id}); grvAdd(p,'crit',1.5); evResult(d.ev,`${p.name}이(가) 다시 불만을 드러냈습니다.`); } else evResult(d.ev,`${p.name}은(는) 일단 말을 아끼고 있습니다.`); } };
 /* 2단계: 공식 트레이드 요구 */
 function pdDemand(p){const me=p.team===G.user,k=grvTop(p)||'pt',foreign=!!p.foreign;news('선수',`${tshort(p.team)} ${p.name}, ${foreign?'출전·거취 설명':'공식 트레이드'} 요구`,`${p.name}이(가) 구단에 ${foreign?'출전 계획과 거취에 대한 설명을 공식 요청':'트레이드를 공식 요청'}했습니다. ${pdSay(p,k)}`,me?-3:0,{ref:p.id,tid:p.team});
@@ -99,11 +99,11 @@ function pdDemand(p){const me=p.team===G.user,k=grvTop(p)||'pt',foreign=!!p.fore
 function pdGrvTxt(p){ const g=p.grv||{}; return Object.keys(g).filter(k=>g[k]>=2).sort((a,b)=>g[b]-g[a]).map(k=>GRV_L[k]).join(', ')||'여러 가지'; }
 EVH.pdem={ pick(e,i){ const p=evP(e.data.pid); if(!p||p.team!==G.user)return '이미 팀을 떠난 선수입니다.'; const k=e.data.ks[i]; const D=p.pd||(p.pd={st:2,d:G.day}); initPers(p); const m=G.mgr[G.user];
     if(k==='replace'||k==='list'&&p.foreign)return '외국인 영입·교체 화면에서 후보와 잔여 연봉을 검토할 수 있습니다. 아직 선수를 방출하거나 교체하지 않았습니다.';
-    if(k==='list'){ listPlayer(p.id); grvCut(p,.5); D.st=1; return `${p.name}: "결정해 주셔서 감사합니다. 떠나기 전까지 최선을 다하겠습니다." (트레이드 명단 등록)`; }
+    if(k==='list'){ listPlayer(p.id); grvCut(p,.5); D.st=1; relPlGm(p,G.user,'hon'); return `${p.name}: "결정해 주셔서 감사합니다. 떠나기 전까지 최선을 다하겠습니다." (트레이드 명단 등록)`; }
     if(k==='promise'){ p.promise=mkPromise(p,30); p.pdProm=true; grvCut(p,.7); p.mor=clamp(p.mor+3,0,100); if(m&&!m.interim)m.rel=clamp(m.rel-2,0,100); return `${p.name}: "한 달만 지켜보겠습니다." 기분 상승, 감독 관계 조금 악화: 감독은 기용 간섭으로 받아들임.`; }
-    if(k==='talk'){ D.talkN=(D.talkN||0)+1; if(R()<pdTalkOk(p)*.85){ grvCut(p,.5); p.mor=clamp(p.mor+4,0,100); D.st=1; return `${p.name}: "단장님 말씀을 믿어 보겠습니다. 요구는 거두겠습니다." 기분 상승.`; } p.mor=clamp(p.mor-4,0,100); evFollow(7,'pdem',{pid:p.id,ev:e.id}); return `${p.name}: "제 뜻은 변함없습니다." 기분 하락, 설득 실패.`; }
-    if(k==='disc'){const star=ovr(p)>=55;p.susp=Math.max(p.susp||0,G.day+5);pdDiscipline(p,e.id,{fine:true});leadAdjBoost(G.user,3,30);grvAdd(p,'crit',6);p.mor=clamp(p.mor-12,0,100);let x='';if(p.pers.temp>=14&&R()<.5){evFollow(6,'pdem',{pid:p.id,ev:e.id,hot:1});x=' 선수 측이 강하게 반발하고 있습니다.';}return `${p.name}에게 벌금과 출장 정지 5일을 내렸습니다. 기분 크게 하락.${ownReact('disc',star)}${x}`;}
-    evFollow(10,'pdem',{pid:p.id,ev:e.id}); return `답을 미뤘습니다. ${p.name} 측은 구단의 침묵을 거절로 받아들입니다.`; },
+    if(k==='talk'){ D.talkN=(D.talkN||0)+1; if(R()<pdTalkOk(p)*.85){ grvCut(p,.5); p.mor=clamp(p.mor+4,0,100); D.st=1; relPlGm(p,G.user,'lis'); return `${p.name}: "단장님 말씀을 믿어 보겠습니다. 요구는 거두겠습니다." 기분 상승.`; } p.mor=clamp(p.mor-4,0,100); evFollow(7,'pdem',{pid:p.id,ev:e.id}); return `${p.name}: "제 뜻은 변함없습니다." 기분 하락, 설득 실패.`; }
+    if(k==='disc'){const star=ovr(p)>=55;p.susp=Math.max(p.susp||0,G.day+5);pdDiscipline(p,e.id,{fine:true});leadAdjBoost(G.user,3,30);grvAdd(p,'crit',6);relPlGm(p,G.user,'dsc',-10);p.mor=clamp(p.mor-12,0,100);let x='';if(p.pers.temp>=14&&R()<.5){evFollow(6,'pdem',{pid:p.id,ev:e.id,hot:1});x=' 선수 측이 강하게 반발하고 있습니다.';}return `${p.name}에게 벌금과 출장 정지 5일을 내렸습니다. 기분 크게 하락.${ownReact('disc',star)}${x}`;}
+    relPlGm(p,G.user,'ign',-8); evFollow(10,'pdem',{pid:p.id,ev:e.id}); return `답을 미뤘습니다. ${p.name} 측은 구단의 침묵을 거절로 받아들입니다.`; },
   follow(d,tid){ if(G.unemp||tid!==G.user)return; const p=evP(d.pid); if(!p||p.team!==G.user||p.listed)return; if(d.hot||grvHeat(p)>=12){ pdBoycott(p); evResult(d.ev,`${p.name}이(가) 훈련에 나오지 않고 있습니다.`); } else evResult(d.ev,`${p.name}은(는) 불만을 안은 채 훈련하고 있습니다.`); },acts(e,i){const p=G.players[e.data.pid];return p?.foreign&&['replace','list'].includes(e.data.ks[i])?[{l:'외국인 영입·교체',a:'go',v:'transfer:foreign'}]:[];}};
 /* 3단계: 시위(훈련 불참). 1군에서 빠지고 훈련 효과가 없으며, 욕심 많은 동료들이 동요한다 */
 function pdBoycott(p){ if(!p||p.team==null||p.boy>G.day)return; const c=pdCnt(p.team); if(c.bo>=1){ grvAdd(p,'crit',1); news('선수',`${tshort(p.team)} ${p.name}, 냉랭한 분위기 속 훈련`,`${p.name}이(가) 구단과 말을 섞지 않은 채 훈련만 하고 있다는 소식입니다.`,p.team===G.user?-1:0,{ref:p.id,tid:p.team}); return; } /* 시위는 한 구단에 한 해 한 번까지 */ c.bo++;const foreign=!!p.foreign,n=7+Math.floor(u01('boy'+G.day,p.id)*8);p.boy=G.day+n;if(p.e1){p.e1=false;p.downDay=G.day;}(p.pd=p.pd||{}).st=3;p.pd.d=G.day;story(p,`${G.year} ${foreign?'출전·거취 설명을':'트레이드를'} 요구하며 훈련 불참`,'move');
@@ -115,22 +115,22 @@ function pdBoycott(p){ if(!p||p.team==null||p.boy>G.day)return; const c=pdCnt(p.
 EV_KEY.add('pdem'); EV_KEY.add('pboy');
 EVH.pboy={ pick(e,i){ const p=evP(e.data.pid); if(!p||p.team!==G.user)return '이미 팀을 떠난 선수입니다.'; const k=e.data.ks[i]; initPers(p); const star=ovr(p)>=55;
     if(k==='replace'||k==='give'&&p.foreign)return '외국인 영입·교체 화면에서 후보와 잔여 연봉을 검토할 수 있습니다. 선수는 아직 훈련 불참 중입니다.';
-    if(k==='give'){ p.boy=G.day; listPlayer(p.id); grvCut(p,.5); G.pr.press=clamp(G.pr.press-1,0,100); return `${p.name}이(가) 훈련에 복귀했습니다. 트레이드 명단에 올렸습니다. 언론 조금 악화: 선수에게 끌려갔다는 평가.${ownReact('boyGive',star)}`; }
+    if(k==='give'){ p.boy=G.day; listPlayer(p.id); grvCut(p,.5); relPlGm(p,G.user,'hon',3); G.pr.press=clamp(G.pr.press-1,0,100); return `${p.name}이(가) 훈련에 복귀했습니다. 트레이드 명단에 올렸습니다. 언론 조금 악화: 선수에게 끌려갔다는 평가.${ownReact('boyGive',star)}`; }
     if(k==='promise'){ p.boy=G.day; p.promise=mkPromise(p,30); p.pdProm=true; grvCut(p,.6); p.mor=clamp(p.mor+3,0,100); const m=G.mgr[G.user]; if(m&&!m.interim)m.rel=clamp(m.rel-2,0,100); return `${p.name}이(가) 복귀했습니다. 한 달 안에 출전 약속을 지켜야 합니다. 감독 관계 조금 악화.`; }
-    if(k==='hard'){pdDiscipline(p,e.id,{fine:true,unpaid:true});leadAdjBoost(G.user,6,45);grvAdd(p,'crit',6);p.mor=clamp(p.mor-15,0,100);let n=0;for(const q of playersOf(G.user))if(q!==p&&q.pers&&q.pers.pro>=14){q.mor=clamp((q.mor??60)+1,0,100);n++;}return `${p.name}에게 벌금을 부과하고 실제 훈련 불참 기간의 급여를 지급하지 않기로 했습니다. (기분 크게 하락${n?`, 프로의식 강한 선수 ${n}명 기분 조금 상승`:''})${ownReact('disc',star)}`;}
-    return `버티기로 했습니다. 시위는 ${dmd(p.boy)}까지 이어질 수 있습니다.`; },acts(e,i){const p=G.players[e.data.pid];return p?.foreign&&['replace','give'].includes(e.data.ks[i])?[{l:'외국인 영입·교체',a:'go',v:'transfer:foreign'}]:[];}};
+    if(k==='hard'){pdDiscipline(p,e.id,{fine:true,unpaid:true});leadAdjBoost(G.user,6,45);grvAdd(p,'crit',6);relPlGm(p,G.user,'dsc',-12);p.mor=clamp(p.mor-15,0,100);let n=0;for(const q of playersOf(G.user))if(q!==p&&q.pers&&q.pers.pro>=14){q.mor=clamp((q.mor??60)+1,0,100);n++;}return `${p.name}에게 벌금을 부과하고 실제 훈련 불참 기간의 급여를 지급하지 않기로 했습니다. (기분 크게 하락${n?`, 프로의식 강한 선수 ${n}명 기분 조금 상승`:''})${ownReact('disc',star)}`;}
+    relPlGm(p,G.user,'ign'); return `버티기로 했습니다. 시위는 ${dmd(p.boy)}까지 이어질 수 있습니다.`; },acts(e,i){const p=G.players[e.data.pid];return p?.foreign&&['replace','give'].includes(e.data.ks[i])?[{l:'외국인 영입·교체',a:'go',v:'transfer:foreign'}]:[];}};
 /* 매일·매주: 시위가 끝나면 돌아온다(불만은 남는다) */
 function pdBoyDaily(){pdDisciplineAccrue();for(const p of Object.values(G.players)){if(p.boy==null||p.boy>G.day)continue;delete p.boy;if(p.team===G.user&&!G.unemp)note('선수',`${p.name}이(가) 훈련에 복귀했습니다. 불만은 아직 남아 있습니다.`,p.id);}}
 /* 다른 구단 선수: AI 단장은 핵심이면 달래거나 제값 매물, 아니면 싸게 정리한다 */
 function pdAiReact(p,st){ const t=team(p.team); if(!t)return; const core=pdCore(p); let gmEye=50; try{ const ab=gmAbOf(t.id); if(ab)gmEye=ab.plan; }catch(e){}
-  if(st===1){ if(core&&R()<.5){ grvCut(p,.6); p.mor=clamp((p.mor??60)+3,0,100); } return; }
+  if(st===1){ if(core&&R()<.5){ grvCut(p,.6); p.mor=clamp((p.mor??60)+3,0,100); relPlGm(p,t.id,'lis'); } else relPlGm(p,t.id,'ign',-4); return; } /* 12-03: heard / ignored, same steps as our club (84c) */
   if(core&&st===2&&R()<.35+(gmEye-50)/200){ p.promise=mkPromise(p,30); grvCut(p,.6); news('구단',`${tshort(t.id)}, ${p.name} 달래기… "팀의 미래"`,`${tshort(t.id)} 구단이 ${p.name}에게 출전을 약속하며 잔류를 설득했다는 소식입니다.`,0,{ref:p.id,tid:t.id}); return; }
-  if(p.foreign){grvCut(p,.7);if(st===3)p.boy=Math.min(p.boy||G.day,G.day+3);wire('구단',`${tshort(t.id)}, 외국인 ${p.name}과 출전 계획·거취를 논의`,{tid:t.id,ref:p.id});return;}
-  if(hasNtc(p))return; p.aiListed=true; p.aiWhy='mood'; p.aiLd=G.day; p.aiUrg=!core; if(st===3)p.boy=Math.min(p.boy||G.day,G.day+3);
+  if(p.foreign){grvCut(p,.7);relPlGm(p,t.id,'lis');if(st===3)p.boy=Math.min(p.boy||G.day,G.day+3);wire('구단',`${tshort(t.id)}, 외국인 ${p.name}과 출전 계획·거취를 논의`,{tid:t.id,ref:p.id});return;}
+  if(hasNtc(p)){ relPlGm(p,t.id,'ign',st===3?-6:-8); return; } relPlGm(p,t.id,'hon',st===3?3:5); p.aiListed=true; p.aiWhy='mood'; p.aiLd=G.day; p.aiUrg=!core; if(st===3)p.boy=Math.min(p.boy||G.day,G.day+3);
   wire('트레이드',`${tshort(t.id)}, 트레이드 요구한 ${p.name}을(를) 매물로 내놨다는 소식입니다.${core?' 핵심 선수라 제값을 원합니다.':' 서둘러 정리하려는 분위기입니다.'}`,{tid:t.id,ref:p.id}); }
 /* 약속이 깨지면 기억한다: 트레이드 요구 뒤 받은 약속이면 바로 시위로 번진다 */
-function pdPromBroken(p){ grvAdd(p,'prom',6); if(p.pdProm){ delete p.pdProm; if(p.team!=null&&period()==='season'&&healthy(p))pdBoycott(p); } }
-function pdPromKept(p){ grvCut(p,.5); delete p.pdProm; }
+function pdPromBroken(p){ grvAdd(p,'prom',6); if(p.promise&&p.promise.sq)sqBroken(p,'pt'); if(p.pdProm){ delete p.pdProm; if(p.team!=null&&period()==='season'&&healthy(p))pdBoycott(p); } }
+function pdPromKept(p){ grvCut(p,.5); if(p.promise&&p.promise.sq)sqKept(p,'pt'); delete p.pdProm; }
 /* 감독과 선수의 갈등: 감독이 부진한 스타를 공개 비판하거나 벤치에 앉힌다. 단장은 누구 편을 들지 정해야 한다 */
 EVH.mpcf={ w:.5, check(){ if(G.unemp)return null; const m=G.mgr[G.user]; if(!m||m.interim||pdMgrSide(m)>0)return null; const L=playersOf(G.user).filter(p=>!p.foreign&&ovr(p)>=55&&healthy(p)&&!(p.boy>G.day)&&(p.mor??60)<55); const cold=L.filter(p=>{ const h=seasonTotal(p,G.year,'1군'); return h&&(p.isP?(h.outs>=60&&pRate(h).era>=5.2):(h.pa>=80&&bRate(h).ops<.62)); }); return cold[0]||null; },
   make(p){ const m=G.mgr[G.user]; initPers(p); const pub=(m.ego||50)>=60; if(pub){ news('감독',`${m.name} 감독, ${p.name} 공개 질타 "이름값으로 야구하는 거 아니다"`,`${m.name} 감독이 경기 뒤 ${p.name}의 부진을 공개적으로 지적했습니다.`,-1,{ref:p.id}); grvAdd(p,'crit',3); }

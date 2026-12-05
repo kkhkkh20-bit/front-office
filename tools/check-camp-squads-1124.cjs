@@ -27,9 +27,9 @@ test('contracted absent players remain visible with actual ineligibility reasons
 });
 
 test('Futures booking shares funds with first-team reservations and applies the same refund, while domestic costs zero',()=>{
-  const tid=G.user,t=team(tid);t.indie=true;G.spend={};t.cash=0;const offset=spendable(tid);t.cash=200-offset;assert.equal(sprcFree(tid),200);const P=sprcPlan(tid);noRng(()=>sprcCharge(tid,P,1,'gu',100));assert.equal(sprcFree(tid),100);const snapshot=JSON.stringify(G.spend);assert.match(noRng(()=>sprcFuturesSet('site','tw')),/자금이 부족/);assert.equal(JSON.stringify(G.spend),snapshot);
-  t.cash+=100;assert.equal(noRng(()=>sprcFuturesSet('site','tw')),'');assert.equal(G.spend.etc,220);const after=JSON.stringify(G);assert.equal(noRng(()=>sprcFuturesSet('site','tw')),'');assert.equal(JSON.stringify(G),after);assert.equal(noRng(()=>sprcFuturesSet('site','home')),'');assert.equal(G.spend.etc,136);assert.equal(sprcSquadView().fut.c,0);
-  const ai=G.teams.find(x=>x.id!==tid);ai.cash=0;const aoff=spendable(ai.id);ai.cash=50-aoff;assert.match(noRng(()=>sprcFuturesBookFor(ai.id,'tw')),/자금이 부족/);ai.cash+=100;const cash=ai.cash;assert.equal(noRng(()=>sprcFuturesBookFor(ai.id,'tw')),'');assert.equal(ai.cash,cash-120);
+  const tid=G.user,t=team(tid);t.indie=true;G.spend={};/* 12-02 old->new (three budgets, 19d): camps are paid from the 운영비 left of the year's budget, not cash; the scenario sets that left */const addO=(id,v)=>{b3Of(id).D+=v;},setO=(id,v)=>addO(id,v-b3Left(id,'o'));setO(tid,200);assert.equal(sprcFree(tid),200);const P=sprcPlan(tid);noRng(()=>sprcCharge(tid,P,1,'gu',100));assert.equal(sprcFree(tid),100);const snapshot=JSON.stringify(G.spend);assert.match(noRng(()=>sprcFuturesSet('site','tw')),/자금이 부족/);assert.equal(JSON.stringify(G.spend),snapshot);
+  addO(tid,100);assert.equal(noRng(()=>sprcFuturesSet('site','tw')),'');assert.equal(G.spend.etc,220);const after=JSON.stringify(G);assert.equal(noRng(()=>sprcFuturesSet('site','tw')),'');assert.equal(JSON.stringify(G),after);assert.equal(noRng(()=>sprcFuturesSet('site','home')),'');assert.equal(G.spend.etc,136);assert.equal(sprcSquadView().fut.c,0);
+  const ai=G.teams.find(x=>x.id!==tid);setO(ai.id,50);assert.match(noRng(()=>sprcFuturesBookFor(ai.id,'tw')),/자금이 부족/);addO(ai.id,100);const cash=ai.cash,o0=opsFunds(ai.id);assert.equal(noRng(()=>sprcFuturesBookFor(ai.id,'tw')),'');assert.equal(ai.cash,cash-120);assert.equal(opsFunds(ai.id),o0-120);
 });
 
 test('all clubs use the same42-player limit; first/Futures real games and saved stats are disjoint and idempotent',()=>{
