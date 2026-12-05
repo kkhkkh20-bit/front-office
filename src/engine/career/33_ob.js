@@ -118,7 +118,9 @@ EVH.ret={ pick(e,i){ const ob=(G.ob||[]).find(o=>o.id===e.data.ob); if(!ob)retur
 /* Discretionary pick at retirement: legend ceremony + '구단 지정' number for one 1억 total. Falls back to the plain ceremony if funds or the check fail. */
 function retDiscCer(e,ob){ const n0=(G.retNos||[]).length, cw=fanCashWhy(RET_DISC.cash); let r='';
   if(!cw)r=retireNumberDisc(e.data.dn,{cer:true}); const rn=(G.retNos||[]).length>n0;
-  if(!rn){ const a=EVH.ret.pick({...e,data:{...e.data,rn:null,combo:false,dn:null},opts:[]},0); e.actualChoice={i:0,l:`${e.data.leg?'레전드 은퇴식':'은퇴식'}`,retNo:false}; return `${cw?'구단 지정 결번 행사까지 열 자금이 부족해 은퇴식만 열었습니다. ':r?r+' ':''}${a}`; }
+  if(!rn){ const a=EVH.ret.pick({...e,data:{...e.data,rn:null,combo:false,dn:null},opts:[]},0);
+    if(ob.ceremony!==G.year){ if(e.opts&&e.opts.length)e.pick=e.opts.length-1; delete e.actualChoice; return `${cw?'구단 지정 결번 행사를 열 자금이 부족합니다. ':r?r+' ':''}${a}`; } /* the plain ceremony was refused too: no ceremony claim (review 12-05 P3) */
+    const cost=e.data.leg?50:20; e.actualChoice={i:0,l:`${e.data.leg?'레전드 은퇴식':'은퇴식'} (${money(cost)})`,cost,retNo:false}; return `${cw?'구단 지정 결번 행사까지 열 자금이 부족해 은퇴식만 열었습니다. ':r?r+' ':''}${a}`; }
   ledgerMe('etc',RET_DISC.cash); ob.ceremony=G.year; e.retOutcome={cost:RET_DISC.cash,retNo:true,ceremony:true,disc:true}; const t=team(G.user);
   news('선수',`${tfull(t)} ${ob.name} 레전드 은퇴식, ${ob.no}번 구단 지정 영구결번`,`${ob.ys}시즌 동안 뛴 ${ob.name}의 은퇴식이 열렸습니다. 구단은 기준에 못 미친 기록에도 그의 번호를 남기기로 했습니다.`,1,{fanW:0});
   try{ chron('honor',`${ob.name} 레전드 은퇴식 · ${ob.no}번 구단 지정 영구결번`,null,G.user,{source:'legcer:'+ob.id}); }catch(x){}

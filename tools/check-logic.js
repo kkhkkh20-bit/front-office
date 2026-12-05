@@ -15337,6 +15337,21 @@ T('[12-05r 구단 지정 영구결번] 팬 반응: 기준에 크게 못 미칠�
   retireNumberDisc('p913001'); const n=(G.news||[]).find(x=>x.rd&&x.rd.p==='다라'); ok(n&&n.rd.w===31&&n.rd.r===60,'구단 지정 기사에 반응용 기록이 없음'); ok(JSON.stringify(newsComments(n))===JSON.stringify(retDiscComments('article:rd:'+(n.id??n.d)+':다라',n.rd,n.tid??null)),'기사 댓글이 구단 지정 반응을 쓰지 않음');
   const row=G.retNos.find(r=>r.disc); ok(row.rw===60&&row.d===G.day,'결번 기록에 기준·날짜가 없음'); const fb=__src1122('src/ui/media/12_fanboard.js'); ok(fb.includes("retDiscComments('rd'+r.y+':'+r.no,rd,me)")&&fb.includes("w.k==='영구결번'&&w.x&&w.x.disc"),'팬 게시판에 우리·AI 구단 지정 결번 글이 없음');
   ok(/x:\{disc:true,p:p\.name,n:no/.test(aiRetireNumbers.toString())||aiRetireNumbers.toString().includes('x:{disc:true,p:p.name,n:no'),'AI 구단 지정 리그 소식에 반응용 기록이 없음'); });
+T('[12-05r 구단 지정 영구결번] AI도 사람과 같은 1억 자금 규칙: 운영비가 모자라면 지정하지 않고, 떠난 구단은 지정할 때 1억을 쓰며 은퇴 구단은 은퇴식 비용에 포함된다 (교차검수 P2) [영구결번]',()=>{ fresh(); G.cfg=G.cfg||{}; G.cfg.retWar=60; const A=G.teams.find(t=>t.id!==G.user).id, B=G.teams.find(t=>t.id!==G.user&&t.id!==A).id; const p=playersOf(A).find(q=>!q.foreign); p.no=44; p.noT=A;
+  const of0=opsFunds, rs0=retNoStats, ld0=ledger, y0=G.year, O=G.orgT=G.orgT||{}; let led=[]; const yrs=[...Array(12)].map((_,i)=>y0-12+i);
+  try{ retNoStats=(q,tid)=>tid===A?{war:54,kwar:54,ovs:0,ys:12,years:yrs}:{war:0,kwar:0,ovs:0,ys:0,years:[]}; ledger=(t,k,a)=>{ led.push([t,k,a]); return true; };
+    let yy=null; opsFunds=()=>1e6; for(let k=0;k<60&&yy==null;k++){ G.year=y0+k; O[A]={retNos:[]}; if(aiRetDiscPick(p,A,{war:54,ys:12}))yy=G.year; } ok(yy!=null,'준비 실패: 해시 선택을 통과하는 해가 없음');
+    G.year=yy; O[A]={retNos:[]}; opsFunds=t=>t===A?99:1e6; ok(!aiRetDiscPick(p,A,{war:54,ys:12}),'운영비 99로 AI가 구단 지정'); O[A]={retNos:[]}; aiRetireNumbers(p,{byTeam:{[A]:{}}},{}); ok(!O[A].retNos.length&&!led.length,'자금이 모자란 AI가 결번하거나 돈을 씀');
+    opsFunds=()=>1e6; p.team=B; O[A]={retNos:[]}; led=[]; aiRetireNumbers(p,{byTeam:{[A]:{}}},{}); ok(O[A].retNos.some(r=>r.disc&&r.no===44),'준비 실패: 떠난 구단 AI 지정 안 됨'); ok(led.length===1&&led[0][0]===A&&led[0][2]===RET_DISC.cash,'떠난 구단이 1억 없이 지정: '+JSON.stringify(led));
+    p.team=A; O[A]={retNos:[]}; led=[]; aiRetireNumbers(p,{byTeam:{[A]:{}}},{}); ok(O[A].retNos.some(r=>r.disc)&&!led.length,'은퇴 구단이 지정 때 따로 돈을 씀(은퇴식 1억과 중복): '+JSON.stringify(led));
+  }finally{ opsFunds=of0; retNoStats=rs0; ledger=ld0; G.year=y0; } });
+T('[12-05r 구단 지정 영구결번] 자금이 모자라 은퇴식도 못 열면 은퇴식을 열었다고 하지 않고 조용히 보내기로 기록한다 · 1억만 모자라면 은퇴식만 연다 (교차검수 P3) [영구결번]',()=>{ fresh(); G.cfg=G.cfg||{}; G.cfg.retWar=60; const U=G.user, t=team(U); t.indie=false; G.retNos=[]; const fc0=fanCashWhy;
+  const mk=(id)=>{ const p=domestic(U).filter(q=>!q.foreign&&!q.prospect)[id]; const pid=p.id; G.legends=[{name:p.name,isP:false,pos:'유격수',y:G.year,age:37,seasons:11,teams:[U],war:40,id:pid,pid,aw:[],awP:[],no:23+id,mineTid:U,retByTeam:{[U]:{war:40,ys:11,no:23+id}}}];
+    const ob={id:'ob-1205p3-'+id,fid:pid,name:'자금'+id,pos:'유격수',age:37,no:23+id,mine:true,team:U,ys:11,mineWar:40,bond:0,path:'media',log:[],retY:G.year}; G.ob=(G.ob||[]).concat([ob]); obRetireEvents([ob]); return {ob,e:G.evs.filter(x=>x.k==='ret'&&x.data.ob===ob.id).pop()}; };
+  try{ const {ob,e}=mk(0); ok(e&&e.data.dni>=0,'준비 실패'); fanCashWhy=()=>'운영비가 부족합니다.'; const e0=G.spend.etc||0; const m=evPick(e.id,e.data.dni);
+    ok(!/은퇴식만 열었습니다/.test(m),'은퇴식을 못 열었는데 열었다고 함: '+m); ok(ob.ceremony==null&&(G.spend.etc||0)===e0,'은퇴식·비용이 생김'); ok(e.pick===e.opts.length-1&&!(e.actualChoice&&/은퇴식/.test(e.actualChoice.l)),'실제 선택이 조용히 보내기로 기록되지 않음: '+JSON.stringify(e.actualChoice)+' pick '+e.pick);
+    const s=mk(1); fanCashWhy=c=>c>=100?'운영비가 부족합니다.':''; const e1=G.spend.etc||0; const m2=evPick(s.e.id,s.e.data.dni); ok(/은퇴식만 열었습니다/.test(m2)&&s.ob.ceremony===G.year&&(G.spend.etc||0)-e1===50&&!G.retNos.some(r=>r.disc),'1억만 모자랄 때 레전드 은퇴식만: '+m2);
+  }finally{ fanCashWhy=fc0; } });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

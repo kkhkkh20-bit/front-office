@@ -329,6 +329,7 @@ function aiRetireNumbers(p,c,rec){
     const L=tid===G.user?(G.retNos=G.retNos||[]):(state.retNos=state.retNos||[]);
     if(L.some(r=>r.no===no||r.pid===p.id))continue; /* 동일 번호의 중복 결번·동일 인물 재지정 금지 */
     if(tid===G.user)state.retNos=L; /* 야인일 때도 옛 구단 목록과 같은 장부 */
+    if(disc&&p.team!==tid)ledger(tid,'etc',RET_DISC.cash); /* former club: no ceremony there, pays at designation (12-05 P2) */
     const ob=(G.ob||[]).find(o=>o.fid===p.id), row={tid,no,name:p.name,pid:p.id,ob:ob?ob.id:null,y:G.year,war:+T.war.toFixed(1),ys:years.size,champYears:cy,rule:{...rule},auto:true,...(disc?{disc:true,grade:retDiscGrade(T,rule)}:{})}; L.push(row);
     (rec.retNos=rec.retNos||[]).push({tid,no,y:G.year});
     if(ob){ ob.retNo=true; (ob.retNos=ob.retNos||[]).push({tid,no,y:G.year}); }
@@ -434,9 +435,11 @@ function retireNumberDisc(i,o){ o=o||{}; if(G.unemp||G.user==null)return '맡은
   news('선수',g==='weak'?`${tshort(G.user)}, ${r.name} ${no}번 구단 지정 결번… 기준 논란`:`${tshort(G.user)}, ${r.name}의 ${no}번 구단 지정 영구결번`,g==='weak'?`우리 구단에서 ${b.ys}시즌 WAR ${war}. 영구결번 기준(WAR ${c.rule.war})에 크게 못 미쳐 팬들 사이에서도 의견이 갈립니다.`:`우리 구단에서 ${b.ys}시즌 동안 WAR ${war}를 남긴 프랜차이즈 선수입니다. 기준(WAR ${c.rule.war})에는 못 미쳤지만 구단이 재량으로 번호를 남겼습니다.`,F.tone,{fanW:F.fanW,ref:r.pid??null,rd:{p:r.name,n:no,w:war,y:b.ys,r:c.rule.war}});
   if(!indie&&g==='weak')mail('구단주',`${r.name} 영구결번에 대한 구단주 의견`,`"영구결번은 아무에게나 주는 게 아닙니다. ${b.ys}시즌 WAR ${war}로 결번이면 앞으로 기준을 어떻게 설명합니까. 이번 결정은 단장 책임으로 기록해 두겠습니다."`,{kind:'일반'});
   return `${no}번을 구단 지정 영구결번으로 지정했습니다. ${o.cer?'':`비용 ${money(RET_DISC.cash)}. `}${retDiscFxText(g,indie)}.${mv.length?` 그 번호를 쓰던 선수는 바꿨습니다: ${mv.join(', ')}.`:''}`; }
-/* AI clubs: same check and cap, but only for players who stayed 12+ seasons with 80%+ of the WAR line, and not always. Own hash stream, off during buildWorld. */
+/* AI clubs: same check, cap and 1억 funds rule as the user, but only for players who stayed 12+ seasons with 80%+ of the WAR line, and not always. Own hash stream, off during buildWorld.
+   Cost parity (review 12-05 P2): a club the player retires from pays through its ceremony (aiRetCeremony charges 100 with the number, like the user's ceremony option); any other club pays 100 at designation, like the user's later designation. */
 function aiRetDiscPick(p,tid,T){ if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD)return false; const rule=retNoRule(); if(T.ys<RET_DISC.ai.ys||T.war<rule.war*RET_DISC.ai.r)return false;
-  const c=retDiscCheck({war:T.war,ys:T.ys,no:noAt(p,tid)},tid); if(!c.ok)return false; return withRng(rngHash('retDisc',p.id,tid,G.year),()=>R())<RET_DISC.ai.p; }
+  const c=retDiscCheck({war:T.war,ys:T.ys,no:noAt(p,tid)},tid); if(!c.ok)return false; if(!(withRng(rngHash('retDisc',p.id,tid,G.year),()=>R())<RET_DISC.ai.p))return false; return aiRetDiscFunds(tid); }
+function aiRetDiscFunds(tid){ let f=0; try{ f=opsFunds(tid); }catch(e){ return false; } return Number.isFinite(f)&&f>=RET_DISC.cash; }
 /* 원본이 남은 은퇴 요약만 복원한다. 반올림된 표시값으로 정밀 기록이나 구단 귀속을 추정하지 않는다. */
 function retirementMigrate(){if(!G)return;const invalid=new Set(),knownKeys=new Set(),records=[...(G.legends||[]),...(G.hof||[])];for(const r of records){const id=r.pid??r.id,a=G.arch?.[id],rows=(a?.rows||[]).filter(careerPlayed);let known=false;
     if(rows.length){if(!Number.isFinite(r.warExact)&&rows.every(h=>Number.isFinite(h.war))){r.warExact=sum(rows.map(h=>h.war));known=true;}if(r.isP&&!Number.isFinite(r.outs)){r.outs=sum(rows.map(h=>h.outs||0));r.ip=r.outs/3;}if(!r.retByTeam){const p=archP(a),owner=r.mineTid??((r.teams||[]).length===1?r.teams[0]:null);r.retByTeam={};for(const tid of new Set(rows.map(h=>h.t).filter(t=>t!=null&&team(t))))r.retByTeam[tid]={...retNoStats(p,tid),no:owner===tid?r.noU??r.no:null};}if(!r.est&&Number.isFinite(r.seasons)&&r.seasons===new Set(rows.map(h=>h.y)).size&&(r.teams||[]).every(t=>rows.some(h=>h.t===t)))r.retByTeamFull=true;}
