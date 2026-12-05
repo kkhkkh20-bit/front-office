@@ -20,4 +20,12 @@ function tryView(){ const T=tryCur(), y=T?T.y:G.year, d0=tryAnnD(y), d1=tryDayD(
   return csec(`트라이아웃 · ${R.length}명`,head+chips+`<div class="sf-tw"><table class="sf-t tf-t try-t"><thead><tr><th>선수</th><th>계약</th><th>지금</th><th>성장</th><th>확신</th><th>측정</th><th>소속·학교</th></tr></thead><tbody>${rows.join('')||'<tr><td colspan="7" class="muted">선수 없음</td></tr>'}</tbody></table></div>`)+lastBox; }
 /* cafe 12-02 리아네트: a tryout candidate showed one potential in the tryout list (tryout estimate) and another on his player page (general scout report).
    While he is in this year's open tryout pool, every screen reads the same tryout estimate for current/potential; the rest of the report is unchanged. Pure view (hash noise, no RNG) */
-{ const SR0=scoutReport; scoutReport=function(p,...a){ const r=SR0.call(this,p,...a); try{ const T=G&&G.tryout; if(!r||!p||p.team!=null||!T||!T.ids||!T.ids.includes(p.id)||T.y!==G.year||r.exact)return r; const e=tryEst(p,G.user), t=tryRep(p,e); return Object.assign({},r,{cur:t.cur,ofp:t.ofp,sd:t.sd,conf:t.conf}); }catch(_){ return r; } }; }
+{ const SR0=scoutReport; scoutReport=function(p,...a){ const r=SR0.call(this,p,...a); try{ const T=G&&G.tryout; if(!r||!p||p.team!=null||!T||!T.ids||!T.ids.includes(p.id)||T.y!==G.year||r.exact)return r; const e=tryEst(p,G.user), t=tryRep(p,e), o={cur:t.cur,ofp:t.ofp,sd:t.sd,conf:t.conf};
+    /* cafe 12-05 (다다고 "트라이아웃으로 주운 독립구단 선수 정보가 바로 안뜹니다"): without a skill-3 pro scout the general report had no tools for an
+       independent/released candidate, so his card read '평가 자료가 없습니다' while the tryout list showed an estimate. Fill the card from the same tryout
+       estimate (its error width, hash noise per tool; no RNG, no state). */
+    if(r.unseen||!(r.tools||[]).length){ const y=T.y, sd=t.sd||6, gap=Math.max(0,t.ofp-t.cur);
+      const tools=Object.keys(p.r||{}).map(k=>{ const c=clamp(r5(p.r[k]+hn('tryt'+k+G.user+':'+y,p.id)*sd*.8),20,80); return {k,cur:c,fut:p.age<=26?clamp(c+gap,c,80):c}; });
+      const tv={}; tools.forEach(x=>tv[x.k]=x.cur); let arch=r.arch, role=r.role; try{ arch=archetype(tv,p); }catch(_){} try{ role=roleOf(t.ofp,p); }catch(_){}
+      Object.assign(o,{tools,arch,role,unseen:false,who:'우리 스카우트 추정(트라이아웃)',notes:[e.cw,e.pw].filter(Boolean).map(x=>'트라이아웃 평가: '+x),risk:t.ofp-t.cur>14&&p.age<=24?'높음':t.ofp-t.cur>8?'보통':'낮음'}); }
+    return Object.assign({},r,o); }catch(_){ return r; } }; }
