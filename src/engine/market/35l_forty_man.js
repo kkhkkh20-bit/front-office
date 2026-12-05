@@ -81,10 +81,10 @@ function r40Waiver(e,P){ const c0=e.dfa.c, n=OVL_C.MLB.length, rec=c=>{ try{ con
   for(const c of order){ const mine=P.filter(p=>p.c===c&&p!==e&&r40On40(p)&&ovrRole(p)===role); if(!mine.length)continue;
     const weak=Math.min(...mine.map(r40Score)); if(s>=weak+1&&r40H('fm-claim',e.i,e.dfa.d,c)<R40.claimP)return c; }
   return null; }
-function r40Release(e,why){ const c=e.c,lg=e.lg; delete e.dfa; delete e.r40; e.ct={...(e.ct||{amt:0}),y:0}; e.fa=1; delete e.kop; e.rel={y:G.year,d:G.day,c,lg,why};
+function r40Release(e,why){ const c=e.c,lg=e.lg; { const f=ovlFrac(G.year); if(e.cu&&e.cu.y===G.year&&f>0&&f<1){ ovrSaveObserved(e,f); e.ose=f; } } /* 12-05 review #83: the stint ends here (35g ovrObserved) */ delete e.dfa; delete e.r40; e.ct={...(e.ct||{amt:0}),y:0}; e.fa=1; delete e.kop; e.rel={y:G.year,d:G.day,c,lg,why};
   r40News(e,`${e.n}, ${ovlNm('MLB',c)}에서 방출 · 자유계약 선수(${why})`,7); }
 function r40Resolve(e,P){ const c0=e.dfa.c, c=r40Waiver(e,P);
-  if(c!=null){ if(r40Relocate(e,'AAA',c,'웨이버 클레임 · 기존 계약 승계')){ delete e.dfa; e.r40=1; e.fl=e.lg; r40News(e,`${e.n}, 웨이버 클레임으로 ${ovlNm('MLB',c0)}에서 ${ovlNm('MLB',c)} 이적 · 40인 명단`,6); return 'claim'; } }
+  if(c!=null){ let mv=false; OVR_WAIVER_MOVE++; try{ mv=r40Relocate(e,'AAA',c,'웨이버 클레임 · 기존 계약 승계'); }finally{ OVR_WAIVER_MOVE--; } if(mv){ delete e.dfa; e.r40=1; e.fl=e.lg; r40News(e,`${e.n}, 웨이버 클레임으로 ${ovlNm('MLB',c0)}에서 ${ovlNm('MLB',c)} 이적 · 40인 명단`,6); return 'claim'; } }
   if(e.outr||r40MlbYears(e)>=R40.relMlbY||e.a>=R40.relAge){ r40Release(e,e.outr?'두 번째 마이너 이관 거부':'마이너 이관 거부'); return 'rel'; }
   delete e.dfa; delete e.r40; e.outr=G.year; e.fl=e.lg; r40News(e,`${e.n}, 웨이버 통과 · ${ovlNm('AAA',c0)} 마이너 이관(40인 명단 제외)`,5); return 'out'; }
 /* First 40-man state for a save that has none (old save or a new game's first week). Deterministic, no RNG. */

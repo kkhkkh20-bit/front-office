@@ -30,9 +30,19 @@ function fImportShape(p){
 function fAgencyBalance(p,src){
   if(!fImportFutureOn()||p.foreign!=='용병'||src!=='agent')return 0;const before=ovr(p),rare=rngHash('f-agency-exception',p.id)/4294967296<.07,target=rare?before:Math.min(before,Math.max(35,before-1.2-Math.max(0,before-59)*.25));
   setOvr(p,target);fImportShape(p);p.pot=Math.max(ovr(p),Math.min(p.pot,ovr(p)+2.5));
-  for(const key of ['prev','prev2']){const old=p[key];if(!old)continue;const lv=old.lvl||p.prevLvl,A=lgAdjF(lv);p[key]=withRng(rngHash('f-agency-record',p.id,key),()=>{const env=N(0,lgEnv(lv)??2),h=p.isP?simPit(p,old.outs,A[1]+env*1.6):simBat(p,old.pa,A[0]+env);return {...h,lvl:lv,g:old.g,...(old.y!=null?{y:old.y}:{}),...(old.c!=null?{c:old.c}:{})};});}
+  fRecResim(p,'f-agency-record');
   p.ask=fAsk(p);p.sal=p.ask;p.fpkg=1;return before-ovr(p);
 }
+/* Re-draw a fresh candidate's public overseas lines after a post-generation ability change (seeded, no main RNG). */
+function fRecResim(p,tag){ for(const key of ['prev','prev2']){const old=p[key];if(!old)continue;const lv=old.lvl||p.prevLvl,A=lgAdjF(lv);p[key]=withRng(rngHash(tag,p.id,key),()=>{const env=N(0,lgEnv(lv)??2),h=p.isP?simPit(p,old.outs,A[1]+env*1.6):simBat(p,old.pa,A[0]+env);return {...h,lvl:lv,g:old.g,...(old.y!=null?{y:old.y}:{}),...(old.c!=null?{c:old.c}:{})};});} }
+/* cafe 12-05 (10-season player): import bats at C/SS/2B/CF were as good as 1B/corner bats (scout focus on 포수/유격수 gave a 56~59 C/SS, ~6 above a
+   domestic regular C/SS), so premium spots never needed developing. Real KBO imports at those spots are rare and glove-first: a C/SS who also
+   hits stays in an MLB organization. Batting tools (con/pow/eye) drop so the overall drops by F_POS_BAT; defense, speed and records follow the
+   same player. Every club alike (agency, scout finds, focus, pool). RNG-free except seeded record re-draws; off in world build and the first preseason. */
+const F_POS_BAT={C:5,SS:3.5,'2B':3,CF:2};
+function fPosBat(p){ if(!p||p.isP||p.foreign!=='용병'||!fImportFutureOn())return 0; const pen=F_POS_BAT[p.pos]; if(!pen)return 0;
+  const before=ovr(p); for(const k of ['con','pow','eye'])p.r[k]=clamp(p.r[k]-pen/.7,20,80); roundR(p); const drop=before-ovr(p); if(drop<=0)return 0;
+  p.pot=Math.max(ovr(p),p.pot-drop); fRecResim(p,'f-pos-record'); p.ask=fAsk(p); p.sal=p.ask; return drop; }
 function fAsk(p,o){ o=o??ovr(p); const k=fEcoK(); if(p.foreign==='아시아')return clamp(round5((100+(o-44)*16)*k),round5(100*k),asiaCap());
   if(!WORLD_BUILD)return Math.round(fMarketAsk(p,o));
   return clamp(round5((980+(o-46)*55)*k),round5(700*k),fNewCap()); }
@@ -96,7 +106,7 @@ function newForeign(kind,opts){
   /* 몸값은 시장이 보는 가치(기록·경력·소문)라 실제 능력과 어긋난다. 몸값만 보고 실력을 알 수는 없다 */
   p.ask=fAsk(p,ovr(p)+N(0,3.5)+(p.mlbG>=30?1.5:p.mlbG>0?.7:0)); if(WORLD_BUILD||asia){ if(reg==='la')p.ask=round5(p.ask*.8); if(lvl[0]==='MLB')p.ask=round5(Math.min(fNewCap(),p.ask*1.2)); if(flaw)p.ask=round5(p.ask*.88); } else if(!asia)p.fprice=1; p.sal=p.ask;
   if(src){ p.fsrc=src; p.fday=G.day; if(src==='scout'){ p.fknow=[opts.finder]; p.fpub=G.day+ri(14,45)-(base>=60?10:0); } else p.fpub=G.day; }
-  fAgencyBalance(p,src);fEliteCap(p,src,flv);if(fImportFutureOn())p.fpkg=1;return p;
+  fPosBat(p);fAgencyBalance(p,src);fEliteCap(p,src,flv);if(fImportFutureOn())p.fpkg=1;return p;
 }
 /* 우리 스카우트가 직접 찾은 후보인가 */
 /* 외국인 후보 조사 단계: 무엇으로 얼마나 알고 있는가.
@@ -266,7 +276,11 @@ function fNeed(tid){ const fs=fStayOf(tid); const yb=fs.filter(x=>x.foreign==='�
   if(tid!==ME()&&period()!=='season'&&period()!=='post'&&yb.length>=fMaxYB(tid)&&team(tid).cash>-2000){ const w=yb.slice().sort((a,b)=>ovr(a)-ovr(b))[0]; if(w&&ovr(w)<54)return {kind:'용병',isP:w.isP,up:w.id,upO:ovr(w)}; }
   return null; }
 /* 후보 점수: 자기 추정과 몸값만 본다. 예전에는 우리 관찰 후보에 +2점을 얹어 관찰할수록 후보를 먼저 빼앗겼다(해외 활성화 1-2: AI 관찰은 우리에게 같은 효과가 없어 한쪽만이었다) */
-function fScoreBy(tid,q){ return fAiEst(tid,q)-q.ask/(fAiHard()?800:600); } /* owner 11-26: hard AI pays more readily for a better foreign player */
+function fScoreBy(tid,q){ return fAiEst(tid,q)-q.ask/(fAiHard()?800:600)+fPosNeed(tid,q); } /* owner 11-26: hard AI pays more readily for a better foreign player */
+/* Owner 12-05 (positional holes): a batter who plays a premium spot (C, SS, 2B, CF, 3B) where the club's current starter is weak scores up to +4
+   (when a position dries up league-wide, clubs look abroad for it). Same for every club and our delegated pick; no RNG; off while the world is built */
+const F_POS_NEED=new Set(['C','SS','2B','CF','3B']);
+function fPosNeed(tid,q){ if(WORLD_BUILD||!q||q.isP||!F_POS_NEED.has(q.pos)||tid==null)return 0; let d=null; try{ d=mktDepth(tid); }catch(e){ return 0; } const s=d&&d.ln&&d.ln[q.pos]; const cur=s&&s.id!==q.id?posScore(s,q.pos):40; return clamp((50-cur)*.5,0,4)*clamp((fAiEst(tid,q)-cur)/4,0,1); } /* the gain is judged on the club's own estimate of the candidate, not his true ratings */
 /* AI 구단의 외국인 후보 평가: 계약 전 후보는 우리 화면과 같은 종합 추정(fCandEst: 스카우트 툴 평가 + 지난 리그 기록 해석 + 조사 전 흐림)을 자기 정보 수준으로 본다.
    KBO 소속 선수는 우리처럼 현재 능력이 공개돼 있으니 그대로 본다(구단마다 약간의 취향 차이) */
 /* Owner 11-26: on hard, AI clubs judge foreign players by their true ability (same omniscience as G.aiTruth for potential). Off in world build and before the first processed day, so the start world is unchanged. Scouting exclusivity (fKnows) is kept. */

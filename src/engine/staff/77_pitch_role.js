@@ -55,6 +55,12 @@ function spHold(tid,p,inc){ if(!inc||!inc.has(p.id))return 0; const f=spForm(p);
   const t=team(tid), j=t&&t.spO&&t.spO.j&&t.spO.j[p.id], fresh=j!=null&&G.day-j<14; /* a pitcher who just joined the rotation gets two turns before his old starts count against him */
   return clamp(SP_HOLD+(.5-(f.era-lgE))*8,fresh?SP_HOLD:f.n>=3?2:SP_HOLD/2,SP_HOLD_MAX); } /* last-5-starts ERA: league-1.25 or better -> 20, league+0.5 -> 6, a slump over 3+ starts -> 2 (still a small edge so two struggling arms do not swap daily) */
 function spIncumbents(tid){ if(!spHoldOn())return null; const t=team(tid), o=t&&t.spO&&t.spO.y===G.year?t.spO:null; if(!o||!o.ids||!o.ids.length)return null; const S=new Set(o.ids); for(const x of o.away||[])S.add(x[0]); return S; }
+/* 12-05: a healthy starter the manager took out of the rotation (form) does not walk back in the next day: for 7 days he needs SP_HOLD more than the
+   pitcher whose place he would take (t.spO.dr, [id, day], regular season only, same rule for every club, no RNG). Two slumping arms swapped back and forth
+   when a hot 2군 call-up reshuffled the five (12-04 rotation stability test: one pitcher in/out 3 times in 30 days) */
+function spDrop(tid,p){ const t=team(tid), o=t&&t.spO; if(!spHoldOn()||!o||o.y!==G.year||!o.dr)return 0; const x=o.dr.find(z=>z[0]===p.id); return x&&G.day-x[1]<=7?SP_HOLD:0; }
+function spDropNext(tid,prev,ids){ if(!spHoldOn()||!prev||prev.y!==G.year)return null; const now=new Set(ids), keep=(prev.dr||[]).filter(([id,d])=>G.day-d<=7&&!now.has(id));
+  for(const id of prev.ids||[]){ const p=G.players[id]; if(now.has(id)||!p||p.team!==tid||!healthy(p)||(entryOn()&&!p.e1)||keep.some(x=>x[0]===id))continue; keep.push([id,G.day]); } return keep.length?keep:null; }
 /* roleSync: starters who dropped out hurt or off the active roster are remembered for 60 days; spJoinNext keeps the day each starter joined the rotation */
 function spJoinNext(prev,ids){ if(!spHoldOn())return null; const o=prev&&prev.y===G.year?prev:null, j={}; for(const id of ids)j[id]=o&&(o.ids||[]).includes(id)?(o.j&&o.j[id]!=null?o.j[id]:G.cal.open):G.day; return j; }
 function spAwayNext(tid,prev,ids){ if(!spHoldOn()||!prev||prev.y!==G.year)return null; const now=new Set(ids), keep=(prev.away||[]).filter(([id,d])=>G.day-d<=60&&!now.has(id)&&G.players[id]&&G.players[id].team===tid);
