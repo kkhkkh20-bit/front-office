@@ -116,7 +116,9 @@ function scoutReport0(p){
   const risk=!futKnown?'판단 불가':(gap>14||p.inj>.26)&&p.age<=24?'높음':gap>8||p.inj>.22?'보통':'낮음';
   const eta=p.prospect&&futKnown?Math.max(1,Math.ceil((48-cur)/4)):null;
   const conf=sdConf(sd);
-  return {who,sc,sd,conf,cur,ofp,tools,arch,role:ofp!=null?roleOf(ofp,p):null,notes,risk,eta};
+  const R={who,sc,sd,conf,cur,ofp,tools,arch,role:ofp!=null?roleOf(ofp,p):null,notes,risk,eta};
+  if(p.prospect&&ofp!=null)R.risk=amRisk(p,R).lv; /* owner 12-05: amateur risk label from the same reasons the report lists (88_draft_view), not the hidden potential gap */
+  return R;
 }
 
 /* ===== 표시 도구 ===== */
