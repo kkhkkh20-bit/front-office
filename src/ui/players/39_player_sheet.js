@@ -151,7 +151,7 @@ function reportCard(p,noTools){
   if(hideOvr(p))return `<section class="card"><div class="row between"><h2 class="sec">스카우트 의견</h2><span class="small muted">${fdHideNow(p)?'우리 스카우트 추정':p.foreign&&p.team==null?`조사 단계 · ${fScout(p,rp).l}`:`${esc(rp.who)} · 정확도 ${rp.conf}`}</span></div>${p.foreign&&p.team==null?fsBox(p,rp):''}
     <div class="row">${(()=>{ const m=G.mgr[G.user]; if(!m||m.interim||G.unemp)return ''; const RL=mgrRolesOf(m).filter(x=>MROLE[x].bat?!p.isP:p.isP); const k=RL.find(x=>roleOk(p,x)); if(k)return `<span class="pill acc" title="${esc(`${m.name} 감독이 원하는 역할: ${MROLE[k].role}. ${roleTags(p,k)}. 기준: ${crTxt(k)}`)}">감독 야구에 맞음 · ${esc(MROLE[k].l)}</span>`;
       /* 맞지 않으면 가장 가까운 역할과 모자란 기준을 보여 준다(사용자 11-12: 기준을 직관적으로) */ const c=RL.map(x=>({x,s:roleShort(p,x)})).filter(o=>o.s<=12).sort((a,b)=>a.s-b.s)[0]; return c?`<span class="pill" title="${esc(`${m.name} 감독이 원하는 ${MROLE[c.x].l}의 기준: ${crTxt(c.x)}`)}">${esc(MROLE[c.x].l)}까지 ${esc(roleCheck(p,c.x).filter(o=>!o.ok).map(o=>o.pos?'포지션 다름':`${o.l} ${o.need-o.cur} 부족`).join(', '))}</span>`:''; })()}${(()=>{ const fv=ppFond(p,G.user); return fv&&p.team!==G.user?`<span class="pill good" title="단장이 언론 앞에서 데려오고 싶다고 말한 선수입니다. FA 때 우리 구단을 더 좋게 봅니다">우리 구단에 호감</span>`:''; })()}${p.team!=null&&team(p.team).cap===p.id?'<span class="pill good">주장</span>':''}${p.team!=null&&!p.foreign&&p.region&&team(p.team).region===p.region?`<span class="pill good" title="구단 연고 지역(${esc(p.region)}) 출신. 팬 인기가 더 오르고 FA·재계약 때 이 구단을 조금 더 원합니다">연고 출신</span>`:''}${p.team!=null&&isFranchise(p)?`<span class="pill acc">${esc(tshort(p.team))} 프랜차이즈 스타 · ${teamTenure(p,p.team).n}시즌</span>`:''}${fdHideNow(p)?`<span class="pill">예상 역할 ${esc(fdRole(p,fdEstOf(p)))}</span>`:`<span class="pill acc">${esc(rp.arch)}</span>${p.foreign?(rp.role?`<span class="pill">올해 예상 ${esc(rp.role)}</span>`:''):rp.role?`<span class="pill">장래 ${esc(rp.role)}</span>`:'<span class="pill">잠재력 판단 불가</span>'}<span class="pill ${rp.risk==='높음'?'bad':rp.risk==='낮음'?'good':''}">위험도 ${rp.risk}</span>`}${rp.eta?`<span class="pill">1군까지 약 ${rp.eta}년</span>`:''}</div>
-    <div class="quote">${(fdHideNow(p)?[fdScoutLine(p),fdDataLine(p,G.fd.y-1)]:p.prospect?(()=>{ const V=draftView(p,rp); const rw=riskWhy(p,rp); return [`확인된 기록: ${V.rec}`,`관찰 의견: ${V.obs}`,`성장 전망: ${V.fut}`,`위험도 ${rp.risk}: ${rw.length?rw.join(' · '):'특이 위험 없음'}`,...(draftClaim(p)?[draftClaimTxt(draftClaim(p))+'. 스카우트 의견이라 틀릴 수 있습니다.']:[])]; })():rp.notes).map(n=>`<p>${esc(n)}</p>`).join('')}</div>${p.foreign?curExBox(p,rp):''}
+    <div class="quote">${(fdHideNow(p)?[fdScoutLine(p),fdDataLine(p,G.fd.y-1)]:p.prospect?(()=>{ const V=draftView(p,rp); return [`확인된 기록: ${V.rec}`,`관찰 의견: ${V.obs}`,`성장 전망: ${V.fut}`,`위험도 ${amRisk(p,rp).lv}: ${amRisk(p,rp).txt}`,...(draftClaim(p)?[draftClaimTxt(draftClaim(p))+'. 스카우트 의견이라 틀릴 수 있습니다.']:[])]; })():rp.notes).map(n=>`<p>${esc(n)}</p>`).join('')}</div>${p.foreign?curExBox(p,rp):''}
     <p class="small muted">${p.fdPool||fdHideNow(p)?'창단 드래프트에서 지명되기 전에는 능력치를 숨깁니다. 지난 시즌 기록·나이·스카우트 의견을 참고하세요. 지명 후 현재 능력이 공개되며, 잠재력은 계속 추정치로 표시됩니다.':p.prospect?'아마추어 선수는 능력치를 알 수 없습니다. 학년별 기록과 스카우트 의견으로 판단하세요. 지명하면 우리 코치진이 능력치를 파악합니다.':'위 능력치는 스카우트 추정입니다. 조사 단계가 낮을수록 실제와 차이가 크니 지난 리그 기록과 함께 보세요. 영입하면 코치진이 정확히 파악합니다.'}</p></section>`;
   const bar=t=>{ const w=v=>Math.round((v-20)/60*100); const fut=false; /* owner 11-30: no per-ability potential */ return `<div class="tool" style="--c:${rcol(t.cur)};--c2:${rcol(t.fut)}"><span>${TOOLK[t.k]}</span>${(()=>{ const sd=rp.exact?0:(rp.sd||0)*.9, b=sd>=1.5?dvSd(t.cur,sd):0; return b>=2?`<span class="small num">${Math.max(20,dvG(t.cur,rp.exact)-b)}~${Math.min(100,dvG(t.cur,rp.exact)+b)}</span>`:rchipG(t.cur,rp.exact); })()}<span class="track"><span class="mid"></span>${fut?`<span class="fut" style="width:${w(t.fut)}%"></span>`:''}<span class="now" style="width:${w(t.cur)}%"></span></span>${fut?'<span class="small muted">성장 예상</span>':'<span></span>'}</div>`; };
   return `<section class="card">
@@ -324,7 +324,7 @@ function renderSheet0(){
   const hasM=ownP;
   const tabs=[['abil','능력'],...(hasM?[['sit','상황판'],['dev','육성']]:[]),...(!p.fdPool?[['report','보고서']]:[]),['rec','기록'],...(!p.prospect&&!p.fdPool?[['inj','부상']]:[]),...(!p.prospect&&!p.fdPool&&bxYears(p).length?[['bip','타구 분석']]:[]),...(!p.prospect&&!p.fdPool&&!isFM?[['analysis','분석']]:[]),...(st||!p.prospect&&!p.fdPool?[['story','역사']]:[]),...(!p.fdPool?[['bio','일대기']]:[]),...(hasM?[['mgmt','계약']]:[])] /* owner 11-30: 성격·관계 moved to 상황판 (FM overview), this tab is the contract only */; /* owner 11-27: 상황판 tab = squad status board (39f_squad_status) */ /* owner 11-27: 보고서·역사(경력)·일대기 tabs, 계약 frame first in 계약·관계 */ /* 능력(정보) 다음에 육성(보직·훈련·전환·연수) */
   let T=UI.ptab||'abil'; if(!tabs.some(t=>t[0]===T))T='abil'; UI.ptab=T;
-  const fullProfile=!p.prospect&&!p.fdPool; /* 외국인 후보도 우리 선수와 같은 상황판(모르는 능력은 범위) */
+  const fullProfile=!p.fdPool; /* owner 12-05: amateur prospects use the pro card frame too (39h_amateur_card) */ /* 외국인 후보도 우리 선수와 같은 상황판(모르는 능력은 범위) */
   const tabBar=`<div class="seg ptabs">${tabs.map(([k,l])=>`<button data-a="ptab" data-v="${k}" class="${T===k?'on':''}">${l}</button>`).join('')}</div>`;
   el.innerHTML=`<div class="scrim" data-a="closeSheet"><div class="sheet gut psh pf-screen${T==='abil'?' psh2':''}" style="${pst}" role="dialog" aria-modal="true" aria-label="${esc(p.name)} 선수 정보" data-stop="1" data-self-pid="${p.id}" data-self-name="${esc(p.name)}">
    ${fullProfile?'<div class="pf-topnav">':''}
@@ -338,18 +338,17 @@ function renderSheet0(){
 `}
    ${tabBar}${ownP&&T==='abil'?playerStateStrip(p):''}
    ${fullProfile?'</div>':''}
-   ${T==='abil'?`${twBar(p)}${twSecOn(p)?twAbilCard(p):fullProfile?playerProfileOverview(p,rp,h,tiles,injBox):`
+   ${T==='abil'?`${twBar(p)}${twSecOn(p)?twAbilCard(p):fullProfile?(p.prospect?amOverview(p,rp):playerProfileOverview(p,rp,h,tiles,injBox)):`
    ${injBox}${pitcherRepertoireCard(p,rp)}${mgrOpinion(p)}${detailCard(p)}${p.isP?'':trackCard(p)}${reportCard(p)}
    ${tiles?`<section class="card pf-candidate-season"><h3>${h.y} ${h.lvl==='퓨처스'?'2군':'1군'} 공개 성적</h3><div class="pf-season-grid">${tiles.map(t=>`<div${statAction(t[0])}><span>${t[0]}</span><b>${t[1]}</b></div>`).join('')}</div></section>`:''}
    ${!p.isP?posCard(p,true):''}
    ${hasM?'':growthCard(p)}
-   ${p.prospect?`<section class="card"><div class="row between"><span class="eyebrow">아마추어 프로필</span><button class="btn small${(G.shortlist||[]).includes(p.id)?' primary':''}" data-a="star" data-v="${p.id}">${(G.shortlist||[]).includes(p.id)?'★ 관심 선수':'☆ 관심 표시'}</button></div><dl class="kv"><dt>학교</dt><dd>${schBadge(p.school,20)}${esc(p.school||'-')} (${p.college?'대학 4년':'고교 3년'})</dd><dt>체격</dt><dd>${p.ht||'-'}cm · ${p.wt||'-'}kg</dd><dt>${p.isP?'최고 구속':'1루 도달'}</dt><dd>${p.isP?amVmax(p)+'km/h <span class="small muted">(아마 대회 측정)</span>':(p.amRun||runOf(p))+'초'}</dd><dt>언론 순위</dt><dd>${p.press||'-'}위</dd><dt>의료 기록</dt><dd>${p.amInj?esc(p.amInj):'특이 사항 없음'}</dd>${p.amSim?`<dt>학년별</dt><dd>${amTrendHtml(p,!!p.isP,!!p.college,true)}${amSlTag(p)}${amSlHint(p)?`<br><span class="small">스카우트: ${esc(amSlHint(p))}</span>`:''}</dd>`:''}${amObsN(p)?`<dt>경기 관찰</dt><dd>${esc(amObsTxt(p))}</dd>`:''}${(()=>{const sc=bestScout(p.region,p); return sc&&sc.skill>=3?`<dt>면담 평가</dt><dd>${esc(mentalSum(p))}</dd>`:'';})()}</dl><div class="eyebrow">학년별 기록</div>${amYearTable(p)}${amNotes(p).map(t=>`<p class="small amn">${esc(t)}</p>`).join('')}</section>`:''}
    ${p.fdPool?ctKvHtml(p):''}
    `}${!hasM&&!isFM&&!(p.team!=null&&p.team!==G.user)?actions:''}`:''}
    ${T==='dev'?devTab(p)+personalAdviceBox(p,'training'):''}
    ${T==='analysis'?playerAnalysisTab(p):''}
    ${T==='bip'?bipTab(p):''}
-   ${T==='rec'?`
+   ${T==='rec'&&p.prospect?amRecTab(p):''}${T==='rec'&&!p.prospect?`
    ${pctCard(p)}${hideOvr(p)?'':splitCard(p)}${hideOvr(p)?'':sprayCard(p)}${rollCard(p)}<div class="pf-rec-season" data-wsw="2">${seasonStatsBlock(p,'<span class="eyebrow">기록</span><span class="small muted">F는 2군</span>')}${twRecCard(p)}</div>${gameLogCard(p)}${plPopCard(p)}
    ${p.injHist.length?`<p class="small"><b>부상 이력</b> ${p.injHist.map(i=>`${i.y}년 ${i.k?esc(injName(i.k))+' ':''}${i.days}일`).join(' · ')}</p>`:''}
    `:''}
@@ -360,7 +359,7 @@ function renderSheet0(){
    ${T==='mgmt'?`
    <div class="pf-mgmt">${actions}</div>${personalAdviceBox(p,'contract')}
    `:''}
-   ${T==='report'?pfReportTab(p):''}
+   ${T==='report'?(p.prospect?amReportTab(p):pfReportTab(p)):''}
    ${T==='bio'?pfBioTab(p):''}
    ${T==='sit'?sitTab(p)+(p.team===G.user&&!(p.joinY>G.year)?'<div id="s-bond"></div>'+bondCard(p):''):''}
   </div></div>`;
