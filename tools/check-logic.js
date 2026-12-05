@@ -15255,6 +15255,8 @@ T('[12-05b 트라이아웃 미계약 FA #79] 트라이아웃으로 미계약 FA�
 T('[12-05b 40인 계획 #81] 같은 날 다른 저장을 불러오면 이전 세계의 40인 보호 계획을 다시 쓰지 않는다(난수 없음)',()=>{ fresh(); delete G.ovr.fm; R40_PLAN=null; const c=0, L=r40People().filter(e=>e.c===c&&e.lg==='AAA'); ok(L.length>15,'준비 실패');
   const initial=[...r40Plan(c)], chosen=L.find(e=>!initial.includes(e.i)); ok(chosen,'준비 실패'); const target=chosen.i, save=JSON.parse(JSON.stringify(G)); const e=[...save.wps.L,...save.ovr.L].find(x=>x.i===target); for(const k in e.r)e.r[k]=80; e.pt=80; e.ct={y:3,amt:100};
   G=save; worldReset(); const r0=__rngCalls(); const got=[...r40Plan(c)]; const keep=R40_PLAN; R40_PLAN=null; const cold=[...r40Plan(c)]; R40_PLAN=keep; ok(__rngCalls()===r0,'난수를 씀'); ok(JSON.stringify(got.sort())===JSON.stringify(cold.sort())&&cold.includes(target),'불러온 세계가 이전 세계의 보호 계획을 씀'); });
+T('[카페 12-05 전역 선수 트레이드 요청] 시즌 6월 이후 전역(또는 복무 중)한 선수는 그해 1군 출전이 적어도 트레이드를 요청하지 않는다 · 일찍 전역한 선수는 그대로 (RNG 없음)',()=>{ fresh(); const p=Object.values(G.players).find(x=>x.team===G.user&&!x.isP); const y=G.year; const c0=__rngCalls();
+  p.mil={done:true,unit:'상무',pf:dnum(y-2,12,10),pu:dnum(y,8,20)}; ok(treqMil(p,y)===true,'8월 전역은 제외'); p.mil={done:true,unit:'상무',pf:dnum(y-2,3,10),pu:dnum(y,3,1)}; ok(treqMil(p,y)===false,'3월 전역은 그대로'); p.mil={unit:'상무',from:dnum(y,6,10),until:dnum(y+1,12,9)}; ok(treqMil(p,y)===true,'복무 중 제외'); p.mil=null; ok(treqMil(p,y)===false,'미복무'); ok(__rngCalls()===c0,'RNG 없음'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

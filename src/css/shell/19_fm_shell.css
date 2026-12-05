@@ -309,3 +309,6 @@ main.ws-frame>.authx.ws-own{flex:1;min-height:0;overflow:auto;overscroll-behavio
  #app .fmmain>nav.sec-row2>button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;padding:6px 10px 5px;min-height:28px}
  #app .fmmain>nav.sec-row2>button.on{background:none;border-bottom-color:var(--acc)}
  html.fm-ptabs #app .fmmain>nav.sec-row2{display:none} }
+
+/* owner 12-05: phones/touch show the folder pages in the second row, so the ▾ glyph and its menu are gone there */
+@media (hover:none),(pointer:coarse),(max-width:699px){#app nav.sec-row button .sec-dd{display:none}}
