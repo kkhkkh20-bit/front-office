@@ -38,7 +38,7 @@ function salAskDown(n,amt){ n.ask=Math.min(n.ask,round5(Math.max(amt,n.off,n.ask
    요구액을 알면 그 금액까지만 낸다. 끝까지 차이가 15% 넘게 남으면 사용자처럼 미계약(holdDaily가 AI 일정으로 정리), 아니면 마지막 제시액에 사인한다.
    연봉조정 신청은 AI 구단에 두지 않는다(미계약으로 대신 정리) */
 const AI_SAL_WK=4;
-function aiSalRoom(p,t){ if(!t||t.cash<-3000)return 0; let k=t.mode==='contend'?.06:t.mode==='rebuild'?.02:.04; let core=false; try{ core=isRegular(p)&&ovr(p)>=53; }catch(e){} if(core)k+=.03; if(t.cash<-1000)k/=2; return k; }
+function aiSalRoom(p,t){ if(!t||t.cash<-3000)return 0; let k=t.mode==='contend'?.06:t.mode==='rebuild'?.02:.04; let core=false; try{ core=ovr(p)>=53&&isRegular(p); }catch(e){} /* perf 12-05f: rating first; the depth chart is built only when it can matter */ if(core)k+=.03; if(t.cash<-1000)k/=2; return k; }
 function aiSalNeg(p){ if(salMilLocked(p))return {st:'mil',sal:p.sal,ask:p.sal}; const off=Math.max(MIN_SAL,p.newSal); const t=team(p.team); const n={off,ask:salAsk(p,off),cur:null,st:'open',wk:-1}; const hi=round5(off*(1+aiSalRoom(p,t)));
   let v=off; for(let i=0;i<AI_SAL_WK;i++){ v=Math.min(n.ask,round5(off+(hi-off)*i/Math.max(1,AI_SAL_WK-1))); n.cur=v;
     if(salAccepts(p,n,v)){ if(v>=n.ask){ p.mor=clamp((p.mor??60)+2,0,100); try{ if(hasAgent(p))agRelAdd(agentOf(p),1,`${p.name} 연봉 합의`,p.team); }catch(e){} } return {st:'ok',sal:v,ask:n.ask}; }

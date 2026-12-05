@@ -1,0 +1,35 @@
+diff --git a/tools/check-logic.js b/tools/check-logic.js
+index cee3b39..7c68d87 100644
+--- a/tools/check-logic.js
++++ b/tools/check-logic.js
+@@ -15255,6 +15255,30 @@ T('[12-05b 트라이아웃 미계약 FA #79] 트라이아웃으로 미계약 FA
+ T('[12-05b 40인 계획 #81] 같은 날 다른 저장을 불러오면 이전 세계의 40인 보호 계획을 다시 쓰지 않는다(난수 없음)',()=>{ fresh(); delete G.ovr.fm; R40_PLAN=null; const c=0, L=r40People().filter(e=>e.c===c&&e.lg==='AAA'); ok(L.length>15,'준비 실패');
+   const initial=[...r40Plan(c)], chosen=L.find(e=>!initial.includes(e.i)); ok(chosen,'준비 실패'); const target=chosen.i, save=JSON.parse(JSON.stringify(G)); const e=[...save.wps.L,...save.ovr.L].find(x=>x.i===target); for(const k in e.r)e.r[k]=80; e.pt=80; e.ct={y:3,amt:100};
+   G=save; worldReset(); const r0=__rngCalls(); const got=[...r40Plan(c)]; const keep=R40_PLAN; R40_PLAN=null; const cold=[...r40Plan(c)]; R40_PLAN=keep; ok(__rngCalls()===r0,'난수를 씀'); ok(JSON.stringify(got.sort())===JSON.stringify(cold.sort())&&cold.includes(target),'불러온 세계가 이전 세계의 보호 계획을 씀'); });
++T('[12-05f perf] settlementUndo keeps player career rows from two or more seasons ago by reference (no deep copy) but rolls back the player, newer rows, added/removed players and 4-digit player ids exactly',()=>{ fresh(); const y=G.year, P=Object.values(G.players).filter(p=>p.team!=null);
++  const p0=P[0], old={y:y-4,t:0,g:3,pa:9}, cur={y,t:0,g:1,pa:4}; p0.hist=[old,...(p0.hist||[]),cur]; const n0=p0.hist.length, sal0=p0.sal;
++  const twin=JSON.parse(JSON.stringify(P[1])); twin.id=1999; twin.hist=twin.hist||[]; G.players[1999]=twin; /* a 4-digit id below the year: still an id, not a year */
++  const before=JSON.stringify(G), del=P[2];
++  const undo=settlementUndo();
++  p0.hist.push({y,t:1,g:1}); cur.pa=99; p0.sal=sal0+777; p0.newKey=1; twin.sal=(twin.sal||0)+555; twin.hist.push({y,x:1}); delete G.players[del.id]; G.players[987654]={id:987654,name:'tmp'};
++  undo();
++  ok(JSON.stringify(G)===before,'state not rolled back'); ok(G.players[p0.id]===p0&&p0.hist.length===n0&&p0.hist[0]===old&&cur.pa===4&&p0.sal===sal0&&!('newKey' in p0),'player rows/fields');
++  ok(G.players[1999]===twin&&!twin.hist.some(r=>r.x===1),'4-digit id player rolled back'); ok(G.players[del.id]===del&&!G.players[987654],'added/removed players');
++  delete G.players[1999]; p0.hist=p0.hist.filter(r=>r!==old&&r!==cur); });
++T('[12-05f perf] boxSnap player copy (pSnap/pRestore) skips old career rows but restores the same JSON, key order and old row objects; a player without old rows is a plain JSON copy',()=>{ fresh(); const y=G.year;
++  const p={id:-77,name:'snap',a:undefined,hist:[...Array.from({length:8},(_,i)=>({y:y-12+i,g:i})),{y,g:1}],story:[{y:y-5,t:'a'},{y:y-4,t:'b'},{y:y-3,t:'c'},{y,t:'d'},1,null,[2]],r:{con:50},l10:[1,2,3]};
++  const keys=Object.keys(p).filter(k=>p[k]!==undefined), j0=JSON.stringify(p), o0=p.hist[0], s=pSnap(p); ok(typeof s==='object'&&s.A.length===2,'old rows not shelved: '+typeof s);
++  p.hist.push({y,g:2}); p.hist[8].g=9; p.hist.length=3; p.story[3].t='z'; p.r.con=99; p.l10.push(4); p.extra=1; delete p.name;
++  pRestore(p,s); ok(JSON.stringify(p)===j0,'restored JSON differs'); ok(JSON.stringify(Object.keys(p))===JSON.stringify(keys),'key order '+Object.keys(p).join(',')); ok(p.hist[0]===o0&&p.hist.length===9&&p.hist[8].g===1,'old row identity / new row restore');
++  const q={id:-78,hist:[{y,g:1}],sal:5}, j1=JSON.stringify(q), s1=pSnap(q); ok(typeof s1==='string','short arrays stay in the JSON copy'); q.sal=9; q.hist.push({}); pRestore(q,s1); ok(JSON.stringify(q)===j1,'plain restore'); });
++T('[12-05f perf] contractStart AI salary talks keep club payrolls between players (only the negotiating club is recomputed): same world as recomputing every payroll every time',()=>{ fresh(); const S=JSON.stringify(G), keep=FO_RNG, cp=capPay, ph=pofHold;
++  const run=()=>{ FO_RNG=FrontOfficeCore.createSeededRandom(1205); try{ contractStart(); } finally{ FO_RNG=keep; } return JSON.stringify(G); };
++  G=JSON.parse(S); migrateDraft(); const a=run(); G=JSON.parse(S); migrateDraft(); /* both runs start from the same reloaded copy */
++  capPay=tid=>{ const C=_faPC; _faPC=null; try{ return cp(tid); } finally{ _faPC=C; } }; pofHold=fn=>fn();
++  let b; try{ b=run(); } finally{ capPay=cp; pofHold=ph; }
++  ok(a===b,'contractStart differs with the payroll cache ('+a.length+' vs '+b.length+')'); ok(_faPC===null,'cache left on'); });
++T('[12-05f perf] capInfo/payYear inside an evaluation region (rosterMemo) are computed once and handed out as copies; values equal the uncached ones',()=>{ fresh(); const t=G.teams.find(x=>x.id!==G.user).id, y=sponSeason();
++  const c0=capInfo(t), p0=payYear(t,y); rosterMemoOn(); try{ const a=capInfo(t); a.pay=-1; const b=capInfo(t); ok(JSON.stringify(b)===JSON.stringify(c0),'memo copy edited or differs: '+JSON.stringify(b)+' vs '+JSON.stringify(c0)); ok(payYear(t,y)===p0&&payYear(t,y)===p0,'payYear differs'); } finally{ rosterMemoOff(); } });
+ `);
+ try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
+ /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
