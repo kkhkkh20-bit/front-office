@@ -157,7 +157,7 @@ function newGame(userTid,o){ buildWorld(); if(o&&o.real)realStartApply(); if(o&&
    player renamed it (G.tnOld[tid], newest last, display only: the UI swaps them to the current name, 00_core tnAliasScrub). Not during buildWorld
    (the new-game preset is applied before anything is written). No RNG. */
 function tnOldNote(t,n){ if(!t||typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD)return; const nf=tfull(n), nk=tnick(n), of=tfull(t), ok=tnick(t); if(of===nf&&ok===nk)return;
-  const O=(G.tnOld=G.tnOld||{}), L=(O[t.id]=O[t.id]||[]); for(const v of [of,ok,t.nick])if(v&&v!==nf&&v!==nk&&!L.includes(v))L.push(v); if(L.length>12)L.splice(0,L.length-12); }
+  if(of===nf)return; const O=(G.tnOld=G.tnOld||{}), L=(O[t.id]=O[t.id]||[]); if(!L.includes(of))L.push(of); if(L.length>8)L.splice(0,L.length-8); } /* full names only: a short nick can be a common word (Codex 12-06 #5) */
 function applyTeamNames(L){ if(!G||!G.teams||!Array.isArray(L))return '바꿀 구단이 없습니다.'; const next=G.teams.map(t=>({id:t.id,city:t.city,nick:t.nick,disp:t.disp||'',abbr:t.abbr||''}));
   const bad=v=>/[<>&"'`]/.test(v);
   for(const x of L){ const n=next.find(t=>t.id===+x.id); if(!n)continue; const c=String(x.city??'').trim(), k=String(x.nick??'').trim();

@@ -4,8 +4,12 @@
  the front office, an injury longer than it looks, contract talks) or made up. Never shows hidden numbers (potential, ratings, amounts).
   - leak rate: bigger market and a better scouting staff (best scout skill) -> more rumours reach the fans
   - accuracy: the same two raise the chance that a rumour is drawn from real state; the rest are made-up subjects
- Each rumour is checked later against what really happened (team moves, signings, manager change, injury, re-signing) and the thread shows
- whether it came true. Stored in G.fanLeak (last FL_KEEP). Made only when the fan board is read (UI), never during world build.
+ Each rumour is checked later against what really happened inside its window (dated team moves p.tLog, signings, manager change, the same
+ injury episode, re-signing) and the thread shows whether it came true. The save keeps only what the thread shows plus public facts needed to
+ settle it (subject, team at the time, contract length/salary, injury episode id): never whether it was drawn from real state (Codex 12-06 #1).
+ Stored in G.fanLeak: unsettled rumours stay until settled, settled ones are kept to FL_KEEP; empty blocks are only a counter (#3).
+ Settled daily by fanLeakDaily (engine, no RNG) so window checks use the day things happened (#2). Made only when the fan board is read (UI),
+ never during world build.
  Randomness: withRng(rngHash(...)) for the decisions, fRng hashes for wording. No main R() stream. */
 const FL_BLK=6, FL_KEEP=8;
 const flBlock=d=>Math.floor(d/FL_BLK);
@@ -22,7 +26,7 @@ function flTrue(){ const me=G.user, L=[], P=G.players;
   for(const p of Object.values(P))if(p.aiListed&&p.team!=null&&p.team!==me&&!p.prospect&&flVal(p)>=55)L.push({k:'trdBlk',pid:p.id,tid:p.team,w:1});
   const F=G.fa; if(F&&F.open&&!F.closed){ for(const id in F.offers||{}){ const p=P[id]; if(p&&p.team==null)L.push({k:'faUs',pid:p.id,tid:me,w:3}); }
     for(const tid in F.tgt||{}){ const p=P[F.tgt[tid]]; if(p&&p.team==null&&+tid!==me)L.push({k:'faAi',pid:p.id,tid:+tid,w:2}); }
-    for(const id in F.neg||{}){ const p=P[id]; if(p&&(p.team===me||p.team==null))L.push({k:'ext',pid:p.id,tid:me,w:2}); } }
+    for(const id in F.neg||{}){ const p=P[id], n=F.neg[id]; if(p&&n&&!n.closed&&(n.rounds||0)>0&&(p.team===me||p.team==null&&p.faFrom===me))L.push({k:'ext',pid:p.id,tid:me,w:2}); } } /* a live negotiation with our own player only (Codex #4) */
   const m=G.mgr&&G.mgr[me]; if(m&&!m.interim&&Number.isFinite(m.rel)&&m.rel<40)L.push({k:'mgr',mid:m.id,tid:me,w:2});
   for(const p of flMine())if(p.injOut>=21&&flVal(p)>=50)L.push({k:'inj',pid:p.id,tid:me,w:1});
   return L; }
@@ -33,32 +37,39 @@ function flFake(){ const me=G.user, mine=flMine().filter(p=>flVal(p)>=55), ai=G.
   if(k==='trdBlk'){ const L=Object.values(G.players).filter(p=>p.team!=null&&p.team!==me&&!p.prospect&&flVal(p)>=60); if(L.length){ const p=pk(L); return {k,pid:p.id,tid:p.team}; } }
   if((k==='faUs'||k==='faAi')&&G.fa){ const L=(G.fa.pool||[]).map(id=>G.players[id]).filter(p=>p&&p.team==null&&flVal(p)>=55); if(L.length){ const p=pk(L); return {k,pid:p.id,tid:k==='faUs'?me:pk(ai).id}; } }
   if(k==='mgr'){ const m=G.mgr&&G.mgr[me]; if(m&&!m.interim)return {k,mid:m.id,tid:me}; }
-  if(k==='inj'){ const L=flMine().filter(p=>flVal(p)>=55&&!(p.injOut>0)); if(L.length)return {k,pid:pk(L).id,tid:me}; }
+  if(k==='inj'){ const L=flMine().filter(p=>flVal(p)>=50&&p.injOut>0&&p.injOut<21); if(L.length)return {k,pid:pk(L).id,tid:me}; }
   if(k==='ext'){ const L=mine.filter(p=>{ try{ return ctrlYears(p)<=1; }catch(e){ return false; } }); if(L.length)return {k,pid:pk(L).id,tid:me}; }
   return null; }
 /* how long until we can tell whether it came true */
 const FL_H={trdIn:40,trdBlk:50,faUs:40,faAi:40,ext:60,mgr:90,inj:14};
-function flMake(b){ const me=G.user; return withRng(rngHash('fanLeak',G.year,b,me),()=>{ const N=flNet(); if(R()>=flRate(N))return {b,k:null};
+/* dbg (tests only): receives {real} — never stored */
+function flMake(b,dbg){ const me=G.user; return withRng(rngHash('fanLeak',G.year,b,me),()=>{ const N=flNet(); if(R()>=flRate(N))return {b,k:null};
     const T=flTrue(); let x=null, real=false;
     if(T.length&&R()<flAcc(N)){ const W=T.reduce((s,y)=>s+y.w,0); let v=R()*W; for(const y of T){ if((v-=y.w)<=0){ x=y; break; } } x=x||T[0]; real=true; }
     else x=flFake();
-    if(!x)return {b,k:null}; const o={b,d:G.day,k:x.k,tid:x.tid,real}; if(x.pid!=null){ o.pid=x.pid; const p=G.players[x.pid]; o.t0=p?p.team:null; o.nm=p?p.name:''; } if(x.mid!=null)o.mid=x.mid;
-    return o; }); }
-/* came true? 'hit' / 'miss' / null (not yet) */
-function flCheck(x){ if(!x||!x.k||x.res)return x&&x.res||null; const p=x.pid!=null?G.players[x.pid]:null, due=G.day-x.d>=(FL_H[x.k]||40), me=G.user;
-  if(x.k==='trdIn'){ if(p&&p.team===x.tid)return 'hit'; if(!p||p.team!==x.t0&&p.team!==x.tid)return due?'miss':null; return due?'miss':null; }
-  if(x.k==='trdBlk'){ if(!p)return due?'miss':null; if(p.team!==x.t0&&p.team!=null)return 'hit'; return due?'miss':null; }
-  if(x.k==='faUs'||x.k==='faAi'){ if(p&&p.team===x.tid)return 'hit'; if(p&&p.team!=null)return 'miss'; return due||(G.fa&&G.fa.closed)?'miss':null; }
-  if(x.k==='ext'){ if(!p)return due?'miss':null; if(p.team!==me&&p.team!=null)return 'miss'; let y=1; try{ y=ctrlYears(p); }catch(e){} if(p.team===me&&(y>=2||(p.yrs||1)>=2)&&G.day-x.d>=3)return 'hit'; return due?'miss':null; }
-  if(x.k==='mgr'){ const m=G.mgr&&G.mgr[me]; if(!m||m.id!==x.mid)return 'hit'; if(due)return Number.isFinite(m.rel)&&m.rel<45?'hit':'miss'; return null; }
-  if(x.k==='inj'){ if(!p)return due?'miss':null; if(due)return p.injOut>0?'hit':'miss'; return null; }
-  return due?'miss':null; }
+    if(dbg)dbg.real=real; if(!x)return {b,k:null}; const o={b,d:G.day,k:x.k,tid:x.tid};
+    if(x.pid!=null){ const p=G.players[x.pid]; o.pid=x.pid; o.t0=p?p.team:null; o.nm=p?p.name:''; if(p&&x.k==='ext')o.c0=[p.yrs||1,p.sal||0]; if(p&&x.k==='inj')o.i0=p.injId||null; }
+    if(x.mid!=null)o.mid=x.mid; return o; }); }
+/* came true? 'hit' / 'miss' / null (not yet). Only what happened between the post day and its deadline counts (Codex #2). */
+const flDue=x=>x.d+(FL_H[x.k]||40);
+function flMoves(x){ const p=G.players[x.pid]; return p?(p.tLog||[]).filter(m=>m.d>=x.d&&m.d<=flDue(x)):[]; }
+function flCheck(x){ if(!x||!x.k||x.res)return x&&x.res||null; const me=G.user, p=x.pid!=null?G.players[x.pid]:null, late=G.day>flDue(x);
+  if(x.k==='trdIn'||x.k==='faUs'||x.k==='faAi'){ const M=flMoves(x); if(M.some(m=>m.t===x.tid))return 'hit'; if(x.k!=='trdIn'&&M.some(m=>m.t!=null&&m.t!==x.tid))return 'miss'; return late||!p?'miss':null; }
+  if(x.k==='trdBlk'){ if(flMoves(x).some(m=>m.f===x.t0&&m.t!=null&&m.t!==x.t0))return 'hit'; return late||!p?'miss':null; }
+  if(late)return 'miss'; /* the kinds below have no dated log: fanLeakDaily looks every day inside the window */
+  if(x.k==='ext'){ if(!p)return 'miss'; if(flMoves(x).some(m=>m.t!=null&&m.t!==me))return 'miss'; const c=x.c0||[1,0]; if(p.team===me&&(p.yrs||1)>c[0])return 'hit'; return null; }
+  if(x.k==='mgr'){ const m=G.mgr&&G.mgr[me]; return !m||m.id!==x.mid?'hit':null; }
+  if(x.k==='inj'){ if(!p)return 'miss'; if(x.i0==null||p.injId!==x.i0||!(p.injOut>0))return 'miss'; return G.day>=flDue(x)?'hit':null; }
+  return null; }
+/* engine daily: settle open rumours on the day (no RNG, nothing new is made) */
+function fanLeakDaily(){ if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD)return; const S=G.fanLeak; if(!S||S.v!==1)return; flSettle(S); }
+function flSettle(S){ for(const x of S.L){ if(!x.k||x.res)continue; const r=flCheck(x); if(r){ x.res=r; x.rd=Math.min(G.day,flDue(x)); } }
+  S.L=S.L.filter(x=>x&&x.k); const open=S.L.filter(x=>!x.res).slice(0,16), done=S.L.filter(x=>x.res).slice(0,Math.max(0,FL_KEEP-open.length)); S.L=S.L.filter(x=>open.includes(x)||done.includes(x)); }
 /* rumours to show (newest first); makes this block's rumour on first read and settles old ones */
 function fanLeaks(){ if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD)return []; if(G.user==null||G.unemp||!G.cal)return [];
   const S=G.fanLeak&&G.fanLeak.v===1?G.fanLeak:(G.fanLeak={v:1,L:[]}), b=flBlock(G.day);
-  if(!S.L.some(x=>x.b===b)){ let x=null; try{ x=flMake(b); }catch(e){ console.error(e); } S.L.unshift(x||{b,k:null}); S.L=S.L.slice(0,FL_KEEP); }
-  for(const x of S.L){ if(!x.k||x.res)continue; const r=flCheck(x); if(r){ x.res=r; x.rd=G.day; } }
-  return S.L.map(flThread).filter(Boolean); }
+  if(S.b!==b&&!S.L.some(x=>x.b===b)){ S.b=b; let x=null; try{ x=flMake(b); }catch(e){ console.error(e); } if(x&&x.k)S.L.unshift(x); }
+  flSettle(S); return S.L.map(flThread).filter(Boolean); }
 const FL_T={
   trdIn:['구단 관계자 말로는 {O}랑 {p} 트레이드 얘기 오간다던데','{O}에서 {p} 달라고 했다는 썰 있음','{p} 트레이드 카드로 거론된다는 얘기 들음','지인 피셜) {O}가 {p} 꽤 탐낸다더라'],
   trdBlk:['{O}가 {p} 트레이드 시장에 내놨다는 썰','{O} 쪽에서 {p} 정리하려 한다던데','{p} 곧 {O} 떠난다는 얘기 돈다','{O} 프런트가 {p} 카드 맞추는 중이라는 썰'],

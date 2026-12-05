@@ -19476,7 +19476,7 @@ function processDay(){ if(faDecisionBlock())return; if(!G.aiTruth&&!WORLD_BUILD)
   ownershipDaily();
   try{ stDaily(); }catch(e){} try{ cmDaily(); }catch(e){}
   try{ ivDaily(); }catch(e){}
-  try{ fanPulseDaily(); }catch(e){} try{ truckWeekly(); }catch(e){} try{ legendDaily(); }catch(e){} /* club legends (22d) */
+  try{ fanLeakDaily(); }catch(e){} try{ fanPulseDaily(); }catch(e){} try{ truckWeekly(); }catch(e){} try{ legendDaily(); }catch(e){} /* club legends (22d) */
   try{ cwDaily(); }catch(e){} try{ aiPlanDaily(); }catch(e){} try{ gmAiFieldDaily(); }catch(e){} try{ achFirstDaily(); }catch(e){} try{ gmPlanDaily(); }catch(e){} try{ champDaily(); }catch(e){} try{ mgrVisit(); }catch(e){} try{ fdEvalDaily(); }catch(e){}
   try{ awPredDaily(); }catch(e){} /* 시상식 전날 예상 기사(93_award_race) */
   try{ awardsDaily(); }catch(e){} /* 미결 시상은 발표 연도와 실제 날짜로 처리한다. 연말에 정한 작년 시상도 다음 해에 이어진다. */
@@ -23842,7 +23842,7 @@ function newGame(userTid,o){ buildWorld(); if(o&&o.real)realStartApply(); if(o&&
    player renamed it (G.tnOld[tid], newest last, display only: the UI swaps them to the current name, 00_core tnAliasScrub). Not during buildWorld
    (the new-game preset is applied before anything is written). No RNG. */
 function tnOldNote(t,n){ if(!t||typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD)return; const nf=tfull(n), nk=tnick(n), of=tfull(t), ok=tnick(t); if(of===nf&&ok===nk)return;
-  const O=(G.tnOld=G.tnOld||{}), L=(O[t.id]=O[t.id]||[]); for(const v of [of,ok,t.nick])if(v&&v!==nf&&v!==nk&&!L.includes(v))L.push(v); if(L.length>12)L.splice(0,L.length-12); }
+  if(of===nf)return; const O=(G.tnOld=G.tnOld||{}), L=(O[t.id]=O[t.id]||[]); if(!L.includes(of))L.push(of); if(L.length>8)L.splice(0,L.length-8); } /* full names only: a short nick can be a common word (Codex 12-06 #5) */
 function applyTeamNames(L){ if(!G||!G.teams||!Array.isArray(L))return '바꿀 구단이 없습니다.'; const next=G.teams.map(t=>({id:t.id,city:t.city,nick:t.nick,disp:t.disp||'',abbr:t.abbr||''}));
   const bad=v=>/[<>&"'`]/.test(v);
   for(const x of L){ const n=next.find(t=>t.id===+x.id); if(!n)continue; const c=String(x.city??'').trim(), k=String(x.nick??'').trim();
@@ -41757,31 +41757,33 @@ function retDiscComments(key,rd,tid){ const v={p:rd.p,n:rd.n,w:(+rd.w).toFixed(1
  (never during world build; old articles have none and keep the old lines). Tones: pos supportive · neg critical · fun joking · wor worried.
  Fan opinion tilts supportive vs critical; form and rank add their own lines. Lines a recent article of the same kind already showed are pushed down. */
 function fanCtxState(tid){ if(tid==null||!team(tid)||!G.sea||!G.sea.rec)return null; const L=((G.sea.tl||[])[tid]||[]).slice(-10); if(L.length<5)return null;
-  const w=L.filter(x=>x[0]>0).length, l=L.filter(x=>x[0]<0).length; let s=0; const s0=L[L.length-1][0]; for(let i=L.length-1;i>=0&&s0!==0&&Math.sign(L[i][0])===Math.sign(s0);i--)s+=Math.sign(s0);
-  let rk=null; try{ const r=G.sea.rec[tid]; if(r&&r.w+r.l>=10)rk=rankOf(tid); }catch(e){} const o={w,l,s}; if(rk)o.rk=rk; if(tid===G.user&&G.pr&&Number.isFinite(G.pr.fan))o.f=Math.round(G.pr.fan); return o; }
+  const w=L.filter(x=>x[0]>0).length, l=L.filter(x=>x[0]<0).length, n=L.length; /* n: games looked at, draws included (Codex 12-06 #8) */ let s=0; const s0=L[L.length-1][0]; for(let i=L.length-1;i>=0&&s0!==0&&Math.sign(L[i][0])===Math.sign(s0);i--)s+=Math.sign(s0);
+  let rk=null; try{ const r=G.sea.rec[tid]; if(r&&r.w+r.l+(r.t||0)>=10)rk=rankOf(tid); }catch(e){} const o={w,l,s,n}; if(rk)o.rk=rk; if(tid===G.user&&G.pr&&Number.isFinite(G.pr.fan))o.f=Math.round(G.pr.fan); return o; }
 const NEWS_FORM={
-  hot:{pos:['최근 10경기 {w10}승이면 지금 리그에서 제일 뜨겁다','!요즘 {T} 경기는 질 것 같지가 않다','분위기 탔을 때 최대한 승수 쌓자','최근 {w10}승 {l10}패, 이 흐름 놓치지 말자','요즘 덕아웃 분위기 보면 이길 팀 표정이다'],mix:['~최근 {w10}승이라도 상대 일정 운도 있었다','좋을 때 부상 관리가 제일 중요하다','상승세일 때 약점 보강해야 한다'],fun:['최근 10경기 {w10}승이라 출근길 발걸음이 가볍다 ㅋㅋ','요즘 {T} 경기 보는 맛에 산다'],wor:['이렇게 잘 나갈 때 꼭 한 번 꺾이더라','불펜 많이 썼는데 여름에 탈 날까 걱정']},
-  cold:{neg:['!최근 10경기 {l10}패면 변명할 게 없다','~요즘 경기력은 1군 팀이 맞나 싶다','최근 {w10}승 {l10}패, 이대로면 순위 금방 내려간다','타선이고 마운드고 다 같이 처졌다','~이 흐름 끊을 카드가 프런트에 있긴 하냐'],wor:['최근 {l10}패... 선수들 자신감까지 떨어질까 걱정','요즘 경기 보면 더그아웃이 너무 조용하다','이러다 시즌 통째로 꺾일까 무섭다','분위기 반전할 계기가 필요한데 안 보인다'],pos:['그래도 응원한다 한 번 이기면 또 달라진다','안 될 때일수록 팬이라도 버텨야지'],fun:['최근 10경기 {l10}패라 유니폼 빨래만 늘었다 ㅋㅋ']},
+  hot:{pos:['최근 {g10}경기 {w10}승이면 지금 리그에서 제일 뜨겁다','!요즘 {T} 경기는 질 것 같지가 않다','분위기 탔을 때 최대한 승수 쌓자','최근 {w10}승 {l10}패, 이 흐름 놓치지 말자','요즘 덕아웃 분위기 보면 이길 팀 표정이다'],mix:['~최근 {w10}승이라도 상대 일정 운도 있었다','좋을 때 부상 관리가 제일 중요하다','상승세일 때 약점 보강해야 한다'],fun:['최근 {g10}경기 {w10}승이라 출근길 발걸음이 가볍다 ㅋㅋ','요즘 {T} 경기 보는 맛에 산다'],wor:['이렇게 잘 나갈 때 꼭 한 번 꺾이더라','불펜 많이 썼는데 여름에 탈 날까 걱정']},
+  cold:{neg:['!최근 {g10}경기 {l10}패면 변명할 게 없다','~요즘 경기력은 1군 팀이 맞나 싶다','최근 {w10}승 {l10}패, 이대로면 순위 금방 내려간다','타선이고 마운드고 다 같이 처졌다','~이 흐름 끊을 카드가 프런트에 있긴 하냐'],wor:['최근 {l10}패... 선수들 자신감까지 떨어질까 걱정','요즘 경기 보면 더그아웃이 너무 조용하다','이러다 시즌 통째로 꺾일까 무섭다','분위기 반전할 계기가 필요한데 안 보인다'],pos:['그래도 응원한다 한 번 이기면 또 달라진다','안 될 때일수록 팬이라도 버텨야지'],fun:['최근 {g10}경기 {l10}패라 유니폼 빨래만 늘었다 ㅋㅋ']},
   top:{pos:['!{cr}위 자리 지키면서 이 정도면 충분히 강팀','순위표 {cr}위 캡처해 둔다','{cr}위 팀 팬 하기 쉽지 않은데 올해는 즐긴다'],mix:['{cr}위라도 아직 시즌 길다','{cr}위 수성하려면 선발 한 명은 더 필요하다'],wor:['{cr}위인데도 불안한 건 나만 그런가','위에서 떨어질 때가 제일 아프다']},
   low:{neg:['!{cr}위면 리빌딩 얘기 나와도 할 말 없다','~{cr}위 팀이 무슨 기사냐 성적부터','{cr}위 실화냐 시즌 전 예상이랑 다르잖아'],wor:['{cr}위에서 반등할 수 있을까','이 순위면 관중 줄어들까 걱정이다'],pos:['{cr}위여도 어린 선수들 크는 거 보는 맛은 있다'],fun:['{cr}위라 순위표 아래부터 읽는 습관 생김 ㅋㅋ']},
   fanHi:{pos:['요즘 프런트 일 잘한다는 말 나올 만하다','!올해는 구단 믿고 간다','팬들 사이 분위기 좋을 때 성적까지 따라와라'],mix:['팬 여론 좋을 때가 제일 조심할 때다']},
   fanLo:{neg:['!프런트는 팬들 목소리 듣고 있긴 하냐','~요즘 구단 기사는 다 변명처럼 들린다','팬들 등 돌리기 직전이다','이러다 직관 관중 확 빠진다'],wor:['팬 여론 이대로 가면 내년 시즌권 판매 걱정된다','구단이 뭔가 보여 줘야 할 시점이다'],mix:['결국 성적으로 말해야 여론도 돌아온다']}};
 const NEWS_FORM_OFF=new Set(['champ','runnerUp','regularFirst','retire','life','awardB','feat','drSum','retDisc']);
-function newsFormTopics(c,F,L){ const st=c&&c.st; if(!st||NEWS_FORM_OFF.has(c.bank))return []; const out=[]; F.w10=st.w; F.l10=st.l; if(st.rk)F.cr=st.rk;
-  const g=st.w+st.l; if(g>=8&&st.w>=7)out.push(NEWS_FORM.hot); else if(g>=8&&st.l>=7)out.push(NEWS_FORM.cold);
+function newsFormTopics(c,F,L){ const st=c&&c.st; if(!st||NEWS_FORM_OFF.has(c.bank))return []; const out=[]; const g=stGames(st); F.w10=st.w; F.l10=st.l; F.g10=g; if(st.rk)F.cr=st.rk;
+  if(g>=8&&st.w>=7)out.push(NEWS_FORM.hot); else if(g>=8&&st.l>=7)out.push(NEWS_FORM.cold);
   if(st.rk&&st.rk<=2)out.push(NEWS_FORM.top); else if(st.rk&&st.rk>=9)out.push(NEWS_FORM.low);
   if(st.f!=null){ if(st.f>=72)out.push(NEWS_FORM.fanHi); else if(st.f<=35)out.push(NEWS_FORM.fanLo); }
   return out; }
 /* tone weights: outcome mood, then the club's fans (opinion) and form */
 function newsMoodW(mood,c,F){ const W={...FMOOD_W[mood],wor:mood==='neg'?.16:mood==='mix'?.1:.03}; const st=c&&c.st; if(!st)return W;
   if(st.f!=null){ const a=clamp((st.f-50)/80,-.45,.45); W.pos*=1+a; W.neg*=1-a; W.wor*=1-a*.6; }
-  const g=st.w+st.l; if(g>=8){ const fm=(st.w-st.l)/g; W.pos*=1+fm*.3; W.neg*=1-fm*.3; W.wor*=1-fm*.4; if(st.l>=7)W.wor+=.12; }
+  const g=stGames(st); if(g>=8){ const fm=(st.w-st.l)/g; W.pos*=1+fm*.3; W.neg*=1-fm*.3; W.wor*=1-fm*.4; if(st.l>=7)W.wor+=.12; }
   if(st.f!=null&&st.f<=35)W.wor+=.06; return W; }
-/* lines (top-level) that the last few articles of the same kind already showed, so the board does not repeat itself */
-const _newsAv=new Map();
-function newsAvoid(n){ const N=G.news||[]; const i=N.indexOf(n); if(i<0)return null; const c=newsContext(n), S=new Set(); let k=0;
+const stGames=st=>Number.isInteger(st.n)?st.n:st.w+st.l; /* articles saved before n existed */
+/* lines (top-level) that the last few articles of the same kind already showed, so the board does not repeat itself.
+   Only for articles that carry the publication snapshot (old articles keep their old comments, Codex 12-06 #7); cache is per loaded game. */
+let _newsAv=new Map(), _newsAvG=null;
+function newsAvoid(n){ const N=G.news||[]; const c=newsContext(n); if(!c.st)return null; const i=N.indexOf(n); if(i<0)return null; if(_newsAvG!==G){ _newsAvG=G; _newsAv=new Map(); } const S=new Set(); let k=0;
   for(let j=i+1;j<N.length&&k<3;j++){ const m=N[j]; if(!m||m.rd||m.k==='경기'||n.d-m.d>12)continue; if(newsContext(m).bank!==c.bank)continue; k++;
-    const ck=(m.id??'')+':'+m.d+':'+m.t; let L=_newsAv.get(ck); if(!L){ L=newsComments0(m,null).filter(x=>!x.re).map(x=>x.t); if(_newsAv.size>300)_newsAv.clear(); _newsAv.set(ck,L); } for(const t of L)S.add(t); }
+    const ck=JSON.stringify([m.id??null,m.d,m.t,m.b??'',newsContextStamp(m),m.fanCtx&&m.fanCtx.st||null]); let L=_newsAv.get(ck); if(!L){ L=newsComments0(m,null).filter(x=>!x.re).map(x=>x.t); if(_newsAv.size>300)_newsAv.clear(); _newsAv.set(ck,L); } for(const t of L)S.add(t); }
   return S.size?S:null; }
 function newsComments(n){ if(n&&n.rd)return retDiscComments('article:rd:'+(n.id??n.d)+':'+n.rd.p,n.rd,n.tid??null); return newsComments0(n,newsAvoid(n)); }
 function newsComments0(n,avoid){ const c=newsContext(n),key='article:'+JSON.stringify([n?.id??null,n?.d??null,n?.k??'',n?.t??'',n?.b??'',c.source]),r=fRng(key),F=newsFacts(n,c),L=newsTopics(n,c,F),FL=newsFormTopics(c,F,L);
@@ -41876,8 +41878,12 @@ function fpThread(x){ if(!x||!x.k)return null; const me=G.user, r=fRng('fpt'+x.b
  the front office, an injury longer than it looks, contract talks) or made up. Never shows hidden numbers (potential, ratings, amounts).
   - leak rate: bigger market and a better scouting staff (best scout skill) -> more rumours reach the fans
   - accuracy: the same two raise the chance that a rumour is drawn from real state; the rest are made-up subjects
- Each rumour is checked later against what really happened (team moves, signings, manager change, injury, re-signing) and the thread shows
- whether it came true. Stored in G.fanLeak (last FL_KEEP). Made only when the fan board is read (UI), never during world build.
+ Each rumour is checked later against what really happened inside its window (dated team moves p.tLog, signings, manager change, the same
+ injury episode, re-signing) and the thread shows whether it came true. The save keeps only what the thread shows plus public facts needed to
+ settle it (subject, team at the time, contract length/salary, injury episode id): never whether it was drawn from real state (Codex 12-06 #1).
+ Stored in G.fanLeak: unsettled rumours stay until settled, settled ones are kept to FL_KEEP; empty blocks are only a counter (#3).
+ Settled daily by fanLeakDaily (engine, no RNG) so window checks use the day things happened (#2). Made only when the fan board is read (UI),
+ never during world build.
  Randomness: withRng(rngHash(...)) for the decisions, fRng hashes for wording. No main R() stream. */
 const FL_BLK=6, FL_KEEP=8;
 const flBlock=d=>Math.floor(d/FL_BLK);
@@ -41894,7 +41900,7 @@ function flTrue(){ const me=G.user, L=[], P=G.players;
   for(const p of Object.values(P))if(p.aiListed&&p.team!=null&&p.team!==me&&!p.prospect&&flVal(p)>=55)L.push({k:'trdBlk',pid:p.id,tid:p.team,w:1});
   const F=G.fa; if(F&&F.open&&!F.closed){ for(const id in F.offers||{}){ const p=P[id]; if(p&&p.team==null)L.push({k:'faUs',pid:p.id,tid:me,w:3}); }
     for(const tid in F.tgt||{}){ const p=P[F.tgt[tid]]; if(p&&p.team==null&&+tid!==me)L.push({k:'faAi',pid:p.id,tid:+tid,w:2}); }
-    for(const id in F.neg||{}){ const p=P[id]; if(p&&(p.team===me||p.team==null))L.push({k:'ext',pid:p.id,tid:me,w:2}); } }
+    for(const id in F.neg||{}){ const p=P[id], n=F.neg[id]; if(p&&n&&!n.closed&&(n.rounds||0)>0&&(p.team===me||p.team==null&&p.faFrom===me))L.push({k:'ext',pid:p.id,tid:me,w:2}); } } /* a live negotiation with our own player only (Codex #4) */
   const m=G.mgr&&G.mgr[me]; if(m&&!m.interim&&Number.isFinite(m.rel)&&m.rel<40)L.push({k:'mgr',mid:m.id,tid:me,w:2});
   for(const p of flMine())if(p.injOut>=21&&flVal(p)>=50)L.push({k:'inj',pid:p.id,tid:me,w:1});
   return L; }
@@ -41905,32 +41911,39 @@ function flFake(){ const me=G.user, mine=flMine().filter(p=>flVal(p)>=55), ai=G.
   if(k==='trdBlk'){ const L=Object.values(G.players).filter(p=>p.team!=null&&p.team!==me&&!p.prospect&&flVal(p)>=60); if(L.length){ const p=pk(L); return {k,pid:p.id,tid:p.team}; } }
   if((k==='faUs'||k==='faAi')&&G.fa){ const L=(G.fa.pool||[]).map(id=>G.players[id]).filter(p=>p&&p.team==null&&flVal(p)>=55); if(L.length){ const p=pk(L); return {k,pid:p.id,tid:k==='faUs'?me:pk(ai).id}; } }
   if(k==='mgr'){ const m=G.mgr&&G.mgr[me]; if(m&&!m.interim)return {k,mid:m.id,tid:me}; }
-  if(k==='inj'){ const L=flMine().filter(p=>flVal(p)>=55&&!(p.injOut>0)); if(L.length)return {k,pid:pk(L).id,tid:me}; }
+  if(k==='inj'){ const L=flMine().filter(p=>flVal(p)>=50&&p.injOut>0&&p.injOut<21); if(L.length)return {k,pid:pk(L).id,tid:me}; }
   if(k==='ext'){ const L=mine.filter(p=>{ try{ return ctrlYears(p)<=1; }catch(e){ return false; } }); if(L.length)return {k,pid:pk(L).id,tid:me}; }
   return null; }
 /* how long until we can tell whether it came true */
 const FL_H={trdIn:40,trdBlk:50,faUs:40,faAi:40,ext:60,mgr:90,inj:14};
-function flMake(b){ const me=G.user; return withRng(rngHash('fanLeak',G.year,b,me),()=>{ const N=flNet(); if(R()>=flRate(N))return {b,k:null};
+/* dbg (tests only): receives {real} — never stored */
+function flMake(b,dbg){ const me=G.user; return withRng(rngHash('fanLeak',G.year,b,me),()=>{ const N=flNet(); if(R()>=flRate(N))return {b,k:null};
     const T=flTrue(); let x=null, real=false;
     if(T.length&&R()<flAcc(N)){ const W=T.reduce((s,y)=>s+y.w,0); let v=R()*W; for(const y of T){ if((v-=y.w)<=0){ x=y; break; } } x=x||T[0]; real=true; }
     else x=flFake();
-    if(!x)return {b,k:null}; const o={b,d:G.day,k:x.k,tid:x.tid,real}; if(x.pid!=null){ o.pid=x.pid; const p=G.players[x.pid]; o.t0=p?p.team:null; o.nm=p?p.name:''; } if(x.mid!=null)o.mid=x.mid;
-    return o; }); }
-/* came true? 'hit' / 'miss' / null (not yet) */
-function flCheck(x){ if(!x||!x.k||x.res)return x&&x.res||null; const p=x.pid!=null?G.players[x.pid]:null, due=G.day-x.d>=(FL_H[x.k]||40), me=G.user;
-  if(x.k==='trdIn'){ if(p&&p.team===x.tid)return 'hit'; if(!p||p.team!==x.t0&&p.team!==x.tid)return due?'miss':null; return due?'miss':null; }
-  if(x.k==='trdBlk'){ if(!p)return due?'miss':null; if(p.team!==x.t0&&p.team!=null)return 'hit'; return due?'miss':null; }
-  if(x.k==='faUs'||x.k==='faAi'){ if(p&&p.team===x.tid)return 'hit'; if(p&&p.team!=null)return 'miss'; return due||(G.fa&&G.fa.closed)?'miss':null; }
-  if(x.k==='ext'){ if(!p)return due?'miss':null; if(p.team!==me&&p.team!=null)return 'miss'; let y=1; try{ y=ctrlYears(p); }catch(e){} if(p.team===me&&(y>=2||(p.yrs||1)>=2)&&G.day-x.d>=3)return 'hit'; return due?'miss':null; }
-  if(x.k==='mgr'){ const m=G.mgr&&G.mgr[me]; if(!m||m.id!==x.mid)return 'hit'; if(due)return Number.isFinite(m.rel)&&m.rel<45?'hit':'miss'; return null; }
-  if(x.k==='inj'){ if(!p)return due?'miss':null; if(due)return p.injOut>0?'hit':'miss'; return null; }
-  return due?'miss':null; }
+    if(dbg)dbg.real=real; if(!x)return {b,k:null}; const o={b,d:G.day,k:x.k,tid:x.tid};
+    if(x.pid!=null){ const p=G.players[x.pid]; o.pid=x.pid; o.t0=p?p.team:null; o.nm=p?p.name:''; if(p&&x.k==='ext')o.c0=[p.yrs||1,p.sal||0]; if(p&&x.k==='inj')o.i0=p.injId||null; }
+    if(x.mid!=null)o.mid=x.mid; return o; }); }
+/* came true? 'hit' / 'miss' / null (not yet). Only what happened between the post day and its deadline counts (Codex #2). */
+const flDue=x=>x.d+(FL_H[x.k]||40);
+function flMoves(x){ const p=G.players[x.pid]; return p?(p.tLog||[]).filter(m=>m.d>=x.d&&m.d<=flDue(x)):[]; }
+function flCheck(x){ if(!x||!x.k||x.res)return x&&x.res||null; const me=G.user, p=x.pid!=null?G.players[x.pid]:null, late=G.day>flDue(x);
+  if(x.k==='trdIn'||x.k==='faUs'||x.k==='faAi'){ const M=flMoves(x); if(M.some(m=>m.t===x.tid))return 'hit'; if(x.k!=='trdIn'&&M.some(m=>m.t!=null&&m.t!==x.tid))return 'miss'; return late||!p?'miss':null; }
+  if(x.k==='trdBlk'){ if(flMoves(x).some(m=>m.f===x.t0&&m.t!=null&&m.t!==x.t0))return 'hit'; return late||!p?'miss':null; }
+  if(late)return 'miss'; /* the kinds below have no dated log: fanLeakDaily looks every day inside the window */
+  if(x.k==='ext'){ if(!p)return 'miss'; if(flMoves(x).some(m=>m.t!=null&&m.t!==me))return 'miss'; const c=x.c0||[1,0]; if(p.team===me&&(p.yrs||1)>c[0])return 'hit'; return null; }
+  if(x.k==='mgr'){ const m=G.mgr&&G.mgr[me]; return !m||m.id!==x.mid?'hit':null; }
+  if(x.k==='inj'){ if(!p)return 'miss'; if(x.i0==null||p.injId!==x.i0||!(p.injOut>0))return 'miss'; return G.day>=flDue(x)?'hit':null; }
+  return null; }
+/* engine daily: settle open rumours on the day (no RNG, nothing new is made) */
+function fanLeakDaily(){ if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD)return; const S=G.fanLeak; if(!S||S.v!==1)return; flSettle(S); }
+function flSettle(S){ for(const x of S.L){ if(!x.k||x.res)continue; const r=flCheck(x); if(r){ x.res=r; x.rd=Math.min(G.day,flDue(x)); } }
+  S.L=S.L.filter(x=>x&&x.k); const open=S.L.filter(x=>!x.res).slice(0,16), done=S.L.filter(x=>x.res).slice(0,Math.max(0,FL_KEEP-open.length)); S.L=S.L.filter(x=>open.includes(x)||done.includes(x)); }
 /* rumours to show (newest first); makes this block's rumour on first read and settles old ones */
 function fanLeaks(){ if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD)return []; if(G.user==null||G.unemp||!G.cal)return [];
   const S=G.fanLeak&&G.fanLeak.v===1?G.fanLeak:(G.fanLeak={v:1,L:[]}), b=flBlock(G.day);
-  if(!S.L.some(x=>x.b===b)){ let x=null; try{ x=flMake(b); }catch(e){ console.error(e); } S.L.unshift(x||{b,k:null}); S.L=S.L.slice(0,FL_KEEP); }
-  for(const x of S.L){ if(!x.k||x.res)continue; const r=flCheck(x); if(r){ x.res=r; x.rd=G.day; } }
-  return S.L.map(flThread).filter(Boolean); }
+  if(S.b!==b&&!S.L.some(x=>x.b===b)){ S.b=b; let x=null; try{ x=flMake(b); }catch(e){ console.error(e); } if(x&&x.k)S.L.unshift(x); }
+  flSettle(S); return S.L.map(flThread).filter(Boolean); }
 const FL_T={
   trdIn:['구단 관계자 말로는 {O}랑 {p} 트레이드 얘기 오간다던데','{O}에서 {p} 달라고 했다는 썰 있음','{p} 트레이드 카드로 거론된다는 얘기 들음','지인 피셜) {O}가 {p} 꽤 탐낸다더라'],
   trdBlk:['{O}가 {p} 트레이드 시장에 내놨다는 썰','{O} 쪽에서 {p} 정리하려 한다던데','{p} 곧 {O} 떠난다는 얘기 돈다','{O} 프런트가 {p} 카드 맞추는 중이라는 썰'],
@@ -50195,22 +50208,28 @@ const NOLINK='a,button,[data-a],select,option,textarea,input,svg,script,style,.n
 /* 표 머리 WAR·OPS에 용어 풀이(마우스를 올리면). 정렬 버튼을 막지 않게 title만 단다(플레이테스트 4 #14) */
 function glossTh(root){ if(typeof GLOSS==='undefined')return; for(const th of root.querySelectorAll('th')){ if(th.title)continue; const t=th.textContent.trim(); if(t==='WAR'||t==='OPS')th.title=GLOSS[t]; } }
 /* cafe 12-05 rename: text written before the player renamed a club (news, mail, logs, fan posts) still holds the old name. Display only:
-   swap a club's former names (G.tnOld from applyTeamNames, and postseason name snapshots taken before the rename) for its current name.
-   Names a club really had in an earlier season (closed G.tnames entry: in-game rebrand or relocation) and any name in use now are left alone. Runs before josaFix. */
+   swap a club's former FULL names for its current full name. Sources: G.tnOld (applyTeamNames/resetTeamNames), postseason name snapshots,
+   the club name saved with each article (fanCtx, also in saves renamed before this update) and the default name when the club never had an
+   in-game rename (Codex 12-06 #6). Whole names only: an alias must have a space or 4+ characters, may not be (or be inside) any name in use
+   or any name the club really had in an earlier season, and is matched only as a whole token (a particle such as 은/는/이/가/전 may follow).
+   A target name with a real-league trademark (LG_TM) is never written into old text (#9). Keys live in a Map (no prototype names, #5). */
 let _tnA={k:null,re:null,m:null};
-function tnAliasMap(){ if(!G||!G.teams)return null; const k=JSON.stringify([G.teams.map(t=>[t.city,t.nick,t.disp||'',t.abbr||'']),G.tnOld||null,(G.history||[]).length,G.year,!!(G.ps&&G.ps.names),!!(G.last&&G.last.ps)]);
-  if(_tnA.g===G&&_tnA.k===k)return _tnA; const cand={}, add=(tid,v)=>{ if(!v||String(v).length<2||!G.teams[tid])return; (cand[v]=cand[v]||new Set()).add(+tid); };
-  const closed=(tid,y)=>((G.tnames&&G.tnames[tid])||[]).some(x=>x.y1!=null&&x.y0<=y&&x.y1>=y);
-  for(const tid in (G.tnOld||{}))for(const v of G.tnOld[tid]||[])add(tid,v);
-  const snap=(P,y)=>{ if(!P||!P.names)return; y=Number.isInteger(P.y)?P.y:y; for(const tid in P.names){ const n=P.names[tid]; if(!n||closed(+tid,y))continue; add(tid,tfull(n)); add(tid,tnick(n)); add(tid,n.nick); } };
+const TN_JOSA='(?:에서|에게|으로|까지|부터|보다|처럼|이다|은|는|이|가|을|를|의|와|과|도|에|로|만|전|다)';
+function tnAliasMap(){ if(!G||!G.teams)return null; const k=JSON.stringify([G.teams.map(t=>[t.city,t.nick,t.disp||'',t.abbr||'']),G.tnOld||null,(G.history||[]).length,(G.news||[]).length,G.year,!!(G.ps&&G.ps.names),!!(G.last&&G.last.ps)]);
+  if(_tnA.g===G&&_tnA.k===k)return _tnA; const cand=new Map(), add=(tid,v)=>{ tid=+tid; if(typeof v!=='string')return; v=v.trim(); if(!G.teams[tid]||!(/\s/.test(v)||v.length>=4))return; if(!cand.has(v))cand.set(v,new Set()); cand.get(v).add(tid); };
+  const hist=tid=>(G.tnames&&G.tnames[tid])||[], closed=(tid,y)=>hist(tid).some(x=>x.y1!=null&&x.y0<=y&&x.y1>=y);
+  for(const tid in (G.tnOld||{}))for(const v of (Array.isArray(G.tnOld[tid])?G.tnOld[tid]:[]))add(tid,v);
+  const snap=(P,y)=>{ if(!P||!P.names)return; y=Number.isInteger(P.y)?P.y:y; for(const tid in P.names){ const n=P.names[tid]; if(n&&typeof n==='object'&&!closed(+tid,y))add(tid,tfull(n)); } };
   try{ snap(G.ps,G.year); for(const h of G.history||[])snap(h.ps,h.y); if(G.last)snap(G.last.ps,G.last.y); }catch(e){}
-  const now=[]; for(const t of G.teams)now.push(tfull(t),tnick(t),t.nick); for(const tid in (G.tnames||{}))for(const x of G.tnames[tid]||[])if(x.y1!=null)now.push(tfull(x),tnick(x),x.nick);
-  const m={}; for(const v in cand){ if(cand[v].size!==1||now.some(n=>n&&(n===v||n.includes(v))))continue; const tid=[...cand[v]][0]; m[v]=/\s/.test(v)?tfull(G.teams[tid]):tnick(G.teams[tid]); }
-  const keys=Object.keys(m).sort((a,b)=>b.length-a.length).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
-  _tnA={g:G,k,m,re:keys.length?new RegExp(`(^|[^가-힣A-Za-z0-9])(${keys.join('|')})(?![A-Za-z0-9])`,'g'):null}; return _tnA; }
-function tnAliasTxt(v){ const A=tnAliasMap(); if(!A||!A.re||v==null)return v; return String(v).replace(A.re,(x,pre,a)=>pre+A.m[a]); }
+  for(const n of G.news||[]){ const c=n&&n.fanCtx; if(c&&Number.isInteger(c.tid)&&c.teamCity&&c.teamNick&&!closed(c.tid,dobj(n.d||0).y))add(c.tid,c.teamCity+' '+c.teamNick); }
+  if(typeof TEAM_DEF!=='undefined')for(const t of G.teams){ const d=TEAM_DEF[t.id]; if(d&&!hist(t.id).length)add(t.id,d.city+' '+d.nick); }
+  const now=[]; for(const t of G.teams)now.push(tfull(t),tnick(t),t.nick); for(const tid in (G.tnames||{}))for(const x of hist(tid))if(x.y1!=null)now.push(tfull(x),tnick(x),x.nick);
+  const m=new Map(); for(const [v,S] of cand){ if(S.size!==1||now.some(n=>n&&(n===v||n.includes(v))))continue; const tid=[...S][0], to=tfull(G.teams[tid]); if(!to||to===v||typeof LG_TM!=='undefined'&&(LG_TM.lastIndex=0,LG_TM.test(to)))continue; m.set(v,to); }
+  const keys=[...m.keys()].sort((a,b)=>b.length-a.length).map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
+  _tnA={g:G,k,m,re:keys.length?new RegExp(`(^|[^가-힣A-Za-z0-9])(${keys.join('|')})(?=$|[^가-힣A-Za-z0-9]|${TN_JOSA}(?:$|[^가-힣A-Za-z0-9]))`,'g'):null}; return _tnA; }
+function tnAliasTxt(v){ const A=tnAliasMap(); if(!A||!A.re||v==null)return v; A.re.lastIndex=0; return String(v).replace(A.re,(x,pre,a)=>pre+(A.m.get(a)||a)); }
 function tnAliasScrub(root){ const A=tnAliasMap(); if(!A||!A.re||!root)return; const W=document.createTreeWalker(root,NodeFilter.SHOW_TEXT); const L=[]; let n; while((n=W.nextNode())){ A.re.lastIndex=0; if(A.re.test(n.nodeValue))L.push(n); }
-  for(const t of L){ const pe=t.parentElement; if(pe&&/^(SCRIPT|STYLE|TEXTAREA|INPUT)$/.test(pe.tagName))continue; const nv=tnAliasTxt(t.nodeValue); if(nv!==t.nodeValue)t.nodeValue=nv; } }
+  for(const t of L){ const pe=t.parentElement; if(pe&&(/^(SCRIPT|STYLE|TEXTAREA|INPUT)$/.test(pe.tagName)||pe.closest('.tn-l')))continue; const nv=tnAliasTxt(t.nodeValue); if(nv!==t.nodeValue)t.nodeValue=nv; } }
 function autoLink(root){ try{ tnAliasScrub(root); }catch(e){} try{ josaFix(root); }catch(e){} try{ glossTh(root); }catch(e){} if(!G||!root||UI.cast)return; const L=linkMap(); const W=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{ const v=n.nodeValue; if(!v||v.length<2||!/[가-힣A-Za-z]/.test(v))return NodeFilter.FILTER_REJECT; const pe=n.parentElement; if(!pe||pe.closest(NOLINK))return NodeFilter.FILTER_REJECT; return L.re1.test(v)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT; }});
   const list=[]; let n; while((n=W.nextNode()))list.push(n); for(const t of list){ const sp=document.createElement('span'); const pe=t.parentElement; sp.innerHTML=linkify(esc(t.nodeValue),!!(pe&&(pe.closest('[data-person]')||(UI.tab==='staff'&&!pe.closest('[data-player-ctx]')))),L,pe&&pe.closest('[data-self-name]')?.dataset.selfName); const f=document.createDocumentFragment(); while(sp.firstChild)f.appendChild(sp.firstChild); t.parentNode.replaceChild(f,t); } }
 const lk=t=>linkify(esc(lgTxt(t))); /* stored news/wire/mail text from old saves may hold real league names: show fictional names (owner 11-24) */
