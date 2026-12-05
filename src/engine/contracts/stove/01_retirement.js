@@ -30,7 +30,8 @@ function retRenAdj(p,age){ if(retArchAny(p)!=='ren')return 0; const a0=retRenAge
 function retireVetRule(p,o){ o=o??ovr(p); if(p.age>=RET_CAP)return true; if(p.age<RET_VET_AGE)return false; const v=retO(p,o), thr=p.age>=RET_AGE?retOldO(p.age):RET_VET_O; if(v>=thr)return false; return v+retKeepB(p,v,thr)<thr; } /* same line as before (40+: retOldO > RET_VET_O), plus retKeepB */ /* 나이·기량 은퇴(계약과 무관): FA 자격의 은퇴 예상도 같은 함수 */
 /* KBO 비율 기준(11-20 구단주 결정, 2026 최고령 최형우 42세·40대 현역이 시즌마다 몇 명): 35~36세(RET_FREE_AGE~RET_VET_AGE-1)는 능력으로 강제 은퇴하지 않는다. 이 나이는 FA 미계약·무적 기간만으로 은퇴한다.
    베테랑 기준 40(RET_VET_O)은 37세부터(예전 35세부터), 계약 없는 약체 기준 34(RET_MID_O)는 32~34세에만. 우리·AI 같음 */
-function retireRule(p,o){ o=o??ovr(p); return retireVetRule(p,o)||(p.age>=RET_MID_AGE&&p.age<RET_FREE_AGE&&o<RET_MID_O&&!p.faC); }
+function retireRule1(p,o){ return retireVetRule(p,o)||(p.age>=RET_MID_AGE&&p.age<RET_FREE_AGE&&o<RET_MID_O&&!p.faC); }
+function retireRule(p,o){ o=o??ovr(p); const r=retireRule1(p,o); if(!r||WORLD_BUILD>0||!twIs(p))return r; const q=twFlat(p); return retireRule1(q,ovr(q)); } /* review 12-05h: a two-way player is judged by his better side (both sides must fall below the line); age cap still applies */
 const retDelayOk=p=>p.retDelay===G.year&&p.age<RET_CAP; /* 은퇴 면담으로 한 해 더 뛰기로 한 선수(45세 전까지) */
 /* 노장 2군 장기 체류(11-20 사용자): 35세 이상 국내 선수가 한 시즌을 거의 2군에서만 보내면(1군 100타석·30이닝 미만, 2군 100타석·30이닝 이상) 비시즌에 스스로 은퇴하거나 트레이드를 요청한다.
    은퇴 확률 35세 20%·36세 25%·37세 이상 35%(능력 45 이상은 은퇴하지 않고 트레이드 요청)(선수·해마다 고정 난수, 주 난수 R() 호출 수 불변). 은퇴하지 않으면 트레이드 요청: 우리 구단은 소식함 요청(트레이드 명단에 올리기), AI 구단은 트레이드 블록에 올린다(출전 불만과 같은 표시). 우리·AI 같은 규칙. 은퇴 면담으로 미룬 해는 빼고 */
