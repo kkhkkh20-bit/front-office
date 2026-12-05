@@ -36,7 +36,7 @@ const ORDER=['C','SS','CF','2B','3B','RF','LF','1B','DH'];
    (world build, pre-season) so new worlds and spring games match. Shared by makeLineup and the rest-day replacement in gameSide. */
 function posFitPen(p,pos){ if(pos==='DH')return p.pos==='C'?1:0; if(p.pos===pos)return 0; if(p.pos==='C')return 400; /* 포수는 포수·지명만(다른 자리는 대안이 아예 없을 때뿐). 40이면 방망이가 아주 좋은 포수가 코너 외야로 나갔다 */
   const e=(pexpOf(p)[pos]||0)/100; const IF=['2B','SS','3B'], OF=['LF','CF','RF']; const cross=(IF.includes(p.pos)&&OF.includes(pos))||(OF.includes(p.pos)&&IF.includes(pos))||(p.pos==='1B'&&pos!=='DH');
-  const nw=lnNewOn(), b=pos==='C'?40:pos==='1B'?(OF.includes(p.pos)&&!WORLD_BUILD?12:3):cross?(nw?32:16):nw?(pos==='SS'?12:pos==='CF'?10:OF.includes(pos)?2:8):(OF.includes(pos)?2:4);
+  const nw=lnMgrOn(), b=pos==='C'?40:pos==='1B'?(OF.includes(p.pos)&&!WORLD_BUILD?12:3):cross?(nw?32:16):nw?(pos==='SS'?12:pos==='CF'?10:OF.includes(pos)?2:8):(OF.includes(pos)?2:4);
   return e>=.5?Math.min(1,b):b-(b-1)*e/.5; } /* cafe 11-22: outfielders need some 1B practice first (12 -> 1 at 50 experience); infielders keep 3. 같은 무리(내야끼리·외야끼리) 이동은 쉽고, 내야↔외야는 경험 없이는 꺼린다 */
 function makeLineup(tid,pool){
   const bats=(pool||actOf(tid)).filter(p=>!p.isP&&healthy(p));
@@ -54,7 +54,11 @@ function makeLineup(tid,pool){
   const fitPen=(p,pos)=>cHere&&pos==='C'&&p.pos!=='C'?400:fitPen0(p,pos);
   const lean=teamLean(tid); const pb=p=>polBonus(tid,p,lean); const wD=mgrDefW(tid);
   const open=new Set(ORDER.filter(pos=>!ln[pos]));
-  const mf=wD/.38; const SC=new Map(); for(const p of bats){ const o=(offV(p)+mgrForm(tid,p))*1.25, ex=promo(p)+pb(p)+rpB(tid,p,'B'); /* 12-05: this season's form (mgrForm) */ const m={}; for(const pos of ORDER)m[pos]=(pos==='DH'?o:o+(defAt(p,pos)-DAVG[pos])*DWR0[pos]*mf)+ex-fitPen(p,pos)+(typeof posAskB==='function'?posAskB(tid,p,pos):0); /* 단장 포지션 기용 건의를 감독이 받아들이면 그 자리 쪽으로 */ SC.set(p.id,m); }
+  /* 12-05 cafe: defense-first managers (mf up to 1.6) moved good gloves to positions they never played, because the glove's credit above the
+     position average grew with mf while the familiarity penalty did not. Credit above average at a foreign position now needs experience there
+     (full at 50, none at 0); a below-average glove still costs in full. Off while the world is built */
+  const gate=lnMgrOn(), dCred=(p,pos)=>{ const d=defAt(p,pos)-DAVG[pos]; if(!gate||d<=0||p.pos===pos)return d; return d*clamp((pexpOf(p)[pos]||0)/50,0,1); };
+  const mf=wD/.38; const SC=new Map(); for(const p of bats){ const o=(offV(p)+mgrForm(tid,p))*1.25, ex=promo(p)+pb(p)+rpB(tid,p,'B'); /* 12-05: this season's form (mgrForm) */ const m={}; for(const pos of ORDER)m[pos]=(pos==='DH'?o:o+dCred(p,pos)*DWR0[pos]*mf)+ex-fitPen(p,pos)+(typeof posAskB==='function'?posAskB(tid,p,pos):0); /* 단장 포지션 기용 건의를 감독이 받아들이면 그 자리 쪽으로 */ SC.set(p.id,m); }
   while(open.size){ let bp=null,bq=null,bs=-1e9;
     for(const pos of open){ if(pos==='DH'&&open.size>1)continue; for(const p of bats){ if(used.has(p.id))continue; const s=SC.get(p.id)[pos]; if(s>bs){bs=s;bp=pos;bq=p;} } }
     if(!bq)break; ln[bp]=bq; used.add(bq.id); open.delete(bp); }

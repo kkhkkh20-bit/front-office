@@ -15223,6 +15223,27 @@ T('[12-05 휴식 규칙 더블헤더] 더블헤더 두 경기에 모두 선발�
   try{ RAIN_GI={day,h:U,a:o,i:1,dh:true}; rrTrack(U,day,false,d.ln,new Set()); ok(G.rrSt[p.id][1]===3,'1차전 '+JSON.stringify(G.rrSt[p.id])); rrTrack(U,day,false,d.ln,new Set()); ok(G.rrSt[p.id][1]===3,'1차전 다시 준비');
     RAIN_GI={day,h:o,a:U,i:2,dh:true}; rrTrack(U,day,false,d.ln,new Set()); ok(G.rrSt[p.id][1]===4,'2차전 '+JSON.stringify(G.rrSt[p.id])); rrTrack(U,day,false,d.ln,new Set()); ok(G.rrSt[p.id][1]===4,'2차전 다시 준비');
     RAIN_GI=null; rrTrack(U,day+1,false,d.ln,new Set()); ok(G.rrSt[p.id][1]===5&&rrStreak(p,day+1)===5,'다음 날 '+JSON.stringify(G.rrSt[p.id])); } finally{ RAIN_GI=keep; } });
+const ord1205=(tid,start)=>{ const st=p=>{ const t=seasonTotal(p,G.year,'1군'); if(!t||t.pa<100)return null; const r=bRate(t); return {obp:r.obp,ops:r.ops,w:Math.min(.6,t.pa/500)}; };
+  const obpR=p=>.24+(p.r.eye-20)*.0022+(p.r.con-20)*.0018, opsR=p=>obpR(p)+.25+(p.r.pow-20)*.0055+(p.r.con-20)*.002;
+  const obp=p=>{ const o=st(p); return o?obpR(p)*(1-o.w)+o.obp*o.w:obpR(p); }, ops=p=>{ const o=st(p); return o?opsR(p)*(1-o.w)+o.ops*o.w:opsR(p); };
+  const top5=new Set([...start].sort((a,b)=>ops(b)-ops(a)).slice(0,5).map(p=>p.id)), ob3=new Set([...start].sort((a,b)=>obp(b)-obp(a)).slice(0,3).map(p=>p.id));
+  return {o:orderList(start,tid),top5,ob3}; };
+const sty1205=[['빅볼',25,50],['스몰볼',75,50],['작전',50,75],['중간',50,50]];
+const run1205=(label)=>{ let n=0; for(const t of G.teams){ const m=mgrOf(t.id); if(!m)continue; const sv=[m.small,m.tac,m.interim]; m.interim=false;
+    for(const [nm,sm,tac] of sty1205){ m.small=sm; m.tac=tac; const d=depth(t.id), start=ORDER.filter(k=>d.ln[k]).map(k=>d.ln[k]); if(start.length<9)continue; const {o,top5,ob3}=ord1205(t.id,start); n++;
+      ok(o.slice(0,5).every(p=>top5.has(p.id)),label+' '+t.nick+' '+nm+': 1~5번에 상위 5명 밖 타자');
+      const sl=p=>p.r.pow+p.r.con*.45, big=start.filter(p=>top5.has(p.id)).sort((a,b)=>sl(b)-sl(a))[0]; if([...ob3].some(id=>top5.has(id)&&id!==big.id))ok(ob3.has(o[0].id),label+' '+t.nick+' '+nm+': 1번이 출루 상위 3명 밖');
+      if(nm!=='작전'){ ok(o.slice(2,5).includes(big),label+' '+t.nick+' '+nm+': 최고 장타자가 3~5번 밖'); } }
+    m.small=sv[0]; m.tac=sv[1]; m.interim=sv[2]; } return n; };
+T('[12-05 타순·수비 성향] 감독 성향(빅볼·스몰볼·작전·중간)마다 AI 구단 전부: 1~5번은 잘 치는 다섯, 1번은 출루 상위 3명 중, 최고 장타자는 3~5번 · 시범경기(개막 전)도 같은 기준 · 수비 중시 감독도 낯선 자리에 수비 좋은 선수를 옮기지 않는다 · 주 난수 없음 [라인업][감독]',()=>{ fresh(); const r0=__rngCalls();
+  ok(run1205('개막 전')>=G.teams.length*4,'준비: 개막 전 라인업'); ok(__rngCalls()===r0,'주 난수');
+  simTo(()=>period()==='season'&&G.day>=G.cal.open+20); const r1=__rngCalls(); ok(run1205('시즌')>=G.teams.length*4,'준비: 시즌 라인업');
+  const unf=ln=>Object.keys(ln).filter(k=>k!=='DH'&&ln[k].pos!==k&&(pexpOf(ln[k])[k]||0)<50).length; let hi=0, lo=0;
+  for(const t of G.teams){ const m=mgrOf(t.id); if(!m)continue; mgrAttr(m); const sv=m.dfn; m.dfn=90; hi+=unf(makeLineup(t.id)); m.dfn=20; lo+=unf(makeLineup(t.id)); m.dfn=sv; }
+  ok(hi<=lo&&hi<=1,'수비 중시 감독이 낯선 자리 배치 '+hi+'곳(수비 경시 '+lo+'곳)');
+  /* a defense-first manager does not move a 95 glove with no experience to SS over a real shortstop */
+  const t=G.teams[0], m=mgrOf(t.id), sv=m.dfn; m.dfn=90; const d=depth(t.id), lf=d.ln.LF, ss=d.ln.SS; if(lf&&ss&&lf!==ss){ const keep=JSON.stringify({r:lf.r,pexp:lf.pexp}); lf.r.def=95; lf.pexp={LF:100}; _pvC.clear(); const ln=makeLineup(t.id); ok(ln.SS!==lf,'수비 95 좌익수를 경험 없는 유격수로'); const o=JSON.parse(keep); lf.r=o.r; if(o.pexp)lf.pexp=o.pexp; else delete lf.pexp; _pvC.clear(); } m.dfn=sv;
+  ok(__rngCalls()===r1,'주 난수'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

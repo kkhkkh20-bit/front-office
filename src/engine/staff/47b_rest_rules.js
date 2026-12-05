@@ -60,6 +60,9 @@ function rrToday(pos,p){ const r=rrOf(pos); if(!r||!r.k||!p)return ''; if(r.k===
  restLog: the user club's last 12 rest days with the reason, shown under 선수단 > 전력 구성 > 휴식 규칙 (information only). All clubs same rules; no main R(); off in the world build. */
 /* 12-04 lineup changes apply in the regular season and postseason only (not the world build, not spring games), so new worlds match main */
 function lnNewOn(){ return !WORLD_BUILD&&!!G&&!!G.cal&&(period()==='season'||period()==='post'); }
+/* 12-05 cafe: batting order and position familiarity are the manager's judgment in every game he runs, spring games included (a big-ball leadoff hole,
+   a small-ball #5 hole and defense-first managers moving gloves to positions they never played came from the old spring-game rules). Off only while the world is built */
+function lnMgrOn(){ return !WORLD_BUILD&&!!G&&!!G.cal; }
 function restFatW(fat){ return clamp(((fat||0)-10)/40,.1,1); }
 function restDhMove(tid,day,ln,bench,rest,pos,p,best){ if(pos==='DH'||pos==='C')return false; const dh=ln.DH; if(!dh||dh===p||rest.has(dh.id)||dh.pos==='C'||posFitPen(dh,pos)>1)return false; /* only to a position he has played (natural or 50+ experience) */
   const fp=(q,k)=>posFitPen(q,k)/1.25; let q=null, qs=-1e9; for(const b of bench){ if(!b||b.isP||rest.has(b.id)||!healthy(b)||b===p)continue; if(isC(b)&&bench.filter(isC).length<=1)continue; const v=offV(b); if(v>qs){ qs=v; q=b; } }
@@ -71,10 +74,14 @@ function restLog(tid,day,p,b,pos,fat,dh){ if(tid!==G.user||G.unemp||WORLD_BUILD|
    the manager's style only decides who of those five bats where; 6-9 follow OPS. Off in the world build (orderList keeps the old order there). */
 function orderCore(s,tid,f){ const {obp,ops,lead,two,slug,sm,tac,h}=f; const by=(arr,g)=>arr.sort((a,b)=>g(b)-g(a)); const take=(arr,g)=>{ by(arr,g); return arr.shift(); };
   const all=by([...s],ops), core=all.slice(0,5), low=all.slice(5);
+  /* 12-05 cafe: a big-ball leadoff could be the 6th-best on-base man (lead/speed scores outweighed OBP). Every style's leadoff comes from the top-three
+     on-base hitters among the five (when one is there); the style only picks which of them */
+  const big=[...core].sort((a,b)=>slug(b)-slug(a))[0], pick=(c,g)=>{ by(c,g); core.splice(core.indexOf(c[0]),1); return c[0]; }, nb=c=>{ const x=c.filter(p=>p!==big); return x.length?x:c; }; /* the best slugger bats 3-5 in every style */
+  const ob3=new Set(by([...s],obp).slice(0,3).map(p=>p.id)), takeLead=g=>{ const c=nb(core).filter(p=>ob3.has(p.id)); return pick(c.length?c:nb(core),g); }, take2=g=>pick(nb(core),g);
   let top;
-  if(sm>=62){ const a=take(core,p=>obp(p)*80+p.r.spd*.6-p.r.pow*.2), b=take(core,p=>p.r.con*1.3+p.r.eye*.3+p.r.spd*.3-p.r.pow*.5); by(core,slug); top=[a,b,...core]; }
-  else if(sm<=38){ const a=take(core,lead), b=take(core,ops); by(core,slug); top=[a,b,...core]; }
-  else if(tac>=64&&h<50){ const t3=core.slice(0,3), r2=core.slice(3); const one=take(t3,obp), four=take(t3,slug), two_=t3[0]; by(r2,slug); top=[one,two_,r2[0],four,r2[1]].filter(Boolean); }
-  else if(h>=82){ top=core; }
-  else { const four=take(core,slug), three=take(core,ops), a=take(core,lead), b=take(core,two); top=[a,b,three,four,...core]; }
+  if(sm>=62){ const a=takeLead(p=>obp(p)*80+p.r.spd*.6-p.r.pow*.2), b=take2(p=>p.r.con*1.3+p.r.eye*.3+p.r.spd*.3-p.r.pow*.5); by(core,slug); top=[a,b,...core]; }
+  else if(sm<=38){ const a=takeLead(lead), b=take2(two); by(core,slug); top=[a,b,...core]; } /* 12-05: #2 is the contact bat (was the best OPS), so the three best sluggers bat 3-5 */
+  else if(tac>=64&&h<50){ const one=takeLead(obp), four=take(core,slug), two_=take(core,ops); by(core,slug); top=[one,two_,core[0],four,core[1]].filter(Boolean); } /* 12-05: leadoff by the on-base rule; still the best remaining bat 2nd and the top slugger 4th */
+  else if(h>=82){ const a=takeLead(obp), b=take2(ops); by(core,ops); top=[a,b,...core]; } /* 12-05: was plain OPS order (best bat leading off, the on-base rule above) */
+  else { const a=takeLead(lead), four=take(core,slug), three=take(core,ops), b=take(core,two); top=[a,b,three,four,...core]; } /* 12-05: leadoff is chosen first (on-base rule), then cleanup, #3, #2 */
   return [...top,...low]; }
