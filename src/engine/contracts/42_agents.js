@@ -243,9 +243,10 @@ function agLastLook(id){ const blocked=agLastLookBlock(id); if(blocked)return bl
   { const why=faUserBlock(p,{tid:G.user,annual:mk.ll.annual,years:mk.ll.years}); if(why)return `${p.name}과(와) 지금은 계약할 수 없습니다. ${why} 라스트 룩 조건은 그대로 남아 있습니다.`; const cc=faCapCheck(p,{annual:mk.ll.annual,years:mk.ll.years}); if(cc&&!cc.ok)return `${cc.msg} 라스트 룩 조건은 그대로 남아 있습니다.`; }
   const o={annual:mk.ll.annual,years:mk.ll.years}, o0=F.offers[id]; F.offers[id]=o; faSign(p,[{tid:G.user,...o}]); if(p.team!==G.user){ if(o0)F.offers[id]=o0; else delete F.offers[id]; return `${p.name}과(와) 계약이 성사되지 않았습니다. 라스트 룩 조건은 그대로 남아 있습니다.`; } delete mk.ll;if(mk.final?.tid===G.user){mk.final.state='signed';mk.final.answered=G.day;} mk.done=true; agRelAdd(agentOf(p),2,'라스트 룩 수용'); return `${p.name}과(와) ${o.years}년 연 ${money(o.annual)}에 계약했습니다.`; }
 /* 지금 최고 조건에 맞추기: 다른 구단 최고 제안보다 조금 높게(같은 기간) 다시 제시한다 */
+const FA_BEAT_M=1.02; /* the margin our "넘기기" keeps over the rival the player prefers, in his own score (faScore: money x appeal x home x agent) */
 function agMatchOffer(id){ const p=G.players[id]; { const n0=G.fa&&G.fa.neg&&G.fa.neg[id]; if(n0&&n0.closed)return null; } /* 결렬된 협상은 맞출 수 없다(점수 음수로 터무니없는 금액, 검수 11-08) */ const L=p?Object.entries(G.fa.ai[id]||{}).map(([tid,o])=>({tid:+tid,annual:o.annual,years:o.years})).filter(o=>faAiOk(o.tid,p,o)):[]; const rv=faBestOf(p,L); /* 정원·한도로 더 계약할 수 없는 구단 제안은 맞출 대상이 아니다(검수 11-09r) */ if(!p||!rv)return null;
   /* 같은 기간으로 점수가 앞서는 최소 연봉(원소속 정까지 감안), 에이전트 역제안이 있으면 그 이상 */
-  const unit=faScore(p,{tid:G.user,annual:100,years:rv.years})/100; const need=round5(faScore(p,rv)*1.02/Math.max(.01,unit)+2); const n=G.fa.neg&&G.fa.neg[id];
+  const unit=faScore(p,{tid:G.user,annual:100,years:rv.years})/100; const need=round5(faScore(p,rv)*FA_BEAT_M/Math.max(.01,unit)+2); const n=G.fa.neg&&G.fa.neg[id];
   if(!(unit>0)||!isFinite(need))return null; return {annual:Math.max(need,n&&n.counter&&n.counter.years===rv.years?n.counter.annual:0),years:rv.years}; }
 
 /* 다른 구단 최고 조건 풀이(제보 11-20 FC서울: 요구 연 7.6억인데 '최고 조건 넘기기'는 연 30.65억, 다른 구단 3년 연 40억이라더니 연봉 20억에 계약).

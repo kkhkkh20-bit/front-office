@@ -36,13 +36,13 @@ function ovsEnlCheck(p){ if(!p)return; const serving=milServing(p);
 /* 입대 때문에 자동 취소된 기존 신청만 출국일까지 복원한다. 출국 당일은 바로 합류하며 지난 학습일을 소급하지 않는다. */
 function ovsEnlBack(p,m){ const b=m&&m.ovsBack; if(!b)return; delete m.ovsBack; const o=OVS[b.prog]; if(!p||!o||p.team!==b.tid||p.team!==G.user||b.year!==G.year||G.day>dnum(b.year,o.go[0],o.go[1])||!ovsElig(p,b.prog)||(G.ovs||[]).some(x=>x.pid===p.id))return;
   if((G.ovs||[]).filter(x=>x.prog===b.prog).length>=ovsLim(o)){ mail('육성팀',`${p.name} 기존 연수 복원 불가`,`${o.l} 인원이 이미 가득 차 기존 신청을 복원하지 못했습니다. 참가비 환급은 유지됩니다.`,{kind:'육성',ref:p.id}); return; }
-  const x={...b}; delete x.tid; delete x.year; G.ovs=G.ovs||[]; const gone=G.day===dnum(b.year,o.go[0],o.go[1]),feeDone=G.ovs.some(q=>q.prog===b.prog&&(q.go||q.paid)); G.ovs.push(x); const c=x.c??o.c; G.spend=G.spend||{}; if(x.inh){const t=team(G.user);if(t)t.cash-=c;}else if(x.fy==null||x.fy===fyNow())ledgerMe('dev',c);else G.spend.devRef=(G.spend.devRef||0)-c;
+  const x={...b}; delete x.tid; delete x.year; G.ovs=G.ovs||[]; const gone=G.day===dnum(b.year,o.go[0],o.go[1]),feeDone=G.ovs.some(q=>q.prog===b.prog&&(q.go||q.paid)); G.ovs.push(x); const c=x.c??o.c; G.spend=G.spend||{}; if(x.inh){const t=team(G.user);if(t)t.cash-=c;try{ b3OpsBack(G.user,-c); }catch(e){}}else if(x.fy==null||x.fy===fyNow())ledgerMe('dev',c);else G.spend.devRef=(G.spend.devRef||0)-c;
   if(gone){ if(!feeDone&&!x.paid)ledgerMe('dev',o.fix); x.go=true; x.goD=G.day; x.goFy=fyNow(); x.paid=1; p.mor=clamp((p.mor??60)+2,0,100); }
   addLog(`${p.name} 입대 예약 취소로 기존 ${o.l} 신청을 복원했습니다.`); }
 /* 예전 2군 연수 배정은 훈련 방향 요청으로 바꾼다 */
 function setDev(id,prog){ if(!prog)return ''; const D=DEVP[prog]; if(!D)return ''; trnSet(id,D.to); return ''; }
 /* 연수 참가비 돌려받기: 예약 때 낸 회계연도가 아직 결산 전이면 예정 지출에서 빼고, 이미 결산한 비용이면 환급 수입으로 넣는다 */
-function ovsRefund(x){ const o=OVS[x.prog]; if(!o)return 0; const c=x.c??o.c; G.spend=G.spend||{}; if(x.inh){ const t=team(G.user); if(t)t.cash+=c; return c; } /* 이어받은 예약은 전 단장 때 구단 현금에서 냈다: 현금으로 돌려받는다(검수 11-06) */ if(x.fy==null||x.fy===fyNow())G.spend.dev=Math.max(0,(G.spend.dev||0)-c); else ledgerMe('devRef',c); return c; }
+function ovsRefund(x){ const o=OVS[x.prog]; if(!o)return 0; const c=x.c??o.c; G.spend=G.spend||{}; if(x.inh){ const t=team(G.user); if(t)t.cash+=c; if(!x.go||x.goFy===fyNow())try{ b3OpsBack(G.user,c); }catch(e){} return c; } /* review 12-05 #62: the 운영비 charge comes back with the cash (like the fall-league refund), once per refund */ /* 이어받은 예약은 전 단장 때 구단 현금에서 냈다: 현금으로 돌려받는다(검수 11-06) */ if(x.fy==null||x.fy===fyNow())G.spend.dev=Math.max(0,(G.spend.dev||0)-c); else ledgerMe('devRef',c); return c; }
 /* 해외 연수로 나가 있는가: 출국~귀국 기간에 우리 연수 명단(출국 처리됨) 또는 그 구단 AI 연수 명단에 있으면(검수 11-08: 호주 파견 중 국내 훈련) */
 function ovsAbroad(p){ if(!p)return false; if((G.ovs||[]).some(x=>x.pid===p.id&&x.go))return true; const A=G.ovsAi; if(!A||p.team==null)return false; const o=dobj(G.day), md=o.m*100+o.d;
   for(const k of OVSK){ const L=A[k]&&A[k][p.team]; if(!L||!L.includes(p.id))continue; const g=OVS[k].go[0]*100+OVS[k].go[1], e=OVS[k].end[0]*100+OVS[k].end[1]; if(g<=e?(md>=g&&md<e):(md>=g||md<e))return true; } return false; }
@@ -56,12 +56,17 @@ function ovsEntryWhy(p,k,tid,ids){ const o=OVS[k]; if(!o||!p)return '없는 프�
   if(!ovsElig(p,k)||isAway(p)||milServing(p))return '보낼 수 없는 선수입니다(30세 이하 국내 선수, 부상·입대 예정·차출·합류 전·연봉 미계약 제외).';
   if(new Set((ids||[]).filter(id=>id!==p.id)).size>=ovsLim(o,tid))return `${o.l}은(는) ${ovsLim(o,tid)}명까지입니다(아카데미 제휴 단계로 늘릴 수 있습니다).`;
   return ''; }
+/* review 12-05 #61: a booking needs the 운영비 for the fee plus the accompaniment fees still to be paid at departure (this program if it is new, and every booked program
+   whose fee is not paid yet). Switching credits the old booking it refunds. Direct, bulk and delegated requests all come through setOvs. Budgets off (old pool): no check, as before. No RNG */
+function ovsFundsWhy(id,prog,prev){ const o=OVS[prog]; if(!o||G.unemp||!b3Of(G.user))return ''; const L=(G.ovs||[]).filter(x=>x.pid!==id), fx=new Set(L.filter(x=>!x.go&&!x.paid).map(x=>x.prog)); if(!L.some(x=>x.prog===prog&&(x.go||x.paid)))fx.add(prog);
+  const need=o.c+sum([...fx].map(k=>OVS[k]?OVS[k].fix:0)), pend=sum([...new Set(L.filter(x=>!x.go&&!x.paid).map(x=>x.prog))].map(k=>OVS[k]?OVS[k].fix:0)), have=opsFunds(G.user)+(prev&&!prev.go&&OVS[prev.prog]?(prev.c??OVS[prev.prog].c):0);
+  return have<need?'운영비가 부족합니다(쓸 수 있는 운영비 '+money(Math.max(0,have-pend))+' / 필요 '+money(need-pend)+': 1인 참가비 '+money(o.c)+(fx.has(prog)&&!L.some(x=>x.prog===prog&&!x.go&&!x.paid)?', 출발 때 동행비 '+money(o.fix):'')+'). 재정 화면에서 영입 예산 일부를 운영비로 돌릴 수 있습니다.':''; }
 function setOvs(id,prog){ const prev=(G.ovs||[]).find(x=>x.pid===id); if(prev&&prev.go)return '이미 떠났습니다.';
   const refund=()=>{ if(prev&&OVS[prev.prog]){ const c=ovsRefund(prev); if(!prog&&c)addLog(`${(G.players[id]||{}).name||'선수'} ${OVS[prev.prog].l} 예약을 취소했습니다. 참가비 ${money(c)}${prev.fy!=null&&prev.fy!==fyNow()?'은 지난 결산에 이미 지출로 잡혀 이번 회계연도 환급 수입으로 돌려받습니다':'은 예정 지출에서 뺐습니다'}.`); } G.ovs=(G.ovs||[]).filter(x=>x.pid!==id); }; /* 떠나기 전에 바꾸거나 취소하면 돌려받는다 */
   if(!prog){ refund(); return ''; } if(prev&&prev.prog===prog)return '';
   /* 새 신청이 되는지 먼저 확인: 안 되면 기존 예약과 비용은 그대로 둔다 */
   const keep=prev?' 기존 예약은 그대로 둡니다.':'';
-  const o=OVS[prog], p=G.players[id], why=ovsEntryWhy(p,prog,G.user,(G.ovs||[]).filter(x=>x.prog===prog).map(x=>x.pid)); if(why)return why+keep;
+  const o=OVS[prog], p=G.players[id], why=ovsEntryWhy(p,prog,G.user,(G.ovs||[]).filter(x=>x.prog===prog).map(x=>x.pid))||ovsFundsWhy(id,prog,prev); if(why)return why+keep;
   refund();
   G.ovs.push({pid:id,tid:G.user,prog,c:o.c,fy:fyNow()}); /* 참가 보상은 실제 출국 때: 신청·취소만으로는 기분이 오르지 않는다 */ ledgerMe('dev',o.c); addLog(`${p.name}을(를) ${o.l}에 보냅니다(1인 ${money(o.c)}, 동행 코치·직원 비용 ${money(o.fix)}은 출발 때 한 번).`); return ''; }
 /* 일괄 보내기(커뮤니티 11-17 랄프111112): 한 프로그램에 여러 명을 한 번에 신청한다. 비용·정원·자격은 한 명씩 보낼 때(setOvs)와 같다.

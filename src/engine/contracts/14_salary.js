@@ -100,6 +100,7 @@ function extParts(p,years){ const ytf=Math.max(0,faSvc(p)-(p.svc||0)); const age
   /* cafe 11-29 인스타그램: a 19-year-old got 7 years at the FA-market price (30억+). Years before FA eligibility are not worth the market price: the club holds his
      rights and pays the reserve-clause salary (PRE_CAP by service year, NONFA_F share of market). Those years are priced on that path times EXT_PRE_PREM (he gives up
      yearly raises for a guarantee); only years after FA eligibility use the market price. Same function for our club and AI. Old rule during world build (start world unchanged) */
+  const faP=expFA; /* 12-05b: the expected FA market price itself (same mktPrice as the FA ask), before the reserve-clause years are blended in: the screen shows this as 시장가 */
   if(!p.foreign&&ytf>0&&!(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD>0)){ const preY=Math.min(ytf,years); let ps=0; for(let i=1;i<=preY;i++){ const sv=(p.svc||0)+i-1; ps+=Math.min(PRE_CAP[clamp(sv,0,PRE_CAP.length-1)],marketSal(base)*NONFA_F[sv<3?0:sv<6?1:2]); } const pre=ps/preY*EXT_PRE_PREM; expFA=(pre*preY+expFA*(years-preY))/years; }
   const elite=ovr(p)>=65&&p.age<=31; const why=[]; const preWhy=(!p.foreign&&ytf>0&&!(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD>0))?(ytf>=years?`FA까지 ${ytf}시즌이 남아 계약 기간 전체가 보류권 연봉(+${Math.round((EXT_PRE_PREM-1)*100)}% 보장 웃돈) 기준`:`FA 전 ${ytf}시즌은 보류권 연봉(+${Math.round((EXT_PRE_PREM-1)*100)}%) 기준, 나머지 ${years-ytf}년은 시장가 기준`):'';
   let disc;
@@ -119,7 +120,7 @@ function extParts(p,years){ const ytf=Math.max(0,faSvc(p)-(p.svc||0)); const age
   if(preWhy)why.push(preWhy); /* after the guarantee-discount line, which stays first */
   const lim=Math.min(Math.max(MIN_SAL,faAsk(p).annual)*1.1,salCeil()), raw=expFA*disc*yadj*mood; if(raw>lim)why.push(`시장가 상한 연 ${money(round5(lim))}(지금 FA 시장가의 110%, 리그 상한의 25% 이내)`);
   const F=extFut(p,years,ytf,yadj); if(F.v>0)why.push(F.txt);
-  return {ytf,mkt,expFA:round5(expFA),disc,elite,yadj,mood,why,lim:round5(lim),capped:raw>lim,fut:F.v,futPost:F.post}; }
+  return {ytf,mkt,expFA:round5(expFA),faP:round5(faP),disc,elite,yadj,mood,why,lim:round5(lim),capped:raw>lim,fut:F.v,futPost:F.post}; }
 /* 성장 기대 몫(카페 11-25 노르디: 잠재력 큰 유망주가 10년을 최저 연봉에 받아 줬다). 선수는 FA 자격을 파는 값을 안다:
    계약 해마다 '계약하지 않았으면 받았을 연봉'에서 성장 몫만 더한다 = 예상 능력(잠재력까지 남은 차이의 EXT_POT_R, 26세에 정점)으로 본 값 − 지금 능력으로 본 값.
    FA 전 해는 보류권 연봉(NONFA_F 비율·연차 상한 PRE_CAP), FA 자격 이후 해는 시장가(능력표 × 1.05 × 나이 × 시장 분위기). 평균에 보장 할인의 절반을 곱한다(못 크는 위험은 실현 비율에 이미 들어 있다).
