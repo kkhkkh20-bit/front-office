@@ -209,16 +209,6 @@ function spoilYear(g){return g.season??(/차전/.test(g.kind||'')?(G.ps?.y??G.se
 const spoilLite=k=>!['gl','hist','l10'].includes(k); /* 좌우·타구 분포는 박스에서 역산할 수 없어 경기 전 사본을 함께 저장한다. 시즌·경기 로그는 박스로 빼 준다. */
 function spoilSnapTake(day,tids){ const P={}; for(const t of tids)for(const p of (entryOn()?actOf(t):playersOf(t))){ /* 성능: 경기에 나올 수 있는 1군만 사본을 뜬다(2군 선수는 그 경기로 바뀌지 않고, 사본이 없으면 화면은 박스 기준으로 가린다) */ const o={}; for(const k of SPOIL_K)o[k]=p[k]===undefined?undefined:JSON.parse(JSON.stringify(p[k])); P[p.id]=o; } SPOIL_SNAP={day,y:G.year,P}; }
 /* 경기 반영(applyGame) 도중 오류가 나면 그 경기에 나온 선수 상태(투구 부하·기록·피로)를 경기 전으로 되돌린다: 다시 치를 때 부하가 두 번 쌓이지 않게(검수 11-09zn) */
-/* Perf 12-05f: a player's copy for boxSnap without the career rows from two or more seasons ago (hist, story, injury history ...): a game never
-   edits them, and they grow every season of a career. Those arrays keep their order, length and row objects; newer rows and every other field are
-   a JSON copy as before (same restore, same key order). Short arrays and arrays without old dated rows stay inside the JSON copy. */
-function pSnap(p){ const cut=G.year-1, ks=Object.keys(p), A=[]; let R=null;
-  for(const k of ks){ const v=p[k]; if(!Array.isArray(v)||v.length<6)continue; let n=0; for(const x of v)if(x&&typeof x==='object'&&!Array.isArray(x)&&typeof x.y==='number'&&x.y<cut)n++; if(n<3)continue;
-    const idx=[], fr=[]; for(let i=0;i<v.length;i++){ const x=v[i]; if(!(x&&typeof x==='object'&&!Array.isArray(x)&&typeof x.y==='number'&&x.y<cut)){ idx.push(i); fr.push(x); } } A.push([k,v.slice(),idx,JSON.stringify(fr)]); }
-  if(!A.length)return JSON.stringify(p); R={}; const skip=new Set(A.map(a=>a[0])); for(const k of ks)if(!skip.has(k))R[k]=p[k]; return {ks,A,j:JSON.stringify(R)}; }
-function pRestore(p,s){ for(const k of Object.keys(p))delete p[k]; if(typeof s==='string'){ Object.assign(p,JSON.parse(s)); return; }
-  const R=JSON.parse(s.j), M=new Map(); for(const [k,rows,idx,j] of s.A){ const a=rows.slice(), fr=JSON.parse(j); for(let i=0;i<idx.length;i++)a[idx[i]]=fr[i]; M.set(k,a); }
-  for(const k of s.ks){ if(M.has(k))p[k]=M.get(k); else if(Object.prototype.hasOwnProperty.call(R,k))p[k]=R[k]; } }
 function boxSnap(g){
   /* 경기 반영이 바꾸는 가지들만 보관한다. 원래 객체 참조까지 복구해 메일·멈춤 목록과 시리즈의 지역 참조도 함께 유지한다. */
   const nodes=new Map(), roots=[];
@@ -226,8 +216,8 @@ function boxSnap(g){
   const watch=(o,keys)=>{ if(!o)return; for(const k of keys){ const v=o[k]; roots.push([o,k,Object.prototype.hasOwnProperty.call(o,k),v]); if(Array.isArray(v)&&v.length>60&&!nodes.has(v)){ nodes.set(v,{v:Object.entries(v),len:v.length}); for(let i=0;i<30;i++)take(v[i]); for(let i=v.length-30;i<v.length;i++)take(v[i]); } else take(v); } }; /* 긴 기록(소식함·기사·이벤트)은 목록 순서·길이와 앞뒤 30건(새로 붙거나 고쳐지는 쪽)만 깊이 보관한다(성능 11-18) */
   watch(G,['mail','stops','mailSeq','evs','evf','evlog','evRecent','evSeq','news','newsSeq','pr','wire','ownerLog','iv','ivSeq','reporters','feats','featN','featSeq','gbest','spend','memoL','autoLog','relPlay']);
   watch(G.sea,['rec','tl']);
-  const PJ=[]; for(const k of ['h','a']){ const s=g.S[k]; take(team(s.tid)); for(const id of s.box.keys()){ const p=G.players[id]; if(p&&!nodes.has(p))PJ.push([p,pSnap(p)]); } } /* 선수는 JSON 사본으로(성능 11-18: 한 경기 50명 × 수백 가지를 하나씩 걷던 비용이 하루 1초를 넘었다). 선수 객체 자체는 그대로 두고 내용만 되돌린다 */
-  return ()=>{ for(const [o,row] of nodes){ const keys=new Set(row.v.map(x=>x[0])); for(const k of Object.keys(o))if(!keys.has(k))delete o[k]; for(const [k,v] of row.v)o[k]=v; if(row.len!=null)o.length=row.len; } for(const [o,k,had,v] of roots)if(had)o[k]=v; else delete o[k]; for(const [p,j] of PJ)pRestore(p,j); };
+  const PJ=[]; for(const k of ['h','a']){ const s=g.S[k]; take(team(s.tid)); for(const id of s.box.keys()){ const p=G.players[id]; if(p&&!nodes.has(p))PJ.push([p,JSON.stringify(p)]); } } /* 선수는 JSON 사본으로(성능 11-18: 한 경기 50명 × 수백 가지를 하나씩 걷던 비용이 하루 1초를 넘었다). 선수 객체 자체는 그대로 두고 내용만 되돌린다 */
+  return ()=>{ for(const [o,row] of nodes){ const keys=new Set(row.v.map(x=>x[0])); for(const k of Object.keys(o))if(!keys.has(k))delete o[k]; for(const [k,v] of row.v)o[k]=v; if(row.len!=null)o.length=row.len; } for(const [o,k,had,v] of roots)if(had)o[k]=v; else delete o[k]; for(const [p,j] of PJ){ for(const k of Object.keys(p))delete p[k]; Object.assign(p,JSON.parse(j)); } };
 }
 function playDay(day){ if(!G.cal.sched[day]&&!(G.makeup||[]).length)return;
   G.makeup=(G.makeup||[]).filter(x=>x.y===G.year);

@@ -15257,22 +15257,25 @@ T('[12-05b 40인 계획 #81] 같은 날 다른 저장을 불러오면 이전 세
   G=save; worldReset(); const r0=__rngCalls(); const got=[...r40Plan(c)]; const keep=R40_PLAN; R40_PLAN=null; const cold=[...r40Plan(c)]; R40_PLAN=keep; ok(__rngCalls()===r0,'난수를 씀'); ok(JSON.stringify(got.sort())===JSON.stringify(cold.sort())&&cold.includes(target),'불러온 세계가 이전 세계의 보호 계획을 씀'); });
 T('[카페 12-05 전역 선수 트레이드 요청] 시즌 6월 이후 전역(또는 복무 중)한 선수는 그해 1군 출전이 적어도 트레이드를 요청하지 않는다 · 일찍 전역한 선수는 그대로 (RNG 없음)',()=>{ fresh(); const p=Object.values(G.players).find(x=>x.team===G.user&&!x.isP); const y=G.year; const c0=__rngCalls();
   p.mil={done:true,unit:'상무',pf:dnum(y-2,12,10),pu:dnum(y,8,20)}; ok(treqMil(p,y)===true,'8월 전역은 제외'); p.mil={done:true,unit:'상무',pf:dnum(y-2,3,10),pu:dnum(y,3,1)}; ok(treqMil(p,y)===false,'3월 전역은 그대로'); p.mil={unit:'상무',from:dnum(y,6,10),until:dnum(y+1,12,9)}; ok(treqMil(p,y)===true,'복무 중 제외'); p.mil=null; ok(treqMil(p,y)===false,'미복무'); ok(__rngCalls()===c0,'RNG 없음'); });
-T('[12-05f perf] settlementUndo keeps player career rows from two or more seasons ago by reference (no deep copy) but rolls back the player, newer rows, added/removed players and 4-digit player ids exactly',()=>{ fresh(); const y=G.year, P=Object.values(G.players).filter(p=>p.team!=null);
-  const p0=P[0], old={y:y-4,t:0,g:3,pa:9}, cur={y,t:0,g:1,pa:4}; p0.hist=[old,...(p0.hist||[]),cur]; const n0=p0.hist.length, sal0=p0.sal;
+T('[12-05f perf] settlementUndo rolls back players exactly, including in-place edits to career rows from old seasons, added/removed players and 4-digit player ids (cross review 12-05 P3)',()=>{ fresh(); const y=G.year, P=Object.values(G.players).filter(p=>p.team!=null);
+  const p0=P[0], old={y:y-4,t:0,g:1,pa:9}, cur={y,t:0,g:1,pa:4}; p0.hist=[old,...(p0.hist||[]),cur]; const n0=p0.hist.length, sal0=p0.sal;
   const twin=JSON.parse(JSON.stringify(P[1])); twin.id=1999; twin.hist=twin.hist||[]; G.players[1999]=twin; /* a 4-digit id below the year: still an id, not a year */
+  if(G.plog&&G.plog.p)G.plog.p[1999]={rows:[{y:y-3,v:1}]};
   const before=JSON.stringify(G), del=P[2];
   const undo=settlementUndo();
-  p0.hist.push({y,t:1,g:1}); cur.pa=99; p0.sal=sal0+777; p0.newKey=1; twin.sal=(twin.sal||0)+555; twin.hist.push({y,x:1}); delete G.players[del.id]; G.players[987654]={id:987654,name:'tmp'};
+  old.g=99; old.extra=1; delete old.pa; p0.hist.push({y,t:1,g:1}); cur.pa=99; p0.sal=sal0+777; p0.newKey=1; twin.sal=(twin.sal||0)+555; twin.hist.push({y,x:1}); delete G.players[del.id]; G.players[987654]={id:987654,name:'tmp'};
+  if(G.plog&&G.plog.p)G.plog.p[1999].rows.push({y,v:2});
   undo();
-  ok(JSON.stringify(G)===before,'state not rolled back'); ok(G.players[p0.id]===p0&&p0.hist.length===n0&&p0.hist[0]===old&&cur.pa===4&&p0.sal===sal0&&!('newKey' in p0),'player rows/fields');
+  ok(JSON.stringify(G)===before,'state not rolled back'); ok(G.players[p0.id]===p0&&p0.hist.length===n0&&p0.hist[0]===old&&old.g===1&&old.pa===9&&!('extra' in old)&&cur.pa===4&&p0.sal===sal0&&!('newKey' in p0),'player rows/fields (old row g='+old.g+')');
   ok(G.players[1999]===twin&&!twin.hist.some(r=>r.x===1),'4-digit id player rolled back'); ok(G.players[del.id]===del&&!G.players[987654],'added/removed players');
+  if(G.plog&&G.plog.p){ ok(G.plog.p[1999].rows.length===1,'4-digit id plog entry rolled back'); delete G.plog.p[1999]; }
   delete G.players[1999]; p0.hist=p0.hist.filter(r=>r!==old&&r!==cur); });
-T('[12-05f perf] boxSnap player copy (pSnap/pRestore) skips old career rows but restores the same JSON, key order and old row objects; a player without old rows is a plain JSON copy',()=>{ fresh(); const y=G.year;
-  const p={id:-77,name:'snap',a:undefined,hist:[...Array.from({length:8},(_,i)=>({y:y-12+i,g:i})),{y,g:1}],story:[{y:y-5,t:'a'},{y:y-4,t:'b'},{y:y-3,t:'c'},{y,t:'d'},1,null,[2]],r:{con:50},l10:[1,2,3]};
-  const keys=Object.keys(p).filter(k=>p[k]!==undefined), j0=JSON.stringify(p), o0=p.hist[0], s=pSnap(p); ok(typeof s==='object'&&s.A.length===2,'old rows not shelved: '+typeof s);
-  p.hist.push({y,g:2}); p.hist[8].g=9; p.hist.length=3; p.story[3].t='z'; p.r.con=99; p.l10.push(4); p.extra=1; delete p.name;
-  pRestore(p,s); ok(JSON.stringify(p)===j0,'restored JSON differs'); ok(JSON.stringify(Object.keys(p))===JSON.stringify(keys),'key order '+Object.keys(p).join(',')); ok(p.hist[0]===o0&&p.hist.length===9&&p.hist[8].g===1,'old row identity / new row restore');
-  const q={id:-78,hist:[{y,g:1}],sal:5}, j1=JSON.stringify(q), s1=pSnap(q); ok(typeof s1==='string','short arrays stay in the JSON copy'); q.sal=9; q.hist.push({}); pRestore(q,s1); ok(JSON.stringify(q)===j1,'plain restore'); });
+T('[12-05f perf] boxSnap restores a player exactly, including in-place edits to career rows from old seasons (cross review 12-05 P3)',()=>{ fresh(); const y=G.year, P=Object.values(G.players).filter(p=>p.team!=null), p=P[0], q=P.find(x=>x.team!==p.team&&x.team!=null);
+  const old=Array.from({length:8},(_,i)=>({y:y-12+i,g:i})); p.hist=[...old,...(p.hist||[])]; const j0=JSON.stringify(p), o0=p.hist[0];
+  const box=new Map([[p.id,{}]]), g={S:{h:{tid:p.team,box},a:{tid:q.team,box:new Map()}}}; const undo=boxSnap(g);
+  o0.g=99; o0.extra=1; p.hist[3].g=-1; p.hist.push({y,g:2}); p.sal=(p.sal||0)+5; p.extra=1;
+  undo(); ok(JSON.stringify(G.players[p.id])===j0,'restored JSON differs (old row g='+G.players[p.id].hist[0].g+')'); ok(G.players[p.id]===p,'player identity');
+  p.hist=p.hist.slice(8); });
 T('[12-05f perf] contractStart AI salary talks keep club payrolls between players (only the negotiating club is recomputed): same world as recomputing every payroll every time',()=>{ fresh(); const S=JSON.stringify(G), keep=FO_RNG, cp=capPay, ph=pofHold;
   const run=()=>{ FO_RNG=FrontOfficeCore.createSeededRandom(1205); try{ contractStart(); } finally{ FO_RNG=keep; } return JSON.stringify(G); };
   G=JSON.parse(S); migrateDraft(); const a=run(); G=JSON.parse(S); migrateDraft(); /* both runs start from the same reloaded copy */
