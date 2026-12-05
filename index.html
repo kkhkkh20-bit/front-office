@@ -20300,7 +20300,10 @@ function retireNotice(){ if(G.unemp)return; const L=playersOf(G.user).filter(ret
    On acceptance the profile is frozen into p.stfOf, and that frozen value is exactly what he has as staff (stfJoin, called from obFromPlayer).
    Accept: retires now in the offseason (retSugNow) or at season end (p.lastY); fans and the clubhouse react, more for a franchise player.
    Refuse: mood -6, GM relation -6; no new ask (offer or 은퇴 권유) this year.
-   AI parity (stfAiPick, offseason loop): AI clubs rarely offer the same to their own franchise veterans (same probability formula). Hashed draws (withRng(rngHash)), main R() count unchanged.
+   AI parity (stfAiPick, offseason loop): AI clubs rarely offer the same to their own franchise veterans 36+ (same probability formula, same refusal cost, same coach replacement and hiring rules). Hashed draws (withRng(rngHash)), main R() count unchanged.
+   Review 12-05 (codex): the card reads the frozen profile once agreed; ordinary retirements use the same profile (obFromPlayer), so the card's promise holds for every retiree;
+   an agreed job wins over the playing-coach path; an agreed retirement cannot be talked out of, and the player cannot be traded (tradeEligible) or released into free agency (releasePlayer retires him now);
+   front office keeps its aptitude and a 2-year salary; a full scout room leaves him first in line (kept across market refreshes). Reading the profile never writes the player.
    Off while the new-game world is built. */
 const STF_APT_AGE=33, STF_AI_P=.06, STF_AI_TEN=8;
 const STF_K={coach:'코치',scout:'스카우트',front:'프런트'};
@@ -20312,28 +20315,32 @@ function stfFranchise(p,tid){ tid=tid??p.team; return !!(p.fr&&p.fr.tid===tid)||
 /* coach roles by playing profile: pitchers (선발 → 투수코치 first, 불펜 → 불펜코치 first), catchers, other fielders (타격·수비·주루) */
 function stfCoachRoles(p){ if(p.isP)return p.role&&p.role!=='SP'?['bp','pc','fp']:['pc','bp','fp']; if(p.pos==='C')return ['cc','bc','fc']; return ['bc','dc','rc']; }
 const stfH=(p,k)=>hn('stf'+k,String(p.id));
-function stfProf(p){ initPers(p); const P=p.pers; let war=0; try{ war=obCareer(p).war; }catch(e){} war=Number.isFinite(+war)?+war:0;
+/* read-only view with personality and mood filled the way initPers would (old saves): never writes the stored player */
+function stfView(p){ if(p.pers&&p.mor!=null)return p; const q={id:p.id,pers:p.pers,mor:p.mor}; initPers(q); return {...p,pers:q.pers,mor:q.mor}; }
+function stfProf(p){ p=stfView(p); const P=p.pers; let war=0; try{ war=obCareer(p).war; }catch(e){} war=Number.isFinite(+war)?+war:0;
   const cat=!p.isP&&p.pos==='C', aw=(p.aw||[]).length;
   const {sk,dv}=obSkDv(war,cat,P,(sd,k)=>stfH(p,k)*sd);
   const fame=Math.round(clamp((war>=24||aw>=2?72:30)+war*.6,25,95));
-  const ob={id:'sf'+p.id,isP:!!p.isP,pos:posLabel(p),cat,pr:{...(p.r||{})},pers:{...P},sk,dv};
+  const ob={id:'sf'+p.id,abKey:'sf'+p.id,isP:!!p.isP,pos:posLabel(p),cat,pr:{...(p.r||{})},pers:{...P},sk,dv};
   const coach=stfCoachRoles(p).map(role=>{ const c={role,ab:obAb(ob,role)}; coachSync(c); return {k:'coach',role,ab:c.ab,sk:c.sk,dv:c.dv,sal:round5(clamp(55+(Math.max(c.sk,c.dv)-50)*4.5+(fame>=70?40:0),45,340))}; });
   const sc=clamp(Math.round(1.5+P.pro/8+clamp(.5+stfH(p,'sc')*.29,0,.99)),1,5);
   const fa=Math.round(clamp(40+P.amb*1.1+P.pro*.9+(P.loy-10)*.4+stfH(p,'fr')*3-20,25,85));
   const a0=coach[0].ab, t20=v=>Math.round(clamp(v*3.5+10,20,80));
   const tr={lead:Math.round(clamp(28+P.loy*1.1+(20-P.temp)*.8+P.pro*.6+(fame>=70?6:0),20,80)),teach:Math.round(avg(coach.map(c=>c.sk))),com:a0.com,ana:a0.ana,pro:t20(P.pro),amb:t20(P.amb),loy:t20(P.loy)};
-  return {war,fame,coach,scout:{k:'scout',sc,sal:SCOUT_SAL[sc]||SCOUT_SAL[1]},front:{k:'front',fa,sal:round5(clamp(50+(fa-50)*2+(fame>=70?20:0),40,160))},tr}; }
+  return {war,fame,sk,dv,coach,scout:{k:'scout',sc,sal:SCOUT_SAL[sc]||SCOUT_SAL[1]},front:{k:'front',fa,sal:round5(clamp(50+(fa-50)*2+(fame>=70?20:0),40,160))},tr}; }
 /* uncertainty half-width: our player, 1군 seasons with us narrow it (8 → 2); anyone else 10 */
 function stfW(p){ if(!G.unemp&&p.team===G.user)return clamp(Math.round(8-stfTen(p,G.user)*.6),2,8); return 10; }
 function stfRange(p,key,v,w){ w=w??stfW(p); const o=clamp(hn('stfR'+key,p.id+':'+w)*w*.5,-(w-1),w-1); return [Math.round(v-w+o),Math.round(v+w+o)]; } /* |o|<w: the range always holds v */
 const stfGrade=x=>x>=68?'A':x>=60?'B':x>=52?'C':x>=44?'D':'E';
 const stfGradeR=(lo,hi)=>{ const a=stfGrade(hi), b=stfGrade(lo); return a===b?a:a+'~'+b; };
 function stfScR(p,sc,w){ w=w??stfW(p); if(w<=3)return [sc,sc]; const o=hn('stfRsc',p.id+':'+w)>0?1:0; return [clamp(sc-1+o,1,5),clamp(sc+o,1,5)]; }
+/* what the 지도자 자질 card shows: the frozen profile once he agreed (stfAccept), else the live one */
+function stfCardProf(p){ return p.stfOf&&p.stfOf.P||stfProf(p); }
 /* offer options (frozen copy on accept) */
 function stfOptions(p){ const P=stfProf(p); return [...P.coach.map(c=>({...c,l:CROLE[c.role].l})),{...P.scout,l:'스카우트'},{...P.front,l:'프런트 직원'}]; }
 /* acceptance: same shape as retSugP (age, ability, mood, ambition), plus: a job offer is welcome, long tenure with the club, good relation with the GM, little playing time; a star still producing says no */
 function stfRel(p){ try{ const k=relGmKey(p.team); return k?relVal(k,'pl:'+p.id):0; }catch(e){ return 0; } }
-function stfOfP(p,k){ initPers(p); const P=p.pers, ten=stfTen(p), played=retPlayedY(p), o=ovr(p);
+function stfOfP(p,k){ p=stfView(p); const P=p.pers, ten=stfTen(p), played=retPlayedY(p), o=ovr(p);
   const fit=k==='coach'?(P.pro-10)*.01+(!p.isP&&p.pos==='C'?.03:0):k==='scout'?(10-P.amb)*.008:(P.amb-11)*.01;
   return clamp(retSugP(p)+.1+Math.min(.15,ten*.015)+stfRel(p)/400+(played?0:.08)-(played&&o>=58?.12:0)+fit,.05,.92); }
 function stfOfWhy(p){ const w=retSugWhy(p); if(w)return w.replace('은퇴를 권할','스태프 자리를 제안할').replace('은퇴를 권했습니다','은퇴나 스태프 자리를 이야기했습니다'); return ''; }
@@ -20341,41 +20348,61 @@ function stfOfWhy(p){ const w=retSugWhy(p); if(w)return w.replace('은퇴를 권
 function stfOffer(id,k,role){ const p=G.players[id], why=stfOfWhy(p); if(why)return {ok:false,msg:why};
   const O=stfOptions(p).find(o=>o.k===k&&(k!=='coach'||o.role===role)); if(!O)return {ok:false,msg:'제안할 수 없는 자리입니다.'};
   p.retSugY=G.year; const pr=stfOfP(p,k), yes=withRng(rngHash('stfOf',G.year,p.id),()=>R())<pr;
-  if(!yes){ p.mor=clamp((p.mor??60)-6,0,100); try{ stfRelWhy(); relAdd('me','pl:'+p.id,-6,'sfr','me'); }catch(e){} try{ story(p,`${G.year} 구단의 은퇴 후 ${O.l} 제안을 거절`,'move'); }catch(e){}
+  if(!yes){ stfRefuse(p,O,G.user);
     return {ok:true,acc:false,msg:`${p.name}: "아직은 선수로 더 뛰고 싶습니다." ${O.l} 제안을 거절했습니다. 기분과 단장과의 관계가 조금 나빠졌고, 올해는 다시 제안할 수 없습니다.`}; }
   return stfAccept(p,O,G.user); }
+function stfRefuse(p,O,tid){ p.retSugY=G.year; p.mor=clamp((p.mor??60)-6,0,100); try{ const g=relGmKey(tid); if(g)relAdd(g,'pl:'+p.id,-6,'sfr',g); }catch(e){} try{ story(p,`${G.year} ${tid===G.user?'구단':tshort(tid)}의 은퇴 후 ${O.l} 제안을 거절`,'move'); }catch(e){} }
+/* frozen profile for the card once agreed (the ranges keep holding what he gets) */
+const stfSnap=P=>({coach:P.coach.map(c=>({k:'coach',role:c.role,sk:c.sk,dv:c.dv,sal:c.sal})),scout:{...P.scout},front:{...P.front},tr:{...P.tr}});
+let STF_MSG=''; /* what stfJoin did, for the acceptance message (not saved) */
 function stfAccept(p,O,tid){ const fr=stfFranchise(p,tid), nm=p.name, mine=tid===G.user&&!G.unemp;
-  p.stfOf={tid,k:O.k,role:O.role||null,l:O.l,sal:O.sal,sk:O.sk??null,dv:O.dv??null,ab:O.ab?{...O.ab}:null,sc:O.sc??null,fa:O.fa??null,y:G.year,fr:fr?1:0};
+  p.stfOf={tid,k:O.k,role:O.role||null,l:O.l,sal:O.sal,sk:O.sk??null,dv:O.dv??null,ab:O.ab?{...O.ab}:null,sc:O.sc??null,fa:O.fa??null,y:G.year,fr:fr?1:0,P:stfSnap(stfProf(p))};
+  if(p.retN&&p.retN.y===G.year){ p.retN.tr=p.retN.tr||{sug:1}; delete p.retN.keep; } /* agreed retirement: no dissuasion (09r retCanPers) */
   p.retSugY=G.year; p.mor=clamp((p.mor??60)+4,0,100);
-  try{ stfRelWhy(); relAdd(relGmKey(tid),'pl:'+p.id,fr?8:5,'sfo',relGmKey(tid)); }catch(e){}
+  try{ const g=relGmKey(tid); if(g)relAdd(g,'pl:'+p.id,fr?8:5,'sfo',g); }catch(e){}
   for(const q of playersOf(tid))if(q!==p)q.mor=clamp((q.mor??60)+(fr?2:1),0,100); /* clubhouse */
   if(mine){ prInit(); G.pr.fan=clamp(G.pr.fan+(fr?3:1),0,100); }
   const when=!mine?'ai':retSugNow()?'now':'end';
   try{ story(p,`${G.year} 은퇴 후 ${tshort(tid)} ${O.l} 제안 수락`,'move'); }catch(e){}
   try{ news('구단',`${tshort(tid)} ${nm}, ${when==='end'?'올 시즌 끝으로 은퇴 후':'은퇴 후'} ${O.l}로`,`${nm}(${p.age}세)이(가) 구단과 면담한 뒤 ${when==='end'?'이번 시즌을 마지막으로 뛰고':'유니폼을 벗고'} ${O.l}로 구단에 남기로 했습니다.${fr?' 팬들은 프랜차이즈 스타가 끝까지 구단과 함께한다며 반기고 있습니다.':''}`,mine?2:1,{tid,ref:p.id,fanW:mine?1:0}); }catch(e){}
-  if(when==='now'){ retireNowUser(p); return {ok:true,acc:true,now:true,msg:`${nm}이(가) 제안을 받아들여 은퇴하고 ${O.l}(으)로 합류했습니다.${fr?' 팬 여론과 선수단 분위기가 크게 좋아졌습니다.':' 팬 여론과 선수단 분위기가 좋아졌습니다.'}`}; }
+  if(when==='now'){ STF_MSG=''; retireNowUser(p); const j=STF_MSG; STF_MSG=''; return {ok:true,acc:true,now:true,msg:`${nm}이(가) 제안을 받아들여 은퇴했습니다. ${j||`${O.l}(으)로 합류했습니다.`}${fr?' 팬 여론과 선수단 분위기가 크게 좋아졌습니다.':' 팬 여론과 선수단 분위기가 좋아졌습니다.'}`}; }
   if(when==='ai')return {ok:true,acc:true,ai:true};
   p.lastY=G.year; return {ok:true,acc:true,now:false,msg:`${nm}이(가) 제안을 받아들였습니다. 이번 시즌을 마치고 은퇴해 ${O.l}(으)로 합류합니다(남은 계약 연봉은 없습니다).`}; }
-/* called from obFromPlayer with the new OB: put him in the agreed job with the frozen ratings */
-function stfJoin(ob,p){ const s=p.stfOf; if(!s||!ob)return; delete p.stfOf; if(ob.team!==s.tid||!team(s.tid))return;
-  return withRng(rngHash('stfJoin',G.year,p.id),()=>{ ob.stfOf=1; ob.path=s.k; ob.readyY=G.year; ob.bond=(ob.bond||0)+15; if(s.sk!=null){ ob.sk=s.sk; ob.dv=s.dv; } if(s.sc!=null)ob.sc=s.sc;
-    const mine=s.tid===G.user&&!G.unemp, t=team(s.tid);
-    if(s.k==='coach'){ const c=obCoach(ob); c.role=s.role; c.ab={...s.ab}; coachSync(c); c.sal=s.sal; c.car=`${tshort(s.tid)} ${ob.pos} 출신 · 은퇴 후 구단 제안으로 지도자 전향`; c.stfOf=1;
+/* called from obFromPlayer with the new OB: put him in the agreed job with the frozen ratings. Our club and AI clubs follow the same steps:
+   coach → common hiring rules (coachHireWhy); the agreed seat's incumbent is replaced with severance; if the rules block it he waits first in the club's coach candidates (res).
+   scout → our scout room if there is space, else first in our candidates (kept across refreshes); AI clubs record him as their scout.
+   front → front-office job with his aptitude (ob.fa) and a 2-year salary (obYear charges the second year). */
+function stfJoin(ob,p){ const s=p.stfOf; if(!s||!ob)return; delete p.stfOf; if(G.pcoach)delete G.pcoach[p.id]; if(ob.team!==s.tid||!team(s.tid))return;
+  return withRng(rngHash('stfJoin',G.year,p.id),()=>{ ob.stfOf=1; ob.path=s.k; ob.readyY=G.year; ob.bond=(ob.bond||0)+15; ob.abKey='sf'+p.id; if(s.sk!=null){ ob.sk=s.sk; ob.dv=s.dv; } if(s.sc!=null)ob.sc=s.sc; if(s.fa!=null)ob.fa=s.fa;
+    const mine=s.tid===G.user&&!G.unemp, t=team(s.tid), say=(m,mt,mb,kind)=>{ STF_MSG=m; if(mine)mail('운영팀',mt,mb,{kind}); };
+    if(s.k==='coach'){ const c=obCoach(ob), rl=CROLE[s.role].l; c.role=s.role; c.ab={...s.ab}; coachSync(c); c.sal=s.sal; c.car=`${tshort(s.tid)} ${ob.pos} 출신 · 은퇴 후 구단 제안으로 지도자 전향`; c.stfOf=1;
       G.cmarket=(G.cmarket||[]).filter(x=>x.ob!==ob.id&&x.id!==c.id);
+      const wait=err=>{ c.res=s.tid; G.cmarket.unshift(c); say(`${rl} 계약은 바로 맺지 못해(${err}) 코치 후보 맨 앞 우선 협상 대상으로 올렸습니다.`,`${ob.name} ${rl} 합류 보류`,`${ob.name}이(가) 은퇴했지만 ${rl} 계약을 바로 맺지 못했습니다: ${err}\n코치 후보 맨 앞에 우선 협상 대상으로 올려 두었습니다.`,'코치'); };
       if(mine){ c.res=G.user; G.cmarket.unshift(c); let err=''; try{ err=hireCoach(c.id,2,{role:s.role,vac:true})||''; }catch(e){ err='계약 처리 오류'; }
-        if(err){ mail('운영팀',`${ob.name} ${CROLE[s.role].l} 합류 보류`,`${ob.name}이(가) 은퇴했지만 ${CROLE[s.role].l} 계약을 바로 맺지 못했습니다: ${err}\n코치 후보 맨 앞에 우선 협상 대상으로 올려 두었습니다.`,{kind:'코치'}); return; }
-        mail('운영팀',`${ob.name}, ${CROLE[s.role].l} 합류`,`${ob.name}이(가) 약속대로 ${CROLE[s.role].l}(으)로 합류했습니다(2년, 연 ${money(s.sal)}).`,{kind:'코치'}); return; }
-      const C=G.coach&&G.coach[s.tid]; if(C&&!C[s.role]){ staffCt(c,2); C[s.role]=c; try{ obTaken(ob.id,c); }catch(e){} try{ staffHistory('coach',c,'영입',s.tid,`은퇴 후 전향 · 연 ${money(c.sal)}`); }catch(e){} try{ wire('코치',`${tshort(s.tid)} 프랜차이즈 ${ob.name}, 은퇴 후 ${CROLE[s.role].l}로`,{tid:s.tid}); }catch(e){} return; }
-      ob.alt={k:'front',tid:s.tid,t:`${tshort(s.tid)} 프런트`}; return; }
+        if(err){ G.cmarket=G.cmarket.filter(x=>x!==c); wait(err); return; }
+        say(`${rl}(으)로 합류했습니다.`,`${ob.name}, ${rl} 합류`,`${ob.name}이(가) 약속대로 ${rl}(으)로 합류했습니다(2년, 연 ${money(s.sal)}).`,'코치'); return; }
+      const C=G.coach&&G.coach[s.tid]; if(!C){ wait('코치진 정보 없음'); return; }
+      let err=''; try{ err=coachHireWhy(s.tid,c,{years:2,to:s.role})||''; }catch(e){ err='계약 처리 오류'; } if(err){ wait(err); return; }
+      const old=C[s.role]; if(old){ coachPaySev(s.tid,old); try{ staffHistory('coach',old,'계약 종료',s.tid,'은퇴 선수 코치 전향에 따른 교체'); }catch(e){} old.yrs=0; old.clan=null; G.cmarket.push(old); try{ interimLeft(old,s.tid); }catch(e){} }
+      staffCt(c,2); C[s.role]=c; try{ obTaken(ob.id,c); }catch(e){} try{ staffHistory('coach',c,'영입',s.tid,`은퇴 후 전향 · 연 ${money(c.sal)}`); }catch(e){} try{ wire('코치',`${tshort(s.tid)} 프랜차이즈 ${ob.name}, 은퇴 후 ${rl}로`,{tid:s.tid}); }catch(e){}
+      STF_MSG=`${rl}(으)로 합류했습니다.`; return; }
     if(s.k==='scout'){ const sc=obScout(ob); sc.skill=s.sc; sc.sal=s.sal;
-      if(mine){ if(scCount()<scoutMax()){ sc.since=G.day; G.scouts.push(sc); } else (G.scoutMarket=G.scoutMarket||[]).unshift(sc); return; }
-      ob.alt={k:'front',tid:s.tid,t:`${tshort(s.tid)} 스카우트`}; return; }
-    ob.alt={k:'front',tid:s.tid,t:`${tfull(t)} 프런트`}; if(mine)try{ ledgerMe('etc',s.sal); }catch(e){} }); }
-/* AI parity: offseason, AI club's own franchise veteran (37+, 8+ 1군 seasons there or franchise star) who would keep playing; club asks rarely, he answers with the same formula */
-function stfAiPick(p){ if(!stfOn()||!p||p.foreign||p.team==null||p.team===ME()||p.prospect||p.age<RET_VET_AGE||p.stfOf||lastSeason(p))return false; if(!stfFranchise(p))return false;
-  const o=ovr(p); if(retPlayedY(p)&&o>=58)return false;
-  return withRng(rngHash('stfAI',G.year,p.id),()=>{ if(R()>=STF_AI_P)return false; const O=stfOptions(p)[0]; if(R()>=stfOfP(p,'coach'))return false; stfAccept(p,O,p.team); return true; }); }
-function stfRelWhy(){ try{ if(!REL_WHY.sfo)Object.assign(REL_WHY,{sfo:['은퇴 뒤 자리를 약속한 사이','은퇴 뒤 자리를 약속한 사이',1],sfr:['스태프 제안이 어긋난 사이','스태프 제안이 어긋난 사이',-1]}); }catch(e){} }
+      if(mine){ if(scCount()<scoutMax()){ sc.since=G.day; G.scouts.push(sc); STF_MSG='스카우트로 합류했습니다.'; return; }
+        sc.res=G.user; G.scoutMarket=(G.scoutMarket||[]).filter(x=>x.ob!==ob.id); G.scoutMarket.unshift(sc);
+        say(`스카우트 자리가 꽉 차(${scCount()}/${scoutMax()}) 스카우트 후보 맨 앞에 올렸습니다. 자리를 비우면 바로 계약할 수 있습니다.`,`${ob.name} 스카우트 합류 대기`,`${ob.name}이(가) 은퇴했지만 스카우트 자리가 꽉 차 있습니다. 스카우트 후보 맨 앞(안목 ${s.sc}, 연 ${money(s.sal)})에 올려 두었습니다. 자리가 나면 바로 계약할 수 있습니다.`,'스카우트'); return; }
+      ob.alt={k:'front',tid:s.tid,t:`${tshort(s.tid)} 스카우트`}; STF_MSG='스카우트로 합류했습니다.'; return; }
+    ob.alt={k:'front',tid:s.tid,t:`${tfull(t)} 프런트`,fa:s.fa,sal:s.sal,ce:G.year+1,paidY:G.year}; try{ mine?ledgerMe('etc',s.sal):ledger(s.tid,'etc',s.sal); }catch(e){} STF_MSG='프런트 직원으로 합류했습니다.'; }); }
+/* front salary (stfJoin): 2 seasons, the first paid at joining, the second in the next winter's OB year */
+function stfFrontPay(ob){ const a=ob&&ob.alt; if(!a||a.sal==null||a.ce==null||a.paidY===G.year||G.year>a.ce||ob.retY===G.year)return; a.paidY=G.year; try{ a.tid===G.user&&!G.unemp?ledgerMe('etc',a.sal):ledger(a.tid,'etc',a.sal); }catch(e){} }
+/* AI parity: offseason, AI club's own franchise veteran (36+ like ours, 8+ 1군 seasons there or franchise star) not already persuaded to play on; the club asks rarely, he answers with the same formula.
+   The club offers the coach seat that fits (an empty one first); refusal costs the same mood and relation as ours */
+function stfAiPick(p){ if(!stfOn()||!p||p.foreign||p.team==null||p.team===ME()||p.prospect||p.age<RET_SUG_AGE||p.stfOf||lastSeason(p)||p.retSugY===G.year)return false; if(!stfFranchise(p))return false;
+  if((p.retN&&p.retN.y===G.year&&p.retN.keep)||retDelayOk(p))return false;
+  return withRng(rngHash('stfAI',G.year,p.id),()=>{ if(R()>=STF_AI_P)return false; const C=G.coach&&G.coach[p.team]||{}, L=stfOptions(p).filter(o=>o.k==='coach'), O=L.find(o=>!C[o.role])||L[0];
+    if(R()>=stfOfP(p,'coach')){ stfRefuse(p,O,p.team); return false; } stfAccept(p,O,p.team); return true; }); }
+/* releasing a player who agreed to stay as staff: he is not set free (the season-end retirement skips free agents); he retires now and takes the agreed job */
+function stfRelease(p){ const l=p.stfOf.l, nm=p.name; STF_MSG=''; try{ story(p,`${G.year} 방출 대신 은퇴해 ${l}(으)로`,'move'); }catch(e){} retireNowUser(p); const j=STF_MSG; STF_MSG='';
+  addLog(`${nm}은(는) 은퇴 후 ${l}(으)로 남기로 합의한 선수라 방출 대신 지금 은퇴했습니다. ${j||`${l}(으)로 합류했습니다.`} 남은 선수 계약 연봉은 없습니다.`); }
 function offseason(){ try{ if(G.startY&&G.year>=G.startY+2&&!G.fdRev&&!G.unemp)fdReview(); }catch(e){} for(const t of G.teams){ if(t.id!==ME()&&t.cash<-5000)try{ aiPlanSet(t,'tight','빚 누적'); }catch(e){ t.mode='rebuild'; } }
   const retired=[], declared=[], obs=[];
   for(const p of Object.values(G.players)){
@@ -23305,7 +23332,7 @@ function scoutLoad(){ const c={}; for(const s of G.scouts)c[(s.role||'am')+':'+s
 /* 스카우트 후보 12명. 매달 일부가 다른 구단으로 가고 새 후보가 들어온다 */
 const SC_MKT=12; function scSkillRoll(){ return clamp(Math.round(N(2.45,1.0)),1,5); }
 function scoutMkt(){ const mk=G.year*100+dobj(G.day).m; if(!G.scoutMarket)G.scoutMarket=[]; if(G.scoutMarketM!==mk){ G.scoutMarket=G.scoutMarket.filter(s=>s.ob||s.acc||(s.bid&&s.bid.exp>=G.day)||loyWait(s)||R()<.6); /* 재제안 기한이 남은 후보는 월초 교체에서 빼지 않는다 */ while(G.scoutMarket.length<SC_MKT)G.scoutMarket.push(mkScout(scSkillRoll())); G.scoutMarketM=mk; } return G.scoutMarket; }
-function refreshScoutMarket(){ const keep=(G.scoutMarket||[]).filter(s=>s.acc||(s.bid&&s.bid.exp>=G.day)||loyWait(s)); /* 단장을 따라 나와 기다리는 사람(89b_staff_loyalty) */ /* 재제안 기한이 남은 후보는 새해 교체에도 남긴다(검수 11-07) */ G.scoutMarket=keep.concat(Array.from({length:Math.max(0,SC_MKT-keep.length)},()=>mkScout(scSkillRoll()))); G.scoutMarketM=G.year*100+dobj(G.day).m; try{ if(G.ob)G.scoutMarket=obCands('scout').slice(0,2).map(obScout).concat(G.scoutMarket); }catch(e){} }
+function refreshScoutMarket(){ const keep=(G.scoutMarket||[]).filter(s=>(s.res!=null&&s.res===G.user)||s.acc||(s.bid&&s.bid.exp>=G.day)||loyWait(s)); /* 단장을 따라 나와 기다리는 사람(89b_staff_loyalty) */ /* 재제안 기한이 남은 후보는 새해 교체에도 남긴다(검수 11-07) */ G.scoutMarket=keep.concat(Array.from({length:Math.max(0,SC_MKT-keep.length)},()=>mkScout(scSkillRoll()))); G.scoutMarketM=G.year*100+dobj(G.day).m; try{ if(G.ob)G.scoutMarket=obCands('scout').filter(o=>!G.scoutMarket.some(x=>x.ob===o.id)).slice(0,2).map(obScout).concat(G.scoutMarket); /* 남겨 둔 우선 후보(res)와 같은 사람을 또 올리지 않는다 */ }catch(e){} }
 function offerMailDone(oid){ for(const m of G.mail) if(m.oid===oid)m.read=true; }
 /* 거래로 소속이 바뀐 선수가 걸린 받은 제안은 성사될 수 없으니 메일과 함께 닫는다 */
 function offerDropMoved(ids){ G.offers=(G.offers||[]).filter(x=>{ if(![...x.give,...x.get].some(id=>ids.includes(id)))return true; offerMailDone(x.id); return false; }); }
@@ -23684,10 +23711,11 @@ function releaseMany(ids){ const L=relPick(ids), cost=L.reduce((s,p)=>s+relCost(
 const REL_FUT=.8;
 const relSettled=()=>!!(G.last&&G.last.y>=G.year); /* 올해 결산을 마쳤다(올해 연봉은 다 줬다) */
 function relCurFrac(p){ if(relSettled())return 0; const per=period(); if(per==='pre'&&(trimUnsigned(p)||p.hold))return 0; if(per==='season'||per==='pre'){ const [a,b]=payWin(G.year), start=per==='season'?Math.max(a,G.day):a, m=milPeriod(p); const away=m?Math.max(0,Math.min(b,m.until)-Math.max(start,m.from)):0; return clamp((b-start-away)/(b-a),0,1); } return 0; }
-function relCost(p){ if(!p||p.foreign)return {cur:0,next:0,fut:0,tot:0}; const c0=Math.round((p.sal||0)*relCurFrac(p)); const left=(p.yrs||1)-(relSettled()&&G.rolled===G.year?0:1); /* 계약 넘김(rolled) 뒤 겨울에는 남은 연수가 모두 다음 시즌부터 */ const fut=p.faC?Math.round(p.sal*Math.max(0,left)*REL_FUT):0, next=p.extNext?Math.round(p.extNext.annual*p.extNext.years*REL_FUT):0; const cur=c0+fut; return {cur,next,fut,tot:cur+next}; }
+function relCost(p){ if(!p||p.foreign||(p.stfOf&&p.stfOf.tid===G.user))return {cur:0,next:0,fut:0,tot:0}; /* stfOf: 방출 대신 은퇴(stfRelease) */ const c0=Math.round((p.sal||0)*relCurFrac(p)); const left=(p.yrs||1)-(relSettled()&&G.rolled===G.year?0:1); /* 계약 넘김(rolled) 뒤 겨울에는 남은 연수가 모두 다음 시즌부터 */ const fut=p.faC?Math.round(p.sal*Math.max(0,left)*REL_FUT):0, next=p.extNext?Math.round(p.extNext.annual*p.extNext.years*REL_FUT):0; const cur=c0+fut; return {cur,next,fut,tot:cur+next}; }
 function releasePlayer(id){
   const p=G.players[id]; if(!p||p.team!==G.user)return;
   if(p.foreign){ releaseForeign(id); return; }
+  if(p.stfOf&&p.stfOf.tid===G.user&&typeof stfRelease==='function'){ stfRelease(p); return; } /* 은퇴 후 스태프 합의 선수: 무적으로 풀지 않고 지금 은퇴해 합의한 자리로 */
   const c=relCost(p), cost=c.tot, cd=capDeadAmt(p,G.user); payOut(G.user,cost,'rel'); /* 상한에 남는 금액은 방출 전 계약으로 미리 잰다 */
   addLog(`${p.name}을(를) 방출했습니다.${cost?` 정산금 ${money(cost)}${c.next?`(다음 시즌 확정 계약 ${money(c.next)} 포함)`:''}.`:''}${cd?` ${cd.y}시즌 경쟁균형세 상한 합계에는 연봉 ${money(cd.a)}이 그대로 남습니다.`:''} ${wvNeed(p)?`${WV_DAYS}일 동안 웨이버 공시되고, 다른 구단이 데려가면 남은 계약을 이어받아 정산금은 돌려받습니다.`:'다른 구단과 계약할 때까지 무적 선수로 남습니다.'}`);
   /* 연봉 협상 명단(ended)은 toFree의 mvLog가 합의액을 연봉으로 확정한 뒤 정리한다(검수 11-09g: 먼저 빼서 합의 연봉을 잃고 옛 연봉으로 승계) */
@@ -24326,6 +24354,7 @@ function tradeEligible(p,ctx){ const c=ctx||{}; if(!p)return false;
   if(c.healthy!==false&&!healthy(p))return false;
   const nt=c.ntc===undefined?true:c.ntc; if(nt===true?hasNtc(p):nt!==false&&ntcFor(p,nt))return false;
   if(c.faLock!==false&&faLock(p))return false;
+  if(p.stfOf)return false; /* 은퇴 후 스태프로 남기로 합의한 선수(01c_staff_offer) */
   if(sdLock(p))return false; /* 2차 드래프트 의무 미달: 규약상 트레이드 금지, 모든 경로 공통(카페 11-21) */
   const rc=c.recent===undefined?'tr':c.recent; if(rc==='tr'?recentTr(p):rc==='mv'&&mvRecent(p))return false;
   return true; }
@@ -29595,9 +29624,10 @@ function obMake(o){ G.obSeq=(G.obSeq||0)+1; const pers=o.pers||{pro:ri(4,20),amb
     retY:o.retY,age:o.age,pers,fame,path,aim,...obSkDv(o.war||0,o.cat,pers),
     sc:clamp(Math.round(1.5+pers.pro/8+R()),1,5),readyY:o.retY+(path==='media'?ri(2,5):path==='coach'?(R()<.5?0:1):0),cy:0,sy:0,fy:0,my:0,bond:o.team===G.user?10:0,log:[],pr:o.pr||null};
   G.ob.push(ob); return ob; }
-function obFromPlayer(p,rec){ if(!G.ob)obInit(); const pc=typeof pcLive==='function'?pcLive(p):null; /* 플레잉코치: 길을 다시 정하지 않고 그 구단 코치로(99c_playing_coach) */ const O=obCareer(p,rec), c=O.c, fm=O.fm; let war=O.war, seasons=O.seasons, ys=O.ys;
+function obFromPlayer(p,rec){ if(!G.ob)obInit(); const pc=p.stfOf?null:typeof pcLive==='function'?pcLive(p):null; /* agreed staff job wins over the playing-coach path (01c_staff_offer) */ /* 플레잉코치: 길을 다시 정하지 않고 그 구단 코치로(99c_playing_coach) */ const O=obCareer(p,rec), c=O.c, fm=O.fm; let war=O.war, seasons=O.seasons, ys=O.ys;
   if(!pc&&!p.stfOf&&seasons<5&&war<5&&!(p.team===G.user&&ys>=3)&&!obMinorOk(p))return null; /* 짧은 경력도 일부는 야구계에 남는다(33b_ob_cycle) */ initPers(p);
   const ob=obMake({fid:p.id,name:p.name,isP:p.isP,pos:posLabel(p),team:p.team,ys,war,seasons,age:p.age,retY:G.year,awards:(p.aw||[]).length,hof:rec&&rec.hof,cat:!p.isP&&p.pos==='C',pers:{...p.pers},pr:{...p.r},path:pc?'coach':null}); if(pc)ob.pc=1;
+  if(typeof stfOn==='function'&&stfOn())try{ const S=stfProf(p); ob.sk=S.sk; ob.dv=S.dv; ob.sc=S.scout.sc; ob.fa=S.front.fa; ob.abKey='sf'+p.id; }catch(e){} /* 지도자 자질 카드와 같은 정해진 값(01c stfProf): 카드의 추정 범위가 실제 은퇴 후 능력을 담는다. 주 난수 소비는 그대로 */
   /* 은퇴 심사 때 먼저 지정된 AI 구단 결번을 새 OB 인물에 연결한다. */
   for(const r of (rec&&rec.retNos)||[]){ const row=retNosOf(r.tid).find(n=>n.pid===p.id&&n.no===r.no); if(row)row.ob=ob.id; ob.retNo=true; (ob.retNos=ob.retNos||[]).push({...r}); }
   ob.mineWar=fm!==undefined?(fm?fm.war:0):rec&&rec.mine?rec.mine.war:p.team===G.user?+(war*(ys/Math.max(1,seasons))).toFixed(1):c.byTeam[G.user]?+c.byTeam[G.user].war.toFixed(1):0; ob.school=p.school||null; ob.area=p.area||null; /* 모교로 돌아가 고교 감독이 되기도 한다(11-08c) */ ob.no=rec&&rec.canRetNo?rec.no:jno(p); if(rec&&rec.canRetNo)ob.canRetNo='p'+p.id;
@@ -29618,7 +29648,7 @@ function obWhere(ob){ for(const t of G.teams){ const m=G.mgr[t.id]; if(m&&m.ob==
 function obRole(ob){ if(ob.isP)return ob.cy>=6?'hc':ob.cy<2&&R()<.5?'fp':'pc'; if(ob.pos==='포수')return 'cc'; const r=pick(['bc','bc','dc','rc','fb']); return ob.cy>=6&&R()<.4?'hc':r; }
 /* 은퇴 선수 코치의 세부 능력: 지도자 수준(ob.sk·dv, 경력으로 오름)에 선수 시절 강점의 모양을 얹는다. 제구가 좋던 투수는 제구 지도, 포수 출신은 포수 지도.
    소통은 충성심·성격(무던할수록), 데이터는 프로의식, 유망주 육성은 육성력 */
-function obAb(ob,role){ const P=ob.pers||{pro:10,amb:10,loy:10,temp:10}; const h=k=>hn('oab'+k,String(ob.id)); const a={}; for(const k in CAB)a[k]=44+h(k)*6;
+function obAb(ob,role){ const P=ob.pers||{pro:10,amb:10,loy:10,temp:10}; const h=k=>hn('oab'+k,String(ob.abKey||ob.id)); /* abKey: 선수 시절 지도자 자질과 같은 잡음(01c) */ const a={}; for(const k in CAB)a[k]=44+h(k)*6;
   const pr=ob.pr; const keys=ob.isP?['stf','ctl','sta']:['con','pow','eye','spd','def'];
   if(pr){ const m=avg(keys.map(k=>pr[k]||50)); for(const k of keys)a[k]=ob.sk+((pr[k]||50)-m)*.6+h('s'+k)*3; } else for(const k of keys)a[k]=ob.sk+h('s'+k)*5;
   if(ob.cat||ob.pos==='포수')a.cat=ob.sk+5+h('cat')*3;
@@ -29639,7 +29669,7 @@ function obGM(ob,tid){ const g=mkGM(tid); g.name=ob.name; g.age=ob.age; const P=
 function obYear(){ obInit(); for(const ob of G.ob)try{ if(ob.retY!==G.year)ob.age++; /* 올해 은퇴한 사람은 은퇴 소식의 나이 그대로(사용자 피드백 11-05: 은퇴 38세·코치 시장 39세) */ const w=obWhere(ob);
     if(w.k==='coach'){ ob.cy++; const c=w.ax||G.coach[w.tid][w.role]; if(ob.age<=56)cGrow(c,ri(0,2)); else if(ob.age>=61)cGrow(c,-ri(0,2)); /* 60대부터는 현장 감각이 떨어진다 */ ob.sk=c.sk; ob.dv=c.dv; c.age=ob.age; }
     else if(w.k==='mgr'){ ob.cy++; } else if(w.k==='scout'){ ob.sy++; const s=G.scouts.find(x=>x.ob===ob.id); if(s&&ob.sy%3===0&&s.skill<5)s.skill++; ob.sc=s?s.skill:ob.sc; }
-    else if(w.k==='front'||ob.alt&&ob.alt.k==='front'){ ob.fy++; } else if(ob.path==='media'&&G.year>=ob.retY){ ob.my++; }
+    else if(w.k==='front'||ob.alt&&ob.alt.k==='front'){ ob.fy++; try{ stfFrontPay(ob); }catch(e){} } else if(ob.path==='media'&&G.year>=ob.retY){ ob.my++; }
     else if(w.k==='free'&&G.year>=ob.readyY){ // 자리를 못 찾으면 일부는 다른 구단 프런트·2군으로 간다
       if(ob.path==='front'||ob.path==='scout'){ if(R()<.6){ const tid=R()<.5?ob.team:pick(G.teams).id; if(tid!==G.user)ob.alt={k:'front',tid,t:`${tshort(tid)} ${ob.path==='scout'?'스카우트':'프런트'}`}; } }
       if(ob.alt&&ob.alt.k==='front'){ ob.fy++; if(ob.path==='scout'){ ob.sy++; ob.fy--; } } }
@@ -46248,7 +46278,7 @@ const REL_CAP=2400, REL_LIKE=12; /* 12-03: players join the graph (84c), cap rai
 /* 고정 균등 난수 [0,1): u01은 정규 잡음을 눌러 만든 값이라 확률 문턱(p)으로 쓰면 치우친다 */
 function relU(a,b){ let h=2166136261>>>0; const s=a+'|'+b; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619)>>>0; } h^=h>>>13; h=Math.imul(h,2246822507)>>>0; h=(h^(h>>>16))>>>0; return h/4294967296; }
 /* 사유 코드 → 카드에 보일 말. [주체 쪽에서 본 말, 상대 쪽에서 본 말, 좋은 일(1)/나쁜 일(-1)] */
-const REL_WHY={col:['같이 일한 사이','같이 일한 사이',1],clan:['감독 사단','감독 사단',1],men:['아끼는 제자','스승',1],hir:['데려온 사람','발탁해 준 은인',1],ren:['믿어 준 사이','믿어 준 사이',1],
+const REL_WHY={sfo:['은퇴 뒤 자리를 약속한 사이','은퇴 뒤 자리를 약속한 사이',1],sfr:['스태프 제안이 어긋난 사이','스태프 제안이 어긋난 사이',-1],col:['같이 일한 사이','같이 일한 사이',1],clan:['감독 사단','감독 사단',1],men:['아끼는 제자','스승',1],hir:['데려온 사람','발탁해 준 은인',1],ren:['믿어 준 사이','믿어 준 사이',1],
   fir:['내보낸 사이','경질당한 악연',-1],let:['내보낸 사이','내쳐진 사이',-1],pla:['아끼던 선수','믿어 준 감독',1],ben:['기회를 못 준 선수','기회를 안 준 감독',-1],
   trd:['거래한 사이','거래한 사이',1],fair:['서로 만족한 트레이드','서로 만족한 트레이드',1],flc:['앙금 남은 트레이드','손해 본 트레이드',-1],
   meal:['자주 식사','자주 식사',1],call:['안부 주고받는 사이','안부 주고받는 사이',1],dec:['초대를 거절한 사이','초대를 거절당한 사이',-1]};
@@ -60912,7 +60942,7 @@ const GUARD={
   retireGM(){ return G.unemp?{subj:'단장 경력 마치기',kind:'경력',lines:[`단장 명성 ${G.rep} · 야인 ${Math.floor((G.day-(G.unemp.since??G.day))/30)}개월`],warn:'경력을 마치면 이 게임은 끝납니다. 새 게임은 시작 화면에서 할 수 있습니다.'}:null; },
   nsDrop(){ const N=stadOf(G.user).proj; if(!N||N.stage!=='plan'||N.mr)return null; return {subj:'신구장 사업 접기',kind:'구장',lines:[`${team(G.user).city}시와 맺은 신구장 합의를 거둡니다. 아직 낸 분담금은 없습니다.`,'다시 추진하려면 내년에 시와 새로 협상해야 합니다.'],warn:'접으면 이번 합의는 되돌릴 수 없습니다.',ok:'사업 접기'}; },
   nsPick(v){ const o=NEWSTAD.find(x=>x.k===v); if(!o||newStadWhy(G.user,v))return null; if(o.mega){ const approved=!!stadOf(G.user).proj?.megaOk, indie=!!team(G.user).indie; return {subj:approved?`승인된 초대형 신구장(${o.cap.toLocaleString('ko-KR')}석) 착공`:`시에 초대형 신구장(${o.cap.toLocaleString('ko-KR')}석) 요청`,kind:'구장',lines:[approved?'이미 시 승인이 완료됐습니다. 다시 심사하지 않고 현재 착공 자금을 확인합니다.':`시가 ${NEWSTAD_MEGA.rv}일 동안 검토합니다. 거절되면 다른 규모를 고릅니다.`,indie?`착공일에 첫 분담금 ${money(Math.round(o.cost/3))}을 낼 가용 현금이 필요합니다. 승인 후 자금이 부족하면 착공을 보류하고, 자금을 확보한 뒤 같은 승인으로 착공할 수 있습니다.`:'시 승인 후 착공합니다.',`분담금 ${money(o.cost)}을 3년간 결산 때 나눠 냅니다(연 ${money(Math.round(o.cost/3))}${indie?', 독립구단 전액 부담':', 그중 70%는 모기업 출자'}). 유지비 연 ${money(NEWSTAD_MEGA.up)}.`],warn:'착공하면 되돌릴 수 없습니다.'}; } return {subj:`신구장 ${o.l}(${o.cap.toLocaleString('ko-KR')}석) 착공`,kind:'구장',lines:[`분담금 ${money(o.cost)}을 3년간 결산 때 나눠 냅니다(연 ${money(Math.round(o.cost/3))}, 그중 70%는 모기업 출자).`,'공사 3년 · 개장 후 시설 4단계 이상 · 개장 초 관중 크게 증가'],warn:'착공하면 되돌릴 수 없습니다.'}; },
-  relNow(v){ const p=G.players[+v]; if(!p)return null; const rc=relCost(p), cost=rc.tot, W=relWarn(p), ow=fRelOwed(p); return {subj:`${p.name} 방출`,kind:'선수',ok:W?'그래도 방출':undefined,warn:W?`${W.join(' ')} 그래도 방출할까요? 되돌릴 수 없습니다.`:'방출하면 되돌릴 수 없습니다.',lines:[pnm(p.id),...(p.foreign&&period()==='season'?[G.day>foreignDL()?`대체 외국인 등록 마감(${dsh(foreignDL())})이 지나 올해는 대체 선수를 데려올 수 없습니다.`:fReplLeft(G.user,p.foreign)<=0?`이번 시즌 ${p.foreign==='아시아'?'아시아쿼터':'일반 외국인'} 교체 ${fReplMax(p.foreign)}회를 다 써서 대체 선수를 데려올 수 없습니다.`:`대체 외국인을 데려올 수 있습니다(남은 교체 ${fReplLeft(G.user,p.foreign)}회, ${dsh(foreignDL())}까지).`]:[]),...(p.foreign?[period()==='season'?`남은 연봉 약 ${money(Math.round(p.sal*(()=>{ try{ return tradeYrFrac(); }catch(e){ return 1; } })()))}(올해 연봉 ${money(p.sal)} 중 남은 기간 몫)은 이미 지출로 잡혀 있어 돌려받지 못합니다.`:ow?`${sponSeason()}시즌 계약이 확정돼 있어 방출해도 보장 연봉 ${money(ow)}은(는) 그 시즌 외국인 지출로 남습니다.`:`정규시즌이 끝나 올해 연봉은 정산을 마쳤습니다. 다음 시즌 계약은 시작 전이라 추가 비용 없이 외국인 예산에서 빠집니다(${money(p.sal)}).`] /* 시즌 뒤 방출: 안내와 예산 계산을 맞춤(플레이 테스트 11-13) */:cost?[`현재 계약 정산금 ${money(rc.cur)}(이번 시즌 남은 연봉 전액${rc.fut?' · 남은 보장 연수 대부분':''})`,...(rc.next?[`다음 시즌 확정 계약 정산금 ${money(rc.next)}(${p.extNext.years}년 보장액 대부분)`]:[]),`방출해도 상한 산정에는 그 몫이 남습니다`,`총 방출 비용 ${money(cost)}`]:['정산금 없음'])]}; },
+  relNow(v){ const p=G.players[+v]; if(!p)return null; const rc=relCost(p), cost=rc.tot, W=relWarn(p), ow=fRelOwed(p); return {subj:`${p.name} 방출`,kind:'선수',ok:W?'그래도 방출':undefined,warn:W?`${W.join(' ')} 그래도 방출할까요? 되돌릴 수 없습니다.`:'방출하면 되돌릴 수 없습니다.',lines:[pnm(p.id),...(p.stfOf&&p.stfOf.tid===G.user?[`은퇴 후 ${p.stfOf.l}(으)로 남기로 합의한 선수입니다. 방출하면 무적으로 풀리지 않고 지금 은퇴해 합의한 자리로 합류합니다(정산금 없음).`]:[]),...(p.foreign&&period()==='season'?[G.day>foreignDL()?`대체 외국인 등록 마감(${dsh(foreignDL())})이 지나 올해는 대체 선수를 데려올 수 없습니다.`:fReplLeft(G.user,p.foreign)<=0?`이번 시즌 ${p.foreign==='아시아'?'아시아쿼터':'일반 외국인'} 교체 ${fReplMax(p.foreign)}회를 다 써서 대체 선수를 데려올 수 없습니다.`:`대체 외국인을 데려올 수 있습니다(남은 교체 ${fReplLeft(G.user,p.foreign)}회, ${dsh(foreignDL())}까지).`]:[]),...(p.foreign?[period()==='season'?`남은 연봉 약 ${money(Math.round(p.sal*(()=>{ try{ return tradeYrFrac(); }catch(e){ return 1; } })()))}(올해 연봉 ${money(p.sal)} 중 남은 기간 몫)은 이미 지출로 잡혀 있어 돌려받지 못합니다.`:ow?`${sponSeason()}시즌 계약이 확정돼 있어 방출해도 보장 연봉 ${money(ow)}은(는) 그 시즌 외국인 지출로 남습니다.`:`정규시즌이 끝나 올해 연봉은 정산을 마쳤습니다. 다음 시즌 계약은 시작 전이라 추가 비용 없이 외국인 예산에서 빠집니다(${money(p.sal)}).`] /* 시즌 뒤 방출: 안내와 예산 계산을 맞춤(플레이 테스트 11-13) */:cost?[`현재 계약 정산금 ${money(rc.cur)}(이번 시즌 남은 연봉 전액${rc.fut?' · 남은 보장 연수 대부분':''})`,...(rc.next?[`다음 시즌 확정 계약 정산금 ${money(rc.next)}(${p.extNext.years}년 보장액 대부분)`]:[]),`방출해도 상한 산정에는 그 몫이 남습니다`,`총 방출 비용 ${money(cost)}`]:['정산금 없음'])]}; },
   advTo(){ return UI.advRun?null:pendDoc(); }, matchSim(v,el){ return el?pendDoc():null; }, watchNext(v,el){ return el?pendDoc():null; }, /* 달력 진행·결과만 보기·다음 경기 관전도 미결 결정을 확인(검수 11-08) */
   adv(v,el){ if(UI.advRun)return null;if(el&&G.advAsk&&!advBlk())return advAskDoc(v); /* '매번 묻기'는 버튼 진행에도(검수 11-09z) */ const pd=pendDoc(); if(pd)return pd; if(G.fOkY===G.year||period()!=='pre'||G.day<G.cal.open-35||blocker()||!G.mgr[G.user])return null; const f=foreignOf(G.user); const m=f.filter(p=>p.foreign==='용병').length, as=f.filter(p=>p.foreign==='아시아').length; if(m>=3&&as>=1)return null;
     UI._advT=0; return {subj:m>=3&&as<1?'아시아쿼터 자리가 비어 있습니다':m<3&&as<1?'외국인 선수·아시아쿼터 자리가 비어 있습니다':'외국인 선수 자리가 비어 있습니다',kind:'외국인',lines:[`외국인 ${m}/3 · 아시아쿼터 ${as}/1`,'빈 자리는 시즌 중에도 채울 수 있지만, 좋은 후보는 다른 구단이 먼저 데려갑니다.','그대로 진행하려면 진행, 먼저 채우려면 취소 후 영입 → 외국인 시장으로 가세요.'],warn:'이번 시즌에는 다시 묻지 않습니다.',onOk:()=>{ G.fOkY=G.year; }}; }, /* 외국인 공석 확인만 이번 시즌 끄기(다른 진행 확인으로 꺼지지 않게, 검수 11-08) */
@@ -65656,17 +65686,17 @@ function stfRg(p,key,v,w){ const [lo,hi]=stfRange(p,key,v,w); return {lo,hi,t:`$
 function stfScTxt(p,sc,w){ const [a,b]=stfScR(p,sc,w); return a===b?`${'★'.repeat(a)}`:`${'★'.repeat(a)}~${'★'.repeat(b)}`; }
 function stfOptAbTxt(p,o,w){ if(o.k==='coach'){ const s=stfRg(p,'sk'+o.role,o.sk,w), d=stfRg(p,'dv'+o.role,o.dv,w); return `지도력 ${s.t}(${s.g}) · 육성력 ${d.t}(${d.g})`; }
   if(o.k==='scout')return `안목 ${stfScTxt(p,o.sc,w)}`; const f=stfRg(p,'fa',o.fa,w); return `프런트 적성 ${f.t}(${f.g})`; }
-function stfAptBox(p){ if(!p||p.foreign||p.prospect||p.fdPool||p.team==null||p.age<STF_APT_AGE||!p.r)return ''; let P; try{ P=stfProf(p); }catch(e){ return ''; }
+function stfAptBox(p){ if(!p||p.foreign||p.prospect||p.fdPool||p.team==null||p.age<STF_APT_AGE||!p.r)return ''; let P; try{ P=stfCardProf(p); }catch(e){ return ''; } /* agreed: the frozen profile he will have (01c stfAccept) */
   const w=stfW(p), mine=!G.unemp&&p.team===G.user, ten=mine?stfTen(p,G.user):0;
   const rows=[...P.coach.map(c=>({l:CROLE[c.role].l,v:stfOptAbTxt(p,c,w)})),{l:'스카우트',v:stfOptAbTxt(p,P.scout,w)},{l:'프런트',v:stfOptAbTxt(p,P.front,w)}];
   const TR=[['lead','리더십'],['teach','지도력'],['com','소통'],['ana','데이터'],['pro','성실성'],['amb','야망'],['loy','충성심']];
   return `<section class="card stf-apt"><div class="eyebrow">지도자 자질 · 추정</div>
-    <p class="small muted">${mine?`우리 구단 1군 ${ten}시즌을 함께해 ${w<=3?'꽤 정확히':w<=5?'어느 정도':'대략'} 압니다(오차 ±${w}).`:'다른 구단 선수라 대략만 압니다(오차 ±10).'} 은퇴 뒤 스태프가 되면 이 범위 안의 능력을 갖습니다. 등급 A~E.</p>
+    <p class="small muted">${mine?`우리 구단 1군 ${ten}시즌을 함께해 ${w<=3?'꽤 정확히':w<=5?'어느 정도':'대략'} 압니다(오차 ±${w}).`:'다른 구단 선수라 대략만 압니다(오차 ±10).'} 은퇴 뒤 스태프가 되면 이 범위 안의 능력을 갖습니다. 등급 A~E.${p.stfOf?` <b>은퇴 후 ${esc(p.stfOf.l)}(으)로 남기로 합의했습니다(합의 때 능력 그대로).</b>`:''}</p>
     <div class="stf-rows">${rows.map(r=>`<div class="stf-row"><b>${esc(r.l)}</b><span>${r.v}</span></div>`).join('')}</div>
     <div class="stf-tr">${TR.map(([k,l])=>{ const x=stfRg(p,'t'+k,P.tr[k],w); return `<span class="pill" title="${x.t}">${l} ${x.g}</span>`; }).join('')}</div></section>`; }
 function stfOfferBox(p){ if(UI.stfOf!==p.id||stfOfWhy(p))return ''; const O=stfOptions(p), w=stfW(p), pk=UI.stfPick, C=coachesOf(G.user);
   const now=retSugNow(), fr=stfFranchise(p);
-  const row=o=>{ const key=o.k+':'+(o.role||''), sel=pk===key, pr=Math.round(stfOfP(p,o.k)*100); const cur=o.k==='coach'&&C[o.role]?` · 지금 ${esc(C[o.role].name)} 코치와 교체(잔여 연봉 정산)`:o.k==='scout'&&scCount()>=scoutMax()?' · 스카우트 자리가 차 있으면 후보 맨 앞':'';
+  const row=o=>{ const key=o.k+':'+(o.role||''), sel=pk===key, pr=Math.round(stfOfP(p,o.k)*100); const cur=o.k==='coach'&&C[o.role]?` · 지금 ${esc(C[o.role].name)} 코치와 교체(잔여 연봉 정산)`:o.k==='scout'&&scCount()>=scoutMax()?` · 스카우트 자리가 꽉 차(${scCount()}/${scoutMax()}) 합류 때 자리가 없으면 후보 맨 앞에서 기다림`:'';
     return `<div class="stf-opt${sel?' on':''}"><div><b>${esc(o.l)}</b> <span class="small">연 ${money(o.sal)}${o.k==='coach'?' · 2년':''}</span><div class="small muted">예상 능력: ${stfOptAbTxt(p,o,w)}${cur}</div></div>
       ${sel?`<button class="btn primary" data-a="stfGo" data-v="${p.id}">제안하기 (받아들일 가능성 약 ${pr}%)</button>`:`<button class="btn" data-a="stfPick" data-v="${key}">고르기 · 약 ${pr}%</button>`}</div>`; };
   return `<section class="card stf-offer" style="flex-basis:100%"><div class="eyebrow">은퇴 후 스태프 제안 · ${esc(p.name)}</div>
