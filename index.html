@@ -31268,7 +31268,7 @@ function ovgIsGameDay(lg,day,y=G.year){ const [a,b]=ovgWin(y), D=b-a+1, k=day-a;
 let _ovgC={k:''};
 /* 구단 전력(그날 한 번): 타선 평균·로테이션 능력(순번)·불펜 상위 4명 평균 */
 function ovgTeam(lg,c){ const k=G.year+':'+G.day; if(_ovgC.k!==k||_ovgC.g!==G)_ovgC={k,g:G,m:{}}; const key=lg+':'+c; if(_ovgC.m[key])return _ovgC.m[key];
-  let T={off:50,rot:[50],pen:50,ids:{}}; try{ const people=ovrLineupPeople(lg,c), M=new Map(people.map(e=>[String(e.i),e])), Lu=ovrClubLineup(lg,c), v=id=>{ const e=M.get(String(id)); return e?wpsOvr(e):null; };
+  let T={off:50,rot:[50],pen:50,ids:{}}; try{ const I=_ovgIdx&&_ovgIdx.lg===lg?(_ovgIdx.m||(_ovgIdx.m=ovrPeopleByClub(lg))):null, base=I?I.get(c)||[]:undefined; /* perf 12-05f: inside one day's games the league is grouped once */ const people=ovrLineupPeople(lg,c,base), M=new Map(people.map(e=>[String(e.i),e])), Lu=ovrClubLineup(lg,c,base), v=id=>{ const e=M.get(String(id)); return e?wpsOvr(e):null; };
     const bat=Lu.batting.map(x=>v(x.id)).filter(x=>x!=null), rot=Lu.rotation.map(x=>v(x.id)).filter(x=>x!=null), pen=Lu.bullpen.slice(0,4).map(x=>v(x.id)).filter(x=>x!=null);
     T={off:bat.length?avg(bat):45,rot:rot.length?rot:[45],pen:pen.length?avg(pen):45,rotIds:Lu.rotation.filter(x=>v(x.id)!=null).map(x=>x.id)}; }catch(e){}
   return _ovgC.m[key]=T; }
@@ -31277,13 +31277,14 @@ function ovgPois(l){ const L=Math.exp(-Math.max(.2,l)); let k=0,p=1; do{ k++; p*
 /* 새 시즌을 경기 단위로 시작: 개막 전(또는 개막일)에 그 시즌 기록판을 만든다 */
 function ovgStart(){ const O=G.ovl; if(!O)return; for(const lg of OVL_LGS){ const L=O[lg]; if(!L||!L.cur||L.cur.y!==G.year||L.cur.gm||G.day>ovgWin()[0])continue; const n=OVL_C[lg].length, z=()=>Array(n).fill(0);
   L.cur.gm={W:z(),Lo:z(),RS:z(),RA:z(),sp:z(),last:[],d:-1}; } }
+let _ovgIdx=null; /* perf 12-05f: {lg,m} while one league's games of a day are played (no roster moves in between) */
 function ovgPlayDay(lg,L){ const gm=L.cur.gm; if(gm.d===G.day||!ovgIsGameDay(lg,G.day,L.cur.y))return 0; gm.d=G.day; const n=OVL_C[lg].length, base=OVG_RPG[lg]||4.5, out=[];
-  withRng(rngHash('ovg',lg,L.cur.y,G.day),()=>{ const ord=[...Array(n).keys()]; for(let i=n-1;i>0;i--){ const j=Math.floor(R()*(i+1)); [ord[i],ord[j]]=[ord[j],ord[i]]; }
+  const idx0=_ovgIdx; _ovgIdx={lg,m:null}; try{ withRng(rngHash('ovg',lg,L.cur.y,G.day),()=>{ const ord=[...Array(n).keys()]; for(let i=n-1;i>0;i--){ const j=Math.floor(R()*(i+1)); [ord[i],ord[j]]=[ord[j],ord[i]]; }
     for(let i=0;i+1<n;i+=2){ const h=ord[i], a=ord[i+1], Th=ovgTeam(lg,h), Ta=ovgTeam(lg,a); const spH=Th.rot[gm.sp[h]%Th.rot.length], spA=Ta.rot[gm.sp[a]%Ta.rot.length];
       const spIdH=(Th.rotIds||[])[gm.sp[h]%Math.max(1,(Th.rotIds||[]).length)], spIdA=(Ta.rotIds||[])[gm.sp[a]%Math.max(1,(Ta.rotIds||[]).length)]; gm.sp[h]++; gm.sp[a]++;
       const pitH=spH*.62+Th.pen*.38, pitA=spA*.62+Ta.pen*.38; let rh=ovgPois(base*clamp(1+(Th.off-pitA)*.035,.45,1.8)*1.03), ra=ovgPois(base*clamp(1+(Ta.off-pitH)*.035,.45,1.8));
       if(rh===ra){ const p=clamp(.5+(ovgStr(Th)-ovgStr(Ta))*.02+.02,.2,.8); if(R()<p)rh++; else ra++; }
-      const hw=rh>ra; gm.W[hw?h:a]++; gm.Lo[hw?a:h]++; gm.RS[h]+=rh; gm.RA[h]+=ra; gm.RS[a]+=ra; gm.RA[a]+=rh; out.push([h,a,rh,ra,spIdH??null,spIdA??null]); } }); /* [홈,원정,홈점수,원정점수,홈선발,원정선발] */
+      const hw=rh>ra; gm.W[hw?h:a]++; gm.Lo[hw?a:h]++; gm.RS[h]+=rh; gm.RA[h]+=ra; gm.RS[a]+=ra; gm.RA[a]+=rh; out.push([h,a,rh,ra,spIdH??null,spIdA??null]); } }); } finally{ _ovgIdx=idx0; } /* [홈,원정,홈점수,원정점수,홈선발,원정선발] */
   gm.last.unshift({d:G.day,g:out}); if(gm.last.length>OVG_KEEP)gm.last.length=OVG_KEEP; return out.length; }
 /* 선수단 기준 전력 값(L.s, 천분율): 마감 때 포스트시즌·다음 해 예상에 쓴다 */
 function ovgStrS(lg){ const n=OVL_C[lg].length, v=[...Array(n).keys()].map(c=>ovgStr(ovgTeam(lg,c))), m=avg(v); return v.map(x=>Math.round(clamp((x-m)*.012,-.15,.15)*1000)); }
@@ -31530,7 +31531,9 @@ function ovrDeriveLineup(lg,c,base){
   const batting=order.filter(Boolean).map((p,i)=>({id:p.id,pos:p.pos,order:i+1})),rotation=people.filter(e=>e.P&&e.ro==='SP').sort((a,b)=>pit(b)-pit(a)||a.i-b.i).slice(0,5).map((e,i)=>({id:e.i,role:(i+1)+'선발'}));
   const starters=new Set(rotation.map(e=>e.id)),bullpen=people.filter(e=>e.P&&!starters.has(e.i)).sort((a,b)=>pit(b)-pit(a)||a.i-b.i).map((e,i)=>({id:e.i,role:i===0?'마무리':i<=2?'셋업':'중간계투'}));return {y:G.year,d:G.day,pool:people.map(e=>e.i).sort((a,b)=>a-b).join(','),batting,rotation,bullpen};
 }
-function ovrClubLineup(lg,c){const saved=G.ovr?.lineups?.[lg+':'+c],ids=new Set(ovrLineupPeople(lg,c).map(e=>e.i));return saved&&saved.y===G.year&&saved.pool===[...ids].sort((a,b)=>a-b).join(',')&&[...saved.batting,...saved.rotation,...saved.bullpen].every(p=>ids.has(p.id))?saved:ovrDeriveLineup(lg,c);}
+function ovrClubLineup(lg,c,base){const saved=G.ovr?.lineups?.[lg+':'+c],ids=new Set(ovrLineupPeople(lg,c,base).map(e=>e.i));return saved&&saved.y===G.year&&saved.pool===[...ids].sort((a,b)=>a-b).join(',')&&[...saved.batting,...saved.rotation,...saved.bullpen].every(p=>ids.has(p.id))?saved:ovrDeriveLineup(lg,c,base);} /* base: that club's active people (same filter and order as ovrLineupPeople's scan), perf 12-05f */
+/* Perf 12-05f: active overseas people of one league grouped by club, in scan order (= ovrLineupPeople's filter per club). Only for a stretch with no roster moves. */
+function ovrPeopleByClub(lg){const M=new Map();for(const e of [...(G.wps?.L||[]),...ovrAll()]){if(e.ret||e.out||e.lg!==lg)continue;let L=M.get(e.c);if(!L)M.set(e.c,L=[]);L.push(e);}return M;}
 function ovrLineupsUpdate(){if(WORLD_BUILD||!G.ovr)return 0;G.ovr.lineups=Object.fromEntries(WPS_LGS.flatMap(lg=>OVL_C[lg].map((_,c)=>[lg+':'+c,ovrDeriveLineup(lg,c)])));return Object.keys(G.ovr.lineups).length;}
 function ovrLifecycleWeek(){
   const S=G?.ovr;if(WORLD_BUILD||!S)return 0;const week=G.year+':'+Math.floor(G.day/7);if(S.lifeWeek===week)return 0;S.lifeWeek=week;let n=0;const f=ovlFrac(G.year);
@@ -46579,7 +46582,8 @@ function bonds(p){ if(!p||p.foreign||!G||!G.players)return []; const I=bondIdx()
   return out.sort((a,b)=>BOND_ORD.indexOf(a.k)-BOND_ORD.indexOf(b.k)||(String(a.id)<String(b.id)?-1:1)); }
 /* high-school coach who was there before the player graduated (G.schools is read only, never created here) */
 function bondSchCoach(n,by){ const S=G.schools&&G.schools[n], c=S&&S.coach; if(!c||!c.name||c.y0==null)return null; return c.y0<=by+17?c:null; }
-function bondCoachLink(k){ try{ const W=relWho().get(k); return W&&W.link||null; }catch(e){ return null; } }
+let _bdNoLink=false; /* perf 12-05f: the weekly mood count does not read links; relWho() re-signs every player and archived player per call */
+function bondCoachLink(k){ if(_bdNoLink)return null; try{ const W=relWho().get(k); return W&&W.link||null; }catch(e){ return null; } }
 const bondHas=(b,...K)=>K.some(k=>b.ks.includes(k));
 /* short tie words without the school or year: '고교 동기', '2군 시절 코치', '베테랑 멘토', '고교 은사' */
 const bondShort=b=>/(고교|대학) (동기|선배|후배)$/.test(b.why||'')?b.why.replace(/^\S+ /,''):String(b.why||BOND_L[b.k]||'').split(' · ').pop().replace(/^\d{4} \S+ /,'');
@@ -46588,7 +46592,7 @@ function bondRivals(p){ const I=bondIdx(); return (I.riv.get(p&&p.id)||[]).map(r
 /* bonded people on a club right now: players with him on that club, coaches on its staff */
 function bondAt(p,tid,K){ if(tid==null)return []; const I=bondIdx(); return bonds(p).filter(b=>bondHas(b,...K)&&(b.pid!=null?(G.players[b.pid]&&G.players[b.pid].team===tid):I.ck.get(b.id)===tid)); }
 /* ----- effects ----- */
-function bondMoodWk(p){ if(!bondOn()||!p||p.team==null||p.foreign)return 0; const n=bondAt(p,p.team,['dong','sun','hoo','tch','pup','fam']).length; return n?Math.round(Math.min(BD_MOR_CAP,n*BD_MOR)*100)/100:0; }
+function bondMoodWk(p){ if(!bondOn()||!p||p.team==null||p.foreign)return 0; const nl=_bdNoLink; _bdNoLink=true; let n=0; try{ n=bondAt(p,p.team,['dong','sun','hoo','tch','pup','fam']).length; } finally{ _bdNoLink=nl; } return n?Math.round(Math.min(BD_MOR_CAP,n*BD_MOR)*100)/100:0; }
 let _bdG=null;
 function bondRivB(p){ if(BDA==null||PARK==null||SIMDAY==null||!p||p.foreign||(p.team!==PARK&&p.team!==BDA))return 0;
   const key=SIMDAY+':'+PARK+':'+BDA; if(!_bdG||_bdG.key!==key||_bdG.g!==G){ _bdG={key,g:G,m:new Map()}; if(bondOn()){ for(const [tid,op] of [[PARK,BDA],[BDA,PARK]])for(const q of playersOf(tid)){ if(q.foreign)continue; if(bondRivals(q).some(r=>r.team===op))_bdG.m.set(q.id,Math.round(((rngHash('bdriv',SIMDAY,q.id)>>>0)/4294967296*2-1)*BD_RIV*1000)/1000); } } }
