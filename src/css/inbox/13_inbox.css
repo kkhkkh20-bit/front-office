@@ -270,4 +270,6 @@ button.ibx-day{display:flex;align-items:center;gap:6px;width:100%;text-align:lef
 @media(max-width:699px){#app main.content.inbox-workspace>.ibx-lw{flex:1 1 auto;min-height:0;overflow:hidden;display:flex;flex-direction:column}#app main.content.inbox-workspace>.ibx-lw>.ibx-list{flex:1 1 auto;min-height:0;height:auto;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}}
 
 /* review 12-05: the absolute 옵션 button covered the first header line of the list ("224건 · 확인할…"); keep that line clear of it */
-.ibx-lw>.ibx-list>:first-child{padding-right:76px}
+.ibx-lw>.ibx-list>.ibx-pinh:first-child,.ibx-lw>.ibx-list>:first-child>.ibx-pinh:first-child,.ibx-lw>.ibx-list>:first-child>button.ibx-day:first-child{padding-right:var(--ibx-opt-w,84px);box-sizing:border-box} /* cafe 12-05 (마스터쉐프): padding the whole first group clipped the unread mail rows; only the header row makes room for the "안 읽은 소식 n건" pill */
+/* cafe 12-05 (태블릿 소식함 오른쪽 빈 띠): rows always span the whole list column; only the first header row leaves room for 옵션 (its real width, --ibx-opt-w set by ibOptPad) */
+.ibx-lw>.ibx-list{width:100%;box-sizing:border-box;padding-right:0}.ibx-lw>.ibx-list>.ibx-g{width:auto;max-width:none;margin-right:0;padding-right:0}.ibx-lw>.ibx-list .ibr{width:100%;max-width:none;margin-right:0;box-sizing:border-box}
