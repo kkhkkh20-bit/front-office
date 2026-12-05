@@ -5,7 +5,7 @@
    env HTML (page file, default index.html), CHROMIUM_EXECUTABLE_PATH, SCREENS=home,me,... to limit. Renders must not change the game: G hash before/after is compared. */
 const fs=require('fs'),path=require('path'),crypto=require('crypto'); const {chromium}=require('playwright'); const {startHtmlServer}=require('./lib/ui-server.cjs');
 const SNAPS=process.argv.slice(2); if(!SNAPS.length){ console.error('usage: node tools/perf-long-ui-1204.cjs <snapshot.json>...'); process.exit(2); }
-const SCREENS=[['home','tab','home'],['inbox','tab','inbox'],['me','tab','me'],['roster','tab','roster'],['chron','go','club:chron'],['clubinfo','go','club:info'],['rec','go','league:rec'],['hist','go','league:hist'],['stand','go','league:stand'],['moves','go','transfer:moves'],['player','player',null],['retired','player','arch']];
+const SCREENS=[['home','tab','home'],['inbox','tab','inbox'],['me','tab','me'],['roster','tab','roster'],['chron','go','club:chron'],['clubinfo','go','club:info'],['rec','go','league:rec'],['stat','go','league:stat'],['hist','go','league:hist'],['stand','go','league:stand'],['moves','go','transfer:moves'],['player','player',null],['retired','player','arch']];
 const want=process.env.SCREENS?new Set(process.env.SCREENS.split(',')):null;
 (async()=>{ const server=await startHtmlServer(process.env.HTML||path.resolve(__dirname,'../index.html'));
   const b=await chromium.launch(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH}:{});
