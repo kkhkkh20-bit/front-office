@@ -55,7 +55,12 @@ function mreqGate(k,d,r){
 }
 function mreqAcquired(p,r){const a=r.k==='frep'?fRepAcq(p):p&&p.acq;return !!(p&&p.team===G.user&&a&&a.tid===G.user&&a.d>=r.day&&a.d<=r.until&&(r.an==null||a.n>r.an)&&(!(r.ids||[]).includes(p.id)||r.k==='frep'&&a===p.ftmpFormal));}
 /* 정리 요청을 해도 공정한 선수인지: 지금 뛰고 있고, 부상에서 막 돌아온 게 아니고(3주), 막 데려온 선수가 아니며(3주), 이미 매물로 내놓았거나 곧 입대할 선수가 아니다 */
-function mgrOutFair(p){ if(!p||!healthy(p)||isAway(p)||p.listed||mgrLeaving(p,30))return false; const h=(p.injHist||[]).slice(-1)[0]; if(h&&h.bk!=null&&G.day-h.bk<21)return false; const a=p.acq; if(a&&a.tid===G.user&&G.day-a.d<21)return false; return true; }
+function mgrOutFair(p){ if(!p||!healthy(p)||isAway(p)||p.listed||mgrLeaving(p,30))return false; const h=(p.injHist||[]).slice(-1)[0]; if(h&&h.bk!=null&&G.day-h.bk<21)return false; const a=p.acq; if(a&&a.tid===G.user&&G.day-a.d<21)return false; if(mgrOwnPlan(p))return false; return true; }
+/* 12-05 playtest: the manager asked to release a pitcher he had lined up as his own next starter. He does not call a player dead weight while his own
+   plan still uses him: a lineup regular, a rotation member (depth, the remembered order spO, an agreed starter role) or a top-4 reliever. Same depth()
+   the games use; no RNG */
+function mgrOwnPlan(p){ const tid=p&&p.team; if(tid==null)return false; try{ const d=depth(tid); if(!p.isP)return d.start.includes(p);
+  if(d.sp.includes(p)||d.pen.slice(0,4).includes(p)||rpPlanOf(tid,p)==='sp')return true; const o=team(tid)&&team(tid).spO; return !!(o&&o.y===G.year&&(o.ids||[]).includes(p.id)); }catch(e){ return false; } }
 /* 외국인 교체 후보(우리 스카우트가 아는 시장 선수, 지금 계약할 수 있는 선수만), 감독 눈으로 좋은 순 */
 function mgrFrepAlts(p,thr){ return (G.fmarket||[]).map(id=>G.players[id]).filter(q=>{ if(!q||q.team!=null||q.foreign!==p.foreign||q.isP!==p.isP||!fKnows(G.user,q)||foHeld(q))return false; try{ if(foreignCheck(G.user,{...q,ask:Math.min(q.ask,fNewCap())},p.id))return false; return fAiEst(G.user,q)>=thr; }catch(e){ return false; } }).sort((a,b)=>fAiEst(G.user,b)-fAiEst(G.user,a)); }
 /* 외국인 교체를 부탁할 이유: 'bad'(기록 부진) · 'inj'(45일 넘는 부상, AI 구단과 같은 기준). 짧은 부상이면 돌아오길 기다리고, 교체 횟수가 없거나 같은 쿼터 새 외국인을 막 데려왔거나 시장에 나은 대안이 없으면 부탁하지 않는다 */
