@@ -51,6 +51,10 @@ Object.assign(A,{
   retSugAsk(v){UI.confirmRetSug=+v;renderSheet();},
   retSugCancel(){UI.confirmRetSug=null;renderSheet();},
   retSug(v){const r=retSuggest(+v);UI.confirmRetSug=null;if(r.now)UI.sheet=null;toast(r.msg);save();render();}, /* 카페 11-21: 36세 이상 은퇴 권유 */
+  stfAsk(v){UI.stfOf=+v;UI.stfPick=null;UI.confirmRetSug=null;renderSheet();},
+  stfPick(v){UI.stfPick=String(v);renderSheet();},
+  stfCancel(){UI.stfOf=null;UI.stfPick=null;renderSheet();},
+  stfGo(v){const [k,role]=String(UI.stfPick||'').split(':');const r=stfOffer(+v,k,role||null);UI.stfOf=null;UI.stfPick=null;if(r.now)UI.sheet=null;toast(r.msg);save();render();}, /* cafe 12-05: 은퇴 후 스태프 제안 */
   relCancel(){UI.confirmRel=null;renderSheet();},
   release(v){releasePlayer(+v);UI.sheet=null;UI.confirmRel=null;save();render();},
   advDraft(){ dliveStart('am'); },
