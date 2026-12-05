@@ -51,9 +51,9 @@ function prSub(bs,inn,lead,base){ if(WORLD_BUILD>0||bs.farm||inn<6||lead<-3||lea
 /* 비슷한 백업과 나눠 쓰기(카페 11-23 지뇽이: 같은 자리에 비슷한 선수가 있어도 주전만 쓰고, 휴식 지시를 해도 로테이션을 안 돌린다).
    그 자리에 주전과 3점 안쪽(posScore)인 백업이 있으면 체력과 별개로 가끔 쉬게 한다: 기본 8%, 휴식 중시 감독·단장 휴식 지시(mgrRestEff 70 이상)면 13% 안팎.
    주 난수와 따로 정해진 난수(그날·선수별 고정), 가을야구·세계 만들기 중 제외, 모든 구단 같은 규칙 */
-function platRest(tid,day,p,pos,bench,rest,re,ps){ if(WORLD_BUILD>0||ps||!p||!pos)return false; const sp=posScore(p,pos); let best=-1e9;
-  for(const q of bench){ if(!q||q.isP||rest.has(q.id)||!healthy(q))continue; if(pos==='C'&&!isC(q))continue; if(pos!=='C'&&isC(q)&&bench.filter(isC).length<=1)continue; const v=posScore(q,pos); if(v>best)best=v; }
-  if(best<sp-3)return false; const ch=clamp(.08+(re-50)/400,.04,.2)*(lnNewOn()?Math.max(.2,restFatW(p.fat)):1); /* 12-04: a fresh regular rarely sits for a near-equal backup (47b restFatW); spring games unchanged */ return withRng(rngHash('plat1123',tid,day,p.id),R)<ch; }
+function platRest(tid,day,p,pos,bench,rest,re,ps){ if(WORLD_BUILD>0||ps||!p||!pos)return false; const fm=x=>posScore(x,pos)+mgrForm(tid,x)*.7, sp=fm(p); let best=-1e9; /* 12-05: same season form the lineup used (mgrForm), so a regular benched by form is not seen as a near-equal backup */
+  for(const q of bench){ if(!q||q.isP||rest.has(q.id)||!healthy(q))continue; if(pos==='C'&&!isC(q))continue; if(pos!=='C'&&isC(q)&&bench.filter(isC).length<=1)continue; const v=fm(q); if(v>best)best=v; }
+  if(best<sp-3)return false; const ch=clamp(.08+(re-50)/400,.04,.2)*(lnNewOn()?restFatW(p.fat):1); /* 12-04: a fresh regular rarely sits for a near-equal backup (47b restFatW); spring games unchanged. 12-05: floor .2 -> .1 (restFatW's own floor): the bench-shape fix (03_depth entryShapeFix) puts more near-equal backups on 1군 benches, and a fresh regular sat 2.4% of games */ return withRng(rngHash('plat1123',tid,day,p.id),R)<ch; }
 /* 유형 이름: 성향 조합으로 한 줄 요약 */
 const MTYPE={combo_d:['수비·작전 야구형','수비가 좋은 선수를 쓰고 번트·도루로 한 점을 짜냅니다. 앞서면 수비를 굳힙니다.'],combo_o:['공격 야구형','수비가 약해도 잘 치는 선수를 씁니다. 번트 없이 장타로 이깁니다.'],
   pen_all:['불펜 총력형','선발을 일찍 내리고 필승조를 연투·멀티이닝으로 쏟아붓습니다. 투수 부상 위험이 큽니다.'],sp_care:['선발 관리형','선발에게 긴 이닝을 맡기고 불펜 연투를 피합니다.'],
