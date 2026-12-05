@@ -15282,9 +15282,8 @@ T('[구단주 12-05p AI 유망주 육성·간판 연장] AI 핵심 유망주도 
   A.cash=12000; const m1=aiExtStarMul(A,s); A.cash=6000; const m2=aiExtStarMul(A,s); A.cash=1000; const m3=aiExtStarMul(A,s); s.age=31; A.cash=12000; setOvr(s,60); const m4=ovr(s)<AI_MVP_O&&s===domestic(A.id).filter(q=>!q.ys&&!q.foreign).sort((a,b)=>ovr(b)-ovr(a)||a.id-b.id).slice(0,3).find(q=>q===s)?aiExtStarMul(A,s):1;
   setOvr(s,66); s.age=35; const m5=aiExtStarMul(A,s); s.age=37; const m6=aiExtStarMul(A,s);
   ok(m1===1.08&&m2===1.04&&m3===1&&m4===1&&m5===1.08&&m6===1,'간판 연장 한도(서른 넘으면 MVP급만, 36세까지) '+[m1,m2,m3,m4,m5,m6]); ok(__rngCalls()===r0,'주 난수 무사용'); });
-T('[구단주 12-05p AI 지명·노장 MVP FA·외국인 빈자리] 정기 드래프트는 현재 능력 비중을 절반으로(잠재력 우선) · MVP급 노장 C등급 FA도 외부 관심을 받는다 · 약한 자리(유격 등)를 메울 외국인 타자를 더 친다 · 세계 생성 중 꺼짐 · 주 난수 무사용 [드래프트] [FA] [AI유망주]',()=>{ fresh(); G.aiTruth=1; const r0=__rngCalls();
+T('[구단주 12-05p 노장 MVP FA·외국인 빈자리] MVP급 노장 C등급 FA도 외부 관심을 받는다 · 약한 자리(유격 등)를 메울 외국인 타자를 더 친다 · 세계 생성 중 꺼짐 · 주 난수 무사용 [FA] [AI유망주]',()=>{ fresh(); G.aiTruth=1; const r0=__rngCalls();
   const t=G.teams.find(x=>x.id!==G.user), o=G.teams.find(x=>x.id!==G.user&&x.id!==t.id);
-  ok(aiDraftNowK()===.5,'정기 드래프트 현재 능력 비중 절반'); WORLD_BUILD++; try{ ok(aiDraftNowK()===1,'세계 생성 중 예전 비중'); }finally{ WORLD_BUILD--; }
   const L=domestic(o.id).filter(q=>!q.ys&&!q.isP&&!q.foreign).sort((a,b)=>ovr(b)-ovr(a)); const p=L[0]; setOvr(p,66); p.age=35; p.faFrom=o.id; p.faGrade='C'; p.faPrevSal=1500; p.sal=1500; p.ask={annual:900,years:1}; p.ask0=900; p.team=null; t.cash=8000;
   G.fa={pool:[p.id],offers:{},ai:{},open:true,openDay:G.day,closed:false,results:[],cap:3,outN:{},y0:G.year,neg:{},warned:{}}; aiPlanSet(t,'win','',true);
   faInterest(t,p); /* first call sets up the player's agent/personality lazily (main RNG, same on main) */ const r1=__rngCalls(); const iMvp=faInterest(t,p), wMvp=mktWinPrice(t,p); setOvr(p,55); const iMid=faInterest(t,p), wMid=mktWinPrice(t,p); setOvr(p,66);
