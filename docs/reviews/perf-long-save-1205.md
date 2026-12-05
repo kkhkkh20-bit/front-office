@@ -2,7 +2,7 @@
 
 Seeded autopilot runs, user team 6, seeds 7 and 11, 12 seasons each (`tools/perf-long-save-1204.cjs`).
 "main" = origin/main 5bef482 engine, "final" = this branch. Both play the identical world:
-state hashes of the season-1 and season-6 snapshots match for both seeds, and
+state hashes of the season-1, 6, 10 and 12 snapshots match for both seeds, and
 `check-same-output` FULL (3 seeds, 8 stages to the next opening) passes against a baseline
 freshly written from main (the committed baseline is stale on main itself).
 
@@ -47,7 +47,14 @@ An exact restore needs those rows captured, which costs what the shortcut saved
 | s10 season day median / p95 (seed 11) | 907 / 5347 ms | 658 / 3618 ms |
 | s10 pre-season day median (seed 7 / 11) | 227 / 255 ms | 168 / 245 ms |
 
-Nov 30, wall time in the long runs: see the slowest-day lines (main 18-32 s at seasons 9-12).
+Long runs, seasons 9-12, wall time (main ran with more parallel jobs on the machine than final,
+so these overstate the gain; the CPU-time table above is the controlled comparison):
+
+| | main seed 7 / 11 | final seed 7 / 11 |
+|---|---|---|
+| Nov 30 (contract start) | 18.5-32.0 / 18.4-27.1 s | 6.4-8.1 / 7.8-9.8 s (or not the slowest day) |
+| regular-season day median | 1145-1332 / 1023-1745 ms | 671-701 / 612-707 ms |
+| regular-season sim per season | 334-431 / 338-528 s | 174-197 / 180-204 s |
 
 ## Not fixed (and why)
 - Team scans (playersOf0 etc., ~20% of a late day): a cached player list would need invalidation at
