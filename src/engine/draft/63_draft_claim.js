@@ -26,7 +26,7 @@ function draftClaims(){ const live=G.draft&&!G.draft.done; const ids=(live?G.dra
   const seen=x=>dcObs(x.p,x.rp.sc)>0; /* 한 번도 못 본 후보는 주장하지 않는다(검수 11-09ze: 배치 첫날 관찰 0회 강력 추천) */
   const up=L.filter(x=>seen(x)&&x.rp.ofp!=null&&x.rp.ofp>=50&&x.rk<=45&&x.prk-x.rk>=25).sort((a,b)=>(b.rp.ofp+(b.prk-b.rk)*.1)-(a.rp.ofp+(a.prk-a.rk)*.1)).slice(0,4);
   const dn=L.filter(x=>seen(x)&&x.rp.ofp!=null&&x.prk<=25&&x.rk-x.prk>=25).sort((a,b)=>(b.rk-b.prk)-(a.rk-a.prk)).slice(0,4);
-  for(const [k,A] of [['up',up],['down',dn]])for(const x of A){ const sc=x.rp.sc; m[x.p.id]={k,rk:x.rk,prk:x.prk,obs:dcObs(x.p,sc),conf:DC_CONF(x.rp.sd||9),tool:reason(x),source:gmObsCount(x.p)>0?(dcScoutObs(x.p,sc)>0?'joint':'gm'):'scout',gmObs:gmObsCount(x.p),who:sc?sc.name:'단장'}; }
+  for(const [k,A] of [['up',up],['down',dn]])for(const x of A){ const sc=x.rp.sc; m[x.p.id]={k,rk:x.rk,prk:x.prk,obs:dcObs(x.p,sc),conf:amConf(x.p,x.rp),tool:reason(x),source:gmObsCount(x.p)>0?(dcScoutObs(x.p,sc)>0?'joint':'gm'):'scout',gmObs:gmObsCount(x.p),who:sc?sc.name:'단장'}; }
   _dcc={g:G,k:key,m}; return m; }
 function draftClaim(p){ return p&&p.prospect?draftClaims()[p.id]||null:null; }
 /* 화면·메일용 한 줄: 관찰하지 않은 스카우트에게 단장 의견을 귀속하지 않는다. */
