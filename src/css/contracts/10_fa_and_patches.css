@@ -398,3 +398,5 @@ a.pl,a.tl{color:inherit;text-decoration:underline;text-decoration-color:rgba(143
 /* PC: 두 칸이 위 줄 탭으로 올라가면 이름과 숫자 사이를 띄우고 기울임 없이 */
 .fm-sub nav button>span+b{margin-left:5px;font-weight:700}.fm-sub nav button>b i{font-style:normal;opacity:.7}
 .fm-sub nav button>b.warn{color:var(--warn)}.fm-sub nav button>b.good{color:var(--good)}
+/* fan board insider rumours (cafe 12-05k) */
+.fcat.lk{background:#5a4513;color:#ffe9b3}.fleak{font-style:normal;font-size:var(--ui-caption);font-weight:700;border-radius:3px;padding:0 4px;margin-left:4px;background:#2a333e;color:#c9d1dc}.fleak.hit{background:#1d5a33;color:#c9f5d6}
