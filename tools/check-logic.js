@@ -15302,6 +15302,13 @@ T('[구단주 12-05p 유망주 잠재력 실현] 성실성 7 이상 젊은 선�
   ok(bust(good)<.2&&top(good)>.35,'성실한 유망주: 불발 '+bust(good).toFixed(2)+' 상위 '+top(good).toFixed(2)); ok(bust(low)>.3,'성실성 낮은 유망주는 예전처럼 불발 '+bust(low).toFixed(2));
   ok(realKNew({pers:{pro:7}})&&!realKNew({pers:{pro:6}}),'기준 성실성 7'); WORLD_BUILD++; try{ ok(!realKNew({pers:{pro:15}}),'세계 생성 중 예전 분포'); }finally{ WORLD_BUILD--; }
   });
+T('[구단주 12-05p 핵심 유망주 웃돈 동등] 같은 조건의 유망주라면 우리 구단(ME)과 AI 구단 모두 핵심 유망주로 보고 같은 웃돈 규칙을 쓴다(교차 검수 12-05) · 주 난수 무사용 [트레이드] [AI유망주]',()=>{ fresh(); G.aiTruth=1; G.day=KD(12,1); const r0=__rngCalls();
+  const U=team(ME()), A=G.teams.find(t=>t.id!==ME()); const mk=t=>{ const p=domestic(t.id).find(q=>!q.isP&&!q.foreign&&!q.ys&&!startersOf(t.id).has(q.id)); Object.assign(p,{age:20,pot:70,injOut:0,mil:{done:true},joinY:G.year-1}); delete p.aiListed; setOvr(p,45); return p; };
+  for(const t of [U,A])for(const q of domestic(t.id))if(q.age<=24&&!q.foreign)q.pot=Math.min(q.pot,ovr(q)+2); const pu=mk(U), pa=mk(A); U.core=null; A.core=null;
+  ok(trProsCore(U).has(pu.id),'우리 구단 핵심 유망주 '+[...trProsCore(U)]); ok(trProsCore(A).has(pa.id),'AI 구단 핵심 유망주 '+[...trProsCore(A)]);
+  const q1=domestic(A.id).find(x=>!x.foreign&&!x.ys&&x!==pa), q2=domestic(U.id).find(x=>!x.foreign&&!x.ys&&x!==pu);
+  const eU=evalTrade0(U.id,[q1.id],[pu.id],0,null,A.id), eA=evalTrade0(A.id,[q2.id],[pa.id],0,null,U.id); ok(eU.parts&&eU.parts.pros&&eA.parts&&eA.parts.pros,'양쪽 모두 핵심 유망주 웃돈 '+JSON.stringify([eU.parts,eA.parts]));
+  ok(__rngCalls()===r0,'주 난수 무사용'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

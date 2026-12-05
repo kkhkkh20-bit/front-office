@@ -24079,7 +24079,7 @@ function trNeedAs(t,outV,bench,relOv,mid){ const n=tradeNeed(t,outV,relOv); retu
 const TR_TUNE={lstDay:.02,prosW:.1,midSlot:.9,prosGap:10,prosLo:.05,prosHi:.15,pk:1.15,midAge:23,midGap:4,midOld:28,midNeed:.75,midMin:.1,midMargin:.01,fitUp:3,fitNeed:.5,fitDom:.75};
 /* Owner 12-05: a club's core prospects = its designated core prospects (cpIds, 36_relations) plus its two young players (<=24) with the most growth room
    (true potential, the club sees its own players daily; gap >= 8). Off while the world is built. Same for every club the user or an AI club trades with. */
-function trProsCore(t){ if(!t||!aiGrowOn()||t.id===ME())return new Set(); const L=domestic(t.id).filter(q=>!q.ys&&!q.foreign&&!q.aiListed&&q.age<=24&&(q.pot||0)-ovr(q)>=8&&(q.joinY==null||q.joinY<=G.year)).sort((a,b)=>(b.pot-a.pot)||a.id-b.id).slice(0,2).map(q=>q.id); return new Set([...cpIds(t.id),...L]); }
+function trProsCore(t){ if(!t||!aiGrowOn())return new Set(); /* every club, ours included (cross-review 12-05: the user's club was left out) */ const L=domestic(t.id).filter(q=>!q.ys&&!q.foreign&&!q.aiListed&&q.age<=24&&(q.pot||0)-ovr(q)>=8&&(q.joinY==null||q.joinY<=G.year)).sort((a,b)=>(b.pot-a.pot)||a.id-b.id).slice(0,2).map(q=>q.id); return new Set([...cpIds(t.id),...L]); }
 function trProsMul(p,dp){ if(!p||p.age>24)return 1; const g=(p.pot||0)+(dp||0)-ovr(p); return g>=TR_TUNE.prosGap?1+Math.min(TR_TUNE.prosHi,TR_TUNE.prosLo+(g-TR_TUNE.prosGap)*.01):1; }
 function trMid(tid,p){ if(!p)return false; if(p.age>=TR_TUNE.midOld)return true; if(p.age<TR_TUNE.midAge)return false; return (p.pot||0)+potSeenD(team(tid),p)-ovr(p)<=TR_TUNE.midGap; }
 function trMidOnly(tid,ids){ return !!(ids&&ids.length)&&ids.every(id=>trMid(tid,G.players[id])); }
