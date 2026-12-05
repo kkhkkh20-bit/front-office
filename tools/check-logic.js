@@ -15054,7 +15054,7 @@ T('[12-04 선발 유지] 감독은 어제 선발진을 쉽게 바꾸지 않고, 
   const r0=__rngCalls();
   for(const tid of [G.teams.find(t=>t.id!==G.user).id,G.user]){ const P=playersOf(tid).filter(p=>p.isP&&healthy(p)&&p.e1); for(const p of P)clear(p); reset(); roleSync(tid); reset();
     const d0=depth(tid), s=d0.sp[d0.sp.length-1], r=d0.pen.find(q=>q!==s&&!d0.sp.includes(q)); ok(s&&r&&d0.sp.length>=5,'준비 실패 '+tid);
-    ok(team(tid).spO&&team(tid).spO.ids.includes(s.id),'준비: 어제 선발진 기억 없음 '+tid); for(const q of d0.sp)if(q!==s)gs(q,3,18,1); /* the other starters pitch well (full hold) so s is the one place in play */
+    ok(team(tid).spO&&team(tid).spO.ids.includes(s.id),'준비: 어제 선발진 기억 없음 '+tid); { const sv=team(tid).spO; for(let k=0;k<6;k++){ delete team(tid).spO; reset(); const x=depth(tid).sp.filter(q=>!d0.sp.includes(q)&&q!==r); team(tid).spO=sv; reset(); if(!x.length)break; for(const q of x)q.r.sta=Math.min(q.r.sta,20); } } /* 12-05p setup: an arm outside the rotation that already beats s without memory (prospects-branch world: a rested 20-year-old, sta 70) would take the open slot and hide the r-vs-s control below; push it out of starter contention */ for(const q of d0.sp)if(q!==s)gs(q,3,18,1); /* the other starters pitch well (full hold) so s is the one place in play */
     const c0={...r.r}, a0=r.age; for(const k of ['stf','ctl','sta'])r.r[k]=s.r[k]; r.age=s.age; r.r.stf=s.r.stf+2; reset();
     ok(depth(tid).sp.includes(s)&&!depth(tid).sp.includes(r),'조금 나은 계투 하나에 선발이 바로 밀림(유지 없음) '+tid);
     { const sv=team(tid).spO; delete team(tid).spO; reset(); ok(depth(tid).sp.includes(r),'대조 실패: 기억이 없으면 나은 투수가 선발 '+tid); team(tid).spO=sv; reset(); }
