@@ -14411,7 +14411,7 @@ T('[포스팅 복귀 12-03 귀속·연봉조정] 실제 포스팅 복귀는 보�
   const m=G.mail.find(x=>x.id===e.mid); ok(m.body.includes('보류권: 우리 구단과만 계약')&&m.body.includes('구단 최종안'),'메일에 보류권·구단안 설명 없음');
   const imp=ovsRetImpSal(q), m0=q.mor; ok(imp===round5(Math.min(r.sal,Math.max(1200,r.sal*.75))),'구단안 하한 '+imp); G.day=r.exp+1; evDaily();
   ok(q.team===G.user&&!q.retAsk&&q.retFrom==null&&q.freeSince==null&&!isFree(q),'기한 만료로 풀려남'); ok(q.sal===imp&&q.yrs===1&&!q.faC&&!q.ext,'구단안 1년 보류 계약이 아님 '+JSON.stringify({s:q.sal,y:q.yrs,f:q.faC,x:q.ext}));
-  ok(q.ovsRetY===r.by&&ovsRetLock(q,G.year+3)&&!ovsRetLock(q,G.year+4),'FA 4시즌 시계 없음'); if(imp<r.sal)ok(q.mor<m0&&q.grv&&q.grv.sal>0,'차이만큼 불만이 없음'); });
+  /* 12-05c (C1205-03): old = calendar (locked at by+3, free at by+4 with no play); new = 4 credited seasons after the return */ ok(q.ovsRetY===r.by&&q.ovsRetSv===ovsSvcDays(q)&&ovsRetLock(q,G.year+4)&&ovsRetYLeft(q)===4,'FA 4시즌 시계 없음'); { const s0=q.svc; q.svc=s0+3; ok(ovsRetLock(q),'복귀 뒤 3시즌에 FA 제한이 풀림'); q.svc=s0+4; ok(!ovsRetLock(q),'복귀 뒤 4시즌 인정에도 잠김'); q.svc=s0; } if(imp<r.sal)ok(q.mor<m0&&q.grv&&q.grv.sal>0,'차이만큼 불만이 없음'); });
 T('[포스팅 복귀 12-03 최종안] 협상 테이블에서 마지막으로 낸 구단 제시액이 하한보다 높으면 그 금액으로 정하고, 직접 고른 연봉 조정도 같다. 주 난수 무사용',()=>{ const p=retDeadlineFixture(); p.sal=600; Object.assign(p.retAsk,{v3:1,ls:600,by:G.year}); const r0=__rngCalls();
   ok(ovsRetImpSal(p)===750,'하한 '+ovsRetImpSal(p)); const x=ovsRetOffer(p,800,1); ok(x.st==='no','준비: 거절 아님 '+x.st); ok(ovsRetImpSal(p)===800,'마지막 제시액을 쓰지 않음 '+ovsRetImpSal(p));
   ovsBackAsk(p); const e=G.evs.find(z=>z.k==='ovsback'&&!z.done); ok(e.data.imp===e.def&&e.opts[e.def].l.includes(money(800)),'구단안 선택지 '+(e.opts[e.def]||{}).l); evPick(e.id,e.def);
