@@ -22,14 +22,31 @@ function hsDirOpenings(){ if(WORLD_BUILD>0||!G.unemp||G.hsDir)return []; const o
   const L=withRng(rngHash('hsdOpen',G.year,o.m),()=>{ const P=[...pool], out=[]; while(out.length<HSD_N&&P.length)out.push(P.splice(Math.floor(R()*P.length),1)[0]); return out; });
   G.hsdOpen={k:key,L}; return L; }
 function hsDirWhy(n){ if(!G.unemp)return '프로 구단을 맡고 있을 때는 고교 운영 이사를 할 수 없습니다. 구단을 떠나 야인이 되면 맡을 수 있습니다.'; if(G.hsDir)return '이미 고교 야구부를 맡고 있습니다.'; { const H=G.hsdHist, h=H&&H[H.length-1]; if(h&&h.y1===G.year)return '올해 운영 이사에서 물러났습니다. 내년부터 다시 맡을 수 있습니다.'; } /* same-year retake would reset limits/credit marks (farming) */ if(!hsDirOpenings().includes(n))return '이번 달 운영 이사를 구하는 학교가 아닙니다.'; return ''; }
+/* cafe 12-06h (phase 1): apply to any high school directly. Odds from GM reputation vs school level/prestige; a refusal locks that school for HSD_COOL days.
+   No AI program directors exist (schools run without one), so nobody is displaced; the odds/apply rules take only (rep, school) and would apply to any agent alike.
+   RNG-free (u01 hash), user action only (never during buildWorld). */
+const HSD_COOL=90;
+function hsDirBase(){ if(WORLD_BUILD>0)return '지금은 할 수 없습니다.'; if(!G.unemp)return '프로 구단을 맡고 있을 때는 고교 운영 이사를 할 수 없습니다. 구단을 떠나 야인이 되면 맡을 수 있습니다.'; if(G.hsDir)return '이미 고교 야구부를 맡고 있습니다.'; { const H=G.hsdHist, h=H&&H[H.length-1]; if(h&&h.y1===G.year)return '올해 운영 이사에서 물러났습니다. 내년부터 다시 맡을 수 있습니다.'; } return ''; }
+function hsDirCool(n){ const C=G.hsdRej, d=C&&C[n]; return d&&d>G.day?d-G.day:0; }
+function hsDirOdds(n){ const S=schList()[n]; if(!S)return 0; if(hsDirOpenings().includes(n))return 1; /* the school asked this month */
+  const rep=G.rep??40, reach=40+rep*.5, need=(S.lv||55)*.6+hsPrestige(n)*.4; return Math.round(clamp(.5+(reach-need)*.035,.03,.9)*100)/100; }
+function hsDirAppWhy(n){ const w=hsDirBase(); if(w)return w; if(!schList()[n])return '없는 학교입니다.'; const c=hsDirCool(n); if(c)return `${n}에서 거절당했습니다. ${c}일 뒤 다시 지원할 수 있습니다.`; return ''; }
+function hsDirApply(n){ const w=hsDirAppWhy(n); if(w)return {ok:false,msg:w}; if(hsDirOpenings().includes(n)){ const e=hsDirTake(n); return {ok:!e,msg:e}; }
+  const p=hsDirOdds(n), roll=u01('hsdApp',n+':'+G.year+':'+G.day); if(roll<p){ const e=hsDirTake(n,true); return {ok:!e,msg:e}; }
+  const C=G.hsdRej=G.hsdRej||{}; for(const k in C)if(C[k]<=G.day)delete C[k]; C[n]=G.day+HSD_COOL;
+  try{ mail(n,`${n} 운영 이사 지원 결과`,`${n} 학교운영위원회가 이번에는 다른 길을 택했습니다(합격 가능성 ${Math.round(p*100)}%). ${HSD_COOL}일 뒤 다시 지원할 수 있습니다. 명성이 오르거나 학교 전력이 내려가면 가능성이 커집니다.`,{kind:'경력'}); }catch(e){}
+  return {ok:false,msg:`${n} 지원이 거절됐습니다. ${HSD_COOL}일 뒤 다시 지원할 수 있습니다.`,rej:1}; }
+/* director setting: refuse pro GM offers while unemployed (off by default; AI clubs then hire their own GM as when the user is not wanted) */
+function hsNoPro(){ return !!(typeof G!=='undefined'&&G&&G.unemp&&G.hsNoPro); }
+function hsNoProSet(on){ if(on)G.hsNoPro=1; else delete G.hsNoPro; return ''; }
 /* school account when nobody ran it yet (deterministic), default parent fee */
 const hsdSeed=S=>S.acct!=null?Math.round(S.acct):Math.round(15+(S.lv||55)*.5+u01('hsdSeed',S.n)*30+(S.fund||0));
 const schFeeOf=S=>40+5*Math.floor(u01('sfee',S.n)*3)+((S.lv||55)>=65?5:0);
 const hsdCoachSal=rep=>Math.round(50+rep*.6); /* 6.8천만~1.05억 */
-function hsDirTake(n){ const w=hsDirWhy(n); if(w)return w; const S=schList()[n]; schFac(S);
+function hsDirTake(n,app){ const w=app?hsDirAppWhy(n):hsDirWhy(n); if(w)return w; const S=schList()[n]; schFac(S);
   const bud=hsdSeed(S); S.fund=0; delete S.acct;
   G.hsDir={n,y0:G.year,d0:G.day,bud,cr:{},log:[{y:G.year,t:'운영 이사 부임'}],yIn:G.year,fee:schFeeOf(S),ast:2,astSal:HSD_AST0,dis:30,lg:{y:G.year,m:{}},prj:{bld:[],apY:{},apOk:[]},offs:[],wv:[],spm:[]};
-  if(S.coach){ if(!S.coach.sal)S.coach.sal=hsdCoachSal(S.coach.rep||50); S.coach.cy=G.year; } G.hsdOpen=null; G.hsdCand=null;
+  if(S.coach){ if(!S.coach.sal)S.coach.sal=hsdCoachSal(S.coach.rep||50); S.coach.cy=G.year; } G.hsdOpen=null; G.hsdCand=null; if(G.hsdRej)delete G.hsdRej[n];
   try{ const J=G.hsDir, L=G.amL; if(L&&L.y===G.year&&L.tour)for(const k in L.tour){ const T=L.tour[k]; if(T&&T.ch&&k!=='ct')J.cr[G.year+':'+k]=-1; } const D=G.draft; if((D&&D.done&&D.y===G.year)||dobj(G.day).m>=9)J.cr['d'+G.year]=-1; }catch(e){} /* results decided before taking the job are not credited (-1 = seen) */
   try{ wire('아마',`프로 단장 출신 ${meName()||'단장'}, ${n} 야구부 운영 이사로`); }catch(e){}
   try{ mail(n,`${n} 야구부 운영 이사 부임`,`${n} 야구부 운영을 맡았습니다. 학교 계좌 ${money(bud)} · 학부모 회비 월 ${G.hsDir.fee}만 원. 리그 › 고교·대학 › 내 학교에서 회비·지도자·시설·전지훈련·신입생 영입을 정합니다. 경기와 기용은 감독이 합니다.`,{kind:'경력'}); }catch(e){}
