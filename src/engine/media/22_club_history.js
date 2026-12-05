@@ -206,6 +206,12 @@ function awRookieOK(x,y){ const joinY=p=>p.draft&&p.draft.y!=null?p.draft.y+1:Ma
 function ggPositionGames(p,h,y,pos){ const u=p&&p.use, P=u&&u.y===y&&(u.fpos||u.pos); if(P){ if(pos==='OF')return u.fpos&&u.fOf!=null?u.fOf:['LF','CF','RF'].reduce((n,k)=>n+(P[k]||0),0); return P[pos]||0; } return ((['LF','CF','RF'].includes(h.pos)?'OF':h.pos)===pos)?h.g||0:0; }
 /* 실제 타이틀 순위의 1위(공동 포함)는 시즌 시상·진행 중 레이스가 같은 자격으로 읽는다. 조회는 저장과 난수를 바꾸지 않는다. */
 function awTitleHolders(y){ const tit=new Set(); try{ for(const [,k,isP,low] of TITLES){ const B=titleBoard(y,k,isP,low); if(B[0])B.filter(z=>Math.abs(z.v-B[0].v)<1e-9).forEach(z=>tit.add(z.p.id)); } }catch(e){} return tit; }
+/* review 12-05h: MVP pool counts both sides of a two-way player (p.tw.hist). One entry per player: WAR of both sides added, shown on his better qualifying side.
+   A two-way player with no rows on his primary side (e.g. 60 HR, no pitching) still enters. Rows without a two-way side pass through unchanged. No RNG. */
+function awMvpPool(rows,y,qual){ const T=new Map(); for(const p of Object.values(G.players)){ if(p.arch||!p.tw||!(p.tw.hist||[]).length)continue; let h=null; try{ h=twSeason(p,y,'1군'); }catch(e){} if(!h)continue; const q=twFlat(p); T.set(p.id,{p:q,h,w:warOf(h,q)}); }
+  if(!T.size)return rows.filter(qual); const out=[], seen=new Set();
+  for(const x of rows){ const t=T.get(x.p.id); if(!t){ if(qual(x))out.push(x); continue; } seen.add(x.p.id); const S=[x,t].filter(qual).sort((a,b)=>b.w-a.w); if(S.length)out.push({p:S[0].p,h:S[0].h,w:x.w+t.w}); }
+  for(const [id,t] of T)if(!seen.has(id)&&qual(t))out.push(t); return out; }
 function seasonAwards(y){ const rows=[]; for(const p of Object.values(G.players)){ const h=seasonTotal(p,y,'1군'); if(h)rows.push({p,h,w:warOf(h,p)}); }
   for(const id in (G.arch||{})){ if(G.players[id])continue; const a=G.arch[id]; const R=(a.rows||[]).filter(r=>r.y===y); if(!R.length)continue; const q=archP(a); const h=seasonTotal(q,y,'1군'); if(!h)continue; q.team=h.t;
     rows.push({p:q,h,w:sum(R.map(r=>r.war||0))}); } /* 이전 시즌 보관 기록도 이력으로 읽어 신인 자격을 현역과 같게 판정하고, 수비 포지션도 넘긴다(검수 11-06) */ /* 시즌 중 리그를 떠난 선수도 같은 성적이면 같은 후보(타이틀과 같은 기준) */
@@ -217,7 +223,8 @@ function seasonAwards(y){ const rows=[]; for(const p of Object.values(G.players)
   const start=Math.max(dnum(y,11,25),G.day+1),end=Math.max(dnum(y,12,5),start+1);
   const A={y,created:G.day,gmT:G.unemp?null:G.user,gg:{},cand:{gg:{}},pend:{mvp:true,gg:true},days:{mvp:Math.max(dnum(y,11,24),G.day+1),gg:Math.max(dnum(y,12,9),end+1)},ggVote:{voters:288,start,end,ballots:{},news:{}}}; /* 후보 발표 뒤 최소 이틀 투표하고, 마감 다음 날 이후 시상한다. 연말이면 다음 해로 이어진다. */
   { const pick=(L,n)=>{ const t=L.filter(x=>tit.has(x.p.id)); const rest=L.filter(x=>!tit.has(x.p.id)).sort((a,b)=>b.w-a.w); return t.concat(rest).slice(0,Math.max(n,t.length)); };
-    A.cand.mvp=awVote(pick(rows.filter(qP),8).concat(pick(rows.filter(qB),10)).map(x=>awCand(x)),125); }
+    const M=awMvpPool(rows,y,x=>qP(x)||qB(x)), L=pick(M.filter(x=>x.p.isP),8).concat(pick(M.filter(x=>!x.p.isP),10)), n0=pick(rows.filter(qP),8).length+pick(rows.filter(qB),10).length; /* two-way sides (review 12-05h) */
+    A.cand.mvp=awVote(L.map((x,i)=>i<n0?awCand(x):withRng(rngHash('awTwC',y,x.p.id),()=>awCand(x))),125); } /* main N() count stays as before: an extra two-way candidate draws from his own hash */
   /* 신인상(KBO 표창규정 제7조): 그해 입단 또는 최근 5년 이내 입단, 이전 시즌까지 1군 누적 투수 30이닝·타자 60타석 이하, 해외 프로리그 소속 경험 없음(외국인 제외) */
   A.cand.roy=awVote(rows.filter(x=>awRookieOK(x,y)).sort((a,b)=>b.w-a.w).slice(0,8).map(x=>awCand(x)),125);
   const gpos=x=>{ const u=x.p.use, F=u&&u.y===y&&(u.fpos||u.pos); if(F){ const P={}; for(const k in F){ const kk=['LF','CF','RF'].includes(k)?'OF':k; P[kk]=ggPositionGames(x.p,x.h,y,kk); } let b=null,n=-1; for(const k in P)if(P[k]>n){n=P[k];b=k;} if(b)return b; } const pos=x.h.pos||x.p.pos;return ['LF','CF','RF'].includes(pos)?'OF':pos; };
