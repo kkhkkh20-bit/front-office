@@ -175,3 +175,6 @@
 @media(max-width:1099px){ #app .am-pf .pf-fmcard.am-pfcard{display:block!important} } /* the pro card hides its photo card on phones (the masthead has it); the amateur page has no masthead */
 @media(max-width:600px){ .am-pf>.pf-sidebar{order:-1} .am-pfcard{display:grid!important;grid-template-columns:96px minmax(0,1fr);gap:4px 10px;align-items:center} .am-pfcard .pf-fm-face{grid-row:1/3;max-width:96px} .am-pfcard .pf-fm-key{grid-column:2} }
 @media(max-width:1099px){ #app .am-pf.pf-overview{display:flex!important;flex-direction:column;gap:10px} #app .am-pf>.pf-sidebar{order:-1;display:flex;flex-direction:column;gap:10px} #app .am-pf .am-pfcard{display:grid!important;grid-template-columns:92px minmax(0,1fr);gap:4px 12px;align-items:center} #app .am-pf .am-pfcard>.pf-fm-face{grid-row:1/3;max-width:92px;margin:0} #app .am-pf .am-pfcard>.pf-fm-key{grid-column:2} } /* phones: photo card first, compact */
+/* cafe 12-05: abroad-intent tag on the draft board, pool and my board (dUsTag) */
+.dus-tag{font-size:11px;line-height:16px;padding:0 6px;font-weight:600;white-space:nowrap}.dus-tag.stay{color:var(--muted)}
+.candidate-name .dus-tag{display:inline-flex;margin-top:2px;width:max-content}

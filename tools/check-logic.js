@@ -15385,6 +15385,29 @@ T('[12-05r 구단 지정 영구결번] 팬 반응: 기준에 크게 못 미칠�
   retireNumberDisc('p913001'); const n=(G.news||[]).find(x=>x.rd&&x.rd.p==='다라'); ok(n&&n.rd.w===31&&n.rd.r===60,'구단 지정 기사에 반응용 기록이 없음'); ok(JSON.stringify(newsComments(n))===JSON.stringify(retDiscComments('article:rd:'+(n.id??n.d)+':다라',n.rd,n.tid??null)),'기사 댓글이 구단 지정 반응을 쓰지 않음');
   const row=G.retNos.find(r=>r.disc); ok(row.rw===60&&row.d===G.day,'결번 기록에 기준·날짜가 없음'); const fb=__src1122('src/ui/media/12_fanboard.js'); ok(fb.includes("retDiscComments('rd'+r.y+':'+r.no,rd,me)")&&fb.includes("w.k==='영구결번'&&w.x&&w.x.disc"),'팬 게시판에 우리·AI 구단 지정 결번 글이 없음');
   ok(/x:\{disc:true,p:p\.name,n:no/.test(aiRetireNumbers.toString())||aiRetireNumbers.toString().includes('x:{disc:true,p:p.name,n:no'),'AI 구단 지정 리그 소식에 반응용 기록이 없음'); });
+/* 12-05u cafe UI: tryout candidate card, abroad-intent draft tag, inbox rows (display only) */
+T('[12-05u 트라이아웃 카드] 능력 3 이상 프로 스카우트가 없어도 트라이아웃 후보 카드는 목록과 같은 추정으로 세부 능력을 보인다(주 난수·상태 그대로)',()=>{ fresh(); for(const s of G.scouts||[])if(s.role==='pro')s.skill=1;
+  const y=G.year; G.day=tryAnnD(y); tryAnnounce(y); const T0=G.tryout, p=T0.ids.map(i=>G.players[i]).find(q=>q&&q.team==null&&tryKindOf(q)==='indie'); ok(!!p,'준비 실패: 독립리그 후보 없음');
+  const base=scoutReport; ok(base(p).unseen&&!(base(p).tools||[]).length,'준비 실패: 일반 평가가 이미 있음');
+  const src=__p2s1203('src/ui/market/45_tryout.js','function tryRep(','function tryRows(')+'\\n'+__p2s1203('src/ui/market/45_tryout.js','{ const SR0=scoutReport;',null);
+  let sr=eval('(function(){ let scoutReport=base; '+src+'; return [scoutReport,tryRep]; })()'); const tryRep=sr[1]; sr=sr[0];
+  const S=JSON.stringify(G), r0=__rngCalls(), a=sr(p), b=sr(p); ok(__rngCalls()===r0,'주 난수를 부름'); ok(JSON.stringify(G)===S,'게임 상태가 바뀜');
+  ok(!a.unseen&&(a.tools||[]).length===Object.keys(p.r).length,'세부 능력이 비어 있음: '+JSON.stringify(a.tools)); ok(JSON.stringify(a)===JSON.stringify(b),'볼 때마다 값이 다름');
+  const e=tryEst(p,G.user), t=tryRep(p,e); ok(a.cur===t.cur&&a.ofp===t.ofp,'목록 추정과 다름: '+a.cur+'/'+a.ofp+' vs '+t.cur+'/'+t.ofp); ok(a.tools.every(x=>x.cur>=20&&x.cur<=80&&x.fut>=x.cur),'능력 범위 밖');
+  ok(!(a.notes||[]).some(n=>n.includes('평가가 없습니다')),'평가 없음 문구가 남음');
+  const q=G.players[Object.keys(G.players).find(k=>G.players[k].team===otherT())]; ok(JSON.stringify(sr(q))===JSON.stringify(base(q)),'트라이아웃 밖 선수 평가가 바뀜'); });
+T('[12-05u 해외 진출 의사] 미국 제안을 받은 드래프트 대상은 보드·카드에 해외 진출 의사와 미국행 가능성(규칙: 8/20 잔류 30%)을 보이고, 잔류·지난해·지명된 선수는 표시하지 않는다',()=>{ fresh();
+  const C=(G.draftClass||[]).map(i=>G.players[i]).filter(q=>q&&q.prospect); ok(C.length>=3,'준비 실패: 드래프트 대상 없음'); G.day=KD(7,12);
+  const ui=eval('(function(){ const esc=x=>String(x==null?"":x); '+__w1202Src('src/ui/draft/31_draft_board.js',['dUsInfo','dUsTag','dUsLine'])+'; return {dUsInfo,dUsTag,dUsLine}; })()');
+  const [a,b,c]=C; a.usOff={club:'LA',bonus:150,y:G.year}; b.usOff={club:'NY',bonus:90,y:G.year}; b.usStay=true; c.usOff={club:'SF',bonus:90,y:G.year-1};
+  const S=JSON.stringify(G), r0=__rngCalls(); const ta=ui.dUsTag(a), tb=ui.dUsTag(b), tc=ui.dUsTag(c), line=ui.dUsLine(C.map(p=>({p})));
+  ok(__rngCalls()===r0&&JSON.stringify(G)===S,'표시가 난수나 상태를 바꿈'); ok(Math.round((1-US_HS.stay)*100)===70,'규칙 상수가 바뀜: '+US_HS.stay);
+  ok(ta.includes('해외 진출 의사 70%')&&ui.dUsInfo(a).txt.includes('8월 20일'),'제안 받은 선수 표시 없음: '+ta); ok(tb.includes('미국 제안 거절')&&!tb.includes('70%'),'잔류 결정 표시 틀림: '+tb); ok(tc==='','지난해 제안이 보임');
+  ok(line.includes(a.name)&&!line.includes(b.name)&&line.includes('1명'),'보드 요약 줄 틀림: '+line);
+  a.prospect=false; ok(ui.dUsTag(a)==='','드래프트 대상이 아닌데 표시'); });
+T('[12-05u 소식함 옵션 칸] 소식 줄은 목록 폭을 다 쓰고, 옵션 버튼 자리는 첫 머리 줄에만 둔다(태블릿 오른쪽 빈 띠)',()=>{ const css=__src1122('src/css/inbox/13_inbox.css'), js=__src1122('src/ui/media/19_inbox.js');
+  const rules=css.split('}').map(x=>x.trim()).filter(x=>x.includes('padding-right')&&x.includes('ibx')); const bad=rules.filter(x=>{ const sel=x.split('{')[0], v=(x.split('padding-right:')[1]||'').trim(); return v!=='0'&&!/ibx-pinh|button\\.ibx-day|\\.ibx-opt/.test(sel.split(',').pop()); });
+  ok(!bad.length,'머리 줄 밖에 오른쪽 여백: '+bad.join(' | ')); ok(/\\.ibx-lw>\\.ibx-list \\.ibr\\{width:100%/.test(css),'소식 줄 전체 폭 규칙 없음'); ok(js.includes('function ibOptPad(')&&css.includes('var(--ibx-opt-w,84px)'),'옵션 폭 맞춤 없음'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
