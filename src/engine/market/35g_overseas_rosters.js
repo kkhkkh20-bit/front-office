@@ -142,7 +142,7 @@ function ovrSeasonEnd(){
       // A newly demoted spotlight already closed this year in its original loop.
       if(e.ovrY===G.year){delete e.ovrY;ovrRenewContract(e);delete e.fa;active.push(e);continue;}
       delete e.ovrY;
-      const l=e.cu?.y===G.year?ovrObserved(e,1):ovrLine(e,G.year,1);delete e.cu;delete e.osf;delete e.osn;
+      const l=e.cu?.y===G.year?ovrObserved(e,1):ovrLine(e,G.year,1);delete e.cu;delete e.osf;delete e.osn;delete e.ose;
       if(!e.L.some(h=>ovrLineKey(h)===ovrLineKey(l)))e.L.push(l);ovrKeepLines(e);wpsWatchLog(e,l);
       if(e.ct)e.ct.y--;
       const retire=e.a>=40?1:e.a>=38?.55:e.a>=36?.2:0;
@@ -202,16 +202,19 @@ function ovrOpportunityWeek(){
 /* Midseason compact-world stints conserve already observed statistics. A new
    projection is generated once on the actual move, never on a screen read. */
 const ovrLineKey=l=>[l.y,ovlKey(l.l||l.lvl),l.c??'',l.stint??0].join(':');
-function ovrObserved(e,f=ovlFrac(G.year)){if(!e?.cu||e.cu.y!==G.year)return null;return ovsPart(e.cu,clamp(f-(e.osf??0),0,1));}
+/* 12-05 review #83: a released player's stint ends at release (e.ose, season fraction): nothing accrues while he is unsigned, and the next club's stint starts at signing (ovrMove clears it) */
+function ovrObserved(e,f=ovlFrac(G.year)){if(!e?.cu||e.cu.y!==G.year)return null;const end=e.ose!=null?Math.min(f,e.ose):f;return ovsPart(e.cu,clamp(end-(e.osf??0),0,1));}
 function ovrKeepLines(e){const min=G.year-OVR.keep+1,kept=e.L.filter(l=>l.y>=min);ovqKeepMlbProof(e,kept);e.L=kept;}
 function ovrSaveObserved(e,f=ovlFrac(G.year)){
   const raw=ovrObserved(e,f);if(!raw||!((raw.pa||0)+(raw.outs||0)))return null;const L={...raw,stint:e.osn??0};delete L.live;
   const key=ovrLineKey(L),i=e.L.findIndex(l=>ovrLineKey(l)===key);if(i<0)e.L.push(L);else e.L[i]=L;ovrKeepLines(e);wpsWatchLog(e,L);return L;
 }
-function ovrCanMove(e,lg,c){return !!(!WORLD_BUILD&&G.ovr&&e&&e.r&&!e.ret&&!e.out&&OVL_C[lg]?.[c]&&!(e.lg===lg&&e.c===c)&&(lg===e.lg||['MLB','AAA'].includes(lg)&&['MLB','AAA'].includes(e.lg)));}
+/* 12-05 review #82: a player in DFA waivers (e.dfa) moves only through the waiver resolution (35l r40Resolve sets OVR_WAIVER_MOVE), never by a promotion, swap or trade */
+let OVR_WAIVER_MOVE=0;
+function ovrCanMove(e,lg,c){return !!(!WORLD_BUILD&&G.ovr&&e&&e.r&&!e.ret&&!e.out&&(!e.dfa||OVR_WAIVER_MOVE>0)&&OVL_C[lg]?.[c]&&!(e.lg===lg&&e.c===c)&&(lg===e.lg||['MLB','AAA'].includes(lg)&&['MLB','AAA'].includes(e.lg)));}
 function ovrMove(e,lg,c,why){
   if(!ovrCanMove(e,lg,c))return false;
-  const from=e.lg,fc=e.c,f=ovlFrac(G.year);ovrSaveObserved(e,f);e.osf=f;e.osn=(e.osn||0)+1;e.lg=lg;e.c=c;delete e.kop;
+  const from=e.lg,fc=e.c,f=ovlFrac(G.year);ovrSaveObserved(e,f);e.osf=f;delete e.ose;e.osn=(e.osn||0)+1;e.lg=lg;e.c=c;delete e.kop;
   if(from==='AAA'&&lg==='MLB'&&e.ct?.mi){e.ct={y:Math.max(1,e.ct.y||1),amt:Math.max(74,e.ct.amt||0)};e.mlbContract={y:G.year,lg:'MLB',c,kind:'40인 명단 승격'};delete e.mlbRelease;}
   else if(from==='MLB'&&lg==='AAA'&&e.ct?.y>0){e.mlbContract={y:G.year,lg:'MLB',c:fc,kind:'옵션 강등 · 보장계약 유지'};}
   e.cu=withRng(rngHash('ovr-move-line',e.i,G.year,G.day,lg,c,e.osn),()=>ovrLine(e,G.year,1));e.cu.stint=e.osn;
@@ -228,7 +231,7 @@ function ovrYearLine(e,y,lg,endedOnly=false){
 /* Coaches choose actual roles; the UI exposes the resulting names/order only,
    with the same restricted scouting grades as every other overseas card. */
 function ovrLineupPeople(lg,c,base){
-  const out=base?base.slice():[...(G.wps?.L||[]),...ovrAll()].filter(e=>!e.ret&&!e.out&&e.lg===lg&&e.c===c),ids=new Set(out.map(e=>String(e.i)));
+  const out=base?base.slice():[...(G.wps?.L||[]),...ovrAll()].filter(e=>!e.ret&&!e.out&&!e.dfa&&!e.fa&&e.lg===lg&&e.c===c), /* 12-05 review #80/#82: a released free agent (e.fa, 35l r40Release) or a player in DFA waivers keeps his club for history but is off the active roster: no lineup, rotation or bullpen */ids=new Set(out.map(e=>String(e.i)));
   for(const a of G.abroad||[]){if(a.back||a.end!=null||ovlKey(a.lg)!==lg||a.ci!==c||ids.has(String(a.id)))continue;let p=G.players[a.id]||a.fr;if(!p&&a.pj)try{p=JSON.parse(a.pj);}catch(x){}if(!p?.r)continue;out.push({i:a.id,n:a.name,P:a.isP?1:0,r:p.r,ps:p.pos,ro:p.role||(p.r.sta>=48?'SP':'RP')});ids.add(String(a.id));}return out;
 }
 function ovrDeriveLineup(lg,c,base){
@@ -243,7 +246,7 @@ function ovrLineupsUpdate(){if(WORLD_BUILD||!G.ovr)return 0;G.ovr.lineups=Object
 function ovrLifecycleWeek(){
   const S=G?.ovr;if(WORLD_BUILD||!S)return 0;const week=G.year+':'+Math.floor(G.day/7);if(S.lifeWeek===week)return 0;S.lifeWeek=week;let n=0;const f=ovlFrac(G.year);
   if(f>=.12&&f<=.92){
-    const movable=e=>!e.ret&&!e.out&&!ovrOpportunityActive(e)&&e.ct?.y>0;
+    const movable=e=>!e.ret&&!e.out&&!e.dfa&&!e.fa&&!ovrOpportunityActive(e)&&e.ct?.y>0; /* 12-05 review #82: not during DFA waivers */
     for(let c=0;c<OVL_C.MLB.length;c++){
       if(withRng(rngHash('ovr-affiliate-week',week,c),()=>R())>=.45)continue; /* owner 12-01 '트리플A·메이저 연계가 잘': .2 → .45, 강등 기준 ERA 5.5→5.0 · OPS .660→.690 */
       const people=[...(G.wps?.L||[]),...ovrAll()],down=people.filter(e=>e.lg==='MLB'&&e.c===c&&movable(e)).filter(e=>{const h=ovrObserved(e);return h&&(e.P?h.outs>=30&&h.er*27/Math.max(1,h.outs)>=5.0:h.pa>=45&&bRate(wpsH(h,false)).ops<.69);}).sort((a,b)=>wpsOvr(a)-wpsOvr(b)||a.i-b.i);

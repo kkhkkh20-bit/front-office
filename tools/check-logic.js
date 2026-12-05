@@ -15054,9 +15054,9 @@ T('[12-04 선발 유지] 감독은 어제 선발진을 쉽게 바꾸지 않고, 
   const y=G.year, reset=()=>{ _rkD=null; }; const gs=(p,n,outs,er)=>{ p.gl={y,g:[]}; for(let i=0;i<n;i++)p.gl.g.push([G.day-5*(n-i),25,outs,5,2,6,1,er,er,0,0,1]); }; const clear=p=>{ p.hist=(p.hist||[]).filter(h=>h.y<y-1); p.gl={y,g:[]}; delete p.roleProm; p.rAdj=0; if(G.prole)delete G.prole[p.id]; if(G.rplan)delete G.rplan[p.id]; if(G.bprole)delete G.bprole[p.id]; };
   const r0=__rngCalls();
   for(const tid of [G.teams.find(t=>t.id!==G.user).id,G.user]){ const P=playersOf(tid).filter(p=>p.isP&&healthy(p)&&p.e1); for(const p of P)clear(p); reset(); roleSync(tid); reset();
-    const d0=depth(tid), s=d0.sp[d0.sp.length-1], r=d0.pen.find(q=>q!==s&&!d0.sp.includes(q)); ok(s&&r&&d0.sp.length>=5,'준비 실패 '+tid);
+    const d0=depth(tid), spf=q=>spV(q)+roleBias(tid,q)+roleKeepSP(q)+polBonus(tid,q,teamLean(tid))+rpB(tid,q,'SP')-rpB(tid,q,'RP'), s=[...d0.sp].sort((a,b)=>spf(a)-spf(b))[0], r=d0.pen.find(q=>q!==s&&!d0.sp.includes(q)&&!roleKeepSP(q))||d0.pen.find(q=>q!==s&&!d0.sp.includes(q)); /* 12-05 old->new: s is the weakest member of the five without the hold (was the last in order, who can be held there by the hold alone), and r a reliever without a relief/closer record two seasons back (clear() keeps those) */ ok(s&&r&&d0.sp.length>=5,'준비 실패 '+tid);
     ok(team(tid).spO&&team(tid).spO.ids.includes(s.id),'준비: 어제 선발진 기억 없음 '+tid); for(const q of d0.sp)if(q!==s)gs(q,3,18,1); /* the other starters pitch well (full hold) so s is the one place in play */
-    const c0={...r.r}, a0=r.age; for(const k of ['stf','ctl','sta'])r.r[k]=s.r[k]; r.age=s.age; r.r.stf=s.r.stf+2; reset();
+    { const oth=d0.pen.filter(q=>q!==r&&!d0.sp.includes(q)&&healthy(q)), mx=oth.length?Math.max(...oth.map(spf)):-1e9; for(let i=0;i<40&&spf(s)<=mx+.5;i++){ s.r.stf++; s.r.ctl++; } } /* 12-05 old->new: s must beat every other arm outside the five, so r is the only challenger (a better reliever kept out by the hold made the no-memory control pick him instead of r) */ const c0={...r.r}, a0=r.age; for(const k of ['stf','ctl','sta'])r.r[k]=s.r[k]; r.age=s.age; r.r.stf=s.r.stf+2; reset();
     ok(depth(tid).sp.includes(s)&&!depth(tid).sp.includes(r),'조금 나은 계투 하나에 선발이 바로 밀림(유지 없음) '+tid);
     { const sv=team(tid).spO; delete team(tid).spO; reset(); ok(depth(tid).sp.includes(r),'대조 실패: 기억이 없으면 나은 투수가 선발 '+tid); team(tid).spO=sv; reset(); }
     r.r.stf=s.r.stf+12; r.r.ctl=s.r.ctl+12; reset(); ok(depth(tid).sp.includes(r)&&!depth(tid).sp.includes(s),'분명히 나은 투수도 선발에 못 듦 '+tid);
@@ -15244,6 +15244,24 @@ T('[12-05 타순·수비 성향] 감독 성향(빅볼·스몰볼·작전·중간
   /* a defense-first manager does not move a 95 glove with no experience to SS over a real shortstop */
   const t=G.teams[0], m=mgrOf(t.id), sv=m.dfn; m.dfn=90; const d=depth(t.id), lf=d.ln.LF, ss=d.ln.SS; if(lf&&ss&&lf!==ss){ const keep=JSON.stringify({r:lf.r,pexp:lf.pexp}); lf.r.def=95; lf.pexp={LF:100}; _pvC.clear(); const ln=makeLineup(t.id); ok(ln.SS!==lf,'수비 95 좌익수를 경험 없는 유격수로'); const o=JSON.parse(keep); lf.r=o.r; if(o.pexp)lf.pexp=o.pexp; else delete lf.pexp; _pvC.clear(); } m.dfn=sv;
   ok(__rngCalls()===r1,'주 난수'); });
+T('[12-05 해외 방출·DFA 라인업] 방출돼 자유계약이 된 선수와 웨이버(DFA) 중인 선수는 원소속 구단 타순·선발진·불펜에서 빠지고(저장된 라인업도), 기록상 소속은 그대로, 주 난수 없음 [해외]',()=>{ fresh(); r40Week(); G.day=KD(6,10); ovrLineupsUpdate(); const r0=__rngState(); const c=0;
+  const L0=ovrClubLineup('MLB',c), b0=L0.batting[0], r1=L0.rotation[0]; ok(b0&&r1,'준비: 타순·선발'); const P=r40People(), e=P.find(x=>x.i===b0.id), s=P.find(x=>x.i===r1.id); ok(e&&s,'준비: 선수');
+  r40Release(e,'시험'); ok(e.fa===1&&e.c===c,'방출 뒤 기록상 소속 유지');
+  const ids=L=>[...L.batting,...L.rotation,...L.bullpen].map(x=>x.id); const L1=ovrClubLineup('MLB',c); ok(!ids(L1).includes(e.i),'방출 선수가 타순에 남음'); ok(L1.batting.length>=8,'대체 타자 '+L1.batting.length);
+  ok(r40Dfa(s,'시험'),'DFA'); const L2=ovrClubLineup('MLB',c); ok(!ids(L2).includes(s.i)&&!ids(L2).includes(e.i),'DFA 선수가 선발진에 남음'); const nSP=ovrLineupPeople('MLB',c).filter(x=>x.P&&x.ro==='SP').length; ok(L2.rotation.length===Math.min(5,nSP),'선발진 '+L2.rotation.length+'/'+nSP);
+  ovrLineupsUpdate(); ok(!ids(G.ovr.lineups['MLB:'+c]).includes(s.i),'저장 라인업에 DFA 선수'); ok(!r40Active(c).has(e.i)&&!r40Active(c).has(s.i),'26인과 다름'); ok(__rngState()===r0,'주 난수'); });
+T('[12-05 해외 DFA 승격 금지] 웨이버(DFA) 중인 트리플A 선수는 웨이버가 끝날 때까지 승격·맞교환·트레이드로 옮길 수 없고, 웨이버 처리(클레임 이적)는 그대로 되며, DFA가 아닌 선수의 승격은 그대로 된다 [해외]',()=>{ fresh(); r40Week(); G.day=KD(6,10); const r0=__rngState(); const P=r40People();
+  const u=P.find(x=>x.lg==='AAA'&&!r40Free(x)&&x.r&&P.some(d=>d.lg==='MLB'&&d.c===x.c&&!r40Free(d)&&ovrRole(d)===ovrRole(x))); ok(u,'준비'); const d=P.find(x=>x.lg==='MLB'&&x.c===u.c&&!r40Free(x)&&ovrRole(x)===ovrRole(u));
+  ok(r40Dfa(u,'시험'),'DFA'); ok(!ovrCanMove(u,'MLB',u.c),'DFA 선수 승격 가능'); ok(!ovrSwap(d,u,'시험 승격')&&u.lg==='AAA'&&d.lg==='MLB','DFA 선수가 같은 날 승격');
+  const v=P.find(x=>x!==u&&x.lg==='AAA'&&x.c===u.c&&!r40Free(x)&&!x.dfa&&x.r); ok(v&&ovrCanMove(v,'MLB',v.c),'DFA 아닌 선수 승격 막힘');
+  G.day+=7; r40Week(); ok(!u.dfa,'7일 뒤 웨이버 처리'); ok(__rngState()===r0,'주 난수'); });
+T('[12-05 해외 방출 기록] 방출된 미계약 선수는 소속이 없는 동안 타석·이닝이 쌓이지 않고, 새 구단과 계약하면 옛 구단 기록은 방출 때 그대로 남고 새 기록은 계약 뒤부터 쌓인다, 주 난수 없음 [해외]',()=>{ fresh(); r40Week(); G.day=KD(6,1); const r0=__rngState();
+  const P=r40People(), e=P.find(x=>x.lg==='MLB'&&!x.P&&!r40Free(x)&&!x.dfa&&(ovrObserved(x)?.pa||0)>=100); ok(e,'준비: 타석 있는 메이저 타자'); const c0=e.c, pa0=ovrObserved(e).pa;
+  r40Release(e,'시험'); ok(e.fa===1,'방출'); ok(ovrObserved(e).pa===pa0,'방출 당일 기록 '+ovrObserved(e).pa+'/'+pa0);
+  G.day+=28; ok(ovrObserved(e).pa===pa0,'미계약 28일 동안 타석이 쌓임 '+pa0+' -> '+ovrObserved(e).pa);
+  const c2=(c0+1)%OVL_C.AAA.length; ok(r40Relocate(e,'AAA',c2,'방출 뒤 마이너 계약'),'마이너 계약 이동'); delete e.fa; delete e.rel;
+  const old=e.L.filter(l=>l.y===G.year&&(l.l||l.lvl)==='MLB'); ok(old.reduce((n,l)=>n+(l.pa||0),0)===pa0,'옛 구단 기록 '+old.reduce((n,l)=>n+(l.pa||0),0)+'/'+pa0);
+  ok(!(ovrObserved(e)?.pa),'계약 당일 새 구단 기록'); G.day+=14; ok((ovrObserved(e)?.pa||0)>0,'계약 뒤 새 구단 기록이 쌓이지 않음'); ok(e.L.filter(l=>l.y===G.year&&(l.l||l.lvl)==='MLB').reduce((n,l)=>n+(l.pa||0),0)===pa0,'옛 구단 기록이 바뀜'); ok(__rngState()===r0,'주 난수'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

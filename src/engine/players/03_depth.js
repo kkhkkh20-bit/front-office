@@ -58,7 +58,7 @@ function makeLineup(tid,pool){
      position average grew with mf while the familiarity penalty did not. Credit above average at a foreign position now needs experience there
      (full at 50, none at 0); a below-average glove still costs in full. Off while the world is built */
   const gate=lnMgrOn(), dCred=(p,pos)=>{ const d=defAt(p,pos)-DAVG[pos]; if(!gate||d<=0||p.pos===pos)return d; return d*clamp((pexpOf(p)[pos]||0)/50,0,1); };
-  const mf=wD/.38; const SC=new Map(); for(const p of bats){ const o=(offV(p)+mgrForm(tid,p))*1.25, ex=promo(p)+pb(p)+rpB(tid,p,'B'); /* 12-05: this season's form (mgrForm) */ const m={}; for(const pos of ORDER)m[pos]=(pos==='DH'?o:o+dCred(p,pos)*DWR0[pos]*mf)+ex-fitPen(p,pos)+(typeof posAskB==='function'?posAskB(tid,p,pos):0); /* 단장 포지션 기용 건의를 감독이 받아들이면 그 자리 쪽으로 */ SC.set(p.id,m); }
+  const mf=wD/.38; const SC=new Map(); for(const p of bats){ const o=(offV(p)+mgrForm(tid,p))*1.25, ex=promo(p)+pb(p)+rpB(tid,p,'B')+youthB(tid,p,'B'); /* 12-05 youthB: out of the race, prospects play */ /* 12-05: this season's form (mgrForm) */ const m={}; for(const pos of ORDER)m[pos]=(pos==='DH'?o:o+dCred(p,pos)*DWR0[pos]*mf)+ex-fitPen(p,pos)+(typeof posAskB==='function'?posAskB(tid,p,pos):0); /* 단장 포지션 기용 건의를 감독이 받아들이면 그 자리 쪽으로 */ SC.set(p.id,m); }
   while(open.size){ let bp=null,bq=null,bs=-1e9;
     for(const pos of open){ if(pos==='DH'&&open.size>1)continue; for(const p of bats){ if(used.has(p.id))continue; const s=SC.get(p.id)[pos]; if(s>bs){bs=s;bp=pos;bq=p;} } }
     if(!bq)break; ln[bp]=bq; used.add(bq.id); open.delete(bp); }
@@ -132,17 +132,29 @@ function mgrForm0(tid,p){ const R=mgrFormRows(tid,p), n1=R.a.n, nF=R.f.n; let v=
     if(nF>=24)v+=(1-w1)*nF/(nF+300)*.5*gap(R.f.x,MF.pF); v=clamp(v,-5,4); }
   if(p.foreign&&p.team===tid)v+=clamp((p.sal||0)/1000,0,1.5)*2*(1-n1/(n1+(p.isP?150:120)));
   return v; }
-/* 확대 엔트리 첫 기회(11-17 드래프트 보정): 실제 KBO는 지명 선수 3분의 2가 1군 무대를 밟는다.
-   - KCI 논문 "신인 드래프트 이후 프로야구선수의 1군 지위 성취가능성과 프로 지위 유지가능성 분석": 2010~2013 지명 320명 8년 추적, 66%가 1군 경험
-   - yagoonara.com 드래프트 정리(확인 못 함): 2010~2020 지명 952명 중 607명(63.8%) 1군 데뷔, 1라운드 103명 중 98명(95.1%)
-   - 한겨레 김양희 칼럼(2021): 2020 지명 110명 중 46명이 약 1.7시즌 안에 1군, 2019 지명은 47명
-   게임은 1군 등록이 능력순이라 하위 지명은 1군을 거의 못 밟았다(지명 전체 약 32%). 확대 엔트리(9월) 동안 1군 경험이 없는 젊은 선수(지명·입단 6년 안, 26세 이하)에게
-   1군 자리 DEBUT_N개를 먼저 준다(entryManage). 1군에 한 번 서면 다음 후보와 바꾼다. 주전·선발·필승조·포수 2명은 건드리지 않는다. 모든 구단 같은 식.
-   (기용 점수에 가산 8을 더하는 첫 판은 2군 하위권과 차이가 커서 9월 1군 경험이 구단당 한 해 1명 늘어나는 데 그쳤다) */
+/* 9월 확대 엔트리(owner 12-05, replaces the 11-17 forced "첫 1군 기회" that filled every extra spot with rookies who rotated out after one game).
+   Nobody is obliged to register rookies; the expanded roster is for the pennant push.
+   - Clubs in the race fill the extra spots by value and need (bullpen arms first, a 3rd catcher, then the best bat: entryVal already counts a pinch
+     runner, prRoleV). At most one first call-up (debutDue) at a time; a first-look player who has not played within 10 days goes back down.
+     Real KBO: 2025 한화 2 pitchers + a catcher; 2023 LG 2 infielders, a catcher, 2 pitchers; 2024 한화 4 incl. one first call-up.
+   - Clubs out of the race (mathematically, or 8+ games behind 5th with under 20% of the season left), AI clubs in rebuild mode and a user club whose
+     manager pledged youth (mplOn('youth')) give prospects real experience once the standings are settled ("하위권팀은 순위 결정되면 아예 유망주들
+     경험치 먹이기도 해"): up to DEBUT_N young players (24 or younger, or debutDue) are called up and stay up, and they get starts (YOUTH_LB in the
+     lineup, YOUTH_SB in the rotation pick).
+   debutDue (1군 경험 없는 지명·입단 6년 안, 26세 이하) is unchanged. Same rule for every club, no RNG, off while the world is built. */
 const DEBUT_N=ENTRY_EXP; /* 확대 엔트리 인원만큼(KBO 9월 확대 5명) */
-const debutOn=()=>period()==='season'&&entryLimit()>=ENTRY_BASE+ENTRY_EXP;
+const debutOn=()=>!(WORLD_BUILD>0)&&period()==='season'&&entryLimit()>=ENTRY_BASE+ENTRY_EXP;
 function debutDue(p){ if(p.d1g||p.foreign||p.age>26||p.ys)return false; const y0=p.draft?p.draft.y:p.tryS?p.tryS.y:p.joinY; if(y0==null||G.year-y0>6)return false;
   if((p.hist||[]).some(h=>h.lvl==='1군'&&(h.g||0)>0)){ p.d1g=1; return false; } return true; }
+/* out of the postseason race: no way into the top 5 even winning out (win%, ties excluded, as psClinched), or 8+ games behind 5th with <20% left */
+function raceOut(tid){ const R=G.sea&&G.sea.rec; if(!R||!R[tid])return false; const teams=seaTeams(); if(teams.length<=5)return false; const N=seasonG(), gp=r=>r.w+r.l+(r.t||0), me=R[tid], left=Math.max(0,N-gp(me));
+  const hi=(me.w+left)/Math.max(1,me.w+me.l+left); const above=teams.filter(t=>{ const r=R[t.id]; if(t.id===tid||!r)return false; return r.w/Math.max(1,r.w+r.l+Math.max(0,N-gp(r)))>hi; }).length; if(above>=5)return true;
+  const pct=r=>r.w/Math.max(1,r.w+r.l), others=teams.filter(t=>t.id!==tid&&R[t.id]).map(t=>R[t.id]).sort((a,b)=>pct(b)-pct(a)), fifth=others[4]; if(!fifth)return false;
+  const gb=((fifth.w-me.w)+(me.l-fifth.l))/2; return left<N*.2&&gb>=8; }
+function youthOn(tid){ if(!debutOn())return false; const t=team(tid); return raceOut(tid)||(tid===G.user?mplOn('youth'):!!(t&&t.mode==='rebuild')); }
+const youthCand=p=>!p.isP?(p.age<=24||debutDue(p)):(p.age<=24||debutDue(p)); /* who counts as a prospect to look at */
+const YOUTH_LB=5, YOUTH_SB=4;
+function youthB(tid,p,k){ if(!p||p.foreign||p.age>24||!(p.pot>=ovr(p)+4)||!youthOn(tid))return 0; return k==='SP'?YOUTH_SB:YOUTH_LB; }
 function entryVal(tid,p,lean){ const f=p.sf&&p.sf.y===G.year?(p.sf.v+(p.sf.m||0))*.6:0; const yb=tid===G.user&&p.age<=24&&mplOn('youth')&&!p.e1&&(()=>{ const h=seasonTotalT(p,G.year,'퓨처스',tid); /* 이 구단 퓨처스 기록만(검수 11-09zx) */ return h&&(p.isP?h.outs>=30&&pRate(h).era<=3.8:h.pa>=40&&bRate(h).ops>=.76); })()?3:0; return yb+mgrForm(tid,p)*(p.isP?1:1-mgrDefW(tid)*.74)+(p.isP?(isSPr(p)?spV(p)+2:penV(p)):offV(p)*(1-mgrDefW(tid)*.74)+p.r.def*mgrDefW(tid)*.74)+polBonus(tid,p,lean)+(p.roleProm&&rpromK(tid,p)?30:0)+f-(p.fat||0)/25+prRoleV(tid,p) }
 /* 대주자 요원(카페 11-24·구단주: 대주자로 뽑는 게 아니라 발 빠르고 어리고 기본기 있는 선수를 1군 벤치에 둔다). 27세 이하·주력 58 이상·수비 42 이상 야수에게
    1군 등록 점수를 더 준다(최대 약 6, 작전 성향 높은 감독일수록). 세계 만들기 중 없음, 난수 없음, 모든 구단 같은 규칙 */
@@ -189,14 +201,19 @@ function entryManage(tid,weekly,quiet){ if(!entryOn())return; if(psEntryOpen(tid
   for(let g=0;g<9&&ent.filter(p=>!p.isP&&healthy(p)).length<9;g++){ const c=PS.filter(p=>canUp(p)&&!p.isP).sort((a,b)=>v(b)-v(a))[0]; if(!c)break;
     if(ent.length>=lim){ const d=depth(tid); const out=ent.filter(p=>!p.isP&&!healthy(p)).sort((a,b)=>v(a)-v(b))[0]||ent.filter(p=>p.isP&&!d.sp.includes(p)&&!d.pen.slice(0,4).includes(p)).sort((a,b)=>v(a)-v(b))[0]; if(!out)break; out.e1=false; out.downDay=G.day; ent=ent.filter(p=>p!==out); moves.push(`${out.name} 말소(${healthy(out)?'야수 자리 확보':'부상'})`); }
     c.e1=true; c.upDay=G.day; ent.push(c); moves.push(`${c.name} 콜업(건강한 야수 9명 채우기${futLn(c)})`); }
-  while(ent.length<lim){ const np=ent.filter(p=>p.isP).length; const needP=np<Math.round(lim*.5); const pool=PS.filter(canUp);
-    const pool2=pool.filter(p=>shapeOk(ent,p,null)); const c=pool2.filter(p=>p.isP===needP).sort((a,b)=>v(b)-v(a))[0]||pool2.sort((a,b)=>v(b)-v(a))[0]||pool.sort((a,b)=>v(b)-v(a))[0]; if(!c)break; c.e1=true; c.upDay=G.day; ent.push(c); moves.push(`${c.name} 콜업(${c.isP?'투수':'야수'} 빈자리 보충${futLn(c)})`); }
-  if(debutOn()){ const due=PS.filter(p=>p.e1&&debutDue(p)).length; if(due<DEBUT_N){ const d=depth(tid); const core=new Set([...d.start,...d.sp,...d.pen.slice(0,4)].map(p=>p.id)); /* 확대 엔트리 첫 기회(위 DEBUT_N) */
-      const C=PS.filter(p=>canUp(p)&&debutDue(p)).sort((a,b)=>v(b)-v(a)).slice(0,DEBUT_N-due);
-      for(const c of C){ ent=PS.filter(p=>p.e1); const out=ent.filter(p=>!core.has(p.id)&&!debutDue(p)&&!cProt(p,c,ent)&&shapeOk(ent,c,p)&&G.day-(p.upDay||0)>=3).sort((a,b)=>v(a)-v(b))[0]; if(!out)break;
-        out.e1=false; out.downDay=G.day; c.e1=true; c.upDay=G.day; moves.push(`${out.name} 말소 · ${c.name} 콜업(확대 엔트리 첫 1군 기회${futLn(c)})`); } ent=PS.filter(p=>p.e1); } }
+  while(ent.length<lim){ const np=ent.filter(p=>p.isP).length; const xp=debutOn()&&!youthOn(tid); /* 12-05 expanded roster, in the race: by need (arms to 16, a 3rd catcher), at most one first call-up */
+    const needP=xp?np<16:np<Math.round(lim*.5), needC=xp&&!needP&&ent.filter(isC).length<3; const pool=PS.filter(p=>canUp(p)&&!(xp&&debutDue(p)&&ent.some(debutDue)));
+    const pool2=pool.filter(p=>shapeOk(ent,p,null)&&(!needC||isC(p))); const c=pool2.filter(p=>p.isP===needP).sort((a,b)=>v(b)-v(a))[0]||pool2.sort((a,b)=>v(b)-v(a))[0]||pool.sort((a,b)=>v(b)-v(a))[0]; if(!c)break; c.e1=true; c.upDay=G.day; ent.push(c); moves.push(`${c.name} 콜업(${c.isP?'투수':'야수'} 빈자리 보충${futLn(c)})`); }
+  if(debutOn()&&!WORLD_BUILD){ const yo=youthOn(tid), d=depth(tid), core=new Set([...d.start,...d.sp,...d.pen.slice(0,4)].map(p=>p.id)); /* 9월 확대 엔트리(위 DEBUT_N 설명) */
+    if(yo){ const isY=p=>p.e1&&!core.has(p.id)&&!p.foreign&&!p.ys&&youthCand(p); const due=PS.filter(isY).length; /* out of the race / rebuild: prospects up and staying */
+      const C=PS.filter(p=>canUp(p)&&!p.foreign&&youthCand(p)).sort((a,b)=>(b.pot-a.pot)||v(b)-v(a)).slice(0,Math.max(0,DEBUT_N-due));
+      for(const c of C){ ent=PS.filter(p=>p.e1); const out=ent.filter(p=>!core.has(p.id)&&!youthCand(p)&&!cProt(p,c,ent)&&shapeOk(ent,c,p)&&G.day-(p.upDay||0)>=3).sort((a,b)=>v(a)-v(b))[0]; if(!out)break;
+        out.e1=false; out.downDay=G.day; c.e1=true; c.upDay=G.day; moves.push(`${out.name} 말소 · ${c.name} 콜업(순위가 정해져 유망주 기회${futLn(c)})`); } }
+    else for(const p of PS.filter(q=>q.e1&&debutDue(q)&&!core.has(q.id)&&G.day-(q.upDay||0)>=10)){ /* contender: a first look who has not played in 10 days goes back down */
+      const c=PS.filter(q=>canUp(q)&&q.isP===p.isP&&!debutDue(q)&&shapeOk(PS.filter(z=>z.e1),q,p)).sort((a,b)=>v(b)-v(a))[0]; p.e1=false; p.downDay=G.day; moves.push(`${p.name} 말소(첫 1군 기회, 10일 동안 출전 없음)`); if(c){ c.e1=true; c.upDay=G.day; moves.push(`${c.name} 콜업(확대 엔트리${futLn(c)})`); } }
+    ent=PS.filter(p=>p.e1); }
   if(weekly){ const d=depth(tid); const core=new Set([...d.start,...d.sp,...d.pen.slice(0,4)].map(p=>p.id));
-    for(const isP of [false,true]){ const out=ent.filter(p=>p.isP===isP&&!core.has(p.id)&&G.day-(p.upDay||0)>=7&&!(isC(p)&&cN(ent)<=2)&&!(debutOn()&&debutDue(p))).sort((a,b)=>v(a)-v(b))[0]; const inn=PS.filter(p=>canUp(p)&&p.isP===isP&&(!out||shapeOk(ent,p,out))).sort((a,b)=>v(b)-v(a))[0];
+    for(const isP of [false,true]){ const out=ent.filter(p=>p.isP===isP&&!core.has(p.id)&&G.day-(p.upDay||0)>=7&&!(isC(p)&&cN(ent)<=2)&&!(youthOn(tid)&&youthCand(p))).sort((a,b)=>v(a)-v(b))[0]; const inn=PS.filter(p=>canUp(p)&&p.isP===isP&&(!out||shapeOk(ent,p,out))).sort((a,b)=>v(b)-v(a))[0];
       if(out&&inn&&v(inn)>v(out)+2.5){ out.e1=false; out.downDay=G.day; inn.e1=true; inn.upDay=G.day; moves.push(`${out.name} 말소(주전·필승조 밖, 최근 1주 넘게 쓰임 적음) · ${inn.name} 콜업(2군에서 더 나은 선수${futLn(inn)})`); } } }
   entryRecall(tid,PS,v,moves); entryShapeFix(tid,PS,v,moves);
   /* 포수는 1군에 2명 이상: 주전이 지치면 쉬게 할 백업이 있어야 한다(카페 피드백 11-08: 백업 포수를 2군으로 내려 지친 주전이 계속 나옴) */
@@ -223,7 +240,7 @@ function entryRecall(tid,PS,v,moves){ if(WORLD_BUILD>0||period()!=='season')retu
   for(const isP of [false,true]){ const C=PS.filter(p=>p.isP===isP&&canUp(p)); if(!C.length)continue; const c=C.sort((a,b)=>v(b)-v(a))[0];
     const ent=PS.filter(p=>p.e1), d=depth(tid), coreL=isP?[...d.sp,...d.pen.slice(0,4)]:d.start, core=new Set([...d.start,...d.sp,...d.pen.slice(0,4)].map(p=>p.id));
     const reg=coreL.filter(p=>p.e1&&healthy(p)); if(!reg.length||v(c)<=Math.min(...reg.map(v)))continue; /* not regular-calibre: leave it to the weekly swap */
-    const out=ent.filter(p=>p.isP===isP&&!core.has(p.id)&&!cProt(p,c,ent)&&shapeOk(ent,c,p)&&!(debutOn()&&debutDue(p))).sort((a,b)=>v(a)-v(b))[0];
+    const out=ent.filter(p=>p.isP===isP&&!core.has(p.id)&&!cProt(p,c,ent)&&shapeOk(ent,c,p)&&!(youthOn(tid)&&youthCand(p))).sort((a,b)=>v(a)-v(b))[0];
     if(!out||!(v(c)>v(out)+RECALL_GAP))continue;
     out.e1=false; out.downDay=G.day; c.e1=true; c.upDay=G.day; n++; moves.push(`${out.name} 말소 · ${c.name} 콜업(주축 복귀${futLn(c)})`); }
   return n; }
@@ -294,13 +311,13 @@ function depth(tid,rotation=spRotationSize(tid)){
   const bat=by(act.filter(p=>!p.isP&&healthy(p)&&!startIds.has(p.id)),p=>ovr(p)+pb(p));
   const futB0=by(ps.filter(p=>!p.isP&&healthy(p)&&!actIds.has(p.id)),ovr), futP0=by(ps.filter(p=>p.isP&&healthy(p)&&!actIds.has(p.id)),ovr);
   const pit=act.filter(p=>p.isP&&healthy(p));
-  const spF=p=>spV(p)+roleBias(tid,p)+roleKeepSP(p)+pb(p)+rpB(tid,p,'SP')-rpB(tid,p,'RP'), inc=spIncumbents(tid), spS=inc?p=>spF(p)+spHold(tid,p,inc):spF, selected=[...by(pit.filter(p=>rpPlanOf(tid,p)!=='rp'),spS),...by(pit.filter(p=>rpPlanOf(tid,p)==='rp'),spS)].slice(0,rotation===6?6:5), spN=p=>spF(p)-spAskB(tid,p), sp=[...spOrder(tid,selected.filter(p=>rpPlanOf(tid,p)!=='rp'),spN),...selected.filter(p=>rpPlanOf(tid,p)==='rp')]; /* Requests affect membership in the selected five/six; order keeps the existing manager evaluation and stability rules. Cup exports explicitly request five. */ /* 계투로 정한 투수는 선발 자리가 남을 때만(검수 11-08: 계투 요청을 받아들였는데 선발 등판) */ /* 보직 저장은 roleSync에서만: 화면 조회가 보직·부하 한도를 바꾸지 않게(검수 11-09zh) */
+  const spF=p=>spV(p)+roleBias(tid,p)+roleKeepSP(p)+pb(p)+rpB(tid,p,'SP')-rpB(tid,p,'RP')+youthB(tid,p,'SP'), inc=spIncumbents(tid), spS=inc?p=>spF(p)+spHold(tid,p,inc)-spDrop(tid,p):spF, selected=[...by(pit.filter(p=>rpPlanOf(tid,p)!=='rp'),spS),...by(pit.filter(p=>rpPlanOf(tid,p)==='rp'),spS)].slice(0,rotation===6?6:5), spN=p=>spF(p)-spAskB(tid,p), sp=[...spOrder(tid,selected.filter(p=>rpPlanOf(tid,p)!=='rp'),spN),...selected.filter(p=>rpPlanOf(tid,p)==='rp')]; /* Requests affect membership in the selected five/six; order keeps the existing manager evaluation and stability rules. Cup exports explicitly request five. */ /* 계투로 정한 투수는 선발 자리가 남을 때만(검수 11-08: 계투 요청을 받아들였는데 선발 등판) */ /* 보직 저장은 roleSync에서만: 화면 조회가 보직·부하 한도를 바꾸지 않게(검수 11-09zh) */
   const rest=penArrange(tid,by(pit.filter(p=>!sp.includes(p)),p=>penV(p)+roleKeepPen(p)+pb(p)*.6+rpB(tid,p,'RP'))); /* 단장이 정한 불펜 역할(마무리·필승조·추격조·롱릴리프) 순서 반영 */ /* 감독이 받아들인 역할 약속(61_contract_terms mgrUseAsk) */
   const start=ORDER.filter(k=>ln[k]).map(k=>ln[k]);
   const on=entryOn();
   return {ln,start,bench:on?bat:bat.slice(0,5),futB:on?futB0:bat.slice(5).concat(futB0),sp,pen:on?rest:rest.slice(0,7),futP:on?futP0:rest.slice(7).concat(futP0),inj:ps.filter(p=>!healthy(p))};
 }
-function roleSync(tid){ const d=depth(tid); for(const p of actOf(tid))if(p.isP&&healthy(p))p.role=d.sp.includes(p)?'SP':'RP'; const t=team(tid); if(t){ const ids=d.sp.map(p=>p.id), aw=spAwayNext(tid,t.spO,ids), j=spJoinNext(t.spO,ids); t.spO={y:G.year,ids}; if(aw)t.spO.away=aw; if(j)t.spO.j=j; } /* 선발 순번 기억(spOrder) */ return d; }
+function roleSync(tid){ const d=depth(tid); for(const p of actOf(tid))if(p.isP&&healthy(p))p.role=d.sp.includes(p)?'SP':'RP'; const t=team(tid); if(t){ const ids=d.sp.map(p=>p.id), aw=spAwayNext(tid,t.spO,ids), j=spJoinNext(t.spO,ids), dr=spDropNext(tid,t.spO,ids); t.spO={y:G.year,ids}; if(aw)t.spO.away=aw; if(j)t.spO.j=j; if(dr)t.spO.dr=dr; } /* 선발 순번 기억(spOrder) */ return d; }
 /* 전력 예상용 전력(사용자 11-11): 시즌 준비 기간에는 AI 구단이 외국인을 아직 다 채우지 않아 우리 예상 순위가 높게 나왔다.
    정규시즌·포스트시즌이 아니면 일반 외국인(fMaxYB)·아시아쿼터(1명) 빈자리를 채운다고 보고 한 자리마다 FSLOT_V를 더한다.
    FSLOT_V: 개막일 구단별 '외국인 4명 있을 때 - 뺐을 때' 전력 차이 평균 약 1.8(0.8~2.9, 시드 3개 30구단) ÷ 4 */
