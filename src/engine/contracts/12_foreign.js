@@ -266,7 +266,11 @@ function fNeed(tid){ const fs=fStayOf(tid); const yb=fs.filter(x=>x.foreign==='�
   if(tid!==ME()&&period()!=='season'&&period()!=='post'&&yb.length>=fMaxYB(tid)&&team(tid).cash>-2000){ const w=yb.slice().sort((a,b)=>ovr(a)-ovr(b))[0]; if(w&&ovr(w)<54)return {kind:'용병',isP:w.isP,up:w.id,upO:ovr(w)}; }
   return null; }
 /* 후보 점수: 자기 추정과 몸값만 본다. 예전에는 우리 관찰 후보에 +2점을 얹어 관찰할수록 후보를 먼저 빼앗겼다(해외 활성화 1-2: AI 관찰은 우리에게 같은 효과가 없어 한쪽만이었다) */
-function fScoreBy(tid,q){ return fAiEst(tid,q)-q.ask/(fAiHard()?800:600); } /* owner 11-26: hard AI pays more readily for a better foreign player */
+function fScoreBy(tid,q){ return fAiEst(tid,q)-q.ask/(fAiHard()?800:600)+fPosNeed(tid,q); } /* owner 11-26: hard AI pays more readily for a better foreign player */
+/* Owner 12-05 (positional holes): a batter who plays a premium spot (C, SS, 2B, CF, 3B) where the club's current starter is weak scores up to +4
+   (when a position dries up league-wide, clubs look abroad for it). Same for every club and our delegated pick; no RNG; off while the world is built */
+const F_POS_NEED=new Set(['C','SS','2B','CF','3B']);
+function fPosNeed(tid,q){ if(WORLD_BUILD||!q||q.isP||!F_POS_NEED.has(q.pos)||tid==null)return 0; let d=null; try{ d=mktDepth(tid); }catch(e){ return 0; } const s=d&&d.ln&&d.ln[q.pos]; const cur=s&&s.id!==q.id?posScore(s,q.pos):40; return clamp((50-cur)*.5,0,4)*clamp((fAiEst(tid,q)-cur)/4,0,1); } /* the gain is judged on the club's own estimate of the candidate, not his true ratings */
 /* AI 구단의 외국인 후보 평가: 계약 전 후보는 우리 화면과 같은 종합 추정(fCandEst: 스카우트 툴 평가 + 지난 리그 기록 해석 + 조사 전 흐림)을 자기 정보 수준으로 본다.
    KBO 소속 선수는 우리처럼 현재 능력이 공개돼 있으니 그대로 본다(구단마다 약간의 취향 차이) */
 /* Owner 11-26: on hard, AI clubs judge foreign players by their true ability (same omniscience as G.aiTruth for potential). Off in world build and before the first processed day, so the start world is unchanged. Scouting exclusivity (fKnows) is kept. */

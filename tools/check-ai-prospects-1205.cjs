@@ -35,10 +35,11 @@ const step=()=>{ G.live=null; G.res=null; G.stops=[]; G.matchAwait=null;
 const U=()=>G.user, P=id=>G.players[id], tv=p=>{ try{ return trueVal(p); }catch(e){ return 0; } };
 const pro=p=>p&&!p.foreign&&!p.prospect&&!p.retired&&p.team!=null&&(p.joinY==null||p.joinY<=G.year);
 const r2=x=>Math.round(x*100)/100;
-const errs=[], dev=[], reach={}, cohort={}, snaps=[], trades=[], probes=[], drafts={}, seenTr=new WeakSet(); let topSet=new Set(), potCut=99;
+const errs=[], holes=[], dev=[], reach={}, cohort={}, snaps=[], trades=[], probes=[], drafts={}, seenTr=new WeakSet(); let topSet=new Set(), potCut=99;
 const topNow=()=>{ const L=Object.values(G.players).filter(p=>pro(p)&&p.age<=23).sort((a,b)=>b.pot-a.pot||a.id-b.id).slice(0,POT_TOP); topSet=new Set(L.map(p=>p.id)); potCut=L.length?L[L.length-1].pot:99; return L; };
 const opening=()=>{ const L=topNow(); for(const p of L){ if(p.team===U())continue; if(!cohort[p.id])cohort[p.id]={id:p.id,y:G.year,age:p.age,o:r2(ovr(p)),pot:r2(p.pot),tid:p.team,isP:!!p.isP}; }
-  snaps.push({y:G.year,cut:r2(potCut),aiTop:L.filter(p=>p.team!==U()).length}); };
+  snaps.push({y:G.year,cut:r2(potCut),aiTop:L.filter(p=>p.team!==U()).length});
+  for(const t of G.teams){ let d=null; try{ d=depth(t.id); }catch(e){} if(!d||!d.ln)continue; for(const k of ['C','SS','2B','CF','3B']){ const q=d.ln[k]; holes.push({y:G.year,u:t.id===U()?1:0,k,v:q?r2(posScore(q,k)):30,f:q&&q.foreign?1:0,oop:q&&q.pos!==k?1:0}); } } }; /* positional holes: each club's opening starter at the premium positions */
 const yearEnd=y=>{ for(const c of Object.values(cohort)){ const p=P(c.id); if(!p)continue; const a1=seasonTotal(p,y,'1군'), a2=seasonTotal(p,y,'퓨처스'); const ip1=a1&&p.isP?(a1.outs||0)/3:0, ip2=a2&&p.isP?(a2.outs||0)/3:0;
     (c.s=c.s||[]).push({y,age:p.age,o:r2(ovr(p)),tid:p.team,pa1:a1&&!p.isP?a1.pa||0:0,pa2:a2&&!p.isP?a2.pa||0:0,ip1:r2(ip1),ip2:r2(ip2),mil:!!(p.mil&&p.mil.from!=null&&!p.mil.done&&p.mil.from<=G.day)}); } };
 const trSide=ids=>(ids||[]).map(P).filter(Boolean).map(p=>({id:p.id,age:p.age,o:r2(ovr(p)),pot:r2(p.pot),tv:r2(tv(p)),top:topSet.has(p.id)}));
@@ -73,8 +74,8 @@ while(G.year<y0+SEASONS||!(period()==='season'&&G.day>=G.cal.open)){ if(n++>(SEA
   const o=dobj(G.day); if(o.m===12&&o.d>=15&&probeY!==G.year){ probeY=G.year; try{ probe(); }catch(e){ errs.push("pr "+e.message); } }
   if(G.year>=y0+SEASONS&&period()==='season'&&G.day>=G.cal.open)break; }
 try{ reachEnd(); }catch(e){ errs.push("re "+e.message); }
-const champs=(G.history||[]).filter(h=>h.y>=y0&&h.champ!=null).map(h=>({y:h.y,champ:h.champ,runner:h.runner}));
-return {dev,reach:Object.values(reach),errs,y0,user:G.user,seasons:SEASONS,cohort:Object.values(cohort),snaps,trades,probes,drafts,champs,calls};})();`;
+const champs=(G.history||[]).filter(h=>h.y>=y0&&h.champ!=null).map(h=>{ const O=h.order||[], m=x=>(x.w-x.l)/2, u=O.find(x=>x.tid===G.user), oth=O.filter(x=>x.tid!==G.user).map(m); const lead=O.length>1?Math.max(...O.map(m))-Math.max(...O.filter(x=>x!==O.reduce((a,b)=>m(b)>m(a)?b:a)).map(m)):null; return {y:h.y,champ:h.champ,runner:h.runner,uGap:u&&oth.length?m(u)-Math.max(...oth):null,lead,top:O.length?O.reduce((a,b)=>m(b)>m(a)?b:a).tid:null}; }); /* uGap: user games ahead (+) / behind (-) of the best other club; lead: 1st-place margin */
+return {holes,dev,reach:Object.values(reach),errs,y0,user:G.user,seasons:SEASONS,cohort:Object.values(cohort),snaps,trades,probes,drafts,champs,calls};})();`;
 
 function runSeed(seed,seasons){ const src=fs.readFileSync(ENGINE,'utf8'); return new Function('SEED','SEASONS','POT_TOP',src+RUNNER)(seed,seasons,POT_TOP); }
 const r2=x=>Math.round(x*100)/100;
@@ -96,6 +97,7 @@ function summarize(runs){
   const pr=runs.flatMap(r=>r.probes); const sold=pr.filter(x=>x.sold);
   S.probe={asked:pr.length,sellableFor1Pct:pct(sold.length,pr.length),medianPaidRatio:r2(med(sold.map(x=>x.ratio).filter(x=>x!=null))||0),medianPaidOvr:r2(med(sold.map(x=>x.po))||0),medianPaidAge:med(sold.map(x=>x.pa))};
   const ch=runs.map(r=>{ const L=r.champs.map(c=>c.champ); const by={}; L.forEach(c=>by[c]=(by[c]||0)+1); let rep=0; for(let i=1;i<L.length;i++)if(L[i]===L[i-1])rep++; return {L,distinct:Object.keys(by).length,max:Math.max(0,...Object.values(by)),rep,user:by[r.user]||0}; });
+  const cs=runs.flatMap(r=>r.champs); S.margin={userGapMean:r2(mean(cs.map(c=>c.uGap).filter(x=>x!=null))||0),userGapMax:Math.max(...cs.map(c=>c.uGap??-99)),userFirstPct:pct(cs.filter(c=>c.uGap>0).length,cs.length),leadMean:r2(mean(cs.map(c=>c.lead).filter(x=>x!=null))||0),leadMax:Math.max(...cs.map(c=>c.lead??0)),perSeed:runs.map(r=>r.champs.map(c=>c.uGap).join(','))};
   S.titles={perSeed:ch.map(c=>c.L.join(',')),meanDistinct:r2(mean(ch.map(c=>c.distinct))),meanMaxByOneClub:r2(mean(ch.map(c=>c.max))),backToBack:ch.reduce((a,c)=>a+c.rep,0),userTitles:ch.reduce((a,c)=>a+c.user,0)};
   const dr=runs.flatMap(r=>Object.values(r.drafts).flat()); const d1=dr.filter(x=>x.rd===1);
   S.draft={aiPicksR1R2:dr.length,meanPotRankR1:r2(mean(d1.map(x=>x.rank))||0),meanShortfallR1:r2(mean(d1.map(x=>x.best-x.pot))||0),meanPotRankR2:r2(mean(dr.filter(x=>x.rd===2).map(x=>x.rank))||0),bestAvailR1Pct:pct(d1.filter(x=>x.rank===1).length,d1.length)};
@@ -105,6 +107,8 @@ function summarize(runs){
   const rc=runs.flatMap(r=>r.reach||[]).filter(c=>!c.gone&&c.ageE>=24); const share=(L,f)=>({n:L.length,reachPct:pct(L.filter(f).length,L.length),realized:r2(mean(L.map(c=>Math.min(1.3,(c.max-c.o)/Math.max(1,c.pot-c.o))))||0)});
   const near=c=>c.max>=c.pot-3; const ok=c=>(c.pro??10)>6&&(c.injN||0)<=2;
   S.reach={rule:'best ovr seen >= potential at entry - 3 (internal); entry age<=22, gap>=8; observed to age 24+',user:share(rc.filter(c=>c.u),near),ai:share(rc.filter(c=>!c.u),near),userExclLowProInj:share(rc.filter(c=>c.u&&ok(c)),near),aiExclLowProInj:share(rc.filter(c=>!c.u&&ok(c)),near),aiStayed:share(rc.filter(c=>!c.u&&c.tidE===c.tid),near)};
+  const hl=runs.flatMap(r=>r.holes||[]).filter(x=>!x.u); S.holes={}; for(const k of ['C','SS','2B','CF','3B']){ const L=hl.filter(x=>x.k===k); S.holes[k]={n:L.length,mean:r2(mean(L.map(x=>x.v))||0),weak45Pct:pct(L.filter(x=>x.v<45).length,L.length),foreignPct:pct(L.filter(x=>x.f).length,L.length),outOfPosPct:pct(L.filter(x=>x.oop).length,L.length)}; }
+  S.holes.lateYearsSS=(()=>{ const L=runs.flatMap(r=>(r.holes||[]).filter(x=>!x.u&&x.k==='SS'&&x.y>=r.y0+Math.floor(r.seasons/2))); return {n:L.length,mean:r2(mean(L.map(x=>x.v))||0),weak45Pct:pct(L.filter(x=>x.v<45).length,L.length)}; })();
   return S; }
 if(values.sum){ const runs=positionals.flatMap(f=>JSON.parse(fs.readFileSync(f,'utf8')).runs); const S=summarize(runs); console.log(JSON.stringify(S,(k,v)=>k==='list'?undefined:v,1)); process.exit(0); }
 const seeds=values.seeds.split(',').map(Number), seasons=Number(values.seasons), runs=[];
