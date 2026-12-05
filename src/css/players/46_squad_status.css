@@ -22,3 +22,6 @@
 .sqb-act .sqb-menu>ul{left:0;right:auto}
 @media(max-width:600px){.sqb{grid-template-columns:minmax(0,1fr)}.sqb-col{display:contents}.sqb-sat{order:1}.sqb-plan{order:2}.sqb-rel{order:3}.sqb-pow{order:4}.sqb-menu>ul,.sqb-act .sqb-menu>ul{position:static;width:auto;max-width:none;margin-top:6px;box-shadow:none}.sqb-ag .sqb-menu{flex-basis:100%}}
 .sqp-sort.on::after{content:" ▼";font-size:12px}.sqp-sort.on.up::after{content:" ▲"}
+
+/* owner 12-05: column widths no longer shift with the sort column (the ▼ mark widened whichever header was sorted) */
+.sqp-t{table-layout:fixed;width:100%;min-width:780px}.sqp-t th:nth-child(1){width:150px}.sqp-t th:nth-child(2),.sqp-t th:nth-child(3){width:104px}.sqp-t th:nth-child(4){width:120px}.sqp-t th:nth-child(5){width:120px}.sqp-t th:nth-child(6){width:110px}.sqp-t th:nth-child(7){width:96px}.sqp-t th .sqp-sort{white-space:nowrap}
