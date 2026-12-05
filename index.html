@@ -22994,9 +22994,19 @@ function fImportShape(p){
 function fAgencyBalance(p,src){
   if(!fImportFutureOn()||p.foreign!=='용병'||src!=='agent')return 0;const before=ovr(p),rare=rngHash('f-agency-exception',p.id)/4294967296<.07,target=rare?before:Math.min(before,Math.max(35,before-1.2-Math.max(0,before-59)*.25));
   setOvr(p,target);fImportShape(p);p.pot=Math.max(ovr(p),Math.min(p.pot,ovr(p)+2.5));
-  for(const key of ['prev','prev2']){const old=p[key];if(!old)continue;const lv=old.lvl||p.prevLvl,A=lgAdjF(lv);p[key]=withRng(rngHash('f-agency-record',p.id,key),()=>{const env=N(0,lgEnv(lv)??2),h=p.isP?simPit(p,old.outs,A[1]+env*1.6):simBat(p,old.pa,A[0]+env);return {...h,lvl:lv,g:old.g,...(old.y!=null?{y:old.y}:{}),...(old.c!=null?{c:old.c}:{})};});}
+  fRecResim(p,'f-agency-record');
   p.ask=fAsk(p);p.sal=p.ask;p.fpkg=1;return before-ovr(p);
 }
+/* Re-draw a fresh candidate's public overseas lines after a post-generation ability change (seeded, no main RNG). */
+function fRecResim(p,tag){ for(const key of ['prev','prev2']){const old=p[key];if(!old)continue;const lv=old.lvl||p.prevLvl,A=lgAdjF(lv);p[key]=withRng(rngHash(tag,p.id,key),()=>{const env=N(0,lgEnv(lv)??2),h=p.isP?simPit(p,old.outs,A[1]+env*1.6):simBat(p,old.pa,A[0]+env);return {...h,lvl:lv,g:old.g,...(old.y!=null?{y:old.y}:{}),...(old.c!=null?{c:old.c}:{})};});} }
+/* cafe 12-05 (10-season player): import bats at C/SS/2B/CF were as good as 1B/corner bats (scout focus on 포수/유격수 gave a 56~59 C/SS, ~6 above a
+   domestic regular C/SS), so premium spots never needed developing. Real KBO imports at those spots are rare and glove-first: a C/SS who also
+   hits stays in an MLB organization. Batting tools (con/pow/eye) drop so the overall drops by F_POS_BAT; defense, speed and records follow the
+   same player. Every club alike (agency, scout finds, focus, pool). RNG-free except seeded record re-draws; off in world build and the first preseason. */
+const F_POS_BAT={C:5,SS:3.5,'2B':3,CF:2};
+function fPosBat(p){ if(!p||p.isP||p.foreign!=='용병'||!fImportFutureOn())return 0; const pen=F_POS_BAT[p.pos]; if(!pen)return 0;
+  const before=ovr(p); for(const k of ['con','pow','eye'])p.r[k]=clamp(p.r[k]-pen/.7,20,80); roundR(p); const drop=before-ovr(p); if(drop<=0)return 0;
+  p.pot=Math.max(ovr(p),p.pot-drop); fRecResim(p,'f-pos-record'); p.ask=fAsk(p); p.sal=p.ask; return drop; }
 function fAsk(p,o){ o=o??ovr(p); const k=fEcoK(); if(p.foreign==='아시아')return clamp(round5((100+(o-44)*16)*k),round5(100*k),asiaCap());
   if(!WORLD_BUILD)return Math.round(fMarketAsk(p,o));
   return clamp(round5((980+(o-46)*55)*k),round5(700*k),fNewCap()); }
@@ -23060,7 +23070,7 @@ function newForeign(kind,opts){
   /* 몸값은 시장이 보는 가치(기록·경력·소문)라 실제 능력과 어긋난다. 몸값만 보고 실력을 알 수는 없다 */
   p.ask=fAsk(p,ovr(p)+N(0,3.5)+(p.mlbG>=30?1.5:p.mlbG>0?.7:0)); if(WORLD_BUILD||asia){ if(reg==='la')p.ask=round5(p.ask*.8); if(lvl[0]==='MLB')p.ask=round5(Math.min(fNewCap(),p.ask*1.2)); if(flaw)p.ask=round5(p.ask*.88); } else if(!asia)p.fprice=1; p.sal=p.ask;
   if(src){ p.fsrc=src; p.fday=G.day; if(src==='scout'){ p.fknow=[opts.finder]; p.fpub=G.day+ri(14,45)-(base>=60?10:0); } else p.fpub=G.day; }
-  fAgencyBalance(p,src);fEliteCap(p,src,flv);if(fImportFutureOn())p.fpkg=1;return p;
+  fPosBat(p);fAgencyBalance(p,src);fEliteCap(p,src,flv);if(fImportFutureOn())p.fpkg=1;return p;
 }
 /* 우리 스카우트가 직접 찾은 후보인가 */
 /* 외국인 후보 조사 단계: 무엇으로 얼마나 알고 있는가.

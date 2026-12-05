@@ -13160,7 +13160,7 @@ T('[카페 11-28 뤼롱] 팬 게시판 여론 투표: 2주마다 투표 글(타�
   const cv=fpMake(b,'covet'); ok(cv&&cv.n===30&&cv.c.length>=3&&cv.c.every(([id])=>G.players[id]&&G.players[id].team!==G.user),'탐나는 선수 투표 '+JSON.stringify(cv)); ok(JSON.stringify(fpMake(b,'covet'))===JSON.stringify(cv),'같은 블록이면 같은 결과');
   if(cv.weak){ ok(['C','1B','2B','3B','SS','LF','CF','RF','SP','RP'].includes(cv.weak.k),'약한 자리 '+JSON.stringify(cv.weak)); const th=fpThread(cv); ok(th.poll.sum.includes(fpSlotL(cv.weak.k)+' 자리가 약하다'),'약점 힌트 없음'); }
   const th=fpThread(cv); ok(th&&th.cat==='여론'&&/^여론 정리: 1위 /.test(th.poll.sum)&&th.cm.length>=3,'여론 정리 글');
-  /* FA: 올 시즌 뒤 FA가 되는 우리 선수 */ const fa=playersOf(G.user).filter(p=>!p.foreign&&!p.prospect&&fpLine(p)).sort((a,c)=>fpWar(c)-fpWar(a))[0]; const sv={yrs:fa.yrs,faC:fa.faC,ext:fa.ext,svc:fa.svc,extNext:fa.extNext}; fa.faC=1; fa.yrs=1; delete fa.ext; delete fa.extNext; ok(ctrlYears(fa)===1,'FA 설정 실패');
+  /* FA: 올 시즌 뒤 FA가 되는 우리 선수 */ const fa=playersOf(G.user).filter(p=>!p.foreign&&!p.prospect&&p.lastFA==null&&fpLine(p)).sort((a,c)=>fpWar(c)-fpWar(a))[0]; /* 12-05b2: setup picks a first-time FA (a re-signed FA keeps reserve control via faRqHold, world-dependent) */ const sv={yrs:fa.yrs,faC:fa.faC,ext:fa.ext,svc:fa.svc,extNext:fa.extNext}; fa.faC=1; fa.yrs=1; delete fa.ext; delete fa.extNext; ok(ctrlYears(fa)===1,'FA 설정 실패');
   const pf=fpMake(b,'fa'); ok(pf&&G.players[pf.pid]&&ctrlYears(G.players[pf.pid])<=1&&pf.yes>=8&&pf.yes<=97,'FA 투표 '+JSON.stringify(pf)); const tf=fpThread(pf); ok(/재계약 찬성 \\d+% · 반대 \\d+%/.test(tf.poll.sum)&&/(상품 판매|마케팅)/.test(tf.poll.sum),'FA 여론 정리 '+tf.poll.sum); Object.assign(fa,sv);
   /* 유망주: 진짜 잠재력·능력을 바꿔도 팬 평가는 그대로(공개 정보만) */ const pr=fpMake(b,'pros'); ok(pr&&G.players[pr.pid].prospect,'유망주 투표 없음'); const q=G.players[pr.pid], pot=q.pot, rr={...q.r}; q.pot=pot>60?25:90; for(const k in q.r)q.r[k]=clamp(q.r[k]+(q.r[k]>50?-25:25),1,99); const pr2=fpMake(b,'pros'); ok(JSON.stringify(pr2)===JSON.stringify(pr),'유망주 평가가 숨은 능력을 봄'); q.pot=pot; q.r=rr;
   const tp=fpThread(pr); ok(/'1라운드감' \\d+% · '거품' \\d+% · '지켜보자' \\d+%/.test(tp.poll.sum)&&tp.poll.bars.reduce((a,x)=>a+x[1],0)===100,'유망주 여론 정리 '+tp.poll.sum);
@@ -15259,6 +15259,26 @@ T('[12-05b 40인 계획 #81] 같은 날 다른 저장을 불러오면 이전 세
   G=save; worldReset(); const r0=__rngCalls(); const got=[...r40Plan(c)]; const keep=R40_PLAN; R40_PLAN=null; const cold=[...r40Plan(c)]; R40_PLAN=keep; ok(__rngCalls()===r0,'난수를 씀'); ok(JSON.stringify(got.sort())===JSON.stringify(cold.sort())&&cold.includes(target),'불러온 세계가 이전 세계의 보호 계획을 씀'); });
 T('[카페 12-05 전역 선수 트레이드 요청] 시즌 6월 이후 전역(또는 복무 중)한 선수는 그해 1군 출전이 적어도 트레이드를 요청하지 않는다 · 일찍 전역한 선수는 그대로 (RNG 없음)',()=>{ fresh(); const p=Object.values(G.players).find(x=>x.team===G.user&&!x.isP); const y=G.year; const c0=__rngCalls();
   p.mil={done:true,unit:'상무',pf:dnum(y-2,12,10),pu:dnum(y,8,20)}; ok(treqMil(p,y)===true,'8월 전역은 제외'); p.mil={done:true,unit:'상무',pf:dnum(y-2,3,10),pu:dnum(y,3,1)}; ok(treqMil(p,y)===false,'3월 전역은 그대로'); p.mil={unit:'상무',from:dnum(y,6,10),until:dnum(y+1,12,9)}; ok(treqMil(p,y)===true,'복무 중 제외'); p.mil=null; ok(treqMil(p,y)===false,'미복무'); ok(__rngCalls()===c0,'RNG 없음'); });
+T('[카페 12-05b2 외국인 타자 포지션] 경기 시작 뒤 만드는 외국인 타자 중 포수·유격수·2루수·중견수는 타격 툴이 낮아(종합 -5·-3.5·-3·-2) 1루·코너 타자보다 약하다. 수비·주루는 그대로, 기록·요구액은 같은 선수로 다시 맞춘다. 투수·아시아쿼터·1루수는 그대로, 세계 생성·첫 시즌 준비 중은 예전. 본게임 난수 없음 [외국인]',()=>{ fresh(); const on0=fImportFutureOn; try{
+  const mk=(pos,seed,kind)=>withRng(seed,()=>{ const n0=G.nextId; const q=newForeign(kind||'용병',{src:'scout',finder:G.user,flv:4,pos,isP:false}); delete G.players[q.id]; G.nextId=n0; return q; });
+  fImportFutureOn=()=>true; const pb0=fPosBat; fPosBat=()=>0; const raw={}; try{ for(const pos of ['C','SS','2B','CF','1B','LF']){ raw[pos]=[]; for(let i=0;i<120;i++)raw[pos].push(mk(pos,1205000+i)); } } finally { fPosBat=pb0; }
+  const now={}; for(const pos of ['C','SS','2B','CF','1B','LF']){ now[pos]=[]; for(let i=0;i<120;i++)now[pos].push(mk(pos,1205000+i)); }
+  const avg=L=>L.reduce((s,q)=>s+ovr(q),0)/L.length;
+  for(const [pos,pen] of [['C',5],['SS',3.5],['2B',3],['CF',2]]){ const d=avg(raw[pos])-avg(now[pos]); ok(d>pen*.7&&d<pen+.3,pos+' 종합 하락 '+d.toFixed(2));
+    const a=raw[pos][0], b=now[pos][0]; ok(a.r.def===b.r.def&&a.r.spd===b.r.spd,pos+' 수비·주루가 바뀜'); ok(b.r.con<a.r.con&&b.r.pow<=a.r.pow,pos+' 타격 툴이 그대로');
+    ok(now[pos].every(q=>q.pot>=ovr(q)),pos+' 잠재가 현재보다 낮음'); }
+  for(const pos of ['1B','LF'])ok(Math.abs(avg(raw[pos])-avg(now[pos]))<1e-9,pos+' 바뀜');
+  ok(avg(now.C)<avg(now['1B'])-3.5,'포수가 1루수만큼 강함 '+avg(now.C).toFixed(1)+' '+avg(now['1B']).toFixed(1));
+  /* records and ask follow the weaker bat: same player, deterministic */
+  const c1=now.C[3], c2=mk('C',1205003); ok(JSON.stringify(c1.prev)===JSON.stringify(c2.prev)&&c1.ask===c2.ask,'같은 선수인데 기록·요구액이 다름');
+  const ops=L=>L.reduce((s,q)=>s+(q.prev?bRate(q.prev).ops:0),0)/L.length; ok(ops(now.C)<ops(raw.C)-.015,'기록이 약해진 타격을 따르지 않음 '+ops(raw.C).toFixed(3)+' '+ops(now.C).toFixed(3));
+  ok(now.C.reduce((s,q)=>s+q.ask,0)<raw.C.reduce((s,q)=>s+q.ask,0),'요구액이 그대로');
+  /* pitchers, Asian quota and the helper's RNG use */
+  const r0=__rngState(); const q=withRng(77,()=>{ const n0=G.nextId; const x=newForeign('아시아',{src:'scout',finder:G.user,flv:4,pos:'SS',isP:false}); delete G.players[x.id]; G.nextId=n0; return x; }); const before=JSON.stringify(q.r); ok(fPosBat(q)===0&&JSON.stringify(q.r)===before,'아시아쿼터가 바뀜');
+  const pit=withRng(78,()=>{ const n0=G.nextId; const x=newForeign('용병',{market:true,isP:true}); delete G.players[x.id]; G.nextId=n0; return x; }); ok(fPosBat(pit)===0,'투수가 바뀜');
+  const z=withRng(79,()=>{ const n0=G.nextId; const x=newForeign('용병',{src:'scout',finder:G.user,flv:4,pos:'SS',isP:false}); delete G.players[x.id]; G.nextId=n0; return x; }); fImportFutureOn=()=>false; ok(fPosBat(z)===0,'세계 생성·첫 준비 기간에 적용됨'); fImportFutureOn=()=>true;
+  ok(__rngState()===r0,'본게임 난수 사용');
+  } finally { fImportFutureOn=on0; } });
 T('[12-05r 구단 지정 영구결번] 기준 미달 프랜차이즈 선수: 8시즌 이상·완화된 WAR 하한이면 구단 지정 후보, 자동 기준 선수·짧은 경력은 제외 [영구결번]',()=>{ fresh(); G.cfg=G.cfg||{}; G.retNos=[]; G.legends=[]; const U=G.user;
   const mk=(pid,war,ys,no)=>{ const r={name:'선수'+pid,isP:false,pos:'유격수',y:G.year-1,age:37,seasons:ys,teams:[U],war,id:pid,pid,aw:[],awP:[],no,mineTid:U,retByTeam:{[U]:{war,ys,no}}}; G.legends.push(r); return r; };
   G.cfg.retWar=40; const cafe=mk(912001,39.9,10,27); ok(!retNoCands().some(x=>x.r===cafe),'자동 기준(40·8시즌) 미달인데 자동 후보가 됨');
