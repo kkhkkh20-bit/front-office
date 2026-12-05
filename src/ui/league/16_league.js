@@ -125,7 +125,9 @@ const BK_S={wc:'와일드카드',spo:'준플레이오프',po:'플레이오프'};
 /* PC 배치(%): 열 왼쪽, 칸 위치·크기. CSS(.bk-wc 등)와 같은 값이어야 선이 맞는다 */
 const BK_X=[1,20.8,40.6,60.4,80.2], BK_Y=[51,35,19,3], BK_W=16, BK_H=20, BK_SY=86;
 function psYearOf(P){ return Number.isInteger(P.y)?P.y:P===G.ps&&Number.isInteger(G.sea&&G.sea.y)?G.sea.y:G.year; }
-function bkTeam(D,t){if(D.names&&D.names[t])return D.names[t];const L=(G.tnames&&G.tnames[t])||[],h=L.filter(x=>x.y0<=D.y&&(x.y1==null||x.y1>=D.y)).slice(-1)[0];return h||team(t);}
+/* cafe 12-05: the bracket used the name snapshot taken when the postseason began (P.names), so a club renamed afterwards (구단 이름 설정 = applyTeamNames, which writes no G.tnames history)
+   kept its old name. Same rule as tshort(id,y): only a CLOSED G.tnames entry (an in-game rebrand/relocation, 87_club_identity) is a past name; otherwise the club's current name. P.names stays stored but is not shown. */
+function bkTeam(D,t){const L=(G.tnames&&G.tnames[t])||[],h=L.filter(x=>x.y0<=D.y&&x.y1!=null&&x.y1>=D.y).slice(-1)[0];return h||team(t);}
 const bkName=(D,t)=>t==null?'-':tfull(bkTeam(D,t)),bkNick=(D,t)=>t==null?'-':tnick(bkTeam(D,t)),bkSplit=(D,t)=>tsplit(bkTeam(D,t));
 function bkYears(){ const S=new Set(histList().filter(h=>h.ps&&h.ps.ks).map(h=>h.y)); if(G.last&&G.last.ps&&G.last.ps.ks)S.add(G.last.y); if(G.ps)S.add(psYearOf(G.ps)); return [...S].sort((a,b)=>a-b); }
 function bkData(y){ const P=G.ps;

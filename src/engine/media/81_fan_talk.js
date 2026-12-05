@@ -205,7 +205,7 @@ const NEWS_TOPICS={
   talk:{mix:['!말은 누가 못 하냐 성적으로 보여 줘라','"{Q}" 캡처 완료 시즌 끝나고 보자','{M} 감독 인터뷰는 늘 모범답안','~이렇게 자신 있게 말해도 되냐','멘트는 좋다 이제 결과로','말은 좋은데 행동으로 보여 줘라','인터뷰 영상 돌려 보는 중이다','!멘트는 좋은데 성적이 말해 줄 거다'],fun:['인터뷰 짤 벌써 돈다 ㅋㅋ','인터뷰 짤 만들었다 ㅋㅋ']}
 };
 /* 짧은 반응: 기사 묶음에 그 분위기 칸이 있을 때만 섞는다 */
-const NEWS_SHORT={pos:['ㅋㅋㅋㅋ','캬','ㄷㄷ','미쳤다','ㅋㅋ 개이득','크~','인정'],neg:['하...','ㅠㅠ','에휴','어휴','아쉽다 ㅠ'],mix:['ㅋㅋ','흠','ㅇㅇ','글쎄','오'],fun:['ㅋㅋㅋ','출첵','ㅋㅋㅋㅋ 웃기네','빵 터짐']};
+const NEWS_SHORT={pos:['ㅋㅋㅋㅋ','캬','ㄷㄷ','미쳤다','ㅋㅋ 개이득','크~','인정'],neg:['하...','ㅠㅠ','에휴','어휴','아쉽다 ㅠ'],mix:['ㅋㅋ','흠','ㅇㅇ','글쎄','오'],fun:['ㅋㅋㅋ','출첵','ㅋㅋㅋㅋ 웃기네','빵 터짐'],wor:['불안하다','하… 걱정','괜찮겠지?']};
 /* 답글: 부모 댓글이 짚은 사실(같은 칸)에 답하거나, 부모의 분위기에 맞장구·반박·드립 */
 const NEWS_RE={
   p:{agree:['{p} 요즘 진짜 물올랐음','ㄹㅇ {p|는} 믿고 본다','{p} 유니폼 사러 간다','{p} 마킹 유니폼 품절 각'],disagree:['{p} 한 경기로 호들갑 ㄴㄴ 표본 1이다','{p} 기복 있는 거 다 알잖아'],joke:['{p} 본인 등판 ㄷㄷ','{p} 엄마 계정 아님? ㅋㅋ']},
@@ -227,12 +227,16 @@ const NEWS_RE={
   age:{agree:['{age}세면 지금이 승부처 맞음'],disagree:['{age}세면 아직 젊다 기다려라'],joke:['{age}세면 나보다 어리네 ㅠ']},
   Q:{agree:['"{Q}" 이 멘트 좋다'],disagree:['"{Q}" 말만 하지 말고 보여 줘'],joke:['"{Q}" 이 멘트 국룰임 ㅋㅋ']},
   won:{agree:['{won}억이면 합리적이다'],disagree:['~{won}억은 오버페이 맞다'],joke:['{won}억이면 평생 직관 가능 ㅋㅋ']},
+  w10:{agree:['최근 {w10}승이면 기세는 진짜다'],disagree:['최근 {w10}승도 상대 운이 컸다'],joke:['{w10}승 하는 동안 같은 자리에서 봤다 ㅋㅋ']},
+  l10:{agree:['최근 {l10}패면 할 말 없지'],disagree:['{l10}패여도 내용은 나쁘지 않았다'],joke:['{l10}패 동안 갤 접속을 끊었다 ㅋㅋ']},
+  cr:{agree:['{cr}위 맞다 ㅇㅈ'],disagree:['{cr}위는 아직 의미 없다'],joke:['{cr}위 캡처 완료 ㅋㅋ']},
   d:{agree:['{d}일 동안 재활 고생했다'],disagree:['{d}일 쉬고 바로 무리시키면 안 됨'],joke:['{d}일 동안 갤에서 기다림']}
 };
 const NEWS_RE_CAT={pos:{agree:['ㄹㅇ 오늘은 즐기자','이 댓 개념글 가자','ㅇㅈ 오늘은 칭찬만 하자','나도 같은 생각 ㅋㅋ'],disagree:['샴페인 아직 이르다','행복회로 과열 주의','이러다 다음 경기 지면 또 욕함'],joke:['캡처함 ㅋㅋ 나중에 박제','이 형 기분 좋은 거 티 난다 ㅋㅋ']},
   neg:{agree:['ㄹㅇ 할 말 없다','팩트 폭행 ㄷㄷ 맞는 말임','이 댓글이 정답'],disagree:['억까 ㄴ 내일 보고 말해','한 경기로 그러지 마라','선수들도 사람이다 좀 참자'],joke:['내일 또 올 거면서 ㅋㅋ','이분 매 경기 이러심','혈압 재고 오세요 ㅋㅋ']},
   mix:{agree:['ㅇㅈ 지켜보자','반박 불가'],disagree:['ㄴㄴ 이건 좀 다르게 봄','중립기어 박는 척 ㄴ'],joke:['3줄 요약 감사','결론 없는 댓글 ㅋㅋ']},
-  fun:{agree:['ㅋㅋㅋㅋ 나도','ㄹㅇㅋㅋ'],disagree:['갑자기? ㅋㅋ'],joke:['닉값 하네 ㅋㅋ']}};
+  fun:{agree:['ㅋㅋㅋㅋ 나도','ㄹㅇㅋㅋ'],disagree:['갑자기? ㅋㅋ'],joke:['닉값 하네 ㅋㅋ']},
+  wor:{agree:['나도 그게 제일 걱정이다','ㄹㅇ 불안하다','이 걱정 나만 하는 거 아니었네'],disagree:['걱정은 나중에 해도 된다','너무 비관적이다 아직 몰라'],joke:['걱정 인형 하나 보내 드림 ㅋㅋ','이분 매일 걱정만 하심 ㅋㅋ']}};
 function newsContextStamp(n){const key=JSON.stringify([n?.id??null,n?.d??null,n?.k??'',n?.tid??null,n?.ref??null,n?.t??'',n?.b??'',n?.o??'']);return Math.floor(fRng('article-context:'+key)()*4294967296).toString(36);}
 function newsBankFromText(n){const t=String(n?.t||''),lead=String(n?.b||'').split(/[.!?。\n]/)[0];
   if(/[?？]|초읽기|좌절|미수상|수상(?:을)?\s*(?:못|취소)/.test(t))return 'newsNeu';
@@ -317,12 +321,46 @@ function retDiscMix(ratio){ const g=clamp((.8-(Number.isFinite(ratio)?ratio:.8))
 /* rd: {p:name,n:no,w:war,y:seasons,r:rule WAR}; tid: the club whose fans talk */
 function retDiscComments(key,rd,tid){ const v={p:rd.p,n:rd.n,w:(+rd.w).toFixed(1),y:rd.y,r:rd.r,T:tid!=null&&team(tid)?team(tid).nick:''};
   return fComments(key,'retDisc','mix',v,6,tid,0,{bank:FB_RETDISC,w:retDiscMix(rd.w/rd.r),strict:true}); }
-function newsComments(n){ if(n&&n.rd)return retDiscComments('article:rd:'+(n.id??n.d)+':'+n.rd.p,n.rd,n.tid??null); const c=newsContext(n),key='article:'+JSON.stringify([n?.id??null,n?.d??null,n?.k??'',n?.t??'',n?.b??'',c.source]),r=fRng(key),F=newsFacts(n,c),L=newsTopics(n,c,F);
+/* ---- cafe 12-05k: comments that know the club's situation when the story ran ----
+ news() stores fanCtx.st = {w,l: last-10 record, s: streak (+wins / -losses), rk: rank, f: fan opinion (user club only)} at publication
+ (never during world build; old articles have none and keep the old lines). Tones: pos supportive · neg critical · fun joking · wor worried.
+ Fan opinion tilts supportive vs critical; form and rank add their own lines. Lines a recent article of the same kind already showed are pushed down. */
+function fanCtxState(tid){ if(tid==null||!team(tid)||!G.sea||!G.sea.rec)return null; const L=((G.sea.tl||[])[tid]||[]).slice(-10); if(L.length<5)return null;
+  const w=L.filter(x=>x[0]>0).length, l=L.filter(x=>x[0]<0).length, n=L.length; /* n: games looked at, draws included (Codex 12-06 #8) */ let s=0; const s0=L[L.length-1][0]; for(let i=L.length-1;i>=0&&s0!==0&&Math.sign(L[i][0])===Math.sign(s0);i--)s+=Math.sign(s0);
+  let rk=null; try{ const r=G.sea.rec[tid]; if(r&&r.w+r.l+(r.t||0)>=10)rk=rankOf(tid); }catch(e){} const o={w,l,s,n}; if(rk)o.rk=rk; if(tid===G.user&&G.pr&&Number.isFinite(G.pr.fan))o.f=Math.round(G.pr.fan); return o; }
+const NEWS_FORM={
+  hot:{pos:['최근 {g10}경기 {w10}승이면 지금 리그에서 제일 뜨겁다','!요즘 {T} 경기는 질 것 같지가 않다','분위기 탔을 때 최대한 승수 쌓자','최근 {w10}승 {l10}패, 이 흐름 놓치지 말자','요즘 덕아웃 분위기 보면 이길 팀 표정이다'],mix:['~최근 {w10}승이라도 상대 일정 운도 있었다','좋을 때 부상 관리가 제일 중요하다','상승세일 때 약점 보강해야 한다'],fun:['최근 {g10}경기 {w10}승이라 출근길 발걸음이 가볍다 ㅋㅋ','요즘 {T} 경기 보는 맛에 산다'],wor:['이렇게 잘 나갈 때 꼭 한 번 꺾이더라','불펜 많이 썼는데 여름에 탈 날까 걱정']},
+  cold:{neg:['!최근 {g10}경기 {l10}패면 변명할 게 없다','~요즘 경기력은 1군 팀이 맞나 싶다','최근 {w10}승 {l10}패, 이대로면 순위 금방 내려간다','타선이고 마운드고 다 같이 처졌다','~이 흐름 끊을 카드가 프런트에 있긴 하냐'],wor:['최근 {l10}패... 선수들 자신감까지 떨어질까 걱정','요즘 경기 보면 더그아웃이 너무 조용하다','이러다 시즌 통째로 꺾일까 무섭다','분위기 반전할 계기가 필요한데 안 보인다'],pos:['그래도 응원한다 한 번 이기면 또 달라진다','안 될 때일수록 팬이라도 버텨야지'],fun:['최근 {g10}경기 {l10}패라 유니폼 빨래만 늘었다 ㅋㅋ']},
+  top:{pos:['!{cr}위 자리 지키면서 이 정도면 충분히 강팀','순위표 {cr}위 캡처해 둔다','{cr}위 팀 팬 하기 쉽지 않은데 올해는 즐긴다'],mix:['{cr}위라도 아직 시즌 길다','{cr}위 수성하려면 선발 한 명은 더 필요하다'],wor:['{cr}위인데도 불안한 건 나만 그런가','위에서 떨어질 때가 제일 아프다']},
+  low:{neg:['!{cr}위면 리빌딩 얘기 나와도 할 말 없다','~{cr}위 팀이 무슨 기사냐 성적부터','{cr}위 실화냐 시즌 전 예상이랑 다르잖아'],wor:['{cr}위에서 반등할 수 있을까','이 순위면 관중 줄어들까 걱정이다'],pos:['{cr}위여도 어린 선수들 크는 거 보는 맛은 있다'],fun:['{cr}위라 순위표 아래부터 읽는 습관 생김 ㅋㅋ']},
+  fanHi:{pos:['요즘 프런트 일 잘한다는 말 나올 만하다','!올해는 구단 믿고 간다','팬들 사이 분위기 좋을 때 성적까지 따라와라'],mix:['팬 여론 좋을 때가 제일 조심할 때다']},
+  fanLo:{neg:['!프런트는 팬들 목소리 듣고 있긴 하냐','~요즘 구단 기사는 다 변명처럼 들린다','팬들 등 돌리기 직전이다','이러다 직관 관중 확 빠진다'],wor:['팬 여론 이대로 가면 내년 시즌권 판매 걱정된다','구단이 뭔가 보여 줘야 할 시점이다'],mix:['결국 성적으로 말해야 여론도 돌아온다']}};
+const NEWS_FORM_OFF=new Set(['champ','runnerUp','regularFirst','retire','life','awardB','feat','drSum','retDisc']);
+function newsFormTopics(c,F,L){ const st=c&&c.st; if(!st||NEWS_FORM_OFF.has(c.bank))return []; const out=[]; const g=stGames(st); F.w10=st.w; F.l10=st.l; F.g10=g; if(st.rk)F.cr=st.rk;
+  if(g>=8&&st.w>=7)out.push(NEWS_FORM.hot); else if(g>=8&&st.l>=7)out.push(NEWS_FORM.cold);
+  if(st.rk&&st.rk<=2)out.push(NEWS_FORM.top); else if(st.rk&&st.rk>=9)out.push(NEWS_FORM.low);
+  if(st.f!=null){ if(st.f>=72)out.push(NEWS_FORM.fanHi); else if(st.f<=35)out.push(NEWS_FORM.fanLo); }
+  return out; }
+/* tone weights: outcome mood, then the club's fans (opinion) and form */
+function newsMoodW(mood,c,F){ const W={...FMOOD_W[mood],wor:mood==='neg'?.16:mood==='mix'?.1:.03}; const st=c&&c.st; if(!st)return W;
+  if(st.f!=null){ const a=clamp((st.f-50)/80,-.45,.45); W.pos*=1+a; W.neg*=1-a; W.wor*=1-a*.6; }
+  const g=stGames(st); if(g>=8){ const fm=(st.w-st.l)/g; W.pos*=1+fm*.3; W.neg*=1-fm*.3; W.wor*=1-fm*.4; if(st.l>=7)W.wor+=.12; }
+  if(st.f!=null&&st.f<=35)W.wor+=.06; return W; }
+const stGames=st=>Number.isInteger(st.n)?st.n:st.w+st.l; /* articles saved before n existed */
+/* lines (top-level) that the last few articles of the same kind already showed, so the board does not repeat itself.
+   Only for articles that carry the publication snapshot (old articles keep their old comments, Codex 12-06 #7); cache is per loaded game. */
+let _newsAv=new Map(), _newsAvG=null;
+function newsAvoid(n){ const N=G.news||[]; const c=newsContext(n); if(!c.st)return null; const i=N.indexOf(n); if(i<0)return null; if(_newsAvG!==G){ _newsAvG=G; _newsAv=new Map(); } const S=new Set(); let k=0;
+  for(let j=i+1;j<N.length&&k<3;j++){ const m=N[j]; if(!m||m.rd||m.k==='경기'||n.d-m.d>12)continue; if(newsContext(m).bank!==c.bank)continue; k++;
+    const ck=JSON.stringify([m.id??null,m.d,m.t,m.b??'',newsContextStamp(m),m.fanCtx&&m.fanCtx.st||null]); let L=_newsAv.get(ck); if(!L){ L=newsComments0(m,null).filter(x=>!x.re).map(x=>x.t); if(_newsAv.size>300)_newsAv.clear(); _newsAv.set(ck,L); } for(const t of L)S.add(t); }
+  return S.size?S:null; }
+function newsComments(n){ if(n&&n.rd)return retDiscComments('article:rd:'+(n.id??n.d)+':'+n.rd.p,n.rd,n.tid??null); return newsComments0(n,newsAvoid(n)); }
+function newsComments0(n,avoid){ const c=newsContext(n),key='article:'+JSON.stringify([n?.id??null,n?.d??null,n?.k??'',n?.t??'',n?.b??'',c.source]),r=fRng(key),F=newsFacts(n,c),L=newsTopics(n,c,F),FL=newsFormTopics(c,F,L);
   const mood=F.res==='W'||F.sw||F.sb||['champ','regularFirst','awardB','newsReturn','feat','win'].includes(c.bank)||L.includes(NEWS_TOPICS.bat)||L.includes(NEWS_TOPICS.debut)||L.includes(NEWS_TOPICS.life)?'pos':F.res==='L'||F.sl||['loss','injury'].includes(c.bank)?'neg':'mix';
-  const W=FMOOD_W[mood],dc=r()<.55,subj=c.tid!=null?{nick:c.teamNick,city:c.teamCity||''}:null;
+  const W=newsMoodW(mood,c,F),dc=r()<.55,subj=c.tid!=null?{nick:c.teamNick,city:c.teamCity||''}:null;
   const nick=rival=>rival&&F.O?F.O+fPick(r,['빠','팬','러'])+Math.floor(r()*999):dc?fNickDC(r,c.tid,subj):fNick(r,c.tid,subj);
   const fill=s=>{ const f=s.replace(/^[!~@]+/,'').replace(/\{(\w+)\|(\S+?)\}/g,(m,k,j)=>F[k]==null||F[k]===''?'{'+k+'}':newsJo(F[k],j)),t=fFill(f,F); return t&&{t,keys:NEWS_KEY(s),zing:s.includes('!'),hot:s.includes('~'),rival:s.includes('@')}; };
-  const pool=[]; for(const B of L)for(const cat of Object.keys(B))for(const s of B[cat]){ const o=fill(s); if(o)pool.push({...o,cat,w:(W[cat]||.05)*(o.keys.some(k=>k!=='T')?3:1)*(o.zing?1.4:1)}); }
+  const pool=[]; for(const B of [...L,...FL])for(const cat of Object.keys(B))for(const s of B[cat]){ const o=fill(s); if(o)pool.push({...o,cat,w:(W[cat]||.05)*(o.keys.some(k=>k!=='T')?3:1)*(o.zing?1.4:1)*(FL.includes(B)?1.2:1)*(avoid&&avoid.has(o.t)?.1:1)}); }
   for(const cat of new Set(pool.map(o=>o.cat)))for(const t of NEWS_SHORT[cat]||[])pool.push({t,keys:[],cat,w:(W[cat]||.05)*.25,short:true});
   const out=[],seen=new Set(),N=5+Math.floor(r()*3);
   for(let i=0;i<N&&pool.length;i++){ let x=r()*pool.reduce((s,o)=>s+o.w,0),j=0; while(j<pool.length-1&&(x-=pool[j].w)>0)j++; const o=pool.splice(j,1)[0]; if(seen.has(o.t)){ i--; continue; } seen.add(o.t);
