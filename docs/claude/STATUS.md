@@ -15,6 +15,10 @@ Updated 2026-12-03 (prospect portrait age audit).
 - Previous completed identities: 98 overseas + 58 high-school + 25 university logos and portrait-cap integration. Eight reserve club sheets remain originals only. See assets/v24_logos/README.md and HANDOFF.md.
 - Prior 56 review findings and ladder proposal remain separate; not all fixed by these visual changes. See REVIEW-LADDER-BOUNDARIES-2026-12-02.md and docs/design/ladder-manager-expansion-2026-12-02.md.
 
+## Cloud branch claude/foreign-pitcher-1205 (draft PR, not merged)
+- Foreign hitters at C/SS/2B/CF generated after the opening preseason lose batting tools (fPosBat, 12_foreign.js); tests tag 12-05b2.
+- Pitcher team-dependence measured (tools/measure-foreign-pitch-1205*.cjs): defense +/-0.22 ERA per SD, coaches/analysts/park ~0, veteran rebound = ERA noise. No pitcher change.
+
 ## Other checkouts
 - front-office/ engine-1201 is the integration checkout; this task used its requested 2354abd base. Verify newer changes before integration. Preserve engine/scout patch-note entries.
 - fo-scout, fo-cap and codex-balance may have independent uncommitted work. Verify live status; do not switch or clean them.

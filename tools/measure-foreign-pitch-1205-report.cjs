@@ -1,7 +1,7 @@
 'use strict';
 /* Report for tools/measure-foreign-pitch-1205.cjs output. node tools/measure-foreign-pitch-1205-report.cjs file.json [more.json] */
 const fs = require('node:fs');
-const runs = process.argv.slice(2).flatMap(f => JSON.parse(fs.readFileSync(f, 'utf8')).seeds);
+const runs = process.argv.slice(2).flatMap((f, i) => JSON.parse(fs.readFileSync(f, 'utf8')).seeds.map(r => ({ ...r, seed: i + '-' + r.seed })));
 const P = ['C', 'SS', '2B', 'CF', '3B', '1B', 'LF', 'RF', 'DH'];
 const pct = (n, d) => d ? (100 * n / d).toFixed(1) + '%' : '-';
 const mean = a => a.length ? a.reduce((s, v) => s + v, 0) / a.length : NaN;
