@@ -15291,6 +15291,42 @@ T('[12-05h 이도류 MVP] 투수 출전 없이 600타석 60홈런 이도류 선�
   pp.hist=[]; pp.tw={m:'two',r:{...b.r},pot:70,pos:'1B',hist:[]}; const fake=Object.assign({},pp,{isP:false,hist:pp.tw.hist}); const r=lineFor(fake,y,tid,'1군'); Object.assign(r,{g:140,pa:600,ab:540,h:170,d:30,tr:2,hr:60,rbi:140,r:110,bb:50,hbp:5,so:120,sb:5,pos:'1B',pp:{'1B':140}});
   const S=JSON.stringify(G); ok(awRaceTop(y,'mvp',30).some(c=>c.id===pp.id),'MVP 레이스에 없음'); const r0=__rngCalls(); const A=seasonAwards(y); const d1=__rngCalls()-r0; ok((A.cand.mvp||[]).some(c=>c.id===pp.id),'MVP 후보에 없음');
   G=JSON.parse(S); worldReset(); delete G.players[pp.id].tw; const r1=__rngCalls(); seasonAwards(y); ok(__rngCalls()-r1===d1,'주 난수 호출 수가 달라짐: '+d1+' vs '+(__rngCalls()-r1)); });
+T('[12-05s 은퇴 후 스태프 제안] 자격·자리(타격·투수·배터리 등)·지도자 자질 범위가 결정적이고 실제 값을 담으며, 우리 구단에서 오래 뛸수록 좁고, 본 난수를 쓰지 않는다',()=>{ fresh(); const L=domestic(G.user).filter(q=>!q.foreign&&!q.prospect&&!q.ys&&!(q.joinY>G.year)); const o=otherT(); const ai=domestic(o).find(q=>!q.foreign&&!q.prospect);
+  const P=L.find(q=>q.isP), C=L.find(q=>!q.isP&&q.pos==='C'), B=L.find(q=>!q.isP&&q.pos!=='C'); ok(P&&C&&B&&ai,'준비 실패');
+  for(const q of [P,C,B,ai]){ q.age=38; q.lastY=null; delete q.retSugY; }
+  ok(!stfOfWhy(B),'38세 우리 선수에게 제안 불가: '+stfOfWhy(B)); ok(stfOfWhy(ai),'AI 선수에게 제안 가능'); B.age=35; ok(stfOfWhy(B).includes('36세'),'35세에게 제안 가능'); B.age=38;
+  const r0=__rngCalls(); const op=stfOptions(P), oc=stfOptions(C), ob=stfOptions(B); ok(__rngCalls()===r0,'자질 계산이 본 난수를 씀');
+  ok(op.filter(x=>x.k==='coach').every(x=>['pc','bp','fp'].includes(x.role)),'투수 코치 보직 아님 '+op.map(x=>x.role)); ok(oc.some(x=>x.role==='cc'),'포수에게 배터리코치 없음'); ok(['bc','dc','rc'].every(r=>ob.some(x=>x.role===r)),'야수에게 타격·수비·주루 코치 없음');
+  for(const L2 of [op,oc,ob]){ ok(L2.some(x=>x.k==='scout')&&L2.some(x=>x.k==='front'),'스카우트·프런트 선택지 없음'); ok(L2.every(x=>x.sal>0),'연봉 없음'); }
+  ok(JSON.stringify(stfProf(B))===JSON.stringify(stfProf(B)),'자질이 결정적이지 않음');
+  for(const q of [P,C,B,ai])for(const w of [2,5,8,10])for(const v of [30,47,61,80]){ const [lo,hi]=stfRange(q,'k'+v,v,w); ok(lo<v&&hi>v&&hi-lo<=2*w+1,'범위가 값을 담지 않음 '+[lo,v,hi,w]); }
+  ok(stfW(ai)===10,'다른 구단 선수 오차가 넓지 않음'); B.hist=(B.hist||[]).filter(h=>h.t!==G.user); const w0=stfW(B); for(let y=G.year-12;y<G.year;y++)B.hist.push({y,t:G.user,lvl:'1군',pa:400,g:120}); const w1=stfW(B); ok(w1<w0&&w1<=3,'오래 뛴 우리 선수 오차가 좁아지지 않음 '+[w0,w1]);
+  if(typeof stfAptBox==='function'){ const r1=__rngCalls(); const h=stfAptBox(B), h2=stfAptBox(ai); ok(__rngCalls()===r1,'자질 표시가 본 난수를 씀'); ok(h.includes('지도자 자질')&&h.includes('타격코치')&&h.includes('리더십')&&h.includes('스카우트')&&h.includes('프런트'),'자질 카드 내용 없음'); ok(h2.includes('±10'),'다른 구단 선수 표시'); const y=domestic(G.user).find(q=>!q.foreign&&q.age<STF_APT_AGE); if(y)ok(stfAptBox(y)==='','33세 미만에 자질 표시');
+    UI.stfOf=B.id; UI.stfPick='coach:bc'; const d=stfOfferBox(B); ok(d.includes('예상 능력')&&/가능성 약 \d+%/.test(d)&&d.includes('제안하기'),'제안 화면에 예상 능력·가능성 없음'); UI.stfOf=null; UI.stfPick=null; } });
+T('[12-05s 은퇴 후 스태프 제안] 가능성: 나이·출전 감소·오래 뛴 구단·좋은 관계면 오르고, 아직 잘하는 주전은 낮다',()=>{ fresh(); const p=domestic(G.user).find(q=>!q.foreign&&!q.prospect&&!q.isP); p.age=37; p.mor=75; initPers(p); p.pers.amb=18; p.pers.pro=10; for(const k in p.r)p.r[k]=Math.max(p.r[k],62); p.hist=(p.hist||[]).filter(h=>h.t===G.user);
+  const base=stfOfP(p,'coach'); p.age=40; ok(stfOfP(p,'coach')>base,'나이가 많아도 가능성이 오르지 않음'); p.age=37;
+  p.hist=(p.hist||[]).filter(h=>h.y!==G.year&&h.y!==G.year-1); const idle=stfOfP(p,'coach'); p.hist.push({y:G.year,t:G.user,lvl:'1군',pa:500,ab:450,g:130}); for(const k in p.r)p.r[k]=Math.max(p.r[k],75); ok(stfOfP(p,'coach')<idle-.1,'잘하는 주전이 출전 없는 선수만큼 받아들임');
+  for(const k in p.r)p.r[k]=40; p.hist=p.hist.filter(h=>h.y!==G.year); const a=stfOfP(p,'coach'); for(let y=G.year-10;y<G.year-1;y++)p.hist.push({y,t:G.user,lvl:'1군',pa:300,g:100}); ok(stfOfP(p,'coach')>a,'오래 뛴 구단이어도 가능성 그대로');
+  const b=stfOfP(p,'coach'); relAdd('me','pl:'+p.id,60,'pla'); ok(stfOfP(p,'coach')>b,'관계가 좋아도 가능성 그대로'); ok(stfOfP(p,'coach')>=retSugP(p),'직책 제안이 은퇴 권유보다 낮음'); });
+T('[12-05s 은퇴 후 스태프 제안] 시즌 중 수락: 시즌 뒤 은퇴해 그 보직 코치로 합류하고 능력은 보여 준 범위 안 그대로, 팬·선수단 호전 · 비시즌 수락: 바로 은퇴해 스카우트·프런트로 · 거절: 기분·관계 하락과 올해 재요청 불가 · 본 난수 불변',()=>{ fresh(); const L=domestic(G.user).filter(q=>!q.foreign&&!q.prospect&&!q.ys&&!(q.joinY>G.year)&&!q.isP&&q.pos!=='C'); const [a,b,c,d]=L;
+  for(const q of [a,b,c,d]){ q.age=38; q.lastY=null; delete q.retSugY; delete q.stfOf; Object.assign(q,{faC:true,yrs:3,cyrs:3,sal:1000}); q.hist=(q.hist||[]).filter(h=>h.t!==G.user); for(let y=G.year-9;y<G.year;y++)q.hist.push({y,t:G.user,lvl:'1군',pa:400,g:120}); }
+  const O=stfOptions(a).find(x=>x.role==='bc'), w=stfW(a), skR=stfRange(a,'skbc',O.sk,w), dvR=stfRange(a,'dvbc',O.dv,w);
+  const P0=stfOfP; try{ G.day=G.cal.open+40; G.rolled=G.year-1; prInit(); stfOfP=()=>1;
+    const fan0=G.pr.fan, mate=L.find(q=>q!==a&&q!==b&&q!==c&&q!==d), m0=mate.mor??60, r0=__rngCalls(); const r=stfOffer(a.id,'coach','bc'); ok(__rngCalls()===r0,'제안이 본 난수를 씀');
+    ok(r.acc&&!r.now&&lastSeason(a)&&a.stfOf&&a.stfOf.role==='bc','시즌 중 수락 처리 이상 '+JSON.stringify(r)); ok(G.pr.fan>fan0,'팬 여론 그대로'); ok((mate.mor??60)>m0,'선수단 기분 그대로'); ok(stfOfWhy(a),'수락 뒤 다시 제안 가능');
+    stfOfP=()=>0; const mb=b.mor??60, rb=relVal('me','pl:'+b.id); const r2=stfOffer(b.id,'front'); ok(!r2.acc&&b.team===G.user&&!lastSeason(b)&&(b.mor??60)<mb&&relVal('me','pl:'+b.id)<rb,'거절 처리 이상 '+JSON.stringify(r2)); ok(stfOfWhy(b).includes('올해')&&retSugWhy(b).includes('올해'),'거절 뒤 같은 해 다시 요청 가능');
+    stfOfP=()=>1; G.rolled=G.year; const sc0=(G.scouts||[]).length, sid=c.id, S=stfOptions(c).find(x=>x.k==='scout'); while(scCount()>=scoutMax())G.scouts.pop(); const n1=scCount(); const r3=stfOffer(sid,'scout'); ok(r3.now&&!G.players[sid],'비시즌 수락이 바로 은퇴가 아님'); const s=G.scouts.find(x=>x.name===c.name&&x.ob); ok(s&&s.skill===S.sc&&scCount()===n1+1,'스카우트로 합류하지 않음 '+JSON.stringify(s&&{k:s.skill,sc:S.sc}));
+    const fid=d.id, fn=d.name; const r4=stfOffer(fid,'front'); ok(r4.now,'프런트 수락이 바로 은퇴가 아님'); const fo=(G.ob||[]).find(x=>x.fid===fid); ok(fo&&fo.alt&&fo.alt.k==='front'&&fo.alt.tid===G.user&&obWhere(fo).tid===G.user,'우리 프런트로 가지 않음');
+    ok(!(G.evs||[]).some(e=>e.k==='ret'&&e.data&&e.data.ob===fo.id&&e.opts.some(x=>/프런트 직원으로 채용|스카우트로 채용|코치 우선 협상/.test(x.l))),'이미 합류한 선수에게 구단에 남기기 선택지');
+  }finally{ stfOfP=P0; }
+  G.rolled=G.year-1; G.day=KD(11,1); const id=a.id, nm=a.name; offseason(); ok(!G.players[id]||G.players[id].team==null,'수락 선수가 시즌 뒤 은퇴하지 않음');
+  const co=coachesOf(G.user).bc; ok(co&&co.name===nm,'타격코치로 합류하지 않음 '+(co&&co.name)); if(co){ ok(co.sk>=skR[0]&&co.sk<=skR[1]&&co.dv>=dvR[0]&&co.dv<=dvR[1],'코치 능력이 보여 준 범위 밖 '+JSON.stringify({sk:co.sk,skR,dv:co.dv,dvR})); ok(co.sk===O.sk&&co.dv===O.dv&&co.sal===O.sal,'코치 능력·연봉이 제안과 다름'); } });
+T('[12-05s 은퇴 후 스태프 제안] AI 구단도 드물게 같은 규칙으로 프랜차이즈 노장을 코치로 남기고, 새 게임 세계를 만드는 동안은 꺼져 있다',()=>{ fresh(); const tids=G.teams.map(t=>t.id).filter(t=>t!==G.user); const V=[]; for(const tid of tids)for(const q of domestic(tid).filter(q=>!q.foreign&&!q.prospect&&!q.isP)){ q.age=38; q.lastY=null; delete q.stfOf; q.hist=(q.hist||[]).filter(h=>h.t!==tid); for(let y=G.year-10;y<G.year;y++)q.hist.push({y,t:tid,lvl:'1군',pa:300,g:100}); V.push(q); }
+  const P0=stfOfP; try{ stfOfP=()=>1; WORLD_BUILD=1; ok(!V.some(q=>stfAiPick(q)),'세계 생성 중 AI 제안'); WORLD_BUILD=0;
+    const u=domestic(G.user).find(q=>!q.foreign); u.age=38; ok(!stfAiPick(u),'우리 선수에게 AI 규칙 적용');
+    const r0=__rngCalls(); const picked=V.filter(q=>stfAiPick(q)); ok(__rngCalls()===r0,'AI 제안이 본 난수를 씀'); ok(picked.length>0&&picked.length<V.length*.2,'AI 제안 빈도 이상 '+picked.length+'/'+V.length); ok(picked.every(q=>q.stfOf&&q.stfOf.tid===q.team&&q.stfOf.k==='coach'),'AI 제안 기록 없음');
+    const q=picked[0], tid=q.team, role=q.stfOf.role, nm=q.name; G.coach[tid][role]=null; let rec=null; try{ rec=retireRecord(q); }catch(e){} const ob=obFromPlayer(q,rec); ok(ob&&G.coach[tid][role]&&G.coach[tid][role].name===nm,'AI 프랜차이즈 노장이 코치로 남지 않음');
+  }finally{ stfOfP=P0; WORLD_BUILD=0; } });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
