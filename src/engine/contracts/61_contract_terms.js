@@ -80,7 +80,7 @@ function optLedDone(y){ if(G.optLed)G.optLed=G.optLed.filter(x=>x.y>y||(x.paid&&
 /* 계약을 승계하는 2차 지명·복귀: 선지급 계약금과 지난 시즌 수상 옵션은 낸 구단에 남긴다. */
 function termsCarry(p,to){ const keep=ctOn(p); capDeadBonus(p); optLedKeep(p);
   if(keep&&optEarnedNow(p)&&p.opt.paidY!==G.year){ optPaid(p.team,p.opt.a); p.opt.paidY=G.year; }
-  delete p.capB; delete p.roleProm; delete p.sqFix; if(keep&&postClause(p))p.postPromiseT=to; /* 포스팅 허용 조항도 계약과 함께(트레이드와 같게, 조항 감사 11-25: 2차 드래프트에서 사라졌다) */ p.team=to; if(keep)p.ctT=to; else termsClear(p); }
+  delete p.capB; delete p.roleProm; delete p.sqFix; if(keep&&p.cOpt&&to!==p.team)delete p.cOpt.dec; /* review 12-05h: the new club makes its own option decision (as tradeTerms) */ if(keep&&postClause(p))p.postPromiseT=to; /* 포스팅 허용 조항도 계약과 함께(트레이드와 같게, 조항 감사 11-25: 2차 드래프트에서 사라졌다) */ p.team=to; if(keep)p.ctT=to; else termsClear(p); }
 function termsClear(p){ optLedKeep(p); delete p.milPause; delete p.milClausePause; delete p.milPauseY; delete p.ntcOk; delete p.cprom; delete p.capB; delete p.opt; delete p.ntc; delete p.roleProm; delete p.sqFix; delete p.ctT; delete p.cOpt; delete p.pOut; delete p.ctB; delete p.cOptAdd; }
 /* 옵트아웃을 넣을 수 있는 해: 그 시즌을 마쳤을 때 FA 자격(등록 연수)이 생기는 해부터. 비FA 다년계약에서 자격 전 옵트아웃은 FA로 나갈 수 없어 막는다.
    st: 계약 첫 시즌(지금 시즌이면 0, 다음 시즌 시작이면 1을 더한다) */
