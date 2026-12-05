@@ -121,6 +121,24 @@ const SEC_FOLD={
 function secKeyOf(tab,cur){ const S=FM_SEC[tab]; if(S)for(const k in S)if(S[k].includes(cur))return tab+':'+k; return tab; }
 function foldMembers(x){ if(x.m)return x.m; if(x.r){ const R=(UI._pgReg||{})['league:'+x.r]||(UI._pgReg||{})[UI.tab+':'+x.r]; return R?R.map(y=>SP(y.l,x.r,y.a,y.v)):[SP(x.l,x.r)]; } return null; }
 function refEnc(r){ return [UI.tab,r.s,r.a,r.v].join('|'); }
+/* owner 12-05 (통합검색 '화면'): every reachable page as a path of on-screen labels (side item › folder/tab › page). a/v = the same action the tab or ▾ menu uses. Pure UI */
+function screenIndex(){ const out=[], seen=new Set();
+  const add=(path,a,v)=>{ const p=path.filter((x,i)=>x&&x!==path[i-1]), k=p.join(' › '); if(!p.length||seen.has(k))return; seen.add(k); out.push({path:p,a,v:String(v)}); };
+  const enc=(t,r)=>[t,r.s||'',r.a||'',r.v||''].join('|');
+  const mem=(t,x)=>{ if(x.m)return x.m; if(x.r){ const R=(UI._pgReg||{})['league:'+x.r]||(UI._pgReg||{})[t+':'+x.r]; return R?R.map(y=>SP(y.l,x.r,y.a,y.v)):[SP(x.l,x.r)]; } return null; };
+  const sect=(t,s,L)=>{ const F=SEC_FOLD[secKeyOf(t,s)];
+    if(F){ for(const x of F()){ const m=mem(t,x); if(!m){ add([L,x.l],'secgo',enc(t,x)); continue; } add([L,x.l],'secgo',enc(t,m[0])); for(const r of m)add([L,x.l,r.l],'secgo',enc(t,r)); } return; }
+    if(!SUBS[t])return;
+    for(const k of fmSecSubs(t,s)||SUBS[t].map(x=>x[0])){ const lab=((SUBS[t].find(x=>x[0]===k)||[])[1])||secLabel(t,k); add([L,lab],'secgo',[t,k,'',''].join('|')); for(const it of secItems(t,k)||[])add([L,lab,it.l],'secgo',[t,k,it.a||'',it.v||''].join('|')); } };
+  for(const g of FM_SIDE)for(const [route,L] of g){ const [a,t,s]=route.split(':'); if(a!=='go'&&a!=='tab')continue; add([L],a,a==='go'?t+':'+s:t); sect(t,a==='go'?s:(SUBS[t]?SUBS[t][0][0]:''),L); }
+  for(const [t,L] of NAV||[])add([L],'tab',t);
+  if(!G||!G.unemp){ add([TITLE.cfg],'tab','cfg'); sect('cfg',SUBS.cfg[0][0],TITLE.cfg); add([TITLE.me],'tab','me'); }
+  return out; }
+function screenRows(q){ const n=x=>String(x).normalize('NFKC').toLocaleLowerCase('ko').replace(/\s+/g,''); q=n(q); if(!q)return [];
+  let L=[]; try{ L=screenIndex(); }catch(e){ console.error(e); return []; }
+  return L.map((x,i)=>{ const last=n(x.path[x.path.length-1]); const sc=last===q?0:last.includes(q)?1:n(x.path.join('')).includes(q)?2:-1; return {x,i,sc}; }).filter(o=>o.sc>=0)
+   .sort((a,b)=>a.sc-b.sc||a.x.path.length-b.x.path.length||a.i-b.i).slice(0,12)
+   .map(({x})=>({key:'screen:'+x.path.join('›'),name:x.path[x.path.length-1],label:'화면'+(x.path.length>1?' · '+x.path.slice(0,-1).join(' › '):''),a:x.a,v:x.v,screen:1})); }
 function foldRow(mc,key){ const def=SEC_FOLD[key](), cur=SUBS[UI.tab]?curSub(UI.tab):'', on={};
   const bars=fmTabBars(mc); [...bars,...document.querySelectorAll('#app .fm-sub nav.subtabs')].forEach(b=>b.querySelectorAll('button.on[data-v]').forEach(x=>{ const [k,v]=String(x.dataset.v).split(':'); if(x.dataset.a==='itab'&&v!=null)on[k]=v; }));
   if(UI.tab==='overseas'){ const it=UI.it||{}, v=it.ovlv&&it.ovlv!=='avail'?it.ovlv:'stand'; on.__ov=v==='stand'?'h:'+(it.ovlh||'stand'):'v:'+v; }
@@ -129,13 +147,14 @@ function foldRow(mc,key){ const def=SEC_FOLD[key](), cur=SUBS[UI.tab]?curSub(UI.
   const hit=r=>{ if(r.a==='ovGo')return on.__ov===r.v; if(r.s&&r.s!==cur)return false; if(r.a==='itab'){ const [k,v]=r.v.split(':'); return on[k]===v; } return !!r.s; };
   let act=null; const items=def.map((x,i)=>{ const mem=foldMembers(x); if(!mem){ if(!act&&hit(x))act={i}; return {i,x}; } const j=mem.findIndex(hit); if(!act&&j>=0)act={i,j}; return {i,x,mem}; });
   if(!act){ const i=items.findIndex(o=>(o.mem||[o.x]).some(r=>r.s&&r.s===cur&&!r.a)); if(i>=0)act={i,j:0}; }
+  { const ao=act&&items[act.i]; _sr2=ao&&ao.mem&&ao.mem.length>1?ao.mem.map((r,j)=>({v:refEnc(r),l:r.l,on:j===act.j})):null; } /* owner 12-05: the lit folder's pages as a second row */
   UI._foldAct={key,i:act?act.i:-1,j:act&&typeof act.j==='number'?act.j:-1}; if(act&&typeof act.j==='number'){ (UI._foldLast=UI._foldLast||{})[key+'|'+act.i]=act.j; }
   bars.forEach(b=>{ const ks=[...b.querySelectorAll(':scope>button')]; const nav=ks.length&&ks.every(x=>x.dataset.a==='itab'||x.dataset.a==='ownGo'||x.dataset.a==='ovGo')&&def.some(d=>(foldMembers(d)||[d]).some(r=>ks.some(x=>x.dataset.v===r.v)))||b===nb&&(UI._pgReg||{})[UI.tab+':'+cur]&&def.some(d=>d.r===cur); if(nav)b.remove(); else secCtl(b); });
   return `<nav class="subtabs sec-row fold-row" aria-label="${esc(TITLE[UI.tab]||'')} 화면">${items.map(o=>{ const lit=act&&act.i===o.i; if(!o.mem)return `<button type="button" data-a="secgo" data-v="${esc(refEnc(o.x))}" class="${lit?'on':''}">${esc(o.x.l)}</button>`;
     return `<button type="button" data-a="secfold" data-v="${esc(key+'|'+o.i)}" class="has-menu${lit?' on':''}" aria-haspopup="menu">${esc(o.x.l)}<i class="sec-dd" data-a="secfoldm" data-v="${esc(key+'|'+o.i)}" aria-label="${esc(o.x.l)} 화면 목록" role="button"></i></button>`; }).join('')}</nav>`; }
 function foldMenu(key,i,anchor){ const x=SEC_FOLD[key]()[i]; const mem=x&&foldMembers(x); if(!mem)return; const a=UI._foldAct||{};
   menuShow(anchor,mem.map((r,j)=>({a:'secgo',v:refEnc(r),l:r.l,on:a.key===key&&a.i===i&&a.j===j}))); }
-function secRow(mc){ const tab=UI.tab; { const fk=secKeyOf(tab,SUBS[tab]?curSub(tab):''); if(SEC_FOLD[fk]&&!clubPageOn()&&!(tab==='roster'&&UI.rosterTeam!=null&&UI.rosterTeam!==G.user))return foldRow(mc,fk); } if(!SUBS[tab]||clubPageOn())return null; const cur=curSub(tab), subs=fmSecSubs(tab,cur)||SUBS[tab].map(x=>x[0]);
+function secRow(mc){ const tab=UI.tab; _sr2=null; { const fk=secKeyOf(tab,SUBS[tab]?curSub(tab):''); if(SEC_FOLD[fk]&&!clubPageOn()&&!(tab==='roster'&&UI.rosterTeam!=null&&UI.rosterTeam!==G.user))return foldRow(mc,fk); } if(!SUBS[tab]||clubPageOn())return null; const cur=curSub(tab), subs=fmSecSubs(tab,cur)||SUBS[tab].map(x=>x[0]);
   const bars=fmTabBars(mc), isM=s=>(tab==='club'&&s==='owner')||(MERGE[tab]&&MERGE[tab][s]&&MERGE[tab][s].length>1);
   const navBar=isM(cur)?bars.find(b=>b.classList.contains('own-g')||b.querySelector(`:scope>button[data-v^="mg_${tab}_${cur}:"]`)):bars[0];
   if(navBar){ UI._pgReg=UI._pgReg||{}; (UI._pgOn=UI._pgOn||{})[tab+':'+cur]=(navBar.querySelector(':scope>button.on')||{dataset:{}}).dataset.v; UI._pgReg[tab+':'+cur]=[...navBar.querySelectorAll(':scope>button')].map(x=>({a:x.dataset.a,v:x.dataset.v||'',l:x.textContent.replace(/\s+/g,' ').trim()})); }
@@ -145,12 +164,17 @@ function secRow(mc){ const tab=UI.tab; { const fk=secKeyOf(tab,SUBS[tab]?curSub(
     row.push({s,l:((SUBS[tab].find(x=>x[0]===s)||[])[1])||secLabel(tab,s),menu:!!it,on:s===cur}); } /* a tab is named by its section page (팬·언론), its menu by the member pages */
   bars.forEach(b=>{ if(b===navBar)b.remove(); else secCtl(b); });
   let one=false; row.forEach(x=>{ if(x.on){ if(one)x.on=false; one=true; } }); if(!one){ const f=row.find(x=>x.s===cur); if(f)f.on=true; }
+  { const ax=row.find(x=>x.on&&x.menu), it=ax&&secItems(tab,ax.s); if(it&&it.length>1){ const cv=(UI._pgOn||{})[tab+':'+ax.s], hasOn=it.some(x=>x.v===cv); _sr2=it.map((x,k)=>({v:[tab,ax.s,x.a||'',x.v||''].join('|'),l:x.l,on:hasOn?x.v===cv:k===0})); } }
   return `<nav class="subtabs sec-row" aria-label="${esc(TITLE[tab]||'')} 화면">${row.map(x=>`<button type="button" data-a="secgo" data-v="${esc([tab,x.s,x.a||'',x.v||''].join('|'))}" class="${x.on?'on':''}${x.menu?' has-menu':''}"${x.menu?' aria-haspopup="menu"':''}>${esc(x.l)}${x.menu?'<i class="sec-dd" data-a="secmenu" data-v="'+esc(tab+'|'+x.s)+'" aria-label="하위 화면" role="button"></i>':''}</button>`).join('')}</nav>`; }
-function fmHoistTabs(app){ try{ { const m=document.querySelector('.sec-menu'); if(m&&m.dataset.screen!==secMenuScreen())secMenuClose(); } const mc=app.querySelector('main.content'); if(!mc||clubPageOn()||UI.meet||UI.cast)return;
+/* owner 12-05 ("하위 화면 찾기 어렵다"): FM-style second row = the member pages of the active folder / ▾ tab, current one lit. Not a .subtabs/.sec-row nav,
+   so the shell-row logic (fmTabBars, hover menus, check-tab-row-stable ROW) never sees it. PC: sticky strip at the top of .fmmain; phones: chip row under the section row */
+let _sr2=null;
+function sec2Html(){ return _sr2&&_sr2.length>1?`<nav class="sec-row2" aria-label="${esc(TITLE[UI.tab]||'')} 하위 화면">${_sr2.map(x=>`<button type="button" data-a="secgo" data-v="${esc(x.v)}" class="${x.on?'on':''}"${x.on?' aria-current="page"':''}>${esc(x.l)}</button>`).join('')}</nav>`:''; }
+function fmHoistTabs(app){ try{ { const m=document.querySelector('.sec-menu'); if(m&&m.dataset.screen!==secMenuScreen())secMenuClose(); } const mc=app.querySelector('main.content'); app.querySelectorAll('nav.sec-row2').forEach(n=>n.remove()); _sr2=null; if(!mc||clubPageOn()||UI.meet||UI.cast)return;
   if(!fmOn()){ const tb=app.querySelector('.top .club b'); if(tb){ let f=13; while(tb.scrollWidth>tb.clientWidth+1&&f>10.5){ f-=.5; tb.style.fontSize=f+'px'; } } /* phone title fits on one line, whole (owner 12-04) */
-    const html=secRow(mc); if(html==null){ fmTabBars(mc).forEach(secCtl); return; } const nav=[...mc.querySelectorAll('nav.subtabs')].find(n=>!n.closest('.card,.fbox')); const h=html.replace('subtabs sec-row','subtabs sec-row ph-hoist'); if(nav)nav.outerHTML=h; else mc.insertAdjacentHTML('afterbegin',h); return; }
+    const html=secRow(mc); if(html==null){ fmTabBars(mc).forEach(secCtl); return; } const nav=[...mc.querySelectorAll('nav.subtabs')].find(n=>!n.closest('.card,.fbox')); const h=html.replace('subtabs sec-row','subtabs sec-row ph-hoist'); if(nav)nav.outerHTML=h; else mc.insertAdjacentHTML('afterbegin',h); { const s2=sec2Html(), r=s2&&mc.querySelector('nav.ph-hoist'); if(r)r.insertAdjacentHTML('afterend',s2); } return; }
   const sub=app.querySelector('.fm-sub'); if(!sub)return;
-  const html=secRow(mc); if(html==null){ fmTabBars(mc).forEach(secCtl); return; } const nav=sub.querySelector(':scope>nav.subtabs:not(.pf-subtabs)'); if(nav)nav.outerHTML=html; else sub.insertAdjacentHTML('beforeend',html); sub.classList.add('fm-hoisted'); }catch(e){ console.error(e); } }
+  const html=secRow(mc); if(html==null){ fmTabBars(mc).forEach(secCtl); return; } const nav=sub.querySelector(':scope>nav.subtabs:not(.pf-subtabs)'); if(nav)nav.outerHTML=html; else sub.insertAdjacentHTML('beforeend',html); sub.classList.add('fm-hoisted'); { const s2=sec2Html(), fm=app.querySelector('.fmmain'); if(s2&&fm)fm.insertAdjacentHTML('afterbegin',s2); } }catch(e){ console.error(e); } }
 /* FM-style ▾ menu under a tab: vertical list of the page's sub-pages, current one marked; arrows/Enter/Esc; closes on outside click, scroll or choice */
 /* 12-04 phone regress: an open ▾ menu closed by itself a moment after opening. Two causes: (1) every render (late photo refresh, metaSync) ran
    fmHoistTabs, which closed it; (2) any scroll event anywhere (a list restoring its position, the phone header sliding) closed it. Now a render keeps
