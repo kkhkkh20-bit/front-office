@@ -79,10 +79,10 @@ function tryWhy(p,tid,ys,noCap){ const T=tryCur(); if(!T||!p||!T.ids.includes(p.
   if(p.wv)return '웨이버 공시 중입니다.';
   if(ys){ if(!noCap&&ysN(tid)>=YS_MAX)return `육성선수가 ${YS_MAX}명으로 꽉 찼습니다.`; if(k==='vet'&&freeAsk(p)>100)return '요구 연봉이 1억 원을 넘어 육성선수로는 계약할 수 없습니다.'; }
   else if(!noCap&&tryRegN(tid)>=ROSTER_MAX)return domesticRosterWhy(tid,tryNextY());
-  if(tid===G.user&&G.unemp)return '구단을 맡고 있지 않습니다.'; return domesticCapWhy(domesticCapCheck(p,tid,trySal(p,ys),'try'+p.id,tryCapSeason())); }
+  if(tid===G.user&&G.unemp)return '구단을 맡고 있지 않습니다.'; if(p.faLeft){ const fw=freeFaWhy(p,tid,trySal(p,ys)); if(fw)return fw; } /* review 12-05 #79: an unsigned FA signed at the tryout owes the same compensation and limits as signFree */ return domesticCapWhy(domesticCapCheck(p,tid,trySal(p,ys),'try'+p.id,tryCapSeason())); }
 function trySal(p,ys){ return tryKindOf(p)==='vet'?(ys?Math.max(MIN_SAL,Math.min(100,freeAsk(p))):freeAsk(p)):MIN_SAL; }
 function trySign(id,tid,ys){ tid=tid??G.user; const p=G.players[id]; const why=tryWhy(p,tid,!!ys); if(why)return why; const T=tryCur(), k=tryKindOf(p), sal=trySal(p,!!ys);
-  const cc=domesticCapCheck(p,tid,sal,'try'+p.id,tryCapSeason());
+  const cc=domesticCapCheck(p,tid,sal,'try'+p.id,tryCapSeason()); freeFaSettle(p,tid); /* review 12-05 #79: compensation to the old club, FA contract record (signFree path) */
   p.team=tid; p.sal=sal; p.yrs=1; p.ys=!!ys; p.e1=false; delete p.freeSince; delete p.freeDay; delete p.udY; if(tryNextY())p.joinY=G.year+1; else delete p.joinY; p.mor=clamp((p.mor??55)+8,0,100);
   p.tryS={y:T.y,k,ys:!!ys,tid,d:G.day}; delete p.tryK; try{ draftClassPrune(); }catch(e){} /* 계약한 선수는 어떤 길이든 드래프트 명단에 남지 않는다 */
   mvLog('트라이아웃',p,null,tid,`${ys?'육성선수':'정식 선수'} · 연 ${money(sal)}`,sal); story(p,`${T.y} ${k==='ud'?'드래프트 미지명 뒤':'KBO 공개 트라이아웃'} · ${tname(tid)} ${ys?'육성선수':'정식'} 계약`,'move');

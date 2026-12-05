@@ -15243,6 +15243,13 @@ T('[12-05b 대출 #71] 원금을 다 미리 갚아도 남은 이자는 저장·�
   const d1=loanDue(U,y,day); ok(d1.int===dAll.int&&d1.rep===dAll.rep,'불러온 뒤 이자·원금이 달라짐 '+JSON.stringify([dAll.int,d1.int,dAll.rep,d1.rep])); ok(team(U).loans.some(x=>x.id===l.id&&x.bal===0),'원금을 다 갚은 대출의 남은 이자가 지워짐');
   const S=loanSched(U,[y,y+1]); ok(S.int[0]>=Math.round(team(U).loans.find(x=>x.id===l.id).accI),'전망에 남은 이자가 빠짐 '+S.int[0]);
   loanSettle(team(U),y,day); ok(!(team(U).loans||[]).some(x=>x.id===l.id),'결산 뒤에도 다 갚은 대출이 남음'); });
+T('[12-05b 트라이아웃 미계약 FA #79] 트라이아웃으로 미계약 FA와 계약해도 원소속 구단에 보상금을 내고 FA 계약으로 기록되며, 영입 예산이 모자라면 막힌다(우리·AI 같은 길)',()=>{ const {U,A}=B3_1205(); G.day=dnum(G.year,12,2); G.last={y:G.year}; worldReset();
+  const mk=()=>{ const p=FREE_1205(); p.faLeft={from:A,g:'B',prev:500,d0:G.day-300,ask0:600}; return p; }; const p=mk(); const T=tryInit(G.year); T.ids=[p.id]; T.ran=G.day; const fc=faLeftComp(p,U); ok(fc>0,'준비 실패: 보상금 없음');
+  const c0=team(A).cash, r0=__rngCalls(); const r=trySign(p.id,U,false); ok(r==='','준비 실패: 계약 안 됨 '+r); ok(Math.abs(team(A).cash-c0-fc)<1e-6,'원소속 구단이 보상금을 받지 못함 '+(team(A).cash-c0)); ok(!p.faLeft&&p.faC,'미계약 FA 표시·FA 계약 기록 '+JSON.stringify([p.faLeft,p.faC]));
+  const q=mk(); T.ids.push(q.id); const B=G.teams.find(t=>t.id!==U&&t.id!==A&&!t.indie).id, rB=b3Of(B); ok(rB,'준비 실패'); rB.uS=b3Allow(B,rB).s-(faLeftComp(q,B)-1); worldReset(); ok(tryWhy(q,B,false).includes('보상금'),'AI 구단이 보상금 없이 트라이아웃 계약 가능: '+tryWhy(q,B,false)); ok(trySign(q.id,B,false)!==''&&q.team==null,'막혔는데 계약됨'); });
+T('[12-05b 40인 계획 #81] 같은 날 다른 저장을 불러오면 이전 세계의 40인 보호 계획을 다시 쓰지 않는다(난수 없음)',()=>{ fresh(); delete G.ovr.fm; R40_PLAN=null; const c=0, L=r40People().filter(e=>e.c===c&&e.lg==='AAA'); ok(L.length>15,'준비 실패');
+  const initial=[...r40Plan(c)], chosen=L.find(e=>!initial.includes(e.i)); ok(chosen,'준비 실패'); const target=chosen.i, save=JSON.parse(JSON.stringify(G)); const e=[...save.wps.L,...save.ovr.L].find(x=>x.i===target); for(const k in e.r)e.r[k]=80; e.pt=80; e.ct={y:3,amt:100};
+  G=save; worldReset(); const r0=__rngCalls(); const got=[...r40Plan(c)]; const keep=R40_PLAN; R40_PLAN=null; const cold=[...r40Plan(c)]; R40_PLAN=keep; ok(__rngCalls()===r0,'난수를 씀'); ok(JSON.stringify(got.sort())===JSON.stringify(cold.sort())&&cold.includes(target),'불러온 세계가 이전 세계의 보호 계획을 씀'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

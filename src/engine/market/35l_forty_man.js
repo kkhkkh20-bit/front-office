@@ -28,7 +28,7 @@ const r40OptY=()=>ovlFrac(G.year)>=1?G.year+1:G.year;
 function r40On40(e){ if(!r40Big(e)||r40Free(e)||e.dfa)return false; if(e.lg==='MLB')return true; if(G.ovr?.fm)return e.r40===1; return r40Plan(e.c).has(e.i); }
 /* Before the first initialization (a brand-new game before its first week) the would-be 40-man is derived, not stored. */
 let R40_PLAN=null;
-function r40Plan(c){ const k=G.year+':'+G.day+':'+ovrAll().length; if(!R40_PLAN||R40_PLAN.k!==k)R40_PLAN={k,m:new Map()}; if(R40_PLAN.m.has(c))return R40_PLAN.m.get(c);
+function r40Plan(c){ const k=G.year+':'+G.day+':'+ovrAll().length; if(!R40_PLAN||R40_PLAN.k!==k||R40_PLAN.g!==G)R40_PLAN={k,g:G,m:new Map()}; /* review 12-05 #81: bound to this world (a save loaded on the same day reused the previous world's plan) */ if(R40_PLAN.m.has(c))return R40_PLAN.m.get(c);
   const org=r40People().filter(e=>e.c===c&&!r40Free(e)), big=org.filter(e=>e.lg==='MLB'), aaa=org.filter(e=>e.lg==='AAA');
   const must=e=>!!(e.mlbContract&&e.ct&&!e.ct.mi||e.ct&&!e.ct.mi&&e.ct.y>0&&e.ct.amt>=74);
   const L=aaa.sort((a,b)=>must(b)-must(a)||r40Score(b)-r40Score(a)||a.i-b.i), S=new Set(), room=Math.max(0,R40.fill-big.length);
