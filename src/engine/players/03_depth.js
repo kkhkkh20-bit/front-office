@@ -342,4 +342,17 @@ function teamRating(tid){
   const sp=avg(d.sp.map(spV))*(Math.min(5,d.sp.length)/5), pen=avg(d.pen.map(penV));
   return off*.4+(sp*.65+pen*.35)*.45+def*.15;
 }
+/* Team ability polygon (owner 12-06, read-only UI data): six axes from the same 1군 depth teamRating uses (lineup, rotation, bullpen).
+   Raw axis = mean of the depth group (hitters scaled by lineup fill like teamRating); each axis is z-scored across league clubs and mapped
+   to 50+10z clamped 20-80, so the league average sits at 50. No RNG, no state writes; memoized once per screen draw (viewMemo). */
+const TRAD_AX=['타격','장타','주루','수비','선발','불펜'];
+function teamRadarRaw(tid){ const d=depth(tid), H=d.start, hf=Math.min(9,H.length)/9, m=f=>avg(H.map(f))*hf;
+  return [m(p=>p.r.con*.6+p.r.eye*.4),m(p=>p.r.pow),m(p=>p.r.spd),avg(FIELD.filter(k=>d.ln[k]).map(k=>defAt(d.ln[k],k))),avg(d.sp.map(spV))*(Math.min(5,d.sp.length)/5),avg(d.pen.map(penV))]; }
+function teamRadar0(){ const T=(G.teams||[]).map(t=>[t.id,teamRadarRaw(t.id)]), by={}, lg=[];
+  for(const [tid] of T)by[tid]=[];
+  TRAD_AX.forEach((_,i)=>{ const xs=T.map(x=>x[1][i]), mu=avg(xs), sd=Math.sqrt(avg(xs.map(x=>(x-mu)*(x-mu))))||1;
+    for(const [tid,r] of T)by[tid][i]=Math.round(clamp(50+10*(r[i]-mu)/sd,20,80));
+    lg[i]=Math.round(avg(T.map(([tid])=>by[tid][i]))*10)/10; });
+  return {ax:TRAD_AX.slice(),by,lg}; }
+function teamRadar(){ return viewMemo('trad:'+G.day+':'+G.year,teamRadar0); }
 

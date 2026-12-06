@@ -16071,7 +16071,6 @@ T('[12-06d 왕조 연봉] 다년계약 요구의 우승 프리미엄은 한 번�
     X={expFA:500,disc:1,yadj:1,mood:1,lim:800,fut:0}; ok(extDemandAll(pa,3,G.user)===550,'상한 아래 요구에 프리미엄이 빠짐 '+extDemandAll(pa,3,G.user));
     ok(!/winAskMul/.test(aiExtNeg.toString())&&aiExtNeg.toString().includes('extDemandW('),'AI 다년계약이 같은 식을 쓰지 않음');
   } finally { extParts=S.extParts; winAskMul=S.winAskMul; hasAgent=S.hasAgent; relWantMul=S.relWantMul; agExtTestMarket=S.agExtTestMarket; extFloor=S.extFloor; } });
-=======
 /* review 12-06t (Codex REVIEW-AWARDS-2026-12-06): two-way batting lines in awards, records and retirement. World: ar1003World, one domestic pitcher (id kept) alone in the league. */
 const tw1206t=()=>{ const f=ar1003World(), y=f.y, tid=f.tid; const p=domestic(tid).find(q=>q.isP&&!q.foreign);
   const pit=(yy,outs)=>({...ZP,y:yy,t:tid,lvl:'1군',outs,g:Math.ceil(outs/18),so:Math.round(outs*.28),er:Math.round(outs/12),w:Math.floor(outs/40),h:Math.round(outs*.22),bb:Math.round(outs*.07),bf:Math.round(outs*1.35)});
@@ -16111,6 +16110,49 @@ T('[12-06t 이도류 시상] 명예의 전당·영구결번 심사는 이도류�
   p.hist=Array.from({length:10},(_,i)=>pit(y-i,150)); p.tw=alt(Array.from({length:10},(_,i)=>bat(y-i,550,45,180))); p.aw=[]; p.svc=10; p.noT=tid; p.no=77; G.awards={}; G.legends=[];
   const main=careerOf(p).war, other=careerOf(twFlat(p)).war; ok(main<38&&main+other>=60,'준비 실패: 투구 '+main+' 타격 '+other); const r=retireRecord(p);
   ok(Math.abs(r.warExact-(main+other))<1e-6,'은퇴 기록 WAR가 합계가 아님: '+r.warExact); ok(hofList().some(z=>z.pid===p.id),'명예의 전당에 없음'); ok(!!r.canRetNo&&r.no===77,'영구결번 후보 아님'); });
+T('[12-06u 팀 다각형] 구단 전력 다각형: 6개 축 값이 20~80, 리그 평균은 50 근처, 읽기만 한다',()=>{ fresh(); const before=JSON.stringify(G); const R=teamRadar();
+  ok(R.ax.length===6&&R.ax.join(',')==='타격,장타,주루,수비,선발,불펜','축 '+R.ax.join(','));
+  for(const t of G.teams){ const v=R.by[t.id]; ok(v&&v.length===6&&v.every(x=>Number.isInteger(x)&&x>=20&&x<=80),'범위 밖 '+t.id+' '+JSON.stringify(v)); }
+  ok(R.lg.length===6&&R.lg.every(x=>Math.abs(x-50)<=3),'리그 평균이 가운데가 아님 '+JSON.stringify(R.lg));
+  ok(G.teams.some(t=>R.by[t.id].some(x=>x!==50)),'모든 구단이 같은 값');
+  ok(JSON.stringify(G)===before,'다각형 계산이 게임 상태를 바꿈');
+  { const pn=__src1122c('src/ui/media/75_patch_notes.js'), i=pn.indexOf("id:'2026-12-06-team-radar'"); ok(i>0&&i<pn.indexOf("id:'2026-12-06-tab-style'"),'패치 노트가 맨 위에 없음'); } });
+T('[12-06v 구단 차트] 구단 기록·차트 데이터: 새 세계와 며칠 뒤 모두 값이 맞고, 읽기만 한다',()=>{ fresh(); let before=JSON.stringify(G);
+  for(const t of G.teams){ const D=clubChart0(t.id); ok(D&&D.tid===t.id&&Array.isArray(D.hist),'새 세계 데이터 없음 '+t.id); ok(!D.flow,'개막 전인데 시즌 흐름이 있음 '+t.id);
+    ok(D.hist.every(h=>h.reg>=1&&h.reg<=h.n&&h.fin>=1&&h.fin<=h.n&&h.w>=0&&h.l>=0),'연도별 순위·승패 범위 '+JSON.stringify(D.hist)); }
+  ok(JSON.stringify(G)===before,'새 세계에서 차트 계산이 게임 상태를 바꿈');
+  simTo(()=>period()==='season'&&G.day>=G.cal.open+20); before=JSON.stringify(G);
+  const DS=G.teams.map(t=>clubChart0(t.id)), n=G.teams.length;
+  for(const D of DS){ const tid=D.tid, F=D.flow, L=G.sea.tl[tid]||[], r=G.sea.rec[tid];
+    ok(F&&F.games.length===L.length&&L.length>0,'경기 수 '+tid+' '+(F&&F.games.length)+'/'+L.length);
+    const g=F.games[F.games.length-1]; ok(g.gap===r.w-r.l&&g.w===r.w&&g.l===r.l,'승패 마진 '+tid); ok(F.tot.w===r.w&&F.tot.l===r.l,'합계 승패 '+tid);
+    ok(g.rd===F.tot.rs-F.tot.ra&&F.kpi.rd===g.rd,'득실 마진 '+tid);
+    ok(Math.abs(F.kpi.pyW+F.kpi.pyL-(r.w+r.l))<0.11&&Math.abs(F.kpi.luck-(r.w-F.kpi.pyW))<0.11&&Math.abs(g.xw-F.kpi.pyW)<0.11,'피타고리안 '+tid+' '+JSON.stringify(F.kpi));
+    ok(F.games.every(x=>x.roll==null||(x.roll>=0&&x.roll<=1)),'10경기 이동 승률 '+tid);
+    ok(F.kpi.l10.g===Math.min(10,L.length)&&F.kpi.streak.n>=1,'최근 10경기·연속 '+tid);
+    ok(sum(F.months.map(m=>m.g))===L.length&&sum(F.opp.map(o=>o.g))===L.length,'월별·상대별 합 '+tid);
+    ok(F.split.home.g+F.split.away.g===L.length,'홈·원정 합 '+tid);
+    ok(F.rank.length>0&&F.rank.every(x=>x.rk>=1&&x.rk<=n)&&F.ev.peak.rk<=F.ev.low.rk,'순위 변화 '+tid);
+    const M=D.m; ok(M&&['woba','wrc','opsp','iso','babip','kp','bbp','era','fip','eram','fipm','kbb','hr9','lob','der','e','fpct'].every(k=>M[k]),'지표 빠짐 '+tid+' '+Object.keys(M||{}).join(','));
+    for(const k in M){ const x=M[k]; ok(Number.isFinite(x.v)&&x.pct>=0&&x.pct<=100&&x.rank>=1&&x.rank<=x.n&&x.lo<=x.v+1e-9&&x.v<=x.hi+1e-9&&x.lo<=x.lg+1e-9&&x.lg<=x.hi+1e-9,'지표 범위 '+tid+' '+JSON.stringify(x)); }
+    ok(M.woba.v>=.27&&M.woba.v<=.39,'wOBA 범위 '+tid+' '+M.woba.v); ok(M.wrc.v>=50&&M.wrc.v<=150&&M.opsp.v>=50&&M.opsp.v<=150,'wRC+/OPS+ 범위 '+tid+' '+M.wrc.v+'/'+M.opsp.v);
+    ok(M.babip.v>.22&&M.babip.v<.38&&M.der.v>.6&&M.der.v<.78,'BABIP·DER 범위 '+tid+' '+M.babip.v+'/'+M.der.v); ok(M.lob.v>55&&M.lob.v<90,'LOB% '+tid+' '+M.lob.v);
+    ok(M.fpct.v>.95&&M.fpct.v<=1,'수비율 '+tid+' '+M.fpct.v);
+    if(M.ev)ok(M.ev.v>110&&M.ev.v<170&&M.hh.v>=0&&M.hh.v<=100,'타구 속도 '+tid+' '+M.ev.v);
+    const R=D.roles; ok(R&&Math.abs(R.sp.share+R.rp.share-100)<1e-6&&R.sp.g===L.length,'선발·불펜 '+tid+' '+(R&&R.sp.g)+'/'+L.length);
+    { const outs=R.sp.outs+R.rp.outs, T=y1Rows(D.ry).filter(z=>z.isP&&z.h.t===tid); const po=sum(T.map(z=>z.h.outs||0)); ok(Math.abs(outs-po)<=Math.max(3,po*.01),'선발·불펜 아웃 합 '+tid+' '+outs+'/'+po); }
+    if(D.spl){ const S=Object.fromEntries(D.spl.rows.map(x=>[x.k,x])); if(S.L&&S.R&&S.H&&S.A)ok(S.L.me.pa+S.R.me.pa===S.H.me.pa+S.A.me.pa,'좌우·홈원정 타석 합 '+tid); ok(D.spl.rows.every(x=>x.me.ops>0&&x.me.ops<2),'스플릿 OPS '+tid); }
+    ok(D.field&&D.field.length>=8&&D.field.every(x=>x.v>.85&&x.v<=1),'포지션별 수비율 '+tid);
+    const W=D.war; ok(W&&W.bat.length>=9&&W.pit.length>=3,'WAR 선수 수 '+tid);
+    ok(W.all.every(x=>Number.isFinite(x.war)&&(x.age==null||(x.age>=16&&x.age<=50))),'WAR·나이 '+tid);
+    ok(Math.abs(sum(W.pos.map(x=>x.war))-W.tot)<0.6&&W.pos.every(x=>Number.isFinite(x.lg)),'포지션별 WAR '+tid);
+    ok(W.ppw==null||W.ppw>0,'WAR당 연봉 '+tid); }
+  { const F=DS.map(D=>D.m), lw=avg(F.map(m=>m.woba.v)), le=avg(F.map(m=>m.era.v)), lf=avg(F.map(m=>m.fip.v));
+    ok(lw>.28&&lw<.38,'리그 wOBA '+lw); ok(F.every(m=>Math.abs(m.fip.v-m.era.v)<1.5),'FIP와 ERA 차이 '+F.map(m=>(m.fip.v-m.era.v).toFixed(2)).join(','));
+    ok(Math.abs(lf-le)<0.35,'리그 FIP 평균이 리그 ERA와 다름 '+lf+'/'+le); ok(Math.abs(avg(F.map(m=>m.wrc.v))-100)<8,'리그 wRC+ 평균 '+avg(F.map(m=>m.wrc.v)));
+    const pc=F.map(m=>m.woba.pct).sort((a,b)=>a-b); ok(pc[0]===0&&pc[pc.length-1]===100,'백분위 끝값 '+pc); }
+  ok(JSON.stringify(G)===before,'시즌 중 차트 계산이 게임 상태를 바꿈');
+  { const pn=__src1122c('src/ui/media/75_patch_notes.js'), i=pn.indexOf("id:'2026-12-06-club-charts'"); ok(i>0&&i<pn.indexOf("id:'2026-12-06-team-radar'"),'패치 노트가 맨 위에 없음'); } });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
