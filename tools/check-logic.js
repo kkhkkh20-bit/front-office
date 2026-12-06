@@ -15977,6 +15977,22 @@ T('[12-06c 카페] 창단 검토 안내: 다음 검토일은 지난 12월 20일�
   for(const n in F0)G.pop.c[n].fan=F0[n]; G.pop.c['포항'].fan=.45; G.pop.c['포항'].st=.9; S=expStatus(); ok(!S.below&&S.best.city==='포항','기준 넘는 도시 '+JSON.stringify(S.best));
   E.stage='talk'; ok(expStatus().stage==='talk','추진 중');
   const U=__src1122('src/ui/career/63_assoc.js'); ok(U.includes('expStatus()')&&U.includes('추진되지 않습니다')&&U.includes('S.wait'),'도시·시장 줄이 expStatus를 쓰지 않음'); });
+T('[12-06c 카페] 잠재력 추정은 새해·관찰 스카우트가 바뀌어도 다시 뽑지 않는다: 구단의 고정 인상(potZ)에 오차 폭만 곱해, 관찰이 늘면 진짜 쪽으로만 다가간다',()=>{ fresh(); G.day=dnum(G.year,8,1); const P=Object.values(G.players).filter(p=>p.prospect&&p.team==null).slice(0,120);
+  const st=p=>{ const rp=scoutReport(p); const T=rp&&potTierP(rp,p); return T?T.st:null; };
+  P.forEach(p=>p.gmSeen=G.year); const r0=__rngCalls(); const a=P.map(st); ok(__rngCalls()===r0,'추정이 주 난수를 씀'); ok(a.every(x=>x!=null),'준비 실패: 별 없음');
+  const y=G.year; G.year=y+1; P.forEach(p=>p.gmSeen=G.year); const b=P.map(st); G.year=y; P.forEach(p=>p.gmSeen=G.year);
+  const moved=a.filter((x,i)=>x!==b[i]).length; ok(moved===0,'새해에 같은 정보로 별이 바뀐 선수 '+moved+'명');
+  /* narrower error = closer to the truth (same direction, never a re-draw) */
+  let far=0; for(const p of P){ const s0=p.gmSeen; p.gmSeen=null; const wide=scoutReport0(p); p.gmSeen=s0; const narrow=scoutReport0(p); if(wide.ofp==null||narrow.ofp==null)continue; const pv=p.pot-hidPen(p,narrow.sc); if(Math.abs(narrow.ofp-pv)>Math.abs(wide.ofp-pv)+5.01&&narrow.sd<wide.sd)far++; }
+  ok(far===0,'관찰이 늘었는데 진짜에서 더 멀어진 선수 '+far+'명');
+  const S=__src1122('src/engine/market/17_scouting.js'); ok(!S.includes("hn('f'+key")&&!S.includes("hn('c'+key"),'연도·스카우트 키로 다시 뽑는 잠재력·현재 추정이 남음'); });
+T('[12-06c 카페] 2군 주전 기용 요청: 쓰는 자리 수는 2군 감독이 쓰는 목록(핵심 유망주 포함)과 같고, 기간은 FUTREQ_DAYS, 다 차면 자리 없음 답',()=>{ fresh(); G.day=G.cal.open+20; ok(period()==='season','준비 실패: 시즌 아님 '+period());
+  const L=playersOf(G.user).filter(p=>!p.e1&&!p.prospect&&!p.ys&&futReqAvailable(p)&&!cpIds(G.user).includes(p.id)); ok(L.length>=FUTREQ_MAX+1,'준비 실패: 2군 선수 '+L.length);
+  ok(futReqUsed(G.user)===futReqList(G.user).length,'시작 개수 불일치');
+  const n0=futReqList(G.user).length; let k=0; for(const p of L){ if(futReqList(G.user).length>=FUTREQ_MAX)break; p.talkLog=[]; withRng(7,()=>talk(p.id,'futreq')); k++; ok(p.futReq&&p.futReq.until===G.day+FUTREQ_DAYS,'기간 '+JSON.stringify(p.futReq)); }
+  ok(futReqList(G.user).length===FUTREQ_MAX&&futReqUsed(G.user)===FUTREQ_MAX,'가득 참 '+futReqList(G.user).length);
+  const last=L.find(p=>!p.futReq); ok(last&&futReqUsed(G.user,last.id)===FUTREQ_MAX,'준비 실패: 남은 선수');
+  const U=__src1122('src/ui/career/53_meeting.js'); ok(U.includes('futReqList(p.team).length}/')&&U.includes('FUTREQ_MAX})')&&U.includes('FUTREQ_DAYS')&&!/2군 주전 기용 요청 \\(\\d\\/4\\)/.test(U),'면담 버튼에 개수·기간 표시 없음'); void n0; void k; });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

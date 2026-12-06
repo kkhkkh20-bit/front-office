@@ -211,7 +211,7 @@ function talkOutcome(p,kind,o){ o=o||{}; initPers(p); const askAgain=!!o.askAgai
     ex.fmax=FUTREQ_MAX; if(p.e1){ d=0; line='지금은 1군에 있습니다. 2군 감독님께 따로 말씀하실 필요는 없을 것 같습니다.'; out='fr_e1'; }
     else if(!futReqAvailable(p)){d=0;line=period()!=='season'||G.flOn===false?'지금은 퓨처스리그를 치르는 기간이 아닙니다. 시즌에 다시 말씀해 주십시오.':p.boy>G.day?'훈련에 복귀한 뒤 기용을 이야기하겠습니다.':p.injOut>0||!healthy(p)?'지금은 경기에 나갈 수 없습니다. 회복한 뒤 기용을 이야기하겠습니다.':'지금은 2군 경기에 나갈 수 없는 상태입니다. 복귀한 뒤 다시 이야기하겠습니다.';}
     else if(n>=FUTREQ_MAX){ d=0; line=`2군 감독님이 이미 ${FUTREQ_MAX}명을 챙기고 계신다고 들었습니다. 자리가 나면 다시 말씀해 주십시오.`; out='fr_full'; }
-    else { const seq=Math.max(0,...playersOf(tid).filter(q=>q.id!==p.id).map(q=>q.futReq?.seq||0))+1;p.futReq={until:G.day+42,d:G.day,tid,up:p.upDay??null,seq};if(G.futLn)delete G.futLn[tid];d=3; line=`2군에서 꾸준히 ${p.isP?'선발로 던지면서':'주전으로 나가면서'} 보여 드리겠습니다.`; out='fr_ok'; } }
+    else { const seq=Math.max(0,...playersOf(tid).filter(q=>q.id!==p.id).map(q=>q.futReq?.seq||0))+1;p.futReq={until:G.day+FUTREQ_DAYS,d:G.day,tid,up:p.upDay??null,seq};if(G.futLn)delete G.futLn[tid];d=3; line=`2군에서 꾸준히 ${p.isP?'선발로 던지면서':'주전으로 나가면서'} 보여 드리겠습니다.`; out='fr_ok'; } }
   if(kind==='contract'){ d=1;
     if(p.foreign){line='재계약은 성적으로 말씀드리겠습니다.';out='ct_for';}
     else if(p.faC&&p.yrs>1){line='계약 기간이 남았으니 야구에만 집중하겠습니다.';out='ct_multi';ex.yrs=p.yrs;}
@@ -277,11 +277,13 @@ EVH.treq={ w:.7, check(){ const T=G.treqLog||{}; if(T.last!=null&&G.day-T.last<3
 
 /* 2군 주전 기용 요청(카페 11-11 고양스톰 20년차): 단장이 2군 감독에게 6주 동안 이 선수를 꾸준히 써 달라고 한다.
    타자는 2군 라인업에 먼저 넣고(제 포지션, 이미 찬 자리면 다음으로 잘 맞는 자리), 투수는 2군 선발 로테이션에 먼저 넣는다. 한 번에 4명까지 */
-const FUTREQ_MAX=4;
+const FUTREQ_MAX=4, FUTREQ_DAYS=42; /* slots, request length in days (6 weeks) */
 function futReqAvailable(p){return !!(p&&p.team!=null&&!p.e1&&!p.prospect&&!(p.joinY>G.year)&&period()==='season'&&G.flOn!==false&&!(p.injOut>0)&&healthy(p)&&!isAway(p)&&!(p.boy>G.day));}
 function futReqCandidate(p){if(p&&p.team!=null&&cpIds(p.team).includes(p.id)&&futReqAvailable(p))return true; /* 핵심 유망주는 2군에 있는 동안 상시 주전 기용 요청(카페 11-28) */ const r=p?.futReq;if(!r||!Number.isFinite(r.until)||r.until<G.day||!futReqAvailable(p)||r.tid!=null&&r.tid!==p.team)return false;
   if(Object.prototype.hasOwnProperty.call(r,'up'))return r.up===(p.upDay??null);
-  return p.upDay==null||p.upDay<(r.d??r.until-42); /* 옛 6주 요청도 그 뒤 콜업된 이력이 있으면 되살리지 않는다. */
+  return p.upDay==null||p.upDay<(r.d??r.until-FUTREQ_DAYS); /* 옛 6주 요청도 그 뒤 콜업된 이력이 있으면 되살리지 않는다. */
 }
-function futReqList(tid){return playersOf(tid).filter(futReqCandidate).sort((a,b)=>(+cpIds(b.team).includes(b.id))-(+cpIds(a.team).includes(a.id))||(b.futReq?.seq||0)-(a.futReq?.seq||0)||((b.futReq?.d??b.futReq?.until-42)||0)-((a.futReq?.d??a.futReq?.until-42)||0)||a.id-b.id).slice(0,FUTREQ_MAX);}
+function futReqList(tid){return playersOf(tid).filter(futReqCandidate).sort((a,b)=>(+cpIds(b.team).includes(b.id))-(+cpIds(a.team).includes(a.id))||(b.futReq?.seq||0)-(a.futReq?.seq||0)||((b.futReq?.d??b.futReq?.until-FUTREQ_DAYS)||0)-((a.futReq?.d??a.futReq?.until-FUTREQ_DAYS)||0)||a.id-b.id).slice(0,FUTREQ_MAX);}
+/* 12-06c (cafe): slots in use for the 2군 주전 기용 요청 count shown next to the action. The same list the 2군 manager uses, so a club's core prospects (cpIds, standing requests) take slots too */
+function futReqUsed(tid,exceptId){ return futReqList(tid).filter(q=>q.id!==exceptId).length; }
 function futReqOn(p){return !!(futReqCandidate(p)&&futReqList(p.team).some(q=>q.id===p.id));}
