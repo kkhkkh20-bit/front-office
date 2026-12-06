@@ -8838,6 +8838,45 @@ nav.subtabs.dfocus-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;o
 .cosm-t th.num,.cosm-t td.num,.cosm-pvt th.num,.cosm-pvt td.num{text-align:right;white-space:nowrap}
 .cosm-t td:nth-child(2){width:40%}
 .cosm-pvt td:nth-child(3){width:60%}
+/* 에디터(72b_editor.js): 창 안에서만 스크롤(PC 페이지 스크롤 없음), 390px 가로 넘침 없음 */
+.sheet.edr-sheet{display:flex;flex-direction:column;gap:8px;max-width:980px;max-height:min(92vh,var(--detail-height,92vh));overflow:hidden}
+.edr-body{flex:1 1 auto;min-height:0;overflow:auto;overflow-x:hidden}
+.edr-tabs{flex-wrap:wrap}
+.edr-msg{margin:0;white-space:pre-line}
+.edr-foot{gap:8px;align-items:center;flex-wrap:wrap}
+.edr-ack ul{margin:6px 0 10px;padding-left:18px}
+.edr-ack li{margin:3px 0}
+.edr-who{display:flex;gap:10px;align-items:center;margin-bottom:6px}
+.edr-who .av{width:44px;height:44px}
+.edr-who>div{display:flex;flex-direction:column;min-width:0}
+.edr-h{margin:10px 0 4px;font-size:14px}
+.edr-grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px 10px;align-items:end}
+.edr-grid2 label,.edr-bar label{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--muted);min-width:0}
+.edr-grid2 label.chk,.edr-subs label.chk{flex-direction:row;align-items:center;gap:4px;color:var(--ink,#e2e8ed)}
+.edr-sheet input:not([type=checkbox]):not([type=color]),.edr-sheet select{min-height:32px;padding:4px 8px;border:1px solid var(--line,#2a3540);border-radius:6px;background:var(--bg,#0f151b);color:var(--ink,#e2e8ed);font-size:13px;min-width:0;max-width:100%;box-sizing:border-box}
+.edr-sheet input[type=color]{width:100%;height:32px;padding:0 2px;border:1px solid var(--line,#2a3540);border-radius:6px;background:transparent}
+.edr-subs{display:flex;flex-wrap:wrap;gap:4px 12px;margin:8px 0 0;padding:6px 8px;border:1px solid var(--line,#2a3540);border-radius:6px}
+.edr-subs legend{font-size:12px;color:var(--muted);padding:0 4px}
+.edr-mv{gap:6px;flex-wrap:wrap;align-items:center}
+.edr-mv select{max-width:100%}
+.edr-bar{gap:8px 12px;flex-wrap:wrap;align-items:center;margin-bottom:6px}
+.edr-bar select{max-width:100%}
+.edr-tw{overflow:auto;max-width:100%}
+.edr-t{width:100%}
+.edr-t td,.edr-t th{padding:3px 4px;vertical-align:middle}
+.edr-t .edr-nm{white-space:nowrap}
+.edr-t .edr-nm .small{display:block}
+.edr-sheet input.edr-n{width:3.6em;min-height:28px;padding:2px 4px;text-align:right}
+.edr-log{margin:6px 0 0;padding-left:0;list-style:none;font-size:12px}
+.edr-log li{padding:3px 0;border-bottom:1px solid var(--line,#2a3540)}
+.edr-cbtn{gap:6px;flex-wrap:wrap;margin:6px 0}
+@media (max-width:520px){
+  .edr-grid2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .edr-sheet input.edr-n{width:3em}
+  .edr-t{width:max-content}
+  .edr-t .edr-nm{white-space:nowrap;min-width:5.5em}
+  .edr-t .edr-nm .lnk{white-space:nowrap}
+}
 /* 타구 분석 · 2차 수비 (11-26, src/ui/players/39c_bip_view.js) */
 .bx-tab .bx-facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px;margin:6px 0 10px}
 .bx-tab .bx-facts>div{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:4px 8px;min-width:0}
@@ -17091,7 +17130,7 @@ var FrontOfficeCore = (() => {
     };
     N.putDeck = (e, tier, wid, x) => N.call("PUT", "/ladder/deck", Object.assign({ e, tier, wid, edited: !!(o.edited && o.edited()) }, x || {}, x && (x.auto || x.man) ? { dev: N.devId() } : {}));
     N.autoSet = (on) => N.call("PUT", "/ladder/auto", { on: !!on }, { retries: 1 });
-    N.live = (body) => N.call("POST", "/ladder/live", body, { retries: 0 });
+    N.live = (body) => N.call("POST", "/ladder/live", Object.assign({}, body, o.edited && o.edited() ? { edited: true } : {}), { retries: 0 });
     N.opponents = (q) => N.call("GET", "/ladder/opponents?" + new URLSearchParams(Object.assign({ n: 9 }, q || {})));
     N.leaderboard = (tier, season) => N.call("GET", `/ladder/leaderboard?tier=${tier === "all" ? "all" : tier | 0}${season ? "&season=" + (season | 0) : ""}`, null, { auth: false });
     N.topDecks = (tier) => N.call("GET", "/ladder/top-decks?tier=" + encodeURIComponent(tier === "all" ? "all" : tier | 0), null, { auth: false, retries: 1 });
@@ -17139,7 +17178,7 @@ var FrontOfficeCore = (() => {
       if (!sum2 || !sum2.key) return false;
       const a = N.account(), owner = a.pid || lastOwner || a.pending;
       if (owner) resultOwners.add(owner);
-      return qSet((q) => q.some((x) => x.key === sum2.key && x._owner === owner) ? q : q.concat([Object.assign({}, sum2, { _owner: owner })]));
+      return qSet((q) => q.some((x) => x.key === sum2.key && x._owner === owner) ? q : q.concat([Object.assign({}, sum2, { _owner: owner }, o.edited && o.edited() ? { edited: true } : {})]));
     };
     N.done = {};
     N.authNeeded = false;
@@ -27277,27 +27316,21 @@ function cosmSetHome(id,area,school){ const p=G.players[id]; const w=cosmHomeWhy
  - 붙이는 길은 markEdited(kind) 하나. 종류: rating·contract·roster(앞으로 만들 에디터) · external(게임 밖에서 고친 저장 파일) · legacy.
  - 이름·얼굴·등번호 바꾸기(22c_cosmetic·72_cosmetic)는 편집으로 보지 않는다(능력·계약·명단이 그대로라 공정성과 무관).
  - 편집된 저장은 래더 등록(자동·직접)·프런트컵 신청·서버 리그 결과/기록실·도전과제에서 빠진다. 서버도 덱의 edited 표시를 거부한다(worker/v1/ladder.js·worker/uladder.js·worker/cup.js).
- - 에디터 본체는 아직 없다. 숨김 기능 플래그(EDITOR_FLAG, 기본 꺼짐) 뒤의 editorSet만 둔다. 화면 진입점은 없다. 엔진 난수(R)를 쓰지 않는다.
+ - 에디터 본체: 22f_editor.js (owner 12-06, 쉬움·보통 난이도에서만). 엔진 난수(R)를 쓰지 않는다.
  - 능력치 지문(G.rdg): 정상 저장(화면 prepG·가져오기 savePrepareGame)이 문자열로 만들기 직전에 모든 선수 능력치(r)·잠재력(pot)의 가벼운 해시를 적는다.
    불러올 때(saveCheck: 이주 전 원본) 지문이 있는데 능력치가 다르면 markEdited('external'). 지문이 없는 예전 저장은 보지 않는다.
    지문을 모르는 예전 판 게임(다른 탭·내려받은 게임)이 지문을 그대로 실은 채 진행해 저장하면 능력치가 바뀌어도 지문이 그대로다: 진행 표(날짜·경기·소식 수)가 지문을 적을 때와 다르면 판단하지 않는다(헛표시 방지). */
-const EDITED_KINDS=['rating','contract','roster','external','legacy'];
+const EDITED_KINDS=['rating','contract','roster','funds','player','external','legacy'];
 function markEdited(kind,g){ g=g||G; if(!g||typeof g!=='object')return null; const k=EDITED_KINDS.includes(kind)?kind:'other'; let e=g.edited;
   if(!e||typeof e!=='object'||Array.isArray(e)){ const was=!!e; e={d:Number.isFinite(g.day)?g.day:0,y:Number.isFinite(g.year)?g.year:0,k:was?['legacy']:[],n:was?1:0}; g.edited=e; }
   if(!Array.isArray(e.k))e.k=[]; if(!e.k.includes(k))e.k.push(k); e.n=(e.n|0)+1; return e; }
 function isEdited(g){ g=g===undefined?G:g; return !!(g&&g.edited); }
-const EDITED_MSG='이 저장은 능력·계약·명단을 바꾼 편집 기록(또는 게임 밖에서 고친 저장 파일)이 있어 래더 등록과 프런트컵 신청을 할 수 없습니다. 서버 순위·기록에도 올라가지 않습니다. 이 기기에서의 플레이는 그대로 할 수 있습니다.';
+const EDITED_MSG='에디터를 사용한 저장은 레더에 등록할 수 없습니다. 이 저장은 능력·계약·명단을 바꾼 편집 기록(또는 게임 밖에서 고친 저장 파일)이 있어 래더 등록과 프런트컵 신청을 할 수 없습니다. 서버 순위·기록에도 올라가지 않습니다. 이 기기에서의 플레이는 그대로 할 수 있습니다.';
 /* 래더·대회·서버 기록을 막을 이유(편집 안 한 저장은 빈 문자열) */
 function editedBlock(g){ return isEdited(g)?EDITED_MSG:''; }
 
-/* 숨김 기능 플래그: 공개 전에는 꺼 둔다(구단주 11-18 "만들어도 공개하지 않는다"). 켜는 화면은 없다 */
-let EDITOR_FLAG=false;
-const editorOn=()=>EDITOR_FLAG===true;
-/* 앞으로 만들 에디터의 공통 입구: 선수 능력치(r.키)·잠재력(pot)·연봉(sal). 꺼져 있으면 아무것도 바꾸지 않고 이유를 돌려준다. 바꾸면 markEdited */
-function editorSet(id,field,v){ if(!editorOn())return '편집 기능이 꺼져 있습니다.'; const p=G&&G.players&&G.players[id]; if(!p)return '선수를 찾을 수 없습니다.'; const x=+v; if(!Number.isFinite(x))return '숫자를 넣어 주세요.';
-  if(field==='pot'){ p.pot=clamp(Math.round(x*10)/10,20,80); markEdited('rating'); return ''; }
-  if(field==='sal'){ p.sal=Math.max(0,Math.round(x)); markEdited('contract'); return ''; }
-  const k=String(field||'').replace(/^r\./,''); if(!p.r||!(k in p.r))return '그 능력치는 없습니다.'; p.r[k]=clamp(Math.round(x*10)/10,20,80); markEdited('rating'); return ''; }
+/* 에디터 공통 입구(예전 이름 유지): 선수 능력치(r.키)·잠재력(pot)·연봉(sal) 한 칸. 22f_editor edrPlayer로 보낸다(난이도 검사·범위·로그·편집 표시) */
+function editorSet(id,field,v){ const f=String(field||''); const P=f==='pot'?{pot:v}:f==='sal'?{sal:v}:{r:{[f.replace(/^r\./,'')]:v}}; return edrPlayer(id,P).err; }
 
 /* 능력치 지문: 선수마다(번호·능력치 키·값×100 반올림·잠재력) 섞은 32비트 값을 더한다(선수 순서와 무관). 값이 undefined인 칸은 JSON에서 빠지므로 세지 않는다 */
 const RDG_V=1;
@@ -27313,6 +27346,92 @@ function rdgStamp(g){ g=g||G; if(!g||!g.players)return null; return g.rdg=rdgOf(
 /* 불러온 원본(이주 전) 검사: 지문이 있고 진행 표가 같은데 능력치가 다르면 게임 밖에서 고친 파일 → 편집됨. 표시했으면 true */
 function rdgCheck(g){ const d=g&&g.rdg; if(!d||typeof d!=='object'||d.v!==RDG_V||typeof d.h!=='string')return false; let now=null; try{ now=rdgOf(g); }catch(e){ return false; }
   if(!now||d.pg!==now.pg)return false; if(now.h===d.h&&now.n===d.n)return false; markEdited('external',g); return true; }
+/* ===== In-game editor, phase 1 (owner 12-06) =====
+ - Available only while the save's difficulty is 쉬움 or 보통 (G.cfg.hard off). Difficulty only goes up during a game (40a hardOn), so once 어려움 the editor stays closed.
+ - Every applied edit that changes ability, contract, roster or money calls markEdited (22d_edited: sticky G.edited, never cleared; ladder/cup/server records refuse the save)
+   and writes one line to G.editLog (newest first, EDR_LOG_MAX lines, shown in settings). Names, club names and colours go through the existing cosmetic paths
+   (setPlayerName, applyTeamNames, setTeamLogo): owner 11-18 rule, cosmetic changes do not taint the save; they are still logged.
+ - All values are validated and clamped before anything is written (ratings/potential 20-80, age 16-45, morale 0-100, salary >= MIN_SAL). A call either applies all its fields or none.
+ - Derived values: OVR is computed from r on demand (01_rules ovr); the season growth cap base (p.gy) is re-based so an edit is not clawed back by the +5/year cap;
+   G.mvN is bumped so the roster/payroll/strength caches keyed on it (faPC, sqAutoCalc, pick6, market caches) are rebuilt.
+ - No main RNG: every mutation runs inside withRng(rngHash('edr',...)), so helper code that might draw a number cannot touch R(). Not used while the world is built. */
+const EDR_LOG_MAX=300;
+const EDR_POS=['C','1B','2B','3B','SS','LF','CF','RF','DH'];
+const EDR_RL={con:'컨택',pow:'파워',eye:'선구안',spd:'주력',def:'수비',vit:'체력',stf:'구위',ctl:'제구',sta:'스태미나'};
+const EDR_TH=['우','좌'], EDR_BT=['우','좌','양'];
+const EDR_SAL_MAX=20000; /* 200억(백만원 단위) */
+const EDR_CASH_MAX=1000000;
+function edrWhy(g){ g=g===undefined?G:g; if(!g||!g.players)return '게임을 불러온 뒤 쓸 수 있습니다.'; if(g.cfg&&g.cfg.hard)return '에디터는 쉬움·보통 난이도에서만 쓸 수 있습니다. 어려움으로 올린 게임에서는 쓸 수 없습니다.'; if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD>0)return '세계를 만드는 중입니다.'; return ''; }
+const edrAllowed=g=>!edrWhy(g);
+const editorOn=()=>edrAllowed();
+function edrLog(kind,txt,g){ g=g||G; const L=g.editLog=Array.isArray(g.editLog)?g.editLog:[]; L.unshift({y:g.year|0,d:g.day|0,k:String(kind||''),t:String(txt||'').slice(0,240)}); if(L.length>EDR_LOG_MAX)L.length=EDR_LOG_MAX; }
+/* taint=true: ability/contract/roster/money edit (sticky flag + count). false: cosmetic, log only */
+function edrCommit(kind,txt,taint){ if(taint)markEdited(kind); edrLog(taint?kind:'cosm',txt); G.mvN=(G.mvN||0)+1; }
+const edrR1=x=>Math.round(x*10)/10;
+const edrNum=v=>{ if(v===''||v==null)return NaN; const x=+v; return Number.isFinite(x)?x:NaN; };
+const edrRun=(id,fn)=>withRng(rngHash('edr',G.year,G.day,id,G.mvN||0),fn);
+
+/* P: {name, age, th, bt, pos, subs:[pos], r:{key:v}, pot, mor, injClear, sal, yrs}. Values in internal units (ratings 20-80). Returns {err, n, txt} */
+function edrPlayer(id,P){ const why=edrWhy(); if(why)return {err:why,n:0,txt:''}; const p=G.players&&G.players[id]; if(!p)return {err:'선수를 찾을 수 없습니다.',n:0,txt:''}; P=P||{};
+  const ch=[], cos=[], A=[]; const bad=m=>({err:m,n:0,txt:''});
+  /* validate everything first */
+  if(P.name!=null&&String(P.name).trim()!==p.name){ const e=typeof cosmNameErr==='function'?cosmNameErr(P.name):''; if(e)return bad(e); const nm=String(P.name).trim(); A.push(()=>{ const old=p.name; const e2=setPlayerName(p.id,nm); if(!e2)cos.push(`이름 ${old}→${p.name}`); }); }
+  if(P.r&&typeof P.r==='object')for(const k in P.r){ if(!p.r||!(k in p.r))return bad('이 선수에게 없는 능력치입니다.'); const x=edrNum(P.r[k]); if(isNaN(x))return bad('능력치에 숫자를 넣어 주세요.'); const v=clamp(edrR1(x),20,80); if(v!==p.r[k]){ const o=p.r[k]; A.push(()=>{ p.r[k]=v; ch.push(`${EDR_RL[k]||k} ${o}→${v}`); }); } }
+  if(P.pot!=null){ const x=edrNum(P.pot); if(isNaN(x))return bad('잠재력에 숫자를 넣어 주세요.'); const v=clamp(edrR1(x),20,80); if(Math.abs(v-(p.pot||0))>=.05){ const o=p.pot; A.push(()=>{ p.pot=v; if(p.potB!=null&&p.potB>v)p.potB=v; ch.push(`잠재력 ${edrR1(o||0)}→${v}`); }); } }
+  if(P.age!=null){ const x=edrNum(P.age); if(isNaN(x))return bad('나이에 숫자를 넣어 주세요.'); const v=clamp(Math.round(x),16,45); if(v!==p.age){ const o=p.age; A.push(()=>{ p.age=v; ch.push(`나이 ${o}→${v}`); }); } }
+  if(P.th!=null&&P.th!==p.th){ if(!EDR_TH.includes(P.th))return bad('던지는 손은 우·좌 중 하나입니다.'); const o=p.th; A.push(()=>{ p.th=P.th; ch.push(`투 ${o}→${P.th}`); }); }
+  if(P.bt!=null&&P.bt!==p.bt){ if(!EDR_BT.includes(P.bt))return bad('치는 손은 우·좌·양 중 하나입니다.'); const o=p.bt; A.push(()=>{ p.bt=P.bt; ch.push(`타 ${o}→${P.bt}`); }); }
+  if(P.pos!=null&&P.pos!==p.pos){ if(p.isP)return bad('투수의 포지션은 아직 바꿀 수 없습니다.'); if(!EDR_POS.includes(P.pos))return bad('고를 수 없는 포지션입니다.'); const o=p.pos;
+    A.push(()=>{ const E=pexpEnsure(p); if(POS_F.includes(o))E[o]=100; p.pos=P.pos; delete E[P.pos]; ch.push(`포지션 ${POSK[o]||o}→${POSK[P.pos]||P.pos}`); }); }
+  if(Array.isArray(P.subs)&&!p.isP){ const S=[...new Set(P.subs.map(String))]; if(S.some(k=>!POS_F.includes(k)))return bad('고를 수 없는 포지션입니다.');
+    A.push(()=>{ const now=subsOf(p).slice().sort().join(), want=S.filter(k=>k!==p.pos).sort(); if(now===want.join())return; const E=pexpEnsure(p);
+      for(const k of POS_F){ if(k===p.pos)continue; const on=want.includes(k); if(on&&!((E[k]||0)>=50))E[k]=75; else if(!on&&(E[k]||0)>=50)E[k]=30; } ch.push(`가능 포지션 ${want.map(k=>POSK[k]||k).join('·')||'없음'}`); }); }
+  if(P.mor!=null){ const x=edrNum(P.mor); if(isNaN(x))return bad('사기에 숫자를 넣어 주세요.'); const v=clamp(Math.round(x),0,100); if(v!==Math.round(p.mor??50)){ const o=p.mor; A.push(()=>{ p.mor=v; ch.push(`사기 ${Math.round(o??50)}→${v}`); }); } }
+  if(P.injClear&&(p.injOut||0)>0){ A.push(()=>{ const nm=typeof injNow==='function'?injNow(p):'부상'; injSetRemaining(p,0); p.injOut=0; delete p.injK; ch.push(`부상 회복(${nm})`); }); }
+  if(P.sal!=null){ if(p.team==null)return bad('소속 구단이 없는 선수는 연봉을 고칠 수 없습니다.'); if(p.foreign)return bad('외국인 선수 계약은 아직 고칠 수 없습니다.'); const x=edrNum(P.sal); if(isNaN(x))return bad('연봉에 숫자를 넣어 주세요.');
+    const v=clamp(Math.round(x),MIN_SAL,EDR_SAL_MAX); if(v!==p.sal){ const o=p.sal; A.push(()=>{ p.sal=v; ch.push(`연봉 ${money(o||0)}→${money(v)}`); }); } }
+  if(P.yrs!=null){ const x=edrNum(P.yrs); if(isNaN(x))return bad('계약 기간에 숫자를 넣어 주세요.'); const v=Math.round(x);
+    if(v!==(p.yrs||0)){ if(p.team==null||p.foreign||!p.faC)return bad('남은 계약 기간은 다년(FA) 계약 선수만 고칠 수 있습니다.'); const w=clamp(v,1,8), o=p.yrs||0; if(w!==o)A.push(()=>{ p.yrs=w; p.cyrs=Math.max(p.cyrs||0,w); ch.push(`남은 계약 ${o}년→${w}년`); }); } }
+  if(!A.length)return {err:'',n:0,txt:''};
+  edrRun(id,()=>{ for(const f of A)f(); if(ch.length&&p.gy&&p.gy.y===G.year)p.gy={y:G.year,o:Math.floor(growProj(p)*100+1e-6)/100}; }); /* growth-cap base follows the edit */
+  const kind=ch.some(t=>/^(연봉|남은 계약)/.test(t))&&!ch.some(t=>!/^(연봉|남은 계약)/.test(t))?'contract':ch.some(t=>/^(컨택|파워|선구안|주력|수비|체력|구위|제구|스태미나|잠재력)/.test(t))?'rating':'player';
+  const txt=`${p.name}(${p.team!=null?tnick(p.team):'소속 없음'}): ${[...cos,...ch].join(', ')}`;
+  if(ch.length)edrCommit(kind,txt,true); else if(cos.length)edrCommit('cosm',txt,false);
+  return {err:'',n:ch.length+cos.length,txt}; }
+
+/* Team grid: rows [{id, r:{k:v}, pot}] in one go; validates all rows first. Returns {err, n} */
+function edrGrid(rows){ const why=edrWhy(); if(why)return {err:why,n:0}; if(!Array.isArray(rows))return {err:'바꿀 선수가 없습니다.',n:0};
+  for(const x of rows){ const p=G.players[x&&x.id]; if(!p)return {err:'선수를 찾을 수 없습니다.',n:0}; for(const k in (x.r||{})){ if(!p.r||!(k in p.r)||isNaN(edrNum(x.r[k])))return {err:`${p.name}: 능력치 값을 확인해 주세요.`,n:0}; } if(x.pot!=null&&isNaN(edrNum(x.pot)))return {err:`${p.name}: 잠재력 값을 확인해 주세요.`,n:0}; }
+  let n=0; for(const x of rows){ const r=edrPlayer(x.id,{r:x.r,pot:x.pot}); if(r.err)return {err:r.err,n}; if(r.n)n++; } return {err:'',n}; }
+
+/* Club: {nick, disp, abbr, c1, c2, c3, cash, sign (영입 예산 남은 금액 목표), ops (운영비 남은 금액 목표)}. Names/colours = cosmetic paths. */
+function edrTeam(tid,P){ const why=edrWhy(); if(why)return {err:why,n:0,txt:''}; const t=G.teams&&G.teams[tid]; if(!t)return {err:'구단을 찾을 수 없습니다.',n:0,txt:''}; P=P||{}; const bad=m=>({err:m,n:0,txt:''});
+  const ch=[], cos=[];
+  const nm={}; for(const k of ['nick','disp','abbr'])if(P[k]!=null&&String(P[k]).trim()!==String((k==='nick'?t.nick:t[k])||''))nm[k]=String(P[k]);
+  const col={}; const P0=tpal(t); for(const [k,i] of [['c1',0],['c2',1],['c3',2]])if(P[k]!=null&&String(P[k]).toLowerCase()!==String((t.logo&&t.logo[k])||P0[i]).toLowerCase())col[k]=String(P[k]);
+  let cash=null; if(P.cash!=null){ const x=edrNum(P.cash); if(isNaN(x))return bad('자금에 숫자를 넣어 주세요.'); const v=clamp(Math.round(x),-EDR_CASH_MAX,EDR_CASH_MAX); if(v!==Math.round(t.cash||0))cash=v; }
+  const b3=(P.sign!=null||P.ops!=null)&&typeof b3Of==='function'?b3Of(tid):null; let dS=0,dO=0;
+  if(P.sign!=null){ const x=edrNum(P.sign); if(isNaN(x))return bad('영입 예산에 숫자를 넣어 주세요.'); if(!b3)return bad('올해 예산이 아직 없습니다.'); dS=clamp(Math.round(x),-EDR_CASH_MAX,EDR_CASH_MAX)-b3Left(tid,'s'); }
+  if(P.ops!=null){ const x=edrNum(P.ops); if(isNaN(x))return bad('운영비에 숫자를 넣어 주세요.'); if(!b3)return bad('올해 예산이 아직 없습니다.'); dO=clamp(Math.round(x),-EDR_CASH_MAX,EDR_CASH_MAX)-b3Left(tid,'o'); }
+  if(Object.keys(nm).length){ const e=applyTeamNames([{id:tid,city:t.city,nick:nm.nick??t.nick,...('disp' in nm?{disp:nm.disp}:{}),...('abbr' in nm?{abbr:nm.abbr}:{})}]); if(e)return bad(e); cos.push('이름 '+tfull(t)); }
+  if(Object.keys(col).length){ const e=setTeamLogo(tid,col); if(e)return bad(e); cos.push('구단 색'); }
+  edrRun('t'+tid,()=>{ if(cash!=null){ const o=t.cash||0; t.cash=cash; ch.push(`자금 ${money(o)}→${money(cash)}`); }
+    if(dS){ b3.gS=Math.round((b3.gS||0)+dS); ch.push(`영입 예산 ${dS>0?'+':''}${money(dS)}`); } if(dO){ b3.gO=Math.round((b3.gO||0)+dO); ch.push(`운영비 ${dO>0?'+':''}${money(dO)}`); } });
+  if(!ch.length&&!cos.length)return {err:'',n:0,txt:''};
+  const txt=`${tfull(t)}: ${[...cos,...ch].join(', ')}`; if(ch.length)edrCommit('funds',txt,true); else edrCommit('cosm',txt,false); return {err:'',n:ch.length+cos.length,txt}; }
+
+/* Move a player to another club or to the free pool (to=null) without trade logic. Same bookkeeping as a trade/release (mvLog, contract terms, lineup sweep). */
+function edrMoveWhy(p,to){ if(!p)return '선수를 찾을 수 없습니다.'; if(p.prospect||p.fdPool)return '드래프트 대상 선수는 옮길 수 없습니다.'; if(p.foreign)return '외국인 선수는 아직 옮길 수 없습니다(보유 한도 규칙).';
+  if(p.ovsWait||p.retAsk||p.wv)return '지금 상태(해외 진출·은퇴 의사·웨이버)에서는 옮길 수 없습니다.'; if(G.fa&&!G.fa.closed&&(G.fa.pool||[]).includes(p.id))return 'FA 시장에 나온 선수는 시장이 끝난 뒤 옮길 수 있습니다.';
+  if(to!=null&&!G.teams[to])return '구단을 찾을 수 없습니다.'; if((p.team??null)===(to??null))return '이미 그 구단 소속입니다.'; if(p.team==null&&!isFree(p))return '이 선수는 지금 옮길 수 없습니다.';
+  if(to!=null&&rosterN(to)>=ROSTER_MAX)return `${tnick(to)} 정식 명단이 가득 찼습니다(${ROSTER_MAX}명).`; return ''; }
+function edrMove(id,to){ const why=edrWhy(); if(why)return {err:why}; const p=G.players&&G.players[id]; to=to===''||to==null||to==='fa'?null:+to; const e=edrMoveWhy(p,to); if(e)return {err:e};
+  const from=p.team??null;
+  edrRun(id,()=>{ if(to==null){ toFree(p,'에디터로 소속 해제',0,true); }
+    else { if(from==null){ delete p.freeSince; delete p.freeDay; delete p.relT; delete p.relD; delete p.faLeft; p.sal=Math.max(p.sal||0,MIN_SAL); p.yrs=p.yrs||0; }
+      tradeTerms(p,to); p.team=to; story(p,`에디터로 ${tname(to)} 이동`,'move'); mvLog('에디터 이동',p,from,to,'에디터'); }
+    try{ leaveSweep(); }catch(x){} });
+  const txt=`${p.name}: ${from!=null?tnick(from):'소속 없음'} → ${to!=null?tnick(to):'소속 없음(자유계약)'}`; edrCommit('roster',txt,true); return {err:'',txt}; }
 /* ===== Body: height/weight that agree with the tools (owner 11-24: "1B are big sluggers with slow feet; lean players look lean, heavy players are slow but powerful") =====
  - bodyOf(p) is a pure read (no RNG, no writes): height is fixed per player (hashed, or stored p.ht for drafted/amateur players and sons),
    weight comes from the tools (power vs speed, position, age), so a fast 1B looks lean and a slugger looks heavy. Prospects keep their scouted p.wt.
@@ -58623,7 +58742,7 @@ function clubBody(s){
       if(g==='info'){ /* 정보: 카페·버전 | 패치 노트 | 대회 기록·크레딧·플레이 기록·관리자. 관리자 들어가는 길은 '설정 › 정보 › 관리자' 그대로(docs) */
         const pn=fmOn()?patchCard():`<section class="card"><details class="mfold"><summary>패치 노트</summary>${patchCard()}</details></section>`;
         return wrap(col('공식 카페',fb)+col('패치 노트',pn)+col('기록·개인정보',cupHofCard()+`<section class="card">${creditsLine()}</section>`+teleCard()+cupAdminLink()),'setp-info'); }
-      const run=advSetCard()+stopCard()+guideCfgCard(), rule=psc+ivf+dif+ret+trHintCfgCard(), view=fullCard()+tabStyleCard()+actModeCard()+decorPhotosCard()+scl+teamNameCard()+cosmCard()+bdayCfgCard(); /* 이름·얼굴 일괄 수정(72_cosmetic.js, 구단주 11-17) */
+      const run=advSetCard()+stopCard()+guideCfgCard(), rule=psc+ivf+dif+(typeof edrCard==='function'?edrCard():'')+ret+trHintCfgCard(), view=fullCard()+tabStyleCard()+actModeCard()+decorPhotosCard()+scl+teamNameCard()+cosmCard()+bdayCfgCard(); /* 이름·얼굴 일괄 수정(72_cosmetic.js, 구단주 11-17) */
       if(!fmOn()){ /* 휴대폰·좁은 창: 게임 설정 안은 안쪽 탭 세 개(진행·경기·규칙·표시). 저장·정보는 위 하위 탭으로 옮겼다(사용자 11-17) */
         const it=inTabs('setg',[['run','진행'],['rule','경기·규칙'],['view','표시']],'run');
         return wrap(`<div class="setc">${{run,rule,view}[it.cur]}</div>`,'set-tabs',it.bar); }
@@ -59606,7 +59725,7 @@ function playerFullscreenHeader(p,rp,where,isFA){
   const fc=p.foreign&&p.team==null?fScout(p,rp):null; /* 외국인 후보: 종합은 추정 범위, 연봉은 요구액 */
   const cur=fc&&fc.mid!=null?`${fc.lo}~${fc.hi}`:rp.cur==null?'미확인':p.prospect?showRg(scoutShow(p,rp).cur):dvG(rp.cur,rp.exact), pot=rp.ofp==null?'미확인':potTierP(rp,p).s;
   const door=isFA?negDoor('fa',p):p.foreign&&p.team==null&&(G.fmarket||[]).includes(p.id)?negDoor('fm',p):p.team===G.user&&p.foreign&&G.contract&&!G.contract.done&&G.contract.foreignEnd.includes(p.id)&&!G.contract.foreignDrop.includes(p.id)?negDoor('fre',p):'';
-  return `<header class="sheet-head pf-masthead"><div class="pf-name">${phWrap(avImg(p,true),cimgKey(p))}<div><div class="eyebrow">${esc(where)}${p.foreign&&p.team!=null?' · '+(p.foreign==='아시아'?'아시아쿼터':'외국인')+(p.nat?' · '+esc(p.nat):''):''}${isFA?' · FA':''}</div><h2 class="sec">${p.team!=null?`<span class="pno">${jno(p)}</span>`:''}${esc(p.name)}${condChip(p)}<button class="pe-b" data-a="pEditOpen" data-v="${p.id}" title="이름·얼굴·등번호 바꾸기">고치기</button></h2><p class="pinfo keep">${posLabel(p)}${!p.isP&&subsOf(p).length?' · '+subsOf(p).map(k=>POSK[k]||k).join('·')+' 가능':''} · ${pAgeHtml(p)} · ${hand(p)} · <span class="pf-body" title="키·몸무게">${bodyTxt(p)}</span> · ${esc(milText(p))}${p.team!=null?` · <span class="pinfo-pref" title="시즌 초 이 번호가 비어 있으면 바꿔 답니다">선호 등번호 ${noPref(p)}번</span>`:''}${(()=>{ try{ return `<span class="pf-fame-i"> · 명성 ${fameChipH(fameOfP(p))}</span>`; }catch(x){ return ''; } })()}${pBdHtml(p)}${pcBadge(p)}${famText(p)?` · ${famTag(p)}`:''}${famKidsTag('pl:'+p.id)?` · ${famKidsTag('pl:'+p.id)}`:''}</p>${UI.pEdit===p.id?pEditBox(p):''}</div></div><div class="pf-contract-head"><span>${fc||p.prospect?'종합 추정':'현재 종합'} <b style="color:${fc&&fc.raw!=null?rcol(fc.raw):rp.cur!=null?rcol(rp.cur):'var(--muted)'}">${cur}</b>${rp.exact?yrDTag(p):''}${currentAbilityStars(fc&&fc.raw!=null?{...rp,cur:fc.raw,exact:false}:rp)}<small>${rp.exact?'확인된 능력':'스카우트 추정'}</small></span><span>잠재력 <b title="${esc(pot)}">${rp.ofp!=null?potStars(potTierP(rp,p).st):esc(pot)}</b></span>${p.prospect?`<span>언론 순위 <b>${p.press||'-'}위</b><small>드래프트 대상</small></span>`:fc?`<span>요구 연봉 <b>${p.ask?Math.round(p.ask/USD)+'만 달러':'-'}</b><small>외국인 1년</small></span>`:`<span>연봉 <b>${money(p.sal||0)}</b><small class="pf-ct">${esc(ctText(p))}</small>${pfExtBtn(p)}</span>`}</div><div class="pf-window-actions"><button class="tc-i${(UI.pcmp||[]).includes(p.id)?' on':''}" data-a="pcmpTg" data-v="${p.id}">${(UI.pcmp||[]).includes(p.id)?'비교에서 빼기':'비교에 담기'}</button>${p.team!==G.user&&!G.unemp&&!p.prospect?`<button class="tc-i" data-a="pcmpMine" data-v="${p.id}" title="우리 팀 같은 포지션 상위 2명과 나란히 봅니다">우리 팀과 비교</button>`:''}${(UI.pcmp||[]).length>=2?'<button class="tc-i" data-a="pcmpOpen">비교 보기</button>':''}<button class="x" data-a="closeSheet" aria-label="닫기">×</button></div></header><div class="pf-toolbar">${quickActs(p)}${door}</div>`;
+  return `<header class="sheet-head pf-masthead"><div class="pf-name">${phWrap(avImg(p,true),cimgKey(p))}<div><div class="eyebrow">${esc(where)}${p.foreign&&p.team!=null?' · '+(p.foreign==='아시아'?'아시아쿼터':'외국인')+(p.nat?' · '+esc(p.nat):''):''}${isFA?' · FA':''}</div><h2 class="sec">${p.team!=null?`<span class="pno">${jno(p)}</span>`:''}${esc(p.name)}${condChip(p)}<button class="pe-b" data-a="pEditOpen" data-v="${p.id}" title="이름·얼굴·등번호 바꾸기">고치기</button>${edrBtn(p)}</h2><p class="pinfo keep">${posLabel(p)}${!p.isP&&subsOf(p).length?' · '+subsOf(p).map(k=>POSK[k]||k).join('·')+' 가능':''} · ${pAgeHtml(p)} · ${hand(p)} · <span class="pf-body" title="키·몸무게">${bodyTxt(p)}</span> · ${esc(milText(p))}${p.team!=null?` · <span class="pinfo-pref" title="시즌 초 이 번호가 비어 있으면 바꿔 답니다">선호 등번호 ${noPref(p)}번</span>`:''}${(()=>{ try{ return `<span class="pf-fame-i"> · 명성 ${fameChipH(fameOfP(p))}</span>`; }catch(x){ return ''; } })()}${pBdHtml(p)}${pcBadge(p)}${famText(p)?` · ${famTag(p)}`:''}${famKidsTag('pl:'+p.id)?` · ${famKidsTag('pl:'+p.id)}`:''}</p>${UI.pEdit===p.id?pEditBox(p):''}</div></div><div class="pf-contract-head"><span>${fc||p.prospect?'종합 추정':'현재 종합'} <b style="color:${fc&&fc.raw!=null?rcol(fc.raw):rp.cur!=null?rcol(rp.cur):'var(--muted)'}">${cur}</b>${rp.exact?yrDTag(p):''}${currentAbilityStars(fc&&fc.raw!=null?{...rp,cur:fc.raw,exact:false}:rp)}<small>${rp.exact?'확인된 능력':'스카우트 추정'}</small></span><span>잠재력 <b title="${esc(pot)}">${rp.ofp!=null?potStars(potTierP(rp,p).st):esc(pot)}</b></span>${p.prospect?`<span>언론 순위 <b>${p.press||'-'}위</b><small>드래프트 대상</small></span>`:fc?`<span>요구 연봉 <b>${p.ask?Math.round(p.ask/USD)+'만 달러':'-'}</b><small>외국인 1년</small></span>`:`<span>연봉 <b>${money(p.sal||0)}</b><small class="pf-ct">${esc(ctText(p))}</small>${pfExtBtn(p)}</span>`}</div><div class="pf-window-actions"><button class="tc-i${(UI.pcmp||[]).includes(p.id)?' on':''}" data-a="pcmpTg" data-v="${p.id}">${(UI.pcmp||[]).includes(p.id)?'비교에서 빼기':'비교에 담기'}</button>${p.team!==G.user&&!G.unemp&&!p.prospect?`<button class="tc-i" data-a="pcmpMine" data-v="${p.id}" title="우리 팀 같은 포지션 상위 2명과 나란히 봅니다">우리 팀과 비교</button>`:''}${(UI.pcmp||[]).length>=2?'<button class="tc-i" data-a="pcmpOpen">비교 보기</button>':''}<button class="x" data-a="closeSheet" aria-label="닫기">×</button></div></header><div class="pf-toolbar">${quickActs(p)}${door}</div>`;
 }
 function playerProfileOverview(p,rp,h,tiles,injBox){
   const own=p.team===G.user&&!G.unemp, state=playerState(p), keys=p.isP?['stf','ctl','sta']:['con','pow','eye','spd','def','vit'];
@@ -59631,7 +59750,7 @@ function playerProfileOverview(p,rp,h,tiles,injBox){
   /* FM 상황판처럼: 왼쪽 위 인물 상자(얼굴·등번호·포지션·종합·잠재력·연봉·올해 성적 3개), 오른쪽에 장점·약점 */
   const pot=rp.ofp==null?'미확인':potTierP(rp,p).s, cur=fsx&&fsx.mid!=null?`${fsx.mid}<small class="pf-rg-s">${fsx.lo}~${fsx.hi}</small>`:rp.cur==null?'?':rg(rp.cur);
   const ph=!!(p.img||(G.cimg&&G.cimg[cimgKey(p)]))||typeof face6Idx==='function'&&(face6Idx(p)!=null||face17Idx(p)!=null||amIdx(p)!=null)&&!!face6Src(p); /* 사용자 사진도 같은 사진 틀을 쓴다. */
-  const fmCard=`<section class="card pf-fmcard${ph?' ph':''}"><div class="pf-fm-face">${avImg(p,true)}${p.team!=null?`<span class="pf-fm-no">${jno(p)}</span><span class="pf-fm-pref pinfo-pref" title="선호 등번호: 시즌 초 이 번호가 비어 있으면 바꿔 답니다">선호 ${noPref(p)}번</span>`:''}${p.team!=null?`<span class="pf-fm-team">${badge(p.team,22)}</span>`:''}${cimgBtns(cimgKey(p))}</div><div class="pf-fm-name"><b>${esc(p.name)} <button class="pe-b" data-a="pEditOpen" data-v="${p.id}" title="이름·얼굴·등번호 바꾸기">고치기</button></b><span>${esc(posLabel(p))} · ${pAgeHtml(p)} · ${esc(hand(p))}<span class="pf-body" title="키·몸무게">${bodyTxt(p)}</span>${famText(p)?` · ${famTag(p)}`:''}${famKidsTag('pl:'+p.id)?` · ${famKidsTag('pl:'+p.id)}`:''}</span></div><div class="pf-fm-key"><div><span>${fsx?'현재 능력 추정':'현재 능력'}</span><b class="pf-fm-pot">${currentAbilityStars(fsx&&fsx.raw!=null?{...rp,cur:fsx.raw,exact:false}:rp)}</b><b class="pf-current-score" style="color:${fsx&&fsx.raw!=null?rcol(fsx.raw):rp.cur!=null?rcol(rp.cur):'var(--muted)'}">${cur}${rp.exact?yrDTag(p):''}</b><small>${rp.exact?'확인된 능력':'스카우트 추정'}</small>${fsx&&typeof aRiskPill==='function'&&aRiskPill(p)?`<span class="pf-arisk">${aRiskPill(p)}</span>`:''}</div><div><span>잠재력</span><b class="pf-fm-pot" title="${esc(pot)}">${rp.ofp!=null?potStars(potTierP(rp,p).st):esc(pot)}</b></div></div><div class="pf-fm-stats">${(tiles||[]).slice(0,3).map(t=>`<div${statAction(t[0])}><span>${t[0]}</span><b>${t[1]}</b></div>`).join('')||'<div><span>올해 성적</span><b>-</b></div>'}</div><div class="pf-fm-role"><b>${esc(rp.arch||posLabel(p))}</b>${rp.role?`<span>${p.foreign?'올해 역할':'장래 예상'} ${esc(rp.role)}</span>`:''}<span>${!p.foreign?(p.college?'대졸':'고졸')+' · ':''}${esc(milText(p))}${p.draft?` · ${p.draft.y} ${p.draft.tid!=null&&team(p.draft.tid)?esc(tshort(p.draft.tid))+' ':''}${dpkTxt(p.draft)} 지명`:''}</span>${(()=>{ try{ return `<span class="pf-fame">명성 ${fameChipH(fameOfP(p))}</span>`; }catch(x){ return ''; } })()}</div><div class="pf-fm-pay">${fsx?`<span>요구 연봉 <b>${p.ask?Math.round(p.ask/USD)+'만 달러':'-'}</b></span><small>외국인 1년 계약</small>`:`<span>연봉 <b>${money(p.sal||0)}</b></span><small>${esc(ctText(p))}</small>`}<button class="tc-i${(UI.pcmp||[]).includes(p.id)?' on':''}" data-a="pcmpTg" data-v="${p.id}">${(UI.pcmp||[]).includes(p.id)?'비교에서 빼기':'비교에 담기'}</button>${p.team!==G.user&&!G.unemp&&!p.prospect?`<button class="tc-i" data-a="pcmpMine" data-v="${p.id}" title="우리 팀 같은 포지션 상위 2명과 나란히 봅니다">우리 팀과 비교</button>`:''}${(UI.pcmp||[]).length>=2?'<button class="tc-i" data-a="pcmpOpen">비교 보기</button>':''}</div></section>`;
+  const fmCard=`<section class="card pf-fmcard${ph?' ph':''}"><div class="pf-fm-face">${avImg(p,true)}${p.team!=null?`<span class="pf-fm-no">${jno(p)}</span><span class="pf-fm-pref pinfo-pref" title="선호 등번호: 시즌 초 이 번호가 비어 있으면 바꿔 답니다">선호 ${noPref(p)}번</span>`:''}${p.team!=null?`<span class="pf-fm-team">${badge(p.team,22)}</span>`:''}${cimgBtns(cimgKey(p))}</div><div class="pf-fm-name"><b>${esc(p.name)} <button class="pe-b" data-a="pEditOpen" data-v="${p.id}" title="이름·얼굴·등번호 바꾸기">고치기</button>${edrBtn(p)}</b><span>${esc(posLabel(p))} · ${pAgeHtml(p)} · ${esc(hand(p))}<span class="pf-body" title="키·몸무게">${bodyTxt(p)}</span>${famText(p)?` · ${famTag(p)}`:''}${famKidsTag('pl:'+p.id)?` · ${famKidsTag('pl:'+p.id)}`:''}</span></div><div class="pf-fm-key"><div><span>${fsx?'현재 능력 추정':'현재 능력'}</span><b class="pf-fm-pot">${currentAbilityStars(fsx&&fsx.raw!=null?{...rp,cur:fsx.raw,exact:false}:rp)}</b><b class="pf-current-score" style="color:${fsx&&fsx.raw!=null?rcol(fsx.raw):rp.cur!=null?rcol(rp.cur):'var(--muted)'}">${cur}${rp.exact?yrDTag(p):''}</b><small>${rp.exact?'확인된 능력':'스카우트 추정'}</small>${fsx&&typeof aRiskPill==='function'&&aRiskPill(p)?`<span class="pf-arisk">${aRiskPill(p)}</span>`:''}</div><div><span>잠재력</span><b class="pf-fm-pot" title="${esc(pot)}">${rp.ofp!=null?potStars(potTierP(rp,p).st):esc(pot)}</b></div></div><div class="pf-fm-stats">${(tiles||[]).slice(0,3).map(t=>`<div${statAction(t[0])}><span>${t[0]}</span><b>${t[1]}</b></div>`).join('')||'<div><span>올해 성적</span><b>-</b></div>'}</div><div class="pf-fm-role"><b>${esc(rp.arch||posLabel(p))}</b>${rp.role?`<span>${p.foreign?'올해 역할':'장래 예상'} ${esc(rp.role)}</span>`:''}<span>${!p.foreign?(p.college?'대졸':'고졸')+' · ':''}${esc(milText(p))}${p.draft?` · ${p.draft.y} ${p.draft.tid!=null&&team(p.draft.tid)?esc(tshort(p.draft.tid))+' ':''}${dpkTxt(p.draft)} 지명`:''}</span>${(()=>{ try{ return `<span class="pf-fame">명성 ${fameChipH(fameOfP(p))}</span>`; }catch(x){ return ''; } })()}</div><div class="pf-fm-pay">${fsx?`<span>요구 연봉 <b>${p.ask?Math.round(p.ask/USD)+'만 달러':'-'}</b></span><small>외국인 1년 계약</small>`:`<span>연봉 <b>${money(p.sal||0)}</b></span><small>${esc(ctText(p))}</small>`}<button class="tc-i${(UI.pcmp||[]).includes(p.id)?' on':''}" data-a="pcmpTg" data-v="${p.id}">${(UI.pcmp||[]).includes(p.id)?'비교에서 빼기':'비교에 담기'}</button>${p.team!==G.user&&!G.unemp&&!p.prospect?`<button class="tc-i" data-a="pcmpMine" data-v="${p.id}" title="우리 팀 같은 포지션 상위 2명과 나란히 봅니다">우리 팀과 비교</button>`:''}${(UI.pcmp||[]).length>=2?'<button class="tc-i" data-a="pcmpOpen">비교 보기</button>':''}</div></section>`;
   const good=tools.filter(t=>t.cur>=60).sort((a,b)=>b.cur-a.cur).slice(0,3), weak=tools.filter(t=>t.cur<45).sort((a,b)=>a.cur-b.cur).slice(0,3);
   const proCon=tools.length?`<section class="card pf-procon"><div class="pf-pro"><h3>장점</h3>${good.length?good.map(t=>`<p>${TOOLK[t.k]} <b style="color:${rcol(t.cur)}">${dvG(t.cur,rp.exact)}</b></p>`).join(''):'<p class="muted">눈에 띄는 장점 없음</p>'}</div><div class="pf-con"><h3>약점</h3>${weak.length?weak.map(t=>`<p>${TOOLK[t.k]} <b style="color:${rcol(t.cur)}">${dvG(t.cur,rp.exact)}</b></p>`).join(''):'<p class="muted">눈에 띄는 약점 없음</p>'}</div></section>`:'';
   /* FM처럼 남는 칸을 정보로: 계약·신분(왼쪽), 경력(오른쪽). PC에서만 보인다 */
@@ -60014,7 +60133,8 @@ function renderSheet0(){
   if(UI.menu){ el.innerHTML=menuSheet(); return; }
   if(UI.teamSh!=null&&UI.sheet==null){ el.innerHTML=teamSheet(UI.teamSh); return; }
   if(UI.noEdit){ el.innerHTML=noEditSheet(); return; } /* 등번호 한 번에 바꾸기 */
-  if(UI.cosm){ el.innerHTML=cosmSheet(); return; } /* 이름·얼굴 일괄 수정(72_cosmetic.js) */
+  if(UI.cosm){ el.innerHTML=cosmSheet(); return; }
+  if(UI.edr){ el.innerHTML=edrSheet(); return; } /* 에디터(72b_editor.js) */ /* 이름·얼굴 일괄 수정(72_cosmetic.js) */
   if(UI.myRos&&UI.sheet==null){ G.tutFlags=G.tutFlags||{}; G.tutFlags.roster=true; el.innerHTML=myRosterSheet(); return; }
   if(UI.person&&UI.sheet==null){ el.innerHTML=personSheet(UI.person); return; }
   if(UI.game!=null){ el.innerHTML=gameSheet(UI.game); return; }
@@ -60065,7 +60185,7 @@ function renderSheet0(){
   el.innerHTML=`<div class="scrim" data-a="closeSheet"><div class="sheet gut psh pf-screen${T==='abil'?' psh2':''}" style="${pst}" role="dialog" aria-modal="true" aria-label="${esc(p.name)} 선수 정보" data-stop="1" data-self-pid="${p.id}" data-self-name="${esc(p.name)}">
    ${fullProfile?'<div class="pf-topnav">':''}
    ${fullProfile?playerFullscreenHeader(p,rp,where,isFA):`   <div class="sheet-head"><div class="row" style="flex-wrap:nowrap;align-items:flex-start">${avImg(p,true)}<div><div class="eyebrow">${where}${isFA?' · FA':''}${p.foreign&&p.team!=null?` · ${p.foreign==='아시아'?'아시아쿼터':'외국인'} · ${p.nat}`:''}</div>
-    <h2 class="sec" style="font-size:24px">${p.team!=null?`<span class="pno" title="등번호 · 선호 ${noPref(p)}번">${jno(p)}</span>`:''}${esc(p.name)}${condChip(p)}<button class="pe-b" data-a="pEditOpen" data-v="${p.id}" title="이름·얼굴·등번호 바꾸기">고치기</button></h2>${UI.pEdit===p.id?pEditBox(p):''}${p.aw&&p.aw.length?`<div class="row" style="gap:4px;margin:2px 0">${p.aw.slice(-6).map(a=>`<span class="awp">${awArt(a,18)}${esc(a)}</span>`).join('')}</div>`:''}
+    <h2 class="sec" style="font-size:24px">${p.team!=null?`<span class="pno" title="등번호 · 선호 ${noPref(p)}번">${jno(p)}</span>`:''}${esc(p.name)}${condChip(p)}<button class="pe-b" data-a="pEditOpen" data-v="${p.id}" title="이름·얼굴·등번호 바꾸기">고치기</button>${edrBtn(p)}</h2>${UI.pEdit===p.id?pEditBox(p):''}${p.aw&&p.aw.length?`<div class="row" style="gap:4px;margin:2px 0">${p.aw.slice(-6).map(a=>`<span class="awp">${awArt(a,18)}${esc(a)}</span>`).join('')}</div>`:''}
     <p class="pinfo keep"><b class="pinfo-pos">${posLabel(p)}</b>${!p.isP&&typeof subsOf==='function'&&subsOf(p).length?`<span class="pinfo-sub">(${subsOf(p).map(k=>POSK[k]||k).join('·')} 가능)</span>`:''} · <b>${pAgeHtml(p)}</b>${pBdHtml(p)} · ${hand(p)} · <span class="pinfo-body" title="키·몸무게">${bodyTxt(p)}</span>${p.team!=null?` · <span class="pinfo-pref" title="시즌 초 이 번호가 비어 있으면 바꿔 답니다">선호 등번호 ${noPref(p)}번</span>`:''}${p.foreign?'':` · ${p.college?'대졸':'고졸'} · ${esc(milText(p))}`}${p.draft?` · ${p.draft.y} ${p.draft.tid!=null&&team(p.draft.tid)?esc(tshort(p.draft.tid))+' ':''}${dpkTxt(p.draft)} 지명`:''}${p.dev?' · 육성선수 출신':''}${famText(p)?` · ${famTag(p)}`:''}${famKidsTag('pl:'+p.id)?` · ${famKidsTag('pl:'+p.id)}`:''}${pcBadge(p)}</p></div></div><button class="tc-i pcmp-b${(UI.pcmp||[]).includes(p.id)?' on':''}" data-a="pcmpTg" data-v="${p.id}" title="같은 시즌·같은 군 기준으로 2~3명을 나란히 비교">${(UI.pcmp||[]).includes(p.id)?'비교에서 빼기':`비교에 담기${(UI.pcmp||[]).length?` (${(UI.pcmp||[]).length}/3)`:''}`}</button>${(UI.pcmp||[]).length>=2?'<button class="tc-i go" data-a="pcmpOpen">비교 보기</button>':''}<button class="x" data-a="closeSheet" aria-label="닫기">×</button></div>
    ${keyBar(p,rp,isFA,isFM)}${posValLine(p,rp)}${playerReadout(p,rp)}
    <div class="row">${p.fdPool||fdHideNow(p)?'':`<span class="pill acc">${esc(rp.arch)}</span>`}${rp.role&&!p.fdPool&&!fdHideNow(p)?`<span class="pill">${p.foreign?'올해 예상':'장래'} ${esc(rp.role)}</span>`:''}${franTag(p)}${status}${sq3}</div>
@@ -60295,7 +60415,7 @@ function devForm(p){const current=(G.ovs||[]).find(x=>x.pid===p.id);return `<sec
 
 /* 중요한 소식으로 멈추면 홈이 아니라 소식함에서 그 소식을 연다(일반 진행·달력 진행·관전 공용) */
 function stopsOpen(){ const sm=G.stops.find(s=>s&&s.id&&G.mail.some(m=>m.id===s.id)); UI.mail=null; UI.mf='all'; UI.tab='inbox'; if(sm){ UI.ibSel=sm.id; UI._ibToCur=true; sm.read=true; if(!ibWide())UI.ibOpen=sm.id; } }
-function closeSheets(){ UI.ovCardTrail=null; UI.cw=null;UI.relK=null;UI.matchPreview=false; const kw=UI.wkres&&(UI.game!=null||UI.sheet!=null); /* 결과 창 위에 연 박스스코어·선수 정보만 닫을 때는 결과 창을 남긴다 */ UI.ngt=null; UI.negWin=null; meetKeep(); UI.meet=null; UI.mgrCandidate=null; UI.fmKeys=false; if(UI.cfm){ UI.cfm=null; try{ cfmRender(); }catch(e){} } UI.cer=null;UI.cmpSh=null;UI.pcmpSh=null;UI.ivSh=null;UI.teamSh=null;UI.myRos=false;UI.person=null;UI.personMsg=null;const pk=UI.castRet&&UI.castRet.parked?UI.castRet:null; if(UI.cast||(UI.castRet&&!pk)){CT.tok++;CT.run=false;}UI.cast=null;UI.castRet=pk; /* 다른 화면으로 잠시 나간 중계(parked)는 남긴다 */UI.noEdit=false;UI.noDraft=null;UI.noErr='';UI.cosm=null; /* 등번호 정리·이름 일괄 수정 창도 닫는다: 남으면 이동·Esc·정리 모드 뒤에도 창이 화면을 덮었다(카페 11-25) */UI.drawer=false;UI.menu=false;UI.sheet=null;UI.posSheet=null;UI.game=null;UI.mail=null;UI.confirmRel=null;UI.talkMsg=null;UI.devMsg=null;if(!kw)UI.wkres=null;renderSheet();spoilFlush();}
+function closeSheets(){ UI.ovCardTrail=null; UI.cw=null;UI.relK=null;UI.matchPreview=false; const kw=UI.wkres&&(UI.game!=null||UI.sheet!=null); /* 결과 창 위에 연 박스스코어·선수 정보만 닫을 때는 결과 창을 남긴다 */ UI.ngt=null; UI.negWin=null; meetKeep(); UI.meet=null; UI.mgrCandidate=null; UI.fmKeys=false; if(UI.cfm){ UI.cfm=null; try{ cfmRender(); }catch(e){} } UI.cer=null;UI.cmpSh=null;UI.pcmpSh=null;UI.ivSh=null;UI.teamSh=null;UI.myRos=false;UI.person=null;UI.personMsg=null;const pk=UI.castRet&&UI.castRet.parked?UI.castRet:null; if(UI.cast||(UI.castRet&&!pk)){CT.tok++;CT.run=false;}UI.cast=null;UI.castRet=pk; /* 다른 화면으로 잠시 나간 중계(parked)는 남긴다 */UI.noEdit=false;UI.noDraft=null;UI.noErr='';UI.cosm=null;UI.edr=null; /* 등번호 정리·이름 일괄 수정 창도 닫는다: 남으면 이동·Esc·정리 모드 뒤에도 창이 화면을 덮었다(카페 11-25) */UI.drawer=false;UI.menu=false;UI.sheet=null;UI.posSheet=null;UI.game=null;UI.mail=null;UI.confirmRel=null;UI.talkMsg=null;UI.devMsg=null;if(!kw)UI.wkres=null;renderSheet();spoilFlush();}
 /* 대화 창(면담·인물·동석 관람·인터뷰) 위에 연 선수·인물 창만 닫고 그 대화로 돌아간다(카페 11-09d) */
 /* 중계 도중 다른 화면(탭·메뉴·소식)으로 가면 중계를 닫지 않고 그 자리에 멈춰 둔다: 결과는 계속 가리고, '중계 이어 보기'로 돌아온다(플레이테스트 4 #1·#3) */
 /* 중계 화면을 여는 데서 오류가 났을 때(카페 11-19): 같은 경기의 문자 중계(1회부터)로, 그것도 안 되면 결과를 홈에 남기고 알린다. 치른 경기가 화면 없이 사라지지 않는다.
@@ -60326,7 +60446,7 @@ homeTasks(){UI.homePanel='work';UI.homePage=0;UI.homeFocus={view:'work',index:0}
   prepPage(){const el=document.querySelector('.cs-prep');if(!el)return;el.dataset.page=el.dataset.page==='0'?'1':'0';const b=el.querySelector('[data-a="prepPage"]');if(b)b.textContent=el.dataset.page==='0'?'6~9번 보기':'1~5번 보기';},
   homePanel(v){UI.homePanel=v;UI.homePage=0;UI.homeFocus=null;render();},
   homeNews(v){UI.homeNews=+v;render();},
-  detailBack(){if(UI.fmKeys){UI.fmKeys=false;render();return;}if(UI.cosm&&UI.sheet==null&&typeof A.cosmClose==='function'){A.cosmClose();return;} /* 이름·얼굴 일괄 수정 창(72_cosmetic.js): 뒤로·Esc로 닫는다 */if(UI.noEdit&&UI.sheet==null){A.noEditClose();return;} /* 등번호 정리 창도 같다(카페 11-25) */if(closeTop())return;if(typeof ovCardBack==='function'&&ovCardBack())return;if(UI.meet){A.meetClose();return;}if(UI.ngt){UI.ngt=null;renderSheet();render();return;}if(UI.negWin){UI.negWin=null;renderSheet();render();return;}if(UI.castRet&&!UI.castRet.parked&&(UI.sheet!=null||UI.tab==='player'||UI.pid!=null)){const c=UI.castRet;UI.sheet=null;UI.castRet=null;UI.cast=c;c.play=!!c.wasPlay&&c.k<G.games[c.g].pbp.length;renderSheet();return;}closeSheets();},
+  detailBack(){if(UI.fmKeys){UI.fmKeys=false;render();return;}if(UI.cosm&&UI.sheet==null&&typeof A.cosmClose==='function'){A.cosmClose();return;}if(UI.edr&&UI.sheet==null&&typeof A.edrClose==='function'){A.edrClose();return;} /* 에디터 창(72b_editor.js) */ /* 이름·얼굴 일괄 수정 창(72_cosmetic.js): 뒤로·Esc로 닫는다 */if(UI.noEdit&&UI.sheet==null){A.noEditClose();return;} /* 등번호 정리 창도 같다(카페 11-25) */if(closeTop())return;if(typeof ovCardBack==='function'&&ovCardBack())return;if(UI.meet){A.meetClose();return;}if(UI.ngt){UI.ngt=null;renderSheet();render();return;}if(UI.negWin){UI.negWin=null;renderSheet();render();return;}if(UI.castRet&&!UI.castRet.parked&&(UI.sheet!=null||UI.tab==='player'||UI.pid!=null)){const c=UI.castRet;UI.sheet=null;UI.castRet=null;UI.cast=c;c.play=!!c.wasPlay&&c.k<G.games[c.g].pbp.length;renderSheet();return;}closeSheets();},
   mgrCandidate(v){UI.mgrCandidate=v;UI.mgrMsg=null;renderSheet();},
   mgrSel(v){UI.mgrSel=v;UI.mgrMsg=null;render();},
   analysisY(v){ UI.analysisY=+v; renderSheet(); },
@@ -67198,6 +67318,79 @@ function pEditMore(p,D){ const b=bdOf(p), hw=cosmHomeWhy(p), ar=D['pe-ar']??area
   const bd=!b?'':`<label>생일<span class="pe-bd"><input id="pe-bm" inputmode="numeric" maxlength="2" value="${esc(D['pe-bm']??String(b.m))}" aria-label="생일 월" autocomplete="off">월 <input id="pe-bdd" inputmode="numeric" maxlength="2" value="${esc(D['pe-bdd']??String(b.d))}" aria-label="생일 일" autocomplete="off">일</span></label>`;
   const home=hw?(p.foreign?'':`<p class="small muted">${esc(hw)}</p>`):`<label>고향<select id="pe-ar">${ar===''?'<option value="" selected>고르기</option>':''}${AREA.map(a=>`<option value="${esc(a.k)}"${a.k===ar?' selected':''}>${esc(a.k)}</option>`).join('')}</select></label><label>출신 학교<input id="pe-sc" maxlength="14" value="${esc(sc)}" autocomplete="off"></label>`;
   return bd+home; }
+/* ===== In-game editor screens (owner 12-06, phase 1; engine 22f_editor) =====
+ - Entry: player page '편집' (next to 고치기) and 설정 › 게임 설정 › 규칙 '에디터' card (team grid, club, edit log). Hidden while edrWhy() (어려움) is non-empty.
+ - First open in a save shows a confirm explaining that an edited save can never go to the ladder (G.cfg.edrAck; confirming alone does not taint the save).
+ - One sheet (#sheet, UI.edr = {v:'p'|'grid'|'team'|'log', id, tid, g:'B'|'P', msg, bad}). Rating inputs are on the display scale (dv); unchanged inputs are not sent,
+   changed ones are converted back to the internal 20-80 value (edrUnDv) and go through edrPlayer/edrGrid/edrTeam (clamp, log, sticky flag). The sheet scrolls inside (no PC page scroll). */
+const EDR_BK=['con','pow','eye','spd','def','vit'], EDR_PK=['stf','ctl','sta'];
+function edrUnDv(v){ v=+v; if(!Number.isFinite(v))return NaN; if(dv20())return clamp(v-50+DV_K,20,80); const C=FrontOfficeCore; let lo=20,hi=80; if(v<=C.dvRaw(lo))return lo; if(v>=C.dvRaw(hi))return hi; for(let i=0;i<40;i++){ const m=(lo+hi)/2; if(C.dvRaw(m)<v)lo=m; else hi=m; } return Math.round((lo+hi)/2*10)/10; }
+const edrDvS=x=>String(dv(x));
+function edrBtn(p){ if(!p||!G||!G.players[p.id]||edrWhy())return ''; return `<button class="pe-b edr-b" data-a="edrOpen" data-v="p:${p.id}" title="능력·계약·소속 편집(에디터)">편집</button>`; }
+function edrLogHtml(n){ const L=Array.isArray(G.editLog)?G.editLog:[]; if(!L.length)return '<p class="small muted">아직 편집 기록이 없습니다.</p>'; return `<ol class="edr-log">${L.slice(0,n||L.length).map(x=>`<li><span class="ticker">${String(x.y).slice(2)}년 ${typeof dsh==='function'?dsh(x.d):x.d}</span> ${x.k==='cosm'?'<em class="muted">(표시만)</em> ':''}${esc(x.t)}</li>`).join('')}</ol>`; }
+function edrStatus(){ const e=G&&G.edited; if(!e)return '<p class="small">이 저장은 편집 기록이 없습니다. 래더 등록·프런트컵 신청을 할 수 있습니다.</p>'; return `<p class="small bad">이 저장은 ${e.y?e.y+'년 ':''}${typeof dsh==='function'&&e.d!=null?dsh(e.d)+'에 ':''}처음 편집했습니다(편집 ${e.n|0}회). ${esc(EDITED_MSG)}</p>`; }
+function edrCard(){ if(!G||!G.players)return ''; const why=edrWhy();
+  return `<section class="card edr-card"><h2 class="sec">에디터</h2>${why?`<p class="small muted">${esc(why)}</p>`:`<p class="small muted">선수 능력·잠재력·나이·포지션·계약·소속과 구단 자금을 직접 바꿉니다. 쉬움·보통 난이도에서만 쓸 수 있고, 한 번이라도 쓰면 그 저장은 래더에 영원히 등록할 수 없습니다.</p><div class="row edr-cbtn"><button class="btn small" data-a="edrOpen" data-v="grid">선수 능력 표</button><button class="btn small" data-a="edrOpen" data-v="team">구단 편집</button><button class="btn small" data-a="edrOpen" data-v="log">편집 기록</button></div>`}${edrStatus()}${G.editLog&&G.editLog.length?`<details class="mfold"><summary>최근 편집 ${Math.min(5,G.editLog.length)}건</summary>${edrLogHtml(5)}</details>`:''}</section>`; }
+function edrSt(){ return UI.edr||(UI.edr={v:'grid',tid:G.user,g:'B',msg:'',bad:false}); }
+const edrMsgH=S=>S.msg?`<p class="small ${S.bad?'bad':'good'} edr-msg" role="status">${esc(S.msg)}</p>`:'';
+const edrSel=(attr,cur,opts)=>`<select data-edr="${attr}">${opts.map(([v,l])=>`<option value="${esc(String(v))}"${String(v)===String(cur)?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
+function edrAckView(){ return `<div class="edr-ack"><p><b>에디터를 쓰면 이 저장은 레더(래더)에 등록할 수 없습니다.</b></p><ul class="small"><li>능력·잠재력·나이·포지션·계약·소속·구단 자금 중 하나라도 실제로 바꾸면 그때부터 이 저장에 편집 표시가 붙고, 이 표시는 지울 수 없습니다.</li><li>편집 표시가 붙은 저장은 래더 등록·자동 참가·프런트컵 신청을 할 수 없고, 서버도 거절합니다. 파일·코드로 옮기거나 가져와도 표시는 그대로 따라갑니다.</li><li>이름·구단 이름·색만 바꾸는 것은 편집 표시를 붙이지 않습니다. 난이도를 어려움으로 올리면 에디터는 닫힙니다.</li></ul><div class="row edr-foot"><button class="btn primary" data-a="edrAck">알겠습니다, 에디터 열기</button><button class="btn" data-a="edrClose">닫기</button></div></div>`; }
+function edrPView(S){ const p=G.players[S.id]; if(!p)return '<p class="small muted">선수를 찾을 수 없습니다.</p>';
+  const K=p.isP?EDR_PK:EDR_BK, rk=K.filter(k=>p.r&&p.r[k]!=null);
+  const rat=rk.map(k=>`<label>${esc(EDR_RL[k]||k)}<input data-edr="r.${k}" inputmode="numeric" value="${edrDvS(p.r[k])}" data-o="${edrDvS(p.r[k])}" autocomplete="off"></label>`).join('')+`<label>잠재력<input data-edr="pot" inputmode="numeric" value="${edrDvS(p.pot||20)}" data-o="${edrDvS(p.pot||20)}" autocomplete="off"></label>`;
+  const subs=p.isP?'':`<fieldset class="edr-subs"><legend>가능 포지션</legend>${POS_F.filter(k=>k!==p.pos).map(k=>`<label class="chk"><input type="checkbox" data-edr-sub="${k}"${subsOf(p).includes(k)?' checked':''}>${esc(POSK[k]||k)}</label>`).join('')}</fieldset>`;
+  const ct=p.team==null?'<p class="small muted">소속 구단이 없어 계약은 고칠 수 없습니다.</p>':p.foreign?'<p class="small muted">외국인 선수 계약은 아직 고칠 수 없습니다(2단계).</p>':`<label>연봉(백만 원)<input data-edr="sal" inputmode="numeric" value="${p.sal||0}" data-o="${p.sal||0}" autocomplete="off"></label>${p.faC?`<label>남은 계약(년)<input data-edr="yrs" inputmode="numeric" value="${p.yrs||0}" data-o="${p.yrs||0}" autocomplete="off"></label>`:'<span class="small muted">1년 연봉 계약(다년 계약 선수만 기간을 고칩니다)</span>'}`;
+  const mvWhy=edrMoveWhy(p,p.team==null?G.user:null)||'';
+  const mv=`<div class="edr-mv row">${edrSel('to',p.team==null?'fa':p.team,[['fa','소속 없음(자유계약)'],...G.teams.map(t=>[t.id,tfull(t)])])}<button class="btn small" data-a="edrMove" data-v="${p.id}">소속 옮기기</button></div>${p.foreign||p.prospect?`<p class="small muted">${esc(mvWhy)}</p>`:''}`;
+  return `<div class="edr-p"><div class="edr-who">${avImg(p)}<div><b>${esc(p.name)}</b><span class="small muted">${esc(p.team!=null?tfull(p.team):'소속 없음')} · ${esc(posLabel(p))} · OVR ${dv(ovr(p))}</span></div></div>
+    <div class="edr-grid2"><label>이름<input data-edr="name" maxlength="${typeof COSM_NAME_MAX!=='undefined'?COSM_NAME_MAX:12}" value="${esc(p.name)}" data-o="${esc(p.name)}" autocomplete="off"></label><label>나이<input data-edr="age" inputmode="numeric" value="${p.age}" data-o="${p.age}" autocomplete="off"></label>
+    <label>던지는 손${edrSel('th',p.th,EDR_TH.map(x=>[x,x]))}</label>${p.isP?'':`<label>치는 손${edrSel('bt',p.bt,EDR_BT.map(x=>[x,x]))}</label><label>주 포지션${edrSel('pos',p.pos,EDR_POS.map(k=>[k,POSK[k]||k]))}</label>`}
+    <label>사기<input data-edr="mor" inputmode="numeric" value="${Math.round(p.mor??50)}" data-o="${Math.round(p.mor??50)}" autocomplete="off"></label>${(p.injOut||0)>0?`<label class="chk"><input type="checkbox" data-edr="injClear">부상 회복(${esc(injNow(p))} ${p.injOut}일)</label>`:''}</div>
+    ${subs}<h3 class="edr-h">능력치 <span class="small muted">(${dv20()?'20-80':'100점'} 표기, ${edrDvS(20)}~${edrDvS(80)})</span></h3><div class="edr-grid2 edr-rat">${rat}</div>
+    <h3 class="edr-h">계약</h3><div class="edr-grid2">${ct}</div>
+    <h3 class="edr-h">소속</h3>${mv}</div>`; }
+function edrGridView(S){ const tid=S.tid??G.user, g=S.g==='P'?'P':'B', K=g==='P'?EDR_PK:EDR_BK;
+  const L=Object.values(G.players).filter(p=>p.team===tid&&!!p.isP===(g==='P')&&p.r).sort((a,b)=>ovr(b)-ovr(a));
+  const row=p=>`<tr data-id="${p.id}"><td class="edr-nm"><button class="lnk" data-a="edrOpen" data-v="p:${p.id}">${esc(p.name)}</button><span class="small muted">${esc(p.isP?(p.role||'P'):(POSK[p.pos]||p.pos))} · ${p.age}세</span></td>${K.map(k=>p.r[k]==null?'<td>-</td>':`<td><input class="edr-n" data-k="${k}" inputmode="numeric" value="${edrDvS(p.r[k])}" data-o="${edrDvS(p.r[k])}" aria-label="${esc(p.name)} ${esc(EDR_RL[k]||k)}" autocomplete="off"></td>`).join('')}<td><input class="edr-n" data-k="pot" inputmode="numeric" value="${edrDvS(p.pot||20)}" data-o="${edrDvS(p.pot||20)}" aria-label="${esc(p.name)} 잠재력" autocomplete="off"></td><td class="num">${dv(ovr(p))}</td></tr>`;
+  return `<div class="row edr-bar">${edrSel('gt',tid,G.teams.map(t=>[t.id,tfull(t)]))}<div class="chips">${[['B','타자'],['P','투수']].map(([v,l])=>`<button data-a="edrG" data-v="${v}" class="${g===v?'on':''}">${l}</button>`).join('')}</div><span class="small muted">${L.length}명 · ${dv20()?'20-80':'100점'} 표기</span></div>
+    <div class="edr-tw"><table class="tbl edr-t"><thead><tr><th>선수</th>${K.map(k=>`<th>${esc(EDR_RL[k]||k)}</th>`).join('')}<th>잠재</th><th>OVR</th></tr></thead><tbody>${L.map(row).join('')}</tbody></table></div>`; }
+function edrTeamView(S){ const tid=S.tid??G.user, t=G.teams[tid]; const P=tpal(t), b3=typeof b3Of==='function'?b3Of(tid):null;
+  const col=(k,i,l)=>`<label>${l}<input type="color" data-edr="${k}" value="${esc(String((t.logo&&t.logo[k])||P[i]).toLowerCase())}" data-o="${esc(String((t.logo&&t.logo[k])||P[i]).toLowerCase())}"></label>`;
+  const num=(k,v,l)=>`<label>${l}<input data-edr="${k}" inputmode="numeric" value="${Math.round(v)}" data-o="${Math.round(v)}" autocomplete="off"></label>`;
+  return `<div class="row edr-bar">${edrSel('tt',tid,G.teams.map(x=>[x.id,tfull(x)]))}</div>
+    <h3 class="edr-h">이름·색 <span class="small muted">(편집 표시 없음)</span></h3><div class="edr-grid2"><label>별칭<input data-edr="nick" maxlength="10" value="${esc(t.nick)}" data-o="${esc(t.nick)}" autocomplete="off"></label><label>표시 이름<input data-edr="disp" maxlength="14" value="${esc(t.disp||'')}" data-o="${esc(t.disp||'')}" autocomplete="off"></label><label>약칭<input data-edr="abbr" maxlength="6" value="${esc(t.abbr||'')}" data-o="${esc(t.abbr||'')}" autocomplete="off"></label>${col('c1',0,'주색')}${col('c2',1,'보조색')}${col('c3',2,'바탕색')}</div>
+    <h3 class="edr-h">돈 <span class="small muted">(백만 원)</span></h3><div class="edr-grid2">${num('cash',t.cash||0,'구단 자금')}${b3?num('sign',b3Left(tid,'s'),'영입 예산 남은 금액')+num('ops',b3Left(tid,'o'),'운영비 남은 금액'):'<span class="small muted">올해 예산이 아직 없습니다.</span>'}</div>`; }
+function edrSheet(){ const S=edrSt(); const ack=!!(G.cfg&&G.cfg.edrAck), why=edrWhy();
+  const tabs=`<div class="chips edr-tabs">${[['grid','선수 능력 표'],['team','구단'],['log','편집 기록']].map(([v,l])=>`<button data-a="edrOpen" data-v="${v}" class="${S.v===v?'on':''}">${l}</button>`).join('')}${S.v==='p'?'<button class="on">선수</button>':''}</div>`;
+  const body=why?`<p class="small bad">${esc(why)}</p>`:!ack?edrAckView():S.v==='p'?edrPView(S):S.v==='team'?edrTeamView(S):S.v==='log'?`${edrStatus()}${edrLogHtml()}`:edrGridView(S);
+  const apply=why||!ack||S.v==='log'?'':`<div class="row edr-foot"><button class="btn primary" data-a="edrApply">바꾼 값 적용</button><span class="small muted">바꾼 칸만 적용합니다. 범위를 넘는 값은 가장 가까운 값으로 맞춥니다.</span></div>`;
+  return `<div class="scrim" data-a="edrClose"><div class="sheet gut edr-sheet" data-stop="1" role="dialog" aria-label="에디터"><div class="sheet-head"><div><div class="eyebrow">에디터 · 쉬움·보통 난이도 전용</div><h2 class="sec">에디터</h2></div><button class="x" data-a="edrClose" aria-label="닫기">×</button></div>
+    ${ack&&!why?tabs:''}${edrMsgH(S)}<div class="edr-body">${body}</div>${apply}</div></div>`; }
+const edrQ=s=>document.querySelector('#sheet '+s);
+/* changed value of [data-edr=k] or undefined */
+function edrVal(k){ const el=edrQ(`[data-edr="${k}"]`); if(!el)return undefined; if(el.type==='checkbox')return el.checked||undefined; return el.value!==(el.dataset.o??el.value)?el.value:undefined; }
+function edrRedraw(){ try{ renderSheet(); }catch(e){} }
+function edrSay(r,okMsg){ const S=edrSt(); S.bad=!!r.err; S.msg=r.err||okMsg; if(!r.err&&(r.n||r.txt)){ save(); render(); } edrRedraw(); }
+Object.assign(A,{
+  edrOpen(v){ if(edrWhy()){ toast(edrWhy()); return; } const s=String(v||'grid'); const S=edrSt(); const keep=UI.edr; if(UI.sheet!=null||UI.menu)closeSheets(); UI.edr=keep||S; const E=UI.edr; E.msg=''; E.bad=false;
+    if(s.startsWith('p:')){ E.v='p'; E.id=+s.slice(2); const p=G.players[E.id]; if(p&&p.team!=null)E.tid=p.team; } else E.v=['grid','team','log'].includes(s)?s:'grid'; if(E.tid==null||!G.teams[E.tid])E.tid=G.user; renderSheet(); },
+  edrClose(v,el,e){ if(e&&el&&el.classList&&el.classList.contains('scrim')&&e.target&&e.target.closest&&e.target.closest('[data-stop]'))return; UI.edr=null; renderSheet(); render(); },
+  edrAck(){ G.cfg=G.cfg||{}; G.cfg.edrAck=true; save(); edrRedraw(); },
+  edrG(v){ edrSt().g=v==='P'?'P':'B'; edrRedraw(); },
+  edrMove(v){ const el=edrQ('[data-edr="to"]'); if(!el)return; const r=edrMove(+v,el.value); edrSay(r,r.txt?'옮겼습니다: '+r.txt:''); },
+  edrApply(){ const S=edrSt(); let r={err:'',n:0};
+    if(S.v==='p'){ const p=G.players[S.id]; if(!p)return; const P={}; const nm=edrVal('name'); if(nm!==undefined)P.name=nm;
+      for(const k of ['age','mor','sal','yrs']){ const x=edrVal(k); if(x!==undefined)P[k]=x; } for(const k of ['th','bt','pos']){ const el=edrQ(`[data-edr="${k}"]`); if(el&&el.value!==p[k])P[k]=el.value; }
+      if(edrVal('injClear'))P.injClear=true; const R1={}; for(const k in p.r){ const x=edrVal('r.'+k); if(x!==undefined)R1[k]=edrUnDv(x); } if(Object.keys(R1).length)P.r=R1; { const x=edrVal('pot'); if(x!==undefined)P.pot=edrUnDv(x); }
+      if(!p.isP){ const want=[...document.querySelectorAll('#sheet [data-edr-sub]')].filter(el=>el.checked).map(el=>el.dataset.edrSub); const pos=P.pos||p.pos; if(want.filter(k=>k!==pos).sort().join()!==subsOf(p).filter(k=>k!==pos).sort().join())P.subs=want; }
+      for(const k of ['age','mor','sal','yrs'])if(P[k]!==undefined&&!Number.isFinite(+P[k])){ r={err:'숫자 칸을 확인해 주세요.'}; break; }
+      if(!r.err)r=edrPlayer(S.id,P); }
+    else if(S.v==='grid'){ const rows=[]; document.querySelectorAll('#sheet .edr-t tr[data-id]').forEach(tr=>{ const x={id:+tr.dataset.id,r:{}}; let on=false; tr.querySelectorAll('input.edr-n').forEach(el=>{ if(el.value===el.dataset.o)return; on=true; const v=edrUnDv(el.value); if(el.dataset.k==='pot')x.pot=v; else x.r[el.dataset.k]=v; }); if(on)rows.push(x); });
+      r=rows.some(x=>Object.values(x.r).some(v=>!Number.isFinite(v))||(x.pot!==undefined&&!Number.isFinite(x.pot)))?{err:'숫자가 아닌 칸이 있습니다.',n:0}:edrGrid(rows); if(!r.err)r.msgN=r.n; }
+    else if(S.v==='team'){ const P={}; for(const k of ['nick','disp','abbr','c1','c2','c3','cash','sign','ops']){ const x=edrVal(k); if(x!==undefined)P[k]=x; } r=edrTeam(S.tid??G.user,P); }
+    edrSay(r,r.err?'':(S.v==='grid'?(r.n?`선수 ${r.n}명의 능력치를 바꿨습니다.`:'바뀐 값이 없습니다.'):(r.n?'적용했습니다: '+(r.txt||''):'바뀐 값이 없습니다.'))); } });
+if(typeof document!=='undefined'){
+  document.addEventListener('change',e=>{ const el=e.target; if(!el||!el.dataset||!UI.edr)return; const k=el.dataset.edr; if(k==='gt'||k==='tt'){ UI.edr.tid=+el.value; UI.edr.msg=''; edrRedraw(); } }); }
 /* ---------- 플레이 기록(익명, 테스트용) ----------
  테스트 배포 때 '단장을 만들고 어디까지, 몇 년 차까지 하는지'와 어느 기능을 쓰는지, 어디서 막히는지를 보기 위한 기록.
  - TELE.ga(GA4 측정 ID)가 들어 있어 웹 배포판은 기본으로 켜진다(사용자 결정 11-09). TELE.ph(PostHog)는 비어 있어 꺼져 있다. 둘 다 비면 아무것도 보내지 않는다.
@@ -67403,6 +67596,11 @@ Object.assign(A,{
    - 게임 화면에 들어왔을 때 아직 안 본 패치가 있으면 한 번 띄운다(본 기록은 이 기기의 브라우저에만 남는다).
    - 처음 화면과 게임 설정에서 언제든 다시 볼 수 있다 */
 const PATCH=[
+  {id:'2026-12-06-editor',d:'12월 6일',t:'에디터',items:[
+    '쉬움·보통 난이도에서만 사용 가능한 에디터가 생겼습니다. 선수 화면의 \'편집\' 버튼으로 이름·나이·던지는 손·치는 손·포지션·능력치·잠재력·사기·부상 회복·연봉·남은 계약 기간을 바꾸고, 다른 구단이나 자유계약으로 바로 옮길 수 있습니다.',
+    '설정 › 게임 설정 › 규칙의 \'에디터\'에서 구단 선수들의 능력치를 표 한 장으로 고치고, 구단 이름·색·자금·영입 예산·운영비를 바꿉니다. 바꾼 내용은 모두 편집 기록에 남습니다.',
+    '에디터를 한 번이라도 사용한 저장은 레더에 등록할 수 없습니다(프런트컵 신청도 불가). 이 표시는 지울 수 없고, 저장을 옮기거나 난이도를 바꿔도 남습니다. 이름·구단 이름·색만 바꾸는 것은 해당하지 않습니다.'
+  ]},
   {id:'2026-12-06-tab-style',d:'12월 6일',t:'상위 탭 보기 설정',items:[
     '설정 › 게임 설정 › 표시에 \'상위 탭 보기\'가 생겼습니다. 펼침형은 메뉴 안 화면을 위 탭 한 줄에 모두 나란히 보여 주고, 폴더형은 관련 화면을 ▾ 폴더로 묶어 아래 줄에 폴더 안 화면을 보여 줍니다.',
     '기본은 PC 펼침형, 휴대폰 폴더형입니다. 바꾸면 바로 적용되고 이 기기에만 저장됩니다.'
@@ -71891,7 +72089,7 @@ function cupView(){ if(!G)return ''; cupProbe(); cupPubLoad(); cupEntsLoad(); co
     ${cupStatusHtml()}${cupMineHtml()}`;
   const form=G.unemp?'<p class="small muted">구단을 맡고 있을 때 신청</p>':`<label class="cup-in"><span>팀명(12자)</span><input id="cupName" maxlength="12" value="${esc(CUP.name||t.nick)}" autocomplete="off"></label>
     ${now?`<p class="small">${(CUP.drop||[]).length?'신청할 덱':'지금 1군'} ${now.P.length}명 · OVR <b class="num">${C.cupOvrTxt(now.ovr)}</b> <span class="muted">(총|투수 타자)</span></p>`:nowErr?`<div class="note bad">${esc(nowErr)}</div>`:''}${cupCapHtml(now,cfg)}
-    <div class="btns">${on&&cfg&&cupStage()===1?`<button class="btn primary" data-a="cupApply"${CUP.busy||(now&&cfg.payCapX&&!C.cupPayCheck(now,cfg.payCapX).ok)?' disabled':''}>${CUP.my?'다시 신청(덮어쓰기)':'대회 참가 신청'}</button>`:''}<button class="btn" data-a="cupFileNow">참가 파일 저장</button>${CUP.my&&cupStage()===1?`<button class="btn" data-a="cupWithdraw"${CUP.busy?' disabled':''}>신청 취소</button>`:''}</div>
+    ${cupEdited()?`<p class="small bad" role="status">${esc(cupEdited())}</p>`:''}<div class="btns">${on&&cfg&&cupStage()===1?`<button class="btn primary" data-a="cupApply"${cupEdited()||CUP.busy||(now&&cfg.payCapX&&!C.cupPayCheck(now,cfg.payCapX).ok)?' disabled':''}>${CUP.my?'다시 신청(덮어쓰기)':'대회 참가 신청'}</button>`:''}<button class="btn" data-a="cupFileNow">참가 파일 저장</button>${CUP.my&&cupStage()===1?`<button class="btn" data-a="cupWithdraw"${CUP.busy?' disabled':''}>신청 취소</button>`:''}</div>
     <p class="small muted">신청하면 그 순간의 타순·선발·불펜·부상 상태가 그대로 들어갑니다(투수 피로만 0). 다시 신청하면 덮어쓰고, 하루에 한 번 할 수 있습니다. 신청이 안 되면 '참가 파일 저장'으로 받은 파일을 주최자에게 보내 주세요.</p>`;
   const apply=`<section class="card"><h2 class="sec">프런트컵 참가</h2>${title?`<p class="cup-tts">${title}</p>`:''}${st}${form}${CUP.msg?`<div class="note${CUP.bad?' bad':''}">${esc(CUP.msg)}</div>`:''}</section>`;
   const AL=cupAlbum().slice().reverse();
@@ -71900,7 +72098,7 @@ function cupView(){ if(!G)return ''; cupProbe(); cupPubLoad(); cupEntsLoad(); co
     ${(()=>{ const U=CUP.albUndo; return U&&Date.now()-U.at<60e3?`<div class="note">${U.x.y} 로스터를 지웠습니다. <button class="lnk small" data-a="cupAlbUndo">되돌리기</button></div>`:''; })()}
     ${(()=>{ const n=cupAlbumNext(), g=n!=null?cupAlbum()[n]:null; return AL.length>=CUP_ALB_MAX-2?`<p class="small cup-warn">${g?`가득 차면 <b>${g.y} ${g.k==='auto'?'시즌 종료':'직접 저장'}</b> 로스터부터 지웁니다. 남기려면 '보관 고정'을 누르세요.`:'모두 보관 고정이라 가득 차면 더 담지 않습니다.'}</p>`:''; })()}
     <div class="cup-alb">${AL.map(x=>{ const e=x.e, r=e.res; return `<div class="cup-a${x.pin?' cup-pin':''}"><div><b>${x.pin?'[고정] ':''}${x.y} ${esc(e.club.nick||e.name)}</b><span class="small muted">${x.k==='auto'?'시즌 종료':'직접 저장'}${r?` · ${r.rank}위${r.champ?' · 우승':''} · ${r.w}승 ${r.l}패`:''} · OVR ${C.cupOvrTxt(e.ovr)}</span></div>
-      <div class="btns">${on&&cfg&&cupStage()===1?`<button class="btn small" data-a="cupApplyAlb" data-v="${x.id}"${CUP.busy?' disabled':''}>이 로스터로 신청</button>`:''}<button class="btn small" data-a="cupFileAlb" data-v="${x.id}">참가 파일</button><button class="btn small" data-a="cupAlbPin" data-v="${x.id}" aria-pressed="${!!x.pin}">${x.pin?'고정 풀기':'보관 고정'}</button><button class="btn small" data-a="cupAlbDel" data-v="${x.id}">삭제</button></div></div>`; }).join('')||'<p class="small muted">저장한 로스터 없음</p>'}</div></section>`;
+      <div class="btns">${on&&cfg&&cupStage()===1?`<button class="btn small" data-a="cupApplyAlb" data-v="${x.id}"${cupEdited()||CUP.busy?' disabled':''}>이 로스터로 신청</button>`:''}<button class="btn small" data-a="cupFileAlb" data-v="${x.id}">참가 파일</button><button class="btn small" data-a="cupAlbPin" data-v="${x.id}" aria-pressed="${!!x.pin}">${x.pin?'고정 풀기':'보관 고정'}</button><button class="btn small" data-a="cupAlbDel" data-v="${x.id}">삭제</button></div></div>`; }).join('')||'<p class="small muted">저장한 로스터 없음</p>'}</div></section>`;
   const DK=ulDecks(); const got=DK.length?`<section class="card"><h2 class="sec">가져온 덱</h2><p class="small muted">명예의 전당에서 가져온 우승 덱입니다. 유저 래더에서 도전 덱으로 만납니다. 내 덱으로는 등록할 수 없습니다.</p>
     ${DK.map(x=>`<details class="hof-d"><summary class="small"><b>${esc(x.name)} ${esc(x.year)}</b> · ${esc(x.src)} · OVR ${esc(C.cupOvrTxt(x.ovr))}</summary>${cupDeckHtml(x.e)}<div class="btns"><button class="btn small" data-a="cupDeckDrop" data-v="${esc(x.h)}">지우기</button></div></details>`).join('')}</section>`:'';
   const V=CUP.view; let vw='';
@@ -72873,7 +73071,7 @@ function ulSeasonNow(U){ const se=FrontOfficeCore.ulSeason(Date.now()); return {
 function ulLobby(U){ const C=FrontOfficeCore, L=U.league, t=U.tier|0, {se,SS}=ulSeasonNow(U), S=C.ulSummary(U.hist,U.tier,U.car), M=ulV1On()&&UL.sv.me, E=M&&M.entry; if(ulV1On()&&ulNet().signedIn())ulSvMe();
   const st=L?ulStand(L):null, me=st&&st.find(x=>x.key===0), prog=L?Math.round(L.next/L.sched.length*100):0;
   const snap=[E?['시즌 포인트',E.points]:['시즌 리그',SS?SS.n:0],E?['단계 순위',E.rank?E.rank+'위':'-']:['시즌 최고 점수',SS?SS.top:0],['우승',E?E.wins:SS?SS.win:0],['치른 리그',S.leagues]];
-  const act=!U.deck?`<button class="btn primary ul-big" data-a="ulReg"${UL.busy?' disabled':''}>지금 1군으로 덱 등록</button>`:L?`<button class="btn primary ul-big" data-a="ulGoPg" data-v="league">이어 하기 · ${L.sched[L.next]?`${L.sched[L.next].r}/9라운드`:'포스트시즌'}</button>`:`<button class="btn primary ul-big" data-a="ulStartGo"${UL.busy?' disabled':''}>${C.ulTierName(t)} 리그 시작</button>`;
+  const act=!U.deck?`<button class="btn primary ul-big" data-a="ulReg"${UL.busy||ulEdited()?' disabled':''}${ulEdited()?` title="${esc(ulEdited())}"`:''}>지금 1군으로 덱 등록</button>${ulEdited()?`<p class="small bad ul-edited" role="status">${esc(ulEdited())}</p>`:''}`:L?`<button class="btn primary ul-big" data-a="ulGoPg" data-v="league">이어 하기 · ${L.sched[L.next]?`${L.sched[L.next].r}/9라운드`:'포스트시즌'}</button>`:`<button class="btn primary ul-big" data-a="ulStartGo"${UL.busy?' disabled':''}>${C.ulTierName(t)} 리그 시작</button>`;
   const hero=ulRecBanner()+`<section class="card ul-hero ul-ht${t}"><div class="ul-hero-in">${ulEmbF(U,t,96)}<div class="ul-hero-t"><span class="eyebrow">래더 · ${esc(C.ulTierName(t))}${ulTitleOf(U)?` · <b class="ul-ttl">${esc(ulTitleOf(U))}</b>`:''}</span><h2>${U.deck?esc(U.deck.e.name):'아직 덱이 없습니다'}</h2>
       <p class="small">${U.deck?`OVR <b class="num">${C.cupOvrTxt(U.deck.e.ovr)}</b> · `:''}최고 ${C.ulTierName(S.best)}${S.stay&&S.stay.n>1?` · 이 덱 ${C.ulTierName(S.stay.tier)} ${S.stay.n}리그째`:''}</p>
       <p class="small ul-cd">시즌 ${esc(se.label)} · 끝까지 <b>${ulLeft(se.end-Date.now())}</b></p></div></div>
@@ -73420,7 +73618,7 @@ function ulNickCard(){ const N=ulNet(), p=N.signedIn()?N.player():null, set=ulNi
     <p class="small muted">닉네임을 정하지 않으면 '구단명#4자리 태그'로 보입니다. 순위표·소식·상대 목록에 나오며, 하루에 한 번 바꿀 수 있습니다.</p></section>`; }
 function ulAutoNowCard(){ const U=G&&uld(), ok=FrontOfficeCore.ulManOk(U&&U.ar,Date.now());
   return `<section class="card"><h2 class="sec">지금 덱으로 다시 등록</h2><p class="small">자동 갱신을 기다리지 않고 지금 1군을 바로 올립니다. 언제든 다시 올릴 수 있습니다.</p>
-    <div class="btns"><button class="btn small primary" data-a="ulAutoNow"${ULA.busy||!ok||(G&&G.unemp)?' disabled':''}>${ok?'지금 덱으로 다시 등록':'오늘은 이미 다시 등록했습니다'}</button><button class="btn small" data-a="go" data-v="uld:deck">래더 › 덱 보기</button></div>
+    <div class="btns"><button class="btn small primary" data-a="ulAutoNow"${ULA.busy||!ok||(G&&G.unemp)||ulEdited()?' disabled':''}>${ulEdited()?'에디터를 사용한 저장은 레더에 등록할 수 없습니다':ok?'지금 덱으로 다시 등록':'오늘은 이미 다시 등록했습니다'}</button><button class="btn small" data-a="go" data-v="uld:deck">래더 › 덱 보기</button></div>
     <p class="small muted">서버에 있는 래더 기록 전부(닉네임·덱·시즌 기록)를 지우려면 래더 › 순위의 '서버 기록 지우기'를 씁니다. 처리 방침: 개인정보 처리방침의 '래더 자동 참가'.</p></section>`; }
 Object.assign(A,{
   async ulAutoSet(v){ if(ULA.busy)return; const on=v==='1'; if(on===ulAutoOn())return;
