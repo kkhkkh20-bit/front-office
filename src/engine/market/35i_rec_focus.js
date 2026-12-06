@@ -30,6 +30,8 @@ function rfReset(){ G.recF=[{...RF_DEF}]; }
 function rfPosOk(e,pos){ if(!pos||pos==='all')return true; if(pos==='SP'||pos==='RP')return !!e.P&&((e.ro==='SP')===(pos==='SP')); if(e.P)return false; const p=e.ps;
   return pos==='C'?p==='C':pos==='IF'?['2B','3B','SS'].includes(p):pos==='OF'?['LF','CF','RF'].includes(p):pos==='1B'?['1B','DH'].includes(p):p===pos; }
 function rfRowsAll(){ const M=new Map(); for(const e of [...((G.wps&&G.wps.L)||[]),...(typeof ovrAll==='function'?ovrAll():[])])if(e&&!e.ret&&!e.out&&e.lg&&WK.reg[e.lg])M.set(String(e.i),e); return [...M.values()]; }
+/* Agent-market candidate the player's side would turn away at once (same predicate as the negotiation refusal card: foListErr + foRefuseKind). Returns the reason text or ''. Read-only. */
+function rfAgentClosed(p){ let e=''; try{ e=foListErr(p); }catch(x){} return e&&foRefuseKind(e)?e:''; }
 function rfCovered(lg){ try{ return !!sbLgScout(lg); }catch(x){ return false; } }
 function rfMatch(f,e){ if(!f||!e)return false; if(f.lg&&f.lg!=='all'&&e.lg!==f.lg)return false; if(!rfPosOk(e,f.pos))return false; if(f.age&&f.age<99&&!(e.a<=f.age))return false;
   if(f.open){ let why='x'; try{ why=ovqRosterWhy(e); }catch(x){} if(why)return false; }

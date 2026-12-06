@@ -16382,6 +16382,10 @@ T('[12-06h 고교 3단계 옛 저장] 정리는 멱등·난수 없음·선수 �
   ok(hsfWoWhy(W.L[0].id)===''&&hsfWoAdmit(W.L[0].id)==='','예전 입부 테스트 그대로'); ok(hsiWoN()===null,'올해는 티오 없음');
   for(let gr=1;gr<=3;gr++)ok(amFill(n,Y,'hs',amLvOf(n),true).filter(f=>f.gr===gr).length===AM_FN.hs[0]+AM_FN.hs[1],'예전 학년 일반 부원 '+gr);
   ok(hsqSquadRaw(n)===Math.round(21+hsqMembers(n).length+8+((S.lv||55)-55)*.2),'부원 수 식 예전과 같음 '+hsqSquadRaw(n)); });
+T('[12-06b 카페] 영입 집중 지금 문의 가능만 필터와 협상 화면 거절이 같은 기준: 검토 기간이 닫힌 에이전트 후보는 닫힘으로 나오고 열린 후보는 열림 [해외][외국인]',()=>{const L=FM1124();G.day=KD(6,15);const e=FM1124pick(L);ok(e,'선발 후보 준비');const p=ovsInquire(G.user,e.i).p;ok(p&&p.ovRecruit&&e.kop,'문의 후보 준비');
+  ok(!ovqRosterWhy(e)&&rfAgentClosed(p)==='','열린 기간: 필터 통과 '+rfAgentClosed(p));
+  G.day=e.kop.end+1; const why=ovqRosterWhy(e), err=foListErr(p);
+  ok(why&&err===why,'닫힌 기간: 협상 거절 사유가 원 구단 검토 사유와 같음 '+err); ok(foRefuseKind(err)==='win','거절 종류 win '+foRefuseKind(err)); ok(rfAgentClosed(p)===err,'닫힌 기간: 필터가 같은 사유로 제외'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
