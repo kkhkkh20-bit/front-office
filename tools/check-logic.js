@@ -5653,7 +5653,7 @@ T('[피드백 11-09d] 고향·모교: FA 선호, 구단주 자금, 팬·구단�
 T('[검수 11-09m] 감독 지시와 약속: 같은 요청 거절 중복 없음, 지시 당일 반영, 재논의 기준, 전임 감독 요청·추천·제안 종료, 기한 판정, 대행 갱신, 혹사 금지 대체 투수',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+3); let m=G.mgr[G.user]; mgrAttr(m); const oP=mplPress;
   try{ mplPress=()=>true; m.pl={listen:true}; m.plv=[]; let a=null; for(let i=0;i<60&&!a;i++)a=mplBreakListen('홍길동 콜업'); const b=mplBreakListen('홍길동 콜업'); ok(a&&b,'압박 중 거절이 안 됨'); ok(m.plv.length===1,'같은 날 같은 요청 거절이 위반 '+m.plv.length+'회');
     m.sal=300; m.yrs=2; const v=m.plv[0]; m.plv=[v,Object.assign({},v)]; const sp=mgrSevPay(m); ok(!sp.brk&&sp.n===1,'중복 위반이 위약금 절반에 반영됨');
-    m.plv=[v,Object.assign({},v,{t:'다른 건의'})]; ok(mgrSevPay(m).brk,'서로 다른 위반 2회는 절반이어야 함');
+    m.plv=[v,Object.assign({},v,{t:'다른 건의',d:v.d+1})]; ok(mgrSevPay(m).brk,'서로 다른 위반 2회는 절반이어야 함'); /* 12-06 old->new (cafe 12-06): refused requests of one day are one '단장 건의 존중' breach, so the second distinct breach is on another day */
     m.plv=[]; G.mgrDir={}; m.arm=90; m.ego=20; m.rel=100; G._push=null; const v0=mgrPush(G.user); for(let i=0;i<30&&!(G.mgrDir.arm&&G.mgrDir.arm.ok);i++){ G.mgrDir={}; G.dirFr=null; setMgrDir('arm',true); } ok(G.mgrDir.arm.ok,'준비 실패: 지시 거절'); ok(mgrPush(G.user)<v0,'지시 당일 투수 운용 '+v0+' -> '+mgrPush(G.user));
     m.pl={arm:true}; m.plv=[]; m.rel=60; for(let i=0;i<60&&!(G.mgrDir.arm&&G.mgrDir.arm.brk);i++){ G.mgrDir.arm={ok:true,mid:m.id,day:G.day}; mplMonth(); } ok(!G.mgrDir.arm.ok,'준비 실패: 위반 안 됨'); const w0=mgrDirWait('arm'); m.rel=clamp(m.rel+6,0,100); const w1=mgrDirWait('arm'); ok(w1==null||w1===w0,'관계를 올리자 재논의 기준도 올라감: '+w0+' / '+w1);
   }finally{ mplPress=oP; }
