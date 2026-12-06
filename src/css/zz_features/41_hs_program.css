@@ -12,3 +12,17 @@
 /* cafe 12-06h: all-schools apply table; phones drop 권역·시설 so 가능성 and the apply button stay visible */
 .hsd-f{margin:0 0 8px}
 @media(max-width:700px){.hsd-all th:nth-child(2),.hsd-all td:nth-child(2),.hsd-all th:nth-child(4),.hsd-all td:nth-child(4){display:none}.hsd-f select{flex:1 1 40%;min-width:0}}
+/* cafe 12-06h2: squad table and practice-game schedule (hsqSquadView / hsqSchedView) */
+.hsq-grp{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.hsq-grp select{min-width:0;flex:1 1 20%}
+.hsq-wrap{max-height:52vh;overflow:auto}.hsq-t td,.hsq-t th{padding:3px 6px;font-size:13px}.hsq-t select{max-width:110px}.hsq-v{font-variant-numeric:tabular-nums}
+.hsq-req{margin:0 0 6px}
+@media(max-width:700px){.hsq-grp select{flex:1 1 40%}.hsq-t th:nth-child(3),.hsq-t td:nth-child(3){display:none}.hsq-t select{max-width:88px}} /* 12-06h3: column 2 is now 현재·잠재 stars; phones drop 역할 (3) */
+/* cafe 12-06h3: HS stars (현재 gold = HS stage, 잠재 sky = pro scale; one glyph per star so halves never split), intake list, 12-month training plan */
+.hsst{display:inline-flex;flex-direction:column;gap:1px;vertical-align:middle;line-height:1.1;flex:0 0 auto}.hsst-r{display:flex;align-items:center;gap:4px;white-space:nowrap}.hsst-r b{font-size:10px;font-weight:600;color:var(--muted);min-width:20px}
+.hst{display:inline-flex;font-size:12px;letter-spacing:0;line-height:1}.hst i{font-style:normal;color:#4a5563}.hst.cur .hst-f{color:#ffc94d}.hst.pot .hst-f{color:#6fc3ff}
+.hst.cur .hst-h{background:linear-gradient(90deg,#ffc94d 50%,#4a5563 50%);-webkit-background-clip:text;background-clip:text;color:transparent}.hst.pot .hst-h{background:linear-gradient(90deg,#6fc3ff 50%,#4a5563 50%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hsi-row{gap:8px}.hsi-nm{flex:1 1 auto;min-width:0}.hsi-b{flex:0 0 auto;display:flex;justify-content:flex-end;min-width:52px}.hsi-list{max-height:30vh;overflow:auto}.hsi-ok{margin-top:8px;flex-wrap:wrap}
+.hsq-t td.hsq-st{white-space:nowrap}
+.hsy-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.hsy-c{display:flex;flex-direction:column;gap:3px;padding:5px 6px;border:1px solid var(--line);border-radius:6px;min-width:0}.hsy-c.now{border-color:var(--acc,#4c8dff)}.hsy-c.hard{background:rgba(255,120,80,.07)}.hsy-m{font-size:12px;font-weight:600}.hsy-s{width:100%;min-width:0;font-size:12px}.hsy-x{font-size:11px}
+@media(max-width:700px){.hsy-g{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){.hsi-card h2.sec{flex-wrap:wrap}.hsi-card h2.sec small{display:block;flex-basis:100%;white-space:normal}}

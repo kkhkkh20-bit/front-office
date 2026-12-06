@@ -2,7 +2,7 @@
 /* 아시아쿼터 후보의 영입 슬롯(카페 11-21): '외국인 슬롯으로 영입'을 고르면 협상 화면·버튼·추천이 모두 일반 외국인 기준(fAsYB)으로 계산한다 */
 /* Owner 11-29 (FM style): candidates who refuse Korea for now (MLB-track prospect, guaranteed deal, original club not reviewing) open the negotiation window
    and the player's side turns us down at once, with the reason and what would change it. Club-side blocks we can fix ourselves (roster full, cap, quota) stay disabled buttons. Display only */
-function foRefuse(e){ e=e||''; return /한국행을 생각하지 않/.test(e)?'kor':/보장 계약|계약 해제|바이아웃|무상 방출/.test(e)?'ct':/검토 기간이 아닙니다|검토 기한/.test(e)?'win':/소속이 바뀌|계약이 바뀌|기회가 끝/.test(e)?'chg':/확인할 수 없어/.test(e)?'unk':''; }
+function foRefuse(e){ return foRefuseKind(e); }
 function foRefuseCard(p,why){ const k=foRefuse(why), me=tshort(G.user);
   const say={kor:`지금은 ${me} 쪽 이야기를 들을 생각이 없습니다. ${p.name} 선수는 아직 빅리그 도전이 먼저라, 한국 구단 제안은 받지 않겠다고 합니다.`,ct:`원 소속구단과 계약이 남아 있어 지금은 협상 테이블에 앉을 수 없습니다. 계약이 풀리면 그때 다시 이야기하시죠.`,win:`원 구단이 지금은 이 선수의 이적을 검토하지 않습니다. 검토 기간이 열리면 연락드리겠습니다.`,chg:`그사이 소속과 계약 조건이 바뀌었습니다. 새 조건을 확인한 뒤 다시 문의해 주십시오.`,unk:`원 구단과의 계약 상태가 확인되지 않아 지금은 이야기를 진행할 수 없습니다.`}[k]||'지금은 협상할 수 없습니다.';
   const w=fwatchIntent(p.id);

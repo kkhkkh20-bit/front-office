@@ -133,4 +133,25 @@ function marketWeek(){ if(!tradeOpen()||G.gameOver)return; gmInit(); const per=p
 }
 function marketDaily(){ if(G.gameOver)return; gmInit(); const per=period(); try{ stOverCheck(); }catch(e){} try{ foDaily(); }catch(err){} try{ aiForeignDaily(); }catch(err){} /* 기다려 준 기한이 지난 선수를 먼저 정리해야 약속(가장 적극적인 구단)과 결과가 맞는다 */
   if(per==='season'&&G.day===tradeDL()){ for(let i=0;i<2;i++){ try{ if((G.offers||[]).length<4)aiOffer(); }catch(e){} } for(let i=0;i<3;i++)if((G.lgTrades||[]).filter(t=>t.y===G.year).length<(WORLD_BUILD?20:32))aiTradeTry(); /* 마감일 막판 거래 */  }
+  if(per==='season')try{ aiDeadlinePush(); }catch(e){}
   jobsDaily(); }
+
+/* owner 12-06 (dynasty pressure): deadline push by the standings, not only by plan. In the last 10 days before the trade deadline each AI club
+   in the race (2nd-4th, within 8 games of first, not the runaway leader, cash and cap room as aiStanceBuy) tries once, on its own seeded day,
+   to buy immediate help from clubs out of it (8th or lower, or 8+ games behind 5th) and from build/tight clubs outside the top 5. Same fdStrengthen path,
+   prices and guards (per-club 5, league 20, domTradeTax, final evalTrade check). Seeded per club (main R() count unchanged); off in world build. */
+function aiDeadlinePush(){ if(WORLD_BUILD||period()!=='season')return 0; const dl=tradeDL(); if(!(G.day>=dl-10&&G.day<dl))return 0;
+  const P=G.dlPush=G.dlPush&&G.dlPush.y===G.year?G.dlPush:{y:G.year,done:[]}; let S=null; try{ S=standingsNow(); }catch(e){ return 0; } if(!S||S.length<6)return 0;
+  const gbOf=(a,b)=>((a.w-b.w)+(b.l-a.l))/2, top=S[0], fifth=S[4]; if(top.w+top.l<60)return 0;
+  const L=(()=>{ try{ return domLead(); }catch(e){ return null; } })(), cap=capOf(sponSeason());
+  const out=S.filter((r,i)=>r.tid!==ME()&&(i>=7||gbOf(fifth,r)>=8)).map(r=>team(r.tid)).filter(Boolean);
+  for(const t of G.teams){ const i=S.findIndex(r=>r.tid===t.id); if(t.id!==ME()&&i>=5&&!out.includes(t)&&['build','tight'].includes(planOf(t)))out.push(t); } /* a build/tight club still in the top 5 does not sell at the deadline */
+  let n=0;
+  for(let i=1;i<=3;i++){ const r=S[i]; if(!r||r.tid===ME()||P.done.includes(r.tid)||gbOf(top,r)>8)continue; const A=team(r.tid); if(!A||(L&&L.tid===A.id))continue;
+    const day=dl-1-Math.floor(withRng(rngHash('dlPush',G.year,A.id),()=>R())*10); if(G.day<day)continue; P.done.push(A.id);
+    const hot=A.allIn===sponSeason()||despOf(A)>=.5||aiTitleShot(A);
+    if((A.cash||0)<=(hot?-5000:-3000)||capPay(A.id)>=cap*(hot?aiCapCeil(A)-.02:.98)||lgTradeN(A.id)>=5||lgTradeN()>=20)continue;
+    const sellers=out.filter(B=>B.id!==A.id); if(!sellers.length)continue;
+    const k=withRng(rngHash('dlPushTrade',G.year,A.id),()=>fdStrengthen({buyers:[A],sellers,per:1,wantF:.4}))||0; /* 12-06d review: the push's own draws (pick branch, talks) are seeded too: main R() count as the parent */ if(k){ n+=k; dlPushEvent(A.id); } }
+  return n; }
+function dlPushEvent(tid){ return tid; } /* counting hook for tools (check-dynasty-1206) */

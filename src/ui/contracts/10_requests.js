@@ -59,7 +59,7 @@ function mgrBondView(){ const m=G.mgr[G.user]; if(!m||m.interim)return ''; mgrAt
     ${UI.dirMsg?`<div class="note">${esc(UI.dirMsg)}</div>`:''}`); }
 function mgrOpinion(p){ const v=mgrView(p); if(!v)return ''; const m=G.mgr[G.user]; if(v.mute)return `<div class="mop"><b>감독 의견</b><span class="small muted">${esc(m.name)} 감독이 말을 아낍니다(껄끄러운 사이).</span></div>`;
   const pk=G.mpick&&G.mpick.y===G.year&&G.mpick.ids.includes(p.id);
-  return `<div class="mop"><b>감독 의견${pk?' · <span class="pill good">감독이 미는 선수</span>':''}</b><span>"${esc(v.line)}." 잠재력 예상 <b>${potTier(v.fut,Math.round(ovr(p))).s}</b></span><span class="small muted">${esc(m.name)} 감독 · 안목 ${dv(v.eye)} (오차 ±${dvSd(v.fut,v.sd)}점) ${hiI('스카우트 평가와 다르면 안목이 높은 쪽을 믿는 편이 낫습니다.')}</span></div>`; }
+  return `<div class="mop"><b>감독 의견${pk?' · <span class="pill good">감독이 미는 선수</span>':''}</b><span>"${esc(v.line)}." 잠재력 예상 ${(()=>{ const c=Math.round(ovr(p)),M=potRangeI(v.fut,potSdShow(v.sd,p.age),c); /* 등급 말은 같은 범위의 양 끝에서(58_pot_tier) */ return M?`<b>${potTierRange(M,c)}</b> <span class="num">${potEstText(potRangeShow(M))}</span>`:`<b>${potTier(v.fut,c).s}</b>`; })()}</span><span class="small muted">${esc(m.name)} 감독 · 안목 ${dv(v.eye)} (오차 ±${dvSd(v.fut,potSdShow(v.sd,p.age))}점) ${hiI('스카우트 평가와 다르면 안목이 높은 쪽을 믿는 편이 낫습니다.')}</span></div>`; }
 function starPanel(){
   const T=teamStar(G.user),L=T.L,f=clamp((finYearEnd()-G.day)/365,0,1),bonus=smBonus(G.user),total=starIncome(G.user);
   const C=[...new Set([...L.map(x=>x.p),...playersOf(G.user).filter(smActive),...playersOf(G.user).map(p=>({p,s:starPower(p)})).filter(x=>x.s>=10).sort((a,b)=>b.s-a.s).slice(0,5).map(x=>x.p)])].slice(0,6);

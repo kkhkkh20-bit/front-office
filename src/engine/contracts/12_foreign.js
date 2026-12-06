@@ -48,7 +48,23 @@ function fAsk(p,o){ o=o??ovr(p); const k=fEcoK(); if(p.foreign==='아시아')ret
   return clamp(round5((980+(o-46)*55)*k),round5(700*k),fNewCap()); }
 /* Existing signed deals and active talks are never repriced. Loading is idempotent,
    RNG-free, and only refreshes previously unquoted unsigned market candidates. */
-function fMarketPriceFix(){ if(!G||WORLD_BUILD)return 0;let n=0;for(const id of G.fmarket||[]){const p=G.players[id];if(!p||p.team!=null||p.foreign!=='용병'||p.fneg||p.fprice===1&&p.fpkg===1)continue;if(p.fprice!==1){p.ask=fAsk(p);p.sal=p.ask;p.fprice=1;}p.fpkg=1;n++;}return n;}
+function fMarketPriceFix(){
+  if(!G||WORLD_BUILD)return 0;
+  const openingDay=dnum(G.startY??G.year,1,2);
+  let n=0;
+  for(const id of G.fmarket||[]){
+    const p=G.players[id];
+    if(!p||p.team!=null||p.foreign!=='용병'||p.fneg||p.fprice===1&&p.fpkg===1)continue;
+    if(p.fprice!==1){
+      // World-build opening quotes predate the price marker.
+      const openingQuote=p.fsrc==='agent'&&p.fday===openingDay&&Number.isFinite(p.ask)&&p.ask>0&&p.sal===p.ask;
+      if(!openingQuote){ p.ask=fAsk(p); p.sal=p.ask; }
+      p.fprice=1;
+    }
+    p.fpkg=1; n++;
+  }
+  return n;
+}
 function wpick(ws){ let tot=0; for(const k in ws)tot+=ws[k]; let x=R()*tot; for(const k in ws){ x-=ws[k]; if(x<=0)return k; } return Object.keys(ws)[0]; }
 /* 외국인 후보는 두 경로로 나온다.
    에이전트 제안: 리그 전체에 돌리는 공용 후보. 대부분 트리플A 출신(MLB 콜업 경력이 있는 선수가 많다)이고, 이름값 있는 선수는 이유(부상·나이·적응)가 있다.
