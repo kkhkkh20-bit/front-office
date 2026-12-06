@@ -224,7 +224,7 @@ function detailPageSync(el){
     sh.classList.add('detail-page'); sh.setAttribute('role','region'); sh.removeAttribute('aria-modal');
     const scrim=sh.closest('.scrim'); if(scrim){scrim.classList.add('detail-page-wrap');scrim.removeAttribute('data-a');}
     const bar=document.createElement('nav');bar.className='detail-navigation';bar.setAttribute('aria-label','상세 화면 이동');
-    bar.innerHTML=fmOn()?'':'<button class="btn small detail-back" data-a="detailBack">‹ 뒤로</button><span>이전 화면으로'+(touchDev()?'':' · Esc')+'</span>'; /* owner 12-04: on PC the top-left ‹ (fmBack -> detailBack) goes back; the bar keeps only 이전/다음 and the card actions */
+    bar.innerHTML=fmOn()&&[...document.querySelectorAll('#app [data-a="fmBack"]')].some(b=>b.getClientRects().length)?'':'<button class="btn small detail-back" data-a="detailBack">‹ 뒤로</button><span>이전 화면으로'+(touchDev()?'':' · Esc')+'</span>'; /* 12-06: the in-page back stays whenever the shell's own back button is not on screen (founding draft has its own top bar) */ /* owner 12-04: on PC the top-left ‹ (fmBack -> detailBack) goes back; the bar keeps only 이전/다음 and the card actions */
     if(!cast&&(sh.matches('.ps,.psh'))){const nav=relNav(peopleCurrent());if(nav){bar.classList.add('people-navigation');bar.insertAdjacentHTML('beforeend',nav);}}
     { const qa=sh.querySelector('.pf-topnav .qacts'); if(qa){ const c=qa.cloneNode(true); c.classList.add('detail-acts'); bar.appendChild(c); } } /* PC(FM 탭)는 머리 줄(pf-topnav)을 숨기므로 면담·시장 가치·트레이드·매물·연장 버튼을 뒤로 줄 오른쪽에 둔다 */
     if(!cast&&!sh.classList.contains('menu-sheet')&&bar.childElementCount)sh.prepend(bar); /* owner 12-04: 전체 메뉴는 아래 메뉴 단추가 곧 닫기. 뒤로 줄을 두지 않는다 */
