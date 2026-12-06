@@ -136,7 +136,6 @@
       "src/engine/staff/47_mgr_style.js",
       "src/engine/staff/47b_rest_rules.js",
       "src/engine/staff/47c_tac_preset.js",
-      "src/engine/staff/47d_game_plan.js",
       "src/engine/players/48_sim_traits.js",
       "src/engine/finance/49_sponsors.js",
       "src/engine/market/50_moves.js",
@@ -389,7 +388,6 @@
       "src/ui/market/44b_tri_trade.js",
       "src/ui/market/44c_trade_fit.js",
       "src/ui/market/44d_ootp2_1202.js",
-      "src/ui/players/46_game_plan.js",
       "src/ui/league/45d_league_report.js",
       "src/ui/market/45_tryout.js",
       "src/ui/league/45_awards.js",
@@ -613,7 +611,6 @@
       "src/css/zz_features/53_cafe_1202.css",
       "src/css/zz_features/54_all_star.css",
       "src/css/zz_features/60_roster_start_1206.css",
-      "src/css/zz_features/55_game_plan.css",
       "src/css/zz_features/61_cafe_1206c.css"
     ],
     "graphics": [
