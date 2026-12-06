@@ -10174,6 +10174,37 @@ table.lrmap tr.me td.stk .tname{color:var(--acc-hi,#5a9dff);font-weight:700}
  #app .ent-r .ent-why{flex:1 1 100%;min-width:0;white-space:normal}
  #app .ent-r .ent-n{min-width:0}
 }
+/* item 4: 소식함 결정할 일 / 모두 읽음 next to 옵션 */
+.ibx-og{position:absolute;top:4px;right:6px;z-index:3;display:flex;gap:4px;align-items:center;max-width:calc(100% - 12px)}
+.ibx-og>.ibx-opt{position:static;flex:none}
+.ibx-q{flex:none;height:26px;padding:0 9px;border:1px solid var(--line,#ffffff22);border-radius:13px;background:var(--panel,#1b2229);color:var(--ink,#e8ecf3);font-size:12px;cursor:pointer;white-space:nowrap}
+.ibx-q-dec{border-color:var(--warn,#d9a441);color:var(--warn,#d9a441);font-weight:700}
+@media(max-width:420px){ .ibx-q{padding:0 7px;font-size:11.5px} .ibx-og{gap:3px;right:4px} }
+/* item 7: 영입·운영 예산 칩 is always on screen on phones. The untitled subhead (it floated over the tab row and hid the chip since 11-20)
+   becomes a thin real row under the top bar: chip + ? right-aligned, so it never overlaps the section title or the tabs */
+@media(max-width:699px){
+ #app{--metaw:0px!important}
+ #app .shell .subhead.notitle{position:static;display:flex;justify-content:flex-end;align-items:center;height:auto!important;min-height:28px!important;padding:2px 0 0!important;margin:0!important;overflow:visible}
+ #app .shell .subhead.notitle>.meta{position:static;display:flex;gap:6px;align-items:center;min-width:0;max-width:100%}
+ #app .shell .subhead.notitle>.meta>.bud{display:inline-flex!important;align-items:center;min-height:24px!important;height:24px;padding:0 8px;font-size:12px;overflow:hidden;text-overflow:ellipsis;min-width:0;background:var(--panel,#1b2229)}
+ #app .shell .subhead.notitle>.meta>.bud>.bud-f{display:none}
+ #app .shell .subhead.notitle>.meta>.bud>.bud-m{display:inline;white-space:nowrap}
+ #app .shell:has(.subhead.notitle) main.content :is(.ibx-tabs,.ws-tab-row,.subtabs,.ibx-mback){margin-right:0}
+ #app .shell:has(.subhead.notitle) main.content>.dhead:first-child .row.between,#app .shell:has(.subhead.notitle) main.content .roster-heading{padding-right:0}
+ #app .shell:has(.subhead.notitle) main.content .roster-heading:has(.rcnt)>.rh-tools{margin-right:0}
+ /* opened from the inbox: the back button and the chip share one row; the title never sits under the chip */
+ #app .shell .subhead:not(.notitle){flex-wrap:nowrap;max-height:none!important;min-height:30px;align-items:center}
+ #app .shell .subhead:not(.notitle)>h1{display:none} /* the top bar already names the section; the old h1 sat under the chip ("훈련·육") */
+ #app .shell .subhead:not(.notitle)>.back2ib{flex:none;min-height:26px}
+ #app .shell .subhead:not(.notitle)>.meta{margin-left:auto;min-width:0}
+ #app .shell .subhead:not(.notitle)>.meta>.bud{display:inline-flex!important;align-items:center;white-space:nowrap;height:24px;min-height:24px!important;padding:0 8px;font-size:12px;min-width:0;overflow:hidden}
+ #app .shell .subhead:not(.notitle)>.meta>.bud>.bud-f{display:none}
+ #app .shell .subhead:not(.notitle)>.meta>.bud>.bud-m{display:inline}
+}
+/* item 9: interview read tags next to the draft candidate name */
+.dmt-w{display:flex;flex-wrap:wrap;gap:2px 3px;margin-top:2px}
+.dmt{font-style:normal;font-size:10px;line-height:1.3;padding:0 4px;border-radius:3px;background:#ffffff14;color:var(--muted,#9aa7b4);white-space:nowrap}
+.dmt.good{background:#3fbf6a24;color:#6fe39a}.dmt.bad{background:#e0564f26;color:#ff9a93}
 /*@@END@@*/
 </style>
 </head>
@@ -54642,7 +54673,7 @@ function ibBday(){ if(!G||G.unemp||(G.cfg&&G.cfg.bdayOff)||typeof bdIsDay!=='fun
 /* 소식함 두 칸(목록 | 본문): PC(980px+)와 함께 폴더블을 펼친 화면·태블릿처럼 폭 720px·높이 560px 이상이면 나눈다(카페 11-23 리아네트). 가로로 눕힌 휴대폰(높이 400px 안팎)은 한 칸 그대로 */
 function ibWide(){ return wide()||(typeof matchMedia!=='undefined'&&matchMedia('(min-width:720px) and (min-height:560px)').matches); }
 /* cafe 12-05: the first list header leaves exactly the 옵션 button's width (it grows to '옵션 · 보낸이 안 읽음' when filtered); rows keep the full width */
-function ibOptPad(){ try{ const b=document.querySelector('.ibx-lw>.ibx-opt'); if(!b||!b.offsetWidth)return; b.parentElement.style.setProperty('--ibx-opt-w',Math.ceil(b.offsetWidth+12)+'px'); }catch(e){} }
+function ibOptPad(){ try{ const b=document.querySelector('.ibx-lw>.ibx-og'); if(!b||!b.offsetWidth)return; b.parentElement.style.setProperty('--ibx-opt-w',Math.ceil(b.offsetWidth+12)+'px'); }catch(e){} }
 function inboxView(){
   if(!ibFs().includes(UI.mf))UI.mf='all'; const f=UI.mf;
   const list=ibList(f); const unread=G.mail.filter(m=>ibUnr(m)&&!ibSpoiled(m)).length; const need=ibNeedList().length;
@@ -54653,7 +54684,9 @@ function inboxView(){
   /* owner 12-04 ("탭에 들어갈 내용이 아니야. 소식함 옵션에"): no tool line above the list and nothing in the shell row. 지난 날짜 접기 · 보낸이 · 읽지 않음만 · 모두 읽음 sit in one
      옵션 ▾ menu at the top-right of the mail list; 결정할 일 is the right-pane card on PC and the first menu item on phones */
   let bar=fmOn()?'':`<div class="ibx-bar"><div class="ibx-tabs" role="tablist">${ibTabBtns(f,cnt)}</div></div>`; UI._ibOptDays=days.length; UI._ibOptFold=foldN; UI._ibOptUnread=unread;
-  const opt=`<button type="button" class="ibx-opt${UI.mfFrom||UI.mfUnread?' on':''}" data-a="ibOpts" aria-haspopup="menu" title="보낸이·읽음·날짜 접기">옵션${UI.mfFrom||UI.mfUnread?' ·':''}${UI.mfFrom?' '+esc(UI.mfFrom):''}${UI.mfUnread?' 안 읽음':''}<i class="sec-dd"></i></button>`;
+  const DL=ibDecideList(); /* 12-06 (cafe): 결정할 일 and 모두 읽음 are two visible buttons next to 옵션 (phone and PC); the rest stays in the menu */
+  const quick=`${DL.length?`<button type="button" class="ibx-q ibx-q-dec" data-a="ibDecideGo" title="결정이 필요한 소식으로">결정할 일 ${DL.length}건${ibDue(DL[0])!=null?` · D-${Math.max(0,ibDue(DL[0])-G.day)}`:''}</button>`:''}${unread>0?`<button type="button" class="ibx-q ibx-q-all" data-a="readAll" title="안 읽은 소식을 모두 읽음으로">모두 읽음</button>`:''}`;
+  const opt=`<span class="ibx-og">${quick}<button type="button" class="ibx-opt${UI.mfFrom||UI.mfUnread?' on':''}" data-a="ibOpts" aria-haspopup="menu" title="보낸이·읽음·날짜 접기">옵션${UI.mfFrom||UI.mfUnread?' ·':''}${UI.mfFrom?' '+esc(UI.mfFrom):''}${UI.mfUnread?' 안 읽음':''}<i class="sec-dd"></i></button></span>`;
   const hero=psMainCard(); const lad=hero?'':ibPsLadder(); if(lad)bar+=lad; const front=!W0?hero:'';
   if(!list.length&&f==='hs'&&!UI.mfFrom&&!UI.mfUnread){ const J=hsDir(); return bar+hero+`<section class="card ibx-empty ibx-hs0">${opt}<p><b>새 소식 없음</b></p><p class="small muted">${esc(J.n)} 야구부에서 온 새 소식이 없습니다.</p><div class="row gap wrap">${[['fin','재정'],['staff','지도자'],['fac','시설'],['rec','영입'],['tr','훈련·행사'],['game','경기']].map(([k,l])=>`<button class="btn small" data-a="hsdGo" data-v="${k}">${l}</button>`).join('')}</div></section>`; }
   if(!list.length)return bar+hero+`<section class="card ibx-empty">${opt}<p class="muted">${UI.mfFrom||UI.mfUnread?'조건에 맞는 소식이 없습니다. 보낸이·읽지 않음 필터를 풀어 보세요.':f==='task'?'확인할 소식이 없습니다.':'소식이 없습니다.'}</p></section>`;
@@ -54759,8 +54792,6 @@ function digestMail(){ const D=G.dig; if(!D||!D.games||!D.games.length)return;
 
 /* 옵션 ▾ menu items (one level, the current choices marked) */
 function ibOptItems(){ const f=UI.mf||'all', L=ibFromList(f).slice(0,12), cur=UI.mfFrom, D=ibDecideList(), it=[];
-  if(!fmOn()&&D.length)it.push({a:'ibDecideGo',v:'',l:`결정할 일 ${D.length}건${ibDue(D[0])!=null?` · D-${Math.max(0,ibDue(D[0])-G.day)}`:''}`});
-  if((UI._ibOptUnread||0)>0)it.push({a:'readAll',v:'',l:'모두 읽음으로'});
   if((UI._ibOptDays||0)>1)it.push({a:'ibFoldOld',v:'',l:(UI._ibOptFold?'날짜 모두 펼치기':'지난 날짜 접기')});
   it.push({sep:1,l:'읽음'},{a:'mfUnread',v:'',l:'읽지 않음만',on:!!UI.mfUnread});
   it.push({sep:1,l:'보낸이'},{a:'mfFrom',v:'',l:'모든 보낸이',on:!cur},...L.map(([k,n])=>({a:'mfFrom',v:k,l:`${k} ${n}`,on:cur===k})));
@@ -57632,9 +57663,13 @@ function dUsInfo(p){ const o=p&&p.prospect&&p.usOff; if(!o||o.y!==G.year)return 
 function dUsTag(p){ const u=dUsInfo(p); if(!u)return ''; return u.stay?`<span class="pill dus-tag stay" title="${esc(u.txt)}">미국 제안 거절</span>`:`<span class="pill warn dus-tag" title="${esc(u.txt)}">해외 진출 의사 ${u.go}%</span>`; }
 function dUsLine(pool){ const L=(pool||[]).map(x=>x&&x.p||x).filter(p=>{ const u=dUsInfo(p); return u&&!u.stay; }); if(!L.length)return '';
   return ` · <b class="warn">해외 진출 의사 ${L.length}명</b>: ${L.map(p=>`<button class="lnk" data-a="player" data-v="${p.id}">${esc(p.name)}</button>`).join(', ')}`; }
+/* 12-06 (cafe): interview read (mentalRead, the same 면담 평가 line as the candidate card) as three tiny tags next to the name; nothing when no source exists. Pure read: no RNG, no G writes */
+function dMentalTags(p){ try{ if(!p||!p.pers)return ''; const L=[['pro','프로','pro'],['amb','야망','amb'],['temp','예민','temp']].map(([k,l])=>{ const r=mentalRead(p,k); if(r.sd>=99)return null; const t=String(r.t).replace(/ 같음$/,'?'); const good=k==='pro'?/좋|매우 좋/.test(t)&&!/아쉬|나쁨/.test(t):k==='temp'?/무던/.test(t):/강/.test(t), bad=k==='pro'?/아쉬|나쁨/.test(t):k==='temp'?/예민/.test(t):false; return `<i class="dmt ${good?'good':bad?'bad':''}">${l} ${esc(t)}</i>`; }).filter(Boolean); return L.length?`<span class="dmt-w" title="면담 평가: 스카우트가 들은 이야기(?는 불확실)">${L.join('')}</span>`:''; }catch(e){ return ''; } }
 function draftCandidateTable(list,mine){
   if(!list.length)return '<p class="small muted">후보 없음</p>';
-  return `<div class="tw"><table class="sqt candidate-table"><thead><tr>${['선수','스카우트','언론','구분','학교','투타','아마 기록','현재·잠재력 추정','남을 확률','관찰','행동'].map(l=>`<th>${l}</th>`).join('')}</tr></thead><tbody>${list.map(({p,rp,rk})=>{const star=(G.shortlist||[]).includes(p.id);return `<tr${rowProxy()}><td><button class="candidate-name" data-rowgo data-a="player" data-v="${p.id}">${avImg(p)}<span>${esc(p.name)}<small>${posLabel(p)} · ${p.age}세${famText(p)?` · ${esc(famText(p))}`:''}${u18Of(p)?' · U-18 대표':''}</small>${typeof dUsTag==='function'?dUsTag(p):''}</span></button></td><td>${rk}</td><td>${p.press||'-'}</td><td>${p.college?'대졸':'고졸'}</td><td>${esc(p.school||'-')}</td><td>${hand(p)}</td><td class="candidate-note"><span class="cn-l1">${esc(amShort(p))||'기록 없음'}</span><small class="block cn-l2" title="${esc(`학년별 ${p.isP?'ERA':'OPS'} 흐름${p.isP&&amVm(p)?' · '+amVmTxt(p):''}`)}">${amTrendHtml(p,!!p.isP,!!p.college)}${amSlTag(p)}${p.isP&&amVm(p)?` · ${esc(amVmTxt(p))}`:''}</small></td><td class="cn-pot">${dcurChip(rp)} ${dpotChip(rp)}<small class="cn-risk ${rp.risk==='높음'?'bad':'muted'}">위험 ${esc(rp.risk||'미확인')}${p.amInj?' · 부상':''}</small></td><td>${typeof doChip==='function'?doChip((_dbO||{P:{}}).P[p.id],1):''}</td><td class="num">${obsCount(p)?obsCount(p)+'회':'<b class="bad">0회</b>'}</td><td>${mine?`${star?'<span class="pill acc">관심</span> ':''}${dPickBtn(p)}`:`<button class="tc-i${star?' on':''}" data-a="star" data-v="${p.id}">${star?'관심 중':'관심'}</button>`}</td></tr>`;}).join('')}</tbody></table></div>`;
+  const cmp=typeof innerWidth!=='undefined'&&innerWidth<700; /* phone: 현재·잠재력 추정 is the first column page (right after the name) */
+  const HD=['선수','스카우트','언론','구분','학교','투타','아마 기록','현재·잠재력 추정','남을 확률','관찰','행동']; if(cmp)HD.splice(1,0,HD.splice(7,1)[0]);
+  return `<div class="tw"><table class="sqt candidate-table"><thead><tr>${HD.map(l=>`<th>${l}</th>`).join('')}</tr></thead><tbody>${list.map(({p,rp,rk})=>{const star=(G.shortlist||[]).includes(p.id);const pot=`<td class="cn-pot">${dcurChip(rp)} ${dpotChip(rp)}<small class="cn-risk ${rp.risk==='높음'?'bad':'muted'}">위험 ${esc(rp.risk||'미확인')}${p.amInj?' · 부상':''}</small></td>`;return `<tr${rowProxy()}><td><button class="candidate-name" data-rowgo data-a="player" data-v="${p.id}">${avImg(p)}<span>${esc(p.name)}<small>${posLabel(p)} · ${p.age}세${famText(p)?` · ${esc(famText(p))}`:''}${u18Of(p)?' · U-18 대표':''}</small>${typeof dUsTag==='function'?dUsTag(p):''}${dMentalTags(p)}</span></button></td>${cmp?pot:''}<td>${rk}</td><td>${p.press||'-'}</td><td>${p.college?'대졸':'고졸'}</td><td>${esc(p.school||'-')}</td><td>${hand(p)}</td><td class="candidate-note"><span class="cn-l1">${esc(amShort(p))||'기록 없음'}</span><small class="block cn-l2" title="${esc(`학년별 ${p.isP?'ERA':'OPS'} 흐름${p.isP&&amVm(p)?' · '+amVmTxt(p):''}`)}">${amTrendHtml(p,!!p.isP,!!p.college)}${amSlTag(p)}${p.isP&&amVm(p)?` · ${esc(amVmTxt(p))}`:''}</small></td>${cmp?'':pot}<td>${typeof doChip==='function'?doChip((_dbO||{P:{}}).P[p.id],1):''}</td><td class="num">${obsCount(p)?obsCount(p)+'회':'<b class="bad">0회</b>'}</td><td>${mine?`${star?'<span class="pill acc">관심</span> ':''}${dPickBtn(p)}`:`<button class="tc-i${star?' on':''}" data-a="star" data-v="${p.id}">${star?'관심 중':'관심'}</button>`}</td></tr>`;}).join('')}</tbody></table></div>`;
 }
 function dcard(p,rp,rk,mine){
   const star=(G.shortlist||[]).includes(p.id);
@@ -63248,12 +63283,14 @@ function workspaceRefit(){wsViewport();document.querySelectorAll('.ws-panel:not(
    안드로이드 3버튼 내비·주소창·삼성 인터넷 아래 도구 막대에서는 100vh·100dvh가 보이는 영역보다 커져 목록 끝과 페이지 넘김 버튼이
    하단 탭 밑에 깔려 끝까지 내려도 안 보였다(카페 11-16 낙하산·마스터쉐프). 글자 입력 중(키보드)·확대 중에는 바꾸지 않는다 */
 function wsViewport(){ if(typeof document==='undefined')return; const r=document.documentElement,v=window.visualViewport,ae=document.activeElement;
-  if(ae&&ae.matches&&ae.matches('input:not([type=button],[type=checkbox],[type=radio],[type=range]),textarea,select,[contenteditable=true]'))return;
+  if(ae&&ae.matches&&ae.matches('input:not([type=button],[type=checkbox],[type=radio],[type=range]),textarea,select,[contenteditable=true]')&&(!v||v.height<innerHeight*.8))return; /* 12-06: skip only while the soft keyboard is really up; a focused search box with no keyboard must not freeze a stale height (black band above the bottom nav) */
   const zoomed=v&&Math.abs((v.scale||1)-1)>.01, h=Math.round(v&&!zoomed?Math.min(innerHeight,v.offsetTop+v.height):innerHeight), gap=Math.max(0,innerHeight-h);
   const set=(k,val)=>{ if(r.style.getPropertyValue(k)!==val)r.style.setProperty(k,val); };
   set('--app-h',h+'px'); set('--vv-gap',gap+'px');
   const nav=document.querySelector('#app .bnav'), bh=nav&&nav.offsetHeight; if(bh)set('--bnav-real',bh+'px'); }
-if(typeof addEventListener!=='undefined'){ const sync=()=>requestAnimationFrame(wsViewport); addEventListener('resize',sync); addEventListener('orientationchange',sync); addEventListener('focusout',()=>setTimeout(sync,350)); window.visualViewport?.addEventListener('resize',sync); }
+if(typeof addEventListener!=='undefined'){ const sync=()=>requestAnimationFrame(wsViewport); addEventListener('resize',sync); addEventListener('orientationchange',sync); addEventListener('focusout',()=>setTimeout(sync,350)); window.visualViewport?.addEventListener('resize',sync); window.visualViewport?.addEventListener('scroll',sync);
+  /* 12-06 (cafe "밑에 검은화면으로 짤려요", Samsung Internet): the toolbar can show/hide without a resize event, leaving --app-h / --vv-gap stale and a black strip between the content and the bottom nav. Re-measure on scroll/touch/visibility and on a slow timer (two reads, writes only when the value changed) */
+  let st=0; const soon=()=>{ if(st)return; st=setTimeout(()=>{ st=0; wsViewport(); },120); }; addEventListener('scroll',soon,{capture:true,passive:true}); addEventListener('touchend',soon,{passive:true}); addEventListener('pageshow',sync); document.addEventListener('visibilitychange',()=>{ if(!document.hidden)sync(); }); setInterval(()=>{ if(!document.hidden)wsViewport(); },1000); }
 function workspaceObserve(){if(typeof ResizeObserver==='undefined')return;
  if(!_workspaceObserver)_workspaceObserver=new ResizeObserver(entries=>{requestAnimationFrame(()=>entries.forEach(({target})=>{if(!target.isConnected)return;const panel=target.parentElement;if(!panel.matches('.ws-panel')||panel.hidden)return;panel._workspaceFit?.();const next=panel.querySelector(':scope > .ws-scroll');if(next!==target){_workspaceObserver.unobserve(target);if(next)_workspaceObserver.observe(next);}}));});
  _workspaceObserver.disconnect();document.querySelectorAll('.ws-panel > .ws-scroll').forEach(scroll=>_workspaceObserver.observe(scroll));
