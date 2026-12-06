@@ -2,6 +2,31 @@
 function potChip(rp,p){ if(!rp||rp.ofp==null)return '<span class="ptier q" title="담당 스카우트가 없어 잠재력을 판단할 수 없습니다">판단 불가</span>'; const T=potTierP(rp,p);
   return `<span class="ptier t${T.n}" data-tip="${esc((p?potLine(p,rp):T.l)+'\n\n'+POT_HELP)}">${potStars(T.st)}</span>`; }
 
+/* 잠재력 추정 범위(카페 12-06): 스카우트 리포트(rp.ofp·rp.sd)와 감독 의견(mgrView fut·sd)이 이미 계산한 값을 숫자 범위로만 보인다. 진짜 잠재력(p.pot)은 읽지 않는다. 표시 전용: G를 쓰지 않는다.
+   범위는 내부 20~80 척도에서 값±오차를 잡고(현재 능력 아래로는 내리지 않음) 화면 척도(dv)로 바꾼다. 등급 말은 같은 범위의 양 끝에서 뽑아 범위와 어긋나지 않게 한다 */
+function potRangeI(mid,sd,cur){ if(mid==null||!isFinite(mid)||sd==null||!isFinite(sd)||sd>=90)return null; let lo=Math.max(20,mid-sd),hi=Math.min(80,mid+sd); if(cur!=null&&isFinite(cur))lo=Math.max(lo,Math.min(cur,mid)); return {lo,hi,mid,sd}; }
+function potRangeShow(R,exact){ const a=dv(R.lo),b=dv(R.hi); return {lo:Math.min(a,b),hi:Math.max(a,b),e:dvSd(R.mid,R.sd),mid:dvG(R.mid,false)}; }
+function potEstText(S){ return S.lo>=S.hi?String(S.lo):S.lo+'~'+S.hi; }
+/* 스카우트 말(장래 역할): 범위 양 끝의 역할. 끝이 같으면 하나만, 다르면 '낮은 끝~높은 끝' */
+function potRoleRange(R,p){ const a=roleOf(R.lo,p),b=roleOf(R.hi,p); return a===b?a:a+'~'+b; }
+function potTierRange(R,cur){ const a=potTier(R.lo,cur),b=potTier(R.hi,cur); if(!a||!b)return ''; return a.s===b.s?a.s:a.s+'~'+b.s; }
+/* 우리 구단 선수(영입 전 아님)는 스카우트와 감독 둘, 다른 구단 선수는 스카우트만. 외국인(올해 기량만 평가)·아마추어·창단 후보는 제외 */
+function potEsts(p,rp){ try{ if(!p||!rp||p.prospect||p.fdPool||p.foreign||rp.ofp==null||rp.cur==null)return null; const R=potRangeI(rp.ofp,rp.sd,rp.cur); if(!R)return null;
+    const sc={k:'sc',R,S:potRangeShow(R,rp.exact),src:rp.sc&&rp.sc.name?rp.sc.name+' 스카우트':String(rp.who||'스카우트').split(' · ')[0],full:String(rp.who||''),role:potRoleRange(R,p)};
+    let mg=null; if(p.team===G.user&&!G.unemp&&typeof mgrView==='function'){ const v=mgrView(p); const m=G.mgr&&G.mgr[G.user]; if(v&&!v.mute&&m){ const cur=Math.round(ovr(p)),M=potRangeI(v.fut,v.sd,cur); if(M)mg={k:'mg',R:M,S:potRangeShow(M),src:m.name+' 감독',full:m.name+' 감독 · 안목 '+dv(v.eye),role:potTierRange(M,cur)}; } }
+    const L=mg?[sc,mg]:[sc]; let best=null; if(mg&&sc.S.e!==mg.S.e)best=sc.S.e<mg.S.e?sc:mg; let hint='';
+    if(mg){ const ov=Math.min(sc.S.hi,mg.S.hi)-Math.max(sc.S.lo,mg.S.lo), w=Math.min(sc.S.hi-sc.S.lo,mg.S.hi-mg.S.lo); if(ov<w*.3)hint='두 추정이 거의 겹치지 않습니다. 관찰을 더 하면 좁혀집니다.'; }
+    return {L,best,hint,head:(best||sc)}; }catch(e){ return null; } }
+/* 잠재력 칸에 붙이는 한 줄: 가장 정확한 쪽의 범위 */
+function potEstShort(p,rp){ const E=potEsts(p,rp); return E?`추정 ${potEstText(E.head.S)}`:''; }
+/* 스카우트 장래 역할 말: 범위가 있으면 범위에서 뽑고, 없으면 기존 값 */
+function potRoleTxt(p,rp){ const E=potEsts(p,rp); return E?E.L[0].role:(rp&&rp.role)||''; }
+/* 스태프 의견의 스카우트 줄('장래 ○○.')도 같은 범위에서 뽑은 말로 바꾼다 */
+function staffNotesR(p){ const L=staffNotes(p); try{ const rp=scoutReport(p); if(rp&&rp.role&&!p.foreign){ const t=potRoleTxt(p,rp); if(t&&t!==rp.role)for(const x of L)if(x.w==='스카우트'&&x.t&&x.t.indexOf('장래 '+rp.role+'.')===0)x.t='장래 '+t+'.'+x.t.slice(('장래 '+rp.role+'.').length); } }catch(e){} return L; }
+function potEstBox(p,rp){ const E=potEsts(p,rp); if(!E)return '';
+  const one=E.L.length===1, row=x=>`<div class="potx-r${E.best===x?' best':''}" title="${esc(x.full)}"><span class="potx-s">${esc(x.src)}</span>${one?'':`<b class="num">${potEstText(x.S)}</b><i>오차 ±${x.S.e}</i>`}<em>${esc(x.role)}</em>${E.best===x?'<u>더 정확함</u>':''}</div>`;
+  return `<div class="potx" title="${esc('범위는 평가자의 추정이며 실제 값은 이 안에 없을 수도 있습니다.'+(E.L.length>1?' 오차가 작은 쪽이 더 믿을 만합니다.':''))}"><div class="potx-h"><b>잠재력 추정</b><span class="num">${potEstText(E.head.S)}</span><i>오차 ±${E.head.S.e}</i></div>${E.L.map(row).join('')}${E.hint?`<p class="small muted potx-hint">${E.hint}</p>`:''}</div>`; }
+
 /* 우리가 지명한 선수(지명 직후, 합류 전 포함)의 리포트 표시: 값은 기존 규칙(scoutReport의 지명 당시 평가 유지) 그대로 두고,
    화면 문구만 우리 기존 선수와 같은 꼴로(구단주 11-19: "평가가 어떻다느니 이런 건 왜 나와? 이제 실전인데"). 아마추어 스카우트의 '지명 당시 평가(현재 관찰과 구분)'·'지명 당시에는 … 기대' 문장을 내지 않는다 */
 function rpOwnView(p,rp){ if(!rp||!p||!G||p.team!==G.user||p.prospect||!rp.draftEstimate)return rp; let sc=null; try{ sc=bestScout(); }catch(e){} return Object.assign({},rp,{who:`전력분석팀·${sc?`${sc.name} 스카우트`:'코치진'} 합동 · 우리 팀에서 관찰 시작`,notes:(rp.notes||[]).filter(n=>!/지명 당시|과거 지명 평가/.test(n))}); }
