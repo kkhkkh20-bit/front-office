@@ -15962,12 +15962,12 @@ T('[12-06x 옛 저장 휴식 규칙 이직] 구단 표시(rrT)가 없는 옛 저
 T('[12-06x 리빌딩 9월 유망주 동등] 리빌딩 구단은 우리 구단이든 AI든 같은 9월 유망주 규칙(youthOn·가산점)을 받는다(검수 12-06 동등 규칙) [엔트리]',()=>{ fresh(); simTo(()=>period()==='season');
   const rec=(w,l)=>({w,l,t:0}); for(const x of seaTeams())G.sea.rec[x.id]=rec(65,65); G.day=KD(9,4); ok(debutOn(),'준비: 9월 확대 엔트리');
   const U=G.user, A=G.teams.find(x=>x.id!==U).id; const m=G.mgr&&G.mgr[U]; if(m&&m.pl)delete m.pl.youth; ok(!mplOn('youth'),'준비: 유망주 약속 없음');
-  const r0=__rngCalls(); for(const tid of [A,U]){ team(tid).mode='rebuild'; ok(!raceOut(tid),'준비: 순위 경쟁 중 '+tid);
-    const p=newPlayer({age:21,isP:true,base:40,pot:60,team:tid}); ok(youthOn(tid),tshort(tid)+' 리빌딩인데 유망주 기회가 없음'); ok(youthB(tid,p,'SP')===YOUTH_SB,tshort(tid)+' 선발 가산점 '+youthB(tid,p,'SP')); team(tid).mode='contend'; ok(!youthOn(tid),'경쟁 모드면 꺼짐'); }
+  const PP={}; for(const tid of [A,U])PP[tid]=newPlayer({age:21,isP:true,base:40,pot:60,team:tid}); const r0=__rngCalls(); for(const tid of [A,U]){ team(tid).mode='rebuild'; ok(!raceOut(tid),'준비: 순위 경쟁 중 '+tid);
+    const p=PP[tid]; ok(youthOn(tid),tshort(tid)+' 리빌딩인데 유망주 기회가 없음'); ok(youthB(tid,p,'SP')===YOUTH_SB,tshort(tid)+' 선발 가산점 '+youthB(tid,p,'SP')); team(tid).mode='contend'; ok(!youthOn(tid),'경쟁 모드면 꺼짐'); }
   ok(__rngCalls()===r0,'주 난수'); });
 T('[12-06x 독립구단 운영비 현금 한도] 독립구단은 운영비 잔액이 있어도 가용 현금이 0이면 유료 운영 지출(스폰서 영업·캠프·연수)을 못 한다 · AI 독립구단과 같은 한도 · 모기업 구단은 그대로 [재정] [예산]',()=>{ fresh(); const t=team(G.user); t.indie=true; G.spend={};
   const r=b3Of(G.user); ok(r,'준비: 올해 예산'); r.D+=500-b3Left(G.user,'o'); ok(b3OpsFungible(G.user)>=500,'준비: 운영비 잔액 '+b3OpsFungible(G.user));
-  t.cash=0; ok(sdCash(G.user)<=0,'준비: 가용 현금 0'); ok(opsFunds(G.user)===0,'현금 0인 독립구단 운영비 '+opsFunds(G.user)); ok(/부족/.test(sponPitchWhy('kit')||''),'현금 0에서 스폰서 영업 승인: '+sponPitchWhy('kit'));
+  t.cash=0; if(G.spon&&G.spon.c)delete G.spon.c.kit; if(G.spon)G.spon.off=[]; ok(sdCash(G.user)<=0,'준비: 가용 현금 0'); ok(opsFunds(G.user)===0,'현금 0인 독립구단 운영비 '+opsFunds(G.user)); ok(/부족/.test(sponPitchWhy('kit')||''),'현금 0에서 스폰서 영업 승인: '+sponPitchWhy('kit'));
   t.cash=200; ok(opsFunds(G.user)===Math.max(0,sdCash(G.user)),'현금 200 독립구단 '+opsFunds(G.user)+'/'+sdCash(G.user)); const o1=opsFunds(G.user); G.spend.etc=150; ok(opsFunds(G.user)===Math.max(0,o1-150),'결산 때 낼 지출을 빼지 않음 '+opsFunds(G.user)); G.spend.etc=0;
   t.indie=false; t.cash=0; ok(opsFunds(G.user)===Math.max(0,b3Left(G.user,'o')),'모기업 구단은 운영비 예산 그대로'); });
 T('[12-06x 모기업 우승 보너스 분류] 모기업 우승 보너스는 포스트시즌 자체 수입이 아니라 모기업 지원으로 분류되고 대출 기준 자체 수입에서 빠진다 [재정]',()=>{ fresh(); const tid=G.user;
@@ -15981,7 +15981,7 @@ T('[12-06x 같은 날 콜업 건의 두 건] 같은 날 두 선수 콜업 건의
   const rng=FO_RNG; let r1,r2,r3; try{ FO_RNG=()=>0; r1=reqEntry(a.id,true); r2=reqEntry(b.id,true);
     ok(a.e1&&b.e1,'같은 날 두 번째 콜업이 첫 번째 선수를 내림: '+r1+' / '+r2); ok(playersOf(U).filter(p=>p.e1).length<=lim,'엔트리 초과 '+playersOf(U).filter(p=>p.e1).length);
     ok(core.every(p=>p.e1),'주전·선발진·필승조가 말소됨'); ok(playersOf(U).filter(p=>p.e1&&isC(p)).length>=Math.min(2,cN0),'포수가 줄어듦');
-    for(const p of playersOf(U))if(p.e1&&!core.includes(p))p.reqUp=G.day; const n0=playersOf(U).filter(p=>p.e1).length; r3=reqEntry(c.id,true);
+    { const d2=depth(U), core2=new Set([...d2.start,...d2.sp,...d2.pen.slice(0,4)].map(p=>p.id)); for(const p of playersOf(U))if(p.e1&&!core2.has(p.id))p.reqUp=G.day; } const n0=playersOf(U).filter(p=>p.e1).length; r3=reqEntry(c.id,true);
     ok(!c.e1&&/자리가 없/.test(r3)&&playersOf(U).filter(p=>p.e1).length===n0,'내릴 선수가 없는데 올리거나 이유가 없음: '+r3); } finally{ FO_RNG=rng; }
   const m=G.mgr[U]; m.plv=[]; mplViol('listen','가 콜업 거절'); mplViol('listen','나 콜업 거절'); ok(m.plv.length===1,'같은 날 거절 두 건이 위반 '+m.plv.length+'회');
   m.plv=[{y:G.year,d:G.day,k:'listen',t:'가'},{y:G.year,d:G.day,k:'listen',t:'나'}]; ok(!mgrSevPay(m).brk,'옛 저장의 같은 날 거절 두 건이 위약 조항(2회)'); m.plv=[]; });
