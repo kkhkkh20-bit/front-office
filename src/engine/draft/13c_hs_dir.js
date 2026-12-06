@@ -21,7 +21,7 @@ function hsDirOpenings(){ if(WORLD_BUILD>0||!G.unemp||G.hsDir)return []; const o
   const rep=G.rep??40, cap=40+rep*.5, pool=Object.values(schList()).filter(S=>S.lv<=cap).map(S=>S.n).sort();
   const L=withRng(rngHash('hsdOpen',G.year,o.m),()=>{ const P=[...pool], out=[]; while(out.length<HSD_N&&P.length)out.push(P.splice(Math.floor(R()*P.length),1)[0]); return out; });
   G.hsdOpen={k:key,L}; return L; }
-function hsDirWhy(n){ if(!G.unemp)return '프로 구단을 맡고 있을 때는 고교 운영 이사를 할 수 없습니다. 구단을 떠나 야인이 되면 맡을 수 있습니다.'; if(G.hsDir)return '이미 고교 야구부를 맡고 있습니다.'; { const H=G.hsdHist, h=H&&H[H.length-1]; if(h&&h.y1===G.year)return '올해 운영 이사에서 물러났습니다. 내년부터 다시 맡을 수 있습니다.'; } /* same-year retake would reset limits/credit marks (farming) */ if(!hsDirOpenings().includes(n))return '이번 달 운영 이사를 구하는 학교가 아닙니다.'; return ''; }
+function hsDirWhy(n){ if(!G.unemp)return '프로 구단을 맡고 있을 때는 고교 운영 이사를 할 수 없습니다. 구단을 떠나 야인이 되면 맡을 수 있습니다.'; if(G.hsDir)return '이미 고교 야구부를 맡고 있습니다.'; { const H=G.hsdHist, h=H&&H[H.length-1]; if(h&&h.y1===G.year)return '올해 운영 이사에서 물러났습니다. 내년부터 다시 맡을 수 있습니다.'; } /* same-year retake would reset limits/credit marks (farming) */ if(hsDirCool(n))return `${n}에서 거절당했습니다. ${hsDirCool(n)}일 뒤 다시 지원할 수 있습니다.`; /* review 12-06h: the monthly opening must not bypass the refusal cooldown */ if(!hsDirOpenings().includes(n))return '이번 달 운영 이사를 구하는 학교가 아닙니다.'; return ''; }
 /* cafe 12-06h (phase 1): apply to any high school directly. Odds from GM reputation vs school level/prestige; a refusal locks that school for HSD_COOL days.
    No AI program directors exist (schools run without one), so nobody is displaced; the odds/apply rules take only (rep, school) and would apply to any agent alike.
    RNG-free (u01 hash), user action only (never during buildWorld). */
@@ -30,9 +30,11 @@ function hsDirBase(){ if(WORLD_BUILD>0)return '지금은 할 수 없습니다.';
 function hsDirCool(n){ const C=G.hsdRej, d=C&&C[n]; return d&&d>G.day?d-G.day:0; }
 function hsDirOdds(n){ const S=schList()[n]; if(!S)return 0; if(hsDirOpenings().includes(n))return 1; /* the school asked this month */
   const rep=G.rep??40, reach=40+rep*.5, need=(S.lv||55)*.6+hsPrestige(n)*.4; return Math.round(clamp(.5+(reach-need)*.035,.03,.9)*100)/100; }
+/* uniform roll on a seeded side stream (review 12-06h: u01 is a squashed normal, so shown odds were not the real ones); main R() untouched */
+function hsdAppRoll(n){ return withRng(rngHash('hsdApp',n,G.year,G.day),()=>R()); }
 function hsDirAppWhy(n){ const w=hsDirBase(); if(w)return w; if(!schList()[n])return '없는 학교입니다.'; const c=hsDirCool(n); if(c)return `${n}에서 거절당했습니다. ${c}일 뒤 다시 지원할 수 있습니다.`; return ''; }
 function hsDirApply(n){ const w=hsDirAppWhy(n); if(w)return {ok:false,msg:w}; if(hsDirOpenings().includes(n)){ const e=hsDirTake(n); return {ok:!e,msg:e}; }
-  const p=hsDirOdds(n), roll=u01('hsdApp',n+':'+G.year+':'+G.day); if(roll<p){ const e=hsDirTake(n,true); return {ok:!e,msg:e}; }
+  const p=hsDirOdds(n), roll=hsdAppRoll(n); if(roll<p){ const e=hsDirTake(n,true); return {ok:!e,msg:e}; }
   const C=G.hsdRej=G.hsdRej||{}; for(const k in C)if(C[k]<=G.day)delete C[k]; C[n]=G.day+HSD_COOL;
   try{ mail(n,`${n} 운영 이사 지원 결과`,`${n} 학교운영위원회가 이번에는 다른 길을 택했습니다(합격 가능성 ${Math.round(p*100)}%). ${HSD_COOL}일 뒤 다시 지원할 수 있습니다. 명성이 오르거나 학교 전력이 내려가면 가능성이 커집니다.`,{kind:'경력'}); }catch(e){}
   return {ok:false,msg:`${n} 지원이 거절됐습니다. ${HSD_COOL}일 뒤 다시 지원할 수 있습니다.`,rej:1}; }

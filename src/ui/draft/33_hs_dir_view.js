@@ -161,7 +161,7 @@ Object.assign(A,{
   lcalHb(v){ const e=lcalHbAns(v); toast(e||(String(v)==='1'?'현충일 호국보훈 유니폼을 준비합니다.':'평소 유니폼으로 치릅니다.')); save(); render(); }
 });
 Object.assign(GUARD,{
-  hsdTake(v){ if(hsDirWhy(v))return null; const S=schList()[v]; return {head:'고교 운영 이사',kind:'경력',noMail:true,subj:`${v} 야구부 운영 이사를 맡을까요?`,ok:'부임',no:'취소',lines:[`전력 ${S.lv} · 감독 ${S.coach?S.coach.name:'-'} · 계좌 ${money(hsdSeed(S))} · 회비 월 ${schFeeOf(S)}만 원`,'학부모 회비로 감독·코치 연봉과 운영비를 냅니다.','프로 단장 제의는 계속 받습니다. 프로로 가면 학교를 떠나고, 감독·시설·계좌는 학교에 남습니다.']}; },
+  hsdTake(v){ if(hsDirWhy(v))return null; const S=schList()[v]; return {head:'고교 운영 이사',kind:'경력',noMail:true,subj:`${v} 야구부 운영 이사를 맡을까요?`,ok:'부임',no:'취소',lines:[`전력 ${S.lv} · 감독 ${S.coach?S.coach.name:'-'} · 계좌 ${money(hsdSeed(S))} · 회비 월 ${schFeeOf(S)}만 원`,'학부모 회비로 감독·코치 연봉과 운영비를 냅니다.',(G.hsNoPro?'프로 구단 단장 제의 받지 않기가 켜져 있어 프로 제의는 오지 않습니다(설정에서 끌 수 있습니다).':'프로 단장 제의는 계속 받습니다. 프로로 가면 학교를 떠나고, 감독·시설·계좌는 학교에 남습니다.')]}; },
   hsdApp(v){ if(hsDirAppWhy(v)||hsDirOpenings().includes(v))return null; const S=schList()[v]; if(!S)return null; const p=Math.round(hsDirOdds(v)*100); return {head:'고교 운영 이사',kind:'경력',noMail:true,subj:`${v} 야구부 운영 이사에 지원할까요?`,ok:'지원',no:'취소',lines:[`합격 가능성 ${p}% · 전력 ${S.lv} · 학교 명성 ${hsPrestige(v)} · 계좌 ${money(hsdSeed(S))}`,`거절되면 ${HSD_COOL}일 동안 이 학교에 다시 지원할 수 없습니다.`]}; },
   hsdQuit(){ const J=hsDir(); if(!J)return null; return {head:'고교 운영 이사',kind:'경력',noMail:true,subj:`${J.n} 운영 이사에서 물러날까요?`,ok:'사임',no:'취소',lines:['계좌는 학교에 두고 떠납니다. 진행 중인 영입·시설 사업은 멈춥니다.']}; }
 });

@@ -15619,7 +15619,7 @@ T('[카페 12-06h 고교 직접 지원] 모든 고교에 지원: 명성·학교 
   const rest=SL.filter(S=>!open.includes(S.n)); ok(rest.every(S=>{ const p=hsDirOdds(S.n); return p>=.03&&p<=.9; }),'가능성 3~90%');
   const hi=rest.slice().sort((a,b)=>b.lv-a.lv)[0], lo=rest.slice().sort((a,b)=>a.lv-b.lv)[0]; ok(hsDirOdds(hi.n)<hsDirOdds(lo.n),'명문일수록 낮음 '+hsDirOdds(hi.n)+' '+hsDirOdds(lo.n));
   const rep0=G.rep; G.rep=90; const pUp=hsDirOdds(hi.n); G.rep=10; const pDn=hsDirOdds(hi.n); G.rep=rep0; ok(pUp>pDn,'명성이 높으면 가능성 상승');
-  const roll=n=>u01('hsdApp',n+':'+G.year+':'+G.day); const bad=rest.find(S=>roll(S.n)>=hsDirOdds(S.n)), good=rest.find(S=>roll(S.n)<hsDirOdds(S.n)&&S!==bad);
+  const roll=n=>hsdAppRoll(n); const bad=rest.find(S=>roll(S.n)>=hsDirOdds(S.n)), good=rest.find(S=>roll(S.n)<hsDirOdds(S.n)&&S!==bad);
   ok(!!bad&&!!good,'거절·합격 학교를 찾음');
   const r=hsDirApply(bad.n); ok(!r.ok&&r.rej&&!G.hsDir,'거절'); ok(hsDirCool(bad.n)===HSD_COOL,'90일 금지 '+hsDirCool(bad.n)); ok(/일 뒤/.test(hsDirAppWhy(bad.n)),'다시 지원하면 이유');
   const r2=hsDirApply(bad.n); ok(!r2.ok&&!r2.rej,'금지 중 재지원은 굴리지 않음'); ok(G.mail.some(m=>m.from===bad.n&&/지원 결과/.test(m.subj)),'학교가 결과 소식');
@@ -15629,12 +15629,31 @@ T('[카페 12-06h 고교 직접 지원] 모든 고교에 지원: 명성·학교 
   hsDirQuit(); ok(/올해/.test(hsDirAppWhy(lo.n)),'같은 해 사임 뒤에는 지원 불가'); });
 T('[카페 12-06h 프로 제의 받지 않기] 설정을 켜면 야인일 때 단장직 제의(경질 직후·AI 경질·창단)가 오지 않고, 기본은 꺼져 있다 [12-06h]',()=>{ fresh(); schList();
   ok(!G.hsNoPro&&!hsNoPro(),'기본 꺼짐'); hsNoProSet(1); ok(!hsNoPro(),'현직일 때는 해당 없음'); G.rep=85; const j0=(G.jobs||[]).length; resignGM(); ok(hsNoPro(),'야인이면 켜짐');
-  ok((G.jobs||[]).filter(j=>!j.done).length===0&&(G.jobs||[]).length===j0,'경질 직후 제의 없음');
+  ok((G.jobs||[]).filter(j=>!j.done&&!j.hid).length===0&&!G.mail.some(m=>(m.acts||[]).some(a=>a.a==='jobYes')),'경질 직후 보이는 제의 없음'); void j0; /* review 12-06h old->new: was 'no job objects at all'; the offer is now kept hidden so AI firings and R() stay the same */
   const t=G.teams.find(x=>x.id!==G.user&&x.id!==G.unemp.from), g=gmOf(t.id); const f=FO_RNG; FO_RNG=()=>.01; try{ gmReplace(t,g,{why:'점검 경질'}); }finally{ FO_RNG=f; }
-  ok(!(G.jobs||[]).some(j=>!j.done),'AI 경질에도 제의 없음'); ok(t.gm&&!t.gm.interim,'구단은 다른 단장을 선임');
-  const E=expInit(); delete E.gmAsk; expGmOffer(); ok(E.gmAsk==null,'창단 단장 제안 없음');
+  ok(!(G.jobs||[]).some(j=>!j.done&&!j.hid),'AI 경질에도 보이는 제의 없음'); /* review 12-06h old->new: was 't.gm not interim' (AI hired at once); now the same interim+offer path runs and the hidden offer expires like an ignored one */
+  const E=expInit(); delete E.gmAsk; delete E.userGm; const ev0=(G.evs||[]).length; expGmOffer(); ok((G.evs||[]).length===ev0&&E.userGm===false,'창단 단장 제안 없이 기본 거절'); /* review 12-06h old->new: was gmAsk==null */
   hsNoProSet(0); ok(!G.hsNoPro,'끄기'); const t2=G.teams.find(x=>x.id!==G.user&&x.id!==G.unemp.from&&x!==t); FO_RNG=()=>.01; try{ gmReplace(t2,gmOf(t2.id),{why:'점검 경질'}); }finally{ FO_RNG=f; }
   ok((G.jobs||[]).some(j=>!j.done&&j.tid===t2.id),'끄면 다시 제의'); });
+T('[검수 12-06h 고교 지원 확률] 보이는 합격 가능성과 실제 지원 결과 비율이 같다(낮은·높은 구간 모두), 본 난수는 그대로 [12-06h]',()=>{ fresh(); schList(); resignGM(); const r0=__rngState(), c0=__rngCalls(), SL=Object.keys(schList()), d0=G.day, Y=G.year;
+  const bins={lo:[0,0,0],hi:[0,0,0]}; for(let d=0;d<60;d++){ G.day=d0+d; G.year=Y; G.hsdOpen={k:-1,L:[]}; for(const n of SL){ const p=hsDirOdds(n); const k=p<=.35?'lo':p>=.65?'hi':null; G.hsdRej={}; G.hsDir=null; G.hsdHist=[]; const r=hsDirApply(n); if(!k)continue; bins[k][0]++; bins[k][1]+=p; if(r.ok)bins[k][2]++; } }
+  G.hsDir=null; for(const k in bins){ const [N,ps,acc]=bins[k]; if(N<200)continue; const shown=ps/N, real=acc/N; ok(Math.abs(shown-real)<.03,k+' 표시 '+(shown*100).toFixed(1)+'% 실제 '+(real*100).toFixed(1)+'% (N='+N+')'); }
+  ok(bins.lo[0]+bins.hi[0]>=400,'표본 '+JSON.stringify(bins)); ok(__rngState()===r0&&__rngCalls()===c0,'본 난수를 쓰지 않음'); });
+T('[검수 12-06h 거절 뒤 구인 목록] 거절된 학교가 그달 구인 목록에 있어도 90일 안에는 부임할 수 없다 [12-06h]',()=>{ fresh(); schList(); resignGM();
+  const open=hsDirOpenings(), L=Object.keys(schList()).filter(x=>!open.includes(x)).sort((a,b)=>hsDirOdds(a)-hsDirOdds(b)); let n=null; for(const x of L){ const r=hsDirApply(x); if(r.rej){ n=x; break; } if(r.ok)break; } ok(!!n&&!G.hsDir,'거절된 학교');
+  const key=G.year*12+dobj(G.day).m; G.hsdOpen={k:key,L:[n,...open.slice(0,3)]}; ok(hsDirOpenings().includes(n),'구인 목록에 들어감');
+  ok(/일 뒤/.test(hsDirWhy(n)),'구인 목록 부임도 막힘 '+hsDirWhy(n)); ok(hsDirTake(n)!==''&&!G.hsDir,'부임 안 됨'); ok(!hsDirApply(n).ok&&!G.hsDir,'지원으로도 안 됨');
+  G.day+=HSD_COOL; G.hsdOpen={k:G.year*12+dobj(G.day).m,L:[n]}; ok(hsDirWhy(n)===''&&hsDirTake(n)===''&&G.hsDir&&G.hsDir.n===n,'90일 뒤에는 부임'); });
+T('[검수 12-06h 프로 제의 받지 않기 동등성] 설정을 켜도 AI 구단 경질·대행·후임과 주 난수는 꺼졌을 때와 같고(퇴임 직후·7월 1일·매달 15일), 사용자에게 보이는 제의만 없다 [12-06h]',()=>{ fresh(); schList();
+  const gmSig=()=>JSON.stringify(G.teams.map(t=>[t.id,t.gm&&t.gm.name,!!(t.gm&&t.gm.interim)])), vis=()=>(G.jobs||[]).filter(j=>!j.done&&!j.hid).length, jobMail=()=>G.mail.filter(m=>(m.acts||[]).some(a=>a.a==='jobYes')).length;
+  const run=(base,on,seed,fn)=>{ G=JSON.parse(base); worldReset(); if(on)G.hsNoPro=1; else delete G.hsNoPro; __seed(seed); fn(); return {st:__rngState(),calls:__rngCalls(),gm:gmSig(),jobs:(G.jobs||[]).filter(j=>!j.done).map(j=>j.tid).join(','),vis:vis(),mail:jobMail()}; };
+  const pair=(tag,base,seed,fn)=>{ const a=run(base,false,seed,fn), b=run(base,true,seed,fn); ok(a.st===b.st&&a.calls===b.calls,tag+' 주 난수 '+a.calls+' vs '+b.calls); ok(a.gm===b.gm,tag+' AI 단장 변화가 같음'); ok(a.jobs===b.jobs,tag+' 내부 제의 같음'); ok(b.vis===0&&b.mail===0,tag+' 켜면 보이는 제의·소식 없음'); return a; };
+  /* right after leaving (firedFlow, rep 80 -> clubs fire and call) */ G.rep=80; const B0=JSON.stringify(G); const a0=pair('퇴임 직후',B0,7,()=>resignGM()); ok(a0.vis>=1,'꺼져 있으면 제의가 옴');
+  /* July 1 (main R()) */ G=JSON.parse(B0); resignGM(); G.jobs.forEach(j=>j.done=true); G.rep=85; G.day=dnum(G.year,7,1); G.unemp.since=G.day-90; delete G._unD; const B1=JSON.stringify(G);
+  let s1=0; for(let s=1;s<80&&!s1;s++){ const r=run(B1,false,s,()=>unempAuto()); if(r.vis)s1=s; } ok(s1>0,'7월 1일 경질이 나는 시드'); if(s1)pair('7월 1일',B1,s1,()=>unempAuto());
+  /* monthly 15th (seeded side stream) */ let hit=null; for(let m=4;m<=10&&!hit;m++)for(const rep of [70,80,90,95]){ G=JSON.parse(B1); G.rep=rep; G.day=dnum(G.year,m,15); G.unemp.since=G.day-60; delete G._unD; const B=JSON.stringify(G); if(run(B,false,3,()=>unempAuto()).vis){ hit=B; break; } }
+  ok(!!hit,'15일 쇄신 경질이 나는 상태'); if(hit)pair('15일',hit,3,()=>unempAuto());
+  /* the hidden offer cannot be accepted and expires like an ignored one */ G=JSON.parse(B0); G.hsNoPro=1; resignGM(); const j=G.jobs.find(x=>!x.done); ok(j&&j.hid,'숨은 제의'); ok(jobAnswer(j.id,true)!==''&&G.unemp,'숨은 제의는 수락 불가'); G.day=j.exp; jobsDaily(); ok(j.done,'기한에 끝남'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

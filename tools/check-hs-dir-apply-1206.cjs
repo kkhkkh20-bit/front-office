@@ -41,7 +41,7 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
    await page.locator('input[data-a="hsNoPro"]').first().click(); assert.equal(await page.evaluate(()=>!!G.hsNoPro),true,'setting on');
    assert.equal(await page.evaluate(()=>document.querySelector('input[data-a="hsNoPro"]').checked),true,'checkbox checked');
    /* apply to a school that refuses (guarded confirm), then cooldown shows */
-   const bad=await page.evaluate(()=>{ const open=hsDirOpenings(); const S=Object.values(schList()).find(S=>!open.includes(S.n)&&u01('hsdApp',S.n+':'+G.year+':'+G.day)>=hsDirOdds(S.n)); return S&&S.n; });
+   const bad=await page.evaluate(()=>{ const open=hsDirOpenings(); const S=Object.values(schList()).find(S=>!open.includes(S.n)&&hsdAppRoll(S.n)>=hsDirOdds(S.n)); return S&&S.n; });
    assert.ok(bad,'refusing school');
    await page.evaluate(n=>{ hsDirApply(n); render(); },bad); /* A.hsdApp goes through the GUARD confirm */
    assert.ok(await page.evaluate(n=>hsDirCool(n)>0&&!G.hsDir,bad),'refused + cooldown');
