@@ -16034,6 +16034,28 @@ T('[12-06g 컵·준비 기간] 합의 로테이션은 정규시즌·포스트시
   const e=cupEntryNow({}); const rot=(e&&e.rot||[]).map(x=>typeof x==='object'?x.id:x); ok(rot.length&&rot[0]===nat[0],'컵 덱 로테이션에 계획이 섞임 '+rot.slice(0,2)+' / '+nat.slice(0,2));
   const d0=G.day; G.day=G.cal.open-3; ok(period()!=='season'&&depth(U).sp.map(p=>p.id).join()===gpNat(U).rot.join(),'시즌 준비 뎁스에 계획이 보임 '+period());
   G.day=G.cal.open; ok(period()==='season'&&depth(U).sp[0].id===D.rot[0],'개막일 뎁스에 계획 미적용 '+period()); G.day=d0; });
+/* ---- 12-06w sim realism review: WP/PB with a runner on 3rd, no garbage-time steals ---- */
+const simFresh=(U,ai)=>{ for(const p of [...playersOf(U),...playersOf(ai)])p.fat=0; };
+const simTot=(g,k)=>{ const s=g.S[k], o=g.S[k==='h'?'a':'h'], P=new Set(s.pitchers); let br=0; for(const [id,b] of s.box)if(b&&!P.has(id))br+=b.r||0; let pr=0, er=0; for(const id of o.pitchers){ const b=o.box.get(id); if(b){ pr+=b.r||0; er+=b.er||0; } } return {br,pr,er}; };
+T('[12-06w 시뮬 폭투·포일 3루 주자] 3루에 주자가 있어도 폭투·포일이 나와 그 주자가 득점하고, 점수·박스가 맞으며 그 판정은 본게임 난수를 쓰지 않는다',()=>{ const {U,ai}=gpSetup();
+  const o=wp3Tag; let fire=0, wp=0, pb=0, extra=0; wp3Tag=(...a)=>{ const c=__rngCalls(); const r=o(...a); if(__rngCalls()!==c)extra++; fire++; if(r==='WP')wp++; if(r==='PB')pb++; return r; };
+  let scored=0; const bad=[];
+  try{ for(let i=0;i<150;i++){ simFresh(U,ai); __seed(9000+i); const g=simGame(G.day,i%2?U:ai,i%2?ai:U,false);
+    for(const k of ['h','a']){ const L=g.line[k].reduce((x,v)=>x+(+v||0),0), t=simTot(g,k); if(L!==g.score[k])bad.push('line '+i+k); if(t.br!==g.score[k])bad.push('타자 득점 '+i+k+' '+t.br+'/'+g.score[k]); if(t.pr!==g.score[k]||t.er>t.pr)bad.push('투수 실점 '+i+k+' '+t.pr+'/'+t.er+'/'+g.score[k]); }
+    scored+=g.ev.filter(e=>e.run&&/(폭투|포일): .* 홈인/.test(e.t)).length; } }
+  finally{ wp3Tag=o; }
+  ok(extra===0,'3루 주자 폭투·포일 판정이 본게임 난수를 씀 '+extra); ok(fire>50,'3루 주자 상황 판정이 적음 '+fire); ok(wp>0&&scored>0,'3루 주자 폭투 득점이 없음 wp '+wp+' pb '+pb+' 득점 '+scored); ok(scored===wp+pb,'판정 수와 득점 수가 다름 '+scored+'/'+(wp+pb));
+  ok(bad.length===0,'점수·박스 불일치 '+bad.slice(0,4).join(' | ')); });
+T('[12-06w 시뮬 폭투 자책] 3루 주자가 폭투로 들어오면 자책, 포일로 들어오면 비자책(같은 경기들을 모두 폭투/모두 포일로 돌려 비교)',()=>{ const {U,ai}=gpSetup();
+  const o=wp3Tag, agg=t=>{ wp3Tag=()=>t; let R0=0, E0=0, n=0; try{ for(let i=0;i<40;i++){ simFresh(U,ai); __seed(7700+i); const g=simGame(G.day,U,ai,false); n+=g.ev.filter(e=>e.run&&/(폭투|포일): .* 홈인/.test(e.t)).length; for(const k of ['h','a']){ const x=simTot(g,k); R0+=x.pr; E0+=x.er; if(x.br!==g.score[k]||x.pr!==g.score[k])n=-1e9; } } } finally{ wp3Tag=o; } return {R0,E0,n}; };
+  const w=agg('WP'), p=agg('PB'); ok(w.n>40&&p.n>40,'강제 득점 수 '+w.n+'/'+p.n);
+  ok(w.E0/w.R0>.8,'폭투 득점이 자책으로 안 잡힘 '+w.E0+'/'+w.R0); ok(p.E0/p.R0<w.E0/w.R0-.25,'포일 득점이 비자책으로 안 잡힘 포일 '+p.E0+'/'+p.R0+' 폭투 '+w.E0+'/'+w.R0); });
+T('[12-06w 시뮬 도루 점수 차] 8회 이후 5점 차 이상(어느 쪽이든)이면 자동 도루 시도가 없고, 그 외 도루는 그대로 나온다',()=>{ const {U,ai}=gpSetup();
+  let st=0, late=0; const bad=[];
+  for(let i=0;i<200;i++){ simFresh(U,ai); __seed(5100+i); const g=simGame(G.day,i%2?U:ai,i%2?ai:U,false); let sa=0, sh=0;
+    for(const r of g.pbp){ if(r[1]==='SB'||r[1]==='CS'){ if(r[5])continue; st++; const inn=Math.floor(r[0]/2)+1; if(inn>=8){ late++; if(Math.abs(sh-sa)>=5)bad.push('seed '+(5100+i)+' '+inn+'회 '+sa+':'+sh+' '+r[1]); } continue; }
+      if(typeof r[7]==='number'){ sa=r[7]; sh=r[8]; } } }
+  ok(st>40,'도루 시도가 너무 적음 '+st); ok(late>0,'8회 이후 도루 표본 없음'); ok(bad.length===0,'큰 점수 차 후반 도루 '+bad.slice(0,4).join(' | ')+' ('+bad.length+')'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
