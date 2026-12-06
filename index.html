@@ -19216,14 +19216,14 @@ function applyGame(day,hid,aid,g,ps){
       if(p.isP){ const cid=s.cId; if(cid!=null&&cid!==p.id){ const C=p.chem=p.chem||{}; C[cid]=(C[cid]||0)+1; const ks=Object.keys(C); if(ks.length>6){ ks.sort((a,b2)=>C[a]-C[b2]); delete C[ks[0]]; } } /* 배터리 호흡 기록 */ const cd=pitchApp(p,day,x.pc,id===s.sp?.id); const lm=loadMult(p,cd,day);
         p.fat=clamp((p.fat||0)+pitFatGain(p,x.pc,id===s.sp?.id)*bm,0,100); /* 체력이 좋으면 같은 투구 수에도 덜 지친다 */ if(!ps)p.wear=(p.wear||0)+x.pc/15; if(!ps){ (p.l10=p.l10||[]).push([x.outs,x.er,x.h,x.bb,x.so]); if(p.l10.length>10)p.l10.shift(); }
         if(!ps){ const h=lineFor(p,y,s.tid,'1군'); const o={g:1,gs:id===s.sp?.id?1:0,outs:x.outs,h:x.h,hr:x.hr,bb:x.bb,hbp:x.hbp||0,so:x.so,er:x.er,w:g.dec.w===id?1:0,l:g.dec.l===id?1:0,sv:g.dec.sv===id?1:0,hld:(g.dec.hld||[]).includes(id)?1:0,bf:x.bf||0,roe:x.roe||0,e:x.e||0}; addTo(h,o); fdHist(h,s.fd&&s.fd.get(id),new Set(['P']),x.outs||0); /* 실책 출루도 시즌 기록에(수비 타구 처리율, 검수 11-08) */ glAdd(p,day,x,g.S[k==='h'?'a':'h'].tid,glDecOf(g,id),id===s.sp?.id); }
-        /* 부상 빈도: KBO 구단당 시즌 부상 이탈 7~10건 수준. 부상 병동(체질 .3 이상)은 해마다 한두 번 빠진다 */ const risk=p.inj*(id===s.sp?.id?.075*(x.pc||0)/95:.026*(x.pc||0)/17)*injMult(p)*staI(p)*turfM*(1+Math.max(0,(p.fat||0)-60)/50)*(id===s.sp?.id?1+Math.max(0,(x.pc||0)-100)/60:1)*lm/LOAD_NORM, hit=injHit(p,day,risk,'g'+hid+':'+aid,id===s.sp?.id?'sp':'rp'); if(injGameRisk(p,day)||hit)injure(p,day,{sp:id===s.sp?.id,pc:x.pc||0,load:lm,tag:'g'+hid+':'+aid,st:id===s.sp?.id?'sp':'rp'}); if(p.injFx&&!(p.injOut>0)){ p.injPlay=day; injRecover(p,x.outs||0); } /* 포스트시즌도 실전량이다. 결장 요청 강행 위험은 실제 등판 때만 적용하고 기존 난수 호출은 보존한다. */
+        /* 부상 빈도: KBO 구단당 시즌 부상 이탈 7~10건 수준. 부상 병동(체질 .3 이상)은 해마다 한두 번 빠진다 */ const risk=p.inj*(id===s.sp?.id?.075*(x.pc||0)/95:.026*(x.pc||0)/17)*injMult(p)*staI(p)*turfM*(1+Math.max(0,(p.fat||0)-60)/50)*(id===s.sp?.id?1+Math.max(0,(x.pc||0)-100)/60:1)*lm/LOAD_NORM, gtag=injGameTag(hid,aid,day,ps), hit=injHit(p,day,risk,gtag,id===s.sp?.id?'sp':'rp'); if(injGameRisk(p,day)||hit)injure(p,day,{sp:id===s.sp?.id,pc:x.pc||0,load:lm,tag:gtag,st:id===s.sp?.id?'sp':'rp'}); if(p.injFx&&!(p.injOut>0)){ p.injPlay=day; injRecover(p,x.outs||0); } /* 포스트시즌도 실전량이다. 결장 요청 강행 위험은 실제 등판 때만 적용하고 기존 난수 호출은 보존한다. */
       } else {
         if(!ps){ const h=lineFor(p,y,s.tid,'1군'); addTo(h,Object.assign({g:1},x)); { const ps0=s.posOf[id]||p.pos; h.pp=h.pp||{}; h.pp[ps0]=(h.pp[ps0]||0)+(x.pa||0); h.pos=ppTop(h.pp)||ps0; } fdHist(h,s.fd&&s.fd.get(id),FP&&FP.get(id)); /* 포지션별 타석을 쌓고 대표 포지션은 가장 많이 뛴 자리 */ glAdd(p,day,x,g.S[k==='h'?'a':'h'].tid); }
         /* 선발 출장: 수비 강화로 빠진 선수는 선발로 치고, 교체로 들어온 선수는 선발이 아니다 */
         const sIn=s.subIn&&s.subIn[id]!=null, sOut=s.outI&&s.outI[id]!=null;
         if(!ps){ const i=sIn?-1:sOut?s.outI[id]:s.order.findIndex(q=>q.id===id); if(i>=0){ const u=(p.use&&p.use.y===y)?p.use:(p.use={y,g:0,pos:{},slot:{}}); u.g++; const ps_=s.posOf[id]||'DH'; u.pos[ps_]=(u.pos[ps_]||0)+1; u.slot[i+1]=(u.slot[i+1]||0)+1; } }
         if(sOut||s.order.some(q=>q.id===id)){ p.fat=clamp((p.fat||0)+((s.posOf[id]==='C'?15:s.posOf[id]==='DH'?6:10)-(p.r.vit||52)*.04)*bm*(sIn?.3:sOut?.85:1),0,100); if(!ps&&!sIn)p.wear=(p.wear||0)+1; if(!ps&&(!sIn||(x.pa||0)>0)){ (p.l10=p.l10||[]).push([x.ab,x.h,x.hr,x.bb,x.rbi,x.d+x.tr*2+x.hr*3,x.sf||0,x.hbp||0]); if(p.l10.length>10)p.l10.shift(); } } /* 교체 출전도 타석에 섰으면 최근 경기에 넣는다 */
-        const bst=sIn?'sub':sOut?'out':'start', injured=injHit(p,day,p.inj*.026*injMult(p)*turfM*(1+Math.max(0,(p.fat||0)-60)/60)*(sIn?.3:sOut?.85:1),'g'+hid+':'+aid,bst); if(injGameRisk(p,day)||injured)injure(p,day,{hbp:x.hbp||0,tag:'g'+hid+':'+aid,st:bst});
+        const bst=sIn?'sub':sOut?'out':'start', gtag=injGameTag(hid,aid,day,ps), injured=injHit(p,day,p.inj*.026*injMult(p)*turfM*(1+Math.max(0,(p.fat||0)-60)/60)*(sIn?.3:sOut?.85:1),gtag,bst); if(injGameRisk(p,day)||injured)injure(p,day,{hbp:x.hbp||0,tag:gtag,st:bst});
         else if(p.injFx){ p.injPlay=day; injRecover(p,x.pa??((x.ab||0)+(x.bb||0))); } /* 사구·희생타도 실전 타석(검수 11-06) */
         try{ hfGame(p,day,x,s.tid,hid+':'+aid); }catch(e){ console.error(e); } /* 헤드퍼스트 슬라이딩(구단 내규, 따로 씨앗) */
       }
@@ -19239,10 +19239,10 @@ function applyGame(day,hid,aid,g,ps){
 }
 /* 12-06i: the new path generates the injury in a side stream keyed on player, day, check tag and decision signature,
    so a reload gives the same diagnosis and length while a changed decision can give another; buildWorld keeps the legacy path */
-function injure(p,day,ctx){ ctx=ctx||{}; day=day??G.day; if(!injNewOn())return injure0(p,day,ctx); const c={...ctx,nw:1,day}; return withRng(injSeed('g',p,day,ctx.tag||'',ctx.st),()=>injure0(p,day,c)); }
+function injure(p,day,ctx){ ctx=ctx||{}; day=day??G.day; if(!injNewOn())return injure0(p,day,ctx); const u=k=>withRng(injSeed(k,p,day,ctx.tag||'',ctx.st),()=>R()), c={...ctx,nw:1,day,uK:u('k'),uD:u('d')}; return withRng(injSeed('g',p,day,ctx.tag||'',ctx.st),()=>injure0(p,day,c)); } /* uK/uD: fixed uniforms for type and length (common random numbers, 45b) */
 function injure0(p,day,ctx){ ctx=ctx||{}; day=day??G.day;
   const reg=p.team===G.user&&(period()==='season'||period()==='post')&&!(p.injOut>0)&&isRegular(p); /* 경고와 결정 모두 진단 전에 본 주전 여부를 쓴다. */
-  const k=ctx.k&&INJ[ctx.k]?ctx.k:injPick(p,ctx); const I=INJ[k]; /* ctx.k: 원인이 정해진 부상(헤드퍼스트 슬라이딩, 93b_fines) */ let days=ri(I.d[0],I.d[1]); days=Math.max(3,Math.round(days*(I.d[0]>=240?Math.sqrt(recMult(p)):recMult(p))*(ctx.nw?injLenF(p,k,ctx):1)));
+  const k=ctx.k&&INJ[ctx.k]?ctx.k:injPick(p,ctx); const I=INJ[k]; /* ctx.k: 원인이 정해진 부상(헤드퍼스트 슬라이딩, 93b_fines) */ let days=ctx.nw&&ctx.uD!=null?I.d[0]+Math.floor(ctx.uD*(I.d[1]-I.d[0]+1)):ri(I.d[0],I.d[1]); days=Math.max(3,Math.round(days*(I.d[0]>=240?Math.sqrt(recMult(p)):recMult(p))*(ctx.nw?injLenF(p,k,ctx):1)));
   const episode=injStart(p,{days,day,k,hosp:p.team!=null&&!milServing(p)?medOf(p.team).hosp:'none',extra:{farm:!!ctx.farm}}); if(days>=40)p.inj=Math.min(.45,p.inj+.02); /* 퓨처스 소급 진단도 실제 다친 날을 쓴다. */
   if(I.ucl)p.ucl=1; if(I.tj)delete p.ucl; delete p.reInj;
   const fx=injApply(p,k,days);fx.injId=episode.id;
@@ -34157,7 +34157,7 @@ function injGameRisk(p,day){ const o=p.fPlayInj;if(!o)return false;delete p.fPla
 function injMatches(p,d){ const H=injRecords(p); return d.injId!=null?injToken(p)===d.injId:(d.n!=null?H.length===d.n:!H.some(h=>h.d!=null&&h.d>d.day)&&H.filter(h=>h.d===d.day).length<=1); }
 function injStart(p,o){ const day=o.day??G.day, days=Math.max(1,o.days), H=injRecords(p), old=injEpisode(p), left=p.injOut||0, n=Math.max(0,days-(G.day-day));
   if(old&&left>0)old.ret=G.day+left;
-  const h={y:dobj(day).y,days,d:day,k:o.k??null,t:o.t??p.team,...(o.extra||{}),hosp:o.hosp??'none',ret:day+days}; h.id='inj:'+p.id+':'+day+':'+H.length; if(injNewOn()){ const pt=injPartOf(h,p); if(injChronic(p,pt,day))h.chr=1; h.part=pt; h.sev=injSevOf(h); } /* 12-06i: body part and severity (not during buildWorld: world identical) */
+  const h={y:dobj(day).y,days,d:day,k:o.k??null,t:o.t??p.team,...(o.extra||{}),hosp:o.hosp??'none',ret:day+days}; h.id='inj:'+p.id+':'+day+':'+H.length; if(injNewOn()){ const pt=injPartOf(h,p), inf=injPartInferred(h); if(!inf&&injChronic(p,pt,day,1))h.chr=1; h.part=pt; if(inf)h.partI=1; h.sev=injSevOf(h); } /* chronic counts this injury itself */ /* 12-06i: body part and severity (not during buildWorld: world identical) */
   h.hospB={n:n/hospF(h.hosp,{injK:h.k}),h:h.hosp,o:n,d:G.day,c:milServing(p)?null:p.team,id:h.id,changed:false};
   /* 겹친 작은 부상은 확정된 긴 재활을 줄이지 않는다. 기록은 남겨 결장일 합집합에 포함한다. */
   if(n>=left||!left){ p.injOut=n; if(o.k)p.injK=o.k;else delete p.injK;p.injId=h.id;p.injB=h.hospB;p.injC=milServing(p)?null:p.team; }
@@ -34190,7 +34190,8 @@ function injPick(p,ctx){ ctx=ctx||{}; const col=!p.isP?2:ctx.sp?0:1;
     if(p.age>=33&&(k==='calf'||k==='achil'||k==='plantar'||k==='back'))w*=1.5;
     if(ctx.nw)w*=injPickW(p,k,I,ctx); /* 12-06i: same-part recurrence and medical severity (45b_inj_body) */
     L.push([k,w]); }
-  let s=sum(L.map(x=>x[1])), r=R()*s; for(const [k,w] of L){ r-=w; if(r<=0)return k; } return L[0][0]; }
+  if(ctx.nw)L.sort((a,b)=>INJ[a[0]].d[0]-INJ[b[0]].d[0]||INJ[a[0]].d[1]-INJ[b[0]].d[1]); /* 12-06i: severity-ordered CDF, so a fixed uniform (ctx.uK) moves only toward more severe types when severe weights rise */
+  let s=sum(L.map(x=>x[1])), r=(ctx.nw&&ctx.uK!=null?ctx.uK:R())*s; for(const [k,w] of L){ r-=w; if(r<=0)return k; } return ctx.nw?L[L.length-1][0]:L[0][0]; }
 /* 능력 손실을 실제로 적용하고, 되찾을 수 있는 몫을 기록한다 */
 function injApply(p,k,days){ const I=INJ[k]; const hosp=p.team!=null&&!milServing(p)?( /* 상무 복무 중에는 원소속 병원 몫 없음(검수 11-09zy) */{a:.6,b:.8,c:.9}[medOf(p.team).hosp]||1):1; /* 모든 구단: 그 구단 제휴 병원 */
   const fx={k,n:I.n,y:G.year,L:{},P:{},need:I.need||0,got:0,v:0,...(p.isP?{preVel:veloOf(p)}:{})};
@@ -34241,26 +34242,34 @@ function injNow(p){ return p.injOut>0?(p.injK?injName(p.injK):'부상'):''; }
 function injDaily(){ const inSea=period()==='season';
   for(const p of Object.values(G.players)){ if(p.reInj&&p.injOut<=0&&p.reInj.d!==G.day&&p.reInj.tick!==G.day){ p.reInj.tick=G.day;p.reInj.left--; /* 복귀한 날과 같은 날 중복 호출은 빼지 않는다 */ if(p.reInj.left<=0)delete p.reInj; }
   } void inSea; } /* 퓨처스 실전 회복은 futBat·futPit에서 실제 타석·아웃카운트로 처리한다 */
-/* ===== 12-06i injury overhaul: decision-keyed rolls, body parts, history and recurrence =====
-   Owner 12-06: reloading must not re-roll an injury, but changing a decision that applies to the player that day
-   (camp intensity, regular training intensity, team weekly plan, training focus, playing role) can.
-   - Every injury check still draws its one main R() (call count unchanged); the value used comes from a side stream
-     keyed on (player, day, check tag, decision signature). Generation (type, length, after-effects) runs in a side stream
-     keyed the same way, so injury outcomes never shift the main stream.
+/* ===== 12-06i injury overhaul: reload-stable rolls, body parts, history and recurrence =====
+   Owner 12-06: reloading must not re-roll an injury; changing a decision may change it, but only in the realistic direction.
+   - Common random numbers (Codex review 12-06): every check still draws its one main R() (call count unchanged), but the value
+     used is a uniform u keyed only on (player, day, game/context id, role) - never on training/camp settings. The player is hurt
+     when u < risk(settings), so a riskier setting hurts him on a superset of the days and a safer one on a subset: switching
+     settings after a reload cannot find a fresh roll. Type and length use their own fixed uniforms mapped through a
+     severity-ordered CDF, so harsher settings only move the outcome toward more severe/longer, never sideways.
    - During buildWorld the legacy path runs unchanged (new-game world identical).
    - History: each record gets part (body part) and sev (1 minor .. 4 long-term); old saves are filled by injPartMigrate (idempotent, RNG-free).
-   - Recurrence: a recent, severe or repeated same-part injury raises that part's risk; 2+ episodes in three years mark it chronic (만성),
-     which also lengthens recovery. Prevention, rehab/conditioning staff and the rehab facility damp it; rushed returns raise it. */
+     A record without a diagnosis gets a position-typical part marked partI (추정): shown on the body map as estimated and left out
+     of recurrence/chronic math, whether the record is dated or year-only.
+   - Recurrence: a recent, severe or repeated same-part injury raises that part's risk. Chronic (만성) rule: 2 or more diagnosed
+     same-part injuries starting within 3 years (1095 days), counting an injury that starts today. Chronic recoveries are longer.
+     Prevention, rehab/conditioning staff and the rehab facility damp recurrence; rushed returns raise it. */
 const injNewOn=()=>typeof WORLD_BUILD==='undefined'||!WORLD_BUILD;
 /* fallback parts for records without a diagnosis (overseas / self training): position-typical */
 const INJ_POS_PARTS={P:['어깨','팔꿈치','어깨','팔꿈치','허리'],B:['햄스트링','손목','무릎','허리']};
 const INJ_SEV_L=['','경미','보통','심각','장기'];
+const INJ_CHR_DAYS=1095;
 function injSevOf(h){ const d=h&&h.days||0; return d>=180?4:d>=60?3:d>=15?2:1; }
+/* part inferred from position, not diagnosed */
+function injPartInferred(h){ return !!h&&(h.partI===1||!(INJ[h.k]&&INJ[h.k].part)); }
 function injPartOf(h,p){ if(!h)return '몸'; if(h.part)return h.part; const I=INJ[h.k]; if(I&&I.part)return I.part; const L=INJ_POS_PARTS[p&&p.isP?'P':'B']; return L[rngHash('injPart',p?p.id:0,h.d??h.y??0)%L.length]; }
 function injEnd(h){ return h.bk??h.ret??((h.d??0)+(h.days||0)); }
-/* same-part episodes that started before day (contusions from hit-by-pitch never recur) */
-function injPartEps(p,part,day=G.day){ return (p.injHist||[]).filter(h=>h&&h.d!=null&&h.d<day&&h.k!=='contus'&&injPartOf(h,p)===part); }
-function injChronic(p,part,day=G.day){ if(part==='몸')return false; const E=injPartEps(p,part,day); return E.length>=3||E.filter(h=>day-h.d<=1095).length>=2; }
+/* diagnosed same-part episodes that started on or before day (contusions from hit-by-pitch never recur; inferred parts are not history) */
+function injPartEps(p,part,day=G.day){ return (p.injHist||[]).filter(h=>h&&h.d!=null&&h.d<=day&&h.k!=='contus'&&!injPartInferred(h)&&injPartOf(h,p)===part); }
+/* chronic: 2+ diagnosed same-part injuries starting within INJ_CHR_DAYS. today=1 counts an injury being diagnosed today that is not recorded yet */
+function injChronic(p,part,day=G.day,today=0){ if(part==='몸')return false; return injPartEps(p,part,day).filter(h=>day-h.d<=INJ_CHR_DAYS).length+today>=2; }
 function injChronicParts(p,day=G.day){ const S=new Set(); for(const h of p.injHist||[]){ if(!h||h.d==null)continue; const pt=injPartOf(h,p); if(!S.has(pt)&&injChronic(p,pt,day))S.add(pt); } return [...S]; }
 /* medical damping of recurrence: prevention program, rehab/conditioning coaches, rehab facility (same formula for every club) */
 function injMedF(p){ const tm=milServing(p)?null:p.team; if(tm==null)return 1; let rh=55; try{ rh=coachRehabV(tm); }catch(e){}
@@ -34273,29 +34282,33 @@ function injPartRisk(p,part,day=G.day){ const E=injPartEps(p,part,day); if(!E.le
   return clamp(1+add*injMedF(p),1,3.5); }
 /* whole-body multiplier from history: part risks only partly raise the overall chance (most injury types are other parts) */
 function injHistMult(p,day=G.day){ if(!(p.injHist&&p.injHist.length))return 1; const seen=new Set(); let add=0;
-  for(const h of p.injHist){ if(!h||h.d==null||h.k==='contus')continue; const pt=injPartOf(h,p); if(seen.has(pt))continue; seen.add(pt); add+=(injPartRisk(p,pt,day)-1)*.3; }
+  for(const h of p.injHist){ if(!h||h.d==null||h.k==='contus'||injPartInferred(h))continue; const pt=injPartOf(h,p); if(seen.has(pt))continue; seen.add(pt); add+=(injPartRisk(p,pt,day)-1)*.3; }
   return clamp(1+add,1,1.8); }
 function injAgeF(p){ return clamp(1+((p.age||27)-29)*.025,.88,1.3); }
 /* extra probability factors used only in the new path (age, injury history) */
 function injExtraM(p,day){ return injAgeF(p)*injHistMult(p,day); }
-/* decision signature: the settings that apply to him that day plus his status */
-function injSig(p,st){ let a='-',w='-'; try{ if(p.team!=null&&trnActive(p))a=trnI(p); }catch(e){} try{ const P=p.team!=null&&tpLive()&&tpPlan(p.team); if(P)w=P.i+(P.f||''); }catch(e){}
-  return `${a}|${w}|${p.trnF||'-'}|${st||'-'}`; }
-function injSeed(kind,p,day,tag,st){ return rngHash('inj1206',kind,G.year,p.id,day,tag||'',injSig(p,st)); }
+/* key of the fixed uniforms: player, date, game/context id and role only. Training, weekly plan, focus and camp settings stay
+   out of the key and act only through risk (common random numbers) */
+function injSeed(kind,p,day,tag,st){ return rngHash('inj1206',kind,G.year,p.id,day,tag||'',st||'-'); }
+/* game id for the key: the home club's games already recorded that day separate the two games of a doubleheader */
+function injGameTag(hid,aid,day,ps){ const n=ps?0:((G.sea&&G.sea.tl&&G.sea.tl[hid])||[]).filter(r=>r[5]===day).length; return `g${ps?'p':''}${hid}:${aid}:${n}`; }
 /* the injury check: always one main draw (as before); the new path decides from the keyed side stream */
 function injHit(p,day,risk,tag,st){ const u0=R(); if(!injNewOn())return u0<risk; if(!(risk>0))return false;
   const u=withRng(injSeed('u',p,day,tag,st),()=>R()); return u<risk*injExtraM(p,day); }
 /* camp checks run inside their own side stream already: no main draw */
 function injHitSide(p,day,risk,tag,st){ const u=withRng(injSeed('u',p,day,tag,st),()=>R()); return u<risk*injExtraM(p,day); }
-/* camp risk inputs besides camp intensity: prevention/facility/camp focus (teamInjM), stamina, conditioning staff, regular training intensity */
-function injCampM(p){ const tm=milServing(p)?null:p.team; let m=teamInjM(tm)*injStam(p); try{ m*=coachCondMult(tm); }catch(e){} try{ m*=trnIRisk(p); }catch(e){} return m*(1+Math.max(0,(p.fat||0)-60)/60); }
+/* camp risk inputs besides camp intensity: prevention/facility (teamInjM), stamina, conditioning staff, regular training intensity.
+   During camp teamInjM still holds the balanced camp value (the chosen focus becomes the season value at camp end, campEnd),
+   so the focus being trained right now is applied here: a fitness/injury-prevention camp also has fewer camp injuries. */
+function injCampM(p,focus){ const tm=milServing(p)?null:p.team; let m=teamInjM(tm)*injStam(p); try{ m*=coachCondMult(tm); }catch(e){} try{ m*=trnIRisk(p); }catch(e){}
+  if(tm!=null&&focus&&CAMP_INJ[focus])m*=CAMP_INJ[focus]/campInjOf(tm); return m*(1+Math.max(0,(p.fat||0)-60)/60); }
 /* injury type weight in the new path: recurrence goes to the same part; severe types follow prevention/medical staff */
 function injPickW(p,k,I,ctx){ let w=injPartRisk(p,I.part,ctx.day??G.day); if(I.d[0]>=56){ const tm=milServing(p)?null:p.team; let rh=55; try{ rh=coachRehabV(tm); }catch(e){}
     const prev=tm!=null&&PREV[medOf(tm).prev]?PREV[medOf(tm).prev].m:.9; w*=clamp(prev/.9*(1-(rh-55)/400),.7,1.2)*(ctx.sevW||1); } return w; }
 /* recovery length: rehab staff, prevention, chronic part, recent repeat; intensity and fatigue a little */
 function injLenF(p,k,ctx){ const I=INJ[k], tm=milServing(p)?null:p.team, day=ctx.day??G.day; let f=1;
   if(tm!=null){ let rh=55; try{ rh=coachRehabV(tm); }catch(e){} f*=clamp(1-(rh-55)/300,.88,1.08); const pv=PREV[medOf(tm).prev]?PREV[medOf(tm).prev].m:.9; f*=clamp(1-(.9-pv)*.25,.95,1.03); }
-  if(I){ const pt=I.part; if(injChronic(p,pt,day))f*=1.25; else if(injPartEps(p,pt,day).some(h=>day-injEnd(h)<=365))f*=1.1; }
+  if(I){ const pt=I.part; if(injChronic(p,pt,day,1))f*=1.25; else if(injPartEps(p,pt,day).some(h=>day-injEnd(h)<=365))f*=1.1; } /* today's injury counts toward chronic */
   f*=(ctx.sevM||1)*(1+Math.max(0,(p.fat||0)-70)/250);
   return I&&I.d[0]>=240?Math.sqrt(f):f; }
 /* recurrence/chronic text for the body map */
@@ -34307,11 +34320,14 @@ function injLvTag(m){ const [t,c]=injOptLv(m); return `<span class="inj-lv ${c}"
 function sprcIntInjM(k){ return SPRC_INT[k].inj/SPRC_INT.norm.inj; }
 /* camp intensity: hard camps also make injuries a little more severe/longer, easy camps a little less */
 const INJ_CAMP_SEV={hard:{m:1.08,w:1.15},norm:{m:1,w:1},easy:{m:.93,w:.9}};
+/* camp context: intensity sets risk and severity; the key holds only the group (role), never intensity/site */
+function injCampFocus(tid,group){ const P=G.scp&&G.scp.t&&G.scp.t[tid]||{}; if(group==='futures')return P.squad&&P.squad.fut&&P.squad.fut.focus||null; const C=G.camp;
+  if(!C||C.done)return null; if(tid===ME())return C.focus||null; return C.byT&&C.byT[tid]||campFocusAi(tid,'spring'); }
 function injCampCtx(tid,group){ const P=G.scp&&G.scp.t&&G.scp.t[tid]||{}, F=P.squad&&P.squad.fut||{}, fut=group==='futures', k=(fut?F.int:P.int)||'norm', S=INJ_CAMP_SEV[k]||INJ_CAMP_SEV.norm;
-  const st=`camp:${group||'all'}:${k}/${fut?(F.site||'home'):(P.s1??'-')}`; return {tag:'camp',st,sevM:S.m,sevW:S.w}; }
-function injCampRisk(p,base){ return base*(p.inj||.15)/.15*(injNewOn()?injCampM(p):1); }
-/* old saves: fill part and severity. Idempotent and RNG-free (rngHash is a hash, not a draw) */
-function injPartMigrate(){ if(!G||!G.players)return 0; let n=0; for(const p of Object.values(G.players))for(const h of p.injHist||[]){ if(!h)continue; if(h.part==null){ h.part=injPartOf(h,p); n++; } if(h.sev==null&&h.days!=null){ h.sev=injSevOf(h); n++; } } return n; }
+  let focus=null; try{ focus=injCampFocus(tid,group); }catch(e){} return {tag:'camp',st:`camp:${group||'all'}`,sevM:S.m,sevW:S.w,focus}; }
+function injCampRisk(p,base,C){ return base*(p.inj||.15)/.15*(injNewOn()?injCampM(p,C&&C.focus):1); }
+/* old saves: fill part, severity and the inferred-part mark. Idempotent and RNG-free (rngHash is a hash, not a draw) */
+function injPartMigrate(){ if(!G||!G.players)return 0; let n=0; for(const p of Object.values(G.players))for(const h of p.injHist||[]){ if(!h)continue; if(h.part==null){ h.part=injPartOf(h,p); n++; } if(h.partI==null&&!(INJ[h.k]&&INJ[h.k].part)){ h.partI=1; n++; } if(h.sev==null&&h.days!=null){ h.sev=injSevOf(h); n++; } } return n; }
 /* ===== 투수 부하와 감독의 투수 운용 =====
    감독의 '투수 혹사' 성향에 성적 압박(성적 우선 기조, 시즌 막판 순위 싸움, 가을야구)을 더해 실제로 얼마나 밀어붙이는지 정한다.
    많이 밀어붙이는 감독은 불펜 3연투·4연투, 멀티이닝, 선발을 일찍 내리고 필승조를 계속 붙이는 운용을 한다.
@@ -41663,7 +41679,7 @@ function campAttendanceMigrate(){if(!G)return 0;let n=0;for(const kind of ['leag
   }n++;}return n;}
 
 function campScaledGrow(p,kind,focus,f,main){if(f===1&&main)return campGrow(p,kind,focus);const before=JSON.parse(JSON.stringify(p)),q=JSON.parse(JSON.stringify(p));if(!main){q.injOut=0;q.hold=false;delete q.mil;}const run=()=>campGrow(q,kind,focus),ev=main?run():withRng(rngHash('campAttendGrow',G.year,kind,p.team,p.id),run);if(f<=0)return [];for(const k in p.r)p.r[k]=clamp(Math.round((before.r[k]+(q.r[k]-before.r[k])*f)*10)/10,20,80);if(q.pexp)for(const k in q.pexp){p.pexp=p.pexp||{};p.pexp[k]=Math.round(((pexpOf(before)[k]||0)+(q.pexp[k]-(pexpOf(before)[k]||0))*f)*10)/10;}const pitches=(q.addP||[]).slice((before.addP||[]).length),keepPitch=u01('campAttendPitch'+G.year+kind,p.id)<f;if(keepPitch&&pitches.length)p.addP=[...(p.addP||[]),...pitches];const out=ev.filter(e=>e.t!=='pitch'||keepPitch).map(e=>{if(e.d==null)return e;const d=Math.round(e.d*f*10)/10;return d&&p.r[e.k]!==before.r[e.k]?{...e,d}:null;}).filter(Boolean);for(const e of out){if(e.t==='pitch')story(p,`${G.year} ${kind==='fall'?'마무리':'스프링'}캠프에서 ${e.k} 장착`);else if(e.t==='big'&&f>=.5)story(p,`${G.year} ${kind==='fall'?'마무리':'스프링'}캠프에서 한 단계 성장`);else if(e.t==='form+'||e.t==='form-')story(p,`${G.year} ${p.isP?'투구폼':'타격폼'} 수정 ${e.t==='form+'?'— 효과를 봄':'— 한동안 흔들림'}`);}return out.filter(e=>e.t!=='big'||f>=.5);}
-function campInjuryDay(tid,rate,day){if(sprcSquadEnabled(tid))return sprcSquadInjury(tid,rate,day);const C=injCampCtx(tid,'all'),old=campLegacyWho(tid,'spring'),seen=new Set(old.map(p=>p.id));for(const p of old)if(healthy(p)&&!isAway(p)&&injHit(p,day,injCampRisk(p,rate),C.tag,C.st))try{injure(p,day,C);}catch(e){}for(const p of campWho(tid,'spring'))if(!seen.has(p.id))withRng(rngHash('campAttendInjury',G.year,tid,day,p.id),()=>{if(injNewOn()?injHitSide(p,day,injCampRisk(p,rate),C.tag,C.st):R()<rate*(p.inj||.15)/.15)try{injure(p,day,C);}catch(e){}});} /* 12-06i: decision-keyed camp rolls (45b_inj_body) */
+function campInjuryDay(tid,rate,day){if(sprcSquadEnabled(tid))return sprcSquadInjury(tid,rate,day);const C=injCampCtx(tid,'all'),old=campLegacyWho(tid,'spring'),seen=new Set(old.map(p=>p.id));for(const p of old)if(healthy(p)&&!isAway(p)&&injHit(p,day,injCampRisk(p,rate,C),C.tag,C.st))try{injure(p,day,C);}catch(e){}for(const p of campWho(tid,'spring'))if(!seen.has(p.id))withRng(rngHash('campAttendInjury',G.year,tid,day,p.id),()=>{if(injNewOn()?injHitSide(p,day,injCampRisk(p,rate,C),C.tag,C.st):R()<rate*(p.inj||.15)/.15)try{injure(p,day,C);}catch(e){}});} /* 12-06i: decision-keyed camp rolls (45b_inj_body) */
 function campParticipationText(p,kind,tid=G.user){const P=G.campA?.y===G.year&&G.campA[kind];const r=P?.t[tid]?.[p.id];return r?.compatFull?` · 기존 저장: 참가일 기록 없음(확인 ${r.days.length}일)`:P?` · 실제 참가 ${Math.round(campAttendanceFraction(p,tid,kind)*(P.end-P.start))}/${P.end-P.start}일`:'';}
 function campChangeRows(snap,tid=G.user){return playersOf(tid).filter(p=>snap[p.id]?.r).map(p=>{const S=snap[p.id],ch=Object.keys(p.r).map(k=>[k,Math.round((p.r[k]-S.r[k])*10)/10]).filter(x=>Math.abs(x[1])>=.1).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));return {p,a:S.o,b:ovr(p),ch,tot:sum(ch.map(x=>x[1]))};}).filter(x=>x.ch.length);}
 /* 캠프 결과 문장(우리 구단 메일) */
@@ -43134,8 +43150,8 @@ function ntPlayGame(T,g,N,d){ g.hc=ntRef(T,g.h); g.ac=ntRef(T,g.a); if(!g.hc||!g
       for(const k of ['h','a']){ const s=r.S[k]; for(const [id,x] of s.box){ const p=G.players[id]; if(!p)continue; const key=ntKey(p); const isP=s.pitchers.includes(id); if(!isP&&!x.pa&&!x.ab&&!s.order.some(q=>q.id===id)&&!(s.out||[]).some(q=>q.id===id))continue; /* a defensive sub with no plate appearance still played (cafe review 11-22) */ if(!p.ntFill)ntStatAdd(T,key,isP&&p.isP,x,r.dec,{tid:id,sp:id===s.sp.id}); /* 대체 선수는 개인 기록에 넣지 않는다(검수 11-17 #217) */
           if(isP&&p.isP){ const q=T.ps[key]||(T.ps[key]={}); q.la=d; q.lpc=x.pc||0; if(id===s.sp.id)q.ls=d; }
           /* 한국 실제 선수: 피로·투구 부하·작은 부상 위험이 소속 팀으로 돌아간다 */
-          if(!p.ntTmp&&p.team!=null){ if(isP&&p.isP){ const sp=id===s.sp.id; try{ pitchApp(p,d,x.pc||0,sp); }catch(e){} p.fat=clamp((p.fat||0)+pitFatGain(p,x.pc||0,sp),0,100); if(!(p.injOut>0)&&injHit(p,d,(p.inj||.03)*(sp?.06*(x.pc||0)/95:.02*(x.pc||0)/17)*injMult(p),'nt',sp?'sp':'rp'))try{ injure(p,d,{nt:1,tag:'nt',st:sp?'sp':'rp'}); }catch(e){} }
-            else { const pos=s.posOf[id]; p.fat=clamp((p.fat||0)+((pos==='C'?12:pos==='DH'?4:8)-(p.r.vit||52)*.04),0,100); if(!(p.injOut>0)&&injHit(p,d,(p.inj||.03)*.02*injMult(p),'nt','bat'))try{ injure(p,d,{nt:1,hbp:x.hbp||0,tag:'nt',st:'bat'}); }catch(e){} } } } }
+          if(!p.ntTmp&&p.team!=null){ if(isP&&p.isP){ const sp=id===s.sp.id; try{ pitchApp(p,d,x.pc||0,sp); }catch(e){} p.fat=clamp((p.fat||0)+pitFatGain(p,x.pc||0,sp),0,100); if(!(p.injOut>0)&&injHit(p,d,(p.inj||.03)*(sp?.06*(x.pc||0)/95:.02*(x.pc||0)/17)*injMult(p),'nt'+g.hc+':'+g.ac,sp?'sp':'rp'))try{ injure(p,d,{nt:1,tag:'nt'+g.hc+':'+g.ac,st:sp?'sp':'rp'}); }catch(e){} }
+            else { const pos=s.posOf[id]; p.fat=clamp((p.fat||0)+((pos==='C'?12:pos==='DH'?4:8)-(p.r.vit||52)*.04),0,100); if(!(p.injOut>0)&&injHit(p,d,(p.inj||.03)*.02*injMult(p),'nt'+g.hc+':'+g.ac,'bat'))try{ injure(p,d,{nt:1,hbp:x.hbp||0,tag:'nt'+g.hc+':'+g.ac,st:'bat'}); }catch(e){} } } } }
       if(g.hc==='KR'||g.ac==='KR'||g.st!=='G'){ g.box={h:ntBoxOf(r.S.h,r.dec),a:ntBoxOf(r.S.a,r.dec),lh:r.line.h,la:r.line.a}; g.ev=(r.ev||[]).filter(x=>x&&x.t).slice(0,14).map(x=>x.t); if(g.tb){ const t=r.ev[r.ev.length-1].t; if(!g.ev.includes(t))g.ev[Math.min(13,g.ev.length)]=t; } }
       const key=id=>{ const p=G.players[id]; return p?ntKey(p):null; }; g.wp=r.dec.w!=null?key(r.dec.w):null; g.lp=r.dec.l!=null?key(r.dec.l):null; } }
   finally{ for(const id of NT_TMP)delete G.players[id]; NT_TMP=[]; }
@@ -45826,10 +45842,10 @@ function applyFarm(d,g){ const y=G.year;
     for(const [id,x] of s.box){ const p=G.players[id]; if(!p||p.flTemp)continue; const t=p.team; if(t==null)continue; if(!(WORLD_BUILD>0)){ const dd=p.downDay??-1, f=p.fdn; if(!f||f.y!==y||f.d!==dd||f.t!==t)p.fdn={y,d:dd,t,g:0}; p.fdn.g++; } /* futures games in the current farm stint (since the latest 1군 removal) for the 3군 share (03c sq3FutShare, season review 12-02). Not in world build */ const mil=milServing(p)&&milPeriod(p).unit==='상무'; if(mil){ const from=milPeriod(p).from; if(!p.flSmUse||p.flSmUse.y!==y||p.flSmUse.from!==from)p.flSmUse={y,from,g:0}; p.flSmUse.g++; }
       if(p.isP){ const sp=id===s.sp.id; const o={g:1,gs:sp?1:0,outs:x.outs,h:x.h,hr:x.hr,bb:x.bb,hbp:x.hbp||0,so:x.so,er:x.er,r:x.r||0,w:g.dec.w===id?1:0,l:g.dec.l===id?1:0,sv:g.dec.sv===id?1:0,hld:(g.dec.hld||[]).includes(id)?1:0,bf:x.bf||0};
         addTo(lineFor(p,y,t,'퓨처스'),o); injRecover(p,x.outs); const cd=pitchApp(p,d,x.pc||0,sp); p.fat=clamp((p.fat||0)+pitFatGain(p,x.pc||0,sp),0,100);
-        if(!(p.injOut>0)&&injHit(p,d,p.inj*(sp?.075*(x.pc||0)/95:.026*(x.pc||0)/17)*injMult(p)*loadMult(p,cd,d)/LOAD_NORM,'fut',sp?'fsp':'frp'))injure(p,d,{sp,pc:x.pc||0,farm:1,tag:'fut',st:sp?'fsp':'frp'}); }
+        if(!(p.injOut>0)&&injHit(p,d,p.inj*(sp?.075*(x.pc||0)/95:.026*(x.pc||0)/17)*injMult(p)*loadMult(p,cd,d)/LOAD_NORM,'fut'+g.S.h.tid+':'+g.S.a.tid,sp?'fsp':'frp'))injure(p,d,{sp,pc:x.pc||0,farm:1,tag:'fut'+g.S.h.tid+':'+g.S.a.tid,st:sp?'fsp':'frp'}); }
       else { const h=lineFor(p,y,t,'퓨처스'); addTo(h,Object.assign({g:1},x)); const pos=s.posOf[id]||null; futUse(p,pos,1,{mil,days:[d]}); { const u=p.fuse; const top=Object.entries(u.pos).sort((a,b)=>b[1]-a[1])[0]; h.pos=top?top[0]:(pos||p.pos); }
         const inLn=flFarmBatterUse(p,s,id,pos,d,x);
-        if(p.injFx)injRecover(p,x.pa??((x.ab||0)+(x.bb||0))); if(injHit(p,d,p.inj*.026*injMult(p)*(inLn?1:.3),'fut',inLn?'fstart':'fsub'))injure(p,d,{farm:1,hbp:x.hbp||0,tag:'fut',st:inLn?'fstart':'fsub'}); } } }
+        if(p.injFx)injRecover(p,x.pa??((x.ab||0)+(x.bb||0))); if(injHit(p,d,p.inj*.026*injMult(p)*(inLn?1:.3),'fut'+g.S.h.tid+':'+g.S.a.tid,inLn?'fstart':'fsub'))injure(p,d,{farm:1,hbp:x.hbp||0,tag:'fut'+g.S.h.tid+':'+g.S.a.tid,st:inLn?'fstart':'fsub'}); } } }
   bxFlush(g,y,'퓨처스',p=>p.flTemp||p.team==null?null:lineFor(p,y,p.team,'퓨처스')); } /* batted-ball aggregates (46d) */
 function flRecord(F,d,h,a,g,round=F.round-1){ const hs=g.score.h, as=g.score.a; const R0=F.rec; const add=(t,w,l,tt,rs,ra)=>{ const r=R0[t]||(R0[t]={w:0,l:0,d:0,rs:0,ra:0}); r.w+=w; r.l+=l; r.d+=tt; r.rs+=rs; r.ra+=ra; };
   if(hs>as){ add(h,1,0,0,hs,as); add(a,0,1,0,as,hs); } else if(as>hs){ add(a,1,0,0,as,hs); add(h,0,1,0,hs,as); } else { add(h,0,0,1,hs,as); add(a,0,0,1,as,hs); }
@@ -48078,7 +48094,7 @@ function sprcFuturesSet(key,value){const why=sprcSquadEditWhy();if(why)return wh
 function sprcSquadPrepare(){if(sprcSquadWorld())return false;for(const t of G.teams){const q=sprcSquadPlan(t.id,true);if(q.started)continue;q.first=[...new Set(q.first)].filter(id=>G.players[id]?.team===t.id&&!sprcSquadWhy(G.players[id],t.id)).slice(0,SPRC_SQUAD_CAP);if(!q.manual)q.first=sprcSquadRecommend(t.id);if(t.id!==ME()&&!q.started){q.fut.focus=campFocusAi(t.id,'spring');q.fut.int=sprcMgrPref(G.mgr[t.id]);const site=u01('futCampSite'+G.year,t.id)<.45&&sprcFree(t.id)>2500?(u01('futCampJapan'+G.year,t.id)<.5?'miy':'tw'):'home';sprcFuturesBookFor(t.id,site);}q.started=true;const F=q.fut,D=SPRC_FUT_SITES[F.site]||SPRC_FUT_SITES.home;F.eff=Math.round(D.fq*SPRC_INT[F.int].g*1000)/1000;F.pgR=[];F.pg=[];for(let i=0;i<D.pg;i++)F.pg.push({d:Math.round(KD(2,9)+(KD(3,3)-KD(2,9))*i/Math.max(1,D.pg-1)),k:D.opp,o:SPRC_OPP[D.opp].l});}return true;}
 function sprcAttendanceMark(A,r,p,tid,day){if(!A.squadV)return;/* A player can attend only one club and one squad on a day, even after transfer. */for(const [id,T] of Object.entries(A.t))if(+id!==tid&&T[p.id]?.days.includes(day)){r.days=r.days.filter(d=>d!==day);return;}const group=sprcSquadPlan(tid).first.includes(p.id)?'first':'futures';r.groups=r.groups||{first:[],futures:[]};if(!r.groups.first.includes(day)&&!r.groups.futures.includes(day))r.groups[group].push(day);}
 function sprcPracticePool(tid,group,day=G.day){return campWho(tid,'spring').filter(p=>sprcSquadGroup(p,tid,day)===group);}
-function sprcSquadInjury(tid,rate,day){const F=sprcSquadPlan(tid).fut,D=SPRC_FUT_SITES[F.site]||SPRC_FUT_SITES.home,len=Math.max(20,G.cal.campEnd-G.cal.camp);for(const p of campWho(tid,'spring')){const group=sprcSquadGroup(p,tid,day);if(group==='out')continue;const pr=group==='first'?rate:(SPRC_INT[F.int].inj+D.tr*.002)/len;const C=injCampCtx(tid,group);withRng(rngHash('springSquadInjury',G.year,tid,day,p.id),()=>{if(injNewOn()?injHitSide(p,day,injCampRisk(p,pr),C.tag,C.st):R()<pr*(p.inj||.15)/.15)try{injure(p,day,C);}catch(e){}});}} /* 12-06i: decision-keyed camp rolls (45b_inj_body) */
+function sprcSquadInjury(tid,rate,day){const F=sprcSquadPlan(tid).fut,D=SPRC_FUT_SITES[F.site]||SPRC_FUT_SITES.home,len=Math.max(20,G.cal.campEnd-G.cal.camp);for(const p of campWho(tid,'spring')){const group=sprcSquadGroup(p,tid,day);if(group==='out')continue;const pr=group==='first'?rate:(SPRC_INT[F.int].inj+D.tr*.002)/len;const C=injCampCtx(tid,group);withRng(rngHash('springSquadInjury',G.year,tid,day,p.id),()=>{if(injNewOn()?injHitSide(p,day,injCampRisk(p,pr,C),C.tag,C.st):R()<pr*(p.inj||.15)/.15)try{injure(p,day,C);}catch(e){}});}} /* 12-06i: decision-keyed camp rolls (45b_inj_body) */
 function sprcFuturesDay(day){if(sprcSquadWorld()||!G.camp?.squadV)return;const S=G.scp;S.futS=S.futS||{};for(const t of G.teams){const F=S.t[t.id]?.squad?.fut;if(!F||F.pgR.some(g=>g.d===day))continue;const g=F.pg.find(g=>g.d===day);if(!g)continue;withRng(rngHash('futuresCampGame',G.year,t.id,day),()=>{const b=SPRC_OPP[g.k].b,own=lightSide(t.id,b,6,'futCamp',S.futS,{players:sprcPracticePool(t.id,'futures',day),rotate:true}),opp={r:Math.max(0,4.4-b*.35+N(0,1.6)),er:Math.max(0,4.4-b*.35+N(0,1.6))};F.pgR.push({d:day,o:SPRC_OPP[g.k].l,us:lightRuns(own,opp),op:lightRuns(opp,own),k:g.k});});}}
 function sprcSquadGrowAll(userFocus){const A=G.campA.spring,mine=[],evs=[],rows=[];A.grown=A.grown||{};const len=Math.max(1,A.end-A.start);for(const p of Object.values(G.players)){if(p.team==null||p.prospect||p.joinY>G.year||A.grown[p.id])continue;const parts=[],seen=new Set();for(const [tid,T] of Object.entries(A.t)){const r=T[p.id];if(!r?.groups)continue;for(const group of ['first','futures']){const ds=r.groups[group].filter(d=>!seen.has(d));for(const d of ds)seen.add(d);if(ds.length)parts.push({tid:+tid,group,n:ds.length});}}if(!parts.length)continue;A.grown[p.id]=true;growYearBase(p);const before=JSON.parse(JSON.stringify(p)),delta={},out=[];for(const part of parts){const q=JSON.parse(JSON.stringify(before)),P=G.scp.t[part.tid],F=P.squad.fut,focus=part.group==='futures'?F.focus:part.tid===ME()?userFocus:G.camp.byT?.[part.tid]||campFocusAi(part.tid,'spring'),f=part.n/len;q.team=part.tid;q.injOut=0;q.hold=false;delete q.mil;const prev=SPRC_GROW_CTX;let ev;try{SPRC_GROW_CTX={id:p.id,tid:part.tid,group:part.group,eff:part.group==='futures'?F.eff:P.eff||1};ev=withRng(rngHash('springSquadGrowth',G.year,p.id,part.tid,part.group),()=>campGrow(q,'spring',focus));}finally{SPRC_GROW_CTX=prev;}for(const k in p.r)delta[k]=(delta[k]||0)+(q.r[k]-before.r[k])*f;const pitches=(q.addP||[]).slice((before.addP||[]).length);if(pitches.length&&u01('springSquadPitch'+G.year+part.tid+part.group,p.id)<f){const added=pitches.filter(x=>!(p.addP||[]).some(y=>y.k===x.k));p.addP=[...(p.addP||[]),...added];out.push(...ev.filter(e=>e.t==='pitch'&&added.some(x=>x.k===e.k)));}out.push(...ev.filter(e=>e.t!=='pitch'&&(e.t!=='big'||f>=.5)).map(e=>e.d==null?e:{...e,d:Math.round(e.d*f*10)/10}));}
     for(const k in p.r)p.r[k]=clamp(Math.round((before.r[k]+(delta[k]||0))*10)/10,20,80);growYearCap(p,before.r);for(const e of out){if(e.t==='pitch')story(p,`${G.year} 스프링캠프에서 ${e.k} 장착`);else if(e.t==='big')story(p,`${G.year} 스프링캠프에서 한 단계 성장`);else if(e.t==='form+'||e.t==='form-')story(p,`${G.year} ${p.isP?'투구폼':'타격폼'} 수정 ${e.t==='form+'?'— 효과를 봄':'— 한동안 흔들림'}`);if(p.team===ME()){mine.push(campEvLine(p,e));evs.push({p,e});}}if(p.team===ME()){const ch=Object.keys(p.r).map(k=>[k,Math.round((p.r[k]-before.r[k])*10)/10]).filter(x=>Math.abs(x[1])>=.1).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1]));if(ch.length)rows.push({p,a:Math.round(ovr(before)),b:Math.round(ovr(p)),ch,tot:sum(ch.map(x=>x[1]))});}}
@@ -61933,8 +61949,9 @@ function ibmWrap(S,info,def){ return `<div class="ibm">${ibmSvg(S)}<div class="i
 /* one player: history per part, recurrence risk and chronic mark */
 function injBodyMap(p){ const S={}, info={}, act=p.injOut>0?injEpisode(p):null, date=h=>{ if(h.d==null)return `${h.y}년`; const o=dobj(h.d); return `${o.y}.${o.m}.${o.d}`; };
   for(const pt of Object.keys(IBM_SPOTS)){ const E=(p.injHist||[]).filter(h=>h&&injPartOf(h,p)===pt), cur=!!(act&&injPartOf(act,p)===pt&&act.bk==null), chr=injChronic(p,pt), rk=injPartRisk(p,pt);
-    S[pt]={cur,past:E.length>0,chr,tip:`${pt}${E.length?` · 부상 ${E.length}회`:''}${chr?' · 만성':''}`};
-    info[pt]=`<b>${esc(pt)}</b>${chr?' <span class="pill warn">만성</span>':''}${cur?' <span class="pill bad">재활 중</span>':''}<div class="small">재발 위험 <b class="${rk>=1.5?'bad':rk>=1.15?'warn':''}">${injRiskWord(rk)}</b>${rk>1.005?` · 다른 부위 대비 약 ${rk.toFixed(1)}배`:''}</div>${E.length?`<div class="ibm-h">${[...E].reverse().slice(0,5).map(h=>`<div>${date(h)} ${esc(h.k?injName(h.k):'훈련 중 부상')} · ${h.days||0}일 · ${INJ_SEV_L[h.sev||injSevOf(h)]}${h.rush?' · 조기 복귀':''}</div>`).join('')}</div>`:'<div class="small muted">이 부위 부상 기록이 없습니다.</div>'}`; }
+    const onlyEst=E.length>0&&E.every(injPartInferred); /* records without a diagnosis: part is estimated (추정) and not used for recurrence */
+    S[pt]={cur,past:E.length>0,chr,est:onlyEst,tip:`${pt}${E.length?` · 부상 ${E.length}회`:''}${onlyEst?' · 부위 추정':''}${chr?' · 만성':''}`};
+    info[pt]=`<b>${esc(pt)}</b>${chr?' <span class="pill warn">만성</span>':''}${cur?' <span class="pill bad">재활 중</span>':''}<div class="small">재발 위험 <b class="${rk>=1.5?'bad':rk>=1.15?'warn':''}">${injRiskWord(rk)}</b>${rk>1.005?` · 이 부위를 다친 적 없을 때보다 약 ${rk.toFixed(1)}배`:''}</div>${E.length?`<div class="ibm-h">${[...E].reverse().slice(0,5).map(h=>`<div>${date(h)} ${esc(h.k?injName(h.k):'훈련 중 부상')}${injPartInferred(h)?' <span class="small muted">(부위 추정 · 재발 계산 제외)</span>':''} · ${h.days||0}일 · ${INJ_SEV_L[h.sev||injSevOf(h)]}${h.rush?' · 조기 복귀':''}</div>`).join('')}</div>`:'<div class="small muted">이 부위 부상 기록이 없습니다.</div>'}`; }
   const chs=injChronicParts(p), def=`<div class="small">${act?`현재 <b class="bad">${esc(injPartOf(act,p))}</b> 재활 중. `:''}${chs.length?`만성 부위: <b class="warn">${chs.map(esc).join(', ')}</b>. `:''}부위를 누르면 기록과 재발 위험을 봅니다.</div><div class="small muted">같은 부위를 최근·크게·여러 번 다칠수록 재발 위험이 큽니다. 부상 방지 프로그램과 재활·컨디셔닝 코치, 재활 시설이 낮춰 주고, 조기 복귀는 높입니다.</div>`;
   return ibmWrap(S,info,def); }
 /* squad: currently injured, injured within a year, chronic parts across the roster */
@@ -61952,6 +61969,8 @@ function ibmShow(g){ const box=g&&g.closest&&g.closest('.ibm'); if(!box)return; 
   info.innerHTML=d.innerHTML; for(const x of box.querySelectorAll('.ibm-p.on'))x.classList.remove('on'); g.classList.add('on'); }
 A.ibmPart=function(v,el){ ibmShow(el&&el.closest?el.closest('.ibm-p')||el:null); };
 if(typeof document!=='undefined'&&document.addEventListener)document.addEventListener('mouseover',e=>{ const g=e.target&&e.target.closest&&e.target.closest('.ibm-p'); if(g)ibmShow(g); });
+/* keyboard: focusable part groups open their info on Enter/Space (click delegation does not fire for SVG <g>) */
+if(typeof document!=='undefined'&&document.addEventListener)document.addEventListener('keydown',e=>{ if(e.key!=='Enter'&&e.key!==' '&&e.key!=='Spacebar')return; const g=e.target&&e.target.closest&&e.target.closest('.ibm-p'); if(g){ e.preventDefault(); ibmShow(g); } });
 /* ---------- 중계 멘트: 캐스터(상황 묘사)와 해설(분석) ----------
    타구 방향, 수비수 이름, 상황(선두 타자·득점권·만루·역전·동점·끝내기), 오늘 기록, 시즌 기록, 결정구, 좌우 대결,
    감독 성향을 섞어 같은 결과도 매번 다르게 말한다. 같은 경기·같은 타석이면 항상 같은 멘트가 나온다 */

@@ -51,7 +51,7 @@ function injGameRisk(p,day){ const o=p.fPlayInj;if(!o)return false;delete p.fPla
 function injMatches(p,d){ const H=injRecords(p); return d.injId!=null?injToken(p)===d.injId:(d.n!=null?H.length===d.n:!H.some(h=>h.d!=null&&h.d>d.day)&&H.filter(h=>h.d===d.day).length<=1); }
 function injStart(p,o){ const day=o.day??G.day, days=Math.max(1,o.days), H=injRecords(p), old=injEpisode(p), left=p.injOut||0, n=Math.max(0,days-(G.day-day));
   if(old&&left>0)old.ret=G.day+left;
-  const h={y:dobj(day).y,days,d:day,k:o.k??null,t:o.t??p.team,...(o.extra||{}),hosp:o.hosp??'none',ret:day+days}; h.id='inj:'+p.id+':'+day+':'+H.length; if(injNewOn()){ const pt=injPartOf(h,p); if(injChronic(p,pt,day))h.chr=1; h.part=pt; h.sev=injSevOf(h); } /* 12-06i: body part and severity (not during buildWorld: world identical) */
+  const h={y:dobj(day).y,days,d:day,k:o.k??null,t:o.t??p.team,...(o.extra||{}),hosp:o.hosp??'none',ret:day+days}; h.id='inj:'+p.id+':'+day+':'+H.length; if(injNewOn()){ const pt=injPartOf(h,p), inf=injPartInferred(h); if(!inf&&injChronic(p,pt,day,1))h.chr=1; h.part=pt; if(inf)h.partI=1; h.sev=injSevOf(h); } /* chronic counts this injury itself */ /* 12-06i: body part and severity (not during buildWorld: world identical) */
   h.hospB={n:n/hospF(h.hosp,{injK:h.k}),h:h.hosp,o:n,d:G.day,c:milServing(p)?null:p.team,id:h.id,changed:false};
   /* 겹친 작은 부상은 확정된 긴 재활을 줄이지 않는다. 기록은 남겨 결장일 합집합에 포함한다. */
   if(n>=left||!left){ p.injOut=n; if(o.k)p.injK=o.k;else delete p.injK;p.injId=h.id;p.injB=h.hospB;p.injC=milServing(p)?null:p.team; }
@@ -84,7 +84,8 @@ function injPick(p,ctx){ ctx=ctx||{}; const col=!p.isP?2:ctx.sp?0:1;
     if(p.age>=33&&(k==='calf'||k==='achil'||k==='plantar'||k==='back'))w*=1.5;
     if(ctx.nw)w*=injPickW(p,k,I,ctx); /* 12-06i: same-part recurrence and medical severity (45b_inj_body) */
     L.push([k,w]); }
-  let s=sum(L.map(x=>x[1])), r=R()*s; for(const [k,w] of L){ r-=w; if(r<=0)return k; } return L[0][0]; }
+  if(ctx.nw)L.sort((a,b)=>INJ[a[0]].d[0]-INJ[b[0]].d[0]||INJ[a[0]].d[1]-INJ[b[0]].d[1]); /* 12-06i: severity-ordered CDF, so a fixed uniform (ctx.uK) moves only toward more severe types when severe weights rise */
+  let s=sum(L.map(x=>x[1])), r=(ctx.nw&&ctx.uK!=null?ctx.uK:R())*s; for(const [k,w] of L){ r-=w; if(r<=0)return k; } return ctx.nw?L[L.length-1][0]:L[0][0]; }
 /* 능력 손실을 실제로 적용하고, 되찾을 수 있는 몫을 기록한다 */
 function injApply(p,k,days){ const I=INJ[k]; const hosp=p.team!=null&&!milServing(p)?( /* 상무 복무 중에는 원소속 병원 몫 없음(검수 11-09zy) */{a:.6,b:.8,c:.9}[medOf(p.team).hosp]||1):1; /* 모든 구단: 그 구단 제휴 병원 */
   const fx={k,n:I.n,y:G.year,L:{},P:{},need:I.need||0,got:0,v:0,...(p.isP?{preVel:veloOf(p)}:{})};

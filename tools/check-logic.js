@@ -15942,15 +15942,30 @@ T('[12-06i] [부상] 같은 상태·같은 결정이면 부상 여부·진단·�
   const run=d=>{ reset(); const hit=injHit(p,d,.35,'gT','start'); let r=null; if(hit){ injure(p,d,{tag:'gT',st:'start'}); const h=injEpisode(p); r=[h.k,h.days,h.part,h.sev]; } return JSON.stringify([hit,r]); };
   for(let d=G.day;d<G.day+40;d++){ const a=run(d); Math.random(); Math.random(); const b=run(d); ok(a===b,'같은 결정인데 결과가 다름 '+d+' '+a+' / '+b); if(a.startsWith('[true'))hits++; }
   ok(hits>3&&hits<37,'적중 비율 이상 '+hits); reset(); });
-T('[12-06i] [부상] [캠프] [훈련] 캠프 강도·훈련 강도를 바꾸면 다시 굴리고, 빡센 캠프가 더 자주 다친다',()=>{ const {p,reset}=IJ1206(), tid=G.user; G.scp={y:G.year,t:{[tid]:{int:'hard',s1:null}}};
-  const vec=(k,f)=>{ G.scp.t[tid].int=k; const C=injCampCtx(tid,'all'), out=[]; for(let d=0;d<400;d++)out.push(injHitSide(p,G.day+d,f?f(k):.25,C.tag,C.st)?1:0); return out; }, s=a=>a.reduce((x,y)=>x+y,0);
-  const h=vec('hard'),e=vec('easy'),h2=vec('hard'); ok(h.join()===h2.join(),'같은 캠프 강도인데 결과가 다름'); ok(h.some((v,i)=>v!==e[i]),'캠프 강도를 바꿔도 같은 주사위');
-  const H=vec('hard',k=>injCampRisk(p,SPRC_INT[k].inj*3)), E=vec('easy',k=>injCampRisk(p,SPRC_INT[k].inj*3)); ok(s(H)>s(E)*2,'빡센 캠프가 자율 훈련보다 자주 다치지 않음 '+s(H)+' / '+s(E));
-  const len=k=>{ G.scp.t[tid].int=k; const C=injCampCtx(tid,'all'), L=[]; for(let d=0;d<30;d++){ reset(); injure(p,G.day+d,C); L.push(injEpisode(p).days); } return L; }, LH=len('hard'), LE=len('easy');
-  ok(LH.some((v,i)=>v!==LE[i]),'캠프 강도를 바꿔도 부상 기간이 모두 같음'); ok(len('hard').join()===LH.join(),'같은 캠프 강도 기간 재현 안 됨');
-  reset(); const per0=period; try{ period=()=>'season'; G.trnI=G.trnI||{}; delete G.trnI[p.id]; if(G.trnIS)delete G.trnIS[p.id]; G.trnI[p.id]=0; const s0=injSig(p,'start'); G.trnI[p.id]=3; const s3=injSig(p,'start'); ok(trnActive(p)&&s0!==s3,'훈련 강도가 결정 서명에 없음 '+s0+' '+s3);
-    if(trnActive(p)){ const v=i=>{ G.trnI[p.id]=i; const o=[]; for(let d=0;d<300;d++)o.push(injHit(p,G.day+d,.2,'gI','start')?1:0); return o; }; const a=v(0),b=v(3); ok(a.some((x,i)=>x!==b[i]),'훈련 강도를 바꿔도 같은 주사위'); ok(v(0).join()===a.join(),'같은 훈련 강도 재현 안 됨'); }
+T('[12-06i] [부상] [캠프] [훈련] 강도는 주사위가 아니라 위험만 바꾼다: 약한 강도에서 다치면 센 강도에서도 다치고(다시 불러와 강도만 바꿔 피할 수 없음), 센 캠프일수록 진단이 무겁다',()=>{ const {p,reset}=IJ1206(), tid=G.user; G.scp={y:G.year,t:{[tid]:{int:'hard',s1:null}}};
+  const KS=['easy','norm','hard'], vec=k=>{ G.scp.t[tid].int=k; const C=injCampCtx(tid,'all'), out=[]; for(let d=0;d<400;d++)out.push(injHitSide(p,G.day+d,injCampRisk(p,SPRC_INT[k].inj*3,C),C.tag,C.st)?1:0); return out; }, s=a=>a.reduce((x,y)=>x+y,0);
+  const V=KS.map(vec); ok(vec('hard').join()===V[2].join(),'같은 캠프 강도인데 결과가 다름');
+  for(let i=0;i<2;i++)ok(V[i].every((v,d)=>!v||V[i+1][d]),'약한 캠프에서 다친 날 센 캠프에서는 안 다침 '+KS[i]+'→'+KS[i+1]); ok(s(V[2])>s(V[0])*2,'빡센 캠프가 자율 훈련보다 자주 다치지 않음 '+s(V[2])+' / '+s(V[0]));
+  const ord=k=>INJ[k].d[0]*1e4+INJ[k].d[1], one=(k,d)=>{ G.scp.t[tid].int=k; reset(); injure(p,G.day+d,injCampCtx(tid,'all')); const h=injEpisode(p); return [h.k,h.days]; };
+  let heavier=0; for(let d=0;d<60;d++){ const e=one('easy',d), h=one('hard',d); ok(ord(h[0])>=ord(e[0]),'센 캠프 진단이 더 가벼움 '+d+' '+e[0]+'→'+h[0]); if(h[0]===e[0])ok(h[1]>=e[1],'같은 진단인데 센 캠프 기간이 짧음 '+d+' '+e[1]+'→'+h[1]); if(ord(h[0])>ord(e[0])||h[1]>e[1])heavier++; ok(one('hard',d).join()===h.join(),'같은 캠프 강도 진단 재현 안 됨 '+d); }
+  ok(heavier>0,'캠프 강도가 진단에 영향 없음');
+  reset(); const per0=period; try{ period=()=>'season'; G.trnI=G.trnI||{}; delete G.trnI[p.id]; if(G.trnIS)delete G.trnIS[p.id]; ok(trnActive(p),'훈련 대상 아님');
+    const v=i=>{ G.trnI[p.id]=i; const o=[]; for(let d=0;d<300;d++)o.push(injHit(p,G.day+d,.004*injMult(p)*30,'gI','start')?1:0); return o; }, T4=[0,1,2,3].map(v);
+    for(let i=0;i<3;i++)ok(T4[i].every((x,d)=>!x||T4[i+1][d]),'훈련 강도 '+i+'에서 다친 날 '+(i+1)+'에서는 안 다침'); ok(s(T4[3])>s(T4[0]),'아주 강한 훈련이 회복 위주보다 덜 다침 '+s(T4[3])+' / '+s(T4[0])); ok(v(0).join()===T4[0].join(),'같은 훈련 강도 재현 안 됨');
   }finally{ period=per0; delete G.trnI[p.id]; reset(); } });
+T('[12-06i] [부상] 같은 날 두 경기(더블헤더)·퓨처스·대표팀 경기는 서로 다른 주사위를 쓴다',()=>{ const {p,reset}=IJ1206(), [h,a]=[G.user,G.user===0?1:0], day=G.day+3, tl0=G.sea&&G.sea.tl&&G.sea.tl[h];
+  try{ G.sea=G.sea||{}; G.sea.tl=G.sea.tl||{}; G.sea.tl[h]=[]; const t1=injGameTag(h,a,day,0); G.sea.tl[h]=[[0,0,0,0,0,day]]; const t2=injGameTag(h,a,day,0); ok(t1!==t2,'더블헤더 2차전 키가 1차전과 같음 '+t1);
+    const vs=t=>{ const o=[]; for(let i=0;i<200;i++){ const q={...p,id:p.id*1000+i}; o.push(withRng(injSeed('u',q,day,t,'start'),()=>R())); } return o; }, A=vs(t1), B=vs(t2); ok(A.some((x,i)=>x!==B[i]),'더블헤더 두 경기가 같은 주사위');
+    ok(injGameTag(h,a,day,1)!==t1,'포스트시즌 키가 정규시즌과 같음'); }finally{ if(tl0)G.sea.tl[h]=tl0; else delete G.sea.tl[h]; }
+  ok(injSeed('u',p,day,'fut1:2','fstart')!==injSeed('u',p,day,'fut1:3','fstart'),'퓨처스 상대가 키에 없음'); ok(injSeed('u',p,day,'nt0:1','bat')!==injSeed('u',p,day,'nt0:2','bat'),'대표팀 상대가 키에 없음');
+  const src=String(injHit)+String(injSeed); ok(!/trnI|focus|SPRC|\.int\b/.test(src),'판정 키에 결정(훈련·캠프 설정)이 들어감'); reset(); });
+T('[12-06i] [부상] [11-09b] 진단 없는 옛 기록의 부위는 추정 표시이고 재발·만성 계산에서 빠진다(날짜 있는 기록과 연도만 있는 기록이 같게)',()=>{ const {p,reset}=IJ1206();
+  p.injHist=[{y:G.year,d:G.day-40,days:20,k:null},{y:G.year,days:20,k:null}]; for(const h of p.injHist){ delete h.part; delete h.partI; } injPartMigrate();
+  ok(p.injHist.every(h=>h.partI===1&&injPartInferred(h)),'추정 부위 표시 없음 '+JSON.stringify(p.injHist)); const pt=p.injHist[0].part;
+  ok(injPartRisk(p,pt)===1&&injHistMult(p)===1,'추정 부위가 재발 위험에 들어감'); ok(!injChronic(p,pt)&&!injChronic(p,pt,G.day,1),'추정 부위가 만성 판정에 들어감');
+  p.injHist=[{y:G.year,d:G.day-40,days:20,k:'ham2',part:'햄스트링'}]; ok(!injPartInferred(p.injHist[0])&&injPartRisk(p,'햄스트링')>1,'진단 기록이 재발 위험에 없음');
+  ok(!injChronic(p,'햄스트링')&&injChronic(p,'햄스트링',G.day,1),'오늘 부상을 포함한 만성 판정(3년 안 2회)이 다름');
+  if(typeof injBodyMap==='function'){ p.injHist=[{y:G.year,d:G.day-40,days:20,k:null}]; injPartMigrate(); ok(injBodyMap(p).includes('추정'),'신체도에 추정 표시 없음'); } reset(); });
 T('[12-06i] [부상] [의료] 좋은 병원·부상 방지·재활 코치면 평균 부상 기간이 짧다',()=>{ const {p,reset}=IJ1206(), m0={...G.med};
   const avgD=med=>{ G.med={...m0,...med}; let t=0; for(let d=0;d<150;d++){ reset(); injure(p,G.day+d,{tag:'mT',st:'x'}); t+=injEpisode(p).days; } return t/150; };
   try{ const bad=avgD({prev:0,hosp:'none'}), good=avgD({prev:3,hosp:'a'}); ok(good<bad*.85,'좋은 의료진인데 평균 기간이 충분히 줄지 않음 '+good.toFixed(1)+' / '+bad.toFixed(1)); }finally{ G.med=m0; reset(); } });

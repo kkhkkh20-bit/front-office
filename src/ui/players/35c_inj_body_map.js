@@ -14,8 +14,9 @@ function ibmWrap(S,info,def){ return `<div class="ibm">${ibmSvg(S)}<div class="i
 /* one player: history per part, recurrence risk and chronic mark */
 function injBodyMap(p){ const S={}, info={}, act=p.injOut>0?injEpisode(p):null, date=h=>{ if(h.d==null)return `${h.y}년`; const o=dobj(h.d); return `${o.y}.${o.m}.${o.d}`; };
   for(const pt of Object.keys(IBM_SPOTS)){ const E=(p.injHist||[]).filter(h=>h&&injPartOf(h,p)===pt), cur=!!(act&&injPartOf(act,p)===pt&&act.bk==null), chr=injChronic(p,pt), rk=injPartRisk(p,pt);
-    S[pt]={cur,past:E.length>0,chr,tip:`${pt}${E.length?` · 부상 ${E.length}회`:''}${chr?' · 만성':''}`};
-    info[pt]=`<b>${esc(pt)}</b>${chr?' <span class="pill warn">만성</span>':''}${cur?' <span class="pill bad">재활 중</span>':''}<div class="small">재발 위험 <b class="${rk>=1.5?'bad':rk>=1.15?'warn':''}">${injRiskWord(rk)}</b>${rk>1.005?` · 다른 부위 대비 약 ${rk.toFixed(1)}배`:''}</div>${E.length?`<div class="ibm-h">${[...E].reverse().slice(0,5).map(h=>`<div>${date(h)} ${esc(h.k?injName(h.k):'훈련 중 부상')} · ${h.days||0}일 · ${INJ_SEV_L[h.sev||injSevOf(h)]}${h.rush?' · 조기 복귀':''}</div>`).join('')}</div>`:'<div class="small muted">이 부위 부상 기록이 없습니다.</div>'}`; }
+    const onlyEst=E.length>0&&E.every(injPartInferred); /* records without a diagnosis: part is estimated (추정) and not used for recurrence */
+    S[pt]={cur,past:E.length>0,chr,est:onlyEst,tip:`${pt}${E.length?` · 부상 ${E.length}회`:''}${onlyEst?' · 부위 추정':''}${chr?' · 만성':''}`};
+    info[pt]=`<b>${esc(pt)}</b>${chr?' <span class="pill warn">만성</span>':''}${cur?' <span class="pill bad">재활 중</span>':''}<div class="small">재발 위험 <b class="${rk>=1.5?'bad':rk>=1.15?'warn':''}">${injRiskWord(rk)}</b>${rk>1.005?` · 이 부위를 다친 적 없을 때보다 약 ${rk.toFixed(1)}배`:''}</div>${E.length?`<div class="ibm-h">${[...E].reverse().slice(0,5).map(h=>`<div>${date(h)} ${esc(h.k?injName(h.k):'훈련 중 부상')}${injPartInferred(h)?' <span class="small muted">(부위 추정 · 재발 계산 제외)</span>':''} · ${h.days||0}일 · ${INJ_SEV_L[h.sev||injSevOf(h)]}${h.rush?' · 조기 복귀':''}</div>`).join('')}</div>`:'<div class="small muted">이 부위 부상 기록이 없습니다.</div>'}`; }
   const chs=injChronicParts(p), def=`<div class="small">${act?`현재 <b class="bad">${esc(injPartOf(act,p))}</b> 재활 중. `:''}${chs.length?`만성 부위: <b class="warn">${chs.map(esc).join(', ')}</b>. `:''}부위를 누르면 기록과 재발 위험을 봅니다.</div><div class="small muted">같은 부위를 최근·크게·여러 번 다칠수록 재발 위험이 큽니다. 부상 방지 프로그램과 재활·컨디셔닝 코치, 재활 시설이 낮춰 주고, 조기 복귀는 높입니다.</div>`;
   return ibmWrap(S,info,def); }
 /* squad: currently injured, injured within a year, chronic parts across the roster */
@@ -33,3 +34,5 @@ function ibmShow(g){ const box=g&&g.closest&&g.closest('.ibm'); if(!box)return; 
   info.innerHTML=d.innerHTML; for(const x of box.querySelectorAll('.ibm-p.on'))x.classList.remove('on'); g.classList.add('on'); }
 A.ibmPart=function(v,el){ ibmShow(el&&el.closest?el.closest('.ibm-p')||el:null); };
 if(typeof document!=='undefined'&&document.addEventListener)document.addEventListener('mouseover',e=>{ const g=e.target&&e.target.closest&&e.target.closest('.ibm-p'); if(g)ibmShow(g); });
+/* keyboard: focusable part groups open their info on Enter/Space (click delegation does not fire for SVG <g>) */
+if(typeof document!=='undefined'&&document.addEventListener)document.addEventListener('keydown',e=>{ if(e.key!=='Enter'&&e.key!==' '&&e.key!=='Spacebar')return; const g=e.target&&e.target.closest&&e.target.closest('.ibm-p'); if(g){ e.preventDefault(); ibmShow(g); } });
