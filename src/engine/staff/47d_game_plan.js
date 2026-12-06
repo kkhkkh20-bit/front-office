@@ -25,7 +25,7 @@ function gpNatRun(f){ _gpOff++; try{ return f(); }finally{ _gpOff--; } }
 const gpMgr=tid=>{ const m=G.mgr&&G.mgr[tid]; return m||null; };
 const gpEgo=m=>m&&!m.interim?(m.ego??50):50, gpRel=m=>m&&!m.interim?(m.rel??60):60;
 /* ---------- depth: rotation and bullpen (03_depth depth() calls this only when gpCur(tid)) ---------- */
-function gpDepth(tid,sp,pen,pit){ const g=gpOn()?gpCur(tid):null; if(!g)return null; /* review 12-06 #5: league regular season / postseason only (cup and ladder exports read depth through gpNatRun) */ const L=g.L; let S=sp, P=pen;
+function gpDepth(tid,sp,pen,pit){ const g=gpCur(tid); if(!g)return null; const L=g.L; let S=sp, P=pen;
   if(Array.isArray(L.rot)&&L.rot.length){ const ok=new Set(pit.map(p=>p.id)); const want=L.rot.map(id=>G.players[id]).filter(p=>p&&ok.has(p.id)&&rpPlanOf(tid,p)!=='sp2');
     const n=sp.length, out=want.slice(0,n); for(const p of sp)if(out.length<n&&!out.includes(p))out.push(p); /* an absent planned starter: the manager's next man fills in */
     const off=sp.filter(p=>!out.includes(p)); S=out; P=[...pen.filter(p=>!out.includes(p)),...off]; }
@@ -38,7 +38,7 @@ function gpPenOrder(R,pen){ const has=new Set(pen.map(p=>p.id)), pick=ids=>(ids|
   if(!cl.length){ const c=su.shift()||rest.shift()||mr.shift(); if(c)cl=[c]; } /* planned closer out: the first setup man closes */
   return [...cl,...su,...mr,...rest,...mu]; }
 /* entry: the manager keeps agreed players on the 1st team (entryVal bonus, user club only) */
-function gpEntB(tid,p){ const g=gpOn()?gpCur(tid):null; if(!g||!p)return 0; const ids=gpIds(g.L); return ids.has(p.id)?4:0; }
+function gpEntB(tid,p){ const g=gpCur(tid); if(!g||!p)return 0; const ids=gpIds(g.L); return ids.has(p.id)?4:0; }
 function gpIds(L){ const S=new Set(); for(const k of ['lnR','lnL'])for(const x of (L[k]||[]))S.add(x[0]); for(const id of (L.rot||[]))S.add(id); if(L.pen)for(const r of ['su','mr'])for(const id of (L.pen[r]||[]))S.add(id); if(L.pen&&L.pen.cl!=null)S.add(L.pen.cl); return S; }
 /* ---------- the game: lineup by the opposing starter's hand, late relief, pitch cap (06_game simGame0) ---------- */
 function gpSideApply(s,o,day,ps){ if(!s||!gpOn())return; const g=gpCur(s.tid); if(!g)return; const L=g.L;
@@ -47,8 +47,7 @@ function gpSideApply(s,o,day,ps){ if(!s||!gpOn())return; const g=gpCur(s.tid); i
   const ln=L[o&&o.sp&&o.sp.th==='좌'?'lnL':'lnR']; if(Array.isArray(ln)&&ln.length===9&&!s.twB)gpLnApply(s,ln); }
 function gpLnApply(s,plan){ const rest=s.gpRest||new Set(); const all=[...s.order,...s.bench].filter(p=>p&&!p.isP); const av=new Map(all.filter(p=>healthy(p)&&!rest.has(p.id)&&!(p.susp>SIMDAY)).map(p=>[p.id,p]));
   const mgrAt={}; for(const p of s.order)mgrAt[s.posOf[p.id]]=p; const ln={}, used=new Set();
-  const was=new Set(s.order.map(p=>p.id)), tired=p=>{ if(was.has(p.id))return false; const m=mgrOf(s.tid), re=!m||m.interim?50:mgrRestEff(m), fat=p.fat||0, thr=66+(50-re)*.35; if(fat<=thr)return false; return withRng(rngHash('gp1206r',s.tid,SIMDAY,p.id),R)<clamp((fat-thr)/30+(re-50)/150,.12,.95)||fat>=100; }; /* review 12-06 #4: a bench player the plan starts gets the manager's fatigue rest check (gameSide only checked the manager's own starters); off the main stream */
-  for(const [id,pos] of plan){ const p=av.get(id); if(p&&!used.has(p.id)&&!ln[pos]){ if(tired(p)){ av.delete(p.id); continue; } ln[pos]=p; used.add(p.id); } }
+  for(const [id,pos] of plan){ const p=av.get(id); if(p&&!used.has(p.id)&&!ln[pos]){ ln[pos]=p; used.add(p.id); } }
   for(const [,pos] of plan){ if(ln[pos])continue; let q=mgrAt[pos]; if(!q||used.has(q.id)||!av.has(q.id)){ q=null; let bs=-1e9; const cOnly=pos==='C'&&[...av.values()].some(x=>!used.has(x.id)&&isC(x)); for(const x of av.values()){ if(used.has(x.id)||(cOnly&&!isC(x)))continue; const v=posScore(x,pos)-posFitPen(x,pos)/1.25; if(v>bs){ bs=v; q=x; } } }
     if(!q)return false; ln[pos]=q; used.add(q.id); }
   const order=plan.map(([,pos])=>ln[pos]); if(order.length!==9||new Set(order.map(p=>p.id)).size!==9)return false;
@@ -56,9 +55,6 @@ function gpLnApply(s,plan){ const rest=s.gpRest||new Set(); const all=[...s.orde
   s.order=order; s.posOf=posOf; s.bench=all.filter(p=>!used.has(p.id)); s.defv=teamDefV(ln);
   s.start=order.map((p,i)=>({id:p.id,n:p.name,o:i,pos:posOf[p.id]})); const box=new Map(); if(s.sp)box.set(s.sp.id,s.box.get(s.sp.id)||pz()); order.forEach(p=>box.set(p.id,bz())); s.box=box; sideTraits(s); s.gpLn=1; return true; }
 /* 7th inning on, lead 1-3: A in the 7th, B in the 8th, the closer from the 9th; a tired arm (not in av) passes to the next one, then the manager */
-function gpLateList(fs,inn){ const g=fs.gpL; if(!g)return []; const cl=fs.pen[0], A=g.a, B=g.b; return (inn>=9?[cl,B,A]:inn===8?[B,A]:[A,B]).filter(Boolean); }
-/* review 12-06 #2: at the start of the 7th/8th/9th with a 1-3 run lead the board's arm for the inning comes in (06_game half -> bringIn gpF) unless the current pitcher is already that arm or an earlier choice on the inning's list */
-function gpLateDue(fs,inn,av){ const c=gpLatePick(fs,inn,av); if(!c)return null; const L=gpLateList(fs,inn), ic=L.indexOf(fs.cur); return ic>=0&&ic<=L.indexOf(c)?null:c; }
 function gpLatePick(fs,inn,av){ const g=fs.gpL; if(!g)return null; const cl=fs.pen[0], A=g.a, B=g.b; const L=inn>=9?[cl,B,A]:inn===8?[B,A]:[A,B]; for(const p of L)if(p&&av.includes(p))return p; return null; }
 /* ---------- the plan as the screen shows it ---------- */
 function gpLnOf(d,tid){ const posOf={}; for(const k in d.ln)posOf[d.ln[k].id]=k; return orderList(d.start,tid).map(p=>[p.id,posOf[p.id]]); }
@@ -67,27 +63,23 @@ function gpPenOf(pen){ const R={cl:null,su:[],mr:[],mu:[]}; pen.forEach((p,i)=>{
 function gpNat(tid=G.user){ return gpNatRun(()=>{ const d=depth(tid), ln=gpLnOf(d,tid); return {lnR:ln,lnL:ln.map(x=>[...x]),rot:d.sp.map(p=>p.id),pen:gpPenOf(d.pen),pc:0,late:0}; }); }
 /* what the screen opens with: agreed lines where there are any, the manager's current choice elsewhere */
 function gplDefault(tid=G.user){ const g=gpCur(tid), d=depth(tid), N=gpNat(tid), L=g?g.L:{}; const pen=gpPenOf(d.pen);
-  return {lnR:L.lnR?gpLnFix(L.lnR,N.lnR,tid):N.lnR,lnL:L.lnL?gpLnFix(L.lnL,N.lnL,tid):N.lnL,rot:d.sp.map(p=>p.id),pen:L.pen?gpPenFit(L.pen,d.pen):pen,pc:L.pc||0,late:L.late?1:0}; }
-/* review 12-06 #3: an agreed line whose player left the club (trade, release) shows the manager's pick for that position, as the game does */
-function gpLnFix(L,N,tid){ const ok=id=>{ const p=G.players[id]; return !!p&&p.team===tid&&!p.isP; }; const out=L.map(x=>[...x]); const used=new Set(out.filter(x=>ok(x[0])).map(x=>x[0]));
-  for(const x of out){ if(ok(x[0]))continue; const n=N.find(y=>y[1]===x[1]); let id=n&&!used.has(n[0])?n[0]:null; if(id==null){ const q=N.find(y=>!used.has(y[0])); id=q?q[0]:null; } if(id==null){ const b=actOf(tid).filter(p=>!p.isP&&!used.has(p.id)).sort((a,c)=>posScore(c,x[1])-posScore(a,x[1]))[0]; id=b?b.id:null; } if(id!=null){ x[0]=id; used.add(id); } } return out; }
+  return {lnR:L.lnR?L.lnR.map(x=>[...x]):N.lnR,lnL:L.lnL?L.lnL.map(x=>[...x]):N.lnL,rot:d.sp.map(p=>p.id),pen:L.pen?gpPenFit(L.pen,d.pen):pen,pc:L.pc||0,late:L.late?1:0}; }
 function gpPenFit(R,pen){ const on=new Set(pen.map(p=>p.id)), f=a=>(a||[]).filter(id=>on.has(id)); const o={cl:on.has(R.cl)?R.cl:null,su:f(R.su),mr:f(R.mr),mu:f(R.mu)}; const seen=new Set([o.cl,...o.su,...o.mr,...o.mu]); for(const p of pen)if(!seen.has(p.id))o.mr.push(p.id); if(o.cl==null){ const c=o.su.shift()??o.mr.shift(); o.cl=c??null; } return o; }
 const gpKey=(k,v)=>JSON.stringify(k==='pen'&&v?{cl:v.cl??null,su:v.su||[],mr:[...(v.mr||[])].sort((a,b)=>a-b),mu:[...(v.mu||[])].sort((a,b)=>a-b)}:v??null);
 const gpSame=(k,a,b)=>gpKey(k,a&&a[k])===gpKey(k,b&&b[k]);
 /* ---------- validation and warnings ---------- */
-function gpCheck(D,tid=G.user,only){ const err=[], warn=[]; const own=p=>p&&p.team===tid, on=k=>!only||only.has(k); /* only: the changed lines (review 12-06 #3) */
-  for(const k of ['lnR','lnL']){ if(!on(k))continue; const L=D[k]; if(!Array.isArray(L)||L.length!==9){ err.push(GP_LBL[k]+': 9명이 필요합니다.'); continue; }
+function gpCheck(D,tid=G.user){ const err=[], warn=[]; const own=p=>p&&p.team===tid;
+  for(const k of ['lnR','lnL']){ const L=D[k]; if(!Array.isArray(L)||L.length!==9){ err.push(GP_LBL[k]+': 9명이 필요합니다.'); continue; }
     const ids=L.map(x=>x[0]), ps=L.map(x=>x[1]); if(new Set(ids).size!==9)err.push(GP_LBL[k]+': 같은 선수가 두 번 들어갔습니다.'); if(new Set(ps).size!==9||ps.some(x=>!ORDER.includes(x)))err.push(GP_LBL[k]+': 자리가 겹치거나 빠졌습니다.');
     for(const [id,pos] of L){ const p=G.players[id]; if(!own(p)||p.isP){ err.push(GP_LBL[k]+': 우리 야수가 아닌 선수가 있습니다.'); break; } if(pos==='DH')continue; const f=posFitPen(p,pos);
       if(pos==='C'&&p.pos!=='C')warn.push({k,id,t:`${p.name}: 포수 경험이 없습니다`,bad:1}); else if(f>=4)warn.push({k,id,t:`${p.name}: ${POSS[pos]} 경험이 거의 없습니다`,bad:f>=8?1:0}); else if(f>1)warn.push({k,id,t:`${p.name}: ${POSS[pos]}는 아직 낯선 자리입니다`,bad:0}); } }
-  if(!on('rot')&&!on('pen')){} else if(!Array.isArray(D.rot)||!D.rot.length||new Set(D.rot).size!==D.rot.length)err.push('선발 로테이션: 같은 투수가 두 번 들어갔거나 비었습니다.');
+  if(!Array.isArray(D.rot)||!D.rot.length||new Set(D.rot).size!==D.rot.length)err.push('선발 로테이션: 같은 투수가 두 번 들어갔거나 비었습니다.');
   else for(const id of D.rot){ const p=G.players[id]; if(!own(p)||!p.isP){ err.push('선발 로테이션: 우리 투수가 아닌 선수가 있습니다.'); break; } if(p.r.sta<rpThr(tid)-8)warn.push({k:'rot',id,t:`${p.name}: 선발로 길게 던질 체력이 모자랍니다`,bad:0}); }
-  const P=D.pen; if(!on('pen')&&!on('rot')&&!on('late')){} else if(!P||P.cl==null)err.push('불펜 역할: 마무리를 한 명 정해 주세요.'); else if((P.su||[]).length>GP_SU_MAX)err.push(`불펜 역할: 필승조는 ${GP_SU_MAX}명까지입니다.`);
+  const P=D.pen; if(!P||P.cl==null)err.push('불펜 역할: 마무리를 한 명 정해 주세요.'); else if((P.su||[]).length>GP_SU_MAX)err.push(`불펜 역할: 필승조는 ${GP_SU_MAX}명까지입니다.`);
   if(P&&(D.rot||[]).some(id=>id===P.cl||(P.su||[]).includes(id)))err.push('불펜 역할: 선발 투수를 마무리·필승조로 정할 수 없습니다.');
   if(D.pc&&!GP_PC.includes(+D.pc))err.push('투구 수 한도를 골라 주세요.');
   if(D.late&&P&&(P.su||[]).length<2)warn.push({k:'late',t:'필승조가 두 명 이상이어야 후반 계투 순서대로 갑니다',bad:0});
   return {err,warn}; }
-function gpChanged(D,tid=G.user){ const cur=gplDefault(tid); return new Set(GP_LINES.filter(k=>!gpSame(k,D,cur))); }
 /* ---------- the manager's view of one changed line ---------- */
 function gpEvid(k,D,N,tid){ const m=gpMgr(tid); let e=0; const why=[];
   if(k==='lnR'||k==='lnL'){ const sc=(p,pos)=>posScore(p,pos)+mgrForm(tid,p)*.7-posFitPen(p,pos)/1.25; const sum=L=>L.reduce((a,[id,pos])=>{ const p=G.players[id]; return a+(p?sc(p,pos):-50); },0);
@@ -117,7 +109,7 @@ function gpOdds(D,tid=G.user){ const cur=gplDefault(tid), N=gpNat(tid), m=gpMgr(
 const gpNoWhy={lnR:'지금 라인업이 더 낫다고 봅니다',lnL:'좌투수 상대도 지금 짜임새로 가겠습니다',rot:'선발 순번은 지금대로 가겠습니다',pen:'불펜 역할은 지금이 맞습니다',pc:'투구 수는 그날 상황을 보고 정하겠습니다',late:'후반 계투는 상황을 보고 정하겠습니다'};
 /* submit: returns {res:'none'|'agree'|'partial'|'refuse'|'err', lines:[{k,l,ok,p,msg}], err:[]} */
 function gpSubmit(D,tid=G.user){ if(G.unemp||tid!==G.user)return {res:'err',err:['맡은 구단이 없습니다.'],lines:[]}; const m=gpMgr(tid); if(!m)return {res:'err',err:['감독이 없습니다.'],lines:[]};
-  const chk=gpCheck(D,tid,gpChanged(D,tid)); if(chk.err.length)return {res:'err',err:chk.err,lines:[]};
+  const chk=gpCheck(D,tid); if(chk.err.length)return {res:'err',err:chk.err,lines:[]};
   const odds=gpOdds(D,tid); if(!odds.length)return {res:'none',err:[],lines:[]};
   const prev=gpCur(tid), L=prev?JSON.parse(JSON.stringify(prev.L)):{}; const n=G.gpN=(G.gpN|0)+1; const lines=[]; let asked=0, acc=0, no=0;
   for(const o of odds){ let ok=true; if(!o.back){ asked++; ok=withRng(rngHash('gp1206',G.year,G.day,m.id,o.k,n),R)<o.p; }
