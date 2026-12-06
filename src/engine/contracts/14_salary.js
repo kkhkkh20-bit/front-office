@@ -254,6 +254,29 @@ function keepScore(p){ return ovr(p)+Math.max(0,p.pot-ovr(p))*(p.age<=22?.4:p.ag
 function relKeep(p){ return keepScore(p)+(WORLD_BUILD?0:pvShift(p)); }
 function trimPool(){ return domestic(G.user).filter(p=>!p.ys).sort((a,b)=>relKeep(a)-relKeep(b)); }
 const trimUnsigned=p=>!!(G.contract&&!G.contract.done&&(G.contract.ended||[]).includes(p.id));
+/* 방출 후보 추천 (cafe 12-06y "방출명단 ai가 추려서"): staff advice only, the user still releases by hand. Read-only (no G writes, no RNG).
+   Order = the same keep ranking as the 정리 list (relKeep); reasons use only what the screens show: current rating (scout view), scout star,
+   this season's 2군 line, depth rank at the position, salary. 3~8 candidates, one line each. */
+const REL_ADV_SLOT={C:3,'1B':2,'2B':2,'3B':2,SS:2,LF:2,CF:2,RF:2,DH:1,SP:7,RP:10};
+const relAdvGrp=p=>p.isP?(isSPr(p)?'SP':'RP'):p.pos;
+function relAdvice(tid){ tid=tid??G.user; if(tid==null||!G.teams||!G.teams[tid]||(tid===G.user&&G.unemp))return [];
+  const all=domestic(tid).filter(p=>p.team===tid&&!p.ys); if(all.length<4)return [];
+  const pool=all.slice().sort((a,b)=>relKeep(a)-relKeep(b)||a.id-b.id);
+  const rep=p=>{ try{ return scoutReport(p)||null; }catch(e){ return null; } };
+  const cur=p=>{ const rp=rep(p), c=rp&&rp.cur; return Number.isFinite(c)?c:ovr(p); };
+  const star=p=>{ const rp=rep(p); if(!rp||rp.ofp==null)return null; try{ const T=potTierP(rp,p); return T&&T.st!=null?T.st:null; }catch(e){ return null; } };
+  const C=new Map(all.map(p=>[p.id,cur(p)])), by={}; for(const p of all)(by[relAdvGrp(p)]=by[relAdvGrp(p)]||[]).push(p);
+  for(const k in by)by[k].sort((a,b)=>C.get(b.id)-C.get(a.id)||a.age-b.age||a.id-b.id);
+  const V=all.map(p=>C.get(p.id)).sort((a,b)=>a-b), med=V[Math.floor(V.length/2)], out=[];
+  for(const p of pool.slice(0,Math.max(16,Math.ceil(pool.length*.3)))){ const c=Math.round(C.get(p.id)), st=star(p), g=relAdvGrp(p), rk=by[g].indexOf(p)+1, slot=REL_ADV_SLOT[g]||2, cost=relCost(p).tot, R=[];
+    if(p.age>=31&&c<med&&(st==null||st<=2))R.push(`${p.age}세 · 현재 ${c}${st!=null?` · 잠재력 ★${st}`:''} · 더 성장하기 어렵습니다`);
+    if(rk>slot+(p.isP?2:1))R.push(`${posLabel(p)} ${rk}번째 · 앞에 ${rk-1}명이 있어 1군 기회가 적습니다`);
+    const h=p.hist?seasonTotal(p,G.year,'퓨처스'):null; if(h){ if(p.isP&&(h.outs||0)>=45){ const e=pRate(h).era; if(e>=6)R.push(`2군 ERA ${e.toFixed(2)}(${Math.floor(h.outs/3)}이닝) · 최근 2군 성적이 나쁩니다`); } else if(!p.isP&&(h.pa||0)>=60){ const o=bRate(h).ops; if(o<.6)R.push(`2군 ${h.pa}타석 OPS ${fmt3(o)} · 최근 2군 성적이 나쁩니다`); } }
+    if((p.sal||0)>=200&&c<med)R.push(`연봉 ${money(p.sal)}에 비해 기량이 낮습니다${cost?` · 방출 정산 ${money(cost)}`:''}`);
+    if(R.length)out.push({id:p.id,p,why:R[0],more:R.slice(1),cost});
+    if(out.length>=8)break; }
+  for(const p of pool){ if(out.length>=3)break; if(out.some(x=>x.id===p.id))continue; const c=Math.round(C.get(p.id)), st=star(p); out.push({id:p.id,p,why:`현재 ${c}${st!=null?` · 잠재력 ★${st}`:''} · 팀 안에서 남길 가치가 가장 낮은 편입니다`,more:[],cost:relCost(p).tot}); }
+  return out; }
 function trimCands(n){ return n>0?trimPool().slice(0,n):[]; } /* 한도 이하(음수)면 아무도 고르지 않는다: slice(0,-k)는 거의 전원을 돌려준다 */
 /* 일괄 방출(카페 피드백 11-09v): 후보 풀 안의 선수만, 한 명씩 방출과 같은 releasePlayer로(정산금·웨이버 그대로) */
 function relPick(ids){ const S=new Set((ids||[]).map(Number)); return trimPool().filter(p=>S.has(p.id)); }

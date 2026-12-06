@@ -121,7 +121,10 @@ function powerMap(){
 
 /* ---------- 소식함 서랍: 옆에서 열고 바로 다음 메일 ---------- */
 /* ---------- 도움말 문장 접기 ---------- */
-function toast(t){ let el=document.getElementById('toast'); if(!el){ el=document.createElement('div'); el.id='toast'; el.setAttribute('role','status'); document.body.appendChild(el); } el.textContent=t; try{ josaFix(el); }catch(e){} el.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(()=>el.classList.remove('on'),2400); }
+/* act {l,a,v} (12-06y): one button inside the toast (e.g. open the full list); the toast stays clickable a little longer */
+function toast(t,act){ let el=document.getElementById('toast'); if(!el){ el=document.createElement('div'); el.id='toast'; el.setAttribute('role','status'); document.body.appendChild(el); } el.textContent=t; try{ josaFix(el); }catch(e){}
+  if(act&&act.a){ const b=document.createElement('button'); b.className='btn small'; b.dataset.a=act.a; if(act.v!=null)b.dataset.v=String(act.v); b.textContent=act.l||'열기'; el.appendChild(document.createTextNode(' ')); el.appendChild(b); }
+  el.classList.toggle('act',!!(act&&act.a)); el.classList.add('on'); clearTimeout(toast._t); toast._t=setTimeout(()=>el.classList.remove('on','act'),act&&act.a?5000:2400); }
 /* 설명 문단은 기본으로 보인다. 익숙해지면 ? 버튼으로 숨긴다 */
 function helpOn(){ try{ return localStorage.getItem('danjang-help')==='1'; }catch(e){ return false; } } /* 기본은 설명을 접고 ⓘ로 */
 /* 설명 문단은 화면에서 접고 ⓘ로 바꾼다: 같은 카드의 제목 옆에 ⓘ 하나, 누르면 말풍선. '?' 버튼을 켜면 예전처럼 펼쳐 보인다 */

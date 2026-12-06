@@ -54,6 +54,11 @@ function pwatchDaily(){ if(G.unemp||!G.pwatch||!G.pwatch.length)return; const S=
       else if(cur.t!=null&&prev.t==null&&'t' in prev&&cur.t!==G.user)msgs.push(`${p.name}: ${tshort(cur.t)}와(과) 계약했습니다.`); } /* FA·무적 → 구단(검수 11-17 #199) */
     S[id]=cur; }
   if(msgs.length)mail('스카우트팀',`관심 선수 소식 ${msgs.length}건`,msgs.join('\n'),{kind:'선수',imp:true}); }
+/* 12-06y 관찰명단: drop duplicates, players now on our club, and players gone from the league after pwatchDaily already reported it (pwSt gone).
+   They held slots of the 30-player list and the scouts' auto picks while the 관찰 명단 tab hid them. RNG-free, idempotent. */
+function pwatchPrune(){ if(!G||!Array.isArray(G.pwatch)||!G.pwatch.length)return 0; const S=G.pwSt||{}, seen=new Set();
+  const L=G.pwatch.filter(id=>{ if(id==null||seen.has(id))return false; seen.add(id); const p=G.players&&G.players[id]; if(!p)return !(S[id]&&S[id].gone); return !(G.user!=null&&p.team===G.user); });
+  const n=G.pwatch.length-L.length; if(n){ G.pwatch=L; if(G.pwAuto)G.pwAuto=G.pwAuto.filter(id=>L.includes(id)); if(G.scgdFocus!=null&&!L.includes(G.scgdFocus))G.scgdFocus=null; } return n; }
 /* 관심 선수가 은퇴하면 표시해 둔다(국내 선수는 은퇴와 함께 명단에서 빠져 다음 날 비교로는 은퇴인지 알 수 없다) */
 (function(){ try{ const f=retireRecord; retireRecord=function(p){ try{ if(p&&!G.unemp&&(G.pwatch||[]).includes(p.id)){ const S=G.pwSt=G.pwSt||{}; if(S[p.id]&&S[p.id].ret==null)S[p.id]=Object.assign({},S[p.id],{ret:G.year,n:p.name}); } }catch(e){} return f.apply(this,arguments); }; }catch(e){} })();
 

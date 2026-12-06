@@ -39,6 +39,10 @@ function obsFocusPending(tid){ const saved=G.obsFocusPick?.[tid]; if(saved)retur
 function obsFocusFix(tid){ const L=obsFocusIds(tid),cap=obsCap(tid); if(L.length<=cap)return; const P=obsPriL(tid),human=tid===G.user&&!G.unemp;
   L.forEach((id,i)=>{if(human||i>=cap)P[id]=1;}); if(human)(G.obsFocusPick=G.obsFocusPick||{})[tid]={ids:L,cap}; }
 function obsWatchFix(){ const ids=new Set([...(G.teams||[]).map(t=>t.id),...Object.keys(G.amFw||{}).map(Number),...Object.keys(G.amPr||{}).map(Number),G.user]); for(const tid of ids)if(tid!=null){amFollowFix(tid);obsFocusFix(tid);} }
+/* 12-06y 관찰명단: our follow list keeps string ids of ordinary school members ('f...'). One the depth tables can no longer build held a slot
+   (and could hold a 집중 slot) while the 관찰 명단 tab skipped it. Ours only (AI school visits stay as they were); load-time, RNG-free, idempotent. */
+function amFollowPrune(){ const tid=G.user; if(tid==null||G.unemp||!G.amFw||!Array.isArray(G.amFw[tid]))return 0; const L=G.amFw[tid];
+  const keep=L.filter(id=>!(typeof id==='string'&&id[0]==='f'&&!amDepE(id))); const n=L.length-keep.length; if(n){ L.splice(0,L.length,...keep); amFollowFix(tid); } return n; }
 function obsSetPri(id,v,tid){ tid=tid??G.user; amFollowFix(tid); obsFocusFix(tid); v=clamp(+v,0,2); if(v===2&&obsPri(id,tid)!==2&&obsFocusN(tid)>=obsCap(tid))return `집중 관찰은 ${obsCap(tid)}명까지입니다(아마추어 담당 ${obsScN(tid)}명 × ${OBS_CAP_K}). 다른 선수를 보통으로 내리세요.`;
   if(!amFollowing(tid,id))amFollow(id,true,tid); obsPriL(tid)[id]=v; if(G.obsFocusPick?.[tid]&&obsFocusN(tid)>=obsCap(tid))delete G.obsFocusPick[tid]; return ''; }
 /* ---------- 학교 방문(매주 수요일, 모든 구단 같은 규칙) ---------- */
