@@ -40,8 +40,36 @@ const INJ={
   shDis:{n:'어깨 탈구',part:'어깨',w:[0,0,1],d:[45,120],fx:{def:[1,2],pow:[1,2]},need:120,perm:.2},
   shB:{n:'어깨 관절와순 수술',part:'어깨',w:[0,0,.4],d:[150,240],fx:{pow:[2,4],def:[1,3]},need:200,perm:.4,surg:1}
 };
+/* 12-06i catalog (docs/claude/INJURY-CATALOG-1206.md): types added for the new path only (legacy w stays 0, so the world-build roulette is unchanged).
+   ev: caused only by a game event (hit-by-pitch, slide, foul ball, comebacker, collision) via injContact, never by the random pool. */
+Object.assign(INJ,{
+  biceps:{n:'어깨 이두근 건염',part:'어깨',w:[0,0,0],d:[12,30],fx:{stf:[.5,1.5]},need:40},
+  nail:{n:'손톱 부상',part:'손가락',w:[0,0,0],d:[7,14]},
+  icost:{n:'늑간근 손상',part:'옆구리',w:[0,0,0],d:[14,35],fx:{stf:[.5,1],pow:[.5,1]},need:40,re:[1.6,30]},
+  rib:{n:'늑골 피로골절',part:'갈비뼈',w:[0,0,0],d:[35,70],fx:{stf:[.5,1.5],pow:[.5,1.5]},need:60},
+  neck:{n:'목 담 증세',part:'목',w:[0,0,0],d:[4,10]},
+  wristS:{n:'손목 건염',part:'손목',w:[0,0,0],d:[10,25],fx:{con:[.5,1],pow:[.5,1]},need:30,re:[1.5,30]},
+  thumb:{n:'엄지 인대 손상',part:'손가락',w:[0,0,0],d:[28,56],fx:{con:[.5,1.5]},need:60,ev:1},
+  thumbS:{n:'엄지 인대 파열 수술',part:'손가락',w:[0,0,0],d:[56,90],fx:{con:[1,2],pow:[.5,1.5]},need:100,surg:1,ev:1},
+  handFx:{n:'손등 미세골절',part:'손등',w:[0,0,0],d:[21,42],fx:{con:[.5,1.5],pow:[.5,1.5]},need:60,ev:1},
+  face:{n:'안면 골절',part:'머리',w:[0,0,0],d:[30,60],fx:{eye:[.5,1.5]},need:60,ev:1},
+  footFx:{n:'발등 미세골절',part:'발등',w:[0,0,0],d:[21,49],fx:{spd:[.5,1]},need:40,ev:1},
+  liner:{n:'강습 타구 타박상',part:'몸',w:[0,0,0],d:[5,14],ev:1}
+});
+/* new-path weights [SP, RP, hitter]. Targets (Posner 2011, Camp 2018): pitchers about 2/3 arm, 1/6 legs, 1/6 trunk;
+   hitters led by hamstring, then oblique/back/legs. Contusions and hand fractures from pitches, slides and foul tips come
+   from injContact, so the random pool does not repeat them. */
+const INJ_W2={blister:[4,4,0],nail:[1.5,1.5,0],elbowInf:[10,10,0],shInf:[9,9,1.5],biceps:[4,4,.5],flexor:[8,8,0],lat:[4,3,0],chips:[4,4,0],uclP:[4,4,.2],tj:[5,5,.1],
+  cuff:[3.5,3.5,.3],cuffS:[.8,.8,0],labrum:[1,1,0],tos:[.4,.4,0],
+  oblique:[5,4,8],icost:[1,1,1.5],rib:[1,.8,0],back:[3.5,3.5,6],disc:[1,1,1.5],neck:[.6,.6,1.2],
+  ham1:[3,3,11],ham2:[1.3,1.3,5],ham3:[.15,.15,.6],calf:[1.5,1.5,4.5],groin:[2.5,2.5,4.5],quad:[.6,.6,3],ankle:[1.5,1.5,3.5],plantar:[.5,.5,2],
+  knee:[.8,.8,2],acl:[.15,.15,.4],achil:[.1,.1,.3],
+  hamate:[0,0,2],wristS:[0,0,3],finger:[0,0,1.2],concus:[0,0,.3],shDis:[0,0,.5],shB:[0,0,.3],contus:[0,0,0]};
+/* names used by Korean baseball news (display and new-path messages only; world-build stories keep the old text) */
+const INJ_N2={elbowInf:'팔꿈치 염증',uclP:'팔꿈치 인대 손상',flexor:'팔꿈치 굴곡근 손상',lat:'광배근 손상',shInf:'어깨 염증',oblique:'옆구리 근육(복사근) 손상',ham1:'햄스트링 부상',ham2:'햄스트링 근육 손상',
+  calf:'종아리 근육 손상',groin:'내전근 손상',quad:'허벅지 근육 손상',ankle:'발목 인대 염좌',back:'허리 통증',disc:'허리 디스크',finger:'손가락 골절',wrist:'손목 골절',hamate:'유구골 골절 수술'};
 const INJ_STAT={stf:'구위',ctl:'제구',sta:'스태미나',con:'컨택',pow:'파워',eye:'선구안',spd:'주력',def:'수비',vit:'체력'};
-const injName=k=>INJ[k]?INJ[k].n:'부상';
+const injName=k=>INJ[k]?(INJ_N2[k]&&injNewOn()?INJ_N2[k]:INJ[k].n):'부상';
 /* 부상 결정은 선수뿐 아니라 진단 기록에 묶는다. 옛 저장의 ID도 난수 없이 한 번만 복원한다. */
 function injRecords(p){ const H=p.injHist=p.injHist||[]; H.forEach((h,i)=>{ if(!h.id)h.id='inj:'+p.id+':'+(h.d??h.y)+':'+i; }); return H; }
 function injEpisode(p){ const H=injRecords(p),last=H[H.length-1],active=H.find(h=>h.id===p.injId);if(active&&last!==active&&last.ret==null&&last.bk==null&&p.injOut>0){p.injId=last.id;delete p.injB;return last;}return active||last||null; }
@@ -76,12 +104,13 @@ function injHospital(p,k,o,acquire,tid=p.team){ const active=injEpisode(p), reco
 function injPick(p,ctx){ ctx=ctx||{}; const col=!p.isP?2:ctx.sp?0:1;
   const re=p.reInj&&p.reInj.left>0?p.reInj:null;
   if(re&&R()<.6){ const b=INJ[re.k], k=b&&b.up&&R()<.5?b.up:re.k; if(k!=='contus'||ctx.hbp!==0)return k; } /* 같은 부위 재발, 절반은 한 단계 더 심하게. 사구 없는 날의 타박상은 재발 후보에서도 제외한다. */
-  const L=[]; for(const k in INJ){ const I=INJ[k]; let w=I.w[col]; if(!w||k==='contus'&&ctx.hbp===0)continue; /* 사구가 없는 경기에서는 사구 타박상도 없다(검수 11-18 #443). */
+  const L=[]; for(const k in INJ){ const I=INJ[k]; let w=(ctx.nw&&INJ_W2[k]?INJ_W2[k]:I.w)[col]; if(!w||k==='contus'&&ctx.hbp===0)continue; /* 사구가 없는 경기에서는 사구 타박상도 없다(검수 11-18 #443). */
     if(p.pos==='C'&&(k==='knee'||k==='concus'))w*=2.2;
     if(p.isP&&(I.part==='팔꿈치'||I.part==='어깨')&&ctx.pc>100)w*=1+(ctx.pc-100)/40;
     if(p.isP&&(I.part==='팔꿈치'||I.part==='어깨')&&ctx.load>1)w*=ctx.load*(I.d[0]>=56?1.4:1); /* 혹사당한 팔은 큰 부상으로 이어진다 */
     if(p.isP&&I.tj&&p.ucl)w*=4; /* 인대를 한 번 다친 투수는 수술로 이어지기 쉽다 */
     if(p.age>=33&&(k==='calf'||k==='achil'||k==='plantar'||k==='back'))w*=1.5;
+    if(ctx.nw&&ctx.camp&&(k==='oblique'||k==='icost'))w*=1.6; /* 12-06i: trunk strains cluster in spring camp (Camp 2017) */
     if(ctx.nw)w*=injPickW(p,k,I,ctx); /* 12-06i: same-part recurrence and medical severity (45b_inj_body) */
     L.push([k,w]); }
   if(ctx.nw)L.sort((a,b)=>INJ[a[0]].d[0]-INJ[b[0]].d[0]||INJ[a[0]].d[1]-INJ[b[0]].d[1]); /* 12-06i: severity-ordered CDF, so a fixed uniform (ctx.uK) moves only toward more severe types when severe weights rise */

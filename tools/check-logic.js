@@ -15973,7 +15973,7 @@ T('[12-06i] [부상] 같은 부위를 최근·크게·반복해 다치면 재발
   const share=()=>{ let n=0; for(let i=0;i<400;i++){ const k=withRng(rngHash('t1206pick',i),()=>injPick(p,{nw:1,day:G.day})); if(INJ[k].part==='햄스트링')n++; } return n; };
   const r0=injPartRisk(p,'햄스트링'), h0=injHistMult(p), s0=share(); ok(r0===1&&h0===1,'기록 없는 선수 위험 '+r0+' '+h0);
   p.injHist=[{y:G.year,d:G.day-60,days:35,k:'ham2',bk:G.day-25,ret:G.day-25}]; const r1=injPartRisk(p,'햄스트링'), s1=share();
-  ok(r1>1.3,'최근 같은 부위 부상인데 재발 위험이 낮음 '+r1); ok(injHistMult(p)>1,'부상 이력이 전체 확률에 없음'); ok(s1>s0*1.3,'재발이 같은 부위로 가지 않음 '+s1+' / '+s0); ok(!injChronic(p,'햄스트링'),'한 번인데 만성');
+  ok(r1>1.3,'최근 같은 부위 부상인데 재발 위험이 낮음 '+r1); ok(injHistMult(p)>1,'부상 이력이 전체 확률에 없음'); ok(s1/(400-s1)>s0/(400-s0)*1.3,'재발이 같은 부위로 가지 않음 '+s1+' / '+s0); /* odds, not share: 12-06i catalog raised the base hamstring share (27%), so a share ratio saturates */ ok(!injChronic(p,'햄스트링'),'한 번인데 만성');
   const old=[{y:G.year-2,d:G.day-700,days:35,k:'ham2',bk:G.day-665,ret:G.day-665}]; p.injHist=old; ok(injPartRisk(p,'햄스트링')<r1,'오래된 부상이 최근 부상만큼 위험');
   p.injHist=[{y:G.year,d:G.day-60,days:10,k:'ham1',bk:G.day-50,ret:G.day-50}]; ok(injPartRisk(p,'햄스트링')<r1,'가벼운 부상이 큰 부상만큼 위험');
   p.injHist=[{y:G.year,d:G.day-60,days:35,k:'ham2',bk:G.day-25,ret:G.day-25},{y:G.year,d:G.day-20,days:15,k:'ham1',bk:G.day-5,ret:G.day-5}]; const r2=injPartRisk(p,'햄스트링');
@@ -15999,6 +15999,22 @@ T('[12-06i] [부상] 신체도: 현재 부상 진한 빨강, 과거 옅은 빨�
   if(typeof injBodyMap==='function'){ const H=injBodyMap(p); /* UI bundle: covered in the browser check */ ok(/ibm-p cur[^"]*" data-a="ibmPart" data-v="손목"/.test(H),'현재 부위 표시 없음'); ok(/ibm-p past chr" data-a="ibmPart" data-v="햄스트링"/.test(H),'만성 부위 표시 없음'); ok(H.includes('재발 위험'),'재발 위험 문구 없음');
     const S=injSquadMap(G.user); ok(S.includes('ibm-svg'),'선수단 신체도 없음'); }
   ok(injOptLv(SPRC_INT.hard.inj/SPRC_INT.norm.inj)[0]==='매우 높음'&&injOptLv(SPRC_INT.easy.inj/SPRC_INT.norm.inj)[0]==='낮음'&&injOptLv(1)[0]==='보통','강도 선택지 위험 등급'); reset(); });
+T('[12-06i] [부상] 부상 종류 분포가 실제 프로야구 자료 범위에 든다(투수는 팔, 타자는 햄스트링, 기간 구간)',()=>{ fresh(); const P=domestic(G.user).filter(q=>q.isP&&!q.foreign&&!(q.injOut>0)).slice(0,6), B=domestic(G.user).filter(q=>!q.isP&&!q.foreign&&!(q.injOut>0)).slice(0,8);
+  const snap=new Map([...P,...B].map(q=>[q.id,JSON.stringify(q)])), reset=q=>{ const o=JSON.parse(snap.get(q.id)); for(const k of Object.keys(q))delete q[k]; Object.assign(q,o); };
+  const run=(L,n,cf)=>{ const out=[]; for(let i=0;i<n;i++){ const q=L[i%L.length]; reset(q); q.injHist=[]; injure(q,G.day+(i%200),{tag:'dist'+i,st:'x',...cf(i)}); const h=injEpisode(q); out.push({k:h.k,d:h.days}); reset(q); } return out; };
+  const pp=run(P,500,i=>({sp:i%2===0,pc:i%2?20:95})), bb=run(B,500,()=>({hbp:0}));
+  const arm=pp.filter(r=>['팔꿈치','어깨','손가락','등'].includes(INJ[r.k].part)).length/pp.length; ok(arm>=.55&&arm<=.85,'투수 팔 부상 비중 '+arm.toFixed(2));
+  const cnt={}; for(const r of bb)cnt[INJ[r.k].part]=(cnt[INJ[r.k].part]||0)+1; const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0][0]; ok(top==='햄스트링','타자 최다 부상 부위 '+top+' '+JSON.stringify(cnt));
+  ok(!bb.concat(pp).some(r=>INJ[r.k].ev),'사구·충돌 같은 사건 부상이 일반 판정에서 나옴');
+  const all=[...pp,...bb], f=(a,b)=>all.filter(r=>r.d>=a&&r.d<b).length/all.length, F=[f(0,15),f(15,60),f(60,180),f(180,1e5)];
+  ok(F[0]>=.12&&F[0]<=.5&&F[1]>=.35&&F[1]<=.75&&F[2]>=.04&&F[2]<=.3&&F[3]>=.005&&F[3]<=.12,'기간 구간 비중 '+F.map(x=>x.toFixed(2)).join('/')); });
+T('[12-06i] [부상] 사구·도루 슬라이딩·포수 파울 타구 같은 경기 사건만 접촉 부상을 만들고, 본 난수와 결정(훈련 설정)과 무관하다',()=>{ const {p,reset}=IJ1206(); const c0=__rngCalls(), ks={}; let hit=0;
+  const vec=f=>{ const o=[]; for(let d=0;d<2500;d++){ reset(); if(f)p.trnF=f; const r=injContact(p,G.day+(d%300),{pa:4,ab:3,hbp:1,sb:1,cs:0},{tag:'gC'+d,start:true,pos:'C'}); o.push(r?injEpisode(p).k:0); if(r&&!f){ hit++; const h=injEpisode(p); ks[h.cz]=(ks[h.cz]||0)+1; ok(['hbp','slide','foul','tip','coll'].includes(h.cz)&&INJ[h.k],'원인 기록 '+h.cz+' '+h.k); } } return o; };
+  const a=vec(null); ok(__rngCalls()===c0,'접촉 부상이 본 난수를 씀'); ok(vec('sta').join()===a.join(),'훈련 설정을 바꾸면 접촉 부상이 바뀜');
+  const r=hit/2500; ok(r>.008&&r<.04,'경기당 접촉 부상 비율 '+r.toFixed(3)); ok((ks.hbp||0)>(ks.slide||0)&&(ks.hbp||0)>(ks.tip||0),'사구가 가장 흔한 접촉 원인이 아님 '+JSON.stringify(ks));
+  const none=[]; for(let d=0;d<300;d++){ reset(); none.push(injContact(p,G.day+d,{pa:0,ab:0,hbp:0,sb:0,cs:0},{tag:'gN'+d})); } ok(!none.some(Boolean),'사건 없는 경기에서 접촉 부상');
+  WORLD_BUILD++; try{ reset(); ok(injContact(p,G.day,{pa:4,hbp:400},{tag:'gW'})===false,'세계 생성 중 접촉 부상'); }finally{ WORLD_BUILD--; }
+  ok(injName('oblique')==='옆구리 근육(복사근) 손상'&&INJ.handFx.n==='손등 미세골절','뉴스식 부상 이름'); reset(); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

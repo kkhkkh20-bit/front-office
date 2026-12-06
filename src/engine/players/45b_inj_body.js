@@ -80,7 +80,22 @@ const INJ_CAMP_SEV={hard:{m:1.08,w:1.15},norm:{m:1,w:1},easy:{m:.93,w:.9}};
 function injCampFocus(tid,group){ const P=G.scp&&G.scp.t&&G.scp.t[tid]||{}; if(group==='futures')return P.squad&&P.squad.fut&&P.squad.fut.focus||null; const C=G.camp;
   if(!C||C.done)return null; if(tid===ME())return C.focus||null; return C.byT&&C.byT[tid]||campFocusAi(tid,'spring'); }
 function injCampCtx(tid,group){ const P=G.scp&&G.scp.t&&G.scp.t[tid]||{}, F=P.squad&&P.squad.fut||{}, fut=group==='futures', k=(fut?F.int:P.int)||'norm', S=INJ_CAMP_SEV[k]||INJ_CAMP_SEV.norm;
-  let focus=null; try{ focus=injCampFocus(tid,group); }catch(e){} return {tag:'camp',st:`camp:${group||'all'}`,sevM:S.m,sevW:S.w,focus}; }
+  let focus=null; try{ focus=injCampFocus(tid,group); }catch(e){} return {tag:'camp',st:`camp:${group||'all'}`,sevM:S.m,sevW:S.w,focus,camp:1,cz:'camp'}; }
+/* cause of an injury for the record (h.cz): contact events pass their own; otherwise from the context tag */
+function injCz(ctx,p){ if(ctx.cz)return ctx.cz; const t=ctx.tag||''; return t==='camp'?'camp':/^gp?\d/.test(t)?(p.isP?'pitch':'play'):/^fut/.test(t)?(p.isP?'fpitch':'fplay'):/^nt/.test(t)?'nt':ctx.farm?'fplay':'etc'; }
+/* 12-06i contact injuries from events the game engine already records (box score counts). Each event has its own uniform keyed by
+   (player, day, game tag, event kind, index): no settings, no main R(). Rates: Camp 2018 hit-by-pitch study (most HBP injuries are
+   contusions, then hand/finger and head), catcher foul tips (concussion/finger), slides (ankle/thumb/knee), foul balls off the foot,
+   comebackers and fielding collisions. Same rule for every club. */
+const INJ_CONTACT={hbp:{p:.012,t:{contus:.55,handFx:.2,finger:.1,wrist:.06,concus:.05,face:.04}},slide:{p:.004,t:{ankle:.45,thumb:.25,thumbS:.05,knee:.15,shDis:.1}},
+  foul:{p:3e-5,t:{footFx:1}},tip:{p:.003,t:{concus:.55,finger:.45}},coll:{p:1.5e-4,t:{concus:.35,shDis:.25,knee:.2,ankle:.2}},liner:{p:5e-5,t:{liner:.7,handFx:.2,concus:.1}}};
+function injContactU(p,day,tag,kind,i){ return rngHash('inj1206c',kind,G.year,p.id,day,tag||'',i)/4294967296; }
+function injContact(p,day,x,o){ if(!injNewOn()||!p||!x||p.injOut>0)return false; o=o||{};
+  const pa=x.pa??((x.ab||0)+(x.bb||0)+(x.hbp||0)), L=p.isP&&o.P?[['liner',x.bf||0]]:[['hbp',x.hbp||0],['slide',(x.sb||0)+(x.cs||0)],['foul',pa],...(o.start&&o.pos==='C'?[['tip',1]]:[]),...(o.start&&o.pos&&o.pos!=='DH'?[['coll',1]]:[])];
+  for(const [kind,n] of L){ const E=INJ_CONTACT[kind]; for(let i=0;i<Math.min(n,400);i++){ if(injContactU(p,day,o.tag,kind,i)>=E.p)continue;
+      let v=injContactU(p,day,o.tag,kind+'k',i), k=null; for(const [t,w] of Object.entries(E.t)){ k=t; v-=w; if(v<0)break; }
+      injure(p,day,{k,tag:o.tag,st:kind+i,cz:kind,gi:o.gi,hbp:kind==='hbp'?1:x.hbp||0}); return true; } }
+  return false; }
 function injCampRisk(p,base,C){ return base*(p.inj||.15)/.15*(injNewOn()?injCampM(p,C&&C.focus):1); }
 /* old saves: fill part, severity and the inferred-part mark. Idempotent and RNG-free (rngHash is a hash, not a draw) */
 function injPartMigrate(){ if(!G||!G.players)return 0; let n=0; for(const p of Object.values(G.players))for(const h of p.injHist||[]){ if(!h)continue; if(h.part==null){ h.part=injPartOf(h,p); n++; } if(h.partI==null&&!(INJ[h.k]&&INJ[h.k].part)){ h.partI=1; n++; } if(h.sev==null&&h.days!=null){ h.sev=injSevOf(h); n++; } } return n; }
