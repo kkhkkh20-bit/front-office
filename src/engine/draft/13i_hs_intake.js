@@ -1,0 +1,77 @@
+/* ===== HS director phase 3 (cafe 12-06 FC서울): yearly intake quota (입부 티오), admission choice, walk-on fill, 12-month training plan, month advance =====
+   Squad size: real Korean high-school baseball clubs carry roughly 30~45 players over three grades, i.e. about 10~15 a year. Every high school takes
+   HSI_Q=12 new first-years a year (36 over three grades) plus at most HSQ_IN_MAX=3 transfers a year (13h), so a full squad is about 36~45 (cap 48).
+   Intake (Jan 1, amYearStart right after hsdEnroll), the same rule for every school while the user runs a program (hsfOn: never in world build,
+   never without a director, so a new game and saves without a director stay identical to main):
+     1. Named first-years who chose the school (pipeline entries, gy = Y+2) up to HSI_Q. Over quota: AI coaches keep their best HSI_Q
+        (pot with a hashed coach's error); the director picks by hand until Jan 15 (then the best HSI_Q by our estimate). The rest enroll at the
+        area school they value most that still has a place (hsdAppeal, never the director's school), else any school with a place.
+     2. Open places: 입부 테스트 for up to HSI_WO_MAX of them. The director sees HSI_WO_PER applicants per place (named, 13f hsfWoGen) and admits
+        until Feb 28; AI coaches' walk-ons are seeded depth members (13b), so for them steps 2 and 3 look the same.
+     3. Whatever is still open is filled with default members (amFill seeded depth members): G.hsq.fq['school#entryYear']=[batters,pitchers].
+        The fill is recomputed whenever a named first-year joins (choice, walk-on, a released recruit) before March, never after.
+   Intakes before the system ran keep the old fixed 4+3 default members (AM_FN), so nobody already in a squad is removed.
+   No main R() calls (hn / hsqU hashes only); walk-on applicants use withRng as before. */
+const HSI_Q=12, HSI_WO_MAX=3, HSI_WO_PER=3, HSI_P_N=5, HSI_CH_D=15;
+const hsiOn=()=>hsfOn()&&!!G.unemp;
+const hsiQI=()=>{ const H=G.hsq; return H&&H.qi&&H.qi.y===G.year?H.qi:null; };
+/* default (seeded) members per grade for one school and entry year: quota fill, else the old fixed numbers */
+function hsiFN(sch,ey,lvl){ if(lvl==='hs'){ const F=G.hsq&&G.hsq.fq, v=F&&F[sch+'#'+ey]; if(v)return v; } return AM_FN[lvl]; }
+/* named first-years of a school for entry year Y (pipeline; walk-ons and released recruits included) */
+function hsiNamed(n,Y){ const out=[]; for(const e of Object.values(amPipe().L))if(!e.c&&e.s===n&&e.gy===Y+2)out.push(e); return out.sort((a,b)=>String(a.id)<String(b.id)?-1:1); }
+/* default members = quota minus named first-years; pitchers first up to HSI_P_N of the grade */
+function hsiFill(n,Y){ const H=hsqStore(); H.fq=H.fq||{}; const L=hsiNamed(n,Y), g=Math.max(0,HSI_Q-L.length), nP=L.filter(e=>e.P).length, np=Math.min(g,Math.max(0,HSI_P_N-nP));
+  H.fq[n+'#'+Y]=[g-np,np]; _hsqMem=null; try{ _amRos=null; _amFE=null; }catch(e){} return H.fq[n+'#'+Y]; }
+/* squad size: named members + default members; grades from before the quota keep the old bench allowance (8 a squad, +-lv) */
+function hsiSquadN(n,named){ const S=(G.schools||{})[n]; if(!S)return 99; const Y=G.year; let g=0,old=0; for(let gr=1;gr<=3;gr++){ const v=G.hsq&&G.hsq.fq&&G.hsq.fq[n+'#'+(Y-gr+1)]; if(v)g+=v[0]+v[1]; else { g+=AM_FN.hs[0]+AM_FN.hs[1]; old++; } }
+  return Math.round(named+g+old*(8+((S.lv||55)-55)*.2)/3); }
+const hsiAiV=e=>e.pot+hn('hsiAi',e.id)*4;
+const hsiMyV=e=>{ try{ return amEstU(e,G.user).v; }catch(x){ return e.pot; } };
+/* a recruit over quota enrolls elsewhere: the area school he values most with a place this year (never the director's school) */
+function hsiDest(e,from,Y){ const SL=G.schools||{}, J=hsDir(), me=J&&J.n, A=areaDef(e.a)||areaDef((SL[from]||{}).area), room=n=>SL[n]&&n!==from&&n!==me&&hsiNamed(n,Y).length<HSI_Q;
+  let L=((A&&A.hs)||[]).filter(room).map(n=>({n,v:hsdAppeal(n,e,{}).tot+hsqU('qd',e.id,n,Y)*.6})).sort((a,b)=>b.v-a.v||(a.n<b.n?-1:1));
+  if(!L.length)L=hsqHs().filter(room).map(n=>({n,v:hsqU('qd',e.id,n,Y)})).sort((a,b)=>b.v-a.v||(a.n<b.n?-1:1)); return L.length?L[0].n:null; }
+function hsiRelease(e,from,Y){ const to=hsiDest(e,from,Y); if(!to)return null; e.s=to; e.qr=from; const J=hsDir(); if(J&&J.wv)J.wv=J.wv.filter(x=>x.id!==e.id);
+  if(G.hsq&&G.hsq.p)delete G.hsq.p[e.id]; const Q=G.hsq&&G.hsq.qi; if(Q&&Q.y===Y&&Q.fx&&Q.fx.includes(to))hsiFill(to,Y); _hsqMem=null; try{ _amRos=null; }catch(x){} return to; }
+/* Jan 1 intake, every high school (see header). Idempotent per year */
+function hsiIntake(Y){ if(!hsiOn())return null; const H=hsqStore(); if(H.qi&&H.qi.y>=Y)return null; const J=hsDir(), names=hsqHs().slice().sort();
+  const Q=H.qi={y:Y,me:J.n,ch:0,keep:[],wo:0,fx:[]};
+  for(const n of names){ if(n===J.n)continue; const L=hsiNamed(n,Y); if(L.length<=HSI_Q)continue; const s=L.slice().sort((a,b)=>hsiAiV(b)-hsiAiV(a)||(String(a.id)<String(b.id)?-1:1)); for(const e of s.slice(HSI_Q))hsiRelease(e,n,Y); }
+  for(const n of names)if(n!==J.n){ hsiFill(n,Y); Q.fx.push(n); }
+  const mine=hsiNamed(J.n,Y);
+  if(mine.length>HSI_Q){ Q.ch=1; hsiFill(J.n,Y);
+    try{ mail(J.n,`입부 티오 초과: ${mine.length}명 중 ${HSI_Q}명`,`올해 우리 학교에 오겠다는 신입생이 ${mine.length}명입니다. 입부 티오는 ${HSI_Q}명이라 ${HSI_D(Y)}까지 받을 학생을 골라야 합니다(고르지 않으면 우리 평가 상위 ${HSI_Q}명). 받지 않은 학생은 같은 권역 다른 학교로 갑니다. 고교·대학 › 내 학교 › 영입.`,{kind:'경력',imp:true,acts:[{l:'고르기',a:'hsdGo',v:'rec'}]}); }catch(e){} }
+  else hsiSettle(mine.map(e=>e.id));
+  return Q; }
+const HSI_D=Y=>`${Y}년 1월 ${HSI_CH_D}일`;
+/* the director's final list: release the rest, open walk-on places, fill */
+function hsiSettle(ids){ const Q=hsiQI(), J=hsDir(); if(!Q||!J)return; const Y=Q.y, keep=new Set(ids.map(String)); for(const e of hsiNamed(J.n,Y))if(!keep.has(String(e.id)))hsiRelease(e,J.n,Y);
+  Q.ch=0; Q.keep=hsiNamed(J.n,Y).map(e=>e.id); Q.wo=Math.max(0,Math.min(HSI_WO_MAX,HSI_Q-Q.keep.length)); hsiFill(J.n,Y); }
+function hsiWhy(){ const J=hsDir(); if(!J)return '맡은 학교가 없습니다.'; if(!G.unemp)return '프로 구단을 맡아 학교를 떠납니다.'; const Q=hsiQI(); if(!Q||Q.me!==J.n)return '올해 입부 정리는 없습니다.'; if(!Q.ch)return '입부할 학생을 이미 정했습니다.'; return ''; }
+/* toggle a pick (UI); confirm with hsiConfirm */
+function hsiPick(id){ const w=hsiWhy(); if(w)return w; const Q=hsiQI(), J=hsDir(), e=hsiNamed(J.n,Q.y).find(x=>String(x.id)===String(id)); if(!e)return '입부 희망 학생이 아닙니다.';
+  Q.pk=Q.pk||[]; const i=Q.pk.indexOf(String(e.id)); if(i>=0){ Q.pk.splice(i,1); return ''; } if(Q.pk.length>=HSI_Q)return `입부 티오는 ${HSI_Q}명입니다.`; Q.pk.push(String(e.id)); return ''; }
+function hsiConfirm(){ const w=hsiWhy(); if(w)return w; const Q=hsiQI(), J=hsDir(), L=hsiNamed(J.n,Q.y), pk=(Q.pk||[]).filter(id=>L.some(e=>String(e.id)===id)); if(!pk.length)return '받을 학생을 한 명 이상 고르세요.';
+  hsiSettle(pk); J.log.push({y:Q.y,t:`신입생 ${Q.keep.length}명 입부 확정`}); return ''; }
+/* Jan 15 or leaving the post: the picks so far, topped up with our best estimates */
+function hsiAuto(){ const Q=hsiQI(), J=hsDir(); if(!Q||!J||!Q.ch)return; const L=hsiNamed(J.n,Q.y), pk=(Q.pk||[]).filter(id=>L.some(e=>String(e.id)===id));
+  for(const e of L.slice().sort((a,b)=>hsiMyV(b)-hsiMyV(a)||(String(a.id)<String(b.id)?-1:1))){ if(pk.length>=HSI_Q)break; if(!pk.includes(String(e.id)))pk.push(String(e.id)); }
+  hsiSettle(pk); J.log.push({y:Q.y,t:`신입생 ${Q.keep.length}명 입부(자동)`}); }
+/* walk-on admits in a quota year (13f): places and applicants */
+function hsiWoN(){ const Q=hsiQI(), J=hsDir(); if(!Q||!J||Q.me!==J.n)return null; return Q.ch?-1:Q.wo; }
+function hsiDaily(o){ const Q=hsiQI(); if(!Q)return; if(Q.ch&&o.m===1&&o.d>=HSI_CH_D)hsiAuto(); }
+/* old saves (before 12-06h): RNG-free, idempotent, nobody removed. Grades enrolled before the quota keep the fixed default members (no fq entry);
+   a walk-on list already open this year keeps its old rules (no quota record for this year); stale or broken records are dropped */
+function hsiMigrate(){ const H=G.hsq; if(H){ if(H.fq&&typeof H.fq!=='object')H.fq={}; if(H.qi&&(typeof H.qi!=='object'||!(H.qi.y>=G.year-1)))delete H.qi; }
+  const J=G.hsDir; if(J&&J.tpP){ if(typeof J.tpP!=='object')J.tpP={}; else { const k0=G.year*12+dobj(G.day).m; for(const k in J.tpP){ const v=J.tpP[k]; if(+k<k0||+k>k0+11||!Array.isArray(v)||!HSF_TP[v[0]])delete J.tpP[k]; } } } }
+/* ---------- 12-month training plan: J.tpP {monthKey:[focus,hard]} for this month and the next 11; applied on the 1st (13f hsfMonth) ---------- */
+function hsfPlanMonths(){ const k0=hsfMk(), J=hsDir(), P=J&&J.tpP||{}, out=[]; let cur=hsfPlan(); for(let i=0;i<12;i++){ const k=k0+i, v=i===0?null:P[k]; if(v&&HSF_TP[v[0]])cur={f:v[0],h:v[1]?1:0}; out.push({k,y:Math.floor((k-1)/12),m:(k-1)%12+1,f:cur.f,h:cur.h,set:i===0||!!v}); } return out; }
+function hsfPlanSet(k,f,h){ const J=hsDir(); if(!J)return '맡은 학교가 없습니다.'; if(!G.unemp)return '프로 구단을 맡아 학교를 떠납니다.'; k=+k; const k0=hsfMk(); if(!(k>=k0&&k<=k0+11))return '앞으로 12개월만 정할 수 있습니다.';
+  if(k===k0)return f?hsfSetPlan(f,h):''; J.tpP=J.tpP||{}; if(!f){ delete J.tpP[k]; return ''; } if(!HSF_TP[f])return '없는 훈련 계획입니다.'; J.tpP[k]=[f,h&&f!=='bal'?1:0]; return ''; }
+/* ---------- advance to the 1st of next month: stops on a decision or an important mail (UI: A.hsMon) ---------- */
+function hsdNextM1(){ const o=dobj(G.day); return o.m===12?dnum(o.y+1,1,1):dnum(o.y,o.m+1,1); }
+const hsiNeed=m=>!!m&&!m.read&&(m.imp||m.kind==='경력'&&!!(m.acts&&m.acts.length));
+function* hsMonthSteps(T){ T=T??hsdNextM1(); const d0=G.day; let n=0; try{ while(G.day<T&&n++<62){ if(blocker())break; const sq=G.mailSeq||0, d=G.day; advance('day');
+    const nw=G.mail.filter(m=>+String(m.id).slice(1)>sq); if(G.stops.length||G.live||nw.some(hsiNeed))break; if(G.day===d)break; if(G.day<T)yield G.day; } }
+  finally{ const r=G.lastAdv||{}; G.lastAdv={from:d0,to:G.day,days:G.day-d0,w:r.w||0,l:r.l||0}; } }
+function hsAdvMonth(){ const it=hsMonthSteps(); let r; do{ r=it.next(); }while(!r.done); return G.day; }

@@ -16026,6 +16026,57 @@ T('[고교 이사 12-06h2 한 해 진행] 운영 이사로 3~12월을 하루씩 
   ok(Object.values(G.hsq.p).every(s=>[s.ac,s.md,s.ly].every(v=>Number.isFinite(v)&&v>=0&&v<=100)),'부원 상태 범위'); ok(Object.values(G.hsq.s).every(s=>s.fat>=0&&s.fat<=100&&!s.pg.some(g=>!g.res&&g.d<G.day)),'모든 학교 피로·경기');
   ok(Object.keys(G.hsq.s).length>5,'다른 학교 프로그램 '+Object.keys(G.hsq.s).length); ok(Object.values(G.schools).every(S=>S.acct==null||Number.isFinite(S.acct)),'학교 계좌'); ok(Number.isFinite(J.bud),'계좌 '+J.bud);
   const pg=Object.values(J.lg.m).reduce((a,m)=>a+((m.o||{}).pg||0),0); ok(pg>0,'장부 친선경기 '+pg); ok(G.hsq.mk===Y*12+12,'달마다 갱신'); ok(G.hsq.acS===Y*2+1,'학기 점검'); });
+/* [12-06h 고교 3단계] cafe FC서울: intake quota (13i_hs_intake), 12-month plan, month advance, stars */
+const H1206h3=()=>{ fresh(); schList(); resignGM(); const n=hsDirOpenings()[0]; ok(hsDirTake(n)==='','준비 실패: 부임'); const J=G.hsDir; J.bud=1e5; return {n,J,S:schList()[n],Y:G.year}; };
+/* named first-years for entry year Y at school s (made like amGenEntry under a fixed seed; main R() untouched) */
+const H1206h3e=(s,Y,k,tag)=>{ const U=amPipe().L, A=areaDef(G.schools[s].area), out=[]; withRng(rngHash('t1206h3',s,tag||''),()=>{ for(let i=0;i<k;i++){ const e=amGenEntry(Y+2,false,0); e.s=s; e.a=A.k; U[e.id]=e; out.push(e); } }); _hsqMem=null; return out; };
+T('[12-06h 고교 3단계 입부 티오] 사용자·AI 학교 모두 해마다 1학년 12명: 넘치면 AI는 상위 12명만 받고 나머지는 같은 권역 다른 학교로, 사용자는 1월 15일까지 직접 고른다. 빈 자리는 일반 부원으로 채워 합이 12명, 주 난수 없음',()=>{ const {n,J,S}=H1206h3(); const Y=G.year+1;
+  G.year=Y; G.day=dnum(Y,1,1); const ai=areaDef(S.area).hs.find(x=>x!==n&&G.schools[x]); ok(ai,'준비 실패: 같은 권역 AI 학교');
+  for(const s of hsqHs())for(const e of hsiNamed(s,Y))delete amPipe().L[e.id]; H1206h3e(ai,Y,15,'ai'); const mine=H1206h3e(n,Y,14,'me'); const r0=__rngCalls();
+  const Q=hsiIntake(Y); ok(Q&&Q.y===Y&&Q.ch===1,'사용자 학교 선택 대기 '+JSON.stringify(Q&&{ch:Q.ch})); ok(hsiIntake(Y)===null,'같은 해 두 번');
+  ok(hsiNamed(ai,Y).length===HSI_Q,'AI 학교 12명: '+hsiNamed(ai,Y).length); const moved=Object.values(amPipe().L).filter(e=>e.qr===ai); ok(moved.length===3&&moved.every(e=>e.s!==n&&e.s!==ai&&G.schools[e.s]),'넘친 3명은 다른 학교(사용자 학교 아님) '+moved.map(e=>e.s).join(','));
+  ok(hsqHs().filter(s=>s!==n).every(s=>{ const f=G.hsq.fq[s+'#'+Y]; return f&&hsiNamed(s,Y).length+f[0]+f[1]===HSI_Q; }),'AI 학교마다 이름 있는 1학년 + 일반 부원 = 12');
+  ok(amFill(ai,Y,'hs',amLvOf(ai)).filter(f=>f.ey===Y).length===0,'티오가 찬 AI 학교는 일반 1학년 없음'); const other=hsqHs().find(s=>s!==n&&s!==ai&&hsiNamed(s,Y).length===0); if(other)ok(amFill(other,Y,'hs',amLvOf(other)).filter(f=>f.ey===Y).length===HSI_Q,'신입생이 없는 학교는 일반 1학년 12명');
+  ok(G.mail.some(m=>m.subj.includes('입부 티오 초과')&&m.imp),'선택 안내 메일(중요)'); ok(hsfWoGen()===null,'고르기 전에는 입부 테스트 없음');
+  for(const e of mine.slice(0,12))ok(hsiPick(e.id)==='','고르기'); ok(hsiPick(mine[12].id).includes('12'),'13명째 거절'); ok(hsiPick(mine[0].id)===''&&hsiPick(mine[12].id)==='','바꿔 고르기');
+  ok(hsiConfirm()===''&&!Q.ch&&hsiNamed(n,Y).length===12,'확정 12명'); ok(!amPipe().L[mine[0].id]||amPipe().L[mine[0].id].s!==n,'빠진 학생은 다른 학교로'); ok(mine.every(e=>amPipe().L[e.id]),'선수는 지우지 않음');
+  ok(Q.wo===0&&G.hsq.fq[n+'#'+Y][0]+G.hsq.fq[n+'#'+Y][1]===0,'티오가 차면 입부 테스트·일반 부원 없음'); ok(hsiConfirm()!=='','두 번 확정 안 됨');
+  /* AI is also over quota when a released recruit arrives after its fill: the fill shrinks so the total stays 12 */
+  const to=amPipe().L[mine.find(e=>amPipe().L[e.id].s!==n).id].s; const f=G.hsq.fq[to+'#'+Y]; ok(hsiNamed(to,Y).length+f[0]+f[1]===HSI_Q,'받은 학교도 합 12');
+  ok(__rngCalls()===r0,'주 난수 사용 '+(__rngCalls()-r0)); });
+T('[12-06h 고교 3단계 빈 자리 순서] 영입이 모자라면 남은 자리 3명까지 입부 테스트(자리마다 지원자 3명), 받을 때마다 일반 부원이 하나씩 줄고, 그래도 빈 자리는 일반 부원. 1월 15일엔 고른 학생 + 우리 평가 상위로 자동 확정',()=>{ const {n,J}=H1206h3(); const Y=G.year+1; G.year=Y; G.day=dnum(Y,1,1);
+  for(const s of hsqHs())for(const e of hsiNamed(s,Y))delete amPipe().L[e.id]; H1206h3e(n,Y,10,'a'); const r0=__rngCalls(); const Q=hsiIntake(Y); ok(!Q.ch&&Q.wo===2,'영입 10명이면 테스트 2자리 '+Q.wo);
+  const fq=()=>{ const f=G.hsq.fq[n+'#'+Y]; return f[0]+f[1]; }; ok(fq()===2,'일반 부원 2');
+  G.day=dnum(Y,1,2); const W=hsfWoGen(); ok(W&&W.q===1&&W.mx===2&&W.L.length===2*HSI_WO_PER,'지원자 6명 '+(W&&W.L.length));
+  ok(hsfWoAdmit(W.L[0].id)===''&&fq()===1,'한 명 받으면 일반 부원 1'); ok(hsfWoAdmit(W.L[1].id)===''&&fq()===0,'두 명이면 0'); ok(hsfWoAdmit(W.L[2].id).includes('2'),'세 번째 거절'); ok(hsiNamed(n,Y).length===12,'합 12');
+  ok(amFill(n,Y,'hs',amLvOf(n)).filter(f=>f.ey===Y).length===0,'일반 1학년 없음');
+  /* few recruits: 3 test places (9 applicants), the rest default members */
+  J.wo=null; G.hsq.qi=null; G.year=Y+1; G.day=dnum(Y+1,1,1); H1206h3e(n,Y+1,4,'b'); const fq2=()=>{ const f=G.hsq.fq[n+'#'+(Y+1)]; return f[0]+f[1]; }; const Q2=hsiIntake(Y+1); ok(Q2.wo===3&&fq2()===8,'영입 4명: 테스트 3자리, 일반 8');
+  G.day=dnum(Y+1,1,2); const W2=hsfWoGen(); ok(W2.L.length===9&&W2.mx===3,'지원자 9명'); ok(hsfWoAdmit(W2.L[0].id)===''&&fq2()===7,'테스트 1명 -> 일반 7'); G.day=dnum(Y+1,3,1); ok(hsfWoWhy(W2.L[1].id).includes('1~2월'),'3월엔 마감'); ok(amFill(n,Y+1,'hs',amLvOf(n)).filter(f=>f.ey===Y+1).length===7,'일반 1학년 7명');
+  /* over quota and no answer: Jan 15 settles the picks plus our best estimates */
+  J.wo=null; G.hsq.qi=null; G.year=Y+2; G.day=dnum(Y+2,1,1); const L3=H1206h3e(n,Y+2,13,'c'); const Q3=hsiIntake(Y+2); ok(Q3.ch===1,'선택 대기'); hsiPick(L3[0].id); G.day=dnum(Y+2,1,15); hsfDaily(dobj(G.day));
+  ok(!Q3.ch&&hsiNamed(n,Y+2).length===12&&hsiNamed(n,Y+2).some(e=>e.id===L3[0].id),'1월 15일 자동 확정(고른 학생 포함)'); ok(J.log.some(x=>x.t.includes('자동')),'기록');
+  ok(__rngCalls()===r0,'주 난수 사용 '+(__rngCalls()-r0)); });
+T('[12-06h 고교 3단계 한 달 진행] 다음 달 1일까지 진행은 결정할 소식(버튼 있는 메일)이나 중요한 소식이 오면 그날 멈추고, 없으면 다음 달 1일에 멈춘다',()=>{ const {n,J,Y}=H1206h3();
+  G.day=dnum(Y,2,3); ok(hsdNextM1()===dnum(Y,3,1),'다음 달 1일'); const d=hsAdvMonth(); const nd=G.mail.filter(m=>m.day>dnum(Y,2,3)&&hsiNeed(m)); ok(d<=dnum(Y,2,10)&&nd.length>0&&nd.every(m=>m.day===d),'결정할 소식이 온 날 멈춤: '+dmd(d)+' '+nd.map(m=>m.subj).join(',')); if(d===dnum(Y,2,10))ok(nd.some(m=>m.subj.includes('학부모 총회')),'학부모 총회');
+  for(const m of G.mail)m.read=true; G.day=dnum(Y,2,25); const d2=hsAdvMonth(); const need=G.mail.filter(m=>m.day>dnum(Y,2,25)&&hsiNeed(m)); ok(d2===dnum(Y,3,1)||need.length>0&&need[0].day===d2,'다음 달 1일까지 '+dmd(d2)+' '+need.length);
+  ok(!hsiNeed({read:false,kind:'경력',acts:[]})&&hsiNeed({read:false,kind:'경력',acts:[{a:'x'}]})&&hsiNeed({read:false,imp:true})&&!hsiNeed({read:true,imp:true}),'멈춤 조건'); });
+T('[12-06h 고교 3단계 연간 훈련 계획] 앞으로 12개월 계획을 미리 정하면 매달 1일 자동 적용, 그달에도 한 번은 손으로 바꿀 수 있고, 정하지 않은 달은 앞 달을 잇는다. 다른 학교는 균형, 주 난수 없음',()=>{ const {n,J,Y}=H1206h3(); G.day=dnum(Y,4,10); const k=hsfMk(), r0=__rngCalls();
+  ok(hsfPlanSet(k+1,'tech',1)===''&&hsfPlanSet(k+3,'fit',0)==='','계획 저장'); ok(hsfPlanSet(k+12,'fit',0)!==''&&hsfPlanSet(k-1,'fit',0)!=='','12개월 밖'); ok(hsfPlanSet(k+2,'zz',0)!=='','없는 계획');
+  const P=hsfPlanMonths(); ok(P.length===12&&P[1].f==='tech'&&P[1].h===1&&P[2].f==='tech'&&!P[2].set&&P[3].f==='fit','달력 '+JSON.stringify(P.slice(0,4).map(x=>[x.m,x.f,x.h,x.set])));
+  G.day=dnum(Y,5,1); hsfMonth(dobj(G.day)); ok(hsfPlan().f==='tech'&&hsfPlan().h===1&&J.tp.mk===-1,'5월 1일 자동 적용'); ok(J.tpM.m[5][0]==='tech'&&J.tpM.m[5][1]===1,'달 기록'); ok(!J.tpP[k+1],'적용한 달은 지움');
+  ok(hsfSetPlan('game',0)===''&&hsfPlan().f==='game','그달 손으로 한 번'); ok(hsfSetPlan('bal',0).includes('한 달'),'두 번은 안 됨');
+  G.day=dnum(Y,6,1); hsfMonth(dobj(G.day)); ok(hsfPlan().f==='game','정하지 않은 달은 이어감'); G.day=dnum(Y,7,1); hsfMonth(dobj(G.day)); ok(hsfPlan().f==='fit'&&hsfPlan().h===0,'7월 기초체력');
+  ok(hsfPlanSet(hsfMk()+1,'tech',0)===''&&hsfPlanSet(hsfMk()+1,'',0)===''&&!J.tpP[hsfMk()+1],'이어서로 되돌림');
+  const o=Object.values(amPipe().L).find(x=>!x.c&&x.s!==n); ok(hsfTilt(o,'con')===hsqTilt(o),'다른 학교에는 훈련 기울기 없음'); ok(__rngCalls()===r0,'주 난수 사용 '+(__rngCalls()-r0)); });
+T('[12-06h 고교 3단계 옛 저장] 정리는 멱등·난수 없음·선수 삭제 없음. 티오 전에 들어온 학년은 일반 부원 4+3 그대로, 올해 열린 입부 테스트는 예전 규칙, 부원 수 식은 예전과 같다',()=>{ const {n,J,S,Y}=H1206h3(); G.day=dnum(Y,1,2);
+  const W=hsfWoGen(); ok(W&&!W.q&&W.L.length===HSF_WO_N,'티오 기록 없는 해는 예전 입부 테스트 '+(W&&W.L.length)); delete W.q; delete W.mx; /* save from before 12-06h */
+  const k=G.year*12+1; J.tpP={[k+1]:['fit',0],[k-3]:['tech',0],[k+2]:['zz',0],[k+40]:['fit',1]}; G.hsq=G.hsq||{p:{},s:{},tin:null}; G.hsq.qi={y:Y-3,me:n};
+  const n0=Object.keys(amPipe().L).length, r0=__rngState(), c0=__rngCalls(); hsdMigrate(); const a=JSON.stringify([G.hsDir,G.hsq]); hsdMigrate(); ok(JSON.stringify([G.hsDir,G.hsq])===a,'멱등');
+  ok(Object.keys(amPipe().L).length===n0,'선수 수 그대로'); ok(__rngState()===r0&&__rngCalls()===c0,'난수 없음'); ok(JSON.stringify(J.tpP)===JSON.stringify({[k+1]:['fit',0]}),'잘못된 계획 정리 '+JSON.stringify(J.tpP)); ok(!G.hsq.qi,'지난 티오 기록 정리');
+  ok(hsfWoWhy(W.L[0].id)===''&&hsfWoAdmit(W.L[0].id)==='','예전 입부 테스트 그대로'); ok(hsiWoN()===null,'올해는 티오 없음');
+  for(let gr=1;gr<=3;gr++)ok(amFill(n,Y,'hs',amLvOf(n),true).filter(f=>f.gr===gr).length===AM_FN.hs[0]+AM_FN.hs[1],'예전 학년 일반 부원 '+gr);
+  ok(hsqSquadRaw(n)===Math.round(21+hsqMembers(n).length+8+((S.lv||55)-55)*.2),'부원 수 식 예전과 같음 '+hsqSquadRaw(n)); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

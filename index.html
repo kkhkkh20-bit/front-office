@@ -9850,7 +9850,16 @@ header.ibm-h>.ph-w>.av{width:76px;height:76px;border-radius:10px}
 .hsq-grp{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.hsq-grp select{min-width:0;flex:1 1 20%}
 .hsq-wrap{max-height:52vh;overflow:auto}.hsq-t td,.hsq-t th{padding:3px 6px;font-size:13px}.hsq-t select{max-width:110px}.hsq-v{font-variant-numeric:tabular-nums}
 .hsq-req{margin:0 0 6px}
-@media(max-width:700px){.hsq-grp select{flex:1 1 40%}.hsq-t th:nth-child(2),.hsq-t td:nth-child(2){display:none}.hsq-t select{max-width:88px}}
+@media(max-width:700px){.hsq-grp select{flex:1 1 40%}.hsq-t th:nth-child(3),.hsq-t td:nth-child(3){display:none}.hsq-t select{max-width:88px}} /* 12-06h3: column 2 is now 현재·잠재 stars; phones drop 역할 (3) */
+/* cafe 12-06h3: HS stars (현재 gold = HS stage, 잠재 sky = pro scale; one glyph per star so halves never split), intake list, 12-month training plan */
+.hsst{display:inline-flex;flex-direction:column;gap:1px;vertical-align:middle;line-height:1.1;flex:0 0 auto}.hsst-r{display:flex;align-items:center;gap:4px;white-space:nowrap}.hsst-r b{font-size:10px;font-weight:600;color:var(--muted);min-width:20px}
+.hst{display:inline-flex;font-size:12px;letter-spacing:0;line-height:1}.hst i{font-style:normal;color:#4a5563}.hst.cur .hst-f{color:#ffc94d}.hst.pot .hst-f{color:#6fc3ff}
+.hst.cur .hst-h{background:linear-gradient(90deg,#ffc94d 50%,#4a5563 50%);-webkit-background-clip:text;background-clip:text;color:transparent}.hst.pot .hst-h{background:linear-gradient(90deg,#6fc3ff 50%,#4a5563 50%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hsi-row{gap:8px}.hsi-nm{flex:1 1 auto;min-width:0}.hsi-b{flex:0 0 auto;display:flex;justify-content:flex-end;min-width:52px}.hsi-list{max-height:30vh;overflow:auto}.hsi-ok{margin-top:8px;flex-wrap:wrap}
+.hsq-t td.hsq-st{white-space:nowrap}
+.hsy-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.hsy-c{display:flex;flex-direction:column;gap:3px;padding:5px 6px;border:1px solid var(--line);border-radius:6px;min-width:0}.hsy-c.now{border-color:var(--acc,#4c8dff)}.hsy-c.hard{background:rgba(255,120,80,.07)}.hsy-m{font-size:12px;font-weight:600}.hsy-s{width:100%;min-width:0;font-size:12px}.hsy-x{font-size:11px}
+@media(max-width:700px){.hsy-g{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){.hsi-card h2.sec{flex-wrap:wrap}.hsi-card h2.sec small{display:block;flex-basis:100%;white-space:normal}}
 /* Full menu (owner 12-02 "공간 비효율적"): single-link groups as one icon row, tighter sub buttons */
 .menu-quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}
 .menu-q{all:unset;box-sizing:border-box;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:56px;padding:8px 4px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);font-size:12.5px;cursor:pointer;text-align:center}
@@ -22239,7 +22248,7 @@ function amYearStart(Y){ const U=amPipe(); if(U.yr!=null&&U.yr>=Y)return false;
   if(G.amL&&G.amL.y<Y){ try{ if(!G.amL.done)amSeasonEnd(G.amL); amLvDrift(G.amL); }catch(e){ console.error(e); } amFKeep(G.amL); G.amLp=amLiteRes(G.amL); delete G.amL; }
   if(U.yr!=null){ amGrowAll(); amSpecLate(); } U.yr=Y; try{ amFClean(Y); for(const a of AREA)for(const n of a.hs.concat(a.un))amFLv(n,Y,amLvOf(n),true); }catch(e){ console.error(e); } /* 부원 기록 보관·새 입학생의 학교 전력(13b_am_depth) */
   const ids0=new Set(Object.keys(U.L)); amGenCohort(Y+2,false,AM_NH()); amGenCohort(Y+3,true,AM_NC()); const idsN=Object.keys(U.L).filter(k=>!ids0.has(k));
-  try{ hsdNewYear(Y); hsdEnroll(Y); }catch(e){ console.error(e); } /* director's year roll + freshmen recruited Sep~Dec (13c_hs_dir, 13e_hs_recruit) */
+  try{ hsdNewYear(Y); hsdEnroll(Y); }catch(e){ console.error(e); } try{ hsiIntake(Y); }catch(e){ console.error(e); } /* intake quota for every high school (13i_hs_intake; only while a director runs a program) */ /* director's year roll + freshmen recruited Sep~Dec (13c_hs_dir, 13e_hs_recruit) */
   for(const id in U.L)if(U.L[id].gy<Y)delete U.L[id]; try{ famYear(Y,idsN); }catch(e){ console.error(e); } /* family ties among the new entrants (84d; off in world build, own seed) */ return true; }
 /* 처음 세계(새 게임)·예전 저장: 3년 전부터 시즌을 실제로 돌려 지금 학년까지의 기록을 만든다(그때부터 경기가 있었던 것처럼) */
 function amBoot(Y,minGy){ const U=amPipe(); if(U.yr!=null)return; const t0=Date.now(); const want=gy=>gy>=Y&&(minGy==null||gy>=minGy);
@@ -22264,8 +22273,8 @@ function amPitQ(p){ const r=p.r, be=0, b=0; return {k:PW.k0+cc(r.stf,0)*.24, bb:
 /* 일반 부원: 입학 연도(학년 묶음)마다 학교·입학 연도 시드로 늘 같게 만든다(저장 안 함). 같은 부원이 1학년부터 졸업까지 이어지고, 학년이 오를 때마다 fg만큼 낫다.
    학년마다 타자·투수 수(AM_FN). 이름·포지션·체격도 시드로 정해 학교 페이지 선수단에 그대로 보인다 */
 const AM_FN={hs:[4,3],col:[3,2]}, AM_FPOS=['C','SS','2B','CF','3B','1B','LF','RF'];
-function amFill(sch,y,lvl,lv,all,keep){ const C=AMC[lvl], nG=lvl==='hs'?3:4, mid=lvl==='hs'?2:2.5, [nb,np]=AM_FN[lvl], L=[], ageS=lvl==='hs'?18:22;
-  for(let gr=1;gr<=nG;gr++){ const ey=y-gr+1, rnd0=seededRand('amf:'+sch+':'+ey), n=(m,s)=>{ let u=0,v=0; while(!u)u=rnd0(); v=rnd0(); return m+s*Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); };
+function amFill(sch,y,lvl,lv,all,keep){ const C=AMC[lvl], nG=lvl==='hs'?3:4, mid=lvl==='hs'?2:2.5, L=[], ageS=lvl==='hs'?18:22;
+  for(let gr=1;gr<=nG;gr++){ const ey=y-gr+1, [nb,np]=hsiFN(sch,ey,lvl), rnd0=seededRand('amf:'+sch+':'+ey), /* default members per grade: fixed 4+3, or the intake quota fill (13i_hs_intake) */ n=(m,s)=>{ let u=0,v=0; while(!u)u=rnd0(); v=rnd0(); return m+s*Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); };
     const mu=C.fm+(amFLv(sch,ey,lv,keep)-55)*.13; /* 입학 때 학교 전력(13b_am_depth): 해마다 바뀌는 지금 전력에 따라 같은 사람 능력이 출렁이지 않게 */
     const mk=(isP,i)=>{ const id='f'+sch+'#'+ey+(isP?'p':'b')+i, P0=amFPers(id,ageS); const base=mu+(1-mid)*C.fg+n(0,C.fsd*.6)+(isP?C.fmp||0:0)+amFGrow(P0,gr,C.fg); /* 사람마다 성장 빠르기(사용자 11-17) */ /* fmp: 일반 부원 투수는 타자보다 처진다(학교마다 쓸 만한 투수가 적다) */ const r=isP?{stf:n(base,5),ctl:n(base,5),sta:n(base,7)}:{con:n(base,5),pow:n(base,5),eye:n(base,5),spd:n(base,6),def:n(base,5)};
       const nm=surAt(rnd0())+GN[Math.floor(rnd0()*GN.length)], ht=Math.round(n(isP?180:176,5))-(nG-gr), t=rnd0()<.2?'좌':'우', b=isP?t:rnd0()<.3?'좌':'우';
@@ -22670,7 +22679,7 @@ function hsdEqCredit(amt,why){ const J=hsDir(); if(!J)return; try{ mail(J.n,`장
 /* ---------- squad / alumni / record ---------- */
 function hsdSquad(n){ const S=(G.schools||{})[n]; if(!S)return 0; const Y=G.year; let k=0; for(const e of Object.values(amPipe().L))if(!e.c&&e.s===n){ const g=amGrade(e,Y); if(g>=1&&g<=3)k++; }
   for(const id of G.draftClass||[]){ const p=G.players[id]; if(p&&p.prospect&&!p.college&&p.school===n&&p.team==null)k++; }
-  return clamp(Math.round(21+k+8+((S.lv||55)-55)*.2),26,48); } /* game roster (21 regulars + prospects) + bench members */
+  return clamp(hsiSquadN(n,k),26,48); } /* named members + default members (21 + bench 8 before the intake quota; 12 a grade under it, 13i_hs_intake) */
 function hsdTitles(n,yrs){ let c=0; for(const h of G.amH||[])if(h.y>=G.year-yrs)for(const x of Object.values(h.ch||{}))if(x&&x[0]===n)c++; const L=G.amL; if(L&&L.y===G.year&&L.tour&&!(G.amH||[]).some(h=>h.y===G.year))for(const k in L.tour){ const T=L.tour[k]; if(T&&k!=='ct'&&T.ch===n)c++; } return c; }
 function hsdPros(n){ let c=0; for(const p of Object.values(G.players))if(p.school===n&&p.team!=null&&!p.prospect&&!p.retired)c++; return c; }
 function hsdDrafted(n,yrs){ let c=0; for(const p of Object.values(G.players))if(p.school===n&&!p.college&&p.draft&&p.draft.tid!=null&&p.draft.y>G.year-yrs)c++; return c; }
@@ -22799,13 +22808,13 @@ function hsDirDaily(o){ if(WORLD_BUILD<=0&&G.hsdPb)hsdPbDaily(); const J=hsDir()
     try{ mail(J.n,`${S.coach.name} 감독 재계약`,`1년 계약이 끝납니다. 요구 연봉 ${money(dem)}(지금 ${money(S.coach.sal||0)}). 답하지 않으면 1월 1일에 요구대로 재계약합니다.`,{kind:'경력',acts:[{l:'재계약',a:'hsdRenew',v:'1'},{l:'결별',a:'hsdRenew',v:'0'}]}); }catch(e){} }
   if(o&&o.m===12&&o.d===31)try{ hsdMsDecide(); }catch(e){ console.error(e); }
   try{ hsfDaily(o); }catch(e){ console.error(e); } } /* training plan, walk-ons, season events (13f_hs_season) */
-function hsDirLeave(why){ const J=hsDir(); if(!J)return '맡은 학교가 없습니다.'; const S=hsDirSchool(); if(S){ const P=J.prj||{}; let back=0; if(P.app&&P.app.sh)back+=P.app.sh; if(P.fund&&P.fund.got)back+=P.fund.got; back+=hsqLeaveRefund(J); /* review 12-06: unplayed practice games (13h) */ S.acct=Math.round(J.bud+back); /* review 12-05h: pending grant share and campaign money go back to the school account */
+function hsDirLeave(why){ const J=hsDir(); if(!J)return '맡은 학교가 없습니다.'; try{ hsiAuto(); }catch(e){ console.error(e); } /* an open intake choice is settled before leaving (13i) */ const S=hsDirSchool(); if(S){ const P=J.prj||{}; let back=0; if(P.app&&P.app.sh)back+=P.app.sh; if(P.fund&&P.fund.got)back+=P.fund.got; back+=hsqLeaveRefund(J); /* review 12-06: unplayed practice games (13h) */ S.acct=Math.round(J.bud+back); /* review 12-05h: pending grant share and campaign money go back to the school account */
     if((P.bld||[]).length){ const B=G.hsdPb=G.hsdPb||[]; for(const b of P.bld)if(!B.some(x=>x.n===S.n&&x.k===b.k))B.push({n:S.n,k:b.k,dd:b.dd}); } } /* funded builds carry over to the school (hsdPbDaily) */ (G.hsdHist=G.hsdHist||[]).push({n:J.n,y0:J.y0,y1:G.year,why,log:J.log.slice(-12)}); G.hsDir=null; G.hsdCand=null;
   try{ wire('아마',`${meName()||'운영 이사'}, ${J.n} 운영 이사 ${why==='pro'?'떠나 프로 구단 단장으로':'사임'}`); }catch(e){} return ''; }
 function hsDirQuit(){ return hsDirLeave('quit'); }
 /* old saves (12-01 design): indoor hall level S.fac -> facility profile, scholarship/camp fields -> new fields. Idempotent, RNG-free */
 function hsdMigrate(){ for(const S of Object.values(G.schools||{})){ if(S.fac==null)continue; const f=+S.fac||0; if(f>0){ const fc=schFac(S); if(!fc.hall)fc.hall={b:G.year}; if(f>=2&&!fc.weight)fc.weight={b:G.year}; if(f>=3&&!fc.light)fc.light={b:G.year}; } delete S.fac; }
-  const J=G.hsDir; if(!J)return; const S=(G.schools||{})[J.n];
+  try{ hsiMigrate(); }catch(e){ console.error(e); } /* 12-06h phase 3 records (13i) */ const J=G.hsDir; if(!J)return; const S=(G.schools||{})[J.n];
   if(J.sch!=null)delete J.sch; if(J.rec!=null)delete J.rec; if(J.camp!=null){ if(!J.wc&&J.camp>=G.year-1)J.wc={y:J.camp,k:'dom',pay:'bud'}; delete J.camp; }
   if(J.fee==null)J.fee=S?schFeeOf(S):45; if(J.ast==null)J.ast=2; if(J.astSal==null)J.astSal=HSD_AST0; if(J.dis==null)J.dis=30; if(!J.lg)J.lg={y:G.year,m:{}}; if(!J.prj)J.prj={bld:[],apY:{},apOk:[]}; if(!J.offs)J.offs=[]; if(!J.wv)J.wv=[]; if(!J.spm)J.spm=[];
   if(S&&S.coach&&!S.coach.sal)S.coach.sal=hsdCoachSal(S.coach.rep||50); }
@@ -22915,22 +22924,26 @@ const hsfOut=x=>x.k==='e'?(x.o.hOut||0):(x.o.amHOut||0);
 function hsfSetOut(x,day){ if(x.k==='e')x.o.hOut=Math.max(x.o.hOut||0,day); else x.o.amHOut=Math.max(x.o.amHOut||0,day); try{ _amRos=null; }catch(e){} }
 function hsfLog(t,tone){ const J=hsDir(); if(!J)return; (J.evL=J.evL||[]).unshift({d:G.day,t,tone:tone||0}); if(J.evL.length>24)J.evL.length=24; }
 /* ---------- 1st of month: record plan, hard-training injuries for last month ---------- */
-function hsfMonth(o){ const J=hsDir(); const key=o.y*12+o.m; if(J.tpk===key)return; J.tpk=key; const P=hsfPlan(); hsfRec(P.f,P.h);
+function hsfMonth(o){ const J=hsDir(); const key=o.y*12+o.m; if(J.tpk===key)return; J.tpk=key;
+  if(J.tpP){ const pl=J.tpP[key], P0=hsfPlan(); if(pl&&HSF_TP[pl[0]]){ J.tp={f:pl[0],h:pl[1]?1:0,mk:-1}; if(P0.f!==J.tp.f||P0.h!==J.tp.h)hsfLog(`연간 계획: ${o.m}월 ${HSF_TP[pl[0]].n}${pl[1]?' 고강도':''}`); } for(const x in J.tpP)if(+x<=key)delete J.tpP[x]; } /* 12-month plan (13i hsfPlanSet): applied on the 1st, mk -1 so this month can still be changed once by hand */
+  const P=hsfPlan(); hsfRec(P.f,P.h);
   const pm=o.m===1?12:o.m-1, py=o.m===1?o.y-1:o.y, R0=hsfYearRec(py), last=R0&&R0.m[pm]; if(!last||!last[1])return;
   const p=HSF_INJ*(last[0]==='fit'?.6:1), hurt=[]; for(const x of hsfMembers()){ if(hsfU('inj',J.n,x.id,key)>=p)continue; const days=21+Math.floor(hsfU('injD',J.n,x.id,key)*36); hsfSetOut(x,G.day+days); hurt.push(`${x.n}(${days}일)`); }
   if(hurt.length){ hsfLog(`고강도 훈련 부상 ${hurt.length}명`,-1); try{ mail(J.n,`고강도 훈련 부상 ${hurt.length}명`,`지난달 고강도 ${HSF_TP[last[0]].n} 훈련에서 다친 선수: ${hurt.join(', ')}. 그동안 경기에 나가지 못합니다. 강도를 보통으로 낮추면 부상 위험이 없습니다.`,{kind:'경력'}); }catch(e){} } }
 /* ---------- 입부 테스트 (walk-ons, Jan 2 ~ Feb 28) ---------- */
 function hsfWo(){ const J=hsDir(), S=hsDirSchool(); if(!J||!S)return null; const Y=G.year; return J.wo&&J.wo.y===Y?J.wo:null; }
 function hsfWoGen(){ const J=hsDir(), S=hsDirSchool(); if(!hsfOn()||!G.unemp)return null; const Y=G.year, m=dobj(G.day).m; if(J.wo&&J.wo.y===Y)return J.wo; if(m>2)return null;
-  const A=areaDef(S.area); const L=withRng(rngHash('hsfWo',J.n,Y),()=>{ const lv=draftLevelAdj(), out=[]; for(let i=0;i<HSF_WO_N+3;i++){ const e=amGenEntry(Y+2,false,lv); e.a=A.k; out.push(e); } return out; })
-    .sort((a,b)=>a.pot-b.pot||(String(a.id)<String(b.id)?-1:1)).slice(0,HSF_WO_N); /* the weaker part of the cohort tries out as walk-ons; a hidden late bloomer can be among them */
-  for(const e of L){ e.s=J.n; e.wo=1; } J.wo={y:Y,L,adm:[]}; return J.wo; }
+  const qn=hsiWoN(); if(qn===-1)return null; /* intake quota year (13i): wait for the admission choice; places = open quota places (max 3), 3 applicants a place */ const N=qn==null?HSF_WO_N:qn*HSI_WO_PER, mx=qn==null?HSF_WO_MAX:qn;
+  if(N<=0){ J.wo={y:Y,L:[],adm:[],q:1,mx:0}; return J.wo; }
+  const A=areaDef(S.area); const L=withRng(rngHash('hsfWo',J.n,Y),()=>{ const lv=draftLevelAdj(), out=[]; for(let i=0;i<N+3;i++){ const e=amGenEntry(Y+2,false,lv); e.a=A.k; out.push(e); } return out; })
+    .sort((a,b)=>a.pot-b.pot||(String(a.id)<String(b.id)?-1:1)).slice(0,N); /* the weaker part of the cohort tries out as walk-ons; a hidden late bloomer can be among them */
+  for(const e of L){ e.s=J.n; e.wo=1; } J.wo={y:Y,L,adm:[],q:qn==null?0:1,mx}; return J.wo; }
 function hsfWoEst(e){ const sd=5.5; return {v:Math.round((e.pot-(e.hidT||0)+hn('hsfWoE',e.id)*sd)*10)/10,sd}; }
 function hsfWoWhy(id){ const J=hsDir(); if(!J)return '맡은 학교가 없습니다.'; if(!G.unemp)return '프로 구단을 맡아 학교를 떠납니다.'; const W=hsfWo(); if(!W||dobj(G.day).m>2)return '입부 테스트는 1~2월에 합니다.';
-  const e=W.L.find(x=>String(x.id)===String(id)); if(!e)return '테스트를 본 학생이 아닙니다.'; if(W.adm.includes(e.id))return '이미 입부했습니다.'; if(W.adm.length>=HSF_WO_MAX)return `입부 테스트 합격은 한 해 ${HSF_WO_MAX}명까지입니다.`;
-  if(hsdSquad(J.n)>=HSF_SQ_MAX)return `부원이 정원(${HSF_SQ_MAX}명)에 찼습니다.`; return ''; }
+  const e=W.L.find(x=>String(x.id)===String(id)); if(!e)return '테스트를 본 학생이 아닙니다.'; if(W.adm.includes(e.id))return '이미 입부했습니다.'; if(W.adm.length>=(W.mx??HSF_WO_MAX))return W.q?`입부 티오의 남은 자리(${W.mx}명)를 다 채웠습니다.`:`입부 테스트 합격은 한 해 ${HSF_WO_MAX}명까지입니다.`;
+  if(!W.q&&hsdSquad(J.n)>=HSF_SQ_MAX)return `부원이 정원(${HSF_SQ_MAX}명)에 찼습니다.`; return ''; }
 function hsfWoAdmit(id){ const w=hsfWoWhy(id); if(w)return w; const J=hsDir(), W=hsfWo(), e0=W.L.find(x=>String(x.id)===String(id)); const U=amPipe(); if(U.L[e0.id])return '이미 있는 선수입니다.';
-  const e=Object.assign({},e0); delete e.wo; e.s=J.n; e.gy=G.year+2; U.L[e.id]=e; W.adm.push(e0.id); try{ _amRos=null; }catch(x){} J.log.push({y:G.year,t:`입부 테스트 ${e.n} 합격`}); return ''; }
+  const e=Object.assign({},e0); delete e.wo; e.s=J.n; e.gy=G.year+2; U.L[e.id]=e; W.adm.push(e0.id); if(W.q)hsiFill(J.n,G.year); /* the walk-on takes a default member's place (13i) */ try{ _amRos=null; }catch(x){} J.log.push({y:G.year,t:`입부 테스트 ${e.n} 합격`}); return ''; }
 /* ---------- events ---------- */
 function hsfEv(id){ const J=hsDir(); return J&&J.ev?J.ev[id]||null:null; }
 function hsfEvNew(id,o){ const J=hsDir(); J.ev=J.ev||{}; if(J.ev[id])return null; for(const k of Object.keys(J.ev))if(J.ev[k].y<G.year-1)delete J.ev[k]; return J.ev[id]=Object.assign({id,y:G.year,d:G.day,c:-1},o); }
@@ -22959,9 +22972,10 @@ function hsfIncReport(E,J,S){ hsfRep(-1); hsfDis(4); const M=hsfMembers().filter
   J.log.push({y:G.year,t:'부원 간 폭력 신고 · 징계'}); try{ wire('아마','고교 야구부 부원 간 폭력 신고… 학교 측 즉시 징계·재발 방지 교육'); }catch(e){} }
 /* daily (end of hsDirDaily) */
 function hsfDaily(o){ if(!hsfOn()||!o)return; const J=hsDir(), S=hsDirSchool(), Y=o.y;
-  if(o.d===1)hsfMonth(o);
+  if(o.d===1)hsfMonth(o); try{ hsiDaily(o); }catch(e){ console.error(e); } /* intake choice deadline (13i) */
   if(o.m<=2&&!(J.wo&&J.wo.y===Y)&&(o.m>1||o.d>=2)){ const W=hsfWoGen(); if(W){ const fr=Object.values(amPipe().L).filter(e=>!e.c&&e.s===J.n&&e.gy===Y+2);
-      try{ mail(J.n,`${Y} 입부생 점검 · 입부 테스트`,`올해 신입생 ${fr.length}명${fr.length?`: ${fr.slice(0,8).map(e=>`${e.n}(${e.P?'투수':POSK[e.pos]||e.pos})`).join(', ')}`:''}.\n입부 테스트에 ${W.L.length}명이 지원했습니다. 2월 말까지 ${HSF_WO_MAX}명 안에서 받을 수 있습니다(정원 ${HSF_SQ_MAX}명). 고교·대학 › 내 학교 › 영입.`,{kind:'경력'}); }catch(e){} } }
+      const nm=`올해 신입생 ${fr.length}명${fr.length?`: ${fr.slice(0,8).map(e=>`${e.n}(${e.P?'투수':POSK[e.pos]||e.pos})`).join(', ')}${fr.length>8?' 외':''}`:''}.`;
+      try{ mail(J.n,`${Y} 입부생 점검 · 입부 테스트`,W.q?`${nm} 입부 티오는 ${HSI_Q}명입니다.\n${W.mx?`입부 테스트에 ${W.L.length}명이 지원했습니다. 남은 자리 가운데 ${W.mx}명까지 2월 말까지 받을 수 있고, 그래도 빈 자리는 일반 입부생으로 채웁니다.`:'티오가 다 차서 입부 테스트는 열지 않습니다.'} 고교·대학 › 내 학교 › 영입.`:`${nm}\n입부 테스트에 ${W.L.length}명이 지원했습니다. 2월 말까지 ${HSF_WO_MAX}명 안에서 받을 수 있습니다(정원 ${HSF_SQ_MAX}명). 고교·대학 › 내 학교 › 영입.`,{kind:'경력'}); }catch(e){} } }
   if(o.m===2&&o.d===10&&!hsfEv('pa'+Y)){ hsfEvNew('pa'+Y,{k:'pa'}); hsfAsk('pa'+Y,'pa',`새 학년 학부모 총회입니다. 회비 월 ${J.fee}만 원, 계좌 ${money(Math.round(J.bud))}, 학부모 불만 ${J.dis}. 회계를 어떻게 알릴까요? 답하지 않으면 서면 보고로 갈음합니다.`); }
   if(o.m===2&&o.d===28){ const E=hsfEv('pa'+Y); if(E&&E.c===-1){ HSF_RES.pa(E,1,J); E.c=1; hsfLog('학부모 총회: 서면 보고'); } }
   if(o.m===3&&o.d===1){ try{ wire('아마',`${Y} 고교야구 주말리그 전반기 개막… 학업과 병행하는 주말 경기`); }catch(e){} hsfIncRoll(J,Y); }
@@ -23050,7 +23064,7 @@ function hsqMembersAll(){ if(_hsqMem&&_hsqMem.g===G&&_hsqMem.d===G.day&&_hsqMem.
   for(const n in out)out[n].sort((a,b)=>String(a.id)<String(b.id)?-1:1); _hsqMem={g:G,d:G.day,y:Y,m:out}; return out; }
 const hsqMembers=n=>hsqMembersAll()[n]||[];
 /* squad count without the 26..48 display clamp of hsdSquad (review 12-06: the clamp hid overflow) */
-function hsqSquadRaw(n){ const S=(G.schools||{})[n]; if(!S)return 99; return Math.round(21+hsqMembers(n).length+8+((S.lv||55)-55)*.2); }
+function hsqSquadRaw(n){ return hsiSquadN(n,hsqMembers(n).length); } /* 12-06h: default members follow the intake quota (13i) */
 const hsqRoom=n=>hsqSquadRaw(n)<HSQ_SQ_MAX;
 /* ---------- player state ---------- */
 function hsqInit(id){ const b=Math.round(50+hsqU('acB',id)*35); return {ac:b,acB:b,md:Math.round(50+hsqU('md',id)*20),ly:Math.round(40+hsqU('ly',id)*25),fo:''}; }
@@ -23204,6 +23218,83 @@ const hsqScoutPlus=()=>{ const J=hsDir(); return J?Math.min(3,Math.floor(hsqPx(J
 /* pro alumni count per school, memo per day (freshman appeal: 프로 동문) */
 let _hsqPro=null;
 function hsqProN(n){ if(!_hsqPro||_hsqPro.g!==G||_hsqPro.d!==G.day){ const m={}; for(const p of Object.values(G.players))if(p.school&&p.team!=null&&!p.prospect&&!p.retired)m[p.school]=(m[p.school]||0)+1; _hsqPro={g:G,d:G.day,m}; } return _hsqPro.m[n]||0; }
+/* ===== HS director phase 3 (cafe 12-06 FC서울): yearly intake quota (입부 티오), admission choice, walk-on fill, 12-month training plan, month advance =====
+   Squad size: real Korean high-school baseball clubs carry roughly 30~45 players over three grades, i.e. about 10~15 a year. Every high school takes
+   HSI_Q=12 new first-years a year (36 over three grades) plus at most HSQ_IN_MAX=3 transfers a year (13h), so a full squad is about 36~45 (cap 48).
+   Intake (Jan 1, amYearStart right after hsdEnroll), the same rule for every school while the user runs a program (hsfOn: never in world build,
+   never without a director, so a new game and saves without a director stay identical to main):
+     1. Named first-years who chose the school (pipeline entries, gy = Y+2) up to HSI_Q. Over quota: AI coaches keep their best HSI_Q
+        (pot with a hashed coach's error); the director picks by hand until Jan 15 (then the best HSI_Q by our estimate). The rest enroll at the
+        area school they value most that still has a place (hsdAppeal, never the director's school), else any school with a place.
+     2. Open places: 입부 테스트 for up to HSI_WO_MAX of them. The director sees HSI_WO_PER applicants per place (named, 13f hsfWoGen) and admits
+        until Feb 28; AI coaches' walk-ons are seeded depth members (13b), so for them steps 2 and 3 look the same.
+     3. Whatever is still open is filled with default members (amFill seeded depth members): G.hsq.fq['school#entryYear']=[batters,pitchers].
+        The fill is recomputed whenever a named first-year joins (choice, walk-on, a released recruit) before March, never after.
+   Intakes before the system ran keep the old fixed 4+3 default members (AM_FN), so nobody already in a squad is removed.
+   No main R() calls (hn / hsqU hashes only); walk-on applicants use withRng as before. */
+const HSI_Q=12, HSI_WO_MAX=3, HSI_WO_PER=3, HSI_P_N=5, HSI_CH_D=15;
+const hsiOn=()=>hsfOn()&&!!G.unemp;
+const hsiQI=()=>{ const H=G.hsq; return H&&H.qi&&H.qi.y===G.year?H.qi:null; };
+/* default (seeded) members per grade for one school and entry year: quota fill, else the old fixed numbers */
+function hsiFN(sch,ey,lvl){ if(lvl==='hs'){ const F=G.hsq&&G.hsq.fq, v=F&&F[sch+'#'+ey]; if(v)return v; } return AM_FN[lvl]; }
+/* named first-years of a school for entry year Y (pipeline; walk-ons and released recruits included) */
+function hsiNamed(n,Y){ const out=[]; for(const e of Object.values(amPipe().L))if(!e.c&&e.s===n&&e.gy===Y+2)out.push(e); return out.sort((a,b)=>String(a.id)<String(b.id)?-1:1); }
+/* default members = quota minus named first-years; pitchers first up to HSI_P_N of the grade */
+function hsiFill(n,Y){ const H=hsqStore(); H.fq=H.fq||{}; const L=hsiNamed(n,Y), g=Math.max(0,HSI_Q-L.length), nP=L.filter(e=>e.P).length, np=Math.min(g,Math.max(0,HSI_P_N-nP));
+  H.fq[n+'#'+Y]=[g-np,np]; _hsqMem=null; try{ _amRos=null; _amFE=null; }catch(e){} return H.fq[n+'#'+Y]; }
+/* squad size: named members + default members; grades from before the quota keep the old bench allowance (8 a squad, +-lv) */
+function hsiSquadN(n,named){ const S=(G.schools||{})[n]; if(!S)return 99; const Y=G.year; let g=0,old=0; for(let gr=1;gr<=3;gr++){ const v=G.hsq&&G.hsq.fq&&G.hsq.fq[n+'#'+(Y-gr+1)]; if(v)g+=v[0]+v[1]; else { g+=AM_FN.hs[0]+AM_FN.hs[1]; old++; } }
+  return Math.round(named+g+old*(8+((S.lv||55)-55)*.2)/3); }
+const hsiAiV=e=>e.pot+hn('hsiAi',e.id)*4;
+const hsiMyV=e=>{ try{ return amEstU(e,G.user).v; }catch(x){ return e.pot; } };
+/* a recruit over quota enrolls elsewhere: the area school he values most with a place this year (never the director's school) */
+function hsiDest(e,from,Y){ const SL=G.schools||{}, J=hsDir(), me=J&&J.n, A=areaDef(e.a)||areaDef((SL[from]||{}).area), room=n=>SL[n]&&n!==from&&n!==me&&hsiNamed(n,Y).length<HSI_Q;
+  let L=((A&&A.hs)||[]).filter(room).map(n=>({n,v:hsdAppeal(n,e,{}).tot+hsqU('qd',e.id,n,Y)*.6})).sort((a,b)=>b.v-a.v||(a.n<b.n?-1:1));
+  if(!L.length)L=hsqHs().filter(room).map(n=>({n,v:hsqU('qd',e.id,n,Y)})).sort((a,b)=>b.v-a.v||(a.n<b.n?-1:1)); return L.length?L[0].n:null; }
+function hsiRelease(e,from,Y){ const to=hsiDest(e,from,Y); if(!to)return null; e.s=to; e.qr=from; const J=hsDir(); if(J&&J.wv)J.wv=J.wv.filter(x=>x.id!==e.id);
+  if(G.hsq&&G.hsq.p)delete G.hsq.p[e.id]; const Q=G.hsq&&G.hsq.qi; if(Q&&Q.y===Y&&Q.fx&&Q.fx.includes(to))hsiFill(to,Y); _hsqMem=null; try{ _amRos=null; }catch(x){} return to; }
+/* Jan 1 intake, every high school (see header). Idempotent per year */
+function hsiIntake(Y){ if(!hsiOn())return null; const H=hsqStore(); if(H.qi&&H.qi.y>=Y)return null; const J=hsDir(), names=hsqHs().slice().sort();
+  const Q=H.qi={y:Y,me:J.n,ch:0,keep:[],wo:0,fx:[]};
+  for(const n of names){ if(n===J.n)continue; const L=hsiNamed(n,Y); if(L.length<=HSI_Q)continue; const s=L.slice().sort((a,b)=>hsiAiV(b)-hsiAiV(a)||(String(a.id)<String(b.id)?-1:1)); for(const e of s.slice(HSI_Q))hsiRelease(e,n,Y); }
+  for(const n of names)if(n!==J.n){ hsiFill(n,Y); Q.fx.push(n); }
+  const mine=hsiNamed(J.n,Y);
+  if(mine.length>HSI_Q){ Q.ch=1; hsiFill(J.n,Y);
+    try{ mail(J.n,`입부 티오 초과: ${mine.length}명 중 ${HSI_Q}명`,`올해 우리 학교에 오겠다는 신입생이 ${mine.length}명입니다. 입부 티오는 ${HSI_Q}명이라 ${HSI_D(Y)}까지 받을 학생을 골라야 합니다(고르지 않으면 우리 평가 상위 ${HSI_Q}명). 받지 않은 학생은 같은 권역 다른 학교로 갑니다. 고교·대학 › 내 학교 › 영입.`,{kind:'경력',imp:true,acts:[{l:'고르기',a:'hsdGo',v:'rec'}]}); }catch(e){} }
+  else hsiSettle(mine.map(e=>e.id));
+  return Q; }
+const HSI_D=Y=>`${Y}년 1월 ${HSI_CH_D}일`;
+/* the director's final list: release the rest, open walk-on places, fill */
+function hsiSettle(ids){ const Q=hsiQI(), J=hsDir(); if(!Q||!J)return; const Y=Q.y, keep=new Set(ids.map(String)); for(const e of hsiNamed(J.n,Y))if(!keep.has(String(e.id)))hsiRelease(e,J.n,Y);
+  Q.ch=0; Q.keep=hsiNamed(J.n,Y).map(e=>e.id); Q.wo=Math.max(0,Math.min(HSI_WO_MAX,HSI_Q-Q.keep.length)); hsiFill(J.n,Y); }
+function hsiWhy(){ const J=hsDir(); if(!J)return '맡은 학교가 없습니다.'; if(!G.unemp)return '프로 구단을 맡아 학교를 떠납니다.'; const Q=hsiQI(); if(!Q||Q.me!==J.n)return '올해 입부 정리는 없습니다.'; if(!Q.ch)return '입부할 학생을 이미 정했습니다.'; return ''; }
+/* toggle a pick (UI); confirm with hsiConfirm */
+function hsiPick(id){ const w=hsiWhy(); if(w)return w; const Q=hsiQI(), J=hsDir(), e=hsiNamed(J.n,Q.y).find(x=>String(x.id)===String(id)); if(!e)return '입부 희망 학생이 아닙니다.';
+  Q.pk=Q.pk||[]; const i=Q.pk.indexOf(String(e.id)); if(i>=0){ Q.pk.splice(i,1); return ''; } if(Q.pk.length>=HSI_Q)return `입부 티오는 ${HSI_Q}명입니다.`; Q.pk.push(String(e.id)); return ''; }
+function hsiConfirm(){ const w=hsiWhy(); if(w)return w; const Q=hsiQI(), J=hsDir(), L=hsiNamed(J.n,Q.y), pk=(Q.pk||[]).filter(id=>L.some(e=>String(e.id)===id)); if(!pk.length)return '받을 학생을 한 명 이상 고르세요.';
+  hsiSettle(pk); J.log.push({y:Q.y,t:`신입생 ${Q.keep.length}명 입부 확정`}); return ''; }
+/* Jan 15 or leaving the post: the picks so far, topped up with our best estimates */
+function hsiAuto(){ const Q=hsiQI(), J=hsDir(); if(!Q||!J||!Q.ch)return; const L=hsiNamed(J.n,Q.y), pk=(Q.pk||[]).filter(id=>L.some(e=>String(e.id)===id));
+  for(const e of L.slice().sort((a,b)=>hsiMyV(b)-hsiMyV(a)||(String(a.id)<String(b.id)?-1:1))){ if(pk.length>=HSI_Q)break; if(!pk.includes(String(e.id)))pk.push(String(e.id)); }
+  hsiSettle(pk); J.log.push({y:Q.y,t:`신입생 ${Q.keep.length}명 입부(자동)`}); }
+/* walk-on admits in a quota year (13f): places and applicants */
+function hsiWoN(){ const Q=hsiQI(), J=hsDir(); if(!Q||!J||Q.me!==J.n)return null; return Q.ch?-1:Q.wo; }
+function hsiDaily(o){ const Q=hsiQI(); if(!Q)return; if(Q.ch&&o.m===1&&o.d>=HSI_CH_D)hsiAuto(); }
+/* old saves (before 12-06h): RNG-free, idempotent, nobody removed. Grades enrolled before the quota keep the fixed default members (no fq entry);
+   a walk-on list already open this year keeps its old rules (no quota record for this year); stale or broken records are dropped */
+function hsiMigrate(){ const H=G.hsq; if(H){ if(H.fq&&typeof H.fq!=='object')H.fq={}; if(H.qi&&(typeof H.qi!=='object'||!(H.qi.y>=G.year-1)))delete H.qi; }
+  const J=G.hsDir; if(J&&J.tpP){ if(typeof J.tpP!=='object')J.tpP={}; else { const k0=G.year*12+dobj(G.day).m; for(const k in J.tpP){ const v=J.tpP[k]; if(+k<k0||+k>k0+11||!Array.isArray(v)||!HSF_TP[v[0]])delete J.tpP[k]; } } } }
+/* ---------- 12-month training plan: J.tpP {monthKey:[focus,hard]} for this month and the next 11; applied on the 1st (13f hsfMonth) ---------- */
+function hsfPlanMonths(){ const k0=hsfMk(), J=hsDir(), P=J&&J.tpP||{}, out=[]; let cur=hsfPlan(); for(let i=0;i<12;i++){ const k=k0+i, v=i===0?null:P[k]; if(v&&HSF_TP[v[0]])cur={f:v[0],h:v[1]?1:0}; out.push({k,y:Math.floor((k-1)/12),m:(k-1)%12+1,f:cur.f,h:cur.h,set:i===0||!!v}); } return out; }
+function hsfPlanSet(k,f,h){ const J=hsDir(); if(!J)return '맡은 학교가 없습니다.'; if(!G.unemp)return '프로 구단을 맡아 학교를 떠납니다.'; k=+k; const k0=hsfMk(); if(!(k>=k0&&k<=k0+11))return '앞으로 12개월만 정할 수 있습니다.';
+  if(k===k0)return f?hsfSetPlan(f,h):''; J.tpP=J.tpP||{}; if(!f){ delete J.tpP[k]; return ''; } if(!HSF_TP[f])return '없는 훈련 계획입니다.'; J.tpP[k]=[f,h&&f!=='bal'?1:0]; return ''; }
+/* ---------- advance to the 1st of next month: stops on a decision or an important mail (UI: A.hsMon) ---------- */
+function hsdNextM1(){ const o=dobj(G.day); return o.m===12?dnum(o.y+1,1,1):dnum(o.y,o.m+1,1); }
+const hsiNeed=m=>!!m&&!m.read&&(m.imp||m.kind==='경력'&&!!(m.acts&&m.acts.length));
+function* hsMonthSteps(T){ T=T??hsdNextM1(); const d0=G.day; let n=0; try{ while(G.day<T&&n++<62){ if(blocker())break; const sq=G.mailSeq||0, d=G.day; advance('day');
+    const nw=G.mail.filter(m=>+String(m.id).slice(1)>sq); if(G.stops.length||G.live||nw.some(hsiNeed))break; if(G.day===d)break; if(G.day<T)yield G.day; } }
+  finally{ const r=G.lastAdv||{}; G.lastAdv={from:d0,to:G.day,days:G.day-d0,w:r.w||0,l:r.l||0}; } }
+function hsAdvMonth(){ const it=hsMonthSteps(); let r; do{ r=it.next(); }while(!r.done); return G.day; }
 /* ===== 고교·대학 모든 부원이 실제 선수 (사용자 11-17 "고교리그 실제로 시즌 돌리면서 돌아가? 선수들 다 차있어? 고교마다?") =====
    예전: 학교마다 실제 추적 선수(드래프트 후보·저학년)는 0~12명(가운데 5명)이고, 나머지 약 21명은 그날 경기에만 쓰는 일반 부원(저장 안 함)이었다.
    부원은 같은 시드로 이어졌지만 개인 성장·통산 기록·관찰·지명이 없었다.
@@ -51358,7 +51449,7 @@ function render0(){if(UI.tab==='league'&&UI.lseg==='ovs'){UI.tab='overseas';UI.l
    <header class="top"><div class="gut"><div class="tbar wrap">
      ${dk?draftTop():`<div class="club${G.unemp?'':' clubbtn'}" ${G.unemp?'':'data-a="myRos" role="button" tabindex="0" title="우리 팀 현황"'}>${G.unemp?'<span class="tdi" style="display:grid;place-items:center;flex:none;line-height:1;overflow:visible">야</span>'/* '.top .club span{display:block}' beat .tdi's grid centring on the phone header, leaving the letter top-left */:`<span class="cb-logo" data-a="tab" data-v="home" role="button" tabindex="0" title="홈으로" aria-label="홈으로">${badge(G.user,30)}</span>`}<div><b>${G.unemp?`야인 · 명성 ${G.rep}`:(!wide()&&UI.tab!=='home'&&TITLE[UI.tab]?`${esc(clubPageOn()&&clubPageInfo()?clubPageInfo().name:fmSecTitle()||TITLE[UI.tab])}<i class="cb-v">▾</i>`:`<i class="cb-c${UI.tab==='home'?' cb-hm':''}">${esc(tsplit(t)[0])} </i>${esc(tsplit(t)[1])}<i class="cb-v">▾</i>`)}</b><span>${wide()?dstr(G.day):`<i class="cb-y">${dobj(G.day).y}.</i>${dsh(G.day)} ${WD[dobj(G.day).w]}`}<i class="cb-p"> · ${PERIOD[per]}</i></span></div></div>`}
      ${globalSearchHeader()}
-     ${fullOk()?`<button class="mailbtn fullbtn${fullOn()?' on':''}" data-a="fullTg" aria-label="전체 화면" title="전체 화면 켜기·끄기">${ICO.full}</button>`:''}${dk&&!UI.fromMail?`<button class="mailbtn tophelp${helpOn()?' on':''}" data-a="help" aria-label="설명 ${helpOn()?'숨기기':'보기'}" title="설명 ${helpOn()?'숨기기':'보기'}">?</button>`:''}${G.unemp?'':`<button class="mailbtn calbtn" data-a="calOpen" aria-label="캘린더" title="캘린더 · 마감과 일정">${ICO.cal}</button>`}${`<button class="mailbtn" data-a="inbox" aria-label="소식함${unread?` · 확인할 중요 소식 ${unread}건`:''}" title="소식함${unread?` · 확인할 중요 소식 ${unread}건`:''}">${ICO.mail}${unread?`<i>${unread>99?'99+':unread}</i>`:''}</button>`}${dk?draftGo():goSet(per,b)}
+     ${fullOk()?`<button class="mailbtn fullbtn${fullOn()?' on':''}" data-a="fullTg" aria-label="전체 화면" title="전체 화면 켜기·끄기">${ICO.full}</button>`:''}${dk&&!UI.fromMail?`<button class="mailbtn tophelp${helpOn()?' on':''}" data-a="help" aria-label="설명 ${helpOn()?'숨기기':'보기'}" title="설명 ${helpOn()?'숨기기':'보기'}">?</button>`:''}${G.unemp?(hsMode()?`<button class="mailbtn hsdbtn" data-a="hsdGo" data-v="sq" aria-label="우리 학교 선수단" title="우리 학교 선수단">${ICO4.f_school||'학교'}</button>`:''):`<button class="mailbtn calbtn" data-a="calOpen" aria-label="캘린더" title="캘린더 · 마감과 일정">${ICO.cal}</button>`}${`<button class="mailbtn" data-a="inbox" aria-label="소식함${unread?` · 확인할 중요 소식 ${unread}건`:''}" title="소식함${unread?` · 확인할 중요 소식 ${unread}건`:''}">${ICO.mail}${unread?`<i>${unread>99?'99+':unread}</i>`:''}</button>`}${dk?draftGo():goSet(per,b)}
    </div></div>${topBlocks(b)}</header>
    <div class="gut"><div class="wrap">
      ${dk&&!UI.fromMail?'':`<div class="subhead${!wide()&&UI.tab!=='home'&&!UI.fromMail?' notitle':''}">${UI.fromMail&&UI.tab!=='inbox'?'<button class="btn small back2ib" data-a="ibReturn">◀ 소식함으로</button>':''}<h1>${draftFocusOn()?'신인 드래프트':clubPageOn()&&clubPageInfo()?esc(clubPageInfo().name):fmSecTitle()||TITLE[UI.tab]}</h1><div class="meta">${clubPageOn()?'<span class="small muted">공개 구단 자료</span>':metaChips()}<button class="helpbtn${helpOn()?' on':''}" data-a="help" aria-label="설명 ${helpOn()?'숨기기':'보기'}" title="설명 ${helpOn()?'숨기기':'보기'}">?</button></div></div>`}
@@ -51393,13 +51484,14 @@ function goSet(per,b){ if(UI.advRun)return `<div class="goset"><button class="co
   const sub=b?nextLabel():contSub(advNextStop(per)||hint);
   const tip=G.unemp?hint:per==='season'?'같은 팀과 치르는 한 시리즈(보통 3연전)를 이어서 진행합니다. 예약한 관전 경기와 설정한 멈춤 조건에서 멈추고, 확인할 소식이 있으면 먼저 엽니다':`${hint}. 확인할 소식이 있으면 먼저 엽니다`;
   const d1=G.day+1, day=G.unemp?'':`<button class="step advday" data-a="adv" data-v="day" ${b?'disabled':''} aria-label="하루 진행" title="${esc(dmd(d1))}(${WD[dobj(d1).w]})까지 하루만 진행합니다"><span class="st-l">하루</span><span class="st-x"> 진행</span></button>`; /* 하루 진행은 한 번에 누르게 진행하기 왼쪽에 둔다(카페 11-18). 휴대폰은 자리가 없어 ▾ 메뉴에만 */
+  if(hsMode()){ const T=hsdNextM1(); return `<div class="goset"><button class="continue${!b&&ibNeedList().length?' need':''}" data-a="hsMon" ${b?'disabled':''}><span class="cl" title="${esc(`${dmd(T)}까지 진행합니다. 결정할 소식이나 중요한 소식이 오면 먼저 멈춥니다`)}"><b>다음 달 1일까지</b><i>${esc(goSub(`${dmd(T)}까지 · 소식이 오면 멈춤`))}</i></span>${ICO.ff}</button>${advMenu(per,b)}</div>`; } /* cafe 12-06h3: HS director mode advances a month at a time by default */
   return `<div class="goset">${day}<button class="continue${!b&&ibNeedList().length?' need':''}" data-a="adv" data-v="event" ${b?'disabled':''}><span class="cl" title="${esc(tip)}"><b>진행하기</b><i title="${esc(sub)}">${esc(goSub(sub))}</i></span>${ICO.ff}</button>${advMenu(per,b)}</div>`; }
 /* 기본 진행이 멈출 다음 지점: 경기가 있으면 다음 경기, 없으면 7일 안의 일정이나 7일 뒤 날짜 */
 function advNextStop(per){ if(G.unemp)return ''; const g=nextGames(1)[0]; if(g&&(per==='season'||per==='post'||g.d<=G.day+7))return `${dsh(g.d)} ${g.home?'vs':'@'} ${tshort(g.op)}`;
   const u=(upcoming()||[])[0]; return u&&u[0]<=G.day+7?`${dsh(u[0])} ${u[1]}`:`${dmd(G.day+7)}까지`; }
 /* 진행 ▾ 메뉴 항목: 지금 있는 진행 방법만(경기가 없으면 '다음 경기'·'중계 선택'은 빠진다) */
 function advMenu(per,b){ const game=!G.unemp&&(per==='season'||per==='post')&&nextGames(1).length>0, d1=G.day+1;
-  const L=[{a:'adv',v:'day',l:'하루',s:`${dmd(d1)}(${WD[dobj(d1).w]})까지`,disabled:!!b},
+  const hs=hsMode(), L=[hs&&{a:'hsMon',v:'',l:'다음 달 1일까지',s:`${dmd(hsdNextM1())}까지 · 결정할 소식이 오면 멈춤`,disabled:!!b},hs&&{a:'adv',v:'event',l:'1주일',s:'제의가 오거나 1주일이 지날 때까지',disabled:!!b},{a:'adv',v:'day',l:'하루',s:`${dmd(d1)}(${WD[dobj(d1).w]})까지`,disabled:!!b},
     game&&{a:'adv',v:'next',l:'다음 경기',s:'한 경기만 진행',disabled:!!b},
     !G.unemp&&{a:'advPick',v:'week',l:'1주일',s:`${dmd(G.day+7)}까지 · 중요한 소식이 오면 멈춤`,disabled:!!b},
     !G.unemp&&{a:'advPick',v:'mon',l:'한 달',s:`${dmd(G.day+30)}까지 · 중요한 소식이 오면 멈춤`,disabled:!!b},
@@ -51776,7 +51868,8 @@ function fmSide(unread){ const ic=i=>ICO4[i]||ICO[i]||ICO2[i]||ICO3[i]||'';
       return `<button data-a="${a==='go'||lg?'go':'tab'}" data-v="${lg?'league:stand':a==='go'?t+':'+s:t}" class="${on?'on':''}"${on?' aria-current="page"':''}>${ic(i)}<span>${esc(l)}</span>${t==='inbox'&&unread?`<i class="cnt">${unread>99?'99+':unread}</i>`:(a==='go'?subAlert(t,s):tabAlert(t))?'<i class="sdot"></i>':''}</button>`;
     }).join('')}</div>`;
   }).join('');
-  return `<aside class="fmside" aria-label="주 메뉴">${groups}</aside>`;
+  const hs=hsMode()?(()=>{ const on=UI.tab==='league'&&curSub('league')==='am'&&(UI.it||{}).amhub==='dir'&&!UI.amSch&&UI.amP==null; return `<div class="fms-g fms-hs"><button data-a="hsdGo" data-v="sq" class="${on?'on':''}"${on?' aria-current="page"':''} title="우리 학교 선수단">${ic('f_school')}<span>우리 학교</span></button></div>`; })():''; /* cafe 12-06h3: HS director's own squad one click away */
+  return `<aside class="fmside" aria-label="주 메뉴">${hs}${groups}</aside>`;
 }
 /* 뒤로·앞으로: 메뉴와 하위 탭 이동을 기억한다(최근 40개) */
 function fmKey(){ if(UI.tab==='club'&&UI.clubInspect!=null)return 'clubInspect:'+UI.clubInspect+':'+(UI.clubInspectTab||'overview'); if(typeof clubExtOn==='function'&&clubExtOn())return 'clubX|'+UI.clubExt+'|'+(UI.clubExtTab||'home'); /* overseas / school club page (16h_club_page.js) */ const t=UI.tab; return SUBS[t]?t+':'+curSub(t):t; }
@@ -61854,7 +61947,7 @@ function selApply(el,e){ const a=el.dataset.a;
   if(a&&a.startsWith('lad')&&(el.tagName==='SELECT'||el.tagName==='INPUT')&&A[a]){A[a](el.value,el,e);return;}
   if(a&&/^ul[A-Z]/.test(a)&&el.tagName==='SELECT'&&A[a]){A[a](el.value,el,e);return;} /* 유저 래더 덱 고치기(src/ui/uladder) */
   if(a==='admSort'&&el.tagName==='SELECT'&&A[a]){A[a](el.value,el,e);return;}
-  if((a==='troF'||a==='stalkT'||a==='mvF'||a==='amF'||a==='hsdF'||a==='hsqFo'||a==='hsqGF'||a==='mfFrom'||a==='secsel')&&el.tagName==='SELECT'&&A[a]){A[a](el.value,el,e);return;} /* 받은 트레이드 제안 세부 필터(권한 탭) */ /* 프런트컵 관리자 접수 목록 정렬·검색 */ /* 단장 대전 구단 만들기(src/ui/ladder) */
+  if((a==='troF'||a==='stalkT'||a==='mvF'||a==='amF'||a==='hsdF'||a==='hsqFo'||a==='hsqGF'||a==='hsfPlanM'||a==='mfFrom'||a==='secsel')&&el.tagName==='SELECT'&&A[a]){A[a](el.value,el,e);return;} /* 받은 트레이드 제안 세부 필터(권한 탭) */ /* 프런트컵 관리자 접수 목록 정렬·검색 */ /* 단장 대전 구단 만들기(src/ui/ladder) */
   if((a==='tcashR'||a==='tcashN')&&el.tagName==='INPUT'){ const lo=+el.min, hi=+el.max, v=a==='tcashN'?Math.round((+el.value||0)*10)*10:Math.round(+el.value||0); A.tcash(clamp(v,lo*(a==='tcashN'?100:1),hi*(a==='tcashN'?100:1))); return; } /* cafe 12-05 (날두날두맥도날두): trade cash by bar or typed amount in 0.1억 steps */
   if(a==='playerTab'){A.ptab(el.value);return;}
   if(a==='psY'){UI.psY=+el.value;UI.psSel=null;render();return;}
@@ -65634,7 +65727,7 @@ function amAbilCard(e){ if(!e||!e.r)return ''; let est={v:e.pot||40,sd:9}; try{ 
   const row=k=>{ const t=e.r[k]; if(t==null)return ''; const c=t+hn('amab'+k+':'+G.user+':'+Y,e.id)*sd*.6, lo=am(c-sd*.7,1), hi=am(c+sd*.7,1), gl=am(c+grow-(own?3:sd)), gh=am(c+grow+(own?3:sd)), w=x=>Math.max(1,Math.min(99,x)), one=hi-lo<=1;
     return `<div class="amab-r"><span>${esc(L[k]||k)}</span><div class="amab-bar" title="졸업 때 예상 ${gl}~${gh}"><i class="amab-grw" style="left:${w(gl)}%;width:${Math.max(1,w(gh)-w(gl))}%"></i><i class="amab-rng" style="left:${w(lo)}%;width:${Math.max(2,w(hi)-w(lo))}%"></i><i class="amab-avg" style="left:50%"></i></div><b>${amRg(lo,hi)}</b><small>${amRg(gl,gh)}</small></div>`; };
   const ov=amOvr(!!e.P,e.r)+hn('amab-ov:'+G.user+':'+Y,e.id)*sd*.5, gr=amGrade(e,Y), top=e.c?4:3;
-  const head=`<div class="amab-h"><div><span>${own?'지금 종합':'지금 종합(추정)'}</span><b>${amRg(am(ov-sd*.6,1),am(ov+sd*.6,1))}</b></div><div><span>졸업 때 예상</span><b>${amRg(am(ov+grow-(own?3:sd)),am(ov+grow+(own?3:sd)))}</b></div><div><span>잠재력 평가</span><b>${esc(amWord(e))}</b></div><div><span>${gr>top?'졸업':gr+'학년'}</span><b>${e.gy} 드래프트</b></div></div>`;
+  const head=`<div class="amab-h"><div><span>${own?'지금 종합':'지금 종합(추정)'}</span><b>${amRg(am(ov-sd*.6,1),am(ov+sd*.6,1))}</b></div><div><span>졸업 때 예상</span><b>${amRg(am(ov+grow-(own?3:sd)),am(ov+grow+(own?3:sd)))}</b></div><div><span>잠재력 평가</span><b>${esc(amWord(e))}</b></div>${e.c?'':`<div><span>별 ${hiI(HSST_TIP)}</span><b>${hsStars(e)}</b></div>`}<div><span>${gr>top?'졸업':gr+'학년'}</span><b>${e.gy} 드래프트</b></div></div>`;
   return csec(`세부 능력 <small class="muted">${e.c?'대학':'고교'} 기준 · 50 = 평균${own?' · 우리 학교(정확한 값)':''}</small> ${hiI((e.c?'대학':'고교')+' 경기 기준 척도입니다(50 = 그 무대 평균, 프로 1군 척도와 다릅니다). 파란 막대는 지금 능력, 옅은 막대와 오른쪽 작은 숫자는 졸업 때 예상입니다. 스카우트가 직접 보거나 관찰이 쌓이면 범위가 좁아지고, 졸업까지 남은 해가 많을수록 넓습니다. 세로 선은 평균(50)입니다.')}`,head+`<div class="amab"><div class="amab-r amab-k"><span></span><span></span><b>지금</b><small>졸업 때</small></div>${K.map(row).join('')}</div>`); }
 
 /* owner 12-04 ("요약정보가 허접하네"): a real summary from data already in the save (read-only, no RNG): our watch list, the best draft-year prospects, the national tournaments */
@@ -65649,6 +65742,7 @@ function amSumMid(S,y){ try{ const F=new Set(((G.amFw||{})[G.user]||[]).map(Stri
 function amSumTours(S){ if(!S||!S.tour)return ''; try{ const L=AM_TOURS().map(t=>{ const T=S.tour[t.k]; return `<tr><td>${esc(t.n)}</td><td class="small">${T&&T.ch?`우승 ${amLnkS(T.ch)}`:T?`진행 중 · ${T.cur?T.cur.filter(Boolean).length:''}개교 남음`:`${t.a[0]}월 ${t.a[1]}일 시작`}</td></tr>`; }).join('');
   return csec('전국대회',`<table class="am-lt am-sumt"><tbody>${L}</tbody></table>`); }catch(e){ return ''; } }
 /* ===== HS program director screen (아마추어 야구 › 운영 이사 / 내 학교; engine 13c_hs_dir, 13e_hs_recruit, 91b_school_rules) ===== */
+function hsMode(){ return !!(typeof G!=="undefined"&&G&&G.unemp&&typeof hsDir==="function"&&hsDir()); } /* cafe 12-06h3: the user runs a high-school program (month advance, 우리 학교 shortcut) */
 const HSD_STY_D={'엄격형':'규율·기본기. 투수를 길게 끌고 큰 경기에 강합니다.','자율형':'타자 장타력이 오르고 정확도가 조금 줄어듭니다.','데이터형':'타자 선구안이 오릅니다.','육성형':'겨울 성장이 가장 큽니다.'};
 const hsdM=v=>money(Math.round(v||0));
 function hsdOpenView(){ const hist=(G.hsdHist||[]).slice().reverse();
@@ -65717,10 +65811,10 @@ function hsdFacView(J,S){ const fc=schFac(S), P=J.prj||{bld:[]};
 function hsdRecView(J,S){ const M=hsdMs(), m=dobj(G.day).m;
   let top=''; if(!M)top=`<p class="small muted">9월 1일부터 ${esc(S.area)} 중학교 3학년 유망주를 만납니다. 12월 31일에 학교를 정하고 1월 1일 입학합니다.${J.msH?` 지난 영입: ${J.msH.y} ${J.msH.n}명.`:''}</p>`;
   else { const vl=hsdVisLeft(); const rows=M.L.slice().sort((a,b)=>hsdMsEst(b).v-hsdMsEst(a).v).map(e=>{ const est=hsdMsEst(e), T={t:amTierOf(est.v),lo:amTierOf(est.v-est.sd*.8),hi:amTierOf(est.v+est.sd*.8)}, O=M.dec?null:hsdMsOdds(e), pu=O&&O[J.n]!=null?Math.round(O[J.n]*100):null;
-      return `<div class="hsd-ms${e.dec===J.n?' on':''}"><div class="hsd-ms-n">${amAv({id:e.id,n:e.n,P:e.P})}<span><b>${esc(e.n)}</b> <span class="small muted">${e.P?'투수':POSK[e.pos]||e.pos} · ${e.ht}cm</span><br><span class="small">${T.lo===T.hi?T.t:T.lo+'~'+T.hi}</span></span></div>
+      return `<div class="hsd-ms${e.dec===J.n?' on':''}"><div class="hsd-ms-n">${amAv({id:e.id,n:e.n,P:e.P})}<span><b>${esc(e.n)}</b> <span class="small muted">${e.P?'투수':POSK[e.pos]||e.pos} · ${e.ht}cm</span><br><span class="small">${T.lo===T.hi?T.t:T.lo+'~'+T.hi}</span> ${hsStars(e)}</span></div>
         <div class="small hsd-ms-i">연고 ${esc(e.nat)}${e.rv?` · 경쟁 ${esc(e.rv)}`:''}${e.v?` · 중시: <b>${HSD_MSW[e.w]}</b>`:''}<br>같은 포지션 선배 ${hsdDepth(J.n,e,M.y)}명 · 방문 ${'●'.repeat(e.v)}${'○'.repeat(3-e.v)}${e.off?' · <span class="pill acc">감면</span>':''}</div>
         <div class="hsd-ms-b">${M.dec?`<b class="${e.dec===J.n?'good':''}">${esc(e.dec||'-')}</b>`:`<b class="num">${pu==null?'-':pu+'%'}</b><button class="btn small" data-a="hsdVisit" data-v="${e.id}"${e.v<3&&vl?'':' disabled'}>방문</button><button class="btn small" data-a="hsdWaive" data-v="${e.id}"${e.off||M.off<3?'':' disabled'}>${e.off?'감면 취소':'감면'}</button>`}</div></div>`; }).join('');
-    top=`<p class="small">이번 달 방문 <b>${vl}</b>/${HSD_VIS} · 회비 감면 ${M.off}/3 ${M.dec?'· <b>영입 끝(1월 1일 입학)</b>':'· 12월 31일 결정'}</p><div class="hsd-mss">${rows}</div>`; }
+    top=`<p class="small">이번 달 방문 <b>${vl}</b>/${HSD_VIS} · 회비 감면 ${M.off}/3 ${M.dec?'· <b>영입 끝(1월 1일 입학)</b>':'· 12월 31일 결정'} · 내년 입부 티오 <b>${HSI_Q}명</b>${hiI(`해마다 1학년 ${HSI_Q}명을 받습니다. 오겠다는 학생이 티오보다 많으면 1월에 골라야 하고, 모자라면 입부 테스트와 일반 입부생으로 채웁니다.`)}</p><div class="hsd-mss">${rows}</div>`; }
   const TL=hsdTrList(), T=J.trY&&J.trY.y===G.year?J.trY.n:0;
   const tr=`<section class="card"><h2 class="sec">전학 영입 <small class="muted">${T}/2</small> ${hiI('같은 권역에서 자기 학교 같은 포지션에 선배·동기가 많아 출전이 어려운 1·2학년. 설득 한 번에 방문 1번. 전학이 승인되면 6개월 동안 경기에 나갈 수 없습니다(창단 1년 안의 팀은 예외).')}</h2>${TL.length?TL.map(({e,est})=>`<div class="hsd-row"><span class="small"><button class="lnk" data-a="amP" data-v="${e.id}">${esc(e.n)}</button> <span class="muted">${esc(e.s)} ${amGrade(e,G.year)}학년 · ${e.P?'투수':POSK[e.pos]||e.pos}</span> · ${amTierOf(est.v)}</span><span class="row gap"><span class="small">${Math.round(hsdTrOdds(e)*100)}%</span><button class="btn small" data-a="hsdTr" data-v="${e.id}"${e.trA===G.year||T>=2||!hsdVisLeft()?' disabled':''}>설득</button></span></div>`).join(''):'<p class="small muted">대상 없음</p>'}</section>`;
   return `<div class="hsd-grid2 hsd-rec"><section class="card"><h2 class="sec">신입생 영입 ${hiI('중학교 3학년(같은 권역). 확률은 연고 학교·경쟁 학교와 견준 우리 학교 몫입니다.\n출전 기회(같은 포지션 선배 수), 학교 명성, 시설, 감독 명성, 3년 지명 실적, 학교 전력, 회비(9~12월 받은 회비 평균), 학부모 불만이 들어갑니다. 방문(선수당 3번, 한 달 '+HSD_VIS+'번)하면 오르고 그 선수가 중시하는 것을 알게 됩니다.\n회비 감면: 2학년까지 회비 절반, 한 해 3명. 금품 제공은 없습니다.')}</h2>${top}</section>${hsfWoView(J,S)}${tr}</div>`; }
@@ -65743,29 +65837,55 @@ function hsfTrainView(J,S){ const P=hsfPlan(), k=hsfMk(), locked=!!(J.tp&&J.tp.m
     ${pend.map(E=>{ const D=HSF_EVT[E.k]; return `<div class="hsf-ev"><b>${esc(D.t)}</b>${D.o.map((o,i)=>`<div class="hsd-row"><span class="small">${esc(o[0])} <span class="muted">${esc(o[1])}</span></span><button class="btn small${i===0?' primary':''}" data-a="hsfAns" data-v="${esc(E.id)}:${i}">${esc(o[0])}</button></div>`).join('')}</div>`; }).join('')}
     ${(J.evL||[]).length?`<div class="list">${J.evL.slice(0,10).map(x=>`<div class="item row between"><span class="small">${esc(x.t)}</span><span class="small muted ${x.tone>0?'good':x.tone<0?'bad':''}">${dsh(x.d)}</span></div>`).join('')}</div>`:'<p class="small muted">아직 없습니다.</p>'}
     ${G.hsfCt&&G.hsfCt.y===Y?`<p class="small">전국체전 대표 ${G.hsfCt.reps.length}개교${G.hsfCt.reps.some(x=>x.n===J.n)?' · <b>우리 학교 출전</b>':''}${G.hsfCt.w?` · 금메달 ${esc(G.hsfCt.w)}`:''}</p>`:''}</section>`;
-  return `<div class="hsd-grid2">${plan}${ev}</div>`; }
-/* 입부 테스트 + this year's freshmen (Jan~Feb, rec tab) */
-function hsfWoView(J,S){ const m=dobj(G.day).m, Y=G.year; if(m>2)return ''; const W=hsfWo(), fr=Object.values(amPipe().L).filter(e=>!e.c&&e.s===J.n&&e.gy===Y+2&&!(W&&W.adm.includes(e.id)));
+  return `<div class="hsd-grid2"><div class="hsd-col">${plan}${hsfYearPlanView(J)}</div>${ev}</div>`; }
+/* 12-month plan (13i hsfPlanSet): this month (change once by hand) and the next 11, applied on each 1st. '이어서' keeps the month before */
+function hsfYearPlanView(J){ const L=hsfPlanMonths(), opt=[['bal',0],['fit',0],['tech',0],['game',0],['fit',1],['tech',1],['game',1]], locked=!!(J.tp&&J.tp.mk===hsfMk());
+  const cell=(c,i)=>{ const sel=`<select class="am-fsel hsy-s" data-a="hsfPlanM" aria-label="${c.m}월 훈련"${i===0&&locked?' disabled':''}>${i?`<option value="${c.k}::0"${c.set?'':' selected'}>이어서</option>`:''}${opt.map(([f,h])=>`<option value="${c.k}:${f}:${h}"${c.set&&c.f===f&&c.h===h?' selected':''}>${HSF_TP[f].n}${h?' 고강도':''}</option>`).join('')}</select>`;
+    return `<div class="hsy-c${i===0?' now':''}${c.h?' hard':''}"><span class="hsy-m">${c.m===1||i===0?`<small>${c.y}</small> `:''}${c.m}월${i===0?' <small>이번 달</small>':''}</span>${sel}${!c.set?`<small class="muted hsy-x">${HSF_TP[c.f].n}${c.h?' 고강도':''}</small>`:''}</div>`; };
+  return `<section class="card hsy"><h2 class="sec">연간 훈련 계획 <small class="muted">12개월</small> ${hiI('앞으로 12개월 훈련을 미리 정해 두면 매달 1일에 그대로 바뀝니다. 이어서: 앞 달 계획을 그대로 씁니다.\n그달이 되어도 한 번은 손으로 바꿀 수 있습니다(위 버튼 또는 이번 달 칸). 고강도는 다음 달 1일 부상 위험이 있습니다.\n다른 학교 감독들은 지금처럼 균형 훈련을 합니다.')}</h2><div class="hsy-g">${L.map(cell).join('')}</div></section>`; }
+/* ---------- stars for high-school players (cafe 12-06h FC서울): two rows, 현재 = 고교 무대 기준 (the amateur ability card's scale: 50 = HS average),
+   잠재 = 프로 기준 (the game's pro star table POT_ST, scout estimate). Half-star steps rounded down; the rest is grey. Display only ---------- */
+const HSST_TIP='현재(금색): 고교 무대 기준입니다. 고교 평균이 별 2개 남짓, 고교 최상위가 별 5개.\n잠재(하늘색): 프로에 가서 클 수 있는 정도를 프로 선수와 같은 별 기준으로 본 추정입니다.\n기준이 달라 고교에서 잘하는 선수도 잠재 별이 적을 수 있습니다. 반 칸이 안 되는 몫은 회색입니다.';
+function hsStarRow(n,cls){ n=Math.max(0,Math.min(5,Math.floor((+n||0)*2)/2)); let h=''; for(let i=0;i<5;i++)h+=`<i class="hst-${n-i>=1?'f':n-i>=.5?'h':'e'}">★</i>`; return `<span class="hst ${cls}" aria-label="${cls==='cur'?'현재':'잠재'} 별 ${n}개">${h}</span>`; }
+const hsCurSt=v=>Math.floor(clamp((v-20)/16,.5,5)*2)/2;
+/* x: pipeline entry, walk-on, middle-schooler, or senior prospect (G.players) */
+function hsStarN(x){ const J=hsDir(), C=AMC.hs, Y=G.year; let ovr, pot, sd=0;
+  if(x&&x.id!=null&&G.players[x.id]===x){ const own=J&&x.school===J.n; ovr=amOvr(!!x.isP,amSimR(x)); let v=x.pot; try{ const E=amEstP(x,G.user); if(E&&isFinite(E.v)){ v=E.v; sd=E.sd||0; } }catch(e){} if(own)sd=Math.min(sd,3); pot=v; if(!own)ovr+=hn('hsst:'+Y,x.id)*Math.max(1,sd*.3); }
+  else { const E=x.wo?hsfWoEst(x):x.nat!=null?hsdMsEst(x):(()=>{ try{ return amEstU(x,G.user); }catch(e){ return {v:x.pot,sd:6}; } })(); pot=E.v; sd=E.sd||6; ovr=amOvr(!!x.P,x.r); if(!(J&&x.s===J.n&&!x.nat)&&!x.wo)ovr+=hn('hsst:'+Y,x.id)*Math.max(1.2,sd*.5)*.6; }
+  const gr=x.gy!=null&&!x.c?amGrade(x,Y):3, pen=gr<3&&C.yg?Math.pow(3-gr,C.ygp||1)*C.yg:0; /* same 'now' as the ability card (younger grades lack game experience) */
+  return {cur:hsCurSt(50+(ovr-C.m)*C.s-pen),pot:potStarN(pot)}; }
+function hsStars(x){ let N; try{ N=hsStarN(x); }catch(e){ return ''; } return `<span class="hsst" data-tip="${esc(HSST_TIP)}" title="${esc(HSST_TIP)}"><span class="hsst-r"><b>현재</b>${hsStarRow(N.cur,'cur')}</span><span class="hsst-r"><b>잠재</b>${hsStarRow(N.pot,'pot')}</span></span>`; }
+/* 입부 (Jan~Feb, rec tab): intake quota (13i), the admission choice, 입부 테스트, this year's first-years */
+function hsfWoView(J,S){ const m=dobj(G.day).m, Y=G.year; if(m>2)return ''; const W=hsfWo(), Q=hsiQI(), q=!!(Q&&Q.me===J.n);
+  const pos=e=>e.P?'투수':POSK[e.pos]||e.pos;
   const est=e=>{ const x=e.wo?hsfWoEst(e):amEstU(e,G.user); const sd=x.sd||6; const lo=amTierOf(x.v-sd*.8), hi=amTierOf(x.v+sd*.8); return lo===hi?lo:lo+'~'+hi; };
-  const row=(e,b)=>`<div class="hsd-row"><span class="small">${esc(e.n)} <span class="muted">${e.P?'투수':POSK[e.pos]||e.pos} · ${e.ht}cm</span> · ${est(e)}</span>${b||''}</div>`;
-  const wo=W?W.L.map(e=>{ const done=W.adm.includes(e.id), w=done?'':hsfWoWhy(e.id); return row(e,done?'<span class="pill acc">입부</span>':`<button class="btn small" data-a="hsfAdmit" data-v="${e.id}"${w?` disabled title="${esc(w)}"`:''}>입부</button>`); }).join(''):'<p class="small muted">1월 2일에 입부 테스트 지원자가 나옵니다.</p>';
-  return `<section class="card"><h2 class="sec">입부생 점검 · 입부 테스트 <small class="muted">${W?W.adm.length:0}/${HSF_WO_MAX} · 부원 ${hsdSquad(J.n)}/${HSF_SQ_MAX}</small> ${hiI('신입생: 9~12월 영입으로 온 1학년(어림 평가). 입부 테스트: 같은 권역에서 일반 입부를 원한 학생들. 대부분 평범하지만 늦게 크는 학생이 섞여 있을 수 있습니다. 2월 말까지 한 해 '+HSF_WO_MAX+'명. 부원이 늘면 회비 수입과 식비·대회비가 함께 늘고, 같은 포지션 선배가 많아 다음 영입의 출전 기회 매력이 줄어듭니다.')}</h2>
-    <h4 class="hsd-sub">올해 신입생 ${fr.length}명</h4>${fr.length?fr.map(e=>row(e)).join(''):'<p class="small muted">없음</p>'}
-    <h4 class="hsd-sub">입부 테스트</h4>${wo}</section>`; }
+  const row=(e,b)=>`<div class="hsd-row hsi-row"><span class="small hsi-nm"><b>${esc(e.n)}</b> <span class="muted">${pos(e)} · ${e.ht}cm</span><br><span class="muted">${est(e)}</span></span>${hsStars(e)}<span class="hsi-b">${b||''}</span></div>`;
+  const help=hiI(`입부 티오: 해마다 1학년 ${HSI_Q}명(세 학년 ${HSI_Q*3}명). 전학은 따로 한 해 ${HSQ_IN_MAX}명까지라 부원은 대개 ${HSI_Q*3}~${HSI_Q*3+HSQ_IN_MAX*3}명입니다.\n1) 영입으로 오겠다는 신입생이 티오보다 많으면 1월 ${HSI_CH_D}일까지 받을 학생을 고릅니다(고르지 않으면 우리 평가 상위 ${HSI_Q}명). 받지 않은 학생은 같은 권역 다른 학교로 갑니다.\n2) 남은 자리 가운데 ${HSI_WO_MAX}명까지 입부 테스트(자리마다 지원자 ${HSI_WO_PER}명)로 2월 말까지 받습니다.\n3) 그래도 빈 자리는 일반 입부생으로 채웁니다.\n다른 학교도 같은 티오로 받습니다.`);
+  if(q&&Q.ch){ const pk=Q.pk||[], L=hsiNamed(J.n,Y).sort((a,b)=>hsiMyV(b)-hsiMyV(a));
+    return `<section class="card hsi-card"><h2 class="sec">입부 정리 <small class="muted">고른 학생 ${pk.length}/${HSI_Q}</small> ${help}</h2>
+      <p class="small">우리 학교에 오겠다는 신입생이 <b>${L.length}명</b>, 입부 티오는 <b>${HSI_Q}명</b>입니다. ${HSI_D(Y)}까지 고르세요. 고르지 않은 학생은 같은 권역 다른 학교로 갑니다.</p>
+      <div class="hsi-list">${L.map(e=>{ const on=pk.includes(String(e.id)); return row(e,`<button class="btn small${on?' primary':''}" data-a="hsiPick" data-v="${e.id}" aria-pressed="${on}"${!on&&pk.length>=HSI_Q?' disabled':''}>${on?'입부':'고르기'}</button>`); }).join('')}</div>
+      <div class="row gap hsi-ok"><button class="btn primary" data-a="hsiOk"${pk.length?'':' disabled'}>입부 확정 (${pk.length}명)</button><span class="small muted">확정하면 남은 자리로 입부 테스트를 엽니다.</span></div></section>`; }
+  const fr=hsiNamed(J.n,Y).filter(e=>!(W&&W.adm.includes(e.id))), fq=G.hsq&&G.hsq.fq&&G.hsq.fq[J.n+'#'+Y], fill=fq?fq[0]+fq[1]:null, mx=W?(W.mx??HSF_WO_MAX):q?Q.wo:HSF_WO_MAX;
+  const wo=W?(W.L.length?W.L.map(e=>{ const done=W.adm.includes(e.id), w=done?'':hsfWoWhy(e.id); return row(e,done?'<span class="pill acc">입부</span>':`<button class="btn small" data-a="hsfAdmit" data-v="${e.id}"${w?` disabled title="${esc(w)}"`:''}>입부</button>`); }).join(''):'<p class="small muted">티오가 다 차서 올해는 입부 테스트를 열지 않습니다.</p>'):'<p class="small muted">1월 2일에 입부 테스트 지원자가 나옵니다.</p>';
+  const head=q?`입부 티오 ${HSI_Q} · 신입생 ${fr.length} · 테스트 ${W?W.adm.length:0}/${mx} · 일반 입부 ${fill??'-'}`:`${W?W.adm.length:0}/${HSF_WO_MAX} · 부원 ${hsdSquad(J.n)}/${HSF_SQ_MAX}`;
+  return `<section class="card hsi-card"><h2 class="sec">입부생 점검 · 입부 테스트 <small class="muted">${head}</small> ${q?help:hiI('신입생: 9~12월 영입으로 온 1학년(어림 평가). 입부 테스트: 같은 권역에서 일반 입부를 원한 학생들. 대부분 평범하지만 늦게 크는 학생이 섞여 있을 수 있습니다. 2월 말까지 한 해 '+HSF_WO_MAX+'명. 올해는 입부 티오가 적용되기 전에 신입생을 받아 예전 방식입니다. 내년부터 해마다 1학년 '+HSI_Q+'명(입부 티오)으로 받습니다.')}</h2>
+    <h4 class="hsd-sub">올해 신입생 ${fr.length}명</h4><div class="hsi-list">${fr.length?fr.map(e=>row(e)).join(''):'<p class="small muted">없음</p>'}</div>
+    <h4 class="hsd-sub">입부 테스트${W&&W.q&&W.mx?` <small class="muted">${W.mx}자리 · 지원 ${W.L.length}명</small>`:''}</h4><div class="hsi-list">${wo}</div>${q&&fill!=null?`<p class="small muted">빈 자리 ${fill}명은 일반 입부생(학교 부원)으로 채웁니다. 입부 테스트로 받을수록 줄어듭니다.</p>`:''}</section>`; }
 /* ---------- squad tab (13h_hs_squad, phase 2): 학업·기분·충성, personal/group training, 면담, transfer requests ---------- */
 function hsqBar(v,lo){ return `<span class="hsq-v ${v<lo?'bad':v>=70?'good':''}">${v}</span>`; }
 function hsqSquadView(J,S){ const M=hsfMembers(), role=hsqRoles(J.n,M), tl=hsqTalkLeft(), tk=J.tk&&J.tk.k===hsfMk()?J.tk.ids:[];
   const foSel=(id,cur)=>`<select class="am-fsel hsq-fo" data-a="hsqFo" aria-label="개인 훈련">${Object.entries(HSQ_FO).map(([k,f])=>`<option value="${esc(String(id))}:${k}"${cur===k?' selected':''}>${f.n}</option>`).join('')}</select>`;
   const grp=`<div class="hsq-grp">${Object.entries(HSQ_GRP).map(([g,l])=>`<select class="am-fsel" data-a="hsqGF" aria-label="${l} 전원 훈련"><option value="">${l} 전원…</option>${Object.entries(HSQ_FO).map(([k,f])=>`<option value="${g}:${k}">${f.n}</option>`).join('')}</select>`).join('')}</div>`;
   const rows=M.slice().sort((a,b)=>(hsqGrp(a)<hsqGrp(b)?-1:hsqGrp(a)>hsqGrp(b)?1:0)||hsqOvr(b)-hsqOvr(a)).map(x=>{ const s=hsqPeek(x.id), out=hsfOut(x)>G.day, ban=out&&(s.ban||0)>G.day, tr=x.k==='e'&&x.o.trO&&x.o.trO>G.day;
-    return `<tr><td style="text-align:left"><b>${esc(x.n)}</b> <span class="small muted">${hsqGr(x)}학년 ${hsqIsP(x)?'투수':POSK[x.o.pos]||x.o.pos}</span>${ban?' <span class="pill bad">출전 정지</span>':out?' <span class="pill bad">출전 불가</span>':tr?' <span class="pill">전학 대기</span>':''}</td><td>${role[x.id]?'주전':'후보'}</td><td class="num">${hsqBar(s.ac,HSQ_AC_MIN+5)}</td><td class="num">${hsqBar(s.md,40)}</td><td class="num">${hsqBar(s.ly,40)}</td><td>${foSel(x.id,s.fo||'')}</td><td><button class="btn small" data-a="hsqTalk" data-v="${esc(String(x.id))}"${tl&&!tk.includes(String(x.id))?'':' disabled'}>면담</button></td></tr>`; }).join('');
+    return `<tr><td style="text-align:left"><b>${esc(x.n)}</b> <span class="small muted">${hsqGr(x)}학년 ${hsqIsP(x)?'투수':POSK[x.o.pos]||x.o.pos}</span>${ban?' <span class="pill bad">출전 정지</span>':out?' <span class="pill bad">출전 불가</span>':tr?' <span class="pill">전학 대기</span>':''}</td><td class="hsq-st">${hsStars(x.o)}</td><td>${role[x.id]?'주전':'후보'}</td><td class="num">${hsqBar(s.ac,HSQ_AC_MIN+5)}</td><td class="num">${hsqBar(s.md,40)}</td><td class="num">${hsqBar(s.ly,40)}</td><td>${foSel(x.id,s.fo||'')}</td><td><button class="btn small" data-a="hsqTalk" data-v="${esc(String(x.id))}"${tl&&!tk.includes(String(x.id))?'':' disabled'}>면담</button></td></tr>`; }).join('');
   const req=(J.tro||[]).filter(r=>r.st===-1).map(r=>{ const s=hsqPeek(r.id); return `<div class="hsd-row"><span class="small"><b>전출 요청</b> ${esc(r.n)} → ${esc(r.to)} <span class="muted">${r.why==='fam'?'가족 이사':'출전 기회'} · 설득 ${Math.round(hsqTroP(s,r.why)*100)}% · ~${dmd(r.d+HSQ_REQ_DAYS)}</span></span><span class="row gap"><button class="btn small primary" data-a="hsqTro" data-v="${esc(r.id)}:1">면담·설득</button><button class="btn small" data-a="hsqTro" data-v="${esc(r.id)}:0">보내 주기</button></span></div>`; })
     .concat((J.tri||[]).filter(r=>r.st===-1).map(r=>`<div class="hsd-row"><span class="small"><b>전입 문의</b> ${esc(r.n)} <span class="muted">${esc(r.from)}${r.fam?' · 가족 이사':''} · ~${dmd(r.d+HSQ_REQ_DAYS)}</span></span><span class="row gap"><button class="btn small primary" data-a="hsqTri" data-v="${esc(r.id)}:1">받기</button><button class="btn small" data-a="hsqTri" data-v="${esc(r.id)}:0">거절</button></span></div>`)).join('');
   const I=HSQ_IN_MAX-hsqInLeft(J.n), done=(J.tro||[]).concat(J.tri||[]).filter(r=>r.st!==-1).slice(-4).reverse().map(r=>`${esc(r.n)} ${r.from?(r.st===1?'전입':'전입 안 함'):(r.st===1?'잔류':'전출')}`).join(' · ');
   return `<section class="card"><h2 class="sec">부원 관리 <small class="muted">면담 ${tl}/${HSQ_TALK} · 전입 ${I}/${HSQ_IN_MAX} · 정원 ${hsqSquadRaw(J.n)}/${HSQ_SQ_MAX}</small> ${hiI('학업: 최저학력 '+HSQ_AC_MIN+' 아래면 학기 말(6월 30일·12월 31일) 점검에서 대회 출전이 막힙니다(1학기 8월 말까지, 2학기 3월 말까지). 휴식 훈련으로도 줄지 않습니다. 고강도 훈련·개인 강화·친선경기가 깎고 학업 병행·보충 수업이 올립니다.\n기분: 주전이면 오르고 후보면 내려갑니다. 휴식이 올리고 고강도·피로가 깎습니다.\n충성: 기분이 좋으면 오르고 나쁘면 내려갑니다. 기분·충성이 낮은 1·2학년 후보는 전학을 요청할 수 있습니다(드물게 가족 이사).\n개인 훈련은 매달 1일 반영되고 성장은 1월 1일 겨울 성장에 들어갑니다(3학년 후보 선수는 학업·기분만).\n면담: 한 달 '+HSQ_TALK+'번, 선수당 한 번(기분 +8, 충성 +3).\n전입: 같은 권역 학교에서 출전이 막힌 1·2학년이 문의합니다(다른 권역은 가족 이사만). 받으면 6개월 동안 공식 경기에 못 나가고, 한 번 전학한 선수는 다시 전학하지 않습니다. 전입은 설득 영입을 합쳐 한 해 '+HSQ_IN_MAX+'명, 정원 '+HSQ_SQ_MAX+'명까지입니다.\n다른 학교도 같은 규칙(훈련·학업·면담·친선경기·전학)으로 움직입니다.')}</h2>
     ${req?`<div class="hsq-req">${req}</div>`:''}${done?`<p class="small muted">최근: ${done}</p>`:''}
     ${grp}
-    ${M.length?`<div class="tblwrap hsq-wrap"><table class="tbl hsq-t"><thead><tr><th style="text-align:left">선수</th><th>역할</th><th>학업</th><th>기분</th><th>충성</th><th>개인 훈련</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="small muted">이름 있는 부원이 없습니다.</p>'}</section>`; }
+    ${M.length?`<div class="tblwrap hsq-wrap"><table class="tbl hsq-t"><thead><tr><th style="text-align:left">선수</th><th>현재·잠재 ${hiI(HSST_TIP)}</th><th>역할</th><th>학업</th><th>기분</th><th>충성</th><th>개인 훈련</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="small muted">이름 있는 부원이 없습니다.</p>'}</section>`; }
 /* ---------- schedule tab: fixed official tournaments + practice games ---------- */
 function hsqSchedView(J,S){ const O=hsqPgOpp(), L=hsqPgList().slice().sort((a,b)=>a.d-b.d), up=L.filter(g=>!g.res), past=L.filter(g=>g.res).reverse().slice(0,8), nx=hsqPgDay(), fat=Math.round((hsqProg(J.n).fat)||0), px=hsqPx(J.n,G.year);
   const off=`<section class="card"><h2 class="sec">공식 일정 <small class="muted">고정</small></h2><div class="list">
@@ -65841,6 +65961,10 @@ Object.assign(A,{
   hsqPg(v){ const e=hsqPgBook(v); toast(e||'친선경기를 잡았습니다.'); save(); render(); },
   hsqPgX(v){ const e=hsqPgCancel(String(v)); toast(e||'친선경기를 취소했습니다. 경비를 돌려받았습니다.'); save(); render(); },
   hsfAdmit(v){ const e=hsfWoAdmit(v); toast(e||'입부를 허락했습니다.'); save(); render(); },
+  hsiPick(v){ const e=hsiPick(v); if(e)toast(e); save(); render(); },
+  hsiOk(){ const e=hsiConfirm(); toast(e||'입부할 신입생을 확정했습니다.'); save(); render(); },
+  hsfPlanM(v){ const [k,f,h]=String(v).split(':'); const e=hsfPlanSet(+k,f,+h); if(e)toast(e); save(); render(); },
+  hsMon(){ if(UI.advRun){ A.advStop(); return; } if(!hsDir())return A.adv('event'); const T=hsdNextM1(), d0=G.day; return advRunStart(hsMonthSteps(T),paused=>{ const stp=!G.live&&G.stops.length>0; if(stp){ closeSheets(); stopsOpen(); } save(); render(); if(!paused&&G.day<T)toast(`${dmd(G.day)}에 멈췄습니다. 확인할 소식이 있습니다.`); else if(!paused&&G.day>d0)toast(`${dmd(G.day)}입니다.`); }); },
   hsfAns(v){ const s=String(v), i=s.lastIndexOf(':'); const e=hsfAns(s.slice(0,i),s.slice(i+1)); toast(e||'정했습니다.'); save(); render(); },
   lcalHb(v){ const e=lcalHbAns(v); toast(e||(String(v)==='1'?'현충일 호국보훈 유니폼을 준비합니다.':'평소 유니폼으로 치릅니다.')); save(); render(); }
 });
@@ -66531,10 +66655,11 @@ function amOverview(p,rp){
   const fact=(l,v)=>`<div class="pf-fact"><span>${l}</span><b>${v}</b></div>`;
   const ph=!!(p.img||(G.cimg&&G.cimg[cimgKey(p)]))||typeof face6Idx==='function'&&(face6Idx(p)!=null||face17Idx(p)!=null||amIdx(p)!=null)&&!!face6Src(p);
   const cur=SS.cur?(SS.cur.lo!=null?`${SS.cur.mid}<small class="pf-rg-s">${SS.cur.lo}~${SS.cur.hi}</small>`:SS.cur.mid):'?';
-  const pot=rp.ofp!=null?potStars(potTierP(rp,p).st):'<span class="muted">관찰 후 판단</span>';
+  const hsx=!p.college&&typeof hsStarN==='function'?(()=>{ try{ return hsStarN(p); }catch(e){ return null; } })():null; /* cafe 12-06h3: HS seniors: 현재 on the HS-stage scale (gold), 잠재 on the pro scale (sky), one glyph per star */
+  const pot=rp.ofp!=null?(hsx?hsStarRow(potTierP(rp,p).st,'pot'):potStars(potTierP(rp,p).st)):'<span class="muted">관찰 후 판단</span>';
   const card=`<section class="card pf-fmcard am-fmcard${ph?' ph':''}"><div class="pf-fm-face">${avImg(p,true)}${p.school?`<span class="pf-fm-team" title="${esc(p.school)}">${schBadge(p.school,22)}</span>`:''}${cimgBtns(cimgKey(p))}</div>
     <div class="pf-fm-name"><b>${esc(p.name)} <button class="pe-b" data-a="pEditOpen" data-v="${p.id}" title="이름·얼굴 바꾸기">고치기</button></b><span>${esc(posLabel(p))} · ${pAgeHtml(p)} · ${esc(hand(p))}</span><span class="am-grade">${esc(p.school||'-')} · ${amGradeTxt(p)}</span></div>
-    <div class="pf-fm-key"><div><span>현재 능력 추정</span><b class="pf-fm-pot">${currentAbilityStars(rp)}</b><b class="pf-current-score" style="color:${rp.cur!=null?rcol(rp.cur):'var(--muted)'}">${cur}</b><small>스카우트 추정</small></div><div><span>잠재력 추정</span><b class="pf-fm-pot">${pot}</b></div></div></section>`;
+    <div class="pf-fm-key"><div><span>현재 능력 추정${hsx?' <small>고교 무대</small>':''}</span><b class="pf-fm-pot">${hsx?hsStarRow(hsx.cur,'cur'):currentAbilityStars(rp)}</b><b class="pf-current-score" style="color:${rp.cur!=null?rcol(rp.cur):'var(--muted)'}">${cur}</b><small>스카우트 추정</small></div><div><span>잠재력 추정${hsx?' <small>프로 기준</small>':''}</span><b class="pf-fm-pot">${pot}</b></div></div></section>`;
   const sc=bestScout(p.region,p);
   const prof=`<section class="card am-prof"><h3>아마추어 프로필</h3>${fact('학교',`${schBadge(p.school,16)}${esc(p.school||'-')}`)}${fact('학년',`${amGradeTxt(p)} · 드래프트 대상`)}${fact('체격',`${p.ht||'-'}cm · ${p.wt||'-'}kg`)}${fact(p.isP?'최고 구속':'1루 도달',p.isP?`${amVmax(p)}km/h <small class="muted">아마 대회</small>`:`${p.amRun||runOf(p)}초`)}${fact('언론 순위',`${p.press||'-'}위`)}${fact('의료 기록',p.amInj?esc(p.amInj):'특이 사항 없음')}${fact('지역',esc(p.region||'-'))}${fact('경기 관찰',esc(amObsTxt(p)))}${sc&&sc.skill>=3?fact('면담 평가',esc(mentalSum(p))):''}</section>`;
   /* Ranged bars: band = estimate range, line = middle value, tick = 1군 average (63). */
@@ -67640,6 +67765,13 @@ Object.assign(A,{
    - 게임 화면에 들어왔을 때 아직 안 본 패치가 있으면 한 번 띄운다(본 기록은 이 기기의 브라우저에만 남는다).
    - 처음 화면과 게임 설정에서 언제든 다시 볼 수 있다 */
 const PATCH=[
+  {id:'2026-12-06-hs-director-p3',d:'12월 6일',t:'고교 운영 이사: 입부 티오·연간 훈련 계획·한 달 진행',items:[
+    '고교마다 해마다 1학년을 12명씩 받습니다(입부 티오). 영입으로 오겠다는 신입생이 티오보다 많으면 1월 15일까지 받을 학생을 직접 고르고, 모자라면 입부 테스트(자리마다 지원자 3명)로 채운 뒤 남은 자리는 일반 입부생으로 채웁니다. 다른 학교도 같은 티오로 받습니다.',
+    '\'훈련·행사\' 탭에 연간 훈련 계획이 생겼습니다. 앞으로 12개월 훈련을 미리 정해 두면 매달 1일에 그대로 바뀌고, 그달에도 한 번은 손으로 바꿀 수 있습니다.',
+    '고교 운영 이사일 때 진행 버튼이 \'다음 달 1일까지\'가 됩니다. 결정할 소식이나 중요한 소식이 오면 먼저 멈춥니다.',
+    '고교 선수에게 현재(금색, 고교 무대 기준)와 잠재(하늘색, 프로 기준) 별이 따로 나옵니다. 부원 표·영입·입부 테스트·선수 화면에서 볼 수 있습니다.',
+    '왼쪽 메뉴(휴대폰은 위 아이콘)에 \'우리 학교\'가 생겨 내 학교 선수단으로 바로 갑니다.'
+  ]},
   {id:'2026-12-06-hs-director-p2',d:'12월 6일',t:'고교 운영 이사: 부원 관리·전학·친선경기',items:[
     '내 학교에 \'부원\' 탭이 생겼습니다. 부원마다 학업·기분·충성이 있고, 개인 훈련(개인 강화·학업 병행·휴식·회복)을 선수별이나 포지션 전원으로 정합니다. 강하게 훈련하면 성장과 부상 위험이 함께 오르고 학업이 떨어집니다.',
     '학업이 기준에 못 미치면 학기 말(6월 말·12월 말) 점검에서 대회 출전이 막힙니다. 한 달 여섯 번 면담으로 기분과 충성을 올릴 수 있습니다.',

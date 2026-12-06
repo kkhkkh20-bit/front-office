@@ -41,22 +41,26 @@ const hsfOut=x=>x.k==='e'?(x.o.hOut||0):(x.o.amHOut||0);
 function hsfSetOut(x,day){ if(x.k==='e')x.o.hOut=Math.max(x.o.hOut||0,day); else x.o.amHOut=Math.max(x.o.amHOut||0,day); try{ _amRos=null; }catch(e){} }
 function hsfLog(t,tone){ const J=hsDir(); if(!J)return; (J.evL=J.evL||[]).unshift({d:G.day,t,tone:tone||0}); if(J.evL.length>24)J.evL.length=24; }
 /* ---------- 1st of month: record plan, hard-training injuries for last month ---------- */
-function hsfMonth(o){ const J=hsDir(); const key=o.y*12+o.m; if(J.tpk===key)return; J.tpk=key; const P=hsfPlan(); hsfRec(P.f,P.h);
+function hsfMonth(o){ const J=hsDir(); const key=o.y*12+o.m; if(J.tpk===key)return; J.tpk=key;
+  if(J.tpP){ const pl=J.tpP[key], P0=hsfPlan(); if(pl&&HSF_TP[pl[0]]){ J.tp={f:pl[0],h:pl[1]?1:0,mk:-1}; if(P0.f!==J.tp.f||P0.h!==J.tp.h)hsfLog(`연간 계획: ${o.m}월 ${HSF_TP[pl[0]].n}${pl[1]?' 고강도':''}`); } for(const x in J.tpP)if(+x<=key)delete J.tpP[x]; } /* 12-month plan (13i hsfPlanSet): applied on the 1st, mk -1 so this month can still be changed once by hand */
+  const P=hsfPlan(); hsfRec(P.f,P.h);
   const pm=o.m===1?12:o.m-1, py=o.m===1?o.y-1:o.y, R0=hsfYearRec(py), last=R0&&R0.m[pm]; if(!last||!last[1])return;
   const p=HSF_INJ*(last[0]==='fit'?.6:1), hurt=[]; for(const x of hsfMembers()){ if(hsfU('inj',J.n,x.id,key)>=p)continue; const days=21+Math.floor(hsfU('injD',J.n,x.id,key)*36); hsfSetOut(x,G.day+days); hurt.push(`${x.n}(${days}일)`); }
   if(hurt.length){ hsfLog(`고강도 훈련 부상 ${hurt.length}명`,-1); try{ mail(J.n,`고강도 훈련 부상 ${hurt.length}명`,`지난달 고강도 ${HSF_TP[last[0]].n} 훈련에서 다친 선수: ${hurt.join(', ')}. 그동안 경기에 나가지 못합니다. 강도를 보통으로 낮추면 부상 위험이 없습니다.`,{kind:'경력'}); }catch(e){} } }
 /* ---------- 입부 테스트 (walk-ons, Jan 2 ~ Feb 28) ---------- */
 function hsfWo(){ const J=hsDir(), S=hsDirSchool(); if(!J||!S)return null; const Y=G.year; return J.wo&&J.wo.y===Y?J.wo:null; }
 function hsfWoGen(){ const J=hsDir(), S=hsDirSchool(); if(!hsfOn()||!G.unemp)return null; const Y=G.year, m=dobj(G.day).m; if(J.wo&&J.wo.y===Y)return J.wo; if(m>2)return null;
-  const A=areaDef(S.area); const L=withRng(rngHash('hsfWo',J.n,Y),()=>{ const lv=draftLevelAdj(), out=[]; for(let i=0;i<HSF_WO_N+3;i++){ const e=amGenEntry(Y+2,false,lv); e.a=A.k; out.push(e); } return out; })
-    .sort((a,b)=>a.pot-b.pot||(String(a.id)<String(b.id)?-1:1)).slice(0,HSF_WO_N); /* the weaker part of the cohort tries out as walk-ons; a hidden late bloomer can be among them */
-  for(const e of L){ e.s=J.n; e.wo=1; } J.wo={y:Y,L,adm:[]}; return J.wo; }
+  const qn=hsiWoN(); if(qn===-1)return null; /* intake quota year (13i): wait for the admission choice; places = open quota places (max 3), 3 applicants a place */ const N=qn==null?HSF_WO_N:qn*HSI_WO_PER, mx=qn==null?HSF_WO_MAX:qn;
+  if(N<=0){ J.wo={y:Y,L:[],adm:[],q:1,mx:0}; return J.wo; }
+  const A=areaDef(S.area); const L=withRng(rngHash('hsfWo',J.n,Y),()=>{ const lv=draftLevelAdj(), out=[]; for(let i=0;i<N+3;i++){ const e=amGenEntry(Y+2,false,lv); e.a=A.k; out.push(e); } return out; })
+    .sort((a,b)=>a.pot-b.pot||(String(a.id)<String(b.id)?-1:1)).slice(0,N); /* the weaker part of the cohort tries out as walk-ons; a hidden late bloomer can be among them */
+  for(const e of L){ e.s=J.n; e.wo=1; } J.wo={y:Y,L,adm:[],q:qn==null?0:1,mx}; return J.wo; }
 function hsfWoEst(e){ const sd=5.5; return {v:Math.round((e.pot-(e.hidT||0)+hn('hsfWoE',e.id)*sd)*10)/10,sd}; }
 function hsfWoWhy(id){ const J=hsDir(); if(!J)return '맡은 학교가 없습니다.'; if(!G.unemp)return '프로 구단을 맡아 학교를 떠납니다.'; const W=hsfWo(); if(!W||dobj(G.day).m>2)return '입부 테스트는 1~2월에 합니다.';
-  const e=W.L.find(x=>String(x.id)===String(id)); if(!e)return '테스트를 본 학생이 아닙니다.'; if(W.adm.includes(e.id))return '이미 입부했습니다.'; if(W.adm.length>=HSF_WO_MAX)return `입부 테스트 합격은 한 해 ${HSF_WO_MAX}명까지입니다.`;
-  if(hsdSquad(J.n)>=HSF_SQ_MAX)return `부원이 정원(${HSF_SQ_MAX}명)에 찼습니다.`; return ''; }
+  const e=W.L.find(x=>String(x.id)===String(id)); if(!e)return '테스트를 본 학생이 아닙니다.'; if(W.adm.includes(e.id))return '이미 입부했습니다.'; if(W.adm.length>=(W.mx??HSF_WO_MAX))return W.q?`입부 티오의 남은 자리(${W.mx}명)를 다 채웠습니다.`:`입부 테스트 합격은 한 해 ${HSF_WO_MAX}명까지입니다.`;
+  if(!W.q&&hsdSquad(J.n)>=HSF_SQ_MAX)return `부원이 정원(${HSF_SQ_MAX}명)에 찼습니다.`; return ''; }
 function hsfWoAdmit(id){ const w=hsfWoWhy(id); if(w)return w; const J=hsDir(), W=hsfWo(), e0=W.L.find(x=>String(x.id)===String(id)); const U=amPipe(); if(U.L[e0.id])return '이미 있는 선수입니다.';
-  const e=Object.assign({},e0); delete e.wo; e.s=J.n; e.gy=G.year+2; U.L[e.id]=e; W.adm.push(e0.id); try{ _amRos=null; }catch(x){} J.log.push({y:G.year,t:`입부 테스트 ${e.n} 합격`}); return ''; }
+  const e=Object.assign({},e0); delete e.wo; e.s=J.n; e.gy=G.year+2; U.L[e.id]=e; W.adm.push(e0.id); if(W.q)hsiFill(J.n,G.year); /* the walk-on takes a default member's place (13i) */ try{ _amRos=null; }catch(x){} J.log.push({y:G.year,t:`입부 테스트 ${e.n} 합격`}); return ''; }
 /* ---------- events ---------- */
 function hsfEv(id){ const J=hsDir(); return J&&J.ev?J.ev[id]||null:null; }
 function hsfEvNew(id,o){ const J=hsDir(); J.ev=J.ev||{}; if(J.ev[id])return null; for(const k of Object.keys(J.ev))if(J.ev[k].y<G.year-1)delete J.ev[k]; return J.ev[id]=Object.assign({id,y:G.year,d:G.day,c:-1},o); }
@@ -85,9 +89,10 @@ function hsfIncReport(E,J,S){ hsfRep(-1); hsfDis(4); const M=hsfMembers().filter
   J.log.push({y:G.year,t:'부원 간 폭력 신고 · 징계'}); try{ wire('아마','고교 야구부 부원 간 폭력 신고… 학교 측 즉시 징계·재발 방지 교육'); }catch(e){} }
 /* daily (end of hsDirDaily) */
 function hsfDaily(o){ if(!hsfOn()||!o)return; const J=hsDir(), S=hsDirSchool(), Y=o.y;
-  if(o.d===1)hsfMonth(o);
+  if(o.d===1)hsfMonth(o); try{ hsiDaily(o); }catch(e){ console.error(e); } /* intake choice deadline (13i) */
   if(o.m<=2&&!(J.wo&&J.wo.y===Y)&&(o.m>1||o.d>=2)){ const W=hsfWoGen(); if(W){ const fr=Object.values(amPipe().L).filter(e=>!e.c&&e.s===J.n&&e.gy===Y+2);
-      try{ mail(J.n,`${Y} 입부생 점검 · 입부 테스트`,`올해 신입생 ${fr.length}명${fr.length?`: ${fr.slice(0,8).map(e=>`${e.n}(${e.P?'투수':POSK[e.pos]||e.pos})`).join(', ')}`:''}.\n입부 테스트에 ${W.L.length}명이 지원했습니다. 2월 말까지 ${HSF_WO_MAX}명 안에서 받을 수 있습니다(정원 ${HSF_SQ_MAX}명). 고교·대학 › 내 학교 › 영입.`,{kind:'경력'}); }catch(e){} } }
+      const nm=`올해 신입생 ${fr.length}명${fr.length?`: ${fr.slice(0,8).map(e=>`${e.n}(${e.P?'투수':POSK[e.pos]||e.pos})`).join(', ')}${fr.length>8?' 외':''}`:''}.`;
+      try{ mail(J.n,`${Y} 입부생 점검 · 입부 테스트`,W.q?`${nm} 입부 티오는 ${HSI_Q}명입니다.\n${W.mx?`입부 테스트에 ${W.L.length}명이 지원했습니다. 남은 자리 가운데 ${W.mx}명까지 2월 말까지 받을 수 있고, 그래도 빈 자리는 일반 입부생으로 채웁니다.`:'티오가 다 차서 입부 테스트는 열지 않습니다.'} 고교·대학 › 내 학교 › 영입.`:`${nm}\n입부 테스트에 ${W.L.length}명이 지원했습니다. 2월 말까지 ${HSF_WO_MAX}명 안에서 받을 수 있습니다(정원 ${HSF_SQ_MAX}명). 고교·대학 › 내 학교 › 영입.`,{kind:'경력'}); }catch(e){} } }
   if(o.m===2&&o.d===10&&!hsfEv('pa'+Y)){ hsfEvNew('pa'+Y,{k:'pa'}); hsfAsk('pa'+Y,'pa',`새 학년 학부모 총회입니다. 회비 월 ${J.fee}만 원, 계좌 ${money(Math.round(J.bud))}, 학부모 불만 ${J.dis}. 회계를 어떻게 알릴까요? 답하지 않으면 서면 보고로 갈음합니다.`); }
   if(o.m===2&&o.d===28){ const E=hsfEv('pa'+Y); if(E&&E.c===-1){ HSF_RES.pa(E,1,J); E.c=1; hsfLog('학부모 총회: 서면 보고'); } }
   if(o.m===3&&o.d===1){ try{ wire('아마',`${Y} 고교야구 주말리그 전반기 개막… 학업과 병행하는 주말 경기`); }catch(e){} hsfIncRoll(J,Y); }

@@ -42,7 +42,7 @@ function hsqMembersAll(){ if(_hsqMem&&_hsqMem.g===G&&_hsqMem.d===G.day&&_hsqMem.
   for(const n in out)out[n].sort((a,b)=>String(a.id)<String(b.id)?-1:1); _hsqMem={g:G,d:G.day,y:Y,m:out}; return out; }
 const hsqMembers=n=>hsqMembersAll()[n]||[];
 /* squad count without the 26..48 display clamp of hsdSquad (review 12-06: the clamp hid overflow) */
-function hsqSquadRaw(n){ const S=(G.schools||{})[n]; if(!S)return 99; return Math.round(21+hsqMembers(n).length+8+((S.lv||55)-55)*.2); }
+function hsqSquadRaw(n){ return hsiSquadN(n,hsqMembers(n).length); } /* 12-06h: default members follow the intake quota (13i) */
 const hsqRoom=n=>hsqSquadRaw(n)<HSQ_SQ_MAX;
 /* ---------- player state ---------- */
 function hsqInit(id){ const b=Math.round(50+hsqU('acB',id)*35); return {ac:b,acB:b,md:Math.round(50+hsqU('md',id)*20),ly:Math.round(40+hsqU('ly',id)*25),fo:''}; }
