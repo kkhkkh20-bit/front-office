@@ -16071,6 +16071,41 @@ T('[12-06d 왕조 연봉] 다년계약 요구의 우승 프리미엄은 한 번�
     X={expFA:500,disc:1,yadj:1,mood:1,lim:800,fut:0}; ok(extDemandAll(pa,3,G.user)===550,'상한 아래 요구에 프리미엄이 빠짐 '+extDemandAll(pa,3,G.user));
     ok(!/winAskMul/.test(aiExtNeg.toString())&&aiExtNeg.toString().includes('extDemandW('),'AI 다년계약이 같은 식을 쓰지 않음');
   } finally { extParts=S.extParts; winAskMul=S.winAskMul; hasAgent=S.hasAgent; relWantMul=S.relWantMul; agExtTestMarket=S.agExtTestMarket; extFloor=S.extFloor; } });
+T('[12-06o 운영 내역] 운영비 내역(항목별)의 합이 운영비 사용액과 같고, 올해 예산 기록·결산 기록에 항목이 남는다(RNG 없음) [운영] [재정] [예산]',()=>{ fresh(); const r=b3Of(G.user); ok(r,'준비: 올해 예산');
+  const c0=__rngCalls(); G.spend.etc=(G.spend.etc||0)+300; G.spend.trC=(G.spend.trC||0)+120; G.spend.opsP=(G.spend.opsP||0)+40; G.spend.devRef=(G.spend.devRef||0)+15;
+  const P=b3OpsParts(), s=P.reduce((a,x)=>a+x[1],0), u=b3OpsNow(G.user); ok(Math.abs(s-u)<=P.length,'내역 합 '+s+' / 사용 '+u); ok(__rngCalls()===c0,'RNG 없음');
+  delete team(G.user).b3; const r2=b3Of(G.user); ok(r2&&r2.oL&&Object.keys(r2.oL).length>3,'올해 예산 기록에 편성 때 항목 '+JSON.stringify(r2&&r2.oL));
+  const x=b3Snap()[G.user]; ok(x&&x.oL&&x.oP&&x.oP.base===Math.round(b3OpsBase(G.user,r2)),'결산 스냅샷에 항목·예산 구성 '+JSON.stringify(x&&x.oP)); });
+T('[12-06o 운영 신구장] 신구장 분담금(시설 투자)은 운영비에서 나가지 않는다(AI 운영비와 같게): 예산을 정한 뒤 착공해도 운영비가 그대로 · 옛 세이브의 운영비 기준에 들어간 분담금은 한 번만 뺀다(RNG 없음) [운영] [재정] [예산]',()=>{ fresh(); const U=G.user, r=b3Of(U); ok(r&&r.nsx===0,'준비: 올해 예산(새 기록 표시)');
+  const S=stadOf(U), P0=S.proj, o0=b3Left(U,'o'), c0=__rngCalls();
+  try{ S.proj={stage:'build',k:'mid',cap:21000,cost:9000,paid:0,done:G.day+900}; ok(newStadDue(U)===3000,'준비: 분담금 '+newStadDue(U));
+    ok(budget().exp.some(x=>x[0]==='신구장 분담금'&&x[1]===3000),'재정 전망(현금)에는 분담금이 그대로');
+    ok(Math.abs(b3Left(U,'o')-o0)<=1,'착공해도 운영비 남음 그대로 '+b3Left(U,'o')+'/'+o0); ok(!b3OpsParts().some(x=>x[0]==='신구장 분담금'),'운영비 내역에 분담금 없음');
+    S.proj.paid=3000; delete r.nsx; const base=r.oMe; r.oMe=base+3000; b3Daily(); ok(r.oMe===base&&r.nsx===3000,'옛 기준에서 분담금 한 번 뺌 '+r.oMe+'/'+base); b3Daily(); ok(r.oMe===base,'두 번 빼지 않음');
+    delete r.nsx; S.proj.paid=0; r.src='new'; b3Daily(); ok(r.oMe===base&&r.nsx===0,'결산 뒤 착공(기준에 없던 분담금)은 빼지 않음');
+    ok(__rngCalls()===c0,'RNG 없음'); } finally { S.proj=P0; } });
+T('[12-06o 운영 절약 우승] 돈을 더 쓰지 않는 구단은 운영비가 모자라지 않는다: 편성 때 고정비가 기준에 들어 있고, 대출 이자(금융 비용)는 운영비 밖, 프로모션 데이는 제 수입으로 비용을 메운다(수입이 비용보다 적으면 그 차이만) · 옛 기준의 대출 이자는 한 번만 뺀다(RNG 없음) [운영] [재정] [예산]',()=>{ fresh(); const U=G.user, t=team(U), r=b3Of(U); ok(r&&r.lix===0,'준비: 올해 예산');
+  const c0=__rngCalls(), o0=b3Left(U,'o'); ok(o0>=0&&Math.abs(o0-r.D)<=Math.max(300,r.D*.2),'추가 지출 없으면 재량 여유만큼 남음 '+o0+' / D '+r.D);
+  const L0=t.loans, P0=G.sea.promo&&G.sea.promo[U];
+  try{ t.loans=[{id:991,src:'bank',amt:10000,bal:10000,rate:.05,n:3,y1:G.year+1,from:G.day,d:G.day+1,y:G.year,accI:0}];
+    ok(budget().exp.some(x=>x[0]==='대출 이자'&&x[1]>0),'재정 전망(현금)에는 대출 이자 그대로'); ok(Math.abs(b3Left(U,'o')-o0)<=1,'대출 이자는 운영비 밖 '+b3Left(U,'o')+'/'+o0);
+    G.sea.promo=G.sea.promo||{}; G.sea.promo[U]={cost:500,inc:800,bk:{}}; ok(Math.abs(b3Left(U,'o')-o0)<=1,'수입이 비용보다 큰 프로모션은 운영비 그대로 '+b3Left(U,'o'));
+    G.sea.promo[U]={cost:500,inc:200,bk:{}}; ok(Math.abs(b3Left(U,'o')-(o0-300))<=1,'수입이 모자란 만큼만 운영비 '+b3Left(U,'o')+'/'+(o0-300));
+    G.sea.promo[U]={cost:0,inc:0,bk:{}}; t.loans[0].d=r.d; const base=r.oMe, li=Math.round(10000*.05*Math.max(0,finYearEnd()-G.day)/365); r.oMe=base+li; delete r.lix; b3Daily(); ok(r.oMe===base&&r.lix===li,'옛 기준의 대출 이자 한 번 뺌 '+r.oMe+'/'+base+' '+r.lix); b3Daily(); ok(r.oMe===base,'두 번 빼지 않음');
+    ok(__rngCalls()===c0,'RNG 없음'); } finally { t.loans=L0; if(!t.loans)delete t.loans; if(G.sea.promo){ if(P0)G.sea.promo[U]=P0; else delete G.sea.promo[U]; } } });
+T('[12-06o 운영 공정성] 운영비 규칙은 사용자·AI 구단이 같다: 일회성 지출은 둘 다 그만큼 줄고, 대출 이자·신구장 분담금은 둘 다 운영비 밖, 재량 여유 식이 같다(RNG 없음) [운영] [재정] [예산]',()=>{ fresh(); const U=G.user, ai=G.teams.find(t=>t.id!==U&&!t.indie); const ru=b3Of(U), ra=b3Of(ai.id); ok(ru&&ra,'준비'); const c0=__rngCalls();
+  const u0=b3Left(U,'o'), a0=b3Left(ai.id,'o'); ledger(U,'etc',300); ledger(ai.id,'etc',300,{me:false}); ok(Math.abs(b3Left(U,'o')-(u0-300))<=1&&Math.abs(b3Left(ai.id,'o')-(a0-300))<=1,'일회성 지출 같은 크기 '+[b3Left(U,'o')-u0,b3Left(ai.id,'o')-a0]);
+  const u1=b3Left(U,'o'), a1=b3Left(ai.id,'o'), S1=stadOf(U), S2=stadOf(ai.id), p1=S1.proj, p2=S2.proj, l1=team(U).loans, l2=ai.loans;
+  try{ for(const [S,t] of [[S1,team(U)],[S2,ai]]){ S.proj={stage:'build',k:'mid',cap:21000,cost:9000,paid:0,done:G.day+900}; t.loans=[{id:992,src:'bank',amt:10000,bal:10000,rate:.05,n:3,y1:G.year+1,from:G.day,d:G.day+1,y:G.year,accI:0}]; }
+    ok(Math.abs(b3Left(U,'o')-u1)<=1&&Math.abs(b3Left(ai.id,'o')-a1)<=1,'분담금·대출 이자 둘 다 운영비 밖 '+[b3Left(U,'o')-u1,b3Left(ai.id,'o')-a1]); } finally { S1.proj=p1; S2.proj=p2; team(U).loans=l1; ai.loans=l2; if(!l1)delete team(U).loans; if(!l2)delete ai.loans; }
+  const dOf=(T,EI)=>T>0?Math.min(clamp(Math.round(T*B3_OPS_R),Math.round(B3_OPS_MIN*EI),Math.round(B3_OPS_MAX*EI)),Math.round(T*.3)):null; const EI=ecoIdx(ru.fy);
+  if(ru.T>0)ok(ru.D===dOf(ru.T,EI),'사용자 재량 여유 식 '+ru.D+'/'+dOf(ru.T,EI)); if(ra.T>0)ok(ra.D===dOf(ra.T,EI),'AI 재량 여유 식 '+ra.D+'/'+dOf(ra.T,EI)); ok(__rngCalls()===c0,'RNG 없음'); });
+T('[12-06o 운영 누적 없음] 운영비 초과는 다음 해로 불어나지 않는다: 모기업 구단은 모기업이 메워 다음 해 운영비를 깎지 않고(사용자·AI 같게), 남은 운영비만 40% 이월, 대출 이자는 운영비에 쌓이지 않는다(RNG 없음) [운영] [재정] [예산]',()=>{ fresh(); const c0=__rngCalls();
+  for(const t of [team(G.user),G.teams.find(x=>x.id!==G.user&&!x.indie)]){ const y=G.year, tr=t.trust; delete t.b3n; const x={s:{a:0,u:0,left:0},p:{a:0,u:0,left:0},o:{a:5000,u:8000,left:-3000},mo:0};
+    const n=b3Settle(t,y,{[t.id]:x}); ok(n&&n.cutO===0&&n.covO===3000,(t.id===G.user?'사용자':'AI')+' 초과는 모기업이 메움 '+JSON.stringify(n));
+    const N=t.b3n||t.b3; ok(!N||!(N.cutO>0),'다음 해 운영비 삭감 없음'); delete t.b3n; t.trust=tr;
+    const n2=b3Settle(t,y,{[t.id]:{...x,o:{a:5000,u:4000,left:1000}}}); ok(n2.carry===400&&n2.cutO===0,'남은 1000의 40%만 이월 '+JSON.stringify(n2)); delete t.b3n; t.trust=tr; }
+  ok(B3_CAPEX_L['대출 이자']&&B3_CAPEX_L['신구장 분담금'],'금융·공사 비용은 운영비 밖'); ok(__rngCalls()===c0,'RNG 없음'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
