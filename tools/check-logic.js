@@ -15936,6 +15936,27 @@ T('[12-06r 외국인 구단 지정 영구결번] AI도 같은 외국인 기준�
 T('[카페 12-06 50-50 클럽] 홈런·도루 모두 50 이상이면 50-50, 60이면 60-60, 70이면 70-70 기록을 남기고 40-40을 겹쳐 남기지 않는다',()=>{ fresh(); const y=G.year; const bs=Object.values(G.players).filter(p=>p.team!=null&&!p.isP).slice(0,4); const set=(p,hr,sb)=>{ p.hist=(p.hist||[]).filter(h=>h.y!==y); p.hist.push({y,lvl:'1군',t:p.team,g:140,pa:600,ab:520,h:170,d:30,tr:3,hr,rbi:120,bb:60,so:90,sb,cs:5}); };
   set(bs[0],71,70); set(bs[1],55,52); set(bs[2],45,41); set(bs[3],63,61); const n0=(G.feats||[]).length; featSeason(y); const F=(G.feats||[]).slice(n0); const of=p=>pFeats(p).filter(x=>x.y===y).map(x=>x.k);
   ok(of(bs[0]).includes('s7070')&&!of(bs[0]).includes('s4040'),'71-70은 70-70 '+JSON.stringify(of(bs[0]))); ok(of(bs[1]).includes('s5050'),'55-52는 50-50 '+JSON.stringify(of(bs[1]))); ok(of(bs[2]).includes('s4040'),'45-41은 40-40'); ok(of(bs[3]).includes('s6060'),'63-61은 60-60'); });
+T('[검수5 12-06 중립 구장] 홈 구단이 없는 경기(올스타전·국가대표)도 공인구 반발이 낮은 해에 담장 2루타에서 멈추지 않고 끝까지 치르며, 정규 경기의 주 난수 흐름은 그대로다 [검수5-1206]',()=>{ fresh();
+  const t0=G.teams[0].id, t1=G.teams[1].id; lgrInit().y[G.year]={ball:.5,zone:0,fcap:1}; let err='', n=0;
+  for(let i=0;i<8;i++){ try{ const g=withRng(rngHash('rev5neutral',i),()=>simGame(G.day,null,null,false,{sides:{h:gameSide(t0,G.day),a:gameSide(t1,G.day)},pitchRecords:false})); if(g&&g.score&&Number.isFinite(g.score.h+g.score.a))n++; }catch(e){ err=err||e.message; } }
+  ok(!err,'중립 경기 오류: '+err); ok(n===8,'끝난 중립 경기 '+n+'/8');
+  const src=__src1122('src/engine/matches/06_game.js'); ok(src.includes("PARK!=null?parkHRDir(PARK,side):(x=>x<.6?'pull':x<.88?'mid':'oppo')(R())"),'담장 2루타 방향이 홈 구단 없을 때 난수 한 번(parkHRDir와 같은 수)으로 정해지지 않음'); });
+T('[검수5 12-06 이도류 아마 기록] 반대쪽을 고른 투타겸업 선수의 아마 통산 줄은 그 기록이 속한 쪽(투수/타자) 화면에만 보인다. 예전 저장의 다른 형식 기록은 그대로 보인다 [검수5-1206]',()=>{
+  const fits=new Function(__w1202Src('src/ui/players/39_player_sheet.js',['amRowFits'])+';return amRowFits;')();
+  const bat={g:78,pa:377,ab:330,h:121,bb:47,so:39}, pit={g:30,gs:20,outs:300,bf:400,h:80,so:120,er:30};
+  ok(!fits({isP:true,am:bat}),'타자 아마 기록이 투수 화면에 보임(NaN)'); ok(fits({isP:false,am:bat}),'타자 아마 기록이 타자 화면에서 빠짐');
+  ok(!fits({isP:false,am:pit}),'투수 아마 기록이 타자 화면에 보임'); ok(fits({isP:true,am:pit}),'투수 아마 기록이 투수 화면에서 빠짐');
+  ok(fits({isP:true,am:{g:3,h:1}})&&fits({isP:false,am:{g:3,h:1}}),'형식을 알 수 없는 예전 기록이 사라짐'); ok(!fits({isP:true,am:null})&&!fits({isP:false}),'아마 기록이 없는데 줄을 만듦'); });
+T('[검수5 12-06 영입 집중 속도] 스카우트 추천 등급의 우리 기준선은 한 번 그릴 때(같은 depth) 부상 복귀 명단·건강한 라인업을 한 번만 만들고, 결과는 줄마다 새로 만들 때와 같으며 저장·주 난수를 바꾸지 않는다 [검수5-1206]',()=>{ fresh();
+  const src=__w1202Src('src/ui/staff/33g_rec_focus.js',['rfHealthyDepth','rfBackSoon','_rfCtx','rfLineCtx','rfOurLine']); let scans=0;
+  const X={G,depth,ovr,dv,isSPr,POSK,milServing}, K=Object.keys(X);
+  const mk=cache=>new Function('cnt',...K,src.replace('const rfBackSoon=()=>','const rfBackSoon=()=>cnt()||')+(cache?'':';rfLineCtx=()=>({g:G,day:G.day,back:rfBackSoon(),dh:undefined});')+';return rfOurLine;')(()=>{ scans++; return false; },...K.map(k=>X[k]));
+  const mine=Object.values(G.players).filter(p=>p.team===G.user&&!p.ys); const D=depth(G.user); const reg=D.ln.SS||D.ln.CF||Object.values(D.ln)[0]; reg.injOut=20; const sp=D.sp[0]; if(sp)sp.injOut=15;
+  const E=[{P:true,ro:'SP'},{P:true,ro:'RP'},...['C','1B','2B','3B','SS','LF','CF','RF','DH'].map(ps=>({P:false,ps}))];
+  const before=JSON.stringify(G), r0=__rngCalls(); const D0=depth(G.user);
+  const Fa=mk(true), Fb=mk(false); scans=0; const a=E.map(e=>Fa(e,D0)); const sa=scans; scans=0; const b=E.map(e=>Fb(e,D0)); const sb=scans;
+  ok(JSON.stringify(a)===JSON.stringify(b),'기억한 기준선이 줄마다 만든 값과 다름'); ok(sa===1&&sb===E.length,'부상 복귀 명단을 줄마다 다시 만듦 '+sa+'/'+sb);
+  ok(JSON.stringify(G)===before&&__rngCalls()===r0,'기준선 계산이 저장이나 주 난수를 바꿈'); ok(mine.length>0,'선수 없음'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

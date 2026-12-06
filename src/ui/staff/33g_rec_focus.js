@@ -4,9 +4,13 @@
 /* lineup as if those regulars were healthy: injOut is zeroed only while depth() reads it, then restored (pure view, no RNG) */
 function rfHealthyDepth(back){ const keep=back.map(p=>[p,p.injOut]); for(const [p] of keep)p.injOut=0; try{ return depth(G.user); }finally{ for(const [p,v] of keep)p.injOut=v; } }
 const rfBackSoon=()=>Object.values(G.players).filter(p=>p.team===G.user&&p.injOut>0&&p.injOut<=60&&!p.ys&&!milServing(p));
-function rfOurLine(e,d0){ const d=d0||depth(G.user), v=p=>p?dv(ovr(p)):null, srt=L=>L.map(v).filter(x=>x!=null).sort((a,b)=>b-a); const back=rfBackSoon();
+/* review5 12-06 perf: the injured-regulars list and the healthy lineup are the same for every row of one draw (the caller hands the same depth D0 to each row);
+   they were rebuilt per row (a full player scan + a depth() per batter row, ~1/3 of the scout centre draw). Kept per D0 object only (a new draw makes a new D0). */
+const _rfCtx=new WeakMap();
+function rfLineCtx(d0){ const c=d0&&_rfCtx.get(d0); if(c&&c.g===G&&c.day===G.day)return c; const back=rfBackSoon(), o={g:G,day:G.day,back,dh:undefined}; if(d0)_rfCtx.set(d0,o); return o; }
+function rfOurLine(e,d0){ const d=d0||depth(G.user), v=p=>p?dv(ovr(p)):null, srt=L=>L.map(v).filter(x=>x!=null).sort((a,b)=>b-a); const C=rfLineCtx(d0), back=C.back;
   if(e.P){ if(e.ro==='SP'){ const S=srt([...d.sp,...back.filter(p=>p.isP&&isSPr(p))]); return {A:S[0]!=null?S[0]+3:null,B:S[1],C:S[3],who:`선발진 1선발 ${S[0]??'?'}`,ref:S}; } const P=srt([...d.pen,...back.filter(p=>p.isP&&!isSPr(p))]); return {A:P[0]!=null?P[0]+2:null,B:P[1],C:P[4],who:`불펜 마무리 ${P[0]??'?'}`,ref:P}; }
-  const k=e.ps==='DH'?'DH':e.ps, s0=d.ln[k]||d.ln.DH, dh=back.some(p=>!p.isP)?rfHealthyDepth(back):null, s1=dh?(dh.ln[k]||dh.ln.DH):null, hurt=s1&&back.includes(s1)?s1:null, s=hurt&&(!s0||ovr(hurt)>ovr(s0))?hurt:s0, bv=srt(d.bench.filter(p=>p.pos===e.ps)); const sv=v(s);
+  const k=e.ps==='DH'?'DH':e.ps, s0=d.ln[k]||d.ln.DH, dh=C.dh!==undefined?C.dh:(C.dh=back.some(p=>!p.isP)?rfHealthyDepth(back):null), s1=dh?(dh.ln[k]||dh.ln.DH):null, hurt=s1&&back.includes(s1)?s1:null, s=hurt&&(!s0||ovr(hurt)>ovr(s0))?hurt:s0, bv=srt(d.bench.filter(p=>p.pos===e.ps)); const sv=v(s);
   return {A:sv!=null?sv+3:null,B:sv!=null?sv-2:null,C:bv[0]??(sv!=null?sv-6:null),who:`${POSK[k]||k} ${s?s.name:'없음'}(${sv??'?'})${s&&s===hurt?' · 부상 복귀 예정':''}`}; }
 function rfGrade(e,S,D){ if(!S||!S.overall)return {g:'?',t:'능력 미확인',c:'muted'}; const mid=(S.overall.lo+S.overall.hi)/2, L=rfOurLine(e,D);
   const g=L.A!=null&&mid>=L.A?'A':L.B!=null&&mid>=L.B?'B':L.C!=null&&mid>=L.C?'C':'D';

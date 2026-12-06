@@ -32,6 +32,8 @@ function statLvlBar(p){ if(!p||!p.hist||!p.hist.some(h=>h.lvl==='퓨처스'))ret
 function amRowY(p){ if(p.prospect)return G.year; if(p.team==null&&!(p.hist||[]).length&&!(p.draft&&+p.draft.y)){ const Y=(p.amY||[]).map(r=>+r.y).filter(Boolean); return Y.length?Math.max(...Y):p.freeSince?+p.freeSince:G.year; } /* 지명받지 못하고 소속도 없는 선수: 마지막 아마 기록 해까지(올해까지 늘리지 않는다, 검수 11-17 #212) */ const d=p.draft&&+p.draft.y; if(d)return d; const Y=(p.amY||[]).map(r=>+r.y).filter(Boolean); if(Y.length)return Math.max(...Y); const h=(p.hist||[]).map(r=>+r.y).filter(Boolean); return h.length?Math.min(...h)-1:G.year; }
 /* 아마 통산 줄(카페 11-17 "2037 아마 80경기"): 한 해 기록이 아니라 고교 3년(대학 4년) 합계라 연도를 기간(첫 학년~지명 연도)으로 적고 '고교 통산'처럼 이름 붙인다.
    지명 연도 뒤의 학년별 줄은 합계에 넣지 않는다(엔진 amProLeakFix와 같은 기준) */
+/* review5 12-06: a two-way player who chose the other side keeps the amateur totals of the side he was drafted on (pitching row read as batting showed NaN). Show the row only on the side it belongs to; the other-side view (twFlat) then shows it */
+function amRowFits(p){ const a=p&&p.am; if(!a)return false; return p.isP?!(a.pa!=null&&a.outs==null):!(a.outs!=null&&a.pa==null); }
 function amCareerRow(p){ const end=amRowY(p), A=(p.amY||[]).filter(r=>r&&!(r.y!=null&&+r.y>end)), Y=A.map(r=>+r.y).filter(Boolean), K=p.isP?AM_PK:AM_BK;
   const t=Y.length&&A.length<(p.amY||[]).length?(()=>{ const o={}; for(const k of K)o[k]=A.reduce((a,r)=>a+(r[k]||0),0); return o; })():p.am;
   const y0=Y.length?Math.min(...Y):A.length>1?end-A.length+1:end;
@@ -47,7 +49,7 @@ function statTable0(p){
     if(L.length>1&&new Set(L.map(h=>h.t)).size>1){ const t=Object.assign({},p.isP?ZP:ZB,{y:L[0].y,lvl:L[0].lvl,sum:1,war:sum(L.map(h=>wOf(h,p)))}); for(const h of L)addTo(t,h); delete t.y2; delete t.t; t.L=L; rows.push(t); }
     rows.push(...L); i+=L.length; }
   const nowR=p.now&&p.now.y===G.year&&p.team==null?[Object.assign({},p.now,{y:G.year,pre:'올해 '+ovlCandLvl(p,p.now.lvl||p.prevLvl||'',1)})]:[];
-  const pre=lv==='2'?[]:p.fkbo?nowR:p.prev?[...nowR,Object.assign({y:prevRowY(p),pre:ovlCandLvl(p,p.prev.lvl,1)},p.prev),...(p.prev2?[Object.assign({y:prevRowY(p)-1,pre:ovlCandLvl(p,p.prev2.lvl,1)},p.prev2)]:[])]:p.am?[amCareerRow(p)]:[];
+  const pre=lv==='2'?[]:p.fkbo?nowR:p.prev?[...nowR,Object.assign({y:prevRowY(p),pre:ovlCandLvl(p,p.prev.lvl,1)},p.prev),...(p.prev2?[Object.assign({y:prevRowY(p)-1,pre:ovlCandLvl(p,p.prev2.lvl,1)},p.prev2)]:[])]:amRowFits(p)?[amCareerRow(p)]:[];
   if(lv!=='2'){ try{ const overseas=ovsStatRows(p), same=(a,b)=>a.y===b.y&&ovsCandLvlOf(a.lvl)===ovsCandLvlOf(b.lvl)&&(a.c??'')===(b.c??'')&&(a.stint??'')===(b.stint??''); for(const h of overseas){ const i=pre.findIndex(x=>same(x,h)); if(i>=0)pre.splice(i,1); pre.push(h); } }catch(e){} } /* 해외에서 뛴 시즌(복귀 선수·KBO를 떠났다 돌아온 선수) */
   /* 합계는 고른 범위대로 다시 센다(국사왕 11-15 #7): 1군만 → 1군 합계, 2군만 → 2군 합계, 2군 포함 → 둘 다 */
   const one=p.hist.filter(h=>!fut(h)), two=p.hist.filter(fut);
