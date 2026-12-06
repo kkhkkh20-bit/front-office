@@ -4,6 +4,8 @@ function potChip(rp,p){ if(!rp||rp.ofp==null)return '<span class="ptier q" title
 
 /* 잠재력 추정 범위(카페 12-06): 스카우트 리포트(rp.ofp·rp.sd)와 감독 의견(mgrView fut·sd)이 이미 계산한 값을 숫자 범위로만 보인다. 진짜 잠재력(p.pot)은 읽지 않는다. 표시 전용: G를 쓰지 않는다.
    범위는 내부 20~80 척도에서 값±오차를 잡고(현재 능력 아래로는 내리지 않음) 화면 척도(dv)로 바꾼다. 등급 말은 같은 범위의 양 끝에서 뽑아 범위와 어긋나지 않게 한다 */
+/* 표시용 오차 바닥(코치와 같은 ±3.5): 감독 추정은 엔진 판단(미는 선수 등)에도 쓰이므로 값은 그대로 두고 화면에서만 넓힌다. 어릴수록 더 넓다 */
+function potSdShow(sd,age){ return Math.max(3.5,sd||0)+(age<=21?2:age<=23?1.2:age<=25?.5:0); }
 function potRangeI(mid,sd,cur){ if(mid==null||!isFinite(mid)||sd==null||!isFinite(sd)||sd>=90)return null; let lo=Math.max(20,mid-sd),hi=Math.min(80,mid+sd); if(cur!=null&&isFinite(cur))lo=Math.max(lo,Math.min(cur,mid)); return {lo,hi,mid,sd}; }
 function potRangeShow(R,exact){ const a=dv(R.lo),b=dv(R.hi); return {lo:Math.min(a,b),hi:Math.max(a,b),e:dvSd(R.mid,R.sd),mid:dvG(R.mid,false)}; }
 function potEstText(S){ return S.lo>=S.hi?String(S.lo):S.lo+'~'+S.hi; }
@@ -15,7 +17,7 @@ function potEsts(p,rp){ try{ if(!p||!rp||p.prospect||p.fdPool||p.foreign||rp.ofp
     const mk=(k,fut,sd,cur,src,full,role)=>{ const R=potRangeI(fut,sd,cur); return R?{k,R,S:potRangeShow(R),src,full,role:role(R)}:null; };
     if(own){ const cur=Math.round(ovr(p)), cv=typeof coachPotView==='function'?coachPotView(p):null; /* 우리 선수: 매일 보는 코치진이 주, 감독이 보조 */
       if(cv){ const x=mk('co',cv.fut,cv.sd,cur,cv.coach.name+' '+cv.role,cv.coach.name+' '+cv.role+' · 평가 '+cv.q+' · 함께한 '+cv.n+'시즌',R=>potTierRange(R,cur)); if(x)L.push(x); }
-      const v=typeof mgrView==='function'?mgrView(p):null, m=G.mgr&&G.mgr[G.user]; if(v&&!v.mute&&m){ const x=mk('mg',v.fut,v.sd,cur,m.name+' 감독',m.name+' 감독 · 안목 '+dv(v.eye),R=>potTierRange(R,cur)); if(x)L.push(x); }
+      const v=typeof mgrView==='function'?mgrView(p):null, m=G.mgr&&G.mgr[G.user]; if(v&&!v.mute&&m){ const x=mk('mg',v.fut,potSdShow(v.sd,p.age),cur,m.name+' 감독',m.name+' 감독 · 안목 '+dv(v.eye),R=>potTierRange(R,cur)); if(x)L.push(x); }
       if(rp.draftEstimate||!L.length){ const x=mk('sc',rp.ofp,rp.sd,rp.cur,rp.draftEstimate?'영입 전 스카우트 평가':(rp.sc&&rp.sc.name?rp.sc.name+' 스카우트':String(rp.who||'스카우트').split(' · ')[0]),String(rp.who||''),R=>potRoleRange(R,p)); if(x)L.push(x); } }
     else { const x=mk('sc',rp.ofp,rp.sd,rp.cur,rp.sc&&rp.sc.name?rp.sc.name+' 스카우트':String(rp.who||'스카우트').split(' · ')[0],String(rp.who||''),R=>potRoleRange(R,p)); if(x)L.push(x); }
     if(!L.length)return null; const mn=Math.min(...L.map(x=>x.S.e)), low=L.filter(x=>x.S.e===mn), best=L.length>1&&low.length===1?low[0]:null; let hint='';
