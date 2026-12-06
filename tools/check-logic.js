@@ -16614,6 +16614,18 @@ T('[12-06p 출전 불만] 2군에서도 뛰지 못하는 젊은 선수는 2군 �
   const a=S.wk(0,0); ok(a>0&&sqDefK(p)==='dev','2군 출전 불만 '+a+' '+sqDefK(p)); ok(/2군에서라도/.test(sqWhy(p)),'이유 '+sqWhy(p)); p.sqD=3; ok(/2군에서라도/.test(sqOpinion(p)),'의견 '+sqOpinion(p));
   p.sqMt0={d:G.day,r:'stay'}; for(let i=0;i<12;i++){ p.sqV.s=0; p.sqU.s=0; sqTeamWeek(team(S.tid),[p]); } ok(p.sqD<SQ_GM,'단장 면담 기준 아래 '+p.sqD); ok(!sqAskOk(p),'면담 요청 없음');
   p.age=27; ok(sqDevExp(p)===0&&S.wk(0,0)===0,'24세 이상 외야 백업은 2군 출전을 요구하지 않음'); S.done(); });
+T('[12-06c 카페] 창단 검토 안내: 다음 검토일은 지난 12월 20일을 보여 주지 않고, 쉼 이유와 기준 미달(추진 안 됨)을 말한다. 읽기만 한다(G·주 난수 그대로)',()=>{ fresh(); popInit(); const E=expInit(); const s0=(G.startY||2026)+10;
+  G.year=s0+3; E.stage='idle'; E.cool=null; E.last=s0; G.day=dnum(G.year,8,1);
+  const snap=JSON.stringify(G.exp)+JSON.stringify(G.pop), r0=__rngCalls(); let S=expStatus();
+  ok(__rngCalls()===r0&&JSON.stringify(G.exp)+JSON.stringify(G.pop)===snap,'읽기만 해야 함');
+  ok(S.y===s0+6&&S.wait.join().includes('창단 뒤 6년 쉼'),'6년 쉼 '+JSON.stringify(S));
+  E.last=null; E.cool=G.year+2; S=expStatus(); ok(S.y===G.year+2&&S.wait.join().includes('부결 뒤 3년 쉼'),'부결 쉼 '+JSON.stringify(S));
+  E.cool=null; G.day=dnum(G.year,12,21); S=expStatus(); ok(S.y===G.year+1&&!S.wait.length,'12월 20일이 지났는데 '+S.y+'년 (지금 '+G.year+')');
+  G.day=dnum(G.year,12,20); ok(expStatus().y===G.year,'검토 당일은 올해');
+  const F0={}; for(const n in G.pop.c){ F0[n]=G.pop.c[n].fan; G.pop.c[n].fan=.08; } S=expStatus(); ok(S.below&&S.best&&S.best.score<POP_TH,'기준 미달 '+JSON.stringify(S.best));
+  for(const n in F0)G.pop.c[n].fan=F0[n]; G.pop.c['포항'].fan=.45; G.pop.c['포항'].st=.9; S=expStatus(); ok(!S.below&&S.best.city==='포항','기준 넘는 도시 '+JSON.stringify(S.best));
+  E.stage='talk'; ok(expStatus().stage==='talk','추진 중');
+  const U=__src1122('src/ui/career/63_assoc.js'); ok(U.includes('expStatus()')&&U.includes('추진되지 않습니다')&&U.includes('S.wait'),'도시·시장 줄이 expStatus를 쓰지 않음'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

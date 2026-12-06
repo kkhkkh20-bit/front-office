@@ -613,7 +613,8 @@
       "src/css/zz_features/53_cafe_1202.css",
       "src/css/zz_features/54_all_star.css",
       "src/css/zz_features/60_roster_start_1206.css",
-      "src/css/zz_features/55_game_plan.css"
+      "src/css/zz_features/55_game_plan.css",
+      "src/css/zz_features/61_cafe_1206c.css"
     ],
     "graphics": [
       "src/gfx/matches/kart.js",
