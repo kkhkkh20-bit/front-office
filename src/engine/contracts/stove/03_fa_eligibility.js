@@ -28,7 +28,7 @@ const FA_REG_O=52;
 const FA_FR_O=44, FA_FR_P=.06;
 function faFrWar(p){ let w=0; for(const y of [G.year,G.year-1]){ const h=seasonTotal(p,y,'1군'); if(h)w+=warOf(h,p); } return Math.round(w*10)/10; }
 function faFringe(p){ if(WORLD_BUILD||!p)return false; const o2=ovr(p)+pvShift(p); if(o2>=FA_REG_O)return false; if(o2<FA_FR_O)return true; let w=0; try{ w=faFrWar(p); }catch(e){ return false; } return w<=0; }
-function faStayP(p){ const o2=ovr(p)+pvShift(p); if(o2>=FA_REG_O)return 1; let dp=o2>=48?.34:o2>=44?.1:.03; if(p.age>=35)dp*=.5; if(p.faSkip)dp+=.1; if(faFringe(p))dp=Math.min(dp,FA_FR_P); return dp; }
+function faStayP(p){ const o2=ovr(p)+pvShift(p); if(o2>=FA_REG_O||woActive(p,p.team))return 1; /* 12-06d: a player who wants out always files (29e) */ let dp=o2>=48?.34:o2>=44?.1:.03; if(p.age>=35)dp*=.5; if(p.faSkip)dp+=.1; if(faFringe(p))dp=Math.min(dp,FA_FR_P); return dp; }
 /* FA 계약이 그냥 끝난 선수: 예전처럼 시장에 나가되(확률 1), 1군 언저리 선수만 대부분 신청하지 않고 자격을 다음 해로 넘긴다(faHold) */
 function faCtEndP(p){ return faFringe(p)?FA_FR_P:1; }
 function faDeclP(p,ctx){ const dp=faStayP(p); if(!ctx)return dp; return faDeclWhy(p,ctx).k*dp; }

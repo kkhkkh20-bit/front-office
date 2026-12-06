@@ -15936,6 +15936,48 @@ T('[12-06r 외국인 구단 지정 영구결번] AI도 같은 외국인 기준�
 T('[카페 12-06 50-50 클럽] 홈런·도루 모두 50 이상이면 50-50, 60이면 60-60, 70이면 70-70 기록을 남기고 40-40을 겹쳐 남기지 않는다',()=>{ fresh(); const y=G.year; const bs=Object.values(G.players).filter(p=>p.team!=null&&!p.isP).slice(0,4); const set=(p,hr,sb)=>{ p.hist=(p.hist||[]).filter(h=>h.y!==y); p.hist.push({y,lvl:'1군',t:p.team,g:140,pa:600,ab:520,h:170,d:30,tr:3,hr,rbi:120,bb:60,so:90,sb,cs:5}); };
   set(bs[0],71,70); set(bs[1],55,52); set(bs[2],45,41); set(bs[3],63,61); const n0=(G.feats||[]).length; featSeason(y); const F=(G.feats||[]).slice(n0); const of=p=>pFeats(p).filter(x=>x.y===y).map(x=>x.k);
   ok(of(bs[0]).includes('s7070')&&!of(bs[0]).includes('s4040'),'71-70은 70-70 '+JSON.stringify(of(bs[0]))); ok(of(bs[1]).includes('s5050'),'55-52는 50-50 '+JSON.stringify(of(bs[1]))); ok(of(bs[2]).includes('s4040'),'45-41은 40-40'); ok(of(bs[3]).includes('s6060'),'63-61은 60-60'); });
+/* 12-06d dynasty pressure (29e_want_out): winner's ask, stars who want out, same rules for every club */
+const wo1206=()=>{ fresh(); G.day=KD(5,10); const A=otherT(); const core=tid=>{ const d=depth(tid); return [...d.start].filter(p=>!p.foreign&&!p.ys).sort((a,b)=>ovr(b)-ovr(a))[0]; }; return {A,pu:core(G.user),pa:core(A)}; };
+T('[12-06d 기분 트레이드] 트레이드를 공식 요구한 선수는 그 구단과 비FA 다년계약을 거부한다(사용자·AI 같은 규칙), 다른 구단과는 막지 않는다',()=>{ const {A,pu,pa}=wo1206();
+  pdDemand(pu); pdDemand(pa); ok(woActive(pu,G.user)&&woActive(pa,A),'트레이드 요구 표시가 없음 '+JSON.stringify([pu.wantOut,pa.wantOut]));
+  const r=offerExtension0(pu.id,pu.sal*3,3); ok(r&&!r.ok&&r.st==='locked'&&/트레이드를 요구/.test(r.msg),'사용자 다년계약이 거절되지 않음 '+JSON.stringify(r));
+  ok(aiExtNeg(pa,team(A),3,1e6)===null,'AI 다년계약이 거절되지 않음');
+  ok(!woActive(pa,G.user)&&!woExtNo(pa,G.user),'다른 구단과의 계약까지 막음'); });
+T('[12-06d FA 기분] 떠나고 싶어 한 선수는 FA를 신청하고 원소속 구단과는 재계약하지 않으며, 다른 구단으로 가면 표시가 지워진다',()=>{ const {A,pa}=wo1206();
+  pdDemand(pa); ok(faStayP(pa)===1,'FA 신청 확률이 1이 아님'); const B=G.teams.find(t=>t.id!==A&&t.id!==G.user).id;
+  pa.faFrom=A; pa.team=null; G.fa=G.fa||{pool:[],offers:{},neg:{}}; const o={tid:A,annual:2000,years:4}, o2={tid:B,annual:500,years:1};
+  ok(faScore(pa,o)===-1,'원소속 구단 제안 점수가 -1이 아님 '+faScore(pa,o)); ok(faScore(pa,o2)>0,'다른 구단 제안까지 막힘'); ok(faBestOf(pa,[o,o2]).tid===B,'원소속 구단을 골랐음');
+  pa.team=B; woFaLeft(pa,A,B); ok(!pa.wantOut,'이적 뒤에도 표시가 남음'); });
+T('[12-06d 기분] 신뢰는 시간이 걸린다: 120일 안에는 풀리지 않고, 그 뒤 불만이 가라앉고 기분이 55 이상이어야 풀린다. 난수를 쓰지 않는다',()=>{ const {A,pa}=wo1206(); const L=playersOf(A), reg=new Set(L.map(p=>p.id));
+  woMark(pa,'demand'); pa.grv={}; pa.mor=80; const c0=__rngCalls(); G.day+=WO_HEAL-1; woWeek(team(A),L,reg); ok(woActive(pa,A),'120일 전에 풀림');
+  G.day+=2; pa.mor=40; woWeek(team(A),L,reg); ok(woActive(pa,A),'기분이 낮은데 풀림'); pa.mor=70; pa.grv={pt:20}; woWeek(team(A),L,reg); ok(woActive(pa,A),'불만이 큰데 풀림');
+  pa.grv={}; woWeek(team(A),L,reg); ok(!pa.wantOut,'조건을 채웠는데 풀리지 않음'); ok(__rngCalls()===c0,'주 난수를 씀');
+  const W0=WORLD_BUILD; WORLD_BUILD=1; try{ woMark(pa,'demand'); ok(!pa.wantOut,'세계 생성 중에 표시됨'); } finally{ WORLD_BUILD=W0; } });
+T('[12-06d 기분] 떠나고 싶어 하는 핵심 선수는 더그아웃 분위기(케미 트러블)를 끌어내리고 야망 큰 동료 기분을 깎는다',()=>{ const {A,pa}=wo1206(); G.aiTruth=G.aiTruth||{}; pa.mor=60; pa.boy=0; pa.grv={};
+  const t0=chemCalc(A).f.trb; woMark(pa,'demand'); const t1=chemCalc(A).f.trb; ok(t1<t0,'케미 트러블이 늘지 않음 '+t0+'→'+t1);
+  const L=playersOf(A), reg=new Set(L.map(p=>p.id)); const q=L.find(x=>x!==pa&&!x.ys&&x.pers&&x.pers.amb>=12)||L.find(x=>x!==pa&&!x.ys); initPers(q); q.pers.amb=14; q.mor=60; woWeek(team(A),L,reg); ok(q.mor<60&&q.mor>=59,'동료 기분 변화가 작게 생기지 않음 '+q.mor); });
+T('[12-06d 연봉 FA] 우승·1~2위 구단 핵심 선수(직전 시즌 WAR 2 이상)는 연봉 협상·다년계약·FA에서 더 요구하되 10%(독주 프리미엄 포함 15%) 안에서 멈춘다',()=>{ const {A,pa}=wo1206(); const y=G.year-1, H0=G.history, w0=warOf, st0=seasonTotal;
+  try{ seasonTotal=(q,yy,l)=>q===pa&&yy===y&&l==='1군'?{y,t:A,lvl:'1군'}:st0(q,yy,l); /* stub: last season's line with club A */ G.history=(G.history||[]).filter(h=>h.y<y); const ord=G.teams.map(t=>({tid:t.id,w:70,l:70})); const i=ord.findIndex(x=>x.tid===A); ord.unshift(ord.splice(i,1)[0]);
+    const n0=winAskMul(pa); warOf=()=>4;
+    G.history.push({y,champ:A,runner:ord[1].tid,order:ord}); const m=winAskMul(pa); ok(n0===1,'우승 이력 없이 프리미엄 '+n0); ok(m>1.059&&m<=1.1,'우승 핵심 프리미엄 범위 밖 '+m);
+    ok(winAskMul(pa,1.1)<=1.15/1.1+1e-9,'독주 프리미엄과 합쳐 15% 초과'); warOf=()=>.8; G.day++; ok(winAskMul(pa)===1,'WAR 1 미만 선수에게 프리미엄');
+    ok(salAsk.toString().includes('winAskMul(p,domPrem(')&&extDemandAll.toString().includes('winAskMul(p)')&&faAsk.toString().includes('winAskMul(p,dp)')&&aiExtNeg.toString().includes('winAskMul(p)'),'연봉 협상·다년계약·FA 요구(사용자·AI)에 우승 프리미엄이 연결되지 않음');
+    warOf=()=>4; G.history.pop();
+    const W0=WORLD_BUILD; WORLD_BUILD=1; G.history.push({y,champ:A,order:ord}); G.day++; const wb=winAskMul(pa); WORLD_BUILD=W0; ok(wb===1,'세계 생성 중에 프리미엄');
+  } finally { warOf=w0; seasonTotal=st0; G.history=H0; } });
+T('[12-06d 연봉 기분] 요구보다 크게 깎여 사인한 핵심 선수(WAR 2 이상)는 연봉 불만을 남기고, 아닌 선수는 남기지 않는다',()=>{ const {pa}=wo1206(); const w0=warOf;
+  try{ pa.grv={}; warOf=()=>3; woSalShort(pa,1000,800); ok((pa.grv.sal||0)>=1&&(pa.grv.sal||0)<=5,'핵심 선수 연봉 불만 '+JSON.stringify(pa.grv)); const g1=pa.grv.sal; woSalShort(pa,1000,980); ok(pa.grv.sal===g1,'차이가 작아도 불만');
+    pa.grv={}; warOf=()=>1; woSalShort(pa,1000,700); ok(!(pa.grv.sal>0),'비핵심 선수에게 불만'); } finally { warOf=w0; } });
+T('[12-06d 트레이드] 마감 열흘 전 순위 경쟁 구단(2~4위, 1위와 8경기 안, 독주 구단 제외)은 탈락권 구단에서 한 번씩 보강을 시도하고, 기간 밖·세계 생성 중에는 하지 않으며 주 난수를 쓰지 않는다',()=>{ fresh(); const s0=standingsNow, f0=fdStrengthen, d0=domLead, per0=period;
+  const ids=G.teams.map(t=>t.id).filter(id=>id!==G.user); const rows=[{tid:ids[0],w:50,l:20},{tid:ids[1],w:46,l:24},{tid:ids[2],w:44,l:26},{tid:G.user,w:40,l:30},{tid:ids[3],w:36,l:34},{tid:ids[4],w:35,l:35},{tid:ids[5],w:33,l:37},{tid:ids[6],w:26,l:44},{tid:ids[7],w:24,l:46},{tid:ids[8],w:20,l:50}].filter(r=>r.tid!=null);
+  const calls=[]; try{ standingsNow=()=>rows; domLead=()=>({tid:ids[0],s:2}); period=()=>'season'; fdStrengthen=o=>{ calls.push({b:o.buyers.map(t=>t.id),s:o.sellers.map(t=>t.id)}); return 0; };
+    for(const t of G.teams){ t.cash=Math.max(t.cash||0,10000); } const dl=tradeDL(); G.dlPush=null;
+    G.day=dl-20; const c0=__rngCalls(); ok(aiDeadlinePush()===0&&!calls.length,'마감 열흘 전보다 일찍 움직임');
+    for(let d=dl-10;d<dl;d++){ G.day=d; aiDeadlinePush(); } ok(__rngCalls()===c0,'주 난수를 씀');
+    const buyers=calls.flatMap(c=>c.b); ok(buyers.includes(ids[1])&&buyers.includes(ids[2]),'2~3위 구단이 보강하지 않음 '+JSON.stringify(calls)); ok(!buyers.includes(ids[0]),'독주 1위 구단이 보강함'); ok(!buyers.includes(G.user),'사용자 구단을 AI처럼 움직임');
+    ok(new Set(buyers).size===buyers.length,'한 시즌에 같은 구단이 여러 번 시도'); ok(calls.every(c=>c.s.includes(ids[8])&&!c.s.includes(ids[0])&&!c.s.includes(G.user)),'판매 구단이 탈락권이 아님 '+JSON.stringify(calls));
+    calls.length=0; G.dlPush=null; const W0=WORLD_BUILD; WORLD_BUILD=1; try{ for(let d=dl-10;d<dl;d++){ G.day=d; aiDeadlinePush(); } } finally{ WORLD_BUILD=W0; } ok(!calls.length,'세계 생성 중에 움직임');
+  } finally { standingsNow=s0; fdStrengthen=f0; domLead=d0; period=per0; } });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
