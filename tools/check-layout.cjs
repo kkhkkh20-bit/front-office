@@ -12,6 +12,7 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
     browser=await chromium.launch(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH}:{});
     const page=await browser.newPage({viewport:{width:1366,height:768}});
     page.on('pageerror',e=>failures.push(e.message));
+    if(process.env.TAB_STYLE)await page.addInitScript(m=>{try{localStorage.setItem('fronttime-tab-style',m);}catch(e){}},process.env.TAB_STYLE); /* 12-06: 상위 탭 보기 flat|fold (unset = device default) */
     await page.goto(server.url,{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
     console.log('배치 검사: 새 게임 준비');
     await page.evaluate(()=>{DEMO.on=false;newGame(6);fdStart();fdAdvance(false);let n=0;while(G.fd&&!G.fd.done&&n++<500)fdAdvance(true);G.tut={done:true,step:99};hireMgr(G.mmarket[0].id,3);G.medSet=true;UI.menu=false;UI.title=false;UI.tab='home';render();});
