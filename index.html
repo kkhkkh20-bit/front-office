@@ -32604,6 +32604,12 @@ function mgrView(p){ const m=G.mgr[G.user]; if(!m||m.interim||!p||p.team!==G.use
   const sd=Math.max(1.5,9.5-m.eye/10); const fut=clamp(Math.round(p.pot+hn('meye'+m.id+':'+G.year,p.id)*sd),20,80); const cur=Math.round(ovr(p));
   const line=fut-cur>=8?(fut>=62?'2~3년 안에 팀의 기둥이 됩니다':'꾸준히 쓰면 1군 주전감입니다'):fut-cur>=3?'조금 더 올라옵니다':p.age>=31?'내려가는 길입니다. 길게 보지 않는 게 좋습니다':'지금이 거의 다 큰 모습입니다';
   return {fut,line,sd,eye:m.eye}; }
+/* 코치진의 잠재력 추정(카페 12-06e): 매일 보는 담당 코치(투수=투수코치, 타자=타격코치)의 눈. 오차는 그 코치의 평가(ana)·육성(yng)·지도력(sk)에서, 같이 보낸 해가 길수록 줄어든다.
+   조회 전용: 난수·저장 없음(hn 해시). 감독 추정(mgrView)과 같은 방식이다 */
+function coachPotView(p){ if(!p||p.team!==G.user||G.unemp||p.prospect||p.foreign||!p.r)return null; const k=p.isP?'pc':'bc', c=coachesOf(G.user)[k]; if(!c||!coachActiveNow(c))return null; const a=cAb(c); if(!a)return null;
+  const ys=new Set(); for(const h of (p.hist||[]))if(h.t===G.user&&h.y!=null)ys.add(h.y); const n=Math.max(ys.size,p.joinY!=null?Math.max(0,G.year-p.joinY):0);
+  const q=a.ana*.5+a.yng*.3+(c.sk||50)*.2, sd=Math.max(3.5,(9.5-q/10)*(1-.08*Math.min(5,n)))+(p.age<=21?2:p.age<=23?1.2:p.age<=25?.5:0); /* 바닥 ±3.5: 코치도 틀린다. 어리고 덜 자란 선수일수록 더 넓다. 상한(도달 가능한 최대치) 추정이라 실제로 그만큼 클지는 알려 주지 않는다 */
+  return {fut:clamp(Math.round(p.pot+hn('cpot'+c.id+':'+G.year,p.id)*sd),20,80),sd,n,coach:c,role:CROLE[k].l,q:Math.round(q)}; }
 /* 감독이 미는 선수: 시즌마다 1~2명. 단장이 함께 밀어주면 성장이 빨라진다 */
 function mpickPlan(){ try{ aiMpickPlan(); }catch(e){} try{ aiCpPlan(); }catch(e){} try{ aiMentorPick(); }catch(e){} /* 다른 구단 감독도 미는 선수를 정하고, 단장이 받아 준다(99_ai_parity) */ const m=G.mgr[G.user]; if(!m||m.interim)return; mgrAttr(m); const P=G.mpick; if(P&&P.y===G.year&&P.mid===m.id)return;
   const last=P&&P.y===G.year-1&&P.mid===m.id?new Set(P.ids||[]):new Set(); /* 작년에 민 선수는 빼고(플레이 테스트 11-13: 해마다 같은 선수·같은 문장) */
@@ -64353,22 +64359,26 @@ function potEstText(S){ return S.lo>=S.hi?String(S.lo):S.lo+'~'+S.hi; }
 /* 스카우트 말(장래 역할): 범위 양 끝의 역할. 끝이 같으면 하나만, 다르면 '낮은 끝~높은 끝' */
 function potRoleRange(R,p){ const a=roleOf(R.lo,p),b=roleOf(R.hi,p); return a===b?a:a+'~'+b; }
 function potTierRange(R,cur){ const a=potTier(R.lo,cur),b=potTier(R.hi,cur); if(!a||!b)return ''; return a.s===b.s?a.s:a.s+'~'+b.s; }
-/* 우리 구단 선수(영입 전 아님)는 스카우트와 감독 둘, 다른 구단 선수는 스카우트만. 외국인(올해 기량만 평가)·아마추어·창단 후보는 제외 */
-function potEsts(p,rp){ try{ if(!p||!rp||p.prospect||p.fdPool||p.foreign||rp.ofp==null||rp.cur==null)return null; const R=potRangeI(rp.ofp,rp.sd,rp.cur); if(!R)return null;
-    const sc={k:'sc',R,S:potRangeShow(R,rp.exact),src:rp.sc&&rp.sc.name?rp.sc.name+' 스카우트':String(rp.who||'스카우트').split(' · ')[0],full:String(rp.who||''),role:potRoleRange(R,p)};
-    let mg=null; if(p.team===G.user&&!G.unemp&&typeof mgrView==='function'){ const v=mgrView(p); const m=G.mgr&&G.mgr[G.user]; if(v&&!v.mute&&m){ const cur=Math.round(ovr(p)),M=potRangeI(v.fut,v.sd,cur); if(M)mg={k:'mg',R:M,S:potRangeShow(M),src:m.name+' 감독',full:m.name+' 감독 · 안목 '+dv(v.eye),role:potTierRange(M,cur)}; } }
-    const L=mg?[sc,mg]:[sc]; let best=null; if(mg&&sc.S.e!==mg.S.e)best=sc.S.e<mg.S.e?sc:mg; let hint='';
-    if(mg){ const ov=Math.min(sc.S.hi,mg.S.hi)-Math.max(sc.S.lo,mg.S.lo), w=Math.min(sc.S.hi-sc.S.lo,mg.S.hi-mg.S.lo); if(ov<w*.3)hint='두 추정이 거의 겹치지 않습니다. 관찰을 더 하면 좁혀집니다.'; }
-    return {L,best,hint,head:(best||sc)}; }catch(e){ return null; } }
+/* 우리 선수: 담당 코치(주)와 감독, 영입 전 스카우트 평가는 있을 때만. 다른 구단 선수는 스카우트만. 외국인(올해 기량만 평가)·아마추어·창단 후보는 제외 */
+function potEsts(p,rp){ try{ if(!p||!rp||p.prospect||p.fdPool||p.foreign||rp.ofp==null||rp.cur==null)return null; const own=p.team===G.user&&!G.unemp, L=[];
+    const mk=(k,fut,sd,cur,src,full,role)=>{ const R=potRangeI(fut,sd,cur); return R?{k,R,S:potRangeShow(R),src,full,role:role(R)}:null; };
+    if(own){ const cur=Math.round(ovr(p)), cv=typeof coachPotView==='function'?coachPotView(p):null; /* 우리 선수: 매일 보는 코치진이 주, 감독이 보조 */
+      if(cv){ const x=mk('co',cv.fut,cv.sd,cur,cv.coach.name+' '+cv.role,cv.coach.name+' '+cv.role+' · 평가 '+cv.q+' · 함께한 '+cv.n+'시즌',R=>potTierRange(R,cur)); if(x)L.push(x); }
+      const v=typeof mgrView==='function'?mgrView(p):null, m=G.mgr&&G.mgr[G.user]; if(v&&!v.mute&&m){ const x=mk('mg',v.fut,v.sd,cur,m.name+' 감독',m.name+' 감독 · 안목 '+dv(v.eye),R=>potTierRange(R,cur)); if(x)L.push(x); }
+      if(rp.draftEstimate||!L.length){ const x=mk('sc',rp.ofp,rp.sd,rp.cur,rp.draftEstimate?'영입 전 스카우트 평가':(rp.sc&&rp.sc.name?rp.sc.name+' 스카우트':String(rp.who||'스카우트').split(' · ')[0]),String(rp.who||''),R=>potRoleRange(R,p)); if(x)L.push(x); } }
+    else { const x=mk('sc',rp.ofp,rp.sd,rp.cur,rp.sc&&rp.sc.name?rp.sc.name+' 스카우트':String(rp.who||'스카우트').split(' · ')[0],String(rp.who||''),R=>potRoleRange(R,p)); if(x)L.push(x); }
+    if(!L.length)return null; const mn=Math.min(...L.map(x=>x.S.e)), low=L.filter(x=>x.S.e===mn), best=L.length>1&&low.length===1?low[0]:null; let hint='';
+    for(let a=0;a<L.length;a++)for(let b=a+1;b<L.length;b++){ const A=L[a].S,B=L[b].S, ov=Math.min(A.hi,B.hi)-Math.max(A.lo,B.lo), w=Math.min(A.hi-A.lo,B.hi-B.lo); if(ov<w*.3)hint='두 추정이 거의 겹치지 않습니다. 관찰을 더 하면 좁혀집니다.'; }
+    return {L,best,hint,head:(best||L[0])}; }catch(e){ return null; } }
 /* 잠재력 칸에 붙이는 한 줄: 가장 정확한 쪽의 범위 */
 function potEstShort(p,rp){ const E=potEsts(p,rp); return E?`추정 ${potEstText(E.head.S)}`:''; }
 /* 스카우트 장래 역할 말: 범위가 있으면 범위에서 뽑고, 없으면 기존 값 */
-function potRoleTxt(p,rp){ const E=potEsts(p,rp); return E?E.L[0].role:(rp&&rp.role)||''; }
+function potRoleTxt(p,rp){ const R=rp&&p&&!p.foreign&&!p.prospect&&!p.fdPool?potRangeI(rp.ofp,rp.sd,rp.cur):null; return R?potRoleRange(R,p):(rp&&rp.role)||''; }
 /* 스태프 의견의 스카우트 줄('장래 ○○.')도 같은 범위에서 뽑은 말로 바꾼다 */
 function staffNotesR(p){ const L=staffNotes(p); try{ const rp=scoutReport(p); if(rp&&rp.role&&!p.foreign){ const t=potRoleTxt(p,rp); if(t&&t!==rp.role)for(const x of L)if(x.w==='스카우트'&&x.t&&x.t.indexOf('장래 '+rp.role+'.')===0)x.t='장래 '+t+'.'+x.t.slice(('장래 '+rp.role+'.').length); } }catch(e){} return L; }
 function potEstBox(p,rp){ const E=potEsts(p,rp); if(!E)return '';
   const one=E.L.length===1, row=x=>`<div class="potx-r${E.best===x?' best':''}" title="${esc(x.full)}"><span class="potx-s">${esc(x.src)}</span>${one?'':`<b class="num">${potEstText(x.S)}</b><i>오차 ±${x.S.e}</i>`}<em>${esc(x.role)}</em>${E.best===x?'<u>더 정확함</u>':''}</div>`;
-  return `<div class="potx" title="${esc('범위는 평가자의 추정이며 실제 값은 이 안에 없을 수도 있습니다.'+(E.L.length>1?' 오차가 작은 쪽이 더 믿을 만합니다.':''))}"><div class="potx-h"><b>잠재력 추정</b><span class="num">${potEstText(E.head.S)}</span><i>오차 ±${E.head.S.e}</i></div>${E.L.map(row).join('')}${E.hint?`<p class="small muted potx-hint">${E.hint}</p>`:''}</div>`; }
+  return `<div class="potx" title="${esc('범위는 평가자의 추정이며 실제 값은 이 안에 없을 수도 있습니다.'+(E.L.length>1?' 오차가 작은 쪽이 더 믿을 만합니다.':''))}"><div class="potx-h"><b>잠재력 추정</b><span class="num">${potEstText(E.head.S)}</span><i>오차 ±${E.head.S.e}</i></div>${E.L.map(row).join('')}${E.hint?`<p class="small muted potx-hint">${E.hint}</p>`:''}<p class="small muted potx-note">잠재력은 도달 가능한 상한 추정입니다. 실제로 얼마나 클지는 성실성·기회·부상에 달려 있습니다.</p></div>`; }
 
 /* 우리가 지명한 선수(지명 직후, 합류 전 포함)의 리포트 표시: 값은 기존 규칙(scoutReport의 지명 당시 평가 유지) 그대로 두고,
    화면 문구만 우리 기존 선수와 같은 꼴로(구단주 11-19: "평가가 어떻다느니 이런 건 왜 나와? 이제 실전인데"). 아마추어 스카우트의 '지명 당시 평가(현재 관찰과 구분)'·'지명 당시에는 … 기대' 문장을 내지 않는다 */
