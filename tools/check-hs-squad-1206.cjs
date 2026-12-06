@@ -28,9 +28,9 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
    await fit('squad');
    /* per-player focus select and group select */
    const sel=page.locator('select[data-a="hsqFo"]').first(); const v=await sel.evaluate(el=>[...el.options].find(o=>o.value.endsWith(':study')).value); await sel.selectOption(v);
-   const id=v.slice(0,v.lastIndexOf(':')); assert.equal(await page.evaluate(i=>G.hsDir.sq[i].fo,id),'study','focus saved');
+   const id=v.slice(0,v.lastIndexOf(':')); assert.equal(await page.evaluate(i=>G.hsq.p[i].fo,id),'study','focus saved');
    await page.locator('select[data-a="hsqGF"]').first().selectOption('P:rest');
-   assert.ok(await page.evaluate(()=>hsfMembers().filter(x=>hsqGrp(x)==='P').every(x=>G.hsDir.sq[x.id].fo==='rest')),'group focus');
+   assert.ok(await page.evaluate(()=>hsfMembers().filter(x=>hsqGrp(x)==='P').every(x=>G.hsq.p[x.id].fo==='rest')),'group focus');
    await page.locator('button[data-a="hsqTalk"]').first().click(); assert.equal(await page.evaluate(()=>G.hsDir.tk.n),1,'talk counted');
    await fit('squad2');
    /* schedule tab */

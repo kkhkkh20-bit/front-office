@@ -15,7 +15,7 @@ const schAppealFee=n=>{ const J=hsDir(); if(J&&J.n===n){ const M=J.lg&&J.lg.y===
 function hsdAppeal(n,e,o){ o=o||{}; const S=(G.schools||{})[n]; if(!S)return {tot:-9,p:{}}; const Y=o.Y??G.year, d=hsdDepth(n,e,Y);
   const p={play:clamp((e.P?1.2-d*.4:1.2-d*.6),-1.5,1.2),fac:Math.round((schFacSum(S,'pf')-1)*100)/100,coach:S.coach?((S.coach.rep||50)-55)/20:0,track:Math.min(1.5,hsdDrafted(n,3)*.4)-.4,lv:((S.lv||55)-55)/15,pres:(hsPrestige(n)-45)/20,fee:(45-schAppealFee(n))/12};
   { const pr=amRvPride(n); if(pr)p.rvp=pr*AMRV_HSD; }
-  { const a=hsqProN(n); if(a)p.alum=Math.round(Math.min(.8,a*.04)*100)/100; const X=hsqAppealX(n); if(X){ p.dir=X.dir; if(X.exp)p.exp=X.exp; } } /* phase 2 (13h): pro alumni for every school; director fame and practice-game exposure for the school that has a director */ /* school pride from last season's rival games (13g_am_rival), every school alike */
+  { const a=hsqProN(n); if(a)p.alum=Math.round(Math.min(.8,a*.04)*100)/100; const X=hsqAppealX(n); if(X){ if(X.dir!=null)p.dir=X.dir; if(X.exp)p.exp=X.exp; } } /* phase 2 (13h): pro alumni and practice-game exposure for every school; director fame for the school that has a director */ /* school pride from last season's rival games (13g_am_rival), every school alike */
   if(o.off)p.fee+=.8; if(e.w&&p[e.w]!=null)p[e.w]*=2; let tot=0; for(const k in p)tot+=p[k];
   if(o.nat)tot+=1.2; if(o.vis)tot+=[0,.7,1.1,1.35][Math.min(3,o.vis)]; if(o.dis!=null)tot-=clamp((o.dis-30)/30,-1,1.5); if(o.rv)tot+=o.rv;
   return {tot:Math.round(tot*100)/100,p}; }
@@ -58,7 +58,6 @@ function hsdTrList(){ const J=hsDir(), S=hsDirSchool(); if(!J||!S)return []; con
   return L.map(e=>({e,est:amEstU(e,G.user)})).sort((a,b)=>b.est.v-a.est.v||(a.e.id<b.e.id?-1:1)).slice(0,8); }
 function hsdTrOdds(e){ const J=hsDir(); if(!J)return 0; const us=hsdAppeal(J.n,e,{dis:J.dis}).tot, them=hsdAppeal(e.s,e,{nat:true}).tot; return Math.round(clamp(.15+(us-them)*.12,.05,.55)*100)/100; }
 function hsdTransfer(id){ const J=hsDir(), S=hsDirSchool(); if(!J||!S)return '맡은 학교가 없습니다.'; if(!G.unemp)return '프로 구단을 맡아 학교를 떠납니다.'; const e=amPipe().L[id]; if(!e||!hsdTrList().some(x=>x.e===e))return '전학 대상이 아닙니다.';
-  if(e.trA===G.year)return '올해 이미 설득했다가 거절당했습니다.'; const T=J.trY&&J.trY.y===G.year?J.trY:(J.trY={y:G.year,n:0}); if(T.n>=2)return '전학 영입은 한 해 2명까지입니다.'; if(!hsdVisLeft())return `이번 달 방문(${HSD_VIS}번)을 다 썼습니다.`;
+  if(e.trA===G.year)return '올해 이미 설득했다가 거절당했습니다.'; const T=J.trY&&J.trY.y===G.year?J.trY:(J.trY={y:G.year,n:0}); if(T.n>=2)return '전학 영입은 한 해 2명까지입니다.'; if(!hsqInLeft(J.n))return `전입은 한 해 ${HSQ_IN_MAX}명까지입니다(전입 문의 포함).`; if(!hsqRoom(J.n))return `부원이 정원(${HSQ_SQ_MAX}명)에 찼습니다.`; if(!hsdVisLeft())return `이번 달 방문(${HSD_VIS}번)을 다 썼습니다.`;
   hsdVisUse(); const p=hsdTrOdds(e); if(u01('hsdTr',e.id+':'+G.year)>=p){ e.trA=G.year; return `${e.n} 설득 실패(확률 ${Math.round(p*100)}%).`; }
-  const from=e.s; e.s=J.n; T.n++; if(!schNewTeam(S))e.trO=G.day+183; try{ _amRos=null; }catch(x){} J.log.push({y:G.year,t:`${e.n} 전학(${from})`});
-  try{ wire('아마',`${from} ${e.n}, ${J.n}으로 전학`); }catch(x){} return ''; }
+  const from=e.s; T.n++; hsqDoMove(e,from,J.n); J.log.push({y:G.year,t:`${e.n} 전학(${from})`}); return ''; } /* review 12-06: one move path (13h hsqDoMove): shared yearly slots, sit-out rule for every school */
