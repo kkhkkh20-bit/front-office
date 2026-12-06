@@ -16529,6 +16529,22 @@ T('[12-06c 카페] 창단 검토 안내: 다음 검토일은 지난 12월 20일�
   for(const n in F0)G.pop.c[n].fan=F0[n]; G.pop.c['포항'].fan=.45; G.pop.c['포항'].st=.9; S=expStatus(); ok(!S.below&&S.best.city==='포항','기준 넘는 도시 '+JSON.stringify(S.best));
   E.stage='talk'; ok(expStatus().stage==='talk','추진 중');
   const U=__src1122('src/ui/career/63_assoc.js'); ok(U.includes('expStatus()')&&U.includes('추진되지 않습니다')&&U.includes('S.wait'),'도시·시장 줄이 expStatus를 쓰지 않음'); });
+T('[12-07a 게시판] 우승 연속 기사의 5연패는 패배가 아니라 5연속 우승으로 읽는다. 실제 연패 기사는 연패 댓글이 나온다',()=>{ fresh(); const U=G.user; G.sea.tl=G.sea.tl||[]; G.sea.rec=G.sea.rec||{};
+  const r0=globalThis.__rngState(); const bad=/[0-9]+연패|[0-9]+연속 패배/; let seen=0;
+  for(const tl of [Array.from({length:10},(_,i)=>[1,1,5,G.day-10+i,0]),Array.from({length:10},(_,i)=>[-1,1,5,G.day-10+i,0]),Array.from({length:10},(_,i)=>[i%2?1:-1,1,5,G.day-10+i,0])]){ G.sea.tl[U]=tl;
+    for(let k=0;k<4;k++){ const n=news('구단',tshort(U)+' 감독 "4년 연속 우승입니다. 5연패도 가능하다고 보십니까?" '+k,'기자회견에서 4년 연속 우승을 이야기하며 5연패도 가능하냐는 질문이 나왔습니다. 5연패도 가능하다고 보십니까?',1,{tid:U});
+      for(const c of newsComments(n)){ seen++; ok(!bad.test(c.t),'우승 연속 기사에 연패 댓글: '+c.t); } } }
+  ok(seen>20,'댓글 수 '+seen); ok(globalThis.__rngState()===r0,'주 난수 사용');
+  /* real losing streak (game recap) still gets losing-streak comments */
+  const hit=new Set(); for(let k=0;k<12;k++){ const n=news('경기',tshort(U)+' 5연패 수렁 '+k,'롯데전 패배(2:7). '+tshort(U)+'이(가) 5연패에 빠졌습니다. '+k,-1,{tid:U}); for(const c of newsComments(n))if(/5연패/.test(c.t))hit.add(c.t); }
+  ok(hit.size>=1,'실제 5연패 기사에 연패 댓글이 없음'); });
+T('[12-07a 게시판] 계약 댓글의 금액은 기사 글자가 아니라 저장된 계약 수치(연봉)에서 온다. 12.85억을 85억으로 읽지 않는다',()=>{ fresh(); const U=G.user; const r0=globalThis.__rngState(); const want=money(1285); let withAmt=0,all=0;
+  for(let k=0;k<12;k++){ const n=news('FA',tshort(U)+', FA 선수'+k+' 영입 연 12.85억원 FA계약','선수'+k+'와(과) 4년 연 12.85억에 계약했습니다.',1,{tid:U,con:{a:1285,y:4}}); ok(n&&n.con&&n.con.a===1285,'계약 수치 저장');
+    for(const c of newsComments(n)){ all++; if(/억/.test(c.t)){ withAmt++; ok(c.t.includes(want),'금액이 계약 수치와 다름: '+c.t); ok(!/(^|[^.0-9])85억/.test(c.t),'본문 숫자 85억을 읽음: '+c.t); } } }
+  ok(all>20,'댓글 수 '+all); ok(withAmt>=1,'금액 댓글이 한 번도 없음');
+  /* no structured contract (old article / other source): no amount comments at all */
+  for(let k=0;k<6;k++){ const n=news('FA','구단 '+k+' 영입 연 12.85억원 FA계약','선수와 4년 연 12.85억에 계약했습니다. '+k,1,{tid:U}); for(const c of newsComments(n))ok(!/[0-9]억/.test(c.t),'구조화 수치 없는 기사에 금액 댓글: '+c.t); }
+  ok(globalThis.__rngState()===r0,'주 난수 사용'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
