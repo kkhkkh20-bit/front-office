@@ -15991,7 +15991,7 @@ T('[12-06g 불펜 계획] 불펜 역할 순서(마무리·필승조·추격조)�
   ok(gpLatePick(fs,9,av.filter(p=>p!==cl&&p!==a&&p!==b))===null,'모두 지치면 감독 판단(null)');
   const S2={h:gameSide(ai,G.day,false),a:gameSide(U,G.day,false)}; gpSideApply(S2.h,S2.a,G.day,false); ok(!S2.h.gpL&&!S2.h.gpPc&&!S2.h.gpLn,'AI 구단에 계획이 적용됨');
   let maxPc=0; for(let i=0;i<6;i++){ for(const p of playersOf(U))p.fat=0; __seed(100+i); const g=simGame(G.day,U,ai,false); const sp=g.S.h.sp; const x=sp&&g.S.h.box.get(sp.id); if(x)maxPc=Math.max(maxPc,x.pc); }
-  ok(maxPc>0&&maxPc<=80+6+12,'선발 투구 수 한도 80인데 '+maxPc+'구'); });
+  ok(maxPc>0&&maxPc<=80+11,'선발 투구 수 한도 80인데 '+maxPc+'구'); }); /* review 12-06 #1: was 80+6+12; the cap now holds at the next batter */
 T('[12-06g 난수] 계획이 없으면 경기 쪽 본게임 난수 호출·결과가 그대로이고, 다른 감독과 맺은 계획은 쓰이지 않으며 주간 검토가 지운다(난수 없음)',()=>{ const {U,ai,m}=gpSetup();
   const run=()=>{ for(const p of [...playersOf(U),...playersOf(ai)])p.fat=0; __seed(4242); const c0=__rngCalls(); const S={h:gameSide(U,G.day,false),a:gameSide(ai,G.day,false)}; if(G.gplan){ gpSideApply(S.h,S.a,G.day,false); gpSideApply(S.a,S.h,G.day,false); } return {n:__rngCalls()-c0,ids:S.h.order.map(p=>p.id).join()+'|'+S.h.sp.id+'|'+S.h.pen.map(p=>p.id).join()}; };
   const a=run(); const D=gplDefault(U); const t=D.lnR[0]; D.lnR[0]=D.lnR[1]; D.lnR[1]=t; D.lnL=D.lnR.map(x=>[...x]); D.pc=90;
@@ -16001,6 +16001,39 @@ T('[12-06g 난수] 계획이 없으면 경기 쪽 본게임 난수 호출·결�
   delete G.gplan; const c=run(); ok(a.n===c.n&&a.ids===c.ids,'계획을 지운 뒤 경기가 달라짐');
   __seed(77); const g0=__rngCalls(); const g1=simGame(G.day,U,ai,false); const n1=__rngCalls()-g0; const k1=JSON.stringify(g1.score)+g1.pbp.length;
   for(const p of [...playersOf(U),...playersOf(ai)])p.fat=0; ok(Number.isFinite(n1)&&k1.length>2,'경기 결과 '+k1); });
+/* ---- 12-06g review fixes (Codex 12-06: cap slack, late board, traded players, fatigue, cup/preseason) ---- */
+const gpFresh=U=>{ for(const p of playersOf(U)){ p.fat=0; p.lastApp=null; p.lastStart=null; p.lastPc=0; p.ld=[]; } };
+T('[12-06g 투구 수 한도 엄수] 합의한 선발 투구 수 한도는 다음 타자 앞에서 지킨다(+6 여유 없음)',()=>{ const {U,ai,m}=gpSetup(); m.rel=100; m.ego=0;
+  const D=gplDefault(U); D.pc=80; const r=gpTry(D,x=>x.res==='agree'); ok(r.res==='agree','합의 실패');
+  const pcs=[]; for(let i=0;i<20;i++){ gpFresh(U); __seed(500+i); const g=simGame(G.day,U,ai,false); const sp=g.S.h.sp, x=sp&&g.S.h.box.get(sp.id); if(x)pcs.push(x.pc); }
+  ok(pcs.length===20,'경기 수'); const mx=Math.max(...pcs); ok(mx<=80+11,'한도 80인데 최다 '+mx+'구 '+pcs.join()); ok(pcs.filter(v=>v>86).length<=2,'86구 넘긴 경기가 많음 '+pcs.join()); });
+T('[12-06g 후반 계투 보드] 7·8·9회 시작에 1~3점 리드면 기존 교체 조건이 없어도 그 이닝 보드 투수(A·B·마무리)가 나온다',()=>{ const {U,ai,m}=gpSetup(); m.rel=100; m.ego=0;
+  const D=gplDefault(U); D.late=1; const r=gpTry(D,x=>x.res==='agree'); ok(r.res==='agree','합의 실패');
+  let n=0, bad=[]; for(let i=0;i<30;i++){ gpFresh(U); __seed(800+i); const g=simGame(G.day,U,ai,false); const s=g.S.h; if(!s.gpL)continue; const want={7:s.gpL.a,8:s.gpL.b,9:s.pen[0]};
+    const pc=g.pbp.filter(x=>x[1]==='PC'); const runs=(k,k2)=>g.line[k].slice(0,k2).reduce((a,v)=>a+(+v||0),0);
+    for(const inn of [7,8,9]){ const w=want[inn]; if(!w)continue; const lead=runs('h',inn-1)-runs('a',inn-1); if(lead<1||lead>3||g.line.a.length<inn)continue; const half=(inn-1)*2;
+      const before=pc.filter(x=>x[0]<half).map(x=>x[2]); if(before.includes(w.id)||s.sp.id===w.id)continue;
+      n++; const now=pc.filter(x=>x[0]===half).map(x=>x[2]); if(!now.includes(w.id))bad.push('seed '+(800+i)+' '+inn+'회 리드 '+lead+': '+w.id+' 대신 '+(now.join('/')||'교체 없음')); } }
+  ok(n>=3,'1~3점 리드로 7회 이후를 맞은 경우가 적음 '+n); ok(bad.length<=Math.floor(n*.1),'보드 투수가 안 나옴 '+bad.slice(0,4).join(' | ')+' ('+bad.length+'/'+n+')'); });
+T('[12-06g 떠난 선수] 합의 라인업 선수가 이적해도 다른 항목(투구 수)만 바꿔 낼 수 있고, 기본값·경기는 그 자리를 감독 선택으로 채운다',()=>{ const {U,ai,m}=gpSetup(); m.rel=100; m.ego=0;
+  const D=gplDefault(U); const t=D.lnR[0]; D.lnR[0]=D.lnR[1]; D.lnR[1]=t; D.pc=80; ok(gpTry(D,x=>x.res==='agree').res==='agree','합의 실패');
+  const gone=G.players[G.gplan.L.lnR[2][0]]; releasePlayer(gone.id); ok(!G.players[gone.id]||G.players[gone.id].team!==U,'방출 실패');
+  const D2=gplDefault(U); ok(!D2.lnR.some(x=>x[0]===gone.id)&&new Set(D2.lnR.map(x=>x[0])).size===9,'기본값에 떠난 선수가 남음'); ok(D2.lnR.find(x=>x[1]===G.gplan.L.lnR[2][1]),'그 자리가 비었음');
+  D2.pc=90; ok(gpCheck(D2,U,gpChanged(D2,U)).err.length===0,'바꾼 항목만 검사하지 않음 '+gpCheck(D2,U,gpChanged(D2,U)).err.join());
+  const r=gpTry(D2,x=>x.res==='agree'); ok(r.res==='agree'&&G.gplan.L.pc===90,'투구 수만 바꿨는데 실패 '+JSON.stringify(r.err||r.res));
+  __seed(31); const S={h:gameSide(U,G.day,false),a:gameSide(ai,G.day,false)}; gpSideApply(S.h,S.a,G.day,false); ok(S.h.order.length===9&&!S.h.order.some(p=>p.id===gone.id),'경기 라인업에 떠난 선수'); });
+T('[12-06g 계획 선수 피로] 계획으로 선발에 든 벤치 선수도 감독의 피로 휴식 판단을 받고, 쉬면 그 자리는 감독 선택이 나간다',()=>{ const {U,ai,m}=gpSetup(); m.rel=100; m.ego=0;
+  const d=depth(U), D=gplDefault(U); const b=d.bench.find(q=>!q.isP&&q.pos!=='C'&&healthy(q)); const iDH=D.lnR.findIndex(x=>x[1]==='DH'); D.lnR[iDH]=[b.id,'DH']; ok(gpTry(D,x=>x.res==='agree').res==='agree','합의 실패');
+  const side=()=>{ for(const p of playersOf(U))if(p!==b)p.fat=0; __seed(44); const S={h:gameSide(U,G.day,false),a:gameSide(ai,G.day,false)}; S.a.sp=Object.assign(Object.create(Object.getPrototypeOf(S.a.sp)),S.a.sp,{th:'우'}); gpSideApply(S.h,S.a,G.day,false); return S.h; };
+  b.fat=150; const s1=side(); ok(!s1.order.some(p=>p.id===b.id),'피로 150인데 계획 벤치 선수가 선발'); ok(s1.order.length===9&&s1.posOf&&Object.values(s1.posOf).includes('DH'),'지명 자리가 비었음');
+  b.fat=0; const s2=side(); ok(s2.order.some(p=>p.id===b.id),'쉬어 온 계획 선수가 빠짐'); });
+T('[12-06g 컵·준비 기간] 합의 로테이션은 정규시즌·포스트시즌 리그 경기에만: 컵·래더 덱 내보내기와 시즌 준비 뎁스에는 감독 본래, 개막일부터 계획',()=>{ const {U,m}=gpSetup(); m.rel=100; m.ego=0;
+  const D=gplDefault(U); const t=D.rot[0]; D.rot[0]=D.rot[1]; D.rot[1]=t; ok(gpTry(D,x=>x.res==='agree').res==='agree','합의 실패');
+  const nat=gpNat(U).rot; ok(nat[0]!==D.rot[0],'준비: 순서가 다름');
+  ok(depth(U).sp[0].id===D.rot[0],'정규시즌 뎁스에 계획 미적용');
+  const e=cupEntryNow({}); const rot=(e&&e.rot||[]).map(x=>typeof x==='object'?x.id:x); ok(rot.length&&rot[0]===nat[0],'컵 덱 로테이션에 계획이 섞임 '+rot.slice(0,2)+' / '+nat.slice(0,2));
+  const d0=G.day; G.day=G.cal.open-3; ok(period()!=='season'&&depth(U).sp.map(p=>p.id).join()===gpNat(U).rot.join(),'시즌 준비 뎁스에 계획이 보임 '+period());
+  G.day=G.cal.open; ok(period()==='season'&&depth(U).sp[0].id===D.rot[0],'개막일 뎁스에 계획 미적용 '+period()); G.day=d0; });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
