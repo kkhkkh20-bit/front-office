@@ -116,7 +116,7 @@ function stampToInbox(){ const s=UI.stamp; UI.stamp=null; if(!s||typeof G==='und
   try{ const body=[strip(s.msg),s.extra?'종합 '+strip(s.extra):'',s.grade?'언론 평점 '+s.grade:'',...((s.fans||[]).length?['','팬 게시판 반응',...s.fans.slice(0,5).map(c=>'· '+(c.nick?c.nick+': ':'')+strip(c.t))]:[])].filter((x,i,a)=>x!==''||i>0&&a[i-1]!=='').join(String.fromCharCode(10)); if(s.grade||(s.fans||[]).length)mail('홍보팀',`[반응] ${t}`,body,{kind:'기록'}); }catch(e){}
   try{ toast(`${t} · ${strip(s.msg).slice(0,48)}`); }catch(e){} }
 function stampView(){ const s=UI.stamp; return `<div class="stamp-w" data-a="stampOff"><div class="stamp"><b>${esc(s.title||'거래 성사')}</b><span>${esc(s.msg)}</span>${s.extra?`<div class="sg st-extra">종합 ${s.extra}</div>`:''}${s.grade?`<div class="sg">언론 평점 <i class="grade g${s.grade}">${s.grade}</i></div>`:''}${s.fans&&s.fans.length?fanLinesHtml(s.fans,'팬 게시판 반응'):''}<em>눌러서 닫기</em></div></div>`; }
-function unempView(){ const J=(G.jobs||[]).filter(j=>!j.done); const U=G.unemp; const days=G.day-(U.since??G.day); const mo=Math.floor(days/30);
+function unempView(){ const J=(G.jobs||[]).filter(j=>!j.done&&!j.hid); const U=G.unemp; const days=G.day-(U.since??G.day); const mo=Math.floor(days/30);
   const odds=G.rep>=70?'자주':G.rep>=50?'가끔':G.rep>=30?'드물게':'거의 오지 않음';
   return `<section class="card hero"><div class="eyebrow">야인 · ${mo?`${mo}개월째`:`${days}일째`}</div><h2 class="sec">${esc(tname(U.from??G.user))} 단장에서 물러났습니다</h2><p class="small">${esc(U.msg)}</p>
     <dl class="tsum"><div><dt>단장 명성</dt><dd class="num">${G.rep}</dd></div><div><dt>평판</dt><dd>${esc(repLabel(G.rep))}</dd></div><div><dt>제의 가능성</dt><dd>${odds}</dd></div></dl>

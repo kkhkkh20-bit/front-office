@@ -82,6 +82,7 @@ Object.assign(A,{ ovGo(v){ const [k,x]=String(v).split(':'); UI.it=UI.it||{}; if
     if(!a&&here&&secItems(tab,s)&&secHovPC()&&!(el&&el.closest&&el.closest('.sec-menu,.sec-row2'))){ const b=el&&el.closest?el.closest('button'):null; return secMenuOpen(tab,s,b); } /* the active tab with a ▾ opens its menu */
     secMenuClose(); if(!here){ if(!SUBS[tab]||!s)A.tab(tab); else if(tab==='league'&&UI.tab==='league')A.lseg(s); else A.go(tab+':'+s); } /* 12-05: from another tab (screen search) league pages go through A.go */ if(a&&A[a])A[a](x); },
   secmenu(v,el){ const [tab,s]=String(v).split('|'); if(!secHovPC())return; secMenuOpen(tab,s,el&&el.closest?el.closest('button'):null); },
+  tabStyle(v){ try{ localStorage.setItem(TAB_STYLE_KEY,v==='fold'?'fold':'flat'); }catch(e){} secMenuClose(); render(); }, /* 설정 › 상위 탭 보기 (owner 12-06, per device) */
   secsel(v){ const [a,x]=String(v).split('|'); if(A[a])A[a](x); } });
 Object.assign(A,{ ibOpts(v,el){ const b=el&&el.closest?el.closest('button'):null; menuShow(b,ibOptItems()); } }); /* 소식함 옵션 ▾ (owner 12-04) */
 Object.assign(A,{ /* folder tabs (01b SEC_FOLD, owner 12-04) */
