@@ -16191,22 +16191,24 @@ T('[12-06y 관찰명단 방출 추천] 방출 후보 추천은 우리 국내 정
 T('[카페 12-06e 잠재력 추정 범위] 선수 카드가 스카우트·감독 추정을 오차와 함께 나란히 보이고, 등급 말은 범위에서 뽑으며, 진짜 잠재력·난수·저장 값은 건드리지 않는다 [12-06e]',()=>{ fresh();
   const src=__src1122c('src/ui/players/58_pot_tier.js'), a=src.indexOf('function potRangeI('), b=src.indexOf('/* 우리가 지명한 선수'); ok(a>0&&b>a,'추정 범위 코드를 찾지 못함');
   const code=src.slice(a,b); ok(code.indexOf('.pot')<0&&code.indexOf('pot)')<0,'추정 범위 표시가 진짜 잠재력(p.pot)을 읽음');
-  const U=new Function('G','dv','dvG','dvSd','roleOf','potTier','mgrView','ovr','esc',code+';return {potEsts,potEstBox,potRoleTxt,potEstShort,potRangeI,potRangeShow,potTierRange};')(G,dv,dvG,dvSd,roleOf,potTier,mgrView,ovr,x=>String(x==null?'':x));
+  const U=new Function('G','dv','dvG','dvSd','roleOf','potTier','mgrView','coachPotView','ovr','esc',code+';return {potEsts,potEstBox,potRoleTxt,potEstShort,potRangeI,potRangeShow,potTierRange};')(G,dv,dvG,dvSd,roleOf,potTier,mgrView,coachPotView,ovr,x=>String(x==null?'':x));
   const mine=playersOf(G.user).filter(q=>!q.foreign&&!q.prospect&&q.age<=25), other=G.teams.find(t=>t.id!==G.user).id, oth=playersOf(other).find(q=>!q.foreign&&!q.prospect); ok(mine.length&&oth,'준비: 우리 젊은 선수·다른 구단 선수');
   const m=G.mgr[G.user]; m.interim=false; m.rel=60; const p=mine[0]; mgrView(p); /* 안목은 처음 읽을 때 한 번 채워지는 기존 동작 */ const r0=__rngCalls(), snap=JSON.stringify([m,p.r,p.pot,p.age]);
-  const rp=scoutReport(p), E=U.potEsts(p,rp); ok(E&&E.L.length===2&&E.L[0].k==='sc'&&E.L[1].k==='mg','우리 선수는 스카우트·감독 둘이 나란히 나와야 함');
+  const rp=scoutReport(p), E=U.potEsts(p,rp); /* 12-06e old→new (owner: own players = coaching staff): old: own rows = scout + manager; new: coach (primary) + manager, scout row only for a pre-acquisition report */
+  const html0=q=>U.potEstBox(q,scoutReport(q)).indexOf('도달 가능한 상한 추정')>=0, cv=coachPotView(p); ok(cv&&cv.sd>=3.5&&dvSd(cv.fut,cv.sd)>=3,'담당 코치 추정이 없거나 오차가 ±3보다 좁음 (12-06e 추가: 바닥 ±3, 어릴수록 넓음)'); { const y=p.age; p.age=30; const o=coachPotView(p).sd; p.age=21; const yg=coachPotView(p).sd; p.age=y; ok(yg>o,'어린 선수의 코치 오차가 더 넓어야 함'); } ok(html0(p)===true,'상한 추정 안내 문구가 없음'); ok(E&&E.L.length===2&&E.L[0].k==='co'&&E.L[1].k==='mg'&&E.head===(E.best||E.L[0]),'우리 선수는 코치(주)·감독이 나란히 나와야 하고 스카우트 줄은 없어야 함');
+  { const c=G.coach[G.user][p.isP?'pc':'bc'], y0=p.joinY; p.joinY=G.year-5; const cvL=coachPotView(p); p.joinY=y0; ok(cvL.sd<=cv.sd,'함께한 해가 길수록 오차가 줄어야 함'); ok(JSON.stringify(coachPotView(p))===JSON.stringify(cv),'같은 상태에서 값이 달라짐'); ok(c&&c.role===(p.isP?'pc':'bc'),'투수는 투수코치, 타자는 타격코치'); }
   for(const x of E.L){ ok(x.S.lo<=x.S.hi&&x.S.e>=1&&x.src&&x.role,'범위·오차·출처·등급이 모두 있어야 함: '+JSON.stringify(x.S)); }
   ok(E.best===(E.L[0].S.e<E.L[1].S.e?E.L[0]:E.L[1].S.e<E.L[0].S.e?E.L[1]:null),'오차가 작은 쪽만 더 정확함 표시');
-  const html=U.potEstBox(p,rp); ok(html.indexOf('잠재력 추정')>=0&&html.indexOf('오차 ±')>=0&&html.indexOf(m.name+' 감독')>=0&&(E.best?html.indexOf('더 정확함')>=0:html.indexOf('더 정확함')<0),'카드 HTML에 추정·오차·출처·정확함 표시가 빠짐');
+  const html=U.potEstBox(p,rp); ok(html.indexOf('잠재력 추정')>=0&&html.indexOf('오차 ±')>=0&&html.indexOf(m.name+' 감독')>=0&&html.indexOf('영입 전 스카우트 평가')<0&&(E.best?html.indexOf('더 정확함')>=0:html.indexOf('더 정확함')<0),'카드 HTML에 추정·오차·출처·정확함 표시가 빠짐');
   const oe=U.potEsts(oth,scoutReport(oth)); ok(!oe||oe.L.length===1&&oe.L[0].k==='sc','다른 구단 선수에는 감독 추정이 없어야 함');
   /* 등급 말이 범위와 어긋나지 않음: 스카우트 70(리그 최정상급 문턱)에 오차가 크면 한 단어로 단정하지 않는다 */
   const wide=U.potRangeI(70,8,55), tight=U.potRangeI(67,1,55);
   ok(roleOf(wide.lo,p)!==roleOf(wide.hi,p)&&U.potTierRange(wide,55).indexOf('~')>0,'넓은 범위가 한 등급으로 단정됨'); ok(roleOf(tight.lo,p)===roleOf(tight.hi,p),'좁은 범위는 한 등급이어야 함');
   const fake=(ofp,sd)=>({ofp,sd,cur:55,role:roleOf(ofp,p),exact:true,who:'테스트 스카우트',sc:{name:'테스트'}}); const fw=U.potRoleTxt(p,fake(70,8)); ok(fw.indexOf('~')>0&&fw!==roleOf(70,p),'스카우트 말이 자기 범위와 어긋남: '+fw); ok(U.potRoleTxt(p,fake(67,1))===roleOf(67,p),'좁은 범위는 기존 말 그대로');
   /* 두 추정이 겹치지 않으면 힌트, 크게 겹치면 힌트 없음 */
-  const mv=mgrView(p), M=U.potRangeI(mv.fut,mv.sd,Math.round(ovr(p))), farV=Math.min(80,M.mid+26), far=U.potEsts(p,fake(farV,2)), near=U.potEsts(p,fake(M.mid,M.sd+3));
-  if(M.mid+26<=80)ok(far&&far.hint.indexOf('관찰을 더 하면 좁혀집니다')>=0,'겹치지 않는데 힌트가 없음'); ok(near&&near.hint==='','크게 겹치는데 힌트가 나옴');
-  ok(U.potEsts(p,Object.assign({},rp,{ofp:null}))===null&&U.potEsts(p,Object.assign({},rp,{sd:99}))===null,'판단 불가 선수에 숫자가 나옴');
+  const mv=mgrView(p), M=U.potRangeI(mv.fut,mv.sd,Math.round(ovr(p))), farV=Math.min(80,M.mid+26), fd=(o,s)=>Object.assign(fake(o,s),{draftEstimate:true}), far=U.potEsts(p,fd(farV,2)), near=U.potEsts(p,fd(M.mid,M.sd+3));
+  if(M.mid+26<=80)ok(far&&far.hint.indexOf('관찰을 더 하면 좁혀집니다')>=0,'겹치지 않는데 힌트가 없음'); ok(far&&far.L.length===3&&far.L[2].src==='영입 전 스카우트 평가','영입 전 스카우트 평가 줄이 나와야 함'); ok(U.potEsts(oth,scoutReport(oth)).L.every(x=>x.k==='sc'),'다른 구단은 스카우트만'); ok(near&&near.L.length===3,'세 줄이어야 함');
+  ok(U.potEsts(p,Object.assign({},rp,{ofp:null}))===null&&U.potEsts(oth,Object.assign({},scoutReport(oth),{sd:99}))===null,'판단 불가 선수에 숫자가 나옴');
   ok(__rngCalls()===r0&&JSON.stringify([m,p.r,p.pot,p.age])===snap,'읽기가 난수·저장 값을 바꿈');
   const ps=__src1122c('src/ui/players/35_full_player_profile.js'), mo=__src1122c('src/ui/contracts/10_requests.js'), sh=__src1122c('src/ui/players/39_player_sheet.js'); ok(ps.indexOf('potEstBox(p,rp)')>0&&ps.indexOf('potEstShort(p,rp)')>0&&mo.indexOf('potTierRange')>0&&sh.indexOf('potRoleTxt(p,rp)')>0,'선수 카드·감독 의견·장래 역할에 연결되지 않음');
   { const pn=__src1122c('src/ui/media/75_patch_notes.js'), i=pn.indexOf("id:'2026-12-06-pot-range'"); ok(i>0&&i<pn.indexOf("id:'2026-12-06-tab-style'")&&!pn.includes('KBO'),'패치 노트가 맨 위에 없음'); } });

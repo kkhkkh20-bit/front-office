@@ -283,6 +283,12 @@ function mgrView(p){ const m=G.mgr[G.user]; if(!m||m.interim||!p||p.team!==G.use
   const sd=Math.max(1.5,9.5-m.eye/10); const fut=clamp(Math.round(p.pot+hn('meye'+m.id+':'+G.year,p.id)*sd),20,80); const cur=Math.round(ovr(p));
   const line=fut-cur>=8?(fut>=62?'2~3년 안에 팀의 기둥이 됩니다':'꾸준히 쓰면 1군 주전감입니다'):fut-cur>=3?'조금 더 올라옵니다':p.age>=31?'내려가는 길입니다. 길게 보지 않는 게 좋습니다':'지금이 거의 다 큰 모습입니다';
   return {fut,line,sd,eye:m.eye}; }
+/* 코치진의 잠재력 추정(카페 12-06e): 매일 보는 담당 코치(투수=투수코치, 타자=타격코치)의 눈. 오차는 그 코치의 평가(ana)·육성(yng)·지도력(sk)에서, 같이 보낸 해가 길수록 줄어든다.
+   조회 전용: 난수·저장 없음(hn 해시). 감독 추정(mgrView)과 같은 방식이다 */
+function coachPotView(p){ if(!p||p.team!==G.user||G.unemp||p.prospect||p.foreign||!p.r)return null; const k=p.isP?'pc':'bc', c=coachesOf(G.user)[k]; if(!c||!coachActiveNow(c))return null; const a=cAb(c); if(!a)return null;
+  const ys=new Set(); for(const h of (p.hist||[]))if(h.t===G.user&&h.y!=null)ys.add(h.y); const n=Math.max(ys.size,p.joinY!=null?Math.max(0,G.year-p.joinY):0);
+  const q=a.ana*.5+a.yng*.3+(c.sk||50)*.2, sd=Math.max(3.5,(9.5-q/10)*(1-.08*Math.min(5,n)))+(p.age<=21?2:p.age<=23?1.2:p.age<=25?.5:0); /* 바닥 ±3.5: 코치도 틀린다. 어리고 덜 자란 선수일수록 더 넓다. 상한(도달 가능한 최대치) 추정이라 실제로 그만큼 클지는 알려 주지 않는다 */
+  return {fut:clamp(Math.round(p.pot+hn('cpot'+c.id+':'+G.year,p.id)*sd),20,80),sd,n,coach:c,role:CROLE[k].l,q:Math.round(q)}; }
 /* 감독이 미는 선수: 시즌마다 1~2명. 단장이 함께 밀어주면 성장이 빨라진다 */
 function mpickPlan(){ try{ aiMpickPlan(); }catch(e){} try{ aiCpPlan(); }catch(e){} try{ aiMentorPick(); }catch(e){} /* 다른 구단 감독도 미는 선수를 정하고, 단장이 받아 준다(99_ai_parity) */ const m=G.mgr[G.user]; if(!m||m.interim)return; mgrAttr(m); const P=G.mpick; if(P&&P.y===G.year&&P.mid===m.id)return;
   const last=P&&P.y===G.year-1&&P.mid===m.id?new Set(P.ids||[]):new Set(); /* 작년에 민 선수는 빼고(플레이 테스트 11-13: 해마다 같은 선수·같은 문장) */
