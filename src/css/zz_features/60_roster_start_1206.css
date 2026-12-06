@@ -46,4 +46,21 @@
 .dmt-w{display:flex;flex-wrap:wrap;gap:2px 3px;margin-top:2px}
 .dmt{font-style:normal;font-size:10px;line-height:1.3;padding:0 4px;border-radius:3px;background:#ffffff14;color:var(--muted,#9aa7b4);white-space:nowrap}
 .dmt.good{background:#3fbf6a24;color:#6fe39a}.dmt.bad{background:#e0564f26;color:#ff9a93}
+/* item 11: 스카우트 배치 coverage chips + stacked scout rows on phones */
+.sb-cov{display:grid;gap:6px;margin-bottom:8px}
+.sbc-r{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.sbc-r>b{flex:1 1 100%;font-size:12px;color:var(--muted,#9aa7b4);font-weight:600}
+.sbc{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;border:1px solid var(--line,#ffffff22);border-radius:14px;background:var(--panel,#1b2229);color:inherit;font-size:12.5px;padding:5px 10px;min-height:30px;cursor:pointer}
+.sbc b{font-weight:700}.sbc.bad{border-color:var(--bad,#e0564f);color:#ff9a93;background:#e0564f1f}.sbc.on{outline:2px solid var(--acc,#4fa3ff);outline-offset:1px}
+.sb-hi{background:#4fa3ff14}.sb-mvs{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.sb-mv{display:inline-flex;align-items:center;font-size:12px;min-height:28px;height:auto}
+@media(max-width:700px){
+ #app .sb-grid .tf-sb .sf-tw{overflow-x:visible}
+ #app .sb-grid .tf-sb .sf-t,#app .sb-grid .tf-sb .sf-t tbody{display:block;width:100%}
+ #app .sb-grid .tf-sb .sf-t thead{display:none}
+ #app .sb-grid .tf-sb .sf-t tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 8px;padding:8px 0;border-top:1px solid var(--line,#ffffff1a)}
+ #app .sb-grid .tf-sb .sf-t td{display:block;min-width:0;height:auto!important;max-height:none!important;padding:0;border:0;white-space:normal;overflow:visible}
+ #app .sb-grid .tf-sb .sf-t td:first-child{position:static;grid-column:1/-1;max-width:none;min-width:0;box-shadow:none;background:none}
+ #app .sb-grid .tf-sb .sf-t td:nth-child(2) select,#app .sb-grid .tf-sb .sf-t td:nth-child(3) select{min-width:0;width:100%}
+ #app .sb-grid .tf-sb .sf-t td:nth-child(4),#app .sb-grid .tf-sb .sf-t td:nth-child(5){font-size:12px}
+ #app .sb-grid .tf-sb .sf-t td[colspan]{grid-column:1/-1}
+}
 /*@@END@@*/
