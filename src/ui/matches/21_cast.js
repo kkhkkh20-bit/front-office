@@ -221,7 +221,15 @@ function cKeep(g,k,mode){ if((g.incidents||[]).some(e=>e.k===k))return true;if(m
   if(mode==='risp')return risp; return x[6]>0||['HR','3B','2B','DP','HBP'].includes(x[3])||(x[3]==='K'&&risp)||k===L.length-1||(x[4]>=3&&b.half>=16&&Math.abs(x[7]-x[8])<=1); }
 /* 상황별 수비 위치(사용자 11-17: 실제 야구 수비처럼). 기록은 바꾸지 않는 화면 연출. 반환: 포지션→자리(기본은 CFP) */
 /* ladder 3D command shift (owner 12-03): the engine moves the infield toward the pull side (46c bpStart, 12 deg per unit); the broadcast stands them there too */
-function cAlign(g,st,oT,k){ const A=cAlign0(g,st,oT), sh=typeof ulcShiftAt==='function'?ulcShiftAt(g,k??(UI.cast&&UI.cast.k)):0; if(sh)A._sh=sh; return A; }
+/* 12-06g2: games simmed with engine alignment keep the key on each PA row (pbp r[21], 06_game tacAlign): the broadcast stands the fielders where the engine did ('' = normal depth). Older games keep the screen-only rule below */
+function cAlignK(key){ const A={}, ks=String(key||'').split('+').filter(Boolean);
+  if(ks.includes('in')){ A['3B']=[31,71]; A.SS=[40,60]; A['2B']=[60,60]; A['1B']=[69,71]; A._k='in'; }
+  else if(ks.includes('dp')){ A.SS=[42,54]; A['2B']=[58,54]; A._k='dp'; }
+  if(ks.includes('ln')){ A['3B']=[24,68]; A['1B']=[76,68]; A._k=A._k||'ln'; }
+  if(ks.includes('deep')){ A.LF=[15,27]; A.CF=[50,13]; A.RF=[85,27]; A._k=A._k||'deep'; }
+  else if(ks.includes('shallow')){ A.LF=[21,37]; A.CF=[50,24]; A.RF=[79,37]; A._k=A._k||'shallow'; }
+  return A; }
+function cAlign(g,st,oT,k){ const kk=k??(UI.cast&&UI.cast.k), row=g&&g.pbp&&g.pbp[kk], ek=row&&typeof row[1]==='number'&&typeof row[21]==='string'?row[21]:null; const A=ek!=null?cAlignK(ek):cAlign0(g,st,oT), sh=typeof ulcShiftAt==='function'?ulcShiftAt(g,k??(UI.cast&&UI.cast.k)):0; if(sh)A._sh=sh; return A; }
 function cAlign0(g,st,oT){ const A={}, b=st.bases||[0,0,0], outs=st.outs||0, half=st.half||0, top=half%2===0, defLead=top?(st.sh||0)-(st.sa||0):(st.sa||0)-(st.sh||0), late=half>=12, small=typeof mgrOf==='function'?(mgrOf(oT)||{}).small??50:50;
   if(b[2]&&outs<2&&late&&Math.abs(defLead)<=2){ A['3B']=[31,71]; A.SS=[40,60]; A['2B']=[60,60]; A['1B']=[69,71]; A._k='in'; return A; } /* 전진 수비: 3루 주자를 홈에서 막는다 */
   if(outs===0&&(b[0]||b[1])&&!b[2]&&small>=60){ A['3B']=[35.5,74]; A['1B']=[64.5,74]; A._k='bunt'; } /* 11-19: 예전 자리([31,76]·[69,76])는 파울 라인 바깥이었다. 베이스 앞 잔디, 라인 안쪽 2m */ /* 번트 수비: 작전을 즐기는 감독(공격 팀)이면 1·3루수가 앞으로 */

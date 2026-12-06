@@ -41,7 +41,7 @@ function gpView(){ const tid=G.user; if(G.unemp)return emptyState('맡은 구단
   const colOrder=`<section class="card gp-col" data-wsl="타순"><div class="row between gp-h"><h2 class="sec">타순 ${hiI('상대 선발이 우투수면 우투 상대, 좌투수면 좌투 상대 타순으로 나갑니다. 타순끼리 끌면 순서가 바뀌고, 벤치 선수를 끌어 넣으면 그 타순 선수와 바뀝니다(자리는 그대로). 다친 선수·쉬는 날·2군에 내려간 선수 자리는 감독이 채웁니다.')}</h2>${chg(key)}</div>${handSeg}${tip}<div class="gp-list">${lnRows}</div>${lnWarn?`<ul class="gp-warn small">${lnWarn}</ul>`:''}${benchH}${copyB}</section>`;
   const advN=L.filter(([id])=>{ const q=gpP(id); return q&&(q.bt==='양'||(hd==='우'?q.bt==='좌':q.bt==='우')); }).length;
   const colPinch=`<section class="card gp-col" data-wsl="대타·대주자"><div class="row between gp-h"><h2 class="sec">${hd}투 상대 짜임새</h2></div><p class="small">${hd}투수 상대 유리한 타자 <b>${advN}</b>명 / 9명 (좌타·양타는 우투, 우타·양타는 좌투 상대 유리)</p>
-    <div class="gp-next" aria-disabled="true"><div class="row between"><b>상황별 대타·대주자</b><span class="gp-soon">다음 업데이트</span></div><ul class="small muted"><li>대타: 언제, 누구를 (좌우 상대·득점권)</li><li>대주자: 접전 후반 발 빠른 선수</li><li>대수비: 리드 시 후반 수비 강화</li></ul><p class="small muted">지금은 경기 중 대타·대주자·대수비를 감독이 판단합니다.</p></div></section>`;
+    ${tacH(GP_TAC_OFF,'공격 작전')}</section>`;
   /* rotation + bullpen + pitching plan (수비 tab) */
   const rotRows=D.rot.map((id,i)=>{ const p=gpP(id), w=wOf('rot',id)[0]; const opts=pits.map(q=>[q.id,`${q.name} · ${q.th==='좌'?'좌투':'우투'} · 선발 ${Math.round(spV(q))} · 체력 ${q.r.sta}`]); if(p&&!pits.includes(p))opts.push([p.id,`${p.name} · 등판 불가`]);
     return `<div class="gp-r${w?' warn':''}"><span class="gp-n">${i+1}</span>${sel('gpRot',String(i),id,opts,`${i+1}선발`)}${w?`<span class="gp-w" title="${esc(w.t)}">체력</span>`:''}</div>`; }).join('');
@@ -51,8 +51,12 @@ function gpView(){ const tid=G.user; if(G.unemp)return emptyState('맡은 구단
     return `<div class="gp-r gp-pen ${r}">${tok('pen:'+id,'pn',`<b>${esc(p.name)}</b><i>${p.th==='좌'?'좌':'우'} · 구원 ${Math.round(penV(p))}${(p.fat||0)>=50?` · 피로 ${Math.round(p.fat)}`:''}</i>`,`불펜 ${p.name}`)}${r==='su'?`<span class="gp-ab">${'ABC'[si]||''}</span>${si>0?`<button type="button" class="btn small gp-up" data-a="gpSuUp" data-v="${id}" aria-label="${esc(p.name)} 필승조 순서 올리기">↑</button>`:''}`:''}${sel('gpRole',String(id),r,Object.entries(GP_PEN),`${p.name} 불펜 역할`)}</div>`; }).join('');
   const A=gpP(P.su[0]), B=gpP(P.su[1]), C=gpP(P.cl);
   const pcOpts=[[0,'감독에게 맡김'],...GP_PC.map(v=>[v,v+'구'])];
+  /* 12-06g2 tactics: three levels per item, the manager's default marked; one 'tac' line for the agreement */
+  const TN=gpTacNat(tid), T=D.tac||TN, TIP={st:'도루 시도 빈도(자제 약 절반, 적극 약 1.7배). 8회 이후 5점 차 이상이면 시도하지 않습니다.',bu:'무사 1루·1·2루 희생번트 빈도(자제 약 1/4, 적극 약 1.8배).',ph:'대타: 자제는 7회부터 경기당 2명, 확실히 나을 때만 / 적극은 5회부터 4명까지.',pr:'대주자: 자제는 7회부터 한 번, 아주 느린 주자만 / 적극은 세 번까지, 더 자주.',hook:'선발 교체 기준 투구 수(빠르게 -12구, 길게 +10구). 빠르게는 3실점 이후 일찍, 길게는 실점으로 일찍 바꾸지 않습니다.',ibb:'1루가 비고 득점권 주자가 있을 때 강타자를 거르고 다음 타자와 승부. 상황별은 후반 접전·2아웃, 적극은 5회부터 더 넓게.',al:'정석: 병살 수비만. 상황별: 7회 이후 동점·1점 리드에 3루 주자면 내야 전진, 후반 리드 시 라인·외야 장타 방지, 9회 동점 2루 주자면 외야 전진. 적극: 5회부터 전진 수비, 더 넓게.',cl:'세이브 상황만 / 감독 성향(홈 동점 9회에 가끔) / 동점 9회 이후 늘 마무리.'};
+  const tacH=(keys,title)=>`<div class="gp-tac"><div class="row between gp-h"><h2 class="sec">${title} ${hiI('경기에서 감독이 이 기준으로 작전을 냅니다. 바꾸면 작전 성향 한 항목으로 감독과 합의합니다. 점(•)은 감독 기본값입니다.')}</h2>${chg('tac')}</div>${keys.map(k=>`<div class="gp-r gp-tr"><span class="gp-lab">${esc(GP_TAC[k][0])} ${hiI(TIP[k]||'')}</span><div class="seg gp-tseg" role="group" aria-label="${esc(GP_TAC[k][0])}">${GP_TAC[k][1].map((l,i)=>`<button type="button" data-a="gpTac" data-v="${k}:${i}" class="${T[k]===i?'on':''}" aria-pressed="${T[k]===i}"${UI.advRun?' disabled':''}>${esc(l)}${TN[k]===i?'<i class="gp-dot" title="감독 기본값" aria-hidden="true">•</i>':''}</button>`).join('')}</div></div>`).join('')}</div>`;
   const colPit=`<section class="card gp-col" data-wsl="투수 운용"><div class="row between gp-h"><h2 class="sec">선발 로테이션</h2>${chg('rot')}</div><div class="gp-list">${rotRows}</div>
     <div class="gp-r"><span class="gp-lab">선발 투구 수 한도</span>${sel('gpPc','pc',D.pc||0,pcOpts,'선발 투구 수 한도')}${chg('pc')}</div>
+    ${tacH(GP_TAC_DEF,'수비 작전')}
     <div class="row between gp-h"><h2 class="sec">후반 계투</h2>${chg('late')}</div>
     <div class="gp-board${D.late?' on':''}"><button type="button" class="gp-late${D.late?' on':''}" data-a="gpLate" aria-pressed="${!!D.late}"${UI.advRun?' disabled':''}><span class="gp-box" aria-hidden="true">${D.late?'✓':''}</span><span><b>7회+ 1~3점 리드</b> ${D.late?'이 순서대로':'감독에게 맡김'}</span></button>
       <div class="gp-seq">${[['a',A,'7회 · 필승 A'],['b',B,'8회 · 필승 B'],['cl',C,'9회 · 마무리']].map(([k,p,l],i)=>`${i?'<span class="gp-arr" aria-hidden="true">→</span>':''}${tok('late:'+k,'lt',`<i>${l}</i><b>${esc(p?p.name:'비어 있음')}</b>`,`${l} ${p?p.name:''}`)}`).join('')}</div>
@@ -108,6 +112,7 @@ Object.assign(A,{
   gpSuUp(v){ const D=gpDraft(), id=+v, S=D.pen.su, i=S.indexOf(id); if(i>0){ S[i]=S[i-1]; S[i-1]=id; } UI.gpRes=null; render(); },
   gpPc(v){ gpDraft().pc=+v||0; UI.gpRes=null; render(); },
   gpLate(){ const D=gpDraft(); D.late=D.late?0:1; UI.gpRes=null; render(); },
+  gpTac(v){ const [k,l]=String(v).split(':'); if(!GP_TAC[k])return; const D=gpDraft(); D.tac=Object.assign(tacFix(D.tac||gpTacNat(G.user)),{[k]:clamp(+l|0,0,2)}); UI.gpRes=null; render(); },
   gpReset(){ UI.gpD=null; UI.gpRes=null; UI.gpSel=null; render(); },
   gpSend(){ if(UI.advRun){ toast('진행을 먼저 멈춰 주세요.'); return; } const D=gpNorm(gpDraft()); const r=gpSubmit(D,G.user); UI.gpRes=r; if(r.res!=='err'&&r.res!=='none'){ UI.gpD=null; const m=G.mgr[G.user]; note('감독',`경기 운영 계획: ${m?m.name+' 감독 ':''}${r.res==='agree'?'동의':r.res==='partial'?'일부 동의':'거절'} (${r.lines.filter(x=>x.ok).length}/${r.lines.length}항목)`); try{ roleSync(G.user); }catch(e){} save(); } render(); },
   gpClearAll(){ if(UI.advRun)return; const msg=gpClear(); UI.gpD=null; UI.gpRes={res:'none',err:[],lines:[],msg}; try{ roleSync(G.user); }catch(e){} save(); render(); }

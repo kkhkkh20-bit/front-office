@@ -83,5 +83,5 @@ function runAdvance(r,fs,ctx,roll){
   /* 유리한 송구 승부를 읽고 보낸다. 낮은 판단력은 불리한 기회도 드물게 잘못 보낸다. */
   const favourable=next()<op,send=next()<clamp(favourable?.97+coach:.025-coach,.002,.995);
   if(!send)return {send:false,safe:false};
-  return {send:true,safe:next()<clamp((favourable?.97:.35)+coach*.3,.1,.995)};
+  return {send:true,safe:next()<clamp((favourable?.97:.35)+coach*.3-(ctx.ifIn?.45:0),.1,.995)}; /* 12-06g2 infield in (06_game advanceRunner): the drawn-in infield throws home */
 }

@@ -97,3 +97,12 @@
   .gp-tok.pl,.gp-tok.ps,.gp-tok.pn,.gp-tok.bn{height:38px}
   .gp-fit{flex-basis:46px}
 }
+/* 12-06g2 tactics rows: label + three-level segment */
+.gp-tac{margin:6px 0 4px}
+.gp-tr{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.gp-tr .gp-lab{min-width:84px}
+.gp-tseg{display:flex;flex:1 1 auto;min-width:0}
+.gp-tseg button{flex:1 1 0;min-width:0;padding:3px 4px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gp-dot{font-style:normal;margin-left:2px;opacity:.7}
+.gp-tsum{display:flex;flex-wrap:wrap;gap:4px 10px}
+@media (max-width:520px){.gp-tr .gp-lab{min-width:100%}}

@@ -16056,6 +16056,43 @@ T('[12-06w 시뮬 도루 점수 차] 8회 이후 5점 차 이상(어느 쪽이�
     for(const r of g.pbp){ if(r[1]==='SB'||r[1]==='CS'){ if(r[5])continue; st++; const inn=Math.floor(r[0]/2)+1; if(inn>=8){ late++; if(Math.abs(sh-sa)>=5)bad.push('seed '+(5100+i)+' '+inn+'회 '+sa+':'+sh+' '+r[1]); } continue; }
       if(typeof r[7]==='number'){ sa=r[7]; sh=r[8]; } } }
   ok(st>40,'도루 시도가 너무 적음 '+st); ok(late>0,'8회 이후 도루 표본 없음'); ok(bad.length===0,'큰 점수 차 후반 도루 '+bad.slice(0,4).join(' | ')+' ('+bad.length+')'); });
+/* ---- 12-06g2 tactics: every plan setting changes the game; AI clubs use the same structure ---- */
+const tacPlan=(U,t)=>{ G.gplan={tid:U,mid:G.mgr[U].id,d:G.day,y:G.year,L:{tac:Object.assign(gpTacNat(U),t)},ev:{d:G.day,w:0,l:0}}; };
+const tacRun=(U,ai,t,n,seed)=>{ if(t)tacPlan(U,t); else delete G.gplan; const T={}, out={g:0,spPc:0,spN:0,in:0,rows:0,ev:[],r21:0}; for(let i=0;i<n;i++){ for(const p of [...playersOf(U),...playersOf(ai)]){ p.fat=0; p.lastApp=null; } __seed((seed||300)+i); const home=i%2===0, g=simGame(G.day,home?U:ai,home?ai:U,false), s=g.S[home?'h':'a'];
+    out.g++; for(const k in (s.tacN||{}))T[k]=(T[k]||0)+s.tacN[k]; const sp=s.box.get(s.pitchers[0]); if(sp){ out.spPc+=sp.pc; out.spN++; }
+    const fh=home?0:1; for(const r of g.pbp)if(typeof r[1]==='number'&&r[0]%2===fh&&!(r[18]&&(r[18].bunt||r[18].sq))){ out.rows++; if(typeof r[21]==='string')out.r21++; if(String(r[21]||'').includes('in'))out.in++; }
+    out.ev.push(...g.ev.filter(e=>e.tac).map(e=>e.t)); } out.T=T; return out; };
+T('[12-06g2 작전 기본값·합의] 작전 성향은 감독 기본값으로 열리고, 바꾸면 한 항목으로 합의·저장되며 경기 쪽(tacOf)이 읽는다. AI는 같은 구조의 감독 기본값, 옛 계획은 기본값',()=>{ const {U,ai,m}=gpSetup(); m.rel=100; m.ego=0;
+  const r0=__rngCalls(); const N=gpTacNat(U), D=gplDefault(U); ok(JSON.stringify(D.tac)===JSON.stringify(N)&&Object.keys(GP_TAC).every(k=>[0,1,2].includes(N[k])),'기본값 '+JSON.stringify(D.tac));
+  ok(gpOdds(D,U).length===0,'기본값인데 바뀐 항목'); D.tac=Object.assign({},N,{st:2,ibb:N.ibb===0?1:0}); const o=gpOdds(D,U); ok(o.length===1&&o[0].k==='tac'&&o[0].p>0&&o[0].p<1,'작전 확률 '+JSON.stringify(o));
+  ok(__rngCalls()===r0,'기본값·확률이 본게임 난수를 씀'); const r=gpTry(D,x=>x.res==='agree'); ok(r.res==='agree'&&G.gplan.L.tac&&G.gplan.L.tac.st===2,'합의 저장 '+JSON.stringify(r.res));
+  ok(tacOf(U).st===2&&tacOf(U).ibb===D.tac.ibb,'경기 쪽이 합의 작전을 읽지 않음'); ok(JSON.stringify(tacOf(ai))===JSON.stringify(gpTacNat(ai)),'AI 작전이 감독 기본값이 아님');
+  __seed(5); const S={h:gameSide(U,G.day,false),a:gameSide(ai,G.day,false)}; ok(S.h&&S.a,'side');
+  const g=simGame(G.day,U,ai,false); ok(g.S.h.tac&&g.S.h.tac.st===2&&JSON.stringify(g.S.a.tac)===JSON.stringify(gpTacNat(ai)),'경기 양 팀 작전 '+JSON.stringify([g.S.h.tac,g.S.a.tac]));
+  G.gplan={tid:U,mid:m.id,d:G.day,y:G.year,L:{pc:90}}; ok(JSON.stringify(tacOf(U))===JSON.stringify(gpTacNat(U)),'작전 없는 옛 계획인데 기본값이 아님');
+  G.day=G.cal.open-3; ok(JSON.stringify(tacOf(U))===JSON.stringify(gpTacNat(U)),'시즌 준비 기간에 계획 작전'); });
+T('[12-06g2 작전 공격] 도루·희생번트·대타·대주자 단계가 실제 경기 횟수를 바꾼다(자제 < 적극)',()=>{ const {U,ai}=gpSetup();
+  const lo=tacRun(U,ai,{st:0,bu:0,ph:0,pr:0},80,400), hi=tacRun(U,ai,{st:2,bu:2,ph:2,pr:2},80,400);
+  for(const k of ['st','bu','ph','pr'])ok(k==='pr'?(hi.T[k]||0)>(lo.T[k]||0):(hi.T[k]||0)>(lo.T[k]||0)*1.25+1,GP_TAC[k][0]+' 자제 '+(lo.T[k]||0)+' / 적극 '+(hi.T[k]||0));
+  ok((hi.T.st||0)/80<3.5&&(hi.T.bu||0)/80<1.2,'적극이라도 실제 야구 범위를 넘음 도루 '+hi.T.st+' 번트 '+hi.T.bu); });
+T('[12-06g2 작전 수비] 선발 교체·고의4구·수비 위치·마무리 기용 단계가 경기를 바꾸고, 바뀔 때 문자 중계에 작전 줄이 남는다',()=>{ const {U,ai}=gpSetup();
+  const lo=tacRun(U,ai,{hook:0,ibb:0,al:0,cl:0},80,700), hi=tacRun(U,ai,{hook:2,ibb:2,al:2,cl:2},80,700);
+  ok(lo.spPc/lo.spN<hi.spPc/hi.spN-5,'선발 투구 수 빠르게 '+(lo.spPc/lo.spN).toFixed(1)+' / 길게 '+(hi.spPc/hi.spN).toFixed(1));
+  ok(!(lo.T.ibb)&&(hi.T.ibb||0)>=3,'고의4구 안 함 '+(lo.T.ibb||0)+' / 적극 '+(hi.T.ibb||0)); ok(!(lo.T.al)&&lo.in===0&&(hi.T.al||0)>=3&&hi.in>0,'내야 전진 정석 '+lo.in+' / 적극 '+hi.in);
+  ok(lo.r21===lo.rows&&hi.r21===hi.rows,'타석 줄에 수비 위치 기록(r[21]) 누락');
+  ok(!(lo.T.cl)&&(hi.T.cl||0)>=1,'동점 마무리 세이브만 '+(lo.T.cl||0)+' / 동점에도 '+(hi.T.cl||0));
+  ok(hi.ev.some(t=>/^작전: .*고의4구|^작전: .*거르고/.test(t))&&hi.ev.some(t=>/^작전: .*내야 전진/.test(t)),'작전 문자 중계 줄 없음 '+hi.ev.slice(0,3).join(' | ')); });
+T('[12-06g2 작전 내야 전진] 내야 전진이면 3루 주자 땅볼 득점이 줄고(잡히거나 묶임), 고의4구는 투구 없이 1루를 채운다',()=>{ const {U,ai}=gpSetup();
+  const scan=t=>{ if(t)tacPlan(U,t); const c={inN:0,inS:0,noN:0,noS:0,ibb:0,ibbPc:0}; for(let i=0;i<120;i++){ for(const p of [...playersOf(U),...playersOf(ai)]){ p.fat=0; p.lastApp=null; } __seed(1300+i); const home=i%2===0, g=simGame(G.day,home?U:ai,home?ai:U,false); const fh=home?0:1; let h=-1,base=[0,0,0],outs=0;
+      for(const r of g.pbp){ if(r[0]!==h){ h=r[0]; base=[0,0,0]; outs=0; } if(typeof r[1]==='number'){ if(r[0]%2===fh&&base[2]&&outs<2&&r[19]&&r[19][2]==='GB'){ const r3=base[2], sc=r[6]>0&&!r[5].includes(r3); if(String(r[21]||'').includes('in')){ c.inN++; if(sc)c.inS++; } else { c.noN++; if(sc)c.noS++; } }
+          if(r[0]%2===fh&&r[18]&&r[18].ibb){ c.ibb++; if(r[15]&&r[15].pitches&&r[15].pitches.length)c.ibbPc++; } base=r[5]; outs=r[4]; } else if(r[1]==='SB'||r[1]==='CS'){ base=r[4]; outs=r[3]; } } } return c; };
+  const c=scan({al:2,ibb:2}); ok(c.inN>=8,'내야 전진 땅볼 표본 '+c.inN); ok(c.noN>=8,'보통 수비 땅볼 표본 '+c.noN); ok(c.inS/c.inN<c.noS/c.noN,'내야 전진인데 3루 주자 땅볼 득점이 줄지 않음 '+c.inS+'/'+c.inN+' vs '+c.noS+'/'+c.noN);
+  ok(c.ibb>0&&c.ibbPc===0,'고의4구가 투구 기록을 남김 '+c.ibb+'/'+c.ibbPc); });
+T('[12-06g2 작전 경기 기록] 사용자 경기 기록에 작전 반영 횟수가 남고, 작전·계획이 없으면 같은 씨앗 경기의 본게임 난수 호출 수는 작전 기본값(감독 성향)과 같다',()=>{ const {U,ai}=gpSetup(); delete G.gplan;
+  for(const p of [...playersOf(U),...playersOf(ai)])p.fat=0; __seed(77); const g=simGame(G.day,U,ai,false); const R=gameRecord(G.day,U,ai,g,'정규시즌'); ok(R&&R.tac&&R.tac.h&&typeof R.tac.h==='object','경기 기록에 작전 반영 없음');
+  ok(typeof tacSumH==='undefined'||String(tacSumH(R,'h')).includes('작전 반영'),'경기 결과 화면 작전 반영 없음');
+  const run=t=>{ if(t)tacPlan(U,t); else delete G.gplan; for(const p of [...playersOf(U),...playersOf(ai)]){ p.fat=0; p.lastApp=null; } __seed(91); const c0=__rngCalls(); const x=simGame(G.day,U,ai,false); return {n:__rngCalls()-c0,s:x.score.h+':'+x.score.a+':'+x.pbp.length}; };
+  const a=run(null), b=run(gpTacNat(U)); ok(a.n===b.n&&a.s===b.s,'감독 기본값 작전을 합의해도 경기가 바뀜 '+JSON.stringify([a,b])); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
