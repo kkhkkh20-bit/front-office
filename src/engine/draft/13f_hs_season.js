@@ -31,9 +31,9 @@ function hsfTiltMap(y){ const J=hsDir(); if(!J)return null; const k=J.n+':'+y+':
   const R0=hsfYearRec(y), T={}; for(const x of HSF_FIT.concat(HSF_TECH))T[x]=0;
   if(R0)for(const m in R0.m){ const [f,h]=R0.m[m], mul=h?HSF_HARD:1; if(f==='fit'||f==='tech'){ const on=f==='fit'?HSF_FIT:HSF_TECH, off=f==='fit'?HSF_TECH:HSF_FIT; for(const x of on)T[x]+=HSF_G*mul; for(const x of off)T[x]-=HSF_G*HSF_X*mul; } else if(f==='game')for(const x in T)T[x]-=HSF_GAME_G*mul; }
   for(const x in T)T[x]=Math.round(clamp(T[x],-HSF_TILT_MAX,HSF_TILT_MAX)*1000)/1000; _hsfTm={g:G,k,v:T}; return T; }
-function hsfTilt(e,k){ if(typeof HSD_REPLAY!=='undefined'&&HSD_REPLAY>0)return 0; if(!e||e.c||!hsfOn())return 0; const J=hsDir(); if(e.s!==J.n)return 0; const T=hsfTiltMap(G.year-1); return T&&T[k]||0; }
+function hsfTilt(e,k){ if(typeof HSD_REPLAY!=='undefined'&&HSD_REPLAY>0)return 0; if(!e||e.c||!hsfOn())return 0; const J=hsDir(), q=hsqTilt(e); if(e.s!==J.n)return q; const T=hsfTiltMap(G.year-1); return (T&&T[k]||0)+q; } /* + personal focus / practice games (13h_hs_squad, every school) */
 /* in-season game boost (amUnit, production only) */
-function hsfGameE(sch,y){ if(!hsfOn())return 0; const J=hsDir(); if(sch!==J.n||y!==G.year)return 0; const m=dobj(G.day).m; if(m<3||m>8)return 0; const P=hsfPlan(); return P.f==='game'?Math.round(HSF_GAME_E*(P.h?1.5:1)*100)/100:0; }
+function hsfGameE(sch,y){ if(!hsfOn()||y!==G.year)return 0; const J=hsDir(), fp=hsqFatE(sch); if(sch!==J.n)return -fp; const m=dobj(G.day).m; if(m<3||m>8)return -fp; const P=hsfPlan(); return Math.round(((P.f==='game'?HSF_GAME_E*(P.h?1.5:1):0)-fp)*100)/100; } /* minus practice-game fatigue (13h_hs_squad) */
 /* our current members: pipeline entries (grades 1~2, plus 3 before the cohort turns pro) and senior prospects */
 function hsfMembers(){ const J=hsDir(); if(!J)return []; const Y=G.year, out=[]; for(const e of Object.values(amPipe().L))if(!e.c&&e.s===J.n){ const g=amGrade(e,Y); if(g>=1&&g<=3)out.push({k:'e',o:e,id:e.id,n:e.n}); }
   for(const id of G.draftClass||[]){ const p=G.players[id]; if(p&&p.prospect&&!p.college&&p.school===J.n&&p.team==null)out.push({k:'p',o:p,id:p.id,n:p.name}); } return out.sort((a,b)=>String(a.id)<String(b.id)?-1:1); }
@@ -74,14 +74,14 @@ const hsfDis=v=>{ const J=hsDir(); J.dis=Math.round(clamp((J.dis??30)+v,0,100));
 const hsfRep=v=>{ G.rep=clamp((G.rep??40)+v,0,100); };
 const HSF_RES={
   pa(E,i,J){ if(i===0){ if(J.bud<.5)return '계좌 잔액이 모자랍니다(50만 원).'; hsdBook('out','ops',.5); hsfDis(-5); } else hsfDis((J.fee||45)>=55?4:2); return ''; },
-  ac(E,i,J){ if(i===0){ hsfRec('bal',0); if(J.tp)J.tp={f:'bal',h:0,mk:hsfMk()}; hsfDis(-2); try{ _amRos=null; }catch(e){} } return ''; }, /* 훈련 우선 is resolved on Jul 1 */
+  ac(E,i,J){ if(i===0){ hsfRec('bal',0); if(J.tp)J.tp={f:'bal',h:0,mk:hsfMk()}; hsfDis(-2); for(const x of hsfMembers()){ const s=hsqSt(x.id); s.ac=Math.round(clamp(s.ac+8,0,100)); } /* 보충 수업: 학업 +8 (13h) */ try{ _amRos=null; }catch(e){} } return ''; }, /* 훈련 우선 is resolved on Jul 1 */
   ace(E,i,J){ if(i===0){ const L=G.amL; if(!L||L.y!==G.year)return '대회가 끝났습니다.'; const T=L.tour&&L.tour[E.tk]; if(!T||T.ch)return '대회가 끝났습니다.';
       L.rest=L.rest||{}; const x=L.rest[E.ace]; L.rest[E.ace]=[Math.max(x?x[0]:0,G.day+3),x?x[1]:G.day-9,0]; hsfDis(-3);
       const m=hsfMembers().find(z=>String(z.id)===String(E.ace)); if(m&&m.k==='e'&&m.o.inj!=null)m.o.inj=Math.round(Math.max(.01,m.o.inj-.01)*10000)/10000;
       try{ wire('아마',`${J.n}, ${T.n} 4강 앞두고 에이스 ${E.an} 휴식 결정`); }catch(e){} } return ''; },
   inc(E,i,J,S){ if(i===0)hsfIncReport(E,J,S); else E.leak=G.day+20; return ''; }
 };
-function hsfIncReport(E,J,S){ hsfRep(-1); hsfDis(4); const M=hsfMembers().filter(x=>x.k==='e'); if(M.length){ const x=M[Math.floor(hsfU('incP',J.n,E.y)*M.length)]; hsfSetOut(x,G.day+30); }
+function hsfIncReport(E,J,S){ hsfRep(-1); hsfDis(4); const M=hsfMembers().filter(x=>x.k==='e'); if(M.length){ const x=M[Math.floor(hsfU('incP',J.n,E.y)*M.length)]; hsqBan(x,G.day+30); }
   J.log.push({y:G.year,t:'부원 간 폭력 신고 · 징계'}); try{ wire('아마','고교 야구부 부원 간 폭력 신고… 학교 측 즉시 징계·재발 방지 교육'); }catch(e){} }
 /* daily (end of hsDirDaily) */
 function hsfDaily(o){ if(!hsfOn()||!o)return; const J=hsDir(), S=hsDirSchool(), Y=o.y;
@@ -93,13 +93,13 @@ function hsfDaily(o){ if(!hsfOn()||!o)return; const J=hsDir(), S=hsDirSchool(), 
   if(o.m===3&&o.d===1){ try{ wire('아마',`${Y} 고교야구 주말리그 전반기 개막… 학업과 병행하는 주말 경기`); }catch(e){} hsfIncRoll(J,Y); }
   if(o.m===5&&o.d===20&&!hsfEv('sc'+Y))hsfScouts(J,Y);
   if(o.m===6&&o.d===10&&!hsfEv('ac'+Y)){ hsfEvNew('ac'+Y,{k:'ac'}); hsfAsk('ac'+Y,'ac',`기말고사를 앞두고 있습니다. 최저학력 기준에 못 미친 학생은 다음 학기 대회 출전이 제한됩니다. 6월을 어떻게 쓸까요? 답하지 않으면 훈련 우선입니다.`); }
-  if(o.m===7&&o.d===1){ const E=hsfEv('ac'+Y); if(E&&!E.done){ E.done=1; if(E.c!==0){ if(E.c===-1)E.c=1; const out=[]; for(const x of hsfMembers())if(hsfU('acad',J.n,x.id,Y)<.05){ hsfSetOut(x,dnum(Y,9,1)); out.push(x.n); }
+  if(o.m===7&&o.d===1){ const E=hsfEv('ac'+Y); if(E&&!E.done){ E.done=1; if(E.c!==0){ if(E.c===-1)E.c=1; const out=[]; for(const x of hsfMembers())if(hsfU('acad',J.n,x.id,Y)<.05){ /* 학업 scores are checked on Jun 30 (13h hsqAcCheck, review 12-06) */ hsqBan(x,dnum(Y,9,1)); out.push(x.n); }
       hsfLog(out.length?`최저학력 미달 ${out.length}명 출전 제한`:'최저학력 미달 없음',out.length?-1:0); if(out.length)try{ mail(J.n,`최저학력 미달 ${out.length}명`,`${out.join(', ')} 선수는 최저학력 기준에 못 미쳐 8월 말까지 대회에 나갈 수 없습니다.`,{kind:'경력'}); }catch(e){} } } }
-  hsfAceDaily(J,Y); hsfIncDaily(J,S,Y); hsfCtDaily(o); }
+  hsfAceDaily(J,Y); hsfIncDaily(J,S,Y); hsfCtDaily(o); try{ hsqDaily(o); }catch(e){ console.error(e); } } /* squad, transfers, practice games (13h_hs_squad) */
 /* ---------- 프로 스카우트 방문 (May 20, news only) ---------- */
 function hsfScouts(J,Y){ hsfEvNew('sc'+Y,{k:'sc',c:0}); const P=(G.draftClass||[]).map(id=>G.players[id]).filter(p=>p&&p.prospect&&!p.college&&p.team==null);
   const ours=P.filter(p=>p.school===J.n).sort((a,b)=>(b.pot||0)-(a.pot||0)||a.id-b.id)[0]; if(!ours)return; const rk=P.filter(p=>(p.pot||0)>(ours.pot||0)).length+1;
-  const n=rk<=10?G.teams.length:rk<=30?6+Math.floor(hsfU('scN',J.n,Y)*3):2+Math.floor(hsfU('scN',J.n,Y)*3);
+  const n=Math.min(G.teams.length,(rk<=10?G.teams.length:rk<=30?6+Math.floor(hsfU('scN',J.n,Y)*3):2+Math.floor(hsfU('scN',J.n,Y)*3))+hsqScoutPlus()); /* + practice-game exposure (13h) */
   hsfLog(`프로 스카우트 ${n}개 구단 방문(${ours.name})`,1); try{ wire('아마',`${J.n} ${ours.name} 보러 ${n>=G.teams.length?'전 구단':n+'개 구단'} 스카우트 집결`); }catch(e){}
   try{ mail(J.n,`프로 스카우트 ${n}개 구단 방문`,`${ours.name}의 연습경기에 ${n}개 구단 스카우트가 찾아왔습니다. 스카우트들은 고3 가운데 ${hsfScoutBand(J,Y,rk)} 정도로 본다고 합니다. 지명 결과는 9월 드래프트에서 나옵니다.`,{kind:'경력'}); }catch(e){} }
 /* review 12-05h: the visit mail showed the exact hidden potential rank. Scouts' estimate instead: hashed error (about ±35% of the rank, ±2), shown as a range */

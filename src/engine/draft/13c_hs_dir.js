@@ -13,7 +13,7 @@
 const HSD_N=4, HSD_FEES=[30,35,40,45,50,55,60,65,70], HSD_EDU=30, HSD_AST0=45, HSD_AST_MAX=55, HSD_AST_G=.05, HSD_OPS=.12, HSD_EQ=18, HSD_VIS=4,
   HSD_CAMPS={dom:{n:'국내',c:5,g:.12,dis:8,t:'국내 50일'},tw:{n:'대만',c:4.2,g:.18,dis:7,t:'대만 1개월'},ph:{n:'필리핀',c:6,g:.22,dis:10,t:'필리핀 1개월'}};
 const HSD_LG_IN={fee:'학부모 회비',edu:'교육청 지원',alu:'동문회',spo:'후원',don:'기부',ls:'리그·프로 장비 지원',lev:'전지훈련 분담금',ref:'분담금 환급'},
-  HSD_LG_OUT={hc:'감독',ac:'코치',ops:'식비·대회·숙소',eq:'장비',up:'시설 유지',camp:'전지훈련',cap:'시설 분담금'};
+  HSD_LG_OUT={hc:'감독',ac:'코치',ops:'식비·대회·숙소',eq:'장비',up:'시설 유지',camp:'전지훈련',cap:'시설 분담금',pg:'친선경기'};
 function hsDir(){ return (typeof G!=='undefined'&&G&&G.hsDir)||null; }
 function hsDirSchool(){ const J=hsDir(); return J?(schList()[J.n]||null):null; }
 /* schools looking for a director: fixed for the month, stronger schools call as fame rises */
@@ -191,7 +191,7 @@ function hsDirDaily(o){ if(WORLD_BUILD<=0&&G.hsdPb)hsdPbDaily(); const J=hsDir()
     try{ mail(J.n,`${S.coach.name} 감독 재계약`,`1년 계약이 끝납니다. 요구 연봉 ${money(dem)}(지금 ${money(S.coach.sal||0)}). 답하지 않으면 1월 1일에 요구대로 재계약합니다.`,{kind:'경력',acts:[{l:'재계약',a:'hsdRenew',v:'1'},{l:'결별',a:'hsdRenew',v:'0'}]}); }catch(e){} }
   if(o&&o.m===12&&o.d===31)try{ hsdMsDecide(); }catch(e){ console.error(e); }
   try{ hsfDaily(o); }catch(e){ console.error(e); } } /* training plan, walk-ons, season events (13f_hs_season) */
-function hsDirLeave(why){ const J=hsDir(); if(!J)return '맡은 학교가 없습니다.'; const S=hsDirSchool(); if(S){ const P=J.prj||{}; let back=0; if(P.app&&P.app.sh)back+=P.app.sh; if(P.fund&&P.fund.got)back+=P.fund.got; S.acct=Math.round(J.bud+back); /* review 12-05h: pending grant share and campaign money go back to the school account */
+function hsDirLeave(why){ const J=hsDir(); if(!J)return '맡은 학교가 없습니다.'; const S=hsDirSchool(); if(S){ const P=J.prj||{}; let back=0; if(P.app&&P.app.sh)back+=P.app.sh; if(P.fund&&P.fund.got)back+=P.fund.got; back+=hsqLeaveRefund(J); /* review 12-06: unplayed practice games (13h) */ S.acct=Math.round(J.bud+back); /* review 12-05h: pending grant share and campaign money go back to the school account */
     if((P.bld||[]).length){ const B=G.hsdPb=G.hsdPb||[]; for(const b of P.bld)if(!B.some(x=>x.n===S.n&&x.k===b.k))B.push({n:S.n,k:b.k,dd:b.dd}); } } /* funded builds carry over to the school (hsdPbDaily) */ (G.hsdHist=G.hsdHist||[]).push({n:J.n,y0:J.y0,y1:G.year,why,log:J.log.slice(-12)}); G.hsDir=null; G.hsdCand=null;
   try{ wire('아마',`${meName()||'운영 이사'}, ${J.n} 운영 이사 ${why==='pro'?'떠나 프로 구단 단장으로':'사임'}`); }catch(e){} return ''; }
 function hsDirQuit(){ return hsDirLeave('quit'); }
