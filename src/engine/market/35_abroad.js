@@ -348,10 +348,15 @@ function scgGoalTxt(g){ if(!g)return '목표 없음'; const L=[(FFOC.find(x=>x[0
 function scgFocus(id){ const w=(G.fwatch||[]).find(x=>x.id===id); if(!w)return '관찰 명단에 있는 후보만 집중 스카우트할 수 있습니다.'; G.scgFocus=G.scgFocus===id?null:id; return G.scgFocus?'이 후보를 집중 스카우트합니다. 조사가 두 배로 빨라집니다.':'집중 스카우트를 풀었습니다.'; }
 /* 대체 외국인 관찰 명단 */
 function fwatchOn(id){ return (G.fwatch||[]).some(w=>String(w.id)===String(id)); }
+/* 12-06y 관찰명단: the 8-slot market watch counts every G.fwatch entry and 스카우트 › 관찰 명단 › 외국인 lists every one (signed ones with their club until the weekly report removes them) */
+const FW_MAX=8;
+function fwatchFullWhy(){ const n=(G.fwatch||[]).length; return n>=FW_MAX?`외국인 시장 관찰 명단 ${n}/${FW_MAX}명이 찼습니다. 스카우트 › 관찰 명단 › 외국인에서 한 명을 빼고 다시 등록하세요.`:''; }
+/* Load/daily prune (RNG-free, idempotent): duplicates, deleted players, players already on our club. Others signed elsewhere wait for fwatchWeek's news. */
+function fwatchPrune(){ if(!G||!Array.isArray(G.fwatch)||!G.fwatch.length)return 0; const seen=new Set(), L=G.fwatch.filter(w=>{ const s=String(w&&w.id); if(!w||w.id==null||seen.has(s))return false; seen.add(s); const p=G.players&&G.players[w.id]; return !!p&&!(G.user!=null&&p.team===G.user); }); const n=G.fwatch.length-L.length; if(n){ G.fwatch=L; if(G.scgFocus!=null&&!L.some(w=>w.id===G.scgFocus))G.scgFocus=null; } return n; }
 /* 화면의 관찰 의도와 실제 시장 조사 회원은 다르다: 이전 대기는 해외 추적으로 남는다. */
 function fwatchIntent(id){ return fwatchOn(id)||(typeof ovwOn==='function'&&ovwOn(id)); }
 function fwatchToggle(id){ if(fwatchIntent(id)){ G.fwNo=[...new Set([...(G.fwNo||[]),id])]; G.fwatch=(G.fwatch||[]).filter(x=>String(x.id)!==String(id)); if(typeof ovwForget==='function')ovwForget(id); return '관찰 명단에서 뺐습니다.'; }
-  if((G.fwatch||[]).length>=8)return '관찰 명단은 8명까지입니다.'; G.fwNo=(G.fwNo||[]).filter(x=>String(x)!==String(id)); (G.fwatch=G.fwatch||[]).push({id,since:G.day,k:0}); if(typeof ovwForget==='function')ovwForget(id); return '관찰 명단에 올렸습니다. 매주 스카우트 보고가 쌓여 평가가 정확해집니다.'; }
+  { const full=fwatchFullWhy(); if(full)return full; } G.fwNo=(G.fwNo||[]).filter(x=>String(x)!==String(id)); (G.fwatch=G.fwatch||[]).push({id,since:G.day,k:0}); if(typeof ovwForget==='function')ovwForget(id); return '관찰 명단에 올렸습니다. 매주 스카우트 보고가 쌓여 평가가 정확해집니다.'; }
 /* 파악 완료(100%)까지 남은 주: 지금의 망·파견 인력으로 다음 주에 늘어날 양을 쓴다. dk는 지난 보고 기록이다. */
 function fwatchRate(p){ const r=origOf(p), isc=intlScoutFor(r); return (3+intlLv(r)*3+(isc?isc.skill*2:0))*(p&&G.scgFocus===p.id?2:1); } /* 집중 스카우트 x2 (owner 11-30) */
 function fwatchEta(w){ if(!w||w.k>=100)return 0; const p=G.players[w.id]; return p?Math.ceil((100-w.k)/fwatchRate(p)):null; }
