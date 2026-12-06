@@ -39,7 +39,15 @@ const COMP={A:{prot:20,kbo:20,withP:2,cash:3},B:{prot:25,kbo:25,withP:1,cash:2},
 function stoveY(){ return dobj(G.day).m<=2?G.year-1:G.year; }
 function autoProt(q){ const sy=stoveY(); return !!(q.foreign||q.joinY>G.year||(q.draft&&q.draft.y>=sy)||isAway(q)||(q.lastFA!=null&&q.lastFA>=sy)); }
 function compPool(tid){ return domestic(tid).concat(awayOf(tid).filter(q=>!q.foreign)).filter(q=>!autoProt(q)); }
-function aiProtect(tid,n){ const t=team(tid); return compPool(tid).sort((a,b)=>aiVal(t,b)-aiVal(t,a)).slice(0,n).map(q=>q.id); }
+function aiProtect(tid,n){ const t=team(tid); const V=new Map(compPool(tid).map(q=>[q,protVal(t,q)])); return [...V.keys()].sort((a,b)=>V.get(b)-V.get(a)||a.id-b.id).slice(0,n).map(q=>q.id); }
+/* 12-05 playtest: an AI protection list left the club's best young starter unprotected. It ranked by the trade value aiVal, which puts a per-club
+   +-3 hash on the club's own players, charges salary and counts only half of a young player's upside, so a 22-year-old SP with high potential fell
+   behind paid veterans. Protection decides who stays for years: the club knows its own players (true ovr/pot), counts most of a young player's
+   upside, and a young starting pitcher (the scarcest piece) gets a premium. Salary barely matters (the taker inherits the deal). Same rule for every
+   club, also the staff's recommended list for the user; no RNG */
+function protVal(t,p){ const ps=pvShift(p), o=ovr(p)+ps, pt=(p.pot||0)+ps; const yw=p.age<=23?.8:p.age<=25?.7:p.age<=27?.45:p.age<=29?.15:0;
+  let eff=o+Math.max(0,pt-o)*yw; if(p.age>=32)eff-=(p.age-31)*1.3; if(p.isP&&p.age<=27&&isSPr(p))eff+=3;
+  let v=Math.pow(Math.max(0,eff-36),1.7)/10-(p.sal||0)/100*.08; if(t&&t.mode==='rebuild'&&p.age>=30)v*=.8; if(t&&t.mode==='contend'&&p.age>=29)v*=1.05; return v; }
 /* 우리 구단의 일회성 현금 지출·수입은 결산 장부(G.spend)에 올려 예산 여유와 결산에 함께 반영한다 */
 function payOut(tid,amt,key){ if(!amt)return; ledger(tid,key,amt); } /* 재정 장부 공통 창구(ledger, 19_budget)의 얇은 포장 */
 function payIn(tid,amt,key='compIn'){ if(!amt)return; ledger(tid,key,amt,{inc:true}); } /* key: 장부 수입 항목(기본 보상금·양도금, 트레이드 현금은 tradeIn) */
