@@ -17,6 +17,8 @@ function rrSync(){ if(!G||G.unemp)return; const t=G.rrT; if(t==null||t===G.user)
   delete G.restRules; delete G.rrSt; delete G.restLog; const s=B[G.user]; if(s){ if(s.rules)G.restRules=s.rules; if(s.st)G.rrSt=s.st; if(s.log)G.restLog=s.log; delete B[G.user]; }
   G.rrT=G.user; if(!Object.keys(B).length)delete G.rrBy; }
 const rrMine=()=>{ if(G&&!G.unemp)G.rrT=G.user; };
+/* 12-06x review: an untagged (pre-12-05) set belongs to the club the GM held when it was saved. Tag it before G.user changes (switchTeam) and on load. Idempotent, no RNG. */
+function rrTagLegacy(owner){ if(!G||G.rrT!=null||owner==null)return false; if(!G.restRules&&!G.rrSt&&!(Array.isArray(G.restLog)&&G.restLog.length))return false; G.rrT=owner; return true; }
 function rrAll(){ rrSync(); const A=G&&G.restRules; return A&&typeof A==='object'?A:null; }
 function rrOf(pos){ const A=rrAll(), r=A&&A[pos]; return r&&typeof r==='object'?r:null; }
 function rrOn(tid,ps){ return !ps&&!WORLD_BUILD&&tid===G.user&&!G.unemp&&!!rrAll(); }

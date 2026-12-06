@@ -28,10 +28,10 @@ const FA_REG_O=52;
 const FA_FR_O=44, FA_FR_P=.06;
 function faFrWar(p){ let w=0; for(const y of [G.year,G.year-1]){ const h=seasonTotal(p,y,'1군'); if(h)w+=warOf(h,p); } return Math.round(w*10)/10; }
 function faFringe(p){ if(WORLD_BUILD||!p)return false; const o2=ovr(p)+pvShift(p); if(o2>=FA_REG_O)return false; if(o2<FA_FR_O)return true; let w=0; try{ w=faFrWar(p); }catch(e){ return false; } return w<=0; }
-function faStayP(p){ const o2=ovr(p)+pvShift(p); if(o2>=FA_REG_O)return 1; let dp=o2>=48?.34:o2>=44?.1:.03; if(p.age>=35)dp*=.5; if(p.faSkip)dp+=.1; if(faFringe(p))dp=Math.min(dp,FA_FR_P); return dp; }
+function faStayP(p){ const o2=ovr(p)+pvShift(p); if(o2>=FA_REG_O||woActive(p,p.team))return 1; /* 12-06d: a player who wants out always files (29e) */ let dp=o2>=48?.34:o2>=44?.1:.03; if(p.age>=35)dp*=.5; if(p.faSkip)dp+=.1; if(faFringe(p))dp=Math.min(dp,FA_FR_P); return dp; }
 /* FA 계약이 그냥 끝난 선수: 예전처럼 시장에 나가되(확률 1), 1군 언저리 선수만 대부분 신청하지 않고 자격을 다음 해로 넘긴다(faHold) */
-function faCtEndP(p){ return faFringe(p)?FA_FR_P:1; }
-function faDeclP(p,ctx){ const dp=faStayP(p); if(!ctx)return dp; return faDeclWhy(p,ctx).k*dp; }
+function faCtEndP(p){ return woActive(p,p.team)?1:faFringe(p)?FA_FR_P:1; } /* 12-06d review: a player who wants out files here too */
+function faDeclP(p,ctx){ const dp=faStayP(p); if(!ctx||woActive(p,p.team))return dp; /* 12-06d review: wants out = files even after a down year (dp is 1) */ return faDeclWhy(p,ctx).k*dp; }
 /* 우리 선수가 신청하지 않았을 때 알릴 까닭: 성적 하락으로 미룸 / 주전급 아래의 잔류 선택 */
 function faSkipWhy(p,ctx){ const L=[...faDeclWhy(p,ctx).L]; if(faFringe(p)){ let w=0; try{ w=faFrWar(p); }catch(e){} L.push(`본인 기량이 1군 경쟁에 못 미친다고 보고 FA 신청 대신 잔류를 택함(최근 2시즌 1군 WAR ${w.toFixed(1)})`); } else if(faStayP(p)<1)L.push('시장에서 계약을 얻기 어렵다고 보고 잔류를 택함'); return L; }
 /* FA 신청 미루기(구단주 11-19 정정: "본인 성적이 나쁘지 않으면 미루지 않는다. 나이만 먹기 때문이다. 경쟁 상황은 선수가 미리 알 수 없다"):

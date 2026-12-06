@@ -32,12 +32,12 @@ function callWishWeek(){ if(period()!=='season'||G.unemp)return; let rk=null; tr
  위반은 기록되고 단장에게 보고된다. 위반이 2번 이상이면 경질할 때 계약 위반 조항으로 잔여 연봉을 절반만 주고, 선수단도 동요하지 않는다. */
 function mplPress(){ const t=G.sea&&G.sea.rec&&G.sea.rec[G.user]; if(!t||period()!=='season')return false; const n=t.w+t.l; if(n>=30&&t.w/Math.max(1,n)<.42)return true;
   const L=(G.sea.tl&&G.sea.tl[G.user]||[]).slice(-10); return L.length>=10&&L.filter(x=>x[0]>0).length<=3; }
-function mplViol(k,t){ const m=G.mgr[G.user]; if(!m||m.interim)return; if((m.plv||[]).some(x=>x.y===G.year&&x.d===G.day&&x.k===k&&x.t===t))return; /* 같은 날 같은 건은 한 번만(검수 11-09m: 같은 콜업 요청 두 번 거절이 위반 2회가 되어 위약금 절반) */ (m.plv=m.plv||[]).push({y:G.year,d:G.day,k,t}); if(m.plv.length>12)m.plv.shift();
-  mail('운영팀',`${m.name} 감독 약속 위반: ${MPL[k].l}`,`${t}\n\n영입 면담에서 받은 '${MPL[k].l}' 약속과 다릅니다. 지금까지 위반 ${m.plv.length}회.${m.plv.length>=2?' 위반이 2회 이상이라 경질하면 계약 위반 조항으로 잔여 연봉을 절반만 지급하고, 선수단도 동요하지 않습니다.':''}`,{kind:'감독'}); }
+function mplViol(k,t){ const m=G.mgr[G.user]; if(!m||m.interim)return false; if((m.plv||[]).some(x=>x.y===G.year&&x.d===G.day&&x.k===k&&(x.t===t||k==='listen')))return false; /* cafe 12-06: several requests refused on one day are one 'listen' breach, not one per player */ /* 같은 날 같은 건은 한 번만(검수 11-09m: 같은 콜업 요청 두 번 거절이 위반 2회가 되어 위약금 절반) */ (m.plv=m.plv||[]).push({y:G.year,d:G.day,k,t}); if(m.plv.length>12)m.plv.shift();
+  mail('운영팀',`${m.name} 감독 약속 위반: ${MPL[k].l}`,`${t}\n\n영입 면담에서 받은 '${MPL[k].l}' 약속과 다릅니다. 지금까지 위반 ${m.plv.length}회.${m.plv.length>=2?' 위반이 2회 이상이라 경질하면 계약 위반 조항으로 잔여 연봉을 절반만 지급하고, 선수단도 동요하지 않습니다.':''}`,{kind:'감독'}); return true; }
 /* 건의를 받을 때: 약속이 있어도 압박 중이면 가끔 거절 */
 function mplBreakListen(what){ if(!mplOn('listen')||!mplPress())return null; const m=G.mgr[G.user]; const t=`${m.name} 감독이 성적 압박을 이유로 ${what} 건의를 거절했습니다.`;
-  const dup=(m.plv||[]).some(x=>x.y===G.year&&x.d===G.day&&x.k==='listen'&&x.t===t); /* 오늘 이미 거절한 같은 건의: 같은 답, 위반은 새로 세지 않는다 */ if(!dup){ if(R()>=.35)return null; mplViol('listen',t); }
-  return `${m.name} 감독: "약속은 압니다. 그런데 지금은 성적이 급합니다. 이번만큼은 제 판단대로 하겠습니다." ${dup?'(오늘 같은 건의로 이미 위반 기록됨)':'(약속 위반으로 기록)'}`; }
+  const dup=(m.plv||[]).some(x=>x.y===G.year&&x.d===G.day&&x.k==='listen'&&x.t===t); /* 오늘 이미 거절한 같은 건의: 같은 답, 위반은 새로 세지 않는다 */ let rec=false; if(!dup){ if(R()>=.35)return null; rec=mplViol('listen',t); }
+  return `${m.name} 감독: "약속은 압니다. 그런데 지금은 성적이 급합니다. 이번만큼은 제 판단대로 하겠습니다." ${rec?'(약속 위반으로 기록)':'(오늘 건의 거절로 이미 위반 기록됨)'}`; }
 function mplMonth(){ const m=G.mgr[G.user]; if(!m||m.interim||!m.pl||G.unemp||period()!=='season')return; const P=mplPress(); const d=mgrDir(); G._push=null; /* 지시 상태가 바뀌면 그날 투수 운용 값도 다시 계산 */
   for(const k of ['arm','rest']){ if(!m.pl[k])continue; const x=d[k];
     if(x&&x.brk&&!P){ x.ok=true; delete x.brk; note('감독',`${m.name} 감독이 다시 '${MPL[k].l}' 약속대로 운영합니다.`); }

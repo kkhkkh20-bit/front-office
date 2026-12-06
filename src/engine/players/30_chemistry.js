@@ -26,7 +26,7 @@ function chemCalc(tid){ const t=team(tid), f={}; if(!t)return {T:50,f}; const pe
   let a=0; ld.forEach((p,i)=>{ initPers(p); let n=0; try{ n=teamTenure(p,tid).n; }catch(e){} a+=((p.pers.pro-11)*.35+(p.pers.loy-10)*.15+Math.min(n,8)*.15+((p.mor??60)-60)/8)*(i===0?1:.6); });
   f.lead=chR1(clamp(a,-7,7));
   const cap=ld[0]||null, damp=cap&&cap.pers&&cap.pers.pro>=14&&(cap.mor??60)>=45?.6:1; const tr=[];
-  const v2=chemV2(); for(const p of core){ initPers(p); let x=0; if(p.boy>G.day)x=v2?6:4; else { if(p.pers.temp>=14&&p.pers.pro<=8)x+=v2?2.5:1.5; if(ovr(p)>=55&&(p.mor??60)<35)x+=v2?3.5:2; } if(x)tr.push([p.id,x]); }
+  const v2=chemV2(); for(const p of core){ initPers(p); let x=0; if(p.boy>G.day)x=v2?6:4; else { if(p.pers.temp>=14&&p.pers.pro<=8)x+=v2?2.5:1.5; if(ovr(p)>=55&&(p.mor??60)<35)x+=v2?3.5:2; if(p.wantOut&&p.wantOut.tid===tid&&woCore(p))x+=v2?2.5:1.5; } if(x)tr.push([p.id,x]); }
   tr.sort((x,y)=>y[1]-x[1]); f.trb=-chR1(clamp(sum(tr.map(x=>x[1]))*damp,0,v2?16:12)); if(tr.length)f.trbP=tr.slice(0,2).map(x=>x[0]);
   if(live&&G.sea&&G.sea.rec){ const r=G.sea.rec[tid], g=r?r.w+r.l:0; let x=g>=10?(r.w/g-.5)*18:0; const l5=(((G.sea.tl)||[])[tid]||[]).slice(-5); if(l5.length===5){ if(l5.every(z=>z[0]>0))x+=1.5; else if(l5.every(z=>z[0]<0))x-=1.5; } f.res=chR1(clamp(x,-5,5)); }
   const nw=L.filter(p=>p.mvD!=null&&G.day-p.mvD<=45).length; f.chn=-chR1(clamp((nw-(live?3:5))*.8,0,6));

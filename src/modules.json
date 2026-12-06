@@ -89,6 +89,7 @@
       "src/engine/players/29_mood.js",
       "src/engine/players/29c_player_voice.js",
       "src/engine/players/29d_player_concerns.js",
+      "src/engine/players/29e_want_out.js",
       "src/engine/staff/30_manager.js",
       "src/engine/development/31_dev_medical.js",
       "src/engine/career/32_people.js",
