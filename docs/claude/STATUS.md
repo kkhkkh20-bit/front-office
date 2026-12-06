@@ -1,5 +1,7 @@
 ﻿# Status
 
+2026-12-06 UI flow review: codex/review-uiflow-1206, report commit b3211d5 on fetched main 5c7433b. One P3 PC roster navigation finding. Site build, static and full world/RNG checks passed. See REVIEW-UIFLOW-2026-12-06.md. No game code changes or deployment.
+
 Updated 2026-12-03 (prospect portrait age audit).
 
 ## Working mode
