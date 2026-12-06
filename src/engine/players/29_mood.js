@@ -57,16 +57,16 @@ function keepWhy(p){ if(!p||p.team==null||p.prospect)return ''; const per=period
   return '1군 자리가 막혀 있습니다. 부상 대비 자원이지만, 트레이드·방출 후보로 검토할 수 있습니다.'; }
 /* 기분과 출전 기회 만족은 다르다: 기회 만족은 기대(주전급·나이)와 실제 기용으로만 본다 */
 function oppSat(p){ if(!p||p.team==null||p.prospect)return null; const per=period(); if(!(per==='season'||per==='post'))return null; const reg=isRegular(p)||playedReg(p); const star=ovr(p)>=55||p.sal>=500; const m=p.mor??60; let lv,why;
-  if(p.promise&&playPromKept(p)){lv='만족';why='약속한 출전 기회를 받았습니다';}else if(p.promise){ lv='기다리는 중'; why='약속한 출전 기회를 기다립니다'; } else if(!healthy(p)||isAway(p)){ lv='보류'; why=isAway(p)?'국가대표 차출로 빠져 있어 기회를 따지지 않습니다':'부상·징계로 빠져 있어 기회를 따지지 않습니다'; } else if(star&&!reg){ lv='불만'; why='주전을 기대하는데 주전이 아닙니다'; } else if(!reg&&p.age>=27){ lv='아쉬움'; why='나이가 있어 1군 기회를 더 원합니다'; } else { lv='만족'; why=reg?'원하는 만큼 뛰고 있습니다':'지금 위치를 받아들이고 있습니다'; }
+  if(p.promise&&playPromKept(p)){lv='만족';why='약속한 출전 기회를 받았습니다';}else if(p.promise){ lv='기다리는 중'; why='약속한 출전 기회를 기다립니다'; } else if(!healthy(p)||isAway(p)){ lv='보류'; why=isAway(p)?'국가대표 차출로 빠져 있어 기회를 따지지 않습니다':'부상·징계로 빠져 있어 기회를 따지지 않습니다'; } else if(sqOn()&&sqShare(p)!=null){ const S=sqSat(p), w=sqWhy(p); lv=S.v<=-2?'불만':S.v===-1?'아쉬움':'만족'; why=(w||(lv==='만족'?(reg?'원하는 만큼 뛰고 있습니다':'지금 위치를 받아들이고 있습니다'):'기대만큼 뛰지 못하고 있습니다')).replace(/[.]$/,''); } /* 12-06p: same model as the squad status view */ else if(star&&!reg){ lv='불만'; why='주전을 기대하는데 주전이 아닙니다'; } else if(!reg&&p.age>=27){ lv='아쉬움'; why='나이가 있어 1군 기회를 더 원합니다'; } else { lv='만족'; why=reg?'원하는 만큼 뛰고 있습니다':'지금 위치를 받아들이고 있습니다'; }
   const gap=lv==='만족'&&m<45?'기분이 나쁜 이유는 출전 기회가 아닙니다(위 이유 참고).':(lv==='불만'||lv==='아쉬움')&&m>=65?'지금 기분은 좋지만 기회가 계속 없으면 떨어집니다.':''; return {lv,why,gap}; }
 function moraleWhy(p){
   const per=period(); const live=per==='season'||per==='post';
   const reg=!live||isRegular(p)||playedReg(p); const star=ovr(p)>=55||p.sal>=500;
   if(p.promise)return playPromKept(p)?'약속한 출전 기회를 받았습니다.':'건의해 주신 출전 기회를 기다리고 있습니다.';
   const ok=healthy(p)&&!isAway(p);
-  if(live&&ok&&sqOn()){ const d=sqDef(p), k=sqOf(p); if(d!=null&&d>.1&&k)return `${SQ_L[k]} 선수로서 기대만큼 뛰지 못해 답답합니다.`; } /* squad status (30b_squad_status) */
-  if(star&&!reg&&ok)return '주전으로 뛰지 못해 답답합니다.';
-  if(!reg&&p.age>=27&&ok)return '나이가 있어서 더 많은 기회가 필요합니다.';
+  const sq=live&&ok&&sqOn(); if(sq){ const d=sqDef(p), k=sqOf(p); if(d!=null&&d>.1&&k)return sqDefK(p)==='dev'?'주전 경쟁에서 밀려 있다는 건 압니다. 2군에서라도 꾸준히 뛰고 싶습니다.':`${SQ_L[k]} 선수로서 기대만큼 뛰지 못해 답답합니다.`; } /* squad status (30b_squad_status); 12-06p: the realistic expectation replaces the star/age rule while it runs */
+  if(star&&!reg&&ok&&!sq)return '주전으로 뛰지 못해 답답합니다.';
+  if(!reg&&p.age>=27&&ok&&!sq)return '나이가 있어서 더 많은 기회가 필요합니다.';
   const r=G.sea.rec[p.team]; if(r&&r.w+r.l>20&&r.w/(r.w+r.l)<.44)return '팀 성적이 좋지 않아 분위기가 무겁습니다.';
   if(!p.foreign&&!p.faC&&p.svc>=faSvc(p)-1)return 'FA를 앞두고 미래가 신경 쓰입니다.';
   if(p.mor>=65)return '요즘 야구가 즐겁습니다.';
@@ -103,7 +103,7 @@ function moraleWeek(){
   try{ chemWeek(); }catch(e){} /* 팀 분위기(30_chemistry): 모든 구단 같은 식 */
 }
 /* 출전 시간 때문에 생긴 불만인가(주전에서 밀린 스타·고참) */
-function ptWhyP(p){ const per=period(); if(per!=='season'&&per!=='post')return false; if(p.promise)return false; const reg=isRegular(p)||playedReg(p); if(reg||!healthy(p)||isAway(p))return false; return ovr(p)>=55||p.sal>=500||p.age>=27; }
+function ptWhyP(p){ const per=period(); if(per!=='season'&&per!=='post')return false; if(p.promise)return false; const reg=isRegular(p)||playedReg(p); if(reg||!healthy(p)||isAway(p))return false; if(sqOn()&&p.team!=null){ const d=sqDef(p); if(d==null||d<=SQ_D0||sqDefK(p)==='dev')return false; } /* 12-06p: only a real shortfall against his (realistic) expectation */ return ovr(p)>=55||p.sal>=500||p.age>=27; }
 const teamGP=tid=>{ const r=G.sea&&G.sea.rec&&G.sea.rec[tid]; return r?r.w+r.l+(r.t||0):0; };
 function requestCheck(p){
   if(p.mor>=34||(p.reqDay!=null&&p.reqDay>G.day-45))return;
