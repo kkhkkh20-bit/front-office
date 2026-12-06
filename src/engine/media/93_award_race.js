@@ -16,7 +16,7 @@ function awRaceRow(x,y,rk){ return {id:x.p.id,name:x.p.name,t:awClub(x.p,x.h,y),
 /* 순서: 기록 점수 → WAR → 선수 번호(동점도 늘 같은 순서) */
 const awRaceSort=(a,b)=>b.b-a.b||b.w-a.w||a.id-b.id;
 function awRaceTop(y,kind,n=3){ const rk=awRaceRank(), R=awRaceRows(y), tit=kind==='roy'?null:awTitleHolders(y);
-  const L=kind==='roy'?R.filter(x=>awRookieOK(x,y)&&((x.h.pa||0)>=30||(x.h.outs||0)>=45)):awMvpPool(R,y,x=>awRaceQual(x,y,tit)); /* two-way: both sides (review 12-05h) */
+  const L=kind==='roy'?awMvpPool(R,y,()=>true).filter(x=>awRookieOK(x,y)&&((x.h.pa||0)>=30||(x.h.outs||0)>=45)):awMvpPool(R,y,x=>awRaceQual(x,y,tit)); /* two-way: both sides (review 12-05h; rookies too, review 12-06t) */
   return L.map(x=>awRaceRow(x,y,rk)).sort(awRaceSort).slice(0,n); }
 function awRaceLine(c,i){ return `${i+1}. ${awN(c)}(${tshort(c.t)}${c.pos?' · '+c.pos:''}) ${c.line}`; }
 function awRaceNote(y,k,top){ const H=(G.awRace=G.awRace||{}), L=(H[y]=H[y]||[]); L.push({d:G.day,k,ids:top.map(c=>c.id)}); if(L.length>40)L.splice(0,L.length-40); const ys=Object.keys(H).map(Number).sort((a,b)=>a-b); while(ys.length>5)delete H[ys.shift()]; }

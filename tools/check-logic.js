@@ -15936,6 +15936,38 @@ T('[12-06r 외국인 구단 지정 영구결번] AI도 같은 외국인 기준�
 T('[카페 12-06 50-50 클럽] 홈런·도루 모두 50 이상이면 50-50, 60이면 60-60, 70이면 70-70 기록을 남기고 40-40을 겹쳐 남기지 않는다',()=>{ fresh(); const y=G.year; const bs=Object.values(G.players).filter(p=>p.team!=null&&!p.isP).slice(0,4); const set=(p,hr,sb)=>{ p.hist=(p.hist||[]).filter(h=>h.y!==y); p.hist.push({y,lvl:'1군',t:p.team,g:140,pa:600,ab:520,h:170,d:30,tr:3,hr,rbi:120,bb:60,so:90,sb,cs:5}); };
   set(bs[0],71,70); set(bs[1],55,52); set(bs[2],45,41); set(bs[3],63,61); const n0=(G.feats||[]).length; featSeason(y); const F=(G.feats||[]).slice(n0); const of=p=>pFeats(p).filter(x=>x.y===y).map(x=>x.k);
   ok(of(bs[0]).includes('s7070')&&!of(bs[0]).includes('s4040'),'71-70은 70-70 '+JSON.stringify(of(bs[0]))); ok(of(bs[1]).includes('s5050'),'55-52는 50-50 '+JSON.stringify(of(bs[1]))); ok(of(bs[2]).includes('s4040'),'45-41은 40-40'); ok(of(bs[3]).includes('s6060'),'63-61은 60-60'); });
+/* review 12-06t (Codex REVIEW-AWARDS-2026-12-06): two-way batting lines in awards, records and retirement. World: ar1003World, one domestic pitcher (id kept) alone in the league. */
+const tw1206t=()=>{ const f=ar1003World(), y=f.y, tid=f.tid; const p=domestic(tid).find(q=>q.isP&&!q.foreign);
+  const pit=(yy,outs)=>({...ZP,y:yy,t:tid,lvl:'1군',outs,g:Math.ceil(outs/18),so:Math.round(outs*.28),er:Math.round(outs/12),w:Math.floor(outs/40),h:Math.round(outs*.22),bb:Math.round(outs*.07),bf:Math.round(outs*1.35)});
+  const bat=(yy,pa,hr=0,hits=Math.floor(pa*.3))=>({...ZB,y:yy,t:tid,lvl:'1군',pos:'DH',pa,ab:Math.floor(pa*.9),g:Math.ceil(pa/4),h:hits,hr,rbi:hr*2,bb:Math.floor(pa*.1),pp:{DH:pa}});
+  const alt=hist=>({m:'two',r:{con:60,pow:60,eye:60,spd:50,def:50,vit:60},pot:60,pos:'DH',hist,v:{}});
+  p.draft={y:y-2}; p.foreign=null; p.ovsExp=false; G.abroad=[]; G.players={[p.id]:p}; G.arch={}; return {y,tid,p,pit,bat,alt}; };
+T('[12-06t 이도류 시상] 신인왕 자격은 이도류의 전년 타석까지 세고, 올해 지명타자로만 뛴 이도류도 후보가 된다 · 주 난수 호출 수는 그대로',()=>{ const {y,p,pit,bat,alt}=tw1206t();
+  p.hist=[pit(y-1,90),pit(y,300)]; p.tw=alt([bat(y-1,61),bat(y,400,40,125)]); const T0=p.tw; let r0=__rngCalls(); let A=seasonAwards(y); const d1=__rngCalls()-r0;
+  ok(!(A.cand.roy||[]).some(c=>c.id===p.id),'전년 61타석(60 초과)인데 신인왕 후보: '+JSON.stringify(A.roy));
+  delete p.tw; r0=__rngCalls(); A=seasonAwards(y); ok((A.cand.roy||[]).some(c=>c.id===p.id),'준비 실패: 이도류가 아니면 신인왕 후보여야'); ok(__rngCalls()-r0===d1,'주 난수 호출 수가 달라짐(자격 탈락): '+d1+' vs '+(__rngCalls()-r0)); p.tw=T0;
+  p.hist=[pit(y-1,90)]; p.tw=alt([bat(y-1,60),bat(y,500,40,125)]); r0=__rngCalls(); A=seasonAwards(y); const d2=__rngCalls()-r0;
+  ok(A.roy&&A.roy.id===p.id,'올해 지명타자 500타석 이도류가 신인왕이 아님: '+JSON.stringify(A.roy)); ok(awRaceTop(y,'roy',8).some(c=>c.id===p.id),'신인왕 레이스에 없음');
+  delete p.tw; r0=__rngCalls(); seasonAwards(y); ok(__rngCalls()-r0===d2,'주 난수 호출 수가 달라짐(추가 후보): '+d2+' vs '+(__rngCalls()-r0)); });
+T('[12-06t 이도류 시상] 이도류의 지명타자 400타석 40홈런은 골든글러브 지명타자 후보·수상으로 이어진다',()=>{ const {y,p,pit,bat,alt}=tw1206t();
+  p.hist=[pit(y,300)]; p.tw=alt([bat(y,400,40,125)]); const A=seasonAwards(y); ok((A.cand.gg.DH||[]).some(c=>c.id===p.id),'지명타자 후보에 없음: '+JSON.stringify(Object.keys(A.cand.gg))); ok(A.gg.DH&&A.gg.DH.id===p.id,'지명타자 수상 아님');
+  archPlayer(p); ok(((G.arch[p.id].tw||{}).rows||[]).some(r=>r.y===y&&r.pp&&r.pp.DH===400),'보관 타격 기록에 지명타자 출전 수가 없음'); });
+T('[12-06t 이도류 시상] 시상 전에 기록이 보관된 이도류도 타격 500타석 40홈런으로 MVP 후보·수상자가 된다',()=>{ const {y,p,pit,bat,alt}=tw1206t();
+  p.hist=[pit(y-1,90)]; p.tw=alt([bat(y-1,60),bat(y,500,40,125)]); let A=seasonAwards(y); ok(A.mvp&&A.mvp.id===p.id,'준비 실패: 현역 MVP 아님');
+  archPlayer(p); delete G.players[p.id]; A=seasonAwards(y); ok((A.cand.mvp||[]).some(c=>c.id===p.id),'보관 뒤 MVP 후보에 없음'); ok(A.mvp&&A.mvp.id===p.id,'보관 뒤 MVP 아님: '+JSON.stringify(A.mvp)); });
+T('[12-06t 이도류 시상] 이도류의 타격 40홈런은 시즌 최다 홈런 신기록·40홈런 기록이 된다(현역·보관)',()=>{ const {y,p,pit,bat,alt}=tw1206t();
+  p.hist=[pit(y,300)]; p.tw=alt([bat(y,400,40,125)]); G.feats=[]; G.sbest={hr:{v:39,name:'Previous',y:y-1}}; featSeason(y);
+  ok(G.sbest.hr.v===40&&G.sbest.hr.pid===p.id,'시즌 홈런 기록 갱신 안 됨: '+JSON.stringify(G.sbest.hr)); ok(G.feats.some(f=>f.k==='srec'&&f.pid===p.id)&&G.feats.some(f=>f.k==='hr40'&&f.pid===p.id),'신기록·40홈런 기록 없음');
+  archPlayer(p); delete G.players[p.id]; G.feats=[]; G.sbest={hr:{v:39,name:'Previous',y:y-1}}; featSeason(y); ok(G.sbest.hr.v===40&&G.feats.some(f=>f.k==='hr40'&&f.pid===p.id),'보관 뒤 40홈런 기록 없음: '+JSON.stringify(G.sbest.hr)); });
+T('[12-06t 이도류 시상] 이도류 통산 100홈런: 투구 경기가 먼저 통산 캐시를 만들어도, 옛 저장 캐시가 0이어도 타격 쪽 99홈런에서 이어 센다',()=>{ const {y,p,pit,bat,alt}=tw1206t();
+  const setup=()=>{ p.hist=[pit(y,300)]; p.tw=alt([bat(y-3,450,33,130),bat(y-2,450,33,130),bat(y-1,450,33,130),bat(y,399,0,125)]); delete p.cum; delete p.fl; delete p.sct; G.feats=[]; };
+  setup(); storyGame(p,{outs:18,h:4,so:4},G.day,1,{}); ok(p.cum.hr===99,'투구 경기 뒤 홈런 캐시 '+p.cum.hr); storyGame(twView(p),{pa:4,ab:4,h:1,hr:1},G.day,1,{});
+  ok(p.cum.hr===100&&G.feats.some(f=>f.k==='mile'&&f.pid===p.id&&/100홈런/.test(f.txt)),'통산 100홈런 없음: 캐시 '+p.cum.hr); ok(p.sct.hr===1,'시즌 홈런 카운터가 투수 피홈런에서 시작: '+p.sct.hr);
+  setup(); cumInit(p); p.cum.hr=0; storyGame(twView(p),{pa:4,ab:4,h:1,hr:1},G.day,1,{}); ok(p.cum.hr===100&&G.feats.some(f=>f.k==='mile'&&/100홈런/.test(f.txt)),'옛 저장 캐시 0에서 이어 세지 못함: '+p.cum.hr); });
+T('[12-06t 이도류 시상] 명예의 전당·영구결번 심사는 이도류의 투구+타격 WAR 합으로 본다',()=>{ const {y,tid,p,pit,bat,alt}=tw1206t();
+  p.hist=Array.from({length:10},(_,i)=>pit(y-i,150)); p.tw=alt(Array.from({length:10},(_,i)=>bat(y-i,550,45,180))); p.aw=[]; p.svc=10; p.noT=tid; p.no=77; G.awards={}; G.legends=[];
+  const main=careerOf(p).war, other=careerOf(twFlat(p)).war; ok(main<38&&main+other>=60,'준비 실패: 투구 '+main+' 타격 '+other); const r=retireRecord(p);
+  ok(Math.abs(r.warExact-(main+other))<1e-6,'은퇴 기록 WAR가 합계가 아님: '+r.warExact); ok(hofList().some(z=>z.pid===p.id),'명예의 전당에 없음'); ok(!!r.canRetNo&&r.no===77,'영구결번 후보 아님'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
