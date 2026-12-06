@@ -320,7 +320,7 @@ const FB_RETDISC={
 function retDiscMix(ratio){ const g=clamp((.8-(Number.isFinite(ratio)?ratio:.8))/.3,0,1); return {pos:.55-.45*g,mix:.28,neg:.05+.55*g,fun:.12}; }
 /* rd: {p:name,n:no,w:war,y:seasons,r:rule WAR}; tid: the club whose fans talk */
 function retDiscComments(key,rd,tid){ const v={p:rd.p,n:rd.n,w:(+rd.w).toFixed(1),y:rd.y,r:rd.r,T:tid!=null&&team(tid)?team(tid).nick:''};
-  return fComments(key,'retDisc','mix',v,6,tid,0,{bank:FB_RETDISC,w:retDiscMix(rd.w/rd.r),strict:true}); }
+  return fComments(key,'retDisc','mix',v,6,tid,0,{bank:FB_RETDISC,w:retDiscMix(Number.isFinite(rd.e)?rd.e:rd.w/rd.r),strict:true}); } /* foreign path (12-06): rd.e is the honour-adjusted per-season ratio on the same scale */
 /* ---- cafe 12-05k: comments that know the club's situation when the story ran ----
  news() stores fanCtx.st = {w,l: last-10 record, s: streak (+wins / -losses), rk: rank, f: fan opinion (user club only)} at publication
  (never during world build; old articles have none and keep the old lines). Tones: pos supportive · neg critical · fun joking · wor worried.
