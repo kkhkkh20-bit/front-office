@@ -15936,6 +15936,35 @@ T('[12-06r 외국인 구단 지정 영구결번] AI도 같은 외국인 기준�
 T('[카페 12-06 50-50 클럽] 홈런·도루 모두 50 이상이면 50-50, 60이면 60-60, 70이면 70-70 기록을 남기고 40-40을 겹쳐 남기지 않는다',()=>{ fresh(); const y=G.year; const bs=Object.values(G.players).filter(p=>p.team!=null&&!p.isP).slice(0,4); const set=(p,hr,sb)=>{ p.hist=(p.hist||[]).filter(h=>h.y!==y); p.hist.push({y,lvl:'1군',t:p.team,g:140,pa:600,ab:520,h:170,d:30,tr:3,hr,rbi:120,bb:60,so:90,sb,cs:5}); };
   set(bs[0],71,70); set(bs[1],55,52); set(bs[2],45,41); set(bs[3],63,61); const n0=(G.feats||[]).length; featSeason(y); const F=(G.feats||[]).slice(n0); const of=p=>pFeats(p).filter(x=>x.y===y).map(x=>x.k);
   ok(of(bs[0]).includes('s7070')&&!of(bs[0]).includes('s4040'),'71-70은 70-70 '+JSON.stringify(of(bs[0]))); ok(of(bs[1]).includes('s5050'),'55-52는 50-50 '+JSON.stringify(of(bs[1]))); ok(of(bs[2]).includes('s4040'),'45-41은 40-40'); ok(of(bs[3]).includes('s6060'),'63-61은 60-60'); });
+T('[카페 12-06z 선수단 첫 화면] 설정값마다 열리는 하위 탭과 뒤로 기록의 하위 탭 키',()=>{
+  const src=__p2s1203('src/ui/shell/01b_fm_shell.js','const ROSTER_START_KEY','function rosterStartCard');
+  const mem={}, ls={getItem:k=>(k in mem?mem[k]:null),setItem:(k,v)=>{mem[k]=String(v);}};
+  const F=new Function('localStorage',src+';return {rosterStartSaved,rosterStartSub,ROSTER_START_OPTS,ROSTER_PAGES};')(ls);
+  ok(F.rosterStartSub()==='list'&&F.rosterStartSaved()==='list','기본은 선수 명단');
+  for(const [v,want] of [['diag','diag'],['ent','ent'],['list','list']]){ mem['fronttime-roster-start']=v; ok(F.rosterStartSub()===want,'설정 '+v+' -> '+F.rosterStartSub()); }
+  mem['fronttime-roster-start']='bogus'; ok(F.rosterStartSub()==='list','알 수 없는 값은 선수 명단');
+  mem['fronttime-roster-start']='last'; ok(F.rosterStartSub()==='list','마지막 화면 기록이 없으면 선수 명단');
+  mem['fronttime-roster-last']='diag'; ok(F.rosterStartSub()==='diag','마지막으로 본 화면 -> 포지션 진단');
+  mem['fronttime-roster-last']='nope'; ok(F.rosterStartSub()==='list','잘못된 마지막 화면은 선수 명단');
+  ok(F.ROSTER_START_OPTS.map(x=>x[1]).join('|')==='선수 명단|포지션 진단|엔트리 관리|마지막으로 본 화면','선택지 이름');
+  const nav=__src1122('src/ui/actions/40b_actions_inbox_nav.js');
+  ok(nav.includes('rosterStartSub()')&&nav.includes("UI.tab!=='roster'"),'사이드·아래 메뉴(A.tab)가 설정을 쓰지 않음');
+  ok(nav.includes('ROSTER_LAST_KEY'),'마지막으로 본 화면을 기록하지 않음');
+  /* history keys carry the sub-tab */
+  const ksrc=__p2s1203('src/ui/shell/01b_fm_shell.js','function fmKey()','function fmNavRec()');
+  const K=new Function('UI','G','SUBS','curSub',ksrc+';return fmKey;');
+  const UI={tab:'roster',it:{roster:'list'},rosterTeam:null}, G0={user:6}, SUBS0={staff:[['mgr','a']]};
+  const fk=K(UI,G0,SUBS0,t=>'mgr');
+  ok(fk()==='roster:list','선수 명단 키 '+fk()); UI.it.roster='diag'; ok(fk()==='roster:diag','포지션 진단 키 '+fk());
+  UI.rosterTeam=7; ok(fk()==='roster','다른 구단 명단은 하위 탭 키 없음 '+fk()); UI.rosterTeam=6; ok(fk()==='roster:diag','우리 팀 명시');
+  UI.tab='staff'; ok(fk()==='staff:mgr','다른 메뉴 키 그대로');
+  const rec=__p2s1203('src/ui/shell/01b_fm_shell.js','function fmNavRec()','function fmGoKey(');
+  const R=new Function('UI','fmKey',rec+';return fmNavRec;');
+  const U2={tab:'roster',it:{roster:'list'}}; let key='home'; const nr=R(U2,()=>key);
+  nr(); key='roster:list'; nr(); nr(); key='roster:diag'; nr(); nr();
+  ok(U2.navH.join(',')==='home,roster:list,roster:diag','같은 화면을 다시 그려도 기록이 늘지 않음 '+U2.navH.join(','));
+  ok(__src1122('src/ui/shell/01b_fm_shell.js').includes('UI.it.roster=s;'),'뒤로 가기가 하위 탭을 복원하지 않음');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
