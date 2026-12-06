@@ -70,3 +70,19 @@
 .detail-page :is(.card,.kv dd,.kv dt,.row,.pf-overview>*){min-width:0}
 .detail-acts{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
 /*@@END@@*/
+/* cafe 12-07d: 진행하기 never wraps (large-font phones, Samsung browser text scaling): the label keeps one line, the subline ellipsises, the search/calendar icons and the section title give way first */
+#app .goset .continue .cl b{white-space:nowrap!important;word-break:keep-all!important;overflow-wrap:normal!important}
+@media(max-width:420px){
+ #app .top .tbar{gap:4px;min-width:0}
+ #app .top .club{min-width:76px;flex:1 1 0;overflow:hidden}
+ #app .top .gsearch{flex:0 1 34px;min-width:26px;margin-inline:0}
+ #app .top .gsearch-toggle{padding:4px 2px}
+ #app .top .tbar>.mailbtn{flex:0 1 38px;min-width:28px;width:auto}
+ #app .goset{flex:0 0 auto;min-width:0}
+ #app .goset .continue{min-width:0;padding:0 7px;gap:2px}
+ #app .goset .continue .cl{min-width:0;overflow:hidden}
+ #app .goset .continue .cl b{font-size:15px;line-height:18px}
+ #app .goset .continue .cl i{max-width:min(84px,22vw)}
+}
+@media(max-width:340px){ #app .goset .continue .cl b{font-size:14px} #app .goset .continue .cl i{max-width:52px} }
+/*@@END@@*/

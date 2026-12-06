@@ -16432,6 +16432,12 @@ T('[12-06s 저장] 은퇴 투수의 포스트시즌 연도 행과 홀드를 첫 
   G=JSON.parse(restored); migrateDraft();
   ok(JSON.stringify(G)===restored&&__rngCalls()===calls,'재복원에서 저장 또는 주 난수가 바뀜');
 });
+T('[12-07d 카페 외국인 상한 동등] 겨울 시장에서 해외 명단 선수의 문의 가능 여부·까닭과 시장 후보의 상위 상한(fEliteCap)은 우리와 AI 구단이 같다(12-06 시장 변경 뒤 우리만 70대 초반에 막히지 않음) [외국인]',()=>{ fresh(); G.startY=G.year-1; G.day=KD(12,5); ok(foreignOpen()&&fImportFutureOn(),'준비: 겨울 시장'); const A=G.teams.find(t=>t.id!==G.user).id; let n=0,open=0;
+  for(const e of G.wps.L){ const t=ovqTarget(e.i); if(!t||t.k!=='wps'||t.kind!=='용병')continue; const a=ovqWhy(G.user,e.i), b=ovqWhy(A,e.i); ok(a===b,'문의 까닭이 다름 '+e.n+': '+a+' / '+b); n++; if(!a)open++; }
+  ok(n>=50,'준비: 문의 대상 '+n+'/'+open);
+  const r0=__rngState(), n0=G.nextId; const q=withRng(rngHash('t1207d'),()=>newForeign('용병',{src:'scout',finder:G.user,flv:3,isP:true})); delete G.players[q.id]; G.nextId=n0;
+  const one=fk=>{ const c=JSON.parse(JSON.stringify(q)); c.fknow=[fk]; setOvr(c,66); fEliteCap(c,'scout',3,false); return [ovr(c),c.pot,c.ask]; };
+  ok(JSON.stringify(one(G.user))===JSON.stringify(one(A)),'발견 구단에 따라 상한이 다름'); ok(__rngState()===r0,'주 난수를 씀'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
