@@ -15953,6 +15953,28 @@ T('[12-06p 출전 불만] 2군에서도 뛰지 못하는 젊은 선수는 2군 �
   const a=S.wk(0,0); ok(a>0&&sqDefK(p)==='dev','2군 출전 불만 '+a+' '+sqDefK(p)); ok(/2군에서라도/.test(sqWhy(p)),'이유 '+sqWhy(p)); p.sqD=3; ok(/2군에서라도/.test(sqOpinion(p)),'의견 '+sqOpinion(p));
   p.sqMt0={d:G.day,r:'stay'}; for(let i=0;i<12;i++){ p.sqV.s=0; p.sqU.s=0; sqTeamWeek(team(S.tid),[p]); } ok(p.sqD<SQ_GM,'단장 면담 기준 아래 '+p.sqD); ok(!sqAskOk(p),'면담 요청 없음');
   p.age=27; ok(sqDevExp(p)===0&&S.wk(0,0)===0,'24세 이상 외야 백업은 2군 출전을 요구하지 않음'); S.done(); });
+const RPV1206=()=>{ fresh(); const tid=G.user; const P=playersOf(tid).filter(q=>q.isP&&!q.foreign&&healthy(q)&&!q.ys&&!q.prospect&&!(q.joinY>G.year)); const setP=(q,stf,ctl,sta)=>{ q.r.stf=stf; q.r.ctl=ctl; q.r.sta=sta; };
+  const p=P[0], O=P.slice(1); O.forEach((q,i)=>{ if(i<7){ setP(q,62,62,60); q.role='SP'; } else { setP(q,40,40,20); q.role='RP'; } }); delete G.prole; delete G.rplan; for(const q of P){ delete q.roleProm; delete q.rpVc; delete q.rpVo; }
+  p.age=32; p.role='SP'; setP(p,51,51,40); return {tid,P,O,p,setP}; };
+T('[12-06p 계투 전환] 32세 50 체력 약한 선발이 선발 5명 밖이면 봄 캠프에서 계투로 바뀌고(우리 구단은 감독 메모), 구위가 한 번 조금 올라 계투 가치가 줄지 않는다. 주 난수 무사용 [투수] [감독]',()=>{ const S=RPV1206(), p=S.p, tid=S.tid; ok(S.P.length>=9,'준비 '+S.P.length);
+  ok(Math.abs(ovr(p)-50)<2,'50 '+ovr(p)); const w=rpVetWhy(p,tid); ok(w,'전환 대상 '+JSON.stringify(w)+' 기준 '+rpThr(tid));
+  const per0=period, m0=mail, W0=WORLD_BUILD; let got=null; const pv=penV(p), st0=p.r.stf, r0=__rngCalls();
+  try{ WORLD_BUILD=1; period=()=>'pre'; rpVetWeek(); ok(rpPlanOf(tid,p)!=='rp'&&p.r.stf===st0,'세계 생성 중에는 꺼짐'); WORLD_BUILD=W0;
+    period=()=>'season'; rpVetWeek(); ok(rpPlanOf(tid,p)!=='rp','시즌 중에는 바꾸지 않음');
+    period=()=>'pre'; mail=(...a)=>{ if(/계투 전환/.test(a[1]||''))got=a; return m0(...a); }; rpVetWeek(); }
+  finally{ period=per0; mail=m0; WORLD_BUILD=W0; }
+  ok(__rngCalls()===r0,'주 난수 무사용'); ok(rpPlanOf(tid,p)==='rp'&&p.role==='RP','계투로 전환 '+rpPlanOf(tid,p)); ok(penV(p)>=pv&&p.r.stf>st0,'계투 가치 '+[pv,penV(p)]);
+  ok(got&&got[0]==='감독실'&&JSON.stringify(got[3].acts).includes(p.id+':sp'),'감독 메모와 선발로 두기 버튼'); ok(!depth(tid).sp.includes(p),'선발 5명 밖');
+  const st=p.r.stf; rpVetConvert(p,tid); ok(p.r.stf===st,'구위 보정은 한 번'); ok(!rpVetWhy(p,tid),'올해 다시 보지 않음');
+  delete G.rplan[p.id]; p.role='SP'; ok(rpVetWhy(p,tid),'다시 대상'); G.prole={[p.id]:{k:'sp',d:G.day,tid}}; ok(!rpVetWhy(p,tid),'단장이 선발 요청하면 보류'); delete G.prole;
+  S.O.slice(2).forEach(q=>{ S.setP(q,40,40,20); q.role='RP'; }); ok(!rpVetWhy(p,tid),'선발이 모자라면 보류');
+  const q=S.O[7]; q.age=31; q.role='SP'; S.setP(q,52,52,40); ok(!rpVetWhy(q,tid),'선발이 모자란 구단의 노장도 보류'); });
+T('[12-06p 계투 전환] 32세 65 상위 3선발과 30세 미만, 체력 좋은 선발은 바꾸지 않고 AI 구단도 같은 규칙으로 바꾼다 [투수] [감독]',()=>{ const S=RPV1206(), p=S.p, tid=S.tid;
+  S.setP(p,66,66,62); ok(Math.abs(ovr(p)-65)<2,'65 '+ovr(p)); const top=playersOf(tid).filter(q=>q.isP&&healthy(q)).sort((a,b)=>spV(b)-spV(a)).slice(0,3); ok(top.includes(p),'상위 3선발'); ok(!rpVetWhy(p,tid),'좋은 선발은 그대로');
+  S.setP(p,51,51,40); p.age=28; ok(!rpVetWhy(p,tid),'30세 미만 그대로'); p.age=32; p.r.sta=rpThr(tid)+RP_VC_STA+1; ok(!rpVetWhy(p,tid),'체력 좋으면 그대로'); p.r.sta=40; ok(rpVetWhy(p,tid),'대상');
+  const t=G.teams.find(x=>x.id!==tid), A=playersOf(t.id).filter(q=>q.isP&&!q.foreign&&healthy(q)&&!q.ys&&!q.prospect&&!(q.joinY>G.year)); ok(A.length>=9,'AI 준비');
+  const a=A[0]; A.slice(1).forEach((q,i)=>{ if(i<7){ S.setP(q,62,62,60); q.role='SP'; } else { S.setP(q,40,40,20); q.role='RP'; } }); a.age=33; a.role='SP'; S.setP(a,51,51,40); delete a.roleProm; delete a.rpVc;
+  const per0=period; try{ period=()=>'pre'; rpVetWeek(); } finally{ period=per0; } ok(rpPlanOf(t.id,a)==='rp'&&a.role==='RP','AI 구단도 전환'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
