@@ -77,7 +77,7 @@ function rpWhy(p,tid){ const thr=rpThr(tid), m=mgrOf(tid); const sm=m&&m.small!=
   const st=gap>=3?'선발로 버틸 체력이 됩니다':gap>=-3?'선발 체력 기준에 거의 닿았습니다':gap>=-9?'선발로 던지기에는 체력이 조금 모자랍니다':'선발로 던지기에는 체력이 많이 모자랍니다';
   return ((p.rAdj||0)?'선발 적성을 반영하면 ':'')+st+(sm>=65?' (짧게 끊어 가는 운영이라 체력 기준이 낮은 편)':(m&&m.pen>=65)?' (불펜 비중이 커서 선발 체력 기준이 높은 편)':''); }
 /* 매주(시즌 준비·정규시즌): 신인 계획을 세우고, 선발 수업을 마친 선수를 올리고, 2군 선발 수업 중인 투수는 2군에서 선발로 던지게 한다 */
-function rpWeek(){ if(G.bprole)for(const id in G.bprole){ const x=G.bprole[id], p=G.players[id]; if(!p||p.team!==x.tid||!p.isP)delete G.bprole[id]; } /* 떠난 선수의 불펜 역할 요청은 지운다 */ const per=period(); if(per!=='pre'&&per!=='season')return; G.rplan=G.rplan||{}; const y=G.year; const myNew=[], grad=[];
+function rpWeek(){ if(G.bprole)for(const id in G.bprole){ const x=G.bprole[id], p=G.players[id]; if(!p||p.team!==x.tid||!p.isP)delete G.bprole[id]; } /* 떠난 선수의 불펜 역할 요청은 지운다 */ const per=period(); if(per!=='pre'&&per!=='season')return; G.rplan=G.rplan||{}; const y=G.year; try{ rpVetWeek(); }catch(e){ console.error(e); } /* 12-06p: veteran starters outside the top 5 move to the pen at spring camp */ const myNew=[], grad=[];
   for(const t of G.teams){ const ctx=rpCtx(t.id); const thr=rpThr(t.id);
     for(const p of playersOf(t.id)){ if(!p.isP||p.foreign)continue; let x=G.rplan[p.id]; if(x&&x.tid!==t.id){ delete G.rplan[p.id]; x=null; }
       if(!x&&isNewP(p)&&!(p.joinY>G.year)){ const k=mgrRolePlan(p,t.id,ctx); G.rplan[p.id]={k:k||'auto',tid:t.id,y}; if(t.id===G.user&&!G.unemp)myNew.push(p); continue; }
@@ -155,3 +155,27 @@ function roleKeep(p){ if(!p||!p.isP||!p.hist)return null; const key=G.year*400+G
   _rkC.set(p.id,v); return v; }
 function roleKeepSP(p){ const k=roleKeep(p); return k==='sp'?RK.sp:k==='rp'?RK.rp:k==='cl'?RK.cl:0; }
 function roleKeepPen(p){ return roleKeep(p)==='cl'?RK.clPen:0; }
+/* ===== 12-06p veteran starter -> bullpen (cafe: "a 30+ starter around 50 should move to the pen naturally; he can't start anyway") =====
+ Spring camp (period 'pre'), once a season per pitcher, every club by the same rule (the manager's decision, 감독이 기용):
+ a starter (role SP) aged 30+ who is low (ovr <= RP_VC_OVR) or declined (2+ below last spring), whose stamina is short of the manager's
+ starter standard plus RP_VC_STA, and who is clearly outside the club's top 5 by spV (2+ below the 5th) moves to the pen (G.rplan k 'rp', vc 1).
+ Held: a GM role request (any), a contract role promise to start, or a club short of starters (fewer than rotation+1 other healthy SP-type
+ pitchers with spV at or above his). The first conversion lifts stuff by RP_VC_STF once (short outings let velocity play up), so his reliever
+ value (penV) never falls. Our club hears it from the manager in one inbox note with a 'keep him starting' action (proleSet sp); no reply = done.
+ Off during the world build. No RNG. */
+const RP_VC_OVR=55, RP_VC_STA=4, RP_VC_STF=1.5;
+function rpVetWhy(p,tid){ if(!p||!p.isP||p.foreign||p.team!==tid||p.ys||p.prospect||(p.joinY>G.year)||p.age<30||!healthy(p))return null; if(!isSPr(p))return null;
+  if(rpClubRequest(tid,p)||(typeof rpB==='function'&&rpB(tid,p,'SP')>0))return null; const x=G.rplan&&G.rplan[p.id]; if(x&&x.tid===tid&&x.y===G.year)return null;
+  const o=ovr(p), was=p.rpVo&&p.rpVo.y===G.year-1?p.rpVo.v:null, low=o<=RP_VC_OVR||(was!=null&&o<=was-2); if(!low)return null;
+  if(p.r.sta>=rpThr(tid)+RP_VC_STA)return null;
+  const v=spV(p), O=playersOf(tid).filter(q=>q!==p&&q.isP&&!q.ys&&!q.prospect&&!(q.joinY>G.year)&&healthy(q)).map(q=>({q,v:spV(q)})).sort((a,b)=>b.v-a.v);
+  const fifth=O[4]?O[4].v:null; if(fifth==null||v>fifth-2)return null;
+  if(O.filter(z=>z.v>=v&&(isSPr(z.q)||z.q.r.sta>=rpThr(tid))).length<spRotationSize(tid)+1)return null;
+  return {o,v,fifth:Math.round(fifth*10)/10}; }
+function rpVetConvert(p,tid){ G.rplan=G.rplan||{}; G.rplan[p.id]={k:'rp',tid,y:G.year,vc:1}; p.role='RP';
+  if(!p.rpVc){ p.rpVc=G.year; p.r.stf=Math.min(99,Math.round((p.r.stf+RP_VC_STF)*10)/10); } }
+function rpVetWeek(){ if(WORLD_BUILD||period()!=='pre')return; const mine=[];
+  for(const t of G.teams)for(const p of playersOf(t.id)){ if(!p.isP)continue; const w=rpVetWhy(p,t.id); if(!w)continue; rpVetConvert(p,t.id); if(t.id===G.user&&!G.unemp)mine.push([p,w]); }
+  for(const p of Object.values(G.players))if(p&&p.isP&&p.team!=null&&!(p.rpVo&&p.rpVo.y===G.year))p.rpVo={y:G.year,v:Math.round(ovr(p)*10)/10};
+  if(mine.length){ const m=G.mgr[G.user];
+    mail('감독실',`노장 선발 투수 계투 전환 (${mine.length}명)`,`${m?m.name+' 감독':'코치진'}: 올 시즌은 이렇게 쓰려 합니다.\n\n${mine.map(([p,w])=>`${p.name}(${p.age}세): 선발 5명에 들기 어렵고(선발 가치 ${Math.round(w.v)} · 5선발 ${Math.round(w.fifth)}) 긴 이닝을 버틸 체력이 모자랍니다. 짧게 던지면 구위가 살아나니 불펜에서 쓰겠습니다.`).join('\n')}\n\n선발로 계속 쓰고 싶으시면 말씀해 주십시오. 따로 말씀이 없으면 이대로 갑니다.`,{kind:'감독',acts:mine.slice(0,4).map(([p])=>({l:`${p.name} 선발로 두기`,a:'proleSet',v:`${p.id}:sp`}))}); } }
