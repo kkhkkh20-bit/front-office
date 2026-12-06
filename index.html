@@ -8413,6 +8413,52 @@ html:has(.inbox-workspace),body:has(.inbox-workspace){height:100%;overflow:hidde
 .trad{min-width:0}.trad svg.radar{width:100%;max-width:280px;max-height:220px;display:block;margin:0 auto}.trad-k{margin:2px 0 0;text-align:center;font-size:12px;color:var(--muted);overflow-wrap:anywhere}.trad-k i{font-style:normal;margin-left:6px}
 @media(min-width:1100px){.fxc-form .trad{flex:1 1 0!important;min-height:0;display:flex;align-items:center;gap:4px}.fxc-form .trad svg.radar{flex:1 1 auto;min-width:0;width:auto;height:100%;max-height:none}.fxc-form .trad-k{flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left}.fxc-form .trad-k .lg{margin-left:0}.fxc-form .trad-k i{margin:0}}
 .trad-cmp{margin:4px 0}.trad-cmp summary{cursor:pointer;font-size:12px;color:var(--muted)}
+/* 구단 기록·차트 (owner 12-06, 35d_club_charts.js): cards in a grid; PC fills the frame and scrolls inside, phones stack */
+.cch{min-width:0}
+.cch-body{min-width:0}
+.cch-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.cch-c{margin:0!important;min-width:0;display:flex;flex-direction:column;gap:6px;padding:10px 12px}
+.cch-h{margin:0;font-size:13px;font-weight:700;color:var(--team-hi,var(--ink))}.cch-h small{font-weight:400;font-size:12px;color:var(--muted);margin-left:4px}
+.cch-note{margin:8px 2px 0}
+.cch-key{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted)}.cch-key i{display:inline-block;width:12px;height:4px;border-radius:2px;background:var(--c);margin-right:5px;vertical-align:middle}.cch-key i.dash{background:none;border-top:2px dashed var(--c);height:0}
+/* line / scatter */
+.cch-ln{position:relative;height:150px;margin:8px 34px 20px 44px}
+.cch-ln svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.cch-g{stroke:var(--line);stroke-opacity:.6;vector-effect:non-scaling-stroke}.cch-z{stroke:var(--muted);vector-effect:non-scaling-stroke}
+.cch-y{position:absolute;right:100%;margin-right:6px;transform:translateY(-50%);font-size:11px;color:var(--muted);white-space:nowrap}
+.cch-x{position:absolute;top:100%;margin-top:4px;transform:translateX(-50%);font-size:11px;color:var(--muted);white-space:nowrap}.cch-x.st{transform:none}.cch-x.end{transform:translateX(-100%)}
+.cch-dot{position:absolute;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px var(--panel)}
+.cch-v{position:absolute;margin-left:8px;transform:translateY(-50%);font:700 12px var(--f-num,inherit);color:var(--ink);white-space:nowrap;background:var(--panel);padding:0 3px;border-radius:3px;pointer-events:none}
+.cch-hit{position:absolute;top:0;bottom:0;display:block;cursor:default}.cch-hit i{display:none;position:absolute;left:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px var(--panel)}
+.cch-hit:hover{background:color-mix(in srgb,var(--muted) 14%,transparent)}.cch-hit:hover i{display:block}
+.cch-sp{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 2px var(--panel);cursor:default}.cch-sp:hover{transform:scale(1.4)}
+.cch-sl{position:absolute;transform:translate(7px,-50%);font-size:11px;color:var(--muted);pointer-events:none}
+/* columns */
+.cch-cols{position:relative;height:140px;display:flex;justify-content:center;gap:6px;margin:14px 0 20px}
+.cch-cz{position:absolute;left:0;right:0;border-top:1px solid var(--muted)}
+.cch-cg{position:relative;flex:1 1 0;min-width:0;max-width:140px;display:flex;justify-content:center}
+.cch-cg>i{position:absolute;border-radius:3px 3px 0 0;background:var(--c)}.cch-cg>i.neg{border-radius:0 0 3px 3px}
+.cch-cg>i:hover{filter:brightness(1.25)}
+.cch-cg>span{position:absolute;top:100%;margin-top:4px;font-size:11px;color:var(--muted);white-space:nowrap}
+.cch-cg>em{position:absolute;transform:translateY(-120%);font:600 11px var(--f-num,inherit);font-style:normal;color:var(--ink);white-space:nowrap}
+/* horizontal rows */
+.cch-hb{display:grid;gap:5px}
+.cch-hr{display:grid;grid-template-columns:minmax(64px,108px) minmax(0,1fr) auto;align-items:center;gap:8px;font-size:12px;padding:1px 2px;border-radius:3px}.cch-hr:hover{background:color-mix(in srgb,var(--muted) 12%,transparent)}
+.cch-hl{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cch-hl small{color:var(--muted);margin-left:4px;font-size:11px}.cch-hl .lnk{font-size:12px}
+.cch-ht{position:relative;height:10px;background:var(--panel2);border-radius:3px;overflow:hidden}
+.cch-ht>i{position:absolute;top:0;bottom:0;background:var(--c);border-radius:3px}
+.cch-ht>em{position:absolute;top:-2px;bottom:-2px;width:0;border-left:1px solid var(--muted)}.cch-ht>em.avg{border-left:2px solid var(--ink);opacity:.75}
+.cch-hr>b{font:600 12px var(--f-num,inherit);text-align:right;white-space:nowrap;min-width:46px}.cch-hr>b small{font-weight:400;color:var(--muted);margin-left:4px}
+.cch-rk .cch-hr>b{min-width:78px}
+.cch-wl{display:flex;gap:0}.cch-wl>i{position:static;height:100%;border-radius:0}.cch-wl>i.w{background:var(--good)}.cch-wl>i.l{background:var(--bad);margin-left:auto}.cch-wl>i.t{background:var(--muted)}.cch-wl>em{left:50%;border-left:1px dashed var(--ink);opacity:.6}
+.cch-hl .ch-op{display:inline-flex;align-items:center;gap:4px}
+@media(min-width:760px){ .cch-grid{grid-template-columns:repeat(2,minmax(0,1fr))} .cch-g3{grid-template-columns:repeat(3,minmax(0,1fr))} }
+@media(min-width:1100px){
+ .cch{display:flex;flex-direction:column;gap:8px;min-height:0;height:100%}
+ .cch>.seg{flex:none}
+ .cch-body{flex:1 1 auto;min-height:0;overflow:auto;scrollbar-width:thin}
+ .cch-ln{height:clamp(110px,22vh,200px)}.cch-cols{height:clamp(100px,20vh,180px)}
+}
 /* One full club page for every club (owner 12-03, 16h_club_page.js): shell header shows the club, the shell's second row is the
    club's top tab bar (PC); phones get the same head + tab bar at the top of the page. Tabs other than 구단 정보 fill the page and
    scroll inside their own region on PC (no page scroll). */
@@ -45431,6 +45477,59 @@ function dataLines(){ const me=teamRuns(G.user); if(me.g<10)return [];
     `최근 10경기 ${w10}승 ${l10}패${t10?` ${t10}무`:''}`,
     `리그 백분위 상위 10%: ${hits.length?hits.slice(0,5).map(x=>`${x.p.name} ${x.l} ${x.pc}`).join(', '):'없음'}`,
     `리그 백분위 하위 10%: ${lows.length?lows.slice(0,5).map(x=>`${x.p.name} ${x.l} ${x.pc}`).join(', '):'없음'}`]; }
+/* ===== Club stats & charts data (owner 12-06 "구단별 통계 등 다양한 차트"): read-only builders for the 기록·차트 tab =====
+ Sources only, nothing invented: season game log G.sea.tl ([sign, rs, ra, home, opp, day, hrFor, hrAgainst]), daily rank snapshots G.sea.rh
+ ([day, rank[], (w-l)[]]), 1군 season rows (y1Rows / seasonTotalT / G.arch), archived team totals G.tsArch, finished seasons G.history
+ (order, fins[tid].att, fins[tid].exp payroll lines). No RNG, no G writes: lazy WAR memos (p.pw) are put back. Same data for every club. */
+const CCH_BAT=[['avg','타율',1,3],['obp','출루율',1,3],['slg','장타율',1,3],['hr','홈런',1,0],['sb','도루',1,0],['rs','득점',1,0]];
+const CCH_PIT=[['era','평균자책점',-1,2],['whip','WHIP',-1,2],['so','탈삼진',1,0],['bb','볼넷 허용',-1,0],['hra','피홈런',-1,0],['e','실책',-1,0]];
+/* season year whose game log is on hand (current season), else 0 */
+function cchSeasonY(){ const S=G.sea; return S&&S.y!=null&&(S.tl||[]).some(L=>L&&L.length)?S.y:0; }
+/* team totals for every club in year y: live season from 1군 rows + game log, finished season from G.tsArch */
+function cchTeamTotals(y){ const cur=G.sea&&G.sea.y===y&&(G.sea.tl||[]).some(L=>L&&L.length), A=G.tsArch&&G.tsArch[y];
+  let T;
+  if(!cur&&A)T=A.map((x,i)=>({tid:i,b:x.b,p:x.p,g:x.g||0,rs:x.rs!=null?x.rs:x.b.r,ra:x.ra}));
+  else { T=G.teams.map(t=>({tid:t.id,b:Object.assign({},ZB),p:Object.assign({},ZP)}));
+    for(const z of y1Rows(y)){ const h=z.h; if(h.t==null||!T[h.t])continue; const X=z.isP?T[h.t].p:T[h.t].b; for(const k in X)X[k]+=h[k]||0; }
+    const tl=(G.sea&&G.sea.tl)||[]; for(const t of T){ const L=cur?tl[t.tid]||[]:[]; t.g=L.length; t.rs=cur?sum(L.map(x=>x[1])):t.b.r; t.ra=cur?sum(L.map(x=>x[2])):null; } }
+  return T.filter(t=>G.teams[t.tid]&&((t.b.pa||0)>0||(t.p.outs||0)>0)).map(t=>{ const br=bRate(t.b), pr=pRate(t.p);
+    return {tid:t.tid,g:t.g,avg:br.avg,obp:br.obp,slg:br.slg,hr:t.b.hr||0,sb:t.b.sb||0,rs:t.rs||0,era:t.p.outs?pr.era:null,whip:t.p.outs?pr.whip:null,so:t.p.so||0,bb:t.p.bb||0,hra:t.p.hr||0,e:t.b.e||0}; }); }
+function cchRanks(y,tid){ const T=cchTeamTotals(y), me=T.find(t=>t.tid===tid); if(!me||T.length<2)return null;
+  const one=([k,l,dir,dp])=>{ const V=T.filter(t=>Number.isFinite(t[k])); if(!V.length||!Number.isFinite(me[k]))return null; const v=me[k];
+    const rank=1+V.filter(t=>dir>0?t[k]>v:t[k]<v).length, xs=V.map(t=>t[k]); return {k,l,dir,dp,v,rank,n:V.length,avg:avg(xs),lo:Math.min(...xs),hi:Math.max(...xs)}; };
+  return {y,n:T.length,bat:CCH_BAT.map(one).filter(Boolean),pit:CCH_PIT.map(one).filter(Boolean)}; }
+const cchWL=L=>{ const w=L.filter(x=>x[0]>0).length, l=L.filter(x=>x[0]<0).length; return {g:L.length,w,l,t:L.length-w-l,rs:sum(L.map(x=>x[1])),ra:sum(L.map(x=>x[2]))}; };
+/* season flow + splits from the game log; rank by date from the daily snapshots */
+function cchFlow(tid){ const y=cchSeasonY(); if(!y)return null; const L=((G.sea.tl||[])[tid]||[]).slice().sort((a,b)=>a[5]-b[5]); if(!L.length)return null;
+  let gap=0, rd=0; const games=L.map((x,i)=>{ gap+=x[0]>0?1:x[0]<0?-1:0; rd+=x[1]-x[2]; return {i:i+1,d:x[5],gap,rd,rs:x[1],ra:x[2],r:x[0],op:x[4],h:x[3]}; });
+  const rank=((G.sea.rh)||[]).filter(s=>s&&Array.isArray(s[1])&&s[1][tid]>0).map(s=>({d:s[0],rk:s[1][tid]}));
+  const mo={}; for(const x of L){ const m=dobj(x[5]).m; (mo[m]=mo[m]||[]).push(x); }
+  const months=Object.keys(mo).map(Number).sort((a,b)=>a-b).map(m=>Object.assign({m},cchWL(mo[m])));
+  const opp=G.teams.filter(t=>t.id!==tid).map(t=>Object.assign({tid:t.id},cchWL(L.filter(x=>x[4]===t.id)))).filter(o=>o.g>0);
+  const split={home:cchWL(L.filter(x=>x[3]===1)),away:cchWL(L.filter(x=>x[3]!==1)),one:cchWL(L.filter(x=>Math.abs(x[1]-x[2])===1)),blow:cchWL(L.filter(x=>Math.abs(x[1]-x[2])>=5)),
+    hr:cchWL(L.filter(x=>Number.isFinite(x[6])&&x[6]>0)),nohr:cchWL(L.filter(x=>x[6]===0))};
+  return {y,n:G.teams.length,games,rank,months,opp,split,tot:cchWL(L)}; }
+/* WAR by player for this club in year y (only rows played for this club), batters and pitchers, plus WAR by position */
+function cchWar(y,tid){ const keep=[]; const war=(h,p)=>{ if(!p.arch)keep.push([p,p.pw===undefined?undefined:JSON.stringify(p.pw)]); return warOf(h,p); };
+  try{ const out=[], seen=new Set();
+    const add=(p,h)=>{ if(!h||!(p.isP?(h.outs||0)>0:(h.pa||0)>0))return; const w=Math.round(war(h,p)*100)/100; if(!Number.isFinite(w))return;
+      const pos=p.isP?((h.gs||0)*2>=(h.g||0)&&(h.gs||0)>0?'선발 투수':'구원 투수'):(POSK[h.pos]||POSK[p.pos]||'야수');
+      out.push({id:p.id,name:p.name,isP:!!p.isP,pos,war:w,pa:h.pa||0,outs:h.outs||0}); };
+    for(const p of Object.values(G.players)){ if(!p||!(p.hist||[]).some(h=>h.y===y&&h.t===tid))continue; seen.add(String(p.id)); add(p,seasonTotalT(p,y,'1군',tid)); }
+    for(const id in (G.arch||{})){ if(G.players[id]||seen.has(String(id)))continue; const a=G.arch[id]; if(!a||!(a.rows||[]).some(r=>r.y===y&&r.t===tid))continue; const q=archP(a); add(q,seasonTotalT(q,y,'1군',tid)); }
+    const byPos={}; for(const x of out)byPos[x.pos]=(byPos[x.pos]||0)+x.war;
+    const sortW=(a,b)=>b.war-a.war||String(a.id).localeCompare(String(b.id));
+    return {y,bat:out.filter(x=>!x.isP).sort(sortW),pit:out.filter(x=>x.isP).sort(sortW),pos:Object.keys(byPos).map(k=>({pos:k,war:Math.round(byPos[k]*10)/10})).sort((a,b)=>b.war-a.war||a.pos.localeCompare(b.pos)),tot:Math.round(sum(out.map(x=>x.war))*10)/10}; }
+  finally{ for(const [p,s] of keep){ if(s===undefined){ if(p.pw!==undefined)delete p.pw; } else if(JSON.stringify(p.pw)!==s)p.pw=JSON.parse(s); } } }
+/* finished seasons: regular-season rank, final rank, W-L, payroll (domestic + foreign salary lines of the settled books), season attendance */
+function cchHist(tid){ return (G.history||[]).filter(h=>h&&Array.isArray(h.order)&&h.order.some(o=>o.tid===tid)).map(h0=>{ const h=histDisp(h0), i=h.order.findIndex(o=>o.tid===tid), o=h.order[i], f=h.fins&&h.fins[tid];
+    const pay=f&&Array.isArray(f.exp)?f.exp.filter(e=>e[0]==='국내 선수 연봉'||e[0]==='외국인 선수 연봉').reduce((s,e)=>s+(+e[1]||0),0):null;
+    let fr=0; try{ fr=kboFinalRank(h,tid); }catch(e){}
+    return {y:h.y,reg:i+1,fin:fr||i+1,n:h.order.length,w:o.w||0,l:o.l||0,t:o.t||0,champ:h.champ===tid,pay:f&&pay>0?pay:null,att:f&&Number.isFinite(f.att)&&f.att>0?Math.round(f.att):null}; }).sort((a,b)=>a.y-b.y); }
+function clubChart0(tid){ const sy=cchSeasonY(), arch=Object.keys(G.tsArch||{}).map(Number).filter(Number.isFinite).sort((a,b)=>b-a)[0];
+  const ry=sy||arch||0;
+  return {tid,sy,ry,flow:cchFlow(tid),ranks:ry?cchRanks(ry,tid):null,war:ry?cchWar(ry,tid):null,hist:cchHist(tid)}; }
+function clubChartData(tid){ return viewMemo('cch:'+tid+':'+G.day+':'+G.year,()=>clubChart0(tid)); }
 /* ===== 공통 상태 점검(stateAudit): 기능 사이의 연결이 어긋났는지 한 번에 본다 =====
    리뷰에서 반복된 네 가지 원인을 규칙으로 묶었다. 점검 도구(tools/check-logic.js [공통 점검])가 여러 전환(방출·이적·해외·이직·감독 교체·연도 변경)
    뒤에 이 함수를 불러 문제 목록이 비어 있는지 본다. 게임 진행에는 쓰지 않는다(읽기만 한다).
@@ -51578,7 +51677,7 @@ const FM_SIDE=[[['tab:home','홈','f_home'],['tab:inbox','소식함','f_mail'],[
   [['go:club:owner','구단주·목표','f_crown'],['go:club:fin','재정','f_coins'],['go:club:info','구단 정보','f_shield'],['go:club:inv','시설','f_stadium']]];
 const fmPlanOn=()=>UI.tab==='roster'&&UI.it&&UI.it.roster==='depth'&&UI.it.rdepth==='glance';
 function fmSideOn(k){ const [a,t,s]=k.split(':'); if(a==='x')return fmPlanOn(); if(a==='tab'){ if(UI.tab!==t)return false; const sub=SUBS[t]?curSub(t):null; return !(sub&&FM_SIDE.flat().some(x=>x[0]==='go:'+t+':'+sub)); } /* a sub screen with its own side item lights only that item */
-  if(a==='go'){ if(UI.tab!==t||!SUBS[t])return false; const cur=curSub(t); if(cur===s)return true; { const PAR={'club:spon':'fin','club:chron':'info','club:share':'info','club:fans':'owner'}; const pr=PAR[t+':'+cur]; if(pr)return pr===s; } /* 왼쪽에 없는 하위 화면은 가까운 항목에(플레이 테스트 11-13: 스폰서 화면에서 '구단주·목표'에 불) */ const items=FM_SIDE.flat().filter(([x])=>x.startsWith('go:'+t+':')),mine=items.map(([x])=>x.split(':')[2]),home=(items.find(x=>x[3])||items[0])[0].split(':')[2]; if(FM_SIDE.flat().some(x=>x[0]==='tab:'+t))return false; /* 12-03: league has its own 리그 item, so 순위·국가대표 no longer also light 고교·대학 */ return !mine.includes(cur)&&home===s; } /* 네 번째 값 1 = 그 탭의 대표 항목 */ /* 왼쪽에 없는 하위 화면(감독·스태프 시장 등)은 그 탭의 첫 항목에 불을 켠다 */
+  if(a==='go'){ if(UI.tab!==t||!SUBS[t])return false; const cur=curSub(t); if(cur===s)return true; { const PAR={'club:spon':'fin','club:chron':'info','club:share':'info','club:charts':'info','club:fans':'owner'}; const pr=PAR[t+':'+cur]; if(pr)return pr===s; } /* 왼쪽에 없는 하위 화면은 가까운 항목에(플레이 테스트 11-13: 스폰서 화면에서 '구단주·목표'에 불) */ const items=FM_SIDE.flat().filter(([x])=>x.startsWith('go:'+t+':')),mine=items.map(([x])=>x.split(':')[2]),home=(items.find(x=>x[3])||items[0])[0].split(':')[2]; if(FM_SIDE.flat().some(x=>x[0]==='tab:'+t))return false; /* 12-03: league has its own 리그 item, so 순위·국가대표 no longer also light 고교·대학 */ return !mine.includes(cur)&&home===s; } /* 네 번째 값 1 = 그 탭의 대표 항목 */ /* 왼쪽에 없는 하위 화면(감독·스태프 시장 등)은 그 탭의 첫 항목에 불을 켠다 */
   return false; }
 function fmSide(unread){ const ic=i=>ICO4[i]||ICO[i]||ICO2[i]||ICO3[i]||'';
   const groups=FM_SIDE.map(g=>{
@@ -51613,7 +51712,7 @@ const FM_SUBROW={roster:()=>rosterSubRow(),inbox:()=>inboxSubRow()};
 /* owner 12-03 (이중탭 · "다 탭을 메인으로 넘겨"): on PC every side-menu item is its own section. The shell's second row shows only that
    section's sub screens, and every in-page tab strip (.seg.itabs from inTabs) is lifted into the same row after them, so no tab row sits
    inside the page. Routes, sub keys and A.itab keys are unchanged; only where the buttons are drawn moves. Phones keep the old layout. */
-const FM_SEC={staff:{scouts:['scouts'],train:['train'],med:['med'],data:['data']},league:{am:['am']},club:{owner:['owner','fans','cup'],fin:['fin','spon'],info:['info','chron','share'],inv:['inv']}};
+const FM_SEC={staff:{scouts:['scouts'],train:['train'],med:['med'],data:['data']},league:{am:['am']},club:{owner:['owner','fans','cup'],fin:['fin','spon'],info:['info','charts','chron','share'],inv:['inv']}};
 function fmSecTitle(){ const t=UI.tab,S=FM_SEC[t]; if(!S||!G||UI.title)return null; const cur=curSub(t); for(const k in S)if(S[k].includes(cur))return (FM_SIDE.flat().find(x=>x[0]==='go:'+t+':'+k)||[])[1]||null; return t==='staff'?'스태프':null; } /* the page title names the section (스카우트, 재정 …) */
 function fmSecSubs(tab,cur){ const S=FM_SEC[tab], all=SUBS[tab].map(x=>x[0]); if(!S)return null; for(const k in S)if(S[k].includes(cur))return S[k]; const used=Object.values(S).flat(); return all.filter(k=>!used.includes(k)); }
 function fmTabBars(mc){ mc.querySelectorAll('.seg.itabs').forEach(b=>{ if(b.querySelectorAll(':scope>button').length===1&&!b.closest('.fbox,.hw-panel,.sf-c,.tc-card'))b.remove(); }); /* 12-03: a strip with one choice (국가대표 › 대표팀·명단) is just a dead row */ const bars=UI.tab==='inbox'?[]:[...mc.querySelectorAll('.seg.itabs,[role="tablist"]')].filter(b=>!b.closest('details:not([open]),dialog,.no-hoist,[hidden],.fbox,.hw-panel,.sf-c,.tc-card')&&b.querySelector(':scope>button[data-a]')&&b.querySelector(':scope>button.on')&&b.querySelectorAll(':scope>button').length>1&&!(b.previousElementSibling&&b.previousElementSibling.matches('h1,h2,h3,.fmd-h'))); /* a strip right under a card title switches that card (구단주 평가 기록 연도) and stays there */ return bars; }
@@ -52068,7 +52167,7 @@ const SUBS={
   staff:[['mgr','감독'],['coach','코치진'],['train','훈련·육성'],['scouts','스카우트'],['data','전력분석'],['anl','분석원 관리'],['smkt','스태프 시장'],['med','부상 관리']],
   cfg:[['set','게임 설정'],['auth','업무 권한'],['save','저장·기기'],['uld','래더'],['info','정보']], /* 래더(구단주 11-18 래더 v4): 자동 참가 끄기·닉네임·다시 등록 */ /* 설정 정리(사용자 11-17): 저장·기기와 정보(카페·패치 노트·관리자)를 따로 */
   league:[['stand','순위'],['score','일정·결과'],['rec','기록'],['stat','통계'],['wire','리그 뉴스'],['world','해외 뉴스'],['assoc','협회'],['nt','국가대표'],['am','고교·대학'],['asg','올스타'],['hist','역사']], /* 올스타(cafe 12-02, 77b_all_star_hub) */
-  club:[['info','구단 정보'],['owner','구단주·목표'],['fans','팬·언론'],['fin','재정'],['spon','스폰서'],['inv','시설 투자'],['chron','연대기'],['share','팀 카드'],['cup','프런트컵']],
+  club:[['info','구단 정보'],['charts','기록·차트'],['owner','구단주·목표'],['fans','팬·언론'],['fin','재정'],['spon','스폰서'],['inv','시설 투자'],['chron','연대기'],['share','팀 카드'],['cup','프런트컵']],
   uld:[['lobby','로비'],['league','리그'],['deck','덱'],['data','기록·데이터'],['rank','순위'],['rec','기록실']]}; /* 래더 v2 하위 탭(src/ui/uladder/02_uladder_pages.js), 기록실(사용자 11-18) */
 /* 탭 정리: 보이는 탭 하나가 예전 화면 여러 개를 이어서 보여 준다 */
 const MERGE={trade:{block:['block']},staff:{train:['tc','camp','sc','dev','lead']}, /* 예전 '훈련' 메뉴는 스태프·육성 > 훈련·육성 안쪽 탭 */
@@ -58514,7 +58613,7 @@ function clubRecordRow(x){ if(x.pre)return `<article class="club-archive-event p
 function chronView(tid,embedded){ tid=tid??G.user; const t=team(tid); if(!t)return ''; const P=clubRecords(tid), pre=clubLoreRecs(tid), C=[...pre,...P], f=clubArchiveState(tid), L=C.filter(x=>(f.year==='all'||String(x.y)===String(f.year))&&(f.kind==='all'||x.k===f.kind)).slice().reverse(), pages=Math.max(1,Math.ceil(L.length/40)), page=clamp(+f.page||0,0,pages-1);
   const count=new Set(P.map(x=>x.y)).size, champs=(G.history||[]).filter(h=>h.champ===tid).map(h=>h.y), preT=(clubLoreShow(tid)?.titles||[]).filter(x=>x.kind==='ks').length, pg=L.slice(page*40,(page+1)*40), cut=pg.findIndex(x=>x.pre);
   return `<section class="club-archive${embedded?' embedded':' ws-own'}" aria-label="${esc(tname(tid))} 연대기"><header class="club-archive-head"><h2>${esc(tname(tid))} 연대기</h2><p class="small muted keep">플레이 중 기록 ${count}개 연도 · 전체 ${C.length.toLocaleString('ko-KR')}건 · 한국시리즈 우승 ${champs.length+preT}회${preT?` (시작 전 ${preT}회)`:''}</p><p class="small muted">최신순입니다. ${pre.length?'단장 시작 전 구단 역사는 연도만 표시합니다.':''}</p></header>${clubArchiveControls(tid,C)}<div class="club-archive-list" tabindex="0" role="region" aria-label="구단 연대기 기록">${f.year==='all'&&f.kind==='all'&&!page?clubLoreIntro(tid):''}${pg.map((x,i)=>(i===cut&&pre.length?'<h3 class="club-lore-played">시작 전 기록</h3>':'')+clubRecordRow(x)).join('')||'<p class="small muted">선택한 조건의 기록이 없습니다.</p>'}</div><footer class="club-archive-pager"><button class="btn small" data-a="clubChronPage" data-v="${tid}:${page-1}" ${page?'':'disabled'}>이전</button><span class="small">${page+1} / ${pages} · ${L.length.toLocaleString('ko-KR')}건</span><button class="btn small" data-a="clubChronPage" data-v="${tid}:${page+1}" ${page+1<pages?'':'disabled'}>다음</button></footer></section>`; }
-const CLUB_PROFILE_TABS=[['overview','구단 정보'],['roster','선수단'],['lineup','라인업'],['staff','운영진·스태프'],['sched','일정·결과'],['moves','영입·이적'],['fin','재정·시설'],['honors','시즌·명예'],['chron','연대기']]; /* owner 12-03 (FM other-club tabs): 라인업 and 영입·이적 like our own screens */ /* owner 12-03: one flat top tab bar (the shell's second row on PC; was 개요 · … · 역사▾ with a sub-menu inside the page) */
+const CLUB_PROFILE_TABS=[['overview','구단 정보'],['roster','선수단'],['lineup','라인업'],['staff','운영진·스태프'],['sched','일정·결과'],['stats','기록·차트'],['moves','영입·이적'],['fin','재정·시설'],['honors','시즌·명예'],['chron','연대기']]; /* owner 12-03 (FM other-club tabs): 라인업 and 영입·이적 like our own screens */ /* owner 12-03: one flat top tab bar (the shell's second row on PC; was 개요 · … · 역사▾ with a sub-menu inside the page) */
 function teamProfileTabs(){ return clubPageTabsH(); } /* 16h_club_page.js: the same flat tab bar for every club kind */
 function clubProfileFact(l,v){ return `<div><dt>${esc(l)}</dt><dd>${v==null?'<span class="muted">기록 없음</span>':v}</dd></div>`; }
 /* 결산 때 보존한 실제 장부만 모은다. 옛 저장은 마지막 결산 장부를 중복 없이 보충한다. */
@@ -58572,8 +58671,8 @@ function clubProfileHonors(tid){ const H=histList().filter(h=>h.order?.some(o=>o
   return csec('우승 트로피·영구결번',trophyCase(tid,true))+csec('역대 시즌 성적',seasons)+clubProfileRecordTable(tid)+csec('역대 단장',gm.length?`<div class="club-profile-table"><table class="tbl"><thead><tr><th>단장</th><th>기록 기간</th><th>시즌</th><th>승</th><th>패</th><th>우승</th></tr></thead><tbody>${gm.map(g=>`<tr><td>${esc(g.n)}</td><td>${g.y0}~${g.y1}</td><td>${g.s}</td><td>${g.w}</td><td>${g.l}</td><td>${g.c}</td></tr>`).join('')}</tbody></table></div>`:'<p class="small muted">시즌 결산에 기록된 역대 단장이 아직 없습니다. 임명·퇴임 내역은 연대기에서 확인할 수 있습니다.</p>')+csec('수상·주요 인사 기록',events.length?events.slice(0,40).map(clubRecordRow).join('')+`<button class="btn small" data-a="teamInspectTab" data-v="chron">연대기 전체 ${clubRecords(tid).length}건 보기</button>`:'<p class="small muted">수상·인사 기록이 없습니다.</p>'); }
 function teamProfile(tid){ const t=team(tid);if(!t)return '<p>구단을 찾을 수 없습니다.</p>';const tab=UI.clubInspectTab||'overview'; /* owner 12-03: full club page (shell header + one top tab bar), no tabs inside the page */
   if(tab==='overview')return clubPageHeadH()+clubFm(tid,false);
-  const body=tab==='roster'?clubProfileRoster(tid,'list'):tab==='lineup'?clubProfileRoster(tid,'depth'):tab==='staff'?clubProfileStaff(tid):tab==='honors'?clubProfileHonors(tid):tab==='chron'?chronView(tid,true):tab==='sched'?clubSchedView(tid):tab==='moves'?pwKeep(()=>clubTransferView(tid)):tab==='fin'?clubProfileOverview(tid,false):'';
-  return `${clubPageHeadH()}<section class="club-profile ws-own" data-club-id="${tid}" aria-label="${esc(tname(tid))} 공개 구단 정보"><div class="club-profile-body${tab==='chron'?' archive-body':tab==='roster'||tab==='lineup'?' roster-body':''}" tabindex="0" role="region" aria-label="${esc(CLUB_PROFILE_TABS.find(x=>x[0]===tab)?.[1]||'구단 정보')}">${body}</div></section>`; }
+  const body=tab==='roster'?clubProfileRoster(tid,'list'):tab==='lineup'?clubProfileRoster(tid,'depth'):tab==='staff'?clubProfileStaff(tid):tab==='honors'?clubProfileHonors(tid):tab==='chron'?chronView(tid,true):tab==='sched'?clubSchedView(tid):tab==='stats'?pwKeep(()=>clubChartsView(tid)):tab==='moves'?pwKeep(()=>clubTransferView(tid)):tab==='fin'?clubProfileOverview(tid,false):'';
+  return `${clubPageHeadH()}<section class="club-profile ws-own" data-club-id="${tid}" aria-label="${esc(tname(tid))} 공개 구단 정보"><div class="club-profile-body${tab==='stats'?' cch-body0':tab==='chron'?' archive-body':tab==='roster'||tab==='lineup'?' roster-body':''}" tabindex="0" role="region" aria-label="${esc(CLUB_PROFILE_TABS.find(x=>x[0]===tab)?.[1]||'구단 정보')}">${body}</div></section>`; }
 function clubView(){ return subTabs('club')+clubBody(curSub('club')); }
 /* PC(FM '구단 정보' 배치): 구단 기본 정보·시설·재정·선발 명단·구장·주요 인물·인물·명예의 전당·유니폼·경기 일정. 모두 지금 게임 데이터(없는 값은 지어내지 않음) */
 /* Team ability polygon (owner 12-06): six league-relative axes (teamRadar, 03_depth) on the player radar (radarSVG). vs: compare club id; else the league average is the dashed polygon */
@@ -58626,6 +58725,7 @@ function clubBody(s){
   const H0={auth:authView,rel:relView,ob:obView,owner:()=>fmOn()?ownerDash():fmCols(ownerView()+prestigeCard()+starPanel()+ownerAskView()),media:()=>wsStack(mediaView()),fans:fanBoard,ops:()=>wsStack(fanOpsCard()+promoCard()),crew:()=>G.unemp?'':wsStack(csec('응원단장 · 치어리더 팀장',crewView())+csec('치어리더 단원',cheerView())), /* 팬·언론(UI 3단계 3-9): 팬 게시판과 마케팅을 안쪽 탭 한 줄로 나누고, 휴대폰은 한 탭 안 카드를 세로로 이어 붙여 묶음 버튼 줄을 없앤다 */build:teamBuildView,news:ourNewsView,fin:moneyView,spon:sponView,stad:()=>stadView('now'),inv:invView,chron:chronView,ach:achView,legacy:legacyView,
     result:()=>G.last?csec(`${G.last.y} 시즌 결산`,resultBody()):csec('시즌 결산','<p class="small muted">첫 시즌을 마치면 결산이 올라옵니다.</p>'),
     share:()=>teamShareView(),
+    charts:()=>G.unemp?'<p class="small muted">구단에 소속되면 우리 구단 기록·차트를 볼 수 있습니다. 다른 구단은 구단 정보에서 볼 수 있습니다.</p>':clubChartsView(G.user), /* 기록·차트 (owner 12-06, 35d_club_charts) */
     cup:()=>cupView(), /* 유저 대회(src/ui/cup) */
     uld:()=>{ UI.tab='uld'; UI.sub=UI.sub||{}; UI.sub.uld=UI.sub.uld||'lobby'; return ulView(); }, /* 예전 자리: 래더는 주 메뉴로 옮겼다(사용자 11-17) */
     cupadm:()=>cupAdminView(), /* 프런트컵 관리자(키가 맞을 때만, 메뉴에 없음) */
@@ -58882,6 +58982,83 @@ function pkRow(tr){ if(G.draft&&!G.draft.done)return ''; const P=pkNorm(tr.pk);
     ${box('get','상대 지명권 받기',tr.tid)}
     ${sel.length?`<div class="small"><b>고른 지명권</b> ${esc(sel.join(' · '))}</div>`:''}
     <span class="small muted">리그 규약: 다음 드래프트와 그다음 드래프트 지명권까지 주고받을 수 있고(그다음 드래프트 자기 지명권은 구단당 ${PK_FUT_OUT}장까지), 지명권은 선수와 맞바꿀 때만 넘길 수 있습니다. 넘겨받은 지명권은 원래 구단 순번에 씁니다. 상위 순번일수록, 리빌딩 구단일수록 지명권을 높게 치고, 먼 해 지명권은 순번과 후보를 아직 몰라 낮게 칩니다.</span></div>`; }
+/* ===== 구단 기록·차트 (owner 12-06 "구단별 통계 등 다양한 차트"): one view for our club (club:charts) and other clubs (teamProfile 'stats') =====
+ Data: clubChartData (engine 89c_club_charts, viewMemo). Charts are plain HTML/inline SVG: lines draw in a stretched SVG with non-scaling
+ strokes, every label is HTML so it stays readable at 390px; every mark carries a title tooltip. Read-only, no RNG. */
+const CCH_C1='var(--acc)', CCH_C2='#e6b93b';
+const cchN=(v,dp)=>v==null||!Number.isFinite(v)?'-':dp===3?fmt3(v):dp?v.toFixed(dp):Math.round(v).toLocaleString('ko-KR');
+const cchSg=v=>(v>0?'+':'')+v;
+const cchMD=d=>{ const o=dobj(d); return `${o.m}/${o.d}`; };
+const cchKey=L=>`<div class="cch-key">${L.map(([c,l,dash])=>`<span><i class="${dash?'dash':''}" style="--c:${c}"></i>${l}</span>`).join('')}</div>`;
+const cchCard=(t,sub,body,cls)=>`<section class="card cch-c${cls?' '+cls:''}"><h3 class="cch-h">${t}${sub?` <small>${sub}</small>`:''}</h3>${body}</section>`;
+const cchNone=t=>`<p class="fx-none">${t}</p>`;
+/* line chart. P: [{v, t(title)}]; o: {lo,hi,inv(rank: 1 at top),fmt,xl:[[i,label]],zero,c} */
+function cchLine(P,o){ o=o||{}; const n=P.length; if(n<2)return cchNone('점이 두 개 이상 쌓이면 그려집니다.'); const fmt=o.fmt||(v=>String(v)), V=P.map(p=>p.v);
+  const dlo=Math.min(...V), dhi=Math.max(...V); let lo=o.lo!=null?o.lo:dlo, hi=o.hi!=null?o.hi:dhi; if(o.zero){ lo=Math.min(lo,0); hi=Math.max(hi,0); } if(hi===lo){ hi+=1; lo-=1; }
+  if(o.lo==null&&o.hi==null){ const pd=(hi-lo)*.08; hi+=pd; lo-=pd; }
+  const X=i=>i/(n-1)*100, Y=v=>(o.inv?(v-lo)/(hi-lo):(hi-v)/(hi-lo))*100, c=o.c||CCH_C1;
+  const ticks=o.ticks||(()=>{ /* data max / 0 (or middle) / data min, rounded; drop a tick that would sit on top of a kept one */ const c0=o.zero&&lo<0&&hi>0?[0]:[]; const cand=c0.concat([Math.round(dhi),Math.round(dlo)],c0.length?[]:[Math.round((dhi+dlo)/2)]), out=[];
+    for(const v of cand)if(!out.some(u=>Math.abs(Y(u)-Y(v))<14))out.push(v); return out; })();
+  const pts=P.map((p,i)=>`${X(i).toFixed(2)},${Y(p.v).toFixed(2)}`).join(' '), w=100/n;
+  const z=o.zero&&lo<0&&hi>0?`<line x1="0" x2="100" y1="${Y(0).toFixed(2)}" y2="${Y(0).toFixed(2)}" class="cch-z"/>`:'';
+  const L=P[n-1];
+  return `<div class="cch-ln" role="img" aria-label="${esc(o.aria||'')}"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${ticks.map(v=>`<line x1="0" x2="100" y1="${Y(v).toFixed(2)}" y2="${Y(v).toFixed(2)}" class="cch-g"/>`).join('')}${z}<polyline points="${pts}" fill="none" stroke="${c}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`
+    +ticks.map(v=>`<span class="cch-y" style="top:${Y(v).toFixed(1)}%">${fmt(v)}</span>`).join('')
+    +`<i class="cch-dot" style="left:${X(n-1).toFixed(1)}%;top:${Y(L.v).toFixed(1)}%;--c:${c}"></i><span class="cch-v" style="left:${X(n-1).toFixed(1)}%;top:${Y(L.v).toFixed(1)}%">${fmt(L.v)}</span>`
+    +P.map((p,i)=>`<b class="cch-hit" style="left:${Math.max(0,X(i)-w/2).toFixed(2)}%;width:${w.toFixed(2)}%" title="${esc(p.t)}"><i style="top:${Y(p.v).toFixed(1)}%;--c:${c}"></i></b>`).join('')
+    +(o.xl||[]).map(([i,l],j,a)=>`<span class="cch-x${j===a.length-1&&a.length>1?' end':j===0?' st':''}" style="left:${X(i).toFixed(1)}%">${esc(l)}</span>`).join('')+`</div>`; }
+/* x labels: about k evenly spaced */
+const cchXl=(n,lab,k)=>{ k=k||5; const out=[]; if(!n)return out; const st=Math.max(1,Math.round((n-1)/(k-1))); for(let i=0;i<n;i+=st)out.push([i,lab(i)]); if(out[out.length-1][0]!==n-1){ if(n-1-out[out.length-1][0]<st/2)out.pop(); out.push([n-1,lab(n-1)]); } return out; };
+/* grouped columns (signed allowed). G: [{l, v:[..], t:[titles]}], cols: colors */
+function cchCols(G0,cols,o){ o=o||{}; if(!G0.length)return cchNone('기록이 없습니다.'); const V=G0.flatMap(g=>g.v).filter(Number.isFinite); let hi=Math.max(0,...V), lo=Math.min(0,...V); if(hi===lo)hi=1;
+  const Y=v=>(hi-v)/(hi-lo)*100, z=Y(0), fmt=o.fmt||(v=>cchN(v));
+  return `<div class="cch-cols${o.cls?' '+o.cls:''}" role="img" aria-label="${esc(o.aria||'')}"><div class="cch-cz" style="top:${z.toFixed(1)}%"></div>${G0.map(g=>`<div class="cch-cg">${g.v.map((v,j)=>{ const a=Y(Math.max(v,0)), b=Y(Math.min(v,0)); const k=g.v.length, wd=(k>1?84:56)/k; return `<i title="${esc(g.t[j])}" style="--c:${(g.c&&g.c[j])||cols[j]};top:${a.toFixed(1)}%;height:${Math.max(.8,b-a).toFixed(1)}%;left:${((100-wd*k)/2+j*wd+.6).toFixed(1)}%;width:${(wd-1.2).toFixed(1)}%" class="${v<0?'neg':''}"></i>`; }).join('')}${o.val?`<em style="top:${Y(Math.max(0,...g.v)).toFixed(1)}%">${fmt(g.v[0])}</em>`:''}<span>${esc(g.l)}</span></div>`).join('')}</div>`; }
+/* horizontal bars from a zero line (signed). R: [{l, v, t, c, sub}] */
+function cchHBars(R,o){ o=o||{}; if(!R.length)return cchNone('기록이 없습니다.'); const V=R.map(r=>r.v); let hi=Math.max(0,...V), lo=Math.min(0,...V); if(hi===lo)hi=1; const P=v=>(v-lo)/(hi-lo)*100, z=P(0), fmt=o.fmt||(v=>v.toFixed(1));
+  return `<div class="cch-hb">${R.map(r=>{ const a=Math.min(P(r.v),z), b=Math.max(P(r.v),z); return `<div class="cch-hr" title="${esc(r.t)}"><span class="cch-hl">${r.l}</span><span class="cch-ht">${lo<0?`<em style="left:${z.toFixed(1)}%"></em>`:''}<i style="left:${a.toFixed(1)}%;width:${Math.max(.8,b-a).toFixed(1)}%;--c:${r.c||CCH_C1}"></i></span><b>${fmt(r.v)}</b></div>`; }).join('')}</div>`; }
+/* W-L bar rows. R: [{l, w, l2, t, sub}] */
+function cchWLRows(R){ if(!R.length)return cchNone('기록이 없습니다.'); return `<div class="cch-hb">${R.map(r=>{ const g=r.w+r.l2+r.t||1; return `<div class="cch-hr" title="${esc(`${r.tt||r.l} ${r.w}승 ${r.l2}패${r.t?` ${r.t}무`:''} · 승률 ${r.w+r.l2?fmt3(r.w/(r.w+r.l2)):'-'}${r.rs!=null?` · 득점 ${r.rs} 실점 ${r.ra}`:''}`)}"><span class="cch-hl">${r.lh||esc(r.l)}</span><span class="cch-ht cch-wl"><i class="w" style="width:${(r.w/g*100).toFixed(1)}%"></i>${r.t?`<i class="t" style="width:${(r.t/g*100).toFixed(1)}%"></i>`:''}<i class="l" style="width:${(r.l2/g*100).toFixed(1)}%"></i><em></em></span><b>${r.w}-${r.l2}${r.t?'-'+r.t:''}</b></div>`; }).join('')}</div>`; }
+/* stat rank row: bar = where this club sits between the league's worst and best club; tick = league average */
+function cchRankRows(S,n){ return `<div class="cch-hb cch-rk">${S.map(s=>{ const span=s.hi-s.lo||1, pos=v=>s.dir>0?(v-s.lo)/span:(s.hi-v)/span, p=6+pos(s.v)*94, a=6+pos(s.avg)*94;
+    const t=`${s.l} ${cchN(s.v,s.dp)} · 리그 ${s.rank}위/${s.n}구단 · 리그 평균 ${cchN(s.avg,s.dp)} · 최고 ${cchN(s.dir>0?s.hi:s.lo,s.dp)} · 최저 ${cchN(s.dir>0?s.lo:s.hi,s.dp)}${s.dir<0?' (낮을수록 좋음)':''}`;
+    return `<div class="cch-hr" title="${esc(t)}"><span class="cch-hl">${s.l}</span><span class="cch-ht"><i style="left:0;width:${p.toFixed(1)}%;--c:${s.rank<=3?'var(--good)':s.rank>n-3?'var(--bad)':CCH_C1}"></i><em class="avg" style="left:${a.toFixed(1)}%"></em></span><b>${cchN(s.v,s.dp)}<small>${s.rank}위</small></b></div>`; }).join('')}</div>`; }
+/* scatter (history payroll vs wins). P: [{x,y,l,t}] */
+function cchScatter(P,o){ if(P.length<2)return cchNone('결산이 두 해 이상 쌓이면 그려집니다.'); const xs=P.map(p=>p.x), ys=P.map(p=>p.y); let x0=Math.min(...xs), x1=Math.max(...xs), y0=Math.min(...ys), y1=Math.max(...ys); if(x1===x0){x1+=1;x0-=1;} if(y1===y0){y1+=1;y0-=1;} const px=(x1-x0)*.08, py=(y1-y0)*.12; x0-=px; x1+=px; y0-=py; y1+=py;
+  const X=v=>(v-x0)/(x1-x0)*100, Y=v=>(y1-v)/(y1-y0)*100;
+  return `<div class="cch-ln cch-sc" role="img" aria-label="${esc(o.aria||'')}"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${[y1,(y0+y1)/2,y0].map(v=>`<line x1="0" x2="100" y1="${Y(v).toFixed(2)}" y2="${Y(v).toFixed(2)}" class="cch-g"/>`).join('')}</svg>${[y1-py,y0+py].map(v=>`<span class="cch-y" style="top:${Y(v).toFixed(1)}%">${o.fy(v)}</span>`).join('')}${P.map(p=>`<i class="cch-sp" style="left:${X(p.x).toFixed(1)}%;top:${Y(p.y).toFixed(1)}%" title="${esc(p.t)}"></i><span class="cch-sl" style="left:${X(p.x).toFixed(1)}%;top:${Y(p.y).toFixed(1)}%">${esc(p.l)}</span>`).join('')}<span class="cch-x st" style="left:0">${o.fx(x0+px)}</span><span class="cch-x end" style="left:100%">${o.fx(x1-px)}</span></div>`; }
+function cchFlowTab(D,tid){ const F=D.flow; if(!F)return cchNone(`${D.sy||G.year}시즌 정규시즌 경기를 치르면 시즌 흐름이 그려집니다.`);
+  const g=F.games, T=F.tot, last=g[g.length-1], nm=esc(tnick(tid));
+  const gap=cchLine(g.map(x=>({v:x.gap,t:`${x.i}경기째 ${cchMD(x.d)} · ${x.r>0?'승':x.r<0?'패':'무'} ${x.rs}-${x.ra} ${tnick(x.op)}전 · 승패 마진 ${cchSg(x.gap)}`})),{zero:true,fmt:cchSg,xl:cchXl(g.length,i=>cchMD(g[i].d)),aria:`${tnick(tid)} 승패 마진 추이, 마지막 ${cchSg(last.gap)}`});
+  const rk=F.rank.length>=2?cchLine(F.rank.map(x=>({v:x.rk,t:`${cchMD(x.d)} · ${x.rk}위`})),{lo:1,hi:F.n,inv:true,ticks:[1,Math.round((1+F.n)/2),F.n],fmt:v=>Math.round(v)+'위',xl:cchXl(F.rank.length,i=>cchMD(F.rank[i].d)),aria:`${tnick(tid)} 날짜별 순위, 지금 ${F.rank[F.rank.length-1].rk}위`}):cchNone('날짜별 순위가 두 번 이상 쌓이면 그려집니다.');
+  const rd=cchLine(g.map(x=>({v:x.rd,t:`${x.i}경기째 ${cchMD(x.d)} · 누적 득실 마진 ${cchSg(x.rd)}`})),{zero:true,fmt:cchSg,c:CCH_C2,xl:cchXl(g.length,i=>cchMD(g[i].d)),aria:`누적 득실 마진 ${cchSg(last.rd)}`});
+  const mo=cchCols(F.months.map(m=>({l:m.m+'월',v:[m.rs,m.ra],t:[`${m.m}월 득점 ${m.rs} (${m.g}경기, 경기당 ${(m.rs/m.g).toFixed(1)})`,`${m.m}월 실점 ${m.ra} (${m.g}경기, 경기당 ${(m.ra/m.g).toFixed(1)})`]})),[CCH_C1,CCH_C2],{aria:'월별 득점과 실점'});
+  const py=T.rs+T.ra?Math.pow(T.rs,1.83)/(Math.pow(T.rs,1.83)+Math.pow(T.ra,1.83)):.5;
+  return `<div class="cch-grid">${cchCard('승패 마진',`${T.w}승 ${T.l}패${T.t?` ${T.t}무`:''} · 5할 ${cchSg(last.gap)}`,gap)}${cchCard('순위 변화',`${F.y}시즌 날짜별`,rk)}${cchCard('월별 득점·실점',`득점 ${T.rs} · 실점 ${T.ra}`,cchKey([[CCH_C1,'득점'],[CCH_C2,'실점']])+mo)}${cchCard('누적 득실 마진',`${cchSg(T.rs-T.ra)} · 득실 기대 승률 ${fmt3(py)}`,rd)}</div><p class="small muted cch-note">${nm} ${F.y}시즌 정규시즌 경기 기록 기준입니다. 점이나 막대에 마우스를 올리면 값이 나옵니다.</p>`; }
+function cchRankTab(D,tid){ const R=D.ranks; if(!R)return cchNone('비교할 시즌 기록이 아직 없습니다.');
+  const lab=R.y===D.sy?`${R.y}시즌 현재`:`${R.y}시즌 최종`;
+  return `<div class="cch-grid">${cchCard('타격',lab+` · ${R.n}개 구단`,cchRankRows(R.bat,R.n))}${cchCard('투수·수비',lab+` · ${R.n}개 구단`,cchRankRows(R.pit,R.n))}</div><p class="small muted cch-note">막대 길이는 리그 최하위 구단(왼쪽 끝)부터 최상위 구단(오른쪽 끝) 사이의 위치이고, 세로 눈금은 리그 평균입니다. 평균자책점·WHIP·볼넷·피홈런·실책은 낮을수록 막대가 깁니다. 상위 3위는 초록, 하위 3위는 빨강입니다.</p>`; }
+function cchSplitTab(D,tid){ const F=D.flow; if(!F)return cchNone('정규시즌 경기를 치르면 상황별 성적이 나옵니다.'); const S=F.split, r=(l,x)=>({l,w:x.w,l2:x.l,t:x.t,rs:x.rs,ra:x.ra});
+  const sit=cchWLRows([r('홈',S.home),r('원정',S.away),r('1점 차',S.one),r('5점 차 이상',S.blow),r('홈런 친 경기',S.hr),r('홈런 없는 경기',S.nohr)].filter(x=>x.w+x.l2+x.t>0));
+  const opp=cchWLRows(F.opp.slice().sort((a,b)=>(b.w-b.l)-(a.w-a.l)||a.tid-b.tid).map(o=>({l:tnick(o.tid),tt:tnick(o.tid)+'전',lh:`<span class="ch-op">${badge(o.tid,14)}${esc(tnick(o.tid))}</span>`,w:o.w,l2:o.l,t:o.t,rs:o.rs,ra:o.ra})));
+  const mon=cchWLRows(F.months.map(m=>({l:m.m+'월',w:m.w,l2:m.l,t:m.t,rs:m.rs,ra:m.ra})));
+  return `<div class="cch-grid cch-g3">${cchCard('상황별',`${F.y}시즌`,cchKey([['var(--good)','승'],['var(--bad)','패']])+sit)}${cchCard('상대 구단별','승패 마진 순',opp)}${cchCard('월별 승패','',mon)}</div><p class="small muted cch-note">연장전 여부는 경기 기록에 따로 남지 않아 넣지 않았습니다.</p>`; }
+function cchWarTab(D,tid){ const W=D.war; if(!W||!(W.bat.length+W.pit.length))return cchNone('선수 기록이 아직 없습니다.');
+  const row=x=>({l:`<button class="lnk" data-a="player" data-v="${x.id}">${esc(x.name)}</button><small>${esc(x.pos)}</small>`,v:x.war,t:`${x.name} · ${x.pos} · WAR ${x.war.toFixed(2)} · ${x.isP?ipStr(x.outs)+'이닝':x.pa+'타석'}`,c:x.war<0?'var(--bad)':x.isP?CCH_C2:CCH_C1});
+  const pos=cchHBars(W.pos.map(p=>({l:esc(p.pos),v:p.war,t:`${p.pos} 합계 WAR ${p.war.toFixed(1)}`,c:p.war<0?'var(--bad)':/투수/.test(p.pos)?CCH_C2:CCH_C1})));
+  const lab=W.y===D.sy?`${W.y}시즌`:`${W.y}시즌 최종`;
+  return `<div class="cch-grid cch-g3">${cchCard('타자 WAR 상위',lab+` · ${W.bat.length}명 중 10명`,cchHBars(W.bat.slice(0,10).map(row)))}${cchCard('투수 WAR 상위',lab+` · ${W.pit.length}명 중 10명`,cchHBars(W.pit.slice(0,10).map(row)))}${cchCard('포지션별 WAR',`팀 합계 ${W.tot.toFixed(1)}`,pos)}</div><p class="small muted cch-note">이 구단에서 뛴 1군 기록만 셉니다(시즌 중 이적한 선수는 이 구단 몫만). 포지션은 가장 많이 나선 자리, 투수는 선발 등판이 절반 이상이면 선발입니다.</p>`; }
+function cchHistTab(D,tid){ const H=D.hist; if(!H.length)return cchNone('끝난 시즌 기록이 아직 없습니다.');
+  const n=Math.max(...H.map(h=>h.n)), xl=cchXl(H.length,i=>String(H[i].y),6);
+  const rk=H.length>=2?cchLine(H.map(h=>({v:h.fin,t:`${h.y}년 최종 ${h.fin}위 (정규시즌 ${h.reg}위)${h.champ?' · 우승':''}`})),{lo:1,hi:n,inv:true,ticks:[1,Math.round((1+n)/2),n],fmt:v=>Math.round(v)+'위',xl,aria:'연도별 최종 순위'}):cchNone(`${H[0].y}년 최종 ${H[0].fin}위 · 시즌이 두 번 이상 끝나면 그려집니다.`);
+  const wins=cchCols(H.map(h=>({l:String(h.y).slice(2)+'년',v:[h.w],c:[h.champ?'#e6b93b':CCH_C1],t:[`${h.y}년 ${h.w}승 ${h.l}패${h.t?` ${h.t}무`:''} · 정규시즌 ${h.reg}위${h.champ?' · 우승':''}`]})),[CCH_C1],{val:true,aria:'연도별 승수'});
+  const P=H.filter(h=>h.pay!=null), A=H.filter(h=>h.att!=null);
+  const pay=cchScatter(P.map(h=>({x:h.pay,y:h.w,l:String(h.y).slice(2),t:`${h.y}년 · 선수 연봉 ${money(h.pay)} · ${h.w}승 · 최종 ${h.fin}위`})),{fx:v=>money(Math.round(v)),fy:v=>Math.round(v)+'승',aria:'연도별 선수 연봉과 승수'});
+  const att=A.length?cchCols(A.map(h=>({l:String(h.y).slice(2)+'년',v:[h.att],t:[`${h.y}년 시즌 관중 ${h.att.toLocaleString('ko-KR')}명`]})),[CCH_C1],{val:true,fmt:v=>(v/1e4).toFixed(0)+'만',aria:'연도별 시즌 관중'}):cchNone('결산 관중 기록이 없습니다.');
+  return `<div class="cch-grid">${cchCard('연도별 최종 순위',`${H.length}시즌`,rk)}${cchCard('연도별 승수',`우승 ${H.filter(h=>h.champ).length}회`,cchKey([[CCH_C1,'승수'],['#e6b93b','우승한 해']])+wins)}${cchCard('선수 연봉과 승수','결산 장부 · 점 = 연도',pay)}${cchCard('시즌 관중','결산 장부',att)}</div><p class="small muted cch-note">끝난 시즌만 넣습니다. 선수 연봉은 결산 장부의 국내·외국인 선수 연봉 합계, 관중은 결산 때 집계한 시즌 관중입니다. 처음 시즌처럼 결산 장부가 없는 해는 빠집니다.</p>`; }
+const CCH_TABS=[['flow','시즌 흐름'],['rank','팀 기록 순위'],['split','상황별'],['war','선수 기여'],['hist','연도별']];
+function clubChartsView(tid){ if(tid==null||!team(tid))return cchNone('구단 정보가 없습니다.'); let D; try{ D=clubChartData(tid); }catch(e){ console.error(e); return cchNone('기록을 불러오지 못했습니다.'); }
+  const it=inTabs('cchart',CCH_TABS,'flow'), body={flow:cchFlowTab,rank:cchRankTab,split:cchSplitTab,war:cchWarTab,hist:cchHistTab}[it.cur](D,tid);
+  return `<div class="cch" data-club-id="${tid}">${it.bar}<div class="cch-body">${body}</div></div>`; }
 /* ---------- 관중석 증설 카드(구장 관리 → 구장 시설) ----------
    한눈에: 명분(점유율·매진) → 고를 수 있는 증설 두 가지(좌석·구단 부담·예상 효과) → 진행 상태. 자세한 규칙은 ⓘ */
 function stadXpTip(){ const R=STADX_RULE; return `구장은 시 소유라 좌석을 늘리려면 시와 합의해야 합니다.\n\n명분: 지난 시즌(또는 올해 홈 36경기 이상) 좌석 점유율 ${Math.round(R.occ*100)}% 이상이거나 홈경기의 ${Math.round(R.so*100)}% 이상 매진.\n\n시 협의 ${R.talk}일. 지역 관계·구단주 신뢰·연고 시장·점유율이 높을수록 잘 됩니다. 결렬되면 ${R.retry}일 뒤 다시.\n\n합의하면 다음 공사 기간(10월~2월) 안에 착공합니다. 공사비의 ${Math.round(R.city*100)}%는 시가, 나머지는 구단이 냅니다. 시 인허가(30~120일) 뒤 공사하고, 공사가 시즌과 겹치면 그 구역 좌석을 막습니다.\n\n늘린 좌석은 원래 구장이 꽉 찰 만큼 표를 찾는 관중이 있을 때만 찹니다. 평소 빈자리가 많은 구장이면 효과가 거의 없고 빈자리만 늘어 응원 열기가 덜해 보입니다. 해마다 유지비가 붙습니다.\n\n한도: 구장당 ${R.n}번, 일반 구장 ${R.max.toLocaleString('ko-KR')}석·돔 ${R.domeMax.toLocaleString('ko-KR')}석·초대형 신구장 ${R.megaMax.toLocaleString('ko-KR')}석까지. 개장 3년 안 된 구장은 늘릴 수 없습니다. 신구장을 지으면 새로 셉니다.`; }
@@ -67424,6 +67601,10 @@ Object.assign(A,{
    - 게임 화면에 들어왔을 때 아직 안 본 패치가 있으면 한 번 띄운다(본 기록은 이 기기의 브라우저에만 남는다).
    - 처음 화면과 게임 설정에서 언제든 다시 볼 수 있다 */
 const PATCH=[
+  {id:'2026-12-06-club-charts',d:'12월 6일',t:'구단 기록·차트',items:[
+    '구단 정보에 \'기록·차트\' 탭이 생겼습니다. 시즌 흐름(승패 마진·순위 변화·월별 득실점), 팀 기록 순위(타격·투수·실책을 리그 구단과 비교), 상황별 성적(홈·원정, 접전, 상대 구단별), 선수 기여(WAR 상위 선수·포지션별), 연도별 순위·승수·연봉·관중을 차트로 볼 수 있습니다.',
+    '다른 구단 정보에서도 같은 탭으로 그 구단의 기록을 볼 수 있습니다. 차트 위에 마우스를 올리면(휴대폰은 길게 누르면) 정확한 값이 나옵니다.'
+  ]},
   {id:'2026-12-06-team-radar',d:'12월 6일',t:'구단 전력 다각형',items:[
     '구단 정보에 \'전력 다각형\'이 생겼습니다(PC는 선발 명단 칸의 탭). 1군 주전·선발진·불펜 기준으로 타격·장타·주루·수비·선발·불펜 여섯 가지를 리그 안에서 비교해 보여 주고, 점선은 리그 평균(50)입니다. 다른 구단 정보에서도 볼 수 있습니다.',
     '경기 전 상대 정보에서 \'우리 팀과 전력 비교\'를 펼치면 상대와 우리 팀 다각형을 겹쳐 볼 수 있습니다.'

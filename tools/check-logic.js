@@ -15943,6 +15943,27 @@ T('[12-06u 팀 다각형] 구단 전력 다각형: 6개 축 값이 20~80, 리그
   ok(G.teams.some(t=>R.by[t.id].some(x=>x!==50)),'모든 구단이 같은 값');
   ok(JSON.stringify(G)===before,'다각형 계산이 게임 상태를 바꿈');
   { const pn=__src1122c('src/ui/media/75_patch_notes.js'), i=pn.indexOf("id:'2026-12-06-team-radar'"); ok(i>0&&i<pn.indexOf("id:'2026-12-06-tab-style'"),'패치 노트가 맨 위에 없음'); } });
+T('[12-06v 구단 차트] 구단 기록·차트 데이터: 새 세계와 며칠 뒤 모두 값이 맞고, 읽기만 한다',()=>{ fresh(); let before=JSON.stringify(G);
+  for(const t of G.teams){ const D=clubChart0(t.id); ok(D&&D.tid===t.id&&Array.isArray(D.hist),'새 세계 데이터 없음 '+t.id); ok(!D.flow,'개막 전인데 시즌 흐름이 있음 '+t.id);
+    ok(D.hist.every(h=>h.reg>=1&&h.reg<=h.n&&h.fin>=1&&h.fin<=h.n&&h.w>=0&&h.l>=0),'연도별 순위·승패 범위 '+JSON.stringify(D.hist)); }
+  ok(JSON.stringify(G)===before,'새 세계에서 차트 계산이 게임 상태를 바꿈');
+  simTo(()=>period()==='season'&&G.day>=G.cal.open+8); before=JSON.stringify(G);
+  for(const t of G.teams){ const D=clubChart0(t.id), F=D.flow, L=G.sea.tl[t.id]||[], r=G.sea.rec[t.id];
+    ok(F&&F.games.length===L.length&&L.length>0,'경기 수 '+t.id+' '+(F&&F.games.length)+'/'+L.length);
+    ok(F.games[F.games.length-1].gap===r.w-r.l,'승패 마진 '+t.id); ok(F.tot.w===r.w&&F.tot.l===r.l,'합계 승패 '+t.id);
+    ok(F.games[F.games.length-1].rd===F.tot.rs-F.tot.ra,'득실 마진 '+t.id);
+    ok(sum(F.months.map(m=>m.g))===L.length&&sum(F.opp.map(o=>o.g))===L.length,'월별·상대별 합 '+t.id);
+    ok(F.split.home.g+F.split.away.g===L.length,'홈·원정 합 '+t.id); ok(F.split.one.g<=L.length&&F.split.hr.g+F.split.nohr.g<=L.length,'접전·홈런 경기 '+t.id);
+    ok(F.rank.length>0&&F.rank.every(x=>x.rk>=1&&x.rk<=G.teams.length),'순위 변화 '+t.id);
+    const R=D.ranks; ok(R&&R.bat.length===6&&R.pit.length===6,'팀 기록 항목 수 '+t.id);
+    for(const s of R.bat.concat(R.pit))ok(Number.isFinite(s.v)&&s.rank>=1&&s.rank<=s.n&&s.lo<=s.v&&s.v<=s.hi&&s.lo<=s.avg+1e-9&&s.avg<=s.hi+1e-9,'팀 기록 '+t.id+' '+JSON.stringify(s));
+    ok(R.bat.find(s=>s.k==='rs').v===F.tot.rs,'득점 '+t.id);
+    const W=D.war; ok(W&&W.bat.length>=9&&W.pit.length>=3,'WAR 선수 수 '+t.id+' '+(W&&W.bat.length)+'/'+(W&&W.pit.length));
+    ok(W.bat.concat(W.pit).every(x=>Number.isFinite(x.war)&&G.players[x.id]&&G.players[x.id].name===x.name),'WAR 값 '+t.id);
+    ok(Math.abs(sum(W.pos.map(x=>x.war))-W.tot)<0.6,'포지션별 WAR 합 '+t.id); }
+  { const n=G.teams.length, rk=G.teams.map(t=>clubChart0(t.id).ranks.bat.find(s=>s.k==='hr').rank).sort((a,b)=>a-b); ok(rk[0]===1&&rk[n-1]<=n,'홈런 순위 '+rk); }
+  ok(JSON.stringify(G)===before,'시즌 중 차트 계산이 게임 상태를 바꿈');
+  { const pn=__src1122c('src/ui/media/75_patch_notes.js'), i=pn.indexOf("id:'2026-12-06-club-charts'"); ok(i>0&&i<pn.indexOf("id:'2026-12-06-team-radar'"),'패치 노트가 맨 위에 없음'); } });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
