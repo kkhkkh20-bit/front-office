@@ -48,7 +48,8 @@ function fmSide(unread){ const ic=i=>ICO4[i]||ICO[i]||ICO2[i]||ICO3[i]||'';
       return `<button data-a="${a==='go'||lg?'go':'tab'}" data-v="${lg?'league:stand':a==='go'?t+':'+s:t}" class="${on?'on':''}"${on?' aria-current="page"':''}>${ic(i)}<span>${esc(l)}</span>${t==='inbox'&&unread?`<i class="cnt">${unread>99?'99+':unread}</i>`:(a==='go'?subAlert(t,s):tabAlert(t))?'<i class="sdot"></i>':''}</button>`;
     }).join('')}</div>`;
   }).join('');
-  return `<aside class="fmside" aria-label="주 메뉴">${groups}</aside>`;
+  const hs=hsMode()?(()=>{ const on=UI.tab==='league'&&curSub('league')==='am'&&(UI.it||{}).amhub==='dir'&&!UI.amSch&&UI.amP==null; return `<div class="fms-g fms-hs"><button data-a="hsdGo" data-v="sq" class="${on?'on':''}"${on?' aria-current="page"':''} title="우리 학교 선수단">${ic('f_school')}<span>우리 학교</span></button></div>`; })():''; /* cafe 12-06h3: HS director's own squad one click away */
+  return `<aside class="fmside" aria-label="주 메뉴">${hs}${groups}</aside>`;
 }
 /* 뒤로·앞으로: 메뉴와 하위 탭 이동을 기억한다(최근 40개) */
 function fmKey(){ if(UI.tab==='club'&&UI.clubInspect!=null)return 'clubInspect:'+UI.clubInspect+':'+(UI.clubInspectTab||'overview'); if(typeof clubExtOn==='function'&&clubExtOn())return 'clubX|'+UI.clubExt+'|'+(UI.clubExtTab||'home'); /* overseas / school club page (16h_club_page.js) */ const t=UI.tab; if(t==='roster'&&(UI.rosterTeam==null||UI.rosterTeam===G.user))return 'roster:'+((UI.it||{}).roster||'list'); /* 12-06: sub-tab in the key so back steps through 선수 명단 > 포지션 진단 */ return SUBS[t]?t+':'+curSub(t):t; }
