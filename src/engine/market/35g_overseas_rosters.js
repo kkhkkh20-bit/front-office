@@ -243,7 +243,7 @@ function ovrDeriveLineup(lg,c,base){
 }
 function ovrClubLineup(lg,c,base){const saved=G.ovr?.lineups?.[lg+':'+c],ids=new Set(ovrLineupPeople(lg,c,base).map(e=>e.i));return saved&&saved.y===G.year&&saved.pool===[...ids].sort((a,b)=>a-b).join(',')&&[...saved.batting,...saved.rotation,...saved.bullpen].every(p=>ids.has(p.id))?saved:ovrDeriveLineup(lg,c,base);} /* base: that club's active people (same filter and order as ovrLineupPeople's scan), perf 12-05f */
 /* Perf 12-05f: active overseas people of one league grouped by club, in scan order (= ovrLineupPeople's filter per club). Only for a stretch with no roster moves. */
-function ovrPeopleByClub(lg){const M=new Map();for(const e of [...(G.wps?.L||[]),...ovrAll()]){if(e.ret||e.out||e.lg!==lg)continue;let L=M.get(e.c);if(!L)M.set(e.c,L=[]);L.push(e);}return M;}
+function ovrPeopleByClub(lg){const M=new Map();for(const e of [...(G.wps?.L||[]),...ovrAll()]){if(e.ret||e.out||e.dfa||e.fa||e.lg!==lg)continue; /* 12-06x review: same active-roster filter as ovrLineupPeople (released / DFA players stay out of the indexed path too) */let L=M.get(e.c);if(!L)M.set(e.c,L=[]);L.push(e);}return M;}
 function ovrLineupsUpdate(){if(WORLD_BUILD||!G.ovr)return 0;G.ovr.lineups=Object.fromEntries(WPS_LGS.flatMap(lg=>OVL_C[lg].map((_,c)=>[lg+':'+c,ovrDeriveLineup(lg,c)])));return Object.keys(G.ovr.lineups).length;}
 function ovrLifecycleWeek(){
   const S=G?.ovr;if(WORLD_BUILD||!S)return 0;const week=G.year+':'+Math.floor(G.day/7);if(S.lifeWeek===week)return 0;S.lifeWeek=week;let n=0;const f=ovlFrac(G.year);

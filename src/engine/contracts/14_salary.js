@@ -38,11 +38,12 @@ function newSalary(p){
   const lo=salCutFloor(p);
   /* 올해 1군 표본이 적으면(120타석·25이닝 미만) 시장가가 아니라 올해 기여로 소폭만 움직인다 */
   const h=seasonTotal(p,G.year,'1군'); const enough=h&&(p.isP?h.outs>=75:h.pa>=120); const war=h?warOf(h,p):0;
-  if(!enough){ const fu=seasonTotal(p,G.year,'퓨처스'); const fw=fu?warOf(fu,p):0; return round5(Math.max(MIN_SAL,clamp(p.sal*(1+clamp(war*.15+fw*.05,-.1,.15)),lo,p.sal*1.15))); }
+  if(!enough){ const fu=seasonTotal(p,G.year,'퓨처스'); const fw=fu?warOf(fu,p):0; const s1=round5(Math.max(MIN_SAL,clamp(p.sal*(1+clamp(war*.15+fw*.05,-.1,.15)),lo,p.sal*1.15)));
+    /* cafe 12-06 (인스타그램): an aging bench veteran on an old big salary is offered his current value, not 90% of the old deal (cut limit still holds) */ if(p.age>=32&&war<=0&&fw<1){ const mv=round5(marketSal(ovr(p)+pvShift(p))*f); if(mv<s1)return round5(Math.max(MIN_SAL,lo,mv)); } return s1; }
   /* 인상 폭 상한은 올해 WAR로 정한다: WAR 0 이하 동결, 0.5면 +20%, 1이면 +40%, 3이면 +120%, 5 이상이면 +190% */
   const up=war<=0?1.0:1+clamp(war*.4,.03,1.9);
   /* 잘한 선수는 깎지 않고 올려 준다: WAR 3 이상 +15% 이상, 2 이상 +8% 이상, 1 이상 동결 이상, 0 이상 최대 -15% */
-  const lo2=war>=3?p.sal*1.15:war>=2?p.sal*1.08:war>=1?p.sal:war>=0?p.sal*.85:lo;
+  const lo2=war>=3?p.sal*1.15:war>=2?p.sal*1.08:war>=1?p.sal:war>=0&&p.age<32?p.sal*.85:lo; /* cafe 12-06: a declining veteran (32+, WAR under 1) can be cut to the league limit when his value fell */
   const v=round5(clamp(marketSal(base)*f,Math.max(lo,lo2),Math.max(p.sal*up,lo2))*(war>=1?domPrem(p.team):1)); /* 우승 프리미엄: 독주 구단에서 잘한 선수는 더 오른다 */
   if(skip)return round5(Math.min(v,Math.max(p.sal,Math.min(700,p.sal*1.5))));
   return p.svc<faSvc(p)&&!p.faC?Math.min(v,Math.max(p.sal,preCap(p))):v;
