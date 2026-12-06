@@ -15936,6 +15936,51 @@ T('[12-06r 외국인 구단 지정 영구결번] AI도 같은 외국인 기준�
 T('[카페 12-06 50-50 클럽] 홈런·도루 모두 50 이상이면 50-50, 60이면 60-60, 70이면 70-70 기록을 남기고 40-40을 겹쳐 남기지 않는다',()=>{ fresh(); const y=G.year; const bs=Object.values(G.players).filter(p=>p.team!=null&&!p.isP).slice(0,4); const set=(p,hr,sb)=>{ p.hist=(p.hist||[]).filter(h=>h.y!==y); p.hist.push({y,lvl:'1군',t:p.team,g:140,pa:600,ab:520,h:170,d:30,tr:3,hr,rbi:120,bb:60,so:90,sb,cs:5}); };
   set(bs[0],71,70); set(bs[1],55,52); set(bs[2],45,41); set(bs[3],63,61); const n0=(G.feats||[]).length; featSeason(y); const F=(G.feats||[]).slice(n0); const of=p=>pFeats(p).filter(x=>x.y===y).map(x=>x.k);
   ok(of(bs[0]).includes('s7070')&&!of(bs[0]).includes('s4040'),'71-70은 70-70 '+JSON.stringify(of(bs[0]))); ok(of(bs[1]).includes('s5050'),'55-52는 50-50 '+JSON.stringify(of(bs[1]))); ok(of(bs[2]).includes('s4040'),'45-41은 40-40'); ok(of(bs[3]).includes('s6060'),'63-61은 60-60'); });
+T('[12-06e 에디터] 어려움 난이도에서는 닫혀 있고 아무것도 바꾸지 않는다(난이도는 올리기만 가능), 쉬움·보통에서는 열린다',()=>{ fresh(); const p=playersOf(G.user).find(q=>!q.isP); ok(p,'준비 실패');
+  ok(edrWhy()==='','보통에서 닫힘: '+edrWhy()); G.cfg=G.cfg||{}; G.cfg.soft=true; ok(edrWhy()==='','쉬움에서 닫힘');
+  G.cfg.soft=false; G.cfg.hard=true; const s0=JSON.stringify(G), r0=__rngState();
+  ok(edrWhy()!==''&&/쉬움·보통/.test(edrWhy()),'어려움에서 열림'); ok(edrPlayer(p.id,{r:{con:79}}).err,'어려움에서 능력치 편집이 됨'); ok(edrTeam(G.user,{cash:999999}).err,'어려움에서 자금 편집이 됨'); ok(edrMove(p.id,null).err,'어려움에서 이동이 됨'); ok(editorSet(p.id,'pot',70),'예전 입구(editorSet)가 어려움에서 통과');
+  ok(JSON.stringify(G)===s0&&G.edited===undefined&&!G.editLog,'어려움에서 저장이 바뀜'); ok(__rngState()===r0,'주 난수를 씀');
+  const ui=__p2s1203('src/ui/players/72b_editor.js','function edrBtn(','\\n'); ok(/edrWhy\\(\\)/.test(ui),'편집 버튼이 난이도를 보지 않음'); const card=__p2s1203('src/ui/players/72b_editor.js','function edrCard(','\\n'); ok(/edrWhy\\(\\)/.test(card),'설정 카드가 난이도를 보지 않음'); });
+T('[12-06e 에디터] 첫 편집에 영구 표시(G.edited)와 기록(G.editLog)이 붙고, 저장·불러오기·불러오기 정리·난이도 올림 뒤에도 남는다. 이름만 바꾸면 표시 없이 기록만',()=>{ fresh(); const p=playersOf(G.user).find(q=>!q.isP); ok(G.edited===undefined&&!isEdited(),'새 게임이 편집됨');
+  const nm=p.name==='편집이름'?'편집이름2':'편집이름'; let r=edrPlayer(p.id,{name:nm}); ok(!r.err&&p.name===nm,'이름 편집 실패 '+r.err); ok(G.edited===undefined,'이름만 바꿨는데 편집 표시'); ok(G.editLog&&G.editLog[0].k==='cosm','이름 편집 기록 없음');
+  const d0=G.day, r0=__rngState(); const k=Object.keys(p.r)[0], v=p.r[k]>=70?p.r[k]-5:p.r[k]+5; r=edrPlayer(p.id,{r:{[k]:v}}); ok(!r.err&&p.r[k]===Math.round(v*10)/10,'능력치 편집 실패 '+r.err);
+  ok(isEdited()&&G.edited.d===d0&&G.edited.n===1&&G.edited.k.includes('rating'),'첫 편집 표시 '+JSON.stringify(G.edited)); ok(G.editLog.length===2&&G.editLog[0].k==='rating'&&G.editLog[0].t.includes(p.name),'편집 기록 '+JSON.stringify(G.editLog[0])); ok(__rngState()===r0,'주 난수를 씀');
+  ok(edrPlayer(p.id,{r:{[k]:p.r[k]}}).n===0&&G.edited.n===1,'바뀐 값이 없는데 횟수가 늘어남');
+  G.cfg=G.cfg||{}; G.cfg.hard=true; G.cfg.hardOnY=G.year; ok(isEdited()&&editedBlock()===EDITED_MSG,'난이도를 올리니 표시가 사라짐'); ok(edrWhy()!=='','어려움으로 올렸는데 에디터가 열림');
+  rdgStamp(G); G=JSON.parse(JSON.stringify(G)); worldReset(); migrateDraft(); ok(isEdited()&&G.edited.n===1&&G.edited.d===d0&&G.editLog.length===2,'저장·불러오기 뒤 표시·기록이 사라짐');
+  ok(EDITED_MSG.startsWith('에디터를 사용한 저장은 레더에 등록할 수 없습니다'),'막는 이유 문장');
+  { const src=String(edrPlayer)+String(edrTeam)+String(edrMove)+String(edrGrid)+String(edrCommit)+String(edrLog); ok(!/delete G\\.edited|edited=(false|null|undefined)|editLog=\\[\\]/.test(src),'편집 표시·기록을 지우는 길이 있음'); }
+  const old=JSON.parse(JSON.stringify(G)); delete old.edited; delete old.editLog; ok(!isEdited(old),'예전 저장(표시 없음)이 편집됨'); });
+T('[12-06e 에디터] 편집된 저장은 래더 직접·자동 등록과 서버 검사(cupAnomaly)에서 거절되고, 화면 등록 버튼은 이유와 함께 꺼진다',()=>{ fresh(); const U=uld(); const e=cupEntryNow({}); ok(e,'준비 실패: 덱'); const p=playersOf(G.user).find(q=>q.isP);
+  const r=edrPlayer(p.id,{pot:Math.min(80,(p.pot||50)+3)}); ok(!r.err&&isEdited(),'편집 실패 '+r.err); const before=JSON.stringify(U.deck);
+  ok(ulSetDeck(JSON.parse(JSON.stringify(e)),'now')===EDITED_MSG,'편집된 저장의 직접 등록이 통과'); ok(JSON.stringify(U.deck)===before,'거절했는데 덱이 바뀜');
+  const a=ulAutoPlan(Date.UTC(2026,10,20,3),true,{src:'now'}); ok(a&&a.skip==='edited','자동 등록이 거절되지 않음');
+  ok(FrontOfficeCore.cupAnomaly(e,{edited:true}).code==='edited','서버 검사가 edited를 거절하지 않음');
+  const pg=__p2s1203('src/ui/uladder/02_uladder_pages.js','data-a="ulReg"','</button>'); ok(/ulEdited\\(\\)\\?' disabled'/.test(pg.replace('UL.busy||','')),'래더 등록 버튼이 편집된 저장에서 켜짐');
+  const cu=__p2s1203('src/ui/cup/01_cup_ui.js','data-a="cupApply"','>'); ok(/cupEdited\\(\\)/.test(cu),'대회 신청 버튼이 편집된 저장에서 켜짐'); });
+T('[12-06e 에디터] 값은 범위로 맞추고(능력 20~80·나이 16~45·사기 0~100·연봉 최저 이상) OVR은 바뀐 능력으로 다시 계산, 성장 상한 기준과 캐시 기준(mvN)도 갱신, 주 난수 그대로',()=>{ fresh(); const b=playersOf(G.user).filter(q=>!q.isP&&!q.foreign).sort((x,y)=>ovr(x)-ovr(y))[0]; ok(b,'준비 실패'); const r0=__rngState(), mv0=G.mvN||0;
+  growYearBase(b); const o0=ovr(b); let r=edrPlayer(b.id,{r:{con:99,pow:-5,eye:80,spd:80,def:80},age:70,mor:500,sal:1}); ok(!r.err,'편집 실패 '+r.err);
+  ok(b.r.con===80&&b.r.pow===20&&b.age===45&&b.mor===100&&b.sal===MIN_SAL,'범위 맞춤 '+JSON.stringify({r:b.r,age:b.age,mor:b.mor,sal:b.sal}));
+  ok(Math.abs(ovr(b)-(80*.3+20*.25+80*.15+80*.1+80*.2))<1e-9&&ovr(b)!==o0,'OVR 다시 계산 안 됨 '+ovr(b));
+  ok(b.gy&&b.gy.y===G.year&&Math.abs(b.gy.o-Math.floor(growProj(b)*100+1e-6)/100)<1e-9,'성장 상한 기준이 편집 전 값 '+JSON.stringify(b.gy)); ok((G.mvN||0)>mv0,'캐시 기준(mvN)이 그대로');
+  ok(edrPlayer(b.id,{r:{con:'x'}}).err&&b.r.con===80,'숫자 아닌 값이 들어감'); ok(edrPlayer(b.id,{r:{stf:60}}).err,'타자에게 없는 능력치가 들어감'); ok(edrPlayer(b.id,{th:'양'}).err,'던지는 손 양이 들어감');
+  { const n0=G.edited.n; const bad=edrPlayer(b.id,{r:{con:50},age:'abc'}); ok(bad.err&&b.r.con===80&&G.edited.n===n0,'일부만 적용됨(오류가 있으면 아무것도 바꾸지 않아야)'); }
+  const pos0=b.pos, to=pos0==='1B'?'LF':'1B'; r=edrPlayer(b.id,{pos:to,subs:[pos0,'RF']}); ok(!r.err&&b.pos===to&&subsOf(b).includes(pos0)&&subsOf(b).includes('RF'),'포지션 편집 '+r.err+' '+b.pos+' '+subsOf(b));
+  ok(posFitPen(b,to)===0,'새 주 포지션 적합도');
+  const P=playersOf(G.user).find(q=>q.isP); r=edrGrid([{id:P.id,r:{stf:85,ctl:10},pot:90}]); ok(!r.err&&r.n===1&&P.r.stf===80&&P.r.ctl===20&&P.pot===80,'표 편집 '+JSON.stringify({e:r.err,r:P.r,pot:P.pot}));
+  ok(Math.abs(ovr(P)-(80*.44+20*.44+P.r.sta*.12))<1e-9,'투수 OVR');
+  const inj=playersOf(G.user).find(q=>!q.isP&&q.id!==b.id); inj.injOut=12; r=edrPlayer(inj.id,{injClear:true}); ok(!r.err&&!(inj.injOut>0),'부상 회복 '+inj.injOut);
+  ok(__rngState()===r0,'편집이 주 난수를 씀'); });
+T('[12-06e 에디터] 구단 자금·예산 편집과 선수 이동(구단↔구단·자유계약): 명단·이동 기록·라인업이 맞고 표시가 붙으며 주 난수 그대로',()=>{ fresh(); const r0=__rngState(); const t=team(G.user);
+  let r=edrTeam(G.user,{cash:123456}); ok(!r.err&&t.cash===123456&&isEdited()&&G.edited.k.includes('funds'),'자금 편집 '+r.err); ok(edrTeam(G.user,{cash:9e12}).err===''&&t.cash===EDR_CASH_MAX,'자금 상한');
+  const nk=t.nick==='편집곰'?'편집범':'편집곰'; const n0=G.edited.n; r=edrTeam(G.user,{nick:nk}); ok(!r.err&&t.nick===nk&&G.edited.n===n0,'구단 이름만 바꿨는데 표시 횟수가 늘어남 '+r.err);
+  const o=G.teams.find(x=>x.id!==G.user); const p=playersOf(G.user).find(q=>!q.isP&&!q.foreign&&Object.values(G.lineup||{}).includes(q.id))||playersOf(G.user).find(q=>!q.isP&&!q.foreign); const nU=playersOf(G.user).length, nO=playersOf(o.id).length;
+  r=edrMove(p.id,o.id); ok(!r.err,'이동 실패 '+r.err); ok(p.team===o.id&&playersOf(G.user).length===nU-1&&playersOf(o.id).length===nO+1,'명단 수');
+  ok(!Object.values(G.lineup||{}).includes(p.id),'떠난 선수가 라인업에 남음'); ok(G.moves[0]&&G.moves[0].pid===p.id&&G.moves[0].from===G.user&&G.moves[0].to===o.id,'이동 기록 없음'); ok(G.edited.k.includes('roster'),'이동 종류 표시 없음');
+  r=edrMove(p.id,null); ok(!r.err&&p.team==null&&isFree(p)&&!p.wv,'자유계약으로 보내기 '+r.err); r=edrMove(p.id,G.user); ok(!r.err&&p.team===G.user&&p.sal>=MIN_SAL,'자유계약에서 데려오기 '+r.err);
+  ok(edrMove(p.id,G.user).err,'같은 구단으로 이동이 됨'); const f=Object.values(G.players).find(q=>q.foreign&&q.team!=null); if(f)ok(edrMove(f.id,null).err,'외국인 이동이 됨(1단계 범위 밖)');
+  ok(__rngState()===r0,'편집이 주 난수를 씀'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
