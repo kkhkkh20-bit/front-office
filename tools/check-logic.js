@@ -16561,6 +16561,12 @@ T('[12-06c 카페] 2군 주전 기용 요청: 쓰는 자리 수는 2군 감독�
   ok(futReqList(G.user).length===FUTREQ_MAX&&futReqUsed(G.user)===FUTREQ_MAX,'가득 참 '+futReqList(G.user).length);
   const last=L.find(p=>!p.futReq); ok(last&&futReqUsed(G.user,last.id)===FUTREQ_MAX,'준비 실패: 남은 선수');
   const U=__src1122('src/ui/career/53_meeting.js'); ok(U.includes('futReqList(p.team).length}/')&&U.includes('FUTREQ_MAX})')&&U.includes('FUTREQ_DAYS')&&!/2군 주전 기용 요청 \\(\\d\\/4\\)/.test(U),'면담 버튼에 개수·기간 표시 없음'); void n0; void k; });
+T('[12-07d 카페 외국인 상한 동등] 겨울 시장에서 해외 명단 선수의 문의 가능 여부·까닭과 시장 후보의 상위 상한(fEliteCap)은 우리와 AI 구단이 같다(12-06 시장 변경 뒤 우리만 70대 초반에 막히지 않음) [외국인]',()=>{ fresh(); G.startY=G.year-1; G.day=KD(12,5); ok(foreignOpen()&&fImportFutureOn(),'준비: 겨울 시장'); const A=G.teams.find(t=>t.id!==G.user).id; let n=0,open=0;
+  for(const e of G.wps.L){ const t=ovqTarget(e.i); if(!t||t.k!=='wps'||t.kind!=='용병')continue; const a=ovqWhy(G.user,e.i), b=ovqWhy(A,e.i); ok(a===b,'문의 까닭이 다름 '+e.n+': '+a+' / '+b); n++; if(!a)open++; }
+  ok(n>=50,'준비: 문의 대상 '+n+'/'+open);
+  const r0=__rngState(), n0=G.nextId; const q=withRng(rngHash('t1207d'),()=>newForeign('용병',{src:'scout',finder:G.user,flv:3,isP:true})); delete G.players[q.id]; G.nextId=n0;
+  const one=fk=>{ const c=JSON.parse(JSON.stringify(q)); c.fknow=[fk]; setOvr(c,66); fEliteCap(c,'scout',3,false); return [ovr(c),c.pot,c.ask]; };
+  ok(JSON.stringify(one(G.user))===JSON.stringify(one(A)),'발견 구단에 따라 상한이 다름'); ok(__rngState()===r0,'주 난수를 씀'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
