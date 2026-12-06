@@ -15949,8 +15949,15 @@ T('[12-06t 이도류 시상] 신인왕 자격은 이도류의 전년 타석까�
   p.hist=[pit(y-1,90)]; p.tw=alt([bat(y-1,60),bat(y,500,40,125)]); r0=__rngCalls(); A=seasonAwards(y); const d2=__rngCalls()-r0;
   ok(A.roy&&A.roy.id===p.id,'올해 지명타자 500타석 이도류가 신인왕이 아님: '+JSON.stringify(A.roy)); ok(awRaceTop(y,'roy',8).some(c=>c.id===p.id),'신인왕 레이스에 없음');
   delete p.tw; r0=__rngCalls(); seasonAwards(y); ok(__rngCalls()-r0===d2,'주 난수 호출 수가 달라짐(추가 후보): '+d2+' vs '+(__rngCalls()-r0)); });
-T('[12-06t 이도류 시상] 이도류의 지명타자 400타석 40홈런은 골든글러브 지명타자 후보·수상으로 이어진다',()=>{ const {y,p,pit,bat,alt}=tw1206t();
+T('[12-06t 이도류 시상] 이도류의 지명타자 400타석 40홈런은 골든글러브 지명타자 후보·수상으로 이어진다 · 한 선수는 한 포지션만(득표가 많은 쪽, 다른 쪽은 차점자) · 주 난수 그대로',()=>{ const {y,tid,p,pit,bat,alt}=tw1206t();
   p.hist=[pit(y,300)]; p.tw=alt([bat(y,400,40,125)]); const A=seasonAwards(y); ok((A.cand.gg.DH||[]).some(c=>c.id===p.id),'지명타자 후보에 없음: '+JSON.stringify(Object.keys(A.cand.gg))); ok(A.gg.DH&&A.gg.DH.id===p.id,'지명타자 수상 아님');
+  ok(!(A.cand.gg.P||[]).some(c=>c.id===p.id)&&!(A.gg.P&&A.gg.P.id===p.id),'투수 부문에도 후보·수상: '+JSON.stringify(A.gg.P));
+  const q=Object.assign(JSON.parse(JSON.stringify(p)),{id:p.id+900000,name:'차점투수',hist:[pit(y,450)]}); delete q.tw; G.players[q.id]=q;
+  let r0=__rngCalls(); const B=seasonAwards(y); const d1=__rngCalls()-r0; const all=Object.entries(B.gg).filter(([k,x])=>x&&x.id===p.id).map(([k])=>k); ok(all.length===1,'한 선수가 두 포지션 수상: '+all);
+  ok(B.gg.DH&&B.gg.DH.id===p.id&&B.gg.P&&B.gg.P.id===q.id,'지명타자는 이도류, 투수는 차점자여야: '+JSON.stringify([B.gg.DH,B.gg.P]));
+  p.tw.hist=[bat(y,300,0,60)]; p.hist=[pit(y,600)]; const d=Object.assign(JSON.parse(JSON.stringify(p)),{id:p.id+900001,name:'전문지명타자',isP:false,pos:'DH',role:null,hist:[bat(y,500,35,150)]}); delete d.tw; G.players[d.id]=d;
+  const C=seasonAwards(y); ok(C.gg.P&&C.gg.P.id===p.id&&C.gg.DH&&C.gg.DH.id===d.id&&!(C.cand.gg.DH||[]).some(c=>c.id===p.id),'투수 쪽 득표가 많으면 투수로, 지명타자는 차점자: '+JSON.stringify([C.gg.P,C.gg.DH])); delete G.players[d.id];
+  p.tw.hist=[bat(y,400,40,125)]; p.hist=[pit(y,300)]; const T0=p.tw; delete p.tw; r0=__rngCalls(); seasonAwards(y); ok(__rngCalls()-r0===d1,'주 난수 호출 수가 달라짐: '+d1+' vs '+(__rngCalls()-r0)); p.tw=T0;
   archPlayer(p); ok(((G.arch[p.id].tw||{}).rows||[]).some(r=>r.y===y&&r.pp&&r.pp.DH===400),'보관 타격 기록에 지명타자 출전 수가 없음'); });
 T('[12-06t 이도류 시상] 시상 전에 기록이 보관된 이도류도 타격 500타석 40홈런으로 MVP 후보·수상자가 된다',()=>{ const {y,p,pit,bat,alt}=tw1206t();
   p.hist=[pit(y-1,90)]; p.tw=alt([bat(y-1,60),bat(y,500,40,125)]); let A=seasonAwards(y); ok(A.mvp&&A.mvp.id===p.id,'준비 실패: 현역 MVP 아님');
