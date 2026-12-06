@@ -32,6 +32,69 @@ function hitShape(g,k,o){ const h=t=>pcH(g,k,t), j=h('hsj')*2-1;
 function pcDirWord(a){ return a<-15?'좌전':a>15?'우전':'중전'; }
 function pcHole(a){ return a<=-18&&a>=-36?'3유간을 빠지는':a>=18&&a<=36?'1·2루간을 꿰뚫는':null; }
 function pcOFAt(a){ return Math.abs(a)<16?'CF':a<0?'LF':'RF'; }
+/* 12-07b 해설: a play call built as short beats (pitch + contact, batter, flight vs the fielder, wall, result, fielder + throw, runner + call), every beat read
+   from the record the 3D and the box score use (r[15] pitches, r[19]/r[20] physics, r[6] runs); a beat whose data is missing is dropped. Wording pools go
+   through pcVoice (pcH hash of the play, display only, never the game RNG; the same pool never repeats on consecutive plays of one kind). */
+function pcJ(w,a,b){ w=String(w||''); const c=w.charCodeAt(w.length-1); return w+(c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28?a:b); } /* 받침 조사: 을/를, 이/가 */
+function pcPh(x){ const ph=Array.isArray(x&&x[20])?x[20]:null; return ph&&ph.length>=13?ph:null; }
+const PC_CT={HIT:0,ROUTINE:1,RUNNING:2,DIVING:3,WALL:4,ROBBED:5,FIELDED:6,STOP:7,HR:8,OFFWALL:9}; /* 46c BCT */
+function pcContact(ph){ const ev=ph&&ph[0]; return !ev?null:ev>=155?'sweet':ev<=100?'weak':ev<=115?'end':null; } /* exit velocity km/h */
+function pcWallAt(g,a){ try{ const D=stadDim(g.home); return {h:wallAt(D,a),d:fenceAt(D,a)}; }catch(e){ return null; } }
+/* throw after an extra-base hit: the engine's rule (46c bpExtra) relays when the pick-up point is over BP.relay m from the base; null without a record */
+function pcThrowPlan(g,k){ const x=g.pbp[k],ph=pcPh(x); if(!ph||!['2B','3B'].includes(x[3])||ph[10]!==(x[3]==='2B'?2:3))return null; const pos=CPH_POS[ph[6]]; if(!['LF','CF','RF'].includes(pos))return null;
+  const W=ph[7]===PC_CT.OFFWALL?pcWallAt(g,ph[2]):null, P=W?xyA(W.d-1-((typeof BP!=='undefined'&&BP.carom)||0),ph[2]):[ph[4],ph[5]]; /* off the wall: picked up on the carom (46c bpChase) */
+  const b=BASE_XY[ph[10]], d=Math.hypot(P[0]-b[0],P[1]-b[1]); return {pos,base:ph[10],relay:d>((typeof BP!=='undefined'&&BP.relay)||55),margin:ph[11]}; }
+function pcPlayBeats(g,k){ const x=g.pbp[k]; if(!x||typeof x[1]!=='number')return null; const o=x[3],f=gamePA(x);
+  if(f.bunt||f.error||f.fc||f.sf||x[16]||x[18]?.ibb||!['1B','2B','3B','HR','OUT','DP','K','BB'].includes(o))return null;
+  if(o==='OUT'&&(x[5]||[]).includes(x[1]))return null;
+  const ph=pcPh(x),half=x[0],pit=storedPitchSequence(x),q=pit&&pit.length?pit[pit.length-1]:null,BN=pcName(g,x[1]),runs=x[6]||0;
+  const fn=pos=>{ const n=pcFielder(g,half,pos,k); return n?`${PC_POS[pos]} ${n}`:PC_POS[pos]; }, V=(key,lines)=>pcVoice(g,k,'beat:'+key,lines);
+  const B=[], add=(t,opt=false)=>{ if(t)B.push({t,opt}); }, outW=()=>runs?V('out-run',[`아웃, 그 사이 주자 홈인! ${runs}점.`,`아웃! 그 사이 주자가 들어와 ${runs}점.`]):V('out',['아웃!',`${x[4]>=3?'세 번째':x[4]===2?'두 번째':'첫'} 아웃!`]);
+  if(o==='K'){ if(!q||!/삼진/.test(q.res))return null; const look=q.res==='루킹 삼진', v=Math.round(q.v), t=q.t;
+    add(look?V('k-look',[`${BN}, ${v}km ${t}에 꼼짝 못 합니다! 루킹 삼진!`,`${pcJ(t,'이','가')} 존을 통과합니다! ${BN}, 루킹 삼진!`,`${BN}, ${pcJ(t,'을','를')} 그대로 지켜봅니다. 루킹 삼진!`]):V('k-swing',[`${BN}, ${v}km ${t}에 방망이가 헛돕니다! 헛스윙 삼진!`,`${t}에 배트가 따라 나갑니다! ${BN}, 헛스윙 삼진!`,`${BN}, 크게 돌렸지만 ${t}! 헛스윙 삼진!`]));
+    return pcBeatLine(B); }
+  if(o==='BB'){ if(!q||q.res!=='볼넷')return null; const t=q.t, full=q.b===3&&q.s===2, loaded=pcBefore(g,k).bases.every(Boolean);
+    add(pit.length===4?V('bb4',[`${BN}, 공 네 개를 모두 골라냅니다. 스트레이트 볼넷!`,`네 번째 ${t}도 빠집니다! ${BN}, 스트레이트 볼넷!`]):full?V('bbf',[`풀카운트에서 ${pcJ(t,'이','가')} 빠집니다! ${BN}, 볼넷!`,`${BN}, 풀카운트 끝에 ${pcJ(t,'을','를')} 골라냅니다. 볼넷!`]):V('bb',[`${pcJ(t,'이','가')} 빠집니다! ${BN}, 볼넷으로 걸어 나갑니다.`,`${BN}, 마지막 ${pcJ(t,'을','를')} 골라냅니다. 볼넷!`]));
+    if(loaded)add('밀어내기로 1점!'); return pcBeatLine(B); }
+  /* contact beat: pitch type from the pitch record, quality from the exit velocity */
+  if(ph&&q&&q.res==='타격'){ const c=pcContact(ph), t=q.t;
+    add(c==='sweet'?V('c-sweet',[`${pcJ(t,'을','를')} 배트 중심에 맞혔습니다!`,`${pcJ(t,'을','를')} 정확히 받아칩니다!`,`${t}, 제대로 맞았어요!`]):c==='weak'?V('c-weak',[`${t}에 빗맞은 타구!`,`${pcJ(t,'을','를')} 빗맞혔습니다!`]):c==='end'?V('c-end',[`${t}, 배트 끝에 걸렸습니다!`,`${pcJ(t,'을','를')} 배트 끝으로 건드립니다!`]):`${pcJ(t,'을','를')} 받아칩니다!`,true); }
+  if(o==='DP'){ const pat=pcDpPat(g,k); if(!pat.known)return null; add(`${BN}!`); add(V('dp-start',[`${fn(pat.start)}, ${pat.pivot?'잡아서 2루로!':'잡아서 직접 2루를 밟고'}`,`${fn(pat.start)}, ${pat.pivot?'2루로 토스!':'공을 잡고 2루 베이스를 밟고'}`]));
+    if(pat.pivot)add(`${fn(pat.pivot)}, ${pat.first==='P'?'1루 커버 투수에게!':'1루로!'}`); add(V('dp',[`${pat.label} 병살!`,`${pat.label}, 더블 플레이!`])); return pcBeatLine(B); }
+  const sp=f.spray; if(!ph||!sp)return null; const a=sp.a, pos=CPH_POS[ph[6]]||f.fielder, t=f.bipType, ct=ph[7], L=Math.hypot(ph[4],ph[5]), F=Math.hypot(ph[8],ph[9]), OF=['LF','CF','RF'].includes(pos);
+  if(!PC_POS[pos])return null; add(`${BN}!`);
+  if(o==='HR'){ const d=Math.round(L), area=a<=-27?'좌측 관중석':a>=27?'우측 관중석':a<=-10?'좌중간 담장 너머':a>=10?'우중간 담장 너머':'가운데 담장 너머', kind=runs===4?'만루 홈런':runs>1?runs+'점 홈런':'솔로 홈런';
+    add(V('hr-fly',[`${area}로 날아갑니다!`,`크게 뻗습니다! ${area}!`,`${area}, 끝까지 갑니다!`])); if(d>=60)add(`비거리 ${d}m!`,true); add(`${kind}!`); return pcBeatLine(B); }
+  const zone=Math.abs(a)>=38?(a<0?'3루 선상':'1루 선상'):Math.abs(a)>=12&&Math.abs(a)<=26?(a<0?'좌중간':'우중간'):null;
+  if(['1B','2B','3B'].includes(o)){
+    if(ph[12]===1&&!OF){ add(`${fn(pos)}, ${L<F-3?'달려 나와 잡아':'잡아서'} 1루 송구!`); add(ph[11]>=-3?V('ifh-close',['간발의 차로 세이프! 내야 안타!','발이 먼저입니다! 내야 안타!']):V('ifh',['여유 있게 세이프! 내야 안타!','송구가 늦었습니다. 내야 안타!'])); return pcBeatLine(B); }
+    if(!OF)return null; const side=({LF:'좌측',CF:'가운데',RF:'우측'})[pos], W=ct===PC_CT.OFFWALL?pcWallAt(g,a):null;
+    let fl;
+    if(t==='GB'){ const hole=pcHole(a); fl=zone&&Math.abs(a)>=38?`${zone}을 타고 빠져나갑니다`:hole?`${hole} 땅볼`:Math.abs(a)<10?'투수 옆을 스쳐 가운데로 빠집니다':`${PC_POS[pos]} 앞으로 굴러갑니다`; if(W)fl+=`, 펜스까지 굴러갑니다`; }
+    else { const over=L>F+2, front=L<F-3; fl=over?`${PC_POS[pos]}의 키를 넘어 ${zone||side+' 깊숙이'}`:front?`${PC_POS[pos]} 앞에 떨어집니다`:zone?`${zone}에 떨어집니다`:`${PC_POS[pos]} 옆에 떨어집니다`;
+      if(W){ fl=(over?fl:`${zone||side}`)+(L>=W.d-3?` ${W.h.toFixed(1)}m 펜스에 맞고 튀어나옵니다`:', 원바운드로 펜스까지 굴러갑니다'); } }
+    add(fl+'!'); { const r=o==='1B'?`${pcDirWord(a)} 안타`:o==='2B'?'2루타':'3루타'; add(V('res',[`${r}!`,`${r}입니다!`])); }
+    const tp=pcThrowPlan(g,k); if(tp){ add(`${fn(tp.pos)}, ${tp.base}루로 ${tp.relay?V('relay',['중계 송구','중계 플레이']):'바로 송구'}!`);
+      add(tp.margin>=-5?V('slide',[`${BN}, 슬라이딩이 먼저입니다. 세이프!`,`${BN}, 슬라이딩! 손이 먼저 닿습니다. 세이프!`]):V('stand',[`${BN}, 여유 있게 ${tp.base}루에 들어갑니다.`,`${BN}, 서서 ${tp.base}루에 들어갑니다.`])); }
+    return pcBeatLine(B); }
+  /* OUT */
+  if(t==='GB'&&!OF){ const af=Math.atan2(ph[8],ph[9])*180/Math.PI, da=a-af, b1=BASE_XY[1];
+    const how=ct===PC_CT.STOP?'몸을 날려 막아내고':L<F-4?'달려 나와 잡아':da<-4&&pos!=='1B'&&pos!=='P'?'백핸드로 잡아':Math.abs(da)>4?'옆으로 따라가 잡아':'정면에서 잡아';
+    const self=pos==='1B'&&Math.hypot(ph[4]-b1[0],ph[5]-b1[1])<14; add(`${fn(pos)}, ${how} ${self?'직접 1루를 밟습니다':'1루 송구'}!`);
+    add(!runs&&ph[10]===1&&ph[11]<=3&&!self?V('out-close',['간발의 차로 아웃!','한 발 늦었습니다. 아웃!']):outW()); return pcBeatLine(B); }
+  if(t==='LD'){ add(ct===PC_CT.DIVING?V('ld-dive',[`${fn(pos)}, 몸을 날려 잡아냅니다!`,`${fn(pos)}, 다이빙 캐치!`]):`${fn(pos)} 정면 직선타, 잡아냅니다.`); add(outW()); return pcBeatLine(B); }
+  if(t==='FB'||t==='PU'){ let c;
+    if(ct===PC_CT.ROBBED)c=`${fn(pos)}, 담장 앞에서 뛰어올라 홈런을 걷어냅니다!`;
+    else if(pos==='C')c=`${fn(pos)}, 홈 앞에서 잡아냅니다.`;
+    else if(!OF)c=`${fn(pos)}, 내야 뜬공을 잡습니다.`;
+    else if(ct===PC_CT.WALL)c=V('fb-wall',[`${fn(pos)}, 펜스 앞까지 따라가 잡아냅니다!`,`${fn(pos)}, 펜스 앞에서 잡습니다!`]);
+    else if(ct===PC_CT.DIVING)c=V('fb-dive',[`${fn(pos)}, 다이빙 캐치!`,`${fn(pos)}, 몸을 날려 걷어냅니다!`]);
+    else if(ct===PC_CT.RUNNING)c=`${fn(pos)}, ${L>F+2?'뒤로 달려가며':L<F-3?'앞으로 달려 나와':'옆으로 달려가'} 잡아냅니다!`;
+    else c=V('fb-easy',[`${fn(pos)}, 자리를 잡고 편안하게 잡습니다.`,`${fn(pos)} 쪽 뜬공, 잡아냅니다.`]);
+    add(c); add(outW()); return pcBeatLine(B); }
+  return null; }
+/* join beats into one call of at most ~120 characters: optional beats go first when it is long */
+function pcBeatLine(B){ let list=B.slice(); const s=()=>list.map(b=>b.t).join(' '); while(s().length>120&&list.some(b=>b.opt))list.splice(list.findIndex(b=>b.opt),1); return s(); }
 function pcPick(g,k,s,arr){ return arr[Math.floor(pcH(g,k,s)*arr.length)]; }
 const PC_POS={P:'투수','C':'포수','1B':'1루수','2B':'2루수','3B':'3루수',SS:'유격수',LF:'좌익수',CF:'중견수',RF:'우익수'};
 function pcFielder(g,half,pos,k){const side=half%2?'a':'h',def=g.box[side];if(!def)return '';k=k??g.pbp.length;if(pos==='P'){const id=typeof cPit==='function'?cPit(g,k):def.pit?.[0]?.id;return def.pit?.find(p=>p.id===id)?.n||G.players[id]?.name||'';}const rows=typeof castLineup==='function'?castLineup(g,side,k):def.bat;const player=rows.find(p=>p.pos===pos);return player?(player.n||G.players[player.id]?.name||''):'';} /* 경기 당시 이름 먼저(개명, 검수 11-09zu) */

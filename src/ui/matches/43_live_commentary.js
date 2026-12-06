@@ -64,6 +64,7 @@ function pbpCall(g,k){
   case 'SAC':c=`${name}, 짧게 댔습니다! 희생번트로 주자를 보냅니다.`;break;
   default:c=raw.c.replace('몸을 날려 잡고','잡아내고').replace('워닝 트랙에서','수비 위치에서');
  }
+ {const pb=pcPlayBeats(g,k);if(pb){c=pb+(o==='HR'&&today.hr?` ${today.hr===1?'멀티홈런':`오늘 ${today.hr+1}홈런`}!`:'');if(['OUT','DP'].includes(o)&&x[4]===3)c+=' 이닝 종료!';}} /* 12-07b 해설: beats from the recorded play (42_commentary pcPlayBeats); old records keep the lines above */
  if(hit&&!today.h&&g.broadcast?.regular&&form?.hitless>=3)c=`${form.hitless+1}경기 만의 안타! 긴 침묵을 깹니다! `+c; /* 특별한 순간은 앞에 붙이고 타구 묘사는 남긴다 */
  if(hit&&m.runs&&m.pre.outs===2&&o!=='HR')c+=` 2아웃 적시타!`;
  if(hit){const before=pcPitchingRun(g,k-1,x[0]%2);if(before.outs>=18&&!before.hits)c=`아, 여기서 안타가 나옵니다! 노히트 행진을 멈추는 한 방! `+c;}

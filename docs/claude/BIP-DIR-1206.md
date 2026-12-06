@@ -67,3 +67,10 @@ The committed baseline was already stale on engine-1201 HEAD (seed 11 differed a
 
 ## Checks
 check-static OK; foreign-market-baseline exit 0 (world unchanged); ONLY 12-06k 4/4, 11-09b 20/20, 타구 25/25, 경기해설검수 6/6, 3D 8/8, 물리 5/5, 중계 30/30; check-layout 5 sizes pass; check-cast-fielding (GAMES=20) pass.
+
+## 12-07b play-by-play beats (second commit)
+`pcPlayBeats` (42_commentary.js) builds the live call from the record only: the last pitch type (r[15]) and contact quality from exit velocity (r[20][0]: >=155 배트 중심, <=100 빗맞은, <=115 배트 끝), then the batter, the flight against the recorded fielder's start (over his head / in front / gap / line), and the wall height `wallAt(stadDim(home), angle)` when r[20][7] is OFFWALL. After that come the result and the fielder with his throw. `pcThrowPlan` relays when the pick-up point is more than BP.relay m from the base, which is the engine's rule, and 3D uses the same call for relay vs direct. Last is the runner margin r[20][11] (>= -0.5 s reads as 슬라이딩).
+
+Grounders get backhand, charge or dive from the angle vs the fielder's start, and close outs come from the throw margin. The DP path comes from pcDpPat. HR distance and landing area come from r[20]. K and BB read the last pitch.
+
+A beat is dropped when its data is missing; a play with no physics record keeps the old lines. Pools go through pcVoice (display hash, no RNG), so consecutive plays of one kind never get the same pool line. Lines stay within 120 characters; the optional contact and distance beats are dropped first. Tests: ONLY="12-07b".
