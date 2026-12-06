@@ -10159,8 +10159,7 @@ table.lrmap tr.me td.stk .tname{color:var(--acc-hi,#5a9dff);font-weight:700}
 @media (max-width:760px){.asgh-sq{grid-template-columns:minmax(0,1fr)}.hrd-br{grid-template-columns:minmax(0,1fr)}.hrd-col,.hrd-ms{align-self:auto;flex:none}.asgh-t td,.asgh-t th{padding:3px 4px}.hrd-r .asg-w em{display:none}}
 /* 12-06 roster-start batch: mobile fixes */
 /* item 3: 진행하기 never wraps ("진행하/기") when the phone font is large or the subline is long; the subline is cut to one line instead */
-#app .goset{flex:0 0 auto;max-width:100%}
-#app .goset .continue{flex:0 0 auto;white-space:nowrap;min-width:0}
+#app .goset .continue{white-space:nowrap;min-width:0}
 #app .goset .continue .cl{min-width:0;white-space:nowrap}
 #app .goset .continue .cl b{white-space:nowrap;word-break:keep-all}
 @media(max-width:600px){ #app .goset .continue .cl i{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-line-clamp:unset;max-width:min(92px,24vw)} }
@@ -10222,6 +10221,13 @@ table.lrmap tr.me td.stk .tname{color:var(--acc-hi,#5a9dff);font-weight:700}
  #app .sb-grid .tf-sb .sf-t td:nth-child(4),#app .sb-grid .tf-sb .sf-t td:nth-child(5){font-size:12px}
  #app .sb-grid .tf-sb .sf-t td[colspan]{grid-column:1/-1}
 }
+@media(max-width:380px){ #app .goset .continue{padding:0 8px;gap:3px} #app .goset .continue .cl i{max-width:min(60px,17vw)} #app .top .club{min-width:108px} } /* 360px: the 진행하기 group used to end 13px past the screen edge (chevron clipped) */
+/* item 13: a long contract line ("군 복무 중(FA 연차 정지 · 2040년 7월 21일 전역)") used to be nowrap and widened the whole player page on phones */
+.pf-screen .pf-contract-head small.pf-ct,.pf-contract-head small,.pf-ct{white-space:normal!important;overflow-wrap:anywhere;word-break:keep-all;min-width:0;max-width:100%}
+.pf-contract-head{flex-wrap:wrap;min-width:0}
+.detail-page,.detail-page .pf-screen,#sheet .sheet.detail-page{overflow-x:clip;max-width:100%}
+.detail-page :is(.card,.kv dd,.kv dt,.row,.pf-overview>*){min-width:0}
+.detail-acts{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
 /*@@END@@*/
 </style>
 </head>
@@ -56474,6 +56480,11 @@ function staffCardP(p){ const L=staffNotes(p); if(!L.length)return '';
 /* 선수 화면 위 행동(UI 2단계 2-2): 상황별 대표 동작 1개(파란 버튼)와 나머지 동작. 기본은 모두 버튼으로 보이고, 설정에서 '간단히'를 고르면 나머지는 ⋯ 메뉴로.
    우리 선수: 계약이 곧 끝나면 연장 협상, 6주 이상 다친 외국인은 대체 외국인 고르기, 그 밖에는 면담. 다른 구단 선수: 트레이드 협상 */
 function extSoon(p){ if(!canExtend(p))return false; if(p.extCounter&&p.extCounter.until>=G.day)return true; return p.faC?(p.yrs||0)<=1:faLeft(p)<=1; }
+/* 12-06: roster-status toggle for the top action row. Greyed (still clickable: the real rule answers with its reason) when the rule says no. Mirrors the first checks of toYS/fromYS; the engine functions stay the authority */
+function ysQuickItem(p){ if(!p||p.foreign||p.joinY>G.year)return null; let why='';
+  if(p.ys){ if(G.unemp)why='구단이 없습니다.'; else if(period()==='season'&&G.day<KD(5,1)&&!ysOver())why='육성선수는 5월 1일부터 정식 선수로 등록할 수 있습니다.'; else if(period()==='post'||preSettle())why='포스트시즌과 결산 전에는 정식 선수로 새로 등록할 수 없습니다.'; return {a:'ysQuick',v:p.id,l:'정식 선수로 등록',off:!!why,title:why||'정식 로스터에 등록합니다.'}; }
+  if(p.faC)return null; if(!ysOk(p))why='연봉 1억 원 이하이고 FA·다년계약이 아닌 선수만 육성선수로 돌릴 수 있습니다.'; else if(ysN(G.user)>=YS_MAX)why=`육성선수는 ${YS_MAX}명까지입니다.`;
+  return {a:'ysQuick',v:p.id,l:'육성선수로 전환',off:!!why,title:why||'정식 로스터 밖 육성선수로 돌립니다.'}; }
 function quickActs(p){
   const d=G.draft;
   if(p.prospect){ const b=[]; if(d&&!d.done&&d.picks[d.cur].tid===G.user)b.push(`<button class="btn small primary" data-a="pick" data-v="${p.id}">지명</button>`); b.push(`<button class="btn small" data-a="star" data-v="${p.id}">${(G.shortlist||[]).includes(p.id)?'★ 관심 해제':'☆ 관심'}</button>`); return `<div class="qacts">${b.join('')}</div>`; }
@@ -56482,7 +56493,7 @@ function quickActs(p){
     const talk={a:'jump',v:'bond',l:'면담'}, ext=canExtend(p)?{a:'jump',v:'ext',l:'연장 협상'}:null;
     const tmp=p.foreign==='용병'&&typeof fTmpErr==='function'&&!fTmpErr(G.user,p)?{a:'fTmpStart',v:p.id,l:'부상 대체 외국인 고르기'}:null; /* 6주 이상 다친 외국인 화면에서 바로(카페 피드백 11-08) */
     main=tmp||(ext&&extSoon(p)?ext:talk);
-    M.push(talk);
+    M.push(talk,{a:'relQuick',v:p.id,l:'방출',danger:true,title:'방출 확인 창을 엽니다. 정산금과 경고는 같은 확인 화면에서 봅니다.'},ysQuickItem(p)); /* 12-06 (cafe): 방출 · 육성/정식 전환 next to 면담 */
     if(!p.foreign&&tradeOpen())M.push({a:'findMine',v:p.id,l:'시장 가치'},{a:'toTradeGive',v:p.id,l:'트레이드 협상'});
     if(!p.foreign)M.push(p.listed?{a:'blkOff',v:p.id,l:'매물 목록에서 빼기'}:{a:'blkOn',v:p.id,l:'매물 목록에 올리기'});
     if(!p.foreign)M.push({a:'noTrade',v:p.id,l:p.noTrade?'트레이드 불가 해제':'트레이드 불가로 지정',on:!!p.noTrade,title:'다른 구단이 이 선수를 트레이드로 달라고 묻지 않습니다(우리가 먼저 제안할 수는 있음)'});
@@ -60618,6 +60629,8 @@ Object.assign(A,{
     if(i>=0){ if(p.fleft){ toast('선수가 재계약을 거절하고 떠나기로 했습니다.'); return; } const fs=foreignOf(G.user).filter(x=>x.id!==id&&!a.includes(x.id)); const full=p.foreign==='아시아'?fs.filter(x=>x.foreign==='아시아').length>=1:fs.filter(x=>x.foreign==='용병').length>=fMaxYB(G.user,C.y+1);
       if(full){ toast('그 사이 새 외국인과 계약해 자리가 없습니다. 재계약으로 되돌릴 수 없습니다.'); return; } a.splice(i,1); if(fReMixBad()){ a.splice(i,0,id); toast(`되돌리면 ${fReCapInfo().mix}. 재계약으로 되돌릴 수 없습니다.`); return; } } else a.push(id); save(); render();},
   relAsk(v){UI.confirmRel=+v;renderSheet();},
+  relQuick(v){ UI.ptab='mgmt'; UI.confirmRel=+v; renderSheet(); setTimeout(()=>{ const b=document.querySelector('#sheet [data-a="release"]'); if(b)b.scrollIntoView({block:'center'}); },0); }, /* top-row 방출: same confirmation as the 계약 tab button */
+  ysQuick(v){ const id=+v, p=G.players[id]; if(!p)return; const was=!!p.ys; const r=was?fromYS(id):toYS(id); toast(r||(was?'정식 선수로 등록했습니다.':'육성선수로 돌렸습니다.')); if(!r)save(); render(); },
   retSugAsk(v){UI.confirmRetSug=+v;renderSheet();},
   retSugCancel(){UI.confirmRetSug=null;renderSheet();},
   retSug(v){const r=retSuggest(+v);UI.confirmRetSug=null;if(r.now)UI.sheet=null;toast(r.msg);save();render();}, /* 카페 11-21: 36세 이상 은퇴 권유 */

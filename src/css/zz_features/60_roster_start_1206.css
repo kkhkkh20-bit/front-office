@@ -1,7 +1,6 @@
 /* 12-06 roster-start batch: mobile fixes */
 /* item 3: 진행하기 never wraps ("진행하/기") when the phone font is large or the subline is long; the subline is cut to one line instead */
-#app .goset{flex:0 0 auto;max-width:100%}
-#app .goset .continue{flex:0 0 auto;white-space:nowrap;min-width:0}
+#app .goset .continue{white-space:nowrap;min-width:0}
 #app .goset .continue .cl{min-width:0;white-space:nowrap}
 #app .goset .continue .cl b{white-space:nowrap;word-break:keep-all}
 @media(max-width:600px){ #app .goset .continue .cl i{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-line-clamp:unset;max-width:min(92px,24vw)} }
@@ -63,4 +62,11 @@
  #app .sb-grid .tf-sb .sf-t td:nth-child(4),#app .sb-grid .tf-sb .sf-t td:nth-child(5){font-size:12px}
  #app .sb-grid .tf-sb .sf-t td[colspan]{grid-column:1/-1}
 }
+@media(max-width:380px){ #app .goset .continue{padding:0 8px;gap:3px} #app .goset .continue .cl i{max-width:min(60px,17vw)} #app .top .club{min-width:108px} } /* 360px: the 진행하기 group used to end 13px past the screen edge (chevron clipped) */
+/* item 13: a long contract line ("군 복무 중(FA 연차 정지 · 2040년 7월 21일 전역)") used to be nowrap and widened the whole player page on phones */
+.pf-screen .pf-contract-head small.pf-ct,.pf-contract-head small,.pf-ct{white-space:normal!important;overflow-wrap:anywhere;word-break:keep-all;min-width:0;max-width:100%}
+.pf-contract-head{flex-wrap:wrap;min-width:0}
+.detail-page,.detail-page .pf-screen,#sheet .sheet.detail-page{overflow-x:clip;max-width:100%}
+.detail-page :is(.card,.kv dd,.kv dt,.row,.pf-overview>*){min-width:0}
+.detail-acts{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
 /*@@END@@*/
