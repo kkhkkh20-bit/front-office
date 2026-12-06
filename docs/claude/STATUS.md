@@ -1,6 +1,16 @@
-﻿# Status
+# Status
 
-Updated 2026-12-03 (prospect portrait age audit).
+Updated 2026-12-06 (dynasty pressure, branch claude/post-title-1206).
+
+## claude/post-title-1206 (cloud, draft PR, not merged)
+- 12-06d: winner's ask (29e winAskMul: salary talks/extensions/FA, max +10%, +15% with domPrem), wantOut mark from trade demands/requests
+  (no extension, always files FA, no re-sign with that club, chemistry/mood drag, heals after 120 calm days), new 'sal'/'dir' grievances,
+  aiDeadlinePush (06_ai_trades). Probe: tools/check-dynasty-1206.cjs (10 seasons x seeds 11,22,33, STRONG=6, ~37 min/seed).
+- Measured effect is modest: core statements 0.27->0.8/season, demands 0.03->0.2, AI-AI trades 10.5->10.8, deadline-push trades 0.5/season,
+  distinct champions 5.33->5.0 (noise). Autopilot STRONG user club collapses after ~3 seasons in both runs, so it is a weak proxy for a
+  skilled dynasty; picks never appear in AI-AI trades (0%, pre-existing).
+- PASS: static, world baseline (check-foreign-market-baseline-1124), 11-09b 20/20, 12-06d 7/7, 기분 47/47, 연봉 222/222,
+  트레이드 194/194, FA 272/274 (시장가 formula test updated old->new and passes; #962 다구단 fails on main too).
 
 ## Working mode
 - GitHub suspended: local checks and commits only; no push/PR/CI.
