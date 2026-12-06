@@ -15936,6 +15936,52 @@ T('[12-06r 외국인 구단 지정 영구결번] AI도 같은 외국인 기준�
 T('[카페 12-06 50-50 클럽] 홈런·도루 모두 50 이상이면 50-50, 60이면 60-60, 70이면 70-70 기록을 남기고 40-40을 겹쳐 남기지 않는다',()=>{ fresh(); const y=G.year; const bs=Object.values(G.players).filter(p=>p.team!=null&&!p.isP).slice(0,4); const set=(p,hr,sb)=>{ p.hist=(p.hist||[]).filter(h=>h.y!==y); p.hist.push({y,lvl:'1군',t:p.team,g:140,pa:600,ab:520,h:170,d:30,tr:3,hr,rbi:120,bb:60,so:90,sb,cs:5}); };
   set(bs[0],71,70); set(bs[1],55,52); set(bs[2],45,41); set(bs[3],63,61); const n0=(G.feats||[]).length; featSeason(y); const F=(G.feats||[]).slice(n0); const of=p=>pFeats(p).filter(x=>x.y===y).map(x=>x.k);
   ok(of(bs[0]).includes('s7070')&&!of(bs[0]).includes('s4040'),'71-70은 70-70 '+JSON.stringify(of(bs[0]))); ok(of(bs[1]).includes('s5050'),'55-52는 50-50 '+JSON.stringify(of(bs[1]))); ok(of(bs[2]).includes('s4040'),'45-41은 40-40'); ok(of(bs[3]).includes('s6060'),'63-61은 60-60'); });
+T('[12-06s 저장] r68 이전 로스터 보충은 주 난수와 무관하고 한 번에 끝난다',()=>{
+  fresh();
+  const tid=G.teams.find(t=>t.id!==G.user).id;
+  for(const p of withRng(rngHash('test-mig-r68',tid),()=>fillRoster(tid,54)))delete p.dev;
+  migrateDraft();
+  const registered=ownedOf(tid).filter(p=>!p.ys&&!(p.frehab&&p.frehab!=='hold'));
+  for(const p of registered.slice(53))p.team=null;
+  ok(rosterN(tid)===53,'준비 실패: AI 등록 인원 '+rosterN(tid));
+  delete G.r68;
+  const save=JSON.stringify(G), id=G.nextId;
+  const load=seed=>{
+    G=JSON.parse(save); __seed(seed);
+    migrateDraft();
+    const p=G.players[id], restored=JSON.stringify(G);
+    ok(G.r68&&rosterN(tid)===54&&p?.team===tid&&!p.dev,'로스터 보충 실패');
+    ok(__rngCalls()===0,'첫 복원에서 주 난수 사용 '+__rngCalls());
+    G=JSON.parse(restored); migrateDraft();
+    ok(JSON.stringify(G)===restored&&__rngCalls()===0,'두 번째 복원에서 저장 또는 난수가 바뀜');
+    return restored;
+  };
+  ok(load(7)===load(8),'같은 저장의 결과가 주 난수 시드에 따라 달라짐');
+});
+T('[12-06s 저장] 창단 첫날 외국인 후보의 요구액과 연봉을 보존한다',()=>{
+  __seed(7); fresh();
+  const quotes=()=>G.fmarket.map(id=>G.players[id]).filter(p=>p.foreign==='용병'&&p.team==null&&!p.fneg);
+  ok(G.day===dnum(G.startY,1,2)&&quotes().some(p=>!p.fprice&&p.ask!==fAsk(p)),'준비 실패: 표식 없는 창단 가격 없음');
+  const prices=()=>JSON.stringify(quotes().map(p=>[p.id,p.ask,p.sal]));
+  const before=prices(), calls=__rngCalls();
+  G=JSON.parse(JSON.stringify(G)); migrateDraft();
+  ok(prices()===before&&quotes().every(p=>p.fprice===1),'기존 가격 또는 표식 변경 오류');
+  const restored=JSON.stringify(G);
+  G=JSON.parse(restored); migrateDraft();
+  ok(JSON.stringify(G)===restored&&__rngCalls()===calls,'재복원에서 저장 또는 주 난수가 바뀜');
+});
+T('[12-06s 저장] 은퇴 투수의 포스트시즌 연도 행과 홀드를 첫 복원에서 채운다',()=>{
+  fresh(); migrateDraft();
+  const id=G.nextId, y=G.year-1, t=G.user;
+  G.arch={...G.arch,[id]:{id,name:'은퇴투수',isP:true,rows:[{y,t}]}};
+  G.psSer={...G.psSer,[y]:{ks:{[id]:{t,isP:true,g:1,outs:3}}}};
+  const calls=__rngCalls();
+  G=JSON.parse(JSON.stringify(G)); migrateDraft();
+  const row=G.arch[id].psY?.[y], restored=JSON.stringify(G);
+  ok(row?.g===1&&row.outs===3&&row.hld===0,'첫 복원에서 연도 행 또는 홀드 누락');
+  G=JSON.parse(restored); migrateDraft();
+  ok(JSON.stringify(G)===restored&&__rngCalls()===calls,'재복원에서 저장 또는 주 난수가 바뀜');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
