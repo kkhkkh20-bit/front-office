@@ -12,6 +12,18 @@ function workspaceCompact(){return matchMedia('(max-width:699px), (max-height:59
    and re-apply a restored position once layout settles (only if nothing moved it since). */
 function wsKeepPos(){ return UI.sheet==null&&!UI.posSheet&&!document.querySelector('#sheet .sheet')&&!document.documentElement.classList.contains('detail-page-open'); }
 function wsPosRetry(scroll,pos){ let n=0; const go=()=>{ if(!scroll.isConnected||n++>6)return; if(Math.abs(scroll.scrollTop-pos[0])>2&&scroll.scrollTop<2&&scroll.scrollHeight-scroll.clientHeight>=pos[0]-2){ scroll.scrollTop=pos[0]; scroll.scrollLeft=pos[1]; return; } if(scroll.scrollTop<2)requestAnimationFrame(go); }; requestAnimationFrame(go); }
+/* Phone jump chip (12-06, flaky "did not bring its card into view"): the old chip handler left a re-aim timer aimed at ITS card; a second chip
+   tapped within ~150ms was pulled back to the previous card. One jump per deck: a new tap (or the user's own touch/wheel/key) cancels the old one.
+   While the jump lives (~1.2s) it re-anchors on every size change of the stack (photos, fonts, charts or late cards above it growing). */
+function wsStackJump(deck,panel){ if(deck._wsJ)deck._wsJ.stop(true); let live=true, ro=null, tEnd=0, tRe=0;
+  const aim=()=>{ if(!live)return; if(!panel.isConnected||!deck.isConnected)return J.stop(); deck._wsJump=true; deck._wsJumpUntil=Date.now()+900; /* merge 12-06: keep the slow-phone guard from the roster-start chip fix */ const y=Math.max(0,Math.round(deck.scrollTop+panel.getBoundingClientRect().top-deck.getBoundingClientRect().top-4)); if(Math.abs(deck.scrollTop-y)>1)deck.scrollTop=y; deck._wsLast=deck.scrollTop; };
+  const user=()=>J.stop(true);
+  const J={ stop(now){ if(!live)return; live=false; ro&&ro.disconnect(); clearTimeout(tEnd); clearTimeout(tRe); ['touchstart','wheel','keydown','pointerdown'].forEach(t=>removeEventListener(t,user,true)); if(deck._wsJ===J)deck._wsJ=null;
+    clearTimeout(deck._wsJt); if(now){ deck._wsJump=false; deck._wsJumpUntil=0; } else deck._wsJt=setTimeout(()=>{ if(!deck._wsJ)deck._wsJump=false; },150); } }; /* the last programmatic scroll event lands a frame later: keep the header-slide handler off until then */
+  deck._wsJ=J; aim(); requestAnimationFrame(aim); tRe=setTimeout(aim,150);
+  if(typeof ResizeObserver!=='undefined'){ ro=new ResizeObserver(()=>aim()); ro.observe(deck); [...deck.children].forEach(c=>ro.observe(c)); }
+  ['touchstart','wheel','keydown','pointerdown'].forEach(t=>addEventListener(t,user,{capture:true,passive:true}));
+  tEnd=setTimeout(()=>{ aim(); J.stop(); },1200); }
 function wsStackOn(host,root,main){ return !host&&root===main&&matchMedia('(max-width:699px)').matches; } /* phone stacked cards (owner 12-04) */
 function twPager(){ if(typeof document==='undefined')return; const focus=twPagerFocusKeep(),narrow=innerWidth<=TWP_W; UI.twPg=UI.twPg||{};
   const TL=[]; /* 성능(11-18): 먼저 모든 표를 원래대로 되돌리고(쓰기), 넘치는지 한꺼번에 잰 뒤(읽기 한 번), 넘치는 표만 나눈다. 표마다 쓰기·읽기를 번갈아 화면 배치를 여러 번 다시 계산했다 */
@@ -126,7 +138,7 @@ function workspaceFit(host){
     deck.classList.add('ws-stack','ws-scroll');deck.tabIndex=0;deck.setAttribute('role','region');deck.setAttribute('aria-label','화면 내용');
     { const pk=key+':stack', pos=positions[pk]; if(pos){ deck.scrollTop=pos[0]; wsPosRetry(deck,pos); } deck.addEventListener('scroll',()=>{ if(wsKeepPos())positions[pk]=[deck.scrollTop,deck.scrollLeft]; },{passive:true}); } /* back from a player/detail returns to the same place */
     if(panels.length>4){ const nav=document.createElement('nav');nav.className='stk-jump';nav.setAttribute('aria-label','카드로 이동'); const seen=new Set();
-      panels.forEach(panel=>{ const l=label(panel); if(!l||l==='보고'||seen.has(l))return; seen.add(l); const b=document.createElement('button');b.type='button';b.textContent=l;b.onclick=()=>{ const id=deck._wsJid=(deck._wsJid||0)+1; /* 12-06: a later tap or a finger drag bumps _wsJid, so a stale re-aim never overwrites it; _wsJumpUntil keeps the header-slide handler (wsMain scroll listener) from eating the jump on slow phones */ const go=()=>{ if(deck._wsJid!==id)return; deck._wsJump=true; deck._wsJumpUntil=Date.now()+900; deck.scrollTop=Math.max(0,deck.scrollTop+panel.getBoundingClientRect().top-deck.getBoundingClientRect().top-4); deck._wsLast=deck.scrollTop; clearTimeout(deck._wsJt); deck._wsJt=setTimeout(()=>{ deck._wsJump=false; },250); }; go(); requestAnimationFrame(()=>{ go(); setTimeout(go,150); }); }; /* re-aim once layout settles (a card above may still grow: photos, fonts) */nav.append(b); });
+      panels.forEach(panel=>{ const l=label(panel); if(!l||l==='보고'||seen.has(l))return; seen.add(l); const b=document.createElement('button');b.type='button';b.textContent=l;b.onclick=()=>wsStackJump(deck,panel);nav.append(b); });
       if(nav.children.length>1)deck.before(nav); }
     return; }
   panels.forEach((panel,index)=>{
@@ -226,7 +238,7 @@ if(typeof addEventListener!=='undefined'){
     const dlt=st-last; if(dlt>0&&st>0&&y<mx){ const d=Math.min(mx-y,dlt); y+=d; wsSet(main,y); el.scrollTop=Math.max(0,st-d); el._wsLast=el.scrollTop; } /* 이번에 움직인 만큼만(누적 위치가 아니라 변화량): 휴대폰이 스크롤 위치 되돌리기를 무시해도 손가락 속도와 같게(사용자 11-08: 너무 빨리 밀려 들어감) */
     else if(st<=0&&st<last&&y>0){ wsSet(main,0); } /* 목록 맨 위에 닿으면 위 줄을 모두 펼친다: 올라온 거리만큼만 내리면 짧은 목록·관성 스크롤에서 반쯤 접힌 채 남았다(검수 11-11) */ },{capture:true,passive:true});
   let tY=null, tEl=null;
-  addEventListener('touchstart',e=>{ const chip=e.target.closest&&e.target.closest('.stk-jump'); if(chip){ window._wsTouchAt=0; tEl=null; return; } /* a tap on a jump chip is not a drag */ const dk=e.target.closest&&e.target.closest('.ws-stack'); if(dk)dk._wsJid=(dk._wsJid||0)+1; /* a finger on the page cancels a pending re-aim */ window._wsTouchAt=Date.now(); const el=e.target.closest&&e.target.closest('.ws-scroll,.ws-own,.ibx-list,article.ibm'); tEl=el&&wsMain(el)?el:null; tY=e.touches[0].clientY; },{passive:true});
+  addEventListener('touchstart',e=>{ const chip=e.target.closest&&e.target.closest('.stk-jump'); if(chip){ window._wsTouchAt=0; tEl=null; return; } /* a tap on a jump chip is not a drag */ /* a finger on the page cancels a pending jump: wsStackJump listens for touchstart itself */ window._wsTouchAt=Date.now(); const el=e.target.closest&&e.target.closest('.ws-scroll,.ws-own,.ibx-list,article.ibm'); tEl=el&&wsMain(el)?el:null; tY=e.touches[0].clientY; },{passive:true});
   addEventListener('touchmove',e=>{ if(e.target.closest&&e.target.closest('.stk-jump'))return; window._wsTouchAt=Date.now(); if(!tEl||tY==null||!wsMobile())return; const cy=e.touches[0].clientY, dy=cy-tY; tY=cy; const main=wsMain(tEl); if(!main)return; const y=main._wsy||0;
     if(dy>0&&tEl.scrollTop<=0&&y>0)wsSet(main,Math.max(0,y-dy)); },{passive:true}); }
 
