@@ -13,7 +13,7 @@
 const HSD_N=4, HSD_FEES=[30,35,40,45,50,55,60,65,70], HSD_EDU=30, HSD_AST0=45, HSD_AST_MAX=55, HSD_AST_G=.05, HSD_OPS=.12, HSD_EQ=18, HSD_VIS=4,
   HSD_CAMPS={dom:{n:'국내',c:5,g:.12,dis:8,t:'국내 50일'},tw:{n:'대만',c:4.2,g:.18,dis:7,t:'대만 1개월'},ph:{n:'필리핀',c:6,g:.22,dis:10,t:'필리핀 1개월'}};
 const HSD_LG_IN={fee:'학부모 회비',edu:'교육청 지원',alu:'동문회',spo:'후원',don:'기부',ls:'리그·프로 장비 지원',lev:'전지훈련 분담금',ref:'분담금 환급'},
-  HSD_LG_OUT={hc:'감독',ac:'코치',ops:'식비·대회·숙소',eq:'장비',up:'시설 유지',camp:'전지훈련',cap:'시설 분담금'};
+  HSD_LG_OUT={hc:'감독',ac:'코치',ops:'식비·대회·숙소',eq:'장비',up:'시설 유지',camp:'전지훈련',cap:'시설 분담금',pg:'친선경기'};
 function hsDir(){ return (typeof G!=='undefined'&&G&&G.hsDir)||null; }
 function hsDirSchool(){ const J=hsDir(); return J?(schList()[J.n]||null):null; }
 /* schools looking for a director: fixed for the month, stronger schools call as fame rises */
