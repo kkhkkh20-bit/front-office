@@ -51,7 +51,7 @@ function injGameRisk(p,day){ const o=p.fPlayInj;if(!o)return false;delete p.fPla
 function injMatches(p,d){ const H=injRecords(p); return d.injId!=null?injToken(p)===d.injId:(d.n!=null?H.length===d.n:!H.some(h=>h.d!=null&&h.d>d.day)&&H.filter(h=>h.d===d.day).length<=1); }
 function injStart(p,o){ const day=o.day??G.day, days=Math.max(1,o.days), H=injRecords(p), old=injEpisode(p), left=p.injOut||0, n=Math.max(0,days-(G.day-day));
   if(old&&left>0)old.ret=G.day+left;
-  const h={y:dobj(day).y,days,d:day,k:o.k??null,t:o.t??p.team,...(o.extra||{}),hosp:o.hosp??'none',ret:day+days}; h.id='inj:'+p.id+':'+day+':'+H.length;
+  const h={y:dobj(day).y,days,d:day,k:o.k??null,t:o.t??p.team,...(o.extra||{}),hosp:o.hosp??'none',ret:day+days}; h.id='inj:'+p.id+':'+day+':'+H.length; if(injNewOn()){ const pt=injPartOf(h,p); if(injChronic(p,pt,day))h.chr=1; h.part=pt; h.sev=injSevOf(h); } /* 12-06i: body part and severity (not during buildWorld: world identical) */
   h.hospB={n:n/hospF(h.hosp,{injK:h.k}),h:h.hosp,o:n,d:G.day,c:milServing(p)?null:p.team,id:h.id,changed:false};
   /* 겹친 작은 부상은 확정된 긴 재활을 줄이지 않는다. 기록은 남겨 결장일 합집합에 포함한다. */
   if(n>=left||!left){ p.injOut=n; if(o.k)p.injK=o.k;else delete p.injK;p.injId=h.id;p.injB=h.hospB;p.injC=milServing(p)?null:p.team; }
@@ -59,7 +59,7 @@ function injStart(p,o){ const day=o.day??G.day, days=Math.max(1,o.days), H=injRe
 }
 /* 하루 처리는 중복 호출해도 같은 부상을 두 번 회복시키지 않는다. */
 function injRecoveryTick(p){ if(!(p.injOut>0)||p.injTick===G.day)return false;p.injTick=G.day;const active=injEpisode(p);if(active)active.ret=G.day+p.injOut-1;p.injOut--;if(p.injOut!==0)return false;
-  for(const h of injRecords(p))if(h.bk==null&&h.ret!=null)h.bk=Math.min(G.day,h.ret);const h=injEpisode(p);if(h&&h.bk==null)h.bk=G.day;if(p.rushRet&&(!p.rushId||p.rushId===injToken(p))){p.rush=G.day+30;delete p.rushRet;}else if(p.rushRet){delete p.rushRet;delete p.rush;}return true;
+  for(const h of injRecords(p))if(h.bk==null&&h.ret!=null)h.bk=Math.min(G.day,h.ret);const h=injEpisode(p);if(h&&h.bk==null)h.bk=G.day;if(p.rushRet&&(!p.rushId||p.rushId===injToken(p))){p.rush=G.day+30;delete p.rushRet;if(h&&injNewOn())h.rush=1;}else if(p.rushRet){delete p.rushRet;delete p.rush;}return true;
 }
 function injSync(p){ const token=injToken(p), active=injEpisode(p), ret=injRetTxt(p);for(const e of (G.evs||[])){ if(e.k!=='inj'||e.data.pid!==p.id||!injMatches(p,e.data))continue;const prev=e.sit;e.sit=e.sit.replace(/부상으로 약 \d+일/,`부상으로 약 ${p.injOut}일`).replace(/ 예상 복귀 [^.]+\./,'')+` 예상 복귀 ${ret}.`;const m=(G.mail||[]).find(m=>m.id===e.mid);if(m)m.body=m.body.replace(prev,e.sit); }
   const open=new Set(injRecords(p).filter(h=>h.ret>G.day&&h.bk==null).map(h=>h.id));for(const m of (G.mail||[]))if(m.injId===token||active&&m.injId===active.id||open.has(m.injId))m.body=m.body.replace(/예상 복귀 [^.]+\./,`예상 복귀 ${ret}.`);
@@ -82,6 +82,7 @@ function injPick(p,ctx){ ctx=ctx||{}; const col=!p.isP?2:ctx.sp?0:1;
     if(p.isP&&(I.part==='팔꿈치'||I.part==='어깨')&&ctx.load>1)w*=ctx.load*(I.d[0]>=56?1.4:1); /* 혹사당한 팔은 큰 부상으로 이어진다 */
     if(p.isP&&I.tj&&p.ucl)w*=4; /* 인대를 한 번 다친 투수는 수술로 이어지기 쉽다 */
     if(p.age>=33&&(k==='calf'||k==='achil'||k==='plantar'||k==='back'))w*=1.5;
+    if(ctx.nw)w*=injPickW(p,k,I,ctx); /* 12-06i: same-part recurrence and medical severity (45b_inj_body) */
     L.push([k,w]); }
   let s=sum(L.map(x=>x[1])), r=R()*s; for(const [k,w] of L){ r-=w; if(r<=0)return k; } return L[0][0]; }
 /* 능력 손실을 실제로 적용하고, 되찾을 수 있는 몫을 기록한다 */

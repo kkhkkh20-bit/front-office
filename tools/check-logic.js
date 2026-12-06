@@ -560,7 +560,7 @@ T('[검수 11-18 #463 저장] 새로고침한 중계도 저장된 경기 전 구
 T('[검수 11-18 #463 호환] 예전 중계 사본에 없는 필수 능력값은 지우지 않는다 [중계상태검수]',()=>{fresh();G.day=G.cal.open;const p=playersOf(G.user).find(p=>p.isP);const r=p.r,v=p.velo,pot=p.pot;const g={gid:463,day:G.day,kind:'정규시즌',box:{h:{pit:[],bat:[]},a:{pit:[],bat:[]}}};G.castHold={gid:g.gid,ps:{[p.id]:{injOut:0,ld:[]}}};SPOIL_SNAP=null;const UI={sheet:p.id};const F=eval(globalThis.__spoilMaskSrc());const un=F.mask();ok(p.r===r&&p.velo===v&&p.pot===pot&&Number.isFinite(veloOf(p)),'옛 중계 사본이 능력값을 손상');un();ok(p.r===r&&p.velo===v&&p.pot===pot,'옛 중계 복원 실패');});
 
 const istSetup=()=>{ fresh(); G.day=G.cal.open+10; G.evs=[]; G.evf=[]; G.mail=[]; G.stops=[]; const p=domestic(G.user).find(p=>!p.ys&&!p.foreign&&!milServing(p)); p.injOut=0; p.injHist=[]; return p; };
-const istHurt=(p,k,days,day=G.day)=>{ const a=injPick,b=INJ[k].d,c=recMult; try{ injPick=()=>k; INJ[k].d=[days,days]; recMult=()=>1; withRng(430,()=>injure(p,day)); }finally{injPick=a;INJ[k].d=b;recMult=c;} };
+const istHurt=(p,k,days,day=G.day)=>{ const a=injPick,b=INJ[k].d,c=recMult,lf=injLenF; try{ injPick=()=>k; INJ[k].d=[days,days]; recMult=()=>1; injLenF=()=>1; /* 12-06i: length factors (rehab staff, chronic part) neutral like recMult */ withRng(430,()=>injure(p,day)); }finally{injPick=a;INJ[k].d=b;recMult=c;injLenF=lf;} };
 T('[검수 11-18 #430] 옛 조기복귀 카드는 새 수술을 줄이지 않는다 [부상상태검수]',()=>{ const p=istSetup(); istHurt(p,'back',18); evInjury(p,18,true); const e=G.evs.find(e=>e.k==='inj'); istHurt(p,'tj',353); evPick(e.id,0); ok(p.injOut===353&&p.injK==='tj','새 수술이 옛 카드로 '+p.injOut+'일'); });
 T('[검수 11-18 #431] 옛 정밀검진은 확정 수술을 덮지 않는다 [부상상태검수]',()=>{ istSetup(); const p=foreignOf(G.user)[0]; p.injOut=0;p.injHist=[]; fDramaUser(p,'fake'); const e=G.evs.find(e=>e.k==='fdrama'); istHurt(p,'tj',353); for(let s=1;s<100;s++){ const q=JSON.parse(JSON.stringify(p)); withRng(s,()=>EVH.fdrama.pick(e,0)); ok(p.injOut===353&&p.injK==='tj','검진이 수술 덮음'); Object.assign(p,q); } });
 T('[검수 11-18 #432] 연수 부상 결과는 긴 기존 재활을 유지한다 [부상상태검수]',()=>{ const p=istSetup(); istHurt(p,'tj',353); p.inj=.4; withRng(432,()=>ovsRoll(p,{...OVS.us,inj:1,form:0,big:0,good:0},50)); ok(p.injOut===353&&p.injK==='tj','연수 결과로 '+p.injOut+'일'); });
@@ -15936,6 +15936,54 @@ T('[12-06r 외국인 구단 지정 영구결번] AI도 같은 외국인 기준�
 T('[카페 12-06 50-50 클럽] 홈런·도루 모두 50 이상이면 50-50, 60이면 60-60, 70이면 70-70 기록을 남기고 40-40을 겹쳐 남기지 않는다',()=>{ fresh(); const y=G.year; const bs=Object.values(G.players).filter(p=>p.team!=null&&!p.isP).slice(0,4); const set=(p,hr,sb)=>{ p.hist=(p.hist||[]).filter(h=>h.y!==y); p.hist.push({y,lvl:'1군',t:p.team,g:140,pa:600,ab:520,h:170,d:30,tr:3,hr,rbi:120,bb:60,so:90,sb,cs:5}); };
   set(bs[0],71,70); set(bs[1],55,52); set(bs[2],45,41); set(bs[3],63,61); const n0=(G.feats||[]).length; featSeason(y); const F=(G.feats||[]).slice(n0); const of=p=>pFeats(p).filter(x=>x.y===y).map(x=>x.k);
   ok(of(bs[0]).includes('s7070')&&!of(bs[0]).includes('s4040'),'71-70은 70-70 '+JSON.stringify(of(bs[0]))); ok(of(bs[1]).includes('s5050'),'55-52는 50-50 '+JSON.stringify(of(bs[1]))); ok(of(bs[2]).includes('s4040'),'45-41은 40-40'); ok(of(bs[3]).includes('s6060'),'63-61은 60-60'); });
+/* ===== 12-06i injury overhaul (45b_inj_body, 35c_inj_body_map) ===== */
+const IJ1206=()=>{ fresh(); const p=domestic(G.user).find(q=>!q.isP&&!q.foreign&&!(q.injOut>0)&&!q.prospect&&!q.hold); p.injHist=[]; delete p.reInj; delete p.rush; const snap=JSON.stringify(p); const reset=()=>{ for(const k of Object.keys(p))delete p[k]; Object.assign(p,JSON.parse(snap)); }; return {p,reset}; };
+T('[12-06i] [부상] 같은 상태·같은 결정이면 부상 여부·진단·기간이 같다(다시 불러와도 그대로)',()=>{ const {p,reset}=IJ1206(); let hits=0;
+  const run=d=>{ reset(); const hit=injHit(p,d,.35,'gT','start'); let r=null; if(hit){ injure(p,d,{tag:'gT',st:'start'}); const h=injEpisode(p); r=[h.k,h.days,h.part,h.sev]; } return JSON.stringify([hit,r]); };
+  for(let d=G.day;d<G.day+40;d++){ const a=run(d); Math.random(); Math.random(); const b=run(d); ok(a===b,'같은 결정인데 결과가 다름 '+d+' '+a+' / '+b); if(a.startsWith('[true'))hits++; }
+  ok(hits>3&&hits<37,'적중 비율 이상 '+hits); reset(); });
+T('[12-06i] [부상] [캠프] [훈련] 캠프 강도·훈련 강도를 바꾸면 다시 굴리고, 빡센 캠프가 더 자주 다친다',()=>{ const {p,reset}=IJ1206(), tid=G.user; G.scp={y:G.year,t:{[tid]:{int:'hard',s1:null}}};
+  const vec=(k,f)=>{ G.scp.t[tid].int=k; const C=injCampCtx(tid,'all'), out=[]; for(let d=0;d<400;d++)out.push(injHitSide(p,G.day+d,f?f(k):.25,C.tag,C.st)?1:0); return out; }, s=a=>a.reduce((x,y)=>x+y,0);
+  const h=vec('hard'),e=vec('easy'),h2=vec('hard'); ok(h.join()===h2.join(),'같은 캠프 강도인데 결과가 다름'); ok(h.some((v,i)=>v!==e[i]),'캠프 강도를 바꿔도 같은 주사위');
+  const H=vec('hard',k=>injCampRisk(p,SPRC_INT[k].inj*3)), E=vec('easy',k=>injCampRisk(p,SPRC_INT[k].inj*3)); ok(s(H)>s(E)*2,'빡센 캠프가 자율 훈련보다 자주 다치지 않음 '+s(H)+' / '+s(E));
+  const len=k=>{ G.scp.t[tid].int=k; const C=injCampCtx(tid,'all'), L=[]; for(let d=0;d<30;d++){ reset(); injure(p,G.day+d,C); L.push(injEpisode(p).days); } return L; }, LH=len('hard'), LE=len('easy');
+  ok(LH.some((v,i)=>v!==LE[i]),'캠프 강도를 바꿔도 부상 기간이 모두 같음'); ok(len('hard').join()===LH.join(),'같은 캠프 강도 기간 재현 안 됨');
+  reset(); const per0=period; try{ period=()=>'season'; G.trnI=G.trnI||{}; delete G.trnI[p.id]; if(G.trnIS)delete G.trnIS[p.id]; G.trnI[p.id]=0; const s0=injSig(p,'start'); G.trnI[p.id]=3; const s3=injSig(p,'start'); ok(trnActive(p)&&s0!==s3,'훈련 강도가 결정 서명에 없음 '+s0+' '+s3);
+    if(trnActive(p)){ const v=i=>{ G.trnI[p.id]=i; const o=[]; for(let d=0;d<300;d++)o.push(injHit(p,G.day+d,.2,'gI','start')?1:0); return o; }; const a=v(0),b=v(3); ok(a.some((x,i)=>x!==b[i]),'훈련 강도를 바꿔도 같은 주사위'); ok(v(0).join()===a.join(),'같은 훈련 강도 재현 안 됨'); }
+  }finally{ period=per0; delete G.trnI[p.id]; reset(); } });
+T('[12-06i] [부상] [의료] 좋은 병원·부상 방지·재활 코치면 평균 부상 기간이 짧다',()=>{ const {p,reset}=IJ1206(), m0={...G.med};
+  const avgD=med=>{ G.med={...m0,...med}; let t=0; for(let d=0;d<150;d++){ reset(); injure(p,G.day+d,{tag:'mT',st:'x'}); t+=injEpisode(p).days; } return t/150; };
+  try{ const bad=avgD({prev:0,hosp:'none'}), good=avgD({prev:3,hosp:'a'}); ok(good<bad*.85,'좋은 의료진인데 평균 기간이 충분히 줄지 않음 '+good.toFixed(1)+' / '+bad.toFixed(1)); }finally{ G.med=m0; reset(); } });
+T('[12-06i] [부상] 같은 부위를 최근·크게·반복해 다치면 재발 위험과 그 부위 비중이 커지고, 만성은 회복이 길다. 의료진은 낮추고 조기 복귀는 높인다',()=>{ const {p,reset}=IJ1206(), m0={...G.med};
+  const share=()=>{ let n=0; for(let i=0;i<400;i++){ const k=withRng(rngHash('t1206pick',i),()=>injPick(p,{nw:1,day:G.day})); if(INJ[k].part==='햄스트링')n++; } return n; };
+  const r0=injPartRisk(p,'햄스트링'), h0=injHistMult(p), s0=share(); ok(r0===1&&h0===1,'기록 없는 선수 위험 '+r0+' '+h0);
+  p.injHist=[{y:G.year,d:G.day-60,days:35,k:'ham2',bk:G.day-25,ret:G.day-25}]; const r1=injPartRisk(p,'햄스트링'), s1=share();
+  ok(r1>1.3,'최근 같은 부위 부상인데 재발 위험이 낮음 '+r1); ok(injHistMult(p)>1,'부상 이력이 전체 확률에 없음'); ok(s1>s0*1.3,'재발이 같은 부위로 가지 않음 '+s1+' / '+s0); ok(!injChronic(p,'햄스트링'),'한 번인데 만성');
+  const old=[{y:G.year-2,d:G.day-700,days:35,k:'ham2',bk:G.day-665,ret:G.day-665}]; p.injHist=old; ok(injPartRisk(p,'햄스트링')<r1,'오래된 부상이 최근 부상만큼 위험');
+  p.injHist=[{y:G.year,d:G.day-60,days:10,k:'ham1',bk:G.day-50,ret:G.day-50}]; ok(injPartRisk(p,'햄스트링')<r1,'가벼운 부상이 큰 부상만큼 위험');
+  p.injHist=[{y:G.year,d:G.day-60,days:35,k:'ham2',bk:G.day-25,ret:G.day-25},{y:G.year,d:G.day-20,days:15,k:'ham1',bk:G.day-5,ret:G.day-5}]; const r2=injPartRisk(p,'햄스트링');
+  ok(injChronic(p,'햄스트링')&&injChronicParts(p).includes('햄스트링'),'반복 부상인데 만성 아님'); ok(r2>r1,'반복해도 위험이 그대로');
+  ok(injLenF(p,'ham1',{day:G.day})>injLenF(p,'calf',{day:G.day})*1.2,'만성 부위 회복이 길지 않음');
+  try{ G.med={...m0,prev:0}; const bad=injPartRisk(p,'햄스트링'); G.med={...m0,prev:3}; const good=injPartRisk(p,'햄스트링'); ok(good<bad,'부상 방지가 재발 위험을 낮추지 않음 '+good+' '+bad);
+    G.med={...m0}; const nr=injPartRisk(p,'햄스트링'); p.injHist[1].rush=1; ok(injPartRisk(p,'햄스트링')>nr,'조기 복귀가 재발 위험을 높이지 않음'); }finally{ G.med=m0; }
+  const pp=domestic(G.user).find(q=>q.isP&&!q.foreign); ok(INJ_POS_PARTS.P.includes(injPartOf({d:G.day-5,days:20,k:null},pp)),'투수 훈련 부상 부위가 어깨·팔꿈치·허리가 아님');
+  reset(); injure(p,G.day,{tag:'pT',st:'x'}); const h=injEpisode(p); ok(h.part===INJ[h.k].part&&h.sev===injSevOf(h),'새 부상에 부위·정도 기록 없음 '+JSON.stringify(h)); reset(); });
+T('[12-06i] [부상] [11-09b] 옛 저장 부상 기록의 부위·정도 채우기는 멱등이고 난수를 쓰지 않는다',()=>{ fresh(); const ps=domestic(G.user).filter(q=>!q.foreign).slice(0,3);
+  ps[0].injHist=[{y:G.year-1,d:G.day-300,days:40,k:'flexor'},{y:G.year-1,d:G.day-200,days:20,k:null,ovs:1}]; ps[1].injHist=[{y:G.year-2,days:12}]; ps[2].injHist=[{y:G.year-1,d:G.day-100,days:200,k:'tj'}];
+  for(const q of Object.values(G.players))for(const h of q.injHist||[]){ delete h.part; delete h.sev; }
+  const c0=__rngCalls(), s0=__rngState(); const n1=injPartMigrate(); ok(n1>0,'채운 기록 없음'); const j=JSON.stringify(G.players); ok(injPartMigrate()===0&&JSON.stringify(G.players)===j,'두 번째 실행이 저장을 바꿈'); ok(__rngCalls()===c0&&__rngState()===s0,'이관이 본 난수를 사용');
+  ok(ps[0].injHist[0].part==='팔꿈치'&&ps[0].injHist[0].sev===2,'진단 부위가 아님 '+JSON.stringify(ps[0].injHist[0])); ok(INJ_POS_PARTS[ps[0].isP?'P':'B'].includes(ps[0].injHist[1].part),'진단 없는 기록 부위가 포지션 대표 부위가 아님');
+  ok(ps[1].injHist[0].part&&ps[1].injHist[0].sev===1,'연도만 있는 기록'); ok(ps[2].injHist[0].part==='팔꿈치'&&ps[2].injHist[0].sev===4,'토미존 정도'); });
+T('[12-06i] [부상] 부상 판정은 결정·결과와 무관하게 본 난수를 꼭 한 번 쓰고, 부상 생성은 본 난수를 쓰지 않는다',()=>{ const {p,reset}=IJ1206();
+  for(const risk of [0,.15,1])for(const f of [undefined,'sta','stf']){ reset(); if(f)p.trnF=f; const c0=__rngCalls(); injHit(p,G.day,risk,'gC','start'); ok(__rngCalls()-c0===1,'판정 본 난수 수 '+risk+' '+f+' '+(__rngCalls()-c0)); }
+  for(let d=0;d<20;d++){ reset(); const c0=__rngCalls(); injure(p,G.day+d,{tag:'gC',st:'start'}); ok(__rngCalls()===c0,'부상 생성이 본 난수를 씀 '+(__rngCalls()-c0)); }
+  reset(); const C=injCampCtx(G.user,'all'), c1=__rngCalls(); injHitSide(p,G.day,.5,C.tag,C.st); ok(__rngCalls()===c1,'캠프 판정이 본 난수를 씀');
+  WORLD_BUILD++; try{ const c2=__rngCalls(); ok(injHit(p,G.day,1,'gC','start')===true&&injHit(p,G.day,0,'gC','start')===false&&__rngCalls()-c2===2,'세계 생성 중 옛 판정'); }finally{ WORLD_BUILD--; } reset(); });
+T('[12-06i] [부상] 신체도: 현재 부상 진한 빨강, 과거 옅은 빨강, 만성 주황 테두리, 부위별 기록과 재발 위험',()=>{ const {p,reset}=IJ1206();
+  p.injHist=[{y:G.year,d:G.day-80,days:30,k:'ham2',bk:G.day-50,ret:G.day-50},{y:G.year,d:G.day-30,days:12,k:'ham1',bk:G.day-18,ret:G.day-18},{y:G.year,d:G.day-3,days:20,k:'wrist',ret:G.day+17}]; p.injOut=17; p.injId=null; p.injK='wrist';
+  if(typeof injBodyMap==='function'){ const H=injBodyMap(p); /* UI bundle: covered in the browser check */ ok(/ibm-p cur[^"]*" data-a="ibmPart" data-v="손목"/.test(H),'현재 부위 표시 없음'); ok(/ibm-p past chr" data-a="ibmPart" data-v="햄스트링"/.test(H),'만성 부위 표시 없음'); ok(H.includes('재발 위험'),'재발 위험 문구 없음');
+    const S=injSquadMap(G.user); ok(S.includes('ibm-svg'),'선수단 신체도 없음'); }
+  ok(injOptLv(SPRC_INT.hard.inj/SPRC_INT.norm.inj)[0]==='매우 높음'&&injOptLv(SPRC_INT.easy.inj/SPRC_INT.norm.inj)[0]==='낮음'&&injOptLv(1)[0]==='보통','강도 선택지 위험 등급'); reset(); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
