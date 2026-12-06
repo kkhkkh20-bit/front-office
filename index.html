@@ -27325,7 +27325,7 @@ function markEdited(kind,g){ g=g||G; if(!g||typeof g!=='object')return null; con
   if(!e||typeof e!=='object'||Array.isArray(e)){ const was=!!e; e={d:Number.isFinite(g.day)?g.day:0,y:Number.isFinite(g.year)?g.year:0,k:was?['legacy']:[],n:was?1:0}; g.edited=e; }
   if(!Array.isArray(e.k))e.k=[]; if(!e.k.includes(k))e.k.push(k); e.n=(e.n|0)+1; return e; }
 function isEdited(g){ g=g===undefined?G:g; return !!(g&&g.edited); }
-const EDITED_MSG='에디터를 사용한 저장은 레더에 등록할 수 없습니다. 이 저장은 능력·계약·명단을 바꾼 편집 기록(또는 게임 밖에서 고친 저장 파일)이 있어 래더 등록과 프런트컵 신청을 할 수 없습니다. 서버 순위·기록에도 올라가지 않습니다. 이 기기에서의 플레이는 그대로 할 수 있습니다.';
+const EDITED_MSG='에디터를 사용한 저장은 래더에 등록할 수 없습니다. 이 저장은 능력·계약·명단을 바꾼 편집 기록(또는 게임 밖에서 고친 저장 파일)이 있어 래더 등록과 프런트컵 신청을 할 수 없습니다. 서버 순위·기록에도 올라가지 않습니다. 이 기기에서의 플레이는 그대로 할 수 있습니다.';
 /* 래더·대회·서버 기록을 막을 이유(편집 안 한 저장은 빈 문자열) */
 function editedBlock(g){ return isEdited(g)?EDITED_MSG:''; }
 
@@ -67334,7 +67334,7 @@ function edrCard(){ if(!G||!G.players)return ''; const why=edrWhy();
 function edrSt(){ return UI.edr||(UI.edr={v:'grid',tid:G.user,g:'B',msg:'',bad:false}); }
 const edrMsgH=S=>S.msg?`<p class="small ${S.bad?'bad':'good'} edr-msg" role="status">${esc(S.msg)}</p>`:'';
 const edrSel=(attr,cur,opts)=>`<select data-edr="${attr}">${opts.map(([v,l])=>`<option value="${esc(String(v))}"${String(v)===String(cur)?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
-function edrAckView(){ return `<div class="edr-ack"><p><b>에디터를 쓰면 이 저장은 레더(래더)에 등록할 수 없습니다.</b></p><ul class="small"><li>능력·잠재력·나이·포지션·계약·소속·구단 자금 중 하나라도 실제로 바꾸면 그때부터 이 저장에 편집 표시가 붙고, 이 표시는 지울 수 없습니다.</li><li>편집 표시가 붙은 저장은 래더 등록·자동 참가·프런트컵 신청을 할 수 없고, 서버도 거절합니다. 파일·코드로 옮기거나 가져와도 표시는 그대로 따라갑니다.</li><li>이름·구단 이름·색만 바꾸는 것은 편집 표시를 붙이지 않습니다. 난이도를 어려움으로 올리면 에디터는 닫힙니다.</li></ul><div class="row edr-foot"><button class="btn primary" data-a="edrAck">알겠습니다, 에디터 열기</button><button class="btn" data-a="edrClose">닫기</button></div></div>`; }
+function edrAckView(){ return `<div class="edr-ack"><p><b>에디터를 쓰면 이 저장은 래더(래더)에 등록할 수 없습니다.</b></p><ul class="small"><li>능력·잠재력·나이·포지션·계약·소속·구단 자금 중 하나라도 실제로 바꾸면 그때부터 이 저장에 편집 표시가 붙고, 이 표시는 지울 수 없습니다.</li><li>편집 표시가 붙은 저장은 래더 등록·자동 참가·프런트컵 신청을 할 수 없고, 서버도 거절합니다. 파일·코드로 옮기거나 가져와도 표시는 그대로 따라갑니다.</li><li>이름·구단 이름·색만 바꾸는 것은 편집 표시를 붙이지 않습니다. 난이도를 어려움으로 올리면 에디터는 닫힙니다.</li></ul><div class="row edr-foot"><button class="btn primary" data-a="edrAck">알겠습니다, 에디터 열기</button><button class="btn" data-a="edrClose">닫기</button></div></div>`; }
 function edrPView(S){ const p=G.players[S.id]; if(!p)return '<p class="small muted">선수를 찾을 수 없습니다.</p>';
   const K=p.isP?EDR_PK:EDR_BK, rk=K.filter(k=>p.r&&p.r[k]!=null);
   const rat=rk.map(k=>`<label>${esc(EDR_RL[k]||k)}<input data-edr="r.${k}" inputmode="numeric" value="${edrDvS(p.r[k])}" data-o="${edrDvS(p.r[k])}" autocomplete="off"></label>`).join('')+`<label>잠재력<input data-edr="pot" inputmode="numeric" value="${edrDvS(p.pot||20)}" data-o="${edrDvS(p.pot||20)}" autocomplete="off"></label>`;
@@ -67599,7 +67599,7 @@ const PATCH=[
   {id:'2026-12-06-editor',d:'12월 6일',t:'에디터',items:[
     '쉬움·보통 난이도에서만 사용 가능한 에디터가 생겼습니다. 선수 화면의 \'편집\' 버튼으로 이름·나이·던지는 손·치는 손·포지션·능력치·잠재력·사기·부상 회복·연봉·남은 계약 기간을 바꾸고, 다른 구단이나 자유계약으로 바로 옮길 수 있습니다.',
     '설정 › 게임 설정 › 규칙의 \'에디터\'에서 구단 선수들의 능력치를 표 한 장으로 고치고, 구단 이름·색·자금·영입 예산·운영비를 바꿉니다. 바꾼 내용은 모두 편집 기록에 남습니다.',
-    '에디터를 한 번이라도 사용한 저장은 레더에 등록할 수 없습니다(프런트컵 신청도 불가). 이 표시는 지울 수 없고, 저장을 옮기거나 난이도를 바꿔도 남습니다. 이름·구단 이름·색만 바꾸는 것은 해당하지 않습니다.'
+    '에디터를 한 번이라도 사용한 저장은 래더에 등록할 수 없습니다(프런트컵 신청도 불가). 이 표시는 지울 수 없고, 저장을 옮기거나 난이도를 바꿔도 남습니다. 이름·구단 이름·색만 바꾸는 것은 해당하지 않습니다.'
   ]},
   {id:'2026-12-06-tab-style',d:'12월 6일',t:'상위 탭 보기 설정',items:[
     '설정 › 게임 설정 › 표시에 \'상위 탭 보기\'가 생겼습니다. 펼침형은 메뉴 안 화면을 위 탭 한 줄에 모두 나란히 보여 주고, 폴더형은 관련 화면을 ▾ 폴더로 묶어 아래 줄에 폴더 안 화면을 보여 줍니다.',
@@ -73618,7 +73618,7 @@ function ulNickCard(){ const N=ulNet(), p=N.signedIn()?N.player():null, set=ulNi
     <p class="small muted">닉네임을 정하지 않으면 '구단명#4자리 태그'로 보입니다. 순위표·소식·상대 목록에 나오며, 하루에 한 번 바꿀 수 있습니다.</p></section>`; }
 function ulAutoNowCard(){ const U=G&&uld(), ok=FrontOfficeCore.ulManOk(U&&U.ar,Date.now());
   return `<section class="card"><h2 class="sec">지금 덱으로 다시 등록</h2><p class="small">자동 갱신을 기다리지 않고 지금 1군을 바로 올립니다. 언제든 다시 올릴 수 있습니다.</p>
-    <div class="btns"><button class="btn small primary" data-a="ulAutoNow"${ULA.busy||!ok||(G&&G.unemp)||ulEdited()?' disabled':''}>${ulEdited()?'에디터를 사용한 저장은 레더에 등록할 수 없습니다':ok?'지금 덱으로 다시 등록':'오늘은 이미 다시 등록했습니다'}</button><button class="btn small" data-a="go" data-v="uld:deck">래더 › 덱 보기</button></div>
+    <div class="btns"><button class="btn small primary" data-a="ulAutoNow"${ULA.busy||!ok||(G&&G.unemp)||ulEdited()?' disabled':''}>${ulEdited()?'에디터를 사용한 저장은 래더에 등록할 수 없습니다':ok?'지금 덱으로 다시 등록':'오늘은 이미 다시 등록했습니다'}</button><button class="btn small" data-a="go" data-v="uld:deck">래더 › 덱 보기</button></div>
     <p class="small muted">서버에 있는 래더 기록 전부(닉네임·덱·시즌 기록)를 지우려면 래더 › 순위의 '서버 기록 지우기'를 씁니다. 처리 방침: 개인정보 처리방침의 '래더 자동 참가'.</p></section>`; }
 Object.assign(A,{
   async ulAutoSet(v){ if(ULA.busy)return; const on=v==='1'; if(on===ulAutoOn())return;

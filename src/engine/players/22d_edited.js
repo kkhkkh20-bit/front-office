@@ -13,7 +13,7 @@ function markEdited(kind,g){ g=g||G; if(!g||typeof g!=='object')return null; con
   if(!e||typeof e!=='object'||Array.isArray(e)){ const was=!!e; e={d:Number.isFinite(g.day)?g.day:0,y:Number.isFinite(g.year)?g.year:0,k:was?['legacy']:[],n:was?1:0}; g.edited=e; }
   if(!Array.isArray(e.k))e.k=[]; if(!e.k.includes(k))e.k.push(k); e.n=(e.n|0)+1; return e; }
 function isEdited(g){ g=g===undefined?G:g; return !!(g&&g.edited); }
-const EDITED_MSG='에디터를 사용한 저장은 레더에 등록할 수 없습니다. 이 저장은 능력·계약·명단을 바꾼 편집 기록(또는 게임 밖에서 고친 저장 파일)이 있어 래더 등록과 프런트컵 신청을 할 수 없습니다. 서버 순위·기록에도 올라가지 않습니다. 이 기기에서의 플레이는 그대로 할 수 있습니다.';
+const EDITED_MSG='에디터를 사용한 저장은 래더에 등록할 수 없습니다. 이 저장은 능력·계약·명단을 바꾼 편집 기록(또는 게임 밖에서 고친 저장 파일)이 있어 래더 등록과 프런트컵 신청을 할 수 없습니다. 서버 순위·기록에도 올라가지 않습니다. 이 기기에서의 플레이는 그대로 할 수 있습니다.';
 /* 래더·대회·서버 기록을 막을 이유(편집 안 한 저장은 빈 문자열) */
 function editedBlock(g){ return isEdited(g)?EDITED_MSG:''; }
 

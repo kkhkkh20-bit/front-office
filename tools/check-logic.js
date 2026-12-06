@@ -15949,7 +15949,7 @@ T('[12-06e 에디터] 첫 편집에 영구 표시(G.edited)와 기록(G.editLog)
   ok(edrPlayer(p.id,{r:{[k]:p.r[k]}}).n===0&&G.edited.n===1,'바뀐 값이 없는데 횟수가 늘어남');
   G.cfg=G.cfg||{}; G.cfg.hard=true; G.cfg.hardOnY=G.year; ok(isEdited()&&editedBlock()===EDITED_MSG,'난이도를 올리니 표시가 사라짐'); ok(edrWhy()!=='','어려움으로 올렸는데 에디터가 열림');
   rdgStamp(G); G=JSON.parse(JSON.stringify(G)); worldReset(); migrateDraft(); ok(isEdited()&&G.edited.n===1&&G.edited.d===d0&&G.editLog.length===2,'저장·불러오기 뒤 표시·기록이 사라짐');
-  ok(EDITED_MSG.startsWith('에디터를 사용한 저장은 레더에 등록할 수 없습니다'),'막는 이유 문장');
+  ok(EDITED_MSG.startsWith('에디터를 사용한 저장은 래더에 등록할 수 없습니다'),'막는 이유 문장');
   { const src=String(edrPlayer)+String(edrTeam)+String(edrMove)+String(edrGrid)+String(edrCommit)+String(edrLog); ok(!/delete G\\.edited|edited=(false|null|undefined)|editLog=\\[\\]/.test(src),'편집 표시·기록을 지우는 길이 있음'); }
   const old=JSON.parse(JSON.stringify(G)); delete old.edited; delete old.editLog; ok(!isEdited(old),'예전 저장(표시 없음)이 편집됨'); });
 T('[12-06e 에디터] 편집된 저장은 래더 직접·자동 등록과 서버 검사(cupAnomaly)에서 거절되고, 화면 등록 버튼은 이유와 함께 꺼진다',()=>{ fresh(); const U=uld(); const e=cupEntryNow({}); ok(e,'준비 실패: 덱'); const p=playersOf(G.user).find(q=>q.isP);

@@ -45,7 +45,7 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
    /* ladder: register button disabled with the reason */
    await page.evaluate(()=>{ A.go('uld:lobby'); }); await page.waitForTimeout(300);
    const lad=await page.evaluate(()=>{ const b=document.querySelector('[data-a="ulReg"]'); return b?{dis:b.disabled,why:(document.querySelector('.ul-edited')||{}).textContent||''}:null; });
-   if(lad){ assert.equal(lad.dis,true,'ladder register button enabled on an edited save'); assert.match(lad.why,/에디터를 사용한 저장은 레더에 등록할 수 없습니다/); await shot('ladder'); }
+   if(lad){ assert.equal(lad.dis,true,'ladder register button enabled on an edited save'); assert.match(lad.why,/에디터를 사용한 저장은 래더에 등록할 수 없습니다/); await shot('ladder'); }
    /* 어려움: no '편집' button, settings card shows the reason only */
    await page.evaluate(id=>{ G.cfg.hard=true; UI.sheet=id; renderSheet(); },pid); await page.waitForTimeout(100);
    assert.equal(await page.locator('#sheet .edr-b').count(),0,'편집 button on 어려움');
