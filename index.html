@@ -8409,6 +8409,10 @@ html:has(.inbox-workspace),body:has(.inbox-workspace){height:100%;overflow:hidde
  .ov-club-card .ov-public-roster>h3{font-size:16px}
  .ov-club-card .ov-roster-table thead th{position:static}
 }
+/* Team ability polygon (owner 12-06, teamRadarH in 35_club.js) */
+.trad{min-width:0}.trad svg.radar{width:100%;max-width:280px;max-height:220px;display:block;margin:0 auto}.trad-k{margin:2px 0 0;text-align:center;font-size:12px;color:var(--muted);overflow-wrap:anywhere}.trad-k i{font-style:normal;margin-left:6px}
+@media(min-width:1100px){.fxc-form .trad{flex:1 1 0!important;min-height:0;display:flex;align-items:center;gap:4px}.fxc-form .trad svg.radar{flex:1 1 auto;min-width:0;width:auto;height:100%;max-height:none}.fxc-form .trad-k{flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left}.fxc-form .trad-k .lg{margin-left:0}.fxc-form .trad-k i{margin:0}}
+.trad-cmp{margin:4px 0}.trad-cmp summary{cursor:pointer;font-size:12px;color:var(--muted)}
 /* One full club page for every club (owner 12-03, 16h_club_page.js): shell header shows the club, the shell's second row is the
    club's top tab bar (PC); phones get the same head + tab bar at the top of the page. Tabs other than 구단 정보 fill the page and
    scroll inside their own region on PC (no page scroll). */
@@ -18304,6 +18308,19 @@ function teamRating(tid){
   const sp=avg(d.sp.map(spV))*(Math.min(5,d.sp.length)/5), pen=avg(d.pen.map(penV));
   return off*.4+(sp*.65+pen*.35)*.45+def*.15;
 }
+/* Team ability polygon (owner 12-06, read-only UI data): six axes from the same 1군 depth teamRating uses (lineup, rotation, bullpen).
+   Raw axis = mean of the depth group (hitters scaled by lineup fill like teamRating); each axis is z-scored across league clubs and mapped
+   to 50+10z clamped 20-80, so the league average sits at 50. No RNG, no state writes; memoized once per screen draw (viewMemo). */
+const TRAD_AX=['타격','장타','주루','수비','선발','불펜'];
+function teamRadarRaw(tid){ const d=depth(tid), H=d.start, hf=Math.min(9,H.length)/9, m=f=>avg(H.map(f))*hf;
+  return [m(p=>p.r.con*.6+p.r.eye*.4),m(p=>p.r.pow),m(p=>p.r.spd),avg(FIELD.filter(k=>d.ln[k]).map(k=>defAt(d.ln[k],k))),avg(d.sp.map(spV))*(Math.min(5,d.sp.length)/5),avg(d.pen.map(penV))]; }
+function teamRadar0(){ const T=(G.teams||[]).map(t=>[t.id,teamRadarRaw(t.id)]), by={}, lg=[];
+  for(const [tid] of T)by[tid]=[];
+  TRAD_AX.forEach((_,i)=>{ const xs=T.map(x=>x[1][i]), mu=avg(xs), sd=Math.sqrt(avg(xs.map(x=>(x-mu)*(x-mu))))||1;
+    for(const [tid,r] of T)by[tid][i]=Math.round(clamp(50+10*(r[i]-mu)/sd,20,80));
+    lg[i]=Math.round(avg(T.map(([tid])=>by[tid][i]))*10)/10; });
+  return {ax:TRAD_AX.slice(),by,lg}; }
+function teamRadar(){ return viewMemo('trad:'+G.day+':'+G.year,teamRadar0); }
 
 /* ===== 세부 수비 능력(2026-11-17): 수비 범위·송구(어깨)·포구 =====
    - 종합 수비(p.r.def)는 그대로 두고, 선수마다 세 가지 세부 능력의 '모양'(종합 대비 얼마나 높고 낮은지)을 따로 가진다.
@@ -52916,7 +52933,7 @@ function radarSVG(ax,showFut,big,rgLab,ex){ /* lab: 추정 선수는 꼭짓점 �
     <polygon points="${rg(63)}" fill="none" stroke="#e8edf2" stroke-opacity=".55" stroke-dasharray="3 3" stroke-width="1.2"/>
     ${showFut?`<polygon points="${pl(2)}" fill="none" stroke="#ffd85a" stroke-dasharray="5 3" stroke-width="1.8"/>`:''}
     <polygon points="${pl(1)}" fill="rgba(255,255,255,.3)" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"/>${dots}${L}</svg>`; }
-  const lab=ax.map((a,i)=>{ const [x,y]=pt(i,92); const anc=Math.abs(x-cx)<8?'middle':x>cx?'start':'end'; return `<text x="${x.toFixed(1)}" y="${(y+4).toFixed(1)}" text-anchor="${anc}" class="rd-l">${a[0]} <tspan fill="${rcol(Math.round(a[1]))}" font-weight="800">${dvG(a[1],ex)}</tspan></text>`; }).join('');
+  const lab=ax.map((a,i)=>{ const [x,y]=pt(i,92); const anc=Math.abs(x-cx)<8?'middle':x>cx?'start':'end'; return `<text x="${x.toFixed(1)}" y="${(y+4).toFixed(1)}" text-anchor="${anc}" class="rd-l">${a[0]} <tspan fill="${rcol(Math.round(a[1]))}" font-weight="800">${a[3]!=null?esc(a[3]):dvG(a[1],ex)}</tspan></text>`; }).join('');
   return `<svg class="radar" viewBox="-30 0 280 208" role="img" aria-label="능력치 레이더">
     ${[35,50,65,80].map(v=>`<polygon points="${ring(v)}" fill="none" stroke="${v===50?'#55606e':'#2a333e'}" stroke-dasharray="${v===50?'3 3':''}"/>`).join('')}
     ${ax.map((_,i)=>{ const [x,y]=pt(i,80); return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#2a333e"/>`; }).join('')}
@@ -54778,7 +54795,7 @@ function ibdForm(tid,title){ const d=depth(tid), ord=new Map(orderList(d.start,t
 /* 상대 구단 요약: 순위·전적·최근 흐름·팀 기록 순위·맞대결 */
 function ibdOpp(tid,label){ const T=teamStats(G.year), me=T.find(x=>x.tid===tid), l10=l10Of(tid), h=h2hOf(G.user,tid), rk=ibdRank(tid);
   const nx=nextGames(200).filter(x=>x.op===tid).slice(0,3) /* whole remaining schedule (Codex long play 12-02: a meeting after the next 40 games showed as none) */, gp=me&&me.g>0;
-  return ibdSec(`${label} <em>${badge(tid,14)} ${esc(tshort(tid))}</em>`,`${ibdRow('순위',rk?(standOrder().live?rk+'위':`지난 시즌 ${rk}위`)+' · '+ibdRec(tid):ibdRec(tid))}${ibdRow('최근 10경기',l10.n?`${l10.w}승 ${l10.l}패${l10.t?' '+l10.t+'무':''}`:'경기 전')}${gp?ibdRow('팀 OPS',`${fmt3(me.ops)} (${rankIn(T,tid,'ops')}위)`)+ibdRow('팀 평균자책점',`${me.era.toFixed(2)} (${rankIn(T,tid,'era',true)}위)`)+ibdRow('홈런',`${me.hr}개 (${rankIn(T,tid,'hr')}위)`):''}${ibdRow('올해 맞대결',h.w+h.l+h.t?`우리 ${h.w}승 ${h.l}패${h.t?' '+h.t+'무':''}`:'아직 없음')}${ibdRow('다음 맞대결',nx.length?nx.map(x=>dmd(x.d)+(x.home?'(홈)':'(원정)')).join(', '):'일정 없음')}${label==='다음 상대'?bondRivRow(tid):''}<button class="btn small" data-a="lteam" data-v="${tid}">구단 선수단 보기 ›</button>`); }
+  return ibdSec(`${label} <em>${badge(tid,14)} ${esc(tshort(tid))}</em>`,`${ibdRow('순위',rk?(standOrder().live?rk+'위':`지난 시즌 ${rk}위`)+' · '+ibdRec(tid):ibdRec(tid))}${ibdRow('최근 10경기',l10.n?`${l10.w}승 ${l10.l}패${l10.t?' '+l10.t+'무':''}`:'경기 전')}${gp?ibdRow('팀 OPS',`${fmt3(me.ops)} (${rankIn(T,tid,'ops')}위)`)+ibdRow('팀 평균자책점',`${me.era.toFixed(2)} (${rankIn(T,tid,'era',true)}위)`)+ibdRow('홈런',`${me.hr}개 (${rankIn(T,tid,'hr')}위)`):''}${ibdRow('올해 맞대결',h.w+h.l+h.t?`우리 ${h.w}승 ${h.l}패${h.t?' '+h.t+'무':''}`:'아직 없음')}${ibdRow('다음 맞대결',nx.length?nx.map(x=>dmd(x.d)+(x.home?'(홈)':'(원정)')).join(', '):'일정 없음')}${label==='다음 상대'?bondRivRow(tid):''}${tid!==G.user&&!G.unemp?`<details class="trad-cmp"><summary>우리 팀과 전력 비교</summary>${teamRadarH(tid,G.user)}</details>`:''}<button class="btn small" data-a="lteam" data-v="${tid}">구단 선수단 보기 ›</button>`); }
 function ibdStand(){ const {order}=standOrder(); if(!order||!order.length)return ''; const top=order[0], gb=x=>((top.w-x.w)+(x.l-top.l))/2;
   return ibdSec('순위',`<table class="ibd-t ibd-st"><thead><tr><th></th><th>구단</th><th>승</th><th>패</th><th>무</th><th>승차</th><th>최근 10</th></tr></thead><tbody>${order.map((x,i)=>{ const t=x.tid??x, r=x.w!=null?x:(G.sea.rec[t]||{w:0,l:0}), L=l10Of(t);
     return `<tr class="${t===G.user?'me':''}${i===4?' cut':''}"><td>${i+1}</td><td>${badge(t,14)} ${esc(tnick(t))}</td><td>${r.w}</td><td>${r.l}</td><td>${r.t||0}</td><td>${i?gb(r).toFixed(1):'-'}</td><td>${L.n?L.w+'-'+L.l:'-'}</td></tr>`; }).join('')}</tbody></table>`,'ibd-wide'); }
@@ -58559,6 +58576,10 @@ function teamProfile(tid){ const t=team(tid);if(!t)return '<p>구단을 찾을 �
   return `${clubPageHeadH()}<section class="club-profile ws-own" data-club-id="${tid}" aria-label="${esc(tname(tid))} 공개 구단 정보"><div class="club-profile-body${tab==='chron'?' archive-body':tab==='roster'||tab==='lineup'?' roster-body':''}" tabindex="0" role="region" aria-label="${esc(CLUB_PROFILE_TABS.find(x=>x[0]===tab)?.[1]||'구단 정보')}">${body}</div></section>`; }
 function clubView(){ return subTabs('club')+clubBody(curSub('club')); }
 /* PC(FM '구단 정보' 배치): 구단 기본 정보·시설·재정·선발 명단·구장·주요 인물·인물·명예의 전당·유니폼·경기 일정. 모두 지금 게임 데이터(없는 값은 지어내지 않음) */
+/* Team ability polygon (owner 12-06): six league-relative axes (teamRadar, 03_depth) on the player radar (radarSVG). vs: compare club id; else the league average is the dashed polygon */
+function teamRadarH(tid,vs){ let R=null; try{ R=teamRadar(); }catch(e){} const v=R&&R.by[tid], w=R&&(vs!=null?R.by[vs]:R.lg); if(!v||!w)return '<p class="fx-none">정보 없음</p>';
+  const ax=R.ax.map((l,i)=>[l,v[i],w[i],String(v[i])]);
+  return `<div class="dradar trad">${radarSVG(ax,true,false,null,true)}<div class="trad-k"><span class="lg" style="background:var(--acc)"></span>${esc(tnick(tid))}<span class="lg" style="background:#e6b93b"></span>${vs!=null?esc(tnick(vs)):'리그 평균'}(점선)<i>50 = 리그 평균</i></div></div>`; }
 function clubFm(tid0,noOwn){ const tid=tid0??G.user; if(tid===G.user&&!G.unemp)return clubFm0(tid); /* other clubs: reading keeps every lazy WAR memo (p.pw) untouched, like the public profile reads */
   return pwKeep(()=>clubFm0(tid,noOwn)); }
 /* Reading another club must not write the lazy per-season WAR memo (p.pw, warPub): run fn and put every player's memo back */
@@ -58574,7 +58595,7 @@ function clubFm0(tid0,noOwn){ const tid=tid0??G.user, mine=tid===G.user&&!G.unem
   const fac=fxBox('fxc-fac',fxHead('훈련 시설',FAC[facLv(tid)]?FAC[facLv(tid)].l:''),FACK.map(k=>`<div class="fx-fac"><span>${FACI[k].l}</span>${stars(facLvK(tid,k))}<i>${esc(FACI[k].lv[facLvK(tid,k)]||'')}</i></div>`).join('')+`<div class="fx-fac"><span>구단 버스</span><em></em><i>${BUS[busLv(tid)]?BUS[busLv(tid)].l:'-'}</i></div>`,fb('go','club:inv','시설 투자'));
   const ci=capInfo(tid), mo=v=>`<span class="${v<0?'neg':''}">${v<0?'-'+money(-v):money(v)}</span>`;
   const fin=mine?(b=>fxBox('fxc-fin',fxHead('재정',`${sponSeason()}년 예상`),F('보유 현금',mo(t.cash))+F('예상 수입',mo(b.I))+F('예상 지출',mo(b.E))+F('모기업 지원',mo(b.support))+F('연말 예상 현금',mo(b.endCash))+F('예산 여유',mo(b.roomGoal))+F('연봉(샐러리캡 기준)',`${money(ci.pay)} / ${money(ci.cap)}`),fb('go','club:fin','재정')))(budget()):(()=>{ const L=clubProfileFinances(tid), f=L[0]&&L[0].fin, tot=a=>sum((a||[]).map(x=>x[1])); return fxBox('fxc-fin',fxHead('재정',f?`${L[0].y}년 결산 공개분`:'공개 자료'),F('공개 연봉 총액',`${money(ci.pay)} / ${money(ci.cap)}`)+F('홈 평균 관중',A.n?Math.round(A.sum/A.n).toLocaleString('ko-KR')+'명':'-')+F('훈련 시설 등급',FAC[facLv(tid)]?FAC[facLv(tid)].l:'-')+(f?F('결산 수입',mo(tot(f.inc)))+F('결산 지출',mo(tot(f.exp)))+(Number.isFinite(f.net)?F('결산 손익',mo(f.net)):''):'')+'<p class="fx-none">예상 수입·지출·예산은 구단 내부 자료라 보이지 않습니다.</p>'); })();
-  const form=fxBox('fxc-form',fxHead('선발 명단'),ibdForm(tid,''),mine?fb('go','roster:depth','전력 구성'):ob('chTab','depth','전력 구성'));
+  const ft=inTabs('clubform',[['form','선발 명단'],['radar','전력 다각형']],'form'), form=fxBox('fxc-form',ft.bar,ft.cur==='radar'?teamRadarH(tid):ibdForm(tid,''),mine?fb('go','roster:depth','전력 구성'):ob('chTab','depth','전력 구성'));
   const S=stadOf(tid), cap=stadCap(tid), D=stadDim(tid);
   const stad=fxBox('fxc-stad',fxHead(esc(stadName(tid)),`${stadBuilt(tid)}년 개장 · ${Math.max(0,G.year-stadBuilt(tid))}년째`),`<div class="fx-pic">${stadIsoPic(tid)}</div><div class="fx-facts">${F('수용 인원',cap.toLocaleString('ko-KR')+'석')}${F('좌석 점유율',A.n?Math.round(A.sum/A.n/cap*100)+'%':'-')}${F('매진',`${A.so||0}회`)}${F('담장(좌·중·우)',`${D.lf}·${D.cf}·${D.rf}m`)}${F('티켓 가격',PRICE[S.price].l)}${F('올해 홈경기',`${A.n||0}경기`)}</div>`,fb('go','club:stad','구장'));
   /* 주요 인물: 감독·주장·핵심 선수(우리 선수 중 종합 최고)·유망주(23세 이하 잠재력 최고) */
@@ -58628,7 +58649,7 @@ function clubBody(s){
         const it=inTabs('setg',[['run','진행'],['rule','경기·규칙'],['view','표시']],'run');
         return wrap(`<div class="setc">${{run,rule,view}[it.cur]}</div>`,'set-tabs',it.bar); }
       return wrap(col('진행',run)+col('경기·규칙',rule)+col('표시·구단 이름',view)); },
-    setsave:()=>H0.set('save'), setuld:()=>H0.set('uld'), setinfo:()=>H0.set('info')}; if(s==='info')return fmOn()?clubFm():ownershipCard(G.user)+prestigeCard()+clubLoreView(G.user)+csec('구단 인물',figColsBlock(G.user))+csec('구단 레전드',legendsBlock(G.user,!G.unemp))+csec('우승 트로피 진열장',trophyCase(G.user))+(uniRow(G.user)?csec('유니폼',uniRow(G.user)):'')+H0.stad(); /* 구단 정보: 하위 메뉴로 따로(사용자 11-08). 휴대폰은 FM 배치 대신 카드로 */
+    setsave:()=>H0.set('save'), setuld:()=>H0.set('uld'), setinfo:()=>H0.set('info')}; if(s==='info')return fmOn()?clubFm():ownershipCard(G.user)+prestigeCard()+(G.unemp?'':csec('전력 다각형',teamRadarH(G.user)))+clubLoreView(G.user)+csec('구단 인물',figColsBlock(G.user))+csec('구단 레전드',legendsBlock(G.user,!G.unemp))+csec('우승 트로피 진열장',trophyCase(G.user))+(uniRow(G.user)?csec('유니폼',uniRow(G.user)):'')+H0.stad(); /* 구단 정보: 하위 메뉴로 따로(사용자 11-08). 휴대폰은 FM 배치 대신 카드로 */
   const h=mergedBody('club',s,H0);
   return h;
 }
@@ -67403,6 +67424,10 @@ Object.assign(A,{
    - 게임 화면에 들어왔을 때 아직 안 본 패치가 있으면 한 번 띄운다(본 기록은 이 기기의 브라우저에만 남는다).
    - 처음 화면과 게임 설정에서 언제든 다시 볼 수 있다 */
 const PATCH=[
+  {id:'2026-12-06-team-radar',d:'12월 6일',t:'구단 전력 다각형',items:[
+    '구단 정보에 \'전력 다각형\'이 생겼습니다(PC는 선발 명단 칸의 탭). 1군 주전·선발진·불펜 기준으로 타격·장타·주루·수비·선발·불펜 여섯 가지를 리그 안에서 비교해 보여 주고, 점선은 리그 평균(50)입니다. 다른 구단 정보에서도 볼 수 있습니다.',
+    '경기 전 상대 정보에서 \'우리 팀과 전력 비교\'를 펼치면 상대와 우리 팀 다각형을 겹쳐 볼 수 있습니다.'
+  ]},
   {id:'2026-12-06-tab-style',d:'12월 6일',t:'상위 탭 보기 설정',items:[
     '설정 › 게임 설정 › 표시에 \'상위 탭 보기\'가 생겼습니다. 펼침형은 메뉴 안 화면을 위 탭 한 줄에 모두 나란히 보여 주고, 폴더형은 관련 화면을 ▾ 폴더로 묶어 아래 줄에 폴더 안 화면을 보여 줍니다.',
     '기본은 PC 펼침형, 휴대폰 폴더형입니다. 바꾸면 바로 적용되고 이 기기에만 저장됩니다.'

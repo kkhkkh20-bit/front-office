@@ -15936,6 +15936,13 @@ T('[12-06r 외국인 구단 지정 영구결번] AI도 같은 외국인 기준�
 T('[카페 12-06 50-50 클럽] 홈런·도루 모두 50 이상이면 50-50, 60이면 60-60, 70이면 70-70 기록을 남기고 40-40을 겹쳐 남기지 않는다',()=>{ fresh(); const y=G.year; const bs=Object.values(G.players).filter(p=>p.team!=null&&!p.isP).slice(0,4); const set=(p,hr,sb)=>{ p.hist=(p.hist||[]).filter(h=>h.y!==y); p.hist.push({y,lvl:'1군',t:p.team,g:140,pa:600,ab:520,h:170,d:30,tr:3,hr,rbi:120,bb:60,so:90,sb,cs:5}); };
   set(bs[0],71,70); set(bs[1],55,52); set(bs[2],45,41); set(bs[3],63,61); const n0=(G.feats||[]).length; featSeason(y); const F=(G.feats||[]).slice(n0); const of=p=>pFeats(p).filter(x=>x.y===y).map(x=>x.k);
   ok(of(bs[0]).includes('s7070')&&!of(bs[0]).includes('s4040'),'71-70은 70-70 '+JSON.stringify(of(bs[0]))); ok(of(bs[1]).includes('s5050'),'55-52는 50-50 '+JSON.stringify(of(bs[1]))); ok(of(bs[2]).includes('s4040'),'45-41은 40-40'); ok(of(bs[3]).includes('s6060'),'63-61은 60-60'); });
+T('[12-06u 팀 다각형] 구단 전력 다각형: 6개 축 값이 20~80, 리그 평균은 50 근처, 읽기만 한다',()=>{ fresh(); const before=JSON.stringify(G); const R=teamRadar();
+  ok(R.ax.length===6&&R.ax.join(',')==='타격,장타,주루,수비,선발,불펜','축 '+R.ax.join(','));
+  for(const t of G.teams){ const v=R.by[t.id]; ok(v&&v.length===6&&v.every(x=>Number.isInteger(x)&&x>=20&&x<=80),'범위 밖 '+t.id+' '+JSON.stringify(v)); }
+  ok(R.lg.length===6&&R.lg.every(x=>Math.abs(x-50)<=3),'리그 평균이 가운데가 아님 '+JSON.stringify(R.lg));
+  ok(G.teams.some(t=>R.by[t.id].some(x=>x!==50)),'모든 구단이 같은 값');
+  ok(JSON.stringify(G)===before,'다각형 계산이 게임 상태를 바꿈');
+  { const pn=__src1122c('src/ui/media/75_patch_notes.js'), i=pn.indexOf("id:'2026-12-06-team-radar'"); ok(i>0&&i<pn.indexOf("id:'2026-12-06-tab-style'"),'패치 노트가 맨 위에 없음'); } });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
