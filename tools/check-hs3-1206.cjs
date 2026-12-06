@@ -33,7 +33,7 @@ const {chromium}=require('playwright'),{startHtmlServer}=require('./lib/ui-serve
    assert.equal(await page.locator('[data-a="hsMon"]').count()>=1,true,'month advance button');
    assert.ok(await page.locator('[data-a="hsdGo"][data-v="sq"]').count()>=1,'우리 학교 shortcut');
    await fit('intake-choice');
-   for(let i=0;i<11;i++)await page.locator('button[data-a="hsiPick"]:not(.primary)').first().click();
+   for(let i=0;i<11;i++){ await page.locator('button[data-a="hsiPick"]:not(.primary)').first().click(); await page.waitForTimeout(450); } /* merge 12-06: taps 0.45 s apart; the rapid-tap guard (41_guard_boot) drops a different button within 0.4 s / 30 px of the last tap after a redraw, which hit this loop at 390px once the list scrolled */
    assert.equal(await page.evaluate(()=>hsiQI().pk.length),11,'picked 11');
    await page.locator('button[data-a="hsiOk"]').click();
    assert.equal(await page.evaluate(()=>hsiNamed(G.hsDir.n,G.year).length),11,'11 admitted');
