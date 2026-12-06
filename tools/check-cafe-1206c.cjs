@@ -59,6 +59,22 @@ const SHOTS=process.env.SHOTS||'';
   +st.offOp<1&&+st.onOp===1?good(w+' unselected dimmed while selecting ('+st.offOp+')'):bad(w+' dim '+st.offOp+'/'+st.onOp);
   (await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))?good(w+' cleanup no horizontal overflow'):bad(w+' cleanup horizontal overflow');
   if(SHOTS&&(w===1600||w===390)){ await p.evaluate(()=>{const c=document.querySelector('.trimc .tgrid .tcard.on');c&&c.scrollIntoView({block:'center'});}); await p.waitForTimeout(150); await p.screenshot({path:path.join(SHOTS,`cleanup-selected-${w}.png`)}); }
+  /* 3: 2군 주전 기용 요청 count (used/limit from FUTREQ_MAX), period, full list stays enabled */
+  if(w===1600||w===390){
+   await p.evaluate(()=>{A.trimClose();G.day=G.cal.open+20;const L=playersOf(G.user).filter(q=>!q.e1&&!q.prospect&&!q.ys&&futReqAvailable(q)&&!cpIds(G.user).includes(q.id));for(const q of L){ if(futReqList(G.user).length>=FUTREQ_MAX-1)break; q.futReq={until:G.day+FUTREQ_DAYS-5,d:G.day-5,tid:G.user,up:q.upDay??null,seq:q.id}; } render();});
+   const m=await p.evaluate(()=>{const q=playersOf(G.user).find(x=>!x.e1&&!x.prospect&&!x.ys&&futReqAvailable(x)&&!x.futReq&&!cpIds(G.user).includes(x.id));A.meetOpen('pl:'+q.id);return q.id;}); await p.waitForTimeout(400);
+   const t=await p.evaluate(()=>document.body.innerText);
+   const want=`2군 주전 기용 요청 (${await p.evaluate(()=>futReqList(G.user).length)}/${await p.evaluate(()=>FUTREQ_MAX)})`;
+   t.includes(want)&&/6주\(/.test(t)?good(w+' meeting shows '+want+' and the period'):bad(w+' meeting option text missing '+want);
+   if(SHOTS)await p.screenshot({path:path.join(SHOTS,`futreq-meeting-${w}.png`)});
+   await p.evaluate(m=>{UI.meet=null;const q=playersOf(G.user).find(x=>!x.e1&&!x.prospect&&!x.ys&&futReqAvailable(x)&&!x.futReq&&!cpIds(G.user).includes(x.id)&&x.id!==m);q.futReq={until:G.day+FUTREQ_DAYS,d:G.day,tid:G.user,up:q.upDay??null,seq:9e9};A.meetOpen('pl:'+m);},m); await p.waitForTimeout(400);
+   const full=await p.evaluate(()=>{const b=[...document.querySelectorAll('button')].find(x=>/2군 주전 기용 요청 \(/.test(x.textContent));return b?{t:b.textContent,dis:b.disabled}:null;});
+   full&&!full.dis&&/모두 쓰는 중/.test(full.t+await p.evaluate(()=>document.body.innerText))?good(w+' full: option enabled and explains the limit'):bad(w+' full option '+JSON.stringify(full));
+   await p.evaluate(()=>{UI.meet=null;UI.it=UI.it||{};UI.it.roster='depth';A.tab('roster');}); await p.waitForTimeout(500);
+   const bx=await p.evaluate(()=>{const b=document.querySelector('.frq-box');if(b)b.scrollIntoView({block:'center'});return b?b.innerText:null;});
+   bx&&bx.includes('/'+(await p.evaluate(()=>FUTREQ_MAX))+')')&&/일 남음/.test(bx)?good(w+' 2군 card lists active requests'):bad(w+' 2군 request box '+bx);
+   (await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))?good(w+' 2군 card no horizontal overflow'):bad(w+' 2군 card overflow');
+   if(SHOTS)await p.screenshot({path:path.join(SHOTS,`futreq-farm-${w}.png`)}); }
   await done(o); }
  await browser.close();
  console.log(fails?'FAIL '+fails:'PASS cafe-1206c');process.exit(fails?1:0);
