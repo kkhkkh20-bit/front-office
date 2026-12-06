@@ -8838,6 +8838,13 @@ nav.subtabs.dfocus-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;o
 .cosm-t th.num,.cosm-t td.num,.cosm-pvt th.num,.cosm-pvt td.num{text-align:right;white-space:nowrap}
 .cosm-t td:nth-child(2){width:40%}
 .cosm-pvt td:nth-child(3){width:60%}
+
+.cosm-bf{margin:6px 0;padding:6px 8px;border:1px solid var(--line,#2a3540);border-radius:8px;min-width:0}
+.cosm-bf .row{gap:6px 8px;flex-wrap:wrap;align-items:center}
+.cosm-bf-l{max-height:132px;overflow-y:auto;margin:6px 0;display:grid;gap:4px;min-width:0}
+.cosm-bf-r{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:center;min-width:0}
+.cosm-bf-r span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cosm-bf-r select{min-width:0;max-width:100%;min-height:30px;padding:2px 6px;border:1px solid var(--line,#2a3540);border-radius:6px;background:var(--bg,#0f151b);color:var(--ink,#e2e8ed);font-size:13px}
 /* 타구 분석 · 2차 수비 (11-26, src/ui/players/39c_bip_view.js) */
 .bx-tab .bx-facts{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px;margin:6px 0 10px}
 .bx-tab .bx-facts>div{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:4px 8px;min-width:0}
@@ -31610,6 +31617,8 @@ function rfReset(){ G.recF=[{...RF_DEF}]; }
 function rfPosOk(e,pos){ if(!pos||pos==='all')return true; if(pos==='SP'||pos==='RP')return !!e.P&&((e.ro==='SP')===(pos==='SP')); if(e.P)return false; const p=e.ps;
   return pos==='C'?p==='C':pos==='IF'?['2B','3B','SS'].includes(p):pos==='OF'?['LF','CF','RF'].includes(p):pos==='1B'?['1B','DH'].includes(p):p===pos; }
 function rfRowsAll(){ const M=new Map(); for(const e of [...((G.wps&&G.wps.L)||[]),...(typeof ovrAll==='function'?ovrAll():[])])if(e&&!e.ret&&!e.out&&e.lg&&WK.reg[e.lg])M.set(String(e.i),e); return [...M.values()]; }
+/* Agent-market candidate the player's side would turn away at once (same predicate as the negotiation refusal card: foListErr + foRefuseKind). Returns the reason text or ''. Read-only. */
+function rfAgentClosed(p){ let e=''; try{ e=foListErr(p); }catch(x){} return e&&foRefuseKind(e)?e:''; }
 function rfCovered(lg){ try{ return !!sbLgScout(lg); }catch(x){ return false; } }
 function rfMatch(f,e){ if(!f||!e)return false; if(f.lg&&f.lg!=='all'&&e.lg!==f.lg)return false; if(!rfPosOk(e,f.pos))return false; if(f.age&&f.age<99&&!(e.a<=f.age))return false;
   if(f.open){ let why='x'; try{ why=ovqRosterWhy(e); }catch(x){} if(why)return false; }
@@ -40208,6 +40217,8 @@ function foListErr0(q){ const a0=q.ask; q.ask=MIN_SAL; const e=foreignCheck(G.us
 /* 아시아쿼터 후보는 아시아쿼터 자리가 막혀도 일반 외국인 슬롯이 비어 있으면 협상할 수 있다(카페 11-21) */
 function foYBOk(q){ return !!(q&&q.foreign==='아시아'&&q.team==null)&&!fAsYB(q,()=>foListErr0(q)); }
 function foListErr(q){ const e=foListErr0(q); return e&&foYBOk(q)?'':e; }
+/* Refusal kind (kor/ct/win/chg/unk) of a negotiation error text; '' = a club-side block we can fix. Shared by the negotiation card and the scout list filter (cafe 12-06b). */
+function foRefuseKind(e){ e=e||''; return /한국행을 생각하지 않/.test(e)?'kor':/보장 계약|계약 해제|바이아웃|무상 방출/.test(e)?'ct':/검토 기간이 아닙니다|검토 기한/.test(e)?'win':/소속이 바뀌|계약이 바뀌|기회가 끝/.test(e)?'chg':/확인할 수 없어/.test(e)?'unk':''; }
 /* 경쟁 구단 제안(가장 강한 순) */
 /* 경쟁 구단 제시액: 관심 구단이 많을수록 값이 오른다(실제 KBO: S급 신규 외국인은 대부분 상한 100만 달러 근처). 3주 넘게 지켜본 구단(우리·AI 같은 규칙, 사용자 11-17 관찰 소문)도 관심 구단으로 센다. 예전: 우리가 관찰만 하면 한 곳 더 */
 function foRivals(q){ const cap=foCap(q); let T=foRivalTeams(q), R=[]; const Wt=fWatchers(q); for(const tid of foEliteTeams(q))if(!T.includes(tid))T.push(tid); /* owner 11-25: an elite-rated candidate draws every club with a matching need */
@@ -64840,7 +64851,7 @@ Object.assign(A,{
 /* 아시아쿼터 후보의 영입 슬롯(카페 11-21): '외국인 슬롯으로 영입'을 고르면 협상 화면·버튼·추천이 모두 일반 외국인 기준(fAsYB)으로 계산한다 */
 /* Owner 11-29 (FM style): candidates who refuse Korea for now (MLB-track prospect, guaranteed deal, original club not reviewing) open the negotiation window
    and the player's side turns us down at once, with the reason and what would change it. Club-side blocks we can fix ourselves (roster full, cap, quota) stay disabled buttons. Display only */
-function foRefuse(e){ e=e||''; return /한국행을 생각하지 않/.test(e)?'kor':/보장 계약|계약 해제|바이아웃|무상 방출/.test(e)?'ct':/검토 기간이 아닙니다|검토 기한/.test(e)?'win':/소속이 바뀌|계약이 바뀌|기회가 끝/.test(e)?'chg':/확인할 수 없어/.test(e)?'unk':''; }
+function foRefuse(e){ return foRefuseKind(e); }
 function foRefuseCard(p,why){ const k=foRefuse(why), me=tshort(G.user);
   const say={kor:`지금은 ${me} 쪽 이야기를 들을 생각이 없습니다. ${p.name} 선수는 아직 빅리그 도전이 먼저라, 한국 구단 제안은 받지 않겠다고 합니다.`,ct:`원 소속구단과 계약이 남아 있어 지금은 협상 테이블에 앉을 수 없습니다. 계약이 풀리면 그때 다시 이야기하시죠.`,win:`원 구단이 지금은 이 선수의 이적을 검토하지 않습니다. 검토 기간이 열리면 연락드리겠습니다.`,chg:`그사이 소속과 계약 조건이 바뀌었습니다. 새 조건을 확인한 뒤 다시 문의해 주십시오.`,unk:`원 구단과의 계약 상태가 확인되지 않아 지금은 이야기를 진행할 수 없습니다.`}[k]||'지금은 협상할 수 없습니다.';
   const w=fwatchIntent(p.id);
@@ -65061,6 +65072,7 @@ const RF_SRC=[['all','전체 출처'],['agent','에이전트 제시'],['scout','
 const rfLastLv=p=>{ const h=p.now&&p.now.y===G.year?p.now:p.prev; return (h&&h.lvl)||p.prevLvl||''; };
 const rfStyS=(S,e)=>{ if(!S||!S.known||!S.tools||!S.tools.length)return null; const r={}; for(const t of S.tools)r[t.k]=t.cur; return rfStyleOf(r,!!e.P,e.ro); };
 function rfAgentMatch(f,p){ const e={P:!!p.isP,ro:p.isP?(isSPr(p)?'SP':'RP'):null,ps:p.pos}; if(!rfPosOk(e,f.pos))return false; if(f.age&&f.age<99&&!(p.age<=f.age))return false; if(f.pay>0&&!(p.ask<=f.pay*USD))return false;
+  if(f.open&&rfAgentClosed(p))return false;
   if(f.lg&&f.lg!=='all'){ let k=''; try{ k=ovlKey(rfLastLv(p)); }catch(x){} if(k!==f.lg)return false; } return true; }
 function rfAgentRows(f,D0){ return (G.fmarket||[]).map(id=>G.players[id]).filter(p=>p&&p.team==null&&(typeof fKnows!=='function'||fKnows(G.user,p))&&rfAgentMatch(f,p)).map(p=>{ let fsc={}; try{ fsc=fScout(p,scoutReport(p)); }catch(x){}
   const e={P:!!p.isP,ro:p.isP?(isSPr(p)?'SP':'RP'):null,ps:p.pos}, S=fsc.mid!=null?{overall:{lo:fsc.lo,hi:fsc.hi}}:null; return {src:'agent',p,fs:fsc,G:rfGrade(e,S,D0),hi:fsc.hi??0,sty:rfStyleOf(p.r,!!p.isP,e.ro)}; }); }
@@ -65091,7 +65103,7 @@ function rfView(){ if(G.unemp)return csec('영입 집중','<p class="small muted
   const st=e=>{ const w=why0(e); return fa(e)?'<span class="pill acc">FA</span>':!w&&ovrOpportunityActive(e)?tpill('방출 동의',dmd(e.kop.end)+'까지','good'):w?`<span class="pill warn" title="${esc(w)}">불가</span>`:'<span class="pill">문의 가능</span>'; };
   const gC=r=>`<td><span class="rf-g ${r.G.c}" title="${esc(r.G.why||'')}">${r.G.g}</span></td>`, sC=r=>`<td class="small">${r.sty?esc(RF_STY_L[r.sty]||''):'<span class="muted" title="능력을 더 조사하면 보입니다">?</span>'}</td>`;
   const rowW=r=>`<tr data-ov-player="${esc(String(r.e.i))}"><td>${RF_SRC_PILL[r.src]}</td>${gC(r)}<td><button type="button" class="ov-public-player rf-nm" data-a="ovlPlayer" data-v="${esc(String(r.e.i))}">${ovPortrait(r.e,false)}<span><b>${esc(r.e.n)}</b><small>${esc(r.q.e?.na||'')}</small></span></button></td><td>${ovqTeamBtn(r.e.lg,r.e.c,ovlNm(r.e.lg,r.e.c))} <span class="small muted">${esc(OVL_LBL[r.e.lg]||'')}</span></td><td><span class="pp">${esc(r.q.pos||'—')}</span></td>${sC(r)}<td>${r.e.a??'—'}</td><td>${r.q.S?.overall?`<span class="ov-public-rating">${r.q.S.overall.lo}~${r.q.S.overall.hi}</span>`:'<span class="muted">미조사</span>'}</td><td class="small" title="${esc(r.G.why||'')}">${esc(r.G.t)}</td><td>${r.q.W?`<span class="pill ${r.q.W.cls}" title="${esc(kboWillTxt(r.q.W))}">${esc(r.q.W.l)} ${r.q.W.v}</span>`:'<span class="muted">—</span>'}</td><td>${st(r.e)}</td><td class="small">정보력 ${r.e.c!=null?wkKnowE(G.user,r.e):wkKnow(G.user,r.e.lg)}%</td></tr>`; /* per-player East/West side when the club index is known */
-  const rowA=r=>{ const p=r.p; let err=''; try{ err=foListErr(p); }catch(x){} const dis=err&&!(typeof foRefuse==='function'&&foRefuse(err)); return `<tr><td>${RF_SRC_PILL.agent}</td>${gC(r)}<td><button type="button" class="ov-public-player" data-a="player" data-v="${p.id}">${avImg(p)}<span><b>${esc(p.name)}</b><small>${esc(p.nat||'')} · ${esc(posLabel(p))}</small></span></button></td><td class="small">${esc(ovlCandLvl(p,rfLastLv(p),1))}</td><td><span class="pp">${esc(posLabel(p))}</span></td>${sC(r)}<td>${p.age}</td><td>${r.fs.mid!=null?`<span class="ov-public-rating">${r.fs.lo}~${r.fs.hi}</span>`:'<span class="muted">조사 전</span>'}</td><td class="small" title="${esc(r.G.why||'')}">${esc(r.G.t)}</td><td><span class="pill good">시장에 나옴</span></td><td>${Math.round(p.ask/USD)}만 달러</td><td><button class="btn small" data-a="negOpen" data-v="fm:${p.id}"${dis?` disabled title="${esc(err)}"`:''}>협상</button></td></tr>`; };
+  const rowA=r=>{ const p=r.p; let err=''; try{ err=foListErr(p); }catch(x){} const rk=err?foRefuseKind(err):'', dis=err&&!rk; return `<tr><td>${RF_SRC_PILL.agent}</td>${gC(r)}<td><button type="button" class="ov-public-player" data-a="player" data-v="${p.id}">${avImg(p)}<span><b>${esc(p.name)}</b><small>${esc(p.nat||'')} · ${esc(posLabel(p))}</small></span></button></td><td class="small">${esc(ovlCandLvl(p,rfLastLv(p),1))}</td><td><span class="pp">${esc(posLabel(p))}</span></td>${sC(r)}<td>${p.age}</td><td>${r.fs.mid!=null?`<span class="ov-public-rating">${r.fs.lo}~${r.fs.hi}</span>`:'<span class="muted">조사 전</span>'}</td><td class="small" title="${esc(r.G.why||'')}">${esc(r.G.t)}</td><td>${rk?`<span class="pill warn" title="${esc(err)}">${rk==='win'?'검토 기간 아님':'문의 불가'}</span>`:'<span class="pill good">시장에 나옴</span>'}</td><td>${Math.round(p.ask/USD)}만 달러</td><td><button class="btn small" data-a="negOpen" data-v="fm:${p.id}"${dis?` disabled title="${esc(err)}"`:''}>${rk?'사유 확인':'협상'}</button></td></tr>`; };
   const N2=50, cnt={agent:AG.length,scout:(sty?W:R0).filter(r=>r.src==='scout').length,req:(sty?W:R0).filter(r=>r.src==='req').length,watch:(sty?W:R0).filter(r=>r.src==='watch').length};
   const body=rows.length?`<div class="ovav"><div class="ov-roster-scroll ov-public-scroll" role="region" tabindex="0" aria-label="스카우트 추천 표"><table class="tbl rt ov-roster-table ov-public-table"><thead><tr><th>출처</th><th>추천</th><th>선수</th><th>소속</th><th>포지션</th><th>유형</th><th>나이</th><th>종합 추정</th><th>우리 팀 기준</th><th>한국행</th><th>상태·요구</th><th></th></tr></thead><tbody>${rows.slice(0,Math.max(N2,UI.rfN||0)).map(r=>r.src==='agent'?rowA(r):rowW(r)).join('')}</tbody></table></div>${rows.length>Math.max(N2,UI.rfN||0)?`<p class="small keep rf-more">${rows.length}명 중 ${Math.max(N2,UI.rfN||0)}명 표시 <button class="btn small" data-a="rfMore">더 보기 (${rows.length-Math.max(N2,UI.rfN||0)}명)</button></p>`:''}</div><p class="small muted">추천 A 주전 이상 · B 경쟁 · C 백업 · D 전력 이하 · ? 미확인 ${hiI('추천 등급은 추정 능력을 우리 선수단(같은 포지션 주전·선발진·불펜)과 비교합니다.\n직접 관찰 '+cnt.watch+'명 · 요청 발견 '+cnt.req+'명 · 에이전트 제시 '+cnt.agent+'명 · 스카우트 발견 '+cnt.scout+'명'+(all.hid?' · 아직 못 찾은 선수 '+all.hid+'명':'')+(rows.length>N2?'\n'+N2+'명 표시(직접 관찰 → 요청 발견 → 에이전트 → 스카우트, 추천 등급 순)':''))}</p>`:'<p class="small muted">필터에 맞는 선수가 없습니다. 필터를 넓혀 보세요.</p>';
   return `<section class="card rf-main"><div class="rf-top"><h2 class="sec">후보 <em>${rows.length}명</em> ${hiI('에이전트가 시장에 내놓은 외국인, 스카우트가 해외 리그에서 발견한 선수, 요청해서 찾은 선수, 해외 리그 구단 선수단에서 직접 관찰 명단에 올린 선수를 한 표에서 봅니다. 리그별 조사 현황과 스카우트 요청은 스카우트 배치 탭에 있습니다.')}</h2><button class="btn small" data-a="rfBoard">조사·요청 ›</button></div>${bar}${body}</section>`; }
@@ -67153,7 +67165,7 @@ function cosmSheet(){ const S=cosmSt(), L=cosmList(S.sc), np=Math.max(1,Math.cei
   const io=S.io?cosmIoHtml(S,L):'';
   return `<div class="scrim" data-a="cosmClose"><div class="sheet gut cosm-sheet" data-stop="1" role="dialog" aria-label="이름·얼굴 일괄 수정"><div class="sheet-head"><div><div class="eyebrow">설정 · 표시</div><h2 class="sec">이름·얼굴 일괄 수정</h2></div><button class="x" data-a="cosmClose" aria-label="닫기">×</button></div>
     <p class="small muted">이름과 얼굴 사진만 바꿉니다. 능력·나이·계약은 그대로이고, 래더·대회 덱에도 바꾼 이름이 실립니다. 직접 넣은 사진은 이 기기 저장에만 남고 서버로 보내지 않습니다.</p>
-    <div class="row cosm-bar">${sel}<span class="cosm-sp"></span><button type="button" class="btn small${S.io?' primary':''}" data-a="cosmIo">내보내기·가져오기</button></div>
+    <div class="row cosm-bar">${sel}<span class="cosm-sp"></span><button type="button" class="btn small" data-a="cosmBfOpen">사진 여러 장 넣기</button><input type="file" accept="image/*,.jpg,.jpeg,.png,.webp,.gif,.bmp,.avif" multiple data-cosmbf="1" hidden tabindex="-1" aria-hidden="true"><button type="button" class="btn small${S.io?' primary':''}" data-a="cosmIo">내보내기·가져오기</button></div>${cosmBfHtml(S,L)}
     ${S.msg?`<p class="small ${S.msgBad?'bad':'good'}" role="status" style="white-space:pre-line">${esc(S.msg)}</p>`:''}${io}${pick}
     <div class="tw cosm-tw"><table class="sqt cosm-t"><thead><tr><th>얼굴</th><th>이름</th><th>소속</th><th class="num">얼굴 번호</th><th class="num">id</th></tr></thead><tbody>${pageL.map(row).join('')||'<tr><td colspan="5" class="small muted">선수가 없습니다.</td></tr>'}</tbody></table></div>
     <div class="row cosm-foot">${np>1?`<button type="button" class="btn small" data-a="cosmPg" data-v="${S.pg-1}"${S.pg<=0?' disabled':''}>이전</button><span class="small">${S.pg+1} / ${np}</span><button type="button" class="btn small" data-a="cosmPg" data-v="${S.pg+1}"${S.pg>=np-1?' disabled':''}>다음</button>`:''}<span class="cosm-sp"></span><button type="button" class="btn small" data-a="cosmClose">닫기</button><button type="button" class="btn small primary" data-a="cosmSave"${nCh?'':' disabled'}>바꾼 이름 ${nCh}명 저장</button></div></div></div>`; }
@@ -67163,6 +67175,27 @@ function cosmIoHtml(S,L){ const pv=S.pv;
     <p class="small muted">형식: id, 구단, 현재 이름, 새 이름, 얼굴 번호 (쉼표 또는 탭). '새 이름'과 '얼굴 번호'만 읽습니다. 비운 칸은 그대로 둡니다. 두 칸(id, 새 이름)이나 세 칸(id, 새 이름, 얼굴 번호)만 적어도 됩니다.</p>
     <textarea class="cosm-txt" data-cosm="txt" rows="5" placeholder="id,구단,현재 이름,새 이름,얼굴 번호">${esc(S.txt||'')}</textarea>
     <div class="row"><button type="button" class="btn small" data-a="cosmFile">파일 불러오기</button><input type="file" accept=".csv,.txt,.tsv,text/*" data-cosmfile="1" hidden tabindex="-1" aria-hidden="true"><button type="button" class="btn small primary" data-a="cosmPv">미리보기</button></div>${pvH}</div>`; }
+/* 사진 여러 장 넣기(카페 12-06): 파일 이름(확장자 뺀)이 지금 묶음 선수 이름과 같으면 자동 연결(정확히 → 공백 무시), 나머지는 명단 순서 선택으로 연결.
+   저장은 한 장 넣기(phApply)와 같다: 가운데(세로 사진은 위쪽 30%) 정사각형, IMG_OUT 크기, imgDown·imgEnc, G.cimg['p:id']. 파일은 이 기기 메모리에만 잠깐 둔다 */
+const COSM_BF_MAX=30, COSM_BF_BYTES=25*1024*1024; let COSM_BF=[];
+const cosmBfKey=n=>String(n||'').replace(/\.[^.]+$/,'').normalize('NFC').trim(), cosmBfLoose=n=>cosmBfKey(n).replace(/\s+/g,'');
+function cosmBfMatch(files,L){ const ex=new Map(), lo=new Map(); for(const p of L){ if(!G.players[p.id])continue; const k=cosmBfKey(p.name); if(!ex.has(k))ex.set(k,p); const l=cosmBfLoose(p.name); if(!lo.has(l))lo.set(l,p); }
+  const hit=[], un=[], used=new Set();
+  for(const f of files){ const p=ex.get(cosmBfKey(f.name))||lo.get(cosmBfLoose(f.name)); if(p&&!used.has(p.id)){ used.add(p.id); hit.push({f,p}); } else un.push(f); }
+  return {hit,un}; }
+function cosmBfPut(f,p){ return new Promise(res=>{ const url=URL.createObjectURL(f), im=new Image(); const done=ok=>{ URL.revokeObjectURL(url); res(ok); };
+  im.onload=()=>{ try{ const W0=im.naturalWidth, H0=im.naturalHeight; if(!W0||!H0)throw Error('size'); const O=IMG_OUT, side=Math.min(W0,H0), k=O/side, dw=W0*k, dh=H0*k, dx=-(dw-O)/2, dy=H0>W0?-(dh-O)*.3:-(dh-O)/2;
+      const out=document.createElement('canvas'); out.width=out.height=O; const g=out.getContext('2d'); g.imageSmoothingQuality='high'; g.fillStyle='#0d1217'; g.fillRect(0,0,O,O);
+      const d=imgDown(im,0,0,W0,H0,Math.max(dw,dh)); g.drawImage(d.src,d.x,d.y,d.w,d.h,dx,dy,dw,dh); const key='p:'+p.id; (G.cimg=G.cimg||{})[key]=imgEnc(out); if(G.cimgO)delete G.cimgO[key]; done(true); }catch(e){ done(false); } };
+  im.onerror=()=>done(false); try{ im.src=url; }catch(e){ done(false); } }); }
+async function cosmBfRun(list){ const S=UI.cosm; if(!S)return; const files=[], skip=[]; for(const f of list){ if(typeof phBadType==='function'&&phBadType(f))skip.push(`${f.name}: 사진 파일이 아닙니다`); else if(f.size>COSM_BF_BYTES)skip.push(`${f.name}: ${Math.round(COSM_BF_BYTES/1048576)}MB를 넘어 건너뜁니다`); else files.push(f); }
+  if(files.length>COSM_BF_MAX){ skip.push(`한 번에 ${COSM_BF_MAX}장까지입니다. ${files.length-COSM_BF_MAX}장은 건너뜁니다`); files.length=COSM_BF_MAX; }
+  const m=cosmBfMatch(files,cosmList(S.sc)); let n=0; for(const x of m.hit){ if(await cosmBfPut(x.f,x.p))n++; else skip.push(`${x.f.name}: 읽지 못했습니다`); }
+  COSM_BF=m.un; S.bf={pick:{},n,skip,done:m.hit.map(x=>x.p.id)}; if(n){ note('선수',`선수 사진 ${n}명을 넣었습니다.`); save(); render(); } if(UI.cosm)cosmRedraw(); }
+function cosmBfSum(S){ const b=S.bf; return b?`${b.n}명 적용, ${COSM_BF.length}장 미지정`+(b.skip.length?` · 건너뜀 ${b.skip.length}장`:''):''; }
+function cosmBfHtml(S,L){ const b=S.bf; if(!b)return ''; const pl=L.filter(p=>G.players[p.id]);
+  const rows=COSM_BF.map((f,i)=>`<div class="cosm-bf-r"><span title="${esc(f.name)}">${esc(f.name)}</span><select data-cosmbfsel="${i}" aria-label="${esc(f.name)} 연결할 선수"><option value="">건너뜀</option>${pl.map(p=>`<option value="${p.id}"${String(b.pick[i])===String(p.id)?' selected':''}>${esc(p.name)}</option>`).join('')}</select></div>`).join('');
+  return `<div class="cosm-bf" role="status"><div class="row"><b class="small">${esc(cosmBfSum(S))}</b>${COSM_BF.length?'<button type="button" class="btn small" data-a="cosmBfSeq">명단 순서로 채우기</button><button type="button" class="btn small primary" data-a="cosmBfApply">적용</button>':''}<button type="button" class="btn small" data-a="cosmBfX">닫기</button></div>${COSM_BF.length?`<div class="cosm-bf-l">${rows}</div>`:''}${b.skip.length?`<details><summary class="small bad">건너뛴 파일 ${b.skip.length}장</summary><ul class="small">${b.skip.slice(0,30).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`:''}</div>`; }
 function cosmCard(){ if(!G||!G.players)return ''; return `<section class="card"><h2 class="sec">이름·얼굴 일괄 수정</h2><p class="small muted">모든 구단·드래프트 대상·은퇴 선수 이름과 얼굴 사진을 한꺼번에 바꿉니다. CSV로 내보내 고친 뒤 다시 가져올 수 있습니다(미리보기 뒤 적용). 능력·나이·계약은 바꾸지 않습니다.</p><button class="btn small" data-a="cosmOpen">일괄 수정 열기</button></section>`; }
 function cosmDl(name,text){ try{ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['﻿'+text],{type:'text/csv;charset=utf-8'})); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },500); return true; }catch(e){ return false; } }
 function cosmDraftGrab(){ const S=UI.cosm; if(!S)return; document.querySelectorAll('#sheet .cosm-nm').forEach(el=>{ const id=el.dataset.id, t=cosmTarget(+id); if(!t)return; if(el.value===t.o.name)delete S.d[id]; else S.d[id]=el.value; }); const tx=document.querySelector('#sheet .cosm-txt'); if(tx)S.txt=tx.value;
@@ -67182,6 +67215,12 @@ Object.assign(A,{
   cosmExp(v){ cosmDraftGrab(); const S=UI.cosm, L=v==='all'?[...cosmList('all',''),...cosmList('arch','')]:cosmList(S.sc), csv=cosmRowsCsv(L);
     if(v==='text'){ S.txt=csv; S.pv=null; cosmRedraw(); return; } const ok=cosmDl(`프런트야구_선수이름_${v==='all'?'전체':S.sc.replace(':','')}_${G.year}.csv`,csv); if(!ok){ S.txt=csv; } S.msg=ok?`${L.length}명 CSV를 내려받았습니다.`:'파일을 만들지 못해 아래 칸에 넣었습니다. 복사해 쓰세요.'; S.msgBad=!ok; cosmRedraw(); },
   cosmPv(){ cosmDraftGrab(); const S=UI.cosm, rows=cosmParse(S.txt||''); S.pv=rows.length?cosmPreview(rows,COSM_F):{chg:[],bad:[{line:0,why:'읽을 줄이 없습니다. id,새 이름 형식으로 적어 주세요.'}],same:0}; cosmRedraw(); },
+  cosmBfOpen(){ const f=document.querySelector('#sheet [data-cosmbf]'); if(f)f.click(); },
+  cosmBfX(){ cosmDraftGrab(); UI.cosm.bf=null; COSM_BF=[]; cosmRedraw(); },
+  cosmBfSeq(){ cosmDraftGrab(); const S=UI.cosm; if(!S.bf)return; const free=cosmList(S.sc).filter(p=>G.players[p.id]), taken=new Set([...Object.values(S.bf.pick),...(S.bf.done||[])].map(String)); const q=free.filter(p=>!taken.has(String(p.id))); let j=0; COSM_BF.forEach((f,i)=>{ if(!S.bf.pick[i]&&q[j])S.bf.pick[i]=q[j++].id; }); cosmRedraw(); },
+  cosmBfApply(){ cosmDraftGrab(); const S=UI.cosm; if(!S.bf)return; const jobs=[], seen=new Set(), left=[]; COSM_BF.forEach((f,i)=>{ const id=S.bf.pick[i], p=id?G.players[+id]:null; if(p&&!seen.has(p.id)){ seen.add(p.id); jobs.push({f,p}); } else left.push(f); });
+    if(!jobs.length){ toast('연결할 선수를 고르세요.'); return; } (async()=>{ let n=0; const skip=S.bf.skip.slice(); for(const x of jobs){ if(await cosmBfPut(x.f,x.p))n++; else skip.push(`${x.f.name}: 읽지 못했습니다`); }
+      COSM_BF=left; S.bf={pick:{},n:(S.bf.n||0)+n,skip,done:[...(S.bf.done||[]),...jobs.map(x=>x.p.id)]}; if(n){ note('선수',`선수 사진 ${n}명을 넣었습니다.`); save(); render(); } if(UI.cosm)cosmRedraw(); })(); },
   cosmFile(){ const f=document.querySelector('#sheet [data-cosmfile]'); if(f)f.click(); }, /* 파일 고르기: 키보드(Enter·Space)로도 열린다(외부 검수 11-17) */
   cosmPvX(){ cosmDraftGrab(); UI.cosm.pv=null; cosmRedraw(); },
   cosmApply(){ cosmDraftGrab(); const S=UI.cosm; if(!S.pv)return; const pv=cosmPreview(cosmParse(S.txt||''),COSM_F); /* 미리보기 뒤 화면에서 바꾼 것까지 다시 확인 */ const r=cosmApply(pv,COSM_F);
@@ -67189,6 +67228,8 @@ Object.assign(A,{
 if(typeof document!=='undefined'){
   document.addEventListener('change',e=>{ const el=e.target; if(!el||!el.dataset||!UI.cosm)return;
     if(el.dataset.cosm==='sc'){ cosmDraftGrab(); UI.cosm.sc=el.value; UI.cosm.pg=0; UI.cosm.face=null; cosmRedraw(); }
+    else if(el.dataset.cosmbf){ const L=[...(el.files||[])]; try{ el.value=''; }catch(x){} if(L.length){ cosmDraftGrab(); cosmBfRun(L); } }
+    else if(el.dataset.cosmbfsel!=null){ if(UI.cosm.bf)UI.cosm.bf.pick[el.dataset.cosmbfsel]=el.value; }
     else if(el.dataset.cosmfile){ const f=el.files&&el.files[0]; if(!f)return; const r=new FileReader(); r.onload=()=>{ if(!UI.cosm)return; const t=String(r.result||'').replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n'); UI.cosm.txt=t; const tx=document.querySelector('#sheet .cosm-txt'); if(tx)tx.value=t; /* 칸에 먼저 넣는다: cosmPv의 cosmDraftGrab이 칸 값을 읽어 파일 내용을 옛 칸 값으로 덮던 문제(외부 검수 11-17) */ el.value=''; A.cosmPv(); }; r.onerror=()=>{ UI.cosm.msg='파일을 읽지 못했습니다.'; UI.cosm.msgBad=true; cosmRedraw(); }; r.readAsText(f); } });
   document.addEventListener('input',e=>{ const el=e.target; if(!UI.cosm||!el||!el.classList)return; if(el.classList.contains('cosm-nm')){ const t=cosmTarget(+el.dataset.id); if(t){ if(el.value===t.o.name)delete UI.cosm.d[el.dataset.id]; else UI.cosm.d[el.dataset.id]=el.value; } const tr=el.closest('tr'); if(tr&&t)tr.classList.toggle('ch',cosmNameClean(el.value)!==t.o.name); const b=document.querySelector('#sheet [data-a="cosmSave"]'); if(b){ const n=Object.keys(UI.cosm.d).filter(id=>{ const q=cosmTarget(+id); return q&&cosmNameClean(UI.cosm.d[id])!==q.o.name; }).length; b.disabled=!n; b.textContent=`바꾼 이름 ${n}명 저장`; } } else if(el.classList.contains('cosm-txt'))UI.cosm.txt=el.value; });
 }
@@ -67403,6 +67444,9 @@ Object.assign(A,{
    - 게임 화면에 들어왔을 때 아직 안 본 패치가 있으면 한 번 띄운다(본 기록은 이 기기의 브라우저에만 남는다).
    - 처음 화면과 게임 설정에서 언제든 다시 볼 수 있다 */
 const PATCH=[
+  {id:'2026-12-06-bulk-faces',d:'12월 6일',t:'선수 사진 여러 장 한 번에 넣기',items:[
+    '이름·얼굴 일괄 수정 창에 \'사진 여러 장 넣기\'가 생겼습니다. 파일 이름이 선수 이름과 같으면 자동으로 연결되고, 남은 사진은 선수를 골라 직접 연결합니다.'
+  ]},
   {id:'2026-12-06-tab-style',d:'12월 6일',t:'상위 탭 보기 설정',items:[
     '설정 › 게임 설정 › 표시에 \'상위 탭 보기\'가 생겼습니다. 펼침형은 메뉴 안 화면을 위 탭 한 줄에 모두 나란히 보여 주고, 폴더형은 관련 화면을 ▾ 폴더로 묶어 아래 줄에 폴더 안 화면을 보여 줍니다.',
     '기본은 PC 펼침형, 휴대폰 폴더형입니다. 바꾸면 바로 적용되고 이 기기에만 저장됩니다.'

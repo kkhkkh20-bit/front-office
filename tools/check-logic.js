@@ -15936,6 +15936,10 @@ T('[12-06r 외국인 구단 지정 영구결번] AI도 같은 외국인 기준�
 T('[카페 12-06 50-50 클럽] 홈런·도루 모두 50 이상이면 50-50, 60이면 60-60, 70이면 70-70 기록을 남기고 40-40을 겹쳐 남기지 않는다',()=>{ fresh(); const y=G.year; const bs=Object.values(G.players).filter(p=>p.team!=null&&!p.isP).slice(0,4); const set=(p,hr,sb)=>{ p.hist=(p.hist||[]).filter(h=>h.y!==y); p.hist.push({y,lvl:'1군',t:p.team,g:140,pa:600,ab:520,h:170,d:30,tr:3,hr,rbi:120,bb:60,so:90,sb,cs:5}); };
   set(bs[0],71,70); set(bs[1],55,52); set(bs[2],45,41); set(bs[3],63,61); const n0=(G.feats||[]).length; featSeason(y); const F=(G.feats||[]).slice(n0); const of=p=>pFeats(p).filter(x=>x.y===y).map(x=>x.k);
   ok(of(bs[0]).includes('s7070')&&!of(bs[0]).includes('s4040'),'71-70은 70-70 '+JSON.stringify(of(bs[0]))); ok(of(bs[1]).includes('s5050'),'55-52는 50-50 '+JSON.stringify(of(bs[1]))); ok(of(bs[2]).includes('s4040'),'45-41은 40-40'); ok(of(bs[3]).includes('s6060'),'63-61은 60-60'); });
+T('[12-06b 카페] 영입 집중 지금 문의 가능만 필터와 협상 화면 거절이 같은 기준: 검토 기간이 닫힌 에이전트 후보는 닫힘으로 나오고 열린 후보는 열림 [해외][외국인]',()=>{const L=FM1124();G.day=KD(6,15);const e=FM1124pick(L);ok(e,'선발 후보 준비');const p=ovsInquire(G.user,e.i).p;ok(p&&p.ovRecruit&&e.kop,'문의 후보 준비');
+  ok(!ovqRosterWhy(e)&&rfAgentClosed(p)==='','열린 기간: 필터 통과 '+rfAgentClosed(p));
+  G.day=e.kop.end+1; const why=ovqRosterWhy(e), err=foListErr(p);
+  ok(why&&err===why,'닫힌 기간: 협상 거절 사유가 원 구단 검토 사유와 같음 '+err); ok(foRefuseKind(err)==='win','거절 종류 win '+foRefuseKind(err)); ok(rfAgentClosed(p)===err,'닫힌 기간: 필터가 같은 사유로 제외'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
