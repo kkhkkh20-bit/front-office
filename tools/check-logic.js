@@ -15947,21 +15947,36 @@ T('[12-06v 구단 차트] 구단 기록·차트 데이터: 새 세계와 며칠 
   for(const t of G.teams){ const D=clubChart0(t.id); ok(D&&D.tid===t.id&&Array.isArray(D.hist),'새 세계 데이터 없음 '+t.id); ok(!D.flow,'개막 전인데 시즌 흐름이 있음 '+t.id);
     ok(D.hist.every(h=>h.reg>=1&&h.reg<=h.n&&h.fin>=1&&h.fin<=h.n&&h.w>=0&&h.l>=0),'연도별 순위·승패 범위 '+JSON.stringify(D.hist)); }
   ok(JSON.stringify(G)===before,'새 세계에서 차트 계산이 게임 상태를 바꿈');
-  simTo(()=>period()==='season'&&G.day>=G.cal.open+8); before=JSON.stringify(G);
-  for(const t of G.teams){ const D=clubChart0(t.id), F=D.flow, L=G.sea.tl[t.id]||[], r=G.sea.rec[t.id];
-    ok(F&&F.games.length===L.length&&L.length>0,'경기 수 '+t.id+' '+(F&&F.games.length)+'/'+L.length);
-    ok(F.games[F.games.length-1].gap===r.w-r.l,'승패 마진 '+t.id); ok(F.tot.w===r.w&&F.tot.l===r.l,'합계 승패 '+t.id);
-    ok(F.games[F.games.length-1].rd===F.tot.rs-F.tot.ra,'득실 마진 '+t.id);
-    ok(sum(F.months.map(m=>m.g))===L.length&&sum(F.opp.map(o=>o.g))===L.length,'월별·상대별 합 '+t.id);
-    ok(F.split.home.g+F.split.away.g===L.length,'홈·원정 합 '+t.id); ok(F.split.one.g<=L.length&&F.split.hr.g+F.split.nohr.g<=L.length,'접전·홈런 경기 '+t.id);
-    ok(F.rank.length>0&&F.rank.every(x=>x.rk>=1&&x.rk<=G.teams.length),'순위 변화 '+t.id);
-    const R=D.ranks; ok(R&&R.bat.length===6&&R.pit.length===6,'팀 기록 항목 수 '+t.id);
-    for(const s of R.bat.concat(R.pit))ok(Number.isFinite(s.v)&&s.rank>=1&&s.rank<=s.n&&s.lo<=s.v&&s.v<=s.hi&&s.lo<=s.avg+1e-9&&s.avg<=s.hi+1e-9,'팀 기록 '+t.id+' '+JSON.stringify(s));
-    ok(R.bat.find(s=>s.k==='rs').v===F.tot.rs,'득점 '+t.id);
-    const W=D.war; ok(W&&W.bat.length>=9&&W.pit.length>=3,'WAR 선수 수 '+t.id+' '+(W&&W.bat.length)+'/'+(W&&W.pit.length));
-    ok(W.bat.concat(W.pit).every(x=>Number.isFinite(x.war)&&G.players[x.id]&&G.players[x.id].name===x.name),'WAR 값 '+t.id);
-    ok(Math.abs(sum(W.pos.map(x=>x.war))-W.tot)<0.6,'포지션별 WAR 합 '+t.id); }
-  { const n=G.teams.length, rk=G.teams.map(t=>clubChart0(t.id).ranks.bat.find(s=>s.k==='hr').rank).sort((a,b)=>a-b); ok(rk[0]===1&&rk[n-1]<=n,'홈런 순위 '+rk); }
+  simTo(()=>period()==='season'&&G.day>=G.cal.open+20); before=JSON.stringify(G);
+  const DS=G.teams.map(t=>clubChart0(t.id)), n=G.teams.length;
+  for(const D of DS){ const tid=D.tid, F=D.flow, L=G.sea.tl[tid]||[], r=G.sea.rec[tid];
+    ok(F&&F.games.length===L.length&&L.length>0,'경기 수 '+tid+' '+(F&&F.games.length)+'/'+L.length);
+    const g=F.games[F.games.length-1]; ok(g.gap===r.w-r.l&&g.w===r.w&&g.l===r.l,'승패 마진 '+tid); ok(F.tot.w===r.w&&F.tot.l===r.l,'합계 승패 '+tid);
+    ok(g.rd===F.tot.rs-F.tot.ra&&F.kpi.rd===g.rd,'득실 마진 '+tid);
+    ok(Math.abs(F.kpi.pyW+F.kpi.pyL-(r.w+r.l))<0.11&&Math.abs(F.kpi.luck-(r.w-F.kpi.pyW))<0.11&&Math.abs(g.xw-F.kpi.pyW)<0.11,'피타고리안 '+tid+' '+JSON.stringify(F.kpi));
+    ok(F.games.every(x=>x.roll==null||(x.roll>=0&&x.roll<=1)),'10경기 이동 승률 '+tid);
+    ok(F.kpi.l10.g===Math.min(10,L.length)&&F.kpi.streak.n>=1,'최근 10경기·연속 '+tid);
+    ok(sum(F.months.map(m=>m.g))===L.length&&sum(F.opp.map(o=>o.g))===L.length,'월별·상대별 합 '+tid);
+    ok(F.split.home.g+F.split.away.g===L.length,'홈·원정 합 '+tid);
+    ok(F.rank.length>0&&F.rank.every(x=>x.rk>=1&&x.rk<=n)&&F.ev.peak.rk<=F.ev.low.rk,'순위 변화 '+tid);
+    const M=D.m; ok(M&&['woba','wrc','opsp','iso','babip','kp','bbp','era','fip','eram','fipm','kbb','hr9','lob','der','e','fpct'].every(k=>M[k]),'지표 빠짐 '+tid+' '+Object.keys(M||{}).join(','));
+    for(const k in M){ const x=M[k]; ok(Number.isFinite(x.v)&&x.pct>=0&&x.pct<=100&&x.rank>=1&&x.rank<=x.n&&x.lo<=x.v+1e-9&&x.v<=x.hi+1e-9&&x.lo<=x.lg+1e-9&&x.lg<=x.hi+1e-9,'지표 범위 '+tid+' '+JSON.stringify(x)); }
+    ok(M.woba.v>=.27&&M.woba.v<=.39,'wOBA 범위 '+tid+' '+M.woba.v); ok(M.wrc.v>=50&&M.wrc.v<=150&&M.opsp.v>=50&&M.opsp.v<=150,'wRC+/OPS+ 범위 '+tid+' '+M.wrc.v+'/'+M.opsp.v);
+    ok(M.babip.v>.22&&M.babip.v<.38&&M.der.v>.6&&M.der.v<.78,'BABIP·DER 범위 '+tid+' '+M.babip.v+'/'+M.der.v); ok(M.lob.v>55&&M.lob.v<90,'LOB% '+tid+' '+M.lob.v);
+    ok(M.fpct.v>.95&&M.fpct.v<=1,'수비율 '+tid+' '+M.fpct.v);
+    if(M.ev)ok(M.ev.v>110&&M.ev.v<170&&M.hh.v>=0&&M.hh.v<=100,'타구 속도 '+tid+' '+M.ev.v);
+    const R=D.roles; ok(R&&Math.abs(R.sp.share+R.rp.share-100)<1e-6&&R.sp.g===L.length,'선발·불펜 '+tid+' '+(R&&R.sp.g)+'/'+L.length);
+    { const outs=R.sp.outs+R.rp.outs, T=y1Rows(D.ry).filter(z=>z.isP&&z.h.t===tid); const po=sum(T.map(z=>z.h.outs||0)); ok(Math.abs(outs-po)<=Math.max(3,po*.01),'선발·불펜 아웃 합 '+tid+' '+outs+'/'+po); }
+    if(D.spl){ const S=Object.fromEntries(D.spl.rows.map(x=>[x.k,x])); if(S.L&&S.R&&S.H&&S.A)ok(S.L.me.pa+S.R.me.pa===S.H.me.pa+S.A.me.pa,'좌우·홈원정 타석 합 '+tid); ok(D.spl.rows.every(x=>x.me.ops>0&&x.me.ops<2),'스플릿 OPS '+tid); }
+    ok(D.field&&D.field.length>=8&&D.field.every(x=>x.v>.85&&x.v<=1),'포지션별 수비율 '+tid);
+    const W=D.war; ok(W&&W.bat.length>=9&&W.pit.length>=3,'WAR 선수 수 '+tid);
+    ok(W.all.every(x=>Number.isFinite(x.war)&&(x.age==null||(x.age>=16&&x.age<=50))),'WAR·나이 '+tid);
+    ok(Math.abs(sum(W.pos.map(x=>x.war))-W.tot)<0.6&&W.pos.every(x=>Number.isFinite(x.lg)),'포지션별 WAR '+tid);
+    ok(W.ppw==null||W.ppw>0,'WAR당 연봉 '+tid); }
+  { const F=DS.map(D=>D.m), lw=avg(F.map(m=>m.woba.v)), le=avg(F.map(m=>m.era.v)), lf=avg(F.map(m=>m.fip.v));
+    ok(lw>.28&&lw<.38,'리그 wOBA '+lw); ok(F.every(m=>Math.abs(m.fip.v-m.era.v)<1.5),'FIP와 ERA 차이 '+F.map(m=>(m.fip.v-m.era.v).toFixed(2)).join(','));
+    ok(Math.abs(lf-le)<0.35,'리그 FIP 평균이 리그 ERA와 다름 '+lf+'/'+le); ok(Math.abs(avg(F.map(m=>m.wrc.v))-100)<8,'리그 wRC+ 평균 '+avg(F.map(m=>m.wrc.v)));
+    const pc=F.map(m=>m.woba.pct).sort((a,b)=>a-b); ok(pc[0]===0&&pc[pc.length-1]===100,'백분위 끝값 '+pc); }
   ok(JSON.stringify(G)===before,'시즌 중 차트 계산이 게임 상태를 바꿈');
   { const pn=__src1122c('src/ui/media/75_patch_notes.js'), i=pn.indexOf("id:'2026-12-06-club-charts'"); ok(i>0&&i<pn.indexOf("id:'2026-12-06-team-radar'"),'패치 노트가 맨 위에 없음'); } });
 `);

@@ -8413,51 +8413,111 @@ html:has(.inbox-workspace),body:has(.inbox-workspace){height:100%;overflow:hidde
 .trad{min-width:0}.trad svg.radar{width:100%;max-width:280px;max-height:220px;display:block;margin:0 auto}.trad-k{margin:2px 0 0;text-align:center;font-size:12px;color:var(--muted);overflow-wrap:anywhere}.trad-k i{font-style:normal;margin-left:6px}
 @media(min-width:1100px){.fxc-form .trad{flex:1 1 0!important;min-height:0;display:flex;align-items:center;gap:4px}.fxc-form .trad svg.radar{flex:1 1 auto;min-width:0;width:auto;height:100%;max-height:none}.fxc-form .trad-k{flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left}.fxc-form .trad-k .lg{margin-left:0}.fxc-form .trad-k i{margin:0}}
 .trad-cmp{margin:4px 0}.trad-cmp summary{cursor:pointer;font-size:12px;color:var(--muted)}
-/* 구단 기록·차트 (owner 12-06, 35d_club_charts.js): cards in a grid; PC fills the frame and scrolls inside, phones stack */
-.cch{min-width:0}
+/* 구단 기록·차트 (owner 12-06, 35d_club_charts.js): stat-site style team analytics. KPI strip, tabs, then cards in a grid.
+   PC fills the frame and the card area scrolls inside; phones stack cards. Data colours: blue #338ced (us / better), orange #e76624 (comparison / worse),
+   aqua #00a888; percentile bubbles blue → grey → red; text always in text inks. */
+.cch{min-width:0;--cch-num:var(--f-num,inherit)}
 .cch-body{min-width:0}
+.cch .up{color:var(--good)}.cch .dn{color:var(--bad)}
+/* KPI strip */
+.cch-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:0 0 8px}
+.cch-k{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-width:0;display:grid;gap:1px}
+.cch-k>span{font-size:11px;letter-spacing:.02em;color:var(--muted);display:flex;align-items:center;gap:4px}
+.cch-k>b{font:700 22px/1.15 var(--cch-num);color:var(--ink);white-space:nowrap}
+.cch-k>small{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* cards */
 .cch-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
-.cch-c{margin:0!important;min-width:0;display:flex;flex-direction:column;gap:6px;padding:10px 12px}
-.cch-h{margin:0;font-size:13px;font-weight:700;color:var(--team-hi,var(--ink))}.cch-h small{font-weight:400;font-size:12px;color:var(--muted);margin-left:4px}
-.cch-note{margin:8px 2px 0}
-.cch-key{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted)}.cch-key i{display:inline-block;width:12px;height:4px;border-radius:2px;background:var(--c);margin-right:5px;vertical-align:middle}.cch-key i.dash{background:none;border-top:2px dashed var(--c);height:0}
-/* line / scatter */
-.cch-ln{position:relative;height:150px;margin:8px 34px 20px 44px}
+.cch-c{margin:0!important;min-width:0;display:flex;flex-direction:column;gap:8px;padding:12px 14px}
+.cch-hd{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 8px}.cch-hd h3{margin:0;font-size:13px;font-weight:700;color:var(--ink);display:flex;align-items:center;gap:4px}.cch-hd small{font-size:12px;color:var(--muted)}
+.cch-note{margin:8px 2px 0}.cch-none{margin:4px 0}
+.cch-key{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11px;color:var(--muted)}
+.cch-key i{display:inline-block;width:14px;height:3px;border-radius:2px;background:var(--c);margin-right:5px;vertical-align:middle}
+.cch-key i.dash{background:none;border-top:2px dashed var(--c);height:0}.cch-key i.ring{width:8px;height:8px;border-radius:50%;background:none;border:2px solid var(--c)}
+/* line / scatter plots */
+.cch-ln{position:relative;height:var(--h,170px);margin:10px 40px 22px 42px}
 .cch-ln svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.cch-g{stroke:var(--line);stroke-opacity:.6;vector-effect:non-scaling-stroke}.cch-z{stroke:var(--muted);vector-effect:non-scaling-stroke}
-.cch-y{position:absolute;right:100%;margin-right:6px;transform:translateY(-50%);font-size:11px;color:var(--muted);white-space:nowrap}
-.cch-x{position:absolute;top:100%;margin-top:4px;transform:translateX(-50%);font-size:11px;color:var(--muted);white-space:nowrap}.cch-x.st{transform:none}.cch-x.end{transform:translateX(-100%)}
-.cch-dot{position:absolute;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px var(--panel)}
-.cch-v{position:absolute;margin-left:8px;transform:translateY(-50%);font:700 12px var(--f-num,inherit);color:var(--ink);white-space:nowrap;background:var(--panel);padding:0 3px;border-radius:3px;pointer-events:none}
-.cch-hit{position:absolute;top:0;bottom:0;display:block;cursor:default}.cch-hit i{display:none;position:absolute;left:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px var(--panel)}
-.cch-hit:hover{background:color-mix(in srgb,var(--muted) 14%,transparent)}.cch-hit:hover i{display:block}
-.cch-sp{position:absolute;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 2px var(--panel);cursor:default}.cch-sp:hover{transform:scale(1.4)}
-.cch-sl{position:absolute;transform:translate(7px,-50%);font-size:11px;color:var(--muted);pointer-events:none}
+.cch-g{stroke:var(--line);stroke-opacity:.45;vector-effect:non-scaling-stroke}
+.cch-ref{stroke:var(--muted);stroke-opacity:.8;stroke-dasharray:3 3;vector-effect:non-scaling-stroke}
+.cch-tr{stroke:var(--ink);stroke-opacity:.55;stroke-dasharray:5 4;stroke-width:1.2;vector-effect:non-scaling-stroke}
+.cch-zn{fill:var(--ink);fill-opacity:.025}.cch-zn.alt{fill-opacity:.06}
+.cch-zl{position:absolute;top:2px;transform:translateX(-50%);font-size:10px;color:var(--muted);letter-spacing:.04em;pointer-events:none}
+.cch-y{position:absolute;right:100%;margin-right:7px;transform:translateY(-50%);font:11px var(--cch-num);color:var(--muted);white-space:nowrap}
+.cch-rl{position:absolute;left:100%;margin-left:5px;transform:translateY(-50%);font:10px var(--cch-num);color:var(--muted);white-space:nowrap}
+.cch-x{position:absolute;top:100%;margin-top:5px;transform:translateX(-50%);font:11px var(--cch-num);color:var(--muted);white-space:nowrap}.cch-x.st{transform:none}.cch-x.end{transform:translateX(-100%)}
+.cch-xt{position:absolute;top:100%;left:50%;margin-top:5px;transform:translateX(-50%);font-size:11px;color:var(--muted)}
+.cch-dot{position:absolute;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px var(--panel);pointer-events:none}
+.cch-v{position:absolute;margin-left:8px;transform:translateY(-50%);font:700 12px var(--cch-num);color:var(--ink);white-space:nowrap;pointer-events:none}
+.cch-an{position:absolute;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:var(--panel);border:2px solid var(--c);box-sizing:border-box;pointer-events:none}
+.cch-at{position:absolute;transform:translate(-50%,-150%);font-size:11px;font-weight:600;color:var(--ink);white-space:nowrap;background:color-mix(in srgb,var(--panel) 85%,transparent);padding:0 4px;border-radius:3px;pointer-events:none}
+.cch-at.dn{transform:translate(-50%,50%)}.cch-at.rt{transform:translate(-100%,-150%)}.cch-at.rt.dn{transform:translate(-100%,50%)}.cch-at.lf{transform:translate(0,-150%)}.cch-at.lf.dn{transform:translate(0,50%)}
+.cch-hit{position:absolute;top:0;bottom:0;display:block;cursor:crosshair}
+.cch-hit i{display:none;position:absolute;left:var(--cx,50%);width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px var(--panel)}
+.cch-hit:hover{background:linear-gradient(90deg,transparent calc(var(--cx,50%) - .5px),color-mix(in srgb,var(--ink) 35%,transparent) calc(var(--cx,50%) - .5px),color-mix(in srgb,var(--ink) 35%,transparent) calc(var(--cx,50%) + .5px),transparent calc(var(--cx,50%) + .5px))}.cch-hit:hover i{display:block}
+.cch-sp{position:absolute;width:var(--r);height:var(--r);transform:translate(-50%,-50%);border-radius:50%;background:color-mix(in srgb,var(--c) 70%,transparent);box-shadow:0 0 0 1.5px var(--panel);cursor:default}
+.cch-sp.hl{background:var(--c);box-shadow:0 0 0 2px var(--panel),0 0 0 3px var(--c)}.cch-sp:hover{z-index:2;box-shadow:0 0 0 2px var(--ink)}
+.cch-sl{position:absolute;transform:translate(8px,-50%);font-size:10px;color:var(--ink);opacity:.85;white-space:nowrap;pointer-events:none}
 /* columns */
-.cch-cols{position:relative;height:140px;display:flex;justify-content:center;gap:6px;margin:14px 0 20px}
-.cch-cz{position:absolute;left:0;right:0;border-top:1px solid var(--muted)}
-.cch-cg{position:relative;flex:1 1 0;min-width:0;max-width:140px;display:flex;justify-content:center}
-.cch-cg>i{position:absolute;border-radius:3px 3px 0 0;background:var(--c)}.cch-cg>i.neg{border-radius:0 0 3px 3px}
-.cch-cg>i:hover{filter:brightness(1.25)}
-.cch-cg>span{position:absolute;top:100%;margin-top:4px;font-size:11px;color:var(--muted);white-space:nowrap}
-.cch-cg>em{position:absolute;transform:translateY(-120%);font:600 11px var(--f-num,inherit);font-style:normal;color:var(--ink);white-space:nowrap}
-/* horizontal rows */
-.cch-hb{display:grid;gap:5px}
-.cch-hr{display:grid;grid-template-columns:minmax(64px,108px) minmax(0,1fr) auto;align-items:center;gap:8px;font-size:12px;padding:1px 2px;border-radius:3px}.cch-hr:hover{background:color-mix(in srgb,var(--muted) 12%,transparent)}
-.cch-hl{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cch-hl small{color:var(--muted);margin-left:4px;font-size:11px}.cch-hl .lnk{font-size:12px}
-.cch-ht{position:relative;height:10px;background:var(--panel2);border-radius:3px;overflow:hidden}
-.cch-ht>i{position:absolute;top:0;bottom:0;background:var(--c);border-radius:3px}
-.cch-ht>em{position:absolute;top:-2px;bottom:-2px;width:0;border-left:1px solid var(--muted)}.cch-ht>em.avg{border-left:2px solid var(--ink);opacity:.75}
-.cch-hr>b{font:600 12px var(--f-num,inherit);text-align:right;white-space:nowrap;min-width:46px}.cch-hr>b small{font-weight:400;color:var(--muted);margin-left:4px}
-.cch-rk .cch-hr>b{min-width:78px}
-.cch-wl{display:flex;gap:0}.cch-wl>i{position:static;height:100%;border-radius:0}.cch-wl>i.w{background:var(--good)}.cch-wl>i.l{background:var(--bad);margin-left:auto}.cch-wl>i.t{background:var(--muted)}.cch-wl>em{left:50%;border-left:1px dashed var(--ink);opacity:.6}
-.cch-hl .ch-op{display:inline-flex;align-items:center;gap:4px}
-@media(min-width:760px){ .cch-grid{grid-template-columns:repeat(2,minmax(0,1fr))} .cch-g3{grid-template-columns:repeat(3,minmax(0,1fr))} }
+.cch-cols{position:relative;height:var(--h,150px);display:flex;justify-content:center;gap:6px;margin:16px 0 24px}
+.cch-cz{position:absolute;left:0;right:0;border-top:1px solid var(--line)}
+.cch-cg{position:relative;flex:1 1 0;min-width:0;max-width:140px}
+.cch-cg>i{position:absolute;border-radius:3px 3px 0 0;background:var(--c)}.cch-cg>i.neg{border-radius:0 0 3px 3px}.cch-cg>i:hover{filter:brightness(1.2)}
+.cch-cg>span{position:absolute;top:100%;left:0;right:0;margin-top:4px;text-align:center;font-size:11px;color:var(--muted);white-space:nowrap;line-height:1.25}.cch-cg>span small{display:block;font:600 10px var(--cch-num)}
+.cch-cg>em{position:absolute;left:0;right:0;text-align:center;transform:translateY(-125%);font:600 11px var(--cch-num);font-style:normal;color:var(--ink);white-space:nowrap}
+/* percentile bubbles */
+.cch-pl0{display:grid;grid-template-columns:minmax(84px,116px) minmax(0,1fr) 56px;font-size:10px;color:var(--muted)}.cch-pl0{gap:10px}.cch-pl0 span{grid-column:2;grid-row:1;padding:0 2px}.cch-pl0 span:nth-child(1){text-align:left}.cch-pl0 span:nth-child(2){text-align:center}.cch-pl0 span:nth-child(3){text-align:right}
+.cch-pr{display:grid;grid-template-columns:minmax(84px,116px) minmax(0,1fr) 56px;align-items:center;gap:10px;min-height:24px}
+.cch-pl{font-size:12px;display:flex;align-items:center;gap:3px;min-width:0;white-space:nowrap}
+.cch-pt{position:relative;height:4px;background:color-mix(in srgb,var(--muted) 25%,transparent);border-radius:2px;margin:0 11px}
+.cch-pf{position:absolute;left:0;top:0;bottom:0;border-radius:2px;background:var(--c);opacity:.45}
+.cch-pt>em{position:absolute;top:-4px;bottom:-4px;border-left:1px solid var(--muted);opacity:.6}
+.cch-pb{position:absolute;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:var(--c);color:#fff;font:700 10.5px/22px var(--cch-num);text-align:center;box-shadow:0 0 0 2px var(--panel)}
+.cch-pv{font:600 12px var(--cch-num);text-align:right;white-space:nowrap}
+.cch-pr:hover .cch-pb{transform:scale(1.12)}
+/* metric tiles */
+.cch-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px}.cch-tiles.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.cch-t{border:1px solid var(--line);border-radius:6px;padding:6px 9px;min-width:0;display:grid;gap:1px}
+.cch-t>span{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:3px;white-space:nowrap}
+.cch-t>b{font:700 17px/1.2 var(--cch-num);white-space:nowrap}.cch-t.big>b{font-size:21px}
+.cch-t>small{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cch-t>small i{font-style:normal;font-weight:600}.cch-t>small i.up{color:var(--good)}.cch-t>small i.dn{color:var(--bad)}
+/* dumbbells, diverging bars, row lists */
+.cch-db,.cch-dv,.cch-hb,.cch-wlt{display:grid;gap:6px}
+.cch-dr,.cch-dvr,.cch-hr{display:grid;grid-template-columns:minmax(70px,112px) minmax(0,1fr) 52px;align-items:center;gap:10px;font-size:12px;border-radius:4px}
+.cch-dr:hover,.cch-dvr:hover,.cch-hr:hover,.cch-wlr:hover{background:color-mix(in srgb,var(--muted) 10%,transparent)}
+.cch-dl{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cch-dl small{color:var(--muted);margin-left:5px;font-size:11px}.cch-dl .lnk{font-size:12px}.cch-dl .ch-op{display:inline-flex;align-items:center;gap:4px}
+.cch-dr>b,.cch-dvr>b,.cch-hr>b,.cch-wlr>b{font:600 12px var(--cch-num);text-align:right;white-space:nowrap}
+.cch-dt{position:relative;height:16px}
+.cch-dt::before{content:'';position:absolute;left:0;right:0;top:50%;border-top:1px solid color-mix(in srgb,var(--muted) 25%,transparent)}
+.cch-dk{position:absolute;top:50%;height:3px;margin-top:-1.5px;background:color-mix(in srgb,var(--muted) 55%,transparent);border-radius:2px}
+.cch-dg{position:absolute;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;border:2px solid var(--muted);box-sizing:border-box;background:var(--panel)}
+.cch-dm{position:absolute;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px var(--panel)}
+.cch-dvt{position:relative;height:12px}.cch-dvt>em{position:absolute;left:50%;top:-3px;bottom:-3px;border-left:1px solid var(--muted)}
+.cch-dvt>i{position:absolute;top:0;bottom:0;background:var(--c);border-radius:2px}.cch-dvt.sm{height:8px}
+.cch-ht{position:relative;height:10px;background:color-mix(in srgb,var(--muted) 18%,transparent);border-radius:3px;overflow:hidden}.cch-ht>i{position:absolute;left:0;top:0;bottom:0;background:var(--c);border-radius:3px}
+.cch-wlr{display:grid;grid-template-columns:minmax(70px,112px) minmax(0,1fr) 52px;align-items:center;gap:10px;font-size:12px;border-radius:4px}
+.cch-wlt.rd .cch-wlr{grid-template-columns:minmax(70px,104px) minmax(0,1fr) 46px minmax(36px,.6fr) 34px}
+.cch-wl{position:relative;display:flex;height:10px;border-radius:3px;overflow:hidden}.cch-wl>i{height:100%}.cch-wl>i.w{background:var(--good)}.cch-wl>i.l{background:var(--bad);margin-left:auto}.cch-wl>i.t{background:var(--muted)}
+.cch-wl>em{position:absolute;left:50%;top:0;bottom:0;border-left:1px dashed var(--panel)}
+/* stacked bars, starter/bullpen table */
+.cch-st{display:grid;grid-template-columns:70px minmax(0,1fr);align-items:center;gap:10px;font-size:12px}
+.cch-sb{display:flex;height:18px;border-radius:4px;overflow:hidden;gap:2px}.cch-sb>i{background:var(--c);color:#fff;font:600 10px/18px var(--cch-num);text-align:center;font-style:normal;overflow:hidden;white-space:nowrap}
+.cch-rt{display:grid;gap:2px;margin-top:4px}.cch-rr{display:grid;grid-template-columns:minmax(0,1fr) 80px 80px;gap:8px;font-size:12px;padding:3px 4px;border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
+.cch-rr>b{font:600 13px var(--cch-num);text-align:right}.cch-rr.h>b{font-size:11px}.cch-rr>b.up{color:var(--good)}
+.cch-mini{display:grid;gap:2px;font-size:11px;color:var(--muted)}.cch-mini b{color:var(--ink);font-weight:600;margin-right:4px}
+@media(min-width:760px){ .cch-grid{grid-template-columns:repeat(2,minmax(0,1fr))} .cch-g3{grid-template-columns:repeat(3,minmax(0,1fr))} .cch-wide{grid-column:1/-1} }
 @media(min-width:1100px){
- .cch{display:flex;flex-direction:column;gap:8px;min-height:0;height:100%}
- .cch>.seg{flex:none}
- .cch-body{flex:1 1 auto;min-height:0;overflow:auto;scrollbar-width:thin}
- .cch-ln{height:clamp(110px,22vh,200px)}.cch-cols{height:clamp(100px,20vh,180px)}
+ .cch{display:flex;flex-direction:column;min-height:0;height:100%}
+ .cch>.cch-kpi,.cch>.seg{flex:none}
+ .cch-body,.cch.ws-panel>.cch-body{flex:1 1 auto;flex-shrink:1;min-height:0;overflow:auto;scrollbar-width:thin;padding-right:2px}
+ .cch-ln{--h:clamp(130px,23vh,220px)}.cch-cols{--h:clamp(110px,20vh,190px)}
+ .cch-g3 .cch-wide{grid-column:auto}
+}
+@media(max-width:480px){
+ .cch-kpi{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.cch-k{padding:5px 7px}.cch-k>span{font-size:10px}.cch-k>b{font-size:15px}.cch-k>small{font-size:10px}
+ .cch-ln{margin:10px 30px 22px 36px}
+ .cch-tiles,.cch-tiles.c3{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.cch-t{padding:5px 7px}.cch-t>span{font-size:10px}.cch-t>b{font-size:15px}.cch-t.big>b{font-size:17px}.cch-t>small{font-size:10px}
+ .cch-pr,.cch-pl0{grid-template-columns:minmax(72px,92px) minmax(0,1fr) 46px;gap:6px}
+ .cch-wlt.rd .cch-wlr{grid-template-columns:minmax(58px,76px) minmax(0,1fr) 40px minmax(24px,.5fr) 28px;gap:6px}
+ .cch-rr{grid-template-columns:minmax(0,1fr) 64px 64px}
 }
 /* One full club page for every club (owner 12-03, 16h_club_page.js): shell header shows the club, the shell's second row is the
    club's top tab bar (PC); phones get the same head + tab bar at the top of the page. Tabs other than 구단 정보 fill the page and
@@ -45477,58 +45537,147 @@ function dataLines(){ const me=teamRuns(G.user); if(me.g<10)return [];
     `최근 10경기 ${w10}승 ${l10}패${t10?` ${t10}무`:''}`,
     `리그 백분위 상위 10%: ${hits.length?hits.slice(0,5).map(x=>`${x.p.name} ${x.l} ${x.pc}`).join(', '):'없음'}`,
     `리그 백분위 하위 10%: ${lows.length?lows.slice(0,5).map(x=>`${x.p.name} ${x.l} ${x.pc}`).join(', '):'없음'}`]; }
-/* ===== Club stats & charts data (owner 12-06 "구단별 통계 등 다양한 차트"): read-only builders for the 기록·차트 tab =====
+/* ===== Club analytics data (owner 12-06 "구단별 통계 등 다양한 차트" → "실제 구단이 쓸만하게"): read-only builders for the 기록·차트 tab =====
  Sources only, nothing invented: season game log G.sea.tl ([sign, rs, ra, home, opp, day, hrFor, hrAgainst]), daily rank snapshots G.sea.rh
- ([day, rank[], (w-l)[]]), 1군 season rows (y1Rows / seasonTotalT / G.arch), archived team totals G.tsArch, finished seasons G.history
- (order, fins[tid].att, fins[tid].exp payroll lines). No RNG, no G writes: lazy WAR memos (p.pw) are put back. Same data for every club. */
-const CCH_BAT=[['avg','타율',1,3],['obp','출루율',1,3],['slg','장타율',1,3],['hr','홈런',1,0],['sb','도루',1,0],['rs','득점',1,0]];
-const CCH_PIT=[['era','평균자책점',-1,2],['whip','WHIP',-1,2],['so','탈삼진',1,0],['bb','볼넷 허용',-1,0],['hra','피홈런',-1,0],['e','실책',-1,0]];
+ ([day, rank[], (w-l)[]]), 1군 season rows (y1Rows / seasonTotalT / G.arch; batted-ball arrays qb/qp, fielding fd, roe), player game logs p.gl
+ (starter flag per appearance), player platoon/home-away splits p.spl, archived team totals G.tsArch, finished seasons G.history.
+ No RNG, no G writes: lazy WAR memos (p.pw) are put back. Same data for every club. wOBA/wRC+ reuse wobaOf/wrcPlus (02_records). */
+const CCH_PY=1.83; /* Pythagorean exponent (same as teamRuns, 89_data_report) */
+const cchSum=(a,b)=>{ if(!Array.isArray(b))return a; for(let i=0;i<b.length;i++)a[i]=(a[i]||0)+(+b[i]||0); return a; };
+const cchPy=(rs,ra)=>rs+ra>0?Math.pow(rs,CCH_PY)/(Math.pow(rs,CCH_PY)+Math.pow(ra,CCH_PY)):.5;
 /* season year whose game log is on hand (current season), else 0 */
 function cchSeasonY(){ const S=G.sea; return S&&S.y!=null&&(S.tl||[]).some(L=>L&&L.length)?S.y:0; }
-/* team totals for every club in year y: live season from 1군 rows + game log, finished season from G.tsArch */
-function cchTeamTotals(y){ const cur=G.sea&&G.sea.y===y&&(G.sea.tl||[]).some(L=>L&&L.length), A=G.tsArch&&G.tsArch[y];
-  let T;
-  if(!cur&&A)T=A.map((x,i)=>({tid:i,b:x.b,p:x.p,g:x.g||0,rs:x.rs!=null?x.rs:x.b.r,ra:x.ra}));
-  else { T=G.teams.map(t=>({tid:t.id,b:Object.assign({},ZB),p:Object.assign({},ZP)}));
-    for(const z of y1Rows(y)){ const h=z.h; if(h.t==null||!T[h.t])continue; const X=z.isP?T[h.t].p:T[h.t].b; for(const k in X)X[k]+=h[k]||0; }
-    const tl=(G.sea&&G.sea.tl)||[]; for(const t of T){ const L=cur?tl[t.tid]||[]:[]; t.g=L.length; t.rs=cur?sum(L.map(x=>x[1])):t.b.r; t.ra=cur?sum(L.map(x=>x[2])):null; } }
-  return T.filter(t=>G.teams[t.tid]&&((t.b.pa||0)>0||(t.p.outs||0)>0)).map(t=>{ const br=bRate(t.b), pr=pRate(t.p);
-    return {tid:t.tid,g:t.g,avg:br.avg,obp:br.obp,slg:br.slg,hr:t.b.hr||0,sb:t.b.sb||0,rs:t.rs||0,era:t.p.outs?pr.era:null,whip:t.p.outs?pr.whip:null,so:t.p.so||0,bb:t.p.bb||0,hra:t.p.hr||0,e:t.b.e||0}; }); }
-function cchRanks(y,tid){ const T=cchTeamTotals(y), me=T.find(t=>t.tid===tid); if(!me||T.length<2)return null;
-  const one=([k,l,dir,dp])=>{ const V=T.filter(t=>Number.isFinite(t[k])); if(!V.length||!Number.isFinite(me[k]))return null; const v=me[k];
-    const rank=1+V.filter(t=>dir>0?t[k]>v:t[k]<v).length, xs=V.map(t=>t[k]); return {k,l,dir,dp,v,rank,n:V.length,avg:avg(xs),lo:Math.min(...xs),hi:Math.max(...xs)}; };
-  return {y,n:T.length,bat:CCH_BAT.map(one).filter(Boolean),pit:CCH_PIT.map(one).filter(Boolean)}; }
+/* raw team totals for every club in year y: live season from 1군 rows (+ batted ball, fielding, ROE) and the game log; finished season from G.tsArch */
+function cchRaw(y){ const cur=!!(G.sea&&G.sea.y===y&&(G.sea.tl||[]).some(L=>L&&L.length)), A=G.tsArch&&G.tsArch[y];
+  if(!cur&&A)return {live:false,T:A.map((x,i)=>({tid:i,b:Object.assign({},ZB,x.b),p:Object.assign({},ZP,x.p),g:x.g||0,rs:x.rs!=null?x.rs:x.b.r,ra:x.ra!=null?x.ra:null,qb:null,qp:null,fd:null,roe:null})).filter(t=>G.teams[t.tid])};
+  const T=G.teams.map(t=>({tid:t.id,b:Object.assign({},ZB),p:Object.assign({},ZP),qb:[],qp:[],fd:{},roe:0,pe:0}));
+  for(const z of y1Rows(y)){ const h=z.h; if(h.t==null||!T[h.t])continue; const t=T[h.t], X=z.isP?t.p:t.b; for(const k in X)X[k]+=h[k]||0;
+    if(z.isP){ cchSum(t.qp,h.qp); t.roe+=h.roe||0; t.pe+=h.e||0; } else cchSum(t.qb,h.qb);
+    if(h.fd)for(const pos in h.fd){ const r=t.fd[pos]||(t.fd[pos]={g:0,o:0,po:0,a:0,e:0}); for(const k of ['po','a','e','o'])r[k]+=h.fd[pos][k]||0; } }
+  const tl=(G.sea&&G.sea.tl)||[]; for(const t of T){ const L=cur?tl[t.tid]||[]:[]; t.g=L.length; t.rs=cur?sum(L.map(x=>x[1])):t.b.r; t.ra=cur?sum(L.map(x=>x[2])):null; }
+  return {live:cur,T}; }
+/* metric definitions. dir: 1 higher is better, -1 lower is better. f: format kind (r3 .262, f2 4.30, f1, i, p1 percent, kmh) */
+const CCH_M={
+  woba:['wOBA','r3',1,'가중 출루율. 볼넷·사구·단타·2루타·3루타·홈런에 득점 가치만큼 가중치(0.69·0.72·0.89·1.27·1.62·2.10)를 주어 (타수+볼넷+사구+희생플라이)로 나눈 값. 선수 기록 화면과 같은 식입니다.'],
+  wrc:['wRC+','i',1,'조정 득점 창출력. 100이 리그 평균이고 120이면 평균보다 20% 더 많은 득점을 만든다는 뜻. (wOBA−리그 wOBA)/wOBA 스케일 + 리그 타석당 득점을 리그 타석당 득점으로 나눈 값. 구장 보정은 없습니다.'],
+  opsp:['OPS+','i',1,'100 × (출루율/리그 출루율 + 장타율/리그 장타율 − 1). 100이 리그 평균. 구장 보정은 없습니다.'],
+  avg:['타율','r3',1,'안타/타수'], obp:['출루율','r3',1,'(안타+볼넷+사구)/(타수+볼넷+사구+희생플라이)'], slg:['장타율','r3',1,'루타/타수'],
+  iso:['ISO','r3',1,'순수 장타력 = 장타율 − 타율. 단타를 뺀 장타만의 힘.'],
+  babip:['BABIP','r3',1,'인플레이 타구 타율 = (안타−홈런)/(타수−삼진−홈런+희생플라이). 리그 평균에서 크게 벗어나면 운이 섞였을 가능성이 큽니다.'],
+  kp:['K%','p1',-1,'삼진/타석'], bbp:['BB%','p1',1,'볼넷/타석'],
+  hr:['홈런','i',1,''], sb:['도루','i',1,''], rs:['득점','i',1,''],
+  ev:['평균 타구 속도','kmh',1,'인플레이·홈런 타구의 평균 속도(km/h).'], hh:['강한 타구%','p1',1,'타구 속도 152km/h(95마일) 이상인 타구 비율.'], brl:['배럴%','p1',1,'홈런·장타가 가장 잘 나오는 속도와 발사각 조합(배럴) 타구 비율.'],
+  era:['평균자책점','f2',-1,'9이닝당 자책점'],
+  fip:['FIP','f2',-1,'수비 무관 평균자책점 = (13×피홈런 + 3×(볼넷+사구) − 2×탈삼진)/이닝 + 상수. 상수는 그 시즌 리그 평균자책점과 리그 FIP가 같아지게 맞춥니다. 수비·운의 영향을 덜 받는 투수력.'],
+  xfip:['xFIP','f2',-1,'FIP에서 피홈런을 "뜬공 × 리그 평균 뜬공당 홈런"으로 바꾼 값. 홈런 운까지 걸러 냅니다(뜬공은 내야 뜬공 포함).'],
+  eram:['ERA−','i',-1,'100 × 평균자책점/리그 평균자책점. 100이 리그 평균, 낮을수록 좋음. 구장 보정은 없습니다.'],
+  fipm:['FIP−','i',-1,'100 × FIP/리그 FIP. 100이 리그 평균, 낮을수록 좋음.'],
+  kpp:['K%','p1',1,'탈삼진/상대 타자'], bbpp:['BB%','p1',-1,'볼넷/상대 타자'], kbb:['K−BB%','p1',1,'탈삼진% − 볼넷%. 투수력을 가장 간단히 보여 주는 지표 가운데 하나.'],
+  hr9:['HR/9','f2',-1,'9이닝당 피홈런'], whip:['WHIP','f2',-1,'이닝당 (피안타+볼넷)'],
+  lob:['LOB%','p1',1,'잔루율 = (피안타+볼넷+사구−실점)/(피안타+볼넷+사구−1.4×피홈런). 내보낸 주자를 홈에 들이지 않은 비율. 실점은 전체 실점(비자책 포함).'],
+  eva:['피타구 속도','kmh',-1,'맞은 타구의 평균 속도(km/h). 낮을수록 좋음.'], hha:['피강한 타구%','p1',-1,'152km/h 이상 맞은 타구 비율. 낮을수록 좋음.'], gbp:['땅볼%','p1',1,'맞은 타구 가운데 땅볼 비율.'],
+  der:['DER','r3',1,'수비 효율 = 인플레이 타구 가운데 아웃으로 만든 비율. 1 − (피안타−피홈런+실책 출루)/(상대 타자−삼진−볼넷−사구−피홈런).'],
+  e:['실책','i',-1,'야수·투수 실책 합계'], fpct:['수비율','r3',1,'(자살+보살)/(자살+보살+실책), 모든 포지션 합계']};
+const CCH_GROUPS=[['bat','타격',['wrc','woba','opsp','obp','slg','iso','babip','kp','bbp']],['bq','타구 질',['ev','hh','brl']],['pit','투구',['era','fip','xfip','kbb','kpp','bbpp','hr9','whip','lob']],['pq','맞은 타구',['eva','hha','gbp']],['def','수비',['der','fpct','e']]];
+/* every metric for every club in year y, plus league constants */
+function cchLeague(y){ const R=cchRaw(y), T=R.T.filter(t=>(t.b.pa||0)>0||(t.p.outs||0)>0); if(T.length<2)return null;
+  const LB=Object.assign({},ZB), LP=Object.assign({},ZP); for(const t of T){ for(const k in LB)LB[k]+=t.b[k]||0; for(const k in LP)LP[k]+=t.p[k]||0; }
+  const lr=bRate(LB), lp=pRate(LP), lip=LP.outs/3;
+  const C=lip?lp.era-(13*LP.hr+3*(LP.bb+LP.hbp)-2*LP.so)/lip:0, C0=lip?lp.era-(13*LP.hr+3*LP.bb-2*LP.so)/lip:0; /* C0: no HBP (game logs carry no HBP) */
+  const qOK=R.live&&T.every(t=>t.qb&&t.qb[0]>0&&t.qp&&t.qp[0]>0), lFB=qOK?sum(T.map(t=>(t.qp[9]||0)+(t.qp[10]||0))):0, hrFB=lFB?LP.hr/lFB:null;
+  const rows=T.map(t=>{ const b=t.b,p=t.p, r=bRate(b), ip=p.outs/3, v={tid:t.tid,g:t.g};
+    v.woba=wobaOf(b); v.wrc=b.pa?wrcPlus(Object.assign({},b,{y}),y):null; v.opsp=lr.obp&&lr.slg?100*(r.obp/lr.obp+r.slg/lr.slg-1):null;
+    v.avg=r.avg; v.obp=r.obp; v.slg=r.slg; v.iso=r.slg-r.avg; { const d=b.ab-b.so-b.hr+b.sf; v.babip=d>0?(b.h-b.hr)/d:null; }
+    v.kp=b.pa?b.so/b.pa*100:null; v.bbp=b.pa?b.bb/b.pa*100:null; v.hr=b.hr; v.sb=b.sb; v.rs=t.rs||0;
+    if(qOK){ const q=t.qb; v.ev=q[1]/q[0]; v.hh=q[4]/q[0]*100; v.brl=q[5]/q[0]*100; const a=t.qp; v.eva=a[1]/a[0]; v.hha=a[4]/a[0]*100; v.gbp=a[7]/a[0]*100;
+      v.mixB=[q[7],q[8],q[9],q[10]]; v.mixP=[a[7],a[8],a[9],a[10]]; }
+    if(ip){ const pr=pRate(p); v.era=pr.era; v.whip=pr.whip; v.fip=(13*p.hr+3*(p.bb+p.hbp)-2*p.so)/ip+C; v.hr9=p.hr*9/ip; v.ip=ip;
+      if(hrFB!=null){ const fb=(t.qp[9]||0)+(t.qp[10]||0); v.xfip=(13*fb*hrFB+3*(p.bb+p.hbp)-2*p.so)/ip+C; }
+      if(p.bf){ v.kpp=p.so/p.bf*100; v.bbpp=p.bb/p.bf*100; v.kbb=v.kpp-v.bbpp; }
+      if(t.ra!=null){ const d=p.h+p.bb+p.hbp-1.4*p.hr; if(d>0)v.lob=(p.h+p.bb+p.hbp-t.ra)/d*100; }
+      { const bip=p.bf-p.so-p.bb-p.hbp-p.hr; if(bip>0)v.der=1-(p.h-p.hr+(t.roe||0))/bip; } }
+    v.e=(b.e||0)+(t.pe||0);
+    if(t.fd&&Object.keys(t.fd).length){ let po=0,a=0,e=0; for(const k in t.fd){ po+=t.fd[k].po; a+=t.fd[k].a; e+=t.fd[k].e; } v.fpct=po+a+e?(po+a)/(po+a+e):null; v.fd=t.fd; }
+    return v; });
+  const lv={}; for(const k in CCH_M){ const xs=rows.map(r=>r[k]).filter(Number.isFinite); if(xs.length===rows.length)lv[k]=avg(xs); }
+  for(const r of rows){ if(Number.isFinite(r.era)&&Number.isFinite(lv.era)&&lv.era>0)r.eram=100*r.era/lv.era; if(Number.isFinite(r.fip)&&Number.isFinite(lv.fip)&&lv.fip>0)r.fipm=100*r.fip/lv.fip; }
+  for(const k of ['eram','fipm']){ const xs=rows.map(r=>r[k]).filter(Number.isFinite); if(xs.length===rows.length)lv[k]=avg(xs); }
+  return {y,live:R.live,rows,lv,C,C0,hrFB,lg:{woba:wobaOf(LB),obp:lr.obp,slg:lr.slg,era:lp.era,ip:lip}}; }
+/* one club's metric cards: value, rank, percentile 0-100 (100 = best), league average */
+function cchMetrics(L,tid){ const me=L&&L.rows.find(r=>r.tid===tid); if(!me)return null; const n=L.rows.length, out={};
+  for(const k in CCH_M){ const v=me[k]; if(!Number.isFinite(v)||!Number.isFinite(L.lv[k]))continue; const d=CCH_M[k][2], xs=L.rows.map(r=>r[k]);
+    const better=xs.filter(x=>d>0?x>v+1e-9:x<v-1e-9).length, worse=xs.filter(x=>d>0?x<v-1e-9:x>v+1e-9).length;
+    out[k]={k,l:CCH_M[k][0],f:CCH_M[k][1],dir:d,tip:CCH_M[k][3],v,rank:better+1,n,pct:n>1?Math.round(100*(worse+(n-1-better-worse)/2)/(n-1)):50,lg:L.lv[k],lo:Math.min(...xs),hi:Math.max(...xs)}; }
+  return out; }
+/* starters vs bullpen (current season): each pitcher game-log row that matches a game of this club (day + opponent in G.sea.tl) */
+function cchRoles(tid,L){ const y=cchSeasonY(); if(!y||!L||L.y!==y)return null; const tl=(G.sea.tl||[])[tid]||[], key=new Set(tl.map(x=>x[5]+':'+x[4]));
+  const Z=()=>({g:0,outs:0,so:0,bb:0,h:0,hr:0,er:0,r:0,bf:0,sv:0,hld:0,w:0,l:0}), S={sp:Z(),rp:Z()};
+  for(const p of Object.values(G.players)){ if(!p||!p.isP||!p.gl||p.gl.y!==y)continue; for(const r of p.gl.g||[]){ if(r[9]==null||!key.has(r[0]+':'+r[9]))continue; const o=r[11]?S.sp:S.rp;
+    o.g++; o.bf+=r[1]||0; o.outs+=r[2]||0; o.so+=r[3]||0; o.bb+=r[4]||0; o.h+=r[5]||0; o.hr+=r[6]||0; o.er+=r[7]||0; o.r+=r[8]!=null?r[8]:(r[7]||0); const d=r[10]||0; if(d===1)o.w++; else if(d===2)o.l++; else if(d===3)o.sv++; else if(d===4)o.hld++; } }
+  const tot=S.sp.outs+S.rp.outs; if(!tot)return null;
+  for(const k of ['sp','rp']){ const o=S[k], ip=o.outs/3; o.ip=ip; o.share=o.outs/tot*100; o.era=ip?o.er*9/ip:null; o.fip=ip?(13*o.hr+3*o.bb-2*o.so)/ip+L.C0:null; o.kbb=o.bf?(o.so-o.bb)/o.bf*100:null; o.whip=ip?(o.h+o.bb)/ip:null; }
+  return S; }
+/* platoon and home/away splits from p.spl (this season): only batters whose every 1군 row this season was for this club, so no other club's PA leaks in.
+   spl cell = [PA, AB, H, TB, BB, SO, HR, HBP, SAC]. League line = every batter. */
+function cchSplits(tid){ const y=cchSeasonY(); if(!y)return null; const K=['L','R','H','A'], me={}, lg={}; for(const k of K){ me[k]=[]; lg[k]=[]; } let n=0;
+  for(const p of Object.values(G.players)){ if(!p||p.isP||!p.spl||p.spl.y!==y)continue; for(const k of K)cchSum(lg[k],p.spl[k]);
+    const rows=(p.hist||[]).filter(h=>h.y===y&&h.lvl==='1군'&&!h.y2); if(!rows.length||rows.some(h=>h.t!==tid))continue; n++; for(const k of K)cchSum(me[k],p.spl[k]); }
+  const st=a=>{ const pa=a[0]||0, ab=a[1]||0; if(!pa)return null; const obd=pa-(a[8]||0), obp=obd>0?((a[2]||0)+(a[4]||0)+(a[7]||0))/obd:0, slg=ab?(a[3]||0)/ab:0; return {pa,avg:ab?(a[2]||0)/ab:0,obp,slg,ops:obp+slg,kp:(a[5]||0)/pa*100,bbp:(a[4]||0)/pa*100,hr:a[6]||0}; };
+  const out={y,n,rows:K.map(k=>({k,me:st(me[k]),lg:st(lg[k])})).filter(r=>r.me&&r.lg)}; return out.rows.length?out:null; }
+/* fielding % by position (this season, fielding lines), with the league line per position */
+function cchField(L,tid){ const me=L&&L.rows.find(r=>r.tid===tid); if(!me||!me.fd)return null; const P=['P','C','1B','2B','3B','SS','LF','CF','RF'];
+  const pct=r=>r&&r.po+r.a+r.e?(r.po+r.a)/(r.po+r.a+r.e):null;
+  return P.map(pos=>{ const r=me.fd[pos]; const lgR={po:0,a:0,e:0}; for(const x of L.rows)if(x.fd&&x.fd[pos]){ lgR.po+=x.fd[pos].po; lgR.a+=x.fd[pos].a; lgR.e+=x.fd[pos].e; }
+    return {pos,l:pos==='P'?'투수':POSK[pos]||pos,v:pct(r),lg:pct(lgR),e:r?r.e:0,ch:r?r.po+r.a+r.e:0}; }).filter(x=>x.v!=null&&x.lg!=null); }
+/* season flow, KPIs, splits from the game log; rank by date from the daily snapshots */
 const cchWL=L=>{ const w=L.filter(x=>x[0]>0).length, l=L.filter(x=>x[0]<0).length; return {g:L.length,w,l,t:L.length-w-l,rs:sum(L.map(x=>x[1])),ra:sum(L.map(x=>x[2]))}; };
-/* season flow + splits from the game log; rank by date from the daily snapshots */
 function cchFlow(tid){ const y=cchSeasonY(); if(!y)return null; const L=((G.sea.tl||[])[tid]||[]).slice().sort((a,b)=>a[5]-b[5]); if(!L.length)return null;
-  let gap=0, rd=0; const games=L.map((x,i)=>{ gap+=x[0]>0?1:x[0]<0?-1:0; rd+=x[1]-x[2]; return {i:i+1,d:x[5],gap,rd,rs:x[1],ra:x[2],r:x[0],op:x[4],h:x[3]}; });
+  let gap=0, rd=0, w=0, l=0, rs=0, ra=0; const games=L.map((x,i)=>{ if(x[0]>0)w++; else if(x[0]<0)l++; gap=w-l; rs+=x[1]; ra+=x[2]; rd=rs-ra;
+    const win=L.slice(Math.max(0,i-9),i+1), ww=win.filter(z=>z[0]>0).length, wl=win.filter(z=>z[0]<0).length;
+    return {i:i+1,d:x[5],gap,rd,w,l,pct:w+l?w/(w+l):null,xw:Math.round(cchPy(rs,ra)*(w+l)*10)/10,roll:i>=9&&ww+wl?ww/(ww+wl):null,rs:x[1],ra:x[2],r:x[0],op:x[4],h:x[3]}; });
+  const strk=s=>{ let best={n:0}, n=0, st=0; L.forEach((x,i)=>{ if(Math.sign(x[0])===s){ if(!n)st=i; n++; if(n>best.n)best={n,a:st,b:i}; } else n=0; }); return best.n>=3?best:null; };
   const rank=((G.sea.rh)||[]).filter(s=>s&&Array.isArray(s[1])&&s[1][tid]>0).map(s=>({d:s[0],rk:s[1][tid]}));
+  let peak=null, low=null; for(const x of rank){ if(!peak||x.rk<peak.rk)peak=x; if(!low||x.rk>=low.rk)low=x; }
   const mo={}; for(const x of L){ const m=dobj(x[5]).m; (mo[m]=mo[m]||[]).push(x); }
   const months=Object.keys(mo).map(Number).sort((a,b)=>a-b).map(m=>Object.assign({m},cchWL(mo[m])));
   const opp=G.teams.filter(t=>t.id!==tid).map(t=>Object.assign({tid:t.id},cchWL(L.filter(x=>x[4]===t.id)))).filter(o=>o.g>0);
   const split={home:cchWL(L.filter(x=>x[3]===1)),away:cchWL(L.filter(x=>x[3]!==1)),one:cchWL(L.filter(x=>Math.abs(x[1]-x[2])===1)),blow:cchWL(L.filter(x=>Math.abs(x[1]-x[2])>=5)),
     hr:cchWL(L.filter(x=>Number.isFinite(x[6])&&x[6]>0)),nohr:cchWL(L.filter(x=>x[6]===0))};
-  return {y,n:G.teams.length,games,rank,months,opp,split,tot:cchWL(L)}; }
-/* WAR by player for this club in year y (only rows played for this club), batters and pitchers, plus WAR by position */
-function cchWar(y,tid){ const keep=[]; const war=(h,p)=>{ if(!p.arch)keep.push([p,p.pw===undefined?undefined:JSON.stringify(p.pw)]); return warOf(h,p); };
-  try{ const out=[], seen=new Set();
-    const add=(p,h)=>{ if(!h||!(p.isP?(h.outs||0)>0:(h.pa||0)>0))return; const w=Math.round(war(h,p)*100)/100; if(!Number.isFinite(w))return;
+  const T=cchWL(L), py=cchPy(T.rs,T.ra), pyW=py*(T.w+T.l), last=L[L.length-1]; let sn=0; for(let i=L.length-1;i>=0&&Math.sign(L[i][0])===Math.sign(last[0]);i--)sn++;
+  const kpi={w:T.w,l:T.l,t:T.t,pct:T.w+T.l?T.w/(T.w+T.l):null,rs:T.rs,ra:T.ra,rd:T.rs-T.ra,py,pyW:Math.round(pyW*10)/10,pyL:Math.round(((T.w+T.l)-pyW)*10)/10,luck:Math.round((T.w-pyW)*10)/10,
+    streak:{s:Math.sign(last[0]),n:sn},l10:cchWL(L.slice(-10))};
+  return {y,n:G.teams.length,games,rank,months,opp,split,tot:T,kpi,ev:{win:strk(1),lose:strk(-1),peak,low}}; }
+/* WAR, age and salary of every player for every club in year y (only rows played for that club). One pass over all players. */
+function cchWarAll(y){ const keep=[]; const war=(h,p)=>{ if(!p.arch)keep.push([p,p.pw===undefined?undefined:JSON.stringify(p.pw)]); return warOf(h,p); };
+  try{ const by={}; for(const t of G.teams)by[t.id]=[];
+    const add=(p,h,tid,age,sal)=>{ if(!h||!(p.isP?(h.outs||0)>0:(h.pa||0)>0))return; const w=Math.round(war(h,p)*100)/100; if(!Number.isFinite(w))return;
       const pos=p.isP?((h.gs||0)*2>=(h.g||0)&&(h.gs||0)>0?'선발 투수':'구원 투수'):(POSK[h.pos]||POSK[p.pos]||'야수');
-      out.push({id:p.id,name:p.name,isP:!!p.isP,pos,war:w,pa:h.pa||0,outs:h.outs||0}); };
-    for(const p of Object.values(G.players)){ if(!p||!(p.hist||[]).some(h=>h.y===y&&h.t===tid))continue; seen.add(String(p.id)); add(p,seasonTotalT(p,y,'1군',tid)); }
-    for(const id in (G.arch||{})){ if(G.players[id]||seen.has(String(id)))continue; const a=G.arch[id]; if(!a||!(a.rows||[]).some(r=>r.y===y&&r.t===tid))continue; const q=archP(a); add(q,seasonTotalT(q,y,'1군',tid)); }
-    const byPos={}; for(const x of out)byPos[x.pos]=(byPos[x.pos]||0)+x.war;
-    const sortW=(a,b)=>b.war-a.war||String(a.id).localeCompare(String(b.id));
-    return {y,bat:out.filter(x=>!x.isP).sort(sortW),pit:out.filter(x=>x.isP).sort(sortW),pos:Object.keys(byPos).map(k=>({pos:k,war:Math.round(byPos[k]*10)/10})).sort((a,b)=>b.war-a.war||a.pos.localeCompare(b.pos)),tot:Math.round(sum(out.map(x=>x.war))*10)/10}; }
+      by[tid].push({id:p.id,name:p.name,isP:!!p.isP,pos,war:w,pa:h.pa||0,outs:h.outs||0,age:Number.isFinite(age)?age:null,sal:Number.isFinite(sal)&&sal>0?sal:null}); };
+    for(const p of Object.values(G.players)){ if(!p||!p.hist)continue; const ts=new Set(p.hist.filter(h=>h.y===y&&h.lvl==='1군'&&!h.y2&&by[h.t]).map(h=>h.t));
+      for(const tid of ts)add(p,seasonTotalT(p,y,'1군',tid),tid,p.age!=null?p.age-(G.year-y):null,salOfY(p,y)); }
+    for(const id in (G.arch||{})){ if(G.players[id])continue; const a=G.arch[id]; if(!a)continue; const ts=new Set((a.rows||[]).filter(r=>r.y===y&&by[r.t]).map(r=>r.t)); if(!ts.size)continue; const q=archP(a);
+      for(const tid of ts)add(q,seasonTotalT(q,y,'1군',tid),tid,a.age!=null?a.age-(G.year-y):null,null); }
+    return by; }
   finally{ for(const [p,s] of keep){ if(s===undefined){ if(p.pw!==undefined)delete p.pw; } else if(JSON.stringify(p.pw)!==s)p.pw=JSON.parse(s); } } }
-/* finished seasons: regular-season rank, final rank, W-L, payroll (domestic + foreign salary lines of the settled books), season attendance */
-function cchHist(tid){ return (G.history||[]).filter(h=>h&&Array.isArray(h.order)&&h.order.some(o=>o.tid===tid)).map(h0=>{ const h=histDisp(h0), i=h.order.findIndex(o=>o.tid===tid), o=h.order[i], f=h.fins&&h.fins[tid];
-    const pay=f&&Array.isArray(f.exp)?f.exp.filter(e=>e[0]==='국내 선수 연봉'||e[0]==='외국인 선수 연봉').reduce((s,e)=>s+(+e[1]||0),0):null;
-    let fr=0; try{ fr=kboFinalRank(h,tid); }catch(e){}
-    return {y:h.y,reg:i+1,fin:fr||i+1,n:h.order.length,w:o.w||0,l:o.l||0,t:o.t||0,champ:h.champ===tid,pay:f&&pay>0?pay:null,att:f&&Number.isFinite(f.att)&&f.att>0?Math.round(f.att):null}; }).sort((a,b)=>a.y-b.y); }
-function clubChart0(tid){ const sy=cchSeasonY(), arch=Object.keys(G.tsArch||{}).map(Number).filter(Number.isFinite).sort((a,b)=>b-a)[0];
-  const ry=sy||arch||0;
-  return {tid,sy,ry,flow:cchFlow(tid),ranks:ry?cchRanks(ry,tid):null,war:ry?cchWar(ry,tid):null,hist:cchHist(tid)}; }
+function cchWar(y,tid){ const A=cchWarAll(y), L=A[tid]||[], sortW=(a,b)=>b.war-a.war||String(a.id).localeCompare(String(b.id));
+  const posOf=list=>{ const o={}; for(const x of list)o[x.pos]=(o[x.pos]||0)+x.war; return o; };
+  const T=Object.keys(A).filter(k=>A[k].length).map(k=>({tid:+k,pos:posOf(A[k]),war:sum(A[k].map(x=>x.war)),pay:sum(A[k].map(x=>x.sal||0))}));
+  const keys=[...new Set(T.flatMap(t=>Object.keys(t.pos)))], mine=posOf(L);
+  const pos=keys.map(k=>({pos:k,war:Math.round((mine[k]||0)*10)/10,lg:Math.round(avg(T.map(t=>t.pos[k]||0))*10)/10})).sort((a,b)=>(b.war-b.lg)-(a.war-a.lg)||a.pos.localeCompare(b.pos));
+  const me=T.find(t=>t.tid===tid), ppw=t=>t&&t.war>0.5&&t.pay>0?t.pay/t.war:null, P=T.map(ppw).filter(v=>v!=null);
+  return {y,bat:L.filter(x=>!x.isP).sort(sortW),pit:L.filter(x=>x.isP).sort(sortW),all:L.slice().sort(sortW),pos,tot:Math.round(sum(L.map(x=>x.war))*10)/10,
+    lgTot:Math.round(avg(T.map(t=>t.war))*10)/10,pay:me?me.pay:0,ppw:ppw(me),lgPpw:P.length?avg(P):null,ppwRank:ppw(me)!=null?1+P.filter(v=>v<ppw(me)).length:null,ppwN:P.length}; }
+/* finished seasons for every club: regular-season rank, final rank, W-L, payroll (domestic + foreign salary lines of the settled books), season attendance */
+function cchHistAll(){ const out=[]; for(const h0 of G.history||[]){ if(!h0||!Array.isArray(h0.order))continue; const h=histDisp(h0);
+    h.order.forEach((o,i)=>{ const tid=o.tid, f=h.fins&&h.fins[tid]; const pay=f&&Array.isArray(f.exp)?f.exp.filter(e=>e[0]==='국내 선수 연봉'||e[0]==='외국인 선수 연봉').reduce((s,e)=>s+(+e[1]||0),0):null;
+      let fr=0; try{ fr=kboFinalRank(h,tid); }catch(e){}
+      out.push({tid,y:h.y,reg:i+1,fin:fr||i+1,n:h.order.length,w:o.w||0,l:o.l||0,t:o.t||0,champ:h.champ===tid,pay:f&&pay>0?pay:null,att:f&&Number.isFinite(f.att)&&f.att>0?Math.round(f.att):null}); }); }
+  return out.sort((a,b)=>a.y-b.y||a.reg-b.reg); }
+function cchHist(tid){ return cchHistAll().filter(r=>r.tid===tid); }
+function clubChart0(tid){ const sy=cchSeasonY(), arch=Object.keys(G.tsArch||{}).map(Number).filter(Number.isFinite).sort((a,b)=>b-a)[0], ry=sy||arch||0;
+  const L=ry?cchLeague(ry):null, all=cchHistAll();
+  return {tid,sy,ry,flow:cchFlow(tid),lg:L?{y:L.y,live:L.live,n:L.rows.length,lg:L.lg,C:L.C,hrFB:L.hrFB,mix:L.rows.find(r=>r.tid===tid)?.mixB?{me:L.rows.find(r=>r.tid===tid).mixB,meP:L.rows.find(r=>r.tid===tid).mixP,lg:L.rows.reduce((a,r)=>cchSum(a,r.mixB),[]),lgP:L.rows.reduce((a,r)=>cchSum(a,r.mixP),[])}:null}:null,
+    m:L?cchMetrics(L,tid):null,roles:L?cchRoles(tid,L):null,spl:cchSplits(tid),field:L?cchField(L,tid):null,war:ry?cchWar(ry,tid):null,hist:all.filter(r=>r.tid===tid),histAll:all}; }
 function clubChartData(tid){ return viewMemo('cch:'+tid+':'+G.day+':'+G.year,()=>clubChart0(tid)); }
 /* ===== 공통 상태 점검(stateAudit): 기능 사이의 연결이 어긋났는지 한 번에 본다 =====
    리뷰에서 반복된 네 가지 원인을 규칙으로 묶었다. 점검 도구(tools/check-logic.js [공통 점검])가 여러 전환(방출·이적·해외·이직·감독 교체·연도 변경)
@@ -58982,83 +59131,155 @@ function pkRow(tr){ if(G.draft&&!G.draft.done)return ''; const P=pkNorm(tr.pk);
     ${box('get','상대 지명권 받기',tr.tid)}
     ${sel.length?`<div class="small"><b>고른 지명권</b> ${esc(sel.join(' · '))}</div>`:''}
     <span class="small muted">리그 규약: 다음 드래프트와 그다음 드래프트 지명권까지 주고받을 수 있고(그다음 드래프트 자기 지명권은 구단당 ${PK_FUT_OUT}장까지), 지명권은 선수와 맞바꿀 때만 넘길 수 있습니다. 넘겨받은 지명권은 원래 구단 순번에 씁니다. 상위 순번일수록, 리빌딩 구단일수록 지명권을 높게 치고, 먼 해 지명권은 순번과 후보를 아직 몰라 낮게 칩니다.</span></div>`; }
-/* ===== 구단 기록·차트 (owner 12-06 "구단별 통계 등 다양한 차트"): one view for our club (club:charts) and other clubs (teamProfile 'stats') =====
- Data: clubChartData (engine 89c_club_charts, viewMemo). Charts are plain HTML/inline SVG: lines draw in a stretched SVG with non-scaling
- strokes, every label is HTML so it stays readable at 390px; every mark carries a title tooltip. Read-only, no RNG. */
-const CCH_C1='var(--acc)', CCH_C2='#e6b93b';
-const cchN=(v,dp)=>v==null||!Number.isFinite(v)?'-':dp===3?fmt3(v):dp?v.toFixed(dp):Math.round(v).toLocaleString('ko-KR');
-const cchSg=v=>(v>0?'+':'')+v;
+/* ===== 구단 기록·차트 (owner 12-06: "실제 구단이 쓸만하게, 이쁜걸로"): front-office analytics view for our club (club:charts) and other clubs (teamProfile 'stats') =====
+ Data: clubChartData (engine 89c_club_charts, viewMemo). Look modelled on stat-site team pages: KPI tiles, percentile bubbles (blue 0 → grey 50 → red 100),
+ thin smoothed lines with soft fills, dumbbells against the league. Plain HTML + inline SVG: lines draw in a stretched SVG with non-scaling strokes and every
+ label is HTML so text stays readable at 390px. Every mark carries a title tooltip; every advanced metric has an (i) explanation (hiI). Read-only, no RNG. */
+const CCH_C1='#338ced', CCH_C2='#e76624', CCH_C3='#00a888', CCH_GOOD='var(--good)', CCH_BAD='var(--bad)';
+/* percentile colour, stat-site style: 0 blue, 50 grey, 100 red */
+function cchPctC(p){ const A=[47,111,220], M=[92,100,112], B=[220,60,61], t=Math.max(0,Math.min(100,p))/50, a=t<=1?A:M, b=t<=1?M:B, u=t<=1?t:t-1;
+  return `rgb(${a.map((x,i)=>Math.round(x+(b[i]-x)*u)).join(',')})`; }
+/* number formats like stat sites: .262 · 4.30 · 23.4% · +29 */
+function cchF(v,f){ if(v==null||!Number.isFinite(v))return '-'; v=v+0; if(Math.abs(v)<1e-9)v=0; if(f==='r3'){ const s=Math.abs(v).toFixed(3); return (v<0?'-':'')+(s.startsWith('0')?s.slice(1):s); }
+  if(f==='f2')return v.toFixed(2); if(f==='f1'||f==='kmh')return v.toFixed(1); if(f==='p1')return v.toFixed(1)+'%'; return Math.round(v).toLocaleString('ko-KR'); }
+const cchSg=(v,dp)=>{ const x=dp?(+v).toFixed(dp):String(Math.round(v)); return (v>0?'+':'')+x; };
 const cchMD=d=>{ const o=dobj(d); return `${o.m}/${o.d}`; };
-const cchKey=L=>`<div class="cch-key">${L.map(([c,l,dash])=>`<span><i class="${dash?'dash':''}" style="--c:${c}"></i>${l}</span>`).join('')}</div>`;
-const cchCard=(t,sub,body,cls)=>`<section class="card cch-c${cls?' '+cls:''}"><h3 class="cch-h">${t}${sub?` <small>${sub}</small>`:''}</h3>${body}</section>`;
-const cchNone=t=>`<p class="fx-none">${t}</p>`;
-/* line chart. P: [{v, t(title)}]; o: {lo,hi,inv(rank: 1 at top),fmt,xl:[[i,label]],zero,c} */
-function cchLine(P,o){ o=o||{}; const n=P.length; if(n<2)return cchNone('점이 두 개 이상 쌓이면 그려집니다.'); const fmt=o.fmt||(v=>String(v)), V=P.map(p=>p.v);
-  const dlo=Math.min(...V), dhi=Math.max(...V); let lo=o.lo!=null?o.lo:dlo, hi=o.hi!=null?o.hi:dhi; if(o.zero){ lo=Math.min(lo,0); hi=Math.max(hi,0); } if(hi===lo){ hi+=1; lo-=1; }
-  if(o.lo==null&&o.hi==null){ const pd=(hi-lo)*.08; hi+=pd; lo-=pd; }
-  const X=i=>i/(n-1)*100, Y=v=>(o.inv?(v-lo)/(hi-lo):(hi-v)/(hi-lo))*100, c=o.c||CCH_C1;
-  const ticks=o.ticks||(()=>{ /* data max / 0 (or middle) / data min, rounded; drop a tick that would sit on top of a kept one */ const c0=o.zero&&lo<0&&hi>0?[0]:[]; const cand=c0.concat([Math.round(dhi),Math.round(dlo)],c0.length?[]:[Math.round((dhi+dlo)/2)]), out=[];
-    for(const v of cand)if(!out.some(u=>Math.abs(Y(u)-Y(v))<14))out.push(v); return out; })();
-  const pts=P.map((p,i)=>`${X(i).toFixed(2)},${Y(p.v).toFixed(2)}`).join(' '), w=100/n;
-  const z=o.zero&&lo<0&&hi>0?`<line x1="0" x2="100" y1="${Y(0).toFixed(2)}" y2="${Y(0).toFixed(2)}" class="cch-z"/>`:'';
-  const L=P[n-1];
-  return `<div class="cch-ln" role="img" aria-label="${esc(o.aria||'')}"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${ticks.map(v=>`<line x1="0" x2="100" y1="${Y(v).toFixed(2)}" y2="${Y(v).toFixed(2)}" class="cch-g"/>`).join('')}${z}<polyline points="${pts}" fill="none" stroke="${c}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`
-    +ticks.map(v=>`<span class="cch-y" style="top:${Y(v).toFixed(1)}%">${fmt(v)}</span>`).join('')
-    +`<i class="cch-dot" style="left:${X(n-1).toFixed(1)}%;top:${Y(L.v).toFixed(1)}%;--c:${c}"></i><span class="cch-v" style="left:${X(n-1).toFixed(1)}%;top:${Y(L.v).toFixed(1)}%">${fmt(L.v)}</span>`
-    +P.map((p,i)=>`<b class="cch-hit" style="left:${Math.max(0,X(i)-w/2).toFixed(2)}%;width:${w.toFixed(2)}%" title="${esc(p.t)}"><i style="top:${Y(p.v).toFixed(1)}%;--c:${c}"></i></b>`).join('')
-    +(o.xl||[]).map(([i,l],j,a)=>`<span class="cch-x${j===a.length-1&&a.length>1?' end':j===0?' st':''}" style="left:${X(i).toFixed(1)}%">${esc(l)}</span>`).join('')+`</div>`; }
-/* x labels: about k evenly spaced */
+const cchPctS=v=>v==null?'-':cchF(v,'r3');
+const cchKey=L=>`<div class="cch-key">${L.map(([c,l,k])=>`<span><i class="${k||''}" style="--c:${c}"></i>${l}</span>`).join('')}</div>`;
+const cchCard=(t,sub,body,cls,tip)=>`<section class="card cch-c${cls?' '+cls:''}"><header class="cch-hd"><h3>${t}${tip?hiI(tip):''}</h3>${sub?`<small>${sub}</small>`:''}</header>${body}</section>`;
+const cchNone=t=>`<p class="fx-none cch-none">${t}</p>`;
+/* monotone cubic path through [x,y] points (no overshoot) */
+function cchPath(P){ const n=P.length; if(!n)return ''; if(n===1)return `M${P[0][0]} ${P[0][1]}`; const d=[], m=[];
+  for(let i=0;i<n-1;i++){ const h=P[i+1][0]-P[i][0]||1e-6; d[i]=(P[i+1][1]-P[i][1])/h; }
+  m[0]=d[0]; m[n-1]=d[n-2]; for(let i=1;i<n-1;i++)m[i]=d[i-1]*d[i]<=0?0:(d[i-1]+d[i])/2;
+  for(let i=0;i<n-1;i++){ if(d[i]===0){ m[i]=0; m[i+1]=0; continue; } const a=m[i]/d[i], b=m[i+1]/d[i], s=a*a+b*b; if(s>9){ const t=3/Math.sqrt(s); m[i]=t*a*d[i]; m[i+1]=t*b*d[i]; } }
+  const f=v=>v.toFixed(2); let s=`M${f(P[0][0])} ${f(P[0][1])}`;
+  for(let i=0;i<n-1;i++){ const h=(P[i+1][0]-P[i][0])/3; s+=`C${f(P[i][0]+h)} ${f(P[i][1]+m[i]*h)} ${f(P[i+1][0]-h)} ${f(P[i+1][1]-m[i+1]*h)} ${f(P[i+1][0])} ${f(P[i+1][1])}`; }
+  return s; }
+/* nice axis ticks inside [lo,hi] (steps 1·2·2.5·5 × 10^k) */
+function cchNice(lo,hi,k){ const raw=(hi-lo)/(k||4); if(!(raw>0))return [lo]; const e=Math.pow(10,Math.floor(Math.log10(raw))), f=raw/e, st=(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*e, out=[]; for(let v=Math.ceil(lo/st-1e-9)*st;v<=hi+1e-9;v+=st)out.push(Math.round(v/st)*st); return out; }
+/* x labels: about k evenly spaced [index, label] */
 const cchXl=(n,lab,k)=>{ k=k||5; const out=[]; if(!n)return out; const st=Math.max(1,Math.round((n-1)/(k-1))); for(let i=0;i<n;i+=st)out.push([i,lab(i)]); if(out[out.length-1][0]!==n-1){ if(n-1-out[out.length-1][0]<st/2)out.pop(); out.push([n-1,lab(n-1)]); } return out; };
-/* grouped columns (signed allowed). G: [{l, v:[..], t:[titles]}], cols: colors */
-function cchCols(G0,cols,o){ o=o||{}; if(!G0.length)return cchNone('기록이 없습니다.'); const V=G0.flatMap(g=>g.v).filter(Number.isFinite); let hi=Math.max(0,...V), lo=Math.min(0,...V); if(hi===lo)hi=1;
-  const Y=v=>(hi-v)/(hi-lo)*100, z=Y(0), fmt=o.fmt||(v=>cchN(v));
-  return `<div class="cch-cols${o.cls?' '+o.cls:''}" role="img" aria-label="${esc(o.aria||'')}"><div class="cch-cz" style="top:${z.toFixed(1)}%"></div>${G0.map(g=>`<div class="cch-cg">${g.v.map((v,j)=>{ const a=Y(Math.max(v,0)), b=Y(Math.min(v,0)); const k=g.v.length, wd=(k>1?84:56)/k; return `<i title="${esc(g.t[j])}" style="--c:${(g.c&&g.c[j])||cols[j]};top:${a.toFixed(1)}%;height:${Math.max(.8,b-a).toFixed(1)}%;left:${((100-wd*k)/2+j*wd+.6).toFixed(1)}%;width:${(wd-1.2).toFixed(1)}%" class="${v<0?'neg':''}"></i>`; }).join('')}${o.val?`<em style="top:${Y(Math.max(0,...g.v)).toFixed(1)}%">${fmt(g.v[0])}</em>`:''}<span>${esc(g.l)}</span></div>`).join('')}</div>`; }
-/* horizontal bars from a zero line (signed). R: [{l, v, t, c, sub}] */
-function cchHBars(R,o){ o=o||{}; if(!R.length)return cchNone('기록이 없습니다.'); const V=R.map(r=>r.v); let hi=Math.max(0,...V), lo=Math.min(0,...V); if(hi===lo)hi=1; const P=v=>(v-lo)/(hi-lo)*100, z=P(0), fmt=o.fmt||(v=>v.toFixed(1));
-  return `<div class="cch-hb">${R.map(r=>{ const a=Math.min(P(r.v),z), b=Math.max(P(r.v),z); return `<div class="cch-hr" title="${esc(r.t)}"><span class="cch-hl">${r.l}</span><span class="cch-ht">${lo<0?`<em style="left:${z.toFixed(1)}%"></em>`:''}<i style="left:${a.toFixed(1)}%;width:${Math.max(.8,b-a).toFixed(1)}%;--c:${r.c||CCH_C1}"></i></span><b>${fmt(r.v)}</b></div>`; }).join('')}</div>`; }
-/* W-L bar rows. R: [{l, w, l2, t, sub}] */
-function cchWLRows(R){ if(!R.length)return cchNone('기록이 없습니다.'); return `<div class="cch-hb">${R.map(r=>{ const g=r.w+r.l2+r.t||1; return `<div class="cch-hr" title="${esc(`${r.tt||r.l} ${r.w}승 ${r.l2}패${r.t?` ${r.t}무`:''} · 승률 ${r.w+r.l2?fmt3(r.w/(r.w+r.l2)):'-'}${r.rs!=null?` · 득점 ${r.rs} 실점 ${r.ra}`:''}`)}"><span class="cch-hl">${r.lh||esc(r.l)}</span><span class="cch-ht cch-wl"><i class="w" style="width:${(r.w/g*100).toFixed(1)}%"></i>${r.t?`<i class="t" style="width:${(r.t/g*100).toFixed(1)}%"></i>`:''}<i class="l" style="width:${(r.l2/g*100).toFixed(1)}%"></i><em></em></span><b>${r.w}-${r.l2}${r.t?'-'+r.t:''}</b></div>`; }).join('')}</div>`; }
-/* stat rank row: bar = where this club sits between the league's worst and best club; tick = league average */
-function cchRankRows(S,n){ return `<div class="cch-hb cch-rk">${S.map(s=>{ const span=s.hi-s.lo||1, pos=v=>s.dir>0?(v-s.lo)/span:(s.hi-v)/span, p=6+pos(s.v)*94, a=6+pos(s.avg)*94;
-    const t=`${s.l} ${cchN(s.v,s.dp)} · 리그 ${s.rank}위/${s.n}구단 · 리그 평균 ${cchN(s.avg,s.dp)} · 최고 ${cchN(s.dir>0?s.hi:s.lo,s.dp)} · 최저 ${cchN(s.dir>0?s.lo:s.hi,s.dp)}${s.dir<0?' (낮을수록 좋음)':''}`;
-    return `<div class="cch-hr" title="${esc(t)}"><span class="cch-hl">${s.l}</span><span class="cch-ht"><i style="left:0;width:${p.toFixed(1)}%;--c:${s.rank<=3?'var(--good)':s.rank>n-3?'var(--bad)':CCH_C1}"></i><em class="avg" style="left:${a.toFixed(1)}%"></em></span><b>${cchN(s.v,s.dp)}<small>${s.rank}위</small></b></div>`; }).join('')}</div>`; }
-/* scatter (history payroll vs wins). P: [{x,y,l,t}] */
-function cchScatter(P,o){ if(P.length<2)return cchNone('결산이 두 해 이상 쌓이면 그려집니다.'); const xs=P.map(p=>p.x), ys=P.map(p=>p.y); let x0=Math.min(...xs), x1=Math.max(...xs), y0=Math.min(...ys), y1=Math.max(...ys); if(x1===x0){x1+=1;x0-=1;} if(y1===y0){y1+=1;y0-=1;} const px=(x1-x0)*.08, py=(y1-y0)*.12; x0-=px; x1+=px; y0-=py; y1+=py;
-  const X=v=>(v-x0)/(x1-x0)*100, Y=v=>(y1-v)/(y1-y0)*100;
-  return `<div class="cch-ln cch-sc" role="img" aria-label="${esc(o.aria||'')}"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${[y1,(y0+y1)/2,y0].map(v=>`<line x1="0" x2="100" y1="${Y(v).toFixed(2)}" y2="${Y(v).toFixed(2)}" class="cch-g"/>`).join('')}</svg>${[y1-py,y0+py].map(v=>`<span class="cch-y" style="top:${Y(v).toFixed(1)}%">${o.fy(v)}</span>`).join('')}${P.map(p=>`<i class="cch-sp" style="left:${X(p.x).toFixed(1)}%;top:${Y(p.y).toFixed(1)}%" title="${esc(p.t)}"></i><span class="cch-sl" style="left:${X(p.x).toFixed(1)}%;top:${Y(p.y).toFixed(1)}%">${esc(p.l)}</span>`).join('')}<span class="cch-x st" style="left:0">${o.fx(x0+px)}</span><span class="cch-x end" style="left:100%">${o.fx(x1-px)}</span></div>`; }
+/* line chart. o: {n, S:[{v:[..|null],c,name,w,area,smooth}], lo,hi,inv,ticks,fmt,refs:[{v,l}],base(area baseline),xl,notes:[{i,v,t,c,dn}],tip(i),aria,h} */
+function cchPlot(o){ const n=o.n; if(n<2)return cchNone('점이 두 개 이상 쌓이면 그려집니다.'); const fmt=o.fmt||(v=>String(v));
+  const V=o.S.flatMap(s=>s.v).filter(Number.isFinite).concat((o.refs||[]).map(r=>r.v)); let lo=o.lo!=null?o.lo:Math.min(...V), hi=o.hi!=null?o.hi:Math.max(...V);
+  if(hi===lo){ hi+=1; lo-=1; } if(o.lo==null||o.hi==null){ const pd=(hi-lo)*.1; if(o.hi==null)hi+=pd; if(o.lo==null)lo-=pd; }
+  const X=i=>i/(n-1)*100, Y=v=>(o.inv?(v-lo)/(hi-lo):(hi-v)/(hi-lo))*100, w=100/n;
+  const ticks=o.ticks||cchNice(Math.min(lo,hi),Math.max(lo,hi),o.tk||4).filter(v=>!(o.refs||[]).some(r=>Math.abs(Y(r.v)-Y(v))<8));
+  const segs=s=>{ const out=[]; let cur=[]; s.v.forEach((v,i)=>{ if(Number.isFinite(v))cur.push([X(i),Y(v)]); else if(cur.length){ out.push(cur); cur=[]; } }); if(cur.length)out.push(cur); return out; };
+  const base=o.base!=null?Y(o.base):100;
+  const svg=o.S.map(s=>segs(s).map(P=>{ const d=s.smooth===false?'M'+P.map(p=>p[0].toFixed(2)+' '+p[1].toFixed(2)).join('L'):cchPath(P);
+    return `${s.area?`<path d="${d}L${P[P.length-1][0].toFixed(2)} ${base.toFixed(2)}L${P[0][0].toFixed(2)} ${base.toFixed(2)}Z" fill="${s.c}" fill-opacity=".13" stroke="none"/>`:''}<path d="${d}" fill="none" stroke="${s.c}" stroke-width="${s.w||2}" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"${s.dash?' stroke-dasharray="4 3"':''}/>`; }).join('')).join('');
+  const lastOf=s=>{ for(let i=s.v.length-1;i>=0;i--)if(Number.isFinite(s.v[i]))return i; return -1; };
+  return `<div class="cch-ln" role="img" aria-label="${esc(o.aria||'')}" style="${o.h?`--h:${o.h}px`:''}"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${ticks.map(v=>`<line x1="0" x2="100" y1="${Y(v).toFixed(2)}" y2="${Y(v).toFixed(2)}" class="cch-g"/>`).join('')}${(o.refs||[]).map(r=>`<line x1="0" x2="100" y1="${Y(r.v).toFixed(2)}" y2="${Y(r.v).toFixed(2)}" class="cch-ref"/>`).join('')}${svg}</svg>`
+    +ticks.map(v=>`<span class="cch-y" style="top:${Y(v).toFixed(1)}%">${fmt(v)}</span>`).join('')
+    +(o.refs||[]).filter(r=>r.l).map(r=>`<span class="cch-rl" style="top:${Y(r.v).toFixed(1)}%">${esc(r.l)}</span>`).join('')
+    +o.S.filter(s=>!s.nolast).map(s=>{ const i=lastOf(s); return i<0?'':`<i class="cch-dot" style="left:${X(i).toFixed(1)}%;top:${Y(s.v[i]).toFixed(1)}%;--c:${s.c}"></i><span class="cch-v" style="left:${X(i).toFixed(1)}%;top:${Y(s.v[i]).toFixed(1)}%;--c:${s.c}">${fmt(s.v[i])}</span>`; }).join('')
+    +(o.notes||[]).map(a=>`<i class="cch-an" style="left:${X(a.i).toFixed(1)}%;top:${Y(a.v).toFixed(1)}%;--c:${a.c||'var(--ink)'}"></i><span class="cch-at${a.dn?' dn':''}${X(a.i)>80?' rt':X(a.i)<20?' lf':''}" style="left:${X(a.i).toFixed(1)}%;top:${Y(a.v).toFixed(1)}%">${esc(a.t)}</span>`).join('')
+    +Array.from({length:n},(_,i)=>{ const l0=Math.max(0,X(i)-w/2), w0=Math.min(100,X(i)+w/2)-l0, cx=((X(i)-l0)/w0*100).toFixed(1); return `<b class="cch-hit" style="left:${l0.toFixed(2)}%;width:${w0.toFixed(2)}%;--cx:${cx}%" title="${esc(o.tip?o.tip(i):'')}">${o.S.map(s=>Number.isFinite(s.v[i])?`<i style="top:${Y(s.v[i]).toFixed(1)}%;--c:${s.c}"></i>`:'').join('')}</b>`; }).join('')
+    +(o.xl||[]).map(([i,l],j,a)=>`<span class="cch-x${j===a.length-1&&a.length>1?' end':j===0?' st':''}" style="left:${X(i).toFixed(1)}%">${esc(l)}</span>`).join('')+`</div>`; }
+/* grouped columns. G: [{l, v:[..], t:[titles], c?:[..]}] */
+function cchCols(G0,cols,o){ o=o||{}; if(!G0.length)return cchNone('기록이 없습니다.'); const V=G0.flatMap(g=>g.v).filter(Number.isFinite); let hi=Math.max(0,...V), lo=Math.min(0,...V); if(hi===lo)hi=1; hi*=1.12;
+  const Y=v=>(hi-v)/(hi-lo)*100, fmt=o.fmt||(v=>cchF(v,'i'));
+  return `<div class="cch-cols" role="img" aria-label="${esc(o.aria||'')}"><div class="cch-cz" style="top:${Y(0).toFixed(1)}%"></div>${G0.map(g=>`<div class="cch-cg">${g.v.map((v,j)=>{ const a=Y(Math.max(v,0)), b=Y(Math.min(v,0)), k=g.v.length, wd=(k>1?80:52)/k; return `<i title="${esc(g.t[j])}" style="--c:${(g.c&&g.c[j])||cols[j]};top:${a.toFixed(1)}%;height:${Math.max(.8,b-a).toFixed(1)}%;left:${((100-wd*k)/2+j*wd+.8).toFixed(1)}%;width:${(wd-1.6).toFixed(1)}%" class="${v<0?'neg':''}"></i>`; }).join('')}${o.val?`<em style="top:${Y(Math.max(0,...g.v)).toFixed(1)}%">${fmt(g.v[0])}</em>`:''}<span>${g.lh||esc(g.l)}</span></div>`).join('')}</div>`; }
+/* stat-site percentile row: label (i) · track with bubble at the percentile · value */
+function cchBubble(x){ const c=cchPctC(x.pct), t=`${x.l} ${cchF(x.v,x.f)} · 리그 ${x.rank}위/${x.n}구단 · 백분위 ${x.pct} · 리그 평균 ${cchF(x.lg,x.f)}${x.dir<0?' (낮을수록 좋음)':''}`;
+  return `<div class="cch-pr" title="${esc(t)}"><span class="cch-pl">${esc(x.l)}${x.tip?hiI(x.tip):''}</span><span class="cch-pt"><i class="cch-pf" style="width:${x.pct}%;--c:${c}"></i><em style="left:50%"></em><b class="cch-pb" style="left:${x.pct}%;--c:${c}">${x.pct}</b></span><span class="cch-pv">${cchF(x.v,x.f)}</span></div>`; }
+/* metric tile: value, league average, rank */
+function cchTile(x,big){ if(!x)return ''; const good=x.rank<=Math.ceil(x.n/4), bad=x.rank>x.n-Math.ceil(x.n/4);
+  return `<div class="cch-t${big?' big':''}" title="${esc(`${x.l} ${cchF(x.v,x.f)} · 리그 평균 ${cchF(x.lg,x.f)} · ${x.rank}위/${x.n}`)}"><span>${esc(x.l)}${x.tip?hiI(x.tip):''}</span><b>${cchF(x.v,x.f)}</b><small><i class="${good?'up':bad?'dn':''}">${x.rank}위</i> · 평균 ${cchF(x.lg,x.f)}</small></div>`; }
+/* dumbbell rows: team dot vs league dot on one shared scale. R: [{l, v, lg, f, t, dir}] */
+function cchDumb(R,o){ o=o||{}; if(!R.length)return cchNone('기록이 없습니다.'); const xs=R.flatMap(r=>[r.v,r.lg]); let lo=o.lo!=null?o.lo:Math.min(...xs), hi=o.hi!=null?o.hi:Math.max(...xs); const pd=(hi-lo)*.12||.01; lo-=pd; hi+=pd; const P=v=>(v-lo)/(hi-lo)*100;
+  return `<div class="cch-db">${R.map(r=>{ const a=P(Math.min(r.v,r.lg)), b=P(Math.max(r.v,r.lg)), better=(r.dir||1)>0?r.v>=r.lg:r.v<=r.lg; return `<div class="cch-dr" title="${esc(r.t||'')}"><span class="cch-dl">${r.lh||esc(r.l)}</span><span class="cch-dt"><i class="cch-dk" style="left:${a.toFixed(1)}%;width:${(b-a).toFixed(1)}%"></i><i class="cch-dg" style="left:${P(r.lg).toFixed(1)}%"></i><i class="cch-dm" style="left:${P(r.v).toFixed(1)}%;--c:${better?CCH_C1:CCH_C2}"></i></span><b>${cchF(r.v,r.f)}</b></div>`; }).join('')}</div>`; }
+/* diverging bars around zero. R: [{l, v, t, sub}] */
+function cchDiv(R,o){ o=o||{}; if(!R.length)return cchNone('기록이 없습니다.'); const m=Math.max(.1,...R.map(r=>Math.abs(r.v))), fmt=o.fmt||(v=>cchSg(v,1));
+  return `<div class="cch-dv">${R.map(r=>{ const w=Math.abs(r.v)/m*50; return `<div class="cch-dvr" title="${esc(r.t||'')}"><span class="cch-dl">${r.lh||esc(r.l)}${r.sub?`<small>${esc(r.sub)}</small>`:''}</span><span class="cch-dvt"><em></em><i style="${r.v>=0?`left:50%`:`left:${(50-w).toFixed(1)}%`};width:${Math.max(.6,w).toFixed(1)}%;--c:${r.v>=0?CCH_C1:CCH_C2}"></i></span><b class="${r.v>0?'up':r.v<0?'dn':''}">${fmt(r.v)}</b></div>`; }).join('')}</div>`; }
+/* W-L rows with optional run differential. R: [{l,lh,w,l2,t,rs,ra,tt}] */
+function cchWLRows(R,rd){ if(!R.length)return cchNone('기록이 없습니다.'); const m=rd?Math.max(1,...R.map(r=>Math.abs(r.rs-r.ra))):1;
+  return `<div class="cch-wlt${rd?' rd':''}">${R.map(r=>{ const g=r.w+r.l2+r.t||1, d=r.rs-r.ra, w=Math.abs(d)/m*50; return `<div class="cch-wlr" title="${esc(`${r.tt||r.l} ${r.w}승 ${r.l2}패${r.t?` ${r.t}무`:''} · 승률 ${r.w+r.l2?cchPctS(r.w/(r.w+r.l2)):'-'} · 득점 ${r.rs} 실점 ${r.ra} (${cchSg(d)})`)}"><span class="cch-dl">${r.lh||esc(r.l)}</span><span class="cch-wl"><i class="w" style="width:${(r.w/g*100).toFixed(1)}%"></i>${r.t?`<i class="t" style="width:${(r.t/g*100).toFixed(1)}%"></i>`:''}<i class="l" style="width:${(r.l2/g*100).toFixed(1)}%"></i><em></em></span><b>${r.w}-${r.l2}${r.t?'-'+r.t:''}</b>${rd?`<span class="cch-dvt sm"><em></em><i style="${d>=0?'left:50%':`left:${(50-w).toFixed(1)}%`};width:${Math.max(.6,w).toFixed(1)}%;--c:${d>=0?CCH_C1:CCH_C2}"></i></span><b class="${d>0?'up':d<0?'dn':''}">${cchSg(d)}</b>`:''}</div>`; }).join('')}</div>`; }
+/* scatter. P: [{x,y,c,r,t,l,hl}], o: {fx,fy,xr:[{v,l}],yr:[{v,l}],zones:[{a,b,l}],trend,xt,yt,aria} */
+function cchScatter(P,o){ if(P.length<2)return cchNone(o.empty||'점이 두 개 이상 쌓이면 그려집니다.'); const xs=P.map(p=>p.x), ys=P.map(p=>p.y).concat((o.yr||[]).map(r=>r.v));
+  let x0=o.x0!=null?o.x0:Math.min(...xs), x1=o.x1!=null?o.x1:Math.max(...xs), y0=Math.min(...ys), y1=Math.max(...ys); if(x1===x0){x1+=1;x0-=1;} if(y1===y0){y1+=1;y0-=1;}
+  if(o.x0==null){ const px=(x1-x0)*.06; x0-=px; x1+=px; } const py=(y1-y0)*.1; y0-=py; y1+=py; const X=v=>(v-x0)/(x1-x0)*100, Y=v=>(y1-v)/(y1-y0)*100;
+  let tr=''; if(o.trend&&P.length>=3){ const n=P.length, mx=avg(xs), my=avg(P.map(p=>p.y)), sxx=sum(xs.map(x=>(x-mx)*(x-mx))); if(sxx>0){ const b=sum(P.map(p=>(p.x-mx)*(p.y-my)))/sxx, a=my-b*mx; tr=`<line x1="0" x2="100" y1="${Y(a+b*x0).toFixed(2)}" y2="${Y(a+b*x1).toFixed(2)}" class="cch-tr"/>`; } }
+  const yt=cchNice(y0,y1,4);
+  return `<div class="cch-ln cch-sc" role="img" aria-label="${esc(o.aria||'')}"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${(o.zones||[]).map((z,i)=>`<rect x="${X(z.a).toFixed(2)}" width="${(X(z.b)-X(z.a)).toFixed(2)}" y="0" height="100" class="cch-zn${i%2?' alt':''}"/>`).join('')}${yt.map(v=>`<line x1="0" x2="100" y1="${Y(v).toFixed(2)}" y2="${Y(v).toFixed(2)}" class="cch-g"/>`).join('')}${(o.yr||[]).map(r=>`<line x1="0" x2="100" y1="${Y(r.v).toFixed(2)}" y2="${Y(r.v).toFixed(2)}" class="cch-ref"/>`).join('')}${(o.xr||[]).map(r=>`<line y1="0" y2="100" x1="${X(r.v).toFixed(2)}" x2="${X(r.v).toFixed(2)}" class="cch-ref"/>`).join('')}${tr}</svg>`
+    +(o.zones||[]).map(z=>`<span class="cch-zl" style="left:${((X(z.a)+X(z.b))/2).toFixed(1)}%">${esc(z.l)}</span>`).join('')
+    +yt.map(v=>`<span class="cch-y" style="top:${Y(v).toFixed(1)}%">${o.fy(v)}</span>`).join('')
+    +P.slice().sort((a,b)=>(a.hl?1:0)-(b.hl?1:0)).map(p=>`<i class="cch-sp${p.hl?' hl':''}" style="left:${X(p.x).toFixed(1)}%;top:${Y(p.y).toFixed(1)}%;--c:${p.c||CCH_C1};--r:${p.r||9}px" title="${esc(p.t)}"></i>${p.l?`<span class="cch-sl" style="left:${X(p.x).toFixed(1)}%;top:${Y(p.y).toFixed(1)}%">${esc(p.l)}</span>`:''}`).join('')
+    +`<span class="cch-x st" style="left:0">${o.fx(x0+(o.x0!=null?0:(x1-x0)*.06))}</span><span class="cch-x end" style="left:100%">${o.fx(x1-(o.x0!=null?0:(x1-x0)*.06))}</span>${o.xt?`<span class="cch-xt">${esc(o.xt)}</span>`:''}</div>`; }
+/* 100% stacked bar. S: [{v,c,l}] */
+function cchStack(lab,S,tip){ const t=sum(S.map(s=>s.v))||1; return `<div class="cch-st" title="${esc(tip||'')}"><span class="cch-dl">${esc(lab)}</span><span class="cch-sb">${S.map(s=>{ const p=s.v/t*100; return `<i style="width:${p.toFixed(2)}%;--c:${s.c}" title="${esc(`${lab} ${s.l} ${p.toFixed(1)}%`)}">${p>=12?p.toFixed(0)+'%':''}</i>`; }).join('')}</span></div>`; }
+const cchRankNow=(D,tid)=>{ const R=D.flow&&D.flow.rank; return R&&R.length?R[R.length-1].rk:null; };
+/* KPI tiles on top of every view */
+function cchKpi(D,tid){ const F=D.flow; if(!F)return `<div class="cch-kpi">${`<div class="cch-k"><span>${D.sy||G.year}시즌</span><b>개막 전</b><small>정규시즌 경기를 치르면 채워집니다</small></div>`}</div>`;
+  const K=F.kpi, rk=cchRankNow(D,tid), W=D.war, st=K.streak, l10=K.l10;
+  const tiles=[
+    ['성적',`${K.w}-${K.l}${K.t?'-'+K.t:''}`,`승률 ${cchPctS(K.pct)}${rk?` · ${rk}위`:''}`,''],
+    ['득실차',`<span class="${K.rd>0?'up':K.rd<0?'dn':''}">${cchSg(K.rd)}</span>`,`득점 ${K.rs} · 실점 ${K.ra}`,''],
+    ['피타고리안 승패',`${Math.round(K.pyW)}-${Math.round(K.pyL)}`,`운 <span class="${K.luck>0?'up':K.luck<0?'dn':''}">${cchSg(K.luck,1)}승</span>`,'득점과 실점으로 본 기대 승률 = 득점^1.83/(득점^1.83+실점^1.83). 실제 승수에서 기대 승수를 뺀 값이 "운"입니다. +면 접전을 많이 잡아 실력보다 더 이겼다는 뜻으로, 시즌이 길어질수록 0 쪽으로 돌아오는 경향이 있습니다.'],
+    ['흐름',st.s>0?`${st.n}연승`:st.s<0?`${st.n}연패`:`${st.n}무`,`최근 ${l10.g}경기 ${l10.w}-${l10.l}${l10.t?'-'+l10.t:''}`,''],
+    ...(W?[['팀 WAR',cchF(W.tot,'f1'),`리그 평균 ${cchF(W.lgTot,'f1')}`,'대체 선수 대비 승리 기여(WAR)를 이 구단에서 뛴 1군 선수만 더한 값.']]:[])];
+  return `<div class="cch-kpi">${tiles.map(([l,b,s,t])=>`<div class="cch-k"><span>${l}${t?hiI(t):''}</span><b>${b}</b><small>${s}</small></div>`).join('')}</div>`; }
 function cchFlowTab(D,tid){ const F=D.flow; if(!F)return cchNone(`${D.sy||G.year}시즌 정규시즌 경기를 치르면 시즌 흐름이 그려집니다.`);
-  const g=F.games, T=F.tot, last=g[g.length-1], nm=esc(tnick(tid));
-  const gap=cchLine(g.map(x=>({v:x.gap,t:`${x.i}경기째 ${cchMD(x.d)} · ${x.r>0?'승':x.r<0?'패':'무'} ${x.rs}-${x.ra} ${tnick(x.op)}전 · 승패 마진 ${cchSg(x.gap)}`})),{zero:true,fmt:cchSg,xl:cchXl(g.length,i=>cchMD(g[i].d)),aria:`${tnick(tid)} 승패 마진 추이, 마지막 ${cchSg(last.gap)}`});
-  const rk=F.rank.length>=2?cchLine(F.rank.map(x=>({v:x.rk,t:`${cchMD(x.d)} · ${x.rk}위`})),{lo:1,hi:F.n,inv:true,ticks:[1,Math.round((1+F.n)/2),F.n],fmt:v=>Math.round(v)+'위',xl:cchXl(F.rank.length,i=>cchMD(F.rank[i].d)),aria:`${tnick(tid)} 날짜별 순위, 지금 ${F.rank[F.rank.length-1].rk}위`}):cchNone('날짜별 순위가 두 번 이상 쌓이면 그려집니다.');
-  const rd=cchLine(g.map(x=>({v:x.rd,t:`${x.i}경기째 ${cchMD(x.d)} · 누적 득실 마진 ${cchSg(x.rd)}`})),{zero:true,fmt:cchSg,c:CCH_C2,xl:cchXl(g.length,i=>cchMD(g[i].d)),aria:`누적 득실 마진 ${cchSg(last.rd)}`});
-  const mo=cchCols(F.months.map(m=>({l:m.m+'월',v:[m.rs,m.ra],t:[`${m.m}월 득점 ${m.rs} (${m.g}경기, 경기당 ${(m.rs/m.g).toFixed(1)})`,`${m.m}월 실점 ${m.ra} (${m.g}경기, 경기당 ${(m.ra/m.g).toFixed(1)})`]})),[CCH_C1,CCH_C2],{aria:'월별 득점과 실점'});
-  const py=T.rs+T.ra?Math.pow(T.rs,1.83)/(Math.pow(T.rs,1.83)+Math.pow(T.ra,1.83)):.5;
-  return `<div class="cch-grid">${cchCard('승패 마진',`${T.w}승 ${T.l}패${T.t?` ${T.t}무`:''} · 5할 ${cchSg(last.gap)}`,gap)}${cchCard('순위 변화',`${F.y}시즌 날짜별`,rk)}${cchCard('월별 득점·실점',`득점 ${T.rs} · 실점 ${T.ra}`,cchKey([[CCH_C1,'득점'],[CCH_C2,'실점']])+mo)}${cchCard('누적 득실 마진',`${cchSg(T.rs-T.ra)} · 득실 기대 승률 ${fmt3(py)}`,rd)}</div><p class="small muted cch-note">${nm} ${F.y}시즌 정규시즌 경기 기록 기준입니다. 점이나 막대에 마우스를 올리면 값이 나옵니다.</p>`; }
-function cchRankTab(D,tid){ const R=D.ranks; if(!R)return cchNone('비교할 시즌 기록이 아직 없습니다.');
-  const lab=R.y===D.sy?`${R.y}시즌 현재`:`${R.y}시즌 최종`;
-  return `<div class="cch-grid">${cchCard('타격',lab+` · ${R.n}개 구단`,cchRankRows(R.bat,R.n))}${cchCard('투수·수비',lab+` · ${R.n}개 구단`,cchRankRows(R.pit,R.n))}</div><p class="small muted cch-note">막대 길이는 리그 최하위 구단(왼쪽 끝)부터 최상위 구단(오른쪽 끝) 사이의 위치이고, 세로 눈금은 리그 평균입니다. 평균자책점·WHIP·볼넷·피홈런·실책은 낮을수록 막대가 깁니다. 상위 3위는 초록, 하위 3위는 빨강입니다.</p>`; }
-function cchSplitTab(D,tid){ const F=D.flow; if(!F)return cchNone('정규시즌 경기를 치르면 상황별 성적이 나옵니다.'); const S=F.split, r=(l,x)=>({l,w:x.w,l2:x.l,t:x.t,rs:x.rs,ra:x.ra});
-  const sit=cchWLRows([r('홈',S.home),r('원정',S.away),r('1점 차',S.one),r('5점 차 이상',S.blow),r('홈런 친 경기',S.hr),r('홈런 없는 경기',S.nohr)].filter(x=>x.w+x.l2+x.t>0));
-  const opp=cchWLRows(F.opp.slice().sort((a,b)=>(b.w-b.l)-(a.w-a.l)||a.tid-b.tid).map(o=>({l:tnick(o.tid),tt:tnick(o.tid)+'전',lh:`<span class="ch-op">${badge(o.tid,14)}${esc(tnick(o.tid))}</span>`,w:o.w,l2:o.l,t:o.t,rs:o.rs,ra:o.ra})));
-  const mon=cchWLRows(F.months.map(m=>({l:m.m+'월',w:m.w,l2:m.l,t:m.t,rs:m.rs,ra:m.ra})));
-  return `<div class="cch-grid cch-g3">${cchCard('상황별',`${F.y}시즌`,cchKey([['var(--good)','승'],['var(--bad)','패']])+sit)}${cchCard('상대 구단별','승패 마진 순',opp)}${cchCard('월별 승패','',mon)}</div><p class="small muted cch-note">연장전 여부는 경기 기록에 따로 남지 않아 넣지 않았습니다.</p>`; }
-function cchWarTab(D,tid){ const W=D.war; if(!W||!(W.bat.length+W.pit.length))return cchNone('선수 기록이 아직 없습니다.');
-  const row=x=>({l:`<button class="lnk" data-a="player" data-v="${x.id}">${esc(x.name)}</button><small>${esc(x.pos)}</small>`,v:x.war,t:`${x.name} · ${x.pos} · WAR ${x.war.toFixed(2)} · ${x.isP?ipStr(x.outs)+'이닝':x.pa+'타석'}`,c:x.war<0?'var(--bad)':x.isP?CCH_C2:CCH_C1});
-  const pos=cchHBars(W.pos.map(p=>({l:esc(p.pos),v:p.war,t:`${p.pos} 합계 WAR ${p.war.toFixed(1)}`,c:p.war<0?'var(--bad)':/투수/.test(p.pos)?CCH_C2:CCH_C1})));
-  const lab=W.y===D.sy?`${W.y}시즌`:`${W.y}시즌 최종`;
-  return `<div class="cch-grid cch-g3">${cchCard('타자 WAR 상위',lab+` · ${W.bat.length}명 중 10명`,cchHBars(W.bat.slice(0,10).map(row)))}${cchCard('투수 WAR 상위',lab+` · ${W.pit.length}명 중 10명`,cchHBars(W.pit.slice(0,10).map(row)))}${cchCard('포지션별 WAR',`팀 합계 ${W.tot.toFixed(1)}`,pos)}</div><p class="small muted cch-note">이 구단에서 뛴 1군 기록만 셉니다(시즌 중 이적한 선수는 이 구단 몫만). 포지션은 가장 많이 나선 자리, 투수는 선발 등판이 절반 이상이면 선발입니다.</p>`; }
+  const g=F.games, n=g.length, xl=cchXl(n,i=>cchMD(g[i].d)), ev=F.ev, notes=[];
+  if(ev.win)notes.push({i:ev.win.b,v:g[ev.win.b].pct,t:`${ev.win.n}연승`,c:CCH_C1});
+  if(ev.lose)notes.push({i:ev.lose.b,v:g[ev.lose.b].pct,t:`${ev.lose.n}연패`,c:CCH_C2,dn:true});
+  const pct=cchPlot({n,S:[{v:g.map(x=>x.pct),c:CCH_C1,name:'시즌 승률',area:true,w:2.2},{v:g.map(x=>x.roll),c:CCH_C2,name:'최근 10경기',w:1.4,nolast:true}],refs:[{v:.5,l:'.500'}],base:.5,lo:Math.max(0,Math.min(.3,...g.map(x=>x.pct??.5),...g.map(x=>x.roll??.5))),hi:Math.min(1,Math.max(.7,...g.map(x=>x.pct??.5),...g.map(x=>x.roll??.5))),fmt:cchPctS,xl,notes,
+    tip:i=>`${g[i].i}경기째 ${cchMD(g[i].d)} · ${g[i].r>0?'승':g[i].r<0?'패':'무'} ${g[i].rs}-${g[i].ra} ${tnick(g[i].op)}전 · 시즌 ${g[i].w}-${g[i].l} (${cchPctS(g[i].pct)})${g[i].roll!=null?` · 최근 10경기 ${cchPctS(g[i].roll)}`:''}`,aria:'시즌 승률과 최근 10경기 승률 추이'});
+  const py=cchPlot({n,S:[{v:g.map(x=>x.w),c:CCH_C1,name:'실제 승수',w:2.2},{v:g.map(x=>x.xw),c:CCH_C2,name:'기대 승수',w:1.6,dash:true}],fmt:v=>cchF(v,Math.abs(v-Math.round(v))>.05?'f1':'i'),xl,lo:0,tk:3,
+    tip:i=>`${g[i].i}경기째 ${cchMD(g[i].d)} · 실제 ${g[i].w}승 · 피타고리안 기대 ${g[i].xw.toFixed(1)}승 (${cchSg(g[i].w-g[i].xw,1)})`,aria:'실제 승수와 피타고리안 기대 승수'});
+  const R=F.rank, rnotes=[]; if(ev.peak)rnotes.push({i:R.findIndex(x=>x===ev.peak||x.d===ev.peak.d),v:ev.peak.rk,t:`최고 ${ev.peak.rk}위`,c:CCH_C1,dn:true});
+  const rk=R.length>=2?cchPlot({n:R.length,S:[{v:R.map(x=>x.rk),c:CCH_C1,w:2,smooth:false}],lo:1,hi:F.n,inv:true,ticks:[1,Math.round((1+F.n)/2),F.n],fmt:v=>Math.round(v)+'위',xl:cchXl(R.length,i=>cchMD(R[i].d)),notes:rnotes,tip:i=>`${cchMD(R[i].d)} · ${R[i].rk}위`,aria:'날짜별 순위'}):cchNone('날짜별 순위가 두 번 이상 쌓이면 그려집니다.');
+  const mo=cchCols(F.months.map(m=>({l:m.m+'월',lh:`${m.m}월<small class="${m.rs>m.ra?'up':m.rs<m.ra?'dn':''}">${cchSg(m.rs-m.ra)}</small>`,v:[m.rs/m.g,m.ra/m.g],t:[`${m.m}월 경기당 득점 ${(m.rs/m.g).toFixed(2)} (${m.g}경기 ${m.rs}점)`,`${m.m}월 경기당 실점 ${(m.ra/m.g).toFixed(2)} (${m.g}경기 ${m.ra}점)`]})),[CCH_C1,CCH_C2],{aria:'월별 경기당 득점과 실점'});
+  return `<div class="cch-grid">${cchCard('승률 추이',`${F.y}시즌 · ${n}경기`,cchKey([[CCH_C1,'시즌 승률'],[CCH_C2,'최근 10경기']])+pct,'',`파란 선은 개막부터 누적 승률, 주황 선은 직전 10경기 승률(10경기째부터)입니다. 점선은 5할. 가장 긴 연승·연패가 끝난 경기에 표시가 붙습니다.`)}${cchCard('실제 승수 vs 기대 승수',`운 ${cchSg(F.kpi.luck,1)}승`,cchKey([[CCH_C1,'실제'],[CCH_C2,'피타고리안 기대','dash']])+py,'','기대 승수 = 그때까지의 누적 득점·실점으로 본 피타고리안 승률 × 승패 경기 수. 실제 선이 위에 있으면 득실보다 더 이긴 것입니다.')}${cchCard('순위 변화',ev.peak?`최고 ${ev.peak.rk}위 · 최저 ${ev.low.rk}위`:'',rk)}${cchCard('월별 경기당 득점·실점','',cchKey([[CCH_C1,'득점'],[CCH_C2,'실점']])+mo,'','막대는 경기당 평균, 월 아래 숫자는 그달 득실차입니다.')}</div>`; }
+function cchPctTab(D,tid){ const M=D.m; if(!M)return cchNone('비교할 시즌 기록이 아직 없습니다.'); const lab=D.lg.y===D.sy?`${D.lg.y}시즌 현재`:`${D.lg.y}시즌 최종`;
+  const cards=CCH_GROUPS.map(([k,t,keys])=>{ const L=keys.map(x=>M[x]).filter(Boolean); return L.length?cchCard(t,`${lab} · ${D.lg.n}개 구단`,`<div class="cch-pl0"><span>낮음</span><span>평균</span><span>높음</span></div>`+L.map(cchBubble).join('')):''; }).join('');
+  return `<div class="cch-grid cch-g3">${cards}</div><p class="small muted cch-note">숫자는 리그 구단 가운데 백분위(100 = 1위, 0 = 최하위)입니다. 빨강일수록 좋고 파랑일수록 나쁩니다. 평균자책점처럼 낮을수록 좋은 지표는 뒤집어 계산했습니다.${D.lg.live?'':' 끝난 시즌 보관 기록에는 타구·수비 세부 자료가 없어 그 항목은 빠집니다.'}</p>`; }
+function cchBatTab(D,tid){ const M=D.m; if(!M)return cchNone('비교할 시즌 기록이 아직 없습니다.');
+  const tiles=`<div class="cch-tiles">${['wrc','woba','opsp','iso','babip','kp','bbp','obp','slg'].map((k,i)=>cchTile(M[k],i<2)).join('')}</div>`;
+  const S=D.spl, L={L:'좌투수 상대',R:'우투수 상대',H:'홈',A:'원정'};
+  const spl=S?cchDumb(S.rows.map(r=>({l:L[r.k],v:r.me.ops,lg:r.lg.ops,f:'r3',t:`${L[r.k]} · ${r.me.pa}타석 · 타율 ${cchPctS(r.me.avg)} 출루 ${cchPctS(r.me.obp)} 장타 ${cchPctS(r.me.slg)} · OPS ${cchPctS(r.me.ops)} (리그 ${cchPctS(r.lg.ops)}) · K% ${r.me.kp.toFixed(1)} BB% ${r.me.bbp.toFixed(1)} · 홈런 ${r.me.hr}`})))
+    +`<div class="cch-mini">${S.rows.map(r=>`<span><b>${L[r.k]}</b> ${r.me.pa}타석 · K% ${r.me.kp.toFixed(1)} · BB% ${r.me.bbp.toFixed(1)}</span>`).join('')}</div>`:cchNone('이번 시즌 좌우·홈원정 기록이 아직 없습니다.');
+  const X=D.lg.mix, BB=['땅볼','라인드라이브','뜬공','내야 뜬공'], BC=[CCH_C1,CCH_C3,CCH_C2,'#9887ef'];
+  const q=M.ev?`<div class="cch-tiles c3">${['ev','hh','brl'].map(k=>cchTile(M[k])).join('')}</div>`+(X?cchStack('우리',X.me.map((v,i)=>({v,c:BC[i],l:BB[i]})),'타구 유형 비율')+cchStack('리그',X.lg.map((v,i)=>({v,c:BC[i],l:BB[i]})),'리그 전체 타구 유형 비율')+cchKey(BB.map((l,i)=>[BC[i],l])):''):cchNone('끝난 시즌 보관 기록에는 타구 자료가 없습니다.');
+  return `<div class="cch-grid">${cchCard('득점 생산',`${D.lg.y}시즌 · 리그 평균 대비`,tiles,'cch-wide')}${cchCard('좌우·홈원정 OPS',S?`${S.n}명 기준`:'',cchKey([[CCH_C1,'우리(평균 이상)'],[CCH_C2,'우리(평균 미만)'],['var(--muted)','리그','ring']])+spl,'','상대 투수 손과 홈·원정으로 나눈 OPS(출루율+장타율). 올해 이 구단에서만 뛴 타자의 기록만 더해 다른 구단에서 친 몫이 섞이지 않게 했습니다. 회색 원은 리그 전체 같은 상황 OPS입니다.')}${cchCard('타구 질','',q,'','평균 타구 속도·강한 타구%·배럴%와 타구 유형(땅볼·라인드라이브·뜬공·내야 뜬공) 비율입니다.')}</div>`; }
+function cchPitTab(D,tid){ const M=D.m; if(!M)return cchNone('비교할 시즌 기록이 아직 없습니다.');
+  const tiles=`<div class="cch-tiles">${['era','fip','xfip','eram','fipm','kbb','hr9','lob','whip'].map((k,i)=>cchTile(M[k],i<2)).join('')}</div>`;
+  const R=D.roles; let roles=cchNone('선발·불펜 구분은 이번 시즌 경기 기록에서만 나옵니다.');
+  if(R){ const row=(l,f,k,dir)=>{ const a=R.sp[k], b=R.rp[k]; return `<div class="cch-rr"><span>${l}</span><b class="${a!=null&&b!=null&&(dir>0?a>b:a<b)?'up':''}">${cchF(a,f)}</b><b class="${a!=null&&b!=null&&(dir>0?b>a:b<a)?'up':''}">${cchF(b,f)}</b></div>`; };
+    roles=cchStack('이닝 비중',[{v:R.sp.outs,c:CCH_C1,l:'선발'},{v:R.rp.outs,c:CCH_C2,l:'불펜'}],`선발 ${ipStr(R.sp.outs)}이닝 · 불펜 ${ipStr(R.rp.outs)}이닝`)
+      +`<div class="cch-rt"><div class="cch-rr h"><span></span><b style="color:${CCH_C1}">선발</b><b style="color:${CCH_C2}">불펜</b></div>${row('평균자책점','f2','era',-1)}${row('FIP','f2','fip',-1)}${row('K−BB%','p1','kbb',1)}${row('WHIP','f2','whip',-1)}<div class="cch-rr"><span>이닝</span><b>${ipStr(R.sp.outs)}</b><b>${ipStr(R.rp.outs)}</b></div><div class="cch-rr"><span>승-패</span><b>${R.sp.w}-${R.sp.l}</b><b>${R.rp.w}-${R.rp.l}</b></div><div class="cch-rr"><span>세이브 · 홀드</span><b>-</b><b>${R.rp.sv} · ${R.rp.hld}</b></div></div>`; }
+  const fd=D.field, field=`<div class="cch-tiles c3">${['der','fpct','e'].map(k=>cchTile(M[k])).join('')}</div>`+(fd&&fd.length?cchDumb(fd.map(x=>({l:x.l,v:x.v,lg:x.lg,f:'r3',t:`${x.l} 수비율 ${cchPctS(x.v)} (리그 ${cchPctS(x.lg)}) · 실책 ${x.e} · 수비 기회 ${x.ch}`}))):'');
+  const X=D.lg.mix, BB=['땅볼','라인드라이브','뜬공','내야 뜬공'], BC=[CCH_C1,CCH_C3,CCH_C2,'#9887ef'];
+  const q=M.eva?`<div class="cch-tiles c3">${['eva','hha','gbp'].map(k=>cchTile(M[k])).join('')}</div>`+(X?cchStack('우리',X.meP.map((v,i)=>({v,c:BC[i],l:BB[i]})),'맞은 타구 유형 비율')+cchStack('리그',X.lgP.map((v,i)=>({v,c:BC[i],l:BB[i]})),'리그 전체')+cchKey(BB.map((l,i)=>[BC[i],l])):''):'';
+  return `<div class="cch-grid">${cchCard('투수력',`${D.lg.y}시즌 · 리그 평균 대비`,tiles,'cch-wide',`FIP 상수 ${D.lg.C.toFixed(2)}${D.lg.hrFB!=null?` · 리그 뜬공당 홈런 ${(D.lg.hrFB*100).toFixed(1)}%`:''}. 블론세이브는 경기 기록에 따로 남지 않아 넣지 않았습니다.`)}${cchCard('선발 vs 불펜',R?`${D.sy}시즌`:'',roles,'','이번 시즌 투수 경기 기록을 선발 등판과 구원 등판으로 나눠 더했습니다. 경기 기록에 사구가 없어 여기 FIP는 사구를 빼고 계산합니다. 초록은 두 쪽 가운데 나은 값.')}${cchCard('수비',fd?'포지션별 수비율 · 회색 = 리그':'',field,'','DER(수비 효율)은 인플레이 타구를 아웃으로 만든 비율, 수비율은 (자살+보살)/(자살+보살+실책)입니다.')}${q?cchCard('맞은 타구','',q):''}</div>`; }
+function cchRosterTab(D,tid){ const W=D.war; if(!W||!W.all.length)return cchNone('선수 기록이 아직 없습니다.');
+  const pos=cchDiv(W.pos.map(p=>({l:p.pos,v:Math.round((p.war-p.lg)*10)/10,sub:`${p.war.toFixed(1)}`,t:`${p.pos} WAR ${p.war.toFixed(1)} · 리그 구단 평균 ${p.lg.toFixed(1)} (${cchSg(p.war-p.lg,1)})`})));
+  const ages=W.all.filter(x=>x.age!=null), amin=Math.min(20,...ages.map(x=>x.age)), amax=Math.max(38,...ages.map(x=>x.age));
+  const sc=cchScatter(ages.map(x=>({x:x.age,y:x.war,c:x.isP?CCH_C2:CCH_C1,r:Math.round(6+Math.min(8,(x.isP?x.outs/3/20:x.pa/60))),l:x.war>=Math.max(1,W.all[Math.min(4,W.all.length-1)].war)?x.name:'',t:`${x.name} · ${x.age}세 · ${x.pos} · WAR ${x.war.toFixed(2)} · ${x.isP?ipStr(x.outs)+'이닝':x.pa+'타석'}${x.sal?` · 연봉 ${money(x.sal)}`:''}`})),
+    {fx:v=>Math.round(v)+'세',fy:v=>v.toFixed(1),yr:[{v:0}],zones:[{a:amin-1,b:25.5,l:'유망'},{a:25.5,b:30.5,l:'전성기'},{a:30.5,b:amax+1,l:'베테랑'}],x0:amin-1,x1:amax+1,aria:'선수 나이와 WAR'});
+  const top=W.all.slice(0,12), m=Math.max(.5,...top.map(x=>Math.abs(x.war)));
+  const bars=`<div class="cch-hb">${top.map(x=>`<div class="cch-hr" title="${esc(`${x.name} · ${x.pos} · WAR ${x.war.toFixed(2)} · ${x.isP?ipStr(x.outs)+'이닝':x.pa+'타석'}`)}"><span class="cch-dl"><button class="lnk" data-a="player" data-v="${x.id}">${esc(x.name)}</button><small>${esc(x.pos)}</small></span><span class="cch-ht"><i style="width:${(Math.max(0,x.war)/m*100).toFixed(1)}%;--c:${x.isP?CCH_C2:CCH_C1}"></i></span><b>${x.war.toFixed(1)}</b></div>`).join('')}</div>`;
+  const ppw=`<div class="cch-tiles c3"><div class="cch-t"><span>WAR당 연봉${hiI('1군에 나선 선수(국내·외국인)의 그 시즌 연봉 합계 ÷ 팀 WAR. 같은 승리를 얼마나 싸게 샀는지 보여 줍니다. 팀 WAR이 0.5 이하면 계산하지 않습니다.')}</span><b>${W.ppw!=null?money(Math.round(W.ppw)):'-'}</b><small>${W.ppwRank?`<i class="${W.ppwRank<=3?'up':W.ppwRank>W.ppwN-3?'dn':''}">${W.ppwRank}위</i> · `:''}평균 ${W.lgPpw!=null?money(Math.round(W.lgPpw)):'-'}</small></div><div class="cch-t"><span>1군 연봉 합계</span><b>${money(W.pay)}</b><small>${W.all.length}명 출전</small></div><div class="cch-t"><span>팀 WAR</span><b>${W.tot.toFixed(1)}</b><small>평균 ${W.lgTot.toFixed(1)}</small></div></div>`;
+  return `<div class="cch-grid">${cchCard('포지션별 WAR vs 리그 평균',`팀 합계 ${W.tot.toFixed(1)}`,pos,'','자리별 WAR 합계에서 리그 구단 평균을 뺀 값. 오른쪽(파랑)이면 리그보다 강한 자리, 왼쪽(주황)이면 약한 자리입니다. 오른쪽 작은 숫자는 실제 WAR.')}${cchCard('나이 vs WAR',`${W.y}시즌`,cchKey([[CCH_C1,'타자'],[CCH_C2,'투수']])+sc,'','점 크기는 타석·이닝. 25세 이하 유망, 26~30세 전성기, 31세 이상 베테랑 구간으로 나눴습니다.')}${cchCard('WAR 상위',`${W.all.length}명 중 12명`,bars)}${cchCard('연봉 효율','',ppw)}</div>`; }
+function cchOppTab(D,tid){ const F=D.flow; if(!F)return cchNone('정규시즌 경기를 치르면 상대·상황별 성적이 나옵니다.'); const S=F.split, r=(l,x)=>({l,w:x.w,l2:x.l,t:x.t,rs:x.rs,ra:x.ra});
+  const opp=cchWLRows(F.opp.slice().sort((a,b)=>(b.rs-b.ra)-(a.rs-a.ra)||(b.w-b.l)-(a.w-a.l)||a.tid-b.tid).map(o=>({l:tnick(o.tid),tt:tnick(o.tid)+'전',lh:`<span class="ch-op">${badge(o.tid,14)}${esc(tnick(o.tid))}</span>`,w:o.w,l2:o.l,t:o.t,rs:o.rs,ra:o.ra})),true);
+  const sit=cchWLRows([r('홈',S.home),r('원정',S.away),r('1점 차',S.one),r('5점 차 이상',S.blow),r('홈런 친 경기',S.hr),r('홈런 없는 경기',S.nohr)].filter(x=>x.w+x.l2+x.t>0),true);
+  const mon=cchWLRows(F.months.map(m=>({l:m.m+'월',w:m.w,l2:m.l,t:m.t,rs:m.rs,ra:m.ra})),true);
+  return `<div class="cch-grid cch-g3">${cchCard('상대 구단별',`득실차 순`,cchKey([[CCH_GOOD,'승'],[CCH_BAD,'패']])+opp)}${cchCard('상황별','',sit,'','1점 차·5점 차 이상은 최종 점수 차 기준입니다. 연장전 여부는 경기 기록에 따로 남지 않아 넣지 않았습니다.')}${cchCard('월별','',mon)}</div>`; }
 function cchHistTab(D,tid){ const H=D.hist; if(!H.length)return cchNone('끝난 시즌 기록이 아직 없습니다.');
-  const n=Math.max(...H.map(h=>h.n)), xl=cchXl(H.length,i=>String(H[i].y),6);
-  const rk=H.length>=2?cchLine(H.map(h=>({v:h.fin,t:`${h.y}년 최종 ${h.fin}위 (정규시즌 ${h.reg}위)${h.champ?' · 우승':''}`})),{lo:1,hi:n,inv:true,ticks:[1,Math.round((1+n)/2),n],fmt:v=>Math.round(v)+'위',xl,aria:'연도별 최종 순위'}):cchNone(`${H[0].y}년 최종 ${H[0].fin}위 · 시즌이 두 번 이상 끝나면 그려집니다.`);
-  const wins=cchCols(H.map(h=>({l:String(h.y).slice(2)+'년',v:[h.w],c:[h.champ?'#e6b93b':CCH_C1],t:[`${h.y}년 ${h.w}승 ${h.l}패${h.t?` ${h.t}무`:''} · 정규시즌 ${h.reg}위${h.champ?' · 우승':''}`]})),[CCH_C1],{val:true,aria:'연도별 승수'});
-  const P=H.filter(h=>h.pay!=null), A=H.filter(h=>h.att!=null);
-  const pay=cchScatter(P.map(h=>({x:h.pay,y:h.w,l:String(h.y).slice(2),t:`${h.y}년 · 선수 연봉 ${money(h.pay)} · ${h.w}승 · 최종 ${h.fin}위`})),{fx:v=>money(Math.round(v)),fy:v=>Math.round(v)+'승',aria:'연도별 선수 연봉과 승수'});
-  const att=A.length?cchCols(A.map(h=>({l:String(h.y).slice(2)+'년',v:[h.att],t:[`${h.y}년 시즌 관중 ${h.att.toLocaleString('ko-KR')}명`]})),[CCH_C1],{val:true,fmt:v=>(v/1e4).toFixed(0)+'만',aria:'연도별 시즌 관중'}):cchNone('결산 관중 기록이 없습니다.');
-  return `<div class="cch-grid">${cchCard('연도별 최종 순위',`${H.length}시즌`,rk)}${cchCard('연도별 승수',`우승 ${H.filter(h=>h.champ).length}회`,cchKey([[CCH_C1,'승수'],['#e6b93b','우승한 해']])+wins)}${cchCard('선수 연봉과 승수','결산 장부 · 점 = 연도',pay)}${cchCard('시즌 관중','결산 장부',att)}</div><p class="small muted cch-note">끝난 시즌만 넣습니다. 선수 연봉은 결산 장부의 국내·외국인 선수 연봉 합계, 관중은 결산 때 집계한 시즌 관중입니다. 처음 시즌처럼 결산 장부가 없는 해는 빠집니다.</p>`; }
-const CCH_TABS=[['flow','시즌 흐름'],['rank','팀 기록 순위'],['split','상황별'],['war','선수 기여'],['hist','연도별']];
+  const n=Math.max(...H.map(h=>h.n)), xl=cchXl(H.length,i=>String(H[i].y),6), notes=[]; { let b=null; H.forEach((h,i)=>{ if(!b||h.fin<b.h.fin)b={h,i}; }); if(b&&H.length>=2)notes.push({i:b.i,v:b.h.fin,t:b.h.champ?`${b.h.y} 우승`:`최고 ${b.h.fin}위`,c:CCH_C1,dn:true}); }
+  const rk=H.length>=2?cchPlot({n:H.length,S:[{v:H.map(h=>h.fin),c:CCH_C1,w:2,smooth:false},{v:H.map(h=>h.reg),c:'var(--muted)',w:1.2,dash:true,smooth:false,nolast:true}],lo:1,hi:n,inv:true,ticks:[1,Math.round((1+n)/2),n],fmt:v=>Math.round(v)+'위',xl,notes,tip:i=>`${H[i].y}년 최종 ${H[i].fin}위 · 정규시즌 ${H[i].reg}위 · ${H[i].w}승 ${H[i].l}패${H[i].champ?' · 우승':''}`,aria:'연도별 최종 순위'}):cchNone(`${H[0].y}년 최종 ${H[0].fin}위 · 시즌이 두 번 이상 끝나면 선으로 이어집니다.`);
+  const wins=cchCols(H.map(h=>({l:String(h.y).slice(2)+'년',v:[h.w],c:[h.champ?'#d28e05':CCH_C1],t:[`${h.y}년 ${h.w}승 ${h.l}패${h.t?` ${h.t}무`:''} · 정규시즌 ${h.reg}위${h.champ?' · 우승':''}`]})),[CCH_C1],{val:true,aria:'연도별 승수'});
+  const A=D.histAll.filter(h=>h.pay!=null), mine=A.filter(h=>h.tid===tid);
+  const pay=cchScatter(A.map(h=>({x:h.pay,y:h.w,c:h.tid===tid?CCH_C1:'var(--muted)',hl:h.tid===tid,r:h.tid===tid?11:7,l:h.tid===tid?String(h.y).slice(2)+'년':'',t:`${h.y}년 ${tnick(h.tid)} · 선수 연봉 ${money(h.pay)} · ${h.w}승 · 최종 ${h.fin}위`})),{fx:v=>money(Math.round(v)),fy:v=>Math.round(v)+'승',trend:true,aria:'구단별 선수 연봉과 승수',empty:'결산 장부가 쌓이면(첫 시즌을 마친 뒤) 그려집니다.'});
+  const AT=H.filter(h=>h.att!=null), att=AT.length?cchCols(AT.map(h=>({l:String(h.y).slice(2)+'년',v:[h.att],t:[`${h.y}년 시즌 관중 ${h.att.toLocaleString('ko-KR')}명`]})),[CCH_C3],{val:true,fmt:v=>(v/1e4).toFixed(0)+'만',aria:'연도별 시즌 관중'}):cchNone('결산 관중 기록이 아직 없습니다.');
+  return `<div class="cch-grid">${cchCard('순위 궤적',`${H.length}시즌 · 우승 ${H.filter(h=>h.champ).length}회`,cchKey([[CCH_C1,'최종 순위'],['var(--muted)','정규시즌','dash']])+rk)}${cchCard('연도별 승수','',cchKey([[CCH_C1,'승수'],['#d28e05','우승한 해']])+wins)}${cchCard('선수 연봉 vs 승수',`리그 전 구단 · ${A.length}시즌${mine.length?` · 우리 ${mine.length}`:''}`,cchKey([[CCH_C1,esc(tnick(tid))],['var(--muted)','다른 구단'],['var(--ink)','추세선','dash']])+pay,'','결산 장부의 국내·외국인 선수 연봉 합계와 그해 승수. 모든 구단·시즌을 점으로 찍고 이 구단을 강조했습니다. 추세선보다 위면 연봉에 비해 많이 이긴 시즌입니다.')}${cchCard('시즌 관중','결산 장부',att)}</div><p class="small muted cch-note">끝난 시즌만 넣습니다. 처음 시즌처럼 결산 장부가 없는 해는 연봉·관중에서 빠집니다.</p>`; }
+const CCH_TABS=[['flow','시즌 흐름'],['pct','팀 백분위'],['bat','타격'],['pit','투구·수비'],['roster','로스터'],['opp','상대·상황'],['hist','연도별']];
 function clubChartsView(tid){ if(tid==null||!team(tid))return cchNone('구단 정보가 없습니다.'); let D; try{ D=clubChartData(tid); }catch(e){ console.error(e); return cchNone('기록을 불러오지 못했습니다.'); }
-  const it=inTabs('cchart',CCH_TABS,'flow'), body={flow:cchFlowTab,rank:cchRankTab,split:cchSplitTab,war:cchWarTab,hist:cchHistTab}[it.cur](D,tid);
-  return `<div class="cch" data-club-id="${tid}">${it.bar}<div class="cch-body">${body}</div></div>`; }
+  const it=inTabs('cchart',CCH_TABS,'flow'); let body; try{ body={flow:cchFlowTab,pct:cchPctTab,bat:cchBatTab,pit:cchPitTab,roster:cchRosterTab,opp:cchOppTab,hist:cchHistTab}[it.cur](D,tid); }catch(e){ console.error(e); body=cchNone('차트를 그리지 못했습니다.'); }
+  return `<div class="cch" data-club-id="${tid}">${cchKpi(D,tid)}${it.bar}<div class="cch-body">${body}</div></div>`; }
 /* ---------- 관중석 증설 카드(구장 관리 → 구장 시설) ----------
    한눈에: 명분(점유율·매진) → 고를 수 있는 증설 두 가지(좌석·구단 부담·예상 효과) → 진행 상태. 자세한 규칙은 ⓘ */
 function stadXpTip(){ const R=STADX_RULE; return `구장은 시 소유라 좌석을 늘리려면 시와 합의해야 합니다.\n\n명분: 지난 시즌(또는 올해 홈 36경기 이상) 좌석 점유율 ${Math.round(R.occ*100)}% 이상이거나 홈경기의 ${Math.round(R.so*100)}% 이상 매진.\n\n시 협의 ${R.talk}일. 지역 관계·구단주 신뢰·연고 시장·점유율이 높을수록 잘 됩니다. 결렬되면 ${R.retry}일 뒤 다시.\n\n합의하면 다음 공사 기간(10월~2월) 안에 착공합니다. 공사비의 ${Math.round(R.city*100)}%는 시가, 나머지는 구단이 냅니다. 시 인허가(30~120일) 뒤 공사하고, 공사가 시즌과 겹치면 그 구역 좌석을 막습니다.\n\n늘린 좌석은 원래 구장이 꽉 찰 만큼 표를 찾는 관중이 있을 때만 찹니다. 평소 빈자리가 많은 구장이면 효과가 거의 없고 빈자리만 늘어 응원 열기가 덜해 보입니다. 해마다 유지비가 붙습니다.\n\n한도: 구장당 ${R.n}번, 일반 구장 ${R.max.toLocaleString('ko-KR')}석·돔 ${R.domeMax.toLocaleString('ko-KR')}석·초대형 신구장 ${R.megaMax.toLocaleString('ko-KR')}석까지. 개장 3년 안 된 구장은 늘릴 수 없습니다. 신구장을 지으면 새로 셉니다.`; }
@@ -67602,8 +67823,8 @@ Object.assign(A,{
    - 처음 화면과 게임 설정에서 언제든 다시 볼 수 있다 */
 const PATCH=[
   {id:'2026-12-06-club-charts',d:'12월 6일',t:'구단 기록·차트',items:[
-    '구단 정보에 \'기록·차트\' 탭이 생겼습니다. 시즌 흐름(승패 마진·순위 변화·월별 득실점), 팀 기록 순위(타격·투수·실책을 리그 구단과 비교), 상황별 성적(홈·원정, 접전, 상대 구단별), 선수 기여(WAR 상위 선수·포지션별), 연도별 순위·승수·연봉·관중을 차트로 볼 수 있습니다.',
-    '다른 구단 정보에서도 같은 탭으로 그 구단의 기록을 볼 수 있습니다. 차트 위에 마우스를 올리면(휴대폰은 길게 누르면) 정확한 값이 나옵니다.'
+    '구단 정보에 ‘기록·차트’ 탭이 생겼습니다. 맨 위에 성적·득실차·피타고리안 기대 승패(운)·연승 흐름·팀 WAR을 한눈에 보여 주고, 시즌 흐름(누적·최근 10경기 승률, 실제 대 기대 승수, 순위 변화, 월별 득실점)을 그립니다.',
+    '팀 백분위(리그 구단 가운데 위치를 0~100 원으로), 타격(wRC+·wOBA·OPS+·좌우·홈원정·타구 질), 투구·수비(FIP·xFIP·K−BB%·선발 대 불펜·포지션별 수비율), 로스터(포지션별 WAR 대 리그 평균, 나이 대 WAR, WAR당 연봉), 상대·상황별, 연도별(순위 궤적·연봉 대 승수) 화면이 있습니다. 다른 구단 정보에서도 같은 탭으로 볼 수 있고, 지표 옆 i를 누르면 뜻이 나옵니다.'
   ]},
   {id:'2026-12-06-team-radar',d:'12월 6일',t:'구단 전력 다각형',items:[
     '구단 정보에 \'전력 다각형\'이 생겼습니다(PC는 선발 명단 칸의 탭). 1군 주전·선발진·불펜 기준으로 타격·장타·주루·수비·선발·불펜 여섯 가지를 리그 안에서 비교해 보여 주고, 점선은 리그 평균(50)입니다. 다른 구단 정보에서도 볼 수 있습니다.',
