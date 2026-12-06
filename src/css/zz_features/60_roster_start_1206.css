@@ -1,0 +1,18 @@
+/* 12-06 roster-start batch: mobile fixes */
+/* item 3: 진행하기 never wraps ("진행하/기") when the phone font is large or the subline is long; the subline is cut to one line instead */
+#app .goset{flex:0 0 auto;max-width:100%}
+#app .goset .continue{flex:0 0 auto;white-space:nowrap;min-width:0}
+#app .goset .continue .cl{min-width:0;white-space:nowrap}
+#app .goset .continue .cl b{white-space:nowrap;word-break:keep-all}
+@media(max-width:600px){ #app .goset .continue .cl i{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-line-clamp:unset;max-width:min(92px,24vw)} }
+/* item 6: 엔트리 관리 cards. The auto-width .rt column (button + long note) used to squeeze the stats line to a one-character column on phones */
+@media(max-width:700px){
+ #app .ent-r{grid-template-columns:minmax(0,1fr)}
+ #app .ent-r>.nm,#app .ent-r>.sub{grid-column:1;min-width:0}
+ #app .ent-r>.sub{white-space:normal;overflow-wrap:anywhere}
+ #app .ent-r>.rt{grid-row:auto;grid-column:1;text-align:left;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-width:0}
+ #app .ent-r>.rt:empty{display:none}
+ #app .ent-r .ent-why{flex:1 1 100%;min-width:0;white-space:normal}
+ #app .ent-r .ent-n{min-width:0}
+}
+/*@@END@@*/
