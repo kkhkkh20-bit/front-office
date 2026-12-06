@@ -30,7 +30,7 @@ function woWeek(t,L,reg){ if(!woOn())return; let S=null; try{ S=standingsNow(); 
     if(p.foreign||p.ys||!reg.has(p.id)||!healthy(p)||(p.joinY>G.year))continue; const o=ovr(p); if(!(o>=54))continue; initPers(p);
     if(w&&!(p.boy>G.day))drag++;
     if((p.svc||0)>=3&&!p.faC){ let mv=0; try{ mv=marketSal(o+pvShift(p)); }catch(e){} const room=(p.svc||0)>=faSvc(p)||p.sal<preCap(p)*.9;
-      if(o>=56&&room&&p.sal<mv*.35)grvAdd(p,'sal',(rk>0&&rk<=2?.75:.5)*(p.pers.amb>=13?1.2:1)); }
+      if(o>=56&&room&&p.sal<mv*.35)grvAdd(p,'sal',(rk>0&&rk<=2?1.1:.5)*(p.pers.amb>=13?1.2:1)); /* 12-06d review: top-2 .75 -> 1.1 so a very ambitious underpaid star can reach a formal demand on this alone (plateau ~11, x1.8 temperament ~20 >= 16) */ }
     if(out&&p.age>=27&&p.pers.amb>=11)grvAdd(p,'dir',p.pers.amb>=14?.8:.6); }
   if(drag){ const cap=(()=>{ try{ return captainOf(t.id); }catch(e){ return null; } })(); const damp=cap&&cap.pers&&cap.pers.pro>=14?.5:1;
     for(const q of L){ if(q.wantOut||!q.pers||q.pers.amb<12||q.ys)continue; q.mor=clamp((q.mor??60)-.3*Math.min(2,drag)*damp,0,100); } } }

@@ -179,7 +179,9 @@ function extDec(p){ let pf=null,pf1=null; try{ pf=perfOvr(p,3); pf1=perfOvr(p,1)
 /* FA 계약 선수의 연장 하한(카페 12-01 마스터쉐프 "연 40억 선수가 14억 연장을 받았다"): 큰 계약을 했던 선수는 시장 가치가 떨어져도 지금 연봉의 일정 비율 아래로는 연장하지 않는다(31세 이하 55% · 32~34세 45% · 그 이상 35%). 모든 구단 같은 규칙 */
 const extFaAnchor=p=>p.age<=31?.55:p.age<=34?.45:.35;
 function extFloor(p,years){ if(!p||p.foreign||salReset(p))return 0; if(p.faC)return Math.max(MIN_SAL,round5(p.sal*extFaAnchor(p))); return extDec(p)?salCutFloor(p,true):Math.max(MIN_SAL,round5(p.sal*(1-extWill(p,years).w))); } /* years 없으면 1년(할인 없음) */
-function extDemandAll(p,years,tid){ return round5(Math.max(extFloor(p,years),Math.min(salCeil(),extDemand(p,years)*(hasAgent(p)?agExtMul(p,tid):1)*(agExtTestMarket(p,tid)?1.08:1)*relWantMul(p,tid??G.user)*winAskMul(p)))); } /* 에이전트 웃돈을 얹어도 리그 상한의 25%를 넘지 않는다 */ /* 요구는 감액 한도 아래로 내려가지 않는다(제보 11-17: 예상 FA 시장가 × 다년 할인만 보고 4억 선수가 3,500만 원을 요구했다) */
+/* 12-06d review: the winner's ask once. The market cap (lim, from faAsk) already carries it, so it goes on the uncapped demand before the cap */
+function extDemandW(p,years){ const x=extParts(p,years); return round5(Math.min(x.expFA*x.disc*x.yadj*x.mood*winAskMul(p),x.lim)+x.fut); }
+function extDemandAll(p,years,tid){ return round5(Math.max(extFloor(p,years),Math.min(salCeil(),extDemandW(p,years)*(hasAgent(p)?agExtMul(p,tid):1)*(agExtTestMarket(p,tid)?1.08:1)*relWantMul(p,tid??G.user)))); } /* 에이전트 웃돈을 얹어도 리그 상한의 25%를 넘지 않는다 */ /* 요구는 감액 한도 아래로 내려가지 않는다(제보 11-17: 예상 FA 시장가 × 다년 할인만 보고 4억 선수가 3,500만 원을 요구했다) */
 /* 다년계약 판정(계약 2단계: 사용자·AI 구단이 같은 함수). annual: 환산 연평균(조건 묶음이면 termsVal). 순서도 사용자 판정과 같다:
    최소 기간 → 감액 한도(eq: 연봉+계약금 연평균, 제보 11-17) → FA 시장 확인(요구의 98% 미만이면 거절) → 에이전트 역제안(요구의 90~98%) → 합의(98% 이상 또는 보여 준 역제안 수락) → 거절 */
 function extJudge(p,annual,years,tid,acc,eq){ const ag=hasAgent(p)?agentOf(p):null; const d=extDemandAll(p,years,tid);

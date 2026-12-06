@@ -16031,7 +16031,7 @@ T('[12-06d 연봉 FA] 우승·1~2위 구단 핵심 선수(직전 시즌 WAR 2 �
     const n0=winAskMul(pa); warOf=()=>4;
     G.history.push({y,champ:A,runner:ord[1].tid,order:ord}); const m=winAskMul(pa); ok(n0===1,'우승 이력 없이 프리미엄 '+n0); ok(m>1.059&&m<=1.1,'우승 핵심 프리미엄 범위 밖 '+m);
     ok(winAskMul(pa,1.1)<=1.15/1.1+1e-9,'독주 프리미엄과 합쳐 15% 초과'); warOf=()=>.8; G.day++; ok(winAskMul(pa)===1,'WAR 1 미만 선수에게 프리미엄');
-    ok(salAsk.toString().includes('winAskMul(p,domPrem(')&&extDemandAll.toString().includes('winAskMul(p)')&&faAsk.toString().includes('winAskMul(p,dp)')&&aiExtNeg.toString().includes('winAskMul(p)'),'연봉 협상·다년계약·FA 요구(사용자·AI)에 우승 프리미엄이 연결되지 않음');
+    ok(salAsk.toString().includes('winAskMul(p,domPrem(')&&extDemandW.toString().includes('winAskMul(p)')&&extDemandAll.toString().includes('extDemandW(')&&faAsk.toString().includes('winAskMul(p,dp)')&&aiExtNeg.toString().includes('extDemandW(') /* old->new (12-06d review): the extension ask takes the premium once, inside extDemandW (user and AI) */,'연봉 협상·다년계약·FA 요구(사용자·AI)에 우승 프리미엄이 연결되지 않음');
     warOf=()=>4; G.history.pop();
     const W0=WORLD_BUILD; WORLD_BUILD=1; G.history.push({y,champ:A,order:ord}); G.day++; const wb=winAskMul(pa); WORLD_BUILD=W0; ok(wb===1,'세계 생성 중에 프리미엄');
   } finally { warOf=w0; seasonTotal=st0; G.history=H0; } });
@@ -16048,6 +16048,29 @@ T('[12-06d 트레이드] 마감 열흘 전 순위 경쟁 구단(2~4위, 1위와 
     ok(new Set(buyers).size===buyers.length,'한 시즌에 같은 구단이 여러 번 시도'); ok(calls.every(c=>c.s.includes(ids[8])&&!c.s.includes(ids[0])&&!c.s.includes(G.user)),'판매 구단이 탈락권이 아님 '+JSON.stringify(calls));
     calls.length=0; G.dlPush=null; const W0=WORLD_BUILD; WORLD_BUILD=1; try{ for(let d=dl-10;d<dl;d++){ G.day=d; aiDeadlinePush(); } } finally{ WORLD_BUILD=W0; } ok(!calls.length,'세계 생성 중에 움직임');
   } finally { standingsNow=s0; fdStrengthen=f0; domLead=d0; period=per0; } });
+T('[12-06d 왕조 트레이드] 마감 직전 보강 시도는 자체 난수를 써서 주 난수 호출 수가 그대로다',()=>{ fresh(); const s0=standingsNow, f0=fdStrengthen, d0=domLead, per0=period;
+  const ids=G.teams.map(t=>t.id).filter(id=>id!==G.user); const rows=[{tid:ids[0],w:50,l:20},{tid:ids[1],w:46,l:24},{tid:ids[2],w:44,l:26},{tid:G.user,w:40,l:30},{tid:ids[3],w:36,l:34},{tid:ids[4],w:35,l:35},{tid:ids[5],w:33,l:37},{tid:ids[6],w:26,l:44},{tid:ids[7],w:24,l:46},{tid:ids[8],w:20,l:50}].filter(r=>r.tid!=null);
+  let n=0; try{ standingsNow=()=>rows; domLead=()=>({tid:ids[0],s:2}); period=()=>'season'; fdStrengthen=()=>{ n++; R(); R(); return 0; }; /* stub: the real push draws for pick branch and talks */
+    for(const t of G.teams){ t.cash=Math.max(t.cash||0,10000); } const dl=tradeDL(); G.dlPush=null; const c0=__rngCalls();
+    for(let d=dl-10;d<dl;d++){ G.day=d; aiDeadlinePush(); } ok(n>0,'보강 시도가 없음(시나리오)'); ok(__rngCalls()===c0,'보강 시도가 주 난수를 씀 '+(__rngCalls()-c0));
+  } finally { standingsNow=s0; fdStrengthen=f0; domLead=d0; period=per0; } });
+T('[12-06d 왕조 FA] 떠나고 싶어 하는 선수는 성적이 떨어진 해에도, 계약이 끝난 1군 언저리여도 FA를 신청한다',()=>{ const {A,pa}=wo1206(); const fr0=faFringe;
+  try{ pa.age=28; const ctx={m:{[pa.id]:{down:1}}}; ok(faDeclP(pa,ctx)<1,'시나리오: 성적 하락이면 미루는 확률이 있어야 함'); pdDemand(pa); ok(woActive(pa,A),'시나리오: 트레이드 요구 표시 없음');
+    ok(faDeclP(pa,ctx)===1,'성적 하락 해에 떠나고 싶은 선수가 FA를 미룸 '+faDeclP(pa,ctx)); faFringe=()=>true; ok(faCtEndP(pa)===1,'계약 끝난 떠나고 싶은 선수가 FA를 미룸 '+faCtEndP(pa)); pa.wantOut=null; ok(faCtEndP(pa)<1,'시나리오: 언저리 선수는 미룰 수 있어야 함');
+  } finally { faFringe=fr0; } });
+T('[12-06d 왕조 FA] 트레이드를 요구하고 FA로 나와 미계약으로 남은 선수는 원소속 구단과 재계약하지 않고, 다른 구단은 막지 않는다(모든 구단 같은 규칙)',()=>{ const {A,pa}=wo1206(); const B=G.teams.find(t=>t.id!==A&&t.id!==G.user).id;
+  pdDemand(pa); pa.faLeft={from:A,y:G.year}; pa.team=null; const w=freeFaWhy(pa,A,pa.sal); ok(typeof w==='string'&&/원소속 구단/.test(w),'원소속 구단 재계약이 막히지 않음 '+w);
+  const w2=freeFaWhy(pa,B,pa.sal); ok(!(w2&&/원소속 구단/.test(w2)),'다른 구단까지 막음 '+w2); pa.wantOut=null; const w3=freeFaWhy(pa,A,pa.sal); ok(!(w3&&/원소속 구단/.test(w3)),'요구 없는 선수까지 막음'); });
+T('[12-06d 왕조 기분] 공식 트레이드 요구는 구단마다 시즌 1번, 언론 발언은 3번(사용자·AI 같은 한도), 면담의 트레이드 요청은 떠나고 싶음 표시를 남기지 않는다',()=>{ const {A,pu,pa}=wo1206();
+  for(const [tid,p] of [[G.user,pu],[A,pa]]){ const c=pdCnt(tid); c.dm=1; c.st=3; p.pd={st:1,d:G.day-60}; p.grv={pt:30,sal:30}; p.boy=0; p.wantOut=null; evInit(); G.evs=G.evs.filter(e=>!/^p(med|dem|boy)$/.test(e.k||''));
+    pdEscalate(team(tid),[p]); ok(!p.wantOut&&p.pd.st===1,(tid===G.user?'사용자':'AI')+' 구단이 한도를 넘어 공식 요구 '+JSON.stringify(p.pd));
+    ok(!requestCheck.toString().includes("woMark(p,'treq')"),'면담 트레이드 요청(사용자 구단만 있음)이 떠나고 싶음 표시를 남김'); } });
+T('[12-06d 왕조 연봉] 다년계약 요구의 우승 프리미엄은 한 번만: 시장 상한(이미 프리미엄 포함)에 걸리면 더 얹지 않는다(사용자·AI 같은 식)',()=>{ const {pa}=wo1206(); const S={extParts,winAskMul,hasAgent,relWantMul,agExtTestMarket,extFloor};
+  try{ let X={expFA:1000,disc:1,yadj:1,mood:1,lim:800,fut:0}; extParts=()=>X; winAskMul=()=>1.1; hasAgent=()=>false; relWantMul=()=>1; agExtTestMarket=()=>false; extFloor=()=>0;
+    ok(extDemandAll(pa,3,G.user)===800,'상한에 걸린 요구에 프리미엄을 또 얹음 '+extDemandAll(pa,3,G.user)); ok(extDemandW(pa,3)===800,'AI 요구식 '+extDemandW(pa,3));
+    X={expFA:500,disc:1,yadj:1,mood:1,lim:800,fut:0}; ok(extDemandAll(pa,3,G.user)===550,'상한 아래 요구에 프리미엄이 빠짐 '+extDemandAll(pa,3,G.user));
+    ok(!/winAskMul/.test(aiExtNeg.toString())&&aiExtNeg.toString().includes('extDemandW('),'AI 다년계약이 같은 식을 쓰지 않음');
+  } finally { extParts=S.extParts; winAskMul=S.winAskMul; hasAgent=S.hasAgent; relWantMul=S.relWantMul; agExtTestMarket=S.agExtTestMarket; extFloor=S.extFloor; } });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

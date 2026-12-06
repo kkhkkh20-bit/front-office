@@ -58,8 +58,8 @@ function pdWeek(){ if(G.gameOver)return; const per=period(); if(per!=='season'&&
 function pdEscalate(t,L){ const me=t.id===G.user&&!G.unemp; if(me&&!G.mgr[G.user])return; /* 야인일 때 옛 구단은 AI 규칙으로(코드 리뷰 11-13) */ const c=pdCnt(t.id);
   const C=L.filter(p=>!p.ys&&healthy(p)&&!(p.boy>G.day)&&!(p.joinY>G.year)).map(p=>({p,h:grvHeat(p)})).filter(x=>x.h>=10).sort((a,b)=>b.h-a.h);
   for(const {p,h} of C){ const D=p.pd||(p.pd={st:0,d:-999}); if(G.day-D.d<21)continue; if(p.listed||p.aiListed&&p.aiWhy==='mood')continue;
-    if(D.st>=1&&h>=16&&G.day-D.d>=21&&c.dm<(me?2:1)){ if(me&&evOpen().some(e=>e.k==='pdem'||e.k==='pboy'))continue; c.dm++; D.st=2; D.d=G.day; pdDemand(p); return; }
-    if(D.st===0&&c.st<(me?4:3)&&R()<.55){ if(me&&evOpen().some(e=>e.k==='pmed'||e.k==='pdem'||e.k==='pboy'))continue; c.st++; D.st=1; D.d=G.day; pdStatement(p); return; } } }
+    if(D.st>=1&&h>=16&&G.day-D.d>=21&&c.dm<1){ /* 12-06d review (parity): one formal demand a season per club, user and AI */ if(me&&evOpen().some(e=>e.k==='pdem'||e.k==='pboy'))continue; c.dm++; D.st=2; D.d=G.day; pdDemand(p); return; }
+    if(D.st===0&&c.st<3&&R()<.55){ /* 12-06d review (parity): three public statements a season per club, user and AI */ if(me&&evOpen().some(e=>e.k==='pmed'||e.k==='pdem'||e.k==='pboy'))continue; c.st++; D.st=1; D.d=G.day; pdStatement(p); return; } } }
 /* 1단계: 언론 플레이 */
 function pdStatement(p){ const k=grvTop(p)||'pt', me=p.team===G.user, tn=tshort(p.team); initPers(p); let agt=false; try{ agt=hasAgent(p)&&p.pers.amb>=13&&R()<.4; }catch(e){}
   const via=agt?'에이전트 측':p.pers.temp>=14?'개인 SNS':'측근';

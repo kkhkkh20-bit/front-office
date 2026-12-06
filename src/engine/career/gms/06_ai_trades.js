@@ -152,6 +152,6 @@ function aiDeadlinePush(){ if(WORLD_BUILD||period()!=='season')return 0; const d
     const hot=A.allIn===sponSeason()||despOf(A)>=.5||aiTitleShot(A);
     if((A.cash||0)<=(hot?-5000:-3000)||capPay(A.id)>=cap*(hot?aiCapCeil(A)-.02:.98)||lgTradeN(A.id)>=5||lgTradeN()>=20)continue;
     const sellers=out.filter(B=>B.id!==A.id); if(!sellers.length)continue;
-    const k=fdStrengthen({buyers:[A],sellers,per:1,wantF:.4})||0; if(k){ n+=k; dlPushEvent(A.id); } }
+    const k=withRng(rngHash('dlPushTrade',G.year,A.id),()=>fdStrengthen({buyers:[A],sellers,per:1,wantF:.4}))||0; /* 12-06d review: the push's own draws (pick branch, talks) are seeded too: main R() count as the parent */ if(k){ n+=k; dlPushEvent(A.id); } }
   return n; }
 function dlPushEvent(tid){ return tid; } /* counting hook for tools (check-dynasty-1206) */
