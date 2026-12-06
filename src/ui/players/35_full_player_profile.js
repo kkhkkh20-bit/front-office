@@ -72,7 +72,8 @@ function injRow(p,h){ const act=p.injOut>0&&h===injEpisode(p)&&h.bk==null, end=h
 function injSummary(p){ const key=h=>h.d??dnum(h.y??G.year,1,1), R=[...(p.injHist||[])].sort((a,b)=>key(a)-key(b)).map(h=>injRow(p,h)), /* by date: old saves may hold year-only records out of order */ y0=G.year-2, R3=R.filter(r=>(r.h.y??G.year)>=y0);
   const days=A=>A.reduce((a,r)=>a+r.out,0), parts={}; for(const r of R)if(r.part!=='-')parts[r.part]=(parts[r.part]||0)+1;
   const top=Object.entries(parts).sort((a,b)=>b[1]-a[1])[0]; return {R,R3,n:R.length,n3:R3.length,d:days(R),d3:days(R3),surg:R.filter(r=>r.surg).length,big:R.filter(r=>r.out>=60).length,top}; }
-function injuryTab(p){ const S=injSummary(p), md=(()=>{ try{ return medReport(p); }catch(e){ return {g:'미확인',c:'',L:[],sure:false,note:''}; } })(), own=p.team===G.user&&!G.unemp, fx=injFxText(p);
+function injuryTab(p){ if(typeof injuryTabFM==='function')return injuryTabFM(p); return injuryTabOld(p); }
+function injuryTabOld(p){ const S=injSummary(p), md=(()=>{ try{ return medReport(p); }catch(e){ return {g:'미확인',c:'',L:[],sure:false,note:''}; } })(), own=p.team===G.user&&!G.unemp, fx=injFxText(p);
   const fact=(l,v,c)=>`<div class="pf-fact"><span>${l}</span><b${c?` class="${c}"`:''}>${v}</b></div>`;
   const prone=md.c==='bad'||S.n3>=4||S.d3>=150; /* 유리몸: 체질 '부상 병동' 또는 최근 3년 부상 4회·결장 150일 이상 */
   const tags=`${prone?'<span class="pill bad">유리몸 주의</span>':md.c==='good'&&S.n3<=1?'<span class="pill good">튼튼한 몸</span>':''}${S.surg?`<span class="pill warn">수술 ${S.surg}회</span>`:''}${p.ucl?'<span class="pill warn">팔꿈치 인대 손상 이력</span>':''}`;
