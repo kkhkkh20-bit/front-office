@@ -38,7 +38,7 @@ function draftCenter(all,mine){ const O=draftOdds(G.user), live=G.draft&&!G.draf
   return `<section class="card dcenter">${ll}<div class="dc-g">${rec}${rumH}</div>${bet}${rl}${cal}</section>`;
 }
 /* 선수 카드: 스태프 의견과 빠른 행동 */
-function staffCardP(p){ const L=staffNotes(p); if(!L.length)return '';
+function staffCardP(p){ const L=staffNotesR(p); if(!L.length)return '';
   return `<div class="stn">${L.map(x=>`<div><span>${esc(x.w)}</span><p>${esc(x.t)}</p></div>`).join('')}</div>`; }
 /* 선수 화면 위 행동(UI 2단계 2-2): 상황별 대표 동작 1개(파란 버튼)와 나머지 동작. 기본은 모두 버튼으로 보이고, 설정에서 '간단히'를 고르면 나머지는 ⋯ 메뉴로.
    우리 선수: 계약이 곧 끝나면 연장 협상, 6주 이상 다친 외국인은 대체 외국인 고르기, 그 밖에는 면담. 다른 구단 선수: 트레이드 협상 */
