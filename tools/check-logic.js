@@ -16597,6 +16597,23 @@ T('[12-06w 시뮬 도루 점수 차] 8회 이후 5점 차 이상(어느 쪽이�
     for(const r of g.pbp){ if(r[1]==='SB'||r[1]==='CS'){ if(r[5])continue; st++; const inn=Math.floor(r[0]/2)+1; if(inn>=8){ late++; if(Math.abs(sh-sa)>=5)bad.push('seed '+(5100+i)+' '+inn+'회 '+sa+':'+sh+' '+r[1]); } continue; }
       if(typeof r[7]==='number'){ sa=r[7]; sh=r[8]; } } }
   ok(st>40,'도루 시도가 너무 적음 '+st); ok(late>0,'8회 이후 도루 표본 없음'); ok(bad.length===0,'큰 점수 차 후반 도루 '+bad.slice(0,4).join(' | ')+' ('+bad.length+')'); });
+const PT1206=()=>{ const L=SQ1126(); const tid=G.user, d=depth(tid), st=new Set(d.start.map(q=>q.id)); const setR=(q,v)=>{ for(const k of ['con','pow','eye','spd','def'])q.r[k]=v; };
+  const p=L.find(q=>!q.isP&&q.pos!=='C'&&!st.has(q.id)&&!q.prospect); for(const q of d.start)setR(q,67); setR(p,45); p.age=22; p.pers={pro:10,amb:10,loy:10,temp:10}; delete p.sqFix; delete p.sqMg; delete p.futReq; delete p.sqMt0; delete p.sqOk;
+  p.sqA={k:'reg',tid,y:G.year,d:G.day,src:'auto'}; p.sqO=[[G.year,ovr(p)]]; const rec=G.sea.rec[tid], r0={w:rec.w,l:rec.l};
+  const ctx=(w,l)=>{ rec.w=w; rec.l=l; _sqRl.clear(); _sqMemo.clear(); };
+  const wk=(share,dev)=>{ p.sqD=0; p.grv={}; p.sqU={tid,y:G.year,gp:teamGP(tid),pa:0,outs:0,g:0,n:30,s:Math.round(30*share*100)/100}; p.sqV={tid,y:G.year,gp:teamGP(tid),pa:0,outs:0,g:0,n:30,s:Math.round(30*dev*100)/100}; sqTeamWeek(team(tid),[p]); return p.sqD||0; };
+  return {p,tid,d,setR,ctx,wk,done:()=>{ rec.w=r0.w; rec.l=r0.l; _sqRl.clear(); }}; };
+T('[12-06p 출전 불만] 우승권 팀에서 같은 자리 65~70 주전들 뒤의 45 유망주는 1군 출전을 요구하지 않는다 [불만] [출전]',()=>{ const S=PT1206(), p=S.p; S.ctx(40,20);
+  ok(sqTeamCx(S.tid)==='win','우승권 '+sqTeamCx(S.tid)); const X=sqReal(p); ok(X.gap>10&&X.f<.1,'격차·기대 '+JSON.stringify(X)); ok(sqExp(p)<=Math.max(.05,sqLgFloor(p))&&sqExp(p)<SQ_D0,'기대 낮음(리그 수준 바닥만 남음) '+sqExp(p)+' (옛 모형 '+SQ_EXP.reg+')');
+  ok(S.wk(0,.8)===0,'1군에서 못 뛰어도 2군에서 뛰면 불만 없음'); ok(sqMoodPt(p)<=0&&sqMoodPt(p)>-.5,'기분 하락 없음 '+sqMoodPt(p)); ok(/기회가 올 때까지/.test(sqOpinion(p)),'기다림 '+sqOpinion(p)); S.done(); });
+T('[12-06p 출전 불만] 약한 팀에서 같은 자리가 비어 있으면 같은 선수도 1군 기회를 기대하고 못 뛰면 불만이 쌓인다 [불만] [출전]',()=>{ const S=PT1206(), p=S.p; for(const q of playersOf(S.tid))if(q!==p&&!q.isP&&(posFitPen(q,p.pos)<=4||S.d.ln[p.pos]===q))S.setR(q,43); S.ctx(12,30);
+  ok(sqTeamCx(S.tid)==='lose','하위권'); const X=sqReal(p); ok(X.gap<=1&&X.floor>0,'빈 자리 '+JSON.stringify(X)); ok(sqExp(p)>=SQ_RL_OPEN,'기회 기대 '+sqExp(p)); ok(S.wk(0,.8)>0,'못 뛰면 불만'); ok(sqDefK(p)==='1','1군 출전 불만'); S.done(); });
+T('[12-06p 출전 불만] 계약 때 약속한 위상은 실력 차와 팀 사정보다 우선해 어기면 불만이 쌓인다 [불만] [출전]',()=>{ const S=PT1206(), p=S.p; S.ctx(40,20); p.sqFix={k:'reg',tid:S.tid,until:G.year};
+  ok(sqExp(p)>=SQ_EXP.reg,'약속 기대 '+sqExp(p)); const a=S.wk(0,.8); ok(a>0,'약속 어기면 불만 '+a); delete p.sqFix; ok(S.wk(0,.8)===0,'약속 없으면 없음'); S.done(); });
+T('[12-06p 출전 불만] 2군에서도 뛰지 못하는 젊은 선수는 2군 출전을 원하고 그 불만은 단장 면담까지 가지 않는다 [불만] [출전]',()=>{ const S=PT1206(), p=S.p; S.ctx(40,20);
+  const a=S.wk(0,0); ok(a>0&&sqDefK(p)==='dev','2군 출전 불만 '+a+' '+sqDefK(p)); ok(/2군에서라도/.test(sqWhy(p)),'이유 '+sqWhy(p)); p.sqD=3; ok(/2군에서라도/.test(sqOpinion(p)),'의견 '+sqOpinion(p));
+  p.sqMt0={d:G.day,r:'stay'}; for(let i=0;i<12;i++){ p.sqV.s=0; p.sqU.s=0; sqTeamWeek(team(S.tid),[p]); } ok(p.sqD<SQ_GM,'단장 면담 기준 아래 '+p.sqD); ok(!sqAskOk(p),'면담 요청 없음');
+  p.age=27; ok(sqDevExp(p)===0&&S.wk(0,0)===0,'24세 이상 외야 백업은 2군 출전을 요구하지 않음'); S.done(); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
