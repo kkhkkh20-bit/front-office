@@ -15993,6 +15993,19 @@ T('[12-06x 하락세 베테랑 보류 연봉] 큰 계약을 마치고 보류 선
     const off=newSalary(p), ask=salAsk(p,off); ok(off>=salCutFloor(p)&&off<p.sal*.85,tshort(tid)+' 제시액이 옛 계약에 묶임 '+off+'/'+p.sal); ok(ask>=off&&ask<p.sal*.85,tshort(tid)+' 요구액이 옛 계약 연봉 '+ask+'/'+p.sal);
     p.newSal=off; if(tid!==G.user){ const n=aiSalNeg(p); ok(n.ask<p.sal*.85,'AI 협상 요구 '+n.ask); } }
   ok(__rngCalls()===r0,'주 난수'); });
+T('[12-06m 시장 FA 최종 입찰 결렬] 최종 입찰 답변 대기 중 우리 협상이 결렬돼 제안이 지워지면 남은 경쟁 입찰을 평소대로 정리한다(마감까지 대기하지 않음) [FA]',()=>{const p=FAN_FA(true),mk=agMk(p),A=G.teams.find(t=>t.id!==G.user).id;p.faFrom=A;mk.round=mk.need;G.fa.offers[p.id]=FAN_O(p);G.fa.ai[p.id]={[A]:{annual:p.ask.annual,years:p.ask.years}};
+  ok(faFinalArm(p,mk,G.day),'준비: 최종 입찰');const q=mk.final;ok(q&&q.state==='pending'&&(q.bids||[]).some(b=>b.tid===A),'준비: 경쟁 입찰 기록');
+  const n=negOf(p.id);n.closed=true;delete G.fa.offers[p.id];ok(!faFinalWait(),'준비: 결렬 뒤 답변을 묻지 않음');
+  faFinalSettle(p,G.day,true);ok(q.state!=='pending','결렬 뒤에도 최종 입찰이 대기 중: '+q.state);ok(p.team===A,'남은 경쟁 입찰로 계약하지 않음: '+p.team);});
+T('[12-06m 시장 외국인 재계약 재협상 하한] 총액 한도 초과로 합의를 다시 낮출 때 하한은 처음 요구액 기준이고 하루 한 번만 바꿀 수 있어 반복 삭감으로 무너지지 않는다 [외국인]',()=>{const {L,C}=foreign815Case();const p=L[0];p.newSal=900;let k=0;while(!(fReCapInfo()&&fReCapInfo().over>0)&&k++<40)L[1].newSal+=300;ok(fReCapInfo().over>0,'준비: 총액 초과');
+  const r0=__rngCalls();const step=()=>foReOffer(p.id,Math.ceil(foReFloor(p)/foReComfort(p)/USD)*USD,0);const a=step();ok(a.ok&&p.newSal<900,'준비: 첫 재협상 합의 '+a.msg);const s1=p.newSal;const b=step();ok(!b.ok&&p.newSal===s1,'같은 날 두 번째 삭감이 받아들여짐 '+p.newSal);
+  for(let d=0;d<10;d++){G.day++;if(!(fReCapInfo()&&fReCapInfo().over>0))break;step();}ok(p.newSal>=900*.6,'반복 재협상으로 무너짐 '+p.newSal);ok(__rngCalls()===r0,'주 난수');});
+T('[12-06m 시장 보상선수 연봉 예산] FA 보상선수 지명도 웨이버처럼 연봉 예산(승계 연봉)을 넘으면 막히고, AI는 맞지 않는 후보 대신 현금을 받는다 [보상]',()=>{const fit=(tid,q)=>{const r=b3Of(tid);ok(r,'준비: 예산');const before=capInfo(tid).pay,base=capPayAs(tid,[],[]);q.sal=600+Math.max(0,before-base);delete q.newSal;delete q.extNext;r.room+=Math.max(before,base)-b3Allow(tid,r).p;ok(wvPayWhy(tid,q),'준비: 웨이버 기준 예산 초과');};
+  {const {c,q}=cpCase();const tid0=q.team;fit(G.user,q);const ck=compPickCheck(c,q.id);ok(!ck.ok&&/연봉 예산/.test(ck.msg),'우리 지명 검사가 연봉 예산을 보지 않음: '+JSON.stringify(ck.msg));compResolve(c,q.id);ok(q.team===tid0&&c.stage==='pick','연봉 예산을 넘는 보상선수가 옮겨짐');}
+  {const {c,q}=cpCase();c.from=G.teams.find(t=>t.id!==G.user&&t.id!==c.to).id;fit(c.from,q);compResolve(c,q.id);ok(q.team===c.to&&!c.cpid&&c.stage==='done','AI가 연봉 예산을 넘는 보상선수를 받음');}});
+T('[12-06m 시장 2차 드래프트 연봉 예산] 2차 드래프트 지명도 승계 연봉이 연봉 예산을 넘으면 막힌다 · 우리·AI 같은 판정 [2차 드래프트]',()=>{fresh();G.day=KD(11,19);const U=G.user,A=G.teams.find(t=>t.id!==U).id,O=G.teams.find(t=>t.id!==U&&t.id!==A).id;
+  for(const tid of [U,A]){const r=b3Of(tid);ok(r,'준비: 예산');const q=domestic(O).filter(x=>!x.foreign&&!x.ys)[0];const before=capInfo(tid).pay,base=capPayAs(tid,[],[]);q.sal=600+Math.max(0,before-base);delete q.newSal;delete q.extNext;r.room+=Math.max(before,base)-b3Allow(tid,r).p;ok(wvPayWhy(tid,q),'준비: 예산 초과');
+    const w=sdWhy(tid,1,q.id);ok(w&&w.k==='연봉 예산'&&!w.soft,tshort(tid)+' 2차 드래프트가 연봉 예산을 보지 않음: '+JSON.stringify(w));}});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
