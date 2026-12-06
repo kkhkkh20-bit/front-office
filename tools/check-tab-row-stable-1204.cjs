@@ -10,8 +10,8 @@ const {build}=require('./build.cjs'),{chromium}=require('playwright'),{startHtml
  const srv=await startHtmlServer(file);let browser,fails=0,checks=0;const bad=m=>{fails++;console.error('FAIL '+m);};
  try{browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_EXECUTABLE_PATH});
  const MODES=process.env.TAB_STYLE?[process.env.TAB_STYLE]:['flat','fold'];
- for(const mode of MODES)for(const [width,height] of [[1366,768],[390,844]]){
-  const touch=width<768,ctx=await browser.newContext({viewport:{width,height},isMobile:touch,hasTouch:touch}),page=await ctx.newPage(),errors=[];
+ for(const mode of MODES)for(const [width,height,tonly] of [[1366,768],[1366,768,1],[390,844]]){ /* review 12-06: [1366,768,1] = wide touch-only screen (no hover ▾ menu) */
+  const touch=width<768,ctx=await browser.newContext({viewport:{width,height},isMobile:touch,hasTouch:touch||!!tonly}),page=await ctx.newPage(),errors=[];
   await ctx.addInitScript(m=>{try{localStorage.setItem('fronttime-tab-style',m);}catch(e){}},mode);
   page.on('pageerror',e=>errors.push(e.message));await page.route('https://**/*',r=>r.abort());await page.goto(srv.url);
   await page.waitForFunction(()=>performance.getEntriesByName('fronttime-menu-ready').length>0);
@@ -25,11 +25,11 @@ const {build}=require('./build.cjs'),{chromium}=require('playwright'),{startHtml
       no hidden workspace card and no card-group select (.ws-sel). Content-view selects (secsel) are listed for review, not failed. */
    const ph=innerWidth<700, hid=ph?[...document.querySelectorAll('main.content .ws-panel[hidden]')].length+[...document.querySelectorAll('main.content .ws-sel')].filter(vis).length:0,
     sel=ph?[...document.querySelectorAll('main.content select[data-a="secsel"]')].filter(vis).map(s=>[...s.options].map(o=>o.text).join('/')):[];
-   return nav?{hid,sel,extras,row:[...nav.querySelectorAll(':scope>button')].map(b=>b.textContent.replace(/\s+/g,' ').trim()),on:nav.querySelectorAll(':scope>button.on').length,menus:[...nav.querySelectorAll(':scope>button .sec-dd')].length,strips:strips.length,backs:innerWidth>=1100?[...document.querySelectorAll('main.content [data-a],.fm-sub [data-a]')].filter(b=>vis(b)&&['amBack','clubBack','ibReturn','lteamGo','backTo'].includes(b.dataset.a)&&/[‹←◀]/.test(b.textContent)).length:0}:null;},ROW);
+   return nav?{hid,sel,extras,row:[...nav.querySelectorAll(':scope>button')].map(b=>b.textContent.replace(/\s+/g,' ').trim()),on:nav.querySelectorAll(':scope>button.on').length,menus:[...nav.querySelectorAll(':scope>button .sec-dd')].length,litMenu:(()=>{const d=nav.querySelector(':scope>button.on.has-menu .sec-dd');if(!d)return 0;const [k,i]=String(d.dataset.v).split('|');const L=d.dataset.a==='secfoldm'?foldMembers(SEC_FOLD[k]()[+i]):secItems(k,i);return L?L.length:0;})(),r2:document.querySelectorAll('nav.sec-row2>button').length,hov:secHovPC(),strips:strips.length,backs:innerWidth>=1100?[...document.querySelectorAll('main.content [data-a],.fm-sub [data-a]')].filter(b=>vis(b)&&['amBack','clubBack','ibReturn','lteamGo','backTo'].includes(b.dataset.a)&&/[‹←◀]/.test(b.textContent)).length:0}:null;},ROW);
   for(const k of side){
    await page.evaluate(k=>{closeSheets();UI.clubInspect=null;UI.clubExt=null;const [a,t,s]=k.split(':');if(a==='go')A.go(t+':'+s);else A.tab(t);},k);await page.waitForTimeout(120);
    const s0=await state(); if(!s0)continue; checks++;
-   const tag=mode+' '+width+' '+k;
+   const tag=mode+' '+width+(tonly?'t':'')+' '+k;
    if(new Set(s0.row).size!==s0.row.length)bad(tag+': duplicate labels '+s0.row.join(' | '));
    if(s0.on!==1)bad(tag+': '+s0.on+' highlighted tabs');
    if(s0.strips)bad(tag+': '+s0.strips+' tab strip(s) left in the page');if(s0.hid)bad(tag+': '+s0.hid+' card(s) hidden behind a group switch on the phone (stack them)');if(s0.extras)bad(tag+': '+s0.extras+' non-tab control(s) in the shell row');if(s0.backs)bad(tag+': '+s0.backs+' in-page back button(s) on PC (the top-left ‹ goes back)');
@@ -42,6 +42,7 @@ const {build}=require('./build.cjs'),{chromium}=require('playwright'),{startHtml
     if(s1.on!==1)bad(tag+' tab '+s0.row[i]+': '+s1.on+' highlighted');
     if(s1.strips)bad(tag+' tab '+s0.row[i]+': '+s1.strips+' strip(s) in the page');
     if(s1.hid)bad(tag+' tab '+s0.row[i]+': '+s1.hid+' card(s) hidden behind a group switch on the phone (stack them)');
+    if(s1.litMenu>1&&!s1.hov&&s1.r2<2)bad(tag+' tab '+s0.row[i]+': ▾ pages unreachable without hover (no second row)'); /* review 12-06 */
     if(s1.sel.length)console.log('note '+tag+' tab '+s0.row[i]+': view select '+s1.sel.join(' ; '));
     /* the ▾ menu of this tab */
     const n=await page.evaluate(([ROW,i])=>{const b=document.querySelectorAll(ROW.split(',').map(x=>x+'>button').join(','))[i];const dd=b&&b.querySelector('.sec-dd');if(!dd)return 0;dd.click();return document.querySelectorAll('.sec-menu>button').length;},[ROW,i]);
@@ -64,8 +65,8 @@ const {build}=require('./build.cjs'),{chromium}=require('playwright'),{startHtml
      if(!r.gone&&!r.none&&!r.ok)bad(tag+': phone jump chip "'+r.t+'" did not bring its card into view'); } }
    console.log('ok   '+tag+' :: '+s0.row.join(' · '));
   }
-  const pure=await page.evaluate(()=>{const a=JSON.stringify(G);render();return a===JSON.stringify(G);});if(!pure)bad(mode+' '+width+': render changed the game');
-  if(errors.length)bad(mode+' '+width+' page errors: '+[...new Set(errors)].slice(0,4).join(' | '));
+  const pure=await page.evaluate(()=>{const a=JSON.stringify(G);render();return a===JSON.stringify(G);});if(!pure)bad(mode+' '+width+(tonly?'t':'')+': render changed the game');
+  if(errors.length)bad(mode+' '+width+(tonly?'t':'')+' page errors: '+[...new Set(errors)].slice(0,4).join(' | '));
   await ctx.close();}
  }catch(e){fails++;console.error('FAIL setup: '+e.stack);}finally{if(browser)await browser.close();srv.close&&srv.close();}
  console.log(fails?`tab row stable 1204: ${fails} failed (${checks} checks)`:`tab row stable 1204: all passed (${checks} checks)`);process.exit(fails?1:0);
