@@ -1,13 +1,17 @@
 ﻿# Status
 
-Updated 2026-12-03 (prospect portrait age audit).
+Updated 2026-12-06 (save restoration).
 
 ## Working mode
 - GitHub suspended: local checks and commits only; no push/PR/CI.
 - Deploy only when owner asks, from the designated front-office checkout. Never deploy a worktree or a branch missing current main. Other agents share this PC; do not switch/reset/stash/clean their folders.
 - Do not commit artifacts/, long11old.txt, long22.txt or notice-draft-1129.md.
 
-## Current Codex branch
+## Save restoration
+- `codex/fix-save-1206` starts at main `5c7433b`. Implementation `00a1725` fixes deterministic legacy r68 roster fill, preservation of opening foreign quotes, and one-pass retired pitcher postseason restoration.
+- See `FIX-SAVE-2026-12-06.md` for verification and `HANDOFF.md` for handoff. The owner explicitly requested a push of this branch.
+
+## Previous Codex branch
 - codex/engine-rules fast-forwarded to requested engine-1201 base 2354abd; latest implementation 9544492 removes age-inappropriate prospect assignments. No deployment.
 - Reviewed 366 school sources (including 300 AM_FACES) and 260 amateur FACE21 sources. New exclusions: 32 school/pro + 86 amateur; existing 27 duplicate exclusions retained. Stable source indexes, only excluded saved slots repaired, drafted identities and kits preserved. No staff-route leak found.
 - PASS: static 11357; full initial-world/main-RNG baseline 1511372 calls; ONLY="11-09b" 15/15; portrait tests 11/11; both builds. Actual Chrome before/after captures 58 schools/1512 roster entries/all 255 draft candidates; all after contact sheets visually inspected; zero excluded slots, errors or staff-route calls. PC 1366x768 and 390x844 fit checks pass.

@@ -123,7 +123,7 @@ function ibBday(){ if(!G||G.unemp||(G.cfg&&G.cfg.bdayOff)||typeof bdIsDay!=='fun
 /* 소식함 두 칸(목록 | 본문): PC(980px+)와 함께 폴더블을 펼친 화면·태블릿처럼 폭 720px·높이 560px 이상이면 나눈다(카페 11-23 리아네트). 가로로 눕힌 휴대폰(높이 400px 안팎)은 한 칸 그대로 */
 function ibWide(){ return wide()||(typeof matchMedia!=='undefined'&&matchMedia('(min-width:720px) and (min-height:560px)').matches); }
 /* cafe 12-05: the first list header leaves exactly the 옵션 button's width (it grows to '옵션 · 보낸이 안 읽음' when filtered); rows keep the full width */
-function ibOptPad(){ try{ const b=document.querySelector('.ibx-lw>.ibx-opt'); if(!b||!b.offsetWidth)return; b.parentElement.style.setProperty('--ibx-opt-w',Math.ceil(b.offsetWidth+12)+'px'); }catch(e){} }
+function ibOptPad(){ try{ const b=document.querySelector('.ibx-lw>.ibx-og'); if(!b||!b.offsetWidth)return; b.parentElement.style.setProperty('--ibx-opt-w',Math.ceil(b.offsetWidth+12)+'px'); }catch(e){} }
 function inboxView(){
   if(!ibFs().includes(UI.mf))UI.mf='all'; const f=UI.mf;
   const list=ibList(f); const unread=G.mail.filter(m=>ibUnr(m)&&!ibSpoiled(m)).length; const need=ibNeedList().length;
@@ -134,7 +134,9 @@ function inboxView(){
   /* owner 12-04 ("탭에 들어갈 내용이 아니야. 소식함 옵션에"): no tool line above the list and nothing in the shell row. 지난 날짜 접기 · 보낸이 · 읽지 않음만 · 모두 읽음 sit in one
      옵션 ▾ menu at the top-right of the mail list; 결정할 일 is the right-pane card on PC and the first menu item on phones */
   let bar=fmOn()?'':`<div class="ibx-bar"><div class="ibx-tabs" role="tablist">${ibTabBtns(f,cnt)}</div></div>`; UI._ibOptDays=days.length; UI._ibOptFold=foldN; UI._ibOptUnread=unread;
-  const opt=`<button type="button" class="ibx-opt${UI.mfFrom||UI.mfUnread?' on':''}" data-a="ibOpts" aria-haspopup="menu" title="보낸이·읽음·날짜 접기">옵션${UI.mfFrom||UI.mfUnread?' ·':''}${UI.mfFrom?' '+esc(UI.mfFrom):''}${UI.mfUnread?' 안 읽음':''}<i class="sec-dd"></i></button>`;
+  const DL=ibDecideList(); /* 12-06 (cafe): 결정할 일 and 모두 읽음 are two visible buttons next to 옵션 (phone and PC); the rest stays in the menu */
+  const quick=`${DL.length?`<button type="button" class="ibx-q ibx-q-dec" data-a="ibDecideGo" title="결정이 필요한 소식으로">결정할 일 ${DL.length}건${ibDue(DL[0])!=null?` · D-${Math.max(0,ibDue(DL[0])-G.day)}`:''}</button>`:''}${unread>0?`<button type="button" class="ibx-q ibx-q-all" data-a="readAll" title="안 읽은 소식을 모두 읽음으로">모두 읽음</button>`:''}`;
+  const opt=`<span class="ibx-og">${quick}<button type="button" class="ibx-opt${UI.mfFrom||UI.mfUnread?' on':''}" data-a="ibOpts" aria-haspopup="menu" title="보낸이·읽음·날짜 접기">옵션${UI.mfFrom||UI.mfUnread?' ·':''}${UI.mfFrom?' '+esc(UI.mfFrom):''}${UI.mfUnread?' 안 읽음':''}<i class="sec-dd"></i></button></span>`;
   const hero=psMainCard(); const lad=hero?'':ibPsLadder(); if(lad)bar+=lad; const front=!W0?hero:'';
   if(!list.length&&f==='hs'&&!UI.mfFrom&&!UI.mfUnread){ const J=hsDir(); return bar+hero+`<section class="card ibx-empty ibx-hs0">${opt}<p><b>새 소식 없음</b></p><p class="small muted">${esc(J.n)} 야구부에서 온 새 소식이 없습니다.</p><div class="row gap wrap">${[['fin','재정'],['staff','지도자'],['fac','시설'],['rec','영입'],['tr','훈련·행사'],['game','경기']].map(([k,l])=>`<button class="btn small" data-a="hsdGo" data-v="${k}">${l}</button>`).join('')}</div></section>`; }
   if(!list.length)return bar+hero+`<section class="card ibx-empty">${opt}<p class="muted">${UI.mfFrom||UI.mfUnread?'조건에 맞는 소식이 없습니다. 보낸이·읽지 않음 필터를 풀어 보세요.':f==='task'?'확인할 소식이 없습니다.':'소식이 없습니다.'}</p></section>`;
@@ -240,8 +242,6 @@ function digestMail(){ const D=G.dig; if(!D||!D.games||!D.games.length)return;
 
 /* 옵션 ▾ menu items (one level, the current choices marked) */
 function ibOptItems(){ const f=UI.mf||'all', L=ibFromList(f).slice(0,12), cur=UI.mfFrom, D=ibDecideList(), it=[];
-  if(!fmOn()&&D.length)it.push({a:'ibDecideGo',v:'',l:`결정할 일 ${D.length}건${ibDue(D[0])!=null?` · D-${Math.max(0,ibDue(D[0])-G.day)}`:''}`});
-  if((UI._ibOptUnread||0)>0)it.push({a:'readAll',v:'',l:'모두 읽음으로'});
   if((UI._ibOptDays||0)>1)it.push({a:'ibFoldOld',v:'',l:(UI._ibOptFold?'날짜 모두 펼치기':'지난 날짜 접기')});
   it.push({sep:1,l:'읽음'},{a:'mfUnread',v:'',l:'읽지 않음만',on:!!UI.mfUnread});
   it.push({sep:1,l:'보낸이'},{a:'mfFrom',v:'',l:'모든 보낸이',on:!cur},...L.map(([k,n])=>({a:'mfFrom',v:k,l:`${k} ${n}`,on:cur===k})));
