@@ -1,0 +1,11 @@
+/* 12-06c cafe: 정리 모드 selection is unmistakable and independent of the status borders (매물 / rookie / tier colours stay as they are).
+   Selected = check badge in the top-right corner (shape, not colour alone) + a 3px outline outside the border + a tinted background.
+   While at least one card is picked, the others dim a little (full strength on hover/focus). */
+#app .trimc .tcard.on{outline:3px solid #4fc3ff;outline-offset:2px;background:linear-gradient(#4fc3ff1f,#4fc3ff1f),var(--panel2)}
+#app .trimc .tcard.on::before{content:"✓";position:absolute;top:-9px;right:-9px;z-index:3;width:26px;height:26px;border-radius:50%;background:#4fc3ff;color:#06131c;font:900 16px/26px var(--f-ui,system-ui);text-align:center;box-shadow:0 0 0 2px var(--bg,#0d1116);pointer-events:none}
+#app .trimc .tgrid:has(.tcard.on)>.tcard:not(.on){opacity:.6;transition:opacity .12s}
+#app .trimc .tgrid:has(.tcard.on)>.tcard:not(.on):is(:hover,:focus-visible){opacity:1}
+/* 12-06c cafe: draft candidate list scrolled down - the sticky 선수/행동 header corners sat under the sticky name/button cells of the rows (same z-index, rows paint later).
+   The 관심 button keeps its one label in both states ("관심 중" was wider: pressing it widened 행동 and the sticky column covered 관찰); "on" = filled button instead */
+#app .candidate-table thead th:is(:first-child,:last-child){z-index:3}
+#app .candidate-table .tc-i.on[data-a="star"]{background:#4fc3ff;border-color:#4fc3ff;color:#06131c;font-weight:800}

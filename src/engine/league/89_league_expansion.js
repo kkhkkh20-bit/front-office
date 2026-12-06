@@ -17,6 +17,18 @@ function expGraceRank(tid,y){ const n=expYr(tid,y); if(!n)return null; const N=G
 function expGraceTxt(tid,y){ const n=expYr(tid,y); return n?`창단 ${n}년차 유예(${EXP_GRACE}년차까지): 구단주가 성적보다 기반을 봅니다. 성적으로는 경질되지 않습니다.`:''; }
 function expFinDisaster(tid){ const t=team(tid); return (t.cash||0)<-8000*(typeof ecoIdx==='function'?ecoIdx():1); } /* 유예 중에도 책임을 묻는 재정 사고: 현금 -80억 아래 */
 function expInit(){ return G.exp=G.exp||{stage:'idle',last:null,cool:null,hist:[]}; }
+/* 12-06c (cafe "12번째 구단 검토가 계속 미뤄지고 표결은 안 열린다"): what the next 12-20 review will do and why, for the 도시·시장 line. Pure read: no G writes, no RNG.
+   {stage, y (next review year), wait: [reasons that block the review itself], score: best candidate or null, below: no city at/over POP_TH (the review runs but proposes nothing)} */
+function expStatus(){ const E=(typeof G!=='undefined'&&G&&G.exp)||{}, s0=(G.startY||2026)+10;
+  if(E.stage==='talk'||E.stage==='approved')return {stage:E.stage,E};
+  if(G.teams.length>=EXP_MAX)return {stage:'max'};
+  const past=G.day>dnum(G.year,12,20), wait=[];
+  if(s0>G.year)wait.push(`게임 시작 10년째(${s0}년)부터 검토`);
+  if(E.cool&&E.cool>G.year)wait.push(`부결 뒤 3년 쉼(${E.cool}년부터)`);
+  if(E.last!=null&&E.last+6>G.year)wait.push(`창단 뒤 6년 쉼(${E.last+6}년부터)`);
+  const y=Math.max(s0,E.cool||0,E.last!=null?E.last+6:0,G.year+(past?1:0)), best=popExpScores()[0]||null;
+  const lastVote=[...(E.hist||[])].reverse().find(h=>h&&h.ok===false&&h.y>=G.year-3)||null;
+  return {stage:'idle',y,wait,best,below:!best||best.score<POP_TH,lastVote}; }
 function expDaily(day){ const E=expInit(); const o=dobj(day);
   if(o.m===12&&o.d===31)try{ expFBonusEnd(); }catch(e){}
   if(o.m===12&&o.d===20&&E.stage==='idle'&&G.year>=(G.startY||2026)+10&&!(E.cool&&G.year<E.cool)&&!(E.last&&G.year-E.last<6)){ if(G.teams.length<12)R(); /* legacy 10% roll: value unused, call kept for main-RNG parity */ if(G.teams.length<EXP_MAX){ const c=popExpPick(false); if(c)expPropose(c); } } /* 사용자 11-11: 2030년보다 한참 뒤에. 게임 시작 10년째부터 해마다 검토(owner 12-04: 도시 모형 점수) */
