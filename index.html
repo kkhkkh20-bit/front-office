@@ -34536,8 +34536,21 @@ function bpDraw(b,p,babip,qb,qp,side,u,n){ const pw=cc(b.r.pow,0), cn=cc(b.r.con
   const la=BP.la0+(pw-.5)*BP.laPow-hn('bgb',b.id)*BP.laBgb-gbT(p)*BP.laGb+(z=>z*((z<0?BP.laSdL:BP.laSd)-(cn-.5)*BP.laCon-Math.min(0,bpCtlQ(p))*BP.laCtl))(n()); /* split normal: a long tail of topped balls, a shorter one of pop-ups */
   const gap=((qb.d2||.2)+(qb.d3||.015))*((qp&&qp.x2)||1)-.215;
   let ev=BP.ev0+(pw-.5)*BP.evPow+(babip-LGP.babip)*BP.evBab+gap*BP.evGap; { const z=n(); ev+=z*(z>0?BP.evSdH:BP.evSd); } /* left-skewed: a long tail of weak contact, a short tail of barrels */ ev-=(la<BP.evLa?BP.evMisL:BP.evMis)*(la-BP.evLa)*(la-BP.evLa); /* squared-up contact peaks near 18 deg: topped grounders and pop-ups come off softer */ ev=Math.max(BP.evMin,ev);
-  let s=BP.sp0+(pw-.5)*BP.spPow+hn('pull',b.id)*BP.spH+(la<10?BP.spGB:la>25?BP.spFB:0)+n()*BP.spSd; let k=0; while(Math.abs(s)>44&&k++<4)s=BP.sp0+n()*BP.spSd; s=clamp(s,-44,44);
+  const s=bpSpray(bpType(la),bpPhi(n()+((pw-.5)*BP.spPow+hn('pull',b.id)*BP.spH)/BP.spSd)); /* 12-06 bip-dir: the same single draw, mapped through the type's real spray shape (pull>0); power and the player's pull trait shift it */
   return {ev,la:clamp(la,-75,85),a:side==='R'?-s:s}; }
+/* 12-06 bip-dir (owner "실제 타구방향처럼", docs/claude/BIP-DIR-1206.md): spray share per 5-degree bin in the batter's frame, from the opposite-field line (-45) to the pull line (+45).
+   Pull >15 / center / oppo <-15 at a neutral hitter: GB 58/28/13 (grounders pulled to the 3B-SS or 1B-2B side), LD 40/36/24, FB 32/38/30, PU 30/45/25
+   (pull:oppo about 4.5 / 1.7 / 1.1 for GB / LD / FB, FanGraphs 2014 qualifiers 4.5 / 2.2 / 1.2).
+   Inside each third the bins are tilted (hit and extra-base rate per bin, tools/measure-bip-dir-1206.cjs MICRO + BINS) so league BABIP and 2B/3B stay where they were with the
+   unshifted default fielders: grounders lean to where the infielders stand, liners and flies to the alleys. */
+const SPRAY_W={GB:[.4,2.1,3.3,2.5,2.1,2.6, 4.9,4.3,4.4,4.2,4.7,5.5, 9,8.3,11.5,15.4,10.7,3],LD:[1.2,2.4,3.8,4.4,4.8,7.4, 7.2,5.7,5.1,5,5.9,7, 10,7.3,7.7,6.8,5,3.2],
+  FB:[1.8,3.2,4.7,5.7,6.8,7.7, 7.3,6.1,5.9,5.9,6,6.9, 7.5,7,6.2,5.2,3.8,2.3],PU:[2,3,4,5,5.5,5.5, 7,7.5,8,8,7.5,7, 6,6,5.5,5,4.5,3]};
+const _bpSpC={}; function bpSpray(t,u){ let C=_bpSpC[t]; if(!C){ const w=SPRAY_W[t]||SPRAY_W.FB, T=w.reduce((a,x)=>a+x,0); C=[0]; for(const x of w)C.push(C[C.length-1]+x/T); _bpSpC[t]=C; }
+  u=clamp(u,0,1); let i=0; while(i<C.length-2&&u>C[i+1])i++; const f=(u-C[i])/Math.max(1e-9,C[i+1]-C[i]); return clamp(-45+(i+clamp(f,0,1))*5,-44,44); } /* inverse CDF, linear inside a bin */
+function bpPhi(z){ const t=1/(1+.2316419*Math.abs(z)), d=.3989423*Math.exp(-z*z/2), p=d*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274)))); return z>0?1-p:p; } /* standard normal CDF */
+/* home-run / wall-ball direction (12-06): the zone (pull/mid/oppo) comes from the main-stream pick; inside it the angle leans to the pull side so HRs split ~65/25/10 (real: mostly pulled). The fielder follows the angle */
+function bpZoneA(pos,side,u){ const z=pos==='CF'?'mid':(pos==='LF')===(side==='R')?'pull':'oppo', r=z==='pull'?[16,44]:z==='mid'?[-10,26]:[-44,-12], s=r[0]+u*(r[1]-r[0]); return side==='R'?-s:s; }
+const bpOFAt=a=>Math.abs(a)<16?'CF':a<0?'LF':'RF';
 const bpType=la=>la<10?'GB':la<25?'LD':la<50?'FB':'PU';
 /* the whole play for one ball in play. Returns '1B'|'2B'|'3B'|'OUT' and fills LBIP (t,pos,side,fid,a,d,k,ph) */
 function bpPlay(b,p,babip,qb,qp,fs,seed){ return withRng(seed,()=>{ const u=()=>R(), n=()=>{ let s=0; for(let i=0;i<4;i++)s+=R(); return (s-2)*1.732; };
@@ -34617,14 +34630,14 @@ function bpDP(L,r1,b,fs){ const K=L&&L.k; if(!K||K.t!=='GB'||!K.rp||K.ifh)return
 /* fielder's choice share among non-DP force grounders: lead-runner out when the feed to second is quick */
 function bpFC(L,fs){ const K=L&&L.k; if(!K||!K.rp)return FC_GB; const d2=dist2(K.rp,BASE_XY[2]); return clamp(.55-d2/80+(K.ct===BCT.STOP?-.15:0),.05,.6); }
 /* home run trajectory (the HR itself is decided in outcome); a ball just over a low wall can be robbed by a rangy outfielder */
-function bpHRBall(L,fs,seed){ return withRng(seed,()=>{ const D=bpDim(), side=L.side, z=SPRA_Z[L.pos]||[-16,16,0]; const a=clamp(z[0]+R()*(z[1]-z[0]),-44,44), fd=fenceAt(D,a), over=-Math.log(1-R()*.999)*11, d=fd+over;
-  const la=22+R()*14; let v=40; for(let i=0;i<4;i++){ const c=bpCarry(v,la); v*=Math.sqrt(d/c); } const rec={t:'FB',ev:v,la,a,ct:BCT.HR,pos:L.pos,T:bpHang(v,la),lx:0,ly:0,fx:0,fy:0,tg:0,tm:0,ifh:0,rp:null,arm:30};
-  const P=xyA(d,a); rec.lx=P[0]; rec.ly=P[1]; if(fs&&BP_OF[L.pos]){ const ab=bpAb(fs,L.pos), st=bpStart(fs,L.pos,D,side); rec.fx=st[0]; rec.fy=st[1]; const W=xyA(fd-.5,a);
+function bpHRBall(L,fs,seed){ return withRng(seed,()=>{ const D=bpDim(), side=L.side; const a=clamp(bpZoneA(L.pos,side,R()),-44,44), pos=bpOFAt(a), fd=fenceAt(D,a), over=-Math.log(1-R()*.999)*11, d=fd+over;
+  const la=22+R()*14; let v=40; for(let i=0;i<4;i++){ const c=bpCarry(v,la); v*=Math.sqrt(d/c); } const rec={t:'FB',ev:v,la,a,ct:BCT.HR,pos,T:bpHang(v,la),lx:0,ly:0,fx:0,fy:0,tg:0,tm:0,ifh:0,rp:null,arm:30};
+  const P=xyA(d,a); rec.lx=P[0]; rec.ly=P[1]; if(fs&&BP_OF[pos]){ const ab=bpAb(fs,pos), st=bpStart(fs,pos,D,side); rec.fx=st[0]; rec.fy=st[1]; const W=xyA(fd-.5,a);
     const m=bpReach(ab,rec.T)+BP.glOF-dist2(st,W); if(over<1.2&&wallAt(D,a)<=3.6&&m>0&&R()<clamp(.3+ab.dR*.012,.05,.6)){ rec.ct=BCT.ROBBED; rec.lx=W[0]; rec.ly=W[1]; rec.rp=W; rec.tp=rec.T; rec.arm=ab.arm; rec.out=true; rec.eM=.5; } }
   return rec; }); }
 /* wall double in a deep park (outcome's park check): the ball hits the wall */
-function bpWallBall(L,seed){ return withRng(seed,()=>{ const D=bpDim(), z=SPRA_Z[L.pos]||[-16,16,0]; const a=clamp(z[0]+R()*(z[1]-z[0]),-44,44), fd=fenceAt(D,a), la=20+R()*12; let v=40; for(let i=0;i<4;i++)v*=Math.sqrt((fd+2)/bpCarry(v,la)); const P=xyA(fd-.5,a);
-  return {t:'FB',ev:v,la,a,ct:BCT.OFFWALL,pos:L.pos,T:bpHang(v,la)*.9,lx:P[0],ly:P[1],fx:0,fy:0,tg:2,tm:0,ifh:0,rp:xyA(fd-6,a),arm:BP.armOF,tp:bpHang(v,la)*.9+1.0}; }); }
+function bpWallBall(L,seed){ return withRng(seed,()=>{ const D=bpDim(); const a=clamp(bpZoneA(L.pos,L.side,R()),-44,44), fd=fenceAt(D,a), la=20+R()*12; let v=40; for(let i=0;i<4;i++)v*=Math.sqrt((fd+2)/bpCarry(v,la)); const P=xyA(fd-.5,a);
+  return {t:'FB',ev:v,la,a,ct:BCT.OFFWALL,pos:bpOFAt(a),T:bpHang(v,la)*.9,lx:P[0],ly:P[1],fx:0,fy:0,tg:2,tm:0,ifh:0,rp:xyA(fd-6,a),arm:BP.armOF,tp:bpHang(v,la)*.9+1.0}; }); }
 /* LBIP from a physics record. ph = compact per-PA record kept in pbp r[20]:
    [EV km/h, LA deg, spray deg, hang/ball time x10, land-or-fielded x, y (m), fielder 1-9, play type CT, fielder start x, y, throw target base, throw margin x10 (runner - ball, + = out), infield hit 1/0] (+ runner margins appended at r[20][13]) */
 function bpLBIP(rec,side,fs,b){ const D=bpDim(), fd=fenceAt(D,rec.a), dd=Math.hypot(rec.lx,rec.ly); const R1=x=>Math.round(x);
@@ -55268,7 +55281,19 @@ function cOutTarget(g,k){
  return {id,base,pos:['','1B','2B','3B','C'][base],point:CPATH[base]};
 }
 /* 물리 타구 기록(pbp r[20], 46c bpLBIP)의 처리 자리(m: x 1루 쪽, y 중견수 쪽)를 화면 칸 좌표로. 기록이 없으면 null */
-function cPhSpot(x,s3){ const ph=Array.isArray(x&&x[20])?x[20]:null; if(!ph||ph.length<13)return null; const X=-ph[4],Z=ph[5]; return s3&&typeof FrontOfficeCore!=='undefined'&&FrontOfficeCore.fieldCoord?FrontOfficeCore.fieldCoord(X,Z):[50-X/1.15,89-Z/1.15]; }
+function cPhSpot(x,s3){ const ph=Array.isArray(x&&x[20])?x[20]:null; if(!ph||ph.length<13)return null; return cEngPt(ph[4],ph[5],s3); }
+/* engine metres (46c: x toward 1B, y toward CF, same frame as the r[19] spray angle) -> screen point. The one place the x axis flips (scene metres put +x toward 3B), 12-06 bip-dir */
+function cEngPt(xm,ym,s3){ const X=-xm,Z=ym; return s3&&typeof FrontOfficeCore!=='undefined'&&FrontOfficeCore.fieldCoord?FrontOfficeCore.fieldCoord(X,Z):[50-X/1.15,89-Z/1.15]; }
+/* 12-06 bip-dir: an infield grounder or liner drawn on the engine's spray line (r[20] x,y) where the screen fielder (start st, screen point) meets it: the projection of his start
+   on that line, never deeper than he stood (grounders also no deeper than where the engine fielded it). The screen fielders stand where cAlign draws them, not at the engine's spots, so when the
+   line passes farther than he can move sideways (GB 7.5 m, liner 3 m) the line turns toward him just enough (an out, so the fielder in the text is the one who gets there) */
+function cIfOnLine(ph,st,s3,gb){ const U=1.15,toM=s3?FrontOfficeCore.fieldMetres:p=>[(50-p[0])*U,(89-p[1])*U],toC=s3?FrontOfficeCore.fieldCoord:(X,Z)=>[50-X/U,89-Z/U],m=toM(st),dm=Math.hypot(m[0],m[1])||1,
+  de=Math.hypot(ph[4],ph[5])||1, L=gb?7.5:3, at=u=>{ let d=Math.min(dm,m[0]*u[0]+m[1]*u[1]); if(gb)d=Math.min(d,de); d=Math.max(2,d); return [u[0]*d,u[1]*d]; }, nrm=v=>{ const l=Math.hypot(v[0],v[1])||1; return [v[0]/l,v[1]/l]; };
+  const u0=[-ph[4]/de,ph[5]/de], f=[m[0]/dm,m[1]/dm]; let p=at(u0); if(Math.hypot(p[0]-m[0],p[1]-m[1])>L){ let lo=0,hi=1; for(let i=0;i<20;i++){ const t=(lo+hi)/2, q=at(nrm([u0[0]+(f[0]-u0[0])*t,u0[1]+(f[1]-u0[1])*t])); if(Math.hypot(q[0]-m[0],q[1]-m[1])>L)lo=t; else hi=t; } p=at(nrm([u0[0]+(f[0]-u0[0])*hi,u0[1]+(f[1]-u0[1])*hi])); }
+  return toC(p[0],p[1]); }
+/* the first fielder the engine recorded (r[20][6], 46c BP_IDX), or null for old records */
+const CPH_POS=[null,'P','C','1B','2B','3B','SS','LF','CF','RF'];
+function cPhPos(x){ const ph=Array.isArray(x&&x[20])?x[20]:null; return ph&&ph.length>=13?CPH_POS[ph[6]]||null:null; }
 /* 물리 내야 안타(사용자 카페 11-26 '포수 앞 좌익수 땅볼 안타'): 엔진이 내야에서 잡은 야수·자리를 그대로 그린다. 예전에는 안타라서 가장 가까운 외야수가 내야까지 달려 들어왔다 */
 function cPhIfh(x,f){ const ph=Array.isArray(x&&x[20])?x[20]:null; return !!(ph&&ph[12]===1&&x[3]==='1B'&&CFP[f.fielder]&&!['LF','CF','RF'].includes(f.fielder)); }
 /* 기록된 타구·번트 정보를 2D와 3D가 함께 사용한다. 시각 효과의 난수는 경기 RNG와 분리한다. */
@@ -55281,7 +55306,7 @@ function cContactPlan(g,k,b,scene3d0=false){
   const bp=G.players[x[1]],inf=o==='1B'&&!f.bipType&&!f.fielder&&bp&&bp.r.spd>=64&&pcH(g,k,'if')<.25;
   if(cPhIfh(x,f)){opos=f.fielder;spot=cPhSpot(x,scene3d0);if(CIF.includes(opos)){const s3=scene3d0,U=1.15,toM=s3?FrontOfficeCore.fieldMetres:p=>[(50-p[0])*U,(89-p[1])*U],toC=s3?FrontOfficeCore.fieldCoord:(X,Z)=>[50-X/U,89-Z/U],m=toM(cFieldStart(g,b,opos,s3)),q=toM(spot),dq=Math.hypot(q[0],q[1])||1,lim=Math.hypot(m[0],m[1])+1;if(dq>lim)spot=toC(q[0]*lim/dq,q[1]*lim/dq);} /* 깊은 곳에서 잡은 내야 안타는 야수가 서 있던 깊이까지만(물러나며 잡지 않는다) */gb=f.bipType==='GB';arc=!gb&&f.bipType!=='LD';infHit=true;kind='내야 안타';}
   else if(inf){opos=pcPick(g,k,'ip',['SS','3B','2B']);const v=CFP[opos],j=pcH(g,k,'ifj')*2-1;spot=[v[0]*.62+50*.38+j*2,v[1]*.62+89*.38];gb=true;infHit=true;kind='내야 안타';}
-  else{const hs=hitShape(g,k,o);spot=cPolar(hs.th,Math.max(hs.r,o==='1B'?(hs.arc?40:46):56)); /* a hit the outfield handles is fielded on the outfield grass, past the infielders (owner 12-02 "실제 야구처럼": a liner single was being picked up 18-39 m from home by an outfielder running into the infield) */arc=hs.arc;gb=hs.gb;opos=['LF','CF','RF'].reduce((q,a)=>!q||cDist(CFP[a],spot)<cDist(CFP[q],spot)?a:q,null); /* 내야를 빠져나간 안타는 그 자리에 가장 가까운 외야수가 잡는다(사용자 11-19). 기록의 타구 방향이 내야수 쪽(2루수 쪽 땅볼 안타)이어도 2루수가 외야까지 쫓아가지 않는다 */kind=o==='1B'?'안타':o==='2B'?'2루타':'3루타';}flight=o==='3B'?900:o==='2B'?800:650;
+  else{const hs=hitShape(g,k,o);spot=cPolar(hs.th,Math.max(hs.r,o==='1B'?(hs.arc?40:46):56)); /* a hit the outfield handles is fielded on the outfield grass, past the infielders (owner 12-02 "실제 야구처럼": a liner single was being picked up 18-39 m from home by an outfielder running into the infield) */arc=hs.arc;gb=hs.gb;opos=['LF','CF','RF'].includes(f.fielder)?f.fielder:['LF','CF','RF'].reduce((q,a)=>!q||cDist(CFP[a],spot)<cDist(CFP[q],spot)?a:q,null); /* 내야를 빠져나간 안타는 그 자리에 가장 가까운 외야수가 잡는다(사용자 11-19). 기록의 타구 방향이 내야수 쪽(2루수 쪽 땅볼 안타)이어도 2루수가 외야까지 쫓아가지 않는다 */kind=o==='1B'?'안타':o==='2B'?'2루타':'3루타';}flight=o==='3B'?900:o==='2B'?800:650;
  }
  else if(['OUT','DP'].includes(o)){
   opos=o==='DP'?pcDpPat(g,k).start:CFP[f.fielder]?f.fielder:f.error?pcErrPos(g,k)||'SS':'SS';
@@ -55294,7 +55319,9 @@ function cContactPlan(g,k,b,scene3d0=false){
    spot=toC(m[0]-uz*lat-ux*fwd,m[1]+ux*lat-uz*fwd);
    if(gb&&!errPos&&o==='OUT'){const q=cPhSpot(x,s3),qm=q&&toM(q);if(qm&&Math.hypot(qm[0],qm[1])<d-3)spot=q;} /* 느린 땅볼에 달려 나와 잡은 공(11-26): 엔진이 잡은 자리 */}
   else if(opos==='C'&&gb){const q=cPhSpot(x,scene3d0);spot=q&&q[1]<=89?q:[50+(r1-.5)*4,89-1.5-r2*4];} /* 포수 앞 땅볼(11-26): 홈 앞에서 잡는다(예전에는 포수 자리 둘레, 홈 뒤) */
-  else spot=f.spray&&['LF','CF','RF'].includes(opos)?cPolar(f.spray.a,Math.min(90,f.spray.d*.9)):[v[0]+r1*6-3,v[1]+r2*5-2.5]; /* 외야 뜬공 아웃도 엔진 타구 좌표로(사용자 11-23) */
+  else spot=f.spray&&['LF','CF','RF'].includes(opos)?cPolar(f.spray.a,Math.min(90,f.spray.d*.9)):opos==='C'?[50+(r1-.5)*4,89-2-r2*5]:[v[0]+r1*6-3,v[1]+r2*5-2.5]; /* 외야 뜬공 아웃도 엔진 타구 좌표로(사용자 11-23). 포수 뜬공은 페어 지역(홈 앞) */
+  { const q=cPhPos(x)===opos?cPhSpot(x,scene3d0):null; /* 12-06 bip-dir: a recorded ball goes along the engine's angle (same as the text and r[19]); the screen no longer picks its own angle around the fielder */
+    if(q){ spot=q; if(CIF.includes(opos)&&!arc)spot=cIfOnLine(x[20],cFieldStart(g,b,opos,scene3d0),scene3d0,gb); } } /* infield grounder / liner: on the engine line where the screen infielder meets it */
   kind=f.error?'실책':f.fc?'야수선택 · 포스아웃':o==='DP'?'병살타':f.sf?'희생플라이':typ==='LD'?'직선타 아웃':arc?'뜬공 아웃':f.bipType?'땅볼 아웃':'아웃';
  }
  return {spot:spot?cFair(spot):null,arc,flight,kind,opos,gb,errPos,infHit};
@@ -61830,7 +61857,11 @@ function hitShape(g,k,o){ const h=t=>pcH(g,k,t), j=h('hsj')*2-1;
   const fact=gamePA(g.pbp[k]);if(fact.bunt==='hit')return {th:fact.fielder==='1B'?35:-35,r:13,arc:false,gb:true,c:'짧게 댄 번트, 1루 세이프! 번트 안타'};
   { const ph=g.pbp[k]&&g.pbp[k][20]; if(o==='1B'&&Array.isArray(ph)&&ph[12]===1&&PC_POS[fact.fielder]&&!['LF','CF','RF'].includes(fact.fielder)){ const sp=fact.spray; return {th:sp?sp.a:0,r:Math.max(4,Math.hypot(ph[4],ph[5])*.85),arc:false,gb:fact.bipType==='GB',c:`${PC_POS[fact.fielder]} 앞 내야 안타`}; } } /* 물리 내야 안타(11-26): 잡은 내야수 이름으로 */
   if(['1B','2B','3B'].includes(o)&&PC_POS[fact.fielder]&&fact.bipType){const sp=fact.spray,th=sp?sp.a:({P:0,C:0,'1B':37,'2B':17,SS:-17,'3B':-37,LF:-29,CF:0,RF:29})[fact.fielder],gb=fact.bipType==='GB',arc=['FB','PU'].includes(fact.bipType),how=gb?'땅볼':fact.bipType==='LD'?'직선 타구':'뜬 타구';const zone=sp?(Math.abs(sp.a)>=38?(sp.a<0?'3루 선상':'1루 선상'):sp.a<=-12&&sp.a>=-24&&!gb?'좌중간':sp.a>=12&&sp.a<=24&&!gb?'우중간':null):null; /* 엔진이 정한 타구 각도·거리(사용자 11-23) */
-  return {th,r:sp?Math.min(92,sp.d*.9):o==='3B'?87:o==='2B'?78:58,arc,gb,c:zone?`${zone} ${how}${o==='1B'?' 안타':''}`:`${PC_POS[fact.fielder]} 쪽 ${how}${o==='1B'?' 안타':''}`};}
+  const r=sp?Math.min(92,sp.d*.9):o==='3B'?87:o==='2B'?78:58;
+  if(sp&&o==='1B'&&['LF','CF','RF'].includes(fact.fielder)){ const w=pcDirWord(sp.a), hole=gb?pcHole(sp.a):null; /* 12-06 bip-dir: the words come from the recorded angle (좌전/중전/우전, 3유간, 1·2루간) */
+    return {th,r,arc,gb,c:hole?`${hole} 땅볼 안타`:gb?`땅볼로 빠져나가는 ${w} 안타`:arc?`살짝 떠서 떨어지는 ${w} 안타`:`라인드라이브로 뻗는 ${w} 안타`}; }
+  const of=sp&&['LF','CF','RF'].includes(fact.fielder)?pcOFAt(sp.a):fact.fielder; /* outfield side named by the angle, so the words never contradict the drawn ball */
+  return {th,r,arc,gb,c:zone?`${zone} ${how}${o==='1B'?' 안타':''}`:`${PC_POS[of]} 쪽 ${how}${o==='1B'?' 안타':''}`};}
   if(o==='2B'){ const where=pcPick(g,k,'t2',['lc','rc','lc','rc','ll','rl','wall']), kind=h('t2a');
     if(where==='lc'||where==='rc'){ const sd=where==='lc'?-1:1, side=where==='lc'?'좌중간':'우중간'; return kind<.5?{th:sd*(15+j*4),r:78+h('t2r')*8,arc:false,gb:false,c:pcPick(g,k,'t2l',[`빨랫줄 같은 타구가 ${side}을 가릅니다`,`쭉 뻗는 라인드라이브, ${side}을 꿰뚫습니다`])}:{th:sd*(15+j*4),r:80+h('t2r')*8,arc:true,gb:false,c:`높이 뜬 타구, ${side} 깊숙한 곳에 떨어집니다`}; }
     if(where==='ll'||where==='rl'){ const sd=where==='ll'?-1:1, base=where==='ll'?'3루':'1루', line=where==='ll'?'좌익선상':'우익선상'; return kind<.55?{th:sd*(41+j*2),r:66+h('t2r')*8,arc:false,gb:true,c:`${base} 선상을 타고 빠지는 타구, ${line} 끝까지 굴러갑니다`}:{th:sd*(40+j*2),r:66+h('t2r')*8,arc:false,gb:false,c:`${line}에 떨어지는 날카로운 타구`}; }
@@ -61843,6 +61874,10 @@ function hitShape(g,k,o){ const h=t=>pcH(g,k,t), j=h('hsj')*2-1;
     if(t==='3유간을 빠지는')return {th:-31+jj*3,r:55,arc:false,gb:true,c:'3유간을 빠지는 땅볼 안타'}; if(t==='1·2루간을 꿰뚫는')return {th:31+jj*3,r:55,arc:false,gb:true,c:'1·2루간을 꿰뚫는 땅볼 안타'};
     return {th:-17+jj*4,r:52+h('t1r')*4,arc:true,gb:false,c:'유격수 키를 살짝 넘기는 안타'}; }
   return null; }
+/* 12-06 bip-dir: words for a spray angle (r[19][0], -45 = 3B line, +45 = 1B line), shared by text and tests */
+function pcDirWord(a){ return a<-15?'좌전':a>15?'우전':'중전'; }
+function pcHole(a){ return a<=-18&&a>=-36?'3유간을 빠지는':a>=18&&a<=36?'1·2루간을 꿰뚫는':null; }
+function pcOFAt(a){ return Math.abs(a)<16?'CF':a<0?'LF':'RF'; }
 function pcPick(g,k,s,arr){ return arr[Math.floor(pcH(g,k,s)*arr.length)]; }
 const PC_POS={P:'투수','C':'포수','1B':'1루수','2B':'2루수','3B':'3루수',SS:'유격수',LF:'좌익수',CF:'중견수',RF:'우익수'};
 function pcFielder(g,half,pos,k){const side=half%2?'a':'h',def=g.box[side];if(!def)return '';k=k??g.pbp.length;if(pos==='P'){const id=typeof cPit==='function'?cPit(g,k):def.pit?.[0]?.id;return def.pit?.find(p=>p.id===id)?.n||G.players[id]?.name||'';}const rows=typeof castLineup==='function'?castLineup(g,side,k):def.bat;const player=rows.find(p=>p.pos===pos);return player?(player.n||G.players[player.id]?.name||''):'';} /* 경기 당시 이름 먼저(개명, 검수 11-09zu) */
@@ -67403,6 +67438,10 @@ Object.assign(A,{
    - 게임 화면에 들어왔을 때 아직 안 본 패치가 있으면 한 번 띄운다(본 기록은 이 기기의 브라우저에만 남는다).
    - 처음 화면과 게임 설정에서 언제든 다시 볼 수 있다 */
 const PATCH=[
+  {id:'2026-12-06-bip-dir',d:'12월 6일',t:'실제 같은 타구 방향',items:[
+    '타구 방향이 타자 성향과 타구 종류에 따라 실제처럼 나뉩니다. 땅볼은 크게 당겨져 우타자는 3루·유격수 쪽, 좌타자는 1·2루수 쪽으로 많이 가고, 뜬공은 가운데와 밀어친 쪽이 늘며, 홈런은 대부분 당겨서 나옵니다.',
+    '문자 중계, 하이라이트, 3D 화면이 같은 타구 각도와 처리 야수를 씁니다. \'3유간을 빠지는 땅볼 안타\', \'우전 안타\'처럼 말한 방향으로 공이 날아갑니다.'
+  ]},
   {id:'2026-12-06-tab-style',d:'12월 6일',t:'상위 탭 보기 설정',items:[
     '설정 › 게임 설정 › 표시에 \'상위 탭 보기\'가 생겼습니다. 펼침형은 메뉴 안 화면을 위 탭 한 줄에 모두 나란히 보여 주고, 폴더형은 관련 화면을 ▾ 폴더로 묶어 아래 줄에 폴더 안 화면을 보여 줍니다.',
     '기본은 PC 펼침형, 휴대폰 폴더형입니다. 바꾸면 바로 적용되고 이 기기에만 저장됩니다.'

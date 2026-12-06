@@ -65,8 +65,21 @@ function bpDraw(b,p,babip,qb,qp,side,u,n){ const pw=cc(b.r.pow,0), cn=cc(b.r.con
   const la=BP.la0+(pw-.5)*BP.laPow-hn('bgb',b.id)*BP.laBgb-gbT(p)*BP.laGb+(z=>z*((z<0?BP.laSdL:BP.laSd)-(cn-.5)*BP.laCon-Math.min(0,bpCtlQ(p))*BP.laCtl))(n()); /* split normal: a long tail of topped balls, a shorter one of pop-ups */
   const gap=((qb.d2||.2)+(qb.d3||.015))*((qp&&qp.x2)||1)-.215;
   let ev=BP.ev0+(pw-.5)*BP.evPow+(babip-LGP.babip)*BP.evBab+gap*BP.evGap; { const z=n(); ev+=z*(z>0?BP.evSdH:BP.evSd); } /* left-skewed: a long tail of weak contact, a short tail of barrels */ ev-=(la<BP.evLa?BP.evMisL:BP.evMis)*(la-BP.evLa)*(la-BP.evLa); /* squared-up contact peaks near 18 deg: topped grounders and pop-ups come off softer */ ev=Math.max(BP.evMin,ev);
-  let s=BP.sp0+(pw-.5)*BP.spPow+hn('pull',b.id)*BP.spH+(la<10?BP.spGB:la>25?BP.spFB:0)+n()*BP.spSd; let k=0; while(Math.abs(s)>44&&k++<4)s=BP.sp0+n()*BP.spSd; s=clamp(s,-44,44);
+  const s=bpSpray(bpType(la),bpPhi(n()+((pw-.5)*BP.spPow+hn('pull',b.id)*BP.spH)/BP.spSd)); /* 12-06 bip-dir: the same single draw, mapped through the type's real spray shape (pull>0); power and the player's pull trait shift it */
   return {ev,la:clamp(la,-75,85),a:side==='R'?-s:s}; }
+/* 12-06 bip-dir (owner "실제 타구방향처럼", docs/claude/BIP-DIR-1206.md): spray share per 5-degree bin in the batter's frame, from the opposite-field line (-45) to the pull line (+45).
+   Pull >15 / center / oppo <-15 at a neutral hitter: GB 58/28/13 (grounders pulled to the 3B-SS or 1B-2B side), LD 40/36/24, FB 32/38/30, PU 30/45/25
+   (pull:oppo about 4.5 / 1.7 / 1.1 for GB / LD / FB, FanGraphs 2014 qualifiers 4.5 / 2.2 / 1.2).
+   Inside each third the bins are tilted (hit and extra-base rate per bin, tools/measure-bip-dir-1206.cjs MICRO + BINS) so league BABIP and 2B/3B stay where they were with the
+   unshifted default fielders: grounders lean to where the infielders stand, liners and flies to the alleys. */
+const SPRAY_W={GB:[.4,2.1,3.3,2.5,2.1,2.6, 4.9,4.3,4.4,4.2,4.7,5.5, 9,8.3,11.5,15.4,10.7,3],LD:[1.2,2.4,3.8,4.4,4.8,7.4, 7.2,5.7,5.1,5,5.9,7, 10,7.3,7.7,6.8,5,3.2],
+  FB:[1.8,3.2,4.7,5.7,6.8,7.7, 7.3,6.1,5.9,5.9,6,6.9, 7.5,7,6.2,5.2,3.8,2.3],PU:[2,3,4,5,5.5,5.5, 7,7.5,8,8,7.5,7, 6,6,5.5,5,4.5,3]};
+const _bpSpC={}; function bpSpray(t,u){ let C=_bpSpC[t]; if(!C){ const w=SPRAY_W[t]||SPRAY_W.FB, T=w.reduce((a,x)=>a+x,0); C=[0]; for(const x of w)C.push(C[C.length-1]+x/T); _bpSpC[t]=C; }
+  u=clamp(u,0,1); let i=0; while(i<C.length-2&&u>C[i+1])i++; const f=(u-C[i])/Math.max(1e-9,C[i+1]-C[i]); return clamp(-45+(i+clamp(f,0,1))*5,-44,44); } /* inverse CDF, linear inside a bin */
+function bpPhi(z){ const t=1/(1+.2316419*Math.abs(z)), d=.3989423*Math.exp(-z*z/2), p=d*t*(.3193815+t*(-.3565638+t*(1.781478+t*(-1.821256+t*1.330274)))); return z>0?1-p:p; } /* standard normal CDF */
+/* home-run / wall-ball direction (12-06): the zone (pull/mid/oppo) comes from the main-stream pick; inside it the angle leans to the pull side so HRs split ~65/25/10 (real: mostly pulled). The fielder follows the angle */
+function bpZoneA(pos,side,u){ const z=pos==='CF'?'mid':(pos==='LF')===(side==='R')?'pull':'oppo', r=z==='pull'?[16,44]:z==='mid'?[-10,26]:[-44,-12], s=r[0]+u*(r[1]-r[0]); return side==='R'?-s:s; }
+const bpOFAt=a=>Math.abs(a)<16?'CF':a<0?'LF':'RF';
 const bpType=la=>la<10?'GB':la<25?'LD':la<50?'FB':'PU';
 /* the whole play for one ball in play. Returns '1B'|'2B'|'3B'|'OUT' and fills LBIP (t,pos,side,fid,a,d,k,ph) */
 function bpPlay(b,p,babip,qb,qp,fs,seed){ return withRng(seed,()=>{ const u=()=>R(), n=()=>{ let s=0; for(let i=0;i<4;i++)s+=R(); return (s-2)*1.732; };
@@ -146,14 +159,14 @@ function bpDP(L,r1,b,fs){ const K=L&&L.k; if(!K||K.t!=='GB'||!K.rp||K.ifh)return
 /* fielder's choice share among non-DP force grounders: lead-runner out when the feed to second is quick */
 function bpFC(L,fs){ const K=L&&L.k; if(!K||!K.rp)return FC_GB; const d2=dist2(K.rp,BASE_XY[2]); return clamp(.55-d2/80+(K.ct===BCT.STOP?-.15:0),.05,.6); }
 /* home run trajectory (the HR itself is decided in outcome); a ball just over a low wall can be robbed by a rangy outfielder */
-function bpHRBall(L,fs,seed){ return withRng(seed,()=>{ const D=bpDim(), side=L.side, z=SPRA_Z[L.pos]||[-16,16,0]; const a=clamp(z[0]+R()*(z[1]-z[0]),-44,44), fd=fenceAt(D,a), over=-Math.log(1-R()*.999)*11, d=fd+over;
-  const la=22+R()*14; let v=40; for(let i=0;i<4;i++){ const c=bpCarry(v,la); v*=Math.sqrt(d/c); } const rec={t:'FB',ev:v,la,a,ct:BCT.HR,pos:L.pos,T:bpHang(v,la),lx:0,ly:0,fx:0,fy:0,tg:0,tm:0,ifh:0,rp:null,arm:30};
-  const P=xyA(d,a); rec.lx=P[0]; rec.ly=P[1]; if(fs&&BP_OF[L.pos]){ const ab=bpAb(fs,L.pos), st=bpStart(fs,L.pos,D,side); rec.fx=st[0]; rec.fy=st[1]; const W=xyA(fd-.5,a);
+function bpHRBall(L,fs,seed){ return withRng(seed,()=>{ const D=bpDim(), side=L.side; const a=clamp(bpZoneA(L.pos,side,R()),-44,44), pos=bpOFAt(a), fd=fenceAt(D,a), over=-Math.log(1-R()*.999)*11, d=fd+over;
+  const la=22+R()*14; let v=40; for(let i=0;i<4;i++){ const c=bpCarry(v,la); v*=Math.sqrt(d/c); } const rec={t:'FB',ev:v,la,a,ct:BCT.HR,pos,T:bpHang(v,la),lx:0,ly:0,fx:0,fy:0,tg:0,tm:0,ifh:0,rp:null,arm:30};
+  const P=xyA(d,a); rec.lx=P[0]; rec.ly=P[1]; if(fs&&BP_OF[pos]){ const ab=bpAb(fs,pos), st=bpStart(fs,pos,D,side); rec.fx=st[0]; rec.fy=st[1]; const W=xyA(fd-.5,a);
     const m=bpReach(ab,rec.T)+BP.glOF-dist2(st,W); if(over<1.2&&wallAt(D,a)<=3.6&&m>0&&R()<clamp(.3+ab.dR*.012,.05,.6)){ rec.ct=BCT.ROBBED; rec.lx=W[0]; rec.ly=W[1]; rec.rp=W; rec.tp=rec.T; rec.arm=ab.arm; rec.out=true; rec.eM=.5; } }
   return rec; }); }
 /* wall double in a deep park (outcome's park check): the ball hits the wall */
-function bpWallBall(L,seed){ return withRng(seed,()=>{ const D=bpDim(), z=SPRA_Z[L.pos]||[-16,16,0]; const a=clamp(z[0]+R()*(z[1]-z[0]),-44,44), fd=fenceAt(D,a), la=20+R()*12; let v=40; for(let i=0;i<4;i++)v*=Math.sqrt((fd+2)/bpCarry(v,la)); const P=xyA(fd-.5,a);
-  return {t:'FB',ev:v,la,a,ct:BCT.OFFWALL,pos:L.pos,T:bpHang(v,la)*.9,lx:P[0],ly:P[1],fx:0,fy:0,tg:2,tm:0,ifh:0,rp:xyA(fd-6,a),arm:BP.armOF,tp:bpHang(v,la)*.9+1.0}; }); }
+function bpWallBall(L,seed){ return withRng(seed,()=>{ const D=bpDim(); const a=clamp(bpZoneA(L.pos,L.side,R()),-44,44), fd=fenceAt(D,a), la=20+R()*12; let v=40; for(let i=0;i<4;i++)v*=Math.sqrt((fd+2)/bpCarry(v,la)); const P=xyA(fd-.5,a);
+  return {t:'FB',ev:v,la,a,ct:BCT.OFFWALL,pos:bpOFAt(a),T:bpHang(v,la)*.9,lx:P[0],ly:P[1],fx:0,fy:0,tg:2,tm:0,ifh:0,rp:xyA(fd-6,a),arm:BP.armOF,tp:bpHang(v,la)*.9+1.0}; }); }
 /* LBIP from a physics record. ph = compact per-PA record kept in pbp r[20]:
    [EV km/h, LA deg, spray deg, hang/ball time x10, land-or-fielded x, y (m), fielder 1-9, play type CT, fielder start x, y, throw target base, throw margin x10 (runner - ball, + = out), infield hit 1/0] (+ runner margins appended at r[20][13]) */
 function bpLBIP(rec,side,fs,b){ const D=bpDim(), fd=fenceAt(D,rec.a), dd=Math.hypot(rec.lx,rec.ly); const R1=x=>Math.round(x);

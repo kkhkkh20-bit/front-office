@@ -15936,6 +15936,44 @@ T('[12-06r 외국인 구단 지정 영구결번] AI도 같은 외국인 기준�
 T('[카페 12-06 50-50 클럽] 홈런·도루 모두 50 이상이면 50-50, 60이면 60-60, 70이면 70-70 기록을 남기고 40-40을 겹쳐 남기지 않는다',()=>{ fresh(); const y=G.year; const bs=Object.values(G.players).filter(p=>p.team!=null&&!p.isP).slice(0,4); const set=(p,hr,sb)=>{ p.hist=(p.hist||[]).filter(h=>h.y!==y); p.hist.push({y,lvl:'1군',t:p.team,g:140,pa:600,ab:520,h:170,d:30,tr:3,hr,rbi:120,bb:60,so:90,sb,cs:5}); };
   set(bs[0],71,70); set(bs[1],55,52); set(bs[2],45,41); set(bs[3],63,61); const n0=(G.feats||[]).length; featSeason(y); const F=(G.feats||[]).slice(n0); const of=p=>pFeats(p).filter(x=>x.y===y).map(x=>x.k);
   ok(of(bs[0]).includes('s7070')&&!of(bs[0]).includes('s4040'),'71-70은 70-70 '+JSON.stringify(of(bs[0]))); ok(of(bs[1]).includes('s5050'),'55-52는 50-50 '+JSON.stringify(of(bs[1]))); ok(of(bs[2]).includes('s4040'),'45-41은 40-40'); ok(of(bs[3]).includes('s6060'),'63-61은 60-60'); });
+T('[12-06k 타구방향] 물리 타구 방향은 유형·타석별로 실제처럼 나뉜다: 땅볼은 크게 당기고 뜬공은 가운데·밀어 쪽이 늘며, 좌타는 거울 대칭이고 본 난수를 쓰지 않는다 [12-06k 타구방향]',()=>{ fresh();
+  const bs=Object.values(G.players).filter(p=>p.team!=null&&!p.isP).slice(0,120), pit=Object.values(G.players).find(p=>p.team!=null&&p.isP), qb={d2:.2,d3:.015}, qp={x2:1}, r0=__rngCalls(); const W={};
+  const nrm=()=>{ let s=0; for(let j=0;j<4;j++)s+=R(); return (s-2)*1.732; };
+  for(const side of ['R','L'])for(let i=0;i<6000;i++){ const b=bs[i%bs.length]; const B=withRng(rngHash('t1206k',side,i),()=>bpDraw(b,pit,LGP.babip,qb,qp,side,null,nrm));
+    const t=bpType(B.la), s=side==='R'?-B.a:B.a, w=W[t+side]||(W[t+side]=[0,0,0]); w[s>15?0:s<-15?2:1]++; if(Math.abs(B.a)>44)ok(false,'파울 지역 각도 '+B.a); }
+  const sh=k=>{ const w=W[k], n=w[0]+w[1]+w[2]; return w.map(x=>x/n); };
+  for(const side of ['R','L']){ const gb=sh('GB'+side), ld=sh('LD'+side), fb=sh('FB'+side);
+    ok(gb[0]>=.47&&gb[0]<=.63&&gb[1]>=.2&&gb[1]<=.36&&gb[2]>=.1&&gb[2]<=.24,side+' 땅볼 당김/가운데/밀어 '+gb.map(x=>x.toFixed(2)));
+    ok(ld[0]<gb[0]-.08&&fb[0]<ld[0]&&fb[2]>gb[2]+.08,side+' 당김 비율이 땅볼>라이너>뜬공 순이 아님 '+[gb[0],ld[0],fb[0]].map(x=>x.toFixed(2)));
+    ok(gb[1]<.4&&ld[1]<.45&&fb[1]<.45,side+' 가운데 ±15도 과밀 '+[gb[1],ld[1],fb[1]].map(x=>x.toFixed(2))); }
+  ok(Math.abs(sh('GBR')[0]-sh('GBL')[0])<.05,'좌우 타석이 대칭이 아님');
+  const byPull=bs.slice().sort((a,b)=>hn('pull',b.id)-hn('pull',a.id)), pullOf=arr=>{ let p=0; for(let i=0;i<3000;i++){ const b=arr[i%arr.length]; const B=withRng(rngHash('t1206k-pull',i),()=>bpDraw(b,pit,LGP.babip,qb,qp,'R',null,nrm)); if(-B.a>15)p++; } return p/3000; };
+  ok(pullOf(byPull.slice(0,10))>pullOf(byPull.slice(-10))+.05,'선수 당김 성향이 방향에 반영되지 않음');
+  let hp=0; for(let i=0;i<2000;i++){ const side=i&1?'L':'R', z=i%25<15?'pull':i%25<22?'mid':'oppo', r=bpHRBall({t:'FB',pos:z==='mid'?'CF':(z==='pull')===(side==='R')?'LF':'RF',side},null,rngHash('t1206k-hr',i)); const s=side==='R'?-r.a:r.a; if(s>15)hp++; if(r.pos!==(Math.abs(r.a)<16?'CF':r.a<0?'LF':'RF'))ok(false,'홈런 처리 자리와 각도가 다름 '+r.pos+' '+r.a); }
+  ok(hp/2000>.6,'당김·가운데·밀어 구역 60/28/12에서 홈런 당김(±15도 밖) 비율이 낮음 '+(hp/2000).toFixed(2)); ok(__rngCalls()===r0,'본 난수를 씀'); });
+T('[12-06k 타구방향] 문자 중계의 안타 위치 말(좌전·중전·우전·3유간·1·2루간)과 외야 이름이 기록된 각도와 맞는다 [12-06k 타구방향]',()=>{ const {g,x}=gc771Fixture('1B','fc'); const U=eval(globalThis.__gameCommentaryUISrc().replace('\\n;({base:','\\n;({pcDirWord,pcHole,pcOFAt,base:'));
+  delete x[14]; delete x[15]; delete x[16]; delete x[17]; x[5]=[x[1],0,0];
+  const say=(o,a,t,pos)=>{ x[3]=o; x[19]=[a,60,t,pos]; x[20]=[150,t==='GB'?-5:15,a,20,0,40,({LF:7,CF:8,RF:9})[pos],0,0,0,0,0,0]; return U.hitShape(g,1,o); };
+  let h=say('1B',-28,'GB','LF'); ok(/3유간/.test(h.c)&&h.th===-28,'3유간 땅볼 안타 '+h.c); h=say('1B',27,'GB','RF'); ok(/1·2루간/.test(h.c)&&h.th===27,'1·2루간 '+h.c);
+  h=say('1B',-30,'LD','LF'); ok(/좌전/.test(h.c)&&!/우전|중전/.test(h.c),'좌전 '+h.c); h=say('1B',3,'LD','CF'); ok(/중전/.test(h.c),'중전 '+h.c); h=say('1B',33,'FB','RF'); ok(/우전/.test(h.c),'우전 '+h.c);
+  h=say('2B',-32,'LD','CF'); ok(/좌익수/.test(h.c)&&!/중견수/.test(h.c),'2루타 외야 이름이 각도와 다름 '+h.c); h=say('2B',-18,'FB','LF'); ok(/좌중간/.test(h.c),'좌중간 '+h.c); h=say('3B',41,'LD','RF'); ok(/1루 선상/.test(h.c),'선상 '+h.c);
+  for(let a=-44;a<=44;a+=4){ const w=U.pcDirWord(a); ok(a<-15?w==='좌전':a>15?w==='우전':w==='중전','방향 말 '+a+' '+w); const hl=U.pcHole(a); ok(!hl||(a<0?/3유간/.test(hl):/1·2루간/.test(hl)),'빈틈 말 '+a); } });
+T('[12-06k 타구방향] 3D·하이라이트 타구 계획은 엔진이 기록한 처리 지점과 처리 야수를 쓰고 화면이 각도·야수를 새로 고르지 않는다 [12-06k 타구방향]',()=>{ const {g,x}=gc771Fixture('OUT','out'); const U=eval(globalThis.__gameCommentaryUISrc().replace('\\n;({base:','\\n;({cEngPt,cPhPos,base:'));
+  delete x[15]; const ang=p=>Math.atan2(p[0]-50,89-p[1])*180/Math.PI;
+  const set=(t,pos,a,lx,ly,o='OUT')=>{ x[3]=o; x[17]=t+':'+pos; x[19]=[a,40,t,pos]; x[20]=[120,t==='GB'?-3:t==='PU'?60:20,a,15,lx,ly,({P:1,C:2,'1B':3,'2B':4,'3B':5,SS:6,LF:7,CF:8,RF:9})[pos],1,0,0,1,5,0]; return U.plan(g,1,U.cBefore(g,1)); };
+  const seen=new Set(); for(let d=1;d<40;d++){ g.day=d; let p=set('GB','2B',19,13,38); ok(p.opos==='2B'&&Math.abs(ang(p.spot)-19)<1.5,'2루수 땅볼 각도 '+ang(p.spot).toFixed(1)+' (엔진 19)'); seen.add(ang(p.spot).toFixed(2));
+    p=set('GB','SS',-4,-3,43); const a1=ang(p.spot); ok(p.opos==='SS'&&a1<=-4+.5&&a1>-12,'유격수 땅볼은 엔진 각도(-4)에서 화면 유격수 쪽으로 조금만 '+a1.toFixed(1)); seen.add(a1.toFixed(2)); /* screen SS stands wider than the engine's: the line turns toward him only as far as his lateral reach */
+    p=set('GB','3B',-31,-17.5,29); const a2=ang(p.spot); ok(p.opos==='3B'&&a2<=-31+.5&&a2>-40,'3루수 땅볼 각도 '+a2.toFixed(1)); seen.add(a2.toFixed(2));
+    p=set('FB','CF',14,20,80); ok(p.opos==='CF'&&Math.abs(ang(p.spot)-14)<1.5,'중견수 뜬공 각도 '+ang(p.spot).toFixed(1)); seen.add(ang(p.spot).toFixed(2)); }
+  ok(seen.size===4,'같은 기록인데 날짜(화면 난수)에 따라 타구 자리가 바뀜 '+seen.size);
+  const e=U.cEngPt(10,30,false); ok(e[0]>50&&e[1]<89,'엔진 x(1루 쪽)가 화면 오른쪽이 아님'); ok(U.cPhPos(x)==='CF','기록 처리 야수 읽기');
+  x[3]='1B'; delete x[17]; x[5]=[x[1],0,0]; x[19]=[-17,60,'LD','CF']; x[20]=[150,15,-17,20,-17,56,8,0,0,0,0,0,0]; const h=U.plan(g,1,U.cBefore(g,1)); ok(h.opos==='CF'&&Math.abs(ang(h.spot)+17)<1.5,'외야 안타 처리 야수가 기록과 다름 '+h.opos+' '+ang(h.spot).toFixed(1)); });
+T('[12-06k 타구방향] 포수 뜬공은 엔진처럼 홈 앞(페어)에 그리고, 옛 기록도 홈 뒤로 보내지 않는다 [12-06k 타구방향]',()=>{ const {g,x}=gc771Fixture('OUT','out'); const U=eval(globalThis.__gameCommentaryUISrc()); delete x[15];
+  for(let d=1;d<30;d++){ g.day=d; x[3]='OUT'; x[17]='PU:C'; x[19]=[-9,2,'PU','C']; x[20]=[60,70,-9,40,0,2,2,1,0,-1,0,0,0]; let p=U.plan(g,1,U.cBefore(g,1)); ok(p.opos==='C'&&p.arc&&p.spot[1]<89,'포수 뜬공이 홈 뒤 '+p.spot);
+    delete x[20]; delete x[19]; p=U.plan(g,1,U.cBefore(g,1)); ok(p.opos==='C'&&p.spot[1]<89,'옛 기록 포수 뜬공이 홈 뒤 '+p.spot); }
+  fresh(); const bs=Object.values(G.players).filter(p=>p.team!=null&&!p.isP).slice(0,60), pit=Object.values(G.players).find(p=>p.team!=null&&p.isP), g2=simGame(G.day,G.teams[0].id,G.teams[1].id,false); let n=0,front=0;
+  for(const fs of [g2.S.h,g2.S.a])for(let i=0;i<4000&&n<200;i++){ const rec=bpPlay(bs[i%bs.length],pit,LGP.babip,{d2:.2,d3:.015},{x2:1},fs,rngHash('t1206k-pu',i)); if(rec.pos==='C'&&rec.t==='PU'){ n++; if(rec.ly>=0)front++; } }
+  ok(n>5&&front===n,'엔진 포수 뜬공 처리 지점이 홈 앞이 아님 '+front+'/'+n); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

@@ -11,7 +11,11 @@ function hitShape(g,k,o){ const h=t=>pcH(g,k,t), j=h('hsj')*2-1;
   const fact=gamePA(g.pbp[k]);if(fact.bunt==='hit')return {th:fact.fielder==='1B'?35:-35,r:13,arc:false,gb:true,c:'짧게 댄 번트, 1루 세이프! 번트 안타'};
   { const ph=g.pbp[k]&&g.pbp[k][20]; if(o==='1B'&&Array.isArray(ph)&&ph[12]===1&&PC_POS[fact.fielder]&&!['LF','CF','RF'].includes(fact.fielder)){ const sp=fact.spray; return {th:sp?sp.a:0,r:Math.max(4,Math.hypot(ph[4],ph[5])*.85),arc:false,gb:fact.bipType==='GB',c:`${PC_POS[fact.fielder]} 앞 내야 안타`}; } } /* 물리 내야 안타(11-26): 잡은 내야수 이름으로 */
   if(['1B','2B','3B'].includes(o)&&PC_POS[fact.fielder]&&fact.bipType){const sp=fact.spray,th=sp?sp.a:({P:0,C:0,'1B':37,'2B':17,SS:-17,'3B':-37,LF:-29,CF:0,RF:29})[fact.fielder],gb=fact.bipType==='GB',arc=['FB','PU'].includes(fact.bipType),how=gb?'땅볼':fact.bipType==='LD'?'직선 타구':'뜬 타구';const zone=sp?(Math.abs(sp.a)>=38?(sp.a<0?'3루 선상':'1루 선상'):sp.a<=-12&&sp.a>=-24&&!gb?'좌중간':sp.a>=12&&sp.a<=24&&!gb?'우중간':null):null; /* 엔진이 정한 타구 각도·거리(사용자 11-23) */
-  return {th,r:sp?Math.min(92,sp.d*.9):o==='3B'?87:o==='2B'?78:58,arc,gb,c:zone?`${zone} ${how}${o==='1B'?' 안타':''}`:`${PC_POS[fact.fielder]} 쪽 ${how}${o==='1B'?' 안타':''}`};}
+  const r=sp?Math.min(92,sp.d*.9):o==='3B'?87:o==='2B'?78:58;
+  if(sp&&o==='1B'&&['LF','CF','RF'].includes(fact.fielder)){ const w=pcDirWord(sp.a), hole=gb?pcHole(sp.a):null; /* 12-06 bip-dir: the words come from the recorded angle (좌전/중전/우전, 3유간, 1·2루간) */
+    return {th,r,arc,gb,c:hole?`${hole} 땅볼 안타`:gb?`땅볼로 빠져나가는 ${w} 안타`:arc?`살짝 떠서 떨어지는 ${w} 안타`:`라인드라이브로 뻗는 ${w} 안타`}; }
+  const of=sp&&['LF','CF','RF'].includes(fact.fielder)?pcOFAt(sp.a):fact.fielder; /* outfield side named by the angle, so the words never contradict the drawn ball */
+  return {th,r,arc,gb,c:zone?`${zone} ${how}${o==='1B'?' 안타':''}`:`${PC_POS[of]} 쪽 ${how}${o==='1B'?' 안타':''}`};}
   if(o==='2B'){ const where=pcPick(g,k,'t2',['lc','rc','lc','rc','ll','rl','wall']), kind=h('t2a');
     if(where==='lc'||where==='rc'){ const sd=where==='lc'?-1:1, side=where==='lc'?'좌중간':'우중간'; return kind<.5?{th:sd*(15+j*4),r:78+h('t2r')*8,arc:false,gb:false,c:pcPick(g,k,'t2l',[`빨랫줄 같은 타구가 ${side}을 가릅니다`,`쭉 뻗는 라인드라이브, ${side}을 꿰뚫습니다`])}:{th:sd*(15+j*4),r:80+h('t2r')*8,arc:true,gb:false,c:`높이 뜬 타구, ${side} 깊숙한 곳에 떨어집니다`}; }
     if(where==='ll'||where==='rl'){ const sd=where==='ll'?-1:1, base=where==='ll'?'3루':'1루', line=where==='ll'?'좌익선상':'우익선상'; return kind<.55?{th:sd*(41+j*2),r:66+h('t2r')*8,arc:false,gb:true,c:`${base} 선상을 타고 빠지는 타구, ${line} 끝까지 굴러갑니다`}:{th:sd*(40+j*2),r:66+h('t2r')*8,arc:false,gb:false,c:`${line}에 떨어지는 날카로운 타구`}; }
@@ -24,6 +28,10 @@ function hitShape(g,k,o){ const h=t=>pcH(g,k,t), j=h('hsj')*2-1;
     if(t==='3유간을 빠지는')return {th:-31+jj*3,r:55,arc:false,gb:true,c:'3유간을 빠지는 땅볼 안타'}; if(t==='1·2루간을 꿰뚫는')return {th:31+jj*3,r:55,arc:false,gb:true,c:'1·2루간을 꿰뚫는 땅볼 안타'};
     return {th:-17+jj*4,r:52+h('t1r')*4,arc:true,gb:false,c:'유격수 키를 살짝 넘기는 안타'}; }
   return null; }
+/* 12-06 bip-dir: words for a spray angle (r[19][0], -45 = 3B line, +45 = 1B line), shared by text and tests */
+function pcDirWord(a){ return a<-15?'좌전':a>15?'우전':'중전'; }
+function pcHole(a){ return a<=-18&&a>=-36?'3유간을 빠지는':a>=18&&a<=36?'1·2루간을 꿰뚫는':null; }
+function pcOFAt(a){ return Math.abs(a)<16?'CF':a<0?'LF':'RF'; }
 function pcPick(g,k,s,arr){ return arr[Math.floor(pcH(g,k,s)*arr.length)]; }
 const PC_POS={P:'투수','C':'포수','1B':'1루수','2B':'2루수','3B':'3루수',SS:'유격수',LF:'좌익수',CF:'중견수',RF:'우익수'};
 function pcFielder(g,half,pos,k){const side=half%2?'a':'h',def=g.box[side];if(!def)return '';k=k??g.pbp.length;if(pos==='P'){const id=typeof cPit==='function'?cPit(g,k):def.pit?.[0]?.id;return def.pit?.find(p=>p.id===id)?.n||G.players[id]?.name||'';}const rows=typeof castLineup==='function'?castLineup(g,side,k):def.bat;const player=rows.find(p=>p.pos===pos);return player?(player.n||G.players[player.id]?.name||''):'';} /* 경기 당시 이름 먼저(개명, 검수 11-09zu) */
