@@ -1,6 +1,11 @@
-﻿# Status
+# Status
 
 Updated 2026-12-03 (prospect portrait age audit).
+
+## 2026-12-06 economy review branch
+
+- codex/review-econ-1206 is based on fetched main 5c7433b19. Report: REVIEW-ECON-2026-12-06.md. Two production-engine finance findings, no game code changes.
+- Static and full initial-world/main-RNG baseline passed. Two regular seasons and ten controlled fiscal settlements completed. Ten regular daily seasons remain unverified.
 
 ## Working mode
 - GitHub suspended: local checks and commits only; no push/PR/CI.
