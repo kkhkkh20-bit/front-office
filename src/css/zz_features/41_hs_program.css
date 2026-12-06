@@ -12,3 +12,8 @@
 /* cafe 12-06h: all-schools apply table; phones drop 권역·시설 so 가능성 and the apply button stay visible */
 .hsd-f{margin:0 0 8px}
 @media(max-width:700px){.hsd-all th:nth-child(2),.hsd-all td:nth-child(2),.hsd-all th:nth-child(4),.hsd-all td:nth-child(4){display:none}.hsd-f select{flex:1 1 40%;min-width:0}}
+/* cafe 12-06h2: squad table and practice-game schedule (hsqSquadView / hsqSchedView) */
+.hsq-grp{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.hsq-grp select{min-width:0;flex:1 1 20%}
+.hsq-wrap{max-height:52vh;overflow:auto}.hsq-t td,.hsq-t th{padding:3px 6px;font-size:13px}.hsq-t select{max-width:110px}.hsq-v{font-variant-numeric:tabular-nums}
+.hsq-req{margin:0 0 6px}
+@media(max-width:700px){.hsq-grp select{flex:1 1 40%}.hsq-t th:nth-child(2),.hsq-t td:nth-child(2){display:none}.hsq-t select{max-width:88px}}

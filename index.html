@@ -9846,6 +9846,11 @@ header.ibm-h>.ph-w>.av{width:76px;height:76px;border-radius:10px}
 /* cafe 12-06h: all-schools apply table; phones drop 권역·시설 so 가능성 and the apply button stay visible */
 .hsd-f{margin:0 0 8px}
 @media(max-width:700px){.hsd-all th:nth-child(2),.hsd-all td:nth-child(2),.hsd-all th:nth-child(4),.hsd-all td:nth-child(4){display:none}.hsd-f select{flex:1 1 40%;min-width:0}}
+/* cafe 12-06h2: squad table and practice-game schedule (hsqSquadView / hsqSchedView) */
+.hsq-grp{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.hsq-grp select{min-width:0;flex:1 1 20%}
+.hsq-wrap{max-height:52vh;overflow:auto}.hsq-t td,.hsq-t th{padding:3px 6px;font-size:13px}.hsq-t select{max-width:110px}.hsq-v{font-variant-numeric:tabular-nums}
+.hsq-req{margin:0 0 6px}
+@media(max-width:700px){.hsq-grp select{flex:1 1 40%}.hsq-t th:nth-child(2),.hsq-t td:nth-child(2){display:none}.hsq-t select{max-width:88px}}
 /* Full menu (owner 12-02 "공간 비효율적"): single-link groups as one icon row, tighter sub buttons */
 .menu-quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}
 .menu-q{all:unset;box-sizing:border-box;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:56px;padding:8px 4px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);font-size:12.5px;cursor:pointer;text-align:center}
@@ -22616,7 +22621,7 @@ function amBuzzDaily(o){ try{ amRankWeek(o); }catch(e){ console.error(e); } try{
 const HSD_N=4, HSD_FEES=[30,35,40,45,50,55,60,65,70], HSD_EDU=30, HSD_AST0=45, HSD_AST_MAX=55, HSD_AST_G=.05, HSD_OPS=.12, HSD_EQ=18, HSD_VIS=4,
   HSD_CAMPS={dom:{n:'국내',c:5,g:.12,dis:8,t:'국내 50일'},tw:{n:'대만',c:4.2,g:.18,dis:7,t:'대만 1개월'},ph:{n:'필리핀',c:6,g:.22,dis:10,t:'필리핀 1개월'}};
 const HSD_LG_IN={fee:'학부모 회비',edu:'교육청 지원',alu:'동문회',spo:'후원',don:'기부',ls:'리그·프로 장비 지원',lev:'전지훈련 분담금',ref:'분담금 환급'},
-  HSD_LG_OUT={hc:'감독',ac:'코치',ops:'식비·대회·숙소',eq:'장비',up:'시설 유지',camp:'전지훈련',cap:'시설 분담금'};
+  HSD_LG_OUT={hc:'감독',ac:'코치',ops:'식비·대회·숙소',eq:'장비',up:'시설 유지',camp:'전지훈련',cap:'시설 분담금',pg:'친선경기'};
 function hsDir(){ return (typeof G!=='undefined'&&G&&G.hsDir)||null; }
 function hsDirSchool(){ const J=hsDir(); return J?(schList()[J.n]||null):null; }
 /* schools looking for a director: fixed for the month, stronger schools call as fame rises */
@@ -22820,7 +22825,8 @@ function hsdDepth(n,e,Y){ Y=Y??G.year; const g=hsdGrp(e); let d=0; for(const x o
 const schAppealFee=n=>{ const J=hsDir(); if(J&&J.n===n){ const M=J.lg&&J.lg.y===G.year?J.lg.m:{}; const f=[9,10,11,12].map(m=>M[m]&&M[m].f).filter(x=>x>0); return f.length?f.reduce((a,b)=>a+b,0)/f.length:(J.fee||45); } const S=(G.schools||{})[n]; return S?schFeeOf(S):45; }; /* recruiting uses the fee actually charged Sep~Dec */
 function hsdAppeal(n,e,o){ o=o||{}; const S=(G.schools||{})[n]; if(!S)return {tot:-9,p:{}}; const Y=o.Y??G.year, d=hsdDepth(n,e,Y);
   const p={play:clamp((e.P?1.2-d*.4:1.2-d*.6),-1.5,1.2),fac:Math.round((schFacSum(S,'pf')-1)*100)/100,coach:S.coach?((S.coach.rep||50)-55)/20:0,track:Math.min(1.5,hsdDrafted(n,3)*.4)-.4,lv:((S.lv||55)-55)/15,pres:(hsPrestige(n)-45)/20,fee:(45-schAppealFee(n))/12};
-  { const pr=amRvPride(n); if(pr)p.rvp=pr*AMRV_HSD; } /* school pride from last season's rival games (13g_am_rival), every school alike */
+  { const pr=amRvPride(n); if(pr)p.rvp=pr*AMRV_HSD; }
+  { const a=hsqProN(n); if(a)p.alum=Math.round(Math.min(.8,a*.04)*100)/100; const X=hsqAppealX(n); if(X){ p.dir=X.dir; if(X.exp)p.exp=X.exp; } } /* phase 2 (13h): pro alumni for every school; director fame and practice-game exposure for the school that has a director */ /* school pride from last season's rival games (13g_am_rival), every school alike */
   if(o.off)p.fee+=.8; if(e.w&&p[e.w]!=null)p[e.w]*=2; let tot=0; for(const k in p)tot+=p[k];
   if(o.nat)tot+=1.2; if(o.vis)tot+=[0,.7,1.1,1.35][Math.min(3,o.vis)]; if(o.dis!=null)tot-=clamp((o.dis-30)/30,-1,1.5); if(o.rv)tot+=o.rv;
   return {tot:Math.round(tot*100)/100,p}; }
@@ -22839,7 +22845,7 @@ const hsdVisUse=()=>{ const J=hsDir(), k=G.year*12+dobj(G.day).m; J.vm=J.vm||{};
 /* our appeal vs the kid's other options and the resulting odds (shown on screen; the Dec 31 draw uses the same) */
 function hsdMsOdds(e){ const J=hsDir(); if(!J)return null; const M=J.ms, Y=M?M.y:G.year; const C={};
   const add=(n,o)=>{ if(!n||!(G.schools||{})[n])return; const a=hsdAppeal(n,e,Object.assign({Y,nat:n===e.nat},o)); C[n]=Math.max(C[n]??-99,a.tot); };
-  add(e.nat,{}); add(e.rv,{rv:e.rvE}); if(e.v>0||e.off||e.nat===J.n)add(J.n,{vis:e.v,off:!!e.off,dis:J.dis});
+  add(e.nat,{}); add(e.rv,{rv:e.rvE+Math.min(.3,(e.v||0)*.1)}); /* phase 2: the rival school answers our visits */ if(e.v>0||e.off||e.nat===J.n)add(J.n,{vis:e.v,off:!!e.off,dis:J.dis});
   const ks=Object.keys(C).sort(), ex=ks.map(k=>Math.exp(C[k])), s=ex.reduce((a,b)=>a+b,0); const out={}; ks.forEach((k,i)=>out[k]=Math.round(ex[i]/s*1000)/1000); return out; }
 function hsdMsVisit(id){ const J=hsDir(); if(!J)return '맡은 학교가 없습니다.'; if(!G.unemp)return '프로 구단을 맡아 학교를 떠납니다.'; const M=hsdMs(); if(!M)return '9월부터 영입할 수 있습니다.'; if(M.dec)return '올해 영입은 끝났습니다.';
   const e=hsdMsE(id); if(!e)return '없는 선수입니다.'; if(e.v>=3)return '이미 세 번 만났습니다.'; if(!hsdVisLeft())return `이번 달 방문(${HSD_VIS}번)을 다 썼습니다.`; hsdVisUse(); e.v++; return ''; }
@@ -22900,9 +22906,9 @@ function hsfTiltMap(y){ const J=hsDir(); if(!J)return null; const k=J.n+':'+y+':
   const R0=hsfYearRec(y), T={}; for(const x of HSF_FIT.concat(HSF_TECH))T[x]=0;
   if(R0)for(const m in R0.m){ const [f,h]=R0.m[m], mul=h?HSF_HARD:1; if(f==='fit'||f==='tech'){ const on=f==='fit'?HSF_FIT:HSF_TECH, off=f==='fit'?HSF_TECH:HSF_FIT; for(const x of on)T[x]+=HSF_G*mul; for(const x of off)T[x]-=HSF_G*HSF_X*mul; } else if(f==='game')for(const x in T)T[x]-=HSF_GAME_G*mul; }
   for(const x in T)T[x]=Math.round(clamp(T[x],-HSF_TILT_MAX,HSF_TILT_MAX)*1000)/1000; _hsfTm={g:G,k,v:T}; return T; }
-function hsfTilt(e,k){ if(typeof HSD_REPLAY!=='undefined'&&HSD_REPLAY>0)return 0; if(!e||e.c||!hsfOn())return 0; const J=hsDir(); if(e.s!==J.n)return 0; const T=hsfTiltMap(G.year-1); return T&&T[k]||0; }
+function hsfTilt(e,k){ if(typeof HSD_REPLAY!=='undefined'&&HSD_REPLAY>0)return 0; if(!e||e.c||!hsfOn())return 0; const J=hsDir(); if(e.s!==J.n)return 0; const T=hsfTiltMap(G.year-1); return (T&&T[k]||0)+hsqTilt(e); } /* + personal focus / practice games (13h_hs_squad) */
 /* in-season game boost (amUnit, production only) */
-function hsfGameE(sch,y){ if(!hsfOn())return 0; const J=hsDir(); if(sch!==J.n||y!==G.year)return 0; const m=dobj(G.day).m; if(m<3||m>8)return 0; const P=hsfPlan(); return P.f==='game'?Math.round(HSF_GAME_E*(P.h?1.5:1)*100)/100:0; }
+function hsfGameE(sch,y){ if(!hsfOn())return 0; const J=hsDir(); if(sch!==J.n||y!==G.year)return 0; const fp=hsqFatE(sch), m=dobj(G.day).m; if(m<3||m>8)return -fp; const P=hsfPlan(); return Math.round(((P.f==='game'?HSF_GAME_E*(P.h?1.5:1):0)-fp)*100)/100; } /* minus practice-game fatigue (13h_hs_squad) */
 /* our current members: pipeline entries (grades 1~2, plus 3 before the cohort turns pro) and senior prospects */
 function hsfMembers(){ const J=hsDir(); if(!J)return []; const Y=G.year, out=[]; for(const e of Object.values(amPipe().L))if(!e.c&&e.s===J.n){ const g=amGrade(e,Y); if(g>=1&&g<=3)out.push({k:'e',o:e,id:e.id,n:e.n}); }
   for(const id of G.draftClass||[]){ const p=G.players[id]; if(p&&p.prospect&&!p.college&&p.school===J.n&&p.team==null)out.push({k:'p',o:p,id:p.id,n:p.name}); } return out.sort((a,b)=>String(a.id)<String(b.id)?-1:1); }
@@ -22943,7 +22949,7 @@ const hsfDis=v=>{ const J=hsDir(); J.dis=Math.round(clamp((J.dis??30)+v,0,100));
 const hsfRep=v=>{ G.rep=clamp((G.rep??40)+v,0,100); };
 const HSF_RES={
   pa(E,i,J){ if(i===0){ if(J.bud<.5)return '계좌 잔액이 모자랍니다(50만 원).'; hsdBook('out','ops',.5); hsfDis(-5); } else hsfDis((J.fee||45)>=55?4:2); return ''; },
-  ac(E,i,J){ if(i===0){ hsfRec('bal',0); if(J.tp)J.tp={f:'bal',h:0,mk:hsfMk()}; hsfDis(-2); try{ _amRos=null; }catch(e){} } return ''; }, /* 훈련 우선 is resolved on Jul 1 */
+  ac(E,i,J){ if(i===0){ hsfRec('bal',0); if(J.tp)J.tp={f:'bal',h:0,mk:hsfMk()}; hsfDis(-2); if(J.sq)for(const id in J.sq)J.sq[id].ac=Math.round(clamp(J.sq[id].ac+8,0,100)); /* 보충 수업: 학업 +8 (13h) */ try{ _amRos=null; }catch(e){} } return ''; }, /* 훈련 우선 is resolved on Jul 1 */
   ace(E,i,J){ if(i===0){ const L=G.amL; if(!L||L.y!==G.year)return '대회가 끝났습니다.'; const T=L.tour&&L.tour[E.tk]; if(!T||T.ch)return '대회가 끝났습니다.';
       L.rest=L.rest||{}; const x=L.rest[E.ace]; L.rest[E.ace]=[Math.max(x?x[0]:0,G.day+3),x?x[1]:G.day-9,0]; hsfDis(-3);
       const m=hsfMembers().find(z=>String(z.id)===String(E.ace)); if(m&&m.k==='e'&&m.o.inj!=null)m.o.inj=Math.round(Math.max(.01,m.o.inj-.01)*10000)/10000;
@@ -22962,13 +22968,13 @@ function hsfDaily(o){ if(!hsfOn()||!o)return; const J=hsDir(), S=hsDirSchool(), 
   if(o.m===3&&o.d===1){ try{ wire('아마',`${Y} 고교야구 주말리그 전반기 개막… 학업과 병행하는 주말 경기`); }catch(e){} hsfIncRoll(J,Y); }
   if(o.m===5&&o.d===20&&!hsfEv('sc'+Y))hsfScouts(J,Y);
   if(o.m===6&&o.d===10&&!hsfEv('ac'+Y)){ hsfEvNew('ac'+Y,{k:'ac'}); hsfAsk('ac'+Y,'ac',`기말고사를 앞두고 있습니다. 최저학력 기준에 못 미친 학생은 다음 학기 대회 출전이 제한됩니다. 6월을 어떻게 쓸까요? 답하지 않으면 훈련 우선입니다.`); }
-  if(o.m===7&&o.d===1){ const E=hsfEv('ac'+Y); if(E&&!E.done){ E.done=1; if(E.c!==0){ if(E.c===-1)E.c=1; const out=[]; for(const x of hsfMembers())if(hsfU('acad',J.n,x.id,Y)<.05){ hsfSetOut(x,dnum(Y,9,1)); out.push(x.n); }
+  if(o.m===7&&o.d===1){ const E=hsfEv('ac'+Y); if(E&&!E.done){ E.done=1; if(E.c!==0){ if(E.c===-1)E.c=1; const out=[]; for(const x of hsfMembers())if(hsfU('acad',J.n,x.id,Y)<.05||(J.sq&&J.sq[x.id]&&J.sq[x.id].ac<HSQ_AC_MIN)){ /* + 학업 below the line (13h_hs_squad) */ hsfSetOut(x,dnum(Y,9,1)); out.push(x.n); }
       hsfLog(out.length?`최저학력 미달 ${out.length}명 출전 제한`:'최저학력 미달 없음',out.length?-1:0); if(out.length)try{ mail(J.n,`최저학력 미달 ${out.length}명`,`${out.join(', ')} 선수는 최저학력 기준에 못 미쳐 8월 말까지 대회에 나갈 수 없습니다.`,{kind:'경력'}); }catch(e){} } } }
-  hsfAceDaily(J,Y); hsfIncDaily(J,S,Y); hsfCtDaily(o); }
+  hsfAceDaily(J,Y); hsfIncDaily(J,S,Y); hsfCtDaily(o); try{ hsqDaily(o); }catch(e){ console.error(e); } } /* squad, transfers, practice games (13h_hs_squad) */
 /* ---------- 프로 스카우트 방문 (May 20, news only) ---------- */
 function hsfScouts(J,Y){ hsfEvNew('sc'+Y,{k:'sc',c:0}); const P=(G.draftClass||[]).map(id=>G.players[id]).filter(p=>p&&p.prospect&&!p.college&&p.team==null);
   const ours=P.filter(p=>p.school===J.n).sort((a,b)=>(b.pot||0)-(a.pot||0)||a.id-b.id)[0]; if(!ours)return; const rk=P.filter(p=>(p.pot||0)>(ours.pot||0)).length+1;
-  const n=rk<=10?G.teams.length:rk<=30?6+Math.floor(hsfU('scN',J.n,Y)*3):2+Math.floor(hsfU('scN',J.n,Y)*3);
+  const n=Math.min(G.teams.length,(rk<=10?G.teams.length:rk<=30?6+Math.floor(hsfU('scN',J.n,Y)*3):2+Math.floor(hsfU('scN',J.n,Y)*3))+hsqScoutPlus()); /* + practice-game exposure (13h) */
   hsfLog(`프로 스카우트 ${n}개 구단 방문(${ours.name})`,1); try{ wire('아마',`${J.n} ${ours.name} 보러 ${n>=G.teams.length?'전 구단':n+'개 구단'} 스카우트 집결`); }catch(e){}
   try{ mail(J.n,`프로 스카우트 ${n}개 구단 방문`,`${ours.name}의 연습경기에 ${n}개 구단 스카우트가 찾아왔습니다. 스카우트들은 고3 가운데 ${hsfScoutBand(J,Y,rk)} 정도로 본다고 합니다. 지명 결과는 9월 드래프트에서 나옵니다.`,{kind:'경력'}); }catch(e){} }
 /* review 12-05h: the visit mail showed the exact hidden potential rank. Scouts' estimate instead: hashed error (about ±35% of the rank, ±2), shown as a range */
@@ -23001,6 +23007,164 @@ function hsfCtDaily(o){ const J=hsDir(), Y=o.y; if(o.m!==10)return; const C=G.hs
     for(let i=0;i<C.reps.length;i++){ u-=ex[i]; if(u<=0){ w=C.reps[i].n; break; } } C.w=w; try{ wire('아마',`전국체전 고등부 야구 금메달 ${w}`); }catch(e){}
     if(w===J.n){ hsfRep(2); J.cr[Y+':체전']=2; J.log.push({y:Y,t:'전국체전 금메달'}); hsfLog('전국체전 금메달',1); try{ mail(J.n,'전국체전 금메달','전국체전 고등부 야구에서 금메달을 땄습니다. 명성 +2. 학부모 불만과 감독 재계약 요구에 우승처럼 들어갑니다.',{kind:'경력'}); }catch(e){} }
     else if(C.reps.some(x=>x.n===J.n))hsfLog(`전국체전 금메달 ${w}`); } }
+/* ===== HS director phase 2 (cafe 12-06h2 "모교 야구부"): squad management, transfers in/out, practice games =====
+   Design values are modest game numbers, not measured. Only while the user runs a program (hsfOn: never in world build, never for non-directors),
+   so a new game and any save without a director stay identical to main. No main R() calls: hsqU (rngHash) only. All state lazy on G.hsDir (no migration).
+   - Squad (J.sq[id] {ac 학업, acB personal base, md 기분, ly 충성, fo 개인 훈련, gt {year:v} winter tilt}): updated on the 1st of each month (hsqMonth).
+     개인 강화: +HSQ_FO.int.g growth/month (all keys, next Jan 1 via hsfTilt), 학업 -5, 기분 -3, 3%/month injury (2~6 weeks).
+     학업 병행: 학업 +6, growth -.02. 휴식·회복: 기분 +6, growth -.03, a current injury heals a week sooner. 팀 계획: no personal change.
+     Team 고강도 plan: 학업 -3, 기분 -2. Starters (top HSQ_SLOT per position group by ability) gain mood, bench players lose it.
+     최저학력제: Jul 1 (existing hashed 5% check, 13f) plus 학업 < HSQ_AC_MIN -> out to Aug 31; Jan 5 winter check: 학업 < HSQ_AC_MIN -> out to Mar 31.
+     면담 (HSQ_TALK a month, once per player a month): 기분 +8, 충성 +3.
+   - Transfers out (전출 요청, Feb~Nov): a grade 1~2 bench (or stuck: hsqStuck) player with low mood and loyalty may ask to leave for playing time; rarely any player for family
+     reasons (이사). Reply 설득 (one hashed try, odds from loyalty/mood; family is hard) or 보내 주기; no answer in HSQ_REQ_DAYS = he leaves.
+     Destination: the area school he values most (hsdAppeal, same formula as freshmen); family moves go to a school in another area.
+   - Transfer market (1st of each month, Jan~Nov), the same rule for every school in the director's area: a grade 1~2 player stuck behind 2+ teammates
+     at his position group wants out with a hashed 5%/month; he picks the best area school by hsdAppeal (+ small hashed taste) that has room (squad < 48)
+     and is better than staying. AI schools take him at once; if it is us, an inquiry (전입 문의) comes to accept or decline.
+     Region rule: transfers stay inside the 권역 unless the family moves (one hashed national candidate a month). Eligibility: grades 1~2 only,
+     one transfer per player (trO is never cleared), 6 months without official games after approval (existing trO rule, 13e).
+   - Practice games (친선경기, HSQ_PG): book a weekday (Mon~Fri, the weekend league stays fixed) at least 3 days ahead against a middle school,
+     high school or university, max HSQ_PG_MAX a month; travel cost from the school account (other 권역 +1백만). On the day a hashed result by
+     strength; every member: growth (next Jan 1) +g, 학업 -1; team fatigue J.fat +f (decays 1.5/day; above 30 lowers official-game form,
+     and raises a per-game injury chance); exposure J.px (HS/university and strong opponents) adds pro scouts in May and freshman appeal.
+     AI schools play the ordinary practice schedule their coaches run (no tilt), like the 균형 training plan. */
+const HSQ_FO={'':{n:'팀 계획',d:'팀 훈련 계획을 그대로 따릅니다.'},int:{n:'개인 강화',d:'성장 +0.06/월, 학업 -5, 기분 -3, 부상 3%/월',g:.06},study:{n:'학업 병행',d:'학업 +6, 성장 -0.02/월',g:-.02},rest:{n:'휴식·회복',d:'기분 +6, 부상 회복 7일 빨라짐, 성장 -0.03/월',g:-.03}};
+const HSQ_AC_MIN=40, HSQ_TALK=6, HSQ_SLOT={P:4,C:1,IF:4,OF:3}, HSQ_REQ_DAYS=14, HSQ_TR_DAYS=183, HSQ_IN_MAX=3, HSQ_PG_MAX=4, HSQ_GT_MIN=-.4, HSQ_GT_MAX=.8;
+const HSQ_PG={ms:{n:'중학교',f:4,g:.01,x:0,c:.3},hs:{n:'고교',f:7,g:.02,x:1,c:.5},un:{n:'대학',f:10,g:.03,x:2,c:.8}};
+const HSQ_GRP={P:'투수',C:'포수',IF:'내야',OF:'외야'};
+const hsqU=(...a)=>rngHash('hsq',...a)/4294967296;
+const hsqIsP=x=>x.k==='e'?!!x.o.P:!!x.o.isP;
+const hsqGrp=x=>hsqIsP(x)?'P':x.o.pos==='C'?'C':['1B','2B','3B','SS'].includes(x.o.pos)?'IF':'OF';
+const hsqOvr=x=>x.k==='e'?amOvr(!!x.o.P,x.o.r):amOvr(!!x.o.isP,amSimR(x.o));
+const hsqGr=x=>x.k==='e'?amGrade(x.o,G.year):3;
+const hsqCl=v=>Math.round(clamp(v,0,100));
+const hsqWon=c=>{ const w=Math.round((c||0)*100); return w%100===0?money(w/100):`${w.toLocaleString()}만 원`; }; /* money() rounds to 1백만; practice-game costs are in 10만 steps */
+/* stored state, or the hashed starting values (read-only peek for the screen) */
+function hsqInit(J,id){ const b=Math.round(50+hsqU('acB',J.n,id)*35); return {ac:b,acB:b,md:Math.round(50+hsqU('md',J.n,id)*20),ly:Math.round(40+hsqU('ly',J.n,id)*25),fo:''}; }
+function hsqPeek(id){ const J=hsDir(); if(!J)return null; return (J.sq&&J.sq[id])||hsqInit(J,id); }
+function hsqSt(id){ const J=hsDir(); const Q=J.sq||(J.sq={}); return Q[id]||(Q[id]=hsqInit(J,id)); }
+/* starters: the school's game roster (named members and ordinary members alike, amRosters): top 9 batters by bv and top 4 pitchers by sv, the coach's own order.
+   Without a roster (off-season edge) the top HSQ_SLOT of each position group among named members */
+function hsqRoles(M){ M=M||hsfMembers(); const J=hsDir(), R0={}; let Ro=null; try{ Ro=amRosters(G.year)[J.n]; }catch(e){}
+  if(Ro&&Ro.B&&Ro.P&&(Ro.B.length+Ro.P.length)>M.length){ const top=new Set(); Ro.B.slice().sort((a,b)=>b.bv-a.bv||(String(a.id)<String(b.id)?-1:1)).slice(0,9).forEach(u=>top.add(String(u.id))); Ro.P.slice().sort((a,b)=>b.sv-a.sv||(String(a.id)<String(b.id)?-1:1)).slice(0,4).forEach(u=>top.add(String(u.id)));
+    for(const x of M)R0[x.id]=top.has(String(x.id))?1:0; return R0; }
+  const by={}; for(const x of M)(by[hsqGrp(x)]=by[hsqGrp(x)]||[]).push(x);
+  for(const g in by)by[g].sort((a,b)=>hsqOvr(b)-hsqOvr(a)||(String(a.id)<String(b.id)?-1:1)).forEach((x,i)=>R0[x.id]=i<HSQ_SLOT[g]?1:0); return R0; }
+function hsqSetFo(id,fo){ const J=hsDir(); if(!J)return '맡은 학교가 없습니다.'; if(!G.unemp)return '프로 구단을 맡아 학교를 떠납니다.'; fo=fo||''; if(!HSQ_FO[fo])return '없는 훈련입니다.';
+  if(!hsfMembers().some(x=>String(x.id)===String(id)))return '우리 부원이 아닙니다.'; hsqSt(id).fo=fo; return ''; }
+function hsqSetGrpFo(g,fo){ const J=hsDir(); if(!J)return '맡은 학교가 없습니다.'; if(!G.unemp)return '프로 구단을 맡아 학교를 떠납니다.'; fo=fo||''; if(!HSQ_FO[fo])return '없는 훈련입니다.'; if(!HSQ_GRP[g])return '없는 포지션입니다.';
+  let n=0; for(const x of hsfMembers())if(hsqGrp(x)===g){ hsqSt(x.id).fo=fo; n++; } return n?'':'그 포지션 부원이 없습니다.'; }
+function hsqTalkLeft(){ const J=hsDir(); if(!J)return 0; const k=hsfMk(); return J.tk&&J.tk.k===k?Math.max(0,HSQ_TALK-J.tk.n):HSQ_TALK; }
+function hsqTalk(id){ const J=hsDir(); if(!J)return '맡은 학교가 없습니다.'; if(!G.unemp)return '프로 구단을 맡아 학교를 떠납니다.'; const x=hsfMembers().find(z=>String(z.id)===String(id)); if(!x)return '우리 부원이 아닙니다.';
+  const k=hsfMk(); if(!J.tk||J.tk.k!==k)J.tk={k,n:0,ids:[]}; if(J.tk.ids.includes(String(id)))return '이번 달 이미 면담했습니다.'; if(J.tk.n>=HSQ_TALK)return `면담은 한 달 ${HSQ_TALK}번까지입니다.`;
+  const s=hsqSt(x.id); s.md=hsqCl(s.md+8); s.ly=hsqCl(s.ly+3); J.tk.n++; J.tk.ids.push(String(id)); return ''; }
+/* winter tilt from personal focus and practice games (hsfTilt adds it on Jan 1, our pipeline members only) */
+function hsqGt(s,y,v){ const T=s.gt&&typeof s.gt==='object'&&s.gt.y==null?s.gt:(s.gt={}); for(const k of Object.keys(T))if(+k<y-1)delete T[k]; T[y]=Math.round(clamp((T[y]||0)+v,HSQ_GT_MIN,HSQ_GT_MAX)*1000)/1000; }
+function hsqTilt(e){ const J=hsDir(); const s=J&&J.sq&&J.sq[e.id]; return s&&s.gt&&s.gt[G.year-1]||0; } /* per-year map {year:v}: Jan 1 order (growth vs month roll) does not matter */
+/* ---------- 1st of month ---------- */
+function hsqMonth(o){ const J=hsDir(), key=o.y*12+o.m; if(J.sqk===key)return; J.sqk=key; const M=hsfMembers(), ids=new Set(M.map(x=>String(x.id)));
+  if(J.sq)for(const id of Object.keys(J.sq))if(!ids.has(id))delete J.sq[id];
+  const P=hsfPlan(), hard=!!P.h, role=hsqRoles(M), pm=o.m===1?12:o.m-1, py=o.m===1?o.y-1:o.y;
+  const pgN=((J.pg&&J.pg.L)||[]).filter(g=>g.res&&dobj(g.d).m===pm&&dobj(g.d).y===py).length, hurt=[];
+  for(const x of M){ const s=hsqSt(x.id), fo=s.fo||'', st=role[x.id]===1;
+    s.ac=hsqCl(s.ac+(fo==='study'?6:fo==='int'?-5:0)+(hard?-3:0)-pgN+Math.round((s.acB-s.ac)*.15));
+    s.md=hsqCl(s.md+(st?4:-3)+(fo==='rest'?6:fo==='int'?-3:0)+(hard?-2:0)+((J.fat||0)>50?-3:0)+Math.round((55-s.md)*.1));
+    s.ly=hsqCl(s.ly+(s.md>=60?2:s.md<35?-3:0)+(st?1:0));
+    if(x.k==='e'&&HSQ_FO[fo].g)hsqGt(s,o.y,HSQ_FO[fo].g);
+    if(fo==='rest'){ const out=hsfOut(x); if(out>G.day){ const v=Math.max(G.day,out-7); if(x.k==='e')x.o.hOut=v; else x.o.amHOut=v; try{ _amRos=null; }catch(e){} } }
+    if(fo==='int'&&hsqU('inj',J.n,x.id,key)<.03){ const days=14+Math.floor(hsqU('injD',J.n,x.id,key)*29); hsfSetOut(x,G.day+days); hurt.push(`${x.n}(${days}일)`); } }
+  if(hurt.length){ hsfLog(`개인 강화 훈련 부상 ${hurt.length}명`,-1); try{ mail(J.n,`개인 강화 훈련 부상 ${hurt.length}명`,`${hurt.join(', ')}. 그동안 경기에 나가지 못합니다.`,{kind:'경력'}); }catch(e){} }
+  if(o.m>=2&&o.m<=11)hsqOutRoll(J,M,role,key);
+  if(o.m<=11)hsqMarket(J,o,key); }
+/* ---------- transfers out ---------- */
+function hsqTroP(s,why){ return Math.round(clamp(why==='fam'?.1:.2+(s.ly-30)*.012+(s.md-40)*.006,.05,.85)*100)/100; }
+function hsqDest(e,from,fam){ const J=hsDir(), SL=G.schools||{}, A=areaDef(e.a)||areaDef((SL[from]||{}).area); let L;
+  if(fam){ const O=AREA.filter(a=>a.k!==(A&&A.k)).flatMap(a=>a.hs).filter(n=>SL[n]&&n!==J.n).sort(); return O.length?O[Math.floor(hsqU('famTo',e.id,G.year)*O.length)]:null; }
+  L=((A&&A.hs)||[]).filter(n=>SL[n]&&n!==from&&n!==J.n&&hsdSquad(n)<HSF_SQ_MAX).map(n=>({n,v:hsdAppeal(n,e,{}).tot+hsqU('pick',e.id,n,G.year)*.6})).sort((a,b)=>b.v-a.v||(a.n<b.n?-1:1));
+  return L.length?L[0].n:null; }
+/* playing-time worry: bench, or 2+ named grade 1~2 teammates at his position group (the market's rule for every school) */
+const hsqStuck=(x,role)=>role[x.id]!==1||(x.k==='e'&&hsdDepth(hsDir().n,x.o,G.year)>=2);
+function hsqOutRoll(J,M,role,key){ const Y=G.year, T=J.tro=(J.tro||[]).filter(r=>r.st===-1||G.day-r.d<120); if(T.some(r=>r.st===-1))return; /* one open request at a time */
+  for(const x of M){ if(x.k!=='e'||hsqGr(x)>2||x.o.trO)continue; const s=hsqSt(x.id); let why=null;
+    if(hsqU('fam',J.n,x.id,key)<.004)why='fam'; else if(hsqStuck(x,role)&&s.md<40&&s.ly<45&&hsqU('out',J.n,x.id,key)<.1+.25*(45-s.ly)/45)why='play';
+    if(!why)continue; const to=hsqDest(x.o,J.n,why==='fam'); if(!to)continue;
+    const r={id:String(x.id),n:x.n,why,to,d:G.day,st:-1}; T.push(r);
+    try{ mail(J.n,`전출 요청: ${x.n}`,`${x.n}(${hsqGr(x)}학년 ${x.o.P?'투수':POSK[x.o.pos]||x.o.pos})${why==='fam'?'의 가족이 다른 지역으로 이사하게 돼':'이(가) 출전 기회를 찾아'} ${to}(으)로 전학하고 싶다고 합니다. 기분 ${s.md} · 충성 ${s.ly}. 설득 성공 가능성 ${Math.round(hsqTroP(s,why)*100)}%. ${HSQ_REQ_DAYS}일 안에 답하지 않으면 떠납니다.`,{kind:'경력',imp:true,acts:[{l:'면담·설득',a:'hsqTro',v:r.id+':1'},{l:'보내 주기',a:'hsqTro',v:r.id+':0'}]}); }catch(e){}
+    hsfLog(`${x.n} 전출 요청`,-1); return; } }
+function hsqLeave(r,e){ const J=hsDir(), SL=G.schools||{}; let to=r.to; if(!SL[to]||to===J.n)to=hsqDest(e,J.n,r.why==='fam'); r.st=0; if(!to)return;
+  e.s=to; e.trO=G.day+HSQ_TR_DAYS; if(J.sq)delete J.sq[r.id]; try{ _amRos=null; }catch(x){} J.log.push({y:G.year,t:`${e.n} 전출(${to})`}); hsfLog(`${e.n} ${to}(으)로 전출`,-1);
+  try{ wire('아마',`${J.n} ${e.n}, ${to}(으)로 전학`); }catch(x){} }
+function hsqTroAns(id,keep){ const J=hsDir(); if(!J)return '맡은 학교가 없습니다.'; if(!G.unemp)return '프로 구단을 맡아 학교를 떠납니다.'; const r=(J.tro||[]).find(z=>z.id===String(id)&&z.st===-1); if(!r)return '지난 일입니다.';
+  const e=amPipe().L[r.id]; if(!e||e.s!==J.n){ r.st=0; return '이미 떠난 선수입니다.'; }
+  if(+keep!==1){ hsqLeave(r,e); return ''; }
+  const s=hsqSt(r.id), p=hsqTroP(s,r.why); if(hsqU('keep',J.n,r.id,r.d)<p){ r.st=1; s.md=hsqCl(s.md+10); s.ly=hsqCl(s.ly+6); hsfLog(`${r.n} 설득해 남김`,1); return ''; }
+  hsqLeave(r,e); return `${r.n} 설득 실패(가능성 ${Math.round(p*100)}%). ${r.to}(으)로 떠납니다.`; }
+/* ---------- transfer market (every school in the director's area alike) ---------- */
+function hsqMarket(J,o,key){ const S=hsDirSchool(), A=areaDef(S.area), Y=G.year, SL=G.schools||{}, U=amPipe(); if(!A)return;
+  const elig=e=>!e.c&&(e.gy===Y+1||e.gy===Y+2)&&!e.trO&&SL[e.s];
+  const C=Object.values(U.L).filter(e=>elig(e)&&e.s!==J.n&&A.hs.includes(e.s)&&hsdDepth(e.s,e,Y)>=2&&hsqU('want',e.id,key)<.05).map(e=>({e,fam:0}));
+  const far=Object.values(U.L).filter(e=>elig(e)&&!A.hs.includes(e.s)&&e.a!==A.k).sort((a,b)=>String(a.id)<String(b.id)?-1:1);
+  if(far.length&&hsqU('famIn',J.n,key)<.25)C.push({e:far[Math.floor(hsqU('famW',J.n,key)*far.length)],fam:1});
+  C.sort((a,b)=>String(a.e.id)<String(b.e.id)?-1:1); const T=J.tri=(J.tri||[]).filter(r=>r.st===-1||G.day-r.d<120); let moved=0;
+  for(const {e,fam} of C.slice(0,4)){ if(T.some(r=>r.id===String(e.id)&&r.st===-1))continue; const from=e.s;
+    const stay=fam?-99:hsdAppeal(from,e,{nat:true}).tot;
+    const L=A.hs.filter(n=>SL[n]&&n!==from&&hsdSquad(n)<HSF_SQ_MAX).map(n=>({n,v:hsdAppeal(n,e,n===J.n?{dis:J.dis}:{}).tot+hsqU('pick',e.id,n,Y)*.6})).sort((a,b)=>b.v-a.v||(a.n<b.n?-1:1));
+    const best=L[0]; if(!best||best.v<=stay)continue;
+    if(best.n===J.n){ if(T.filter(r=>r.st===-1).length>=3)continue; const r={id:String(e.id),n:e.n,from,fam,d:G.day,st:-1}; T.push(r);
+      try{ mail(J.n,`전입 문의: ${e.n}`,`${from} ${amGrade(e,Y)}학년 ${e.P?'투수':POSK[e.pos]||e.pos} ${e.n}${fam?'(가족 이사)':''}이(가) 우리 학교로 전학하고 싶어 합니다. 받으면 6개월 동안 공식 경기에 나갈 수 없습니다. ${HSQ_REQ_DAYS}일 안에 답하지 않으면 없던 일이 됩니다.`,{kind:'경력',acts:[{l:'받기',a:'hsqTri',v:r.id+':1'},{l:'거절',a:'hsqTri',v:r.id+':0'}]}); }catch(x){}
+      hsfLog(`${e.n} 전입 문의(${from})`,1); continue; }
+    e.s=best.n; e.trO=G.day+HSQ_TR_DAYS; moved++; try{ wire('아마',`${from} ${e.n}, ${best.n}(으)로 전학`); }catch(x){} }
+  if(moved)try{ _amRos=null; }catch(x){} }
+function hsqTriAns(id,ok){ const J=hsDir(), S=hsDirSchool(); if(!J||!S)return '맡은 학교가 없습니다.'; if(!G.unemp)return '프로 구단을 맡아 학교를 떠납니다.'; const r=(J.tri||[]).find(z=>z.id===String(id)&&z.st===-1); if(!r)return '지난 일입니다.';
+  const e=amPipe().L[r.id]; if(!e||e.s!==r.from||e.trO){ r.st=0; return '이미 다른 길을 갔습니다.'; } if(+ok!==1){ r.st=0; return ''; }
+  const Y=G.year, I=J.trI&&J.trI.y===Y?J.trI:(J.trI={y:Y,n:0}); if(I.n>=HSQ_IN_MAX)return `전입은 한 해 ${HSQ_IN_MAX}명까지입니다.`; if(hsdSquad(J.n)>=HSF_SQ_MAX)return `부원이 정원(${HSF_SQ_MAX}명)에 찼습니다.`;
+  e.s=J.n; if(!schNewTeam(S))e.trO=G.day+HSQ_TR_DAYS; I.n++; r.st=1; try{ _amRos=null; }catch(x){} J.log.push({y:Y,t:`${e.n} 전입(${r.from})`}); hsfLog(`${e.n} 전입`,1);
+  try{ wire('아마',`${r.from} ${e.n}, ${J.n}(으)로 전학`); }catch(x){} return ''; }
+/* ---------- practice games ---------- */
+function hsqMsNames(S){ const A=areaDef(S.area), c=(A&&A.city)||[S.area], suf=['제일중','중앙중','동중','서중','남중','북중','신흥중','대성중'];
+  return [0,1].map(i=>c[Math.floor(hsqU('msC',S.n,hsfMk(),i)*c.length)]+suf[Math.floor(hsqU('msS',S.n,hsfMk(),i)*suf.length)]).filter((x,i,a)=>a.indexOf(x)===i); }
+/* this month's opponents: 2 middle schools, 3 high schools (2 same area, 1 other), 2 universities (same area first) */
+function hsqPgOpp(){ const J=hsDir(), S=hsDirSchool(); if(!J||!S)return []; const k=hsfMk(), SL=G.schools||{}, A=areaDef(S.area), out=[];
+  const pk=(L,tag,n)=>{ L=L.slice().sort(); const got=[]; for(let i=0;i<n&&L.length;i++)got.push(L.splice(Math.floor(hsqU('opp',J.n,k,tag,i)*L.length),1)[0]); return got; };
+  hsqMsNames(S).forEach((n,i)=>out.push({k:'ms',n,lv:Math.round(32+hsqU('msLv',n,G.year)*14),far:0}));
+  const same=((A&&A.hs)||[]).filter(n=>SL[n]&&n!==J.n), other=Object.keys(SL).filter(n=>n!==J.n&&!same.includes(n));
+  for(const n of pk(same,'hs',2))out.push({k:'hs',n,lv:SL[n].lv||55,far:0}); for(const n of pk(other,'hso',1))out.push({k:'hs',n,lv:SL[n].lv||55,far:1});
+  const uS=((A&&A.un)||[]).slice(), uO=AREA.filter(a=>a!==A).flatMap(a=>a.un); for(const n of pk(uS,'un',1))out.push({k:'un',n,lv:amLvOf(n),far:0}); for(const n of pk(uO,'uno',uS.length?1:2))out.push({k:'un',n,lv:amLvOf(n),far:1});
+  return out.map((x,i)=>Object.assign(x,{i,cost:Math.round((HSQ_PG[x.k].c+(x.far?1:0))*100)/100})); }
+function hsqPgList(){ const J=hsDir(); if(!J)return []; const P=J.pg||(J.pg={L:[]}); P.L=P.L.filter(g=>!g.res||G.day-g.d<90); return P.L; }
+function hsqPgMonthN(d){ const o=dobj(d); return hsqPgList().filter(g=>{ const q=dobj(g.d); return q.y===o.y&&q.m===o.m; }).length; }
+function hsqPgDay(){ const used=new Set(hsqPgList().filter(g=>!g.res).map(g=>g.d)); for(let d=G.day+3;d<G.day+40;d++){ const w=dobj(d).w; if(w===0||w===6||used.has(d))continue; if(hsqPgMonthN(d)>=HSQ_PG_MAX)continue; return d; } return null; }
+function hsqPgWhy(i){ const J=hsDir(); if(!hsfOn())return '맡은 학교가 없습니다.'; if(!G.unemp)return '프로 구단을 맡아 학교를 떠납니다.'; const x=hsqPgOpp()[+i]; if(!x)return '없는 상대입니다.';
+  if(hsqPgList().some(g=>!g.res&&g.n===x.n))return '이미 잡힌 상대입니다.'; if(J.bud<x.cost)return `계좌 잔액이 모자랍니다(${hsqWon(x.cost)}).`; if(hsqPgDay()==null)return `한 달 ${HSQ_PG_MAX}경기까지, 평일만 잡을 수 있습니다.`; return ''; }
+function hsqPgBook(i){ const w=hsqPgWhy(i); if(w)return w; const J=hsDir(), x=hsqPgOpp()[+i], d=hsqPgDay(); hsdBook('out','pg',x.cost);
+  hsqPgList().push({id:J.n+':'+d,d,k:x.k,n:x.n,lv:x.lv,far:x.far,cost:x.cost}); return ''; }
+function hsqPgCancel(id){ const J=hsDir(); if(!J)return '맡은 학교가 없습니다.'; const L=hsqPgList(), g=L.find(z=>z.id===id&&!z.res); if(!g)return '없는 경기입니다.'; if(g.d-G.day<2)return '이틀 전부터는 취소할 수 없습니다.';
+  L.splice(L.indexOf(g),1); hsdBook('out','pg',-g.cost); return ''; }
+const hsqFatB=f=>f<30?0:f<50?1:f<70?2:3;
+function hsqFatE(sch){ const J=hsDir(); if(!hsfOn()||sch!==J.n)return 0; return hsqFatB(J.fat||0)*.6; } /* official-game form penalty (amUnit through hsfGameE) */
+function hsqPgPlay(J,S,g){ const M=hsfMembers(), D=HSQ_PG[g.k], ours=S.lv||55, p=1/(1+Math.exp(-(ours-g.lv)/8)), win=hsqU('pgW',g.id)<p;
+  let a=1+Math.floor(hsqU('pgA',g.id)*7), b=Math.floor(hsqU('pgB',g.id)*6); if(win&&a<=b)a=b+1+Math.floor(hsqU('pgC',g.id)*3); if(!win&&a>=b){ b=a+1+Math.floor(hsqU('pgC',g.id)*3); }
+  g.res=[a,b]; const Y=dobj(g.d).y; for(const x of M){ const s=hsqSt(x.id); s.ac=hsqCl(s.ac-1); if(x.k==='e')hsqGt(s,Y,D.g); }
+  J.fat=Math.round(clamp((J.fat||0)+D.f,0,100)*10)/10; const PX=J.px&&J.px.y===Y?J.px:(J.px={y:Y,v:0}); PX.v+=D.x+(g.lv>=65?1:0);
+  let inj=''; if(M.length&&hsqU('pgI',g.id)<(J.fat||0)/400){ const x=M[Math.floor(hsqU('pgIw',g.id)*M.length)], days=7+Math.floor(hsqU('pgId',g.id)*15); hsfSetOut(x,G.day+days); inj=` · ${x.n} 부상(${days}일)`; }
+  hsfLog(`친선경기 ${g.n} ${a>b?'승':'패'} ${a}:${b}${inj}`,a>b?1:0); }
+function hsqDaily(o){ const J=hsDir(), S=hsDirSchool();
+  if(o.d===1)hsqMonth(o);
+  if(o.m===1&&o.d===5&&J.acW!==o.y){ J.acW=o.y; const out=[]; for(const x of hsfMembers()){ const s=J.sq&&J.sq[x.id]; if(s&&s.ac<HSQ_AC_MIN){ hsfSetOut(x,dnum(o.y,4,1)); out.push(x.n); } }
+    hsfLog(out.length?`2학기 최저학력 미달 ${out.length}명`:'2학기 최저학력 미달 없음',out.length?-1:0); if(out.length)try{ mail(J.n,`2학기 최저학력 미달 ${out.length}명`,`${out.join(', ')} 선수는 학업 성적이 기준(${HSQ_AC_MIN})에 못 미쳐 3월 말까지 대회에 나갈 수 없습니다. 학업 병행 훈련으로 올릴 수 있습니다.`,{kind:'경력'}); }catch(e){} }
+  for(const g of hsqPgList())if(!g.res&&g.d<=G.day)hsqPgPlay(J,S,g);
+  for(const r of J.tro||[])if(r.st===-1&&G.day>=r.d+HSQ_REQ_DAYS){ const e=amPipe().L[r.id]; if(e&&e.s===J.n)hsqLeave(r,e); else r.st=0; }
+  for(const r of J.tri||[])if(r.st===-1&&G.day>=r.d+HSQ_REQ_DAYS)r.st=0;
+  if(J.fat){ J.fat=Math.max(0,Math.round((J.fat-1.5)*10)/10); }
+  const fb=hsqFatB(J.fat||0); if(fb!==(J.fatB||0)){ J.fatB=fb; try{ _amRos=null; }catch(e){} } }
+/* freshman appeal extras for our school (13e hsdAppeal): director fame, practice-game exposure (this year + half of last year) */
+function hsqAppealX(n){ const J=hsDir(); if(!J||J.n!==n||!hsfOn())return null; const P=J.px, v=P?(P.y===G.year?P.v:P.y===G.year-1?P.v/2:0):0;
+  return {dir:Math.round(((G.rep??40)-50)/25*100)/100,exp:Math.round(Math.min(.4,v*.04)*100)/100}; }
+const hsqScoutPlus=()=>{ const J=hsDir(); const P=J&&J.px; return P&&P.y===G.year?Math.min(3,Math.floor(P.v/3)):0; };
+/* pro alumni count per school, memo per day (freshman appeal: 프로 동문) */
+let _hsqPro=null;
+function hsqProN(n){ if(!_hsqPro||_hsqPro.g!==G||_hsqPro.d!==G.day){ const m={}; for(const p of Object.values(G.players))if(p.school&&p.team!=null&&!p.prospect&&!p.retired)m[p.school]=(m[p.school]||0)+1; _hsqPro={g:G,d:G.day,m}; } return _hsqPro.m[n]||0; }
 /* ===== 고교·대학 모든 부원이 실제 선수 (사용자 11-17 "고교리그 실제로 시즌 돌리면서 돌아가? 선수들 다 차있어? 고교마다?") =====
    예전: 학교마다 실제 추적 선수(드래프트 후보·저학년)는 0~12명(가운데 5명)이고, 나머지 약 21명은 그날 경기에만 쓰는 일반 부원(저장 안 함)이었다.
    부원은 같은 시드로 이어졌지만 개인 성장·통산 기록·관찰·지명이 없었다.
@@ -61651,7 +61815,7 @@ function selApply(el,e){ const a=el.dataset.a;
   if(a&&a.startsWith('lad')&&(el.tagName==='SELECT'||el.tagName==='INPUT')&&A[a]){A[a](el.value,el,e);return;}
   if(a&&/^ul[A-Z]/.test(a)&&el.tagName==='SELECT'&&A[a]){A[a](el.value,el,e);return;} /* 유저 래더 덱 고치기(src/ui/uladder) */
   if(a==='admSort'&&el.tagName==='SELECT'&&A[a]){A[a](el.value,el,e);return;}
-  if((a==='troF'||a==='stalkT'||a==='mvF'||a==='amF'||a==='hsdF'||a==='mfFrom'||a==='secsel')&&el.tagName==='SELECT'&&A[a]){A[a](el.value,el,e);return;} /* 받은 트레이드 제안 세부 필터(권한 탭) */ /* 프런트컵 관리자 접수 목록 정렬·검색 */ /* 단장 대전 구단 만들기(src/ui/ladder) */
+  if((a==='troF'||a==='stalkT'||a==='mvF'||a==='amF'||a==='hsdF'||a==='hsqFo'||a==='hsqGF'||a==='mfFrom'||a==='secsel')&&el.tagName==='SELECT'&&A[a]){A[a](el.value,el,e);return;} /* 받은 트레이드 제안 세부 필터(권한 탭) */ /* 프런트컵 관리자 접수 목록 정렬·검색 */ /* 단장 대전 구단 만들기(src/ui/ladder) */
   if((a==='tcashR'||a==='tcashN')&&el.tagName==='INPUT'){ const lo=+el.min, hi=+el.max, v=a==='tcashN'?Math.round((+el.value||0)*10)*10:Math.round(+el.value||0); A.tcash(clamp(v,lo*(a==='tcashN'?100:1),hi*(a==='tcashN'?100:1))); return; } /* cafe 12-05 (날두날두맥도날두): trade cash by bar or typed amount in 0.1억 steps */
   if(a==='playerTab'){A.ptab(el.value);return;}
   if(a==='psY'){UI.psY=+el.value;UI.psSel=null;render();return;}
@@ -65549,12 +65713,39 @@ function hsfWoView(J,S){ const m=dobj(G.day).m, Y=G.year; if(m>2)return ''; cons
   return `<section class="card"><h2 class="sec">입부생 점검 · 입부 테스트 <small class="muted">${W?W.adm.length:0}/${HSF_WO_MAX} · 부원 ${hsdSquad(J.n)}/${HSF_SQ_MAX}</small> ${hiI('신입생: 9~12월 영입으로 온 1학년(어림 평가). 입부 테스트: 같은 권역에서 일반 입부를 원한 학생들. 대부분 평범하지만 늦게 크는 학생이 섞여 있을 수 있습니다. 2월 말까지 한 해 '+HSF_WO_MAX+'명. 부원이 늘면 회비 수입과 식비·대회비가 함께 늘고, 같은 포지션 선배가 많아 다음 영입의 출전 기회 매력이 줄어듭니다.')}</h2>
     <h4 class="hsd-sub">올해 신입생 ${fr.length}명</h4>${fr.length?fr.map(e=>row(e)).join(''):'<p class="small muted">없음</p>'}
     <h4 class="hsd-sub">입부 테스트</h4>${wo}</section>`; }
+/* ---------- squad tab (13h_hs_squad, phase 2): 학업·기분·충성, personal/group training, 면담, transfer requests ---------- */
+function hsqBar(v,lo){ return `<span class="hsq-v ${v<lo?'bad':v>=70?'good':''}">${v}</span>`; }
+function hsqSquadView(J,S){ const M=hsfMembers(), role=hsqRoles(M), tl=hsqTalkLeft(), tk=J.tk&&J.tk.k===hsfMk()?J.tk.ids:[];
+  const foSel=(id,cur)=>`<select class="am-fsel hsq-fo" data-a="hsqFo" aria-label="개인 훈련">${Object.entries(HSQ_FO).map(([k,f])=>`<option value="${esc(String(id))}:${k}"${cur===k?' selected':''}>${f.n}</option>`).join('')}</select>`;
+  const grp=`<div class="hsq-grp">${Object.entries(HSQ_GRP).map(([g,l])=>`<select class="am-fsel" data-a="hsqGF" aria-label="${l} 전원 훈련"><option value="">${l} 전원…</option>${Object.entries(HSQ_FO).map(([k,f])=>`<option value="${g}:${k}">${f.n}</option>`).join('')}</select>`).join('')}</div>`;
+  const rows=M.slice().sort((a,b)=>(hsqGrp(a)<hsqGrp(b)?-1:hsqGrp(a)>hsqGrp(b)?1:0)||hsqOvr(b)-hsqOvr(a)).map(x=>{ const s=hsqPeek(x.id), out=hsfOut(x)>G.day, tr=x.k==='e'&&x.o.trO&&x.o.trO>G.day;
+    return `<tr><td style="text-align:left"><b>${esc(x.n)}</b> <span class="small muted">${hsqGr(x)}학년 ${hsqIsP(x)?'투수':POSK[x.o.pos]||x.o.pos}</span>${out?' <span class="pill bad">출전 불가</span>':tr?' <span class="pill">전학 대기</span>':''}</td><td>${role[x.id]?'주전':'후보'}</td><td class="num">${hsqBar(s.ac,HSQ_AC_MIN+5)}</td><td class="num">${hsqBar(s.md,40)}</td><td class="num">${hsqBar(s.ly,40)}</td><td>${foSel(x.id,s.fo||'')}</td><td><button class="btn small" data-a="hsqTalk" data-v="${esc(String(x.id))}"${tl&&!tk.includes(String(x.id))?'':' disabled'}>면담</button></td></tr>`; }).join('');
+  const req=(J.tro||[]).filter(r=>r.st===-1).map(r=>{ const s=hsqPeek(r.id); return `<div class="hsd-row"><span class="small"><b>전출 요청</b> ${esc(r.n)} → ${esc(r.to)} <span class="muted">${r.why==='fam'?'가족 이사':'출전 기회'} · 설득 ${Math.round(hsqTroP(s,r.why)*100)}% · ~${dmd(r.d+HSQ_REQ_DAYS)}</span></span><span class="row gap"><button class="btn small primary" data-a="hsqTro" data-v="${esc(r.id)}:1">면담·설득</button><button class="btn small" data-a="hsqTro" data-v="${esc(r.id)}:0">보내 주기</button></span></div>`; })
+    .concat((J.tri||[]).filter(r=>r.st===-1).map(r=>`<div class="hsd-row"><span class="small"><b>전입 문의</b> ${esc(r.n)} <span class="muted">${esc(r.from)}${r.fam?' · 가족 이사':''} · ~${dmd(r.d+HSQ_REQ_DAYS)}</span></span><span class="row gap"><button class="btn small primary" data-a="hsqTri" data-v="${esc(r.id)}:1">받기</button><button class="btn small" data-a="hsqTri" data-v="${esc(r.id)}:0">거절</button></span></div>`)).join('');
+  const I=J.trI&&J.trI.y===G.year?J.trI.n:0, done=(J.tro||[]).concat(J.tri||[]).filter(r=>r.st!==-1).slice(-4).reverse().map(r=>`${esc(r.n)} ${r.from?(r.st===1?'전입':'전입 안 함'):(r.st===1?'잔류':'전출')}`).join(' · ');
+  return `<section class="card"><h2 class="sec">부원 관리 <small class="muted">면담 ${tl}/${HSQ_TALK} · 전입 ${I}/${HSQ_IN_MAX}</small> ${hiI('학업: 최저학력 '+HSQ_AC_MIN+' 아래면 7월 1일(1학기)·1월 5일(2학기) 점검에서 대회 출전이 막힙니다. 고강도 훈련·개인 강화·친선경기가 깎고 학업 병행·보충 수업이 올립니다.\n기분: 주전이면 오르고 후보면 내려갑니다. 휴식이 올리고 고강도·피로가 깎습니다.\n충성: 기분이 좋으면 오르고 나쁘면 내려갑니다. 기분·충성이 낮은 1·2학년 후보는 전학을 요청할 수 있습니다(드물게 가족 이사).\n개인 훈련은 매달 1일 반영되고 성장은 1월 1일 겨울 성장에 들어갑니다(3학년 후보 선수는 학업·기분만).\n면담: 한 달 '+HSQ_TALK+'번, 선수당 한 번(기분 +8, 충성 +3).\n전입: 같은 권역 학교에서 출전이 막힌 1·2학년이 문의합니다(다른 권역은 가족 이사만). 받으면 6개월 동안 공식 경기에 못 나가고, 한 번 전학한 선수는 다시 전학하지 않습니다. 다른 학교도 같은 규칙으로 데려갑니다.')}</h2>
+    ${req?`<div class="hsq-req">${req}</div>`:''}${done?`<p class="small muted">최근: ${done}</p>`:''}
+    ${grp}
+    ${M.length?`<div class="tblwrap hsq-wrap"><table class="tbl hsq-t"><thead><tr><th style="text-align:left">선수</th><th>역할</th><th>학업</th><th>기분</th><th>충성</th><th>개인 훈련</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="small muted">이름 있는 부원이 없습니다.</p>'}</section>`; }
+/* ---------- schedule tab: fixed official tournaments + practice games ---------- */
+function hsqSchedView(J,S){ const O=hsqPgOpp(), L=hsqPgList().slice().sort((a,b)=>a.d-b.d), up=L.filter(g=>!g.res), past=L.filter(g=>g.res).reverse().slice(0,8), nx=hsqPgDay(), fat=Math.round(J.fat||0), px=J.px&&J.px.y===G.year?J.px.v:0;
+  const off=`<section class="card"><h2 class="sec">공식 일정 <small class="muted">고정</small></h2><div class="list">
+    <div class="hsj-g"><span class="small muted">3~9월 주말</span><span>주말리그</span><b class="small">전·후반기</b></div>
+    ${AM_TOURS().map(t=>`<div class="hsj-g"><span class="small muted">${t.a[0]}/${t.a[1]}~${t.b[0]}/${t.b[1]}</span><span>${esc(t.n)}</span><b class="small">전국대회</b></div>`).join('')}
+    <div class="hsj-g"><span class="small muted">10월</span><span>전국체전 고등부</span><b class="small">시·도 대표</b></div></div>
+    <p class="small">피로 <b class="${fat>=50?'bad':fat<30?'good':''}">${fat}</b> · 올해 노출 <b>${px}</b> ${hiI('피로: 친선경기마다 오르고 하루 1.5씩 내려갑니다. 30 이상이면 공식 경기력이 떨어지고(30·50·70마다 -0.6), 경기마다 부상 위험이 커집니다. 50이 넘으면 부원 기분도 내려갑니다.\n노출: 고교·대학과 강팀 상대 경기가 쌓으면 5월 프로 스카우트 방문이 늘고(3점마다 1개 구단, 최대 3) 중학생 영입 매력이 오릅니다.')}</p></section>`;
+  const opp=`<section class="card"><h2 class="sec">친선경기 잡기 <small class="muted">${dobj(G.day).m}월 상대</small> ${hiI('평일에만(주말은 리그) 3일 뒤부터 잡히고, 한 달 '+HSQ_PG_MAX+'경기까지. 경비는 예약할 때 학교 계좌에서 나가고 이틀 전까지 취소하면 돌려받습니다(다른 권역은 이동비 +100만 원).\n경기마다 부원 겨울 성장 +(중학교 0.01 / 고교 0.02 / 대학 0.03), 학업 -1, 피로 +(4 / 7 / 10).')}</h2>
+    ${O.map(x=>{ const w=hsqPgWhy(x.i); return `<div class="hsd-row"><span class="small"><span class="pill">${HSQ_PG[x.k].n}</span> <b>${esc(x.n)}</b> <span class="muted">전력 ${x.lv}${x.far?' · 원정':''} · ${hsqWon(x.cost)}</span></span><button class="btn small" data-a="hsqPg" data-v="${x.i}"${w?` disabled title="${esc(w)}"`:''}>예약</button></div>`; }).join('')}
+    <p class="small muted">다음 빈 날: ${nx!=null?dmd(nx):'없음'}</p></section>`;
+  const lst=`<section class="card"><h2 class="sec">친선경기 일정</h2>${up.length?up.map(g=>`<div class="hsd-row"><span class="small">${dmd(g.d)} <b>${esc(g.n)}</b> <span class="muted">${HSQ_PG[g.k].n}</span></span><button class="btn small" data-a="hsqPgX" data-v="${esc(g.id)}"${g.d-G.day<2?' disabled':''}>취소</button></div>`).join(''):'<p class="small muted">잡힌 경기가 없습니다.</p>'}
+    ${past.length?`<h4 class="hsd-sub">지난 경기</h4><div class="list">${past.map(g=>`<div class="hsj-g"><span class="small muted">${dsh(g.d)} ${HSQ_PG[g.k].n}</span><span>${esc(g.n)}</span><b class="${g.res[0]>g.res[1]?'good':'bad'}">${g.res[0]>g.res[1]?'승':'패'} ${g.res[0]}:${g.res[1]}</b></div>`).join('')}</div>`:''}</section>`;
+  return `<div class="hsd-grid2"><div class="hsd-col">${off}${lst}</div>${opp}</div>`; }
 function hsDirView(){ const J=hsDir(); if(!J)return hsdOpenView();
   const S=hsDirSchool(); if(!S)return ''; const n=J.n, L=G.amL&&G.amL.y===G.year?G.amL:null, rec=L?hsDirRec(L,n):null, tours=L?hsDirTours(L,n):[];
   const head=`<section class="card hsj-h"><div class="row between"><h2 class="sec">${esc(n)} 야구부 <small class="muted">${esc(S.area)} · 전력 ${S.lv} · 운영 이사</small></h2><span class="row gap"><button class="btn small" data-a="amSch" data-v="${esc(n)}">학교 전체</button><button class="btn small" data-a="hsdQuit">사임</button></span></div>
     <div class="hsj-kpi"><div><span>계좌</span><b class="${J.bud<0?'bad':''}">${hsdM(J.bud)}</b></div><div><span>학부모 불만 ${hiI('회비·분담금·적자로 오르고 우승·지명으로 내려갑니다. 75 이상이면 학교운영위원회 경고, 88 이상이 두 달 이어지면 회비를 강제로 내립니다. 영입에도 불리합니다.')}</span><b class="${J.dis>=75?'bad':J.dis<=30?'good':''}">${J.dis}</b></div><div><span>올해</span><b>${rec?`${rec[0]}승 ${rec[1]}패${rec[2]?` ${rec[2]}무`:''}`:'개막 전'}${tours.filter(t=>t.res!=='탈락').length?' · '+tours.filter(t=>t.res!=='탈락').map(t=>`${esc(t.n)} ${t.res}`).join(' · '):''}</b></div><div><span>학교 명성 ${hiI('학교 전력, 최근 5년 전국대회 우승·준우승, 프로 졸업생 수와 수준, 최근 3년 지명으로 정해집니다. 신입생 선호·동문회 후원·후원 제안에 들어갑니다. 내 명성(단장 개인) '+Math.round(G.rep??40)+'.')}</span><b>${hsPrestige(n)} <small class="muted">${hsPrestigeLbl(hsPrestige(n))}</small></b></div></div>${hsNoProLine()}</section>`;
-  const it=inTabs('hsd',[['fin','재정'],['staff','지도자'],['fac','시설'],['rec','영입'],['tr','훈련·행사'],['game','경기']]);
-  const body=it.cur==='staff'?hsdStaffView(J,S):it.cur==='fac'?hsdFacView(J,S):it.cur==='rec'?hsdRecView(J,S):it.cur==='game'?hsdGameView(J,S):it.cur==='tr'?hsfTrainView(J,S):hsdFinView(J,S);
+  const it=inTabs('hsd',[['fin','재정'],['staff','지도자'],['fac','시설'],['rec','영입'],['sq','부원'],['tr','훈련·행사'],['pg','일정'],['game','경기']]);
+  const body=it.cur==='sq'?hsqSquadView(J,S):it.cur==='pg'?hsqSchedView(J,S):it.cur==='staff'?hsdStaffView(J,S):it.cur==='fac'?hsdFacView(J,S):it.cur==='rec'?hsdRecView(J,S):it.cur==='game'?hsdGameView(J,S):it.cur==='tr'?hsfTrainView(J,S):hsdFinView(J,S);
   return `<div class="hsj">${head}${it.bar}${body}</div>`; }
 /* school screen card: facilities, league support, pro farm support, donations (every school, 91b_school_rules) */
 function schSupportBody(S){ if(!S)return ''; const fc=schFac(S), tx=schFacTxt(S), L=S.ls&&S.ls.y===G.year?S.ls:null, ban=schLsBan(S);
@@ -65603,6 +65794,13 @@ Object.assign(A,{
   schClinic(v){ toast(schClinic(v)); save(); render(); },
   schPrac(v){ toast(schPractice(v)); save(); render(); },
   hsfPlan(v){ const [f,h]=String(v).split(':'); const e=hsfSetPlan(f,+h); toast(e||`훈련 계획: ${HSF_TP[f]?HSF_TP[f].n:''}${+h?' 고강도':''}`); save(); render(); },
+  hsqFo(v){ const s=String(v), i=s.lastIndexOf(':'); const e=hsqSetFo(s.slice(0,i),s.slice(i+1)); if(e)toast(e); save(); render(); },
+  hsqGF(v){ const [g,f]=String(v).split(':'); if(!g)return; const e=hsqSetGrpFo(g,f||''); toast(e||`${HSQ_GRP[g]} 전원: ${HSQ_FO[f||''].n}`); save(); render(); },
+  hsqTalk(v){ const e=hsqTalk(v); toast(e||'면담했습니다. 기분 +8, 충성 +3.'); save(); render(); },
+  hsqTro(v){ const s=String(v), i=s.lastIndexOf(':'), k=s.slice(i+1); const e=hsqTroAns(s.slice(0,i),k); toast(e||(k==='1'?'설득했습니다. 남기로 했습니다.':'전학을 허락했습니다.')); save(); render(); },
+  hsqTri(v){ const s=String(v), i=s.lastIndexOf(':'), k=s.slice(i+1); const e=hsqTriAns(s.slice(0,i),k); toast(e||(k==='1'?'전입을 받았습니다. 6개월 뒤부터 공식 경기에 나갑니다.':'전입 문의를 거절했습니다.')); save(); render(); },
+  hsqPg(v){ const e=hsqPgBook(v); toast(e||'친선경기를 잡았습니다.'); save(); render(); },
+  hsqPgX(v){ const e=hsqPgCancel(String(v)); toast(e||'친선경기를 취소했습니다. 경비를 돌려받았습니다.'); save(); render(); },
   hsfAdmit(v){ const e=hsfWoAdmit(v); toast(e||'입부를 허락했습니다.'); save(); render(); },
   hsfAns(v){ const s=String(v), i=s.lastIndexOf(':'); const e=hsfAns(s.slice(0,i),s.slice(i+1)); toast(e||'정했습니다.'); save(); render(); },
   lcalHb(v){ const e=lcalHbAns(v); toast(e||(String(v)==='1'?'현충일 호국보훈 유니폼을 준비합니다.':'평소 유니폼으로 치릅니다.')); save(); render(); }
@@ -67403,6 +67601,13 @@ Object.assign(A,{
    - 게임 화면에 들어왔을 때 아직 안 본 패치가 있으면 한 번 띄운다(본 기록은 이 기기의 브라우저에만 남는다).
    - 처음 화면과 게임 설정에서 언제든 다시 볼 수 있다 */
 const PATCH=[
+  {id:'2026-12-06-hs-director-p2',d:'12월 6일',t:'고교 운영 이사: 부원 관리·전학·친선경기',items:[
+    '내 학교에 \'부원\' 탭이 생겼습니다. 부원마다 학업·기분·충성이 있고, 개인 훈련(개인 강화·학업 병행·휴식·회복)을 선수별이나 포지션 전원으로 정합니다. 강하게 훈련하면 성장과 부상 위험이 함께 오르고 학업이 떨어집니다.',
+    '학업이 기준에 못 미치면 1학기(7월)·2학기(1월) 점검에서 대회 출전이 막힙니다. 한 달 여섯 번 면담으로 기분과 충성을 올릴 수 있습니다.',
+    '출전 기회가 적고 기분·충성이 낮은 1·2학년은 전학을 요청합니다(드물게 가족 이사). 면담으로 설득하거나 보내 줄 수 있습니다. 같은 권역 학교에서 전학을 원하는 학생의 전입 문의도 옵니다. 전학생은 6개월 동안 공식 경기에 나갈 수 없고, 다른 학교들도 같은 규칙으로 전학생을 받습니다.',
+    '\'일정\' 탭에서 중학교·고교·대학과 평일 친선경기를 잡을 수 있습니다. 이동 경비가 들고, 부원 성장과 스카우트 노출이 늘지만 피로가 쌓이면 공식 경기력이 떨어집니다.',
+    '중학생 영입 매력에 프로 동문 수와 운영 이사 명성, 친선경기 노출이 들어가고, 경쟁 학교는 우리가 찾아간 선수에게 더 공을 들입니다.'
+  ]},
   {id:'2026-12-06-tab-style',d:'12월 6일',t:'상위 탭 보기 설정',items:[
     '설정 › 게임 설정 › 표시에 \'상위 탭 보기\'가 생겼습니다. 펼침형은 메뉴 안 화면을 위 탭 한 줄에 모두 나란히 보여 주고, 폴더형은 관련 화면을 ▾ 폴더로 묶어 아래 줄에 폴더 안 화면을 보여 줍니다.',
     '기본은 PC 펼침형, 휴대폰 폴더형입니다. 바꾸면 바로 적용되고 이 기기에만 저장됩니다.'
