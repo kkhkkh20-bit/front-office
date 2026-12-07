@@ -1,5 +1,6 @@
 /* ===== 하루 진행 ===== */
 function blocker(){const fa=faDecisionBlock();if(fa)return fa;
+  if(!G.unemp){ const ox=(G.offers||[]).find(o=>o&&o.exp!=null&&o.exp<=G.day); if(ox)return `${tname(ox.from)}의 트레이드 제안이 오늘 마감입니다. 수락하거나 거절해야 진행할 수 있습니다.`; } /* owner 12-07: an unanswered trade offer must be decided on its last day instead of lapsing while advancing */
   if(G.demoEnd)return '체험판은 여기까지입니다.';
   if(G.gameOver)return '경질되었습니다.';
   if(G.live&&!G.unemp)return '경기를 먼저 끝까지 보세요.';

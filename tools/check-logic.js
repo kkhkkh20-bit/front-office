@@ -16988,6 +16988,10 @@ T('[12-07 에디터 이도류] (cafe 12-07) 투타겸업·이도류 선수는 �
   ok(!r.err&&p.tw.r.pow===61&&p.tw.pot===66,'다른 쪽 편집 실패 '+r.err); ok(G.edited&&G.editLog.some(x=>/타자 파워|타자 pow|타자 잠재력/.test(x.t)),'편집 기록 없음 '+JSON.stringify(G.editLog&&G.editLog[0]));
   const q=playersOf(G.user).find(x=>!x.isP&&!x.tw); ok(edrPlayer(q.id,{twr:{stf:60}}).err,'투타겸업이 아닌 선수가 편집됨'); ok(edrPlayer(p.id,{twr:{stf:60}}).err,'없는 능력치가 편집됨'); ok(__rngCalls()===r0,'주 난수를 씀');
   const ui=__p2s1203('src/ui/players/72b_editor.js','function edrPView(','function edrGridView('); ok(/twr\\./.test(ui)&&/twpot/.test(ui),'편집 화면에 다른 쪽 능력치 칸이 없음'); });
+T('[12-07 트레이드 제안 필수 답변] (owner 12-07) 답하지 않은 트레이드 제안은 마감일에 진행을 막고, 답하면 풀린다. 마감 전날까지는 막지 않는다. 마감일 막판 제안은 트레이드 마감 3일 전에 온다',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+3); G.offers=[];
+  const A0=otherT(); G.offers.push({id:'oT1',from:A0,give:[],get:[],exp:G.day+1,day:G.day}); ok(!/트레이드 제안/.test(blocker()),'마감 전날에 막음');
+  G.offers[0].exp=G.day; ok(/트레이드 제안이 오늘 마감/.test(blocker()),'마감일에 막지 않음: '+blocker()); G.offers=[]; ok(!/트레이드 제안/.test(blocker()),'답한 뒤에도 막힘');
+  const src=__p2s1203('src/engine/career/gms/06_ai_trades.js','tradeDL()-(WORLD_BUILD?0:3)','\\n'); ok(src.length>0,'마감일 막판 제안이 3일 전으로 옮겨지지 않음'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
