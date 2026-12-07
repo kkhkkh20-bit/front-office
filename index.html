@@ -29876,7 +29876,8 @@ function marketWeek(){ if(!tradeOpen()||G.gameOver)return; gmInit(); const per=p
     if(best&&(WORLD_BUILD||!(((G.intM=G.intM||{})[best.p.id]??-1e9)>G.day-90)&&(G.intM[best.p.id]=G.day,true)))mail('운영팀',`${tfull(best.T)}, ${best.p.name}에 관심`,`${tfull(best.T)} ${gmOf(best.T.id).name} 단장이 ${best.p.name}(${posLabel(best.p)})에 관심을 보인다는 이야기가 들립니다. 시장 가치를 확인해 보세요.`,{kind:'트레이드',ref:best.p.id,face:best.p.id,acts:[{l:'시장 가치 보기',a:'findMine',v:best.p.id}]}); }); /* 읽기만 하는 평가 묶음: 리그 자리표를 한 번만(성능) */
 }
 function marketDaily(){ if(G.gameOver)return; gmInit(); const per=period(); try{ stOverCheck(); }catch(e){} try{ foDaily(); }catch(err){} try{ aiForeignDaily(); }catch(err){} /* 기다려 준 기한이 지난 선수를 먼저 정리해야 약속(가장 적극적인 구단)과 결과가 맞는다 */
-  if(per==='season'&&G.day===tradeDL()){ for(let i=0;i<2;i++){ try{ if((G.offers||[]).length<4)aiOffer(); }catch(e){} } for(let i=0;i<3;i++)if((G.lgTrades||[]).filter(t=>t.y===G.year).length<(WORLD_BUILD?20:32))aiTradeTry(); /* 마감일 막판 거래 */  }
+  if(per==='season'&&G.day===tradeDL()-(WORLD_BUILD?0:3)){ for(let i=0;i<2;i++){ try{ if((G.offers||[]).length<4)aiOffer(); }catch(e){} } } /* cafe 12-07: last-minute offers to our club came on deadline day itself and expired that night before we could answer; they now come 3 days earlier (world build unchanged) */
+  if(per==='season'&&G.day===tradeDL()){ for(let i=0;i<3;i++)if((G.lgTrades||[]).filter(t=>t.y===G.year).length<(WORLD_BUILD?20:32))aiTradeTry(); /* 마감일 막판 거래 */  }
   if(per==='season')try{ aiDeadlinePush(); }catch(e){}
   jobsDaily(); }
 
@@ -33372,12 +33373,12 @@ function ovrOpportunityActive(e){const w=e?.kop;return !!(w&&w.start<=G.day&&G.d
 /* A ready minor leaguer with a clear five-point MLB upgrade is held for that
    route; otherwise the existing affiliate starter/depth can block promotion.
    Clubs know their own tools. The public UI exposes the depth, not exact grades. */
-function ovrPromotionBlocked(e){if(e?.lg!=='AAA')return false;const role=ovrRole(e),L=ovrLineupPeople('MLB',e.c).filter(p=>ovrRole(p)===role).sort((a,b)=>wpsOvr(b)-wpsOvr(a)||a.i-b.i);if(!L.length)return false;const cutoff=L[Math.min(L.length-1,role==='SP'?4:role==='RP'?7:0)];return wpsOvr(e)<wpsOvr(cutoff)+5;}
+function ovrPromotionBlocked(e,memo){if(e?.lg!=='AAA')return false;const role=ovrRole(e),mc=memo&&(memo.get(e.c)||memo.set(e.c,new Map()).get(e.c));let L=mc&&mc.get(role);if(!L){L=ovrLineupPeople('MLB',e.c).filter(p=>ovrRole(p)===role).sort((a,b)=>wpsOvr(b)-wpsOvr(a)||a.i-b.i);if(mc)mc.set(role,L);} /* perf 12-07: memo (one weekly read-only pass) keeps each MLB club's sorted depth instead of rescanning every overseas player per AAA player */if(!L.length)return false;const cutoff=L[Math.min(L.length-1,role==='SP'?4:role==='RP'?7:0)];return wpsOvr(e)<wpsOvr(cutoff)+5;}
 function ovrOpportunityWeek(){
   const S=G?.ovr;if(WORLD_BUILD||!S)return 0;const week=G.year+':'+Math.floor(G.day/7);if(S.opWeek===week)return 0;S.opWeek=week;
-  const clubs=new Map();
+  const clubs=new Map(),depthMemo=new Map();
   for(const e of [...(G.wps?.L||[]),...ovrAll()]){
-    if(e.lg!=='AAA'||e.a<26||e.fa||!e.ct||e.ct.y<=0||ovqRosterContractWhy(e)||!ovrPromotionBlocked(e)||ovrOpportunityActive(e)||e.kop&&G.day<(e.kop.next??e.kop.end+56))continue;
+    if(e.lg!=='AAA'||e.a<26||e.fa||!e.ct||e.ct.y<=0||ovqRosterContractWhy(e)||!ovrPromotionBlocked(e,depthMemo)||ovrOpportunityActive(e)||e.kop&&G.day<(e.kop.next??e.kop.end+56))continue;
     const k=e.c+':'+(e.P?'P':'B');if(!clubs.has(k))clubs.set(k,[]);clubs.get(k).push(e);
   }
   let n=0;
@@ -42898,7 +42899,9 @@ function trnIMgr(i,ps){ const m=G.mgr[G.user]; if(!m||m.interim)return '코치�
   if(i===0&&d>=62)return `${m.name} 감독은 썩 내켜하지 않습니다. "너무 풀어 주면 감이 떨어집니다." 그래도 그렇게 하겠답니다.`;
   return weak.length?`코치진이 ${weak.slice(0,3).map(p=>p.name).join(', ')}의 부상 위험을 걱정하지만 그렇게 진행합니다.`:`${m.name} 감독과 코치진이 그렇게 진행합니다.`; }
 /* 매주: 모든 구단 국내 선수(부상·군 복무·대표팀·미계약·합류 전 제외) */
-function trnWeek(){ const per=period(); if(per!=='pre'&&per!=='season')return;
+/* perf 12-07: training only changes ratings, training records and injOut, never roster membership, so club lists are scanned once per week (pofHold); trnFirst's depth chart read was scanning every player for each player */
+function trnWeek(){ return pofHold(trnWeek0); }
+function trnWeek0(){ const per=period(); if(per!=='pre'&&per!=='season')return;
   for(const p of Object.values(G.players)){ if(!trnActive(p))continue;if(p.injOut>1&&trnI(p)===0)p.injOut--; /* 구단 훈련에 참여하는 재활 선수만 회복 우선의 주간 단축 */
     if(p.team==null||p.prospect||p.joinY>G.year||p.hold||isAway(p)|| /* 외국인도 구단 집중 훈련을 한다(지시를 받아 놓고 빠지지 않게, 검수 11-06) */ /* 내년 합류 신인·대표팀 차출 중인 선수는 구단 집중 훈련을 받지 않는다(검수 11-06) */p.injOut>0||(p.mil&&p.mil.from<=G.day&&p.mil.until>G.day)||ovsAbroad(p))continue; /* 해외 연수 중이면 구단 훈련 없음 */
     const ti=trnI(p); { if(!p.trI||p.trI.y!==G.year)p.trI={y:G.year,s:0,n:0}; p.trI.s+=p.boy>G.day?0:TRNI[ti].g; p.trI.n++; } /* 훈련 불참(시위) 주는 훈련 효과 없음 */ /* 그 시즌 훈련한 주의 평균 강도 → 겨울 성장(develop). 모든 구단(사용자 11-13) */
@@ -45330,7 +45333,8 @@ function cmUserContest(c,prem,to){ if(!c||G.unemp||!G.coach)return ''; prem=CM_P
   const need=CM_PREM.find(x=>x>prem&&cmContest(c,tids,{[G.user]:cmPremSal(c,x)},RL).win===G.user); /* 같은 달 고정 편차라 미리 계산 가능: 얼마를 얹었으면 이겼는지 */
   const msg=`${c.name} 코치는 같은 날 제안한 ${tname(w)}을(를) 골랐습니다. ${why}. 우리 제안 연 ${money(mySal)}${prem?`(요구 연봉 +${Math.round(prem*100)}%)`:''} · ${tshort(w)} 연 ${money(c.sal)} 조건에서 코치가 본 선호 점수는 ${tshort(w)} ${Math.round(ot.s)} · 우리 ${Math.round(me.s)}였습니다.${need!=null?` 연봉을 ${Math.round(need*100)}% 얹었다면 우리를 골랐을 것입니다.`:prem<.3?' 연봉을 30%까지 얹어도 이기기 어려웠습니다.':''}`; addLog(msg); try{ wire('코치',`${tshort(w)}, ${CROLE[c.role].l}(으)로 ${c.name} 영입 · ${tshort(G.user)}과(와) 경쟁`,{tid:w}); }catch(e){} return msg; }
 /* 매달 1일: AI 구단 코치 영입. 비시즌에 활발하고, 리그 전체에서 한 달에 스타급(지도+육성 128 이상)은 두 명까지만 */
-function cmAiMonthly(){ if(!G.coach||!G.cmarket)return []; const m=dobj(G.day).m, off=m>=11||m<=2, xr=!WORLD_BUILD&&!!G.aiTruth; /* xr: cross-role offers (89e), off during world build so the new-game world is unchanged */ const moved=[]; let top=!WORLD_BUILD&&G.cmTaken?.m===G.year*100+m?G.cmTaken.top:0;
+function cmAiMonthly(){ if(CRP_MEMO)return cmAiMonthly0(); CRP_MEMO=new WeakMap(); try{ return cmAiMonthly0(); } finally{ CRP_MEMO=null; } } /* perf 12-07: role preferences are read once per coach for the whole pass (89e) */
+function cmAiMonthly0(){ if(!G.coach||!G.cmarket)return []; const m=dobj(G.day).m, off=m>=11||m<=2, xr=!WORLD_BUILD&&!!G.aiTruth; /* xr: cross-role offers (89e), off during world build so the new-game world is unchanged */ const moved=[]; let top=!WORLD_BUILD&&G.cmTaken?.m===G.year*100+m?G.cmTaken.top:0;
   try{ coachVacRound('코치진 공백 보강'); }catch(e){} /* 빈자리부터: AI와 (맡겼으면) 우리 구단이 같은 규칙으로(89c_coach_vacancy) */
   const ids=G.teams.map(t=>t.id).filter(id=>id!==ME()).sort(()=>R()-.5); /* 사임했으면 전 구단도 후임 단장이 채용(검수 11-09zw #20) */
   const took=new Set(); /* 한 달에 구단마다 한 명 */ for(let tid of ids){ const t=team(tid), C=G.coach[tid]; if(!C)continue; R(); if(took.has(tid)||(!WORLD_BUILD&&t.coachHireM===G.year*100+m))continue; /* 경쟁에서 이겨 이미 이번 달 영입을 마친 구단(난수 자리는 그대로) */ /* 예전 무작위(비시즌 55%·시즌 12%) 자리: 난수 순서만 지킨다. AI 판단 점검 #19: 비시즌에는 매달 시장을 보고, 시즌 중에는 빈자리이거나 확실히 나은(값 +16) 코치만 데려온다. 계약이 남은 코치를 바꾸면 잔여 연봉 절반을 내니(coachPaySev) 비시즌에도 +14 이상일 때만 */
@@ -45686,7 +45690,12 @@ function cRoleFit(c,r){ const a=cAb(c), D=CDOM[r]||['teach']; return avg(D.map(k
 /* 지도력·육성력 if he worked in role r (coachSync formula, no mutation) */
 function cRoleSkDv(c,r){ const a=cAb(c), D=CDOM[r]||['teach'], dom=avg(D.map(k=>a[k])); return {sk:Math.round(clamp(dom*.8+a.ana*.2,30,90)),dv:Math.round(clamp(dom*.5+a.yng*.5,30,90))}; }
 const cmValAs=(c,r)=>{ if(!c)return 80; if(r===c.role)return cmVal(c); const v=cRoleSkDv(c,r); return v.sk+v.dv; };
-function cRolePrefV(c,r){ if(!c||!CROLE[r])return -99; if(r===c.role)return 9; try{ if(staffProfile(c,'coach').pref===r)return 8; }catch(e){} /* his 희망 보직 (52_staff_profiles) is always liked */ const a=cAb(c); let best=-Infinity; for(const k of CKEYS)best=Math.max(best,cRoleFit(c,k));
+/* perf 12-07: during one AI monthly hiring pass (cmAiMonthly) the same coach/role pair is scored for every club; the value depends only on
+   the coach's id, role, 지도/육성 (sk/dv), attribute object and staff profile, so it is kept per coach while those stay the same */
+let CRP_MEMO=null;
+function cRolePrefV(c,r){ const M=CRP_MEMO; if(!M||!c||typeof c!=='object')return cRolePrefV0(c,r); let e=M.get(c); const k=c.id+'|'+c.role+'|'+c.sk+'|'+c.dv+'|'+r;
+  if(!e||e.ab!==c.ab||e.st!==c.staff){ e={ab:c.ab,st:c.staff,m:new Map()}; M.set(c,e); } if(e.m.has(k))return e.m.get(k); const v=cRolePrefV0(c,r); e.m.set(k,v); return v; }
+function cRolePrefV0(c,r){ if(!c||!CROLE[r])return -99; if(r===c.role)return 9; try{ if(staffProfile(c,'coach').pref===r)return 8; }catch(e){} /* his 희망 보직 (52_staff_profiles) is always liked */ const a=cAb(c); let best=-Infinity; for(const k of CKEYS)best=Math.max(best,cRoleFit(c,k));
   const g0=(CROLE[c.role]||{}).g||1, g1=CROLE[r].g; let v=cRoleFit(c,r)-best+hn('crp:'+r,String(c.id))*2.5;
   if(g1>g0)v-=5-((a.yng||50)-50)*.15; else if(g1<g0)v+=2; if(r==='hc'||r==='fh')v+=((a.com||50)-50)*.1;
   return v; }
@@ -73791,7 +73800,7 @@ const F6IMG={}, F6C=new Map(), F6B=new Map(); const F6WAIT='data:image/svg+xml,'
 /* 중계 화면은 render()로 다시 그려지지 않는다(renderSheet가 재생을 끊지 않으려고 열린 중계 DOM을 그대로 둔다). 그래서 시트가 늦게 오면 실루엣이 남았다(11-19).
    시트가 도착하면(여러 장은 faceImg의 30ms 묶음으로 한 번) 중계 화면의 얼굴 그림만 바꾼다: castFaceRefresh(23_match_dashboard.js) */
 function faceCastRefresh(){ try{ if(typeof castFaceRefresh==='function')castFaceRefresh(); }catch(e){} }
-function f6Retry(im){ im.onerror=()=>{ im._n=(im._n||0)+1; if(im._n<=3){ const base=im._src||(im._src=im.getAttribute('src')); setTimeout(()=>{ try{ im.src=!base||base.startsWith('data:')?base:base+(base.includes('?')?'&':'?')+'r='+im._n; }catch(e){} },1200*im._n); } else { im.bad=true; faceCastRefresh(); /* 중계 화면은 얼굴만 바꾸므로 재생 중에도 바로(대신 그릴 시트·그림 얼굴로) */ const redraw=()=>{ if(typeof CT!=='undefined'&&CT.run&&UI.cast){ setTimeout(redraw,1500); return; } /* 중계가 재생 중이면 끝난 뒤에 다시 그린다: 사진 한 장이 안 읽혔다고 화면 전체를 다시 그리면 재생 중인 장면이 끊겼다(11-13) */ try{ faceImageRefresh(); }catch(e){} }; redraw(); } }; return im; }
+function f6Retry(im){ im.onerror=()=>{ im._n=(im._n||0)+1; if(im._n<=3){ const base=im._src||(im._src=im.getAttribute('src')); setTimeout(()=>{ try{ im.src=!base||base.startsWith('data:')?base:base+(base.includes('?')?'&':'?')+'r='+im._n; }catch(e){} },1200*im._n); } else { im.bad=true; faceCastRefresh(); /* 중계 화면은 얼굴만 바꾸므로 재생 중에도 바로(대신 그릴 시트·그림 얼굴로) */ const redraw=()=>{ if(typeof CT!=='undefined'&&CT.run&&UI.cast){ setTimeout(redraw,1500); return; } /* 중계가 재생 중이면 끝난 뒤에 다시 그린다: 사진 한 장이 안 읽혔다고 화면 전체를 다시 그리면 재생 중인 장면이 끊겼다(11-13) */ try{ faceRefreshSoon(); }catch(e){} }; redraw(); } }; return im; }
 function face6Pool(p){ return FACE6.ids.map((x,i)=>i).filter(i=>{ const x=FACE6.ids[i]; if(x.x)return false; /* x: 새 배정에서 뺀 얼굴(v18 흰 배경 4명, tools/gen-faces-v18.py SKIP) */ if(!p.foreign)return !x.f; if(!x.f)return false; const asia=/Japanese|Taiwanese|Filipino|Australian/.test(x.e); /* 아시아쿼터: 아시아 국가·호주(v13 필리핀·호주 포함) */ return p.foreign==='아시아'?asia:!asia; }); }
 /* 모든 구단 선수(사용자 11-05): 얼굴 100명을 구단마다 겹치지 않게 나눠 쓴다(리그 전체에서는 같은 얼굴이 여러 구단에 있을 수 있음). G.f6 선수→칸, G.f6r '구단:칸'→선수 */
 /* 얼굴 재사용 쉬는 기간(사용자 11-17): 은퇴하거나 KBO를 떠난 선수의 얼굴(구단:칸)은 그 구단 새 선수에게 20시즌 동안 주지 않는다.
@@ -74091,12 +74100,17 @@ function faceImageRefresh(){
   try{
     const rosterList=UI.tab==='roster'&&!UI.person; /* Preserve bound row controls while a player thumbnail arrives. */
     if(UI.sheet==null&&(UI.tab==='staff'||rosterList||document.querySelector('#app .st-list,#app [data-roster-mode="entry"]')))faceViewRefresh();
-    else{render();if(typeof renderSheet==='function'&&UI.sheet!=null)renderSheet();}
+    else render(); /* perf 12-07: render() already redraws an open sheet (render0 -> renderSheet); the second renderSheet here drew it twice */
   }catch(e){}
   faceCastRefresh();
 }
+/* perf 12-07: face sheets arrive one by one over the network (and an offline copy fails each one after its retries). Each arrival redrew the whole
+   screen (0.2~1s on big screens), several times right after a page opened. Arrivals are now batched: one redraw 150ms after the last one, and at
+   least every 600ms during a long burst so faces still fill in */
+let _faceRfT=0,_faceRfFirst=0;
+function faceRefreshSoon(){ const now=Date.now(); if(!_faceRfFirst)_faceRfFirst=now; clearTimeout(_faceRfT); _faceRfT=setTimeout(()=>{ _faceRfT=0; _faceRfFirst=0; faceImageRefresh(); },Math.max(0,Math.min(150,_faceRfFirst+600-now))); }
 function faceImg(k,src,o){ if(F6IMG[k])return F6IMG[k]; if(!src)return null; const im=new Image(); F6IMG[k]=im; f6Retry(im); if(o&&o.f6)im.f6=true; if(o&&o.pitch){ im.pitch=o.pitch; im.off=8; }
-  im.onload=()=>{ im.ok=true; clearTimeout(faceImg.t); faceImg.t=setTimeout(faceImageRefresh,30); }; im.src=src; return im; }
+  im.onload=()=>{ im.ok=true; faceRefreshSoon(); }; im.src=src; return im; }
 /* Existing 256px staff photographs, fetched per person only for a large portrait.
    The assigned face and the lightweight list image keep their original identity. */
 function staffPhotoHdPath(a){

@@ -178,12 +178,12 @@ function ovrOpportunityActive(e){const w=e?.kop;return !!(w&&w.start<=G.day&&G.d
 /* A ready minor leaguer with a clear five-point MLB upgrade is held for that
    route; otherwise the existing affiliate starter/depth can block promotion.
    Clubs know their own tools. The public UI exposes the depth, not exact grades. */
-function ovrPromotionBlocked(e){if(e?.lg!=='AAA')return false;const role=ovrRole(e),L=ovrLineupPeople('MLB',e.c).filter(p=>ovrRole(p)===role).sort((a,b)=>wpsOvr(b)-wpsOvr(a)||a.i-b.i);if(!L.length)return false;const cutoff=L[Math.min(L.length-1,role==='SP'?4:role==='RP'?7:0)];return wpsOvr(e)<wpsOvr(cutoff)+5;}
+function ovrPromotionBlocked(e,memo){if(e?.lg!=='AAA')return false;const role=ovrRole(e),mc=memo&&(memo.get(e.c)||memo.set(e.c,new Map()).get(e.c));let L=mc&&mc.get(role);if(!L){L=ovrLineupPeople('MLB',e.c).filter(p=>ovrRole(p)===role).sort((a,b)=>wpsOvr(b)-wpsOvr(a)||a.i-b.i);if(mc)mc.set(role,L);} /* perf 12-07: memo (one weekly read-only pass) keeps each MLB club's sorted depth instead of rescanning every overseas player per AAA player */if(!L.length)return false;const cutoff=L[Math.min(L.length-1,role==='SP'?4:role==='RP'?7:0)];return wpsOvr(e)<wpsOvr(cutoff)+5;}
 function ovrOpportunityWeek(){
   const S=G?.ovr;if(WORLD_BUILD||!S)return 0;const week=G.year+':'+Math.floor(G.day/7);if(S.opWeek===week)return 0;S.opWeek=week;
-  const clubs=new Map();
+  const clubs=new Map(),depthMemo=new Map();
   for(const e of [...(G.wps?.L||[]),...ovrAll()]){
-    if(e.lg!=='AAA'||e.a<26||e.fa||!e.ct||e.ct.y<=0||ovqRosterContractWhy(e)||!ovrPromotionBlocked(e)||ovrOpportunityActive(e)||e.kop&&G.day<(e.kop.next??e.kop.end+56))continue;
+    if(e.lg!=='AAA'||e.a<26||e.fa||!e.ct||e.ct.y<=0||ovqRosterContractWhy(e)||!ovrPromotionBlocked(e,depthMemo)||ovrOpportunityActive(e)||e.kop&&G.day<(e.kop.next??e.kop.end+56))continue;
     const k=e.c+':'+(e.P?'P':'B');if(!clubs.has(k))clubs.set(k,[]);clubs.get(k).push(e);
   }
   let n=0;
