@@ -16601,6 +16601,30 @@ T('[12-06p 계투 전환] 32세 65 상위 3선발과 30세 미만, 체력 좋은
   const t=G.teams.find(x=>x.id!==tid), A=playersOf(t.id).filter(q=>q.isP&&!q.foreign&&healthy(q)&&!q.ys&&!q.prospect&&!(q.joinY>G.year)); ok(A.length>=9,'AI 준비');
   const a=A[0]; A.slice(1).forEach((q,i)=>{ if(i<7){ S.setP(q,62,62,60); q.role='SP'; } else { S.setP(q,40,40,20); q.role='RP'; } }); a.age=33; a.role='SP'; S.setP(a,51,51,40); delete a.roleProm; delete a.rpVc;
   const per0=period; try{ period=()=>'pre'; rpVetWeek(); } finally{ period=per0; } ok(rpPlanOf(t.id,a)==='rp'&&a.role==='RP','AI 구단도 전환'); });
+const ev1207=()=>{ fresh(); popInit(); G.pop.c['포항'].fan=.45; G.pop.c['포항'].st=.9; expPropose(); const E=G.exp; E.y0=G.year-1; G.day=dnum(G.year,6,16); for(const t of G.teams)t.cash=5000; return E; };
+T('[12-07 창단 표결] 6월 16일 우리 구단에 찬성·반대·기권을 묻고(기본 기권, 진행 멈춤), 난수를 쓰지 않으며 두 번 묻지 않는다',()=>{ const E=ev1207(); ok(E.stage==='talk','준비 실패 '+E.stage);
+  G.day=dnum(G.year,6,15); expDaily(G.day); ok(!G.evs.some(e=>e.k==='expV'),'6월 15일에 물음');
+  const r0=__rngCalls(); G.day=dnum(G.year,6,16); expDaily(G.day); const L=G.evs.filter(e=>e.k==='expV'&&!e.done); ok(L.length===1,'안내 '+L.length); const e=L[0];
+  ok(e.opts.map(o=>o.l).join()==='찬성,반대,기권'&&e.def===2&&e.exp===dnum(G.year,6,29),'선택지/기본/기한 '+JSON.stringify(e.opts)+e.def+' '+e.exp);
+  ok(EV_KEY.has('expV')&&EV_GM.has('expV'),'비서 위임·진행 멈춤 대상 아님'); ok(__rngCalls()===r0,'주 난수 사용 '+(__rngCalls()-r0));
+  G.day++; expDaily(G.day); ok(G.evs.filter(e=>e.k==='expV').length===1,'두 번 물음');
+  evPick(e.id,1); ok(E.uv==='n'&&E.uvT===G.user,'반대 저장 '+E.uv);
+  if(typeof expNextTxt==='function')ok(expNextTxt().includes('우리 구단 반대 예정'),'도시·시장 줄 '+expNextTxt());
+  G.unemp=true; const E2=ev1207(); G.unemp=true; expDaily(G.day); ok(!G.evs.some(e=>e.k==='expV'),'무직인데 물음'); });
+T('[12-07 창단 표결] 6월 30일 우리 구단은 고른 표를 쓰고, 구단마다 주 난수 한 번은 그대로(우리 몫은 버림), AI 표는 바뀌지 않는다',()=>{ const run=uv=>{ const E=ev1207(); G.news=[]; if(uv!==undefined){ E.ask=G.user; E.uv=uv; E.uvT=G.user; } else { G.unemp=true; }
+    __seed(777); expDaily(dnum(G.year,6,30)); return {V:{...E.votes},n:__rngCalls(),E,txt:G.news.map(x=>x.t+' '+x.b).join(' | ')}; };
+  const N=(fresh(),G.teams.length), Y=run('y'), No=run('n'), A=run(null), U=run(undefined);
+  ok(Y.n===N&&No.n===N&&A.n===N&&U.n===N,'주 난수 횟수 '+[Y.n,No.n,A.n,U.n]+' / '+N);
+  ok(Y.V.yes===No.V.yes+1&&No.V.no===Y.V.no+1&&A.V.yes===No.V.yes&&A.V.abs===1&&A.V.no===Y.V.no,'우리 표 반영 '+JSON.stringify([Y.V,No.V,A.V]));
+  ok(Y.V.u==='y'&&No.V.u==='n'&&A.V.u==='a'&&U.V.u===undefined&&U.V.abs===0,'표 기록 '+JSON.stringify([Y.V,No.V,A.V,U.V]));
+  ok(U.V.yes+U.V.no===N,'무직이면 전 구단 추첨 '+JSON.stringify(U.V));
+  ok(No.txt.includes('은 반대표를 던졌습니다')&&No.txt.includes('찬성 '+No.V.yes+' · 반대 '+No.V.no),'결과 기사 '+No.txt);
+  ok(A.txt.includes('기권 1')&&A.txt.includes('기권했습니다'),'기권 기사 '+A.txt); ok(!U.txt.includes('우리 구단'),'무직인데 우리 표 '+U.txt);
+  if(typeof expNextTxt==='function'){ const E=No.E; const t=expNextTxt(); ok(t.includes('우리 구단 반대')&&t.includes('찬성 '+No.V.yes),'도시·시장 줄 '+t); } });
+T('[12-07 창단 표결] 답하지 않으면 기권으로 처리되고, 새 창단 추진은 지난 표를 지운다. 저장 왕복',()=>{ const E=ev1207(); expDaily(G.day); const e=G.evs.find(x=>x.k==='expV'&&!x.done); ok(e,'준비 실패');
+  expDaily(dnum(G.year,6,30)); ok(e.done&&E.votes.u==='a'&&E.votes.abs===1,'미응답 '+JSON.stringify(E.votes));
+  const L=JSON.parse(JSON.stringify(G)); ok(JSON.stringify(L.exp)===JSON.stringify(G.exp),'저장 왕복');
+  E.stage='idle'; E.uv='y'; E.uvT=G.user; E.ask=G.user; expPropose(); ok(G.exp.uv===undefined&&G.exp.uvT===undefined&&G.exp.ask===undefined,'지난 표가 남음 '+JSON.stringify(G.exp)); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

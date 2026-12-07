@@ -47067,6 +47067,7 @@ function popClubJoined(city){ const P=typeof G!=='undefined'&&G&&G.pop; if(P&&P.
    1) 추진: 게임을 시작한 지 10년째(2026년 시작이면 2036년)부터 해마다 12월 20일, 도시·시장 모형(88c_city_pop)에서 창단 후보 점수가 기준(POP_TH)을 넘는 도시가 있으면 협회가 추진한다(마지막 확장 뒤 6년은 쉼, 최대 EXP_MAX구단).
       owner 12-04: the old 10% roll is replaced by the model; its R() call is still made (only while < 12 clubs, as before) so the main RNG stream is unchanged. Proposal randomness (nick) uses withRng.
    2) 표결: 다음 해 6월 30일 구단 표결. 리그가 건강할수록(구단 평균 현금) 통과가 쉽다. 부결되면 3년 뒤 다시.
+      12-07 (cafe: waited 30 years for club 12 without a say): 6월 16일 사용자 구단에 찬성·반대·기권을 묻는다(expAsk, 상한 표결 cmtAsk와 같은 틀). 답하면 그 표를 쓰고, 답이 없으면 기권. 무직이거나 묻지 못한 해는 예전처럼 추첨.
    3) 창단 단장: 승인 직후 명성이 높은(60 이상) 단장이거나 야인이면 창단 단장 제안이 온다.
    4) 특별지명(11월 20일): 기존 구단은 국내 선수 20명을 보호하고, 신생 구단은 구단마다 보호 밖 1명을 지명한다(구단마다 보상금 10억). 나머지는 신인·독립리그 선수로 채운다.
    5) 다음 시즌 1군 진입. 일정은 구단 수에 맞게(11구단 140경기, 12구단 132경기). 첫 신인 드래프트는 1라운드 첫 순번 */
@@ -47096,18 +47097,36 @@ function expStatus(){ const E=(typeof G!=='undefined'&&G&&G.exp)||{}, s0=(G.star
 function expDaily(day){ const E=expInit(); const o=dobj(day);
   if(o.m===12&&o.d===31)try{ expFBonusEnd(); }catch(e){}
   if(o.m===12&&o.d===20&&E.stage==='idle'&&G.year>=(G.startY||2026)+10&&!(E.cool&&G.year<E.cool)&&!(E.last&&G.year-E.last<6)){ if(G.teams.length<12)R(); /* legacy 10% roll: value unused, call kept for main-RNG parity */ if(G.teams.length<EXP_MAX){ const c=popExpPick(false); if(c)expPropose(c); } } /* 사용자 11-11: 2030년보다 한참 뒤에. 게임 시작 10년째부터 해마다 검토(owner 12-04: 도시 모형 점수) */
+  if(o.m===6&&o.d>=16&&o.d<30&&E.stage==='talk'&&E.y0<G.year)try{ expAsk(); }catch(e){} /* 12-07: ballot asked from 6-16; a GM hired before 6-30 still gets it (like cmtAsk) */
   if(o.m===6&&o.d===30&&E.stage==='talk'&&E.y0<G.year)expVote();
   if(o.m===11&&o.d===20&&E.stage==='approved'&&E.ay===G.year)expDraft(); }
 function expPropose(cand){ const E=expInit(); const P=cand||popExpPick(true); if(!P)return; const ci=CI_CITY.find(x=>x.city===P.city); const c={city:P.city,region:P.region||(ci&&ci.region)||popReg(P.city),market:ci?ci.market:popMktOf(P.city)}; /* market constant: CI_CITY's, else the model value for a one-club city */
   const used=new Set(G.teams.map(t=>t.nick)); const nick=withRng(rngHash('expNick',G.year,c.city),()=>pick(EXP_NICK.filter(n=>!used.has(n))))||'뉴스타즈'; const par=(typeof ownershipParent==='function'?ownershipParent({id:G.teams.length,indie:false},7).name:'새 기업');
-  for(const k of ['userGm','gmAsk','gmBack','votes','comp','ay'])delete E[k]; /* 지난 창단의 단장 수락·표결이 다음 창단으로 넘어가지 않게(검수 11-17 #158) */
+  for(const k of ['userGm','gmAsk','gmBack','votes','comp','ay','uv','uvT','ask'])delete E[k]; /* 지난 창단의 단장 수락·표결이 다음 창단으로 넘어가지 않게(검수 11-17 #158) */
   Object.assign(E,{stage:'talk',y0:G.year,city:c.city,region:c.region,market:c.market,nick,parent:par,score:P.score});
   news('리그',`${ASSOC.s}, ${G.teams.length+1}번째 구단 창단 추진`,`${par}이(가) ${c.city}를 연고로 하는 신생 구단 창단을 신청했습니다.${(()=>{ const q=popCity(c.city); return q?` ${c.city}는 인구 약 ${Math.round(q.pop)}만 명, 야구 팬 ${Math.round(q.fan*100)}%(협회 창단 후보 점수 상위 도시).`:''; })()} 내년 6월 30일 구단 표결로 승인 여부를 정합니다.`,2,{});
   if(!G.unemp)mail(ASSOC.s,`${G.teams.length+1}번째 구단 창단 추진 안내`,`${c.city} 연고, ${par} 운영 예정. 승인되면 그해 11월 특별지명(구단마다 보호 20명 밖 1명, 보상금 10억)을 거쳐 다음 시즌 1군에 들어옵니다.`,{kind:'리그'}); }
-function expVote(){ const E=expInit(); const cashOk=avg(G.teams.map(t=>t.cash||0))>-500; const yes=G.teams.filter(t=>R()<(cashOk?.72:.45)+(t.market<1?.05:-.05)).length, need=Math.ceil(G.teams.length*2/3);
-  E.votes={yes,no:G.teams.length-yes,need};
-  if(yes<need){ E.stage='idle'; E.cool=G.year+3; E.hist.push({y:G.year,city:E.city,ok:false}); news('리그',`${E.city} 신생 구단 창단안 부결`,`찬성 ${yes} · 반대 ${G.teams.length-yes}(필요 ${need}). ${E.cool}년 이후 다시 논의할 수 있습니다.`,1,{}); return; }
-  E.stage='approved'; E.ay=G.year; news('리그',`${tfull(E)}, ${G.teams.length+1}번째 구단 창단 승인`,`찬성 ${yes} · 반대 ${G.teams.length-yes}. 11월 20일 특별지명을 거쳐 ${G.year+1}시즌 1군에 들어옵니다.`,2,{});
+/* 12-07 user ballot. State on G.exp: ask (user tid asked), uv ('y'|'n'|null abstain), uvT (user tid that answered). RNG-free. */
+const EXP_UV={y:'찬성',n:'반대'}; const expUvTxt=v=>EXP_UV[v]||'기권';
+function expAsk(){ const E=expInit(); if(E.stage!=='talk'||!(E.y0<G.year)||!asEmp()||E.uvT===G.user||E.ask===G.user||G.day>=dnum(G.year,6,30))return; E.ask=G.user;
+  const N=G.teams.length, need=Math.ceil(N*2/3), cashOk=avg(G.teams.map(t=>t.cash||0))>-500;
+  const sit=`${E.parent}이(가) 신청한 ${E.city} 연고 ${N+1}번째 구단 창단안을 6월 30일 구단 표결에 올립니다. 구단마다 한 표이고, ${N}개 구단 중 ${need}곳(3분의 2) 이상이 찬성해야 승인됩니다. 기권은 찬성으로 세지 않습니다.
+승인되면 11월 20일 특별지명에서 보호선수 20명 밖 1명을 내주고 보상금 10억을 받으며, 다음 시즌부터 구단 수에 맞춰 일정이 바뀝니다. 부결되면 3년 뒤(${G.year+3}년)에야 다시 논의할 수 있습니다.
+리그 구단 평균 현금은 ${cashOk?'여유가 있어 찬성 분위기입니다':'빠듯해 반대 목소리가 큽니다'}.`;
+  evNew('expV',`${E.city} 신생 구단 창단안 표결`,sit,[{l:'찬성',fx:`${E.city} 구단 창단에 찬성표를 던집니다.`},{l:'반대',fx:'창단에 반대표를 던집니다.'},{l:'기권',fx:'표를 던지지 않습니다(찬성으로 세지 않음).'}],
+    {from:ASSOC.s,exp:Math.max(1,dnum(G.year,6,29)-G.day),def:2}); }
+EVH.expV={ pick(e,i){ const E=expInit(); if(E.stage!=='talk')return ''; E.uv=i===0?'y':i===1?'n':null; E.uvT=G.user; return E.uv?`6월 30일 창단 표결에서 ${E.city} 구단 창단에 ${expUvTxt(E.uv)}표를 던집니다.`:'이번 창단 표결은 기권합니다.'; } };
+EV_KEY.add('expV'); EV_GM.add('expV'); /* 구단 표결: 비서에게 넘기지 않고 진행을 멈춘다(상한 표결과 같이) */
+function expVote(){ const E=expInit(); const cashOk=avg(G.teams.map(t=>t.cash||0))>-500;
+  if(asEmp()&&E.ask===G.user&&E.uvT!==G.user)for(const e of G.evs||[])if(e.k==='expV'&&!e.done)try{ evPick(e.id,e.def,true); }catch(err){} /* unanswered by vote day = abstain (event default) */
+  const me=asEmp()&&E.uvT===G.user?G.user:null; let yes=0,no=0,abs=0;
+  for(const t of G.teams){ const r=R(); /* one main draw per club as before; the user's is discarded when they voted */
+    const v=t.id===me?E.uv:(r<(cashOk?.72:.45)+(t.market<1?.05:-.05)?'y':'n'); if(v==='y')yes++; else if(v==='n')no++; else abs++; }
+  const need=Math.ceil(G.teams.length*2/3);
+  E.votes={yes,no,abs,need,...(me!=null?{u:E.uv||'a',ut:me}:{})};
+  const tally=`찬성 ${yes} · 반대 ${no}${abs?` · 기권 ${abs}`:''}`, mine=me!=null?` 우리 구단(${tshort(me)})은 ${expUvTxt(E.uv)}${E.uv?'표를 던졌습니다':'했습니다'}.`:'';
+  if(yes<need){ E.stage='idle'; E.cool=G.year+3; E.hist.push({y:G.year,city:E.city,ok:false,yes,need}); news('리그',`${E.city} 신생 구단 창단안 부결`,`${tally}(필요 ${need}).${mine} ${E.cool}년 이후 다시 논의할 수 있습니다.`,1,{}); return; }
+  E.stage='approved'; E.ay=G.year; news('리그',`${tfull(E)}, ${G.teams.length+1}번째 구단 창단 승인`,`${tally}(필요 ${need}).${mine} 11월 20일 특별지명을 거쳐 ${G.year+1}시즌 1군에 들어옵니다.`,2,{});
   expGmOffer(); }
 function expGmOffer(){ const E=expInit(); if(G.gameOver||!(G.unemp||(G.rep??50)>=60))return; E.gmAsk=G.year; if(hsNoPro()){ E.userGm=false; return; } /* 12-06h: 'no pro offers' = the default decline, without the event */
   evNew('expGm',`신생 구단 ${tfull(E)}의 창단 단장 제안`,`${E.parent}: "새 구단의 첫 단장을 맡아 주십시오. 특별지명부터 코칭스태프 구성까지 처음부터 함께 만들고 싶습니다."`,[{l:'창단 단장 수락',fx:`11월 20일 특별지명 때 ${tfull(E)} 단장으로 옮깁니다. 지금 구단은 그때 떠납니다. 그 전에는 수락을 취소할 수 있고, 11월 20일 부임 뒤에는 되돌릴 수 없습니다.`},{l:'정중히 거절',fx:'지금 자리에 남습니다.'}],{def:1,exp:30,data:{},from:E.parent}); }
@@ -66040,13 +66059,15 @@ function popArrow(d){ return d>=.5?'<i class="good">▲</i>':d<=-.5?'<i class="b
 /* club page line: "울산 인구 108만▼ · 야구 팬 27%" (short: without the city; ▲▼ = last 10 seasons) */
 function popClubTxt(tid,short){ const t=team(tid), T=t&&popTrend(t.city); return T?`${short?'':esc(t.city)+' '}인구 ${Math.round(T.pop)}만${T.yrs?popArrow(T.dp):''} · 야구 팬 ${Math.round(T.fan*100)}%${T.yrs?popArrow(T.df):''}`:''; }
 function expNextTxt(){ const E=G.exp||{};
-  if(E.stage==='talk')return `${esc(E.city)} 창단안 ${E.y0+1}년 6월 30일 구단 표결`; if(E.stage==='approved')return `${esc(E.city)} 창단 승인 · ${E.ay+1}시즌 1군 진입`;
+  const uvT=V=>V&&V.ut!=null?` · 우리 구단 ${expUvTxt(V.u==='a'?null:V.u)}`:'', tal=V=>V?` (찬성 ${V.yes}${V.no!=null?` · 반대 ${V.no}`:''}${V.abs?` · 기권 ${V.abs}`:''}, 필요 ${V.need}${uvT(V)})`:''; /* 12-07: our ballot + tally */
+  if(E.stage==='talk')return `${esc(E.city)} 창단안 ${E.y0+1}년 6월 30일 구단 표결`+(!G.unemp&&E.uvT===G.user?` · 우리 구단 ${expUvTxt(E.uv)} 예정`:!G.unemp&&E.ask===G.user?' · <b class="warn">우리 구단 표 미정(6월 29일까지, 정하지 않으면 기권)</b>':!G.unemp?' · 6월 16일 우리 구단 표결 안내':'');
+  if(E.stage==='approved')return `${esc(E.city)} 창단 승인${tal(E.votes)} · ${E.ay+1}시즌 1군 진입`;
   if(G.teams.length>=EXP_MAX)return `최대 ${EXP_MAX}구단이라 더 늘리지 않습니다`;
   /* 12-06c: name what is still unmet. The old line only moved the date a year on (a past 12-20 stayed shown until New Year) and never said that no city reached the bar */
   const S=expStatus(), b=S.best, V=S.lastVote&&E.votes&&S.lastVote.city===E.city?E.votes:null;
   return `다음 검토 ${S.y}년 12월 20일${S.wait.length?` (${esc(S.wait.join(', '))})`:''}`
     +(S.below?` · <b class="warn">기준 ${POP_TH}점을 넘는 도시가 없어 그때도 추진되지 않습니다${b?`(1위 ${esc(b.city)} ${b.score.toFixed(1)}점)`:''}</b>`:b?` · 지금이면 ${esc(b.city)} 추진(${b.score.toFixed(1)}점) → 다음 해 6월 30일 구단 표결(3분의 2 찬성)`:'')
-    +(S.lastVote?` · ${S.lastVote.y}년 ${esc(S.lastVote.city)} 창단안 부결${V?`(찬성 ${V.yes}, 필요 ${V.need})`:''}`:''); }
+    +(S.lastVote?` · ${S.lastVote.y}년 ${esc(S.lastVote.city)} 창단안 부결${tal(V)}`:''); }
 function cityView(){ const P=popGet(), L0=popExpScores(), S={}; for(const x of L0)S[x.city]=x;
   const tip=hiI(`창단 후보 점수 = 야구 팬 수(인구 × 야구 팬 비율, 만 명) × 구장 여건 × 권역 여유(그 권역 팬을 구단 수+1로 나눈 몫. 같은 권역에 구단이 많을수록 낮습니다).\n게임을 시작하고 10년째부터 해마다 12월 20일, 기준 ${POP_TH}점을 넘는 도시 가운데 점수가 가장 높은 곳을 협회가 창단 후보로 올리고, 다음 해 6월 30일 구단 표결로 정합니다(최대 ${EXP_MAX}구단, 창단 뒤 6년·부결 뒤 3년은 쉼).\n인구는 해마다 조금씩 바뀝니다(전국 고령화·감소, 수도권 신도시 성장, 지방 감소). 야구 팬 비율은 지역 구단의 성적·우승·새 구장에 따라 움직입니다.\n구단 시장 규모(관중·광고·후원 수입)는 원래 값에 이 모형을 조금씩 섞습니다: 첫해 10%, 해마다 1%p씩. ▲▼는 최근 10년 변화입니다.`);
   const rows=POP_REG.map(r=>{ const L=Object.keys(P.c).filter(n=>P.c[n].r===r).sort((a,b)=>P.c[b].pop-P.c[a].pop); if(!L.length)return '';
