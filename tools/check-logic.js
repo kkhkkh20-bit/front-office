@@ -16997,6 +16997,13 @@ T('[12-08 국대 불펜] 대표팀 투수 11명 중 선발형(isSP)은 7명까�
   const rpPool=ntPool().filter(p=>p.isP&&!isSP(p)).length;
   ok(P.length===11,'[12-08 국대 불펜] 투수 11명: '+P.length); ok(sp<=7||rpPool<4,'[12-08 국대 불펜] 선발형 7명 이하: '+sp); ok(rp>=Math.min(4,rpPool),'[12-08 국대 불펜] 불펜형 4명 이상: '+rp+' (후보 '+rpPool+')');
   const pen=ntPool().filter(p=>p.isP&&!isSP(p)).sort((a,b)=>ovr(b)-ovr(a))[0]; ok(!pen||sq.some(x=>x.id===pen.id)||ovr(pen)<55,'[12-08 국대 불펜] 최고 불펜형 투수가 명단에 든다'); });
+T('[12-08 창단 3년 기록] (카페 12-08) 저장 이전 시즌(만들어 둔 기록)도 3년 삼진%·볼넷%와 3년 WAR 합계에 들어간다: 삼진%가 1년치 타자 수로 나뉘어 60~70%가 되거나, 3년 WAR가 지난해와 같지 않다',()=>{ fresh(); const y=G.year-1;
+  const P=Object.values(G.players).filter(p=>p.isP&&p.team!=null&&!p.foreign).map(p=>({p,t:fdThree(p,y)})).filter(x=>x.t&&x.t.ys===3&&x.t.outs>=300);
+  ok(P.length>=5,'준비: 3년 1군 기록 투수 부족 '+P.length); const ks=P.map(x=>fdDetail(x.p,y).k); ok(Math.max(...ks)<45,'3년 삼진%가 너무 높음(타자 수 누락): '+Math.max(...ks).toFixed(1));
+  const B=Object.values(G.players).filter(p=>!p.isP&&p.team!=null&&!p.foreign).filter(p=>{ const T=fdThree(p,y); return T&&T.ys===3&&T.pa>=900; });
+  ok(B.length>=5,'준비: 3년 1군 기록 타자 부족 '+B.length); const same=B.filter(p=>{ const a=fdStatLine(p,y), b=fdStatLine3(p,y); return a&&b&&Math.abs(a.war-b.war)<1e-9; });
+  ok(same.length===0,'3년 WAR 합계가 지난해 WAR와 같음: '+same.slice(0,3).map(p=>p.name).join(','));
+  const wsum=B.slice(0,20).map(p=>fdStatLine3(p,y).war-fdStatLine(p,y).war); ok(wsum.every(w=>w>-12&&w<20),'이전 2년 WAR 범위 이상: '+wsum.map(w=>w.toFixed(1)).join(',')); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
