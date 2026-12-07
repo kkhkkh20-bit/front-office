@@ -16,7 +16,7 @@ function cupPayRef(tid){ const by=new Map(G.teams.filter(t=>t.id!==tid&&!t.indie
   const T=[...by.values()].filter(L=>L.length).map(L=>L.sort((a,b)=>b-a).slice(0,26).reduce((a,b)=>a+b,0)); return T.length?Math.round(T.reduce((a,b)=>a+b,0)/T.length):0; }
 /* 지금 우리 1군으로 엔트리. o: {name(팀명), cup(대회 id)} */
 function cupEntryNow(o){ o=o||{}; const tid=o.tid??G.user, t=team(tid); if(!t)return null;
-  const d=depth(tid,5), act=actOf(tid); /* Cup keeps its existing five-starter deck contract independently of the club policy. */ const posOf={}; for(const k in d.ln)posOf[d.ln[k].id]=k;
+  const d=typeof gpNatRun==='function'?gpNatRun(()=>depth(tid,5)):depth(tid,5), act=actOf(tid); /* 12-06g: cup/ladder decks never carry the league game plan */ /* Cup keeps its existing five-starter deck contract independently of the club policy. */ const posOf={}; for(const k in d.ln)posOf[d.ln[k].id]=k;
   const order=orderList(ORDER.filter(k=>d.ln[k]).map(k=>d.ln[k]),tid);
   /* 1군: 엔트리 제도가 켜진 시즌에는 등록 선수 전부(다친 선수 포함), 비시즌에는 감독 뎁스의 주전 9 + 벤치 5 + 선발 5 + 불펜 7 */
   const seen=new Set(), P=[]; for(const p of [...order,...d.bench,...d.sp,...d.pen,...(entryOn()?act.filter(q=>!healthy(q)):[])])if(!seen.has(p.id)){ seen.add(p.id); P.push(cupPSnap(p)); }
