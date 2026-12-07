@@ -96,7 +96,7 @@ function fdView(){ const F=G.fd; const pk=F.picks[F.cur]; const pre=F.open===fal
       c('dk','삼진%',x=>D(x)?D(x).k:-1,x=>td(D(x)?pc(D(x).k):'-'),'상대 타자 중 삼진 비율(3년)'),
       c('db','볼넷%',x=>D(x)?-D(x).bb:-99,x=>td(D(x)?pc(D(x).bb):'-'),'볼넷 비율(3년)'),
       c('dh','피홈런/9',x=>D(x)?-D(x).hr9:-99,x=>td(D(x)?n2(D(x).hr9):'-'),'9이닝당 피홈런(3년)'),
-      c('df','FIP',x=>D(x)?-D(x).fip:-99,x=>td(D(x)?n2(D(x).fip):'-'),'수비·운을 뺀 실점 지표(3년). 낮을수록 좋음'),
+      c('df','FIP',x=>D(x)?.fip==null?-99:-D(x).fip,x=>td(D(x)?n2(D(x).fip):'-'),'수비·운을 뺀 실점 지표(3년). 낮을수록 좋음'),
       c('dg','ERA−FIP',x=>D(x)&&D(x).gap!=null?D(x).gap:0,x=>{ const g=D(x)&&D(x).gap; return td(g==null?'-':`${g>0?'+':''}${n2(g)}`,g==null?'':g<=-.6?'lk':g>=.6?'ul':''); },`${ly} ERA에서 FIP를 뺀 값. −면 평균자책점이 FIP 기대보다 낮았고 +면 높았음. 수비·타구 결과 영향을 함께 확인`),
       ...(dOK?[c('dwh','헛스윙%',x=>trackOf(x.p).whiff,x=>td(pc(trackOf(x.p).whiff)),'트래킹 측정(지난해)'),c('dcsw','CSW%',x=>trackOf(x.p).csw,x=>td(pc(trackOf(x.p).csw)),'루킹+헛스윙 스트라이크 비율'),c('drpm','회전수',x=>trackOf(x.p).rpm,x=>td(trackOf(x.p).rpm),'직구 회전수')]:[]),
       c('dop','데이터팀 의견',x=>0,x=>`<td class="op">${esc(fdDataLine(x.p,ly))}</td>`)]

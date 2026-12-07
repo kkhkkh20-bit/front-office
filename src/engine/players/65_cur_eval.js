@@ -32,7 +32,7 @@ function potBaseSet(p,force){ if(force||!p.potBase||p.potBase.y!==G.year)p.potBa
 function potBaseAll(force){ if(!G||!G.players)return; for(const p of Object.values(G.players))if(p&&p.team!=null&&!p.prospect&&p.pot!=null)potBaseSet(p,force); }
 function potBandCap(v,special){ if(v<=POT_UP.bands[0][0])return special?POT_UP.sp:POT_UP.bands[0][1]; for(const [hi,c] of POT_UP.bands)if(v<=hi)return c; return 0; }
 /* 지표: kind 'per'(운에 덜 흔들리는 지표, 실제 계산에 씀) | 'res'(결과 지표 OPS·평균자책점, 비교 측정용). [값, 방향] */
-function potVals(h,isP,kind){ if(isP){ const o=h.outs||0; if(!o)return null; if(kind==='res')return [[h.er*27/o,-1]]; return [[(13*(h.hr||0)+3*((h.bb||0)+(h.hbp||0))-2*(h.so||0))*3/o+3.2,-1],[((h.so||0)-(h.bb||0))*27/o,1]]; }
+function potVals(h,isP,kind){ if(isP){ const o=h.outs||0; if(!o)return null; if(kind==='res')return [[h.er*27/o,-1]]; const f=WORLD_BUILD?fipEvents(h)*3/o+3.2:fipOf(h); if(f==null)return null; /* The development model also counts hit batters in its contact-independent performance input. */ return [[f+(h.hbp||0)*9/o,-1],[((h.so||0)-(h.bb||0))*27/o,1]]; }
   const pa=h.pa||0, ab=h.ab||0; if(!pa||!ab)return null; if(kind==='res')return [[bRate(h).ops,1]]; return [[(h.so||0)/pa,-1],[(h.bb||0)/pa,1],[((h.d||0)+2*(h.tr||0)+3*(h.hr||0))/ab,1]]; }
 function potFitLv(isP,lvl,kind){ const X=[],Y=[]; const need=isP?(lvl==='1군'?150:90):(lvl==='1군'?200:120); for(const p of Object.values(G.players)){ if(p.team==null||!!p.isP!==!!isP||!p.hist)continue; const h=seasonTotal(p,G.year,lvl); if(!h||!(((isP?h.outs:h.pa)||0)>=need))continue; const v=potVals(h,isP,kind); if(!v)continue; X.push(ovr(p)); Y.push(v.map(x=>x[0])); }
   const n=X.length; if(n<25)return null; const mx=sum(X)/n; let sxx=0; for(let i=0;i<n;i++)sxx+=(X[i]-mx)**2; const c=[];

@@ -340,7 +340,7 @@ function faceViewRefresh(){
   if(FACE_VIEW_G!==G)return 0;let changed=0;
   for(const el of document.querySelectorAll('[data-face-view]')){
     const view=FACE_VIEWS.get(el.dataset.faceView);if(!view)continue;
-    const src=view.o.img||(view.big?faceBust(faceSVG(view.o)):faceSVG(view.o));if(!src)continue;
+    const src=view.o.img||(view.big?faceBust(faceSVG(view.o)):faceSVG(view.o));if(!src)continue;if(src===F6WAIT&&el.dataset.faceAlt)continue; /* a generated face stands in while the photo loads (46_game_plan): keep it, never swap back to the silhouette */
     if(el.tagName==='IMG'){if(el.getAttribute('src')!==src){el.setAttribute('src',src);changed++;}}
     else{const im=document.createElement('img');im.className=el.className.replace(/\bini\b/g,'').trim();im.dataset.faceView=el.dataset.faceView;im.alt='';im.src=src;el.replaceWith(im);changed++;}
   }
