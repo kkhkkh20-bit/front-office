@@ -16601,6 +16601,12 @@ T('[12-06p 계투 전환] 32세 65 상위 3선발과 30세 미만, 체력 좋은
   const t=G.teams.find(x=>x.id!==tid), A=playersOf(t.id).filter(q=>q.isP&&!q.foreign&&healthy(q)&&!q.ys&&!q.prospect&&!(q.joinY>G.year)); ok(A.length>=9,'AI 준비');
   const a=A[0]; A.slice(1).forEach((q,i)=>{ if(i<7){ S.setP(q,62,62,60); q.role='SP'; } else { S.setP(q,40,40,20); q.role='RP'; } }); a.age=33; a.role='SP'; S.setP(a,51,51,40); delete a.roleProm; delete a.rpVc;
   const per0=period; try{ period=()=>'pre'; rpVetWeek(); } finally{ period=per0; } ok(rpPlanOf(t.id,a)==='rp'&&a.role==='RP','AI 구단도 전환'); });
+T('[선수 분석 수비 1207] 수비 런 밸류는 추적 수비 기록(같은 시즌 리그 처리율 대비)에서만 나오고 기록이 없으면 비운다',()=>{ fresh(); const y=G.year, B=playersOf(G.user).filter(p=>!p.isP), b=B[0], c=B[1]; ok(b&&c,'준비 실패');
+  const d=new Array(24).fill(0); d[0]=100; d[12]=80; G.bxLg=G.bxLg||{}; const keep=G.bxLg[y]; G.bxLg[y]={'1군':{d:{SS:d},g:[],a:new Array(9).fill(0),c:[0,0]}};
+  try{ const r=new Array(23).fill(0); r[0]=10; r[12]=10; b.hist=[{...ZB,y,lvl:'1군',t:G.user,pa:60,ab:50,h:12,dz:{SS:r}}]; c.hist=[{...ZB,y,lvl:'1군',t:G.user,pa:60,ab:50,h:12}];
+    const a=playerAnalysis(b,y), s=dzSeason(seasonTotal(b,y,'1군')); ok(s&&Math.abs(s.oaa-2)<1e-9,'아웃 기여 계산 오류 '+(s&&s.oaa)); ok(Math.abs(a.runs.field-s.runs)<1e-9&&Math.abs(a.runs.field-1.6)<1e-9,'수비 런 밸류가 추적 기록과 다름 '+a.runs.field);
+    ok(playerAnalysis(c,y).runs.field===null,'추적 기록 없는 선수에게 수비 런 밸류 생성'); }
+  finally{ if(keep)G.bxLg[y]=keep; else delete G.bxLg[y]; } });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
