@@ -16992,6 +16992,22 @@ T('[12-07 트레이드 제안 필수 답변] (owner 12-07) 답하지 않은 트�
   const A0=otherT(); G.offers.push({id:'oT1',from:A0,give:[],get:[],exp:G.day+1,day:G.day}); ok(!/트레이드 제안/.test(blocker()),'마감 전날에 막음');
   G.offers[0].exp=G.day; ok(/트레이드 제안이 오늘 마감/.test(blocker()),'마감일에 막지 않음: '+blocker()); G.offers=[]; ok(!/트레이드 제안/.test(blocker()),'답한 뒤에도 막힘');
   const src=__p2s1203('src/engine/career/gms/06_ai_trades.js','tradeDL()-(WORLD_BUILD?0:3)','\\n'); ok(src.length>0,'마감일 막판 제안이 3일 전으로 옮겨지지 않음'); });
+T('[12-08 실제 기반 로스터] 성적→능력 추정기: 홈런이 많으면 파워, 볼넷이 많으면 선구, 삼진이 적으면 컨택, 투수는 삼진이 많으면 구위·볼넷이 적으면 제구가 높다. 리그 환경을 맞춰 옮기고, 주 난수·세계를 건드리지 않는다',()=>{ fresh();
+  ok(RR_COEF&&RR_COEF.bat['1군']&&RR_COEF.pit['퓨처스']&&RR_COEF.sta,'보정 계수 없음'); const before=JSON.stringify(G), r0=__rngCalls();
+  const lg={pa:60000,ab:53000,h:14200,d:2500,tr:250,hr:1300,bb:5400,hbp:900,so:11000,sb:900,cs:350,bf:60000};
+  const bat=o=>Object.assign({y:2026,lvl:'1군',pa:500,ab:440,h:120,d:22,tr:2,hr:12,bb:45,hbp:8,so:95,sb:8,cs:3,lg},o);
+  const est=o=>rrEstBat([bat(o)],{pos:'LF'}).r, b0=est({});
+  ok(est({hr:30,h:138}).pow>b0.pow+5,'홈런이 늘어도 파워가 그대로 '+JSON.stringify([b0,est({hr:30,h:138})]));
+  ok(est({bb:80,ab:405}).eye>b0.eye+3,'볼넷이 늘어도 선구가 그대로');
+  ok(est({so:55}).con>b0.con+3,'삼진이 줄어도 컨택이 그대로');
+  const lg2=Object.assign({},lg,{hr:2600}); ok(Math.abs(rrEstBat([bat({hr:24,h:132,lg:lg2})],{pos:'LF'}).r.pow-b0.pow)<2.5,'리그 홈런 환경이 두 배일 때 같은 상대 수준이 같은 파워로 옮겨지지 않음');
+  const pit=o=>Object.assign({y:2026,lvl:'1군',bf:600,outs:420,h:130,hr:13,bb:50,hbp:6,so:110,er:60,g:25,gs:25,lg},o);
+  const p0=rrEstPit([pit({})],{role:'SP'}).r; ok(rrEstPit([pit({so:170})],{role:'SP'}).r.stf>p0.stf+4,'삼진이 늘어도 구위가 그대로');
+  ok(rrEstPit([pit({bb:25})],{role:'SP'}).r.ctl>p0.ctl+3,'볼넷이 줄어도 제구가 그대로');
+  ok(p0.sta>rrEstPit([pit({g:60,gs:0,outs:180,bf:260})],{role:'RP'}).r.sta+5,'선발 이닝을 먹은 투수의 체력이 불펜보다 높지 않음');
+  const few=rrEstBat([bat({pa:20,ab:18,h:9,hr:4,bb:2,so:2})],{pos:'SS'}).r, pri=RR_COEF.pos.SS; ok(Math.abs(few.pow-pri.pow[0])<Math.abs(est({hr:30,h:138}).pow-pri.pow[0]),'20타석 표본이 500타석만큼 믿어짐');
+  const fut=rrEstBat([bat({lvl:'퓨처스'})],{pos:'LF'}).r; ok(['con','pow','eye','spd','def','vit'].every(k=>fut[k]>=20&&fut[k]<=80),'퓨처스 추정 범위');
+  ok(JSON.stringify(G)===before&&__rngCalls()===r0,'추정이 세계나 주 난수를 바꿈'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
