@@ -349,3 +349,40 @@
 .gp-fcol .gp-warn{max-height:3.2em;overflow:auto;margin:2px 0 0}
 .fm-turf.g3 .fmc-ph{height:clamp(36px,10cqw,46px)}.fm-turf.g3{gap:6px 8px;padding:8px}
 .gt td.gt-slot{padding:0 4px 0 0}.gt td.gt-slot .gt-b{display:block;min-width:52px;border-radius:0;text-align:left;padding:0 6px;line-height:19px}
+/* 12-07 v5: bigger FM cards on PC (bar ~92px), square pitch filling the middle column; dark team-tone backing behind each portrait so photo backgrounds read as a card */
+.fmc-ph{border-radius:3px 3px 0 0;background:linear-gradient(180deg,color-mix(in srgb,var(--tc,#345) 22%,#10151c) 0%,color-mix(in srgb,var(--tc,#345) 45%,#0d1014) 100%);overflow:hidden}
+.fmc-ph .av{margin:0 auto;height:100%}
+.fmc.emp .fmc-ph{background:#0d101466}
+.fmp-box{aspect-ratio:1/1;width:min(100%,calc(100dvh - var(--fmp-off,292px)))}
+.fmp-at{width:22cqw}
+.fmp-at .fmc-ph{height:13.5cqw}
+.fmp-at .fmc-bar{height:16px;line-height:16px;font-size:11px}
+.fmp-at .fmc-st{font-size:10.5px;height:13px;line-height:13px}
+.fmp-at .fmc-nm{font-size:12px}
+.fm-turf.g3 .fmc,.fm-turf .fm-g3 .fmc{max-width:100px}
+.fm-turf.g2 .fmc{max-width:100px}
+@media (max-width:520px){.fmp-box{aspect-ratio:4/5;width:100%}.fmp-at .fmc-bar{font-size:10px;height:15px;line-height:15px}.fmp-at .fmc-nm{font-size:11px}.fmp-at .fmc-st{font-size:9.5px;height:12px;line-height:12px}}
+.gp-scol .fm-turf .fm-g3 .fmc-ph{height:clamp(44px,14cqw,64px)}.gp-scol .fm-turf .fm-g5 .fmc-ph{height:clamp(36px,12cqw,60px)}
+.gp-fcol .fmp-box{--fmp-off:306px}
+/* 12-07 batting order: vertical FM-style rows 1-9 */
+.fm-turf.fm-ol{display:flex;flex-direction:column;gap:3px;padding:6px}
+.fmr{display:grid;grid-template-columns:22px 28px 92px minmax(0,1fr) auto 44px;align-items:center;gap:6px;width:100%;height:32px;padding:0 6px 0 0;border:0;border-radius:3px;background:#0d1014d9;color:#fff;font:inherit;text-align:left;cursor:grab;overflow:hidden}
+.fmr:disabled{cursor:default}
+.fmr-no{display:block;height:100%;line-height:32px;text-align:center;font-size:13px;font-weight:800;background:color-mix(in srgb,var(--tc,#345) 55%,#0d1014)}
+.fmr-ph{display:block;width:30px;height:32px;overflow:hidden;background:linear-gradient(180deg,color-mix(in srgb,var(--tc,#345) 22%,#10151c),color-mix(in srgb,var(--tc,#345) 45%,#0d1014))}
+.fmr-ph .av{display:block;width:100%;height:100%;object-fit:cover;object-position:top;border:0;border-radius:0;margin:0;background:none;box-shadow:none}
+.fmr .fmc-bar{border-radius:2px;height:16px;line-height:16px;font-size:10.5px;text-align:center}
+.fmr-nm{min-width:0;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fmr-nm i{font-style:normal;font-size:11px;color:#ffffff99;font-weight:400}
+.fmr .fmc-st{background:none;font-size:11px;height:auto;line-height:1}
+.fmr-bd{display:flex;align-items:center;justify-content:flex-end;gap:3px}
+.fmr-bd .fmc-cd,.fmr-bd .fmc-fat,.fmr-bd .fmc-inj{position:static}
+.fmr-bd .fmc-cd{width:16px;height:16px;line-height:16px;font-size:11px;text-align:center}
+.fmr-w{width:16px;height:16px;border-radius:50%;font-style:normal;font-size:11px;font-weight:900;line-height:16px;text-align:center;color:#111;background:var(--warn)}.fmr-w.bad{background:var(--bad);color:#fff}
+.fmr:hover{background:#1a2029e6}
+.fmr[data-gst=sel]{outline:2px solid #f2c14e;outline-offset:-2px}
+.fmr[data-gst=tgt]{box-shadow:inset 3px 0 0 #9fe0a0}
+.fmr.over{background:#2c4a2fe6}
+@media (max-width:520px){.fmr{grid-template-columns:20px 28px 78px minmax(0,1fr) auto 36px;gap:4px}.fmr .fmc-st{font-size:9.5px}.fmr-nm{font-size:12px}.fmr-nm i{display:none}}
+.fmr{height:28px}.fmr-no{line-height:28px}.fmr-ph{height:28px;width:28px}.fm-turf.fm-ol{gap:2px;padding:5px}
+.fm-turf.g2{padding-block:6px}.fm-turf.g2 .fmc-ph{height:40px}
+.gp-tac+.gp-h,.gp-col .gp-warn{margin-block:2px}
