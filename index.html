@@ -10448,8 +10448,10 @@ table.lrmap tr.me td.stk .tname{color:var(--acc-hi,#5a9dff);font-weight:700}
 #app .candidate-table thead th:is(:first-child,:last-child){z-index:3}
 #app .candidate-table .tc-i.on[data-a="star"]{background:#4fc3ff;border-color:#4fc3ff;color:#06131c;font-weight:800}
 /* 12-06g 경기 운영 계획 (선수단 > 전력 > 경기 운영 계획): three columns on PC, each scrolls inside itself; stacked on phones */
+/* 100dvh declarations carry a 100vh fallback first: browsers without dvh dropped the whole height cap, so the pitch grew to the column width and the columns lost their inner scroll (cafe 12-08) */
+/* 100dvh declarations carry a 100vh fallback first: browsers without dvh dropped the whole height cap, so the pitch grew to the column width and the columns lost their inner scroll (cafe 12-08) */
 .gp{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:start;min-width:0}
-.gp>.gp-col{margin:0;min-width:0;display:flex;flex-direction:column;gap:4px;overflow:auto;max-height:calc(100dvh - var(--gp-top,150px))}
+.gp>.gp-col{margin:0;min-width:0;display:flex;flex-direction:column;gap:4px;overflow:auto;max-height:calc(100vh - var(--gp-top,150px));max-height:calc(100dvh - var(--gp-top,150px))}
 .gp-h{gap:6px;align-items:center;margin-top:2px}
 .gp-h .sec{margin:0}
 .gp-chg,.gp-agr{font-size:11px;font-weight:700;padding:1px 6px;border-radius:3px;white-space:nowrap}
@@ -10525,7 +10527,7 @@ table.lrmap tr.me td.stk .tname{color:var(--acc-hi,#5a9dff);font-weight:700}
 .gp-wrap{display:flex;flex-direction:column;gap:8px;min-width:0}
 .gp-tabs{display:flex;max-width:360px}
 .gp-tabs button{flex:1 1 0;display:inline-flex;gap:4px;justify-content:center;align-items:center}
-.gp-wrap .gp>.gp-col{max-height:calc(100dvh - var(--gp-top,196px))}
+.gp-wrap .gp>.gp-col{max-height:calc(100vh - var(--gp-top,196px));max-height:calc(100dvh - var(--gp-top,196px))}
 .gp-pos{flex:0 0 34px;font-size:12px;font-weight:700;text-align:center;color:var(--muted)}
 .gp-field{position:relative;width:100%;aspect-ratio:1/.82;max-height:330px;margin:4px auto;border-radius:6px;background:color-mix(in srgb,var(--good) 10%,transparent);overflow:hidden}
 .gp-dia{position:absolute;left:50%;top:58%;width:38%;aspect-ratio:1;transform:translate(-50%,-50%) rotate(45deg);border:2px solid color-mix(in srgb,var(--ink,#fff) 22%,transparent);background:color-mix(in srgb,#c8925a 14%,transparent)}
@@ -10596,7 +10598,7 @@ table.lrmap tr.me td.stk .tname{color:var(--acc-hi,#5a9dff);font-weight:700}
 .gp.gp-def{grid-template-columns:minmax(0,2.3fr) minmax(0,1fr)}
 .gp.gp-off,.gp.gp-pit{grid-template-columns:minmax(0,1.8fr) minmax(0,1fr) minmax(0,1fr)}
 .gp-fwrap{display:flex;gap:8px;min-width:0;align-items:flex-start}
-.gp-fcol .gp-field{flex:1 1 auto;width:auto;aspect-ratio:auto;height:max(300px,calc(100dvh - var(--gp-top,196px) - 200px));max-height:none;margin:0;background:repeating-linear-gradient(180deg,#2f6b3b 0 10%,#2a6136 10% 20%);border:1px solid #ffffff26}
+.gp-fcol .gp-field{flex:1 1 auto;width:auto;aspect-ratio:auto;height:max(300px,calc(100vh - var(--gp-top,196px) - 200px));height:max(300px,calc(100dvh - var(--gp-top,196px) - 200px));max-height:none;margin:0;background:repeating-linear-gradient(180deg,#2f6b3b 0 10%,#2a6136 10% 20%);border:1px solid #ffffff26}
 .gp-fcol .gp-dia{top:63%;width:30%;border-color:#ffffffaa;background:#b98a5a40}
 .gp-fcol .gp-mound{top:63%;width:12px;height:12px;border-radius:50%;background:#b98a5a}
 .gp-fcol .gp-fp{width:auto;max-width:none}
@@ -10667,7 +10669,7 @@ table.lrmap tr.me td.stk .tname{color:var(--acc-hi,#5a9dff);font-weight:700}
 .gp-tok.fx.over .gp-fc .av{outline:2px solid var(--good);outline-offset:2px}
 .gp-ec{border-radius:50%;border:2px dashed #ffffff40;background:#ffffff08}
 .gp-tok.fx.emp>b{background:#0b0f1480;color:var(--muted);font-weight:400}
-.gp-fcol .gp-field{height:max(300px,calc(100dvh - var(--gp-top,196px) - 150px))}
+.gp-fcol .gp-field{height:max(300px,calc(100vh - var(--gp-top,196px) - 150px));height:max(300px,calc(100dvh - var(--gp-top,196px) - 150px))}
 .gp-fcol .gp-fp{width:auto}
 .gp-ord{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 4px;padding:8px 0 4px;justify-items:center}
 .gp-phs,.gp-socks{display:grid;gap:10px 4px;justify-items:center;padding:6px 0 2px}
@@ -10699,8 +10701,8 @@ table.lrmap tr.me td.stk .tname{color:var(--acc-hi,#5a9dff);font-weight:700}
 .gt .warn{color:var(--warn)}.gt .bad{color:var(--bad)}
 .gt-inj{font-style:normal;font-size:10px;color:var(--bad)}
 .gp-allT button{padding:1px 8px;font-size:12px}
-.gp-v2 .gp>.gp-col{max-height:calc(100dvh - 150px)}
-.gp-v2 .gp-fcol .gp-field{height:max(300px,calc(100dvh - 335px))}
+.gp-v2 .gp>.gp-col{max-height:calc(100vh - 150px);max-height:calc(100dvh - 150px)}
+.gp-v2 .gp-fcol .gp-field{height:max(300px,calc(100vh - 335px));height:max(300px,calc(100dvh - 335px))}
 .gp-side .gp-tabs{max-width:none;margin-bottom:2px}.gp-side .gp-tabs button{padding:3px 2px;font-size:12px}
 .gs-plan .gp-odds li{display:block}.gs-plan .gp-odds li>.gp-ol{display:block;font-weight:600}.gs-plan .gp-odds li>b{display:block}
 .gs-plan .gp-mgr{line-height:1.35}
@@ -10779,7 +10781,7 @@ table.lrmap tr.me td.stk .tname{color:var(--acc-hi,#5a9dff);font-weight:700}
 .fmc.emp{cursor:pointer}.fmc.emp .fmc-nm{color:#ffffffa0;font-weight:500}
 /* pitch */
 .gp-lf.fmp{margin:4px 0}
-.fmp-box{position:relative;container-type:inline-size;aspect-ratio:4/5;width:min(100%,calc((100dvh - var(--fmp-off,292px))*.8));margin:0 auto;border-radius:4px;overflow:hidden;background:#346c2b}
+.fmp-box{position:relative;container-type:inline-size;aspect-ratio:4/5;width:min(100%,calc((100vh - var(--fmp-off,292px))*.8));width:min(100%,calc((100dvh - var(--fmp-off,292px))*.8));margin:0 auto;border-radius:4px;overflow:hidden;background:#346c2b}
 .fmp-svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .fmp-at{position:absolute;width:19cqw;transform:translate(-50%,-50%);z-index:1}
 .fmp-at .fmc{max-width:none}
@@ -10802,7 +10804,7 @@ table.lrmap tr.me td.stk .tname{color:var(--acc-hi,#5a9dff);font-weight:700}
 .fmc-ph{border-radius:3px 3px 0 0;background:linear-gradient(180deg,color-mix(in srgb,var(--tc,#345) 22%,#10151c) 0%,color-mix(in srgb,var(--tc,#345) 45%,#0d1014) 100%);overflow:hidden}
 .fmc-ph .av{margin:0 auto;height:100%}
 .fmc.emp .fmc-ph{background:#0d101466}
-.fmp-box{aspect-ratio:1/1;width:min(100%,calc(100dvh - var(--fmp-off,292px)))}
+.fmp-box{aspect-ratio:1/1;width:min(100%,calc(100vh - var(--fmp-off,292px)));width:min(100%,calc(100dvh - var(--fmp-off,292px)))}
 .fmp-at{width:22cqw}
 .fmp-at .fmc-ph{height:13.5cqw}
 .fmp-at .fmc-bar{height:16px;line-height:16px;font-size:11px}
@@ -10860,7 +10862,7 @@ table.lrmap tr.me td.stk .tname{color:var(--acc-hi,#5a9dff);font-weight:700}
 .fmc-ph .fmc-mg{position:absolute;right:2px;top:2px}
 .fmc-pi{position:absolute;right:0;bottom:0;padding:0 3px;border-radius:3px 0 0 0;background:#11151bdd;color:#9fe0a0;font-size:9px;font-weight:700;line-height:13px;font-style:normal}
 /* pitch: cards at fixed size */
-.gp-v5 .fmp-box{width:min(100%,calc(100dvh - var(--fmp-off,334px)))}
+.gp-v5 .fmp-box{width:min(100%,calc(100vh - var(--fmp-off,334px)));width:min(100%,calc(100dvh - var(--fmp-off,334px)))}
 .gp-v5 .fmp-at{width:auto}
 .gp-v5 .fmp-at .fmc-bar{height:15px;line-height:15px;font-size:10px}
 /* batting order rows */
@@ -10921,7 +10923,7 @@ table.lrmap tr.me td.stk .tname{color:var(--acc-hi,#5a9dff);font-weight:700}
 .gav-s{display:inline-block;padding:0 6px;border-radius:3px;font-size:11px;font-weight:700}.gav-s.ok{background:#1f3a2a;color:#8fe0a9}.gav-s.no{background:#3a2a1f;color:#f0b98f}
 @media (max-width:520px){.gp-nxr{flex-wrap:wrap}.fmr-hb{width:30px}.gp-v5 .fmr-b{grid-template-columns:minmax(0,1fr) 30px auto auto}}
 /* 12-07 v6 (owner ref 77): perspective stadium field, wide box on PC, tall box on phones; card centers follow the fielders' arc */
-.gp-v5 .fmp-box{aspect-ratio:4/3;width:min(100%,calc((100dvh - var(--fmp-off,334px))*4/3));background:#2b3644}
+.gp-v5 .fmp-box{aspect-ratio:4/3;width:min(100%,calc((100vh - var(--fmp-off,334px))*4/3));width:min(100%,calc((100dvh - var(--fmp-off,334px))*4/3));background:#2b3644}
 .gp-v5 .fmp-at{left:50%;top:50%}
 .gp-v5 .fp-CF{left:50%;top:15%}.gp-v5 .fp-LF{left:16%;top:23%}.gp-v5 .fp-RF{left:84%;top:23%}
 .gp-v5 .fp-SS{left:33%;top:38%}.gp-v5 .fp-2B{left:67%;top:38%}.gp-v5 .fp-P{left:50%;top:52%}
@@ -19930,7 +19932,9 @@ function simGame0(day,hid,aid,ps,options){ const CALON=!(WORLD_BUILD>0); BPH=CAL
     else if(!av.length&&fs.curIsSP){ const x0=fs.box.get(fs.cur.id); if(x0&&x0.pc>=lim(fs)+25)av=fs.pen.filter(eligible); }
     if(!av.length){ if(!(fs.armEmergency||[]).some(x=>x.id===fs.cur.id)){ const x=fs.box.get(fs.cur.id), e={id:fs.cur.id,half,startPc:x.pc,reason:'noHealthyReplacement'}; (fs.armEmergency=fs.armEmergency||[]).push(e); if(ev.length<400)ev.push({h:half,t:`비상 계속 투구: ${fs.cur.name} · ${fs.farm?'이번 퓨처스 명단에서':'등록 명단에서'} 등판 가능한 대체 투수가 없어${armDirOn(fs.tid)?fs.curIsSP?' 100구 관리 상한의 예외로':' 휴식 관리의 비상 예외로':''} 경기를 이어갑니다.`}); } return false; }
 
-    const closer=fs.pen[0], setup=fs.gpSu?fs.pen.filter(p=>p!==closer&&fs.gpSu.includes(p.id)):fs.pen.slice(1,4), mid=fs.gpSu?fs.pen.filter(p=>p!==closer&&!setup.includes(p)):fs.pen.slice(4); /* review 12-07: with an agreed bullpen the setup group is the named arms only */
+    const closer=fs.pen[0], setup=fs.gpSu?fs.pen.filter(p=>p!==closer&&fs.gpSu.includes(p.id)):fs.pen.slice(1,4);
+    const chase=fs.gpMu;
+    const mid=fs.gpSu?fs.pen.filter(p=>p!==closer&&!setup.includes(p)&&!chase?.includes(p.id)&&p.id!==fs.gpLr):fs.pen.slice(4);
     let nxt=null;
     if(want){ nxt=av.find(p=>p!==closer&&p.th===want); if(!nxt)return false; } /* 좌우 상대 교체(engine audit 11-30) */
     if(!nxt&&fire&&fire!=='sv9'){ const svs=lead>=1&&(lead<=3||lead<=(nr||0)+2); nxt=(fire==='sv'||fire==='run'&&svs)&&av.find(p=>p===closer)||av.find(p=>setup.includes(p))||(fire!=='cl'&&lead===0&&inn>=9?av.find(p=>p===closer):null); if(!nxt)return false; } /* 불 끄기(lateFire): 마무리·필승조만, 없으면 바꾸지 않는다 */
@@ -19947,7 +19951,7 @@ function simGame0(day,hid,aid,ps,options){ const CALON=!(WORLD_BUILD>0); BPH=CAL
     if(!nxt&&VAR&&!fs.farm){ const lr=gpLrOf(fs); if(lr&&av.includes(lr)&&((fs.curIsSP&&inn<=5&&(lead<=-3||lead>=6))||lead<=-4)){ nxt=lr; (fs.multi=fs.multi||{})[lr.id]=1; } } /* 12-07 v5 패전조·롱릴리프 (every club): first in when the starter leaves by the 5th with the game out of reach (trail 3+ / lead 6+) or the club trails by 4+ */
     if(!nxt&&VAR&&!fs.farm&&fs.curIsSP&&inn<=5&&lead>=-2&&lead<=5){ const lr=gpLrOf(fs), low=av.length>1?[...av].sort((a,b)=>penV(a)-penV(b))[0]:null; const B=av.filter(p=>p!==closer&&!setup.includes(p)&&p!==lr&&p!==low&&bproleOf(fs.tid,p)!=='lr').sort((a,b)=>penV(b)-penV(a))[0]||av.filter(p=>p!==closer&&setup.includes(p)).sort((a,b)=>penV(b)-penV(a))[0]; if(B){ nxt=B; (fs.multi=fs.multi||{})[B.id]=1; } } /* cafe 12-07: a close or leading game after an early starter exit goes to the best rested middle arm (multi-inning), never the mop-up or the weakest arm */
     if(!nxt&&inn<=5&&fs.curIsSP&&(!VAR||fs.farm||lead<=-3||lead>=6)){ const L=av.find(p=>bproleOf(fs.tid,p)==='lr'); if(L){ nxt=L; (fs.multi=fs.multi||{})[L.id]=1; } } /* 롱릴리프: 선발이 일찍 내려가면 먼저, 여러 이닝 */
-    if(!nxt&&lead<0&&lead>=-3&&!psClose){ const M=av.find(p=>bproleOf(fs.tid,p)==='mr'); if(M)nxt=M; } /* 추격조: 따라가는 경기(가을야구 접전은 제외) */
+    if(!nxt&&lead<0&&lead>=-3&&!psClose) nxt=av.find(p=>chase?p!==closer&&chase.includes(p.id):bproleOf(fs.tid,p)==='mr'); /* 추격조: 따라가는 경기(가을야구 접전은 제외) */
     if(!nxt&&(lead<-3||lead>(VAR&&!fs.farm?5:4))) nxt=[...av].reverse().find(p=>p!==closer);
     if(!nxt&&VAR){ const M3=av.filter(p=>mid.includes(p)).slice(0,3); if(M3.length)nxt=M3[Math.floor(hU('mr',half,fs.pitchers.length)*M3.length)]; } /* 중간계투: 대기 상위 3명 중에서(늘 같은 투수가 나오지 않게) */
     if(!nxt) nxt=av.find(p=>mid.includes(p))||av.find(p=>p!==closer)||av[0];
@@ -19958,7 +19962,15 @@ function simGame0(day,hid,aid,ps,options){ const CALON=!(WORLD_BUILD>0); BPH=CAL
   function half(bk,inn){
     const bs=S[bk], fs=S[opp(bk)], isBot=bk==='h', half=(inn-1)*2+(isBot?1:0);
     const lead=()=>score[bk]-score[opp(bk)];
-    if(fs.cur&&!(MG&&mgPcHold(MG,fs))&&needChange(fs,-lead()))bringIn(fs,inn,-lead(),half); if(fs.gpL&&fs.cur&&inn>=7&&-lead()>=1&&-lead()<=3&&!(MG&&mgPcHold(MG,fs)))bringIn(fs,inn,-lead(),half,0,null,null,true); /* review 12-06 #2: the agreed late board changes pitchers by itself */ if(VAR&&!fs.farm&&fs.cur&&!fs.curIsSP&&inn>=9&&fs.svI!==inn&&fs.cur!==fs.pen[0]&&-lead()>=1&&-lead()<=3&&!(MG&&mgPcHold(MG,fs))){ fs.svI=inn; bringIn(fs,inn,-lead(),half,0,'sv9'); } /* cafe 12-07: save situation at the start of the 9th -> closer */ fs.hNow=half; if(fs.cur){ const x0=fs.box.get(fs.cur.id); fs.rH={id:fs.cur.id,r:x0?x0.r:0,h:half}; }
+    if(fs.cur&&!(MG&&mgPcHold(MG,fs))){
+      const margin=-lead(); let changed=false;
+      if(inn>=7&&margin>=1&&margin<=3){
+        if(fs.gpL)changed=bringIn(fs,inn,margin,half,0,null,null,true);
+        if(!changed&&VAR&&!fs.farm&&inn>=9&&fs.cur!==fs.pen[0])changed=bringIn(fs,inn,margin,half,0,'sv9');
+      }
+      if(!changed&&needChange(fs,margin))bringIn(fs,inn,margin,half);
+    }
+    fs.hNow=half; if(fs.cur){ const x0=fs.box.get(fs.cur.id); fs.rH={id:fs.cur.id,r:x0?x0.r:0,h:half}; }
     if(inn>=8&&-lead()>=1&&-lead()<=3&&!fs.dsub&&!(MG&&mgMan(MG,fs,'sub'))){ fs.dsub=1; const n=defSub(fs); if(n){fs.changes.push({at:pbp.length,half,lineup:fs.order.map((p,o)=>({id:p.id,n:p.name,o,pos:fs.posOf[p.id]}))});if(ev.length<400)ev.push({h:half,t:`수비 강화: ${n}`});} }
     if(inn>=7&&Math.abs(lead())>=7&&!fs.bsub&&!(MG&&mgMan(MG,fs,'sub'))){ fs.bsub=1; const n=blowSub(fs); if(n){fs.changes.push({at:pbp.length,half,lineup:fs.order.map((p,o)=>({id:p.id,n:p.name,o,pos:fs.posOf[p.id]}))});if(ev.length<400)ev.push({h:half,t:`주전 휴식 교체: ${n}`});} }
     let outs=0,runs=0,hh=0,runnerSeq=0;const ueR=new Set(),base=[null,null,null],resp=new Map(),runnerRefs=new Map(),earnedViews=new Map(),pendingRuns=new Map();
@@ -22731,6 +22743,9 @@ function fdCtx(tid){ return {c:fdCounts(tid),cp:capPay(tid),cap:capOf(G.year)}; 
 /* 공개 WAR: 투수는 평균자책점 기반 그대로, 타자는 수비 부분을 공개 수비 지표처럼 오차(능력치 ±8 수준)를 섞어 계산 */
 /* 창단 전 시즌 WAR는 공개 추정치(수비 오차 포함)로 한 번 정해 두고, 어느 화면에서든 같은 값을 쓴다 */
 function warPub(h,p){ return warOf(h,p); }
+/* Founding-draft 3-year WAR (cafe 12-08): seasons before the save began are generated lines with no league table, so warOf gives 0 and the 3-year sum equaled last season.
+   Rate such a line on the last season's table (same level). View only: career WAR and every other WAR reader are unchanged. Pitcher BF is also missing on those lines (fdThree fills it per year) */
+function fd3War(h,p,ly){ const w=warPub(h,p); if(w||!h||h.y===ly)return w; const L=warLeague(h.y,h.lvl); if(!h.pre&&L&&L.rpw)return w; return warRaw(Object.assign({},h,{y:ly,pre:undefined}),p); }
 function fdWar(p,h){ if(p.isP||!h||!h.pa)return warRaw(h,p); const pos=h.pos||p.pos; const w=warRaw(h,p); if(pos==='DH')return w; const true_d=(p.r.def-50)*.3*h.pa/600/10, noisy=(p.r.def-50+hn('dwar',p.id)*8)*.3*h.pa/600/10; return w-true_d+noisy; }
 /* 평균 타구속도(km/h): 트래킹 데이터처럼 공개된 측정치. 파워가 주로, 컨택이 조금 관여한다 */
 /* 트래킹 측정치: 실제 구단이 보는 수치처럼 능력에 연동되지만 측정 오차가 있다(같은 선수는 늘 같은 값) */
@@ -22744,7 +22759,7 @@ function trackOf(p){ if(!p)return null; const r=p.r, n=(k,s)=>hn('tr'+k,p.id)*(s
 function veloMax(p){ return Math.min(161,Math.round(veloOf(p)+4+hn('vmax',p.id)*1.2)); } /* 최고 구속: 평균보다 4km 안팎 빠르고 161 넘지 않음(국내 최고 기록 160km대 초반) */
 function evOf(p){ if(!p||p.isP)return null; return Math.round(126+(p.r.pow-20)/60*17+(p.r.con-50)*.04+hn('ev',p.id)*1.6); }
 /* 최근 3년 1군 합계(게임 시작 전 2023·2024 포함) */
-function fdThree(p,y){ let t=null, ys=0, fipSum=0, fipOuts=0; for(let yy=y-2;yy<=y;yy++){ const h=seasonTotal(p,yy,'1군'); if(!h||!(p.isP?h.outs:h.pa))continue; ys++; if(p.isP){ const f=fipOf(h); if(f!=null){ fipSum+=f*h.outs; fipOuts+=h.outs; } } if(!t)t=Object.assign({},h); else addTo(t,h); } if(t){ t.ys=ys; if(p.isP)t.fip=fipOuts?fipSum/fipOuts:null; } return t; }
+function fdThree(p,y){ let t=null, ys=0, fipSum=0, fipOuts=0; for(let yy=y-2;yy<=y;yy++){ const h=seasonTotal(p,yy,'1군'); if(!h||!(p.isP?h.outs:h.pa))continue; ys++; if(p.isP){ const f=fipOf(h); if(f!=null){ fipSum+=f*h.outs; fipOuts+=h.outs; } } const h0=p.isP?Object.assign({},h,{bf:h.bf||(h.outs||0)+(h.h||0)+(h.bb||0)+(h.hbp||0)}):h; if(!t)t=Object.assign({},h0); else addTo(t,h0); } if(t){ t.ys=ys; if(p.isP)t.fip=fipOuts?fipSum/fipOuts:null; } return t; }
 /* 지난 시즌 1군 규정타석(경기 수×3.1, 144경기 446)·규정이닝(경기 수×1) 충족: 리그 기록 isQual과 같은 기준. 창단 전 시즌은 144경기 */
 function fdQual(p,y){ const h=seasonTotal(p,y,'1군'); return !!h&&(p.isP?(h.outs||0)>=144*3:(h.pa||0)>=Math.round(144*3.1)); }
 function fdStatLine(p,y){ const h1=seasonTotal(p,y,'1군'), h2=seasonTotal(p,y,'퓨처스');
@@ -22752,7 +22767,7 @@ function fdStatLine(p,y){ const h1=seasonTotal(p,y,'1군'), h2=seasonTotal(p,y,'
   const h=h1&&h1.pa>=30?h1:h2&&h2.pa>=30?h2:h1||h2; if(!h||!h.pa)return null; const r=bRate(h); const T3=fdThree(p,y); return {lvl:h===h1?1:2,h,n:h.pa,t:trackOf(p),ev:evOf(p),war:warPub(h,p),babip:(h.h-h.hr)/Math.max(1,h.ab-h.so-h.hr),ops3:T3&&T3.pa>=150?bRate(T3).ops:null,n3:T3?T3.pa:0,ys:T3?T3.ys:0,avg:r.avg,obp:r.obp,slg:r.slg,ops:r.ops,wrc:wrcPlus(h,y),iso:r.slg-r.avg,bbk:h.bb/Math.max(1,h.so),hr:h.hr,sb:h.sb||0}; }
 /* 최근 3년(1군) 합산 줄: 성적 탭의 '최근 3년' 보기. 1군 기록이 거의 없으면 지난 시즌 줄(퓨처스 포함)로 */
 function fdStatLine3(p,y){ const T=fdThree(p,y); if(!T||(p.isP?T.outs<30:T.pa<30))return fdStatLine(p,y); const yrs=[y-2,y-1,y].map(yy=>seasonTotal(p,yy,'1군')).filter(h=>h&&(p.isP?h.outs:h.pa));
-  const war=yrs.reduce((a,h)=>a+warPub(h,p),0);
+  const war=yrs.reduce((a,h)=>a+fd3War(h,p,y),0);
   if(p.isP){ const h=T, ip=h.outs/3; return {lvl:1,y3:T.ys,h,n:ip,t:trackOf(p),velo:veloOf(p),vmax:veloMax(p),war,fip:T.fip,fip3:null,n3:ip,ys:T.ys,whip:(h.h+h.bb)/ip,k9:h.so*9/ip,kbb:h.so/Math.max(1,h.bb),era:h.er*9/ip,g:h.g||0,gs:h.gs||0,ipg:h.g?ip/h.g:0}; }
   const h=T, r=bRate(h); return {lvl:1,y3:T.ys,h,n:h.pa,t:trackOf(p),ev:evOf(p),war,babip:(h.h-h.hr)/Math.max(1,h.ab-h.so-h.hr),ops3:null,n3:h.pa,ys:T.ys,avg:r.avg,obp:r.obp,slg:r.slg,ops:r.ops,wrc:wrcMulti(yrs),iso:r.slg-r.avg,bbk:h.bb/Math.max(1,h.so),hr:h.hr,sb:h.sb||0}; }
 function olsFit(X,y,w){ const k=X[0].length+1; const A=Array.from({length:k},()=>new Array(k+1).fill(0));
@@ -36484,7 +36499,7 @@ function gpLrOf(fs){ if(fs.gpLr!=null){ const p=fs.pen.find(q=>q.id===fs.gpLr); 
 /* batting approach as small symmetric rating shifts on the batProbs inputs (적극: fewer BB and K, a bit more contact and power; 신중: the reverse). GP_AP is set per game in simGame0 */
 let GP_AP=null; const _gpApC=new Map();
 function gpApB(b){ const a=GP_AP&&b?GP_AP.get(b.id):null; if(a==null||a===1)return b; const d=a===2?1:-1, k=b.id+':'+d+':'+b.r.con+':'+b.r.pow+':'+b.r.eye; let q=_gpApC.get(k); if(!q){ q=Object.create(b); q.r=Object.assign({},b.r,{con:b.r.con+2*d,pow:b.r.pow+1.5*d,eye:b.r.eye-3*d}); if(_gpApC.size>400)_gpApC.clear(); _gpApC.set(k,q); } return q; }
-function gpApSet(S){ GP_AP=null; for(const k of ['h','a']){ const P=S[k]&&S[k].gpPI; if(!P)continue; for(const id in P)if(P[id].ap!=null)(GP_AP=GP_AP||new Map()).set(+id,P[id].ap); } }
+function gpApSet(S){ GP_AP=null; _gpApC.clear(); for(const k of ['h','a']){ const P=S[k]&&S[k].gpPI; if(!P)continue; for(const id in P)if(P[id].ap!=null)(GP_AP=GP_AP||new Map()).set(+id,P[id].ap); } }
 /* 12-07 owner spec: the pinch hitter the manager reaches for first, vs a right-handed (R) / left-handed (L) pitcher; null = the manager picks */
 const gpPhK=v=>({R:v&&v.R!=null?+v.R:null,L:v&&v.L!=null?+v.L:null});
 function gpPhFit(o,tid){ const ok=id=>{ const p=id!=null&&G.players[id]; return !!p&&p.team===tid&&!p.isP; }; const k=gpPhK(o); return {R:ok(k.R)?k.R:null,L:ok(k.L)?k.L:null}; }
@@ -36496,7 +36511,11 @@ function gpOn(){ return !WORLD_BUILD&&!!G&&!!G.cal&&(period()==='season'||period
 /* the agreed plan of club tid, or null (never for AI clubs, other managers, the world build or with the plan switched off for a natural read) */
 function gpCur(tid){ const g=G&&G.gplan; if(!g||_gpOff||tid==null||tid!==G.user||G.unemp||g.tid!==tid||WORLD_BUILD)return null; const m=G.mgr&&G.mgr[tid]; if(!m||m.id!==g.mid||!g.L)return null; gpPurge(g); return g; }
 /* the manager's own reading with no agreed lines (for evidence and 'back to the manager' detection) */
-function gpPurge(g){ const tid=g.tid, L=g.L, ok=id=>{ const p=id!=null&&G.players[id]; return !!p&&p.team===tid; }; let n=0; const nz=id=>{ if(id!=null&&!ok(id)){ n++; return null; } return id; };
+function gpPurge(g){ const tid=g.tid, L=g.L;
+  const ok=id=>{ const p=id!=null&&G.players[id]; if(p&&p.team===tid)return true;
+    if(id!=null){ const departed=g.departed=g.departed||{}; departed[id]={name:p?.name||'은퇴·말소 선수',closer:id===L.pen?.cl||departed[id]?.closer===true}; }
+    return false; };
+  let n=0; const nz=id=>{ if(id!=null&&!ok(id)){ n++; return null; } return id; };
   for(const k of ['lnR','lnL'])if(Array.isArray(L[k]))for(const x of L[k])x[0]=nz(x[0]); if(Array.isArray(L.rot)){ const a=L.rot.filter(ok); n+=L.rot.length-a.length; L.rot=a; }
   if(L.pen&&typeof L.pen==='object'){ L.pen.cl=nz(L.pen.cl); if(L.pen.lr!==undefined)L.pen.lr=nz(L.pen.lr); for(const r of ['su','mr','mu'])if(Array.isArray(L.pen[r])){ const a=L.pen[r].filter(ok); n+=L.pen[r].length-a.length; L.pen[r]=a; } }
   if(L.php)for(const h of ['R','L'])L.php[h]=nz(L.php[h]); if(L.pi)for(const id of Object.keys(L.pi))if(!ok(+id)){ delete L.pi[id]; n++; } return n; } /* review 12-07: ids of players who left the club are dropped (a re-signed player does not bring back old agreements); RNG-free, idempotent */
@@ -36528,11 +36547,15 @@ function gpEntB(tid,p){ const g=gpOn()?gpCur(tid):null; if(!g||!p)return 0; cons
 function gpIds(L){ const S=new Set(); try{ for(const k of ['lnR','lnL'])for(const x of (L[k]||[]))S.add(x[0]); for(const id of (L.rot||[]))S.add(id); if(L.pen)for(const r of ['su','mr'])for(const id of (L.pen[r]||[]))S.add(id); if(L.pen&&L.pen.cl!=null)S.add(L.pen.cl); if(L.pen&&L.pen.lr!=null)S.add(L.pen.lr); if(L.php)for(const h of ['R','L'])if(L.php[h]!=null)S.add(L.php[h]); }finally{ S.delete(null); S.delete(undefined); } return S; }
 /* ---------- the game: lineup by the opposing starter's hand, late relief, pitch cap (06_game simGame0) ---------- */
 function gpSideApply(s,o,day,ps){ if(!s||!gpOn())return; const g=gpCur(s.tid); if(!g)return; const L=g.L;
-  if(L.pc)s.gpPc=L.pc; if(L.php)s.php=gpPhK(L.php); if(L.pen&&L.pen.lr!=null)s.gpLr=L.pen.lr; if(L.pen&&Array.isArray(L.pen.su)&&L.pen.su.length)s.gpSu=L.pen.su.slice(); if(L.pi){ const P=gpPiFix(L.pi,s.tid); if(Object.keys(P).length)s.gpPI=P; }
-  if(L.late){ const su=L.pen&&Array.isArray(L.pen.su)?L.pen.su.map(id=>s.pen.find(p=>p.id===id)).filter(Boolean):s.pen.slice(1,3); s.gpL={a:su[0]||null,b:su[1]||null}; }
-  const ln=L[o&&o.sp&&o.sp.th==='좌'?'lnL':'lnR']; if(Array.isArray(ln)&&ln.length===9&&!s.twB)gpLnApply(s,ln,ps); }
+  if(L.pc)s.gpPc=L.pc; if(L.php)s.php=gpPhK(L.php); if(L.pen&&L.pen.lr!=null)s.gpLr=L.pen.lr;
+  if(L.pen&&Array.isArray(L.pen.su))s.gpSu=L.pen.su.slice();
+  if(L.pen&&Array.isArray(L.pen.mu))s.gpMu=L.pen.mu.slice();
+  if(L.pi){ const P=gpPiFix(L.pi,s.tid); if(Object.keys(P).length)s.gpPI=P; }
+  if(L.late){ const su=L.pen&&Array.isArray(L.pen.su)?L.pen.su.map(id=>s.pen.find(p=>p.id===id)).filter(p=>p&&p!==s.pen[0]):s.pen.slice(1,3); s.gpL={a:su[0]||null,b:su[1]||null}; }
+  const ln=L[o&&o.sp&&o.sp.th==='좌'?'lnL':'lnR']; if(Array.isArray(ln)&&ln.length===9)gpLnApply(s,ln,ps); }
 function gpLnApply(s,plan,ps){ const rest=s.gpRest||new Set(); const all=[...s.order,...s.bench].filter(p=>p&&!p.isP); const av=new Map(all.filter(p=>healthy(p)&&!rest.has(p.id)&&!(p.susp>SIMDAY)).map(p=>[p.id,p]));
   const mgrAt={}; for(const p of s.order)mgrAt[s.posOf[p.id]]=p; const ln={}, used=new Set();
+  if(s.twB){ ln.DH=s.twB; used.add(s.twB.id); } /* Preserve the game-day two-way DH while applying the rest of the plan. */
   const was={}; for(const p of s.order)was[p.id]=s.posOf[p.id]; const tired=(p,pos)=>{ if(was[p.id]===pos)return false; const m=mgrOf(s.tid), re=!m||m.interim?50:mgrRestEff(m), fat=p.fat||0, thr=(pos==='C'?55:66)+(50-re)*.35; const c0=fat>thr&&(withRng(rngHash('gp1206r',s.tid,SIMDAY,p.id),R)<clamp((fat-thr)/30+(re-50)/150,.12,.95)||fat>=100); return typeof rrRest==='function'?rrRest(s.tid,SIMDAY,ps,pos,p,c0,fat):c0; }; /* review 12-07: a starter the plan puts somewhere new gets that spot's rest check (catcher threshold, the GM's rest rules); the manager's own starters at their own spot were checked in gameSide */ /* review 12-06 #4: a bench player the plan starts gets the manager's fatigue rest check (gameSide only checked the manager's own starters); off the main stream */
   for(const [id,pos] of plan){ const p=av.get(id); if(p&&!used.has(p.id)&&!ln[pos]){ if(tired(p,pos)){ av.delete(p.id); continue; } ln[pos]=p; used.add(p.id); } }
   for(const [,pos] of plan){ if(ln[pos])continue; let q=mgrAt[pos]; if(!q||used.has(q.id)||!av.has(q.id)){ q=null; let bs=-1e9; const cOnly=pos==='C'&&[...av.values()].some(x=>!used.has(x.id)&&isC(x)); for(const x of av.values()){ if(used.has(x.id)||(cOnly&&!isC(x)))continue; const v=posScore(x,pos)-posFitPen(x,pos)/1.25; if(v>bs){ bs=v; q=x; } } }
@@ -36545,7 +36568,7 @@ function gpLnApply(s,plan,ps){ const rest=s.gpRest||new Set(); const all=[...s.o
 function gpLateList(fs,inn){ const g=fs.gpL; if(!g)return []; const cl=fs.pen[0], A=g.a, B=g.b; return (inn>=9?[cl,B,A]:inn===8?[B,A]:[A,B]).filter(Boolean); }
 /* review 12-06 #2: at the start of the 7th/8th/9th with a 1-3 run lead the board's arm for the inning comes in (06_game half -> bringIn gpF) unless the current pitcher is already that arm or an earlier choice on the inning's list */
 function gpLateDue(fs,inn,av){ const c=gpLatePick(fs,inn,av); if(!c)return null; const L=gpLateList(fs,inn), ic=L.indexOf(fs.cur); return ic>=0&&ic<=L.indexOf(c)?null:c; }
-function gpLatePick(fs,inn,av){ const g=fs.gpL; if(!g)return null; const cl=fs.pen[0], A=g.a, B=g.b; const L=inn>=9?[cl,B,A]:inn===8?[B,A]:[A,B]; for(const p of L)if(p&&av.includes(p))return p; return null; }
+function gpLatePick(fs,inn,av){ return gpLateList(fs,inn).find(p=>av.includes(p))||null; }
 /* ---------- the plan as the screen shows it ---------- */
 function gpLnOf(d,tid){ const posOf={}; for(const k in d.ln)posOf[d.ln[k].id]=k; return orderList(d.start,tid).map(p=>[p.id,posOf[p.id]]); }
 function gpPenOf(pen){ const R={cl:null,su:[],mr:[],mu:[],lr:null}; const lr=gpLrNat(pen); if(lr)R.lr=lr.id; pen.forEach((p,i)=>{ if(lr&&p===lr)return; if(i===0)R.cl=p.id; else if(i<=3)R.su.push(p.id); else if(pen.length>=7&&i>=pen.length-2)R.mu.push(p.id); else R.mr.push(p.id); }); return R; }
@@ -36555,10 +36578,10 @@ function gpNat(tid=G.user){ return gpNatRun(()=>{ const d=depth(tid), ln=gpLnOf(
 function gplDefault(tid=G.user){ const g=gpCur(tid), d=depth(tid), N=gpNat(tid), L=g?g.L:{}; const pen=gpPenOf(d.pen);
   return {lnR:L.lnR?gpLnFix(L.lnR,N.lnR,tid):N.lnR,lnL:L.lnL?gpLnFix(L.lnL,N.lnL,tid):N.lnL,rot:d.sp.map(p=>p.id),pen:L.pen?gpPenFit(L.pen,d.pen):pen,pc:L.pc||0,late:L.late?1:0,tac:L.tac?Object.assign(gpTacNat(tid),tacFix(L.tac)):gpTacNat(tid),php:L.php?gpPhFit(L.php,tid):{R:null,L:null},pi:L.pi?gpPiFix(L.pi,tid):{}}; }
 /* review 12-06 #3: an agreed line whose player left the club (trade, release) shows the manager's pick for that position, as the game does */
-function gpLnFix(L,N,tid){ const ok=id=>{ const p=G.players[id]; return !!p&&p.team===tid&&!p.isP; }; const out=L.map(x=>[...x]); const used=new Set(out.filter(x=>ok(x[0])).map(x=>x[0]));
-  for(const x of out){ if(ok(x[0]))continue; const n=N.find(y=>y[1]===x[1]); let id=n&&!used.has(n[0])?n[0]:null; if(id==null){ const q=N.find(y=>!used.has(y[0])); id=q?q[0]:null; } if(id==null){ const b=actOf(tid).filter(p=>!p.isP&&!used.has(p.id)).sort((a,c)=>posScore(c,x[1])-posScore(a,x[1]))[0]; id=b?b.id:null; } if(id!=null){ x[0]=id; used.add(id); } } return out; }
+function gpLnFix(L,N,tid){ const bats=actOf(tid).filter(p=>!p.isP), active=new Set(bats.map(p=>p.id)); const out=L.map(x=>[...x]); const used=new Set(out.filter(x=>active.has(x[0])).map(x=>x[0]));
+  for(const x of out){ if(active.has(x[0]))continue; const n=N.find(y=>y[1]===x[1]); let id=n&&!used.has(n[0])?n[0]:null; if(id==null){ const q=N.find(y=>!used.has(y[0])); id=q?q[0]:null; } if(id==null){ const b=bats.filter(p=>!used.has(p.id)).sort((a,c)=>posScore(c,x[1])-posScore(a,x[1]))[0]; id=b?b.id:null; } if(id!=null){ x[0]=id; used.add(id); } } return out; }
 function gpPenFit(R,pen){ const on=new Set(pen.map(p=>p.id)), f=a=>(a||[]).filter(id=>on.has(id)); const o={cl:on.has(R.cl)?R.cl:null,su:f(R.su),mr:f(R.mr),mu:f(R.mu),lr:on.has(R.lr)?R.lr:null}; const seen=new Set([o.cl,...o.su,...o.mr,...o.mu,o.lr]); for(const p of pen)if(!seen.has(p.id))o.mr.push(p.id); if(o.cl==null){ const c=o.su.shift()??o.mr.shift(); o.cl=c??null; } return o; }
-const gpKey=(k,v)=>JSON.stringify(k==='php'?gpPhK(v):k==='tac'?tacFix(v):k==='pi'?gpPiFix(v):k==='pen'&&v?{cl:v.cl??null,su:v.su||[],mr:[...(v.mr||[])].sort((a,b)=>a-b),mu:[...(v.mu||[])].sort((a,b)=>a-b),lr:v.lr??null}:v??null);
+const gpKey=(k,v)=>JSON.stringify(k==='php'?gpPhK(v):k==='tac'?tacFix(v):k==='pi'?gpPiFix(v):k==='pen'&&v?{cl:v.cl??null,su:v.su||[],mr:v.mr||[],mu:v.mu||[],lr:v.lr??null}:v??null);
 const gpSame=(k,a,b)=>gpKey(k,a&&a[k])===gpKey(k,b&&b[k]);
 /* ---------- validation and warnings ---------- */
 function gpCheck(D,tid=G.user,only){ const err=[], warn=[]; const own=p=>p&&p.team===tid, on=k=>!only||only.has(k); /* only: the changed lines (review 12-06 #3) */
@@ -36642,16 +36665,22 @@ function gpClear(){ if(!G.gplan)return '이미 감독의 운영 계획대로입�
 function gpWeek(){ const g=G.gplan; if(!g)return; const tid=G.user, m=gpMgr(tid);
   if(G.unemp||g.tid!==tid||!m||m.id!==g.mid){ delete G.gplan; if(!G.unemp&&m&&g.tid===tid)gpMail(`새 감독과 경기 운영 계획`,`${m.name} 감독은 자기 운영 계획으로 시작합니다. 경기 운영 계획 화면에서 다시 맞춰 주십시오.`); return; }
   if(period()!=='season')return;
-  if(g.rev&&G.day-g.rev.d>=GP_REV_DAYS){ delete g.rev; if(!m.interim)m.rel=clamp((m.rel??60)-2,0,100); gpMail('경기 운영 계획 불만',`${m.name} 감독: "수정을 요청한 지 ${GP_REV_DAYS}일이 지났습니다. 계획대로 하겠지만 결과는 프런트가 책임지셔야 합니다." 관계 나빠짐.`); return; } /* owner 12-07: no veto, the plan stays */
+  if(g.rev&&!g.rev.expired&&G.day-g.rev.d>=GP_REV_DAYS){ g.rev.expired=true; if(!m.interim)m.rel=clamp((m.rel??60)-2,0,100); gpMail('경기 운영 계획 불만',`${m.name} 감독: "수정을 요청한 지 ${GP_REV_DAYS}일이 지났습니다. 계획대로 하겠지만 결과는 프런트가 책임지셔야 합니다." 관계 나빠짐.`); return; } /* One penalty per unresolved request; the plan stays. */
   const r=G.sea&&G.sea.rec&&G.sea.rec[tid]; if(!g.ev||(g.ev.y??g.y)!==G.year||(r&&((r.w||0)<(g.ev.w||0)||(r.l||0)<(g.ev.l||0))))g.ev={d:G.day,w:r&&r.w||0,l:r&&r.l||0,y:G.year}; /* review 12-07: a new season starts a new baseline */ const ev=g.ev; const why=[];
   if(r){ const w=(r.w||0)-ev.w, l=(r.l||0)-ev.l, n=w+l; if(n>=10){ const pct=w/n; if(pct>=.58){ if(!m.interim)m.rel=clamp((m.rel??60)+1,0,100); gpMail('경기 운영 계획 순항',`${m.name} 감독: "합의한 운영으로 ${w}승 ${l}패입니다. 잘 맞고 있습니다." 관계 조금 좋아짐.`); g.ev={d:G.day,w:r.w||0,l:r.l||0,y:G.year}; }
     else if(pct<=.38){ if(!m.interim)m.rel=clamp((m.rel??60)-1,0,100); why.push(`합의 뒤 ${w}승 ${l}패`); g.ev={d:G.day,w:r.w||0,l:r.l||0,y:G.year}; } else if(n>=20)g.ev={d:G.day,w:r.w||0,l:r.l||0,y:G.year}; } }
-  const L=g.L, gone=[...gpIds(L)].map(id=>G.players[id]).filter(p=>!p||p.team!==tid||!healthy(p)||(entryOn()&&!p.e1));
-  if(gone.length>=2||(L.pen&&L.pen.cl!=null&&gone.some(p=>p&&p.id===L.pen.cl)))why.push(`계획에 든 ${gone.filter(Boolean).slice(0,3).map(p=>p.name).join('·')} 등을 쓸 수 없음(부상·2군·이적)`);
+  gpPurge(g);
+  const L=g.L, gone=[...gpIds(L)].map(id=>G.players[id]).filter(p=>p&&(!healthy(p)||(entryOn()&&!p.e1)));
+  const departed=Object.values(g.departed||{});
+  if(gone.length+departed.length>=2||gone.some(p=>p.id===L.pen?.cl)||departed.some(p=>p.closer)){
+    why.push(`계획에 든 ${[...gone,...departed].slice(0,3).map(p=>p.name).join('·')} 등을 쓸 수 없음(부상·2군·이적)`);
+  }
+  delete g.departed;
   let lgE=4.6; try{ lgE=lgOf(G.year).era||4.6; }catch(e){}
   for(const id of (L.rot||[])){ const p=G.players[id]; const f=p&&spForm(p); if(f&&f.n>=3&&f.era>lgE+2)why.push(`${p.name} 최근 선발 부진(평균자책 ${f.era.toFixed(2)})`); }
   const slump=[...new Set([...(L.lnR||[]),...(L.lnL||[])].map(x=>x[0]))].map(id=>G.players[id]).filter(p=>p&&p.team===tid&&mgrForm(tid,p)<=-3.5); if(slump.length>=2)why.push(`${slump.slice(0,3).map(p=>p.name).join('·')} 타격 부진`);
-  if(why.length&&!g.rev){ g.rev={d:G.day,why:why.slice(0,3)}; gpMail('경기 운영 계획 수정 요청',`${m.name} 감독: "합의한 계획이 지금 잘 맞지 않습니다. ${why.slice(0,3).join(' / ')}. ${GP_REV_DAYS}일 안에 다시 맞춰 주시면 좋겠습니다." 계획에 없는 상황과 쓸 수 없는 선수는 이미 감독이 정합니다.`); } }
+  if(why.length&&!g.rev){ g.rev={d:G.day,why:why.slice(0,3)}; gpMail('경기 운영 계획 수정 요청',`${m.name} 감독: "합의한 계획이 지금 잘 맞지 않습니다. ${why.slice(0,3).join(' / ')}. ${GP_REV_DAYS}일 안에 다시 맞춰 주시면 좋겠습니다." 계획에 없는 상황과 쓸 수 없는 선수는 이미 감독이 정합니다.`); }
+  if(!why.length&&g.rev&&g.rev.expired)delete g.rev; }
 function gpMail(subj,body){ try{ withRng(rngHash('gp1206m',G.year,G.day,subj),()=>mail('감독실',subj,body,{kind:'감독',acts:[{l:'경기 운영 계획',a:'go',v:'roster:gplan'}]})); }catch(e){} }
 /* 투구 동작은 선수 고정 속성이다. 기존 저장은 식별자 기반으로 복원하며 경기 난수를 소비하지 않는다. */
 const DELIVERY_LABEL={overhand:'오버핸드',three_quarter:'스리쿼터',sidearm:'사이드암',submarine:'언더핸드'};
@@ -64741,8 +64770,11 @@ Object.assign(A,{
    stacked on phones. Each column scrolls inside itself so the PC page never scrolls.
    Owner 12-06: lineup and late-relief board are edited by drag and drop (PC) or tap-to-select then tap-to-place (phones, also PC).
    Drag/tap tokens: b:<pid> bench bat, s:<i> batting slot, p:<i> slot position, pen:<pid> reliever, late:a|b|cl board slot (gpAct). */
-function gpDraft(){ const tid=G.user; const D=UI.gpD; if(D&&D._day===G.day&&D._tid===tid&&D._mid===(G.mgr[tid]||{}).id)return D;
-  const N=gplDefault(tid); N._day=G.day; N._tid=tid; N._mid=(G.mgr[tid]||{}).id; UI.gpD=N; return N; }
+let gpDraftGame=null;
+function gpDraft(){ const tid=G.user, roster=actOf(tid).map(p=>p.id).sort((a,b)=>a-b).join(',');
+  const D=UI.gpD; if(D&&gpDraftGame===G&&D._day===G.day&&D._tid===tid&&D._mid===(G.mgr[tid]||{}).id&&D._roster===roster)return D;
+  if(D){ UI.gpSel=null; UI._gpDrag=null; UI.gpMenu=null; UI.gpRes=null; }
+  const N=gplDefault(tid); N._day=G.day; N._tid=tid; N._mid=(G.mgr[tid]||{}).id; N._roster=roster; gpDraftGame=G; UI.gpD=N; return N; }
 const gpP=id=>G.players[id];
 const gpBt=p=>p?(p.bt==='양'?'양타':p.bt==='좌'?'좌타':'우타'):'';
 /* pen membership follows the rotation: 1st-team pitchers not in the rotation; new arms enter as middle relief */
@@ -64927,7 +64959,7 @@ function gpMenuPos(){ const M=document.querySelector('.gpm'); if(!M)return; cons
 /* which drop is legal: players onto slots/bench, positions onto positions, relievers onto the late board (and back) */
 function gpFits(a,b){ const k=x=>String(x).split(':')[0]; const A0=k(a), B0=k(b); if(a===b)return false; if((A0==='b'||A0==='s')&&B0==='s')return true; if(A0==='s'&&B0==='b')return true; if((A0==='b'||A0==='f')&&B0==='f')return true; if(A0==='f'&&B0==='b')return true;
   if(A0==='p'&&B0==='p')return true; if(A0==='b'&&B0==='ph'||A0==='ph'&&(B0==='ph'||B0==='b'))return true; if(A0==='r'&&(B0==='r'||B0==='pen')||A0==='pen'&&(B0==='r'||B0==='pen'||B0==='role'||B0==='sk'))return true; if(A0==='up'&&(B0==='role'||B0==='sk'||B0==='pen'||B0==='r'||B0==='late'))return true; if(A0==='pen'&&B0==='late'||A0==='late'&&B0==='pen'||A0==='late'&&B0==='late')return true; return false; }
-function gpAct(a,b){ if(!gpFits(a,b))return; if(String(a).startsWith('up:')){ const p=G.players[+String(a).slice(3)]; UI.gpSel=null; toast(`${p?p.name:'이 선수'}은(는) 2군 선수입니다. 경기 운영 계획은 1군 선수로 짭니다. 엔트리 관리에서 1군에 올린 뒤 넣어 주세요.`); render(); return; } /* cafe 12-07: a 2군 arm dropped on a bullpen slot did nothing */ const D=gpNorm(gpDraft()), key='ln'+(UI.gpH==='L'?'L':'R'), L=D[key]; const [ka,va]=String(a).split(':'), [kb,vb]=String(b).split(':');
+function gpAct(a,b){ if(UI.advRun||!gpFits(a,b))return; if(String(a).startsWith('up:')){ const p=G.players[+String(a).slice(3)]; UI.gpSel=null; toast(`${p?p.name:'이 선수'}은(는) 2군 선수입니다. 경기 운영 계획은 1군 선수로 짭니다. 엔트리 관리에서 1군에 올린 뒤 넣어 주세요.`); render(); return; } /* cafe 12-07: a 2군 arm dropped on a bullpen slot did nothing */ const D=gpNorm(gpDraft()), key='ln'+(UI.gpH==='L'?'L':'R'), L=D[key]; const [ka,va]=String(a).split(':'), [kb,vb]=String(b).split(':');
   if((ka==='s'||ka==='f')&&kb==='b')return gpAct(b,a);
   if(ka==='ph'||kb==='ph'){ const Q=D.php=Object.assign({R:null,L:null},D.php); if(ka==='b')Q[vb]=+va; else if(kb==='b')Q[va]=null; else { const t=Q[va]; Q[va]=Q[vb]; Q[vb]=t; } UI.gpRes=null; render(); return; }
   if(ka==='r'||kb==='r'||kb==='role'||kb==='sk'||ka==='pen'&&kb==='pen'){ gpPitAct(D,ka,va,kb,vb); UI.gpRes=null; render(); return; }
@@ -64944,6 +64976,7 @@ function gpPitAct(D,ka,va,kb,vb){ const P=D.pen;
   if(ka==='r'||kb==='r'){ const i=+(ka==='r'?va:vb), id=+(ka==='pen'?va:vb), old=D.rot[i], w=gpPenAt(P,id); if(id==null||old==null)return;
     if(w&&(w[0]==='mr'||w[0]==='mu'))P[w[0]][w[1]]=old; else if(w&&w[0]==='lr')P.lr=old; else { gpPenOut(P,id); P.mr.unshift(old); } D.rot[i]=id; gpNorm(D); const Q=D.pen; if(Q.cl==null&&Q.su.length)Q.cl=Q.su.shift(); return; }
   if(kb==='sk'){ const id=+va, [r,k0]=String(vb).split('.'), k=+k0, Lr=P[r], w=gpPenAt(P,id); if(!Lr||!w)return; const old=Lr[k]; /* role r, place k (승리조 A/B/C, 추격조 A/B) */
+    if(k>Lr.length||(old==null&&w[0]===r)){ toast('필승조는 앞 순번부터 연속해서 채워 주세요.'); return; }
     if(w[0]===r){ if(old!=null){ Lr[w[1]]=old; Lr[k]=id; } else { Lr.splice(w[1],1); Lr.push(id); } }
     else if(old!=null){ if(w[0]==='cl')P.cl=old; else if(w[0]==='lr')P.lr=old; else P[w[0]][w[1]]=old; Lr[k]=id; }
     else { gpPenOut(P,id); if(r==='su'&&P.su.length>=GP_SU_MAX)P.mr.unshift(P.su.pop()); P[r].push(id); } }
@@ -70249,6 +70282,11 @@ Object.assign(A,{
    - 게임 화면에 들어왔을 때 아직 안 본 패치가 있으면 한 번 띄운다(본 기록은 이 기기의 브라우저에만 남는다).
    - 처음 화면과 게임 설정에서 언제든 다시 볼 수 있다 */
 const PATCH=[
+  {id:'2026-12-08-gp-menu',d:'12월 8일',t:'경기 운영 메뉴',items:[
+    '왼쪽 메뉴에 "경기 운영"이 따로 생겼습니다. 아래의 수비·공격·투수를 누르면 경기 운영 계획의 그 판으로 바로 갑니다.',
+    '트레이드 마감 직전에 오는 제안은 마감 3일 전에 도착합니다. 마감일까지 답하지 않은 트레이드 제안은 수락이나 거절을 골라야 다음 날로 넘어갈 수 있습니다.',
+    '국가대표 투수 명단에 선발형 투수는 7명까지만 뽑히고, 남은 자리는 마무리·셋업맨 같은 불펜 투수로 채워집니다.'
+  ]},
   {id:'2026-12-07-fa-est',d:'12월 7일',t:'FA 예상 등급',items:[
     '올겨울 FA가 되는 선수는 시즌 중 선수 정보의 계약 칸에 예상 FA 등급(A·B·C)이 나옵니다. 다른 구단 연봉은 정확히 알 수 없어 스카우트가 추정한 순위 범위로 보여 주고, 경계에 걸리면 "B~A"처럼 범위로 나옵니다. 실제 등급은 시즌이 끝난 뒤 확정됩니다.'
   ]},
