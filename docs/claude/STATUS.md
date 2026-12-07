@@ -1,6 +1,11 @@
 ﻿# Status
 
-Updated 2026-12-06 (save restoration).
+Updated 2026-12-08 (game plan review).
+
+## Game plan review
+
+- Base `0a293f873`, requested branch `cx-gp-review-1208`. See `REVIEW-GAMEPLAN-1208.md` and `HANDOFF.md` for fixes and verification.
+- Worktree Git metadata lives outside the sandbox. The review commits are in `artifacts/cx-gp-review-1208.bundle`; the original branch ref needs integration.
 
 ## Working mode
 - GitHub suspended: local checks and commits only; no push/PR/CI.
