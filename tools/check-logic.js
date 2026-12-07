@@ -17004,6 +17004,105 @@ T('[12-08 창단 3년 기록] (카페 12-08) 저장 이전 시즌(만들어 둔 
   ok(B.length>=5,'준비: 3년 1군 기록 타자 부족 '+B.length); const same=B.filter(p=>{ const a=fdStatLine(p,y), b=fdStatLine3(p,y); return a&&b&&Math.abs(a.war-b.war)<1e-9; });
   ok(same.length===0,'3년 WAR 합계가 지난해 WAR와 같음: '+same.slice(0,3).map(p=>p.name).join(','));
   const wsum=B.slice(0,20).map(p=>fdStatLine3(p,y).war-fdStatLine(p,y).war); ok(wsum.every(w=>w>-12&&w<20),'이전 2년 WAR 범위 이상: '+wsum.map(w=>w.toFixed(1)).join(',')); });
+
+T('[12-08 경기 운영 검수] ninth-inning save entry also replaces the starter',()=>{
+  const {U,ai}=gpSetup(), hold=mgPcHold; let found=0;
+  // Keep the visiting starter in through eight innings so the fixture reaches the unattended ninth-inning decision.
+  mgPcHold=(_MG,fs)=>fs.tid===ai&&fs.curIsSP&&fs.box.get(fs.cur.id).outs<24;
+  try{ for(let i=0;i<60&&!found;i++){
+    for(const tid of [U,ai])for(const p of playersOf(tid)){ p.fat=0; p.ld=[]; p.lastApp=null; }
+    __seed(8020+i);
+    const g=simGame(G.day,U,ai,false,{pitchRecords:false,mgr:mgNew(null,'a',null)}), s=g.S.a;
+    const sum=(a,n)=>a.slice(0,n).reduce((x,y)=>x+y,0), lead=sum(g.line.a,9)-sum(g.line.h,8);
+    if(lead<1||lead>3||!s.pen[0])continue;
+    const changes=g.pbp.filter(row=>row[1]==='PC'&&s.pitchers.includes(row[2]));
+    if(changes.some(row=>row[0]<17))continue;
+    ok(changes[0]&&changes[0][0]===17&&changes[0][2]===s.pen[0].id,'the closer did not open the ninth');
+    found++;
+  } }finally{ mgPcHold=hold; }
+  ok(found>0,'fixture did not produce a ninth-inning save opportunity');
+});
+T('[12-08 경기 운영 검수] explicit empty setup and chase order reach the game',()=>{
+  const {U,ai}=gpSetup(), D=gplDefault(U);
+  while(D.pen.mu.length<2&&D.pen.su.length)D.pen.mu.push(D.pen.su.pop());
+  ok(D.pen.mu.length>=2,'fixture requires two chase relievers');
+  ok(gpSubmit(D,U).res!=='err','initial chase assignment rejected');
+  const first=D.pen.mu[1], second=D.pen.mu[0];
+  D.pen.mu.reverse();
+  ok(gpChanged(D,U).has('pen'),'reversing chase order should count as an edit');
+  D.pen.mr.push(...D.pen.su.splice(0));
+  ok(gpSubmit(D,U).res!=='err','the empty setup group was rejected');
+  const s={tid:U}, o={tid:ai};
+  gpSideApply(s,o,G.day,false);
+  ok(Array.isArray(s.gpSu)&&!s.gpSu.length&&s.gpMu[0]===first&&s.gpMu[1]===second,'the game side lost the empty group or chase order');
+});
+T('[12-08 경기 운영 검수] demoted batter is replaced on the board while his agreement is retained',()=>{
+  const {U,m}=gpSetup(), D=gpNat(U), id=D.lnR[0][0];
+  G.gplan={tid:U,mid:m.id,L:{lnR:D.lnR}};
+  G.players[id].e1=false;
+  const shown=gplDefault(U).lnR;
+  ok(!shown.some(x=>x[0]===id)&&new Set(shown.map(x=>x[0])).size===9,'the board kept the demoted batter or duplicated his replacement');
+  ok(G.gplan.L.lnR[0][0]===id,'the saved agreement lost the demoted batter');
+});
+T('[12-08 경기 운영 검수] batting approach uses the current game player object',()=>{
+  const {U}=gpSetup(), p=actOf(U).find(p=>!p.isP), q={...p,r:{...p.r,spd:p.r.spd+1}};
+  const side={h:{gpPI:{[p.id]:{ap:2}}}};
+  gpApSet(side);
+  ok(gpApB(p).r.spd===p.r.spd,'first game inherited the wrong speed');
+  gpApSet(side);
+  ok(gpApB(q).r.spd===q.r.spd,'the next game reused the old speed');
+  gpApSet({});
+});
+T('[12-08 경기 운영 검수] an unresolved review only incurs one overdue penalty',()=>{
+  const {U,m}=gpSetup(), D=gpNat(U);
+  const ids=D.lnR.slice(0,2).map(x=>x[0]);
+  for(const id of ids)G.players[id].e1=false;
+  m.interim=false; m.rel=70;
+  G.gplan={tid:U,mid:m.id,y:G.year,L:{lnR:D.lnR}};
+  gpWeek();
+  ok(G.gplan.rev,'no revision request for unavailable players');
+  for(let i=0;i<4;i++){ G.day+=GP_REV_DAYS; gpWeek(); }
+  ok(m.rel===68&&G.gplan.rev.expired,'unexpected relationship after one overdue request: '+m.rel);
+  const before=JSON.stringify([G.gplan,G.gpLog,G.gpN,G.gpNews,m.rel]);
+  ok(gpSubmit(gplDefault(U),U).res==='none','submitting the displayed agreement should be a no-op');
+  ok(JSON.stringify([G.gplan,G.gpLog,G.gpN,G.gpNews,m.rel])===before,'a no-op submission changed the agreement, news or relationship');
+});
+T('[12-08 경기 운영 검수] reading or loading a plan preserves pending departure feedback',()=>{
+  const {U,ai,m}=gpSetup(), D=gpNat(U), id=D.pen.cl;
+  G.gplan={tid:U,mid:m.id,y:G.year,L:{pen:D.pen,pi:{[id]:{cd:1}}}};
+  const rng=__rngCalls();
+  G.players[id].team=ai;
+  gpCur(U);
+  const saved=JSON.stringify(G.gplan);
+  ok(G.gplan.L.pen.cl===null&&G.gplan.departed[id].closer,'reading lost the departed closer');
+  ok(JSON.stringify(gpCur(U))===saved&&__rngCalls()===rng,'plan cleanup was not idempotent and RNG-free');
+  G.gplan=JSON.parse(saved);
+  gpWeek();
+  ok(G.gplan.rev?.why.some(x=>x.includes(G.players[id].name))&&!G.gplan.departed,'weekly review lost the pending departure');
+});
+T('[12-08 경기 운영 검수] a two-way DH keeps his slot while the left-handed matchup order applies',()=>{
+  const {U,m}=gpSetup(), plan=gpNat(U).lnL.slice().reverse();
+  const p=depth(U).pen[0];
+  TW1127(p,{m:'two',v:85,pot:90});
+  for(const q of playersOf(U))q.fat=0;
+  p.lastApp=p.lastStart=G.day-3;
+  const s=gameSide(U,G.day,null);
+  ok(s.twB?.id===p.id,'two-way DH fixture was not selected');
+  G.gplan={tid:U,mid:m.id,L:{lnL:plan}};
+  gpSideApply(s,{sp:{th:'좌'}},G.day,false);
+  const expected=plan.map(([id,pos])=>pos==='DH'?p.id:id);
+  ok(s.gpLn&&s.posOf[p.id]==='DH'&&s.order.map(q=>q.id).join()===expected.join(),'two-way DH suppressed the left-handed matchup plan');
+});
+T('[12-08 경기 운영 검수] the setup arm covering an absent closer stays available for the ninth',()=>{
+  const {U,m}=gpSetup(), D=gpNat(U);
+  const [actingCloser,setup]=D.pen.su.map(id=>G.players[id]);
+  ok(actingCloser&&setup,'fixture needs two setup arms');
+  G.gplan={tid:U,mid:m.id,L:{pen:D.pen,late:1}};
+  const pen=gpPenOrder(D.pen,depth(U).pen.filter(p=>p.id!==D.pen.cl));
+  const s={tid:U,pen};
+  gpSideApply(s,{},G.day,false);
+  ok(s.pen[0]===actingCloser&&gpLatePick(s,7,pen)===setup&&gpLatePick(s,9,pen)===actingCloser,'acting closer was assigned to the seventh');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
