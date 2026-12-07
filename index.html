@@ -19140,6 +19140,12 @@ const ysOver=()=>ysList(G.user).filter(p=>!(p.joinY>G.year)).length>YS_MAX;
 function fromYS(id){ const p=G.players[id]; if(!p||!p.ys||p.team!==G.user||G.unemp)return '대상이 아닙니다.'; if(period()==='season'&&G.day<KD(5,1)&&!ysOver())return '육성선수는 5월 1일부터 정식 선수로 등록할 수 있습니다.'; /* over the limit (old trade bug, cafe 11-22): early registration is the way out besides release */ if(period()==='post'||preSettle())return '포스트시즌과 결산 전에는 정식 선수로 새로 등록할 수 없습니다.'; if(ysRoomFull(G.user,p))return `정식 로스터가 전역·합류 예정 인원을 포함해 ${ROSTER_MAX}명으로 꽉 찼습니다.`;
   ysUnset(p); addLog(`${p.name}을(를) 정식 선수로 등록했습니다.`); return ''; }
 function makeLineupFrom(tid,bats){ const save=G.entryY; G.entryY=-1; const ln=makeLineup(tid,bats); G.entryY=save; return ln; }
+/* cafe 12-07: outside the season nobody is on the 1군 entry (national-team call-ups and moves clear e1 and nothing restores it before opening day),
+   so winter training groups use the depth chart: starters, rotation, top relievers and the first bench bats train with the 1군 coaches. Every club, read-only, no RNG */
+const TRN1C={k:null,s:null};
+function trnFirst(p){ if(!p||p.e1)return !!p; if(p.team==null||WORLD_BUILD)return false; const per=period(); if(per==='season'||per==='post')return false;
+  const k=G.year+':'+G.day+':'+p.team+':'+playersOf(p.team).length; if(TRN1C.k!==k){ TRN1C.k=k; let S=null; try{ const d=depth(p.team); S=new Set([...Object.values(d.ln||{}),...(d.sp||[]),...(d.pen||[]).slice(0,7),...(d.bench||[]).slice(0,4)].filter(Boolean).map(q=>q.id)); }catch(e){ S=new Set(); } TRN1C.s=S; }
+  return TRN1C.s.has(p.id); }
 function depth(tid,rotation=spRotationSize(tid)){
   const ps=playersOf(tid); const act=actOf(tid); const actIds=new Set(act.map(p=>p.id));
   const ln=makeLineup(tid); const startIds=new Set(Object.values(ln).map(p=>p.id));
@@ -28627,6 +28633,8 @@ function edrPlayer(id,P){ const why=edrWhy(); if(why)return {err:why,n:0,txt:''}
   if(P.name!=null&&String(P.name).trim()!==p.name){ const e=typeof cosmNameErr==='function'?cosmNameErr(P.name):''; if(e)return bad(e); const nm=String(P.name).trim(); A.push(()=>{ const old=p.name; const e2=setPlayerName(p.id,nm); if(!e2)cos.push(`이름 ${old}→${p.name}`); }); }
   if(P.r&&typeof P.r==='object')for(const k in P.r){ if(!p.r||!(k in p.r))return bad('이 선수에게 없는 능력치입니다.'); const x=edrNum(P.r[k]); if(isNaN(x))return bad('능력치에 숫자를 넣어 주세요.'); const v=clamp(edrR1(x),20,80); if(v!==p.r[k]){ const o=p.r[k]; A.push(()=>{ p.r[k]=v; ch.push(`${EDR_RL[k]||k} ${o}→${v}`); }); } }
   if(P.pot!=null){ const x=edrNum(P.pot); if(isNaN(x))return bad('잠재력에 숫자를 넣어 주세요.'); const v=clamp(edrR1(x),20,80); if(Math.abs(v-(p.pot||0))>=.05){ const o=p.pot; A.push(()=>{ p.pot=v; if(p.potB!=null&&p.potB>v)p.potB=v; ch.push(`잠재력 ${edrR1(o||0)}→${v}`); }); } }
+  if(P.twr&&typeof P.twr==='object'){ const T=p.tw&&p.tw.r; if(!T)return bad('투타겸업 선수가 아닙니다.'); for(const k in P.twr){ if(!(k in T))return bad('이 선수에게 없는 능력치입니다.'); const x=edrNum(P.twr[k]); if(isNaN(x))return bad('능력치에 숫자를 넣어 주세요.'); const v=clamp(edrR1(x),20,80); if(v!==T[k]){ const o=T[k]; A.push(()=>{ T[k]=v; ch.push(`${p.isP?'타자':'투수'} ${EDR_RL[k]||k} ${o}→${v}`); }); } } } /* cafe 12-07: the other side of a two-way player */
+  if(P.twpot!=null){ const W=p.tw; if(!W||!W.r)return bad('투타겸업 선수가 아닙니다.'); const x=edrNum(P.twpot); if(isNaN(x))return bad('잠재력에 숫자를 넣어 주세요.'); const v=clamp(edrR1(x),20,80); if(Math.abs(v-(W.pot||0))>=.05){ const o=W.pot; A.push(()=>{ W.pot=v; if(W.potB!=null&&W.potB>v)W.potB=v; ch.push(`${p.isP?'타자':'투수'} 잠재력 ${edrR1(o||0)}→${v}`); }); } }
   if(P.age!=null){ const x=edrNum(P.age); if(isNaN(x))return bad('나이에 숫자를 넣어 주세요.'); const v=clamp(Math.round(x),16,45); if(v!==p.age){ const o=p.age; A.push(()=>{ p.age=v; ch.push(`나이 ${o}→${v}`); }); } }
   if(P.th!=null&&P.th!==p.th){ if(!EDR_TH.includes(P.th))return bad('던지는 손은 우·좌 중 하나입니다.'); const o=p.th; A.push(()=>{ p.th=P.th; ch.push(`투 ${o}→${P.th}`); }); }
   if(P.bt!=null&&P.bt!==p.bt){ if(!EDR_BT.includes(P.bt))return bad('치는 손은 우·좌·양 중 하나입니다.'); const o=p.bt; A.push(()=>{ p.bt=P.bt; ch.push(`타 ${o}→${P.bt}`); }); }
@@ -37252,7 +37260,7 @@ function staffTalkBulk(targets,topic,expectedTid=G.user){const rows=staffTalkBul
 /* 분야별 지도: 1·2군 출전 비중과 담당 코치의 실제 세부 능력으로 계산한다. */
 function coachToolV(p,k){
   if(p.team==null||!G.coach)return 55;const tid=p.team,C=coachesOf(tid),a=seasonTotal(p,G.year,'1군'),f=seasonTotal(p,G.year,'퓨처스'),n=p.isP?'outs':'pa';
-  const share=SPRC_GROW_CTX?.id===p.id?(SPRC_GROW_CTX.group==='first'?1:0):(a?.[n]||0)+(f?.[n]||0)>0?oneShare(p):p.e1?1:0;
+  const share=SPRC_GROW_CTX?.id===p.id?(SPRC_GROW_CTX.group==='first'?1:0):(a?.[n]||0)+(f?.[n]||0)>0?oneShare(p):trnFirst(p)?1:0;
   const v=(role,tool)=>{const c=C[role];if(!coachActiveNow(c))return 45;const M=staffProfile(c,'coach').mental;return trnCoachV(c,tid,tool,p)+(p.age<=25?(M.pat-50)*.025:0);};
   let first,farm;
   if(p.isP&&k==='sta'){first=v('pc','sta')*.6+v('ap','sta')*.15+v('cn','sta')*.25;farm=v('fp','sta')*.5+v('fn','sta')*.4+v('fh','sta')*.1;}
@@ -53736,11 +53744,11 @@ function fmHoistTabs(app){ try{ { const m=document.querySelector('.sec-menu'); i
    the menu while the screen (tab + page) is the same, and only a scroll that moves the tab row (an ancestor of the anchor) closes it. */
 function secMenuScreen(){ try{ return UI.tab+':'+(SUBS[UI.tab]?curSub(UI.tab):'')+':'+JSON.stringify(UI.it||{}); }catch(e){ return ''; } }
 function secMenuOff(anchor){ const m=document.querySelector('.sec-menu'); if(m)m.dataset.screen=secMenuScreen();
-  setTimeout(()=>{ const off=ev=>{ if(ev.target.closest&&ev.target.closest('.sec-menu'))return; if(ev.type==='scroll'&&!(ev.target===document||ev.target.contains&&anchor&&ev.target.contains(anchor)))return; secMenuClose(); removeEventListener('pointerdown',off,true); removeEventListener('scroll',off,true); }; addEventListener('pointerdown',off,true); addEventListener('scroll',off,true); },0); }
+  setTimeout(()=>{ const off=ev=>{ if(ev.target.closest&&ev.target.closest('.sec-menu'))return; if(ev.type==='pointerdown'&&anchor&&anchor.contains&&anchor.contains(ev.target))anchor._menuShut=Date.now(); /* cafe 12-07: a second tap on the same button closes the menu instead of reopening it */ if(ev.type==='scroll'&&!(ev.target===document||ev.target.contains&&anchor&&ev.target.contains(anchor)))return; secMenuClose(); removeEventListener('pointerdown',off,true); removeEventListener('scroll',off,true); }; addEventListener('pointerdown',off,true); addEventListener('scroll',off,true); },0); }
 function secMenuClose(){ try{ document.querySelectorAll('.sec-menu').forEach(m=>m.remove()); document.removeEventListener('keydown',secMenuKey,true); }catch(e){} }
 function secMenuKey(e){ const m=document.querySelector('.sec-menu'); if(!m)return; const L=[...m.querySelectorAll('button')], i=L.indexOf(document.activeElement);
   if(e.key==='Escape'){ e.preventDefault(); secMenuClose(); } else if(e.key==='ArrowDown'||e.key==='ArrowUp'){ e.preventDefault(); const n=L[(i+(e.key==='ArrowDown'?1:-1)+L.length)%L.length]; n&&n.focus(); } }
-function menuShow(anchor,items){ secMenuClose(); if(!anchor||!items||!items.length)return; const r=anchor.getBoundingClientRect(), m=document.createElement('div'); m.className='sec-menu'; m.setAttribute('role','menu');
+function menuShow(anchor,items){ secMenuClose(); if(!anchor||!items||!items.length)return; if(anchor._menuShut&&Date.now()-anchor._menuShut<600){ anchor._menuShut=0; return; } const r=anchor.getBoundingClientRect(), m=document.createElement('div'); m.className='sec-menu'; m.setAttribute('role','menu');
   m.innerHTML=items.map(x=>x.sep?`<div class="sec-mh">${esc(x.l||'')}</div>`:`<button type="button" role="menuitemradio" aria-checked="${!!x.on}" data-a="${x.a}" data-v="${esc(x.v||'')}" class="${x.on?'on':''}">${esc(x.l)}</button>`).join('');
   document.body.append(m); const w=Math.max(180,m.offsetWidth); m.style.left=Math.max(4,Math.min(r.right-w,innerWidth-w-4))+'px'; m.style.top=Math.round(r.bottom+2)+'px'; if(innerWidth<700){ m.style.left='8px'; m.style.right='8px'; }
   document.addEventListener('keydown',secMenuKey,true); (m.querySelector('button.on')||m.querySelector('button')).focus({preventScroll:true});
@@ -60483,7 +60491,7 @@ function scoutFM(){ const S=G.scouts||[], ch=scoutChief(), sel=UI.scSel&&S.find(
 const TC_GROUPS=[['타격',[['con','B','bc'],['pow','B','bc'],['eye','B','bc']]],['투구',[['stf','P','pc'],['ctl','P','cc'],['sta','P','pc']]],['수비·주루',[['def','B','dc'],['spd','B','rc'],['cat','C','cc']]],['2군',[['f:B','F','fb'],['f:P','F','fp'],['f:all','F','fm']]]];
 const TC_SUPPORT={stf:[['ap','pitch']],ctl:[['ap','mech']],def:[['ic','ifd'],['oc','ofd']],sta:[['cn','sta'],['rh','rehab']],'f:all':[['fh','teach'],['fr','spd'],['fn','sta'],['rd','def']]};
 const tcStars=v=>{ const n=clamp(Math.round((v-20)/12),0,5); return `<span class="tc-st" title="지도 능력 ${dv(v)}">${'★'.repeat(n)}<i>${'★'.repeat(5-n)}</i></span>`; };
-function trainCoachView(){ const C=coachesOf(G.user), ps=playersOf(G.user).filter(p=>!p.ys), on=ps.filter(p=>p.e1), off=ps.filter(p=>!p.e1);
+function trainCoachView(){ const C=coachesOf(G.user), ps=playersOf(G.user).filter(p=>!p.ys), on=ps.filter(trnFirst), off=ps.filter(p=>!trnFirst(p));
   const who=(k,g)=>g==='C'?on.filter(p=>p.pos==='C'):g==='F'?off.filter(p=>k==='f:all'||(k==='f:P')===!!p.isP):on.filter(p=>(g==='P')===!!p.isP&&trnPlan(p)===k);
   const load={}; for(const [,L] of TC_GROUPS)for(const [k,g,r] of L)load[r]=(load[r]||0)+(r==='fm'?0:who(k,g).length);
   const card=([k,g,r])=>{ const c=C[r], L=who(k,g), lab=g==='F'?{'f:B':'2군 타격','f:P':'2군 투구','f:all':'2군 전체 육성'}[k]:CAB[k].replace(' 지도',''), ab=c?(g==='F'?coachShowV(c,G.user,'dv'):cAb(c)[k]):null;
@@ -69975,7 +69983,7 @@ function edrPView(S){ const p=G.players[S.id]; if(!p)return '<p class="small mut
     <div class="edr-grid2"><label>이름<input data-edr="name" maxlength="${typeof COSM_NAME_MAX!=='undefined'?COSM_NAME_MAX:12}" value="${esc(p.name)}" data-o="${esc(p.name)}" autocomplete="off"></label><label>나이<input data-edr="age" inputmode="numeric" value="${p.age}" data-o="${p.age}" autocomplete="off"></label>
     <label>던지는 손${edrSel('th',p.th,EDR_TH.map(x=>[x,x]))}</label>${p.isP?'':`<label>치는 손${edrSel('bt',p.bt,EDR_BT.map(x=>[x,x]))}</label><label>주 포지션${edrSel('pos',p.pos,EDR_POS.map(k=>[k,POSK[k]||k]))}</label>`}
     <label>사기<input data-edr="mor" inputmode="numeric" value="${Math.round(p.mor??50)}" data-o="${Math.round(p.mor??50)}" autocomplete="off"></label>${(p.injOut||0)>0?`<label class="chk"><input type="checkbox" data-edr="injClear">부상 회복(${esc(injNow(p))} ${p.injOut}일)</label>`:''}</div>
-    ${subs}<h3 class="edr-h">능력치 <span class="small muted">(${dv20()?'20-80':'100점'} 표기, ${edrDvS(20)}~${edrDvS(80)})</span></h3><div class="edr-grid2 edr-rat">${rat}</div>
+    ${subs}<h3 class="edr-h">능력치 <span class="small muted">(${dv20()?'20-80':'100점'} 표기, ${edrDvS(20)}~${edrDvS(80)})</span></h3><div class="edr-grid2 edr-rat">${rat}</div>${p.tw&&p.tw.r?`<h3 class="edr-h">${p.isP?'타자':'투수'} 능력치 <span class="small muted">(투타겸업·이도류의 다른 쪽)</span></h3><div class="edr-grid2 edr-rat">${(p.isP?EDR_BK:EDR_PK).filter(k=>p.tw.r[k]!=null).map(k=>`<label>${esc(EDR_RL[k]||k)}<input data-edr="twr.${k}" inputmode="numeric" value="${edrDvS(p.tw.r[k])}" data-o="${edrDvS(p.tw.r[k])}" autocomplete="off"></label>`).join('')}<label>잠재력<input data-edr="twpot" inputmode="numeric" value="${edrDvS(p.tw.pot||20)}" data-o="${edrDvS(p.tw.pot||20)}" autocomplete="off"></label></div>`:''}
     <h3 class="edr-h">계약</h3><div class="edr-grid2">${ct}</div>
     <h3 class="edr-h">소속</h3>${mv}</div>`; }
 function edrGridView(S){ const tid=S.tid??G.user, g=S.g==='P'?'P':'B', K=g==='P'?EDR_PK:EDR_BK;
@@ -70010,7 +70018,7 @@ Object.assign(A,{
   edrApply(){ const S=edrSt(); let r={err:'',n:0};
     if(S.v==='p'){ const p=G.players[S.id]; if(!p)return; const P={}; const nm=edrVal('name'); if(nm!==undefined)P.name=nm;
       for(const k of ['age','mor','sal','yrs']){ const x=edrVal(k); if(x!==undefined)P[k]=x; } for(const k of ['th','bt','pos']){ const el=edrQ(`[data-edr="${k}"]`); if(el&&el.value!==p[k])P[k]=el.value; }
-      if(edrVal('injClear'))P.injClear=true; const R1={}; for(const k in p.r){ const x=edrVal('r.'+k); if(x!==undefined)R1[k]=edrUnDv(x); } if(Object.keys(R1).length)P.r=R1; { const x=edrVal('pot'); if(x!==undefined)P.pot=edrUnDv(x); }
+      if(edrVal('injClear'))P.injClear=true; const R1={}; for(const k in p.r){ const x=edrVal('r.'+k); if(x!==undefined)R1[k]=edrUnDv(x); } if(Object.keys(R1).length)P.r=R1; { const x=edrVal('pot'); if(x!==undefined)P.pot=edrUnDv(x); } if(p.tw&&p.tw.r){ const R2={}; for(const k in p.tw.r){ const x=edrVal('twr.'+k); if(x!==undefined)R2[k]=edrUnDv(x); } if(Object.keys(R2).length)P.twr=R2; const x=edrVal('twpot'); if(x!==undefined)P.twpot=edrUnDv(x); } /* cafe 12-07: two-way players edit both sides */
       if(!p.isP){ const want=[...document.querySelectorAll('#sheet [data-edr-sub]')].filter(el=>el.checked).map(el=>el.dataset.edrSub); const pos=P.pos||p.pos; if(want.filter(k=>k!==pos).sort().join()!==subsOf(p).filter(k=>k!==pos).sort().join())P.subs=want; }
       for(const k of ['age','mor','sal','yrs'])if(P[k]!==undefined&&!Number.isFinite(+P[k])){ r={err:'숫자 칸을 확인해 주세요.'}; break; }
       if(!r.err)r=edrPlayer(S.id,P); }
