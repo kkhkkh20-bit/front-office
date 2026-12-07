@@ -386,3 +386,88 @@
 .fmr{height:28px}.fmr-no{line-height:28px}.fmr-ph{height:28px;width:28px}.fm-turf.fm-ol{gap:2px;padding:5px}
 .fm-turf.g2{padding-block:6px}.fm-turf.g2 .fmc-ph{height:40px}
 .gp-tac+.gp-h,.gp-col .gp-warn{margin-block:2px}
+/* 12-07 v5 (owner): two columns (plan | squad table), FM bottom manager bar, one card size everywhere, player menu popover */
+.gp-v5{position:relative;--fmw:70px}
+.gp-v5 .gp.gp-def,.gp-v5 .gp.gp-off,.gp-v5 .gp.gp-pit{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+.gp-v5 .gp-mid{display:flex;flex-direction:column;min-height:0}
+.gp-v5 .gp-hd{flex-wrap:wrap;gap:6px;align-items:center}.gp-v5 .gp-hd .gp-sp1{flex:1 1 0}
+.gp-v5 .gp-hd .gp-tabs{width:auto;margin:0}.gp-v5 .gp-hd .gp-tabs button{padding:3px 10px;font-size:12px}
+.gp-tacb.on{outline:2px solid var(--accent,#5aa0ff)}
+/* card: square portrait (native aspect of the photo and generated faces), bar and name the same width */
+.gp-v5 .fmc{width:var(--fmw);max-width:none;margin:0}
+.gp-v5 .fmc .fmc-ph{width:var(--fmw);height:var(--fmw)!important}
+.gp-v5 .fmc .fmc-ph .av{width:100%;height:100%;object-fit:cover;object-position:top}
+.gp-v5 .fmc-face,.gp-v5 .fmc-m,.gp-v5 .fmr-t{display:block;width:100%;padding:0;margin:0;border:0;background:none;color:inherit;font:inherit;text-align:inherit;cursor:pointer}
+.gp-v5 .fmc-face{cursor:grab}.gp-v5 .fmc-face:disabled,.gp-v5 .fmc-m:disabled{cursor:default}
+.gp-v5 .fmc-m{display:block}.gp-v5 .fmc-m:hover .fmc-bar,.gp-v5 .mopen .fmc-bar{filter:brightness(1.18)}
+.gp-v5 .mopen .fmc-m{outline:2px solid #f2c14e;outline-offset:0;border-radius:3px}
+.gp-v5 .fmc .fmc-bar{height:15px;line-height:15px;font-size:10px}
+.gp-v5 .fmc .fmc-st{font-size:9.5px;height:12px;line-height:12px}
+.gp-v5 .fmc .fmc-nm{font-size:11px}
+.gp-v5 .fmc[data-gst=sel] .fmc-ph{outline:2px solid #f2c14e;outline-offset:-2px;filter:none}
+.gp-v5 .fmc[data-gst=tgt] .fmc-ph{outline:1px dashed #9fe0a0;outline-offset:-1px}
+.gp-v5 .fmc.over .fmc-ph{outline:2px solid #9fe0a0}
+.fmc-mg,.gt-mg{display:inline-block;width:15px;height:15px;border-radius:50%;background:#f2c14e;color:#1a1408;font-size:9.5px;font-weight:900;line-height:15px;text-align:center;font-style:normal;cursor:help}
+.fmc-ph .fmc-mg{position:absolute;right:2px;top:2px}
+.fmc-pi{position:absolute;right:0;bottom:0;padding:0 3px;border-radius:3px 0 0 0;background:#11151bdd;color:#9fe0a0;font-size:9px;font-weight:700;line-height:13px;font-style:normal}
+/* pitch: cards at fixed size */
+.gp-v5 .fmp-box{width:min(100%,calc(100dvh - var(--fmp-off,334px)))}
+.gp-v5 .fmp-at{width:auto}
+.gp-v5 .fmp-at .fmc-bar{height:15px;line-height:15px;font-size:10px}
+/* batting order rows */
+.gp-v5 .fmr{display:grid;grid-template-columns:auto 96px minmax(0,1fr);gap:6px;padding:0 6px 0 0;height:28px;cursor:default}
+.gp-v5 .fmr-a{display:flex;align-items:stretch;height:28px;cursor:grab}.gp-v5 .fmr-a .fmr-no{width:22px}
+.gp-v5 .fmr-m{align-self:center}.gp-v5 .fmr-m .fmc-bar{border-radius:2px}
+.gp-v5 .fmr-b{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:6px;height:28px;cursor:grab}
+.gp-v5 .fmr-bd{position:relative;min-width:36px}.gp-v5 .fmr-bd .fmc-pi{position:static;border-radius:3px}
+.gp-v5 .fmr[data-gst=sel]{outline:2px solid #f2c14e;outline-offset:-2px}.gp-v5 .fmr[data-gst=tgt]{box-shadow:inset 3px 0 0 #9fe0a0}.gp-v5 .fmr.mopen{background:#1d2633}
+/* pitching staff groups */
+.gp-v5 .fm-turf.gpit{display:flex;flex-direction:column;gap:6px;padding:6px 8px}
+.fm-grp{min-width:0}.fm-gl{font-size:11px;font-weight:700;color:#ffffffcc;margin:0 0 2px;white-space:nowrap}
+.fm-gc{display:flex;flex-wrap:wrap;gap:6px}
+.fm-pen{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:flex-start}
+.fm-turf.g2{display:flex;justify-content:center;gap:12px;padding:6px}
+/* bottom manager bar (FM assistant bar) */
+.gp-mbar{display:flex;align-items:center;gap:8px;margin-top:auto;padding:4px 6px;min-height:38px;background:#0d1014;border-top:2px solid #2a3442;border-radius:4px;font-size:12px}
+.gp-mbar.no{border-top-color:var(--warn)}
+.gp-mf .av{width:30px;height:30px;border-radius:50%;display:block}
+.gp-mn{white-space:nowrap}.gp-mn i{font-style:normal;font-weight:400;color:var(--muted)}
+.gp-say{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#e8edf3}
+.gp-rel{white-space:nowrap;color:var(--muted)}.gp-mbar .btn{flex:none}
+/* popovers */
+.gpm{position:fixed;left:-9999px;top:0;z-index:70;width:304px;max-width:calc(100vw - 8px);padding:8px;background:#151a21;border:1px solid #ffffff26;border-radius:6px;box-shadow:0 8px 24px #0009;font-size:12px}
+.gpm-h{display:flex;align-items:center;gap:6px;margin-bottom:4px}.gpm-h span{color:var(--muted)}.gpm-x{margin-left:auto;border:0;background:none;color:var(--muted);font-size:16px;cursor:pointer;line-height:1}
+.gpm-r{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:6px}.gpm-r>span{white-space:nowrap;color:#cfd6df}
+.gpm-r .seg button{padding:2px 7px;font-size:11.5px}.gpm-r.off{opacity:.5}.gpm-r.off i{font-style:normal}
+.gpm-pos{flex-direction:column;align-items:stretch}
+.gpm-pl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+.gpm-pl button{display:flex;flex-direction:column;align-items:center;padding:2px 0;border:1px solid #ffffff1f;border-radius:4px;background:#1d242e;color:#fff;cursor:pointer;font:inherit}
+.gpm-pl button.on{border-color:#f2c14e;background:#2a2a1c}.gpm-pl b{font-size:11px}.gpm-pl i{font-style:normal;font-size:8.5px;color:#f2c14e;letter-spacing:-.5px}
+.gpm-n{margin:4px 0 0;color:var(--muted)}.gpm-w{margin:8px 0 0;padding:5px 6px;border-radius:4px;background:#2a2410;color:#f5e3b0}
+.gpt-pop{position:absolute;z-index:65;left:8px;top:52px;width:min(660px,calc(100% - 16px));padding:8px 10px;background:#151a21;border:1px solid #ffffff26;border-radius:6px;box-shadow:0 8px 24px #0009;font-size:12px}
+.gpt-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.gpt-pop .gs-r{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:4px}
+@media (max-width:900px){.gp-v5 .gp.gp-def,.gp-v5 .gp.gp-off,.gp-v5 .gp.gp-pit{grid-template-columns:minmax(0,1fr)}.gpt-g{grid-template-columns:minmax(0,1fr)}.gpt-pop{top:96px}}
+@media (max-width:520px){.gp-v5{--fmw:62px}.gp-v5 .fmc .fmc-bar{font-size:9px}.gp-v5 .fmc .fmc-nm{font-size:10px}.gp-v5 .fmr{grid-template-columns:auto 80px minmax(0,1fr);gap:4px}.gp-mbar{flex-wrap:wrap}.gp-say{white-space:normal;flex-basis:100%;order:5}.fm-pen{gap:6px 8px}}
+/* 12-07 owner refs 74/75: bullpen role lanes (role name only), availability table, order-row bars, opposing starter, lineup actions */
+/* lanes pack in rows (label on top) so every reliever card fits without page scroll at 1280x720 */
+.gp-v5 .fm-turf.gpit{flex-direction:row;flex-wrap:wrap;align-content:flex-start;gap:6px}
+.fm-lane{flex:0 0 auto;display:flex;flex-direction:column;gap:2px;padding:3px 6px 5px;border-radius:5px;background:#0d10144d;box-shadow:inset 0 0 0 1px #ffffff14;min-width:0}
+.fm-ll{font-size:11.5px;font-weight:700;color:#ffffffe0;line-height:1.2;white-space:nowrap}
+.fm-lanes{display:contents}
+.gp-v5 .fm-lane .fmc{width:var(--fmw)!important;flex:0 0 auto}
+.gp-v5 .fm-lane .fmc .fmc-ph{width:var(--fmw)!important;height:var(--fmw)!important}
+/* the manager bar stays visible: the middle column scrolls inside itself when warnings push it down (no page scroll) */
+@media (min-width:901px){.gp-v5 .gp-mid{overflow-y:auto;overflow-x:hidden}.gp-v5 .gp-mid>.gp-mbar{position:sticky;bottom:0;z-index:3;flex:none}}
+.gp-nxr{display:flex;align-items:center;gap:10px;margin:0 0 4px}.gp-nxr .gp-nx{margin:0;white-space:nowrap}.gp-nxr .gp-hand{flex:1 1 auto;margin:0}
+.gp-v5 .fmc.emp .fmc-ph{outline:1px dashed #ffffff66;outline-offset:-3px;background:#0d101440}
+.gp-v5 .fmc.emp .fmc-sil{display:none}
+.fmr-hb{display:flex;flex-direction:column;justify-content:center;gap:3px;width:44px}
+.fmr-hb i{display:block;height:3px;border-radius:2px;max-width:100%}
+.fmr-hb .hb-f{background:#5fd38d}.fmr-hb .hb-c{background:#7db7f0}
+.gp-v5 .fmr-b{grid-template-columns:minmax(0,1fr) 44px auto auto}
+.gp-nx{font-size:12px;color:var(--muted);margin:0 0 4px}.gp-nx b{color:#e8edf3}.gp-nx i{font-style:normal}
+.gp-lact{display:flex;gap:4px;flex-wrap:wrap}.gp-lact .btn{padding:2px 7px;font-size:11.5px}
+.gav td,.gav th{text-align:center}.gav td.gt-name{text-align:left}.gav-r{font-style:normal;font-size:11px;color:var(--muted)}
+.gav-d.warn{color:var(--warn)}
+.gav-s{display:inline-block;padding:0 6px;border-radius:3px;font-size:11px;font-weight:700}.gav-s.ok{background:#1f3a2a;color:#8fe0a9}.gav-s.no{background:#3a2a1f;color:#f0b98f}
+@media (max-width:520px){.gp-nxr{flex-wrap:wrap}.fmr-hb{width:30px}.gp-v5 .fmr-b{grid-template-columns:minmax(0,1fr) 30px auto auto}}
