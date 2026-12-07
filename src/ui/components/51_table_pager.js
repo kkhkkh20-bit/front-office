@@ -199,7 +199,7 @@ function workspaceFit(host){
     body.addEventListener('scroll',()=>{if(wsKeepPos())positions[key+':'+index]=[body.scrollTop,body.scrollLeft];},{passive:true});
   }
   panels.forEach((panel,index)=>panel._workspaceFit=()=>fitPanel(panel,index));
-  const show=()=>{panels.forEach((panel,i)=>{panel.hidden=pageOf[i]!==page;if(panel.hidden)return;fitPanel(panel,i);const pos=positions[key+':'+i],scroll=panel.querySelector('.ws-scroll');if(pos){scroll.scrollTop=pos[0];scroll.scrollLeft=pos[1];wsPosRetry(scroll,pos);}});UI.workspacePages[key]=page;};show();
+  const show=()=>{panels.forEach((panel,i)=>{panel.hidden=pageOf[i]!==page;if(panel.hidden)return;fitPanel(panel,i);if(UI.wsTop&&label(panel)===UI.wsTop)positions[key+':'+i]=[0,0]; /* cafe 12-07d: a link that opens this card starts at its top */const pos=positions[key+':'+i],scroll=panel.querySelector('.ws-scroll');if(pos){scroll.scrollTop=pos[0];scroll.scrollLeft=pos[1];wsPosRetry(scroll,pos);}});UI.workspacePages[key]=page;};show();
 
   if(pages>1){
     /* 표·보고 묶음도 버튼 줄로: 묶음마다 제목 버튼 하나(한 번 눌러 바로 이동) */

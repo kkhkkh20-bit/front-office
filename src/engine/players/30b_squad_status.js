@@ -72,7 +72,60 @@ function sqYoungK(p){ const r=sqRise(p); return p.age<=25&&r>=4?1+Math.min(1,(r-
 function sqExp0(p,k){ return k==='pro'&&p.age<=25&&sqRise(p)>=6&&sqRiseLv(p)?SQ_EXP.rot:SQ_EXP[k]; }
 /* cafe 11-29 프로제니막: a fast-rising young farmhand expects rotation time only when he is near the league rotation level (4 below it). Before, any +6 rise did it, so a far-off 20-year-old (display 14) demanded playing time. Same for every club */
 function sqRiseLv(p){ const T=sqLgTh()[p.isP?'p':'b']; return ovr(p)>=T.rot-4; }
-function sqExp(p,k){ k=k||sqOf(p); if(!k)return 0; return Math.max(sqExp0(p,k),sqLgFloor(p)); }
+function sqExp(p,k){ k=k||sqOf(p); if(!k)return 0; const e0=Math.max(sqExp0(p,k),sqLgFloor(p)); if(!sqOn()||p.team==null)return e0;
+  if(sqAgOk(p)&&p.sqA.src==='gm')return e0; /* 12-06p: a status the GM set himself is an explicit agreement: kept as is */
+  const X=sqReal(p); let e=Math.max(sqExp0(p,k)*X.f,sqLgFloor(p),X.floor); if(sqFixOk(p))e=Math.max(e,SQ_EXP[p.sqFix.k]||0); /* a contract status promise still binds */
+  return Math.round(e*1000)/1000; }
+/* ===== 12-06p realistic playing-time expectation (cafe: "a mid-40s player behind several 65~70 players at his position asks for playing time") =====
+ The club-rank status (sqOf) ignores positions. While the game runs (sqOn) the expectation from it is scaled by how he compares at his positions:
+ - gap: (manager's starter at his most realistic position) - (him there), by posScore - posFitPen over the positions he can play (DH included);
+   pitchers: the weakest of the rotation / top 7 of the pen (ovr). ahead: other non-starters better than him there.
+   gap <= 1 -> full expectation; else x(1 - (gap-1)/12) (0 at 13 behind), x.75 with 2-3 more ahead of him, x.5 with 4+.
+ - team: winning (pct .55+, or a contender at .5+) -> x.6 for 27 and under (x.8 older) when he is behind; losing (pct < .45) with an open spot
+   (gap <= 1) -> expects at least SQ_RL_OPEN even as a prospect/backup.
+ - age: 23 and under behind someone -> x.6 (patient), but they want regular 2nd-team play (SQ_DEV of 1st+2nd team games, p.sqV) instead.
+   27+ who was a regular last season keeps at least .4 (30+: .6) of his status expectation.
+ - personality: ambition and temperament raise, professionalism lowers a reduced factor.
+ - a contract status promise (sqFix) floors the result; a status the GM set (sqA src gm) keeps the old rule.
+ Same for every club. Pure reads (memo per club per day), no RNG. Development (2nd-team) discontent stays with the manager and the 2nd-team
+ manager: it is capped below the GM meeting level (SQ_GM) and a manager talk that settles it gives him a 2nd-team regular request (futReq). */
+const SQ_RL_OPEN=.25, SQ_DEV=.35, SQ_DEVA=23;
+const _sqRl=new Map();
+function sqTeamCx(tid){ const r=G.sea&&G.sea.rec&&G.sea.rec[tid], gp=r?r.w+r.l:0, pct=gp>=20?r.w/gp:null; let c=false; try{ c=!!teamCtx(team(tid)).contend; }catch(e){}
+  if(pct!=null)return pct>=.55||(c&&pct>=.5)?'win':pct<.45?'lose':''; const t=team(tid); return c?'win':t&&t.mode==='rebuild'?'lose':''; }
+function sqRlMap(tid){ const key=G.day+':'+(G.mvN||0)+':'+G.year, c=_sqRl.get(tid); if(c&&c.g===G&&c.key===key)return c.M; const M=new Map(); let d=null; try{ d=depth(tid); }catch(e){}
+  if(d){ const L=playersOf(tid).filter(q=>!q.ys&&!q.prospect&&!(q.joinY>G.year)), st=new Set(d.start.map(q=>q.id)), sp=new Set(d.sp.map(q=>q.id)), pen7=d.pen.slice(0,7), pn=new Set(pen7.map(q=>q.id));
+    const sc=(q,pos)=>posScore(q,pos)-posFitPen(q,pos), B=L.filter(q=>!q.isP&&!st.has(q.id)&&healthy(q));
+    for(const p of L.filter(q=>!q.isP)){ if(st.has(p.id)){ M.set(p.id,{gap:-9,ahead:0,pos:Object.keys(d.ln).find(k=>d.ln[k]===p)||p.pos}); continue; }
+      let b=null; for(const pos of ORDER){ if(posFitPen(p,pos)>4)continue; const s=d.ln[pos], my=sc(p,pos), g=s?sc(s,pos)-my:-9; if(!b||g<b.gap)b={gap:g,pos,my}; }
+      if(!b){ M.set(p.id,{gap:20,ahead:0,pos:p.pos}); continue; } const ahead=B.filter(q=>q!==p&&sc(q,b.pos)>b.my+1).length; M.set(p.id,{gap:Math.round(b.gap*10)/10,ahead,pos:b.pos}); }
+    const P=L.filter(q=>q.isP), ws=d.sp.length?Math.min(...d.sp.map(ovr)):0, wr=pen7.length>=7?Math.min(...pen7.map(ovr)):0;
+    for(const p of P){ if(sp.has(p.id)||pn.has(p.id)){ M.set(p.id,{gap:-9,ahead:0,pos:sp.has(p.id)?'SP':'RP'}); continue; } const o=ovr(p), sP=isSPr(p), gS=ws-o, gR=wr-o+(sP?1:0), pos=sP&&gS<=gR?'SP':'RP';
+      const ahead=P.filter(q=>q!==p&&!sp.has(q.id)&&!pn.has(q.id)&&healthy(q)&&(pos==='SP')===!!isSPr(q)&&ovr(q)>o+1).length; M.set(p.id,{gap:Math.round(Math.min(gS,gR)*10)/10,ahead,pos}); } }
+  if(_sqRl.size>40)_sqRl.clear(); _sqRl.set(tid,{g:G,key,M}); return M; }
+/* was a regular for his club or elsewhere last season */
+function sqWasReg(p){ const a=typeof seasonTotal==='function'?seasonTotal(p,G.year-1,'1군'):null; return !!a&&(p.isP?(a.outs||0)>=240||(a.g||0)>=45:(a.pa||0)>=300); }
+function sqReal(p){ const C=sqRlMap(p.team).get(p.id); if(!C)return {f:1,floor:0,gap:null,ahead:0,cx:''}; const g=C.gap, cx=sqTeamCx(p.team); let f=g<=1?1:clamp(1-(g-1)/12,0,1);
+  if(g>1){ if(C.ahead>=2)f*=C.ahead>=4?.5:.75; if(cx==='win')f*=p.age<=27?.6:.8; if(p.age<=SQ_DEVA)f*=.6; }
+  if(p.age>=27&&sqWasReg(p))f=Math.max(f,p.age>=30?.6:.4);
+  if(f<1){ initPers(p); const s=p.pers; f=clamp(f*(1+(s.amb-10)*.05+(s.temp-10)*.02-(s.pro-10)*.03),0,1); }
+  return {f:Math.round(f*1000)/1000,floor:cx==='lose'&&g<=1?SQ_RL_OPEN:0,gap:g,ahead:C.ahead,pos:C.pos,cx}; }
+/* development play (23 and under): 1st + 2nd team usage on the 1st-team game scale (moving average like sqU) */
+function sqVTrack(p){ if(p.age>SQ_DEVA||p.foreign){ if(p.sqV)delete p.sqV; return; } const tid=p.team, y=G.year, gp=teamGP(tid), a=seasonTotalT(p,y,'1군',tid)||{}, b=seasonTotalT(p,y,'퓨처스',tid)||{};
+  const pa=(a.pa||0)+(b.pa||0), outs=(a.outs||0)+(b.outs||0), g=(a.g||0)+(b.g||0), V=p.sqV;
+  if(!V||V.tid!==tid||V.y!==y){ p.sqV={tid,y,gp,pa,outs,g,n:0,s:0}; return; } const dg=gp-V.gp; if(dg<=0)return;
+  if(sqAvail(p)){ const wk=p.isP?Math.max((outs-V.outs)/(dg*2.4),(g-V.g)/(dg*.35)):(pa-V.pa)/(dg*3.4); V.n=Math.round((V.n*.85+dg)*100)/100; V.s=Math.round((V.s*.85+clamp(wk,0,1.2)*dg)*100)/100; }
+  V.gp=gp; V.pa=pa; V.outs=outs; V.g=g; }
+function sqDevShare(p){ const V=p&&p.sqV; return V&&V.tid===p.team&&V.y===G.year&&V.n>=8?V.s/V.n:null; }
+function sqDevExp(p){ if(!p||!sqOn()||p.age>SQ_DEVA||p.foreign||p.team==null||p.prospect)return 0; initPers(p); const s=p.pers; return Math.round(SQ_DEV*clamp(1+(s.amb-10)*.03-(s.pro-10)*.02,.7,1.3)*1000)/1000; }
+function sqDevDef(p){ const e=sqDevExp(p); if(!e)return null; const v=sqDevShare(p); return v==null?null:e-v; }
+/* which shortfall drives his discontent: '1' (1st-team status) or 'dev' (wants regular 2nd-team play) */
+function sqDefK(p){ const s=sqShare(p), a=s==null?null:sqExp(p)-s, b=sqDevDef(p); return a!=null&&b!=null&&b>a&&b>SQ_D0?'dev':'1'; }
+/* the player's reason, in words (status board, mood line) */
+function sqWhy(p){ const d=sqDef(p), k=sqOf(p); if(!k)return ''; if(d!=null&&d>SQ_D0)return sqDefK(p)==='dev'?'주전 경쟁에서 밀려 있다는 건 압니다. 2군에서라도 꾸준히 뛰고 싶습니다.':`${SQ_L[k]} 위상만큼 뛰지 못하고 있습니다.`;
+  if(sqOn()&&!sqFixOk(p)&&!(sqAgOk(p)&&p.sqA.src==='gm')){ const X=sqReal(p); if(X.gap!=null&&X.gap>1&&X.f<.5)return X.cx==='win'?'팀이 이기고 있고 같은 자리에 더 나은 선수가 있어 기다리는 것을 받아들입니다.':'같은 자리에 더 나은 선수가 있어 지금은 기다리는 것을 받아들입니다.';
+    if(X.floor&&X.gap!=null&&X.gap<=1)return '팀 성적이 좋지 않고 같은 자리에 확실한 주전이 없어 기회를 기대합니다.'; }
+  return ''; }
 /* hoarded: the league-level floor lifts this player's expectation above his club status */
 function sqHoard(p){ const k=p&&sqOf(p); return !!k&&sqLgFloor(p)>sqExp0(p,k); }
 function sqAvail(p){ return healthy(p)&&!isAway(p)&&!(p.boy>G.day)&&!p.hold&&!(p.joinY>G.year)&&!(typeof milServing==='function'&&milServing(p)); }
@@ -83,7 +136,7 @@ function sqTrack(p){ const tid=p.team, y=G.year, gp=teamGP(tid), h=seasonTotalT(
     T.n=Math.round((T.n*.85+dg)*100)/100; T.s=Math.round((T.s*.85+clamp(wk,0,1.2)*dg)*100)/100; }
   T.gp=gp; T.pa=h.pa||0; T.outs=h.outs||0; T.g=h.g||0; }
 function sqShare(p){ const T=p&&p.sqU; return T&&T.tid===p.team&&T.y===G.year&&T.n>=8?T.s/T.n:null; }
-function sqDef(p){ const s=sqShare(p); return s==null?null:sqExp(p)-s; }
+function sqDef(p){ const s=sqShare(p); if(s==null)return null; const a=sqExp(p)-s, b=sqDevDef(p); return b!=null&&b>a?b:a; } /* 12-06p: the larger of the 1st-team status shortfall and (23 and under) the development-play shortfall */
 /* grade */
 function sqGradeS(p){ const h=p&&p.grv?grvHeat(p):0, m=p.mor??60; return Math.round((h+Math.max(0,50-m)/4+1.5*(p.sqD||0))*10)/10; }
 function sqPubOn(p){ const P=p&&p.sqPub; return !!P&&P.tid===p.team&&P.until>=G.day; }
@@ -92,10 +145,10 @@ function sqGrade(p){ if(!p||p.team==null)return 0; if(sqDemand(p)||sqPubOn(p)||(
 function sqGradeL(p){ const g=sqGrade(p); return g<4?SQ_GL[g]:sqDemand(p)?'이적 요구':'공개 불만'; }
 function sqInfo(p){ if(!p||p.team==null||p.prospect)return null; const k=sqOf(p); if(!k)return null; const g=sqGrade(p), s=sqShare(p);
   const a=sqActK(p), t=sqTgt(p), f=sqFutK(p), w=sqWantK(p), S=sqSat(p);
-  return {k,l:SQ_L[k],fix:sqFixOk(p),hoard:sqHoard(p),exp:Math.round(sqExp(p,k)*100),share:s==null?null:Math.round(Math.min(1,s)*100),g,gl:sqGradeL(p),gc:SQ_GC[g],src:sqAgOk(p)?p.sqA.src:'auto',act:a,al:a?SQ_AL[a]:null,tgt:t,fut:f,fl:f?SQ_L[f]:null,want:w,sat:S,d:Math.round((p.sqD||0)*10)/10}; }
+  return {k,l:SQ_L[k],fix:sqFixOk(p),hoard:sqHoard(p),exp:Math.round(sqExp(p,k)*100),share:s==null?null:Math.round(Math.min(1,s)*100),g,gl:sqGradeL(p),gc:SQ_GC[g],src:sqAgOk(p)?p.sqA.src:'auto',act:a,al:a?SQ_AL[a]:null,tgt:t,fut:f,fl:f?SQ_L[f]:null,want:w,sat:S,d:Math.round((p.sqD||0)*10)/10,why:sqWhy(p),dev:sqDevExp(p)&&sqDevShare(p)!=null?Math.round(Math.min(1,sqDevShare(p))*100):null}; }
 /* roster mark: short glyph, full grade in the title */
 function sqMark(p){ if(!p||p.team==null)return ''; const g=sqGrade(p); if(g<1)return ''; const l=sqGradeL(p); return `<b class="sq-mark sq-grade ${SQ_GC[g]||'muted'}" title="불만 단계: ${l}" aria-label="불만 단계 ${l}">${['','·','!','!!','!!!'][g]}</b>`; }
-function sqLine(p){ const I=sqInfo(p); if(!I)return ''; return `동의한 위상 ${I.l}${I.fix?'(계약 약속)':''}${I.al?` · 실제 ${I.al}`:''}${I.hoard?' · 다른 구단이면 주전급':''} · 출전 기대 ${I.exp}%${I.share!=null?` · 최근 ${I.share}%`:''}`; }
+function sqLine(p){ const I=sqInfo(p); if(!I)return ''; return `동의한 위상 ${I.l}${I.fix?'(계약 약속)':''}${I.al?` · 실제 ${I.al}`:''}${I.hoard?' · 다른 구단이면 주전급':''} · 출전 기대 ${I.exp}%${I.share!=null?` · 최근 ${I.share}%`:''}${I.dev!=null?` · 1·2군 출전 ${I.dev}%`:''}`; }
 /* weekly mood share (moraleWeek, replaces the old star/age rule while sqOn) */
 function sqMoodPt(p){ const d=sqDef(p); if(d==null||!sqAvail(p))return 0; initPers(p); const k=sqOf(p);
   const gap=!sqFixOk(p)&&sqLv(sqWantK(p))-sqLv(k)>=2?-.5:0; /* a player kept well below his level is a little unhappy even when he plays his role (mild hoarding check) */
@@ -103,10 +156,11 @@ function sqMoodPt(p){ const d=sqDef(p); if(d==null||!sqAvail(p))return 0; initPe
   return (k==='key'||k==='reg'||k==='rot')&&d<=.05?1+gap:gap; }
 /* weekly, per club, in season (called from pdWeek before escalation) */
 function sqTeamWeek(t,L){ sqAutoTeam(t.id); const dk=sqDiff();
-  for(const p of L){ if(p.ys||(p.foreign&&p.foreign!=='용병'&&p.foreign!=='아시아'))continue; sqORec(p); sqTrack(p); sqPromWeek(p); sqMgWeek(p);
+  for(const p of L){ if(p.ys||(p.foreign&&p.foreign!=='용병'&&p.foreign!=='아시아'))continue; sqORec(p); sqTrack(p); sqVTrack(p); sqPromWeek(p); sqMgWeek(p);
     const d=sqDef(p); if(d==null||!sqAvail(p))continue; const D0=p.sqD||0;
     if(d>SQ_D0)p.sqD=Math.min(10,Math.round((D0+Math.min(1.5,(d-.1)*2.5)*sqYoungK(p)*sqPersK(p)*dk*(p.sqOk>=G.day?.5:1))*100)/100); /* rebuild 11-27: discontent builds only while the shortfall lasts (was: grievance 'pt' x4 beyond .15, x1.15 hoarded) */
     else if(D0)p.sqD=Math.max(0,Math.round((D0-(d<=.05?1:.3))*100)/100);
+    if(p.sqD>D0&&sqDefK(p)==='dev')p.sqD=Math.max(D0,Math.min(p.sqD,SQ_GM-.5)); /* 12-06p: development-play discontent stays below the GM meeting level */
     if(!p.sqD)delete p.sqD; sqMgrStep(p); } }
 /* meeting requests (after escalation) */
 function sqAskStale(p){ const A=p.sqAsk; if(!A)return false; if((G.evs||[]).some(e=>e.id===A.ev&&!e.done))return false; delete p.sqAsk; return true; }
@@ -245,13 +299,17 @@ function sqMgrStep(p){ if((p.sqD||0)<SQ_MT||p.promise||sqMgOn(p)||p.sqAsk||p.sqU
 /* the manager talks to an unhappy player first: accepts his role / manager changes usage (3 weeks) / stays unhappy */
 function sqMgrTalk(p){ const tid=p.team, m=G.mgr[tid], mm=sqMM(m), N=sqStat(); N.t++; initPers(p); const me=tid===G.user&&!G.unemp;
   const hard=(p.pers.amb>=15?.08:0)+(p.pers.temp>=15?.05:0)-(p.pers.pro>=15?.06:0), pa=clamp(.2+.4*mm-hard,.05,.7), pc=.15+.25*mm, h=sqU01('sqmgr',p.id,G.year,G.day);
-  const can=sqAvail(p)&&(p.e1||canUp(p)); const r=h<pa?'ok':h<pa+pc&&can?'chg':'stay';
+  const dev=sqDefK(p)==='dev', fut=dev&&!p.e1; /* 12-06p: a 2nd-team youngster who wants regular 2nd-team play: the manager can only ask the 2nd-team manager (futReq) */
+  const can=fut?typeof futReqAvailable==='function'&&futReqAvailable(p)&&futReqList(tid).filter(q=>q.id!==p.id).length<FUTREQ_MAX:sqAvail(p)&&(p.e1||canUp(p)); const r=h<pa?'ok':h<pa+pc&&can?'chg':'stay';
   if(r==='ok'){ p.sqD=Math.max(0,Math.round(((p.sqD||0)-3)*100)/100); p.sqOk=G.day+42; p.mor=clamp((p.mor??60)+1,0,100); N.o++; }
+  else if(r==='chg'&&fut){ const seq=Math.max(0,...playersOf(tid).filter(q=>q.id!==p.id).map(q=>q.futReq&&q.futReq.seq||0))+1; p.futReq={until:G.day+42,d:G.day,tid,up:p.upDay??null,seq}; if(G.futLn)delete G.futLn[tid]; p.sqD=Math.max(0,Math.round(((p.sqD||0)-1)*100)/100); p.mor=clamp((p.mor??60)+1,0,100); N.o++; }
   else if(r==='chg'){ p.sqMg={d:G.day,until:G.day+21,tid,k:'up',src:'mgr'}; p.sqD=Math.max(0,Math.round(((p.sqD||0)-1)*100)/100); p.mor=clamp((p.mor??60)+1,0,100); N.o++; }
   else p.mor=clamp((p.mor??60)-1,0,100);
   p.sqMt0={d:G.day,r,mid:m&&m.id};
   if(me&&r!=='ok'){ const nm=m?m.name:'감독'; const t=r==='ok'?`${p.name}이(가) 지금 역할을 받아들이기로 했습니다.`:r==='chg'?`앞으로 3주 동안 ${p.name}의 출전을 늘리기로 했습니다.`:`${p.name}은(는) 여전히 불만입니다. 계속되면 단장 면담을 요청할 수 있습니다.`;
-    note('감독',`${nm} 감독이 출전 시간 문제로 ${p.name}와(과) 면담했습니다. ${t}`,p.id); }
+    if(dev){ const t2=r==='chg'?(fut?'2군 감독과 상의해 앞으로 6주 동안 2군 경기에 꾸준히 내보내기로 했습니다.':`앞으로 3주 동안 ${p.name}에게 기회를 더 주기로 했습니다.`):`${p.name}은(는) 여전히 꾸준히 뛸 자리를 원합니다.`;
+      note('감독',`${nm} 감독이 출전 문제로 ${p.name}와(과) 면담했습니다. "주전 경쟁에서 밀려 있다는 건 압니다. 2군에서라도 꾸준히 뛰고 싶습니다." ${t2}`,p.id); }
+    else note('감독',`${nm} 감독이 출전 시간 문제로 ${p.name}와(과) 면담했습니다. ${t}`,p.id); }
   return r; }
 /* GM: change the agreed status (our club). Raising pleases him and raises what he expects; lowering upsets him a little.
    A contract status promise is a floor. One change per player every 14 days */
@@ -275,7 +333,9 @@ function sqSuggest(p,k){ const why=sqSuggestWhy(p,k); if(why)return {ok:false,ms
   p.sqMg={d:G.day,until:G.day+6,tid:p.team,k,src:'gm'}; return {ok:true,yes:true,msg:`${m.name} 감독: "${k==='up'?`알겠습니다. 다음 다섯 경기는 ${p.name}에게 기회를 더 주겠습니다.`:`좋습니다. 다음 다섯 경기는 ${p.name}을(를) 아껴 쓰겠습니다.`}"`}; }
 /* the player's view of his agreed status (one line) */
 function sqOpinion(p){ const k=sqOf(p); if(!k)return ''; const w=sqWantK(p), D=p.sqD||0, d=sqDef(p);
+  if(D>=2&&d!=null&&d>SQ_D0&&sqDefK(p)==='dev')return '"주전 경쟁에서 밀려 있다는 건 압니다. 2군에서라도 꾸준히 뛰고 싶습니다."'; /* 12-06p */
   if(D>=SQ_MT)return `"${SQ_L[k]} 위상이라고 했는데 그만큼 뛰지 못하고 있습니다."`;
+  if(sqOn()&&!sqFixOk(p)&&!(sqAgOk(p)&&p.sqA.src==='gm')){ const X=sqReal(p); if(X.gap!=null&&X.gap>1&&X.f<.35)return X.cx==='win'?'"팀이 잘나가고 있고 앞에 더 나은 선수들이 있습니다. 기회가 올 때까지 준비하겠습니다."':'"지금은 같은 자리에 저보다 나은 선수가 있습니다. 기회가 올 때까지 준비하겠습니다."'; }
   if(sqLv(w)>sqLv(k)+1&&!sqFixOk(p))return '"제 실력이면 더 큰 역할을 맡을 수 있다고 생각합니다."';
   if(sqLv(w)>sqLv(k))return '"지금 역할도 괜찮지만 기회가 오면 잡고 싶습니다."';
   if(p.sqA&&p.sqA.src==='gm'&&p.sqA.prev&&sqLv(k)>sqLv(p.sqA.prev))return '"믿어 주신 만큼 보답하겠습니다."';
