@@ -16961,7 +16961,8 @@ T('[12-07 FA 예상 등급] FA 직전 시즌 국내 선수에게 예상 등급�
   const p=ps.find(q=>faSvc(q)-(q.svc||0)===1), far=ps.find(q=>faSvc(q)-(q.svc||0)>=3); ok(p&&far,'준비 실패: 대상 선수');
   const s0=JSON.stringify(p), r0=__rngCalls(); const e=faGradeEst(p);
   ok(e&&['A','B','C'].includes(e.g),'FA 직전 선수 예상 등급 없음 '+JSON.stringify(e)); ok(JSON.stringify(p)===s0,'조회가 선수 상태를 바꿈'); ok(__rngCalls()===r0,'조회가 본게임 난수를 씀');
-  ok(faGradeEst(far)===null,'FA가 먼 선수에게 예상 등급이 나옴'); ok(/등급 예상/.test(faGradeEstTxt(p)),'문구 '+faGradeEstTxt(p));
+  ok(faGradeEst(far)===null,'FA가 먼 선수에게 예상 등급이 나옴'); ok(/등급 예상/.test(faGradeEstTxt(p))&&(/스카우트 추정/.test(faGradeEstTxt(p))||!e.rk),'문구 '+faGradeEstTxt(p));
+  { const b=faGradeBand({g:'B',rk:{lg:35,tm:3}},true), c=faGradeBand({g:'A',rk:{lg:10,tm:1}},false); ok(b.g==='B~A'&&c.g==='A','경계 범위 '+b.g+' / '+c.g); }
   const old=Object.values(G.players).find(q=>q.team!=null&&!q.foreign&&!q.faC&&!q.extNext&&q.age>=35&&faSvc(q)-(q.svc||0)<=1); if(old)ok(faGradeEst(old).g==='C','35세 이상은 C');
   G.day=G.cal.end+40; if(period()==='off')ok(faGradeEst(p)===null,'스토브리그에는 예상 대신 실제 등급');
 });
