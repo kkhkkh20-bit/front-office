@@ -122,3 +122,73 @@
 .gp-tok.ph{height:36px}
 .gp-later{border:1px dashed var(--line,#ffffff20);border-radius:6px;padding:4px 8px;margin-top:4px;opacity:.75;cursor:not-allowed}
 @media (max-width:520px){.gp-pens{grid-template-columns:minmax(0,1fr)}}
+/* 12-07 FM-style face cards (flat, no frames): portrait, chips on top, overall bottom-right, condition arrow bottom-left, fatigue dot */
+.gp-tok.fc{flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;height:auto;padding:7px 3px 3px;gap:1px;background:var(--card,#1b222b)}
+.gp-fc{position:relative;display:block;width:42px;height:42px;flex:none}
+.gp-fc .av{display:block;width:42px;height:42px;border-radius:50%;object-fit:cover;pointer-events:none;-webkit-user-drag:none;background:#ffffff10}
+.gp-chips{position:absolute;left:50%;top:-8px;transform:translateX(-50%);display:flex;gap:2px;white-space:nowrap}
+.gp-chip,.gp-num{font-style:normal;font-size:9px;font-weight:800;line-height:1;padding:2px 3px;border-radius:3px;color:#fff;background:#5b6b7d}
+.gp-chip.k-c{background:#8a5cc7}.gp-chip.k-if{background:#c7832f}.gp-chip.k-of{background:#2f8fc7}.gp-chip.k-dh{background:#6d7480}.gp-chip.k-p{background:#c74a4a}
+.gp-chips .gp-chip+.gp-chip{opacity:.7}
+.gp-num{background:#e9edf2;color:#111}
+.gp-ov{position:absolute;right:-13px;bottom:-1px;font-style:normal;font-size:10px;font-weight:800;line-height:1;padding:1px 3px;border-radius:3px;background:#000b;color:#fff}
+.gp-cd{position:absolute;left:-11px;bottom:-1px;font-style:normal;font-size:12px;font-weight:800;line-height:1;color:var(--muted)}
+.gp-cd.up{color:var(--good)}.gp-cd.dn{color:var(--bad)}
+.gp-fat{position:absolute;left:-9px;top:3px;width:7px;height:7px;border-radius:50%}
+.gp-fat.warn{background:var(--warn)}.gp-fat.bad{background:var(--bad)}
+.gp-inj{position:absolute;right:-12px;top:-2px;font-style:normal;font-size:9px;font-weight:800;line-height:1;color:#fff;background:var(--bad);border-radius:3px;padding:1px 2px}
+.gp-tok.fc b{font-size:12px;max-width:100%}
+.gp-tok.fc i{font-size:10px}.gp-tok.fc i.good{color:var(--good)}
+.gp-st{font-style:normal;font-size:10px;letter-spacing:-1px}
+.gp-st.good{color:var(--good)}.gp-st.warn{color:var(--warn)}.gp-st.bad{color:var(--bad)}
+.gp-tok.emp{border-style:dashed;background:transparent;justify-content:center}
+.gp-auto{margin-left:auto}
+/* 수비: green pitch, cards on positions, bench beside it */
+.gp.gp-def{grid-template-columns:minmax(0,2.3fr) minmax(0,1fr)}
+.gp.gp-off,.gp.gp-pit{grid-template-columns:minmax(0,1.8fr) minmax(0,1fr) minmax(0,1fr)}
+.gp-fwrap{display:flex;gap:8px;min-width:0;align-items:flex-start}
+.gp-fcol .gp-field{flex:1 1 auto;width:auto;aspect-ratio:auto;height:max(300px,calc(100dvh - var(--gp-top,196px) - 200px));max-height:none;margin:0;background:repeating-linear-gradient(180deg,#2f6b3b 0 10%,#2a6136 10% 20%);border:1px solid #ffffff26}
+.gp-fcol .gp-dia{top:63%;width:30%;border-color:#ffffffaa;background:#b98a5a40}
+.gp-fcol .gp-mound{top:63%;width:12px;height:12px;border-radius:50%;background:#b98a5a}
+.gp-fcol .gp-fp{width:auto;max-width:none}
+.gp-tok.fd.fc{width:84px;min-height:0;border-color:#ffffff30;background:#121820e6}
+.gp-fwrap>.gp-bench{flex:0 0 150px;margin:0;min-width:0}
+.gp-fwrap .gp-bl{flex-direction:column;flex-wrap:nowrap}
+.gp-fwrap .gp-tok.bn.fc{width:100%;flex:none}
+.gp-tok.bn.fc{width:auto;flex:0 1 132px;height:auto;display:grid;grid-template-columns:32px minmax(0,1fr);column-gap:6px;align-items:center;text-align:left;padding:5px 5px 3px}
+.gp-tok.bn.fc .gp-fc{grid-row:span 2}
+.gp-tok.bn.fc .gp-fc,.gp-tok.bn.fc .av,.gp-tok.ph.fc .gp-fc,.gp-tok.ph.fc .av{width:32px;height:32px}
+.gp-tok.bn.fc .gp-ov,.gp-tok.bn.fc .gp-cd{display:none}
+.gp-phr .gp-lab{flex:0 0 64px}
+.gp-phr .gp-tok.ph{flex:1 1 0;min-width:0}
+.gp-tok.ph.fc{display:grid;grid-template-columns:32px minmax(0,1fr);column-gap:6px;align-items:center;text-align:left;padding:6px 5px 3px}
+.gp-tok.ph.fc .gp-fc{grid-row:span 2}
+.gp-tok.ph.fc .gp-ov,.gp-tok.ph.fc .gp-cd{display:none}
+/* card rows: batting order, rotation, bullpen sockets */
+.gp-cards{display:grid;gap:6px;min-width:0}
+.gp-c9,.gp-r5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.gp-r6{grid-template-columns:repeat(6,minmax(0,1fr))}
+.gp-pool{grid-template-columns:repeat(auto-fill,minmax(74px,1fr))}
+.gp-sock{display:flex;flex-direction:column;align-items:stretch;gap:2px;min-width:0}
+.gp-sock.warn .gp-tok{border-color:var(--warn)}.gp-sock.bad .gp-tok{border-color:var(--bad)}
+.gp-sl{font-size:11px;text-align:center;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gp-tok.pc{width:100%;min-height:92px}
+.gp-tok.pc.sm{min-height:0}
+.gp-stage{border-radius:8px;padding:6px 8px 8px;background:linear-gradient(180deg,#2f6b3b40,#2a613620);border:1px solid #ffffff14;display:flex;flex-direction:column;gap:4px}
+@media (max-width:900px){
+  .gp.gp-def,.gp.gp-off,.gp.gp-pit{grid-template-columns:minmax(0,1fr)}
+  .gp-fwrap{flex-direction:column;align-items:stretch}
+  .gp-fwrap>.gp-bench{flex:none;width:100%}
+  .gp-fwrap .gp-bl{flex-direction:row;flex-wrap:wrap}
+  .gp-fwrap .gp-tok.bn.fc{width:auto;flex:0 1 128px}
+  .gp-fcol .gp-field{width:100%;height:auto;aspect-ratio:1/1.15}
+  .gp-r6{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (max-width:520px){
+  .gp-tok.fd.fc{width:58px;padding:7px 1px 2px}
+  .gp-tok.fd.fc .gp-st,.gp-tok.fd.fc .gp-ov,.gp-chips .gp-chip+.gp-chip{display:none}
+  .gp-fc,.gp-fc .av{width:34px;height:34px}
+  .gp-tok.fc b{font-size:11px}
+  .gp-c9,.gp-r5{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .gp-ov{right:-10px}.gp-cd{left:-9px}
+}
