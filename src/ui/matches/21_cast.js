@@ -323,7 +323,19 @@ function cOutTarget(g,k){
  return {id,base,pos:['','1B','2B','3B','C'][base],point:CPATH[base]};
 }
 /* 물리 타구 기록(pbp r[20], 46c bpLBIP)의 처리 자리(m: x 1루 쪽, y 중견수 쪽)를 화면 칸 좌표로. 기록이 없으면 null */
-function cPhSpot(x,s3){ const ph=Array.isArray(x&&x[20])?x[20]:null; if(!ph||ph.length<13)return null; const X=-ph[4],Z=ph[5]; return s3&&typeof FrontOfficeCore!=='undefined'&&FrontOfficeCore.fieldCoord?FrontOfficeCore.fieldCoord(X,Z):[50-X/1.15,89-Z/1.15]; }
+function cPhSpot(x,s3){ const ph=Array.isArray(x&&x[20])?x[20]:null; if(!ph||ph.length<13)return null; return cEngPt(ph[4],ph[5],s3); }
+/* engine metres (46c: x toward 1B, y toward CF, same frame as the r[19] spray angle) -> screen point. The one place the x axis flips (scene metres put +x toward 3B), 12-06 bip-dir */
+function cEngPt(xm,ym,s3){ const X=-xm,Z=ym; return s3&&typeof FrontOfficeCore!=='undefined'&&FrontOfficeCore.fieldCoord?FrontOfficeCore.fieldCoord(X,Z):[50-X/1.15,89-Z/1.15]; }
+/* 12-06 bip-dir: an infield grounder or liner drawn on the engine's spray line (r[20] x,y) where the screen fielder (start st, screen point) meets it: the projection of his start
+   on that line, never deeper than he stood (grounders also no deeper than where the engine fielded it). The screen fielders stand where cAlign draws them, not at the engine's spots, so when the
+   line passes farther than he can move sideways (GB 7.5 m, liner 3 m) the line turns toward him just enough (an out, so the fielder in the text is the one who gets there) */
+function cIfOnLine(ph,st,s3,gb){ const U=1.15,toM=s3?FrontOfficeCore.fieldMetres:p=>[(50-p[0])*U,(89-p[1])*U],toC=s3?FrontOfficeCore.fieldCoord:(X,Z)=>[50-X/U,89-Z/U],m=toM(st),dm=Math.hypot(m[0],m[1])||1,
+  de=Math.hypot(ph[4],ph[5])||1, L=gb?7.5:3, at=u=>{ let d=Math.min(dm,m[0]*u[0]+m[1]*u[1]); if(gb)d=Math.min(d,de); d=Math.max(2,d); return [u[0]*d,u[1]*d]; }, nrm=v=>{ const l=Math.hypot(v[0],v[1])||1; return [v[0]/l,v[1]/l]; };
+  const u0=[-ph[4]/de,ph[5]/de], f=[m[0]/dm,m[1]/dm]; let p=at(u0); if(Math.hypot(p[0]-m[0],p[1]-m[1])>L){ let lo=0,hi=1; for(let i=0;i<20;i++){ const t=(lo+hi)/2, q=at(nrm([u0[0]+(f[0]-u0[0])*t,u0[1]+(f[1]-u0[1])*t])); if(Math.hypot(q[0]-m[0],q[1]-m[1])>L)lo=t; else hi=t; } p=at(nrm([u0[0]+(f[0]-u0[0])*hi,u0[1]+(f[1]-u0[1])*hi])); }
+  return toC(p[0],p[1]); }
+/* the first fielder the engine recorded (r[20][6], 46c BP_IDX), or null for old records */
+const CPH_POS=[null,'P','C','1B','2B','3B','SS','LF','CF','RF'];
+function cPhPos(x){ const ph=Array.isArray(x&&x[20])?x[20]:null; return ph&&ph.length>=13?CPH_POS[ph[6]]||null:null; }
 /* 물리 내야 안타(사용자 카페 11-26 '포수 앞 좌익수 땅볼 안타'): 엔진이 내야에서 잡은 야수·자리를 그대로 그린다. 예전에는 안타라서 가장 가까운 외야수가 내야까지 달려 들어왔다 */
 function cPhIfh(x,f){ const ph=Array.isArray(x&&x[20])?x[20]:null; return !!(ph&&ph[12]===1&&x[3]==='1B'&&CFP[f.fielder]&&!['LF','CF','RF'].includes(f.fielder)); }
 /* 기록된 타구·번트 정보를 2D와 3D가 함께 사용한다. 시각 효과의 난수는 경기 RNG와 분리한다. */
@@ -336,7 +348,7 @@ function cContactPlan(g,k,b,scene3d0=false){
   const bp=G.players[x[1]],inf=o==='1B'&&!f.bipType&&!f.fielder&&bp&&bp.r.spd>=64&&pcH(g,k,'if')<.25;
   if(cPhIfh(x,f)){opos=f.fielder;spot=cPhSpot(x,scene3d0);if(CIF.includes(opos)){const s3=scene3d0,U=1.15,toM=s3?FrontOfficeCore.fieldMetres:p=>[(50-p[0])*U,(89-p[1])*U],toC=s3?FrontOfficeCore.fieldCoord:(X,Z)=>[50-X/U,89-Z/U],m=toM(cFieldStart(g,b,opos,s3)),q=toM(spot),dq=Math.hypot(q[0],q[1])||1,lim=Math.hypot(m[0],m[1])+1;if(dq>lim)spot=toC(q[0]*lim/dq,q[1]*lim/dq);} /* 깊은 곳에서 잡은 내야 안타는 야수가 서 있던 깊이까지만(물러나며 잡지 않는다) */gb=f.bipType==='GB';arc=!gb&&f.bipType!=='LD';infHit=true;kind='내야 안타';}
   else if(inf){opos=pcPick(g,k,'ip',['SS','3B','2B']);const v=CFP[opos],j=pcH(g,k,'ifj')*2-1;spot=[v[0]*.62+50*.38+j*2,v[1]*.62+89*.38];gb=true;infHit=true;kind='내야 안타';}
-  else{const hs=hitShape(g,k,o);spot=cPolar(hs.th,Math.max(hs.r,o==='1B'?(hs.arc?40:46):56)); /* a hit the outfield handles is fielded on the outfield grass, past the infielders (owner 12-02 "실제 야구처럼": a liner single was being picked up 18-39 m from home by an outfielder running into the infield) */arc=hs.arc;gb=hs.gb;opos=['LF','CF','RF'].reduce((q,a)=>!q||cDist(CFP[a],spot)<cDist(CFP[q],spot)?a:q,null); /* 내야를 빠져나간 안타는 그 자리에 가장 가까운 외야수가 잡는다(사용자 11-19). 기록의 타구 방향이 내야수 쪽(2루수 쪽 땅볼 안타)이어도 2루수가 외야까지 쫓아가지 않는다 */kind=o==='1B'?'안타':o==='2B'?'2루타':'3루타';}flight=o==='3B'?900:o==='2B'?800:650;
+  else{const hs=hitShape(g,k,o);spot=cPolar(hs.th,Math.max(hs.r,o==='1B'?(hs.arc?40:46):56)); /* a hit the outfield handles is fielded on the outfield grass, past the infielders (owner 12-02 "실제 야구처럼": a liner single was being picked up 18-39 m from home by an outfielder running into the infield) */arc=hs.arc;gb=hs.gb;opos=['LF','CF','RF'].includes(f.fielder)?f.fielder:['LF','CF','RF'].reduce((q,a)=>!q||cDist(CFP[a],spot)<cDist(CFP[q],spot)?a:q,null); /* 내야를 빠져나간 안타는 그 자리에 가장 가까운 외야수가 잡는다(사용자 11-19). 기록의 타구 방향이 내야수 쪽(2루수 쪽 땅볼 안타)이어도 2루수가 외야까지 쫓아가지 않는다 */kind=o==='1B'?'안타':o==='2B'?'2루타':'3루타';}flight=o==='3B'?900:o==='2B'?800:650;
  }
  else if(['OUT','DP'].includes(o)){
   opos=o==='DP'?pcDpPat(g,k).start:CFP[f.fielder]?f.fielder:f.error?pcErrPos(g,k)||'SS':'SS';
@@ -349,7 +361,9 @@ function cContactPlan(g,k,b,scene3d0=false){
    spot=toC(m[0]-uz*lat-ux*fwd,m[1]+ux*lat-uz*fwd);
    if(gb&&!errPos&&o==='OUT'){const q=cPhSpot(x,s3),qm=q&&toM(q);if(qm&&Math.hypot(qm[0],qm[1])<d-3)spot=q;} /* 느린 땅볼에 달려 나와 잡은 공(11-26): 엔진이 잡은 자리 */}
   else if(opos==='C'&&gb){const q=cPhSpot(x,scene3d0);spot=q&&q[1]<=89?q:[50+(r1-.5)*4,89-1.5-r2*4];} /* 포수 앞 땅볼(11-26): 홈 앞에서 잡는다(예전에는 포수 자리 둘레, 홈 뒤) */
-  else spot=f.spray&&['LF','CF','RF'].includes(opos)?cPolar(f.spray.a,Math.min(90,f.spray.d*.9)):[v[0]+r1*6-3,v[1]+r2*5-2.5]; /* 외야 뜬공 아웃도 엔진 타구 좌표로(사용자 11-23) */
+  else spot=f.spray&&['LF','CF','RF'].includes(opos)?cPolar(f.spray.a,Math.min(90,f.spray.d*.9)):opos==='C'?[50+(r1-.5)*4,89-2-r2*5]:[v[0]+r1*6-3,v[1]+r2*5-2.5]; /* 외야 뜬공 아웃도 엔진 타구 좌표로(사용자 11-23). 포수 뜬공은 페어 지역(홈 앞) */
+  { const q=cPhPos(x)===opos?cPhSpot(x,scene3d0):null; /* 12-06 bip-dir: a recorded ball goes along the engine's angle (same as the text and r[19]); the screen no longer picks its own angle around the fielder */
+    if(q){ spot=q; if(CIF.includes(opos)&&!arc)spot=cIfOnLine(x[20],cFieldStart(g,b,opos,scene3d0),scene3d0,gb); } } /* infield grounder / liner: on the engine line where the screen infielder meets it */
   kind=f.error?'실책':f.fc?'야수선택 · 포스아웃':o==='DP'?'병살타':f.sf?'희생플라이':typ==='LD'?'직선타 아웃':arc?'뜬공 아웃':f.bipType?'땅볼 아웃':'아웃';
  }
  return {spot:spot?cFair(spot):null,arc,flight,kind,opos,gb,errPos,infHit};

@@ -48,6 +48,7 @@ globalThis.__psBracketReviewSrc=()=>{const s=fs.readFileSync(process.env.PS_BRAC
 globalThis.__ib1128Src=()=>"const window={addEventListener(){}},document={addEventListener(){}};const UI={open:{},mf:'all'},esc=x=>String(x??''),badge=()=>'',spoilG=()=>null,mailStatus=m=>globalThis.__ms1128?globalThis.__ms1128(m):null;"+fs.readFileSync(path.join(__dirname,'..','src/ui/media/19_inbox.js'),'utf8')+"\n;({UI,ibUnr,ibUnreadOrder,ibPinned})";
 globalThis.__psSpoilerReviewSrc=()=>{const read=(kind,rel)=>fs.readFileSync(path.join(__dirname,'..',rel),'utf8'),i=read('inbox','src/ui/media/19_inbox.js'),p=read('player','src/ui/players/39_player_sheet.js'),c=read('calendar','src/ui/league/27_calendar.js'),l=read('league','src/ui/league/16_league.js');const first=c.indexOf('function calGames(')>=0?c.indexOf('function calGames('):c.indexOf('function calGame(');return "const window={addEventListener(){}},document={addEventListener(){}};const UI={open:{},mf:'all'},esc=x=>String(x??''),badge=()=>'',mailStatus=()=>null,calEvents=()=>[],promoBox=()=>'',spoilG=()=>G._ps709Hidden||null;"+i+'\n'+p.slice(p.indexOf('function psTable('),p.indexOf('/* 통산 기록 범위'))+'\n'+p.slice(p.indexOf('function spoilMaskKeys('),p.indexOf('/* 창을 다시 그려도 키보드'))+'\n'+c.slice(first,c.indexOf('function calView('))+'\n'+c.slice(c.indexOf('function calDetail('),c.indexOf('/* 다가오는 주요 일정'))+'\n'+l.slice(l.indexOf('function standRules('),l.indexOf('function standFm('))+"\n;({UI,mailFilter,mailCard,ibNeedList,ibUnreadOrder,spoilMask,psTable,calGame,calDetail,standRules})";};
 globalThis.__gameCommentaryUISrc=()=>require(path.join(__dirname,'lib','game-commentary-ui-test.cjs')).source(path.join(__dirname,'..'));
+globalThis.__writeSample=(f,s)=>require('fs').writeFileSync(f,s); /* 12-07b: optional commentary samples (BEAT_SAMPLE=<file>) */
 globalThis.__game776UiSrc=()=>{const R=f=>__readSrc(path.join(__dirname,'..'),'src/ui/'+f),pan=R('matches/11_cast_panels.js'),dash=R('matches/23_match_dashboard.js'),box=R('matches/26_results.js'),lg=R('league/16_league.js'),cut=(s,a,b)=>s.slice(s.indexOf(a),b?s.indexOf(b,s.indexOf(a)):undefined),rows=cut(lg.slice(lg.indexOf('function standFm(')),'  const rows=order.map((o,i)=>','  const reg=fxBox');return 'const esc=x=>String(x??""), fname=p=>p.name, cHalfTxt=x=>String(x), mdPlayer=(g,id)=>G.players[id]||{id,name:String(id)}, hBadge=()=>"", seasonAvgOps=()=>"-", POSS={}, badge=()=>"", tnick=x=>String(x), pctStr=()=>"", gbStr=()=>"", gbOf=()=>0, fxForm=()=>"", tlOf=()=>[];\n'+cut(pan,'const PAK=','function cChips(')+'\n'+cut(pan,pan.includes('function cVsWalks(')?'function cVsWalks(':'function cStory(')+'\n'+cut(dash,'function mdMgrEvents(','function mdMgr(')+'\n'+cut(dash,'const MU_RES=','/* 시즌 스플릿')+'\n'+cut(dash,'function cMatchupHtml(','/* 투수 오늘 구종')+'\n'+cut(box,'function batBox(','function pitBox(')+'\nfunction standTableRows(order,live=false){const me=G.user,TS=null,top=order[0];\n'+rows+'\nreturn rows;}\n;({paK,cStory,cMatchup,cMatchupHtml,mdMgrEvents,batBox,standTableRows})';};
 
 globalThis.__gameSchemaCsvSrc=()=>{const s=fs.readFileSync(path.join(__dirname,'..','src/ui/uladder/02_uladder_pages.js'),'utf8');return 'const UL={},UL_DS0={};\n'+s.slice(s.indexOf('function ulSeasonsOf('),s.indexOf('function ulPlayerData('))+'\n'+s.slice(s.indexOf('function ulCsvFile('),s.indexOf('function ulDownload('))+'\nulCsvFile';};
@@ -16601,6 +16602,83 @@ T('[12-06p 계투 전환] 32세 65 상위 3선발과 30세 미만, 체력 좋은
   const t=G.teams.find(x=>x.id!==tid), A=playersOf(t.id).filter(q=>q.isP&&!q.foreign&&healthy(q)&&!q.ys&&!q.prospect&&!(q.joinY>G.year)); ok(A.length>=9,'AI 준비');
   const a=A[0]; A.slice(1).forEach((q,i)=>{ if(i<7){ S.setP(q,62,62,60); q.role='SP'; } else { S.setP(q,40,40,20); q.role='RP'; } }); a.age=33; a.role='SP'; S.setP(a,51,51,40); delete a.roleProm; delete a.rpVc;
   const per0=period; try{ period=()=>'pre'; rpVetWeek(); } finally{ period=per0; } ok(rpPlanOf(t.id,a)==='rp'&&a.role==='RP','AI 구단도 전환'); });
+T('[12-06k 타구방향] 물리 타구 방향은 유형·타석별로 실제처럼 나뉜다: 땅볼은 크게 당기고 뜬공은 가운데·밀어 쪽이 늘며, 좌타는 거울 대칭이고 본 난수를 쓰지 않는다 [12-06k 타구방향]',()=>{ fresh();
+  const bs=Object.values(G.players).filter(p=>p.team!=null&&!p.isP).slice(0,120), pit=Object.values(G.players).find(p=>p.team!=null&&p.isP), qb={d2:.2,d3:.015}, qp={x2:1}, r0=__rngCalls(); const W={};
+  const nrm=()=>{ let s=0; for(let j=0;j<4;j++)s+=R(); return (s-2)*1.732; };
+  for(const side of ['R','L'])for(let i=0;i<6000;i++){ const b=bs[i%bs.length]; const B=withRng(rngHash('t1206k',side,i),()=>bpDraw(b,pit,LGP.babip,qb,qp,side,null,nrm));
+    const t=bpType(B.la), s=side==='R'?-B.a:B.a, w=W[t+side]||(W[t+side]=[0,0,0]); w[s>15?0:s<-15?2:1]++; if(Math.abs(B.a)>44)ok(false,'파울 지역 각도 '+B.a); }
+  const sh=k=>{ const w=W[k], n=w[0]+w[1]+w[2]; return w.map(x=>x/n); };
+  for(const side of ['R','L']){ const gb=sh('GB'+side), ld=sh('LD'+side), fb=sh('FB'+side);
+    ok(gb[0]>=.47&&gb[0]<=.63&&gb[1]>=.2&&gb[1]<=.36&&gb[2]>=.1&&gb[2]<=.24,side+' 땅볼 당김/가운데/밀어 '+gb.map(x=>x.toFixed(2)));
+    ok(ld[0]<gb[0]-.08&&fb[0]<ld[0]&&fb[2]>gb[2]+.08,side+' 당김 비율이 땅볼>라이너>뜬공 순이 아님 '+[gb[0],ld[0],fb[0]].map(x=>x.toFixed(2)));
+    ok(gb[1]<.4&&ld[1]<.45&&fb[1]<.45,side+' 가운데 ±15도 과밀 '+[gb[1],ld[1],fb[1]].map(x=>x.toFixed(2))); }
+  ok(Math.abs(sh('GBR')[0]-sh('GBL')[0])<.05,'좌우 타석이 대칭이 아님');
+  const byPull=bs.slice().sort((a,b)=>hn('pull',b.id)-hn('pull',a.id)), pullOf=arr=>{ let p=0; for(let i=0;i<3000;i++){ const b=arr[i%arr.length]; const B=withRng(rngHash('t1206k-pull',i),()=>bpDraw(b,pit,LGP.babip,qb,qp,'R',null,nrm)); if(-B.a>15)p++; } return p/3000; };
+  ok(pullOf(byPull.slice(0,10))>pullOf(byPull.slice(-10))+.05,'선수 당김 성향이 방향에 반영되지 않음');
+  let hp=0; for(let i=0;i<2000;i++){ const side=i&1?'L':'R', z=i%25<15?'pull':i%25<22?'mid':'oppo', r=bpHRBall({t:'FB',pos:z==='mid'?'CF':(z==='pull')===(side==='R')?'LF':'RF',side},null,rngHash('t1206k-hr',i)); const s=side==='R'?-r.a:r.a; if(s>15)hp++; if(r.pos!==(Math.abs(r.a)<16?'CF':r.a<0?'LF':'RF'))ok(false,'홈런 처리 자리와 각도가 다름 '+r.pos+' '+r.a); }
+  ok(hp/2000>.6,'당김·가운데·밀어 구역 60/28/12에서 홈런 당김(±15도 밖) 비율이 낮음 '+(hp/2000).toFixed(2)); ok(__rngCalls()===r0,'본 난수를 씀'); });
+T('[12-06k 타구방향] 문자 중계의 안타 위치 말(좌전·중전·우전·3유간·1·2루간)과 외야 이름이 기록된 각도와 맞는다 [12-06k 타구방향]',()=>{ const {g,x}=gc771Fixture('1B','fc'); const U=eval(globalThis.__gameCommentaryUISrc().replace('\\n;({base:','\\n;({pcDirWord,pcHole,pcOFAt,base:'));
+  delete x[14]; delete x[15]; delete x[16]; delete x[17]; x[5]=[x[1],0,0];
+  const say=(o,a,t,pos)=>{ x[3]=o; x[19]=[a,60,t,pos]; x[20]=[150,t==='GB'?-5:15,a,20,0,40,({LF:7,CF:8,RF:9})[pos],0,0,0,0,0,0]; return U.hitShape(g,1,o); };
+  let h=say('1B',-28,'GB','LF'); ok(/3유간/.test(h.c)&&h.th===-28,'3유간 땅볼 안타 '+h.c); h=say('1B',27,'GB','RF'); ok(/1·2루간/.test(h.c)&&h.th===27,'1·2루간 '+h.c);
+  h=say('1B',-30,'LD','LF'); ok(/좌전/.test(h.c)&&!/우전|중전/.test(h.c),'좌전 '+h.c); h=say('1B',3,'LD','CF'); ok(/중전/.test(h.c),'중전 '+h.c); h=say('1B',33,'FB','RF'); ok(/우전/.test(h.c),'우전 '+h.c);
+  h=say('2B',-32,'LD','CF'); ok(/좌익수/.test(h.c)&&!/중견수/.test(h.c),'2루타 외야 이름이 각도와 다름 '+h.c); h=say('2B',-18,'FB','LF'); ok(/좌중간/.test(h.c),'좌중간 '+h.c); h=say('3B',41,'LD','RF'); ok(/1루 선상/.test(h.c),'선상 '+h.c);
+  for(let a=-44;a<=44;a+=4){ const w=U.pcDirWord(a); ok(a<-15?w==='좌전':a>15?w==='우전':w==='중전','방향 말 '+a+' '+w); const hl=U.pcHole(a); ok(!hl||(a<0?/3유간/.test(hl):/1·2루간/.test(hl)),'빈틈 말 '+a); } });
+T('[12-06k 타구방향] 3D·하이라이트 타구 계획은 엔진이 기록한 처리 지점과 처리 야수를 쓰고 화면이 각도·야수를 새로 고르지 않는다 [12-06k 타구방향]',()=>{ const {g,x}=gc771Fixture('OUT','out'); const U=eval(globalThis.__gameCommentaryUISrc().replace('\\n;({base:','\\n;({cEngPt,cPhPos,base:'));
+  delete x[15]; const ang=p=>Math.atan2(p[0]-50,89-p[1])*180/Math.PI;
+  const set=(t,pos,a,lx,ly,o='OUT')=>{ x[3]=o; x[17]=t+':'+pos; x[19]=[a,40,t,pos]; x[20]=[120,t==='GB'?-3:t==='PU'?60:20,a,15,lx,ly,({P:1,C:2,'1B':3,'2B':4,'3B':5,SS:6,LF:7,CF:8,RF:9})[pos],1,0,0,1,5,0]; return U.plan(g,1,U.cBefore(g,1)); };
+  const seen=new Set(); for(let d=1;d<40;d++){ g.day=d; let p=set('GB','2B',19,13,38); ok(p.opos==='2B'&&Math.abs(ang(p.spot)-19)<1.5,'2루수 땅볼 각도 '+ang(p.spot).toFixed(1)+' (엔진 19)'); seen.add(ang(p.spot).toFixed(2));
+    p=set('GB','SS',-4,-3,43); const a1=ang(p.spot); ok(p.opos==='SS'&&a1<=-4+.5&&a1>-12,'유격수 땅볼은 엔진 각도(-4)에서 화면 유격수 쪽으로 조금만 '+a1.toFixed(1)); seen.add(a1.toFixed(2)); /* screen SS stands wider than the engine's: the line turns toward him only as far as his lateral reach */
+    p=set('GB','3B',-31,-17.5,29); const a2=ang(p.spot); ok(p.opos==='3B'&&a2<=-31+.5&&a2>-40,'3루수 땅볼 각도 '+a2.toFixed(1)); seen.add(a2.toFixed(2));
+    p=set('FB','CF',14,20,80); ok(p.opos==='CF'&&Math.abs(ang(p.spot)-14)<1.5,'중견수 뜬공 각도 '+ang(p.spot).toFixed(1)); seen.add(ang(p.spot).toFixed(2)); }
+  ok(seen.size===4,'같은 기록인데 날짜(화면 난수)에 따라 타구 자리가 바뀜 '+seen.size);
+  const e=U.cEngPt(10,30,false); ok(e[0]>50&&e[1]<89,'엔진 x(1루 쪽)가 화면 오른쪽이 아님'); ok(U.cPhPos(x)==='CF','기록 처리 야수 읽기');
+  x[3]='1B'; delete x[17]; x[5]=[x[1],0,0]; x[19]=[-17,60,'LD','CF']; x[20]=[150,15,-17,20,-17,56,8,0,0,0,0,0,0]; const h=U.plan(g,1,U.cBefore(g,1)); ok(h.opos==='CF'&&Math.abs(ang(h.spot)+17)<1.5,'외야 안타 처리 야수가 기록과 다름 '+h.opos+' '+ang(h.spot).toFixed(1)); });
+T('[12-06k 타구방향] 포수 뜬공은 엔진처럼 홈 앞(페어)에 그리고, 옛 기록도 홈 뒤로 보내지 않는다 [12-06k 타구방향]',()=>{ const {g,x}=gc771Fixture('OUT','out'); const U=eval(globalThis.__gameCommentaryUISrc()); delete x[15];
+  for(let d=1;d<30;d++){ g.day=d; x[3]='OUT'; x[17]='PU:C'; x[19]=[-9,2,'PU','C']; x[20]=[60,70,-9,40,0,2,2,1,0,-1,0,0,0]; let p=U.plan(g,1,U.cBefore(g,1)); ok(p.opos==='C'&&p.arc&&p.spot[1]<89,'포수 뜬공이 홈 뒤 '+p.spot);
+    delete x[20]; delete x[19]; p=U.plan(g,1,U.cBefore(g,1)); ok(p.opos==='C'&&p.spot[1]<89,'옛 기록 포수 뜬공이 홈 뒤 '+p.spot); }
+  fresh(); const bs=Object.values(G.players).filter(p=>p.team!=null&&!p.isP).slice(0,60), pit=Object.values(G.players).find(p=>p.team!=null&&p.isP), g2=simGame(G.day,G.teams[0].id,G.teams[1].id,false); let n=0,front=0;
+  for(const fs of [g2.S.h,g2.S.a])for(let i=0;i<4000&&n<200;i++){ const rec=bpPlay(bs[i%bs.length],pit,LGP.babip,{d2:.2,d3:.015},{x2:1},fs,rngHash('t1206k-pu',i)); if(rec.pos==='C'&&rec.t==='PU'){ n++; if(rec.ly>=0)front++; } }
+  ok(n>5&&front===n,'엔진 포수 뜬공 처리 지점이 홈 앞이 아님 '+front+'/'+n); });
+T('[12-07b 해설] 기록 해설 비트는 기록과 맞는다: 펜스 2루타는 펜스 높이·중계 야수 이름을, 백핸드·간발·비거리는 기록대로, 데이터가 없는 비트는 빠진다 [12-07b 해설]',()=>{ const {g,x}=gc771Fixture('1B','fc'); const U=eval(globalThis.__gameCommentaryUISrc().replace('\\n;({base:','\\n;({pcPlayBeats,pcThrowPlan,pcName,pcFielder,base:'));
+  delete x[14]; delete x[16]; delete x[18]; const r1=g.pbp[0][1], def=pos=>g.box.h.bat.find(p=>p.pos===pos).n, bn=U.pcName(g,x[1]), P=(t,res,b,s)=>({v:1,pitches:[{t,v:132,x:.5,y:.5,b:b||0,s:s||0,res}]}), num=(a,b,c)=>Math.round(a); const D=stadDim(g.home);
+  /* off-the-wall double over the right fielder's head into right-center */
+  const fd=fenceAt(D,20), Lp=xyA(fd-.5,20), Fp=xyA(fd*.8,28); x[3]='2B'; x[5]=[r1,x[1],0]; x[6]=0; x[15]=P('체인지업','타격',1,1); x[17]='FB:RF'; x[19]=[20,100,'FB','RF']; x[20]=[165,28,20,40,Lp[0],Lp[1],9,9,Fp[0],Fp[1],2,-8,0];
+  let s=U.pcPlayBeats(g,1); ok(s.indexOf('체인지업을 배트 중심에')===0&&s.indexOf(bn)>0,'투구·정타·타자 '+s); ok(s.indexOf('우익수의 키를 넘어 우중간 '+wallAt(D,20).toFixed(1)+'m 펜스에 맞고')>0,'펜스 높이 '+s);
+  ok(s.indexOf('2루타')>0&&s.indexOf('우익수 '+def('RF')+', 2루로 중계')>0,'중계 야수 이름 '+s); ok(U.pcThrowPlan(g,1).relay===true&&/서서|여유 있게/.test(s)&&s.indexOf('슬라이딩')<0,'여유 있는 2루 도착 '+s);
+  x[20][11]=-3; s=U.pcPlayBeats(g,1); ok(s.indexOf('슬라이딩')>0&&s.indexOf('세이프')>0,'간발의 2루 도착 '+s);
+  x[20][7]=0; s=U.pcPlayBeats(g,1); ok(s.indexOf('펜스')<0,'펜스 기록이 없는데 펜스 '+s); x[20][7]=9;
+  delete x[15]; s=U.pcPlayBeats(g,1); ok(s.indexOf('체인지업')<0&&s.indexOf('배트')<0&&s.indexOf(bn)===0,'투구 기록 없이 구종·타격 비트 '+s);
+  const ph=x[20]; delete x[20]; ok(U.pcPlayBeats(g,1)===null&&U.live(g,1).c.length>0,'물리 기록 없는 옛 기록은 예전 해설로'); x[20]=ph;
+  /* backhand grounder to the shortstop, close throw */
+  const Sp=xyA(45,-13), Bp=xyA(42,-25); x[3]='OUT'; x[5]=[r1,0,0]; x[4]=2; x[15]=P('직구','타격'); x[17]='GB:SS'; x[19]=[-25,40,'GB','SS']; x[20]=[140,-5,-25,15,Bp[0],Bp[1],6,6,Sp[0],Sp[1],1,2,0];
+  s=U.pcPlayBeats(g,1); ok(s.indexOf('유격수 '+def('SS')+', 백핸드로 잡아 1루 송구')>0&&/간발|한 발 늦/.test(s),'백핸드 '+s); x[20][11]=12; s=U.pcPlayBeats(g,1); ok(!/간발|한 발 늦/.test(s)&&/아웃/.test(s),'여유 있는 아웃 '+s);
+  const Fr=xyA(45,-13); x[20]=[140,-5,-14,15,Fr[0]*.7,Fr[1]*.7,6,6,Sp[0],Sp[1],1,12,0]; x[19][0]=-14; s=U.pcPlayBeats(g,1); ok(s.indexOf('달려 나와')>0&&s.indexOf('백핸드')<0,'앞으로 달려 나온 땅볼 '+s);
+  /* double play path and names */
+  x[3]='DP'; x[5]=[0,0,0]; x[4]=3; s=U.pcPlayBeats(g,1); ok(s.indexOf('유격수 '+def('SS'))>0&&s.indexOf('2루수 '+def('2B'))>0&&s.indexOf('6-4-3')>0,'병살 경로 '+s);
+  /* home run distance and landing area */
+  const Hp=xyA(118,-30); x[3]='HR'; x[5]=[0,0,0]; x[4]=0; x[6]=1; x[17]='FB:LF'; x[19]=[-30,105,'FB','LF']; x[20]=[172,30,-30,50,Hp[0],Hp[1],7,8,0,0,0,0,0];
+  s=U.pcPlayBeats(g,1); ok(s.indexOf('비거리 118m')>0&&s.indexOf('좌측 관중석')>0&&s.indexOf('솔로 홈런')>0,'홈런 '+s);
+  /* strikeout and walk read the last pitch */
+  x[3]='K'; x[6]=0; delete x[19]; delete x[20]; x[17]=undefined; x[15]=P('슬라이더','헛스윙 삼진',1,2); s=U.pcPlayBeats(g,1); ok(s.indexOf('슬라이더')>=0&&s.indexOf('헛스윙 삼진')>0,'삼진 구종 '+s);
+  x[15]=P('커브','루킹 삼진',1,2); s=U.pcPlayBeats(g,1); ok(s.indexOf('커브')>=0&&s.indexOf('루킹 삼진')>0,'루킹 '+s);
+  x[3]='BB'; x[5]=[x[1],r1,0]; x[15]=P('포크','볼넷',3,2); s=U.pcPlayBeats(g,1); ok(s.indexOf('포크')>=0&&/볼넷/.test(s)&&s.indexOf('풀카운트')>=0,'볼넷 '+s);
+  delete x[15]; ok(U.pcPlayBeats(g,1)===null,'투구 기록 없는 볼넷 비트'); });
+T('[12-07b 해설] 실제 경기 기록으로 만든 해설은 120자 안이고, 펜스·중계·키를 넘김·결과가 기록과 맞으며, 같은 종류의 연속 타석에서 같은 문장 틀을 쓰지 않는다 [12-07b 해설]',()=>{ fresh(); const U=eval(globalThis.__gameCommentaryUISrc().replace('\\n;({base:','\\n;({pcPlayBeats,pcThrowPlan,pcName,pcFielder,base:'));
+  const ids=G.teams.map(t=>t.id), out=[]; let n=0,wall=0,relay=0;
+  for(let i=0;i<4;i++){ const raw=simGame(G.day,ids[i*2%ids.length],ids[(i*2+1)%ids.length],false), g=gameRecord(G.day,ids[i*2%ids.length],ids[(i*2+1)%ids.length],raw,'reg');
+    const names=[].concat(g.box.h.bat,g.box.a.bat,g.box.h.pit,g.box.a.pit).map(p=>p.n).filter(Boolean).sort((a,b)=>b.length-a.length), norm=s=>{ for(const nm of names)s=s.split(nm).join('N'); return s.replace(/[0-9.]+/g,'#'); };
+    let prev=null;
+    g.pbp.forEach((x,k)=>{ if(typeof x[1]!=='number')return; const s=U.pcPlayBeats(g,k); if(!s){ prev=null; return; } n++; const ph=Array.isArray(x[20])&&x[20].length>=13?x[20]:null; if(out.length<40)out.push(x[3]+' | '+s);
+      ok(s.length<=120,'120자 초과 '+s.length+' '+s);
+      if(/펜스에 맞고|펜스까지/.test(s)){ wall++; ok(ph&&ph[7]===9,'펜스 기록 없이 펜스 '+s); }
+      if(/중계|바로 송구/.test(s)){ relay++; const tp=U.pcThrowPlan(g,k); ok(tp&&s.indexOf(({LF:'좌익수',CF:'중견수',RF:'우익수'})[tp.pos]+' '+U.pcFielder(g,x[0],tp.pos,k))>0,'송구 야수 '+s); }
+      if(/키를 넘어/.test(s))ok(ph&&Math.hypot(ph[4],ph[5])>Math.hypot(ph[8],ph[9])+2,'키를 넘었다는데 야수 앞 '+s);
+      ok((x[3]==='2B')===/2루타/.test(s)&&(x[3]==='3B')===/3루타/.test(s)&&(x[3]==='HR')===/홈런/.test(s),'결과 비트 '+x[3]+' '+s);
+      if(/배트 중심|빗맞|배트 끝/.test(s))ok(!!storedPitchSequence(x)&&ph,'투구·타구 기록 없이 타격 비트 '+s);
+      if(prev&&prev.o===x[3])ok(norm(prev.s)!==norm(s),'연속 같은 문장 틀 '+s); prev={o:x[3],s}; }); }
+  ok(n>100,'해설 비트 타석이 적음 '+n);
+  if(typeof process!=='undefined'&&process.env.BEAT_SAMPLE)globalThis.__writeSample(process.env.BEAT_SAMPLE,out.join('\\n')+'\\nwall '+wall+' relay '+relay+' n '+n+'\\n'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
