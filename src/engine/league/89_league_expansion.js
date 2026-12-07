@@ -18,52 +18,104 @@ function expGraceRank(tid,y){ const n=expYr(tid,y); if(!n)return null; const N=G
 function expGraceTxt(tid,y){ const n=expYr(tid,y); return n?`창단 ${n}년차 유예(${EXP_GRACE}년차까지): 구단주가 성적보다 기반을 봅니다. 성적으로는 경질되지 않습니다.`:''; }
 function expFinDisaster(tid){ const t=team(tid); return (t.cash||0)<-8000*(typeof ecoIdx==='function'?ecoIdx():1); } /* 유예 중에도 책임을 묻는 재정 사고: 현금 -80억 아래 */
 function expInit(){ return G.exp=G.exp||{stage:'idle',last:null,cool:null,hist:[]}; }
+/* 12-07 창단 속도 (owner: let leagues really reach 16; per-save choice). G.cfg.expPace: 'none' | 'fast' | 'manual'; missing = 'base' (new games and old saves).
+   first: first review = startY+first (Dec 20). rest: seasons after a club is founded before the next review (restOdd while the club count is odd: one club sits out every day).
+   cool: seasons after a failed vote. rev: yearly chance (withRng, not main R()) that the association takes up a qualifying city in an eligible year.
+   City bar falls as the league grows (expBar): later clubs come from smaller markets, as NC/KT did. Manual: the user schedules a city at or over EXP_MIN and a join season (cap EXP_MAX). */
+const EXP_PACE={base:{l:'기본',first:8,rest:9,restOdd:7,cool:3,rev:.4},fast:{l:'빠른',first:5,rest:3,restOdd:2,cool:2,rev:.8},none:{l:'없음'},manual:{l:'수동'}};
+const EXP_PACE_D={base:'게임 시작 8년째부터 협회가 해마다 12월 20일 검토. 창단 뒤 9년(구단 수가 홀수면 7년), 부결 뒤 3년 쉼',fast:'게임 시작 5년째부터. 창단 뒤 3년(홀수면 2년), 부결 뒤 2년 쉼',none:'신생 구단을 만들지 않습니다',manual:'도시·시장 화면에서 도시와 1군 진입 시즌을 직접 정합니다(최대 16구단, 후보 점수 5점 이상)'};
+const EXP_MIN=5;
+function expPace(){ const v=typeof G!=='undefined'&&G&&G.cfg&&G.cfg.expPace; return EXP_PACE[v]&&v!=='base'?v:'base'; }
+function expAuto(){ const v=expPace(); return v==='base'||v==='fast'; }
+function expBar(n){ n=n??G.teams.length; return Math.max(6,POP_TH-Math.max(0,n-11)); } /* 11·12구단 10점, 13구단 9, 14구단 8, 15구단 7, 16구단 6 */
+function expRest(){ const P=EXP_PACE[expPace()]; return G.teams.length%2?P.restOdd:P.rest; }
+/* in-game change: only after a season has ended, until opening day */
+function expPaceCan(){ if(typeof G==='undefined'||!G||G.gameOver)return '게임이 끝났습니다.'; const p=period(); if(p==='off'||(p==='pre'&&G.year>(G.startY??G.year)))return ''; return '창단 속도는 시즌이 끝난 뒤(포스트시즌 종료)부터 다음 개막 전까지 바꿀 수 있습니다.'; }
+function expPaceSet(v,force){ if(!EXP_PACE[v])return '알 수 없는 설정입니다.'; if(!force){ const w=expPaceCan(); if(w)return w; } G.cfg=G.cfg||{}; if(v==='base')delete G.cfg.expPace; else G.cfg.expPace=v;
+  const E=G.exp; if(E&&E.stage==='talk'&&(v==='none'||v==='manual')){ const c=E.city; E.stage='idle'; for(const k of ['uv','uvT','ask','vd','re'])delete E[k]; for(const e of G.evs||[])if(e.k==='expV'&&!e.done){ e.done=true; e.void=true; e.res='표결이 열리지 않았습니다.'; const m=(G.mail||[]).find(x=>x.id===e.mid); if(m){ m.acts=[]; m.imp=false; } }
+    if(!force)news('리그',`${c} 신생 구단 창단안 표결 보류`,`${ASSOC.s}가 ${c} 창단안 표결을 열지 않기로 했습니다.`,0,{}); }
+  return `창단 속도: ${EXP_PACE[v].l}`; }
 /* 12-06c (cafe "12번째 구단 검토가 계속 미뤄지고 표결은 안 열린다"): what the next 12-20 review will do and why, for the 도시·시장 line. Pure read: no G writes, no RNG.
-   {stage, y (next review year), wait: [reasons that block the review itself], score: best candidate or null, below: no city at/over POP_TH (the review runs but proposes nothing)} */
-function expStatus(){ const E=(typeof G!=='undefined'&&G&&G.exp)||{}, s0=(G.startY||2026)+10;
+   {stage, y (next review year), wait: [reasons that block the review itself], score: best candidate or null, below: no city at/over the bar (the review runs but proposes nothing)} */
+function expStatus(){ const E=(typeof G!=='undefined'&&G&&G.exp)||{}, pace=expPace(), P=EXP_PACE[pace];
   if(E.stage==='talk'||E.stage==='approved')return {stage:E.stage,E};
   if(G.teams.length>=EXP_MAX)return {stage:'max'};
-  const past=G.day>dnum(G.year,12,20), wait=[];
-  if(s0>G.year)wait.push(`게임 시작 10년째(${s0}년)부터 검토`);
-  if(E.cool&&E.cool>G.year)wait.push(`부결 뒤 3년 쉼(${E.cool}년부터)`);
-  if(E.last!=null&&E.last+6>G.year)wait.push(`창단 뒤 6년 쉼(${E.last+6}년부터)`);
-  const y=Math.max(s0,E.cool||0,E.last!=null?E.last+6:0,G.year+(past?1:0)), best=popExpScores()[0]||null;
-  const lastVote=[...(E.hist||[])].reverse().find(h=>h&&h.ok===false&&h.y>=G.year-3)||null;
-  return {stage:'idle',y,wait,best,below:!best||best.score<POP_TH,lastVote}; }
+  if(!expAuto())return {stage:pace};
+  const s0=(G.startY||2026)+P.first, rest=expRest(), past=G.day>dnum(G.year,12,20), wait=[];
+  if(s0>G.year)wait.push(`게임 시작 ${P.first}년째(${s0}년)부터 검토`);
+  if(E.cool&&E.cool>G.year)wait.push(`부결 뒤 ${P.cool}년 쉼(${E.cool}년부터)`);
+  if(E.last!=null&&E.last+rest>G.year)wait.push(`창단 뒤 ${rest}년 쉼(${E.last+rest}년부터)`);
+  const y=Math.max(s0,E.cool||0,E.last!=null?E.last+rest:0,G.year+(past?1:0)), best=popExpScores()[0]||null, bar=expBar();
+  const lastVote=[...(E.hist||[])].reverse().find(h=>h&&h.ok===false&&h.y>=G.year-P.cool)||null;
+  return {stage:'idle',y,wait,best,bar,below:!best||best.score<bar,lastVote,rev:P.rev}; }
+function expCanReview(){ const E=expInit(); if(!expAuto()||E.stage!=='idle')return false; const P=EXP_PACE[expPace()];
+  return G.year>=(G.startY||2026)+P.first&&!(E.cool&&G.year<E.cool)&&!(E.last!=null&&G.year-E.last<expRest()); }
+const expVd=E=>E.vd??(E.y0!=null?dnum(E.y0+1,6,30):null); /* vote day (old saves: June 30 of the year after the proposal) */
 function expDaily(day){ const E=expInit(); const o=dobj(day);
   if(o.m===12&&o.d===31)try{ expFBonusEnd(); }catch(e){}
-  if(o.m===12&&o.d===20&&E.stage==='idle'&&G.year>=(G.startY||2026)+10&&!(E.cool&&G.year<E.cool)&&!(E.last&&G.year-E.last<6)){ if(G.teams.length<12)R(); /* legacy 10% roll: value unused, call kept for main-RNG parity */ if(G.teams.length<EXP_MAX){ const c=popExpPick(false); if(c)expPropose(c); } } /* 사용자 11-11: 2030년보다 한참 뒤에. 게임 시작 10년째부터 해마다 검토(owner 12-04: 도시 모형 점수) */
-  if(o.m===6&&o.d>=16&&o.d<30&&E.stage==='talk'&&E.y0<G.year)try{ expAsk(); }catch(e){} /* 12-07: ballot asked from 6-16; a GM hired before 6-30 still gets it (like cmtAsk) */
-  if(o.m===6&&o.d===30&&E.stage==='talk'&&E.y0<G.year)expVote();
+  if(o.m===12&&o.d===20&&expCanReview()){ if(G.teams.length<12)R(); /* legacy 10% roll: value unused, call kept for main-RNG parity */
+    if(G.teams.length<EXP_MAX&&withRng(rngHash('expRev',G.year,G.teams.length,((G.history||[]).find(h=>h&&h.y===G.year)||{}).champ),()=>R())<EXP_PACE[expPace()].rev){ const c=popExpPick(false,expBar()); if(c)expPropose(c); } } /* 사용자 11-11·owner 12-04·12-07: 도시 모형 점수 + 창단 속도 */
+  const vd=E.stage==='talk'?expVd(E):null;
+  if(vd!=null&&day>=vd-14&&day<vd)try{ expAsk(); }catch(e){} /* 12-07: ballot asked two weeks ahead; a GM hired before the vote still gets it (like cmtAsk) */
+  if(vd!=null&&day>=vd)expVote();
   if(o.m===11&&o.d===20&&E.stage==='approved'&&E.ay===G.year)expDraft(); }
-function expPropose(cand){ const E=expInit(); const P=cand||popExpPick(true); if(!P)return; const ci=CI_CITY.find(x=>x.city===P.city); const c={city:P.city,region:P.region||(ci&&ci.region)||popReg(P.city),market:ci?ci.market:popMktOf(P.city)}; /* market constant: CI_CITY's, else the model value for a one-club city */
+function expPropose(cand,opt){ opt=opt||{}; const E=expInit(); const P=cand||popExpPick(true); if(!P)return; const ci=CI_CITY.find(x=>x.city===P.city); const c={city:P.city,region:P.region||(ci&&ci.region)||popReg(P.city),market:ci?ci.market:popMktOf(P.city)}; /* market constant: CI_CITY's, else the model value for a one-club city */
   const used=new Set(G.teams.map(t=>t.nick)); const nick=withRng(rngHash('expNick',G.year,c.city),()=>pick(EXP_NICK.filter(n=>!used.has(n))))||'뉴스타즈'; const par=(typeof ownershipParent==='function'?ownershipParent({id:G.teams.length,indie:false},7).name:'새 기업');
-  for(const k of ['userGm','gmAsk','gmBack','votes','comp','ay','uv','uvT','ask'])delete E[k]; /* 지난 창단의 단장 수락·표결이 다음 창단으로 넘어가지 않게(검수 11-17 #158) */
-  Object.assign(E,{stage:'talk',y0:G.year,city:c.city,region:c.region,market:c.market,nick,parent:par,score:P.score});
-  news('리그',`${ASSOC.s}, ${G.teams.length+1}번째 구단 창단 추진`,`${par}이(가) ${c.city}를 연고로 하는 신생 구단 창단을 신청했습니다.${(()=>{ const q=popCity(c.city); return q?` ${c.city}는 인구 약 ${Math.round(q.pop)}만 명, 야구 팬 ${Math.round(q.fan*100)}%(협회 창단 후보 점수 상위 도시).`:''; })()} 내년 6월 30일 구단 표결로 승인 여부를 정합니다.`,2,{});
-  if(!G.unemp)mail(ASSOC.s,`${G.teams.length+1}번째 구단 창단 추진 안내`,`${c.city} 연고, ${par} 운영 예정. 승인되면 그해 11월 특별지명(구단마다 보호 20명 밖 1명, 보상금 10억)을 거쳐 다음 시즌 1군에 들어옵니다.`,{kind:'리그'}); }
+  for(const k of ['userGm','gmAsk','gmBack','votes','comp','ay','uv','uvT','ask','vd','re','man'])delete E[k]; /* 지난 창단의 단장 수락·표결이 다음 창단으로 넘어가지 않게(검수 11-17 #158) */
+  const vd=opt.vd??dnum(G.year+1,6,30);
+  Object.assign(E,{stage:'talk',y0:G.year,city:c.city,region:c.region,market:c.market,nick,parent:par,score:P.score,vd});
+  if(opt.man)return;
+  const when=dobj(vd).y===G.year?`올해 ${dmd(vd)}`:`내년 ${dmd(vd)}`;
+  news('리그',`${ASSOC.s}, ${G.teams.length+1}번째 구단 창단 추진${opt.alt?`(차점 도시 ${c.city})`:''}`,`${par}이(가) ${c.city}를 연고로 하는 신생 구단 창단을 신청했습니다.${(()=>{ const q=popCity(c.city); return q?` ${c.city}는 인구 약 ${Math.round(q.pop)}만 명, 야구 팬 ${Math.round(q.fan*100)}%(협회 창단 후보 점수 ${opt.alt?'차점':'상위'} 도시).`:''; })()} ${when} 구단 표결로 승인 여부를 정합니다.`,2,{});
+  if(!G.unemp)mail(ASSOC.s,`${G.teams.length+1}번째 구단 창단 추진 안내`,`${c.city} 연고, ${par} 운영 예정. ${when} 구단 표결(3분의 2 찬성). 승인되면 그해 11월 특별지명(구단마다 보호 20명 밖 1명, 보상금 10억)을 거쳐 다음 시즌 1군에 들어옵니다.`,{kind:'리그'}); }
 /* 12-07 user ballot. State on G.exp: ask (user tid asked), uv ('y'|'n'|null abstain), uvT (user tid that answered). RNG-free. */
 const EXP_UV={y:'찬성',n:'반대'}; const expUvTxt=v=>EXP_UV[v]||'기권';
-function expAsk(){ const E=expInit(); if(E.stage!=='talk'||!(E.y0<G.year)||!asEmp()||E.uvT===G.user||E.ask===G.user||G.day>=dnum(G.year,6,30))return; E.ask=G.user;
+function expAsk(){ const E=expInit(), vd=expVd(E); if(E.stage!=='talk'||vd==null||!asEmp()||E.uvT===G.user||E.ask===G.user||G.day>=vd||G.day<vd-14)return; E.ask=G.user;
   const N=G.teams.length, need=Math.ceil(N*2/3), cashOk=avg(G.teams.map(t=>t.cash||0))>-500;
-  const sit=`${E.parent}이(가) 신청한 ${E.city} 연고 ${N+1}번째 구단 창단안을 6월 30일 구단 표결에 올립니다. 구단마다 한 표이고, ${N}개 구단 중 ${need}곳(3분의 2) 이상이 찬성해야 승인됩니다. 기권은 찬성으로 세지 않습니다.
-승인되면 11월 20일 특별지명에서 보호선수 20명 밖 1명을 내주고 보상금 10억을 받으며, 다음 시즌부터 구단 수에 맞춰 일정이 바뀝니다. 부결되면 3년 뒤(${G.year+3}년)에야 다시 논의할 수 있습니다.
+  const sit=`${E.parent}이(가) 신청한 ${E.city} 연고 ${N+1}번째 구단 창단안을 ${dmd(vd)} 구단 표결에 올립니다. 구단마다 한 표이고, ${N}개 구단 중 ${need}곳(3분의 2) 이상이 찬성해야 승인됩니다. 기권은 찬성으로 세지 않습니다.
+승인되면 11월 20일 특별지명에서 보호선수 20명 밖 1명을 내주고 보상금 10억을 받으며, 다음 시즌부터 구단 수에 맞춰 일정이 바뀝니다. 한 표 차로 부결되면 이듬해 다시 표결하고, 그보다 크게 부결되면 ${EXP_PACE[expPace()].cool||3}년 뒤에 다시 논의합니다.
 리그 구단 평균 현금은 ${cashOk?'여유가 있어 찬성 분위기입니다':'빠듯해 반대 목소리가 큽니다'}.`;
   evNew('expV',`${E.city} 신생 구단 창단안 표결`,sit,[{l:'찬성',fx:`${E.city} 구단 창단에 찬성표를 던집니다.`},{l:'반대',fx:'창단에 반대표를 던집니다.'},{l:'기권',fx:'표를 던지지 않습니다(찬성으로 세지 않음).'}],
-    {from:ASSOC.s,exp:Math.max(1,dnum(G.year,6,29)-G.day),def:2}); }
-EVH.expV={ pick(e,i){ const E=expInit(); if(E.stage!=='talk')return ''; E.uv=i===0?'y':i===1?'n':null; E.uvT=G.user; return E.uv?`6월 30일 창단 표결에서 ${E.city} 구단 창단에 ${expUvTxt(E.uv)}표를 던집니다.`:'이번 창단 표결은 기권합니다.'; } };
+    {from:ASSOC.s,exp:Math.max(1,vd-1-G.day),def:2}); }
+EVH.expV={ pick(e,i){ const E=expInit(); if(E.stage!=='talk')return ''; E.uv=i===0?'y':i===1?'n':null; E.uvT=G.user; return E.uv?`${dmd(expVd(E))} 창단 표결에서 ${E.city} 구단 창단에 ${expUvTxt(E.uv)}표를 던집니다.`:'이번 창단 표결은 기권합니다.'; } };
 EV_KEY.add('expV'); EV_GM.add('expV'); /* 구단 표결: 비서에게 넘기지 않고 진행을 멈춘다(상한 표결과 같이) */
-function expVote(){ const E=expInit(); const cashOk=avg(G.teams.map(t=>t.cash||0))>-500;
+/* AI club's yes chance and its main reason to vote no (12-07: news names the no votes). Pure: no RNG. Same rule for every AI club. */
+function expVoteP(t,E,cashOk,N){ const f=[]; let p=.66;
+  if(cashOk)p+=.08; else { p-=.12; f.push([.12,'리그 재정이 아직 어렵다']); }
+  if((t.cash||0)<-3000){ p-=.1; f.push([.1,'구단 살림이 빠듯하다']); }
+  if(E.region&&popReg(t.city,t)===E.region){ p-=.1; f.push([.1,'같은 권역이라 팬과 시장을 나눠야 한다']); }
+  if(t.market<1)p+=.05; else { p-=.04; f.push([.04,'중계권·공동 수입 몫이 줄어든다']); }
+  if(N%2)p+=.05; /* odd league: one club idles every day; an even count fixes the schedule */
+  f.sort((a,b)=>b[0]-a[0]); return {p,why:f.length?f[0][1]:'시기상조'}; }
+function expVote(){ const E=expInit(); const N=G.teams.length, cashOk=avg(G.teams.map(t=>t.cash||0))>-500;
   if(asEmp()&&E.ask===G.user&&E.uvT!==G.user)for(const e of G.evs||[])if(e.k==='expV'&&!e.done)try{ evPick(e.id,e.def,true); }catch(err){} /* unanswered by vote day = abstain (event default) */
-  const me=asEmp()&&E.uvT===G.user?G.user:null; let yes=0,no=0,abs=0;
+  const me=asEmp()&&E.uvT===G.user?G.user:null; let yes=0,no=0,abs=0; const noL=[];
   for(const t of G.teams){ const r=R(); /* one main draw per club as before; the user's is discarded when they voted */
-    const v=t.id===me?E.uv:(r<(cashOk?.72:.45)+(t.market<1?.05:-.05)?'y':'n'); if(v==='y')yes++; else if(v==='n')no++; else abs++; }
-  const need=Math.ceil(G.teams.length*2/3);
-  E.votes={yes,no,abs,need,...(me!=null?{u:E.uv||'a',ut:me}:{})};
+    let v; if(t.id===me)v=E.uv; else { const q=expVoteP(t,E,cashOk,N); v=r<q.p?'y':'n'; if(v==='n')noL.push([t.id,q.why]); }
+    if(v==='y')yes++; else if(v==='n')no++; else abs++; }
+  const need=Math.ceil(N*2/3);
+  E.votes={yes,no,abs,need,noL:noL.map(x=>x[0]),...(me!=null?{u:E.uv||'a',ut:me}:{})};
   const tally=`찬성 ${yes} · 반대 ${no}${abs?` · 기권 ${abs}`:''}`, mine=me!=null?` 우리 구단(${tshort(me)})은 ${expUvTxt(E.uv)}${E.uv?'표를 던졌습니다':'했습니다'}.`:'';
-  if(yes<need){ E.stage='idle'; E.cool=G.year+3; E.hist.push({y:G.year,city:E.city,ok:false,yes,need}); news('리그',`${E.city} 신생 구단 창단안 부결`,`${tally}(필요 ${need}).${mine} ${E.cool}년 이후 다시 논의할 수 있습니다.`,1,{}); return; }
-  E.stage='approved'; E.ay=G.year; news('리그',`${tfull(E)}, ${G.teams.length+1}번째 구단 창단 승인`,`${tally}(필요 ${need}).${mine} 11월 20일 특별지명을 거쳐 ${G.year+1}시즌 1군에 들어옵니다.`,2,{});
+  const why={}; for(const [tid,w] of noL)(why[w]=why[w]||[]).push(tshort(tid)); const noTxt=noL.length?` 반대: ${Object.entries(why).map(([w,L])=>`${L.join('·')}(${w})`).join(', ')}.`:'';
+  for(const k of ['uv','uvT','ask'])delete E[k];
+  if(yes<need){ const short=need-yes, bar=expBar(N), city=E.city; E.hist.push({y:G.year,city,ok:false,yes,need});
+    const still=(popExpScores().find(x=>x.city===city)||{}).score>=bar;
+    if(short===1&&!E.re&&still&&expAuto()){ E.re=1; E.y0=G.year; E.vd=dnum(G.year+1,6,30); news('리그',`${city} 신생 구단 창단안 한 표 차 부결`,`${tally}(필요 ${need}).${mine}${noTxt} 한 표 차라 ${G.year+1}년 ${dmd(E.vd)} 다시 표결합니다.`,1,{}); return; }
+    const alt=expAuto()&&E.xv!==G.year&&G.day<dnum(G.year,8,1)?popExpScores().find(x=>x.city!==city&&x.score>=bar):null;
+    if(alt){ news('리그',`${city} 신생 구단 창단안 부결`,`${tally}(필요 ${need}).${mine}${noTxt} 협회는 차점 도시 ${alt.city} 창단안을 8월 31일 표결에 올립니다.`,1,{}); expPropose(alt,{vd:dnum(G.year,8,31),alt:true}); E.xv=G.year; return; }
+    E.stage='idle'; delete E.re; E.cool=G.year+(EXP_PACE[expPace()].cool||3); news('리그',`${city} 신생 구단 창단안 부결`,`${tally}(필요 ${need}).${mine}${noTxt} ${E.cool}년 이후 다시 논의할 수 있습니다.`,1,{}); return; }
+  E.stage='approved'; E.ay=G.year; delete E.re; news('리그',`${tfull(E)}, ${N+1}번째 구단 창단 승인`,`${tally}(필요 ${need}).${mine}${noTxt} 11월 20일 특별지명을 거쳐 ${G.year+1}시즌 1군에 들어옵니다.`,2,{});
   expGmOffer(); }
+/* 12-07 manual pace: the user schedules the next club from the 도시·시장 screen. Same draft/join path as a voted club. */
+function expManCands(){ return G.teams.length>=EXP_MAX?[]:popExpScores().filter(x=>x.score>=EXP_MIN); }
+function expManYears(){ const y1=G.day<dnum(G.year,11,20)?G.year+1:G.year+2; return [y1,y1+1,y1+2]; } /* join season: the draft is on Nov 20 of the year before */
+function expManWhy(city,y){ const E=expInit(); if(expPace()!=='manual')return '창단 속도가 수동일 때만 정할 수 있습니다.'; if(G.gameOver)return '게임이 끝났습니다.'; if(G.teams.length>=EXP_MAX)return `최대 ${EXP_MAX}구단입니다.`;
+  if(E.stage!=='idle')return '이미 창단이 진행 중입니다.'; if(city!=null&&!expManCands().some(x=>x.city===city))return `후보 점수 ${EXP_MIN}점 이상인 도시만 고를 수 있습니다.`; if(y!=null&&!expManYears().includes(+y))return '1군 진입 시즌을 다시 고르세요.'; return ''; }
+function expManGo(city,y){ const w=expManWhy(city,y); if(w)return w; y=+y; const c=expManCands().find(x=>x.city===city); expPropose(c,{man:true}); const E=G.exp; delete E.vd; E.stage='approved'; E.ay=y-1; E.man=1;
+  news('리그',`${tfull(E)}, ${G.teams.length+1}번째 구단 창단 확정`,`${E.parent}이(가) ${E.city}를 연고로 창단합니다. ${y-1}년 11월 20일 특별지명을 거쳐 ${y}시즌 1군에 들어옵니다.`,2,{});
+  expGmOffer(); return `${E.city} 창단을 정했습니다. ${y}시즌 1군 진입.`; }
+function expManCancel(){ const E=expInit(); if(!(E.stage==='approved'&&E.man)||(E.ay===G.year&&G.day>=dnum(G.year,11,20)))return '취소할 수 있는 창단 계획이 없습니다.'; const c=E.city; E.stage='idle'; for(const k of ['ay','man','userGm','gmAsk'])delete E[k];
+  news('리그',`${c} 신생 구단 창단 계획 취소`,`${ASSOC.s}가 ${c} 창단 계획을 거둬들였습니다.`,0,{}); return `${c} 창단 계획을 취소했습니다.`; }
 function expGmOffer(){ const E=expInit(); if(G.gameOver||!(G.unemp||(G.rep??50)>=60))return; E.gmAsk=G.year; if(hsNoPro()){ E.userGm=false; return; } /* 12-06h: 'no pro offers' = the default decline, without the event */
   evNew('expGm',`신생 구단 ${tfull(E)}의 창단 단장 제안`,`${E.parent}: "새 구단의 첫 단장을 맡아 주십시오. 특별지명부터 코칭스태프 구성까지 처음부터 함께 만들고 싶습니다."`,[{l:'창단 단장 수락',fx:`11월 20일 특별지명 때 ${tfull(E)} 단장으로 옮깁니다. 지금 구단은 그때 떠납니다. 그 전에는 수락을 취소할 수 있고, 11월 20일 부임 뒤에는 되돌릴 수 없습니다.`},{l:'정중히 거절',fx:'지금 자리에 남습니다.'}],{def:1,exp:30,data:{},from:E.parent}); }
 EVH.expGm={ pick(e,i){ const E=expInit(); if(i===0){ E.userGm=true; return `${tfull(E)} 창단 단장으로 가기로 했습니다. 11월 20일 특별지명 때 부임합니다.`; } E.userGm=false; return '제안을 거절했습니다.'; },
@@ -90,7 +142,7 @@ function expKitMigrate(){ if(typeof G==='undefined'||!G||!G.teams)return 0; let 
 function expAddTeam(){ const E=expInit(), id=G.teams.length; const t={id,city:E.city,nick:E.nick,code:E.city.slice(0,2),hue:expKit(id)?expKit(id).hue:Math.round(u01('expHue',id)*360),market:E.market||.88,mkt0:E.market||.88,region:E.region||'충청',cash:4000,pop:.9,trust:60,rel:50,owner:'pr',mode:'rebuild',scoutSd:rnd(4,9),capOver:0,expW:.5,rot:0,fac:2,born:G.year+1};
   G.teams.push(t); try{ popClubJoined(E.city); if(G.pop&&G.pop.w>0)t.market=popMkt(t); }catch(e){} const S=stadOf(id); S.name=`${E.city} 야구장`; S.cap=17000; S.built=G.year-ri(5,25); S.dim={lf:98,cf:121,rf:98,wl:3,wc:3,wr:3};
   G.mgr[id]=mkMgr(); G.mgr[id].yrs=3; try{ coachInit(); }catch(e){} if(G.sea&&G.sea.rec&&!G.sea.rec[id])G.sea.rec[id]={w:0,l:0,t:0}; try{ ownershipInit(); }catch(e){} try{ if(G.lgStaff&&!G.lgStaff[id]){ G.lgStaff[id]=stMakeTeam(t); stSync(id); } }catch(e){} /* 스카우트·분석원 */
-  try{ faceTeamOf(id); }catch(e){} try{ chron('found',`${tfull(E)} 창단 · ${G.year+1}시즌 1군 진입`,null,id,{source:'found:'+id}); }catch(e){} return id; }
+  try{ faceTeamOf(id); }catch(e){} try{ amExpTopUp(); }catch(e){} /* 12-08: amateur classes grow with the league */ try{ chron('found',`${tfull(E)} 창단 · ${G.year+1}시즌 1군 진입`,null,id,{source:'found:'+id}); }catch(e){} return id; }
 /* 모기업은 창단 추진 기사에 나온 이름 하나로(검수 11-17 #159: 기사는 E.parent, 운영 화면은 ownershipParent(g=0)라 이름이 달랐다) */
 function expParentSync(){ const E=G.exp, O=G.ownership; if(!E||!O||!O.clubs)return; for(const h of E.hist||[]){ if(!h.ok||h.tid==null)continue; const nm=h.parent||(h.tid===E.tid?E.parent:null), s=O.clubs[h.tid], t=G.teams[h.tid];
     if(!nm||!s||!s.parent||!t||(s.generation||0)>0||s.parent.name===nm||s.parent.id!=='parent:'+h.tid+':0')continue; /* 인수로 바뀐 모기업은 그대로 */ s.parent={...s.parent,name:nm}; } }

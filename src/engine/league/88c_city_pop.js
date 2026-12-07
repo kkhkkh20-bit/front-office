@@ -58,8 +58,8 @@ function popExpScores(){ const P=popGet(), used=new Set((typeof G!=='undefined'&
   const regF={}, regN={}; for(const n in P.c){ const c=P.c[n]; regF[c.r]=(regF[c.r]||0)+popFans(c); } for(const t of G.teams||[]){ const r=popReg(t.city,t); if(r)regN[r]=(regN[r]||0)+1; }
   return Object.keys(P.c).filter(n=>!used.has(n)).map(n=>{ const c=P.c[n], room=clamp((regF[c.r]||0)/((regN[c.r]||0)+1)/60,.3,1.5); return {city:n,region:c.r,fans:popFans(c),st:c.st,room,score:Math.round(popFans(c)*c.st*room*10)/10}; }).sort((a,b)=>b.score-a.score||(a.city<b.city?-1:1)); }
 /* the association's pick: best candidate at or above the threshold; within 10% of the best, a hash-weighted pick (deterministic). force: best even under the threshold (tests, old callers) */
-function popExpPick(force){ const L=popExpScores(); if(!L.length)return null; const best=L[0]; if(best.score<POP_TH&&!force)return null;
-  const close=L.filter(x=>x.score>=best.score*.9&&(force||x.score>=POP_TH)); if(close.length<2)return best;
+function popExpPick(force,th){ th=th??POP_TH; const L=popExpScores(); if(!L.length)return null; const best=L[0]; if(best.score<th&&!force)return null;
+  const close=L.filter(x=>x.score>=best.score*.9&&(force||x.score>=th)); if(close.length<2)return best;
   return withRng(rngHash('expCity',G.year,close.map(x=>x.city).join(',')),()=>{ const tot=sum(close.map(x=>x.score)); let v=R()*tot; for(const x of close){ v-=x.score; if(v<0)return x; } return close[close.length-1]; }); }
 /* a city gets a club (expansion or relocation): ballpark ready */
 function popClubJoined(city){ const P=typeof G!=='undefined'&&G&&G.pop; if(P&&P.c&&P.c[city])P.c[city].st=1; }

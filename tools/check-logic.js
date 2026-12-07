@@ -15028,10 +15028,11 @@ T('[도시시장 12-04] 구단 시장 규모는 첫해 모형을 10%만 섞고(�
   const L=JSON.parse(JSON.stringify(G)); ok(JSON.stringify(L.pop)===JSON.stringify(G.pop)&&L.teams.every((t,i)=>t.mkt0===G.teams[i].mkt0&&t.market===G.teams[i].market),'저장 왕복'); });
 T('[도시시장 12-04] 창단 추진은 10% 추첨 대신 점수 1위 도시(기준 이상)를 고르고, 예전 추첨 난수 한 번은 그대로 쓴다',()=>{ fresh(); popInit(); const E=expInit(); G.year=(G.startY||2026)+10; E.stage='idle'; E.last=null; E.cool=null;
   G.pop.c['포항'].fan=.45; G.pop.c['포항'].st=.9; const top=popExpScores()[0]; ok(top.city==='포항'&&top.score>=POP_TH,'준비 실패: '+JSON.stringify(top));
-  const r0=__rngCalls(); expDaily(dnum(G.year,12,20)); ok(__rngCalls()-r0===1,'주 난수 '+(__rngCalls()-r0)+'번(예전 추첨 1번이어야)'); ok(E.stage==='talk'&&E.city==='포항'&&E.region==='영남','추진 도시 '+E.city+' '+E.stage);
+  /* 12-07 창단 속도: the base pace takes up a qualifying city with a yearly chance (withRng), so walk eligible years; each review still makes exactly one main draw (old: one call at start+10) */
+  for(let k=0;k<12&&E.stage==='idle';k++){ if(k)G.year++; const r0=__rngCalls(); expDaily(dnum(G.year,12,20)); ok(__rngCalls()-r0===1,'주 난수 '+(__rngCalls()-r0)+'번(예전 추첨 1번이어야)'); } ok(E.stage==='talk'&&E.city==='포항'&&E.region==='영남','추진 도시 '+E.city+' '+E.stage);
   fresh(); popInit(); const E2=expInit(); G.year=(G.startY||2026)+10; for(const n in G.pop.c)G.pop.c[n].fan=.08; ok(popExpScores()[0].score<POP_TH,'준비 실패');
   expDaily(dnum(G.year,12,20)); ok(E2.stage==='idle','기준 미달인데 추진됨 '+E2.city);
-  fresh(); popInit(); G.year=(G.startY||2026)+9; expDaily(dnum(G.year,12,20)); ok(G.exp.stage==='idle','10년째 전에 추진됨'); });
+  fresh(); popInit(); G.year=(G.startY||2026)+7; expDaily(dnum(G.year,12,20)); ok(G.exp.stage==='idle','8년째 전에 추진됨'); }); /* 12-07 창단 속도: base first review start+10 → start+8 */
 T('[도시시장 12-04] 최대 16구단: 16구단이면 추진하지 않고, 13~16구단 일정은 상대마다 같은 경기 수·하루 한 경기·홈 균형·10월 초 안에 끝난다',()=>{ fresh(); popInit(); ok(EXP_MAX===16,'상한 '+EXP_MAX);
   const cs=['울산','성남','용인','화성','청주','천안']; for(let n=G.teams.length;n<16;n++){ const E=expInit(); Object.assign(E,{city:cs[n-10],region:popReg(cs[n-10]),market:popMktOf(cs[n-10]),nick:'테스트'+n,parent:'모기업'}); expAddTeam();
     const c=buildCalendar(G.year+1), g={}, h={}, pr={}; let dup=0; for(const d in c.sched){ const s=new Set(); for(const [a,b] of c.sched[d]){ if(s.has(a)||s.has(b))dup++; s.add(a); s.add(b); g[a]=(g[a]||0)+1; g[b]=(g[b]||0)+1; h[a]=(h[a]||0)+1; const k=Math.min(a,b)+'-'+Math.max(a,b); pr[k]=(pr[k]||0)+1; } }
@@ -15044,7 +15045,7 @@ T('[도시시장 12-04] 60년 빠른 모의: 인구는 서서히 줄고 창단�
     G.day=dnum(y,12,20); expDaily(G.day); G.year=y+1; popYear(y); G.day=dnum(y+1,6,30); expDaily(G.day); G.day=dnum(y+1,11,20); const n0=G.teams.length; expDaily(G.day); if(G.teams.length>n0)joined.push(y+1); }
   const P=G.pop, D0=P.dec[y0-1]||P.dec[y0], tot=o=>Object.values(o).reduce((a,b)=>a+b,0), now={}; for(const n in P.c)now[n]=P.c[n].pop;
   console.log('    60년: '+G.teams.length+'구단, 창단 '+joined.join(',')+' · 인구 합 '+Math.round(tot(D0))+'→'+Math.round(tot(now))+' · 서울 '+Math.round(D0['서울'])+'→'+Math.round(now['서울'])+' · 세종 '+Math.round(D0['세종'])+'→'+Math.round(now['세종']));
-  ok(G.teams.length>=11&&G.teams.length<=EXP_MAX,'60년 구단 수 '+G.teams.length); ok(joined.every((y,i)=>y>=s+11&&(i===0||y-joined[i-1]>=6)),'창단 간격 '+joined.join(','));
+  ok(G.teams.length>=11&&G.teams.length<=EXP_MAX,'60년 구단 수 '+G.teams.length); ok(joined.every((y,i)=>y>=s+10&&(i===0||y-joined[i-1]>=8)),'창단 간격 '+joined.join(',')); /* 12-07 창단 속도 (base): first join s+11 → s+10 (review start+8); gap ≥6 → ≥8 (rest 9 seasons, 7 while odd, +vote year) */
   ok(tot(now)<tot(D0)&&tot(now)>tot(D0)*.55,'인구 합 '+tot(D0)+'→'+tot(now)); ok(now['서울']===Math.max(...Object.values(now)),'서울이 가장 크지 않음'); ok(now['세종']>D0['세종'],'신도시 성장 없음');
   ok(G.teams.every(t=>t.market>=.69&&t.market<=1.36),'시장 규모 범위'); });
 T('[로어 12-04 법적 안전] 시작 전 레전드는 옛 (등번호, 첫해, 마지막 해)·옛 이름·옛 고유 기록 문구를 쓰지 않는다. 불러온 세이브는 새 결번을 따르고, 새로 결번이 된 번호를 달던 현역은 다음 시즌 초 등번호 정리까지 그 번호를 유지한다(멱등, 주 난수 없음) [결번]',()=>{ fresh();
@@ -16533,7 +16534,7 @@ T('[12-06c 카페] 창단 검토 안내: 다음 검토일은 지난 12월 20일�
   G.year=s0+3; E.stage='idle'; E.cool=null; E.last=s0; G.day=dnum(G.year,8,1);
   const snap=JSON.stringify(G.exp)+JSON.stringify(G.pop), r0=__rngCalls(); let S=expStatus();
   ok(__rngCalls()===r0&&JSON.stringify(G.exp)+JSON.stringify(G.pop)===snap,'읽기만 해야 함');
-  ok(S.y===s0+6&&S.wait.join().includes('창단 뒤 6년 쉼'),'6년 쉼 '+JSON.stringify(S));
+  ok(S.y===s0+9&&S.wait.join().includes('창단 뒤 9년 쉼'),'9년 쉼 '+JSON.stringify(S)); /* 12-07 창단 속도 (base, even club count): rest 6 → 9 seasons */
   E.last=null; E.cool=G.year+2; S=expStatus(); ok(S.y===G.year+2&&S.wait.join().includes('부결 뒤 3년 쉼'),'부결 쉼 '+JSON.stringify(S));
   E.cool=null; G.day=dnum(G.year,12,21); S=expStatus(); ok(S.y===G.year+1&&!S.wait.length,'12월 20일이 지났는데 '+S.y+'년 (지금 '+G.year+')');
   G.day=dnum(G.year,12,20); ok(expStatus().y===G.year,'검토 당일은 올해');
@@ -16601,7 +16602,7 @@ T('[12-06p 계투 전환] 32세 65 상위 3선발과 30세 미만, 체력 좋은
   const t=G.teams.find(x=>x.id!==tid), A=playersOf(t.id).filter(q=>q.isP&&!q.foreign&&healthy(q)&&!q.ys&&!q.prospect&&!(q.joinY>G.year)); ok(A.length>=9,'AI 준비');
   const a=A[0]; A.slice(1).forEach((q,i)=>{ if(i<7){ S.setP(q,62,62,60); q.role='SP'; } else { S.setP(q,40,40,20); q.role='RP'; } }); a.age=33; a.role='SP'; S.setP(a,51,51,40); delete a.roleProm; delete a.rpVc;
   const per0=period; try{ period=()=>'pre'; rpVetWeek(); } finally{ period=per0; } ok(rpPlanOf(t.id,a)==='rp'&&a.role==='RP','AI 구단도 전환'); });
-const ev1207=()=>{ fresh(); popInit(); G.pop.c['포항'].fan=.45; G.pop.c['포항'].st=.9; expPropose(); const E=G.exp; E.y0=G.year-1; G.day=dnum(G.year,6,16); for(const t of G.teams)t.cash=5000; return E; };
+const ev1207=()=>{ fresh(); popInit(); G.pop.c['포항'].fan=.45; G.pop.c['포항'].st=.9; expPropose(); const E=G.exp; E.y0=G.year-1; E.vd=dnum(G.year,6,30); G.day=dnum(G.year,6,16); /* 12-07 창단 속도: vote day is stored on the proposal */ for(const t of G.teams)t.cash=5000; return E; };
 T('[12-07 창단 표결] 6월 16일 우리 구단에 찬성·반대·기권을 묻고(기본 기권, 진행 멈춤), 난수를 쓰지 않으며 두 번 묻지 않는다',()=>{ const E=ev1207(); ok(E.stage==='talk','준비 실패 '+E.stage);
   G.day=dnum(G.year,6,15); expDaily(G.day); ok(!G.evs.some(e=>e.k==='expV'),'6월 15일에 물음');
   const r0=__rngCalls(); G.day=dnum(G.year,6,16); expDaily(G.day); const L=G.evs.filter(e=>e.k==='expV'&&!e.done); ok(L.length===1,'안내 '+L.length); const e=L[0];
@@ -16620,11 +16621,69 @@ T('[12-07 창단 표결] 6월 30일 우리 구단은 고른 표를 쓰고, 구�
   ok(U.V.yes+U.V.no===N,'무직이면 전 구단 추첨 '+JSON.stringify(U.V));
   ok(No.txt.includes('은 반대표를 던졌습니다')&&No.txt.includes('찬성 '+No.V.yes+' · 반대 '+No.V.no),'결과 기사 '+No.txt);
   ok(A.txt.includes('기권 1')&&A.txt.includes('기권했습니다'),'기권 기사 '+A.txt); ok(!U.txt.includes('우리 구단'),'무직인데 우리 표 '+U.txt);
-  if(typeof expNextTxt==='function'){ const E=No.E; const t=expNextTxt(); ok(t.includes('우리 구단 반대')&&t.includes('찬성 '+No.V.yes),'도시·시장 줄 '+t); } });
+  if(typeof expNextTxt==='function'&&No.E.stage==='approved'){ const E=No.E; const t=expNextTxt(); ok(t.includes('우리 구단 반대')&&t.includes('찬성 '+No.V.yes),'도시·시장 줄 '+t); } });
 T('[12-07 창단 표결] 답하지 않으면 기권으로 처리되고, 새 창단 추진은 지난 표를 지운다. 저장 왕복',()=>{ const E=ev1207(); expDaily(G.day); const e=G.evs.find(x=>x.k==='expV'&&!x.done); ok(e,'준비 실패');
   expDaily(dnum(G.year,6,30)); ok(e.done&&E.votes.u==='a'&&E.votes.abs===1,'미응답 '+JSON.stringify(E.votes));
   const L=JSON.parse(JSON.stringify(G)); ok(JSON.stringify(L.exp)===JSON.stringify(G.exp),'저장 왕복');
   E.stage='idle'; E.uv='y'; E.uvT=G.user; E.ask=G.user; expPropose(); ok(G.exp.uv===undefined&&G.exp.uvT===undefined&&G.exp.ask===undefined,'지난 표가 남음 '+JSON.stringify(G.exp)); });
+const sp1207=(pace)=>{ fresh(); popInit(); if(pace)expPaceSet(pace,true); const E=expInit(); E.stage='idle'; E.last=null; E.cool=null; G.pop.c['포항'].fan=.45; G.pop.c['포항'].st=.9; for(const t of G.teams)t.cash=5000; return E; };
+const spVote1207=(E,yesN,y)=>{ const keep=expVoteP; let k=0; expVoteP=(t)=>({p:t.id===G.user?0:(k++<yesN?1:0),why:'테스트 반대 이유'}); try{ G.unemp=false; E.ask=G.user; E.uv=null; E.uvT=G.user; const r0=__rngCalls(); G.day=expVd(E); G.year=dobj(G.day).y; expDaily(G.day); return __rngCalls()-r0; } finally{ expVoteP=keep; } };
+T('[12-07 창단 속도] 기본값은 기본(새 게임·옛 저장), 설정은 저장에 남고, 게임 안에서는 시즌이 끝난 뒤부터 개막 전까지만 바꾼다',()=>{ fresh(); ok(expPace()==='base'&&!(G.cfg&&G.cfg.expPace),'새 게임 기본 '+expPace());
+  G.day=dnum(G.year,5,1); ok(/시즌이 끝난 뒤/.test(expPaceSet('fast')),'시즌 중에 바뀜'); ok(expPace()==='base','시즌 중 변경 적용됨');
+  G.day=G.cal.open-3; ok(expPaceCan(),'첫 시즌 개막 전(끝난 시즌 없음)에 바뀜');
+  G.ps={done:true}; G.day=G.cal.end+20; ok(period()==='off'&&!expPaceCan(),'준비 실패: 스토브리그 '+period()); expPaceSet('fast'); ok(expPace()==='fast'&&G.cfg.expPace==='fast','스토브리그 변경 안 됨');
+  const L=JSON.parse(JSON.stringify(G)); ok(L.cfg.expPace==='fast','저장 왕복');
+  expPaceSet('base'); ok(expPace()==='base'&&!('expPace' in G.cfg),'기본은 저장에 따로 남기지 않음');
+  G.cfg.expPace='weird'; ok(expPace()==='base','알 수 없는 값은 기본'); delete G.cfg.expPace; });
+T('[12-07 창단 속도] 첫 검토 전에는 어느 속도든 아무것도 바꾸지 않고 주 난수도 쓰지 않는다. 기본은 8년째, 빠른은 5년째부터',()=>{ for(const pace of ['base','fast','none','manual']){ const E=sp1207(pace); const s=G.startY||G.year; const snap=JSON.stringify(G.exp), r0=__rngCalls();
+    for(let y=s;y<s+(pace==='fast'?5:8);y++){ G.year=y; for(const d of [dnum(y,6,16),dnum(y,6,30),dnum(y,11,20),dnum(y,12,20),dnum(y,12,31)]){ G.day=d; expDaily(d); } }
+    ok(JSON.stringify(G.exp)===snap&&__rngCalls()===r0,pace+': 첫 검토 전에 바뀜 '+(__rngCalls()-r0)); }
+  const first=pace=>{ const E=sp1207(pace); const s=G.startY||G.year; for(let y=s;y<s+30;y++){ G.year=y; expDaily(dnum(y,12,20)); if(E.stage==='talk')return y-s; } return null; };
+  const b=first('base'), f=first('fast'); ok(b!=null&&b>=8&&f!=null&&f>=5&&f<=b,'첫 추진 기본 '+b+'년째, 빠른 '+f+'년째');
+  for(const pace of ['none','manual']){ const E=sp1207(pace); G.year=(G.startY||G.year)+20; const r0=__rngCalls(); expDaily(dnum(G.year,12,20)); ok(E.stage==='idle'&&__rngCalls()===r0,pace+': 협회가 추진함'); } });
+T('[12-07 창단 속도] 도시 기준은 구단이 늘수록 낮아져 16구단째는 6점, 쉼은 구단 수가 홀수면 짧다',()=>{ fresh(); ok(expBar(10)===POP_TH&&expBar(11)===POP_TH&&expBar(12)===9&&expBar(15)===6,'기준 '+[10,11,12,13,14,15].map(n=>expBar(n)));
+  ok(expRest()===EXP_PACE.base.rest,'짝수 쉼'); const E=expInit(); Object.assign(E,{city:'울산',region:'영남',market:1,nick:'테스트',parent:'모기업'}); expAddTeam(); ok(G.teams.length%2===1&&expRest()===EXP_PACE.base.restOdd&&EXP_PACE.base.restOdd<EXP_PACE.base.rest,'홀수 쉼 '+expRest());
+  ok(EXP_PACE.fast.rest*2<=EXP_PACE.base.rest+1&&EXP_PACE.fast.first<EXP_PACE.base.first,'빠른은 간격이 대략 절반'); });
+T('[12-07 창단 속도] 한 표 차 부결은 이듬해 재표결, 또 지면 차점 도시를 그해 8월 31일 한 번 더 표결하고, 반대 구단과 이유를 기사에 적는다. 표결마다 주 난수는 구단 수만큼',()=>{ const E=sp1207(); expPropose(popExpScores().find(x=>x.city==='포항')); ok(E.stage==='talk'&&E.city==='포항','준비 실패'); const N=G.teams.length, need=Math.ceil(N*2/3); G.news=[];
+  let n=spVote1207(E,need-1); ok(n===N,'주 난수 '+n); ok(E.stage==='talk'&&E.city==='포항'&&E.re===1&&dobj(E.vd).y===G.year+1,'한 표 차 재표결 '+JSON.stringify([E.stage,E.city,E.re])); ok(G.news.some(x=>/한 표 차/.test(x.t)&&/반대: .+\(테스트 반대 이유\)/.test(x.b)),'반대 구단·이유 기사 '+G.news.map(x=>x.b).join('|'));
+  n=spVote1207(E,need-1); ok(n===N,'재표결 주 난수 '+n); ok(E.stage==='talk'&&E.city!=='포항'&&E.xv===G.year&&dmd(E.vd)==='8월 31일','두 번째 한 표 차는 차점 도시로 '+JSON.stringify([E.stage,E.city,E.xv]));
+  const alt=E.city; n=spVote1207(E,need-3); ok(n===N&&E.stage==='idle'&&E.cool===G.year+EXP_PACE.base.cool,'차점 도시 부결 뒤 쉼 '+JSON.stringify([E.stage,E.cool])); ok(E.hist.filter(h=>!h.ok).length===3,'부결 기록 '+E.hist.length);
+  const E2=sp1207(); expPropose(popExpScores()[0]); spVote1207(E2,need-2); ok(E2.stage==='talk'&&E2.xv===G.year&&dmd(E2.vd)==='8월 31일','두 표 이상 차이는 그해 차점 도시 표결');
+  spVote1207(E2,need-2); ok(E2.stage==='idle'&&E2.cool,'한 해 추가 표결은 한 번');
+  const E3=sp1207(); expPropose(popExpScores()[0]); spVote1207(E3,need); ok(E3.stage==='approved'&&E3.ay===G.year,'통과'); });
+T('[12-07 창단 속도] 없음·수동으로 바꾸면 진행 중인 표결은 열리지 않고, 수동은 도시·1군 시즌을 직접 정해 그 전해 11월 20일 특별지명으로 들어온다',()=>{ let E=sp1207(); expPropose(popExpScores()[0]); E.vd=dnum(G.year,6,30); G.day=dnum(G.year,6,16); G.unemp=false; expDaily(G.day); ok(G.evs.some(e=>e.k==='expV'&&!e.done),'준비 실패');
+  G.ps={done:true}; G.day=G.cal.end+20; expPaceSet('none'); ok(E.stage==='idle'&&!G.evs.some(e=>e.k==='expV'&&!e.done),'없음으로 바꿨는데 표결 남음');
+  E=sp1207('manual'); G.day=dnum(G.year,5,1); ok(/후보 점수/.test(expManGo('서울',G.year+1))||expManGo('서울',G.year+1),'준비'); const L=expManCands(); ok(L.length&&L.every(x=>x.score>=EXP_MIN),'후보 '+L.length);
+  const low=popExpScores().find(x=>x.score<EXP_MIN); if(low)ok(/점 이상/.test(expManGo(low.city,G.year+1)),'기준 미달 도시 허용');
+  ok(/다시 고르세요/.test(expManGo(L[0].city,G.year+5)),'먼 시즌 허용'); const Y=expManYears(); ok(Y[0]===G.year+1,'11월 20일 전이면 다음 시즌 '+Y);
+  const r=expManGo(L[0].city,Y[1]); ok(E.stage==='approved'&&E.man&&E.ay===Y[1]-1,'수동 창단 '+r); ok(/이미/.test(expManGo(L[1]?L[1].city:L[0].city,Y[0])),'두 번째 계획 허용');
+  ok(/취소/.test(expManCancel())&&E.stage==='idle','취소'); expManGo(L[0].city,Y[0]); const n0=G.teams.length; G.day=dnum(G.year,11,20); expDaily(G.day); ok(G.teams.length===n0+1&&G.teams[n0].city===L[0].city,'수동 창단 특별지명');
+  ok(/취소할 수 있는/.test(expManCancel()),'창단 뒤 취소됨'); G.day=dnum(G.year,11,21); ok(expManYears()[0]===G.year+2,'11월 20일 뒤면 다다음 시즌'); });
+T('[12-07 창단 속도] 80년 빠른 모의(재정 건전): 기본은 16구단까지 차고, 빠른은 기본보다 일찍 찬다',()=>{ const run=pace=>{ const E=sp1207(pace); const y0=G.year, J=[];
+    for(let y=y0;y<y0+80&&G.teams.length<EXP_MAX;y++){ G.year=y; if(y>y0){ const ord=withRng(rngHash('t80',y),()=>{ const L=G.teams.map(t=>t.id); shuffle(L); return L; }); G.history=(G.history||[]).filter(h=>h.y>=y-2); G.history.push({y,order:ord.map(tid=>({tid})),champ:ord[0]}); popYear(y); }
+      for(const t of G.teams)t.cash=3000; for(const d of [dnum(y,6,16),dnum(y,6,30),dnum(y,8,17),dnum(y,8,31),dnum(y,11,20),dnum(y,12,20)]){ G.day=d; for(const e of G.evs||[])if(!e.done)e.done=true; const n0=G.teams.length; expDaily(d); if(G.teams.length>n0)J.push(y+1-y0); } }
+    return J; };
+  const B=run('base'), F=run('fast'); console.log('    기본 '+B.join(',')+' · 빠른 '+F.join(','));
+  ok(B.length===6&&B[0]>=10,'기본 '+B.join(',')); ok(F.length===6&&F[5]<B[5],'빠른 '+F.join(',')); });
+T('[12-08 창단 신인 풀] 14구단이면 학년마다 아마 신인이 1.4배로 늘어(곁 난수) 상위 14명 수준이 10구단 상위 10명과 비슷하고, 10구단 세계는 그대로다',()=>{ const top=(L,n)=>L.map(e=>e.pot).sort((a,b)=>b-a).slice(0,n); const avg=a=>a.reduce((s,x)=>s+x,0)/a.length;
+  const gen=(clubs,noScale)=>{ fresh(); const keepS=amScale; amScale=()=>1; /* same setup for both runs: no founding top-up */ for(let n=G.teams.length;n<clubs;n++){ const E=expInit(); Object.assign(E,{city:['울산','성남','용인','화성'][n-10],region:'영남',market:1,nick:'테스트'+n,parent:'모기업'}); expAddTeam(); }
+    if(!noScale)amScale=keepS; const U=amPipe(), gy=9990, keep=U.L; U.L={}; __seed(4242); const r0=__rngCalls(); amGenCohort(gy,false,AM_NH()); amGenCohort(gy,true,AM_NC()); const nb=Object.keys(U.L).length, r1=__rngCalls(); amTopUp(gy,false,AM_NH()); amTopUp(gy,true,AM_NC()); const calls=__rngCalls()-r1; amScale=keepS; const L=Object.values(U.L); U.L=keep; return {L,calls,nb}; };
+  const A=gen(10), B=gen(14), B0=gen(14,true), P=AM_NH()+AM_NC();
+  ok(A.L.length===P&&B.L.length===Math.round(AM_NH()*1.4)+Math.round(AM_NC()*1.4),'학년 인원 10구단 '+A.L.length+' · 14구단 '+B.L.length);
+  ok(B.calls===0&&A.calls===0&&B0.calls===0,'추가 신인이 주 난수를 씀 '+B.calls); ok(B.nb===P&&A.nb===P,'기본 몫 인원 '+B.nb); ok(A.L.length===P&&B0.L.length===P,'10구단·늘리지 않은 인원 그대로');
+  /* quality: 8 classes in the 14-club league; base part (what 10 clubs would get) vs the grown class */
+  { fresh(); const keepS=amScale; amScale=()=>1; for(let n=10;n<14;n++){ const E=expInit(); Object.assign(E,{city:['울산','성남','용인','화성'][n-10],region:'영남',market:1,nick:'테스트'+n,parent:'모기업'}); expAddTeam(); } amScale=keepS;
+    const U=amPipe(), keep=U.L; let s10=0,s14=0,o14=0,h10=0,h14=0; const K=8;
+    for(let k=0;k<K;k++){ const gy=9980+k; U.L={}; amGenCohort(gy,false,AM_NH()); amGenCohort(gy,true,AM_NC()); const base=Object.values(U.L); amTopUp(gy,false,AM_NH()); amTopUp(gy,true,AM_NC()); const all=Object.values(U.L);
+      s10+=avg(top(base,10)); s14+=avg(top(all,14)); o14+=avg(top(base,14)); h10+=avg(top(base,70)); h14+=avg(top(all,98)); }
+    U.L=keep; s10/=K; s14/=K; o14/=K; h10/=K; h14/=K;
+    console.log('    상위 평균 잠재(8학년): 10구단 몫 top10 '+s10.toFixed(2)+' · 14구단 top14 '+s14.toFixed(2)+' (늘리지 않았다면 '+o14.toFixed(2)+') · 상위 절반 '+h10.toFixed(2)+' vs '+h14.toFixed(2));
+    ok(Math.abs(s14-s10)<=.8,'14구단 상위 14명 '+s14.toFixed(2)+' vs 10구단 상위 10명 '+s10.toFixed(2)); ok(s10-o14>Math.abs(s14-s10),'늘리지 않은 풀보다 나아지지 않음 '+o14.toFixed(2));
+    ok(Math.abs(h14-h10)<=.6,'상위 절반(8라운드 이후 층) '+h14.toFixed(2)+' vs '+h10.toFixed(2)); }
+  /* a club founded mid-pipeline tops up classes in school, once */
+  fresh(); const U=amPipe(); ok(U.yr!=null&&!U.nx,'준비 실패: 10구단인데 nx '+JSON.stringify(U.nx)); const cnt=gy=>Object.values(U.L).filter(e=>e.gy===gy).length, y1=U.yr+1, c0=cnt(y1);
+  const E=expInit(); Object.assign(E,{city:'울산',region:'영남',market:1,nick:'테스트',parent:'모기업'}); const r1=__rngCalls(); expAddTeam(); const c1=cnt(y1); ok(c1>c0&&c1-c0===Math.round(AM_NH()*1.1)-AM_NH()+Math.round(AM_NC()*1.1)-AM_NC(),'11구단 창단 뒤 다음 졸업 학년 '+c0+'→'+c1);
+  ok(amExpTopUp()===0&&cnt(y1)===c1,'두 번 채움'); const j=JSON.parse(JSON.stringify(G.amU)); ok(JSON.stringify(j.nx)===JSON.stringify(U.nx),'저장 왕복'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
