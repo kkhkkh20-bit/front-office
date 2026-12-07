@@ -309,6 +309,12 @@ const ysOver=()=>ysList(G.user).filter(p=>!(p.joinY>G.year)).length>YS_MAX;
 function fromYS(id){ const p=G.players[id]; if(!p||!p.ys||p.team!==G.user||G.unemp)return '대상이 아닙니다.'; if(period()==='season'&&G.day<KD(5,1)&&!ysOver())return '육성선수는 5월 1일부터 정식 선수로 등록할 수 있습니다.'; /* over the limit (old trade bug, cafe 11-22): early registration is the way out besides release */ if(period()==='post'||preSettle())return '포스트시즌과 결산 전에는 정식 선수로 새로 등록할 수 없습니다.'; if(ysRoomFull(G.user,p))return `정식 로스터가 전역·합류 예정 인원을 포함해 ${ROSTER_MAX}명으로 꽉 찼습니다.`;
   ysUnset(p); addLog(`${p.name}을(를) 정식 선수로 등록했습니다.`); return ''; }
 function makeLineupFrom(tid,bats){ const save=G.entryY; G.entryY=-1; const ln=makeLineup(tid,bats); G.entryY=save; return ln; }
+/* cafe 12-07: outside the season nobody is on the 1군 entry (national-team call-ups and moves clear e1 and nothing restores it before opening day),
+   so winter training groups use the depth chart: starters, rotation, top relievers and the first bench bats train with the 1군 coaches. Every club, read-only, no RNG */
+const TRN1C={k:null,s:null};
+function trnFirst(p){ if(!p||p.e1)return !!p; if(p.team==null||WORLD_BUILD)return false; const per=period(); if(per==='season'||per==='post')return false;
+  const k=G.year+':'+G.day+':'+p.team+':'+playersOf(p.team).length; if(TRN1C.k!==k){ TRN1C.k=k; let S=null; try{ const d=depth(p.team); S=new Set([...Object.values(d.ln||{}),...(d.sp||[]),...(d.pen||[]).slice(0,7),...(d.bench||[]).slice(0,4)].filter(Boolean).map(q=>q.id)); }catch(e){ S=new Set(); } TRN1C.s=S; }
+  return TRN1C.s.has(p.id); }
 function depth(tid,rotation=spRotationSize(tid)){
   const ps=playersOf(tid); const act=actOf(tid); const actIds=new Set(act.map(p=>p.id));
   const ln=makeLineup(tid); const startIds=new Set(Object.values(ln).map(p=>p.id));

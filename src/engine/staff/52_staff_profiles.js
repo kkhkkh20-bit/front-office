@@ -52,7 +52,7 @@ function staffTalkBulk(targets,topic,expectedTid=G.user){const rows=staffTalkBul
 /* 분야별 지도: 1·2군 출전 비중과 담당 코치의 실제 세부 능력으로 계산한다. */
 function coachToolV(p,k){
   if(p.team==null||!G.coach)return 55;const tid=p.team,C=coachesOf(tid),a=seasonTotal(p,G.year,'1군'),f=seasonTotal(p,G.year,'퓨처스'),n=p.isP?'outs':'pa';
-  const share=SPRC_GROW_CTX?.id===p.id?(SPRC_GROW_CTX.group==='first'?1:0):(a?.[n]||0)+(f?.[n]||0)>0?oneShare(p):p.e1?1:0;
+  const share=SPRC_GROW_CTX?.id===p.id?(SPRC_GROW_CTX.group==='first'?1:0):(a?.[n]||0)+(f?.[n]||0)>0?oneShare(p):trnFirst(p)?1:0;
   const v=(role,tool)=>{const c=C[role];if(!coachActiveNow(c))return 45;const M=staffProfile(c,'coach').mental;return trnCoachV(c,tid,tool,p)+(p.age<=25?(M.pat-50)*.025:0);};
   let first,farm;
   if(p.isP&&k==='sta'){first=v('pc','sta')*.6+v('ap','sta')*.15+v('cn','sta')*.25;farm=v('fp','sta')*.5+v('fn','sta')*.4+v('fh','sta')*.1;}

@@ -16983,6 +16983,11 @@ T('[12-07 한국행 의향] 야망이 낮은 빅리그급 FA는 기본 거리감
   G.day=G.cal.end+60; if(period()==='off'){ const y0=G.year; ok(kwInjY()===y0,'스토브리그 기준 시즌 '+kwInjY()); }
   ok(__rngCalls()===r0,'의향 조회가 본게임 난수를 씀');
 });
+T('[12-07 에디터 이도류] (cafe 12-07) 투타겸업·이도류 선수는 다른 쪽 능력치·잠재력도 편집되고 기록이 남는다, 없는 선수에겐 거절, 주 난수 그대로',()=>{ fresh(); const p=playersOf(G.user).find(q=>q.isP&&q.r); ok(p,'준비 실패');
+  p.tw={m:'two',r:{con:40,pow:40,eye:40,spd:40,def:40,vit:40},pot:50,pos:'RF'}; const r0=__rngCalls(); let r=edrPlayer(p.id,{twr:{pow:61},twpot:66});
+  ok(!r.err&&p.tw.r.pow===61&&p.tw.pot===66,'다른 쪽 편집 실패 '+r.err); ok(G.edited&&G.editLog.some(x=>/타자 파워|타자 pow|타자 잠재력/.test(x.t)),'편집 기록 없음 '+JSON.stringify(G.editLog&&G.editLog[0]));
+  const q=playersOf(G.user).find(x=>!x.isP&&!x.tw); ok(edrPlayer(q.id,{twr:{stf:60}}).err,'투타겸업이 아닌 선수가 편집됨'); ok(edrPlayer(p.id,{twr:{stf:60}}).err,'없는 능력치가 편집됨'); ok(__rngCalls()===r0,'주 난수를 씀');
+  const ui=__p2s1203('src/ui/players/72b_editor.js','function edrPView(','function edrGridView('); ok(/twr\\./.test(ui)&&/twpot/.test(ui),'편집 화면에 다른 쪽 능력치 칸이 없음'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
