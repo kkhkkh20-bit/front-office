@@ -206,7 +206,7 @@ function settlementUndo(){ const game=G,nodes=new Map(); const take=o=>{if(!o||t
     /* Players are copied whole (take below): a rollback must restore in-place edits to old career rows too (cross review 12-05 P3). */}
   take(game);
   const clear=o=>{for(const k of Object.keys(o))if(Object.getOwnPropertyDescriptor(o,k)?.configurable)delete o[k];};
-  return ()=>{G=game;for(const[o,s]of nodes){if(s.type==='map'){o.clear();for(const[k,v]of s.v)o.set(k,v);}else if(s.type==='set'){o.clear();for(const v of s.v)o.add(v);}
+  return ()=>{G=game;apDirty();for(const[o,s]of nodes){if(s.type==='map'){o.clear();for(const[k,v]of s.v)o.set(k,v);}else if(s.type==='set'){o.clear();for(const v of s.v)o.add(v);}
     else if(s.type==='array'){clear(o);const v=s.v;for(let i=0;i<v.length;i++)if(o[i]!==v[i]||!Object.hasOwn(o,i))o[i]=v[i];if(o.length!==s.len)o.length=s.len;}
     else if(s.type==='obj'){clear(o);const{ks,vs}=s;for(let i=0;i<ks.length;i++){const k=ks[i],v=vs[i];if(o[k]!==v||!Object.hasOwn(o,k))o[k]=v;}}
     else{clear(o);for(const[k,v]of s.v)if(o[k]!==v||!Object.hasOwn(o,k))o[k]=v;if(s.len!=null)o.length=s.len;}}}; }

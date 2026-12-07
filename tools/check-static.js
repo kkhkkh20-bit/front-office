@@ -24,7 +24,7 @@ const parsed=GROUPS.map((G,gi)=>{ let text='', map=[]; for(const f of G.files){ 
     if(n.type==='FunctionDeclaration')decls.push({name:n.id.name,kind:'function',g:gi,file:fileOf(n.start),pos:n.start});
     else if(n.type==='ClassDeclaration')decls.push({name:n.id.name,kind:'class',g:gi,file:fileOf(n.start),pos:n.start});
     else if(n.type==='VariableDeclaration')for(const d of n.declarations){ if(d.id.type==='Identifier')decls.push({name:d.id.name,kind:n.kind,g:gi,file:fileOf(n.start),pos:n.start}); } }
-  return {ast,fileOf}; });
+  return {ast,fileOf,text}; });
 if(parsed.some(p=>!p)){ console.log(errors.join('\n')); process.exit(1); }
 /* 1) 이름 충돌 */
 const by={}; for(const d of decls)(by[d.name]=by[d.name]||[]).push(d);
@@ -81,6 +81,12 @@ parsed.forEach((P,gi)=>{ const lexPos={}, fnBody={}; for(const d of decls)if(d.g
     if(par.type==='CallExpression'&&par.callee.property&&/^(includes|indexOf|startsWith|endsWith|test|has)$/.test(par.callee.property.name))return;
     if(anc.some(a=>a.type==='VariableDeclarator'&&a.id.type==='Identifier'&&MAP_DECL.has(a.id.name)))return;
     errors.push(`[실제 리그 명칭] ${P.fileOf(n.start)}: "${t.match(TM)[0]}" in ${JSON.stringify(v.slice(0,80))} — 가상 명칭을 쓰거나 키는 lgName(key)로 보여 주세요`); }); }); }
+/* 3) perf 12-08: the engine caches the G.players object list during a day (01_rules apList). Adding, replacing or deleting a G.players entry
+   (G.players[x]=..., delete G.players[x]) must call apDirty() right after it, or a team list read later that day could miss or keep a player. */
+{ const isGP=n=>n&&n.type==='MemberExpression'&&n.computed&&n.object.type==='MemberExpression'&&!n.object.computed&&n.object.property.name==='players'&&n.object.object.type==='Identifier'&&n.object.object.name==='G';
+  parsed.forEach((P,gi)=>{ if(GROUPS[gi].name!=='engine')return; walk.simple(P.ast,{
+    AssignmentExpression(n){ if(isGP(n.left)&&!/apDirty\(\)/.test(P.text.slice(n.end,n.end+40)))errors.push(`[선수 목록 캐시] ${P.fileOf(n.start)}: G.players[...] 쓰기 뒤에 apDirty(); 가 없습니다 (01_rules apList)`); },
+    UnaryExpression(n){ if(n.operator==='delete'&&isGP(n.argument)&&!/apDirty\(\)/.test(P.text.slice(n.end,n.end+40)))errors.push(`[선수 목록 캐시] ${P.fileOf(n.start)}: delete G.players[...] 뒤에 apDirty(); 가 없습니다 (01_rules apList)`); } }); }); }
 /* 결과 */
 const nDecl=decls.length;
 if(warns.length)console.log(warns.join('\n'));

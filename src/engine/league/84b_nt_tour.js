@@ -50,7 +50,7 @@ function ntKRef(){ const W=G.ntw; if(W&&W.kr&&W.kr.y===G.year)return W.kr.v; con
 const NT_RK={P:['stf','ctl','sta'],B:['con','pow','eye','spd','def','vit']};
 const NT_BPOS=['C','C','C','1B','1B','2B','2B','3B','3B','SS','SS','LF','LF','CF','CF','RF','RF','1B','3B','LF','CF','SS'];
 /* 명부 선수 하나: {i:id, nm, P:투수, pos, a:나이, th, bt, r:[능력], c:소속, lv:'MLB'(미국 메이저리그 40인)·m:1(일본·대만 선수 중 메이저리그 진출), cs:통산 대표 기록, md:메달} */
-function ntMkPl(code,isP,pos,age,base,used){ const W=G.ntw; const q=newPlayer({isP,pos,age,base:clamp(base,25,79),foreign:'용병'}); delete G.players[q.id];
+function ntMkPl(code,isP,pos,age,base,used){ const W=G.ntw; const q=newPlayer({isP,pos,age,base:clamp(base,25,79),foreign:'용병'}); delete G.players[q.id]; apDirty();
   const k=isP?'P':'B'; const pl={i:code+(W.nid=(W.nid||0)+1),nm:ntNameOf(code,used),P:isP?1:0,pos:isP?'P':q.pos,a:age,th:q.th,bt:q.bt,r:NT_RK[k].map(x=>Math.round(q.r[x]??50)),v:Math.round((q.velo||0)*10)/10};
   if(isP)pl.sp=R()<.55?1:0; const nt=NTN[code]; if(nt.cl)pl.c=pick(nt.cl); return pl; }
 const ntPlO=pl=>pl.P?pl.r[0]*.44+pl.r[1]*.44+pl.r[2]*.12:pl.r[0]*.3+pl.r[1]*.25+pl.r[2]*.15+pl.r[3]*.1+pl.r[4]*.2;
@@ -206,7 +206,7 @@ function ntPlayGame(T,g,N,d){ g.hc=ntRef(T,g.h); g.ac=ntRef(T,g.a); if(!g.hc||!g
             else { const pos=s.posOf[id]; p.fat=clamp((p.fat||0)+((pos==='C'?12:pos==='DH'?4:8)-(p.r.vit||52)*.04),0,100); if(!(p.injOut>0)&&R()<(p.inj||.03)*.02*injMult(p))try{ injure(p,d,{nt:1,hbp:x.hbp||0}); }catch(e){} } } } }
       if(g.hc==='KR'||g.ac==='KR'||g.st!=='G'){ g.box={h:ntBoxOf(r.S.h,r.dec),a:ntBoxOf(r.S.a,r.dec),lh:r.line.h,la:r.line.a}; g.ev=(r.ev||[]).filter(x=>x&&x.t).slice(0,14).map(x=>x.t); if(g.tb){ const t=r.ev[r.ev.length-1].t; if(!g.ev.includes(t))g.ev[Math.min(13,g.ev.length)]=t; } }
       const key=id=>{ const p=G.players[id]; return p?ntKey(p):null; }; g.wp=r.dec.w!=null?key(r.dec.w):null; g.lp=r.dec.l!=null?key(r.dec.l):null; } }
-  finally{ for(const id of NT_TMP)delete G.players[id]; NT_TMP=[]; }
+  finally{ for(const id of NT_TMP)delete G.players[id]; apDirty(); NT_TMP=[]; }
   if(g.hs===g.as&&g.st!=='G'){ if(R()<ntTbP(T,g))g.hs++; else g.as++; g.tb=1; } /* 엔진 오류로 점수만 낸 경기 */
   g.win=g.hs>g.as?'h':g.as>g.hs?'a':null; g.done=1; }
 /* 하루치 경기 */

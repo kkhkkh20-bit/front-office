@@ -108,7 +108,7 @@ function realPin(){ const T=realTarget(), a=T[0], z=T[T.length-1]; G.proj=[a,...
 function realSwApply(sw){ if(!realOk()||!Array.isArray(sw))return; for(const [a,b] of sw){ const p=G.players[a], q=G.players[b]; if(p&&q)swapPair(p,q); } const ns=_nmSet, nd=_nmDay; worldReset(); _nmSet=ns; _nmDay=nd; projRecalc(REAL_NZ); realPin(); G.realPrev={y:REAL_PREV.y,n:sw.length}; }
 function claimTeam(userTid,austK){ G.user=userTid; G.gmSince=G.year; G.gmSinceD=G.day; G.myC=null; delete G.preview; G.lineup={}; team(userTid).cash=mktCash(userTid); if(austK)fdAustApply(userTid,austK);
   if(G.scouts[2])G.scouts[2].region=TEAM_DEF[userTid].region==='수도권'?'영남':'수도권';
-  for(const p of foreignOf(userTid)) delete G.players[p.id];
+  for(const p of foreignOf(userTid)) delete G.players[p.id]; apDirty();
   G.r68=true; for(const p of Object.values(G.players)){ delete p.story; delete p.cum; delete p.fl; cumInit(p); } G.mgr[userTid]=null; refreshMgrMarket(); G.coach=null; coachInit(); for(const t of G.teams)delete t.gm; G.rep=50; G.jobs=[]; G.lgTrades=[]; G.gmc={}; gmInit(); G.ob=null; G.obFace={}; try{ obInit(); refreshCoachMarket(); refreshScoutMarket(); }catch(e){} G.mail=[]; G.stops=[]; G.spend={mgr:0,med:0,hosp:0,dev:0,intl:0,fac:0}; G.intl={us:1,la:0,jp:0,tw:0,au:0}; G.fac={lv:(d=>d.market>=1.15?4:d.market<=.9||d.indie?1:2)(TEAM_DEF[userTid]||{}),build:null}; /* 시설도 구단 형편대로: 큰 시장은 개발된 상태, 작은 시장·독립 구단은 낮게(사용자 11-08) */ G.pr=null; G.news=[]; G.ownerLog=[]; prInit(); for(const p of Object.values(G.players))milInit(p);
   for(const p of Object.values(G.players)){ if(p.team!=null){ p.mor=clamp(Math.round(N(62,9)),30,88);} }
   addLog(`${tname(userTid)} 단장에 취임했습니다. ${OWNER[team(userTid).owner].msg}`); chron('join','단장 취임',null,userTid);
@@ -127,7 +127,7 @@ function claimTeam(userTid,austK){ G.user=userTid; G.gmSince=G.year; G.gmSinceD=
 const WEAK_GAP=1.2, WEAK_MAX=12;
 function weakGrp(p){ return p.isP?(isSPr(p)?'SP':'RP'):pmGrp(p); }
 function weakRates(){ const ns=_nmSet, nd=_nmDay; worldReset(); _nmSet=ns; _nmDay=nd; return G.teams.map(t=>projRating(t.id)); }
-function weakStartApply(tid){ const me=team(tid); if(!me)return null; for(const p of foreignOf(tid))delete G.players[p.id]; /* claimTeam drops them too: rate without them */
+function weakStartApply(tid){ const me=team(tid); if(!me)return null; for(const p of foreignOf(tid))delete G.players[p.id]; apDirty(); /* claimTeam drops them too: rate without them */
   const swaps=[], tried=new Set(); let R0=weakRates(); const r0=R0[tid];
   const gapOf=R=>Math.min(...G.teams.filter(t=>t.id!==tid).map(t=>R[t.id]))-R[tid];
   for(let it=0;it<WEAK_MAX*2&&swaps.length<WEAK_MAX&&gapOf(R0)<WEAK_GAP;it++){ let d=null; try{ d=depth(tid); }catch(e){ break; }
