@@ -24,6 +24,8 @@ function kwBlocked(e){ if(e?.lg!=='AAA'||typeof ovrLineupPeople!=='function')ret
   if(!L){ L=ovrLineupPeople('MLB',e.c).filter(p=>ovrRole(p)===role).sort((a,b)=>wpsOvr(b)-wpsOvr(a)||a.i-b.i); if(KW_M)KW_M.set(k,L); }
   if(!L.length)return false; const cut=L[Math.min(L.length-1,role==='SP'?4:role==='RP'?7:0)]; return wpsOvr(e)<wpsOvr(cut)+5; }
 function kwLines(e){ return (e&&e.L||[]).map(l=>({...l,l:l.l??l.lvl})); }
+/* injury window for the Korea-intent rebound (cafe 12-07 여): the most recent finished season counts, so the reading does not flip on Jan 1 in the middle of one offseason. In season and spring: this or last season (as before). World build keeps calendar year-1 (new world unchanged) */
+function kwInjY(){ if(WORLD_BUILD)return G.year-1; const off=period()==='off'||period()==='post'; return off?G.year:G.year-1; }
 function kboWillOf(e){ if(!e)return null; const W=[],add=(t,d)=>{ if(d)W.push([t,d]); }, a=e.a??0, lg=e.lg, L=kwLines(e), y=G.year, ct=e.ct||null;
   const FW=!WORLD_BUILD, FM=FW?fameOfE(e):0; /* fame engine (35m_fame, owner 12-02); world build keeps the old ad-hoc fame rules so a new world stays identical */
   add(a<=24?'빅리그 꿈을 키우는 나이':a<=27?'아직 빅리그에 도전할 나이':a<=30?'전성기 · 새 무대도 검토':a<=33?'30대 · 안정된 대우를 원함':'선수 생활 말년',a<=24?-18:a<=27?-8:a<=30?4:a<=33?12:18);
@@ -38,14 +40,17 @@ function kboWillOf(e){ if(!e)return null; const W=[],add=(t,d)=>{ if(d)W.push([t
   /* MLB free agents of MLB calibre (owner 12-02 "메이저급이 왜 KBO에 와 · 명성 · 메이저 도전을 계속하는 선수도 · 야망 낮은 선수나 받아 주는 곳이 없어 리바운드를 노리는 선수만"):
      base reluctance from how far above the import line he is, scaled by (1) a fixed per-player ambition (hash, no RNG: strong ambition keeps chasing the majors, low ambition settles for a sure deal),
      (2) fame (MLB games, franchise star: famous players have MLB offers), (3) rebound: the later in the offseason he is still unsigned, the more Korea looks like a place to rebuild value. Veterans 34+ half. Same for every club */
-  try{ const bigInj=!!(e.ij&&e.ij.y>=y-1&&(e.ij.d||0)>=90&&(WORLD_BUILD||wpsInjSeen(e))); /* rebound: after a major injury MLB clubs will not commit, so Korea is a real option (11-25 design) */ if((lg==='MLB'||relF)&&free&&!bigInj&&fImportFutureOn()){ const g=wpsOvr(e)-KW.willTop, fame=FW?1+clamp((FM-45)/150,0,.35):(e.m||0)>=500||e.t==='s'?1.25:(e.m||0)>=150?1.1:1, mo=kwFreeMo(e), late=kwLate(e,mo); /* owner 12-02: 'late' was the calendar month (Jan-Feb .7, Mar-Apr .45); now months without a big-league job (kwFreeMo) */
+  try{ const bigInj=!!(e.ij&&e.ij.y>=kwInjY()&&(e.ij.d||0)>=90&&(WORLD_BUILD||wpsInjSeen(e))); /* rebound: after a major injury MLB clubs will not commit, so Korea is a real option (11-25 design) */ if((lg==='MLB'||relF)&&free&&!bigInj&&fImportFutureOn()){ const g=wpsOvr(e)-KW.willTop, fame=FW?1+clamp((FM-45)/150,0,.35):(e.m||0)>=500||e.t==='s'?1.25:(e.m||0)>=150?1.1:1, mo=kwFreeMo(e), late=kwLate(e,mo); /* owner 12-02: 'late' was the calendar month (Jan-Feb .7, Mar-Apr .45); now months without a big-league job (kwFreeMo) */
     if(!FW&&g<=0&&relF&&fame>1&&late>.5)add('방출 직후 · 빅리그 복귀를 먼저 노림',-Math.round((fame-1)*100*late)); /* famous released players below the import line: -25/-10 right after release, fading with 'late' */
     if(g>0){ const amb=clamp(hn('kwAmb',e.i)*.8,-1.6,1.6);
     const f=clamp(1+amb*.5,.15,1.8)*late*fame*(a>=34?.5:1), pen=Math.round(Math.min(80,g*12)*f);
-    add(amb>=.6?'빅리그 재도전 의지가 강함':amb<=-.6?'야망보다 안정 · 한국행도 고려':g>=3?'빅리그 팀들이 노리는 실력':'빅리그 계약을 노릴 실력',-pen);
+    /* cafe 12-07 (여): one line '야망보다 안정 · 한국행도 고려 -46' read as a penalty for the low ambition. Show the reluctance of an MLB-calibre player first, then the ambition as its own +/- line; the total is unchanged */
+    const base=Math.round(Math.min(80,g*12)*late*fame*(a>=34?.5:1));
+    if(amb>=.6||amb<=-.6){ add(g>=3?'빅리그 팀들이 노리는 실력':'빅리그 계약을 노릴 실력',-base); add(amb>=.6?'빅리그 재도전 의지가 강함':'야망보다 안정 · 한국행도 고려',base-pen); }
+    else add(g>=3?'빅리그 팀들이 노리는 실력':'빅리그 계약을 노릴 실력',-pen);
     if(late<1)add('빅리그 계약이 없어 재기 무대를 찾음',mo>=6?8:4); }
     if(mo>=6&&kwPlay(e)>=.6)add('현역 의지가 강함 · 뛸 곳을 찾음',6); } }catch(x){}
-  if(e.ij&&e.ij.y>=y-1&&(WORLD_BUILD||wpsInjSeen(e)))add((e.ij.d||0)>=90?'큰 부상 뒤 재기 무대가 필요':'최근 부상 이력',(e.ij.d||0)>=90?14:6);
+  if(e.ij&&e.ij.y>=kwInjY()&&(WORLD_BUILD||wpsInjSeen(e)))add((e.ij.d||0)>=90?'큰 부상 뒤 재기 무대가 필요':'최근 부상 이력',(e.ij.d||0)>=90?14:6);
   try{ const F=typeof wpsFlags==='function'?wpsFlags({...e,L:e.L||[]}):[]; if(F.some(f=>/부진/.test(f[0])))add('최근 부진',8); }catch(x){}
   if(free)add('FA · 새 팀을 찾는 중',10); else if(ct&&ct.mi)add('마이너 계약',4);
   if(!free&&typeof ovrOpportunityActive==='function'&&ovrOpportunityActive(e))add('원 구단이 해외 이적을 허락',8);

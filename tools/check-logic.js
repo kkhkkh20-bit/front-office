@@ -16242,6 +16242,7 @@ T('[카페 12-06e 잠재력 추정 범위] 선수 카드가 스카우트·감독
   const oe=U.potEsts(oth,scoutReport(oth)); ok(!oe||oe.L.length===1&&oe.L[0].k==='sc','다른 구단 선수에는 감독 추정이 없어야 함');
   /* 등급 말이 범위와 어긋나지 않음: 스카우트 70(리그 최정상급 문턱)에 오차가 크면 한 단어로 단정하지 않는다 */
   const wide=U.potRangeI(70,8,55), tight=U.potRangeI(67,1,55);
+  { const under=U.potRangeI(42,3,46); ok(under&&under.lo>=46&&under.hi>=46,'잠재력 범위가 현재 능력 아래 '+JSON.stringify(under)); } /* cafe 12-07 리아네트: coach read under the confirmed ability */
   ok(roleOf(wide.lo,p)!==roleOf(wide.hi,p)&&U.potTierRange(wide,55).indexOf('~')>0,'넓은 범위가 한 등급으로 단정됨'); ok(roleOf(tight.lo,p)===roleOf(tight.hi,p),'좁은 범위는 한 등급이어야 함');
   const fake=(ofp,sd)=>({ofp,sd,cur:55,role:roleOf(ofp,p),exact:true,who:'테스트 스카우트',sc:{name:'테스트'}}); const fw=U.potRoleTxt(p,fake(70,8)); ok(fw.indexOf('~')>0&&fw!==roleOf(70,p),'스카우트 말이 자기 범위와 어긋남: '+fw); ok(U.potRoleTxt(p,fake(67,1))===roleOf(67,p),'좁은 범위는 기존 말 그대로');
   /* 두 추정이 겹치지 않으면 힌트, 크게 겹치면 힌트 없음 */
@@ -16965,6 +16966,16 @@ T('[12-07 FA 예상 등급] FA 직전 시즌 국내 선수에게 예상 등급�
   { const b=faGradeBand({g:'B',rk:{lg:35,tm:3}},true), c=faGradeBand({g:'A',rk:{lg:10,tm:1}},false); ok(b.g==='B~A'&&c.g==='A','경계 범위 '+b.g+' / '+c.g); }
   const old=Object.values(G.players).find(q=>q.team!=null&&!q.foreign&&!q.faC&&!q.extNext&&q.age>=35&&faSvc(q)-(q.svc||0)<=1); if(old)ok(faGradeEst(old).g==='C','35세 이상은 C');
   G.day=G.cal.end+40; if(period()==='off')ok(faGradeEst(p)===null,'스토브리그에는 예상 대신 실제 등급');
+});
+
+T('[12-07 한국행 의향] 야망이 낮은 빅리그급 FA는 기본 거리감(-)과 안정 지향(+)이 따로 보이고, 한 스토브리그 안에서 1월 1일에 부상 재기 이유가 사라지지 않는다 [해외][외국인]',()=>{
+  fresh(); const r0=__rngCalls();
+  let id=null; for(let i=1;i<5000;i++){ if(clamp(hn('kwAmb',i)*.8,-1.6,1.6)<=-.8){ id=i; break; } } ok(id!=null,'준비 실패: 야망 낮은 번호');
+  const base={i:id,n:'시험',a:31,lg:'MLB',c:0,fa:1,ct:{y:0,amt:30},L:[{y:G.year-1,l:'MLB',c:0}],m:300,p:'SP'};
+  const e=JSON.parse(JSON.stringify(base)); let w=null; for(let o=60;o<=99&&!(w&&w.why.some(x=>x[0].startsWith('야망보다 안정')));o+=3){ e.ovr=o; try{ w=kboWillOf(e); }catch(x){ w=null; } }
+  if(w&&w.why.some(x=>x[0].startsWith('야망보다 안정'))){ const st=w.why.find(x=>x[0].startsWith('야망보다 안정')); ok(st[1]>0,'안정 지향이 감점으로 나옴 '+JSON.stringify(w.why)); ok(w.why.some(x=>/빅리그 (팀들이 노리는|계약을 노릴) 실력/.test(x[0])&&x[1]<0),'기본 거리감 줄이 없음 '+JSON.stringify(w.why)); }
+  G.day=G.cal.end+60; if(period()==='off'){ const y0=G.year; ok(kwInjY()===y0,'스토브리그 기준 시즌 '+kwInjY()); }
+  ok(__rngCalls()===r0,'의향 조회가 본게임 난수를 씀');
 });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
