@@ -11906,16 +11906,17 @@ T('[감독 모드 11-25 작전 실행] 고의4구는 투구 없이 주자를 1�
       if(v.off){ if(b[2]&&v.outs<2)return {pl:'sq'}; if(b[0]&&!b[1]&&v.outs<2&&v.inn%2)return {pl:'hr'}; if(b[0]&&!b[1])return {st:2}; if(v.inn>=6&&my.bench.length&&!v.ph1){ return {ph:my.bench[0]}; } return null; }
       if(b[1]&&!b[0])return {ibb:1}; if(v.inn===5&&v.top===(v.me==='h')){ const q=my.pen.find(x=>x.ok); if(q&&!my.pitchers.includes(q.id))return {pc:q.id}; } return null; },3);
     const A=R1.asks.filter(x=>x.d); const nIbb=A.filter(x=>x.d.ibb).length, nSt=A.filter(x=>x.d.st===2).length, nSq=A.filter(x=>x.d.pl==='sq').length; ok(nIbb>=2&&nSt>=3&&nSq>=1,'준비: 작전 기회 부족 '+[nIbb,nSt,nSq]);
-    let ibb=0, ibbOk=0, sb=0, sq=0, sqRun=0, dpGb=0, pc=0, pcOk=0, ph=0, phOk=0;
+    let ibb=0, ibbOk=0, ibbA=0, ibbAOk=0, sb=0, sq=0, sqRun=0, dpGb=0, pc=0, pcOk=0, ph=0, phOk=0;
     for(const {g,me} of R1.games){ const opp=me==='h'?'a':'h';
       for(const x of g.pbp){ if(!Array.isArray(x)||typeof x[1]!=='number')continue; const m=x[18]&&typeof x[18]==='object'?x[18]:{};
         if(m.ibb&&x[0]%2===(me==='h'?0:1)){ ibb++; if(x[3]==='BB'&&x[5][0]===x[1])ibbOk++; } /* 12-06g2: count only our pitchers' walks (AI clubs now walk batters too) */ if(m.sq){ sq++; if((x[6]||0)>0)sqRun++; } }
       sb+=mg25Rows(g,me,x=>(x[1]==='SB'||x[1]==='CS')&&x[5]==null).length; }
     for(const a of A){ const v=a.snap, gm=R1.games.find(z=>z.g.pbp.length>=v.pbp.length&&JSON.stringify(z.g.pbp.slice(0,v.pbp.length))===JSON.stringify(v.pbp)&&z.me===v.me); if(!gm)continue; const nx=gm.g.pbp.slice(v.pbp.length);
       if(a.d.pc){ pc++; ok(nx[0]&&nx[0][1]==='PC'&&nx[0][2]===a.d.pc,'투수 교체 줄이 바로 오지 않음'); const r=nx.slice(1).find(x=>typeof x[1]==='number'); if(r&&r[2]===a.d.pc)pcOk++; }
+      if(a.d.ibb){ ibbA++; const r=nx.find(x=>typeof x[1]==='number'); if(r&&r[18]&&r[18].ibb)ibbAOk++; }
       if(a.d.ph){ ph++; const r=nx.find(x=>typeof x[1]==='number'); if(r&&r[1]===a.d.ph)phOk++; }
       if(a.d.pl==='hr'){ const r=nx.find(x=>typeof x[1]==='number'); if(r&&r[3]==='DP'&&r[19]&&r[19][2]==='GB')dpGb++; } }
-    ok(ibb===nIbb&&ibbOk===ibb,'고의4구가 그대로 안 됨 '+[side,nIbb,ibb,ibbOk]); ok(sb>=Math.ceil(nSt*.7),'지시한 도루가 시도되지 않음 '+[side,nSt,sb]);
+    ok(ibb>=nIbb&&ibbOk===ibb&&ibbA>=1&&ibbAOk===ibbA,'고의4구가 그대로 안 됨 '+[side,nIbb,ibb,ibbOk,ibbA,ibbAOk]); /* 12-07: was ibb===nIbb; a PA left to the AI (null) can now get the plan-level walk (tacIbb, same rule for every club), so each ordered walk is checked at its own PA instead */ ok(sb>=Math.ceil(nSt*.7),'지시한 도루가 시도되지 않음 '+[side,nSt,sb]);
     ok(pc>=1&&pcOk>=Math.ceil(pc*.9),'투수 교체가 바로 적용되지 않음 '+[side,pc,pcOk]); /* 다음 타석 전에 견제사·포일 등으로 이닝이 끝나면 다음 줄은 다른 팀 타석 */ ok(ph>=1&&phOk>=Math.ceil(ph*.8),'대타가 타석에 서지 않음 '+[side,ph,phOk]); ok(dpGb===0,'히트 앤드 런 땅볼 병살 '+side);
     ok(sq>=1&&sqRun<=sq,'스퀴즈 기록 없음 '+[side,nSq,sq,sqRun]); }
   /* squeeze success share over many tries (managed-stream rolls) */
@@ -15113,8 +15114,8 @@ T('[12-04 라인업] 감독은 지치지 않은 주전을 이유 없이 쉬게 �
   ok(restFatW(0)<=.11&&restFatW(50)>=.99&&restFatW(30)>restFatW(10),'휴식 확률이 피로를 따르지 않음'); ok(typeof setLnReq==='undefined'&&typeof lnReqPanel==='undefined'&&typeof pitchRoleLocks==='undefined','단장 라인업·보직 고정 기능이 남아 있음');
   const C={u:[0,0,0],a:[0,0,0]}; const _gs=gameSide; gameSide=function(tid,day,ps){ const d=depth(tid), S=_gs.apply(this,arguments); if(ps||period()!=='season')return S; const k=tid===G.user?'u':'a', ids=new Set(S.order.map(p=>p.id));
     for(const p of Object.values(d.ln)){ if(!healthy(p))continue; const f=p.fat||0; if(f<15){ C[k][0]++; if(!ids.has(p.id))C[k][1]++; } else if(!ids.has(p.id))C[k][2]++; } return S; };
-  try{ simTo(()=>period()!=='season'||G.day>=G.cal.open+20); } finally{ gameSide=_gs; }
-  for(const k of ['u','a']){ const [n,r]=C[k]; ok(n>50,'준비: 경기 수 '+k+' '+n); ok(r/n<=.02,(k==='u'?'우리':'AI')+' 구단 감독이 지치지 않은 주전을 '+(100*r/n).toFixed(1)+'% 쉬게 함 (우리 '+(100*C.u[1]/C.u[0]).toFixed(1)+'% · AI '+(100*C.a[1]/C.a[0]).toFixed(1)+'%)'); } });
+  try{ simTo(()=>period()!=='season'||G.day>=G.cal.open+40); } finally{ gameSide=_gs; } /* 12-07: was open+20; our club had only 143 starter-days there, so 3 rests read as 2.1% (sampling), 40 days doubles the sample */
+  for(const k of ['u','a']){ const [n,r]=C[k]; ok(n>50,'준비: 경기 수 '+k+' '+n); ok(r/n<=.02,(k==='u'?'우리':'AI')+' 구단 감독이 지치지 않은 주전을 '+(100*r/n).toFixed(1)+'% 쉬게 함 (우리 '+(100*C.u[1]/C.u[0]).toFixed(1)+'% · AI '+(100*C.a[1]/C.a[0]).toFixed(1)+'%) '+JSON.stringify(C)); } });
 T('[구단주 12-04 FA 재자격] 1년 FA 계약이 재자격(직전 FA 뒤 4시즌) 전에 끝나면 FA가 아니라 원소속 구단 보류 선수로 남아 연봉 협상을 한다. 우리·AI 같은 규칙, 4시즌을 채운 선수·옵트아웃·구단 옵션 포기는 그대로 FA [재자격][FA 자격]',()=>{ fresh(); G.mail=[]; G.rolled=G.year-1; G.fa=null; const A=otherT(), Y=G.year;
   const pk=(tid,n)=>domestic(tid).filter(q=>!q.ys&&!q.foreign&&!q.isP&&!isRookie(q)&&!milOn(q,faAssessDay())&&!q.extNext&&!(q.joinY>G.year)).sort((a,b)=>ovr(b)-ovr(a)).slice(0,n);
   const base=(q,lf,y)=>{ for(const k of ['pOut','cOpt','extNext','faSkip','faHold','faRq','ovsRetY','ntc'])delete q[k]; Object.assign(q,{svc:12,faN:1,ext:false,faC:true,yrs:y,cyrs:y,age:29,hist:[],lastFA:lf,ctT:q.team}); };
