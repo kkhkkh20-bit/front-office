@@ -16936,6 +16936,35 @@ T('[12-07 WAR 시상] 인기와 국적은 MVP·신인왕·골든글러브 점수
   const a=ggCandidate(x,'1B'), b=ggCandidate(z,'1B');
   ok(a.s===b.s&&JSON.stringify(a.merit)===JSON.stringify(b.merit),'골든글러브에 기록 외 가산');
 });
+T('[12-07 예산 조정] 운영비가 초과돼도 영입·연봉 남은 돈을 구단주 한도까지 운영으로 옮길 수 있다: 연봉이 전부 가져간 뒤에도 운영 손잡이가 움직이고(연봉을 밀어냄), 겹친 손잡이는 나란히 그려진다',()=>{
+  fresh(); const u=G.user, t=team(u); t.indie=false; t.trust=60; const r=b3Of(u); ok(r,'준비: 올해 예산'); r.mv=0; r.mo=0;
+  if(b3Left(u,'s')<8000)r.gS=Math.round((r.gS||0)+8000-b3Left(u,'s')); r.cutO=Math.round((r.cutO||0)+b3Left(u,'o')+1242); /* cafe 12-07 screenshot: 운영 -12.42억, 영입 money left */
+  ok(Math.round(b3Left(u,'o'))===-1242,'준비: 운영 초과 '+b3Left(u,'o'));
+  const X={G,b3Split,b3Of,b3Allow,b3Left,clamp}, K=Object.keys(X), F=new Function(...K,__w1202Src('src/ui/finance/38_finance_tab.js',['b3BarData','b3BarRange','b3BarMove'])+';return {b3BarData,b3BarRange,b3BarMove};')(...K.map(k=>X[k]));
+  const d=F.b3BarData(); ok(d&&d.o===0&&d.s>0&&d.cap>0&&d.oHi>0&&!d.no,'준비: 상한 있음 '+JSON.stringify(d&&{o:d.o,s:d.s,cap:d.cap,oHi:d.oHi}));
+  /* player: 연봉 handle dragged all the way right (연봉 100%) */
+  let m=F.b3BarMove(d,'l',d.p,d.o,d.pool); ok(m.p===d.pool&&m.o===0&&m.hit==='lhi','연봉 100% '+JSON.stringify(m));
+  const R=F.b3BarRange(d,'r',m.p,m.o); ok(R[1]>R[0],'연봉이 전부 가져가면 운영 손잡이가 막힘 '+JSON.stringify(R));
+  const m2=F.b3BarMove(d,'r',m.p,m.o,d.pool); ok(m2.o===d.oHi&&m2.p===d.pool-d.oHi&&m2.hit==='rhi','운영은 연봉을 밀며 구단주 한도까지 '+JSON.stringify(m2));
+  /* from the start: 운영 takes 영입 money first, 연봉 untouched while 영입 lasts */
+  const m3=F.b3BarMove(d,'r',d.p,d.o,Math.min(d.oHi,d.s)); ok(m3.p===d.p&&m3.o===Math.min(d.oHi,d.s),'영입에서 먼저 '+JSON.stringify(m3));
+  ok(JSON.stringify(b3SplitFit(d,m2.p,m2.o))===JSON.stringify({p:m2.p,s:d.pool-m2.p-m2.o,o:m2.o}),'미리보기와 적용 규칙이 다름');
+  b3SplitSet(u,{p:m2.p,o:m2.o}); ok(r.mo===d.oHi&&r.mo<=d.cap&&Math.round(b3Left(u,'o'))===d.oHi-1242,'적용: 운영으로 돌림·초과부터 메움 '+JSON.stringify([r.mo,b3Left(u,'o')]));
+  /* trust < 35: still no new move (owner rule unchanged) */
+  r.mo=0; r.mv=0; t.trust=30; const d2=F.b3BarData(); ok(d2.no&&F.b3BarMove(d2,'r',d2.pool,0,d2.pool).o===d2.o,'신뢰 35 미만인데 운영으로 옮겨짐');
+  const ui=__w1202Src('src/ui/actions/41_guard_boot.js',['b3BarPaint']); ok(/b3ov/.test(ui)&&__src1122('src/css/finance/09_budget_desk_motion.css').includes('.b3ov .b3h-r{transform'),'겹친 손잡이를 나란히 그리지 않음');
+});
+
+T('[12-07 FA 예상 등급] FA 직전 시즌 국내 선수에게 예상 등급을 보여 주고, 조회가 상태·난수를 바꾸지 않는다',()=>{
+  fresh(); G.day=G.cal.open+10; ok(period()==='season','시즌 중이 아님');
+  const ps=Object.values(G.players).filter(q=>q.team!=null&&!q.foreign&&!q.faC&&!q.extNext);
+  const p=ps.find(q=>faSvc(q)-(q.svc||0)===1), far=ps.find(q=>faSvc(q)-(q.svc||0)>=3); ok(p&&far,'준비 실패: 대상 선수');
+  const s0=JSON.stringify(p), r0=__rngCalls(); const e=faGradeEst(p);
+  ok(e&&['A','B','C'].includes(e.g),'FA 직전 선수 예상 등급 없음 '+JSON.stringify(e)); ok(JSON.stringify(p)===s0,'조회가 선수 상태를 바꿈'); ok(__rngCalls()===r0,'조회가 본게임 난수를 씀');
+  ok(faGradeEst(far)===null,'FA가 먼 선수에게 예상 등급이 나옴'); ok(/등급 예상/.test(faGradeEstTxt(p)),'문구 '+faGradeEstTxt(p));
+  const old=Object.values(G.players).find(q=>q.team!=null&&!q.foreign&&!q.faC&&!q.extNext&&q.age>=35&&faSvc(q)-(q.svc||0)<=1); if(old)ok(faGradeEst(old).g==='C','35세 이상은 C');
+  G.day=G.cal.end+40; if(period()==='off')ok(faGradeEst(p)===null,'스토브리그에는 예상 대신 실제 등급');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
