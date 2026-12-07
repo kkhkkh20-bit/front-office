@@ -4,6 +4,14 @@
    - 게임 화면에 들어왔을 때 아직 안 본 패치가 있으면 한 번 띄운다(본 기록은 이 기기의 브라우저에만 남는다).
    - 처음 화면과 게임 설정에서 언제든 다시 볼 수 있다 */
 const PATCH=[
+  {id:'2026-12-07-gp-guide',d:'12월 7일',t:'경기 운영 계획 사용법',items:[
+    '선수단 › 경기 운영 계획에서 그림을 눌러 라인업과 작전을 정합니다. 바꾼 뒤 아래 감독 줄의 "합의"를 눌러야 경기에 쓰입니다.',
+    {img:'assets/guide/gameplan/gp_guide1.jpg',t:'수비: ① 경기장 카드를 끌거나 두 카드를 차례로 눌러 자리를 바꿉니다. ② 얼굴 밑 띠를 누르면 선수별 지시가 열립니다. ③ 오른쪽 표의 후보를 경기장 카드로 끌어 넣습니다. ④ 팀 작전에서 도루·번트·고의4구 성향을 정합니다. ⑤ 감독과 합의하거나 되돌립니다. ⑥ 좌투수 상대 라인업은 따로 정합니다.'},
+    {img:'assets/guide/gameplan/gp_guide2.jpg',t:'선수별 지시: 포지션(별은 그 자리 수비 적성), 도루 금지·감독 판단·그린라이트, 번트 허용, 타석 접근(신중·보통·적극)을 정합니다.'},
+    {img:'assets/guide/gameplan/gp_guide3.jpg',t:'공격: ① 타순 줄을 끌거나 두 줄을 눌러 순서를 바꿉니다. ② 대타 1순위 칸에 벤치 선수를 끌어 넣습니다. ③ 되돌리기·전 경기 불러오기·기본 라인업 복원. ④ 예정 상대 선발과 좌·우를 확인합니다.'},
+    {img:'assets/guide/gameplan/gp_guide4.jpg',t:'투수: ① 선발 카드를 눌러 로테이션 순서를 바꿉니다. ② 불펜 카드를 역할 줄(마무리·셋업·승리조·추격조·패전조)로 옮깁니다. ③ 최근 3일 투구 수와 오늘 등판 가능 여부를 봅니다.'},
+    '계획은 다음 합의 전까지 모든 경기에 쓰입니다. 다쳤거나 지친 선수는 그날 감독이 다른 선수로 바꿉니다.'
+  ]},
   {id:'2026-12-06-tactics2',d:'12월 6일',t:'경기 운영 계획: 작전 성향',items:[
     '경기 운영 계획에 작전 성향이 생겼습니다. 공격 탭에서 도루·희생번트·대타를, 수비 탭에서 선발 교체 시점·고의4구·마무리 기용을 \'자제·감독 성향·적극\' 세 단계로 정하고 감독과 합의합니다. 우투·좌투 상대 대타 1순위도 벤치 선수 카드를 끌어 정합니다.',
     '감독은 경기 상황에 따라 수비 위치를 바꿉니다. 후반 접전에 3루 주자가 있으면 내야가 전진하고, 주자 1루면 병살 수비, 후반 리드에는 라인·외야 장타 방지, 끝내기 주자가 2루면 외야가 앞으로 나옵니다. 중계 화면의 야수 위치도 같은 판단을 따릅니다.',
@@ -12,6 +20,8 @@ const PATCH=[
   ]},
   {id:'2026-12-06-game-plan',d:'12월 6일',t:'경기 운영 계획: 감독과 함께 짜는 운영',items:[
     '선수단 › 전력에 \'경기 운영 계획\'이 생겼습니다. 감독이 지금 쓰는 라인업·타순·포지션, 선발 로테이션, 불펜 역할이 채워진 채로 열리고, 수비(야구장 위 포지션)·공격(타순·대타)·투수(선발·승리조·추격조·마무리) 탭에서 선수 얼굴 카드를 끌어 놓아 감독과 함께 고칩니다. \'자동 배치\'를 누르면 감독 추천으로 다시 채웁니다.',
+    '선수 얼굴 밑 띠를 누르면 그 선수에게 따로 지시합니다. 야수는 포지션·도루(금지·감독 판단·그린라이트)·번트·타석 접근(신중·보통·적극), 투수는 역할·투구 수 한도·등판 조건(상황 무관·접전만)을 고릅니다. 불펜에 패전조·롱릴리프가 생겨 크게 뒤지거나 크게 앞설 때 먼저 나오고, 감독은 화면 아래 막대에서 바로 의견을 말합니다.',
+    '투수 화면은 불펜을 역할별 줄(마무리·셋업·승리조·추격조·패전조)로 보여 주고, 오른쪽 표에서 최근 3일 투구 수와 오늘 등판 가능 여부를 봅니다. 타순 화면에는 체력·컨디션 막대, 예정 상대 선발, 되돌리기·전 경기 불러오기·기본 라인업 복원이 생겼습니다.',
     '우투수 상대와 좌투수 상대 라인업을 따로 정할 수 있습니다. 낯선 수비 자리는 경고로 알려 줍니다. 선발 투구 수 한도와 \'7회 이후 1~3점 리드: 필승조 A → 필승조 B → 마무리\' 계투 순서도 정합니다.',
     '규칙에 맞는 계획은 감독이 그대로 따릅니다. 감독이 생각이 다르면 이유와 함께 의견을 말하고 관계가 조금 나빠집니다. 다쳤거나 지친 선수는 그날 감독이 다른 선수로 바꿉니다.',
     '합의한 계획은 바꿀 때까지 경기에 쓰입니다. 계획이 잘 맞으면 관계가 좋아지고, 실패하거나 자주 바꾸면 나빠지며, 간섭이 잦으면 프런트 개입 기사가 납니다. 부진·부상으로 계획이 무너지면 감독이 수정을 요청합니다.'
@@ -3246,12 +3256,12 @@ function patchIsNew(x){ const S=patchSeenSet(); return !!S&&!S.has(x.id); }
 function patchMark(){ const v=JSON.stringify(PATCH.map(x=>x.id)); try{ localStorage.setItem(PATCH_KEY,v); }catch(e){} UI.patchSeenMem=v; }
 function patchUnseen(){ const S=patchSeenSet(); return S?PATCH.filter(x=>!S.has(x.id)):PATCH.slice(0,2); }
 /* 업데이트 한 건: 제목·날짜 머리줄, 항목은 문장 앞부분(첫 쉼표·마침표 전)을 굵게 해 훑어보기 쉽게. 오래된 것은 접어 둔다 */
-function pnItem(t){ const m=t.match(/^(.{6,60}?)(\.\s|:\s|,\s)/); return m?`<b>${esc(m[1])}</b>${esc(t.slice(m[1].length))}`:esc(t); }
-function patchBlock(x,fold){ const body=`<ul class="pn-l">${x.items.map(t=>`<li>${pnItem(t)}</li>`).join('')}</ul>`; const head=`<span class="pn-t">${esc(x.t)}</span><span class="pn-d">${esc(x.d)} · ${x.items.length}건</span>`;
+function pnItem(t){ if(t&&typeof t==='object')return `<figure class="pn-fig"><img src="${esc(t.img)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">${t.t?`<figcaption>${esc(t.t)}</figcaption>`:''}</figure>`; /* 12-07 usage pictures: site-only files (build-site guideFiles); the caption stays if the picture is missing */ const m=t.match(/^(.{6,60}?)(\.\s|:\s|,\s)/); return m?`<b>${esc(m[1])}</b>${esc(t.slice(m[1].length))}`:esc(t); }
+function patchBlock(x,fold){ const body=`<ul class="pn-l">${x.items.map(t=>`<li>${pnItem(t)}</li>`).join('')}</ul>`; const head=`<span class="pn-t">${esc(x.t)}</span><span class="pn-d">${esc(x.d)} · ${x.items.filter(t=>typeof t==='string').length}건</span>`;
   return fold?`<details class="pn-i"><summary class="pn-h">${head}</summary>${body}</details>`:`<div class="pn-i"><div class="pn-h">${head}</div>${body}</div>`; }
 /* 공지 창 아래 지난 패치노트(구단주 11-26): 새 글 다음 것부터 전부, 접어서. 514건 본문을 매번 그리지 않도록 펼칠 때 채운다(UI.pnPast=펼친 id) */
 function patchPast(n){ const U=new Set(patchUnseen().map(x=>x.id)), P=PATCH.filter(x=>!U.has(x.id)); if(!P.length)return ''; const op=UI.pnPast||{};
-  return `<details class="pn-past"${UI.pnPastOn?' open':''}><summary class="pn-past-h">지난 패치노트 <span class="small muted">${P.length}건 · 눌러서 펼치기</span></summary>${P.map(x=>`<details class="pn-i pn-old" data-pn="${esc(x.id)}"${op[x.id]?' open':''}><summary class="pn-h"><span class="pn-t">${esc(x.t)}</span><span class="pn-d">${esc(x.d)} · ${x.items.length}건</span></summary>${op[x.id]?pnBody(x):''}</details>`).join('')}</details>`; }
+  return `<details class="pn-past"${UI.pnPastOn?' open':''}><summary class="pn-past-h">지난 패치노트 <span class="small muted">${P.length}건 · 눌러서 펼치기</span></summary>${P.map(x=>`<details class="pn-i pn-old" data-pn="${esc(x.id)}"${op[x.id]?' open':''}><summary class="pn-h"><span class="pn-t">${esc(x.t)}</span><span class="pn-d">${esc(x.d)} · ${x.items.filter(t=>typeof t==='string').length}건</span></summary>${op[x.id]?pnBody(x):''}</details>`).join('')}</details>`; }
 function pnBody(x){ return `<ul class="pn-l">${x.items.map(t=>`<li>${pnItem(t)}</li>`).join('')}</ul>`; }
 document.addEventListener('toggle',e=>{ const d=e.target; if(!d||!d.matches)return; if(d.matches('details.pn-past'))UI.pnPastOn=d.open;
   else if(d.matches('details.pn-old')){ const id=d.dataset.pn, x=PATCH.find(y=>y.id===id); (UI.pnPast=UI.pnPast||{})[id]=d.open; if(d.open&&x&&!d.querySelector('.pn-l'))d.insertAdjacentHTML('beforeend',pnBody(x)); } },true);
@@ -3269,7 +3279,7 @@ const pnYmL=k=>{ const m=/^(\d{4})-(\d{2})$/.exec(k); return m?`${m[1]}년 ${+m[
 const pnDate=x=>{ const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(x.id||''); return m?`${m[1]}.${m[2]}.${m[3]}`:x.d; };
 function pnNewN(){ return PATCH.filter(patchIsNew).length; } /* 마지막으로 확인한 공지보다 새 글 */
 function pnList(){ const q=(UI.pnQ||'').trim(), mo=UI.pnMo||'all'; let L=PATCH.map((x,i)=>({x,i,no:PATCH.length-i}));
-  if(mo!=='all')L=L.filter(r=>pnYm(r.x)===mo); if(q)L=L.filter(r=>(r.x.t+' '+r.x.items.join(' ')).toLowerCase().includes(q.toLowerCase())); return L; }
+  if(mo!=='all')L=L.filter(r=>pnYm(r.x)===mo); if(q)L=L.filter(r=>(r.x.t+' '+r.x.items.map(t=>typeof t==='string'?t:t.t||'').join(' ')).toLowerCase().includes(q.toLowerCase())); return L; }
 function pnView(id){ const i=PATCH.findIndex(x=>x.id===id); if(i<0)return ''; const x=PATCH[i], nw=patchIsNew(x); const prev=PATCH[i+1], next=PATCH[i-1];
   const nav=(r,lab)=>r?`<button class="pnb-nav" data-a="pnOpen" data-v="${esc(r.id)}"><span class="small muted">${lab}</span><span class="pnb-navt">${esc(r.t)}</span></button>`:'';
   return `<article class="pnb-post"><div class="pnb-ph"><button class="btn small" data-a="pnBack">‹ 목록</button><span class="small muted">No.${PATCH.length-i} · ${esc(pnDate(x))}</span></div>
@@ -3279,7 +3289,7 @@ function patchCard(){ if(!PATCH.length)return '';
   if(UI.pnOpen&&PATCH.some(x=>x.id===UI.pnOpen))return `<section class="card pn-card pnb">${pnView(UI.pnOpen)}</section>`;
   const L=pnList(), pages=Math.max(1,Math.ceil(L.length/PN_PER)), pg=Math.min(Math.max(1,UI.pnPg||1),pages), rows=L.slice((pg-1)*PN_PER,pg*PN_PER), nn=pnNewN();
   const months=[]; for(const x of PATCH){ const k=pnYm(x); if(!months.includes(k))months.push(k); }
-  const row=r=>`<button class="pnb-r${patchIsNew(r.x)?' is-new':''}" data-a="pnOpen" data-v="${esc(r.x.id)}"><span class="pnb-no">${r.no}</span><span class="pnb-t" title="${esc(r.x.t)}">${patchIsNew(r.x)?'<em class="pnb-new">NEW</em>':''}${esc(r.x.t)}</span><span class="pnb-d">${esc(pnDate(r.x))}</span><span class="pnb-n">${r.x.items.length}건</span></button>`;
+  const row=r=>`<button class="pnb-r${patchIsNew(r.x)?' is-new':''}" data-a="pnOpen" data-v="${esc(r.x.id)}"><span class="pnb-no">${r.no}</span><span class="pnb-t" title="${esc(r.x.t)}">${patchIsNew(r.x)?'<em class="pnb-new">NEW</em>':''}${esc(r.x.t)}</span><span class="pnb-d">${esc(pnDate(r.x))}</span><span class="pnb-n">${r.x.items.filter(t=>typeof t==='string').length}건</span></button>`;
   const win=[]; const a=Math.max(1,Math.min(pg-2,pages-4)); for(let p=a;p<=Math.min(pages,a+4);p++)win.push(p);
   const pager=pages>1?`<div class="pnb-pg"><button class="btn small" data-a="pnPg" data-v="${pg-1}"${pg<=1?' disabled':''}>‹</button>${win.map(p=>`<button class="btn small${p===pg?' primary':''}" data-a="pnPg" data-v="${p}">${p}</button>`).join('')}<button class="btn small" data-a="pnPg" data-v="${pg+1}"${pg>=pages?' disabled':''}>›</button><span class="small muted">${pg} / ${pages}쪽</span></div>`:'';
   return `<section class="card pn-card pnb"><div class="pnb-top"><h2 class="sec">패치 노트 <small class="muted">${PATCH.length}건${nn?` · 새 글 ${nn}`:''}</small></h2>
