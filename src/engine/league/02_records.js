@@ -180,7 +180,8 @@ function warOf(h,p){
 function warRaw(h,p){
   if(WORLD_BUILD)return worldWarRaw(h,p);
   if(!h||h.y==null||h.y2||h.pre)return 0;
-  const L=warLeague(h.y,h.lvl);
+  // Overseas top-league lines (MLB/NPB) have no simulated league rows here; rate them on that season's KBO table as before the rewrite (else always 0).
+  const L=warLeague(h.y,h.lvl==='MLB'||h.lvl==='NPB'?'1군':h.lvl);
   if(!L.rpw)return 0;
   if(p.isP){
     if(L.fipRaw==null)return 0;
