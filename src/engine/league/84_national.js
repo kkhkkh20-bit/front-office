@@ -52,7 +52,7 @@ function agExAfter(N,ex){ const S=agExSt(); if(!S||G.agExOff)return false; const
   news('리그',`아시안게임 병역 특례 논란 확산… 다음 대회 금메달 특례 불인정`,`${G.year} 아시안게임 금메달로 미필 선수 ${ex.length}명이 병역 특례를 받자 '특례를 노린 선발'이라는 비판이 커졌습니다.${b?` 실력보다 병역을 고려한 발탁으로 꼽힌 선수가 ${b}명입니다.`:''} 다음 아시안게임은 금메달을 따도 병역 특례를 인정하지 않기로 했습니다. 올림픽 3위 이내 특례와 이미 받은 특례는 그대로이고, 여론이 가라앉으면 다시 인정될 수 있습니다.`,0,{});
   if(!G.unemp)mail('운영팀','아시안게임 금메달 병역 특례 불인정',`대표팀 선발 논란으로 다음 아시안게임은 금메달을 따도 병역 특례가 없습니다(올림픽 3위 이내 특례는 그대로). 아시안게임을 기다리며 입대를 미뤄 둔 미필 선수가 있다면 상무 지원이나 입대 시기를 다시 검토하세요.\n\n여론이 회복되면 ${G.year+AG_EX.cool}년 말부터 다시 인정될 수 있고, 늦어도 ${G.year+AG_EX.max}년 말에는 다시 인정됩니다.`,{imp:true,kind:'병역',acts:[{l:'병역 관리',a:'go',v:'staff:mil'}]});
   return true; }
-const NT_SLOTS={P:11,C:2,IF:7,OF:4}, NT_WILD=3, NT_WILD_AGE=29;
+const NT_SLOTS={P:11,C:2,IF:7,OF:4}, NT_SP_MAX=7, NT_WILD=3, NT_WILD_AGE=29;
 const ntBucket=p=>p.isP?'P':p.pos==='C'?'C':['LF','CF','RF'].includes(p.pos)?'OF':'IF';
 const ntProY=(p,y)=>{ y=y||G.year; return p.draft&&p.draft.y?Math.max(1,y-p.draft.y):Math.max(1,p.age+y-G.year-19); }; /* 프로 몇 년 차(지명 이듬해가 1년 차). y: 대회 연도(미래 대회 예상은 그해 기준, 검수 11-09u) */
 const ntU25=(p,y)=>p.age+(y||G.year)-G.year<=25||ntProY(p,y)<=4; /* 아시안게임 자격: 둘 중 하나만 맞으면 된다(2026: 2001년 이후 출생 또는 2023년 이후 입단) */
@@ -74,7 +74,9 @@ function ntSquad(k,excl,o){ o=o||{}; const e=NT_EV[k]; const ex=new Set(excl||[]
   const base=ntPool().filter(p=>!ex.has(p.id)).map(p=>({p,v:v(p),b:ntBucket(p),ok:!e.u25||ntU25(p,Y)})).sort((a,b)=>b.v-a.v);
   const pool=only?base.filter(x=>only.has(x.p.id)).concat(base.filter(x=>!only.has(x.p.id))):base; /* 최종 명단은 예비 명단 안에서 먼저 뽑고, 모자라면 밖에서 채운다 */
   const per={}, cnt={P:0,C:0,IF:0,OF:0}, S=[]; const capOk=x=>!cap||(per[x.p.team]||0)<cap; const put=x=>{ S.push(x); cnt[x.b]++; per[x.p.team]=(per[x.p.team]||0)+1; }; const drop=x=>{ S.splice(S.indexOf(x),1); cnt[x.b]--; per[x.p.team]--; };
-  for(const x of pool){ if(!x.ok||cnt[x.b]>=NT_SLOTS[x.b]*mul||!capOk(x))continue; put(x); }
+  /* 투수 11명 중 선발형(isSP)은 7명까지: 레이팅이 높게 나오는 선발만 뽑혀 특급 마무리·셋업맨이 빠지던 문제(카페 12-08). 남은 자리는 불펜형 상위로, 불펜형이 모자라면 아래 빈자리 채우기가 선발형으로 채운다 */
+  const spCap=Math.round(NT_SP_MAX*mul); let spc=0;
+  for(const x of pool){ if(!x.ok||cnt[x.b]>=NT_SLOTS[x.b]*mul||!capOk(x))continue; if(x.b==='P'&&isSP(x.p)){ if(spc>=spCap)continue; spc++; } put(x); }
   if(e.u25){ let w=0; for(const x of pool){ if(w>=NT_WILD*mul)break; if(x.ok||S.includes(x)||x.p.age+dy>NT_WILD_AGE)continue; const outs=S.filter(s=>s.b===x.b&&!s.wild).sort((a,b)=>a.v-b.v);
       const out=capOk(x)?outs[0]:outs.find(s=>s.p.team===x.p.team); /* 구단 인원이 찼으면 같은 구단 선수와 바꾼다(검수 11-09u) */ if(!out||x.v<=out.v+1)continue; drop(out); x.wild=true; put(x); w++; } }
   /* 구단당 제한 때문에 빈 포지션: 그 구단에서 다른 묶음으로 뽑힌 선수를 다른 구단 선수로 바꾸고 자리를 채운다(검수 11-06: 포수 6명이 있어도 0명으로 확정) */

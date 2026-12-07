@@ -1,6 +1,8 @@
 /* 12-06g 경기 운영 계획 (선수단 > 전력 > 경기 운영 계획): three columns on PC, each scrolls inside itself; stacked on phones */
+/* 100dvh declarations carry a 100vh fallback first: browsers without dvh dropped the whole height cap, so the pitch grew to the column width and the columns lost their inner scroll (cafe 12-08) */
+/* 100dvh declarations carry a 100vh fallback first: browsers without dvh dropped the whole height cap, so the pitch grew to the column width and the columns lost their inner scroll (cafe 12-08) */
 .gp{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:start;min-width:0}
-.gp>.gp-col{margin:0;min-width:0;display:flex;flex-direction:column;gap:4px;overflow:auto;max-height:calc(100dvh - var(--gp-top,150px))}
+.gp>.gp-col{margin:0;min-width:0;display:flex;flex-direction:column;gap:4px;overflow:auto;max-height:calc(100vh - var(--gp-top,150px));max-height:calc(100dvh - var(--gp-top,150px))}
 .gp-h{gap:6px;align-items:center;margin-top:2px}
 .gp-h .sec{margin:0}
 .gp-chg,.gp-agr{font-size:11px;font-weight:700;padding:1px 6px;border-radius:3px;white-space:nowrap}
@@ -76,7 +78,7 @@
 .gp-wrap{display:flex;flex-direction:column;gap:8px;min-width:0}
 .gp-tabs{display:flex;max-width:360px}
 .gp-tabs button{flex:1 1 0;display:inline-flex;gap:4px;justify-content:center;align-items:center}
-.gp-wrap .gp>.gp-col{max-height:calc(100dvh - var(--gp-top,196px))}
+.gp-wrap .gp>.gp-col{max-height:calc(100vh - var(--gp-top,196px));max-height:calc(100dvh - var(--gp-top,196px))}
 .gp-pos{flex:0 0 34px;font-size:12px;font-weight:700;text-align:center;color:var(--muted)}
 .gp-field{position:relative;width:100%;aspect-ratio:1/.82;max-height:330px;margin:4px auto;border-radius:6px;background:color-mix(in srgb,var(--good) 10%,transparent);overflow:hidden}
 .gp-dia{position:absolute;left:50%;top:58%;width:38%;aspect-ratio:1;transform:translate(-50%,-50%) rotate(45deg);border:2px solid color-mix(in srgb,var(--ink,#fff) 22%,transparent);background:color-mix(in srgb,#c8925a 14%,transparent)}
@@ -147,7 +149,7 @@
 .gp.gp-def{grid-template-columns:minmax(0,2.3fr) minmax(0,1fr)}
 .gp.gp-off,.gp.gp-pit{grid-template-columns:minmax(0,1.8fr) minmax(0,1fr) minmax(0,1fr)}
 .gp-fwrap{display:flex;gap:8px;min-width:0;align-items:flex-start}
-.gp-fcol .gp-field{flex:1 1 auto;width:auto;aspect-ratio:auto;height:max(300px,calc(100dvh - var(--gp-top,196px) - 200px));max-height:none;margin:0;background:repeating-linear-gradient(180deg,#2f6b3b 0 10%,#2a6136 10% 20%);border:1px solid #ffffff26}
+.gp-fcol .gp-field{flex:1 1 auto;width:auto;aspect-ratio:auto;height:max(300px,calc(100vh - var(--gp-top,196px) - 200px));height:max(300px,calc(100dvh - var(--gp-top,196px) - 200px));max-height:none;margin:0;background:repeating-linear-gradient(180deg,#2f6b3b 0 10%,#2a6136 10% 20%);border:1px solid #ffffff26}
 .gp-fcol .gp-dia{top:63%;width:30%;border-color:#ffffffaa;background:#b98a5a40}
 .gp-fcol .gp-mound{top:63%;width:12px;height:12px;border-radius:50%;background:#b98a5a}
 .gp-fcol .gp-fp{width:auto;max-width:none}
@@ -218,7 +220,7 @@
 .gp-tok.fx.over .gp-fc .av{outline:2px solid var(--good);outline-offset:2px}
 .gp-ec{border-radius:50%;border:2px dashed #ffffff40;background:#ffffff08}
 .gp-tok.fx.emp>b{background:#0b0f1480;color:var(--muted);font-weight:400}
-.gp-fcol .gp-field{height:max(300px,calc(100dvh - var(--gp-top,196px) - 150px))}
+.gp-fcol .gp-field{height:max(300px,calc(100vh - var(--gp-top,196px) - 150px));height:max(300px,calc(100dvh - var(--gp-top,196px) - 150px))}
 .gp-fcol .gp-fp{width:auto}
 .gp-ord{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 4px;padding:8px 0 4px;justify-items:center}
 .gp-phs,.gp-socks{display:grid;gap:10px 4px;justify-items:center;padding:6px 0 2px}
@@ -250,8 +252,8 @@
 .gt .warn{color:var(--warn)}.gt .bad{color:var(--bad)}
 .gt-inj{font-style:normal;font-size:10px;color:var(--bad)}
 .gp-allT button{padding:1px 8px;font-size:12px}
-.gp-v2 .gp>.gp-col{max-height:calc(100dvh - 150px)}
-.gp-v2 .gp-fcol .gp-field{height:max(300px,calc(100dvh - 335px))}
+.gp-v2 .gp>.gp-col{max-height:calc(100vh - 150px);max-height:calc(100dvh - 150px)}
+.gp-v2 .gp-fcol .gp-field{height:max(300px,calc(100vh - 335px));height:max(300px,calc(100dvh - 335px))}
 .gp-side .gp-tabs{max-width:none;margin-bottom:2px}.gp-side .gp-tabs button{padding:3px 2px;font-size:12px}
 .gs-plan .gp-odds li{display:block}.gs-plan .gp-odds li>.gp-ol{display:block;font-weight:600}.gs-plan .gp-odds li>b{display:block}
 .gs-plan .gp-mgr{line-height:1.35}
@@ -330,7 +332,7 @@
 .fmc.emp{cursor:pointer}.fmc.emp .fmc-nm{color:#ffffffa0;font-weight:500}
 /* pitch */
 .gp-lf.fmp{margin:4px 0}
-.fmp-box{position:relative;container-type:inline-size;aspect-ratio:4/5;width:min(100%,calc((100dvh - var(--fmp-off,292px))*.8));margin:0 auto;border-radius:4px;overflow:hidden;background:#346c2b}
+.fmp-box{position:relative;container-type:inline-size;aspect-ratio:4/5;width:min(100%,calc((100vh - var(--fmp-off,292px))*.8));width:min(100%,calc((100dvh - var(--fmp-off,292px))*.8));margin:0 auto;border-radius:4px;overflow:hidden;background:#346c2b}
 .fmp-svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .fmp-at{position:absolute;width:19cqw;transform:translate(-50%,-50%);z-index:1}
 .fmp-at .fmc{max-width:none}
@@ -353,7 +355,7 @@
 .fmc-ph{border-radius:3px 3px 0 0;background:linear-gradient(180deg,color-mix(in srgb,var(--tc,#345) 22%,#10151c) 0%,color-mix(in srgb,var(--tc,#345) 45%,#0d1014) 100%);overflow:hidden}
 .fmc-ph .av{margin:0 auto;height:100%}
 .fmc.emp .fmc-ph{background:#0d101466}
-.fmp-box{aspect-ratio:1/1;width:min(100%,calc(100dvh - var(--fmp-off,292px)))}
+.fmp-box{aspect-ratio:1/1;width:min(100%,calc(100vh - var(--fmp-off,292px)));width:min(100%,calc(100dvh - var(--fmp-off,292px)))}
 .fmp-at{width:22cqw}
 .fmp-at .fmc-ph{height:13.5cqw}
 .fmp-at .fmc-bar{height:16px;line-height:16px;font-size:11px}
@@ -411,7 +413,7 @@
 .fmc-ph .fmc-mg{position:absolute;right:2px;top:2px}
 .fmc-pi{position:absolute;right:0;bottom:0;padding:0 3px;border-radius:3px 0 0 0;background:#11151bdd;color:#9fe0a0;font-size:9px;font-weight:700;line-height:13px;font-style:normal}
 /* pitch: cards at fixed size */
-.gp-v5 .fmp-box{width:min(100%,calc(100dvh - var(--fmp-off,334px)))}
+.gp-v5 .fmp-box{width:min(100%,calc(100vh - var(--fmp-off,334px)));width:min(100%,calc(100dvh - var(--fmp-off,334px)))}
 .gp-v5 .fmp-at{width:auto}
 .gp-v5 .fmp-at .fmc-bar{height:15px;line-height:15px;font-size:10px}
 /* batting order rows */
@@ -472,7 +474,7 @@
 .gav-s{display:inline-block;padding:0 6px;border-radius:3px;font-size:11px;font-weight:700}.gav-s.ok{background:#1f3a2a;color:#8fe0a9}.gav-s.no{background:#3a2a1f;color:#f0b98f}
 @media (max-width:520px){.gp-nxr{flex-wrap:wrap}.fmr-hb{width:30px}.gp-v5 .fmr-b{grid-template-columns:minmax(0,1fr) 30px auto auto}}
 /* 12-07 v6 (owner ref 77): perspective stadium field, wide box on PC, tall box on phones; card centers follow the fielders' arc */
-.gp-v5 .fmp-box{aspect-ratio:4/3;width:min(100%,calc((100dvh - var(--fmp-off,334px))*4/3));background:#2b3644}
+.gp-v5 .fmp-box{aspect-ratio:4/3;width:min(100%,calc((100vh - var(--fmp-off,334px))*4/3));width:min(100%,calc((100dvh - var(--fmp-off,334px))*4/3));background:#2b3644}
 .gp-v5 .fmp-at{left:50%;top:50%}
 .gp-v5 .fp-CF{left:50%;top:15%}.gp-v5 .fp-LF{left:16%;top:23%}.gp-v5 .fp-RF{left:84%;top:23%}
 .gp-v5 .fp-SS{left:33%;top:38%}.gp-v5 .fp-2B{left:67%;top:38%}.gp-v5 .fp-P{left:50%;top:52%}

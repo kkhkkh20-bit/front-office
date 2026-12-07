@@ -16992,6 +16992,10 @@ T('[12-07 트레이드 제안 필수 답변] (owner 12-07) 답하지 않은 트�
   const A0=otherT(); G.offers.push({id:'oT1',from:A0,give:[],get:[],exp:G.day+1,day:G.day}); ok(!/트레이드 제안/.test(blocker()),'마감 전날에 막음');
   G.offers[0].exp=G.day; ok(/트레이드 제안이 오늘 마감/.test(blocker()),'마감일에 막지 않음: '+blocker()); G.offers=[]; ok(!/트레이드 제안/.test(blocker()),'답한 뒤에도 막힘');
   const src=__p2s1203('src/engine/career/gms/06_ai_trades.js','tradeDL()-(WORLD_BUILD?0:3)','\\n'); ok(src.length>0,'마감일 막판 제안이 3일 전으로 옮겨지지 않음'); });
+T('[12-08 국대 불펜] 대표팀 투수 11명 중 선발형(isSP)은 7명까지, 나머지는 불펜형 상위로(카페 12-08: 선발만 뽑혀 특급 불펜이 빠짐)',()=>{ fresh(); const sq=ntSquad('wbc'); const P=sq.map(x=>G.players[x.id]).filter(p=>p&&p.isP); const sp=P.filter(isSP).length, rp=P.length-sp;
+  const rpPool=ntPool().filter(p=>p.isP&&!isSP(p)).length;
+  ok(P.length===11,'[12-08 국대 불펜] 투수 11명: '+P.length); ok(sp<=7||rpPool<4,'[12-08 국대 불펜] 선발형 7명 이하: '+sp); ok(rp>=Math.min(4,rpPool),'[12-08 국대 불펜] 불펜형 4명 이상: '+rp+' (후보 '+rpPool+')');
+  const pen=ntPool().filter(p=>p.isP&&!isSP(p)).sort((a,b)=>ovr(b)-ovr(a))[0]; ok(!pen||sq.some(x=>x.id===pen.id)||ovr(pen)<55,'[12-08 국대 불펜] 최고 불펜형 투수가 명단에 든다'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
