@@ -471,3 +471,21 @@
 .gav-d.warn{color:var(--warn)}
 .gav-s{display:inline-block;padding:0 6px;border-radius:3px;font-size:11px;font-weight:700}.gav-s.ok{background:#1f3a2a;color:#8fe0a9}.gav-s.no{background:#3a2a1f;color:#f0b98f}
 @media (max-width:520px){.gp-nxr{flex-wrap:wrap}.fmr-hb{width:30px}.gp-v5 .fmr-b{grid-template-columns:minmax(0,1fr) 30px auto auto}}
+/* 12-07 v6 (owner ref 77): perspective stadium field, wide box on PC, tall box on phones; card centers follow the fielders' arc */
+.gp-v5 .fmp-box{aspect-ratio:4/3;width:min(100%,calc((100dvh - var(--fmp-off,334px))*4/3));background:#2b3644}
+.gp-v5 .fmp-at{left:50%;top:50%}
+.gp-v5 .fp-CF{left:50%;top:15%}.gp-v5 .fp-LF{left:16%;top:23%}.gp-v5 .fp-RF{left:84%;top:23%}
+.gp-v5 .fp-SS{left:33%;top:38%}.gp-v5 .fp-2B{left:67%;top:38%}.gp-v5 .fp-P{left:50%;top:52%}
+.gp-v5 .fp-3B{left:10%;top:57%}.gp-v5 .fp-1B{left:90%;top:57%}.gp-v5 .fp-C{left:50%;top:85%}.gp-v5 .fp-DH{left:22%;top:85.5%}
+.gp-v5 .fmc-ro{filter:saturate(.85)}
+@media (max-width:520px){.gp-v5 .fmp-box{aspect-ratio:3/4;width:100%}
+.gp-v5 .fp-CF{left:50%;top:12%}.gp-v5 .fp-LF{left:14%;top:22%}.gp-v5 .fp-RF{left:86%;top:22%}
+.gp-v5 .fp-SS{left:32%;top:40%}.gp-v5 .fp-2B{left:68%;top:40%}.gp-v5 .fp-P{left:50%;top:55%}
+.gp-v5 .fp-3B{left:12%;top:58%}.gp-v5 .fp-1B{left:88%;top:58%}.gp-v5 .fp-C{left:50%;top:87%}.gp-v5 .fp-DH{left:18%;top:87%}}
+/* 12-07 v6: 대타 1순위 compact rows */
+.fm-phl{display:flex;flex-direction:column;gap:3px;margin:2px 0 4px}
+.gp-v5 .fmr-pr{grid-template-columns:auto 96px minmax(0,1fr) 22px}
+.gp-v5 .fmr-pr.emp{background:transparent;outline:1px dashed #ffffff4d;outline-offset:-1px}
+.gp-v5 .fmr-pr.emp .fmr-nm{color:#ffffff80;font-weight:500}.gp-v5 .fmr-pr.emp .fmc-bar{opacity:.55}
+.gp-v5 .fmr-x{position:static;width:22px;height:22px;line-height:22px;text-align:center;color:#fff;opacity:.7;font-size:14px}.gp-v5 .fmr-x:hover{opacity:1}
+@media (max-width:520px){.gp-v5 .fmr-pr{grid-template-columns:auto 80px minmax(0,1fr) 22px}}
