@@ -16093,6 +16093,15 @@ T('[12-06g2 작전 경기 기록] 사용자 경기 기록에 작전 반영 횟�
   ok(typeof tacSumH==='undefined'||String(tacSumH(R,'h')).includes('작전 반영'),'경기 결과 화면 작전 반영 없음');
   const run=t=>{ if(t)tacPlan(U,t); else delete G.gplan; for(const p of [...playersOf(U),...playersOf(ai)]){ p.fat=0; p.lastApp=null; } __seed(91); const c0=__rngCalls(); const x=simGame(G.day,U,ai,false); return {n:__rngCalls()-c0,s:x.score.h+':'+x.score.a+':'+x.pbp.length}; };
   const a=run(null), b=run(gpTacNat(U)); ok(a.n===b.n&&a.s===b.s,'감독 기본값 작전을 합의해도 경기가 바뀜 '+JSON.stringify([a,b])); });
+T('[12-06g2 작전 대타 1순위] 우투·좌투 상대 대타 1순위를 정하면 검증·합의·저장되고, 경기에서 그 선수가 먼저 대타로 나가며 작전 줄이 남는다',()=>{ const {U,ai,m}=gpSetup(); m.rel=100; m.ego=0;
+  const D=gplDefault(U); ok(D.php&&D.php.R==null&&D.php.L==null,'기본값 '+JSON.stringify(D.php)); ok(gpOdds(D,U).length===0,'기본값인데 바뀐 항목');
+  const inL=new Set(D.lnR.map(x=>x[0]).concat(D.lnL.map(x=>x[0]))); const bench=playersOf(U).filter(p=>!p.isP&&healthy(p)&&!inL.has(p.id)&&!isC(p)).sort((a,b)=>offV(b)-offV(a)); ok(bench.length>=1,'벤치 없음'); const q=bench[0];
+  const bad=JSON.parse(JSON.stringify(D)); bad.php={R:playersOf(U).find(p=>p.isP).id,L:null}; ok(gpCheck(bad,U).err.some(e=>e.includes('대타 1순위')),'투수를 대타 1순위로 받음');
+  D.php={R:q.id,L:q.id}; ok(!gpCheck(D,U).err.length,'검증 '+JSON.stringify(gpCheck(D,U).err)); const o=gpOdds(D,U); ok(o.length===1&&o[0].k==='php','항목 '+JSON.stringify(o.map(x=>x.k)));
+  const r=gpTry(D,x=>x.res==='agree'); ok(G.gplan&&G.gplan.L.php&&G.gplan.L.php.R===q.id&&G.gplan.L.php.L===q.id,'저장 '+r.res); ok(gplDefault(U).php.R===q.id,'다시 열면 정한 선수가 아님'); ok(gpIds(G.gplan.L).has(q.id),'1군 유지 대상이 아님');
+  G.gplan.L.tac=Object.assign(gpTacNat(U),{ph:2}); let des=0, ph=0, line=0;
+  for(let i=0;i<60;i++){ for(const p of [...playersOf(U),...playersOf(ai)]){ p.fat=0; p.lastApp=null; } __seed(500+i); const home=i%2===0, g=simGame(G.day,home?U:ai,home?ai:U,false), s=g.S[home?'h':'a']; des+=(s.tacN&&s.tacN.php)||0; ph+=(s.tacN&&s.tacN.ph)||0; line+=g.ev.filter(e=>e.tac==='php'&&e.t.includes(q.name)).length; }
+  ok(des>=3&&line===des&&des<=ph,'대타 1순위 기용 '+des+' / 대타 '+ph+' / 문자 '+line); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

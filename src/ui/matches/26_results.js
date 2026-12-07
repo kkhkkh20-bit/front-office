@@ -31,7 +31,7 @@ function pitBox(s){
     ${s.pit.map(q=>`<tr><td class="stk"><button class="lnk" data-a="player" data-v="${q.id}">${esc(q.n)}</button> ${hBadge(q.id,true,q)}</td><td>${q.d?`<span class="pill ${q.d==='승'?'good':q.d==='패'?'bad':'acc'}">${q.d}</span>`:''}</td><td class="key">${ipStr(q.outs)}</td><td class="${q.pc>=100?'warn':''}">${q.pc}</td><td>${q.h}</td><td class="opt">${q.hr||0}</td><td>${q.bb}</td><td class="opt">${q.hbp||0}</td><td>${q.so}</td><td>${q.r??''}</td><td class="key">${q.er}</td><td class="muted opt">${seasonEra(q.id)}</td></tr>`).join('')}</tbody></table></div>`;
 }
 /* 12-06g2 post-game '작전 반영': how often each tactic fired for our club (06_game tacHit counts) and the play-by-play lines it left */
-const TAC_SUM={st:'도루 시도',bu:'희생번트',ph:'대타',pr:'대주자',ibb:'고의4구',al:'내야 전진 수비',late:'필승조 보드 투입',cl:'동점 마무리 투입',pc:'투구 수 한도 교체',hook:'선발 교체 기준 적용'}, TAC_OFFK=new Set(['st','bu','ph','pr']);
+const TAC_SUM={st:'도루 시도',bu:'희생번트',ph:'대타',php:'대타 1순위 기용',pr:'대주자',ibb:'고의4구',al:'내야 전진 수비',late:'필승조 보드 투입',cl:'동점 마무리 투입',pc:'투구 수 한도 교체',hook:'선발 교체 기준 적용'}, TAC_OFFK=new Set(['st','bu','ph','php','pr']);
 function tacSumH(g,me){ const T=g&&g.tac&&g.tac[me]; if(!T)return ''; const ks=Object.keys(TAC_SUM).filter(k=>T[k]); const bat=me==='h'?1:0;
   const lines=(g.ev||[]).filter(e=>e.tac&&(e.h%2===bat)===TAC_OFFK.has(e.tac));
   return `<details class="evs"><summary class="eyebrow">작전 반영 ${ks.reduce((a,k)=>a+T[k],0)}건</summary><div class="gp-tsum small">${ks.map(k=>`<span>${TAC_SUM[k]} <b>${T[k]}</b></span>`).join('')||'<span class="muted">이번 경기에는 작전이 나오지 않았습니다.</span>'}</div>${lines.length?`<div class="log">${lines.map(e=>`<p><span class="ticker">${Math.floor(e.h/2)+1}회${e.h%2?'말':'초'}</span> ${esc(e.t)}</p>`).join('')}</div>`:''}</details>`; }

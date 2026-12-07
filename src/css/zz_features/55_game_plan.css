@@ -106,3 +106,19 @@
 .gp-dot{font-style:normal;margin-left:2px;opacity:.7}
 .gp-tsum{display:flex;flex-wrap:wrap;gap:4px 10px}
 @media (max-width:520px){.gp-tr .gp-lab{min-width:100%}}
+/* 12-07 cards: bullpen role zones, pinch-hit slots, later placeholder */
+.gp-pens{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px;min-width:0}
+.gp-zone{border:1px dashed var(--line,#ffffff20);border-radius:6px;padding:4px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.gp-zone.tgt{border-color:var(--warn)}
+.gp-zone.over{border-color:var(--good);background:color-mix(in srgb,var(--good) 12%,transparent)}
+.gp-zone.z-cl{grid-column:1/-1}
+.gp-zh{background:none;border:0;padding:0 2px;color:var(--muted);font:inherit;font-size:12px;font-weight:700;text-align:left;cursor:pointer}
+.gp-zh i{font-style:normal;font-weight:400}
+.gp-zone.z-cl .gp-zh{color:var(--bad)}.gp-zone.z-su .gp-zh{color:var(--good)}
+.gp-zl{display:flex;flex-direction:column;gap:3px;min-width:0}
+.gp-zl .gp-tok.pn{flex:none;width:100%}
+.gp-zl .gp-ab{display:inline-block;min-width:12px;color:var(--good)}
+.gp-phr .gp-lab{min-width:56px}
+.gp-tok.ph{height:36px}
+.gp-later{border:1px dashed var(--line,#ffffff20);border-radius:6px;padding:4px 8px;margin-top:4px;opacity:.75;cursor:not-allowed}
+@media (max-width:520px){.gp-pens{grid-template-columns:minmax(0,1fr)}}
