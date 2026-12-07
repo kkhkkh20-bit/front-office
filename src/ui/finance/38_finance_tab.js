@@ -26,11 +26,15 @@ function bspCards(home){ const r3=b3Of(G.user); if(!r3)return bspCardsOld(home);
    Wiring (drag, keys, open/close, apply) is in 41_guard_boot (b3Pop*). Positions are % of the pool from the bar's left edge */
 function b3BarData(){ const u=G.user, S=b3Split(u); if(!S)return null; const r=b3Of(u), A=b3Allow(u,r), L={p:Math.round(b3Left(u,'p')),s:Math.round(b3Left(u,'s')),o:Math.round(b3Left(u,'o'))};
   return Object.assign({},S,{A:{p:Math.round(A.p),s:Math.round(A.s),o:Math.round(A.o)},L}); }
-/* allowed share range of one handle given the other one's pending amount */
-function b3BarRange(d,k,p,o){ return k==='l'?[0,Math.max(0,d.pool-o)]:[d.oLo,Math.max(d.oLo,Math.min(d.oHi,d.pool-p))]; }
+/* allowed share range of one handle given the other one's pending amount. cafe 12-07: the 운영 handle is not stopped by the 연봉 handle (that left 운영 stuck when
+   영입 had nothing left or 연봉 took it all): it takes 영입 money first, then pushes the 연봉 handle (b3BarMove), up to the owner cap, as b3SplitFit allows */
+function b3BarRange(d,k,p,o){ return k==='l'?[0,Math.max(0,d.pool-o)]:[d.oLo,Math.max(d.oLo,Math.min(d.oHi,d.pool))]; }
+/* move handle k to the wanted share v: returns the pending split {p,o} inside the rule and the limit hit. Pure (drag and keys preview with it) */
+function b3BarMove(d,k,p,o,v){ v=Math.round(v); const [lo,hi]=b3BarRange(d,k,p,o), hit=v>=hi?k+'hi':v<=lo?k+'lo':null; v=clamp(v,lo,hi);
+  return k==='l'?{p:v,o,hit}:{p:Math.min(p,d.pool-v),o:v,hit}; }
 function b3BarState(d,p,o,hit){ const s=d.pool-p-o, D={p:p-d.p,s:s-d.s,o:o-d.o}, T=Math.max(1,d.pool), m=v=>v<0?'-'+money(-v):money(v), sg=v=>(v>0?'+':'-')+money(Math.abs(v)), pc=v=>Math.round(v/T*100);
-  const mo=d.mo+D.o, cap=d.free?'독립구단: 세 예산을 자유롭게 나눕니다':d.no?`신뢰 ${B3_MO_TR} 미만: 운영비 전용 불가`:`구단주 승인 한도 ${money(d.cap)} · 운영비로 돌림 ${money(Math.max(0,mo))}`;
-  const H={lhi:'영입 남은 돈을 다 옮김',llo:'연봉 남은 돈을 다 옮김',rhi:d.free?'운영 최대':d.no?'':o>=d.oHi&&d.oHi<d.pool-p?`구단주 승인 한도 ${money(d.cap)}`:'영입 남은 돈을 다 옮김',rlo:!d.free&&d.oLo>0?'운영비 → 영입은 돌린 만큼만':'운영비 남은 돈을 다 옮김'};
+  const mo=d.mo+D.o, cap=d.free?'독립구단: 세 예산을 자유롭게 나눕니다':d.no?`신뢰 ${B3_MO_TR} 미만: 운영비 전용 불가`:`구단주 승인 한도 ${money(d.cap)} · 운영비로 돌림 ${money(Math.max(0,mo))}`+(d.L.o<0&&!d.no?` · 운영 초과 ${money(-d.L.o)}부터 메움`:'');
+  const H={lhi:'영입 남은 돈을 다 옮김'+(o<d.oHi?' · 운영은 오른쪽 손잡이를 왼쪽으로':''),llo:'연봉 남은 돈을 다 옮김',rhi:d.free?'운영 최대':d.no?'':o>=d.oHi&&d.oHi<d.pool?`구단주 승인 한도 ${money(d.cap)}`:'연봉·영입 남은 돈을 다 옮김',rlo:!d.free&&d.oLo>0?'운영비 → 영입은 돌린 만큼만':'운영비 남은 돈을 다 옮김'};
   let hint=hit?H[hit]||'':''; if(hint&&cap.startsWith(hint))hint='';
   const chg=[['연봉','p'],['영입','s'],['운영','o']].filter(([,k])=>D[k]).map(([l,k])=>`${l} ${sg(D[k])}`).join(' · ')||'변경 없음';
   return {x1:p/T*100,x2:(p+s)/T*100,pp:pc(p),ps:pc(s),po:pc(o),a:{p:m(d.A.p+D.p),s:m(d.A.s+D.s),o:m(d.A.o+D.o)},l:{p:m(d.L.p+D.p),s:m(d.L.s+D.s),o:m(d.L.o+D.o)},hint,chg,cap,
