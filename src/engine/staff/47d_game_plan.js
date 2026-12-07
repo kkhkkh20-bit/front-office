@@ -120,6 +120,10 @@ function gpEvid(k,D,N,tid){ const m=gpMgr(tid); let e=0; const why=[];
       else why.push(`${GP_TAC[q][0]} ${GP_TAC[q][1][T[q]]}`); }
     if(n>=4){ e-=.05; why.unshift(`작전 ${n}개를 한꺼번에 바꿈`); } }
   return {e,why}; }
+/* players in a changed line who cannot play now (the manager plays someone else that day; the line itself stands) */
+const GP_DIS=.45;
+function gpFix(k,D,tid){ const bad=id=>{ const p=G.players[id]; if(!p||p.team!==tid)return null; if(!healthy(p))return p.name+'(부상)'; if(p.susp>G.day)return p.name+'(출장 정지)'; if(!p.isP&&(p.fat||0)>=85)return p.name+'(피로)'; return null; };
+  let ids=[]; if(k==='lnR'||k==='lnL')ids=(D[k]||[]).map(x=>x[0]); else if(k==='rot')ids=D.rot||[]; else if(k==='pen'&&D.pen)ids=[D.pen.cl,...(D.pen.su||[])].filter(x=>x!=null); return ids.map(bad).filter(Boolean); }
 /* submissions in the last n days (for churn) */
 function gpRecent(n){ return (Array.isArray(G.gpLog)?G.gpLog:[]).filter(x=>G.day-x.d<n&&x.d<=G.day).length; }
 /* odds for each changed line: [{k,l,p,why,back}] — back: the line goes back to the manager's own choice (always agreed, not stored) */
@@ -127,7 +131,7 @@ function gpOdds(D,tid=G.user){ const cur=gplDefault(tid), N=gpNat(tid), m=gpMgr(
   const churn=Math.min(.2,gpRecent(14)*.05), listen=typeof mplOn==='function'&&mplOn('listen')?.2:0;
   for(const k of GP_LINES){ if(gpSame(k,D,cur))continue; if(gpSame(k,D,N)||(k==='pc'&&!+D.pc)||(k==='late'&&!D.late)){ out.push({k,l:GP_LBL[k],p:1,why:['감독 본래 운영으로 돌아감'],back:true}); continue; }
     const ev=gpEvid(k,D,N,tid); const p=!m||m.interim?.9:clamp(.62+(gpRel(m)-60)/110-(gpEgo(m)-50)/90+ev.e-churn+listen,.05,.95);
-    out.push({k,l:GP_LBL[k],p:Math.round(p*100)/100,why:ev.why}); }
+    out.push({k,l:GP_LBL[k],p:Math.round(p*100)/100,why:ev.why,fix:gpFix(k,D,tid)}); }
   return out; }
 const gpNoWhy={lnR:'지금 라인업이 더 낫다고 봅니다',lnL:'좌투수 상대도 지금 짜임새로 가겠습니다',rot:'선발 순번은 지금대로 가겠습니다',pen:'불펜 역할은 지금이 맞습니다',pc:'투구 수는 그날 상황을 보고 정하겠습니다',late:'후반 계투는 상황을 보고 정하겠습니다',tac:'작전은 제 성향대로 가겠습니다'};
 /* submit: returns {res:'none'|'agree'|'partial'|'refuse'|'err', lines:[{k,l,ok,p,msg}], err:[]} */
@@ -135,16 +139,15 @@ function gpSubmit(D,tid=G.user){ if(G.unemp||tid!==G.user)return {res:'err',err:
   const chk=gpCheck(D,tid,gpChanged(D,tid)); if(chk.err.length)return {res:'err',err:chk.err,lines:[]};
   const odds=gpOdds(D,tid); if(!odds.length)return {res:'none',err:[],lines:[]};
   const prev=gpCur(tid), L=prev?JSON.parse(JSON.stringify(prev.L)):{}; const n=G.gpN=(G.gpN|0)+1; const lines=[]; let asked=0, acc=0, no=0;
-  for(const o of odds){ let ok=true; if(!o.back){ asked++; ok=withRng(rngHash('gp1206',G.year,G.day,m.id,o.k,n),R)<o.p; }
-    if(ok){ if(o.back)delete L[o.k]; else L[o.k]=o.k==='pen'?JSON.parse(JSON.stringify(D.pen)):o.k==='pc'?+D.pc:o.k==='late'?1:o.k==='tac'?tacFix(D.tac):JSON.parse(JSON.stringify(D[o.k])); if(!o.back)acc++; }
-    else no++;
-    lines.push({k:o.k,l:o.l,ok,p:o.p,msg:ok?(o.back?'제 방식대로 돌아가겠습니다.':'좋습니다. 그렇게 가 보겠습니다.'):`${gpNoWhy[o.k]}${o.why.length?` (${o.why.slice(0,2).join(', ')})`:''}.`}); }
+  let fixN=0; /* owner 12-07: a legal plan always goes through. The manager comments, a plan he disagrees with costs relationship, and players who cannot play (injury, fatigue, suspension) are replaced on the day by his pick */
+  for(const o of odds){ if(!o.back)asked++; if(o.back)delete L[o.k]; else L[o.k]=o.k==='pen'?JSON.parse(JSON.stringify(D.pen)):o.k==='pc'?+D.pc:o.k==='late'?1:o.k==='tac'?tacFix(D.tac):JSON.parse(JSON.stringify(D[o.k]));
+    const fx=o.back?[]:o.fix||[], dis=!o.back&&o.p<GP_DIS; if(fx.length)fixN++; if(dis)no++; else if(!o.back)acc++;
+    lines.push({k:o.k,l:o.l,ok:true,dis,fix:fx,p:o.p,msg:o.back?'제 방식대로 돌아가겠습니다.':fx.length?`그렇게 하겠습니다. 다만 ${fx.slice(0,3).join(', ')}은(는) 그날 제가 다른 선수로 정하겠습니다.`:dis?`${gpNoWhy[o.k]}${o.why.length?` (${o.why.slice(0,2).join(', ')})`:''}. 그래도 단장님 뜻대로 하겠습니다.`:'좋습니다. 그렇게 가 보겠습니다.'}); }
   const back=lines.some(x=>x.ok&&odds.find(o=>o.k===x.k).back);
-  if(prev&&!acc&&!back){} /* everything refused: the agreed plan (its review clock and any revision request) stays as it was */
-  else if(Object.keys(L).length){ const r=G.sea&&G.sea.rec&&G.sea.rec[tid]||{w:0,l:0}; G.gplan={tid,mid:m.id,d:G.day,y:G.year,L,ev:{d:G.day,w:r.w||0,l:r.l||0}}; } else delete G.gplan;
+  if(Object.keys(L).length){ const r=G.sea&&G.sea.rec&&G.sea.rec[tid]||{w:0,l:0}; G.gplan={tid,mid:m.id,d:G.day,y:G.year,L,ev:{d:G.day,w:r.w||0,l:r.l||0}}; } else delete G.gplan;
   if(asked){ const L0=Array.isArray(G.gpLog)?G.gpLog.filter(x=>G.day-x.d<60):[]; const churn=L0.some(x=>G.day-x.d<7); L0.push({d:G.day,n:asked,a:acc}); G.gpLog=L0;
     if(!m.interim){ m.rel=clamp((m.rel??60)-Math.min(2,no)-(churn?1:0),0,100); } gpPress(tid); }
-  const res=!asked?'agree':acc===asked?'agree':acc?'partial':'refuse';
+  const res=fixN?'modify':no?'note':'agree';
   return {res,err:[],lines,churn:asked&&gpRecent(7)>1}; }
 /* heavy meddling: four or more submissions in 30 days makes a story (once per 45 days); news() randomness stays off the main stream */
 function gpPress(tid){ if(gpRecent(30)<4)return; if(G.gpNews!=null&&G.day-G.gpNews<45)return; G.gpNews=G.day; const m=gpMgr(tid), nm=m?m.name+' 감독':'감독';
@@ -155,7 +158,7 @@ function gpClear(){ if(!G.gplan)return '이미 감독의 운영 계획대로입�
 function gpWeek(){ const g=G.gplan; if(!g)return; const tid=G.user, m=gpMgr(tid);
   if(G.unemp||g.tid!==tid||!m||m.id!==g.mid){ delete G.gplan; if(!G.unemp&&m&&g.tid===tid)gpMail(`새 감독과 경기 운영 계획`,`${m.name} 감독은 자기 운영 계획으로 시작합니다. 경기 운영 계획 화면에서 다시 맞춰 주십시오.`); return; }
   if(period()!=='season')return;
-  if(g.rev&&G.day-g.rev.d>=GP_REV_DAYS){ delete G.gplan; gpMail('경기 운영 계획을 감독 방식으로 되돌림',`${m.name} 감독: "수정 요청 뒤 ${GP_REV_DAYS}일이 지나 제 방식으로 돌아가겠습니다. 새 계획이 있으면 언제든 말씀해 주십시오."`); return; }
+  if(g.rev&&G.day-g.rev.d>=GP_REV_DAYS){ delete g.rev; if(!m.interim)m.rel=clamp((m.rel??60)-2,0,100); gpMail('경기 운영 계획 불만',`${m.name} 감독: "수정을 요청한 지 ${GP_REV_DAYS}일이 지났습니다. 계획대로 하겠지만 결과는 프런트가 책임지셔야 합니다." 관계 나빠짐.`); return; } /* owner 12-07: no veto, the plan stays */
   const r=G.sea&&G.sea.rec&&G.sea.rec[tid]; const ev=g.ev||(g.ev={d:g.d,w:0,l:0}); const why=[];
   if(r){ const w=(r.w||0)-ev.w, l=(r.l||0)-ev.l, n=w+l; if(n>=10){ const pct=w/n; if(pct>=.58){ if(!m.interim)m.rel=clamp((m.rel??60)+1,0,100); gpMail('경기 운영 계획 순항',`${m.name} 감독: "합의한 운영으로 ${w}승 ${l}패입니다. 잘 맞고 있습니다." 관계 조금 좋아짐.`); g.ev={d:G.day,w:r.w||0,l:r.l||0}; }
     else if(pct<=.38){ if(!m.interim)m.rel=clamp((m.rel??60)-1,0,100); why.push(`합의 뒤 ${w}승 ${l}패`); g.ev={d:G.day,w:r.w||0,l:r.l||0}; } else if(n>=20)g.ev={d:G.day,w:r.w||0,l:r.l||0}; } }
@@ -164,5 +167,5 @@ function gpWeek(){ const g=G.gplan; if(!g)return; const tid=G.user, m=gpMgr(tid)
   let lgE=4.6; try{ lgE=lgOf(G.year).era||4.6; }catch(e){}
   for(const id of (L.rot||[])){ const p=G.players[id]; const f=p&&spForm(p); if(f&&f.n>=3&&f.era>lgE+2)why.push(`${p.name} 최근 선발 부진(평균자책 ${f.era.toFixed(2)})`); }
   const slump=[...new Set([...(L.lnR||[]),...(L.lnL||[])].map(x=>x[0]))].map(id=>G.players[id]).filter(p=>p&&p.team===tid&&mgrForm(tid,p)<=-3.5); if(slump.length>=2)why.push(`${slump.slice(0,3).map(p=>p.name).join('·')} 타격 부진`);
-  if(why.length&&!g.rev){ g.rev={d:G.day,why:why.slice(0,3)}; gpMail('경기 운영 계획 수정 요청',`${m.name} 감독: "합의한 계획이 지금 잘 맞지 않습니다. ${why.slice(0,3).join(' / ')}. ${GP_REV_DAYS}일 안에 다시 맞추지 않으면 제 판단으로 운영하겠습니다." 계획에 없는 상황과 쓸 수 없는 선수는 이미 감독이 정합니다.`); } }
+  if(why.length&&!g.rev){ g.rev={d:G.day,why:why.slice(0,3)}; gpMail('경기 운영 계획 수정 요청',`${m.name} 감독: "합의한 계획이 지금 잘 맞지 않습니다. ${why.slice(0,3).join(' / ')}. ${GP_REV_DAYS}일 안에 다시 맞춰 주시면 좋겠습니다." 계획에 없는 상황과 쓸 수 없는 선수는 이미 감독이 정합니다.`); } }
 function gpMail(subj,body){ try{ withRng(rngHash('gp1206m',G.year,G.day,subj),()=>mail('감독실',subj,body,{kind:'감독',acts:[{l:'경기 운영 계획',a:'go',v:'roster:gplan'}]})); }catch(e){} }
