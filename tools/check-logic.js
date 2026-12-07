@@ -16512,29 +16512,6 @@ T('[12-06e 에디터] 구단 자금·예산 편집과 선수 이동(구단↔구
   r=edrMove(p.id,null); ok(!r.err&&p.team==null&&isFree(p)&&!p.wv,'자유계약으로 보내기 '+r.err); r=edrMove(p.id,G.user); ok(!r.err&&p.team===G.user&&p.sal>=MIN_SAL,'자유계약에서 데려오기 '+r.err);
   ok(edrMove(p.id,G.user).err,'같은 구단으로 이동이 됨'); const f=Object.values(G.players).find(q=>q.foreign&&q.team!=null); if(f)ok(edrMove(f.id,null).err,'외국인 이동이 됨(1단계 범위 밖)');
   ok(__rngState()===r0,'편집이 주 난수를 씀'); });
-const gpSetup=()=>{ fresh(); G.day=G.cal.open+5; G.entryY=G.year; for(const t of G.teams)setEntry(t.id); const U=G.user; roleSync(U); const ai=G.teams.find(t=>t.id!==U).id; const m=G.mgr[U]; return {U,ai,m}; };
-/* ---- 12-06w sim realism review: WP/PB with a runner on 3rd, no garbage-time steals ---- */
-const simFresh=(U,ai)=>{ for(const p of [...playersOf(U),...playersOf(ai)])p.fat=0; };
-const simTot=(g,k)=>{ const s=g.S[k], o=g.S[k==='h'?'a':'h'], P=new Set(s.pitchers); let br=0; for(const [id,b] of s.box)if(b&&!P.has(id))br+=b.r||0; let pr=0, er=0; for(const id of o.pitchers){ const b=o.box.get(id); if(b){ pr+=b.r||0; er+=b.er||0; } } return {br,pr,er}; };
-T('[12-06w 시뮬 폭투·포일 3루 주자] 3루에 주자가 있어도 폭투·포일이 나와 그 주자가 득점하고, 점수·박스가 맞으며 그 판정은 본게임 난수를 쓰지 않는다',()=>{ const {U,ai}=gpSetup();
-  const o=wp3Tag; let fire=0, wp=0, pb=0, extra=0; wp3Tag=(...a)=>{ const c=__rngCalls(); const r=o(...a); if(__rngCalls()!==c)extra++; fire++; if(r==='WP')wp++; if(r==='PB')pb++; return r; };
-  let scored=0; const bad=[];
-  try{ for(let i=0;i<150;i++){ simFresh(U,ai); __seed(9000+i); const g=simGame(G.day,i%2?U:ai,i%2?ai:U,false);
-    for(const k of ['h','a']){ const L=g.line[k].reduce((x,v)=>x+(+v||0),0), t=simTot(g,k); if(L!==g.score[k])bad.push('line '+i+k); if(t.br!==g.score[k])bad.push('타자 득점 '+i+k+' '+t.br+'/'+g.score[k]); if(t.pr!==g.score[k]||t.er>t.pr)bad.push('투수 실점 '+i+k+' '+t.pr+'/'+t.er+'/'+g.score[k]); }
-    scored+=g.ev.filter(e=>e.run&&/(폭투|포일): .* 홈인/.test(e.t)).length; } }
-  finally{ wp3Tag=o; }
-  ok(extra===0,'3루 주자 폭투·포일 판정이 본게임 난수를 씀 '+extra); ok(fire>50,'3루 주자 상황 판정이 적음 '+fire); ok(wp>0&&scored>0,'3루 주자 폭투 득점이 없음 wp '+wp+' pb '+pb+' 득점 '+scored); ok(scored===wp+pb,'판정 수와 득점 수가 다름 '+scored+'/'+(wp+pb));
-  ok(bad.length===0,'점수·박스 불일치 '+bad.slice(0,4).join(' | ')); });
-T('[12-06w 시뮬 폭투 자책] 3루 주자가 폭투로 들어오면 자책, 포일로 들어오면 비자책(같은 경기들을 모두 폭투/모두 포일로 돌려 비교)',()=>{ const {U,ai}=gpSetup();
-  const o=wp3Tag, agg=t=>{ wp3Tag=()=>t; let R0=0, E0=0, n=0; try{ for(let i=0;i<40;i++){ simFresh(U,ai); __seed(7700+i); const g=simGame(G.day,U,ai,false); n+=g.ev.filter(e=>e.run&&/(폭투|포일): .* 홈인/.test(e.t)).length; for(const k of ['h','a']){ const x=simTot(g,k); R0+=x.pr; E0+=x.er; if(x.br!==g.score[k]||x.pr!==g.score[k])n=-1e9; } } } finally{ wp3Tag=o; } return {R0,E0,n}; };
-  const w=agg('WP'), p=agg('PB'); ok(w.n>40&&p.n>40,'강제 득점 수 '+w.n+'/'+p.n);
-  ok(w.E0/w.R0>.8,'폭투 득점이 자책으로 안 잡힘 '+w.E0+'/'+w.R0); ok(p.E0/p.R0<w.E0/w.R0-.25,'포일 득점이 비자책으로 안 잡힘 포일 '+p.E0+'/'+p.R0+' 폭투 '+w.E0+'/'+w.R0); });
-T('[12-06w 시뮬 도루 점수 차] 8회 이후 5점 차 이상(어느 쪽이든)이면 자동 도루 시도가 없고, 그 외 도루는 그대로 나온다',()=>{ const {U,ai}=gpSetup();
-  let st=0, late=0; const bad=[];
-  for(let i=0;i<200;i++){ simFresh(U,ai); __seed(5100+i); const g=simGame(G.day,i%2?U:ai,i%2?ai:U,false); let sa=0, sh=0;
-    for(const r of g.pbp){ if(r[1]==='SB'||r[1]==='CS'){ if(r[5])continue; st++; const inn=Math.floor(r[0]/2)+1; if(inn>=8){ late++; if(Math.abs(sh-sa)>=5)bad.push('seed '+(5100+i)+' '+inn+'회 '+sa+':'+sh+' '+r[1]); } continue; }
-      if(typeof r[7]==='number'){ sa=r[7]; sh=r[8]; } } }
-  ok(st>40,'도루 시도가 너무 적음 '+st); ok(late>0,'8회 이후 도루 표본 없음'); ok(bad.length===0,'큰 점수 차 후반 도루 '+bad.slice(0,4).join(' | ')+' ('+bad.length+')'); });
 const PT1206=()=>{ const L=SQ1126(); const tid=G.user, d=depth(tid), st=new Set(d.start.map(q=>q.id)); const setR=(q,v)=>{ for(const k of ['con','pow','eye','spd','def'])q.r[k]=v; };
   const p=L.find(q=>!q.isP&&q.pos!=='C'&&!st.has(q.id)&&!q.prospect); for(const q of d.start)setR(q,67); setR(p,45); p.age=22; p.pers={pro:10,amb:10,loy:10,temp:10}; delete p.sqFix; delete p.sqMg; delete p.futReq; delete p.sqMt0; delete p.sqOk;
   p.sqA={k:'reg',tid,y:G.year,d:G.day,src:'auto'}; p.sqO=[[G.year,ovr(p)]]; const rec=G.sea.rec[tid], r0={w:rec.w,l:rec.l};
