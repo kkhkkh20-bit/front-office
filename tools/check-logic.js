@@ -17114,6 +17114,20 @@ T('[12-08 자동 진행] 장기 진행은 경기 결과와 일반 소식에서 �
   const d=G.day; advance('date',{target:d+12,essential:true});
   ok(G.day===d&&blocker(),'필수 차단을 무시했다');
 });
+T('[12-08 드래프트 자동 지명] 남은 라운드는 기존 자동 지명과 같은 선수를 뽑는다',()=>{
+  fresh(); startDraft();
+  const expected=JSON.stringify(G), picks=[];
+  advanceDraft(false);
+  picks.push(...G.draft.picks.map(p=>p.pid));
+  G=JSON.parse(expected);
+  draftRestSet('auto');
+  while(!G.draft.done){
+    const old=G.draft.cur, r=amStep();
+    if(r==='user')draftRestPick();
+    ok(G.draft.done||G.draft.cur>old,'지명 진행이 멈췄다');
+  }
+  ok(JSON.stringify(G.draft.picks.map(p=>p.pid))===JSON.stringify(picks),'기존 자동 지명과 다르다');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
