@@ -17103,6 +17103,25 @@ T('[12-08 경기 운영 검수] the setup arm covering an absent closer stays av
   gpSideApply(s,{},G.day,false);
   ok(s.pen[0]===actingCloser&&gpLatePick(s,7,pen)===setup&&gpLatePick(s,9,pen)===actingCloser,'acting closer was assigned to the seventh');
 });
+
+T('[12-08e 겨울 시상] 기록 투표와 지연 시상 일정',()=>{
+  fresh(); const rows=[{id:1,war:2},{id:2,war:3}], voters=[41,42,43];
+  let calls=0; const old=FO_RNG; FO_RNG=()=>{calls++;return .5;};
+  try{
+    const a=winterBallot(rows,2026,'union',voters,x=>x.war);
+    const b=winterBallot(rows,2026,'union',voters,x=>x.war);
+    ok(a.id===2&&a.votes===3&&JSON.stringify(a)===JSON.stringify(b)&&calls===0,'투표와 격리 난수');
+    const y=G.year, day=dnum(y,12,20), A={y,days:{mvp:day,gg:day+3}};
+    winterAwardsPrepare(A,[],[],{});
+    ok(A.winter.length===6&&A.winter.every((e,i)=>e.day===day+i)&&A.days.gg===day+6,'결산이 밀려도 시상 순서');
+  }finally{FO_RNG=old;}
+});
+T('[12-08e 겨울 시상] 사용자·AI 수상 기록과 기분 동등 적용',()=>{
+  fresh(); const y=G.year, a=playersOf(G.user)[0], b=playersOf((G.user+1)%G.teams.length)[0];
+  a.mor=b.mor=60;
+  for(const p of [a,b])for(let i=0;i<2;i++)winterAwardRecord(y,{id:p.id,t:p.team,label:'은퇴선수의 날 선수상'});
+  ok(a.mor===62&&b.mor===62&&[a,b].every(p=>p.aw.filter(x=>x===y+' 은퇴선수의 날 선수상').length===1),'동일 보상, 중복 방지');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
