@@ -46,8 +46,12 @@ function agcFit(e,tid,need,link){
   const ask=ovqRosterQuote(e);
   const p={id:e.i,name:e.n,isP:!!e.P,foreign:need.kind,ask};
   if(foreignCheck(tid,p))return null;
-  const room=b3Left(tid,'p');
-  if(Number.isFinite(room)&&room<ask*(period()==='season'?remainFrac(tid):1))return null;
+  const room=b3Left(tid,'p'), inSeason=period()==='season';
+  if(Number.isFinite(room)){
+    const reserve=inSeason?0:(G.lgFor?.[G.year-1]||fMaxYB(tid)*fNewCap()+asiaCap());
+    const commits=sum(fStayOf(tid).map(x=>fCommit(x)))+fDeadOf(tid,sponSeason());
+    if(Math.max(0,room)+Math.max(0,reserve-commits)<ask*(inSeason?remainFrac(tid):1))return null;
+  }
   return {e,will,ask,score:will-ask/800,why:(e.fa||e.ct?.y<=0?'FA':'원 구단 이적 동의')+' · '+(need.kind==='아시아'?'아시아쿼터':e.P?'투수 자리':'타자 자리')+' · 예상 '+money(ask)};
 }
 /* 소개: 아직 소개하지 않은 고객 중 해시 순서로 n명(같은 날 같은 결과) */

@@ -126,15 +126,23 @@ function facStateMigrate(){
 }
 function facAgeStore(t){ const mine=t.id===G.user; const it=mine?(G.fac&&G.fac.it):(t.fi&&t.fi.it); if(!it)return null; const box=mine?G.fac:t.fi; const A=box.age=box.age||{};
   for(const k of FACK){ const lv=it[k]||0; if(!A[k]){const fallback=G.year-ri(0,6),d=facAgeAnchor(t.id,box,k,lv);A[k]=d==null?{lv,y:fallback}:{lv,y:dobj(d).y,d,why:'build'};}else if(A[k].lv!==lv){const d=facAgeAnchor(t.id,box,k,lv);A[k]=d==null?{lv,y:G.year}:{lv,y:dobj(d).y,d,why:'build'};} }
-  if(!WORLD_BUILD&&it.hq&&A.hq?.lv!==it.hq){
-    const d=facAgeAnchor(t.id,box,'hq',it.hq);
-    A.hq={lv:it.hq,y:d==null?G.year:dobj(d).y};
-  }
+  if(!WORLD_BUILD&&it.hq)A.hq=facHqAge(t.id,box);
   return {it,A,bld:box.bld||{},mine}; }
-function facAgeOf(tid,k){ const t=team(tid); const S=t&&facAgeStore(t); return S&&S.A[k]?Math.max(0,G.year-S.A[k].y):0; } /* 지원 시설(FACX)은 연식이 없다 */
+function facHqAge(tid,box){
+  const lv=box?.it?.hq||0;
+  if(!lv)return null;
+  const age=box.age?.hq;
+  if(age?.lv===lv)return age;
+  const d=facAgeAnchor(tid,box,'hq',lv);
+  return {lv,y:d==null?G.year:dobj(d).y};
+}
+function facAgeOf(tid,k){
+  if(k==='hq'){ const a=facHqAge(tid,facAgeBox(tid)); return a?Math.max(0,G.year-a.y):0; } const t=team(tid); const S=t&&facAgeStore(t); return S&&S.A[k]?Math.max(0,G.year-S.A[k].y):0; } /* 지원 시설(FACX)은 연식이 없다 */
 function facRefurbCost(k,tid=G.user){ const F=FACI[k],S=facAgeBox(tid),lv=S?.it?.[k]||0; return F?Math.round(F.c[Math.min(lv,F.c.length-1)]*FAC_AGE.fix*ecoIdx()/10)*10:0; }
 function facRefurbCommit(t,S,k,c){const box=facAgeBox(t.id),id=k+':'+G.day+':'+S.it[k];if((box.refurbs||[]).some(r=>r.id===id))return false;const undo=settlementUndo();try{const me=t.id===ME(),paid=ledgerPay(t.id,'facB',c,{me});S.A[k]={lv:S.it[k],y:G.year,d:G.day,why:'refurb'};const h={id,tid:t.id,d:G.day,y:G.year,fy:fyNow(),k,lv:S.it[k],c,paid,sup:c-paid,account:me?'facB':'cash',bookEp:G.spEp||0};(box.refurbs=box.refurbs||[]).push(h);if(box.refurbs.length>80)box.refurbs.shift();clubFacilityHistory('fac',t.id,FACI[k].l,'보수',{lv:S.it[k],c,costLabel:'보수비',source:'facility:fac:보수:'+id});if(me){addLog(`${FACI[k].l} 보수 공사(${money(c)}). 연식을 새로 셉니다.`);Object.assign(G.log[0],{tid:t.id,facRefurb:id,paid});}return true;}catch(e){undo();worldReset();_chronGame=null;_chronIds=null;_chronSources=null;throw e;}}
-function facRefurb(k){ if(G.unemp)return '맡은 구단이 없습니다.'; const S=facAgeStore(team(G.user)); if(!S||!FACI[k])return '없는 시설입니다.'; if((S.it[k]||0)<(k==='hq'?1:2)||!S.A[k])return '보수할 시설이 없습니다.'; if(S.bld[k])return '공사 중입니다.';
+function facRefurb(k){ if(G.unemp)return '맡은 구단이 없습니다.'; const box=G.fac, a=k==='hq'?facHqAge(G.user,box):null;
+  if(a)(box.age=box.age||{}).hq=a;
+  const S=k==='hq'?(a?{it:box.it,A:box.age,bld:box.bld||{}}:null):facAgeStore(team(G.user)); if(!S||!FACI[k])return '없는 시설입니다.'; if((S.it[k]||0)<(k==='hq'?1:2)||!S.A[k])return '보수할 시설이 없습니다.'; if(S.bld[k])return '공사 중입니다.';
   const id=k+':'+G.day+':'+S.it[k];if((G.fac.refurbs||[]).some(r=>r.id===id))return '오늘 이 시설의 보수 공사를 이미 마쳤습니다.';const c=facRefurbCost(k); if(spendable(G.user)<c)return `자금이 부족합니다(${capexTxt()}). 보수비 ${money(c)}이 필요합니다.`;facRefurbCommit(team(G.user),S,k,c);return ''; }
 function facAgeYear(){ for(const t of G.teams){ const S=facAgeStore(t); if(!S)continue;
   for(const k of [...FACK,...(S.A.hq&&!WORLD_BUILD?['hq']:[])]){ const lv=S.it[k]||0; if(lv<(k==='hq'?1:3)||S.bld[k])continue; const age=G.year-S.A[k].y;
