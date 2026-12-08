@@ -21,12 +21,13 @@ function cosmSync(M){ if(!M||!M.size)return 0; let n=0;
   const seen=new Set(), ID=['id','pid','fid','ob'];
   const fix=o=>{ for(const k of ID){ const v=o[k]; if(v==null||typeof v==='object')continue; const m=M.get(String(v)); if(!m)continue; if(o.name===m.from){ o.name=m.to; n++; } if(o.nm===m.from){ o.nm=m.to; n++; } } };
   const walk=(o,d)=>{ if(!o||typeof o!=='object'||d>14||seen.has(o))return; seen.add(o); if(Array.isArray(o)){ for(const x of o)if(x&&typeof x==='object')walk(x,d+1); return; } fix(o); for(const k in o){ const x=o[k]; if(x&&typeof x==='object')walk(x,d+1); } };
-  for(const k in G){ if(k==='players'||k==='cimg'||k==='cimgO')continue; walk(G[k],0); }
+  // Patch keys identify the original player, even after the current name changes.
+  for(const k in G){ if(['players','cimg','cimgO','patchEdits','patchImages'].includes(k))continue; walk(G[k],0); }
   return n; }
 /* 여러 명 이름 한꺼번에(한 번만 훑는다). L: [{id,name}] → {n, errs:[문장]} */
 function cosmRenameMany(L){ const M=new Map(), errs=[]; let n=0;
   for(const x of L||[]){ const t=cosmTarget(x.id); if(!t){ errs.push(`${x.id}: 선수를 찾을 수 없습니다.`); continue; } const e=cosmNameErr(x.name); if(e){ errs.push(`${t.o.name}: ${e}`); continue; }
-    const nm=cosmNameClean(x.name), o=t.o, old=o.name; if(nm===old)continue; o.name=nm; (o.renamed=o.renamed||[]).push({y:G.year,from:old}); if(o.renamed.length>5)o.renamed.shift(); n++;
+    const nm=cosmNameClean(x.name), o=t.o, old=o.name; if(nm===old)continue; if(!t.arch&&!WORLD_BUILD)patchRecord('players',patchPlayerKey(o),{name:nm}); o.name=nm; (o.renamed=o.renamed||[]).push({y:G.year,from:old}); if(o.renamed.length>5)o.renamed.shift(); n++;
     const k=String(o.id), m=M.get(k); M.set(k,{from:m?m.from:old,to:nm}); }
   if(M.size){ const M2=new Map(); for(const [k,v] of M)M2.set(k,v); cosmSync(M2); }
   return {n,errs}; }

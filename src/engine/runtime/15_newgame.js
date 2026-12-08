@@ -212,7 +212,7 @@ function newGame(userTid,o){ buildWorld(); if(o&&o.real)realStartApply(); if(o&&
    (the new-game preset is applied before anything is written). No RNG. */
 function tnOldNote(t,n){ if(!t||typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD)return; const nf=tfull(n), nk=tnick(n), of=tfull(t), ok=tnick(t); if(of===nf&&ok===nk)return;
   if(of===nf)return; const O=(G.tnOld=G.tnOld||{}), L=(O[t.id]=O[t.id]||[]); if(!L.includes(of))L.push(of); if(L.length>8)L.splice(0,L.length-8); } /* full names only: a short nick can be a common word (Codex 12-06 #5) */
-function applyTeamNames(L){ if(!G||!G.teams||!Array.isArray(L))return '바꿀 구단이 없습니다.'; const next=G.teams.map(t=>({id:t.id,city:t.city,nick:t.nick,disp:t.disp||'',abbr:t.abbr||''}));
+function applyTeamNames(L){ if(!G||!G.teams||!Array.isArray(L))return '바꿀 구단이 없습니다.'; const next=G.teams.map(t=>({id:t.id,city:t.city,nick:t.nick,disp:t.disp||'',abbr:t.abbr||'',patchIdentity:t.patchIdentity}));
   const bad=v=>/[<>&"'`]/.test(v);
   for(const x of L){ const n=next.find(t=>t.id===+x.id); if(!n)continue; const c=String(x.city??'').trim(), k=String(x.nick??'').trim();
     void c; if(!k)return '별칭을 적어 주세요.'; if(k.length>10)return '별칭은 10자까지입니다.'; if(bad(k))return '이름에 쓸 수 없는 기호가 있습니다.'; n.nick=k; /* 연고지는 바꿀 수 없다(지역·시장 규모·연고 선수와 묶여 있다) */

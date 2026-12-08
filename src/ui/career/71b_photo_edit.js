@@ -18,7 +18,7 @@ function phClose(){ const d=document.getElementById('phdlg'); if(d)d.remove(); c
 function phBackFocus(b,q,only){ try{ const a=document.activeElement; if(only&&a&&a!==document.body&&a.isConnected)return; let t=b&&b.isConnected?b:null; if(!t&&q)t=[...document.querySelectorAll('[data-a]')].find(x=>x.dataset.a===q.a&&(x.dataset.v||'')===q.v&&x.offsetParent!==null); if(t)t.focus({preventScroll:true}); }catch(e){} }
 /* 지금 화면에 보이는 그 사람 사진(연필 버튼 옆 사진) */
 function phCurSrc(k){ const b=[...document.querySelectorAll('#app .ph-pen,#sheet .ph-pen')].find(x=>x.dataset.v===k), im=b&&b.parentElement&&b.parentElement.querySelector('img'); return (G.cimg&&G.cimg[k])||(im&&im.getAttribute('src'))||''; }
-function phMenuHtml(k){ const cur=phCurSrc(k), own=!!(G.cimg&&G.cimg[k]), orig=!!(G.cimgO&&G.cimgO[k]&&own), tpl=phTplHtml(k);
+function phMenuHtml(k){ const cur=phCurSrc(k), own=!!(G.cimg?.[k]||patchImage(k)), orig=!!(G.cimgO&&G.cimgO[k]&&own), tpl=phTplHtml(k);
   return `<div class="ph-box" tabindex="-1" role="dialog" aria-modal="true" aria-label="사진 바꾸기"><div class="ph-head"><b>사진 바꾸기</b><button type="button" class="x" data-a="phClose" aria-label="닫기">×</button></div>
     <div class="ph-cur">${cur?`<img class="av big" src="${cur}" alt="">`:'<span class="av big ini">?</span>'}<p class="small muted">${own?'갤러리에서 넣은 사진입니다.':'기본 사진입니다.'} 고른 사진은 이 기기 저장에만 넣습니다.</p></div>
     <div class="ph-acts"><button type="button" class="btn primary" data-a="phPick">갤러리에서 고르기</button><input type="file" accept="image/*" data-cimg="${esc(k)}" hidden tabindex="-1" aria-hidden="true">${orig?`<button type="button" class="btn" data-a="phRecrop" data-v="${esc(k)}">자르기 다시</button>`:''}${own?`<button type="button" class="btn" data-a="cimgDel" data-v="${esc(k)}">원래대로</button>`:''}</div>
@@ -89,7 +89,7 @@ function phDraw(){ const c=PH.c; if(!c||c.raf)return; c.raf=requestAnimationFram
 /* 적용: 원본(작업본 말고)에서 같은 자리를 384px로. 크게 줄일 때는 반씩 줄인다(imgDown) */
 function phApply(){ const c=PH.c; if(!c)return; try{ const O=IMG_OUT, out=document.createElement('canvas'); out.width=out.height=O; const g=out.getContext('2d'); g.imageSmoothingQuality='high'; g.fillStyle='#0d1217'; g.fillRect(0,0,O,O);
     const k=O/c.V, dw=c.w*c.s*k, dh=c.h*c.s*k, d=imgDown(c.im,0,0,c.W0,c.H0,Math.max(dw,dh)); g.drawImage(d.src,d.x,d.y,d.w,d.h,c.x*k,c.y*k,dw,dh); const u=imgEnc(out), to=c.to;
-    if(to.k){ (G.cimg=G.cimg||{})[to.k]=u; if(c.keep){ const M=G.cimgO=G.cimgO||{}; delete M[to.k]; M[to.k]=c.keep; const ks=Object.keys(M); for(const x of ks.slice(0,Math.max(0,ks.length-PH_KEEP_N)))delete M[x]; } else if(to.keep!==false&&G.cimgO)delete G.cimgO[to.k]; save(); }
+    if(to.k){ patchImageSet(to.k,null); (G.cimg=G.cimg||{})[to.k]=u; if(c.keep){ const M=G.cimgO=G.cimgO||{}; delete M[to.k]; M[to.k]=c.keep; const ks=Object.keys(M); for(const x of ks.slice(0,Math.max(0,ks.length-PH_KEEP_N)))delete M[x]; } else if(to.keep!==false&&G.cimgO)delete G.cimgO[to.k]; save(); }
     else if(to.me){ if(G&&G.gmP){ G.gmP.img=u; save(); } } else if(to.gp){ const gp=gpSync(); gp.img=u; }
     phClose(); render(); try{ renderSheet(); }catch(err){} if(!to.gp)toast('사진을 바꿨습니다.'); }catch(err){ phClose(); toast('사진을 읽지 못했습니다.'); } }
 /* 파일을 고르면 자르기로: 소식함·인물·선수 사진(data-cimg), 단장 프로필(data-meimg), 새 단장 만들기(data-gpimg) */

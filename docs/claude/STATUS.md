@@ -1,6 +1,8 @@
 ﻿# Status
 
-Updated 2026-12-08 (batch 2).
+Updated 2026-12-08.
+
+User patch files: see `PATCH-1208.md` and `PATCH-FILE-GUIDE.md` on branch `cx-patch-1208`.
 
 ## Batch 2
 

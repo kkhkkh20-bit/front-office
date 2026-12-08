@@ -31,7 +31,40 @@ const EXL_CLUB=[
   ['parent','모기업','확인용.']
 ];
 const EXL_STAT=['이름','구단','연도','리그','역할','경기','타석','아웃','안타','홈런','타점','실점','자책점','삼진'];
-const EXL_STAFF=['이름','구단','보직'];
+function exlStaffColumns(){
+  const labels={...PATCH_STAFF.mgr,...PATCH_STAFF.scout,
+    ...Object.fromEntries(Object.entries(CAB).map(([key,label])=>['coach.'+key,label]))};
+  return [
+    ['id','id','스태프 식별 번호. 유지하세요.'],
+    ['name','이름','12자 이내.'],
+    ['club','구단','구단명 또는 약칭. 확인용.'],
+    ['role','보직','감독·코치·스카우트 등의 보직. 확인용.'],
+    ['face','얼굴 번호','0~39. 빈칸이면 기존 얼굴을 유지합니다.'],
+    ...Object.entries(labels).map(([k,v])=>[k,v,'해당 보직의 값만 고칩니다. 나이 25~80, 스카우트 등급 1~5·평가 보정 -20~20, 그 외 0~100.'])
+  ];
+}
+function exlStaffCells(row){
+  const {p,kind,role,club}=row;
+  const cells={id:p.id,name:p.name,club:tfull(club),role,face:p.patchFace};
+  for(const k of Object.keys(PATCH_STAFF[kind]))cells[k]=patchStaffValue(row,k);
+  if(kind==='coach')for(const [k,v] of Object.entries(cAb(p)))cells['coach.'+k]=v;
+  return cells;
+}
+function exlStaffEdit(row,values,old,clubs){
+  if(values.role!=null&&values.role!==old.role)return '보직은 확인용입니다.';
+  if(values.club!=null&&values.club!==old.club&&clubs.get(values.club)!==row.club)return '구단은 확인용입니다.';
+  const v={abilities:{}};
+  if(values.name!=null)v.name=values.name;
+  if(values.face!=null&&values.face!==exlText(old.face))v.face=+values.face;
+  for(const [k,n] of Object.entries(values)){
+    if(['id','name','club','role','face'].includes(k)||n===exlText(old[k]))continue;
+    const key=k.startsWith('coach.')?k.slice(6):k;
+    if(k.startsWith('coach.')?row.kind!=='coach':!Object.hasOwn(PATCH_STAFF[row.kind],key))
+      return '해당 보직의 능력이 아닙니다.';
+    v.abilities[key]=n;
+  }
+  return patchStaffEdit(row,v).err||'';
+}
 const exlHead=cols=>cols.map(c=>c[1]);
 const exlText=v=>String(v??'').trim();
 const exlTeamName=id=>id==null?'소속 없음':tfull(id);
@@ -82,22 +115,17 @@ function exlWorkbook(template=false,playersOnly=false){
           stats.push([p.name,exlTeamName(h.t),h.y2?h.y+'~'+h.y2:h.y,h.lvl,q.isP?'투수':'타자',h.g,h.pa,h.outs,h.h,h.hr,h.rbi,q.isP?h.r:'',h.er,h.so]);
         }
       }
-      for(const t of G.teams){
-        const add=(p,role)=>{if(p?.name)staff.push([p.name,tfull(t),role]);};
-        add(t.gm,'단장');
-        add(G.mgr?.[t.id],'감독');
-        for(const [role,p] of Object.entries(G.coach?.[t.id]||{}))add(p,CROLE[role]?.l||role);
-        for(const p of G.scouts||[])if(p.club===t.id)add(p,'스카우트');
-      }
+      staff.push(...patchStaffRows().map(exlStaffCells));
     }
+    const staffCols=exlStaffColumns();
     return {'구단':[exlHead(EXL_CLUB),...clubs.map(t=>exlRow(EXL_CLUB,t))],'선수':sheets['선수'],
       '기록':[EXL_STAT,...(template?[[sample.name,sample.team,2025,'1군','타자',75,250,'',67,7,36,'','',41]]:stats)],
-      '스태프':[EXL_STAFF,...(template?[['유새봄',sample.team,'감독']]:staff)],
+      '스태프':[exlHead(staffCols),...(template?[exlRow(staffCols,{name:'유새봄',club:sample.team,role:'감독',age:49,tac:57})]:staff.map(p=>exlRow(staffCols,p)))],
       '설명':[['시트','열','설명'],
         ...EXL_CLUB.map(([,label,help])=>['구단',label,help]),
         ...EXL_PLAY.map(([,label,help])=>['선수',label,help]),
         ...EXL_STAT.map(label=>['기록',label,'연도별 1군·퓨처스 기록. 확인용.']),
-        ...EXL_STAFF.map(label=>['스태프',label,'현재 구단 스태프. 확인용.']),
+        ...staffCols.map(([,label,help])=>['스태프',label,help]),
         ['공통','빈칸','기존 값을 유지합니다. 양식의 가상 예시 행은 기존 선수나 구단을 추가하지 않습니다.'],
         ['공통','식별','id 열이 없으면 선수는 이름·구단·생년월일이 모두 일치해야 합니다.']]
     };
@@ -314,9 +342,13 @@ function exlPreview(sheets){
         return cells;
       },(id,v,old)=>exlPlayerEdit(id,v,old,clubs),(v,old)=>
         (v.team!=null&&v.team!==old.team)||(v.no!=null&&v.no!==exlText(old.no)));
+    const staffById=new Map(patchStaffRows().map(row=>[row.p.id,row]));
+    run('스태프',exlStaffColumns(),({values:v,hasId})=>hasId?v.id:patchStaffRows().find(row=>row.p.name===v.name&&row.club===clubIds.get(v.club)&&row.role===v.role)?.p.id,
+      id=>staffById.has(id)?exlStaffCells(staffById.get(id)):null,
+      (id,v,old)=>exlStaffEdit(staffById.get(id),v,old,clubs),()=>false);
     for(const name of Object.keys(sheets)){
-      if(name==='기록'||name==='스태프')result.notes.push(`‘${name}’ 시트는 확인용입니다.`);
-      else if(!['구단','선수','설명'].includes(name))result.notes.push(`‘${name}’ 시트는 건너뜁니다.`);
+      if(name==='기록')result.notes.push(`‘${name}’ 시트는 확인용입니다.`);
+      else if(!['구단','선수','스태프','설명'].includes(name))result.notes.push(`‘${name}’ 시트는 건너뜁니다.`);
     }
     result.payroll=exlPayroll().map((t,i)=>({...t,before:originalPayroll[i].all}));
     result.delta=result.rows.some(row=>row.changes.length)?exlDelta(base,G):[];
