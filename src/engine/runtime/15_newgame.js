@@ -72,7 +72,56 @@ function buildWorld0(opts){ const lite=!!(opts&&opts.lite); /* lite: 지난 시�
   try{ G.preview=worldPreview(); }catch(e){ G.preview=null; }
 }
 /* 시작 자금은 시장 크기대로: 큰 구단 약 60억, 작은 구단 약 26억, 독립 구단 약 20억(사용자 11-08: 쉬운 구단·어려운 구단) */
-function mktCash(tid){ const d=TEAM_DEF[tid]||{}; return Math.round(4000*Math.pow(d.indie?.7:d.market||1,2)/10)*10; }
+/* A fresh world has complete rosters and history. Move those existing records together. */
+function newGameShuffle(seed=G.players[1]?.name){
+  const ids=G.teams.map(t=>t.id);
+  const permute=()=>{
+    const out=ids.slice();
+    for(let i=out.length-1;i>0;i--){ const j=ri(0,i); [out[i],out[j]]=[out[j],out[i]]; }
+    if(out.every((id,i)=>id===ids[i]))out.push(out.shift());
+    return out;
+  };
+  const [rosters,markets]=withRng(rngHash('newgame-shuffle',seed),()=>[permute(),permute()]);
+  const remap=new Map(ids.map((id,i)=>[id,rosters[i]]));
+  const marketValues=G.teams.map(t=>t.market);
+  if(marketValues.every((value,i)=>value===marketValues[markets[i]]))markets.push(markets.shift());
+  for(const t of G.teams){
+    const old=mktCash(t.id,t);
+    t.market=marketValues[markets[t.id]];
+    t.cash+=mktCash(t.id,t)-old;
+  }
+  for(const p of Object.values(G.players)){
+    if(remap.has(p.team))p.team=remap.get(p.team);
+    if(remap.has(p.ctT))p.ctT=remap.get(p.ctT);
+    if(remap.has(p.fr?.tid))p.fr.tid=remap.get(p.fr.tid);
+    for(const h of p.hist||[])if(remap.has(h.t))h.t=remap.get(h.t);
+    for(const h of p.tLog||[])if(remap.has(h.t))h.t=remap.get(h.t);
+  }
+  for(const h of G.history)for(const row of h.order)row.tid=remap.get(row.tid);
+  G.proj=G.proj.map(id=>remap.get(id));
+  G.lineup={};
+  G.newGameShuffled=true;
+  const names=_nmSet, day=_nmDay;
+  worldReset(); _nmSet=names; _nmDay=day;
+  const rates=G.teams.map(t=>teamRating(t.id)), mean=avg(rates);
+  for(const t of G.teams)t.expW=clamp(.5+(rates[t.id]-mean)*.03,.36,.64);
+  updateModes();
+}
+function newGameShufflePreview(world){
+  const previous=G;
+  try{
+    G=JSON.parse(JSON.stringify(world));
+    if(G.realSw)realSwApply(G.realSw);
+    const old=G.previewTake||G.preview;
+    newGameShuffle();
+    return worldPreview().map(x=>{
+      const prior=old.find(row=>row.tid===x.tid);
+      const t=team(x.tid);
+      return {...x,market:t.market,cash:mktCash(t.id,t),room:prior?.room==null?null:prior.room+prior.pay-x.pay};
+    });
+  }finally{ G=previous; }
+}
+function mktCash(tid,d=TEAM_DEF[tid]||{}){ return Math.round(4000*Math.pow(d.indie?.7:d.market||1,2)/10)*10; }
 /* 새 게임 구단 고르기용 리그: buildWorld + 창단 지명 순서 + 구단별 취임 첫날 예산(재정 압박·창단 자금). 예전 화면 쪽 ensureWorld와 같은 순서·같은 계산이다.
    화면은 이 함수를 Worker에서 돌려(01_layout.js worldWorker) 리그를 만드는 동안에도 버튼이 눌린다(구단주 11-21). G는 원래대로 돌려 놓고 만든 세계를 돌려준다. tick(0~1): 진행률 */
 function worldForPick(tick){ const G0=G; try{ buildWorld({tick:tick?f=>tick(f*.85):null}); const W=G; try{ W.fdOrd=fdOrder(); }catch(e){} /* 창단 드래프트 순서는 구단을 고르기 전에 한 번 정해 두고(구단 카드와 실제가 같고 겹치지 않게) 시작 때 그대로 쓴다 */
@@ -106,10 +155,10 @@ function realStartApply(){ if(!realOk())return []; const T=realTarget(), sw=[], 
 function realPin(){ const T=realTarget(), a=T[0], z=T[T.length-1]; G.proj=[a,...G.proj.filter(t=>t!==a&&t!==z),z]; } /* the champion and the real last place hold the ends of the projected order; noise only reorders the middle */
 /* the same rebalance from the list the pick screen computed (same world, so the same result without recomputing) */
 function realSwApply(sw){ if(!realOk()||!Array.isArray(sw))return; for(const [a,b] of sw){ const p=G.players[a], q=G.players[b]; if(p&&q)swapPair(p,q); } const ns=_nmSet, nd=_nmDay; worldReset(); _nmSet=ns; _nmDay=nd; projRecalc(REAL_NZ); realPin(); G.realPrev={y:REAL_PREV.y,n:sw.length}; }
-function claimTeam(userTid,austK){ G.user=userTid; G.gmSince=G.year; G.gmSinceD=G.day; G.myC=null; delete G.preview; G.lineup={}; team(userTid).cash=mktCash(userTid); if(austK)fdAustApply(userTid,austK);
+function claimTeam(userTid,austK){ G.user=userTid; G.gmSince=G.year; G.gmSinceD=G.day; G.myC=null; delete G.preview; G.lineup={}; team(userTid).cash=mktCash(userTid,G.newGameShuffled?team(userTid):undefined); if(austK)fdAustApply(userTid,austK);
   if(G.scouts[2])G.scouts[2].region=TEAM_DEF[userTid].region==='수도권'?'영남':'수도권';
   for(const p of foreignOf(userTid)) delete G.players[p.id];
-  G.r68=true; for(const p of Object.values(G.players)){ delete p.story; delete p.cum; delete p.fl; cumInit(p); } G.mgr[userTid]=null; refreshMgrMarket(); G.coach=null; coachInit(); for(const t of G.teams)delete t.gm; G.rep=50; G.jobs=[]; G.lgTrades=[]; G.gmc={}; gmInit(); G.ob=null; G.obFace={}; try{ obInit(); refreshCoachMarket(); refreshScoutMarket(); }catch(e){} G.mail=[]; G.stops=[]; G.spend={mgr:0,med:0,hosp:0,dev:0,intl:0,fac:0}; G.intl={us:1,la:0,jp:0,tw:0,au:0}; G.fac={lv:(d=>d.market>=1.15?4:d.market<=.9||d.indie?1:2)(TEAM_DEF[userTid]||{}),build:null}; /* 시설도 구단 형편대로: 큰 시장은 개발된 상태, 작은 시장·독립 구단은 낮게(사용자 11-08) */ G.pr=null; G.news=[]; G.ownerLog=[]; prInit(); for(const p of Object.values(G.players))milInit(p);
+  G.r68=true; for(const p of Object.values(G.players)){ delete p.story; delete p.cum; delete p.fl; cumInit(p); } G.mgr[userTid]=null; refreshMgrMarket(); G.coach=null; coachInit(); for(const t of G.teams)delete t.gm; G.rep=50; G.jobs=[]; G.lgTrades=[]; G.gmc={}; gmInit(); G.ob=null; G.obFace={}; try{ obInit(); refreshCoachMarket(); refreshScoutMarket(); }catch(e){} G.mail=[]; G.stops=[]; G.spend={mgr:0,med:0,hosp:0,dev:0,intl:0,fac:0}; G.intl={us:1,la:0,jp:0,tw:0,au:0}; G.fac={lv:(d=>d.market>=1.15?4:d.market<=.9||d.indie?1:2)(G.newGameShuffled?team(userTid):TEAM_DEF[userTid]||{}),build:null}; /* 시설도 구단 형편대로: 큰 시장은 개발된 상태, 작은 시장·독립 구단은 낮게(사용자 11-08) */ G.pr=null; G.news=[]; G.ownerLog=[]; prInit(); for(const p of Object.values(G.players))milInit(p);
   for(const p of Object.values(G.players)){ if(p.team!=null){ p.mor=clamp(Math.round(N(62,9)),30,88);} }
   addLog(`${tname(userTid)} 단장에 취임했습니다. ${OWNER[team(userTid).owner].msg}`); chron('join','단장 취임',null,userTid);
   mail('구단주실','구단주 서신',`${tname(userTid)}의 새 단장을 맡아 주셔서 감사합니다. ${OWNER[team(userTid).owner].msg} 기대 승률은 약 ${fmt3(team(userTid).expW)}입니다. 구단 운영을 믿고 맡기겠습니다.`,{kind:'구단주'});
@@ -148,7 +197,7 @@ function weakStartApply(tid){ const me=team(tid); if(!me)return null; for(const 
 function weakStartAfter(tid){ const W=G.weakS; if(!W||W.tid!==tid)return; prInit(); G.pr.fan=Math.min(G.pr.fan,45); const t=team(tid); t.cash=Math.round(t.cash*.85/10)*10;
   const n=W.swaps.length, top=W.swaps.slice(0,3).map(x=>G.players[x.out]).filter(Boolean).map(p=>`${p.name}(${tshort(p.team)})`).join(', ');
   mail('구단주실','꼴찌에서 다시 시작합니다',`지난겨울 구단이 주축 선수 ${n}명을 다른 구단으로 보내고 그보다 약한 선수를 받았습니다${top?`(${top} 등)`:''}. 전력분석팀은 올해 우리 구단을 리그 ${W.rank}위 전력으로 봅니다. 팬 여론이 차갑고 시작 자금도 넉넉하지 않습니다.\n\n당장 성적보다 팀을 다시 세우는 과정을 보겠습니다. 기대 승률은 약 ${fmt3(t.expW)}입니다.`,{kind:'구단주'}); }
-function newGame(userTid,o){ buildWorld(); if(o&&o.real)realStartApply(); if(o&&o.weak)weakStartApply(userTid); claimTeam(userTid); if(o&&o.weak)weakStartAfter(userTid); G.moves=[]; try{ stInit(); }catch(e){} try{ ovlInit(); }catch(e){} try{ lgTopBase(lgTopDom()); }catch(e){} try{ delete team(G.user).fi; facInit(); }catch(e){} try{ ovsWorldStart(); }catch(e){} try{ wpsMigrate(); }catch(e){} /* 세계 주목 선수(세계척도 P2): 씨앗 난수라 시작 세계는 그대로 */ try{ agInit(); }catch(e){ console.error(e); } try{ bdMigrate(); }catch(e){} } /* 에이전트·담당자와 누가 에이전트를 두는지(42_agents, 난수 안 씀) */ /* facInit: 구단 시설 단계(team.fac)를 G.fac에 맞춘다. 예전엔 불러올 때 처음 맞춰져 저장·불러오기만으로 4→2로 바뀌었다 */ /* 우리 구단 시설은 G.fac에만(66_fac_ai): 세계를 만들 때 생긴 AI용 장부가 남으면 야인 기간 AI 투자가 거기 쌓였다가 불러올 때 지워졌다(안정화 점검) */ /* 리그 수준 기준을 시작 때 잡는다 */ /* ovsWorldStart: 시작 해외파·외국인 후보군(해외 활성화 3-1·3-3). 따로 씨앗을 둔 난수라 시작 세계는 그대로 */ /* facInit: 구단 시설 단계(team.fac)를 G.fac에 맞춘다. 예전엔 불러올 때 처음 맞춰져 저장·불러오기만으로 4→2로 바뀌었다 */ /* 우리 구단 시설은 G.fac에만(66_fac_ai): 세계를 만들 때 생긴 AI용 장부가 남으면 야인 기간 AI 투자가 거기 쌓였다가 불러올 때 지워졌다(안정화 점검) */ /* 리그 수준 기준을 시작 때 잡는다 */
+function newGame(userTid,o){ buildWorld(); if(o&&o.real)realStartApply(); if(o&&o.shuffle)newGameShuffle(o.seed); if(o&&o.weak)weakStartApply(userTid); claimTeam(userTid); if(o&&o.weak)weakStartAfter(userTid); G.moves=[]; try{ stInit(); }catch(e){} try{ ovlInit(); }catch(e){} try{ lgTopBase(lgTopDom()); }catch(e){} try{ delete team(G.user).fi; facInit(); }catch(e){} try{ ovsWorldStart(); }catch(e){} try{ wpsMigrate(); }catch(e){} /* 세계 주목 선수(세계척도 P2): 씨앗 난수라 시작 세계는 그대로 */ try{ agInit(); }catch(e){ console.error(e); } try{ bdMigrate(); }catch(e){} } /* 에이전트·담당자와 누가 에이전트를 두는지(42_agents, 난수 안 씀) */ /* facInit: 구단 시설 단계(team.fac)를 G.fac에 맞춘다. 예전엔 불러올 때 처음 맞춰져 저장·불러오기만으로 4→2로 바뀌었다 */ /* 우리 구단 시설은 G.fac에만(66_fac_ai): 세계를 만들 때 생긴 AI용 장부가 남으면 야인 기간 AI 투자가 거기 쌓였다가 불러올 때 지워졌다(안정화 점검) */ /* 리그 수준 기준을 시작 때 잡는다 */ /* ovsWorldStart: 시작 해외파·외국인 후보군(해외 활성화 3-1·3-3). 따로 씨앗을 둔 난수라 시작 세계는 그대로 */ /* facInit: 구단 시설 단계(team.fac)를 G.fac에 맞춘다. 예전엔 불러올 때 처음 맞춰져 저장·불러오기만으로 4→2로 바뀌었다 */ /* 우리 구단 시설은 G.fac에만(66_fac_ai): 세계를 만들 때 생긴 AI용 장부가 남으면 야인 기간 AI 투자가 거기 쌓였다가 불러올 때 지워졌다(안정화 점검) */ /* 리그 수준 기준을 시작 때 잡는다 */
 
 /* ===== 구단 이름 바꾸기 =====
    기본은 가상 구단이다. 플레이어가 별칭을 직접 바꿀 수 있다(연고지는 고정). 표시 이름 disp(14자)·약칭 abbr(6자)은 선택: 있으면 화면에 '연고지 별칭' 대신 보인다(tfull·tnick). 실제 구단명처럼 바꾸는 것도 플레이어 몫. 엠블럼·구단색은 원래 구단 기준 그대로.
