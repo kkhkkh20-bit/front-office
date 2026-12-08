@@ -1,6 +1,10 @@
-﻿# Status
+# Status
 
-Updated 2026-12-08 (batch 2).
+Updated 2026-12-08.
+
+## Veteran salary
+
+- Branch cx-vetsal-1208, implementation e31bd8d07. See VETSAL-1208.md. Serial verification is in progress.
 
 ## Batch 2
 
