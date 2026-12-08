@@ -22,7 +22,7 @@ async function open(browser,{ua=UA.chrome,fail=null,mobile=false}={}){
  const page=await ctx.newPage(); const errors=[]; page.on('pageerror',e=>errors.push(e.message)); return {ctx,page,errors}; }
 const DL=page=>page.evaluate(()=>(window.dataLayer||[]).map(a=>Array.from(a).map(x=>x instanceof Date?'date':x)));
 const evs=(dl,n)=>dl.filter(a=>a[0]==='event'&&a[1]===n).map(a=>a[2]);
-const ready=page=>page.waitForFunction(()=>typeof UI!=='undefined'&&UI.title&&!document.getElementById('boot-message'),null,{timeout:60000});
+const ready=async page=>{ await page.evaluate(()=>window.fronttimeOpen()); await page.waitForFunction(()=>typeof UI!=='undefined'&&UI.title&&!document.getElementById('boot-message'),null,{timeout:60000}); };
 (async()=>{
  if(!process.argv.includes('--no-build')){ const {buildSite}=require('./build-site.cjs'); buildSite({root}); }
  assert.ok(fs.existsSync(path.join(site,'index.html')),'site/index.html 없음: node tools/build-site.cjs 먼저');
@@ -55,7 +55,7 @@ const ready=page=>page.waitForFunction(()=>typeof UI!=='undefined'&&UI.title&&!d
    assert.ok(st.w&&st.fd&&!st.wait,'창단 드래프트 대기→시작 '+JSON.stringify(st)); dl=await DL(page); assert.equal(evs(dl,'draft_begin').length,1,'draft_begin 한 번(반복 눌러도) '+evs(dl,'draft_begin').length); R.draft_begin=1;
    assert.equal(errors.length,0,'페이지 오류: '+errors.join(' | ')); await ctx.close(); }
   console.error('· 4단계'); /* 4) 게임 파일 404 → 실패 화면 + boot_fail(msg에 파일 이름) */
-  { const {ctx,page}=await open(browser,{fail:/\/assets\/app\/ui\.[0-9a-f]+\.js$/}); await page.goto(HOST+'/'); await page.locator('#boot-retry').waitFor({state:'visible',timeout:30000}); await page.waitForTimeout(300);
+  { const {ctx,page}=await open(browser,{fail:/\/assets\/app\/ui\.[0-9a-f]+\.js$/}); await page.goto(HOST+'/'); await page.locator('#site-title [data-v="mode"]').click(); await page.locator('#boot-retry').waitFor({state:'visible',timeout:30000}); await page.waitForTimeout(300);
    const dl=await DL(page); const bf=evs(dl,'boot_fail'); assert.equal(bf.length,1,'boot_fail 한 번 '+bf.length); assert.match(bf[0].msg,/^ui 파일 받기 실패/); assert.ok(bf[0].msg.length<=100&&typeof bf[0].load_s==='number');
    assert.equal(evs(dl,'boot_start').length,1,'실패해도 boot_start는 남음'); assert.equal(dl.filter(a=>a[0]==='config').length,1,'GA 설정 한 번'); assert.equal(evs(dl,'title_view').length,0); R.boot_fail=bf[0]; await ctx.close(); }
   console.error('· 5단계'); /* 5) 플레이 기록 끄기면 첫 페이지에서도 GA를 켜지 않는다 */

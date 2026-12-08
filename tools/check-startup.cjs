@@ -67,6 +67,15 @@ const {startSiteServer} = require('./lib/site-server.cjs');
     await page.evaluate(() => localStorage.setItem('danjang-meta', JSON.stringify({active:1, slots:{1:{idb:true}}})));
     await page.reload();
     await page.locator('#site-title [data-a="tsCont"]').waitFor();
+    const embedded = await browser.newPage({
+      viewport: {width: 390, height: 844},
+      userAgent: 'Mozilla/5.0 (Linux; Android 14; KAKAOTALK) AppleWebKit/537.36',
+    });
+    await embedded.goto(server.url);
+    await embedded.locator('#site-title .inapp [data-v="close"]').click();
+    assert.equal(await embedded.locator('#site-title .inapp').count(), 0);
+    assert.equal(await embedded.evaluate(() => typeof UI), 'undefined');
+    await embedded.close();
     console.log('PASS website title, 1366/390 layout, lazy game/3D, progress, retry and new-game navigation');
   } finally {
     await browser?.close();

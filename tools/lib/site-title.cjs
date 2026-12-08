@@ -38,8 +38,38 @@ ${ui.slice(stage, entries)}
 cupTitleProbe();})();`;
 }
 
+function titleNotices(ui) {
+  const from = ui.indexOf('function saveEmbedded(');
+  const to = ui.indexOf('let SAVE_PERSIST=', from);
+  if (from < 0 || to < 0) throw new Error('Website title browser notices are missing');
+  return `(()=>{
+    const UI={}, teleEv=()=>{};
+    const esc=value=>String(value).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+    ${ui.slice(from,to)}
+    const title=document.getElementById('site-title');
+    title.insertAdjacentHTML('afterbegin',saveEmbedBanner()+inappBanner());
+    const banner=title.querySelector('.inapp');
+    if(banner)banner.addEventListener('click',event=>{
+      const button=event.target.closest('button[data-v]');
+      if(!button)return;
+      event.stopPropagation();
+      if(button.dataset.v==='close'){
+        try{sessionStorage.setItem('fo_inapp_x','1');}catch(error){}
+        banner.remove();
+      }else{
+        inappCopy(location.href).then(ok=>{
+          const message=banner.querySelector('[role="status"]')||document.createElement('p');
+          message.setAttribute('role','status');
+          message.textContent=ok?'주소를 복사했습니다.':'이 브라우저에서 주소를 복사하지 못했습니다.';
+          banner.append(message);
+        });
+      }
+    });
+  })();`;
+}
+
 // Serialized into the website document so it still works when a script fails.
-function prepareTitle(scripts) {
+function prepareTitle(scripts, fontURL) {
   const shell = document.getElementById('site-title');
   const box = document.getElementById('boot-status');
   const message = document.getElementById('boot-message');
@@ -49,9 +79,13 @@ function prepareTitle(scripts) {
   const newButton = shell.querySelector('[data-v="mode"]');
   try {
     const meta = JSON.parse(localStorage.getItem('danjang-meta') || 'null');
-    const saved = Object.keys(meta?.slots || {}).length ||
+    const slots = meta?.slots || {};
+    const slot = slots[meta?.active] || Object.values(slots).find(Boolean);
+    const saved = slot ||
       Object.keys(localStorage).some(key => /^danjang-v4(?:-s(?:[1-9]|10))?$/.test(key));
     if (saved) {
+      const label = [slot?.name, slot?.date].filter(x => typeof x === 'string' && x).join(' · ');
+      if (label) continueButton.querySelector('span').textContent = label;
       continueButton.hidden = false;
     } else {
       newButton.classList.add('primary');
@@ -112,6 +146,15 @@ function prepareTitle(scripts) {
     box.hidden = false;
     retry.hidden = true;
     message.textContent = '불러오는 중…';
+    if (fontURL) {
+      const fonts = document.createElement('link');
+      fonts.rel = 'stylesheet';
+      fonts.media = 'print';
+      fonts.href = fontURL;
+      fonts.onload = () => { fonts.media = 'all'; };
+      document.head.append(fonts);
+      fontURL = '';
+    }
     const links = scripts.slice(index).map(({id, url}) => {
       const link = document.createElement('link');
       link.rel = 'preload';
@@ -123,6 +166,7 @@ function prepareTitle(scripts) {
     const slow = setTimeout(() => {
       message.textContent = '게임 파일을 불러오는 중입니다. 연결이 느리면 시간이 더 걸릴 수 있습니다.';
       retry.hidden = false;
+      window.fronttimeBoot?.fail('불러오기가 20초 넘게 걸립니다.', 1);
     }, 20000);
     flight = (async () => {
       try {
@@ -141,7 +185,7 @@ function prepareTitle(scripts) {
       } catch (error) {
         message.textContent = '게임을 불러오지 못했습니다. 연결 상태를 확인하고 다시 시도해 주세요.';
         retry.hidden = false;
-        window.fronttimeBoot?.fail(error.message);
+        window.fronttimeBoot?.fail(executed ? error.message : error.message + ' 파일 받기 실패', executed ? 1 : 0);
         flight = null;
       } finally {
         clearTimeout(slow);
@@ -166,4 +210,4 @@ function prepareTitle(scripts) {
   window.fronttimeOpen = open;
 }
 
-module.exports = {titleMarkup, titleCupProbe, prepareTitle};
+module.exports = {titleMarkup, titleCupProbe, titleNotices, prepareTitle};
