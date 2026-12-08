@@ -1,6 +1,10 @@
 ﻿# Status
 
-Updated 2026-12-08 (game plan review).
+Updated 2026-12-08 (existing-save spreadsheet editor).
+
+## Existing-save spreadsheet editor
+
+- `cx-league-1208` implementation `cae465bf3` on `11aaaee83`. Excel/CSV export, preview, apply and last-import undo for easy/normal saves. See `EXCEL-1208.md` and `HANDOFF.md`.
 
 ## Game plan review
 

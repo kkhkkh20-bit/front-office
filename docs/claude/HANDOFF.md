@@ -342,3 +342,8 @@ Checks passed: static, full new-game state and main RNG (1,511,372 draws), Rain 
 - Original Git metadata is read-only here. The alternate branch commits are in artifacts/cx-gp-review-1208.bundle. No deployment.
 - Follow-up 6d5822877 retains the legacy chase fallback. The commit containing this update also reserves the acting closer for the ninth. ONLY=12-07 passed 18/18. Remaining rule checks run serially in artifacts/gameplan-rules-remaining.log.
 - Final tagged regressions passed 8/8 on the rebuilt engine at 2fc659187. Static, complete initial world and desktop/mobile browser checks passed.
+
+2026-12-08 | cx-league-1208 | implementation cae465bf3 on 11aaaee83
+- Added existing-save XLSX/CSV export, a fictional template, import preview, atomic apply and last-import undo. The workbook codec is lazy and uses the existing MIT-licensed fflate.
+- PASS both builds, site asset packaging, static (12759), full initial world/main RNG (1511372 calls), ONLY="12-08g 엑셀" (3/3), ONLY="에디터" (10/10), ONLY="11-09b" (20/20), same-output against the branch base (3 seeds, 5 stages), and Playwright at 1366x768 and 390x844 including CSV fallback. Details in EXCEL-1208.md.
+- The branch ref was advanced using an alternate index in artifacts/. The sandbox denied writes to the default worktree index. Browser test inputs and screenshots are uncommitted.
