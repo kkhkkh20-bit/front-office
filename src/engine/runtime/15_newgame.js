@@ -84,6 +84,7 @@ function newGameShuffle(seed=G.players[1]?.name){
   const [rosters,markets]=withRng(rngHash('newgame-shuffle',seed),()=>[permute(),permute()]);
   const remap=new Map(ids.map((id,i)=>[id,rosters[i]]));
   const marketValues=G.teams.map(t=>t.market);
+  if(marketValues.every((value,i)=>value===marketValues[markets[i]]))markets.push(markets.shift());
   for(const t of G.teams){
     const old=mktCash(t.id,t);
     t.market=marketValues[markets[t.id]];
@@ -94,6 +95,7 @@ function newGameShuffle(seed=G.players[1]?.name){
     if(remap.has(p.ctT))p.ctT=remap.get(p.ctT);
     if(remap.has(p.fr?.tid))p.fr.tid=remap.get(p.fr.tid);
     for(const h of p.hist||[])if(remap.has(h.t))h.t=remap.get(h.t);
+    for(const h of p.tLog||[])if(remap.has(h.t))h.t=remap.get(h.t);
   }
   for(const h of G.history)for(const row of h.order)row.tid=remap.get(row.tid);
   G.proj=G.proj.map(id=>remap.get(id));

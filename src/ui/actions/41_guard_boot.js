@@ -160,7 +160,7 @@ A.advMore=function(){ if(UI.advRun||!G||G.unemp)return; UI.cfm=null; UI.advMore=
 A.advMoreX=function(v,el,e){ if(e&&e.target&&e.target.closest&&e.target.closest('[data-stop]')&&!(el&&el.matches&&el.matches('button')))return; UI.advMore=false; advMoreRender(); };
 /* 진행 ▾ > 멈춤 조건: 설정 화면의 '진행 멈춤' 칸으로 바로 간다 */
 A.stopCfg=function(){ closeSheets(); UI.it=Object.assign(UI.it||{},{setg:'run'}); /* 휴대폰 게임 설정 안쪽 탭: 진행 멈춤은 '진행' 탭 */ A.go('cfg:set'); const c=document.getElementById('stopCard'); if(c)try{ c.scrollIntoView({block:'start'}); }catch(e){} };
-A.advPick=function(v){ UI.advMore=false; advMoreRender(); v=String(v); if(v==='week')return A.adv('week'); if(v==='mon')return A.advTo(G.day+30); if(v==='fa')return A.advTo('fa'); if(v.startsWith('key:'))return A.advTo(+v.slice(4)-1); };
+A.advPick=function(v){ UI.advMore=false; advMoreRender(); v=String(v); if(v==='week')return G.cfg?.advEssential===false?A.adv('week'):A.advTo(G.day+7); if(v==='mon')return A.advTo(G.day+30); if(v==='fa')return A.advTo('fa'); if(v.startsWith('key:'))return A.advTo(+v.slice(4)-1); };
 /* 결재창 감싸기: GUARD[k]가 있는 액션 A[k]는 결재 문서를 먼저 띄우고, 결재(cfmOk) 뒤 _cfmPass로 원래 동작을 한다.
    파일 순서와 상관없이 적용된다: 여기(41)에서 한 번, 모든 화면 파일을 읽은 뒤(99_boot guardAll) 한 번, 클릭·키 디스패치 때마다 한 번 더 확인한다.
    그래서 41보다 뒤 파일에서 정의한 액션(응원단 crewFire, 자매결연 sisEnd, 코치 연수 coachStudySend, 아카데미 acadUp)도 손으로 GUARD를 부르지 않는다.

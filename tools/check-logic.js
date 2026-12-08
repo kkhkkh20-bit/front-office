@@ -7835,7 +7835,7 @@ T('[해외 활성화 2-1] 포스팅 기준: 문턱은 국내 능력 56이고 잘
   const mk=tid=>{ const p=domestic(tid).find(q=>!q.foreign&&!q.prospect&&!q.ys&&!(G.posting||[]).some(x=>x.pid===q.id)); delete p.mil; p.svc=8; p.age=28; p.faC=false; p.ext=false; p.faN=0; delete p.lastFA; delete p.postPromise; p.joinY=G.year-8; return p; };
   const u=mk(G.user), a=mk(otherT()); for(const p of [u,a]){ setOvr(p,57.5); p.mlb=40; } ok(!postWant(u),'의지 40·능력 57.5인데 포스팅을 원함');
   setOvr(u,66); setOvr(a,66); ok(postWant(u)&&postWant(a),'능력 66·의지 40인데 원하지 않음');
-  setOvr(u,58); setOvr(a,58); u.mlb=a.mlb=60; postingSeason(); const e=(G.evs||[]).find(x=>x.k==='post'&&x.data.pid===u.id); ok(e,'능력 58·서비스 8년 우리 선수의 포스팅 요청이 없음(예전 문턱 60)');
+  /* 58→63: the interest check stays distinct from eligibility for an automatic approach. */ setOvr(u,63); setOvr(a,63); u.mlb=a.mlb=60; postingSeason(); const e=(G.evs||[]).find(x=>x.k==='post'&&x.data.pid===u.id); ok(e,'능력 63·서비스 8년 우리 선수의 포스팅 요청이 없음');
   ok(e.def===(aiPostDecide(u)==='allow'?0:1),'기본안이 AI 판단과 다름 '+e.def+' '+aiPostDecide(u)); ok(String(e.sit||e.body||e.txt||JSON.stringify(e)).includes('스카우트 예상'),'요청에 포스팅 예상이 없음');
   ok((G.posting||[]).some(x=>x.pid===a.id)||a.postPromise===G.year+1,'같은 조건의 AI 선수는 포스팅도 약속도 없음');
   setOvr(u,57); const E1=postEst(u); setOvr(u,66); const E2=postEst(u); ok(E2.pM>E1.pM&&E2.amt[0]>E1.amt[0]&&E2.fee[1]>E1.fee[1],'능력이 높은데 예상이 낮음'); ok(E2.amt[0]<=E2.amt[1]&&E2.fee[0]<=E2.fee[1]&&E2.n[0]<=E2.n[1],'범위 순서');
@@ -17103,6 +17103,13 @@ T('[12-08 경기 운영 검수] the setup arm covering an absent closer stays av
   gpSideApply(s,{},G.day,false);
   ok(s.pen[0]===actingCloser&&gpLatePick(s,7,pen)===setup&&gpLatePick(s,9,pen)===actingCloser,'acting closer was assigned to the seventh');
 });
+function batch1208Fresh(){
+  buildWorld({lite:true}); claimTeam(6);
+  hireMgr(G.mmarket[0].id,3);
+  G.tut={done:true,step:99}; G.medSet=true;
+  G.day=G.cal.open-1;
+  for(const t of G.teams)setEntry(t.id);
+}
 T('[12-08 자동 진행] 장기 진행은 경기 결과와 일반 소식에서 멈추지 않는다',()=>{
   fresh(); G.day=G.cal.open-1;
   const before=G.day;
@@ -17114,8 +17121,29 @@ T('[12-08 자동 진행] 장기 진행은 경기 결과와 일반 소식에서 �
   const d=G.day; advance('date',{target:d+12,essential:true});
   ok(G.day===d&&blocker(),'필수 차단을 무시했다');
 });
+T('[12-08 자동 진행] FA까지 진행하는 제어 흐름은 정규시즌과 한국시리즈를 모두 지난다',()=>{
+  batch1208Fresh();
+  const opening=G.day, end=G.cal.end, fa=KD(11,6), reg=G.sea.rec[G.user];
+  const original={blocker,ourGameOn,psOursOn,processDay,psCatchUp};
+  let post=0;
+  try{
+    blocker=()=>G.demoEnd?'필수 결정':'';
+    psCatchUp=()=>{};
+    ourGameOn=()=>true;
+    psOursOn=d=>d>end&&d<=end+7;
+    processDay=()=>{
+      G.day++;
+      if(G.day<=end)reg.w++;
+      if(psOursOn(G.day))post++;
+      if(G.day===end+7)G.fa={y0:G.year,openDay:fa};
+      G.res={i:0}; G.stops=[{id:'result'}];
+    };
+    advance('fa',{essential:true});
+    ok(reg.w===end-opening&&post===7&&G.day===fa-1,'정규시즌·한국시리즈·FA 목표일 전에 멈췄다');
+  }finally{ ({blocker,ourGameOn,psOursOn,processDay,psCatchUp}=original); }
+});
 T('[12-08 드래프트 자동 지명] 남은 라운드는 기존 자동 지명과 같은 선수를 뽑는다',()=>{
-  fresh(); startDraft();
+  batch1208Fresh(); startDraft();
   const expected=JSON.stringify(G), picks=[];
   advanceDraft(false);
   picks.push(...G.draft.picks.map(p=>p.pid));
@@ -17129,19 +17157,21 @@ T('[12-08 드래프트 자동 지명] 남은 라운드는 기존 자동 지명�
   ok(JSON.stringify(G.draft.picks.map(p=>p.pid))===JSON.stringify(picks),'기존 자동 지명과 다르다');
 });
 T('[12-08 순위 무작위] 기존 선수와 시장 규모를 주 난수 없이 재배치한다',()=>{
-  fresh();
+  batch1208Fresh();
   const before=JSON.stringify(G), rng=__rngCalls(), rank=G.history.at(-1).order.map(x=>x.tid).join();
-  const market=G.teams.map(t=>t.market).sort().join(), pids=Object.keys(G.players).join();
+  const markets=G.teams.map(t=>t.market), pids=Object.keys(G.players).join();
   newGameShuffle(1208);
   ok(__rngCalls()===rng&&Object.keys(G.players).join()===pids,'주 난수 또는 선수 ID가 바뀜');
   ok(G.history.at(-1).order.map(x=>x.tid).join()!==rank,'순위 그대로');
-  ok(G.teams.map(t=>t.market).sort().join()===market,'시장 규모 분포 변경');
+  ok(G.teams.map(t=>t.market).join()!==markets.join(),'시장 순서 그대로');
+  ok(G.teams.map(t=>t.market).sort().join()===markets.slice().sort().join(),'시장 규모 분포 변경');
   const shuffled=JSON.stringify(G); G=JSON.parse(before); newGameShuffle(1208);
   ok(JSON.stringify(G)===shuffled,'같은 시드로 다른 결과');
-  G=JSON.parse(shuffled); ok(G.newGameShuffled&&G.teams.every(t=>playersOf(t.id).length),'저장 선수단 손실');
+  G=JSON.parse(shuffled); migrateDraft();
+  ok(G.newGameShuffled&&G.teams.every(t=>playersOf(t.id).length),'저장 선수단 손실');
 });
 T('[12-08 포스팅 빈도] 전성기 주축 선수만 자동 요청하며 우리 구단은 거절할 수 있다',()=>{
-  fresh(); G.day=KD(11,6); G.rolled=G.year;
+  batch1208Fresh(); G.day=KD(11,6); G.rolled=G.year;
   const p=domestic(G.user).find(q=>!q.foreign&&!q.prospect);
   delete p.lastFA; delete p.faN;
   Object.assign(p,{age:28,svc:6,faC:false,yrs:1,mlb:100,mil:{done:true}});
@@ -17158,7 +17188,7 @@ T('[12-08 포스팅 빈도] 전성기 주축 선수만 자동 요청하며 우�
   ok(!postApplied(p)&&p.team===G.user,'동의 없이 이적');
 });
 T('[12-08 포스트시즌 업셋] 직행팀의 선발 휴식과 상대 누적 투구부하가 실제 경기에서 반영된다',()=>{
-  fresh();
+  batch1208Fresh();
   const seeds=G.proj.slice(0,5), hi=seeds[0], lo=seeds[1], first=G.cal.end+10;
   const saved=JSON.stringify(G), n=12; let wins=0;
   for(let i=0;i<n;i++){
@@ -17168,6 +17198,13 @@ T('[12-08 포스트시즌 업셋] 직행팀의 선발 휴식과 상대 누적 �
     for(const p of playersOf(hi).filter(q=>q.isP)){delete p.lastStart; delete p.ld;}
     const tired=depth(lo).sp[0], rested=depth(hi).sp[0];
     ok(psArmCarry(tired,first)>psArmCarry(rested,first),'휴식에도 투구 부하 차이가 없다');
+    PSCY=new Map();
+    try{ ok(psCommandFat(tired,first)>psCommandFat(rested,first),'경기 초반 제구에 이전 투구 부하가 빠졌다'); }
+    finally{ PSCY=null; }
+    rested.lastStart=first-4;
+    ok(!psStarter(hi,{sp:[rested]},first,{elim:false}),'사흘 휴식 뒤에 정상 등판');
+    ok(psStarter(hi,{sp:[rested]},first,{elim:true})===rested,'탈락 위기 단기 휴식 허용');
+    delete rested.lastStart;
     withRng(rngHash('1208-ks',i),()=>{
       G.day=first-1;
       let limit=0;

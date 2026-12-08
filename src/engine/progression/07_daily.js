@@ -55,7 +55,7 @@ function* advanceSteps(mode,options={}){
     processDay(); days=G.day-start;
     if(essential){
       G.res=null;
-      G.stops=G.stops.filter(m=>(G.evs||[]).some(e=>!e.done&&e.mid===m.id&&EV_KEY.has(e.k)));
+      G.stops=G.stops.filter(m=>(G.evs||[]).some(e=>!e.done&&e.mid===m.id&&(e.key||EV_KEY.has(e.k)||EV_GM.has(e.k))));
       if(G.stops.length||G.live||G.gameOver||G.demoEnd||evLastWarn())break;
       if(G.day<target)yield G.day;
       continue;
