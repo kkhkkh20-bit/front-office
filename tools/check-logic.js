@@ -17049,6 +17049,52 @@ T('[12-08 단장 출신] (owner 12-08) 단장 출신 8가지: 시작 값 미리 
   const su=__p2s1203('src/engine/career/75_gm_profile.js','function gmAutoSucc(','\\n'); ok(su.includes("pick(['player','scout','data','corp'])"),'[12-08 단장 출신] 자동 후임 출신 목록(주 난수 결과)이 바뀜');
   const hm=__p2s1203('src/engine/staff/30_manager.js','mgrFix(m); m.rel=','applyPersonRelation'); ok(hm.includes('gmBgMgr()'),'[12-08 단장 출신] 감독 선임 때 출신 보너스 없음');
   const gp=__p2s1203('src/ui/career/71_gm_me.js','function gpBgPrev(','\\n'); ok(gp.includes('gmBgPreview(bg')&&gp.includes('UI.weakS?45:55'),'[12-08 단장 출신] 단장 소개에 시작 값 미리 보기 없음'); });
+T('[12-08 커뮤니티] (owner 12-08) 야구 갤러리: 리그·구단 보드, 말머리·개념글·불판·고닉 7명. 실제 상태(경기 이닝·홈런·부상·인터뷰 답변·예상 기억)로만 글을 만들고 주 난수를 쓰지 않으며 저장 상태를 바꾸지 않는다',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+10);
+  const me=G.user, op=otherT(), p=playersOf(me).find(q=>!q.isP&&!(q.injOut>0)); G.history=(G.history||[]).filter(h=>h.y!==G.year-1); G.history.push({y:G.year-1,order:G.teams.map(t=>({tid:t.id,w:70,l:70})),champ:null});
+  p.injHist=(p.injHist||[]).concat([{y:G.year,days:25,d:G.day-1,k:Object.keys(INJ)[0],t:me,ret:G.day+24,id:'inj:test:1208'}]);
+  G.iv={id:99123,k:'trade',d:{},outlet:'테스트일보',rep:'기자',repId:'rp0',qs:[],i:1,ans:[{q:'질문',a:'"결과로 말하겠습니다."',tone:'자신감',fx:{fan:2,press:0}}],exp:G.day+5,done:true,day:G.day-1};
+  const g0=(G.games||[]).find(g=>g.line&&(g.home===me||g.away===me)); ok(!!g0,'[12-08 커뮤니티] 테스트 경기 없음'); if(g0&&g0.home===me){ g0.att=12345; g0.cap=20000; }
+  _galC=null; const snap=JSON.stringify(G), r0=__rngCalls(); const L=galPosts(me,[]), LG=galPosts('lg',null), LO=galPosts(op,null); _galC=null; const L2=galPosts(me,[]);
+  ok(__rngCalls()===r0,'[12-08 커뮤니티] 주 난수를 씀'); ok(JSON.stringify(G)===snap,'[12-08 커뮤니티] 갤러리가 저장 상태를 바꿈'); ok(JSON.stringify(L)===JSON.stringify(L2),'[12-08 커뮤니티] 같은 상태에서 글이 바뀜');
+  for(const X of [L,LG,LO]){ ok(X.length>0&&X.length<=60,'[12-08 커뮤니티] 글 수 '+X.length); ok(X.every(q=>GAL_HEADS.includes(q.head)&&Number.isFinite(q.no)&&q.views>0&&q.rec>=0&&q.d<=G.day),'[12-08 커뮤니티] 말머리·번호·조회·추천 형식'); ok(!JSON.stringify(X).includes('KBO'),'[12-08 커뮤니티] KBO 문자열'); }
+  ok(new Set(L.map(q=>q.no)).size===L.length,'[12-08 커뮤니티] 글 번호 중복');
+  const bul=L.find(q=>q.bul&&q.id.includes(':'+me)&&q.id.startsWith('bul'+(g0.gid??g0.day)));
+  ok(bul&&bul.head==='불판'&&bul.cm.length>=4&&bul.cm.some(c=>c.inn&&/회(초|말)/.test(c.inn)),'[12-08 커뮤니티] 불판: 이닝별 짧은 댓글 '+(bul&&bul.cm.length));
+  if(bul){ const T=bul.tbl; ok(T[1][T[1].length-1]===String(g0.as)&&T[2][T[2].length-1]===String(g0.hs),'[12-08 커뮤니티] 불판 점수표가 실제 경기와 다름');
+    for(const h of ((g0.pg&&g0.pg.hr)||[])){ const hp=G.players[h[1]]; if(hp)ok(bul.cm.some(c=>c.t.includes(hp.name)),'[12-08 커뮤니티] 불판에 실제 홈런 타자 없음 '+hp.name); }
+    const ours=g0.home===me?'h':'a'; for(let i=0;i<g0.line[ours].length;i++){ const half=i*2+(ours==='h'?1:0); if(+g0.line[ours][i]>0)ok(bul.cm.some(c=>c.half===half),'[12-08 커뮤니티] 득점 이닝에 댓글 없음 '+i); } }
+  ok(galFilter(L,'bul','all').every(q=>q.bul)&&galFilter(L,'best','all').every(q=>q.best)&&galFilter(L,'ours','all').every(q=>q.tid===me||q.op===me),'[12-08 커뮤니티] 탭 필터');
+  ok(L.some(q=>q.head==='뉴스'&&q.title.includes(p.name)&&q.title.includes('이탈')),'[12-08 커뮤니티] 부상 글 없음');
+  ok(L.some(q=>q.id==='iv99123'&&q.title.includes('결과로 말하겠습니다')),'[12-08 커뮤니티] 단장 인터뷰 반응 글 없음');
+  if(g0.home===me)ok(L.some(q=>q.title.startsWith('직관 후기')&&q.body.includes('12,345')&&q.w.gonik==='liv'),'[12-08 커뮤니티] 직관 후기(관중)');
+  const nicks=GAL_P.map(([k])=>galNick(me,k)); ok(new Set(nicks).size===7&&nicks.every((n,i)=>n===galNick(me,GAL_P[i][0])),'[12-08 커뮤니티] 고닉 7명 고정 '+nicks);
+  const pr=L.find(q=>q.id==='pred'+me+':'+G.year); ok(pr&&pr.tbl&&pr.tbl.length===8,'[12-08 커뮤니티] 순위 예상 모음');
+  if(pr){ const mem=pr.cm.filter(c=>c.re&&c.gonik); ok(mem.length>=5&&mem.every(c=>c.t.includes('작년')),'[12-08 커뮤니티] 고닉이 작년 예상을 기억하지 않음'); const k0=GAL_P[0][0]; ok(pr.tbl[1][2]===galPred(me,k0,G.year-1)+'위'&&pr.tbl[1][3]===kboFinalRank(G.history.find(h=>h.y===G.year-1),me)+'위','[12-08 커뮤니티] 작년 예상·실제 순위'); }
+  ok(LG.some(q=>q.head==='짤'&&q.tbl&&q.tbl.length===G.teams.length+1),'[12-08 커뮤니티] 리그 순위표 짤');
+  const fb=galPosts(me,[{id:'x1208',cat:'썰',title:'테스트 썰',body:'',cm:[],d:G.day,views:4000,tid:me}]).find(q=>q.id==='fb:x1208'); ok(fb&&fb.head==='잡담'&&fb.title.startsWith('[썰]')&&fb.rec===100,'[12-08 커뮤니티] 기존 팬 게시판 글이 갤러리로');
+  const src=__src1122('src/engine/media/81e_gallery.js'); ok(!/[^.\\w]R\\(\\)/.test(src.replace(/function galRng[^\\n]*/,'')),'[12-08 커뮤니티] 갤러리 엔진이 주 난수 R()를 부름'); ok(src.includes("withRng(rngHash('gal'"),'[12-08 커뮤니티] withRng(rngHash()) 없음');
+  const ui=__src1122('src/ui/media/12c_gallery.js'); ok(ui.includes('fmx-fit')&&ui.includes('gal-cards')&&ui.includes("'개념글'")&&ui.includes("'불판'")&&ui.includes('베스트 댓글'),'[12-08 커뮤니티] 화면: PC 맞춤 목록·휴대폰 카드·탭·베스트 댓글');
+  ok(__src1122('src/ui/finance/35_club.js').includes('fans:galleryView'),'[12-08 커뮤니티] 팬·언론 갤러리 탭'); });
+T('[12-08 인터뷰 다양화] (owner 12-08 · fmkorea) 질문 칸마다 4~6개 문장(실제 맥락), 기자 성향(공격·우호·데이터), 답에 따른 후속 문장·재질문, 새 상황 7개. 효과 모델은 그대로, 주 난수 없음, 정규 인터뷰를 막지 않음',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+8); G.iv=null;
+  const me=G.user, pl=playersOf(me).filter(q=>!q.foreign).sort((a,b)=>ovr(b)-ovr(a))[0], d0=G.day, r0=__rngCalls();
+  for(const [k,d] of [['trade',{}],['injury',{pid:pl.id,days:40}],['fa_sign',{pid:pl.id}],['season_end',{}],['streak_win',{n:8}],['deadline',{}],['mgr_fire',{nm:'전임'}],['preseason',{}]]){
+    const seen=new Set(); for(let i=0;i<40;i++){ G.day=d0+i; const Q=ivBuild(k,d,null); seen.add(Q[0].q); if(i===0){ const B=ivBuild0(k,d); ok(JSON.stringify(Q.map(q=>q.opts))===JSON.stringify(B.map(q=>q.opts)),'[12-08 인터뷰 다양화] 답·효과가 바뀜 '+k); } }
+    G.day=d0; ok(seen.size>=4,'[12-08 인터뷰 다양화] 첫 질문 문장 '+seen.size+'개뿐 '+k); ok(![...seen].some(s=>/undefined|NaN|\\(를\\)|\\(가\\)/.test(s)),'[12-08 인터뷰 다양화] 깨진 문장 '+k); }
+  G.day=d0; const q1=ivBuild('trade',{},{style:'cr'})[0].q, q2=ivBuild('trade',{},{style:'fr'})[0].q, q3=ivBuild('trade',{},{style:'ne',field:'데이터 분석'})[0].q, q4=ivBuild('trade',{},{style:'ne'})[0].q;
+  ok(new Set([q1,q2,q3,q4]).size>=3,'[12-08 인터뷰 다양화] 기자 성향이 문장을 바꾸지 않음 '+[q1,q2,q3,q4].join(' | '));
+  let br=0; for(let i=0;i<12;i++){ const v={id:5000+i,i:1,repId:'none',qs:[{q:'a'},{q:'다음 질문입니다.'}]}; ivBridge(v,{tone:'자신감'}); if(v.qs[1].q!=='다음 질문입니다.'&&v.qs[1].q.endsWith('다음 질문입니다.'))br++; } ok(br>=3,'[12-08 인터뷰 다양화] 답에 따른 후속 문장 '+br);
+  const cr=pressInit().find(r=>r.style==='cr'&&r.field!=='데이터 분석'); if(cr){ const v={id:7000,i:1,repId:cr.id,qs:[{q:'a'},{q:'b'}]}; ivBridge(v,{tone:'회피'}); ok(v.qs.length===3&&v.qs[1].rq&&v.qs[1].opts.length===3,'[12-08 인터뷰 다양화] 공격형 기자 재질문'); ivBridge(v,{tone:'노코멘트'}); ok(v.qs.length===3,'[12-08 인터뷰 다양화] 재질문은 한 번만'); }
+  const young=playersOf(me).find(q=>q.age<=25)||pl; const sit={rumor:{pid:pl.id},callup:{pid:young.id},lstreak:{n:6},attend:{avg:9000,pct:41},forswap:{pid:null,t:''},posting:{pid:pl.id},mgr_rift:{}};
+  for(const [k,d] of Object.entries(sit)){ const Q=ivBuild(k,d,null); ok(Q.length===2&&Q.every(q=>q.opts.length===3&&q.q&&!/undefined|NaN/.test(q.q)),'[12-08 인터뷰 다양화] 새 상황 질문 '+k); ok(Q.every(q=>!['회피','노코멘트'].includes(q.opts[0].tone)&&q.opts.every(o=>Math.abs(o.fx.fan)<=3&&Math.abs(o.fx.press)<=3)),'[12-08 인터뷰 다양화] 효과 범위·첫 답 '+k); ok(IV_TOPIC[k],'[12-08 인터뷰 다양화] 주제 이름 '+k); }
+  ok(__rngCalls()===r0,'[12-08 인터뷰 다양화] 질문 만들기가 주 난수를 씀');
+  /* 연패 상황 인터뷰: 주 난수 없이 열리고, 정규 인터뷰가 오면 비켜 준다 */
+  const op=otherT(); G.sea.tl[me]=(G.sea.tl[me]||[]).concat([1,2,3,4,5].map(i=>[-1,1,4,1,op,G.day-6+i])); G.iv=null; G.ivSit=null; const r1=__rngCalls(); ivSitDaily();
+  ok(G.iv&&G.iv.k==='lstreak'&&G.iv.nx&&__rngCalls()===r1,'[12-08 인터뷰 다양화] 연패 인터뷰(주 난수 없음): '+(G.iv&&G.iv.k));
+  const r2=__rngCalls(); ivAnswer(0); ok(__rngCalls()===r2&&G.iv.i===1,'[12-08 인터뷰 다양화] 상황 인터뷰 답이 주 난수를 씀'); const nx=G.iv;
+  ivRequest('injury',{pid:pl.id,days:40}); ok(G.iv&&G.iv.k==='injury'&&!G.iv.nx&&nx.done&&nx.void,'[12-08 인터뷰 다양화] 정규 인터뷰가 상황 인터뷰에 막힘');
+  G.iv=null; G.ivSit=null; ivSitDaily(); const n2=G.iv; if(n2&&n2.nx){ let gx=0; while(!n2.done&&gx++<9)ivAnswer(0); G.iv.day=G.day; ivRequest('trade',{}); ok(G.iv.k==='trade','[12-08 인터뷰 다양화] 끝난 상황 인터뷰가 정규 인터뷰 쿨다운을 만듦'); }
+  const s=__src1122('src/engine/media/52b_iv_variety.js'); ok(!/[^.\\w]R\\(\\)/.test(s.replace(/function ivR\\([^\\n]*/,'')),'[12-08 인터뷰 다양화] 주 난수 R() 호출');
+  ok(__src1122('src/engine/media/52_interviews.js').includes("rngHash('iv-nx','request'"),'[12-08 인터뷰 다양화] 상황 인터뷰 요청을 withRng로 감싸지 않음'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

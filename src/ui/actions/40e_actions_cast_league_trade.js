@@ -76,7 +76,7 @@ Object.assign(A,{
   publicRosterSort(v){publicRosterChange('sort',v);},
   fbOpen(v){ UI.fbo=v; UI.fbf='all'; A.go('club:fans'); UI.it=UI.it||{}; UI.it.mg_club_fans='fans'; render(); }, /* the board itself (팬·언론 now opens on 뉴스 허브) */
   fbo(v){ UI.fbo=UI.fbo===v?null:v; render(); },
-  fbf(v){ UI.fbf=v; UI.fbo=null; render(); },
+  fbf(v){ UI.fbf=UI.fbf===v&&v!=='all'?'all':v; UI.fbo=null; render(); }, /* 12-08 gallery: the chip toggles off */
   nco(v){ UI.nco=UI.nco||{}; UI.nco[v]=!UI.nco[v]; render(); },
   lteam(v){ if(v!==''&&(+v!==G.user||G.unemp)&&G.teams.some(t=>t.id===+v)){ UI.clubInspectTab='overview'; UI.clubInspect=null; return A.teamInspect(v); } /* owner 12-02: any other-club link opens that club's home (구단 정보) first; players from its 선수단 tab */
     return A.lteamRos(v); },

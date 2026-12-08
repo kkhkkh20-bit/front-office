@@ -143,6 +143,7 @@
       "src/engine/staff/51_staff_league.js",
       "src/engine/staff/52_staff_profiles.js",
       "src/engine/media/52_interviews.js",
+      "src/engine/media/52b_iv_variety.js",
       "src/engine/players/29b_player_drama.js",
       "src/engine/players/30_chemistry.js",
       "src/engine/players/30b_squad_status.js",
@@ -198,6 +199,7 @@
       "src/engine/media/81c_fan_leaks.js",
       "src/engine/media/81_fan_pulse.js",
       "src/engine/media/81d_club_sns.js",
+      "src/engine/media/81e_gallery.js",
       "src/engine/media/88_truck_protest.js",
       "src/engine/career/82_team_build.js",
       "src/engine/players/83_stars.js",
@@ -469,6 +471,7 @@
       "src/ui/league/16h_club_page.js",
       "src/ui/league/16f_kbo_news.js",
       "src/ui/media/12b_news_hub.js",
+      "src/ui/media/12c_gallery.js",
       "src/ui/career/71_gm_me.js",
       "src/ui/career/71b_photo_edit.js",
       "src/ui/players/72_cosmetic.js",
@@ -619,6 +622,7 @@
       "src/css/zz_features/60_roster_start_1206.css",
       "src/css/zz_features/61_cafe_1206c.css",
       "src/css/zz_features/62_home_hub_1208.css",
+      "src/css/zz_features/63_gallery_1208.css",
       "src/css/zz_features/55_game_plan.css"
     ],
     "graphics": [

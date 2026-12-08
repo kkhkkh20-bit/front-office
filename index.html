@@ -10494,6 +10494,55 @@ table.lrmap tr.me td.stk .tname{color:var(--acc-hi,#5a9dff);font-weight:700}
 .gp-bgp-r em{font-style:normal;margin-left:4px;font-weight:700}.gp-bgp-r em.ok{color:var(--good)}.gp-bgp-r em.bad{color:var(--bad)}
 .gp-bgp>p.small{margin:6px 0 0}
 .hub-it .fcat{display:inline-block;width:auto;margin:0 4px 0 0;vertical-align:1px}
+/* owner 12-08: 야구 갤러리 (12c_gallery). PC: list + post view boxes, each scrolls inside (fmx-fit, no page scroll). Phones: compact cards. */
+@media(min-width:1100px){.gal-x{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}}
+.gal-x .fx-b{display:flex;flex-direction:column;min-height:0;gap:6px}
+.gal-scr{flex:1 1 0;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.gal-sw{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
+.gal-sw>button,.gal-tabs>button{height:28px;padding:0 10px;border:1px solid var(--line2);border-radius:5px;background:var(--panel2);color:var(--ink);font:inherit;font-size:var(--ui-body,13px);cursor:pointer;white-space:nowrap}
+.gal-sw>button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.gal-sw>select{height:28px;max-width:150px;min-width:0;border:1px solid var(--line2);border-radius:5px;background:var(--panel2);color:var(--ink);font:inherit;font-size:var(--ui-body,13px)}
+.gal-tabs{display:flex;gap:0;border-bottom:2px solid var(--acc);min-width:0;overflow-x:auto;scrollbar-width:none}.gal-tabs::-webkit-scrollbar{display:none}
+.gal-tabs>button{border-radius:5px 5px 0 0;border-bottom:0;margin-right:2px;flex:none}
+.gal-tabs>button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:800}
+.gal-tabs>button>i{font-style:normal;margin-left:5px;font-size:var(--ui-caption,11px);opacity:.75}
+.gal-heads{margin:0}.gal-heads button{height:24px;padding:0 8px;font-size:var(--ui-caption,12px)}
+.gal-list{width:100%;border-collapse:collapse;table-layout:fixed;font-size:var(--ui-body,13px)}
+.gal-list thead th{position:sticky;top:0;z-index:1;background:var(--panel);border-bottom:1px solid var(--line2);padding:5px 6px;font-weight:700;color:var(--muted);font-size:var(--ui-caption,11px);text-align:left}
+.gal-list th:nth-child(1){width:64px}.gal-list th:nth-child(3){width:128px}.gal-list th:nth-child(4){width:62px}.gal-list th:nth-child(5){width:56px}.gal-list th:nth-child(6){width:44px}
+.gal-list td{padding:5px 6px;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+.gal-list .n{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted);font-size:var(--ui-caption,12px)}
+.gal-list tbody tr{cursor:pointer}.gal-list tbody tr:hover{background:var(--panel2)}.gal-list tbody tr.on{background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.gal-list tbody tr.me td:first-child{box-shadow:inset 3px 0 0 var(--team-hi,var(--acc))}
+.gal-list td.gal-tc,.gal-list td.gal-w{text-align:left}.gal-tc{min-width:0}.gal-tt{font-weight:500}
+.gal-hd{display:inline-block;margin-right:5px;padding:0 5px;border-radius:3px;font-size:var(--ui-caption,11px);font-weight:700;line-height:17px;background:var(--line2);color:var(--ink);vertical-align:1px}
+.gal-hd.h-불판{background:var(--bad,#d33);color:#fff}.gal-hd.h-뉴스{background:#2f6fd6;color:#fff}.gal-hd.h-분석{background:#7a4fd0;color:#fff}.gal-hd.h-정보{background:#1d9a6c;color:#fff}.gal-hd.h-짤{background:#d98a1a;color:#111}.gal-hd.h-질문{background:#4a8aa8;color:#fff}
+.gal-c{font-style:normal;margin-right:5px;padding:0 4px;border-radius:3px;border:1px solid var(--warn);color:var(--warn);font-size:10px;font-weight:800;line-height:15px;vertical-align:1px}
+.gal-gn{font-weight:700;color:var(--acc)}.gal-an{color:var(--ink)}.gal-an>i{font-style:normal;color:var(--muted);font-size:var(--ui-caption,11px)}
+.gal-w{font-size:var(--ui-caption,12px)}
+.gal-none{padding:10px 4px}
+.gal-post{padding:2px 2px 8px}.gal-ph{border-bottom:2px solid var(--line2);padding-bottom:6px;margin-bottom:8px}
+.gal-ph h3{margin:0 0 4px;font-size:15px;line-height:1.45;overflow-wrap:anywhere}
+.gal-pm{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;color:var(--muted);font-size:var(--ui-caption,12px)}
+.gal-post .fbody{margin:6px 0;line-height:1.6;overflow-wrap:anywhere}
+.gal-tblw{max-width:100%;overflow-x:auto;margin:6px 0}
+.gal-tbl{border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+.gal-tbl :is(th,td){border:1px solid var(--line2);padding:3px 7px;text-align:center;white-space:nowrap}.gal-tbl th{background:var(--panel2);font-weight:700}
+.gal-rec{display:flex;align-items:center;justify-content:center;gap:6px;margin:10px auto;width:max-content;padding:6px 16px;border:1px solid var(--line2);border-radius:20px}
+.gal-rec>b{font-size:18px;color:var(--acc)}.gal-rec>span{color:var(--muted);font-size:12px}.gal-rec>i{font-style:normal;font-size:11px;font-weight:800;color:var(--warn)}
+.gal-best{margin:6px 0 8px;padding:6px 8px;border:1px solid var(--warn);border-radius:5px;background:color-mix(in srgb,var(--warn) 8%,transparent)}
+.gal-bcm{font-size:13px;line-height:1.5;padding:2px 0;overflow-wrap:anywhere}.gal-bcm>em{font-style:normal;color:var(--muted);font-size:11px;margin-left:4px}
+.gal-inn{font-style:normal;margin-right:4px;padding:0 4px;border-radius:3px;background:var(--panel2);border:1px solid var(--line2);font-size:10px;font-weight:700;color:var(--muted)}
+.gal-gnk{font-style:normal;margin-left:3px;padding:0 4px;border-radius:3px;background:color-mix(in srgb,var(--acc) 16%,transparent);color:var(--acc);font-size:10px;font-weight:700}
+.gal-empty{padding:18px 8px;color:var(--muted);line-height:1.6}
+/* phones: compact cards, no horizontal overflow */
+.gal-m .gal-sw,.gal-m .gal-tabs,.gal-m .gal-heads{margin-bottom:6px}
+.gal-cards{display:flex;flex-direction:column;min-width:0}
+.gal-card{display:flex;flex-direction:column;gap:2px;width:100%;min-width:0;padding:8px 4px;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.gal-card.on{background:color-mix(in srgb,var(--acc) 12%,transparent)}.gal-card.me{box-shadow:inset 3px 0 0 var(--team-hi,var(--acc))}
+.gal-c1{font-size:14px;line-height:1.45;overflow-wrap:anywhere}.gal-c2{color:var(--muted);font-size:11px;overflow-wrap:anywhere}
+.gal-open{margin:6px 0 10px;padding:8px;border:1px solid var(--line2);border-radius:6px;background:var(--panel)}
+@media(max-width:699px){.gal-sw>select{max-width:130px}.gal-tabs>button{padding:0 8px}.gal-ph h3{font-size:14px}}
 /* 12-06g 경기 운영 계획 (선수단 > 전력 > 경기 운영 계획): three columns on PC, each scrolls inside itself; stacked on phones */
 /* 100dvh declarations carry a 100vh fallback first: browsers without dvh dropped the whole height cap, so the pitch grew to the column width and the columns lost their inner scroll (cafe 12-08) */
 /* 100dvh declarations carry a 100vh fallback first: browsers without dvh dropped the whole height cap, so the pitch grew to the column width and the columns lost their inner scroll (cafe 12-08) */
@@ -37362,7 +37411,7 @@ function runAdvance(r,fs,ctx,roll){
 const REPORTERS=['김도윤','박서진','이하람','정우성','최가은','한지후','윤세라','오태민'];
 function ivFx(fan,press,o){ return Object.assign({fan,press},o||{}); }
 /* 질문 묶음: 상황별 3문항. tone은 화면 표시용 */
-function ivBuild(k,d){ if(k==='ps_prepare')return [{q:`${d.y??G.year} 정규시즌 1위를 확정했습니다. 한국시리즈까지 무엇을 가장 먼저 준비하시겠습니까?`,opts:[['신중','"회복과 건강부터 챙기겠습니다. 좋은 몸 상태로 한국시리즈를 맞는 것이 우선입니다."'],['설명','"상대 전력과 매치업을 점검하겠습니다. 준비한 내용을 현장과 차분히 공유하겠습니다."'],['감사','"긴 시즌을 이겨 낸 선수단을 믿습니다. 평소의 야구를 할 수 있도록 뒷받침하겠습니다."']].map(([tone,t])=>({tone,t:mySayTail(t,tone),fx:ivFx(0,0)}))}]; if(k==='pdrama')return pdIvQs(d); /* 선수 갈등 질문(29b_player_drama) */ const P=d.pid!=null?G.players[d.pid]:null; const nm=P?P.name:''; const m=G.mgr[G.user]; const mn=m&&!m.interim?m.name+' 감독':'감독';
+function ivBuild0(k,d){ if(k==='ps_prepare')return [{q:`${d.y??G.year} 정규시즌 1위를 확정했습니다. 한국시리즈까지 무엇을 가장 먼저 준비하시겠습니까?`,opts:[['신중','"회복과 건강부터 챙기겠습니다. 좋은 몸 상태로 한국시리즈를 맞는 것이 우선입니다."'],['설명','"상대 전력과 매치업을 점검하겠습니다. 준비한 내용을 현장과 차분히 공유하겠습니다."'],['감사','"긴 시즌을 이겨 낸 선수단을 믿습니다. 평소의 야구를 할 수 있도록 뒷받침하겠습니다."']].map(([tone,t])=>({tone,t:mySayTail(t,tone),fx:ivFx(0,0)}))}]; if(k==='pdrama')return pdIvQs(d); /* 선수 갈등 질문(29b_player_drama) */ const P=d.pid!=null?G.players[d.pid]:null; const nm=P?P.name:''; const m=G.mgr[G.user]; const mn=m&&!m.interim?m.name+' 감독':'감독';
   /* 질문 문장은 상황(지난 시즌 순위)과 인터뷰마다 바뀐다(플레이테스트 4 #16) */
   const sd=(G.ivSeq||0)+1, pk=L=>L[Math.abs(Math.round(hn('ivq'+k,sd)*1000))%L.length]; let lastRk=0; if(period()==='off'||period()==='pre'){ const ord=(G.last&&G.last.order)||[]; lastRk=ord.findIndex(x=>(x.tid??x)===G.user)+1; }
   const tiQ=lastRk?clubTitleInfo(G.user):null; /* cafe 11-28: ask a champion as a champion */ const goalQ=tiQ&&tiQ.def?pk(tiQ.streak>=2?[`${tiQ.streak}년 연속 우승입니다. ${tiQ.streak+1}연패도 가능하다고 보십니까?`,`왕조라는 말이 나옵니다. 올해 목표는 어디입니까?`]:[`디펜딩 챔피언입니다. 2연패 부담은 없습니까?`,`우승 다음 시즌은 어렵다고들 합니다. 어떻게 준비하셨습니까?`]):lastRk>=7?pk([`지난 시즌 ${lastRk}위였습니다. 올해는 달라질 수 있습니까?`,`하위권 평가를 받습니다. 올해 목표는 어디까지입니까?`]):lastRk&&lastRk<=3?pk([`지난 시즌 ${lastRk}위였습니다. 올해는 더 위를 봅니까?`,`우승 후보라는 평가가 많습니다. 목표를 말씀해 주시죠.`]):pk([`올 시즌 목표를 말씀해 주시죠.`,`팬들이 가장 궁금해하는 건 목표입니다. 어디까지 보십니까?`,`올해 이 팀의 목표 순위는 어디입니까?`]);
@@ -37488,16 +37537,17 @@ function ivBuild(k,d){ if(k==='ps_prepare')return [{q:`${d.y??G.year} 정규시�
 const IV_TOPIC={ps_prepare:'가을야구 준비',mediaday:'개막 미디어데이',ps_md:'포스트시즌 미디어데이',mgr_hire:'감독 선임',mgr_fire:'감독 경질',mgr_media:'감독 발언',follow:'후속 질문',fa_sign:'FA 영입',fa_lost:'FA 이탈',trade:'트레이드',injury:'주축 부상',preseason:'미디어데이',deadline:'트레이드 마감',season_end:'시즌 결산',streak_win:'연승'};
 /* New preparation work always owns its RNG, including callers already inside a seeded game transaction. */
 function psPrepareRun(key,run){return withRng(rngHash('ps-prepare',key),()=>{const undo=settlementUndo();try{return run();}catch(e){undo();throw e;}});}
-function ivRequest(k,d){if(k==='ps_prepare')return psPrepareRun('request:'+(d?.y??G.year)+':'+G.user,()=>ivRequest0(k,d));return ivRequest0(k,d);}
-function ivRequest0(k,d){ if(G.unemp)return; d=d||{}; if(k==='ps_prepare'&&d.tid!==G.user)return; const cur=G.iv; if(cur&&!cur.done&&cur.exp>=G.day)return; if(cur&&G.day-cur.day<8&&!['preseason','season_end','deadline','mgr_hire','mgr_fire','follow','ps_prepare'].includes(k))return;
-  const R0=repPick(); const outlet=R0.outlet, rep=R0.name; const qs=ivBuild(k,d); if(!qs.length||qs.some(q=>!q.opts.length))return; if(k!=='follow'&&k!=='ps_prepare'){ const pq=ivPPQ(); if(pq)qs.push(pq); } /* 마지막 질문: 언론 플레이 기회 */
-  G.iv={id:(G.ivSeq=(G.ivSeq||0)+1),k,d,outlet,rep,repId:R0.id,qs,i:0,ans:[],exp:G.day+(k==='follow'?3:5),done:false,day:G.day};
+function ivRequest(k,d){if(k==='ps_prepare')return psPrepareRun('request:'+(d?.y??G.year)+':'+G.user,()=>ivRequest0(k,d));if(ivNx(k,d))return withRng(rngHash('iv-nx','request',k,G.year,G.day),()=>ivRequest0(k,d)); /* 12-08 situation interviews never touch the main RNG */return ivRequest0(k,d);}
+function ivRequest0(k,d){ if(G.unemp)return; d=d||{}; if(k==='ps_prepare'&&d.tid!==G.user)return; const nxI=G.iv&&G.iv.nx?G.iv:null, cur=nxI?nxI.base||null:G.iv, sit=ivNx(k,d); /* 12-08: an open/recent situation interview (nx) never blocks or delays a regular one; the regular cooldown keeps reading the last regular interview */
+  if(sit&&(nxI&&!nxI.done||G.iv&&G.day-G.iv.day<8&&k!=='follow'))return; if(cur&&!cur.done&&cur.exp>=G.day)return; if(cur&&G.day-cur.day<8&&!['preseason','season_end','deadline','mgr_hire','mgr_fire','follow','ps_prepare'].includes(k))return;
+  const R0=repPick(); const outlet=R0.outlet, rep=R0.name; const qs=ivBuild(k,d,R0); if(!qs.length||qs.some(q=>!q.opts.length))return; if(k!=='follow'&&k!=='ps_prepare'){ const pq=ivPPQ(); if(pq)qs.push(pq); } /* 마지막 질문: 언론 플레이 기회 */
+  if(!sit&&nxI&&!nxI.done){ nxI.done=true; nxI.void=true; } G.iv={id:(G.ivSeq=(G.ivSeq||0)+1),k,d,outlet,rep,repId:R0.id,qs,i:0,ans:[],exp:G.day+(k==='follow'?3:5),done:false,day:G.day}; if(sit){ G.iv.nx=1; G.iv.base=cur||null; }
   if(k==='follow'&&G.cfg&&G.cfg.ivFolDel){ /* 후속 질문은 홍보팀이 대신 답한다(사용자 11-12): 문항마다 팬·언론 손해가 가장 작은 무난한 답 */ ivAuto();
     mail('홍보팀',`[후속 질문] ${outlet}: 홍보팀이 대신 답했습니다`,`${outlet} ${rep} 기자의 후속 질문에 홍보팀이 단장님 대신 무난하게 답했습니다. 직접 답하려면 설정 > 게임 설정의 '후속 질문 홍보팀에 맡기기'를 끄세요.`,{kind:'언론'}); return; }
   mail('홍보팀',`[인터뷰 요청] ${outlet}: ${IV_TOPIC[k]||'현안'}`,`${outlet} ${rep} 기자가 ${IV_TOPIC[k]||'현안'} 관련 단장 인터뷰를 요청했습니다. 질문은 ${qs.length}개입니다.\n\n${k==='ps_prepare'?'감독·선수 미디어데이와 별도로 준비 방향을 듣는 단장 인터뷰입니다. 5일 안에 응할 수 있습니다.':"답변에 따라 팬 여론·언론 논조·선수 기분·감독과의 관계가 달라집니다. 5일 안에 응하지 않으면 '단장 침묵' 기사가 나갑니다."}`,{imp:true,kind:'언론',acts:[{l:'인터뷰 참여하기',a:'ivOpen',v:G.iv.id},{l:'정중히 거절',a:'ivSkip',v:G.iv.id}]}); }
 /* 홍보팀 대리 답변: 문항마다 팬·언론 손해가 가장 작은 무난한 답 */
 function ivAuto(){ let n=0; while(G.iv&&!G.iv.done&&n++<8){ const q=G.iv.qs[G.iv.i]; if(!q)break; let bj=0,bv=-1e9; q.opts.forEach((o,j)=>{ const f=o.fx||{}; const v=(f.fan||0)+(f.press||0)-Math.abs(f.team||0)*.3-Math.abs(f.mgr||0)*.3-(o.tone==='노코멘트'?.5:0); if(v>bv){ bv=v; bj=j; } }); if(ivAnswer(bj)==null)break; } return !!(G.iv&&G.iv.done); }
-function ivAnswer(j){const v=G.iv;return v?.k==='ps_prepare'?psPrepareRun('answer:'+v.d?.y+':'+v.d?.tid+':'+v.id+':'+v.i+':'+j,()=>ivAnswer0(j)):ivAnswer0(j);}
+function ivAnswer(j){const v=G.iv;if(v&&v.nx&&!v.done)return withRng(rngHash('iv-nx','answer',v.id,v.i,j),()=>ivAnswer0(j));return v?.k==='ps_prepare'?psPrepareRun('answer:'+v.d?.y+':'+v.d?.tid+':'+v.id+':'+v.i+':'+j,()=>ivAnswer0(j)):ivAnswer0(j);}
 function ivAnswer0(j){ const v=G.iv; if(v?.k==='ps_prepare'&&(G.unemp||v.d?.tid!==G.user)){v.done=true;v.void=true;return null;} if(!v||v.done)return null; const q=v.qs[v.i]; const o=q&&q.opts[j]; if(!o)return null; const R0=repById(v.repId); const fx=Object.assign({},o.fx,{fan:repMul(R0,o.fx.fan),press:repMul(R0,o.fx.press)}); prInit();
   repRel(R0,['회피','비판','압박','냉정','노코멘트'].includes(o.tone)?-2:['솔직','설명','신중','감사','반성'].includes(o.tone)?2:1,`인터뷰 답변(${o.tone})`);
   G.pr.fan=clamp(G.pr.fan+fx.fan,0,100); G.pr.press=clamp(G.pr.press+fx.press,0,100);
@@ -37507,11 +37557,11 @@ function ivAnswer0(j){ const v=G.iv; if(v?.k==='ps_prepare'&&(G.unemp||v.d?.tid!
   if(fx.young)for(const p of playersOf(G.user).filter(p=>p.age<=24))p.mor=clamp((p.mor??60)+fx.young,0,100);
   if(fx.prom){ const Y=sponSeason(); (G.ivProm=G.ivProm||[]).push({k:fx.prom,y:Y,d:G.day}); }
   if(o.fx.pp){ try{ const msg=pressPlay(v.repId,o.fx.pp,o.fx.pid,'iv'); if(msg)mail('홍보팀','인터뷰에서 한 말이 기사로 나갑니다',msg,{kind:'언론'}); }catch(e){} }
-  v.ans.push({q:q.q,a:o.t,tone:o.tone,fx,outlet:q.outlet||v.outlet,rep:q.rep||v.rep}); v.i++;
+  v.ans.push({q:q.q,a:o.t,tone:o.tone,fx,outlet:q.outlet||v.outlet,rep:q.rep||v.rep}); v.i++; try{ if(v.k!=='ps_prepare')ivBridge(v,o); }catch(e){} /* 12-08: answer-dependent follow-up wording */
   if(v.i>=v.qs.length){ v.done=true; try{ meInc('iv'); }catch(e){} const big=v.ans.slice().sort((a,b)=>Math.abs(b.fx.fan)+Math.abs(b.fx.press)-Math.abs(a.fx.fan)-Math.abs(a.fx.press))[0];
-    (G.ivNewsQ=G.ivNewsQ||[]).push({tid:v.k==='ps_prepare'?v.d.tid:G.user,day:G.day+1,k:v.k,outlet:v.outlet,rep:v.rep,repId:v.repId,ans:v.ans.map(a=>({...a})),md:v.k==='mediaday'||v.k==='ps_md',d:v.d}); } /* 기사는 다음 날 아침에 나간다 */
+    (G.ivNewsQ=G.ivNewsQ||[]).push({tid:v.k==='ps_prepare'?v.d.tid:G.user,day:G.day+1,k:v.k,outlet:v.outlet,rep:v.rep,repId:v.repId,ans:v.ans.map(a=>({...a})),md:v.k==='mediaday'||v.k==='ps_md',d:v.d,...(v.nx?{nx:1}:{})}); } /* 기사는 다음 날 아침에 나간다 */
   return o; }
-function ivSkip(){const v=G.iv;return v?.k==='ps_prepare'?psPrepareRun('skip:'+v.d?.y+':'+v.d?.tid+':'+v.id,()=>ivSkip0()):ivSkip0();}
+function ivSkip(){const v=G.iv;if(v&&v.nx&&!v.done)return withRng(rngHash('iv-nx','skip',v.id),()=>ivSkip0());return v?.k==='ps_prepare'?psPrepareRun('skip:'+v.d?.y+':'+v.d?.tid+':'+v.id,()=>ivSkip0()):ivSkip0();}
 function ivSkip0(){ const v=G.iv; if(v?.k==='ps_prepare'&&(G.unemp||v.d?.tid!==G.user)){v.done=true;v.void=true;return;} if(!v||v.done)return; v.done=true; v.skip=true; try{ meInc('ivSkip'); }catch(e){} repRel(repById(v.repId),-4,'인터뷰 거절'); news('언론',v.k==='ps_prepare'?`${tshort(G.user)} 단장, 가을야구 준비 인터뷰 불참`:`${tshort(G.user)} 단장, ${IV_TOPIC[v.k]} 질문에 침묵`,v.k==='ps_prepare'?'구단은 가을야구 준비에 관한 별도 답변을 내놓지 않았습니다.':'구단은 공식 입장을 내지 않았습니다. 팬들 사이에서 답답하다는 반응이 나옵니다.',v.k==='ps_prepare'?0:-1,{outlet:v.outlet}); }
 /* 공약 점검: 결산 때(가을야구·우승), 2월 1일(FA 큰손) */
 function ivPromCheck(when){ if(when==='season')try{ mdPromCheck(); }catch(e){} const L=G.ivProm||[]; if(!L.length)return; const y=when==='season'?G.year:G.year-1; const keep=[];
@@ -37573,7 +37623,8 @@ function ivDaily(){ const o=dobj(G.day); if(G.iv?.k==='ps_prepare'&&!G.iv.done&&
   if(o.m===11&&o.d===3&&G.last&&G.last.y===G.year)ivRequest('season_end',{});
   if(o.m===2&&o.d===1)try{ ivPromCheck('feb'); }catch(e){}
   if(o.w===3)try{ ivNewsWeekly(); }catch(e){}
-  if(o.w===5&&o.d%2===0)try{ pressTips(); }catch(e){} }
+  if(o.w===5&&o.d%2===0)try{ pressTips(); }catch(e){}
+  try{ ivSitDaily(); }catch(e){ console.error(e); } } /* 12-08 situation interviews (52b_iv_variety), main RNG untouched */
 
 /* 인터뷰 기사: 다음 날 매체별로 나가고, 소식함에 기사와 반응을 알린다. 화제가 된 말은 다른 매체가 후속 질문을 요청한다 */
 function ivNewsPub(){ const Q=G.ivNewsQ||[]; if(!Q.length)return; const due=Q.filter(x=>x.day<=G.day&&(x.k!=='ps_prepare'||!regularTitleHidden())); if(!due.length)return; G.ivNewsQ=Q.filter(x=>x.k==='ps_prepare'||x.day>G.day);
@@ -37583,8 +37634,118 @@ function ivNewsPub(){ const Q=G.ivNewsQ||[]; if(!Q.length)return; const due=Q.fi
     const sumFx=x.ans.reduce((s,a)=>({fan:s.fan+(a.fx.fan||0),press:s.press+(a.fx.press||0)}),{fan:0,press:0});
     const hot=x.ans.filter(a=>Math.abs(a.fx.fan)+Math.abs(a.fx.press)>=4||a.fx.prom||(a.fx.mgr||0)<0||['비판','도발'].includes(a.tone)); /* 11-12: 후속 질문은 크게 화제가 된 말에만(예전엔 무난한 답에도 자주 따라옴) */
     mail('홍보팀',`[기사] ${IV_TOPIC[x.k]||'인터뷰'} 기사가 나왔습니다`,`${heads.join('\n')}\n\n반응: 팬 여론 ${sumFx.fan>0?'호전':sumFx.fan<0?'악화':'그대로'} · 언론 논조 ${sumFx.press>0?'호전':sumFx.press<0?'악화':'그대로'}.${hot.length?` 화제가 된 말: ${hot.slice(0,2).map(a=>a.a).join(' ')}`:''}${fpNewsReact(x.n0)}`,{kind:'언론',acts:[{l:'기사 보기',a:'go',v:'club:news'}]}); delete x.n0;
-    if(x.k!=='follow'&&hot.length&&R()<.4){ (G.ivFollowQ=G.ivFollowQ||[]).push({day:G.day+1+Math.floor(R()*2),prev:{outlet:x.outlet,ans:hot}}); } }; if(x.k==='ps_prepare')psPrepareRun('publish:'+x.d?.y+':'+x.tid+':'+x.day,()=>{publish();G.ivNewsQ=G.ivNewsQ.filter(q=>q!==x);});else publish(); } }
-function ivFollowDaily(){ const Q=G.ivFollowQ||[]; if(!Q.length)return; const due=Q.find(x=>x.day<=G.day); if(!due)return; if(G.iv&&!G.iv.done&&G.iv.exp>=G.day)return; G.ivFollowQ=Q.filter(x=>x!==due); ivRequest('follow',{prev:due.prev}); }
+    if(x.k!=='follow'&&hot.length&&R()<.4){ (G.ivFollowQ=G.ivFollowQ||[]).push({day:G.day+1+Math.floor(R()*2),prev:{outlet:x.outlet,ans:hot},...(x.nx?{nx:1}:{})}); } }; if(x.k==='ps_prepare')psPrepareRun('publish:'+x.d?.y+':'+x.tid+':'+x.day,()=>{publish();G.ivNewsQ=G.ivNewsQ.filter(q=>q!==x);});else if(x.nx)withRng(rngHash('iv-nx','publish',x.k,x.day),publish);else publish(); } }
+function ivFollowDaily(){ const Q=G.ivFollowQ||[]; if(!Q.length)return; const due=Q.find(x=>x.day<=G.day); if(!due)return; const cur=G.iv&&G.iv.nx&&!due.nx?G.iv.base:G.iv; if(cur&&!cur.done&&cur.exp>=G.day)return; G.ivFollowQ=Q.filter(x=>x!==due); ivRequest('follow',due.nx?{prev:due.prev,nx:1}:{prev:due.prev}); } /* 12-08: follow-ups of situation interviews stay situation (nx) interviews */
+/* ===== 인터뷰 다양화 (owner 12-08, fmkorea 요청) =====
+   1) Every question slot has 4-6 wordings (the original included), picked with withRng(rngHash('iv',kind,year,day,slot)); wordings cite real
+      context (record, run differential, last 10 games, streak, names). Slots are found by their answer tones, so options and effects stay as they were.
+   2) Reporter personality: 비판(cr) aggressive, 우호(fr) friendly, 데이터 분석 field data-driven. Lead-ins change, and an aggressive reporter
+      asks once more after an evasive answer (회피·노코멘트; never option 0, so auto answers are unchanged).
+   3) Follow-up wording depends on the previous answer (bridge line on the next question).
+   4) New situations (IV_NX): trade rumor, prospect call-up, losing streak, falling attendance, foreign swap, posting request, manager friction.
+      They run entirely inside withRng (main RNG untouched), never block or delay the regular interviews (52_interviews ivRequest0 keeps the
+      last regular interview as .base for its cooldown) and are checked once a day in season (ivSitDaily). Effects use the same ivFx scale. */
+const IV_NX=new Set(['rumor','callup','lstreak','attend','forswap','posting','mgr_rift']);
+Object.assign(IV_TOPIC,{rumor:'트레이드 루머',callup:'유망주 콜업',lstreak:'연패',attend:'관중 감소',forswap:'외국인 교체',posting:'해외 진출 요청',mgr_rift:'감독과의 갈등'});
+const ivNx=(k,d)=>IV_NX.has(k)||!!(d&&d.nx);
+function ivR(...k){ return withRng(rngHash('iv',...k),()=>{ const f=FO_RNG; return ()=>f(); }); }
+function ivCtx(d){ const me=G.user, r=G.sea&&G.sea.rec&&G.sea.rec[me], L=((G.sea&&G.sea.tl)||[])[me]||[], l10=L.slice(-10), P=d&&d.pid!=null?G.players[d.pid]:null, m=G.mgr&&G.mgr[me];
+  let rk=0; try{ rk=period()==='season'?uRank():0; }catch(e){} const t=(G.trades||[]).slice(-1)[0], nm=id=>G.players[id]?G.players[id].name:'';
+  return {rec:r&&(r.w+r.l)?`${r.w}승 ${r.l}패`:'',g:r?r.w+r.l:0,w10:l10.filter(x=>x[0]>0).length,l10:l10.filter(x=>x[0]<0).length,n10:l10.length,rd:L.reduce((s,x)=>s+(x[1]||0)-(x[2]||0),0),rk,
+    st:(()=>{ try{ return galStreak(me); }catch(e){ return 0; } })(),nm:P?P.name:'',mn:m&&!m.interim?m.name+' 감독':'감독',T:tshort(me),
+    tin:t?(t.gi||[]).map(nm).filter(Boolean)[0]||'':'',tout:t?(t.go||[]).map(nm).filter(Boolean)[0]||'':'',n:d&&d.n,y:G.year}; }
+/* 받침에 맞춰 을(를)·이(가)·과(와)·은(는) 정리 */
+const IV_JO={'을(를)':['을','를'],'이(가)':['이','가'],'과(와)':['과','와'],'은(는)':['은','는']};
+function ivJo(s){ return String(s).replace(/([가-힣])(을\(를\)|이\(가\)|과\(와\)|은\(는\))/g,(m,ch,j)=>{ const b=(ch.charCodeAt(0)-0xAC00)%28>0; return ch+IV_JO[j][b?0:1]; }); }
+const ivSd=n=>(n>0?'+':'')+n;
+/* wording variants by answer-tone signature: c => text ('' = skip that variant) */
+const IV_QV={
+  '우승 공약|자신감|신중|현실':[c=>c.rk?`현재 ${c.rk}위입니다. 시즌 목표를 다시 말씀해 주시죠.`:'',c=>c.rec?`${c.rec}입니다. 이 팀은 어디까지 갈 수 있습니까?`:'',c=>`${c.T} 팬들은 가을야구를 기다립니다. 목표는 어디입니까?`,c=>`올해 이 팀의 성공 기준은 무엇입니까?`,c=>`목표를 숫자로 말씀해 주실 수 있습니까?`],
+  '지지|압박|회피':[c=>`${c.mn}의 경기 운영, 몇 점을 주시겠습니까?`,c=>c.n10>=5?`최근 10경기 ${c.w10}승 ${c.l10}패입니다. ${c.mn}에 대한 평가는요?`:'',c=>`현장과 프런트의 호흡, 지금 괜찮습니까?`,c=>`${c.mn} 계약 기간은 보장되는 겁니까?`],
+  '자신감|신중|공 넘기기':[c=>`${c.nm} 영입, 어떤 그림을 그리고 데려왔습니까?`,c=>`왜 ${c.nm}였습니까?`,c=>`${c.nm} 선수가 이 팀에서 맡을 역할은 무엇입니까?`,c=>`${c.nm} 영입을 두고 팬 반응이 뜨겁습니다.`],
+  '자신감|신중|회피':[c=>`${c.nm} 몸값이 과하다는 말이 있습니다.`,c=>`계약 총액을 두고 오버페이 논란이 있습니다.`,c=>`이 계약, 몇 년 뒤에도 웃을 수 있겠습니까?`],
+  '솔직|원칙|비판':[c=>`${c.nm} 선수를 끝내 잡지 못했습니다.`,c=>`${c.nm} 이탈, 협상에서 무엇이 어긋났습니까?`,c=>`팬들은 ${c.nm}을(를) 왜 놓쳤냐고 묻습니다.`,c=>`${c.nm} 선수 측 요구가 그렇게 컸습니까?`],
+  '육성|영입|회피':[c=>`그 공백은 누가 메웁니까?`,c=>`대체 자원 계획이 있습니까?`,c=>`내부 자원으로 충분하다고 보십니까?`,c=>`외부 보강 계획을 말씀해 주시죠.`],
+  '자신감|설명|미래':[c=>c.tin&&c.tout?`${c.tin} 영입과 ${c.tout} 이적, 팬들 평가가 엇갈립니다.`:'',c=>c.tin?`${newsJo(c.tin,'를')} 데려온 이유가 무엇입니까?`:'',c=>`이번 트레이드로 무엇이 달라집니까?`,c=>`트레이드 손익을 어떻게 보십니까?`,c=>`이번 거래, 누가 먼저 제안했습니까?`,c=>c.rk?`${c.rk}위 팀의 트레이드입니다. 승부수입니까?`:`이번 거래는 승부수입니까, 미래를 본 겁니까?`,c=>c.tout?`${newsJo(c.tout,'를')} 내준 게 아깝지 않습니까?`:''],
+  '감사|담담|냉정':[c=>c.tout?`${c.tout} 선수에게 한마디 해 주시죠.`:'',c=>`떠난 선수와 마지막으로 무슨 얘기를 나눴습니까?`,c=>`정든 선수를 보내는 마음은 어떻습니까?`,c=>`떠난 선수 팬들의 서운함은 어떻게 달래시겠습니까?`],
+  '육성|영입|담담':[c=>`${c.nm} 선수 없이 버틸 수 있습니까?`,c=>`${c.nm} 공백, 대안은 무엇입니까?`,c=>c.rk?`${c.rk}위 싸움 중에 ${c.nm}이(가) 빠졌습니다.`:'',c=>`주축 부상, 플랜 B가 있습니까?`],
+  '보호|기대|의무팀':[c=>`${c.nm} 선수 복귀 시점은 언제로 봅니까?`,c=>`조기 복귀 압박은 없습니까?`,c=>`재활 일정은 누가 정합니까?`,c=>`무리시키지 않겠다고 약속하실 수 있습니까?`],
+  '기대|신중|냉정':[c=>`새 외국인 선수, 언제쯤 제 기량이 나올까요?`,c=>`외국인 선수 기대치를 말씀해 주시죠.`,c=>`외국인 선수 적응은 어떻게 돕습니까?`],
+  '자신감|아쉬움|다음':[c=>c.rk?`마감이 끝났습니다. ${c.rk}위 팀으로 충분히 보강했습니까?`:'',c=>`마감 직전 움직임에 만족하십니까?`,c=>`트레이드 마감, 아쉬운 건 없습니까?`,c=>`이번 마감 성적표, 스스로 몇 점입니까?`],
+  '만족|반성|비판':[c=>c.rec?`${c.rec}로 시즌을 마쳤습니다. 평가해 주시죠.`:'',c=>`올 시즌 점수를 매긴다면요?`,c=>`올해 가장 잘한 결정과 아쉬운 결정은 무엇입니까?`,c=>`시즌을 돌아보면 어떤 생각이 드십니까?`],
+  '재신임|검토|노코멘트':[c=>`${c.mn}, 내년에도 함께합니까?`,c=>`감독 거취를 두고 말이 많습니다.`,c=>`${c.mn} 재계약 여부를 말씀해 주시죠.`],
+  '큰손|신중|육성':[c=>`이번 겨울 지갑을 열 생각입니까?`,c=>`FA 시장에서 누구를 노립니까?`,c=>`겨울 보강의 우선순위는 무엇입니까?`,c=>`스토브리그 계획을 말씀해 주시죠.`],
+  '공 돌리기|자신감|경계':[c=>`${c.n}연승입니다. 팀 분위기 어떻습니까?`,c=>c.rd?`${c.n}연승, 득실차 ${ivSd(c.rd)}입니다. 무엇이 달라졌습니까?`:'',c=>`연승의 숨은 공신을 꼽는다면요?`,c=>`${c.n}연승, 어디까지 갈 것 같습니까?`],
+  '방향|실적|육성':[c=>`${c.mn} 선임, 결정적 이유가 무엇이었습니까?`,c=>`왜 ${c.mn}이었습니까?`,c=>`여러 후보 가운데 이분을 고른 이유는요?`],
+  '성적|방향|감사':[c=>`감독 경질, 결정적 계기가 무엇이었습니까?`,c=>c.rec?`${c.rec} 상황에서 감독을 바꿨습니다. 이유는요?`:'',c=>`경질은 언제 마음먹으셨습니까?`],
+  '신뢰|소통|냉정':[c=>`감독 교체 뒤 선수단 분위기는 어떻습니까?`,c=>`선수들이 흔들리지 않을까 걱정입니다.`,c=>`주장과는 이야기를 나눴습니까?`],
+  '신속|신중|대행':[c=>`후임 감독은 언제 발표합니까?`,c=>`새 감독 후보군을 말씀해 주시죠.`,c=>`대행 체제는 얼마나 갑니까?`],
+  '존중|선 긋기|책임':[c=>`${c.mn} 발언, 프런트를 겨냥한 겁니까?`,c=>`감독 발언에 서운하지 않습니까?`,c=>`감독 공개 발언에 대한 단장 입장은요?`],
+  '부인|인정|경고':[c=>`감독과 단장 사이에 이상 기류가 있다는 말이 나옵니다.`,c=>`감독과 마지막으로 대화한 게 언제입니까?`,c=>`프런트와 현장이 따로 논다는 지적이 있습니다.`],
+  '한 몸|다른 생각|단장 색깔':[c=>`${c.mn}과(와) 시즌 구상은 맞췄습니까?`,c=>`감독 구상에 단장 의견이 들어갔습니까?`,c=>`올해 운영 방향, 감독과 같습니까?`],
+  '신중|설명|감사':[c=>`한국시리즈까지 남은 시간, 무엇부터 준비합니까?`,c=>`정규시즌 1위 확정 축하드립니다. 남은 준비는요?`,c=>`큰 무대를 앞두고 가장 신경 쓰는 건 무엇입니까?`],
+  '감싸기|원칙|신중|직설':[c=>`${c.nm} 선수 문제, 구단 입장을 듣고 싶습니다.`,c=>`${c.nm} 논란, 어떻게 정리하시겠습니까?`,c=>`${c.nm} 선수 사안에 팬들도 지켜보고 있습니다.`],
+  '감싸기|원칙|압박':[c=>`${c.nm} 선수와의 갈등, 어디까지 왔습니까?`,c=>`${c.nm} 문제를 어떻게 풀 생각입니까?`,c=>`${c.nm} 선수 측과 대화는 하고 있습니까?`],
+  '한목소리|단장 몫|노코멘트':[c=>`이 사안에 대한 ${c.mn}의 생각은요?`,c=>`현장과 프런트 의견은 같습니까?`,c=>`감독도 같은 입장입니까?`]};
+/* reporter lead-ins */
+const IV_LEAD={cr:['단도직입적으로 묻겠습니다. ','쓴소리 하나 하겠습니다. ','팬들 사이에서 불만이 많습니다. ','솔직한 답을 듣고 싶습니다. ','돌려 말하지 않겠습니다. '],
+  fr:['요즘 고생 많으십니다. ','편하게 말씀해 주세요. ','팬들이 많이 응원하고 있습니다. ','바쁘신데 시간 내 주셔서 감사합니다. '],
+  data:[c=>c.rec?`시즌 ${c.rec}, 득실차 ${ivSd(c.rd)}입니다. `:'',c=>c.n10>=5?`최근 10경기 ${c.w10}승 ${c.l10}패입니다. `:'',c=>c.rk?`현재 ${c.rk}위, `:'',c=>c.g?`${c.g}경기 치렀습니다. `:'']};
+function ivRepKind(rep){ if(!rep)return 'ne'; if(rep.field==='데이터 분석')return 'data'; return rep.style==='cr'?'cr':rep.style==='fr'?'fr':'ne'; }
+const ivSig=q=>(q&&q.opts||[]).map(o=>o.tone).join('|');
+function ivBuild(k,d,rep){ d=d||{}; let qs=IV_NX.has(k)?ivSitQs(k,d):ivBuild0(k,d); if(!qs||!qs.length)return qs||[]; const c=ivCtx(d), rk=ivRepKind(rep);
+  qs=qs.map((q,i)=>{ const V=IV_QV[ivSig(q)]; let t=q.q; const r=ivR(k,G.year,G.day,i,ivSig(q));
+    if(V){ const L=[q.q,...V.map(f=>{ try{ return f(c)||''; }catch(e){ return ''; } }).filter(s=>s&&!/undefined|NaN|null/.test(s)).map(ivJo)]; t=L[Math.floor(r()*L.length)%L.length]; }
+    if(i===0||r()<.3){ const P=IV_LEAD[rk]; if(P&&r()<(rk==='ne'?0:.75)){ const lead=galPick(r,P); const s=typeof lead==='function'?lead(c):lead; if(s&&!t.startsWith(s))t=s+t; } }
+    return {...q,q:t}; });
+  return qs; }
+/* answer-dependent follow-up: bridge line on the next question; aggressive reporters ask again after an evasive answer (once) */
+const IV_EVADE=new Set(['회피','노코멘트']);
+function ivBridge(v,o){ if(!v||!o)return; const nx=v.qs[v.i]; const rep=repById(v.repId), rk=ivRepKind(rep), r=ivR('br',v.id,v.i,o.tone);
+  if(IV_EVADE.has(o.tone)&&rk==='cr'&&!v.rq&&v.i<=v.qs.length){ v.rq=1; v.qs.splice(v.i,0,{q:galPick(r,['대답을 피하시는군요. 그럼 다시 묻겠습니다. 팬들이 납득할 설명이 있습니까?','방금 답은 답이 아닌 것 같습니다. 한 번만 더 여쭙겠습니다.','그렇게 넘어가시면 기사에는 침묵으로 나갑니다. 정말 하실 말씀 없습니까?']),rq:1,
+      opts:[['해명','"오해가 없도록 다시 말씀드리면, 구단은 분명한 계획을 갖고 있습니다."',ivFx(0,1)],['고수','"드릴 말씀은 이미 다 드렸습니다."',ivFx(-1,-1)],['사과','"답이 부족했습니다. 정리되는 대로 직접 설명드리겠습니다."',ivFx(1,0)]].map(([tone,t,fx])=>({tone,t:mySayTail(t,tone),fx}))}); return; }
+  if(!nx||nx.rq||nx.br)return; const T=o.tone; let L=null;
+  if(['자신감','큰손','우승 공약','고수'].includes(T))L=rk==='cr'?['자신감이 대단하시네요. 그 말 기억하겠습니다. ','큰소리 치셨는데요, ']:['자신감이 느껴지네요. ','믿음이 크시군요. '];
+  else if(IV_EVADE.has(T))L=rk==='fr'?['말씀하기 어려우시면 다른 걸 여쭙겠습니다. ','알겠습니다. 그럼 ']:['답을 아끼시는군요. 그렇다면 ','그 얘기는 넘어가고, '];
+  else if(['비판','냉정','압박','경고','직설','선 긋기','외부 탓','반대'].includes(T))L=['꽤 날 선 말씀인데요, ','방금 발언이 기사 제목이 되겠네요. ','선수단이 들으면 어떨지 모르겠습니다. '];
+  else if(['신중','현실','담담','원칙','경계','검토'].includes(T))L=['신중하시네요. ','차분하게 보고 계시군요. '];
+  else if(['감사','반성','사과','책임','소통','화해','응원'].includes(T))L=['진심이 느껴집니다. ','팬들이 반길 말씀이네요. '];
+  if(L&&r()<.7){ nx.q=galPick(r,L)+nx.q; nx.br=1; } }
+/* ---- new situations ---- */
+const ivO=(L)=>L.map(([tone,t,fx])=>({tone,t:mySayTail(ivJo(t),tone),fx}));
+function ivSitQs(k,d){ const c=ivCtx(d), pid=d.pid, nm=c.nm, mn=c.mn, r=ivR('sit',k,G.year,G.day), pk=L=>ivJo(galPick(r,L.filter(Boolean)));
+  if(k==='rumor'&&nm)return [{q:pk([`${nm} 선수가 트레이드 대상으로 거론된다는 소문이 있습니다. 사실입니까?`,`${nm} 트레이드설이 돌고 있습니다. 구단 입장은요?`,`다른 구단이 ${nm} 선수를 원한다는 얘기가 들립니다.`,`${nm}${newsJo(nm,'를').slice(nm.length)} 시장에 내놓았다는 말이 있습니다.`]),opts:ivO([['부인',`"사실이 아닙니다. ${nm}${newsJo(nm,'는').slice(nm.length)} 우리 핵심 선수입니다."`,ivFx(1,0,{mor:[pid,4]})],['여지','"좋은 제안이 오면 무엇이든 검토하는 게 프런트의 일입니다."',ivFx(-1,1,{mor:[pid,-4]})],['노코멘트','"소문에는 답하지 않겠습니다."',ivFx(0,-1)]])},
+    {q:pk([`${nm} 선수와는 직접 이야기했습니까?`,`소문 때문에 선수가 흔들리지 않겠습니까?`,`${nm} 선수 본인은 뭐라고 합니까?`,`라커룸 분위기는 괜찮습니까?`]),opts:ivO([['소통','"직접 만나서 안심시켰습니다."',ivFx(0,1,{mor:[pid,3]})],['원칙','"선수도 프로입니다. 흔들리지 않을 겁니다."',ivFx(0,0)],['회피','"내부 얘기는 하지 않겠습니다."',ivFx(-1,-1)]])}];
+  if(k==='callup'&&nm){ const P=G.players[pid], h=P&&seasonTotal(P,G.year,'퓨처스'); const line=h?statLine(h,P):'';
+    return [{q:pk([`${nm} 선수를 1군에 올렸습니다. 어떤 기회를 줄 생각입니까?`,`${nm} 콜업, 계획된 겁니까?`,`${nm} 선수에게 몇 경기나 기회를 줄 겁니까?`,`팬들이 기다리던 ${nm} 콜업입니다.`]),opts:ivO([['기회','"꾸준히 기회를 주겠습니다. 실패해도 괜찮습니다."',ivFx(1,0,{young:2,mor:[pid,4]})],['경쟁','"1군은 증명하는 곳입니다. 결과로 자리를 잡아야 합니다."',ivFx(0,1,{mor:[pid,-1]})],['공 넘기기',`"기용은 ${mn}이 판단합니다."`,ivFx(0,0,{mgr:2})]])},
+      {q:pk([line?`2군 기록(${line})이 좋았습니다. 콜업이 늦었다는 지적도 있습니다.`:'',`콜업이 늦었다는 지적이 있습니다.`,`육성 계획에서 이번 콜업은 어떤 의미입니까?`,`다른 유망주들도 곧 올라옵니까?`]),opts:ivO([['육성','"서두르지 않고 준비시킨 결과입니다."',ivFx(0,1)],['인정','"조금 더 빨리 올렸어도 됐습니다. 제 판단이 늦었습니다."',ivFx(1,0)],['비판','"기록만 보고 올릴 수는 없습니다."',ivFx(-1,0)]])}]; }
+  if(k==='lstreak'){ const n=d.n||5; return [{q:pk([`${n}연패입니다. 원인이 무엇이라고 보십니까?`,c.n10>=5?`최근 10경기 ${c.w10}승 ${c.l10}패, ${n}연패입니다.`:'',`${n}연패, 팬들의 인내가 한계에 왔습니다.`,c.rk?`${n}연패로 ${c.rk}위까지 내려왔습니다.`:'',`연패를 끊을 해법이 있습니까?`]),opts:ivO([['책임','"프런트 책임이 큽니다. 할 수 있는 건 다 하겠습니다."',ivFx(1,1)],['신뢰','"선수들을 믿습니다. 곧 끊을 겁니다."',ivFx(0,0,{team:2})],['압박',`"${mn}과 선수단 모두 결과로 보여 줘야 합니다."`,ivFx(-1,0,{mgr:-4,team:-1})]])},
+      {q:pk([`${mn}에게 힘을 실어 주시겠습니까?`,`연패 중 감독 교체설도 나옵니다.`,`현장에 따로 주문한 게 있습니까?`,`${mn}과(와) 연패 얘기를 나눴습니까?`].filter(s=>!/과\(와\)/.test(s))),opts:ivO([['지지','"감독을 믿습니다. 흔들지 않겠습니다."',ivFx(0,1,{mgr:4})],['주문','"분위기를 바꿀 변화가 필요하다고 전했습니다."',ivFx(0,0,{mgr:-2})],['노코멘트','"감독 얘기는 하지 않겠습니다."',ivFx(0,-1,{mgr:-1})]])}]; }
+  if(k==='attend'){ const A=d.avg||0, pc=d.pct||0; let px='보통'; try{ px=PRICE[stadOf(G.user).price].l; }catch(e){}
+    return [{q:pk([`홈 관중이 줄고 있습니다. 평균 ${A.toLocaleString('ko-KR')}명, 좌석 점유율 ${pc}%입니다.`,`빈자리가 눈에 띕니다. 점유율 ${pc}%, 원인이 뭐라고 보십니까?`,`관중 감소, 성적 탓입니까 구단 탓입니까?`,`팬들이 야구장을 떠나고 있다는 말이 나옵니다.`]),opts:ivO([['팬 서비스','"팬들이 다시 찾을 이유를 만들겠습니다. 행사와 서비스부터 바꾸겠습니다."',ivFx(2,0)],['성적','"결국 이기면 팬들은 옵니다. 성적으로 답하겠습니다."',ivFx(0,1)],['외부 탓','"날씨와 일정 탓도 있습니다."',ivFx(-2,-1)]])},
+      {q:pk([`표값이 '${px}'인데 조정할 생각은 없습니까?`,`표값이 비싸다는 불만도 있습니다.`,`관중을 늘릴 구체적인 계획이 있습니까?`,`프로모션을 늘릴 계획은요?`]),opts:ivO([['검토','"가격과 행사를 다시 보겠습니다."',ivFx(1,0)],['유지','"지금 가격이 합리적이라고 봅니다."',ivFx(-1,1)],['노코멘트','"가격 얘기는 따로 하겠습니다."',ivFx(0,-1)]])}]; }
+  if(k==='forswap'){ const t=d.t||''; return [{q:pk([t?`${t} 교체 배경을 설명해 주시죠.`:'',`외국인 선수를 바꿨습니다. 결정 배경은요?`,`시즌 중 외국인 교체, 늦은 건 아닙니까?`,`외국인 교체 카드를 썼습니다. 이유가 무엇입니까?`]),opts:ivO([['결단','"기다릴 시간이 없었습니다. 지금이 바꿀 때였습니다."',ivFx(1,0)],['반성','"처음 선택이 틀렸습니다. 제 책임입니다."',ivFx(1,1)],['공 넘기기','"현장 요청을 따랐습니다."',ivFx(0,-1,{mgr:2})]])},
+      {q:pk([nm?`${nm} 선수에게 기대하는 건 무엇입니까?`:'',`새 외국인 선수, 언제부터 볼 수 있습니까?`,`새 외국인 선수는 어떤 역할입니까?`,`이번엔 성공할 거라고 보십니까?`]),opts:ivO([['기대','"첫 경기부터 보여 줄 선수입니다."',ivFx(1,0,pid!=null?{mor:[pid,3]}:{})],['신중','"적응 시간을 주겠습니다."',ivFx(0,1)],['냉정','"안 되면 또 바꿉니다."',ivFx(-1,0,{team:-1})]])}]; }
+  if(k==='posting'&&nm)return [{q:pk([`${nm} 선수가 해외 진출을 원합니다. 포스팅을 허락하시겠습니까?`,`${nm} 포스팅 신청, 구단 입장은 무엇입니까?`,`${nm} 선수의 꿈과 팀 사정, 어느 쪽을 보십니까?`,`${nm} 선수를 보내 줄 생각입니까?`]),opts:ivO([['응원','"선수의 꿈을 막지 않겠습니다. 좋은 조건이면 보내겠습니다."',ivFx(2,0,{mor:[pid,6]})],['조건','"팀 사정과 조건을 함께 보겠습니다."',ivFx(0,1,{mor:[pid,-1]})],['반대','"아직 우리 팀에서 할 일이 남았습니다."',ivFx(-1,0,{mor:[pid,-6]})]])},
+    {q:pk([`${nm} 선수가 떠나면 빈자리는 어떻게 메웁니까?`,`포스팅 금액이 어느 정도면 보내겠습니까?`,`${nm} 선수 없는 내년, 준비돼 있습니까?`]),opts:ivO([['육성','"안에서 키운 선수에게 기회를 주겠습니다."',ivFx(0,1,{young:2})],['영입','"시장에서 대안을 찾겠습니다."',ivFx(1,0)],['회피','"아직 결정된 건 없습니다."',ivFx(-1,-1)]])}];
+  if(k==='mgr_rift')return [{q:pk([`${mn}과 사이가 좋지 않다는 얘기가 계속 나옵니다.`,`감독과의 갈등설, 사실입니까?`,`현장과 프런트가 엇박자라는 지적이 있습니다.`,`감독이 프런트에 불만이 많다는 말이 들립니다.`]),opts:ivO([['화해','"직접 만나 풀겠습니다. 같은 목표를 보는 사람입니다."',ivFx(1,1,{mgr:5})],['인정','"생각이 다른 건 사실입니다. 그래도 일은 함께 합니다."',ivFx(0,1,{mgr:1})],['경고','"현장도 구단 방향을 따라야 합니다."',ivFx(-1,0,{mgr:-5})]])},
+    {q:pk([`시즌 중 감독 교체 가능성은 없습니까?`,`감독 거취를 두고 말이 많습니다.`,`감독에게 남은 시간은 얼마입니까?`]),opts:ivO([['부인','"지금은 그런 생각 없습니다."',ivFx(0,1,{mgr:3})],['여지','"모든 가능성은 열려 있습니다."',ivFx(-1,0,{mgr:-4})],['노코멘트','"감독 거취는 말씀드리지 않겠습니다."',ivFx(0,-1)]])}];
+  return []; }
+/* 매일(정규시즌): 상황 인터뷰 후보. 정규 인터뷰가 열려 있거나 8일 안이면 묻지 않는다. 종류마다 쿨다운 */
+const IV_SIT_CD={lstreak:20,rumor:30,callup:30,attend:60,forswap:30,posting:60,mgr_rift:60};
+function ivSitCand(){ const me=G.user, day=G.day, Y=G.year, recent=(L,f)=>(L||[]).filter(x=>x&&x.d>=day-2&&x.d<=day&&f(x));
+  const st=(()=>{ try{ return galStreak(me); }catch(e){ return 0; } })(); if(st<=-5)return ['lstreak',{n:-st}];
+  const ru=recent(G.wire,w=>w.k==='루머'&&w.ref!=null&&G.players[w.ref]&&G.players[w.ref].team===me)[0]; if(ru)return ['rumor',{pid:ru.ref}];
+  const po=recent(G.wire,w=>w.k==='해외'&&/포스팅 신청/.test(w.t)&&w.ref!=null&&G.players[w.ref]&&G.players[w.ref].team===me)[0]; if(po)return ['posting',{pid:po.ref}];
+  const fs=recent([...(G.wire||[]),...(G.news||[]).map(n=>({d:n.d,k:n.k,t:n.t,tid:n.tid,ref:n.ref}))],w=>w.k==='외국인'&&w.tid===me&&/교체|대신|대체/.test(String(w.t)))[0]; if(fs)return ['forswap',{pid:fs.ref!=null&&G.players[fs.ref]&&G.players[fs.ref].team===me?fs.ref:null,t:''}];
+  const cu=playersOf(me).find(p=>p.age<=23&&p.draft&&p.draft.y>=Y-3&&(()=>{ const h=seasonTotal(p,Y,'1군'), f=seasonTotal(p,Y,'퓨처스'); return h&&h.g===1&&f&&(f.g||0)>=10; })()); if(cu)return ['callup',{pid:cu.id}];
+  const m=G.mgr&&G.mgr[me]; if(m&&!m.interim&&m.rel<25)return ['mgr_rift',{}];
+  try{ const A=cwHomeAtt(); if(A.n>=10&&A.ratio<.55)return ['attend',{avg:A.avg,pct:Math.round(A.ratio*100)}]; }catch(e){}
+  return null; }
+function ivSitDaily(){ if(G.unemp||period()!=='season'||WORLD_BUILD>0)return; const cur=G.iv&&G.iv.nx?G.iv:null, base=cur?cur.base:G.iv;
+  if(cur&&!cur.done)return; if(G.iv&&G.day-G.iv.day<8)return; if(base&&!base.done&&base.exp>=G.day)return;
+  const c=ivSitCand(); if(!c)return; const [k,d]=c, S=G.ivSit=G.ivSit&&G.ivSit.y===G.year?G.ivSit:{y:G.year}; if(S[k]!=null&&G.day-S[k]<(IV_SIT_CD[k]||30))return; S[k]=G.day;
+  ivRequest(k,d); }
 /* ===== 선수도 인격체(사용자 11-12: "다 착하고 합리적이면 안 된다", "단장·감독·선수·코치·구단주 다 다른 인격체") =====
    선수는 자기 동기(출전·콜업·약속·체면·연봉)로 움직이고, 겪은 일을 기억한다(p.grv: 불만 종류별 누적, 매주 조금씩 잊음).
    불만이 성격(야망·다혈질·충성·프로의식, 에이전트 유무)만큼 끓어오르면 스스로 움직인다:
@@ -44288,6 +44449,198 @@ function snsFeed(tid,n){ if(tid==null||!G||!G.teams||!G.teams[tid])return []; co
     else if(c.k==='award')out.push({id:c.id,d:c.d,k:'award',t:snsFill('award',key,V),ref:c.ref??null});
     else if(['champ','honor','star','legend'].includes(c.k))out.push({id:c.id,d:c.d,k:'honor',t:snsFill('honor',key,V),ref:c.ref??null}); }
   out.sort((a,b)=>b.d-a.d||String(b.id).localeCompare(String(a.id))); return out.slice(0,n||SNS_N); }
+/* ===== 야구 갤러리 (owner 12-08): 리그 갤러리 + 구단별 갤러리 =====
+   Read-only view over real state (games with play-by-play, team logs, wire, injuries, stats, prices, rivalries, history, interviews).
+   Nothing is stored: posts are rebuilt from state and cached per day (module memo). Every random choice goes through
+   withRng(rngHash('gal',...)), never the main RNG. Fan sentiment is only read (fanAdj); no gameplay effect.
+   Board ids: 'lg' (league) or a club id. 말머리: GAL_HEADS. 고닉 personas: GAL_P (7 per club, nick fixed per club). */
+const GAL_HEADS=['잡담','정보','뉴스','분석','질문','짤','불판'];
+const GAL_P=[['ana','분석러'],['pes','염세 팬'],['opt','낙관론자'],['gmh','단장 까'],['riv','타팀 팬'],['old','올드팬'],['liv','직관러']];
+const GAL_NK={ana:[['스탯','세이버','기록지','숫자','타구속도'],['박사','계산기','덕후','장인','분석실']],pes:[['보살','한숨','체념','현타','탈갤예정'],['러','중독','봇','장인','맨']],
+  opt:[['행복회로','긍정','희망','우승각','가을'],['요정','전도사','봇','러','맨']],gmh:[['프런트감시','단장저격','회의론','결과론'],['러','봇','단','장인']],
+  riv:[['원정석','건너편','이웃집'],['팬','러','손님']],old:[['원년','올드','삐삐','테이프','노장'],['팬','아재','형님','고인물']],liv:[['직관','외야석','1루석','응원석','시즌권'],['러','요정','지킴이','개근러']]};
+/* seeded stream: randomness comes from withRng(rngHash(...)); the returned stream keeps its own state after withRng restores the main one */
+function galRng(...k){ return withRng(rngHash('gal',...k),()=>{ const f=FO_RNG; return ()=>f(); }); }
+const galPick=(r,a)=>a[Math.floor(r()*a.length)%a.length];
+const galRo=w=>{ w=String(w); const c=w.charCodeAt(w.length-1); const j=c>=0xAC00&&c<=0xD7A3?(c-0xAC00)%28:0; return w+(j&&j!==8?'으로':'로'); }; /* 받침(ㄹ 제외) 뒤 '으로' */
+const galClean=s=>String(s??'').replace(/KBO/g,'리그');
+function galRival(tid){ const S=G.rivalries&&G.rivalries.pairs; if(!S||tid==null)return null; let best=null;
+  for(const [k,v] of Object.entries(S)){ if(!v||!v.label)continue; const ids=k.split(':').map(Number); if(!ids.includes(tid))continue; const o=ids[0]===tid?ids[1]:ids[0]; if(!team(o))continue; if(!best||(v.heat||0)>(best.heat||0))best={tid:o,label:v.label,heat:v.heat||0}; }
+  return best; }
+function galRivalTid(tid){ const r=galRival(tid); if(r)return r.tid; const L=(G.teams||[]).filter(t=>t.id!==tid); return L.length?L[(Math.abs(tid|0)*3+1)%L.length].id:null; }
+/* 고닉: 구단마다 일곱 명, 같은 구단이면 언제나 같은 닉 */
+function galNick(tid,k){ const r=galRng('nick',tid??'lg',k), P=GAL_NK[k]||GAL_NK.ana;
+  if(k==='riv'){ const o=galRivalTid(tid); return (o!=null?tnick(o):'옆동네')+galPick(r,P[1])+(1+Math.floor(r()*98)); }
+  const T=tid!=null&&team(tid)?tnick(tid).slice(0,1):''; return (r()<.3&&T?T:'')+galPick(r,P[0])+galPick(r,P[1])+(r()<.5?Math.floor(r()*99):''); }
+const GAL_IP=[1,14,27,39,58,59,61,106,110,112,115,117,118,121,175,211,220,222,223];
+function galAnon(r){ return {nick:'ㅇㅇ',ip:galPick(r,GAL_IP)+'.'+Math.floor(r()*256)}; }
+function galGonik(tid,k){ return {nick:galNick(tid,k),gonik:k,tid}; }
+/* 고닉 말투: 상황별. {p}{q}{n}{o}{T}{O}{pred}{act}{a}{y} */
+const GAL_V={
+  ana:{win:['{p} 오늘 타석 질이 제일 좋았다. 결과도 따라왔고','이긴 건 선발이 버틴 덕. 불펜 소모 적은 게 더 크다','득점권에서 한 방 나온 게 승부 갈랐다'],loss:['잔루가 너무 많았다. 득점권에서 못 친 게 전부','실점 대부분이 중반 이후. 교체 타이밍이 늦었다','타구 질은 나쁘지 않았는데 결과가 안 따라옴'],
+    hot:['{p} 최근 10경기 OPS {o}. 운이 아니라 타구가 달라졌다','{p} 볼넷이 늘어난 게 진짜 변화다'],cold:['{p} 최근 10경기 OPS {o}. 삼진이 너무 많다','{p} 표본 작아도 이 정도면 조정이 필요하다'],
+    trade:['평점 {g}. 숫자로는 납득 가능','나이까지 보면 이 거래는 길게 봐야 한다'],pred:['작년 득실 기준이면 {n}위 언저리가 맞다','감정 빼고 숫자만 보면 {n}위'],gen:['숫자는 거짓말 안 한다','표본 더 쌓이고 얘기하자','시즌 길다. 평균으로 돌아온다'],
+    memR:['작년에 {pred}위 예상했고 실제 {act}위. 숫자는 대체로 맞는다'],memW:['작년 예상 {pred}위, 결과 {act}위. 오차 {n}칸, 올해는 보정했다']},
+  pes:{win:['이겨도 불안하다. 내일 또 지겠지','한 경기 이긴 걸로 설레발 ㄴㄴ'],loss:['그럴 줄 알았다','내가 뭐랬냐 질 거라 했지','올해도 글렀다'],hot:['{p} 반짝이다 곧 식는다'],cold:['{p} 원래 이 정도 선수였다'],
+    trade:['이 트레이드도 결국 손해일 거다'],pred:['올해도 {n}위. 기대 안 하면 상처도 없다'],gen:['기대하면 진다','n년째 이러고 있다','희망고문 그만'],
+    memR:['작년에 내가 {pred}위 한댔지? {act}위 했다. 내 말이 맞았잖아'],memW:['작년에 {pred}위 예상했는데 {act}위... 이번엔 내가 틀렸다']},
+  opt:{win:['봤냐 이게 우리 팀이다','이대로면 가을야구 간다 ㄹㅇ'],loss:['오늘은 쉬어 가는 날. 내일 이긴다','지는 날도 있어야 이기는 날이 좋지'],hot:['{p} 올해 커리어하이 간다','{p} 국대 가자'],cold:['{p} 곧 살아난다 믿는다'],
+    trade:['이 트레이드 무조건 성공이다'],pred:['올해 {n}위 간다. 아니 더 위도 가능','우승 후보까진 아니어도 {n}위는 한다'],gen:['행복회로 풀가동','올해는 진짜 다르다'],
+    memR:['작년에 내가 {pred}위 한댔지? {act}위 했다. 올해도 내 말 믿어라'],memW:['작년엔 {act}위였지만 내 예상 {pred}위가 틀린 게 아니라 운이 없었던 거다']},
+  gmh:{win:['이긴 건 선수들 덕. 단장은 한 게 없다'],loss:['단장이 짠 로스터가 이거다','단장 책임론 나와야 한다'],trade:['단장 또 일 벌였네. 결과 보자','이 거래 단장 이름 걸고 한 거다'],
+    gm:['단장 인터뷰 "{a}" 이게 무슨 말이냐','말은 잘한다 단장. 결과로 보여 줘라','"{a}" 이 말 박제한다'],pred:['로스터 보면 {n}위가 한계다'],gen:['프런트가 문제다','단장 계획이 뭔지 모르겠다'],
+    memR:['작년에 {pred}위라 했지. 그대로 {act}위 했다. 로스터가 그 수준이다'],memW:['작년 예상 {pred}위, 결과 {act}위. 프런트가 운 좋았던 거다']},
+  riv:{win:['{O}갤에서 왔다. 오늘은 인정한다','오늘은 운 좋았네 ㅋㅋ'],loss:['{O}갤에서 왔다 ㅋㅋ 오늘 고마웠다','우리 {O}는 오늘도 이김 ㅋㅋ'],trade:['{O}팬인데 이 거래 그쪽이 손해 같다 ㅋㅋ'],
+    pred:['남의 갤이지만 {n}위 정도 보인다'],gen:['{O}갤에서 구경 왔다','놀러 왔다 ㅋㅋ'],memR:['작년에 {pred}위랬는데 진짜 {act}위 했네 ㅋㅋ'],memW:['작년에 {pred}위랬는데 {act}위 했네 ㅋㅋ']},
+  old:{win:['옛날 생각난다. 이런 경기가 야구지','요즘 애들도 근성 있네'],loss:['옛날 {T}는 이렇게 안 졌다','기본기부터 다시 해야 한다'],trade:['정든 선수 보내는 건 언제나 아프다'],
+    pred:['오래 봤지만 올해는 {n}위 느낌이다'],gen:['{y}년 생각난다','야구는 결국 기본이다','옛날 구장이 그립다'],memR:['작년에 {pred}위라 했고 {act}위 했다. 오래 보면 감이 온다'],memW:['작년엔 {pred}위라 했는데 {act}위. 야구는 모른다']},
+  liv:{win:['직관 승리 ㅋㅋ 집 가는 길 행복','오늘 직관 간 사람 승리자'],loss:['직관 갔는데 졌다. 교통비 아깝다','오늘 외야석 분위기 초상집'],hot:['{p} 타석 때 관중석 함성 미쳤다'],cold:['{p} 타석 때 한숨 소리 들림'],
+    trade:['유니폼 마킹 또 바꿔야 하냐'],pred:['직관 열심히 다니면 {n}위 간다'],gen:['이번 주말 직관 간다','응원가 아직 귀에 맴돈다'],memR:['작년에 {pred}위랬는데 {act}위. 직관 기운 통했다'],memW:['작년에 {pred}위랬는데 {act}위. 그래도 직관은 계속 간다']}};
+function galVoice(r,k,sit,v){ const V=GAL_V[k]||GAL_V.ana; for(let i=0;i<5;i++){ const L=V[sit]||V.gen; const t=fFill(galPick(r,L),v||{}); if(t)return t; if(sit!=='gen')sit='gen'; } return null; }
+/* 예측(기억): 고닉마다 해마다 같은 예상 순위. 지난해 실제 순위 + 성향 + 해시 흔들림 */
+const GAL_BIAS={ana:0,pes:2,opt:-2,gmh:1,riv:3,old:0,liv:-1};
+function galFinalRank(tid,y){ const h=(G.history||[]).find(x=>x&&x.y===y); if(!h)return 0; try{ return kboFinalRank(h,tid)||0; }catch(e){ return 0; } }
+function galPred(tid,k,y){ const N=(G.teams||[]).length||10, base=galFinalRank(tid,y-1)||Math.ceil(N/2), r=galRng('pred',tid,k,y); return clamp(Math.round(base+(GAL_BIAS[k]||0)+(r()*3-1.5)),1,N); }
+/* 글 하나: id·말머리·제목·글쓴이·날짜·조회·추천·댓글 */
+function galMk(o){ o.d=Math.min(o.d??G.day,G.day); const r=galRng('post',o.id); const w=o.w||galAnon(r);
+  const mood=o.mood||'mix', heat=(o.hot?2.2:1)*(o.head==='불판'?1.6:1)*(w.gonik?1.25:1);
+  const views=o.views||Math.floor((180+r()*2400)*heat); const rec=o.rec??Math.floor(views/40*(mood==='mix'?.8:1.1)*(.6+r()*.8));
+  return {...o,title:galClean(o.title),body:galClean(o.body||''),w,views,rec,best:rec>=60||!!o.hot&&rec>=40}; }
+/* 댓글: 커뮤니티 공용 생성기(fComments) + 고닉 한마디. 베스트는 fComments가 표시한다 */
+function galCm(key,bank,mood,vars,n,tid,extra){ let L=[]; try{ L=fComments('gal:'+key,bank,mood,vars,n,tid,tid===G.user?fanAdj():0); }catch(e){ L=[]; }
+  if(extra&&extra.length){ const r=galRng('cmx',key); for(const x of extra){ if(!x||!x.t)continue; const like=Math.floor(20+r()*160); L.splice(Math.min(L.length,1+Math.floor(r()*3)),0,{nick:x.nick,tid:x.tid,t:x.t,like,dis:Math.floor(r()*like*.3),cat:x.cat||'mix',ago:Math.floor(r()*120),gonik:x.k}); } }
+  return L; }
+function galSay(tid,k,sit,vars,key){ const r=galRng('say',key,k); const t=galVoice(r,k,sit,vars); return t?{nick:galNick(tid,k),tid:k==='riv'?galRivalTid(tid):tid,t,k}:null; }
+/* ---- routes ---- */
+const GAL_W=['요즘 4월 밤 공기 차다','5월 바람 딱 좋다','6월 습하다','장마철 우비 필수','8월 찜통','9월 바람 선선','가을 밤 춥다'];
+function galWeather(d){ const m=dobj(d).m; return m<=4?'밤바람 아직 차다, 담요 챙겨라':m===5?'5월 날씨 직관하기 딱 좋다':m===6?'습해서 땀 범벅':m===7?'장마철이라 우비 필수':m===8?'찜통 더위, 물 두 병 비움':m===9?'바람 선선해서 좋았다':'밤 되니까 꽤 춥다'; }
+function galInnLabel(half){ return `${Math.floor(half/2)+1}회${half%2?'말':'초'}`; }
+/* 불판: 실제 경기(이닝별 득점 · 홈런 · 결승타 · 역전 · 끝내기)로 짧은 댓글을 이닝마다 */
+function galBul(tid,g){ if(!g||!g.line)return null; const me=g.home===tid?'h':g.away===tid?'a':null; if(!me)return null; const op=me==='h'?'a':'h', opT=me==='h'?g.away:g.home;
+  const r=galRng('bul',g.gid??g.day,tid), L=[], H=(g.pg&&g.pg.hr)||[], n=Math.max(g.line.h.length,g.line.a.length); let m=0,o=0,led=false,trailed=false,blown=false,comeback=false;
+  const push=(half,t,cat)=>{ const a=galAnon(r); L.push({nick:a.nick+'('+a.ip+')',tid,t,like:Math.floor(Math.pow(r(),2.4)*90),dis:Math.floor(r()*6),cat:cat||'mix',ago:0,inn:half>=n*2?'경기 끝':galInnLabel(half),half}); };
+  for(let i=0;i<n;i++){ for(const sd of ['a','h']){ const half=i*2+(sd==='h'?1:0); const runs=+(g.line[sd][i]||0); if(g.line[sd][i]==null)continue; const ours=sd===me;
+      const hrs=H.filter(x=>x[0]===half); for(const x of hrs){ const p=G.players[x[1]]; if(!p)continue; push(half,ours?galPick(r,[`${p.name} 홈런!!!!!`,`${p.name} 넘겼다 ㅋㅋㅋㅋ`,`갓${p.name} ${x[3]?x[3]+'호 ':''}홈런`,`${p.name} 담장 밖으로!!`]):galPick(r,[`${p.name}한테 홈런 맞음 하...`,`${p.name} 홈런 실화냐`,`투수 교체 안 하냐 ${p.name}한테 맞았다`]),ours?'pos':'neg'); }
+      if(ours)m+=runs; else o+=runs;
+      if(runs>0&&!hrs.length)push(half,ours?galPick(r,[`${runs}점 ㅋㅋㅋ 가자`,`점수 났다!!`,`${runs}득점 이게 야구지`,`적시타 ㄷㄷ`]):galPick(r,[`또 ${runs}점 줌`,`불펜 방화 시작`,`${runs}실점 실화냐`,`수비 왜 저럼`]),ours?'pos':'neg');
+      else if(runs===0&&r()<(ours?.55:.45))push(half,ours?galPick(r,['삼자범퇴 ㅡㅡ','잔루 만루 또...','방망이 젓가락이냐','득점권에서 또 침묵']):galPick(r,['삼자범퇴 깔끔','투수 오늘 좋다','수비 ㄱㅅ','이닝 순삭 ㅋㅋ']),ours?'neg':'pos');
+      if(r()<.3)push(half,galPick(r,i>=6&&Math.abs(m-o)<=2?['심장 터질 것 같다','불펜 제발...','한 점 차 미치겠다','여기서 막아야 한다']:['투구 수 벌써 많네','중계 화질 왜 이럼','치킨 도착 ㅋㅋ','응원가 좋다','오늘 관중 많네','이 타자 무섭다','물 마시고 옴','오늘 심판 존 넓다']),'fun');
+      if(m>o)led=true; if(m<o){ trailed=true; if(led&&i>=6)blown=true; } if(m>o&&trailed&&i>=5)comeback=true; } }
+  const won=me==='h'?g.hs>g.as:g.as>g.hs, gw=g.pg&&g.pg.gw, last=n*2-1;
+  if(gw&&won&&me==='h'&&gw[0]===last&&G.players[gw[1]])push(last,galPick(r,[`끝내기!!!!!! ${G.players[gw[1]].name} 미쳤다`,`${G.players[gw[1]].name} 끝내기 ㅋㅋㅋㅋㅋㅋ`,`끝내기 실화냐 소리 질러`]),'pos');
+  else if(gw&&!won&&me==='a'&&gw[0]===last&&G.players[gw[1]])push(last,galPick(r,['끝내기 맞았다... 잔다','끝내기 실화냐 하','오늘 경기 삭제']),'neg');
+  push(n*2,won?galPick(r,['이겼다 ㅋㅋㅋ 불판 닫는다','승리!! 오늘 치킨 먹는다',`${m}:${o} 승 수고했다`]):g.hs===g.as?'무승부... 애매하다':galPick(r,['졌다 불판 닫자',`${m}:${o} 패... 내일 보자`,'오늘 경기 없었던 걸로']),won?'pos':'neg');
+  if(blown)push(n*2,'다 이긴 경기 날렸다 불펜 진짜...','neg'); if(comeback&&won)push(n*2,'역전승 끝까지 본 사람만 승리자','pos');
+  L.forEach((c,i)=>{ c.ago=Math.max(0,(L.length-i)*4); }); const best=[...L].sort((a,b)=>b.like-a.like).slice(0,2); for(const b of best)if(b.like>=35)b.best=true;
+  const kind=g.kind&&/차전/.test(g.kind)?g.kind+' ':'', sc=`${me==='h'?g.hs:g.as}:${me==='h'?g.as:g.hs}`;
+  return galMk({id:'bul'+(g.gid??g.day)+':'+tid,d:g.day,head:'불판',bul:true,hot:true,tid,op:opT,mood:won?'pos':'neg',title:`${kind}${tshort(tid)} vs ${tshort(opT)} 불판 (${won?'승':g.hs===g.as?'무':'패'} ${sc})`,
+    body:`${dsh(g.day)} ${tname(g.away)} - ${tname(g.home)}. 이닝별 득점은 아래 표.`,tbl:[['',...Array.from({length:n},(_,i)=>String(i+1)),'R'],[tshort(g.away),...g.line.a.map(x=>String(x??'')),String(g.as)],[tshort(g.home),...g.line.h.map(x=>String(x??'')),String(g.hs)]],cm:L}); }
+/* 팀 기록(tl): [승패부호, 득, 실, 홈, 상대, 날짜] */
+function galTl(tid){ return ((G.sea&&G.sea.tl)||[])[tid]||[]; }
+function galStreak(tid){ const L=galTl(tid); if(!L.length)return 0; const s=Math.sign(L[L.length-1][0]); if(!s)return 0; let n=0; for(let i=L.length-1;i>=0&&Math.sign(L[i][0])===s;i--)n++; return s*n; }
+function galHotCold(tid){ const out=[]; for(const p of playersOf(tid)){ if(p.isP||!p.l10||p.l10.length<6)continue; const a=p.l10; const S=i=>a.reduce((s,x)=>s+(+x[i]||0),0); const ab=S(0),h=S(1),bb=S(3),xb=S(5),sf=S(6); if(!ab)continue; out.push({p,ops:(h+bb)/(ab+bb+sf)+(h+xb)/ab}); }
+  out.sort((a,b)=>b.ops-a.ops); return {hot:out[0]&&out[0].ops>=.95?out[0]:null,cold:out.length>1&&out[out.length-1].ops<.55?out[out.length-1]:null}; }
+function galClubPosts(tid,P){ const me=G.user, mine=tid===me, wk=Math.floor(G.day/7), T=tnick(tid), O=tnick(galRivalTid(tid)??tid), yr=G.year, seas=period()==='season';
+  const say=(k,sit,v,key)=>galSay(tid,k,sit,{T,O,y:yr,...v},key);
+  /* 1) 불판 + 경기 후기: 우리 구단 경기(박스·이닝 기록이 남은 경기) */
+  for(const g of (G.games||[]).slice(0,6)){ if(g.home!==tid&&g.away!==tid)continue; const b=galBul(tid,g); if(b)P.push(b); }
+  /* 다른 구단 경기: 팀 기록만 남는다 → 후기 글 */
+  if(!mine||!(G.games||[]).length)for(const x of galTl(tid).slice(-3)){ const won=x[0]>0, sc=`${x[1]}:${x[2]}`, op=x[4]; if(!team(op))continue; const key='tl'+tid+':'+x[5]+':'+op;
+    P.push(galMk({id:key,d:x[5],head:'잡담',tid,op,mood:won?'pos':'neg',title:galPick(galRng('tlt',key),won?[`${tshort(op)}전 ${sc} 승 후기`,`오늘 이겼다 (${sc})`,'오늘 경기 요약.txt']:[`${tshort(op)}전 ${sc} 패... 막글`,'오늘 경기 요약.txt',`${sc} 패 할 말 없다`]),body:`${tname(op)}전 ${sc} ${won?'승리':x[0]<0?'패배':'무승부'}.`,
+      cm:galCm(key,won?'win':'loss',won?'pos':'neg',{O:tnick(op),T,p:'',q:'',r:''},5,tid,[say(won?'opt':'pes',won?'win':'loss',{},key)])})); }
+  /* 2) 연승·연패 */
+  if(seas){ const s=galStreak(tid); if(Math.abs(s)>=3){ const last=galTl(tid).slice(-1)[0], key='st'+tid+':'+last[5]; const w=s>0, n=Math.abs(s);
+    P.push(galMk({id:key,d:last[5],head:'잡담',tid,mood:w?'pos':'neg',hot:n>=5,title:w?`${n}연승 실화냐 ㅋㅋㅋ`:`${n}연패... 프런트 뭐 하냐`,body:`${T} ${n}연${w?'승':'패'} 중.`,w:w?galGonik(tid,'opt'):galGonik(tid,'pes'),
+      cm:galCm(key,w?'wstreak':'lstreak',w?'pos':'neg',{n,T},7,tid,[say(w?'ana':'gmh',w?'gen':'loss',{},key),say('riv',w?'win':'loss',{},key)])})); } }
+  /* 3) 요즘 폼: 최근 10경기 실제 기록(타자 OPS) */
+  if(seas){ const hc=galHotCold(tid); for(const [x,hot] of [[hc.hot,true],[hc.cold,false]]){ if(!x)continue; const key=(hot?'hot':'cold')+tid+':'+wk+':'+x.p.id, o=fmt3(x.ops);
+    P.push(galMk({id:key,d:wk*7+1,head:'분석',tid,ref:x.p.id,mood:hot?'pos':'neg',title:hot?`${x.p.name} 최근 10경기 OPS ${o}.txt`:`${x.p.name} 최근 10경기 OPS ${o}... 2군 가야 함?`,body:`${x.p.name}(${posLabel(x.p)}) 최근 10경기 OPS ${o}. 시즌 ${statLine(seasonTotal(x.p,yr,'1군'),x.p)}.`,w:galGonik(tid,'ana'),
+      cm:galCm(key,hot?'hot':'cold',hot?'pos':'neg',{p:x.p.name},6,tid,[say(hot?'opt':'pes',hot?'hot':'cold',{p:x.p.name,o},key),say('liv',hot?'hot':'cold',{p:x.p.name},key)])})); } }
+  /* 4) 부상·복귀(부상 기록) */
+  for(const p of playersOf(tid)){ const H=p.injHist||[]; for(const h of H.slice(-2)){ if(h.d==null||h.days<10)continue;
+      if(h.d>G.day-12&&h.d<=G.day){ const key='inj'+p.id+':'+h.d; P.push(galMk({id:key,d:h.d,head:'뉴스',tid,ref:p.id,mood:'neg',title:`[속보] ${p.name} ${galRo(injName(h.k))} ${h.days>=60?Math.round(h.days/30)+'개월':h.days+'일'} 이탈`,body:`${p.name} ${injName(h.k)}. 예상 복귀 ${dsh(h.ret)}.`,cm:galCm(key,'injury','neg',{p:p.name},6,tid,[say('pes','gen',{},key)])})); }
+      else if(h.ret!=null&&h.ret<=G.day&&h.ret>G.day-7&&h.days>=14&&!(p.injOut>0)){ const key='ret'+p.id+':'+h.ret; P.push(galMk({id:key,d:h.ret,head:'정보',tid,ref:p.id,mood:'pos',title:`${p.name} 복귀 떴다`,body:`${p.name} ${injName(h.k)} 재활 마치고 복귀(${h.days}일 만).`,cm:galCm(key,'hot','pos',{p:p.name},5,tid,[say('opt','gen',{},key)])})); } } }
+  /* 5) 신인 데뷔 · 2군 유망주(퓨처스 실제 기록) */
+  for(const p of playersOf(tid)){ if(!p.draft||p.draft.y<yr-1||p.age>24)continue; const h=seasonTotal(p,yr,'1군'); if(!h||!(h.g>=1)||h.g>3)continue; const key='deb'+p.id+':'+yr;
+    P.push(galMk({id:key,d:Math.max(G.cal?G.cal.open:0,G.day-h.g),head:'정보',tid,ref:p.id,mood:'pos',title:`${p.name} 데뷔전 본 사람?`,body:`${p.draft.y} 신인 ${p.name}(${posLabel(p)}) 1군 ${h.g}경기. ${statLine(h,p)}.`,cm:galCm(key,'drOk','mix',{p:p.name,pos:posLabel(p)},5,tid,[say('old','gen',{},key)])})); }
+  if(seas||period()==='post'){ const F=playersOf(tid).filter(p=>p.age<=23).map(p=>({p,h:seasonTotal(p,yr,'퓨처스')})).filter(x=>x.h&&(x.p.isP?x.h.outs>=45&&pRate(x.h).era<=3.2:x.h.pa>=50&&bRate(x.h).ops>=.85)).sort((a,b)=>(b.p.pot||0)-(a.p.pot||0)).slice(0,2);
+    for(const x of F){ const key='fut'+x.p.id+':'+wk; P.push(galMk({id:key,d:wk*7+3,head:'정보',tid,ref:x.p.id,mood:'pos',title:`2군 ${x.p.name} 요즘 미쳤다던데`,body:`${x.p.name}(${x.p.age}세 · ${posLabel(x.p)}) 퓨처스 ${statLine(x.h,x.p)}.`,w:galGonik(tid,r0(key)?'old':'ana'),cm:galCm(key,'drOk','pos',{p:x.p.name,pos:posLabel(x.p)},5,tid,[say('opt','hot',{p:x.p.name},key)])})); } }
+  /* 6) 표값(구장 가격 단계) · 프로모션 · 직관 후기(관중 · 날씨 · 행사) */
+  try{ const S=stadOf(tid), pr=PRICE[S.price]; if(pr&&pr.l!=='보통'){ const key='px'+tid+':'+yr+':'+S.price, up=pr.m>1; P.push(galMk({id:key,d:G.cal?G.cal.open-12:G.day,head:'잡담',tid,mood:up?'neg':'pos',title:up?`올해 표값 ${pr.l} 실화냐`:`올해 표값 ${pr.l} 혜자 ㅋㅋ`,body:`${stadName(tid)} 올해 표값 '${pr.l}'(평소의 ${Math.round(pr.m*100)}%).`,
+    cm:galCm(key,up?'newsNeg':'newsPos',up?'neg':'pos',{T},5,tid,[say(up?'gmh':'liv','gen',{},key)])})); } }catch(e){}
+  for(const g of (G.games||[]).slice(0,5)){ if(g.home!==tid||g.att==null)continue; const won=g.hs>g.as, key='liv'+(g.gid??g.day), pm=G.sea&&G.sea.promo&&G.sea.promo[tid]&&G.sea.promo[tid].bk&&G.sea.promo[tid].bk[g.day], ev=pm&&PROMO_EV[pm.k]?PROMO_EV[pm.k].l:'';
+    const full=g.cap&&g.att>=g.cap; P.push(galMk({id:key,d:g.day,head:'잡담',tid,op:g.away,mood:won?'pos':'neg',title:`직관 후기 (${tshort(g.away)}전 ${won?'승':'패'}${full?', 매진':''})`,w:galGonik(tid,'liv'),
+      body:`${stadName(tid)} ${g.att.toLocaleString('ko-KR')}명${g.cap?` (${Math.round(g.att/g.cap*100)}%)`:''}${full?' 매진':''}. ${galWeather(g.day)}.${ev?` 오늘 ${ev} 있었음.`:''} ${won?'이겨서 집 가는 길 행복':'졌지만 응원은 재밌었다'}.`,
+      cm:galCm(key,won?'win':'loss',won?'pos':'neg',{O:tnick(g.away),T,p:'',q:'',r:''},5,tid,[say('liv',won?'win':'loss',{},key)])})); }
+  /* 7) 라이벌전 */
+  const rv=galRival(tid); if(rv&&seas){ const last=[...galTl(tid)].reverse().find(x=>x[4]===rv.tid); if(last&&last[5]>G.day-4){ const L=galTl(tid).filter(x=>x[4]===rv.tid), w=L.filter(x=>x[0]>0).length, l=L.filter(x=>x[0]<0).length, key='rv'+tid+':'+last[5];
+    P.push(galMk({id:key,d:last[5],head:'잡담',tid,op:rv.tid,hot:true,mood:last[0]>0?'pos':'neg',title:`[${rv.label}] ${tshort(rv.tid)}전 ${last[0]>0?'잡았다 ㅋㅋㅋ':'또 졌다...'} 올해 ${w}승 ${l}패`,body:`${rv.label}: ${T} vs ${tnick(rv.tid)} 올해 상대 전적 ${w}승 ${l}패.`,
+      cm:galCm(key,'rival',last[0]>0?'pos':'neg',{O:tnick(rv.tid),p:'',q:''},6,tid,[say('riv',last[0]>0?'win':'loss',{O:tnick(rv.tid)},key)])})); } }
+  /* 8) 예측(개막 전후 2주) · 기억: 작년 예상과 실제 순위 */
+  if(G.cal&&G.day>=G.cal.open-30&&G.day<=G.cal.open+14){ const key='pred'+tid+':'+yr, N=(G.teams||[]).length; const lines=GAL_P.map(([k,l])=>{ const n=galPred(tid,k,yr), pv=galPred(tid,k,yr-1), act=galFinalRank(tid,yr-1);
+      const mem=act?galVoice(galRng('mem',tid,k,yr),k,Math.abs(pv-act)<=1?'memR':'memW',{pred:pv,act,n:Math.abs(pv-act)}):null; return {k,l,n,mem,t:galVoice(galRng('pv',tid,k,yr),k,'pred',{n,T,O})}; });
+    P.push(galMk({id:key,d:G.cal.open-3,head:'분석',tid,hot:true,mood:'mix',title:`${yr} 시즌 ${T} 순위 예상 모음 (고닉 ${lines.length}명)`,w:galGonik(tid,'ana'),body:lines.map(x=>`${x.l} ${galNick(tid,x.k)}: ${x.n}위`).join(' · ')+`. ${N}개 구단 기준.`,
+      tbl:[['고닉','예상','작년 예상','작년 실제'],...lines.map(x=>[galNick(tid,x.k),x.n+'위',galPred(tid,x.k,yr-1)+'위',(galFinalRank(tid,yr-1)||'-')+(galFinalRank(tid,yr-1)?'위':'')])],
+      cm:lines.flatMap(x=>[x.t?{nick:galNick(tid,x.k),tid:x.k==='riv'?galRivalTid(tid):tid,t:x.t,like:40+((x.n*37+x.k.length*11)%120),dis:3,cat:'mix',ago:30,gonik:x.k}:null,x.mem?{nick:galNick(tid,x.k),tid:x.k==='riv'?galRivalTid(tid):tid,t:x.mem,like:60+((x.n*53)%150),dis:5,cat:'fun',ago:20,gonik:x.k,re:true}:null]).filter(Boolean)})); }
+  /* 9) 시즌 결산(정규시즌 끝 뒤) */
+  if(G.last&&G.last.y===yr&&period()!=='season'){ const rk=galFinalRank(tid,yr)||((G.last.order||[]).findIndex(x=>(x.tid??x)===tid)+1); const rc=G.sea&&G.sea.rec&&G.sea.rec[tid]; if(rk&&rc){ const key='rev'+tid+':'+yr, good=rk<=5;
+      const top=playersOf(tid).map(p=>({p,h:seasonTotal(p,yr,'1군')})).filter(x=>x.h).map(x=>({...x,w:warOf(x.h,x.p)})).sort((a,b)=>b.w-a.w).slice(0,3);
+      P.push(galMk({id:key,d:G.last.d??G.day,head:'분석',tid,hot:true,mood:good?'pos':'neg',title:`[결산] ${yr} ${T} ${rk}위 시즌 리뷰.txt`,w:galGonik(tid,'ana'),body:`${rc.w}승 ${rc.l}패${rc.t?` ${rc.t}무`:''}, 최종 ${rk}위. WAR 상위: ${top.map(x=>`${x.p.name} ${x.w.toFixed(1)}`).join(', ')||'-'}.`,
+        cm:galCm(key,good?'rankTop':'rankLow',good?'pos':'neg',{n:rk,T,t:T.slice(0,1),pos:''},7,tid,[say('pes',good?'win':'loss',{},key),say('old','gen',{},key),say('gmh',good?'win':'loss',{},key)])})); } }
+  /* 10) 단장 인터뷰 반응(우리 구단): 실제 답변 */
+  if(mine){ const v=G.iv; if(v&&v.done&&!v.skip&&!v.void&&v.ans&&v.ans.length&&v.day>G.day-10){ const big=[...v.ans].sort((a,b)=>Math.abs(b.fx.fan)+Math.abs(b.fx.press)-Math.abs(a.fx.fan)-Math.abs(a.fx.press))[0], f=v.ans.reduce((s,a)=>s+(a.fx.fan||0),0), key='iv'+v.id;
+      const a=String(big.a||'').replace(/^"|"$/g,'').slice(0,40); P.push(galMk({id:key,d:v.day+1,head:'뉴스',tid,hot:Math.abs(f)>=3,mood:f>0?'pos':f<0?'neg':'mix',title:`단장 인터뷰 "${a}${String(big.a||'').length>42?'…':''}" 어떻게 봄?`,body:`${v.outlet} ${v.rep} 기자 인터뷰(${IV_TOPIC[v.k]||'현안'}). ${v.ans.map(x=>x.a).join(' ')}`,w:galGonik(tid,'gmh'),
+        cm:galCm(key,f>0?'gm':'newsNeg',f>0?'pos':f<0?'neg':'mix',{T},6,tid,[say('gmh','gm',{a},key),say('opt','gen',{},key)])})); } }
+  /* 11) 순위표 짤(주 1회) */
+  if(seas){ const key='tbl'+tid+':'+wk; const tb=galStandTbl(); if(tb){ const rk=tb.ord.findIndex(x=>x.tid===tid)+1; P.push(galMk({id:key,d:wk*7+6,head:'짤',tid,mood:rk<=5?'pos':'neg',title:`이번 주 순위표 짤 (${T} ${rk}위)`,tbl:tb.tbl,body:'',cm:galCm(key,rk<=3?'rankTop':rk<=6?'rankMid':'rankLow',rk<=5?'pos':'neg',{n:rk,T,t:T.slice(0,1),pos:''},5,tid)})); } }
+  /* 12) 잡담 · 질문 · 막글: 고닉 일상 글(하루 하나, 실제 다음 경기·순위만 인용) */
+  if(seas){ const r=galRng('daily',tid,G.day), k=GAL_P[Math.floor(r()*GAL_P.length)][0], key='dly'+tid+':'+G.day, s=galStreak(tid);
+    const title=galPick(r,s<=-2?['오늘 막글 (내일은 이긴다)','질문) 연패 끊는 법 아는 사람','탈갤 선언 (내일 또 옴)']:s>=2?['오늘 막글 ㅋㅋ 행복하다','질문) 연승 중엔 뭐 하고 놀아요','이 기세 언제까지 갈까']:['오늘 막글','질문) 다음 주 직관 어디 앉아야 함?','심심한데 레전드 경기 추천 좀','야구 없는 날 뭐 하냐']);
+    P.push(galMk({id:key,d:G.day,head:/^질문/.test(title)?'질문':'잡담',tid,mood:s<0?'neg':s>0?'pos':'mix',title,body:'',w:galGonik(tid,k),cm:galCm(key,s<0?'loss':'win',s<0?'neg':'pos',{T,O,p:'',q:'',r:''},4,tid,[say(k==='ana'?'old':'ana','gen',{},key)])})); }
+  return P; }
+function r0(key){ return galRng('r0',key)()<.5; }
+/* 순위표(짤): 표 한 장 */
+function galStandTbl(){ let ord=[]; try{ ord=standingsNow(); }catch(e){ return null; } if(!ord.length)return null; const t0=ord[0];
+  return {ord,tbl:[['순위','구단','승','패','무','차'],...ord.map((x,i)=>[String(i+1),tshort(x.tid),String(x.w),String(x.l),String(x.t||0),i?String(((t0.w-x.w)+(x.l-t0.l))/2):'-'])]}; }
+/* 와이어(리그 소식) → 뉴스·정보 글. 리그 갤러리는 전 구단, 구단 갤러리는 그 구단만 */
+const GAL_WIRE={외국인:['뉴스','forChg'],FA:['뉴스','faSign'],트레이드:['뉴스','tradeE'],부상:['뉴스','injury'],기록:['정보','feat'],해외:['뉴스','newsNeu'],루머:['잡담','newsNeu'],감독:['뉴스','mgrHire'],드래프트:['정보','drOk'],방출:['뉴스','newsNeu'],웨이버:['뉴스','newsNeu'],은퇴:['뉴스','retire'],포스트시즌:['뉴스','newsNeu'],선수:['뉴스','newsNeu'],영구결번:['뉴스','retire']};
+function galFaGrade(name,tid){ const R=((G.fa&&G.fa.results)||[]).find(x=>x.name===name&&x.to===tid); const p=R&&G.players[R.id]; if(!R||!p||!R.annual)return null; const v=ovr(p)-(p.age>=33?4:p.age>=30?2:0), need=Math.max(60,(v-45)*45); const x=need/R.annual; return x>=1.3?'A':x>=1?'B':x>=.75?'C':x>=.55?'D':'F'; }
+function galWire(P,tid,skipMine){ for(const w of (G.wire||[]).slice(0,80)){ const M=GAL_WIRE[w.k]; if(!M)continue; if(tid!=null&&w.tid!==tid&&!(w.ref!=null&&G.players[w.ref]&&G.players[w.ref].team===tid))continue; if(skipMine&&['감독','기록','외국인'].includes(w.k))continue; if(w.k==='트레이드')continue; /* trades come from lgTrades / our trade threads */ if(w.d<G.day-45)continue;
+    const p=w.ref!=null?G.players[w.ref]:null, ot=w.tid, key='w'+w.d+':'+w.k+':'+String(w.t).length+':'+(w.tid??'')+':'+(w.ref??''); let head=M[0], bank=M[1], mood='mix', title=w.t;
+    if(w.k==='루머'){ title='[썰] '+w.t; } else if(w.k==='FA'&&p&&ot!=null){ const g=galFaGrade(p.name,ot); if(g){ title=`${w.t} (갤 평점 ${g})`; mood=/[AB]/.test(g)?'pos':/[DF]/.test(g)?'neg':'mix'; } }
+    else if(w.k==='감독'&&w.x&&w.x.fire)bank='mgrFire'; else if(w.k==='해외')title=`해외 진출 얘기 나왔네: ${w.t}`;
+    P.push(galMk({id:key,d:w.d,head,tid:ot,ref:w.ref,mood,title,body:w.t,cm:galCm(key,bank,mood,{p:p?p.name:'',q:'',T:ot!=null&&team(ot)?tnick(ot):'',O:'',n:'',pos:p?posLabel(p):''},4,ot,[ot!=null&&w.k!=='기록'?galSay(ot,w.k==='루머'?'gmh':'ana','gen',{T:tnick(ot)},key):null])})); } }
+/* 다른 구단 트레이드(리그): 양쪽 팬 반응 */
+function galLgTrades(P,tid){ for(const x of (G.lgTrades||[]).slice(0,6)){ if(tid!=null&&x.a!==tid&&x.b!==tid)continue; const A=(x.ag||[]).map(id=>G.players[id]).filter(Boolean), B=(x.bg||[]).map(id=>G.players[id]).filter(Boolean); if(!A.length||!B.length)continue;
+    const v=s=>s.reduce((a,p)=>a+ovr(p)+(p.age<=25?4:p.age>=33?-4:0),0), dv=v(A)-v(B), g=dv>8?'A':dv>3?'B':dv>=-3?'C':dv>=-8?'D':'F', key='lt'+x.d+':'+x.a+':'+x.b;
+    P.push(galMk({id:key,d:x.d,head:'뉴스',tid:x.a,op:x.b,mood:'mix',hot:true,title:`${tshort(x.a)}-${tshort(x.b)} ${A[0].name}↔${B[0].name} 트레이드 (${tshort(x.a)} 기준 갤 평점 ${g})`,body:`${tname(x.a)} 영입: ${A.map(p=>p.name).join('·')} / ${tname(x.b)} 영입: ${B.map(p=>p.name).join('·')}.`,
+      cm:galCm(key,'rival',/[AB]/.test(g)?'pos':/[DF]/.test(g)?'neg':'mix',{O:tnick(x.a),p:A[0].name,q:B[0].name},6,x.a,[galSay(x.a,'ana','trade',{g,p:A[0].name},key),galSay(x.b,'gmh','trade',{g,p:B[0].name},key)])})); } }
+/* 리그 갤러리 전용: 개인 타이틀 레이스(실제 기록), 순위표 짤, 우리 경기 불판 */
+function galLeaguePosts(P){ const wk=Math.floor(G.day/7), seas=period()==='season';
+  for(const g of (G.games||[]).slice(0,3)){ const b=galBul(G.user,g); if(b)P.push({...b,id:b.id+':lg'}); }
+  if(seas){ const tb=galStandTbl(); if(tb)P.push(galMk({id:'lgtbl'+wk,d:wk*7+6,head:'짤',tid:tb.ord[0].tid,mood:'mix',title:`${G.year} 순위표 ${dsh(wk*7+6)} 기준.jpg`,tbl:tb.tbl,body:'',cm:galCm('lgtbl'+wk,'rankMid','mix',{n:'',T:'',pos:''},6,null)}));
+    const o=dobj(G.day); if(o.m>=6&&o.m<=9){ try{ const top=awRaceTop(G.year,'mvp',3); if(top&&top.length){ const key='mvp'+wk, c=top[0]; P.push(galMk({id:key,d:wk*7+4,head:'분석',tid:c.t,ref:c.id,hot:true,mood:'mix',title:`MVP 레이스 정리.txt (1위 ${c.name})`,w:galGonik(c.t,'ana'),body:top.map((x,i)=>awRaceLine(x,i)).join(' / '),
+      tbl:[['순위','선수','구단','기록'],...top.map((x,i)=>[String(i+1),x.name,tshort(x.t),x.line])],cm:galCm(key,'awardB','pos',{p:c.name},6,c.t,top.slice(1).map(x=>galSay(x.t,'opt','hot',{p:x.name},key)))})); } }catch(e){} } }
+  /* 시즌 예측: 리그 전체 분석러가 지난 순위로 */
+  if(G.cal&&G.day>=G.cal.open-30&&G.day<=G.cal.open+14){ const ord=(G.teams||[]).map(t=>({tid:t.id,n:galPred(t.id,'ana',G.year)})).sort((a,b)=>a.n-b.n||a.tid-b.tid), key='lgpred'+G.year;
+    P.push(galMk({id:key,d:G.cal.open-2,head:'분석',tid:null,hot:true,mood:'mix',title:`${G.year} 시즌 순위 예측.txt (작년 순위 기준)`,tbl:[['예상','구단','작년'],...ord.map((x,i)=>[String(i+1),tshort(x.tid),(galFinalRank(x.tid,G.year-1)||'-')+''])],body:'작년 최종 순위에 전력 변화를 더해 본 예상. 반박 시 니 말이 맞음.',cm:galCm(key,'newsNeu','mix',{},6,null)})); } }
+/* 보드 하나: 캐시(하루·보드·상태 지문) → 최대 60글, 번호는 날짜순 */
+let _galC=null;
+function galKey(board){ return [G.year,G.day,board,(G.games||[]).length&&G.games[0].gid,(G.wire||[]).length&&G.wire[0].d+':'+G.wire[0].t,(G.lgTrades||[]).length,G.iv?G.iv.id+':'+!!G.iv.done:0,(G.trades||[]).length,(G.news||[]).length&&G.news[0].id,Math.round(G.pr?G.pr.fan:50)].join('|'); }
+function galBaseKey(base){ return base?base.length+':'+base.map(t=>t.id).join(','):'-'; }
+const GAL_CAT={경기:'잡담',트레이드:'뉴스',오피셜:'뉴스',감독:'뉴스',선수:'분석',기록:'정보',외국인:'뉴스',잡담:'잡담',기사:'뉴스',여론:'잡담',썰:'잡담'};
+function galPosts(board,base){ if(board==null)return []; const key=galKey(board)+'|'+galBaseKey(base); if(_galC&&_galC.G===G&&_galC.k.get(board)&&_galC.k.get(board).key===key)return _galC.k.get(board).L;
+  const P=[]; try{ if(board==='lg'){ galLeaguePosts(P); galWire(P,null,false); galLgTrades(P,null); } else { const tid=+board; if(!team(tid))return []; galClubPosts(tid,P); galWire(P,tid,tid===G.user); if(tid!==G.user)galLgTrades(P,tid); } }catch(e){ console.error(e); }
+  /* 우리 구단 갤러리: 기존 팬 게시판 글(fanThreads, 화면 쪽에서 넘긴다)을 말머리로 옮겨 합친다 */
+  if(board===G.user&&base)for(const t of base){ const head=GAL_CAT[t.cat]||'잡담', mood=t.cm&&t.cm.length?(t.cm.filter(c=>c.cat==='pos').length>=t.cm.filter(c=>c.cat==='neg').length?'pos':'neg'):'mix';
+    P.push(galMk({id:'fb:'+t.id,d:t.d,head,tid:t.tid,ref:t.ref,title:(t.cat==='썰'?'[썰] ':'')+t.title,body:t.body||'',cm:t.cm||[],hot:t.hot,views:t.views,rec:Math.floor((t.views||0)/40),mood,poll:t.poll,leak:t.leak,fb:t.id})); }
+  const seen=new Set(), L=P.filter(p=>p&&p.title&&!seen.has(p.id)&&seen.add(p.id)).sort((a,b)=>b.d-a.d||(b.hot?1:0)-(a.hot?1:0)||(a.id<b.id?-1:1)).slice(0,60);
+  const asc=[...L].reverse(); asc.forEach((p,i)=>{ p.no=(G.year%100)*10000+Math.max(0,p.d%1000)*8+i; }); for(const p of L)p.cmN=(p.cm||[]).length;
+  if(!_galC||_galC.G!==G)_galC={G,k:new Map()}; _galC.k.set(board,{key,L}); if(_galC.k.size>6)_galC.k.delete(_galC.k.keys().next().value); return L; }
+/* 탭 필터: 전체글 · 개념글 · 불판 · 우리 구단 */
+function galFilter(L,tab,head){ return L.filter(p=>(tab==='best'?p.best:tab==='bul'?p.bul:tab==='ours'?(p.tid===G.user||p.op===G.user):true)&&(!head||head==='all'||p.head===head)); }
+/* 글 보기 댓글: 베스트 댓글 위, 나머지는 답글 줄을 따라 */
+function galView(p){ const cm=p.cm||[]; const best=cm.filter(c=>c.best&&!c.re).slice(0,3); return {best,all:cm}; }
 /* ===== 팬 트럭 시위 =====
  실제 KBO 사례를 본떴다(언론 보도 기준):
   - 2021년 이후 여러 구단 팬이 성적 부진·감독 경질 과정을 문제 삼아 LED 트럭으로 홈구장·그룹 본사 앞에서 하루~나흘 시위
@@ -47687,7 +48040,7 @@ function regularTitleState(article){
 function regularTitleDaily(article){
   const r=regularTitleState(article);if(!r||regularTitleHidden())return;
   const own=r.tid===G.user&&!G.unemp;if(r.noted&&(!own||r.interview))return;
-  if(r.noted&&G.iv&&!G.iv.done&&G.iv.exp>=G.day)return;
+  { const cur=G.iv&&G.iv.nx?G.iv.base:G.iv; if(r.noted&&cur&&!cur.done&&cur.exp>=G.day)return; } /* 12-08: a situation interview (nx) does not hold this back */
   return psPrepareRun('regular-title:'+r.y+':'+r.tid,()=>{
     const t=team(r.tid),own=r.tid===G.user&&!G.unemp;
     const quote=t.owner==='profit'?'긴 시즌을 잘 치렀습니다. 선수들 몸 상태부터 챙기고 한국시리즈를 준비합시다.':t.owner==='pr'?'팬들에게 기쁜 가을을 선물했습니다. 한국시리즈에서도 좋은 야구를 보여 주세요.':'정규시즌 1위를 축하합니다. 한국시리즈에서도 끝까지 집중해 주세요.';
@@ -54196,7 +54549,7 @@ const ALIAS={}; for(const t in MERGE){ ALIAS[t]={}; for(const v in MERGE[t])for(
 /* 합친 탭에서 부가 화면은 접어 둔다(제목만 보이고 누르면 펼침) */
 const MFOLD={'trade:find':'선수 찾기','trade:report':'트레이드 성적표','league:teams':'구단 둘러보기','league:feat':'대기록 연표','league:dist':'리그 분포','league:tdata':'구단 지표','league:lrep':'리그 리포트','league:park':'구장 효과','league:abroad':'해외파','club:rel':'관계도','club:ob':'OB·레전드','club:log':'구단 일지','club:result':'지난 시즌 결산','staff:mil':'병역','staff:coach':'코치진'};
 /* 합쳐진 메뉴는 세로로 쌓지 않고 안쪽 탭으로 나눈다: 한 화면에 한 주제 */
-const MLBL={'staff:tc':'코치 배정','staff:camp':'훈련장','staff:sc':'스프링캠프','staff:lead':'리더십','club:media':'여론·기자','club:hub':'뉴스 허브','club:fans':'팬 게시판','club:ops':'마케팅·이벤트','club:crew':'응원단장·치어리더','club:build':'내가 꾸린 팀','club:news':'우리 구단 기사','club:mkt':'마케팅','trade:market':'데려올 선수 찾기','trade:gms':'단장들','staff:mgr':'감독','staff:dev':'육성','staff:med':'부상 관리','league:stand':'순위','league:rec':'기록','league:hist':'역사','league:assoc':'리그 협회','league:city':'도시·시장','league:kpa':'선수협회','club:owner':'구단주·목표','club:fin':'재정','club:chron':'연대기'};
+const MLBL={'staff:tc':'코치 배정','staff:camp':'훈련장','staff:sc':'스프링캠프','staff:lead':'리더십','club:media':'여론·기자','club:hub':'뉴스 허브','club:fans':'야구 갤러리','club:ops':'마케팅·이벤트','club:crew':'응원단장·치어리더','club:build':'내가 꾸린 팀','club:news':'우리 구단 기사','club:mkt':'마케팅','trade:market':'데려올 선수 찾기','trade:gms':'단장들','staff:mgr':'감독','staff:dev':'육성','staff:med':'부상 관리','league:stand':'순위','league:rec':'기록','league:hist':'역사','league:assoc':'리그 협회','league:city':'도시·시장','league:kpa':'선수협회','club:owner':'구단주·목표','club:fin':'재정','club:chron':'연대기'};
 function mergedBody(tab,s,H){ const ks=((MERGE[tab]&&MERGE[tab][s])||[s]).filter(k=>H[k]); if(!ks.length)return H[SUBS[tab][0][0]]?H[SUBS[tab][0][0]]():'';
   const why=ks.map(k=>{ try{ return alertWhy(tab,k); }catch(e){ return ''; } }).join('');
   if(ks.length===1)return why+H[ks[0]]();
@@ -54931,7 +55284,7 @@ function personSheet(k){ if(String(k).startsWith('ovp:'))return ovPlayerSheet(St
     info=`<p>팬 여론 ${x.rel} · ${x.lab}. 구단 인기 ${Math.round(t.pop*100)}.</p>${g&&g.y===G.year?`<p class="small">구단주 목표: 여론 ${g.fan} 이상</p>`:''}`;
     moves=['승패와 연승·연패','트레이드·FA 평가 기사, 신인 활약, 외국인 부진','콜업 여론 같은 결정 이벤트, 팬 행사'];
     fx=['관중 수입과 광고·상품 수입','구단주 월말 평가와 시즌 목표'];
-    acts=[btn('여론·기자','go','club:media',1),btn('팬 게시판','fbOpen',''),btn('마케팅','go','club:mkt')]; }
+    acts=[btn('여론·기자','go','club:media',1),btn('야구 갤러리','fbOpen',''),btn('마케팅','go','club:mkt')]; }
   else if(k==='press'){ info=`<p>언론 논조 ${x.rel} · ${x.lab}.</p>`;
     moves=['우호적 기사는 논조를 올리고, 비판 기사는 내립니다','감독·선수의 불만 표출, 트레이드 평점이 기사가 됩니다'];
     fx=['스폰서(광고) 수입','시즌 결산 때 구단주 신뢰에 직접 반영'];
@@ -60824,7 +61177,7 @@ function clubFm0(tid0,noOwn){ const tid=tid0??G.user, mine=tid===G.user&&!G.unem
   const sch=fxBox('fxc-sch',fxHead('경기 일정 및 결과'),`<div class="fx-gs"><h4>다음</h4>${(mine?nextGames(5):teamGames(tid,G.day+1,5)).map(x=>gt(x.op,(x.ps?esc(x.ps):x.home?'홈':'원정')+' '+dsh(x.d),'')).join('')||'<p class="fx-none">남은 경기 없음</p>'}<h4>최근</h4>${mine?G.games.slice(0,5).map((g,i)=>{ const h=g.home===tid, op=h?g.away:g.home; return gt(op,h?'홈':'원정',`${g.res} ${h?g.hs:g.as}-${h?g.as:g.hs}`,g.res==='승'?'w':g.res==='패'?'l':'',` data-a="openGame" data-v="${i}"`); }).join(''):tlOf(tid).slice(-5).reverse().map(x=>gt(x[4],(x[3]===1?'홈':'원정')+' '+dsh(x[5]),`${x[0]>0?'승':x[0]<0?'패':'무'} ${x[1]}-${x[2]}`,x[0]>0?'w':x[0]<0?'l':'')).join('')||'<p class="fx-none">아직 없음</p>'}</div>`);
   return `<div class="fmx fmx-club nolink ws-own"${mine?'':` data-club-view="${tid}"`}>${info}${fac}${fin}${form}${stad}${ppl}${pers}${hof}${uni}${sch}</div>`; }
 function clubBody(s){
-  const H0={auth:authView,rel:relView,ob:obView,owner:()=>fmOn()?ownerDash():fmCols(ownerView()+prestigeCard()+starPanel()+ownerAskView()),media:()=>wsStack(mediaView()),hub:()=>newsHubView(),fans:fanBoard,ops:()=>wsStack(fanOpsCard()+promoCard()),crew:()=>G.unemp?'':wsStack(csec('응원단장 · 치어리더 팀장',crewView())+csec('치어리더 단원',cheerView())), /* 팬·언론(UI 3단계 3-9): 팬 게시판과 마케팅을 안쪽 탭 한 줄로 나누고, 휴대폰은 한 탭 안 카드를 세로로 이어 붙여 묶음 버튼 줄을 없앤다 */build:teamBuildView,news:ourNewsView,fin:moneyView,spon:sponView,stad:()=>stadView('now'),inv:invView,chron:chronView,ach:achView,legacy:legacyView,
+  const H0={auth:authView,rel:relView,ob:obView,owner:()=>fmOn()?ownerDash():fmCols(ownerView()+prestigeCard()+starPanel()+ownerAskView()),media:()=>wsStack(mediaView()),hub:()=>newsHubView(),fans:galleryView,ops:()=>wsStack(fanOpsCard()+promoCard()),crew:()=>G.unemp?'':wsStack(csec('응원단장 · 치어리더 팀장',crewView())+csec('치어리더 단원',cheerView())), /* 팬·언론(UI 3단계 3-9): 팬 게시판과 마케팅을 안쪽 탭 한 줄로 나누고, 휴대폰은 한 탭 안 카드를 세로로 이어 붙여 묶음 버튼 줄을 없앤다 */build:teamBuildView,news:ourNewsView,fin:moneyView,spon:sponView,stad:()=>stadView('now'),inv:invView,chron:chronView,ach:achView,legacy:legacyView,
     result:()=>G.last?csec(`${G.last.y} 시즌 결산`,resultBody()):csec('시즌 결산','<p class="small muted">첫 시즌을 마치면 결산이 올라옵니다.</p>'),
     share:()=>teamShareView(),
     charts:()=>G.unemp?'<p class="small muted">구단에 소속되면 우리 구단 기록·차트를 볼 수 있습니다. 다른 구단은 구단 정보에서 볼 수 있습니다.</p>':clubChartsView(G.user), /* 기록·차트 (owner 12-06, 35d_club_charts) */
@@ -63201,7 +63554,7 @@ Object.assign(A,{
   publicRosterSort(v){publicRosterChange('sort',v);},
   fbOpen(v){ UI.fbo=v; UI.fbf='all'; A.go('club:fans'); UI.it=UI.it||{}; UI.it.mg_club_fans='fans'; render(); }, /* the board itself (팬·언론 now opens on 뉴스 허브) */
   fbo(v){ UI.fbo=UI.fbo===v?null:v; render(); },
-  fbf(v){ UI.fbf=v; UI.fbo=null; render(); },
+  fbf(v){ UI.fbf=UI.fbf===v&&v!=='all'?'all':v; UI.fbo=null; render(); }, /* 12-08 gallery: the chip toggles off */
   nco(v){ UI.nco=UI.nco||{}; UI.nco[v]=!UI.nco[v]; render(); },
   lteam(v){ if(v!==''&&(+v!==G.user||G.unemp)&&G.teams.some(t=>t.id===+v)){ UI.clubInspectTab='overview'; UI.clubInspect=null; return A.teamInspect(v); } /* owner 12-02: any other-club link opens that club's home (구단 정보) first; players from its 선수단 tab */
     return A.lteamRos(v); },
@@ -69795,24 +70148,69 @@ function worldNewsView(){ const c=KBN_WCATS.some(z=>z[0]===UI.kwc)?UI.kwc:'all',
    스포츠 뉴스 = the league feed (kbnFeed: league one-liners + every article), 야구 커뮤니티 = fan board threads ranked by the
    recommendation count the board already shows (views/40), 구단 공식 SNS = snsFeed (81d_club_sns: built from moves, chronicle, results). */
 const HUB_COLS=[['news','스포츠 뉴스'],['comm','야구 커뮤니티'],['sns','구단 공식 SNS']];
-function hubRec(t){ return Math.floor((t.views||0)/40); }
+function hubRec(t){ return t.rec!=null?t.rec:Math.floor((t.views||0)/40); }
 function hubNews(n){ const L=kbnFeed().slice(0,n);
   if(!L.length)return '<p class="fx-none">날짜를 진행하면 리그 소식이 쌓입니다.</p>';
   return `<div class="fx-scr hub-l">${L.map(x=>`<div class="hub-it${x.tid===G.user?' me':''}"${pAttr(x.ref)}>${x.tid!=null&&G.teams[x.tid]?badge(x.tid,18):`<span class="av ini wire-assoc">${ASSOC.s}</span>`}<div><b>${lk(x.t)}</b><span class="hub-s"><span class="pill">${esc(KBN_CL[x.c]||x.k||'소식')}</span>${x.o?` ${esc(x.o)} ·`:''} ${dsh(x.d)}</span></div></div>`).join('')}</div>`; }
-function hubComm(n){ let T=[]; try{ T=fanThreads(); }catch(e){} const L=[...T].sort((a,b)=>hubRec(b)-hubRec(a)||b.d-a.d).slice(0,n);
+function hubComm(n){ let T=[]; try{ T=galPosts(G.user,fanThreads()); }catch(e){} /* 12-08: gallery posts of our club board (개념글 first by 추천) */ const L=[...T].sort((a,b)=>hubRec(b)-hubRec(a)||b.d-a.d).slice(0,n);
   if(!L.length)return '<p class="fx-none">아직 글이 없습니다. 경기가 시작되면 팬들이 글을 올립니다.</p>';
-  return `<div class="fx-scr hub-l">${L.map((t,i)=>`<button class="hub-it hub-c" data-a="fbHub" data-v="${esc(t.id)}"><i class="hub-rk">${i+1}</i><div><b><span class="fcat ${FCAT[t.cat]||''}">${esc(t.cat)}</span> ${esc(t.title)} <i class="fcn">[${t.cm.length}]</i>${t.hot?' <i class="fhot">인기</i>':''}</b><span class="hub-s">추천 <b>${hubRec(t).toLocaleString()}</b> · 조회 ${t.views.toLocaleString()} · ${dsh(Math.max(0,t.d))}</span></div></button>`).join('')}</div>`; }
+  return `<div class="fx-scr hub-l">${L.map((t,i)=>`<button class="hub-it hub-c" data-a="galHub" data-v="${esc(t.id)}"><i class="hub-rk">${i+1}</i><div><b><span class="gal-hd h-${esc(t.head)}">${esc(t.head)}</span> ${esc(t.title)} <i class="fcn">[${(t.cm||[]).length}]</i>${t.hot?' <i class="fhot">인기</i>':''}</b><span class="hub-s">추천 <b>${hubRec(t).toLocaleString()}</b> · 조회 ${t.views.toLocaleString()} · ${dsh(Math.max(0,t.d))}</span></div></button>`).join('')}</div>`; }
 function hubSns(n){ const L=snsFeed(G.user,n), nm=`${tnick(G.user)} 공식`;
   if(!L.length)return '<p class="fx-none">경기·영입·감독 선임·수상 소식이 생기면 구단 공식 계정이 글을 올립니다.</p>';
   return `<div class="fx-scr hub-l">${L.map(x=>`<div class="hub-it hub-sns"${pAttr(x.ref)}>${badge(G.user,22)}<div><span class="hub-s"><b>${esc(nm)}</b> · ${dsh(x.d)}</span><p>${lk(x.t)}</p></div></div>`).join('')}</div>`; }
 function newsHubView(){ if(G.unemp)return '<p class="small muted">구단을 맡으면 뉴스 허브를 볼 수 있습니다.</p>';
-  const body={news:()=>hubNews(30),comm:()=>hubComm(20),sns:()=>hubSns(SNS_N)}, foot={news:fxBtn('go','league:wire','리그 뉴스'),comm:fxBtn('go','club:fans','팬 게시판'),sns:fxBtn('go','club:news','우리 구단 기사')};
+  const body={news:()=>hubNews(30),comm:()=>hubComm(20),sns:()=>hubSns(SNS_N)}, foot={news:fxBtn('go','league:wire','리그 뉴스'),comm:fxBtn('go','club:fans','야구 갤러리'),sns:fxBtn('go','club:news','우리 구단 기사')};
   if(fmOn())return `<div class="fmx fmx-fit fmx-hub nolink ws-own">${HUB_COLS.map(([k,l])=>fxBox('hub-'+k,fxHead(l,k==='comm'?'추천 많은 글':k==='sns'?'@'+esc(tnick(G.user)):'리그 전체'),body[k](),foot[k])).join('')}</div>`;
   const cur=HUB_COLS.some(c=>c[0]===UI.hubC)?UI.hubC:'news';
   return `<section class="card hub-m"><div class="chips hub-tabs" role="tablist">${HUB_COLS.map(([k,l])=>`<button role="tab" data-a="hubC" data-v="${k}" class="${cur===k?'on':''}" aria-selected="${cur===k}">${l}</button>`).join('')}</div>${body[cur]()}<div class="row hub-f">${foot[cur]}</div></section>`; }
 Object.assign(A,{
   hubC(v){ UI.hubC=v; render(); },
+  galHub(v){ UI.galB=G.user; UI.galO=v; UI.galT='all'; UI.galH='all'; UI.fbf='all'; A.go('club:fans'); UI.it=UI.it||{}; UI.it.mg_club_fans='fans'; render(); },
   fbHub(v){ UI.fbo=v; UI.fbf='all'; A.go('club:fans'); UI.it=UI.it||{}; UI.it.mg_club_fans='fans'; render(); }});
+/* ===== 야구 갤러리 화면 (owner 12-08): 구단 > 팬·언론 > 야구 갤러리 =====
+   Gallery list (번호 · 말머리 · 제목 [댓글] · 글쓴이 · 작성일 · 조회 · 추천) with tabs 전체글/개념글/불판/우리 구단, 말머리 chips and a board switch
+   (우리 구단 default, 리그, any club). PC (fmOn): list and post view side by side, each scrolls inside its box (no page scroll).
+   Phones: compact cards; an open post shows above the list. Posts come from galPosts (81e_gallery, read-only, cached per day).
+   Old fan-board links keep working: UI.fbo opens 'fb:'+id on our board inside a .fth.open box, UI.fbf (≠all) stays as a removable chip. */
+const GAL_TABS=[['all','전체글'],['best','개념글'],['bul','불판'],['ours','우리 구단']];
+function galBoardNow(){ const b=UI.galB, mine=!G.unemp&&G.user!=null&&!!team(G.user); if(b==='lg')return 'lg'; if(b!=null&&b!==''&&team(+b))return +b; return mine?G.user:'lg'; }
+function galBaseOf(board){ if(board!==G.user)return null; try{ return fanThreads(); }catch(e){ return []; } }
+function galFind(L,board,id){ let p=L.find(x=>x.id===id); if(p||!id||!String(id).startsWith('fb:'))return p||null; const base=galBaseOf(board)||[], t=base.find(x=>'fb:'+x.id===id); if(!t)return null;
+  return galMk({id,d:t.d,head:GAL_CAT[t.cat]||'잡담',tid:t.tid,ref:t.ref,title:(t.cat==='썰'?'[썰] ':'')+t.title,body:t.body||'',cm:t.cm||[],hot:t.hot,views:t.views,rec:Math.floor((t.views||0)/40),poll:t.poll,leak:t.leak,fb:t.id}); }
+function galWho(w){ return w&&w.gonik?`<b class="gal-gn" title="고닉 · ${esc((GAL_P.find(x=>x[0]===w.gonik)||[])[1]||'')}">${esc(w.nick)}</b>`:`<span class="gal-an">${esc(w&&w.nick||'ㅇㅇ')}${w&&w.ip?`<i>(${esc(w.ip)})</i>`:''}</span>`; }
+function galDate(d){ const y=dobj(Math.max(0,d)).y; return (y!==G.year?String(y).slice(2)+'.':'')+dsh(Math.max(0,d)); }
+function galTblH(T){ return `<div class="gal-tblw"><table class="gal-tbl">${T.map((r,i)=>`<tr>${r.map(c=>i?`<td>${esc(c)}</td>`:`<th>${esc(c)}</th>`).join('')}</tr>`).join('')}</table></div>`; }
+function galCmH(c){ const g=c.gonik?`<i class="gal-gnk">${esc((GAL_P.find(x=>x[0]===c.gonik)||[])[1]||'고닉')}</i>`:''; const inn=c.inn?`<i class="gal-inn">${esc(c.inn)}</i>`:'';
+  return `<div class="fcm${c.best?' best':''}${c.re?' re':''}"><div class="fcm-h">${c.re?'<i class="fre">└</i>':''}${c.best?'<i class="fbest">베스트</i>':''}${inn}${c.tid!=null&&G.teams[c.tid]?badge(c.tid,12):''}<b>${esc(c.nick)}</b>${g}<span>${c.ago<60?c.ago+'분 전':Math.floor(c.ago/60)+'시간 전'}</span><em>추천 ${c.like}${c.dis?` · 비추 ${c.dis}`:''}</em></div><p>${lk(c.t)}</p></div>`; }
+function galPostH(p){ if(!p)return `<div class="gal-empty"><p>글을 고르면 여기에 본문과 댓글이 열립니다.</p><p class="small muted">개념글은 추천이 많이 모인 글, 불판은 우리 경기 실시간 글입니다. 고닉(고정닉) 일곱 명은 구단마다 정해져 있고 지난 예상을 기억합니다.</p></div>`;
+  const V=galView(p); const pl=p.ref!=null&&G.players[p.ref]?`<button class="tc-i" data-a="player" data-v="${p.ref}">${esc(G.players[p.ref].name)} 카드</button>`:'';
+  return `<article class="fth open gal-post"><header class="gal-ph"><h3><span class="gal-hd h-${esc(p.head)}">${esc(p.head)}</span>${lk(p.title)}</h3><div class="gal-pm">${p.tid!=null&&G.teams[p.tid]?badge(p.tid,14):''}${galWho(p.w)}<span>${galDate(p.d)}</span><span>조회 ${p.views.toLocaleString()}</span><span>추천 ${p.rec}</span><span>댓글 ${(p.cm||[]).length}</span></div></header>
+    ${p.body?`<p class="fbody">${lk(p.body)}</p>`:''}${p.tbl?galTblH(p.tbl):''}${pl}${p.poll?fpollBox(p.poll):''}
+    <div class="gal-rec"><b>${p.rec}</b><span>추천</span>${p.best?'<i>개념글</i>':''}</div>
+    ${V.best.length?`<div class="gal-best"><span class="eyebrow">베스트 댓글</span>${V.best.map(c=>`<div class="gal-bcm"><b>${esc(c.nick)}</b> ${lk(c.t)} <em>추천 ${c.like}</em></div>`).join('')}</div>`:''}
+    <div class="fcms">${V.all.map(galCmH).join('')||'<p class="small muted">아직 댓글이 없습니다.</p>'}</div></article>`; }
+function galRowH(p,on,phone){ const t=`<span class="gal-hd h-${esc(p.head)}">${esc(p.head)}</span>${p.best?'<i class="gal-c">개념</i>':''}<b class="gal-tt">${esc(p.title)}</b> <i class="fcn">[${p.cmN??(p.cm||[]).length}]</i>`;
+  if(phone)return `<button class="gal-card${on?' on':''}${p.tid===G.user?' me':''}" data-a="galO" data-v="${esc(p.id)}"><span class="gal-c1">${t}</span><span class="gal-c2">${galWho(p.w)} · ${galDate(p.d)} · 조회 ${p.views.toLocaleString()} · 추천 ${p.rec}</span></button>`;
+  return `<tr class="${on?'on':''}${p.tid===G.user?' me':''}" data-a="galO" data-v="${esc(p.id)}"><td class="n">${p.no}</td><td class="gal-tc">${t}</td><td class="gal-w">${galWho(p.w)}</td><td class="n">${galDate(p.d)}</td><td class="n">${p.views.toLocaleString()}</td><td class="n">${p.rec}</td></tr>`; }
+function galleryView(){ if(UI.fbo){ UI.galO='fb:'+UI.fbo; UI.galB=G.user; UI.galT='all'; UI.galH='all'; UI.fbo=null; }
+  const board=galBoardNow(), tab=GAL_TABS.some(x=>x[0]===UI.galT)?UI.galT:'all', head=GAL_HEADS.includes(UI.galH)?UI.galH:'all', legacy=board===G.user&&UI.fbf&&UI.fbf!=='all'?UI.fbf:null;
+  const L0=galPosts(board,galBaseOf(board)); let L=galFilter(L0,tab,head);
+  if(legacy){ const base=galBaseOf(board)||[], cat=id=>{ const t=base.find(x=>'fb:'+x.id===id); return t&&t.cat; }; L=L.filter(p=>{ const c=cat(p.id); return c&&(legacy==='트레이드'?(c==='트레이드'||c==='오피셜'):legacy==='선수'?['선수','외국인','기록'].includes(c):c===legacy); }); }
+  const open=UI.galO?galFind(L0,board,UI.galO):null, phone=!fmOn(), bn=board==='lg'?'리그 갤러리':`${tnick(board)} 갤러리`;
+  const others=(G.teams||[]).filter(t=>t.id!==G.user);
+  const sw=`<div class="gal-sw">${G.user!=null&&!G.unemp?`<button data-a="galB" data-v="${G.user}" class="${board===G.user?'on':''}">우리 구단</button>`:''}<button data-a="galB" data-v="lg" class="${board==='lg'?'on':''}">리그</button><select data-list-action="galB" aria-label="다른 구단 갤러리"><option value="">다른 구단…</option>${others.map(t=>`<option value="${t.id}"${board===t.id?' selected':''}>${esc(tnick(t.id))}</option>`).join('')}</select></div>`;
+  const tabs=`<div class="gal-tabs" role="tablist">${GAL_TABS.map(([k,l])=>`<button role="tab" aria-selected="${tab===k}" data-a="galT" data-v="${k}" class="${tab===k?'on':''}">${l} <i>${galFilter(L0,k,'all').length}</i></button>`).join('')}</div>`;
+  const heads=`<div class="chips gal-heads">${['all',...GAL_HEADS].map(k=>`<button data-a="galH" data-v="${k}" class="${head===k?'on':''}">${k==='all'?'전체':k}</button>`).join('')}${legacy?`<button data-a="fbf" data-v="${esc(legacy)}" class="on" title="필터 해제는 전체">${esc(legacy)} ✕</button>`:''}</div>`;
+  const empty=`<p class="small muted gal-none">${L0.length?'이 탭에는 글이 없습니다.':'아직 글이 없습니다. 날짜를 진행하면 경기·이적·기록을 보고 글이 올라옵니다.'}</p>`;
+  const list=L.length?(phone?`<div class="gal-cards">${L.map(p=>galRowH(p,open&&open.id===p.id,true)).join('')}</div>`:`<table class="gal-list"><thead><tr><th class="n">번호</th><th>제목</th><th>글쓴이</th><th class="n">작성일</th><th class="n">조회</th><th class="n">추천</th></tr></thead><tbody>${L.map(p=>galRowH(p,open&&open.id===p.id,false)).join('')}</tbody></table>`):empty;
+  const note=`<span class="small muted">팬 여론 ${Math.round(G.pr?G.pr.fan:50)} · 글 ${L0.length}</span>`;
+  if(!phone)return `<div class="fmx fmx-fit gal-x nolink ws-own">${fxBox('gal-lb',fxHead(bn,'디시식 목록 · 고닉 7명'),`${sw}${tabs}${heads}<div class="gal-scr">${list}</div>`,note)}${fxBox('gal-pv',fxHead(open?esc(open.head)+' · '+open.no:'글 보기',open&&open.best?'개념글':''),`<div class="gal-scr">${galPostH(open)}</div>`)}</div>`;
+  return `<section class="card gal-m"><div class="row between"><h2 class="sec">${bn}</h2>${note}</div>${sw}${tabs}${heads}${open?`<div class="gal-open"><button class="btn small" data-a="galO" data-v="">‹ 목록</button>${galPostH(open)}</div>`:''}${list}</section>`; }
+Object.assign(A,{
+  galB(v){ UI.galB=v===''||v==null?UI.galB:(v==='lg'?'lg':+v); UI.galO=null; UI.fbf='all'; render(); },
+  galT(v){ UI.galT=v; UI.galO=null; render(); },
+  galH(v){ UI.galH=v; render(); },
+  galO(v){ UI.galO=v&&UI.galO!==v?v:null; UI.fbo=null; render(); }});
 /* ---------- 단장 프로필: 새 게임에서 이름·나이·출신·얼굴을 정하고, 사이드바 '단장 프로필'에서 본다 ---------- */
 function gpDefault(){ let n='김단장'; try{ n=genName(); }catch(e){} return {name:n,age:38,bg:'corp',voice:null,female:false,face:'gm'+Math.floor(Math.random()*1e6)}; }
 function meAv(){ const P=(G&&G.gmP)||UI.gp||{}; return {persona:'staff',pid:P.face||'gm0',age:(G&&G.gmP===P?meAge():null)||P.age||42,female:!!P.female,name:P.name||'단장',mod:P.mod||null,img:P.img||null}; }
@@ -70455,6 +70853,14 @@ Object.assign(A,{
    - 게임 화면에 들어왔을 때 아직 안 본 패치가 있으면 한 번 띄운다(본 기록은 이 기기의 브라우저에만 남는다).
    - 처음 화면과 게임 설정에서 언제든 다시 볼 수 있다 */
 const PATCH=[
+  {id:'2026-12-08-gallery',d:'12월 8일',t:'야구 갤러리 · 인터뷰 다양화',items:[
+    '팬 게시판이 야구 갤러리로 바뀌었습니다. 구단 › 팬·언론 › 야구 갤러리에서 우리 구단 갤러리, 리그 갤러리, 다른 구단 갤러리를 골라 볼 수 있습니다. 목록은 번호·말머리·제목·글쓴이·작성일·조회·추천 순이고, 전체글·개념글·불판·우리 구단 탭과 잡담·정보·뉴스·분석·질문·짤·불판 말머리로 걸러 봅니다.',
+    '우리 경기마다 불판이 열립니다. 실제 이닝별 득점·홈런·역전·끝내기를 보고 팬들이 짧은 댓글을 이어 답니다. 글을 열면 추천 수와 베스트 댓글이 맨 위에 나옵니다.',
+    '구단마다 고정닉 일곱 명(분석러·염세 팬·낙관론자·단장 까·타팀 팬·올드팬·직관러)이 활동합니다. 시즌 전 순위 예상을 올리고, 지난해 예상이 맞았는지 기억해서 이야기합니다.',
+    '부상·복귀, 신인 데뷔, 2군 유망주, 표값, 직관 후기(관중·날씨·행사), 라이벌전, 개인 타이틀 레이스, 해외 진출, 이적 소문, 순위표 짤, 시즌 결산, 단장 인터뷰 반응까지 실제 기록으로 글이 올라옵니다.',
+    '단장 인터뷰 질문이 다양해졌습니다. 같은 상황도 질문 문장이 여러 가지이고 실제 성적·순위·선수 이름을 짚습니다. 비판적인 기자는 답을 피하면 한 번 더 묻고, 우호적인 기자와 데이터 담당 기자는 말투가 다릅니다.',
+    '새 인터뷰 상황: 트레이드 소문, 유망주 1군 콜업, 긴 연패, 관중 감소, 외국인 교체, 해외 진출 요청, 감독과의 갈등.'
+  ]},
   {id:'2026-12-07-fa-est',d:'12월 7일',t:'FA 예상 등급',items:[
     '올겨울 FA가 되는 선수는 시즌 중 선수 정보의 계약 칸에 예상 FA 등급(A·B·C)이 나옵니다. 다른 구단 연봉은 정확히 알 수 없어 스카우트가 추정한 순위 범위로 보여 주고, 경계에 걸리면 "B~A"처럼 범위로 나옵니다. 실제 등급은 시즌이 끝난 뒤 확정됩니다.'
   ]},
