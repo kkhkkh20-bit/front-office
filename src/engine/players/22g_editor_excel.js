@@ -6,6 +6,8 @@ const EXL_PLAY=[
   ['pos','포지션','C, 1B, 2B, 3B, SS, LF, CF, RF, DH. 투수는 현재 보직만 유지.'],
   ['hand','투타','우투우타, 좌투좌타 등. 투는 우·좌, 타는 우·좌·양.'],
   ['birth','생년월일','YYYY-MM-DD. 월·일만 편집할 수 있습니다.'],
+  ['ht','키','cm 정수 150~215. 표시용(능력치에는 영향 없음).'],
+  ['wt','몸무게','kg 정수 50~150. 표시용(능력치에는 영향 없음).'],
   ['no','등번호','구단 내에서 사용 중이거나 영구결번이 아닌 0~99.'],
   ['foreign','외국인','용병·아시아·빈칸. 확인용.'],
   ...Object.entries(EDR_RL).map(([k,l])=>['r.'+k,l,'능력치 원값 20~80. 소수 첫째 자리까지.']),
@@ -87,7 +89,7 @@ const exlBirth=(p,year)=>bdText(p,year).replace(/\./g,'-');
 function exlPlayerCells(p){
   const signed=p.team!=null, foreign=!!p.foreign;
   return {id:p.id,name:p.name,team:exlTeamName(p.team),pos:p.pos,hand:p.th&&p.bt?p.th+'투'+p.bt+'타':'',
-    birth:exlBirth(p),no:p.noT===p.team||p.team==null?p.no:'',foreign:p.foreign||'',pot:p.pot,twpot:p.tw?.pot,
+    birth:exlBirth(p),ht:bodyOf(p).ht,wt:bodyOf(p).wt,no:p.noT===p.team||p.team==null?p.no:'',foreign:p.foreign||'',pot:p.pot,twpot:p.tw?.pot,
     sal:signed?p.sal:'',yrs:signed&&!foreign?(p.yrs??0):'',multi:signed&&!foreign?(p.faC?'Y':'N'):'',
     svc:foreign?'':p.svc??0,rsy:signed&&foreign?p.rsy??0:'',fEnd:signed&&foreign?edrFEnd(p):'',
     ...Object.fromEntries(Object.keys(EDR_RL).flatMap(k=>[['r.'+k,p.r?.[k]],['twr.'+k,p.tw?.r?.[k]]]))};
@@ -295,9 +297,10 @@ function exlPlayerEdit(id,input,old,clubs){
     if(r.err)return r.err;
   }
   if(input.foreign!=null&&input.foreign!==old.foreign)return '외국인 구분은 확인용입니다.';
-  let birth;
+  let birth,body;
   for(const [k,v] of Object.entries(input)){
     if(exlText(old[k])===v||['id','team','foreign','no'].includes(k))continue;
+    if(k==='ht'||k==='wt'){ body=1; continue; }
     if(k==='hand'){
       const h=/^([우좌])투([우좌양])타$/.exec(v);
       if(!h)return `투타 ‘${v}’ 값을 확인해 주세요.`;
@@ -329,8 +332,18 @@ function exlPlayerEdit(id,input,old,clubs){
     const e=playerNoErr(id,input.no);
     if(e)return e;
   }
+  let ht,wt;
+  if(body){
+    ht=input.ht??exlText(old.ht); wt=input.wt??exlText(old.wt);
+    const e=cosmBodyErr(ht,wt);
+    if(e)return e;
+  }
   const r=edrPlayer(id,P);
   if(r.err)return r.err;
+  if(body){
+    cosmSetBody(id,ht,wt);
+    edrCommit('cosm',`${p.name} 키·몸무게 ${old.ht}cm·${old.wt}kg → ${ht}cm·${wt}kg`,false);
+  }
   if(number){
     setPlayerNo(id,input.no);
     edrCommit('cosm',`${p.name} 등번호 ${old.no??'없음'} → ${p.no}`,false);

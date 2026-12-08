@@ -17588,6 +17588,9 @@ T('[12-08e 구단 회의] 결산·영입·드래프트 일정과 선택 반영',
   teamMeetingSigning('foreign',matching,tid); teamMeetingMarketFinish(F);
   ok(F.fulfilled&&G.mgr[tid].rel===58,'희망을 충족하면 감점 없음');
 });
+T('[12-09a] 키·몸무게는 선수 편집과 엑셀로 바꿀 수 있고 범위를 벗어나면 막힌다(구단주 12-09 로스터 만들기)',()=>{ fresh(); const p=domestic(G.user).find(q=>!q.isP&&!q.foreign); ok(p,'야수'); const r0=JSON.stringify(p.r);
+  ok(cosmBodyErr(140,80),'키 140 거부'); ok(cosmBodyErr(180,200),'몸무게 200 거부'); ok(!cosmSetBody(p.id,193,101),'저장'); const b=bodyOf(p); ok(b.ht===193&&b.wt===101,'bodyOf 반영 '+b.ht+'/'+b.wt); ok(JSON.stringify(p.r)===r0,'능력치 그대로');
+  const c=exlPlayerCells(p); ok(c.ht===193&&c.wt===101,'엑셀 내보내기 칸'); ok(EXL_PLAY.some(x=>x[0]==='ht')&&EXL_PLAY.some(x=>x[0]==='wt'),'엑셀 열'); });
 T('[12-08p] 지명 당시 평가가 없는 우리 신인은 첫 스프링캠프가 끝나면 코치진이 오차 큰 잠재력을 매긴다(카페 네이마르는네마리)',()=>{ fresh(); const p=domestic(G.user).find(q=>!q.isP&&!q.foreign&&q.age<=24); ok(p,'젊은 야수'); G.startY=G.year-3; p.acq={k:'draft',tid:G.user,y:G.year-1,d:G.day}; p.draft={tid:G.user,y:G.year-1}; delete p.dEst; p.hist=[]; p.prospect=false;
   G.camp={done:false}; const a=scoutReport(p); ok(a.ofp==null,'캠프 전에는 미확인: '+a.ofp);
   const r0=__rngState(); G.camp.done=true; const b=scoutReport(p), b2=scoutReport(p); ok(b.ofp!=null&&b.ofp>=Math.round(ovr(p)),'캠프 뒤 코치진 추정: '+b.ofp); ok(b.ofp===b2.ofp,'같은 값으로 고정'); ok(/스프링캠프/.test(b.who),'평가자 표시 '+b.who); ok(__rngState()===r0,'주 난수 불변');

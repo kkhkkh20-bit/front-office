@@ -74,6 +74,9 @@ function cosmApply(pv,F){ const r=cosmRenameMany((pv&&pv.chg||[]).filter(x=>x.to
    고향: 국내 선수의 권역(AREA 9곳)·출신 학교 표시. 고향 팀 선호(homeTie, FA 때 조금 반김)는 새 고향을 따른다.
    드래프트 후보와 그해 지명된 신인은 고향을 바꿀 수 없다(스카우트 정보망·1차 지명·학교 실적이 고향·학교를 본다). 외국인은 국적이라 대상이 아니다. 난수 없음 */
 function cosmBdErr(p,m,d){ m=+m; d=+d; if(!Number.isInteger(m)||!Number.isInteger(d)||m<1||m>12||d<1)return '생일은 월 1~12, 일 1~31로 넣으세요.'; const y=bdYear(p); const L=m===2?(y!=null&&bdLeap(y)?29:28):[4,6,9,11].includes(m)?30:31; if(d>L)return `${m}월은 ${L}일까지입니다${m===2&&d===29?'(태어난 해가 윤년이 아닙니다)':''}.`; return ''; }
+/* 키·몸무게(구단주 12-09 로스터 만들기): 표시·아들 유전용. p.ht는 원래 저장 키, p.wtE는 편집한 몸무게(도구로 정해지는 값 대신). 능력치·경기 계산에는 쓰지 않는다 */
+function cosmBodyErr(ht,wt){ ht=+ht; wt=+wt; if(!Number.isInteger(ht)||ht<150||ht>215)return '키는 150~215cm 정수로 넣으세요.'; if(!Number.isInteger(wt)||wt<50||wt>150)return '몸무게는 50~150kg 정수로 넣으세요.'; return ''; }
+function cosmSetBody(id,ht,wt){ const p=G.players[id]; if(!p)return '선수를 찾을 수 없습니다.'; const e=cosmBodyErr(ht,wt); if(e)return e; p.ht=+ht; p.wtE=+wt; return ''; }
 function cosmSetBd(id,m,d){ const p=G.players[id]; if(!p)return '선수를 찾을 수 없습니다.'; const e=cosmBdErr(p,m,d); if(e)return e; p.bd=(+m)*100+(+d); return ''; }
 function cosmHomeWhy(p){ if(!p)return '선수를 찾을 수 없습니다.'; if(p.foreign)return '외국인 선수는 국적으로 표시합니다.'; if(p.prospect)return '드래프트 후보의 고향은 바꿀 수 없습니다.'; if(p.draft&&p.draft.y===G.year)return '올해 지명된 신인의 고향은 내년부터 바꿀 수 있습니다.'; return ''; }
 function cosmSchoolClean(v){ return cosmNameClean(v).slice(0,14); }
