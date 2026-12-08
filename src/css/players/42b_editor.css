@@ -4,6 +4,11 @@
 .edr-tabs{flex-wrap:wrap}
 .edr-msg{margin:0;white-space:pre-line}
 .edr-foot{gap:8px;align-items:center;flex-wrap:wrap}
+.exl-file{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.exl-file input{width:min(100%,18rem)}
+.exl-preview{overflow-wrap:anywhere}
+.exl-preview details{margin:10px 0}
+.exl-preview ul{padding-inline-start:1.5em}
 .edr-ack ul{margin:6px 0 10px;padding-left:18px}
 .edr-ack li{margin:3px 0}
 .edr-who{display:flex;gap:10px;align-items:center;margin-bottom:6px}
@@ -37,3 +42,4 @@
   .edr-t .edr-nm{white-space:nowrap;min-width:5.5em}
   .edr-t .edr-nm .lnk{white-space:nowrap}
 }
+.edr-wide{grid-column:1/-1;margin:0}

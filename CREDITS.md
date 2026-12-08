@@ -10,7 +10,7 @@
 | --- | --- | --- | --- | --- |
 | faces.js | ZenGM — https://github.com/zengm-games/facesjs | Apache License 2.0 (**수정본**) | 선수 얼굴 (`vendor/faces.min.js`) | [facesjs.txt](docs/licenses/facesjs.txt) |
 | lz-string | pieroxy — https://github.com/pieroxy/lz-string | MIT License | 저장 데이터 압축 (`vendor/lz-string.min.js`) | [lz-string.txt](docs/licenses/lz-string.txt) |
-| fflate 0.8.2 | Arjun Barrett — https://github.com/101arrowz/fflate | MIT License | 저장 데이터 압축 (`vendor/fflate.min.js`) | [fflate.txt](docs/licenses/fflate.txt) |
+| fflate 0.8.2 | Arjun Barrett — https://github.com/101arrowz/fflate | MIT License | 저장 데이터 압축 및 에디터 엑셀 파일의 ZIP 읽기·쓰기 (`vendor/fflate.min.js`) | [fflate.txt](docs/licenses/fflate.txt) |
 | three.js r180 | three.js authors — https://threejs.org | MIT License | 3D 중계 | [match3d.txt](docs/licenses/match3d.txt) |
 | Claudeball | Taylor Beeston — https://github.com/TaylorBeeston/claudeball | MIT License | 3D 선수·구장 모델, 애니메이션, 구장 질감 코드 (`assets/match3d/`) | [match3d.txt](docs/licenses/match3d.txt) |
 | meshoptimizer 디코더 | Arseny Kapoulkine | MIT License | 3D 모델 압축 해제 | [match3d.txt](docs/licenses/match3d.txt) |
