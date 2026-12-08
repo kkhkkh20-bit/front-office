@@ -17128,6 +17128,28 @@ T('[12-08d diagnosis] 퓨처스 명단과 불펜 보직 진단',()=>{
   ok(r.left+r.right===arms.length,'count both hands');
   ok(r.closer.concat(r.setup,r.long).every(p=>r.pen.includes(p)),'bullpen roles belong to bullpen');
 });
+T('[12-08d defense] 정규시즌 타구 수비 기여 합계와 1위 범위',()=>{
+  fresh();
+  G.entryY=G.year;
+  for(const t of G.teams)setEntry(t.id);
+  let games=0, prior=G.cal.open-1;
+  for(let day=G.cal.open;day<=G.cal.end;day++){
+    recoverAll(day-prior); prior=day;
+    G.day=day; for(const p of Object.values(G.players))injRecoveryTick(p);
+    for(const [home,away] of G.cal.sched[day]||[]){
+      let game; try{game=simGame(day,home,away,false,{pitchRecords:false});}catch(e){entryManage(home,false);entryManage(away,false);game=simGame(day,home,away,false,{pitchRecords:false});}
+      applyGame(day,home,away,game,false);
+      games++;
+    }
+  }
+  const D=Object.values(G.players).map(p=>dzSeason(seasonTotal(p,G.year,'1군'))).filter(Boolean);
+  const total=sum(D.map(x=>x.oaa)), leader=Math.max(...D.map(x=>x.oaa));
+  console.log('Defense sample',games,'games, OAA sum',total,'leader',leader);
+  ok(games>=700,'full regular season');
+  ok(Math.abs(total)<1e-6,'league OAA centered on observed outs');
+  ok(Math.abs(sum(D.map(x=>x.runs)))<1e-6,'league FRV centered on observed plays');
+  ok(leader>=12&&leader<=28,'season leader within calibration tolerance: '+leader);
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
