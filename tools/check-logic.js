@@ -17658,6 +17658,15 @@ T('[12-08h 패치] 스태프 엑셀 시트는 이름·얼굴·능력을 편집�
   ok(staff.name==='새하람'&&staff.patchFace===4&&staff.ab.yng===88,'staff Excel values');
   ok(!exlUndo().err&&!isEdited()&&patchStaffRows().find(r=>r.p.id===row[0]).p.name!=='새하람','staff Excel undo');
 });
+T("12-08f regular attendance and fan ranking",()=>{
+  G={teams:[{id:0,city:'서울'},{id:1,city:'서울'}],sea:{att:{0:{n:2,sum:150,cap:200}},tl:{0:[[1,0,0,1],[1,0,0,1]]}}};
+  G.sea.fanRegular=fanAttendanceRows();
+  G.sea.att[0].sum+=100;
+  G.sea.att[0].n++;
+  const rows=fanSeasonRows(), ranks=fanSeasonRanks(rows);
+  ok(rows[0].att===150&&rows[0].g===2&&rows[0].cap===200,"regular season snapshot");
+  ok(rows[0].fans>0&&rows[0].fans===rows[1].fans&&ranks[0]===ranks[1],"shared city and tied rank");
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

@@ -229,3 +229,26 @@ function starAwardsNews(){ const T=teamStar(G.user); const L=T.L.filter(x=>x.s>=
 function mpickTraded(ids){ const P=G.mpick; const m=G.mgr[G.user]; if(!P||!P.back||P.y!==G.year||!m)return; const hit=ids.filter(id=>P.ids.includes(id)); if(!hit.length)return; m.rel=clamp(m.rel-6,0,100); P.ids=P.ids.filter(id=>!hit.includes(id));
   mail('감독실',`${m.name} 감독: "제가 키우던 선수를…"`,`함께 밀어주기로 한 선수를 트레이드했습니다. 감독 관계 악화.`,{kind:'감독',imp:true}); }
 
+
+/* The stadium ledger also includes postseason games. Preserve the regular-season boundary. */
+function fanAttendanceRows(){
+  return Object.fromEntries(G.teams.map(t=>{
+    const a=G.sea.att?.[t.id], g=(G.sea.tl?.[t.id]||[]).filter(x=>x[3]===1).length;
+    const known=a?.n===g;
+    return [t.id,{att:known?a.sum:null,g:known?g:0,cap:known?a.cap??null:null}];
+  }));
+}
+function fanSeasonRows(){
+  const A=G.sea.fanRegular||fanAttendanceRows();
+  return Object.fromEntries(G.teams.map(t=>{
+    const c=popCity(t.city);
+    const fans=c?Math.round(10000*popFans(c)/Math.pow(Math.max(1,popClubs(t.city).length),.6)):null;
+    return [t.id,{...A[t.id],fans}];
+  }));
+}
+function fanSeasonRanks(rows){
+  const ranks={}, sorted=Object.keys(rows||{}).filter(id=>Number.isFinite(rows[id].fans))
+    .sort((a,b)=>rows[b].fans-rows[a].fans||a-b);
+  sorted.forEach((id,i)=>{ ranks[id]=i&&rows[id].fans===rows[sorted[i-1]].fans?ranks[sorted[i-1]]:i+1; });
+  return ranks;
+}
