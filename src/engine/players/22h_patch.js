@@ -428,7 +428,7 @@ function patchClaimPlayers(players){
     delete p.cum;
     delete p.fl;
     cumInit(p);
-    G.players[p.id]=p;
+    G.players[p.id]=p; apDirty();
   }
   G.mvN=(G.mvN||0)+1;
   viewMemoReset();
