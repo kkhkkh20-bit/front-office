@@ -1,15 +1,15 @@
 /* Spreadsheet columns use the editor's stored units, independently of the display scale. */
 const EXL_PLAY=[
-  ['id','id','선수 식별 번호. 유지하면 이름과 소속을 바꿀 수 있습니다.'],
+  ['id','id','선수 식별 번호. 유지하면 이름과 소속을 바꿀 수 있습니다. 빈칸이면 새 선수로 등록합니다.'],
   ['name','이름','12자 이내. 글자 포함.'],
   ['team','구단','구단명 또는 약칭. 자유계약 풀로 보내려면 소속 없음.'],
-  ['pos','포지션','C, 1B, 2B, 3B, SS, LF, CF, RF, DH. 투수는 현재 보직만 유지.'],
+  ['pos','포지션','C, 1B, 2B, 3B, SS, LF, CF, RF, DH. 투수는 P(투수·SP·RP도 가능). 기존 투수는 현재 보직만 유지.'],
   ['hand','투타','우투우타, 좌투좌타 등. 투는 우·좌, 타는 우·좌·양.'],
-  ['birth','생년월일','YYYY-MM-DD. 월·일만 편집할 수 있습니다.'],
+  ['birth','생년월일','YYYY-MM-DD. 기존 선수는 월·일만 편집할 수 있습니다. 새 선수는 태어난 해로 나이를 정합니다(16~45세).'],
   ['ht','키','cm 정수 150~215. 표시용(능력치에는 영향 없음).'],
   ['wt','몸무게','kg 정수 50~150. 표시용(능력치에는 영향 없음).'],
   ['no','등번호','구단 내에서 사용 중이거나 영구결번이 아닌 0~99.'],
-  ['foreign','외국인','용병·아시아·빈칸. 확인용.'],
+  ['foreign','외국인','용병·아시아·빈칸. 기존 선수는 확인용. 새 선수는 소속 구단과 함께 넣으면 외국인 선수로 등록합니다.'],
   ...Object.entries(EDR_RL).map(([k,l])=>['r.'+k,l,'능력치 원값 20~80. 소수 첫째 자리까지.']),
   ['pot','잠재력','20~80'],
   ...Object.entries(EDR_RL).map(([k,l])=>['twr.'+k,'겸업 '+l,'겸업 반대 역할의 능력치 원값 20~80.']),
@@ -19,7 +19,8 @@ const EXL_PLAY=[
   ['multi','다년 계약','Y 또는 N. 소속 구단이 있는 국내 선수만.'],
   ['svc','FA 연수','국내 선수의 FA 등록 연수 0~20.'],
   ['rsy','외국인 재계약 연차','소속 구단이 있는 외국인 선수의 재계약 연차 0~20.'],
-  ['fEnd','외국인 계약 마지막 시즌','현재 계약 기준 시즌부터 최대 2시즌 추가.']
+  ['fEnd','외국인 계약 마지막 시즌','현재 계약 기준 시즌부터 최대 2시즌 추가.'],
+  ['del','삭제','Y면 그 선수를 방출해 자유계약 풀로 보냅니다. 선수와 기록은 지우지 않습니다.']
 ];
 const EXL_CLUB=[
   ['id','id','구단 식별 번호. 구단명을 바꿀 때 유지하세요.'],
@@ -119,7 +120,8 @@ function exlWorkbook(template=false,playersOnly=false){
   if(why)throw Error(why);
   return exlDraft(()=>{
     const players=Object.values(G.players);
-    const sample={name:'하별솔',team:'은하 여우',pos:'CF',hand:'우투좌타',birth:'2002-05-17',no:42,'r.con':52,pot:61,sal:80,yrs:1,multi:'N',svc:2};
+    // Both sample rows leave id blank: that is how a new player is registered.
+    const sample={name:'하별솔',team:'은하 여우',pos:'CF',hand:'우투좌타',birth:'2002-05-17',ht:181,wt:80,no:42,'r.con':52,pot:61,sal:80,yrs:1,multi:'N',svc:2};
     const pitcher={...sample,name:'온새결',pos:'P',hand:'좌투좌타',birth:'2001-10-21',no:37};
     const sampleStats=[
       {...sample,kind:'올해',role:'타자',g:75,pa:250,ab:220,h:67,d:15,tr:2,hr:7,rbi:36,r:42,bb:30,so:41,sb:8},
@@ -148,6 +150,8 @@ function exlWorkbook(template=false,playersOnly=false){
       '설명':[['시트','열','설명'],
         ...EXL_CLUB.map(([,label,help])=>['구단',label,help]),
         ...EXL_PLAY.map(([,label,help])=>['선수',label,help]),
+        ['선수','새 선수 등록','id를 비우고 이름·구단·포지션·생년월일을 넣으면 새 선수로 등록합니다. 자유계약 선수는 구단에 소속 없음. 빈 능력치는 같은 포지션 선수 평균, 빈 잠재력·연봉·키·몸무게는 기본값으로 채우고 능력치는 20~80으로 보정합니다.'],
+        ['선수','방출','기존 선수 행의 삭제 열에 Y를 넣으면 방출해 자유계약 풀로 보냅니다. 외국인 선수와 드래프트 대상은 방출할 수 없습니다.'],
         ...(template?EXL_STAT_INPUT.map(([k,label,help])=>['기록',label,help||
           (k==='outs'?'투수 필수. 152.1은 152이닝 1아웃, .2는 2아웃입니다.':
           k==='g'?'공통 필수. 출장 경기 수. 0 이상의 정수.':
@@ -156,8 +160,8 @@ function exlWorkbook(template=false,playersOnly=false){
           EXL_STAT.map(label=>['기록',label,'연도별 1군·퓨처스 기록. 확인용. 가져오려면 양식의 기록 시트를 사용하세요.'])),
         ['기록','올해·통산','선수마다 구분별 한 행을 넣으세요. 타율·평균자책점 등 비율은 입력한 기록으로 계산합니다.'],
         ...staffCols.map(([,label,help])=>['스태프',label,help]),
-        ['공통','빈칸','기존 값을 유지합니다. 양식의 가상 예시 행은 기존 선수나 구단을 추가하지 않습니다.'],
-        ['공통','식별','id 열이 없으면 선수는 이름·구단·생년월일이 모두 일치해야 합니다.']]
+        ['공통','빈칸','기존 값을 유지합니다. 양식의 예시 행은 가상 구단(은하 여우) 소속이라 그대로 불러오면 건너뜁니다. 구단을 실제 구단으로 바꾸면 새 선수로 등록됩니다.'],
+        ['공통','식별','id 열이 없으면 선수는 이름·구단·생년월일이 모두 일치해야 하고, 일치하는 선수가 없으면 새 선수로 등록합니다.']]
     };
   });
 }
@@ -203,9 +207,13 @@ function exlApplyStats(game, rows, roster=game, clubIds){
     const label='기록 '+line+'행';
     const error=msg=>result.errors.push(label+': '+msg);
     const tid=v.team==='소속 없음'?null:clubIds.get(v.team);
-    const matches=v.id!=null?(/^\d+$/.test(v.id)&&roster.players[+v.id]?[roster.players[+v.id]]:[]):
+    let matches=v.id!=null?(/^\d+$/.test(v.id)&&roster.players[+v.id]?[roster.players[+v.id]]:[]):
       (tid==null&&v.team!=='소속 없음'?[]:byName.get(JSON.stringify([v.name,tid]))||[])
         .filter(p=>!v.birth||exlDate(v.birth)===exlBirth(p,roster.year));
+    // Players registered by the same workbook are not in the roster snapshot yet.
+    if(!matches.length&&v.id==null&&roster!==game&&(tid!=null||v.team==='소속 없음'))
+      matches=Object.values(game.players).filter(q=>!roster.players[q.id]&&q.name===v.name&&(q.team??null)===tid&&
+        (!v.birth||exlDate(v.birth)===exlBirth(q,game.year)));
     const p=matches.length===1?game.players[matches[0].id]:null;
     if(!p){error('일치하는 선수를 한 명으로 확인할 수 없습니다.');continue;}
     if(!groups.has(p.id))groups.set(p.id,{});
@@ -290,6 +298,14 @@ function exlClubEdit(id,input,old){
 }
 function exlPlayerEdit(id,input,old,clubs){
   const p=G.players[id], P={};
+  if(input.del!=null){
+    if(!/^[YN]$/i.test(input.del))return '삭제는 Y 또는 N으로 넣어 주세요.';
+    if(/^y$/i.test(input.del)){
+      // Release only: other cells on this row are ignored.
+      if(p.team==null)return '이미 소속 구단이 없는 선수입니다.';
+      return edrMove(id,null).err||'';
+    }
+  }
   if(input.team!=null&&input.team!==old.team&&clubs.get(input.team)!==p.team){
     const to=input.team==='소속 없음'?null:clubs.get(input.team);
     if(to==null&&input.team!=='소속 없음')return `구단 ‘${input.team}’을 찾을 수 없습니다.`;
@@ -299,7 +315,7 @@ function exlPlayerEdit(id,input,old,clubs){
   if(input.foreign!=null&&input.foreign!==old.foreign)return '외국인 구분은 확인용입니다.';
   let birth,body;
   for(const [k,v] of Object.entries(input)){
-    if(exlText(old[k])===v||['id','team','foreign','no'].includes(k))continue;
+    if(exlText(old[k])===v||['id','team','foreign','no','del'].includes(k))continue;
     if(k==='ht'||k==='wt'){ body=1; continue; }
     if(k==='hand'){
       const h=/^([우좌])투([우좌양])타$/.exec(v);
@@ -355,6 +371,128 @@ function exlPlayerEdit(id,input,old,clubs){
   return '';
 }
 
+/* New players from blank-id rows (owner 12-09: users build their own league rosters).
+   The game's own factories make the player (newPlayer, newForeign for imports) so every field real players have exists;
+   missing ratings are the mean of rostered players of the same kind and position. All randomness runs on a hashed side stream. */
+const EXL_NEW_NEED=['name','team','pos','birth'];
+const EXL_PIT_POS={P:'','투수':'',SP:'SP',RP:'RP','선발':'SP','선발투수':'SP','불펜':'RP','구원':'RP','구원투수':'RP'};
+function exlNewDefaults(isP,pos,role,foreign){
+  const all=Object.values(G.players).filter(q=>q.team!=null&&q.r&&!q.prospect&&!!q.isP===isP&&!!q.foreign===!!foreign);
+  const same=all.filter(q=>isP?!role||isSPr(q)===(role==='SP'):q.pos===pos);
+  const pool=same.length>=5?same:all;
+  const D={};
+  for(const k of isP?['stf','ctl','sta']:['con','pow','eye','spd','def','vit']){
+    const xs=pool.map(q=>q.r[k]).filter(Number.isFinite);
+    D[k]=xs.length?edrR1(avg(xs)):45;
+  }
+  return D;
+}
+function exlPlayerNew(v,clubs){
+  const miss=EXL_NEW_NEED.filter(k=>v[k]==null);
+  if(miss.length)return {err:'새 선수 등록에는 '+miss.map(k=>EXL_PLAY.find(c=>c[0]===k)[1]).join('·')+' 열이 필요합니다.'};
+  if(v.del!=null&&/^y$/i.test(v.del))return {err:'삭제할 선수를 찾을 수 없습니다.'};
+  if(Object.keys(v).some(k=>k.startsWith('twr.')||k==='twpot'))return {err:'새 선수에게는 겸업 능력치를 넣을 수 없습니다.'};
+  const nameErr=cosmNameErr(v.name);
+  if(nameErr)return {err:nameErr};
+  const name=cosmNameClean(v.name);
+  const tid=v.team==='소속 없음'?null:clubs.get(v.team);
+  if(tid==null&&v.team!=='소속 없음')return {err:`구단 ‘${v.team}’을 찾을 수 없습니다.`};
+  const up=v.pos.toUpperCase(), pk=[up,v.pos].find(k=>Object.hasOwn(EXL_PIT_POS,k)), role=pk!=null?EXL_PIT_POS[pk]:null, isP=role!=null;
+  const pos=isP?'P':EDR_POS.find(k=>k===up||POSK[k]===v.pos);
+  if(!pos)return {err:`포지션 ‘${v.pos}’을 알 수 없습니다.`};
+  const d=/^(\d{4})-(\d{2})-(\d{2})$/.exec(exlDate(v.birth));
+  if(!d)return {err:'생년월일은 YYYY-MM-DD 형식으로 넣어 주세요.'};
+  const age=G.year-+d[1];
+  if(!(age>=16&&age<=45))return {err:`생년월일로 계산한 나이 ${age}세가 16~45세 범위를 벗어납니다.`};
+  const P={};
+  if(v.hand!=null){
+    const h=/^([우좌])투([우좌양])타$/.exec(v.hand);
+    if(!h)return {err:`투타 ‘${v.hand}’ 값을 확인해 주세요.`};
+    P.th=h[1]; P.bt=h[2];
+  }
+  const foreign=v.foreign??null;
+  if(foreign!=null&&!['용병','아시아'].includes(foreign))return {err:'외국인은 용병, 아시아 또는 빈칸으로 넣어 주세요.'};
+  if(foreign&&tid==null)return {err:'새 외국인 선수는 소속 구단을 함께 넣어 주세요.'};
+  if(tid!=null){
+    if(rosterN(tid)>=ROSTER_MAX)return {err:`${tnick(tid)} 정식 명단이 가득 찼습니다(${ROSTER_MAX}명).`};
+    const fs=foreign?fStayOf(tid):[];
+    if(foreign==='아시아'&&fs.some(x=>x.foreign==='아시아'))return {err:'아시아쿼터는 구단당 1명까지입니다.'};
+    if(foreign==='용병'&&fs.filter(x=>x.foreign==='용병').length>=fMaxYB(tid))return {err:`외국인 선수(아시아쿼터 제외)는 ${fMaxYB(tid)}명까지입니다.`};
+  }
+  for(const [k,x] of Object.entries(v)){
+    if(k.startsWith('r.'))(P.r??={})[k.slice(2)]=x;
+    else if(['pot','sal','yrs','svc','rsy','fEnd'].includes(k))P[k]=x;
+    else if(k==='multi'){
+      if(!/^[YN]$/i.test(x))return {err:'다년 계약은 Y 또는 N으로 넣어 주세요.'};
+      P.multi=x.toUpperCase()==='Y';
+    }
+  }
+  // A new domestic deal of 0~1 years is the default one-year contract; 2+ years means a multi-year deal.
+  if(!foreign&&P.yrs!=null&&Number.isFinite(+P.yrs)){
+    if(+P.yrs<=1&&!P.multi)delete P.yrs;
+    else P.multi??=true;
+  }
+  if(P.r)for(const k of Object.keys(P.r))if(!(k in (isP?{stf:1,ctl:1,sta:1}:{con:1,pow:1,eye:1,spd:1,def:1,vit:1})))delete P.r[k];
+  const D=exlNewDefaults(isP,pos,role,foreign);
+  const id=G.nextId, nextId=G.nextId;
+  // Imports run through newForeign, which also touches league-wide bookkeeping; those rows roll back from a copy.
+  const checkpoint=foreign?structuredClone(G):null;
+  const undo=()=>{
+    if(checkpoint){G=checkpoint;return;}
+    delete G.players[id]; apDirty();
+    G.nextId=nextId;
+  };
+  const p=withRng(rngHash('xlnew',G.year,G.day,id,name,v.birth,v.team),()=>{
+    const q=foreign?newForeign(foreign,{isP,pos:isP?undefined:pos,age}):
+      newPlayer({name,age,isP,pos,base:ovr({isP,r:D}),team:null});
+    q.name=name; q.age=age;
+    if(q.flaw==='age')delete q.flaw;
+    for(const k of Object.keys(q.r))if(D[k]!=null)q.r[k]=D[k];
+    q.pot=clamp(edrR1(ovr(q)+Math.max(0,27-age)*1.5),20,80);
+    if(tid==null){q.freeSince=G.year;q.freeDay=G.day;}
+    else if(foreign){
+      q.team=tid; q.sal=q.ask; q.yrs=1; q.fjD=G.day; q.rsy=0;
+      q.fy=dobj(G.day).m>=10?G.year+1:G.year;
+      G.fmarket=(G.fmarket||[]).filter(x=>x!==q.id);
+    }else{
+      q.team=tid;
+      q.sal=clamp(round5(marketSal(ovr(q))*.45),MIN_SAL,EDR_SAL_MAX);
+    }
+    return q;
+  });
+  if(p.id!==id){undo();return {err:'선수를 만들지 못했습니다.'};}
+  const fail=err=>{undo();return {err};};
+  const e1=cosmBdErr(p,d[2],d[3]);
+  if(e1)return fail(e1);
+  let ht,wt;
+  if(v.ht!=null||v.wt!=null){
+    ht=v.ht??bodyOf(p).ht; wt=v.wt??bodyOf(p).wt;
+    const e=cosmBodyErr(ht,wt);
+    if(e)return fail(e);
+  }
+  if(v.no!=null){
+    const e=playerNoErr(id,v.no);
+    if(e)return fail(e);
+  }
+  const r=Object.keys(P).length?edrPlayer(id,P):{err:''};
+  if(r.err)return fail(r.err);
+  // Default potential follows the final ratings: a young player keeps some headroom.
+  if(P.pot==null)p.pot=clamp(edrR1(ovr(p)+Math.max(0,27-age)*1.5),20,80);
+  p.bd=+d[2]*100+ +d[3];
+  if(ht!=null)cosmSetBody(id,ht,wt);
+  if(v.no!=null)setPlayerNo(id,v.no);
+  const club=tid==null?'소속 없음(자유계약)':tfull(tid);
+  story(p,tid==null?'에디터로 자유계약 선수 등록':`에디터로 ${tname(tid)} 입단`,'move');
+  if(tid!=null)mvLog('에디터 등록',p,null,tid,'에디터');
+  edrCommit('roster',`${p.name}: 신규 등록 → ${club}`,true);
+  const clamped=[];
+  const chk=(label,input,now)=>{if(input!=null&&Number.isFinite(+input)&&+input!==now)clamped.push(`${label} ${input} → ${now}`);};
+  for(const [k,x] of Object.entries(P.r||{}))chk(EDR_RL[k],x,p.r[k]);
+  chk('잠재력',P.pot,p.pot);
+  chk('연봉',P.sal,p.sal);
+  return {p,changes:[`신규 등록 · ${club} · ${posLabel(p)} · ${p.age}세 · 종합 ${dv(ovr(p))}`],clamped};
+}
+
 /* Record only changed paths. Both sides are needed to detect writes after a preview/import. */
 function exlDelta(before,after,path=[],out=[]){
   if(Object.is(before,after))return out;
@@ -387,6 +525,7 @@ function exlDeltaWrite(delta,side){
     if(missing&side)delete target[key];
     else target[key]=structuredClone(side===1?before:after);
   }
+  apDirty();
   viewMemoReset();
 }
 function exlPayroll(){
@@ -414,11 +553,21 @@ function exlPreview(sheets){
     const originalPayroll=exlPayroll();
     const players=Object.values(G.players), playerIds=exlLookup(players,p=>
       [JSON.stringify([p.name,p.team??null,exlBirth(p)])]);
-    const run=(sheet,cols,pick,read,edit,rollback)=>{
+    // pick: undefined = no such row target; create (선수 only) then registers a new one.
+    const run=(sheet,cols,pick,read,edit,rollback,create)=>{
       const seen=new Set();
       for(const row of exlReadRows(sheets[sheet],cols,sheet,result)){
         const id=pick(row), {line,values}=row;
         const label=`${sheet} ${line}행`;
+        if(id===undefined&&create){
+          const key=JSON.stringify([values.name,values.team,exlDate(values.birth??'')]);
+          if(seen.has(key)){result.errors.push(`${label}: 앞 행과 같은 새 선수입니다.`);continue;}
+          seen.add(key);
+          const r=create(values);
+          if(r.err)result.errors.push(`${label}: ${r.err}`);
+          else result.rows.push({label,name:r.p.name,isNew:true,changes:r.changes,clamped:r.clamped});
+          continue;
+        }
         if(id==null||!read(id)){result.errors.push(`${label}: 일치하는 대상을 찾을 수 없습니다.`);continue;}
         if(seen.has(id)){result.errors.push(`${label}: 앞 행과 같은 대상입니다.`);continue;}
         seen.add(id);
@@ -440,9 +589,10 @@ function exlPreview(sheets){
     const clubs=clubNames();
     for(const [name,id] of clubIds)if(!clubs.has(name))clubs.set(name,id);
     run('선수',EXL_PLAY,({values:v,hasId})=>{
-      if(hasId)return v.id!=null&&/^\d+$/.test(v.id)?+v.id:null;
+      if(hasId&&v.id!=null)return /^\d+$/.test(v.id)?+v.id:null;
       const tid=v.team==='소속 없음'?null:clubIds.get(v.team);
-      if(tid==null&&v.team!=='소속 없음')return null;
+      if(tid==null&&v.team!=='소속 없음')return undefined;
+      // null = several players share the key; undefined = nobody, so the row registers a new player.
       return playerIds.get(JSON.stringify([v.name??'',tid,exlDate(v.birth??'')]));
     },
       id=>{
@@ -453,7 +603,8 @@ function exlPreview(sheets){
         if(p.team!=null&&p.team===base.players[id]?.team)cells.team=originalTeams[p.team].disp;
         return cells;
       },(id,v,old)=>exlPlayerEdit(id,v,old,clubs),(v,old)=>
-        (v.team!=null&&v.team!==old.team)||(v.no!=null&&v.no!==exlText(old.no)));
+        (v.team!=null&&v.team!==old.team)||(v.no!=null&&v.no!==exlText(old.no))||/^y$/i.test(v.del??''),
+      v=>exlPlayerNew(v,clubs));
     const staffById=new Map(patchStaffRows().map(row=>[row.p.id,row]));
     run('스태프',exlStaffColumns(),({values:v,hasId})=>hasId?v.id:patchStaffRows().find(row=>row.p.name===v.name&&row.club===clubIds.get(v.club)&&row.role===v.role)?.p.id,
       id=>staffById.has(id)?exlStaffCells(staffById.get(id)):null,
