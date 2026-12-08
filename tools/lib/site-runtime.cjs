@@ -5,6 +5,7 @@ const hash=data=>crypto.createHash('sha256').update(data).digest('hex').slice(0,
 function splitWebsite(html,titleCSS){
  const files=[],seen=new Set(),add=(filename,data)=>{data=Buffer.from(data);if(!seen.has(filename)){files.push({filename,data});seen.add(filename);}return './'+filename;};
  const separateImages=text=>text.replace(/data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)/g,(_,type,base64)=>{const data=Buffer.from(base64,'base64');return add(`assets/images/${hash(data)}.${type==='jpeg'?'jpg':type}`,data);});
+ html=separateImages(html);
  // CSS는 assets/app 아래에 있으므로 이미지 주소도 문서가 아닌 CSS 위치를 기준으로 쓴다.
  const cssSource=html.match(/<style[^>]*>([\s\S]*?)<\/style>/)[1].replace(/url\(\s*(["']?)\.\/assets\/images\//g,'url($1../images/');
  const css=esbuild.transformSync(cssSource,{loader:'css',minify:true}).code,cssURL=add(`assets/app/style.${hash(css)}.css`,css);

@@ -87,13 +87,14 @@ function prepareTitle(scripts, fontURL) {
       const label = [slot?.name, slot?.date].filter(x => typeof x === 'string' && x).join(' · ');
       if (label) continueButton.querySelector('span').textContent = label;
       continueButton.hidden = false;
-    } else {
-      newButton.classList.add('primary');
-      const description = document.createElement('span');
-      description.textContent = '단장 취임 또는 창단 드래프트로 시작합니다';
-      newButton.append(description);
     }
   } catch (error) { /* Save access is checked again by the game. */ }
+  if (continueButton.hidden) {
+    newButton.classList.add('primary');
+    const description = document.createElement('span');
+    description.textContent = '단장 취임 또는 창단 드래프트로 시작합니다';
+    newButton.append(description);
+  }
   let flight;
   let action;
   let index = 0;
@@ -121,7 +122,7 @@ function prepareTitle(scripts, fontURL) {
   function ready() {
     return new Promise((resolve, reject) => {
       const timer = setInterval(() => {
-        if (performance.getEntriesByName('fronttime-menu-ready').length) {
+        if (performance.getEntriesByName('fronttime-menu-ready').length && document.querySelector('#app .fb-menu')) {
           clearInterval(timer);
           clearTimeout(limit);
           resolve();
