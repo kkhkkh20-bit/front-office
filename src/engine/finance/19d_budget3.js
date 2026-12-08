@@ -5,7 +5,7 @@
      D  = discretionary operating money: 12% of T, at least 15억 and at most 60억 (economy index); never more than T or free cash
      the rest of T is split into sign (영입) and room (연봉 여유) by the club's share (user 60%, AI by plan)
    영입 예산 = sign + carry - cutS + owner grants + 50% of player-sale cash received - slider move; used by FA bonus/compensation, trade cash, second-draft fees, posting/school promises, NTC waivers
-   연봉 예산 = max(payroll at that day, owner's payroll line) + room + slider move - cutP; used = current payroll (capInfo pay). The line keeps the old rule that payroll up to the cap needs no extra money pool
+   연봉 예산 = max(payroll at that day, owner's payroll line) + room + slider move - cutP (+ gP: editor grant, 22f); used = current payroll (capInfo pay). The line keeps the old rule that payroll up to the cap needs no extra money pool
    운영비   = yearly running costs at that day + D + owner ops grants - cutO; used = running costs committed now (user: the budget() projection; AI: base + tracked spends)
    Settlement (b3Settle): 40% of unused 운영비 goes to next year's 영입 예산; any overspent budget is cut from next year's same budget and costs owner trust (-2 each).
    Capex (stadium, facility construction) stays on spendable() (owner-approved capex). Same rules for every club; no main RNG; off while the world is built. */
@@ -63,7 +63,7 @@ function b3Daily(){ if(!b3On())return; for(const t of G.teams){ b3Of(t.id); b3Op
 function b3Migrate(){ if(!b3On()||!G.teams.length)return; try{ b3Daily(); }catch(e){} }
 function b3OpsBase(tid,r){ if(b3MeRun(tid)){ if(r.oMe==null){ r.oMe=b3OpsNow(tid)-r.uO; r.nsx=0; r.lix=0; } return r.oMe; } return r.R0; }
 function b3OpsUsed(tid,r){ return b3MeRun(tid)?b3OpsNow(tid):r.R0+r.uO; }
-function b3Allow(tid,r){ r=r||b3Of(tid); if(!r)return null; return {s:r.sign+(r.fab||0)+r.carry-r.cutS+r.gS+r.gain-r.mv-(r.mo||0), p:Math.max(r.pay0,r.line||0)+r.room+r.mv-r.cutP, o:b3OpsBase(tid,r)+r.D+r.gO-r.cutO+(r.mo||0)}; }
+function b3Allow(tid,r){ r=r||b3Of(tid); if(!r)return null; return {s:r.sign+(r.fab||0)+r.carry-r.cutS+r.gS+r.gain-r.mv-(r.mo||0), p:Math.max(r.pay0,r.line||0)+r.room+r.mv-r.cutP+(r.gP||0), o:b3OpsBase(tid,r)+r.D+r.gO-r.cutO+(r.mo||0)}; }
 /* allowance / used / left for 's' (영입), 'p' (연봉), 'o' (운영) */
 function b3Row(tid,k){ const r=b3Of(tid); if(!r)return null; const A=b3Allow(tid,r), a=Math.round(A[k]), u=Math.round(k==='s'?r.uS+(typeof faCompReserve==='function'?faCompReserve(tid):0):k==='p'?capInfo(tid).pay:b3OpsUsed(tid,r)); return {a,u,left:a-u}; }
 function b3Left(tid,k){ const x=b3Row(tid,k); return x?x.left:null; }
