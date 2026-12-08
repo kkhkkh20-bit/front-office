@@ -11,6 +11,7 @@ function twLine(h,isP,p){ if(!h)return '<span class="muted">기록 없음</span>
 function twActs(p){ const T=p.tw, own=p.team===G.user&&!G.unemp; if(!own)return '';
   if(T.m==='pend')return `<div class="row tw-acts"><span class="small">진로를 정해 주세요(추천 ${esc(TW_CL[T.ask&&T.ask.rec]||'')}${T.ask?` · ${dmd(T.ask.exp)}까지`:''}):</span>${['P','B','two'].map(c=>`<button class="btn small${T.ask&&T.ask.rec===c?' primary':''}" data-a="twPick" data-v="${p.id}:${c}">${TW_CL[c]}</button>`).join('')}</div>`;
   if(twCanSwitch(p)){ const cur=T.m==='two'?'two':p.isP?'P':'B'; return `<div class="row tw-acts"><span class="small">진로 바꾸기(비시즌·한 해 한 번):</span>${['P','B','two'].filter(c=>c!==cur).map(c=>`<button class="btn small" data-a="twSw" data-v="${p.id}:${c}">${TW_CL[c]}</button>`).join('')}</div>`; }
+  if(T.ch&&(T.m==='two'||T.m==='one')){ const why=p.age>TW_SW_AGE?TW_SW_AGE+'세가 넘어 더는 바꿀 수 없습니다':G.year-T.ch.y>TW_SW_YRS?'첫 선택 뒤 '+TW_SW_YRS+'시즌이 지나 더는 바꿀 수 없습니다':T.sw===G.year?'올해는 이미 바꿨습니다(한 해 한 번)':'시즌 중에는 바꿀 수 없습니다. 시즌이 끝난 뒤 스프링캠프 전까지 이 자리에서 바꿀 수 있습니다'; return `<div class="row tw-acts"><span class="small muted">진로 바꾸기: ${why}.</span></div>`; } /* cafe 12-07: say when the switch opens instead of showing nothing */
   return ''; }
 function twAbilCard(p){ const f=twFlat(p), T=p.tw, ex=(p.team===G.user&&!G.unemp)||!p.prospect, keys=f.isP?['stf','ctl','sta']:['con','pow','eye','spd','def','vit'];
   const o2=ovr(f), gap=Math.max(0,T.pot-o2), tools=keys.map(k=>({k,cur:f.r[k],fut:f.r[k]+(k==='vit'?0:gap)})); let d=null; try{ d=detailOf(f,{tools,exact:ex}); }catch(e){ d=null; }

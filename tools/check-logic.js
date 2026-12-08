@@ -7544,7 +7544,8 @@ T('[공략 방지] 2 연락·식사로는 친분 60까지만, AI끼리 식사도
   t.gm.trait='normal'; t.rel=50; const n50=tradeNeed(t,0); t.rel=80; const d=n50-tradeNeed(t,0); ok(Math.abs(d-1)<1e-9,'친분 계수가 절반이 아님 '+d);
   const p=domestic(t.id).filter(x=>!x.ys&&!x.foreign&&!x.aiListed).sort((a,b)=>ovr(b)-ovr(a))[5], u=domestic(G.user).filter(x=>!x.ys&&!x.foreign)[0]; t.rel=100; const e=evalTrade(t.id,[u.id],[p.id]); ok(e.need>=Math.max(0,e.outV)*.03-1e-9,'비매물 최소 웃돈 3%가 없음 '+e.need+'/'+e.outV); });
 T('[공략 방지] 3 AI가 먼저 낸 트레이드 제안도 evalTrade 값으로 만들고, 수락 때 역제안과 같은 여유로 다시 본다',()=>{ fresh(); simTo(()=>period()==='season'&&tradeOpen()&&G.day>=G.cal.open+30); const a=G.teams.find(x=>x.id!==G.user);
-  const star=domestic(a.id).filter(x=>!x.ys&&!x.foreign&&!hasNtc(x)).sort((x,y)=>ovr(y)-ovr(x))[0], scrub=domestic(G.user).filter(x=>!x.ys&&!x.foreign&&!hasNtc(x)).sort((x,y)=>ovr(x)-ovr(y))[0];
+  /* fixture: skip players inside the 30-day post-trade lock (the world can trade the club's best player in AI-AI deals; that message is not the value check) */
+  const star=domestic(a.id).filter(x=>!x.ys&&!x.foreign&&!hasNtc(x)&&!recentTr(x)).sort((x,y)=>ovr(y)-ovr(x))[0], scrub=domestic(G.user).filter(x=>!x.ys&&!x.foreign&&!hasNtc(x)&&!recentTr(x)).sort((x,y)=>ovr(x)-ovr(y))[0];
   const m=offerBlockMsg({from:a.id,give:[star.id],get:[scrub.id]}); ok(m&&m.includes('어렵겠습니다'),'AI 손해가 큰 제안이 수락 가능: '+m);
   G.offers=[]; G.offerContact={}; for(let i=0;i<40;i++){ try{ aiOffer(); }catch(e){} G.offerContact={}; }
   for(const o of G.offers||[]){ const ev=evalTrade(o.from,o.get,o.give,o.cash||0,o.pk); ok(ev.ok||ev.gain>=ev.need-Math.max(1.5,ev.outV)*.15,'만든 제안이 evalTrade를 통과하지 못함'); } });
@@ -16988,6 +16989,120 @@ T('[12-07 에디터 이도류] (cafe 12-07) 투타겸업·이도류 선수는 �
   ok(!r.err&&p.tw.r.pow===61&&p.tw.pot===66,'다른 쪽 편집 실패 '+r.err); ok(G.edited&&G.editLog.some(x=>/타자 파워|타자 pow|타자 잠재력/.test(x.t)),'편집 기록 없음 '+JSON.stringify(G.editLog&&G.editLog[0]));
   const q=playersOf(G.user).find(x=>!x.isP&&!x.tw); ok(edrPlayer(q.id,{twr:{stf:60}}).err,'투타겸업이 아닌 선수가 편집됨'); ok(edrPlayer(p.id,{twr:{stf:60}}).err,'없는 능력치가 편집됨'); ok(__rngCalls()===r0,'주 난수를 씀');
   const ui=__p2s1203('src/ui/players/72b_editor.js','function edrPView(','function edrGridView('); ok(/twr\\./.test(ui)&&/twpot/.test(ui),'편집 화면에 다른 쪽 능력치 칸이 없음'); });
+T('[12-07 트레이드 제안 필수 답변] (owner 12-07) 답하지 않은 트레이드 제안은 마감일에 진행을 막고, 답하면 풀린다. 마감 전날까지는 막지 않는다. 마감일 막판 제안은 트레이드 마감 3일 전에 온다',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+3); G.offers=[];
+  const A0=otherT(); G.offers.push({id:'oT1',from:A0,give:[],get:[],exp:G.day+1,day:G.day}); ok(!/트레이드 제안/.test(blocker()),'마감 전날에 막음');
+  G.offers[0].exp=G.day; ok(/트레이드 제안이 오늘 마감/.test(blocker()),'마감일에 막지 않음: '+blocker()); G.offers=[]; ok(!/트레이드 제안/.test(blocker()),'답한 뒤에도 막힘');
+  const src=__p2s1203('src/engine/career/gms/06_ai_trades.js','tradeDL()-(WORLD_BUILD?0:3)','\\n'); ok(src.length>0,'마감일 막판 제안이 3일 전으로 옮겨지지 않음'); });
+T('[12-08 국대 불펜] 대표팀 투수 11명 중 선발형(isSP)은 7명까지, 나머지는 불펜형 상위로(카페 12-08: 선발만 뽑혀 특급 불펜이 빠짐)',()=>{ fresh(); const sq=ntSquad('wbc'); const P=sq.map(x=>G.players[x.id]).filter(p=>p&&p.isP); const sp=P.filter(isSP).length, rp=P.length-sp;
+  const rpPool=ntPool().filter(p=>p.isP&&!isSP(p)).length;
+  ok(P.length===11,'[12-08 국대 불펜] 투수 11명: '+P.length); ok(sp<=7||rpPool<4,'[12-08 국대 불펜] 선발형 7명 이하: '+sp); ok(rp>=Math.min(4,rpPool),'[12-08 국대 불펜] 불펜형 4명 이상: '+rp+' (후보 '+rpPool+')');
+  const pen=ntPool().filter(p=>p.isP&&!isSP(p)).sort((a,b)=>ovr(b)-ovr(a))[0]; ok(!pen||sq.some(x=>x.id===pen.id)||ovr(pen)<55,'[12-08 국대 불펜] 최고 불펜형 투수가 명단에 든다'); });
+T('[12-08 창단 3년 기록] (카페 12-08) 저장 이전 시즌(만들어 둔 기록)도 3년 삼진%·볼넷%와 3년 WAR 합계에 들어간다: 삼진%가 1년치 타자 수로 나뉘어 60~70%가 되거나, 3년 WAR가 지난해와 같지 않다',()=>{ fresh(); const y=G.year-1;
+  const P=Object.values(G.players).filter(p=>p.isP&&p.team!=null&&!p.foreign).map(p=>({p,t:fdThree(p,y)})).filter(x=>x.t&&x.t.ys===3&&x.t.outs>=300);
+  ok(P.length>=5,'준비: 3년 1군 기록 투수 부족 '+P.length); const ks=P.map(x=>fdDetail(x.p,y).k); ok(Math.max(...ks)<45,'3년 삼진%가 너무 높음(타자 수 누락): '+Math.max(...ks).toFixed(1));
+  const B=Object.values(G.players).filter(p=>!p.isP&&p.team!=null&&!p.foreign).filter(p=>{ const T=fdThree(p,y); return T&&T.ys===3&&T.pa>=900; });
+  ok(B.length>=5,'준비: 3년 1군 기록 타자 부족 '+B.length); const same=B.filter(p=>{ const a=fdStatLine(p,y), b=fdStatLine3(p,y); return a&&b&&Math.abs(a.war-b.war)<1e-9; });
+  ok(same.length===0,'3년 WAR 합계가 지난해 WAR와 같음: '+same.slice(0,3).map(p=>p.name).join(','));
+  const wsum=B.slice(0,20).map(p=>fdStatLine3(p,y).war-fdStatLine(p,y).war); ok(wsum.every(w=>w>-12&&w<20),'이전 2년 WAR 범위 이상: '+wsum.map(w=>w.toFixed(1)).join(',')); });
+
+T('[12-08 경기 운영 검수] ninth-inning save entry also replaces the starter',()=>{
+  const {U,ai}=gpSetup(), hold=mgPcHold; let found=0;
+  // Keep the visiting starter in through eight innings so the fixture reaches the unattended ninth-inning decision.
+  mgPcHold=(_MG,fs)=>fs.tid===ai&&fs.curIsSP&&fs.box.get(fs.cur.id).outs<24;
+  try{ for(let i=0;i<60&&!found;i++){
+    for(const tid of [U,ai])for(const p of playersOf(tid)){ p.fat=0; p.ld=[]; p.lastApp=null; }
+    __seed(8020+i);
+    const g=simGame(G.day,U,ai,false,{pitchRecords:false,mgr:mgNew(null,'a',null)}), s=g.S.a;
+    const sum=(a,n)=>a.slice(0,n).reduce((x,y)=>x+y,0), lead=sum(g.line.a,9)-sum(g.line.h,8);
+    if(lead<1||lead>3||!s.pen[0])continue;
+    const changes=g.pbp.filter(row=>row[1]==='PC'&&s.pitchers.includes(row[2]));
+    if(changes.some(row=>row[0]<17))continue;
+    ok(changes[0]&&changes[0][0]===17&&changes[0][2]===s.pen[0].id,'the closer did not open the ninth');
+    found++;
+  } }finally{ mgPcHold=hold; }
+  ok(found>0,'fixture did not produce a ninth-inning save opportunity');
+});
+T('[12-08 경기 운영 검수] explicit empty setup and chase order reach the game',()=>{
+  const {U,ai}=gpSetup(), D=gplDefault(U);
+  while(D.pen.mu.length<2&&D.pen.su.length)D.pen.mu.push(D.pen.su.pop());
+  ok(D.pen.mu.length>=2,'fixture requires two chase relievers');
+  ok(gpSubmit(D,U).res!=='err','initial chase assignment rejected');
+  const first=D.pen.mu[1], second=D.pen.mu[0];
+  D.pen.mu.reverse();
+  ok(gpChanged(D,U).has('pen'),'reversing chase order should count as an edit');
+  D.pen.mr.push(...D.pen.su.splice(0));
+  ok(gpSubmit(D,U).res!=='err','the empty setup group was rejected');
+  const s={tid:U}, o={tid:ai};
+  gpSideApply(s,o,G.day,false);
+  ok(Array.isArray(s.gpSu)&&!s.gpSu.length&&s.gpMu[0]===first&&s.gpMu[1]===second,'the game side lost the empty group or chase order');
+});
+T('[12-08 경기 운영 검수] demoted batter is replaced on the board while his agreement is retained',()=>{
+  const {U,m}=gpSetup(), D=gpNat(U), id=D.lnR[0][0];
+  G.gplan={tid:U,mid:m.id,L:{lnR:D.lnR}};
+  G.players[id].e1=false;
+  const shown=gplDefault(U).lnR;
+  ok(!shown.some(x=>x[0]===id)&&new Set(shown.map(x=>x[0])).size===9,'the board kept the demoted batter or duplicated his replacement');
+  ok(G.gplan.L.lnR[0][0]===id,'the saved agreement lost the demoted batter');
+});
+T('[12-08 경기 운영 검수] batting approach uses the current game player object',()=>{
+  const {U}=gpSetup(), p=actOf(U).find(p=>!p.isP), q={...p,r:{...p.r,spd:p.r.spd+1}};
+  const side={h:{gpPI:{[p.id]:{ap:2}}}};
+  gpApSet(side);
+  ok(gpApB(p).r.spd===p.r.spd,'first game inherited the wrong speed');
+  gpApSet(side);
+  ok(gpApB(q).r.spd===q.r.spd,'the next game reused the old speed');
+  gpApSet({});
+});
+T('[12-08 경기 운영 검수] an unresolved review only incurs one overdue penalty',()=>{
+  const {U,m}=gpSetup(), D=gpNat(U);
+  const ids=D.lnR.slice(0,2).map(x=>x[0]);
+  for(const id of ids)G.players[id].e1=false;
+  m.interim=false; m.rel=70;
+  G.gplan={tid:U,mid:m.id,y:G.year,L:{lnR:D.lnR}};
+  gpWeek();
+  ok(G.gplan.rev,'no revision request for unavailable players');
+  for(let i=0;i<4;i++){ G.day+=GP_REV_DAYS; gpWeek(); }
+  ok(m.rel===68&&G.gplan.rev.expired,'unexpected relationship after one overdue request: '+m.rel);
+  const before=JSON.stringify([G.gplan,G.gpLog,G.gpN,G.gpNews,m.rel]);
+  ok(gpSubmit(gplDefault(U),U).res==='none','submitting the displayed agreement should be a no-op');
+  ok(JSON.stringify([G.gplan,G.gpLog,G.gpN,G.gpNews,m.rel])===before,'a no-op submission changed the agreement, news or relationship');
+});
+T('[12-08 경기 운영 검수] reading or loading a plan preserves pending departure feedback',()=>{
+  const {U,ai,m}=gpSetup(), D=gpNat(U), id=D.pen.cl;
+  G.gplan={tid:U,mid:m.id,y:G.year,L:{pen:D.pen,pi:{[id]:{cd:1}}}};
+  const rng=__rngCalls();
+  G.players[id].team=ai;
+  gpCur(U);
+  const saved=JSON.stringify(G.gplan);
+  ok(G.gplan.L.pen.cl===null&&G.gplan.departed[id].closer,'reading lost the departed closer');
+  ok(JSON.stringify(gpCur(U))===saved&&__rngCalls()===rng,'plan cleanup was not idempotent and RNG-free');
+  G.gplan=JSON.parse(saved);
+  gpWeek();
+  ok(G.gplan.rev?.why.some(x=>x.includes(G.players[id].name))&&!G.gplan.departed,'weekly review lost the pending departure');
+});
+T('[12-08 경기 운영 검수] a two-way DH keeps his slot while the left-handed matchup order applies',()=>{
+  const {U,m}=gpSetup(), plan=gpNat(U).lnL.slice().reverse();
+  const p=depth(U).pen[0];
+  TW1127(p,{m:'two',v:85,pot:90});
+  for(const q of playersOf(U))q.fat=0;
+  p.lastApp=p.lastStart=G.day-3;
+  const s=gameSide(U,G.day,null);
+  ok(s.twB?.id===p.id,'two-way DH fixture was not selected');
+  G.gplan={tid:U,mid:m.id,L:{lnL:plan}};
+  gpSideApply(s,{sp:{th:'좌'}},G.day,false);
+  const expected=plan.map(([id,pos])=>pos==='DH'?p.id:id);
+  ok(s.gpLn&&s.posOf[p.id]==='DH'&&s.order.map(q=>q.id).join()===expected.join(),'two-way DH suppressed the left-handed matchup plan');
+});
+T('[12-08 경기 운영 검수] the setup arm covering an absent closer stays available for the ninth',()=>{
+  const {U,m}=gpSetup(), D=gpNat(U);
+  const [actingCloser,setup]=D.pen.su.map(id=>G.players[id]);
+  ok(actingCloser&&setup,'fixture needs two setup arms');
+  G.gplan={tid:U,mid:m.id,L:{pen:D.pen,late:1}};
+  const pen=gpPenOrder(D.pen,depth(U).pen.filter(p=>p.id!==D.pen.cl));
+  const s={tid:U,pen};
+  gpSideApply(s,{},G.day,false);
+  ok(s.pen[0]===actingCloser&&gpLatePick(s,7,pen)===setup&&gpLatePick(s,9,pen)===actingCloser,'acting closer was assigned to the seventh');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

@@ -336,3 +336,8 @@ body .fx-g b{white-space:normal!important;word-break:break-all;overflow:visible!
 .card :is(h2,h3)>em{font-style:normal;font-weight:500;color:var(--muted);font-size:13px;margin-left:6px}
 /* 방출 후보 추천(12-06y): compact list, wraps on phones, scrolls inside on PC */
 .trimc .rel-adv{margin:6px 0 8px;border:1px solid var(--line);border-radius:6px;padding:6px 8px}.trimc .rel-adv summary{cursor:pointer}.trimc .rel-adv ul{list-style:none;margin:4px 0;padding:0;max-height:210px;overflow:auto}.trimc .rel-adv li{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:4px 0;border-top:1px solid var(--line)}.trimc .rel-adv li:first-child{border-top:0}.trimc .rel-adv .rel-adv-why{flex:1 1 220px;min-width:0;overflow-wrap:anywhere}.trimc .rel-adv p{margin:4px 0 0}
+
+/* owner 12-07: 경기 운영 sub items (수비·공격·투수) in the side menu */
+.fms-sub{display:flex;flex-direction:column;margin:0 0 2px}
+.fms-sub button{padding-left:40px!important;min-height:28px!important;font-size:13px!important;opacity:.85}
+.fms-sub button.on{opacity:1}

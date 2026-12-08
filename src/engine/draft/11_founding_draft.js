@@ -32,6 +32,9 @@ function fdCtx(tid){ return {c:fdCounts(tid),cp:capPay(tid),cap:capOf(G.year)}; 
 /* 공개 WAR: 투수는 평균자책점 기반 그대로, 타자는 수비 부분을 공개 수비 지표처럼 오차(능력치 ±8 수준)를 섞어 계산 */
 /* 창단 전 시즌 WAR는 공개 추정치(수비 오차 포함)로 한 번 정해 두고, 어느 화면에서든 같은 값을 쓴다 */
 function warPub(h,p){ return warOf(h,p); }
+/* Founding-draft 3-year WAR (cafe 12-08): seasons before the save began are generated lines with no league table, so warOf gives 0 and the 3-year sum equaled last season.
+   Rate such a line on the last season's table (same level). View only: career WAR and every other WAR reader are unchanged. Pitcher BF is also missing on those lines (fdThree fills it per year) */
+function fd3War(h,p,ly){ const w=warPub(h,p); if(w||!h||h.y===ly)return w; const L=warLeague(h.y,h.lvl); if(!h.pre&&L&&L.rpw)return w; return warRaw(Object.assign({},h,{y:ly,pre:undefined}),p); }
 function fdWar(p,h){ if(p.isP||!h||!h.pa)return warRaw(h,p); const pos=h.pos||p.pos; const w=warRaw(h,p); if(pos==='DH')return w; const true_d=(p.r.def-50)*.3*h.pa/600/10, noisy=(p.r.def-50+hn('dwar',p.id)*8)*.3*h.pa/600/10; return w-true_d+noisy; }
 /* 평균 타구속도(km/h): 트래킹 데이터처럼 공개된 측정치. 파워가 주로, 컨택이 조금 관여한다 */
 /* 트래킹 측정치: 실제 구단이 보는 수치처럼 능력에 연동되지만 측정 오차가 있다(같은 선수는 늘 같은 값) */
@@ -45,7 +48,7 @@ function trackOf(p){ if(!p)return null; const r=p.r, n=(k,s)=>hn('tr'+k,p.id)*(s
 function veloMax(p){ return Math.min(161,Math.round(veloOf(p)+4+hn('vmax',p.id)*1.2)); } /* 최고 구속: 평균보다 4km 안팎 빠르고 161 넘지 않음(국내 최고 기록 160km대 초반) */
 function evOf(p){ if(!p||p.isP)return null; return Math.round(126+(p.r.pow-20)/60*17+(p.r.con-50)*.04+hn('ev',p.id)*1.6); }
 /* 최근 3년 1군 합계(게임 시작 전 2023·2024 포함) */
-function fdThree(p,y){ let t=null, ys=0, fipSum=0, fipOuts=0; for(let yy=y-2;yy<=y;yy++){ const h=seasonTotal(p,yy,'1군'); if(!h||!(p.isP?h.outs:h.pa))continue; ys++; if(p.isP){ const f=fipOf(h); if(f!=null){ fipSum+=f*h.outs; fipOuts+=h.outs; } } if(!t)t=Object.assign({},h); else addTo(t,h); } if(t){ t.ys=ys; if(p.isP)t.fip=fipOuts?fipSum/fipOuts:null; } return t; }
+function fdThree(p,y){ let t=null, ys=0, fipSum=0, fipOuts=0; for(let yy=y-2;yy<=y;yy++){ const h=seasonTotal(p,yy,'1군'); if(!h||!(p.isP?h.outs:h.pa))continue; ys++; if(p.isP){ const f=fipOf(h); if(f!=null){ fipSum+=f*h.outs; fipOuts+=h.outs; } } const h0=p.isP?Object.assign({},h,{bf:h.bf||(h.outs||0)+(h.h||0)+(h.bb||0)+(h.hbp||0)}):h; if(!t)t=Object.assign({},h0); else addTo(t,h0); } if(t){ t.ys=ys; if(p.isP)t.fip=fipOuts?fipSum/fipOuts:null; } return t; }
 /* 지난 시즌 1군 규정타석(경기 수×3.1, 144경기 446)·규정이닝(경기 수×1) 충족: 리그 기록 isQual과 같은 기준. 창단 전 시즌은 144경기 */
 function fdQual(p,y){ const h=seasonTotal(p,y,'1군'); return !!h&&(p.isP?(h.outs||0)>=144*3:(h.pa||0)>=Math.round(144*3.1)); }
 function fdStatLine(p,y){ const h1=seasonTotal(p,y,'1군'), h2=seasonTotal(p,y,'퓨처스');
@@ -53,7 +56,7 @@ function fdStatLine(p,y){ const h1=seasonTotal(p,y,'1군'), h2=seasonTotal(p,y,'
   const h=h1&&h1.pa>=30?h1:h2&&h2.pa>=30?h2:h1||h2; if(!h||!h.pa)return null; const r=bRate(h); const T3=fdThree(p,y); return {lvl:h===h1?1:2,h,n:h.pa,t:trackOf(p),ev:evOf(p),war:warPub(h,p),babip:(h.h-h.hr)/Math.max(1,h.ab-h.so-h.hr),ops3:T3&&T3.pa>=150?bRate(T3).ops:null,n3:T3?T3.pa:0,ys:T3?T3.ys:0,avg:r.avg,obp:r.obp,slg:r.slg,ops:r.ops,wrc:wrcPlus(h,y),iso:r.slg-r.avg,bbk:h.bb/Math.max(1,h.so),hr:h.hr,sb:h.sb||0}; }
 /* 최근 3년(1군) 합산 줄: 성적 탭의 '최근 3년' 보기. 1군 기록이 거의 없으면 지난 시즌 줄(퓨처스 포함)로 */
 function fdStatLine3(p,y){ const T=fdThree(p,y); if(!T||(p.isP?T.outs<30:T.pa<30))return fdStatLine(p,y); const yrs=[y-2,y-1,y].map(yy=>seasonTotal(p,yy,'1군')).filter(h=>h&&(p.isP?h.outs:h.pa));
-  const war=yrs.reduce((a,h)=>a+warPub(h,p),0);
+  const war=yrs.reduce((a,h)=>a+fd3War(h,p,y),0);
   if(p.isP){ const h=T, ip=h.outs/3; return {lvl:1,y3:T.ys,h,n:ip,t:trackOf(p),velo:veloOf(p),vmax:veloMax(p),war,fip:T.fip,fip3:null,n3:ip,ys:T.ys,whip:(h.h+h.bb)/ip,k9:h.so*9/ip,kbb:h.so/Math.max(1,h.bb),era:h.er*9/ip,g:h.g||0,gs:h.gs||0,ipg:h.g?ip/h.g:0}; }
   const h=T, r=bRate(h); return {lvl:1,y3:T.ys,h,n:h.pa,t:trackOf(p),ev:evOf(p),war,babip:(h.h-h.hr)/Math.max(1,h.ab-h.so-h.hr),ops3:null,n3:h.pa,ys:T.ys,avg:r.avg,obp:r.obp,slg:r.slg,ops:r.ops,wrc:wrcMulti(yrs),iso:r.slg-r.avg,bbk:h.bb/Math.max(1,h.so),hr:h.hr,sb:h.sb||0}; }
 function olsFit(X,y,w){ const k=X[0].length+1; const A=Array.from({length:k},()=>new Array(k+1).fill(0));
