@@ -1,6 +1,11 @@
 ﻿# Status
 
-Updated 2026-12-08 (game plan review).
+Updated 2026-12-08 (community feedback batch).
+
+## Community feedback batch
+
+- Base df046c6c6. Six task commits on cx-batch3-1208 in artifacts/cx-batch3-1208-final.bundle. The original worktree Git index is read-only.
+- Results and verification in CODEX-BATCH3-1208.md and HANDOFF.md.
 
 ## Game plan review
 

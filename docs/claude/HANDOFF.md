@@ -342,3 +342,8 @@ Checks passed: static, full new-game state and main RNG (1,511,372 draws), Rain 
 - Original Git metadata is read-only here. The alternate branch commits are in artifacts/cx-gp-review-1208.bundle. No deployment.
 - Follow-up 6d5822877 retains the legacy chase fallback. The commit containing this update also reserves the acting closer for the ninth. ONLY=12-07 passed 18/18. Remaining rule checks run serially in artifacts/gameplan-rules-remaining.log.
 - Final tagged regressions passed 8/8 on the rebuilt engine at 2fc659187. Static, complete initial world and desktop/mobile browser checks passed.
+
+2026-12-08 | cx-batch3-1208 | six task commits 6db34eb0b, 9f84bc62b, dc027946f, 3e8ab5881, db1df3ee0, 72a88c34a on df046c6c6.
+- Community batch: relief workload, AI trade fit, FA retention and consent, squad playing-time quick actions, two-way WAR/manual DH, scoped game-plan objections.
+- PASS static, 12-08c 5/5, whole initial state and main RNG (1511372), Playwright 1366x768 and 390x844. Legacy 11-09b: 20개 모두 pass했습니다.. Existing sign-and-trade regression: see report.
+- Standard esbuild and the original Git index were blocked by Windows sandbox permissions. The build preserves the base core and embedded 3D and uses the current source manifest. Task commits are in artifacts/cx-batch3-1208-final.bundle. See CODEX-BATCH3-1208.md.
