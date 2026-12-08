@@ -17135,6 +17135,18 @@ T('[12-08c trades] equivalent bullpen swaps require a disclosed salary dump',()=
   A.cash=-10000; const hi={...a,sal:1500}, lo={...b,sal:500};
   ok(aiTradeReason(A,B,[hi],[lo])?.includes('연봉'),'salary dump was not disclosed');
   ok(aiTradeReason(A,B,[lo],[hi])===null,'costlier equivalent reliever passed'); });
+T('[12-08c fa] sign-and-trade needs a fair return and willing player',()=>{ const {U,ai}=gpSetup();
+  const p=depth(ai).start.find(q=>q.pos==='CF')||depth(ai).start[0];
+  p.faFrom=ai; p.team=null; p.age=29; setOvr(p,63); p.ask={annual:1200,years:3}; p.faGrade='A'; p.faPrevSal=800;
+  G.fa={pool:[p.id],ai:{},neg:{},offers:{},open:true,openDay:G.day-30};
+  const k=sntUserTerms(p);
+  ok(sntHomeWhy(p,{...k,ret:0}).includes('현금'),'home accepted zero return');
+  G.fa.neg[p.id]={mood:10}; ok(sntPlayerWhy(p,k).includes('협상'),'player with bad mood accepted');
+  ok(!sntExec(p,k)&&p.team==null,'refused transaction changed team');
+  const buyer=G.teams.find(t=>t.id!==U&&t.id!==ai); buyer.cash=20000; buyer.plan={k:'next'};
+  p.ask={annual:200,years:2}; p.faPrevSal=400;
+  const it=faInterest(buyer,p), noComp=faInterest(buyer,p,true);
+  ok(it>0&&it<noComp,'A compensation should reduce, not erase interest: '+it+' / '+noComp); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

@@ -21626,7 +21626,8 @@ function aiExtNeg(p,t,years,room){ if(relNoTalk(p,t.id)||woExtNo(p,t.id))return 
    FA 1년 전(ytf 0): 핵심이면 묶는다. 우승 도전이거나 연봉 여유가 큰 구단은 상위 8위까지 본다.
    FA 2년 전(ytf 1): 30세 이하 종합 60 이상 프랜차이즈 스타만 일찍 묶는다(우승 도전 구단은 핵심도, 예상 몸값보다 3% 넘게 쌀 때) */
 function aiExtWant(t,p,ytf,d0,years){ const ps=domestic(t.id).filter(q=>!q.ys), o=ovr(p), rk=ps.filter(q=>ovr(q)>o).length+1; let fa=Infinity; try{ fa=extParts(p,years).expFA; }catch(e){}
-  if(d0>fa)return false; const core=rk<=5||o>=60, wide=t.mode==='contend'||faRoomPush(t)>=1.15;
+  const retain=!WORLD_BUILD&&ytf===0&&o>=58&&p.age<=32&&startersOf(t.id).has(p.id);
+  if(d0>fa*(retain?1.12:1))return false; const core=rk<=5||o>=60, wide=t.mode==='contend'||faRoomPush(t)>=1.15;
   if(ytf===0)return core||(wide&&rk<=8); return o>=60&&p.age<=30||(t.mode==='contend'&&core&&d0<=fa*.97); }
 /* AI 비FA 다년계약 조항(조항 점검 11-21, 사용자와 같은 값): 거부권을 요구한 선수에게는 거부권을 주고(AI 제안은 요구 조항을 들어준 값으로 비교), 해외 진출 의지가 큰 선수(포스팅 허용 가치 5%)는
    리빌딩·긴축 구단이 첫 포스팅 가능 해에 포스팅 허용을 넣고 선수가 쳐 주는 만큼(pmVal과 같은 식) 연봉을 낮춘다. 감액 한도(extFloor) 아래로는 내리지 않는다. 난수를 쓰지 않는다 */
@@ -21635,7 +21636,7 @@ function aiExtTerms(p,t,d,years){ const ntc=ntcWant(p,'ext'); let po=0, a=d; try
 function aiExtensions(all){ const done=[];
   for(const t of G.teams){ if(t.id===ME()||t.cash<-3000)continue; let room=capOf(G.year+1)*(t.mode==='contend'?1.0:.96)*aiCapMul(t)-capPay(t.id); let n=0;
     const C=all.filter(p=>p.team===t.id&&!p.foreign&&!p.ys&&!p.extNext&&!p.faC&&!p.ext&&p.age<=33&&ovr(p)>=56&&faSvc(p)-(p.svc||0)<=1&&faSvc(p)-(p.svc||0)>=0).sort((a,b)=>ovr(b)-ovr(a));
-    const pl=planOf(t); for(const p of C){ if(n>=2)break; if(pl==='build'&&p.age>=29)continue; /* 유망주 수집 구단은 젊은 핵심만 묶는다 */ const ytf=faSvc(p)-(p.svc||0); const years=Math.max(extMinY(p),ovr(p)>=64&&p.age<=30?(R()<.5?6:5):ovr(p)>=60&&p.age<=30?5:p.age<=29?4:p.age<=32?3:2); /* 프랜차이즈 스타는 비FA 장기계약(5~6년, 카페 11-13 dddddd). 에이전트 최소 기간은 지킨다 */ const d0=round5(Math.min(faTop(),Math.max(extFloor(p,years),extDemand(p,years)*(hasAgent(p)?agExtMul(p,t.id):1)))); /* 감액 한도는 AI 구단도 같다(제보 11-17) */
+    const pl=planOf(t); for(const p of C){ if(n>=2)break; if(pl==='build'&&p.age>=29&&(WORLD_BUILD||p.age>31||ovr(p)<60||!startersOf(t.id).has(p.id)))continue; /* 유망주 수집 구단은 젊은 핵심만 묶는다 */ const ytf=faSvc(p)-(p.svc||0); const years=Math.max(extMinY(p),ovr(p)>=64&&p.age<=30?(R()<.5?6:5):ovr(p)>=60&&p.age<=30?5:p.age<=29?4:p.age<=32?3:2); /* 프랜차이즈 스타는 비FA 장기계약(5~6년, 카페 11-13 dddddd). 에이전트 최소 기간은 지킨다 */ const d0=round5(Math.min(faTop(),Math.max(extFloor(p,years),extDemand(p,years)*(hasAgent(p)?agExtMul(p,t.id):1)))); /* 감액 한도는 AI 구단도 같다(제보 11-17) */
       if(d0-p.sal>room||(pl==='tight'&&d0>=500))continue; R(); /* 예전 무작위 판정 자리: 난수 순서만 지킨다 */ if(!aiExtWant(t,p,ytf,d0,years))continue; /* AI 판단 2차(#5): 사람 단장처럼 핵심인지·FA 예상 몸값보다 싼지·계획으로 정한다 */
       const ng=aiExtNeg(p,t,years,room); if(!ng)continue; const d=ng.a; /* 사용자와 같은 판정·라운드로 협상(계약 2단계). 못 맞추면 묶지 않는다 */
       const AT=aiExtTerms(p,t,d,years); p.extNext={annual:AT?AT.annual:d,years,...(AT?{terms:AT}:{})}; room-=p.extNext.annual-p.sal; n++; if(hasAgent(p)){ agRelAdd(agentOf(p),3,`${p.name} 다년계약`,t.id); agDealAdd(p,t.id); agMemSet(agentOf(p),t.id,'ok',p.id); } relNegOut(p,t.id,'ok',d,years); /* 사용자 다년계약과 같은 친분·실적·기억 */ story(p,`비FA 다년계약 ${years}년 연 ${money(d)} (${tshort(t.id)})`,'move'); done.push({p,t,d,years}); } }
@@ -21735,13 +21736,13 @@ function faInterest(t,p,nc){ /* nc: sign-and-trade view (cafe 11-23): the buyer 
   if(faOutBlocked(t.id,p))return 0;
   const pl=planOf(t); /* 운영 전략: 긴축 구단은 외부 FA를 잡지 않고, 유망주 수집 구단은 서른 넘은 외부 FA를 보지 않는다(자기 선수도 서른셋부터는 놓아준다) */
   const shortVeteran=!WORLD_BUILD&&p.age>=31&&ovr(p)>=60&&!retireVetRule(p)&&p.ask.years===1&&p.ask.annual<=marketSal(ovr(p)+pvShift(p))*1.15;
-  if(pl==='tight'&&(t.id!==p.faFrom||p.ask.annual>=600))return 0; const bFill=hd&&pl==='build'&&t.id!==p.faFrom&&p.age<=35&&p.ask.years<=2&&capPay(t.id)<capOf(sponSeason())*.7; /* owner 11-29: a rebuilding club under 70% of the cap still signs short (1-2 year) veterans to fill the roster and flip at the deadline, like real rebuilds; normal/hard only */
+  if(pl==='tight'&&(t.id!==p.faFrom||p.ask.annual>=600&&(WORLD_BUILD||ovr(p)<60||needScore(t.id,p)<=0)))return 0; const bFill=hd&&pl==='build'&&t.id!==p.faFrom&&p.age<=35&&p.ask.years<=2&&capPay(t.id)<capOf(sponSeason())*.7; /* owner 11-29: a rebuilding club under 70% of the cap still signs short (1-2 year) veterans to fill the roster and flip at the deadline, like real rebuilds; normal/hard only */
   if(pl==='build'&&p.age>=(t.id===p.faFrom||planYears(t)>=3?33:31)&&!shortVeteran&&!bFill)return 0; /* owner 11-26 (later): rebuilding clubs keep their cap room and use it for salary-dump trades that bring draft picks (27_other_gms aiSalaryDump), then spend big in FA when the rebuild ends (aiTurnFA) */
   const tg=faTgt(t,p); if(t.id!==ME()&&capPay(t.id)+p.ask.annual*.9>capOf(sponSeason())*((t.id===p.faFrom?1.02:1)+(t.mode==='contend'&&t.cash>3000?.04:0)+(tg?.08:0)+(vb>=.15?.06:0)+(hd?.08:0))*(hd?Math.max(1,aiCapMul(t)):aiCapMul(t)))return 0; /* 지난해 초과 구단은 더 아끼고, 올인 구단은 넘겨도 산다 */
   if(t.id!==p.faFrom&&t.cash<-3000&&!hd)return 0;
   if(t.id!==p.faFrom&&ovr(p)<47)return 0;
   /* 보상 비용(보상금)을 계약 총액과 견준다: 몸값보다 보상금이 크면 외부 구단은 거의 손대지 않는다 */
-  let compF=1; if(t.id!==p.faFrom&&!nc){ const ps=p.faPrevSal||p.sal||0; const cc=p.faGrade==='A'?ps*2:p.faGrade==='B'?ps:ps*1.5; { const T=Math.max(1,p.ask.annual*p.ask.years); const S=p.faGrade==='C'&&!WORLD_BUILD&&Math.max(ovr(p),mktBase(p))>=AI_MVP_O?Math.max(0,mktWTP(t,p)-p.ask.annual)*Math.max(1,p.ask.years):0; /* owner 12-05: for an MVP-class C-grade veteran the club also counts the value he gives over his salary (the compensation is paid once; a 35-year-old MVP drew almost no offers) */ compF=p.faGrade==='C'?clamp(1.4*(T+S)/(T+S+cc)-.4,.08,1):clamp(1-cc/Math.max(1,T*.8),.08,1); } /* C등급(35세 이상 등, 보상선수 없이 연봉 150%)은 보상금을 계약 총액에 얹는 비용으로 본다: 노장 FA에게 외부 제안이 거의 없던 문제(카페 11-11) */
+  let compF=1; if(t.id!==p.faFrom&&!nc){ const ps=p.faPrevSal||p.sal||0; const cc=p.faGrade==='A'?ps*2:p.faGrade==='B'?ps:ps*1.5; { const T=Math.max(1,p.ask.annual*p.ask.years); const S=p.faGrade==='C'&&!WORLD_BUILD&&Math.max(ovr(p),mktBase(p))>=AI_MVP_O?Math.max(0,mktWTP(t,p)-p.ask.annual)*Math.max(1,p.ask.years):0; /* owner 12-05: for an MVP-class C-grade veteran the club also counts the value he gives over his salary (the compensation is paid once; a 35-year-old MVP drew almost no offers) */ compF=p.faGrade==='C'?clamp(1.4*(T+S)/(T+S+cc)-.4,.08,1):clamp(1-cc/Math.max(1,T*.8),.08,1); if(!WORLD_BUILD&&p.faGrade==='A'&&ovr(p)>=60)compF=Math.max(compF,.48); } /* C등급(35세 이상 등, 보상선수 없이 연봉 150%)은 보상금을 계약 총액에 얹는 비용으로 본다: 노장 FA에게 외부 제안이 거의 없던 문제(카페 11-11) */
     if(t.id!==ME()&&t.cash-cc<-2500&&!hd)return 0; } /* 보상금을 내면 현금이 크게 마이너스가 되는 AI 구단은 외부 FA를 포기한다 */
   const debt=t.id===p.faFrom&&t.id!==ME()&&(t.cash<-5000||capPay(t.id)>capOf(sponSeason())*1.1)?.35:1;
   if(t.cash<-8000&&t.id!==p.faFrom&&!hd)return 0;
@@ -21785,6 +21786,14 @@ function faTrySign(p,offers,pr,hold){if(R()<pr&&!hold)faSign(p,offers);} /* hold
    we are behind (or on a day that warning repeats for new rival terms): we get that day to raise or step back. Deadline and report rounds wait one day too. No RNG */
 function faObHold(id,day){ if(G.unemp||WORLD_BUILD>0)return false; const n=G.fa&&G.fa.neg&&G.fa.neg[id]; return !!(n&&n.obD===day&&faOfferLive(id)); }
 function faDay(day){ _faPC={k:null,g:null,pay:new Map(),dep:new Map()}; try{ faDayRun(day); }finally{ _faPC=null; } } /* 입찰 캐시는 하루 입찰 동안만(01_rules faPC) */
+function faHomeOpening(p){
+  const tid=p.faFrom, t=team(tid);
+  if(!t||tid===ME()||p.foreign||ovr(p)<55||woActive(p,tid)||relNoTalk(p,tid))return;
+  const years=Math.max(1,Math.min(p.ask.years,p.age<=31?4:2));
+  const annual=round5(Math.min(faWorth(t,p),p.ask.annual));
+  const offer={tid,annual,years};
+  if(annual>=Math.max(MIN_SAL,faResv(p),p.ask.annual*.72)&&faAiOk(tid,p,offer))return offer;
+}
 function faDayRun(day){if(faDecisionBlock())return;
   const F=G.fa; const since=day-F.openDay; if(!(WORLD_BUILD>0)&&day>=F.openDay&&F.aiRoom!==F.y0){ F.aiRoom=F.y0; for(const t of G.teams){ if(t.id===G.user&&!G.unemp)continue; withRng(rngHash('faAiRoom',F.y0,t.id),()=>{ try{ aiFaRoom(t.id); }catch(e){} }); } } /* seeded: trims may start waivers; main R() order unchanged. Markets already open run it on the next day */
   /* 우리 구단 이름의 AI 제안은 없어야 한다: 이직해 온 구단의 전임 단장이 낸 제안이 남아 있으면, 단장 모르게 그 조건으로 계약돼 버린다 */
@@ -21806,6 +21815,11 @@ function faDayRun(day){if(faDecisionBlock())return;
   for(const id of [...F.pool]){
     const p=G.players[id]; if(!p||p.team!=null)continue;if(faFinalSettle(p,day))continue;
     faPruneAi(id); const ai=F.ai[id]||(F.ai[id]={}); const nA0=Object.keys(ai).length; const rz=faRzOn()&&!p.foreign, rzI=rz?(faRzS().it[id]||{}):null;
+    if(!WORLD_BUILD&&since===0)withRng(rngHash('faHomeOpening',G.year,id),()=>{
+      const home=faHomeOpening(p); if(!home||ai[home.tid])return;
+      if(rz)faRzOfferSet(p,team(home.tid),home.annual,home.years,day,'open',[]);
+      else ai[home.tid]=home;
+    });
     const po=ovr(p);
     for(const t of G.teams){ if((t.id===G.user&&!G.unemp)||ai[t.id]||rz&&rzI[t.id])continue; const own=t.id===p.faFrom;
       /* 애매한 선수는 원소속 구단도 서두르지 않는다: 시장 반응을 본 뒤(협상 50일 이후) 낮춰 부른다 */
@@ -22292,17 +22306,37 @@ function aiRetCeremony(p,rec){ if(!retNewOn()||!p||p.foreign)return; const tid=p
 /* ===== Sign-and-trade (사인 앤 트레이드, owner request cafe 11-23) =====
  A FA who would otherwise go unsigned because outside clubs are deterred by the FA compensation (A/B grade) is signed by his home club
  and traded at once to a club that wants him. The buyer owes no compensation (no 보상선수·보상금); the home club gets a small cash return
- (SNT_RET of the compensation cash). It is one atomic faSign whose single offer carries `snt`: faSignRun skips compStart and calls sntAfter
+ (a share of compensation or a starter-level market-value floor). It is one atomic faSign whose single offer carries `snt`: faSignRun skips compStart and calls sntAfter
  (cash, trade record, 30-day re-trade lock). Same rules for AI clubs and us:
  - AI home club: at market close, before the unsigned (무적) fallback (faClose -> sntClose).
  - our FA: an AI club asks by mail (sntMail, weekly from week 6); nothing happens without our answer (sntYes / sntNo).
  - an AI club's FA: we ask from the FA room (sntAsk). The AI home club agrees when the player is unlikely to sign with it
-   (no club, home included, has an offer after SNT_DAY days), at the same price rule.
+   (no club, home included, has an offer after SNT_DAY days), if the cash covers its opportunity cost and the player accepts the destination.
  Buyer choice: faInterest without the compensation factor (nc) >= SNT_IT, worth covers the price, roster/cap/cash room. Deterministic.
  No main RNG: faSign runs under withRng(rngHash('snt1123',...)). State: G.fa.snt[pid] (mail answers), G.fa.sntN (count); both per market. */
 const SNT_IT=.3, SNT_RET=.25, SNT_DAY=21, SNT_MAIL=42;
 function sntComp(p){ const ps=p.faPrevSal||p.sal||0; return p.faGrade==='A'?ps*2:p.faGrade==='B'?ps:ps*1.5; } /* same cost as faInterest compF */
-function sntRet(p){ return round5(sntComp(p)*SNT_RET); }
+function sntRet(p){ return round5(Math.max(sntComp(p)*SNT_RET, !WORLD_BUILD&&ovr(p)>=58?marketSal(ovr(p))*.4:0)); }
+function sntHomeWhy(p,k){
+  const t=team(p.faFrom);
+  if(!t)return '원소속 구단을 찾을 수 없습니다.';
+  if(k.ret<sntRet(p))return '원소속 구단이 선수 가치에 견줘 현금 대가가 부족하다고 판단했습니다.';
+  const keep=faHomeOpening(p);
+  if(keep&&needScore(t.id,p)>0&&faScore(p,{tid:t.id,...keep})>=faScore(p,k)*.9&&k.ret<keep.annual)
+    return '원소속 구단은 이 선수에게 줄 자리가 있어 재계약을 우선합니다.';
+  return '';
+}
+function sntPlayerWhy(p,k){
+  const n=k.tid===ME()?G.fa?.neg?.[p.id]:null;
+  if(n?.closed||n?.mood<30||relNoTalk(p,k.tid))return '선수가 이 구단과의 협상을 원하지 않습니다.';
+  const floor=Math.max(faResv(p),Math.min(p.ask.annual,faWantFor(p,k.tid))*.9);
+  if(k.annual<floor)return '선수가 연봉 조건을 받아들이지 않았습니다.';
+  const appeal=faAppeal(p,k.tid,k);
+  if(appeal.parts.filter(([l])=>l==='주전 기회'||l==='주전 약속 경쟁').some(([,v])=>v<=-.09)&&k.annual<p.ask.annual*1.15)
+    return '선수가 새 구단에서 기대하는 출전 기회가 부족하다고 판단했습니다.';
+  if(faScore(p,k)<floor*(1+.06*(k.years-1))*.8)return '선수가 구단과 계약 조건을 함께 검토한 뒤 이적을 거절했습니다.';
+  return '';
+}
 function sntYears(p){ return Math.max(1,Math.min((p.ask&&p.ask.years)||1,p.age<=31?3:2)); }
 function sntOk(p){ const F=G.fa, h=p&&p.faFrom!=null?team(p.faFrom):null; return !!(F&&!F.closed&&p&&p.team==null&&(F.pool||[]).includes(p.id)&&!p.foreign&&!p.prospect&&p.ask&&h&&!h.indie&&(p.faGrade==='A'||p.faGrade==='B')); }
 /* price: the player's current ask or the buyer's worth, whichever is lower, never under his pride floor (faResv) */
@@ -22311,10 +22345,10 @@ function sntPrice(p,w){ return round5(Math.max(MIN_SAL,faResv(p),Math.min(p.ask.
 function sntPick(p,tid){ if(!sntOk(p))return null; const from=p.faFrom, U=ME(), ret=sntRet(p); let best=null;
   for(const t of G.teams){ if(t.id===from||t.id===U||t.indie||(tid!=null&&t.id!==tid))continue; if(faOutBlocked(t.id,p)||faRosterFull(t.id))continue;
     const it=faInterest(t,p,true); if(it<SNT_IT)continue; const w=faWorth(t,p), an=sntPrice(p,w); if(an>w)continue;
-    const o={tid:t.id,annual:an,years:sntYears(p)}; if(!faAiCapOk(t.id,p,o)||(t.cash||0)-ret<-2500)continue;
-    const sc=it*w; if(!best||sc>best.sc)best={...o,ret,sc}; }
+    const o={tid:t.id,annual:an,years:sntYears(p)}; if(!faAiCapOk(t.id,p,o)||(t.cash||0)-ret<-2500||!WORLD_BUILD&&faFundsCheck(p,{...o,snt:{from,ret}},t.id))continue;
+    const sc=it*w, k={...o,ret,sc}; if(!WORLD_BUILD&&(sntPlayerWhy(p,k)||(from!==ME()&&sntHomeWhy(p,k))))continue; if(!best||sc>best.sc)best=k; }
   return best; }
-function sntExec(p,k){ const from=p.faFrom; withRng(rngHash('snt1123',G.year,G.day,p.id,k.tid),()=>faSign(p,[{tid:k.tid,annual:k.annual,years:k.years,snt:{from,ret:k.ret}}])); return p.team===k.tid; }
+function sntExec(p,k){ const from=p.faFrom; if(!WORLD_BUILD&&(sntPlayerWhy(p,k)||(from!==ME()&&sntHomeWhy(p,k))))return false; withRng(rngHash('snt1123',G.year,G.day,p.id,k.tid),()=>faSign(p,[{tid:k.tid,annual:k.annual,years:k.years,snt:{from,ret:k.ret}}])); return p.team===k.tid; }
 /* called by faSignRun once the player is on the buyer: cash to the home club, trade record, lock */
 function sntAfter(p,from,best,rec){ const to=best.tid, ret=best.snt.ret||0, U=ME(); rec.kind='snt'; rec.snt={from,ret};
   tradeCashPay(to,from,ret); p.trDay=G.day; /* normal post-trade lock (recentTr) */ let snap=null; try{ snap=tradeSnap([p.id]); }catch(e){}
@@ -22337,6 +22371,7 @@ function sntAsked(id){ const s=G.fa&&G.fa.snt&&G.fa.snt[id]; return !!(s&&s.st==
 function sntAnswer(id,yes){ const F=G.fa, s=F&&F.snt&&F.snt[id], p=G.players[id]; if(!s||s.st!=='ask')return '이미 답했거나 끝난 사인 앤 트레이드 제안입니다.';
   if(G.unemp||!p||p.team!=null||p.faFrom!==G.user||F.closed){ s.st='gone'; return '이 사인 앤 트레이드 제안은 끝났습니다.'; }
   if(!yes){ s.st='no'; return `${tname(s.tid)}의 사인 앤 트레이드 제안을 거절했습니다.`; }
+  const refusal=sntPlayerWhy(p,s); if(refusal){ s.st='gone'; return refusal; }
   const k=sntPick(p,s.tid); if(!k){ s.st='gone'; return `${tname(s.tid)}이(가) 지금은 ${p.name}을(를) 받을 수 없어 사인 앤 트레이드가 무산됐습니다.`; }
   if(!sntExec(p,k)){ s.st='gone'; return '계약 조건이 맞지 않아 사인 앤 트레이드가 무산됐습니다.'; } s.st='yes'; return `사인 앤 트레이드 성사: ${p.name} → ${tname(k.tid)} (${k.years}년 연 ${money(k.annual)}), 현금 ${money(k.ret)}을(를) 받았습니다.`; }
 /* we ask an AI club for its unsigned A/B FA: same price rule (our side: his current ask), same return */
@@ -22346,7 +22381,7 @@ function sntUserWhy(p){ const F=G.fa; if(G.unemp)return '단장으로 재임 중
   if(G.day-F.openDay<SNT_DAY)return `협상 시작 ${SNT_DAY}일 뒤부터 원소속 구단과 사인 앤 트레이드를 논의할 수 있습니다.`;
   if(Object.keys(F.ai[p.id]||{}).length)return '다른 구단(원소속 포함) 제안이 있는 선수라 원소속 구단이 사인 앤 트레이드에 응하지 않습니다.';
   const ng=F.neg&&F.neg[p.id]; if(ng&&ng.closed)return '우리와 협상을 접은 선수입니다.';
-  const k=sntUserTerms(p), b=faUserBlock(p,{...k,snt:{from:p.faFrom,ret:k.ret}}); /* 실행(sntExec→faSignRun)과 같은 조건으로: 보상금 대신 현금 대가만 */ if(b)return b; if(k.ret>0&&(team(G.user).cash||0)<k.ret)return `원소속 구단에 줄 현금 ${money(k.ret)}이(가) 모자랍니다.`; return ''; }
+  const k=sntUserTerms(p), b=faUserBlock(p,{...k,snt:{from:p.faFrom,ret:k.ret}}); /* 실행(sntExec→faSignRun)과 같은 조건으로: 보상금 대신 현금 대가만 */ if(b)return b; if(k.ret>0&&(team(G.user).cash||0)<k.ret)return `원소속 구단에 줄 현금 ${money(k.ret)}이(가) 모자랍니다.`; return WORLD_BUILD?'':sntHomeWhy(p,k)||sntPlayerWhy(p,k); }
 function sntAsk(id){ const p=G.players[id]; if(!p)return {ok:false,msg:'선수를 찾을 수 없습니다.'}; const why=sntUserWhy(p); if(why)return {ok:false,msg:why};
   const k=sntUserTerms(p), from=p.faFrom; if(!sntExec(p,k))return {ok:false,msg:'계약 조건이 맞지 않아 사인 앤 트레이드가 무산됐습니다.'};
   return {ok:true,msg:`사인 앤 트레이드 성사: ${tname(from)}이(가) ${p.name}과 ${k.years}년 연 ${money(k.annual)}에 계약해 우리 구단으로 보냈습니다. 현금 ${money(k.ret)}.`}; }
@@ -54588,7 +54623,7 @@ function faRoom(p){ const ag=agNeg(p); const n=G.fa.neg&&G.fa.neg[p.id]; const e
     ${ai.length&&!(mk&&mk.done)&&G.day>=G.fa.openDay?faRivalHtml(p,true):''}
     ${mk&&mk.ll&&(mk.ll.tid==null||mk.ll.tid===G.user)&&G.day<=mk.ll.until?(()=>{ const why=agLastLookBlock(p.id); return `${why?`<p class="small bad keep" role="status">${esc(why)}</p>`:''}<div class="row"><button class="btn primary" data-a="faLL" data-v="${p.id}" ${why?'disabled':''}>라스트 룩 맞추기 (${mk.ll.years}년 연 ${money(mk.ll.annual)})</button></div>`; })():''}
     ${G.fa.pitch&&G.fa.pitch[p.id]&&G.day<=G.fa.pitch[p.id].until?`<div class="row"><button class="btn primary" data-a="agPitchOk" data-v="${p.id}">우선 제안 수락 (${G.fa.pitch[p.id].years}년 연 ${money(G.fa.pitch[p.id].annual)})</button></div>`:''}
-    ${p.faFrom!==G.user&&!sntUserWhy(p)?(()=>{ const k=sntUserTerms(p); return `<div class="note small fa-snt">사인 앤 트레이드: ${esc(tshort(p.faFrom))}이(가) ${k.years}년 연 ${money(k.annual)}에 계약해 넘김 · 우리는 현금 ${money(k.ret)}, FA 보상 없음</div><div class="row"><button class="btn" data-a="sntReq" data-v="${p.id}">사인 앤 트레이드 제안</button></div>`; })():''}
+    ${p.faFrom!==G.user&&sntOk(p)&&G.day-G.fa.openDay>=SNT_DAY?(()=>{ const why=sntUserWhy(p); if(why)return `<div class="note small fa-snt"><b>사인 앤 트레이드</b> · ${esc(why)}</div>`; const k=sntUserTerms(p); return `<div class="note small fa-snt">${esc(tshort(p.faFrom))}이(가) ${k.years}년 연 ${money(k.annual)}에 계약해 넘김 · 우리는 현금 ${money(k.ret)}, FA 보상 없음</div><div class="row"><button class="btn" data-a="sntReq" data-v="${p.id}">사인 앤 트레이드 제안</button></div>`; })():''}
     ${(()=>{ if(UI.faMsg&&UI.faMsg.d==null)UI.faMsg.d=G.day; return UI.faMsg&&UI.faMsg.id===p.id&&UI.faMsg.d===G.day?`<div class="note">${esc(UI.faMsg.t)}</div>`:''; })()}
     <div class="row">${budgetTag(Math.round(((UI.offer&&UI.offer.id===p.id?UI.offer:(G.fa.offers[p.id]||p.ask)).annual)*b.rem))}<span class="small muted">연봉 상한까지 ${money(b.ci.cap-b.ci.pay)} · 예산 여유 ${money(b.roomGoal)}</span></div>
     ${ngtDoor('fa',p)}${negPanel(p)}</section>`; }
