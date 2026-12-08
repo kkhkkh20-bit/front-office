@@ -111,7 +111,7 @@ function regularTitleState(article){
 function regularTitleDaily(article){
   const r=regularTitleState(article);if(!r||regularTitleHidden())return;
   const own=r.tid===G.user&&!G.unemp;if(r.noted&&(!own||r.interview))return;
-  if(r.noted&&G.iv&&!G.iv.done&&G.iv.exp>=G.day)return;
+  { const cur=G.iv&&G.iv.nx?G.iv.base:G.iv; if(r.noted&&cur&&!cur.done&&cur.exp>=G.day)return; } /* 12-08: a situation interview (nx) does not hold this back */
   return psPrepareRun('regular-title:'+r.y+':'+r.tid,()=>{
     const t=team(r.tid),own=r.tid===G.user&&!G.unemp;
     const quote=t.owner==='profit'?'긴 시즌을 잘 치렀습니다. 선수들 몸 상태부터 챙기고 한국시리즈를 준비합시다.':t.owner==='pr'?'팬들에게 기쁜 가을을 선물했습니다. 한국시리즈에서도 좋은 야구를 보여 주세요.':'정규시즌 1위를 축하합니다. 한국시리즈에서도 끝까지 집중해 주세요.';

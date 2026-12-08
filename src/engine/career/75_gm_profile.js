@@ -4,14 +4,26 @@
  기록은 단장 개인을 따라간다(구단을 옮겨도 이어진다). */
 function meInit(){ G.me=G.me||{pp:0,iv:0,ivSkip:0,fa:0,faBig:0,faAmt:0,mgrFire:0,fRep:0,since:G.gmSince??G.year}; return G.me; }
 /* 단장 기본 정보(새 게임에서 직접 정한다): 이름·나이·출신·얼굴 */
-const GM_BG={player:'선수 출신',scout:'스카우트 출신',data:'전력분석 출신',corp:'모기업 프런트 출신'};
+/* GM backgrounds (owner 12-08 단장 생성: 선수 출신 스타·1군·백업, 프런트, 전력분석, 스카우트, 에이전트, 기자·해설). Keys of older saves
+   (player, scout, data, corp) keep their old effects; a save never re-applies them (bgDone). */
+const GM_BG={star:'스타 선수 출신',player:'1군 선수 출신',backup:'백업 선수 출신',corp:'구단 프런트 출신',data:'전력분석 출신',scout:'스카우트 출신',agent:'에이전트 출신',press:'기자·해설 출신'};
 /* 출신에 따른 작은 차이: 처음 취임할 때 한 번(선수 출신의 감독 관계는 감독을 선임할 때마다) */
-const GM_BGD={player:'새 감독과 쉽게 가까워지고, 처음부터 팬들이 호의적입니다',scout:'다른 구단 단장들과 친분이 있는 상태로 시작',data:'언론이 호의적이고, 전력분석원들이 잘 따르는 상태로 시작',corp:'구단주가 처음부터 꽤 신뢰하는 상태로 시작'};
-function gmBgApply(){ const P=G.gmP; if(!P||P.bgDone)return; P.bgDone=true; try{ prInit(); const t=team(G.user);
-  if(P.bg==='player'){ G.pr.fan=clamp(G.pr.fan+3,0,100); const m=G.mgr[G.user]; if(m&&!m.interim)m.rel=clamp(m.rel+5,0,100); }
-  else if(P.bg==='scout'){ for(const o of G.teams)if(o.id!==G.user)o.rel=clamp((o.rel??50)+5,0,100); }
-  else if(P.bg==='data'){ G.pr.press=clamp(G.pr.press+3,0,100); for(const a of (typeof anaList==='function'?anaList():[]))a.loy=clamp((a.loy??50)+10,0,100); }
-  else if(P.bg==='corp'){ t.trust=clamp((t.trust??55)+5,0,100); } }catch(e){} }
+const GM_BGD={star:'팬과 언론의 관심이 크고 감독과 쉽게 가까워지지만, 구단주는 이름값보다 성과를 먼저 봅니다',player:'새 감독과 쉽게 가까워지고, 처음부터 팬들이 호의적입니다',backup:'감독·현장과 말이 잘 통하고, 구단주가 성실함을 조금 높이 삽니다',corp:'구단주가 처음부터 꽤 신뢰하는 상태로 시작',data:'언론이 호의적이고, 전력분석원들이 잘 따르는 상태로 시작',scout:'다른 구단 단장들과 친분이 있는 상태로 시작',agent:'에이전트들과 친분이 있어 계약 협상이 조금 수월하지만, 구단주가 조금 경계합니다',press:'언론이 우호적이고 팬들에게도 익숙한 얼굴이지만, 구단주는 운영 경험을 지켜봅니다'};
+/* starting deltas (user club only, once, no RNG): fan/press mood, owner trust, manager relation (also at every hire), other GMs, analysts' loyalty, agents' relation with our club */
+const GM_BGX={star:{fan:6,press:3,trust:-5,mgr:5},player:{fan:3,mgr:5},backup:{trust:2,mgr:8},corp:{trust:5},data:{press:3,ana:10},scout:{gms:5},agent:{trust:-3,ag:8},press:{press:6,fan:2,trust:-2}};
+function gmBgMgr(){ const P=G&&G.gmP; return P&&!G.unemp&&GM_BGX[P.bg]?GM_BGX[P.bg].mgr||0:0; }
+function gmBgApply(){ const P=G.gmP; if(!P||P.bgDone)return; P.bgDone=true; try{ prInit(); const t=team(G.user), X=GM_BGX[P.bg]||{};
+  if(X.fan)G.pr.fan=clamp(G.pr.fan+X.fan,0,100); if(X.press)G.pr.press=clamp(G.pr.press+X.press,0,100); if(X.trust)t.trust=clamp((t.trust??55)+X.trust,0,100);
+  if(X.mgr){ const m=G.mgr[G.user]; if(m&&!m.interim)m.rel=clamp(m.rel+X.mgr,0,100); }
+  if(X.gms)for(const o of G.teams)if(o.id!==G.user)o.rel=clamp((o.rel??50)+X.gms,0,100);
+  if(X.ana)for(const a of (typeof anaList==='function'?anaList():[]))a.loy=clamp((a.loy??50)+X.ana,0,100);
+  if(X.ag)for(const ag of (G.agents||[])){ const R0=agRels(ag); R0[G.user]=clamp((R0[G.user]??50)+X.ag,0,100); } }catch(e){} }
+/* new-game preview of the starting values (base = the club's values before the background) and the owner's stance in one line */
+function gmBgStance(trust){ return trust>=60?'구단주는 처음부터 운영을 믿고 맡길 생각입니다.':trust>=53?'구단은 시간을 두고 운영을 지켜볼 생각입니다.':'구단주는 이름값보다 첫 시즌 결과를 먼저 보겠다는 입장입니다.'; }
+function gmBgPreview(bg,base){ const X=GM_BGX[bg]||{}, B=base||{}, c=v=>clamp(v,0,100), tr=B.trust??55, fan=B.fan??55, pr=B.press??50;
+  const L=[{l:'구단주 신뢰',a:tr,b:c(tr+(X.trust||0))},{l:'팬 여론',a:fan,b:c(fan+(X.fan||0))},{l:'언론 논조',a:pr,b:c(pr+(X.press||0))}];
+  const extra=[X.mgr?`감독 관계 +${X.mgr}(선임할 때마다)`:'',X.gms?`다른 구단 단장 친분 +${X.gms}`:'',X.ana?`전력분석원 충성 +${X.ana}`:'',X.ag?`에이전트 친분 +${X.ag}`:''].filter(Boolean);
+  return {rows:L,extra,stance:gmBgStance(L[0].b)}; }
 function meName(){ return (G&&G.gmP&&G.gmP.name)||''; }
 function meAge(){ const P=G.gmP; if(!P||!P.age)return null; if(P.ageFix!=null)return P.ageFix; return P.age+(G.year-(P.ay0??P.y0??G.year)); } /* 나이 고정(카페 11-20): 켜면 그 나이에 멈추고, 끄면 그 나이부터 다시 먹는다 */
 function gmAgeFixToggle(){ const P=G.gmP; if(!P||!P.age)return; if(P.ageFix!=null){ P.age=P.ageFix; P.ay0=G.year; delete P.ageFix; } else P.ageFix=meAge(); }
