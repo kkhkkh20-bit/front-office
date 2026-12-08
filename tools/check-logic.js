@@ -17218,6 +17218,7 @@ T('[12-08 포스트시즌 업셋] 직행팀의 선발 휴식과 상대 누적 �
     if(G.ps.champ===hi)wins++;
   }
   ok(wins>=5,'12개 시리즈 중 1위 우승 '+wins);
+});
 T('[12-08 에디터 계약] (owner 12-08) 국내 다년 계약 전환·해제, 남은 기간, 구단 옵션, 옵트아웃 삭제, FA 등록 연수, 외국인 연봉·계약 마지막 시즌·재계약 연차를 편집하고 범위로 맞추며, 한도를 넘으면 경고, 기록·표시·주 난수 그대로',()=>{ fresh(); const r0=__rngCalls();
   const p=playersOf(G.user).find(q=>!q.foreign&&!q.faC&&q.team===G.user); ok(p,'준비 실패: 1년 계약 국내 선수');
   ok(edrPlayer(p.id,{yrs:3}).err,'다년 계약이 아닌 선수의 기간만 바뀜'); ok(edrPlayer(p.id,{rsy:2}).err,'국내 선수에게 재계약 연차가 들어감');
