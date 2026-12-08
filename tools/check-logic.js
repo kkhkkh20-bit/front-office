@@ -18018,6 +18018,13 @@ T('[12-09b] 구단이 붙잡으라고 지시한 선수의 다년계약은 상한
   const q=playersOf(G.user).find(x=>x!==p); const b=capOwnerCheck(pay,cap,sponSeason(),'ext'+q.id); ok(b&&!b.ordered,'other players use the normal roll');
   G.ownOrder=null; ok(!capOwnerCheck(pay,cap,sponSeason(),'ext'+p.id).ordered,'no order, normal roll');
 });
+T('[12-09b] 한도 때문에 못 잡은 붙잡기 지시는 미달로 보지 않는다',()=>{
+  fresh(); const t=team(G.user); const p=playersOf(G.user).find(x=>!x.foreign); delete p.extNext;
+  const mk=()=>{ G.ownOrder={k:'ext',t:p.name+' 붙잡게',st:'open',base:{pid:p.id},tid:G.user,who:'ceo',person:bossOf(G.user).ceo.id,d0:G.day,until:G.day}; return G.ownOrder; };
+  const keep=extCapCheck; extCapCheck=()=>({hard:true,ok:false});
+  try{ t.trust=50; const O=mk(); cwOrdDaily(); ok(O.st==='excused'&&t.trust===50,'excused, no trust loss: '+O.st+' '+t.trust); }finally{ extCapCheck=keep; }
+  t.trust=50; const O2=mk(); cwOrdDaily(); ok(O2.st==='fail'&&t.trust===49,'a signable player still counts as a miss: '+O2.st);
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
