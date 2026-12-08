@@ -31,14 +31,31 @@ function coachVacFill(tid,why,roles,start){ if(!G.coach||!G.coach[tid]||!team(ti
   for(const k of roles||CKEYS){ if(C[k])continue; const w=why&&typeof why==='object'?why[k]:why; const c=cvacPick(tid,k,start!=null); const h=c&&cvacHire(tid,c,w,start); if(h)got.push(h); }
   return got; }
 /* 리그 한 바퀴: AI 구단과 (맡겼으면) 우리 구단을 따로 씨앗을 둔 무작위 순서로. 매달 1일·겨울 정리 뒤 */
-function coachVacRound(why,start){ if(!G.coach)return []; const ids=G.teams.map(t=>t.id).filter(id=>id!==ME()||autoOn('cvac'));
+function coachVacRound(why,start){ if(!G.coach)return []; const ids=G.teams.map(t=>t.id).filter(id=>id!==ME()||autoOn('cvac')||cvac2On());
   const ord=withRng(cvacSeed('ord'),()=>ids.map(id=>[id,R()]).sort((a,b)=>a[1]-b[1]).map(x=>x[0])); const out=[];
-  for(const tid of ord){ const w=typeof why==='function'?why(tid):why; const L=tid===ME()?coachVacUser(w,start):coachVacFill(tid,w,null,start); out.push(...L.map(c=>({tid,c}))); } return out; }
+  for(const tid of ord){ const w=typeof why==='function'?why(tid):why; const L=tid===ME()?(autoOn('cvac')?coachVacUser(w,start):coachVacUser2(start)):coachVacFill(tid,w,null,start); out.push(...L.map(c=>({tid,c}))); } return out; }
 /* 맡긴 우리 구단: 같은 함수로 채우고 '위임에 따라 처리한 일'·소식함에 남긴다 */
 function coachVacUser(why,start){ if(G.unemp||!G.coach||!G.coach[G.user])return []; const got=coachVacFill(G.user,why,null,start); if(!got.length)return got;
   const t=got.map(c=>`${CROLE[c.role].l} ${c.name}(지도 ${dv(effC(c,G.user,'sk',1))} · 육성 ${dv(effC(c,G.user,'dv',1))} · ${c.yrs}년 · 연 ${money(c.sal)})`);
   autoLogAdd('코치 빈자리 보강(운영팀)',`${got.length}명 영입`,t.join(', '));
   mail('운영팀',`코치 빈자리 보강: ${got.length}명 영입`,`맡기신 대로 빈 코치 자리를 코치 시장에서 채웠습니다.\n${t.join('\n')}\n\nAI 구단과 같은 기준입니다. 그 자리 후보 가운데 연봉 여력 안에서 종합(지도+육성)이 가장 높은 코치를 골랐고, 후보가 없으면 새 후보를 데려왔습니다. 설정 › 업무 권한 또는 스태프 화면에서 되돌릴 수 있습니다.`,{kind:'코치',acts:[{l:'코치진 보기',a:'go',v:'staff:coach'}]});
   return got; }
+/* owner 12-08 (rival game idea): '2군 코치진 구성을 퓨처스 감독에게 위임'. Off by default (G.auto.cvac2). Only the user's empty 2군·잔류군 posts
+   other than the 2군 감독 himself, filled by the same coachVacFill the AI clubs use (same candidates, same pay check cmCanPay, same pick cvacVal).
+   Needs a 2군 감독 at work (not vacant, not waiting to join): with no futures manager nothing is delegated. The full 'cvac' delegation covers this too */
+function cvac2On(){ return !!(G&&G.auto&&G.auto.cvac2); }
+function cvac2Mgr(){ const c=G.coach&&G.coach[G.user]&&G.coach[G.user].fm; return c&&!(typeof staffPending==='function'&&staffPending(c))?c:null; }
+function cvac2Roles(){ return cvac2Mgr()?CKEYS.filter(k=>CROLE[k].g===2&&k!=='fm'):[]; }
+function coachVacUser2(start){ if(G.unemp||!G.coach||!G.coach[G.user]||!cvac2On())return []; const R2=cvac2Roles(); if(!R2.length)return []; const fm=cvac2Mgr();
+  const got=coachVacFill(G.user,'2군 코치진 공백 보강(퓨처스 감독 위임)',R2,start); if(!got.length)return got;
+  const t=got.map(c=>`${CROLE[c.role].l} ${c.name}(지도 ${dv(effC(c,G.user,'sk',1))} · 육성 ${dv(effC(c,G.user,'dv',1))} · ${c.yrs}년 · 연 ${money(c.sal)})`);
+  autoLogAdd('2군 코치 보강(퓨처스 감독)',`${got.length}명 영입`,t.join(', '));
+  mail('퓨처스 감독',`2군 코치진 보강: ${got.length}명 영입`,`${fm.name} 2군 감독입니다. 맡기신 대로 2군 빈 코치 자리를 코치 시장에서 채웠습니다.\n${t.join('\n')}\n\nAI 구단과 같은 기준입니다. 그 자리 후보 가운데 연봉 여력 안에서 종합(지도+육성)이 가장 높은 코치를 골랐습니다. 스태프 화면에서 위임을 끌 수 있습니다.`,{kind:'코치',acts:[{l:'코치진 보기',a:'go',v:'staff:coach'}]});
+  return got; }
+/* screen toggle: on fills right away (the daily check would do it the next day) */
+function cvac2Set(v){ G.auto=G.auto||{}; G.auto.cvac2=!!v; if(!v)return '2군 코치진 위임을 껐습니다. 2군 빈자리는 직접 채웁니다.';
+  if(autoOn('cvac'))return '2군 코치진 구성을 퓨처스 감독에게 맡겼습니다. 지금은 코치 빈자리 보강 전체를 운영팀이 맡고 있습니다.';
+  if(!cvac2Mgr())return '2군 코치진 구성을 맡겼습니다. 다만 2군 감독이 공석이라 감독을 뽑을 때까지는 위임이 멈춰 있습니다.';
+  const L=coachVacUser2(); return L.length?`2군 코치진 구성을 맡겼습니다. 퓨처스 감독이 ${L.length}명을 바로 영입했습니다(${L.map(c=>CROLE[c.role].l+' '+c.name).join(', ')}).`:'2군 코치진 구성을 맡겼습니다. 지금은 채울 2군 빈자리가 없거나 연봉 여력 안의 후보가 없습니다.'; }
 /* 코치 빈자리 소식: 받은편지함 '위임하기' 버튼(mailDelegOpts)이 이 업무로 이어지게 */
 function cvacMail(m){ if(m&&typeof m==='object'&&m.id)m.auto=[...new Set([...(m.auto||[]),'cvac'])]; return m; }

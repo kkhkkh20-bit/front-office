@@ -1,0 +1,39 @@
+/* owner 12-08: 재정 전망(38c), 코치 보직 공석·위임·보직 능력(34b), 의료 요약 줄(34d) */
+.fo{display:grid;gap:10px}
+.fo>.card{margin:0;min-width:0}
+.fo h3,.fo-h{margin:0 0 8px;font-size:13px;color:var(--team-hi,#4fa3ff);display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.fo h3 em{font-style:normal;color:var(--muted);font-size:12px;font-weight:500}
+.fo-h{margin-top:12px}
+.fo-kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px}.fo-kpi>div{background:var(--panel2);border-radius:4px;padding:6px 10px;min-width:0}.fo-kpi span{display:block;font-size:var(--ui-caption,12px);color:var(--muted)}.fo-kpi b{font-size:17px}
+.fo-mo{display:grid;gap:2px}
+.fo-m{display:grid;grid-template-columns:52px minmax(40px,1fr) 78px;gap:2px 8px;align-items:center;font-size:12px;padding:3px 0;border-top:1px solid var(--line)}
+.fo-m>span{color:var(--muted)}.fo-m>b{text-align:right}.fo-m>em{grid-column:1/-1;font-style:normal;font-size:var(--ui-caption,12px);color:var(--muted);display:none}.fo-m.ev>em{display:block}
+.fo-m.ev>span{color:var(--ink);font-weight:600}
+.fo-bar{display:block;height:6px;background:var(--panel2);border-radius:3px;overflow:hidden;min-width:0}.fo-bar u{display:block;height:100%;background:var(--team-hi,#4fa3ff);border-radius:3px}.fo-bar u.neg{background:var(--bad)}
+.fo-set{margin-top:6px}.fo-set table{margin-top:4px}
+.fo-note{margin:8px 0 0}
+.fo-t{width:100%}.fo-t td.num,.fo-t th{text-align:right}.fo-t th:first-child,.fo-t td:first-child{text-align:left}
+.fo-pb td{padding-top:0!important;border-top:0!important}
+@media(min-width:1100px){
+  .fo{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,.9fr);align-items:start;max-height:calc(100dvh / var(--z,1) - 130px)}
+  .fo>.card{max-height:calc(100dvh / var(--z,1) - 130px);overflow:auto;scrollbar-width:thin}
+}
+@media(max-width:1099px){ .fo-kpi b{font-size:15px} .fo-t{font-size:12px} }
+
+/* 코치 보직: 공석 표시·보직이 쓰는 능력 강조(34b staffFM) */
+.sf-t tr.miss .vac{color:var(--bad);font-weight:700}
+.sf-post{background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;text-align:left;text-decoration:underline dotted;text-underline-offset:3px}
+.sf-t tr.sel>td{background:color-mix(in srgb,var(--team-hi,#4fa3ff) 14%,transparent)}
+.sf-abx td{padding:6px 8px!important}.sf-ab{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;font-size:12px}
+.sf-ab>span{display:inline-flex;gap:4px;align-items:center;padding:2px 6px;border-radius:3px;background:var(--panel2);color:var(--muted)}
+.sf-ab>span.dom{background:color-mix(in srgb,var(--team-hi,#4fa3ff) 30%,transparent);color:var(--ink);font-weight:600;outline:1px solid var(--team-hi,#4fa3ff)}
+.cv2{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 8px;font-size:12px}.cv2 .muted{flex:1 1 200px;min-width:0}
+
+/* 의료 요약 줄(34d medOvStrip) */
+.mo{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:0 0 10px}
+.mo>div{background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:6px 10px;min-width:0}
+.mo h4{margin:0;font-size:12px;font-weight:600;color:var(--muted);display:flex;justify-content:space-between;gap:6px}.mo h4 b{font-size:18px;color:var(--ink);font-family:var(--f-num)}
+.mo>div.bad h4 b{color:var(--bad)}.mo>div.warn h4 b{color:var(--warn)}
+.mo ul{list-style:none;margin:3px 0 0;padding:0;font-size:12px}.mo li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mo li .lnk{font-size:12px}.mo li i{font-style:normal;color:var(--muted)}
+@media(min-width:1100px){ .md>.mo{grid-column:1;margin:0} .md{grid-template-rows:auto auto minmax(0,1fr) fit-content(32%)} .md-ctl{grid-row:1/5} }
+@media(max-width:1099px){ .mo{grid-template-columns:repeat(2,minmax(0,1fr))} }
+.mo li .lnk{padding:0;min-height:0;line-height:1.45;vertical-align:baseline}.mo ul{min-height:0}

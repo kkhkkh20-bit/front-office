@@ -16997,6 +16997,45 @@ T('[12-08 국대 불펜] 대표팀 투수 11명 중 선발형(isSP)은 7명까�
   const rpPool=ntPool().filter(p=>p.isP&&!isSP(p)).length;
   ok(P.length===11,'[12-08 국대 불펜] 투수 11명: '+P.length); ok(sp<=7||rpPool<4,'[12-08 국대 불펜] 선발형 7명 이하: '+sp); ok(rp>=Math.min(4,rpPool),'[12-08 국대 불펜] 불펜형 4명 이상: '+rp+' (후보 '+rpPool+')');
   const pen=ntPool().filter(p=>p.isP&&!isSP(p)).sort((a,b)=>ovr(b)-ovr(a))[0]; ok(!pen||sq.some(x=>x.id===pen.id)||ovr(pen)<55,'[12-08 국대 불펜] 최고 불펜형 투수가 명단에 든다'); });
+T('[12-08 재정 전망] (owner 12-08) 월별 현금 전망은 4월 말까지, 결산일에만 결산 후 예상 현금(budget().endCash)만큼 바뀌고 내역 합이 같다. 예산별 행은 세 예산과 같고 운영비 부서별 합 = 운영비 사용, 3시즌 연봉은 상한과 비교. 읽기만, 주 난수 그대로',()=>{ fresh();
+  budget(); b3Of(G.user); /* the year's budget record is made on first use (daily tick does it on day one) */ { const r0=__rngCalls(), j0=JSON.stringify(G), O=finOutlook(); ok(__rngCalls()===r0,'[12-08 재정 전망] 주 난수를 씀'); ok(JSON.stringify(G)===j0,'[12-08 재정 전망] 저장 상태가 바뀜');
+    const L=O.months[O.months.length-1]; ok(L.m===4&&O.hz===finOutHorizon(G.day),'[12-08 재정 전망] 4월 말까지가 아님 '+L.y+'/'+L.m);
+    ok(O.set===null&&O.end===O.cash,'[12-08 재정 전망] 겨울·개막 전: 4월 전 결산 없음, 현금 그대로 '+O.set+' '+O.end+' '+O.cash); }
+  simTo(()=>period()==='season'&&dobj(G.day).m>=5); budget(); /* from May the horizon is next April, so the settlement falls inside */
+  const r0=__rngCalls(), O=finOutlook(), j1=JSON.stringify(G), O2=finOutlook(); ok(__rngCalls()===r0,'[12-08 재정 전망] 시즌 중 주 난수를 씀'); ok(JSON.stringify(G)===j1&&JSON.stringify(O)===JSON.stringify(O2),'[12-08 재정 전망] 두 번 부르면 달라짐');
+  const t=team(G.user), b=budget(); ok(O.cash===Math.round(t.cash),'[12-08 재정 전망] 지금 현금');
+  ok(O.set===Math.max(G.day,finYearEnd()),'[12-08 재정 전망] 결산일 '+O.set); const S=O.ev.find(e=>e.rows); ok(S&&S.v===Math.round(b.endCash-t.cash),'[12-08 재정 전망] 결산 금액 = 결산 후 예상 현금 - 지금 현금');
+  ok(sum(S.rows.map(x=>x[1]))===S.v,'[12-08 재정 전망] 결산 내역 합이 결산 금액과 다름');
+  let run=O.cash; for(const m of O.months){ run+=sum(m.ev.filter(e=>!e.c).map(e=>e.v)); ok(m.end===run,'[12-08 재정 전망] '+m.m+'월 말 현금 계산'); } ok(O.end===run&&O.months[O.months.length-1].m===4&&O.months[O.months.length-1].y===G.year+1,'[12-08 재정 전망] 다음 해 4월 말');
+  ok(O.months.filter(m=>m.ev.length).length===1,'[12-08 재정 전망] 결산 말고 정해진 현금 일정이 없는 달에 움직임');
+  for(const r of O.bud){ const x=b3Row(G.user,r.k); ok(r.a===x.a&&r.left===x.left&&r.u+r.r===x.u,'[12-08 재정 전망] '+r.l+' 행이 세 예산과 다름 '+JSON.stringify([r,x])); ok(r.u>=0&&r.r>=0,'[12-08 재정 전망] 음수 사용·예약'); }
+  const ds=sum(O.dept.map(d=>d.v)), ou=b3Row(G.user,'o').u; ok(Math.abs(ds-ou)<=O.dept.length+2,'[12-08 재정 전망] 부서별 합 '+ds+' ≠ 운영비 사용 '+ou); for(const d of O.dept)ok(d.sp+d.pl===d.v&&d.sp>=0,'[12-08 재정 전망] '+d.l+' 쓴 돈+예정 = 합계');
+  ok(O.pay.length===3&&O.pay.every(p=>p.cap===capOf(p.y)&&p.room===p.cap-p.fix),'[12-08 재정 전망] 3시즌 연봉 '+JSON.stringify(O.pay));
+  ok(Math.abs(O.pay[0].fix-sum(payFutureRows(G.user).rows.map(r=>r.v[O.pay[0].y]||0)))<=1,'[12-08 재정 전망] 첫 시즌 연봉 = 향후 연봉 화면 합');
+  const ui=__p2s1203('src/ui/finance/38_finance_tab.js',"['bud','올해 예산']","['rep'"); ok(/\\['out','재정 전망'\\]/.test(ui),'[12-08 재정 전망] 재정 탭에 없음'); ok(/4월 말 예상 현금/.test(__p2s1203('src/ui/finance/38c_fin_outlook.js','function finOutView(',null)),'[12-08 재정 전망] 4월 말 예상 현금 문구 없음'); });
+T('[12-08 2군 위임] (owner 12-08) 2군 코치진 위임은 기본 꺼짐. 켜면 2군 감독이 2군 공석만 AI와 같은 함수(coachVacFill·cvacPick)로 채우고 1군 공석은 두며, 2군 감독이 없으면 멈춘다. 끄면 매일 처리도 안 한다. 공석 표시·보직 능력 강조',()=>{ fresh(); const C=G.coach[G.user];
+  ok(!cvac2On()&&!(G.auto&&G.auto.cvac2),'[12-08 2군 위임] 새 게임에서 켜져 있음'); if(G.auto)G.auto.cvac=false;
+  ok(C.fm&&!staffPending(C.fm),'[12-08 2군 위임] 준비: 2군 감독 없음');
+  C.fp=null; C.rb=null; C.pc=null; autoDaily(G.day); ok(!C.fp&&!C.rb&&!C.pc,'[12-08 2군 위임] 꺼져 있는데 채움');
+  const exp=cvacPick(G.user,'fp',false); const msg=cvac2Set(true); ok(cvac2On(),'[12-08 2군 위임] 켜지지 않음');
+  ok(C.fp&&C.rb,'[12-08 2군 위임] 2군 공석을 못 채움: '+msg); ok(!C.pc,'[12-08 2군 위임] 1군 공석까지 채움'); ok(C.fp===exp,'[12-08 2군 위임] AI와 같은 후보(cvacPick)가 아님 '+(C.fp&&C.fp.name)+' / '+(exp&&exp.name));
+  ok(cvac2Roles().every(k=>CROLE[k].g===2&&k!=='fm'),'[12-08 2군 위임] 대상 보직');
+  C.fd=null; const fm=C.fm; C.fm=null; ok(cvac2Roles().length===0,'[12-08 2군 위임] 2군 감독 공석인데 위임 대상이 있음'); autoDaily(G.day); ok(!C.fd,'[12-08 2군 위임] 2군 감독 없이 채움'); C.fm=fm;
+  cvac2Set(false); autoDaily(G.day); ok(!C.fd,'[12-08 2군 위임] 끈 뒤에도 채움');
+  G.auto.cvac2=true; autoDaily(G.day); ok(C.fd&&CROLE.fd.g===2,'[12-08 2군 위임] 매일 처리로 못 채움');
+  const ui=__p2s1203('src/ui/staff/34b_staff_fm.js','function sfPostBtn(','function staffFM('); ok(/CDOM\\[k\\]/.test(ui)&&/data-a="sfPost"/.test(ui)&&/data-a="cvac2"/.test(ui),'[12-08 2군 위임] 보직 능력 강조·위임 칸 없음');
+  ok(/class="vac">공석</.test(__p2s1203('src/ui/staff/34b_staff_fm.js','function staffFM(','/* 스카우트·전력분석 */')),'[12-08 2군 위임] 공석 표시 없음'); });
+T('[12-08 의료 요약] (owner 12-08) 출전 불가·제한 출전·복귀 후 관찰·피로 누적·경기력 부족 명단과 복귀 일정은 있는 필드로만, 급한 순. 읽기만, 주 난수 그대로',()=>{ fresh(); const P=playersOf(G.user).slice(0,9), D=G.day;
+  for(const p of playersOf(G.user)){ p.injOut=0; p.susp=0; delete p.reInj; delete p.rush; p.fat=0; p.injFx=[]; p.injHist=[]; }
+  P[0].injOut=30; P[1].injOut=5; P[2].susp=D+3; P[3].reInj={left:6}; P[4].rush=D+10; P[5].fat=80; P[6].fat=65; P[7].injFx=[{need:10,got:2}]; P[8].injHist=[{d:D-12,days:5,y:G.year}];
+  const r0=__rngCalls(), j0=JSON.stringify(G), O=medOverview(G.user); ok(__rngCalls()===r0,'[12-08 의료 요약] 주 난수를 씀'); ok(JSON.stringify(G)===j0,'[12-08 의료 요약] 저장 상태가 바뀜');
+  const ids=L=>L.map(x=>x.p.id);
+  ok(ids(O.out).sort().join()===[P[0],P[1],P[2]].map(p=>p.id).sort().join(),'[12-08 의료 요약] 출전 불가 '+ids(O.out));
+  ok(ids(O.lim).sort().join()===[P[3],P[4]].map(p=>p.id).sort().join(),'[12-08 의료 요약] 제한 출전');
+  ok(ids(O.back).join()===P[8].id+'','[12-08 의료 요약] 복귀 후 관찰'); ok(ids(O.fat).join()===[P[5].id,P[6].id].join(),'[12-08 의료 요약] 피로 누적·피로 높은 순'); ok(ids(O.form).join()===P[7].id+'','[12-08 의료 요약] 경기력 부족');
+  ok(ids(O.ret).join()===[P[1].id,P[0].id].join()&&O.ret[0].d===D+5,'[12-08 의료 요약] 복귀 일정은 빠른 순');
+  const e1=O.out.findIndex(x=>!x.p.e1); ok(e1<0||O.out.slice(e1).every(x=>!x.p.e1),'[12-08 의료 요약] 1군 먼저');
+  ok(/medOvStrip\\(/.test(__p2s1203('src/ui/staff/34b_staff_fm.js','function medFM(','/* PC 데이터 허브')),'[12-08 의료 요약] 의료 화면에 요약 줄 없음'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
