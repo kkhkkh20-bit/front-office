@@ -19717,14 +19717,16 @@ function relAvail(p,day,ps){ const ae=mgrPush(p.team)+(ps?18:0); /* 가을야구
   { let n7=0; for(const x of (p.ld||[]))if(x[0]>=day-7&&x[0]<day)n7++; if(n7>=4+(ae>=68?1:0))return false; } /* 지난 7일에 네 번 던졌으면 쉰다(강행군 감독·가을야구 총력전은 다섯 번). 11-15 투수 감사: 불펜 등판 1위가 해마다 81~92경기, 70경기 이상이 시즌마다 12명(KBO는 1위가 대개 70~80경기) */
   return true; }
 /* 가을야구 총력전: 좋은 선발 셋으로 돌리고(4일 휴식이면 등판), 탈락 위기면 에이스가 3일만 쉬고도 나온다 */
+/* A long relief appearance also needs recovery before the next start. */
+function psReliefStartGap(p){ return (p.lastPc||0)>=40?4:(p.lastPc||0)>=25?3:2; }
 function psStarter(tid,d,day,ps){ const rest=p=>p.lastStart==null?99:day-p.lastStart; const top=[...d.sp].filter(p=>healthy(p)&&!mcfPitchRest(p,day)).sort((a,b)=>spV(b)-spV(a)); const regularRest=5, shortRest=(ps.elimT?ps.elimT.includes(tid):ps.elim)?4:regularRest;
-  const ok=p=>p.lastApp!==day&&!(p.lastApp!=null&&p.lastApp!==p.lastStart&&day-p.lastApp<2); /* 어제 불펜으로 던진 투수는 쉬어 온 선발 뒤로(정규시즌과 같은 기준, 검수 11-08) */ return top.slice(0,3).find(p=>ok(p)&&rest(p)>=shortRest)||top.find(p=>ok(p)&&rest(p)>=regularRest)||null; }
+  const ok=p=>p.lastApp!==day&&!(p.lastApp!=null&&p.lastApp!==p.lastStart&&day-p.lastApp<psReliefStartGap(p)); /* 어제 불펜으로 던진 투수는 쉬어 온 선발 뒤로(정규시즌과 같은 기준, 검수 11-08) */ return top.slice(0,3).find(p=>ok(p)&&rest(p)>=shortRest)||top.find(p=>ok(p)&&rest(p)>=regularRest)||null; }
 /* 최종전 접전 7회 이후: 오늘 선발이 아닌 에이스(선발 상위 2명, 2일 이상 쉼)를 불펜으로 */
 function psAceRelief(fs,inn,lead,day,ps){ if(!ps||!(ps.fin||(ps.elimT?ps.elimT.includes(fs.tid):ps.elim))||inn<7||Math.abs(lead)>3||!fs.spAll)return null; const top=[...fs.spAll].filter(p=>p!==fs.sp&&!fs.used.has(p.id)&&relAvail(p,day,ps)).sort((a,b)=>spV(b)-spV(a)).slice(0,2);
   return top.find(p=>p.lastApp==null||day-p.lastApp>=2)||null; } /* '2일 이상 쉼'은 구원 등판까지 센 마지막 등판일 기준(검수 11-09zh) */
 function pickStarter(tid,d,day,ps,o){
   const t=team(tid); const sp=d.sp.filter(p=>!mcfPitchRest(p,day)); if(ps&&sp.length){ const c=psStarter(tid,d,day,ps); if(c)return c; }
-  const fresh=p=>!mcfPitchRest(p,day)&&p.lastApp!==day&&!(p.lastApp!=null&&p.lastApp!==p.lastStart&&day-p.lastApp<2); /* 오늘 던졌거나 어제·그제 불펜으로 던진 투수는 선발 순번을 넘긴다(새로 들어온 선발 포함, 검수 11-07) */
+  const fresh=p=>!mcfPitchRest(p,day)&&p.lastApp!==day&&!(p.lastApp!=null&&p.lastApp!==p.lastStart&&day-p.lastApp<(psOn(ps)?psReliefStartGap(p):2)); /* 오늘 던졌거나 어제·그제 불펜으로 던진 투수는 선발 순번을 넘긴다(새로 들어온 선발 포함, 검수 11-07) */
   if(!sp.length){ const el=playersOf(tid).filter(p=>p.isP&&!mcfPitchRest(p,day)&&psOk(p)&&!(p.susp>day)&&!isAway(p)&&(!entryOn()||p.e1||canUp(p))), td=p=>!mcfPitchRest(p,day)&&p.lastApp!==day; const c=d.pen.find(fresh)||el.find(p=>healthy(p)&&fresh(p))||d.pen.find(td)||el.find(p=>healthy(p)&&td(p))||null; /* 오늘 던진 투수는 비상 선발로도 쓰지 않는다(검수 11-09zh) */
     if(c&&entryOn()&&!c.e1){ const ent=playersOf(tid).filter(p=>p.e1); if(ent.length>=entryLimit()){ const lean=teamLean(tid), out=ent.filter(p=>!d.start.includes(p)&&!cProt(p,c,ent)).sort((a,b)=>(healthy(a)-healthy(b))||(entryVal(tid,a,lean)-entryVal(tid,b,lean)))[0]; if(!out)return null; out.e1=false; out.downDay=G.day; } } /* 1군 정원이 차 있으면 다친 선수부터 한 명 말소하고 올린다(검수 11-09zh) */ /* 재활 선수 명단·연봉 미계약 투수는 마지막 수단으로도 쓰지 않는다. 아무도 없으면 null: 경기를 미루는 기존 처리(playDay)로(검수 11-09t) */ if(c&&entryOn()&&!c.e1){ c.e1=true; c.upDay=G.day; } return c; } /* 마지막 후보도 출장정지·재등록 제한·2군 선발 수업은 빼고, 2군에서 올리면 등록한다(검수 11-08) */ /* 건강한 투수가 없으면 기존 경기 연기 경로로 보낸다. 부상자를 강제로 선발 등판시키지 않는다. */
   for(let k=0;k<sp.length;k++){ const i=((t.rot||0)+k)%sp.length; const p=sp[i]; if((p.lastStart==null||day-p.lastStart>=5)&&fresh(p)){ if(o)o.rot=(i+1)%sp.length; return p; } } /* 순번은 경기를 저장할 때(applyGame) 넘긴다: 실패·재시도로 두 칸 넘지 않게(검수 11-09zh) */
@@ -19856,17 +19858,17 @@ function outcome(b,p,dv,fp,fs){ /* fp: 경기 중 피로(투구 수와 체력, �
 }
 let PARK=null; /* 지금 경기 구장(홈 팀) */ let BDA=null; /* away club of the game being simulated (player bonds, 84d) */
 /* 가을야구 불펜·선발 피로(cafe 11-27 뿌꾸; owner 11-27: real arm fatigue, no flat ability drop). Korean Series upsets were ~54% because a pitcher's fatigue (fat, 15/day recovery)
-   never carried between rounds. In postseason games a pitcher starts with a decaying share of the pitches he threw over the previous two weeks.
+   never carried between rounds. In postseason games a pitcher starts with a decaying share of the pitches he threw over the previous seven days.
    That load affects command and in-game fatigue without changing recorded pitch counts. A reliever with PS_PC3+ pitches over the last 3 days
    rests (PS_PC3_EL in his club's elimination game). So a club that climbed through 와일드카드/준PO/PO arrives with a worn bullpen and starters on short rest, the waiting club with fresh arms.
    Postseason home crowd: HOME_ADV + PS_HOME_ADV in every postseason game. Every club alike, no RNG; off while the new-game world is built. */
-const PS_CARRY_W=[0,.75,.60,.46,.35,.27,.21,.16,.12,.09,.07,.05,.035,.025,.015], PS_PC3=50, PS_PC3_EL=70, PS_HOME_ADV=1.5; let PSH=0, PSCY=null;
+const PS_CARRY_W=[0,.6,.4,.25,.15,.1,.06,.03], PS_PC3=50, PS_PC3_EL=70, PS_HOME_ADV=1.5; let PSH=0, PSCY=null;
 function psArmCarry(p,day){ let c=0; for(const x of (p&&p.ld)||[]){ const a=day-x[0]; if(a>=1&&a<PS_CARRY_W.length)c+=(x[1]||0)*PS_CARRY_W[a]; } return c; }
 function psPc3(p,day){ let c=0; for(const x of (p&&p.ld)||[])if(x[0]<day&&x[0]>=day-3)c+=x[1]||0; return c; }
 const psOn=ps=>!!ps&&!(WORLD_BUILD>0)&&!!G&&!!G.ps;
 function psCy(p,day){ if(!PSCY)return 0; let v=PSCY.get(p.id); if(v==null){ v=psArmCarry(p,day); PSCY.set(p.id,v); } return v; }
 /* Recovery from a full start or repeated relief work continues between rounds. */
-function psCommandFat(p,day){ return Math.min(8,psCy(p,day)/14); }
+function psCommandFat(p,day){ return psCy(p,day)/24; }
 let LRULE={ball:1,zone:0};
 /* Perf (11-21): one game never changes who is on a roster (team, joinY, military, national-team or sister-club leave), so roster lists are read once per game. */
 function simGame(day,hid,aid,ps,options){ if(_rosM)return simGame0(day,hid,aid,ps,options); rosterMemoOn(); try{ return simGame0(day,hid,aid,ps,options); } finally{ rosterMemoOff(); BPH=0; BDA=null; } }
@@ -19905,7 +19907,7 @@ function simGame0(day,hid,aid,ps,options){ const CALON=!(WORLD_BUILD>0); BPH=CAL
   /* engine audit 11-30 (교체 다양화): 경기·투수 해시로 고르는 값(주 난수 없음). 새 게임 세계 생성 중에는 쓰지 않는다 */
   const hU=(...a)=>((rngHash('pv1130',day,hid,aid,...a)>>>0)%100000)/100000, VAR=!(WORLD_BUILD>0); const tv=(s,k)=>s&&s.tac?s.tac[k]:1, tacHit=(s,k,t,h)=>{ if(!s||!s.tacN)return; s.tacN[k]=(s.tacN[k]||0)+1; if(t&&ev.length<400)ev.push({h,t:'작전: '+t,tac:k}); }; /* 12-06g2: a tactic fired (post-game '작전 반영' counts, and a play-by-play line) */
   const relOuts=(fs,p)=>{ if(!VAR||p===fs.pen[0]||(fs.gpOne&&fs.gpOne.has(p.id)))return 3; const u=hU('ro',fs.tid,p.id); return u<.70?3:u<.82?4:u<.92?5:6; }; /* 구원 길이: 3아웃 70%, 4~6아웃 30% */
-  const lim=(fs)=>{ const mm=mgrOf(fs.tid), managed=fs.curIsSP&&armDirOn(fs.tid); const ae=mgrPush(fs.tid,managed), carry=psCy(fs.cur,day); if(fs.curIsSP){ let v=PW.l0+fs.cur.r.sta*PW.ls+(50-mm.pen)/6+(ae-50)/5-(fs.short?15:0)+(VAR?(hU('sl',fs.tid,fs.cur.id)-.5)*16:0); /* 선발 교체 기준 ±8구(경기마다) */ /* 감독 성향 폭: KBO 구단별 선발 평균 80~91구 수준 */ v+=TAC_HOOK[tv(fs,'hook')]; /* review 12-07: the tactic moves the manager's target first; build-up, plan and abuse caps stay hard */ if(!ps){ const rc=spRampCap(fs.cur,day); if(rc!=null)v=Math.min(v,rc); } /* 선발 빌드업 */ { const cp=gpCapOf(fs); if(cp)v=Math.min(v,cp); } /* 12-06g agreed pitch cap (12-07 v5: the starter's own cap first) */ return (managed?Math.min(v,100):v)-Math.min(34,carry*.45); } return 18+fs.cur.r.sta*.3+(ae-50)/8+(!armDirOn(fs.tid)&&fs.multi&&fs.multi[fs.cur.id]?12:0)-Math.min(12,carry*.45); };
+  const lim=(fs)=>{ const mm=mgrOf(fs.tid), managed=fs.curIsSP&&armDirOn(fs.tid); const ae=mgrPush(fs.tid,managed); if(fs.curIsSP){ let v=PW.l0+fs.cur.r.sta*PW.ls+(50-mm.pen)/6+(ae-50)/5-(fs.short?15:0)+(VAR?(hU('sl',fs.tid,fs.cur.id)-.5)*16:0); /* 선발 교체 기준 ±8구(경기마다) */ /* 감독 성향 폭: KBO 구단별 선발 평균 80~91구 수준 */ v+=TAC_HOOK[tv(fs,'hook')]; /* review 12-07: the tactic moves the manager's target first; build-up, plan and abuse caps stay hard */ if(!ps){ const rc=spRampCap(fs.cur,day); if(rc!=null)v=Math.min(v,rc); } /* 선발 빌드업 */ { const cp=gpCapOf(fs); if(cp)v=Math.min(v,cp); } /* 12-06g agreed pitch cap (12-07 v5: the starter's own cap first) */ return managed?Math.min(v,100):v; } return 18+fs.cur.r.sta*.3+(ae-50)/8+(!armDirOn(fs.tid)&&fs.multi&&fs.multi[fs.cur.id]?12:0); };
   /* 이닝 도중의 기존 6구 여유는 유지하되, 관리 지시가 있으면 100구를 채운 타석 뒤에 새 타자를 받지 않는다. */
   /* Regular-season starters need four runs in the inning for this shortcut; two walks and a three-run HR alone must not end a low-count start (cafe11-24).
      Relievers/postseason keep the existing manager-dependent threshold. No new RNG; world construction and farm games remain excluded. */

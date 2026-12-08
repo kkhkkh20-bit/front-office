@@ -17205,6 +17205,10 @@ T('[12-08 포스트시즌 업셋] 직행팀의 선발 휴식과 상대 누적 �
     ok(!psStarter(hi,{sp:[rested]},first,{elim:false}),'사흘 휴식 뒤에 정상 등판');
     ok(psStarter(hi,{sp:[rested]},first,{elim:true})===rested,'탈락 위기 단기 휴식 허용');
     delete rested.lastStart;
+    const {lastApp,lastPc}=rested;
+    rested.lastApp=first-2; rested.lastPc=45;
+    ok(!psStarter(hi,{sp:[rested]},first,{elim:true}),'긴 구원 등판 뒤 하루만 쉬고 선발 등판');
+    Object.assign(rested,{lastApp,lastPc});
     withRng(rngHash('1208-ks',i),()=>{
       G.day=first-1;
       let limit=0;
