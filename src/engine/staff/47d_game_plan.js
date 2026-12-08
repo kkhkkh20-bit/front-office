@@ -216,3 +216,13 @@ function gpWeek(){ const g=G.gplan; if(!g)return; const tid=G.user, m=gpMgr(tid)
   if(why.length&&!g.rev){ g.rev={d:G.day,why:why.slice(0,3)}; gpMail('경기 운영 계획 수정 요청',`${m.name} 감독: "합의한 계획이 지금 잘 맞지 않습니다. ${why.slice(0,3).join(' / ')}. ${GP_REV_DAYS}일 안에 다시 맞춰 주시면 좋겠습니다." 계획에 없는 상황과 쓸 수 없는 선수는 이미 감독이 정합니다.`); }
   if(!why.length&&g.rev&&g.rev.expired)delete g.rev; }
 function gpMail(subj,body){ try{ withRng(rngHash('gp1206m',G.year,G.day,subj),()=>mail('감독실',subj,body,{kind:'감독',acts:[{l:'경기 운영 계획',a:'go',v:'roster:gplan'}]})); }catch(e){} }
+
+function gpBullpenStatus(p,day,ps=false){
+  return !relAvail(p,day,ps)?'휴식':consecDays(p,day)>0?'연투 주의':'가능';
+}
+function gpLineupStatus(L,warnings=[],tid=G.user){
+  const filled=new Set(L.filter(([id])=>id!=null).map(([id])=>id)).size;
+  const positions=L.filter(([id])=>id!=null).map(([,pos])=>pos);
+  const issue=positions.length!==new Set(positions).size?'수비 위치 중복':positions.some(pos=>!ORDER.includes(pos))?'잘못된 수비 위치':filled<L.length?'선수 중복 또는 빈자리':filled!==9?'선발 빈자리':L.some(([id])=>G.players[id]?.team!==tid||G.players[id]?.isP)?'우리 야수가 아닌 선수가 있습니다':warnings[0]?.t||'수비 중복 없음';
+  return '선발 '+filled+'/9 · '+issue;
+}

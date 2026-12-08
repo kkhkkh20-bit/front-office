@@ -126,7 +126,8 @@ function warBatAbove(h,L){
 let _warLeague={};
 function warLeague(y,lvl){
   lvl=lvl||'1군';
-  const saved=G.lg?.[y]?.war;
+  const saved=lvl==='퓨처스'?G.futWar?.[y]:G.lg?.[y]?.war;
+  if(lvl==='퓨처스'&&saved?.v===2)return saved;
   if(lvl==='1군'&&saved?.v===2&&(y<G.year||G.warFz===y))return saved;
   const stamp=y<G.year?G.year:[G.year,G.day,G.games?.length,G.mvN,G.warFz].join(':');
   if(_warLeague.g!==G)_warLeague={g:G,m:new Map()};
