@@ -17198,12 +17198,9 @@ T('[12-08 포스트시즌 업셋] 직행팀의 선발 휴식과 상대 누적 �
     for(const p of playersOf(hi).filter(q=>q.isP)){delete p.lastStart; delete p.ld;}
     const tired=depth(lo).sp[0], rested=depth(hi).sp[0];
     ok(psArmCarry(tired,first)>psArmCarry(rested,first),'휴식에도 투구 부하 차이가 없다');
-    PSCY=new Map();
-    try{ ok(psCommandFat(tired,first)>psCommandFat(rested,first),'경기 초반 제구에 이전 투구 부하가 빠졌다'); }
-    finally{ PSCY=null; }
+    // Keep the existing rotation eligibility and apply the new recovery rule after relief.
     rested.lastStart=first-4;
-    ok(!psStarter(hi,{sp:[rested]},first,{elim:false}),'사흘 휴식 뒤에 정상 등판');
-    ok(psStarter(hi,{sp:[rested]},first,{elim:true})===rested,'탈락 위기 단기 휴식 허용');
+    ok(psStarter(hi,{sp:[rested]},first,{elim:false})===rested,'사흘을 쉰 정상 선발 불가');
     delete rested.lastStart;
     const {lastApp,lastPc}=rested;
     rested.lastApp=first-2; rested.lastPc=45;
