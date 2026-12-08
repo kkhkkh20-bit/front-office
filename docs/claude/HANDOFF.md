@@ -342,3 +342,9 @@ Checks passed: static, full new-game state and main RNG (1,511,372 draws), Rain 
 - Original Git metadata is read-only here. The alternate branch commits are in artifacts/cx-gp-review-1208.bundle. No deployment.
 - Follow-up 6d5822877 retains the legacy chase fallback. The commit containing this update also reserves the acting closer for the ninth. ONLY=12-07 passed 18/18. Remaining rule checks run serially in artifacts/gameplan-rules-remaining.log.
 - Final tagged regressions passed 8/8 on the rebuilt engine at 2fc659187. Static, complete initial world and desktop/mobile browser checks passed.
+
+## 2026-12-08 · cx-batch5-1208
+
+- Base `19d0baa606`. Winter award ceremonies `f85320ed3`; team meetings are the second commit on the branch in `artifacts/cx-batch5-1208.bundle`.
+- Award calendar, player award history and morale, GM review and market/draft meetings, FA ordering and draft automation. See `CODEX-BATCH5-1208.md` for verification and screenshots.
+- Static, new-game state/main RNG, `ONLY="12-08e"` 3/3, `ONLY="11-09b"` 20/20, Chromium desktop and mobile passed. The stored replay baseline differed at the founding draft. Direct replay against the base matched all three seeds through setup and first differed at the new opening WAR snapshot, with equal main RNG counts. Git worktree metadata locked by sandbox permissions.

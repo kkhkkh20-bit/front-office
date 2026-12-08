@@ -1,6 +1,6 @@
 ﻿# Status
 
-Updated 2026-12-08 (game plan review).
+Updated 2026-12-08 (batch 5).
 
 ## Game plan review
 
@@ -32,3 +32,8 @@ Updated 2026-12-08 (game plan review).
 - Run filtered check-logic sets; full run takes hours. Always static and world/RNG baseline. UI uses installed Chrome when documented Playwright executable is absent. No PC page scroll or 390px horizontal overflow.
 - Known older failures: RNG goldens #980, earned-run RNG compatibility/errors, #864; #962 batting; tournament kits; cafe 11-25 player screen; overseas-roster checksum/critical-warn timeout. Ladder worker tests previously had 3 CRLF/LF schema comparison failures.
 - Earlier manager/workspace and match lineup/bench/bullpen design work is separate; coordinate with engine-1201.
+
+## Winter awards and team meetings
+
+- Base `19d0baa606`; branch `cx-batch5-1208`. Award ceremonies and team meetings are implemented. See `CODEX-BATCH5-1208.md`.
+- Both commits are preserved in `artifacts/cx-batch5-1208.bundle` because original worktree Git lock writes were denied. Base replay matches through setup.

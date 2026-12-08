@@ -47,6 +47,7 @@ function faSignRun(p,offers){
     :`${tname(rec.to)}이(가) FA ${p.name}(${p.faGrade}등급)을 ${rec.years}년 연 ${money(rec.annual)}에 잡았습니다.${whyLost}`;
   if(rec.to===U)addLog(t);
   if(rec.to===U||from===U||userOffered||prevU)stop('FA',t,p.id); else if(rec.snt)wire('트레이드',t,{ref:p.id,tid:rec.to}); else if(rec.grade!=='C'||rec.annual>=500)wire('FA',t,{ref:p.id,tid:rec.to});
+  if(!rec.snt)teamMeetingSigning('fa',p,rec.to);
   delete p.faFrom; delete p.ask; milLate(p,p.team);
 }
 /* AI 제안이 지금도 유효한가: 영입 한도·정원·샐러리캡·관심(faInterest가 0이면 새로 입찰하지 않을 구단)을 다시 본다(검수 11-08: 계약할 수 없는 구단의 제안이 몸값을 올리고 마감 때 계약까지 됨) */

@@ -17122,6 +17122,51 @@ T('[12-08e 겨울 시상] 사용자·AI 수상 기록과 기분 동등 적용',(
   for(const p of [a,b])for(let i=0;i<2;i++)winterAwardRecord(y,{id:p.id,t:p.team,label:'은퇴선수의 날 선수상'});
   ok(a.mor===62&&b.mor===62&&[a,b].every(p=>p.aw.filter(x=>x===y+' 은퇴선수의 날 선수상').length===1),'동일 보상, 중복 방지');
 });
+
+T('[12-08e 구단 회의] 결산·영입·드래프트 일정과 선택 반영',()=>{
+  fresh(); const y=G.year, tid=G.user;
+  G.proj=G.teams.map(t=>t.id);
+  teamMeetingProjection();
+  teamMeetingReview(y,[{tid}]);
+  const review=teamMeetingFind('review',y);
+  ok(review&&review.rank===1&&review.forecast===G.proj.indexOf(tid)+1&&review.depth.length===11,'결산·예상·실제 뎁스');
+  G.fa={y0:y,pool:[],closed:false};
+  G.day=dnum(y,11,1);
+  teamMeetingMarket('fa',y);
+  const M=teamMeetingFind('fa',y);
+  ok(M&&G.mail.some(m=>m.acts.some(a=>a.v===M.id)),'개장 전 회의 소식');
+  ok(teamMeetingChoose(M.id,'pitch')&&!teamMeetingChoose(M.id,'bad'),'허용 방향만 저장');
+  const pool=Object.values(G.players), hit=pool.find(p=>!p.isP), arm=pool.find(p=>p.isP);
+  ok(teamMeetingFaIds([hit.id,arm.id])[0]===arm.id,'FA 추천 순서 반영');
+  hit.team=arm.team=null; G.fa.pool=[hit.id,arm.id];
+  const matches=teamMeetingScoutMarket(M);
+  ok(matches.length===1&&matches[0].id===arm.id,'회의 후보는 선택한 영입 방향에 맞아야 함');
+  G.mgr[tid]={name:M.manager,rel:60};
+  M.mgr=M.manager;
+  G.fa.closed=true;
+  teamMeetingMarketFinish(M); teamMeetingMarketFinish(M);
+  ok(G.mgr[tid].rel===58,'감독 관계 한 번만 감소');
+  G.day=G.cal.draft-7;
+  teamMeetingDaily(G.day);
+  const D=teamMeetingFind('draft',y);
+  ok(D&&teamMeetingChoose(D.id,'need')&&teamMeetingDraftNeed(tid)&&!teamMeetingDraftNeed((tid+1)%G.teams.length),'우리 구단만 지명 전략 적용');
+  const candidates=draftBoardPool();
+  ok(candidates.length>0,'드래프트 후보 준비');
+  {
+    G.draft={y,cls:candidates.map(p=>p.id),picks:[{tid,rd:1},{tid,rd:2}],cur:0};
+    ok(userAutoPick()===draftBoardRanked()[0].p.id,'포지션 필요 기준 보드와 자동 지명 일치');
+    ok(aiDraftPick(tid)===userAutoPick(),'우리 구단 자동·AI 지명 일치');
+    ok(teamMeetingChoose(D.id,'best')&&userAutoPick()===draftBoardRanked()[0].p.id,'스카우트 우선 기준 반영');
+  }
+  G.day=dnum(y,11,28); G.last={y};
+  teamMeetingDaily(G.day);
+  const F=teamMeetingFind('foreign',y);
+  ok(F&&teamMeetingChoose(F.id,'defense'),'외국인 시장 전 회의');
+  const matching=Object.values(G.players).find(p=>pSlot(p)===F.wish);
+  ok(matching,'희망 포지션 선수');
+  teamMeetingSigning('foreign',matching,tid); teamMeetingMarketFinish(F);
+  ok(F.fulfilled&&G.mgr[tid].rel===58,'희망을 충족하면 감점 없음');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
