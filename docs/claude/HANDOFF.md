@@ -335,3 +335,17 @@ Checks passed: static, full new-game state and main RNG (1,511,372 draws), Rain 
 - Fixed legacy r68 fill without main RNG calls, initial foreign quote preservation, and one-pass retired pitcher postseason restore. Added three save regression tests and rebuilt index.html.
 - PASS both builds, static (12249), full newGame and main RNG baseline (1511372 calls), ONLY="12-06s" (3/3), ONLY="11-09b" (20/20), and ONLY="[외국인시장 11-24] 옛 저장 보정" (1/1). The review's 2029 JSON snapshot verified zero main RNG calls and identical state on repeat restore.
 - Browser slot/cloud restore and the full rule suite were outside verification. See FIX-SAVE-2026-12-06.md.
+
+2026-12-08 | cx-gp-review-1208 | implementation 0c4113f5e and 68f72764e on base 0a293f873
+- Fixed save-inning entry and duplicate substitutions, agreed bullpen order and empty setup, unavailable-player display, two-way DH matchup lineups, stale draft interactions, batting approach cache, and repeat manager feedback.
+- PASS static (12712), full new-game state and main RNG baseline (1511372 calls), ONLY=12-06g (17/17), and Playwright at 1366x768 and 390x844. Follow the serial rules and same-output logs identified in REVIEW-GAMEPLAN-1208.md for remaining checks. Standard esbuild invocations hit sandbox directory permissions; generated output uses the unchanged embedded base bundles.
+- Original Git metadata is read-only here. The alternate branch commits are in artifacts/cx-gp-review-1208.bundle. No deployment.
+- Follow-up 6d5822877 retains the legacy chase fallback. The commit containing this update also reserves the acting closer for the ninth. ONLY=12-07 passed 18/18. Remaining rule checks run serially in artifacts/gameplan-rules-remaining.log.
+- Final tagged regressions passed 8/8 on the rebuilt engine at 2fc659187. Static, complete initial world and desktop/mobile browser checks passed.
+
+## 2026-12-08 · cx-batch2-1208
+
+- Code head `bc5f6b4d4`. The five task commits and rate measurements are in `CODEX-BATCH2-1208.md`.
+- Calendar advance, rookie draft automation, seeded club setup, automatic posting eligibility and postseason pitcher recovery were updated.
+- Static, six new rule cases, the initial world/RNG check, same-output across three seeds, Playwright at 1366 and 390 pixels and `11-09b` 20/20 passed. The base and final engines had the same three failures in `PS원자` 5/8.
+- Commits used an alternate index because the linked-worktree index is locked by sandbox permissions. `git diff HEAD` or the alternate index reflects the actual committed tree.

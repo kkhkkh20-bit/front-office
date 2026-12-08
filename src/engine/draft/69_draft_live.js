@@ -47,7 +47,7 @@ function scwOf(){ const S=G.scw; return S&&S.y===G.year?S:null; }
 function scwInvite(){ if(!dmOn()||scwOf())return; const pool=dmPool().filter(p=>!p.ovsRet); if(pool.length<SCW_N)return; const L=dmRank(0,pool).slice(0,SCW_N);
   G.scw={y:G.year,ids:L.map(p=>p.id),d:KD(SCW_DAY[0],SCW_DAY[1]),att:null,m:null};
   news('드래프트',`${G.year} 드래프트 쇼케이스 초청 ${SCW_N}명`,`${dmd(G.scw.d)} 공개 쇼케이스에서 상위 유망주 ${SCW_N}명의 구속·타구 속도·주력·송구를 잽니다. 모든 구단 스카우트가 참석합니다.`,0);
-  if(!G.unemp)mail('스카우트팀',`쇼케이스 ${dmd(G.scw.d)}: 참석할까요?`,`초청 ${SCW_N}명. 현장에 가면(${money(SCW_COST)}) 측정값과 함께 직접 보고 평가 폭이 더 좁아집니다. 안 가도 공개 숫자는 받습니다.`,{kind:'업무',acts:[{l:'쇼케이스 보기',a:'dview',v:'show'}]}); }
+  if(!G.unemp)mail('스카우트팀',`쇼케이스 ${dmd(G.scw.d)}: 참석할까요?`,`초청 ${SCW_N}명. 현장에 가면(${money(SCW_COST)}) 측정값과 함께 직접 보고 평가 폭이 더 좁아집니다. 안 가도 공개 숫자는 받습니다.`,{kind:'업무',imp:true,acts:[{l:'쇼케이스 보기',a:'dview',v:'show'}]}); } /* cafe 12-08 (보더룩): the invite is an important notice so advancing stops on it */
 /* who: 'gm' or a scout id; null cancels. Only before the event */
 function scwAttend(who){ const S=scwOf(); if(!S||S.m||G.unemp)return '쇼케이스 참석을 정할 수 없습니다.'; if(who==null||who===''){ S.att=null; return ''; }
   if(who!=='gm'&&!(G.scouts||[]).some(s=>String(s.id)===String(who)))return '스카우트를 찾을 수 없습니다.'; S.att=who==='gm'?'gm':String(who); return ''; }

@@ -17,7 +17,7 @@ function fAiReOut(w,free){return fForeignEnd(w,w.team,free);}
 
 function fAiRePrune(tid,sy){ const before=foreignOf(tid).filter(x=>x.foreign==='용병'),weak=[...before].sort((a,b)=>ovr(a)-ovr(b))[0];
   /* 기존 보장 연봉 초과 분기의 난수 한 자리는 그대로 소비한다. 새 인센티브·정원 위반은 고정 해시로 판단한다. */
-  const oldCap=(fNewBonus(tid)?100*USD:0)+Math.round(F_TOTAL_CAP*(lgRuleNow().fcap||1)*fEcoK())+10*USD*sum(playersOf(tid).filter(x=>x.foreign==='용병').map(x=>x.rsy||0));
+  const oldCap=(fNewBonus(tid)?100*USD:0)+Math.round(F_TOTAL_CAP*(lgRuleNow().fcap||1)*fEcoK())+Math.round(10*USD*fEcoK())*sum(playersOf(tid).filter(x=>x.foreign==='용병').map(x=>x.rsy||0));
   const oldOver=sum(before.map(x=>x.sal))>oldCap,draw=oldOver&&weak&&ovr(weak)>=55&&weak.age<=33?R():null;
   for(let n=0;n<before.length;n++){ const L=fReRoster(tid,sy),f=fYBInfo(tid,L,sy); if(!f.over&&!f.mix)break; const yb=L.filter(x=>x.foreign==='용병'),np=yb.filter(x=>x.isP).length,kind=np>=f.max?true:yb.length-np>=f.max?false:null;
     const w=yb.filter(x=>kind==null||x.isP===kind).sort((a,b)=>ovr(a)-ovr(b))[0]; if(!w)break; const q=G.players[w.id],v=n===0&&weak&&w.id===weak.id&&draw!=null?draw:hn('fReRule'+sy+':'+tid,w.id); fAiReOut(q,ovr(q)>=55&&q.age<=33&&v<.5); } }

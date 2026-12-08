@@ -3,7 +3,7 @@
 const TC_GROUPS=[['타격',[['con','B','bc'],['pow','B','bc'],['eye','B','bc']]],['투구',[['stf','P','pc'],['ctl','P','cc'],['sta','P','pc']]],['수비·주루',[['def','B','dc'],['spd','B','rc'],['cat','C','cc']]],['2군',[['f:B','F','fb'],['f:P','F','fp'],['f:all','F','fm']]]];
 const TC_SUPPORT={stf:[['ap','pitch']],ctl:[['ap','mech']],def:[['ic','ifd'],['oc','ofd']],sta:[['cn','sta'],['rh','rehab']],'f:all':[['fh','teach'],['fr','spd'],['fn','sta'],['rd','def']]};
 const tcStars=v=>{ const n=clamp(Math.round((v-20)/12),0,5); return `<span class="tc-st" title="지도 능력 ${dv(v)}">${'★'.repeat(n)}<i>${'★'.repeat(5-n)}</i></span>`; };
-function trainCoachView(){ const C=coachesOf(G.user), ps=playersOf(G.user).filter(p=>!p.ys), on=ps.filter(p=>p.e1), off=ps.filter(p=>!p.e1);
+function trainCoachView(){ const C=coachesOf(G.user), ps=playersOf(G.user).filter(p=>!p.ys), on=ps.filter(trnFirst), off=ps.filter(p=>!trnFirst(p));
   const who=(k,g)=>g==='C'?on.filter(p=>p.pos==='C'):g==='F'?off.filter(p=>k==='f:all'||(k==='f:P')===!!p.isP):on.filter(p=>(g==='P')===!!p.isP&&trnPlan(p)===k);
   const load={}; for(const [,L] of TC_GROUPS)for(const [k,g,r] of L)load[r]=(load[r]||0)+(r==='fm'?0:who(k,g).length);
   const card=([k,g,r])=>{ const c=C[r], L=who(k,g), lab=g==='F'?{'f:B':'2군 타격','f:P':'2군 투구','f:all':'2군 전체 육성'}[k]:CAB[k].replace(' 지도',''), ab=c?(g==='F'?coachShowV(c,G.user,'dv'):cAb(c)[k]):null;

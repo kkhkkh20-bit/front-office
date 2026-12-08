@@ -4,7 +4,7 @@
    - 게임 화면에 들어왔을 때 아직 안 본 패치가 있으면 한 번 띄운다(본 기록은 이 기기의 브라우저에만 남는다).
    - 처음 화면과 게임 설정에서 언제든 다시 볼 수 있다 */
 const PATCH=[
-  {id:'2026-12-07-exppace',d:'12월 7일',t:'창단 속도 선택과 창단 표결',items:[
+  {id:'2026-12-07-exppace',d:'12월 8일',t:'창단 속도 선택과 창단 표결',items:[
     '새 게임과 게임 설정에서 신생 구단 창단 속도를 고를 수 있습니다: 없음·기본·빠른·수동. 기본은 게임 시작 8년째부터 검토해 대략 10년에 한 구단씩, 60~80년 뒤 16구단까지 늘어납니다. 빠른은 그 간격이 절반쯤입니다. 이어 하는 저장은 기본이고, 시즌이 끝난 뒤부터 다음 개막 전까지 바꿀 수 있습니다.',
     '수동을 고르면 도시·시장 화면에서 창단할 도시와 1군 진입 시즌을 직접 정합니다(최대 16구단, 후보 점수 5점 이상).',
     '창단 표결에 우리 구단도 찬성·반대·기권으로 직접 투표합니다. 표결 2주 전에 안내가 오고, 답하지 않으면 기권입니다.',
@@ -13,6 +13,73 @@ const PATCH=[
     '창단이 정해지면 그 뒤 6시즌에 걸쳐 고교·대학 야구부가 새로 생깁니다(연고 권역에 절반 이상). 새 야구부가 받은 신입생이 졸업하는 3~4년 뒤부터 드래프트 후보가 늘어나, 창단 직후 몇 년은 신인 수준이 묽어졌다가 회복됩니다. 개설 소식이 나오고, 도시·시장 화면에서 개설 현황을 볼 수 있습니다.',
     '신생 구단은 1군 첫 세 시즌 동안 일반 외국인 선수를 4명까지 둘 수 있습니다(예전 두 시즌).',
     '신생 구단 창단 단장을 맡으면 특별지명 전에 부임해, 기존 구단마다 보호선수 밖 1명을 직접 지명하고 감독·코치진도 직접 선임합니다.'
+  ]},
+  {id:'2026-12-08e',d:'12월 8일',t:'겨울 시상식 · 구단 회의',items:[
+    '리그 시상식, 프로야구 대상, 은퇴선수의 날, 선수협 선수상, 신문사 올해의 선수, 야구인의 밤을 달력에서 확인할 수 있습니다. 골든글러브는 겨울 시상 일정의 마지막입니다.',
+    '새 수상 결과는 기사와 선수 경력에 남으며, 우리 선수가 수상하면 소식함에서 확인할 수 있습니다.',
+    '시즌 결산, FA·외국인 영입, 신인 드래프트를 앞두고 감독실·전력분석팀·스카우트팀과 회의를 엽니다. 영입 방향은 FA 목록에, 지명 기준은 드래프트 보드와 자동 지명에 반영됩니다.']},
+  {id:'2026-12-08-playing-time',d:'12월 8일',t:'출전 시간 빠른 조정',items:[
+    '선수단 › 전력 › 출전 시간의 선수별 메뉴에서 위상을 바꾸고 감독에게 다음 5경기 출전 증가나 휴식을 제안할 수 있습니다.'
+  ]},
+  {id:'2026-12-08-gallery',d:'12월 8일',t:'야구 갤러리 · 인터뷰 다양화',items:[
+    '팬 게시판이 야구 갤러리로 바뀌었습니다. 구단 › 팬·언론 › 야구 갤러리는 모든 구단 팬이 함께 쓰는 게시판 하나이고, 우리 구단만 또는 다른 구단 글만 골라 볼 수도 있습니다. 목록은 번호·말머리·제목·글쓴이·작성일·조회·추천 순이고, 전체글·개념글·불판·우리 구단 탭과 잡담·정보·뉴스·분석·질문·짤·불판 말머리로 걸러 봅니다.',
+    '갤러리는 하루에도 글이 수십 개씩 올라옵니다. 점심 메뉴, 퇴근, 날씨, 무지성 질문 같은 뻘글이 절반이 넘고, 경기가 있는 날과 큰 소식이 있는 날은 북적이고 비시즌에는 한산합니다. 댓글은 짧게 이어지고 가끔 다른 구단 고닉끼리 티격태격합니다. 목록은 쪽 단위로 넘겨 봅니다.',
+    '우리 경기마다 불판이 열립니다. 실제 이닝별 득점·홈런·역전·끝내기를 보고 팬들이 짧은 댓글을 이어 답니다. 글을 열면 추천 수와 베스트 댓글이 맨 위에 나옵니다.',
+    '구단마다 고정닉 일곱 명(분석러·염세 팬·낙관론자·단장 까·타팀 팬·올드팬·직관러)이 활동합니다. 시즌 전 순위 예상을 올리고, 지난해 예상이 맞았는지 기억해서 이야기합니다.',
+    '부상·복귀, 신인 데뷔, 2군 유망주, 표값, 직관 후기(관중·날씨·행사), 라이벌전, 개인 타이틀 레이스, 해외 진출, 이적 소문, 순위표 짤, 시즌 결산, 단장 인터뷰 반응까지 실제 기록으로 글이 올라옵니다.',
+    '단장 인터뷰 질문이 다양해졌습니다. 같은 상황도 질문 문장이 여러 가지이고 실제 성적·순위·선수 이름을 짚습니다. 비판적인 기자는 답을 피하면 한 번 더 묻고, 우호적인 기자와 데이터 담당 기자는 말투가 다릅니다.',
+    '새 인터뷰 상황: 트레이드 소문, 유망주 1군 콜업, 긴 연패, 관중 감소, 외국인 교체, 해외 진출 요청, 감독과의 갈등.'
+  ]},
+  {id:'2026-12-08-editor-excel',d:'12월 8일',t:'에디터 계약·재정 · 엑셀',items:[
+    '에디터에서 선수 연봉, 계약 기간, 다년 계약, 구단 옵션과 외국인 계약을 고칠 수 있습니다. 한도를 넘기면 경고가 나옵니다.',
+    '에디터의 구단 탭에서 구단 자금, 세 예산, 구단주 신뢰, 모기업 지원, 티켓 가격을 고칠 수 있습니다.',
+    '쉬움·보통 난이도에서는 에디터의 엑셀 탭에서 리그를 엑셀로, 선수 표를 CSV로 받을 수 있습니다. 파일을 고쳐 불러오면 바뀔 값과 구단별 연봉을 확인한 뒤 적용하거나 되돌릴 수 있습니다.'
+  ]},
+  {id:'2026-12-08-auto',d:'12월 8일',t:'자동 진행 · 드래프트 자동 지명',items:[
+    '긴 기간을 진행할 때 포스트시즌까지 멈추지 않고 이어서 진행합니다.',
+    '신인 드래프트에서 남은 라운드를 자동으로 지명할 수 있습니다. 도중에 취소할 수도 있습니다.',
+    '새 게임을 시작할 때 구단 전력과 시장을 무작위로 섞는 선택지가 생겼습니다.',
+    '해외 구단은 리그를 대표하는 스타 선수에게만 포스팅으로 관심을 보입니다.',
+    '포스트시즌에 투수의 실제 투구 부담이 다음 라운드까지 이어집니다.',
+    '경기 운영 계획의 야수 표에 출루율이 나오고, 이름을 누르면 프로필로 갑니다.',
+    '드래프트 쇼케이스 초청은 중요 알림으로 와서 진행이 멈춥니다.']},
+  {id:'2026-12-08-gp-menu',d:'12월 8일',t:'경기 운영 메뉴',items:[
+    '왼쪽 메뉴에 "경기 운영"이 따로 생겼습니다. 아래의 수비·공격·투수를 누르면 경기 운영 계획의 그 판으로 바로 갑니다.',
+    '트레이드 마감 직전에 오는 제안은 마감 3일 전에 도착합니다. 마감일까지 답하지 않은 트레이드 제안은 수락이나 거절을 골라야 다음 날로 넘어갈 수 있습니다.',
+    '국가대표 투수 명단에 선발형 투수는 7명까지만 뽑히고, 남은 자리는 마무리·셋업맨 같은 불펜 투수로 채워집니다.'
+  ]},
+  {id:'2026-12-07-fa-est',d:'12월 7일',t:'FA 예상 등급',items:[
+    '올겨울 FA가 되는 선수는 시즌 중 선수 정보의 계약 칸에 예상 FA 등급(A·B·C)이 나옵니다. 다른 구단 연봉은 정확히 알 수 없어 스카우트가 추정한 순위 범위로 보여 주고, 경계에 걸리면 "B~A"처럼 범위로 나옵니다. 실제 등급은 시즌이 끝난 뒤 확정됩니다.'
+  ]},
+  {id:'2026-12-07-gp-guide',d:'12월 7일',t:'경기 운영 계획 사용법',items:[
+    '선수단 › 경기 운영 계획에서 그림을 눌러 라인업과 작전을 정합니다. 바꾼 뒤 아래 감독 줄의 "합의"를 눌러야 경기에 쓰입니다.',
+    {img:'assets/guide/gameplan/gp_guide1.jpg',t:'수비: ① 경기장 카드를 끌거나 두 카드를 차례로 눌러 자리를 바꿉니다. ② 얼굴 밑 띠를 누르면 선수별 지시가 열립니다. ③ 오른쪽 표의 후보를 경기장 카드로 끌어 넣습니다. ④ 팀 작전에서 도루·번트·고의4구 성향을 정합니다. ⑤ 감독과 합의하거나 되돌립니다. ⑥ 좌투수 상대 라인업은 따로 정합니다.'},
+    {img:'assets/guide/gameplan/gp_guide2.jpg',t:'선수별 지시: 포지션(별은 그 자리 수비 적성), 도루 금지·감독 판단·그린라이트, 번트 허용, 타석 접근(신중·보통·적극)을 정합니다.'},
+    {img:'assets/guide/gameplan/gp_guide3.jpg',t:'공격: ① 타순 줄을 끌거나 두 줄을 눌러 순서를 바꿉니다. ② 대타 1순위 칸에 벤치 선수를 끌어 넣습니다. ③ 되돌리기·전 경기 불러오기·기본 라인업 복원. ④ 예정 상대 선발과 좌·우를 확인합니다.'},
+    {img:'assets/guide/gameplan/gp_guide4.jpg',t:'투수: ① 선발 카드를 눌러 로테이션 순서를 바꿉니다. ② 불펜 카드를 역할 줄(마무리·셋업·승리조·추격조·패전조)로 옮깁니다. ③ 최근 3일 투구 수와 오늘 등판 가능 여부를 봅니다.'},
+    '계획은 다음 합의 전까지 모든 경기에 쓰입니다. 다쳤거나 지친 선수는 그날 감독이 다른 선수로 바꿉니다.'
+  ]},
+  {id:'2026-12-06-tactics2',d:'12월 6일',t:'경기 운영 계획: 작전 성향',items:[
+    '경기 운영 계획에 작전 성향이 생겼습니다. 공격 탭에서 도루·희생번트·대타를, 수비 탭에서 선발 교체 시점·고의4구·마무리 기용을 \'자제·감독 성향·적극\' 세 단계로 정하고 감독과 합의합니다. 우투·좌투 상대 대타 1순위도 벤치 선수 카드를 끌어 정합니다.',
+    '감독은 경기 상황에 따라 수비 위치를 바꿉니다. 후반 접전에 3루 주자가 있으면 내야가 전진하고, 주자 1루면 병살 수비, 후반 리드에는 라인·외야 장타 방지, 끝내기 주자가 2루면 외야가 앞으로 나옵니다. 중계 화면의 야수 위치도 같은 판단을 따릅니다.',
+    '고의4구가 실제처럼 나옵니다. 1루가 비고 득점권에 주자가 있을 때 강타자를 거르고 다음 타자와 승부합니다.',
+    '모든 구단 감독이 같은 작전 규칙으로 경기를 운영합니다. 작전이 나오면 문자 중계에 \'작전:\' 줄이 남고, 경기 결과 화면에서 작전 반영 횟수를 볼 수 있습니다.'
+  ]},
+  {id:'2026-12-06-game-plan',d:'12월 6일',t:'경기 운영 계획: 감독과 함께 짜는 운영',items:[
+    '선수단 › 전력에 \'경기 운영 계획\'이 생겼습니다. 감독이 지금 쓰는 라인업·타순·포지션, 선발 로테이션, 불펜 역할이 채워진 채로 열리고, 수비(야구장 위 포지션)·공격(타순·대타)·투수(선발·승리조·추격조·마무리) 탭에서 선수 얼굴 카드를 끌어 놓아 감독과 함께 고칩니다. \'자동 배치\'를 누르면 감독 추천으로 다시 채웁니다.',
+    '선수 얼굴 밑 띠를 누르면 그 선수에게 따로 지시합니다. 야수는 포지션·도루(금지·감독 판단·그린라이트)·번트·타석 접근(신중·보통·적극), 투수는 역할·투구 수 한도·등판 조건(상황 무관·접전만)을 고릅니다. 불펜에 패전조·롱릴리프가 생겨 크게 뒤지거나 크게 앞설 때 먼저 나오고, 감독은 화면 아래 막대에서 바로 의견을 말합니다.',
+    '투수 화면은 불펜을 역할별 줄(마무리·셋업·승리조·추격조·패전조)로 보여 주고, 오른쪽 표에서 최근 3일 투구 수와 오늘 등판 가능 여부를 봅니다. 타순 화면에는 체력·컨디션 막대, 예정 상대 선발, 되돌리기·전 경기 불러오기·기본 라인업 복원이 생겼습니다.',
+    '우투수 상대와 좌투수 상대 라인업을 따로 정할 수 있습니다. 낯선 수비 자리는 경고로 알려 줍니다. 선발 투구 수 한도와 \'7회 이후 1~3점 리드: 필승조 A → 필승조 B → 마무리\' 계투 순서도 정합니다.',
+    '규칙에 맞는 계획은 감독이 그대로 따릅니다. 감독이 생각이 다르면 이유와 함께 의견을 말하고 관계가 조금 나빠집니다. 다쳤거나 지친 선수는 그날 감독이 다른 선수로 바꿉니다.',
+    '합의한 계획은 바꿀 때까지 경기에 쓰입니다. 계획이 잘 맞으면 관계가 좋아지고, 실패하거나 자주 바꾸면 나빠지며, 간섭이 잦으면 프런트 개입 기사가 납니다. 부진·부상으로 계획이 무너지면 감독이 수정을 요청합니다.'
+  ]},
+  {id:'2026-12-07-pbp-beats',d:'12월 7일',t:'생생해진 타구 중계',items:[
+    '중계 멘트가 실제 타구 기록을 따라 짧게 이어집니다: 구종과 맞은 질, 수비수 키를 넘겼는지, 펜스 높이, 중계 송구, 슬라이딩까지',
+    '땅볼 백핸드 캐치, 6-4-3 병살, 펜스 앞 캐치·다이빙, 홈런 비거리와 떨어진 곳, 삼진·볼넷 구종도 기록 그대로 전합니다'
+  ]},
+  {id:'2026-12-06-bip-dir',d:'12월 6일',t:'실제 같은 타구 방향',items:[
+    '타구 방향이 타자 성향과 타구 종류에 따라 실제처럼 나뉩니다. 땅볼은 크게 당겨져 우타자는 3루·유격수 쪽, 좌타자는 1·2루수 쪽으로 많이 가고, 뜬공은 가운데와 밀어친 쪽이 늘며, 홈런은 대부분 당겨서 나옵니다.',
+    '문자 중계, 하이라이트, 3D 화면이 같은 타구 각도와 처리 야수를 씁니다. \'3유간을 빠지는 땅볼 안타\', \'우전 안타\'처럼 말한 방향으로 공이 날아갑니다.'
   ]},
   {id:'2026-12-07-opbudget',d:'12월 7일',t:'운영비 내역',items:[
     '재정 › 올해 예산 표 아래 \'운영비 내역\'을 펼치면 운영비가 왜 남고 모자란지 항목별로 볼 수 있습니다. 예산을 정할 때 예상한 금액과 지금 금액, 그 차이를 나란히 보여 주고, 재량 여유·구단주 추가 지원·영입 예산에서 옮긴 돈까지 예산 구성을 한눈에 정리합니다.',
@@ -3236,12 +3303,12 @@ function patchIsNew(x){ const S=patchSeenSet(); return !!S&&!S.has(x.id); }
 function patchMark(){ const v=JSON.stringify(PATCH.map(x=>x.id)); try{ localStorage.setItem(PATCH_KEY,v); }catch(e){} UI.patchSeenMem=v; }
 function patchUnseen(){ const S=patchSeenSet(); return S?PATCH.filter(x=>!S.has(x.id)):PATCH.slice(0,2); }
 /* 업데이트 한 건: 제목·날짜 머리줄, 항목은 문장 앞부분(첫 쉼표·마침표 전)을 굵게 해 훑어보기 쉽게. 오래된 것은 접어 둔다 */
-function pnItem(t){ const m=t.match(/^(.{6,60}?)(\.\s|:\s|,\s)/); return m?`<b>${esc(m[1])}</b>${esc(t.slice(m[1].length))}`:esc(t); }
-function patchBlock(x,fold){ const body=`<ul class="pn-l">${x.items.map(t=>`<li>${pnItem(t)}</li>`).join('')}</ul>`; const head=`<span class="pn-t">${esc(x.t)}</span><span class="pn-d">${esc(x.d)} · ${x.items.length}건</span>`;
+function pnItem(t){ if(t&&typeof t==='object')return `<figure class="pn-fig"><img src="${esc(t.img)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">${t.t?`<figcaption>${esc(t.t)}</figcaption>`:''}</figure>`; /* 12-07 usage pictures: site-only files (build-site guideFiles); the caption stays if the picture is missing */ const m=t.match(/^(.{6,60}?)(\.\s|:\s|,\s)/); return m?`<b>${esc(m[1])}</b>${esc(t.slice(m[1].length))}`:esc(t); }
+function patchBlock(x,fold){ const body=`<ul class="pn-l">${x.items.map(t=>`<li>${pnItem(t)}</li>`).join('')}</ul>`; const head=`<span class="pn-t">${esc(x.t)}</span><span class="pn-d">${esc(x.d)} · ${x.items.filter(t=>typeof t==='string').length}건</span>`;
   return fold?`<details class="pn-i"><summary class="pn-h">${head}</summary>${body}</details>`:`<div class="pn-i"><div class="pn-h">${head}</div>${body}</div>`; }
 /* 공지 창 아래 지난 패치노트(구단주 11-26): 새 글 다음 것부터 전부, 접어서. 514건 본문을 매번 그리지 않도록 펼칠 때 채운다(UI.pnPast=펼친 id) */
 function patchPast(n){ const U=new Set(patchUnseen().map(x=>x.id)), P=PATCH.filter(x=>!U.has(x.id)); if(!P.length)return ''; const op=UI.pnPast||{};
-  return `<details class="pn-past"${UI.pnPastOn?' open':''}><summary class="pn-past-h">지난 패치노트 <span class="small muted">${P.length}건 · 눌러서 펼치기</span></summary>${P.map(x=>`<details class="pn-i pn-old" data-pn="${esc(x.id)}"${op[x.id]?' open':''}><summary class="pn-h"><span class="pn-t">${esc(x.t)}</span><span class="pn-d">${esc(x.d)} · ${x.items.length}건</span></summary>${op[x.id]?pnBody(x):''}</details>`).join('')}</details>`; }
+  return `<details class="pn-past"${UI.pnPastOn?' open':''}><summary class="pn-past-h">지난 패치노트 <span class="small muted">${P.length}건 · 눌러서 펼치기</span></summary>${P.map(x=>`<details class="pn-i pn-old" data-pn="${esc(x.id)}"${op[x.id]?' open':''}><summary class="pn-h"><span class="pn-t">${esc(x.t)}</span><span class="pn-d">${esc(x.d)} · ${x.items.filter(t=>typeof t==='string').length}건</span></summary>${op[x.id]?pnBody(x):''}</details>`).join('')}</details>`; }
 function pnBody(x){ return `<ul class="pn-l">${x.items.map(t=>`<li>${pnItem(t)}</li>`).join('')}</ul>`; }
 document.addEventListener('toggle',e=>{ const d=e.target; if(!d||!d.matches)return; if(d.matches('details.pn-past'))UI.pnPastOn=d.open;
   else if(d.matches('details.pn-old')){ const id=d.dataset.pn, x=PATCH.find(y=>y.id===id); (UI.pnPast=UI.pnPast||{})[id]=d.open; if(d.open&&x&&!d.querySelector('.pn-l'))d.insertAdjacentHTML('beforeend',pnBody(x)); } },true);
@@ -3259,7 +3326,7 @@ const pnYmL=k=>{ const m=/^(\d{4})-(\d{2})$/.exec(k); return m?`${m[1]}년 ${+m[
 const pnDate=x=>{ const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(x.id||''); return m?`${m[1]}.${m[2]}.${m[3]}`:x.d; };
 function pnNewN(){ return PATCH.filter(patchIsNew).length; } /* 마지막으로 확인한 공지보다 새 글 */
 function pnList(){ const q=(UI.pnQ||'').trim(), mo=UI.pnMo||'all'; let L=PATCH.map((x,i)=>({x,i,no:PATCH.length-i}));
-  if(mo!=='all')L=L.filter(r=>pnYm(r.x)===mo); if(q)L=L.filter(r=>(r.x.t+' '+r.x.items.join(' ')).toLowerCase().includes(q.toLowerCase())); return L; }
+  if(mo!=='all')L=L.filter(r=>pnYm(r.x)===mo); if(q)L=L.filter(r=>(r.x.t+' '+r.x.items.map(t=>typeof t==='string'?t:t.t||'').join(' ')).toLowerCase().includes(q.toLowerCase())); return L; }
 function pnView(id){ const i=PATCH.findIndex(x=>x.id===id); if(i<0)return ''; const x=PATCH[i], nw=patchIsNew(x); const prev=PATCH[i+1], next=PATCH[i-1];
   const nav=(r,lab)=>r?`<button class="pnb-nav" data-a="pnOpen" data-v="${esc(r.id)}"><span class="small muted">${lab}</span><span class="pnb-navt">${esc(r.t)}</span></button>`:'';
   return `<article class="pnb-post"><div class="pnb-ph"><button class="btn small" data-a="pnBack">‹ 목록</button><span class="small muted">No.${PATCH.length-i} · ${esc(pnDate(x))}</span></div>
@@ -3269,7 +3336,7 @@ function patchCard(){ if(!PATCH.length)return '';
   if(UI.pnOpen&&PATCH.some(x=>x.id===UI.pnOpen))return `<section class="card pn-card pnb">${pnView(UI.pnOpen)}</section>`;
   const L=pnList(), pages=Math.max(1,Math.ceil(L.length/PN_PER)), pg=Math.min(Math.max(1,UI.pnPg||1),pages), rows=L.slice((pg-1)*PN_PER,pg*PN_PER), nn=pnNewN();
   const months=[]; for(const x of PATCH){ const k=pnYm(x); if(!months.includes(k))months.push(k); }
-  const row=r=>`<button class="pnb-r${patchIsNew(r.x)?' is-new':''}" data-a="pnOpen" data-v="${esc(r.x.id)}"><span class="pnb-no">${r.no}</span><span class="pnb-t" title="${esc(r.x.t)}">${patchIsNew(r.x)?'<em class="pnb-new">NEW</em>':''}${esc(r.x.t)}</span><span class="pnb-d">${esc(pnDate(r.x))}</span><span class="pnb-n">${r.x.items.length}건</span></button>`;
+  const row=r=>`<button class="pnb-r${patchIsNew(r.x)?' is-new':''}" data-a="pnOpen" data-v="${esc(r.x.id)}"><span class="pnb-no">${r.no}</span><span class="pnb-t" title="${esc(r.x.t)}">${patchIsNew(r.x)?'<em class="pnb-new">NEW</em>':''}${esc(r.x.t)}</span><span class="pnb-d">${esc(pnDate(r.x))}</span><span class="pnb-n">${r.x.items.filter(t=>typeof t==='string').length}건</span></button>`;
   const win=[]; const a=Math.max(1,Math.min(pg-2,pages-4)); for(let p=a;p<=Math.min(pages,a+4);p++)win.push(p);
   const pager=pages>1?`<div class="pnb-pg"><button class="btn small" data-a="pnPg" data-v="${pg-1}"${pg<=1?' disabled':''}>‹</button>${win.map(p=>`<button class="btn small${p===pg?' primary':''}" data-a="pnPg" data-v="${p}">${p}</button>`).join('')}<button class="btn small" data-a="pnPg" data-v="${pg+1}"${pg>=pages?' disabled':''}>›</button><span class="small muted">${pg} / ${pages}쪽</span></div>`:'';
   return `<section class="card pn-card pnb"><div class="pnb-top"><h2 class="sec">패치 노트 <small class="muted">${PATCH.length}건${nn?` · 새 글 ${nn}`:''}</small></h2>

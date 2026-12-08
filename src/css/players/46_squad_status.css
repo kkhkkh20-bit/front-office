@@ -1,6 +1,11 @@
 /* Squad status 11-27 (39f_squad_status): 선수단 > 출전 시간 table and the player 상황판 tab */
 .sqp-tools{gap:8px;flex-wrap:wrap;align-items:center}.sqp-tools .seg button{font-size:13px}
 .sqp-t th{padding:4px 6px}
+.sqp-more{float:right;min-width:24px;min-height:24px;padding:0 4px;margin-left:4px}
+#sqp-actions{color:var(--ink);background:var(--panel,#fff);border:1px solid var(--line,#888);border-radius:8px;padding:8px 10px;box-shadow:0 4px 18px #0004}
+#sqp-actions ul{list-style:none;margin:4px 0 8px;padding:0}
+#sqp-actions li{display:flex;align-items:center;gap:4px;margin:2px 0}
+#sqp-actions button{text-align:left}
 .sqp-sort{background:none;border:0;padding:2px 2px;font:inherit;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer;white-space:nowrap}
 .sqp-sort.on{color:var(--ink,inherit)}.sqp-sort:hover{text-decoration:underline}
 .sqp-t td{text-align:center}.sqp-t td:first-child,.sqp-t th:first-child{text-align:left}

@@ -6,7 +6,7 @@ function potChip(rp,p){ if(!rp||rp.ofp==null)return '<span class="ptier q" title
    범위는 내부 20~80 척도에서 값±오차를 잡고(현재 능력 아래로는 내리지 않음) 화면 척도(dv)로 바꾼다. 등급 말은 같은 범위의 양 끝에서 뽑아 범위와 어긋나지 않게 한다 */
 /* 표시용 오차 바닥(코치와 같은 ±3.5): 감독 추정은 엔진 판단(미는 선수 등)에도 쓰이므로 값은 그대로 두고 화면에서만 넓힌다. 어릴수록 더 넓다 */
 function potSdShow(sd,age){ return Math.max(3.5,sd||0)+(age<=21?2:age<=23?1.2:age<=25?.5:0); }
-function potRangeI(mid,sd,cur){ if(mid==null||!isFinite(mid)||sd==null||!isFinite(sd)||sd>=90)return null; let lo=Math.max(20,mid-sd),hi=Math.min(80,mid+sd); if(cur!=null&&isFinite(cur))lo=Math.max(lo,Math.min(cur,mid)); return {lo,hi,mid,sd}; }
+function potRangeI(mid,sd,cur){ if(mid==null||!isFinite(mid)||sd==null||!isFinite(sd)||sd>=90)return null; let lo=Math.max(20,mid-sd),hi=Math.min(80,mid+sd); if(cur!=null&&isFinite(cur)){ lo=Math.max(lo,cur); hi=Math.max(hi,cur); } /* cafe 12-07 (리아네트): a coach whose read is below the player's confirmed ability showed 40~45 for a 46; potential is a ceiling, so the range never goes under the current ability (a read at or under it shows the current value: little growth left) */ return {lo,hi,mid,sd}; }
 function potRangeShow(R,exact){ const a=dv(R.lo),b=dv(R.hi); return {lo:Math.min(a,b),hi:Math.max(a,b),e:dvSd(R.mid,R.sd),mid:dvG(R.mid,false)}; }
 function potEstText(S){ return S.lo>=S.hi?String(S.lo):S.lo+'~'+S.hi; }
 /* 스카우트 말(장래 역할): 범위 양 끝의 역할. 끝이 같으면 하나만, 다르면 '낮은 끝~높은 끝' */
@@ -43,7 +43,7 @@ function storyPub(p){ const S=(p&&p.story)||[]; return p&&p.team===G.user&&!G.un
 function potChipP(p){ try{ return ' '+potChip(rpOwnView(p,scoutReport(p)),p); }catch(e){ return ''; } }
 
 /* 별 그림: 회색 별 5개 위에 금색 별을 비율만큼 덮는다(반 칸) */
-function potStars(st){ if(st==null)return ''; return `<span class="pst" aria-label="별 ${st}개"><i class="pst-fill" aria-hidden="true" style="width:${st*20}%">★★★★★</i>★★★★★</span>`; }
+function potStars(st){ if(st==null)return ''; return `<span class="pst" aria-label="별 ${st}개"><i class="pst-fill" aria-hidden="true" style="width:${st*20}%">★★★★★</i>☆☆☆☆☆</span>`; } /* cafe 12-08 (자동로그인): empty stars are outlined so a phone that recolors text (dark/high-contrast modes) still shows how many are filled */
 /* 현재와 잠재력은 같은 내부 등급표로 비교한다. 화면 환산점수를 다시 별로 바꾸지 않는다. */
 function currentAbilityStars(rp){ const known=rp&&typeof rp.cur==='number'&&isFinite(rp.cur),label=rp&&rp.exact?'현재 능력':'현재 능력 · 스카우트 추정'; return `<span class="current-rating-stars" data-tip="${esc(label+'\n\n'+POT_HELP)}" aria-label="${esc(label)}">${known?potStars(potStarN(rp.cur)):'?'}</span>`; }
 

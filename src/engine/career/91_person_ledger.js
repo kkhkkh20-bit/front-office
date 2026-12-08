@@ -87,3 +87,53 @@ function gmMeritCheck(){ if(G.unemp||G.user==null)return; G.gmMerit=G.gmMerit||{
   G.gmMerit[k]={y:G.year,c:a.c,s:a.s}; const nm=legMeName(); news('리그',`${ASSOC.s}, ${nm} 단장에게 공로상`,`${a.s}시즌 동안 우승 ${a.c}회를 이끈 공로를 기려 ${ASSOC.name}이(가) 공로상을 수여했습니다.`,2,{tid:G.user}); try{ chron('honor',`${nm} 단장 ${ASSOC.s} 공로상`,null,G.user,{source:'merit:'+k}); }catch(e){}
   G.rep=Math.min(100,(G.rep??50)+3); mail(ASSOC.s,`공로상 수여`,`${a.s}시즌 · 우승 ${a.c}회의 공로를 기려 공로상을 드립니다. 단장 명성 상승.`,{kind:'리그',imp:true}); }
 function gmHofDaily(day){ const o=dobj(day); if(o.m===12&&o.d===20){ try{ gmHofYear(); }catch(e){} try{ gmMeritCheck(); }catch(e){} } }
+
+// Retain the season's staff seats independently of the bounded person event log.
+function staffCareerSeats(){
+  const seats=plSeats();
+  for(const t of G.teams){
+    const m=G.mgr?.[t.id];
+    if(m?.interim)seats[t.id+':acting']={key:plKeyMgr(m),role:'감독대행'};
+    for(const c of axOf(t.id))seats[t.id+':ax:'+c.id]={key:plKeyCoach(c),role:'보조 '+(CROLE[c.role]?.l||'코치')};
+  }
+  return Object.entries(seats).filter(([seat])=>!seat.endsWith(':gm')).map(([seat,s])=>({key:s.key,tid:+seat.split(':')[0],role:s.role||plRoleL(seat)}));
+}
+function staffCareerSave(y){
+  if(WORLD_BUILD)return;
+  const years=G.staffCareer=G.staffCareer||{};
+  if(years[y])return;
+  years[y]=staffCareerSeats();
+}
+function staffCareerRows(s,kind){
+  const key=kind==='mgr'?plKeyMgr(s):plKeyCoach(s), rows=new Map();
+  const add=(y,tid,role)=>{
+    if(!Number.isInteger(y)||!team(tid)||!role||role==='단장')return;
+    rows.set(y+':'+tid+':'+role,{y,tid,role});
+  };
+  for(const [y,seats] of Object.entries(G.staffCareer||{}))
+    for(const x of seats)if(x.key===key)add(+y,x.tid,x.role);
+  for(const x of staffCareerSeats())if(x.key===key)add(G.year,x.tid,x.role);
+  const active=new Map();
+  for(const e of G.plog?.p?.[key]||[]){
+    if(e.k!=='start'&&e.k!=='end')continue;
+    const k=e.tid+':'+e.role;
+    if(e.k==='start'){active.set(k,e);continue;}
+    const start=active.get(k);
+    for(let y=start?.y??e.y;y<=e.y;y++)add(y,e.tid,e.role);
+    active.delete(k);
+  }
+  for(const e of active.values()){
+    const held=rows.has(G.year+':'+e.tid+':'+e.role);
+    for(let y=e.y;y<=(held?G.year:e.y);y++)add(y,e.tid,e.role);
+  }
+  if(kind==='mgr')for(const e of G.relMgrTen||[]){
+    if(e.k!==relKeyOf(s,'mgr'))continue;
+    for(let y=dobj(e.a).y;y<=(e.b==null?G.year:dobj(e.b).y);y++)add(y,e.t,'감독');
+  }
+  return [...rows.values()].sort((a,b)=>b.y-a.y||a.tid-b.tid||a.role.localeCompare(b.role)).map(r=>{
+    const h=(G.history||[]).find(h=>h.y===r.y);
+    const order=h?.order||(r.y===G.year&&G.sea?.y===r.y?standingsNow():[]);
+    const i=order.findIndex(o=>o.tid===r.tid);
+    return {...r,record:order[i]||null,rank:i<0?null:i+1,title:h?.champ===r.tid?'우승':h?.runner===r.tid?'준우승':''};
+  });
+}

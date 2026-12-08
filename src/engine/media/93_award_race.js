@@ -7,17 +7,17 @@
 
 /* 시즌 중 후보: 지금까지 치른 팀 경기 수로 규정타석·규정이닝을 비례 적용(시상 자격과 같은 기준) */
 function awRaceRows(y){ const rows=[]; for(const p of Object.values(G.players)){ if(p.arch)continue; const h=seasonTotal(p,y,'1군'); if(!h)continue; rows.push({p,h,w:warOf(h,p)}); }
-  for(const id in (G.arch||{})){ if(G.players[id])continue; const a=G.arch[id], R=(a.rows||[]).filter(r=>r.y===y); if(!R.length)continue; const p=archP(a), h=seasonTotal(p,y,'1군'); if(h)rows.push({p,h,w:sum(R.map(r=>r.war||0))}); } return rows; }
+  for(const id in (G.arch||{})){ if(G.players[id])continue; const a=G.arch[id], R=(a.rows||[]).filter(r=>r.y===y); if(!R.length)continue; const p=archP(a), h=seasonTotal(p,y,'1군'); if(h)rows.push({p,h,w:warOf(h,p)}); } return rows; }
 function awRaceRank(){ const r={}; try{ standingsNow().forEach((x,i)=>{ r[x.tid]=i; }); }catch(e){} return r; }
 function awRaceQual(x,y,tit=awTitleHolders(y)){ if(awTitHas(tit,x.p))return true; const g=tgp(awTeamOf(x.p,x.h,y),y)||0; if(g<=0)return false; const f=g/144;
   return x.p.isP?((x.h.outs||0)>=g*3||(x.h.w||0)>=10*f||(x.h.sv||0)>=30*f||(x.h.hld||0)>=30*f):(x.h.pa||0)>=Math.round(g*3.1); }
-function awRaceScore(x,y,rk){ return awBase(x,rk[awTeamOf(x.p,x.h,y)]??9); }
-function awRaceRow(x,y,rk){ return {id:x.p.id,name:x.p.name,t:awClub(x.p,x.h,y),pos:(()=>{ try{ return posLabel(x.p); }catch(e){ return ''; } })(),line:statLine(x.h,x.p),w:+x.w.toFixed(1),b:+awRaceScore(x,y,rk).toFixed(3)}; }
+function awRaceScore(x){ return awBase(x); }
+function awRaceRow(x,y){ return {id:x.p.id,name:x.p.name,t:awClub(x.p,x.h,y),pos:(()=>{ try{ return posLabel(x.p); }catch(e){ return ''; } })(),line:statLine(x.h,x.p),w:+x.w.toFixed(1),b:+awRaceScore(x).toFixed(3)}; }
 /* 순서: 기록 점수 → WAR → 선수 번호(동점도 늘 같은 순서) */
 const awRaceSort=(a,b)=>b.b-a.b||b.w-a.w||a.id-b.id;
-function awRaceTop(y,kind,n=3){ const rk=awRaceRank(), R=awRaceRows(y), tit=kind==='roy'?null:awTitleHolders(y);
+function awRaceTop(y,kind,n=3){ const R=awRaceRows(y), tit=kind==='roy'?null:awTitleHolders(y);
   const L=kind==='roy'?awMvpPool(R,y,()=>true).filter(x=>awRookieOK(x,y)&&((x.h.pa||0)>=30||(x.h.outs||0)>=45)):awMvpPool(R,y,x=>awRaceQual(x,y,tit)); /* two-way: both sides (review 12-05h; rookies too, review 12-06t) */
-  return L.map(x=>awRaceRow(x,y,rk)).sort(awRaceSort).slice(0,n); }
+  return L.map(x=>awRaceRow(x,y)).sort(awRaceSort).slice(0,n); }
 function awRaceLine(c,i){ return `${i+1}. ${awN(c)}(${tshort(c.t)}${c.pos?' · '+c.pos:''}) ${c.line}`; }
 function awRaceNote(y,k,top){ const H=(G.awRace=G.awRace||{}), L=(H[y]=H[y]||[]); L.push({d:G.day,k,ids:top.map(c=>c.id)}); if(L.length>40)L.splice(0,L.length-40); const ys=Object.keys(H).map(Number).sort((a,b)=>a-b); while(ys.length>5)delete H[ys.shift()]; }
 function awRaceNews(weekly){ if(period()!=='season'||!G.sea||G.sea.y!==G.year)return; const y=G.year, o=dobj(G.day);
@@ -25,7 +25,7 @@ function awRaceNews(weekly){ if(period()!=='season'||!G.sea||G.sea.y!==G.year)re
   const head=weekly?`${o.m}월 ${Math.floor((o.d-1)/7)+1}주 MVP 레이스`:`${o.m}월 MVP 레이스`;
   const lead=gap<.4?`${awN(top[0])}·${awN(top[1])} 접전`:`${awN(top[0])} 선두`;
   const mine=top.filter(c=>c.t===G.user&&!G.unemp);
-  withRng(y*7919+G.day*13+1,()=>news('분석',`${head}: ${lead}`,`${top.map(awRaceLine).join('\n')}\n\nWAR에 홈런·타점·승리·세이브 같은 눈에 띄는 기록과 팀 순위(3위 이내)를 더한 기자단 기준 점수로 줄 세웠습니다. 실제 투표는 시즌이 끝난 뒤 기자 125명이 합니다.`,mine.length?1:0,{ref:top[0].id,act:{l:'레이스 보기',a:'awOpen',v:String(y)}}));
+  withRng(y*7919+G.day*13+1,()=>news('분석',`${head}: ${lead}`,`${top.map(awRaceLine).join('\n')}\n\nWAR에 홈런·타점·승리·세이브 같은 눈에 띄는 기록을 더한 기자단 기준 점수로 줄 세웠습니다. 실제 투표는 시즌이 끝난 뒤 기자 125명이 합니다.`,mine.length?1:0,{ref:top[0].id,act:{l:'레이스 보기',a:'awOpen',v:String(y)}}));
   awRaceNote(y,'mvp',top);
   if(weekly)return;
   const R=awRaceTop(y,'roy'); if(R.length<2)return;
@@ -41,10 +41,10 @@ function awPredGG(A){ const o={}; for(const k of GG_PK){ const C=A.cand.gg&&A.ca
 function awPredict(k,y){ const A=G.awards&&G.awards[y]; if(!A||!A.pend||!A.pend[k]||!A.cand)return null; const P=A.pred=A.pred||{}; if(P[k])return P[k];
   const nm=id=>{ const L=[...(A.cand.mvp||[]),...(A.cand.roy||[]),...Object.values(A.cand.gg||{}).flat()]; const c=L.find(c=>c.id===id); return c?`${awN(c)}(${tshort(c.t)})`:'-'; };
   if(k==='mvp'){ const p=P.mvp={...awPredMvp(A),d:G.day}; if(p.mvp==null&&p.roy==null)return p;
-    withRng(y*1009+41,()=>news('분석',`${y} MVP·신인왕 예상: ${p.mvp!=null?nm(p.mvp).replace(/\(.*$/,''):'-'} 유력`,`내일 ${ASSOC.s} 시상식을 앞둔 기록 점수 예상입니다.\nMVP: ${nm(p.mvp)}\n신인왕: ${nm(p.roy)}\n\nWAR와 눈에 띄는 기록, 팀 순위로 본 기자단 기준 점수 1위입니다. 실제 투표에는 기자 표심의 흔들림이 섞여 결과가 다를 수 있습니다.`,0,{act:{l:'후보 보기',a:'awOpen',v:String(y)}}));
+    withRng(y*1009+41,()=>news('분석',`${y} MVP·신인왕 예상: ${p.mvp!=null?nm(p.mvp).replace(/\(.*$/,''):'-'} 유력`,`내일 ${ASSOC.s} 시상식을 앞둔 기록 점수 예상입니다.\nMVP: ${nm(p.mvp)}\n신인왕: ${nm(p.roy)}\n\nWAR와 눈에 띄는 기록을 합산한 기자단 기준 점수 1위입니다.`,0,{act:{l:'후보 보기',a:'awOpen',v:String(y)}}));
     return p; }
   const g=awPredGG(A), p=P.gg={g,d:G.day};
-  withRng(y*1009+43,()=>news('분석',`${y} 골든글러브 예상: 포지션별 유력 수상자`,`${GG_PK.filter(x=>g[x]!=null).map(x=>`${ggPosName(x)}: ${(Array.isArray(g[x])?g[x]:[g[x]]).map(nm).join(', ')}`).join('\n')}\n\n투표 기준과 같은 점수(WAR, 주요 기록, 200안타·20승 같은 이정표, 팀 성적)로 계산한 예상입니다. 기자 288명의 실제 득표와 다를 수 있습니다.`,0,{act:{l:'후보 보기',a:'awOpen',v:String(y)}}));
+  withRng(y*1009+43,()=>news('분석',`${y} 골든글러브 예상: 포지션별 유력 수상자`,`${GG_PK.filter(x=>g[x]!=null).map(x=>`${ggPosName(x)}: ${(Array.isArray(g[x])?g[x]:[g[x]]).map(nm).join(', ')}`).join('\n')}\n\n투표 기준과 같은 점수(WAR, 주요 기록, 200안타·20승 같은 이정표)로 계산한 예상입니다. 기자 288명의 실제 득표와 다를 수 있습니다.`,0,{act:{l:'후보 보기',a:'awOpen',v:String(y)}}));
   return p; }
 /* 예상 대비 결과: [맞힌 수, 전체 수, 놓친 부문 글] */
 function awPredHit(A,k){ const P=A&&A.pred&&A.pred[k]; if(!P)return null;

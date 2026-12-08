@@ -64,7 +64,7 @@ function mgPA(MG,X){ const off=MG.sd===X.bs, def=MG.sd===X.fs; MG.cur=null; if(!
   const d=mgAsk(MG,info,()=>mgSnap(MG,X)); if(!d)return null;
   if(d.so&&typeof d.so==='object')for(const k of ['pc','sub','run'])if(d.so[k]==='a'||d.so[k]==='m')MG.so[k]=d.so[k];
   const P={}; MG.cur=P;
-  if(def){ if(d.al!==undefined)X.fs.align=mgAlign(d.al); if(d.hold!=null)MG.hold=d.hold?1:0; if(d.ap!==undefined)MG.ap=d.ap==='k'||d.ap==='c'?d.ap:null;
+  if(def){ if(d.al!==undefined){ X.fs.align=mgAlign(d.al); X.fs.alU=X.fs.align?1:0; if(!X.fs.alU)X.fs.align=X.fs.al0??null; } /* 12-06g2: the user's own alignment; none = the situational one (06_game tacAlign) */ if(d.hold!=null)MG.hold=d.hold?1:0; if(d.ap!==undefined)MG.ap=d.ap==='k'||d.ap==='c'?d.ap:null;
     if(d.mv)mgVisit(MG,X); if(d.wu)mgWarm(MG,X,d.wu); if(d.pc)mgPitch(MG,X,d.pc); if(d.ds)mgDefSub(MG,X,d.ds);
     if(d.ibb)P.ibb=1; else if(d.pa2)P.pa2=1;
     if(d.pko&&mgPickoff(MG,X)==='c'){ MG.cur=null; return 'c'; } }

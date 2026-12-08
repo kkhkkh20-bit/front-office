@@ -122,7 +122,7 @@ function flPlayDay(d){ if(!flLive()||!flOpenOn(d))return; const F=flInit(); if(F
       const g=simGame(d,h,a,false,{sides:{h:sh,a:sa},pitchRecords:false,farm:true});applyFarm(d,g);flRecord(F,d,h,a,g,D.r);
       if(sh.nextRot!=null)F.rot[h]=sh.nextRot;if(sa.nextRot!=null)F.rot[a]=sa.nextRot;D.done[key]='played';committed=true;n++;
     }catch(e){if(back)back();(G.flErr=(G.flErr||[]).slice(-9)).push(String(e&&e.message).slice(0,80));}
-    finally{for(const id of FL_TMP)delete G.players[id];FL_TMP=[];if(!committed)G.nextId=nid;}}
+    finally{for(const id of FL_TMP)delete G.players[id]; apDirty();FL_TMP=[];if(!committed)G.nextId=nid;}}
   if(D.P.every(([h,a])=>D.done[h+':'+a]))F.playedDays[d]=1;return n; }
 /* 순위: 리그별 승률(무승부 제외) */
 function flStand(div){ const F=G.fl; if(!F)return []; return (F.div[div]||[]).map(t=>({...(F.rec[t]||{w:0,l:0,d:0,rs:0,ra:0}),t})).map(r=>({...r,pct:r.w+r.l?r.w/(r.w+r.l):0})).sort((a,b)=>b.pct-a.pct||(b.rs-b.ra)-(a.rs-a.ra)); }

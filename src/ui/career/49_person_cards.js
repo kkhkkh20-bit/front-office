@@ -137,3 +137,10 @@ function relLikesBox(key,H,empty){ if(!key||typeof relLikes!=='function')return 
 /* our GM profile: who favours / dislikes us (the graph is symmetric) */
 function relMeCard(){ return csec('나를 보는 사람들',relLikesBox('me',['나를 좋아하는 인물','나를 싫어하는 인물'],'<p class="small muted">아직 단장님을 특별히 좋아하거나 싫어하는 사람이 없습니다.</p>')); }
 function relLikesCard(k){ try{ return relLikesBox(relCardKey(k)); }catch(e){ return ''; } }
+
+function staffCareerBlock(s,kind){
+  const rows=staffCareerRows(s,kind);
+  const key=kind==='mgr'?plKeyMgr(s):plKeyCoach(s);
+  const playing=key?.startsWith('pl:')?personTimeline(key).filter(x=>x.k==='play'): [];
+  return `<section class="card"><h3>지도자 경력</h3>${playing.map(x=>`<p class="small">${esc(x.t)}</p>`).join('')}${rows.length?`<div class="tw"><table class="rt"><thead><tr><th>시즌</th><th>구단</th><th>보직</th><th>승·패·무</th><th>정규 순위</th><th>타이틀</th></tr></thead><tbody>${rows.map(x=>`<tr><td>${x.y}</td><td>${esc(tshort(x.tid,x.y))}</td><td>${esc(x.role)}</td><td>${x.record?x.record.w+'·'+x.record.l+'·'+(x.record.t||0):'기록 없음'}</td><td>${x.rank==null?'기록 없음':x.rank+'위'}</td><td>${x.title||'–'}</td></tr>`).join('')}</tbody></table></div>`:''}<p class="small muted">${rows.length?'이전 미기록 시즌은 기록 없음':'기록 없음'}</p></section>`;
+}

@@ -21,15 +21,27 @@ function edrLog(kind,txt,g){ g=g||G; const L=g.editLog=Array.isArray(g.editLog)?
 function edrCommit(kind,txt,taint){ if(taint)markEdited(kind); edrLog(taint?kind:'cosm',txt); G.mvN=(G.mvN||0)+1; }
 const edrR1=x=>Math.round(x*10)/10;
 const edrNum=v=>{ if(v===''||v==null)return NaN; const x=+v; return Number.isFinite(x)?x:NaN; };
+const EDR_CT=/^(연봉|남은 계약|다년 계약|구단 옵션|옵트아웃|등록 연수|재계약 연차|계약 마지막)/;
+/* foreign deal: first season the editor can set as the last one (this contract season, or the next season already agreed) and the current last season */
+const edrFBase=p=>Math.max(sponSeason(),p.fCtY||0,p.fy||0);
+const edrFEnd=p=>Math.max(edrFBase(p),p.fMulti||0);
+/* rule check after a contract edit (owner 12-08): the editor may override the caps but says so. Foreign: 3-player total vs fYBCap (re-sign years included); Asia quota: its re-sign cap; domestic: salary cap */
+function edrCapWarn(p){ const W=[]; if(!p||p.team==null)return W; const tid=p.team;
+  try{ if(p.foreign==='용병'){ const f=fYBInfo(tid,foreignOf(tid),sponSeason()); if(f.over>0)W.push(`외국인 선수 연봉 총액이 한도 ${money(f.cap)}(재계약 연차 가산 포함)를 ${money(f.over)} 넘습니다. 규정상 재계약·영입이 막힐 수 있습니다.`); }
+    else if(p.foreign==='아시아'){ const c=asiaReCap(p); if(fCommit(p)>c)W.push(`아시아쿼터 연봉 상한 ${money(c)}을(를) 넘습니다.`); }
+    else { const ci=capInfo(tid); if(ci.over>0)W.push(`구단 연봉 총액이 샐러리캡 ${money(ci.cap)}을(를) ${money(ci.over)} 넘습니다. 규정 위반 제재(구단주 신뢰 하락 등)를 받을 수 있습니다.`); } }catch(e){}
+  return W; }
 const edrRun=(id,fn)=>withRng(rngHash('edr',G.year,G.day,id,G.mvN||0),fn);
 
-/* P: {name, age, th, bt, pos, subs:[pos], r:{key:v}, pot, mor, injClear, sal, yrs}. Values in internal units (ratings 20-80). Returns {err, n, txt} */
+/* P: {name, age, th, bt, pos, subs:[pos], r:{key:v}, pot, mor, injClear, sal, yrs, multi, copt, poutOff, svc, rsy, fEnd}. Values in internal units (ratings 20-80). Returns {err, n, txt, warn:[rule warnings after a contract edit]} */
 function edrPlayer(id,P){ const why=edrWhy(); if(why)return {err:why,n:0,txt:''}; const p=G.players&&G.players[id]; if(!p)return {err:'선수를 찾을 수 없습니다.',n:0,txt:''}; P=P||{};
   const ch=[], cos=[], A=[]; const bad=m=>({err:m,n:0,txt:''});
   /* validate everything first */
   if(P.name!=null&&String(P.name).trim()!==p.name){ const e=typeof cosmNameErr==='function'?cosmNameErr(P.name):''; if(e)return bad(e); const nm=String(P.name).trim(); A.push(()=>{ const old=p.name; const e2=setPlayerName(p.id,nm); if(!e2)cos.push(`이름 ${old}→${p.name}`); }); }
   if(P.r&&typeof P.r==='object')for(const k in P.r){ if(!p.r||!(k in p.r))return bad('이 선수에게 없는 능력치입니다.'); const x=edrNum(P.r[k]); if(isNaN(x))return bad('능력치에 숫자를 넣어 주세요.'); const v=clamp(edrR1(x),20,80); if(v!==p.r[k]){ const o=p.r[k]; A.push(()=>{ p.r[k]=v; ch.push(`${EDR_RL[k]||k} ${o}→${v}`); }); } }
   if(P.pot!=null){ const x=edrNum(P.pot); if(isNaN(x))return bad('잠재력에 숫자를 넣어 주세요.'); const v=clamp(edrR1(x),20,80); if(Math.abs(v-(p.pot||0))>=.05){ const o=p.pot; A.push(()=>{ p.pot=v; if(p.potB!=null&&p.potB>v)p.potB=v; ch.push(`잠재력 ${edrR1(o||0)}→${v}`); }); } }
+  if(P.twr&&typeof P.twr==='object'){ const T=p.tw&&p.tw.r; if(!T)return bad('투타겸업 선수가 아닙니다.'); for(const k in P.twr){ if(!(k in T))return bad('이 선수에게 없는 능력치입니다.'); const x=edrNum(P.twr[k]); if(isNaN(x))return bad('능력치에 숫자를 넣어 주세요.'); const v=clamp(edrR1(x),20,80); if(v!==T[k]){ const o=T[k]; A.push(()=>{ T[k]=v; ch.push(`${p.isP?'타자':'투수'} ${EDR_RL[k]||k} ${o}→${v}`); }); } } } /* cafe 12-07: the other side of a two-way player */
+  if(P.twpot!=null){ const W=p.tw; if(!W||!W.r)return bad('투타겸업 선수가 아닙니다.'); const x=edrNum(P.twpot); if(isNaN(x))return bad('잠재력에 숫자를 넣어 주세요.'); const v=clamp(edrR1(x),20,80); if(Math.abs(v-(W.pot||0))>=.05){ const o=W.pot; A.push(()=>{ W.pot=v; if(W.potB!=null&&W.potB>v)W.potB=v; ch.push(`${p.isP?'타자':'투수'} 잠재력 ${edrR1(o||0)}→${v}`); }); } }
   if(P.age!=null){ const x=edrNum(P.age); if(isNaN(x))return bad('나이에 숫자를 넣어 주세요.'); const v=clamp(Math.round(x),16,45); if(v!==p.age){ const o=p.age; A.push(()=>{ p.age=v; ch.push(`나이 ${o}→${v}`); }); } }
   if(P.th!=null&&P.th!==p.th){ if(!EDR_TH.includes(P.th))return bad('던지는 손은 우·좌 중 하나입니다.'); const o=p.th; A.push(()=>{ p.th=P.th; ch.push(`투 ${o}→${P.th}`); }); }
   if(P.bt!=null&&P.bt!==p.bt){ if(!EDR_BT.includes(P.bt))return bad('치는 손은 우·좌·양 중 하나입니다.'); const o=p.bt; A.push(()=>{ p.bt=P.bt; ch.push(`타 ${o}→${P.bt}`); }); }
@@ -40,35 +52,61 @@ function edrPlayer(id,P){ const why=edrWhy(); if(why)return {err:why,n:0,txt:''}
       for(const k of POS_F){ if(k===p.pos)continue; const on=want.includes(k); if(on&&!((E[k]||0)>=50))E[k]=75; else if(!on&&(E[k]||0)>=50)E[k]=30; } ch.push(`가능 포지션 ${want.map(k=>POSK[k]||k).join('·')||'없음'}`); }); }
   if(P.mor!=null){ const x=edrNum(P.mor); if(isNaN(x))return bad('사기에 숫자를 넣어 주세요.'); const v=clamp(Math.round(x),0,100); if(v!==Math.round(p.mor??50)){ const o=p.mor; A.push(()=>{ p.mor=v; ch.push(`사기 ${Math.round(o??50)}→${v}`); }); } }
   if(P.injClear&&(p.injOut||0)>0){ A.push(()=>{ const nm=typeof injNow==='function'?injNow(p):'부상'; injSetRemaining(p,0); p.injOut=0; delete p.injK; ch.push(`부상 회복(${nm})`); }); }
-  if(P.sal!=null){ if(p.team==null)return bad('소속 구단이 없는 선수는 연봉을 고칠 수 없습니다.'); if(p.foreign)return bad('외국인 선수 계약은 아직 고칠 수 없습니다.'); const x=edrNum(P.sal); if(isNaN(x))return bad('연봉에 숫자를 넣어 주세요.');
+  /* phase 2 (owner 12-08): contracts. Salary for domestic and foreign players; the editor may break the salary cap / foreign caps (rules), the result carries a warning (edrCapWarn) */
+  if(P.sal!=null){ if(p.team==null)return bad('소속 구단이 없는 선수는 연봉을 고칠 수 없습니다.'); const x=edrNum(P.sal); if(isNaN(x))return bad('연봉에 숫자를 넣어 주세요.');
     const v=clamp(Math.round(x),MIN_SAL,EDR_SAL_MAX); if(v!==p.sal){ const o=p.sal; A.push(()=>{ p.sal=v; ch.push(`연봉 ${money(o||0)}→${money(v)}`); }); } }
-  if(P.yrs!=null){ const x=edrNum(P.yrs); if(isNaN(x))return bad('계약 기간에 숫자를 넣어 주세요.'); const v=Math.round(x);
-    if(v!==(p.yrs||0)){ if(p.team==null||p.foreign||!p.faC)return bad('남은 계약 기간은 다년(FA) 계약 선수만 고칠 수 있습니다.'); const w=clamp(v,1,8), o=p.yrs||0; if(w!==o)A.push(()=>{ p.yrs=w; p.cyrs=Math.max(p.cyrs||0,w); ch.push(`남은 계약 ${o}년→${w}년`); }); } }
+  /* domestic multi-year flag (faC): on = extension-style deal (faC+ext, like 13_roster's pre-FA multi-year), off = back to a one-year reserve contract (yrs 1, club option/opt-out dropped) */
+  const fc0=!!p.faC, fc1=P.multi!=null?!!P.multi:fc0;
+  if(P.multi!=null&&fc1!==fc0&&(p.team==null||p.foreign))return bad('다년 계약은 소속 구단이 있는 국내 선수만 바꿀 수 있습니다.');
+  { let w=null; if(P.yrs!=null){ const x=edrNum(P.yrs); if(isNaN(x))return bad('계약 기간에 숫자를 넣어 주세요.'); w=Math.round(x); }
+    if(fc1&&!fc0){ const n=clamp(w??2,2,8), o=p.yrs||0; A.push(()=>{ p.faC=true; p.ext=true; p.yrs=n; p.cyrs=n; ch.push(`다년 계약 전환(남은 계약 ${o}년→${n}년)`); }); }
+    else if(!fc1&&fc0){ A.push(()=>{ p.faC=false; p.ext=false; p.yrs=1; delete p.cyrs; delete p.cOpt; delete p.pOut; ch.push('다년 계약 해제(1년 연봉 계약)'); }); }
+    else if(w!=null&&w!==(p.yrs||0)){ if(p.team==null||p.foreign||!p.faC)return bad('남은 계약 기간은 다년(FA) 계약 선수만 고칠 수 있습니다.'); const v=clamp(w,1,8), o=p.yrs||0; if(v!==o)A.push(()=>{ p.yrs=v; p.cyrs=Math.max(p.cyrs||0,v); ch.push(`남은 계약 ${o}년→${v}년`); }); } }
+  /* club option (61_contract_terms p.cOpt {y,a,at}): years 0 (none) to 3 at the (edited) salary, decided after the last guaranteed season */
+  if(P.copt!=null){ const x=edrNum(P.copt); if(isNaN(x))return bad('구단 옵션 연수에 숫자를 넣어 주세요.'); const v=clamp(Math.round(x),0,3), cur=p.cOpt&&!p.cOpt.used?p.cOpt.y:0;
+    if(v!==cur){ if(v>0&&(p.team==null||p.foreign||!fc1))return bad('구단 옵션은 다년 계약 중인 국내 선수에게만 넣을 수 있습니다.'); if(v>0&&p.ctT!=null&&p.ctT!==p.team)return bad('지금 구단과 맺은 계약이 아니라 구단 옵션을 넣을 수 없습니다.');
+      A.push(()=>{ if(!v){ delete p.cOpt; ch.push('구단 옵션 삭제'); return; } if(p.ctT==null)p.ctT=p.team; p.cOpt={y:v,a:p.sal,at:ctSeason()+Math.max(1,p.yrs||1)-1}; ch.push(`구단 옵션 ${v}년(연 ${money(p.sal)})`); }); } }
+  if(P.poutOff&&p.pOut&&!p.pOut.used)A.push(()=>{ delete p.pOut; ch.push('옵트아웃 조항 삭제'); });
+  /* FA service years (p.svc, 등록 연수): domestic only. FA grade is decided when a player files (faGradeOf), so it is not a stored field to edit */
+  if(P.svc!=null){ if(p.foreign)return bad('외국인 선수는 FA 등록 연수가 없습니다.'); const x=edrNum(P.svc); if(isNaN(x))return bad('등록 연수에 숫자를 넣어 주세요.'); const v=clamp(Math.round(x),0,20); if(v!==(p.svc||0)){ const o=p.svc||0; A.push(()=>{ p.svc=v; ch.push(`등록 연수 ${o}년→${v}년`); }); } }
+  /* foreign: re-sign years with the club (p.rsy: +10만 달러 cap each, 01_rules fYBCap) and the last season of the deal (p.fMulti: no re-sign talk until then) */
+  if(P.rsy!=null){ if(!p.foreign||p.team==null)return bad('재계약 연차는 구단에 있는 외국인 선수만 고칠 수 있습니다.'); const x=edrNum(P.rsy); if(isNaN(x))return bad('재계약 연차에 숫자를 넣어 주세요.'); const v=clamp(Math.round(x),0,20); if(v!==(p.rsy||0)){ const o=p.rsy||0; A.push(()=>{ p.rsy=v; ch.push(`재계약 연차 ${o}년→${v}년`); }); } }
+  if(P.fEnd!=null){ if(!p.foreign||p.team==null)return bad('계약 마지막 시즌은 구단에 있는 외국인 선수만 고칠 수 있습니다.'); const x=edrNum(P.fEnd); if(isNaN(x))return bad('계약 마지막 시즌에 숫자를 넣어 주세요.'); const b=edrFBase(p), v=clamp(Math.round(x),b,b+2), o=edrFEnd(p);
+    if(v!==o)A.push(()=>{ if(v>b)p.fMulti=v; else delete p.fMulti; ch.push(`계약 마지막 시즌 ${o}→${v}`); }); }
   if(!A.length)return {err:'',n:0,txt:''};
   edrRun(id,()=>{ for(const f of A)f(); if(ch.length&&p.gy&&p.gy.y===G.year)p.gy={y:G.year,o:Math.floor(growProj(p)*100+1e-6)/100}; }); /* growth-cap base follows the edit */
-  const kind=ch.some(t=>/^(연봉|남은 계약)/.test(t))&&!ch.some(t=>!/^(연봉|남은 계약)/.test(t))?'contract':ch.some(t=>/^(컨택|파워|선구안|주력|수비|체력|구위|제구|스태미나|잠재력)/.test(t))?'rating':'player';
+  const kind=ch.some(t=>EDR_CT.test(t))&&!ch.some(t=>!EDR_CT.test(t))?'contract':ch.some(t=>/^(컨택|파워|선구안|주력|수비|체력|구위|제구|스태미나|잠재력)/.test(t))?'rating':'player';
   const txt=`${p.name}(${p.team!=null?tnick(p.team):'소속 없음'}): ${[...cos,...ch].join(', ')}`;
   if(ch.length)edrCommit(kind,txt,true); else if(cos.length)edrCommit('cosm',txt,false);
-  return {err:'',n:ch.length+cos.length,txt}; }
+  return {err:'',n:ch.length+cos.length,txt,warn:ch.some(t=>EDR_CT.test(t))?edrCapWarn(p):[]}; }
 
 /* Team grid: rows [{id, r:{k:v}, pot}] in one go; validates all rows first. Returns {err, n} */
 function edrGrid(rows){ const why=edrWhy(); if(why)return {err:why,n:0}; if(!Array.isArray(rows))return {err:'바꿀 선수가 없습니다.',n:0};
   for(const x of rows){ const p=G.players[x&&x.id]; if(!p)return {err:'선수를 찾을 수 없습니다.',n:0}; for(const k in (x.r||{})){ if(!p.r||!(k in p.r)||isNaN(edrNum(x.r[k])))return {err:`${p.name}: 능력치 값을 확인해 주세요.`,n:0}; } if(x.pot!=null&&isNaN(edrNum(x.pot)))return {err:`${p.name}: 잠재력 값을 확인해 주세요.`,n:0}; }
   let n=0; for(const x of rows){ const r=edrPlayer(x.id,{r:x.r,pot:x.pot}); if(r.err)return {err:r.err,n}; if(r.n)n++; } return {err:'',n}; }
 
-/* Club: {nick, disp, abbr, c1, c2, c3, cash, sign (영입 예산 남은 금액 목표), ops (운영비 남은 금액 목표)}. Names/colours = cosmetic paths. */
+/* Club: {nick, disp, abbr, c1, c2, c3, cash, sign (영입 예산 남은 금액 목표), pay (연봉 예산 남은 금액 목표), ops (운영비 남은 금액 목표), trust (구단주 신뢰 0-100), sup (모기업 지원 수준 %, 08_season_events ownership support), price (티켓 가격 단계 0-3, 37_stadium PRICE)}.
+   Names/colours = cosmetic paths. Budgets move the year's record by grants (b3 gS/gP/gO: 19d b3Allow). The user's own ticket price is a normal in-game choice (stadPrice): logged, no edited flag; another club's price taints. */
 function edrTeam(tid,P){ const why=edrWhy(); if(why)return {err:why,n:0,txt:''}; const t=G.teams&&G.teams[tid]; if(!t)return {err:'구단을 찾을 수 없습니다.',n:0,txt:''}; P=P||{}; const bad=m=>({err:m,n:0,txt:''});
   const ch=[], cos=[];
   const nm={}; for(const k of ['nick','disp','abbr'])if(P[k]!=null&&String(P[k]).trim()!==String((k==='nick'?t.nick:t[k])||''))nm[k]=String(P[k]);
   const col={}; const P0=tpal(t); for(const [k,i] of [['c1',0],['c2',1],['c3',2]])if(P[k]!=null&&String(P[k]).toLowerCase()!==String((t.logo&&t.logo[k])||P0[i]).toLowerCase())col[k]=String(P[k]);
   let cash=null; if(P.cash!=null){ const x=edrNum(P.cash); if(isNaN(x))return bad('자금에 숫자를 넣어 주세요.'); const v=clamp(Math.round(x),-EDR_CASH_MAX,EDR_CASH_MAX); if(v!==Math.round(t.cash||0))cash=v; }
-  const b3=(P.sign!=null||P.ops!=null)&&typeof b3Of==='function'?b3Of(tid):null; let dS=0,dO=0;
+  const b3=(P.sign!=null||P.ops!=null||P.pay!=null)&&typeof b3Of==='function'?b3Of(tid):null; let dS=0,dO=0,dP=0;
   if(P.sign!=null){ const x=edrNum(P.sign); if(isNaN(x))return bad('영입 예산에 숫자를 넣어 주세요.'); if(!b3)return bad('올해 예산이 아직 없습니다.'); dS=clamp(Math.round(x),-EDR_CASH_MAX,EDR_CASH_MAX)-b3Left(tid,'s'); }
   if(P.ops!=null){ const x=edrNum(P.ops); if(isNaN(x))return bad('운영비에 숫자를 넣어 주세요.'); if(!b3)return bad('올해 예산이 아직 없습니다.'); dO=clamp(Math.round(x),-EDR_CASH_MAX,EDR_CASH_MAX)-b3Left(tid,'o'); }
+  if(P.pay!=null){ const x=edrNum(P.pay); if(isNaN(x))return bad('연봉 예산에 숫자를 넣어 주세요.'); if(!b3)return bad('올해 예산이 아직 없습니다.'); dP=clamp(Math.round(x),-EDR_CASH_MAX,EDR_CASH_MAX)-b3Left(tid,'p'); }
+  let trust=null; if(P.trust!=null){ const x=edrNum(P.trust); if(isNaN(x))return bad('구단주 신뢰에 숫자를 넣어 주세요.'); const v=clamp(Math.round(x),0,100); if(v!==Math.round(t.trust??50))trust=v; }
+  let sup=null; if(P.sup!=null){ const x=edrNum(P.sup); if(isNaN(x))return bad('모기업 지원 수준에 숫자를 넣어 주세요.'); if(t.indie)return bad('독립 구단은 모기업 지원이 없습니다.');
+    const v=clamp(Math.round(x),0,150); if(v!==ownershipSupportPct(t,sponSeason()))sup=v; }
+  let price=null; if(P.price!=null){ const x=edrNum(P.price); if(isNaN(x)||!PRICE[Math.round(x)])return bad('티켓 가격을 다시 골라 주세요.'); const v=Math.round(x); if(v!==(t.stad?t.stad.price:stadOf(tid).price))price=v; }
   if(Object.keys(nm).length){ const e=applyTeamNames([{id:tid,city:t.city,nick:nm.nick??t.nick,...('disp' in nm?{disp:nm.disp}:{}),...('abbr' in nm?{abbr:nm.abbr}:{})}]); if(e)return bad(e); cos.push('이름 '+tfull(t)); }
   if(Object.keys(col).length){ const e=setTeamLogo(tid,col); if(e)return bad(e); cos.push('구단 색'); }
   edrRun('t'+tid,()=>{ if(cash!=null){ const o=t.cash||0; t.cash=cash; ch.push(`자금 ${money(o)}→${money(cash)}`); }
-    if(dS){ b3.gS=Math.round((b3.gS||0)+dS); ch.push(`영입 예산 ${dS>0?'+':''}${money(dS)}`); } if(dO){ b3.gO=Math.round((b3.gO||0)+dO); ch.push(`운영비 ${dO>0?'+':''}${money(dO)}`); } });
+    if(dS){ b3.gS=Math.round((b3.gS||0)+dS); ch.push(`영입 예산 ${dS>0?'+':''}${money(dS)}`); } if(dP){ b3.gP=Math.round((b3.gP||0)+dP); ch.push(`연봉 예산 ${dP>0?'+':''}${money(dP)}`); } if(dO){ b3.gO=Math.round((b3.gO||0)+dO); ch.push(`운영비 ${dO>0?'+':''}${money(dO)}`); }
+    if(trust!=null){ const o=Math.round(t.trust??50); t.trust=trust; ch.push(`구단주 신뢰 ${o}→${trust}`); }
+    if(sup!=null){ const o=ownershipSupportPct(t,sponSeason()); if(!(G.ownership&&G.ownership.clubs&&G.ownership.clubs[tid]))ownershipInit(); /* the ownership record starts with the first annual review; an edit before it opens the record (same init, idempotent) */ ownershipSetSupport(tid,sup,sponSeason()); ch.push(`모기업 지원 수준 ${o}%→${sup}%`); }
+    if(price!=null){ const S=stadOf(tid), o=S.price; S.price=price; (tid===G.user&&!G.unemp?cos:ch).push(`티켓 가격 ${(PRICE[o]||{}).l||o}→${PRICE[price].l}`); } });
   if(!ch.length&&!cos.length)return {err:'',n:0,txt:''};
   const txt=`${tfull(t)}: ${[...cos,...ch].join(', ')}`; if(ch.length)edrCommit('funds',txt,true); else edrCommit('cosm',txt,false); return {err:'',n:ch.length+cos.length,txt}; }
 

@@ -32,6 +32,13 @@ function faGradeOf(p,all,snap){ if(p.age>=35)return 'C'; const n=faPriorN(p); if
   const gs=q=>avgSal3(q); const S=q=>(snap&&snap.get(q.id))||q; /* snap: 스토브리그 시작 때 상태(먼저 선언한 동료도 원래 구단에 있는 것으로 센다) */
   const D=all.filter(q=>{ const z=S(q); return !q.foreign&&(q.id===p.id||!(z.faC&&!z.ext)&&!(z.ext&&z.faC&&(z.gradeYrs??z.yrs??0)>1)); }); const v=gs(p); const myT=S(p).team; const lg=D.filter(q=>gs(q)>v).length+1; const tm=D.filter(q=>S(q).team===myT&&gs(q)>v).length+1; p.faRank={lg,tm};
   if(tm<=3&&lg<=30)return 'A'; if(tm<=10&&lg<=60)return 'B'; return 'C'; }
+/* FA 직전 시즌 예상 등급(카페 12-07 랄프111112): 시즌 중(준비·정규·포스트)에 올겨울 FA가 될 국내 선수만, 지금 연봉으로 어림한다. 화면 조회용이라 상태를 남기지 않는다(faRank 되돌림, 난수 없음) */
+function faGradeEst(p){ if(!p||p.foreign||p.team==null||period()==='off'||p.extNext)return null; const first=!p.faC&&faSvc(p)-(p.svc||0)<=1, again=!!p.faC&&(p.yrs||1)<=1&&faPriorN(p)>=1; if(!first&&!again)return null;
+  const had=Object.prototype.hasOwnProperty.call(p,'faRank'), keep=p.faRank; let g=null, rk=null; try{ g=faGradeOf(p,Object.values(G.players).filter(q=>q.team!=null)); rk=p.faRank&&p.faRank!==keep?{...p.faRank}:null; }catch(e){} if(had)p.faRank=keep; else delete p.faRank;
+  return g?{g,rk:faPriorN(p)||p.age>=35?null:rk,why:p.age>=35?'35세 이상':faPriorN(p)>=2?'FA 2회 이상':faPriorN(p)===1?'두 번째 FA':''}:null; }
+/* 다른 구단 연봉은 정확히 모른다(owner 12-07): 리그 순위는 스카우트 추정 범위(±8위), 남의 선수는 구단 순위도 ±1. 범위 양 끝에서 등급이 갈리면 'B~A'처럼 보여 준다. 난수 없음 */
+function faGradeBand(e,own){ const L=e.rk.lg, T=e.rk.tm, dl=8, dt=own?0:1, gOf=(tm,lg)=>tm<=3&&lg<=30?'A':tm<=10&&lg<=60?'B':'C'; const hi=gOf(Math.max(1,T-dt),Math.max(1,L-dl)), lo=gOf(T+dt,L+dl); return {g:hi===lo?hi:lo+'~'+hi,lg:L<=10?'10위 안':`${Math.round(L/10)*10}위 안팎`,tm:dt?`${Math.max(1,T-dt)}~${T+dt}위`:`${T}위`}; }
+function faGradeEstTxt(p){ const e=faGradeEst(p); if(!e)return ''; if(!e.rk)return `${e.g}등급 예상${e.why?` (${e.why})`:''} · 올 시즌 뒤 확정`; const b=faGradeBand(e,p.team===G.user); return `${b.g}등급 예상 (스카우트 추정: 최근 3년 연봉 리그 ${b.lg}·구단 ${b.tm}) · 올 시즌 뒤 확정`; }
 /* KBO 보상: A등급 보호 20명, B등급 25명(보상선수 1명 + 연봉 200%/100%, 선수 없이 300%/200%), C등급 150% */
 const COMP={A:{prot:20,kbo:20,withP:2,cash:3},B:{prot:25,kbo:25,withP:1,cash:2},C:{prot:0,kbo:0,withP:0,cash:1.5}};
 /* 보호선수에서 저절로 빠지는 선수: 외국인, 이번 드래프트 지명 신인·입단 예정, 군 복무 중, 이번 겨울(스토브리그 회차) FA로 계약한 선수 */

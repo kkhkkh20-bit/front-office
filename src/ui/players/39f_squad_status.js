@@ -16,14 +16,14 @@ function ptView(){ if(G.unemp)return ''; const tid=G.user, seg=UI.ptSeg||'all', 
   R.sort((a,b)=>{ const x=a.v[S.k], y=b.v[S.k]; const c=typeof x==='string'?x.localeCompare(y,'ko'):x-y; return c*S.d||ovr(b.p)-ovr(a.p)||a.p.id-b.p.id; });
   const cell=(t,c,sub)=>`<td><span class="sat-c ${c||'mid'}">${esc(t)}</span>${sub?`<span class="sqp-sub">${esc(sub)}</span>`:''}</td>`;
   const th=([k,l])=>`<th aria-sort="${S.k===k?(S.d>0?'ascending':'descending'):'none'}"><button class="sqp-sort${S.k===k?(S.d>0?' on up':' on'):''}" data-a="sqSort" data-v="${k}">${l}</button></th>`;
-  const row=({p,I,G1,T})=>`<tr class="sat-r" data-a="player" data-v="${p.id}" tabindex="0"><td class="sat-nm"><b>${esc(p.name)}</b><span class="small muted">${esc(posLabel(p))} · ${p.age}세</span></td>
+  const row=({p,I,G1,T})=>`<tr class="sat-r" data-a="player" data-v="${p.id}" tabindex="0"><td class="sat-nm"><button class="sqp-more" type="button" data-a="sqRowMenu" data-v="${p.id}" aria-label="${esc(p.name)} 출전 시간 조정" aria-haspopup="dialog">⋯</button><b>${esc(p.name)}</b><span class="small muted">${esc(posLabel(p))} · ${p.age}세</span></td>
    ${cell(I.l+(I.fix?' · 약속':''),sqpCls(I.k),I.src==='gm'?'단장이 정함':'')}${I.al?cell(I.al,sqpCls(I.act),I.share!=null?`최근 ${I.share}%`:''):cell('판단 전','')}<td class="sqp-g">${esc(G1.t)}${G1.sub?`<span class="sqp-sub">${esc(G1.sub)}</span>`:''}</td>
    ${cell(I.sat.l,I.sat.c)}${T?cell(T.l,sqpCls(T.k)):cell('-','')}${I.fl?cell(I.fl,'good'):'<td><span class="muted">-</span></td>'}</tr>`;
   const bad=R.filter(r=>r.I.sat.v<=-2).length, talks=R.filter(r=>r.p.sqMt0&&dobj(r.p.sqMt0.d).y===G.year).length;
   const segB=[['all','전체'],['bat','야수'],['pit','투수']].map(([k,l])=>`<button data-a="ptSeg" data-v="${k}" class="${seg===k?'on':''}">${l}</button>`).join('');
   return `<section class="card sat sqp"><div class="row between sat-h"><h2 class="sec">출전 시간</h2><div class="row sqp-tools"><div class="seg">${segB}</div>${bad?`<span class="pill warn">출전 불만 ${bad}명</span>`:''}<span class="small muted">올해 감독 면담 ${talks}명</span></div></div>
    <div class="sat-tw"><table class="sat-t sqp-t"><thead><tr>${SQP_COLS.map(th).join('')}</tr></thead><tbody>${R.map(row).join('')}</tbody></table></div>
-   <p class="small muted keep">동의한 위상만큼 뛰지 못하는 일이 몇 주 이어지면 불만이 쌓입니다. 먼저 감독이 면담하고, 풀리지 않으면 단장에게 면담을 요청합니다. 실제 위상은 최근 1군 출전(타석·이닝·등판)으로, 목표는 감독의 다음 5경기 구상(라인업·로테이션·불펜 순서)으로 정합니다. 줄을 누르면 선수 상황판이 열립니다.</p></section>`; }
+   <div id="sqp-actions" popover role="dialog" aria-label="출전 시간 조정" style="position:fixed;inset:auto;margin:0;max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);overflow:auto"></div>${UI.sqMsg?.row&&R.some(r=>r.p.id===UI.sqMsg.id)?`<div role="status" class="small ${UI.sqMsg.ok?'good':'warn'}">${esc(UI.sqMsg.msg)}</div>`:''}<p class="small muted keep">동의한 위상만큼 뛰지 못하는 일이 몇 주 이어지면 불만이 쌓입니다. 먼저 감독이 면담하고, 풀리지 않으면 단장에게 면담을 요청합니다. 실제 위상은 최근 1군 출전(타석·이닝·등판)으로, 목표는 감독의 다음 5경기 구상(라인업·로테이션·불펜 순서)으로 정합니다. 줄을 누르면 선수 상황판이 열립니다.</p></section>`; }
 /* ---------- player 상황판 ---------- */
 function sqbKv(L){ return `<dl class="pfr-kv sqb-kv">${L.filter(Boolean).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${v}</dd>`).join('')}</dl>`; }
 function sqbReasons(p,I){ let L=[]; try{ L=moraleList(p); }catch(e){} const pos=L.filter(x=>x.v>0).map(x=>x.t), neg=L.filter(x=>x.v<0).map(x=>x.t);
@@ -31,10 +31,12 @@ function sqbReasons(p,I){ let L=[]; try{ L=moraleList(p); }catch(e){} const pos=
   if(sqPubOn(p))neg.unshift('공개적으로 불만을 드러냈습니다');
   const li=(A,c)=>A.length?`<ul class="pfr-pc ${c}">${[...new Set(A)].slice(0,5).map(t=>`<li><i aria-hidden="true">${c==='pro'?'+':'−'}</i><span>${esc(t)}</span></li>`).join('')}</ul>`:'<p class="small muted keep">눈에 띄는 것이 없습니다.</p>';
   return `<div class="sqb-two"><div><h4>긍정적</h4>${li(pos,'pro')}</div><div><h4>부정적</h4>${li(neg,'con')}</div></div>`; }
-function sqbChgMenu(p,I){ const it=k=>{ const why=sqChangeWhy(p,k); return why?`<li class="off"><button disabled aria-disabled="true">${SQ_L[k]}</button><span class="small muted">${esc(why)}</span></li>`:`<li><button data-a="sqSet" data-v="${p.id}:${k}">${SQ_L[k]}${sqLv(k)<sqLv(I.k)?' (낮추기)':' (올리기)'}</button></li>`; };
-  return `<details class="pfc-menu sqb-menu" data-k="sqChg"${UI.open&&UI.open.sqChg?' open':''}><summary>변경</summary><ul>${['key','reg','rot','bak','pro'].filter(k=>k!==I.k).map(it).join('')}</ul></details>`; }
-function sqbSugMenu(p){ const it=(k,l)=>{ const why=sqSuggestWhy(p,k); return why?`<li class="off"><button disabled aria-disabled="true">${l}</button><span class="small muted">${esc(why)}</span></li>`:`<li><button data-a="sqSug" data-v="${p.id}:${k}">${l}</button></li>`; };
-  return `<details class="pfc-menu sqb-menu" data-k="sqSugM"${UI.open&&UI.open.sqSugM?' open':''}><summary>출전 계획 목표 제안</summary><ul>${it('up','다음 5경기 출전 늘리기')}${it('down','다음 5경기 쉬어 가기')}</ul></details>`; }
+function sqbChgItems(p,I){ const it=k=>{ const why=sqChangeWhy(p,k); return why?`<li class="off"><button disabled aria-disabled="true">${SQ_L[k]}</button><span class="small muted">${esc(why)}</span></li>`:`<li><button data-a="sqSet" data-v="${p.id}:${k}">${SQ_L[k]}${sqLv(k)<sqLv(I.k)?' (낮추기)':' (올리기)'}</button></li>`; };
+  return ['key','reg','rot','bak','pro'].filter(k=>k!==I.k).map(it).join(''); }
+function sqbChgMenu(p,I){ return `<details class="pfc-menu sqb-menu" data-k="sqChg"${UI.open&&UI.open.sqChg?' open':''}><summary>변경</summary><ul>${sqbChgItems(p,I)}</ul></details>`; }
+function sqbSugItems(p){ const it=(k,l)=>{ const why=sqSuggestWhy(p,k); return why?`<li class="off"><button disabled aria-disabled="true">${l}</button><span class="small muted">${esc(why)}</span></li>`:`<li><button data-a="sqSug" data-v="${p.id}:${k}">${l}</button></li>`; };
+  return it('up','다음 5경기 출전 늘리기')+it('down','다음 5경기 쉬어 가기'); }
+function sqbSugMenu(p){ return `<details class="pfc-menu sqb-menu" data-k="sqSugM"${UI.open&&UI.open.sqSugM?' open':''}><summary>출전 계획 목표 제안</summary><ul>${sqbSugItems(p)}</ul></details>`; }
 function sqbPlan(p,I){ const tab=UI.sqPlan==='long'?'long':'short', m=G.mgr[p.team]; const M=p.sqMt0;
   const mt=M?`${dmd(M.d)} · ${M.r==='ok'?'역할을 받아들임':M.r==='chg'?'감독이 출전을 늘리기로 함':'불만이 남음'}`:'없음';
   const ends=p.foreign?ctSeason():p.faC?ctSeason()+Math.max(1,p.yrs)-1:ctSeason(); const nx=sqAutoK(p);
@@ -68,5 +70,16 @@ Object.assign(A,{
   sqSort(v){ const S=UI.ptSort||{k:'ag',d:-1}; UI.ptSort=S.k===v?{k:v,d:-S.d}:{k:v,d:v==='nm'?1:-1}; render(); },
   ptSeg(v){ UI.ptSeg=v; render(); },
   sqPlan(v){ UI.sqPlan=v; renderSheet(); },
-  sqSet(v){ const [id,k]=String(v).split(':'), p=G.players[+id]; if(!p)return; const r=sqChange(p,k); UI.sqMsg={id:p.id,ok:r.ok,msg:r.msg}; if(UI.open)UI.open.sqChg=false; if(r.ok)save(); renderSheet(); },
-  sqSug(v){ const [id,k]=String(v).split(':'), p=G.players[+id]; if(!p)return; const r=sqSuggest(p,k); UI.sqMsg={id:p.id,ok:!!r.yes,msg:r.msg}; if(UI.open)UI.open.sqSugM=false; if(r.ok)save(); renderSheet(); } });
+  sqRowMenu(v){
+    const p=G.players[+v], I=p&&sqInfo(p), menu=document.getElementById('sqp-actions'), btn=menu&&document.querySelector('[data-a="sqRowMenu"][data-v="'+Number(v)+'"]');
+    if(!I||!btn)return;
+    if(menu.matches(':popover-open'))menu.hidePopover();
+    menu.innerHTML='<strong>'+esc(p.name)+'</strong><div>동의한 위상 변경</div><ul>'+sqbChgItems(p,I)+'</ul><div>다음 5경기</div><ul>'+sqbSugItems(p)+'</ul>';
+    menu.showPopover({source:btn});
+    const r=btn.getBoundingClientRect(), w=menu.offsetWidth, h=menu.offsetHeight;
+    menu.style.left=Math.max(8,Math.min(r.right-w,innerWidth-w-8))+'px';
+    menu.style.top=Math.max(8,Math.min(r.bottom,innerHeight-h-8))+'px';
+    menu.querySelector('button:not(:disabled)')?.focus({preventScroll:true});
+  },
+  sqSet(v){ const [id,k]=String(v).split(':'), p=G.players[+id]; if(!p)return; const row=!!document.getElementById('sqp-actions')?.matches(':popover-open'); const r=sqChange(p,k); UI.sqMsg={id:p.id,ok:r.ok,msg:r.msg,row}; if(UI.open)UI.open.sqChg=false; if(r.ok)save(); if(row)render(); else renderSheet(); },
+  sqSug(v){ const [id,k]=String(v).split(':'), p=G.players[+id]; if(!p)return; const row=!!document.getElementById('sqp-actions')?.matches(':popover-open'); const r=sqSuggest(p,k); UI.sqMsg={id:p.id,ok:!!r.yes,msg:r.msg,row}; if(UI.open)UI.open.sqSugM=false; if(r.ok)save(); if(row)render(); else renderSheet(); } });

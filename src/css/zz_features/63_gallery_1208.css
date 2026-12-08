@@ -1,0 +1,54 @@
+/* owner 12-08: 야구 갤러리 (12c_gallery). PC: list + post view boxes, each scrolls inside (fmx-fit, no page scroll). Phones: compact cards. */
+@media(min-width:1100px){.gal-x{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}}
+.gal-x .fx-b{display:flex;flex-direction:column;min-height:0;gap:6px}
+.gal-scr{flex:1 1 0;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.gal-sw{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
+.gal-sw>button,.gal-tabs>button{height:28px;padding:0 10px;border:1px solid var(--line2);border-radius:5px;background:var(--panel2);color:var(--ink);font:inherit;font-size:var(--ui-body,13px);cursor:pointer;white-space:nowrap}
+.gal-sw>button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.gal-sw>select{height:28px;max-width:150px;min-width:0;border:1px solid var(--line2);border-radius:5px;background:var(--panel2);color:var(--ink);font:inherit;font-size:var(--ui-body,13px)}
+.gal-tabs{display:flex;gap:0;border-bottom:2px solid var(--acc);min-width:0;overflow-x:auto;scrollbar-width:none}.gal-tabs::-webkit-scrollbar{display:none}
+.gal-tabs>button{border-radius:5px 5px 0 0;border-bottom:0;margin-right:2px;flex:none}
+.gal-tabs>button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:800}
+.gal-tabs>button>i{font-style:normal;margin-left:5px;font-size:var(--ui-caption,11px);opacity:.75}
+.gal-heads{margin:0}.gal-heads button{height:24px;padding:0 8px;font-size:var(--ui-caption,12px)}
+.gal-list{width:100%;border-collapse:collapse;table-layout:fixed;font-size:var(--ui-body,13px)}
+.gal-list thead th{position:sticky;top:0;z-index:1;background:var(--panel);border-bottom:1px solid var(--line2);padding:5px 6px;font-weight:700;color:var(--muted);font-size:var(--ui-caption,11px);text-align:left}
+.gal-list th:nth-child(1){width:64px}.gal-list th:nth-child(3){width:128px}.gal-list th:nth-child(4){width:62px}.gal-list th:nth-child(5){width:56px}.gal-list th:nth-child(6){width:44px}
+.gal-list td{padding:5px 6px;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+.gal-list .n{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted);font-size:var(--ui-caption,12px)}
+.gal-list tbody tr{cursor:pointer}.gal-list tbody tr:hover{background:var(--panel2)}.gal-list tbody tr.on{background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.gal-list tbody tr.me td:first-child{box-shadow:inset 3px 0 0 var(--team-hi,var(--acc))}
+.gal-list td.gal-tc,.gal-list td.gal-w{text-align:left}.gal-tc{min-width:0}.gal-tt{font-weight:500}
+.gal-hd{display:inline-block;margin-right:5px;padding:0 5px;border-radius:3px;font-size:var(--ui-caption,11px);font-weight:700;line-height:17px;background:var(--line2);color:var(--ink);vertical-align:1px}
+.gal-hd.h-불판{background:var(--bad,#d33);color:#fff}.gal-hd.h-뉴스{background:#2f6fd6;color:#fff}.gal-hd.h-분석{background:#7a4fd0;color:#fff}.gal-hd.h-정보{background:#1d9a6c;color:#fff}.gal-hd.h-짤{background:#d98a1a;color:#111}.gal-hd.h-질문{background:#4a8aa8;color:#fff}
+.gal-c{font-style:normal;margin-right:5px;padding:0 4px;border-radius:3px;border:1px solid var(--warn);color:var(--warn);font-size:10px;font-weight:800;line-height:15px;vertical-align:1px}
+.gal-gn{font-weight:700;color:var(--acc)}.gal-an{color:var(--ink)}.gal-an>i{font-style:normal;color:var(--muted);font-size:var(--ui-caption,11px)}
+.gal-w{font-size:var(--ui-caption,12px)}
+.gal-none{padding:10px 4px}
+.gal-post{padding:2px 2px 8px}.gal-ph{border-bottom:2px solid var(--line2);padding-bottom:6px;margin-bottom:8px}
+.gal-ph h3{margin:0 0 4px;font-size:15px;line-height:1.45;overflow-wrap:anywhere}
+.gal-pm{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;color:var(--muted);font-size:var(--ui-caption,12px)}
+.gal-post .fbody{margin:6px 0;line-height:1.6;overflow-wrap:anywhere}
+.gal-tblw{max-width:100%;overflow-x:auto;margin:6px 0}
+.gal-tbl{border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+.gal-tbl :is(th,td){border:1px solid var(--line2);padding:3px 7px;text-align:center;white-space:nowrap}.gal-tbl th{background:var(--panel2);font-weight:700}
+.gal-rec{display:flex;align-items:center;justify-content:center;gap:6px;margin:10px auto;width:max-content;padding:6px 16px;border:1px solid var(--line2);border-radius:20px}
+.gal-rec>b{font-size:18px;color:var(--acc)}.gal-rec>span{color:var(--muted);font-size:12px}.gal-rec>i{font-style:normal;font-size:11px;font-weight:800;color:var(--warn)}
+.gal-best{margin:6px 0 8px;padding:6px 8px;border:1px solid var(--warn);border-radius:5px;background:color-mix(in srgb,var(--warn) 8%,transparent)}
+.gal-bcm{font-size:13px;line-height:1.5;padding:2px 0;overflow-wrap:anywhere}.gal-bcm>em{font-style:normal;color:var(--muted);font-size:11px;margin-left:4px}
+.gal-inn{font-style:normal;margin-right:4px;padding:0 4px;border-radius:3px;background:var(--panel2);border:1px solid var(--line2);font-size:10px;font-weight:700;color:var(--muted)}
+.gal-gnk{font-style:normal;margin-left:3px;padding:0 4px;border-radius:3px;background:color-mix(in srgb,var(--acc) 16%,transparent);color:var(--acc);font-size:10px;font-weight:700}
+.gal-empty{padding:18px 8px;color:var(--muted);line-height:1.6}
+/* phones: compact cards, no horizontal overflow */
+.gal-m .gal-sw,.gal-m .gal-tabs,.gal-m .gal-heads{margin-bottom:6px}
+.gal-cards{display:flex;flex-direction:column;min-width:0}
+.gal-card{display:flex;flex-direction:column;gap:2px;width:100%;min-width:0;padding:8px 4px;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.gal-card.on{background:color-mix(in srgb,var(--acc) 12%,transparent)}.gal-card.me{box-shadow:inset 3px 0 0 var(--team-hi,var(--acc))}
+.gal-c1{font-size:14px;line-height:1.45;overflow-wrap:anywhere}.gal-c2{color:var(--muted);font-size:11px;overflow-wrap:anywhere}
+.gal-open{margin:6px 0 10px;padding:8px;border:1px solid var(--line2);border-radius:6px;background:var(--panel)}
+@media(max-width:699px){.gal-sw>select{max-width:130px}.gal-tabs>button{padding:0 8px}.gal-ph h3{font-size:14px}}
+/* 12-08b: 쪽 번호 · 글쓴이 구단 배지 */
+.gal-pg{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;padding:8px 0 2px}
+.gal-pg>button{min-width:28px;height:26px;padding:0 6px;border:1px solid var(--line2);border-radius:4px;background:var(--panel2);color:var(--ink);font:inherit;font-size:12px;cursor:pointer}
+.gal-pg>button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.gal-w .tbadge,.gal-c2 .tbadge,.gal-pm .tbadge{margin-right:3px;vertical-align:-2px}
