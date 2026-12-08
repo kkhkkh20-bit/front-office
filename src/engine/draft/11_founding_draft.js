@@ -236,7 +236,8 @@ function aiDraftScore(tid,p,need){ const t=team(tid); return aiDraftEst(tid,p).v
 /* AI 지명: 평가 순으로 보되, 로스터가 찬 3라운드 이후에는 최하위 선수보다 나은 후보만 뽑는다.
    기준을 넘는 후보가 하나라도 있으면 그중 평가 1위를 뽑고, 아무도 없을 때만 건너뛴다(검수 11-09d: 1위만 보고 패스). 모의 지명도 같은 판단 */
 function aiDraftChoose(tid,ids,rd,proj){ const t=team(tid); const need=draftNeed(tid);
-  const L=ids.map(id=>({id,s:aiDraftScore(tid,G.players[id],need)})).sort((a,b)=>b.s-a.s); if(!L.length)return null;
+  const meeting=teamMeetingDraftNeed(tid);
+  const L=ids.map(id=>{ const p=G.players[id]; return {id,s:meeting?teamMeetingDraftScore(p,scoutReport(p),meeting):aiDraftScore(tid,p,need)}; }).sort((a,b)=>b.s-a.s); if(!L.length)return null;
   if(!(rd>=3&&proj>=ROSTER_MAX-2))return L[0].id;
   const worst=Math.min(...domestic(tid).map(keepScore)); const f=L.find(x=>keepScore(G.players[x.id])+hn('ak'+tid,x.id)*t.scoutSd*.5>=worst+1); return f?f.id:-1; }
 /* KBO 대졸 의무 지명(2019 드래프트부터): 구단마다 대학 졸업 예정 선수를 1명 이상 지명해야 한다(어기면 벌금·다음 해 1차 지명권 박탈).
@@ -318,7 +319,8 @@ function draftRestPick(){ const d=G.draft; const R0=draftRestOf(); const pk=R0&&
   passCurrent(); return {pk,pass:true}; }
 function userAutoPick(ok){ if(draftColMust(G.user)){ const o0=ok, col=p=>draftIsCol(p); const b=userAutoPick0(p=>col(p)&&(!o0||o0(p))); return b??userAutoPick0(col); } return userAutoPick0(ok); } /* 대졸 의무 지명: 맡긴·추천 지명도 대졸만(조건을 채운 대졸이 없으면 대졸 중 추천 1위) */
 function userAutoPick0(ok){ const tk=draftTerrNow(); const av=G.draft.cls.filter(id=>G.players[id]&&G.players[id].prospect&&G.players[id].team==null&&draftTerrOk(G.players[id],tk)&&(!ok||ok(G.players[id]))); let best=null,bs=-1; /* ok: 조건(등급 등)을 채운 후보 중에서만 */
-  for(const id of av){ const rp=scoutReport(G.players[id]); const v=draftUserScore(G.players[id],null,null,rp); /* 빅보드 라운드 목표(스카우트 1단계) */ if(v>bs){bs=v;best=id;} } return best; }
+  const need=teamMeetingDraftNeed(G.user);
+  for(const id of av){ const p=G.players[id], rp=scoutReport(p); const v=need?teamMeetingDraftScore(p,rp,need):draftUserScore(p,null,null,rp); /* 빅보드 라운드 목표(스카우트 1단계) */ if(v>bs){bs=v;best=id;} } return best; }
 
 /* 다음 우리 차례 전에 다른 구단이 데려갈 확률: 사이에 지명하는 구단들이 각자 상위 후보 중에서 고른다고 보고 여러 번 굴려 본다 */
 const FD_POL={need:'빈자리 우선',now:'즉시 전력',young:'젊은 선수',cheap:'연봉 절약',board:'내 관심 명단 우선'};

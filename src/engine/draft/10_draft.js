@@ -298,7 +298,7 @@ function draftNo(tid){ const o=draftOrders(); if(!o)return null; const r1=o.r1.i
 const draftVal=(rp,p)=>(rp.ofp??rp.cur+6)+rp.cur*.2+amDraftAdj(p); /* p: 공개 아마 성적 보정(AI 지명 aiDraftScore와 같은 amDraftAdj) */
 /* 추천순과 보드 순서는 화면·모의 지명·실제 보드 맡기기가 같은 공개 평가로 읽습니다. 조회는 저장과 본게임 난수를 바꾸지 않습니다. */
 function draftBoardPool(){ const d=G.draft; return ((d&&!d.done?d.cls:G.draftClass)||[]).map(id=>G.players[id]).filter(p=>p&&p.prospect&&p.team==null); }
-function draftBoardRanked(pool){ const all=(pool||draftBoardPool()).map(p=>({p,rp:scoutReport(p)})).sort((a,b)=>draftVal(b.rp,b.p)-draftVal(a.rp,a.p)); all.forEach((x,i)=>x.rk=i+1); return all; }
+function draftBoardRanked(pool){ const need=teamMeetingDraftNeed(G.user), score=x=>need?teamMeetingDraftScore(x.p,x.rp,need):draftVal(x.rp,x.p); const all=(pool||draftBoardPool()).map(p=>({p,rp:scoutReport(p)})).sort((a,b)=>score(b)-score(a)); all.forEach((x,i)=>x.rk=i+1); return all; }
 function draftBoardRankOrder(all,sl){ const rk=new Map(all.map(x=>[x.p.id,x.rk])), SL=sl||G.shortlist||[], at=[]; SL.forEach((id,i)=>{if(rk.has(id))at.push(i);});
   const ids=at.map(i=>SL[i]).sort((a,b)=>rk.get(a)-rk.get(b)), out=SL.slice(); at.forEach((i,k)=>out[i]=ids[k]); return out; }
 function draftBoardOrder(all){ const S=G.dbSort; return S&&S.auto&&(S.tid==null||S.tid===G.user)?draftBoardRankOrder(all||draftBoardRanked()):(G.shortlist||[]).slice(); }
