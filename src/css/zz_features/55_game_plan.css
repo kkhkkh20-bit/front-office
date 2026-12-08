@@ -493,4 +493,5 @@
 @media (max-width:520px){.gp-v5 .fmr-pr{grid-template-columns:auto 80px minmax(0,1fr) 22px}}
 
 /* Phones (cafe 12-08): the game plan page is a ws-own child of main.ws-frame (overflow hidden); without flex sizing it grew to its content height, so nothing could scroll */
-@media (max-width:900px){#app main.ws-frame>.gp-wrap.ws-own{flex:1 1 0;min-height:0;overflow:hidden auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}}
+@media (max-width:900px){#app main.ws-frame>.gp-wrap.ws-own{flex:1 1 0;min-height:0;overflow:hidden auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}#app main.ws-frame>.gp-wrap.ws-own>*,#app main.ws-frame>.gp-wrap.ws-own .gp>.gp-col{flex-shrink:0;min-height:auto}}
+/* iOS Safari shrank the fixed-height page's children (cards) to fit, so field cards spilled over the next card (owner screenshot 12-08): children never shrink */
