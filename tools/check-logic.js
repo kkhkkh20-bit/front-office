@@ -17171,6 +17171,25 @@ T('[12-08d postseason] 한국시리즈 홈 배치와 선발·불펜 휴식',()=>
   ace.ld=[[day,40],[day+1,24]];
   ok(psArmCarry(ace,day+2)>0&&psArmCarry(ace,day+7)===0,'postseason bullpen carry falls to zero with rest');
 });
+T('[12-08d talent] 12-06 성장 실현율의 직접 효과',()=>{
+  fresh();
+  const base=withRng(1208,()=>newPlayer({age:22,base:30,pot:66,isP:true}));
+  const original=realKNew;
+  const sample=(pro,seed,prior)=>withRng(seed,()=>{
+    const p=JSON.parse(JSON.stringify(base));
+    p.pers.pro=pro;
+    realKNew=prior?()=>false:original;
+    try{develop(p);return p.realK;}finally{realKNew=original;}
+  });
+  let increased=0;
+  for(let seed=1;seed<=64;seed++){
+    ok(sample(6,seed,false)===sample(6,seed,true),'low work ethic keeps the existing rule');
+    const prior=sample(10,seed,true), current=sample(10,seed,false);
+    ok(Number.isFinite(prior)&&current>=prior,'ordinary work ethic does not lose realization in the same draw');
+    if(current>prior)increased++;
+  }
+  ok(increased>0,'sample sees the new realization bands');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
