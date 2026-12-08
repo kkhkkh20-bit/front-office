@@ -15040,13 +15040,13 @@ T('[도시시장 12-04] 최대 16구단: 16구단이면 추진하지 않고, 13~
     ok(Math.min(...Gm)===Math.max(...Gm)&&Math.max(...Hm)-Math.min(...Hm)<=2,N+'구단 경기·홈 '+Math.min(...Gm)+' '+Math.min(...Hm)+'~'+Math.max(...Hm)); ok(c.end<=dnum(G.year+1,10,10),N+'구단 시즌 끝 '+dmd(c.end)); }
   ok(G.teams.length===16&&G.teams.slice(10).every(t=>t.hue!=null&&tpal(t).length===4&&t.mkt0>0),'신생 구단 색·시장');
   const E=expInit(); E.stage='idle'; E.last=null; E.cool=null; G.year=(G.startY||2026)+20; G.pop.c['포항'].fan=.45; expDaily(dnum(G.year,12,20)); ok(E.stage==='idle','16구단인데 추진됨'); });
-T('[도시시장 12-04] 60년 빠른 모의: 인구는 서서히 줄고 창단은 10년째 뒤 6년 이상 간격으로 몇 번 일어난다',()=>{ fresh(); popInit(); const s=G.startY||G.year, y0=G.year, joined=[]; G.history=G.history||[];
+T('[도시시장 12-04] 60년 빠른 모의: 인구는 서서히 늘고(12-08: 줄고→늘고) 창단은 10년째 뒤 6년 이상 간격으로 몇 번 일어난다',()=>{ fresh(); popInit(); const s=G.startY||G.year, y0=G.year, joined=[]; G.history=G.history||[];
   for(let y=y0;y<y0+60;y++){ G.year=y; const ord=withRng(rngHash('t60',y),()=>{ const L=G.teams.map(t=>t.id); shuffle(L); return L; }); G.history.push({y,order:ord.map(tid=>({tid})),champ:ord[0]});
     G.day=dnum(y,12,20); expDaily(G.day); G.year=y+1; popYear(y); G.day=dnum(y+1,6,30); expDaily(G.day); G.day=dnum(y+1,11,20); const n0=G.teams.length; expDaily(G.day); if(G.teams.length>n0)joined.push(y+1); }
   const P=G.pop, D0=P.dec[y0-1]||P.dec[y0], tot=o=>Object.values(o).reduce((a,b)=>a+b,0), now={}; for(const n in P.c)now[n]=P.c[n].pop;
   console.log('    60년: '+G.teams.length+'구단, 창단 '+joined.join(',')+' · 인구 합 '+Math.round(tot(D0))+'→'+Math.round(tot(now))+' · 서울 '+Math.round(D0['서울'])+'→'+Math.round(now['서울'])+' · 세종 '+Math.round(D0['세종'])+'→'+Math.round(now['세종']));
   ok(G.teams.length>=11&&G.teams.length<=EXP_MAX,'60년 구단 수 '+G.teams.length); ok(joined.every((y,i)=>y>=s+10&&(i===0||y-joined[i-1]>=8)),'창단 간격 '+joined.join(',')); /* 12-07 창단 속도 (base): first join s+11 → s+10 (review start+8); gap ≥6 → ≥8 (rest 9 seasons, 7 while odd, +vote year) */
-  ok(tot(now)<tot(D0)&&tot(now)>tot(D0)*.55,'인구 합 '+tot(D0)+'→'+tot(now)); ok(now['서울']===Math.max(...Object.values(now)),'서울이 가장 크지 않음'); ok(now['세종']>D0['세종'],'신도시 성장 없음');
+  ok(tot(now)>tot(D0)&&tot(now)<tot(D0)*1.6,'인구 합 '+tot(D0)+'→'+tot(now)); /* 12-08 owner: national growth (old: total fell, > 55% of start) */ ok(now['서울']===Math.max(...Object.values(now)),'서울이 가장 크지 않음'); ok(now['세종']>D0['세종'],'신도시 성장 없음');
   ok(G.teams.every(t=>t.market>=.69&&t.market<=1.36),'시장 규모 범위'); });
 T('[로어 12-04 법적 안전] 시작 전 레전드는 옛 (등번호, 첫해, 마지막 해)·옛 이름·옛 고유 기록 문구를 쓰지 않는다. 불러온 세이브는 새 결번을 따르고, 새로 결번이 된 번호를 달던 현역은 다음 시즌 초 등번호 정리까지 그 번호를 유지한다(멱등, 주 난수 없음) [결번]',()=>{ fresh();
   const OLD=[['SC:41',41,1985,2000,'장태림'],['SC:33',33,2002,2020,'서민율'],['SH:21',21,1982,1996,'윤도겸'],['SH:18',18,1998,2014,'강태원'],['IS:36',36,2004,2019,'문재혁'],['IS:0',0,2001,2023,'오시헌'],['SS:6',6,2003,2024,'윤기찬'],['SS:61',61,2016,2021,'문태섭'],['GS:29',29,2008,2020,'서태오'],['GS:1',1,2008,2019,'류지완'],
@@ -16665,6 +16665,13 @@ T('[12-07 창단 속도] 80년 빠른 모의(재정 건전): 기본은 16구단�
     return J; };
   const B=run('base'), F=run('fast'); console.log('    기본 '+B.join(',')+' · 빠른 '+F.join(','));
   ok(B.length===6&&B[0]>=10,'기본 '+B.join(',')); ok(F.length===6&&F[5]<B[5],'빠른 '+F.join(',')); });
+T('[12-08 인구 증가] 50년 동안 전국 인구는 서서히 늘고(연 1% 미만), 지역 차이는 남으며, 리그 평균 시장 규모는 오늘보다 크게 오르지 않는다',()=>{ fresh(); popInit(); const y0=G.year, P=G.pop, tot=()=>Object.values(P.c).reduce((s,c)=>s+c.pop,0), T0=tot(), C0={}; for(const n in P.c)C0[n]=P.c[n].pop; const m0=G.teams.reduce((s,t)=>s+t.market,0)/G.teams.length; const idx=[];
+  for(let y=y0;y<y0+50;y++){ G.year=y+1; const r0=__rngCalls(); popYear(y); ok(__rngCalls()===r0,'주 난수 '+y); if((y-y0)%10===9)idx.push(tot()/T0); }
+  const m=G.teams.reduce((s,t)=>s+t.market,0)/G.teams.length, raw=G.teams.reduce((s,t)=>s+popMktModel(t.id),0)/G.teams.length; console.log('    50년 인구 지수 '+idx.map(x=>x.toFixed(3)).join(',')+' · 시장 평균 '+m0.toFixed(3)+'→'+m.toFixed(3)+' (모형 '+raw.toFixed(3)+', 보정 '+(P.ms||0)+')');
+  ok(idx.every((x,i)=>i===0||x>=idx[i-1]-.01)&&idx[4]>1.04&&idx[4]<1.45,'50년 인구 지수 '+idx.map(x=>x.toFixed(3)).join(','));
+  ok(Object.keys(C0).some(n=>P.c[n].pop<C0[n])&&P.c['세종'].pop/C0['세종']>idx[4],'지역 차이 '+Object.keys(C0).filter(n=>P.c[n].pop<C0[n]).join(','));
+  ok(m<=POP_MKT_REF+POP_MKT_ROOM+.01&&m-m0<=.05,'시장 평균 '+m0.toFixed(3)+'→'+m.toFixed(3)); ok(G.teams.every(t=>t.market>=.69&&t.market<=1.36),'시장 범위');
+  /* the anchor never lifts a market and is stored per save (old saves: none until the next year turn) */ ok((P.ms||0)>=0,'보정 '+P.ms); });
 T('[12-08 창단 신인 풀] 창단 뒤 새 야구부가 열린 만큼 학년마다 아마 신인이 늘어(곁 난수) 14구단 상위 14명 수준이 10구단 상위 10명과 비슷하고, 10구단 세계는 그대로다',()=>{ const top=(L,n)=>L.map(e=>e.pot).sort((a,b)=>b-a).slice(0,n); const avg=a=>a.reduce((s,x)=>s+x,0)/a.length;
   /* 12-08 owner (virtuous cycle): old = class size x clubs/10 right at founding; new = class size x programs/base programs, programs open over 6 seasons */
   const grow=(clubs,open)=>{ fresh(); for(let n=G.teams.length;n<clubs;n++){ const E=expInit(); Object.assign(E,{city:['울산','성남','용인','화성'][n-10],region:'영남',market:1,nick:'테스트'+n,parent:'모기업'}); expAddTeam(); } if(open)amNewOpen(9999,true); };

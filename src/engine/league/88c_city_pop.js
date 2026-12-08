@@ -17,7 +17,9 @@ const POP_CITY=[['서울','수도권',940,.30,1,-.004],['인천','수도권',300
   ['광주','호남',141,.33,1,-.004],['전주','호남',64,.26,.55,-.004],['순천','호남',28,.22,.35,-.005],['목포','호남',21,.22,.3,-.01],
   ['부산','영남',330,.32,1,-.008],['대구','영남',237,.32,1,-.007],['울산','영남',110,.27,.6,-.007],['창원','영남',101,.28,1,-.007],['포항','영남',50,.25,.55,-.008],['김해','영남',53,.23,.45,-.002],
   ['제주','제주',67,.18,.35,.003]];
-const POP_MAX_G=.025, POP_MAX_F=.008, POP_TH=10; /* per-year caps; expansion score threshold */
+const POP_MAX_G=.025, POP_MAX_F=.008, POP_TH=10;
+let POP_NAT0=.003, POP_NAT1=.001; /* national growth +0.3%/yr rising to +0.4%/yr over 60 seasons (let: measurement scripts override) */
+const POP_MKT_REF=1.05, POP_MKT_ROOM=.03; /* league-average market from the model may rise at most this much above today's ~1.05 (owner: minimal inflation) */ /* per-year caps; expansion score threshold */
 const POP_REG_OF={'호남·충청':'충청'}; /* team.region labels that are not model regions */
 function popDefault(){ const c={}; for(const [n,r,pop,fan,st,tr] of POP_CITY)c[n]={r,pop,fan,st,tr,f0:fan,b:tr,h:[]}; return {v:1,y:null,w:0,c,dec:{}}; }
 let _popDef=null;
@@ -33,15 +35,19 @@ function popClubs(city){ return (typeof G!=='undefined'&&G&&G.teams?G.teams:[]).
 const popFans=c=>c?c.pop*c.fan:0;
 /* market model for one club: city fans shared by the clubs in that city */
 function popMktModel(tid){ const t=team(tid), c=t&&popCity(t.city); if(!c)return t?(t.mkt0??t.market??1):1; const n=Math.max(1,popClubs(t.city).length); return clamp(.47+.14*Math.log(Math.max(1,popFans(c)/Math.pow(n,.6))),.7,1.35); }
-function popMktOf(city){ const c=popCity(city); return c?Math.round(clamp(.47+.14*Math.log(Math.max(1,popFans(c))),.7,1.35)*100)/100:.88; }
+function popMktOf(city){ const c=popCity(city); const ms=(typeof G!=='undefined'&&G&&G.pop&&G.pop.ms)||0; return c?Math.round(clamp(.47+.14*Math.log(Math.max(1,popFans(c)))-ms,.7,1.35)*100)/100:.88; }
 function popBlendW(y){ const s=(typeof G!=='undefined'&&G&&G.startY)||2026; return clamp(.1+.01*(y-s-1),.1,1); }
 /* t.market from the stored blend weight; RNG-free so load repairs (ciMigrate) can call it */
-function popMkt(t){ const P=typeof G!=='undefined'&&G&&G.pop; const b=t.mkt0??t.market; if(!P||!(P.w>0))return b; return Math.round(((1-P.w)*b+P.w*popMktModel(t.id))*1000)/1000; }
-function popMarketAll(){ const P=popInit(); if(!P)return; P.w=popBlendW(G.year); for(const t of G.teams){ if(t.mkt0==null)t.mkt0=t.market; t.market=popMkt(t); } }
+function popMkt(t){ const P=typeof G!=='undefined'&&G&&G.pop; const b=t.mkt0??t.market; if(!P||!(P.w>0))return b; return Math.round(((1-P.w)*b+P.w*clamp(popMktModel(t.id)-(P.ms||0),.7,1.35))*1000)/1000; }
+/* growth anchor: if population growth lifts the league-average model above REF+ROOM, every club's model drops by the excess (relative markets kept, money level kept) */
+function popMktShift(){ const L=(G.teams||[]).map(t=>popMktModel(t.id)); if(!L.length)return 0; const a=L.reduce((s,x)=>s+x,0)/L.length; return Math.round(Math.max(0,a-POP_MKT_REF-POP_MKT_ROOM)*1000)/1000; }
+function popMarketAll(){ const P=popInit(); if(!P)return; P.w=popBlendW(G.year); const ms=popMktShift(); if(ms)P.ms=ms; else delete P.ms; for(const t of G.teams){ if(t.mkt0==null)t.mkt0=t.market; t.market=popMkt(t); } }
+/* national trend per season (owner 12-08: population trends up slowly over a long save; regions still differ through each city's own trend) */
+function popNat(yrs){ return POP_NAT0+POP_NAT1*Math.min(yrs,60)/60; }
 /* yearly drift: y = the season that just ended (called right after G.year++) */
 function popYear(y){ if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD)return; const P=popInit(); if(!P||(P.y!=null&&P.y>=y))return; const s=G.startY||2026, yrs=Math.max(0,y-s);
   if(!Object.keys(P.dec).length){ const D={}; for(const n in P.c)D[n]=P.c[n].pop; P.dec[y-1]=D; } /* starting snapshot (before the first drift) */
-  const nat=clamp(-.0015-.00006*yrs,-.007,0); /* national decline: -0.15%/yr now, about -0.5%/yr after 60 seasons, at most -0.7%/yr */ const H=(G.history||[]).find(h=>h.y===y), ord=H&&H.order?H.order.map(x=>x.tid):[], N=G.teams.length;
+  const nat=popNat(yrs); /* 12-08 owner: mild national growth (was an ageing decline steepening to -0.7%/yr) */ const H=(G.history||[]).find(h=>h.y===y), ord=H&&H.order?H.order.map(x=>x.tid):[], N=G.teams.length;
   for(const name of Object.keys(P.c).sort()){ const c=P.c[name]; withRng(rngHash('pop',y,name),()=>{ const e1=R()-.5, e2=R()-.5, e3=R();
     const base=c.b>0?c.b*Math.pow(.5,yrs/40):c.b; c.tr=c.tr*.85+base*.15+e1*.004; const g=clamp(c.tr+nat,-POP_MAX_G,POP_MAX_G); c.pop=Math.max(3,Math.round(c.pop*(1+g)*10)/10);
     const C=popClubs(name); let d=(c.f0-c.fan)*.03+e2*.002;
