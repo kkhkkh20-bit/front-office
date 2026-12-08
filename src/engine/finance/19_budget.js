@@ -205,18 +205,19 @@ function pcEvYear(){ if(WORLD_BUILD||!G||!G.teams)return; const y=G.year+1;
 function broadcastDeal(y){
   const saved=G.broadcast;
   if(saved&&saved.from<=y&&y<=saved.to)return saved;
-  const from=saved&&y>saved.to?saved.to+1:y;
+  const from=saved&&y>saved.to?saved.from+Math.floor((y-saved.from)/3)*3:y;
   return {from,to:from+2,pool:Math.round(9000*G.teams.length*fEcoK(from)*asRev())};
 }
-function broadcastShare(tid,y){
-  if(WORLD_BUILD)return Math.round(9000*ecoIdx(y)*asRev());
-  const deal=broadcastDeal(y), clubs=G.teams, n=clubs.length;
+function broadcastShare(tid,y,deal){
+  if(WORLD_BUILD||(!deal&&!G.broadcast&&G.day<G.cal?.open))return Math.round(9000*ecoIdx(y)*asRev());
+  deal=deal||broadcastDeal(y);
+  const clubs=G.teams, n=clubs.length;
   const prior=(G.history||[]).findLast(h=>h.y<y&&h.order);
   const weights=clubs.map(t=>{
     const i=prior?.order.findIndex(r=>r.tid===t.id)??-1;
     return clamp(prior?.fanSeason?.[t.id]?.fans!=null
       ?prior.fanSeason[t.id].fans/Math.max(1,...Object.values(prior.fanSeason).map(r=>r.fans||0))+.5
-      :t.market||1,.5,1.5)+(i<0?.5:1-i/n);
+      :t.mkt0||t.market||1,.5,1.5)+(i<0?.5:1-i/n);
   });
   const w=sum(weights);
   const shares=weights.map(v=>Math.floor(deal.pool*(.9/n+.1*v/w)));
@@ -225,7 +226,7 @@ function broadcastShare(tid,y){
   return i<0?0:shares[i]+(i<remainder?1:0);
 }
 function broadcastRenew(){
-  if(WORLD_BUILD||G.day<G.cal?.open||G.last?.y===G.year)return;
+  if(WORLD_BUILD||!Number.isFinite(G.cal?.open)||G.day<G.cal.open||G.last?.y===G.year)return;
   if(G.broadcast?.from<=G.year&&G.year<=G.broadcast.to)return;
   const deal=G.broadcast=broadcastDeal(G.year);
   wire('리그',`리그 중계권 ${deal.from}~${deal.to}년 계약 · 연 ${money(deal.pool)}`);

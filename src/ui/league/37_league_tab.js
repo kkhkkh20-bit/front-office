@@ -161,8 +161,9 @@ function leagueFanView(){
     const cells=fans?[fmt(r.fans),delta(r.fans,H[y-1]?.[id]?.fans),delta(prev[id],ranks[id],'위')]:[fmt(r.att),fmt(avg(r)),r.cap&&r.g?(r.att/r.cap*100).toFixed(1)+'%':'기록 없음'];
     return `<tr${id===G.user?' class="fan-own"':''}><td>${Number.isFinite(v)?fans?ranks[id]:i+1:'–'}</td><th scope="row">${esc(tshort(id))}</th>${cells.map(x=>`<td>${x}</td>`).join('')}</tr>`;
   }).join('')}</tbody></table>`:'<p class="muted">기록 없음</p>';
-  const timeline=[...years].reverse().filter(x=>H[x]?.[G.user]);
-  const trend=[[ '평균 관중',x=>avg(H[x][G.user])],['추정 팬',x=>H[x][G.user].fans],['팬 순위',x=>fanSeasonRanks(H[x])[G.user]]].map(([title,read],i)=>{
+  const first=[...years].reverse().find(x=>H[x]?.[G.user]);
+  const timeline=[...years].reverse().filter(x=>x>=first);
+  const trend=[[ '평균 관중',x=>avg(H[x]?.[G.user])],['추정 팬',x=>H[x]?.[G.user]?.fans],['팬 순위',x=>fanSeasonRanks(H[x])[G.user]]].map(([title,read],i)=>{
     const v=timeline.map(read), last=v.filter(Number.isFinite).at(-1);
     const line=v.filter(Number.isFinite).length>=2?cchPlot({n:v.length,S:[{v,c:CCH_C1,smooth:false}],inv:i===2,fmt,h:95,aria:title,xl:cchXl(v.length,j=>String(timeline[j]),4),tip:j=>`${timeline[j]}년 ${fmt(v[j])}`}):`<p>${fmt(last)}</p>`;
     return cchCard(title,'',line);
