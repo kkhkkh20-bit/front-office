@@ -157,22 +157,22 @@ function gpView(){ const tid=G.user; if(G.unemp)return emptyState('맡은 구단
   else { D.rot.forEach((id,i)=>slot.set(id,{s:(i+1)+'선발',g:'sp',o:i,t:'r:'+i})); const put=(id,l,g2,o)=>{ if(id!=null&&!slot.has(id))slot.set(id,{s:l,g:g2,o,t:'pen:'+id}); };
     P.su.forEach((id,i)=>put(id,'승리'+('ABC'[i]||''),'su',10+i)); P.mu.forEach((id,i)=>put(id,'추격'+('AB'[i]||''),'mu',20+i)); put(P.cl,'마무리','cl',30); put(P.lr,'패전조','lr',35); P.mr.forEach((id,i)=>put(id,'중계','mr',40+i)); }
   const pool=(allT?playersOf(tid):actOf(tid)).filter(p=>!!p.isP===isP);
-  const stOf=p=>{ const h=typeof seasonTotal==='function'?seasonTotal(p,G.year,'1군'):null; if(isP)return {era:h&&h.outs?pRate(h).era:null,ip:h?h.outs||0:null,rest:p.lastApp==null?null:Math.max(0,G.day-p.lastApp)}; return {avg:h&&h.ab?h.h/h.ab:null,ops:h&&h.pa?bRate(h).ops:null}; };
+  const stOf=p=>{ const h=typeof seasonTotal==='function'?seasonTotal(p,G.year,'1군'):null; if(isP)return {era:h&&h.outs?pRate(h).era:null,ip:h?h.outs||0:null,rest:p.lastApp==null?null:Math.max(0,G.day-p.lastApp)}; return {avg:h&&h.ab?h.h/h.ab:null,obp:h&&h.pa?bRate(h).obp:null,ops:h&&h.pa?bRate(h).ops:null}; };
   const posL=p=>{ const px=pexpOf(p)||{}; return [p.pos,...Object.keys(px).filter(k=>k!==p.pos&&k!=='DH'&&px[k]>=80).sort((a,b)=>px[b]-px[a]).slice(0,2)].filter(Boolean).join(' '); };
   const rowsD=pool.map(p=>{ const sl=act.has(p.id)?slot.get(p.id):null, st=stOf(p); return {p,sl,st,o:sl?sl.o:999,ovr:ovr(p),cond:typeof condOf==='function'?condOf(p):0,fat:p.fat||0}; });
   const SK=UI.gpSort&&UI.gpSort.k||'slot', SD=UI.gpSort&&UI.gpSort.d||1;
-  const kv={slot:r=>r.o*1000-r.ovr,name:r=>r.p.name,ovr:r=>-r.ovr,cond:r=>-r.cond,fat:r=>r.fat,avg:r=>-(r.st.avg??-1),ops:r=>-(r.st.ops??-1),era:r=>r.st.era??99,ip:r=>-(r.st.ip??-1),rest:r=>-(r.st.rest??-1)};
+  const kv={slot:r=>r.o*1000-r.ovr,name:r=>r.p.name,ovr:r=>-r.ovr,cond:r=>-r.cond,fat:r=>r.fat,avg:r=>-(r.st.avg??-1),obp:r=>-(r.st.obp??-1),ops:r=>-(r.st.ops??-1),era:r=>r.st.era??99,ip:r=>-(r.st.ip??-1),rest:r=>-(r.st.rest??-1)};
   rowsD.sort((a,b)=>{ const f=kv[SK]||kv.slot, x=f(a), y=f(b); return (typeof x==='string'?x.localeCompare(y,'ko'):x-y)*SD||kv.slot(a)-kv.slot(b); });
-  const COLS=isP?[['slot','역할'],['name','이름'],['th','좌우',1],['ovr','종합'],['cond','컨디션'],['fat','피로',1],['era','ERA',1],['ip','이닝',1],['rest','휴식',1]]:[['slot','자리'],['name','이름'],['pos','포지션'],['bt','타석',1],['ovr','종합'],['cond','컨디션'],['fat','피로',1],['avg','타율',1],['ops','OPS',1]];
+  const COLS=isP?[['slot','역할'],['name','이름'],['th','좌우',1],['ovr','종합'],['cond','컨디션'],['fat','피로',1],['era','ERA',1],['ip','이닝',1],['rest','휴식',1]]:[['slot','자리'],['name','이름'],['pos','포지션'],['bt','타석',1],['ovr','종합'],['cond','컨디션'],['fat','피로',1],['avg','타율',1],['obp','출루율',1],['ops','OPS',1]];
   const thH=COLS.map(([k,l,x])=>`<th class="gt-${k}${x?' gt-x':''}">${['th','bt','pos'].includes(k)?esc(l):`<button type="button" data-a="gpSort" data-v="${k}">${esc(l)}${SK===k?(SD>0?'▾':'▴'):''}</button>`}</th>`).join('');
   const cell=(k,r)=>{ const p=r.p, st=r.st; switch(k){
     case 'slot': return `<span class="gt-b g-${r.sl?r.sl.g:'no'}">${r.sl?esc(r.sl.s):act.has(p.id)?'-':'2군'}</span>`;
-    case 'name': return `${esc(p.name)}${healthy(p)?'':' <em class="gt-inj">부상</em>'}${act.has(p.id)&&mgWhy(p.id)?` <em class="gt-mg" title="${esc(m.name)} 감독: ${esc(mgWhy(p.id))}">감</em>`:''}`;
+    case 'name': return `<button type="button" class="lnk gt-pf" data-a="player" data-v="${p.id}" title="프로필 보기">${esc(p.name)}</button>${healthy(p)?'':' <em class="gt-inj">부상</em>'}${act.has(p.id)&&mgWhy(p.id)?` <em class="gt-mg" title="${esc(m.name)} 감독: ${esc(mgWhy(p.id))}">감</em>`:''}`;
     case 'pos': return esc(posL(p)); case 'bt': return esc(p.bt||''); case 'th': return p.th==='좌'?'좌':'우';
     case 'ovr': return String(Math.round(r.ovr));
     case 'cond': return `<span class="gt-c ${r.cond>=2?'up':r.cond<=-2?'dn':''}">${r.cond>=2?'↑':r.cond<=-2?'↓':'→'} ${r.cond>0?'+':''}${r.cond}</span>`;
     case 'fat': return `<span class="${r.fat>=80?'bad':r.fat>=50?'warn':''}">${Math.round(r.fat)}</span>`;
-    case 'avg': return st.avg==null?'-':fmt3(st.avg); case 'ops': return st.ops==null?'-':fmt3(st.ops);
+    case 'avg': return st.avg==null?'-':fmt3(st.avg); case 'obp': return st.obp==null?'-':fmt3(st.obp); case 'ops': return st.ops==null?'-':fmt3(st.ops);
     case 'era': return st.era==null?'-':st.era.toFixed(2); case 'ip': return st.ip==null?'-':ipStr(st.ip); case 'rest': return st.rest==null?'-':st.rest+'일'; } return ''; };
   const grpOf=r=>isP?(r.o<10?'선발 로테이션':r.o<40?'불펜 역할':r.o<999?'중간계투':'2군'):(r.o<100?(tab==='def'?'선발 수비':'선발 타순'):r.o<999?'벤치':'2군'); let lastG=null;
   const trH=rowsD.map(r=>{ const t=r.sl&&r.sl.t||(isP&&!act.has(r.p.id)?'up:'+r.p.id:null), gg=SK==='slot'?grpOf(r):null, gh=gg&&gg!==lastG?`<tr class="grp"><td colspan="${COLS.length}">${gg}</td></tr>`:''; lastG=gg; return gh+`<tr class="gt-r${t?'':' off'}${!act.has(r.p.id)?' farm':''}${t&&selT===t?' sel':''}${t&&selT&&gpFits(selT,t)?' tgt':''}"${t?` data-a="gpTap" data-v="${t}" data-gpd="${t}" data-gpt="${t}" draggable="true" tabindex="0" aria-label="${esc(((r.sl&&r.sl.s)||'2군')+' '+r.p.name)}"`:''}>${COLS.map(([k,,x])=>`<td class="gt-${k}${x?' gt-x':''}">${cell(k,r)}</td>`).join('')}</tr>`; }).join('');

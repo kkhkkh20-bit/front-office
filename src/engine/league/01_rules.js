@@ -45,7 +45,7 @@ function fMaxYB(tid,y){ return fNewBonus(tid,y)?4:3; }
 /* 일반 외국인 구성 규정(명단 L 기준): 정원(fMaxYB)을 넘지 않고, 정원을 한 유형(투수·타자)으로 다 채우지 않는다. 3명 구단은 같은 유형 2명까지, 신생 구단(4명)은 3명까지. 일반 영입·부상 대체 복귀·정식 전환이 같은 판정(검수 11-17 #229) */
 function fYBMixErr(tid,L,y){ const max=fMaxYB(tid,y); if(L.length>max)return `일반 외국인(아시아쿼터 제외)은 ${max}명까지인데 ${L.length}명이 됩니다`; const nP=L.filter(x=>x.isP).length; for(const [n,k] of [[nP,'투수'],[L.length-nP,'타자']])if(n>=max)return `일반 외국인 ${max}명이 모두 ${k}가 됩니다`+(max>3?`(같은 유형은 ${max-1}명까지)`:''); return ''; }
 /* 신규·재계약·AI는 계약 대상 시즌과 확정 조건이 반영된 같은 명단으로 정원·구성·총액을 검사한다. */
-function fYBCap(tid,L,y){ y=y??sponSeason(); return (fNewBonus(tid,y)?100*USD:0)+fTotCap(y)+10*USD*sum(L.filter(x=>x.foreign==='용병').map(x=>x.rsy||0)); }
+function fYBCap(tid,L,y){ y=y??sponSeason(); return (fNewBonus(tid,y)?100*USD:0)+fTotCap(y)+Math.round(10*USD*fEcoK(y))*sum(L.filter(x=>x.foreign==='용병').map(x=>x.rsy||0)); } /* owner 12-08: re-sign bonus per year follows the same economy index as the base cap (index only moves when the league raises the salary cap) */
 function fYBInfo(tid,L,y){ y=y??sponSeason(); const yb=L.filter(x=>x.foreign==='용병'),tot=sum(yb.map(x=>fCommit(x,y))),cap=fYBCap(tid,yb,y); return {tot,cap,over:Math.max(0,tot-cap),n:yb.length,max:fMaxYB(tid,y),mix:fYBMixErr(tid,yb,y)}; }
 function fCap(tid,ex,y){ return fYBCap(tid,playersOf(tid).filter(x=>x.foreign==='용병'&&x.id!==ex),y); } /* 내보낼 선수의 가산은 빼고, 재활 명단 선수의 재계약 가산은 유지한다. */
 
