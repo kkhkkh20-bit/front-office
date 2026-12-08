@@ -17680,6 +17680,13 @@ T("12-08o broadcast pool conservation and term",()=>{
   broadcastRenew();
   ok(G.broadcast.from===2033&&G.wire.length===2,"renewal after expiry");
 });
+T("12-08o facility upkeep and scout parity",()=>{
+  G={user:0,teams:[{id:0},{id:1,fi:{it:{hq:2,rehab:2}}}],fac:{it:{hq:2,rehab:2}}};
+  ok(facHqAccuracy(0)===facHqAccuracy(1)&&facHqCoverage(0)===facHqCoverage(1),"parity");
+  ok(facUpOf({hq:2})===105&&facAiRec(0)===facAiRec(1),"upkeep and recovery parity");
+  G.fac.it.hq=3;
+  ok(facHqCoverage(0)-facHqCoverage(1)===2&&facHqCoverage(1)===7,"diminishing coverage");
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
