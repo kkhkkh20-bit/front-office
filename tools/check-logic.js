@@ -17313,6 +17313,66 @@ T('[12-08g 엑셀] 오류 행, 식별 대체 키, 이동 및 어려움 제한',(
   try{exlWorkbook();}catch(e){blocked=true;}
   ok(blocked,'어려움 내보내기 차단');
 });
+T('[12-08h 패치] 새 저장에 선수·스태프·구단 패치를 적용하고 미일치 행을 보고한다',()=>{
+  fresh();
+  const saved=structuredClone(G);
+  const player=Object.values(G.players).find(p=>p.team===G.user&&!p.foreign&&!p.isP);
+  const id=player.id, key=Object.keys(player.r)[0], value=Math.round(player.r[key])===70?63:70;
+  const staff=patchStaffRows().find(row=>row.kind==='coach'&&row.club===G.user&&row.key.slot==='fm');
+  const teamId=player.team;
+  const number=Array.from({length:100},(_,i)=>i).find(i=>!playerNoErr(id,i)&&i!==player.no);
+  ok(number!=null,'available number');
+  ok(!setPlayerNo(id,number),'number edit');
+  ok(!edrPlayer(id,{name:'별무리',r:{[key]:value},sal:777}).err,'player edit');
+  ok(!patchStaffEdit(staff,{name:'나별빛',face:2,abilities:{age:53,yng:89}}).err,'staff edit');
+  ok(!patchClubEdit(teamId,{disp:'은하 여우',abbr:'은하',displayCity:'별마루',stad:'별마루 구장',c1:'#123456',awayColor:'#abc123'}),'identity edit');
+  const logo='data:image/png;base64,iVBORw0KGgo=';
+  ok(!patchImageSet('club:'+teamId,logo),'logo');
+  ok(!patchImageSet('league',logo),'league logo');
+  ok(Object.keys(G.patchImages).length===1,'duplicate images share storage');
+  ok(!patchLeagueName('별빛 리그'),'league name');
+  const payload=JSON.parse(JSON.stringify(patchPayload('별빛','',1)));
+  payload.players[0].key.id=99999998; // Exercise name, club and birth-date matching.
+  payload.players.push({key:{id:99999999,club:null,birth:'2000-01-01',name:'나없는'},values:{name:'하별빛'}});
+  payload.staff.push({key:{id:'x',name:'나없는',club:99,role:'코치'},values:{name:'하별빛'}});
+  G=structuredClone(saved);
+  const raw=JSON.stringify(G), p=patchPreview(payload);
+  ok(JSON.stringify(G)===raw,'preview does not alter the active save');
+  ok(p.unmatchedPlayers===1&&p.unmatchedStaff===1&&p.ratings===2,'preview counts');
+  ok(!patchApply(p).err,'apply');
+  ok(G.players[id].name==='별무리'&&G.players[id].no===number&&G.players[id].r[key]===value&&G.players[id].sal===777,'player round trip');
+  ok(tfull(teamId)==='은하 여우'&&stadName(teamId)==='별마루 구장'&&tpal(teamId)[0]==='#123456'&&G.teams[teamId].patchIdentity.awayColor==='#abc123','club round trip');
+  ok(patchImage('club:'+teamId)===logo&&patchImage('league')===logo&&G.patchLeagueName==='별빛 리그','images and league');
+  const edited=patchStaffRows().find(row=>row.p.id===staff.p.id).p;
+  ok(edited.name==='나별빛'&&edited.age===53&&edited.patchFace===2&&edited.ab.yng===89,'staff round trip');
+  ok(isEdited()&&editedBlock(G),'ability or contract edits block ladder');
+  G=structuredClone(saved);
+  (G.cfg??={}).hard=true;
+  const hard=patchPreview(payload);
+  ok(hard.ratings===0&&hard.blocked===2&&!patchApply(hard).err,'hard skips gameplay edits');
+  ok(G.players[id].name==='별무리'&&G.players[id].no===number&&G.players[id].r[key]===saved.players[id].r[key]&&!isEdited(),'hard cosmetics stay ladder eligible');
+  ok(patchStaffRows().some(r=>r.p.name==='나별빛'&&r.p.patchFace===2&&r.p.age===saved.coach[staff.club].fm.age),'staff cosmetics without age edit');
+});
+T('[12-08h 패치] 빈 패치는 월드와 편집 표시를 그대로 유지한다',()=>{
+  fresh();
+  const before=JSON.stringify(G);
+  const p=patchPreview({manifest:{version:1},identity:{clubs:[],league:{}},players:[],staff:[],images:{}});
+  ok(p.delta.length===0&&!patchApply(p).err&&JSON.stringify(G)===before,'world unchanged');
+});
+T('[12-08h 패치] 스태프 엑셀 시트는 이름·얼굴·능력을 편집하고 복원한다',()=>{
+  fresh();
+  const saved=G;
+  const sheet=exlWorkbook()['스태프'];
+  const head=sheet[0], n=head.indexOf('이름'), f=head.indexOf('얼굴 번호'), k=head.indexOf('유망주 육성');
+  const row=sheet.find(c=>c[head.indexOf('보직')]==='2군 감독').slice();
+  row[n]='새하람'; row[f]=4; row[k]=88;
+  const pv=exlPreview({'스태프':[head,row]});
+  ok(G===saved&&pv.errors.length===0&&pv.rows.length===1,'staff Excel preview');
+  ok(!exlApply(pv).err&&isEdited(),'staff Excel write and mark');
+  const staff=patchStaffRows().find(r=>r.p.id===row[0]).p;
+  ok(staff.name==='새하람'&&staff.patchFace===4&&staff.ab.yng===88,'staff Excel values');
+  ok(!exlUndo().err&&!isEdited()&&patchStaffRows().find(r=>r.p.id===row[0]).p.name!=='새하람','staff Excel undo');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

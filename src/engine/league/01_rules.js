@@ -166,7 +166,7 @@ function roleBias(tid,p){ const thr=rpThr(tid); return clamp((p.r.sta-thr)*.9,-1
 const team=id=>G.teams[id];
 /* 구단 표시 이름(마인2 11-16: 실제 구단명처럼 '삼성 라이온즈'로 쓰고 싶은데 앞에 연고지가 붙음): t.disp(플레이어가 붙인 전체 이름, 14자)이 있으면 '연고지 별칭' 대신 그것.
    약칭은 t.abbr(6자) → 없으면 표시 이름의 마지막 낱말 → 없으면 별칭. 연고지(t.city)는 지역·시장·연고 규칙에 그대로 쓴다. x: 구단 번호 또는 구단(이력 항목·TEAM_DEF도 됨) */
-function tfull(x){ const t=x!=null&&typeof x==='object'?x:(x==null?null:G.teams[x]); if(!t)return ''; return t.disp||(t.city+' '+t.nick); }
+function tfull(x){ const t=x!=null&&typeof x==='object'?x:(x==null?null:G.teams[x]); if(!t)return ''; return t.disp||((t.patchIdentity?.displayCity||t.city)+' '+t.nick); }
 function tnick(x){ const t=x!=null&&typeof x==='object'?x:(x==null?null:G.teams[x]); if(!t)return ''; return t.abbr||(t.disp?String(t.disp).trim().split(/\s+/).pop():t.nick); }
 /* 좁은 화면에서 앞을 숨기는 자리용: [앞, 약칭]. 전체 이름이 약칭으로 끝나지 않으면 앞은 비우고 전체 이름 */
 function tsplit(x){ const f=tfull(x), n=tnick(x); return f===n?['',f]:f.endsWith(' '+n)?[f.slice(0,-n.length-1),n]:['',f]; }

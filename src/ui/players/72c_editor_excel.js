@@ -148,7 +148,7 @@ if(typeof document!=='undefined')document.addEventListener('change',async e=>{
       sheets=codec.read(new Uint8Array(await file.arrayBuffer()));
     }else throw Error('.xlsx 또는 .csv 파일을 골라 주세요.');
     if(!current())return;
-    if(!Object.hasOwn(sheets,'선수')&&!Object.hasOwn(sheets,'구단'))throw Error('선수 또는 구단 시트가 필요합니다.');
+    if(!['선수','구단','스태프'].some(k=>Object.hasOwn(sheets,k)))throw Error('선수, 구단 또는 스태프 시트가 필요합니다.');
     const p=exlPreview(sheets);
     if(p.err)throw Error(p.err);
     S.exlPreview=p;

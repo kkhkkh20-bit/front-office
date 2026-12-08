@@ -1,0 +1,330 @@
+/* Reuse the save codec. Load the spreadsheet bundle only for the optional workbook. */
+const PATCH_FILE_MAX=24*1024*1024;
+const PATCH_JSON_MAX=4*1024*1024;
+const PATCH_IMAGE_INPUT_MAX=4*1024*1024;
+function patchFileBytes(src){
+  const [head,data]=src.split(',');
+  const ext=/^data:image\/(png|webp);base64$/.exec(head)?.[1];
+  if(!ext)throw Error('패치 이미지에는 PNG 또는 WebP가 필요합니다.');
+  return {ext,bytes:Uint8Array.from(atob(data),c=>c.charCodeAt(0))};
+}
+async function patchNormalizeImage(file,logo,keep=false){
+  if(file.size>PATCH_IMAGE_INPUT_MAX)throw Error('이미지 원본은 4MB까지 올릴 수 있습니다.');
+  if(logo&&!['image/png','image/webp',''].includes(file.type))throw Error('로고는 PNG 또는 WebP로 올려 주세요.');
+  const url=URL.createObjectURL(file);
+  try{
+    const im=new Image();
+    im.src=url;
+    await im.decode();
+    const w=im.naturalWidth,h=im.naturalHeight;
+    if(!w||!h||w*h>24000000)throw Error('이미지 해상도가 너무 큽니다.');
+    const edge=logo?Math.max(w,h):Math.min(w,h);
+    const out=Math.min(edge,logo?256:160);
+    if(keep&&w===h&&w===out&&file.size*4/3+32<=PATCH_IMAGE_MAX){
+      const bytes=new Uint8Array(await file.arrayBuffer());
+      return 'data:'+file.type+';base64,'+btoa(String.fromCharCode(...bytes));
+    }
+    const canvas=document.createElement('canvas');
+    canvas.width=canvas.height=out;
+    const g=canvas.getContext('2d');
+    g.imageSmoothingQuality='high';
+    const scale=out/edge;
+    g.drawImage(im,(out-w*scale)/2,(out-h*scale)/2,w*scale,h*scale);
+    let src=canvas.toDataURL('image/webp',.88);
+    if(src.length>PATCH_IMAGE_MAX)src=canvas.toDataURL('image/webp',.68);
+    if(src.length>PATCH_IMAGE_MAX)throw Error('이미지를 저장할 수 있도록 용량을 줄여 주세요.');
+    return src;
+  }finally{URL.revokeObjectURL(url);}
+}
+async function patchWriteFile(payload,workbook){
+  if(!globalThis.fflate)await exlLoad();
+  const codec=workbook?await exlLoad():null;
+  if(!globalThis.fflate)throw Error('패치 압축 도구를 불러오지 못했습니다.');
+  if(workbook&&!codec)throw Error('엑셀 도구를 불러오지 못했습니다.');
+  const {zipSync,strToU8}=globalThis.fflate;
+  const {manifest,identity,players,staff,images}=payload;
+  const paths=new Map(), files=Object.create(null);
+  const logoPaths=new Set(), photoPaths=new Map();
+  for(const o of [identity.league,...identity.clubs,...players.map(r=>r.values),...staff.map(r=>r.values)]){
+    if(!o.image)continue;
+    const path=o.image;
+    let src=images[path];
+    let data;
+    try{ data=patchFileBytes(src); }
+    catch(e){
+      const bytes=Uint8Array.from(atob(src.split(',')[1]),c=>c.charCodeAt(0));
+      src=await patchNormalizeImage(new Blob([bytes]),path.startsWith('logos/'));
+      data=patchFileBytes(src);
+    }
+    const logo=path.startsWith('logos/');
+    if(!logo&&photoPaths.has(src)){o.image=photoPaths.get(src);continue;}
+    let name=path+'.'+data.ext;
+    if(logo&&logoPaths.has(name))name=path+'-'+o.id+'.'+data.ext;
+    if(logo)logoPaths.add(name);
+    else photoPaths.set(src,name);
+    paths.set(name,src);
+    files[name]=data.bytes;
+    o.image=name;
+  }
+  if([...new Set(paths.values())].reduce((n,v)=>n+v.length,0)>PATCH_IMAGES_MAX)
+    throw Error('패치 이미지 저장 한도(2MB)를 넘었습니다.');
+  for(const [name,o] of [['identity.json',identity],['players.json',players],['staff.json',staff]])
+    files[name]=strToU8(JSON.stringify(o));
+  if(workbook)files['data.xlsx']=codec.write(workbook);
+  manifest.contents=['manifest.json',...Object.keys(files)];
+  files['manifest.json']=strToU8(JSON.stringify(manifest));
+  const bytes=zipSync(files,{level:3});
+  if(bytes.length>PATCH_FILE_MAX)throw Error('패치 파일은 24MB까지 저장할 수 있습니다.');
+  return bytes;
+}
+async function patchReadFile(file){
+  if(!/\.fopatch$/i.test(file.name)||file.size>PATCH_FILE_MAX)throw Error('24MB 이하의 .fopatch 파일을 골라 주세요.');
+  if(!globalThis.fflate)await exlLoad();
+  if(!globalThis.fflate)throw Error('패치 압축 도구를 불러오지 못했습니다.');
+  const {unzipSync}=globalThis.fflate;
+  let sum=0,count=0;
+  const files=unzipSync(new Uint8Array(await file.arrayBuffer()),{filter:({name,originalSize})=>{
+    if(++count>4000)throw Error('패치 파일 항목이 너무 많습니다.');
+    const json=/^(manifest|identity|players|staff)\.json$/.test(name);
+    const image=/^(logos|photos)\/[\p{L}\p{N}_-]{1,80}\.(png|webp)$/u.test(name);
+    if(!json&&!image)return false;
+    if(originalSize>(json?PATCH_JSON_MAX:PATCH_IMAGE_INPUT_MAX)||(sum+=originalSize)>PATCH_FILE_MAX)
+      throw Error('패치 내부 파일 용량을 넘었습니다.');
+    return true;
+  }});
+  const read=name=>{
+    const bytes=files[name];
+    if(!bytes||bytes.length>PATCH_JSON_MAX)throw Error(name+' 파일을 확인해 주세요.');
+    return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+  };
+  const p={manifest:read('manifest.json'),identity:read('identity.json'),players:read('players.json'),staff:read('staff.json'),images:{}};
+  patchValidate(p);
+  let size=0;
+  const references=new Set([p.identity.league,...p.identity.clubs,...p.players.map(r=>r.values),...p.staff.map(r=>r.values)].map(o=>o?.image).filter(s=>typeof s==='string'));
+  for(const name of references){
+    const bytes=Object.hasOwn(files,name)&&files[name];
+    const ext=/\.(png|webp)$/.exec(name)?.[1];
+    if(!bytes||!ext||!name.includes('/'))continue;
+    try{
+      const src=await patchNormalizeImage(new Blob([bytes],{type:'image/'+ext}),name.startsWith('logos/'),true);
+      if(!Object.values(p.images).includes(src))size+=src.length;
+      if(size>PATCH_IMAGES_MAX)throw Error('패치 이미지 저장 한도(2MB)를 넘었습니다.');
+      p.images[name]=src;
+    }catch(e){
+      if(size>PATCH_IMAGES_MAX)throw e;
+      (p.imageErrors??=[]).push(name+' · '+e.message);
+    }
+  }
+  return p;
+}
+const patchInput=(key,label,val='',type='text')=>'<label>'+label+'<input type="'+type+'" data-patch-field="'+key+'" value="'+esc(val)+'"></label>';
+function patchPreviewView(p){
+  if(!p)return '';
+  const logo=(src)=>src?'<img width="30" height="30" alt="" src="'+esc(src)+'">':'';
+  const issue=[...p.errors];
+  return '<div class="exl-preview" style="overflow-wrap:anywhere"><h3>적용 미리보기</h3>'+
+    '<p>'+logo(p.league.image)+esc(p.league.name||p.title||'리그')+'</p>'+
+    '<p>선수 일치 '+p.players+'명 · 미일치 '+p.unmatchedPlayers+'명 / 스태프 일치 '+p.staff+'명 · 미일치 '+p.unmatchedStaff+'명</p>'+
+    '<p>능력치 변경 '+p.ratings+'명 · 난이도로 제한 '+p.blocked+'명 · 오류 '+issue.length+'건</p>'+
+    '<button class="btn primary" data-a="patchApplyUI">패치 적용</button>'+
+    '<details><summary>구단 이름과 로고</summary><ul>'+p.clubs.map(t=>'<li>'+ (logo(t.image)||'<span class="pill" style="background:'+t.colors[0]+';color:white">'+esc(t.short||'')+'</span>')+' '+esc(t.name)+'</li>').join('')+'</ul></details>'+
+    (issue.length?'<details><summary>오류 및 건너뛴 항목</summary><ul>'+issue.map(e=>'<li>'+esc(e)+'</li>').join('')+'</ul></details>':'')+'</div>';
+}
+function patchFileInput(){
+  return '<label class="exl-file">패치 파일 불러오기 <input type="file" style="max-width:100%" data-patch-file accept=".fopatch" aria-label="패치 파일 불러오기"></label>';
+}
+function patchEditorView(S){
+  return patchFileInput()+patchPreviewView(S.patchPreview)+(edrWhy()?'':[
+    '<div class="edr-grid2">',
+    patchInput('title','패치 제목','프런트야구 패치'),patchInput('author','제작자'),'</div>',
+    '<label class="chk"><input type="checkbox" data-patch-workbook> 엑셀 사본 포함</label>',
+    '<button class="btn" data-a="patchSaveUI">패치 파일로 저장</button>',
+    '<p class="small muted">패치에는 에디터에서 바꾼 선수·스태프 값과 구단·리그 정보가 담깁니다.</p>'
+  ].join(''));
+}
+function patchClubView(S){
+  const t=G.teams[S.tid]||G.teams[0], I=t.patchIdentity||{}, P=tpal(t);
+  const fields=[['disp','구단명',tfull(t)],['abbr','약칭',tnick(t)],['displayCity','표시 연고지',I.displayCity||t.city],
+    ['stad','구장명',stadName(t.id)],['c1','주색',P[0],'color'],['c2','보조색',P[1],'color'],
+    ['homeColor','홈 유니폼',I.homeColor||'#f2f4f6','color'],['awayColor','원정 유니폼',I.awayColor||P[0],'color']];
+  return edrSel('patchClub',t.id,G.teams.map(c=>[c.id,tfull(c)]))+
+    '<div class="row">'+badge(t.id,48)+'<b>'+esc(tfull(t))+'</b></div><div class="edr-grid2">'+
+    fields.map(f=>patchInput(...f)).join('')+'</div><button class="btn primary" data-a="patchClubSave">구단 정보 적용</button>'+
+    patchImageField('club:'+t.id,'구단 로고')+
+    '<p class="small muted">정사각 PNG·WebP 권장. 투명 여백을 더해 최대 256px로 맞춥니다. 패치 안의 구단 로고 이름은 logos/약칭.webp 또는 .png입니다.</p>'+
+    '<h3 class="edr-h">리그</h3>'+patchInput('league','리그 이름',G.patchLeagueName||'')+
+    '<button class="btn" data-a="patchLeagueSave">리그 이름 적용</button>'+patchImageField('league','리그 로고');
+}
+function patchImageField(key,label){
+  const img=patchImage(key)||(key.startsWith('club:')?G.teams[+key.slice(5)]?.logo?.img:'');
+  return '<div class="row">'+(img?'<img src="'+esc(img)+'" width="40" height="40" alt="">':'')+
+    '<label class="exl-file">'+label+' <input type="file" style="max-width:100%" data-patch-image="'+esc(key)+'" accept="'+
+    (key.startsWith('staff:')?'image/*':'image/png,image/webp')+'"></label>'+
+    (img?'<button class="btn small" data-a="patchImageRemove" data-v="'+esc(key)+'">이미지 지우기</button>':'')+'</div>';
+}
+function patchStaffView(S){
+  const t=G.teams[S.tid]||G.teams[0], rows=patchStaffRows().filter(row=>row.club===t.id);
+  const row=rows.find(r=>r.p.id===S.patchStaffId)||rows[0];
+  return edrSel('patchClub',t.id,G.teams.map(c=>[c.id,tfull(c)]))+
+    (!row?'<p>편집할 스태프가 없습니다.</p>':edrSel('patchStaff',row.p.id,rows.map(r=>[r.p.id,r.role+' · '+r.p.name]))+
+    '<div class="row">'+avImg(row.p,false)+esc(row.p.name)+'</div>'+
+    '<div class="edr-grid2">'+patchInput('name','이름',row.p.name)+patchInput('face','얼굴 번호 (0~39)',row.p.patchFace??'','number')+
+    Object.entries({...PATCH_STAFF[row.kind],...(row.kind==='coach'?CAB:{})}).map(([k,label])=>
+      patchInput('ability-'+k,label,patchStaffValue(row,k)??'','number')).join('')+
+    '</div><button class="btn primary" data-a="patchStaffSave" data-v="'+esc(row.p.id)+'">스태프 적용</button>'+
+    patchImageField(patchPhotoPath(row.p.id),'스태프 사진'));
+}
+function patchFields(){
+  const fields=document.querySelectorAll('#sheet [data-patch-field]');
+  return Object.fromEntries([...fields].filter(el=>el.value!==el.defaultValue).map(el=>[el.dataset.patchField,el.value]));
+}
+function patchStatus(msg,bad=false){
+  if(UI.title){ UI.patchMsg=msg; render(); }
+  else { const S=edrSt(); S.msg=msg; S.bad=bad; edrRedraw(); }
+}
+function patchTitleView(){
+  const p=UI.patchPreview;
+  return '<div class="gut"><div class="wrap" style="max-width:760px"><button class="lnk tsback" data-a="patchBack">← 처음 화면</button>'+
+    '<h2 class="ts-h">패치로 새 게임</h2>'+patchFileInput()+
+    '<div class="sdiff-row">'+[['soft','쉬움'],['norm','보통'],['hard','어려움']].map(([k,l])=>
+      '<button class="btn'+((UI.diff||'norm')===k?' primary':'')+'" data-a="patchDiff" data-v="'+k+'">'+l+'</button>').join('')+'</div>'+
+    (UI.patchMsg?'<p class="small" role="status">'+esc(UI.patchMsg)+'</p>':'')+patchPreviewView(p)+'</div></div>';
+}
+function patchTitlePreview(){
+  if(!UI.patchPayload||!UI.world||UI.sstep!=='fopatch')return;
+  const base=G;
+  try{
+    G=structuredClone(UI.world);
+    delete G.realSw;
+    delete G.previewTake;
+    if(UI.diff==='hard')(G.cfg??={}).hard=true;
+    patchStartingStaff();
+    const p=patchPreview(UI.patchPayload,COSM_F,true);
+    p.title=UI.patchPayload.manifest.title;
+    p.errors.push(...UI.patchPayload.imageErrors||[]);
+    if(UI.patchPayload.manifest.gameVersion!==String(GAME_VER))p.errors.unshift('제작 버전이 다릅니다. 일치하지 않는 선수나 스태프가 있을 수 있습니다.');
+    UI.patchPreview=p;
+    UI.patchMsg='';
+  }catch(e){UI.patchMsg=e.message;}
+  finally{G=base;}
+}
+Object.assign(A,{
+  patchBack(){
+    if(UI.patchStart){UI.world=UI.patchStart.original;UI.worldJ=UI.patchStart.originalJ;}
+    UI.patchStart=UI.patchPreview=UI.patchPayload=null;
+    UI.patchRequest=null;
+    UI.patchMsg='';
+    UI.diff=null;
+    A.tsGo('main');
+  },
+  patchDiff(v){ UI.diff=v; patchTitlePreview(); render(); },
+  patchApplyUI(){
+    if(UI.title){
+      const p=UI.patchPreview;
+      if(!p)return;
+      const base=G;
+      try{
+        G=p.base;
+        const r=patchApply(p);
+        if(r.err){patchStatus(r.err,true);return;}
+        UI.patchStart={original:UI.world,originalJ:UI.worldJ};
+        UI.world=G;
+        UI.worldJ=true;
+        UI.patchPreview=UI.patchPayload=null;
+        UI.smode='take';
+        UI.weakS=UI.shuffleS=false;
+        UI.sstep='team';
+      }finally{G=base;}
+      render();
+      return;
+    }
+    const S=edrSt(), p=S.patchPreview;
+    if(!p)return;
+    const r=patchApply(p);
+    if(!r.err){
+      S.patchPreview=null;
+      if(G.user!=null)setTeamVars(team(G.user));
+    }
+    edrSay(r,'패치를 적용했습니다.');
+  },
+  async patchSaveUI(){
+    if(edrWhy())return;
+    const S=edrSt(), base=G;
+    try{
+      const payload=patchPayload(edrQ('[data-patch-field="title"]').value,edrQ('[data-patch-field="author"]').value,GAME_VER);
+      const workbook=edrQ('[data-patch-workbook]').checked?exlWorkbook():null;
+      const bytes=await patchWriteFile(payload,workbook);
+      if(G===base&&UI.edr===S)exlDownload(bytes,'프런트야구.fopatch','application/zip');
+    }catch(e){if(G===base&&UI.edr===S)patchStatus(e.message,true);}
+  },
+  patchClubSave(){
+    if(edrWhy())return;
+    const S=edrSt();
+    const err=patchClubEdit(S.tid??0,patchFields());
+    if(!err&&G.user!=null)setTeamVars(team(G.user));
+    edrSay({err,n:err?0:1},'구단 정보를 적용했습니다.');
+  },
+  patchLeagueSave(){
+    if(edrWhy())return;
+    const err=patchLeagueName(edrQ('[data-patch-field="league"]').value);
+    edrSay({err,n:err?0:1},'리그 이름을 적용했습니다.');
+  },
+  patchStaffSave(v){
+    if(edrWhy())return;
+    const fields=patchFields(), data={abilities:{}};
+    if(Object.hasOwn(fields,'name'))data.name=fields.name;
+    if(Object.hasOwn(fields,'face'))data.face=fields.face===''?null:+fields.face;
+    for(const [k,value] of Object.entries(fields))if(k.startsWith('ability-'))data.abilities[k.slice(8)]=value;
+    edrSay(patchStaffEdit(patchStaffRows().find(r=>r.p.id===v),data),'스태프 정보를 적용했습니다.');
+  },
+  patchImageRemove(key){
+    if(edrWhy())return;
+    const err=patchImageSet(key,null);
+    if(!err){if(key.startsWith('club:'))setTeamLogo(+key.slice(5),{img:null});edrCommit('cosm','패치 이미지 삭제',false);}
+    edrSay({err,n:err?0:1},'이미지를 지웠습니다.');
+  }
+});
+if(typeof document!=='undefined')document.addEventListener('change',async e=>{
+  const el=e.target,S=UI.edr;
+  if(S&&el.dataset.edr==='patchClub'){S.tid=+el.value;S.patchStaffId=null;edrRedraw();return;}
+  if(S&&el.dataset.edr==='patchStaff'){S.patchStaffId=el.value;edrRedraw();return;}
+  const file=el.files?.[0];
+  if(!file)return;
+  if(el.matches('[data-patch-file]')){
+    const title=UI.title, base=G, token={};
+    const current=()=>UI.patchRequest===token&&(title?UI.title&&UI.sstep==='fopatch':!UI.title&&G===base&&UI.edr===S&&S?.v==='patch');
+    UI.patchRequest=token;
+    if(title){UI.patchPreview=UI.patchPayload=null;}else S.patchPreview=null;
+    patchStatus('패치 파일을 확인하고 있습니다.');
+    try{
+      const data=await patchReadFile(file);
+      if(!current())return;
+      if(title){
+        UI.patchPayload=data;
+        UI.patchMsg='기본 리그를 만드는 중입니다.';
+        ensureWorld();
+        patchTitlePreview();
+        render();
+      }else{
+        const p=patchPreview(data,COSM_F);
+        p.title=data.manifest.title;
+        p.errors.push(...data.imageErrors||[]);
+        S.patchPreview=p;
+        patchStatus('');
+      }
+    }catch(err){if(current())patchStatus(err.message,true);}
+  }else if(S&&el.dataset.patchImage&&!edrWhy()){
+    const key=el.dataset.patchImage, base=G;
+    try{
+      const src=await patchNormalizeImage(file,!key.startsWith('staff:'));
+      if(UI.edr!==S||G!==base||edrWhy())return;
+      const row=key.startsWith('staff:')&&patchStaffRows().find(r=>patchPhotoPath(r.p.id)===key);
+      const err=patchImageSet(key,src);
+      if(!err){
+        if(row)patchRecord('staff',row.key,{photo:true});
+        edrCommit('cosm','패치 이미지 변경',false);
+      }
+      edrSay({err,n:err?0:1},'이미지를 적용했습니다.');
+    }catch(err){if(UI.edr===S&&G===base)patchStatus(err.message,true);}
+  }
+});

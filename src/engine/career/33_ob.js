@@ -157,8 +157,8 @@ function sonDrafted(p){ const o=fatherOf(p); if(!o)return; const home=obMine(o);
   const n=o.no; if(n==null)return; const rn=(G.retNos||[]).find(r=>r.no===n); const own=!!rn&&sonRetOwn(rn,o); if(rn&&!own)return; if(!rn&&teamNos(G.user,p).has(n))return; /* 다른 사람 결번이거나 지금 누가 쓰면 묻지 않는다 */
   evNew('son2',`${p.name}, 아버지 등번호 ${n}번`,`${p.name}이(가) 아버지 ${o.name}의 ${n}번을 달고 싶어 합니다.${own?` ${n}번은 아버지의 영구결번이라 구단이 허락해야 쓸 수 있습니다.`:''}`,[{l:own?`아버지 결번 ${n}번 허락`:`${n}번 물려주기`,fx:own?'결번은 그대로 두고, 아들에게만 이 번호를 허락합니다. 팬 여론이 조금 오릅니다.':'아버지의 번호를 이어 답니다.'},{l:'새 번호로 시작',fx:'아들은 자기 번호로 시작합니다.'}],{data:{pid:p.id,no:n,rn:own},def:1,exp:7}); }
 EVH.son2={ can(e,i){ if(i!==0)return ''; const p=G.players[e.data.pid], n=e.data.no, o=fatherOf(p), r=retNosOf(G.user).find(r=>r.no===n); if(!p||p.team!==G.user||G.unemp)return '지금 우리 선수가 아닙니다.'; if(e.data.rn&&!sonRetOwn(r,o))return '아버지의 영구결번이 아닙니다.'; const q=Object.values(G.players).find(q=>q!==p&&q.team===p.team&&jno(q)===n); return q?`${n}번은 ${q.name} 선수가 쓰고 있습니다.`:''; }, pick(e,i){ const p=G.players[e.data.pid]; if(!p||i!==0)return ''; const why=this.can(e,i); if(why)return why; const n=e.data.no;
-    if(!e.data.rn){ const r=setPlayerNo(p.id,n); return r||`${p.name}이(가) ${n}번을 답니다.`; }
-    const o=fatherOf(p); p.retNoPermit={tid:p.team,no:n,ob:o.id}; const whyNo=setPlayerNo(p.id,n); if(whyNo)return whyNo; /* 허락은 선수·구단·아버지·번호에 귀속 */
+    if(!e.data.rn){ const r=setPlayerNo(p.id,n,false); return r||`${p.name}이(가) ${n}번을 답니다.`; }
+    const o=fatherOf(p); p.retNoPermit={tid:p.team,no:n,ob:o.id}; const whyNo=setPlayerNo(p.id,n,false); if(whyNo)return whyNo; /* 허락은 선수·구단·아버지·번호에 귀속 */
     news('구단',`${p.name}, 아버지의 영구결번 ${n}번 단다`,`구단이 영구결번 ${n}번을 아들 ${p.name}에게만 허락했습니다.`,1,{fanW:1,ref:p.id}); return `${p.name}이(가) 아버지의 결번 ${n}번을 답니다.`; } };
 
 function obHireBonus(obid,role){ if(!obid||!G.ob)return; const ob=G.ob.find(o=>o.id===obid); if(!ob)return; ob.log.push({y:G.year,t:`${tshort(G.user)} ${role}`}); if(!obMine(ob))return; prInit(); const f=ob.fame>=70?3:1; G.pr.fan=clamp(G.pr.fan+f,0,100);
