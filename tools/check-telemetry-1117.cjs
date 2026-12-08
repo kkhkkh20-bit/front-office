@@ -22,7 +22,7 @@ async function open(browser,{ua=UA.chrome,fail=null,mobile=false}={}){
  const page=await ctx.newPage(); const errors=[]; page.on('pageerror',e=>errors.push(e.message)); return {ctx,page,errors}; }
 const DL=page=>page.evaluate(()=>(window.dataLayer||[]).map(a=>Array.from(a).map(x=>x instanceof Date?'date':x)));
 const evs=(dl,n)=>dl.filter(a=>a[0]==='event'&&a[1]===n).map(a=>a[2]);
-const ready=async page=>{ await page.evaluate(()=>window.fronttimeOpen()); await page.waitForFunction(()=>typeof UI!=='undefined'&&UI.title&&!document.getElementById('boot-message'),null,{timeout:60000}); };
+const ready=async page=>{ await page.evaluate(()=>window.fronttimeOpen()); await page.waitForFunction(()=>typeof UI!=='undefined'&&UI.title&&!document.getElementById('boot-message'),null,{timeout:60000}); const notice=page.locator('.pn-w [data-a=patchOk]'); if(await notice.isVisible())await notice.click(); };
 (async()=>{
  if(!process.argv.includes('--no-build')){ const {buildSite}=require('./build-site.cjs'); buildSite({root}); }
  assert.ok(fs.existsSync(path.join(site,'index.html')),'site/index.html 없음: node tools/build-site.cjs 먼저');

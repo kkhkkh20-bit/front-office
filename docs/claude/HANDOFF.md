@@ -342,3 +342,10 @@ Checks passed: static, full new-game state and main RNG (1,511,372 draws), Rain 
 - Original Git metadata is read-only here. The alternate branch commits are in artifacts/cx-gp-review-1208.bundle. No deployment.
 - Follow-up 6d5822877 retains the legacy chase fallback. The commit containing this update also reserves the acting closer for the ninth. ONLY=12-07 passed 18/18. Remaining rule checks run serially in artifacts/gameplan-rules-remaining.log.
 - Final tagged regressions passed 8/8 on the rebuilt engine at 2fc659187. Static, complete initial world and desktop/mobile browser checks passed.
+
+2026-12-08 | cx-light-1208 | implementation 5c95c2f0e, 2db5df3bc, 487b92ac5 on deploy-1207b 19d0baa606d4
+- Render the website title before loading game CSS, engine/UI, patch data and fonts. Preserve content-hashed images, lazy match assets, progress and retry. The standalone HTML and engine sources are unchanged.
+- Slow 4G / 4× CPU: title 18.52 → 1.76 s, first-load Brotli 3,201,024 → 189,570 B, requests 12 → 6. New-game click to first game screen 49.18 → 52.55 s. Cached app CSS/JS transferred zero bytes when continuing the saved game.
+- PASS static, complete initial world/main RNG, ONLY=11-09b (20/20), same output versus deploy-1207b (3 seeds × 5 stages), title/new-game/startup retry and 1366/390 layout.
+- PASS site packaging and cache headers, live 3D runtime and five lazy model requests with fallback/retry, and browser telemetry.
+- Local esbuild resolver workaround and measurement logs are in untracked artifacts/. The branch ref is updated. Managed permissions denied refreshing the linked worktree index. No deployment.

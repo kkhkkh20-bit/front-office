@@ -1,6 +1,10 @@
-﻿# Status
+# Status
 
-Updated 2026-12-08 (game plan review).
+Updated 2026-12-08 (website startup and game plan review).
+
+## Website startup
+
+- `cx-light-1208` on `deploy-1207b`: title-first website and lazy game assets. See `LIGHT-1208.md` and `HANDOFF.md` for measurements and checks. No deployment.
 
 ## Game plan review
 
