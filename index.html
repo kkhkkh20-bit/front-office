@@ -17584,6 +17584,7 @@ function GRD(v){ const c=grdCuts(); if(!c)return v>=75?'S':v>=65?'A':v>=55?'B':v
    화면 쪽 캐시는 엔진만 도는 점검에선 없으므로 있을 때만 비운다 */
 function worldReset(){ const L=x=>{ try{ return x(); }catch(e){ return null; } };
   L(()=>{ _spC={k:null}; _poC={k:null}; _dcc=null; _ftr=null; _xhrC=null; _ak.clear(); _lgbC={k:'',m:{}}; _subC.clear(); _pvC.clear(); _slC={k:null}; _grdC={k:null}; _franC={k:null}; _pjC={}; _faCtx=null; _intC={}; _lkC={k:'',m:new Map()}; _tcC={k:null,m:{}}; _evOut=null; _stC={k:'',m:{}}; _ldC.clear(); _nmSet=null; _nmDay=null; _pctC={k:null}; });
+  if(typeof amNewSync==='function')L(()=>amNewSync()); /* post-expansion school programs follow the loaded save (13j) */
   if(typeof _lk!=='undefined')L(()=>{ _lk={k:null}; _psC={k:null}; _tsC=null; _prC=null; _fdAllSet=null; });
   /* 열쇠가 날짜·선수 id뿐인 캐시: 다른 세계에서 같은 id·같은 날이면 남의 값을 썼다(구종 수·FA 잠금·중계 사본, 안정화 점검) */
   for(const f of [()=>_pn.clear(),()=>{ _faLk={k:null,s:null}; },()=>{ _domSeen={d:-1,s:new Set()}; },()=>{ SPOIL_SNAP=null; },()=>{ _lsaC={v:null,k:null}; },()=>{ _faPC=null; }])L(f); }
@@ -17633,8 +17634,8 @@ function asiaCap(){ return Math.round(ASIA_CAP*fEcoK()); }
 function asiaReCap(p){ if(!(p&&p.foreign==='아시아'&&p.team!=null))return asiaCap(); const k=p.kept, b=k&&k.base!=null&&k.y===(G.contract&&!G.contract.done?G.contract.y:G.year)?k.base:(p.sal||0); const n=new Set((p.hist||[]).filter(h=>h&&!h.y2&&(h.lvl==='1군'||h.lvl==='2군')&&h.y<(G.contract&&!G.contract.done?G.contract.y:G.year)+0).map(h=>h.y)).size; return Math.max(asiaCap(),b+Math.round(10*USD*fEcoK()),asiaCap()+Math.round(n*10*USD*fEcoK())); } /* 카페 11-14: KBO 문구('매년 10만 달러씩 상향 가능')를 연차 상한으로도 읽는다. 직전 연봉+10만과 20만+10만×KBO 연차 중 큰 쪽(20→30→30→50 허용) */ /* 같은 겨울 해외 제안 잔류로 이미 올린 연봉을 다시 기준으로 쓰지 않는다(검수 11-09a: 한 겨울 두 번 인상) */
 /* 외국인 선수 한 명이 총액 한도에 차지하는 금액: 보장 연봉 + 아직 유효한 인센티브(신규·재계약·화면이 모두 이 계산을 쓴다) */
 function fCommit(p,sy){ sy=sy>999?sy:ctSeason(); /* map(fCommit)이 넘기는 순번을 시즌으로 보지 않게(검수 11-09a: 끝난 인센티브가 한도에 남음) */ return (p.sal||0)+(p.opt&&p.ctT===p.team&&!(p.opt.from>sy)&&p.opt.until>=sy?(p.opt.a||0):0); } /* sy: 계약 대상 시즌(기본: 지금 계약이 잡히는 시즌 — 겨울이면 다음 시즌). 그 시즌에 유효한 인센티브만 더한다(달력 연도로 보지 않음) */
-/* 신생 구단 혜택(89_league_expansion): 1군 첫 두 시즌은 일반 외국인 4명까지, 총액 한도 +100만 달러(KBO 9·10구단 창단 혜택을 본뜸) */
-function fNewBonus(tid,y0){ const t=tid!=null&&typeof G!=='undefined'&&G&&G.teams?G.teams[tid]:null; const y=y0??(typeof sponSeason==='function'?sponSeason():G.year); return !!(t&&t.born&&y>=t.born&&y<=t.born+1); } /* 시즌 기준(결산 뒤면 다음 시즌): 혜택이 끝나는 겨울에는 이미 3명 한도 */
+/* 신생 구단 혜택(89_league_expansion): 1군 첫 EXP_GRACE(3) 시즌은 일반 외국인 4명까지(12-08: 두 시즌→세 시즌), 총액 한도 +100만 달러(KBO 9·10구단 창단 혜택을 본뜸) */
+function fNewBonus(tid,y0){ const t=tid!=null&&typeof G!=='undefined'&&G&&G.teams?G.teams[tid]:null; const y=y0??(typeof sponSeason==='function'?sponSeason():G.year); return !!(t&&t.born&&y>=t.born&&y<=t.born+(typeof EXP_GRACE!=='undefined'?EXP_GRACE:3)-1); } /* 12-08 owner: 4 regular foreigners for the first EXP_GRACE seasons (was 2) */ /* 시즌 기준(결산 뒤면 다음 시즌): 혜택이 끝나는 겨울에는 이미 3명 한도 */
 function fMaxYB(tid,y){ return fNewBonus(tid,y)?4:3; }
 /* 일반 외국인 구성 규정(명단 L 기준): 정원(fMaxYB)을 넘지 않고, 정원을 한 유형(투수·타자)으로 다 채우지 않는다. 3명 구단은 같은 유형 2명까지, 신생 구단(4명)은 3명까지. 일반 영입·부상 대체 복귀·정식 전환이 같은 판정(검수 11-17 #229) */
 function fYBMixErr(tid,L,y){ const max=fMaxYB(tid,y); if(L.length>max)return `일반 외국인(아시아쿼터 제외)은 ${max}명까지인데 ${L.length}명이 됩니다`; const nP=L.filter(x=>x.isP).length; for(const [n,k] of [[nP,'투수'],[L.length-nP,'타자']])if(n>=max)return `일반 외국인 ${max}명이 모두 ${k}가 됩니다`+(max>3?`(같은 유형은 ${max-1}명까지)`:''); return ''; }
@@ -21823,7 +21824,7 @@ function makeDraftClass(){
      잠재력 상위 5명 중 DRAFT_READY 비율이 완성형이 되고, DRAFT_SUPER 확률로 리그 정상급으로 클 특급이 하나 나온다.
      드래프트 보정(11-17, docs/design/draft-calibration-2026-11-17.md): 55%·35%로는 1라운드 1~3순위의 43~48%가 1년차 주전이었다(지금 15%·20%).
      이정후·강백호·소형준·이의리·김택연처럼 첫해부터 자리 잡는 상위 지명은 있지만 대부분은 아니다(가정 목표: 1년차 주전 20~30%) */
-  { const sc=typeof amScale==='function'?amScale():1; const top=cls.map(id=>G.players[id]).filter(p=>p.pot>=54).sort((a,b)=>b.pot-a.pot).slice(0,Math.round(5*sc)); /* 12-08: tiers grow with the league (5 and 3 at 10 clubs); extras on a side stream */
+  { const sc=typeof amClubScale==='function'?amClubScale():1; const top=cls.map(id=>G.players[id]).filter(p=>p.pot>=54).sort((a,b)=>b.pot-a.pot).slice(0,Math.round(5*sc)); /* 12-08: tiers grow with the league (5 and 3 at 10 clubs); extras on a side stream */
     const rdy=p=>{ if(R()<DRAFT_READY){ const t=clamp(p.pot-rnd(4,9),47,56); if(ovr(p)<t){ setOvr(p,t); p.ready=true; } } };
     top.forEach((p,i)=>{ if(i<5)rdy(p); else withRng(rngHash('drRdy',G.year,p.id),()=>rdy(p)); });
     if(top[0]&&R()<DRAFT_SUPER){ const p=top[0]; p.pot=clamp(p.pot+rnd(3,7),60,79); setOvr(p,clamp(p.pot-rnd(5,9),53,60)); p.ready=true; p.dt=R()<.5?'early':'norm'; }
@@ -21857,7 +21858,7 @@ function playerLoadValue(p,k,f){return withRng(rngHash('playerLoad',G.startY??G.
 function playerLoadDefaults(p){if(!p.dt)p.dt=playerLoadValue(p,'dt',()=>rollDT());if(!p.isP&&p.r.vit==null)p.r.vit=playerLoadValue(p,'vit',()=>Math.round(clamp(N(55-((p.inj??.14)-.14)*90,8),25,80)));if(p.fat==null)p.fat=0;if(p.foreign){if(!p.orig)p.orig=origOf(p);if(p.adapt==null)p.adapt=playerLoadValue(p,'adapt',()=>Math.round(clamp(N(50,13),20,80)));}}
 /* 캠프를 다시 여는 것이 아니라 그해 누락된 컨디션만 채운다. 이미 쌓인 피로·소모·경기 기록은 손대지 않는다. */
 function formLoadFix(){for(const p of Object.values(G.players)){if(p.team==null)continue;const old=p.sf;if(old&&(old.y==null||old.y===G.year)){if(old.y==null)old.y=G.year;if(old.v!=null&&old.lk!=null&&old.m!=null)continue;}const sf=playerLoadValue(p,'form:'+G.year,()=>{const sd=p.foreign?3:p.age>=33?2.4:2,x=R(),v=x<.09?N(-4.2,1.1):x<.15?N(3.4,1):N(0,sd);return {y:G.year,v:clamp(v*FORM_K,-6.5,6),m:0,lk:clamp(N(0,.012)*FORM_K,-.03,.03)};});if(old&&old.y===G.year){for(const k of ['v','m','lk'])if(old[k]==null)old[k]=sf[k];}else p.sf=sf;}G.formY=G.year;}
-function migrateDraft(){ worldReset(); try{ clubLoreMigrate(); }catch(e){} /* lore v2 numbers (22c), before anything calls jno() */ try{ psCatchUp(G.day+1); }catch(e){} /* 불러온 저장의 지난 포스트시즌 차전은 다음 진행일로(검수 11-09zo) */ try{ syncMinSal(); }catch(e){} /* 불러온 해의 최저 연봉(검수 11-06: 2027년 세이브를 열자마자 2026년 기준으로 계약됨) */ /* 불러오기·가져오기 뒤 항상 부르는 자리 */
+function migrateDraft(){ worldReset(); try{ clubLoreMigrate(); }catch(e){} try{ amGrowMigrate(); }catch(e){} /* 12-08: expansion clubs from older saves get their school-program plan (hash only, idempotent) */ /* lore v2 numbers (22c), before anything calls jno() */ try{ psCatchUp(G.day+1); }catch(e){} /* 불러온 저장의 지난 포스트시즌 차전은 다음 진행일로(검수 11-09zo) */ try{ syncMinSal(); }catch(e){} /* 불러온 해의 최저 연봉(검수 11-06: 2027년 세이브를 열자마자 2026년 기준으로 계약됨) */ /* 불러오기·가져오기 뒤 항상 부르는 자리 */
 
   if(!G)return;
   /* Fill legacy rosters before the load passes initialize player fields. */
@@ -22536,10 +22537,42 @@ function amGenCohort(gy,col,n){ const U=amPipe(); const lv=draftLevelAdj(); for(
 /* 12-08 (cafe: a 14-club draft had no 3-star prospects; 140 seniors for 154 picks). Each class grows with the league: base n x clubs/10.
    Extra entrants come from a side stream (withRng, keyed by class and index), so a 10-club league is unchanged and the main R() stream keeps its draws.
    U.nx['gy:c'] counts extras already added, so topping up again (a club founded while the class is in school, expAddTeam) adds only the missing ones. Same for every club. */
-function amScale(){ return Math.max(1,((typeof G!=='undefined'&&G&&G.teams)?G.teams.length:TEAM_DEF.length)/TEAM_DEF.length); }
-function amTopUp(gy,col,n){ const U=amPipe(), k=gy+':'+(col?1:0), want=Math.round(n*amScale())-n, rp=typeof HSD_REPLAY!=='undefined'&&HSD_REPLAY>0; if(want<=0)return 0; U.nx=U.nx||{}; const have=rp?0:(U.nx[k]||0); if(want<=have)return 0; const lv=draftLevelAdj(); /* replay (amSeniors) rebuilds one class in a scratch list: full size, bookkeeping untouched */
+/* ---------- 12-08 virtuous cycle (owner): an approved expansion opens new HS/college programs over the next 6 seasons ----------
+   G.amGrow={cl:{tid:1}, P:[{y,n,a,c,tid}]} planned openings; G.amNew=[{n,a,c,y,tid}] opened programs, synced into the AREA lists (amNewSync, idempotent).
+   Class sizes follow the program count (amScale), so a league that grows dips for a few drafts (3-4 years of school) and then recovers. RNG-free (hash) names/levels; 10-club worlds untouched. */
+const AM_B0=AREA.map(a=>({hs:a.hs.slice(),un:a.un.slice()}));
+const AM_HS0=AM_B0.reduce((s,a)=>s+a.hs.length,0), AM_COL0=AM_B0.reduce((s,a)=>s+a.un.length,0);
+const AM_NEW_YRS=6, AM_NEW_HS=['고','제일고','중앙고','신흥고','정보고','공고','국제고','미래고','스포츠고','하이텍고','상고','외국어고'], AM_NEW_UN=['대','과학대','스포츠대','국제대','산업대','예술대'];
+const AM_REG_AREA={'수도권':'인천·경기','강원':'강원','충청':'충청','호남':'광주·전남','영남':'부산·울산·경남','제주':'제주'};
+function amNewSync(){ AREA.forEach((a,i)=>{ const b=AM_B0[i]; a.hs.length=0; a.hs.push(...b.hs); a.un.length=0; a.un.push(...b.un); });
+  const L=(typeof G!=='undefined'&&G&&G.amNew)||[]; for(const x of L){ const a=areaDef(x.a); if(!a)continue; const T=x.c?a.un:a.hs; if(!T.includes(x.n))T.push(x.n); }
+  if(typeof _bdSchSet!=='undefined')_bdSchSet=null; return L.length; }
+function amScale(col){ const L=(typeof G!=='undefined'&&G&&G.amNew)||[]; if(!L.length)return 1; const n=L.filter(x=>!!x.c===!!col).length; return 1+n/(col?AM_COL0:AM_HS0); }
+function amClubScale(){ return Math.max(1,((typeof G!=='undefined'&&G&&G.teams)?G.teams.length:TEAM_DEF.length)/TEAM_DEF.length); }
+function amCityArea(city){ const a=AREA.find(x=>x.city.includes(city)); if(a)return a.k; const c=(typeof POP_CITY!=='undefined'?POP_CITY:[]).find(x=>x[0]===city); return (c&&AM_REG_AREA[c[1]])||'인천·경기'; }
+function amNewTaken(){ const s=new Set(); for(const a of AM_B0)for(const n of a.hs.concat(a.un))s.add(n); for(const x of (G.amNew||[]))s.add(x.n); for(const x of ((G.amGrow&&G.amGrow.P)||[]))s.add(x.n); return s; }
+function amNewName(city,col,tid,i,taken){ const S=col?AM_NEW_UN:AM_NEW_HS, o=Math.floor(u01('amNm'+tid+':'+i,col?1:0)*S.length);
+  for(let k=0;k<S.length*2;k++){ const n=city+S[(o+k)%S.length]+(k>=S.length?'B':''); if(!taken.has(n))return n; } return city+(col?'대':'고')+(i+2); }
+/* plan for one new club (at the club's founding; y0 = the year the vote passed) */
+function amGrowPlan(tid,y0){ if(!G||!G.teams[tid])return 0; const A=G.amGrow=G.amGrow||{cl:{},P:[]}; if(A.cl[tid])return 0; A.cl[tid]=1;
+  const t=G.teams[tid], P=popGet(), cp=P&&P.c&&P.c[t.city], pf=clamp(Math.sqrt(((cp&&cp.pop)||100)/120),.8,1.3);
+  const nH=Math.max(1,Math.round(AM_HS0/TEAM_DEF.length*pf)), nC=Math.max(1,Math.round(AM_COL0/TEAM_DEF.length*pf)), home=amCityArea(t.city), taken=amNewTaken(), tot=AREA.reduce((s,a)=>s+a.w,0);
+  let k=0; const add=(col,i,n)=>{ let a=home, city=t.city; if(!col&&i%2===1){ let x=u01('amAr'+tid,i)*tot; for(const b of AREA){ x-=b.w; if(x<=0){ a=b.k; break; } } if(a!==home){ const b=areaDef(a); city=b.city[Math.floor(u01('amCt'+tid,i)*b.city.length)]; } }
+    const nm=amNewName(city,col,tid,k++,taken); taken.add(nm); const y=y0+1+Math.min(AM_NEW_YRS-1,Math.floor((i+u01('amYr'+tid+':'+(col?1:0),i))*AM_NEW_YRS/n)); A.P.push({y,n:nm,a,c:col?1:0,tid}); };
+  for(let i=0;i<nH;i++)add(false,i,nH); for(let i=0;i<nC;i++)add(true,i,nC); A.P.sort((p,q)=>p.y-q.y||(p.n<q.n?-1:1)); return nH+nC; }
+/* opening (Jan 1, before the new freshmen enter): school object for HS, college table entry, news */
+function amNewOpen(Y,quiet){ const A=G.amGrow; if(!A||!A.P.length)return []; const go=A.P.filter(x=>x.y<=Y); if(!go.length)return []; A.P=A.P.filter(x=>x.y>Y); const L=G.amNew=G.amNew||[];
+  for(const x of go){ if(L.some(z=>z.n===x.n))continue; L.push({n:x.n,a:x.a,c:x.c,y:x.y,tid:x.tid}); } amNewSync();
+  for(const x of go){ const lv=Math.round(38+u01('amNewLv',x.n)*10); if(x.c){ const C=amCols(); if(!C[x.n])C[x.n]={n:x.n,area:x.a,lv}; } else if(!G.schools){ const T=G.amHsLv=G.amHsLv||{}; if(!T[x.n])T[x.n]={lv,lh:[]}; } else if(!G.schools[x.n]){ const S={n:x.n,area:x.a,lv,coach:null,rel:{},gy:0,born:x.y}; G.schools[x.n]=S; try{ S.coach=withRng(rngHash('amNewCo',x.n),()=>schNewCoach(S,true)); }catch(e){} } }
+  if(!quiet&&go.length){ const nm=x=>`${x.n}(${x.a})`, H=go.filter(x=>!x.c), C=go.filter(x=>x.c), by=[...new Set(go.map(x=>x.tid))].map(t=>tshort(t)).join('·');
+    try{ news('드래프트',`야구부 창단: ${go.map(x=>x.n).slice(0,3).join('·')}${go.length>3?` 외 ${go.length-3}곳`:''}`,`${by} 창단 뒤 야구 열기로 새 야구부가 생겼습니다.${H.length?` 고교 ${H.map(nm).join(', ')}.`:''}${C.length?` 대학 ${C.map(nm).join(', ')}.`:''} 올해 첫 신입생을 받습니다. 이 학년이 졸업하는 ${Y+(H.length?3:4)}년 드래프트부터 후보가 늘어납니다.`,0); }catch(e){} }
+  return go; }
+/* old saves: clubs founded before this rule get their plan (counted from the founding vote); programs already due open silently */
+function amGrowMigrate(){ if(!G||!G.teams)return 0; let n=0; for(const t of G.teams)if(t.born&&!(G.amGrow&&G.amGrow.cl[t.id])){ n+=amGrowPlan(t.id,t.born-2); } if(n&&amPipe().yr!=null)amNewOpen(amPipe().yr,true); return n; }
+function amNewInfo(){ const L=G.amNew||[], P=(G.amGrow&&G.amGrow.P)||[]; return {hs:L.filter(x=>!x.c).length,col:L.filter(x=>x.c).length,due:P.length,L,P,sH:amScale(false),sC:amScale(true)}; }
+function amTopUp(gy,col,n){ const U=amPipe(), k=gy+':'+(col?1:0), want=Math.round(n*amScale(col))-n, rp=typeof HSD_REPLAY!=='undefined'&&HSD_REPLAY>0; if(want<=0)return 0; U.nx=U.nx||{}; const have=rp?0:(U.nx[k]||0); if(want<=have)return 0; const lv=draftLevelAdj(); /* replay (amSeniors) rebuilds one class in a scratch list: full size, bookkeeping untouched */
   for(let i=have;i<want;i++){ const e=withRng(rngHash('amX',gy,col?1:0,i),()=>amGenEntry(gy,col,lv)); U.L[e.id]=e; } if(rp)return want-have; U.nx[k]=want; for(const x in U.nx)if(+x.split(':')[0]<G.year-1)delete U.nx[x]; return want-have; }
-/* a club was founded: classes still in school grow to the new size (from next Jan 1 seniors on; this year's class is already in the draft) */
+/* old-save boot: classes generated in one go follow the program count */
 function amExpTopUp(){ const U=amPipe(); if(U.yr==null)return 0; let n=0; const Y=U.yr; for(let gy=Y+1;gy<=Y+2;gy++){ n+=amTopUp(gy,false,AM_NH()); } for(let gy=Y+1;gy<=Y+3;gy++){ n+=amTopUp(gy,true,AM_NC()); } return n; }
 const AM_NH=()=>Math.round(DRAFT_POOL*.7), AM_NC=()=>DRAFT_POOL-AM_NH();
 /* 겨울 성장: 계획분 + 개인 편차 + 감독 성향(육성형이 가장 크다) */
@@ -22549,8 +22582,8 @@ function amGrowAll(){ const U=amPipe(), FM=schFacMaps(); /* facility profile, ze
 /* 해마다 1월 1일(makeDraftClass): 지난 시즌 정리(학교 전력 변화) → 겨울 성장 → 새 1학년 입학. 같은 해에 두 번 불러도 한 번만 */
 function amYearStart(Y){ const U=amPipe(); if(U.yr!=null&&U.yr>=Y)return false;
   if(G.amL&&G.amL.y<Y){ try{ if(!G.amL.done)amSeasonEnd(G.amL); amLvDrift(G.amL); }catch(e){ console.error(e); } amFKeep(G.amL); G.amLp=amLiteRes(G.amL); delete G.amL; }
-  if(U.yr!=null){ amGrowAll(); amSpecLate(); } U.yr=Y; try{ amFClean(Y); for(const a of AREA)for(const n of a.hs.concat(a.un))amFLv(n,Y,amLvOf(n),true); }catch(e){ console.error(e); } /* 부원 기록 보관·새 입학생의 학교 전력(13b_am_depth) */
-  const ids0=new Set(Object.keys(U.L)); amGenCohort(Y+2,false,AM_NH()); amGenCohort(Y+3,true,AM_NC()); try{ amExpTopUp(); }catch(e){ console.error(e); } /* 12-08: classes in school catch up with the club count (11+ club saves; 0 at 10 clubs) */ const idsN=Object.keys(U.L).filter(k=>!ids0.has(k));
+  if(U.yr!=null){ amGrowAll(); amSpecLate(); } U.yr=Y; try{ amNewOpen(Y); }catch(e){ console.error(e); } /* new programs open before freshmen enter (12-08) */ try{ amFClean(Y); for(const a of AREA)for(const n of a.hs.concat(a.un))amFLv(n,Y,amLvOf(n),true); }catch(e){ console.error(e); } /* 부원 기록 보관·새 입학생의 학교 전력(13b_am_depth) */
+  const ids0=new Set(Object.keys(U.L)); amGenCohort(Y+2,false,AM_NH()); amGenCohort(Y+3,true,AM_NC()); try{ amTopUp(Y+2,false,AM_NH()); amTopUp(Y+3,true,AM_NC()); }catch(e){ console.error(e); } /* 12-08: freshmen classes follow the program count (new programs only; 0 in a base world) */ const idsN=Object.keys(U.L).filter(k=>!ids0.has(k));
   try{ hsdNewYear(Y); hsdEnroll(Y); }catch(e){ console.error(e); } try{ hsiIntake(Y); }catch(e){ console.error(e); } /* intake quota for every high school (13i_hs_intake; only while a director runs a program) */ /* director's year roll + freshmen recruited Sep~Dec (13c_hs_dir, 13e_hs_recruit) */
   for(const id in U.L)if(U.L[id].gy<Y)delete U.L[id]; try{ famYear(Y,idsN); }catch(e){ console.error(e); } /* family ties among the new entrants (84d; off in world build, own seed) */ return true; }
 /* 처음 세계(새 게임)·예전 저장: 3년 전부터 시즌을 실제로 돌려 지금 학년까지의 기록을 만든다(그때부터 경기가 있었던 것처럼) */
@@ -24570,7 +24603,7 @@ let WORLD_BUILD=0;
 function buildWorld(opts){ WORLD_BUILD++; MIL_SOC_OFF++; try{ return buildWorld0(opts); } finally{ WORLD_BUILD--; MIL_SOC_OFF--; } }
 function buildWorld0(opts){ const lite=!!(opts&&opts.lite); /* lite: 지난 시즌(2025) 경기를 치르지 않은 가벼운 세계(대회·유저 래더 경기장용. 커리어는 쓰지 않음) */ const userTid=0; worldReset();
   G={ver:4,year:2026,day:0,user:userTid,teams:[],players:{},nextId:1,history:[],log:[],lg:{},lineup:{},mail:[],stops:[],games:[],offers:[],mgr:{},mmarket:[],med:{prev:1,hosp:'none'},spend:{scout:0,mgr:0,med:0,hosp:0,dev:0,intl:0,fac:0},intl:{us:1,la:0,jp:0,tw:0,au:0},fac:{lv:2,build:null},devProg:[],ovs:[],tut:{step:0,done:false},tutFlags:{},
-     scouts:[],scoutMarket:[],marketing:2000,draft:null,fa:null,trades:[],last:null,gameOver:null,contract:null,fmarket:[],live:null}; syncMinSal(); /* 최저 연봉은 연도에 따른 전역 값: 2027년 이후 저장을 불러온 뒤 새 게임을 만들면 33(2027년 값)이 남아 2026년 세계의 연봉·생성이 달라졌다 */
+     scouts:[],scoutMarket:[],marketing:2000,draft:null,fa:null,trades:[],last:null,gameOver:null,contract:null,fmarket:[],live:null}; try{ amNewSync(); }catch(e){} /* school list back to base (a previous save may have added programs) */ syncMinSal(); /* 최저 연봉은 연도에 따른 전역 값: 2027년 이후 저장을 불러온 뒤 새 게임을 만들면 33(2027년 값)이 남아 2026년 세계의 연봉·생성이 달라졌다 */
   TEAM_DEF.forEach((d,i)=>G.teams.push(Object.assign({id:i,cash:4000,pop:1,trust:55,rel:50,owner:d.indie?'profit':pick(['win','profit','pr','win']),
     mode:'contend',scoutSd:rnd(4,9),capOver:0,expW:.5,rot:0,fac:ri(2,4)},d)));
   /* 플레이어가 정해 둔 구단 이름(설정 → 구단 이름 바꾸기, '새 게임에도 쓰기')이 있으면 처음부터 그 이름으로 만든다(화면 쪽 teamNamesPreset) */
@@ -47218,7 +47251,7 @@ function expKitMigrate(){ if(typeof G==='undefined'||!G||!G.teams)return 0; let 
 function expAddTeam(){ const E=expInit(), id=G.teams.length; const t={id,city:E.city,nick:E.nick,code:E.city.slice(0,2),hue:expKit(id)?expKit(id).hue:Math.round(u01('expHue',id)*360),market:E.market||.88,mkt0:E.market||.88,region:E.region||'충청',cash:4000,pop:.9,trust:60,rel:50,owner:'pr',mode:'rebuild',scoutSd:rnd(4,9),capOver:0,expW:.5,rot:0,fac:2,born:G.year+1};
   G.teams.push(t); try{ popClubJoined(E.city); if(G.pop&&G.pop.w>0)t.market=popMkt(t); }catch(e){} const S=stadOf(id); S.name=`${E.city} 야구장`; S.cap=17000; S.built=G.year-ri(5,25); S.dim={lf:98,cf:121,rf:98,wl:3,wc:3,wr:3};
   G.mgr[id]=mkMgr(); G.mgr[id].yrs=3; try{ coachInit(); }catch(e){} if(G.sea&&G.sea.rec&&!G.sea.rec[id])G.sea.rec[id]={w:0,l:0,t:0}; try{ ownershipInit(); }catch(e){} try{ if(G.lgStaff&&!G.lgStaff[id]){ G.lgStaff[id]=stMakeTeam(t); stSync(id); } }catch(e){} /* 스카우트·분석원 */
-  try{ faceTeamOf(id); }catch(e){} try{ amExpTopUp(); }catch(e){} /* 12-08: amateur classes grow with the league */ try{ chron('found',`${tfull(E)} 창단 · ${G.year+1}시즌 1군 진입`,null,id,{source:'found:'+id}); }catch(e){} return id; }
+  try{ faceTeamOf(id); }catch(e){} try{ amGrowPlan(id,G.year); }catch(e){} /* 12-08 virtuous cycle: new school programs open over the next seasons (13_amateur_league) */ try{ chron('found',`${tfull(E)} 창단 · ${G.year+1}시즌 1군 진입`,null,id,{source:'found:'+id}); }catch(e){} return id; }
 /* 모기업은 창단 추진 기사에 나온 이름 하나로(검수 11-17 #159: 기사는 E.parent, 운영 화면은 ownershipParent(g=0)라 이름이 달랐다) */
 function expParentSync(){ const E=G.exp, O=G.ownership; if(!E||!O||!O.clubs)return; for(const h of E.hist||[]){ if(!h.ok||h.tid==null)continue; const nm=h.parent||(h.tid===E.tid?E.parent:null), s=O.clubs[h.tid], t=G.teams[h.tid];
     if(!nm||!s||!s.parent||!t||(s.generation||0)>0||s.parent.name===nm||s.parent.id!=='parent:'+h.tid+':0')continue; /* 인수로 바뀐 모기업은 그대로 */ s.parent={...s.parent,name:nm}; } }
@@ -59216,7 +59249,7 @@ function contractPage(){
 function foreignFM(o){ const {asia,yb,as,tot,capT,mid,open,ff,regs,used,max,market,fchips,rule,fbar}=o, b=budget(), mine=asia?as:yb, cap=asia?1:3, fsU=sum(fStayOf(G.user).map(p=>p.sal));
   const tabs=`<div class="tf-q" role="tablist" aria-label="외국인 구분"><button role="tab" aria-selected="${!asia}" data-a="ffset" data-v="t:yb" class="tf-qb${!asia?' on':''}"><span>외국인 선수</span><b class="${yb.length<fMaxYB(G.user)?'warn':'good'}">${yb.length}<i>/${fMaxYB(G.user)}</i></b></button><button role="tab" aria-selected="${asia}" data-a="ffset" data-v="t:asia" class="tf-qb${asia?' on':''}"><span>아시아쿼터</span><b class="${as.length?'good':'warn'}">${as.length}<i>/1</i></b></button></div>`;
   const top=tfKpi([tabs,...(asia?[['연봉 상한',`신규 ${Math.round(asiaCap()/USD)}만 달러`,'',`재계약은 직전 연봉 +10만 달러/년 · 총액 한도 밖`],['대상','일본·대만·호주']]
-      :[...(fNewBonus(G.user)?[['신생 구단 혜택','외국인 4명','','1군 첫 두 시즌 · 총액 +100만 달러']]:[]),['투수 · 타자',`${yb.filter(p=>p.isP).length} · ${yb.filter(p=>!p.isP).length}`,'','3명 모두 한쪽은 불가'],['총액 / 한도',`${Math.round(tot/USD)}만 / ${Math.round(capT/USD)}만 달러`,tot>capT?'bad':'',`신규 계약 1인 ${Math.round(fNewCap()/USD)}만 달러까지`]]),
+      :[...(fNewBonus(G.user)?[['신생 구단 혜택','외국인 4명','',`1군 첫 ${EXP_GRACE}시즌 · 총액 +100만 달러`]]:[]),['투수 · 타자',`${yb.filter(p=>p.isP).length} · ${yb.filter(p=>!p.isP).length}`,'','3명 모두 한쪽은 불가'],['총액 / 한도',`${Math.round(tot/USD)}만 / ${Math.round(capT/USD)}만 달러`,tot>capT?'bad':'',`신규 계약 1인 ${Math.round(fNewCap()/USD)}만 달러까지`]]),
     mid?[`시즌 중 ${asia?'아시아쿼터':'일반 외국인'}`,`교체 ${used}/${max}회`,used>=max?'bad':'','영입하면 남은 경기 비율만큼 연봉']:null,['영입 기간',open?'열림':'닫힘',open?'good':'warn',open?'8월 15일까지 · 매달 1일 후보 교체':'12월~8월 15일'],b.fR?['외국인 배정 예산 남음',money(b.fRoom),b.fRoom<0?'bad':'',`${money(b.fR)} 중 ${money(fsU)} 사용`]:null]);
   const rows=market.map(({p,rp,fs})=>{ const err=open?foListErr(p):'영입 기간이 아닙니다.', repl=mid&&fReplLeft(G.user,p.foreign)<=0&&!foYBOk(p), pay=mid?Math.round(p.ask*remainFrac()):p.ask, n=fInterest(p), h=p.now&&p.now.y===G.year?p.now:p.prev, fn=fFindNote(p,rp);
     return `<tr${rowTap('player',p.id)}><td>${rowQuiet(tfP(p,`${esc(posLabel(p))}${p.isP?(isSPr(p)?'(선발형)':'(불펜형)'):''} · ${esc(p.nat)} · ${p.age}세 · ${hand(p)}`))}</td>
@@ -66146,6 +66179,10 @@ function terrMini(){ const S=terrSt(), P=S.prop&&S.prop.y===G.year&&!S.prop.done
 function popArrow(d){ return d>=.5?'<i class="good">▲</i>':d<=-.5?'<i class="bad">▼</i>':''; }
 /* club page line: "울산 인구 108만▼ · 야구 팬 27%" (short: without the city; ▲▼ = last 10 seasons) */
 function popClubTxt(tid,short){ const t=team(tid), T=t&&popTrend(t.city); return T?`${short?'':esc(t.city)+' '}인구 ${Math.round(T.pop)}만${T.yrs?popArrow(T.dp):''} · 야구 팬 ${Math.round(T.fan*100)}%${T.yrs?popArrow(T.df):''}`:''; }
+/* 12-08 virtuous cycle: school programs opened since expansion (13_amateur_league) */
+function amNewLine(){ if(typeof amNewInfo!=='function')return ''; const I=amNewInfo(); if(!I.L.length&&!I.due)return ''; const pct=x=>Math.round((x-1)*100);
+  const nx=I.P.length?Math.min(...I.P.map(x=>x.y)):null, rec=I.L.slice(-4).reverse().map(x=>`${esc(x.n)}(${x.y})`).join(', ');
+  return `<p class="small">새 야구부: 고교 ${I.hs}곳 · 대학 ${I.col}곳 개설(신입생 고교 +${pct(I.sH)}% · 대학 +${pct(I.sC)}%)${I.due?` · ${I.due}곳 개설 예정(${nx}년부터)`:''}${rec?` · 최근 ${rec}`:''}. 신입생이 졸업하는 3~4년 뒤부터 드래프트 후보가 늘어납니다.</p>`; }
 function expNextTxt(){ const E=G.exp||{}, pace=expPace();
   const uvT=V=>V&&V.ut!=null?` · 우리 구단 ${expUvTxt(V.u==='a'?null:V.u)}`:'', tal=V=>V?` (찬성 ${V.yes}${V.no!=null?` · 반대 ${V.no}`:''}${V.abs?` · 기권 ${V.abs}`:''}, 필요 ${V.need}${uvT(V)})`:''; /* 12-07: our ballot + tally */
   if(E.stage==='talk'){ const vd=expVd(E); return `${esc(E.city)} 창단안 ${dobj(vd).y}년 ${dmd(vd)} 구단 표결${E.re?'(한 표 차 부결 뒤 재표결)':''}`+(!G.unemp&&E.uvT===G.user?` · 우리 구단 ${expUvTxt(E.uv)} 예정`:!G.unemp&&E.ask===G.user?` · <b class="warn">우리 구단 표 미정(${dmd(vd-1)}까지, 정하지 않으면 기권)</b>`:!G.unemp?` · ${dmd(vd-14)} 우리 구단 표결 안내`:''); }
@@ -66179,7 +66216,7 @@ function cityView(){ const P=popGet(), L0=popExpScores(), S={}; for(const x of L
     return `<tr class="cp-reg"><th colspan="6">${r} <span class="small muted">인구 ${Math.round(tot).toLocaleString('ko-KR')}만 · 구단 ${cl}</span></th></tr>`+L.map(n=>{ const c=P.c[n], T=popTrend(n), C=popClubs(n), sc=S[n];
       return `<tr class="${C.some(t=>t.id===G.user)&&!G.unemp?'me':''}"><td class="cp-c">${esc(n)}</td><td class="num">${Math.round(c.pop).toLocaleString('ko-KR')}만${T.yrs?popArrow(T.dp):''}</td><td class="num">${Math.round(c.fan*100)}%</td><td class="num">${Math.round(c.st*100)}</td><td class="cp-t">${C.length?C.map(t=>`<button class="lnk" data-a="lteamGo" data-v="${t.id}">${badge(t.id,14)}<span>${esc(tnick(t))}</span></button>`).join(''):'<span class="muted">-</span>'}</td><td class="num${sc&&sc.score>=expBar()?' good':''}">${sc?sc.score.toFixed(1):'-'}</td></tr>`; }).join(''); }).join('');
   const best=L0[0];
-  return `<div class="ws-scroll city-wrap">${csec(`도시·시장 ${tip}`,`<p class="small">지금 ${G.teams.length}구단(최대 ${EXP_MAX}) · 창단 기준 ${expBar()}점${best?` · 1위 후보 ${esc(best.city)} ${best.score.toFixed(1)}점`:''} · ${expNextTxt()}</p>
+  return `<div class="ws-scroll city-wrap">${csec(`도시·시장 ${tip}`,`<p class="small">지금 ${G.teams.length}구단(최대 ${EXP_MAX}) · 창단 기준 ${expBar()}점${best?` · 1위 후보 ${esc(best.city)} ${best.score.toFixed(1)}점`:''} · ${expNextTxt()}</p>${amNewLine()}
     <div class="tblwrap city-t"><table class="tbl"><thead><tr><th>도시</th><th>인구</th><th title="야구 팬 비율">야구 팬</th><th title="0~100, 프로 구장이 있으면 100">구장 여건</th><th>연고 구단</th><th title="기준 ${expBar()}점">창단 후보</th></tr></thead><tbody>${rows}</tbody></table></div>${expManPanel()}`)}</div>`; }
 /* ---------- 리그 > 협회 > 선수협회 (68b_kpa): 회장, 사무총장, 구단별 선수 대표, 안건, 성명, 우리 관계 ----------
    Render is pure: reading never creates G.kpa (it is created on the first played day). */
@@ -69132,7 +69169,9 @@ const PATCH=[
     '수동을 고르면 도시·시장 화면에서 창단할 도시와 1군 진입 시즌을 직접 정합니다(최대 16구단, 후보 점수 5점 이상).',
     '창단 표결에 우리 구단도 찬성·반대·기권으로 직접 투표합니다. 표결 2주 전에 안내가 오고, 답하지 않으면 기권입니다.',
     '한 표 차로 부결되면 이듬해 다시 표결하고, 더 크게 부결되면 그해 8월 31일 차점 도시를 한 번 더 표결에 올립니다. 결과 기사에 반대한 구단과 이유가 나옵니다.',
-    '구단이 늘수록 창단 후보 도시 기준이 조금씩 낮아지고, 고교·대학 신인도 구단 수에 맞춰 늘어납니다.',
+    '구단이 늘수록 창단 후보 도시 기준이 조금씩 낮아집니다.',
+    '창단이 정해지면 그 뒤 6시즌에 걸쳐 고교·대학 야구부가 새로 생깁니다(연고 권역에 절반 이상). 새 야구부가 받은 신입생이 졸업하는 3~4년 뒤부터 드래프트 후보가 늘어나, 창단 직후 몇 년은 신인 수준이 묽어졌다가 회복됩니다. 개설 소식이 나오고, 도시·시장 화면에서 개설 현황을 볼 수 있습니다.',
+    '신생 구단은 1군 첫 세 시즌 동안 일반 외국인 선수를 4명까지 둘 수 있습니다(예전 두 시즌).',
     '신생 구단 창단 단장을 맡으면 특별지명 전에 부임해, 기존 구단마다 보호선수 밖 1명을 직접 지명하고 감독·코치진도 직접 선임합니다.'
   ]},
   {id:'2026-12-07-opbudget',d:'12월 7일',t:'운영비 내역',items:[
