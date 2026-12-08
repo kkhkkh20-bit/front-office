@@ -44,7 +44,8 @@ function patchStaffRows(){
     };
     add('mgr','감독',G.mgr?.[t.id]);
     for(const [role,p] of Object.entries(G.coach?.[t.id]||{}))add('coach',CROLE[role]?.l||role,p,role);
-    const scouts=t.id===G.user?G.scouts:G.lgStaff?.[t.id]?.sc;
+    for(const [i,p] of axOf(t.id).entries())add('coach','보조 '+(CROLE[p.role]?.l||'코치'),p,'assistant:'+i);
+    const scouts=t.id===G.user&&!G.unemp?G.scouts:G.lgStaff?.[t.id]?.sc;
     for(const [i,p] of (scouts||[]).entries())add('scout','스카우트',p,'scout:'+i);
     return rows;
   });
@@ -81,6 +82,14 @@ function patchStaffEdit(row,v,cosmeticOnly=false){
       if(val!==patchStaffValue(row,k))(next.abilities??={})[k]=val;
     }
   }
+  if(!Object.keys(next).length)return {n:0};
+  patchStaffWrite(row,next);
+  patchRecord('staff',key,next);
+  edrCommit('staff',p.name+' '+row.role+' 편집',!!next.abilities);
+  return {n:1};
+}
+function patchStaffWrite(row,next){
+  const {p,kind}=row;
   if(next.name!=null)p.name=next.name;
   if(Object.hasOwn(next,'face')){
     if(next.face===null)delete p.patchFace;
@@ -91,12 +100,8 @@ function patchStaffEdit(row,v,cosmeticOnly=false){
       kind==='scout'&&PATCH_SCOUT_DETAIL.includes(k)?staffAttach(p,'scout').staff.office:p;
     target[k]=n;
   }
-  if(!Object.keys(next).length)return {n:0};
   if(kind==='coach'&&Object.keys(next.abilities||{}).some(k=>Object.hasOwn(CAB,k)))coachSync(p);
   if(kind==='scout'&&next.abilities)stSync(row.club);
-  patchRecord('staff',key,next);
-  edrCommit('staff',p.name+' '+row.role+' 편집',!!next.abilities);
-  return {n:1};
 }
 const PATCH_FACE_COUNT=40;
 function patchPhotoPath(key){return 'staff:'+key;}
@@ -371,18 +376,53 @@ function patchStartingStaff(){
     stInit();
   });
 }
-/* Claim regenerates the coaching staff and vacates the selected manager seat. */
-function patchClaimStaff(rows){
-  for(const row of rows){
-    const prior=G.patchEdits?.staff?.[row.p.id];
-    if(!prior)continue;
-    if(row.kind==='mgr'&&!G.mgr[row.club])G.mgr[row.club]=row.p;
-    else if(row.kind==='coach'&&G.coach?.[row.club])G.coach[row.club][row.key.slot]=row.p;
-    else if(row.kind==='scout'){
-      const list=row.club===G.user?G.scouts:G.lgStaff?.[row.club]?.sc;
-      const index=+row.key.slot.split(':')[1];
-      if(list?.[index])list[index]=row.p;
-    }
+/* The title preview creates staff only for matching. Restore the ordinary
+   staff state before appointment, then carry the explicit edits onto its staff. */
+function patchBeforeClaim(original){
+  const plan=patchStaffRows().flatMap(row=>{
+    const edit=G.patchEdits?.staff?.[row.p.id];
+    return edit?[{...row,values:edit.values,image:patchImage(patchPhotoPath(row.p.id))}]:[];
+  });
+  for(const k of ['user','mgr','coach','cmarket','scouts','lgStaff','analysts']){
+    if(Object.hasOwn(original,k))G[k]=structuredClone(original[k]);
+    else delete G[k];
   }
-  for(const t of G.teams)stSync(t.id);
+  for(const t of G.teams){
+    const old=original.teams[t.id];
+    if(Object.hasOwn(old,'scoutSd'))t.scoutSd=old.scoutSd;
+    else delete t.scoutSd;
+  }
+  return plan;
+}
+function patchClaimStaff(plan,original){
+  if(plan.some(row=>row.kind==='scout'&&row.club!==G.user)&&!G.lgStaff)
+    withRng(rngHash('patch-claim-staff',G.year,G.user),stInit);
+  for(const row of plan){
+    if(row.kind==='mgr'&&!G.mgr[row.club]&&original.mgr?.[row.club])
+      G.mgr[row.club]=structuredClone(original.mgr[row.club]);
+    const target=patchStaffRows().find(x=>x.club===row.club&&x.kind===row.kind&&x.key.slot===row.key.slot);
+    if(!target)continue;
+    if(target.p.id!==row.p.id){
+      delete G.patchEdits.staff[row.p.id];
+      patchImageSet(patchPhotoPath(row.p.id),null);
+    }
+    patchStaffWrite(target,row.values);
+    patchRecord('staff',target.key,row.values);
+    if(row.image)patchImageSet(patchPhotoPath(target.p.id),row.image);
+  }
+}
+
+/* Preserve explicitly matched foreign players after the regular appointment flow,
+   so appointment still consumes exactly the usual main RNG draws. */
+function patchClaimPlayers(players){
+  if(!players.length)return;
+  for(const p of players){
+    delete p.story;
+    delete p.cum;
+    delete p.fl;
+    cumInit(p);
+    G.players[p.id]=p;
+  }
+  G.mvN=(G.mvN||0)+1;
+  viewMemoReset();
 }

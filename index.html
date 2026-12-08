@@ -29256,7 +29256,8 @@ function patchStaffRows(){
     };
     add('mgr','감독',G.mgr?.[t.id]);
     for(const [role,p] of Object.entries(G.coach?.[t.id]||{}))add('coach',CROLE[role]?.l||role,p,role);
-    const scouts=t.id===G.user?G.scouts:G.lgStaff?.[t.id]?.sc;
+    for(const [i,p] of axOf(t.id).entries())add('coach','보조 '+(CROLE[p.role]?.l||'코치'),p,'assistant:'+i);
+    const scouts=t.id===G.user&&!G.unemp?G.scouts:G.lgStaff?.[t.id]?.sc;
     for(const [i,p] of (scouts||[]).entries())add('scout','스카우트',p,'scout:'+i);
     return rows;
   });
@@ -29293,6 +29294,14 @@ function patchStaffEdit(row,v,cosmeticOnly=false){
       if(val!==patchStaffValue(row,k))(next.abilities??={})[k]=val;
     }
   }
+  if(!Object.keys(next).length)return {n:0};
+  patchStaffWrite(row,next);
+  patchRecord('staff',key,next);
+  edrCommit('staff',p.name+' '+row.role+' 편집',!!next.abilities);
+  return {n:1};
+}
+function patchStaffWrite(row,next){
+  const {p,kind}=row;
   if(next.name!=null)p.name=next.name;
   if(Object.hasOwn(next,'face')){
     if(next.face===null)delete p.patchFace;
@@ -29303,12 +29312,8 @@ function patchStaffEdit(row,v,cosmeticOnly=false){
       kind==='scout'&&PATCH_SCOUT_DETAIL.includes(k)?staffAttach(p,'scout').staff.office:p;
     target[k]=n;
   }
-  if(!Object.keys(next).length)return {n:0};
   if(kind==='coach'&&Object.keys(next.abilities||{}).some(k=>Object.hasOwn(CAB,k)))coachSync(p);
   if(kind==='scout'&&next.abilities)stSync(row.club);
-  patchRecord('staff',key,next);
-  edrCommit('staff',p.name+' '+row.role+' 편집',!!next.abilities);
-  return {n:1};
 }
 const PATCH_FACE_COUNT=40;
 function patchPhotoPath(key){return 'staff:'+key;}
@@ -29583,20 +29588,55 @@ function patchStartingStaff(){
     stInit();
   });
 }
-/* Claim regenerates the coaching staff and vacates the selected manager seat. */
-function patchClaimStaff(rows){
-  for(const row of rows){
-    const prior=G.patchEdits?.staff?.[row.p.id];
-    if(!prior)continue;
-    if(row.kind==='mgr'&&!G.mgr[row.club])G.mgr[row.club]=row.p;
-    else if(row.kind==='coach'&&G.coach?.[row.club])G.coach[row.club][row.key.slot]=row.p;
-    else if(row.kind==='scout'){
-      const list=row.club===G.user?G.scouts:G.lgStaff?.[row.club]?.sc;
-      const index=+row.key.slot.split(':')[1];
-      if(list?.[index])list[index]=row.p;
-    }
+/* The title preview creates staff only for matching. Restore the ordinary
+   staff state before appointment, then carry the explicit edits onto its staff. */
+function patchBeforeClaim(original){
+  const plan=patchStaffRows().flatMap(row=>{
+    const edit=G.patchEdits?.staff?.[row.p.id];
+    return edit?[{...row,values:edit.values,image:patchImage(patchPhotoPath(row.p.id))}]:[];
+  });
+  for(const k of ['user','mgr','coach','cmarket','scouts','lgStaff','analysts']){
+    if(Object.hasOwn(original,k))G[k]=structuredClone(original[k]);
+    else delete G[k];
   }
-  for(const t of G.teams)stSync(t.id);
+  for(const t of G.teams){
+    const old=original.teams[t.id];
+    if(Object.hasOwn(old,'scoutSd'))t.scoutSd=old.scoutSd;
+    else delete t.scoutSd;
+  }
+  return plan;
+}
+function patchClaimStaff(plan,original){
+  if(plan.some(row=>row.kind==='scout'&&row.club!==G.user)&&!G.lgStaff)
+    withRng(rngHash('patch-claim-staff',G.year,G.user),stInit);
+  for(const row of plan){
+    if(row.kind==='mgr'&&!G.mgr[row.club]&&original.mgr?.[row.club])
+      G.mgr[row.club]=structuredClone(original.mgr[row.club]);
+    const target=patchStaffRows().find(x=>x.club===row.club&&x.kind===row.kind&&x.key.slot===row.key.slot);
+    if(!target)continue;
+    if(target.p.id!==row.p.id){
+      delete G.patchEdits.staff[row.p.id];
+      patchImageSet(patchPhotoPath(row.p.id),null);
+    }
+    patchStaffWrite(target,row.values);
+    patchRecord('staff',target.key,row.values);
+    if(row.image)patchImageSet(patchPhotoPath(target.p.id),row.image);
+  }
+}
+
+/* Preserve explicitly matched foreign players after the regular appointment flow,
+   so appointment still consumes exactly the usual main RNG draws. */
+function patchClaimPlayers(players){
+  if(!players.length)return;
+  for(const p of players){
+    delete p.story;
+    delete p.cum;
+    delete p.fl;
+    cumInit(p);
+    G.players[p.id]=p;
+  }
+  G.mvN=(G.mvN||0)+1;
+  viewMemoReset();
 }
 /* ===== Body: height/weight that agree with the tools (owner 11-24: "1B are big sluggers with slow feet; lean players look lean, heavy players are slow but powerful") =====
  - bodyOf(p) is a pure read (no RNG, no writes): height is fixed per player (hashed, or stored p.ht for drafted/amateur players and sons),
@@ -63642,7 +63682,7 @@ Object.assign(A,{
   cmpK(v){ UI.cmpK=UI.cmpK===v?null:v; render(); },
   keepP(v){ keepPlayer(+v); save(); render(); },
   tab(v){ UI.clubInspect=null; UI.clubExt=null; UI.clubFrom=[]; if(v==='overseas'){UI.it=UI.it||{};UI.it.ovlv='stand';} if(v==='roster'&&UI.tab==='roster'&&(UI.trimOn||document.querySelector('.trimc')))return A.trimClose();if(UI.cast&&!castPark())A.castClose(true); /* 중계 위에서 다른 화면·진행을 누르면 중계를 닫고 간다(사용자 제보 11-06: 경기 끝난 중계에서 '계속'을 눌러도 화면이 그대로) */ if(v==='inbox'){ A.inbox(); return; } if(v==='train'){ A.go('staff:camp'); return; } if(v==='scout'){ A.go('transfer:draft'); return; } if(v==='roster'&&(UI.tab!=='roster'||(UI.it&&UI.it.roster==='gplan'))){ UI.rosterTeam=null; /* owner 12-07: 경기 운영 has its own side item, so 선수단 leaves it */ if(!G.unemp){ UI.it=UI.it||{}; UI.it.roster=rosterStartSub(); } } UI.tab=v;closeSheets();render();window.scrollTo(0,0);},
-  startGo(v){ const m=meta(); const to=UI.newSlot||SLOT_IDS.find(n=>!slotUsed(n,m)); if(UI.newSlot&&(((m.slots[UI.newSlot]||{}).rev||0)!==UI.newSlotRev||slotUsed(UI.newSlot,m)!==UI.newSlotUsed)){ UI.slotMsg=`슬롯 ${UI.newSlot}에 다른 탭(창)이 그사이 저장했습니다. 덮어쓰지 않았습니다. 처음 화면에서 슬롯을 다시 고르세요.`; UI.newSlot=null; UI.sstep='main'; render(); window.scrollTo(0,0); return false; } if(!to){ UI.slotMsg=`슬롯 ${SLOTS}개가 모두 찼습니다.`+' 덮어쓸 슬롯의 "덮어쓰고 새 게임"을 먼저 누르세요.'; render(); window.scrollTo(0,0); return false; } CUR_SLOT=to; slotRevSync(to,m); SLOT_NEW=true; /* 실제 저장 대상도 새 슬롯으로(검수 11-07: 활성 표시만 바뀌고 기존 슬롯을 덮어씀). 활성 슬롯은 첫 저장이 성공할 때 writeSlot이 바꾼다(검수 11-09 #9) */ UI.newSlot=null; UI.slotMsg=''; UI.title=false; UI.sstep='main'; UI.photo26Fresh=true; try{ if(UI.world){ G=UI.worldJ?UI.world:JSON.parse(JSON.stringify(UI.world)); UI.world=null; UI.worldJ=false; /* Worker 세계는 이미 JSON에서 막 풀어 낸 사본이라 한 번 더 복사하지 않는다(11-21) */ if(UI.smode!=='take'&&UI.fdStr)G.fdStraight=true; const rs=G.realSw; delete G.realSw; delete G.previewTake; /* 창단 drops the take-mode rebalance list: its world stays as built */ if(UI.smode==='take'&&rs)realSwApply(rs); if(UI.smode==='take'&&UI.shuffleS)newGameShuffle(); const wk=UI.smode==='take'&&!!UI.weakS; if(wk)weakStartApply(+v); const patchStaff=UI.patchStart?patchStaffRows():null; if(patchStaff)G.lgStaff=null; claimTeam(+v,UI.smode==='take'?0:UI.fdPk); if(patchStaff){withRng(rngHash('patch-claim-staff',G.year,+v),stInit);patchClaimStaff(patchStaff);UI.patchStart=null;} if(wk)weakStartAfter(+v); try{ lgTopBase(lgTopDom()); }catch(e){} try{ ovsWorldStart(); }catch(e){} } /* 미리 보기(구단별 창단 지명 순서)를 계산한 것과 같은 저장 형태에서 시작해야 순서가 똑같다 */ else newGame(+v,UI.smode==='take'?{real:true,weak:!!UI.weakS,shuffle:!!UI.shuffleS}:null); if(typeof foreign26Prepare==='function')foreign26Prepare(G,true); }finally{UI.photo26Fresh=false;} if(UI.diff==='hard'){ G.cfg=G.cfg||{}; G.cfg.hard=true; } if(UI.diff==='soft'){ G.cfg=G.cfg||{}; G.cfg.soft=true; try{ const tU=team(G.user); if(tU&&!tU.indie)tU.cash=Math.round((tU.cash||0)*1.15); }catch(e){} } /* 쉬움: 창단 자금(시작 현금) +15%, 독립구단 제외 */ UI.diff=null; UI.weakS=false; UI.shuffleS=false; UI.shufflePreview=null; /* 다음 새 게임은 다시 보통에서 시작(사용자 11-21) */ /* 새 게임 난이도 */ if(G){ if(G.startY==null)G.guideY=G.year; if(UI.guideNo){ G.cfg=G.cfg||{}; G.cfg.guideOff=true; } if(UI.easy)try{ autoAll(true); }catch(e){} } /* 진행 방식: 첫 시즌 안내 해·쉬운 진행(반복 업무 위임) */ const tk=UI.smode==='take'; if(G)clubLoreStart(tk); if(G&&!tk)G.dr1F={y:G.year}; /* 1년차 신인 드래프트 순번은 고르지 않는다(구단주 11-21): 창단은 창단 지명 순서의 역순, 취임은 지난 시즌 순위의 역순. 예전 저장의 G.dr1은 그대로 */ UI.fdPk=0; UI.fdStr=0; UI.fdTid=null; UI.gpWait=false; if(!tk)fdWelcome(); UI.smode=null; UI.tab='inbox'; UI._ibFirst=true; const svFail=()=>{ try{ toast(`새 게임을 슬롯 ${to}에 저장하지 못했습니다. 기존 세이브의 이어하기는 그대로입니다. ${SAVE_ERR||''}`.trim()); }catch(e){} };
+  startGo(v){ const m=meta(); const to=UI.newSlot||SLOT_IDS.find(n=>!slotUsed(n,m)); if(UI.newSlot&&(((m.slots[UI.newSlot]||{}).rev||0)!==UI.newSlotRev||slotUsed(UI.newSlot,m)!==UI.newSlotUsed)){ UI.slotMsg=`슬롯 ${UI.newSlot}에 다른 탭(창)이 그사이 저장했습니다. 덮어쓰지 않았습니다. 처음 화면에서 슬롯을 다시 고르세요.`; UI.newSlot=null; UI.sstep='main'; render(); window.scrollTo(0,0); return false; } if(!to){ UI.slotMsg=`슬롯 ${SLOTS}개가 모두 찼습니다.`+' 덮어쓸 슬롯의 "덮어쓰고 새 게임"을 먼저 누르세요.'; render(); window.scrollTo(0,0); return false; } CUR_SLOT=to; slotRevSync(to,m); SLOT_NEW=true; /* 실제 저장 대상도 새 슬롯으로(검수 11-07: 활성 표시만 바뀌고 기존 슬롯을 덮어씀). 활성 슬롯은 첫 저장이 성공할 때 writeSlot이 바꾼다(검수 11-09 #9) */ UI.newSlot=null; UI.slotMsg=''; UI.title=false; UI.sstep='main'; UI.photo26Fresh=true; try{ if(UI.world){ G=UI.worldJ?UI.world:JSON.parse(JSON.stringify(UI.world)); UI.world=null; UI.worldJ=false; /* Worker 세계는 이미 JSON에서 막 풀어 낸 사본이라 한 번 더 복사하지 않는다(11-21) */ if(UI.smode!=='take'&&UI.fdStr)G.fdStraight=true; const rs=G.realSw; delete G.realSw; delete G.previewTake; /* 창단 drops the take-mode rebalance list: its world stays as built */ if(UI.smode==='take'&&rs)realSwApply(rs); if(UI.smode==='take'&&UI.shuffleS)newGameShuffle(); const wk=UI.smode==='take'&&!!UI.weakS; if(wk)weakStartApply(+v); const patchOrigin=UI.patchStart?.original; const patchStaff=patchOrigin?patchBeforeClaim(patchOrigin):null; const patchPlayers=patchOrigin?foreignOf(+v).filter(p=>Object.hasOwn(G.patchEdits?.players||{},p.id)):null; claimTeam(+v,UI.smode==='take'?0:UI.fdPk); if(patchOrigin){patchClaimPlayers(patchPlayers);patchClaimStaff(patchStaff,patchOrigin);UI.patchStart=null;} if(wk)weakStartAfter(+v); try{ lgTopBase(lgTopDom()); }catch(e){} try{ ovsWorldStart(); }catch(e){} } /* 미리 보기(구단별 창단 지명 순서)를 계산한 것과 같은 저장 형태에서 시작해야 순서가 똑같다 */ else newGame(+v,UI.smode==='take'?{real:true,weak:!!UI.weakS,shuffle:!!UI.shuffleS}:null); if(typeof foreign26Prepare==='function')foreign26Prepare(G,true); }finally{UI.photo26Fresh=false;} if(UI.diff==='hard'){ G.cfg=G.cfg||{}; G.cfg.hard=true; } if(UI.diff==='soft'){ G.cfg=G.cfg||{}; G.cfg.soft=true; try{ const tU=team(G.user); if(tU&&!tU.indie)tU.cash=Math.round((tU.cash||0)*1.15); }catch(e){} } /* 쉬움: 창단 자금(시작 현금) +15%, 독립구단 제외 */ UI.diff=null; UI.weakS=false; UI.shuffleS=false; UI.shufflePreview=null; /* 다음 새 게임은 다시 보통에서 시작(사용자 11-21) */ /* 새 게임 난이도 */ if(G){ if(G.startY==null)G.guideY=G.year; if(UI.guideNo){ G.cfg=G.cfg||{}; G.cfg.guideOff=true; } if(UI.easy)try{ autoAll(true); }catch(e){} } /* 진행 방식: 첫 시즌 안내 해·쉬운 진행(반복 업무 위임) */ const tk=UI.smode==='take'; if(G)clubLoreStart(tk); if(G&&!tk)G.dr1F={y:G.year}; /* 1년차 신인 드래프트 순번은 고르지 않는다(구단주 11-21): 창단은 창단 지명 순서의 역순, 취임은 지난 시즌 순위의 역순. 예전 저장의 G.dr1은 그대로 */ UI.fdPk=0; UI.fdStr=0; UI.fdTid=null; UI.gpWait=false; if(!tk)fdWelcome(); UI.smode=null; UI.tab='inbox'; UI._ibFirst=true; const svFail=()=>{ try{ toast(`새 게임을 슬롯 ${to}에 저장하지 못했습니다. 기존 세이브의 이어하기는 그대로입니다. ${SAVE_ERR||''}`.trim()); }catch(e){} };
     if(UI._sgQuick){ /* 단장 소개에서 시작(gpStart): 첫 화면을 먼저 그리고 첫 저장(압축 0.5초, 휴대폰 2초)은 그 뒤에 한다. 단장 정보까지 담긴다(구단주 11-21) */ const g0=G; let dn=false; const go=()=>{ if(dn)return; dn=true; if(G===g0&&!saveNow())svFail(); }; try{ requestAnimationFrame(()=>setTimeout(go,0)); }catch(e){} setTimeout(go,400); } else { if(!saveNow())svFail(); render(); } window.scrollTo(0,0); return true;}, /* 소식함이 게임의 중심: 시작하면 소식함 */
   rosterRecovery(){closeSheets();A.go('transfer:free');workspaceReveal('[data-a=signFree]');},
   advStop(){if(UI.advRun)advRunEnd(UI.advRun,true);},
@@ -70918,14 +70958,14 @@ function edrBtn(p){ if(!p||!G||!G.players[p.id]||edrWhy())return ''; return `<bu
 function edrLogHtml(n){ const L=Array.isArray(G.editLog)?G.editLog:[]; if(!L.length)return '<p class="small muted">아직 편집 기록이 없습니다.</p>'; return `<ol class="edr-log">${L.slice(0,n||L.length).map(x=>`<li><span class="ticker">${String(x.y).slice(2)}년 ${typeof dsh==='function'?dsh(x.d):x.d}</span> ${x.k==='cosm'?'<em class="muted">(편집 표시 없음)</em> ':''}${esc(x.t)}</li>`).join('')}</ol>`; }
 function edrStatus(){ const e=G&&G.edited; if(!e)return '<p class="small">이 저장은 편집 기록이 없습니다. 래더 등록·프런트컵 신청을 할 수 있습니다.</p>'; return `<p class="small bad">이 저장은 ${e.y?e.y+'년 ':''}${typeof dsh==='function'&&e.d!=null?dsh(e.d)+'에 ':''}처음 편집했습니다(편집 ${e.n|0}회). ${esc(EDITED_MSG)}</p>`; }
 function edrCard(){ if(!G||!G.players)return ''; const why=edrWhy();
-  return `<section class="card edr-card"><h2 class="sec">에디터</h2><button class="btn small" data-a="edrOpen" data-v="patch">패치 파일</button>${why?`<p class="small muted">${esc(why)}</p>`:`<p class="small muted">선수 능력·잠재력·나이·포지션·계약(연봉·기간·옵션·외국인 재계약 연차)·소속과 구단 재정(자금·세 예산·구단주 신뢰·모기업 지원·티켓 가격)을 직접 바꿉니다. 쉬움·보통 난이도에서만 쓸 수 있고, 한 번이라도 쓰면 그 저장은 래더에 영원히 등록할 수 없습니다.</p><div class="row edr-cbtn"><button class="btn small" data-a="edrOpen" data-v="grid">선수 능력 표</button><button class="btn small" data-a="edrOpen" data-v="team">구단 편집</button><button class="btn small" data-a="edrOpen" data-v="log">편집 기록</button></div>`}${edrStatus()}${G.editLog&&G.editLog.length?`<details class="mfold"><summary>최근 편집 ${Math.min(5,G.editLog.length)}건</summary>${edrLogHtml(5)}</details>`:''}</section>`; }
+  return `<section class="card edr-card"><h2 class="sec">에디터</h2><button class="btn small" data-a="edrOpen" data-v="patch">패치 파일</button>${why?`<p class="small muted">${esc(why)}</p>`:`<p class="small muted">선수 능력·잠재력·나이·포지션·계약(연봉·기간·옵션·외국인 재계약 연차)·소속과 구단 재정(자금·세 예산·구단주 신뢰·모기업 지원·티켓 가격)을 직접 바꿉니다. 쉬움·보통에서 능력·계약·재정 등을 고치면 편집 표시가 붙습니다. 이름과 외형 변경은 래더 참가 자격을 유지합니다.</p><div class="row edr-cbtn"><button class="btn small" data-a="edrOpen" data-v="grid">선수 능력 표</button><button class="btn small" data-a="edrOpen" data-v="team">구단 편집</button><button class="btn small" data-a="edrOpen" data-v="log">편집 기록</button></div>`}${edrStatus()}${G.editLog&&G.editLog.length?`<details class="mfold"><summary>최근 편집 ${Math.min(5,G.editLog.length)}건</summary>${edrLogHtml(5)}</details>`:''}</section>`; }
 function edrSt(){ return UI.edr||(UI.edr={v:'grid',tid:G.user,g:'B',msg:'',bad:false}); }
 const edrMsgH=S=>{
   const tag=S.v==='excel'?'div':'p'; // Sheet status must stay visible when help hints are hidden.
   return S.msg?`<${tag} class="small ${S.bad?'bad':'good'} edr-msg" role="status">${esc(S.msg)}</${tag}>`:'';
 };
 const edrSel=(attr,cur,opts)=>`<select data-edr="${attr}">${opts.map(([v,l])=>`<option value="${esc(String(v))}"${String(v)===String(cur)?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
-function edrAckView(){ return `<div class="edr-ack"><p><b>에디터를 쓰면 이 저장은 래더에 등록할 수 없습니다.</b></p><ul class="small"><li>능력·잠재력·나이·포지션·계약·소속·구단 재정 중 하나라도 실제로 바꾸면 그때부터 이 저장에 편집 표시가 붙고, 이 표시는 지울 수 없습니다.</li><li>편집 표시가 붙은 저장은 래더 등록·자동 참가·프런트컵 신청을 할 수 없고, 서버도 거절합니다. 파일·코드로 옮기거나 가져와도 표시는 그대로 따라갑니다.</li><li>이름·구단 이름·색과 우리 구단 티켓 가격만 바꾸는 것은 편집 표시를 붙이지 않습니다. 난이도를 어려움으로 올리면 에디터는 닫힙니다.</li></ul><div class="row edr-foot"><button class="btn primary" data-a="edrAck">알겠습니다, 에디터 열기</button><button class="btn" data-a="edrClose">닫기</button></div></div>`; }
+function edrAckView(){ return `<div class="edr-ack"><p><b>능력·계약 등을 고친 저장은 래더에 등록할 수 없습니다.</b></p><ul class="small"><li>능력·잠재력·나이·포지션·계약·소속·구단 재정 중 하나라도 실제로 바꾸면 그때부터 이 저장에 편집 표시가 붙고, 이 표시는 지울 수 없습니다.</li><li>편집 표시가 붙은 저장은 래더 등록·자동 참가·프런트컵 신청을 할 수 없고, 서버도 거절합니다. 파일·코드로 옮기거나 가져와도 표시는 그대로 따라갑니다.</li><li>이름·구단 이름·색과 우리 구단 티켓 가격만 바꾸는 것은 편집 표시를 붙이지 않습니다. 난이도를 어려움으로 올리면 에디터는 닫힙니다.</li></ul><div class="row edr-foot"><button class="btn primary" data-a="edrAck">알겠습니다, 에디터 열기</button><button class="btn" data-a="edrClose">닫기</button></div></div>`; }
 /* contract section (phase 2, owner 12-08): domestic salary / multi-year / years left / club option / opt-out / service years; foreign salary / last season / re-sign years. Cap lines show the rule state now */
 const edrNumIn=(k,v,l,extra)=>`<label>${l}<input data-edr="${k}" inputmode="numeric" value="${v}" data-o="${v}" autocomplete="off"${extra||''}></label>`;
 function edrCapLine(p){ const tid=p.team; let t='';
@@ -70972,7 +71012,7 @@ function edrSheet(){ const S=edrSt(); const ack=!!(G.cfg&&G.cfg.edrAck), why=edr
   const tabs=`<div class="chips edr-tabs">${[['grid','선수 능력 표'],['team','구단'],['log','편집 기록'],['excel','엑셀'],['staff','스태프'],['identity','리그·구단'],['patch','패치 파일']].map(([v,l])=>`<button data-a="edrOpen" data-v="${v}" class="${S.v===v?'on':''}">${l}</button>`).join('')}${S.v==='p'?'<button class="on">선수</button>':''}</div>`;
   const body=S.v==='patch'?patchEditorView(S):why?`<p class="small bad">${esc(why)}</p>`:!ack?edrAckView():S.v==='p'?edrPView(S):S.v==='team'?edrTeamView(S):S.v==='log'?`${edrStatus()}${edrLogHtml()}`:S.v==='excel'?exlView(S):S.v==='staff'?patchStaffView(S):S.v==='identity'?patchClubView(S):edrGridView(S);
   const apply=why||!ack||['log','excel','staff','identity','patch'].includes(S.v)?'':`<div class="row edr-foot"><button class="btn primary" data-a="edrApply">바꾼 값 적용</button><span class="small muted">바꾼 칸만 적용합니다. 범위를 넘는 값은 가장 가까운 값으로 맞춥니다.</span></div>`;
-  return `<div class="scrim" data-a="edrClose"><div class="sheet gut edr-sheet" data-stop="1" role="dialog" aria-label="에디터"><div class="sheet-head"><div><div class="eyebrow">에디터 · 쉬움·보통 난이도 전용</div><h2 class="sec">에디터</h2></div><button class="x" data-a="edrClose" aria-label="닫기">×</button></div>
+  return `<div class="scrim" data-a="edrClose"><div class="sheet gut edr-sheet" data-stop="1" role="dialog" aria-label="에디터"><div class="sheet-head"><div><div class="eyebrow">${S.v==='patch'?'파일 불러오기·내보내기':'에디터 · 쉬움·보통 난이도 전용'}</div><h2 class="sec">에디터</h2></div><button class="x" data-a="edrClose" aria-label="닫기">×</button></div>
     ${ack&&!why?tabs:''}${edrMsgH(S)}<div class="edr-body">${body}</div>${apply}</div></div>`; }
 const edrQ=s=>document.querySelector('#sheet '+s);
 /* changed value of [data-edr=k] or undefined */
@@ -71358,7 +71398,7 @@ function patchTitlePreview(){
     delete G.realSw;
     delete G.previewTake;
     if(UI.diff==='hard')(G.cfg??={}).hard=true;
-    patchStartingStaff();
+    if(UI.patchPayload.staff.length)patchStartingStaff();
     const p=patchPreview(UI.patchPayload,COSM_F,true);
     p.title=UI.patchPayload.manifest.title;
     p.errors.push(...UI.patchPayload.imageErrors||[]);

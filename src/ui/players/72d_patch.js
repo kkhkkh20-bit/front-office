@@ -198,7 +198,7 @@ function patchTitlePreview(){
     delete G.realSw;
     delete G.previewTake;
     if(UI.diff==='hard')(G.cfg??={}).hard=true;
-    patchStartingStaff();
+    if(UI.patchPayload.staff.length)patchStartingStaff();
     const p=patchPreview(UI.patchPayload,COSM_F,true);
     p.title=UI.patchPayload.manifest.title;
     p.errors.push(...UI.patchPayload.imageErrors||[]);
