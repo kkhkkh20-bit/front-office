@@ -17313,6 +17313,83 @@ T('[12-08g 엑셀] 오류 행, 식별 대체 키, 이동 및 어려움 제한',(
   try{exlWorkbook();}catch(e){blocked=true;}
   ok(blocked,'어려움 내보내기 차단');
 });
+
+function vet1208Fixture(age,shown,sal){
+  const p=domestic(G.user).find(q=>!q.isP&&q.pos==='3B');
+  Object.assign(p,{age,sal,svc:10,faC:false,ext:false,ctEnd:undefined,dt:'norm',mor:60,
+    pers:{pro:10,amb:12,loy:10,temp:10},agId:null,inj:0,
+    r:Object.fromEntries(Object.keys(p.r).map(k=>[k,dvInv(shown)])),hist:[]});
+  return p;
+}
+T('[12-08i 노장 연봉] 36세 OVR 83→76, 38세 OVR 76, 35세 고WAR 및 AI 계약 상한',()=>{
+  fresh(); G.day=KD(11,25); G.fa=null; G.contract=null;
+  G.faMkt=G.faMkt||{}; G.faMkt[G.year]=1.08;
+  G.lg=G.lg||{}; (G.lg[G.year] ||= {}).war={v:2,woba:.32,scale:1.2,rpw:10,sbValue:0,csCost:0,stealMean:0,pos:{}};
+  G.warFz=G.year;
+  const p=vet1208Fixture(36,83,2600);
+  ok(dvo(p)===83,'2년 전 OVR');
+  setOvr(p,dvInv(76)); ok(dvo(p)===76,'현재 OVR');
+  const weak={y:G.year,lvl:'1군',t:G.user,pos:'3B',g:120,pa:480,ab:450,h:104,bb:26,hr:7,d:15,tr:1,sf:4};
+  p.hist=[{...weak,y:G.year-2,h:145,hr:28},weak];
+  ok(perfOvr(p,1)<perfOvr(p,2)&&seasonWar(p,G.year)<3,'하락세 기록');
+  const rng=__rngState(), reserve=salAsk(p,newSalary(p)), floor=salCutFloor(p);
+  ok(floor===1560&&reserve>=floor&&reserve<=2600,'36세 연봉/감액 한도 '+reserve);
+  const oldTeam=p.team, t=G.teams.find(x=>x.id!==oldTeam);
+  p.team=t.id; p.newSal=newSalary(p);
+  const neg=aiSalNeg(p);
+  ok(neg.sal<=reserve&&neg.sal>=floor,'AI 보류권 연봉 '+neg.sal);
+  p.team=oldTeam; p.faC=true;
+  ok(extDemandAll(p,2,oldTeam)<=2600&&extFloor(p,2)===0,'FA 연장 '+extDemandAll(p,2,oldTeam));
+  ok(vetValue(p,2)<=vetValue(p,1),'2년차 노화 반영');
+  const ai=aiExtNeg(p,t,2,5000);
+  ok(!ai||ai.a<=vetValue(p,2),'AI 연장 한도');
+  p.age=38; p.team=null; p.faFrom=oldTeam; p.sal=MIN_SAL; delete p.faPrevSal; p.faC=false;
+  p.ask={annual:3800,years:1}; p.ask0=3800;
+  G.fa={pool:[p.id],y0:G.year,ai:{},offers:{},neg:{},open:true,openDay:G.day};
+  const quote=faAsk(p), cap=vetValue(p,1);
+  ok(dvo(p)===76&&quote.years===1&&quote.annual<=2600,'38세 1년 FA '+quote.annual);
+  ok(faWorth(t,p,1)<=cap&&faWantA(p)<=cap&&faWantFor(p,t.id)<=cap,'AI 평가/최종 요구');
+  vetAskLoadFix(); const saved=JSON.stringify(G); vetAskLoadFix();
+  ok(p.ask.annual<=cap&&JSON.stringify(G)===saved,'구 저장 FA 요구 재계산');
+  const ev=[];
+  ok(!faAiOk(t.id,p,{annual:3800,years:1}),'이전 과대 AI 입찰');
+  t.cash=100000;
+  if(faRzOfferSet(p,t,3800,1,G.day,'open',ev))ok(G.fa.ai[p.id][t.id].annual<=cap,'AI 시장 입찰');
+  G.fa=null; p.team=oldTeam; p.age=35; p.sal=1000; p.svc=10;
+  setOvr(p,dvInv(92));
+  p.hist=[{...weak,g:144,pa:600,ab:525,h:193,bb:70,hr:42,d:32,tr:3}];
+  const w=seasonWar(p,G.year), elite=salAsk(p,newSalary(p));
+  ok(w>=3&&elite>=1000&&elite<=vetValue(p,1),'35세 고WAR '+w+' 요구 '+elite);
+  ok(__rngState()===rng,'계약 평가가 주 난수를 소비');
+  console.log('노장 검수 (백만원) '+JSON.stringify({reserve,floor,fa38:quote.annual,cap,elite,war:w}));
+});
+
+T('[12-08i 노장 연봉] 시장 지불 의사 38억에도 하락세 노장의 연평균 요구액을 제한한다',()=>{
+  const world=G, market=mktPrice, y=2028;
+  try{
+    G={year:y,day:dnum(y,11,25),cal:{open:dnum(y,3,28),end:dnum(y,9,30)},ps:{done:true},
+       user:0,teams:[{id:0},{id:1}],players:{},history:[],faMkt:{[y]:1.08},
+       lg:{[y]:{war:{v:2,woba:.32,scale:1.2,rpw:10,sbValue:0,csCost:0,stealMean:0,pos:{}}}},warFz:y};
+    mktPrice=()=>3800;
+    const past=dvInv(83), now=dvInv(76), ratings=o=>({con:o,pow:o,eye:o,spd:o,def:o,vit:o});
+    const p={id:1,age:36,sal:2600,svc:10,team:0,pos:'3B',r:ratings(past),pot:now,dt:'norm',mor:60,
+      pers:{pro:10,amb:12,loy:10,temp:10},hist:[]};
+    G.players[p.id]=p;
+    ok(dvo(p)===83,'2년 전 OVR');
+    p.r=ratings(now); ok(dvo(p)===76,'현재 OVR');
+    const last={y,lvl:'1군',t:0,pos:'3B',g:120,pa:480,ab:450,h:104,bb:26,hr:7,d:15,tr:1,sf:4};
+    p.hist=[{...last,y:y-2,h:145,hr:28},last];
+    ok(salAsk(p,newSalary(p))===1560,'감액 한도 15.60억');
+    p.faC=true;
+    ok(extParts(p,1).faP===3800&&extDemandAll(p,1,0)===2525&&extDemandAll(p,2,0)===2305,'36세 1·2년 연장 25.25·23.05억');
+    const {dsb,...profile}=p; const q={...profile,id:2,age:38,sal:MIN_SAL,team:null,faC:false,faFrom:0};
+    G.players[q.id]=q;
+    const ask=faAsk(q);
+    ok(ask.years===1&&ask.annual===2215,'38세 1년 FA 22.15억 예상 '+JSON.stringify(ask));
+    G.fa={pool:[q.id],ai:{[q.id]:{1:{annual:3800,years:1}}},offers:{[q.id]:{annual:2100,years:1}}};
+    ok(faFinalSnapshot(q,{round:1},G.day).bids.length===0,'최종 입찰에 평가액 초과 AI 입찰이 남음');
+  }finally{ G=world; mktPrice=market; }
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
