@@ -355,3 +355,10 @@ Checks passed: static, full new-game state and main RNG (1,511,372 draws), Rain 
 - Code head `f842ea903` on worktree base `5c9f21fd4`. Added staff and identity editors, staff workbook editing, and bounded `.fopatch` export, preview and import from the title or active save. See `PATCH-1208.md` and the Korean guide.
 - PASS static (12815), full default new-game and main RNG baseline (1511372 calls), `12-08h 패치` 3/3, `에디터` 10/10, `12-08g` 3/3, and browser round-trips at 1366x768 and 390x844 on independently generated worlds. `11-09b` passed 20/20.
 - The pinned deploy reference `b40f3c4a4` differs at setup in all three same-output seeds. The original worktree reproduced the final setup hashes and RNG counts in all three. The standard esbuild run and the linked index lock hit sandbox permissions. Rebuilt with the unchanged embedded core/3D bundles and committed using `artifacts/patch.index`. No deployment.
+
+## 2026-12-09 — cx-ops2-1208
+
+- Feature commits c2621f79a (attendance and fan history), b0df7eb51 (audit), 13c6ee698 (broadcast), dd5c446bb (facilities), e6aeebd5e (agencies), b0e4d69de (reserves and facility age). See FANS-1208.md and OPS2-1208.md.
+- Passed static, full new-game state and main RNG (1,511,372 calls), ONLY=12-08f (1), ONLY=12-08o (3), and Playwright at 1366×768 and 390×844. The latest static and 12-08o runs include the facility-age and reserve follow-up. No page scroll on PC or horizontal overflow at 390px.
+- The two standard esbuild entry points hit ancestor-directory permissions. The regenerated artifacts embed the unchanged common and 3D bundles. Use artifacts/ops.index to inspect the linked worktree status because the native index lock is denied. The branch ref is updated locally. No deployment.
+- Later simulation output is expected to differ due to broadcast payments, training, and overseas recruitment. The broad 11-09b run and the agency fixture rerun are pending at this entry.

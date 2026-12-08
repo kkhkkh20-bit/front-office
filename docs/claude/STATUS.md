@@ -1,8 +1,12 @@
-﻿# Status
+# Status
 
-Updated 2026-12-08.
+Updated 2026-12-09.
 
 User patch files: see `PATCH-1208.md` and `PATCH-FILE-GUIDE.md` on branch `cx-patch-1208`.
+
+## Operations and fan rankings
+
+See FANS-1208.md and OPS2-1208.md for cx-ops2-1208, and HANDOFF.md for checks.
 
 ## Batch 2
 
