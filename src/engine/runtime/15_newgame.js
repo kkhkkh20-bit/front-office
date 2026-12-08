@@ -75,10 +75,15 @@ function buildWorld0(opts){ const lite=!!(opts&&opts.lite); /* lite: 지난 시�
 function mktCash(tid){ const d=TEAM_DEF[tid]||{}; return Math.round(4000*Math.pow(d.indie?.7:d.market||1,2)/10)*10; }
 /* 새 게임 구단 고르기용 리그: buildWorld + 창단 지명 순서 + 구단별 취임 첫날 예산(재정 압박·창단 자금). 예전 화면 쪽 ensureWorld와 같은 순서·같은 계산이다.
    화면은 이 함수를 Worker에서 돌려(01_layout.js worldWorker) 리그를 만드는 동안에도 버튼이 눌린다(구단주 11-21). G는 원래대로 돌려 놓고 만든 세계를 돌려준다. tick(0~1): 진행률 */
+/* owner 12-08 club comparison on the pick screen: values the engine keeps for a club right after claimTeam (read only, no RNG).
+   pop: club popularity x100, fan: fan mood, att: expected average home attendance (stadProj), seats: stadium capacity,
+   sub: official channel subscribers the club starts with (fanOps: 30000 x popularity), ops: yearly operating costs outside player pay (budget rows 'ops') */
+function clubCmpOf(tid){ const t=team(tid); let att=0, ops=0; try{ att=stadProj(tid).avg||0; }catch(e){} try{ ops=sum(budget().exp.filter(x=>x[2]==='ops').map(x=>x[1])); }catch(e){}
+  return {pop:Math.round((t.pop||1)*100),fan:Math.round(G.pr?G.pr.fan:55),att,seats:stadCap(tid)||0,sub:Math.round(30000*(t.pop||1)),ops:Math.round(ops)}; }
 function worldForPick(tick){ const G0=G; try{ buildWorld({tick:tick?f=>tick(f*.85):null}); const W=G; try{ W.fdOrd=fdOrder(); }catch(e){} /* 창단 드래프트 순서는 구단을 고르기 전에 한 번 정해 두고(구단 카드와 실제가 같고 겹치지 않게) 시작 때 그대로 쓴다 */
-    let js=null; try{ js=JSON.stringify(W); W.preview.forEach((x,i)=>{ if(tick)try{ tick(.85+.15*i/W.preview.length); }catch(e){} G=JSON.parse(js); claimTeam(x.tid); x.room=Math.round(budget().roomGoal); try{ x.fin=fdFin(x.tid); x.ownN=bossOf(x.tid).own.name; }catch(e){} }); }catch(e){ console.error(e); }
+    let js=null; try{ js=JSON.stringify(W); W.preview.forEach((x,i)=>{ if(tick)try{ tick(.85+.15*i/W.preview.length); }catch(e){} G=JSON.parse(js); claimTeam(x.tid); x.room=Math.round(budget().roomGoal); try{ x.fin=fdFin(x.tid); x.ownN=bossOf(x.tid).own.name; }catch(e){} try{ x.cmp=clubCmpOf(x.tid); }catch(e){} }); }catch(e){ console.error(e); }
     try{ const P0=new Map(W.preview.map(x=>[x.tid,x])); G=JSON.parse(js); const sw=realStartApply(); W.realSw=sw; /* 단장 취임 cards: rosters after the real-standings rebalance (no main RNG; first-year budget room shifted by the payroll change) */
-      W.previewTake=worldPreview().map(x=>{ const o=P0.get(x.tid)||{}; return {...x,room:o.room==null?null:o.room+((o.pay||0)-(x.pay||0)),fin:o.fin,ownN:o.ownN}; }); }catch(e){ console.error(e); delete W.realSw; delete W.previewTake; }
+      W.previewTake=worldPreview().map(x=>{ const o=P0.get(x.tid)||{}; return {...x,room:o.room==null?null:o.room+((o.pay||0)-(x.pay||0)),fin:o.fin,ownN:o.ownN,cmp:o.cmp}; }); }catch(e){ console.error(e); delete W.realSw; delete W.previewTake; }
     return W; } finally{ G=G0; } }
 /* ===== 단장 취임: real previous-season standings set the starting strength (owner 11-27, cafe request). Default in take mode only; 창단 드래프트
    worlds and plain newGame(tid) are unchanged. Clubs map to their real inspirations (docs/data/club-lore-sources-1124.json): 0 LG, 1 Doosan,

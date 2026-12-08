@@ -16997,6 +16997,58 @@ T('[12-08 국대 불펜] 대표팀 투수 11명 중 선발형(isSP)은 7명까�
   const rpPool=ntPool().filter(p=>p.isP&&!isSP(p)).length;
   ok(P.length===11,'[12-08 국대 불펜] 투수 11명: '+P.length); ok(sp<=7||rpPool<4,'[12-08 국대 불펜] 선발형 7명 이하: '+sp); ok(rp>=Math.min(4,rpPool),'[12-08 국대 불펜] 불펜형 4명 이상: '+rp+' (후보 '+rpPool+')');
   const pen=ntPool().filter(p=>p.isP&&!isSP(p)).sort((a,b)=>ovr(b)-ovr(a))[0]; ok(!pen||sq.some(x=>x.id===pen.id)||ovr(pen)<55,'[12-08 국대 불펜] 최고 불펜형 투수가 명단에 든다'); });
+T('[12-08 홈 결정] (owner 12-08) 홈 맨 위 먼저 처리할 결정: 막힌 일이 맨 앞, 나머지는 남은 날짜순, 버튼은 처리 화면으로. 트레이드 제안·운영 계획 수정 요청 포함, 주 난수 안 씀. 스페이스바는 안 읽은 소식부터',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+3); G.offers=[]; G.evs=[]; G.res=null; G.live=null;
+  const dq=(ibDecideList=>eval(__w1202Src('src/ui/home/07_home_decisions.js',['DEC_MAX','decDday','decBlkGo','decEvMail','decQueue'])+';decQueue'))(()=>[]); /* direct eval: the UI slice reads engine-scope G/blocker/... */
+  const r0=__rngCalls(); const A0=otherT(); G.offers.push({id:'oD1',from:A0,give:[],get:[],exp:G.day+3,day:G.day});
+  G.gplan={tid:G.user,rev:{d:G.day-2,why:['선발 부진']}};
+  let Q=dq(); const of=Q.find(x=>x.k==='offer'), gp=Q.find(x=>x.k==='gplan');
+  ok(of&&of.dd===3&&of.go.v==='trade:block','[12-08 홈 결정] 트레이드 제안 D-3·받은 제안 화면: '+JSON.stringify(of));
+  ok(gp&&gp.dd===GP_REV_DAYS-2&&gp.go.v==='roster:gplan','[12-08 홈 결정] 운영 계획 수정 요청 남은 날·운영 계획 화면: '+JSON.stringify(gp));
+  ok(Q.indexOf(of)<Q.indexOf(gp),'[12-08 홈 결정] 남은 날이 적은 결정이 앞');
+  G.offers[0].exp=G.day; Q=dq(); ok(Q[0].block&&Q[0].go.v==='trade:block','[12-08 홈 결정] 마감일 제안은 막힌 일로 맨 앞: '+JSON.stringify(Q[0]));
+  ok(!Q.some(x=>x.k==='offer'),'[12-08 홈 결정] 막힌 일과 같은 제안을 두 번 보임');
+  G.offers=[]; delete G.gplan; Q=dq(); ok(!Q.some(x=>x.k==='offer'||x.k==='gplan'),'[12-08 홈 결정] 답한 뒤에도 남음: '+JSON.stringify(Q));
+  ok(__rngCalls()===r0,'[12-08 홈 결정] 주 난수를 씀');
+  const hw=__p2s1203('src/ui/home/06_home_workspace.js','function homeWorkspace(','function homeStandFit('); ok(hw.includes('decStrip()')&&hw.includes('has-dec'),'[12-08 홈 결정] 홈에 결정 줄이 없음');
+  const sp=__p2s1203('src/ui/media/19_inbox.js','function ibSpace(','\\nfunction '); ok(sp.includes('ibUnreadOrder()')&&sp.includes('openMail'),'[12-08 홈 결정] 스페이스바가 안 읽은 소식을 열지 않음');
+  const kd=__p2s1203('src/ui/actions/41_guard_boot.js',"if(e.key===' '&&!document.documentElement","ibSpace();"); ok(kd.includes('input,select,textarea'),'[12-08 홈 결정] 입력칸에서 스페이스바가 소식을 엶'); });
+T('[12-08 뉴스 허브] (owner 12-08) 구단 공식 SNS는 실제 경기 결과·연승·영입·수상 기록으로만 글을 만들고 주 난수를 쓰지 않으며 같은 상태면 같은 글. 허브는 팬·언론 첫 안쪽 탭의 세 칸',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+6);
+  const op=otherT(); G.sea.tl[G.user]=[[-1,1,2,1,op,G.day-4],[1,3,2,1,op,G.day-3],[1,4,2,0,op,G.day-2],[1,5,1,1,op,G.day-1]];
+  const p=Object.values(G.players).find(q=>q.team===op&&!q.foreign); G.moves=G.moves||[]; G.moves.unshift({seq:987654,y:G.year,d:G.day,t:'FA',pid:p.id,n:p.name,pos:posLabel(p),o:60,from:op,to:G.user,note:'3년 총액 30억',amt:3000});
+  chron('award','테스트 월간 MVP',p.id,G.user); const r0=__rngCalls(); const L=snsFeed(G.user), L2=snsFeed(G.user);
+  ok(__rngCalls()===r0,'[12-08 뉴스 허브] 주 난수를 씀'); ok(JSON.stringify(L)===JSON.stringify(L2),'[12-08 뉴스 허브] 같은 상태에서 글이 바뀜');
+  const g=L.find(x=>x.id.startsWith('g'+(G.day-1)+'_')); ok(g&&g.t.includes('5:1')&&g.t.includes('3연승'),'[12-08 뉴스 허브] 마지막 경기 5:1 승·3연승 글: '+JSON.stringify(g));
+  const lossPost=L.find(x=>x.id.startsWith('g'+(G.day-4)+'_')); ok(lossPost&&lossPost.t.includes('1:2')&&!lossPost.t.includes('연승'),'[12-08 뉴스 허브] 패배 글: '+JSON.stringify(lossPost));
+  ok(L.some(x=>x.k==='move'&&x.t.includes(p.name)&&x.t.includes('3년 총액 30억')),'[12-08 뉴스 허브] FA 영입 오피셜 없음');
+  ok(L.some(x=>x.k==='award'&&x.t.includes('테스트 월간 MVP')),'[12-08 뉴스 허브] 수상 축하 글 없음');
+  ok(L.every(x=>x.d>=G.day-SNS_DAYS)&&L.length<=SNS_N,'[12-08 뉴스 허브] 오래된 글·개수');
+  const M=__p2s1203('src/ui/shell/03_menu.js','const MERGE=','chron:['); ok(M.includes("fans:['hub','fans'"),'[12-08 뉴스 허브] 팬·언론 안쪽 탭에 허브 없음');
+  const H=__p2s1203('src/ui/media/12b_news_hub.js','function newsHubView(','Object.assign'); ok(H.includes('hubNews')&&H.includes('hubComm')&&H.includes('hubSns')&&H.includes('fmOn()'),'[12-08 뉴스 허브] 세 칸 구성');
+  const C=__p2s1203('src/ui/media/12b_news_hub.js','function hubComm(','function hubSns('); ok(C.includes('hubRec(b)-hubRec(a)')&&C.includes('추천'),'[12-08 뉴스 허브] 커뮤니티는 추천순·추천 수'); });
+T('[12-08 구단 비교] (owner 12-08) 구단 고르기 비교값은 엔진 값(관중 예상·좌석·인기·채널 구독자·운영비)이고 주 난수를 쓰지 않는다. 모든 구단이 같은 항목은 표에서 빠지고 1위 칸이 표시된다',()=>{ fresh();
+  const r0=__rngCalls(); const c=clubCmpOf(G.user), t=team(G.user); ok(__rngCalls()===r0,'[12-08 구단 비교] 주 난수를 씀');
+  ok(c.att>0&&c.att===stadProj(G.user).avg,'[12-08 구단 비교] 평균 관중 예상: '+c.att); ok(c.seats===stadCap(G.user)&&c.seats>0,'[12-08 구단 비교] 좌석');
+  ok(c.pop===Math.round(t.pop*100)&&c.sub===Math.round(30000*t.pop),'[12-08 구단 비교] 인기·구독자'); ok(c.ops>0,'[12-08 구단 비교] 운영비');
+  const src=__p2s1203('src/engine/runtime/15_newgame.js','function worldForPick(','function realStartApply'); ok(src.includes('x.cmp=clubCmpOf(x.tid)')&&src.includes('cmp:o.cmp'),'[12-08 구단 비교] 미리 보기에 비교값 없음');
+  const UIx={}, F=new Function('UI','esc','badge','tnick','TEAM_DEF',__w1202Src('src/ui/shell/01f_club_cmp.js',['cmpEok','cmpMan','clubCmpCols','clubCmpUse','clubCmpTable'])+';return clubCmpTable;')(UIx,x=>String(x),()=>'',d=>d.nick,[{nick:'가'},{nick:'나'}]);
+  const L=[{tid:0,prev:1,proj:2,room:100,fin:{I:1000,sup:500},cmp:{pop:100,fan:55,att:12000,seats:20000,sub:30000,ops:3000}},{tid:1,prev:2,proj:1,room:-50,fin:{I:900,sup:500},cmp:{pop:100,fan:55,att:9000,seats:17000,sub:30000,ops:3200}}];
+  const h=F(L,false,x=>x.fin); ok(h.includes('평균 관중')&&h.includes('1.2만명')&&h.includes('연간 예산'),'[12-08 구단 비교] 다른 값 항목이 표에 없음');
+  ok(!h.includes('구단 인기')&&!h.includes('팬 여론')&&!h.includes('채널 구독자'),'[12-08 구단 비교] 모두 같은 값 항목이 표에 남음');
+  ok(h.includes('class="num top">1.2만명'),'[12-08 구단 비교] 1위 칸 표시 없음'); });
+T('[12-08 단장 출신] (owner 12-08) 단장 출신 8가지: 시작 값 미리 보기와 실제 적용이 같고, 우리 구단만 한 번, 주 난수 없음. 예전 4가지 효과·자동 후임 출신 목록 그대로, 새 게임 세계는 출신을 모른다',()=>{
+  ok(['star','player','backup','corp','data','scout','agent','press'].every(k=>GM_BG[k]&&GM_BGD[k]&&GM_BGX[k]),'[12-08 단장 출신] 출신 8가지');
+  ok(GM_BGX.player.fan===3&&GM_BGX.player.mgr===5&&GM_BGX.corp.trust===5&&GM_BGX.scout.gms===5&&GM_BGX.data.press===3&&GM_BGX.data.ana===10,'[12-08 단장 출신] 예전 출신 효과가 바뀜');
+  for(const bg of ['star','backup','press']){ fresh(); prInit(); const t=team(G.user), b={trust:t.trust,fan:G.pr.fan,press:G.pr.press}, others=G.teams.filter(o=>o.id!==G.user).map(o=>o.trust+':'+(o.rel??50)).join(), m=G.mgr[G.user], m0=m.rel;
+    const P=gmBgPreview(bg,b); G.gmP={name:'테스트',age:40,bg}; const r0=__rngCalls(); gmBgApply();
+    ok(__rngCalls()===r0,'[12-08 단장 출신] 주 난수를 씀 '+bg); ok(t.trust===P.rows[0].b&&G.pr.fan===P.rows[1].b&&G.pr.press===P.rows[2].b,'[12-08 단장 출신] 미리 보기와 실제가 다름 '+bg+' '+JSON.stringify(P.rows)+' '+[t.trust,G.pr.fan,G.pr.press]);
+    ok(m.rel===clamp(m0+(GM_BGX[bg].mgr||0),0,100),'[12-08 단장 출신] 감독 관계 '+bg); ok(G.teams.filter(o=>o.id!==G.user).map(o=>o.trust+':'+(o.rel??50)).join()===others,'[12-08 단장 출신] 다른 구단이 바뀜 '+bg);
+    const tr=t.trust; gmBgApply(); ok(t.trust===tr,'[12-08 단장 출신] 두 번 적용됨 '+bg); ok(gmBgMgr()===(GM_BGX[bg].mgr||0),'[12-08 단장 출신] 감독 선임 보너스 '+bg); ok(typeof P.stance==='string'&&P.stance.length>5,'[12-08 단장 출신] 한 줄 설명'); }
+  fresh(); agInit(); const ag=G.agents[0], a0=agRel(ag,G.user), aOther=agRel(ag,otherT()); G.gmP={name:'테스트',age:40,bg:'agent'}; gmBgApply(); ok(agRel(ag,G.user)===Math.min(100,a0+8)&&agRel(ag,otherT())===aOther,'[12-08 단장 출신] 에이전트 친분 +8(우리 구단만)');
+  ok(gmBgStance(62).includes('믿고')&&gmBgStance(55).includes('시간을 두고')&&gmBgStance(50).includes('결과'),'[12-08 단장 출신] 구단주 한 줄');
+  const ng=__p2s1203('src/engine/runtime/15_newgame.js','function newGame(','\\n'); ok(!ng.includes('gmBg')&&!ng.includes('gmP'),'[12-08 단장 출신] 새 게임 세계가 출신을 앎');
+  const su=__p2s1203('src/engine/career/75_gm_profile.js','function gmAutoSucc(','\\n'); ok(su.includes("pick(['player','scout','data','corp'])"),'[12-08 단장 출신] 자동 후임 출신 목록(주 난수 결과)이 바뀜');
+  const hm=__p2s1203('src/engine/staff/30_manager.js','mgrFix(m); m.rel=','applyPersonRelation'); ok(hm.includes('gmBgMgr()'),'[12-08 단장 출신] 감독 선임 때 출신 보너스 없음');
+  const gp=__p2s1203('src/ui/career/71_gm_me.js','function gpBgPrev(','\\n'); ok(gp.includes('gmBgPreview(bg')&&gp.includes('UI.weakS?45:55'),'[12-08 단장 출신] 단장 소개에 시작 값 미리 보기 없음'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
