@@ -35317,7 +35317,11 @@ function salBasis(p){ const yh=G.contract&&G.contract.y!=null?G.contract.y:(dobj
   const band=!enough?'1군 표본 부족 · 2군 기여 반영':war>=5?'리그 정상급':war>=3?'주전 핵심':war>=2?'주전급':war>=1?'쏠쏠한 활약':war>0?'기여 적음':'부진';
   return {h:hh,war,enough,band,cap,ref:round5(marketSal(ovr(p)+pvShift(p))*nonFaF(p,false))}; }
 /* 선수 요구액: 깎는 안이면 동결 쪽을, 잘했으면 산정안보다 조금 더(야망이 클수록 더) 원한다 */
-function salAsk(p,off){ return vetRenewLimit(p,salAskBase(p,off)); }
+function salAsk(p,off){
+  const ask=salAskBase(p,off);
+  /* The club's assessment already passes the veteran cap before talks start. */
+  return !WORLD_BUILD&&!p.foreign&&p.age>=34?Math.max(off,vetRenewLimit(p,ask)):ask;
+}
 function salAskBase(p,off){ const b=salBasis(p); initPers(p); const amb=p.pers.amb;
   if(off<p.sal&&!salReset(p)&&p.age<32)return round5(Math.max(off,p.sal*(b.war>=.5?1:.94)));
   if(off<p.sal&&!salReset(p)){ /* cafe 12-06 (인스타그램): a veteran (32+) offered a cut asks between the offer and the old salary by recent performance (good season: freeze), not the old big-deal salary */ const k=clamp((b.enough?(b.war>=2?1:b.war>=1?.6:b.war>=.5?.4:.2):.3)+(amb-12)*.01,0,1); return round5(Math.max(off,off+(p.sal-off)*k)); } /* 계약이 끝난 선수는 옛 계약 연봉이 아니라 산정안에서 요구한다 */
@@ -35349,7 +35353,7 @@ function salAskDown(n,amt){ n.ask=Math.min(n.ask,round5(Math.max(amt,n.off,n.ask
    연봉조정 신청은 AI 구단에 두지 않는다(미계약으로 대신 정리) */
 const AI_SAL_WK=4;
 function aiSalRoom(p,t){ if(!t||t.cash<-3000)return 0; let k=t.mode==='contend'?.06:t.mode==='rebuild'?.02:.04; let core=false; try{ core=ovr(p)>=53&&isRegular(p); }catch(e){} /* perf 12-05f: rating first; the depth chart is built only when it can matter */ if(core)k+=.03; if(t.cash<-1000)k/=2; return k; }
-function aiSalNeg(p){ if(salMilLocked(p))return {st:'mil',sal:p.sal,ask:p.sal}; const off=Math.max(MIN_SAL,vetRenewLimit(p,p.newSal)); const t=team(p.team); const n={off,ask:salAsk(p,off),cur:null,st:'open',wk:-1}; const hi=round5(off*(1+aiSalRoom(p,t)));
+function aiSalNeg(p){ if(salMilLocked(p))return {st:'mil',sal:p.sal,ask:p.sal}; const off=Math.max(MIN_SAL,p.newSal); const t=team(p.team); const n={off,ask:salAsk(p,off),cur:null,st:'open',wk:-1}; const hi=round5(off*(1+aiSalRoom(p,t)));
   let v=off; for(let i=0;i<AI_SAL_WK;i++){ v=Math.min(n.ask,round5(off+(hi-off)*i/Math.max(1,AI_SAL_WK-1))); n.cur=v;
     if(salAccepts(p,n,v)){ if(v>=n.ask){ p.mor=clamp((p.mor??60)+2,0,100); try{ if(hasAgent(p))agRelAdd(agentOf(p),1,`${p.name} 연봉 합의`,p.team); }catch(e){} } return {st:'ok',sal:v,ask:n.ask}; }
     salAskDown(n,v); }
