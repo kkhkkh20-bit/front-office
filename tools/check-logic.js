@@ -17219,6 +17219,100 @@ T('[12-08 포스트시즌 업셋] 직행팀의 선발 휴식과 상대 누적 �
   }
   ok(wins>=5,'12개 시리즈 중 1위 우승 '+wins);
 });
+T('[12-08 에디터 계약] (owner 12-08) 국내 다년 계약 전환·해제, 남은 기간, 구단 옵션, 옵트아웃 삭제, FA 등록 연수, 외국인 연봉·계약 마지막 시즌·재계약 연차를 편집하고 범위로 맞추며, 한도를 넘으면 경고, 기록·표시·주 난수 그대로',()=>{ fresh(); const r0=__rngCalls();
+  const p=playersOf(G.user).find(q=>!q.foreign&&!q.faC&&q.team===G.user); ok(p,'준비 실패: 1년 계약 국내 선수');
+  ok(edrPlayer(p.id,{yrs:3}).err,'다년 계약이 아닌 선수의 기간만 바뀜'); ok(edrPlayer(p.id,{rsy:2}).err,'국내 선수에게 재계약 연차가 들어감');
+  let r=edrPlayer(p.id,{multi:true,yrs:30}); ok(!r.err&&p.faC===true&&p.ext===true&&p.yrs===8&&p.cyrs===8,'다년 계약 전환(8년으로 맞춤) '+r.err+' '+JSON.stringify({faC:p.faC,yrs:p.yrs,cyrs:p.cyrs}));
+  ok(isEdited()&&G.edited.k.includes('contract')&&G.editLog[0].k==='contract'&&/다년 계약 전환/.test(G.editLog[0].t),'계약 편집 표시·기록 '+JSON.stringify(G.editLog[0]));
+  r=edrPlayer(p.id,{sal:777,copt:2,yrs:3}); ok(!r.err&&p.sal===777&&p.yrs===3&&p.cOpt&&p.cOpt.y===2&&p.cOpt.a===777&&p.cOpt.at===ctSeason()+2&&ctOn(p),'구단 옵션(바뀐 연봉으로) '+r.err+' '+JSON.stringify(p.cOpt));
+  ok(edrPlayer(p.id,{copt:9}).err===''&&p.cOpt.y===3,'구단 옵션 연수 상한 3'); r=edrPlayer(p.id,{copt:0}); ok(!r.err&&!p.cOpt,'구단 옵션 삭제');
+  p.pOut={y:G.year+1}; r=edrPlayer(p.id,{poutOff:true}); ok(!r.err&&!p.pOut&&/옵트아웃 조항 삭제/.test(r.txt),'옵트아웃 삭제 '+r.err);
+  r=edrPlayer(p.id,{svc:99}); ok(!r.err&&p.svc===20,'등록 연수 상한 '+p.svc); r=edrPlayer(p.id,{svc:-4}); ok(!r.err&&p.svc===0,'등록 연수 하한 '+p.svc);
+  p.cOpt={y:1,a:p.sal,at:G.year}; r=edrPlayer(p.id,{multi:false,yrs:5}); ok(!r.err&&p.faC===false&&p.ext===false&&p.yrs===1&&p.cyrs===undefined&&!p.cOpt,'다년 계약 해제 '+r.err+' '+JSON.stringify({faC:p.faC,yrs:p.yrs}));
+  ok(edrPlayer(p.id,{copt:1}).err,'1년 계약 선수에게 구단 옵션이 들어감');
+  { const n0=G.edited.n, s0=p.sal; const bad=edrPlayer(p.id,{sal:900,svc:'x'}); ok(bad.err&&p.sal===s0&&G.edited.n===n0,'오류가 있는데 일부만 적용됨'); }
+  r=edrPlayer(p.id,{sal:EDR_SAL_MAX}); ok(!r.err&&p.sal===EDR_SAL_MAX,'국내 연봉 상한 편집'); ok(capInfo(G.user).over>0&&r.warn.some(w=>/샐러리캡/.test(w)),'샐러리캡을 넘겼는데 경고 없음 '+JSON.stringify(r.warn));
+  const f=Object.values(G.players).find(q=>q.foreign==='용병'&&q.team!=null&&!q.frehab&&!(q.joinY>G.year)); ok(f,'준비 실패: 외국인 선수'); const FT=f.team;
+  ok(edrPlayer(f.id,{svc:3}).err,'외국인에게 FA 등록 연수가 들어감'); ok(edrPlayer(f.id,{multi:true}).err,'외국인에게 국내 다년 계약 표시가 들어감');
+  const rs0=f.rsy||0, cap0=fCap(FT); r=edrPlayer(f.id,{rsy:rs0+3}); ok(!r.err&&f.rsy===rs0+3&&fCap(FT)-cap0===30*USD,'재계약 연차 편집이 총액 한도에 반영(연차당 10만 달러) '+(fCap(FT)-cap0));
+  ok(edrPlayer(f.id,{rsy:99}).err===''&&f.rsy===20,'재계약 연차 상한');
+  const b=edrFBase(f); r=edrPlayer(f.id,{fEnd:b+9}); ok(!r.err&&f.fMulti===b+2&&edrFEnd(f)===b+2,'외국인 계약 마지막 시즌(최대 2시즌 더) '+r.err+' '+f.fMulti);
+  r=edrPlayer(f.id,{fEnd:b-5}); ok(!r.err&&f.fMulti===undefined&&edrFEnd(f)===b,'외국인 다년 계약 해제 '+r.err+' '+f.fMulti);
+  f.rsy=0; r=edrPlayer(f.id,{sal:EDR_SAL_MAX}); ok(!r.err&&f.sal===EDR_SAL_MAX,'외국인 연봉 편집 '+r.err); ok(fYBInfo(FT,foreignOf(FT),sponSeason()).over>0&&r.warn.some(w=>/외국인 선수 연봉 총액/.test(w)),'외국인 총액 한도를 넘겼는데 경고 없음 '+JSON.stringify(r.warn));
+  ok(G.editLog.some(x=>x.k==='contract'&&/재계약 연차/.test(x.t)),'외국인 계약 기록 없음');
+  G.cfg=G.cfg||{}; G.cfg.hard=true; const s1=JSON.stringify(G); ok(edrPlayer(f.id,{rsy:1}).err&&edrPlayer(p.id,{multi:true}).err&&JSON.stringify(G)===s1,'어려움에서 계약 편집이 됨');
+  ok(__rngCalls()===r0,'주 난수를 씀');
+  const ui=__p2s1203('src/ui/players/72b_editor.js','function edrCtView(','function edrPView('); ok(/data-edr="multi"/.test(ui)&&/'rsy'/.test(ui)&&/'fEnd'/.test(ui)&&/'copt'/.test(ui)&&/'svc'/.test(ui)&&/edrCapLine/.test(ui),'계약 편집 칸이 화면에 없음'); });
+T('[12-08 에디터 계약] (cafe 12-08) 외국인 재계약 연차 규칙: 재계약마다 연차 +1(우리·AI·2년 계약 중), 총액 한도는 연차당 10만 달러씩 늘고, 다른 구단이 새로 데려오면 연차 0',()=>{ fresh();
+  const f=Object.values(G.players).find(q=>q.foreign==='용병'&&q.team!=null&&!q.frehab&&!(q.joinY>G.year)); ok(f,'준비 실패'); const U=f.team; f.rsy=2; const L=foreignOf(U).filter(q=>q.foreign==='용병');
+  const c0=fYBCap(U,L.map(q=>Object.assign({},q,{rsy:0})),sponSeason()); ok(fYBCap(U,L,sponSeason())-c0===10*USD*sum(L.map(q=>q.rsy||0)),'연차 가산 계산');
+  const C={y:G.year,tid:U,ended:[],foreignEnd:[f.id],foreignDrop:[],released:[],fre:{}}; const R=fReRoster(U,G.year+1,C).find(q=>q.id===f.id); ok(R&&R.rsy===3,'재계약 심사 명단에 다음 연차가 반영되지 않음 '+(R&&R.rsy));
+  f.newSal=f.sal; fReFinish(C,U); ok(f.rsy===3&&f.fCtY===G.year+1,'우리 재계약 확정 뒤 연차 '+f.rsy);
+  const src=__p2s1203('src/engine/contracts/stove/07_prefa_foreign_renew.js','function contractStart(','function '); ok(/fMulti>G\\.year\\)\\{ p\\.rsy=\\(p\\.rsy\\|\\|0\\)\\+1/.test(src)&&/p\\.sal=p\\.newSal; p\\.rsy=\\(p\\.rsy\\|\\|0\\)\\+1/.test(src),'2년 계약 중·AI 재계약의 연차 증가가 없음');
+  const sf=__p2s1203('src/engine/contracts/12_foreign.js','function signForeign(','\\n  story('); ok(/h\\.tid===tid\\)\\)p\\.rsy=0/.test(sf),'다른 구단 신규 영입 때 연차 초기화가 없음'); });
+T('[12-08 에디터 재정] (owner 12-08) 구단 자금·영입·연봉·운영 예산·구단주 신뢰·모기업 지원 수준·티켓 가격을 편집하고 범위로 맞춘다. 우리 구단 티켓 가격만은 표시 없이 기록, 다른 구단은 표시, 어려움에서는 막힘, 주 난수 그대로',()=>{ fresh(); const r0=__rngCalls(); const U=G.user, t=team(U);
+  const o=G.teams.find(x=>x.id!==U&&!x.indie); const P0=stadOf(U).price; let r=edrTeam(U,{price:P0===3?2:3}); ok(!r.err&&stadOf(U).price===(P0===3?2:3)&&!isEdited()&&G.editLog[0].k==='cosm','우리 구단 티켓 가격이 편집 표시를 붙임 '+r.err);
+  ok(edrTeam(U,{price:7}).err,'없는 티켓 가격 단계가 들어감');
+  r=edrTeam(o.id,{price:0}); ok(!r.err&&stadOf(o.id).price===0&&isEdited()&&G.edited.k.includes('funds'),'다른 구단 티켓 가격 '+r.err);
+  r=edrTeam(U,{trust:150}); ok(!r.err&&t.trust===100,'구단주 신뢰 상한 '+t.trust); r=edrTeam(U,{trust:-3}); ok(!r.err&&t.trust===0,'구단주 신뢰 하한');
+  { const sc0=supportCap(o); r=edrTeam(o.id,{sup:130}); ok(!r.err&&ownershipSupportPct(o,sponSeason())===130&&supportCap(o)>sc0,'모기업 지원 수준 '+r.err); r=edrTeam(o.id,{sup:999}); ok(ownershipSupportPct(o,sponSeason())===150,'지원 수준 상한'); }
+  const ind=G.teams.find(x=>x.indie); if(ind)ok(edrTeam(ind.id,{sup:100}).err,'독립 구단에 모기업 지원이 들어감');
+  const b3=b3Of(U); if(b3){ r=edrTeam(U,{sign:5000,pay:3000,ops:2000}); ok(!r.err&&b3Left(U,'s')===5000&&b3Left(U,'p')===3000&&b3Left(U,'o')===2000,'세 예산 남은 금액 '+r.err+' '+[b3Left(U,'s'),b3Left(U,'p'),b3Left(U,'o')]); ok(/연봉 예산/.test(G.editLog[0].t),'연봉 예산 기록 없음'); }
+  else ok(edrTeam(U,{pay:100}).err,'예산이 없는데 연봉 예산이 들어감');
+  { const n0=G.edited.n, tr=t.trust; ok(edrTeam(U,{trust:55,sup:'abc'}).err&&t.trust===tr&&G.edited.n===n0,'오류가 있는데 일부만 적용됨'); }
+  G.cfg=G.cfg||{}; G.cfg.hard=true; const s1=JSON.stringify(G); ok(edrTeam(U,{trust:40}).err&&edrTeam(o.id,{price:1}).err&&JSON.stringify(G)===s1,'어려움에서 재정 편집이 됨');
+  ok(__rngCalls()===r0,'주 난수를 씀');
+  const ui=__p2s1203('src/ui/players/72b_editor.js','function edrTeamView(','function edrSheet('); ok(/num\\('pay'/.test(ui)&&/num\\('trust'/.test(ui)&&/num\\('sup'/.test(ui)&&/edrPriceSel/.test(ui),'재정 편집 칸이 화면에 없음'); });
+function excel1208Rows(p,changes){
+  const o={...exlPlayerCells(p),...changes};
+  return [exlHead(EXL_PLAY),exlRow(EXL_PLAY,o)];
+}
+T('[12-08g 엑셀] 내보낸 세이브와 같은 파일은 0건',()=>{
+  fresh();
+  const before=JSON.stringify(G), rng=__rngCalls();
+  const book=exlWorkbook(), p=exlPreview(book);
+  ok(Object.keys(book).join() === '구단,선수,기록,스태프,설명','시트 구성');
+  ok(!p.err&&!p.errors.length&&!p.rows.length&&!p.delta.length,'그대로 불러오기 '+p.err+' '+p.errors.slice(0,3));
+  ok(JSON.stringify(G)===before&&__rngCalls()===rng,'미리보기가 원본이나 주 난수를 바꿈');
+});
+T('[12-08g 엑셀] 이름과 구단 색, 능력, 계약을 편집 규칙대로 적용하고 복원',()=>{
+  fresh();
+  const p=Object.values(G.players).find(p=>p.team!=null&&!p.foreign&&!p.isP);
+  const t=G.teams[p.team], before=JSON.stringify(G), rng=__rngCalls();
+  const club=[exlHead(EXL_CLUB),exlRow(EXL_CLUB,{id:t.id,disp:'새하늘 여우',c1:'#1265ab'})];
+  let preview=exlPreview({'선수':excel1208Rows(p,{name:'하별솔'}),'구단':club});
+  ok(preview.rows.length===2&&!preview.errors.length&&exlApply(preview).n===2,'꾸미기 적용 '+preview.errors);
+  ok(p.name==='하별솔'&&tfull(t)==='새하늘 여우'&&t.logo.c1==='#1265ab'&&!isEdited()&&G.editLog.every(e=>e.k==='cosm'),'꾸미기 편집 표시');
+  ok(!exlUndo().err&&JSON.stringify(G)===before,'꾸미기 전 상태 복원');
+  preview=exlPreview({'선수':excel1208Rows(p,{'r.con':999,sal:EDR_SAL_MAX,multi:'Y',yrs:7})});
+  ok(preview.rows[0].clamped.some(s=>s.includes('999 → 80'))&&!preview.errors.length,'능력 상한 보정');
+  ok(preview.payroll.length===G.teams.length&&!exlApply(preview).err,'변경 일괄 적용');
+  ok(p.r.con===80&&p.sal===EDR_SAL_MAX&&p.yrs===7&&p.faC&&isEdited(),'능력·계약 저장 및 편집 표시');
+  G=JSON.parse(JSON.stringify(G));
+  ok(!exlUndo().err&&JSON.stringify(G)===before&&__rngCalls()===rng,'저장 직렬화 이후에도 정확히 복원');
+});
+T('[12-08g 엑셀] 오류 행, 식별 대체 키, 이동 및 어려움 제한',()=>{
+  fresh();
+  const p=Object.values(G.players).find(p=>p.team!=null&&!p.foreign&&!p.isP);
+  const bad=exlPreview({'선수':excel1208Rows(p,{pos:'ㅅㅅ',sal:900})});
+  ok(!bad.delta.length&&bad.errors[0]?.includes('2행')&&bad.errors[0]?.includes('ㅅㅅ'),'오류 행 건너뛰기');
+  const missing=exlPreview({'선수':[['id','이름','메모'],['999999999','미등록','예시']]});
+  ok(missing.errors.length===1&&missing.notes.length===1,'미등록 행/모르는 열');
+  const fallback=exlPreview({'선수':[['이름','구단','생년월일','컨택'],[p.name,tfull(p.team),exlBirth(p),80]]});
+  ok(!fallback.errors.length&&fallback.rows.length===+(p.r.con!==80),'이름·구단·생년월일 매칭');
+  const target=G.teams.find(t=>t.id!==p.team&&!edrMoveWhy(p,t.id)), before=JSON.stringify(G);
+  if(target){
+    const move=exlPreview({'선수':excel1208Rows(p,{team:tfull(target)})});
+    ok(!move.errors.length&&exlApply(move).n===1&&p.team===target.id,'구단 이동 '+move.errors);
+    ok(!exlUndo().err&&JSON.stringify(G)===before,'구단 이동 복원');
+  }
+  G.cfg={...G.cfg,hard:true};
+  const hard=JSON.stringify(G);
+  ok(exlPreview({'선수':[]}).err&&exlApply(fallback).err&&exlUndo().err&&JSON.stringify(G)===hard,'어려움 편집 차단');
+  let blocked=false;
+  try{exlWorkbook();}catch(e){blocked=true;}
+  ok(blocked,'어려움 내보내기 차단');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
