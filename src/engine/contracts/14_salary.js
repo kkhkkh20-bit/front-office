@@ -88,7 +88,7 @@ function vetRenewLimit(p,annual){
   const f=reset?1:nonFaF(p,p.svc>=faSvc(p));
   return Math.max(salCutFloor(p),Math.min(annual,round5(value*f)));
 }
-function vetExtLimit(p,years){ const value=vetValue(p,years); return value===Infinity?value:Math.max(salCutFloor(p),value); }
+function vetExtLimit(p,years){ const value=vetValue(p,years); return value===Infinity?value:Math.max(extFloor(p,years),value); }
 /* FA 자존심 하한(카페 11-23 클리파스: 화면 58 베테랑이 FA 마지막 날 최저 연봉 3,300만원에 계약). 시장가는 원하는 구단이 없으면 최저 연봉까지 내려가지만(08_market_engine mktClear),
    선수는 기량 시장가의 25% 또는 무적 선수 하한(freeAsk: 시장가 35%와 직전 연봉 60% 중 작은 값) 아래로는 FA 계약하지 않는다. 우리·AI 같은 규칙, 난수 없음.
    아무도 이 값을 내지 않으면 마감 때 원소속 헐값 계약·무적·은퇴 경로(기존 faClose)를 탄다 */
@@ -205,7 +205,10 @@ const EXT_WMAX=.28, EXT_YMAX=10; /* 보장 할인 상한 28% · 비FA 다년 최
 function extDec(p){ let pf=null,pf1=null; try{ pf=perfOvr(p,3); pf1=perfOvr(p,1); }catch(e){} return p.age>=35||(p.age>=33&&pf!=null&&pf1!=null&&pf1<=pf-2); } /* 하락세 베테랑: 다년 하한이 감액 한도 */
 /* FA 계약 선수의 연장 하한(카페 12-01 마스터쉐프 "연 40억 선수가 14억 연장을 받았다"): 큰 계약을 했던 선수는 시장 가치가 떨어져도 지금 연봉의 일정 비율 아래로는 연장하지 않는다(31세 이하 55% · 32~34세 45% · 그 이상 35%). 모든 구단 같은 규칙 */
 const extFaAnchor=p=>p.age<=31?.55:p.age<=34?.45:.35;
-function extFloor(p,years){ if(!p||p.foreign||salReset(p))return 0; if(!WORLD_BUILD&&p.age>=34)return salCutFloor(p,true); if(p.faC)return Math.max(MIN_SAL,round5(p.sal*extFaAnchor(p))); return extDec(p)?salCutFloor(p,true):Math.max(MIN_SAL,round5(p.sal*(1-extWill(p,years).w))); } /* years 없으면 1년(할인 없음) */
+function extFloor(p,years){ if(!p||p.foreign||salReset(p))return 0; const veteran=!WORLD_BUILD&&p.age>=34;
+  if(p.faC)return veteran?0:Math.max(MIN_SAL,round5(p.sal*extFaAnchor(p)));
+  const floor=extDec(p)?salCutFloor(p,true):Math.max(MIN_SAL,round5(p.sal*(1-extWill(p,years).w)));
+  return veteran?Math.min(floor,salCutFloor(p,true)):floor; } /* years 없으면 1년(할인 없음) */
 /* 12-06d review: the winner's ask once. The market cap (lim, from faAsk) already carries it, so it goes on the uncapped demand before the cap */
 function extDemandW(p,years){ const x=extParts(p,years); return round5(Math.min(Math.min(x.expFA*x.disc*x.yadj*x.mood*winAskMul(p),x.lim)+x.fut,vetExtLimit(p,years))); }
 function extDemandAll(p,years,tid){ return round5(Math.max(extFloor(p,years),Math.min(salCeil(),vetExtLimit(p,years),extDemandW(p,years)*(hasAgent(p)?agExtMul(p,tid):1)*(agExtTestMarket(p,tid)?1.08:1)*relWantMul(p,tid??G.user)))); } /* 에이전트 웃돈을 얹어도 리그 상한의 25%를 넘지 않는다 */ /* 요구는 감액 한도 아래로 내려가지 않는다(제보 11-17: 예상 FA 시장가 × 다년 할인만 보고 4억 선수가 3,500만 원을 요구했다) */

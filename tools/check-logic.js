@@ -17388,6 +17388,9 @@ T('[12-08i 노장 연봉] 시장 지불 의사 38억에도 하락세 노장의 �
     ok(ask.years===1&&ask.annual===2215,'38세 1년 FA 22.15억 예상 '+JSON.stringify(ask));
     G.fa={pool:[q.id],ai:{[q.id]:{1:{annual:3800,years:1}}},offers:{[q.id]:{annual:2100,years:1}}};
     ok(faFinalSnapshot(q,{round:1},G.day).bids.length===0,'최종 입찰에 평가액 초과 AI 입찰이 남음');
+    const small={...p,id:3,age:34,sal:90,svc:3,faC:false,r:ratings(35),pot:35,hist:[]};
+    G.players[small.id]=small; mktPrice=()=>30;
+    ok(extDemandAll(small,8,0)===65,'34세 저연봉 장기계약의 기존 하한을 인상하지 않음');
   }finally{ G=world; mktPrice=market; }
 });
 `);
