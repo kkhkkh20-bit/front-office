@@ -178,12 +178,12 @@ function ovrOpportunityActive(e){const w=e?.kop;return !!(w&&w.start<=G.day&&G.d
 /* A ready minor leaguer with a clear five-point MLB upgrade is held for that
    route; otherwise the existing affiliate starter/depth can block promotion.
    Clubs know their own tools. The public UI exposes the depth, not exact grades. */
-function ovrPromotionBlocked(e){if(e?.lg!=='AAA')return false;const role=ovrRole(e),L=ovrLineupPeople('MLB',e.c).filter(p=>ovrRole(p)===role).sort((a,b)=>wpsOvr(b)-wpsOvr(a)||a.i-b.i);if(!L.length)return false;const cutoff=L[Math.min(L.length-1,role==='SP'?4:role==='RP'?7:0)];return wpsOvr(e)<wpsOvr(cutoff)+5;}
+function ovrPromotionBlocked(e,memo){if(e?.lg!=='AAA')return false;const role=ovrRole(e),mc=memo&&(memo.get(e.c)||memo.set(e.c,new Map()).get(e.c));let L=mc&&mc.get(role);if(!L){const by=memo&&(memo.by||(memo.by=ovrPeopleByClub('MLB')));L=ovrLineupPeople('MLB',e.c,by?by.get(e.c)||[]:undefined).filter(p=>ovrRole(p)===role).sort((a,b)=>wpsOvr(b)-wpsOvr(a)||a.i-b.i);if(mc)mc.set(role,L);} /* perf 12-07: memo (one weekly read-only pass) keeps each MLB club's sorted depth instead of rescanning every overseas player per AAA player */if(!L.length)return false;const cutoff=L[Math.min(L.length-1,role==='SP'?4:role==='RP'?7:0)];return wpsOvr(e)<wpsOvr(cutoff)+5;}
 function ovrOpportunityWeek(){
   const S=G?.ovr;if(WORLD_BUILD||!S)return 0;const week=G.year+':'+Math.floor(G.day/7);if(S.opWeek===week)return 0;S.opWeek=week;
-  const clubs=new Map();
+  const clubs=new Map(),depthMemo=new Map();
   for(const e of [...(G.wps?.L||[]),...ovrAll()]){
-    if(e.lg!=='AAA'||e.a<26||e.fa||!e.ct||e.ct.y<=0||ovqRosterContractWhy(e)||!ovrPromotionBlocked(e)||ovrOpportunityActive(e)||e.kop&&G.day<(e.kop.next??e.kop.end+56))continue;
+    if(e.lg!=='AAA'||e.a<26||e.fa||!e.ct||e.ct.y<=0||ovqRosterContractWhy(e)||!ovrPromotionBlocked(e,depthMemo)||ovrOpportunityActive(e)||e.kop&&G.day<(e.kop.next??e.kop.end+56))continue;
     const k=e.c+':'+(e.P?'P':'B');if(!clubs.has(k))clubs.set(k,[]);clubs.get(k).push(e);
   }
   let n=0;
@@ -244,7 +244,7 @@ function ovrDeriveLineup(lg,c,base){
 function ovrClubLineup(lg,c,base){const saved=G.ovr?.lineups?.[lg+':'+c],ids=new Set(ovrLineupPeople(lg,c,base).map(e=>e.i));return saved&&saved.y===G.year&&saved.pool===[...ids].sort((a,b)=>a-b).join(',')&&[...saved.batting,...saved.rotation,...saved.bullpen].every(p=>ids.has(p.id))?saved:ovrDeriveLineup(lg,c,base);} /* base: that club's active people (same filter and order as ovrLineupPeople's scan), perf 12-05f */
 /* Perf 12-05f: active overseas people of one league grouped by club, in scan order (= ovrLineupPeople's filter per club). Only for a stretch with no roster moves. */
 function ovrPeopleByClub(lg){const M=new Map();for(const e of [...(G.wps?.L||[]),...ovrAll()]){if(e.ret||e.out||e.dfa||e.fa||e.lg!==lg)continue; /* 12-06x review: same active-roster filter as ovrLineupPeople (released / DFA players stay out of the indexed path too) */let L=M.get(e.c);if(!L)M.set(e.c,L=[]);L.push(e);}return M;}
-function ovrLineupsUpdate(){if(WORLD_BUILD||!G.ovr)return 0;G.ovr.lineups=Object.fromEntries(WPS_LGS.flatMap(lg=>OVL_C[lg].map((_,c)=>[lg+':'+c,ovrDeriveLineup(lg,c)])));return Object.keys(G.ovr.lineups).length;}
+function ovrLineupsUpdate(){if(WORLD_BUILD||!G.ovr)return 0;G.ovr.lineups=Object.fromEntries(WPS_LGS.flatMap(lg=>{const by=ovrPeopleByClub(lg);return OVL_C[lg].map((_,c)=>[lg+':'+c,ovrDeriveLineup(lg,c,by.get(c)||[])]);}));return Object.keys(G.ovr.lineups).length;} /* perf 12-08: each league's active people grouped once (ovrPeopleByClub, same filter and order); nothing moves while lineups are derived */
 function ovrLifecycleWeek(){
   const S=G?.ovr;if(WORLD_BUILD||!S)return 0;const week=G.year+':'+Math.floor(G.day/7);if(S.lifeWeek===week)return 0;S.lifeWeek=week;let n=0;const f=ovlFrac(G.year);
   if(f>=.12&&f<=.92){

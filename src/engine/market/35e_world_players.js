@@ -103,9 +103,9 @@ function wpsNewYear(){ const W=G.wps; if(!W)return 0;if(W.ny>=G.year){ovrNewYear
   ovrNewYear();return W.L.length; }
 /* 심층 보고서용 전체 선수: 번호로 씨앗을 둔 난수라 언제 펼쳐도 같은 사람. G.players·G.nextId·본게임 난수를 그대로 둔다(돌려주기만 한다) */
 function wpsExpand(e){ if(!e)return null; const n0=G.nextId, keep=G.players[n0];
-  try{ return withRng(rngHash('wpsX',e.i),()=>{ const p=newPlayer({age:e.a,isP:!!e.P,base:50,pos:e.ps,foreign:e.o==='jp'||e.o==='tw'?'아시아':'용병',nat:e.na,name:e.n}); if(G.players[p.id]===p)delete G.players[p.id];
+  try{ return withRng(rngHash('wpsX',e.i),()=>{ const p=newPlayer({age:e.a,isP:!!e.P,base:50,pos:e.ps,foreign:e.o==='jp'||e.o==='tw'?'아시아':'용병',nat:e.na,name:e.n}); if(G.players[p.id]===p)delete G.players[p.id]; apDirty();
       p.id=e.i; p.r=Object.assign({},e.r); p.pot=Math.max(wpsOvr(e),e.pt||0); if(e.ro)p.role=e.ro; p.team=null; p.wps=e.lg; p.orig=e.o; if(e.bd!=null)p.bd=e.bd; return p; }); }
-  finally{ G.nextId=n0; if(keep)G.players[n0]=keep; } }
+  finally{ G.nextId=n0; if(keep)G.players[n0]=keep; apDirty(); } }
 /* 화면: 시즌 줄들(끝난 시즌 + 올해 진행 중) */
 function wpsLines(e){ const isP=!!e.P, out=e.L.map(l=>wpsH(l,isP)); const f=ovlFrac(G.year); if(e.cu&&e.cu.y===G.year&&f>0){ const q=wpsH(ovrObserved(e,f),isP); q.live=f<1?1:0; out.push(q); } return out; }
 /* 표시 꼬리표: 노장 · 유망주 · 부상 중 · 부상 후 부진 · 부진. 공개 기록(나이·기록·부상 소식)으로만 정한다 */

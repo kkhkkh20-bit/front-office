@@ -53,7 +53,7 @@ function cupAlbumDel(id){ const A=cupAlbum(), i=A.findIndex(a=>a.id===+id); if(i
 /* 엔트리를 세계의 tid 자리에. 선수 id = 원래 id + 100만 × k(엔트리 해시로 정한 1~256): 대회 내내 같은 선수는 같은 id(타구 방향 버릇 등 id로 정해지는 값이 경기마다 같게) */
 function cupIdBase(e,taken){ let k=1+parseInt(String(e.h||FrontOfficeCore.cupEntryHash(e)).slice(0,2),16); while(taken===k)k=k%256+1; return k; }
 function cupInstall(tid,e,k){ const off=k*1e6, get=id=>G.players[id+off];
-  for(const s of e.P){ const q=JSON.parse(JSON.stringify(s)); q.id=s.id+off; q.team=tid; if(q.chem&&typeof q.chem==='object'&&!Array.isArray(q.chem))q.chem=Object.fromEntries(Object.entries(q.chem).map(([c,v])=>[/^\d+$/.test(c)?String(+c+off):c,v])); /* 배터리 호흡: 포수 id도 같이 옮긴다 */ q.mor=60; q.injOut=s.injOut||0; q.fat=s.fat||0; q.sal=q.sal||MIN_SAL; if(!q.inj)q.inj=.15; G.players[q.id]=q; }
+  for(const s of e.P){ const q=JSON.parse(JSON.stringify(s)); q.id=s.id+off; q.team=tid; if(q.chem&&typeof q.chem==='object'&&!Array.isArray(q.chem))q.chem=Object.fromEntries(Object.entries(q.chem).map(([c,v])=>[/^\d+$/.test(c)?String(+c+off):c,v])); /* 배터리 호흡: 포수 id도 같이 옮긴다 */ q.mor=60; q.injOut=s.injOut||0; q.fat=s.fat||0; q.sal=q.sal||MIN_SAL; if(!q.inj)q.inj=.15; G.players[q.id]=q; apDirty(); }
   G.mgr[tid]=Object.assign({small:50,pen:50,youth:50,disc:50,tac:50,ego:50,rest:50,arm:50,dfn:50,eye:50},JSON.parse(JSON.stringify(e.mgr||{})),{interim:false,id:'CM'+tid+(e.mgr&&e.mgr.id||'')});
   G.bprole=G.bprole||{}; for(const id in (e.bp||{}))G.bprole[+id+off]={tid,k:e.bp[id]};
   const T=team(tid); T.city=''; T.nick=e.name; T.lname=e.name;
