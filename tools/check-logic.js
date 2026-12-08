@@ -17109,7 +17109,7 @@ T('[12-08d ndraft] 비학교 후보 수와 재생성의 결정성',()=>{
   const a=nonSchoolDraft(y), b=nonSchoolDraft(y);
   ok(a.length===b.length&&a.every((p,i)=>p===b[i]),'same class candidates');
   const first=JSON.stringify(a);
-  G=JSON.parse(state);
+  G=JSON.parse(state); worldReset();
   ok(JSON.stringify(nonSchoolDraft(y))===first,'same seed and year');
   const sizes=new Set();
   for(let y=2040;y<2140;y++){
@@ -17118,6 +17118,15 @@ T('[12-08d ndraft] 비학교 후보 수와 재생성의 결정성',()=>{
     ok(L.length<=3&&L.every(p=>p.prospect&&!p.college&&!p.school&&NDRAFT[p.ndraft.kind]),'valid candidate class');
   }
   ok(sizes.size===4,'all counts represented');
+});
+T('[12-08d diagnosis] 퓨처스 명단과 불펜 보직 진단',()=>{
+  fresh();
+  const d=diagnosisDepth(G.user,true), pool=flPool(G.user,G.day);
+  const r=diagnosisPitch(d), arms=r.sp.concat(r.pen);
+  ok(arms.length===pool.P.length&&new Set(arms).size===pool.P.length&&arms.every(p=>pool.P.includes(p)),'futures arms only, no duplicates');
+  ok(Object.values(d.ln).every(p=>pool.B.includes(p)),'futures hitters only');
+  ok(r.left+r.right===arms.length,'count both hands');
+  ok(r.closer.concat(r.setup,r.long).every(p=>r.pen.includes(p)),'bullpen roles belong to bullpen');
 });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
