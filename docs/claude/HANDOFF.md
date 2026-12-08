@@ -349,3 +349,9 @@ Checks passed: static, full new-game state and main RNG (1,511,372 draws), Rain 
 - Calendar advance, rookie draft automation, seeded club setup, automatic posting eligibility and postseason pitcher recovery were updated.
 - Static, six new rule cases, the initial world/RNG check, same-output across three seeds, Playwright at 1366 and 390 pixels and `11-09b` 20/20 passed. The base and final engines had the same three failures in `PS원자` 5/8.
 - Commits used an alternate index because the linked-worktree index is locked by sandbox permissions. `git diff HEAD` or the alternate index reflects the actual committed tree.
+
+## 2026-12-08 · cx-patch-1208
+
+- Code head `f842ea903` on worktree base `5c9f21fd4`. Added staff and identity editors, staff workbook editing, and bounded `.fopatch` export, preview and import from the title or active save. See `PATCH-1208.md` and the Korean guide.
+- PASS static (12815), full default new-game and main RNG baseline (1511372 calls), `12-08h 패치` 3/3, `에디터` 10/10, `12-08g` 3/3, and browser round-trips at 1366x768 and 390x844 on independently generated worlds. `11-09b` is running after 3 passes.
+- The pinned deploy reference `b40f3c4a4` differs at setup in all three same-output seeds. The original worktree reproduced the final setup hashes and RNG counts in all three. The standard esbuild run and the linked index lock hit sandbox permissions. Rebuilt with the unchanged embedded core/3D bundles and committed using `artifacts/patch.index`. No deployment.
