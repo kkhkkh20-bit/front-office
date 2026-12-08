@@ -342,3 +342,11 @@ Checks passed: static, full new-game state and main RNG (1,511,372 draws), Rain 
 - Original Git metadata is read-only here. The alternate branch commits are in artifacts/cx-gp-review-1208.bundle. No deployment.
 - Follow-up 6d5822877 retains the legacy chase fallback. The commit containing this update also reserves the acting closer for the ninth. ONLY=12-07 passed 18/18. Remaining rule checks run serially in artifacts/gameplan-rules-remaining.log.
 - Final tagged regressions passed 8/8 on the rebuilt engine at 2fc659187. Static, complete initial world and desktop/mobile browser checks passed.
+
+## 2026-12-08 · cx-batch2-1208
+
+- Code head `bc5f6b4d4`. The five task commits and rate measurements are in `CODEX-BATCH2-1208.md`.
+- Calendar advance, rookie draft automation, seeded club setup, automatic posting eligibility and postseason pitcher recovery were updated.
+- Static, focused rules, the full initial world/RNG comparison and Playwright at 1366 and 390 pixels passed. See the report for the remaining verification and the separate simulation methods.
+- Commits used an alternate index because the linked-worktree index is locked by sandbox permissions. `git diff HEAD` or the alternate index reflects the actual committed tree.
+
