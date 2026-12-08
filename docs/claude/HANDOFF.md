@@ -352,7 +352,7 @@ Checks passed: static, full new-game state and main RNG (1,511,372 draws), Rain 
 
 ## 2026-12-08 · cx-vetsal-1208
 
-- Implementation `e31bd8d07` on `5c9f21fd4`. Domestic age-34+ salary, extension and FA asks and AI bids share an aging-adjusted price ceiling. The reserve salary cut tiers remain in effect.
+- Implementation `e31bd8d07` on `5c9f21fd4` and floor follow-up `e83ca5e17`. Domestic age-34+ salary, extension and FA asks and AI bids share an aging-adjusted price ceiling. The reserve salary cut tiers remain in effect.
 - Passed static, the complete new-game state/main-RNG baseline (1,511,372 calls), and `ONLY="12-08i 노장 연봉"` (2/2). See VETSAL-1208.md for fixture numbers, pricing paths and the build fallback.
-- Verification still running serially. The 11-09b, same-output, salary, FA, and ten-season payroll results will be recorded in the report.
+- PASS `ONLY="11-09b"` 20/20, same output across three seeds through opening +40, and ten-season payroll (age-35+ mean 4.30→3.04억, total base salary 17,312.15→16,414.90억). The `연봉` and `FA` filters are running serially.
 - The linked index is read-only in this sandbox. The branch ref was updated through the common Git directory using the separate workspace index. No deployment.

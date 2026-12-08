@@ -4,7 +4,7 @@ Updated 2026-12-08.
 
 ## Veteran salary
 
-- Branch cx-vetsal-1208, implementation e31bd8d07. See VETSAL-1208.md. Serial verification is in progress.
+- Branch cx-vetsal-1208, e31bd8d07/e83ca5e17. Ten-season payroll passed. Salary and FA checks running. See VETSAL-1208.md.
 
 ## Batch 2
 
