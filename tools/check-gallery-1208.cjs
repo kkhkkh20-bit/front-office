@@ -31,7 +31,7 @@ async function checkBrowser(html){
         G.auto={sal:true,fre:true,mgr:true,tro:true,raid:true};G.scoutAuto=true;try{G.deleg=Object.fromEntries(Object.keys(EV_NAME).map(k=>[k,1]));}catch(e){}
         withRng(120802,()=>{ let n=0; while(n++<400&&!(period()==='season'&&G.day>=G.cal.open+(+(window.__GD||12)))){ G.live=null;G.res=null;G.stops=[];G.matchAwait=null; for(const e of (G.evs||[]))if(!e.done)try{evPick(e.id,e.def??0,true);}catch(x){e.done=true;}
           if(G.iv&&!G.iv.done){let k=0;while(!G.iv.done&&k++<9)ivAnswer(0);} if(G.offers&&G.offers.length)try{answerOffer(G.offers[0].id,false);}catch(x){} if(G.draft&&!G.draft.done)try{advanceDraft(false);}catch(x){} advance('day'); } });
-        G.mails=[];UI.galB=null;UI.galO=null;UI.galT='all';UI.galH='all';A.go('club:fans');UI.it=UI.it||{};UI.it.mg_club_fans='fans';render();});
+        G.mails=[];UI.galB=null;UI.galP=0;UI.galO=null;UI.galT='all';UI.galH='all';A.go('club:fans');UI.it=UI.it||{};UI.it.mg_club_fans='fans';render();});
       await page.waitForTimeout(300);
       const phone=width<700; const rowSel=phone?'.gal-card':'.gal-list tbody tr';
       assert.ok(await page.locator(rowSel).count()>=5,'gallery rows '+width);
@@ -47,9 +47,16 @@ async function checkBrowser(html){
       /* 전체글 → 말머리 분석 → prediction post with 고닉 memory */
       await tab(page,'all'); await page.locator('[data-a="galH"][data-v="분석"]').first().click(); await page.waitForTimeout(150);
       const pred=page.locator(rowSel,{hasText:'순위 예상 모음'}); if(await pred.count()){ await pred.first().click(); await page.waitForTimeout(150); const pt=await page.locator('.gal-post').innerText(); assert.match(pt,/작년/); assert.ok(await page.locator('.gal-post .gal-tbl').count()===1,'prediction table'); await layout(page,width,'pred'); await shot(page,'gallery-pred-'+width); }
+      /* 12-08b: main board is the league-wide gallery, paged, with filler posts and 고닉 fights */
+      await page.locator('[data-a="galH"][data-v="all"]').first().click(); await page.locator('.gal-sw [data-a="galB"][data-v="lg"]').click(); await page.waitForTimeout(200);
+      assert.ok(await page.locator('.gal-pg').count()===1,'pager'); const n1=await page.locator(rowSel).count(); assert.ok(n1>=20,'main board rows '+n1);
+      await page.locator('.gal-pg [data-a="galP"][data-v="1"]').first().click(); await page.waitForTimeout(150); assert.ok(await page.locator(rowSel).count()>=1,'page 2 rows'); await layout(page,width,'page2'); await shot(page,'gallery-page2-'+width);
+      const fid=await page.evaluate(()=>{ const q=galPosts('lg',galBaseOf('lg')).find(p=>(p.cm||[]).some(c=>c.fight)); if(!q)return null; UI.galP=0; UI.galO=q.id; render(); return q.id; });
+      if(fid){ await page.waitForTimeout(150); assert.ok(await page.locator('.gal-post .fcm.re').count()>=3,'fight replies'); await layout(page,width,'fight'); await shot(page,'gallery-fight-'+width); }
+      await page.evaluate(()=>{ UI.galO=null; UI.galP=0; render(); });
       /* league board */
       await page.locator('[data-a="galH"][data-v="all"]').first().click(); await page.locator('.gal-sw [data-a="galB"][data-v="lg"]').click(); await page.waitForTimeout(200);
-      txt=await page.locator('main').innerText(); assert.match(txt,/리그 갤러리/); assert.ok(await page.locator(rowSel).count()>=3,'league rows'); await layout(page,width,'league'); await shot(page,'gallery-league-'+width);
+      txt=await page.locator('main').innerText(); assert.match(txt,/야구 갤러리/); assert.ok(await page.locator(rowSel).count()>=3,'league rows'); await layout(page,width,'league'); await shot(page,'gallery-league-'+width);
       /* another club through the select */
       const other=await page.evaluate(()=>String(G.teams.find(t=>t.id!==G.user).id)); await page.locator('.gal-sw select').selectOption(other); await page.waitForTimeout(200);
       txt=await page.locator('main').innerText(); assert.ok(txt.includes(await page.evaluate(id=>tnick(+id)+' 갤러리',other)),'other club board'); await layout(page,width,'other');

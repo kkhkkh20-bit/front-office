@@ -200,6 +200,7 @@
       "src/engine/media/81_fan_pulse.js",
       "src/engine/media/81d_club_sns.js",
       "src/engine/media/81e_gallery.js",
+      "src/engine/media/81f_gallery_noise.js",
       "src/engine/media/88_truck_protest.js",
       "src/engine/career/82_team_build.js",
       "src/engine/players/83_stars.js",

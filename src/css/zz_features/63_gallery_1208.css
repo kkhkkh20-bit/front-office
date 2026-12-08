@@ -47,3 +47,8 @@
 .gal-c1{font-size:14px;line-height:1.45;overflow-wrap:anywhere}.gal-c2{color:var(--muted);font-size:11px;overflow-wrap:anywhere}
 .gal-open{margin:6px 0 10px;padding:8px;border:1px solid var(--line2);border-radius:6px;background:var(--panel)}
 @media(max-width:699px){.gal-sw>select{max-width:130px}.gal-tabs>button{padding:0 8px}.gal-ph h3{font-size:14px}}
+/* 12-08b: 쪽 번호 · 글쓴이 구단 배지 */
+.gal-pg{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;padding:8px 0 2px}
+.gal-pg>button{min-width:28px;height:26px;padding:0 6px;border:1px solid var(--line2);border-radius:4px;background:var(--panel2);color:var(--ink);font:inherit;font-size:12px;cursor:pointer}
+.gal-pg>button.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.gal-w .tbadge,.gal-c2 .tbadge,.gal-pm .tbadge{margin-right:3px;vertical-align:-2px}

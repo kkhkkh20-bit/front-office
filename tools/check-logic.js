@@ -17056,7 +17056,7 @@ T('[12-08 커뮤니티] (owner 12-08) 야구 갤러리: 리그·구단 보드, �
   const g0=(G.games||[]).find(g=>g.line&&(g.home===me||g.away===me)); ok(!!g0,'[12-08 커뮤니티] 테스트 경기 없음'); if(g0&&g0.home===me){ g0.att=12345; g0.cap=20000; }
   _galC=null; const snap=JSON.stringify(G), r0=__rngCalls(); const L=galPosts(me,[]), LG=galPosts('lg',null), LO=galPosts(op,null); _galC=null; const L2=galPosts(me,[]);
   ok(__rngCalls()===r0,'[12-08 커뮤니티] 주 난수를 씀'); ok(JSON.stringify(G)===snap,'[12-08 커뮤니티] 갤러리가 저장 상태를 바꿈'); ok(JSON.stringify(L)===JSON.stringify(L2),'[12-08 커뮤니티] 같은 상태에서 글이 바뀜');
-  for(const X of [L,LG,LO]){ ok(X.length>0&&X.length<=60,'[12-08 커뮤니티] 글 수 '+X.length); ok(X.every(q=>GAL_HEADS.includes(q.head)&&Number.isFinite(q.no)&&q.views>0&&q.rec>=0&&q.d<=G.day),'[12-08 커뮤니티] 말머리·번호·조회·추천 형식'); ok(!JSON.stringify(X).includes('KBO'),'[12-08 커뮤니티] KBO 문자열'); }
+  for(const X of [L,LG,LO]){ ok(X.length>0&&X.length<=GAL_MAX,'[12-08 커뮤니티] 글 수 '+X.length); /* 12-08b: 60 -> GAL_MAX (뻘글층으로 하루 수십 글) */ ok(X.every(q=>GAL_HEADS.includes(q.head)&&Number.isFinite(q.no)&&q.views>0&&q.rec>=0&&q.d<=G.day),'[12-08 커뮤니티] 말머리·번호·조회·추천 형식'); ok(!JSON.stringify(X).includes('KBO'),'[12-08 커뮤니티] KBO 문자열'); }
   ok(new Set(L.map(q=>q.no)).size===L.length,'[12-08 커뮤니티] 글 번호 중복');
   const bul=L.find(q=>q.bul&&q.id.includes(':'+me)&&q.id.startsWith('bul'+(g0.gid??g0.day)));
   ok(bul&&bul.head==='불판'&&bul.cm.length>=4&&bul.cm.some(c=>c.inn&&/회(초|말)/.test(c.inn)),'[12-08 커뮤니티] 불판: 이닝별 짧은 댓글 '+(bul&&bul.cm.length));
@@ -17075,6 +17075,19 @@ T('[12-08 커뮤니티] (owner 12-08) 야구 갤러리: 리그·구단 보드, �
   const src=__src1122('src/engine/media/81e_gallery.js'); ok(!/[^.\\w]R\\(\\)/.test(src.replace(/function galRng[^\\n]*/,'')),'[12-08 커뮤니티] 갤러리 엔진이 주 난수 R()를 부름'); ok(src.includes("withRng(rngHash('gal'"),'[12-08 커뮤니티] withRng(rngHash()) 없음');
   const ui=__src1122('src/ui/media/12c_gallery.js'); ok(ui.includes('fmx-fit')&&ui.includes('gal-cards')&&ui.includes("'개념글'")&&ui.includes("'불판'")&&ui.includes('베스트 댓글'),'[12-08 커뮤니티] 화면: PC 맞춤 목록·휴대폰 카드·탭·베스트 댓글');
   ok(__src1122('src/ui/finance/35_club.js').includes('fans:galleryView'),'[12-08 커뮤니티] 팬·언론 갤러리 탭'); });
+T('[12-08b 갤러리 뻘글] (owner 12-08b) 하나의 야구 갤러리: 전 구단 팬이 쓰는 메인 보드, 뻘글 약 60%·야구 40%, 경기일 북적·비시즌 한산, 짧은 댓글 체인과 고닉 싸움. 주 난수·저장 변화 없음, 같은 날 같은 글',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+10&&(G.cal.sched[G.day]||[]).length>0);
+  const me=G.user; _galC=null; const snap=JSON.stringify(G), r0=__rngCalls(); const LG=galPosts('lg',[]), N=galNoise(); _galC=null; const LG2=galPosts('lg',[]);
+  ok(__rngCalls()===r0,'[12-08b 갤러리 뻘글] 주 난수를 씀'); ok(JSON.stringify(G)===snap,'[12-08b 갤러리 뻘글] 저장 상태를 바꿈'); ok(JSON.stringify(LG)===JSON.stringify(LG2),'[12-08b 갤러리 뻘글] 같은 날 글이 바뀜');
+  const today=N.filter(q=>q.d===G.day); ok(today.length>=30,'[12-08b 갤러리 뻘글] 경기일 글 수 '+today.length); ok(LG.length>=60&&LG.length<=GAL_MAX,'[12-08b 갤러리 뻘글] 메인 보드 글 수 '+LG.length);
+  const fl=N.filter(q=>q.nz==='fill').length/N.length; ok(fl>=.45&&fl<=.8,'[12-08b 갤러리 뻘글] 뻘글 비율 '+fl.toFixed(2));
+  ok(new Set(N.map(q=>q.tid)).size>=Math.min(6,G.teams.length),'[12-08b 갤러리 뻘글] 여러 구단 팬이 쓰지 않음'); ok(N.some(q=>q.w.gonik)&&N.some(q=>!q.w.gonik&&q.w.ip),'[12-08b 갤러리 뻘글] 고닉·유동 섞임');
+  ok(LG.some(q=>q.tid===me&&!q.nz),'[12-08b 갤러리 뻘글] 메인 보드에 우리 구단 글'); const LM=galPosts(me,[]); ok(LM.filter(q=>q.nz).every(q=>q.tid===me),'[12-08b 갤러리 뻘글] 구단 보드는 그 구단 팬 글만');
+  const cm=N.flatMap(q=>q.cm||[]); ok(cm.filter(c=>['ㅇㅇ','ㄹㅇ','ㅋㅋㅋ','반박시 니말맞','3줄요약 좀'].includes(c.t)).length>=10,'[12-08b 갤러리 뻘글] 짧은 댓글 체인');
+  const fights=N.filter(q=>(q.cm||[]).filter(c=>c.fight).length>=4); ok(fights.length>=1&&fights.every(q=>{ const F=q.cm.filter(c=>c.fight); return F.every(c=>c.gonik)&&new Set(F.map(c=>c.nick)).size===2&&new Set(F.map(c=>c.tid)).size===2; }),'[12-08b 갤러리 뻘글] 고닉 싸움 '+fights.length);
+  const txt=JSON.stringify(N); ok(!txt.includes('KBO')&&!/undefined|NaN|\\{[A-Z]+\\}/.test(txt),'[12-08b 갤러리 뻘글] 깨진 글·KBO'); ok(((txt.match(/ㅅㅂ/g)||[]).length)<=Math.max(3,N.length*.06),'[12-08b 갤러리 뻘글] 욕이 너무 많음');
+  ok(new Set(LG.map(q=>q.no)).size===LG.length,'[12-08b 갤러리 뻘글] 글 번호 중복'); ok(LG.every((q,i)=>!i||LG[i-1].d>q.d||LG[i-1].d===q.d&&LG[i-1].hm>=q.hm),'[12-08b 갤러리 뻘글] 시각순 정렬');
+  const gameV=galnVol(G.day); let offD=null; for(let d=G.cal.end+40;d<G.cal.end+120;d++){ offD=d; break; } const sv=G.cal; ok(gameV.n>galnVol(offD).n||galnVol(offD).off===false,'[12-08b 갤러리 뻘글] 비시즌이 더 한산하지 않음 '+gameV.n+'/'+galnVol(offD).n); ok(galnVol(offD).fill>gameV.fill,'[12-08b 갤러리 뻘글] 비시즌 뻘글 비율');
+  const ui=__src1122('src/ui/media/12c_gallery.js'); ok(ui.includes('galPager')&&ui.includes("return 'lg'"),'[12-08b 갤러리 뻘글] 화면: 메인 보드 기본·쪽 번호'); const src=__src1122('src/engine/media/81f_gallery_noise.js'); ok(!/[^.\\w]R\\(\\)/.test(src),'[12-08b 갤러리 뻘글] 뻘글 엔진이 주 난수 R()를 부름'); });
 T('[12-08 인터뷰 다양화] (owner 12-08 · fmkorea) 질문 칸마다 4~6개 문장(실제 맥락), 기자 성향(공격·우호·데이터), 답에 따른 후속 문장·재질문, 새 상황 7개. 효과 모델은 그대로, 주 난수 없음, 정규 인터뷰를 막지 않음',()=>{ fresh(); simTo(()=>period()==='season'&&G.day>=G.cal.open+8); G.iv=null;
   const me=G.user, pl=playersOf(me).filter(q=>!q.foreign).sort((a,b)=>ovr(b)-ovr(a))[0], d0=G.day, r0=__rngCalls();
   for(const [k,d] of [['trade',{}],['injury',{pid:pl.id,days:40}],['fa_sign',{pid:pl.id}],['season_end',{}],['streak_win',{n:8}],['deadline',{}],['mgr_fire',{nm:'전임'}],['preseason',{}]]){
