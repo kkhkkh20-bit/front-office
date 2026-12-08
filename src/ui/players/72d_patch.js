@@ -137,8 +137,8 @@ function patchEditorView(S){
   return patchFileInput()+patchPreviewView(S.patchPreview)+(edrWhy()?'':[
     '<div class="edr-grid2">',
     patchInput('title','패치 제목',S.patchTitle??'프런트야구 패치'),patchInput('author','제작자',S.patchAuthor??''),'</div>',
-    '<label class="chk"><input type="checkbox" data-patch-workbook'+(S.patchWorkbook?' checked':'')+'> 엑셀 사본 포함</label>',
-    '<button class="btn" data-a="patchSaveUI">패치 파일로 저장</button>',
+    '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:8px 0">','<label class="chk" style="position:static;width:auto;margin:0"><input type="checkbox" data-patch-workbook'+(S.patchWorkbook?' checked':'')+'> 엑셀 사본 포함</label>',
+    '<button class="btn" data-a="patchSaveUI">패치 파일로 저장</button></div>',
     '<p class="small muted">패치에는 에디터에서 바꾼 선수·스태프 값과 구단·리그 정보가 담깁니다.</p>'
   ].join(''));
 }
