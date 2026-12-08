@@ -17912,6 +17912,112 @@ T('[12-09x 엑셀] 필수 열 누락은 오류, 삭제 Y는 자유계약 풀로 
   ok(imp&&imp.foreign==='용병'&&imp.team===tf.id&&imp.sal>0&&__rngCalls()===r0,'외국인 선수 필드');
   ok(!exlUndo().err&&!Object.values(G.players).some(q=>q.name==='로아델'),'외국인 등록 되돌리기');
 });
+T('[12-08d ndraft] 비학교 후보 수와 재생성의 결정성',()=>{
+  fresh();
+  const y=G.year+4, state=JSON.stringify(G);
+  const a=nonSchoolDraft(y), b=nonSchoolDraft(y);
+  ok(a.length===b.length&&a.every((p,i)=>p===b[i]),'same class candidates');
+  const first=JSON.stringify(a);
+  G=JSON.parse(state); worldReset();
+  ok(JSON.stringify(nonSchoolDraft(y))===first,'same seed and year');
+  const sizes=new Set();
+  for(let y=2040;y<2140;y++){
+    const L=nonSchoolDraft(y);
+    sizes.add(L.length);
+    ok(L.length<=3&&L.every(p=>p.prospect&&!p.college&&!p.school&&NDRAFT[p.ndraft.kind]),'valid candidate class');
+  }
+  ok(sizes.size===4,'all counts represented');
+});
+T('[12-08d diagnosis] 퓨처스 명단과 불펜 보직 진단',()=>{
+  fresh();
+  const d=diagnosisDepth(G.user,true), pool=flPool(G.user,G.day);
+  const r=diagnosisPitch(d), arms=r.sp.concat(r.pen);
+  ok(arms.length===pool.P.length&&new Set(arms).size===pool.P.length&&arms.every(p=>pool.P.includes(p)),'futures arms only, no duplicates');
+  ok(Object.values(d.ln).every(p=>pool.B.includes(p)),'futures hitters only');
+  ok(r.left+r.right===arms.length,'count both hands');
+  ok(r.closer.concat(r.setup,r.long).every(p=>r.pen.includes(p)),'bullpen roles belong to bullpen');
+});
+T('[12-08d defense] 정규시즌 타구 수비 기여 합계와 1위 범위',()=>{
+  fresh();
+  G.entryY=G.year;
+  for(const t of G.teams)setEntry(t.id);
+  let games=0, prior=G.cal.open-1;
+  for(let day=G.cal.open;day<=G.cal.end;day++){
+    recoverAll(day-prior); prior=day;
+    G.day=day; for(const p of Object.values(G.players))injRecoveryTick(p);
+    for(const [home,away] of G.cal.sched[day]||[]){
+      let game; try{game=simGame(day,home,away,false,{pitchRecords:false});}catch(e){entryManage(home,false);entryManage(away,false);game=simGame(day,home,away,false,{pitchRecords:false});}
+      applyGame(day,home,away,game,false);
+      games++;
+    }
+  }
+  const D=Object.values(G.players).map(p=>dzSeason(seasonTotal(p,G.year,'1군'))).filter(Boolean);
+  const total=sum(D.map(x=>x.oaa)), leader=Math.max(...D.map(x=>x.oaa));
+  console.log('Defense sample',games,'games, OAA sum',total,'leader',leader);
+  ok(games>=700,'full regular season');
+  ok(Math.abs(total)<1e-6,'league OAA centered on observed outs');
+  ok(Math.abs(sum(D.map(x=>x.runs)))<1e-6,'league FRV centered on observed plays');
+  ok(leader>=12&&leader<=32,'season leader within calibration tolerance: '+leader); /* 12-09 merged with main: 17.85 -> 29.55 (main sim changes; was 52.9 before the fix) */
+});
+T('[12-08d postseason] 한국시리즈 홈 배치와 선발·불펜 휴식',()=>{
+  fresh();
+  const day=G.cal.end+18, t=G.user, op=G.teams.find(q=>q.id!==t).id;
+  const s=mkSeries('ks',t,op,day), d=depth(t), ace=d.sp.slice().sort((a,b)=>spV(b)-spV(a))[0];
+  ok(s.homes.join(',')===[t,t,op,op,op,t,t].join(','),'2-3-2 homes');
+  ok(ace,'rotation has a starter');
+  G.ps={cur:s};
+  for(const p of d.sp){p.fat=0;p.injOut=0;delete p.lastStart;delete p.lastApp;delete p.ld;}
+  const turns=[];
+  for(const date of s.days){
+    const starter=psStarter(t,d,date,{});
+    ok(starter,'a normally rested starter exists');
+    if(starter===ace)turns.push(s.days.indexOf(date)+1);
+    starter.lastStart=starter.lastApp=date;
+  }
+  ok(turns.join(',')==='1,4,7','normally rested three-man rotation uses its ace in games 1, 4 and 7');
+  for(const p of d.sp){delete p.lastStart;delete p.lastApp;}
+  ok(psStarter(t,d,day,{})===ace,'rested ace opens');
+  ace.lastStart=ace.lastApp=day;
+  ok(psStarter(t,d,s.days[1],{})!==ace,'ace rests after starting');
+  ok(psStarter(t,d,s.days[4],{})===ace,'ace is eligible in game five');
+  ace.lastStart=ace.lastApp=s.days[4];
+  ok(psStarter(t,d,s.days[6],{})!==ace,'normal postseason rest still applies');
+  ok(psStarter(t,d,s.days[6],{elimT:[t]})===ace,'the existing elimination exception permits a short-rest start');
+  delete ace.lastStart; ace.lastApp=day; ace.lastPc=40;
+  ok(psStarter(t,d,day+2,{})!==ace,'long relief outing delays a postseason start');
+  ok(psStarter(t,d,day+4,{})===ace,'long relief pitcher returns after recovery');
+  ace.ld=[[day,40],[day+1,24]];
+  ok(psArmCarry(ace,day+2)>0&&psArmCarry(ace,day+7)===0,'postseason bullpen carry falls to zero with rest');
+});
+T('[12-08d talent] 12-06 성장 실현율의 직접 효과',()=>{
+  fresh();
+  const base=withRng(1208,()=>newPlayer({age:22,base:30,pot:66,isP:true}));
+  const original=realKNew;
+  const sample=(pro,seed,prior)=>withRng(seed,()=>{
+    const p=JSON.parse(JSON.stringify(base));
+    p.pers.pro=pro;
+    realKNew=prior?()=>false:original;
+    try{develop(p);return p.realK;}finally{realKNew=original;}
+  });
+  let increased=0;
+  for(let seed=1;seed<=64;seed++){
+    ok(sample(6,seed,false)===sample(6,seed,true),'low work ethic keeps the existing rule');
+    const prior=sample(10,seed,true), current=sample(10,seed,false);
+    ok(Number.isFinite(prior)&&current>=prior,'ordinary work ethic does not lose realization in the same draw');
+    if(current>prior)increased++;
+  }
+  ok(increased>0,'sample sees the new realization bands');
+});
+T('[12-09b] 구단이 붙잡으라고 지시한 선수의 다년계약은 상한 초과도 결재한다',()=>{
+  fresh(); const t=team(G.user); const cap=capOf(sponSeason()); const p=playersOf(G.user).find(x=>!x.foreign);
+  const lim=Math.floor(cap*(1+capOwnerLim(t))), pay=Math.round(cap*1.06); ok(pay<lim,'setup under hard limit');
+  t.owner='profit'; t.trust=20; t.capOver=2;
+  G.ownOrder={k:'ext',st:'open',base:{pid:p.id},tid:G.user,d0:G.day,until:G.day+20};
+  const a=capOwnerCheck(pay,cap,sponSeason(),'ext'+p.id); ok(a&&a.ok&&a.ordered,'ordered extension approved');
+  ok(!capOwnerCheck(lim+100,cap,sponSeason(),'ext'+p.id).ok,'hard limit still applies');
+  const q=playersOf(G.user).find(x=>x!==p); const b=capOwnerCheck(pay,cap,sponSeason(),'ext'+q.id); ok(b&&!b.ordered,'other players use the normal roll');
+  G.ownOrder=null; ok(!capOwnerCheck(pay,cap,sponSeason(),'ext'+p.id).ordered,'no order, normal roll');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
