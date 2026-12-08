@@ -23,7 +23,7 @@ function fdStart(){ const ids=[]; for(const t of G.teams)t.cap=null; for(const p
   for(let r=0;r<FD_ROUNDS;r++){ const seq=r%2&&!G.fdStraight?[...order].reverse():order; seq.forEach((tid,i)=>picks.push({rd:r+1,no:i+1,tid,pid:null})); }
   G.startY=G.year; G.fd={pool:ids,all:ids.slice(),order,picks,cur:0,done:false,y:G.year,open:false,man:FD_MAN};
   { for(let i=0;i<4;i++)scoutFindWeek(true); } /* 창단 때 찾은 후보도 소식 없이 외국인 시장에 '우리 스카우트 발굴'로 표시 */
-  /* 다른 구단도 외국인을 새로 뽑는다: 약한 외국인(국내 주전급 아래)은 정리하고, 나머지도 일부 바꾼다. 같은 시장에서 경쟁 */ for(const t of G.teams){ if(t.id===G.user)continue; for(const p of foreignOf(t.id)){ if(ovr(p)<(p.foreign==='아시아'?50:56)||R()<.3){ delete G.players[p.id]; } } } try{ refreshFMarket(0); }catch(e){} fdEstAll();
+  /* 다른 구단도 외국인을 새로 뽑는다: 약한 외국인(국내 주전급 아래)은 정리하고, 나머지도 일부 바꾼다. 같은 시장에서 경쟁 */ for(const t of G.teams){ if(t.id===G.user)continue; for(const p of foreignOf(t.id)){ if(ovr(p)<(p.foreign==='아시아'?50:56)||R()<.3){ delete G.players[p.id]; apDirty(); } } } try{ refreshFMarket(0); }catch(e){} fdEstAll();
   mail(ASSOC.s,'창단 드래프트: 모든 선수를 새로 나눕니다',`리그 국내 선수 ${ids.length}명을 한데 모아 10개 구단이 ${FD_ROUNDS}라운드를 지명합니다. 순서는 예산 여유(국내 선수 연봉에 쓸 수 있는 돈)이 적은 구단부터이고, ${G.fdStraight?'모든 라운드가 같은 순서입니다(같은 순서 방식).':'라운드마다 뒤집힙니다(지그재그).'} 우리 구단 첫 지명은 ${order.indexOf(G.user)+1}번째입니다.\n\n선수의 연봉과 계약 기간은 그대로 따라옵니다. 상위 40명 연봉 합계가 샐러리캡(${money(capOf(G.year))})을 넘지 않게 고르세요. ${FD_ROUNDS}라운드가 끝나면 남은 선수는 구단마다 자동으로 나눠 받습니다. 외국인 선수는 드래프트 뒤에 따로 영입합니다.`,{imp:true,kind:'드래프트'}); }
 function fdCounts(tid){ const c={}; for(const p of playersOf(tid))if(!p.foreign){ const k=fdSlot(p); c[k]=(c[k]||0)+1; } return c; }
 function fdCtx(tid){ return {c:fdCounts(tid),cp:capPay(tid),cap:capOf(G.year)}; }
@@ -205,7 +205,7 @@ function fdReview(){ const F=G.fd; if(!F||!F.picks||G.fdRev)return; G.fdRev=true
   mail('스카우트팀장','창단 드래프트 3년 회고',`창단 드래프트 뒤 3시즌이 지났습니다. 우리 상위 지명 선수들입니다.\n\n${L.join('\n')}\n\n리그 전체 최고 성과: ${all[0]?`${all[0].p.name}(${tshort(all[0].x.tid)} ${all[0].x.rd}라운드) WAR ${all[0].war.toFixed(1)}`:'-'}${steal?`\n최고의 스틸: ${steal.p.name}(${tshort(steal.x.tid)} ${steal.x.rd}라운드) WAR ${steal.war.toFixed(1)}`:''}`,{kind:'업무',imp:true}); }
 function draftedBy(tid){ return G.draft?G.draft.picks.filter(x=>x.tid===tid&&x.pid>0).length:0; }
 function rosterOpenDay(){ return G.cal&&G.cal.open>G.day?G.cal.open:onOrAfter(G.year+1,3,25,6); }
-function rosterProj(tid){ const d=rosterOpenDay(), y=dobj(d).y; return Object.values(G.players).filter(p=>p.team===tid&&!(p.joinY>y)&&!p.ys&&!(p.frehab&&p.frehab!=='hold')&&!milOn(p,d)).length; }
+function rosterProj(tid){ const d=rosterOpenDay(), y=dobj(d).y; return apVals().filter(p=>p.team===tid&&!(p.joinY>y)&&!p.ys&&!(p.frehab&&p.frehab!=='hold')&&!milOn(p,d)).length; }
 /* 다음 개막 예상 인원의 내역(카페 11-20: 선수단 화면은 지금 인원만 보여 '60명인데 68명이라 정리하라'로 읽혔다). rosterN(지금)·rosterProj(다음 개막)와 같은 기준으로 차이를 나눈다: 지금 + 신인·내년 입단 계약 + 전역 복귀 − 개막 전 입대 = 다음 개막 */
 /* mx: 개막 날에도 군 복무 중이라 세지 않는 선수(카페 11-20 화면 내역의 '세지 않음' 줄). ids=true면 r.L에 갈래별 선수 id(화면 명단용). 읽기만 한다: 상태·난수를 바꾸지 않는다 */
 function rosterParts(tid,ids=false){ const d=rosterOpenDay(), y=dobj(d).y, base=p=>p.team===tid&&!p.ys&&!(p.frehab&&p.frehab!=='hold'), inNow=p=>!(p.joinY>G.year)&&!milOn(p,G.day), inNext=p=>!(p.joinY>y)&&!milOn(p,d); const r={now:0,next:0,rk:0,nx:0,mb:0,out:0,mx:0}, L=ids?{rk:[],nx:[],mb:[],out:[],mx:[]}:null, put=(k,p)=>{ r[k]++; if(L)L[k].push(p.id); };
@@ -236,7 +236,8 @@ function aiDraftScore(tid,p,need){ const t=team(tid); return aiDraftEst(tid,p).v
 /* AI 지명: 평가 순으로 보되, 로스터가 찬 3라운드 이후에는 최하위 선수보다 나은 후보만 뽑는다.
    기준을 넘는 후보가 하나라도 있으면 그중 평가 1위를 뽑고, 아무도 없을 때만 건너뛴다(검수 11-09d: 1위만 보고 패스). 모의 지명도 같은 판단 */
 function aiDraftChoose(tid,ids,rd,proj){ const t=team(tid); const need=draftNeed(tid);
-  const L=ids.map(id=>({id,s:aiDraftScore(tid,G.players[id],need)})).sort((a,b)=>b.s-a.s); if(!L.length)return null;
+  const meeting=teamMeetingDraftNeed(tid);
+  const L=ids.map(id=>{ const p=G.players[id]; return {id,s:meeting?teamMeetingDraftScore(p,scoutReport(p),meeting):aiDraftScore(tid,p,need)}; }).sort((a,b)=>b.s-a.s); if(!L.length)return null;
   if(!(rd>=3&&proj>=ROSTER_MAX-2))return L[0].id;
   const worst=Math.min(...domestic(tid).map(keepScore)); const f=L.find(x=>keepScore(G.players[x.id])+hn('ak'+tid,x.id)*t.scoutSd*.5>=worst+1); return f?f.id:-1; }
 /* KBO 대졸 의무 지명(2019 드래프트부터): 구단마다 대학 졸업 예정 선수를 1명 이상 지명해야 한다(어기면 벌금·다음 해 1차 지명권 박탈).
@@ -274,7 +275,7 @@ function doPick(pid){
   if(d.cur>=d.picks.length)finishDraft(); return true;
 }
 function passPick(){ const d=G.draft; const pk=d&&!d.done&&d.picks[d.cur]; if(!pk||pk.tid!==G.user)return ''; if(draftColMust(G.user))return '대졸 선수를 아직 지명하지 않아 마지막 지명은 건너뛸 수 없습니다. '+DRAFT_COL_MSG; passCurrent(); return ''; } /* KBO는 어느 라운드든 지명권을 패스할 수 있다(카페 피드백 11-09v) */
-function finishDraft(){ const d=G.draft; for(let i=d.cur;i<d.picks.length;i++){ const k=d.picks[i]; if(!(k.pid>0)){k.pid=-1;k.pass=true;} } d.cur=d.picks.length; d.done=true; G.dlog=G.dlog||{}; G.dlog[d.y]=d.picks.filter(x=>x.pid>0).map(x=>{ const p=G.players[x.pid]; return {id:x.pid,nm:p?p.name:'',t:x.tid,rd:x.rd,no:x.no,...(x.terr?{terr:1}:{}),nt:G.teams.length,from:x.from??x.tid,pos:p?posLabel(p):'',pr:p?p.press||null:null}; }); let udK=new Set(); try{ udK=tryUdPick(d.cls); }catch(e){ console.error(e); } /* 미지명 재목은 육성 계약 후보로 남긴다(94_tryout) */ for(const id of d.cls){ const p=G.players[id]; if(G.dmemo)delete G.dmemo[id]; /* 후보 메모·고려 라운드도 함께 정리(검수 11-09ze) */ if(!p||!p.prospect)continue; if(p.ovsRet){ p.prospect=false; toFree(p,`${d.y} 신인 드래프트 미지명 · 자유계약 선수`); continue; } /* 해외파 복귀자는 지우지 않고 자유계약으로(검수 11-09ze) */ if(udK.has(id)){ try{ tryUdKeep(p,d.y); continue; }catch(e){ console.error(e); } } delete G.players[id]; } G.draftClass=[]; const cls=new Set(d.cls); try{ tryAfterDraft(d.y,[...udK].filter(id=>G.players[id]&&G.players[id].tryK==='ud').length); }catch(e){}
+function finishDraft(){ const d=G.draft; for(let i=d.cur;i<d.picks.length;i++){ const k=d.picks[i]; if(!(k.pid>0)){k.pid=-1;k.pass=true;} } d.cur=d.picks.length; d.done=true; G.dlog=G.dlog||{}; G.dlog[d.y]=d.picks.filter(x=>x.pid>0).map(x=>{ const p=G.players[x.pid]; return {id:x.pid,nm:p?p.name:'',t:x.tid,rd:x.rd,no:x.no,...(x.terr?{terr:1}:{}),nt:G.teams.length,from:x.from??x.tid,pos:p?posLabel(p):'',pr:p?p.press||null:null}; }); let udK=new Set(); try{ udK=tryUdPick(d.cls); }catch(e){ console.error(e); } /* 미지명 재목은 육성 계약 후보로 남긴다(94_tryout) */ for(const id of d.cls){ const p=G.players[id]; if(G.dmemo)delete G.dmemo[id]; /* 후보 메모·고려 라운드도 함께 정리(검수 11-09ze) */ if(!p||!p.prospect)continue; if(p.ovsRet){ p.prospect=false; toFree(p,`${d.y} 신인 드래프트 미지명 · 자유계약 선수`); continue; } /* 해외파 복귀자는 지우지 않고 자유계약으로(검수 11-09ze) */ if(udK.has(id)){ try{ tryUdKeep(p,d.y); continue; }catch(e){ console.error(e); } } delete G.players[id]; apDirty(); } G.draftClass=[]; const cls=new Set(d.cls); try{ tryAfterDraft(d.y,[...udK].filter(id=>G.players[id]&&G.players[id].tryK==='ud').length); }catch(e){}
   const mine=d.picks.filter(x=>x.tid===G.user&&x.pid>0).map(x=>G.players[x.pid]).filter(Boolean); G.shortlist=(G.shortlist||[]).filter(id=>!cls.has(id)&&G.players[id]); /* 신인 후보만 정리하고 현역 관심 선수는 남긴다(검수 11-06) */
   note('드래프트',`드래프트를 마쳤습니다. 우리 구단 지명: ${mine.map(p=>p.name).join(', ')}. 내년 1월에 합류합니다.`); try{ draftOddsCal(); }catch(e){} try{ obsViewTrim(); }catch(e){} }
 function draftAutomaticPick(pk){ return pk.tid===G.user&&!G.unemp&&!pk.terr?userAutoPick():aiDraftPick(pk.tid); }
@@ -318,7 +319,8 @@ function draftRestPick(){ const d=G.draft; const R0=draftRestOf(); const pk=R0&&
   passCurrent(); return {pk,pass:true}; }
 function userAutoPick(ok){ if(draftColMust(G.user)){ const o0=ok, col=p=>draftIsCol(p); const b=userAutoPick0(p=>col(p)&&(!o0||o0(p))); return b??userAutoPick0(col); } return userAutoPick0(ok); } /* 대졸 의무 지명: 맡긴·추천 지명도 대졸만(조건을 채운 대졸이 없으면 대졸 중 추천 1위) */
 function userAutoPick0(ok){ const tk=draftTerrNow(); const av=G.draft.cls.filter(id=>G.players[id]&&G.players[id].prospect&&G.players[id].team==null&&draftTerrOk(G.players[id],tk)&&(!ok||ok(G.players[id]))); let best=null,bs=-1; /* ok: 조건(등급 등)을 채운 후보 중에서만 */
-  for(const id of av){ const rp=scoutReport(G.players[id]); const v=draftUserScore(G.players[id],null,null,rp); /* 빅보드 라운드 목표(스카우트 1단계) */ if(v>bs){bs=v;best=id;} } return best; }
+  const need=teamMeetingDraftNeed(G.user);
+  for(const id of av){ const p=G.players[id], rp=scoutReport(p); const v=need?teamMeetingDraftScore(p,rp,need):draftUserScore(p,null,null,rp); /* 빅보드 라운드 목표(스카우트 1단계) */ if(v>bs){bs=v;best=id;} } return best; }
 
 /* 다음 우리 차례 전에 다른 구단이 데려갈 확률: 사이에 지명하는 구단들이 각자 상위 후보 중에서 고른다고 보고 여러 번 굴려 본다 */
 const FD_POL={need:'빈자리 우선',now:'즉시 전력',young:'젊은 선수',cheap:'연봉 절약',board:'내 관심 명단 우선'};

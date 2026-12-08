@@ -35,6 +35,7 @@ const edrRun=(id,fn)=>withRng(rngHash('edr',G.year,G.day,id,G.mvN||0),fn);
 
 /* P: {name, age, th, bt, pos, subs:[pos], r:{key:v}, pot, mor, injClear, sal, yrs, multi, copt, poutOff, svc, rsy, fEnd}. Values in internal units (ratings 20-80). Returns {err, n, txt, warn:[rule warnings after a contract edit]} */
 function edrPlayer(id,P){ const why=edrWhy(); if(why)return {err:why,n:0,txt:''}; const p=G.players&&G.players[id]; if(!p)return {err:'선수를 찾을 수 없습니다.',n:0,txt:''}; P=P||{};
+  const key=patchPlayerKey(p);
   const ch=[], cos=[], A=[]; const bad=m=>({err:m,n:0,txt:''});
   /* validate everything first */
   if(P.name!=null&&String(P.name).trim()!==p.name){ const e=typeof cosmNameErr==='function'?cosmNameErr(P.name):''; if(e)return bad(e); const nm=String(P.name).trim(); A.push(()=>{ const old=p.name; const e2=setPlayerName(p.id,nm); if(!e2)cos.push(`이름 ${old}→${p.name}`); }); }
@@ -77,6 +78,7 @@ function edrPlayer(id,P){ const why=edrWhy(); if(why)return {err:why,n:0,txt:''}
   edrRun(id,()=>{ for(const f of A)f(); if(ch.length&&p.gy&&p.gy.y===G.year)p.gy={y:G.year,o:Math.floor(growProj(p)*100+1e-6)/100}; }); /* growth-cap base follows the edit */
   const kind=ch.some(t=>EDR_CT.test(t))&&!ch.some(t=>!EDR_CT.test(t))?'contract':ch.some(t=>/^(컨택|파워|선구안|주력|수비|체력|구위|제구|스태미나|잠재력)/.test(t))?'rating':'player';
   const txt=`${p.name}(${p.team!=null?tnick(p.team):'소속 없음'}): ${[...cos,...ch].join(', ')}`;
+  if(ch.length)patchEditorPlayer(key,p,P);
   if(ch.length)edrCommit(kind,txt,true); else if(cos.length)edrCommit('cosm',txt,false);
   return {err:'',n:ch.length+cos.length,txt,warn:ch.some(t=>EDR_CT.test(t))?edrCapWarn(p):[]}; }
 

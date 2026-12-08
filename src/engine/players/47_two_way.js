@@ -29,6 +29,17 @@ function twOther(p){ const b=twReal(p); if(!b)return null; if(b.tw&&(b.tw.hist||
   const isP=!!T.isP, pos0=isP?'P':'DH'; const q=Object.assign({},b,{isP,pos:pos0,role:null,twV:1,hist:T.rows.map(r=>Object.assign({lvl:'1군',pos:r.pos||pos0},archFull(r)))}); Object.defineProperty(q,'twBase',{value:b}); return q; }
 function twOtherSeason(p,y){ const q=twOther(p); if(!q)return null; let h=null; try{ h=seasonTotal(q,y,'1군'); }catch(e){} if(!h)return null; const b=q.twBase, A=!(b.tw&&(b.tw.hist||[]).length)&&b.arch&&b.arch.tw;
   let w=0; try{ w=A?sum(A.rows.filter(r=>r.y===y).map(r=>r.war||0)):warOf(h,q); }catch(e){} return {p:q,h,w:Number.isFinite(w)?w:0}; }
+function playerSeasonWar(p,y,lvl='1군',tid=null){
+  const line=q=>tid==null?seasonTotal(q,y,lvl):seasonTotalT(q,y,lvl,tid);
+  const main=twReal(p), a0=main.arch;
+  if(a0){
+    if(lvl!=='1군')return 0;
+    return sum((a0.rows||[]).concat(a0.tw?.rows||[]).filter(h=>h.y===y&&(tid==null||h.t===tid)).map(h=>h.war||0));
+  }
+  const h=line(main), q=twOther(main);
+  const a=h?warOf(h,main):0, b=q&&line(q);
+  return a+(b?warOf(b,q):0);
+}
 function twSideHist(p,isP){ const b=twReal(p); if(!b)return null; if(!!b.isP===!!isP)return b.hist||[]; const q=twOther(b); return q&&!!q.isP===!!isP?q.hist:null; }
 function twRowsBoth(p){ const b=twReal(p); if(!b)return []; const q=twOther(b), L=(b.hist||[]).map(h=>[h,b]); if(q)for(const h of q.hist)L.push([h,q]); return L; }
 /* live batting view of an 이도류 pitcher for one game: reads go to the real player except the batting side; writes (fatigue, injury, form) reach the real player,
@@ -104,9 +115,10 @@ function twDevelop(p,r0,T,age,svc){ const W=p.tw; if(!W||W.m==='am')return; cons
   W.pot=Math.round(clamp(Math.max(W.pot,ovr(q)),20,80)*10)/10; }
 
 /* ---- games (06_game gameSide) ---- */
+function twDHReady(p,sp,day){ return p!==sp&&p.lastApp!==day&&(p.lastStart==null||day-p.lastStart>1)&&(p.fat||0)<=TW_DH_FAT&&healthy(p)&&!(p.susp>day); }
 function twDHCands(tid,d){ if(WORLD_BUILD>0||!G.twIds||!G.twIds.length)return null; const L=[]; for(const id of G.twIds){ const p=G.players[id]; if(p&&p.team===tid&&p.isP&&twIs(p)&&(d.sp.includes(p)||d.pen.includes(p)))L.push(p); } return L.length?L:null; }
 /* manager's call, same for every club: the best rested 이도류 bats as DH when his bat beats the current DH */
-function twDHSet(ln,bench,cands,sp,day){ let best=null, bv=-1e9; for(const c of cands){ if(c===sp||c.lastApp===day||(c.lastStart!=null&&day-c.lastStart<=1)||(c.fat||0)>TW_DH_FAT||c.injOut>0||(c.susp>day))continue; const v=twView(c), s=offV(v); if(s>bv){ bv=s; best=v; } }
+function twDHSet(ln,bench,cands,sp,day){ let best=null, bv=-1e9; for(const c of cands){ if(!twDHReady(c,sp,day))continue; const v=twView(c), s=offV(v); if(s>bv){ bv=s; best=v; } }
   if(!best)return null; const cur=ln.DH; if(cur&&offV(cur)>=bv-TW_DH_EDGE)return null; if(cur)bench.push(cur); ln.DH=best; return best; }
 const twAs=(s,p)=>s&&s.twB&&p&&s.twB.id===p.id?s.twB:p;
 

@@ -45,20 +45,42 @@ function terrMini(){ const S=terrSt(), P=S.prop&&S.prop.y===G.year&&!S.prop.done
 function popArrow(d){ return d>=.5?'<i class="good">▲</i>':d<=-.5?'<i class="bad">▼</i>':''; }
 /* club page line: "울산 인구 108만▼ · 야구 팬 27%" (short: without the city; ▲▼ = last 10 seasons) */
 function popClubTxt(tid,short){ const t=team(tid), T=t&&popTrend(t.city); return T?`${short?'':esc(t.city)+' '}인구 ${Math.round(T.pop)}만${T.yrs?popArrow(T.dp):''} · 야구 팬 ${Math.round(T.fan*100)}%${T.yrs?popArrow(T.df):''}`:''; }
-function expNextTxt(){ const E=G.exp||{};
-  if(E.stage==='talk')return `${esc(E.city)} 창단안 ${E.y0+1}년 6월 30일 구단 표결`; if(E.stage==='approved')return `${esc(E.city)} 창단 승인 · ${E.ay+1}시즌 1군 진입`;
+/* 12-08 virtuous cycle: school programs opened since expansion (13_amateur_league) */
+function amNewLine(){ if(typeof amNewInfo!=='function')return ''; const I=amNewInfo(); if(!I.L.length&&!I.due)return ''; const pct=x=>Math.round((x-1)*100);
+  const nx=I.P.length?Math.min(...I.P.map(x=>x.y)):null, rec=I.L.slice(-4).reverse().map(x=>`${esc(x.n)}(${x.y})`).join(', ');
+  return `<p class="small">새 야구부: 고교 ${I.hs}곳 · 대학 ${I.col}곳 개설(신입생 고교 +${pct(I.sH)}% · 대학 +${pct(I.sC)}%)${I.due?` · ${I.due}곳 개설 예정(${nx}년부터)`:''}${rec?` · 최근 ${rec}`:''}. 신입생이 졸업하는 3~4년 뒤부터 드래프트 후보가 늘어납니다.</p>`; }
+function expNextTxt(){ const E=G.exp||{}, pace=expPace();
+  const uvT=V=>V&&V.ut!=null?` · 우리 구단 ${expUvTxt(V.u==='a'?null:V.u)}`:'', tal=V=>V?` (찬성 ${V.yes}${V.no!=null?` · 반대 ${V.no}`:''}${V.abs?` · 기권 ${V.abs}`:''}, 필요 ${V.need}${uvT(V)})`:''; /* 12-07: our ballot + tally */
+  if(E.stage==='talk'){ const vd=expVd(E); return `${esc(E.city)} 창단안 ${dobj(vd).y}년 ${dmd(vd)} 구단 표결${E.re?'(한 표 차 부결 뒤 재표결)':''}`+(!G.unemp&&E.uvT===G.user?` · 우리 구단 ${expUvTxt(E.uv)} 예정`:!G.unemp&&E.ask===G.user?` · <b class="warn">우리 구단 표 미정(${dmd(vd-1)}까지, 정하지 않으면 기권)</b>`:!G.unemp?` · ${dmd(vd-14)} 우리 구단 표결 안내`:''); }
+  if(E.stage==='approved')return `${esc(E.city)} 창단 ${E.man?'확정(수동)':'승인'+tal(E.votes)} · ${E.ay+1}시즌 1군 진입`;
   if(G.teams.length>=EXP_MAX)return `최대 ${EXP_MAX}구단이라 더 늘리지 않습니다`;
+  if(pace==='none')return '창단 속도 없음: 신생 구단을 만들지 않습니다';
+  if(pace==='manual')return `창단 속도 수동: 아래에서 도시와 1군 진입 시즌을 고릅니다(후보 점수 ${EXP_MIN}점 이상)`;
   /* 12-06c: name what is still unmet. The old line only moved the date a year on (a past 12-20 stayed shown until New Year) and never said that no city reached the bar */
   const S=expStatus(), b=S.best, V=S.lastVote&&E.votes&&S.lastVote.city===E.city?E.votes:null;
-  return `다음 검토 ${S.y}년 12월 20일${S.wait.length?` (${esc(S.wait.join(', '))})`:''}`
-    +(S.below?` · <b class="warn">기준 ${POP_TH}점을 넘는 도시가 없어 그때도 추진되지 않습니다${b?`(1위 ${esc(b.city)} ${b.score.toFixed(1)}점)`:''}</b>`:b?` · 지금이면 ${esc(b.city)} 추진(${b.score.toFixed(1)}점) → 다음 해 6월 30일 구단 표결(3분의 2 찬성)`:'')
-    +(S.lastVote?` · ${S.lastVote.y}년 ${esc(S.lastVote.city)} 창단안 부결${V?`(찬성 ${V.yes}, 필요 ${V.need})`:''}`:''); }
+  return `창단 속도 ${EXP_PACE[pace].l} · 다음 검토 가능 ${S.y}년 12월 20일${S.wait.length?` (${esc(S.wait.join(', '))})`:''}${S.rev<1?' · 검토 해에도 협회가 바로 추진하지 않을 수 있습니다':''}`
+    +(S.below?` · <b class="warn">기준 ${S.bar}점을 넘는 도시가 없어 그때도 추진되지 않습니다${b?`(1위 ${esc(b.city)} ${b.score.toFixed(1)}점)`:''}</b>`:b?` · 지금이면 ${esc(b.city)} 추진(${b.score.toFixed(1)}점) → 다음 해 6월 30일 구단 표결(3분의 2 찬성)`:'')
+    +(S.lastVote?` · ${S.lastVote.y}년 ${esc(S.lastVote.city)} 창단안 부결${tal(V)}`:''); }
+/* 12-07 manual pace: pick a city (score >= EXP_MIN) and a join season */
+function expManPanel(){ if(expPace()!=='manual')return ''; const E=G.exp||{};
+  if(E.stage==='approved'&&E.man){ const can=!(E.ay===G.year&&G.day>=dnum(G.year,11,20)); return `<div class="exp-man"><p class="small">${esc(E.city)} 창단 계획 · ${E.ay}년 11월 20일 특별지명 · ${E.ay+1}시즌 1군 진입</p>${can?'<button class="btn small" data-a="expManX">창단 계획 취소</button>':''}</div>`; }
+  const w=expManWhy(); if(w)return `<p class="small muted">${esc(w)}</p>`;
+  const L=expManCands(), Y=expManYears(); UI.expMC=L.some(x=>x.city===UI.expMC)?UI.expMC:(L[0]&&L[0].city); UI.expMY=Y.includes(UI.expMY)?UI.expMY:Y[0];
+  if(!L.length)return `<p class="small muted">후보 점수 ${EXP_MIN}점 이상인 도시가 없습니다.</p>`;
+  return `<div class="exp-man"><div class="chips">${L.slice(0,8).map(x=>`<button data-a="expMC" data-v="${esc(x.city)}" class="${UI.expMC===x.city?'on':''}">${esc(x.city)} ${x.score.toFixed(1)}</button>`).join('')}</div>
+    <div class="chips">${Y.map(y=>`<button data-a="expMY" data-v="${y}" class="${UI.expMY===y?'on':''}">${y}시즌 1군</button>`).join('')}</div>
+    <button class="btn primary small" data-a="expManGo">${esc(UI.expMC)} 창단 확정</button> <span class="small muted">특별지명은 1군 진입 전해 11월 20일. 한 해에 한 구단까지.</span></div>`; }
+Object.assign(A,{ expMC(v){ UI.expMC=v; render(); }, expMY(v){ UI.expMY=+v; render(); },
+  expManGo(){ toast(expManGo(UI.expMC,UI.expMY)); save(); render(); }, expManX(){ toast(expManCancel()); save(); render(); },
+  expPace(v){ toast(expPaceSet(v)); save(); render(); }, sexp(v){ UI.expPace=EXP_PACE[v]?v:'base'; render(); } });
+/* game settings card (rule column) */
+function expPaceCard(){ const cur=expPace(), why=expPaceCan(); return `<section class="card"><h2 class="sec">창단 속도</h2><div class="chips">${['none','base','fast','manual'].map(k=>`<button data-a="expPace" data-v="${k}" class="${cur===k?'on':''}"${why&&cur!==k?' disabled':''}>${EXP_PACE[k].l}</button>`).join('')}</div><p class="small muted">${esc(EXP_PACE_D[cur])}.${why?' '+esc(why):''}</p></section>`; }
 function cityView(){ const P=popGet(), L0=popExpScores(), S={}; for(const x of L0)S[x.city]=x;
-  const tip=hiI(`창단 후보 점수 = 야구 팬 수(인구 × 야구 팬 비율, 만 명) × 구장 여건 × 권역 여유(그 권역 팬을 구단 수+1로 나눈 몫. 같은 권역에 구단이 많을수록 낮습니다).\n게임을 시작하고 10년째부터 해마다 12월 20일, 기준 ${POP_TH}점을 넘는 도시 가운데 점수가 가장 높은 곳을 협회가 창단 후보로 올리고, 다음 해 6월 30일 구단 표결로 정합니다(최대 ${EXP_MAX}구단, 창단 뒤 6년·부결 뒤 3년은 쉼).\n인구는 해마다 조금씩 바뀝니다(전국 고령화·감소, 수도권 신도시 성장, 지방 감소). 야구 팬 비율은 지역 구단의 성적·우승·새 구장에 따라 움직입니다.\n구단 시장 규모(관중·광고·후원 수입)는 원래 값에 이 모형을 조금씩 섞습니다: 첫해 10%, 해마다 1%p씩. ▲▼는 최근 10년 변화입니다.`);
+  const tip=hiI(`창단 후보 점수 = 야구 팬 수(인구 × 야구 팬 비율, 만 명) × 구장 여건 × 권역 여유(그 권역 팬을 구단 수+1로 나눈 몫. 같은 권역에 구단이 많을수록 낮습니다).\n창단 속도(게임 설정) ${EXP_PACE[expPace()].l}: ${EXP_PACE_D[expPace()]}. 기준(지금 ${expBar()}점, 구단이 늘수록 낮아져 16구단째는 6점)을 넘는 도시 가운데 점수가 높은 곳을 협회가 창단 후보로 올리고, 다음 해 6월 30일 구단 표결(3분의 2 찬성)로 정합니다. 한 표 차 부결이면 이듬해 다시 표결하고, 더 크게 부결되면 그해 8월 31일 차점 도시를 한 번 더 표결에 올립니다(최대 ${EXP_MAX}구단, 한 해 한 구단).\n인구는 해마다 조금씩 바뀝니다(전국 고령화·감소, 수도권 신도시 성장, 지방 감소). 야구 팬 비율은 지역 구단의 성적·우승·새 구장에 따라 움직입니다.\n구단 시장 규모(관중·광고·후원 수입)는 원래 값에 이 모형을 조금씩 섞습니다: 첫해 10%, 해마다 1%p씩. ▲▼는 최근 10년 변화입니다.`);
   const rows=POP_REG.map(r=>{ const L=Object.keys(P.c).filter(n=>P.c[n].r===r).sort((a,b)=>P.c[b].pop-P.c[a].pop); if(!L.length)return '';
     const tot=sum(L.map(n=>P.c[n].pop)), cl=G.teams.filter(t=>popReg(t.city,t)===r).length;
     return `<tr class="cp-reg"><th colspan="6">${r} <span class="small muted">인구 ${Math.round(tot).toLocaleString('ko-KR')}만 · 구단 ${cl}</span></th></tr>`+L.map(n=>{ const c=P.c[n], T=popTrend(n), C=popClubs(n), sc=S[n];
-      return `<tr class="${C.some(t=>t.id===G.user)&&!G.unemp?'me':''}"><td class="cp-c">${esc(n)}</td><td class="num">${Math.round(c.pop).toLocaleString('ko-KR')}만${T.yrs?popArrow(T.dp):''}</td><td class="num">${Math.round(c.fan*100)}%</td><td class="num">${Math.round(c.st*100)}</td><td class="cp-t">${C.length?C.map(t=>`<button class="lnk" data-a="lteamGo" data-v="${t.id}">${badge(t.id,14)}<span>${esc(tnick(t))}</span></button>`).join(''):'<span class="muted">-</span>'}</td><td class="num${sc&&sc.score>=POP_TH?' good':''}">${sc?sc.score.toFixed(1):'-'}</td></tr>`; }).join(''); }).join('');
+      return `<tr class="${C.some(t=>t.id===G.user)&&!G.unemp?'me':''}"><td class="cp-c">${esc(n)}</td><td class="num">${Math.round(c.pop).toLocaleString('ko-KR')}만${T.yrs?popArrow(T.dp):''}</td><td class="num">${Math.round(c.fan*100)}%</td><td class="num">${Math.round(c.st*100)}</td><td class="cp-t">${C.length?C.map(t=>`<button class="lnk" data-a="lteamGo" data-v="${t.id}">${badge(t.id,14)}<span>${esc(tnick(t))}</span></button>`).join(''):'<span class="muted">-</span>'}</td><td class="num${sc&&sc.score>=expBar()?' good':''}">${sc?sc.score.toFixed(1):'-'}</td></tr>`; }).join(''); }).join('');
   const best=L0[0];
-  return `<div class="ws-scroll city-wrap">${csec(`도시·시장 ${tip}`,`<p class="small">지금 ${G.teams.length}구단(최대 ${EXP_MAX}) · 창단 기준 ${POP_TH}점${best?` · 1위 후보 ${esc(best.city)} ${best.score.toFixed(1)}점`:''} · ${expNextTxt()}</p>
-    <div class="tblwrap city-t"><table class="tbl"><thead><tr><th>도시</th><th>인구</th><th title="야구 팬 비율">야구 팬</th><th title="0~100, 프로 구장이 있으면 100">구장 여건</th><th>연고 구단</th><th title="기준 ${POP_TH}점">창단 후보</th></tr></thead><tbody>${rows}</tbody></table></div>`)}</div>`; }
+  return `<div class="ws-scroll city-wrap">${csec(`도시·시장 ${tip}`,`<p class="small">지금 ${G.teams.length}구단(최대 ${EXP_MAX}) · 창단 기준 ${expBar()}점${best?` · 1위 후보 ${esc(best.city)} ${best.score.toFixed(1)}점`:''} · ${expNextTxt()}</p>${amNewLine()}
+    <div class="tblwrap city-t"><table class="tbl"><thead><tr><th>도시</th><th>인구</th><th title="야구 팬 비율">야구 팬</th><th title="0~100, 프로 구장이 있으면 100">구장 여건</th><th>연고 구단</th><th title="기준 ${expBar()}점">창단 후보</th></tr></thead><tbody>${rows}</tbody></table></div>${expManPanel()}`)}</div>`; }

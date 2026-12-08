@@ -75,7 +75,7 @@ function r40Dfa(e,why){ if(e.dfa||r40Free(e))return false; e.dfa={y:G.year,d:G.d
   if(e.lg==='MLB')r40Relocate(e,'AAA',e.c,'양도 지명(DFA) · 웨이버 공시'); e.fl=e.lg;
   r40News(e,`${e.n}, ${ovlNm('MLB',e.dfa.c)} 양도 지명(DFA) · ${why}`,6); return true; }
 /* Waivers: worse-record clubs claim first. A club claims a player better than its weakest same-role 40-man member. */
-function r40Waiver(e,P){ const c0=e.dfa.c, n=OVL_C.MLB.length, rec=c=>{ try{ const r=ovlTeamRec('MLB',c,G.year); return r?r.w-r.l:0; }catch(x){ return 0; } };
+function r40Waiver(e,P){ const c0=e.dfa.c, n=OVL_C.MLB.length, recM=new Map(), rec=c=>{ if(recM.has(c))return recM.get(c); let v=0; try{ const r=ovlTeamRec('MLB',c,G.year); v=r?r.w-r.l:0; }catch(x){ v=0; } recM.set(c,v); return v; }; /* perf 12-08: each club's record once per waiver (the sort compared by rebuilding the whole MLB table, ~300 times); the table is pure and nothing changes during the sort */
   const order=[...Array(n).keys()].filter(c=>c!==c0).sort((a,b)=>rec(a)-rec(b)||rngHash('fm-wo',e.dfa.d,a)-rngHash('fm-wo',e.dfa.d,b));
   if(e.a>33)return null; const role=ovrRole(e), s=r40Score(e);
   for(const c of order){ const mine=P.filter(p=>p.c===c&&p!==e&&r40On40(p)&&ovrRole(p)===role); if(!mine.length)continue;

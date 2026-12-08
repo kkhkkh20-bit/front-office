@@ -87,15 +87,18 @@ function gpSideApply(s,o,day,ps){ if(!s||!gpOn())return; const g=gpCur(s.tid); i
   if(L.pi){ const P=gpPiFix(L.pi,s.tid); if(Object.keys(P).length)s.gpPI=P; }
   if(L.late){ const su=L.pen&&Array.isArray(L.pen.su)?L.pen.su.map(id=>s.pen.find(p=>p.id===id)).filter(p=>p&&p!==s.pen[0]):s.pen.slice(1,3); s.gpL={a:su[0]||null,b:su[1]||null}; }
   const ln=L[o&&o.sp&&o.sp.th==='좌'?'lnL':'lnR']; if(Array.isArray(ln)&&ln.length===9)gpLnApply(s,ln,ps); }
-function gpLnApply(s,plan,ps){ const rest=s.gpRest||new Set(); const all=[...s.order,...s.bench].filter(p=>p&&!p.isP); const av=new Map(all.filter(p=>healthy(p)&&!rest.has(p.id)&&!(p.susp>SIMDAY)).map(p=>[p.id,p]));
+function gpLnApply(s,plan,ps){ const rest=s.gpRest||new Set(); const all=[...s.order,...s.bench].filter(p=>p&&!p.isP&&!p.twV); const av=new Map(all.filter(p=>healthy(p)&&!rest.has(p.id)&&!(p.susp>SIMDAY)).map(p=>[p.id,p]));
   const mgrAt={}; for(const p of s.order)mgrAt[s.posOf[p.id]]=p; const ln={}, used=new Set();
-  if(s.twB){ ln.DH=s.twB; used.add(s.twB.id); } /* Preserve the game-day two-way DH while applying the rest of the plan. */
+  const dh=G.players[plan.find(x=>x[1]==='DH')?.[0]], tw=dh?.isP;
+  const pick=tw&&twDHCands(s.tid,depth(s.tid))?.includes(dh)&&twDHReady(dh,s.sp,SIMDAY)?twView(dh):s.twB;
+  if(pick){ ln.DH=pick; used.add(pick.id); } /* Preserve the game-day two-way DH while applying the rest of the plan. */
   const was={}; for(const p of s.order)was[p.id]=s.posOf[p.id]; const tired=(p,pos)=>{ if(was[p.id]===pos)return false; const m=mgrOf(s.tid), re=!m||m.interim?50:mgrRestEff(m), fat=p.fat||0, thr=(pos==='C'?55:66)+(50-re)*.35; const c0=fat>thr&&(withRng(rngHash('gp1206r',s.tid,SIMDAY,p.id),R)<clamp((fat-thr)/30+(re-50)/150,.12,.95)||fat>=100); return typeof rrRest==='function'?rrRest(s.tid,SIMDAY,ps,pos,p,c0,fat):c0; }; /* review 12-07: a starter the plan puts somewhere new gets that spot's rest check (catcher threshold, the GM's rest rules); the manager's own starters at their own spot were checked in gameSide */ /* review 12-06 #4: a bench player the plan starts gets the manager's fatigue rest check (gameSide only checked the manager's own starters); off the main stream */
   for(const [id,pos] of plan){ const p=av.get(id); if(p&&!used.has(p.id)&&!ln[pos]){ if(tired(p,pos)){ av.delete(p.id); continue; } ln[pos]=p; used.add(p.id); } }
   for(const [,pos] of plan){ if(ln[pos])continue; let q=mgrAt[pos]; if(!q||used.has(q.id)||!av.has(q.id)){ q=null; let bs=-1e9; const cOnly=pos==='C'&&[...av.values()].some(x=>!used.has(x.id)&&isC(x)); for(const x of av.values()){ if(used.has(x.id)||(cOnly&&!isC(x)))continue; const v=posScore(x,pos)-posFitPen(x,pos)/1.25; if(v>bs){ bs=v; q=x; } } }
     if(!q)return false; ln[pos]=q; used.add(q.id); }
   const order=plan.map(([,pos])=>ln[pos]); if(order.length!==9||new Set(order.map(p=>p.id)).size!==9)return false;
   const posOf={}; for(const k in ln)posOf[ln[k].id]=k;
+  s.twB=pick; if(pick){ s.pen=s.pen.filter(p=>p.id!==pick.id); s.spAll=(s.spAll||[]).filter(p=>p.id!==pick.id); }
   s.order=order; s.posOf=posOf; s.bench=all.filter(p=>!used.has(p.id)); s.defv=teamDefV(ln);
   s.start=order.map((p,i)=>({id:p.id,n:p.name,o:i,pos:posOf[p.id]})); const box=new Map(); if(s.sp)box.set(s.sp.id,s.box.get(s.sp.id)||pz()); order.forEach(p=>box.set(p.id,bz())); s.box=box; sideTraits(s); s.gpLn=1; return true; }
 /* 7th inning on, lead 1-3: A in the 7th, B in the 8th, the closer from the 9th; a tired arm (not in av) passes to the next one, then the manager */
@@ -113,7 +116,7 @@ function gplDefault(tid=G.user){ const g=gpCur(tid), d=depth(tid), N=gpNat(tid),
   return {lnR:L.lnR?gpLnFix(L.lnR,N.lnR,tid):N.lnR,lnL:L.lnL?gpLnFix(L.lnL,N.lnL,tid):N.lnL,rot:d.sp.map(p=>p.id),pen:L.pen?gpPenFit(L.pen,d.pen):pen,pc:L.pc||0,late:L.late?1:0,tac:L.tac?Object.assign(gpTacNat(tid),tacFix(L.tac)):gpTacNat(tid),php:L.php?gpPhFit(L.php,tid):{R:null,L:null},pi:L.pi?gpPiFix(L.pi,tid):{}}; }
 /* review 12-06 #3: an agreed line whose player left the club (trade, release) shows the manager's pick for that position, as the game does */
 function gpLnFix(L,N,tid){ const bats=actOf(tid).filter(p=>!p.isP), active=new Set(bats.map(p=>p.id)); const out=L.map(x=>[...x]); const used=new Set(out.filter(x=>active.has(x[0])).map(x=>x[0]));
-  for(const x of out){ if(active.has(x[0]))continue; const n=N.find(y=>y[1]===x[1]); let id=n&&!used.has(n[0])?n[0]:null; if(id==null){ const q=N.find(y=>!used.has(y[0])); id=q?q[0]:null; } if(id==null){ const b=bats.filter(p=>!used.has(p.id)).sort((a,c)=>posScore(c,x[1])-posScore(a,x[1]))[0]; id=b?b.id:null; } if(id!=null){ x[0]=id; used.add(id); } } return out; }
+  for(const x of out){ if(active.has(x[0])||x[1]==='DH'&&G.players[x[0]]?.team===tid&&G.players[x[0]].isP&&twIs(G.players[x[0]]))continue; const n=N.find(y=>y[1]===x[1]); let id=n&&!used.has(n[0])?n[0]:null; if(id==null){ const q=N.find(y=>!used.has(y[0])); id=q?q[0]:null; } if(id==null){ const b=bats.filter(p=>!used.has(p.id)).sort((a,c)=>posScore(c,x[1])-posScore(a,x[1]))[0]; id=b?b.id:null; } if(id!=null){ x[0]=id; used.add(id); } } return out; }
 function gpPenFit(R,pen){ const on=new Set(pen.map(p=>p.id)), f=a=>(a||[]).filter(id=>on.has(id)); const o={cl:on.has(R.cl)?R.cl:null,su:f(R.su),mr:f(R.mr),mu:f(R.mu),lr:on.has(R.lr)?R.lr:null}; const seen=new Set([o.cl,...o.su,...o.mr,...o.mu,o.lr]); for(const p of pen)if(!seen.has(p.id))o.mr.push(p.id); if(o.cl==null){ const c=o.su.shift()??o.mr.shift(); o.cl=c??null; } return o; }
 const gpKey=(k,v)=>JSON.stringify(k==='php'?gpPhK(v):k==='tac'?tacFix(v):k==='pi'?gpPiFix(v):k==='pen'&&v?{cl:v.cl??null,su:v.su||[],mr:v.mr||[],mu:v.mu||[],lr:v.lr??null}:v??null);
 const gpSame=(k,a,b)=>gpKey(k,a&&a[k])===gpKey(k,b&&b[k]);
@@ -121,7 +124,7 @@ const gpSame=(k,a,b)=>gpKey(k,a&&a[k])===gpKey(k,b&&b[k]);
 function gpCheck(D,tid=G.user,only){ const err=[], warn=[]; const own=p=>p&&p.team===tid, on=k=>!only||only.has(k); /* only: the changed lines (review 12-06 #3) */
   for(const k of ['lnR','lnL']){ if(!on(k))continue; const L=D[k]; if(!Array.isArray(L)||L.length!==9){ err.push(GP_LBL[k]+': 9명이 필요합니다.'); continue; }
     const ids=L.map(x=>x[0]), ps=L.map(x=>x[1]); if(new Set(ids).size!==9)err.push(GP_LBL[k]+': 같은 선수가 두 번 들어갔습니다.'); if(new Set(ps).size!==9||ps.some(x=>!ORDER.includes(x)))err.push(GP_LBL[k]+': 자리가 겹치거나 빠졌습니다.');
-    for(const [id,pos] of L){ const p=G.players[id]; if(!own(p)||p.isP){ err.push(GP_LBL[k]+': 우리 야수가 아닌 선수가 있습니다.'); break; } if(pos==='DH')continue; const f=posFitPen(p,pos);
+    for(const [id,pos] of L){ const p=G.players[id]; if(!own(p)||p.isP&&!(pos==='DH'&&twDHCands(tid,depth(tid))?.includes(p))){ err.push(GP_LBL[k]+': 타순에 배치할 수 없는 선수가 있습니다.'); break; } if(pos==='DH')continue; const f=posFitPen(p,pos);
       if(pos==='C'&&p.pos!=='C')warn.push({k,id,t:`${p.name}: 포수 경험이 없습니다`,bad:1}); else if(f>=4)warn.push({k,id,t:`${p.name}: ${POSS[pos]} 경험이 거의 없습니다`,bad:f>=8?1:0}); else if(f>1)warn.push({k,id,t:`${p.name}: ${POSS[pos]}는 아직 낯선 자리입니다`,bad:0}); } }
   if(!on('rot')&&!on('pen')){} else if(!Array.isArray(D.rot)||!D.rot.length||new Set(D.rot).size!==D.rot.length)err.push('선발 로테이션: 같은 투수가 두 번 들어갔거나 비었습니다.');
   else for(const id of D.rot){ const p=G.players[id]; if(!own(p)||!p.isP){ err.push('선발 로테이션: 우리 투수가 아닌 선수가 있습니다.'); break; } if(p.r.sta<rpThr(tid)-8)warn.push({k:'rot',id,t:`${p.name}: 선발로 길게 던질 체력이 모자랍니다`,bad:0}); }
@@ -134,10 +137,11 @@ function gpCheck(D,tid=G.user,only){ const err=[], warn=[]; const own=p=>p&&p.te
   if(on('pi')&&D.pi&&typeof D.pi==='object'){ for(const id in D.pi){ const p=G.players[id]; if(!own(p)){ err.push('선수별 지시: 우리 선수가 아닌 선수가 있습니다.'); break; } } const P2=gpPiFix(D.pi,tid); for(const id in P2){ const w=gpPiWhy(+id,P2[id],tid); if(w)warn.push({k:'pi',id:+id,t:w,bad:0}); } }
   if(D.late&&P&&(P.su||[]).length<2)warn.push({k:'late',t:'필승조가 두 명 이상이어야 후반 계투 순서대로 갑니다',bad:0});
   return {err,warn}; }
+function gpDefenseOnly(a,b){ return a.length===b.length&&a.every(([id],i)=>id===b[i][0])&&a.some(([,pos],i)=>pos!==b[i][1]); }
 function gpChanged(D,tid=G.user){ const cur=gplDefault(tid); return new Set(GP_LINES.filter(k=>!gpSame(k,D,cur))); }
 /* ---------- the manager's view of one changed line ---------- */
 function gpEvid(k,D,N,tid){ const m=gpMgr(tid); let e=0; const why=[];
-  if(k==='lnR'||k==='lnL'){ const sc=(p,pos)=>posScore(p,pos)+mgrForm(tid,p)*.7-posFitPen(p,pos)/1.25; const sum=L=>L.reduce((a,[id,pos])=>{ const p=G.players[id]; return a+(p?sc(p,pos):-50); },0);
+  if(k==='lnR'||k==='lnL'){ const sc=(p,pos)=>posScore(p,pos)+mgrForm(tid,p)*.7-posFitPen(p,pos)/1.25; const sum=L=>L.reduce((a,[id,pos])=>{ const p=G.players[id]; return a+(p?sc(p.isP&&twIs(p)?twView(p):p,pos):-50); },0);
     const dv=sum(D[k])-sum(N[k]); e+=clamp(dv/30,-.3,.1); const setD=JSON.stringify([...D[k]].map(x=>x.join(':')).sort()), setN=JSON.stringify([...N[k]].map(x=>x.join(':')).sort());
     if(setD===setN){ e+=.03; why.push('타순만 바꿈'); } else if(dv<=-3)why.push('감독 라인업보다 타격·수비 합계가 낮음'); else if(dv>=3)why.push('타격·수비 합계가 더 높음');
     const hand=k==='lnL'?'좌':'우', adv=L=>L.filter(([id])=>{ const p=G.players[id]; return p&&(p.bt==='양'||(hand==='좌'?p.bt==='우':p.bt==='좌')); }).length, da=adv(D[k])-adv(N[k]);
@@ -168,11 +172,23 @@ function gpFix(k,D,tid){ const bad=id=>{ const p=G.players[id]; if(!p||p.team!==
 /* submissions in the last n days (for churn) */
 function gpRecent(n){ return (Array.isArray(G.gpLog)?G.gpLog:[]).filter(x=>G.day-x.d<n&&x.d<=G.day).length; }
 /* odds for each changed line: [{k,l,p,why,back}] — back: the line goes back to the manager's own choice (always agreed, not stored) */
+function gpDefenseEvid(next,prev){
+  let e=0; const why=[];
+  for(let i=0;i<next.length;i++){
+    const [id,pos]=next[i], old=prev[i][1], p=G.players[id];
+    if(!p||pos===old||pos==='DH')continue;
+    const loss=posFitPen(p,pos)-(old==='DH'?0:posFitPen(p,old));
+    e-=clamp(loss/35,0,.15);
+    if(loss>=3)why.push(p.name+' '+POSS[pos]+' 수비 경험 부족');
+  }
+  return {e,why};
+}
 function gpOdds(D,tid=G.user){ const cur=gplDefault(tid), N=gpNat(tid), m=gpMgr(tid); const out=[];
   const churn=Math.min(.2,gpRecent(14)*.05), listen=typeof mplOn==='function'&&mplOn('listen')?.2:0;
   for(const k of GP_LINES){ if(gpSame(k,D,cur))continue; if(gpSame(k,D,N)||(k==='pc'&&!+D.pc)||(k==='late'&&!D.late)){ out.push({k,l:GP_LBL[k],p:1,why:['감독 본래 운영으로 돌아감'],back:true}); continue; }
-    const ev=gpEvid(k,D,N,tid); const p=!m||m.interim?.9:clamp(.62+(gpRel(m)-60)/110-(gpEgo(m)-50)/90+ev.e-churn+listen,.05,.95);
-    out.push({k,l:GP_LBL[k],p:Math.round(p*100)/100,why:ev.why,fix:gpFix(k,D,tid)}); }
+    const defense=(k==='lnR'||k==='lnL')&&gpDefenseOnly(D[k],cur[k]);
+    const ev=defense?gpDefenseEvid(D[k],cur[k]):gpEvid(k,D,k==='tac'?cur:N,tid); const p=!m||m.interim?.9:clamp(.62+(gpRel(m)-60)/110-(gpEgo(m)-50)/90+ev.e-churn+listen,.05,.95);
+    out.push({k,l:GP_LBL[k],p:Math.round(p*100)/100,why:ev.why,fix:gpFix(k,D,tid),defense}); }
   return out; }
 const gpNoWhy={lnR:'지금 라인업이 더 낫다고 봅니다',lnL:'좌투수 상대도 지금 짜임새로 가겠습니다',rot:'선발 순번은 지금대로 가겠습니다',pen:'불펜 역할은 지금이 맞습니다',pc:'투구 수는 그날 상황을 보고 정하겠습니다',late:'후반 계투는 상황을 보고 정하겠습니다',tac:'작전은 제 성향대로 가겠습니다',php:'대타는 그날 상황을 보고 고르겠습니다',pi:'선수 지시는 제가 경기 상황을 보고 내리겠습니다'};
 /* submit: returns {res:'none'|'agree'|'partial'|'refuse'|'err', lines:[{k,l,ok,p,msg}], err:[]} */
@@ -183,9 +199,9 @@ function gpSubmit(D,tid=G.user){ if(G.unemp||tid!==G.user)return {res:'err',err:
   let fixN=0; /* owner 12-07: a legal plan always goes through. The manager comments, a plan he disagrees with costs relationship, and players who cannot play (injury, fatigue, suspension) are replaced on the day by his pick */
   for(const o of odds){ if(!o.back)asked++; if(o.back)delete L[o.k]; else L[o.k]=o.k==='pen'?JSON.parse(JSON.stringify(D.pen)):o.k==='pc'?+D.pc:o.k==='late'?1:o.k==='tac'?tacFix(D.tac):o.k==='php'?gpPhK(D.php):o.k==='pi'?gpPiFix(D.pi,tid):JSON.parse(JSON.stringify(D[o.k]));
     const fx=o.back?[]:o.fix||[], dis=!o.back&&o.p<GP_DIS; if(fx.length)fixN++; if(dis)no++; else if(!o.back)acc++;
-    lines.push({k:o.k,l:o.l,ok:true,dis,fix:fx,p:o.p,msg:o.back?'제 방식대로 돌아가겠습니다.':fx.length?`그렇게 하겠습니다. 다만 ${fx.slice(0,3).join(', ')}은(는) 그날 제가 다른 선수로 정하겠습니다.`:dis?`${gpNoWhy[o.k]}${o.why.length?` (${o.why.slice(0,2).join(', ')})`:''}. 그래도 단장님 뜻대로 하겠습니다.`:'좋습니다. 그렇게 가 보겠습니다.'}); }
+    lines.push({k:o.k,l:o.l,ok:true,dis,fix:fx,p:o.p,msg:o.back?'제 방식대로 돌아가겠습니다.':fx.length?`그렇게 하겠습니다. 다만 ${fx.slice(0,3).join(', ')}은(는) 그날 제가 다른 선수로 정하겠습니다.`:dis?`${(o.defense?'수비 배치는 지금 구성이 더 낫다고 봅니다':gpNoWhy[o.k])}${o.why.length?` (${o.why.slice(0,2).join(', ')})`:''}. 그래도 단장님 뜻대로 하겠습니다.`:'좋습니다. 그렇게 가 보겠습니다.'}); }
   const back=lines.some(x=>x.ok&&odds.find(o=>o.k===x.k).back);
-  if(Object.keys(L).length){ const r=G.sea&&G.sea.rec&&G.sea.rec[tid]||{w:0,l:0}; G.gplan={tid,mid:m.id,d:G.day,y:G.year,L,ev:{d:G.day,w:r.w||0,l:r.l||0,y:G.year}}; } else delete G.gplan;
+  if(Object.keys(L).length){ const r=G.sea&&G.sea.rec&&G.sea.rec[tid]||{w:0,l:0}; G.gplan={tid,mid:m.id,d:G.day,y:G.year,L,review:odds.filter(o=>!o.back).map(o=>o.defense?o.k+':def':o.k),ev:{d:G.day,w:r.w||0,l:r.l||0,y:G.year}}; } else delete G.gplan;
   if(asked){ const L0=Array.isArray(G.gpLog)?G.gpLog.filter(x=>G.day-x.d<60):[]; const churn=L0.some(x=>G.day-x.d<7); L0.push({d:G.day,n:asked,a:acc}); G.gpLog=L0;
     if(!m.interim){ m.rel=clamp((m.rel??60)-Math.min(2,no)-(churn?1:0),0,100); } gpPress(tid); }
   const res=fixN?'modify':no?'note':'agree';
@@ -204,15 +220,26 @@ function gpWeek(){ const g=G.gplan; if(!g)return; const tid=G.user, m=gpMgr(tid)
   if(r){ const w=(r.w||0)-ev.w, l=(r.l||0)-ev.l, n=w+l; if(n>=10){ const pct=w/n; if(pct>=.58){ if(!m.interim)m.rel=clamp((m.rel??60)+1,0,100); gpMail('경기 운영 계획 순항',`${m.name} 감독: "합의한 운영으로 ${w}승 ${l}패입니다. 잘 맞고 있습니다." 관계 조금 좋아짐.`); g.ev={d:G.day,w:r.w||0,l:r.l||0,y:G.year}; }
     else if(pct<=.38){ if(!m.interim)m.rel=clamp((m.rel??60)-1,0,100); why.push(`합의 뒤 ${w}승 ${l}패`); g.ev={d:G.day,w:r.w||0,l:r.l||0,y:G.year}; } else if(n>=20)g.ev={d:G.day,w:r.w||0,l:r.l||0,y:G.year}; } }
   gpPurge(g);
-  const L=g.L, gone=[...gpIds(L)].map(id=>G.players[id]).filter(p=>p&&(!healthy(p)||(entryOn()&&!p.e1)));
-  const departed=Object.values(g.departed||{});
+  const L=g.L, scope=g.review?Object.fromEntries(Object.entries(L).filter(([k])=>g.review.includes(k)||g.review.includes(k+':def'))):L;
+  const gone=[...gpIds(scope)].map(id=>G.players[id]).filter(p=>p&&(!healthy(p)||(entryOn()&&!p.e1)));
+  const departed=Object.values(g.departed||{}).filter(p=>!p.closer||!!scope.pen);
   if(gone.length+departed.length>=2||gone.some(p=>p.id===L.pen?.cl)||departed.some(p=>p.closer)){
     why.push(`계획에 든 ${[...gone,...departed].slice(0,3).map(p=>p.name).join('·')} 등을 쓸 수 없음(부상·2군·이적)`);
   }
   delete g.departed;
   let lgE=4.6; try{ lgE=lgOf(G.year).era||4.6; }catch(e){}
-  for(const id of (L.rot||[])){ const p=G.players[id]; const f=p&&spForm(p); if(f&&f.n>=3&&f.era>lgE+2)why.push(`${p.name} 최근 선발 부진(평균자책 ${f.era.toFixed(2)})`); }
-  const slump=[...new Set([...(L.lnR||[]),...(L.lnL||[])].map(x=>x[0]))].map(id=>G.players[id]).filter(p=>p&&p.team===tid&&mgrForm(tid,p)<=-3.5); if(slump.length>=2)why.push(`${slump.slice(0,3).map(p=>p.name).join('·')} 타격 부진`);
+  for(const id of (scope.rot||[])){ const p=G.players[id]; const f=p&&spForm(p); if(f&&f.n>=3&&f.era>lgE+2)why.push(`${p.name} 최근 선발 부진(평균자책 ${f.era.toFixed(2)})`); }
+  const slump=[...new Set([...((!g.review||g.review.includes('lnR'))&&L.lnR||[]),...((!g.review||g.review.includes('lnL'))&&L.lnL||[])].map(x=>x[0]))].map(id=>G.players[id]).filter(p=>p&&p.team===tid&&mgrForm(tid,p)<=-3.5); if(slump.length>=2)why.push(`${slump.slice(0,3).map(p=>p.name).join('·')} 타격 부진`);
   if(why.length&&!g.rev){ g.rev={d:G.day,why:why.slice(0,3)}; gpMail('경기 운영 계획 수정 요청',`${m.name} 감독: "합의한 계획이 지금 잘 맞지 않습니다. ${why.slice(0,3).join(' / ')}. ${GP_REV_DAYS}일 안에 다시 맞춰 주시면 좋겠습니다." 계획에 없는 상황과 쓸 수 없는 선수는 이미 감독이 정합니다.`); }
   if(!why.length&&g.rev&&g.rev.expired)delete g.rev; }
 function gpMail(subj,body){ try{ withRng(rngHash('gp1206m',G.year,G.day,subj),()=>mail('감독실',subj,body,{kind:'감독',acts:[{l:'경기 운영 계획',a:'go',v:'roster:gplan'}]})); }catch(e){} }
+
+function gpBullpenStatus(p,day,ps=false){
+  return !relAvail(p,day,ps)?'휴식':consecDays(p,day)>0?'연투 주의':'가능';
+}
+function gpLineupStatus(L,warnings=[],tid=G.user){
+  const filled=new Set(L.filter(([id])=>id!=null).map(([id])=>id)).size;
+  const positions=L.filter(([id])=>id!=null).map(([,pos])=>pos);
+  const issue=positions.length!==new Set(positions).size?'수비 위치 중복':positions.some(pos=>!ORDER.includes(pos))?'잘못된 수비 위치':filled<L.length?'선수 중복 또는 빈자리':filled!==9?'선발 빈자리':L.some(([id])=>G.players[id]?.team!==tid||G.players[id]?.isP)?'우리 야수가 아닌 선수가 있습니다':warnings[0]?.t||'수비 중복 없음';
+  return '선발 '+filled+'/9 · '+issue;
+}

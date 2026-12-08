@@ -29,7 +29,7 @@ function pfAwardsY(p,y){ const L=(p.aw||[]).filter(a=>String(a).startsWith(Strin
 /* cafe 12-02 aging notes for a season row: a skill that collapsed the winter before, the arrival medical for an overseas veteran */
 function pfAgeTags(p,r){ const T=[]; for(const e of (p.agCl||[]))if(e.y+1===r.y)T.push('노쇠: '+agClTxt(e)); const a=p.arrD; if(a&&a.d>=4&&a.tid===r.t&&(a.fy??a.y)===r.y)T.push('입국 후 기량 하락'); return T; }
 function pfHistRows(p){ if(!p)return [];
-  const H=(p.hist||[]).filter(h=>h&&h.y!=null), rows=[];
+  const H=(p.hist||[]).filter(h=>h&&h.y!=null&&h.src!=='import'), rows=[];
   const keys=[]; for(const h of H){ const k=h.y2?`${h.y}~${h.y2}:${h.t}`:`${h.y}:${h.t}`; if(!keys.includes(k))keys.push(k); }
   for(const k of keys){ const [ys,ts]=k.split(':'), t=ts==='null'||ts==='undefined'?null:+ts, multi=ys.includes('~'), y=parseInt(ys,10);
     const L=H.filter(h=>(h.y2?`${h.y}~${h.y2}`:String(h.y))===ys&&String(h.t)===ts); const one=L.filter(h=>h.lvl==='1군'), two=L.filter(h=>h.lvl==='퓨처스');
@@ -48,10 +48,12 @@ function pfHistRows(p){ if(!p)return [];
       else { const m=(G.moves||[]).find(m=>m.pid===p.id&&m.t==='해외 진출'&&(m.y===r.y||m.y===r.y-1)); r.how={k:m?'해외 진출':'해외 리그',note:m?m.note:''}; } }
     if(r.kbo&&MY&&String(MY.unit)==='상무'&&r.y>=MY.y0&&r.y<=MY.y1&&r.lg==='2군')r.sm=1;
     r.aw=r.kbo?pfAwardsY(p,r.y):[]; if(r.kbo)r.ag=pfAgeTags(p,r); prev=key; }
+  for(const h of p.hist||[])if(h.src==='import')rows.push({y:h.y,yl:h.y2?'시작 전 통산':String(h.y),t:h.t,
+    lg:'1군',h,war:null,kbo:1,imported:true});
   return rows.sort((a,b)=>b.y-a.y||(b.kbo?1:0)-(a.kbo?1:0)||(b.now?1:0)-(a.now?1:0)); }
 /* one season, every part (regular season 1군/2군 by club, postseason, national team, overseas) for the detail box under the table */
 function pfSeasonParts(p,y){ const L=[];
-  for(const h of (p.hist||[]).filter(h=>h.y===y&&!h.y2))L.push({k:h.lvl==='1군'?'정규시즌':'2군(퓨처스)',t:h.t,h,war:(()=>{ try{ return warPub(h,p); }catch(e){ return null; } })()});
+  for(const h of (p.hist||[]).filter(h=>h.src!=='import'&&h.y===y&&!h.y2))L.push({k:h.lvl==='1군'?'정규시즌':'2군(퓨처스)',t:h.t,h,war:(()=>{ try{ return warPub(h,p); }catch(e){ return null; } })()});
   const ps=p.psY&&p.psY[y]; if(ps&&((ps.pa||0)+(ps.outs||0)+(ps.g||0)))L.push({k:'포스트시즌',t:ps.t??null,h:ps,war:null});
   const ev=((p.ntcr&&p.ntcr.ev)||[]).filter(e=>String(e).startsWith(String(y)));
   if(ev.length)L.push({k:'국가대표',t:null,h:null,ev:ev.map(e=>String(e).slice(5))});

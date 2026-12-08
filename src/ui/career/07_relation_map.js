@@ -152,7 +152,7 @@ function personSheet(k){ if(String(k).startsWith('ovp:'))return ovPlayerSheet(St
     info=`<p>팬 여론 ${x.rel} · ${x.lab}. 구단 인기 ${Math.round(t.pop*100)}.</p>${g&&g.y===G.year?`<p class="small">구단주 목표: 여론 ${g.fan} 이상</p>`:''}`;
     moves=['승패와 연승·연패','트레이드·FA 평가 기사, 신인 활약, 외국인 부진','콜업 여론 같은 결정 이벤트, 팬 행사'];
     fx=['관중 수입과 광고·상품 수입','구단주 월말 평가와 시즌 목표'];
-    acts=[btn('여론·기자','go','club:media',1),btn('팬 게시판','go','club:fans'),btn('마케팅','go','club:mkt')]; }
+    acts=[btn('여론·기자','go','club:media',1),btn('야구 갤러리','fbOpen',''),btn('마케팅','go','club:mkt')]; }
   else if(k==='press'){ info=`<p>언론 논조 ${x.rel} · ${x.lab}.</p>`;
     moves=['우호적 기사는 논조를 올리고, 비판 기사는 내립니다','감독·선수의 불만 표출, 트레이드 평점이 기사가 됩니다'];
     fx=['스폰서(광고) 수입','시즌 결산 때 구단주 신뢰에 직접 반영'];

@@ -70,7 +70,7 @@ function rosterView(){
   const tid=UI.rosterTeam??G.user; const own=tid===G.user; const t=team(tid);
   if(!own){ const {it}=rosterTabs(), bar=fmOn()?'':it.bar; if(it.cur==='home')return bar+clubFm(tid); if(it.cur==='staff')return bar+`<section class="ws-own club-profile-staff-view">${clubProfileStaff(tid)}</section>`; /* owner 11-27: our 구단 정보 page and the staff lists, read-only */ /* owner 11-27: other clubs use our roster tabs (개요 · 선수 명단 · 전력 구성), read-only */
     const S=publicRosterState(tid), want=it.cur==='depth'?'depth':'list'; if(S.mode!==want)UI.publicRosters={...(UI.publicRosters||{}),[tid]:{...S,mode:want}}; return bar+publicDomesticRoster(tid); }
-  if(own&&(UI.trimOn||trimNeed()&&!UI.trimHidden))return trimCard(); /* 정리는 단일 작업 패널: 일반 선수 명단·탭이 후보 공간을 나눠 갖지 않는다. */
+  if(own&&(UI.trimOn||trimNeed()&&!UI.trimHidden)){ if((UI.it||{}).roster==='mil'&&!G.unemp)return `<div class="row" style="margin-bottom:8px"><button class="btn small" data-a="go" data-v="roster:list">‹ 로스터 정리로</button></div>`+milView(); return trimCard(); } /* cafe 12-08 (첼시챔스우승하자): 병역 관리 stays reachable during the March trim; enlisting frees roster spots */ /* 정리는 단일 작업 패널: 일반 선수 명단·탭이 후보 공간을 나눠 갖지 않는다. */
   const d=depth(tid);
   const vis0=p=>tid===G.user||!scoutReport(p).unseen||publicP(p);
   const {it}=rosterTabs(); const rv=UI.rlayout||(UI.rview==='card'?'card':'table'); const fm=fmOn(); const bar=fm?'':it.bar; const seg=UI.seg==='pit'?'pit':'bat'; /* PC: 하위 탭은 위 두 번째 줄(rosterSubRow)에 있다 */
@@ -110,8 +110,10 @@ function rosterView(){
     const role=arr=>p=>arr===d.pen?(arr.indexOf(p)===0?'마무리':arr.indexOf(p)<4?'필승조':'추격조'):arr===d.sp?(arr.indexOf(p)+1)+'선발':posLabel(p);
     groups=[['선발 로테이션',d.sp,role(d.sp)],[entryOn()?'1군 불펜':'불펜',d.pen,role(d.pen)],['부상·정지·미계약',d.inj.filter(p=>p.isP)],['군 복무',awayOf(tid).filter(p=>p.isP&&milServing(p))],['대표팀 차출',awayOf(tid).filter(p=>p.isP&&!milServing(p)&&!(typeof sisFlAwayOn==='function'&&sisFlAwayOn(p)))],['교육리그 파견',awayOf(tid).filter(p=>p.isP&&!milServing(p)&&typeof sisFlAwayOn==='function'&&sisFlAwayOn(p))],['입단 예정',rookies.filter(p=>p.isP)]];
   }
+  const other=rv==='table'?playersOf(tid).filter(p=>!!p.isP!==(seg==='pit')).map(twOther).filter(p=>p&&rline(p)):[];
   const f2all=(seg==='bat'?d.futB:d.futP).filter(vis); const sc=UI.rscope||'one';
   if(sc==='two')groups=[['2군',f2all]]; else if(sc==='all')groups=groups.concat([['2군',f2all]]);
+  if(other.length)groups.push(['이도류 '+(seg==='pit'?'투구':'타격'),other]);
   const rq=''; const keep=p=>vis(p)&&(!rq||p.name.includes(rq))&&(pf==='all'||(seg==='bat'?rposHit(p,pf):(pf==='SP'?isSPr(p):!isSPr(p))));
   groups=groups.map(([g,arr,f])=>[g,arr.filter(keep),f]);
   const chipsP=seg==='bat'?[['all','전체'],['IF','내야'],['OF','외야'],...['C','1B','2B','3B','SS','LF','CF','RF'].map(k=>[k,POSS[k]])]:[['all','전체'],['SP','선발형'],['RP','불펜형']];
@@ -173,11 +175,16 @@ function statBasis(season=UI.rsea){ { const R=rseaRecent(season); if(R)return `$
 const RCOL_B=[['g','경기'],['pa','타석'],['avg','타율'],['obp','출루율'],['slg','장타율'],['ops','OPS'],['wrc','wRC+'],['hr','홈런'],['rbi','타점'],['sb','도루'],['bb','볼넷'],['so','삼진'],['bbk','볼삼비'],['war','WAR']];
 const RCOL_P=[['g','경기'],['gs','선발'],['ip','이닝'],['era','ERA'],['whip','WHIP'],['w','승'],['l','패'],['sv','세'],['hld','홀'],['so','탈삼진'],['bb','볼넷'],['k9','K/9'],['bb9','BB/9'],['war','WAR']];
 function rSeaY(season=UI.rsea){ return season==='prev'?statY()-1:statY(); }
-function carLine(p,lvl){ const hs=(p.hist||[]).filter(h=>h.lvl===lvl&&!h.y2); if(!hs.length)return null; const t=Object.assign({},hs[0]); for(const h of hs.slice(1))addTo(t,h); t.y=hs[hs.length-1].y; t.car=true; return t; }
+function carLine(p,lvl){ const hs=(p.hist||[]).filter(h=>h.src!=='import'&&h.lvl===lvl&&!h.y2); if(!hs.length)return null; const t=Object.assign({},hs[0]); for(const h of hs.slice(1))addTo(t,h); t.y=hs[hs.length-1].y; t.car=true; return t; }
 function rline(p,season=UI.rsea){ { const R=rseaRecent(season); if(R)return statY()===G.year?glLine(p,R[1]):null; } if(season==='car')return carLine(p,'1군')||carLine(p,'퓨처스'); const y=rSeaY(season); return seasonTotal(p,y,'1군')||seasonTotal(p,y,'퓨처스'); }
 function rstat(p,k,season=UI.rsea,readOnly=false){ const h=rline(p,season); if(!h)return null;
   if(h.recent&&['war','wrc','rbi','sb','gs','w','l','sv','hld','r','cs'].includes(k))return null; /* 경기별 기록에 없는 값 */
-  if(k==='war')return wOf(h,readOnly?{...p,pw:{...(p.pw||{})}}:p);
+  if(k==='war'){
+    const base=twReal(p), other=twOther(base);
+    if(other&&h.car)return sum(twRowsBoth(base).filter(([x])=>x.lvl===h.lvl&&!x.y2).map(([x,q])=>wOf(x,q)));
+    if(other&&h.y!=null)return playerSeasonWar(base,h.y,h.lvl);
+    return wOf(h,readOnly?{...p,pw:{...(p.pw||{})}}:p);
+  }
   if(p.isP){ const r=pRate(h); return {g:h.g||0,gs:h.gs||0,ip:h.outs,era:h.outs?r.era:null,whip:h.outs?r.whip:null,w:h.w||0,l:h.l||0,sv:h.sv||0,hld:h.hld||0,so:h.so,bb:h.bb,k9:h.outs?r.k9:null,bb9:h.outs?r.bb9:null,h:h.h||0,hra:h.hr||0,fip:fipOf(h)}[k]; }
   if(k==='wrc')return h.pa?wrcPlus(h,h.y):null; const r=bRate(h); return {g:h.g||0,pa:h.pa,avg:h.pa?r.avg:null,obp:h.pa?r.obp:null,slg:h.pa?r.slg:null,ops:h.pa?r.ops:null,hr:h.hr,rbi:h.rbi,sb:h.sb,bb:h.bb,so:h.so,bbk:h.so?h.bb/h.so:(h.bb?9:null),h:h.h||0,d:h.d||0,r:h.r||0,cs:h.cs||0}[k]; }
 function rfmt(k,v,p){ if(v==null)return '-';

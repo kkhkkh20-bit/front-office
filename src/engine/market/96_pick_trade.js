@@ -8,7 +8,7 @@
    지명권 열쇠: 'rd:원래 구단'은 다음 드래프트(pkYear) 것, 'rd:원래 구단:연도'는 그 뒤 드래프트 것. G.pkOwn['연도:rd:원래 구단']=지금 보유 구단(없으면 원래 구단) */
 /* 11-13 측정(AI 리그 12시즌): 1라운드 1~3순위는 6년 안에 주전이 될 확률 46%·간판급 21%, 4~7순위 34%·0%, 8~10순위 13%·0%, 2라운드 4%.
    잠재력이 다 터지지 않는 성장 모형이라 지명권 값은 '주전이 될 확률 × 주전 몇 해의 값'으로 맞췄다(1라운드 앞 순번 18.8 → 끝 순번 3.5(11-18 곡선 조정), 2라운드 3.9~2.3) */
-const PK_V=[15,3,1.6,.05,.05,.05,.05,.05,.05,.05,.05]; /* 4라운드부터는 주전 확률이 거의 없어 값이 거의 없다(공략 방지) */
+const PK_V=[15,3,1.6,1.15,.9,.72,.58,.47,.38,.31,.25];
 const PK_R1S=[1.25,1.1,.95,.7,.6,.5,.42,.32,.27,.23]; /* 1라운드 순번별 배율: 상위 세 순번과 하위 세 순번의 차이가 크다. 11-18 소유자: 곡선을 더 가파르게(예전 .85·.8·.75·.7·.45·.4·.35). 측정(12개 세계): 지명 직후 신인 값 1순위 28·2~3순위 15·4~5순위 8·6~7순위 4·8~10순위 1 안팎 */
 const PK_KEEP=1.2; /* 지명권은 내줄 때 더 아낀다(사용자 11-13: 지명권을 소중히). 올인·벼랑 끝 구단만 그대로 내준다 */
 /* 11-18 카페·소유자(1순위 지명권은 진짜 희귀해야): 상위 지명권 값은 그대로 두고(자기 상위 3순번 ×2~2.6, 내줄 때 ×1.2, 매집 ×1.4), 순번 곡선만 가파르게 했다.
@@ -56,7 +56,7 @@ function pkClassMul(t,rd,sl,y){ if(rd!==1||y!==G.year||!t||(G.draft&&G.draft.y==
 /* 10구단 배율은 유지하고, 확장 리그는 4순번 이후 곡선을 늘린다. */
 function pkR1Mul(sl){ const n=G.teams.length, x=n>10&&sl>=3?3+(sl-3)*6/(n-4):sl, lo=Math.min(PK_R1S.length-1,Math.max(0,Math.floor(x))), hi=Math.min(lo+1,PK_R1S.length-1); return PK_R1S[lo]+(PK_R1S[hi]-PK_R1S[lo])*(x-lo); }
 function pkVal(t,k){ const {rd,o,y}=pkParse(k); const m=planPickMul(t)||(t.mode==='rebuild'?1.3:teamCtx(t).contend?.8:1); /* 운영 전략: 유망주 수집 1.5배·긴축 1.3배·우승 도전 0.9배(우리 구단은 예전 기준) */ const sl=pkSlotY(o,rd,y); const own=rd===1&&o===t.id?pkTopMul(t,sl):1; /* 상위 3순번 자기 1라운드 지명권: 안 파는 게 아니라 아주 비싸게 판다(유저 피드백 11-07) */
-  return (PK_V[rd-1]||.05)*(rd===1?pkR1Mul(sl)*m*pkClassMul(t,rd,sl,y):1.3-.06*sl)*own*pkDisc(y)*TR_TUNE.pk; } /* 11-18 4차: 지명권은 AI 눈에 ×1.15(16_trade TR_TUNE) */ /* 운영 전략 배율은 1라운드에만 */ /* 11-18 카페: 후보층(pkClassMul)·미래 순번 어림(pkSlotY)·시간 할인(pkDisc) */
+  return ((WORLD_BUILD&&rd>=4?.05:PK_V[rd-1])||.05)*(rd===1?pkR1Mul(sl)*m*pkClassMul(t,rd,sl,y):1.3-.06*sl)*own*pkDisc(y)*TR_TUNE.pk; } /* 11-18 4차: 지명권은 AI 눈에 ×1.15(16_trade TR_TUNE) */ /* 운영 전략 배율은 1라운드에만 */ /* 11-18 카페: 후보층(pkClassMul)·미래 순번 어림(pkSlotY)·시간 할인(pkDisc) */
 const PK_TOP3=2;
 /* 자기 상위 1라운드 지명권(1~5순번): 아주 비싸게 판다. 유망주 수집·내년 도전·긴축 구단은 더(공략 방지 11-14: 애매한 선수+현금으로 상위 지명권을 해마다 사 가던 것). AI끼리도 같은 값 */
 const pkTopMul=(t,sl)=>{ const keen=['build','next','tight'].includes(planOf(t)); return sl<3?(keen?2.6:PK_TOP3):sl<5?(keen?1.7:1.4):1; };
@@ -66,7 +66,8 @@ const pkSig=pk=>{ pk=pkNorm(pk); return pk.give.length||pk.get.length?'|p'+pk.y+
 function pkFutOut(tid){ const y=pkYear(); let n=0; for(const yy of pkYears())if(yy>y)for(let rd=1;rd<=DRAFT_ROUNDS;rd++)if(pkOwner(yy,rd,tid)!==tid)n++; return n; }
 function pkFutWhy(tid,out,back){ const y=pkYear(); const add=new Set((out||[]).map(pkCanon).filter(k=>{ const a=pkParse(k); return a.o===tid&&a.y>y&&pkOwner(a.y,a.rd,tid)===tid; })).size; if(!add)return ''; /* cafe 12-04: 같은 거래로 되돌아오는 자기 지명권은 넘긴 장수에서 뺀다(삼성 3R을 돌려받고 1R을 주는 거래) */ const ret=new Set((back||[]).map(pkCanon).filter(k=>{ const a=pkParse(k); return a.o===tid&&a.y>y&&pkOwner(a.y,a.rd,tid)!==tid; })).size; const n=Math.max(0,pkFutOut(tid)-ret);
   return n+add>PK_FUT_OUT?`${tid===G.user?'우리 구단':tname(tid)}은(는) ${y+1} 드래프트 자기 지명권을 ${n?`이미 ${n}장 넘겨 `:''}더 내줄 수 없습니다(그다음 드래프트 자기 지명권은 구단당 ${PK_FUT_OUT}장까지).`:''; }
-function pkCheck(tid,give,get,pk,me){ me=me??G.user; pk=pkNorm(pk); /* me: 지명권을 주는 쪽(기본 우리 구단). AI끼리 거래도 같은 검사(AI 규칙 동등 11-19) */ if(!pk.give.length&&!pk.get.length)return '';
+function pkDealWhy(pk){ return !WORLD_BUILD&&(pk.give.length>3||pk.get.length>3)?'한 거래에서 구단당 지명권을 최대 3장까지 내줄 수 있습니다.':''; }
+function pkCheck(tid,give,get,pk,me){ me=me??G.user; pk=pkNorm(pk); /* me: 지명권을 주는 쪽(기본 우리 구단). AI끼리 거래도 같은 검사(AI 규칙 동등 11-19) */ if(!pk.give.length&&!pk.get.length)return ''; const deal=pkDealWhy(pk); if(deal)return deal;
   if(G.draft&&!G.draft.done)return '신인 드래프트가 진행 중이라 지명권을 주고받을 수 없습니다.';
   if(pk.y!==pkYear())return `거래안의 지명권은 ${pk.y} 드래프트 때 고른 것입니다. 지금 주고받을 수 있는 것은 ${pkYears().join('·')} 드래프트 지명권입니다. 다시 골라 주세요.`;
   const mine=pkHeldF(me), their=pkHeldF(tid); if(pk.give.some(k=>!mine.includes(pkCanon(k)))||pk.get.some(k=>!their.includes(pkCanon(k))))return '지명권 보유 구단이 바뀌었습니다. 다시 골라 주세요.';

@@ -13,7 +13,12 @@ function cRoleFit(c,r){ const a=cAb(c), D=CDOM[r]||['teach']; return avg(D.map(k
 /* 지도력·육성력 if he worked in role r (coachSync formula, no mutation) */
 function cRoleSkDv(c,r){ const a=cAb(c), D=CDOM[r]||['teach'], dom=avg(D.map(k=>a[k])); return {sk:Math.round(clamp(dom*.8+a.ana*.2,30,90)),dv:Math.round(clamp(dom*.5+a.yng*.5,30,90))}; }
 const cmValAs=(c,r)=>{ if(!c)return 80; if(r===c.role)return cmVal(c); const v=cRoleSkDv(c,r); return v.sk+v.dv; };
-function cRolePrefV(c,r){ if(!c||!CROLE[r])return -99; if(r===c.role)return 9; try{ if(staffProfile(c,'coach').pref===r)return 8; }catch(e){} /* his 희망 보직 (52_staff_profiles) is always liked */ const a=cAb(c); let best=-Infinity; for(const k of CKEYS)best=Math.max(best,cRoleFit(c,k));
+/* perf 12-07: during one AI monthly hiring pass (cmAiMonthly) the same coach/role pair is scored for every club; the value depends only on
+   the coach's id, role, 지도/육성 (sk/dv), attribute object and staff profile, so it is kept per coach while those stay the same */
+let CRP_MEMO=null;
+function cRolePrefV(c,r){ const M=CRP_MEMO; if(!M||!c||typeof c!=='object')return cRolePrefV0(c,r); let e=M.get(c); const k=c.id+'|'+c.role+'|'+c.sk+'|'+c.dv+'|'+r;
+  if(!e||e.ab!==c.ab||e.st!==c.staff){ e={ab:c.ab,st:c.staff,m:new Map()}; M.set(c,e); } if(e.m.has(k))return e.m.get(k); const v=cRolePrefV0(c,r); e.m.set(k,v); return v; }
+function cRolePrefV0(c,r){ if(!c||!CROLE[r])return -99; if(r===c.role)return 9; try{ if(staffProfile(c,'coach').pref===r)return 8; }catch(e){} /* his 희망 보직 (52_staff_profiles) is always liked */ const a=cAb(c); let best=-Infinity; for(const k of CKEYS)best=Math.max(best,cRoleFit(c,k));
   const g0=(CROLE[c.role]||{}).g||1, g1=CROLE[r].g; let v=cRoleFit(c,r)-best+hn('crp:'+r,String(c.id))*2.5;
   if(g1>g0)v-=5-((a.yng||50)-50)*.15; else if(g1<g0)v+=2; if(r==='hc'||r==='fh')v+=((a.com||50)-50)*.1;
   return v; }

@@ -18,7 +18,7 @@ function offerAdvise(o,who){ o.adv=o.adv||{}; if(o.adv[who]&&!offerAdviceStale(o
     ch.sort((x,y)=>Math.abs(y[1])-Math.abs(x[1]));
     const lab=k=>k==='SP'?'선발진':k==='RP'?'불펜':POSK[k];
     if(lv<=0){ o.adv.ana='전력분석원이 없어 깊이 있는 분석은 어렵습니다. 자리별 전력 변화만 대략 보면 '+(ch.length?ch.slice(0,2).map(([k,d])=>`${lab(k)} ${d>0?'좋아짐':'약해짐'}`).join(', '):'큰 변화가 없습니다')+'.'; return; }
-    const sal=tradeSalChg(give,get).d; const war=x=>{ const p=P(x); const h=p&&seasonTotal(p,G.year,'1군'); return h?warOf(h,p):0; };
+    const sal=tradeSalChg(give,get).d; const war=x=>{ const p=P(x); return p?playerSeasonWar(p,G.year):0; };
     const wd=sum(get.map(war))-sum(give.map(war));
     L.push(ch.length?`자리별 주전 전력: ${ch.slice(0,lv>=2?4:2).map(([k,d])=>`${lab(k)} ${d>0?'+':''}${dv(50+d)-dv(50)}`).join(', ')}`:'자리별 주전 전력은 거의 그대로입니다.');
     L.push(`올해 WAR 합계 ${wd>=0?'+':''}${wd.toFixed(1)} · 연봉 ${sal>=0?'+':''}${money(sal)}/년`);

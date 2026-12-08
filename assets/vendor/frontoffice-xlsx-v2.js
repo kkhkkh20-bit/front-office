@@ -19,6 +19,9 @@
   };
   const index=s=>Array.from(s).reduce((n,c)=>n*26+c.charCodeAt(0)-64,0)-1;
 
+  const readable=name=>['구단','선수','기록'].includes(name);
+  const hasStatKind=(head=[])=>head.some(h=>/^(구분|kind)$/i.test(String(h??'').trim()));
+
   function write(sheets){
     const names=Object.keys(sheets), parts={};
     const put=(path,xml)=>{parts[path]=fflate.strToU8(XML+xml);};
@@ -38,7 +41,7 @@
         if(typeof val==='number'&&Number.isFinite(val))return `<c r="${ref}"><v>${val}</v></c>`;
         return `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${esc(val)}</t></is></c>`;
       }).join('')}</row>`).join('');
-      const readOnly=name==='기록'?'<sheetProtection sheet="1" objects="1" scenarios="1"/>':'';
+      const readOnly=name==='기록'&&!hasStatKind(rows[0])?'<sheetProtection sheet="1" objects="1" scenarios="1"/>':'';
       put(`xl/worksheets/sheet${i+1}.xml`,`<worksheet xmlns="${NS}">${cols}<sheetData>${data}</sheetData>${readOnly}</worksheet>`);
     });
     return fflate.zipSync(parts,{level:3});
@@ -79,13 +82,13 @@
       .map(e=>[e.getAttribute('Id'),resolve(book,e.getAttribute('Target'))]));
     const sheets=elements(workbook,'sheet').map(sheet=>[sheet.getAttribute('name'),
       paths.get(Array.from(sheet.attributes).find(a=>a.localName==='id')?.value)]);
-    const writable=new Set(sheets.filter(([name])=>name==='구단'||name==='선수').map(([,path])=>path));
-    const files=unpack(n=>n===sharedPath||writable.has(n));
+    const readablePaths=new Set(sheets.filter(([name])=>readable(name)).map(([,path])=>path));
+    const files=unpack(n=>n===sharedPath||readablePaths.has(n));
     const plain=node=>Array.from(node.children).map(e=>e.localName==='t'?e.textContent:
       e.localName==='r'?(first(e,'t')?.textContent||''):'').join('');
     const shared=sharedPath?elements(parse(files,sharedPath),'si').map(plain):[];
     return Object.fromEntries(sheets.map(([name,path])=>{
-      if(!writable.has(path)||!['구단','선수'].includes(name))return [name,[]];
+      if(!path||!readable(name))return [name,[]];
       const rows=[];
       for(const row of elements(parse(files,path),'row')){
         const r=row.hasAttribute('r')?Number(row.getAttribute('r'))-1:rows.length;
@@ -108,6 +111,7 @@
           }else cells[c]=val??'';
         }
         rows[r]=cells;
+        if(r===0&&name==='기록'&&!hasStatKind(cells)&&cells.includes('연도')&&cells.includes('리그'))return [name,[cells]];
       }
       return [name,Array.from(rows,row=>row||[])];
     }));

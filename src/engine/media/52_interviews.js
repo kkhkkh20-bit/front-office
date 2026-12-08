@@ -6,7 +6,7 @@
 const REPORTERS=['김도윤','박서진','이하람','정우성','최가은','한지후','윤세라','오태민'];
 function ivFx(fan,press,o){ return Object.assign({fan,press},o||{}); }
 /* 질문 묶음: 상황별 3문항. tone은 화면 표시용 */
-function ivBuild(k,d){ if(k==='ps_prepare')return [{q:`${d.y??G.year} 정규시즌 1위를 확정했습니다. 한국시리즈까지 무엇을 가장 먼저 준비하시겠습니까?`,opts:[['신중','"회복과 건강부터 챙기겠습니다. 좋은 몸 상태로 한국시리즈를 맞는 것이 우선입니다."'],['설명','"상대 전력과 매치업을 점검하겠습니다. 준비한 내용을 현장과 차분히 공유하겠습니다."'],['감사','"긴 시즌을 이겨 낸 선수단을 믿습니다. 평소의 야구를 할 수 있도록 뒷받침하겠습니다."']].map(([tone,t])=>({tone,t:mySayTail(t,tone),fx:ivFx(0,0)}))}]; if(k==='pdrama')return pdIvQs(d); /* 선수 갈등 질문(29b_player_drama) */ const P=d.pid!=null?G.players[d.pid]:null; const nm=P?P.name:''; const m=G.mgr[G.user]; const mn=m&&!m.interim?m.name+' 감독':'감독';
+function ivBuild0(k,d){ if(k==='ps_prepare')return [{q:`${d.y??G.year} 정규시즌 1위를 확정했습니다. 한국시리즈까지 무엇을 가장 먼저 준비하시겠습니까?`,opts:[['신중','"회복과 건강부터 챙기겠습니다. 좋은 몸 상태로 한국시리즈를 맞는 것이 우선입니다."'],['설명','"상대 전력과 매치업을 점검하겠습니다. 준비한 내용을 현장과 차분히 공유하겠습니다."'],['감사','"긴 시즌을 이겨 낸 선수단을 믿습니다. 평소의 야구를 할 수 있도록 뒷받침하겠습니다."']].map(([tone,t])=>({tone,t:mySayTail(t,tone),fx:ivFx(0,0)}))}]; if(k==='pdrama')return pdIvQs(d); /* 선수 갈등 질문(29b_player_drama) */ const P=d.pid!=null?G.players[d.pid]:null; const nm=P?P.name:''; const m=G.mgr[G.user]; const mn=m&&!m.interim?m.name+' 감독':'감독';
   /* 질문 문장은 상황(지난 시즌 순위)과 인터뷰마다 바뀐다(플레이테스트 4 #16) */
   const sd=(G.ivSeq||0)+1, pk=L=>L[Math.abs(Math.round(hn('ivq'+k,sd)*1000))%L.length]; let lastRk=0; if(period()==='off'||period()==='pre'){ const ord=(G.last&&G.last.order)||[]; lastRk=ord.findIndex(x=>(x.tid??x)===G.user)+1; }
   const tiQ=lastRk?clubTitleInfo(G.user):null; /* cafe 11-28: ask a champion as a champion */ const goalQ=tiQ&&tiQ.def?pk(tiQ.streak>=2?[`${tiQ.streak}년 연속 우승입니다. ${tiQ.streak+1}연패도 가능하다고 보십니까?`,`왕조라는 말이 나옵니다. 올해 목표는 어디입니까?`]:[`디펜딩 챔피언입니다. 2연패 부담은 없습니까?`,`우승 다음 시즌은 어렵다고들 합니다. 어떻게 준비하셨습니까?`]):lastRk>=7?pk([`지난 시즌 ${lastRk}위였습니다. 올해는 달라질 수 있습니까?`,`하위권 평가를 받습니다. 올해 목표는 어디까지입니까?`]):lastRk&&lastRk<=3?pk([`지난 시즌 ${lastRk}위였습니다. 올해는 더 위를 봅니까?`,`우승 후보라는 평가가 많습니다. 목표를 말씀해 주시죠.`]):pk([`올 시즌 목표를 말씀해 주시죠.`,`팬들이 가장 궁금해하는 건 목표입니다. 어디까지 보십니까?`,`올해 이 팀의 목표 순위는 어디입니까?`]);
@@ -132,16 +132,17 @@ function ivBuild(k,d){ if(k==='ps_prepare')return [{q:`${d.y??G.year} 정규시�
 const IV_TOPIC={ps_prepare:'가을야구 준비',mediaday:'개막 미디어데이',ps_md:'포스트시즌 미디어데이',mgr_hire:'감독 선임',mgr_fire:'감독 경질',mgr_media:'감독 발언',follow:'후속 질문',fa_sign:'FA 영입',fa_lost:'FA 이탈',trade:'트레이드',injury:'주축 부상',preseason:'미디어데이',deadline:'트레이드 마감',season_end:'시즌 결산',streak_win:'연승'};
 /* New preparation work always owns its RNG, including callers already inside a seeded game transaction. */
 function psPrepareRun(key,run){return withRng(rngHash('ps-prepare',key),()=>{const undo=settlementUndo();try{return run();}catch(e){undo();throw e;}});}
-function ivRequest(k,d){if(k==='ps_prepare')return psPrepareRun('request:'+(d?.y??G.year)+':'+G.user,()=>ivRequest0(k,d));return ivRequest0(k,d);}
-function ivRequest0(k,d){ if(G.unemp)return; d=d||{}; if(k==='ps_prepare'&&d.tid!==G.user)return; const cur=G.iv; if(cur&&!cur.done&&cur.exp>=G.day)return; if(cur&&G.day-cur.day<8&&!['preseason','season_end','deadline','mgr_hire','mgr_fire','follow','ps_prepare'].includes(k))return;
-  const R0=repPick(); const outlet=R0.outlet, rep=R0.name; const qs=ivBuild(k,d); if(!qs.length||qs.some(q=>!q.opts.length))return; if(k!=='follow'&&k!=='ps_prepare'){ const pq=ivPPQ(); if(pq)qs.push(pq); } /* 마지막 질문: 언론 플레이 기회 */
-  G.iv={id:(G.ivSeq=(G.ivSeq||0)+1),k,d,outlet,rep,repId:R0.id,qs,i:0,ans:[],exp:G.day+(k==='follow'?3:5),done:false,day:G.day};
+function ivRequest(k,d){if(k==='ps_prepare')return psPrepareRun('request:'+(d?.y??G.year)+':'+G.user,()=>ivRequest0(k,d));if(ivNx(k,d))return withRng(rngHash('iv-nx','request',k,G.year,G.day),()=>ivRequest0(k,d)); /* 12-08 situation interviews never touch the main RNG */return ivRequest0(k,d);}
+function ivRequest0(k,d){ if(G.unemp)return; d=d||{}; if(k==='ps_prepare'&&d.tid!==G.user)return; const nxI=G.iv&&G.iv.nx?G.iv:null, cur=nxI?nxI.base||null:G.iv, sit=ivNx(k,d); /* 12-08: an open/recent situation interview (nx) never blocks or delays a regular one; the regular cooldown keeps reading the last regular interview */
+  if(sit&&(nxI&&!nxI.done||G.iv&&G.day-G.iv.day<8&&k!=='follow'))return; if(cur&&!cur.done&&cur.exp>=G.day)return; if(cur&&G.day-cur.day<8&&!['preseason','season_end','deadline','mgr_hire','mgr_fire','follow','ps_prepare'].includes(k))return;
+  const R0=repPick(); const outlet=R0.outlet, rep=R0.name; const qs=ivBuild(k,d,R0); if(!qs.length||qs.some(q=>!q.opts.length))return; if(k!=='follow'&&k!=='ps_prepare'){ const pq=ivPPQ(); if(pq)qs.push(pq); } /* 마지막 질문: 언론 플레이 기회 */
+  if(!sit&&nxI&&!nxI.done){ nxI.done=true; nxI.void=true; } G.iv={id:(G.ivSeq=(G.ivSeq||0)+1),k,d,outlet,rep,repId:R0.id,qs,i:0,ans:[],exp:G.day+(k==='follow'?3:5),done:false,day:G.day}; if(sit){ G.iv.nx=1; G.iv.base=cur||null; }
   if(k==='follow'&&G.cfg&&G.cfg.ivFolDel){ /* 후속 질문은 홍보팀이 대신 답한다(사용자 11-12): 문항마다 팬·언론 손해가 가장 작은 무난한 답 */ ivAuto();
     mail('홍보팀',`[후속 질문] ${outlet}: 홍보팀이 대신 답했습니다`,`${outlet} ${rep} 기자의 후속 질문에 홍보팀이 단장님 대신 무난하게 답했습니다. 직접 답하려면 설정 > 게임 설정의 '후속 질문 홍보팀에 맡기기'를 끄세요.`,{kind:'언론'}); return; }
   mail('홍보팀',`[인터뷰 요청] ${outlet}: ${IV_TOPIC[k]||'현안'}`,`${outlet} ${rep} 기자가 ${IV_TOPIC[k]||'현안'} 관련 단장 인터뷰를 요청했습니다. 질문은 ${qs.length}개입니다.\n\n${k==='ps_prepare'?'감독·선수 미디어데이와 별도로 준비 방향을 듣는 단장 인터뷰입니다. 5일 안에 응할 수 있습니다.':"답변에 따라 팬 여론·언론 논조·선수 기분·감독과의 관계가 달라집니다. 5일 안에 응하지 않으면 '단장 침묵' 기사가 나갑니다."}`,{imp:true,kind:'언론',acts:[{l:'인터뷰 참여하기',a:'ivOpen',v:G.iv.id},{l:'정중히 거절',a:'ivSkip',v:G.iv.id}]}); }
 /* 홍보팀 대리 답변: 문항마다 팬·언론 손해가 가장 작은 무난한 답 */
 function ivAuto(){ let n=0; while(G.iv&&!G.iv.done&&n++<8){ const q=G.iv.qs[G.iv.i]; if(!q)break; let bj=0,bv=-1e9; q.opts.forEach((o,j)=>{ const f=o.fx||{}; const v=(f.fan||0)+(f.press||0)-Math.abs(f.team||0)*.3-Math.abs(f.mgr||0)*.3-(o.tone==='노코멘트'?.5:0); if(v>bv){ bv=v; bj=j; } }); if(ivAnswer(bj)==null)break; } return !!(G.iv&&G.iv.done); }
-function ivAnswer(j){const v=G.iv;return v?.k==='ps_prepare'?psPrepareRun('answer:'+v.d?.y+':'+v.d?.tid+':'+v.id+':'+v.i+':'+j,()=>ivAnswer0(j)):ivAnswer0(j);}
+function ivAnswer(j){const v=G.iv;if(v&&v.nx&&!v.done)return withRng(rngHash('iv-nx','answer',v.id,v.i,j),()=>ivAnswer0(j));return v?.k==='ps_prepare'?psPrepareRun('answer:'+v.d?.y+':'+v.d?.tid+':'+v.id+':'+v.i+':'+j,()=>ivAnswer0(j)):ivAnswer0(j);}
 function ivAnswer0(j){ const v=G.iv; if(v?.k==='ps_prepare'&&(G.unemp||v.d?.tid!==G.user)){v.done=true;v.void=true;return null;} if(!v||v.done)return null; const q=v.qs[v.i]; const o=q&&q.opts[j]; if(!o)return null; const R0=repById(v.repId); const fx=Object.assign({},o.fx,{fan:repMul(R0,o.fx.fan),press:repMul(R0,o.fx.press)}); prInit();
   repRel(R0,['회피','비판','압박','냉정','노코멘트'].includes(o.tone)?-2:['솔직','설명','신중','감사','반성'].includes(o.tone)?2:1,`인터뷰 답변(${o.tone})`);
   G.pr.fan=clamp(G.pr.fan+fx.fan,0,100); G.pr.press=clamp(G.pr.press+fx.press,0,100);
@@ -151,11 +152,11 @@ function ivAnswer0(j){ const v=G.iv; if(v?.k==='ps_prepare'&&(G.unemp||v.d?.tid!
   if(fx.young)for(const p of playersOf(G.user).filter(p=>p.age<=24))p.mor=clamp((p.mor??60)+fx.young,0,100);
   if(fx.prom){ const Y=sponSeason(); (G.ivProm=G.ivProm||[]).push({k:fx.prom,y:Y,d:G.day}); }
   if(o.fx.pp){ try{ const msg=pressPlay(v.repId,o.fx.pp,o.fx.pid,'iv'); if(msg)mail('홍보팀','인터뷰에서 한 말이 기사로 나갑니다',msg,{kind:'언론'}); }catch(e){} }
-  v.ans.push({q:q.q,a:o.t,tone:o.tone,fx,outlet:q.outlet||v.outlet,rep:q.rep||v.rep}); v.i++;
+  v.ans.push({q:q.q,a:o.t,tone:o.tone,fx,outlet:q.outlet||v.outlet,rep:q.rep||v.rep}); v.i++; try{ if(v.k!=='ps_prepare')ivBridge(v,o); }catch(e){} /* 12-08: answer-dependent follow-up wording */
   if(v.i>=v.qs.length){ v.done=true; try{ meInc('iv'); }catch(e){} const big=v.ans.slice().sort((a,b)=>Math.abs(b.fx.fan)+Math.abs(b.fx.press)-Math.abs(a.fx.fan)-Math.abs(a.fx.press))[0];
-    (G.ivNewsQ=G.ivNewsQ||[]).push({tid:v.k==='ps_prepare'?v.d.tid:G.user,day:G.day+1,k:v.k,outlet:v.outlet,rep:v.rep,repId:v.repId,ans:v.ans.map(a=>({...a})),md:v.k==='mediaday'||v.k==='ps_md',d:v.d}); } /* 기사는 다음 날 아침에 나간다 */
+    (G.ivNewsQ=G.ivNewsQ||[]).push({tid:v.k==='ps_prepare'?v.d.tid:G.user,day:G.day+1,k:v.k,outlet:v.outlet,rep:v.rep,repId:v.repId,ans:v.ans.map(a=>({...a})),md:v.k==='mediaday'||v.k==='ps_md',d:v.d,...(v.nx?{nx:1}:{})}); } /* 기사는 다음 날 아침에 나간다 */
   return o; }
-function ivSkip(){const v=G.iv;return v?.k==='ps_prepare'?psPrepareRun('skip:'+v.d?.y+':'+v.d?.tid+':'+v.id,()=>ivSkip0()):ivSkip0();}
+function ivSkip(){const v=G.iv;if(v&&v.nx&&!v.done)return withRng(rngHash('iv-nx','skip',v.id),()=>ivSkip0());return v?.k==='ps_prepare'?psPrepareRun('skip:'+v.d?.y+':'+v.d?.tid+':'+v.id,()=>ivSkip0()):ivSkip0();}
 function ivSkip0(){ const v=G.iv; if(v?.k==='ps_prepare'&&(G.unemp||v.d?.tid!==G.user)){v.done=true;v.void=true;return;} if(!v||v.done)return; v.done=true; v.skip=true; try{ meInc('ivSkip'); }catch(e){} repRel(repById(v.repId),-4,'인터뷰 거절'); news('언론',v.k==='ps_prepare'?`${tshort(G.user)} 단장, 가을야구 준비 인터뷰 불참`:`${tshort(G.user)} 단장, ${IV_TOPIC[v.k]} 질문에 침묵`,v.k==='ps_prepare'?'구단은 가을야구 준비에 관한 별도 답변을 내놓지 않았습니다.':'구단은 공식 입장을 내지 않았습니다. 팬들 사이에서 답답하다는 반응이 나옵니다.',v.k==='ps_prepare'?0:-1,{outlet:v.outlet}); }
 /* 공약 점검: 결산 때(가을야구·우승), 2월 1일(FA 큰손) */
 function ivPromCheck(when){ if(when==='season')try{ mdPromCheck(); }catch(e){} const L=G.ivProm||[]; if(!L.length)return; const y=when==='season'?G.year:G.year-1; const keep=[];
@@ -217,7 +218,8 @@ function ivDaily(){ const o=dobj(G.day); if(G.iv?.k==='ps_prepare'&&!G.iv.done&&
   if(o.m===11&&o.d===3&&G.last&&G.last.y===G.year)ivRequest('season_end',{});
   if(o.m===2&&o.d===1)try{ ivPromCheck('feb'); }catch(e){}
   if(o.w===3)try{ ivNewsWeekly(); }catch(e){}
-  if(o.w===5&&o.d%2===0)try{ pressTips(); }catch(e){} }
+  if(o.w===5&&o.d%2===0)try{ pressTips(); }catch(e){}
+  try{ ivSitDaily(); }catch(e){ console.error(e); } } /* 12-08 situation interviews (52b_iv_variety), main RNG untouched */
 
 /* 인터뷰 기사: 다음 날 매체별로 나가고, 소식함에 기사와 반응을 알린다. 화제가 된 말은 다른 매체가 후속 질문을 요청한다 */
 function ivNewsPub(){ const Q=G.ivNewsQ||[]; if(!Q.length)return; const due=Q.filter(x=>x.day<=G.day&&(x.k!=='ps_prepare'||!regularTitleHidden())); if(!due.length)return; G.ivNewsQ=Q.filter(x=>x.k==='ps_prepare'||x.day>G.day);
@@ -227,5 +229,5 @@ function ivNewsPub(){ const Q=G.ivNewsQ||[]; if(!Q.length)return; const due=Q.fi
     const sumFx=x.ans.reduce((s,a)=>({fan:s.fan+(a.fx.fan||0),press:s.press+(a.fx.press||0)}),{fan:0,press:0});
     const hot=x.ans.filter(a=>Math.abs(a.fx.fan)+Math.abs(a.fx.press)>=4||a.fx.prom||(a.fx.mgr||0)<0||['비판','도발'].includes(a.tone)); /* 11-12: 후속 질문은 크게 화제가 된 말에만(예전엔 무난한 답에도 자주 따라옴) */
     mail('홍보팀',`[기사] ${IV_TOPIC[x.k]||'인터뷰'} 기사가 나왔습니다`,`${heads.join('\n')}\n\n반응: 팬 여론 ${sumFx.fan>0?'호전':sumFx.fan<0?'악화':'그대로'} · 언론 논조 ${sumFx.press>0?'호전':sumFx.press<0?'악화':'그대로'}.${hot.length?` 화제가 된 말: ${hot.slice(0,2).map(a=>a.a).join(' ')}`:''}${fpNewsReact(x.n0)}`,{kind:'언론',acts:[{l:'기사 보기',a:'go',v:'club:news'}]}); delete x.n0;
-    if(x.k!=='follow'&&hot.length&&R()<.4){ (G.ivFollowQ=G.ivFollowQ||[]).push({day:G.day+1+Math.floor(R()*2),prev:{outlet:x.outlet,ans:hot}}); } }; if(x.k==='ps_prepare')psPrepareRun('publish:'+x.d?.y+':'+x.tid+':'+x.day,()=>{publish();G.ivNewsQ=G.ivNewsQ.filter(q=>q!==x);});else publish(); } }
-function ivFollowDaily(){ const Q=G.ivFollowQ||[]; if(!Q.length)return; const due=Q.find(x=>x.day<=G.day); if(!due)return; if(G.iv&&!G.iv.done&&G.iv.exp>=G.day)return; G.ivFollowQ=Q.filter(x=>x!==due); ivRequest('follow',{prev:due.prev}); }
+    if(x.k!=='follow'&&hot.length&&R()<.4){ (G.ivFollowQ=G.ivFollowQ||[]).push({day:G.day+1+Math.floor(R()*2),prev:{outlet:x.outlet,ans:hot},...(x.nx?{nx:1}:{})}); } }; if(x.k==='ps_prepare')psPrepareRun('publish:'+x.d?.y+':'+x.tid+':'+x.day,()=>{publish();G.ivNewsQ=G.ivNewsQ.filter(q=>q!==x);});else if(x.nx)withRng(rngHash('iv-nx','publish',x.k,x.day),publish);else publish(); } }
+function ivFollowDaily(){ const Q=G.ivFollowQ||[]; if(!Q.length)return; const due=Q.find(x=>x.day<=G.day); if(!due)return; const cur=G.iv&&G.iv.nx&&!due.nx?G.iv.base:G.iv; if(cur&&!cur.done&&cur.exp>=G.day)return; G.ivFollowQ=Q.filter(x=>x!==due); ivRequest('follow',due.nx?{prev:due.prev,nx:1}:{prev:due.prev}); } /* 12-08: follow-ups of situation interviews stay situation (nx) interviews */

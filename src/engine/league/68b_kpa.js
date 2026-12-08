@@ -39,7 +39,7 @@ function kpaMigrate(){ const S=typeof G!=='undefined'&&G&&G.kpa; if(!S||typeof S
   if(!S.fund||typeof S.fund!=='object')S.fund={bal:3000,hist:[]}; if(!Array.isArray(S.fund.hist))S.fund.hist=[];
   if(!Array.isArray(S.agenda))S.agenda=[]; S.v=1; }
 /* --- people --- */
-function kpaCareer(p){ let g=0, war=0; const tids=new Set(); for(const h of p.hist||[]){ if(h.y2||h.lvl!=='1군')continue; g+=h.g||0; if(h.t!=null)tids.add(h.t); try{ war+=warOf(h,p)||0; }catch(e){} } return {g,war,tids}; }
+function kpaCareer(p){ let g=0, war=0; const tids=new Set(); for(const h of p.hist||[]){ if(h.src==='import'||h.y2||h.lvl!=='1군')continue; g+=h.g||0; if(h.t!=null)tids.add(h.t); try{ war+=warOf(h,p)||0; }catch(e){} } return {g,war,tids}; }
 function kpaStature(p){ if(!p)return 0; const c=kpaCareer(p); return Math.round((ovr(p)*.6+Math.min(p.svc||0,16)*1.5+clamp(c.war,0,60)*.35+Math.min(c.g,1800)/120)*10)/10; }
 const kpaElig=p=>!!p&&p.retY==null&&!p.foreign;
 const kpaActive=p=>!!p&&p.retY==null&&p.team!=null&&!p.foreign&&!p.ys&&!(typeof milServing==='function'&&milServing(p));

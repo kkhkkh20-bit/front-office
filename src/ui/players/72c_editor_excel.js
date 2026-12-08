@@ -3,7 +3,7 @@ let exlLoader;
 function exlLoad(){
   if(!exlLoader)exlLoader=new Promise(resolve=>{
     const script=document.createElement('script');
-    script.src='./assets/vendor/frontoffice-xlsx-v1.js';
+    script.src='./assets/vendor/frontoffice-xlsx-v2.js';
     const done=()=>resolve(globalThis.fflate?globalThis.FrontOfficeXlsx||null:null);
     script.onload=done;
     script.onerror=done;
@@ -65,11 +65,11 @@ function exlView(S){
     <button class="btn" data-a="exlExport" data-v="template">빈 양식 받기</button>
     ${G.excelUndo?`<button class="btn" data-a="exlUndo">되돌리기</button>`:''}
   </div>
-  <div class="small muted">엑셀 또는 선수 CSV를 불러오면 변경 내용과 연봉 합계를 먼저 확인할 수 있습니다. 적용한 뒤 경기 진행이나 추가 편집 전까지 되돌릴 수 있습니다.</div>
+  <div class="small muted">엑셀 또는 선수 CSV를 불러오면 변경 내용과 연봉 합계를 먼저 확인할 수 있습니다. id를 비운 행은 새 선수로 등록하고, 삭제 열에 Y를 넣은 선수는 방출합니다. 시작 전 올해·통산 기록은 엑셀 양식의 기록 시트에 입력하세요. 적용한 뒤 경기 진행이나 추가 편집 전까지 되돌릴 수 있습니다.</div>
   <label class="exl-file">엑셀 불러오기 <input type="file" data-exl-file accept=".xlsx,.csv" aria-label="엑셀 불러오기"></label>
   ${p?`<div class="exl-preview">
     <h3 class="edr-h">적용 미리보기</h3>
-    <p>변경 ${p.rows.filter(r=>r.changes.length).length}행 · 건너뛴 오류 ${p.errors.length}행</p>
+    <p>변경 ${p.rows.filter(r=>r.changes.length).length}행${p.rows.some(r=>r.isNew)?` (신규 등록 ${p.rows.filter(r=>r.isNew).length}명)`:''} · 건너뛴 오류 ${p.errors.length}행</p>
     <div class="row edr-foot">
       <button class="btn primary" data-a="exlApply"${p.delta.length?'':' disabled'}>적용</button>
       <button class="btn" data-a="exlCancel">취소</button>
@@ -148,7 +148,7 @@ if(typeof document!=='undefined')document.addEventListener('change',async e=>{
       sheets=codec.read(new Uint8Array(await file.arrayBuffer()));
     }else throw Error('.xlsx 또는 .csv 파일을 골라 주세요.');
     if(!current())return;
-    if(!Object.hasOwn(sheets,'선수')&&!Object.hasOwn(sheets,'구단'))throw Error('선수 또는 구단 시트가 필요합니다.');
+    if(!['선수','구단','기록','스태프'].some(name=>Object.hasOwn(sheets,name)))throw Error('선수, 구단, 기록, 스태프 시트 중 하나가 필요합니다.');
     const p=exlPreview(sheets);
     if(p.err)throw Error(p.err);
     S.exlPreview=p;

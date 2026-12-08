@@ -8,14 +8,14 @@ function ladderWorldJson(pool){ const key=pool.season+':'+LADDER_POOL_V; if(LADD
   let json;
   withRng(rngHash('ladderWorld1125',key),()=>ladderSwap(null,()=>{ buildWorld({lite:true});
     G.user=G.teams.length-1; G.year=2026; G.cal=G.cal||buildCalendar(2026); G.day=G.cal.open+10; G.entryY=null; G.coach=null; G.stops=[]; G.mail=[]; G.log=[];
-    for(const p of Object.values(G.players))if(p.team!=null)delete G.players[p.id]; for(const t of G.teams)G.mgr[t.id]=null; /* 원래 선수는 모두 뺀다: 리그 팩은 구단 자리 10개를 쓴다 */
+    for(const p of Object.values(G.players))if(p.team!=null)delete G.players[p.id]; apDirty(); for(const t of G.teams)G.mgr[t.id]=null; /* 원래 선수는 모두 뺀다: 리그 팩은 구단 자리 10개를 쓴다 */
     try{ const t0=team(0); stadOf(0); t0.stad.dim=JSON.parse(JSON.stringify(stadDim(0))); for(const t of G.teams){ if(t.id===0)continue; t.stad=JSON.parse(JSON.stringify(t0.stad)); for(const k of ['pop','fac','trust','rel','market'])t[k]=t0[k]; } }catch(e){} /* 모든 자리 구장 규격·인기를 같게: 홈 구장 운이 없게 */
     json=JSON.stringify(G); })); /* 11-25 감독 모드: 기준 세계를 고정 씨앗으로 만든다. 예전에는 처음 부른 순간의 난수(첫 연전이면 그 연전 씨앗)로 만들어 같은 씨앗·같은 덱이라도 기기·세션마다 결과가 달랐고, 직접 운영 경기를 다시 열면(재실행) 경기가 바뀌었다 */
   LADDER_WORLD={key,json}; return json; }
 /* 구단 하나를 세계의 tid 자리에 넣고, 경기용 명단 묶음을 돌려준다 */
 function ladderInstall(tid,snap,pool){ const off=tid*LADDER_B_OFF; /* 자리마다 id를 띄워 같은 풀 선수를 여러 구단이 골라도 겹치지 않게 */ const P=new Map(pool.players.map(p=>[p.id,p]));
   const get=id=>G.players[id+off];
-  for(const id of snap.roster){ const q=JSON.parse(JSON.stringify(P.get(id))); q.id=id+off; q.team=tid; q.fat=0; q.injOut=0; q.mor=60; delete q.lastApp; delete q.lastStart; delete q.prevApp; G.players[q.id]=q; }
+  for(const id of snap.roster){ const q=JSON.parse(JSON.stringify(P.get(id))); q.id=id+off; q.team=tid; q.fat=0; q.injOut=0; q.mor=60; delete q.lastApp; delete q.lastStart; delete q.prevApp; G.players[q.id]=q; apDirty(); }
   const m=pool.mgrs.find(x=>x.id===snap.mgr); G.mgr[tid]=Object.assign(JSON.parse(JSON.stringify(m)),{interim:false});
   const T=team(tid); T.city=''; T.nick=snap.name; T.lname=snap.name;
   const lineup=snap.lineup.map(([id,pos])=>[get(id),pos]);

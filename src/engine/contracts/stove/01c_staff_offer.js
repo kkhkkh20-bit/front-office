@@ -15,7 +15,7 @@ const STF_APT_AGE=33, STF_AI_P=.06, STF_AI_TEN=8;
 const STF_K={coach:'코치',scout:'스카우트',front:'프런트'};
 const stfOn=()=>!(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD>0);
 /* 1군 seasons with the club (same 100 PA / 120 outs line as teamTenure); service before records began counts for a one-club player (as obCareer) */
-function stfTen(p,tid){ tid=tid??p.team; const H=(p.hist||[]).filter(h=>h&&h.lvl==='1군'&&!h.y2); let n=new Set(H.filter(h=>h.t===tid&&((h.pa||0)>=100||(h.outs||0)>=120)).map(h=>h.y)).size;
+function stfTen(p,tid){ tid=tid??p.team; const H=(p.hist||[]).filter(h=>h&&h.src!=='import'&&h.lvl==='1군'&&!h.y2); let n=new Set(H.filter(h=>h.t===tid&&((h.pa||0)>=100||(h.outs||0)>=120)).map(h=>h.y)).size;
   if(p.team===tid&&!G.fd&&H.every(h=>h.t===tid))n+=Math.max(0,(p.svc||0)-new Set(H.map(h=>h.y)).size); return n; }
 function stfFranchise(p,tid){ tid=tid??p.team; return !!(p.fr&&p.fr.tid===tid)||stfTen(p,tid)>=STF_AI_TEN; }
 /* coach roles by playing profile: pitchers (선발 → 투수코치 first, 불펜 → 불펜코치 first), catchers, other fielders (타격·수비·주루) */

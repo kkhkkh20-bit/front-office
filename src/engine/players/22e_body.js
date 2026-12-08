@@ -14,7 +14,7 @@ function bodyZ(p){ const r=p.r||{}, v=k=>r[k]??50;
   if(p.isP)return clamp(.8*hn('bmi',p.id)+(v('stf')-v('ctl'))/40+(v('stf')-50)/40,-2.2,2.6);
   return clamp(.8*(v('pow')-v('spd')-1)/11+.3*(BODY_POS[p.pos]||0)+.45*hn('bmi',p.id),-2.3,2.8); }
 function bodyBmi(p){ const age=clamp(((p.age||27)-26)*.07,-.4,.6); return p.isP?25.3+1.8*bodyZ(p)+age:25.6+2.1*bodyZ(p)+age+(p.foreign==='용병'?.4:0); }
-function bodyOf(p){ const ht=bodyHt(p), m=(ht/100)**2; const wt=p.wt>0&&(p.prospect||!p.r)?p.wt:Math.round(clamp(bodyBmi(p)*m,p.isP?68:65,p.isP?122:120)); return {ht,wt,bmi:wt/m}; }
+function bodyOf(p){ const ht=bodyHt(p), m=(ht/100)**2; const wt=p.wtE>0?p.wtE:p.wt>0&&(p.prospect||!p.r)?p.wt:Math.round(clamp(bodyBmi(p)*m,p.isP?68:65,p.isP?122:120)); return {ht,wt,bmi:wt/m}; }
 const bodyTxt=p=>{ const b=bodyOf(p); return b.ht+'cm '+b.wt+'kg'; };
 /* portraits: drawn face fatness (faces.js 0..1) and photo width factor, both bucketed so face caches stay small */
 function bodyFat(p){ if(!p||p.persona||p.id==null||(!p.r&&!(p.wt>0)))return null; const b=bodyOf(p); return Math.round(clamp((b.bmi-21.5)/9.5,0,1)*9)/10; }

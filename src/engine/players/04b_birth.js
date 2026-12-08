@@ -16,10 +16,10 @@ function bdSet(p){ if(!p||p.bd!=null||p.id==null)return; const y=bdYear(p); if(y
 function bdSetW(e){ if(!e||e.bd!=null||e.i==null||e.a==null)return; e.bd=bdPick('w'+e.i,G.year-e.a); } /* 해외 주목 선수(G.wps) */
 function bdMigrate(){ if(!G)return; for(const p of Object.values(G.players||{}))bdSet(p); for(const e of (G.wps&&G.wps.L)||[])bdSetW(e); }
 /* 생년월일 {y,m,d}. x: 선수·해외 주목 선수(e.a)·사람(코치·감독·단장, 저장 없이 번호로) */
-function bdOf(x){ if(!x)return null; const age=x.age??x.a; if(age==null||!Number.isFinite(+age))return null; const y=G.year-age;
+function bdOf(x,year){ if(!x)return null; const age=x.age??x.a; if(age==null||!Number.isFinite(+age))return null; const y=(year??G.year)-age;
   let bd=x.bd; if(bd==null){ const key=x.i!=null&&x.a!=null?'w'+x.i:(x.id??x.name); if(key==null)return null; bd=bdPick(key,y); }
   let m=Math.floor(bd/100), d=bd%100; if(m===2&&d===29&&!bdLeap(y))d=28; /* 나이가 멈춰 있던 후보는 해가 바뀌어 윤년이 아닐 수 있다 */ return {y,m,d}; }
-function bdText(x){ const b=bdOf(x); return b?`${b.y}.${String(b.m).padStart(2,'0')}.${String(b.d).padStart(2,'0')}`:''; }
+function bdText(x,year){ const b=bdOf(x,year); return b?`${b.y}.${String(b.m).padStart(2,'0')}.${String(b.d).padStart(2,'0')}`:''; }
 /* 만 나이: 게임 날짜 기준으로 생일이 지났으면 (해 − 태어난 해), 아니면 하나 적게 */
 function manAge(x,day){ const b=bdOf(x); if(!b)return null; const t=dobj(day??G.day); return t.y-b.y-((t.m<b.m||(t.m===b.m&&t.d<b.d))?1:0); }
 /* 그날이 생일인가(2월 29일생은 평년에 2월 28일) */
