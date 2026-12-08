@@ -17588,6 +17588,10 @@ T('[12-08e 구단 회의] 결산·영입·드래프트 일정과 선택 반영',
   teamMeetingSigning('foreign',matching,tid); teamMeetingMarketFinish(F);
   ok(F.fulfilled&&G.mgr[tid].rel===58,'희망을 충족하면 감점 없음');
 });
+T('[12-08p] 지명 당시 평가가 없는 우리 신인은 첫 스프링캠프가 끝나면 코치진이 오차 큰 잠재력을 매긴다(카페 네이마르는네마리)',()=>{ fresh(); const p=domestic(G.user).find(q=>!q.isP&&!q.foreign&&q.age<=24); ok(p,'젊은 야수'); G.startY=G.year-3; p.acq={k:'draft',tid:G.user,y:G.year-1,d:G.day}; p.draft={tid:G.user,y:G.year-1}; delete p.dEst; p.hist=[]; p.prospect=false;
+  G.camp={done:false}; const a=scoutReport(p); ok(a.ofp==null,'캠프 전에는 미확인: '+a.ofp);
+  const r0=__rngState(); G.camp.done=true; const b=scoutReport(p), b2=scoutReport(p); ok(b.ofp!=null&&b.ofp>=Math.round(ovr(p)),'캠프 뒤 코치진 추정: '+b.ofp); ok(b.ofp===b2.ofp,'같은 값으로 고정'); ok(/스프링캠프/.test(b.who),'평가자 표시 '+b.who); ok(__rngState()===r0,'주 난수 불변');
+  p.team=otherT(); ok(ownCampEval(p,{y:G.year-1})===null,'다른 구단 선수는 해당 없음'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

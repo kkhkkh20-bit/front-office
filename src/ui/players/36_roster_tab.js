@@ -70,7 +70,7 @@ function rosterView(){
   const tid=UI.rosterTeam??G.user; const own=tid===G.user; const t=team(tid);
   if(!own){ const {it}=rosterTabs(), bar=fmOn()?'':it.bar; if(it.cur==='home')return bar+clubFm(tid); if(it.cur==='staff')return bar+`<section class="ws-own club-profile-staff-view">${clubProfileStaff(tid)}</section>`; /* owner 11-27: our 구단 정보 page and the staff lists, read-only */ /* owner 11-27: other clubs use our roster tabs (개요 · 선수 명단 · 전력 구성), read-only */
     const S=publicRosterState(tid), want=it.cur==='depth'?'depth':'list'; if(S.mode!==want)UI.publicRosters={...(UI.publicRosters||{}),[tid]:{...S,mode:want}}; return bar+publicDomesticRoster(tid); }
-  if(own&&(UI.trimOn||trimNeed()&&!UI.trimHidden))return trimCard(); /* 정리는 단일 작업 패널: 일반 선수 명단·탭이 후보 공간을 나눠 갖지 않는다. */
+  if(own&&(UI.trimOn||trimNeed()&&!UI.trimHidden)){ if((UI.it||{}).roster==='mil'&&!G.unemp)return `<div class="row" style="margin-bottom:8px"><button class="btn small" data-a="go" data-v="roster:list">‹ 로스터 정리로</button></div>`+milView(); return trimCard(); } /* cafe 12-08 (첼시챔스우승하자): 병역 관리 stays reachable during the March trim; enlisting frees roster spots */ /* 정리는 단일 작업 패널: 일반 선수 명단·탭이 후보 공간을 나눠 갖지 않는다. */
   const d=depth(tid);
   const vis0=p=>tid===G.user||!scoutReport(p).unseen||publicP(p);
   const {it}=rosterTabs(); const rv=UI.rlayout||(UI.rview==='card'?'card':'table'); const fm=fmOn(); const bar=fm?'':it.bar; const seg=UI.seg==='pit'?'pit':'bat'; /* PC: 하위 탭은 위 두 번째 줄(rosterSubRow)에 있다 */
