@@ -17140,6 +17140,23 @@ T('[12-08 순위 무작위] 기존 선수와 시장 규모를 주 난수 없이 
   ok(JSON.stringify(G)===shuffled,'같은 시드로 다른 결과');
   G=JSON.parse(shuffled); ok(G.newGameShuffled&&G.teams.every(t=>playersOf(t.id).length),'저장 선수단 손실');
 });
+T('[12-08 포스팅 빈도] 전성기 주축 선수만 자동 요청하며 우리 구단은 거절할 수 있다',()=>{
+  fresh(); G.day=KD(11,6); G.rolled=G.year;
+  const p=domestic(G.user).find(q=>!q.foreign&&!q.prospect);
+  delete p.lastFA; delete p.faN;
+  Object.assign(p,{age:28,svc:6,faC:false,yrs:1,mlb:100,mil:{done:true}});
+  setOvr(p,68);
+  ok(!postReady(p),'연차 미달');
+  p.svc=7; p.age=33; ok(!postReady(p),'전성기 범위');
+  p.age=28; setOvr(p,58); postingSeason();
+  ok(!(G.evs||[]).some(e=>e.k==='post'&&e.data.pid===p.id),'보통 주전의 자동 요청');
+  setOvr(p,68); ok(postReady(p),'정상급 선수 자격');
+  postingSeason();
+  const event=G.evs.find(e=>e.k==='post'&&!e.done&&e.data.pid===p.id);
+  ok(event&&!EVH.post.can(event,2),'구단의 거절권');
+  EVH.post.pick(event,2);
+  ok(!postApplied(p)&&p.team===G.user,'동의 없이 이적');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
