@@ -327,16 +327,18 @@ function settlementCore(){
   for(const tr of G.trades.filter(x=>x.y===y-1&&!x.re)){ try{ if(tradeReeval(tr,y))tradeReevalNews(tr); }catch(e){} } /* 1년 뒤 트레이드 재평가(카페 11-28) */
   const lines=[]; for(const p of Object.values(G.players)){ const h=seasonTotal(p,y,'1군'); if(h)lines.push({p,h}); }
   for(const id in (G.arch||{})){ if(G.players[id])continue; const a=G.arch[id]; try{ const h=a&&archSeason(a,y); if(h&&(h.pa||h.outs))lines.push({p:{id:+id,name:a.name,isP:a.isP,pos:a.pos,arch:a,r:a.r||{}},h}); }catch(e){} } /* 시즌 중 리그를 떠난 선수도 결산 1위에(공식 타이틀과 같게, 검수 11-08) */
+  if(!WORLD_BUILD)for(const {p,h} of awTwSides(y).values())lines.push({p,h});
+  const war=x=>!WORLD_BUILD&&twOther(twReal(x.p))?playerSeasonWar(x.p,y):warOf(x.h,x.p);
   const bats=lines.filter(x=>!x.p.isP), pits=lines.filter(x=>x.p.isP);
   const top=(arr,f,flt,asc)=>arr.filter(flt).sort((a,b)=>asc?f(a)-f(b):f(b)-f(a))[0];
   const leaders=[
-    ['타자 WAR',top(bats,x=>warOf(x.h,x.p),()=>true),x=>warOf(x.h,x.p).toFixed(1)],
+    ['타자 WAR',top(bats,war,()=>true),x=>war(x).toFixed(1)],
     ['OPS',top(bats,x=>bRate(x.h).ops,x=>qualPA(x.p,x.h,y)),x=>fmt3(bRate(x.h).ops)],
     ['타율',top(bats,x=>bRate(x.h).avg,x=>qualPA(x.p,x.h,y)),x=>fmt3(bRate(x.h).avg)],
     ['홈런',top(bats,x=>x.h.hr,()=>true),x=>x.h.hr+'개'],
     ['타점',top(bats,x=>x.h.rbi,()=>true),x=>x.h.rbi+'개'],
     ['도루',top(bats,x=>x.h.sb,()=>true),x=>x.h.sb+'개'],
-    ['투수 WAR',top(pits,x=>warOf(x.h,x.p),()=>true),x=>warOf(x.h,x.p).toFixed(1)],
+    ['투수 WAR',top(pits,war,()=>true),x=>war(x).toFixed(1)],
     ['평균자책점',top(pits,x=>pRate(x.h).era,x=>qualIP(x.p,x.h,y),true),x=>pRate(x.h).era.toFixed(2)],
     ['다승',top(pits,x=>x.h.w,()=>true),x=>x.h.w+'승'],
     ['탈삼진',top(pits,x=>x.h.so,()=>true),x=>x.h.so+'개'],

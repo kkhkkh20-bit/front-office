@@ -17429,6 +17429,62 @@ T('[12-08 인터뷰 다양화] (owner 12-08 · fmkorea) 질문 칸마다 4~6개 
   G.iv=null; G.ivSit=null; ivSitDaily(); const n2=G.iv; if(n2&&n2.nx){ let gx=0; while(!n2.done&&gx++<9)ivAnswer(0); G.iv.day=G.day; ivRequest('trade',{}); ok(G.iv.k==='trade','[12-08 인터뷰 다양화] 끝난 상황 인터뷰가 정규 인터뷰 쿨다운을 만듦'); }
   const s=__src1122('src/engine/media/52b_iv_variety.js'); ok(!/[^.\\w]R\\(\\)/.test(s.replace(/function ivR\\([^\\n]*/,'')),'[12-08 인터뷰 다양화] 주 난수 R() 호출');
   ok(__src1122('src/engine/media/52_interviews.js').includes("rngHash('iv-nx','request'"),'[12-08 인터뷰 다양화] 상황 인터뷰 요청을 withRng로 감싸지 않음'); });
+T('[12-08c defense] defensive adjustments use defensive evidence',()=>{ const {U,m}=gpSetup(); m.rel=0; m.ego=100;
+  const D=gplDefault(U), pair=D.lnR.filter(x=>x[1]==='LF'||x[1]==='RF');
+  ok(pair.length===2,'missing corner outfielders'); [pair[0][1],pair[1][1]]=[pair[1][1],pair[0][1]];
+  const odds=gpOdds(D,U); ok(odds.length===1&&odds[0].defense,'defensive adjustment treated as a batting change');
+  const res=gpSubmit(D,U); ok(res.lines.length===1&&res.lines[0].msg.includes('수비'),'missing defensive objection');
+  ok(G.gplan.review.join()==='lnR:def','weekly review includes an unrelated line');
+  for(const [id] of pair){ const p=G.players[id]; p.hist=[{...bz(),y:G.year,t:U,lvl:'1군',pa:400,ab:400}]; ok(mgrForm(U,p)<=-3.5,'cold batting fixture'); }
+  gpWeek(); ok(!(G.gplan.rev?.why||[]).some(x=>x.includes('타격 부진')),'weekly defense objection cited batting slump'); });
+T('[12-08c relief] rested and recently used low-stamina arms in early exits',()=>{ const {U,ai}=gpSetup();
+  const day=G.day, sample={r:{sta:32},fat:0,ld:[]}; const freshCap=relPitchLimit(sample,day,true,50);
+  sample.ld=[[day-1,35],[day-2,20]];
+  ok(relPitchLimit(sample,day,true,50)<freshCap,'recent pitches did not lower the limit');
+  const early=new Set();
+  for(let i=0;i<32;i++){
+    const tid=i%2?U:ai;
+    for(const p of playersOf(tid)){ if(!p.isP)continue; p.fat=0; p.lastApp=null; p.ld=[]; p.r.sta=32; }
+    for(const p of depth(tid).sp){ p.r.sta=1; p.r.ctl=1; }
+    __seed(12080+i); const g=simGame(day,tid,tid===U?ai:U,false), s=g.S.h;
+    if(s.box.get(s.pitchers[0]).outs>6)continue;
+    early.add(tid);
+    for(const id of s.pitchers.slice(1)){
+      const p=G.players[id], x=s.box.get(id), em=(s.armEmergency||[]).find(a=>a.id===id);
+      if(p.r.sta<40)ok((em?em.startPc:x.pc)<=60,'low stamina arm exceeded 60 pitches with alternatives');
+    }
+  }
+  ok(early.has(U)&&early.has(ai),'missing early starter exit on one side'); });
+T('[12-08c trades] equivalent bullpen swaps require a disclosed salary dump',()=>{ const {U,ai}=gpSetup(), A=team(ai), B=team(U);
+  const a=depth(ai).pen[0], b={...a,id:-1,team:U,r:{...a.r},sal:a.sal};
+  ok(aiTradeReason(A,B,[a],[b])===null,'equivalent relievers passed');
+  A.cash=-10000; const hi={...a,sal:1500}, lo={...b,sal:500};
+  ok(aiTradeReason(A,B,[hi],[lo])?.includes('연봉'),'salary dump was not disclosed');
+  ok(aiTradeReason(A,B,[lo],[hi])===null,'costlier equivalent reliever passed'); });
+T('[12-08c fa] sign-and-trade needs a fair return and willing player',()=>{ const {U,ai}=gpSetup();
+  const p=depth(ai).start.find(q=>q.pos==='CF')||depth(ai).start[0];
+  p.faFrom=ai; p.team=null; p.age=29; setOvr(p,63); p.ask={annual:1200,years:3}; p.faGrade='A'; p.faPrevSal=800;
+  G.fa={pool:[p.id],ai:{},neg:{},offers:{},open:true,openDay:G.day-30};
+  const k=sntUserTerms(p);
+  ok(sntHomeWhy(p,{...k,ret:0}).includes('현금'),'home accepted zero return');
+  G.fa.neg[p.id]={mood:10}; ok(sntPlayerWhy(p,k).includes('협상'),'player with bad mood accepted');
+  ok(!sntExec(p,k)&&p.team==null,'refused transaction changed team');
+  const buyer=G.teams.find(t=>t.id!==U&&t.id!==ai); buyer.cash=20000; buyer.plan={k:'next'};
+  p.ask={annual:200,years:2}; p.faPrevSal=400;
+  const it=faInterest(buyer,p), noComp=faInterest(buyer,p,true);
+  ok(it>0&&it<noComp,'A compensation should reduce, not erase interest: '+it+' / '+noComp); });
+T('[12-08c two-way] total WAR and manual DH use both sides with rest eligibility',()=>{ const {U,ai}=gpSetup();
+  const p=depth(U).pen[0], b=depth(U).start.find(q=>q.pos==='DH')||depth(U).start[0];
+  p.tw={m:'two',r:{...b.r},pot:65,pos:'DH',hist:[{...bz(),y:G.year,lvl:'1군',t:U,pos:'DH',pa:120,ab:100,h:39,hr:10,bb:20}]}; twReg(p);
+  p.hist.push({...pz(),y:G.year,lvl:'1군',t:U,pos:'P',outs:100,er:12,bb:9,so:52});
+  const a=seasonTotal(p,G.year,'1군'), o=twOtherSeason(p,G.year);
+  ok(o&&playerSeasonWar(p,G.year)===warOf(a,p)+o.w,'batting WAR missing from total');
+  p.fat=0; p.lastApp=null; p.lastStart=null; p.injOut=0; p.susp=0;
+  const D=gplDefault(U); for(const k of ['lnR','lnL'])D[k].find(x=>x[1]==='DH')[0]=p.id;
+  const r=gpSubmit(D,U); ok(r.res!=='err','manual DH rejected '+JSON.stringify(r.err));
+  const g=simGame(G.day,U,ai,false), s=g.S.h;
+  ok(s.start.some(x=>x.id===p.id&&x.pos==='DH')&&!s.pitchers.includes(p.id),'manual DH not used or also pitched');
+  ok(!twDHReady(p,p,G.day)&&!twDHReady({...p,lastStart:G.day-1},null,G.day),'starter rest not enforced'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
