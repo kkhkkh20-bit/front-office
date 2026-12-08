@@ -25,7 +25,7 @@ function plogRetire(p,path){ if(!p)return; plogName('pl:'+p.id,p.name); plogAdd(
 /* 한 사람의 이력 줄(오래된 순): 선수 시즌(구단별로 묶음)·이적·은퇴·지도자/프런트 */
 function personTimeline(key){ const out=[]; const L=plogInit(); const A=L.p[key]||[];
   if(key&&key.startsWith('pl:')){ const id=+key.slice(3), p=G.players[id]||(G.arch&&G.arch[id]?archP(G.arch[id]):null);
-    if(p){ const rows=(p.hist||[]).filter(h=>h.lvl==='1군'&&!h.y2).sort((a,b)=>a.y-b.y); let cur=null; for(const h of rows){ if(cur&&cur.tid===h.t&&h.y<=cur.y1+1){ cur.y1=h.y; cur.war+=warOf(h,p)||0; continue; } cur={y0:h.y,y1:h.y,tid:h.t,war:warOf(h,p)||0}; out.push({y:h.y,k:'play',ref:cur}); }
+    if(p){ const rows=(p.hist||[]).filter(h=>h.src!=='import'&&h.lvl==='1군'&&!h.y2).sort((a,b)=>a.y-b.y); let cur=null; for(const h of rows){ if(cur&&cur.tid===h.t&&h.y<=cur.y1+1){ cur.y1=h.y; cur.war+=warOf(h,p)||0; continue; } cur={y0:h.y,y1:h.y,tid:h.t,war:warOf(h,p)||0}; out.push({y:h.y,k:'play',ref:cur}); }
       for(const x of out)if(x.k==='play'){ const c=x.ref; x.t=`선수 · ${tshort(c.tid,c.y0)} ${c.y0===c.y1?c.y0:c.y0+'~'+c.y1} (1군 WAR ${c.war.toFixed(1)})`; }
       for(const a of (p.aw||[]).slice(-12))out.push({y:+String(a).slice(0,4)||null,k:'award',t:`수상 · ${a}`}); } }
   for(const e of A){ if(e.k==='move')out.push({y:e.y,k:'move',t:`${e.why||'이동'} · ${e.f!=null?tshort(e.f,e.y):'무소속'} → ${e.t!=null?tshort(e.t,e.y):'무소속'}`});

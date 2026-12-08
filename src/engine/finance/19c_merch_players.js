@@ -15,7 +15,7 @@ function plPopParts(p){ if(!p)return null; const pe=p.pers||{}, o=[], add=(k,v)=
   const a=p.age||27; v+=add('나이',a<=24?4:a<=30?2:a>=36?-3:0);
   const t=p.team; let home=false; try{ home=t!=null&&!p.foreign&&p.region&&p.region===teamScoutReg(t); }catch(e){} v+=add('연고 출신',home?6:0);
   const nt=(p.aw||[]).some(x=>/대표/.test(String(x)))||!!(G.nt&&Array.isArray(G.nt.ids)&&G.nt.ids.includes(p.id)); v+=add('국가대표',nt?7:0);
-  const yrs=t==null?0:new Set((p.hist||[]).filter(h=>h.t===t&&h.lvl==='1군').map(h=>h.y)).size; v+=add('프랜차이즈',yrs>=8?6:yrs>=5?3:0);
+  const yrs=t==null?0:new Set((p.hist||[]).filter(h=>h.src!=='import'&&h.t===t&&h.lvl==='1군').map(h=>h.y)).size; v+=add('프랜차이즈',yrs>=8?6:yrs>=5?3:0);
   const ft=(G.feats||[]).filter(x=>x.pid===p.id&&x.maj&&x.y>=G.year-1).length; v+=add('명장면',Math.min(9,ft*3));
   if(p.foreign)v+=add('외국인',-4);
   return {v:Math.round(clamp(v,5,99)),parts:o}; }

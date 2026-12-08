@@ -175,7 +175,7 @@ function statBasis(season=UI.rsea){ { const R=rseaRecent(season); if(R)return `$
 const RCOL_B=[['g','경기'],['pa','타석'],['avg','타율'],['obp','출루율'],['slg','장타율'],['ops','OPS'],['wrc','wRC+'],['hr','홈런'],['rbi','타점'],['sb','도루'],['bb','볼넷'],['so','삼진'],['bbk','볼삼비'],['war','WAR']];
 const RCOL_P=[['g','경기'],['gs','선발'],['ip','이닝'],['era','ERA'],['whip','WHIP'],['w','승'],['l','패'],['sv','세'],['hld','홀'],['so','탈삼진'],['bb','볼넷'],['k9','K/9'],['bb9','BB/9'],['war','WAR']];
 function rSeaY(season=UI.rsea){ return season==='prev'?statY()-1:statY(); }
-function carLine(p,lvl){ const hs=(p.hist||[]).filter(h=>h.lvl===lvl&&!h.y2); if(!hs.length)return null; const t=Object.assign({},hs[0]); for(const h of hs.slice(1))addTo(t,h); t.y=hs[hs.length-1].y; t.car=true; return t; }
+function carLine(p,lvl){ const hs=(p.hist||[]).filter(h=>h.src!=='import'&&h.lvl===lvl&&!h.y2); if(!hs.length)return null; const t=Object.assign({},hs[0]); for(const h of hs.slice(1))addTo(t,h); t.y=hs[hs.length-1].y; t.car=true; return t; }
 function rline(p,season=UI.rsea){ { const R=rseaRecent(season); if(R)return statY()===G.year?glLine(p,R[1]):null; } if(season==='car')return carLine(p,'1군')||carLine(p,'퓨처스'); const y=rSeaY(season); return seasonTotal(p,y,'1군')||seasonTotal(p,y,'퓨처스'); }
 function rstat(p,k,season=UI.rsea,readOnly=false){ const h=rline(p,season); if(!h)return null;
   if(h.recent&&['war','wrc','rbi','sb','gs','w','l','sv','hld','r','cs'].includes(k))return null; /* 경기별 기록에 없는 값 */

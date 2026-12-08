@@ -17588,6 +17588,65 @@ T('[12-08e 구단 회의] 결산·영입·드래프트 일정과 선택 반영',
   teamMeetingSigning('foreign',matching,tid); teamMeetingMarketFinish(F);
   ok(F.fulfilled&&G.mgr[tid].rel===58,'희망을 충족하면 감점 없음');
 });
+T('[12-08s 엑셀] 올해·통산, 시상·리그 집계 분리, 재적용과 되돌리기',()=>{
+  fresh();
+  const b=Object.values(G.players).find(p=>p.team!=null&&!p.isP);
+  const q=Object.values(G.players).find(p=>p.team!=null&&p.isP);
+  b.name='하별솔'; q.name='온새결';
+  const y=G.startY-1, base=structuredClone(b.hist), rng=__rngCalls();
+  const league=JSON.stringify(y1Rows(y)), season=JSON.stringify(seasonTotal(b,y,'1군'));
+  const before=JSON.stringify(G), hit=careerOf(b).h;
+  const batter={name:b.name,team:tfull(b.team),birth:exlBirth(b),role:'타자'};
+  const pitcher={id:q.id,role:'투수'};
+  const data=[
+    {...batter,kind:'올해',g:90,pa:400,ab:360,h:120,hr:25,bb:40},
+    {...batter,kind:'통산',g:330,pa:1300,ab:1200,h:380,hr:62,bb:100},
+    {...pitcher,kind:'올해',g:27,outs:152.1},
+    {...pitcher,kind:'통산',g:56,outs:303.2}
+  ];
+  const book=()=>({'기록':[exlHead(EXL_STAT_INPUT),...data.map(v=>exlRow(EXL_STAT_INPUT,v))]});
+  const p=exlPreview(book());
+  ok(!p.errors.length&&exlApply(p).n===2,'가져오기 '+p.errors);
+  const rows=b.hist.filter(h=>h.src==='import');
+  ok(rows.length===2&&rows[1].y===y&&rows[1].t===b.team&&rows[0].y2===y-1&&rows[0].h===260,'올해와 이전 합계');
+  ok(careerOf(b,true).h===hit+380&&careerOf(b).h===hit,'선수 표시용 통산과 리그 통산');
+  ok(q.hist[0].outs+q.hist[1].outs===911&&q.hist[1].outs===457,'이닝을 아웃으로 계산');
+  ok(JSON.stringify(seasonTotal(b,y,'1군'))===season&&JSON.stringify(y1Rows(y))===league,'시상·시즌 순위 원본 및 리그 기준 그대로');
+  const rookie={...b,id:-1,foreign:null,ovsExp:false,draft:{y},hist:rows,tw:null};
+  ok(awRookieOK({p:rookie,h:{pa:100}},y+1,false),'가져온 타석은 신인왕 자격에 반영하지 않음');
+  ok(rows.every(h=>warOf(h,b)===0)&&!isEdited(),'WAR 및 편집 자격 그대로');
+  const simulated=structuredClone(b); delete simulated.cum; cumInit(simulated);
+  ok(simulated.cum.h===hit,'대기록 연표 누계는 시뮬레이션 기록만');
+  ok(!exlPreview(book()).delta.length,'재적용할 변경 없음');
+  data[1].h=420;
+  ok(exlApply(exlPreview(book())).n===1&&careerOf(b,true).h===hit+420,'기존 기록 교체');
+  ok(!exlUndo().err&&careerOf(b,true).h===hit+380,'교체 취소');
+  ok(JSON.stringify(b.hist.filter(h=>h.src!=='import'))===JSON.stringify(base),'시뮬레이션 행 보존');
+  data[1].h=119;
+  const bad=exlPreview(book());
+  ok(!bad.delta.length&&bad.errors.some(e=>e.includes('3행')&&e.includes('안타')),'통산이 올해보다 작은 행 오류');
+  G=JSON.parse(before);
+  ok(exlApply(exlPreview({'기록':book()['기록'].slice(0,2)})).n===1&&!exlUndo().err&&JSON.stringify(G)===before,'최초 적용 취소');
+  ok(__rngCalls()===rng,'주 난수 불변');
+});
+T('[12-08s 엑셀] 가상 양식, 옛 기록, 저장 첫해와 어려움 제한',()=>{
+  fresh();
+  const sample=exlWorkbook(true);
+  ok(sample['기록'].length===5&&sample['선수'].length===3,'타자와 투수 가상 예시');
+  const old=exlPreview({'기록':[EXL_STAT,['온새결','은하 여우',2025,'1군','투수',10]]});
+  ok(!old.errors.length&&!old.delta.length&&old.notes.length===1,'옛 기록은 확인용');
+  const p=Object.values(G.players).find(p=>p.team!=null&&!p.isP);
+  const year=G.startY??G.year;
+  G.year+=5;
+  const rows=[exlHead(EXL_STAT_INPUT),exlRow(EXL_STAT_INPUT,{id:p.id,kind:'올해',role:'타자',g:1,pa:1})];
+  const rng=__rngCalls(), input=structuredClone(G);
+  ok(exlApplyStats(input,rows).rows.length===1&&input.players[p.id].hist[0].y===year-1,'지난 저장의 시작 연도 기준');
+  const archived=input.players[p.id];
+  archPlayer(archived);
+  ok(archP(G.arch[p.id]).hist.some(h=>h.src==='import')&&!G.arch[p.id].rows.some(h=>h.src==='import'),'보관 카드에 유지하고 시즌 집계에서 제외');
+  G.cfg={...G.cfg,hard:true};
+  ok(exlPreview({'기록':rows}).err&&exlApplyStats(G,rows).err&&__rngCalls()===rng,'어려움 차단 및 난수 보존');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

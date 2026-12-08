@@ -114,7 +114,7 @@ const MILE=Object.fromEntries(MILE_W.map(([k,l,goals])=>[k,goals])); /* 예고�
 const MILEK=Object.fromEntries(MILE_W.map(([k,l])=>[k,l]));
 /* review 12-06t: each key counts the rows of its own side. A two-way player's pitching and batting calls (twView) share p.cum/p.sct, so a key is read from the side that owns it
    (twSideHist), and a two-way cache that started at 0 for the other side (old saves, or the other role played first) is raised to that side's recorded total. */
-function cumInit(p){ const initFlags=!p.cum||!p.fl,one=(p.hist||[]).filter(h=>h.lvl==='1군'),c=p.cum=p.cum||{},tw=!!twOther(p),sideSum=(isP,k)=>(twSideHist(p,isP)||[]).reduce((s,h)=>s+(h.lvl==='1군'?h[k]||0:0),0);
+function cumInit(p){ const initFlags=!p.cum||!p.fl,one=(p.hist||[]).filter(h=>h.src!=='import'&&h.lvl==='1군'),c=p.cum=p.cum||{},tw=!!twOther(p),sideSum=(isP,k)=>(twSideHist(p,isP)||[]).reduce((s,h)=>s+(h.src!=='import'&&h.lvl==='1군'?h[k]||0:0),0);
   for(const [k,l,goals,near,isP] of MILE_W){ if(c[k]==null)c[k]=tw?sideSum(isP,k):!!p.isP===isP?one.reduce((s,h)=>s+(h[k]||0),0):0; else if(tw){ const v=sideSum(isP,k); if(c[k]<v)c[k]=v; } }p.fl=p.fl||{};if(initFlags){if(one.length)p.fl.deb=1;if(c.hr)p.fl.hr1=1;if(c.w)p.fl.w1=1;if(c.sv)p.fl.sv1=1;} }
 function storySeasonCounter(p,repair=false){const h=seasonTotal(p,G.year,'1군')||{},S=p.sct=p.sct?.y===G.year?p.sct:{y:G.year},tw=!!twOther(p),hs={};const side=isP=>{ if(!tw)return h; if(hs[isP])return hs[isP]; const H=twSideHist(p,isP); return hs[isP]=H?seasonTotal({hist:H},G.year,'1군')||{}:h; };
   for(const k of ['h','hr','w','sv'])if(repair||!Number.isFinite(S[k]))S[k]=Math.max(0,side(k==='w'||k==='sv')[k]||0);return S;} /* two-way: h/hr from the batting side, w/sv from the pitching side (review 12-06t) */

@@ -94,7 +94,7 @@ function injuryTab(p){ const S=injSummary(p), md=(()=>{ try{ return medReport(p)
 const AWC=[['mvp','MVP',l=>/(^|\s)MVP/.test(l)],['roy','신인왕',l=>l.includes('신인')],['gg','골든글러브',l=>l.includes('골든글러브')],['ring','우승 반지',l=>l.includes('우승 반지')],['title','개인 타이틀',l=>TITLES.some(t=>l===t[0])],['as','올스타',l=>l.includes('올스타')],['nt','국가대표',l=>/WBC|올림픽|아시안게임|프리미어12/.test(l)]];
 const awCat=l=>(AWC.find(c=>c[2](l))||['etc'])[0];
 /* 우승 반지: 그해 한국시리즈 우승 구단에서 1군 기록이 있으면(저장 없이 계산) */
-function ringYears(p){ return (G.history||[]).filter(h=>h.champ!=null&&(p.hist||[]).some(r=>r.y===h.y&&r.lvl==='1군'&&r.t===h.champ)).map(h=>({y:h.y,t:h.champ})); }
+function ringYears(p){ return (G.history||[]).filter(h=>h.champ!=null&&(p.hist||[]).some(r=>r.src!=='import'&&r.y===h.y&&r.lvl==='1군'&&r.t===h.champ)).map(h=>({y:h.y,t:h.champ})); }
 function careerHub(p){
   const aw=(p.aw||[]).map(l=>({y:+String(l).slice(0,4),l:String(l).slice(5)})).filter(a=>a.y);
   const rings=ringYears(p); for(const r of rings)aw.push({y:r.y,l:`${tshort(r.t,r.y)} 우승 반지`,t:r.t});
@@ -107,11 +107,11 @@ function careerHub(p){
   const F=p.feats||(G.feats||[]).filter(x=>x.pid===p.id); const fe=F.filter(x=>x.k!=='mile'&&x.k!=='ovs'), mi=F.filter(x=>x.k==='mile');
   const fRow=x=>`<div class="ch-ft${FEATMAJ.has(x.k)?' maj':''}">${featIcon(x)}<div><b>${esc(FEATK[x.k]||'')}</b><span>${esc(x.txt)}${x.n?` · 리그 ${x.n}번째`:''}</span></div><i>${x.y}<br>${x.vs?esc(String(x.vs).split(' vs ')[0]):'시즌'}</i>${x.vs&&x.vs.includes(' vs ')?`<em>vs ${esc(x.vs.split(' vs ')[1])}</em>`:''}</div>`;
   const featBox=fe.length?`<div class="ch-fl">${fe.slice(0,24).map(fRow).join('')}</div>`:'<p class="small muted keep">아직 기록된 대기록이 없습니다.</p>';
-  const c=careerOf(p); const K=p.isP?['w','sv','so']:['h','hr']; const val={h:c.h,hr:c.hr,w:c.w,sv:c.sv,so:c.so};
+  const c=careerOf(p,true); const K=p.isP?['w','sv','so']:['h','hr']; const val={h:c.h,hr:c.hr,w:c.w,sv:c.sv,so:c.so};
   const mile=K.map(k=>{ const got=MILE[k].filter(m=>val[k]>=m), nx=MILE[k].find(m=>val[k]<m); const when=m=>{ const f=mi.find(x=>x.txt===`통산 ${m}${MILEK[k]}`); return f?`${f.y} ${f.vs?esc(String(f.vs).split(' vs ')[0]):''}`:''; };
     return `<div class="ch-mi"><div class="ch-mi-h"><span>통산 ${MILEK[k]}</span><b class="num">${val[k]}</b></div><div class="ch-mi-b">${got.map(m=>`<span class="ch-mb on" title="${when(m)}">${m}${when(m)?`<i>${when(m)}</i>`:''}</span>`).join('')}${nx?`<span class="ch-mb nx"><u style="--w:${Math.round(val[k]/nx*100)}%"></u>${nx}<i>${nx-val[k]} 남음</i></span>`:''}</div></div>`; }).join('');
   /* 소속 구단: 시즌 기록의 구단을 이어 붙인 구간 + 이적 기록(G.moves) */
-  const seg=[]; for(const h of [...(p.hist||[])].sort((a,b)=>a.y-b.y)){ if(h.t==null)continue; const L=seg[seg.length-1]; if(L&&L.t===h.t&&h.y<=L.y1+1){ L.y1=Math.max(L.y1,h.y); if(h.lvl==='1군')L.one=1; } else if(!L||L.t!==h.t||h.y>L.y1)seg.push({t:h.t,y0:h.y,y1:h.y,one:h.lvl==='1군'?1:0}); }
+  const seg=[]; for(const h of [...(p.hist||[])].sort((a,b)=>a.y-b.y)){ if(h.src==='import'||h.t==null)continue; const L=seg[seg.length-1]; if(L&&L.t===h.t&&h.y<=L.y1+1){ L.y1=Math.max(L.y1,h.y); if(h.lvl==='1군')L.one=1; } else if(!L||L.t!==h.t||h.y>L.y1)seg.push({t:h.t,y0:h.y,y1:h.y,one:h.lvl==='1군'?1:0}); }
   if(p.team!=null&&(!seg.length||seg[seg.length-1].t!==p.team))seg.push({t:p.team,y0:p.joinY||G.year,y1:p.joinY||G.year,cur:1});
   const clubs=seg.length?`<div class="ch-cl">${seg.map(s=>`<div class="ch-c${s.t===p.team?' now':''}">${badge(s.t,26)}<b>${esc(tshort(s.t))}</b><span class="num">${s.y0}${s.y1>s.y0?'–'+s.y1:''}</span>${s.one?'':'<i>2군</i>'}</div>`).join('<span class="ch-arr" aria-hidden="true"></span>')}</div>`:'';
   const MV=(G.moves||[]).filter(m=>m.pid===p.id&&m.from!==m.to).slice(0,10);
@@ -122,7 +122,7 @@ function careerHub(p){
     <section class="card ch-top"><div class="ch-top-l"><h3>경력 요약</h3>${head}</div><div class="ch-top-r"><h3>트로피 진열장</h3><div class="ch-shelf">${shelf||'<p class="small muted keep">아직 수상이 없습니다.</p>'}</div></div></section>
     ${aw.length?`<section class="card ch-aws"><h3>수상 연표</h3>${awT}</section>`:''}${(()=>{ try{ return ntCareerLine(p); }catch(e){ return ''; } })()}
     <section class="card ch-feats"><h3>대기록 <span class="small muted">${fe.length}건</span></h3>${featBox}</section>
-    <section class="card ch-side"><h3>통산 이정표</h3>${mile}<h3>소속 구단</h3>${clubs||'<p class="small muted keep">소속 기록이 없습니다.</p>'}${mvT?`<div class="ch-mvl">${mvT}</div>`:''}${dr?`<h3>입단</h3>${dr}`:''}</section></div>`; }
+    <section class="card ch-side"><h3>통산 이정표</h3>${p.hist.some(h=>h.src==='import')?preStatTag():''}${mile}<h3>소속 구단</h3>${clubs||'<p class="small muted keep">소속 기록이 없습니다.</p>'}${mvT?`<div class="ch-mvl">${mvT}</div>`:''}${dr?`<h3>입단</h3>${dr}`:''}</section></div>`; }
 
 /* 선수 상황판 PC 맞춤(UI 3단계 3-0): 화면 전체가 넘치면 낮은 순서부터 상자를 접는다. 접힌 내용은 위 탭에 그대로 있다. 상자 안은 스크롤해도 된다.
    그래도 넘치면(아주 낮은 창) 상자를 자르지 않고 화면 전체를 한 번에 내린다(.pf-scroll). */
