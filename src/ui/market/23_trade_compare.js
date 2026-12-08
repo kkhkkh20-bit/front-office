@@ -88,7 +88,7 @@ function careerStory(p){
   const ev=storyPub(p); const one=[...new Set(p.hist.filter(h=>h.lvl==='1군').map(h=>h.y))].sort((a,b)=>a-b);
   const fut=[...new Set(p.hist.filter(h=>h.lvl==='퓨처스'&&!h.y2).map(h=>h.y))];
   if(!ev.length&&!one.length&&!p.draft&&!fut.length)return '';
-  const wars=one.map(y=>wOf(seasonTotal(p,y,'1군'),p)); const best=wars.length>1?one[wars.indexOf(Math.max(...wars))]:null;
+  const wars=one.map(y=>playerSeasonWar(p,y)); const best=wars.length>1?one[wars.indexOf(Math.max(...wars))]:null;
   const years=[...new Set(ev.map(e=>e.y).concat(one).concat(fut).concat(p.draft&&!ev.some(e=>e.k==='draft')?[p.draft.y]:[]))].sort((a,b)=>b-a);
   const row=y=>{ const h=seasonTotal(p,y,'1군'), f=seasonTotal(p,y,'퓨처스'); const es=ev.filter(e=>e.y===y).sort((a,b)=>b.d-a.d);
     if(p.draft&&p.draft.y===y&&!es.some(e=>e.k==='draft'))es.push({t:`${y} 신인 드래프트 ${dpkTxt(p.draft)}`,k:'draft'});

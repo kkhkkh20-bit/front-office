@@ -11,7 +11,7 @@ function tcData(){ const t=team(G.user); if(!t)return null; const y=G.year; cons
   const ov=p=>{ const r=scoutReport(p).cur; return r!=null?dv(r):null; };
   const L=order.map(p=>({n:p.name,pos:POSS[posOf[p.id]]||posLabel(p),o:ov(p),s:bat(p)}));
   const SP=d.sp.slice(0,5).map(p=>({n:p.name,o:ov(p),s:pit(p)})); const CL=d.pen[0]?{n:d.pen[0].name,o:ov(d.pen[0]),s:pit(d.pen[0])}:null;
-  let star=null; try{ const W=playersOf(G.user).map(p=>({p,w:(()=>{ const h=seasonTotal(p,y,'1군'); return h?warOf(h,p):0; })()})).sort((a,b)=>b.w-a.w)[0]; if(W&&W.w>0)star={n:W.p.name,pos:posLabel(W.p),w:+W.w.toFixed(1)}; }catch(e){}
+  let star=null; try{ const W=playersOf(G.user).map(p=>({p,w:playerSeasonWar(p,y)})).sort((a,b)=>b.w-a.w)[0]; if(W&&W.w>0)star={n:W.p.name,pos:posLabel(W.p),w:+W.w.toFixed(1)}; }catch(e){}
   return {v:1,y,city:t.city,nick:t.nick,...(t.disp?{disp:t.disp}:{}),...(t.abbr?{abbr:t.abbr}:{}),code:t.code||'',tid:G.user,pal:P.slice(0,4),st,champs,gm,L,SP,CL,star,stad:(()=>{ try{ return stadName(G.user); }catch(e){ return ''; } })()}; }
 const tcGmTxt=g=>`단장${g.n&&g.n!=='단장'?' '+g.n:''} · ${g.s}시즌째`; /* 통산 승패는 시즌이 끝나야 갱신되므로 시즌 수만 */
 function tcEncode(d){ return 'FT1:'+LZString.compressToEncodedURIComponent(JSON.stringify(d)); }

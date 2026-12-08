@@ -17147,6 +17147,18 @@ T('[12-08c fa] sign-and-trade needs a fair return and willing player',()=>{ cons
   p.ask={annual:200,years:2}; p.faPrevSal=400;
   const it=faInterest(buyer,p), noComp=faInterest(buyer,p,true);
   ok(it>0&&it<noComp,'A compensation should reduce, not erase interest: '+it+' / '+noComp); });
+T('[12-08c two-way] total WAR and manual DH use both sides with rest eligibility',()=>{ const {U,ai}=gpSetup();
+  const p=depth(U).pen[0], b=depth(U).start.find(q=>q.pos==='DH')||depth(U).start[0];
+  p.tw={m:'two',r:{...b.r},pot:65,pos:'DH',hist:[{...bz(),y:G.year,lvl:'1군',t:U,pos:'DH',pa:120,ab:100,h:39,hr:10,bb:20}]}; twReg(p);
+  p.hist.push({...pz(),y:G.year,lvl:'1군',t:U,pos:'P',outs:100,er:12,bb:9,so:52});
+  const a=seasonTotal(p,G.year,'1군'), o=twOtherSeason(p,G.year);
+  ok(o&&playerSeasonWar(p,G.year)===warOf(a,p)+o.w,'batting WAR missing from total');
+  p.fat=0; p.lastApp=null; p.lastStart=null; p.injOut=0; p.susp=0;
+  const D=gplDefault(U); for(const k of ['lnR','lnL'])D[k].find(x=>x[1]==='DH')[0]=p.id;
+  const r=gpSubmit(D,U); ok(r.res!=='err','manual DH rejected '+JSON.stringify(r.err));
+  const g=simGame(G.day,U,ai,false), s=g.S.h;
+  ok(s.start.some(x=>x.id===p.id&&x.pos==='DH')&&!s.pitchers.includes(p.id),'manual DH not used or also pitched');
+  ok(!twDHReady(p,p,G.day)&&!twDHReady({...p,lastStart:G.day-1},null,G.day),'starter rest not enforced'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
