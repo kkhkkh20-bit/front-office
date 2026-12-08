@@ -7030,7 +7030,7 @@ T('[검수 11-17 #254] 비용 절감 재확인 예약은 단장이 구단을 옮
   const tr0=team(A).trust, trB=team(B).trust, m0=(G.mailSeq||0); G.day+=31; evDaily(); ok(team(A).trust===clamp(tr0-6,0,100),'전 구단 회장 평가가 없음 '+tr0+'→'+team(A).trust); ok(team(B).trust===trB,'지금 구단 신뢰가 바뀜'); ok(!G.mail.some(x=>+String(x.id).slice(1)>m0&&/비용 절감/.test(x.subj||'')),'떠난 구단 평가가 지금 단장 소식함에 옴'); });
 
 /* 창단 구단(카페 11-13: 원주 신생 구단 '미확인', 창단 첫해 7위 목표·3주 5할 지시로 1년 만에 경질) */
-const expMake=(user,city)=>{ fresh(); expPropose(); const E=G.exp; const C=CI_CITY.find(c=>c.city===(city||'원주')); if(C)Object.assign(E,{city:C.city,region:C.region,market:C.market}); E.stage='approved'; E.ay=G.year; E.userGm=!!user; const tid=expDraft(); G.cal=buildCalendar(G.year); team(tid).born=G.year; /* 이번 시즌이 창단 1년차 */ return tid; };
+const expMake=(user,city)=>{ fresh(); expPropose(); const E=G.exp; const C=CI_CITY.find(c=>c.city===(city||'원주')); if(C)Object.assign(E,{city:C.city,region:C.region,market:C.market}); E.stage='approved'; E.ay=G.year; E.userGm=!!user; const tid=expDraft(); try{ expSdFin(); }catch(e){} /* 12-08 창단 단장: a user GM picks/hires until Dec 1; this setup skips the window, so close it (old: done inside expDraft) */ G.cal=buildCalendar(G.year); team(tid).born=G.year; /* 이번 시즌이 창단 1년차 */ return tid; };
 T('[창단 구단] 창단 1~3년차 구단주 목표는 순위 부담 없음→탈꼴찌→뒤에서 셋째이고, 단장 계약도 새 구단으로 옮긴다',()=>{ const tid=expMake(true); const N=G.teams.length; ok(N===11&&G.user===tid,'준비 실패: 창단 단장 부임 안 됨');
   ok(G.myC&&G.myC.tid===tid&&G.myC.y1>=team(tid).born+2,'단장 계약이 옛 구단에 남음: '+JSON.stringify(G.myC&&{tid:G.myC.tid,y1:G.myC.y1}));
   const got=[]; for(const k of [0,1,2,3]){ team(tid).born=G.year-k; G.goals=null; G.proj=null; goalsPreseason(); got.push(G.goals.rank+(G.goals.exp?'/'+G.goals.exp:'')); }
@@ -16684,6 +16684,21 @@ T('[12-08 창단 신인 풀] 14구단이면 학년마다 아마 신인이 1.4배
   fresh(); const U=amPipe(); ok(U.yr!=null&&!U.nx,'준비 실패: 10구단인데 nx '+JSON.stringify(U.nx)); const cnt=gy=>Object.values(U.L).filter(e=>e.gy===gy).length, y1=U.yr+1, c0=cnt(y1);
   const E=expInit(); Object.assign(E,{city:'울산',region:'영남',market:1,nick:'테스트',parent:'모기업'}); const r1=__rngCalls(); expAddTeam(); const c1=cnt(y1); ok(c1>c0&&c1-c0===Math.round(AM_NH()*1.1)-AM_NH()+Math.round(AM_NC()*1.1)-AM_NC(),'11구단 창단 뒤 다음 졸업 학년 '+c0+'→'+c1);
   ok(amExpTopUp()===0&&cnt(y1)===c1,'두 번 채움'); const j=JSON.parse(JSON.stringify(G.amU)); ok(JSON.stringify(j.nx)===JSON.stringify(U.nx),'저장 왕복'); });
+T('[12-08 창단 단장] 창단 단장을 수락하면 특별지명·감독·코치 선임 전에 부임해 직접 정하고, 12월 1일까지 남긴 것만 구단이 대신한다. AI 단장 구단은 그날 바로 정한다',()=>{
+  fresh(); G.day=dnum(G.year,11,20); G.rep=70; expPropose(); let E=G.exp; E.stage='approved'; E.ay=G.year; G.mail=[]; expGmOffer(); const off=G.evs.find(x=>x.k==='expGm'&&!x.done); ok(off&&/특별지명/.test(off.sit)&&/12월 1일/.test(off.sit)&&/직접/.test(off.opts[0].fx),'제안 문구 '+(off&&off.sit));
+  evPick(off.id,0); ok(E.userGm,'준비 실패: 수락'); const tid=expDraft(); ok(G.user===tid&&!G.unemp,'부임 안 됨');
+  const pool=Object.keys(E.sd.left).length, picks=G.evs.filter(x=>x.k==='expPick'&&!x.done); ok(pool>=8&&picks.length===pool,'특별지명 결정 '+picks.length+'/'+pool); ok(EV_KEY.has('expPick')&&EV_GM.has('expPick'),'비서 위임·진행 멈춤 대상 아님');
+  ok(domestic(tid).length===50-pool&&G.players[picks[0].data.ids[0]].team===picks[0].data.oid,'지명 전 명단 '+domestic(tid).length); ok(!G.mgr[tid],'감독이 미리 정해짐'); ok(CBASE.every(k=>!G.coach[tid][k]),'코치가 미리 정해짐');
+  ok(G.mmarket.some(m=>m.id===E.sd.mgr),'창단 감독 후보가 시장에 없음'); ok(!G.news.some(x=>/특별지명 결과/.test(x.t)),'결과 기사가 먼저 남');
+  const e0=picks[0], want=e0.data.ids[2]; evPick(e0.id,2); ok(G.players[want].team===tid&&!E.sd.left[e0.data.oid],'직접 지명 안 됨'); ok(/이미/.test(EVH.expPick.pick(e0,0)),'같은 구단 두 번 지명');
+  const other=G.mmarket.find(m=>m.id!==E.sd.mgr); ok(!hireMgr(other.id,2)||G.mgr[tid],'감독 선임 실패'); const mid=G.mgr[tid]&&G.mgr[tid].id;
+  G.day=dnum(G.year,12,1); evDaily(); expDaily(G.day); ok(E.sd.fin&&!Object.keys(E.sd.left).length,'마감 안 됨'); ok(domestic(tid).length===50,'마감 뒤 명단 '+domestic(tid).length);
+  ok(G.mgr[tid]&&G.mgr[tid].id===mid,'직접 뽑은 감독이 바뀜'); ok(CBASE.every(k=>G.coach[tid][k]),'코치 공석이 남음'); ok(G.news.some(x=>/특별지명 결과/.test(x.t)&&x.b.split(String.fromCharCode(10)).length>=pool),'결과 기사'); ok(E.comp===pool*1000,'보상금 '+E.comp);
+  ok(expSdFin()===0,'두 번 마감');
+  /* nothing chosen at all: the founding manager is the fallback */
+  fresh(); G.day=dnum(G.year,11,20); G.rep=70; expPropose(); E=G.exp; E.stage='approved'; E.ay=G.year; E.userGm=true; const t2=expDraft(); const fb=E.sd.mgr; G.day=dnum(G.year,12,1); expDaily(G.day); ok(G.mgr[t2]&&G.mgr[t2].id===fb&&!G.mmarket.some(m=>m.id===fb),'대신 정한 감독 '+(G.mgr[t2]&&G.mgr[t2].id)+' / '+fb);
+  /* AI GM club: decides on Nov 20 as before */
+  fresh(); G.day=dnum(G.year,11,20); expPropose(); E=G.exp; E.stage='approved'; E.ay=G.year; E.userGm=false; const u0=G.user, t3=expDraft(); ok(G.user===u0&&!E.sd&&!G.evs.some(x=>x.k==='expPick'),'AI 구단에 결정 메일'); ok(domestic(t3).length===50&&G.mgr[t3]&&CBASE.every(k=>G.coach[t3][k]),'AI 구단 명단·감독·코치'); ok(G.news.some(x=>/특별지명 결과/.test(x.t)),'AI 결과 기사'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
