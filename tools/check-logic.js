@@ -17129,6 +17129,12 @@ T('[12-08c relief] rested and recently used low-stamina arms in early exits',()=
     }
   }
   ok(early.has(U)&&early.has(ai),'missing early starter exit on one side'); });
+T('[12-08c trades] equivalent bullpen swaps require a disclosed salary dump',()=>{ const {U,ai}=gpSetup(), A=team(ai), B=team(U);
+  const a=depth(ai).pen[0], b={...a,id:-1,team:U,r:{...a.r},sal:a.sal};
+  ok(aiTradeReason(A,B,[a],[b])===null,'equivalent relievers passed');
+  A.cash=-10000; const hi={...a,sal:1500}, lo={...b,sal:500};
+  ok(aiTradeReason(A,B,[hi],[lo])?.includes('연봉'),'salary dump was not disclosed');
+  ok(aiTradeReason(A,B,[lo],[hi])===null,'costlier equivalent reliever passed'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
