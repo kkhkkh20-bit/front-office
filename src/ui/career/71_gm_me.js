@@ -102,7 +102,7 @@ Object.assign(A,{ gpImgDel(){ const g=gpSync(); delete g.img; render(); }, meImg
 
 /* 모든 선수·인물 사진을 갤러리 사진으로(사용자 요청 11-06). 이 기기의 저장에만 넣는다(256px JPEG 약 15KB) */
 function cimgBtns(k){ return typeof phPen==='function'?phPen(k):''; } /* 사진 옆 연필 버튼 하나로 바꿨다(사용자 11-16). 갤러리·자르기·원래대로·비서 템플릿은 그 버튼이 여는 창에서(71b_photo_edit.js) */
-Object.assign(A,{ cimgDel(v){ if(G&&G.cimg){ delete G.cimg[v]; if(G.cimgO)delete G.cimgO[v]; save(); render(); try{ renderSheet(); }catch(e){} if(typeof phRefresh==='function')phRefresh(); } } });
+Object.assign(A,{ cimgDel(v){ if(G&&(G.cimg||patchImage(v))){ patchImageSet(v,null); if(G.cimg)delete G.cimg[v]; if(G.cimgO)delete G.cimgO[v]; save(); render(); try{ renderSheet(); }catch(e){} if(typeof phRefresh==='function')phRefresh(); } } });
 /* 파일 선택 대리(카페 11-14 PC 사진 무반응): 파일 창이 열린 동안 화면이 다시 그려지면 원래 입력칸이 문서에서 빠져 change가 document까지 오지 않는다.
    앱 화면 밖(body 끝)에 복제한 입력칸으로 파일을 받아 같은 처리로 넘긴다 */
 if(typeof document!=='undefined'&&!window._fileProxy){ window._fileProxy=1; document.addEventListener('click',e=>{ const el=e.target; if(!el||!el.matches||!el.matches('input[type=file]')||el.dataset.proxy||!el.closest('#app,#sheet'))return;

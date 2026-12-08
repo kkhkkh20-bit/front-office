@@ -8,7 +8,7 @@ const PATCH_STAFF={
   scout:{age:'나이',skill:'등급',pitch:'투수 평가 보정',bat:'타자 평가 보정',potential:'잠재력 평가 보정'}
 };
 function patchPlayerKey(p){
-  return {id:p.id,name:p.name,club:p.team??null,birth:exlBirth(p)};
+  return {id:p.id,name:p.name,club:p.team??null,birth:exlBirth(p),pitcher:!!p.isP};
 }
 function patchRecord(group,key,values){
   const book=G.patchEdits??={};
@@ -234,17 +234,24 @@ function patchValidate(p){
       [...new Set(Object.values(p.images))].reduce((n,s)=>n+(typeof s==='string'?s.length:Infinity),0)>PATCH_IMAGES_MAX)
     throw Error('패치 이미지 저장 한도(2MB)를 넘었습니다.');
 }
-function patchFind(rows,player,starting=false){
+/* World creation allocates 14 pitchers, 17 hitters and 27 reserves per
+   club before allocating four preseason imports per club. These IDs are slots
+   even when separately generated worlds give the occupants different names. */
+function patchWorldPlayerId(id){
+  return Number.isInteger(id)&&id>0&&id<=TEAM_DEF.length*(14+17+27+4);
+}
+function patchFind(rows,player,{starting=false,sameVersion=false}={}){
   const id=new Map(rows.map(r=>[String(r.key.id),r]));
   const fallback=exlLookup(rows.map(r=>({...r,id:r})),r=>[JSON.stringify([r.key.name,r.key.club,player?r.key.birth:r.key.role])]);
   return key=>{
     const exact=id.get(String(key.id));
-    if(exact&&(player?exact.key.birth===key.birth:exact.key.role===key.role))return exact;
+    const stable=player&&sameVersion&&patchWorldPlayerId(key.id)&&exact?.key.pitcher===key.pitcher;
+    if(exact&&(player?stable||exact.key.birth===key.birth:exact.key.role===key.role))return exact;
     return fallback.get(JSON.stringify([key.name,key.club,player?key.birth:key.role]))||
       (starting&&!player&&key.slot!=null?rows.find(r=>r.club===key.club&&r.key.slot===key.slot):null);
   };
 }
-function patchPreview(payload,faceApi=null,starting=false){
+function patchPreview(payload,faceApi=null,options={}){
   patchValidate(payload);
   return exlDraft(base=>{
     const result={base,state:exlStateKey(),hard:!!G.cfg?.hard,errors:[],players:0,staff:0,unmatchedPlayers:0,unmatchedStaff:0,ratings:0,blocked:0};
@@ -278,8 +285,8 @@ function patchPreview(payload,faceApi=null,starting=false){
       const err=patchClubEdit(c.id,c);
       problem('구단 '+c.id,err||image('club:'+c.id,c.image));
     }
-    const players=patchFind(Object.values(G.players).map(p=>({p,key:patchPlayerKey(p)})),true);
-    const staff=patchFind(patchStaffRows(),false,starting);
+    const players=patchFind(Object.values(G.players).map(p=>({p,key:patchPlayerKey(p)})),true,options);
+    const staff=patchFind(patchStaffRows(),false,options);
     const seen=new Set(), numbers=new Map();
     for(const {key,values:v} of payload.players){
       const row=players(key), label=String(key.name??key.id);

@@ -32,7 +32,7 @@ function cosmSetFace(p,n){ const F=cosmFace(p); if(!F||cosmFaceErr(p,n))return f
 const COSM_F={cur:cosmFaceCur,err:cosmFaceErr,set:cosmSetFace};
 /* 템플릿 사진 작은 그림(번호로). 못 그리면 null(번호만 보인다) */
 function cosmThumb(F,n,p){ if(typeof faceCut!=='function')return null; try{ if(F.k==='6')return faceCut({s:'p',t:F.tid,c:n}); if(F.k==='17')return faceCut({s:'f17',c:n}); const vk=p&&typeof amVar==='function'?amVar(p):null; return vk?faceCut({s:'am',t:vk,c:n}):null; }catch(e){ return null; } } /* 얼굴 주소 → 77_assets_ui.js faceCut(같은 자르기·캐시) */
-function cosmOwn(p){ return !!(G.cimg&&G.cimg['p:'+p.id]); }
+function cosmOwn(p){ return !!(G.cimg?.['p:'+p.id]||patchImage('p:'+p.id)); }
 /* 얼굴 고르기 칸(선수 화면 고치기 상자·사진 바꾸기 창·일괄 창 공용) */
 function cosmFacePick(p,o){ o=o||{}; const F=cosmFace(p), own=cosmOwn(p), k='p:'+p.id;
   const up=o.noUp?'':`<div class="row cosm-up"><button type="button" class="btn small" data-a="phMenu" data-v="${k}">직접 사진 넣기</button>${own?`<button type="button" class="btn small" data-a="cimgDel" data-v="${k}">직접 넣은 사진 지우기</button>`:''}</div>`;
@@ -97,7 +97,7 @@ function cosmBfMatch(files,L){ const ex=new Map(), lo=new Map(); for(const p of 
 function cosmBfPut(f,p){ return new Promise(res=>{ const url=URL.createObjectURL(f), im=new Image(); const done=ok=>{ URL.revokeObjectURL(url); res(ok); };
   im.onload=()=>{ try{ const W0=im.naturalWidth, H0=im.naturalHeight; if(!W0||!H0)throw Error('size'); const O=IMG_OUT, side=Math.min(W0,H0), k=O/side, dw=W0*k, dh=H0*k, dx=-(dw-O)/2, dy=H0>W0?-(dh-O)*.3:-(dh-O)/2;
       const out=document.createElement('canvas'); out.width=out.height=O; const g=out.getContext('2d'); g.imageSmoothingQuality='high'; g.fillStyle='#0d1217'; g.fillRect(0,0,O,O);
-      const d=imgDown(im,0,0,W0,H0,Math.max(dw,dh)); g.drawImage(d.src,d.x,d.y,d.w,d.h,dx,dy,dw,dh); const key='p:'+p.id; (G.cimg=G.cimg||{})[key]=imgEnc(out); if(G.cimgO)delete G.cimgO[key]; done(true); }catch(e){ done(false); } };
+      const d=imgDown(im,0,0,W0,H0,Math.max(dw,dh)); g.drawImage(d.src,d.x,d.y,d.w,d.h,dx,dy,dw,dh); const key='p:'+p.id; patchImageSet(key,null); (G.cimg=G.cimg||{})[key]=imgEnc(out); if(G.cimgO)delete G.cimgO[key]; done(true); }catch(e){ done(false); } };
   im.onerror=()=>done(false); try{ im.src=url; }catch(e){ done(false); } }); }
 async function cosmBfRun(list){ const S=UI.cosm; if(!S)return; const files=[], skip=[]; for(const f of list){ if(typeof phBadType==='function'&&phBadType(f))skip.push(`${f.name}: 사진 파일이 아닙니다`); else if(f.size>COSM_BF_BYTES)skip.push(`${f.name}: ${Math.round(COSM_BF_BYTES/1048576)}MB를 넘어 건너뜁니다`); else files.push(f); }
   if(files.length>COSM_BF_MAX){ skip.push(`한 번에 ${COSM_BF_MAX}장까지입니다. ${files.length-COSM_BF_MAX}장은 건너뜁니다`); files.length=COSM_BF_MAX; }

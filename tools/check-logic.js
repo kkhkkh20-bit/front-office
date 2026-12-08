@@ -17332,13 +17332,19 @@ T('[12-08h 패치] 새 저장에 선수·스태프·구단 패치를 적용하�
   ok(Object.keys(G.patchImages).length===1,'duplicate images share storage');
   ok(!patchLeagueName('별빛 리그'),'league name');
   const payload=JSON.parse(JSON.stringify(patchPayload('별빛','',1)));
-  payload.players[0].key.id=99999998; // Exercise name, club and birth-date matching.
+  const explicit=payload.players.find(row=>row.key.id===id);
+  ok(explicit.key.name===saved.players[id].name,'original name survives rename');
+  const changedBirth={...explicit.key,birth:'1902-01-01'};
+  const target={key:{...explicit.key}};
+  ok(patchFind([target],true,{sameVersion:true})(changedBirth)===target,'same-version world id wins over different birth date');
+  ok(!patchFind([target],true)(changedBirth),'different version requires matching identity');
+  explicit.key.id=99999998; // Exercise name, club and birth-date matching.
   payload.players.push({key:{id:99999999,club:null,birth:'2000-01-01',name:'나없는'},values:{name:'하별빛'}});
   payload.staff.push({key:{id:'x',name:'나없는',club:99,role:'코치'},values:{name:'하별빛'}});
   G=structuredClone(saved);
   const raw=JSON.stringify(G), p=patchPreview(payload);
   ok(JSON.stringify(G)===raw,'preview does not alter the active save');
-  ok(p.unmatchedPlayers===1&&p.unmatchedStaff===1&&p.ratings===2,'preview counts');
+  ok(p.unmatchedPlayers===1&&p.unmatchedStaff===1&&p.ratings===2,'preview counts '+JSON.stringify({players:p.players,staff:p.staff,unmatchedPlayers:p.unmatchedPlayers,unmatchedStaff:p.unmatchedStaff,ratings:p.ratings,errors:p.errors.slice(0,10)}));
   ok(!patchApply(p).err,'apply');
   ok(G.players[id].name==='별무리'&&G.players[id].no===number&&G.players[id].r[key]===value&&G.players[id].sal===777,'player round trip');
   ok(tfull(teamId)==='은하 여우'&&stadName(teamId)==='별마루 구장'&&tpal(teamId)[0]==='#123456'&&G.teams[teamId].patchIdentity.awayColor==='#abc123','club round trip');

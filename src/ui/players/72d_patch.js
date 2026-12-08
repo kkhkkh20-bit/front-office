@@ -136,8 +136,8 @@ function patchFileInput(){
 function patchEditorView(S){
   return patchFileInput()+patchPreviewView(S.patchPreview)+(edrWhy()?'':[
     '<div class="edr-grid2">',
-    patchInput('title','패치 제목','프런트야구 패치'),patchInput('author','제작자'),'</div>',
-    '<label class="chk"><input type="checkbox" data-patch-workbook> 엑셀 사본 포함</label>',
+    patchInput('title','패치 제목',S.patchTitle??'프런트야구 패치'),patchInput('author','제작자',S.patchAuthor??''),'</div>',
+    '<label class="chk"><input type="checkbox" data-patch-workbook'+(S.patchWorkbook?' checked':'')+'> 엑셀 사본 포함</label>',
     '<button class="btn" data-a="patchSaveUI">패치 파일로 저장</button>',
     '<p class="small muted">패치에는 에디터에서 바꾼 선수·스태프 값과 구단·리그 정보가 담깁니다.</p>'
   ].join(''));
@@ -199,10 +199,11 @@ function patchTitlePreview(){
     delete G.previewTake;
     if(UI.diff==='hard')(G.cfg??={}).hard=true;
     if(UI.patchPayload.staff.length)patchStartingStaff();
-    const p=patchPreview(UI.patchPayload,COSM_F,true);
+    const sameVersion=String(UI.patchPayload.manifest.gameVersion)===String(GAME_VER);
+    const p=patchPreview(UI.patchPayload,COSM_F,{starting:true,sameVersion});
     p.title=UI.patchPayload.manifest.title;
     p.errors.push(...UI.patchPayload.imageErrors||[]);
-    if(UI.patchPayload.manifest.gameVersion!==String(GAME_VER))p.errors.unshift('제작 버전이 다릅니다. 일치하지 않는 선수나 스태프가 있을 수 있습니다.');
+    if(!sameVersion)p.errors.unshift('제작 버전이 다릅니다. 일치하지 않는 선수나 스태프가 있을 수 있습니다.');
     UI.patchPreview=p;
     UI.patchMsg='';
   }catch(e){UI.patchMsg=e.message;}
@@ -284,6 +285,13 @@ Object.assign(A,{
     edrSay({err,n:err?0:1},'이미지를 지웠습니다.');
   }
 });
+if(typeof document!=='undefined')document.addEventListener('input',e=>{
+  const S=UI.edr, el=e.target;
+  if(S?.v!=='patch'||!el.dataset)return;
+  if(el.dataset.patchField==='title')S.patchTitle=el.value;
+  if(el.dataset.patchField==='author')S.patchAuthor=el.value;
+  if(el.hasAttribute('data-patch-workbook'))S.patchWorkbook=el.checked;
+});
 if(typeof document!=='undefined')document.addEventListener('change',async e=>{
   const el=e.target,S=UI.edr;
   if(S&&el.dataset.edr==='patchClub'){S.tid=+el.value;S.patchStaffId=null;edrRedraw();return;}
@@ -306,7 +314,9 @@ if(typeof document!=='undefined')document.addEventListener('change',async e=>{
         patchTitlePreview();
         render();
       }else{
-        const p=patchPreview(data,COSM_F);
+        const sameVersion=String(data.manifest.gameVersion)===String(GAME_VER);
+        const p=patchPreview(data,COSM_F,{sameVersion});
+        if(!sameVersion)p.errors.unshift('제작 버전이 다릅니다. 일치하지 않는 선수나 스태프가 있을 수 있습니다.');
         p.title=data.manifest.title;
         p.errors.push(...data.imageErrors||[]);
         S.patchPreview=p;
