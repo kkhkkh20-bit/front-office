@@ -39,7 +39,7 @@ function mgrProfileView(m,o){ o=o||{}; mgrFix(m); const ty=mgrType(m), v=MV[mgrV
   const radar=personRadar(mgrRadarAx(m),'유연성·인지도는 말로만 봅니다.');
   const cols=[[{h:'능력',rows:MGR_AB.map(([l,k,d])=>[l,m[k],'n',d])},{h:'성격',rows:[['고집',mgrEgoW(m),'w','높을수록 단장 지시를 덜 받아들입니다'],['인지도',mgrFameW(m),'w','팬·언론 관심'],['말투',v?v.l:'-','w',v?v.d:''],...(o.rel||[]).map(([l,w])=>[l,w,'w'])]}],
     [{h:'운영 성향',html:mgrStyleBox(m)+`<p class="small muted keep pc-note">${esc(mgrYouthWord(m.youth))}</p>`}]];
-  return personGrid(hero,radar,personAttrs('세부 능력',cols));
+  return personGrid(hero,radar,personAttrs('세부 능력',cols))+staffCareerBlock(m,'mgr');
 }
 
 /* 코치: 기본 지도·육성과 세부 지도 능력(모두 화면 숫자) */
@@ -53,7 +53,7 @@ function coachProfileView(c,o){ /* o.more: 성격·관계 말 줄, o.avTeam: 사
   const cols=[[...sections.slice(0,2),...(o.more&&o.more.length?[{h:'성격·관계',rows:o.more.map(([l,w,d])=>[l,w,'w',d])}]:[])],[...sections.slice(2),{h:'계산 기준',html:'<p class="pc-note">기본 지도·육성은 세부 능력을 종합한 값입니다. 현재 근무 값에는 감독 사단·궁합이 반영됩니다.</p>'}]];
   const tags=`${S.map(k=>`<span class="pill good" title="${esc(hint(k))}">${CAB[k]} 강점</span>`).join('')}${W.map(k=>`<span class="pill warn">${CAB[k]} 약함</span>`).join('')}`;
   const foot=`<p class="pc-note coach-attribute-legend">● ${esc(role)}의 중점 능력 · 숫자는 보정 전 기본 능력입니다. 집중 항목과 선수 연령에 맞는 지도·육성 능력이 훈련에 반영됩니다.</p>${tags?`<div class="pc-tags">${tags}</div>`:''}`;
-  return personGrid(hero,'',personAttrs(`세부 기본 능력 ${Object.keys(CAB).length}개 · 100점 척도`,cols,foot).replace('pc-attrs','pc-attrs coach-attributes'));
+  return personGrid(hero,'',personAttrs(`세부 기본 능력 ${Object.keys(CAB).length}개 · 100점 척도`,cols,foot).replace('pc-attrs','pc-attrs coach-attributes'))+staffCareerBlock(c,'coach');
 }
 
 /* 인물 창(personSheet)에서 쓰는 큰 카드. 없으면 null(옛 카드 그대로). rest: 카드 아래에 이어 붙일 면담·관계 상자 */

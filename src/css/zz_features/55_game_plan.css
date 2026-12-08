@@ -491,3 +491,7 @@
 .gp-v5 .fmr-pr.emp .fmr-nm{color:#ffffff80;font-weight:500}.gp-v5 .fmr-pr.emp .fmc-bar{opacity:.55}
 .gp-v5 .fmr-x{position:static;width:22px;height:22px;line-height:22px;text-align:center;color:#fff;opacity:.7;font-size:14px}.gp-v5 .fmr-x:hover{opacity:1}
 @media (max-width:520px){.gp-v5 .fmr-pr{grid-template-columns:auto 80px minmax(0,1fr) 22px}}
+
+.gp .gp-splits { flex-wrap: wrap; margin: 0 0 4px; }
+.gp .gp-line-status { margin: 2px 0; }
+.gp .gav-s.warn { color: var(--warn); }
