@@ -17111,6 +17111,24 @@ T('[12-08c defense] defensive adjustments use defensive evidence',()=>{ const {U
   ok(G.gplan.review.join()==='lnR:def','weekly review includes an unrelated line');
   for(const [id] of pair){ const p=G.players[id]; p.hist=[{...bz(),y:G.year,t:U,lvl:'1군',pa:400,ab:400}]; ok(mgrForm(U,p)<=-3.5,'cold batting fixture'); }
   gpWeek(); ok(!(G.gplan.rev?.why||[]).some(x=>x.includes('타격 부진')),'weekly defense objection cited batting slump'); });
+T('[12-08c relief] rested and recently used low-stamina arms in early exits',()=>{ const {U,ai}=gpSetup();
+  const day=G.day, sample={r:{sta:32},fat:0,ld:[]}; const freshCap=relPitchLimit(sample,day,true,50);
+  sample.ld=[[day-1,35],[day-2,20]];
+  ok(relPitchLimit(sample,day,true,50)<freshCap,'recent pitches did not lower the limit');
+  const early=new Set();
+  for(let i=0;i<32;i++){
+    const tid=i%2?U:ai;
+    for(const p of playersOf(tid)){ if(!p.isP)continue; p.fat=0; p.lastApp=null; p.ld=[]; p.r.sta=32; }
+    for(const p of depth(tid).sp){ p.r.sta=1; p.r.ctl=1; }
+    __seed(12080+i); const g=simGame(day,tid,tid===U?ai:U,false), s=g.S.h;
+    if(s.box.get(s.pitchers[0]).outs>6)continue;
+    early.add(tid);
+    for(const id of s.pitchers.slice(1)){
+      const p=G.players[id], x=s.box.get(id), em=(s.armEmergency||[]).find(a=>a.id===id);
+      if(p.r.sta<40)ok((em?em.startPc:x.pc)<=60,'low stamina arm exceeded 60 pitches with alternatives');
+    }
+  }
+  ok(early.has(U)&&early.has(ai),'missing early starter exit on one side'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
