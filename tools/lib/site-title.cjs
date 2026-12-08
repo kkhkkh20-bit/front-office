@@ -1,0 +1,169 @@
+const vm = require('node:vm');
+
+// Render the same main menu as the game, without evaluating any game script.
+function titleMarkup(ui, engine) {
+  const first = ui.indexOf('function startScreen0(){');
+  const next = ui.indexOf("  if(st==='cuphof')", first);
+  const cafe = ui.match(/function cafeMark\(sz\)\{[^\r\n]+/);
+  const version = engine.match(/const GAME_VER='([^']+)'/);
+  const feedback = ui.match(/const FEEDBACK_URL='([^']+)'/);
+  const ladder = engine.match(/\bLADDER_ON=(true|false)\b/);
+  if (first < 0 || next < 0 || !cafe || !version || !feedback || !ladder) {
+    throw new Error('Website title source is missing');
+  }
+  const context = {
+    UI: {}, G: null, meta: () => ({slots: {1: {name: '저장된 게임'}}}),
+    NOT_AFFIL: '', LADDER_ON: ladder[1] === 'true', GAME_VER: version[1],
+    FEEDBACK_URL: feedback[1], contSlot: () => 1, worldEarly() {},
+    cupEventOn: () => false, inFrame: () => false, esc: value => value,
+  };
+  const source = cafe[0] + '\n' + ui.slice(first, next) + '}\nstartScreen0()';
+  return vm.runInNewContext(source, context).replace('data-a="tsCont"', 'data-a="tsCont" hidden');
+}
+
+// Pull the small tournament availability check out of the game bundle for the title.
+function titleCupProbe(ui, engine) {
+  const api = ui.indexOf('async function cupJson(');
+  const say = ui.indexOf('function cupSay(', api);
+  const stage = ui.indexOf('const cupDl=');
+  const entries = ui.indexOf('function cupEntsLoad(', stage);
+  const deadline = engine.match(/function cupKstMs\(s\) \{[\s\S]*?\n  \}/);
+  if (api < 0 || say < 0 || stage < 0 || entries < 0 || !deadline) {
+    throw new Error('Website title tournament probe is missing');
+  }
+  return `(()=>{${deadline[0]}
+const FrontOfficeCore={cupKstMs},CUP={cfg:null,pub:null};
+${ui.slice(api, say)}
+${ui.slice(stage, entries)}
+cupTitleProbe();})();`;
+}
+
+// Serialized into the website document so it still works when a script fails.
+function prepareTitle(scripts) {
+  const shell = document.getElementById('site-title');
+  const box = document.getElementById('boot-status');
+  const message = document.getElementById('boot-message');
+  const retry = document.getElementById('boot-retry');
+  const progress = box.querySelector('progress');
+  const continueButton = shell.querySelector('[data-a="tsCont"]');
+  const newButton = shell.querySelector('[data-v="mode"]');
+  try {
+    const meta = JSON.parse(localStorage.getItem('danjang-meta') || 'null');
+    const saved = Object.keys(meta?.slots || {}).length ||
+      Object.keys(localStorage).some(key => /^danjang-v4(?:-s(?:[1-9]|10))?$/.test(key));
+    if (saved) {
+      continueButton.hidden = false;
+    } else {
+      newButton.classList.add('primary');
+      const description = document.createElement('span');
+      description.textContent = '단장 취임 또는 창단 드래프트로 시작합니다';
+      newButton.append(description);
+    }
+  } catch (error) { /* Save access is checked again by the game. */ }
+  let flight;
+  let action;
+  let index = 0;
+  let executed = false;
+  let retryToken = '';
+  const assetURL = url => url + retryToken;
+  function download({id, url}) {
+    return new Promise((resolve, reject) => {
+      const script = document.createElement(id === 'style' ? 'link' : 'script');
+      script.id = id;
+      if (id === 'style') {
+        script.rel = 'stylesheet';
+        script.href = assetURL(url);
+      } else {
+        script.src = assetURL(url);
+      }
+      script.onload = resolve;
+      script.onerror = () => {
+        script.remove();
+        reject(new Error(id));
+      };
+      document.head.append(script);
+    });
+  }
+  function ready() {
+    return new Promise((resolve, reject) => {
+      const timer = setInterval(() => {
+        if (performance.getEntriesByName('fronttime-menu-ready').length) {
+          clearInterval(timer);
+          clearTimeout(limit);
+          resolve();
+        }
+      }, 25);
+      const limit = setTimeout(() => {
+        clearInterval(timer);
+        reject(new Error('menu'));
+      }, 10000);
+    });
+  }
+  function replay() {
+    if (!action) return;
+    const target = Array.from(document.querySelectorAll('#app [data-a]')).find(el =>
+      el.dataset.a === action.a && el.dataset.v === action.v);
+    if (target) target.click();
+    else if (action.a === 'tsCont') A.tsCont();
+    else if (action.v === 'cuphof') A.tsGo('cuphof');
+  }
+  function open() {
+    if (flight) return flight;
+    box.hidden = false;
+    retry.hidden = true;
+    message.textContent = '불러오는 중…';
+    const links = scripts.slice(index).map(({id, url}) => {
+      const link = document.createElement('link');
+      link.rel = 'preload';
+      link.as = id === 'style' ? 'style' : 'script';
+      link.href = assetURL(url);
+      document.head.append(link);
+      return link;
+    });
+    const slow = setTimeout(() => {
+      message.textContent = '게임 파일을 불러오는 중입니다. 연결이 느리면 시간이 더 걸릴 수 있습니다.';
+      retry.hidden = false;
+    }, 20000);
+    flight = (async () => {
+      try {
+        for (; index < scripts.length; index++) {
+          await download(scripts[index]);
+          if (index === scripts.length - 1) executed = true;
+          progress.value = index + 1;
+        }
+        await ready();
+        shell.remove();
+        document.getElementById('app').hidden = false;
+        box.remove();
+        const notice = document.querySelector('#app .pn-w [data-a="patchOk"]');
+        if (notice) notice.addEventListener('click', () => setTimeout(replay, 0), {once: true});
+        else replay();
+      } catch (error) {
+        message.textContent = '게임을 불러오지 못했습니다. 연결 상태를 확인하고 다시 시도해 주세요.';
+        retry.hidden = false;
+        window.fronttimeBoot?.fail(error.message);
+        flight = null;
+      } finally {
+        clearTimeout(slow);
+        links.forEach(link => link.remove());
+      }
+    })();
+    return flight;
+  }
+  retry.addEventListener('click', () => {
+    if (flight || executed || retryToken) location.reload();
+    else {
+      retryToken = '?retry=' + Date.now();
+      open();
+    }
+  });
+  shell.addEventListener('click', event => {
+    const button = event.target.closest('button[data-a]');
+    if (!button || flight) return;
+    action = {...button.dataset};
+    open();
+  });
+  window.fronttimeOpen = open;
+}
+
+module.exports = {titleMarkup, titleCupProbe, prepareTitle};
