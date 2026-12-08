@@ -65,10 +65,25 @@ function exlStaffEdit(row,values,old,clubs){
   }
   return patchStaffEdit(row,v).err||'';
 }
+const EXL_STAT_ID=[
+  ['id','id','선수 식별 번호. 있으면 이 번호로 선수를 찾습니다.'],
+  ['name','이름','선수 이름.'],
+  ['team','구단','구단명이나 약칭. 무적 선수는 소속 없음.'],
+  ['birth','생년월일','YYYY-MM-DD. 생략하면 이름과 구단이 일치하는 선수가 한 명이어야 합니다.'],
+  ['kind','구분','올해 또는 통산. 올해는 첫 시즌 직전 해이며, 통산에는 올해를 포함합니다.'],
+  ['role','역할','타자 또는 투수. 선수의 주 역할과 일치해야 합니다.']
+];
+const EXL_STAT_B=[['pa','타석'],['ab','타수'],['h','안타'],['d','2루타'],['tr','3루타'],['hr','홈런'],['rbi','타점'],['r','득점'],['sb','도루']];
+const EXL_STAT_P=[['gs','선발'],['w','승'],['l','패'],['sv','세이브'],['hld','홀드'],['outs','이닝'],['ph','피안타'],['phr','피홈런'],['pr','실점'],['er','자책점']];
+const EXL_STAT_COMMON=[['g','경기'],['bb','볼넷'],['so','삼진']];
+const EXL_STAT_KEYS={ph:'h',phr:'hr',pr:'r'};
+const exlStatKey=k=>EXL_STAT_KEYS[k]||k;
+const EXL_STAT_INPUT=[...EXL_STAT_ID,...EXL_STAT_COMMON,...EXL_STAT_B,...EXL_STAT_P];
+const EXL_STAFF=['이름','구단','보직'];
 const exlHead=cols=>cols.map(c=>c[1]);
 const exlText=v=>String(v??'').trim();
 const exlTeamName=id=>id==null?'소속 없음':tfull(id);
-const exlBirth=p=>bdText(p).replace(/\./g,'-');
+const exlBirth=(p,year)=>bdText(p,year).replace(/\./g,'-');
 function exlPlayerCells(p){
   const signed=p.team!=null, foreign=!!p.foreign;
   return {id:p.id,name:p.name,team:exlTeamName(p.team),pos:p.pos,hand:p.th&&p.bt?p.th+'투'+p.bt+'타':'',
@@ -103,7 +118,14 @@ function exlWorkbook(template=false,playersOnly=false){
   return exlDraft(()=>{
     const players=Object.values(G.players);
     const sample={name:'하별솔',team:'은하 여우',pos:'CF',hand:'우투좌타',birth:'2002-05-17',no:42,'r.con':52,pot:61,sal:80,yrs:1,multi:'N',svc:2};
-    const sheets={'선수':[exlHead(EXL_PLAY),...(template?[exlRow(EXL_PLAY,sample)]:players.map(p=>exlRow(EXL_PLAY,exlPlayerCells(p))))]};
+    const pitcher={...sample,name:'온새결',pos:'P',hand:'좌투좌타',birth:'2001-10-21',no:37};
+    const sampleStats=[
+      {...sample,kind:'올해',role:'타자',g:75,pa:250,ab:220,h:67,d:15,tr:2,hr:7,rbi:36,r:42,bb:30,so:41,sb:8},
+      {...sample,kind:'통산',role:'타자',g:175,pa:590,ab:520,h:153,d:32,tr:4,hr:18,rbi:84,r:98,bb:70,so:101,sb:19},
+      {...pitcher,kind:'올해',role:'투수',g:27,gs:27,w:10,l:8,outs:'152.1',ph:141,phr:12,bb:48,so:139,pr:65,er:58},
+      {...pitcher,kind:'통산',role:'투수',g:56,gs:53,w:20,l:17,outs:'303.2',ph:287,phr:26,bb:95,so:270,pr:139,er:121}
+    ];
+    const sheets={'선수':[exlHead(EXL_PLAY),...(template?[sample,pitcher].map(p=>exlRow(EXL_PLAY,p)):players.map(p=>exlRow(EXL_PLAY,exlPlayerCells(p))))]};
     if(playersOnly)return sheets;
     const clubs=template?[{disp:'은하 여우',abbr:'은하',city:'별마루',stad:'별마루 구장',cap:18000,c1:'#215381',c2:'#EFCA72',parent:'은하정밀'}]:G.teams.map(exlClubCells);
     const stats=[], staff=[];
@@ -112,19 +134,25 @@ function exlWorkbook(template=false,playersOnly=false){
       for(const p of roster){
         for(const [h,q] of twRowsBoth(p)){
           if(!['1군','퓨처스'].includes(h.lvl))continue;
-          stats.push([p.name,exlTeamName(h.t),h.y2?h.y+'~'+h.y2:h.y,h.lvl,q.isP?'투수':'타자',h.g,h.pa,h.outs,h.h,h.hr,h.rbi,q.isP?h.r:'',h.er,h.so]);
+          stats.push([p.name,exlTeamName(h.t),h.y2?h.y+'~'+h.y2:h.y,h.src==='import'?'1군 · 시작 전 기록':h.lvl,q.isP?'투수':'타자',h.g,h.pa,h.outs,h.h,h.hr,h.rbi,q.isP?h.r:'',h.er,h.so]);
         }
       }
       staff.push(...patchStaffRows().map(exlStaffCells));
     }
     const staffCols=exlStaffColumns();
     return {'구단':[exlHead(EXL_CLUB),...clubs.map(t=>exlRow(EXL_CLUB,t))],'선수':sheets['선수'],
-      '기록':[EXL_STAT,...(template?[[sample.name,sample.team,2025,'1군','타자',75,250,'',67,7,36,'','',41]]:stats)],
+      '기록':template?[exlHead(EXL_STAT_INPUT),...sampleStats.map(h=>exlRow(EXL_STAT_INPUT,h))]:[EXL_STAT,...stats],
       '스태프':[exlHead(staffCols),...(template?[exlRow(staffCols,{name:'유새봄',club:sample.team,role:'감독',age:49,tac:57})]:staff.map(p=>exlRow(staffCols,p)))],
       '설명':[['시트','열','설명'],
         ...EXL_CLUB.map(([,label,help])=>['구단',label,help]),
         ...EXL_PLAY.map(([,label,help])=>['선수',label,help]),
-        ...EXL_STAT.map(label=>['기록',label,'연도별 1군·퓨처스 기록. 확인용.']),
+        ...(template?EXL_STAT_INPUT.map(([k,label,help])=>['기록',label,help||
+          (k==='outs'?'투수 필수. 152.1은 152이닝 1아웃, .2는 2아웃입니다.':
+          k==='g'?'공통 필수. 출장 경기 수. 0 이상의 정수.':
+          k==='pa'?'타자 필수. 타석 수. 0 이상의 정수.':
+          (EXL_STAT_B.some(([key])=>key===k)?'타자':EXL_STAT_P.some(([key])=>key===k)?'투수':'공통')+' '+label+' 수. 0 이상의 정수이며 빈칸은 0입니다.')]):
+          EXL_STAT.map(label=>['기록',label,'연도별 1군·퓨처스 기록. 확인용. 가져오려면 양식의 기록 시트를 사용하세요.'])),
+        ['기록','올해·통산','선수마다 구분별 한 행을 넣으세요. 타율·평균자책점 등 비율은 입력한 기록으로 계산합니다.'],
         ...staffCols.map(([,label,help])=>['스태프',label,help]),
         ['공통','빈칸','기존 값을 유지합니다. 양식의 가상 예시 행은 기존 선수나 구단을 추가하지 않습니다.'],
         ['공통','식별','id 열이 없으면 선수는 이름·구단·생년월일이 모두 일치해야 합니다.']]
@@ -149,6 +177,77 @@ function exlReadRows(rows,cols,sheet,result){
     const values=Object.fromEntries(head.flatMap((k,j)=>k&&exlText(cells[j])!==''?[[k,exlText(cells[j])]]:[]));
     return Object.keys(values).length?[{line:i+2,values,hasId:used.has('id')}]:[];
   });
+}
+/* Imported lines are profile data. Match against the roster before workbook edits. */
+function exlApplyStats(game, rows, roster=game, clubIds){
+  const result={rows:[],errors:[],notes:[]};
+  if(!rows?.length)return result;
+  const why=edrWhy(game);
+  if(why)return {...result,err:why};
+  const head=rows[0].map(v=>exlText(v).replace(/^\uFEFF/,''));
+  if(!head.some(v=>v==='구분'||v.toLowerCase()==='kind')&&head.includes('연도')&&head.includes('리그')){
+    result.notes.push('연도별 ‘기록’ 시트는 확인용입니다.');
+    return result;
+  }
+  clubIds??=exlLookup(roster.teams,t=>[tfull(t),tnick(t)]);
+  const byName=new Map(), groups=new Map();
+  for(const p of Object.values(roster.players)){
+    const key=JSON.stringify([p.name,p.team??null]);
+    if(!byName.has(key))byName.set(key,[]);
+    byName.get(key).push(p);
+  }
+  const y=(game.startY??NEW_GAME_YEAR)-1;
+  for(const {line,values:v} of exlReadRows(rows,EXL_STAT_INPUT,'기록',result)){
+    const label='기록 '+line+'행';
+    const error=msg=>result.errors.push(label+': '+msg);
+    const tid=v.team==='소속 없음'?null:clubIds.get(v.team);
+    const matches=v.id!=null?(/^\d+$/.test(v.id)&&roster.players[+v.id]?[roster.players[+v.id]]:[]):
+      (tid==null&&v.team!=='소속 없음'?[]:byName.get(JSON.stringify([v.name,tid]))||[])
+        .filter(p=>!v.birth||exlDate(v.birth)===exlBirth(p,roster.year));
+    const p=matches.length===1?game.players[matches[0].id]:null;
+    if(!p){error('일치하는 선수를 한 명으로 확인할 수 없습니다.');continue;}
+    if(!groups.has(p.id))groups.set(p.id,{});
+    const pair=groups.get(p.id);
+    if(!['올해','통산'].includes(v.kind)){error('구분은 올해 또는 통산이어야 합니다.');pair.invalid=true;continue;}
+    if(pair[v.kind]){error('앞 행과 선수 및 구분이 같습니다.');pair.invalid=true;continue;}
+    if(v.role!==(p.isP?'투수':'타자')){error('역할이 선수의 주 역할과 일치해야 합니다.');pair.invalid=true;continue;}
+    const h=Object.assign({y,t:p.team??null,lvl:'1군',src:'import'},p.isP?ZP:ZB);
+    const fields=[...EXL_STAT_COMMON,...(p.isP?EXL_STAT_P:EXL_STAT_B)];
+    let invalid=false;
+    for(const [k,name] of fields){
+      const val=v[k]??(['g','pa','outs'].includes(k)?'':'0');
+      const innings=k==='outs'&&/^(\d+)(?:\.([012]))?$/.exec(val);
+      const n=k==='outs'?(innings?+innings[1]*3+ +(innings[2]||0):NaN):/^\d+$/.test(val)?+val:NaN;
+      if(!Number.isSafeInteger(n)){error(name+(k==='outs'?'은(는) 152.1과 같은 이닝 표기로 입력해 주세요.':'은(는) 0 이상의 정수로 입력해 주세요.'));invalid=true;break;}
+      h[exlStatKey(k)]=n;
+    }
+    if(invalid){pair.invalid=true;continue;}
+    pair[v.kind]={h,label,fields};
+  }
+  for(const [id,pair] of groups){
+    if(pair.invalid)continue;
+    const p=game.players[id], last=pair['올해'], career=pair['통산'];
+    const old=(p.hist||[]).filter(h=>h.src==='import'), next=[];
+    if(career){
+      const total={...career.h,y:Math.min(y-1,p.joinY||y-1),y2:y-1};
+      for(const [k] of career.fields){
+        const key=exlStatKey(k);
+        total[key]-=last?.h[key]??0;
+      }
+      const bad=career.fields.find(([k])=>total[exlStatKey(k)]<0);
+      if(bad){result.errors.push(career.label+': '+bad[1]+' 통산 기록이 올해보다 작습니다.');continue;}
+      next.push(total);
+    }
+    if(last)next.push(last.h);
+    if(JSON.stringify(old)===JSON.stringify(next))continue;
+    p.hist=[...next,...(p.hist||[]).filter(h=>h.src!=='import')];
+    const describe=h=>h.g+'경기 · '+(p.isP?ipStr(h.outs)+'이닝':' '+h.pa+'타석');
+    const before=old.length?old.map(h=>(h.y2?'이전 합계 ':'올해 ')+describe(h)).join(', '):'기록 없음';
+    const after=next.map(h=>(h.y2?'이전 합계 ':'올해 ')+describe(h)).join(', ');
+    result.rows.push({label:[last?.label,career?.label].filter(Boolean).join(' · '),name:p.name,
+      changes:['시작 전 기록 '+before+' → '+after],clamped:[]});
+  }
+  return result;
 }
 function exlDate(v){
   const m=/^(\d{4})[-./](\d{1,2})[-./](\d{1,2})$/.exec(v);
@@ -346,9 +445,13 @@ function exlPreview(sheets){
     run('스태프',exlStaffColumns(),({values:v,hasId})=>hasId?v.id:patchStaffRows().find(row=>row.p.name===v.name&&row.club===clubIds.get(v.club)&&row.role===v.role)?.p.id,
       id=>staffById.has(id)?exlStaffCells(staffById.get(id)):null,
       (id,v,old)=>exlStaffEdit(staffById.get(id),v,old,clubs),()=>false);
+    const stats=exlApplyStats(G,sheets['기록'],base,clubIds);
+    result.rows.push(...stats.rows);
+    result.errors.push(...stats.errors);
+    result.notes.push(...stats.notes);
+    if(stats.rows.length)edrCommit('cosm','엑셀 시작 전 기록 '+stats.rows.length+'명',false);
     for(const name of Object.keys(sheets)){
-      if(name==='기록')result.notes.push(`‘${name}’ 시트는 확인용입니다.`);
-      else if(!['구단','선수','스태프','설명'].includes(name))result.notes.push(`‘${name}’ 시트는 건너뜁니다.`);
+      if(!['구단','선수','기록','스태프','설명'].includes(name))result.notes.push(`‘${name}’ 시트는 건너뜁니다.`);
     }
     result.payroll=exlPayroll().map((t,i)=>({...t,before:originalPayroll[i].all}));
     result.delta=result.rows.some(row=>row.changes.length)?exlDelta(base,G):[];

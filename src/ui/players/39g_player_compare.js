@@ -4,7 +4,7 @@
 const PC2_A='#2fa8e0', PC2_B='#f5a524';
 const PC2_TB=[['con','컨택'],['pow','파워'],['eye','선구'],['spd','주력'],['def','수비']], PC2_TP=[['stf','구위'],['ctl','제구'],['sta','체력']];
 function pc2Tool(p,rp,k){ const t=(rp.tools||[]).find(x=>x.k===k); return t&&t.cur!=null?Math.round(t.cur):null; }
-function pc2Career(p){ const Z={g:0,pa:0,ab:0,h:0,d:0,tr:0,hr:0,sb:0,bb:0,so:0,outs:0,er:0,w:0,sv:0,hbp:0,sf:0}; let n=0; for(const h of p.hist||[]){ if(h.lvl&&h.lvl!=='1군')continue; n++; for(const k in Z)Z[k]+=+h[k]||0; } return n?Z:null; }
+function pc2Career(p){ const Z={g:0,pa:0,ab:0,h:0,d:0,tr:0,hr:0,sb:0,bb:0,so:0,outs:0,er:0,w:0,sv:0,hbp:0,sf:0}; let n=0; for(const h of p.hist||[]){ if(h.src==='import'||h.lvl&&h.lvl!=='1군')continue; n++; for(const k in Z)Z[k]+=+h[k]||0; } return n?Z:null; }
 /* 비슷한 선수(같은 투타·비슷한 포지션, 현재 능력 차이가 작은 순): 빠른 비교 추천 */
 function pc2Sugg(a,n=6){ const ra=scoutReport(a), ca=ra.cur??ovr(a), grp=p=>p.isP?(isSPr(p)?'SP':'RP'):['C'].includes(p.pos)?'C':['1B','3B','DH'].includes(p.pos)?'CI':['2B','SS'].includes(p.pos)?'MI':'OF';
   return Object.values(G.players).filter(p=>p.id!==a.id&&p.team!=null&&!p.ys&&!p.prospect&&!p.retired&&p.isP===a.isP&&grp(p)===grp(a)).map(p=>{ const r=scoutReport(p); return {p,c:r.cur}; }).filter(x=>x.c!=null).sort((x,y)=>(x.p.team===a.team)-(y.p.team===a.team)||Math.abs(x.c-ca)-Math.abs(y.c-ca)||x.p.id-y.p.id).slice(0,n); } /* 다른 구단 선수 먼저, 모자라면 같은 팀 */

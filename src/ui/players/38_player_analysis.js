@@ -11,7 +11,7 @@ function analysisDots(p,a){ const points=(a.s&&a.s.points)||[], hits=points.filt
   const old=hits.some(pt=>pt[2]==null);
   return `<svg class="an-field" viewBox="0 92 360 252" role="img" aria-label="안타 결과와 방향 분포도"><path d="M${H[0]} ${H[1]}L${at(-45,fR(-45)).map(v=>v.toFixed(1)).join(' ')}${fence.replace(/^M/,'L')}Z" fill="rgba(78,155,88,.12)" stroke="var(--line)"/><path d="${fence}" fill="none" stroke="#25768a" stroke-width="3"/><path d="M180 330l-48-48 48-48 48 48z" fill="none" stroke="var(--line)"/>${dots}</svg><div class="an-legend">${Object.keys(colors).map(k=>`<span><i style="background:${colors[k]}"></i>${labels[k]} ${hits.filter(x=>x[1]===k).length}</span>`).join('')}<span class="muted">${points.length>=250?'최근 250타구':`이번 시즌 ${points.length}타구`}</span></div><p class="small muted keep">${a.s.points.length}타구 중 안타 ${hits.length}개.${old?' 업데이트 전 타구는 방향(수비 자리)만 남아 있어 그 둘레에 도식으로 찍었습니다.':''}</p>`; }
 function playerAnalysisTab(p){
-  const years=[...new Set([G.year,...(p.hist||[]).filter(h=>h.lvl==='1군'&&!h.y2).map(h=>h.y)])].sort((a,b)=>b-a);
+  const years=[...new Set([G.year,...(p.hist||[]).filter(h=>h.src!=='import'&&h.lvl==='1군'&&!h.y2).map(h=>h.y)])].sort((a,b)=>b-a);
   const y=years.includes(+UI.analysisY)?+UI.analysisY:(years.includes(statY())?statY():G.year), a=playerAnalysis(p,y), h=a.h;
   const opts=optRow('analysisY',y,years.map(v=>[v,v+' 시즌']),null,'wsx');
   const head=`<div class="row between an-head"><h2 class="sec">선수 분석</h2>${opts}</div>`;
