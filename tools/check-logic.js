@@ -17147,6 +17147,56 @@ T('[12-08 에디터 재정] (owner 12-08) 구단 자금·영입·연봉·운영 
   G.cfg=G.cfg||{}; G.cfg.hard=true; const s1=JSON.stringify(G); ok(edrTeam(U,{trust:40}).err&&edrTeam(o.id,{price:1}).err&&JSON.stringify(G)===s1,'어려움에서 재정 편집이 됨');
   ok(__rngCalls()===r0,'주 난수를 씀');
   const ui=__p2s1203('src/ui/players/72b_editor.js','function edrTeamView(','function edrSheet('); ok(/num\\('pay'/.test(ui)&&/num\\('trust'/.test(ui)&&/num\\('sup'/.test(ui)&&/edrPriceSel/.test(ui),'재정 편집 칸이 화면에 없음'); });
+function excel1208Rows(p,changes){
+  const o={...exlPlayerCells(p),...changes};
+  return [exlHead(EXL_PLAY),exlRow(EXL_PLAY,o)];
+}
+T('[12-08g 엑셀] 내보낸 세이브와 같은 파일은 0건',()=>{
+  fresh();
+  const before=JSON.stringify(G), rng=__rngCalls();
+  const book=exlWorkbook(), p=exlPreview(book);
+  ok(Object.keys(book).join() === '구단,선수,기록,스태프,설명','시트 구성');
+  ok(!p.err&&!p.errors.length&&!p.rows.length&&!p.delta.length,'그대로 불러오기 '+p.err+' '+p.errors.slice(0,3));
+  ok(JSON.stringify(G)===before&&__rngCalls()===rng,'미리보기가 원본이나 주 난수를 바꿈');
+});
+T('[12-08g 엑셀] 이름과 구단 색, 능력, 계약을 편집 규칙대로 적용하고 복원',()=>{
+  fresh();
+  const p=Object.values(G.players).find(p=>p.team!=null&&!p.foreign&&!p.isP);
+  const t=G.teams[p.team], before=JSON.stringify(G), rng=__rngCalls();
+  const club=[exlHead(EXL_CLUB),exlRow(EXL_CLUB,{id:t.id,disp:'새하늘 여우',c1:'#1265ab'})];
+  let preview=exlPreview({'선수':excel1208Rows(p,{name:'하별솔'}),'구단':club});
+  ok(preview.rows.length===2&&!preview.errors.length&&exlApply(preview).n===2,'꾸미기 적용 '+preview.errors);
+  ok(p.name==='하별솔'&&tfull(t)==='새하늘 여우'&&t.logo.c1==='#1265ab'&&!isEdited()&&G.editLog.every(e=>e.k==='cosm'),'꾸미기 편집 표시');
+  ok(!exlUndo().err&&JSON.stringify(G)===before,'꾸미기 전 상태 복원');
+  preview=exlPreview({'선수':excel1208Rows(p,{'r.con':999,sal:EDR_SAL_MAX,multi:'Y',yrs:7})});
+  ok(preview.rows[0].clamped.some(s=>s.includes('999 → 80'))&&!preview.errors.length,'능력 상한 보정');
+  ok(preview.payroll.length===G.teams.length&&!exlApply(preview).err,'변경 일괄 적용');
+  ok(p.r.con===80&&p.sal===EDR_SAL_MAX&&p.yrs===7&&p.faC&&isEdited(),'능력·계약 저장 및 편집 표시');
+  G=JSON.parse(JSON.stringify(G));
+  ok(!exlUndo().err&&JSON.stringify(G)===before&&__rngCalls()===rng,'저장 직렬화 이후에도 정확히 복원');
+});
+T('[12-08g 엑셀] 오류 행, 식별 대체 키, 이동 및 어려움 제한',()=>{
+  fresh();
+  const p=Object.values(G.players).find(p=>p.team!=null&&!p.foreign&&!p.isP);
+  const bad=exlPreview({'선수':excel1208Rows(p,{pos:'ㅅㅅ',sal:900})});
+  ok(!bad.delta.length&&bad.errors[0]?.includes('2행')&&bad.errors[0]?.includes('ㅅㅅ'),'오류 행 건너뛰기');
+  const missing=exlPreview({'선수':[['id','이름','메모'],['999999999','미등록','예시']]});
+  ok(missing.errors.length===1&&missing.notes.length===1,'미등록 행/모르는 열');
+  const fallback=exlPreview({'선수':[['이름','구단','생년월일','컨택'],[p.name,tfull(p.team),exlBirth(p),80]]});
+  ok(!fallback.errors.length&&fallback.rows.length===+(p.r.con!==80),'이름·구단·생년월일 매칭');
+  const target=G.teams.find(t=>t.id!==p.team&&!edrMoveWhy(p,t.id)), before=JSON.stringify(G);
+  if(target){
+    const move=exlPreview({'선수':excel1208Rows(p,{team:tfull(target)})});
+    ok(!move.errors.length&&exlApply(move).n===1&&p.team===target.id,'구단 이동 '+move.errors);
+    ok(!exlUndo().err&&JSON.stringify(G)===before,'구단 이동 복원');
+  }
+  G.cfg={...G.cfg,hard:true};
+  const hard=JSON.stringify(G);
+  ok(exlPreview({'선수':[]}).err&&exlApply(fallback).err&&exlUndo().err&&JSON.stringify(G)===hard,'어려움 편집 차단');
+  let blocked=false;
+  try{exlWorkbook();}catch(e){blocked=true;}
+  ok(blocked,'어려움 내보내기 차단');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

@@ -1,0 +1,116 @@
+/* Front Office workbook codec. ZIP is provided by the game's vendored fflate 0.8.2 (MIT). */
+(() => {
+  'use strict';
+  const NS='http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+  const REL='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const PKG='http://schemas.openxmlformats.org/package/2006/relationships';
+  const TYPES='http://schemas.openxmlformats.org/package/2006/content-types';
+  const MIME='application/vnd.openxmlformats-officedocument.spreadsheetml';
+  const XML='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  const LIMIT=64*1024*1024;
+  const esc=s=>String(s).replace(/[&<>"'\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,c=>
+    ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'})[c]||'');
+  const elements=(node,name)=>Array.from(node.getElementsByTagNameNS('*',name));
+  const first=(node,name)=>elements(node,name)[0];
+  const column=n=>{
+    let s='';
+    for(n++;n>0;n=Math.floor((n-1)/26))s=String.fromCharCode(65+(n-1)%26)+s;
+    return s;
+  };
+  const index=s=>Array.from(s).reduce((n,c)=>n*26+c.charCodeAt(0)-64,0)-1;
+
+  function write(sheets){
+    const names=Object.keys(sheets), parts={};
+    const put=(path,xml)=>{parts[path]=fflate.strToU8(XML+xml);};
+    const overrides=names.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="${MIME}.worksheet+xml"/>`).join('');
+    put('[Content_Types].xml',`<Types xmlns="${TYPES}"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${MIME}.sheet.main+xml"/>${overrides}</Types>`);
+    put('_rels/.rels',`<Relationships xmlns="${PKG}"><Relationship Id="rId1" Type="${REL}/officeDocument" Target="xl/workbook.xml"/></Relationships>`);
+    put('xl/workbook.xml',`<workbook xmlns="${NS}" xmlns:r="${REL}"><sheets>${names.map((name,i)=>
+      `<sheet name="${esc(name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`);
+    put('xl/_rels/workbook.xml.rels',`<Relationships xmlns="${PKG}">${names.map((_,i)=>
+      `<Relationship Id="rId${i+1}" Type="${REL}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}</Relationships>`);
+    names.forEach((name,i)=>{
+      const rows=sheets[name], hide=rows[0]?.[0]==='id';
+      const cols=hide?'<cols><col min="1" max="1" hidden="1" width="9" customWidth="1"/></cols>':'';
+      const data=rows.map((row,r)=>`<row r="${r+1}">${row.map((val,c)=>{
+        if(val==null||val==='')return '';
+        const ref=column(c)+(r+1);
+        if(typeof val==='number'&&Number.isFinite(val))return `<c r="${ref}"><v>${val}</v></c>`;
+        return `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${esc(val)}</t></is></c>`;
+      }).join('')}</row>`).join('');
+      const readOnly=name==='기록'?'<sheetProtection sheet="1" objects="1" scenarios="1"/>':'';
+      put(`xl/worksheets/sheet${i+1}.xml`,`<worksheet xmlns="${NS}">${cols}<sheetData>${data}</sheetData>${readOnly}</worksheet>`);
+    });
+    return fflate.zipSync(parts,{level:3});
+  }
+  function read(bytes){
+    let size=0;
+    const unpack=(wanted)=>fflate.unzipSync(bytes,{filter:part=>{
+      if(!wanted(part.name))return false;
+      size+=part.originalSize;
+      if(size>LIMIT)throw Error('엑셀 압축을 푼 크기가 64MB를 넘습니다.');
+      return true;
+    }});
+    const parse=(parts,path)=>{
+      if(!Object.hasOwn(parts,path))throw Error('엑셀 파일에 필요한 문서가 없습니다.');
+      const xml=fflate.strFromU8(parts[path]);
+      if(/<!DOCTYPE/i.test(xml))throw Error('지원하지 않는 엑셀 문서 형식입니다.');
+      const doc=new DOMParser().parseFromString(xml,'application/xml');
+      if(first(doc,'parsererror'))throw Error('엑셀 문서를 읽을 수 없습니다.');
+      return doc;
+    };
+    const resolve=(base,target)=>{
+      const url=new URL(target,'https://workbook.invalid/'+base);
+      if(url.origin!=='https://workbook.invalid')throw Error('외부 엑셀 문서는 불러올 수 없습니다.');
+      return decodeURIComponent(url.pathname.slice(1));
+    };
+    const rels=doc=>elements(doc,'Relationship');
+    const root=unpack(n=>n==='_rels/.rels');
+    const office=rels(parse(root,'_rels/.rels')).find(e=>e.getAttribute('Type')?.endsWith('/officeDocument'));
+    if(!office)throw Error('엑셀 통합 문서를 찾을 수 없습니다.');
+    const book=resolve('',office.getAttribute('Target'));
+    const split=book.lastIndexOf('/')+1, bookRels=book.slice(0,split)+'_rels/'+book.slice(split)+'.rels';
+    const meta=unpack(n=>n===book||n===bookRels);
+    const workbook=parse(meta,book), links=rels(parse(meta,bookRels)).filter(e=>e.getAttribute('TargetMode')!=='External');
+    const date1904=/^(1|true)$/i.test(first(workbook,'workbookPr')?.getAttribute('date1904')||'');
+    const sharedLink=links.find(e=>e.getAttribute('Type')?.endsWith('/sharedStrings'));
+    const sharedPath=sharedLink&&resolve(book,sharedLink.getAttribute('Target'));
+    const paths=new Map(links.filter(e=>e.getAttribute('Type')?.endsWith('/worksheet'))
+      .map(e=>[e.getAttribute('Id'),resolve(book,e.getAttribute('Target'))]));
+    const sheets=elements(workbook,'sheet').map(sheet=>[sheet.getAttribute('name'),
+      paths.get(Array.from(sheet.attributes).find(a=>a.localName==='id')?.value)]);
+    const writable=new Set(sheets.filter(([name])=>name==='구단'||name==='선수').map(([,path])=>path));
+    const files=unpack(n=>n===sharedPath||writable.has(n));
+    const plain=node=>Array.from(node.children).map(e=>e.localName==='t'?e.textContent:
+      e.localName==='r'?(first(e,'t')?.textContent||''):'').join('');
+    const shared=sharedPath?elements(parse(files,sharedPath),'si').map(plain):[];
+    return Object.fromEntries(sheets.map(([name,path])=>{
+      if(!writable.has(path)||!['구단','선수'].includes(name))return [name,[]];
+      const rows=[];
+      for(const row of elements(parse(files,path),'row')){
+        const r=row.hasAttribute('r')?Number(row.getAttribute('r'))-1:rows.length;
+        if(!Number.isInteger(r)||r<0||r>=20000)throw Error('엑셀은 시트당 20,000행까지 불러올 수 있습니다.');
+        const cells=[];
+        for(const cell of elements(row,'c')){
+          const col=/^[A-Z]{1,3}/.exec(cell.getAttribute('r')||'');
+          const c=col?index(col[0]):cells.length;
+          if(c>=256)continue;
+          const type=cell.getAttribute('t'), val=first(cell,'v')?.textContent;
+          if(type==='inlineStr')cells[c]=first(cell,'is')?plain(first(cell,'is')):'';
+          else if(type==='s')cells[c]=shared[Number(val)]??'';
+          else if(type==='e')cells[c]=val||'#오류';
+          else if(type==='d')cells[c]=(val||'').slice(0,10);
+          else if(val!=null&&(!type||type==='n')&&Number.isFinite(+val)){
+            if(r>0&&['생년월일','birth'].includes(rows[0]?.[c])&&+val>=1&&+val<=100000){
+              const origin=date1904?Date.UTC(1904,0,1):Date.UTC(1900,0,1)-(+val<60?1:2)*86400000;
+              cells[c]=new Date(origin+Math.floor(+val)*86400000).toISOString().slice(0,10);
+            }else cells[c]=+val;
+          }else cells[c]=val??'';
+        }
+        rows[r]=cells;
+      }
+      return [name,Array.from(rows,row=>row||[])];
+    }));
+  }
+  globalThis.FrontOfficeXlsx={read,write};
+})();

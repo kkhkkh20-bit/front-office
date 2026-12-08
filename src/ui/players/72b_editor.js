@@ -12,7 +12,10 @@ function edrStatus(){ const e=G&&G.edited; if(!e)return '<p class="small">이 �
 function edrCard(){ if(!G||!G.players)return ''; const why=edrWhy();
   return `<section class="card edr-card"><h2 class="sec">에디터</h2>${why?`<p class="small muted">${esc(why)}</p>`:`<p class="small muted">선수 능력·잠재력·나이·포지션·계약(연봉·기간·옵션·외국인 재계약 연차)·소속과 구단 재정(자금·세 예산·구단주 신뢰·모기업 지원·티켓 가격)을 직접 바꿉니다. 쉬움·보통 난이도에서만 쓸 수 있고, 한 번이라도 쓰면 그 저장은 래더에 영원히 등록할 수 없습니다.</p><div class="row edr-cbtn"><button class="btn small" data-a="edrOpen" data-v="grid">선수 능력 표</button><button class="btn small" data-a="edrOpen" data-v="team">구단 편집</button><button class="btn small" data-a="edrOpen" data-v="log">편집 기록</button></div>`}${edrStatus()}${G.editLog&&G.editLog.length?`<details class="mfold"><summary>최근 편집 ${Math.min(5,G.editLog.length)}건</summary>${edrLogHtml(5)}</details>`:''}</section>`; }
 function edrSt(){ return UI.edr||(UI.edr={v:'grid',tid:G.user,g:'B',msg:'',bad:false}); }
-const edrMsgH=S=>S.msg?`<p class="small ${S.bad?'bad':'good'} edr-msg" role="status">${esc(S.msg)}</p>`:'';
+const edrMsgH=S=>{
+  const tag=S.v==='excel'?'div':'p'; // Sheet status must stay visible when help hints are hidden.
+  return S.msg?`<${tag} class="small ${S.bad?'bad':'good'} edr-msg" role="status">${esc(S.msg)}</${tag}>`:'';
+};
 const edrSel=(attr,cur,opts)=>`<select data-edr="${attr}">${opts.map(([v,l])=>`<option value="${esc(String(v))}"${String(v)===String(cur)?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
 function edrAckView(){ return `<div class="edr-ack"><p><b>에디터를 쓰면 이 저장은 래더에 등록할 수 없습니다.</b></p><ul class="small"><li>능력·잠재력·나이·포지션·계약·소속·구단 재정 중 하나라도 실제로 바꾸면 그때부터 이 저장에 편집 표시가 붙고, 이 표시는 지울 수 없습니다.</li><li>편집 표시가 붙은 저장은 래더 등록·자동 참가·프런트컵 신청을 할 수 없고, 서버도 거절합니다. 파일·코드로 옮기거나 가져와도 표시는 그대로 따라갑니다.</li><li>이름·구단 이름·색과 우리 구단 티켓 가격만 바꾸는 것은 편집 표시를 붙이지 않습니다. 난이도를 어려움으로 올리면 에디터는 닫힙니다.</li></ul><div class="row edr-foot"><button class="btn primary" data-a="edrAck">알겠습니다, 에디터 열기</button><button class="btn" data-a="edrClose">닫기</button></div></div>`; }
 /* contract section (phase 2, owner 12-08): domestic salary / multi-year / years left / club option / opt-out / service years; foreign salary / last season / re-sign years. Cap lines show the rule state now */
@@ -58,9 +61,9 @@ function edrTeamView(S){ const tid=S.tid??G.user, t=G.teams[tid]; const P=tpal(t
     <h3 class="edr-h">구단주·모기업·티켓</h3><div class="edr-grid2">${num('trust',t.trust??50,'구단주 신뢰(0~100)')}${t.indie?'<span class="small muted">독립 구단: 모기업 지원 없음</span>':num('sup',ownershipSupportPct(t,sponSeason()),'모기업 지원 수준(%)')}${edrPriceSel(t)}</div>`; }
 function edrPriceSel(t){ const cur=t.stad?t.stad.price:1; return `<label>티켓 가격<select data-edr="price" data-o="${cur}">${PRICE.map((x,i)=>`<option value="${i}"${i===cur?' selected':''}>${esc(x.l)}</option>`).join('')}</select></label>`; }
 function edrSheet(){ const S=edrSt(); const ack=!!(G.cfg&&G.cfg.edrAck), why=edrWhy();
-  const tabs=`<div class="chips edr-tabs">${[['grid','선수 능력 표'],['team','구단'],['log','편집 기록']].map(([v,l])=>`<button data-a="edrOpen" data-v="${v}" class="${S.v===v?'on':''}">${l}</button>`).join('')}${S.v==='p'?'<button class="on">선수</button>':''}</div>`;
-  const body=why?`<p class="small bad">${esc(why)}</p>`:!ack?edrAckView():S.v==='p'?edrPView(S):S.v==='team'?edrTeamView(S):S.v==='log'?`${edrStatus()}${edrLogHtml()}`:edrGridView(S);
-  const apply=why||!ack||S.v==='log'?'':`<div class="row edr-foot"><button class="btn primary" data-a="edrApply">바꾼 값 적용</button><span class="small muted">바꾼 칸만 적용합니다. 범위를 넘는 값은 가장 가까운 값으로 맞춥니다.</span></div>`;
+  const tabs=`<div class="chips edr-tabs">${[['grid','선수 능력 표'],['team','구단'],['log','편집 기록'],['excel','엑셀']].map(([v,l])=>`<button data-a="edrOpen" data-v="${v}" class="${S.v===v?'on':''}">${l}</button>`).join('')}${S.v==='p'?'<button class="on">선수</button>':''}</div>`;
+  const body=why?`<p class="small bad">${esc(why)}</p>`:!ack?edrAckView():S.v==='p'?edrPView(S):S.v==='team'?edrTeamView(S):S.v==='log'?`${edrStatus()}${edrLogHtml()}`:S.v==='excel'?exlView(S):edrGridView(S);
+  const apply=why||!ack||['log','excel'].includes(S.v)?'':`<div class="row edr-foot"><button class="btn primary" data-a="edrApply">바꾼 값 적용</button><span class="small muted">바꾼 칸만 적용합니다. 범위를 넘는 값은 가장 가까운 값으로 맞춥니다.</span></div>`;
   return `<div class="scrim" data-a="edrClose"><div class="sheet gut edr-sheet" data-stop="1" role="dialog" aria-label="에디터"><div class="sheet-head"><div><div class="eyebrow">에디터 · 쉬움·보통 난이도 전용</div><h2 class="sec">에디터</h2></div><button class="x" data-a="edrClose" aria-label="닫기">×</button></div>
     ${ack&&!why?tabs:''}${edrMsgH(S)}<div class="edr-body">${body}</div>${apply}</div></div>`; }
 const edrQ=s=>document.querySelector('#sheet '+s);
@@ -70,9 +73,10 @@ function edrRedraw(){ try{ renderSheet(); }catch(e){} }
 function edrSay(r,okMsg){ const S=edrSt(); S.bad=!!r.err||!!(r.warn&&r.warn.length); S.msg=r.err||(okMsg+(r.warn&&r.warn.length?'\n주의: '+r.warn.join('\n주의: '):'')); if(!r.err&&(r.n||r.txt)){ save(); render(); } edrRedraw(); }
 Object.assign(A,{
   edrOpen(v){ if(edrWhy()){ toast(edrWhy()); return; } const s=String(v||'grid'); const S=edrSt(); const keep=UI.edr; if(UI.sheet!=null||UI.menu)closeSheets(); UI.edr=keep||S; const E=UI.edr; E.msg=''; E.bad=false;
-    if(s.startsWith('p:')){ E.v='p'; E.id=+s.slice(2); const p=G.players[E.id]; if(p&&p.team!=null)E.tid=p.team; } else E.v=['grid','team','log'].includes(s)?s:'grid'; if(E.tid==null||!G.teams[E.tid])E.tid=G.user; renderSheet(); },
+    if(s.startsWith('p:')){ E.v='p'; E.id=+s.slice(2); const p=G.players[E.id]; if(p&&p.team!=null)E.tid=p.team; } else E.v=['grid','team','log','excel'].includes(s)?s:'grid'; if(E.tid==null||!G.teams[E.tid])E.tid=G.user; renderSheet();
+    if(E.v==='excel'&&G.cfg?.edrAck)exlLoad().then(codec=>{if(!codec&&!E.msg&&!E.exlPreview)exlMessage(E,EXL_FALLBACK,true);}); },
   edrClose(v,el,e){ if(e&&el&&el.classList&&el.classList.contains('scrim')&&e.target&&e.target.closest&&e.target.closest('[data-stop]'))return; UI.edr=null; renderSheet(); render(); },
-  edrAck(){ G.cfg=G.cfg||{}; G.cfg.edrAck=true; save(); edrRedraw(); },
+  edrAck(){ G.cfg=G.cfg||{}; G.cfg.edrAck=true; save(); edrRedraw(); if(edrSt().v==='excel')exlLoad(); },
   edrG(v){ edrSt().g=v==='P'?'P':'B'; edrRedraw(); },
   edrMove(v){ const el=edrQ('[data-edr="to"]'); if(!el)return; const r=edrMove(+v,el.value); edrSay(r,r.txt?'옮겼습니다: '+r.txt:''); },
   edrApply(){ const S=edrSt(); let r={err:'',n:0};
