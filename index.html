@@ -10940,6 +10940,9 @@ table.lrmap tr.me td.stk .tname{color:var(--acc-hi,#5a9dff);font-weight:700}
 .gp-v5 .fmr-pr.emp .fmr-nm{color:#ffffff80;font-weight:500}.gp-v5 .fmr-pr.emp .fmc-bar{opacity:.55}
 .gp-v5 .fmr-x{position:static;width:22px;height:22px;line-height:22px;text-align:center;color:#fff;opacity:.7;font-size:14px}.gp-v5 .fmr-x:hover{opacity:1}
 @media (max-width:520px){.gp-v5 .fmr-pr{grid-template-columns:auto 80px minmax(0,1fr) 22px}}
+
+/* Phones (cafe 12-08): the game plan page is a ws-own child of main.ws-frame (overflow hidden); without flex sizing it grew to its content height, so nothing could scroll */
+@media (max-width:900px){#app main.ws-frame>.gp-wrap.ws-own{flex:1 1 0;min-height:0;overflow:hidden auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}}
 </style>
 </head>
 <body>
