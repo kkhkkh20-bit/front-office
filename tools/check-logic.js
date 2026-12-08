@@ -17158,6 +17158,15 @@ T('[12-08d postseason] 한국시리즈 홈 배치와 선발·불펜 휴식',()=>
   ok(ace,'rotation has a starter');
   G.ps={cur:s};
   for(const p of d.sp){p.fat=0;p.injOut=0;delete p.lastStart;delete p.lastApp;delete p.ld;}
+  const turns=[];
+  for(const date of s.days){
+    const starter=psStarter(t,d,date,{});
+    ok(starter,'a normally rested starter exists');
+    if(starter===ace)turns.push(s.days.indexOf(date)+1);
+    starter.lastStart=starter.lastApp=date;
+  }
+  ok(turns.join(',')==='1,4,7','normally rested three-man rotation uses its ace in games 1, 4 and 7');
+  for(const p of d.sp){delete p.lastStart;delete p.lastApp;}
   ok(psStarter(t,d,day,{})===ace,'rested ace opens');
   ace.lastStart=ace.lastApp=day;
   ok(psStarter(t,d,s.days[1],{})!==ace,'ace rests after starting');

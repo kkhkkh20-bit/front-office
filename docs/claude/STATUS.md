@@ -1,6 +1,11 @@
 ﻿# Status
 
-Updated 2026-12-08 (game plan review).
+Updated 2026-12-09 (balance batch 4).
+
+## Balance batch 4
+
+- Base `19d0baa60`, requested branch `cx-batch4-1208`. Git metadata writes were denied. See `CODEX-BATCH4-1208.md`, `HANDOFF.md` and `artifacts/cx-batch4-1208.bundle`.
+- Rules, browser verification and paired postseason sampling passed as recorded in the report. The 31-season talent run completed.
 
 ## Game plan review
 
