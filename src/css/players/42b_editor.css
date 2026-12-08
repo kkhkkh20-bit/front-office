@@ -37,3 +37,4 @@
   .edr-t .edr-nm{white-space:nowrap;min-width:5.5em}
   .edr-t .edr-nm .lnk{white-space:nowrap}
 }
+.edr-wide{grid-column:1/-1;margin:0}
