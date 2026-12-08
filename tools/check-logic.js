@@ -17128,6 +17128,18 @@ T('[12-08 드래프트 자동 지명] 남은 라운드는 기존 자동 지명�
   }
   ok(JSON.stringify(G.draft.picks.map(p=>p.pid))===JSON.stringify(picks),'기존 자동 지명과 다르다');
 });
+T('[12-08 순위 무작위] 기존 선수와 시장 규모를 주 난수 없이 재배치한다',()=>{
+  fresh();
+  const before=JSON.stringify(G), rng=__rngCalls(), rank=G.history.at(-1).order.map(x=>x.tid).join();
+  const market=G.teams.map(t=>t.market).sort().join(), pids=Object.keys(G.players).join();
+  newGameShuffle(1208);
+  ok(__rngCalls()===rng&&Object.keys(G.players).join()===pids,'주 난수 또는 선수 ID가 바뀜');
+  ok(G.history.at(-1).order.map(x=>x.tid).join()!==rank,'순위 그대로');
+  ok(G.teams.map(t=>t.market).sort().join()===market,'시장 규모 분포 변경');
+  const shuffled=JSON.stringify(G); G=JSON.parse(before); newGameShuffle(1208);
+  ok(JSON.stringify(G)===shuffled,'같은 시드로 다른 결과');
+  G=JSON.parse(shuffled); ok(G.newGameShuffled&&G.teams.every(t=>playersOf(t.id).length),'저장 선수단 손실');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
