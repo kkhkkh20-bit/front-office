@@ -80,7 +80,11 @@ The game already schedules the first-place club at home in games 1, 2, 6 and 7. 
 - Static check passed on the final code with 12,720 top-level declarations.
 - The new rule filters passed. `12-08 자동 진행` 2/2, `12-08 드래프트 자동 지명` 1/1, `12-08 순위 무작위` 1/1, `12-08 포스팅 빈도` 1/1 and `12-08 포스트시즌 업셋` 1/1. The postseason result was rechecked after the final relief adjustment.
 - `해외 활성화 2-1` passed 2/2. The posting-retry case also passed within the broader `해외 활성화 5` filter.
+- `대졸 의무 지명`, `[진행 멈춤]` and `worldForPick` each passed 1/1.
+- `PS원자` passed 5/8 on both engines. The #949 box and walk-off recovery cases and the normal final-game box/call-count case produced identical failures on `b1fef04e9` and the final engine. The cases retain their existing expectations.
 - Chromium at 1366×768 and 390×844 passed the club shuffle and start, long-run controls, two automatically simulated championship games, draft cancellation and completion summary. The tested game screens fit the viewports.
 - The full starting save matched the base with 1,511,372 main RNG draws and the same next value.
+- `node tools/check-same-output.cjs` passed all five checkpoints for seeds 11, 22 and 33 through opening plus 40 days. The reference engine was extracted from `b1fef04e9`, the task base, because the repository's default comparison file comes from an earlier release.
+- `ONLY="11-09b" node tools/check-logic.js` passed 20/20 on the final engine.
 - Standalone artifacts were regenerated from the committed core and match3d bundles with current source. The normal esbuild command failed while reading a sandboxed ancestor directory.
 - The default linked-worktree Git index could not be locked. Commits were written using a workspace index and the target ref in the common Git directory.

@@ -347,6 +347,5 @@ Checks passed: static, full new-game state and main RNG (1,511,372 draws), Rain 
 
 - Code head `bc5f6b4d4`. The five task commits and rate measurements are in `CODEX-BATCH2-1208.md`.
 - Calendar advance, rookie draft automation, seeded club setup, automatic posting eligibility and postseason pitcher recovery were updated.
-- Static, focused rules, the full initial world/RNG comparison and Playwright at 1366 and 390 pixels passed. See the report for the remaining verification and the separate simulation methods.
+- Static, six new rule cases, the initial world/RNG check, same-output across three seeds, Playwright at 1366 and 390 pixels and `11-09b` 20/20 passed. The base and final engines had the same three failures in `PS원자` 5/8.
 - Commits used an alternate index because the linked-worktree index is locked by sandbox permissions. `git diff HEAD` or the alternate index reflects the actual committed tree.
-
