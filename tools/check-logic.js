@@ -17847,6 +17847,71 @@ T('[12-08s 엑셀] 가상 양식, 옛 기록, 저장 첫해와 어려움 제한'
   G.cfg={...G.cfg,hard:true};
   ok(exlPreview({'기록':rows}).err&&exlApplyStats(G,rows).err&&__rngCalls()===rng,'어려움 차단 및 난수 보존');
 });
+T('[12-09x 엑셀] 새 타자·투수·자유계약 선수 등록, 기본값·능력 보정, 되돌리기(구단주 12-09 로스터 만들기)',()=>{
+  fresh();
+  const t=G.teams.find(t=>rosterN(t.id)<=ROSTER_MAX-2), y=G.year;
+  ok(t,'명단 여유 구단');
+  const before=JSON.stringify(G), rng=__rngCalls(), n0=Object.keys(G.players).length;
+  const D=exlNewDefaults(false,'SS',null,null);
+  const rows=[exlHead(EXL_PLAY),
+    exlRow(EXL_PLAY,{name:'하별솔',team:tfull(t),pos:'SS',hand:'우투좌타',birth:(y-24)+'-05-17','r.con':999,'r.pow':61,ht:181,wt:80}),
+    exlRow(EXL_PLAY,{name:'온새결',team:tnick(t),pos:'투수',birth:(y-30)+'-10-21','r.stf':10,pot:70}),
+    exlRow(EXL_PLAY,{name:'자유솔',team:'소속 없음',pos:'1B',birth:(y-28)+'-01-02'})];
+  const p=exlPreview({'선수':rows});
+  ok(!p.errors.length&&p.rows.length===3&&p.rows.every(r=>r.isNew&&r.changes[0].startsWith('신규 등록')),'신규 등록 미리보기 '+p.errors);
+  ok(p.rows[0].clamped.some(s=>s.includes('999 → 80'))&&p.rows[1].clamped.some(s=>s.includes('10 → 20')),'능력 보정 표시');
+  ok(JSON.stringify(G)===before&&__rngCalls()===rng,'미리보기가 원본이나 주 난수를 바꿈');
+  ok(exlApply(p).n===3,'적용');
+  const find=(nm,tid)=>Object.values(G.players).find(q=>q.name===nm&&(q.team??null)===tid);
+  const h=find('하별솔',t.id), pi=find('온새결',t.id), f=find('자유솔',null);
+  ok(h&&!h.isP&&h.pos==='SS'&&h.th==='우'&&h.bt==='좌'&&h.age===24&&h.r.con===80&&h.r.pow===61&&bodyOf(h).ht===181&&bodyOf(h).wt===80&&exlBirth(h)===(y-24)+'-05-17','새 타자');
+  ok(h.r.eye===D.eye&&h.r.def===D.def&&h.pot>=ovr(h),'빈 능력치는 같은 포지션 평균');
+  ok(pi&&pi.isP&&pi.pos==='P'&&pi.r.stf===20&&pi.pot===70&&pi.sal>=MIN_SAL&&Array.isArray(pi.hist)&&pi.pers&&pi.inj>0&&pi.delivery,'새 투수 필드');
+  ok(f&&isFree(f)&&!f.foreign,'자유계약 풀 등록');
+  ok(isEdited()&&__rngCalls()===rng,'편집 표시·주 난수 보존');
+  ok(!exlUndo().err&&JSON.stringify(G)===before&&Object.keys(G.players).length===n0,'되돌리면 새 선수 제거');
+  const book=exlWorkbook(true);
+  for(const sh of ['선수','기록'])book[sh].slice(1).forEach(r=>r[book[sh][0].indexOf('구단')]=tfull(t));
+  book['선수'].slice(1).forEach(r=>r[book['선수'][0].indexOf('등번호')]=''); // the sample numbers may be taken in a real club
+  const s=exlPreview({'선수':book['선수'],'기록':book['기록']});
+  ok(!s.errors.length&&s.rows.filter(r=>r.isNew).length===2&&s.rows.length===4,'양식 예시 행 등록과 같은 파일의 기록 '+s.errors);
+  ok(JSON.stringify(G)===before&&__rngCalls()===rng,'양식 미리보기 보존');
+});
+T('[12-09x 엑셀] 필수 열 누락은 오류, 삭제 Y는 자유계약 풀로 방출',()=>{
+  fresh();
+  const t=G.teams[0], before=JSON.stringify(G), rng=__rngCalls();
+  const miss=exlPreview({'선수':[['이름','구단','생년월일'],['하별솔',tfull(t),'2000-01-01']]});
+  ok(miss.errors.length===1&&miss.errors[0].includes('포지션')&&!miss.delta.length,'필수 열 누락 '+miss.errors);
+  const bad=exlPreview({'선수':[exlHead(EXL_PLAY),exlRow(EXL_PLAY,{name:'하별솔',team:tfull(t),pos:'SS',birth:'1960-01-01'}),
+    exlRow(EXL_PLAY,{name:'하별솔',team:'없는 구단',pos:'SS',birth:'2000-01-01'})]});
+  ok(bad.errors.length===2&&!bad.delta.length,'나이 범위·구단 오류 '+bad.errors);
+  const q=Object.values(G.players).find(p=>p.team!=null&&!p.foreign&&!edrMoveWhy(p,null));
+  ok(exlPreview({'선수':excel1208Rows(q,{del:'X'})}).errors.length===1,'삭제 값 확인');
+  ok(!exlPreview({'선수':excel1208Rows(q,{del:'N'})}).delta.length,'삭제 N은 변경 없음');
+  const rel=exlPreview({'선수':excel1208Rows(q,{del:'Y'})});
+  ok(!rel.errors.length&&rel.rows.length===1&&exlApply(rel).n===1,'방출 적용 '+rel.errors);
+  ok(q.team==null&&isFree(q)&&G.players[q.id]===q&&isEdited(),'자유계약 풀로 방출(삭제 아님)');
+  ok(!exlUndo().err&&JSON.stringify(G)===before&&__rngCalls()===rng,'방출 되돌리기·주 난수 보존');
+  const fRow=(team,foreign)=>({'선수':[exlHead(EXL_PLAY),exlRow(EXL_PLAY,{name:'로아델',team,pos:'1B',birth:(G.year-29)+'-03-04',foreign})]});
+  ok(exlPreview(fRow('소속 없음','용병')).errors.length===1,'새 외국인은 소속 구단 필요');
+  const yb=t=>fStayOf(t.id).filter(x=>x.foreign==='용병');
+  const tf=G.teams.find(t=>yb(t).length>=fMaxYB(t.id))||G.teams.find(t=>yb(t).length);
+  ok(tf,'외국인 선수가 있는 구단');
+  // scenario setup: fill the import slots (stand-ins from other clubs), check the limit, then open one slot
+  const lent=[];
+  for(const q of Object.values(G.players))if(yb(tf).length<fMaxYB(tf.id)&&q.foreign==='용병'&&q.team!=null&&q.team!==tf.id){lent.push([q,q.team]);q.team=tf.id;}
+  apDirty();
+  ok(exlPreview(fRow(tfull(tf),'용병')).errors[0]?.includes('명까지'),'외국인 보유 한도');
+  for(const [q,t] of lent)q.team=t;
+  const gone=yb(tf)[0];
+  if(yb(tf).length>=fMaxYB(tf.id))gone.team=null;
+  apDirty();
+  const r0=__rngCalls(), fs=exlPreview(fRow(tfull(tf),'용병'));
+  ok(!fs.errors.length&&fs.rows[0]?.isNew&&!exlApply(fs).err,'새 외국인 등록 '+fs.errors);
+  const imp=Object.values(G.players).find(q=>q.name==='로아델');
+  ok(imp&&imp.foreign==='용병'&&imp.team===tf.id&&imp.sal>0&&__rngCalls()===r0,'외국인 선수 필드');
+  ok(!exlUndo().err&&!Object.values(G.players).some(q=>q.name==='로아델'),'외국인 등록 되돌리기');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
