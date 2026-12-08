@@ -17103,6 +17103,14 @@ T('[12-08 경기 운영 검수] the setup arm covering an absent closer stays av
   gpSideApply(s,{},G.day,false);
   ok(s.pen[0]===actingCloser&&gpLatePick(s,7,pen)===setup&&gpLatePick(s,9,pen)===actingCloser,'acting closer was assigned to the seventh');
 });
+T('[12-08c defense] defensive adjustments use defensive evidence',()=>{ const {U,m}=gpSetup(); m.rel=0; m.ego=100;
+  const D=gplDefault(U), pair=D.lnR.filter(x=>x[1]==='LF'||x[1]==='RF');
+  ok(pair.length===2,'missing corner outfielders'); [pair[0][1],pair[1][1]]=[pair[1][1],pair[0][1]];
+  const odds=gpOdds(D,U); ok(odds.length===1&&odds[0].defense,'defensive adjustment treated as a batting change');
+  const res=gpSubmit(D,U); ok(res.lines.length===1&&res.lines[0].msg.includes('수비'),'missing defensive objection');
+  ok(G.gplan.review.join()==='lnR:def','weekly review includes an unrelated line');
+  for(const [id] of pair){ const p=G.players[id]; p.hist=[{...bz(),y:G.year,t:U,lvl:'1군',pa:400,ab:400}]; ok(mgrForm(U,p)<=-3.5,'cold batting fixture'); }
+  gpWeek(); ok(!(G.gplan.rev?.why||[]).some(x=>x.includes('타격 부진')),'weekly defense objection cited batting slump'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
