@@ -17103,6 +17103,22 @@ T('[12-08 경기 운영 검수] the setup arm covering an absent closer stays av
   gpSideApply(s,{},G.day,false);
   ok(s.pen[0]===actingCloser&&gpLatePick(s,7,pen)===setup&&gpLatePick(s,9,pen)===actingCloser,'acting closer was assigned to the seventh');
 });
+T('[12-08d ndraft] 비학교 후보 수와 재생성의 결정성',()=>{
+  fresh();
+  const y=G.year+4, state=JSON.stringify(G);
+  const a=nonSchoolDraft(y), b=nonSchoolDraft(y);
+  ok(a.length===b.length&&a.every((p,i)=>p===b[i]),'same class candidates');
+  const first=JSON.stringify(a);
+  G=JSON.parse(state);
+  ok(JSON.stringify(nonSchoolDraft(y))===first,'same seed and year');
+  const sizes=new Set();
+  for(let y=2040;y<2140;y++){
+    const L=nonSchoolDraft(y);
+    sizes.add(L.length);
+    ok(L.length<=3&&L.every(p=>p.prospect&&!p.college&&!p.school&&NDRAFT[p.ndraft.kind]),'valid candidate class');
+  }
+  ok(sizes.size===4,'all counts represented');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
