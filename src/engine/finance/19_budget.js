@@ -78,7 +78,7 @@ function budget0(){ const EY=sponSeason(); /* 예산표 전체를 그 시즌 경
     ['해외 연수',S.dev||0,'ops'],['구장 시설 유지비',SPj.up,'ops'],['신인 계약금',settled?0:((G.sea.bonus&&G.sea.bonus[G.user])||0),'pay'],['신구장 분담금',newStadDue(G.user),'ops'],['단장 결정 지출',S.etc||0,'ops'],['팬 마케팅·구단 이벤트',Math.round((S.fan||0)+fanMonthCost()*Math.max(0,Math.round(rem*12))+fanPeakExtra()+fanPlanCost()),'ops'] /* 응원단·채널 월 운영비는 남은 달만큼(검수 11-08) */,['FA 보상금·양도금',S.comp||0,'pay'],['FA·다년 계약금',S.faB||0,'pay'],['계약 옵션(예상)',optProj(G.user,settled?G.year+1:G.year),'pay'],['방출 정산금',S.rel||0,'pay'],['경쟁균형세',tax,'pay'],['하한 미달 발전기금',flo,'pay']].filter(x=>x[1]>0||x[0]==='팬 마케팅·구단 이벤트'&&x[1]<0);
   const r=G.sea&&G.sea.rec&&!settled?G.sea.rec[G.user]:null; const wp=r&&r.w+r.l>=10?r.w/(r.w+r.l):.5;
   const att=SPj.att;
-  const inc=[['입장 수입',SPj.ticket],['중계권 배분',Math.round(9000*ecoIdx(EY)*asRev())],]; const AM=adMerch(G.user,(2200*ecoIdx(EY)+G.marketing*1.6)*t.market*t.pop*(0.85+G.pr.fan/333)*(0.95+G.pr.press/1000)*(G.user===ME()&&HARD()?.9:G.user===ME()&&SOFT()?1.05:1),{wp,...(!settled&&G.ps&&G.ps.champ!=null?merchResOf(G.user,G.ps):{})}); inc.push(['광고 수입',AM.ad],['유니폼·상품 판매',AM.merch]); /* owner 11-26: the old '광고·상품' line split; merchandise follows stars, fans and results (19b adMerch, same as settlement) */ /* 하드 모드 광고·상품 -10%도 결산과 같게(검수 11-17 #278) */ { const sx=Math.max(0,SPj.fnb)+SPj.prem+SPj.ad; /* 결산처럼 매점 손실은 0으로(검수 11-08) */ if(sx>0)inc.push(['구장 부대 수입',sx]); }
+  const inc=[['입장 수입',SPj.ticket],['중계권 배분',broadcastShare(G.user,EY)],]; const AM=adMerch(G.user,(2200*ecoIdx(EY)+G.marketing*1.6)*t.market*t.pop*(0.85+G.pr.fan/333)*(0.95+G.pr.press/1000)*(G.user===ME()&&HARD()?.9:G.user===ME()&&SOFT()?1.05:1),{wp,...(!settled&&G.ps&&G.ps.champ!=null?merchResOf(G.user,G.ps):{})}); inc.push(['광고 수입',AM.ad],['유니폼·상품 판매',AM.merch]); /* owner 11-26: the old '광고·상품' line split; merchandise follows stars, fans and results (19b adMerch, same as settlement) */ /* 하드 모드 광고·상품 -10%도 결산과 같게(검수 11-17 #278) */ { const sx=Math.max(0,SPj.fnb)+SPj.prem+SPj.ad; /* 결산처럼 매점 손실은 0으로(검수 11-08) */ if(sx>0)inc.push(['구장 부대 수입',sx]); }
   { sponInit(); const sp=sponIncome(); if(sp>0)inc.push(['스폰서 계약',sp]); } { const si=starIncome(G.user); if(si>0)inc.push(['스타 마케팅',si]); } { for(const r of fanInRows(G.spend))if(r[1]>0)inc.push(r); } /* 기념 유니폼 수입은 fanIn 안에서 따로 보인다 */ { const due=newStadDue(G.user); if(due&&!team(G.user).indie)inc.push(['모기업 신구장 출자',Math.round(due*.7)]); } if((S.compIn||0)>0)inc.push(['보상금·양도금 수령',Math.round(S.compIn)]); if((S.coachCompIn||0)>0)inc.push(['코치 보상금',Math.round(S.coachCompIn)]); if((S.tradeIn||0)>0)inc.push(['트레이드 현금 수령',Math.round(S.tradeIn)]); if((S.postIn||0)>0)inc.push(['포스팅 수입',Math.round(S.postIn)]); if((S.devRef||0)>0)inc.push(['연수비 환급',Math.round(S.devRef)]); /* 결산과 같은 항목 */
   { const P=G.ps; if(!settled&&P&&P.champ!=null&&P.res){ try{ const ord=P.order||[]; const pool=Math.round(14500*.6), rest=pool*.8; const tid=G.user; let sh=0; if(ord[0]&&ord[0].tid===tid)sh+=Math.round(pool*.2); const w=[[P.champ,.5],[P.runner,.24],[P.res.po&&P.res.po[1],.14],[P.res.spo&&P.res.spo[1],.09],[P.res.wc&&P.res.wc[1],.03]]; for(const [x,f] of w)if(x===tid)sh+=Math.round(rest*f); if(sh)inc.push(['포스트시즌 배당금(예상)',sh]); /* 입장 수익 평균으로 추정, 결산 때 확정(검수 11-07) */
     if(P.champ===tid&&!t.indie)inc.push(['모기업 우승 보너스(예상)',Math.round(pool*.5*(financeSeasonOwner(tid,EY).owner==='profit'?.6:1))]); const gb=myCBonus({champ:P.champ,runner:P.runner},ord,true); if(gb>0)exp.push(['단장 성과급(예상)',gb,'mgr']); /* 결산 때 낼 성과급도 전망에(검수 11-09x) */ }catch(e){} } if(!settled)try{ const sb=sponBonusEst(G.year,P&&P.champ); if(sb)inc.push(['스폰서 성과 보너스',sb]); }catch(e){} } /* 가을야구 확정·진출만으로도 진출 보너스는 전망에(우승팀 확정 전에도, 검수 11-09i) */ { const ct=!settled&&G.sea&&G.sea.cut&&G.sea.cut[G.user]; if(ct>0)inc.push(['연봉 감액(고액 연봉 선수 2군 체류)',Math.round(ct)]); } /* 이미 생긴 감액은 결산 때 돌려받는다 */ /* 결산과 같은 항목 */
@@ -200,3 +200,33 @@ function pcEvYear(){ if(WORLD_BUILD||!G||!G.teams)return; const y=G.year+1;
     t.pcEv={y,k,d:G.day}; const E=PC_EV[k]; try{ b3PcEv(t,E.m,E.cap); }catch(e){}
     if(t.id===G.user&&!G.unemp){ try{ mail('구단주',`${E.t}: ${y}시즌 지원 ${E.m<1?'축소':'확대'}`,`${E.txt}(구단주 지원 한도 약 ${Math.round((E.m-1)*100)}%).\n\n이 변화는 ${y}시즌 한 해 동안 적용됩니다. 영입 예산과 구단주 지원 요청에 그대로 반영되니 FA·연장 계획을 다시 점검하세요.`,{kind:'재정',imp:true}); }catch(e){} }
     else { try{ wire('구단',`${tshort(t.id)}, ${E.t}로 ${y}시즌 ${E.m<1?'씀씀이를 줄일 듯':'지갑을 열 듯'}`,{tid:t.id}); }catch(e){} } } }
+
+/* Three-year central rights, with a fixed nominal league pool during the term. */
+function broadcastDeal(y){
+  const saved=G.broadcast;
+  if(saved&&saved.from<=y&&y<=saved.to)return saved;
+  const from=saved&&y>saved.to?saved.to+1:y;
+  return {from,to:from+2,pool:Math.round(9000*G.teams.length*fEcoK(from)*asRev())};
+}
+function broadcastShare(tid,y){
+  if(WORLD_BUILD)return Math.round(9000*ecoIdx(y)*asRev());
+  const deal=broadcastDeal(y), clubs=G.teams, n=clubs.length;
+  const prior=(G.history||[]).findLast(h=>h.y<y&&h.order);
+  const weights=clubs.map(t=>{
+    const i=prior?.order.findIndex(r=>r.tid===t.id)??-1;
+    return clamp(prior?.fanSeason?.[t.id]?.fans!=null
+      ?prior.fanSeason[t.id].fans/Math.max(1,...Object.values(prior.fanSeason).map(r=>r.fans||0))+.5
+      :t.market||1,.5,1.5)+(i<0?.5:1-i/n);
+  });
+  const w=sum(weights);
+  const shares=weights.map(v=>Math.floor(deal.pool*(.9/n+.1*v/w)));
+  const remainder=deal.pool-sum(shares);
+  const i=clubs.findIndex(t=>t.id===tid);
+  return i<0?0:shares[i]+(i<remainder?1:0);
+}
+function broadcastRenew(){
+  if(WORLD_BUILD||G.day<G.cal?.open||G.last?.y===G.year)return;
+  if(G.broadcast?.from<=G.year&&G.year<=G.broadcast.to)return;
+  const deal=G.broadcast=broadcastDeal(G.year);
+  wire('리그',`리그 중계권 ${deal.from}~${deal.to}년 계약 · 연 ${money(deal.pool)}`);
+}

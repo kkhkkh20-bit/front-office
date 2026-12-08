@@ -2,7 +2,12 @@
 function moneyView(){
   const t=team(G.user); const ci=capInfo(G.user);
   const lme=G.last?(G.last.tid??G.user):G.user; /* 시즌 결산 화면과 같은 구단(결산한 구단, 검수 11-09y) */ const f=G.last&&G.last.fins?G.last.fins[lme]:null; const hs=G.history.filter(h=>h.user);
-  const it=inTabs('fin',[['bud','올해 예산'],['out','재정 전망'],['rep','재정 보고서'],['flow','수입·지출'],['lim','한도·캡'],['fut','향후 연봉'],['cmt','약정 지출'],['loan','대출'],['last','지난 결산'],...(fmOn()?[['star','선수 홍보']]:[])]); /* PC 구단주 화면은 FM식 한 화면이라 선수 홍보 카드는 재정 쪽 탭으로 */
+  const it=inTabs('fin',[['bud','올해 예산'],['out','재정 전망'],['rep','재정 보고서'],['flow','수입·지출'],['tv','중계권'],['lim','한도·캡'],['fut','향후 연봉'],['cmt','약정 지출'],['loan','대출'],['last','지난 결산'],...(fmOn()?[['star','선수 홍보']]:[])]); /* PC 구단주 화면은 FM식 한 화면이라 선수 홍보 카드는 재정 쪽 탭으로 */
+  if(it.cur==='tv'){
+    const y=sponSeason(), d=broadcastDeal(y), official=G.broadcast===d;
+    const body='<p><b>'+d.from+'~'+d.to+'년</b> · '+(official?'계약':'갱신 전망')+'</p><p>리그 연간 계약액 <b>'+money(d.pool)+'</b></p><p>'+y+'년 우리 구단 배분 <b>'+money(broadcastShare(G.user,y))+'</b></p>';
+    return it.bar+csec('리그 중계권',body+'<p class="small muted">90%는 균등 배분하고 10%는 전년도 인기와 정규시즌 순위에 따라 나눕니다.</p>');
+  }
   if(it.cur==='star')return it.bar+starPanel();
   if(it.cur==='fut')return it.bar+payFutureView(); if(it.cur==='out')return it.bar+finOutView(); /* owner 12-08 (38c) */
   if(it.cur==='rep')return it.bar+finRepView(); if(it.cur==='loan')return it.bar+finLoanView(); if(it.cur==='cmt')return it.bar+finCmtView(); /* owner 11-26 (38b_fin_report) */

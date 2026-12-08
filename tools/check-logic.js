@@ -17667,6 +17667,19 @@ T("12-08f regular attendance and fan ranking",()=>{
   ok(rows[0].att===150&&rows[0].g===2&&rows[0].cap===200,"regular season snapshot");
   ok(rows[0].fans>0&&rows[0].fans===rows[1].fans&&ranks[0]===ranks[1],"shared city and tied rank");
 });
+T("12-08o broadcast pool conservation and term",()=>{
+  G={year:2030,day:100,cal:{open:100},teams:[{id:0,market:.7},{id:1,market:1.3}],history:[]};
+  broadcastRenew();
+  const first=G.broadcast;
+  ok(first.from===2030&&first.to===2032,"three-year term");
+  ok(broadcastShare(0,2030)+broadcastShare(1,2030)===first.pool,"pool conserved");
+  ok(broadcastShare(1,2030)>broadcastShare(0,2030),"popularity share");
+  broadcastRenew();
+  ok(G.wire.length===1,"renewal is idempotent");
+  G.year=2033;
+  broadcastRenew();
+  ok(G.broadcast.from===2033&&G.wire.length===2,"renewal after expiry");
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
