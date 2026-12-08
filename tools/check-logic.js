@@ -17157,6 +17157,30 @@ T('[12-08 포스팅 빈도] 전성기 주축 선수만 자동 요청하며 우�
   EVH.post.pick(event,2);
   ok(!postApplied(p)&&p.team===G.user,'동의 없이 이적');
 });
+T('[12-08 포스트시즌 업셋] 직행팀의 선발 휴식과 상대 누적 투구부하가 실제 경기에서 반영된다',()=>{
+  fresh();
+  const seeds=G.proj.slice(0,5), hi=seeds[0], lo=seeds[1], first=G.cal.end+10;
+  const saved=JSON.stringify(G), n=12; let wins=0;
+  for(let i=0;i<n;i++){
+    G=JSON.parse(saved); worldReset(); G.unemp={from:G.user,since:G.day};
+    G.ps={y:G.year,seeds,res:{},days:{},round:'ks',done:false,cur:mkSeries('ks',hi,lo,first)};
+    for(const p of playersOf(lo).filter(q=>q.isP)){p.lastStart=first-2; p.ld=[[first-2,65],[first-4,80]];}
+    for(const p of playersOf(hi).filter(q=>q.isP)){delete p.lastStart; delete p.ld;}
+    const tired=depth(lo).sp[0], rested=depth(hi).sp[0];
+    ok(psArmCarry(tired,first)>psArmCarry(rested,first),'휴식에도 투구 부하 차이가 없다');
+    withRng(rngHash('1208-ks',i),()=>{
+      G.day=first-1;
+      let limit=0;
+      while(!G.ps.done&&limit++<35){
+        const s=G.ps.cur, day=s.days[s.gi];
+        recoverAll(day-G.day); G.day=day; psDayCore(day);
+      }
+    });
+    ok(G.ps.done,'한국시리즈 종료되지 않음');
+    if(G.ps.champ===hi)wins++;
+  }
+  ok(wins>=5,'12개 시리즈 중 1위 우승 '+wins);
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
