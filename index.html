@@ -20408,7 +20408,8 @@ function advance(mode,options={}){ const it=advanceSteps(mode,options); let r; d
 function* advanceSteps(mode,options={}){
   G.matchAwait=null; // 이전 버전에서 모든 경기마다 남긴 대기는 이어받지 않는다.
   const start=G.day; const o=dobj(start);
-  let target=mode==='day'?start+1:mode==='week'?start+7:mode==='month'?dnum(o.m===12?o.y+1:o.y,o.m===12?1:o.m+1,1):start+400;
+  const essential=!!options.essential, untilFA=mode==='fa';
+  let target=options.target??(mode==='day'?start+1:mode==='week'?start+7:mode==='month'?dnum(o.m===12?o.y+1:o.y,o.m===12?1:o.m+1,1):start+400);
   if(mode==='month'&&target-start<2)target=start+30;
   if(mode==='next'&&!G.unemp&&(period()==='off'||period()==='pre'))target=Math.min(target,start+(typeof easyStopsOff==='function'&&easyStopsOff()?21:7)); /* 비시즌·시즌 준비: 한 번에 최대 7일 */
   G.stops=[]; const r0=G.sea.rec[G.user]; const w0=r0.w,l0=r0.l, sea0=G.sea.y; let days=0;
@@ -20417,16 +20418,25 @@ function* advanceSteps(mode,options={}){
   /* 기본 계속은 3경기. 휴식일은 세지 않고, 경기 없는 비시즌과 명시한 1주일 진행은 7일이다. */
   if(weekly){ G.dig={from:start+1,to:start,games:[],snap:digSnap(),rk:userRank(),ev0:(G.evs||[]).filter(e=>!e.done).length}; target=start+(gameBatch?21:7); } else if(mode!=='watch')G.dig=null; /* 예약한 중계로 넘어갈 때는 앞 경기 진행 요약을 남긴다(검수 11-06) */
   try{ while(G.day<target){
+    if(untilFA&&G.fa?.y0===G.year&&!G.fa.closed&&G.day>=G.fa.openDay-1)break;
+    if(essential)G.stops=[];
     try{ psCatchUp(G.day+1); }catch(e){} /* 지난 포스트시즌 차전도 경기 전 확인·중계 대기를 거친다(검수 11-09zo) */
     if(G.unemp)unempAuto();
     if(/^건강한/.test(blocker()))try{ entryManage(G.user,false); }catch(e){} /* 부족하면 감독이 먼저 2군에서 채운다 */
     if(blocker())break;
     /* 포스트시즌: 다른 팀 경기를 넘기다가 우리 경기까지 한 번에 지나치지 않게, 우리 경기 전날에 멈춘다(바로 다음 날이 우리 경기면 그 경기를 진행) */
-    if(days>0&&(!weekly||period()==='post')&&mode!=='day'&&mode!=='watch'&&psOursOn(G.day+1)){ if(G.ps.cur.gi===0)stop('포스트시즌',`내일 ${psOursTxt()}입니다. 라인업과 선발을 확인한 뒤 진행하세요.`); break; }
+    if(!essential&&days>0&&(!weekly||period()==='post')&&mode!=='day'&&mode!=='watch'&&psOursOn(G.day+1)){ if(G.ps.cur.gi===0)stop('포스트시즌',`내일 ${psOursTxt()}입니다. 라인업과 선발을 확인한 뒤 진행하세요.`); break; }
     const planned=gmPlanAt(G.day+1); if(G.simPlanned&&G.simPlanned.day<=G.day)G.simPlanned=null;
-    if(!options.skipMatchStop&&mode!=='watch'&&ourGameOn(G.day+1)&&(G.watchPlanned?.day===G.day+1||G.simPlanned?.day===G.day+1||(planned?.k==='attend'&&!planned.done&&gmPlanLive(G.day+1,planned))||(typeof document!=='undefined'&&!G.unemp&&!(G.cfg&&G.cfg.psNoCast)&&psOursOn(G.day+1)))){G.matchAwait={day:G.day+1,mode,ps:psOursOn(G.day+1)};break;} /* 우리 가을야구 경기는 늘 중계로 본다. shortcut: 화면 없는 시뮬(점검 도구)에서는 멈추지 않게 document로 구분, 엔진에 화면 여부 플래그가 생기면 교체 */
+    if(!options.skipMatchStop&&mode!=='watch'&&ourGameOn(G.day+1)&&(G.watchPlanned?.day===G.day+1||G.simPlanned?.day===G.day+1||(planned?.k==='attend'&&!planned.done&&gmPlanLive(G.day+1,planned))||(!essential&&typeof document!=='undefined'&&!G.unemp&&!(G.cfg&&G.cfg.psNoCast)&&psOursOn(G.day+1)))){G.matchAwait={day:G.day+1,mode,ps:psOursOn(G.day+1)};break;}
     if(evLastWarn())break; /* 관전 포함(검수 11-09z). 날짜를 넘기기 전에: 경기일이 겹쳐도 핵심 결정 마감 전 재알림이 빠지지 않게(검수 11-08) */
     processDay(); days=G.day-start;
+    if(essential){
+      G.res=null;
+      G.stops=G.stops.filter(m=>(G.evs||[]).some(e=>!e.done&&e.mid===m.id&&EV_KEY.has(e.k)));
+      if(G.stops.length||G.live||G.gameOver||G.demoEnd||evLastWarn())break;
+      if(G.day<target)yield G.day;
+      continue;
+    }
     if(G.unemp){ unempAuto(); G.res=null; G.stops=G.stops.filter(x=>x.kind==='경력'||x.calNote!=null); }
     if(weekly){ const D=G.dig; D.to=G.day;
       if(G.res){ const n=G.games.filter(g=>g.day===G.day&&(g.home===G.user||g.away===G.user)).length; for(let i=0;i<Math.max(1,n);i++)D.games.push(G.day); G.res=null; } /* 더블헤더는 2경기로 센다(검수 11-09k) */
@@ -62784,7 +62794,7 @@ Object.assign(A,{
   calNoteDelete(v){ if(UI.advRun)return;const msg=calNoteDelete(+v);if(msg){toast(msg);return;}UI.calNoteEdit=null;save();toast('메모를 삭제했습니다.');render();workspaceReveal('.cal-notes'); },
   calJump(v){ const o=dobj(+v); closeSheets(); UI.tab='cal'; UI.calYM={y:o.y,m:o.m}; UI.calSel=+v; render(); workspaceReveal('.cal-detail'); },
   /* 이 날까지 진행: FM의 '~까지 진행'처럼 하루씩 넘기다가 중요한 소식·결정이 생기면 멈춘다 */
-  advTo(v){if(UI.advRun){A.advStop();return;}const T=+v;if(!(T>G.day))return;UI.calTgt=T;if(G.res&&!G.live)G.res=null;const d0=G.day,rk0=userRank();return advRunStart(advToSteps(T),(paused)=>{if(G.matchAwait&&!paused){A.awaitGo();return;}if(paused)G.matchAwait=null;const stp=!G.live&&G.stops.length>0;if(stp){closeSheets();stopsOpen();}if(!G.live&&!stp&&wkGames(d0+1,G.day).length){G.res=null;closeSheets();UI.wkres={from:d0+1,to:G.day,rk0};}save();render();if(!paused&&G.day<T){const b=blocker();toast(G.day-d0>=200?`한 번에 200일까지 진행합니다. ${dmd(G.day)}에 멈췄습니다.`:b?`${dmd(G.day)}에 멈췄습니다. ${b}`:`${dmd(G.day)}에 멈췄습니다. 확인할 소식이 있습니다.`);}});},
+  advTo(v){if(UI.advRun){A.advStop();return;}const fa=v==='fa',T=fa?G.day+400:+v;if(!(T>G.day))return;if(!fa)UI.calTgt=T;const essential=G.cfg?.advEssential!==false;if(G.res&&!G.live)G.res=null;const d0=G.day,rk0=userRank();return advRunStart(fa||essential?advanceSteps(fa?'fa':'date',{target:T,essential:fa?G.cfg?.advEssential!==false:essential}):advToSteps(T),(paused)=>{if(G.matchAwait&&!paused){A.awaitGo();return;}if(paused)G.matchAwait=null;const stp=!G.live&&G.stops.length>0;if(stp){closeSheets();stopsOpen();}if(!G.live&&!stp&&wkGames(d0+1,G.day).length){G.res=null;closeSheets();UI.wkres={from:d0+1,to:G.day,rk0};}save();render();if(!paused&&!fa&&G.day<T){const b=blocker();toast(G.day-d0>=200?`한 번에 200일까지 진행합니다. ${dmd(G.day)}에 멈췄습니다.`:b?`${dmd(G.day)}에 멈췄습니다. ${b}`:`${dmd(G.day)}에 멈췄습니다. 확인할 소식이 있습니다.`);}});},
   /* 경기 직전 멈춤: 직관·직접 관전 예약이 없고 '결과만 보기'를 고른 경기면 포스트시즌이어도 결과만(검수 11-08) */
   awaitGo(){ const d=G.matchAwait.day, P=gmPlanAt(d); closeSheets(); UI.tab='home'; if(G.simPlanned?.day===d&&G.watchPlanned?.day!==d&&!(P&&P.k==='attend'&&!P.done)){ A.matchSim(); return; } A.watchNext(); },
   /* 결과를 먼저 보지 않고 다음 경기를 그래픽 중계로 본다 */
@@ -63869,12 +63879,13 @@ function advKeyList(){ const c=G.cal||{}, d=G.day, y=G.year, L=[]; const add=(n,
   return L.sort((a,b)=>a[0]-b[0]); }
 function advMoreRender(){ let el=document.getElementById('cfm'); if(!el){ el=document.createElement('div'); el.id='cfm'; document.body.appendChild(el); } if(!UI.advMore){ const was=!!el.querySelector('[role="dialog"]'); el.innerHTML=''; if(was)cfmFocusBack(); return; } const fin=cfmFocusIn(el);
   const K=advKeyList(), m1=G.day+30; const row=(a,v,t,s)=>`<button class="btn block advm-b" data-a="${a}" data-v="${v}"><b>${esc(t)}</b><span class="small muted">${esc(s)}</span></button>`;
-  el.innerHTML=`<div class="cfm-w" data-a="advMoreX"><div class="cfm advm" role="dialog" aria-modal="true" aria-labelledby="advm-t" tabindex="-1" data-stop="1"><div class="cfm-h"><span>진행</span><span>${dsh(G.day)}</span></div><h3 id="advm-t">어디까지 진행할까요?</h3><p class="small muted">중요한 소식이나 결정, 예약한 관전 경기가 생기면 그 전에 멈춥니다.</p><div class="advm-l">${row('advPick','week','1주일',`${dmd(G.day+7)}까지`)}${row('advPick','mon','한 달',`${dmd(m1)}까지`)}${K.slice(0,4).map(([n,t])=>row('advPick','key:'+n,`${t} 전날까지`,`${dmd(n-1)} · ${n-G.day-1}일`)).join('')}</div><div class="cfm-b"><button class="btn" data-a="advMoreX">취소</button></div></div></div>`; fin(); }
+  el.innerHTML=`<div class="cfm-w" data-a="advMoreX"><div class="cfm advm" role="dialog" aria-modal="true" aria-labelledby="advm-t" tabindex="-1" data-stop="1"><div class="cfm-h"><span>진행</span><span>${dsh(G.day)}</span></div><h3 id="advm-t">어디까지 진행할까요?</h3><p class="small muted">예약한 관전 경기는 경기 전에 엽니다.</p><button class="btn small" data-a="advEssential" aria-pressed="${G.cfg?.advEssential!==false}">꼭 필요한 결정에서만 멈춤 ${G.cfg?.advEssential!==false?'켜짐':'꺼짐'}</button><div class="advm-l">${row('advPick','week','1주일',`${dmd(G.day+7)}까지`)}${row('advPick','mon','한 달',`${dmd(m1)}까지`)}${!(G.fa?.y0===G.year&&G.day>=G.fa.openDay-1)?row('advPick','fa','FA 시장 개장 전까지','포스트시즌 포함'):''}${K.filter(([,t])=>t!=='FA 시장 개장').slice(0,4).map(([n,t])=>row('advPick','key:'+n,`${t} 전날까지`,`${dmd(n-1)} · ${n-G.day-1}일`)).join('')}</div><div class="cfm-b"><button class="btn" data-a="advMoreX">취소</button></div></div></div>`; fin(); }
+A.advEssential=function(){ G.cfg=G.cfg||{}; G.cfg.advEssential=G.cfg.advEssential===false; save(); advMoreRender(); };
 A.advMore=function(){ if(UI.advRun||!G||G.unemp)return; UI.cfm=null; UI.advMore=true; advMoreRender(); };
 A.advMoreX=function(v,el,e){ if(e&&e.target&&e.target.closest&&e.target.closest('[data-stop]')&&!(el&&el.matches&&el.matches('button')))return; UI.advMore=false; advMoreRender(); };
 /* 진행 ▾ > 멈춤 조건: 설정 화면의 '진행 멈춤' 칸으로 바로 간다 */
 A.stopCfg=function(){ closeSheets(); UI.it=Object.assign(UI.it||{},{setg:'run'}); /* 휴대폰 게임 설정 안쪽 탭: 진행 멈춤은 '진행' 탭 */ A.go('cfg:set'); const c=document.getElementById('stopCard'); if(c)try{ c.scrollIntoView({block:'start'}); }catch(e){} };
-A.advPick=function(v){ UI.advMore=false; advMoreRender(); v=String(v); if(v==='week')return A.adv('week'); if(v==='mon')return A.advTo(G.day+30); if(v.startsWith('key:'))return A.advTo(+v.slice(4)-1); };
+A.advPick=function(v){ UI.advMore=false; advMoreRender(); v=String(v); if(v==='week')return A.adv('week'); if(v==='mon')return A.advTo(G.day+30); if(v==='fa')return A.advTo('fa'); if(v.startsWith('key:'))return A.advTo(+v.slice(4)-1); };
 /* 결재창 감싸기: GUARD[k]가 있는 액션 A[k]는 결재 문서를 먼저 띄우고, 결재(cfmOk) 뒤 _cfmPass로 원래 동작을 한다.
    파일 순서와 상관없이 적용된다: 여기(41)에서 한 번, 모든 화면 파일을 읽은 뒤(99_boot guardAll) 한 번, 클릭·키 디스패치 때마다 한 번 더 확인한다.
    그래서 41보다 뒤 파일에서 정의한 액션(응원단 crewFire, 자매결연 sisEnd, 코치 연수 coachStudySend, 아카데미 acadUp)도 손으로 GUARD를 부르지 않는다.

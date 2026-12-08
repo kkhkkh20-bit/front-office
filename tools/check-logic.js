@@ -17103,6 +17103,17 @@ T('[12-08 경기 운영 검수] the setup arm covering an absent closer stays av
   gpSideApply(s,{},G.day,false);
   ok(s.pen[0]===actingCloser&&gpLatePick(s,7,pen)===setup&&gpLatePick(s,9,pen)===actingCloser,'acting closer was assigned to the seventh');
 });
+T('[12-08 자동 진행] 장기 진행은 경기 결과와 일반 소식에서 멈추지 않는다',()=>{
+  fresh(); G.day=G.cal.open-1;
+  const before=G.day;
+  const it=advanceSteps('date',{target:before+12,essential:true,skipMatchStop:true});
+  let r=it.next();
+  ok(!r.done&&G.day===before+1&&!G.res,'개막 경기 결과 때문에 멈췄다');
+  it.return();
+  G.demoEnd=true;
+  const d=G.day; advance('date',{target:d+12,essential:true});
+  ok(G.day===d&&blocker(),'필수 차단을 무시했다');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
