@@ -17150,6 +17150,27 @@ T('[12-08d defense] 정규시즌 타구 수비 기여 합계와 1위 범위',()=
   ok(Math.abs(sum(D.map(x=>x.runs)))<1e-6,'league FRV centered on observed plays');
   ok(leader>=12&&leader<=28,'season leader within calibration tolerance: '+leader);
 });
+T('[12-08d postseason] 한국시리즈 홈 배치와 선발·불펜 휴식',()=>{
+  fresh();
+  const day=G.cal.end+18, t=G.user, op=G.teams.find(q=>q.id!==t).id;
+  const s=mkSeries('ks',t,op,day), d=depth(t), ace=d.sp.slice().sort((a,b)=>spV(b)-spV(a))[0];
+  ok(s.homes.join(',')===[t,t,op,op,op,t,t].join(','),'2-3-2 homes');
+  ok(ace,'rotation has a starter');
+  G.ps={cur:s};
+  for(const p of d.sp){p.fat=0;p.injOut=0;delete p.lastStart;delete p.lastApp;delete p.ld;}
+  ok(psStarter(t,d,day,{})===ace,'rested ace opens');
+  ace.lastStart=ace.lastApp=day;
+  ok(psStarter(t,d,s.days[1],{})!==ace,'ace rests after starting');
+  ok(psStarter(t,d,s.days[4],{})===ace,'ace is eligible in game five');
+  ace.lastStart=ace.lastApp=s.days[4];
+  ok(psStarter(t,d,s.days[6],{})!==ace,'normal postseason rest still applies');
+  ok(psStarter(t,d,s.days[6],{elimT:[t]})===ace,'the existing elimination exception permits a short-rest start');
+  delete ace.lastStart; ace.lastApp=day; ace.lastPc=40;
+  ok(psStarter(t,d,day+2,{})!==ace,'long relief outing delays a postseason start');
+  ok(psStarter(t,d,day+4,{})===ace,'long relief pitcher returns after recovery');
+  ace.ld=[[day,40],[day+1,24]];
+  ok(psArmCarry(ace,day+2)>0&&psArmCarry(ace,day+7)===0,'postseason bullpen carry falls to zero with rest');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
