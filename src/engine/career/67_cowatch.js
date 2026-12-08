@@ -227,7 +227,8 @@ function cwGame(S){ S=S||G.cwS; if(!S)return null; return (G.games||[]).find(g=>
 /* 단기 승률 지시의 기준: 예상 순위로 본 기대 승률(1위 .580 ~ 꼴찌 .420)보다 조금 낮게, .050 단위. 강팀은 5할 이상, 약팀은 4할대 */
 function cwWinTg(){ const N=G.teams.length, L=G.proj||[], pr=L.indexOf(G.user)>=0?L.indexOf(G.user)+1:Math.ceil(N/2); const ex=.5+(N+1-2*pr)/(2*Math.max(1,N-1))*.16; return clamp(Math.round((ex-.02)*20)/20,.4,.55); }
 const cwWinTxt=v=>v>=.5&&Math.abs(v-.5)<1e-9?'5할':'.'+String(Math.round(v*1000)).padStart(3,'0');
-function cwExtCapBlocked(p){ if(!p||typeof extCapCheck!=='function')return false; for(const y of [1,2,3,4,5]){ let ask=0; try{ ask=extDemandAll(p,y,G.user); }catch(e){ return false; } const c=extCapCheck(p,ask,0,y); if(!c||!c.hard)return false; } return true; } /* every length's ask breaks the owner's hard limit: nothing the GM could sign (cafe 12-09) */
+function cwExtCapBlocked(p){ if(!p||typeof extCapCheck!=='function')return false; return withRng(rngHash('extcap',p.id,G.day),()=>cwExtCapBlocked0(p)); } /* side stream: the check must not move the main R() */
+function cwExtCapBlocked0(p){ for(const y of [1,2,3,4,5]){ let ask=0; try{ ask=extDemandAll(p,y,G.user); }catch(e){ return false; } const c=extCapCheck(p,ask,0,y); if(!c||!c.hard)return false; } return true; } /* every length's ask breaks the owner's hard limit: nothing the GM could sign (cafe 12-09) */
 function cwOrd(){ const o=G.ownOrder; return o&&o.st==='open'?o:null; }
 function cwOrdCands(){ const t=team(G.user); const sec=cwSec(); const C=G.cal; const end=Math.min(G.day+21,C.end); const L=[]; const left=homeGames(G.user,G.day+1,end).length; const games=(()=>{ let n=0; for(let d=G.day+1;d<=end;d++)n+=dayGames(d).filter(m=>m.includes(G.user)).length; return n; })(); /* 경기 수: 같은 날 두 경기·보충 경기도 센다(검수 11-09zzd) */
   if(period()!=='season')return L;
