@@ -46,7 +46,7 @@ function dcard(p,rp,rk,mine){
     <div class="tc-arch">${tags}</div>
     <div class="tc-arch">${posChips(p)}<span class="pill acc">${esc(rp.arch)}</span>${rp.role?`<span class="small muted">상한 전망 ${esc(rp.role)} · 확신 ${esc(V.conf)}</span>`:'<span class="small muted">잠재력 판단 불가</span>'}</div>
     ${statCells(p)}
-    <div class="tc-st">${p.college?'대학 4년':'고교 3년'} ${p.am?p.am.g:0}경기 · ${p.isP?`${p.am?p.am.so:0}탈삼진 ${p.am?p.am.bb:0}볼넷`:`${p.am?p.am.pa:0}타석 ${p.am?p.am.bb:0}볼넷 ${p.am?p.am.so:0}삼진`} · ${p.ht||'-'}cm ${p.wt||'-'}kg</div>
+    <div class="tc-st">${draftOrigin(p)||(p.college?'대학 4년':'고교 3년')} ${p.am?p.am.g:0}경기 · ${p.isP?`${p.am?p.am.so:0}탈삼진 ${p.am?p.am.bb:0}볼넷`:`${p.am?p.am.pa:0}타석 ${p.am?p.am.bb:0}볼넷 ${p.am?p.am.so:0}삼진`} · ${p.ht||'-'}cm ${p.wt||'-'}kg</div>
     <p class="dnote st"><b>확인된 기록</b> ${esc(V.rec)}</p>
     ${(()=>{ const sp=amSplitLines(p,amRecYear()); const v=p.isP?amVmTxt(p):''; return sp.length||v?`<p class="dnote st"><b>대회별</b> ${esc([v,...sp.map(x=>x.n+' '+x.t)].filter(Boolean).join(' · '))}</p>`:''; })()}
     <p class="dnote st"><b>학년 흐름</b> ${amTrendHtml(p,!!p.isP,!!p.college)}${amSlTag(p)} · 관찰 ${obsCount(p)}회 ${doChip(_dbO&&_dbO.P[p.id])}</p>

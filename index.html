@@ -22466,7 +22466,7 @@ const NDRAFT={
 };
 function nonSchoolDraft(y){
   if(WORLD_BUILD)return [];
-  const r=u01('ndraftCount',y), count=r<.35?0:r<.76?1:r<.96?2:3;
+  const r=withRng(rngHash('ndraftCount',y),R), count=r<.35?0:r<.76?1:r<.96?2:3;
   const existing=Object.values(G.players).filter(p=>p.ndraft?.y===y);
   return Array.from({length:count},(_,i)=>existing.find(p=>p.ndraft.i===i)||withRng(rngHash('ndraft',y,i),()=>{
     const kind=pick(Object.keys(NDRAFT)), late=R()<.08;
@@ -59769,7 +59769,7 @@ function dcard(p,rp,rk,mine){
     <div class="tc-arch">${tags}</div>
     <div class="tc-arch">${posChips(p)}<span class="pill acc">${esc(rp.arch)}</span>${rp.role?`<span class="small muted">상한 전망 ${esc(rp.role)} · 확신 ${esc(V.conf)}</span>`:'<span class="small muted">잠재력 판단 불가</span>'}</div>
     ${statCells(p)}
-    <div class="tc-st">${p.college?'대학 4년':'고교 3년'} ${p.am?p.am.g:0}경기 · ${p.isP?`${p.am?p.am.so:0}탈삼진 ${p.am?p.am.bb:0}볼넷`:`${p.am?p.am.pa:0}타석 ${p.am?p.am.bb:0}볼넷 ${p.am?p.am.so:0}삼진`} · ${p.ht||'-'}cm ${p.wt||'-'}kg</div>
+    <div class="tc-st">${draftOrigin(p)||(p.college?'대학 4년':'고교 3년')} ${p.am?p.am.g:0}경기 · ${p.isP?`${p.am?p.am.so:0}탈삼진 ${p.am?p.am.bb:0}볼넷`:`${p.am?p.am.pa:0}타석 ${p.am?p.am.bb:0}볼넷 ${p.am?p.am.so:0}삼진`} · ${p.ht||'-'}cm ${p.wt||'-'}kg</div>
     <p class="dnote st"><b>확인된 기록</b> ${esc(V.rec)}</p>
     ${(()=>{ const sp=amSplitLines(p,amRecYear()); const v=p.isP?amVmTxt(p):''; return sp.length||v?`<p class="dnote st"><b>대회별</b> ${esc([v,...sp.map(x=>x.n+' '+x.t)].filter(Boolean).join(' · '))}</p>`:''; })()}
     <p class="dnote st"><b>학년 흐름</b> ${amTrendHtml(p,!!p.isP,!!p.college)}${amSlTag(p)} · 관찰 ${obsCount(p)}회 ${doChip(_dbO&&_dbO.P[p.id])}</p>
@@ -69124,17 +69124,17 @@ function stfOfferBox(p){ if(UI.stfOf!==p.id||stfOfWhy(p))return ''; const O=stfO
 /* ===== Amateur (high school / university) player card, laid out like the pro card (owner 12-05) =====
    Tabs: 능력 = photo card + compact profile + estimated ratings as ranges; 보고서 = scout opinion; 기록 = 학년별 기록; 일대기 unchanged.
    Every number here is the scout's estimate (scoutShow ranges). Confidence and risk come from amConf/amRisk (88_draft_view). */
-function amGradeTxt(p){ return p.college?'대학 4학년':'고교 3학년'; }
+function amGradeTxt(p){ return draftOrigin(p)||(p.college?'대학 4학년':'고교 3학년'); }
 function amOverview(p,rp){
   const SS=scoutShow(p,rp), rg=v=>showRg(SS.rg(v)), keys=p.isP?['stf','ctl','sta']:['con','pow','eye','spd','def','vit'];
   const tools=keys.map(k=>(rp.tools||[]).find(t=>t.k===k)).filter(Boolean);
   const fact=(l,v)=>`<div class="pf-fact"><span>${l}</span><b>${v}</b></div>`;
   const ph=!!(p.img||(G.cimg&&G.cimg[cimgKey(p)]))||typeof face6Idx==='function'&&(face6Idx(p)!=null||face17Idx(p)!=null||amIdx(p)!=null)&&!!face6Src(p);
   const cur=SS.cur?(SS.cur.lo!=null?`${SS.cur.mid}<small class="pf-rg-s">${SS.cur.lo}~${SS.cur.hi}</small>`:SS.cur.mid):'?';
-  const hsx=!p.college&&typeof hsStarN==='function'?(()=>{ try{ return hsStarN(p); }catch(e){ return null; } })():null; /* cafe 12-06h3: HS seniors: 현재 on the HS-stage scale (gold), 잠재 on the pro scale (sky), one glyph per star */
+  const hsx=!draftOrigin(p)&&!p.college&&typeof hsStarN==='function'?(()=>{ try{ return hsStarN(p); }catch(e){ return null; } })():null; /* cafe 12-06h3: HS seniors: 현재 on the HS-stage scale (gold), 잠재 on the pro scale (sky), one glyph per star */
   const pot=rp.ofp!=null?(hsx?hsStarRow(potTierP(rp,p).st,'pot'):potStars(potTierP(rp,p).st)):'<span class="muted">관찰 후 판단</span>';
   const card=`<section class="card pf-fmcard am-fmcard${ph?' ph':''}"><div class="pf-fm-face">${avImg(p,true)}${p.school?`<span class="pf-fm-team" title="${esc(p.school)}">${schBadge(p.school,22)}</span>`:''}${cimgBtns(cimgKey(p))}</div>
-    <div class="pf-fm-name"><b>${esc(p.name)} <button class="pe-b" data-a="pEditOpen" data-v="${p.id}" title="이름·얼굴 바꾸기">고치기</button></b><span>${esc(posLabel(p))} · ${pAgeHtml(p)} · ${esc(hand(p))}</span><span class="am-grade">${esc(p.school||'-')} · ${amGradeTxt(p)}</span></div>
+    <div class="pf-fm-name"><b>${esc(p.name)} <button class="pe-b" data-a="pEditOpen" data-v="${p.id}" title="이름·얼굴 바꾸기">고치기</button></b><span>${esc(posLabel(p))} · ${pAgeHtml(p)} · ${esc(hand(p))}</span><span class="am-grade">${p.school?esc(p.school)+' · ':''}${amGradeTxt(p)}</span></div>
     <div class="pf-fm-key"><div><span>현재 능력 추정${hsx?' <small>고교 무대</small>':''}</span><b class="pf-fm-pot">${hsx?hsStarRow(hsx.cur,'cur'):currentAbilityStars(rp)}</b><b class="pf-current-score" style="color:${rp.cur!=null?rcol(rp.cur):'var(--muted)'}">${cur}</b><small>스카우트 추정</small></div><div><span>잠재력 추정${hsx?' <small>프로 기준</small>':''}</span><b class="pf-fm-pot">${pot}</b></div></div></section>`;
   const sc=bestScout(p.region,p);
   const prof=`<section class="card am-prof"><h3>아마추어 프로필</h3>${p.ndraft?fact('입단 경로',esc(NDRAFT[p.ndraft.kind][1])):''}${fact('학교',`${schBadge(p.school,16)}${esc(p.school||'-')}`)}${fact('학년',`${amGradeTxt(p)} · 드래프트 대상`)}${fact('체격',`${p.ht||'-'}cm · ${p.wt||'-'}kg`)}${fact(p.isP?'최고 구속':'1루 도달',p.isP?`${amVmax(p)}km/h <small class="muted">아마 대회</small>`:`${p.amRun||runOf(p)}초`)}${fact('언론 순위',`${p.press||'-'}위`)}${fact('의료 기록',p.amInj?esc(p.amInj):'특이 사항 없음')}${fact('지역',esc(p.region||'-'))}${fact('경기 관찰',esc(amObsTxt(p)))}${sc&&sc.skill>=3?fact('면담 평가',esc(mentalSum(p))):''}</section>`;

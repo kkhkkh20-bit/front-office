@@ -120,7 +120,7 @@ const NDRAFT={
 };
 function nonSchoolDraft(y){
   if(WORLD_BUILD)return [];
-  const r=u01('ndraftCount',y), count=r<.35?0:r<.76?1:r<.96?2:3;
+  const r=withRng(rngHash('ndraftCount',y),R), count=r<.35?0:r<.76?1:r<.96?2:3;
   const existing=Object.values(G.players).filter(p=>p.ndraft?.y===y);
   return Array.from({length:count},(_,i)=>existing.find(p=>p.ndraft.i===i)||withRng(rngHash('ndraft',y,i),()=>{
     const kind=pick(Object.keys(NDRAFT)), late=R()<.08;
