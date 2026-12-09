@@ -92,6 +92,7 @@
       "src/engine/career/gms/07_gm_career.js",
       "src/engine/career/gms/08_switch_team.js",
       "src/engine/career/gms/09_salary_dump.js",
+      "src/engine/career/gms/09b_trade_archive.js",
       "src/engine/progression/28_mail_tutorial.js",
       "src/engine/players/29_mood.js",
       "src/engine/players/29c_player_voice.js",

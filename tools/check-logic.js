@@ -18196,6 +18196,32 @@ T('[12-09 카페 용병 영입창] 문의 뒤 해외 소속이 바뀐 선수는 
   ok(ovqUsed(G.user)===n0+1&&fwatchOn(e.i)&&foRefuseKind(foreignCheck(G.user,r.p))!=='chg'&&__rngState()===r0&&G.nextId===id0,'재문의: 횟수 1·관찰 유지·난수/번호 불변');
   ok(ovqReaskWhy(G.user,e.i)&&ovqReask(G.user,e.i).why,'새 사본은 다시 문의 대상 아님');
   e.ret=G.year;const gone=foreignCheck(G.user,r.p);ok(foRefuseKind(gone)==='gone'&&ovqRecruitStale(r.p)==='gone'&&ovqReaskWhy(G.user,e.i),'은퇴·방출은 따로 안내 '+gone);});
+T('[트레이드내역 12-09] 리그 트레이드가 60건을 넘어도 사라지지 않고 작은 보관 기록으로 옮겨진다(목록 60건은 그대로)',()=>{ fresh(); const ids=G.teams.filter(t=>t.id!==G.user).map(t=>t.id), a=ids[0], b=ids[1], P=domestic(a).slice(0,3), Q=domestic(b).slice(0,3);
+  G.lgTrades=[]; delete G.trArc; const r0=__rngState();
+  for(let i=0;i<75;i++){ G.lgTrades.unshift({y:G.year,d:i,a,b,ga:1,gb:2,ag:[P[0].id],bg:[Q[0].id,Q[1].id],an:[P[0].name],bn:[Q[0].name,Q[1].name,'현금 '+money(300)],cash:300,snap:tradeSnap([P[0].id,Q[0].id,Q[1].id])}); G.lgTrades[0].snap.byTeam[P[0].id]={[a]:0.4}; lgTrCap(); }
+  ok(G.lgTrades.length===60,'목록 60건 유지 '+G.lgTrades.length); ok(G.trArc&&G.trArc.length===15,'보관 15건 '+(G.trArc||[]).length); ok(G.trArc[0].d===0&&G.trArc[14].d===14,'보관은 오래된 순');
+  const x=G.trArc[0]; ok(!x.snap&&x.sn&&x.sn[P[0].id]===0.4&&x.cash===300&&x.an[0]===P[0].name&&x.bn.length===3,'압축 모양 '+JSON.stringify(x)); ok(JSON.stringify(x).length<200,'한 건 200자 미만 '+JSON.stringify(x).length);
+  ok(__rngState()===r0,'난수 사용'); _trhMemo=null; const rows=tradeHistRows().filter(r=>r.src!=='u'); ok(rows.length===75,'역대 목록 75건 '+rows.length);
+  const ar=rows.find(r=>r.src==='a'&&r.d===0); ok(ar&&ar.sides[0].t===a&&ar.sides[0].get[0].id===P[0].id&&ar.sides[1].ex.some(v=>v.startsWith('현금 ')),'보관 줄 표시 내용');
+  const W={}; const st=seasonTotalT, wo=warOf; seasonTotalT=(p,y,l,tid)=>W[p.id+':'+tid+':'+y]!=null?{w:W[p.id+':'+tid+':'+y]}:null; warOf=h=>h.w;
+  try{ W[P[0].id+':'+a+':'+G.year]=2; _trhMemo=null; const r2=tradeHistRows().find(r=>r.src==='a'&&r.d===0); ok(Math.abs(r2.sides[0].war-1.6)<1e-9,'거래 전 기여(0.4)를 뺀 WAR '+r2.sides[0].war); } finally { seasonTotalT=st; warOf=wo; _trhMemo=null; } });
+T('[트레이드내역 12-09] 옛 저장: 60건에서 잘린 거래를 이동 기록으로 되살리고, 두 번 불러도 같다(난수 없음, 우리 거래·남은 거래는 다시 넣지 않음)',()=>{ fresh(); const ids=G.teams.filter(t=>t.id!==G.user).map(t=>t.id), a=ids[0], b=ids[1], c=ids[2], p=domestic(a)[0], q=domestic(b)[0], u=domestic(G.user)[0];
+  G.startY=G.year-1; delete G.trArc; delete G.trArcM; G.lgTrades=Array.from({length:60},(_,i)=>({y:G.year,d:100-i,a,b:c,ag:[],bg:[],an:[],bn:[]}));
+  G.trades=[{y:G.year-1,d:50,with:b,gi:[q.id],go:[u.id],get:[q.name],give:[u.name],me:G.user,snap:{}}];
+  G.moves=[{y:G.year-1,d:40,t:'트레이드',pid:p.id,n:p.name,from:a,to:b},{y:G.year-1,d:40,t:'트레이드',pid:q.id,n:q.name,from:b,to:a},{y:G.year-1,d:50,t:'트레이드',pid:q.id,n:q.name,from:b,to:G.user},{y:G.year-2,d:40,t:'트레이드',pid:p.id,n:p.name,from:a,to:c},{y:G.year-1,d:41,t:'FA',pid:p.id,n:p.name,from:b,to:c}];
+  const r0=__rngState(); const n=trArcMigrate(); ok(n===1&&G.trArc&&G.trArc.length===1,'한 건 복원 '+n+' '+JSON.stringify(G.trArc));
+  const x=G.trArc[0], lo=Math.min(a,b); ok(x.rc===1&&x.y===G.year-1&&x.d===40&&x.a===lo&&(lo===a?x.ag[0]===q.id&&x.bg[0]===p.id:x.ag[0]===p.id&&x.bg[0]===q.id),'복원 내용 '+JSON.stringify(x));
+  ok(G.trArcM===1,'한 번 표시'); trArcMigrate(); delete G.trArcM; const j=JSON.stringify(G); trArcMigrate(); ok(G.trArcM===1,'다시 표시'); delete G.trArcM; ok(JSON.stringify(G)===j,'두 번째 실행에서 바뀜'); ok(__rngState()===r0,'난수 사용');
+  delete G.trArc; delete G.trArcM; G.lgTrades.length=59; ok(trArcMigrate()===0&&!G.trArc&&!G.trArcM,'목록이 차지 않은 저장은 손대지 않음'); });
+T('[트레이드내역 12-09] 역대 트레이드 필터(전체·우리·구단·시즌·WAR 순)와 우리 거래 WAR은 성적표(tradeReport)와 같은 기준',()=>{ fresh(); const ids=G.teams.filter(t=>t.id!==G.user).map(t=>t.id), a=ids[0], b=ids[1], c=ids[2], p=domestic(a)[0], q=domestic(b)[0], r=domestic(c)[0], u=domestic(G.user)[0], y=G.year;
+  delete G.trArc; G.trades=[{y,d:10,with:b,gi:[q.id],go:[u.id],get:[q.name],give:[u.name],me:G.user,snap:{},grade:'B'}];
+  G.lgTrades=[{y,d:20,a,b,ag:[q.id],bg:[p.id],an:[q.name],bn:[p.name]},{y:y-1,d:30,a,b:c,ag:[r.id],bg:[p.id],an:[r.name],bn:[p.name]}];
+  const W={}; const st=seasonTotalT, wo=warOf; seasonTotalT=(pl,yy,l,tid)=>W[pl.id+':'+tid+':'+yy]!=null?{w:W[pl.id+':'+tid+':'+yy]}:null; warOf=h=>h.w;
+  try{ W[q.id+':'+G.user+':'+y]=2.5; W[u.id+':'+b+':'+y]=0.7; W[r.id+':'+a+':'+(y-1)]=4; _trhMemo=null; const all=tradeHistRows(); ok(all.length===3,'세 건 '+all.length);
+    const F=f=>tradeHistFilter(all,f); ok(F({c:'all'}).length===3,'전체'); ok(F({c:'me'}).length===1&&F({c:'me'})[0].src==='u','우리 구단'); ok(F({c:String(b)}).length===2,'구단 b'); ok(F({c:c}).length===1,'구단 c'); ok(F({y:String(y-1)}).length===1&&F({y:y-1})[0].d===30,'시즌');
+    const nw=F({s:'new'}); ok(nw[0].d===20&&nw[1].d===10&&nw[2].d===30,'최신순'); const wr=F({s:'war'}); ok(wr.every((x,i)=>!i||wr[i-1].gap>=x.gap)&&wr[0].d===30,'WAR 차이 순 '+wr.map(x=>x.gap));
+    const ur=all.find(x=>x.src==='u'), rep=tradeReport(G.trades[0]); ok(Math.abs(ur.sides[0].war-rep.got)<1e-9&&Math.abs(ur.sides[1].war-rep.gave)<1e-9&&Math.abs(rep.got-2.5)<1e-9,'우리 거래 WAR '+ur.sides.map(s=>s.war)+' vs '+rep.got+'/'+rep.gave);
+    ok(ur.win===G.user&&all.find(x=>x.d===30).win===a,'이득 표시'); } finally { seasonTotalT=st; warOf=wo; _trhMemo=null; } });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

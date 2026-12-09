@@ -82,6 +82,7 @@ Object.assign(A,{
     return A.lteamRos(v); },
   lteamRos(v){ UI.clubInspect=null; if(v===''){UI.leagueTeam=null;render();return;} UI.rosterTeam=+v; closeSheets(); UI.tab='roster'; render(); window.scrollTo(0,0); },
   lteamGo(v){ if(+v===G.user&&!G.unemp){ UI.rosterTeam=null; UI.tab='roster'; closeSheets(); render(); window.scrollTo(0,0); return; } return A.lteam(String(v)); }, /* owner 12-02: club home first (was the quick team sheet) */
+  trhF(v){ const i=String(v).indexOf(':'), k=String(v).slice(0,i), x=String(v).slice(i+1); if(!['c','y','s'].includes(k))return; UI.trh=Object.assign({c:'all',y:'all',s:'new'},UI.trh||{},{[k]:x}); render(); }, /* 역대 트레이드 filters (owner 12-09) */
   tradeNews(){UI.it=UI.it||{};UI.it.mkv='news';A.go('trade:market');},
   tradeReview(){UI.trade.stage='review';render();window.scrollTo(0,0);},
   tradePick(){UI.trade.stage='pick';render();window.scrollTo(0,0);},

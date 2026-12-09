@@ -45,3 +45,24 @@
  #app .trade-mode-select select,#app .trade-task-tools>.btn{height:36px;min-height:36px;font-size:13px;margin:0}
  #app .trade-task-tools>.btn{max-width:none;white-space:nowrap;padding:0 10px}
 }
+/* 역대 트레이드 (owner 12-09): one card per trade, two or three club sides; the list scrolls inside the panel */
+.trh-sum{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:4px 0 6px;font-size:12px;color:var(--muted)}.trh-sum b{color:var(--ink);font-size:13px}
+.trh-list{display:grid;gap:6px;min-width:0}
+.trh-r{border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:var(--panel2);min-width:0}
+.trh-h{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:12px;color:var(--muted);margin-bottom:4px}
+.trh-h .grade{font-size:11px;padding:0 5px}
+.trh-res{margin-left:auto;font-weight:650}
+.trh-b{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:6px;min-width:0}
+.trh-s{min-width:0;border-left:3px solid var(--line2);padding:2px 0 2px 7px}
+.trh-s.win{border-left-color:#3fbf6a}
+.trh-s.me .trh-sh b{color:var(--acc)}
+.trh-sh{display:flex;align-items:center;gap:5px;min-width:0;font-size:13px}
+.trh-sh b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.trh-w{font-size:11px}
+.trh-war{margin-left:auto;font-size:12px;white-space:nowrap;color:var(--muted)}
+.trh-war.up{color:#3fbf6a}.trh-war.dn{color:#e0564f}
+.trh-g{display:flex;flex-wrap:wrap;gap:2px 6px;align-items:baseline;font-size:12px;margin-top:2px;min-width:0}
+.trh-l{color:var(--muted);font-size:11px}
+.trh-p{background:none;border:0;padding:0;font:inherit;color:var(--ink);cursor:pointer;text-decoration:underline dotted;text-underline-offset:2px;overflow-wrap:anywhere}
+span.trh-p{cursor:default;text-decoration:none}
+.trh-x{color:var(--muted);overflow-wrap:anywhere}
