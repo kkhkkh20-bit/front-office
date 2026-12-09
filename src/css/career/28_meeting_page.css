@@ -40,3 +40,28 @@
 .team-meeting-split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .team-meeting .mt-opts{min-width:0}
 @media(max-width:600px){.team-meeting-content{flex:1;padding:8px 10px}.team-meeting .mt-opts{min-height:0;max-height:none}}
+/* 구단 회의 장면(owner 12-07): 참석자 얼굴과 보고, 오른쪽 결정 */
+.tm-spks{display:grid;gap:8px}
+.tm-spk{display:flex;gap:10px;align-items:flex-start;min-width:0;padding:8px 10px;border:1px solid var(--line2);border-radius:6px;background:var(--panel2)}
+.tm-spk>.av{flex:none;width:40px;height:40px}
+.tm-spk-b{min-width:0;flex:1}.tm-spk-n{margin-bottom:3px}
+.tm-spk p{margin:2px 0;line-height:1.55;font-size:var(--ui-sm,13px)}
+.tm-g>span{color:var(--good,#3fd07f)}.tm-b>span{color:var(--bad,#ff6b6b)}
+.tm-decs{gap:10px}
+.tm-dec{display:flex;flex-direction:column;gap:5px;padding-bottom:10px;border-bottom:1px solid var(--line2)}
+.tm-dec:last-child{border-bottom:0}
+.tm-dec-o{display:flex;flex-direction:column;gap:5px}
+.tm-dec .tm-note,.tm-fx{margin:0;font-size:var(--ui-micro,11px);line-height:1.5}
+.tm-fx{color:var(--team-hi,var(--acc))}
+.tm-dec-done{margin:0;font-weight:600}
+.tm-sum{margin:0;padding-inline-start:16px;font-size:var(--ui-caption,12px)}
+.tm-tgs{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
+.tm-tg{padding:6px 8px;border:1px solid var(--line2);border-radius:6px;min-width:0}
+.tm-tg.on{border-color:var(--team-hi);box-shadow:inset 3px 0 0 var(--team-hi)}
+.tm-tg-h{display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0}
+.tm-tg-h>span{min-width:0}
+.tm-tg-h>.btn{flex:none}
+.tm-max{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.tm-chip{all:unset;box-sizing:border-box;cursor:pointer;padding:3px 7px;border:1px solid var(--line);border-radius:4px;font-size:var(--ui-micro,11px)}
+.tm-chip.on{border-color:var(--team-hi);background:var(--panel2);font-weight:600}
+@media(max-width:600px){.team-meeting .mt-opts.tm-decs{display:flex;flex-direction:column;max-height:42%;min-height:90px;overflow:auto}.tm-dec-o{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.tm-spk>.av{width:32px;height:32px}.tm-spk p{font-size:12px}.team-meeting-split{grid-template-columns:1fr}}

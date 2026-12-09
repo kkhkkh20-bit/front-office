@@ -46,6 +46,7 @@ function tpPropose(tid,cx){ const m=mgrAttr(G.mgr&&G.mgr[tid])||mgrOf(tid); cons
   if(i===0&&(c.fat>=15||c.tired>=4))f='rec',fw='피로가 쌓여 회복에 집중합니다';
   else if(c.n>=5&&-c.rs>=.5&&-c.rs>=c.ra)f='bat',fw=`최근 ${c.n}경기 득점이 리그 평균보다 경기당 ${(-c.rs).toFixed(1)}점 적습니다`;
   else if(c.n>=5&&c.ra>=.5)f='pit',fw=`최근 ${c.n}경기 실점이 리그 평균보다 경기당 ${c.ra.toFixed(1)}점 많습니다`;
+  else if(tid===G.user&&teamMeetingTrainFocus(tid)){ const mf=teamMeetingTrainFocus(tid); f=mf.f; fw=mf.w; } /* owner 12-07: user club's season-review priority when nothing urgent */
   else if(dfn>=65)f='def',fw='감독이 수비 안정을 중시합니다';
   const why=W.filter(x=>x[1]&&Math.abs(x[0])>=.15).sort((a,b)=>Math.abs(b[0])-Math.abs(a[0])).slice(0,3).map(x=>x[1]); return {i,f,why,fw}; }
 const tpName=P=>`${TPI[P.i].l} · ${TPF[P.f].l}${P.f==='rec'||P.f==='bal'?'':' 중점'}`;
