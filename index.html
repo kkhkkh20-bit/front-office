@@ -2689,6 +2689,7 @@ td.num.warn{color:var(--warn,#d90)} td.num.bad{color:var(--bad,#c33)}
 .rse-t input:not([type=checkbox]):hover{border-color:var(--line,#d8dde3)}.rse-t input:not([type=checkbox]):focus{border-color:var(--accent,#2563eb);background:var(--panel);outline:0}.rse-ck{text-align:center;width:28px}.rse-k{display:inline-block;padding:2px 6px;font-weight:600}.rse-none{padding:10px}
 .rse-pg{gap:8px;align-items:center}.rse-side{display:grid;gap:8px;margin:0;min-width:0;overflow-wrap:anywhere;max-height:calc(100vh - 170px);overflow:auto}.rse-side ul{margin:4px 0 0;padding-left:18px;font-size:12px}.rse-hint{margin:2px 0}
 @media(max-width:640px){.rse-tw{max-height:60vh}.rse-side{max-height:none}}
+.rse-t input.rse-auto{background:rgba(234,179,8,.16);border-color:rgba(234,179,8,.35)}.rse-auto-k{display:inline-block;width:1.2em;height:.9em;vertical-align:-1px;border-radius:3px;background:rgba(234,179,8,.3)}
 /* 타이틀 화면 */
 .ts{background:radial-gradient(ellipse at 50% -10%,rgba(255,236,170,.16),transparent 55%),radial-gradient(ellipse at 15% 0,rgba(255,236,170,.08),transparent 40%),radial-gradient(ellipse at 85% 0,rgba(255,236,170,.08),transparent 40%);border-radius:14px}
 .ts-bg{display:grid;grid-template-columns:repeat(5,30px);gap:12px;justify-content:center}
@@ -29300,6 +29301,82 @@ function edrMove(id,to){ const why=edrWhy(); if(why)return {err:why}; const p=G.
       tradeTerms(p,to); p.team=to; story(p,`에디터로 ${tname(to)} 이동`,'move'); mvLog('에디터 이동',p,from,to,'에디터'); }
     try{ leaveSweep(); }catch(x){} });
   const txt=`${p.name}: ${from!=null?tnick(from):'소속 없음'} → ${to!=null?tnick(to):'소속 없음(자유계약)'}`; edrCommit('roster',txt,true); return {err:'',txt}; }
+/* ===== Real-league-based roster: stats -> ratings estimator (12-08) =====
+   Pure functions, no RNG, no reads of G. Used by the optional "실제 리그 기반 로스터" new game and by the
+   planned editor import. Forward model (fitted by tools/real-roster-fit.cjs on seasons this engine simulated
+   with known ratings): every per-PA / per-BF rate is linear in the ratings, separately for 1군 and 퓨처스.
+   Estimation is the MAP inverse of that model: each season line is one noisy observation of each rate
+   (binomial noise + model residual), combined with a rating prior for the player's position or role.
+   Real lines are first moved to this engine's scoring environment: rate x engine league rate / real league
+   rate of the same season and level (BABIP by difference), so a league-average hitter maps to an
+   engine-average hitter whatever the real run environment was.
+   Line: {y, lvl:'1군'|'퓨처스', pa,ab,h,d,tr,hr,bb,hbp,so,sb,cs | bf,outs,h,hr,bb,hbp,so,er,g,gs, lg:{league totals}}
+   Ratings not covered by stats: def from opts.def (20-80 grade) or opts.fRuns (fielding runs per season,
+   heuristic), vit from opts.gShare (games / club games, heuristic); otherwise the position prior. */
+const RR_RATES={
+  batKeys:['con','pow','eye','spd'], pitKeys:['stf','ctl'],
+  bat:{
+    k:h=>({x:h.so/h.pa,n:h.pa}),
+    bb:h=>({x:((h.bb||0)+(h.hbp||0))/h.pa,n:h.pa}),
+    hr:h=>({x:h.hr/h.pa,n:h.pa}),
+    babip:h=>{ const n=h.ab-h.so-h.hr; return {x:n>0?(h.h-h.hr)/n:0,n:Math.max(0,n)}; },
+    xbh:h=>{ const n=h.h-h.hr; return {x:n>0?((h.d||0)+(h.tr||0))/n:0,n:Math.max(0,n)}; },
+    sba:h=>{ const n=h.h-(h.d||0)-(h.tr||0)-h.hr+(h.bb||0)+(h.hbp||0); return {x:n>0?((h.sb||0)+(h.cs||0))/n:0,n:Math.max(0,n)}; },
+  },
+  pit:{
+    k:h=>({x:h.so/h.bf,n:h.bf}),
+    bb:h=>({x:((h.bb||0)+(h.hbp||0))/h.bf,n:h.bf}),
+    hr:h=>({x:h.hr/h.bf,n:h.bf}),
+    babip:h=>{ const n=h.bf-(h.bb||0)-(h.hbp||0)-h.so-h.hr; return {x:n>0?(h.h-h.hr)/n:0,n:Math.max(0,n)}; },
+  },
+  add:{babip:1}, /* moved to the engine environment by difference; the rest by ratio */
+};
+/*RR_COEF_BEGIN*/const RR_COEF={"lg":{"1군":{"bat":{"k":0.1964400687004286,"bb":0.103471687388489,"hr":0.025941604635700014,"babip":0.33428361545662605,"xbh":0.20712087075175326,"sba":0.07480934283053535},"pit":{"k":0.20168919405738,"bb":0.10623658083202443,"hr":0.02663479689323746,"babip":0.34120118234281444}},"퓨처스":{"bat":{"k":0.20509450455444886,"bb":0.09441319554749936,"hr":0.021444425757396437,"babip":0.34629914693369535,"xbh":0.2582972713610603,"sba":0.023116532441639585},"pit":{"k":0.20821063681338253,"bb":0.09584767573970983,"hr":0.021770244662306152,"babip":0.34536148552525847}}},"bat":{"1군":{"k":{"b":[0.43237,-0.003022,0.00012075,-0.0015162,-0.00011471],"m":0.0109,"sd":0.02158,"n":1115},"bb":{"b":[-0.033645,0.00024998,0.00018501,0.0020035,0.00018662],"m":0.00164,"sd":0.01504,"n":1115},"hr":{"b":[-0.013839,-0.0000091008,0.00083175,-0.000016967,-0.000045011],"m":0.001,"sd":0.007569,"n":1115},"babip":{"b":[0.24248,0.001315,-0.000064182,-0.000072172,0.00057106],"m":0.0177,"sd":0.03277,"n":1115},"xbh":{"b":[-0.014861,0.0010031,0.0016763,-0.000039069,0.0015613],"m":0.00703,"sd":0.0441,"n":1115},"sba":{"b":[-0.17017,0.00013488,-0.00016634,-0.0001957,0.0048144],"m":0.0239,"sd":0.0339,"n":1115}},"퓨처스":{"k":{"b":[0.34485,-0.0026172,-0.000043401,-0.001096,0.000015076],"m":0.00943,"sd":0.02497,"n":1570},"bb":{"b":[0.00078431,-0.00001494,-0.000012726,0.0024923,0.000029519],"m":0.001,"sd":0.01677,"n":1570},"hr":{"b":[-0.0097836,-0.000064054,0.00089579,-0.000043934,0.000033466],"m":0.00119,"sd":0.008572,"n":1570},"babip":{"b":[0.27007,0.0011615,-0.000069174,0.000033298,0.0008728],"m":0.0151,"sd":0.03658,"n":1570},"xbh":{"b":[0.06756,0.0013943,0.0027235,-0.00031163,0.0011944],"m":0.00668,"sd":0.05373,"n":1570},"sba":{"b":[-0.088252,0.0000013281,-0.000033604,-0.000069868,0.0029755],"m":0.025,"sd":0.0304,"n":1570}}},"pit":{"1군":{"k":{"b":[0.062362,0.0027565,-0.00015986],"m":0.001,"sd":0.0233,"n":1484},"bb":{"b":[0.20293,0.000039979,-0.0019479],"m":0.00652,"sd":0.01823,"n":1484},"hr":{"b":[0.055694,-0.00026365,-0.00031003],"m":0.00688,"sd":0.01069,"n":1484},"babip":{"b":[0.38278,-0.00026926,-0.00077932],"m":0.0219,"sd":0.03768,"n":1484}},"퓨처스":{"k":{"b":[0.092291,0.0033043,-0.000093147],"m":0.00764,"sd":0.02567,"n":1681},"bb":{"b":[0.14649,0.000037344,-0.0014639],"m":0.00355,"sd":0.01832,"n":1681},"hr":{"b":[0.033645,-0.00012344,-0.00021237],"m":0.00292,"sd":0.009409,"n":1681},"babip":{"b":[0.38163,-0.00013607,-0.0010596],"m":0.00353,"sd":0.03512,"n":1681}}},"sta":{"b":[35.593,2.1411,-4.6728],"sd":10.47},"pos":{"C":{"con":[39.14,9.02],"pow":[41,10.08],"eye":[42.22,9.43],"spd":[35.45,8.7],"def":[51.25,11.44],"vit":[52.16,9.16]},"1B":{"con":[42.76,10.8],"pow":[47.76,10.79],"eye":[42.95,9.71],"spd":[43.13,10.87],"def":[39,10.54],"vit":[52.25,8.62]},"2B":{"con":[41.07,9.21],"pow":[36.36,8.46],"eye":[40.43,10.42],"spd":[44.77,10.96],"def":[45.96,10.73],"vit":[51.73,9.53]},"3B":{"con":[43.86,8.95],"pow":[43.22,9.26],"eye":[43.67,10.3],"spd":[43.77,11.94],"def":[43.68,10.65],"vit":[51.04,9.1]},"SS":{"con":[41.12,9.53],"pow":[38.08,9.08],"eye":[40.65,9.5],"spd":[45.41,11.21],"def":[47.66,11.01],"vit":[51.79,8.82]},"LF":{"con":[43.06,9.22],"pow":[47.5,9.62],"eye":[42.81,10.26],"spd":[42.95,10.82],"def":[38.34,10.17],"vit":[52.13,9.65]},"CF":{"con":[40.07,9.85],"pow":[37.27,9.25],"eye":[40.85,9.59],"spd":[45.39,9.91],"def":[46.49,8.94],"vit":[51.33,9.72]},"RF":{"con":[42.39,8.68],"pow":[48.39,10.15],"eye":[43.5,11.22],"spd":[43.87,10.75],"def":[39.06,9.35],"vit":[52.85,8.44]},"SP":{"stf":[53.54,7.51],"ctl":[53.95,7.08],"sta":[60.56,7.24]},"RP":{"stf":[39.3,8.44],"ctl":[39.85,8.5],"sta":[38.63,11.13]}},"sta2":{"b":[17.76,3.1986,-5.6419],"sd":8.65},"pos1":{"C":{"con":[47.44,7.53],"pow":[50.25,6.28],"eye":[50.01,7.26],"spd":[42.36,8.79],"def":[62.38,5.24],"vit":[53.76,9.54]},"1B":{"con":[53.92,7.36],"pow":[58.47,6.28],"eye":[53.39,7.13],"spd":[54,7.33],"def":[49.41,8.37],"vit":[52.25,8.91]},"2B":{"con":[51.23,7.44],"pow":[44.46,9.13],"eye":[50.59,8.8],"spd":[55.88,5.98],"def":[57.7,7.63],"vit":[52.58,9.01]},"3B":{"con":[51.96,5.98],"pow":[51.24,7.36],"eye":[52.69,8.23],"spd":[53.48,10.5],"def":[54.32,8.19],"vit":[51.85,8.96]},"SS":{"con":[50.17,6.92],"pow":[46.15,6.9],"eye":[47.97,8.69],"spd":[54.82,7.43],"def":[59.82,4],"vit":[52.6,8.41]},"LF":{"con":[52.63,4],"pow":[57.09,5.78],"eye":[51.54,7.86],"spd":[54.37,6.53],"def":[49.31,7.06],"vit":[52.16,9.91]},"CF":{"con":[50.06,7.88],"pow":[46.27,9.36],"eye":[49.84,6.49],"spd":[53.41,6.26],"def":[55.66,6.78],"vit":[50.98,9.31]},"RF":{"con":[50.93,4.21],"pow":[57.1,6.1],"eye":[54.38,7.69],"spd":[53.47,7.95],"def":[49.28,8.19],"vit":[54.02,7.53]},"SP":{"stf":[54.9,5.29],"ctl":[54.88,6.56],"sta":[61.34,6.64]},"RP":{"stf":[47.93,5.2],"ctl":[48.77,5.59],"sta":[44.62,11.16]}},"pos2":{"C":{"con":[33.86,5.87],"pow":[35.3,7.66],"eye":[36.12,4.63],"spd":[31.26,5.22],"def":[45.2,9.85],"vit":[51.58,8.39]},"1B":{"con":[37.43,7.7],"pow":[42.74,7.05],"eye":[37.43,5.39],"spd":[36.68,7.45],"def":[32.32,4.33],"vit":[52.52,8.34]},"2B":{"con":[37.49,5.45],"pow":[33.21,4.86],"eye":[36.06,6.98],"spd":[40.14,8.34],"def":[41.43,6.72],"vit":[51.71,9.38]},"3B":{"con":[39.41,6.43],"pow":[38.51,6.44],"eye":[38.93,6.99],"spd":[38.27,8.62],"def":[36.88,5.49],"vit":[51.04,8.88]},"SS":{"con":[35.62,5.59],"pow":[33.88,6.68],"eye":[36.47,6.54],"spd":[39.88,9.06],"def":[42.05,7.17],"vit":[51.33,9.27]},"LF":{"con":[38.47,6.24],"pow":[43.08,5.71],"eye":[38.5,8.5],"spd":[37.27,7.27],"def":[31.87,5.21],"vit":[52.82,9.44]},"CF":{"con":[35.39,6.66],"pow":[33.34,5.9],"eye":[36.07,7.4],"spd":[41.46,6.89],"def":[42.64,4.32],"vit":[51.66,9.8]},"RF":{"con":[38.52,6.81],"pow":[43.71,8.65],"eye":[36.92,7.43],"spd":[38.63,8.62],"def":[33.68,4],"vit":[52.72,9]},"SP":{"stf":[36.42,11.58],"ctl":[42.58,4],"sta":[51.93,7.87]},"RP":{"stf":[34.53,5.04],"ctl":[35.21,5.47],"sta":[37.2,10.92]}},"target":{"bat":{"con":[42.1,11],"pow":[42,11.6],"eye":[41.5,11.1],"spd":[43.2,11.9],"def":[44.7,11.9],"vit":[51.9,8.6]},"pit":{"stf":[40.7,10.6],"ctl":[41.3,10.4],"sta":[42.1,13.7]}}};/*RR_COEF_END*/
+const rrClamp=(v,a,b)=>v<a?a:v>b?b:v;
+/* League rates from league totals (batting side for bat rates, pitching side for pit rates) */
+function rrLgOf(t){ const o={bat:{},pit:{}};
+  if(t.pa)for(const k in RR_RATES.bat)o.bat[k]=RR_RATES.bat[k](t).x;
+  const bf=t.bf||t.pa; if(bf){ const tp=Object.assign({},t,{bf}); for(const k in RR_RATES.pit)o.pit[k]=RR_RATES.pit[k](tp).x; }
+  return o; }
+const RR_RECENT=[1,.75,.5,.35]; /* season weight by years before the newest line */
+/* Move one rate observation to the engine environment */
+function rrMove(kind,key,x,lvl,lg){ const eng=RR_COEF.lg[lvl]&&RR_COEF.lg[lvl][kind][key], real=lg&&lg[kind]&&lg[kind][key];
+  if(eng==null||real==null||!(real>0))return x; return RR_RATES.add[key]?x+eng-real:x*eng/real; }
+function rrSolve(A,b){ const n=b.length, M=A.map((r,i)=>r.concat([b[i]]));
+  for(let c=0;c<n;c++){ let p=c; for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r; const t=M[c]; M[c]=M[p]; M[p]=t;
+    for(let r=0;r<n;r++)if(r!==c){ const f=M[r][c]/M[c][c]; for(let k=c;k<=n;k++)M[r][k]-=f*M[c][k]; } }
+  return M.map((r,i)=>r[n]/r[i]); }
+/* MAP solve for the stat-driven keys. prior: {key:[mean,sd]} */
+function rrMap(kind,keys,lines,prior){
+  const n=keys.length, A=keys.map(()=>Array(n).fill(0)), b=Array(n).fill(0);
+  keys.forEach((k,i)=>{ const [m,s]=prior[k]; A[i][i]+=1/(s*s); b[i]+=m/(s*s); });
+  const yMax=Math.max(...lines.map(l=>l.y||0)); let used=0;
+  for(const L of lines){ const lvl=L.lvl==='퓨처스'?'퓨처스':'1군', model=RR_COEF[kind==='bat'?'bat':'pit'][lvl]; if(!model)continue;
+    const w=RR_RECENT[Math.min(RR_RECENT.length-1,Math.max(0,yMax-(L.y||yMax)))], lg=L.lg&&L.lg.bat?L.lg:(L.lg?rrLgOf(L.lg):null);
+    if(!(kind==='bat'?L.pa>0:L.bf>0))continue; used+=w*(kind==='bat'?L.pa:L.bf);
+    for(const key in RR_RATES[kind]){ const c=model[key]; if(!c)continue; const o=RR_RATES[kind][key](L); if(!(o.n>0))continue;
+      const x=rrMove(kind,key,o.x,lvl,lg), p0=rrClamp(RR_COEF.lg[lvl][kind][key],.005,.995), prec=w/(p0*(1-p0)/o.n+c.m*c.m), y=x-c.b[0];
+      for(let i=0;i<n;i++){ b[i]+=prec*c.b[i+1]*y; for(let j=0;j<n;j++)A[i][j]+=prec*c.b[i+1]*c.b[j+1]; } } }
+  const x=rrSolve(A,b), r={}; keys.forEach((k,i)=>r[k]=Math.round(rrClamp(x[i],20,80)*10)/10); return {r,used}; }
+/* Prior: 1군 regulars when most of the sample is 1군, 퓨처스 regulars when it is 퓨처스, else every club player of that position/role */
+function rrPrior(kind,lines,key){ let a=0,f=0; for(const L of lines){ const n=kind==='bat'?L.pa||0:L.bf||0; if(L.lvl==='퓨처스')f+=n; else a+=n; } const T=a>=f&&a>0?RR_COEF.pos1:f>0&&RR_COEF.pos2?RR_COEF.pos2:RR_COEF.pos; return T[key]||T.LF; }
+/* Batter: lines (any seasons/levels), opts {pos, def, fRuns, gShare} -> {r:{con,pow,eye,spd,def,vit}, used} */
+function rrEstBat(lines,opts={}){ const pri=rrPrior('bat',lines,opts.pos||'LF'), o=rrMap('bat',RR_RATES.batKeys,lines,pri), r=o.r;
+  const dm=pri.def[0], ds=pri.def[1];
+  r.def=Math.round(rrClamp(opts.def!=null?opts.def:opts.fRuns!=null?dm+rrClamp(opts.fRuns,-20,20)/10*ds:dm,20,80)*10)/10;
+  r.vit=Math.round(rrClamp(opts.gShare!=null?pri.vit[0]+(rrClamp(opts.gShare,0,1)-.7)*30:pri.vit[0],25,80)*10)/10;
+  return {r,used:o.used}; }
+/* Pitcher: lines, opts {role:'SP'|'RP'} -> {r:{stf,ctl,sta}, used}. Stamina from the newest usage (outs per game, start share) */
+function rrEstPit(lines,opts={}){ const role=opts.role==='SP'?'SP':'RP', pri=rrPrior('pit',lines,role), o=rrMap('pit',RR_RATES.pitKeys,lines,pri), r=o.r;
+  const U=lines.filter(l=>l.g>0&&l.outs>0).sort((a,b)=>(b.y||0)-(a.y||0)||(a.lvl==='퓨처스')-(b.lvl==='퓨처스'))[0]; /* newest usage, 1군 first; 퓨처스 usage counts half */
+  let sta=pri.sta[0]; if(U){ const c=(U.lvl==='퓨처스'&&RR_COEF.sta2||RR_COEF.sta).b, v=c[0]+c[1]*U.outs/U.g+c[2]*(U.gs||0)/U.g, k=Math.min(1,U.outs/240)*(U.lvl==='퓨처스'?.5:1); sta=sta*(1-k)+v*k; }
+  r.sta=Math.round(rrClamp(sta,20,80)*10)/10; return {r,used:o.used}; }
+/* Pool normalization: shift and scale each key so the estimated pool matches a target {key:[mean,sd]} (the default world's
+   domestic distribution). strength 0..1 blends toward it. Returns new rating objects; inputs are not changed. */
+function rrNormalize(list,target,strength=1){ const out=list.map(r=>Object.assign({},r));
+  for(const k in target){ const v=out.map(r=>r[k]).filter(x=>x!=null); if(v.length<10)continue; const m=v.reduce((a,b)=>a+b,0)/v.length, s=Math.sqrt(v.reduce((a,b)=>a+(b-m)**2,0)/v.length)||1;
+    for(const r of out)if(r[k]!=null){ const z=(r[k]-m)/s, t=target[k][0]+z*target[k][1]; r[k]=Math.round(rrClamp(r[k]+(t-r[k])*strength,20,80)*10)/10; } }
+  return out; }
 /* Spreadsheet columns use the editor's stored units, independently of the display scale. */
 const EXL_PLAY=[
   ['id','id','선수 식별 번호. 유지하면 이름과 소속을 바꿀 수 있습니다. 빈칸이면 새 선수로 등록합니다.'],
@@ -30450,6 +30527,81 @@ function rsClubSettings(set,names){
   return set;
 }
 /* Apply a roster set to the current unclaimed world G. Returns a summary for the preview screen. */
+/* Auto ratings (owner 12-09, stage 3): a roster file may leave rating cells empty and give only stats. Empty cells of a
+   player row are estimated from that player's 기록 rows with the stats->ratings estimator (22g_real_est: MAP inverse of the
+   engine's own rate model, recent seasons weigh more, small samples stay near the position prior). The file's own league
+   (sum of its season rows) is moved to the engine's scoring environment when it is big enough to be a league. Players with
+   no stats get the position prior, lowered for young players. Filled cells are kept. Pure: no RNG, no world reads but G.year.
+   Potential is left to the registration rule (current + youth bonus) unless the file gives it. */
+const RS_AUTO_B=['con','pow','eye','spd','def','vit'], RS_AUTO_P=['stf','ctl','sta'];
+const RS_LG_MIN=4000; /* PA (or BF) in one season before the file's totals count as a league */
+const rsNum=v=>{ const t=exlText(v); return /^\d+(\.\d+)?$/.test(t)?+t:null; };
+const rsOuts=v=>{ const m=/^(\d+)(?:\.([012]))?$/.exec(exlText(v)); return m?+m[1]*3+ +(m[2]||0):null; };
+function rsStatLines(stats,y){
+  const out=new Map(); if(!Array.isArray(stats)||stats.length<2)return out;
+  const h=stats[0].map(v=>exlText(v).replace(/^﻿/,'')), at=k=>h.indexOf(k), g=(r,k)=>{ const i=at(k); return i>=0?rsNum(r[i]):null; };
+  for(const r of stats.slice(1)){
+    const name=exlText(r?.[at('이름')]); if(!name)continue;
+    const kind=exlText(r[at('구분')]), yy=kind==='올해'?y-1:kind==='통산'?'통산':/^\d{4}$/.test(kind)?+kind:null; if(yy==null)continue;
+    const isP=exlText(r[at('역할')])==='투수', key=JSON.stringify([cosmNameClean(name),exlText(r[at('구단')]),exlDate(exlText(r[at('생년월일')]??''))]);
+    let L;
+    if(isP){ const outs=rsOuts(r[at('이닝')]); if(outs==null)continue; const H=g(r,'피안타')||0, bb=g(r,'볼넷')||0;
+      L={isP,g:g(r,'경기')||0,gs:g(r,'선발')||0,outs,h:H,hr:g(r,'피홈런')||0,bb,so:g(r,'삼진')||0,er:g(r,'자책점')||0}; L.bf=outs+H+bb; }
+    else{ let pa=g(r,'타석'), ab=g(r,'타수'); const bb=g(r,'볼넷')||0; if(pa==null&&ab!=null)pa=ab+bb; if(ab==null&&pa!=null)ab=Math.max(0,pa-bb); if(!pa)continue;
+      L={isP,g:g(r,'경기')||0,pa,ab,h:g(r,'안타')||0,d:g(r,'2루타')||0,tr:g(r,'3루타')||0,hr:g(r,'홈런')||0,bb,so:g(r,'삼진')||0,sb:g(r,'도루')||0,cs:g(r,'도루실패')||0}; }
+    L.y=yy; L.lvl='1군';
+    if(!out.has(key))out.set(key,[]); out.get(key).push(L);
+  }
+  return out;
+}
+/* season rows as estimator lines; 통산 minus the listed seasons becomes one older line */
+function rsLinesOf(rows){
+  const S=rows.filter(l=>l.y!=='통산'), T=rows.find(l=>l.y==='통산');
+  if(!T)return S;
+  if(!S.length)return [{...T,y:0}];
+  const rest={...T}; for(const l of S)for(const k in l)if(typeof l[k]==='number'&&k!=='y'&&typeof rest[k]==='number')rest[k]-=l[k];
+  const minY=Math.min(...S.map(l=>l.y));
+  return (T.isP?rest.bf>0&&rest.outs>0:rest.pa>0)?[...S,{...rest,y:minY-1}]:S;
+}
+function rsLeague(all){
+  const B={}, P={};
+  for(const rows of all.values())for(const l of rows){ if(l.y==='통산')continue; const T=l.isP?P:B; const t=T[l.y]??={};
+    for(const k in l)if(typeof l[k]==='number'&&k!=='y')t[k]=(t[k]||0)+l[k]; }
+  const lg={};
+  for(const y of new Set([...Object.keys(B),...Object.keys(P)])){ const o={};
+    if(B[y]&&B[y].pa>=RS_LG_MIN)o.bat=rrLgOf(B[y]).bat;
+    if(P[y]&&P[y].bf>=RS_LG_MIN){ const t=P[y]; o.pit=rrLgOf({...t,pa:0,bf:t.bf}).pit; }
+    if(o.bat||o.pit)lg[y]=o; }
+  return lg;
+}
+function rsAutoRatings(play,stats,year){
+  const res={n:0,est:0,keys:[]};
+  if(!Array.isArray(play)||play.length<2)return res;
+  const head=play[0].map(exlText), lab=k=>EDR_RL[k];
+  for(const k of [...RS_AUTO_B,...RS_AUTO_P])if(!head.includes(lab(k))){ head.push(lab(k)); for(const r of play.slice(1))if(Array.isArray(r))r.length=head.length-1; }
+  play[0]=head;
+  const at=k=>head.indexOf(k), all=rsStatLines(stats,year), lg=rsLeague(all);
+  for(const r of play.slice(1)){
+    if(!Array.isArray(r))continue;
+    const name=exlText(r[at('이름')]); if(!name)continue;
+    const posT=exlText(r[at('포지션')]), up=posT.toUpperCase(), pk=[up,posT].find(k=>Object.hasOwn(EXL_PIT_POS,k)), isP=pk!=null;
+    const keys=isP?RS_AUTO_P:RS_AUTO_B, empty=keys.filter(k=>exlText(r[at(lab(k))])==='');
+    if(!empty.length)continue;
+    const birth=exlDate(exlText(r[at('생년월일')]??'')), by=/^(\d{4})/.exec(birth), age=by?year-+by[1]:27;
+    const raw=all.get(JSON.stringify([cosmNameClean(name),exlText(r[at('구단')]),birth]))||all.get(JSON.stringify([cosmNameClean(name),exlText(r[at('구단')]),'']))||[];
+    const lines=rsLinesOf(raw.filter(l=>l.isP===isP)).map(l=>({...l,y:l.y||year-4,lg:lg[l.y]||null}));
+    let est;
+    if(isP){ const newest=lines.slice().sort((a,b)=>b.y-a.y)[0], role=pk&&EXL_PIT_POS[pk]||(newest&&newest.g?(newest.gs/newest.g>=.5?'SP':'RP'):'RP');
+      est=lines.length?rrEstPit(lines,{role}).r:null; if(!est){ const pr=RR_COEF.pos[role]; est=Object.fromEntries(keys.map(k=>[k,pr[k][0]])); } }
+    else{ const pos=EDR_POS.includes(up)&&up!=='DH'?up:up==='DH'?'1B':'LF', newest=lines.slice().sort((a,b)=>b.y-a.y)[0];
+      est=lines.length?rrEstBat(lines,{pos,gShare:newest&&newest.g?newest.g/144:undefined}).r:null; if(!est){ const pr=RR_COEF.pos[pos]; est=Object.fromEntries(keys.map(k=>[k,pr[k][0]])); } }
+    /* no stats: young players start below the position average (they grow toward their potential) */
+    if(!lines.length&&age<25)for(const k of keys)if(k!=='vit')est[k]=Math.max(20,est[k]-(25-age)*1.5);
+    for(const k of empty)r[at(lab(k))]=Math.round(est[k]*10)/10;
+    res.n++; if(lines.length)res.est++; res.keys.push(JSON.stringify([cosmNameClean(name),birth]));
+  }
+  return res;
+}
 function rosterSetApply(sheets){
   const res={clubs:[],players:0,removed:0,stats:0,errors:[],notes:[]};
   const set=rsSettings(sheets);
@@ -30470,6 +30622,7 @@ function rosterSetApply(sheets){
     const yi=head.indexOf('등록'), at=k=>head.indexOf(k);
     if(yi>=0)for(const r of play.slice(1))if(exlText(r?.[yi])==='육성')ysRows.push([exlText(r[at('이름')]),exlText(r[at('구단')]),exlDate(exlText(r[at('생년월일')]))]);
     play=play.map(r=>keep.filter(i=>i!==yi).map(i=>r?.[i]??''));
+    const au=rsAutoRatings(play,sheets['기록'],G.year); res.auto=au.n; res.autoEst=au.est; res.autoKeys=au.keys;
     const col=play[0].map(exlText), ti=col.indexOf('구단'), fi=col.indexOf('외국인');
     for(const r of play.slice(1)){
       const tid=ti>=0?names.get(exlText(r[ti])):null;
@@ -30494,7 +30647,7 @@ function rosterSetApply(sheets){
     const keep=head.map((h,i)=>drop.has(h)?-1:i).filter(i=>i>=0);
     input['구단']=club.map(r=>keep.map(i=>r?.[i]??''));
   }
-  if(Array.isArray(sheets['기록']))input['기록']=sheets['기록'];
+  if(Array.isArray(sheets['기록'])){ const st=sheets['기록'], ci=(st[0]||[]).map(exlText).indexOf('도루실패'); input['기록']=ci<0?st:st.map(r=>Array.from({length:Math.max((r||[]).length,st[0].length)},(x,i)=>r?.[i]??'').filter((x,i)=>i!==ci)); } // 도루실패 only feeds the rating estimate
   if(sheets['스태프'])res.notes.push('스태프 시트는 로스터 모드에서 쓰지 않습니다.');
   if(Object.keys(input).length){
     const p=exlPreview(input);
@@ -30517,7 +30670,7 @@ function rosterSetApply(sheets){
   const h=(G.history||[]).find(x=>x.y===G.year-1);
   if(h&&set.champ!=null){ h.champ=set.champ; h.runner=set.runner??null; }
   if(set.order)G.dr1F={y:G.year,ord:[...set.order].reverse()}; // draftOrders: the first season's order is the reverse of ord
-  G.rosterSet={...G.rosterSet,champ:set.champ,runner:set.runner,order:set.order,clubs:[...touched.keys()].sort((a,b)=>a-b),fClubs:[...touched].filter(([,o])=>o.f).map(([t])=>t).sort((a,b)=>a-b),players:res.players};
+  G.rosterSet={...G.rosterSet,champ:set.champ,runner:set.runner,order:set.order,clubs:[...touched.keys()].sort((a,b)=>a-b),fClubs:[...touched].filter(([,o])=>o.f).map(([t])=>t).sort((a,b)=>a-b),players:res.players,auto:res.auto||0,autoKeys:res.autoKeys||[]};
   try{ projRecalc(.7); }catch(e){}
   res.clubs=[...touched.keys()].sort((a,b)=>a-b).map(tid=>({tid,name:tfull(tid),n:rosterN(tid)}));
   // non-blocking: the season still plays, the club fixes these in its first weeks
@@ -30550,6 +30703,7 @@ function rosterSetWorkbook(title,author,year){
   const sumRows=(rows,isP)=>{
     const o={};
     for(const [k] of [...EXL_STAT_COMMON,...(isP?EXL_STAT_P:EXL_STAT_B)])o[k]=rows.reduce((n,h)=>n+(h[exlStatKey(k)]||0),0);
+    if(!isP)o.cs=rows.reduce((n,h)=>n+(h.cs||0),0);
     if(isP)o.outs=Math.floor(o.outs/3)+(o.outs%3?'.'+o.outs%3:'');
     return o;
   };
@@ -30563,7 +30717,7 @@ function rosterSetWorkbook(title,author,year){
     }
     stats.push({...base,kind:'통산',...sumRows(rows,p.isP)});
   }
-  const statCols=EXL_STAT_INPUT.filter(([k])=>k!=='id');
+  const statCols=[...EXL_STAT_INPUT.filter(([k])=>k!=='id'),['cs','도루실패']];
   return {[RS_SHEET]:settings,'구단':book['구단'],'선수':[exlHead(cols),...players.map(p=>exlRow(cols,{...exlPlayerCells(p),ys:p.ys?'육성':'정식'}))],
     '기록':[exlHead(statCols),...stats.map(s=>exlRow(statCols,s))],
     '설명':[['시트','열','설명'],
@@ -30603,6 +30757,52 @@ function rosterSetTemplate(){
       ['선수','등록','정식 또는 육성. 빈칸은 정식.'],
       ['기록','구분','최근 세 시즌의 연도, 올해(시작 직전 시즌) 또는 통산. 통산에는 위 시즌 기록이 포함됩니다.'],
       ['공통','예시','예시 행은 가상 인물입니다. 지우고 쓰세요.']]};
+}
+/* 간단 양식 (owner 12-09, stage 3): names + basic counting stats only; ratings are left to the auto estimate. The first sheet
+   is a plain guide a user can hand to a chatbot. Fictional example rows only; no data source is named. */
+const RS_GUIDE='AI에게 줄 설명';
+function rosterSetSimpleTemplate(){
+  const clubs=TEAM_DEF.filter(d=>!d.exp), club=tfull(clubs[0]), y=RS_Y0-1;
+  const pc=[['name','이름'],['team','구단'],['pos','포지션'],['hand','투타'],['birth','생년월일'],['no','등번호'],['foreign','외국인'],['ys','등록']];
+  const sc=[['name','이름'],['team','구단'],['birth','생년월일'],['kind','구분'],['role','역할'],['g','경기'],['pa','타석'],['ab','타수'],['h','안타'],['d','2루타'],['tr','3루타'],['hr','홈런'],['bb','볼넷'],['so','삼진'],['sb','도루'],['cs','도루실패'],['r','득점'],['rbi','타점'],
+    ['gs','선발'],['outs','이닝'],['ph','피안타'],['phr','피홈런'],['w','승'],['l','패'],['sv','세이브'],['hld','홀드'],['er','자책점']];
+  const P=[{name:'하별솔',team:club,pos:'CF',hand:'우투좌타',birth:'2000-05-17',no:42,ys:'정식'},{name:'윤가람',team:club,pos:'SS',hand:'우투우타',birth:'1996-08-02',no:6,ys:'정식'},
+    {name:'온새결',team:club,pos:'SP',hand:'좌투좌타',birth:'1999-10-21',no:37,ys:'정식'},{name:'채나루',team:club,pos:'RP',hand:'우투우타',birth:'2001-02-11',no:58,ys:'정식'},
+    {name:'로아 델',team:club,pos:'1B',hand:'우투우타',birth:'1997-03-04',no:55,foreign:'용병',ys:''},{name:'마루한',team:club,pos:'C',hand:'우투우타',birth:'2008-04-09',no:95,ys:'육성'}];
+  const b=(o,k,v)=>({name:o.name,team:club,birth:o.birth,kind:k,role:'타자',...v}), p=(o,k,v)=>({name:o.name,team:club,birth:o.birth,kind:k,role:'투수',...v});
+  const S=[b(P[0],'올해',{g:131,pa:540,ab:478,h:139,d:24,tr:5,hr:14,bb:52,so:96,sb:21,cs:6,r:78,rbi:61}),b(P[0],'통산',{g:402,pa:1530,ab:1361,h:381,d:66,tr:12,hr:37,bb:140,so:290,sb:55,cs:17,r:210,rbi:170}),
+    b(P[1],String(y),{g:138,pa:560,ab:497,h:140,d:27,tr:3,hr:9,bb:48,so:88,sb:12,cs:4,r:70,rbi:58}),b(P[1],String(y-1),{g:120,pa:470,ab:420,h:112,d:20,tr:2,hr:6,bb:38,so:80,sb:9,cs:3,r:55,rbi:44}),b(P[1],'통산',{g:780,pa:2950,ab:2620,h:720,d:130,tr:15,hr:48,bb:260,so:500,sb:70,cs:25,r:380,rbi:320}),
+    p(P[2],'올해',{g:28,gs:28,outs:'161.2',ph:150,phr:13,bb:45,so:142,w:11,l:8,sv:0,hld:0,er:62}),p(P[2],'통산',{g:96,gs:84,outs:'498.1',ph:480,phr:44,bb:160,so:420,w:31,l:27,sv:0,hld:1,er:205}),
+    p(P[3],'올해',{g:64,gs:0,outs:'61.0',ph:52,phr:5,bb:24,so:70,w:4,l:3,sv:18,hld:9,er:22}),p(P[3],'통산',{g:150,gs:0,outs:'148.2',ph:130,phr:12,bb:60,so:160,w:8,l:7,sv:30,hld:25,er:58}),
+    b(P[4],'올해',{g:140,pa:590,ab:520,h:150,d:30,tr:1,hr:31,bb:62,so:130,sb:2,cs:1,r:88,rbi:104}),b(P[4],'통산',{g:140,pa:590,ab:520,h:150,d:30,tr:1,hr:31,bb:62,so:130,sb:2,cs:1,r:88,rbi:104})];
+  const g=(a,b2)=>[a,b2];
+  return {[RS_GUIDE]:[['구분','설명'],
+      g('소개','이 파일은 야구 게임 ‘프런트야구’의 로스터 파일 양식입니다. 아래 규칙대로 선수 시트와 기록 시트를 채워 .xlsx 파일로 돌려주세요.'),
+      g('공통','한 행에 한 명(기록 시트는 한 선수의 한 구분)을 적습니다. 예시 행은 지우고 새로 채웁니다. 시트 이름과 첫 행(열 이름)은 바꾸지 않습니다.'),
+      g('공통','능력치는 적지 않습니다. 게임이 기록·나이·포지션으로 능력치와 잠재력을 정합니다.'),
+      g('로스터 시트','이름은 로스터 이름, 시즌은 시작 시즌(2026~2028, 보통 2027)입니다. 지난 시즌 우승·준우승과 지명 n순위(첫 신인 드래프트 순서)는 구단 시트의 구단명으로 적고, 모르면 비웁니다.'),
+      g('구단 시트','게임 속 구단 목록입니다. 선수·기록의 구단 열에는 여기 구단명을 그대로 씁니다. 구단명·약칭은 바꿀 수 있습니다.'),
+      g('선수 · 이름','12자 이내. 외국인 선수는 이름 사이를 띄어 씁니다(예: 로아 델).'),
+      g('선수 · 포지션','C, 1B, 2B, 3B, SS, LF, CF, RF, DH 중 하나. 투수는 SP(선발) 또는 RP(구원).'),
+      g('선수 · 투타','우투우타, 우투좌타, 좌투좌타, 좌투우타, 우투양타, 좌투양타 중 하나.'),
+      g('선수 · 생년월일','YYYY-MM-DD 형식. 나이는 16~45세.'),
+      g('선수 · 등번호','0~99, 한 구단 안에서 겹치지 않게. 모르면 비웁니다.'),
+      g('선수 · 외국인','외국인 선수는 용병, 아시아쿼터 선수는 아시아. 국내 선수는 비웁니다. 구단마다 용병 3명, 아시아 1명까지.'),
+      g('선수 · 등록','정식 또는 육성. 육성선수는 국내 선수만. 비우면 정식.'),
+      g('선수 · 인원','구단마다 정식 선수 45~68명을 권장합니다. 적힌 구단은 선수단 전체가 이 시트의 선수로 바뀌고, 적히지 않은 구단은 그대로입니다.'),
+      g('기록 · 공통','이름·구단·생년월일은 선수 시트와 똑같이 씁니다. 역할은 타자 또는 투수. 1군 기록만 넣습니다.'),
+      g('기록 · 구분',`올해는 시작 직전 시즌(${y})입니다. 최근 세 시즌은 연도(${y-2}, ${y-1}, ${y})로 한 줄씩 적어도 됩니다. 통산은 1군 통산이며 위 시즌을 포함합니다.`),
+      g('기록 · 타자','경기, 타석, 타수, 안타, 2루타, 3루타, 홈런, 볼넷, 삼진, 도루, 도루실패, 득점, 타점. 경기와 타석은 꼭 넣습니다. 투수 열은 비웁니다.'),
+      g('기록 · 투수','경기, 선발, 이닝, 피안타, 피홈런, 볼넷, 삼진, 자책점, 승, 패, 세이브, 홀드. 경기와 이닝은 꼭 넣습니다. 타자 열은 비웁니다.'),
+      g('기록 · 이닝','6⅓이닝은 6.1, 6⅔이닝은 6.2로 적습니다. 소수점 아래는 0, 1, 2만 씁니다.'),
+      g('기록 · 숫자','이닝 말고는 0 이상의 정수입니다. 타율·평균자책점 같은 비율 기록과 WAR 같은 종합 지표는 넣지 않습니다.'),
+      g('기록 · 없음','1군 기록이 없는 선수(신인 등)는 기록 행을 만들지 않습니다. 게임이 나이와 포지션으로 능력치를 정합니다.'),
+      g('저장','.xlsx 엑셀 파일로 저장합니다. 게임의 로스터 모드 화면에서 ‘추가’로 넣습니다.')],
+    [RS_SHEET]:[['항목','값'],[RS_KEYS.title,'간단 예시 로스터'],[RS_KEYS.author,''],[RS_KEYS.ver,'1'],[RS_KEYS.desc,'가상 예시입니다.'],[RS_KEYS.made,String(typeof GAME_VER!=='undefined'?GAME_VER:'')],[RS_KEYS.y,RS_Y0],
+      [RS_KEYS.champ,''],[RS_KEYS.runner,''],...clubs.map((d,i)=>[rsPick(i+1),''])],
+    '구단':[['id','구단명','약칭'],...clubs.map((d,i)=>[i,tfull(d),d.nick])],
+    '선수':[pc.map(c=>c[1]),...P.map(o=>exlRow(pc,o))],
+    '기록':[sc.map(c=>c[1]),...S.map(o=>exlRow(sc,o))]};
 }
 /* ===== Body: height/weight that agree with the tools (owner 11-24: "1B are big sluggers with slow feet; lean players look lean, heavy players are slow but powerful") =====
  - bodyOf(p) is a pure read (no RNG, no writes): height is fixed per player (hashed, or stored p.ht for drafted/amateur players and sons),
@@ -73793,6 +73993,7 @@ function rsPreviewView(p,file){
   return `<div class="rs-prev"><h3 class="sec">${esc(p.title||file||'로스터')}</h3>
     <p class="small muted">${p.author?`만든 사람 ${esc(p.author)} · `:''}${p.y}시즌 시작</p>
     <div class="rs-num"><span><b>${p.players}</b>명<i>선수</i></span><span><b>${p.clubs.length}</b>곳<i>바뀌는 구단</i></span><span><b>${p.stats}</b>명<i>시작 전 기록</i></span></div>
+    ${p.auto?`<p class="small">능력치를 비운 선수 ${p.auto}명은 게임이 정했습니다(기록으로 추정 ${p.autoEst}명, 나머지는 나이·포지션 기준).</p>`:''}
     ${p.clubs.length?`<p class="rs-clubs">${p.clubs.map(c=>`<span class="pill">${esc(c.name)} ${c.n}명</span>`).join('')}</p>`:''}
     <p class="small">${champ?`지난 시즌 우승 ${esc(champ)} · `:''}첫 신인 드래프트 순서: ${p.order?'파일에 적힌 순서':'지난 시즌 순위의 역순'}</p>
     ${p.warnings&&p.warnings.length?`<details><summary>확인할 점 ${p.warnings.length}건 (시작은 할 수 있습니다)</summary>${list(p.warnings)}</details>`:''}
@@ -73849,8 +74050,8 @@ function rsTitleView(){
     <div class="rs-grid"><section class="card rs-card"><div class="row between"><h3 class="sec">내 로스터 파일</h3><span class="rs-top"><button class="btn small" data-a="rseNew">새 로스터 만들기</button><label class="btn small rs-add">추가<input type="file" data-rs-file accept=".xlsx,.fopatch" aria-label="로스터 파일 추가"></label></span></div>
     ${rsLibView(s)}
     <p class="small muted">한 게임에 로스터 파일 하나를 씁니다. 추가한 파일은 이 브라우저에 남아 다음 새 게임에도 고를 수 있습니다.</p>
-    <div class="row rs-dl"><button class="btn small" data-a="rsTemplate">양식 받기</button><button class="btn small" data-a="rsBase"${RS_WORLDS[RS_Y0]&&RS_WORLDS[RS_Y0].j?'':' disabled'}>기본 리그 파일 받기</button></div>
-    <p class="small muted">양식에는 가상 예시 행만 있습니다. 기본 리그 파일은 이 게임이 만든 가상 리그 전체를 같은 형식으로 담습니다.</p>
+    <div class="row rs-dl"><button class="btn small" data-a="rsSimple">간단 양식 받기</button><button class="btn small" data-a="rsTemplate">전체 양식 받기</button><button class="btn small" data-a="rsBase"${RS_WORLDS[RS_Y0]&&RS_WORLDS[RS_Y0].j?'':' disabled'}>기본 리그 파일 받기</button></div>
+    <p class="small muted"><b>간단 양식</b>은 이름과 기본 기록만 적으면 게임이 능력치를 정합니다. 첫 시트 ‘AI에게 줄 설명’을 AI 챗봇에 함께 주면 양식대로 채우기 쉽습니다. 양식에는 가상 예시 행만 있습니다. 기본 리그 파일은 이 게임이 만든 가상 리그 전체를 같은 형식으로 담습니다.</p>
     <p class="small muted"><b>파일 나누는 법</b> · 로스터 에디터의 ‘파일로 내보내기’로 받은 .xlsx 파일을 카페나 드라이브에 올리면, 받은 사람은 여기서 ‘추가’로 넣습니다. 게임은 파일을 올리거나 링크하지 않습니다.</p>
     <p class="small muted">진행 중인 저장에 쓰는 패치 파일(.fopatch)로 새 게임을 시작하려면 <button class="lnk" data-a="tsGo" data-v="fopatch">패치로 새 게임</button>.</p></section>
     <section class="card rs-card">${s.preview?'':`<p class="small muted">목록에서 로스터 파일을 고르면 파일 속 선수단으로 구단들의 선수단을 바꿔 새 게임을 시작합니다. 파일에 없는 구단은 기본 선수단 그대로입니다. 시작 시즌은 파일에 적힌 시즌(기본 ${RS_Y0})입니다.</p>`}
@@ -73862,6 +74063,7 @@ Object.assign(A,{
   rsOpen(){ UI.rs=null; UI.sstep='roster'; rsWorld(RS_Y0); render(); window.scrollTo(0,0); },
   rsPick(v){ rsChoose(v); },
   async rsDel(v){ const s=rsSt(); await rsLibDel(v); if(s.sel===v){ s.sel=null; s.preview=null; s.data=null; s.msg=''; } await rsLibLoad(); },
+  async rsSimple(){ const codec=await exlLoad(); if(!codec){ const s=rsSt(); s.msg='엑셀 도구를 불러오지 못했습니다.'; s.bad=true; render(); return; } exlDownload(codec.write(rosterSetSimpleTemplate()),'로스터-간단양식.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); },
   async rsTemplate(){ const codec=await exlLoad(); if(!codec){ const s=rsSt(); s.msg='엑셀 도구를 불러오지 못했습니다.'; s.bad=true; render(); return; } exlDownload(codec.write(rosterSetTemplate()),'로스터-양식.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); },
   async rsBase(){ const w=RS_WORLDS[RS_Y0]; if(!w||!w.j)return; const codec=await exlLoad(); const s=rsSt(); if(!codec){ s.msg='엑셀 도구를 불러오지 못했습니다.'; s.bad=true; render(); return; }
     const base=G, ns=_nmSet, nd=_nmDay; let book=null; try{ G=JSON.parse(w.j); worldReset(); book=rosterSetWorkbook('기본 리그','',G.year); }catch(e){ console.error(e); s.msg='파일을 만들지 못했습니다. '+(e.message||''); s.bad=true; }finally{ G=base; try{ worldReset(); }catch(x){} _nmSet=ns; _nmDay=nd; }
@@ -73951,7 +74153,7 @@ function rseBuild(){
     const book=rosterSetWorkbook(set?set.title:'새 로스터',set?set.author:'',G.year);
     if(set)book['로스터']=rseMergeMeta(book['로스터'],s.src.sheets['로스터']);
     s.sheets=book; s.src=null;
-    if(p){ s.check=rseCheckOf(p); }
+    if(p){ s.check=rseCheckOf(p); s.auto=Object.fromEntries((p.autoKeys||[]).map(k=>[k,1])); }
   }catch(e){ console.error(e); s.msg='편집할 리그를 만들지 못했습니다. '+(e.message||''); s.bad=true; s.fail=true; }
   finally{ G=base; try{ worldReset(); }catch(x){} _nmSet=ns; _nmDay=nd; }
 }
@@ -73961,7 +74163,7 @@ function rseWorldReady(y){ const s=UI.rse; if(!s)return;
   else if(!s.sheets&&s.y===y)rseBuild();
   else if(s.wantCheck===y){ s.wantCheck=null; rseRunCheck(); }
   render(); }
-const rseCheckOf=p=>({players:p.players,clubs:p.clubs||[],stats:p.stats,errors:p.errors||[],warnings:p.warnings||[],notes:p.notes||[]});
+const rseCheckOf=p=>({auto:p.auto||0,autoEst:p.autoEst||0,players:p.players,clubs:p.clubs||[],stats:p.stats,errors:p.errors||[],warnings:p.warnings||[],notes:p.notes||[]});
 /* sheets as written to the file; copies, because applying a file strips columns from what it is given */
 function rseOut(s){ const o={}; for(const k of ['로스터','구단','선수','기록','설명'])if(s.sheets[k])o[k]=s.sheets[k].map(r=>Array.isArray(r)?r.slice():r); return o; }
 function rseRunCheck(){
@@ -74001,13 +74203,14 @@ function rseGrid(s){
   const view=idx.slice(s.page*RSE_PAGE,(s.page+1)*RSE_PAGE), bulk=s.tab==='p'||s.tab==='s', ni=head.indexOf('이름');
   /* widths in em (Korean text is about 1em a letter); datalist inputs get room for their picker arrow */
   const wem=(h,l)=>(h==='이름'?6:h==='구단'||h==='구단명'||h==='구장명'?7:h==='값'?12:h==='생년월일'?7.4:h==='투타'?4.8:h==='주색'||h==='보조색'?5.6:h==='약칭'?4.6:h==='항목'?9:h.length>3?4.4:3.8)+(l?1.6:0);
-  const cell=(i,c,row)=>{ const h=head[c]||'', v=row[c]??'', l=rseListOf(s,h,row), lock=s.tab==='m'?c===0:s.tab==='c'&&RSE_CLUB_LOCK.includes(h);
-    return `<td>${lock?`<span class="rse-k">${esc(String(v))}</span>`:`<input data-rse="${i}:${c}" value="${esc(String(v))}" style="width:${wem(h,l)}em"${l?` list="${l}"`:''} aria-label="${esc((ni>=0?exlText(row[ni]):'')+' '+h)}" autocomplete="off" spellcheck="false">`}</td>`; };
+  const ak=s.tab==='p'&&s.auto?(row=>JSON.stringify([exlText(row[ni]),exlDate(exlText(row[head.indexOf('생년월일')]??''))])):null, RL=Object.values(EDR_RL);
+  const cell=(i,c,row)=>{ const h=head[c]||'', v=row[c]??'', l=rseListOf(s,h,row), au=ak&&String(v)!==''&&RL.includes(h)&&s.auto[ak(row)]&&!(s.autoOff||{})[ak(row)+'|'+h], lock=s.tab==='m'?c===0:s.tab==='c'&&RSE_CLUB_LOCK.includes(h);
+    return `<td>${lock?`<span class="rse-k">${esc(String(v))}</span>`:`<input data-rse="${i}:${c}"${au?' class="rse-auto" title="기록으로 정한 능력치(고칠 수 있음)"':''} value="${esc(String(v))}" style="width:${wem(h,l)}em"${l?` list="${l}"`:''} aria-label="${esc((ni>=0?exlText(row[ni]):'')+' '+h)}" autocomplete="off" spellcheck="false">`}</td>`; };
   const allOn=view.length&&view.every(i=>s.sel[i]);
   const th=head.map((h,c)=>{ const on=s.sort&&s.sort.t===s.tab&&s.sort.c===c; return `<th><button class="rse-sort" data-a="rseSort" data-v="${c}">${esc(h)}${on?(s.sort.d>0?' ▲':' ▼'):''}</button></th>`; }).join('');
   return `<div class="rse-tw"><table class="tbl rse-t"><thead><tr>${bulk?`<th class="rse-ck"><input type="checkbox" data-rse-all${allOn?' checked':''} aria-label="이 쪽 모두 선택"></th>`:''}${th}</tr></thead>
     <tbody>${view.map(i=>{ const row=sh[i]||[]; return `<tr>${bulk?`<td class="rse-ck"><input type="checkbox" data-rse-sel="${i}"${s.sel[i]?' checked':''} aria-label="행 선택"></td>`:''}${head.map((h,c)=>cell(i,c,row)).join('')}</tr>`; }).join('')}</tbody></table>
-    ${view.length?'':'<p class="small muted rse-none">조건에 맞는 행이 없습니다.</p>'}</div>
+    ${view.length?'':'<p class="small muted rse-none">조건에 맞는 행이 없습니다.</p>'}</div>${s.tab==='p'&&s.auto&&Object.keys(s.auto).length?'<p class="small muted rse-hint"><span class="rse-auto-k"></span> 칸은 파일에 비어 있어 게임이 기록·나이·포지션으로 정한 능력치입니다. 고칠 수 있고, 저장하면 그 값이 파일에 들어갑니다.</p>':''}
     <div class="row rse-pg"><button class="btn small" data-a="rsePg" data-v="-1"${s.page?'':' disabled'}>이전</button><span class="small">${s.page+1}/${pages}쪽 · ${idx.length}행</span><button class="btn small" data-a="rsePg" data-v="1"${s.page<pages-1?'':' disabled'}>다음</button></div>`;
 }
 function rseBar(s){
@@ -74025,7 +74228,7 @@ function rseSide(s){
   const c=s.check, list=a=>`<ul>${a.slice(0,200).map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`;
   return `<aside class="card rse-side"><div class="row between"><h3 class="sec">검사</h3><button class="btn small" data-a="rseCheck">검사</button></div>
     ${!c?'<p class="small muted">로스터 모드 미리보기와 같은 기준으로 파일을 확인합니다.</p>':`${s.stale?'<p class="small muted">고친 뒤 아직 다시 검사하지 않았습니다.</p>':''}
-    <p class="small">선수 ${c.players}명 · 바뀌는 구단 ${c.clubs.length}곳 · 기록 ${c.stats}명</p>
+    <p class="small">선수 ${c.players}명 · 바뀌는 구단 ${c.clubs.length}곳 · 기록 ${c.stats}명</p>${c.auto?`<p class="small">빈 능력치를 게임이 정할 선수 ${c.auto}명(기록으로 추정 ${c.autoEst}명)</p>`:''}
     ${c.warnings.length?`<details open><summary>확인할 점 ${c.warnings.length}건</summary>${list(c.warnings)}</details>`:''}
     ${c.errors.length?`<details class="bad" open><summary>건너뛸 항목 ${c.errors.length}건</summary>${list(c.errors)}</details>`:''}
     ${c.notes.length?`<details><summary>참고</summary>${list(c.notes)}</details>`:''}
@@ -74115,6 +74318,7 @@ if(typeof document!=='undefined'){
       const v=rseCellVal(rseHead(sh)[c]||'',el.value); if(String(row[c]??'')===String(v))return;
       s.undo.push({k,t:s.tab,i,c,v:row[c]??''}); if(s.undo.length>RSE_UNDO)s.undo.shift();
       while(row.length<c)row.push(''); row[c]=v; rseTouched(s);
+      if(el.classList.contains('rse-auto')){ const hd=rseHead(sh); (s.autoOff??={})[JSON.stringify([exlText(row[hd.indexOf('이름')]),exlDate(exlText(row[hd.indexOf('생년월일')]??''))])+'|'+hd[c]]=1; el.classList.toggle('rse-auto',false); }
       const d=document.querySelector('[data-rse-dirty]'); if(d)d.textContent='저장하지 않은 변경 있음';
       const u=document.querySelector('[data-a="rseUndo"]'); if(u)u.disabled=false;
       if(s.tab==='m')render(); return; }
@@ -74343,7 +74547,8 @@ const PATCH=[
     '로스터 파일에는 최근 세 시즌·통산 기록, 육성선수 여부, 지난 시즌 우승 구단, 첫 신인 드래프트 순서도 담을 수 있습니다.',
     '로스터 모드 화면에서 가상 예시 양식과 기본 리그 파일을 받을 수 있고, 게임 안 에디터 엑셀 탭의 ‘로스터 파일 저장’으로도 만들 수 있습니다.',
     '시작 화면에 ‘로스터 에디터’가 생겼습니다. 저장 없이 리그 전체를 표처럼 열어 선수·구단·기록을 고치고, 거르기·정렬·추가·복사·삭제·구단 옮기기·되돌리기와 검사를 쓸 수 있습니다.',
-    '에디터에서 저장한 로스터는 바로 로스터 모드 목록에 들어가고, ‘파일로 내보내기’로 받은 파일은 카페나 드라이브로 나눌 수 있습니다.']},
+    '에디터에서 저장한 로스터는 바로 로스터 모드 목록에 들어가고, ‘파일로 내보내기’로 받은 파일은 카페나 드라이브로 나눌 수 있습니다.',
+    '로스터 파일에 능력치를 비워 두면 게임이 최근 기록·나이·포지션으로 능력치를 정합니다. 이름과 기본 기록만 적는 ‘간단 양식’과 AI 챗봇에 줄 수 있는 작성 설명 시트도 받을 수 있습니다.']},
   {id:'2026-12-09-excel-roster',d:'12월 9일',t:'엑셀로 선수 일괄 등록·방출',items:[
     '에디터 엑셀 ‘선수’ 시트에서 id를 비우고 이름·구단·포지션·생년월일을 넣으면 새 선수로 등록됩니다. 비운 능력치는 같은 포지션 평균으로 채웁니다.',
     '‘삭제’ 열에 Y를 넣은 선수는 방출해 자유계약 선수가 됩니다. 빈 양식의 설명 시트에 사용법을 적었습니다.',

@@ -41,7 +41,7 @@ function rseBuild(){
     const book=rosterSetWorkbook(set?set.title:'새 로스터',set?set.author:'',G.year);
     if(set)book['로스터']=rseMergeMeta(book['로스터'],s.src.sheets['로스터']);
     s.sheets=book; s.src=null;
-    if(p){ s.check=rseCheckOf(p); }
+    if(p){ s.check=rseCheckOf(p); s.auto=Object.fromEntries((p.autoKeys||[]).map(k=>[k,1])); }
   }catch(e){ console.error(e); s.msg='편집할 리그를 만들지 못했습니다. '+(e.message||''); s.bad=true; s.fail=true; }
   finally{ G=base; try{ worldReset(); }catch(x){} _nmSet=ns; _nmDay=nd; }
 }
@@ -51,7 +51,7 @@ function rseWorldReady(y){ const s=UI.rse; if(!s)return;
   else if(!s.sheets&&s.y===y)rseBuild();
   else if(s.wantCheck===y){ s.wantCheck=null; rseRunCheck(); }
   render(); }
-const rseCheckOf=p=>({players:p.players,clubs:p.clubs||[],stats:p.stats,errors:p.errors||[],warnings:p.warnings||[],notes:p.notes||[]});
+const rseCheckOf=p=>({auto:p.auto||0,autoEst:p.autoEst||0,players:p.players,clubs:p.clubs||[],stats:p.stats,errors:p.errors||[],warnings:p.warnings||[],notes:p.notes||[]});
 /* sheets as written to the file; copies, because applying a file strips columns from what it is given */
 function rseOut(s){ const o={}; for(const k of ['로스터','구단','선수','기록','설명'])if(s.sheets[k])o[k]=s.sheets[k].map(r=>Array.isArray(r)?r.slice():r); return o; }
 function rseRunCheck(){
@@ -91,13 +91,14 @@ function rseGrid(s){
   const view=idx.slice(s.page*RSE_PAGE,(s.page+1)*RSE_PAGE), bulk=s.tab==='p'||s.tab==='s', ni=head.indexOf('이름');
   /* widths in em (Korean text is about 1em a letter); datalist inputs get room for their picker arrow */
   const wem=(h,l)=>(h==='이름'?6:h==='구단'||h==='구단명'||h==='구장명'?7:h==='값'?12:h==='생년월일'?7.4:h==='투타'?4.8:h==='주색'||h==='보조색'?5.6:h==='약칭'?4.6:h==='항목'?9:h.length>3?4.4:3.8)+(l?1.6:0);
-  const cell=(i,c,row)=>{ const h=head[c]||'', v=row[c]??'', l=rseListOf(s,h,row), lock=s.tab==='m'?c===0:s.tab==='c'&&RSE_CLUB_LOCK.includes(h);
-    return `<td>${lock?`<span class="rse-k">${esc(String(v))}</span>`:`<input data-rse="${i}:${c}" value="${esc(String(v))}" style="width:${wem(h,l)}em"${l?` list="${l}"`:''} aria-label="${esc((ni>=0?exlText(row[ni]):'')+' '+h)}" autocomplete="off" spellcheck="false">`}</td>`; };
+  const ak=s.tab==='p'&&s.auto?(row=>JSON.stringify([exlText(row[ni]),exlDate(exlText(row[head.indexOf('생년월일')]??''))])):null, RL=Object.values(EDR_RL);
+  const cell=(i,c,row)=>{ const h=head[c]||'', v=row[c]??'', l=rseListOf(s,h,row), au=ak&&String(v)!==''&&RL.includes(h)&&s.auto[ak(row)]&&!(s.autoOff||{})[ak(row)+'|'+h], lock=s.tab==='m'?c===0:s.tab==='c'&&RSE_CLUB_LOCK.includes(h);
+    return `<td>${lock?`<span class="rse-k">${esc(String(v))}</span>`:`<input data-rse="${i}:${c}"${au?' class="rse-auto" title="기록으로 정한 능력치(고칠 수 있음)"':''} value="${esc(String(v))}" style="width:${wem(h,l)}em"${l?` list="${l}"`:''} aria-label="${esc((ni>=0?exlText(row[ni]):'')+' '+h)}" autocomplete="off" spellcheck="false">`}</td>`; };
   const allOn=view.length&&view.every(i=>s.sel[i]);
   const th=head.map((h,c)=>{ const on=s.sort&&s.sort.t===s.tab&&s.sort.c===c; return `<th><button class="rse-sort" data-a="rseSort" data-v="${c}">${esc(h)}${on?(s.sort.d>0?' ▲':' ▼'):''}</button></th>`; }).join('');
   return `<div class="rse-tw"><table class="tbl rse-t"><thead><tr>${bulk?`<th class="rse-ck"><input type="checkbox" data-rse-all${allOn?' checked':''} aria-label="이 쪽 모두 선택"></th>`:''}${th}</tr></thead>
     <tbody>${view.map(i=>{ const row=sh[i]||[]; return `<tr>${bulk?`<td class="rse-ck"><input type="checkbox" data-rse-sel="${i}"${s.sel[i]?' checked':''} aria-label="행 선택"></td>`:''}${head.map((h,c)=>cell(i,c,row)).join('')}</tr>`; }).join('')}</tbody></table>
-    ${view.length?'':'<p class="small muted rse-none">조건에 맞는 행이 없습니다.</p>'}</div>
+    ${view.length?'':'<p class="small muted rse-none">조건에 맞는 행이 없습니다.</p>'}</div>${s.tab==='p'&&s.auto&&Object.keys(s.auto).length?'<p class="small muted rse-hint"><span class="rse-auto-k"></span> 칸은 파일에 비어 있어 게임이 기록·나이·포지션으로 정한 능력치입니다. 고칠 수 있고, 저장하면 그 값이 파일에 들어갑니다.</p>':''}
     <div class="row rse-pg"><button class="btn small" data-a="rsePg" data-v="-1"${s.page?'':' disabled'}>이전</button><span class="small">${s.page+1}/${pages}쪽 · ${idx.length}행</span><button class="btn small" data-a="rsePg" data-v="1"${s.page<pages-1?'':' disabled'}>다음</button></div>`;
 }
 function rseBar(s){
@@ -115,7 +116,7 @@ function rseSide(s){
   const c=s.check, list=a=>`<ul>${a.slice(0,200).map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`;
   return `<aside class="card rse-side"><div class="row between"><h3 class="sec">검사</h3><button class="btn small" data-a="rseCheck">검사</button></div>
     ${!c?'<p class="small muted">로스터 모드 미리보기와 같은 기준으로 파일을 확인합니다.</p>':`${s.stale?'<p class="small muted">고친 뒤 아직 다시 검사하지 않았습니다.</p>':''}
-    <p class="small">선수 ${c.players}명 · 바뀌는 구단 ${c.clubs.length}곳 · 기록 ${c.stats}명</p>
+    <p class="small">선수 ${c.players}명 · 바뀌는 구단 ${c.clubs.length}곳 · 기록 ${c.stats}명</p>${c.auto?`<p class="small">빈 능력치를 게임이 정할 선수 ${c.auto}명(기록으로 추정 ${c.autoEst}명)</p>`:''}
     ${c.warnings.length?`<details open><summary>확인할 점 ${c.warnings.length}건</summary>${list(c.warnings)}</details>`:''}
     ${c.errors.length?`<details class="bad" open><summary>건너뛸 항목 ${c.errors.length}건</summary>${list(c.errors)}</details>`:''}
     ${c.notes.length?`<details><summary>참고</summary>${list(c.notes)}</details>`:''}
@@ -205,6 +206,7 @@ if(typeof document!=='undefined'){
       const v=rseCellVal(rseHead(sh)[c]||'',el.value); if(String(row[c]??'')===String(v))return;
       s.undo.push({k,t:s.tab,i,c,v:row[c]??''}); if(s.undo.length>RSE_UNDO)s.undo.shift();
       while(row.length<c)row.push(''); row[c]=v; rseTouched(s);
+      if(el.classList.contains('rse-auto')){ const hd=rseHead(sh); (s.autoOff??={})[JSON.stringify([exlText(row[hd.indexOf('이름')]),exlDate(exlText(row[hd.indexOf('생년월일')]??''))])+'|'+hd[c]]=1; el.classList.toggle('rse-auto',false); }
       const d=document.querySelector('[data-rse-dirty]'); if(d)d.textContent='저장하지 않은 변경 있음';
       const u=document.querySelector('[data-a="rseUndo"]'); if(u)u.disabled=false;
       if(s.tab==='m')render(); return; }

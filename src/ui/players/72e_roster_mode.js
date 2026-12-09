@@ -84,6 +84,7 @@ function rsPreviewView(p,file){
   return `<div class="rs-prev"><h3 class="sec">${esc(p.title||file||'로스터')}</h3>
     <p class="small muted">${p.author?`만든 사람 ${esc(p.author)} · `:''}${p.y}시즌 시작</p>
     <div class="rs-num"><span><b>${p.players}</b>명<i>선수</i></span><span><b>${p.clubs.length}</b>곳<i>바뀌는 구단</i></span><span><b>${p.stats}</b>명<i>시작 전 기록</i></span></div>
+    ${p.auto?`<p class="small">능력치를 비운 선수 ${p.auto}명은 게임이 정했습니다(기록으로 추정 ${p.autoEst}명, 나머지는 나이·포지션 기준).</p>`:''}
     ${p.clubs.length?`<p class="rs-clubs">${p.clubs.map(c=>`<span class="pill">${esc(c.name)} ${c.n}명</span>`).join('')}</p>`:''}
     <p class="small">${champ?`지난 시즌 우승 ${esc(champ)} · `:''}첫 신인 드래프트 순서: ${p.order?'파일에 적힌 순서':'지난 시즌 순위의 역순'}</p>
     ${p.warnings&&p.warnings.length?`<details><summary>확인할 점 ${p.warnings.length}건 (시작은 할 수 있습니다)</summary>${list(p.warnings)}</details>`:''}
@@ -140,8 +141,8 @@ function rsTitleView(){
     <div class="rs-grid"><section class="card rs-card"><div class="row between"><h3 class="sec">내 로스터 파일</h3><span class="rs-top"><button class="btn small" data-a="rseNew">새 로스터 만들기</button><label class="btn small rs-add">추가<input type="file" data-rs-file accept=".xlsx,.fopatch" aria-label="로스터 파일 추가"></label></span></div>
     ${rsLibView(s)}
     <p class="small muted">한 게임에 로스터 파일 하나를 씁니다. 추가한 파일은 이 브라우저에 남아 다음 새 게임에도 고를 수 있습니다.</p>
-    <div class="row rs-dl"><button class="btn small" data-a="rsTemplate">양식 받기</button><button class="btn small" data-a="rsBase"${RS_WORLDS[RS_Y0]&&RS_WORLDS[RS_Y0].j?'':' disabled'}>기본 리그 파일 받기</button></div>
-    <p class="small muted">양식에는 가상 예시 행만 있습니다. 기본 리그 파일은 이 게임이 만든 가상 리그 전체를 같은 형식으로 담습니다.</p>
+    <div class="row rs-dl"><button class="btn small" data-a="rsSimple">간단 양식 받기</button><button class="btn small" data-a="rsTemplate">전체 양식 받기</button><button class="btn small" data-a="rsBase"${RS_WORLDS[RS_Y0]&&RS_WORLDS[RS_Y0].j?'':' disabled'}>기본 리그 파일 받기</button></div>
+    <p class="small muted"><b>간단 양식</b>은 이름과 기본 기록만 적으면 게임이 능력치를 정합니다. 첫 시트 ‘AI에게 줄 설명’을 AI 챗봇에 함께 주면 양식대로 채우기 쉽습니다. 양식에는 가상 예시 행만 있습니다. 기본 리그 파일은 이 게임이 만든 가상 리그 전체를 같은 형식으로 담습니다.</p>
     <p class="small muted"><b>파일 나누는 법</b> · 로스터 에디터의 ‘파일로 내보내기’로 받은 .xlsx 파일을 카페나 드라이브에 올리면, 받은 사람은 여기서 ‘추가’로 넣습니다. 게임은 파일을 올리거나 링크하지 않습니다.</p>
     <p class="small muted">진행 중인 저장에 쓰는 패치 파일(.fopatch)로 새 게임을 시작하려면 <button class="lnk" data-a="tsGo" data-v="fopatch">패치로 새 게임</button>.</p></section>
     <section class="card rs-card">${s.preview?'':`<p class="small muted">목록에서 로스터 파일을 고르면 파일 속 선수단으로 구단들의 선수단을 바꿔 새 게임을 시작합니다. 파일에 없는 구단은 기본 선수단 그대로입니다. 시작 시즌은 파일에 적힌 시즌(기본 ${RS_Y0})입니다.</p>`}
@@ -153,6 +154,7 @@ Object.assign(A,{
   rsOpen(){ UI.rs=null; UI.sstep='roster'; rsWorld(RS_Y0); render(); window.scrollTo(0,0); },
   rsPick(v){ rsChoose(v); },
   async rsDel(v){ const s=rsSt(); await rsLibDel(v); if(s.sel===v){ s.sel=null; s.preview=null; s.data=null; s.msg=''; } await rsLibLoad(); },
+  async rsSimple(){ const codec=await exlLoad(); if(!codec){ const s=rsSt(); s.msg='엑셀 도구를 불러오지 못했습니다.'; s.bad=true; render(); return; } exlDownload(codec.write(rosterSetSimpleTemplate()),'로스터-간단양식.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); },
   async rsTemplate(){ const codec=await exlLoad(); if(!codec){ const s=rsSt(); s.msg='엑셀 도구를 불러오지 못했습니다.'; s.bad=true; render(); return; } exlDownload(codec.write(rosterSetTemplate()),'로스터-양식.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); },
   async rsBase(){ const w=RS_WORLDS[RS_Y0]; if(!w||!w.j)return; const codec=await exlLoad(); const s=rsSt(); if(!codec){ s.msg='엑셀 도구를 불러오지 못했습니다.'; s.bad=true; render(); return; }
     const base=G, ns=_nmSet, nd=_nmDay; let book=null; try{ G=JSON.parse(w.j); worldReset(); book=rosterSetWorkbook('기본 리그','',G.year); }catch(e){ console.error(e); s.msg='파일을 만들지 못했습니다. '+(e.message||''); s.bad=true; }finally{ G=base; try{ worldReset(); }catch(x){} _nmSet=ns; _nmDay=nd; }

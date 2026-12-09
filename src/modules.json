@@ -76,6 +76,7 @@
       "src/engine/players/22c_cosmetic.js",
       "src/engine/players/22d_edited.js",
       "src/engine/players/22f_editor.js",
+      "src/engine/players/22g_real_est.js",
       "src/engine/players/22g_editor_excel.js",
       "src/engine/players/22h_patch.js",
       "src/engine/players/22i_roster_set.js",

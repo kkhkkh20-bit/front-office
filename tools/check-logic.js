@@ -17991,6 +17991,58 @@ T('[12-09r 로스터 에디터] 파일 정보(버전·설명·제작 게임 버�
   ok(__rngCalls()===rng&&G.rosterSet.ver==='1'&&G.rosterSet.desc==='가상 리그 설명','적용 후 정보 '+r.errors.slice(0,2));
   ok(tid>=0&&!Object.values(G.players).some(p=>p.team===tid&&p.name===gone),'지운 선수는 구단에 없음 '+gone);
 });
+T('[12-09r 자동 능력치] 간단 양식: 능력치 없이 기록만 넣으면 게임이 정함(추정·나이 기준), 주 난수 그대로, 넣은 능력치는 유지',()=>{
+  const book=rosterSetSimpleTemplate();
+  ok(Object.keys(book)[0]==='AI에게 줄 설명'&&!JSON.stringify(book).includes('KBO'),'첫 시트 설명, 금지어 없음');
+  ok(!book['선수'][0].some(h=>Object.values(EDR_RL).includes(h)),'간단 양식에는 능력치 열이 없음');
+  globalThis.__seed(120905); buildWorld({lite:true,year:2027});
+  const rng=__rngCalls(), r=rosterSetApply(book);
+  ok(__rngCalls()===rng,'주 난수 그대로');
+  ok(r.players===6&&r.auto===6&&r.autoEst===5&&!r.errors.length,'6명 등록, 자동 6명(기록 5명) '+r.players+'/'+r.auto+'/'+r.autoEst+' '+r.errors.slice(0,3));
+  const P=n=>Object.values(G.players).find(p=>p.name===n&&p.team===0);
+  const dom=Object.values(G.players).filter(p=>p.team!=null&&!p.foreign&&!p.isP&&p.r&&p.team!==0), avgPow=dom.reduce((a,p)=>a+p.r.pow,0)/dom.length;
+  ok(P('로아 델').r.pow>avgPow+5&&P('로아 델').r.pow<80,'홈런 31개 타자는 파워가 평균보다 높고 80 미만 '+P('로아 델').r.pow+' / '+avgPow.toFixed(1));
+  ok(P('하별솔').r.spd>P('로아 델').r.spd,'도루가 많은 타자가 더 빠름');
+  ok(P('마루한').ys&&P('마루한').r.con<P('윤가람').r.con,'기록 없는 18세 육성 포수는 낮게 시작 '+P('마루한').r.con);
+  const sp=P('온새결'); ok(sp&&sp.r.sta>P('채나루').r.sta,'선발 스태미나 > 구원');
+  const b2=rosterSetSimpleTemplate(), h=b2['선수'][0]; h.push('파워'); b2['선수'].forEach((x,i)=>{ if(i)x[h.length-1]=x[0]==='하별솔'?71:''; });
+  globalThis.__seed(120905); buildWorld({lite:true,year:2027}); rosterSetApply(b2);
+  ok(P('하별솔').r.pow===71,'넣은 능력치는 그대로 '+P('하별솔').r.pow);
+});
+T('[12-09r 자동 능력치] 기본 리그 기록만으로 다시 추정: 실제 능력치와의 상관·오차, 리그 평균 기록은 평균 능력치',()=>{
+  fresh();
+  const book=rosterSetWorkbook('rt',''), head=book['선수'][0], RL=Object.entries(EDR_RL), ni=head.indexOf('이름'), bi=head.indexOf('생년월일');
+  const truth=new Map(), use=new Map();
+  for(const p of Object.values(G.players))if(p.team!=null&&!p.prospect&&!p.fdPool)truth.set(JSON.stringify([p.name,exlBirth(p)]),{...p.r,isP:!!p.isP});
+  const st=book['기록'], sh=st[0], at=k=>sh.indexOf(k);
+  for(const r of st.slice(1))if(r[at('구분')]!=='통산'){ const k=JSON.stringify([r[0],exlDate(String(r[at('생년월일')]))]); const o=use.get(k)||0; use.set(k,o+(r[at('역할')]==='투수'?(+String(r[at('이닝')]).split('.')[0]*3+(+String(r[at('이닝')]).split('.')[1]||0)):+r[at('타석')]||0)); }
+  for(const r of book['선수'].slice(1)){ for(const [,l] of RL){ const i=head.indexOf(l); if(i>=0)r[i]=''; } r[head.indexOf('잠재력')]=''; }
+  globalThis.__seed(120907); buildWorld({lite:true,year:2027});
+  const res=rosterSetApply(book);
+  ok(res.auto>=500,'자동 능력치 '+res.auto);
+  const pairs={};
+  for(const p of Object.values(G.players)){ if(p.team==null||!p.r)continue; const k=JSON.stringify([p.name,exlBirth(p)]), t=truth.get(k); if(!t||t.isP!==!!p.isP)continue;
+    const n=use.get(k)||0; if(n<(p.isP?600:300))continue;
+    for(const key of p.isP?['stf','ctl','sta']:['con','pow','eye','spd'])(pairs[key]??=[]).push([t[key],p.r[key]]); }
+  const corr=a=>{ const n=a.length, mx=a.reduce((s,x)=>s+x[0],0)/n, my=a.reduce((s,x)=>s+x[1],0)/n; let sxy=0,sx=0,sy=0; for(const [x,y] of a){ sxy+=(x-mx)*(y-my); sx+=(x-mx)**2; sy+=(y-my)**2; } return sxy/Math.sqrt(sx*sy); };
+  const rep=Object.entries(pairs).map(([k,a])=>k+' n'+a.length+' r'+corr(a).toFixed(2)+' mae'+(a.reduce((s,[x,y])=>s+Math.abs(x-y),0)/a.length).toFixed(1)+' bias'+(a.reduce((s,[x,y])=>s+y-x,0)/a.length).toFixed(1)).join(' | ');
+  if(process.env.RS_REPORT)process.stdout.write('ROUNDTRIP '+rep+String.fromCharCode(10));
+  for(const k of ['con','pow','eye','stf','ctl'])ok(pairs[k]&&corr(pairs[k])>.5,'상관 '+rep);
+  // league-average lines -> average ratings; a clearly better line lands high but not at the cap
+  const lg=RR_COEF.lg['1군'].bat, rows=[['이름','구단','포지션','생년월일']], stats=[['이름','구단','생년월일','구분','역할','경기','타석','타수','안타','2루타','3루타','홈런','볼넷','삼진','도루','도루실패']];
+  const club=tfull(0), line=(pa,hrM,kM,bbM)=>{ const bb=Math.round(pa*lg.bb*bbM), so=Math.round(pa*lg.k*kM), hr=Math.round(pa*lg.hr*hrM), ab=pa-bb, bip=ab-so-hr, h=hr+Math.round(bip*lg.babip), x=Math.round((h-hr)*lg.xbh); return [130,pa,ab,h,x,0,hr,bb,so,Math.round((h-hr-x+bb)*lg.sba*.7),Math.round((h-hr-x+bb)*lg.sba*.3)]; };
+  const POS=['C','1B','2B','3B','SS','LF','CF','RF'];
+  for(let i=0;i<40;i++){ const n='평균'+i; rows.push([n,club,POS[i%8],'1998-01-01']); stats.push([n,club,'1998-01-01','2026','타자',...line(550,1,1,1)]); }
+  rows.push(['강타자',club,'1B','1997-01-01']); stats.push(['강타자',club,'1997-01-01','2026','타자',...line(600,2,.75,1.5)]);
+  globalThis.__seed(120908); buildWorld({lite:true,year:2027});
+  rosterSetApply({'선수':rows,'기록':stats});
+  const mine=Object.values(G.players).filter(p=>p.team===0&&p.name.startsWith('평균')), star=Object.values(G.players).find(p=>p.team===0&&p.name==='강타자');
+  const m=k=>mine.reduce((s,p)=>s+p.r[k],0)/mine.length, reg=k=>{ const L=Object.values(RR_COEF.pos1).filter(x=>x[k]); return L.reduce((s,x)=>s+x[k][0],0)/L.length; };
+  const avgRep=['con','pow','eye'].map(k=>k+' '+m(k).toFixed(1)+'/'+reg(k).toFixed(1)).join(' ')+' 강타자 pow '+star.r.pow+' eye '+star.r.eye;
+  if(process.env.RS_REPORT)process.stdout.write('AVG '+avgRep+String.fromCharCode(10));
+  ok(mine.length===40&&['con','pow','eye'].every(k=>Math.abs(m(k)-reg(k))<4),'평균 기록은 평균 능력치 '+avgRep);
+  ok(star.r.pow>m('pow')+8&&star.r.pow<78&&star.r.eye>m('eye')+5,'강타자는 위쪽이지만 끝값은 아님 '+avgRep);
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
