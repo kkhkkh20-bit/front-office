@@ -18,6 +18,25 @@ function svcCredit(p){ if(p.foreign){ p.svc++; return; } if(G.regTrk===G.year){ 
 function faSvcOk(p){ if(G.regTrk===G.year){ const n=regN(p); return n>=145||((p.svcD||0)+n>=145); } const h=seasonTotal(p,G.year,'1군'); if(!h)return false; return p.isP?((h.g||0)>=40||(h.outs||0)>=270||(h.gs||0)>=16):((h.g||0)>=85||(h.pa||0)>=260); }
 /* 자격이 있어도 신청은 선수 몫: 시장 가치가 낮거나 나이가 많으면 신청하지 않고 남는다(애매한 선수는 시장에 나가 봐야 헐값 1년이라 대부분 신청하지 않는다) */
 /* 불러오기 수리(구단주 11-19 수요·공급 시장가): 열린 FA 시장의 요구액을 새 시장가로 한 번 다시 매긴다(난수 없음, 두 번 불러도 같다). 그 겨울 분위기는 이미 정해져 있다 */
+function vetAskLoadFix(){
+  if(WORLD_BUILD)return;
+  const F=G.fa, C=G.contract;
+  if(F&&!F.closed)for(const id of F.pool||[]){
+    const p=G.players[id]; if(!p||p.team!=null||!p.ask||p.foreign||p.age<34)continue;
+    const cap=vetValue(p,p.ask.years);
+    p.ask.annual=Math.min(p.ask.annual,cap);
+    if(p.ask0!=null)p.ask0=Math.min(p.ask0,cap);
+    const n=F.neg?.[id]; if(n?.counter&&n.counter.annual>vetValue(p,n.counter.years))n.counter=null;
+    const final=F.mk?.[id]?.final;
+    if(final?.bids)final.bids=final.bids.filter(o=>o.annual<=vetValue(p,o.years));
+  }
+  if(C&&!C.done)for(const id of C.ended||[]){
+    const p=G.players[id], n=C.neg?.[id];
+    if(!p||p.foreign||p.age<34||(n&&n.st!=='open')||salMilLocked(p))continue;
+    if(p.newSal!=null)p.newSal=vetRenewLimit(p,p.newSal);
+    if(n){ n.off=vetRenewLimit(p,n.off); n.ask=vetRenewLimit(p,n.ask); }
+  }
+}
 function faAskMigrate(){ const F=G.fa; if(!F||F.closed||F.askV===2||!Array.isArray(F.pool))return 0; G.faMkt=G.faMkt||{}; if(F.y0!=null&&G.faMkt[F.y0]==null){ F.askV=2; return 0; } /* 분위기가 아직 없으면(공시 전) 공시 때 새 식으로 매긴다 */
   _mkD.k=null; _mkP.k=null; _mkS.k=null; let n=0; for(const id of F.pool){ const p=G.players[id]; if(!p||p.team!=null||!p.ask)continue; const a=faAsk(p).annual; p.ask={...p.ask,annual:a}; p.ask0=a; n++; } F.askV=2; return n; }
 /* 신청 확률(구단주 11-19 정정): 주전급(종합 52 이상)은 성적이 보통·좋으면 반드시 신청한다(확률 1: 호출부의 R() 한 번은 그대로 두고 문턱만 확정). 미루는 것은 본인 성적이 떨어진 해뿐(faDeclWhy).

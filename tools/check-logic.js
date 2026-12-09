@@ -11037,14 +11037,17 @@ T('[카페 11-21 은퇴 권유] 36세 이상 우리 선수만 은퇴를 권할 �
 T('[카페 11-21 비FA 다년 연봉] 25.35억 선수: 모든 나이가 보장 기간이 길수록 낮게 받고(4년 8~10%·6년 13~15%·10년 22~25%, 30대·부상·성격은 더), 최대 10년·할인 28% 상한, 너무 낮으면 거절, 난수 없이 AI와 같은 하한',()=>{ fresh();
   const p=domestic(G.user).filter(x=>canExtend(x)&&!x.faC&&!x.ext&&!x.isP).sort((a,b)=>ovr(b)-ovr(a))[0]; ok(p,'준비 실패');
   const set=(q,age,sal)=>{ q.age=age; q.sal=sal; q.svc=faSvc(q)-1; q.agId=null; q.inj=.05; q.hist=[]; q.mor=60; initPers(q); q.pers.loy=10; q.pers.amb=12; delete q.extNg; delete q.extCounter; delete q.extLast; };
-  set(p,34,2535); ok(canExtend(p)&&!salReset(p),'준비 실패: 다년 대상 아님'); extDemandAll(p,4); /* FA 시장 분위기는 처음 한 번 정해진다(그해 고정) */
+  set(p,34,2535); ok(canExtend(p)&&!salReset(p),'준비 실패: 다년 대상 아님');
+  const w34=extWill(p,4).w; /* old->new: the 34-year-old floor follows the reserve-clause cut limit instead of anchoring the old contract at 25.35억. */
+  ok(extFloor(p,1)===1520&&extFloor(p,4)===1520,'34세 보류 선수 하한이 40% 감액 한도와 다름');
+  set(p,33,2535); ok(w34>extWill(p,4).w,'34세 보장 기간 할인 가산이 사라짐'); extDemandAll(p,4); /* FA 시장 분위기는 처음 한 번 정해진다(그해 고정) */
   const r0=__rngState(); const f1=extFloor(p,1), f2=extFloor(p,2), f3=extFloor(p,3), f4=extFloor(p,4), f6=extFloor(p,6), f10=extFloor(p,10), d4=extDemandAll(p,4); const x4=extParts(p,4); ok(__rngState()===r0,'다년 하한·요구 계산이 난수를 씀');
   ok(f1===2535,'1년은 지금 연봉 그대로가 아님: '+f1); ok(f10<f6&&f6<f4&&f4<f3&&f3<f2&&f2<f1,'보장 기간이 길어도 덜 깎지 않음: '+[f1,f2,f3,f4,f6,f10].join('/'));
-  ok(f4>=round5(2535*.8)&&f4<=round5(2535*.9),'34세 4년 할인이 10~20% 밖: '+f4); ok(f10>=round5(2535*.72),'할인 상한 28%를 넘음: '+f10); ok(d4<2535&&d4>=f4,'4년 요구가 지금 연봉 이상이거나 하한 아래: '+d4+'/'+f4);
+  ok(f4>=round5(2535*.8)&&f4<=round5(2535*.9),'33세 4년 할인이 10~20% 밖: '+f4); ok(f10>=round5(2535*.72),'할인 상한 28%를 넘음: '+f10); ok(d4<2535&&d4>=f4,'4년 요구가 지금 연봉 이상이거나 하한 아래: '+d4+'/'+f4);
   ok(!x4.why.some(w=>w.includes('깎아 주지 않습니다'))&&x4.why.some(w=>w.includes('4년 보장')),'요구 근거가 실제 할인과 다름: '+x4.why.join(' · '));
   const y=JSON.parse(JSON.stringify(p)); y.id=p.id; y.age=25; const g4=extFloor(y,4), g6=extFloor(y,6), g10=extFloor(y,10); /* 구단주 11-21: 젊은 선수도 보장 할인(예전: 30세 이하 0) */
-  ok(g4>=round5(2535*.9)&&g4<=round5(2535*.92),'25세 4년 할인이 8~10% 밖: '+g4); ok(g6>=round5(2535*.85)&&g6<=round5(2535*.87),'25세 6년 할인이 13~15% 밖: '+g6); ok(g10>=round5(2535*.75)&&g10<=round5(2535*.78),'25세 10년 할인이 22~25% 밖: '+g10); ok(g4>f4&&g10>f10,'젊은 선수가 34세보다 더 깎아 줌: '+g4+'/'+f4);
-  y.age=31; const f31=extFloor(y,4); ok(f31<g4&&f31>f4,'31세 할인이 25세·34세 사이가 아님: '+[g4,f31,f4].join('/'));
+  ok(g4>=round5(2535*.9)&&g4<=round5(2535*.92),'25세 4년 할인이 8~10% 밖: '+g4); ok(g6>=round5(2535*.85)&&g6<=round5(2535*.87),'25세 6년 할인이 13~15% 밖: '+g6); ok(g10>=round5(2535*.75)&&g10<=round5(2535*.78),'25세 10년 할인이 22~25% 밖: '+g10); ok(g4>f4&&g10>f10,'젊은 선수가 33세보다 더 깎아 줌: '+g4+'/'+f4);
+  y.age=31; const f31=extFloor(y,4); ok(f31<g4&&f31===f4&&extWill(y,4).w<w34,'31~33세 할인이 25세·34세 사이가 아님: '+[g4,f31,f4].join('/'));
   const z=JSON.parse(JSON.stringify(p)); z.inj=.3; ok(extFloor(z,4)<f4,'부상 이력이 있어도 더 깎지 않음: '+extFloor(z,4)+'/'+f4); z.inj=.05; z.pers.loy=18; ok(extFloor(z,4)<f4,'구단 애착이 커도 더 깎지 않음');
   WORLD_BUILD++; try{ ok(extFloor(p,4)===2535,'새 게임 세계 만들기 중에도 할인(새 게임 세계가 main과 달라짐)'); } finally{ WORLD_BUILD--; }
   const far=offerExtension(p.id,1500,4); ok(!far.ok&&far.cut,'너무 낮은 다년(연 15억)을 받음: '+far.st+' '+far.msg);
@@ -13569,7 +13572,10 @@ T('[owner 12-01 해외 대진표] 해외 포스트시즌은 시리즈마다 기�
   _ovlBrOn=true; let A; try{ A=ovlPlayRun(lg,L,G.year,w,ovlOrd); }finally{ _ovlBrOn=false; } const ra=__rngState(); __seed(r0); const wb=WORLD_BUILD; WORLD_BUILD=1; let B; try{ B=ovlPlayRun(lg,L,G.year,w,ovlOrd); }finally{ WORLD_BUILD=wb; } const rb=__rngState();
   ok(ra===rb&&A.ch===B.ch&&A.sr===B.sr,lg+' 기록이 난수나 결과를 바꿈'); ok(Array.isArray(A.br)&&A.br.length===OVL_BR_N[lg]&&!B.br,lg+' 시리즈 기록 수 '+(A.br&&A.br.length)); const f0=A.br[A.br.length-1]; ok((f0[2]?f0[1]:f0[0])===A.ch,lg+' 마지막 시리즈가 결승이 아님'); } });
 T('[카페 12-01 FA 계약 연장 하한] 연 40억 FA 계약 선수는 시장 가치가 떨어져도 지금 연봉의 55%(31세 이하) 아래로 연장하지 않는다',()=>{ fresh(); const p=domestic(G.user).find(q=>!q.isP&&!q.prospect); p.faC=true; p.yrs=1; p.sal=4000; p.age=30;
-  ok(extFloor(p,1)===round5(4000*.55),'하한 '+extFloor(p,1)); ok(extDemandAll(p,1,G.user)>=2200,'요구액이 하한보다 낮음 '+extDemandAll(p,1,G.user)); p.age=33; ok(extFloor(p,1)===round5(4000*.45),'32~34세 하한'); p.age=36; ok(extFloor(p,1)===round5(4000*.35),'35세 이상 하한'); });
+  ok(extFloor(p,1)===round5(4000*.55),'하한 '+extFloor(p,1)); ok(extDemandAll(p,1,G.user)>=2200,'요구액이 하한보다 낮음 '+extDemandAll(p,1,G.user)); p.age=33; ok(extFloor(p,1)===round5(4000*.45),'32~33세 하한');
+  /* old->new: 34+ expired-FA renewal pricing uses projected value without an old-contract anchor. */
+  p.age=34; ok(extFloor(p,1)===0&&extDemandAll(p,1,G.user)<=vetValue(p,1),'34세 FA 연장에 옛 계약 하한이 남음');
+  p.age=36; ok(extFloor(p,1)===0&&extDemandAll(p,1,G.user)<=vetValue(p,1),'36세 FA 연장에 옛 계약 하한이 남음'); });
 T('[카페 12-01 해외 FA 알림] 우리 선수가 해외 FA로 떠나면 소식함 중요 알림이 오고, 라운드 기록 없는 신인은 undefined 대신 신인 입단으로 보인다',()=>{ fresh(); const p=domestic(G.user).find(q=>!q.foreign&&!q.prospect); const m0=G.mail.length; ovsLeave(p,'MLB','테스트 구단',2,500,'해외 FA',0); ok(G.mail.length>m0&&G.mail.some(m=>String(m.subj).includes('해외 FA')&&m.imp),'해외 FA 알림 없음');
   ok(dpkTxt({y:2026})==='지명'&&!/undefined/.test(dpkTxt({})),'라운드 없는 지명 글'); });
 T('[고교리그 활성화 12-01] 전국 랭킹은 성적순·주 1회 저장, 관심 학교 주간 메일, 예전 고교 감독 흔적 정리(멱등)',()=>{ fresh();
@@ -15996,7 +16002,7 @@ T('[12-06d 연봉 FA] 우승·1~2위 구단 핵심 선수(직전 시즌 WAR 2 �
     const n0=winAskMul(pa); warOf=()=>4;
     G.history.push({y,champ:A,runner:ord[1].tid,order:ord}); const m=winAskMul(pa); ok(n0===1,'우승 이력 없이 프리미엄 '+n0); ok(m>1.059&&m<=1.1,'우승 핵심 프리미엄 범위 밖 '+m);
     ok(winAskMul(pa,1.1)<=1.15/1.1+1e-9,'독주 프리미엄과 합쳐 15% 초과'); warOf=()=>.8; G.day++; ok(winAskMul(pa)===1,'WAR 1 미만 선수에게 프리미엄');
-    ok(salAsk.toString().includes('winAskMul(p,domPrem(')&&extDemandW.toString().includes('winAskMul(p)')&&extDemandAll.toString().includes('extDemandW(')&&faAsk.toString().includes('winAskMul(p,dp)')&&aiExtNeg.toString().includes('extDemandW(') /* old->new (12-06d review): the extension ask takes the premium once, inside extDemandW (user and AI) */,'연봉 협상·다년계약·FA 요구(사용자·AI)에 우승 프리미엄이 연결되지 않음');
+    ok(salAsk.toString().includes('salAskBase(')&&salAskBase.toString().includes('winAskMul(p,domPrem(')&&extDemandW.toString().includes('winAskMul(p)')&&extDemandAll.toString().includes('extDemandW(')&&faAsk.toString().includes('winAskMul(p,dp)')&&aiExtNeg.toString().includes('extDemandW(') /* old->new (12-06d review): the extension ask takes the premium once, inside extDemandW (user and AI) */,'연봉 협상·다년계약·FA 요구(사용자·AI)에 우승 프리미엄이 연결되지 않음');
     warOf=()=>4; G.history.pop();
     const W0=WORLD_BUILD; WORLD_BUILD=1; G.history.push({y,champ:A,order:ord}); G.day++; const wb=winAskMul(pa); WORLD_BUILD=W0; ok(wb===1,'세계 생성 중에 프리미엄');
   } finally { warOf=w0; seasonTotal=st0; G.history=H0; } });
@@ -17386,6 +17392,86 @@ T('[12-08g 엑셀] 오류 행, 식별 대체 키, 이동 및 어려움 제한',(
   let blocked=false;
   try{exlWorkbook();}catch(e){blocked=true;}
   ok(blocked,'어려움 내보내기 차단');
+});
+
+function vet1208Fixture(age,shown,sal){
+  const p=domestic(G.user).find(q=>!q.isP&&q.pos==='3B');
+  Object.assign(p,{age,sal,svc:10,faC:false,ext:false,ctEnd:undefined,dt:'norm',mor:60,
+    pers:{pro:10,amb:12,loy:10,temp:10},agId:null,inj:0,
+    r:Object.fromEntries(Object.keys(p.r).map(k=>[k,dvInv(shown)])),hist:[]});
+  return p;
+}
+T('[12-08i 노장 연봉] 36세 OVR 83→76, 38세 OVR 76, 35세 고WAR 및 AI 계약 상한',()=>{
+  fresh(); G.day=KD(11,25); G.fa=null; G.contract=null;
+  G.faMkt=G.faMkt||{}; G.faMkt[G.year]=1.08;
+  G.lg=G.lg||{}; (G.lg[G.year] ||= {}).war={v:2,woba:.32,scale:1.2,rpw:10,sbValue:0,csCost:0,stealMean:0,pos:{}};
+  G.warFz=G.year;
+  const p=vet1208Fixture(36,83,2600);
+  ok(dvo(p)===83,'2년 전 OVR');
+  setOvr(p,dvInv(76)); ok(dvo(p)===76,'현재 OVR');
+  const weak={y:G.year,lvl:'1군',t:G.user,pos:'3B',g:120,pa:480,ab:450,h:104,bb:26,hr:7,d:15,tr:1,sf:4};
+  p.hist=[{...weak,y:G.year-2,h:145,hr:28},weak];
+  ok(perfOvr(p,1)<perfOvr(p,2)&&seasonWar(p,G.year)<3,'하락세 기록');
+  const rng=__rngState(), reserve=salAsk(p,newSalary(p)), floor=salCutFloor(p);
+  ok(floor===1560&&reserve>=floor&&reserve<=2600,'36세 연봉/감액 한도 '+reserve);
+  const oldTeam=p.team, t=G.teams.find(x=>x.id!==oldTeam);
+  p.team=t.id; p.newSal=newSalary(p);
+  const neg=aiSalNeg(p);
+  ok(neg.sal<=reserve&&neg.sal>=floor,'AI 보류권 연봉 '+neg.sal);
+  p.team=oldTeam; p.faC=true;
+  ok(extDemandAll(p,2,oldTeam)<=2600&&extFloor(p,2)===0,'FA 연장 '+extDemandAll(p,2,oldTeam));
+  ok(vetValue(p,2)<=vetValue(p,1),'2년차 노화 반영');
+  const ai=aiExtNeg(p,t,2,5000);
+  ok(!ai||ai.a<=vetValue(p,2),'AI 연장 한도');
+  p.age=38; p.team=null; p.faFrom=oldTeam; p.sal=MIN_SAL; delete p.faPrevSal; p.faC=false;
+  p.ask={annual:3800,years:1}; p.ask0=3800;
+  G.fa={pool:[p.id],y0:G.year,ai:{},offers:{},neg:{},open:true,openDay:G.day};
+  const quote=faAsk(p), cap=vetValue(p,1);
+  ok(dvo(p)===76&&quote.years===1&&quote.annual<=2600,'38세 1년 FA '+quote.annual);
+  ok(faWorth(t,p,1)<=cap&&faWantA(p)<=cap&&faWantFor(p,t.id)<=cap,'AI 평가/최종 요구');
+  vetAskLoadFix(); const saved=JSON.stringify(G); vetAskLoadFix();
+  ok(p.ask.annual<=cap&&JSON.stringify(G)===saved,'구 저장 FA 요구 재계산');
+  const ev=[];
+  ok(!faAiOk(t.id,p,{annual:3800,years:1}),'이전 과대 AI 입찰');
+  t.cash=100000;
+  if(faRzOfferSet(p,t,3800,1,G.day,'open',ev))ok(G.fa.ai[p.id][t.id].annual<=cap,'AI 시장 입찰');
+  G.fa=null; p.team=oldTeam; p.age=35; p.sal=1000; p.svc=10;
+  setOvr(p,dvInv(92));
+  p.hist=[{...weak,g:144,pa:600,ab:525,h:193,bb:70,hr:42,d:32,tr:3}];
+  const w=seasonWar(p,G.year), elite=salAsk(p,newSalary(p));
+  ok(w>=3&&elite>=1000&&elite<=vetValue(p,1),'35세 고WAR '+w+' 요구 '+elite);
+  ok(__rngState()===rng,'계약 평가가 주 난수를 소비');
+  console.log('노장 검수 (백만원) '+JSON.stringify({reserve,floor,fa38:quote.annual,cap,elite,war:w}));
+});
+
+T('[12-08i 노장 연봉] 시장 지불 의사 38억에도 하락세 노장의 연평균 요구액을 제한한다',()=>{
+  const world=G, market=mktPrice, y=2028;
+  try{
+    G={year:y,day:dnum(y,11,25),cal:{open:dnum(y,3,28),end:dnum(y,9,30)},ps:{done:true},
+       user:0,teams:[{id:0},{id:1}],players:{},history:[],faMkt:{[y]:1.08},
+       lg:{[y]:{war:{v:2,woba:.32,scale:1.2,rpw:10,sbValue:0,csCost:0,stealMean:0,pos:{}}}},warFz:y};
+    mktPrice=()=>3800;
+    const past=dvInv(83), now=dvInv(76), ratings=o=>({con:o,pow:o,eye:o,spd:o,def:o,vit:o});
+    const p={id:1,age:36,sal:2600,svc:10,team:0,pos:'3B',r:ratings(past),pot:now,dt:'norm',mor:60,
+      pers:{pro:10,amb:12,loy:10,temp:10},hist:[]};
+    G.players[p.id]=p;
+    ok(dvo(p)===83,'2년 전 OVR');
+    p.r=ratings(now); ok(dvo(p)===76,'현재 OVR');
+    const last={y,lvl:'1군',t:0,pos:'3B',g:120,pa:480,ab:450,h:104,bb:26,hr:7,d:15,tr:1,sf:4};
+    p.hist=[{...last,y:y-2,h:145,hr:28},last];
+    ok(salAsk(p,newSalary(p))===1560,'감액 한도 15.60억');
+    p.faC=true;
+    ok(extParts(p,1).faP===3800&&extDemandAll(p,1,0)===2525&&extDemandAll(p,2,0)===2305,'36세 1·2년 연장 25.25·23.05억');
+    const {dsb,...profile}=p; const q={...profile,id:2,age:38,sal:MIN_SAL,team:null,faC:false,faFrom:0};
+    G.players[q.id]=q;
+    const ask=faAsk(q);
+    ok(ask.years===1&&ask.annual===2215,'38세 1년 FA 22.15억 예상 '+JSON.stringify(ask));
+    G.fa={pool:[q.id],ai:{[q.id]:{1:{annual:3800,years:1}}},offers:{[q.id]:{annual:2100,years:1}}};
+    ok(faFinalSnapshot(q,{round:1},G.day).bids.length===0,'최종 입찰에 평가액 초과 AI 입찰이 남음');
+    const small={...p,id:3,age:34,sal:90,svc:3,faC:false,r:ratings(35),pot:35,hist:[]};
+    G.players[small.id]=small; mktPrice=()=>30;
+    ok(extDemandAll(small,8,0)===65,'34세 저연봉 장기계약의 기존 하한을 인상하지 않음');
+  }finally{ G=world; mktPrice=market; }
 });
 T('[12-07 지명권 트레이드] 구단당 최대 3장과 후순위 지명권 가치',()=>{ fresh(); const t=G.teams.find(t=>t.id!==G.user), p=domestic(G.user).filter(p=>!p.ys).sort((a,b)=>ovr(a)-ovr(b))[0]; const picks=pkHeld(t.id).filter(k=>pkParse(k).rd>=2&&pkParse(k).o===t.id); ok(picks.length===10,'2~11라운드'); ok(!evalTrade(t.id,[p.id],[],0,{get:picks}).ok,'묶음 거절'); ok(!!pkCheck(t.id,[p.id],[],{get:picks}),'공통 제한'); ok(picks.every((k,i)=>pkVal(t,k)>0&&(i===0||pkVal(t,picks[i-1])>pkVal(t,k))),'라운드별 가치'); const fair=domestic(G.user).filter(p=>!p.ys&&!p.foreign).some(p=>evalTrade(t.id,[p.id],[],0,{get:[picks[0]]}).ok); ok(fair,'공정한 단일 지명권 거래'); });
 T('[12-08 부상 대체 캠프] 스프링캠프와 개막의 대체 자격 및 안내',()=>{ fresh(); const o=foreignOf(G.user).find(p=>p.foreign==='용병'); G.day=G.cal.camp-1; o.injOut=79; ok(!!fTmpErr(G.user,o),'캠프 전'); G.day++; ok(!fTmpErr(G.user,o)&&fTmpNotify(o)&&!fTmpNotify(o),'캠프 자격 및 안내 1회'); fTmpCharge(G.user,140); ok(G.sea.ftmpPreSpend[G.user]===140,'캠프 지급 장부'); delete o.ftmpN; delete o.ftmpM; G.day=G.cal.open; ok(fTmpNotify(o),'개막 미발송 안내'); openingDay(); ok(G.sea.fspend[G.user]===sum(forPayOf(G.user).filter(p=>!p.ftmp).map(p=>p.sal))+fDeadOf(G.user,G.year)+140,'개막에 캠프 지급액 합산'); G.day=foreignDL()+1; ok(!!fTmpErr(G.user,o),'마감'); });
