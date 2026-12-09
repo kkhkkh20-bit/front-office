@@ -20,6 +20,29 @@ function winterBallot(rows,y,key,voters,metric){
   const top=[...votes.entries()].sort((a,b)=>b[1]-a[1]||metric(b[0])-metric(a[0])||a[0].id-b[0].id)[0];
   return top?{...top[0],votes:top[1]}:null;
 }
+/* owner 12-07: defense award (수비상) per fielding position, as the real league: managers' and coaches' votes 75% + defensive record 25%.
+   Record = season defensive runs at that position from the tracked-ball ledger (dzSeason: 0.8 x outs above average + arm + caught stealing), read only
+   through that function so its calibration stays in one place; seasons before tracking fall back to fielding percentage over chances.
+   Eligibility: 720 innings at the position (team games x 15 outs). Coach votes: Gumbel noise from a hash, never the main RNG. Same rule for every club. */
+const DEF_POS=['C','1B','2B','3B','SS','LF','CF','RF'];
+function winterDefenseAwards(rows,y){ const defense=[], cand={}, voters=Math.max(1,(G.teams||[]).length)*3;
+  for(const pos of DEF_POS){
+    const C=rows.flatMap(x=>{ const f=x.h.fd?.[pos], chances=f?(f.po||0)+(f.a||0)+(f.e||0):0, tg=tgp(awTeamOf(x.p,x.h,y),y)||144;
+      if(!f||(f.o||0)<tg*15||!chances)return [];
+      let d=null; try{ const D=dzSeason(x.h); d=D&&D.rows.find(r=>r.pos===pos)||null; }catch(e){}
+      const pct=1-(f.e||0)/chances, runs=d?d.runs:(pct-.975)*chances*.8;
+      return [{id:x.p.id,name:x.p.name,t:awTeamOf(x.p,x.h,y),pos,runs:+runs.toFixed(1),oaa:d?Math.round(d.oaa):null,pct:+pct.toFixed(3),outs:f.o,dz:!!d,v:0}]; });
+    if(!C.length)continue;
+    for(let i=0;i<voters;i++){ let best=null,bs=-Infinity; for(const c of C){ const s=c.runs/3-Math.log(-Math.log(awU('def-vote',y,pos,i,c.id))); if(s>bs){bs=s;best=c;} } best.v++; }
+    const lo=Math.min(...C.map(c=>c.runs)), hi=Math.max(...C.map(c=>c.runs));
+    for(const c of C)c.pt=+(75*c.v/voters+25*(hi>lo?(c.runs-lo)/(hi-lo):1)).toFixed(1);
+    C.sort((a,b)=>b.pt-a.pt||b.runs-a.runs||a.id-b.id);
+    for(const c of C)c.line=(c.dz?'수비 기여 '+(c.runs>=0?'+':'')+c.runs.toFixed(1)+'점 · 아웃 기여 '+(c.oaa>=0?'+':'')+c.oaa:'수비율 '+c.pct.toFixed(3))+' · '+ipStr(c.outs)+'이닝';
+    const w=C[0];
+    cand[pos]=C.slice(0,5);
+    defense.push({id:w.id,name:w.name,t:w.t,label:'수비상('+POSS[pos]+')',line:w.line+' · 감독·코치 '+w.v+'표 · '+w.pt+'점'});
+  }
+  return {defense,cand,voters}; }
 function winterAwardsPrepare(A,rows,order,ps){
   if(WORLD_BUILD||A.winter)return;
   const y=A.y, entries=[], games=h=>h?.g||0;
@@ -36,16 +59,7 @@ function winterAwardsPrepare(A,rows,order,ps){
     const w=winterBallot(list,y,key,voters,metric);
     return w?[{id:w.id,name:w.name,t:w.t,label,line:'WAR '+w.war.toFixed(2)+' · '+w.votes+'표'}]:[];
   };
-  const defense=[];
-  for(const pos of ['C','1B','2B','3B','SS','LF','CF','RF']){
-    const candidates=rows.flatMap(x=>{
-      const f=x.h.fd?.[pos], chances=f&&(f.po||0)+(f.a||0)+(f.e||0);
-      if(!f||f.o<900||!chances)return [];
-      return [{id:x.p.id,name:x.p.name,t:awTeamOf(x.p,x.h,y),pct:1-(f.e||0)/chances,outs:f.o,war:x.w}];
-    }).sort((a,b)=>b.pct-a.pct||b.outs-a.outs||b.war-a.war||a.id-b.id);
-    const w=candidates[0];
-    if(w)defense.push({id:w.id,name:w.name,t:w.t,label:'수비상('+POSS[pos]+')',line:'수비율 '+w.pct.toFixed(3)+' · '+ipStr(w.outs)+'이닝'});
-  }
+  const {defense,cand:defCand,voters:defVoters}=winterDefenseAwards(rows,y);
   const listed={
     league:defense,
     grand:single('grand','한빛 프로야구 대상',x=>x.war+x.hr*.022+x.sv*.012),
@@ -66,7 +80,7 @@ function winterAwardsPrepare(A,rows,order,ps){
   let prev=A.days.mvp-1;
   for(const [key,m,d] of WINTER_AWARDS){
     const day=Math.max(dnum(y,m,d),prev+1);
-    entries.push({key,day,winners:listed[key]});
+    entries.push({key,day,winners:listed[key],...(key==='league'&&Object.keys(defCand).length?{cand:defCand,voters:defVoters}:{})});
     prev=day;
   }
   A.winter=entries;
@@ -85,7 +99,7 @@ function winterAwardRecord(y,x){
   }
   const label=y+' '+x.label, p=G.players[x.id];
   if(p){
-    if(addAward(p,label,x.t))p.mor=clamp((p.mor??60)+2,0,100);
+    if(addAward(p,label,x.t)){ p.mor=clamp((p.mor??60)+2,0,100); awPopBoost(x.t,x.label); }
     return;
   }
   const abroad=awAbroad(x.id,label,x.t);
@@ -105,9 +119,10 @@ function winterAwardsDaily(A,y){
     }
     E.winners.forEach(x=>winterAwardRecord(y,x));
     const line=x=>x.label+' '+x.name+(x.t!=null?' ('+tshort(x.t)+')':'')+(x.line?' · '+x.line:'');
-    withRng(rngHash('winter-news',y,E.key),()=>news('기록',y+' '+title,winners.map(line).join(' / ')||'수상 자격을 충족한 후보가 없습니다.',0,{outlet:title}));
-    const mine=winners.filter(x=>x.id!=null&&x.t===ME());
-    if(mine.length)mail('홍보팀',y+' '+title+' 수상 소식',mine.map(line).join(String.fromCharCode(10)),{kind:'기록',imp:true});
+    const mine=winners.filter(x=>x.id!=null&&x.t===ME()), own=E.winners.filter(x=>x.id!=null&&x.t===ME()).length;
+    withRng(rngHash('winter-news',y,E.key),()=>news('기록',y+' '+title,winners.map(line).join(' / ')||'수상 자격을 충족한 후보가 없습니다.',Math.min(2,own),{outlet:title,...(own?{fanW:1}:{})}));
+    const view=E.key==='league'&&E.cand?{acts:[{l:'시상식 보기',a:'cerOpen',v:y+':mvp'}]}:{};
+    if(mine.length)mail('홍보팀',y+' '+title+' 수상 소식',mine.map(line).join(String.fromCharCode(10)),{kind:'기록',imp:true,...view});
     E.done=G.day;
   }
   awardCopySync(A,y);
