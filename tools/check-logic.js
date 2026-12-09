@@ -18031,8 +18031,13 @@ T('12-09 요청 특별지명 보호선수 마감 기본안과 창단 단장 기�
   G.day=dnum(G.year,11,19); expPropose();
   Object.assign(G.exp,{stage:'approved',ay:G.year,userGm:true});
   expDaily(G.day); ok(!G.evs.some(e=>e.k==='expProtect'),'창단 단장에게 보호 결정이 옴');
-  G.exp.userGm=false; expDaily(G.day);
-  const e=G.evs.find(e=>e.k==='expProtect'), ids=expProtectState(e).slice(0,20).map(p=>p.id);
+  G.exp.userGm=false; expMigrate();
+  const early=G.evs.find(e=>e.k==='expProtect'); expMigrate();
+  ok(G.evs.filter(e=>e.k==='expProtect').length===1,'11월 19일 옛 저장에서 결정 반복 생성');
+  G.rep=70; expGmOffer(); evPick(G.evs.find(e=>e.k==='expGm'&&!e.done).id,0);
+  ok(G.exp.userGm&&early.void,'늦게 창단 단장을 수락했는데 보호 결정이 남음');
+  expGmCancel();
+  const e=G.evs.find(e=>e.k==='expProtect'&&!e.done), ids=expProtectState(e).slice(0,20).map(p=>p.id);
   G.day++; expProtectSubmit(e.id,ids); ok(!e.done,'마감 이후 제출 가능');
   const expected=G.teams.map(t=>expProtectRank(t.id,expProtectPool(t.id)).slice(20).map(p=>p.id));
   expDaily(G.day);
