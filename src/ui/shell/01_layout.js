@@ -222,7 +222,7 @@ async function importText(t,to,opt={}){
 /* 새 게임 리그 만들기(창단 드래프트·단장 취임 공용). 2025 시즌 144경기를 치르는 buildWorld가 화면 스레드를 PC 11초·휴대폰(CPU 4배 느림) 38초 멈춰
    '새 게임' 뒤 버튼이 안 눌렸다(구단주 11-21). 같은 엔진 코드(worldForPick)를 Worker에서 돌리고, 화면은 그동안 구단·순번을 고를 수 있다.
    Worker를 못 쓰면(file:// 등) 예전처럼 화면 스레드에서 만든다. 만드는 코드·난수 순서는 그대로다. __wbPre/__wbDone: 점검용(같은 씨앗으로 세계 비교) */
-function worldDone(W,err,fromJ){ UI.worldBusy=false; UI.worldW=null; if(err){ UI.worldErr=true; } else { UI.world=W; UI.worldJ=!!fromJ; UI.worldPct=1; }
+function worldDone(W,err,fromJ){ UI.worldBusy=false; UI.worldW=null; if(err){ UI.worldErr=true; } else if(UI.rsStart){ UI.rsStart.original=W; UI.rsStart.originalJ=!!fromJ; UI.worldPct=1; /* roster mode holds UI.world: keep the normal world for the way back */ } else { UI.world=W; UI.worldJ=!!fromJ; UI.worldPct=1; }
   if(UI.sstep==='fopatch'&&UI.patchPayload){if(err)UI.patchMsg='기본 리그를 만들지 못했습니다. 파일을 다시 골라 주세요.'; else patchTitlePreview();}
   const go=UI.gpWait; UI.gpWait=false; if(UI.title){ try{ if(UI.sstep==='prof'&&document.getElementById('gp-name'))gpSync(); }catch(e){} /* 단장 소개에 적던 이름을 다시 그리기 전에 담아 둔다(다 만든 순간 지워지지 않게) */ render(); if(go&&UI.sstep==='prof'&&!err)try{ A.gpStart(); }catch(e){ console.error(e); } } }
 function worldPctShow(f){ UI.worldPct=f; if(typeof document==='undefined')return; const pc=Math.max(1,Math.min(99,Math.round(f*100)));
@@ -281,8 +281,8 @@ function pickTeams(){ if(UI.worldErr)return `<div class="list">${TEAM_DEF.map((d
         <div class="tp-t">${d.indie?'<span class="pill">모기업 지원 없음</span>':''}<button class="lnk tp-more" data-a="tpOpen" data-v="${x.tid}" aria-expanded="${!!UI.teamOpen?.[x.tid]}">${UI.teamOpen?.[x.tid]?'접기':'자세히'}</button><button class="btn small" data-a="start" data-v="${x.tid}">${UI.fdTid===x.tid?'선택됨':'이 구단 선택'}</button></div></div>`; };
     return `${fdSetSteps()}<p class="small muted">선수는 드래프트로 새로 뽑으므로 전력은 같은 출발선입니다. 구단마다 다른 것은 시장 크기와 구장(입장·광고 수입)이고, 고양은 모기업 지원이 없습니다. 카드의 돈은 고른 순번 조건을 반영한 값입니다. 구단과 순번은 어느 쪽을 먼저 골라도 됩니다.</p>${fdSlotPick()}<details class="frule"><summary class="small">예산 여유와 지명 순서 설명</summary><p class="small muted">우리 순번은 위에서 고르고, 나머지 구단은 예산 여유가 적은 구단부터 남은 자리를 채웁니다. 라운드마다 순서가 뒤집힙니다. 예산 여유는 예상 수입과 모기업 지원 한도에서 선수 연봉 외 지출을 뺀 값으로, 국내 선수 연봉에 쓸 수 있는 돈입니다. 큰 숫자는 샐러리캡(${eok((P2[0]&&P2[0].fin&&P2[0].fin.cap)||0)})까지 채웠을 때 남거나 모자라는 돈입니다. 예산 여유는 모기업 지원을 한도까지 받는다고 가정한 최대치입니다. 창단 뒤 화면 위 <b>예산 여유</b>는 구단주가 정한 지원 목표 기준이라 이보다 훨씬 작게 나옵니다.</p></details>
     ${typeof clubCmpTable==='function'?clubCmpTable(P2,true,fdAdj):''}<div class="tpg cmp">${P2.map(fcard).join('')}</div><div class="row" style="margin-top:10px"><button class="btn" data-a="reroll">다른 리그로 다시 만들기</button></div>${fdGoBar()}`; }
-  return `${takeSteps()}<p class="small muted">구단마다 전력이 달라 난이도가 다릅니다(예상 1~3위 쉬움, 4~7위 보통, 8~10위 어려움). 외국인 선수와 감독은 취임 후 새로 데려옵니다. ${!UI.shuffleS&&UI.world&&UI.world.previewTake?"전력은 실제 지난 시즌 순위를 따릅니다(우승팀이 가장 강하고 최하위 팀이 가장 약하게). ":""}${hiI('예상 순위는 전력분석팀 추정치로, 비슷한 수준의 외국인 선수를 데려온다고 보고 계산했습니다.')}</p>
-    ${UI.patchStart?'':weakPick()}<button ${UI.patchStart?'hidden':''} type="button" class="btn small${UI.shuffleS?' primary':''}" data-a="shuffleS" aria-pressed="${!!UI.shuffleS}">구단 순위·시장 무작위</button>${typeof clubCmpTable==='function'?clubCmpTable(P,false,x=>x.fin||{}):''}<div class="tpg cmp">${P.map(card).join('')}</div><div ${UI.patchStart?'hidden':''} class="row" style="margin-top:10px"><button class="btn" data-a="reroll">다른 리그로 다시 만들기</button><span class="small muted">선수단은 새 게임마다 무작위로 만들어집니다.</span></div>`; }
+  return `${takeSteps()}<p class="small muted">구단마다 전력이 달라 난이도가 다릅니다(예상 1~3위 쉬움, 4~7위 보통, 8~10위 어려움). ${UI.rsStart?`로스터 파일의 선수단으로 시작합니다. 감독은 취임 후 새로 데려오고, 파일에 외국인 선수가 없는 구단은 외국인 선수도 새로 데려옵니다. `:"외국인 선수와 감독은 취임 후 새로 데려옵니다. "}${!UI.rsStart&&!UI.shuffleS&&UI.world&&UI.world.previewTake?"전력은 실제 지난 시즌 순위를 따릅니다(우승팀이 가장 강하고 최하위 팀이 가장 약하게). ":""}${hiI('예상 순위는 전력분석팀 추정치로, 비슷한 수준의 외국인 선수를 데려온다고 보고 계산했습니다.')}</p>
+    ${UI.patchStart||UI.rsStart?'':weakPick()}<button ${UI.patchStart||UI.rsStart?'hidden':''} type="button" class="btn small${UI.shuffleS?' primary':''}" data-a="shuffleS" aria-pressed="${!!UI.shuffleS}">구단 순위·시장 무작위</button>${typeof clubCmpTable==='function'?clubCmpTable(P,false,x=>x.fin||{}):''}<div class="tpg cmp">${P.map(card).join('')}</div><div ${UI.patchStart||UI.rsStart?'hidden':''} class="row" style="margin-top:10px"><button class="btn" data-a="reroll">다른 리그로 다시 만들기</button><span class="small muted">선수단은 새 게임마다 무작위로 만들어집니다.</span></div>`; }
 /* 시작 순서 표시(구단주 11-21: 순번을 먼저 안 고르면 구단을 눌러도 아무 일이 없는 것 같았다). 구단·순번은 어느 쪽을 먼저 골라도 되고, 둘 다 고르면 '다음'이 켜진다 */
 function tshortD(tid){ const d=TEAM_DEF[tid]; return d?tfull(d):''; }
 function fdSetSteps(){ const t=UI.fdTid, k=UI.fdPk||0, S=[['① 구단',t!=null&&TEAM_DEF[t]?tshortD(t):'카드에서 고르기',t!=null],['② 지명 순번',k?`${k}순위 · 신인 ${dr1Of(k)}순위`:'1~10순위 고르기',!!k],['③ 단장 소개','이름 정하고 시작',false]];
@@ -336,6 +336,7 @@ function startScreen0(){ const st=UI.sstep||'main'; const m=meta(); const live=G
       ${inFrame()&&isIOS()?`<p class="small ts-warn">Safari에서는 설정의 '파일로 내보내기'로 가끔 백업해 두세요. <a href="${esc(location.href)}" target="_blank" rel="noopener">새 탭에서 열기</a></p>`:''}
       </div><div><footer class="fb-footer"><span>프런트야구 <i>v${GAME_VER}</i></span><button class="lnk" data-a="tsGo" data-v="patch">패치 노트</button><a class="lnk fb-cafe" href="${FEEDBACK_URL}" target="_blank" rel="noopener">${cafeMark(22)}<span>공식 카페</span></a></footer><p class="fb-legal">가상의 리그를 다룬 게임으로, KBO 및 실제 구단·선수와 관련이 없습니다.</p></div></main>`; }
   if(st==='fopatch')return patchTitleView();
+  if(st==='roster')return rsTitleView();
   if(st==='cuphof')return `<div class="gut"><div class="wrap" style="max-width:760px">${back('main','처음 화면')}<h2 class="ts-h">프런트컵 명예의 전당</h2><section class="card"><p class="small muted">유저 대회 프런트컵의 역대 우승·준우승 팀과 로스터입니다. 참가하지 않았어도 볼 수 있습니다.</p>${cupHofBody()}</section></div></div>`;
   if(st==='account')return `<div class="gut"><div class="wrap" style="max-width:760px">${back('main','처음 화면')}${accountCard()}${cloudCard()}</div></div>`;
   if(st==='settings')return `<div class="gut"><div class="wrap" style="max-width:760px">${back('main','처음 화면')}<h2 class="ts-h">설정</h2><section class="card"><div class="row between"><h3 class="sec">화면 설명</h3><button class="btn" data-a="help">${helpOn()?'설명 접기':'설명 펼치기'}</button></div><p class="small muted">화면마다 기능 설명을 펼칠지 정합니다. 진행 방식과 구단 설정은 게임 안의 설정에서 바꿀 수 있습니다.</p></section>${accountCard()}${fullCard()}${teleCard()}${achStartLine()}<section class="card">${foot}${creditsLine(true)}${cupAdminLink()}</section></div></div>`;
@@ -345,14 +346,15 @@ function startScreen0(){ const st=UI.sstep||'main'; const m=meta(); const live=G
   if(st==='slots')return `<div class="gut"><div class="wrap" style="max-width:760px">${back('main','처음 화면')}${slotsCard(true)}${rpCard()}${exportCard()}</div></div>`;
   if(st==='mode'){ ensureWorld();
     return `<div class="gut"><div class="wrap" style="max-width:760px">${back('main','처음 화면')}
-    <h2 class="ts-h">${UI.newSlot?`슬롯 ${UI.newSlot} · `:''}어떻게 시작할까요</h2><div class="mbg">
+    <h2 class="ts-h">${UI.newSlot?`슬롯 ${UI.newSlot} · `:''}어떻게 시작할까요</h2><div class="mbg mbg3">
       <button class="mbig mfd" data-a="smode" data-v="fd"><em>추천</em><b>창단 드래프트</b><span>리그 선수 전원을 10개 구단이 새로 뽑습니다. 처음부터 내 팀을 만듭니다.</span></button>
       <button class="mbig" data-a="smode" data-v="take"><em>바로 시작</em><b>단장 취임</b><span>10개 구단 중 하나를 맡아 지금 선수단 그대로 시작합니다.</span></button>
+      <button class="mbig mrs" data-a="rsOpen"><em>직접 만든 로스터</em><b>로스터 모드</b><span>유저가 만든 로스터 파일로 ${RS_Y0} 시즌을 시작합니다.</span></button>
     </div><div class="sdiff-row"><span class="sdiff-l">난이도</span><div class="sopt-seg">${[['soft','쉬움'],['norm','보통'],['hard','어려움']].map(([k,l])=>`<button data-a="sdiff" data-v="${k}" class="${(UI.diff||'norm')===k?'on':''}">${l}</button>`).join('')}</div><span class="sdiff-d">${({soft:'돈·트레이드·FA·구단주가 조금 너그럽습니다',norm:'기본 규칙',hard:'돈·트레이드·FA·구단주가 더 까다롭습니다'})[UI.diff||'norm']}</span></div><div class="sdiff-row"><span class="sdiff-l">창단 속도</span><div class="sopt-seg">${['none','base','fast','manual'].map(k=>`<button data-a="sexp" data-v="${k}" class="${(UI.expPace||'base')===k?'on':''}">${EXP_PACE[k].l}</button>`).join('')}</div><span class="sdiff-d">${EXP_PACE_D[UI.expPace||'base']}</span></div>${foot}</div></div>`; }
   if(st==='prof'&&UI.pickT!=null)return gpStartView();
   if(UI.smode!=='take')UI.smode='fd'; const fd=UI.smode==='fd';
-  return `<div class="gut"><div class="wrap" style="max-width:760px">${back('mode','시작 방식')}
-  <h2 class="ts-h">${fd?'창단 드래프트 · 구단과 지명 순번을 고르세요':'단장 취임 · 맡을 구단을 고르세요'}</h2>
+  return `<div class="gut"><div class="wrap" style="max-width:760px">${UI.rsStart?back('roster','로스터 모드'):back('mode','시작 방식')}
+  <h2 class="ts-h">${fd?'창단 드래프트 · 구단과 지명 순번을 고르세요':UI.rsStart?'로스터 모드 · 맡을 구단을 고르세요':'단장 취임 · 맡을 구단을 고르세요'}</h2>
 
   ${UI.slotMsg?`<div class="note">${esc(UI.slotMsg)} <button class="lnk" data-a="tsGo" data-v="slots">저장 슬롯 보기</button></div>`:''}<section class="card">${pickTeams()}</section>${foot}</div></div>`;
 }

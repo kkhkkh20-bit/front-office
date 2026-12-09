@@ -17912,6 +17912,70 @@ T('[12-09x 엑셀] 필수 열 누락은 오류, 삭제 Y는 자유계약 풀로 
   ok(imp&&imp.foreign==='용병'&&imp.team===tf.id&&imp.sal>0&&__rngCalls()===r0,'외국인 선수 필드');
   ok(!exlUndo().err&&!Object.values(G.players).some(q=>q.name==='로아델'),'외국인 등록 되돌리기');
 });
+T('[12-09r 로스터 모드] 2027 시작 세계, 파일 선수단으로 구단 교체·지난 시즌 우승·첫 지명 순서·최근 세 시즌 기록 (구단주 12-09)',()=>{
+  globalThis.__seed(120901); buildWorld({lite:true,year:2027});
+  ok(G.year===2027&&G.sea.y===2027&&G.history.at(-1).y===2026&&dobj(G.day).m===1&&G.cal.open>G.day,'2027 시작 세계');
+  const t0=G.teams[2], t1=G.teams[5], keep=G.teams[7];
+  const ids=tid=>Object.values(G.players).filter(p=>p.team===tid).map(p=>p.id).sort((a,b)=>a-b).join();
+  const keepIds=ids(keep.id), f1=foreignOf(t1.id).map(p=>p.id).sort((a,b)=>a-b);
+  const victim=Object.values(G.players).find(p=>p.team===keep.id&&!p.foreign);
+  const vName=victim.name, nm=i=>'한'+String.fromCharCode(0xAC00+i*31)+String.fromCharCode(0xB098+i);
+  const rows=[exlHead(EXL_PLAY)];
+  const add=(i,team,pos,ex={})=>rows.push(exlRow(EXL_PLAY,{id:victim.id,del:'Y',name:nm(i),team:tfull(team),pos,birth:'2002-0'+(1+i%9)+'-1'+(i%9),...ex}));
+  for(let i=0;i<30;i++)add(i,t0,i<14?'P':['C','1B','2B','3B','SS','LF','CF','RF'][i%8]);
+  add(30,t0,'P',{foreign:'용병'});
+  for(let i=31;i<51;i++)add(i,t1,i<40?'P':'SS');
+  const order=G.teams.map(t=>t.id).reverse();
+  const set=[['항목','값'],['이름','검수 로스터'],['제작자','검수'],['시즌','2027'],['지난 시즌 우승',tfull(t1)],['지난 시즌 준우승',tnick(t0)],...order.map((tid,i)=>['지명 '+(i+1)+'순위',tfull(tid)])];
+  const sc=EXL_STAT_INPUT.filter(([k])=>k!=='id'), b={name:nm(20),team:tfull(t0),birth:'2002-03-12',role:'타자'};
+  const stats=[exlHead(sc),...[['2024',100,400,100],['2025',110,420,110],['2026',120,450,130],['통산',500,2000,520]].map(([kind,g,pa,h])=>exlRow(sc,{...b,kind,g,pa,h}))];
+  const rng=__rngCalls();
+  const r=rosterSetApply({'로스터':set,'선수':rows,'기록':stats});
+  ok(__rngCalls()===rng,'주 난수 불변');
+  ok(!r.errors.length&&r.players===51&&r.clubs.length===2&&r.stats===1,'적용 요약 '+r.errors.slice(0,3)+' '+r.players);
+  const in0=Object.values(G.players).filter(p=>p.team===t0.id);
+  ok(in0.length===31&&in0.every(p=>p.name.startsWith('한'))&&in0.filter(p=>p.foreign).length===1,'파일에 외국인이 있는 구단은 외국인까지 교체');
+  const in1=Object.values(G.players).filter(p=>p.team===t1.id);
+  ok(in1.filter(p=>!p.foreign).length===20&&in1.filter(p=>!p.foreign).every(p=>p.name.startsWith('한'))&&JSON.stringify(foreignOf(t1.id).map(p=>p.id).sort((a,b)=>a-b))===JSON.stringify(f1),'외국인이 없는 구단은 기존 외국인 유지');
+  ok(ids(keep.id)===keepIds&&victim.name===vName&&victim.team===keep.id,'파일에 없는 구단과 다른 세계 id는 그대로');
+  const bat=in0.find(p=>p.name===nm(20));
+  ok(bat&&bat.age===25,'생년으로 2027 나이');
+  const imp=bat.hist.filter(h=>h.src==='import');
+  ok(imp.length===4&&imp[0].y2===2023&&imp[0].h===180&&imp.slice(1).map(h=>h.y+':'+h.h).join()==='2024:100,2025:110,2026:130','최근 세 시즌과 이전 통산 '+JSON.stringify(imp.map(h=>[h.y,h.y2,h.h])));
+  const h=G.history.find(x=>x.y===2026);
+  ok(h.champ===t1.id&&h.runner===t0.id,'지난 시즌 우승·준우승');
+  ok(JSON.stringify(draftOrders().r2)===JSON.stringify(order),'첫 신인 드래프트 순서 '+draftOrders().r2);
+  ok(G.rosterSet.y===2027&&G.rosterSet.title==='검수 로스터'&&G.rosterSet.fClubs.join()===String(t0.id),'로스터 기록');
+  // the user's club follows the same file: its imports from the file stay after the appointment
+  const keepF=foreignOf(t0.id);
+  claimTeam(t0.id); patchClaimPlayers(keepF);
+  ok(foreignOf(t0.id).length===1&&foreignOf(t0.id)[0].name===nm(30),'유저 구단도 파일 외국인 유지');
+});
+T('[12-09r 로스터 모드] 에디터 로스터 파일 저장 → 다른 세계 2027 시작에서 그대로 등록, 잘못된 설정은 건너뜀',()=>{
+  fresh();
+  const p0=Object.values(G.players).find(p=>p.team!=null&&!p.foreign&&!p.isP&&(p.hist||[]).some(h=>h.lvl==='1군'&&h.pa>50));
+  const book=rosterSetWorkbook('내 로스터','');
+  ok(book['로스터'][1][1]==='내 로스터'&&book['로스터'].some(r=>r[0]==='시즌'&&r[1]===2027)&&!book['선수'][0].includes('id'),'로스터 시트·id 없는 선수 시트');
+  ok(book['기록'].slice(1).some(r=>r[0]===p0.name&&r[3]==='통산'),'통산 기록 행');
+  const n=book['선수'].length-1, name=p0.name, team=tfull(p0.team), career=careerOf(p0,true).h;
+  book['로스터'].find(r=>r[0]==='지명 1순위')[1]='없는 구단';
+  globalThis.__seed(120902); buildWorld({lite:true,year:2027});
+  const r=rosterSetApply(book);
+  const q=Object.values(G.players).find(p=>p.name===name&&tfull(p.team)===team);
+  ok(r.clubs.length===G.teams.length&&r.players>=n-5,'모든 구단 교체 '+r.players+'/'+n+' '+r.errors.slice(0,3));
+  ok(q&&careerOf(q,true).h===career,'통산 안타 이어받기 '+(q&&careerOf(q,true).h)+' '+career);
+  ok(r.errors.some(e=>e.includes('드래프트'))&&!G.dr1F,'잘못된 지명 순서는 기본 순서');
+});
+T('[12-09r 로스터 모드] 가상 양식 적용: 육성 등록, 최소 인원 경고, 외국인 이름 띄어쓰기',()=>{
+  const book=rosterSetTemplate();
+  book['선수'][1][book['선수'][0].indexOf('등록')]='육성';
+  globalThis.__seed(120903); buildWorld({lite:true,year:2027});
+  const rng=__rngCalls(), r=rosterSetApply(book);
+  ok(__rngCalls()===rng&&r.players===3&&r.stats===2&&!r.errors.length,'양식 적용 '+r.errors);
+  const ps=Object.values(G.players).filter(p=>p.team===0);
+  ok(ps.length===3&&ps.find(p=>p.name==='하별솔')?.ys&&ps.some(p=>p.name==='로아 델'&&p.foreign==='용병'),'육성·외국인');
+  ok(r.warnings.some(w=>w.includes('최소')),'인원 경고는 시작을 막지 않음');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

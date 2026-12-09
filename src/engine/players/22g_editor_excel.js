@@ -73,7 +73,7 @@ const EXL_STAT_ID=[
   ['name','이름','선수 이름.'],
   ['team','구단','구단명이나 약칭. 무적 선수는 소속 없음.'],
   ['birth','생년월일','YYYY-MM-DD. 생략하면 이름과 구단이 일치하는 선수가 한 명이어야 합니다.'],
-  ['kind','구분','올해 또는 통산. 올해는 첫 시즌 직전 해이며, 통산에는 올해를 포함합니다.'],
+  ['kind','구분','올해, 통산 또는 최근 세 시즌의 연도. 올해는 첫 시즌 직전 해이며, 통산에는 입력한 시즌 기록을 포함합니다.'],
   ['role','역할','타자 또는 투수. 선수의 주 역할과 일치해야 합니다.']
 ];
 const EXL_STAT_B=[['pa','타석'],['ab','타수'],['h','안타'],['d','2루타'],['tr','3루타'],['hr','홈런'],['rbi','타점'],['r','득점'],['sb','도루']];
@@ -202,7 +202,9 @@ function exlApplyStats(game, rows, roster=game, clubIds){
     if(!byName.has(key))byName.set(key,[]);
     byName.get(key).push(p);
   }
-  const y=(game.startY??NEW_GAME_YEAR)-1;
+  const y=(game.startY??game.rosterSet?.y??NEW_GAME_YEAR)-1;
+  // kind: 올해 (= y), a season from y-2 to y (roster sets carry three recent seasons), or 통산 (includes those seasons)
+  const kindOf=k=>k==='올해'?String(y):k==='통산'?k:/^\d{4}$/.test(k)&&+k>=y-2&&+k<=y?k:null;
   for(const {line,values:v} of exlReadRows(rows,EXL_STAT_INPUT,'기록',result)){
     const label='기록 '+line+'행';
     const error=msg=>result.errors.push(label+': '+msg);
@@ -218,10 +220,11 @@ function exlApplyStats(game, rows, roster=game, clubIds){
     if(!p){error('일치하는 선수를 한 명으로 확인할 수 없습니다.');continue;}
     if(!groups.has(p.id))groups.set(p.id,{});
     const pair=groups.get(p.id);
-    if(!['올해','통산'].includes(v.kind)){error('구분은 올해 또는 통산이어야 합니다.');pair.invalid=true;continue;}
-    if(pair[v.kind]){error('앞 행과 선수 및 구분이 같습니다.');pair.invalid=true;continue;}
+    const kind=kindOf(v.kind);
+    if(!kind){error('구분은 올해, 통산 또는 '+(y-2)+'~'+y+' 시즌이어야 합니다.');pair.invalid=true;continue;}
+    if(pair[kind]){error('앞 행과 선수 및 구분이 같습니다.');pair.invalid=true;continue;}
     if(v.role!==(p.isP?'투수':'타자')){error('역할이 선수의 주 역할과 일치해야 합니다.');pair.invalid=true;continue;}
-    const h=Object.assign({y,t:p.team??null,lvl:'1군',src:'import'},p.isP?ZP:ZB);
+    const h=Object.assign({y:kind==='통산'?y:+kind,t:p.team??null,lvl:'1군',src:'import'},p.isP?ZP:ZB);
     const fields=[...EXL_STAT_COMMON,...(p.isP?EXL_STAT_P:EXL_STAT_B)];
     let invalid=false;
     for(const [k,name] of fields){
@@ -232,29 +235,29 @@ function exlApplyStats(game, rows, roster=game, clubIds){
       h[exlStatKey(k)]=n;
     }
     if(invalid){pair.invalid=true;continue;}
-    pair[v.kind]={h,label,fields};
+    pair[kind]={h,label,fields};
   }
   for(const [id,pair] of groups){
     if(pair.invalid)continue;
-    const p=game.players[id], last=pair['올해'], career=pair['통산'];
+    const p=game.players[id], career=pair['통산'], seasons=Object.keys(pair).filter(k=>k!=='통산').sort().map(k=>pair[k]);
     const old=(p.hist||[]).filter(h=>h.src==='import'), next=[];
     if(career){
-      const total={...career.h,y:Math.min(y-1,p.joinY||y-1),y2:y-1};
+      const y0=seasons.length?seasons[0].h.y:y, total={...career.h,y:Math.min(y0-1,p.joinY||y0-1),y2:y0-1};
       for(const [k] of career.fields){
         const key=exlStatKey(k);
-        total[key]-=last?.h[key]??0;
+        for(const s of seasons)total[key]-=s.h[key]??0;
       }
       const bad=career.fields.find(([k])=>total[exlStatKey(k)]<0);
-      if(bad){result.errors.push(career.label+': '+bad[1]+' 통산 기록이 올해보다 작습니다.');continue;}
+      if(bad){result.errors.push(career.label+': '+bad[1]+' 통산 기록이 시즌 기록 합보다 작습니다.');continue;}
       next.push(total);
     }
-    if(last)next.push(last.h);
+    next.push(...seasons.map(s=>s.h));
     if(JSON.stringify(old)===JSON.stringify(next))continue;
     p.hist=[...next,...(p.hist||[]).filter(h=>h.src!=='import')];
-    const describe=h=>h.g+'경기 · '+(p.isP?ipStr(h.outs)+'이닝':' '+h.pa+'타석');
-    const before=old.length?old.map(h=>(h.y2?'이전 합계 ':'올해 ')+describe(h)).join(', '):'기록 없음';
-    const after=next.map(h=>(h.y2?'이전 합계 ':'올해 ')+describe(h)).join(', ');
-    result.rows.push({label:[last?.label,career?.label].filter(Boolean).join(' · '),name:p.name,
+    const describe=h=>(h.y2?'이전 합계 ':h.y===y?'올해 ':h.y+' ')+h.g+'경기 · '+(p.isP?ipStr(h.outs)+'이닝':' '+h.pa+'타석');
+    const before=old.length?old.map(describe).join(', '):'기록 없음';
+    const after=next.map(describe).join(', ');
+    result.rows.push({label:[...seasons.map(s=>s.label),career?.label].filter(Boolean).join(' · '),name:p.name,
       changes:['시작 전 기록 '+before+' → '+after],clamped:[]});
   }
   return result;
@@ -609,7 +612,7 @@ function exlPreview(sheets){
     run('스태프',exlStaffColumns(),({values:v,hasId})=>hasId?v.id:patchStaffRows().find(row=>row.p.name===v.name&&row.club===clubIds.get(v.club)&&row.role===v.role)?.p.id,
       id=>staffById.has(id)?exlStaffCells(staffById.get(id)):null,
       (id,v,old)=>exlStaffEdit(staffById.get(id),v,old,clubs),()=>false);
-    const stats=exlApplyStats(G,sheets['기록'],base,clubIds);
+    const stats=exlApplyStats(G,sheets['기록'],base,clubs);
     result.rows.push(...stats.rows);
     result.errors.push(...stats.errors);
     result.notes.push(...stats.notes);
