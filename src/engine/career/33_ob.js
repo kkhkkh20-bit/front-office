@@ -45,6 +45,7 @@ function obMineC(o){ return o.tys?(o.tys[G.user]||{ys:0,war:0}):o.team===G.user?
 /* 지금 어디서 무엇을 하는가 */
 function obWhere(ob){ for(const t of G.teams){ const m=G.mgr[t.id]; if(m&&m.ob===ob.id)return {k:'mgr',tid:t.id,t:`${tfull(t)} 감독`}; if(t.gm&&t.gm.ob===ob.id)return {k:'gm',tid:t.id,t:`${tfull(t)} 단장`};
     const C=G.coach&&G.coach[t.id]; if(C)for(const r of CKEYS)if(C[r]&&C[r].ob===ob.id)return {k:'coach',tid:t.id,role:r,t:`${tfull(t)} ${CROLE[r].l}`}; }
+  { let w=null; try{ w=medObWhere(ob.id); }catch(e){} if(w)return w; } /* 12-09 trainer (24m_med_staff) */
   if((G.scouts||[]).some(s=>s.ob===ob.id))return {k:'scout',tid:G.user,t:`${tshort(G.user)} 스카우트`};
   for(const [tid,X] of [[G.user,G.coachX],...Object.entries(G.orgT||{}).map(([k,o])=>[+k,o&&o.coachX])]){ const c=(X||[]).find(x=>x.ob===ob.id); if(c)return {k:'coach',tid,ax:c,t:`${tshort(tid)} 보조 코치`}; } /* 떠난 구단에 남긴 보조 코치도 재직(검수 11-09zv #2). ax: 보조 코치 본인(정식 보직 role이 없다) */
   for(const tid in (G.lgStaff||{}))if((G.lgStaff[tid].sc||[]).some(s=>s.ob===ob.id))return {k:'scout',tid:+tid,t:`${tshort(+tid)} 스카우트`}; /* 다른 구단 스카우트도 재직으로 본다(검수 11-09e #15) */
