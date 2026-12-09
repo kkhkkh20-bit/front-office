@@ -18062,6 +18062,35 @@ T('12-09 요청 특별지명 보호선수 마감 기본안과 창단 단장 기�
   ok(e.done&&e.auto&&!G.exp.protection,'미응답을 기본안으로 처리하지 않음');
   ok(expected.every(ids=>ids.filter(id=>G.players[id].team===G.exp.tid).length===1),'기존 구단 추천 지명과 다름');
 });
+T('[PSX2] 12/1 contractStart mid-PS',()=>{ fresh(); G.noRain=true; simTo(()=>period()==='season'&&G.day>=G.cal.open+3); G.day=G.cal.end; G.res=null; G.stops=[]; processDay();
+  simTo(()=>G.ps.cur&&G.ps.cur.round==='ks'&&G.ps.cur.gi>=2);
+  const s=G.ps.cur, cnt=()=>[s.hi,s.lo].map(t=>{ const E=playersOf(t).filter(p=>p.e1); return {t,e1B:E.filter(p=>!p.isP).length,okB:E.filter(p=>!p.isP&&healthy(p)&&!isAway(p)).length,okP:E.filter(p=>p.isP&&healthy(p)&&!isAway(p)).length,hold:E.filter(p=>p.hold).length,fLeft:Object.values(G.players).filter(p=>p.e1&&p.team!==t&&p.foreign&&p.fPrevT===t).length,all:playersOf(t).length}; });
+  console.log('PSX2 before',JSON.stringify(cnt()));
+  const sg=simGame; simGame=function(){ throw new Error('주입'); }; try{ simTo(()=>G.day>=KD(12,2)); } finally{ simGame=sg; }
+  console.log('PSX2 after 12/2',JSON.stringify(cnt()), 'holdsAll', Object.values(G.players).filter(p=>p.hold&&p.team!=null).length);
+});
+/* cafe 12-09 (할거없어요): mid-series the entry is locked, so a club whose entry lost its healthy position players (salary holdouts from the 12/1 contract start, injuries) postponed the same game every day forever. */
+const psStuckSetup=()=>{ fresh(); G.noRain=true; simTo(()=>period()==='season'&&G.day>=G.cal.open+3); G.day=G.cal.end; G.res=null; G.stops=[]; processDay(); ok(G.ps&&G.ps.cur,'포스트시즌 준비 실패');
+  simTo(()=>G.ps.cur&&G.ps.cur.gi>=1&&G.ps.cur.days[G.ps.cur.gi]===G.day+1&&psSeriesWinner(G.ps.cur)==null); const s=G.ps.cur, h=s.homes[s.gi]; return {s,h}; };
+T('[카페 12-09 할거없어요] 포스트시즌: 시리즈 중 엔트리 야수가 9명 미만이 되어도 연기는 두 번까지, 그 뒤 기본 엔트리로 다시 짜 경기를 치른다(어느 구단이든). 해를 넘긴 저장은 다음 날 바로',()=>{ const {s,h}=psStuckSetup(), gi=s.gi;
+  let k=0; for(const p of playersOf(h).filter(p=>p.e1&&!p.isP&&healthy(p)))if(k++<8)p.e1=false; /* 제보 저장(2071 한국시리즈 6차전): 대표 소집으로 1군에서 빠진 야수가 돌아와도 시리즈 중 잠긴 엔트리에 다시 못 들어가 1군 야수 7명 */
+  ok(playersOf(h).filter(p=>p.e1&&!p.isP&&healthy(p)).length<9&&playersOf(h).filter(p=>!p.isP&&healthy(p)).length>=9,'준비 실패: 엔트리 야수 '+playersOf(h).filter(p=>p.e1&&!p.isP&&healthy(p)).length);
+  let n=0; while(s.gi===gi&&G.ps.cur===s&&n++<6){ G.res=null; G.stops=[]; processDay(); }
+  ok(s.gi>gi||G.ps.cur!==s,'경기를 계속 미룸: '+n+'일, 차전 '+s.gi); ok(n<=3,'연기가 두 번을 넘음: '+n+'일'); ok(!s.pf,'실패 횟수가 남음');
+  ok(playersOf(h).filter(p=>p.e1&&!p.isP&&healthy(p)).length>=9,'엔트리를 다시 짜지 않음');
+  const P=G.ps, c=P.cur; if(c&&!P.done&&psSeriesWinner(c)==null){ const t=c.homes[c.gi], g2=c.gi; let j=0; for(const p of playersOf(t).filter(p=>p.e1&&!p.isP&&healthy(p)))if(j++<8)p.e1=false;
+    const d=dnum(G.year+1,1,2); c.days=c.days.map((x,i)=>i>=c.gi?d+(i-c.gi):x); G.day=d-1; G.res=null; G.stops=[]; processDay(); ok(c.gi>g2||P.cur!==c||P.done,'해를 넘겨 밀린 차전이 다음 날 열리지 않음'); } });
+T('[카페 12-09 할거없어요] 포스트시즌: 구단 전체에 건강한 야수가 9명 미만이면 세 번째 날 몰수패(9-0)로 확정하고 시리즈가 이어진다',()=>{ const {s,h}=psStuckSetup(), gi=s.gi, a=h===s.hi?s.lo:s.hi, w0=a===s.hi?s.wh:s.wl;
+  let k=0; for(const p of playersOf(h))if(!p.isP&&healthy(p)&&k++>=8)p.susp=G.day+60; /* 출장정지처럼 풀리지 않는 결장: 구단 전체에 건강한 야수 8명 */
+  let n=0; while(s.gi===gi&&G.ps.cur===s&&n++<6){ G.res=null; G.stops=[]; processDay(); }
+  ok(s.gi===gi+1,'몰수 처리되지 않음: 차전 '+s.gi+' '+n+'일'); ok((a===s.hi?s.wh:s.wl)===w0+1,'상대 구단 승리가 아님'); const f=(G.ps.forced||[]).slice(-1)[0]; ok(f&&f.ff&&f.w===a&&f.h===h,'몰수 기록 없음: '+JSON.stringify(f)); ok(JSON.stringify(s.pts[s.pts.length-1])===JSON.stringify(h===f.h?[0,9]:[9,0]),'몰수 점수 9-0 아님: '+JSON.stringify(s.pts)); });
+T('[카페 12-09 할거없어요] 국가대표 소집일에 포스트시즌을 치르는 구단 선수는 탈락할 때까지 남고, 탈락 다음 날 소집된다(시리즈 중 엔트리가 비지 않게)',()=>{ fresh(); G.noRain=true; simTo(()=>period()==='season'&&G.day>=G.cal.open+3); G.day=G.cal.end; G.res=null; G.stops=[]; processDay(); ok(G.ps&&G.ps.cur,'포스트시즌 준비 실패');
+  const s=G.ps.cur, d=G.day+1, alive=[s.hi,s.lo], out=G.teams.map(t=>t.id).filter(t=>!ntPsAlive(t)); ok(alive.every(ntPsAlive)&&out.length,'준비 실패: 생존 구단 판정');
+  const pick=t=>playersOf(t).filter(p=>p.e1&&!p.isP&&healthy(p)).slice(0,3); const ids=[...pick(s.hi),...pick(s.lo),...pick(out[0])].map(p=>p.id);
+  const e=NT_EV.p12, sv={from:e.from,to:e.to,yr:e.yr}; const o=dobj(d); e.from=[o.m,o.d]; e.to=[dobj(d+10).m,dobj(d+10).d]; e.yr=()=>true; G.nt={k:'p12',y:G.year,ids,wild:[],ref:[],res:{done:true},tour:{done:true},bk:{}};
+  try{ ntDaily(d); ok(ids.slice(0,6).every(id=>G.players[id].e1&&!G.players[id].ntAway&&!isAway(G.players[id])),'포스트시즌 구단 선수를 시리즈 중에 데려감'); ok(ids.slice(6).every(id=>!G.players[id].e1&&G.players[id].ntAway>d),'탈락 구단 선수는 소집되지 않음'); ok(G.nt.psLate.length===6,'늦은 소집 명단 없음');
+    G.ps.res=G.ps.res||{}; G.ps.res.x=[s.hi,s.lo,0,0]; const lo=s.lo, hi=s.hi; G.ps.cur=null; G.ps.seeds=[hi,...(G.ps.seeds||[]).filter(t=>t!==hi&&t!==lo)]; ntDaily(d+1); const q=G.players[ids[3]]; ok(q.team!==lo||(q.ntAway===d+10&&q.ntFrom===d+1&&!q.e1),'탈락한 구단 선수가 다음 날 소집되지 않음'); ok(G.players[ids[0]].ntAway==null,'아직 남은 구단 선수가 소집됨'); }
+  finally{ Object.assign(e,sv); } });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
