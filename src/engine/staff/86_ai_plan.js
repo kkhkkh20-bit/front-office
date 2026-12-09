@@ -95,7 +95,14 @@ function aiWinSet(t,s,n,why,e){ const W=t.titleWin; t.titleWin={s,n:clamp(n||1,1
 function aiWinEval(t,c,free){ const s=aiWinSeason(), W=t.titleWin, E=aiWinEst(t,c); if(W&&W.e===s&&!free)return W;
   if(!W||!(W.s>0)||free)return aiWinSet(t,s+E.off,E.n,'new',s); const end=W.s+(W.n||1)-1;
   if(W.why==='init'&&s>=W.s&&s<=end&&Math.abs(s+E.off-W.s)>=2)return aiWinSet(t,s+E.off,E.n,'late',s); /* a window only derived from the old plan label gets one real look */
-  if(s<W.s){ const ns=s+E.off; return Math.abs(ns-W.s)>=2||E.off===0?aiWinSet(t,ns,E.n,ns<W.s?'early':'late',s):aiWinSet(t,W.s,W.n,W.why,s); }
+  if(s<W.s){
+    /* A winter estimate can bring the window forward. Keep the target date
+       as it approaches unless the roster has fallen out of contention. */
+    const ns=s+E.off;
+    if(E.off===0||ns<=W.s-2)return aiWinSet(t,ns,E.n,'early',s);
+    if(c.rk>=8&&ns>=W.s+2)return aiWinSet(t,ns,E.n,'late',s);
+    return aiWinSet(t,W.s,W.n,W.why,s);
+  }
   if(s<=end)return c.rk>=8?aiWinSet(t,s+Math.max(3,E.off),E.n,'reb',s):aiWinSet(t,W.s,W.n,W.why,s);
   return c.rk<=4.5&&c.age<31&&c.cash>-3000?aiWinSet(t,s,E.off===0?E.n:1,'ext',s):aiWinSet(t,s+Math.max(3,E.off),E.n,'reb',s); }
 /* k0 = the classic choice (aiPlanChoose). Offseason: the window decides (money trouble first). July 1: the classic in-season rules stay, and the window follows a real break. */

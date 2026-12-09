@@ -17964,6 +17964,40 @@ T('[12-09b] 한도 때문에 못 잡은 붙잡기 지시는 미달로 보지 않
   try{ t.trust=50; const O=mk(); cwOrdDaily(); ok(O.st==='excused'&&t.trust===50,'excused, no trust loss: '+O.st+' '+t.trust); }finally{ extCapCheck=keep; }
   t.trust=50; const O2=mk(); cwOrdDaily(); ok(O2.st==='fail'&&t.trust===49,'a signable player still counts as a miss: '+O2.st);
 });
+T('[12-09 balance] 가을야구 누적 투구 부담은 첫 타석부터 반영된다',()=>{
+  fresh();
+  const p=depth(G.user).sp[0], day=G.day+7;
+  p.ld=[[day-2,80]];
+  const old=PSCY, calls=__rngCalls();
+  try {
+    PSCY=null;
+    const freshStart=gamePitchFatigue(p,0,day);
+    PSCY=new Map();
+    ok(gamePitchFatigue(p,0,day)>freshStart,'recent pitches affect early command');
+    const threshold=PW.ft0+p.r.sta*PW.fts;
+    ok(Math.abs(gamePitchFatigue(p,threshold+10,day)-(42/PW.ftd-PW.fm))<1e-9,'late fatigue counts prior work once');
+    PSCY=new Map();
+    ok(gamePitchFatigue(p,0,day+7)===freshStart,'rest clears carry by the next game');
+  } finally { PSCY=old; }
+  ok(__rngCalls()===calls,'fatigue consumes no RNG');
+});
+T('[12-09 balance] FA 입찰은 다음 시즌 확정 연봉과 우승 창을 본다',()=>{
+  fresh();
+  const t=G.teams.find(x=>x.id!==G.user);
+  const oldPay=capPay, oldNext=capPayNext, oldSeason=preSeason;
+  try {
+    capPay=()=>20000; capPayNext=()=>12000; preSeason=()=>true;
+    ok(faPlanningPay(t.id)===12000,'winter uses committed money');
+    preSeason=()=>false;
+    ok(faPlanningPay(t.id)===20000,'in season uses current payroll');
+  } finally {capPay=oldPay;capPayNext=oldNext;preSeason=oldSeason;}
+  const s=aiWinSeason(), calls=__rngCalls();
+  const c={rk:7.5,age:28,cash:2000,owner:'profit',tr:'miser'};
+  t.titleWin={s:s+1,n:2,e:s-1};
+  ok(aiWinEst(t,c).off>=3,'a fresh projection would delay the target');
+  ok(aiWinEval(t,c).s===s+1,'an approaching window survives a middling forecast');
+  ok(__rngCalls()===calls,'window review consumes no RNG');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
