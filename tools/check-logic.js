@@ -18353,6 +18353,42 @@ T("12-08o agency relationship is club-specific and legacy records stay readable"
   ok(sample.rel===80&&G.teams[1].agency.ns.rel===55,"only signing club gains relationship");
   ok(__rngState()===r,"no main RNG");
 });
+const MS1209=()=>{ fresh(); delete G.medSt; medInit(); const p=domestic(G.user).find(q=>!q.isP&&!q.foreign&&!(q.injOut>0)&&!q.prospect&&!q.hold); p.injHist=[]; delete p.reInj; delete p.rush; const snap=JSON.stringify(p); const reset=()=>{ for(const k of Object.keys(p))delete p[k]; Object.assign(p,JSON.parse(snap)); }; return {p,reset}; };
+const MS1209set=(tid,v)=>{ const X=G.medSt.t[tid]; for(const k of MEDKEYS){ for(const a in X[k].ab)X[k].ab[a]=v; } };
+T('[12-09 의무] 의무 파트는 세계 생성 뒤 해시로만 생기고(본 난수 없음, 멱등), 모든 구단 팀닥터·트레이너 자리를 채우며 기존 팀닥터 이름을 잇는다',()=>{ fresh(); delete G.medSt; ok(!medOn(),'의무 파트가 없는데 켜짐');
+  const before=injLenF(domestic(G.user)[0],'ham1',{day:G.day});
+  const r=__rngState(), c0=__rngCalls(); const n=medInit(); const a=JSON.stringify(G.medSt); const n2=medInit(); ok(__rngState()===r&&__rngCalls()===c0,'본 난수를 씀'); ok(n>0&&n2===0&&JSON.stringify(G.medSt)===a,'멱등이 아님 '+n+' '+n2);
+  for(const t of G.teams)for(const k of MEDKEYS){ const c=G.medSt.t[t.id][k]; ok(c&&c.yrs>=1&&c.yrs<=3&&c.sal>0&&c.age>=26&&MEDDOM[k].every(x=>c.ab[x]>=25&&c.ab[x]<=85),'자리 '+t.id+k); }
+  const s='doc'+G.user+':'+(team(G.user).code||G.user); ok(medSeat(G.user,'md').name===nameH(s),'팀닥터 이름이 이어지지 않음');
+  ok(G.medSt.mkt.filter(c=>c.role==='md').length>=5&&G.medSt.mkt.filter(c=>c.role==='at').length>=5,'후보가 모자람');
+  delete G.medSt; ok(injLenF(domestic(G.user)[0],'ham1',{day:G.day})===before,'의무 파트 전 값이 바뀜'); ok(medRehabV(G.user)===coachRehabV(G.user)&&medPainAgg(G.user)===INJ_PAIN_AGG&&medRangeW(G.user)===1,'의무 파트 전 효과가 기존과 다름');
+  ok(/S&C/.test(CROLE.cn.l)&&/컨디셔닝/.test(CROLE.cn.l),'S&C 코치 이름'); });
+T('[12-09 의무] 좋은 팀닥터·트레이너는 부상 기간·재발 위험을 조금 줄이고(과하지 않게), 빈자리는 늘린다',()=>{ const {p,reset}=MS1209();
+  const avgD=v=>{ MS1209set(G.user,v); let t=0, e=0; for(let d=0;d<300;d++){ reset(); injure(p,G.day+d,{tag:'msT',st:'x'}); const h=injEpisode(p); t+=h.days; if(h.early)e++; } return [t/300,e]; };
+  try{ const [bad,eb]=avgD(35), [mid]=avgD(55), [good,eg]=avgD(78); ok(good<mid&&mid<bad,'순서 '+[good,mid,bad].map(x=>x.toFixed(1))); ok(good>bad*.8&&good<bad*.98,'효과 크기 '+(good/bad).toFixed(3)); ok(eg>eb,'조기 발견 '+eg+' '+eb);
+    reset(); p.injHist=[{y:G.year,d:G.day-60,days:35,k:'ham2',bk:G.day-25,ret:G.day-25}]; MS1209set(G.user,35); const rb=injPartRisk(p,'햄스트링'); MS1209set(G.user,78); const rg=injPartRisk(p,'햄스트링');
+    ok(rg<rb&&(rg-1)>(rb-1)*.7,'재발 위험 '+rb.toFixed(3)+' '+rg.toFixed(3));
+    G.medSt.t[G.user].md=null; ok(medAb(G.user,'md','dx')===45&&medEarlyP(G.user)<.1,'빈자리'); }finally{ reset(); } });
+T('[12-09 의무] 결장 예상 범위는 의사가 좋을수록 좁고 언제나 실제 기간을 포함한다',()=>{ const num=s=>s.match(/[0-9]+/g).map(Number), unit=s=>/일$/.test(s)?1:/주$/.test(s)?7:30;
+  for(const d of [1,3,6,10,13,14,20,35,69,70,100,200,239,240,400])for(const w of [.55,1,1.5]){ const s=injRangeTxt(d,w), [a,b]=num(s), u=unit(s); ok(a*u<=d&&b*u>=d-(u>1?u-1:0)&&a<b,'범위 '+d+' '+w+' '+s); }
+  const span=w=>{ const [a,b]=num(injRangeTxt(40,w)); return b-a; }; ok(span(.55)<=span(1)&&span(1)<=span(1.5)&&span(.55)<span(1.5),'폭'); });
+T('[12-09 의무] 진통제 투혼 악화 확률은 팀닥터 판단을 따르고 같은 부상의 주사위는 그대로다',()=>{ MS1209(); MS1209set(G.user,30); const hi=medPainAgg(G.user); MS1209set(G.user,80); const lo=medPainAgg(G.user); ok(hi>INJ_PAIN_AGG&&lo<INJ_PAIN_AGG&&lo>=.2&&hi<=.4,'악화 확률 '+hi+' '+lo); });
+T('[12-09 의무] [AI] AI 구단은 빈자리를 그날 채우고, 부상이 쌓이면 더 나은 사람으로 바꾸며, 본 난수를 쓰지 않는다',()=>{ MS1209(); const t=G.teams.find(x=>x.id!==G.user), X=G.medSt.t[t.id];
+  const old=X.md; X.md=null; G.medSt.mkt.push(old); const r=__rngState(), c0=__rngCalls(); medAiTeam(t.id,false); ok(X.md&&X.at,'빈자리 안 채움'); ok(__rngState()===r&&__rngCalls()===c0,'본 난수');
+  for(const k in X.md.ab)X.md.ab[k]=38; X.md.sgY=G.year-1; delete X.md.upY; const star=mkMed('md','test-star',{boost:14}); star.sal=60; G.medSt.mkt.push(star); medAiTeam(t.id,true); ok(X.md===star,'더 나은 후보로 바꾸지 않음'); ok(X.md.hist.some(h=>h.a==='영입'),'경력 기록');
+  G.medSt.mkt=[]; X.at=null; medAiTeam(t.id,false); ok(!!X.at,'후보가 없어도 빈자리로 둠'); });
+T('[12-09 의무] 우리 구단: 영입·연장·해임과 정산, 같은 사람·같은 능력이면 우리와 AI 효과가 같다',()=>{ MS1209(); const c=G.medSt.mkt.find(x=>x.role==='at'), old=medSeat(G.user,'at');
+  ok(medHire(c.id,2)===''&&medSeat(G.user,'at')===c&&c.yrs===2&&G.medSt.mkt.includes(old),'영입'); ok(medHire('없음',2)!=='','없는 후보'); c.yrs=1; ok(medExtend('at')===''&&c.yrs===3,'연장'); ok(medFire('at')===''&&!medSeat(G.user,'at')&&G.medSt.mkt.includes(c),'해임');
+  ok(medSal(G.user)===medSeat(G.user,'md').sal,'연봉 합계');
+  const ai=G.teams.find(x=>x.id!==G.user).id, X=G.medSt.t; X[G.user]={md:JSON.parse(JSON.stringify(X[ai].md)),at:JSON.parse(JSON.stringify(X[ai].at))}; const ab=(tid,k,a)=>medAb(tid,k,a);
+  ok(['md:dx','md:trt','at:trt','at:rehab'].every(s=>{ const [k,a]=s.split(':'); return ab(G.user,k,a)===ab(ai,k,a); }),'같은 사람인데 값이 다름'); ok(medRangeW(G.user)===medRangeW(ai),'진단 폭');
+  ok(aiOpsCost(team(ai)).some(x=>/의무/.test(x[0])&&x[1]===medSal(ai)),'AI 의무 스태프 연봉 비용'); });
+T('[12-09 의무] 은퇴 선수는 트레이너 후보가 되고, 트레이너로 일하면 다른 자리 후보에서 빠진다',()=>{ MS1209(); obInit(); const ob=(G.ob||[]).find(o=>o.age<=58&&o.age>=30&&obWhere(o).k==='free'); if(!ob){ ok(true,'OB 없음'); return; }
+  G.ob=G.ob.filter(o=>o===ob||obWhere(o).k!=='free'); const c=medObCand('ob-test'); ok(c&&c.ob===ob.id&&c.role==='at'&&c.name===ob.name,'은퇴 선수 후보');
+  G.medSt.mkt.push(c); ok(medHire(c.id,2)==='','영입'); ok(obWhere(ob).k==='med','재직 표시'); ok(!obCands('coach',true).some(o=>o.id===ob.id),'코치 후보에 남음'); });
+T('[12-09 의무] 매일 처리: 11월 계약 만료·1월 나이·매달 후보 교체, 본 난수를 쓰지 않는다',()=>{ MS1209(); const r=__rngState(), c0=__rngCalls(); const S=G.medSt;
+  const me=medSeat(G.user,'md'); me.yrs=1; S.ctY=G.year-1; const d0=G.day; G.day=KD(11,1); medDaily(); ok(!medSeat(G.user,'md')&&S.mkt.includes(me),'우리 계약 만료'); ok(G.teams.every(t=>t.id===G.user||(S.t[t.id].md&&S.t[t.id].at)),'AI 빈자리');
+  const m0=S.mon; G.day=KD(12,1); medDaily(); ok(S.mon!==m0,'월간 후보'); ok(__rngState()===r&&__rngCalls()===c0,'본 난수'); G.day=d0; });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
