@@ -18,7 +18,7 @@ function staffView(){
     fac:facView,
     lead:()=>chemCard(G.user)+leadCard()+fineCard(),
     mil:milView,
-    med:()=>fmOn()?medFM():csec('부상 방지·병원',medOvStrip(2)+medArtSummary()+medBody(),`<span class="small muted">${PREV[G.med.prev].l} · ${esc(HOSP[G.med.hosp].name)}</span>`)}; const h=mergedBody('staff',s,H0);
+    med:()=>fmOn()?medFM():(typeof injMedTable==='function'?injMedTable(G.user):'')+csec('부상 방지·병원',medOvStrip(2)+medArtSummary()+(()=>{ try{ return '<div class="md-map"><div class="eyebrow">부상 부위 · 재활·만성·최근 1년</div>'+injSquadMap(G.user)+'</div>'; }catch(e){ console.error(e); return ''; } })()+medBody(),`<span class="small muted">${PREV[G.med.prev].l} · ${esc(HOSP[G.med.hosp].name)}</span>`)}; const h=mergedBody('staff',s,H0);
   return subTabs('staff')+h;
 }
 /* ---------- 코치진 ---------- */

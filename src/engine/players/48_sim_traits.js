@@ -84,7 +84,7 @@ function futEligibleDay(p,t,d){if(!p||p.team!==t||p.prospect||p.joinY>G.year||!h
 function futBat(p,t,pos,games){ games=games||3; if(futUpToday(p))return;const days=Array.from({length:games},(_,i)=>G.day-games+1+i).filter(d=>futEligibleDay(p,t,d));if(!days.length)return;games=days.length;const pa=games>=3?ri(9,14):games===2?ri(6,10):ri(3,6);
   const o=simBat(p,pa,7+futBoost(p)); const h=lineFor(p,G.year,t,'퓨처스'); addTo(h,Object.assign({g:games},o)); futUse(p,pos||null,games,{mil:milServing(p)&&milPeriod(p).unit==='상무',days}); /* 지명타자 출장도 포지션별로 센다(검수 11-06) */ { const u=p.fuse; const top=Object.entries(u.pos).sort((a,b)=>b[1]-a[1])[0]; h.pos=top?top[0]:(pos||p.pos); }
   if(p.injFx)injRecover(p,pa);
-  if(R()<1-Math.pow(1-p.inj*.026*injMult(p),games))injure(p,G.day,{farm:1,hbp:o.hbp||0}); }
+  if(injHit(p,G.day,1-Math.pow(1-p.inj*.026*injMult(p),games),'futS','fbat'))injure(p,G.day,{farm:1,hbp:o.hbp||0,tag:'futS',st:'fbat'}); }
 function futPit(p,t){ const sp=isSPr(p);
   const had=d=>(p.ld||[]).some(x=>x[0]===d); /* 그날 이미(1군 등) 던졌으면 퓨처스 등판을 겹쳐 넣지 않는다(검수 11-07) */
   const days=sp?[G.day]:(p.downDay!=null&&p.downDay>G.day-2)?[G.day]:[G.day-2,G.day]; /* 이틀 전에 아직 1군이었으면 그날 퓨처스 등판은 넣지 않는다 */
@@ -92,9 +92,9 @@ function futPit(p,t){ const sp=isSPr(p);
   let outs=sp?ri(12,18):ri(4,8); if(!sp)outs=Math.max(1,Math.round(outs*D.length/2)); let o=simPit(p,outs,7+futBoost(p)); o.g=sp?1:D.length; o.gs=sp?1:0;
   /* 투구 수 = 상대 타자 수 × 타석당 3.9구(KBO 평균 수준). 예전 식(아웃당 5.4구 + 출루당 4구)은 출루를 두 번 세어 퓨처스 선발이 130~200구를 던진 것으로 잡혔다 */
   const pc=Math.min(sp?110:45,Math.round((outs+(o.h||0)+(o.bb||0)+(o.hbp||0))*3.9));
-  if(sp){ injRecover(p,outs); addTo(lineFor(p,G.year,t,'퓨처스'),o); const cd=pitchApp(p,G.day,pc,true); p.fat=clamp((p.fat||0)+pitFatGain(p,pc,true),0,100); if(R()<p.inj*.075*pc/95*injMult(p)*loadMult(p,cd,G.day)/LOAD_NORM)injure(p,G.day,{sp:true,pc,farm:1}); return; }
+  if(sp){ injRecover(p,outs); addTo(lineFor(p,G.year,t,'퓨처스'),o); const cd=pitchApp(p,G.day,pc,true); p.fat=clamp((p.fat||0)+pitFatGain(p,pc,true),0,100); if(injHit(p,G.day,p.inj*.075*pc/95*injMult(p)*loadMult(p,cd,G.day)/LOAD_NORM,'futS','fsp'))injure(p,G.day,{sp:true,pc,farm:1,tag:'futS',st:'fsp'}); return; }
   const parts=D.length===2?[[D[0],Math.round(pc/2)],[D[1],pc-Math.round(pc/2)]]:[[D[0],pc]];
-  let k=0; for(const [d,q] of parts){ k++; injRecover(p,parts.length===2?(k===1?Math.round(outs/2):outs-Math.round(outs/2)):outs); /* 재활 진척은 실제로 던진 경기만(검수 11-09) */ const cd=pitchApp(p,d,q,false); p.fat=clamp((p.fat||0)+pitFatGain(p,q,false)*(d===G.day?1:.5),0,100); /* 이틀 전 등판 피로도 절반 남는다(검수 11-07) */ if(!(p.injOut>0)&&R()<p.inj*.026*q/17*injMult(p)*loadMult(p,cd,d)/LOAD_NORM){ injure(p,d,{pc:q,farm:1}); break; } }
+  let k=0; for(const [d,q] of parts){ k++; injRecover(p,parts.length===2?(k===1?Math.round(outs/2):outs-Math.round(outs/2)):outs); /* 재활 진척은 실제로 던진 경기만(검수 11-09) */ const cd=pitchApp(p,d,q,false); p.fat=clamp((p.fat||0)+pitFatGain(p,q,false)*(d===G.day?1:.5),0,100); /* 이틀 전 등판 피로도 절반 남는다(검수 11-07) */ if(!(p.injOut>0)&&injHit(p,d,p.inj*.026*q/17*injMult(p)*loadMult(p,cd,d)/LOAD_NORM,'futS','frp')){ injure(p,d,{pc:q,farm:1,tag:'futS',st:'frp'}); break; } }
   if(k<parts.length){ o=simPit(p,Math.max(1,Math.round(outs*k/parts.length)),7+futBoost(p)); o.g=k; o.gs=0; } /* 첫 등판에 다치면 그 한 경기만 기록(검수 11-08) */ addTo(lineFor(p,G.year,t,'퓨처스'),o); }
 const arsenal_=arsenal;
 
