@@ -54,7 +54,7 @@ function gmGameMatches(p,d,h,a,i=1){ if(p.gk)return p.gk.d===+d&&p.gk.h===h&&p.g
   if(p.op==null&&p.a==null){ const L=gmGameRows(d).filter(m=>p.k==='attend'?m.h===G.user||m.a===G.user:m.h===h); if(L.length!==1||L[0].h!==h||L[0].a!==a)return false; }
   const rows=gmGameRows(d).filter(m=>m.h===h&&m.a===a); return rows.length<=1&&i===1; }
 /* 독립 구단에도 개인 구단주는 있다. 모기업 유무 대신 실제 동행 인물을 확인한다. */
-function gmCompanion(x,tid=G.user){return ['owner','ceo'].includes(x)?bossOf(tid)[x==='ceo'?'ceo':'own']||null:null;}
+function gmCompanion(x,tid=G.user){if(!['owner','ceo'].includes(x))return null;const p=bossOf(tid)[x==='ceo'?'ceo':'own']||null;return p&&p.self?null:p;} /* 단장이 사장을 겸하면(cafe 12-09) 사장 동행은 없다 */
 function gmPlanLeave(tid){const text='소속 구단을 떠나 직관 일정을 종료했습니다.';const mids=new Set(Object.values(G.gmPlan||{}).filter(p=>p.tid==null||p.tid===tid).map(p=>p.mid).filter(Boolean));for(const m of G.mail||[])if(mids.has(m.id)||m.ctx?.tid===tid&&(m.acts||[]).some(a=>a.a==='watchPlan')){m.ctx={...m.ctx,tid};m.read=true;m.imp=false;m.closed={label:'기한 종료',text,expired:true};if(!(m.body||'').includes('[종료] '+text))m.body=(m.body||'')+'\n\n[종료] '+text;m.acts=[];mids.add(m.id);}G.stops=(G.stops||[]).filter(m=>!mids.has(m.id));}
 /* 그날 우리 경기 상대(엔진이 치를 순서: 미룬 경기·정규 편성·포스트시즌 차전) */
 function gmOpsOn(d){ const L=dayGames(d).filter(m=>m.includes(G.user)).map(m=>m[0]===G.user?m[1]:m[0]); const q=psOursAt(d); if(q)L.push(q.op); return L; }
@@ -63,6 +63,7 @@ function gmPlanLive(d,q){ if(q.gk)return gmGameRows(d).some(m=>gmGameMatches(q,+
 function gmPlanSet(d,k,x){ if(d<=G.day)return '지난 날짜입니다.'; const P=gmPlans(); const drop=()=>{ const o=P[d]; if(o&&o.mid){ G.mail=G.mail.filter(m=>m.id!==o.mid); G.stops=(G.stops||[]).filter(m=>m.id!==o.mid); } }; /* 정지 목록의 알림도 함께(검수 11-09zzc #25) */ /* 같은 날 일정을 바꾸거나 지우면 옛 '내일 직관' 알림은 지운다. 변경이 거절되면 그대로 둔다(검수 11-06) */ if(!k){ drop(); delete P[d]; return '일정을 지웠습니다.'; }
   const ops=gmOpsOn(d);
   if(k==='attend'&&!ops.length)return '그날은 우리 경기가 없습니다.';
+  if(k==='attend'&&x==='ceo'&&typeof legCeoSelf==='function'&&legCeoSelf(G.user))return '단장님이 대표이사(사장)를 겸하고 있어 사장 동행은 없습니다.';
   if(k==='attend'&&['owner','ceo'].includes(x)&&!gmCompanion(x))return '현재 동행할 '+(x==='owner'?'구단주':'사장')+'가 없습니다.';
   if(k==='attend'&&['owner','ceo'].includes(x)&&typeof cwAttDecline==='function'){ const no=cwAttDecline(x,d); if(no)return no; } /* owner 12-03: attendance trait */
   if(k==='scout'&&!gmTourn(d))return '그날은 고교 대회가 없습니다.';

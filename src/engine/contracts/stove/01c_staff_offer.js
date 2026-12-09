@@ -49,7 +49,7 @@ function stfRel(p){ try{ const k=relGmKey(p.team); return k?relVal(k,'pl:'+p.id)
 function stfOfP(p,k){ p=stfView(p); const P=p.pers, ten=stfTen(p), played=retPlayedY(p), o=ovr(p);
   const fit=k==='coach'?(P.pro-10)*.01+(!p.isP&&p.pos==='C'?.03:0):k==='scout'?(10-P.amb)*.008:(P.amb-11)*.01;
   return clamp(retSugP(p)+.1+Math.min(.15,ten*.015)+stfRel(p)/400+(played?0:.08)-(played&&o>=58?.12:0)+fit,.05,.92); }
-function stfOfWhy(p){ const w=retSugWhy(p); if(w)return w.replace('은퇴를 권할','스태프 자리를 제안할').replace('은퇴를 권했습니다','은퇴나 스태프 자리를 이야기했습니다'); return ''; }
+function stfOfWhy(p){ if(p&&p.foreign)return '국내 선수에게 스태프 자리를 제안할 수 있습니다.'; const w=retSugWhy(p); if(w)return w.replace('은퇴를 권할','스태프 자리를 제안할').replace('은퇴를 권했습니다','은퇴나 스태프 자리를 이야기했습니다'); return ''; }
 /* our offer */
 function stfOffer(id,k,role){ const p=G.players[id], why=stfOfWhy(p); if(why)return {ok:false,msg:why};
   const O=stfOptions(p).find(o=>o.k===k&&(k!=='coach'||o.role===role)); if(!O)return {ok:false,msg:'제안할 수 없는 자리입니다.'};

@@ -56,7 +56,7 @@ function pressRank(cls){ const raw=cls.map(id=>G.players[id]).filter(p=>p&&p.am)
 /* 예전 저장(amV<2): 아직 지명되지 않은 올해 후보만 새 식으로 아마 기록을 다시 만든다. 이미 지명된 선수의 기록(역사)은 그대로 두고 표준점수만 붙인다.
    드래프트가 진행 중이면 이미 본 기록을 바꾸지 않고 표준점수만 붙인다 */
 function amMigrate(){ if(!G||G.amV>=2)return; G.amV=2; const cls=(G.draftClass||[]).filter(id=>G.players[id]); if(!cls.length)return; const L=cls.map(id=>G.players[id]);
-  const live=G.draft&&!G.draft.done&&G.draft.y===G.year, todo=L.filter(p=>p.prospect&&!p.draft&&p.team==null&&!p.ovsRet&&!p.amV);
+  const live=G.draft&&!G.draft.done&&G.draft.y===G.year, todo=L.filter(p=>p.prospect&&!p.draft&&p.team==null&&!p.ovsRet&&!p.ndraft&&!p.amV);
   if(!live&&todo.length){ const ref=amRef(L); for(const p of todo){ const lvl=p.amLv??(p.amLevel==='약팀 상대 비중이 큼'?19:p.amLevel==='강팀 상대 비중이 큼'?15:17); amHistory(p,lvl,ref); } pressRank(cls); }
   amZSet(L.filter(p=>p.prospect||p.amV)); }
 const AM_INJ_B=['손목 골절 이력','햄스트링 부상 반복','허리 디스크 치료 이력','무릎 연골 수술 이력'];
@@ -113,6 +113,26 @@ function hsLift(L){ if(WORLD_BUILD)return 0; let n=0; for(const p of L||[]){ if(
 /* College pool ceiling (cafe 12-03): the best amateurs sign out of high school, so a college class is thinner at the top. College entries generated after the
    start world take COL_POT_D off the drawn ceiling (same draw, no extra RNG); entries already in school keep theirs */
 const COL_POT_D=3;
+const NDRAFT={
+  independent:['독립리그','독립리그에서 뛰다 프로 지명에 도전했다.'],
+  walkon:['비선수 출신','학교 야구부 경력 없이 생활야구에서 기량을 쌓았다.'],
+  returnee:['해외 유턴','해외 클럽에서 야구를 하다 귀국해 신인 지명에 지원했다.']
+};
+function nonSchoolDraft(y){
+  if(WORLD_BUILD)return [];
+  const r=withRng(rngHash('ndraftCount',y),R), count=r<.35?0:r<.76?1:r<.96?2:3;
+  const existing=Object.values(G.players).filter(p=>p.ndraft?.y===y);
+  return Array.from({length:count},(_,i)=>existing.find(p=>p.ndraft.i===i)||withRng(rngHash('ndraft',y,i),()=>{
+    const kind=pick(Object.keys(NDRAFT)), late=R()<.08;
+    const base=ri(22,35);
+    const p=newPlayer({age:ri(19,23),base,pot:late?ri(57,67):base+ri(5,14)});
+    p.prospect=true;
+    p.ndraft={y,i,kind};
+    if(late)p.dt='late';
+    potShape(p);
+    return p;
+  })).filter(p=>p.prospect&&!p.retired&&p.team==null);
+}
 function makeDraftClass(){
   const cls=[]; const lvAdj=draftLevelAdj();
   /* 고1·대1부터 실제 경기를 치러 온 졸업 학년(13_amateur_league). 아마 리그를 끈 저장·실패할 때만 예전처럼 새로 만든다 */
@@ -153,6 +173,7 @@ function makeDraftClass(){
   amClass(cls); /* 해외 복귀자는 출국 전 아마 기록이 없을 때만 새로 만든다(검수 11-09ze) */
   pressRank(cls);
   try{ twGenClass(cls); }catch(e){ console.error(e); } /* 투타겸업 아마추어(47_two_way): 시작 뒤 드래프트 클래스만, 선수별 시드 난수 */
+  for(const p of nonSchoolDraft(G.year))cls.push(p.id);
   G.draftClass=cls;
 }
 /* 예전 저장: 낱말처럼 읽히는 이름(예: 탁지기)을 새 이름으로 바꾼다. 같은 사람은 어디서나 같은 새 이름, 소식 글의 이름도 함께 바꾼다. 단장 본인 이름은 그대로 */
@@ -169,7 +190,7 @@ function playerLoadValue(p,k,f){return withRng(rngHash('playerLoad',G.startY??G.
 function playerLoadDefaults(p){if(!p.dt)p.dt=playerLoadValue(p,'dt',()=>rollDT());if(!p.isP&&p.r.vit==null)p.r.vit=playerLoadValue(p,'vit',()=>Math.round(clamp(N(55-((p.inj??.14)-.14)*90,8),25,80)));if(p.fat==null)p.fat=0;if(p.foreign){if(!p.orig)p.orig=origOf(p);if(p.adapt==null)p.adapt=playerLoadValue(p,'adapt',()=>Math.round(clamp(N(50,13),20,80)));}}
 /* 캠프를 다시 여는 것이 아니라 그해 누락된 컨디션만 채운다. 이미 쌓인 피로·소모·경기 기록은 손대지 않는다. */
 function formLoadFix(){for(const p of Object.values(G.players)){if(p.team==null)continue;const old=p.sf;if(old&&(old.y==null||old.y===G.year)){if(old.y==null)old.y=G.year;if(old.v!=null&&old.lk!=null&&old.m!=null)continue;}const sf=playerLoadValue(p,'form:'+G.year,()=>{const sd=p.foreign?3:p.age>=33?2.4:2,x=R(),v=x<.09?N(-4.2,1.1):x<.15?N(3.4,1):N(0,sd);return {y:G.year,v:clamp(v*FORM_K,-6.5,6),m:0,lk:clamp(N(0,.012)*FORM_K,-.03,.03)};});if(old&&old.y===G.year){for(const k of ['v','m','lk'])if(old[k]==null)old[k]=sf[k];}else p.sf=sf;}G.formY=G.year;}
-function migrateDraft(){ worldReset(); try{ clubLoreMigrate(); }catch(e){} try{ amGrowMigrate(); }catch(e){} /* 12-08: expansion clubs from older saves get their school-program plan (hash only, idempotent) */ /* lore v2 numbers (22c), before anything calls jno() */ try{ psCatchUp(G.day+1); }catch(e){} /* 불러온 저장의 지난 포스트시즌 차전은 다음 진행일로(검수 11-09zo) */ try{ syncMinSal(); }catch(e){} /* 불러온 해의 최저 연봉(검수 11-06: 2027년 세이브를 열자마자 2026년 기준으로 계약됨) */ /* 불러오기·가져오기 뒤 항상 부르는 자리 */
+function migrateDraft(){ worldReset(); try{ clubLoreMigrate(); }catch(e){} try{ amGrowMigrate(); }catch(e){} try{ if(G&&G.gmLeg&&G.gmLeg.pres&&typeof legPresSync==='function')legPresSync(true); }catch(e){} /* cafe 12-09: 사장 겸임을 수락한 옛 저장은 한 번 실제 취임으로(멱등, 난수 없음) */ /* 12-08: expansion clubs from older saves get their school-program plan (hash only, idempotent) */ /* lore v2 numbers (22c), before anything calls jno() */ try{ psCatchUp(G.day+1); }catch(e){} /* 불러온 저장의 지난 포스트시즌 차전은 다음 진행일로(검수 11-09zo) */ try{ syncMinSal(); }catch(e){} /* 불러온 해의 최저 연봉(검수 11-06: 2027년 세이브를 열자마자 2026년 기준으로 계약됨) */ /* 불러오기·가져오기 뒤 항상 부르는 자리 */
 
   if(!G)return;
   /* Fill legacy rosters before the load passes initialize player fields. */
@@ -189,7 +210,7 @@ function migrateDraft(){ worldReset(); try{ clubLoreMigrate(); }catch(e){} try{ 
   prInit(); if(!G.goals&&period()==='season')setGoals();
   if((period()==='season'||period()==='post')&&G.entryY!==G.year){ G.entryY=G.year; for(const t of G.teams)setEntry(t.id); }
   if(!G.intl)G.intl={us:1,la:0,jp:0,tw:0,au:0}; if(!G.data)G.data={lv:1}; if(G.spend&&G.spend.intl==null)G.spend.intl=0; if(!G.fac)G.fac={lv:2,build:null}; try{ facInit(); }catch(e){} if(G.spend.fac==null)G.spend.fac=0;
-  for(const t of G.teams)if(t.fac==null)t.fac=withRng(rngHash('legacyTeamFac',t.id),()=>ri(2,4)); /* review C1205-05: no shared RNG on load */ try{ aiFacAll(); }catch(e){} try{ facOverdueFix(); }catch(e){} try{ facStateMigrate(); }catch(e){} try{ extStaleFix(); }catch(e){} try{ faAskMigrate(); }catch(e){} try{ faRzMigrate(); }catch(e){} try{ ovsPostFix(); }catch(e){} try{ ovsRetSvFix(); }catch(e){} /* review C1205-03: post-return service baseline */ try{ ovsRetAskFix(); }catch(e){} try{ for(const e of G.evs||[])if(e.k==="ovsback"&&!e.done&&e.data&&G.players[e.data.pid])ovsRetDoor(G.players[e.data.pid]); }catch(e){} /* 복귀 결정 소식에 협상 테이블 문(11-30, 난수 없음·반복 안전) */ /* 카페 11-21: 미계약 해외 복귀 요구 재산정(난수 없음) */ try{ ntLoadFix(); }catch(e){} /* 검수 11-17: WBC 해외파 포지션·모습, 상무 안내 표시 */ /* 카페 11-17: 포스팅 복귀 선수의 FA 연차·계약 수리 */try{ fanOpsFix(); }catch(e){} try{ expKitMigrate(); }catch(e){} try{ faceTMigrate(); }catch(e){} try{ popInit(); }catch(e){} /* city population & market model (88c): fixed starting data, RNG-free, idempotent */ /* 신생 구단 키트 색·실사 얼굴 시트(카페 11-19) */ /* 팬 운영 구단 상태·응원단 단원 사진 키(검수 11-17) */ /* 카페 11-17: 포스팅 복귀 선수의 FA 연차·계약 수리 */try{ sponMigrate(); }catch(e){} /* 스폰서 옛 저장 수리(검수 11-17 #284·#287) */ try{ expMigrate(); }catch(e){ console.error(e); } /* 창단 단계·모기업·남은 제의(검수 11-17 #158·159·164) */ /* 카페 11-17: 포스팅 복귀 선수의 FA 연차·계약 수리 */
+  for(const t of G.teams)if(t.fac==null)t.fac=withRng(rngHash('legacyTeamFac',t.id),()=>ri(2,4)); /* review C1205-05: no shared RNG on load */ try{ aiFacAll(); }catch(e){} try{ facOverdueFix(); }catch(e){} try{ facStateMigrate(); }catch(e){} try{ extStaleFix(); }catch(e){} try{ faAskMigrate(); }catch(e){} try{ vetAskLoadFix(); }catch(e){} try{ faRzMigrate(); }catch(e){} try{ ovsPostFix(); }catch(e){} try{ ovsRetSvFix(); }catch(e){} /* review C1205-03: post-return service baseline */ try{ ovsRetAskFix(); }catch(e){} try{ for(const e of G.evs||[])if(e.k==="ovsback"&&!e.done&&e.data&&G.players[e.data.pid])ovsRetDoor(G.players[e.data.pid]); }catch(e){} /* 복귀 결정 소식에 협상 테이블 문(11-30, 난수 없음·반복 안전) */ /* 카페 11-21: 미계약 해외 복귀 요구 재산정(난수 없음) */ try{ ntLoadFix(); }catch(e){} /* 검수 11-17: WBC 해외파 포지션·모습, 상무 안내 표시 */ /* 카페 11-17: 포스팅 복귀 선수의 FA 연차·계약 수리 */try{ fanOpsFix(); }catch(e){} try{ expKitMigrate(); }catch(e){} try{ faceTMigrate(); }catch(e){} try{ popInit(); }catch(e){} /* city population & market model (88c): fixed starting data, RNG-free, idempotent */ /* 신생 구단 키트 색·실사 얼굴 시트(카페 11-19) */ /* 팬 운영 구단 상태·응원단 단원 사진 키(검수 11-17) */ /* 카페 11-17: 포스팅 복귀 선수의 FA 연차·계약 수리 */try{ sponMigrate(); }catch(e){} /* 스폰서 옛 저장 수리(검수 11-17 #284·#287) */ try{ expMigrate(); }catch(e){ console.error(e); } /* 창단 단계·모기업·남은 제의(검수 11-17 #158·159·164) */ /* 카페 11-17: 포스팅 복귀 선수의 FA 연차·계약 수리 */
   for(const p of Object.values(G.players))playerLoadDefaults(p);
   if(G.formY!==G.year&&G.day>=G.cal.camp)formLoadFix();
   /* 외국인 후보 채우기는 다음 날짜 진행(07_daily)에 맡긴다: 같은 저장을 두 번 열면 후보가 달라졌다(검수 11-09zr #13) */

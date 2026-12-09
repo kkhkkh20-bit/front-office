@@ -7,7 +7,7 @@ function relPeople(){
   prInit(); const t=team(G.user); const B=bossOf(G.user); const m=G.mgr[G.user]; const C=G.coach?coachesOf(G.user):{};
   const top=[
     {k:'own',name:B.own.name,role:'구단주 · 모기업 회장',av:{persona:'own',pid:B.own.id,team:G.user,age:B.own.age,expr:relEx(t.trust),name:B.own.name},rel:t.trust,rl:'신뢰',lab:t.trust>=60?'두터운 신임':t.trust>=40?'지켜보는 중':t.trust>=25?'불신':'경질 검토',sub:`${OWNER[t.owner].label} · 친밀도 ${cwRapLbl(cwRap('own'))}`},
-    {k:'ceo',name:B.ceo.name,role:'대표이사 사장',av:{persona:'staff',pid:B.ceo.id,team:G.user,age:B.ceo.age,name:B.ceo.name},rel:null,lab:'예산 창구',sub:`예산 여유 ${money(budget().roomGoal)} · 친밀도 ${cwRapLbl(cwRap('ceo'))}`}];
+    B.ceo.self?{k:'ceo',name:B.ceo.name,role:'대표이사 사장 (겸 단장)',av:Object.assign(meAv(),{team:G.user}),rel:null,lab:'단장 겸임',sub:`예산 여유 ${money(budget().roomGoal)} · 단장이 사장을 겸함`}:{k:'ceo',name:B.ceo.name,role:'대표이사 사장',av:{persona:'staff',pid:B.ceo.id,team:G.user,age:B.ceo.age,name:B.ceo.name},rel:null,lab:'예산 창구',sub:`예산 여유 ${money(budget().roomGoal)} · 친밀도 ${cwRapLbl(cwRap('ceo'))}`}];
   const field=[];
   if(m)field.push({k:'mgr',name:m.name,role:m.interim?'감독대행':'1군 감독',av:{persona:'mgr',pid:m.id,team:G.user,age:m.age,expr:relEx(m.rel),name:m.name},rel:m.rel,rl:'관계',lab:relLabel(m.rel),sub:m.fame>=70?'스타 감독':m.ego>=70?'고집 센 편':'무난한 성격'});
   for(const r of CKEYS){ const c=C[r]; if(!c)continue; const clan=m&&c.clan===m.id;
@@ -120,7 +120,8 @@ function personSheet(k){ if(String(k).startsWith('ovp:'))return ovPlayerSheet(St
     info=`<p>${esc(B.ceo.car)}. 구단주의 뜻을 단장에게 전하고, 연봉·운영비 집행을 맡습니다.</p><p class="small">올해 예산 여유 <b>${money(b.roomGoal)}</b> · 지원 한도 ${money(supportCap(t))}</p>`;
     moves=['홈경기를 함께 보면 친밀도가 오르며, 승리하면 더 오릅니다. 두 달 넘게 함께 보지 않으면 조금씩 낮아집니다','친밀도가 높을수록 운영비·시설 투자 요청이 잘 통합니다. 구단주 쪽이 더 크게 작용합니다','지원 한도 자체는 구단주 신뢰를 따릅니다'];
     fx=['예산을 넘겨 쓰면 구단주 재정 평가가 나빠집니다'];
-    acts=[btn('재정','go','club:fin',1),btn('구단주·목표','go','club:owner')]; }
+    acts=[btn('재정','go','club:fin',1),btn('구단주·목표','go','club:owner')];
+    if(B.ceo.self){ const P=G.gmLeg&&G.gmLeg.pres; info=`<p>${esc(B.ceo.name)} 단장이 ${P&&P.took!=null?P.took+'년부터 ':''}대표이사(사장)를 겸하고 있습니다${P&&P.prevCeo?` (전임 ${esc(P.prevCeo.name)} 사장 퇴임)`:''}. 구단주에게 직접 보고하고 연봉·운영비 집행도 함께 맡습니다.</p><p class="small">올해 예산 여유 <b>${money(b.roomGoal)}</b> · 지원 한도 ${money(supportCap(t))}</p>`; moves=['사장 지시·동석 초대·사장 친밀도는 없습니다','지원 한도는 구단주 신뢰를 따릅니다','구단을 떠나면 그 구단에 새 사장이 옵니다']; } }
   else if(k==='mgr'){ const m=G.mgr[G.user]; const C=coachesOf(G.user); const clan=CKEYS.filter(r=>C[r]&&C[r].clan===m.id).map(r=>C[r].name);
     info=`<p class="small">${esc(m.career||'')} · ${m.age}세 · 계약 ${m.yrs}년 남음 · 연봉 ${money(m.sal)}</p><p class="small muted">${m.ego>=70?'고집이 셉니다':m.ego<=35?'유연한 편입니다':'고집은 보통입니다'} · ${m.fame>=70?'스타 감독':m.fame<=35?'인지도 낮음':'인지도 보통'} · ${m.small>=62?'작전 야구':m.small<=38?'선 굵은 야구':'작전 보통'} · ${mgrYouthWord(m.youth)}</p>${clan.length?`<p class="small">사단: ${clan.map(esc).join(', ')}</p>`:''}`;
     moves=['트레이드: 포지션별 전력이 좋아지면 오르고, 약해지거나 주전·유망주(육성형 감독)를 내주면 내려갑니다','결정 이벤트: 연패 때 감독을 믿어 주면 오르고, 출전을 약속하는 등 감독 권한에 끼어들면 내려갑니다','보강 약속: 지키면 크게 오르고, 어기면 크게 내려갑니다','운영 기조 지시: 감독이 받아들이면 조금 오르고, 거부하면 크게 내려갑니다'];

@@ -16,10 +16,13 @@ function retO(p,o){ o=o??ovr(p); if((typeof WORLD_BUILD!=='undefined'&&WORLD_BUI
 const RET_ARCH=[['iron',.12],['ren',.12],['walk',.08]], RET_ARCH_L={iron:'철인형',ren:'회춘형',walk:'박수 칠 때 떠나는 형'};
 const RET_IRON_B=3, RET_MILE_B=3, RET_MILE_AGE=43, RET_NO_NEAR=10;
 const retNewOn=()=>!(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD>0);
-function retArchAny(p){ if(!p||p.id==null)return ''; const x=seededRand('retArch:'+p.id)(); let a=0; for(const [k,w] of RET_ARCH){ a+=w; if(x<a)return k; } return ''; } /* owner 12-03: the career-shape draw ignores nationality; only retirement uses (iron/walk) skip imports */
-function retArch(p){ if(!p||p.foreign||p.id==null)return ''; return retArchAny(p); }
+const RET_FOREIGN_AGE=33, RET_FOREIGN_YEARS=5;
+const retForeignAge=p=>p.age>=40||(p.age>=37&&ovr(p)<52);
+function retForeignOK(p){ return !!(p&&p.foreign&&p.team!=null&&p.age>=RET_FOREIGN_AGE&&retNewOn()&&retNoStats(p,p.team).ys>=RET_FOREIGN_YEARS); }
+function retArchAny(p){ if(!p||p.id==null)return ''; const x=seededRand('retArch:'+p.id)(); let a=0; for(const [k,w] of RET_ARCH){ a+=w; if(x<a)return k; } return ''; } /* owner 12-03: the career-shape draw ignores nationality; retirement archetypes require eligibility */
+function retArch(p){ if(!p||(p.foreign&&!retForeignOK(p))||p.id==null)return ''; return retArchAny(p); }
 function retPlayedY(p){ if(!p.hist)return false; const f=y=>{ const a=seasonTotal(p,y,'1군')||{}; return p.isP?(a.outs||0)>=90:(a.pa||0)>=100; }; return f(G.year)||f(G.year-1); } /* this season, or last season before this one has games (Feb 1 notice, new-year free agents) */
-function retMileNear(p){ if(!p||p.foreign||!p.hist)return null; let c; try{ c=careerOf(p); }catch(e){ return null; }
+function retMileNear(p){ if(!p||(p.foreign&&!retForeignOK(p))||!p.hist)return null; let c; try{ c=careerOf(p); }catch(e){ return null; }
   for(const [k,l,goals,near,isP] of MILE_W){ if(!!p.isP!==isP)continue; const v=c[k]||0, g=goals.find(x=>x>v); if(v>0&&g!=null&&g-v<=near)return {k,t:`통산 ${g}${l}`,left:g-v}; }
   if(p.team!=null){ try{ const rule=retNoRule(), s=retNoStats(p,p.team); if(s.war<rule.war&&s.war>=rule.war-RET_NO_NEAR&&s.ys>=rule.seasons-2)return {k:'retNo',t:`${tshort(p.team)} 영구결번 기준(WAR ${rule.war})`,left:+(rule.war-s.war).toFixed(1)}; }catch(e){} }
   return null; }
@@ -54,7 +57,7 @@ const LAST_O0=46, LAST_OW=8, LAST_OK=.9, LAST_MILE_F=.3, LAST_REG_F=.5, LAST_IRO
 function lastSeasonF(p){ const a=retArch(p), vk=clamp((retO(p)-LAST_O0)/LAST_OW,0,1), ok=clamp(LAST_OK-.1*(p.age-38),.5,LAST_OK); let f=a==='walk'?LAST_WALK_F*(1-.25*vk):1-ok*vk; /* the ability discount shrinks after 38 (40: .7, 42+: .5) so good 40-somethings still say goodbye now and then */ if(a==='iron')f*=LAST_IRON_F; if(retMileNear(p))f*=LAST_MILE_F; if(retReg(p,G.year-1))f*=LAST_REG_F; return f; } /* 지난 시즌 1군 주전(retReg, 09r)은 드물게만 은퇴를 예고한다 */
 /* Archetype hints in the player's story (once, from 34): iron and walk speak about how they want to finish. No RNG */
 function retArchHint(p){ if(p.archH||p.age<34)return; const a=retArch(p); if(a==='iron'&&p.age>=36){ p.archH=1; story(p,`${G.year} "몸이 허락하는 한 끝까지 뛰겠다" (${RET_ARCH_L.iron})`,'move'); } else if(a==='walk'){ p.archH=1; story(p,`${G.year} "박수 칠 때 떠나고 싶다" (${RET_ARCH_L.walk})`,'move'); } }
-function lastSeasonDecl(){ const NW=!WORLD_BUILD; for(const p of Object.values(G.players)){ if(p.foreign||p.team==null||p.prospect||p.lastY!=null||(p.joinY>G.year))continue; if(NW)try{ retArchHint(p); }catch(e){}
+function lastSeasonDecl(){ const NW=!WORLD_BUILD; for(const p of Object.values(G.players)){ if((p.foreign&&!retForeignOK(p))||p.team==null||p.prospect||p.lastY!=null||(p.joinY>G.year))continue; if(NW)try{ retArchHint(p); }catch(e){}
     if(p.age<(NW&&retArch(p)==='walk'?LAST_WALK_AGE:LAST_AGE)||retireRule(p)||lastTen(p)<LAST_TEN)continue;
     const k=clamp(p.age-LAST_AGE,0,LAST_P.length-1),value=WORLD_BUILD?1:lastSeasonF(p); if(withRng(rngHash('lastY',G.year,p.id),()=>R())>=(WORLD_BUILD?LAST_P:LAST_PV)[k]*value)continue; p.lastY=G.year; withRng(rngHash('lastYMsg',G.year,p.id),()=>{
     try{ story(p,`${G.year} "올해가 마지막 시즌" 은퇴 예고`,'move'); }catch(e){}
@@ -63,11 +66,11 @@ function lastSeasonDecl(){ const NW=!WORLD_BUILD; for(const p of Object.values(G
 /* 노장의 은퇴 요청(11-20 사용자, 실제 사례: 김강민·박병호·오승환은 출전 감소·부상·기량 저하로 시즌 중·뒤 구단에 은퇴 의사를 전했다): 2군 장기 체류 노장이 은퇴를 고르는 경우(vetFarmPick)도 은퇴 유력으로 보고,
    우리 구단이면 9월 은퇴 면담(retTalk)으로 받아들일지·한 해 더 설득할지 고른다. AI는 같은 규칙으로 비시즌에 은퇴한다 */
 const vetRetAsk=p=>vetFarmLong(p,G.year)&&vetFarmPick(p)==='ret';
-function retireLikely(p){ if(!p||p.foreign||p.team==null)return false; if(retPlanOn())return retPlanRetire(p); if(lastSeason(p))return true; if(retDelayOk(p))return false; return retireRule(p)||vetRetAsk(p); }
+function retireLikely(p){ if(!p||(p.foreign&&!retForeignOK(p))||p.team==null)return false; if(retPlanOn())return retPlanRetire(p); if(lastSeason(p))return true; if(retDelayOk(p))return false; return (p.foreign&&retForeignAge(p))||retireRule(p)||vetRetAsk(p); }
 /* 선수단 표시 태그(커뮤니티 건의 11-11): 원클럽맨·FA 예정·은퇴 유력·포스팅 후보 */
-function lifeTags(p){ const T=[]; if(!p||p.foreign)return T; try{ const R=(p.hist||[]).filter(h=>h.src!=='import'&&h.lvl==='1군'&&!h.y2); const ys=new Set(R.map(h=>h.y)); if(p.team!=null&&ys.size>=10&&R.every(h=>h.t===p.team))T.push({l:'원클럽맨',c:'good',d:`한 구단에서만 1군 ${ys.size}시즌`}); }catch(e){}
-  try{ if(p.team!=null&&!p.prospect&&faUpcoming(p).length)T.push({l:'FA 예정',c:'warn',d:'이번 시즌이 끝나면 FA 자격'}); }catch(e){}
-  if(retireLikely(p))T.push(retPlanOn()?{l:'은퇴 예고',c:'bad',d:retCanPers(p)&&p.team===G.user?'이번 시즌 뒤 은퇴 예정 · 소식함 결정에서 한 번 만류할 수 있습니다':'이번 시즌 뒤 은퇴 예정'}:{l:'은퇴 유력',c:'bad',d:'나이·능력으로 보아 이번 시즌 뒤 은퇴할 가능성이 큽니다'});
+function lifeTags(p){ const T=[]; if(!p||(p.foreign&&!retForeignOK(p)))return T; try{ const R=(p.hist||[]).filter(h=>h.src!=='import'&&h.lvl==='1군'&&!h.y2); const ys=new Set(R.map(h=>h.y)); if(p.team!=null&&ys.size>=10&&R.every(h=>h.t===p.team))T.push({l:'원클럽맨',c:'good',d:`한 구단에서만 1군 ${ys.size}시즌`}); }catch(e){}
+  try{ if(!p.foreign&&p.team!=null&&!p.prospect&&faUpcoming(p).length)T.push({l:'FA 예정',c:'warn',d:'이번 시즌이 끝나면 FA 자격'}); }catch(e){}
+  if(retireLikely(p))T.push((lastSeason(p)||retPlanOn())?{l:'은퇴 예고',c:'bad',d:retCanPers(p)&&p.team===G.user?'이번 시즌 뒤 은퇴 예정 · 소식함 결정에서 한 번 만류할 수 있습니다':'이번 시즌 뒤 은퇴 예정'}:{l:'은퇴 유력',c:'bad',d:'나이·능력으로 보아 이번 시즌 뒤 은퇴할 가능성이 큽니다'});
   else if(retPlanOn()&&retNoticed(p)&&p.retN.keep)T.push({l:'은퇴 보류',c:'warn',d:'은퇴를 예고했다가 구단의 만류로 한 해 더 뜁니다'});
   if(p.team!=null&&p.lastFA==null&&!p.ovsY&&(p.svc||0)>=6&&p.age<=32&&ovr(p)>=58)T.push({l:'포스팅 후보',c:'acc',d:'7년차·종합 상위권이면 해외 포스팅을 요청할 수 있습니다'});
   return T; }
@@ -79,9 +82,9 @@ function retTalkP(p){ return clamp(.3+((p.mor??60)-60)/150+(ovr(p)>=48?.15:0)-(p
    KBO 관행: 은퇴하면 선수 계약이 끝나 남은 기간 연봉은 주지 않는다(선수단에서 빠짐). 우리 구단만의 선택이고 AI는 원래 은퇴 규칙을 따른다 */
 const RET_SUG_AGE=36;
 function retSugP(p){ initPers(p); return clamp(.25+(p.age-RET_SUG_AGE)*.07+(52-ovr(p))*.025-((p.mor??60)-60)/200-((p.pers.amb??12)-12)*.02,.05,.9); }
-function retSugWhy(p){ if(!p||G.unemp||p.team!==G.user)return '우리 구단 선수에게만 권할 수 있습니다.'; if(p.foreign)return '외국인 선수는 재계약하지 않는 방식으로 정리합니다.'; if(p.prospect||p.joinY>G.year)return '아직 입단하지 않은 선수입니다.'; if(p.age<RET_SUG_AGE)return `${RET_SUG_AGE}세 이상 선수에게만 은퇴를 권할 수 있습니다.`; if(lastSeason(p))return `${p.name}은(는) 이미 이번 시즌을 끝으로 은퇴하기로 했습니다.`; if(p.retSugY===G.year)return `올해는 이미 ${p.name}에게 은퇴를 권했습니다. 내년에 다시 이야기할 수 있습니다.`; return ''; }
+function retSugWhy(p){ if(!p||G.unemp||p.team!==G.user)return '우리 구단 선수에게만 권할 수 있습니다.'; if(p.foreign&&!retForeignOK(p))return '같은 구단에서 5시즌 이상 뛴 33세 이상 외국인 선수에게 은퇴를 권할 수 있습니다.'; if(p.prospect||p.joinY>G.year)return '아직 입단하지 않은 선수입니다.'; if(!p.foreign&&p.age<RET_SUG_AGE)return `${RET_SUG_AGE}세 이상 선수에게만 은퇴를 권할 수 있습니다.`; if(lastSeason(p))return `${p.name}은(는) 이미 이번 시즌을 끝으로 은퇴하기로 했습니다.`; if(p.retSugY===G.year)return `올해는 이미 ${p.name}에게 은퇴를 권했습니다. 내년에 다시 이야기할 수 있습니다.`; return ''; }
 const retSugNow=()=>G.rolled===G.year||!!(G.cal&&G.day<G.cal.open); /* 결산 뒤 비시즌·개막 전: 바로 은퇴 */
-function retireNowUser(p){ return withRng(rngHash('retSugDo',G.year,p.id),()=>{ const tid=p.team; try{ legendRetire(p); }catch(e){} let rec=null; try{ rec=retireRecord(p); }catch(e){} let ob=null; try{ ob=obFromPlayer(p,rec); }catch(e){} for(const k in G.lineup)if(G.lineup[k]===p.id)delete G.lineup[k]; (G.retired=G.retired||[]).push({name:p.name,team:tid,age:p.age}); dropP(p.id); try{ if(ob)obRetireEvents([ob]); }catch(e){} return ob; }); }
+function retireNowUser(p){ return withRng(rngHash('retSugDo',G.year,p.id),()=>{ const tid=p.team; try{ legendRetire(p); }catch(e){} let rec=null; try{ rec=retireRecord(p); }catch(e){} let ob=null; try{ ob=obFromPlayer(p,rec); }catch(e){} if(p.foreign)p.retY=G.year; for(const k in G.lineup)if(G.lineup[k]===p.id)delete G.lineup[k]; (G.retired=G.retired||[]).push({name:p.name,team:tid,age:p.age}); dropP(p.id); try{ if(ob)obRetireEvents([ob]); }catch(e){} return ob; }); }
 function retSuggest(id){ const p=G.players[id], why=retSugWhy(p); if(why)return {ok:false,msg:why}; p.retSugY=G.year; const pr=retSugP(p), yes=withRng(rngHash('retSug',G.year,p.id),()=>R())<pr;
   if(!yes){ p.mor=clamp((p.mor??60)-8,0,100); try{ story(p,`${G.year} 구단의 은퇴 권유를 거절`,'move'); }catch(e){} return {ok:true,acc:false,msg:`${p.name}: "아직 더 뛸 수 있습니다." 은퇴 권유를 거절했습니다. 기분이 상했습니다.`}; }
   p.mor=clamp((p.mor??60)+3,0,100); const nm=p.name;

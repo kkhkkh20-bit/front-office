@@ -380,6 +380,7 @@
       "src/ui/players/39c_bip_view.js",
       "src/ui/actions/40a_actions_core.js",
       "src/ui/actions/40b_actions_inbox_nav.js",
+      "src/ui/actions/40bb_exp_protect.js",
       "src/ui/actions/40c_actions_calendar_staff_draft.js",
       "src/ui/actions/40d_actions_players_roster.js",
       "src/ui/actions/40e_actions_cast_league_trade.js",
@@ -636,6 +637,7 @@
       "src/css/zz_features/61_cafe_1206c.css",
       "src/css/zz_features/62_home_hub_1208.css",
       "src/css/zz_features/63_gallery_1208.css",
+      "src/css/zz_features/64_exp_protect.css",
       "src/css/zz_features/55_game_plan.css"
     ],
     "graphics": [
