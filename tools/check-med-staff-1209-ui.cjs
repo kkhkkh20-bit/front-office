@@ -15,7 +15,7 @@ const {chromium}=require('playwright'),{buildSite}=require('./build-site.cjs'),{
    if(shots)await page.locator('.mdp-mkt').screenshot({path:path.join(shots,`med-mkt-${width}.png`)});
    const id=await page.locator('.mdp-mkt [data-a="medHire"]').first().getAttribute('data-v');await page.locator('.mdp-mkt [data-a="medHire"]').first().click();assert.equal(await page.evaluate(()=>medSeat(G.user,'md').id),id,'영입');
    await page.locator('[data-a="medFireAsk"][data-v="at"]').click();await page.locator('[data-a="medFire"][data-v="at"]').click();assert.equal(await page.evaluate(()=>medSeat(G.user,'at')),null,'해임');assert.equal(await page.locator('.mdp-r.vac').count(),1);await fit('해임 뒤');
-   await page.evaluate(()=>{A.go('staff:coach');});await page.evaluate(()=>{UI.cmode='free';A.crole('med');});await page.waitForTimeout(100);
+   await page.evaluate(()=>{A.smkGo('coach');});await page.evaluate(()=>{A.crole('med');});await page.waitForTimeout(100);
    const txt=await page.evaluate(()=>document.body.innerText);assert.ok(txt.includes('의무·트레이닝 후보'),'코치 시장 의무 보직');await fit('코치 시장');
    if(shots)await page.screenshot({path:path.join(shots,`market-${width}.png`)});await context.close();}
   assert.deepEqual(errors,[],'페이지 오류 '+errors.join(' | '));console.log('의무·트레이닝 파트 UI: 의무실 5자리·후보·영입·해임·코치 시장 보직·PC 스크롤 없음·390 가로 넘침 없음 통과');

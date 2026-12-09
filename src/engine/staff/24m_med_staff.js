@@ -27,7 +27,7 @@ function medSeatsOf(tid){ return medOn()&&G.medSt.t[tid]||{}; }
 function medSeat(tid,k){ return medSeatsOf(tid)[k]||null; }
 function medDom(c){ return c?Math.round(MEDDOM[c.role].reduce((s,k)=>s+c.ab[k],0)/MEDDOM[c.role].length):45; }
 function medSalOf(role,dom,z){ const F=MED_SALF[role]; return round5(clamp(F.b+(dom-50)*F.k+z*8,F.lo,F.hi)); }
-const MED_CAR={md:['정형외과 전문의','재활의학과 전문의','스포츠의학 전문의','대학병원 스포츠의학센터 출신','국가대표팀 주치의 출신'],at:['물리치료사 · 재활병원 출신','운동처방학 전공 · 대학 팀 트레이너 출신','미국 공인 AT 자격','국가대표팀 트레이너 출신','프로 구단 트레이닝 파트 10년']};
+const MED_CAR={md:['정형외과 전문의','재활의학과 전문의','스포츠의학 전문의','대학병원 스포츠의학센터 출신','국가대표팀 주치의 출신'],at:['재활병원 물리치료사 출신','운동처방학 전공 · 대학 팀 트레이너 출신','미국 공인 AT 자격','국가대표팀 트레이너 출신','프로 구단 트레이닝 파트 10년']};
 /* one person from a key (hash only). o.boost shifts the domain, o.young makes a cheaper younger candidate */
 function mkMed(role,key,o){ o=o||{}; const z=t=>medZ(key,t), u=t=>medU(key,t), b=o.boost||0, L=52+z('L')*6+b, ab={};
   for(const k in MEDAB)ab[k]=42+z(k)*6; for(const k of MEDDOM[role])ab[k]=L+z('d'+k)*4; ab.com=50+z('com')*8;
@@ -49,7 +49,7 @@ function medSal(tid){ const x=medSeatsOf(tid); return MEDKEYS.reduce((s,k)=>s+(x
 function medInit(){ if(typeof WORLD_BUILD!=='undefined'&&WORLD_BUILD)return 0; if(!G||!G.teams||!G.players)return 0; const o=dobj(G.day);
   const S=G.medSt=G.medSt||{v:1,t:{},mkt:[],ctY:o.m>=11?o.y:o.y-1,ageY:o.y,mon:null}; let n=0;
   for(const t of G.teams){ if(S.t[t.id])continue; const X=S.t[t.id]={};
-    for(const k of MEDKEYS){ const key=`seat:${t.id}:${k}:${G.startY??G.year}`, c=mkMed(k,key); if(k==='md'){ const s='doc'+t.id+':'+(t.code||t.id); c.name=nameH(s); c.age=40+Math.floor(u01(s,'da')*20); c.car=['정형외과 전문의','스포츠의학 전문의','재활의학 전문의','대학병원 스포츠의학센터 출신'][Math.floor(u01(s,'dc')*4)]; } /* the name-only doctor of teamDoc (49_person_cards) becomes this person */
+    for(const k of MEDKEYS){ const key=`seat:${t.id}:${k}:${G.startY??G.year}`, c=mkMed(k,key); if(k==='md'){ const s='doc'+t.id+':'+(t.code||t.id); c.name=nameH(s); c.age=40+Math.floor(u01(s,'da')*20); c.car=['정형외과 전문의','스포츠의학 전문의','재활의학 전문의','대학병원 스포츠의학센터 출신'][Math.floor(u01(s,'dc')*4)]; c.face='doc'+t.id; } /* the name-only doctor of teamDoc (49_person_cards) becomes this person */
       c.yrs=1+Math.floor(medU(key,'yrs')*3); medHist(c,t.id,'재직 중'); X[k]=c; n++; } }
   medMktFill(); return n; }
 function medMktFill(tag){ const S=G.medSt; if(!S)return; const ids=new Set(medAllPeople().map(c=>c.id)), mon=tag||S.mon||'0';

@@ -17,3 +17,4 @@
 .mdp-c .av{width:36px;height:36px}
 .mdp-c>div{display:flex;flex-direction:column;min-width:0}
 .mdp-c span{overflow-wrap:anywhere}
+.mdp-mkt .seg button{white-space:nowrap;padding:2px 8px}

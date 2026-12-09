@@ -4,7 +4,7 @@ function medAbChips(c){ return MEDDOM[c.role].concat('com').map(k=>`<span class=
 function medRowHtml(k){ const c=medSeat(G.user,k), R0=MEDROLE[k];
   if(!c)return `<div class="mdp-r vac"><div class="mdp-h"><b>${esc(R0.l)}</b><span class="pill warn">빈자리</span></div><p class="small muted">${esc(R0.d)} · 빈자리면 능력 45로 계산합니다.</p><button class="btn small primary" data-a="medMkt" data-v="${k}">후보 보기</button></div>`;
   const T=medExtTerms(k), fire=UI.medFire===k;
-  return `<div class="mdp-r"><div class="mdp-h">${avImg({persona:'staff',pid:c.id,team:G.user,age:c.age,name:c.name})}<div><b>${esc(c.name)}</b> <span class="small muted">${c.age}세</span><span class="small">${esc(R0.l)} · ${esc(c.car)}</span><span class="small muted">계약 ${c.yrs}년 남음 · 연 ${money(c.sal)}</span></div></div>
+  return `<div class="mdp-r"><div class="mdp-h">${avImg({persona:'staff',pid:c.face||c.id,team:G.user,age:c.age,name:c.name})}<div><b>${esc(c.name)}</b> <span class="small muted">${c.age}세</span><span class="small">${esc(R0.l)} · ${esc(c.car)}</span><span class="small muted">계약 ${c.yrs}년 남음 · 연 ${money(c.sal)}</span></div></div>
     <div class="mdp-abs">${medAbChips(c)}</div><ul class="mdp-fx">${medFxTxt(c,G.user).map(t=>`<li>${esc(t)}</li>`).join('')}</ul>
     <div class="mdp-act">${T&&!T.why?`<button class="btn small" data-a="medExt" data-v="${k}">${T.add}년 연장 · 연 ${money(T.sal)}</button>`:''}<button class="btn small" data-a="medMkt" data-v="${k}">교체 후보</button>${fire?`<button class="btn small danger" data-a="medFire" data-v="${k}">정말 내보내기 · 정산 ${money(medSev(c))}</button>`:`<button class="btn small" data-a="medFireAsk" data-v="${k}">해임</button>`}</div></div>`; }
 function medCoachRowHtml(k,farm){ const c=coachesOf(G.user)[k], l=CROLE[k].l;
