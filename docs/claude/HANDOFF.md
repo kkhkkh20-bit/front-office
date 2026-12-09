@@ -369,3 +369,9 @@ Checks passed: static, full new-game state and main RNG (1,511,372 draws), Rain 
 - Passed static, full new-game state and main RNG (1,511,372 calls), ONLY=12-08f (1), ONLY=12-08o (3), and Playwright at 1366×768 and 390×844. The latest static and 12-08o runs include the facility-age and reserve follow-up. No page scroll on PC or horizontal overflow at 390px.
 - The two standard esbuild entry points hit ancestor-directory permissions. The regenerated artifacts embed the unchanged common and 3D bundles. Use artifacts/ops.index to inspect the linked worktree status because the native index lock is denied. The branch ref is updated locally. No deployment.
 - Later simulation output is expected to differ due to broadcast payments, training, and overseas recruitment. The final-engine overseas agency filter passed both cases and the full new-game/RNG baseline passed again. All 20 cases matching ONLY=11-09b passed on the final engine in two serial runs (19 cases and the full-season foreign renewal case).
+## 2026-12-09 — integ-1209
+
+- Code head `c219a416e` integrates injury-overhaul-1206 and cx-ops2-1208. Started at `a1ee8ea94`, then merged the updated deploy base `355631671` to preserve the manager succession and calendar stop fixes.
+- Passed static, full initial save and main RNG against the updated deploy base (1,511,372 calls), `12-06i` 13/13, `12-08f` 1/1, `12-08o` 3/3, both changed agency tests, and `#430`, `#433`, `#437`, `#441`. Playwright passed seven screens at 1366×768 and 390×844.
+- Starting-base same-output matched new game, founding draft, and setup in all three seeds. The first divergence was at opening after the injury and operations changes. Updated-base comparison, remaining legacy rules, and season metrics are tracked in `artifacts/integ-1209/REPORT.md`.
+- The linked-worktree index lock was denied. The shared branch ref is current and the synchronized index is `artifacts/integ-1209/git-local/.git/index`. No deployment.

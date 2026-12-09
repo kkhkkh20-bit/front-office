@@ -6,7 +6,7 @@ User patch files: see `PATCH-1208.md` and `PATCH-FILE-GUIDE.md` on branch `cx-pa
 
 ## Operations and fan rankings
 
-See FANS-1208.md and OPS2-1208.md for cx-ops2-1208, and HANDOFF.md for checks.
+Injury overhaul and operations are integrated on `integ-1209` at code head `c219a416e`. See HANDOFF.md, FANS-1208.md, and OPS2-1208.md. No deployment.
 
 ## Batch 2
 
@@ -36,7 +36,6 @@ See FANS-1208.md and OPS2-1208.md for cx-ops2-1208, and HANDOFF.md for checks.
 - Prior 56 review findings and ladder proposal remain separate; not all fixed by these visual changes. See REVIEW-LADDER-BOUNDARIES-2026-12-02.md and docs/design/ladder-manager-expansion-2026-12-02.md.
 
 ## Other checkouts
-- front-office/ engine-1201 is the integration checkout; this task used its requested 2354abd base. Verify newer changes before integration. Preserve engine/scout patch-note entries.
 - fo-scout, fo-cap and codex-balance may have independent uncommitted work. Verify live status; do not switch or clean them.
 
 ## Verification and cautions
