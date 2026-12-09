@@ -19,9 +19,9 @@ function rfReqSet(o){ if(!o||!o.pos||!o.sty)return '포지션과 유형을 고�
 function rfReqLabel(q){ q=q||G.rfReq; if(!q)return ''; return [q.lg&&q.lg!=='all'?(OVL_LBL[q.lg]||q.lg):'',(RF_POS.find(x=>x[0]===q.pos)||[0,q.pos])[1],RF_STY_L[q.sty]||q.sty].filter(Boolean).join(' · '); }
 
 const RF_AGE=[[99,'나이 무관'],[25,'25세 이하'],[28,'28세 이하'],[31,'31세 이하'],[34,'34세 이하']];
-const RF_PAY=[[0,'연봉 무관'],[50,'50만 달러 이하'],[80,'80만 달러 이하'],[100,'100만 달러 이하'],[150,'150만 달러 이하']];
+const RF_PAY=[[0,'연봉 무관'],[20,'20만 달러 이하'],[50,'50만 달러 이하'],[80,'80만 달러 이하'],[100,'100만 달러 이하'],[150,'150만 달러 이하']];
 /* 필터 하나(owner 12-01: 조건을 쌓지 말고 바꾸면 바로, 기본은 전체 선수). G.recF[0]에 저장해 주간 알림에도 쓴다 */
-const RF_DEF={lg:'all',pos:'all',age:99,pay:0,open:0,sty:'all'};
+const RF_DEF={lg:'all',pos:'all',age:99,pay:0,open:0,sty:'all',aq:0}; /* aq: Asian-quota eligible only (cafe 12-09) */
 function rfList(){ return G.recF=Array.isArray(G.recF)?G.recF:[]; }
 function rfCur(){ const L=rfList(); if(!L[0])L[0]={...RF_DEF}; for(const k in RF_DEF)if(L[0][k]==null)L[0][k]=RF_DEF[k]; if(L.length>1)L.length=1; return L[0]; }
 const rfIsDef=f=>Object.keys(RF_DEF).every(k=>String(f[k])===String(RF_DEF[k]));
@@ -29,19 +29,28 @@ function rfSet(k,v){ const f=rfCur(); if(!(k in RF_DEF))return; f[k]=k==='lg'||k
 function rfReset(){ G.recF=[{...RF_DEF}]; }
 function rfPosOk(e,pos){ if(!pos||pos==='all')return true; if(pos==='SP'||pos==='RP')return !!e.P&&((e.ro==='SP')===(pos==='SP')); if(e.P)return false; const p=e.ps;
   return pos==='C'?p==='C':pos==='IF'?['2B','3B','SS'].includes(p):pos==='OF'?['LF','CF','RF'].includes(p):pos==='1B'?['1B','DH'].includes(p):p===pos; }
-function rfRowsAll(){ const M=new Map(); for(const e of [...((G.wps&&G.wps.L)||[]),...(typeof ovrAll==='function'?ovrAll():[])])if(e&&!e.ret&&!e.out&&e.lg&&WK.reg[e.lg])M.set(String(e.i),e); return [...M.values()]; }
+/* cafe 12-09 마인2라 ("can scouts find Asian-quota players?"): the overseas candidate pool (G.ovp: NPB 1군·2군, CPBL, 트리플A, 멕시코리그) is where
+   Asian-quota players come from; NPB/CPBL roster regulars are under contract or paid far above the cap. Scouts covering that league now find pool
+   players too (same knowledge/visibility rule, wkView), and the existing inquiry (ovqTarget 'pool') brings them to the market. Read-only views
+   {...e, lg, pool:1}; the pool itself is unchanged. AI clubs already draw from the same pool (ovpPick), so this only shows the user what scouts see. */
+function rfPoolRows(){ const out=[]; for(const e of (G.ovp&&G.ovp.L)||[]){ if(!e||e.i==null)continue; const lg=ovlKey(e.l); if(lg&&WK.reg[lg])out.push(Object.assign({},e,{lg,pool:1})); } return out; }
+const rfKind=e=>e&&e.pool?(e.k?'아시아':'용병'):ovqRosterKind(e);
+function rfWhy(e){ return e&&e.pool?ovqWhy(G.user,e.i):ovqRosterWhy(e); }
+function rfQuote(e){ if(!e||!e.pool)return ovqRosterQuote(e); return fAsk({foreign:rfKind(e),isP:!!e.P,r:e.r,role:e.ro,pos:e.ps,age:e.a,mlbG:e.m||0,prevLvl:e.l,flaw:e.fl}); }
+function rfRowsAll(){ const M=new Map(); for(const e of [...((G.wps&&G.wps.L)||[]),...(typeof ovrAll==='function'?ovrAll():[]),...rfPoolRows()])if(e&&!e.ret&&!e.out&&e.lg&&WK.reg[e.lg]&&!M.has(String(e.i)))M.set(String(e.i),e); return [...M.values()]; }
 /* Agent-market candidate the player's side would turn away at once (same predicate as the negotiation refusal card: foListErr + foRefuseKind). Returns the reason text or ''. Read-only. */
 function rfAgentClosed(p){ let e=''; try{ e=foListErr(p); }catch(x){} return e&&foRefuseKind(e)?e:''; }
 function rfCovered(lg){ try{ return !!sbLgScout(lg); }catch(x){ return false; } }
 function rfMatch(f,e){ if(!f||!e)return false; if(f.lg&&f.lg!=='all'&&e.lg!==f.lg)return false; if(!rfPosOk(e,f.pos))return false; if(f.age&&f.age<99&&!(e.a<=f.age))return false;
-  if(f.open){ let why='x'; try{ why=ovqRosterWhy(e); }catch(x){} if(why)return false; }
-  if(f.pay>0){ let q=Infinity; try{ q=ovqRosterQuote(e); }catch(x){} if(!(q<=f.pay*USD))return false; } return true; }
+  if(f.aq){ let k=''; try{ k=rfKind(e); }catch(x){} if(k!=='아시아')return false; }
+  if(f.open){ let why='x'; try{ why=rfWhy(e); }catch(x){} if(why)return false; }
+  if(f.pay>0){ let q=Infinity; try{ q=rfQuote(e); }catch(x){} if(!(q<=f.pay*USD))return false; } return true; }
 /* 필터에 맞는 선수. all: 스카우트가 없는 리그도 포함(화면 기본), 아니면 그 리그를 보는 스카우트가 있을 때만(주간 알림). [{e,cov}] */
 /* 발견한 선수만(owner 12-01: 전부 보이면 찾는 재미가 없다): 리그 지식이 그 선수의 눈에 띄는 정도(wkThr)를 넘었거나(wkView hide 아님), 단장이 직접 관찰 명단에 올린 선수(ovwOn). 간판은 늘 보인다 */
 function rfFound(e){ try{ if(typeof ovwOn==='function'&&ovwOn(e.i))return 'watch'; if(rfReqHit(e))return 'req'; if(typeof agcIntroduced==='function'&&agcIntroduced(e.i))return 'agency'; return wkView(G.user,e).s!=='hide'?'scout':''; }catch(x){ return ''; } }
 function rfRows(all){ if(G.unemp)return []; const f=rfCur(), cov={}, out=[]; let hid=0;
   for(const e of rfRowsAll()){ if(cov[e.lg]==null)cov[e.lg]=rfCovered(e.lg); if(!all&&!cov[e.lg])continue; if(!rfMatch(f,e))continue; const src=rfFound(e); if(!src){ hid++; continue; } out.push({e,f,cov:cov[e.lg],src}); } out.hid=hid; return out; }
-const rfLabel=f=>[f.lg&&f.lg!=='all'?(OVL_LBL[f.lg]||f.lg):'전체 리그',(RF_POS.find(x=>x[0]===f.pos)||RF_POS[0])[1],f.age&&f.age<99?`${f.age}세 이하`:'',f.pay>0?`${f.pay}만 달러 이하`:'',f.open?'지금 문의 가능':''].filter(Boolean).join(' · ');
+const rfLabel=f=>[f.lg&&f.lg!=='all'?(OVL_LBL[f.lg]||f.lg):'전체 리그',(RF_POS.find(x=>x[0]===f.pos)||RF_POS[0])[1],f.age&&f.age<99?`${f.age}세 이하`:'',f.pay>0?`${f.pay}만 달러 이하`:'',f.open?'지금 문의 가능':'',f.aq?'아시아쿼터 대상':''].filter(Boolean).join(' · ');
 /* 매주 새 추천 알림(우리 구단만). 처음 본 선수만 센다(G.recSeen) */
 function rfReqDaily(){ const q=G.rfReq; if(!q||(G.day-q.d)%7||G.day===q.d)return; const seen=G.rfReqSeen=G.rfReqSeen||{}, nw=[]; for(const e of rfRowsAll()){ if(seen[e.i]||!rfReqHit(e))continue; seen[e.i]=G.day; nw.push(e); }
   { const live=new Set(); for(const e of [...((G.wps&&G.wps.L)||[]),...(typeof ovrAll==='function'?ovrAll():[])])if(e)live.add(String(e.i)); if(live.size)for(const k of Object.keys(seen))if(!live.has(k))delete seen[k]; } /* save size: forget players gone from the world lists (rfReqSet also resets the map). Raw lists, so a player who is only flagged out/retired is not re-announced */
