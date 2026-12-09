@@ -1,10 +1,4 @@
 /* ---------- 시상식 연출: 후보 소개 → 수상자 발표(득표 막대) → 소감 → 전체 결과 ---------- */
-/* owner 12-07: the defense award (수비상) is presented at the same league ceremony once its winter entry is done (22e_winter_awards) */
-function cerDefE(A){ return (A&&A.winter||[]).find(E=>E.key==='league'&&E.done&&E.cand&&Object.keys(E.cand).length)||null; }
-/* vote text and bar share: MVP/rookie ranked ballots (1st-place votes + points out of voters x 8), defense award (coach votes + 100-point total), else votes */
-function cerVS(c,tot){ if(c.pt!=null&&c.t5!=null)return {pct:Math.round(c.pt/(tot*8)*100),txt:`1위 ${c.v||0}표 · ${c.pt}점`}; if(c.pt!=null)return {pct:Math.round(c.pt),txt:`${c.v||0}표 · ${c.pt}점`}; const pct=Math.round((c.v||0)/tot*100); return {pct,txt:`${c.v}표`}; }
-function cerDefGrid(E,full){ return `<div class="dfa">${DEF_POS.filter(k=>E.cand[k]&&E.cand[k][0]).map(k=>{ const C=E.cand[k], w=C[0], p=awP(w.id);
-  return `<div class="dfa-c${w.t===G.user?' me':''}"><i>${esc(POSK[k])}</i><${p?`button data-a="player" data-v="${w.id}"`:'span'} class="dfa-w">${cerFace(w)}<span class="dfa-n"><b>${esc(w.name)}</b><em>${w.t!=null&&G.teams[w.t]?`${badge(w.t,14)} ${esc(tshort(w.t))}`:'무소속'}</em></span></${p?'button':'span'}><span class="dfa-l">${esc(w.line||'')}</span><span class="dfa-s"><span class="cer-bar"><i style="--w:${Math.round(w.pt)}%"></i></span><b class="num">${w.pt}점 · ${w.v}표</b></span>${full&&C.length>1?`<span class="dfa-ru">${C.slice(1,3).map((c,i)=>`${i+2}위 <b class="${c.t===G.user?'me':''}">${esc(c.name)}</b> ${esc(c.t!=null&&G.teams[c.t]?tshort(c.t):'')} ${c.pt}점`).join(' · ')}</span>`:''}</div>`; }).join('')}</div>`; }
 function cerStages(A,k){ if(k==='mvp'){ const E=cerDefE(A); return [['MVP',A.cand.mvp||[],1,'mvp'],['신인왕',A.cand.roy||[],1,'roy']].filter(s=>s[1].length).concat(E?[['수비상',DEF_POS.filter(p=>E.cand[p]).map(p=>E.cand[p][0]),8,'def']]:[]); }
   const P=[['투수','P'],['포수','C'],['1루수','1B'],['2루수','2B'],['3루수','3B'],['유격수','SS'],['외야수','OF'],['지명타자','DH']];
   return P.filter(([,c])=>A.cand.gg[c]&&A.cand.gg[c].length).map(([l,c])=>[l,A.cand.gg[c],c==='OF'?3:1,c]); }

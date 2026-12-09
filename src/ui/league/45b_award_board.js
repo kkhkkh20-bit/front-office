@@ -1,6 +1,12 @@
 /* ---------- 시즌 시상 보드: MVP·신인왕·골든글러브(포지션별 얼굴·구단·기록·득표·2위와 표 차·시상 전 예상) + 포스트시즌 MVP ----------
    시상식 '결과' 화면, 리그 → 역사 → 시상, 시상·레이스 기사의 바로 가기 버튼이 모두 이 보드를 쓴다. 우리 구단 수상자는 구단색 테두리 */
 const AWB_GG=['P','C','1B','2B','3B','SS','OF0','OF1','OF2','DH'];
+/* owner 12-07: the defense award (수비상) is presented at the same league ceremony once its winter entry is done (22e_winter_awards) */
+function cerDefE(A){ return (A&&A.winter||[]).find(E=>E.key==='league'&&E.done&&E.cand&&Object.keys(E.cand).length)||null; }
+/* vote text and bar share: MVP/rookie ranked ballots (1st-place votes + points out of voters x 8), defense award (coach votes + 100-point total), else votes */
+function cerVS(c,tot){ if(c.pt!=null&&c.t5!=null)return {pct:Math.round(c.pt/(tot*8)*100),txt:`1위 ${c.v||0}표 · ${c.pt}점`}; if(c.pt!=null)return {pct:Math.round(c.pt),txt:`${c.v||0}표 · ${c.pt}점`}; const pct=Math.round((c.v||0)/tot*100); return {pct,txt:`${c.v}표`}; }
+function cerDefGrid(E,full){ return `<div class="dfa">${DEF_POS.filter(k=>E.cand[k]&&E.cand[k][0]).map(k=>{ const C=E.cand[k], w=C[0], p=awP(w.id);
+  return `<div class="dfa-c${w.t===G.user?' me':''}"><i>${esc(POSK[k])}</i><${p?`button data-a="player" data-v="${w.id}"`:'span'} class="dfa-w">${cerFace(w)}<span class="dfa-n"><b>${esc(w.name)}</b><em>${w.t!=null&&G.teams[w.t]?`${badge(w.t,14)} ${esc(tshort(w.t))}`:'무소속'}</em></span></${p?'button':'span'}><span class="dfa-l">${esc(w.line||'')}</span><span class="dfa-s"><span class="cer-bar"><i style="--w:${Math.round(w.pt)}%"></i></span><b class="num">${w.pt}점 · ${w.v}표</b></span>${full&&C.length>1?`<span class="dfa-ru">${C.slice(1,3).map((c,i)=>`${i+2}위 <b class="${c.t===G.user?'me':''}">${esc(c.name)}</b> ${esc(c.t!=null&&G.teams[c.t]?tshort(c.t):'')} ${c.pt}점`).join(' · ')}</span>`:''}</div>`; }).join('')}</div>`; }
 let AWB_Y=null; /* award year being drawn: team names as they were that season (cafe review 11-22: a 2026 rename showed on 2025 awards) */
 const awbTeam=(t,z,y)=>t!=null&&G.teams[t]?`${badge(t,z)} ${esc(tshort(t,y??AWB_Y))}`:'무소속';
 function awbCands(A,k){ const c=A&&A.cand; if(!c)return []; return k==='mvp'?c.mvp||[]:k==='roy'?c.roy||[]:(c.gg||{})[k.startsWith('OF')?'OF':k]||[]; }
