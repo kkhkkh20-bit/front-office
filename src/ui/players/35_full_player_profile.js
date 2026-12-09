@@ -68,17 +68,18 @@ function playerProfileOverview(p,rp,h,tiles,injBox){
    Records (date, days out, body part, diagnosis, club) are public like a real injured list, so every club's player shows them (the 기록 tab already did).
    Body type (부상 체질) follows medReport: own players exact, other clubs/candidates are our medical staff's estimate (hospital grade noise + note). */
 function injRow(p,h){ const act=p.injOut>0&&h===injEpisode(p)&&h.bk==null, end=h.bk??(act?G.day:h.ret??(h.d!=null?h.d+(h.days||0):null)), out=h.d!=null&&end!=null?Math.max(0,end-h.d):(h.days||0);
-  return {h,act,out,left:act?p.injOut:0,part:(INJ[h.k]||{}).part||'-',name:h.k?injName(h.k):'부상',surg:!!(INJ[h.k]||{}).surg,t:injTm(p,h)}; }
+  return {h,act,out,left:act?p.injOut:0,part:injPartOf(h,p),name:h.k?injName(h.k):'부상',surg:!!(INJ[h.k]||{}).surg,t:injTm(p,h)}; }
 function injSummary(p){ const key=h=>h.d??dnum(h.y??G.year,1,1), R=[...(p.injHist||[])].sort((a,b)=>key(a)-key(b)).map(h=>injRow(p,h)), /* by date: old saves may hold year-only records out of order */ y0=G.year-2, R3=R.filter(r=>(r.h.y??G.year)>=y0);
   const days=A=>A.reduce((a,r)=>a+r.out,0), parts={}; for(const r of R)if(r.part!=='-')parts[r.part]=(parts[r.part]||0)+1;
   const top=Object.entries(parts).sort((a,b)=>b[1]-a[1])[0]; return {R,R3,n:R.length,n3:R3.length,d:days(R),d3:days(R3),surg:R.filter(r=>r.surg).length,big:R.filter(r=>r.out>=60).length,top}; }
-function injuryTab(p){ const S=injSummary(p), md=(()=>{ try{ return medReport(p); }catch(e){ return {g:'미확인',c:'',L:[],sure:false,note:''}; } })(), own=p.team===G.user&&!G.unemp, fx=injFxText(p);
+function injuryTab(p){ if(typeof injuryTabFM==='function')return injuryTabFM(p); return injuryTabOld(p); }
+function injuryTabOld(p){ const S=injSummary(p), md=(()=>{ try{ return medReport(p); }catch(e){ return {g:'미확인',c:'',L:[],sure:false,note:''}; } })(), own=p.team===G.user&&!G.unemp, fx=injFxText(p);
   const fact=(l,v,c)=>`<div class="pf-fact"><span>${l}</span><b${c?` class="${c}"`:''}>${v}</b></div>`;
   const prone=md.c==='bad'||S.n3>=4||S.d3>=150; /* 유리몸: 체질 '부상 병동' 또는 최근 3년 부상 4회·결장 150일 이상 */
   const tags=`${prone?'<span class="pill bad">유리몸 주의</span>':md.c==='good'&&S.n3<=1?'<span class="pill good">튼튼한 몸</span>':''}${S.surg?`<span class="pill warn">수술 ${S.surg}회</span>`:''}${p.ucl?'<span class="pill warn">팔꿈치 인대 손상 이력</span>':''}`;
   const date=h=>{ if(h.d==null)return `${h.y}년`; const o=dobj(h.d); return `${o.y}.${String(o.m).padStart(2,'0')}.${String(o.d).padStart(2,'0')}`; };
   const rows=[...S.R].reverse().map(r=>`<tr${r.act?' class="inj-now"':''}><td class="num">${date(r.h)}</td><td>${esc(r.part)}</td><td>${esc(r.name)}${r.surg?' <span class="pill warn">수술</span>':''}${r.h.farm?' <span class="small muted">2군</span>':''}</td><td class="num">${r.act?`<b class="bad">재활 중</b> ${r.out}일째 · 남은 약 ${r.left}일`:r.out+'일'}</td><td>${r.t!=null?esc(tshort(r.t)):'-'}</td></tr>`).join('');
-  const sum=`<section class="card inj-sum"><h3>몸 상태 요약</h3><div class="pf-status">${tags||'<span class="small muted">특이 사항 없음</span>'}</div>
+  const sum=`<section class="card inj-sum"><h3>몸 상태 요약</h3>${(()=>{ try{ return injBodyMap(p); }catch(e){ console.error(e); return ''; } })()}<div class="pf-status">${tags||'<span class="small muted">특이 사항 없음</span>'}</div>
     ${fact(own?'부상 체질':'부상 체질(추정)',`<span class="pill ${md.c}">${esc(md.g)}</span>`)}
     ${p.injOut>0?fact('현재',`${esc(injNow(p))} · 복귀까지 약 ${p.injOut}일`,'bad'):fact('현재','정상 출전 가능')}
     ${fact(`최근 3년(${G.year-2}~${G.year})`,`${S.n3}회 · ${S.d3}일 결장`,S.d3>=120?'warn':'')}

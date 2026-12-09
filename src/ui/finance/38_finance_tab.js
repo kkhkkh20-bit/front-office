@@ -2,7 +2,12 @@
 function moneyView(){
   const t=team(G.user); const ci=capInfo(G.user);
   const lme=G.last?(G.last.tid??G.user):G.user; /* 시즌 결산 화면과 같은 구단(결산한 구단, 검수 11-09y) */ const f=G.last&&G.last.fins?G.last.fins[lme]:null; const hs=G.history.filter(h=>h.user);
-  const it=inTabs('fin',[['bud','올해 예산'],['out','재정 전망'],['rep','재정 보고서'],['flow','수입·지출'],['lim','한도·캡'],['fut','향후 연봉'],['cmt','약정 지출'],['loan','대출'],['last','지난 결산'],...(fmOn()?[['star','선수 홍보']]:[])]); /* PC 구단주 화면은 FM식 한 화면이라 선수 홍보 카드는 재정 쪽 탭으로 */
+  const it=inTabs('fin',[['bud','올해 예산'],['out','재정 전망'],['rep','재정 보고서'],['flow','수입·지출'],['tv','중계권'],['lim','한도·캡'],['fut','향후 연봉'],['cmt','약정 지출'],['loan','대출'],['last','지난 결산'],...(fmOn()?[['star','선수 홍보']]:[])]); /* PC 구단주 화면은 FM식 한 화면이라 선수 홍보 카드는 재정 쪽 탭으로 */
+  if(it.cur==='tv'){
+    const y=sponSeason(), d=broadcastDeal(y), official=G.broadcast===d;
+    const body='<p><b>'+d.from+'~'+d.to+'년</b> · '+(official?'계약':'갱신 전망')+'</p><p>리그 연간 계약액 <b>'+money(d.pool)+'</b></p><p>'+y+'년 우리 구단 배분 <b>'+money(broadcastShare(G.user,y,d))+'</b></p>';
+    return it.bar+csec('리그 중계권',body+'<p class="small muted">90%는 균등 배분하고 10%는 전년도 인기와 정규시즌 순위에 따라 나눕니다.</p>');
+  }
   if(it.cur==='star')return it.bar+starPanel();
   if(it.cur==='fut')return it.bar+payFutureView(); if(it.cur==='out')return it.bar+finOutView(); /* owner 12-08 (38c) */
   if(it.cur==='rep')return it.bar+finRepView(); if(it.cur==='loan')return it.bar+finLoanView(); if(it.cur==='cmt')return it.bar+finCmtView(); /* owner 11-26 (38b_fin_report) */
@@ -97,6 +102,7 @@ function budgetCards(){ const b=budget(); const t=team(G.user); const m=G.mgr[G.
   const yb=fStayOf(G.user).filter(p=>p.foreign==='용병'); const as=fStayOf(G.user).filter(p=>p.foreign==='아시아');
   const mm=(G.mmarket||[]).map(x=>x.sal); const pay=m&&!m.interim&&!mgrDone(m)?mgrSevPay(m).pay:0;
   const row=(l,v,max,cls)=>`<div class="bud-r"><span>${l}</span><i><em class="${cls||''}" style="width:${Math.min(100,v/max*100).toFixed(1)}%"></em></i><b>${money(v)}</b></div>`;
+  const hqUp=FACI.hq.up[facXLv(G.user,'hq')];
   const emax=Math.max(...b.exp.map(x=>x[1]),1), imax=Math.max(...b.inc.map(x=>x[1]),1);
   return `<section class="card budc"><div class="row between"><span class="eyebrow">${G.last&&G.last.y>=G.year?G.year+1:G.year} 예산 · ${dmd(finYearEnd())} 결산까지 연간 예상</span><span class="small muted">보유 현금 ${money(b.cash)}</span></div>
     <div class="bud-big"><span>${b.indie?'적자 없이':'구단주 목표 안에서'} 예산 여유</span>${big}</div>
@@ -115,7 +121,7 @@ function budgetCards(){ const b=budget(); const t=team(G.user); const m=G.mgr[G.
     <div><span class="eyebrow">감독</span><b>${m?`${esc(m.name)} 연 ${money(m.sal)}`:'빈자리'}</b><span class="small muted">${m&&!m.interim?`잔여 ${Math.max(0,m.yrs)}년 · 경질하면 정산금 ${money(pay)}`:'감독대행 체제'}${mm.length?` · 후보 연봉 ${money(Math.min(...mm))}~${money(Math.max(...mm))}`:''}</span></div>
     <div><span class="eyebrow">국내 선수 연봉 · 샐러리캡</span><b>${money(b.ci.pay)} / ${money(b.ci.cap)}</b><i class="bar"><em class="${b.ci.over?'bad':''}" style="width:${Math.min(100,b.ci.pay/b.ci.cap*100)}%"></em></i><span class="small muted">${esc(capStateTxt(b.ci.pay))} ${hiI(capRuleTxt())}</span></div>
   </div><p class="small muted">한도는 계약 규정입니다. 실제로 쓸 수 있는지는 위의 "예산 여유"로 판단하세요.</p></section>
-  <section class="card"><h2 class="sec">어디에 쓰고 어디서 버나</h2><div class="eyebrow">연간 예상 지출</div>${[...b.exp].sort((x,y)=>y[1]-x[1]).map(x=>row(x[0],x[1],emax,'ex')).join('')}
+  <section class="card"><h2 class="sec">어디에 쓰고 어디서 버나</h2><div class="eyebrow">연간 예상 지출</div>${[...b.exp].sort((x,y)=>y[1]-x[1]).map(x=>row(x[0],x[1],emax,'ex')).join('')}${hqUp?`<p class="small muted">훈련 시설 유지비에 스카우트 본부 포함 · 연 ${money(hqUp)}</p>`:''}
     <div class="eyebrow">수입 (연간 예상${b.inc.some(x=>/포스트시즌 배당/.test(x[0]))?', 포스트시즌 배당 포함':', 포스트시즌 배당 제외'})</div>${b.inc.map(x=>row(x[0],x[1],imax,'in')).join('')}${(()=>{ const S=G.spend||{}, v=(S.stad||0)+(S.facB||0), o=S.opsP||0; return (v>0?`<p class="small muted">시설·구장 공사비(보유 현금에서 낸 투자, 위 지출과 결산 비용에는 넣지 않음): <b class="num">${money(Math.round(v))}</b></p>`:'')+(o>0?`<p class="small muted">보유 현금에서 바로 낸 지출(보조금 반환·지역 야구 교실·거부권 포기 대가 등, 위 지출과 결산 비용에는 넣지 않음): <b class="num">${money(Math.round(o))}</b></p>`:''); })()}</section>`; /* 검수 11-08: 배당 포함 여부, 현금 공사비 추적 */
 }
 /* PC 그래프: 0을 기준선으로 한 면적 그래프(인라인 SVG). p:1인 끝 점들은 예상이라 점선 */

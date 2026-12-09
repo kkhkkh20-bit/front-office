@@ -54,7 +54,7 @@ function hfGame(p,day,x,tid,gk){ if(fineOff()||!p||p.isP||!x||p.injOut>0)return 
   const pa=x.pa??((x.ab||0)+(x.bb||0)); if(!(pa>0))return null; if(rngHash('fine1124','hf',G.year,day,gk,p.id)/4294967296>=hfChance(p,tid,pa))return null;
   const F=fineFund(tid); F.hfA=(F.hfA||0)+1; if(fineTier(tid,'hf'))fineHit(tid,p,'hf','헤드퍼스트 슬라이딩');
   if(rngHash('fine1124','hfi',G.year,day,gk,p.id)/4294967296>=hfInjP(tid))return 'slide';
-  F.hfI=(F.hfI||0)+1; withRng(rngHash('fine1124','hfk',G.year,day,gk,p.id),()=>{ injure(p,day,{k:wpick({finger:.5,shDis:.25,wrist:.1,concus:.15})}); }); story(p,`${G.year} 헤드퍼스트 슬라이딩 중 부상`,'inj'); return 'inj'; }
+  F.hfI=(F.hfI||0)+1; withRng(rngHash('fine1124','hfk',G.year,day,gk,p.id),()=>{ injure(p,day,{k:wpick({finger:.5,shDis:.25,wrist:.1,concus:.15}),cz:'hf'}); }); story(p,`${G.year} 헤드퍼스트 슬라이딩 중 부상`,'inj'); return 'inj'; }
 /* AI 구단 내규(결정적, 난수 없음): 감독 규율과 단장 성향. 빠르고 다혈질인 주축 타자가 있으면 헤드퍼스트를 더 막는다 */
 function fineAiRules(tid){ const m=G.mgr&&G.mgr[tid], d=m&&m.disc!=null?m.disc:45, tr=typeof gmTrait==='function'?gmTrait(tid):null;
   let hf=d>=60?1:0; if(tr==='data'||tr==='prospect')hf=Math.max(hf,1);

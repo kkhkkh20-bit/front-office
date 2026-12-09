@@ -1,0 +1,20 @@
+/* 12-09 의무·트레이닝 파트 (34e_med_staff) */
+.mdp{display:flex;flex-direction:column;gap:6px;margin:0 0 10px}
+.mdp h3 em{font-style:normal}
+.mdp-r{border:1px solid var(--line);border-radius:8px;padding:6px 8px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.mdp-r.vac{border-style:dashed}
+.mdp-h{display:flex;gap:8px;align-items:center;min-width:0}
+.mdp-h .av{width:40px;height:40px;flex:none}
+.mdp-h>div{display:flex;flex-direction:column;min-width:0}
+.mdp-h span{overflow-wrap:anywhere}
+.mdp-abs{display:flex;flex-wrap:wrap;gap:4px}
+.mdp-ab{display:inline-flex;gap:3px;align-items:baseline;font-size:11px;background:var(--panel2,rgba(127,127,127,.12));border-radius:4px;padding:1px 5px}
+.mdp-ab i{font-style:normal;color:var(--muted)}.mdp-ab b.good{color:var(--good,#3fb27f)}.mdp-ab b.warn{color:var(--warn,#d9902f)}
+.mdp-fx{margin:0;padding-left:16px;font-size:11.5px;line-height:1.45}
+.mdp-act{display:flex;flex-wrap:wrap;gap:4px}
+.mdp-mkt{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:6px}
+.mdp-c{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:6px;align-items:center}
+.mdp-c .av{width:36px;height:36px}
+.mdp-c>div{display:flex;flex-direction:column;min-width:0}
+.mdp-c span{overflow-wrap:anywhere}
+.mdp-mkt .seg button{white-space:nowrap;padding:2px 8px}
