@@ -8,7 +8,7 @@ Object.assign(A,{
   seg(v){UI.seg=v;render();},
   rviewMode(v){if(!['table','card','entry','growth'].includes(v))return;if((UI.rosterTeam??G.user)!==G.user&&['entry','growth'].includes(v))return;UI.rlayout=v;render();},
   rcntMore(){ UI.rcntMore=!UI.rcntMore; render(); }, /* 낮은 화면에서 접힌 정원 내역 펼치기(11-20) */
-  fview2(v){ UI.fview2=v; render(); }, cmkView(v){ UI.cmkView=v; render(); }, cmkOpen(v){ v=String(v); UI.cmkOpen=String(UI.cmkOpen)===v?null:v; render(); }, cslotOpen(v){ UI.cslotOpen=UI.cslotOpen===v?null:v; render(); },
+  fview2(v){ UI.fview2=v; render(); }, mdTab(v){ UI.mdTab=v; render(); }, cmkView(v){ UI.cmkView=v; render(); }, cmkOpen(v){ v=String(v); UI.cmkOpen=String(UI.cmkOpen)===v?null:v; render(); }, cslotOpen(v){ UI.cslotOpen=UI.cslotOpen===v?null:v; render(); },
   sfCards(){ UI.coachCards=!UI.coachCards; render(); }, sfPost(v){ UI.sfPost=UI.sfPost===v?null:v; render(); }, cvac2(){ const m=cvac2Set(!cvac2On()); UI.cMsg=m; toast(m); save(); render(); }, /* owner 12-08 (34b, 89c) */ sfCoach(v){ UI.coachCards=1; A.coachSlot(v); },
   coachSlot(v){const C=coachesOf(G.user),slots=[...CKEYS.filter(k=>C[k]),...CKEYS.filter(k=>!C[k])];if(!slots.includes(v))return;UI.cslot=v;UI.pg=UI.pg||{};UI.pg.coachSlots=Math.floor(slots.indexOf(v)/cardPageSize());render();},
   coachFind(v){ UI.crole=v; UI.coachRet=true; UI.cMsg=null; UI.cfire=null; UI.smkK='coach'; UI.smkSrc='free'; A.go('staff:smkt'); }, /* 빈자리 채용은 스태프 시장(코치)으로 */

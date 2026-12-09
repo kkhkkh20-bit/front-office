@@ -22,3 +22,23 @@
   .md-map .bmap{flex:1;min-height:0;overflow:auto;scrollbar-width:thin}
   .md-map .bmap-svg{width:92px}
 }
+/* owner 12-10: medical centre split into tabs (현황 / 부상·신체도 / 의무 파트·병원); the body map gets a large box */
+.md-tabs{margin:0 0 8px;flex:none}
+@media(min-width:1100px){
+  .md.md1{display:flex;flex-direction:column;gap:10px}
+  .md.md1>.card,.md.md1>.ops-strip,.md.md1>div{flex:none}
+  .md-ov>.md-rk{flex:1 1 auto!important;min-height:0}
+  .md-inj>.md-bt.md-inj{flex:1 1 auto!important;min-height:0;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(360px,1fr)}
+  .md-inj .md-map .bmap{flex:1;min-height:0;overflow:auto;flex-direction:column;align-items:center;gap:14px}
+  .md-inj .md-map .bmap-side{width:100%;flex:none}
+  .md-inj .md-map .bmap-svg{width:min(250px,22vw)}
+  .md-inj .md-map .bmap-side{font-size:14px}.md-inj .md-map .bmap-lg{font-size:13px}
+  .md-dept>.md-dept{flex:1 1 auto!important;min-height:0;grid-column:auto;grid-row:auto}
+  .md-dept .md-ctl-b{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;overflow:hidden}
+  .md-dept .md-col{min-height:0;overflow:auto;scrollbar-width:thin}
+}
+@media(min-width:1100px){
+  .md-staff>.md-staff{flex:1 1 auto!important;min-height:0;overflow:auto;scrollbar-width:thin}
+  .md-staff .mdp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:start}
+  .md-staff .mdp>h3,.md-staff .mdp>.note,.md-staff .mdp>.mdp-mkt{grid-column:1/-1}
+}
