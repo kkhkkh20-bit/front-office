@@ -1,5 +1,11 @@
 /* ---------- 시상식 연출: 후보 소개 → 수상자 발표(득표 막대) → 소감 → 전체 결과 ---------- */
-function cerStages(A,k){ if(k==='mvp')return [['MVP',A.cand.mvp||[],1,'mvp'],['신인왕',A.cand.roy||[],1,'roy']].filter(s=>s[1].length);
+/* owner 12-07: the defense award (수비상) is presented at the same league ceremony once its winter entry is done (22e_winter_awards) */
+function cerDefE(A){ return (A&&A.winter||[]).find(E=>E.key==='league'&&E.done&&E.cand&&Object.keys(E.cand).length)||null; }
+/* vote text and bar share: MVP/rookie ranked ballots (1st-place votes + points out of voters x 8), defense award (coach votes + 100-point total), else votes */
+function cerVS(c,tot){ if(c.pt!=null&&c.t5!=null)return {pct:Math.round(c.pt/(tot*8)*100),txt:`1위 ${c.v||0}표 · ${c.pt}점`}; if(c.pt!=null)return {pct:Math.round(c.pt),txt:`${c.v||0}표 · ${c.pt}점`}; const pct=Math.round((c.v||0)/tot*100); return {pct,txt:`${c.v}표`}; }
+function cerDefGrid(E,full){ return `<div class="dfa">${DEF_POS.filter(k=>E.cand[k]&&E.cand[k][0]).map(k=>{ const C=E.cand[k], w=C[0], p=awP(w.id);
+  return `<div class="dfa-c${w.t===G.user?' me':''}"><i>${esc(POSK[k])}</i><${p?`button data-a="player" data-v="${w.id}"`:'span'} class="dfa-w">${cerFace(w)}<span class="dfa-n"><b>${esc(w.name)}</b><em>${w.t!=null&&G.teams[w.t]?`${badge(w.t,14)} ${esc(tshort(w.t))}`:'무소속'}</em></span></${p?'button':'span'}><span class="dfa-l">${esc(w.line||'')}</span><span class="dfa-s"><span class="cer-bar"><i style="--w:${Math.round(w.pt)}%"></i></span><b class="num">${w.pt}점 · ${w.v}표</b></span>${full&&C.length>1?`<span class="dfa-ru">${C.slice(1,3).map((c,i)=>`${i+2}위 <b class="${c.t===G.user?'me':''}">${esc(c.name)}</b> ${esc(c.t!=null&&G.teams[c.t]?tshort(c.t):'')} ${c.pt}점`).join(' · ')}</span>`:''}</div>`; }).join('')}</div>`; }
+function cerStages(A,k){ if(k==='mvp'){ const E=cerDefE(A); return [['MVP',A.cand.mvp||[],1,'mvp'],['신인왕',A.cand.roy||[],1,'roy']].filter(s=>s[1].length).concat(E?[['수비상',DEF_POS.filter(p=>E.cand[p]).map(p=>E.cand[p][0]),8,'def']]:[]); }
   const P=[['투수','P'],['포수','C'],['1루수','1B'],['2루수','2B'],['3루수','3B'],['유격수','SS'],['외야수','OF'],['지명타자','DH']];
   return P.filter(([,c])=>A.cand.gg[c]&&A.cand.gg[c].length).map(([l,c])=>[l,A.cand.gg[c],c==='OF'?3:1,c]); }
 /* 3년 지난 시상은 상위 후보만 보관한다: 생략한 후보 수·표를 밝힌다(검수 11-09zf) */
@@ -14,20 +20,24 @@ function awP(id){ const a=G.arch&&G.arch[id]; return G.players[id]||(a?{...a,tea
 function cerFace(c){ const p=awP(c.id); return p?avImg(p,true):`<span class="av ini big">${esc(c.name.slice(0,1))}</span>`; }
 function cerCard(c){ const p=G.players[c.id];
   return `<div class="cer-c${c.t===G.user?' me':''}">${cerFace(c)}<div class="cer-i"><b>${esc(c.name)}</b><span>${badge(c.t,18)} ${esc(tshort(c.t))}${c.pos||p?` · ${esc(c.pos||posLabel(p))}`:''}</span><em>${esc(c.line)}</em></div></div>`; }
-function cerRow(c,i,win,tot){ const pct=Math.round(c.v/tot*100);
-  return `<div class="cer-r${win?' win':''}${c.t===G.user?' me':''}"><i>${i+1}</i>${cerFace(c)}<span class="cer-rn"><b>${esc(c.name)}</b><em>${badge(c.t,14)} ${esc(tshort(c.t))}</em></span><span class="cer-bar"><i style="--w:${pct}%"></i></span><b class="num">${c.v}표</b></div>`; }
-function cerStar(c,lab,k,tot,q){ const pct=Math.round(c.v/tot*100);
-  return `<div class="cer-star${c.t===G.user?' me':''}"><span class="cer-tro${v4('img')?' v3t-on':''}" aria-hidden="true">${v3Img(lab==='MVP'?'mvp_trophy':lab==='신인왕'?'rookie_trophy':'golden_glove',40)}</span>${cerFace(c)}<div class="cer-si"><span class="eyebrow">${esc(lab)} 수상</span><b>${esc(c.name)}</b><span>${badge(c.t,22)} ${esc(tname(c.t))}</span><em>${esc(c.line)}</em><div class="cer-sv"><span class="cer-bar"><i style="--w:${pct}%"></i></span><b class="num">${c.v}표 · ${pct}%</b></div></div>${q?`<p class="cer-q">${esc(cerQuote(c,lab,k))}</p>`:''}</div>`; }
+function cerRow(c,i,win,tot){ const {pct,txt}=cerVS(c,tot);
+  return `<div class="cer-r${win?' win':''}${c.t===G.user?' me':''}"><i>${i+1}</i>${cerFace(c)}<span class="cer-rn"><b>${esc(c.name)}</b><em>${badge(c.t,14)} ${esc(tshort(c.t))}</em></span><span class="cer-bar"><i style="--w:${pct}%"></i></span><b class="num">${txt}</b></div>`; }
+function cerStar(c,lab,k,tot,q){ const {pct,txt}=cerVS(c,tot);
+  return `<div class="cer-star${c.t===G.user?' me':''}"><span class="cer-tro${v4('img')?' v3t-on':''}" aria-hidden="true">${v3Img(lab==='MVP'?'mvp_trophy':lab==='신인왕'?'rookie_trophy':'golden_glove',40)}</span>${cerFace(c)}<div class="cer-si"><span class="eyebrow">${esc(lab)} 수상</span><b>${esc(c.name)}</b><span>${badge(c.t,22)} ${esc(tname(c.t))}</span><em>${esc(c.line)}</em><div class="cer-sv"><span class="cer-bar"><i style="--w:${pct}%"></i></span><b class="num">${c.pt!=null?txt:`${c.v}표 · ${pct}%`}</b></div></div>${q?`<p class="cer-q">${esc(cerQuote(c,lab,k))}</p>`:''}</div>`; }
 function cerSheet(){ const C=UI.cer; const A=G.awards&&G.awards[C.y]; if(!A)return ''; const S=cerStages(A,C.k); const title=C.k==='mvp'?`${C.y} ${ASSOC.s} 시상식`:`${C.y} 골든글러브 시상식`;
-  const totOf=st=>st[2]>1?288:(C.k==='mvp'?125:288);
+  const DE=C.k==='mvp'?cerDefE(A):null, totOf=st=>st[3]==='def'?DE.voters||30:st[2]>1?288:(C.k==='mvp'?125:288), ptsNote=st=>st[1].some(c=>c.pt!=null&&c.t5!=null)?' · 1위 8점·2위 4점·3위 3점·4위 2점·5위 1점':'';
   const prog=`<div class="cer-prog">${S.map((st,i)=>`<span class="${i===C.i?'on':i<C.i?'done':''}">${st[0]}</span>`).join('')}<span class="${C.i>=S.length?'on':''}">결과</span></div>`;
   let body;
   if(C.i>=S.length){ /* 전체 결과: 골든글러브는 야구장 그림, MVP·신인왕은 두 수상자 무대 */
-    body=`<div class="cer-stage cer-end">${C.k==='gg'?awbGG(A):`<h3 class="cer-ttl">MVP · 신인왕</h3><div class="awb-hs">${awbHero(A,'mvp','MVP',A.mvp)}${awbHero(A,'roy','신인왕',A.roy)}</div><div class="awb-hs awb-votes">${S.map(st=>`<div class="cer-rank"><h4>${esc(st[0])} 득표 · 기자 ${totOf(st)}명</h4>${st[1].slice(0,5).map((c,i)=>cerRow(c,i,i<st[2],totOf(st))).join('')}</div>`).join('')}</div>`}
+    body=`<div class="cer-stage cer-end">${C.k==='gg'?awbGG(A):`<h3 class="cer-ttl">MVP · 신인왕</h3><div class="awb-hs">${awbHero(A,'mvp','MVP',A.mvp)}${awbHero(A,'roy','신인왕',A.roy)}</div><div class="awb-hs awb-votes">${S.filter(st=>st[3]!=='def').map(st=>`<div class="cer-rank"><h4>${esc(st[0])} 득표 · 기자 ${totOf(st)}명${ptsNote(st)}</h4>${st[1].slice(0,5).map((c,i)=>cerRow(c,i,i<st[2],totOf(st))).join('')}</div>`).join('')}</div>${DE?`<h3 class="cer-ttl dfa-t">수비상</h3>${cerDefGrid(DE,false)}`:''}`}
       <div class="cer-ft"><span></span><button class="btn primary" data-a="closeSheet">닫기</button></div></div>`; }
+  else if(S[C.i][3]==='def'){ const st=S[C.i], rev=!!C.rev, n=sum(DEF_POS.map(k=>(DE.cand[k]||[]).length));
+    const mid=rev?cerDefGrid(DE,true):`<div class="dfa dfa-pre">${DEF_POS.filter(k=>DE.cand[k]).map(k=>`<div class="dfa-c"><i>${esc(POSK[k])}</i><span class="dfa-l">${DE.cand[k].map(c=>`<b class="${c.t===G.user?'me':''}">${esc(c.name)}</b>`).sort().join(' · ')}</span></div>`).join('')}</div>`;
+    body=`<div class="cer-stage"><div class="cer-lab"><span class="eyebrow">${C.i+1} / ${S.length} 부문</span><h3 class="cer-ttl">수비상 <small>${st[1].length}개 포지션</small></h3><span class="muted">${rev?`감독·코치 ${DE.voters}명 투표 75% + 수비 기록(수비 기여) 25%`:`포지션별 상위 후보 ${n}명 · 720이닝 이상`}</span></div>${mid}
+      <div class="cer-ft"><button class="btn" data-a="cerAll">결과 한눈에</button>${rev?`<button class="btn primary" data-a="cerNext">${C.i+1<S.length?'다음 부문':'전체 결과'}</button>`:`<button class="btn primary cer-go" data-a="cerRev">수상자 발표</button>`}</div></div>`; }
   else { const st=S[C.i], tot=totOf(st), rev=!!C.rev, n=st[1].length;
     const L=[...st[1]].sort((a,b)=>a.name.localeCompare(b.name)), W=st[1].slice(0,st[2]);
-    const mid=rev?`<div class="cer-rv"><div class="cer-stars">${W.map((w,i)=>cerStar(w,st[0],C.k,tot,i===0)).join('')}</div><div class="cer-rank"><h4>투표 결과 · 기자 ${tot}명${st[2]>1?` · 1인 최대 ${st[2]}명 선택`:''}</h4>${st[1].map((c,i)=>cerRow(c,i,i<st[2],tot)).join('')}${cerCut(A,C.k,st,tot)}</div></div>`
+    const mid=rev?`<div class="cer-rv"><div class="cer-stars">${W.map((w,i)=>cerStar(w,st[0],C.k,tot,i===0)).join('')}</div><div class="cer-rank"><h4>투표 결과 · 기자 ${tot}명${st[2]>1?` · 1인 최대 ${st[2]}명 선택`:''}${ptsNote(st)}</h4>${st[1].map((c,i)=>cerRow(c,i,i<st[2],tot)).join('')}${cerCut(A,C.k,st,tot)}</div></div>`
       :`<div class="cer-grid${n>12?' many':''}" style="--cols:${n<=4?n:n<=6?3:n<=8?4:n<=12?4:6}">${L.map(cerCard).join('')}</div>`;
     body=`<div class="cer-stage"><div class="cer-lab"><span class="eyebrow">${C.i+1} / ${S.length} 부문</span><h3 class="cer-ttl">${st[0]}${st[2]>1?` <small>${st[2]}명</small>`:''}</h3><span class="muted">${rev?'수상자 발표':`후보 ${n}명 · 이름순`}</span></div>${mid}
       <div class="cer-ft"><button class="btn" data-a="cerAll">결과 한눈에</button>${rev?`<button class="btn primary" data-a="cerNext">${C.i+1<S.length?'다음 부문':'전체 결과'}</button>`:`<button class="btn primary cer-go" data-a="cerRev">수상자 발표</button>`}</div></div>`; }

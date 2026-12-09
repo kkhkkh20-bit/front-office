@@ -18196,6 +18196,45 @@ T('[12-09 카페 용병 영입창] 문의 뒤 해외 소속이 바뀐 선수는 
   ok(ovqUsed(G.user)===n0+1&&fwatchOn(e.i)&&foRefuseKind(foreignCheck(G.user,r.p))!=='chg'&&__rngState()===r0&&G.nextId===id0,'재문의: 횟수 1·관찰 유지·난수/번호 불변');
   ok(ovqReaskWhy(G.user,e.i)&&ovqReask(G.user,e.i).why,'새 사본은 다시 문의 대상 아님');
   e.ret=G.year;const gone=foreignCheck(G.user,r.p);ok(foRefuseKind(gone)==='gone'&&ovqRecruitStale(r.p)==='gone'&&ovqReaskWhy(G.user,e.i),'은퇴·방출은 따로 안내 '+gone);});
+T('[12-10 겨울 시상] MVP·신인왕은 1~5위 점수 투표(1위 8·2위 4·3위 3·4위 2·5위 1)이고 주 난수를 쓰지 않는다',()=>{
+  const y=ta617Setup(); const B=Object.values(G.players).filter(p=>!p.isP&&p.team!=null&&!p.foreign).slice(0,8); B.forEach((p,i)=>ta617Bat(p,y,20+i*4));
+  const A=seasonAwards(y), C=A.cand.mvp; ok(A.pts===1&&C.length>=5,'점수 투표 준비 '+C.length);
+  ok(sum(C.map(c=>c.v))===125,'1위표 합 125'); ok(sum(C.map(c=>c.pt))===125*18,'총점 합 125×18 '+sum(C.map(c=>c.pt)));
+  ok(C.every((c,i)=>i===0||C[i-1].pt>=c.pt)&&A.mvp.id===C[0].id&&A.mvp.pt===C[0].pt,'최다 득점자가 MVP');
+  ok(C.every(c=>c.t5<=125&&c.pt>=8*c.v),'후보별 기재 수·1위표 점수');
+  const D=JSON.parse(JSON.stringify(C)).map(c=>({...c,pt:0})), E=JSON.parse(JSON.stringify(D)), r0=__rngCalls(), s0=__rngState();
+  awPoints(D,125,'mvp',y); awPoints(E,125,'mvp',y); ok(__rngCalls()===r0&&__rngState()===s0,'점수 투표가 주 난수를 씀'); ok(JSON.stringify(D)===JSON.stringify(E),'같은 입력 같은 결과');
+  if(A.cand.roy.length)ok(sum(A.cand.roy.map(c=>c.pt))===125*AW_PTS.slice(0,A.cand.roy.length).reduce((a,b)=>a+b,0),'신인왕 총점');
+  WORLD_BUILD++; try{ const y2=ta617Setup(); const W=seasonAwards(y2); ok(!W.pts&&(W.cand.mvp||[]).every(c=>c.pt==null),'새 게임 세계의 옛 시상은 그대로'); }finally{ WORLD_BUILD--; }
+});
+T('[12-10 겨울 시상] 수비상은 720이닝 이상 후보의 수비 기여와 감독·코치 투표로 모든 구단 같은 규칙',()=>{
+  fresh(); const y=G.year, S=Object.values(G.players).filter(p=>!p.isP&&p.team!=null).slice(0,4), old=dzSeason;
+  const row=(p,zz,o)=>({p,w:2,h:Object.assign({},ZB,{y,lvl:'1군',t:p.team,g:140,zz,fd:{SS:{o,po:200,a:400,e:10,g:140}}})});
+  const rows=[row(S[0],14,2400),row(S[1],2,2300),row(S[2],-6,2200),row(S[3],30,600)];
+  dzSeason=h=>h&&h.zz!=null?{rows:[{pos:'SS',runs:h.zz,oaa:h.zz}]}:null;
+  try{
+    const r0=__rngCalls(), a=winterDefenseAwards(rows,y), b=winterDefenseAwards(rows,y); ok(__rngCalls()===r0,'수비상 투표가 주 난수를 씀'); ok(JSON.stringify(a)===JSON.stringify(b),'같은 입력 같은 결과');
+    const C=a.cand.SS; ok(a.voters===G.teams.length*3&&sum(C.map(c=>c.v))===a.voters,'감독·코치 표 합');
+    ok(!C.some(c=>c.id===S[3].id),'720이닝 미만 후보 제외'); ok(C[0].id===S[0].id&&a.defense[0].id===S[0].id&&a.defense[0].label==='수비상(유격)','수비 기여 1위 수상');
+    ok(C.every(c=>c.pt>=0&&c.pt<=100)&&C[0].pt>C[C.length-1].pt,'100점 합산'); ok(C[0].line.includes('수비 기여 +14.0점'),'수비 기여 표기 '+C[0].line);
+    dzSeason=()=>null; const f=winterDefenseAwards(rows,y); ok(f.cand.SS.length===3&&/수비율/.test(f.cand.SS[0].line),'추적 기록 없는 시즌은 수비율로');
+  }finally{ dzSeason=old; }
+});
+T('[12-10 겨울 시상] 수상 구단 인기 상승은 사용자·AI 같고 한 번만',()=>{
+  fresh(); const y=G.year, u=team(G.user), o=G.teams.find(t=>t.id!==G.user); u.pop=o.pop=1;
+  const a=playersOf(u.id)[0], b=playersOf(o.id)[0];
+  for(const p of [a,b])for(let i=0;i<2;i++)winterAwardRecord(y,{id:p.id,t:p.team,label:'수비상(유격)'});
+  ok(Math.abs(u.pop-1.0015)<1e-9&&Math.abs(o.pop-1.0015)<1e-9,'수비상 인기 상승 '+u.pop+' '+o.pop);
+  ok(awPopBoost(u.id,'MVP')>0.0099&&awPopBoost(o.id,'MVP')>0.0099&&Math.abs(u.pop-o.pop)<1e-12,'MVP 인기 동일');
+  u.pop=1.5; ok(awPopBoost(u.id,'MVP')===0&&u.pop===1.5,'상한'); 
+  WORLD_BUILD++; try{ ok(awPopBoost(o.id,'MVP')===0,'세계 생성 중에는 없음'); }finally{ WORLD_BUILD--; }
+});
+T('[12-10 겨울 시상] 시상식 발표는 한 번만 인기를 올리고 1위표·총점을 기사에 쓴다',()=>{
+  const y=ta617Setup(); Object.values(G.players).filter(p=>!p.isP&&p.team!=null&&!p.foreign).slice(0,8).forEach((p,i)=>ta617Bat(p,y,20+i*4));
+  const A=seasonAwards(y), t=team(A.mvp.t); const p0=t.pop; awardCeremony('mvp',y); const p1=t.pop; awardCeremony('mvp',y);
+  ok(p1>p0&&t.pop===p1,'시상식 인기 상승 1회 '+p0+' '+p1);
+  ok(G.news.some(n=>n.t.includes('정규시즌 MVP')&&n.b.includes('총 '+A.mvp.pt+'점')),'MVP 기사에 총점');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
