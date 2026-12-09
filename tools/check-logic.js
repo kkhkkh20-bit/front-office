@@ -18184,6 +18184,24 @@ T('[카페 12-09 할거없어요] 국가대표 소집일에 포스트시즌을 �
   try{ ntDaily(d); ok(ids.slice(0,6).every(id=>G.players[id].e1&&!G.players[id].ntAway&&!isAway(G.players[id])),'포스트시즌 구단 선수를 시리즈 중에 데려감'); ok(ids.slice(6).every(id=>!G.players[id].e1&&G.players[id].ntAway>d),'탈락 구단 선수는 소집되지 않음'); ok(G.nt.psLate.length===6,'늦은 소집 명단 없음');
     G.ps.res=G.ps.res||{}; G.ps.res.x=[s.hi,s.lo,0,0]; const lo=s.lo, hi=s.hi; G.ps.cur=null; G.ps.seeds=[hi,...(G.ps.seeds||[]).filter(t=>t!==hi&&t!==lo)]; ntDaily(d+1); const q=G.players[ids[3]]; ok(q.team!==lo||(q.ntAway===d+10&&q.ntFrom===d+1&&!q.e1),'탈락한 구단 선수가 다음 날 소집되지 않음'); ok(G.players[ids[0]].ntAway==null,'아직 남은 구단 선수가 소집됨'); }
   finally{ Object.assign(e,sv); } });
+T('[카페 12-09 아시아쿼터 요구액] D·E급 아시아쿼터 후보는 1억 바닥 없이 같은 기울기로 최저 연봉까지, 44 이상은 예전 그대로(상한 asiaCap), 첫 프리시즌은 예전 식. 관심 없는 후보는 3주 뒤 주 5%씩 첫 요구액의 75%까지 내린다(협상 중·일반 외국인은 그대로) [아시아][외국인]',()=>{FS1125();const k=fEcoK();
+  ok(aqCapOn(),'준비: 둘째 시즌');ok(aqAsk(38,k)===MIN_SAL,'38 요구액 '+aqAsk(38,k));ok(aqAsk(41,k)===clamp(round5(52*k),MIN_SAL,asiaCap())&&aqAsk(41,k)<round5(100*k),'41 요구액 '+aqAsk(41,k));ok(aqAsk(44,k)===round5(100*k),'44 요구액(예전 식) '+aqAsk(44,k));ok(aqAsk(50,k)===clamp(round5(196*k),MIN_SAL,asiaCap()),'50 요구액(예전 식) '+aqAsk(50,k));ok(aqAsk(70,k)===asiaCap(),'상한');
+  for(let o=36;o<56;o+=.5)ok(aqAsk(o+.5,k)>=aqAsk(o,k),'요구액이 능력 따라 오르지 않음 '+o);
+  const low=[];for(let i=0;i<400;i++){const p=newForeign('아시아',{market:true});ok(p.ask>=MIN_SAL&&p.ask<=asiaCap(),'요구액 범위 '+p.ask);if(ovr(p)<42)low.push(p.ask);delete G.players[p.id];}
+  low.sort((a,b)=>a-b);ok(low.length>=10&&low[low.length>>1]<=round5(75*k),'42 미만 요구액 중앙값 '+low[low.length>>1]+' ('+low.length+'명)');
+  const q=newForeign('아시아',{market:true});G.fmarket.push(q.id);q.ask=q.ask0=200;q.fday=G.day-10;ok(aqAskDrop(q)===0&&q.ask===200,'3주 전에 내림');q.fday=G.day-30;
+  ok(aqAskDrop(q)>0&&q.ask===190,'주 5% 인하 '+q.ask);for(let i=0;i<20;i++)aqAskDrop(q);ok(q.ask===150,'첫 요구액 75%에서 멈춤 '+q.ask);
+  q.ask=200;q.fneg={n:1};ok(aqAskDrop(q)===0&&q.ask===200,'협상 중 후보 요구액 변경');delete q.fneg;
+  const y=newForeign('용병',{market:true});y.ask0=y.ask;y.fday=G.day-60;const ya=y.ask;ok(aqAskDrop(y)===0&&y.ask===ya,'일반 외국인 변경');
+  G.startY=G.year;G.day=KD(1,5);ok(!aqCapOn()&&aqAsk(38,k)===round5(100*k),'첫 프리시즌 예전 식 '+aqAsk(38,k));q.ask=200;ok(aqAskDrop(q)===0,'첫 프리시즌 인하');G.startY=G.year-1;});
+T('[카페 12-09 아시아쿼터 스카우트] 해외 후보군(일본 1·2군·대만) 선수도 영입 집중 목록에 오르고 아시아쿼터 대상만 필터·문의 대상이 된다. 후보군 원본은 그대로 [아시아][스카우트][해외]',()=>{FS1125();ovpInit();const O=G.ovp;const before=JSON.stringify(O.L);
+  const V=rfPoolRows();ok(V.length>0&&V.every(v=>v.pool===1&&WK.reg[v.lg]),'후보군 목록 '+V.length);ok(JSON.stringify(O.L)===before,'후보군 원본이 바뀜');
+  const a=V.find(v=>v.k===1&&(v.lg==='NPB'||v.lg==='CPBL'));ok(a,'일본·대만 아시아쿼터 후보 준비');const b=V.find(v=>!v.k);
+  ok(rfRowsAll().some(e=>String(e.i)===String(a.i)),'영입 집중 전체 목록에 없음');ok(rfKind(a)==='아시아'&&(!b||rfKind(b)==='용병'),'종류');const t=ovqTarget(a.i);ok(t&&t.k==='pool'&&t.kind==='아시아','문의 대상 '+JSON.stringify(t&&{k:t.k,kind:t.kind}));
+  rfReset();rfSet('aq',1);const f=rfCur();ok(f.aq===1&&rfMatch(f,a),'아시아쿼터 필터에 안 맞음');if(b)ok(!rfMatch(f,b),'일반 외국인 후보가 아시아쿼터 필터를 통과');const w=G.wps.L.find(e=>ovqRosterKind(e)==='용병');ok(!w||!rfMatch(f,w),'미국 선수가 아시아쿼터 필터를 통과');
+  ok(rfQuote(a)>=MIN_SAL&&rfQuote(a)<=asiaCap(),'후보군 요구액 범위 '+rfQuote(a));
+  G.ovw.push({id:a.i,d:G.day,y0:G.year});const R=rfRows(true);ok(R.length&&R.every(r=>rfKind(r.e)==='아시아'),'필터 결과에 일반 외국인');const r=R.find(r=>String(r.e.i)===String(a.i));ok(r&&r.src==='watch','관찰한 후보가 목록에 없음');
+  ok(/아시아쿼터 대상/.test(rfLabel(f)),'필터 이름');rfReset();ok(!rfCur().aq,'초기화');});
 function OVF1209(){const L=FM1124();G.day=KD(6,15);const e=FM1124pick(L);ok(e,'선발 후보 준비');ovwToggle(e.i);const p=ovsInquire(G.user,e.i).p;ok(p&&fwatchOn(e.i)&&G.fmarket.includes(e.i),'시즌 중 문의 + 관찰');const snap=p.ovRecruit.ct;
   /* the game's own winter: overseas season end ticks contracts, then the December market */
   G.day=G.cal.end+3;try{ovlSeasonEnd();}catch(x){}wpsSeasonEnd();G.day=KD(12,16);refreshFMarket();ovrOpportunityWeek();return {e:wpsGet(e.i),p,snap};}
