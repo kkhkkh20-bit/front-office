@@ -252,7 +252,7 @@ const fStayOf=tid=>{ const d=fDropIds(tid); return foreignOf(tid).filter(x=>!d.i
 function foreignCheck(tid,p,excludeId,tmp){
   if(!p||!p.foreign)return '외국인 계약 대상이 아닙니다.';
   if(p.team!=null)return '이미 소속 구단이 있는 선수입니다.';
-  if(p.ovRecruit&&!p.ovRecruit.joined){const e=wpsGet(p.id),q=p.ovRecruit,why=ovqRosterWhy(e);if(e&&(e.lg!==q.lg||e.c!==q.c||JSON.stringify(e.ct)!==q.ct))return '문의 뒤 해외 소속·계약이 바뀌었습니다. 현재 원 구단 계약을 다시 확인하세요.';if(why)return why;if(q.window&&q.window!==e.kop?.id)return '이전 영입 검토 기회가 끝났습니다. 새 기회에서는 현재 조건을 다시 확인해야 합니다.';}
+  if(p.ovRecruit&&!p.ovRecruit.joined){ovqRecruitSync(p);const e=wpsGet(p.id),q=p.ovRecruit,why=ovqRosterWhy(e),st=WORLD_BUILD?'':ovqRecruitStale(p);if(WORLD_BUILD&&e&&(e.lg!==q.lg||e.c!==q.c||JSON.stringify(e.ct)!==q.ct))return '문의 뒤 해외 소속·계약이 바뀌었습니다. 현재 원 구단 계약을 다시 확인하세요.';/* cafe 12-09: same-club contract/window changes refresh the snapshot (ovqRecruitSync); a club move asks again (ovqReask) */if(st==='gone')return '해외 리그 명단에서 빠져(은퇴·방출) 이 문의로는 계약할 수 없습니다.';if(st==='move')return `문의 뒤 해외 소속이 ${ovlNm(q.lg,q.c)}에서 ${ovlNm(e.lg,e.c)}(으)로 바뀌었습니다. 새 소속 조건으로 다시 문의해야 합니다.`;if(why)return why;if(q.window&&q.window!==e.kop?.id)return '이전 영입 검토 기회가 끝났습니다. 새 기회에서는 현재 조건을 다시 확인해야 합니다.';}
   const held=foResFor(p); if(held&&held.tid!==tid)return `${tname(held.tid)}의 보류권이 남아 있어 계약할 수 없습니다(${held.until}년까지).`;
   if(!tmp&&period()==='season'&&fReplLeft(tid,p.foreign)<=0)return `이번 시즌 ${p.foreign==='아시아'?'아시아쿼터':'일반 외국인'} 교체 ${fReplMax(p.foreign)}회를 다 썼습니다.`;
   if(!excludeId&&rosterN(tid)-(foreignOf(tid).length-fStayOf(tid).length)>=ROSTER_MAX)return `선수단이 ${ROSTER_MAX}명이라 더 등록할 수 없습니다. 먼저 한 명을 정리하세요.`; /* 교체가 아니면 한 자리가 늘어난다. 결별하기로 한 외국인 자리는 비는 것으로 본다(검수 11-09zl) */

@@ -60,6 +60,25 @@ function ovqRosterPlayer(e){
   p.ovRecruit={lg:e.lg,c:e.c,a:e.a,d:G.day,mode:e.fa||e.ct.y<=0?'fa':'release',ct:JSON.stringify(e.ct),fee:0,window:e.kop?.id,will:kboWillOf(e).v};
   p.ask=ovqRosterQuote(e);p.sal=p.ask;if(p.foreign==='용병')p.fprice=1;p.fpkg=1;p.fsrc='agent';G.players[p.id]=p; apDirty();return p;
 }
+/* cafe 12-09 (용병 영입창): an unsigned market recruit keeps his inquiry snapshot (ovRecruit) while the real overseas person keeps
+   living. Season end ages or renews his club deal (wpsSeasonEnd/ovrSeasonEnd ct.y--, ovrRenewContract), a new club review window
+   (kop) replaces the old one, a held FA deal lands. The snapshot used to be compared forever, and a market recruit cannot be asked
+   again (ovqTarget answers 'mkt'), so every watched recruit was stuck after one winter.
+   Kinds: '' current, 'terms' same club/league but contract or review window changed, 'move' club/league changed, 'gone' left the
+   overseas rosters (retired/released) or missing. Pure, no RNG. */
+function ovqRecruitStale(p){const q=p?.ovRecruit;if(!q||q.joined||p.team!=null)return '';const e=wpsGet(p.id);if(!e||e.ret||e.out)return 'gone';
+  if(e.lg!==q.lg||e.c!==q.c)return 'move';return JSON.stringify(e.ct)!==q.ct||(q.window&&q.window!==e.kop?.id)?'terms':'';}
+/* Same club/league: the club's current contract and review window replace the snapshot; the live rules (ovqRosterWhy) then decide
+   as for a new inquiry. The player's quoted demand (ask, will at inquiry) stays. A club/league move needs a new inquiry (ovqReask).
+   Lazy from foreignCheck, so old saves heal on first look. Idempotent, RNG-free, off in world build, same for every club. */
+function ovqRecruitSync(p){if(WORLD_BUILD||ovqRecruitStale(p)!=='terms')return 0;const e=wpsGet(p.id),q=p.ovRecruit;
+  q.a=e.a;q.mode=e.fa||!e.ct||e.ct.y<=0?'fa':'release';q.ct=JSON.stringify(e.ct);if(e.kop?.id!=null)q.window=e.kop.id;else delete q.window;q.rf=G.day;return 1;}
+/* 새 조건으로 다시 문의 (cafe 12-09): a recruit whose overseas club/league changed after the inquiry leaves the market and is asked
+   again through the normal inquiry (window, inquiry count, contract, age, will rules). A refusal leaves everything as it was. */
+function ovqReaskWhy(tid,id){const p=G.players[id];if(ovqRecruitStale(p)!=='move')return '새 소속으로 다시 문의할 선수가 아닙니다.';const M=G.fmarket||[],at=M.indexOf(p.id);if(at<0)return '외국인 시장에 있는 선수가 아닙니다.';
+  M.splice(at,1);try{return ovqWhy(tid,id);}finally{M.splice(at,0,p.id);}}
+function ovqReask(tid,id){const why=ovqReaskWhy(tid,id);if(why)return {why};const p=G.players[id],M=G.fmarket,at=M.indexOf(p.id);M.splice(at,1);
+  const r=ovsInquire(tid,id);if(!r.p&&!(G.fmarket||[]).includes(p.id)){(G.fmarket=G.fmarket||[]).splice(Math.min(at,G.fmarket.length),0,p.id);}return r;}
 /* Overseas full profile (owner 11-26): read-only expanded person for the detail screen. Seeded by id (withRng), so the same
    person as a later inquiry; never put in G.players, never saved, no main R() and no G.nextId use. Cached per world/day/record
    state outside G (a later read in the same day reuses it; day/year/club/record changes rebuild it). */
