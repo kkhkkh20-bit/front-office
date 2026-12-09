@@ -4,7 +4,7 @@
    same way (the user picks a club only after this). Every row registers a new player (ids from another world mean nothing
    here). The 로스터 sheet carries the name, season, first draft order and last season's champion. No main RNG. */
 const RS_SHEET='로스터', RS_Y0=2027, RS_YMIN=2026, RS_YMAX=2028;
-const RS_KEYS={title:'이름',author:'제작자',y:'시즌',champ:'지난 시즌 우승',runner:'지난 시즌 준우승'};
+const RS_KEYS={title:'이름',author:'제작자',ver:'버전',desc:'설명',made:'제작 게임 버전',y:'시즌',champ:'지난 시즌 우승',runner:'지난 시즌 준우승'};
 const rsPick=n=>'지명 '+n+'순위';
 /* clubs by every name a file may use: the current names plus the names the file's 구단 sheet gives each id */
 function rsClubNames(sheets){
@@ -28,6 +28,7 @@ function rsSettings(sheets){
   for(const r of rows.slice(1)){ const k=exlText(r?.[0]); if(k&&!kv.has(k))kv.set(k,exlText(r?.[1])); }
   out.title=(kv.get(RS_KEYS.title)||'').slice(0,40);
   out.author=(kv.get(RS_KEYS.author)||'').slice(0,40);
+  out.ver=(kv.get(RS_KEYS.ver)||'').slice(0,20); out.desc=(kv.get(RS_KEYS.desc)||'').slice(0,300); out.made=(kv.get(RS_KEYS.made)||'').slice(0,20);
   const y=kv.get(RS_KEYS.y);
   if(y){
     if(/^\d{4}$/.test(y)&&+y>=RS_YMIN&&+y<=RS_YMAX)out.y=+y;
@@ -62,7 +63,7 @@ function rsClubSettings(set,names){
 function rosterSetApply(sheets){
   const res={clubs:[],players:0,removed:0,stats:0,errors:[],notes:[]};
   const set=rsSettings(sheets);
-  G.rosterSet={y:G.year,title:set.title,author:set.author};
+  G.rosterSet={y:G.year,title:set.title,author:set.author,ver:set.ver,desc:set.desc};
   const names=rsClubNames(sheets);
   rsClubSettings(set,names);
   res.errors.push(...set.errors);
@@ -150,7 +151,7 @@ function rosterSetWorkbook(title,author,year){
   const y=year||(RS_Y0>G.year?RS_Y0:G.year+1), last=y-1;
   const past=[...(G.history||[])].reverse().find(h=>h.y<=last&&h.champ!=null);
   const order=(()=>{ try{ const d=G.ps&&G.ps.done?draftBaseOrder():null; return d||[]; }catch(e){ return []; } })();
-  const settings=[['항목','값'],[RS_KEYS.title,title||''],[RS_KEYS.author,author||''],[RS_KEYS.y,y],
+  const settings=[['항목','값'],[RS_KEYS.title,title||''],[RS_KEYS.author,author||''],[RS_KEYS.ver,'1'],[RS_KEYS.desc,''],[RS_KEYS.made,String(typeof GAME_VER!=='undefined'?GAME_VER:'')],[RS_KEYS.y,y],
     [RS_KEYS.champ,past?tfull(past.champ):''],[RS_KEYS.runner,past&&past.runner!=null?tfull(past.runner):''],
     ...G.teams.map((t,i)=>[rsPick(i+1),order[i]!=null?tfull(order[i]):''])];
   const cols=[...EXL_PLAY.filter(([k])=>!['id','del'].includes(k)),['ys','등록','정식 또는 육성. 육성은 국내 선수, 연봉 1억 이하, 다년계약이 아닐 때만.']];
@@ -192,7 +193,7 @@ function rosterSetTemplate(){
   const b={...a,name:'온새결',pos:'SP',hand:'좌투좌타',birth:'2001-10-21',no:37,'r.con':'','r.pow':'','r.stf':58,'r.ctl':52,'r.sta':60};
   const c={...a,name:'로아 델',pos:'1B',hand:'우투우타',birth:'1997-03-04',no:55,foreign:'용병',sal:'',yrs:'',multi:'',svc:'',ys:''};
   const s={name:a.name,team:club,birth:a.birth,role:'타자'}, p={name:b.name,team:club,birth:b.birth,role:'투수'};
-  return {[RS_SHEET]:[['항목','값'],[RS_KEYS.title,'예시 로스터'],[RS_KEYS.author,''],[RS_KEYS.y,RS_Y0],[RS_KEYS.champ,''],[RS_KEYS.runner,''],
+  return {[RS_SHEET]:[['항목','값'],[RS_KEYS.title,'예시 로스터'],[RS_KEYS.author,''],[RS_KEYS.ver,'1'],[RS_KEYS.desc,'가상 예시입니다.'],[RS_KEYS.made,String(typeof GAME_VER!=='undefined'?GAME_VER:'')],[RS_KEYS.y,RS_Y0],[RS_KEYS.champ,''],[RS_KEYS.runner,''],
       ...TEAM_DEF.filter(d=>!d.exp).map((d,i)=>[rsPick(i+1),''])],
     '구단':[exlHead(EXL_CLUB.filter(([k])=>!['city','cap','parent'].includes(k))),[0,club,TEAM_DEF[0].nick,'','','']],
     '선수':[exlHead(cols),...[a,b,c].map(o=>exlRow(cols,o))],

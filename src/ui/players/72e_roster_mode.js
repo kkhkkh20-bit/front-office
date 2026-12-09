@@ -9,7 +9,7 @@ function rsRestore(){ const s=UI.rsStart; if(!s)return; UI.world=s.original; UI.
 function rsNameSet(){ const s=UI.rsStart; if(!s)return; worldReset(); _nmSet=s.nm?new Set(s.nm):null; _nmDay=s.nd??null; }
 function rsPctShow(f){ const s=rsSt(); s.pct=f; if(typeof document==='undefined')return; const pc=Math.max(1,Math.min(99,Math.round(f*100)));
   document.querySelectorAll('[data-rspct]').forEach(el=>{ if(el.dataset.rspct==='bar')el.style.width=pc+'%'; else el.textContent=pc+'%'; }); }
-function rsWorldDone(y,w){ RS_WORLDS[y]=w; const s=UI.rs; if(!s||s.y!==y){ if(UI.title&&UI.sstep==='roster')render(); return; } if(w.err){ s.msg='리그를 만들지 못했습니다. 파일을 다시 골라 주세요.'; s.bad=true; } else rsCompute(); if(UI.title&&UI.sstep==='roster')render(); }
+function rsWorldDone(y,w){ RS_WORLDS[y]=w; const s=UI.rs; if(UI.title&&UI.sstep==='rsedit'&&typeof rseWorldReady==='function')rseWorldReady(y); if(!s||s.y!==y){ if(UI.title&&UI.sstep==='roster')render(); return; } if(w.err){ s.msg='리그를 만들지 못했습니다. 파일을 다시 골라 주세요.'; s.bad=true; } else rsCompute(); if(UI.title&&UI.sstep==='roster')render(); }
 function rsWorldSync(y){ RS_WORLDS[y]={busy:true}; setTimeout(()=>{ let w; try{ const W=worldForPick(null,y); w={j:JSON.stringify(W),nm:_nmSet?[..._nmSet]:null,nd:_nmDay}; }catch(e){ console.error(e); w={err:true}; } rsWorldDone(y,w); },60); }
 function rsWorld(y){
   const have=RS_WORLDS[y];
@@ -30,15 +30,13 @@ function rsWorld(y){
   }catch(e){ rsWorldSync(y); }
   return RS_WORLDS[y];
 }
-/* Apply the chosen file to a fresh copy of the season's world. */
-function rsCompute(){
-  const s=UI.rs, w=s&&RS_WORLDS[s.y];
-  if(!s||!s.data||!w||!w.j)return;
+/* Apply a roster file to a fresh copy of the season's world (sandbox: G is restored afterwards, nothing is saved). */
+function rsApplyData(data,w){
   const base=G, ns=_nmSet, nd=_nmDay;
   try{
     G=JSON.parse(w.j); worldReset(); _nmSet=ns; _nmDay=nd;
     delete G.realSw; delete G.previewTake;
-    const {sheets,patch}=s.data, errors=[], notes=[];
+    const {sheets,patch}=data, errors=[], notes=[];
     G.rosterSet={y:G.year,title:'',author:'',clubs:[]};
     if(patch){
       const sameVersion=String(patch.manifest.gameVersion)===String(GAME_VER);
@@ -51,11 +49,16 @@ function rsCompute(){
     const r=sheets?rosterSetApply(sheets):{clubs:[],players:0,removed:0,stats:0,errors:[],notes:[],set:{}};
     if(patch){ G.rosterSet.title||=String(patch.manifest.title||''); G.rosterSet.author||=String(patch.manifest.author||''); }
     G.previewTake=rosterSetPreview(G);
-    s.preview={...r,errors:[...errors,...r.errors],notes:[...notes,...r.notes],title:G.rosterSet.title,author:G.rosterSet.author,y:G.year,
+    return {...r,errors:[...errors,...r.errors],notes:[...notes,...r.notes],title:G.rosterSet.title,author:G.rosterSet.author,y:G.year,
       champ:G.rosterSet.champ!=null?tfull(G.rosterSet.champ):'',order:G.rosterSet.order||null,j:JSON.stringify(G),nm:w.nm,nd:w.nd};
-    s.msg=''; s.bad=false;
-  }catch(e){ console.error(e); s.msg='로스터를 적용하지 못했습니다. '+(e.message||''); s.bad=true; s.preview=null; }
+  }
   finally{ G=base; try{ worldReset(); }catch(x){} _nmSet=ns; _nmDay=nd; }
+}
+function rsCompute(){
+  const s=UI.rs, w=s&&RS_WORLDS[s.y];
+  if(!s||!s.data||!w||!w.j)return;
+  try{ s.preview=rsApplyData(s.data,w); s.msg=''; s.bad=false; }
+  catch(e){ console.error(e); s.msg='로스터를 적용하지 못했습니다. '+(e.message||''); s.bad=true; s.preview=null; }
 }
 async function rsReadFile(file){
   if(file.size>24*1024*1024)throw Error('파일은 24MB까지 불러올 수 있습니다.');
@@ -95,7 +98,7 @@ function rsDbOk(){ try{ return typeof indexedDB==='object'&&!!indexedDB&&typeof 
 function rsDb(){ if(RS_DBP)return RS_DBP; RS_DBP=new Promise((res,rej)=>{ try{ const r=indexedDB.open('fronttime-rosters',1); r.onupgradeneeded=()=>{ try{ r.result.createObjectStore('files',{keyPath:'id'}); }catch(e){} }; r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }catch(e){ rej(e); } }); RS_DBP.catch(()=>{ RS_DBP=null; }); return RS_DBP; }
 async function rsStore(mode,fn){ const db=await rsDb(); return new Promise((res,rej)=>{ const t=db.transaction('files',mode), q=fn(t.objectStore('files')); t.oncomplete=()=>res(q&&q.result); t.onerror=t.onabort=()=>rej(t.error||Error('저장소 오류')); }); }
 async function rsLibAll(){ if(!rsDbOk())return RS_MEM.slice(); try{ return await rsStore('readonly',st=>st.getAll()); }catch(e){ return RS_MEM.slice(); } }
-async function rsLibPut(rec){ if(rsDbOk())try{ await rsStore('readwrite',st=>st.put(rec)); return true; }catch(e){ if(/quota/i.test(String(e&&e.name||e)))throw Error('브라우저 저장 공간이 부족합니다. 쓰지 않는 로스터 파일을 지워 주세요.'); } RS_MEM.push(rec); return false; }
+async function rsLibPut(rec){ if(rsDbOk())try{ await rsStore('readwrite',st=>st.put(rec)); return true; }catch(e){ if(/quota/i.test(String(e&&e.name||e)))throw Error('브라우저 저장 공간이 부족합니다. 쓰지 않는 로스터 파일을 지워 주세요.'); } const k=RS_MEM.findIndex(r=>r.id===rec.id); if(k>=0)RS_MEM.splice(k,1); RS_MEM.push(rec); return false; }
 async function rsLibDel(id){ const i=RS_MEM.findIndex(r=>r.id===id); if(i>=0)RS_MEM.splice(i,1); if(rsDbOk())try{ await rsStore('readwrite',st=>st.delete(id)); }catch(e){} }
 async function rsLibLoad(){ const s=rsSt(); try{ const all=await rsLibAll(); s.lib=all.map(({bytes,...r})=>r).sort((a,b)=>b.added-a.added); }catch(e){ s.lib=[]; } if(UI.title&&UI.sstep==='roster')render(); }
 /* what the list shows, read from the file without building a world */
@@ -105,7 +108,7 @@ function rsFileMeta(data,file){
   const body=rows.slice(1).filter(r=>ni>=0&&exlText(r?.[ni]));
   const clubs=new Set(body.map(r=>ti>=0?exlText(r[ti]):'').filter(c=>c&&c!=='소속 없음'));
   return {name:file.name,title:set.title||String(data.patch?.manifest?.title||'')||file.name.replace(/\.[^.]+$/,''),
-    author:set.author||String(data.patch?.manifest?.author||''),y:set.y,clubs:clubs.size,players:body.length,kind:data.patch?'fopatch':'xlsx'};
+    author:set.author||String(data.patch?.manifest?.author||''),ver:set.ver||'',desc:set.desc||'',y:set.y,clubs:clubs.size,players:body.length,kind:data.patch?'fopatch':'xlsx'};
 }
 async function rsChoose(id){
   const s=rsSt(), token={};
@@ -127,18 +130,20 @@ function rsLibView(s){
   if(!lib)return '<p class="small muted">목록을 불러오는 중입니다.</p>';
   if(!lib.length)return '<p class="small muted rs-empty">아직 추가한 로스터 파일이 없습니다. ‘추가’로 다른 유저가 만든 로스터 파일(.xlsx, .fopatch)을 넣으세요.</p>';
   const day=t=>{ const d=new Date(t); return (d.getMonth()+1)+'월 '+d.getDate()+'일'; };
-  return `<ul class="rs-lib">${lib.map(r=>`<li class="${s.sel===r.id?'on':''}"><button class="rs-pick" data-a="rsPick" data-v="${esc(r.id)}" aria-pressed="${s.sel===r.id}"><b>${esc(r.title)}</b><span>${r.author?esc(r.author)+' · ':''}${r.y}시즌 · 구단 ${r.clubs}곳 · 선수 ${r.players}명 · ${day(r.added)} 추가</span></button><button class="btn small rs-del" data-a="rsDel" data-v="${esc(r.id)}" aria-label="${esc(r.title)} 지우기">삭제</button></li>`).join('')}</ul>`;
+  return `<ul class="rs-lib">${lib.map(r=>`<li class="${s.sel===r.id?'on':''}"><button class="rs-pick" data-a="rsPick" data-v="${esc(r.id)}" aria-pressed="${s.sel===r.id}"><b>${esc(r.title)}</b><span>${r.author?esc(r.author)+' · ':''}${r.ver?'v'+esc(r.ver)+' · ':''}${r.y}시즌 · 구단 ${r.clubs}곳 · 선수 ${r.players}명 · ${day(r.added)} 추가</span></button>${r.kind==='xlsx'?`<button class="btn small rs-ed" data-a="rseLib" data-v="${esc(r.id)}">수정</button>`:''}<button class="btn small rs-del" data-a="rsDel" data-v="${esc(r.id)}" aria-label="${esc(r.title)} 지우기">삭제</button></li>`).join('')}</ul>`;
 }
 function rsTitleView(){
   const s=rsSt(), wy=s.y||RS_Y0, w=RS_WORLDS[wy], busy=w&&w.busy&&!w.j;
   if(!s.lib&&!s.libReq){ s.libReq=true; rsLibLoad(); }
   return `<div class="gut"><div class="wrap rs-wrap"><button class="lnk tsback" data-a="tsGo" data-v="mode">← 시작 방식</button>
     <h2 class="ts-h">로스터 모드</h2>${rsSteps(s.preview?2:1)}
-    <div class="rs-grid"><section class="card rs-card"><div class="row between"><h3 class="sec">내 로스터 파일</h3><label class="btn small rs-add">추가<input type="file" data-rs-file accept=".xlsx,.fopatch" aria-label="로스터 파일 추가"></label></div>
+    <div class="rs-grid"><section class="card rs-card"><div class="row between"><h3 class="sec">내 로스터 파일</h3><span class="rs-top"><button class="btn small" data-a="rseNew">새 로스터 만들기</button><label class="btn small rs-add">추가<input type="file" data-rs-file accept=".xlsx,.fopatch" aria-label="로스터 파일 추가"></label></span></div>
     ${rsLibView(s)}
     <p class="small muted">한 게임에 로스터 파일 하나를 씁니다. 추가한 파일은 이 브라우저에 남아 다음 새 게임에도 고를 수 있습니다.</p>
     <div class="row rs-dl"><button class="btn small" data-a="rsTemplate">양식 받기</button><button class="btn small" data-a="rsBase"${RS_WORLDS[RS_Y0]&&RS_WORLDS[RS_Y0].j?'':' disabled'}>기본 리그 파일 받기</button></div>
-    <p class="small muted">양식에는 가상 예시 행만 있습니다. 기본 리그 파일은 이 게임이 만든 가상 리그 전체를 같은 형식으로 담습니다. 게임 안 에디터 엑셀 탭의 ‘로스터 파일 저장’으로도 만들 수 있습니다.</p></section>
+    <p class="small muted">양식에는 가상 예시 행만 있습니다. 기본 리그 파일은 이 게임이 만든 가상 리그 전체를 같은 형식으로 담습니다.</p>
+    <p class="small muted"><b>파일 나누는 법</b> · 로스터 에디터의 ‘파일로 내보내기’로 받은 .xlsx 파일을 카페나 드라이브에 올리면, 받은 사람은 여기서 ‘추가’로 넣습니다. 게임은 파일을 올리거나 링크하지 않습니다.</p>
+    <p class="small muted">진행 중인 저장에 쓰는 패치 파일(.fopatch)로 새 게임을 시작하려면 <button class="lnk" data-a="tsGo" data-v="fopatch">패치로 새 게임</button>.</p></section>
     <section class="card rs-card">${s.preview?'':`<p class="small muted">목록에서 로스터 파일을 고르면 파일 속 선수단으로 구단들의 선수단을 바꿔 새 게임을 시작합니다. 파일에 없는 구단은 기본 선수단 그대로입니다. 시작 시즌은 파일에 적힌 시즌(기본 ${RS_Y0})입니다.</p>`}
     ${busy?`<div class="small" role="status">${wy}시즌 리그를 만드는 중입니다 <b data-rspct>${Math.max(1,Math.round((s.pct||0)*100))}%</b></div>`:''}
     ${s.msg?`<p class="small${s.bad?' bad':''}" role="status">${esc(s.msg)}</p>`:''}

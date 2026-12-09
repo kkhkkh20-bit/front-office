@@ -17976,6 +17976,21 @@ T('[12-09r 로스터 모드] 가상 양식 적용: 육성 등록, 최소 인원 
   ok(ps.length===3&&ps.find(p=>p.name==='하별솔')?.ys&&ps.some(p=>p.name==='로아 델'&&p.foreign==='용병'),'육성·외국인');
   ok(r.warnings.some(w=>w.includes('최소')),'인원 경고는 시작을 막지 않음');
 });
+T('[12-09r 로스터 에디터] 파일 정보(버전·설명·제작 게임 버전)를 쓰고 읽음, 에디터에서 지운 선수는 그 구단에서 빠짐',()=>{
+  fresh();
+  const book=rosterSetWorkbook('내 리그','만든이');
+  const kv=k=>(book['로스터'].find(r=>r[0]===k)||[])[1];
+  ok(kv('버전')==='1'&&kv('설명')===''&&kv('제작 게임 버전')===String(GAME_VER),'정보 행');
+  book['로스터'].find(r=>r[0]==='설명')[1]='가상 리그 설명';
+  const set=rsSettings(book); ok(set.ver==='1'&&set.desc==='가상 리그 설명'&&set.author==='만든이','정보 읽기 '+JSON.stringify(set).slice(0,120));
+  const h=book['선수'][0], ti=h.indexOf('구단'), ni=h.indexOf('이름'), club=book['선수'][1][ti];
+  const gone=book['선수'].slice(1).filter(r=>r[ti]===club&&!r[h.indexOf('외국인')])[0][ni];
+  book['선수']=book['선수'].filter((r,i)=>!i||r[ni]!==gone);
+  globalThis.__seed(120904); buildWorld({lite:true,year:2027});
+  const rng=__rngCalls(), r=rosterSetApply(book), tid=G.teams.findIndex(t=>tfull(t)===club);
+  ok(__rngCalls()===rng&&G.rosterSet.ver==='1'&&G.rosterSet.desc==='가상 리그 설명','적용 후 정보 '+r.errors.slice(0,2));
+  ok(tid>=0&&!Object.values(G.players).some(p=>p.team===tid&&p.name===gone),'지운 선수는 구단에 없음 '+gone);
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

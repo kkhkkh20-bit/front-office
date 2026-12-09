@@ -572,3 +572,15 @@ td.num.warn{color:var(--warn,#d90)} td.num.bad{color:var(--bad,#c33)}
 /* owner 12-05: fixed layout takes widths from the first row (thead), so the label column was a full third on phones */
 .pl-t tr>th:first-child{width:44px}
 .pn-fig{margin:6px 0 4px;display:grid;gap:6px}.pn-fig img{width:100%;max-width:640px;height:auto;border-radius:8px;border:1px solid var(--line,#333);display:block}.pn-fig figcaption{font-size:12.5px;line-height:1.55;color:var(--ink2,inherit)}.pn-l li:has(>.pn-fig){list-style:none;margin-left:-18px}
+/* Roster editor (72f): grid scrolls inside its box, so PC has no page scroll and 390px has no page overflow */
+.rs-top{display:flex;gap:6px;flex-wrap:wrap}.rs-ed{margin-left:auto;align-self:center}
+.rse-wrap{max-width:1320px;display:grid;gap:8px}.rse-head{gap:10px;align-items:baseline;flex-wrap:wrap}.rse-head .ts-h{margin:0}
+.rse-top{justify-content:space-between;gap:8px;flex-wrap:wrap}.rse-acts{display:flex;gap:6px;flex-wrap:wrap}.rse-acts label{position:relative;overflow:hidden}.rse-acts input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer}
+.rse-body{display:grid;gap:10px;min-width:0}@media(min-width:1000px){.rse-body{grid-template-columns:minmax(0,1fr) 270px;align-items:start}}
+.rse-main{display:grid;gap:6px;min-width:0}.rse-bar{gap:6px;flex-wrap:wrap;align-items:center}.rse-bar select,.rse-bar input{max-width:150px;min-width:0}.rse-bulk{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.rse-tw{overflow:auto;max-height:calc(100vh - 290px);min-height:180px;border:1px solid var(--line,#d8dde3);border-radius:8px;max-width:100%}
+.rse-t{border-collapse:separate;border-spacing:0;font-size:12px;width:max-content}.rse-t th{position:sticky;top:0;z-index:1;background:var(--panel2,var(--panel));white-space:nowrap;padding:0}.rse-t td{padding:1px 2px;white-space:nowrap}
+.rse-sort{background:none;border:0;font:inherit;font-weight:700;padding:5px 6px;cursor:pointer;color:inherit}.rse-t input:not([type=checkbox]){font:inherit;padding:2px 4px;border:1px solid transparent;border-radius:4px;background:transparent;color:inherit;min-width:3ch}
+.rse-t input:not([type=checkbox]):hover{border-color:var(--line,#d8dde3)}.rse-t input:not([type=checkbox]):focus{border-color:var(--accent,#2563eb);background:var(--panel);outline:0}.rse-ck{text-align:center;width:28px}.rse-k{display:inline-block;padding:2px 6px;font-weight:600}.rse-none{padding:10px}
+.rse-pg{gap:8px;align-items:center}.rse-side{display:grid;gap:8px;margin:0;min-width:0;overflow-wrap:anywhere;max-height:calc(100vh - 170px);overflow:auto}.rse-side ul{margin:4px 0 0;padding-left:18px;font-size:12px}.rse-hint{margin:2px 0}
+@media(max-width:640px){.rse-tw{max-height:60vh}.rse-side{max-height:none}}
