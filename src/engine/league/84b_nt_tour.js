@@ -145,7 +145,7 @@ function ntTmpP(src,o){ const p=newPlayer({isP:!!o.isP,pos:o.isP?'P':(o.pos||'1B
   if(o.th)p.th=o.th; if(o.bt)p.bt=o.bt; if(o.v!=null)p.velo=o.v; p.ntKey=src; if(o.fill)p.ntFill=1; NT_TMP.push(p.id); return p; }
 /* 한 나라 선수단(경기용 선수 객체): 한국은 실제 선수 + WBC 해외파(임시), 상대국은 명부 선수(임시) */
 function ntRosterObjs(T,code,N){ const out=[];
-  if(code==='KR'){ for(const id of N.ids){ const p=G.players[id]; if(p&&healthy(p)&&!(p.injOut>0))out.push(p); }
+  if(code==='KR'){ for(const id of N.ids){ const p=G.players[id]; if(p&&healthy(p)&&!(p.injOut>0)&&!(N.psLate||[]).includes(id))out.push(p); } /* Codex QA 12-10: players still in their club postseason (psLate) are not with the team yet */
     for(const x of (N.ovs||[]))out.push(ntOvsTmp(x)); } /* 해외파: 저장한 모습으로(84_national, 검수 11-17 #221·#222) */
   else for(const id of (T.sq[code]||[])){ const pl=ntFindPl(id); if(!pl)continue; out.push(ntTmpP(id,{isP:pl.P,pos:pl.pos,age:pl.a,r:pl.r,name:pl.nm,th:pl.th,bt:pl.bt,v:pl.v,pen:T.pen[code]||0})); }
   return out; }

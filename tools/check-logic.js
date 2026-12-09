@@ -18240,6 +18240,7 @@ T('[트레이드내역 12-09] 역대 트레이드 필터(전체·우리·구단�
     const nw=F({s:'new'}); ok(nw[0].d===20&&nw[1].d===10&&nw[2].d===30,'최신순'); const wr=F({s:'war'}); ok(wr.every((x,i)=>!i||wr[i-1].gap>=x.gap)&&wr[0].d===30,'WAR 차이 순 '+wr.map(x=>x.gap));
     const ur=all.find(x=>x.src==='u'), rep=tradeReport(G.trades[0]); ok(Math.abs(ur.sides[0].war-rep.got)<1e-9&&Math.abs(ur.sides[1].war-rep.gave)<1e-9&&Math.abs(rep.got-2.5)<1e-9,'우리 거래 WAR '+ur.sides.map(s=>s.war)+' vs '+rep.got+'/'+rep.gave);
     ok(ur.win===G.user&&all.find(x=>x.d===30).win===a,'이득 표시'); } finally { seasonTotalT=st; warOf=wo; _trhMemo=null; } });
+T('[대표 12-10 포스트시즌 늦은 합류]',()=>{ fresh(); const ids=Object.values(G.players).filter(p=>p.team&&healthy(p)&&!p.isP).slice(0,3).map(p=>p.id); const N={ids,psLate:[ids[0]],ovs:[]}; const out=ntRosterObjs({sq:{}},'KR',N).map(p=>p.id); ok(!out.includes(ids[0])&&out.includes(ids[1]),'포스트시즌 중인 대표 선수는 대회 명단에서 빠진다 '+out.join(',')); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
