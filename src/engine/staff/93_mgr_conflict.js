@@ -162,8 +162,22 @@ function mcfDaily(){ const S=mcfLive(); if(!S||!S.fire||S.fire.k!=='cond'||S.fir
 /* 새 감독 선임 = 현 감독 경질: 구단주 동의(또는 빈자리·대행)가 있어야 결재로 넘어간다(#244) */
 /* 계약이 끝난 감독(시즌 넘긴 뒤 남은 계약 0년, 은퇴 예정 포함): 후임 선임은 경질이 아니라 교대다(카페 11-23 부올) */
 function mgrDone(cur){ return !!(cur&&!cur.interim&&(cur.yrs||0)<=0&&G.rolled===G.year&&!(cur.cs!=null&&cur.cs>G.year)); }
-function mgrHireBlk(){ if(G.unemp)return ''; const cur=G.mgr&&G.mgr[G.user]; if(!cur||cur.interim||mgrFireOk()||mgrDone(cur))return ''; const S=mcfLive(), F=S&&S.fire;
+function mgrHireBlk(x){ if(G.unemp)return ''; const P=mgrPreOf(); if(P)return `이미 ${P.m?P.m.name:'후임'} 감독과 다음 시즌 계약을 맺었습니다. 11월 1일 현 감독 계약이 끝나면 부임합니다.`; if(x&&mgrPreAble(x))return ''; const cur=G.mgr&&G.mgr[G.user]; if(!cur||cur.interim||mgrFireOk()||mgrDone(cur))return ''; const S=mcfLive(), F=S&&S.fire;
   return F&&F.k==='no'&&G.day-F.day<=30?`구단주가 ${cur.name} 감독 경질에 반대했습니다. 새 감독을 앉히면 현 감독을 경질하게 되므로 지금은 선임할 수 없습니다.`:F&&F.k==='cond'&&!F.done?`${cur.name} 감독 경질은 조건부 승인 중입니다(${F.n||10}경기 ${F.maxW??4}승 이하). 조건이 채워지기 전에는 새 감독을 선임할 수 없습니다.`:`새 감독을 앉히면 ${cur.name} 감독을 경질하게 됩니다. 먼저 감독 화면에서 경질 요청을 해 구단주 동의를 받으세요.`; }
+
+/* Successor signed in advance (cafe 12-09 리아네트): the manager's contract ends this season (last contract year, regular season over, before the Nov 1 contract turn).
+   Not renewing is not a firing: no owner consent, no severance, no firing record. The candidate is held for us (preT, AI clubs skip him, 86_ai_plan aiMgrHire / 33_ob obMgrCands)
+   and takes over in offseasonMgr on Nov 1 through hireMgr's contract-ended path (mgrDone), the same day AI clubs replace their expiring managers. RNG-free. */
+function mgrEnding(cur){ return !!(cur&&!cur.interim&&G.rolled!==G.year&&G.cal&&G.day>G.cal.end&&(cur.yrs||0)<=1&&!(cur.cs!=null&&cur.cs>G.year)); }
+function mgrPreOf(){ const P=G.mgrPre; if(!P||P.tid!==G.user)return null; return {...P,m:(G.mmarket||[]).find(x=>x.id===P.id)||null}; }
+function mgrPreAble(x){ return !!(x&&!G.unemp&&!G.mgrPre&&!x._ipFrom&&x.preT==null&&(G.mmarket||[]).includes(x)&&mgrEnding(G.mgr&&G.mgr[G.user])); }
+function mgrPreSign(m,years,withClan,pl){ if(!mgrPreAble(m))return '지금은 후임 감독을 미리 계약할 수 없습니다.'; pl=[...new Set(pl||[])].filter(k=>typeof MPL!=='undefined'&&MPL[k]); if(pl.some(k=>mplStance(m,k)==='no'))return mplApply(m,pl);
+  const cur=G.mgr[G.user]; m.preT=G.user; G.mgrPre={tid:G.user,y:G.year,id:m.id,yrs:years,clan:!!withClan,pl,d:G.day};
+  const t=`현 ${cur.name} 감독 계약이 올해 끝나므로 재계약하지 않고 ${m.name} 감독과 ${years}년 계약을 미리 맺었습니다. 11월 1일 ${cur.name} 감독 계약이 끝나면 부임해 ${G.year+1} 시즌부터 지휘합니다(경질 아님, 정산금 없음).`;
+  addLog(t); mail('운영팀',`${m.name} 감독 ${G.year+1} 시즌 선임`,t,{kind:'감독'}); return ''; }
+function mgrPreInstall(){ const P=G.mgrPre; if(!P)return; delete G.mgrPre; const m=(G.mmarket||[]).find(x=>x.id===P.id); if(m)delete m.preT; if(!m||G.unemp||P.tid!==G.user)return; const cur=G.mgr[G.user];
+  if(cur&&!cur.interim&&!mgrDone(cur)){ mail('운영팀','후임 감독 계약 취소',`${cur.name} 감독 계약이 이어져 ${m.name} 감독과 미리 맺은 계약이 없던 일이 됐습니다.`,{kind:'감독'}); return; }
+  const err=hireMgr(m.id,P.yrs,P.clan,P.pl); if(err)mail('운영팀','후임 감독 부임 실패',`${m.name} 감독이 부임하지 못했습니다: ${err}`,{imp:true,kind:'감독',acts:[{l:'감독 후보 보기',a:'goWork',v:'감독'}]}); }
 
 /* ---------- 구단주의 간섭 ---------- */
 function ownMeddle(){ const t=team(G.user); if(t.indie||!G.cal||G.day<G.cal.open+40)return; const B=bossOf(G.user); if(t.ownMed&&t.ownMed.y===G.year)return; /* 간섭은 구단 기록: 감독이 바뀌어도 같은 시즌에 다시 내리지 않는다(#253) */ if((G.evf||[]).some(f=>f.k==='owncut'&&(f.tid??G.user)===G.user))return; const rk=uRank();
