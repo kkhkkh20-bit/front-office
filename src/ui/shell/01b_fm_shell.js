@@ -155,7 +155,7 @@ function screenIndex(){ const out=[], seen=new Set();
     for(const k of fmSecSubs(t,s)||SUBS[t].map(x=>x[0])){ const lab=((SUBS[t].find(x=>x[0]===k)||[])[1])||secLabel(t,k); add([L,lab],'secgo',[t,k,'',''].join('|')); for(const it of secItems(t,k)||[])add([L,lab,it.l],'secgo',[t,k,it.a||'',it.v||''].join('|')); } };
   for(const g of FM_SIDE)for(const [route,L] of g){ const [a,t,s]=route.split(':'); if(a!=='go'&&a!=='tab')continue; add([L],a,a==='go'?t+':'+s:t); sect(t,a==='go'?s:(SUBS[t]?SUBS[t][0][0]:''),L); }
   for(const [t,L] of NAV||[])add([L],'tab',t);
-  /* cafe 12-09 (NC다이노스): report pages reached only from in-page menus were missing from search */ if(G&&!G.unemp){ add(['트레이드','트레이드 성적표'],'go','trade:report'); add(['트레이드','역대 트레이드'],'go','trade:hist'); add(['트레이드','트레이드 내역'],'go','trade:hist'); add(['영입·계약','신인 드래프트','지난 드래프트 성적표'],'draftHistGo',''); }
+  /* cafe 12-09 (NC다이노스): report pages reached only from in-page menus were missing from search */ if(G&&!G.unemp){ add(['트레이드','트레이드 성적표'],'go','trade:report'); add(['트레이드','역대 트레이드'],'go','trade:hist'); add(['트레이드','트레이드 내역'],'go','trade:hist'); if(typeof draftYears!=='function'||draftYears().length)add(['영입·계약','신인 드래프트','지난 드래프트 성적표'],'draftHistGo',''); }
   if(!G||!G.unemp){ add([TITLE.cfg],'tab','cfg'); sect('cfg',SUBS.cfg[0][0],TITLE.cfg); add([TITLE.me],'tab','me'); }
   return out; }
 function screenRows(q){ const n=x=>String(x).normalize('NFKC').toLocaleLowerCase('ko').replace(/\s+/g,''); q=n(q); if(!q)return [];
