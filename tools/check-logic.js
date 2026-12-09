@@ -18062,13 +18062,6 @@ T('12-09 요청 특별지명 보호선수 마감 기본안과 창단 단장 기�
   ok(e.done&&e.auto&&!G.exp.protection,'미응답을 기본안으로 처리하지 않음');
   ok(expected.every(ids=>ids.filter(id=>G.players[id].team===G.exp.tid).length===1),'기존 구단 추천 지명과 다름');
 });
-T('[PSX2] 12/1 contractStart mid-PS',()=>{ fresh(); G.noRain=true; simTo(()=>period()==='season'&&G.day>=G.cal.open+3); G.day=G.cal.end; G.res=null; G.stops=[]; processDay();
-  simTo(()=>G.ps.cur&&G.ps.cur.round==='ks'&&G.ps.cur.gi>=2);
-  const s=G.ps.cur, cnt=()=>[s.hi,s.lo].map(t=>{ const E=playersOf(t).filter(p=>p.e1); return {t,e1B:E.filter(p=>!p.isP).length,okB:E.filter(p=>!p.isP&&healthy(p)&&!isAway(p)).length,okP:E.filter(p=>p.isP&&healthy(p)&&!isAway(p)).length,hold:E.filter(p=>p.hold).length,fLeft:Object.values(G.players).filter(p=>p.e1&&p.team!==t&&p.foreign&&p.fPrevT===t).length,all:playersOf(t).length}; });
-  console.log('PSX2 before',JSON.stringify(cnt()));
-  const sg=simGame; simGame=function(){ throw new Error('주입'); }; try{ simTo(()=>G.day>=KD(12,2)); } finally{ simGame=sg; }
-  console.log('PSX2 after 12/2',JSON.stringify(cnt()), 'holdsAll', Object.values(G.players).filter(p=>p.hold&&p.team!=null).length);
-});
 /* cafe 12-09 (할거없어요): mid-series the entry is locked, so a club whose entry lost its healthy position players (salary holdouts from the 12/1 contract start, injuries) postponed the same game every day forever. */
 const psStuckSetup=()=>{ fresh(); G.noRain=true; simTo(()=>period()==='season'&&G.day>=G.cal.open+3); G.day=G.cal.end; G.res=null; G.stops=[]; processDay(); ok(G.ps&&G.ps.cur,'포스트시즌 준비 실패');
   simTo(()=>G.ps.cur&&G.ps.cur.gi>=1&&G.ps.cur.days[G.ps.cur.gi]===G.day+1&&psSeriesWinner(G.ps.cur)==null); const s=G.ps.cur, h=s.homes[s.gi]; return {s,h}; };
