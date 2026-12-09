@@ -1,7 +1,7 @@
 /* owner 12-08: 재정 전망(38c), 코치 보직 공석·위임·보직 능력(34b), 의료 요약 줄(34d) */
-.fo{display:grid;gap:10px}
-.fo>.card{margin:0;min-width:0}
-.fo h3,.fo-h{margin:0 0 8px;font-size:13px;color:var(--team-hi,#4fa3ff);display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.fo h3 em{font-style:normal;color:var(--muted);font-size:12px;font-weight:500}
+.fo.ws-own{display:grid;gap:10px} /* scoped to the finance outlook root: .card.fo is the foreign negotiation panel (cafe 12-09: refusal card split into 3 columns) */
+.fo.ws-own>.card{margin:0;min-width:0}
+.fo.ws-own h3,.fo-h{margin:0 0 8px;font-size:13px;color:var(--team-hi,#4fa3ff);display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}.fo.ws-own h3 em{font-style:normal;color:var(--muted);font-size:12px;font-weight:500}
 .fo-h{margin-top:12px}
 .fo-kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:8px}.fo-kpi>div{background:var(--panel2);border-radius:4px;padding:6px 10px;min-width:0}.fo-kpi span{display:block;font-size:var(--ui-caption,12px);color:var(--muted)}.fo-kpi b{font-size:17px}
 .fo-mo{display:grid;gap:2px}
@@ -14,8 +14,8 @@
 .fo-t{width:100%}.fo-t td.num,.fo-t th{text-align:right}.fo-t th:first-child,.fo-t td:first-child{text-align:left}
 .fo-pb td{padding-top:0!important;border-top:0!important}
 @media(min-width:1100px){
-  .fo{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,.9fr);align-items:start;max-height:calc(100dvh / var(--z,1) - 130px)}
-  .fo>.card{max-height:calc(100dvh / var(--z,1) - 130px);overflow:auto;scrollbar-width:thin}
+  .fo.ws-own{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,.9fr);align-items:start;max-height:calc(100dvh / var(--z,1) - 130px)}
+  .fo.ws-own>.card{max-height:calc(100dvh / var(--z,1) - 130px);overflow:auto;scrollbar-width:thin}
 }
 @media(max-width:1099px){ .fo-kpi b{font-size:15px} .fo-t{font-size:12px} }
 
