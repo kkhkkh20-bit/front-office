@@ -5,7 +5,7 @@ Korean KBO GM web game. Players are Korean; answers to the owner in Korean (fact
 Current state / open PRs / pending replies: `docs/claude/STATUS.md` (read it first, overwrite it at session end, keep < 4 KB).
 
 ## Build & check
-- Build: `bash build.sh && bash build.sh --engine-out dist/engine.js`. `index.html` is a committed build artifact: rebuild after any `src/` change.
+- Build: `bash build.sh && bash build.sh --engine-out dist/engine.js`. `index.html` is a local build output and is NOT committed (owner 12-09: the 77 MB file made GitHub pushes fail). Build it before browser checks; the site deploy builds from source. When merging an older branch that still changes `index.html`, keep it deleted (`git rm --cached index.html`).
 - Site for browser checks: `node -e "require('./tools/build-site.cjs').buildSite({root:process.cwd()})"`.
 - Static: `node tools/check-static.js`. Rules: `ONLY="<name part>" node tools/check-logic.js` (full run is slow; CI runs 32 shards balanced by `tools/data/rule-test-seconds.json`; `RULE_SHARD=i/32 RULE_SHARD_LIST=1` lists a shard).
 - New rule tests go INSIDE the template string, right before "`);\ntry{ env(T); }". Helpers: `fresh()`, `ok(cond,msg)`.
