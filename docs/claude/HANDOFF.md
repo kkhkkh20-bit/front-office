@@ -362,3 +362,10 @@ Checks passed: static, full new-game state and main RNG (1,511,372 draws), Rain 
 - Passed static checks, full initial-world/main-RNG comparison (1,511,372 main draws), `12-08d ndraft` and `12-08d diagnosis` (1 each), and Playwright at 1366×768 and 390×844. `11-09b` passed 20/20, and each `12-08d` filter (ndraft, diagnosis, defense, postseason and talent) passed 1/1.
 - The stored season sample has effectively zero league OAA and FRV and maximum OAA of +22.05 to +25.42. The fresh 720-game defense rule sample was centered and had a +17.85 OAA leader. The paired 36-run postseason sample went from 22 to 23 first-seed titles. See `CODEX-BATCH4-1208.md`.
 - The all-AI pilot and continuity check passed 31 seasons (2026–2056). Seed 1 had no domestic 90+ or 80+ overseas departures. Mean league top-ten OVR was 70.23 in 2026–2028, 71.90 in 2042 and 69.38 in 2052–2056. The harness and raw rows live under untracked `artifacts/`. No salary or cap changes. No deployment.
+
+## 2026-12-09 — cx-ops2-1208
+
+- Feature commits c2621f79a (attendance and fan history), b0df7eb51 (audit), 13c6ee698 (broadcast), dd5c446bb (facilities), e6aeebd5e (agencies), b0e4d69de (reserves and facility age). See FANS-1208.md and OPS2-1208.md.
+- Passed static, full new-game state and main RNG (1,511,372 calls), ONLY=12-08f (1), ONLY=12-08o (3), and Playwright at 1366×768 and 390×844. The latest static and 12-08o runs include the facility-age and reserve follow-up. No page scroll on PC or horizontal overflow at 390px.
+- The two standard esbuild entry points hit ancestor-directory permissions. The regenerated artifacts embed the unchanged common and 3D bundles. Use artifacts/ops.index to inspect the linked worktree status because the native index lock is denied. The branch ref is updated locally. No deployment.
+- Later simulation output is expected to differ due to broadcast payments, training, and overseas recruitment. The final-engine overseas agency filter passed both cases and the full new-game/RNG baseline passed again. All 20 cases matching ONLY=11-09b passed on the final engine in two serial runs (19 cases and the full-season foreign renewal case).

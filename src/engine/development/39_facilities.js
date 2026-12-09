@@ -8,7 +8,7 @@ const FACI={
   weight:{l:'웨이트·컨디셔닝',lv:['없음','기본 웨이트장','컨디셔닝 센터','퍼포먼스 센터'],c:[0,600,1500,3000],days:[0,60,90,120],up:[0,30,60,110],d:'근력·유연성과 몸상태를 관리합니다. 피로 회복과 부상 예방을 돕고 신체 쇠퇴를 조금 완화합니다.'},
   rehab:{l:'재활·회복 센터',lv:['없음','물리치료실','재활센터(수중 치료)','회복 센터(냉각·수면 관리)'],c:[0,800,2000,4000],days:[0,60,90,150],up:[0,30,70,120],d:'부상 복귀가 빨라지고 시즌 중 피로가 더 빨리 풀립니다.'},
   lab:{l:'피칭·타격 랩',lv:['없음','랩소도·영상 장비','트래킹 랩(고속 카메라)','바이오메카닉스 랩'],c:[0,500,1500,3500],days:[0,30,60,90],up:[0,40,90,180],d:'투구·스윙을 측정해 훈련을 보조합니다. 트래킹 분석원의 해석이 도움이 되며 모든 선수의 능력이 자동으로 오르지는 않습니다.'},
-  fut:{l:'2군 구장',lv:['낡은 공용 구장','천연잔디 교체','조명·불펜·라커룸 개선','2군 전용 구장'],c:[0,2000,5000,10000],days:[0,150,210,300],up:[0,50,100,180],d:'2군의 경기·훈련 환경을 개선합니다. 실제로 뛰는 선수의 훈련을 조금 돕고 2군 부상 위험을 줄입니다.'},
+  fut:{l:'2군 구장',lv:['낡은 공용 구장','천연잔디 교체','조명·불펜·라커룸 개선','2군 전용 구장'],c:[0,2000,5000,10000],days:[0,150,210,300],up:[0,50,100,180],d:'2군에서 뛰는 25세 미만 선수의 훈련을 돕고 2군 경기의 부상 위험을 줄입니다.'},
   dorm:{l:'선수 숙소·식당',lv:['없음','기숙사','기숙사·영양 식당','선수촌'],c:[0,1000,2500,5000],days:[0,120,180,240],up:[0,30,60,100],d:'수면·영양과 생활을 관리합니다. 피로 회복을 돕고, 어린 선수는 적응과 기분 관리에도 도움을 받습니다.'}};
 const FAC_MAX=6;
 const facImpact=lv=>lv<=3?lv:3+(lv-3)*.2; /* 4~6단계는 한 단계 .2(사용자 피드백 11-12: 시설만 올려도 몇 년 안에 우승권이 되던 것. 예전 .35) */
@@ -21,13 +21,16 @@ const FACK=Object.keys(FACI);
    - 라커룸·클럽하우스: 팀 분위기가 나아질 때 회복이 빨라지고(30_chemistry), FA·외국인 선수가 조금 더 반긴다.
    - 실내 불펜장: 구원 투수 피로가 조금 더 빨리 풀린다(facFatRecovery). */
 FACI.ana={l:'데이터 분석 장비',lv:['없음','트랙맨 레이더(투구·타구 추적)','호크아이 광학 추적','통합 데이터 센터'],c:[0,800,2000,4000],days:[0,30,60,120],up:[0,50,100,180],max:3,d:'구장에 투구·타구·선수 움직임 추적 장비를 답니다. 우리 선수와 다른 구단 선수의 능력을 읽는 정확도가 조금 좋아집니다. 훈련 효과(피칭·타격 랩)와는 따로입니다.'};
-FACI.locker={l:'라커룸·클럽하우스',lv:['없음','라커룸 리모델링','클럽하우스(휴게·가족실)','최신 클럽하우스'],c:[0,700,1800,3600],days:[0,60,120,180],up:[0,25,50,90],max:3,d:'선수들이 쉬고 모이는 공간을 갖춥니다. 팀 분위기가 좋아질 때 더 빨리 살아나고, FA·외국인 선수가 조금 더 반깁니다.'};
+FACI.locker={l:'라커룸·클럽하우스',lv:['없음','라커룸 리모델링','클럽하우스(휴게·가족실)','최신 클럽하우스'],c:[0,700,1800,3600],days:[0,60,120,180],up:[0,25,50,90],max:3,d:'선수들이 쉬고 모이는 공간을 갖춥니다. 팀 분위기 회복을 돕고 선수 영입 때 구단에 대한 인상을 조금 개선합니다.'};
 FACI.pen={l:'실내 불펜장',lv:['없음','간이 실내 불펜','실내 불펜장(트래킹 마운드)','투수 전용 실내 훈련동'],c:[0,600,1500,3000],days:[0,60,90,150],up:[0,20,45,80],max:3,d:'날씨와 상관없이 몸을 풀고 투구를 점검할 실내 불펜입니다. 구원 투수의 피로가 조금 더 빨리 풀립니다.'};
-const FACX=['ana','locker','pen'], FACKA=[...FACK,...FACX];
+FACI.hq={l:'스카우트 본부',lv:['없음','영상 검토실','국내·해외 보고실','통합 스카우트 본부'],c:[0,700,1800,3800],days:[0,60,120,180],up:[0,45,105,200],max:3,d:'아마추어 평가 오차를 줄이고 해외 리그 영상 관찰 범위를 넓힙니다. 해외 파견과 현장 관찰은 여전히 필요합니다.'};
+const FACX=['ana','locker','pen','hq'], FACKA=[...FACK,...FACX];
 const facMax=k=>(FACI[k]&&FACI[k].max)||FAC_MAX;
 /* 지원 시설 단계(효과용). 세계 생성 중에는 0(시작 세계가 그대로). 다른 구단 기본값도 0(훈련 시설의 리그 기본 2단계와 다르다) */
 function facXLv(tid,k){ if(WORLD_BUILD||tid==null)return 0; const S=tid===G.user?G.fac:(G.teams&&G.teams[tid]&&G.teams[tid].fi); return S&&S.it?clamp(S.it[k]||0,0,3):0; }
-const FACX_FX={ana:.04,lockChem:.04,lockFa:.006,lockFo:.005,pen:.03};
+const FACX_FX={ana:.04,lockChem:.04,lockFa:.002,lockFo:.002,pen:.03};
+const facHqCoverage=tid=>[0,4,7,9][facXLv(tid,'hq')];
+const facHqAccuracy=tid=>1-[0,.04,.07,.09][facXLv(tid,'hq')];
 function facAnaSdm(tid){ return 1-FACX_FX.ana*facXLv(tid,'ana'); }
 /* 구단 버스: 원정 경기 피로. 다른 구단은 우등 버스 기준 */
 const BUS=[{l:'일반 버스',f:.10,c:0,up:0},{l:'우등 버스',f:.02,c:250,up:40},{l:'리무진 버스',f:-.06,c:600,up:100}];
@@ -45,11 +48,11 @@ function facBaseEff(lv){ const v=FAC[lv]||FAC[2]; if(WORLD_BUILD)return v; retur
 function facFatRecovery(tid,p){ if(tid==null)return 1; const lv=k=>facImpact(facLvK(tid,k)); if(WORLD_BUILD)return 1+lv('rehab')*.06; const young=p&&p.age<=23; return clamp(1+lv('rehab')*.04+lv('weight')*.01+lv('dorm')*(young?.01:.005),1,1.216)*(p&&p.isP&&!isSPr(p)?1+FACX_FX.pen*facXLv(tid,'pen'):1); } /* 실내 불펜장: 구원 투수만(0단계면 1) */
 function facEff(p){ if(p.team==null)return FAC[2]; let S=null; try{ S=p.team===G.user?G.fac:facSt(p.team); }catch(e){ S=null; } /* 어느 구단 시설 상태를 읽을지만 다르다(우리 구단은 G.fac, 다른 구단은 team.fi). 계산식은 아래 하나 */ if(!S||!S.it)return facBaseEff(facLv(p.team));
   const fo=k=>Math.max(0,facImpact(S.it[k]||0)-facDis(S,k)); /* 공사 중인 시설은 훈련 효율이 잠시 떨어진다(57_club_econ) */
-  const young=p.age<=23; const futP=SPRC_GROW_CTX?.id===p.id?SPRC_GROW_CTX.group==='futures':(()=>{ const a=seasonTotal(p,G.year,'1군'), f=seasonTotal(p,G.year,'퓨처스'); return f&&(!a||(p.isP?(f.outs||0)>(a.outs||0):(f.pa||0)>(a.pa||0))); })();
+  const young=p.age<25; const futP=SPRC_GROW_CTX?.id===p.id?SPRC_GROW_CTX.group==='futures':(()=>{ const a=seasonTotal(p,G.year,'1군'), f=seasonTotal(p,G.year,'퓨처스'); return f&&(!a||(p.isP?(f.outs||0)>(a.outs||0):(f.pa||0)>(a.pa||0))); })();
   /* 모든 구단 같은 식(11-19 성장 점검, 구단주 원칙: 사용자 = AI). 예전에는 다른 구단만 세부 시설 평균으로 계산해(.94+평균×.03, 숙소·2군 구장은 평균과의 차이만) 같은 단계에서 젊은 2군 선수가 우리 구단에서 4~6% 더 컸다.
      시설마다 맡은 몫이 있는 공통 식을 쓴다. 현재 규칙은 실내·랩·2군 경기 환경이 훈련을 소폭 보조하고, 숙소·웨이트·재활은 피로·회복 관리가 중심이다. 분석팀도 그 구단의 anaPow를 쓴다. 과거 세계 생성에는 원래 효과를 보존한다 */
   let trk=0; try{ trk=anaPow('trk',p.team); }catch(e){ trk=0; }
-  const g=WORLD_BUILD?.94+fo('indoor')*.01+fo('lab')*.012*(1+trk*.08)+(young?fo('dorm')*.012:0)+(futP?fo('fut')*.016:0):.98+fo('indoor')*.006+fo('lab')*.006*(1+clamp(trk,0,1)*.08)+(futP?fo('fut')*.006:0); /* 현재 최고 환경의 성장 보조는 약 1.05 이내. 숙소·재활은 피로·회복이 주역할이다. */
+  const g=WORLD_BUILD?.94+fo('indoor')*.01+fo('lab')*.012*(1+trk*.08)+(p.age<=23?fo('dorm')*.012:0)+(futP?fo('fut')*.016:0):.98+fo('indoor')*.006+fo('lab')*.006*(1+clamp(trk,0,1)*.08)+(young&&futP?fo('fut')*.008:0); /* 현재 최고 환경의 성장 보조는 약 1.05 이내. 숙소·재활은 피로·회복이 주역할이다. */
   const d=WORLD_BUILD?1.05-fo('weight')*.025-fo('rehab')*.012:1.02-fo('weight')*.012;
   return {l:`세부 시설(종합 ${S.lv}단계)`,g:Math.round(g*1000)/1000,d:Math.round(d*1000)/1000}; }
 function buildFacItem(k){ facInit(); const F=FACI[k]; if(!F)return '없는 시설입니다.'; const lv=G.fac.it[k]||0; { const e=facCanStart(G.user,k); if(e)return e; } /* 선행 조건·큰 공사 한 곳(57_club_econ) */

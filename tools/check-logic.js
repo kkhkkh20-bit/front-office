@@ -13512,12 +13512,24 @@ T('[owner 12-01 스카우트 요청] 포지션·유형 요청은 스카우트가
   const sc=G.scouts.find(x=>!x.nat); sbAssign(sc.id,'intl','AAA'); G.rfReq.d=G.day; const n=w=>{ const d0=G.day; G.day=G.rfReq.d+7*w; const k=rfRowsAll().filter(e=>rfReqHit(e)).length; G.day=d0; return k; };
   const a=n(1),b=n(3),c=n(8); ok(a<=b&&b<=c&&c>0,'주마다 늘지 않음 '+[a,b,c]); ok(rfRowsAll().filter(e=>{ G.day=G.rfReq.d+56; const h=rfReqHit(e); return h&&!(['MLB','AAA'].includes(e.lg)&&e.ps==='RF'&&rfStyleOf(e.r,false)==='pow'); }).length===0,'조건 밖 선수를 찾음');
   const m0=G.mail.length; G.day=G.rfReq.d+14; rfDaily(); ok(G.mail.length>=m0,'주간 요청 소식'); ok(__rngState()===r0,'요청이 본게임 난수를 씀'); });
+const agency20261208Fixture=()=>{
+  for(const p of foreignOf(G.user))p.team=null; apDirty();
+  const need=fNeed(G.user);
+  ok(need&&need.kind==='용병'&&need.isP,'준비: 일반 외국인 투수 공석');
+  const list=G.wps.L.filter(e=>e.lg==='AAA'&&e.P&&!e.ret&&!e.out&&!G.players[e.i]&&agcOf(e)==='bl').slice(0,4);
+  ok(list.length>=3,'준비: 에이전시 소속 투수');
+  for(const e of list)Object.assign(e,{a:32,fa:true,ct:{y:0,amt:0},m:0,mlbPast:0,r:{stf:44,ctl:44,sta:50},pt:48,L:[],qw:null});
+  ok(list.every(e=>!ovqRosterWhy(e)),'준비: 계약 가능한 자유계약 선수');
+  return list;
+};
 T('[owner 12-01 해외 에이전시] 매달 1일 고객 소개, 미팅은 한 달에 한 번 비용·관계·즉시 소개, 소개 선수는 목록에 오르고 본게임 난수를 쓰지 않는다',()=>{ fresh(); if(!G.wps)wpsBuild(); G.agc={};
+  /* The standard fixture fills every foreign slot. Open real roster space for the introduction. */
+  agency20261208Fixture();
   const all=rfRowsAll(); ok(all.every(e=>agcDef(agcOf(e))),'에이전시가 없는 선수'); ok(agcOf(all[0])===agcOf(all[0]),'같은 선수 같은 에이전시');
-  const r0=__rngState(), m0=G.mail.length; let d=G.day; while(dobj(d).d!==1)d++; G.day=d; agcMonthly(); ok(G.mail.length===m0+1,'월간 소개 소식'); const n1=Object.values(G.agc).reduce((s,x)=>s+Object.keys(x.intro).length,0); ok(n1>=5,'소개 수 '+n1);
+  const r0=__rngState(), m0=G.mail.length; let d=G.day; while(dobj(d).d!==1)d++; G.day=d; agcMonthly(); ok(G.mail.length===m0+1,'월간 소개 소식'); const n1=Object.values(G.agc).reduce((s,x)=>s+Object.keys(x.intro).length,0); /* old→new: fill actual roster needs instead of an unconditional quota. */ ok(n1>0,'계약 가능한 소개 수 '+n1);
   G.day++; agcMonthly(); ok(G.mail.length===m0+1,'1일이 아닌데 소개');
   const st=agcState('ns'), rel0=st.rel, c0=(G.spend&&G.spend.etc)||0; const r=agcMeet('ns'); ok(st.rel===rel0+8&&st.met===G.day,'미팅 관계'); ok(agcMeet('ns').msg.includes('일 뒤'),'한 달에 두 번 미팅');
-  const id=Object.keys(st.intro)[0]; const e=all.find(x=>String(x.i)===String(id)); ok(e&&rfFound(e)==='agency','소개 선수가 목록에 없음'); agcSigned(e.i); ok(st.rel===rel0+18,'계약 뒤 관계'); ok(__rngState()===r0,'에이전시가 본게임 난수를 씀'); });
+  const [key,introduced]=Object.entries(G.agc).find(([,x])=>Object.keys(x.intro).length); const id=Object.keys(introduced.intro)[0], before=introduced.rel; const e=all.find(x=>String(x.i)===String(id)); ok(e&&rfFound(e)==='agency'&&agcWhy(id).includes('예상'),'소개 선수와 이유가 목록에 없음'); agcSigned(e.i); ok(agcState(key).rel===Math.min(100,before+10),'계약 뒤 관계'); ok(__rngState()===r0,'에이전시가 본게임 난수를 씀'); });
 
 T('[Rain resume 12-01] An interrupted makeup doubleheader retains game two and the daily limit',()=>{
   season1201Fixture();
@@ -13675,8 +13687,9 @@ T('[검증 12-02 해외 에이전시] 쓸 수 있는 돈이 미팅 비용보다 
   const c0=t.cash; t.cash=-1e7; ok(spendable(G.user)<cost,'준비: 자금 부족'); const cashB=t.cash, rel0=st.rel, r0=__rngState(); const r=agcMeet('ns');
   ok(r&&typeof r.msg==='string'&&r.msg.length>0&&r.msg===agcMeetWhy('ns'),'자금 부족 안내 글'); ok(t.cash===cashB,'미팅하지 않았는데 돈이 빠짐'); ok(st.rel===rel0&&st.met===-99&&Object.keys(st.intro).length===0,'미팅하지 않았는데 관계·소개가 바뀜');
   t.cash=c0;
+  agency20261208Fixture();
   /* a client of another agency that was already introduced must not be introduced again by its own agency */
-  const k2=AGC.map(x=>x.k).find(k=>k!=='ns'&&agcClients(k).length>1); ok(!!k2,'준비: 다른 에이전시 고객'); if(k2){ const c=agcClients(k2)[0]; st.intro[c.i]=G.day; ok(agcIntroduced(c.i)==='ns','소개 기록');
+  const need=fNeed(G.user), eligible=k=>agcClients(k).filter(e=>agcFit(e,G.user,need,0)); const k2=AGC.map(x=>x.k).find(k=>k!=='ns'&&eligible(k).length>1); ok(!!k2,'준비: 다른 에이전시 고객'); if(k2){ const c=eligible(k2)[0]; st.intro[c.i]=G.day; ok(agcIntroduced(c.i)==='ns','소개 기록');
     const L2=agcIntro(k2,99999); ok(L2.length>0&&!L2.some(e=>String(e.i)===String(c.i)),'이미 소개받은 선수를 다른 에이전시가 다시 소개'); ok(agcState(k2).intro[c.i]==null,'두 번째 에이전시 소개 기록에 남음');
     ok(agcIntro(k2,99999).length===0,'같은 선수를 두 번 소개'); const all=[]; for(const k in G.agc)for(const id in G.agc[k].intro)all.push(String(id)); ok(new Set(all).size===all.length,'여러 에이전시에 겹친 소개'); }
   ok(__rngState()===r0,'주 난수와 무관');
@@ -18064,6 +18077,50 @@ T('[12-06i] [부상] 부상 소식함: 1군 부상이면 치료 카드가 있는
     const R=injLeagueRank(G.user); ok(R.n>=1&&R.rank>=1&&R.rank<=R.teams,'리그 부상 순위');
     reset(); const ai=Object.values(G.players).find(q=>q.team!=null&&q.team!==G.user&&!q.foreign&&!(q.injOut>0)&&!milServing(q)); const s0=JSON.stringify(ai); try{ injure(ai,G.day,{k:'ham1',tag:'mA',st:'start'}); const ha=injEpisode(ai); ok(['doc','pain','spec'].includes(ha.tr),'AI 구단 치료 기록 없음 '+ha.tr); ok(!(G.mail||[]).some(x=>x.injR&&x.injR.injId===ha.id),'AI 선수 부상에 우리 치료 메일'); }finally{ for(const k of Object.keys(ai))delete ai[k]; Object.assign(ai,JSON.parse(s0)); }
   }finally{ period=per0; reset(); } });
+T("12-08f regular attendance and fan ranking",()=>{
+  G={teams:[{id:0,city:'서울'},{id:1,city:'서울'}],sea:{att:{0:{n:2,sum:150,cap:200}},tl:{0:[[1,0,0,1],[1,0,0,1]]}}};
+  G.sea.fanRegular=fanAttendanceRows();
+  G.sea.att[0].sum+=100;
+  G.sea.att[0].n++;
+  const rows=fanSeasonRows(), ranks=fanSeasonRanks(rows);
+  ok(rows[0].att===150&&rows[0].g===2&&rows[0].cap===200,"regular season snapshot");
+  ok(rows[0].fans>0&&rows[0].fans===rows[1].fans&&ranks[0]===ranks[1],"shared city and tied rank");
+});
+T("12-08o broadcast pool conservation and term",()=>{
+  G={year:2030,day:100,cal:{open:100},teams:[{id:0,market:.7},{id:1,market:1.3}],history:[]};
+  broadcastRenew();
+  const first=G.broadcast;
+  ok(first.from===2030&&first.to===2032,"three-year term");
+  ok(broadcastShare(0,2030)+broadcastShare(1,2030)===first.pool,"pool conserved");
+  ok(broadcastShare(1,2030)>broadcastShare(0,2030),"popularity share");
+  broadcastRenew();
+  ok(G.wire.length===1,"renewal is idempotent");
+  G.year=2033;
+  broadcastRenew();
+  ok(G.broadcast.from===2033&&G.wire.length===2,"renewal after expiry");
+});
+T("12-08o facility upkeep and scout parity",()=>{
+  G={user:0,teams:[{id:0},{id:1,fi:{it:{hq:2,rehab:2}}}],fac:{it:{hq:2,rehab:2}}};
+  ok(facHqAccuracy(0)===facHqAccuracy(1)&&facHqCoverage(0)===facHqCoverage(1),"parity");
+  ok(facUpOf({hq:2})===105&&facAiRec(0)===facAiRec(1),"upkeep and recovery parity");
+  G.fac.it.hq=3;
+  ok(facHqCoverage(0)-facHqCoverage(1)===2&&facHqCoverage(1)===7,"diminishing coverage");
+  G.year=2030; G.day=dnum(2030,1,1);
+  G.fac.ageProof={hq:{lv:3,d:dnum(2025,12,31)}};
+  const rng=__rngState();
+  ok(facAgeOf(0,'hq')===5&&!G.fac.age,"construction proof without save mutation");
+  ok(__rngState()===rng,"reading HQ age does not use the main RNG");
+});
+T("12-08o agency relationship is club-specific and legacy records stay readable",()=>{
+  const sample={intro:{77:123},rel:80,met:100};
+  G={user:0,teams:[{id:0},{id:1,agency:{ns:{intro:{77:145},rel:45,met:110}}}],agc:{ns:sample}};
+  const r=__rngState();
+  ok(agcWhy(77)==="이전 소개 기록","legacy intro");
+  ok(agcLink(77,0)>agcLink(77,1)&&agcLink(78,1)===0,"club-specific negotiation support");
+  agcSigned(77,1);
+  ok(sample.rel===80&&G.teams[1].agency.ns.rel===55,"only signing club gains relationship");
+  ok(__rngState()===r,"no main RNG");
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

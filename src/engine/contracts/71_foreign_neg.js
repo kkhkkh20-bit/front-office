@@ -21,6 +21,8 @@ function foAppeal(q,tid,o){ o=o||{}; const t=team(tid); const P=[]; let C=null; 
   { const lk=facXLv(tid,'locker'); if(lk)P.push(['선수 라커룸·클럽하우스',lk*FACX_FX.lockFo]); } /* 모든 구단 같은 식 */
   /* 에이전트 친분: 우리 구단은 실제 관계(협상·계약 이력), 다른 구단은 구단마다 조금씩 다르다 */
   P.push(['에이전트 친분',hn('fag'+tid,q.id)*.012]); /* 외국인은 국내 에이전시 고객이 아니다(hasAgent): 국내 에이전시 친분을 쓰지 않고 모든 구단이 같은 식(계약 1단계) */
+  const contact=agcLink(q.id,tid);
+  if(contact>0)P.push(['해외 에이전시 협상 지원',.04*contact]);
   if(o.rel)P.push(['보류권 해제 조항',.025*(pf==='free'?2.2:1)]);
   let f=1+sum(P.map(x=>x[1])); if(pf==='money')f=1+(f-1)*.5; /* 돈을 중시하는 선수는 구단 매력을 덜 본다 */
   f=clamp(f,.85,1.25); return {f,parts:P.filter(x=>Math.abs(x[1])>=.003),pref:pf}; }
