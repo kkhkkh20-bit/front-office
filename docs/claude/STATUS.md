@@ -1,10 +1,10 @@
 # Status
 
-Updated 2026-12-08.
+Updated 2026-12-09.
 
 ## Veteran salary
 
-- Branch cx-vetsal-1208, e31bd8d07/e83ca5e17. Ten-season payroll passed. Salary and FA checks running. See VETSAL-1208.md.
+- cx-vetsal-1208. Ten-season payroll and salary checks passed. FA #962 also fails on base. See VETSAL-1208.md.
 
 ## Batch 2
 
