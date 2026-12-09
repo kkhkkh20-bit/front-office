@@ -17912,6 +17912,19 @@ T('[12-09x 엑셀] 필수 열 누락은 오류, 삭제 Y는 자유계약 풀로 
   ok(imp&&imp.foreign==='용병'&&imp.team===tf.id&&imp.sal>0&&__rngCalls()===r0,'외국인 선수 필드');
   ok(!exlUndo().err&&!Object.values(G.players).some(q=>q.name==='로아델'),'외국인 등록 되돌리기');
 });
+T('[카페 12-09 리아네트] 계약 마지막 해 감독: 후임을 미리 계약하면 경질·동의·정산 없이 11월 1일 부임, 시장 후보는 11월 1일 갱신에도 남는다',()=>{ fresh(); const cur=G.mgr[G.user]; ok(cur&&!cur.interim,'준비 실패: 감독'); cur.yrs=1; delete cur.cs; delete cur.ce; G.rolled=G.year-1; refreshMgrMarket();
+  const c=G.mmarket.find(x=>!x.ob), keep=G.mmarket.find(x=>!x.ob&&x!==c); ok(c&&keep,'준비 실패: 후보');
+  G.day=KD(7,1); ok(!mgrPreAble(c),'정규시즌 중에도 미리 계약'); G.day=G.cal.end+5; ok(mgrPreAble(c),'계약 마지막 해 미리 계약 불가'); ok(!mgrHireBlk(c),'구단주 동의를 요구함');
+  const fire0=(G.me&&G.me.c&&G.me.c.mgrFire)||0, cash0=team(G.user).cash;
+  ok(!hireMgr(c.id,2),'미리 계약 실패'); ok(G.mgr[G.user]===cur,'현 감독이 바로 바뀜'); ok(c.preT===G.user&&G.mgrPre&&G.mgrPre.id===c.id&&G.mmarket.includes(c),'예약 기록 없음');
+  ok(/이미/.test(hireMgr(keep.id,2)||''),'다른 후보 선임을 막지 않음'); ok(/연장하지/.test((mgrExtTerms(1)||{}).why||''),'연장을 막지 않음');
+  const ot=G.teams.find(t=>t.id!==G.user); for(let i=0;i<4;i++)ok(aiMgrHire(ot)!==c,'AI 구단이 예약된 후보를 데려감');
+  const old=G.mmarket.filter(x=>!x.ob&&x!==c&&x.preT==null);
+  G.day=KD(11,1); G.rolled=G.year; offseasonMgr();
+  const m=G.mgr[G.user]; ok(m===c,'11월 1일 부임 안 함'); ok(c.preT==null&&!G.mgrPre,'예약 정리 안 됨'); ok(m.cs===G.year+1&&m.yrs===2,'계약 시즌 오류 '+JSON.stringify({cs:m.cs,yrs:m.yrs}));
+  ok(((G.me&&G.me.c&&G.me.c.mgrFire)||0)===fire0,'경질로 셈'); ok((G.exMgr||[]).includes(cur),'전 감독 기록 없음'); ok(team(G.user).cash===cash0,'정산금 지급');
+  const left=old.filter(x=>!Object.values(G.mgr).includes(x)); ok(left.length&&left.every(x=>G.mmarket.includes(x)&&x.mmC===G.year),'11월 1일 갱신에 후보가 사라짐');
+  refreshMgrMarket(true); ok(!left.some(x=>G.mmarket.includes(x)),'두 겨울째에도 남음'); });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
