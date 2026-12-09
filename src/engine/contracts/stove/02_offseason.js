@@ -1,15 +1,16 @@
 function offseason(){ try{ if(G.startY&&G.year>=G.startY+2&&!G.fdRev&&!G.unemp)fdReview(); }catch(e){} for(const t of G.teams){ if(t.id!==ME()&&t.cash<-5000)try{ aiPlanSet(t,'tight','빚 누적'); }catch(e){ t.mode='rebuild'; } }
   const retired=[], declared=[], obs=[];
   for(const p of Object.values(G.players)){
+    const foreignRet=retForeignOK(p);
     /* 외국인 선수도 나이가 들면 은퇴한다(40세, 또는 37세 이상에 기량이 떨어지면) */
-    if(p.foreign&&p.team!=null&&(p.age>=40||(p.age>=37&&ovr(p)<52))){ retired.push({name:p.name,team:p.team,age:p.age}); try{ story(p,`${p.age}세로 은퇴`,'move'); }catch(e){} try{ retireRecord(p); }catch(e){} /* 국내 선수와 같이 은퇴 기록·명예의 전당 심사(검수 11-09zp) */ for(const k in G.lineup)if(G.lineup[k]===p.id)delete G.lineup[k]; p.team=null; p.fleft=true; p.retY=G.year; continue; }
-    if(p.team==null||p.foreign||p.joinY>G.year)continue;
+    if(p.foreign&&!foreignRet&&p.team!=null&&retForeignAge(p)){ retired.push({name:p.name,team:p.team,age:p.age}); try{ story(p,`${p.age}세로 은퇴`,'move'); }catch(e){} try{ retireRecord(p); }catch(e){} /* 국내 선수와 같이 은퇴 기록·명예의 전당 심사(검수 11-09zp) */ for(const k in G.lineup)if(G.lineup[k]===p.id)delete G.lineup[k]; p.team=null; p.fleft=true; p.retY=G.year; continue; }
+    if(p.team==null||(p.foreign&&!foreignRet)||p.joinY>G.year)continue;
     const o=ovr(p);
     const vf=lastSeason(p)?'ret':!retDelayOk(p)&&!retireRule(p,o)&&vetFarmLong(p,G.year)?vetFarmPick(p):null; /* 은퇴 예고 선수는 시즌 뒤 은퇴 */
-    const PN=retPlanOn(); let out=PN?retPlanRetire(p):((retireRule(p,o)&&!retDelayOk(p))||vf==='ret'); if(!out&&stfAiPick(p))out=true; /* AI club keeps its franchise veteran as staff (01c_staff_offer) */ /* 은퇴 예고 제도(09r): 예고하고 만류되지 않은 선수와 나이 한계만 은퇴. 예고 없는 2군 장기 체류 노장은 은퇴하지 않고 트레이드를 요청한다 */
+    const PN=retPlanOn(); let out=PN?retPlanRetire(p):((((foreignRet&&retForeignAge(p))||retireRule(p,o))&&!retDelayOk(p))||vf==='ret'); if(!out&&stfAiPick(p))out=true; /* AI club keeps its franchise veteran as staff (01c_staff_offer) */ /* 은퇴 예고 제도(09r): 예고하고 만류되지 않은 선수와 나이 한계만 은퇴. 예고 없는 2군 장기 체류 노장은 은퇴하지 않고 트레이드를 요청한다 */
     const vfa=PN?(out?(retNoticed(p)&&p.retN.k==='farm'?'ret':null):(vf==='treq'||vf==='ret')?'treq':null):vf;
     if(vfa==='treq')vetFarmTreq(p); /* 노장 2군 장기 체류 */
-    if(out){ /* 은퇴 면담으로 한 해 더 뛰기로 한 선수는 올해 은퇴하지 않는다(45세 전까지) */ if(vfa==='ret'&&!lastSeason(p)&&!retireRule(p,o))withRng(rngHash('vetFarmMsg',G.year,p.id),()=>{ try{ story(p,`${G.year} 출전 기회가 줄어 스스로 은퇴`,'move'); }catch(e){} }); try{ legendRetire(p); }catch(e){} retired.push({name:p.name,team:p.team,age:p.age}); const rec=retireRecord(p); try{ obs.push(obFromPlayer(p,rec)); }catch(e){} for(const k in G.lineup)if(G.lineup[k]===p.id)delete G.lineup[k]; dropP(p.id); }
+    if(out){ /* 은퇴 면담으로 한 해 더 뛰기로 한 선수는 올해 은퇴하지 않는다(45세 전까지) */ if(vfa==='ret'&&!lastSeason(p)&&!retireRule(p,o))withRng(rngHash('vetFarmMsg',G.year,p.id),()=>{ try{ story(p,`${G.year} 출전 기회가 줄어 스스로 은퇴`,'move'); }catch(e){} }); try{ legendRetire(p); }catch(e){} retired.push({name:p.name,team:p.team,age:p.age}); const rec=retireRecord(p); try{ obs.push(foreignRet?withRng(rngHash('retForeignOb',G.year,p.id),()=>obFromPlayer(p,rec)):obFromPlayer(p,rec)); }catch(e){} for(const k in G.lineup)if(G.lineup[k]===p.id)delete G.lineup[k]; dropP(p.id); }
   }
   const all=Object.values(G.players).filter(p=>p.team!=null&&!(p.joinY>G.year));
   /* FA 등록일수(실제는 시즌 145일 이상 1군 등록): 게임에서는 1군에서 시즌 대부분을 보낸 해를 인정(야수 85경기·260타석, 투수 40경기·90이닝·선발 16경기 중 하나). 팀당 한 해 16명 안팎이 채운다 */

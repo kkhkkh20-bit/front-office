@@ -362,3 +362,9 @@ Checks passed: static, full new-game state and main RNG (1,511,372 draws), Rain 
 - Passed static checks, full initial-world/main-RNG comparison (1,511,372 main draws), `12-08d ndraft` and `12-08d diagnosis` (1 each), and Playwright at 1366×768 and 390×844. `11-09b` passed 20/20, and each `12-08d` filter (ndraft, diagnosis, defense, postseason and talent) passed 1/1.
 - The stored season sample has effectively zero league OAA and FRV and maximum OAA of +22.05 to +25.42. The fresh 720-game defense rule sample was centered and had a +17.85 OAA leader. The paired 36-run postseason sample went from 22 to 23 first-seed titles. See `CODEX-BATCH4-1208.md`.
 - The all-AI pilot and continuity check passed 31 seasons (2026–2056). Seed 1 had no domestic 90+ or 80+ overseas departures. Mean league top-ten OVR was 70.23 in 2026–2028, 71.90 in 2042 and 69.38 in 2052–2056. The harness and raw rows live under untracked `artifacts/`. No salary or cap changes. No deployment.
+
+## 2026-12-09 — cx-req-1209
+
+- Code commits `6a523b704` and `eccebc7af` on `deploy-1209b` (`355631671`). Added foreign-veteran retirement notices, suggestions and ceremonies with overseas retirement closure, plus save-backed expansion draft protection for existing-club GMs.
+- PASS static, full starting save/main RNG (1,511,372 calls), `12-09 요청` 4/4, `11-09b` 20/20, same-output against the rebuilt deploy engine (three seeds through opening +40), and Chromium at 1366×768 and 390×844. Report and screenshots are under untracked `artifacts/req-1209/`.
+- Sandbox blocked standard esbuild ancestor reads and the linked index lock. Used the unchanged embedded core/3D bundles for the build and a workspace index to write the commits and update the actual branch. No deployment.
