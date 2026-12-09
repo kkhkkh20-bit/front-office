@@ -104,7 +104,7 @@ function injHospital(p,k,o,acquire,tid=p.team){ const active=injEpisode(p), reco
 function injPick(p,ctx){ ctx=ctx||{}; const col=!p.isP?2:ctx.sp?0:1;
   const re=p.reInj&&p.reInj.left>0?p.reInj:null;
   if(re&&R()<.6){ const b=INJ[re.k], k=b&&b.up&&R()<.5?b.up:re.k; if(k!=='contus'||ctx.hbp!==0)return k; } /* 같은 부위 재발, 절반은 한 단계 더 심하게. 사구 없는 날의 타박상은 재발 후보에서도 제외한다. */
-  const L=[]; for(const k in INJ){ const I=INJ[k]; let w=(ctx.nw&&INJ_W2[k]?INJ_W2[k]:I.w)[col]; if(!w||k==='contus'&&ctx.hbp===0)continue; /* 사구가 없는 경기에서는 사구 타박상도 없다(검수 11-18 #443). */
+  const L=[]; for(const k in INJ){ const I=INJ[k]; let w=(ctx.nw&&INJ_W2[k]?INJ_W2[k]:I.w)[col]; if(!w||k==='contus'&&ctx.hbp===0)continue; if(ctx.minor&&(k==='contus'||I.d[0]>=40||I.d[1]>45))continue; /* owner 12-09 extra minor injuries only (45b INJ_MINOR_F) */ /* 사구가 없는 경기에서는 사구 타박상도 없다(검수 11-18 #443). */
     if(p.pos==='C'&&(k==='knee'||k==='concus'))w*=2.2;
     if(p.isP&&(I.part==='팔꿈치'||I.part==='어깨')&&ctx.pc>100)w*=1+(ctx.pc-100)/40;
     if(p.isP&&(I.part==='팔꿈치'||I.part==='어깨')&&ctx.load>1)w*=ctx.load*(I.d[0]>=56?1.4:1); /* 혹사당한 팔은 큰 부상으로 이어진다 */

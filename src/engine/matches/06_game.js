@@ -481,7 +481,7 @@ function applyGame(day,hid,aid,g,ps){
 /* 12-06i: the new path generates the injury in a side stream keyed on player, day, check tag and decision signature,
    so a reload gives the same diagnosis and length while a changed decision can give another; buildWorld keeps the legacy path */
 function injure(p,day,ctx){ ctx=ctx||{}; day=day??G.day; if(!injNewOn())return injure0(p,day,ctx); const u=k=>withRng(injSeed(k,p,day,ctx.tag||'',ctx.st),()=>R()), c={...ctx,nw:1,day,uK:u('k'),uD:u('d')}; return withRng(injSeed('g',p,day,ctx.tag||'',ctx.st),()=>injure0(p,day,c)); } /* uK/uD: fixed uniforms for type and length (common random numbers, 45b) */
-function injure0(p,day,ctx){ ctx=ctx||{}; day=day??G.day;
+function injure0(p,day,ctx){ ctx=ctx||{}; day=day??G.day; if(ctx.nw&&typeof INJ_MINOR!=='undefined'&&INJ_MINOR===p.id&&!ctx.k)ctx={...ctx,minor:1}; if(typeof INJ_MINOR!=='undefined')INJ_MINOR=null;
   const reg=p.team===G.user&&(period()==='season'||period()==='post')&&!(p.injOut>0)&&isRegular(p); /* 경고와 결정 모두 진단 전에 본 주전 여부를 쓴다. */
   const k=ctx.k&&INJ[ctx.k]?ctx.k:injPick(p,ctx); const I=INJ[k]; /* ctx.k: 원인이 정해진 부상(헤드퍼스트 슬라이딩, 93b_fines) */ let days=ctx.nw&&ctx.uD!=null?I.d[0]+Math.floor(ctx.uD*(I.d[1]-I.d[0]+1)):ri(I.d[0],I.d[1]); days=Math.max(3,Math.round(days*(I.d[0]>=240?Math.sqrt(recMult(p)):recMult(p))*(ctx.nw?injLenF(p,k,ctx):1)));
   const episode=injStart(p,{days,day,k,hosp:p.team!=null&&!milServing(p)?medOf(p.team).hosp:'none',extra:{farm:!!ctx.farm,...(ctx.nw?{cz:injCz(ctx,p),...(ctx.gi?{g:ctx.gi}:{})}:{})}}); if(days>=40)p.inj=Math.min(.45,p.inj+.02); /* 퓨처스 소급 진단도 실제 다친 날을 쓴다. */

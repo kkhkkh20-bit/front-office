@@ -18353,6 +18353,9 @@ T("12-08o agency relationship is club-specific and legacy records stay readable"
   ok(sample.rel===80&&G.teams[1].agency.ns.rel===55,"only signing club gains relationship");
   ok(__rngState()===r,"no main RNG");
 });
+T('[12-10 잔부상 구간] 같은 판정 값에서 기존 위험 아래는 그대로 부상, 위험~위험×INJ_MINOR_F 구간은 10~45일 잔부상만, 그 위는 부상 없음',()=>{ fresh(); const p=Object.values(G.players).find(q=>q.team===G.user&&!q.isP&&!(q.injOut>0));
+  ok(injHitU(p,.01,.02)&&INJ_MINOR===null,'기존 구간'); ok(injHitU(p,.03,.02)&&INJ_MINOR===p.id,'잔부상 구간'); ok(!injHitU(p,.02*INJ_MINOR_F+.001,.02)&&INJ_MINOR===null,'구간 밖');
+  for(let i=0;i<40;i++){ const k=injPick(p,{nw:1,minor:1,hbp:0}); const I=INJ[k]; ok(I&&I.d[0]<40&&I.d[1]<=45&&k!=='contus','잔부상 종류 '+k); } });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

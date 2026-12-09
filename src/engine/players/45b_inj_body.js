@@ -49,10 +49,14 @@ function injSeed(kind,p,day,tag,st){ return rngHash('inj1206',kind,G.year,p.id,d
 /* game id for the key: the home club's games already recorded that day separate the two games of a doubleheader */
 function injGameTag(hid,aid,day,ps){ const n=ps?0:((G.sea&&G.sea.tl&&G.sea.tl[hid])||[]).filter(r=>r[5]===day).length; return `g${ps?'p':''}${hid}:${aid}:${n}`; }
 /* the injury check: always one main draw (as before); the new path decides from the keyed side stream */
+/* owner 12-09 (measured 1-season: ~9 injuries per club vs ~26 real): the same draw also yields extra minor injuries (10-45 days, injPick ctx.minor)
+   between risk and risk*INJ_MINOR_F, so serious injury counts stay as they were. INJ_MINOR hands the flag to the injure() call that follows. */
+const INJ_MINOR_F=2.8; let INJ_MINOR=null;
+function injHitU(p,u,r){ INJ_MINOR=null; if(u<r)return true; if(u<r*INJ_MINOR_F){ INJ_MINOR=p.id; return true; } return false; }
 function injHit(p,day,risk,tag,st){ const u0=R(); if(!injNewOn())return u0<risk; if(!(risk>0))return false;
-  const u=withRng(injSeed('u',p,day,tag,st),()=>R()); return u<risk*injExtraM(p,day); }
+  const u=withRng(injSeed('u',p,day,tag,st),()=>R()); return injHitU(p,u,risk*injExtraM(p,day)); }
 /* camp checks run inside their own side stream already: no main draw */
-function injHitSide(p,day,risk,tag,st){ const u=withRng(injSeed('u',p,day,tag,st),()=>R()); return u<risk*injExtraM(p,day); }
+function injHitSide(p,day,risk,tag,st){ if(!(risk>0))return false; const u=withRng(injSeed('u',p,day,tag,st),()=>R()); return injHitU(p,u,risk*injExtraM(p,day)); }
 /* camp risk inputs besides camp intensity: prevention/facility (teamInjM), stamina, conditioning staff, regular training intensity.
    During camp teamInjM still holds the balanced camp value (the chosen focus becomes the season value at camp end, campEnd),
    so the focus being trained right now is applied here: a fitness/injury-prevention camp also has fewer camp injuries. */
