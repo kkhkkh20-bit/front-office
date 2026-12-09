@@ -31,7 +31,7 @@ function expBar(n){ n=n??G.teams.length; return Math.max(6,POP_TH-Math.max(0,n-1
 function expRest(){ const P=EXP_PACE[expPace()]; return G.teams.length%2?P.restOdd:P.rest; }
 /* in-game change: only after a season has ended, until opening day */
 function expPaceCan(){ if(typeof G==='undefined'||!G||G.gameOver)return '게임이 끝났습니다.'; const p=period(); if(p==='off'||(p==='pre'&&G.year>(G.startY??G.year)))return ''; return '창단 속도는 시즌이 끝난 뒤(포스트시즌 종료)부터 다음 개막 전까지 바꿀 수 있습니다.'; }
-function expPaceSet(v,force){ if(!EXP_PACE[v])return '알 수 없는 설정입니다.'; if(!force){ const w=expPaceCan(); if(w)return w; } G.cfg=G.cfg||{}; if(v==='base')delete G.cfg.expPace; else G.cfg.expPace=v;
+function expPaceSet(v,force){ if(!EXP_PACE[v])return '알 수 없는 설정입니다.'; if(!force){ const w=expPaceCan(); if(w){ G.cfg=G.cfg||{}; if(v===expPace()){ delete G.cfg.expPaceNext; return '창단 속도 예약을 취소했습니다.'; } G.cfg.expPaceNext=v; return `창단 속도를 ${EXP_PACE[v].l}(으)로 예약했습니다. 이번 시즌이 끝난 뒤(포스트시즌 종료)부터 적용됩니다.`; } } /* owner 12-09: changeable any time; in-season choices wait for the season's end */ if(G.cfg)delete G.cfg.expPaceNext; G.cfg=G.cfg||{}; if(v==='base')delete G.cfg.expPace; else G.cfg.expPace=v;
   const E=G.exp; if(E&&E.stage==='talk'&&(v==='none'||v==='manual')){ const c=E.city; E.stage='idle'; for(const k of ['uv','uvT','ask','vd','re'])delete E[k]; for(const e of G.evs||[])if(e.k==='expV'&&!e.done){ e.done=true; e.void=true; e.res='표결이 열리지 않았습니다.'; const m=(G.mail||[]).find(x=>x.id===e.mid); if(m){ m.acts=[]; m.imp=false; } }
     if(!force)news('리그',`${c} 신생 구단 창단안 표결 보류`,`${ASSOC.s}가 ${c} 창단안 표결을 열지 않기로 했습니다.`,0,{}); }
   return `창단 속도: ${EXP_PACE[v].l}`; }
@@ -51,7 +51,7 @@ function expStatus(){ const E=(typeof G!=='undefined'&&G&&G.exp)||{}, pace=expPa
 function expCanReview(){ const E=expInit(); if(!expAuto()||E.stage!=='idle')return false; const P=EXP_PACE[expPace()];
   return G.year>=(G.startY||2026)+P.first&&!(E.cool&&G.year<E.cool)&&!(E.last!=null&&G.year-E.last<expRest()); }
 const expVd=E=>E.vd??(E.y0!=null?dnum(E.y0+1,6,30):null); /* vote day (old saves: June 30 of the year after the proposal) */
-function expDaily(day){ const E=expInit(); const o=dobj(day);
+function expDaily(day){ const E=expInit(); const o=dobj(day); { const nx=G.cfg&&G.cfg.expPaceNext; if(nx&&!expPaceCan()){ const m=expPaceSet(nx,true); delete G.cfg.expPaceNext; if(!G.unemp)mail(ASSOC.s,'창단 속도 변경 적용',`예약해 둔 창단 속도가 적용됐습니다. ${m}.`,{kind:'구단'}); } } /* apply a reserved pace once the season is over (no RNG) */
   if(o.m===12&&o.d===31)try{ expFBonusEnd(); }catch(e){}
   if(o.m===12&&o.d===20&&expCanReview()){ if(G.teams.length<12)R(); /* legacy 10% roll: value unused, call kept for main-RNG parity */
     if(G.teams.length<EXP_MAX&&withRng(rngHash('expRev',G.year,G.teams.length,((G.history||[]).find(h=>h&&h.y===G.year)||{}).champ),()=>R())<EXP_PACE[expPace()].rev){ const c=popExpPick(false,expBar()); if(c)expPropose(c); } } /* 사용자 11-11·owner 12-04·12-07: 도시 모형 점수 + 창단 속도 */

@@ -17977,6 +17977,12 @@ T('[카페 12-09 리아네트] 계약 마지막 해 감독: 후임을 미리 계
   ok(((G.me&&G.me.c&&G.me.c.mgrFire)||0)===fire0,'경질로 셈'); ok((G.exMgr||[]).includes(cur),'전 감독 기록 없음'); ok(team(G.user).cash===cash0,'정산금 지급');
   const left=old.filter(x=>!Object.values(G.mgr).includes(x)); ok(left.length&&left.every(x=>G.mmarket.includes(x)&&x.mmC===G.year),'11월 1일 갱신에 후보가 사라짐');
   refreshMgrMarket(true); ok(!left.some(x=>G.mmarket.includes(x)),'두 겨울째에도 남음'); });
+T('[12-09c 창단 속도 예약] 시즌 중에 고르면 예약되고 시즌이 끝난 뒤 적용된다',()=>{
+  fresh(); popInit(); G.day=dnum(G.year,5,1); const msg=expPaceSet('fast'); ok(/예약/.test(msg)&&expPace()==='base'&&G.cfg.expPaceNext==='fast','reserved in season: '+msg);
+  ok(/취소/.test(expPaceSet('base'))&&!G.cfg.expPaceNext,'choosing the current pace cancels'); expPaceSet('fast');
+  const rng=__rngState(); expDaily(G.day); ok(expPace()==='base'&&G.cfg.expPaceNext==='fast'&&__rngState()===rng,'not applied in season');
+  G.ps={done:true}; G.day=G.cal.end+20; expDaily(G.day); ok(expPace()==='fast'&&!G.cfg.expPaceNext,'applied after the season');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

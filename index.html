@@ -50490,7 +50490,7 @@ function expBar(n){ n=n??G.teams.length; return Math.max(6,POP_TH-Math.max(0,n-1
 function expRest(){ const P=EXP_PACE[expPace()]; return G.teams.length%2?P.restOdd:P.rest; }
 /* in-game change: only after a season has ended, until opening day */
 function expPaceCan(){ if(typeof G==='undefined'||!G||G.gameOver)return '게임이 끝났습니다.'; const p=period(); if(p==='off'||(p==='pre'&&G.year>(G.startY??G.year)))return ''; return '창단 속도는 시즌이 끝난 뒤(포스트시즌 종료)부터 다음 개막 전까지 바꿀 수 있습니다.'; }
-function expPaceSet(v,force){ if(!EXP_PACE[v])return '알 수 없는 설정입니다.'; if(!force){ const w=expPaceCan(); if(w)return w; } G.cfg=G.cfg||{}; if(v==='base')delete G.cfg.expPace; else G.cfg.expPace=v;
+function expPaceSet(v,force){ if(!EXP_PACE[v])return '알 수 없는 설정입니다.'; if(!force){ const w=expPaceCan(); if(w){ G.cfg=G.cfg||{}; if(v===expPace()){ delete G.cfg.expPaceNext; return '창단 속도 예약을 취소했습니다.'; } G.cfg.expPaceNext=v; return `창단 속도를 ${EXP_PACE[v].l}(으)로 예약했습니다. 이번 시즌이 끝난 뒤(포스트시즌 종료)부터 적용됩니다.`; } } /* owner 12-09: changeable any time; in-season choices wait for the season's end */ if(G.cfg)delete G.cfg.expPaceNext; G.cfg=G.cfg||{}; if(v==='base')delete G.cfg.expPace; else G.cfg.expPace=v;
   const E=G.exp; if(E&&E.stage==='talk'&&(v==='none'||v==='manual')){ const c=E.city; E.stage='idle'; for(const k of ['uv','uvT','ask','vd','re'])delete E[k]; for(const e of G.evs||[])if(e.k==='expV'&&!e.done){ e.done=true; e.void=true; e.res='표결이 열리지 않았습니다.'; const m=(G.mail||[]).find(x=>x.id===e.mid); if(m){ m.acts=[]; m.imp=false; } }
     if(!force)news('리그',`${c} 신생 구단 창단안 표결 보류`,`${ASSOC.s}가 ${c} 창단안 표결을 열지 않기로 했습니다.`,0,{}); }
   return `창단 속도: ${EXP_PACE[v].l}`; }
@@ -50510,7 +50510,7 @@ function expStatus(){ const E=(typeof G!=='undefined'&&G&&G.exp)||{}, pace=expPa
 function expCanReview(){ const E=expInit(); if(!expAuto()||E.stage!=='idle')return false; const P=EXP_PACE[expPace()];
   return G.year>=(G.startY||2026)+P.first&&!(E.cool&&G.year<E.cool)&&!(E.last!=null&&G.year-E.last<expRest()); }
 const expVd=E=>E.vd??(E.y0!=null?dnum(E.y0+1,6,30):null); /* vote day (old saves: June 30 of the year after the proposal) */
-function expDaily(day){ const E=expInit(); const o=dobj(day);
+function expDaily(day){ const E=expInit(); const o=dobj(day); { const nx=G.cfg&&G.cfg.expPaceNext; if(nx&&!expPaceCan()){ const m=expPaceSet(nx,true); delete G.cfg.expPaceNext; if(!G.unemp)mail(ASSOC.s,'창단 속도 변경 적용',`예약해 둔 창단 속도가 적용됐습니다. ${m}.`,{kind:'구단'}); } } /* apply a reserved pace once the season is over (no RNG) */
   if(o.m===12&&o.d===31)try{ expFBonusEnd(); }catch(e){}
   if(o.m===12&&o.d===20&&expCanReview()){ if(G.teams.length<12)R(); /* legacy 10% roll: value unused, call kept for main-RNG parity */
     if(G.teams.length<EXP_MAX&&withRng(rngHash('expRev',G.year,G.teams.length,((G.history||[]).find(h=>h&&h.y===G.year)||{}).champ),()=>R())<EXP_PACE[expPace()].rev){ const c=popExpPick(false,expBar()); if(c)expPropose(c); } } /* 사용자 11-11·owner 12-04·12-07: 도시 모형 점수 + 창단 속도 */
@@ -56105,7 +56105,7 @@ function startScreen0(){ const st=UI.sstep||'main'; const m=meta(); const live=G
     <h2 class="ts-h">${UI.newSlot?`슬롯 ${UI.newSlot} · `:''}어떻게 시작할까요</h2><div class="mbg">
       <button class="mbig mfd" data-a="smode" data-v="fd"><em>추천</em><b>창단 드래프트</b><span>리그 선수 전원을 10개 구단이 새로 뽑습니다. 처음부터 내 팀을 만듭니다.</span></button>
       <button class="mbig" data-a="smode" data-v="take"><em>바로 시작</em><b>단장 취임</b><span>10개 구단 중 하나를 맡아 지금 선수단 그대로 시작합니다.</span></button>
-    </div><div class="sdiff-row"><span class="sdiff-l">난이도</span><div class="sopt-seg">${[['soft','쉬움'],['norm','보통'],['hard','어려움']].map(([k,l])=>`<button data-a="sdiff" data-v="${k}" class="${(UI.diff||'norm')===k?'on':''}">${l}</button>`).join('')}</div><span class="sdiff-d">${({soft:'돈·트레이드·FA·구단주가 조금 너그럽습니다',norm:'기본 규칙',hard:'돈·트레이드·FA·구단주가 더 까다롭습니다'})[UI.diff||'norm']}</span></div><div class="sdiff-row"><span class="sdiff-l">창단 속도</span><div class="sopt-seg">${['none','base','fast','manual'].map(k=>`<button data-a="sexp" data-v="${k}" class="${(UI.expPace||'base')===k?'on':''}">${EXP_PACE[k].l}</button>`).join('')}</div><span class="sdiff-d">${EXP_PACE_D[UI.expPace||'base']}</span></div>${foot}</div></div>`; }
+    </div><div class="sdiff-row"><span class="sdiff-l">난이도</span><div class="sopt-seg">${[['soft','쉬움'],['norm','보통'],['hard','어려움']].map(([k,l])=>`<button data-a="sdiff" data-v="${k}" class="${(UI.diff||'norm')===k?'on':''}">${l}</button>`).join('')}</div><span class="sdiff-d">${({soft:'돈·트레이드·FA·구단주가 조금 너그럽습니다',norm:'기본 규칙',hard:'돈·트레이드·FA·구단주가 더 까다롭습니다'})[UI.diff||'norm']}</span></div>${foot}</div></div>`; }
   if(st==='prof'&&UI.pickT!=null)return gpStartView();
   if(UI.smode!=='take')UI.smode='fd'; const fd=UI.smode==='fd';
   return `<div class="gut"><div class="wrap" style="max-width:760px">${back('mode','시작 방식')}
@@ -70185,7 +70185,7 @@ Object.assign(A,{ expMC(v){ UI.expMC=v; render(); }, expMY(v){ UI.expMY=+v; rend
   expManGo(){ toast(expManGo(UI.expMC,UI.expMY)); save(); render(); }, expManX(){ toast(expManCancel()); save(); render(); },
   expPace(v){ toast(expPaceSet(v)); save(); render(); }, sexp(v){ UI.expPace=EXP_PACE[v]?v:'base'; render(); } });
 /* game settings card (rule column) */
-function expPaceCard(){ const cur=expPace(), why=expPaceCan(); return `<section class="card"><h2 class="sec">창단 속도</h2><div class="chips">${['none','base','fast','manual'].map(k=>`<button data-a="expPace" data-v="${k}" class="${cur===k?'on':''}"${why&&cur!==k?' disabled':''}>${EXP_PACE[k].l}</button>`).join('')}</div><p class="small muted">${esc(EXP_PACE_D[cur])}.${why?' '+esc(why):''}</p></section>`; }
+function expPaceCard(){ const cur=expPace(), why=expPaceCan(), nx=G.cfg&&EXP_PACE[G.cfg.expPaceNext]?G.cfg.expPaceNext:null; return `<section class="card"><h2 class="sec">창단 속도</h2><div class="chips">${['none','base','fast','manual'].map(k=>`<button data-a="expPace" data-v="${k}" class="${cur===k?'on':''}"${nx===k?' aria-pressed="true"':''}>${EXP_PACE[k].l}${nx===k?' (예약)':''}</button>`).join('')}</div><p class="small muted">${esc(EXP_PACE_D[cur])}.${why?' 시즌 중에 고르면 이번 시즌이 끝난 뒤(포스트시즌 종료)부터 적용됩니다.':''}${nx?' 예약: '+esc(EXP_PACE[nx].l)+'.':''}</p></section>`; }
 function cityView(){ const P=popGet(), L0=popExpScores(), S={}; for(const x of L0)S[x.city]=x;
   const tip=hiI(`창단 후보 점수 = 야구 팬 수(인구 × 야구 팬 비율, 만 명) × 구장 여건 × 권역 여유(그 권역 팬을 구단 수+1로 나눈 몫. 같은 권역에 구단이 많을수록 낮습니다).\n창단 속도(게임 설정) ${EXP_PACE[expPace()].l}: ${EXP_PACE_D[expPace()]}. 기준(지금 ${expBar()}점, 구단이 늘수록 낮아져 16구단째는 6점)을 넘는 도시 가운데 점수가 높은 곳을 협회가 창단 후보로 올리고, 다음 해 6월 30일 구단 표결(3분의 2 찬성)로 정합니다. 한 표 차 부결이면 이듬해 다시 표결하고, 더 크게 부결되면 그해 8월 31일 차점 도시를 한 번 더 표결에 올립니다(최대 ${EXP_MAX}구단, 한 해 한 구단).\n인구는 해마다 조금씩 바뀝니다(전국 고령화·감소, 수도권 신도시 성장, 지방 감소). 야구 팬 비율은 지역 구단의 성적·우승·새 구장에 따라 움직입니다.\n구단 시장 규모(관중·광고·후원 수입)는 원래 값에 이 모형을 조금씩 섞습니다: 첫해 10%, 해마다 1%p씩. ▲▼는 최근 10년 변화입니다.`);
   const rows=POP_REG.map(r=>{ const L=Object.keys(P.c).filter(n=>P.c[n].r===r).sort((a,b)=>P.c[b].pop-P.c[a].pop); if(!L.length)return '';
