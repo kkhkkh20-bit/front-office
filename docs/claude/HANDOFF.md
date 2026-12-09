@@ -362,3 +362,10 @@ Checks passed: static, full new-game state and main RNG (1,511,372 draws), Rain 
 - Passed static checks, full initial-world/main-RNG comparison (1,511,372 main draws), `12-08d ndraft` and `12-08d diagnosis` (1 each), and Playwright at 1366×768 and 390×844. `11-09b` passed 20/20, and each `12-08d` filter (ndraft, diagnosis, defense, postseason and talent) passed 1/1.
 - The stored season sample has effectively zero league OAA and FRV and maximum OAA of +22.05 to +25.42. The fresh 720-game defense rule sample was centered and had a +17.85 OAA leader. The paired 36-run postseason sample went from 22 to 23 first-seed titles. See `CODEX-BATCH4-1208.md`.
 - The all-AI pilot and continuity check passed 31 seasons (2026–2056). Seed 1 had no domestic 90+ or 80+ overseas departures. Mean league top-ten OVR was 70.23 in 2026–2028, 71.90 in 2042 and 69.38 in 2052–2056. The harness and raw rows live under untracked `artifacts/`. No salary or cap changes. No deployment.
+
+## 2026-12-09 · cx-bal-1209
+
+- Base `a1ee8ea94` (deploy-1209b), balance change `de8cfc64c`. Recent postseason pitching work affects command from the first plate appearance. Winter FA estimates use committed payroll, and contenders with room bid more aggressively while retaining the existing funding gates.
+- Static (13,099 declarations), full start-world and main RNG comparison (1,511,372 calls), `ONLY=12-09 balance` 2/2, and `ONLY=12-08d postseason` 1/1 passed. The `11-09b` rules and direct deploy-engine same-output comparison were still running when this entry was recorded. See the logs in `artifacts/bal-1209/`.
+- The full balance comparison schedules 16 ordinary and 16 dominant-club seasons per engine, serially. The first baseline season completed. Long-run rates and target attainment are pending. Untracked report and per-club measurements: `artifacts/bal-1209/REPORT.md` and JSONL.
+- Build used the unchanged core and 3D bundles from the pinned deployment due to local esbuild path permissions. The original linked index is read-only here. The commit is on the actual branch using an alternate index. No deployment.

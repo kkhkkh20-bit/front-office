@@ -1,6 +1,8 @@
 ﻿# Status
 
-Updated 2026-12-08.
+Updated 2026-12-09.
+
+Balance work: `cx-bal-1209` (`de8cfc64c`). See HANDOFF and `artifacts/bal-1209/REPORT.md`.
 
 User patch files: see `PATCH-1208.md` and `PATCH-FILE-GUIDE.md` on branch `cx-patch-1208`.
 
