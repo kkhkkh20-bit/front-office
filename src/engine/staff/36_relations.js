@@ -280,15 +280,22 @@ function setMgrDir(k,on){ const m=G.mgr[G.user]; if(!m||m.interim)return '감독
   return `${m.name} 감독: "${k==='arm'?'이길 수 있는 경기는 잡아야 합니다. 투수 운용은 제게 맡겨 주십시오':'주전은 뛰어야 주전입니다'}." 지시를 따르지 않습니다. ${rep?`올해 같은 문제로 ${fr+1}번째 부딪혀 감독 관계 악화(선수단 분위기에도 영향).`:'첫 의견 충돌이라 관계는 그대로입니다. 올해 다시 부딪히면 관계가 나빠집니다.'}`; }
 /* 감독의 눈: 잠재력 예측. 안목이 좋을수록 실제와 가깝다 */
 function mgrView(p){ const m=G.mgr[G.user]; if(!m||m.interim||!p||p.team!==G.user)return null; mgrAttr(m); if(m.rel<30)return {mute:true};
-  const sd=Math.max(1.5,9.5-m.eye/10); const fut=clamp(Math.round(p.pot+hn('meye'+m.id+':'+G.year,p.id)*sd),20,80); const cur=Math.round(ovr(p));
-  const line=fut-cur>=8?(fut>=62?'2~3년 안에 팀의 기둥이 됩니다':'꾸준히 쓰면 1군 주전감입니다'):fut-cur>=3?'조금 더 올라옵니다':p.age>=31?'내려가는 길입니다. 길게 보지 않는 게 좋습니다':'지금이 거의 다 큰 모습입니다';
+  let sd=Math.max(1.5,9.5-m.eye/10); let fut=clamp(Math.round(p.pot+hn('meye'+m.id+':'+G.year,p.id)*sd),20,80); const cur=Math.round(ovr(p));
+  const pk=pastPeak(p); if(pk.old){ fut=Math.min(fut,cur+(pk.decl?-2:1)); sd=Math.min(sd,3.5); } /* cafe 12-09: a 35-year-old whose ratings fall was told "조금 더 올라옵니다" (46~56). Display only */
+  const line=pk.old&&pk.decl?'내려가는 중입니다. 지금이 최선입니다':fut-cur>=8?(fut>=62?'2~3년 안에 팀의 기둥이 됩니다':'꾸준히 쓰면 1군 주전감입니다'):fut-cur>=3?'조금 더 올라옵니다':p.age>=31?'내려가는 길입니다. 길게 보지 않는 게 좋습니다':'지금이 거의 다 큰 모습입니다';
   return {fut,line,sd,eye:m.eye}; }
+/* Past his peak (31+, or 29+ and falling) and whether his ratings fell since the last snapshot (this season's start, else last season's).
+   Falling = key ratings dropped by 3+ in total with at least two of them down. Read-only (display of the potential reads). */
+function pastPeak(p){ if(!p||!p.r)return {old:false,decl:false,d:0}; const R0=p.rh&&(p.rh[G.year]||p.rh[G.year-1]); let d=0,n=0;
+  if(R0)for(const k of (p.isP?['stf','ctl','sta']:['con','pow','eye','spd','def'])){ if(R0[k]==null||p.r[k]==null)continue; const x=p.r[k]-R0[k]; if(x<=-.5){ d+=x; n++; } else if(x>0)d+=x; }
+  const decl=n>=2&&d<=-3; return {old:p.age>=31||(p.age>=29&&decl),decl,d:Math.round(d*10)/10}; }
 /* 코치진의 잠재력 추정(카페 12-06e): 매일 보는 담당 코치(투수=투수코치, 타자=타격코치)의 눈. 오차는 그 코치의 평가(ana)·육성(yng)·지도력(sk)에서, 같이 보낸 해가 길수록 줄어든다.
    조회 전용: 난수·저장 없음(hn 해시). 감독 추정(mgrView)과 같은 방식이다 */
 function coachPotView(p){ if(!p||p.team!==G.user||G.unemp||p.prospect||p.foreign||!p.r)return null; const k=p.isP?'pc':'bc', c=coachesOf(G.user)[k]; if(!c||!coachActiveNow(c))return null; const a=cAb(c); if(!a)return null;
   const ys=new Set(); for(const h of (p.hist||[]))if(h.t===G.user&&h.y!=null)ys.add(h.y); const n=Math.max(ys.size,p.joinY!=null?Math.max(0,G.year-p.joinY):0);
   const q=a.ana*.5+a.yng*.3+(c.sk||50)*.2, sd=Math.max(3.5,(9.5-q/10)*(1-.08*Math.min(5,n)))+(p.age<=21?2:p.age<=23?1.2:p.age<=25?.5:0); /* 바닥 ±3.5: 코치도 틀린다. 어리고 덜 자란 선수일수록 더 넓다. 상한(도달 가능한 최대치) 추정이라 실제로 그만큼 클지는 알려 주지 않는다 */
-  return {fut:clamp(Math.round(p.pot+hn('cpot'+c.id+':'+G.year,p.id)*sd),20,80),sd,n,coach:c,role:CROLE[k].l,q:Math.round(q)}; }
+  let fut=clamp(Math.round(p.pot+hn('cpot'+c.id+':'+G.year,p.id)*sd),20,80), sdS=sd; const pk=pastPeak(p); if(pk.old){ const cur=Math.round(ovr(p)); fut=Math.min(fut,cur+(pk.decl?-2:1)); sdS=3.5; } /* same age/trend read as mgrView (cafe 12-09) */
+  return {fut,sd:sdS,n,coach:c,role:CROLE[k].l,q:Math.round(q)}; }
 /* 감독이 미는 선수: 시즌마다 1~2명. 단장이 함께 밀어주면 성장이 빨라진다 */
 function mpickPlan(){ try{ aiMpickPlan(); }catch(e){} try{ aiCpPlan(); }catch(e){} try{ aiMentorPick(); }catch(e){} /* 다른 구단 감독도 미는 선수를 정하고, 단장이 받아 준다(99_ai_parity) */ const m=G.mgr[G.user]; if(!m||m.interim)return; mgrAttr(m); const P=G.mpick; if(P&&P.y===G.year&&P.mid===m.id)return;
   const last=P&&P.y===G.year-1&&P.mid===m.id?new Set(P.ids||[]):new Set(); /* 작년에 민 선수는 빼고(플레이 테스트 11-13: 해마다 같은 선수·같은 문장) */
