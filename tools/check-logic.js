@@ -18196,6 +18196,71 @@ T('[12-09 카페 용병 영입창] 문의 뒤 해외 소속이 바뀐 선수는 
   ok(ovqUsed(G.user)===n0+1&&fwatchOn(e.i)&&foRefuseKind(foreignCheck(G.user,r.p))!=='chg'&&__rngState()===r0&&G.nextId===id0,'재문의: 횟수 1·관찰 유지·난수/번호 불변');
   ok(ovqReaskWhy(G.user,e.i)&&ovqReask(G.user,e.i).why,'새 사본은 다시 문의 대상 아님');
   e.ret=G.year;const gone=foreignCheck(G.user,r.p);ok(foRefuseKind(gone)==='gone'&&ovqRecruitStale(r.p)==='gone'&&ovqReaskWhy(G.user,e.i),'은퇴·방출은 따로 안내 '+gone);});
+T('[12-10 구단 회의] 결산 우선순위·육성 방침·구단주 목표·FA 승인 명단과 상한·드래프트 기조(구단주 12-07)',()=>{
+  fresh(); const y=G.year, tid=G.user, other=(tid+1)%G.teams.length, r0=__rngState();
+  G.proj=G.teams.map(t=>t.id); teamMeetingProjection();
+  G.day=G.cal.open-1;
+  teamMeetingReview(y-1,[{tid}]);
+  const R=teamMeetingFind('review',y-1);
+  ok(R&&Array.isArray(R.say)&&R.say.length>=2,'참석자 보고 '+(R&&R.say&&R.say.length));
+  ok(R.say.every(s=>s.name&&s.role&&s.pid!=null&&s.p),'참석자 얼굴·이름');
+  ok(R.say.some(s=>s.p==='mgr')&&R.say.some(s=>s.p==='coach'),'감독과 코치가 보고');
+  ok(R.rec.length===2&&R.rec.every(k=>TEAM_PRIORITIES[k]),'참모 추천 우선순위 2개');
+  ok(JSON.stringify(teamMeetingPriorities())===JSON.stringify(R.rec),'고르지 않으면 참모 추천');
+  ok(teamMeetingChoose(R.id,'p1:pen')&&teamMeetingChoose(R.id,'p2:youth')&&!teamMeetingChoose(R.id,'p1:bad'),'우선순위 선택');
+  ok(teamMeetingChoose(R.id,'p2:pen')&&R.pri[1]==='pen'&&R.pri[0]!=='pen','같은 항목은 자리 바꿈');
+  ok(teamMeetingChoose(R.id,'p1:pen')&&R.pri[0]==='pen','첫째 불펜');
+  teamMeetingChoose(R.id,'p2:youth');
+  ok(teamMeetingTradeSlots()[0]==='RP','추천 트레이드 불펜 먼저');
+  ok(teamMeetingTrainFocus(tid).f==='pit'&&teamMeetingTrainFocus(other)===null,'주간 훈련 기본안은 우리 구단만');
+  ok(teamMeetingChoose(R.id,'pol:grow')&&G.trnPol==='grow','육성 방침 반영');
+  const cx={g:5,fat:10,tired:0,inj:0,n:0,rs:0,ra:0};
+  const mm=G.mgr[tid]; if(mm)mm.dfn=40;
+  ok(tpPropose(tid,cx).f==='pit','우리 주간 훈련 기본안 투구 중점');
+  ok(teamMeetingYouthGoal(),'유망주 육성 직접 선택');
+  G.goals=null; const t0=team(tid); const mode0=t0.mode, ow0=t0.owner; t0.mode='contend'; t0.owner='win';
+  setGoals('',false,true); ok(G.goals.youth===1,'구단주 육성 목표');
+  t0.mode=mode0; t0.owner=ow0;
+  const hit=Object.values(G.players).find(p=>!p.isP&&p.team!=null), arm=Object.values(G.players).find(p=>p.isP&&!isSPr(p)&&p.team!=null);
+  ok(teamMeetingFaIds([hit.id,arm.id])[0]===arm.id,'FA 목록 우선순위 반영');
+  /* pre-FA meeting */
+  G.fa={y0:y,pool:[],offers:{},ai:{},closed:false,outN:{},cap:3};
+  G.day=dnum(y,11,1);
+  teamMeetingMarket('fa',y);
+  const M=teamMeetingFind('fa',y);
+  const pool=Object.values(G.players).filter(p=>p.team!=null&&!p.foreign).slice(0,7);
+  for(const p of pool){ p.team=null; p.ask={years:2,annual:1000}; }
+  G.fa.pool=pool.map(p=>p.id);
+  const B=teamMeetingFaBudget(); ok(Number.isFinite(B.cap)&&Number.isFinite(B.sign),'예산·캡 여유');
+  const a=pool[0];
+  ok(teamMeetingChoose(M.id,'sl:'+a.id),'명단 승인');
+  ok(G.fa.rz.it[a.id][tid]&&G.shortlist.includes(a.id),'관심 등록과 같은 경로');
+  ok(M.short[a.id].max===1100,'기본 상한 +10%');
+  ok(teamMeetingFaBlock(a,{annual:1150,years:2})&&!teamMeetingFaBlock(a,{annual:1100,years:2}),'상한 초과만 막음');
+  ok(faUserBlock(a,{tid,annual:1150,years:2}).includes('상한'),'제시 관문에서 막힘');
+  ok(teamMeetingChoose(M.id,'max:'+a.id+':20')&&M.short[a.id].max===1200&&!teamMeetingChoose(M.id,'max:'+a.id+':35'),'상한 단계');
+  G.fa.offers[a.id]={annual:1180,years:2};
+  ok(teamMeetingChoose(M.id,'max:'+a.id+':0')&&M.short[a.id].max===1180,'이미 낸 제시보다 낮출 수 없음');
+  delete G.fa.offers[a.id];
+  for(const p of pool.slice(1,5))ok(teamMeetingChoose(M.id,'sl:'+p.id),'승인');
+  ok(!teamMeetingChoose(M.id,'sl:'+pool[5].id),'5명까지');
+  ok(teamMeetingFaIds(G.fa.pool.slice().reverse())[0]!==pool[6].id&&M.short[teamMeetingFaIds(G.fa.pool.slice().reverse())[0]],'승인 명단이 FA 목록 맨 위');
+  ok(teamMeetingChoose(M.id,'sl:'+a.id)&&!M.short[a.id]&&teamMeetingFaMax(a.id)===null,'승인 취소하면 상한도 해제');
+  G.fa.closed=true; ok(teamMeetingFaMax(pool[1].id)===null,'시장이 닫히면 상한 없음');
+  /* pre-draft meeting */
+  G.day=G.cal.draft-7; teamMeetingDaily(G.day);
+  const D=teamMeetingFind('draft',y);
+  ok(D&&teamMeetingChoose(D.id,'bal')&&teamMeetingChoose(D.id,'prof:HS')&&!teamMeetingChoose(D.id,'prof:X'),'지명 기준·유형');
+  const dn=teamMeetingDraftNeed(tid); ok(dn&&dn.prof==='HS'&&teamMeetingDraftNeed(other)===null,'우리 구단만');
+  const cands=draftBoardPool(); ok(cands.length>0,'후보');
+  const hs=cands.find(p=>!p.college), rp=scoutReport(hs), base=draftVal(rp,hs)+(dn.w[dGrp(hs)]||0);
+  ok(Math.abs(teamMeetingDraftScore(hs,rp,dn)-base-2.5)<1e-9,'고졸 가산');
+  G.draft={y,cls:cands.map(p=>p.id),picks:[{tid,rd:1}],cur:0};
+  ok(userAutoPick()===draftBoardRanked()[0].p.id,'보드와 자동 지명 일치');
+  const Bd=teamMeetingDraftBoards(); ok(Bd.best.length&&Bd.need.length,'두 보드');
+  ok(teamMeetingChoose(D.id,'prof:any')&&teamMeetingDraftNeed(tid).prof===null,'유형 무관');
+  ok(__rngState()===r0,'주 난수 불변');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

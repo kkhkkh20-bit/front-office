@@ -85,10 +85,12 @@ function slotGain(k,p){ return k==='SP'?spV(p):k==='RP'?penV(p):posScore(p,k); }
    후반 시즌(2032년 저장)에 첫 추천이 24초 걸렸다. findPackages처럼 한 번의 추천 동안 자리표·선수단 계산을 한 번만 한다(결과·난수 동일) */
 function tradeSuggest(force,only){ if(_rosM)return tradeSuggest0(force,only); rosterMemoOn(); try{ return slotsHold(()=>tradeSuggest0(force,only)); } finally{ rosterMemoOff(); } }
 function tradeSuggest0(force,only){ if(!tradeOpen())return [];
-  const key='v5:'+(G.trades||[]).length+':'+(only||'')+':'+playersOf(G.user).map(p=>p.id).reduce((a,b)=>(a*31+b)%1000003,7);
+  const pri=only?[]:teamMeetingTradeSlots(); /* owner 12-07 season review priorities: those slots first (from 3rd place down), user suggestions only */
+  const key='v5:'+(G.trades||[]).length+':'+(only||'')+':'+pri.join('')+':'+playersOf(G.user).map(p=>p.id).reduce((a,b)=>(a*31+b)%1000003,7);
   if(!force&&G.tsug&&G.tsug.key===key&&G.tsug.day>G.day-7){ const L=G.tsug.list.filter(tsugValid); if(L.length||G.tsug.day===G.day)return L; }
   const rk=slotRanks(G.user); const d=depth(G.user); const core=myCoreIds(); const seed=(G.tsugN=(G.tsugN||0)+(force?1:0));
-  const needs=(only?[only]:PSLOTS.filter(k=>k!=='DH')).map(k=>({k,...rk[k]})).filter(x=>only||x.rank>=5).sort((a,b)=>b.rank-a.rank).slice(0,3);
+  const pi=k=>{ const i=pri.indexOf(k); return i<0?99:i; };
+  const needs=(only?[only]:PSLOTS.filter(k=>k!=='DH')).map(k=>({k,...rk[k]})).filter(x=>only||x.rank>=5||pi(x.k)<99&&x.rank>=3).sort((a,b)=>pi(a.k)-pi(b.k)||b.rank-a.rank).slice(0,3);
   let out=[];
   for(const nd of needs){ const k=nd.k; const cands=[];
     const base=k==='SP'?(d.sp.slice(0,5).length<5?30:Math.min(...d.sp.slice(0,5).map(spV))):k==='RP'?(d.pen.slice(0,4).length<4?30:Math.min(...d.pen.slice(0,4).map(penV))):nd.v;
