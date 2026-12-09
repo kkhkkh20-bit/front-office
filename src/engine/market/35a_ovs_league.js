@@ -215,7 +215,7 @@ function ovsTrackMigrate(prefer){const groups=new Map();for(const a of G.abroad|
     if(a.foreign&&a.mlb0==null){const bases=A.map(x=>x.mlb0).filter(Number.isFinite),prior=A.filter(x=>x!==a).flatMap(x=>x.lines||[]),base=a.fr?.mlbG??player?.mlbG??0;a.mlb0=bases.length?Math.min(...bases):Math.max(0,base-ovsMlbGames(a.back?lines:prior,!!a.isP));n++;}
     a.lines=lines;if(A.length>1){n+=A.length-1;const moves=A.flatMap(x=>x.mv||[]),unique=new Map(moves.map(x=>[[x.y,x.f,x.t].join(':'),x]));if(unique.size)a.mv=[...unique.values()].sort((x,y)=>x.y-y.y).slice(-4);const rv=A.map(x=>x.rv).filter(Number.isFinite);if(rv.length)a.rv=Math.max(...rv);}n+=ovsCandCurrent(a);out.push(a);}
   if(G.abroad)G.abroad=out;return n;}
-function ovsTrackGone(p){ if(!p||!p.foreign||p._rt||p.ftmp&&!(p.hist||[]).length)return; ovsTrackMigrate();const old=(G.abroad||[]).find(a=>String(a.id)===String(p.id)); if(old&&!(old.foreign&&old.back))return; /* KBO 경력 후보로 돌아왔다가 다시 떠나면 옛 해외 기록을 잇는다 */
+function ovsTrackGone(p){ if(!p||!p.foreign||p._rt||p.ftmp&&!(p.hist||[]).length)return; if(p.retY!=null){ for(const a of G.abroad||[])if(a.foreign&&String(a.id)===String(p.id))a.end=p.retY; return; } ovsTrackMigrate();const old=(G.abroad||[]).find(a=>String(a.id)===String(p.id)); if(old&&!(old.foreign&&old.back))return; /* KBO 경력 후보로 돌아왔다가 다시 떠나면 옛 해외 기록을 잇는다 */
   if(old){ old.back=false; delete old.backY; old.end=G.year; } /* 아래에서 행선지가 없으면 기록을 멈춘다 */
   const H=(p.hist||[]).filter(h=>h.lvl==='1군'&&h.t!=null&&G.teams[h.t]); const n=H.reduce((s,h)=>s+(h.pa||0)+(h.outs||0),0); if(n<300)return; /* 주전급으로 뛴 외국인만 */
   /* 저장 크기는 ovsTrim이 지킨다: 새 기록을 막지 않고 끝난 기록·오래된 기록부터 지운다(해외 활성화 1-1: 예전에는 24명이 차면 2028년부터 새 기록이 끊겼다) */
