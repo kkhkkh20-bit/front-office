@@ -17964,6 +17964,18 @@ T('[12-09b] 한도 때문에 못 잡은 붙잡기 지시는 미달로 보지 않
   try{ t.trust=50; const O=mk(); cwOrdDaily(); ok(O.st==='excused'&&t.trust===50,'excused, no trust loss: '+O.st+' '+t.trust); }finally{ extCapCheck=keep; }
   t.trust=50; const O2=mk(); cwOrdDaily(); ok(O2.st==='fail'&&t.trust===49,'a signable player still counts as a miss: '+O2.st);
 });
+T('[cafe 12-09 수렵기병] 사장 겸임 수락: 전임 사장 퇴임, bossOf().ceo가 단장 자신, 사장 지시·동석·정년 퇴임 없음, 떠나면 새 사장, 옛 저장 이전은 멱등·난수 없음',()=>{const {U,Y}=gc937();team(U).indie=false;team(U).trust=90;G.gmP.age=50;G.gmRec={y:Y-1,v:2,L:[{k:legMeK(),n:meName(),t:U,y0:Y-16,y1:Y-1,s:16,w:1200,l:1000,ties:0,c:2,u:1}]};try{ownershipInit();}catch(e){}
+  const A=G.teams.find(t=>t.id!==U).id, aiCeo=JSON.stringify(bossOf(A).ceo), old=JSON.parse(JSON.stringify(bossOf(U).ceo));
+  const p=legOwnerOffer();ok(p&&p.role==='대표이사(사장)','준비 실패: 사장 제안 없음 '+(p&&p.role));ok((G.mail.find(m=>m.id===p.mid)||{}).body.includes(old.name+' 사장이 물러나고'),'제안 메일에 사장 교체 안내 없음');
+  ok(legPresAns(true)==='','수락 실패'); /* the acceptance news() already drew main RNG before this fix; legPresTake itself is checked RNG-free through the old-save path below */
+  const B=bossOf(U);ok(B.ceo.self&&B.ceo.name===legMeName()&&B.ceo.id!==old.id,'사장이 단장으로 바뀌지 않음 '+JSON.stringify(B.ceo));ok(p.prevCeo&&p.prevCeo.name===old.name,'전임 사장 기록 없음');
+  ok(JSON.stringify(G.chron||[]).includes('전임 사장 퇴임')||JSON.stringify(G.ownership||{}).includes('전임 사장 퇴임'),'전임 사장 퇴임 기록 없음');ok(JSON.stringify(bossOf(A).ceo)===aiCeo,'AI 구단 사장이 바뀜');
+  ok(gmCompanion('ceo')===null&&cwAtt('ceo')==='never'&&!cwAttOk('ceo','open'),'자기 자신과 동행·초대가 가능');{const _o=gmOpsOn,gd=G.day+3;gmOpsOn=()=>[A];let m;try{m=gmPlanSet(gd,'attend','ceo');}finally{gmOpsOn=_o;}ok(/겸하고/.test(m||'')&&!(gmPlans()[gd]&&gmPlans()[gd].x==='ceo'),'사장 동행 일정이 잡힘 '+m);}
+  B.ceo.age=80;ok(ownershipCeoRetire(U)===false&&bossOf(U).ceo.self,'단장 겸 사장이 정년 퇴임됨');B.ceo.age=50;
+  const raw=JSON.stringify(G),r1=__rngState();legPresSync(true);legPresSync();ok(JSON.stringify(G)===raw&&__rngState()===r1,'재임 중 동기화가 상태·RNG를 바꿈');
+  const selfId=B.ceo.id;myCClose('테스트');const N=bossOf(U).ceo;ok(!N.self&&N.name&&N.id!==selfId&&p.endY===G.year,'떠난 뒤 새 사장이 오지 않음 '+JSON.stringify(N));ok(__rngState()===r1,'새 사장 선임이 main RNG를 움직임');
+  /* 옛 저장: 수락만 기록된 상태 */ myCInit&&myCInit();G.unemp=null;G.boss[U].ceo=JSON.parse(JSON.stringify(old));delete p.took;delete p.prevCeo;delete p.endY;const r2=__rngState();migrateDraft();ok(bossOf(U).ceo.self&&p.prevCeo&&p.prevCeo.name===old.name,'옛 저장 이전이 사장을 바꾸지 않음');const raw2=JSON.stringify(G.boss)+JSON.stringify(G.gmLeg);migrateDraft();ok(JSON.stringify(G.boss)+JSON.stringify(G.gmLeg)===raw2,'옛 저장 이전이 멱등이 아님');ok(__rngState()===r2,'옛 저장 이전이 main RNG를 움직임');
+  /* 고문 수락은 기록만 */ G.gmLeg.pres=null;G.boss[U].ceo=JSON.parse(JSON.stringify(old));G.gmP.age=67;for(const x of legRec().L)if(x.k===legMeK())delete x.endD;const q=legOwnerOffer();ok(q&&q.role==='구단 고문','준비 실패: 고문 제안 없음');ok(G.mail.find(m=>m.id===q.mid).body.includes('명예직'),'고문 제안 문구에 기록만 안내 없음');legPresAns(true);ok(!bossOf(U).ceo.self&&bossOf(U).ceo.id===old.id,'고문 수락이 사장을 바꿈');});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

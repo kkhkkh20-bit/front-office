@@ -438,7 +438,7 @@ function ownershipCapital(tid,id,amount,source){const O=G.ownership;if(O.capital
 function ownershipReplace(tid,q,buyer){
   const O=G.ownership,s=O.clubs[tid],t=team(tid),from=ownershipSnapshot(tid),old=JSON.parse(JSON.stringify(bossOf(tid))),g=++s.generation,seed=q.seed+':'+g;
   const age=45+Math.floor(u01(seed,'own-age')*16),own={name:nameH(seed+'own'),id:'own'+tid+':'+g,age,ageY:G.year,bornY:G.year-age,rap:30};
-  const ca=41+Math.floor(u01(seed,'ceo-age')*17),ceo=buyer?{name:nameH(seed+'ceo'),id:'ceo'+tid+':'+g,age:ca,ageY:G.year,bornY:G.year-ca,rap:30,car:'신임 운영 법인 대표'}:G.boss[tid].ceo;
+  const ca=41+Math.floor(u01(seed,'ceo-age')*17),ceo=buyer&&!G.boss[tid].ceo.self?{name:nameH(seed+'ceo'),id:'ceo'+tid+':'+g,age:ca,ageY:G.year,bornY:G.year-ca,rap:30,car:'신임 운영 법인 대표'}:G.boss[tid].ceo;
   /* 이미 합의한 시즌 목표·평가 가중치는 전임 기준을 유지한다. */
   if(tid===G.user&&G.goals&&G.goals.y===G.year&&!G.goals.owner)G.goals.owner=t.owner;
   const savedGoals=G.clubT&&G.clubT[tid]&&G.clubT[tid].goals;if(savedGoals&&savedGoals.y===G.year&&!savedGoals.owner)savedGoals.owner=t.owner;
@@ -481,7 +481,7 @@ function ownershipDaily(){const O=G.ownership;if(!O)return;for(const t of G.team
     ownershipRecord(t.id,q.stage,ownStageL(q.stage,t),q.detail,from,ownershipSnapshot(t.id));
   }}
 /* 회사 매각과 별개인 통상 사장 정년 교체. 구단주의 개인 관계·지원 방침은 그대로다. */
-function ownershipCeoRetire(tid){const s=G.ownership.clubs[tid],B=bossOf(tid);if(s.pending||B.ceo.age<70)return false;
+function ownershipCeoRetire(tid){const s=G.ownership.clubs[tid],B=bossOf(tid);if(s.pending||B.ceo.self||B.ceo.age<70)return false; /* 단장 겸 사장은 단장이 떠날 때 바뀐다(legPresEnd) */
   const from=ownershipSnapshot(tid),old=JSON.parse(JSON.stringify(B)),g=s.ceoGeneration=(s.ceoGeneration||0)+1,seed='ceo-retire:'+tid+':'+G.year+':'+g,age=44+Math.floor(seededRand(seed+':age')()*12);
   B.ceo={id:'ceo'+tid+':retire'+g,name:nameH(seed),age,ageY:G.year,bornY:G.year-age,rap:30,car:'운영 법인 대표'};
   if(typeof ownershipPeopleChanged==='function')ownershipPeopleChanged(tid,old,B,{ceoChanged:true});

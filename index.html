@@ -21365,7 +21365,7 @@ function ownershipCapital(tid,id,amount,source){const O=G.ownership;if(O.capital
 function ownershipReplace(tid,q,buyer){
   const O=G.ownership,s=O.clubs[tid],t=team(tid),from=ownershipSnapshot(tid),old=JSON.parse(JSON.stringify(bossOf(tid))),g=++s.generation,seed=q.seed+':'+g;
   const age=45+Math.floor(u01(seed,'own-age')*16),own={name:nameH(seed+'own'),id:'own'+tid+':'+g,age,ageY:G.year,bornY:G.year-age,rap:30};
-  const ca=41+Math.floor(u01(seed,'ceo-age')*17),ceo=buyer?{name:nameH(seed+'ceo'),id:'ceo'+tid+':'+g,age:ca,ageY:G.year,bornY:G.year-ca,rap:30,car:'신임 운영 법인 대표'}:G.boss[tid].ceo;
+  const ca=41+Math.floor(u01(seed,'ceo-age')*17),ceo=buyer&&!G.boss[tid].ceo.self?{name:nameH(seed+'ceo'),id:'ceo'+tid+':'+g,age:ca,ageY:G.year,bornY:G.year-ca,rap:30,car:'신임 운영 법인 대표'}:G.boss[tid].ceo;
   /* 이미 합의한 시즌 목표·평가 가중치는 전임 기준을 유지한다. */
   if(tid===G.user&&G.goals&&G.goals.y===G.year&&!G.goals.owner)G.goals.owner=t.owner;
   const savedGoals=G.clubT&&G.clubT[tid]&&G.clubT[tid].goals;if(savedGoals&&savedGoals.y===G.year&&!savedGoals.owner)savedGoals.owner=t.owner;
@@ -21408,7 +21408,7 @@ function ownershipDaily(){const O=G.ownership;if(!O)return;for(const t of G.team
     ownershipRecord(t.id,q.stage,ownStageL(q.stage,t),q.detail,from,ownershipSnapshot(t.id));
   }}
 /* 회사 매각과 별개인 통상 사장 정년 교체. 구단주의 개인 관계·지원 방침은 그대로다. */
-function ownershipCeoRetire(tid){const s=G.ownership.clubs[tid],B=bossOf(tid);if(s.pending||B.ceo.age<70)return false;
+function ownershipCeoRetire(tid){const s=G.ownership.clubs[tid],B=bossOf(tid);if(s.pending||B.ceo.self||B.ceo.age<70)return false; /* 단장 겸 사장은 단장이 떠날 때 바뀐다(legPresEnd) */
   const from=ownershipSnapshot(tid),old=JSON.parse(JSON.stringify(B)),g=s.ceoGeneration=(s.ceoGeneration||0)+1,seed='ceo-retire:'+tid+':'+G.year+':'+g,age=44+Math.floor(seededRand(seed+':age')()*12);
   B.ceo={id:'ceo'+tid+':retire'+g,name:nameH(seed),age,ageY:G.year,bornY:G.year-age,rap:30,car:'운영 법인 대표'};
   if(typeof ownershipPeopleChanged==='function')ownershipPeopleChanged(tid,old,B,{ceoChanged:true});
@@ -22804,7 +22804,7 @@ function playerLoadValue(p,k,f){return withRng(rngHash('playerLoad',G.startY??G.
 function playerLoadDefaults(p){if(!p.dt)p.dt=playerLoadValue(p,'dt',()=>rollDT());if(!p.isP&&p.r.vit==null)p.r.vit=playerLoadValue(p,'vit',()=>Math.round(clamp(N(55-((p.inj??.14)-.14)*90,8),25,80)));if(p.fat==null)p.fat=0;if(p.foreign){if(!p.orig)p.orig=origOf(p);if(p.adapt==null)p.adapt=playerLoadValue(p,'adapt',()=>Math.round(clamp(N(50,13),20,80)));}}
 /* 캠프를 다시 여는 것이 아니라 그해 누락된 컨디션만 채운다. 이미 쌓인 피로·소모·경기 기록은 손대지 않는다. */
 function formLoadFix(){for(const p of Object.values(G.players)){if(p.team==null)continue;const old=p.sf;if(old&&(old.y==null||old.y===G.year)){if(old.y==null)old.y=G.year;if(old.v!=null&&old.lk!=null&&old.m!=null)continue;}const sf=playerLoadValue(p,'form:'+G.year,()=>{const sd=p.foreign?3:p.age>=33?2.4:2,x=R(),v=x<.09?N(-4.2,1.1):x<.15?N(3.4,1):N(0,sd);return {y:G.year,v:clamp(v*FORM_K,-6.5,6),m:0,lk:clamp(N(0,.012)*FORM_K,-.03,.03)};});if(old&&old.y===G.year){for(const k of ['v','m','lk'])if(old[k]==null)old[k]=sf[k];}else p.sf=sf;}G.formY=G.year;}
-function migrateDraft(){ worldReset(); try{ clubLoreMigrate(); }catch(e){} try{ amGrowMigrate(); }catch(e){} /* 12-08: expansion clubs from older saves get their school-program plan (hash only, idempotent) */ /* lore v2 numbers (22c), before anything calls jno() */ try{ psCatchUp(G.day+1); }catch(e){} /* 불러온 저장의 지난 포스트시즌 차전은 다음 진행일로(검수 11-09zo) */ try{ syncMinSal(); }catch(e){} /* 불러온 해의 최저 연봉(검수 11-06: 2027년 세이브를 열자마자 2026년 기준으로 계약됨) */ /* 불러오기·가져오기 뒤 항상 부르는 자리 */
+function migrateDraft(){ worldReset(); try{ clubLoreMigrate(); }catch(e){} try{ amGrowMigrate(); }catch(e){} try{ if(G&&G.gmLeg&&G.gmLeg.pres&&typeof legPresSync==='function')legPresSync(true); }catch(e){} /* cafe 12-09: 사장 겸임을 수락한 옛 저장은 한 번 실제 취임으로(멱등, 난수 없음) */ /* 12-08: expansion clubs from older saves get their school-program plan (hash only, idempotent) */ /* lore v2 numbers (22c), before anything calls jno() */ try{ psCatchUp(G.day+1); }catch(e){} /* 불러온 저장의 지난 포스트시즌 차전은 다음 진행일로(검수 11-09zo) */ try{ syncMinSal(); }catch(e){} /* 불러온 해의 최저 연봉(검수 11-06: 2027년 세이브를 열자마자 2026년 기준으로 계약됨) */ /* 불러오기·가져오기 뒤 항상 부르는 자리 */
 
   if(!G)return;
   /* Fill legacy rosters before the load passes initialize player fields. */
@@ -40575,7 +40575,7 @@ function gmGameMatches(p,d,h,a,i=1){ if(p.gk)return p.gk.d===+d&&p.gk.h===h&&p.g
   if(p.op==null&&p.a==null){ const L=gmGameRows(d).filter(m=>p.k==='attend'?m.h===G.user||m.a===G.user:m.h===h); if(L.length!==1||L[0].h!==h||L[0].a!==a)return false; }
   const rows=gmGameRows(d).filter(m=>m.h===h&&m.a===a); return rows.length<=1&&i===1; }
 /* 독립 구단에도 개인 구단주는 있다. 모기업 유무 대신 실제 동행 인물을 확인한다. */
-function gmCompanion(x,tid=G.user){return ['owner','ceo'].includes(x)?bossOf(tid)[x==='ceo'?'ceo':'own']||null:null;}
+function gmCompanion(x,tid=G.user){if(!['owner','ceo'].includes(x))return null;const p=bossOf(tid)[x==='ceo'?'ceo':'own']||null;return p&&p.self?null:p;} /* 단장이 사장을 겸하면(cafe 12-09) 사장 동행은 없다 */
 function gmPlanLeave(tid){const text='소속 구단을 떠나 직관 일정을 종료했습니다.';const mids=new Set(Object.values(G.gmPlan||{}).filter(p=>p.tid==null||p.tid===tid).map(p=>p.mid).filter(Boolean));for(const m of G.mail||[])if(mids.has(m.id)||m.ctx?.tid===tid&&(m.acts||[]).some(a=>a.a==='watchPlan')){m.ctx={...m.ctx,tid};m.read=true;m.imp=false;m.closed={label:'기한 종료',text,expired:true};if(!(m.body||'').includes('[종료] '+text))m.body=(m.body||'')+'\n\n[종료] '+text;m.acts=[];mids.add(m.id);}G.stops=(G.stops||[]).filter(m=>!mids.has(m.id));}
 /* 그날 우리 경기 상대(엔진이 치를 순서: 미룬 경기·정규 편성·포스트시즌 차전) */
 function gmOpsOn(d){ const L=dayGames(d).filter(m=>m.includes(G.user)).map(m=>m[0]===G.user?m[1]:m[0]); const q=psOursAt(d); if(q)L.push(q.op); return L; }
@@ -40584,6 +40584,7 @@ function gmPlanLive(d,q){ if(q.gk)return gmGameRows(d).some(m=>gmGameMatches(q,+
 function gmPlanSet(d,k,x){ if(d<=G.day)return '지난 날짜입니다.'; const P=gmPlans(); const drop=()=>{ const o=P[d]; if(o&&o.mid){ G.mail=G.mail.filter(m=>m.id!==o.mid); G.stops=(G.stops||[]).filter(m=>m.id!==o.mid); } }; /* 정지 목록의 알림도 함께(검수 11-09zzc #25) */ /* 같은 날 일정을 바꾸거나 지우면 옛 '내일 직관' 알림은 지운다. 변경이 거절되면 그대로 둔다(검수 11-06) */ if(!k){ drop(); delete P[d]; return '일정을 지웠습니다.'; }
   const ops=gmOpsOn(d);
   if(k==='attend'&&!ops.length)return '그날은 우리 경기가 없습니다.';
+  if(k==='attend'&&x==='ceo'&&typeof legCeoSelf==='function'&&legCeoSelf(G.user))return '단장님이 대표이사(사장)를 겸하고 있어 사장 동행은 없습니다.';
   if(k==='attend'&&['owner','ceo'].includes(x)&&!gmCompanion(x))return '현재 동행할 '+(x==='owner'?'구단주':'사장')+'가 없습니다.';
   if(k==='attend'&&['owner','ceo'].includes(x)&&typeof cwAttDecline==='function'){ const no=cwAttDecline(x,d); if(no)return no; } /* owner 12-03: attendance trait */
   if(k==='scout'&&!gmTourn(d))return '그날은 고교 대회가 없습니다.';
@@ -43087,7 +43088,7 @@ const CW_WHY={open:'홈 개막전',streak:'연패',dl:'트레이드 마감 직�
 const CW_ATT={never:'야구장에 거의 오지 않음',big:'큰 경기만 찾음',some:'가끔 찾음',fan:'야구장을 자주 찾음'}, CW_ATT_S={never:'거의 오지 않음',big:'큰 경기만',some:'가끔',fan:'자주 찾음'};
 const CW_ATT_P={win:[.32,.3,.2,.18],pr:[.25,.42,.2,.13],profit:[.48,.3,.14,.08],ceo:[.4,.32,.18,.1]};
 const CW_ATT_MAX={never:0,big:2,some:CW_MAX,fan:6}, CW_ATT_WHY={big:['open','race','ps'],some:['open','last','dl','streak','race','ps'],fan:['open','last','dl','streak','race','ps','fan']};
-function cwAtt(who,tid){ tid=tid??G.user; let B=null; try{ B=bossOf(tid); }catch(e){} const x=B&&(who==='ceo'?B.ceo:B.own); if(!x)return 'never'; if(CW_ATT[x.att])return x.att; /* x.att: fixed override (scenarios/tests) */
+function cwAtt(who,tid){ tid=tid??G.user; let B=null; try{ B=bossOf(tid); }catch(e){} const x=B&&(who==='ceo'?B.ceo:B.own); if(!x||x.self)return 'never'; /* 단장 겸 사장(cafe 12-09): 자기 자신을 초대하지 않는다. cwInvite의 R() 추첨은 그대로 돌고 사장 쪽 결과만 버린다 */ if(CW_ATT[x.att])return x.att; /* x.att: fixed override (scenarios/tests) */
   const P=CW_ATT_P[who==='ceo'?'ceo':(team(tid)||{}).owner]||CW_ATT_P.win; let u=cwH('cwatt:'+(who==='ceo'?'c':'o')+':'+x.id+':'+x.name), k=0; for(;k<3&&u>=P[k];k++)u-=P[k]; return ['never','big','some','fan'][k]; }
 function cwAttOk(who,why){ const a=cwAtt(who); return a!=='never'&&(CW_ATT_WHY[a]||[]).includes(why); }
 /* GM-arranged game with owner/CEO: never-coming people decline; big-games-only people accept one regular-season game a year (postseason always) */
@@ -43474,11 +43475,11 @@ function asElCall(){ const A=asInit(); const H=A.head; if(H.until!==G.year||(A.e
   asElAsk(); }
 /* 지지 안내: 후보 발표 때 무직이었다가 선거 전에 취임해도 받는다(검수 11-09zzd) */
 function asElAsk(){ const A=asInit(), E=A.el; if(!E||E.y!==G.year||E.done||!asEmp()||E.uvT!=null||E.ask===G.user||G.day>=KD(12,15))return; E.ask=G.user; const H=A.head, C=E.c; const B=bossOf(G.user);
-  evNew('asEl',`${ASSOC.head} 선거: 지지 후보를 밝히겠습니까`,`${H.name} ${ASSOC.head}의 임기가 올해로 끝납니다. 12월 15일 이사회에서 사장단이 차기 ${ASSOC.head}을 추천하고, 구단주 총회가 선출합니다. 우리 구단 표는 ${B.ceo.name} 사장이 행사합니다.
-단장이 지지 후보를 밝히면 사장이 그 뜻에 따라 표를 던지고, 가까운 단장(친분 65 이상)들에게도 같은 후보를 권합니다. 당선되면 ${ASSOC.head}과의 관계가 좋아지고, 떨어지면 서먹해집니다. 같은 후보를 민 구단 단장과는 친분이 조금 오르고, 다른 후보를 민 구단과는 조금 내립니다.
+  evNew('asEl',`${ASSOC.head} 선거: 지지 후보를 밝히겠습니까`,`${H.name} ${ASSOC.head}의 임기가 올해로 끝납니다. 12월 15일 이사회에서 사장단이 차기 ${ASSOC.head}을 추천하고, 구단주 총회가 선출합니다. 우리 구단 표는 ${B.ceo.self?'단장님이 사장으로서 직접':B.ceo.name+' 사장이'} 행사합니다.
+단장이 지지 후보를 밝히면 ${B.ceo.self?'그 후보에게 표를 던지고':'사장이 그 뜻에 따라 표를 던지고'}, 가까운 단장(친분 65 이상)들에게도 같은 후보를 권합니다. 당선되면 ${ASSOC.head}과의 관계가 좋아지고, 떨어지면 서먹해집니다. 같은 후보를 민 구단 단장과는 친분이 조금 오르고, 다른 후보를 민 구단과는 조금 내립니다.
 ${C.map(c=>`· ${c.name}(${c.age}세, ${c.car}${c.inc?', 현직':''}): ${AS_STANCE[c.stance].l}. ${AS_STANCE[c.stance].d}`).join('\n')}`,
     C.map(c=>({l:`${c.name} 지지`,fx:`${AS_STANCE[c.stance].l}${c.inc?' · 현직':''}`})).concat([{l:'밝히지 않음',fx:'사장이 구단 사정에 맞게 알아서 투표합니다. 관계 변화는 없습니다.'}]),
-    {from:'사장실',exp:Math.max(1,KD(12,14)-G.day),def:C.length}); }
+    {from:B.ceo.self?'구단 사무국':'사장실',exp:Math.max(1,KD(12,14)-G.day),def:C.length}); }
 EVH.asEl={ pick(e,i){ const A=asInit(); if(!A.el)return ''; A.el.uv=i<A.el.c.length?i:null; A.el.uvT=G.user; return A.el.uv==null?'지지 후보를 밝히지 않았습니다.':`${A.el.c[i].name} 후보 지지를 사장에게 전했습니다. 12월 15일 이사회에서 우리 표는 이 후보에게 갑니다.`; } };
 
 /* 12월 15일: 이사회 추천(4분의 3) → 총회 선출 */
@@ -48243,18 +48244,48 @@ function legHonor(tid,k=legMeK(),name){ if(tid==null)return null; const a=legAt(
   try{ chron('gm',`${n} 단장, 구단 공로자로 이름을 남김 (${a.y0}~${a.y1}, ${a.s}시즌, 우승 ${a.c}회)`,null,tid); }catch(e){}
   try{ news('구단',`${tshort(tid)}, ${n} 전 단장의 공로를 기린다`,`${a.y0}년부터 ${a.s}시즌 동안 ${tname(tid)}을(를) 이끈 ${n} 단장이 물러났습니다. 한국시리즈 우승 ${a.c}회, 정규시즌 승률 ${pct}. 구단은 구단 역사에 그의 이름을 공로자로 남기기로 했습니다.`,2); }catch(e){}
   return h; }
-/* 구단주의 사장(대표이사)·고문 제안: 한 번만. 수락 여부는 기록만 하고 게임은 그대로 이어진다 */
+/* 구단주의 사장(대표이사)·고문 제안: 한 번만. 사장 수락은 legPresTake로 실제 취임, 고문 수락은 기록만 */
 function legOwnerOffer(){ G.gmLeg=G.gmLeg||{hon:[],pres:null}; if(G.gmLeg.pres||G.unemp||G.user==null||G.gameOver)return null; const t=team(G.user);if(!t||t.indie)return null;{const J=G.gmJoin;if(J&&J.y===G.year&&J.tid===G.user&&J.psDone)return null;} /* 시즌이 끝난 뒤 다시 맡은 구단: 이전 재임 기록으로 제안하지 않는다(PR #4 검수) */const r=legRec().L.find(x=>x.k===legMeK()&&x.t===G.user&&!x.endD&&x.y1===legRec().y);
   if(!r||r.s<LEG_PRES.s||(t.trust??0)<LEG_PRES.trust)return null; const age=typeof meAge==='function'?meAge():null; const adv=age!=null&&age>=65; const role=adv?'구단 고문':'대표이사(사장)';
   G.gmLeg.pres={y:G.year,tid:G.user,k:legMeK(),n:legMeName(),role,ans:null,s:r.s};
-  const pm=mail('구단주실',`${role} 자리를 제안합니다`,`${r.y0}년부터 ${r.s}시즌 동안 구단을 맡아 주셨습니다. 구단주는 단장님께 ${adv?'물러나신 뒤에도 구단 고문으로 남아 주실 것':'대표이사(사장)를 겸해 구단 운영 전반을 맡아 주실 것'}을 제안합니다.\n\n수락하든 사양하든 단장 업무는 지금처럼 이어집니다. 답은 구단 연대기와 단장 레거시에 남습니다.`,{imp:true,kind:'경력',acts:[{l:'수락합니다',a:'legPres',v:'1'},{l:'정중히 사양합니다',a:'legPres',v:'0'}]}); if(pm&&pm.id)G.gmLeg.pres.mid=pm.id;
+  const pm=mail('구단주실',`${role} 자리를 제안합니다`,`${r.y0}년부터 ${r.s}시즌 동안 구단을 맡아 주셨습니다. 구단주는 단장님께 ${adv?'물러나신 뒤에도 구단 고문으로 남아 주실 것':'대표이사(사장)를 겸해 구단 운영 전반을 맡아 주실 것'}을 제안합니다.\n\n${adv?'고문은 명예직입니다. 수락하든 사양하든 구단 운영과 단장 업무는 지금처럼 이어지고, 답은 구단 연대기와 단장 레거시에만 남습니다.':`수락하면 ${bossOf(G.user).ceo.name} 사장이 물러나고 단장님이 사장을 겸합니다. 단장 업무는 그대로이고 사장 지시·동석 초대는 더 없습니다. 구단을 떠나면 새 사장이 옵니다. 사양하면 지금처럼 이어집니다. 답은 구단 연대기와 단장 레거시에 남습니다.`}`,{imp:true,kind:'경력',acts:[{l:'수락합니다',a:'legPres',v:'1'},{l:'정중히 사양합니다',a:'legPres',v:'0'}]}); if(pm&&pm.id)G.gmLeg.pres.mid=pm.id;
   return G.gmLeg.pres; }
 /* 답하기 전에 그 구단을 떠나면 제안은 끝난다: 소식함에 미결로 남지 않게(PR #4 검수) */
 function legPresVoid(tid,k){ const P=G.gmLeg&&G.gmLeg.pres; if(!P||P.ans!=null||P.tid!==tid||P.k!==k)return; /* 제안 기록은 그대로 두고(답은 legPresAns가 막는다) 소식함 미결 버튼만 닫는다 */ for(const m of (G.mail||[]))if(m.id===P.mid||(m.acts||[]).some(a=>a.a==='legPres')){ m.acts=(m.acts||[]).filter(a=>a.a!=='legPres'); m.read=true; m.imp=false; } }
 function legPresAns(v){ const P=G.gmLeg&&G.gmLeg.pres; if(!P||P.ans!=null)return '이미 답했습니다.';if(G.unemp||P.tid!==G.user||P.k!==legMeK())return '이전 구단 또는 전임 단장에게 온 제안이라 답할 수 없습니다.'; P.ans=v?1:0; P.ad=G.year; for(const m of G.mail||[])if(m.id===P.mid||(m.acts||[]).some(a=>a.a==='legPres')){m.acts=(m.acts||[]).filter(a=>a.a!=='legPres');m.imp=false;m.read=true;m.closed={label:'답변 완료',text:v?'제안을 수락했습니다.':'제안을 사양했습니다.'};G.stops=(G.stops||[]).filter(x=>x.id!==m.id);}
   try{ chron('gm',`${legMeName()} 단장, 구단주의 ${P.role} 제안을 ${v?'수락':'사양'}`,null,P.tid); }catch(e){}
   if(v)try{ news('구단',`${tshort(P.tid)} ${legMeName()} 단장, ${P.role}${P.role.startsWith('대표')?' 겸임':''}`,`${P.s}시즌 동안 구단을 이끈 ${legMeName()} 단장이 구단주의 제안을 받아들였습니다.`,1); }catch(e){}
+  if(v)try{ legPresTake(); }catch(e){} /* 사장 수락은 실제 취임(고문은 기록만) */
   return ''; }
+/* 대표이사(사장) 겸임 수락은 실제 인사다(cafe 12-09 수렵기병: 수락 뒤에도 다른 사장이 그대로 남아 있었다).
+   전임 사장은 퇴임하고 bossOf(tid).ceo가 단장 자신(self:true)이 된다. 사장 지시·동석 초대·사장실 메일·친밀도·정년 퇴임·인수 교체는 self 사장에게 일어나지 않는다.
+   단장이 구단을 떠나면(경질·사임·이직·세대 교체) 그 구단에 새 사장이 온다. 고문 제안은 기록만. 모두 해시 기반(main R() 없음) */
+const LEG_CEO_CAR='단장 겸 대표이사';
+function legCeoSelf(tid){ const B=G.boss&&G.boss[tid??G.user]; return !!(B&&B.ceo&&B.ceo.self); }
+function legPresTake(quiet){ const P=G.gmLeg&&G.gmLeg.pres; if(!P||P.ans!==1||!String(P.role||'').startsWith('대표')||P.took!=null)return false;
+  if(G.unemp||G.user==null||P.tid!==G.user||P.k!==legMeK()||!team(P.tid)||team(P.tid).indie)return false; /* 이미 떠난 구단의 수락(옛 저장): 사람은 바꾸지 않는다 */
+  const tid=P.tid, B=bossOf(tid); P.took=G.year; if(B.ceo&&B.ceo.self)return false;
+  const old=JSON.parse(JSON.stringify(B)), age=(typeof meAge==='function'&&meAge())||(B.ceo&&B.ceo.age)||55;
+  P.prevCeo={id:old.ceo.id,name:old.ceo.name,age:old.ceo.age,y:G.year};
+  B.ceo={self:true,k:P.k,id:'ceo'+tid+':gm:'+P.k,name:legMeName(),age,ageY:G.year,bornY:G.year-age,rap:30,rapD:G.day,car:LEG_CEO_CAR};
+  try{ if(typeof ownershipPeopleChanged==='function')ownershipPeopleChanged(tid,old,B,{ceoChanged:true}); }catch(e){} /* 전임 사장의 초대·동석 일정·지시는 불이익 없이 닫힌다 */
+  const txt=`${old.ceo.name} 사장이 물러나고 ${B.ceo.name} 단장이 대표이사(사장)를 겸합니다. 모기업·구단주·지원 방침은 그대로입니다.`;
+  let rec=false; try{ if(G.ownership&&G.ownership.clubs&&G.ownership.clubs[tid]){ const to=ownershipSnapshot(tid); ownershipRecord(tid,'ceo','전임 사장 퇴임·단장 사장 겸임',txt,Object.assign({},to,{ceo:old.ceo.name,ceoId:old.ceo.id}),to); rec=true; } }catch(e){}
+  if(!rec)try{ chron('gm',`전임 사장 퇴임: ${old.ceo.name} 사장이 물러나고 ${B.ceo.name} 단장이 대표이사(사장) 겸임`,null,tid); }catch(e){}
+  if(!quiet)try{ news('구단',`${tshort(tid)} ${old.ceo.name} 사장 퇴임`,txt,0); }catch(e){}
+  return true; }
+/* 단장이 떠난 구단(또는 같은 구단의 다음 세대 단장)에는 새 사장이 온다. force: 떠나는 길(myCClose)에서 부른다 */
+function legPresEnd(tid,force){ const B=G.boss&&G.boss[tid]; if(!B||!B.ceo||!B.ceo.self)return false; if(!force&&!G.unemp&&G.user===tid&&B.ceo.k===legMeK())return false;
+  const me=B.ceo, seed='ceo-gmleave:'+tid+':'+me.k+':'+G.year+':'+G.day, age=46+Math.floor(seededRand(seed+':age')()*12);
+  B.ceo={id:'ceo'+tid+':after:'+me.k+':'+G.year,name:nameH(seed),age,ageY:G.year,bornY:G.year-age,rap:30,car:['그룹 전략실 출신','재무 담당 임원 출신','마케팅 임원 출신','계열사 대표 출신'][Math.floor(seededRand(seed+':car')()*4)]};
+  const P=G.gmLeg&&G.gmLeg.pres; if(P&&P.tid===tid&&P.endY==null)P.endY=G.year;
+  try{ if(typeof ownershipPeopleChanged==='function')ownershipPeopleChanged(tid,{own:B.own,ceo:me},B,{ceoChanged:true}); }catch(e){}
+  const txt=`${me.name} 단장이 구단을 떠나며 겸하던 대표이사(사장)에서도 물러났습니다. 새 사장으로 ${B.ceo.name}(${B.ceo.car})이(가) 취임했습니다.`;
+  let rec=false; try{ if(G.ownership&&G.ownership.clubs&&G.ownership.clubs[tid]){ const to=ownershipSnapshot(tid); ownershipRecord(tid,'ceo','단장 겸임 사장 퇴임·후임 선임',txt,Object.assign({},to,{ceo:me.name,ceoId:me.id}),to); rec=true; } }catch(e){}
+  if(!rec)try{ chron('gm',`${me.name} 단장 겸 사장 퇴임, ${B.ceo.name} 사장 취임`,null,tid); }catch(e){}
+  return true; }
+/* 매일·불러올 때: 떠난 구단에 남은 self 사장을 정리하고, 수락했지만 아직 바뀌지 않은 옛 저장을 한 번 반영한다(멱등, 난수 없음) */
+function legPresSync(quiet){ if(G&&G.boss)for(const k of Object.keys(G.boss))try{ legPresEnd(+k); }catch(e){} try{ legPresTake(quiet); }catch(e){} }
 /* 5년 구간: 리그 역대 최고 5년(구단마다 겹치지 않게)과 내 최고 5년 */
 function legWins5(){ const H=(G.history||[]).filter(h=>h.order&&h.order[0]&&h.order[0].w!=null); const W=[];
   for(const t of G.teams)for(let i=0;i+5<=H.length;i++){ const S=H.slice(i,i+5); if(S[4].y-S[0].y!==4)continue; let w=0,l=0,c=0; for(const h of S){ const o=h.order.find(o=>o.tid===t.id); if(!o){ w=-1; break; } w+=o.w||0; l+=o.l||0; if(h.champ===t.id)c++; } if(w>=0)W.push({t:t.id,y0:S[0].y,y1:S[4].y,w,l,c}); }
@@ -48273,11 +48304,11 @@ function legPeople(){ const M=new Map(); for(const x of legRec().L){ let p=M.get
   const wrap=(name,after,before)=>{ try{ const f=eval(name); if(typeof f!=='function')return; const g=function(){ let b; if(before)try{ b=before.apply(this,arguments); }catch(e){} const r=f.apply(this,arguments); if(after)try{ after.call(this,r,arguments,b); }catch(e){} return r; }; eval(name+'=g'); }catch(e){} };
   wrap('settlementCore',(r,a,b)=>legSeason(b),()=>{legEnsure();return legOwners();});
   /* 단장이 바뀐 날 경기 전에 재임 구간을 끊는다(사용자 결정은 날 사이에, AI 경질은 그날 일일 처리에서 일어난다) */
-  wrap('processDay',null,()=>legTrack()); wrap('playDay',null,()=>legTrack()); wrap('psDayCore',null,()=>legTrack());
+  wrap('processDay',null,()=>{legTrack();legPresSync();}); wrap('playDay',null,()=>legTrack()); wrap('psDayCore',null,()=>legTrack());
   wrap('switchTeam',()=>legTrack(),function(tid){legEnsure();if(myCOver()){const g=team(tid)?.gm;if(g&&!g.interim){const F=G.gmLegFinish?.y===G.year?G.gmLegFinish:(G.gmLegFinish={y:G.year,by:{}});legTrack();const st=G.gmSt?.[tid],from=st&&st.k===g.id?st:null;if(!F.by[tid])F.by[tid]={k:g.id,n:g.name,endD:G.day,w:from?.w0||0,l:from?.l0||0,ties:from?.t0||0};}}});
   wrap('archPlayer',(r,a)=>{const p=a[0],x=p&&G.arch?.[p.id];if(x&&p.fr)x.fr={...p.fr};if(x)meTradeAgeMigrate();});
   /* 맡은 구단을 떠나는 모든 길(이직·사임·경질·계약 만료·세대 교체)이 지나는 곳 */
-  wrap('myCClose',(r,a,b)=>{if(b?.tid!=null){const D=legEnsure();for(const x of D.L)if(x.k===b.k&&x.t===b.tid&&!x.endD)x.endD=G.day;legHonor(b.tid,b.k,b.n);legPresVoid(b.tid,b.k);}},()=>{legEnsure();const tid=G.myC&&G.myC.tid,J=G.gmJoin;if(tid!=null&&myCOver()&&!(J&&J.y===G.year&&J.tid===tid&&J.psDone)){const F=G.gmLegFinish?.y===G.year?G.gmLegFinish:(G.gmLegFinish={y:G.year,by:{}});if(!F.by[tid])F.by[tid]={k:legMeK(),n:legMeName(),u:1,w:J?.w||0,l:J?.l||0,ties:J?.t||0,endD:G.day};else if(F.by[tid].k===legMeK())F.by[tid].endD=G.day;}return {tid,k:legMeK(),n:legMeName()};});
+  wrap('myCClose',(r,a,b)=>{if(b?.tid!=null){const D=legEnsure();for(const x of D.L)if(x.k===b.k&&x.t===b.tid&&!x.endD)x.endD=G.day;legHonor(b.tid,b.k,b.n);legPresVoid(b.tid,b.k);legPresEnd(b.tid,true);}},()=>{legEnsure();const tid=G.myC&&G.myC.tid,J=G.gmJoin;if(tid!=null&&myCOver()&&!(J&&J.y===G.year&&J.tid===tid&&J.psDone)){const F=G.gmLegFinish?.y===G.year?G.gmLegFinish:(G.gmLegFinish={y:G.year,by:{}});if(!F.by[tid])F.by[tid]={k:legMeK(),n:legMeName(),u:1,w:J?.w||0,l:J?.l||0,ties:J?.t||0,endD:G.day};else if(F.by[tid].k===legMeK())F.by[tid].endD=G.day;}return {tid,k:legMeK(),n:legMeName()};});
 })();
 
 /* ===== 내 이름의 구장 (장기 기획 11-11) =====
@@ -57293,7 +57324,7 @@ function relPeople(){
   prInit(); const t=team(G.user); const B=bossOf(G.user); const m=G.mgr[G.user]; const C=G.coach?coachesOf(G.user):{};
   const top=[
     {k:'own',name:B.own.name,role:'구단주 · 모기업 회장',av:{persona:'own',pid:B.own.id,team:G.user,age:B.own.age,expr:relEx(t.trust),name:B.own.name},rel:t.trust,rl:'신뢰',lab:t.trust>=60?'두터운 신임':t.trust>=40?'지켜보는 중':t.trust>=25?'불신':'경질 검토',sub:`${OWNER[t.owner].label} · 친밀도 ${cwRapLbl(cwRap('own'))}`},
-    {k:'ceo',name:B.ceo.name,role:'대표이사 사장',av:{persona:'staff',pid:B.ceo.id,team:G.user,age:B.ceo.age,name:B.ceo.name},rel:null,lab:'예산 창구',sub:`예산 여유 ${money(budget().roomGoal)} · 친밀도 ${cwRapLbl(cwRap('ceo'))}`}];
+    B.ceo.self?{k:'ceo',name:B.ceo.name,role:'대표이사 사장 (겸 단장)',av:Object.assign(meAv(),{team:G.user}),rel:null,lab:'단장 겸임',sub:`예산 여유 ${money(budget().roomGoal)} · 단장이 사장을 겸함`}:{k:'ceo',name:B.ceo.name,role:'대표이사 사장',av:{persona:'staff',pid:B.ceo.id,team:G.user,age:B.ceo.age,name:B.ceo.name},rel:null,lab:'예산 창구',sub:`예산 여유 ${money(budget().roomGoal)} · 친밀도 ${cwRapLbl(cwRap('ceo'))}`}];
   const field=[];
   if(m)field.push({k:'mgr',name:m.name,role:m.interim?'감독대행':'1군 감독',av:{persona:'mgr',pid:m.id,team:G.user,age:m.age,expr:relEx(m.rel),name:m.name},rel:m.rel,rl:'관계',lab:relLabel(m.rel),sub:m.fame>=70?'스타 감독':m.ego>=70?'고집 센 편':'무난한 성격'});
   for(const r of CKEYS){ const c=C[r]; if(!c)continue; const clan=m&&c.clan===m.id;
@@ -57406,7 +57437,8 @@ function personSheet(k){ if(String(k).startsWith('ovp:'))return ovPlayerSheet(St
     info=`<p>${esc(B.ceo.car)}. 구단주의 뜻을 단장에게 전하고, 연봉·운영비 집행을 맡습니다.</p><p class="small">올해 예산 여유 <b>${money(b.roomGoal)}</b> · 지원 한도 ${money(supportCap(t))}</p>`;
     moves=['홈경기를 함께 보면 친밀도가 오르며, 승리하면 더 오릅니다. 두 달 넘게 함께 보지 않으면 조금씩 낮아집니다','친밀도가 높을수록 운영비·시설 투자 요청이 잘 통합니다. 구단주 쪽이 더 크게 작용합니다','지원 한도 자체는 구단주 신뢰를 따릅니다'];
     fx=['예산을 넘겨 쓰면 구단주 재정 평가가 나빠집니다'];
-    acts=[btn('재정','go','club:fin',1),btn('구단주·목표','go','club:owner')]; }
+    acts=[btn('재정','go','club:fin',1),btn('구단주·목표','go','club:owner')];
+    if(B.ceo.self){ const P=G.gmLeg&&G.gmLeg.pres; info=`<p>${esc(B.ceo.name)} 단장이 ${P&&P.took!=null?P.took+'년부터 ':''}대표이사(사장)를 겸하고 있습니다${P&&P.prevCeo?` (전임 ${esc(P.prevCeo.name)} 사장 퇴임)`:''}. 구단주에게 직접 보고하고 연봉·운영비 집행도 함께 맡습니다.</p><p class="small">올해 예산 여유 <b>${money(b.roomGoal)}</b> · 지원 한도 ${money(supportCap(t))}</p>`; moves=['사장 지시·동석 초대·사장 친밀도는 없습니다','지원 한도는 구단주 신뢰를 따릅니다','구단을 떠나면 그 구단에 새 사장이 옵니다']; } }
   else if(k==='mgr'){ const m=G.mgr[G.user]; const C=coachesOf(G.user); const clan=CKEYS.filter(r=>C[r]&&C[r].clan===m.id).map(r=>C[r].name);
     info=`<p class="small">${esc(m.career||'')} · ${m.age}세 · 계약 ${m.yrs}년 남음 · 연봉 ${money(m.sal)}</p><p class="small muted">${m.ego>=70?'고집이 셉니다':m.ego<=35?'유연한 편입니다':'고집은 보통입니다'} · ${m.fame>=70?'스타 감독':m.fame<=35?'인지도 낮음':'인지도 보통'} · ${m.small>=62?'작전 야구':m.small<=38?'선 굵은 야구':'작전 보통'} · ${mgrYouthWord(m.youth)}</p>${clan.length?`<p class="small">사단: ${clan.map(esc).join(', ')}</p>`:''}`;
     moves=['트레이드: 포지션별 전력이 좋아지면 오르고, 약해지거나 주전·유망주(육성형 감독)를 내주면 내려갑니다','결정 이벤트: 연패 때 감독을 믿어 주면 오르고, 출전을 약속하는 등 감독 권한에 끼어들면 내려갑니다','보강 약속: 지키면 크게 오르고, 어기면 크게 내려갑니다','운영 기조 지시: 감독이 받아들이면 조금 오르고, 거부하면 크게 내려갑니다'];
@@ -62281,7 +62313,7 @@ function teamSheet(tid){ const t=team(tid); if(!t)return ''; const g=gmOf(tid); 
 /* 다른 구단 사람들(카페 11-09c): 구단주 성향·시즌 목표, 감독, 코치진. 감독·OB 출신 코치는 누르면 인물 창 */
 function teamPeople(tid){ const t=team(tid); if(!t||tid===G.user)return ''; const B=bossOf(tid), m=G.mgr[tid], C=coachesOf(tid), ow=OWNER[t.owner];
   const it=(av,nm,sub,rt,at)=>`<div class="item wa"${at||' style="cursor:default"'}>${av}<span class="nm">${nm}</span><span class="sub">${sub}</span>${rt?`<span class="rt">${rt}</span>`:''}</div>`;
-  const own=it(avImg({persona:'own',pid:B.own.id,team:tid,age:B.own.age,name:B.own.name}),`구단주 ${esc(B.own.name)} <span class="pill">${esc(ow.label)}</span>`,esc(OWNTRAIT[t.owner]||ow.msg),`<span class="small">목표 ${goalRankOf(tid)}위 이내</span><br><span class="small muted">${modeLabel(t)}</span>`,` data-a="person" data-v="oown:${tid}" role="button" tabindex="0"`)+it(avImg({persona:'staff',pid:B.ceo.id,team:tid,age:B.ceo.age,name:B.ceo.name}),`사장 ${esc(B.ceo.name)}`,esc(B.ceo.car||''),'',` data-a="person" data-v="oceo:${tid}" role="button" tabindex="0"`);
+  const own=it(avImg({persona:'own',pid:B.own.id,team:tid,age:B.own.age,name:B.own.name}),`구단주 ${esc(B.own.name)} <span class="pill">${esc(ow.label)}</span>`,esc(OWNTRAIT[t.owner]||ow.msg),`<span class="small">목표 ${goalRankOf(tid)}위 이내</span><br><span class="small muted">${modeLabel(t)}</span>`,` data-a="person" data-v="oown:${tid}" role="button" tabindex="0"`)+it(avImg(B.ceo.self?Object.assign(meAv(),{team:tid}):{persona:'staff',pid:B.ceo.id,team:tid,age:B.ceo.age,name:B.ceo.name}),`사장 ${esc(B.ceo.name)}${B.ceo.self?' (겸 단장)':''}`,esc(B.ceo.car||''),'',` data-a="person" data-v="oceo:${tid}" role="button" tabindex="0"`);
   const mg=m?(mgrFix(m),it(avImg({persona:'mgr',pid:m.id,team:tid,age:m.age,name:m.name}),`감독 ${esc(m.name)} <span class="small muted">${m.age}세</span>${obTag(m.ob)}`,esc(mgrType(m).n+(m.career?' · '+m.career:'')),'',` data-a="person" data-v="omgr:${tid}" role="button" tabindex="0"`)):it('','감독 빈자리','','');
   const cs=CKEYS.filter(k=>C[k]).map(k=>{ const c=C[k]; return it(avImg({persona:'coach',pid:c.id,name:c.name,age:c.age,team:tid}),`${esc(c.name)} <span class="small muted">${c.age}세</span>${obTag(c.ob)}`,`${esc(CROLE[k].l)} · 기본 지도 ${dv(c.sk)} · 기본 육성 ${dv(c.dv)}`,'',` data-a="person" data-v="oc:${tid}:${k}" role="button" tabindex="0"`); }); /* 모든 코치를 카드로(카드 안에 OB면 선수 시절 버튼) */
   return `<div class="eyebrow" style="margin-top:10px">구단주 · 감독</div><div class="list">${own}${mg}</div><div class="eyebrow" style="margin-top:10px">코치진 ${cs.length}명</div>${cs.length?`<div class="list">${cs.join('')}</div>`:'<p class="small muted">코치가 없습니다.</p>'}`; }
@@ -63265,7 +63297,7 @@ function clubProfileRoster(tid,mode){ return pwKeep(()=>publicDomesticRoster(tid
 function clubStaffPeople(tid){ const t=team(tid), B=G.boss?.[tid], mine=tid===G.user&&!G.unemp, gm=mine?G.gmP:t&&t.gm, mgr=G.mgr?.[tid], C=coachesOf(tid), other=G.orgT?.[tid]||{}, staff=G.lgStaff?.[tid], L=[];
   const add=(persona,s,role)=>{ if(s&&s.id!=null)L.push({persona,pid:s.id,team:tid,age:s.age,name:s.name,...(s.f||s.female?{female:true}:{}),...(role?{role}:{})}); };
   const ow=typeof ownershipView==='function'?ownershipView(tid):null, owner=ow?.owner?(B?.own?.id===ow.ownerId?B.own:{id:ow.ownerId,name:ow.owner,age:B?.own?.age}):B?.own; /* the same owner the staff list shows */
-  add('own',owner); if(B)add('staff',B.ceo); if(gm&&!mine)add('gm',gm); add('mgr',mgr); for(const k of CKEYS)add('coach',C[k]); for(const c of (mine?(G.coachX||[]):other.coachX||[]))add('coach',c);
+  add('own',owner); if(B&&!B.ceo?.self)add('staff',B.ceo); /* 단장 겸 사장은 단장 사진(meAv)이라 직원 사진을 배정하지 않는다 */ if(gm&&!mine)add('gm',gm); add('mgr',mgr); for(const k of CKEYS)add('coach',C[k]); for(const c of (mine?(G.coachX||[]):other.coachX||[]))add('coach',c);
   for(const s of (mine?G.scouts:staff?.sc)||[])add('staff',s,'scout'); for(const s of (mine?G.analysts:staff?.an)||[])add('staff',s,'ana'); return L; }
 function clubStaffFaceAssign(tid){ try{ if(G.f6off)return; for(const o of clubStaffPeople(tid))avImg(o,true); }catch(e){} }
 function clubStaffAv(o){ return G.f7&&G.f7[o.persona+':'+o.pid]!=null?avImg(o,true):`<span class="av ini big" aria-hidden="true">${esc((o.name||'?').slice(0,1))}</span>`; }
@@ -63282,7 +63314,7 @@ function clubProfileStaff(tid){ const t=team(tid), B=G.boss?.[tid], ownership=ty
   const AV=clubStaffPeople(tid);
   const role=(label,s,kind)=>{if(!s)return `<div class="club-profile-vacancy"><b>${esc(label)}</b> · 공석</div>`;const P=kind&&typeof staffProfile==='function'?staffProfile(s,kind):null, history=s.hist||s.history||[], o=AV.find(x=>x.pid===s.id&&x.name===s.name);
     return `<details class="club-profile-person"><summary>${clubStaffAv(o||{persona:'-',pid:'-',name:s.name})}<span><b>${esc(label)} · ${esc(s.name)}</b><small>${s.age!=null?s.age+'세 · ':''}${s.sal!=null?'연 '+money(s.sal):''}${s.yrs!=null?' · 계약 잔여 '+Math.max(0,s.yrs)+'년':''}</small></span><i>상세</i></summary><dl class="club-profile-facts">${F('부임',s.since!=null&&s.since>=0?(s.since>10000?`${dobj(s.since).y}년 ${dmd(s.since)}`:s.since+'년'):s.cs!=null?s.cs+'년':null)}${F('경력',s.career||s.car?esc(s.career||s.car):null)}${s.skill!=null?F('능력',s.skill+' / 5'):''}${s.sk!=null?F('기본 지도',String(dv(s.sk))):''}${s.dv!=null?F('기본 육성',String(dv(s.dv))):''}${s.region?F('담당 지역',esc(IREG[s.region]?.l||s.region)):''}${P?Object.entries(STAFF_MENTAL).map(([k,l])=>F(l,staffTraitWord(P.mental[k]))).join('')+F('희망 보직',esc(staffRoleLabel(kind,P.pref))):''}</dl>${history.length?`<details><summary>보관된 경력 ${history.length}건</summary>${history.map(h=>`<p class="small">${esc(typeof h==='string'?h:[h.y,h.t||h.note||h.role||''].filter(x=>x!=null).join(' · '))}</p>`).join('')}</details>`:''}</details>`; };
-  const management=csec('구단주·사장·단장',role('구단주',ownerPerson)+role('사장',B?.ceo)+role(gm?.interim?'단장대행':'단장',gm));
+  const management=csec('구단주·사장·단장',role('구단주',ownerPerson)+role(B?.ceo?.self?'사장(단장 겸임)':'사장',B?.ceo)+role(gm?.interim?'단장대행':'단장',gm));
   const coaches=csec('감독·코치진',role(mgr?.interim?'감독대행':'감독',mgr)+CKEYS.map(k=>role(CROLE[k].l,C[k],'coach')).join('')+(mine?(G.coachX||[]):other.coachX||[]).map(c=>role('보조 코치',c,'coach')).join(''));
   const scouts=mine?G.scouts||[]:staff?.sc, analysts=mine?G.analysts||[]:staff?.an;
   return `<div class="club-profile-grid">${management}${coaches}${csec('스카우트팀',scouts?scouts.map(s=>role(SROLE[s.role||'am']||'스카우트',s,'scout')).join('')||'<p class="small muted">현재 스카우트가 없습니다.</p>':'<p class="small muted">보관된 스카우트팀 기록이 없습니다.</p>')}${csec('전력분석팀',analysts?analysts.map(s=>role(AROLE[s.role]?.l||AROLE[s.role]||'분석원',s,'analyst')).join('')||'<p class="small muted">현재 분석원이 없습니다.</p>':'<p class="small muted">보관된 전력분석팀 기록이 없습니다.</p>')}</div>`; }
@@ -68198,8 +68230,8 @@ function personX(k){ { const e=personXExt(k); if(e)return e; } const [kind,a,b]=
   return null; }
 /* 카드 공통 상단: 능력·성격·관계 */
 function personTop(k){ { const e=personTopExt(k); if(e!=null)return e; }const staff=staffPerson(k);if(staff)return (staff.kind==='coach'?coachBaseStats(staff.s)+coachAbBox(staff.s):'')+staffBioBox(staff.s,staff.kind,staff.tid,true)+networkPersonBlock(staff.s,staff.kind); const [kind,a]=String(k).split(':'); const t=team(G.user); let ab=[], pe=[], li=[], sty='';
-  if(kind==='own'){ const w=OWNER[t.owner].w; ab=[['순위 중시',w[0]*100],['재정 중시',w[2]*100],['여론 중시',w[3]*100]]; pe=[[OWNER[t.owner].label,OWNTRAIT[t.owner]]]; li=[['사장',bossOf(G.user).ceo.name+' (예산 집행 창구)'],['단장',`신뢰 ${Math.round(t.trust)}`]]; }
-  else if(kind==='ceo'){ const B=bossOf(G.user); const c=u01('ceoP',B.ceo.id); ab=[['예산 재량',40+c*40],['현장 이해',30+u01('ceoQ',B.ceo.id)*50]]; pe=[[c>.5?'진취적':'보수적',c>.5?'투자에 비교적 열려 있습니다.':'지출 하나하나를 따집니다.']]; li=[['구단주',bossOf(G.user).own.name+'의 뜻을 전합니다']]; }
+  if(kind==='own'){ const w=OWNER[t.owner].w; ab=[['순위 중시',w[0]*100],['재정 중시',w[2]*100],['여론 중시',w[3]*100]]; pe=[[OWNER[t.owner].label,OWNTRAIT[t.owner]]]; li=[['사장',bossOf(G.user).ceo.self?'단장이 겸임':bossOf(G.user).ceo.name+' (예산 집행 창구)'],['단장',`신뢰 ${Math.round(t.trust)}`]]; }
+  else if(kind==='ceo'){ const B=bossOf(G.user); const c=u01('ceoP',B.ceo.id); ab=[['예산 재량',40+c*40],['현장 이해',30+u01('ceoQ',B.ceo.id)*50]]; pe=[[c>.5?'진취적':'보수적',c>.5?'투자에 비교적 열려 있습니다.':'지출 하나하나를 따집니다.']]; li=[['구단주',bossOf(G.user).own.name+'의 뜻을 전합니다']]; if(B.ceo.self){ pe=[['단장 겸 사장','구단주가 맡긴 대표이사(사장) 자리를 단장이 겸하고 있습니다.']]; li=[['구단주',bossOf(G.user).own.name+'에게 직접 보고합니다']]; } }
   else if(kind==='mgr'||kind==='omgr'||kind==='xmgr'){ const m=kind==='mgr'?G.mgr[G.user]:kind==='xmgr'?exMgrOf(a):G.mgr[+a]; if(m){ mgrAttr(m); const ty=mgrType(m);
       ab=[['장악력',m.disc],['운영',m.tac],['안목',m.eye],['휴식 관리',m.rest]]; sty=mgrStyleBox(m);
       pe=[[ty.n,ty.d],[`말투 · ${MV[mgrVoice(m)].l}`,MV[mgrVoice(m)].d],[m.ego>=70?'고집 셈':m.ego<=35?'유연함':'보통 고집',m.ego>=70?'단장 지시를 잘 받아들이지 않습니다.':'단장 지시를 비교적 받아들입니다.'],...(m.fame>=70?[['스타 감독','이름값으로 팬과 언론의 관심을 끕니다.']]:[])];
@@ -68826,6 +68858,8 @@ function meProfileView(){ const P=G.gmP, C=G.unemp?null:(()=>{ try{ return myCIn
 /* 구단주·사장(우리·다른 구단): 수치 축이 적다. 구단주는 평가 비중 3축, 사장은 차트 없이 말로만 */
 const OW_AX=[['순위',0,'순위 성적'],['재정',2,'재정'],['여론',3,'팬 여론']], owW=w=>w>=1.3?'가장 중시':w>=.8?'중시':'덜 봄';
 function bossProfileView(kind,tid){ const mine=tid===G.user, t=team(tid), B=bossOf(tid), isOwn=kind==='own'||kind==='oown', x=isOwn?B.own:B.ceo, ow=OWNER[t.owner];
+  if(!isOwn&&x.self){ const P=G.gmLeg&&G.gmLeg.pres; /* 단장 겸 사장(cafe 12-09) */ const hero=personHero({av:Object.assign(meAv(),{team:tid}),tid,eyebrow:'대표이사 사장 (겸 단장)',name:x.name,sub:`${ageT(x)} · ${esc(x.car||'')}`,keys:mine?[['예산 여유',money(budget().roomGoal),'올해']]:[],sum:{t:'단장 겸 사장',d:'구단주가 맡긴 대표이사(사장) 자리를 단장이 겸하고 있습니다. 사장 지시·동석 초대는 없습니다.'}});
+    return personGrid(hero,'',personAttrs('세부 정보',[[{h:'관계',rows:[['구단주',B.own.name,'w','구단주에게 직접 보고합니다'],['취임',P&&P.took!=null?P.took+'년':'-','w'],['전임 사장',P&&P.prevCeo?P.prevCeo.name:'-','w']]}]])); }
   const c=u01('ceoP',B.ceo.id), bud=40+c*40, fld=30+u01('ceoQ',B.ceo.id)*50;
   const keys=isOwn?(mine?[['신뢰',String(Math.round(t.trust)),t.trust>=60?'두터운 신임':t.trust>=40?'지켜보는 중':t.trust>=25?'불신':'경질 검토']]:[['올해 목표',`${goalRankOf(tid)}위 이내`,'']]):(mine?[['예산 여유',money(budget().roomGoal),'올해']]:[]);
   const hero=personHero({av:isOwn?{persona:'own',pid:x.id,team:tid,age:x.age,name:x.name}:{persona:'staff',pid:x.id,team:tid,age:x.age,name:x.name},tid,eyebrow:mine?(isOwn?'구단주 · 모기업 회장':'대표이사 사장'):`${tname(tid)} ${isOwn?'구단주':'사장'}`,name:x.name,sub:`${ageT(x)}${!isOwn&&x.car?' · '+esc(x.car):''}`,
@@ -70246,7 +70280,7 @@ function lgClubView(){ const tid=UI.lgT!=null&&team(UI.lgT)?UI.lgT:(G.user??0); 
   const P=G.gmLeg&&G.gmLeg.pres;
   return csec(esc(tname(tid)),/* owner 12-04: 탭 이름(역대 단장)을 되풀이하지 않는다 */pick+(L.length?`<div class="list">${L.map(row).join('')}</div>`:'<p class="small muted">아직 기록이 없습니다. 시즌을 마치면 그해 단장이 쌓입니다.</p>')
     +`<p class="small muted">기록은 ${D.L.length?Math.min(...D.L.map(x=>x.y0)):G.year}년부터 남아 있습니다. 배출 스타는 그 단장 재임 중 지명한 선수 가운데 MVP·골든글러브·프랜차이즈 스타·명예의 전당 선수입니다.</p>`)
-   +csec('구단이 공로를 기리는 방법'+hiI(`한 구단에서 ${LEG_HON.s}시즌 이상 일하며 우승 ${LEG_HON.c}회 이상, 또는 그 구단 우승 ${LEG_HON.c5}회를 이룬 단장이 구단을 떠나거나 물러나면 '구단 공로자'로 구단 역사에 이름이 남고 기사가 납니다. 한 구단을 ${LEG_PRES.s}시즌 이상 연속해서 맡고 구단주 신뢰가 ${LEG_PRES.trust} 이상이면 모기업이 있는 구단의 구단주가 대표이사(사장)나 고문 자리를 한 번 제안합니다. 답은 기록으로만 남고 단장 업무는 그대로 이어집니다.`),`<p class="small muted">구단 공로자 ${LEG_HON.s}시즌·우승 ${LEG_HON.c}회 · 사장·고문 제안 ${LEG_PRES.s}시즌 연속·신뢰 ${LEG_PRES.trust}${P?` · <b>${P.y}년 ${esc(P.role)} 제안 · ${P.ans==null?'답하지 않음':P.ans?'수락':'사양'}</b>`:''}</p>
+   +csec('구단이 공로를 기리는 방법'+hiI(`한 구단에서 ${LEG_HON.s}시즌 이상 일하며 우승 ${LEG_HON.c}회 이상, 또는 그 구단 우승 ${LEG_HON.c5}회를 이룬 단장이 구단을 떠나거나 물러나면 '구단 공로자'로 구단 역사에 이름이 남고 기사가 납니다. 한 구단을 ${LEG_PRES.s}시즌 이상 연속해서 맡고 구단주 신뢰가 ${LEG_PRES.trust} 이상이면 모기업이 있는 구단의 구단주가 대표이사(사장)나 고문 자리를 한 번 제안합니다. 사장을 수락하면 전임 사장이 물러나고 단장이 사장을 겸합니다(단장 업무는 그대로, 사장 지시·동석 초대는 없음). 구단을 떠나면 그 구단에 새 사장이 옵니다. 고문은 명예직이라 기록으로만 남습니다.`),`<p class="small muted">구단 공로자 ${LEG_HON.s}시즌·우승 ${LEG_HON.c}회 · 사장·고문 제안 ${LEG_PRES.s}시즌 연속·신뢰 ${LEG_PRES.trust}${P?` · <b>${P.y}년 ${esc(P.role)} 제안 · ${P.ans==null?'답하지 않음':P.ans?(P.prevCeo?(P.endY!=null?`수락 · ${P.endY}년 퇴임`:'수락 · 사장 겸임 중'):'수락'):'사양'}</b>`:''}</p>
     ${(G.gmLeg&&G.gmLeg.hon||[]).length?`<p class="small">내 계보의 구단 공로자: ${G.gmLeg.hon.map(h=>`${esc(h.n)}(${esc(tshort(h.t))} ${h.y0}~${h.y1}, 우승 ${h.c}회)`).join(', ')}</p>`:''}`); }
 function lgHofView(){ const L=legPeople(), me=L.findIndex(p=>p.u&&p.k===legMeK());
   const row=(p,i)=>`<div class="item${p.u?' lg-me':''}" style="cursor:default"><span class="nm"><b class="num">${i+1}</b> ${esc(p.n)}${p.u&&p.k===legMeK()?' <span class="pill acc">나</span>':p.u?' <span class="pill">내 계보</span>':''}${p.cur?' <span class="pill">재임 중</span>':''}</span>
@@ -70273,7 +70307,7 @@ function lgTimeline(){ const C=G.myC||{}, S=(C.seas||[]).slice().sort((a,b)=>a.y
   const head=`<div class="lgtl-h">${typeof avImg==='function'&&typeof meAv==='function'?avImg(meAv(),true):''}<div><div class="eyebrow">단장 연대기</div><h2 class="sec">${esc(legMeName())}</h2><p class="small muted keep">${S.length?`${S[0].y}~${S[S.length-1].y}`:G.year} · ${G.unemp?'야인':esc(tname(G.user))+' 단장'}${achTitle()?` · ${esc(achTitle())}`:''}${rk>=0?` · 단장 명예의 전당 ${rk+1}위`:''}</p></div></div>
     <div class="tiles"><div class="tile"><span class="g">${st?st.n:0}</span><span class="l">시즌</span></div><div class="tile"><span class="g">${st?st.w:0}</span><span class="l">승</span></div><div class="tile"><span class="g">${st?lgPct(st):'-'}</span><span class="l">승률</span></div><div class="tile"><span class="g">${st?st.ch:0}</span><span class="l">우승</span></div></div>`;
   return `<section class="card lgtl">${head}${ys.length?ys.map(y=>`<div class="lgtl-y"><b class="num">${y}</b><ul>${ev[y].map(e=>`<li class="${e.k==='우승'?'c':''}"><i>${e.k}</i>${esc(e.t)}</li>`).join('')}</ul></div>`).join(''):'<p class="small muted">첫 시즌을 마치면 연표가 쌓입니다.</p>'}<p class="small muted lgtl-f">프런트야구 · ${G.year}년 기준</p></section>`; }
-Object.assign(A,{ lgT(v){ UI.lgT=+v; render(); }, legPres(v){ const r=legPresAns(v==='1'); if(r){ toast(r); return; } save(); render(); toast(v==='1'?'제안을 수락했습니다. 단장 업무는 그대로 이어집니다.':'제안을 사양했습니다.'); } });
+Object.assign(A,{ lgT(v){ UI.lgT=+v; render(); }, legPres(v){ const r=legPresAns(v==='1'); if(r){ toast(r); return; } save(); render(); toast(v==='1'?(legCeoSelf(G.user)?'제안을 수락했습니다. 이제 단장 겸 대표이사(사장)입니다.':'제안을 수락했습니다. 단장 업무는 그대로 이어집니다.'):'제안을 사양했습니다.'); } });
 try{ if(!MERGE.club.chron.includes('legacy'))MERGE.club.chron.push('legacy'); ALIAS.club.legacy='chron'; MLBL['club:legacy']='단장 레거시'; CHK.gm=CHK.gm||'단장'; }catch(e){}
 /* 단장 프로필 카드: 레거시 요약과 바로 가기 */
 function lgMeCard(){ let P=[]; try{ P=legPeople(); }catch(e){ return ''; } const i=P.findIndex(p=>p.u&&p.k===legMeK()); const H=(G.gmLeg&&G.gmLeg.hon)||[];

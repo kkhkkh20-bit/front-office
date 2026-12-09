@@ -125,6 +125,8 @@ function meProfileView(){ const P=G.gmP, C=G.unemp?null:(()=>{ try{ return myCIn
 /* 구단주·사장(우리·다른 구단): 수치 축이 적다. 구단주는 평가 비중 3축, 사장은 차트 없이 말로만 */
 const OW_AX=[['순위',0,'순위 성적'],['재정',2,'재정'],['여론',3,'팬 여론']], owW=w=>w>=1.3?'가장 중시':w>=.8?'중시':'덜 봄';
 function bossProfileView(kind,tid){ const mine=tid===G.user, t=team(tid), B=bossOf(tid), isOwn=kind==='own'||kind==='oown', x=isOwn?B.own:B.ceo, ow=OWNER[t.owner];
+  if(!isOwn&&x.self){ const P=G.gmLeg&&G.gmLeg.pres; /* 단장 겸 사장(cafe 12-09) */ const hero=personHero({av:Object.assign(meAv(),{team:tid}),tid,eyebrow:'대표이사 사장 (겸 단장)',name:x.name,sub:`${ageT(x)} · ${esc(x.car||'')}`,keys:mine?[['예산 여유',money(budget().roomGoal),'올해']]:[],sum:{t:'단장 겸 사장',d:'구단주가 맡긴 대표이사(사장) 자리를 단장이 겸하고 있습니다. 사장 지시·동석 초대는 없습니다.'}});
+    return personGrid(hero,'',personAttrs('세부 정보',[[{h:'관계',rows:[['구단주',B.own.name,'w','구단주에게 직접 보고합니다'],['취임',P&&P.took!=null?P.took+'년':'-','w'],['전임 사장',P&&P.prevCeo?P.prevCeo.name:'-','w']]}]])); }
   const c=u01('ceoP',B.ceo.id), bud=40+c*40, fld=30+u01('ceoQ',B.ceo.id)*50;
   const keys=isOwn?(mine?[['신뢰',String(Math.round(t.trust)),t.trust>=60?'두터운 신임':t.trust>=40?'지켜보는 중':t.trust>=25?'불신':'경질 검토']]:[['올해 목표',`${goalRankOf(tid)}위 이내`,'']]):(mine?[['예산 여유',money(budget().roomGoal),'올해']]:[]);
   const hero=personHero({av:isOwn?{persona:'own',pid:x.id,team:tid,age:x.age,name:x.name}:{persona:'staff',pid:x.id,team:tid,age:x.age,name:x.name},tid,eyebrow:mine?(isOwn?'구단주 · 모기업 회장':'대표이사 사장'):`${tname(tid)} ${isOwn?'구단주':'사장'}`,name:x.name,sub:`${ageT(x)}${!isOwn&&x.car?' · '+esc(x.car):''}`,

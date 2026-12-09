@@ -16,7 +16,7 @@ const CW_WHY={open:'홈 개막전',streak:'연패',dl:'트레이드 마감 직�
 const CW_ATT={never:'야구장에 거의 오지 않음',big:'큰 경기만 찾음',some:'가끔 찾음',fan:'야구장을 자주 찾음'}, CW_ATT_S={never:'거의 오지 않음',big:'큰 경기만',some:'가끔',fan:'자주 찾음'};
 const CW_ATT_P={win:[.32,.3,.2,.18],pr:[.25,.42,.2,.13],profit:[.48,.3,.14,.08],ceo:[.4,.32,.18,.1]};
 const CW_ATT_MAX={never:0,big:2,some:CW_MAX,fan:6}, CW_ATT_WHY={big:['open','race','ps'],some:['open','last','dl','streak','race','ps'],fan:['open','last','dl','streak','race','ps','fan']};
-function cwAtt(who,tid){ tid=tid??G.user; let B=null; try{ B=bossOf(tid); }catch(e){} const x=B&&(who==='ceo'?B.ceo:B.own); if(!x)return 'never'; if(CW_ATT[x.att])return x.att; /* x.att: fixed override (scenarios/tests) */
+function cwAtt(who,tid){ tid=tid??G.user; let B=null; try{ B=bossOf(tid); }catch(e){} const x=B&&(who==='ceo'?B.ceo:B.own); if(!x||x.self)return 'never'; /* 단장 겸 사장(cafe 12-09): 자기 자신을 초대하지 않는다. cwInvite의 R() 추첨은 그대로 돌고 사장 쪽 결과만 버린다 */ if(CW_ATT[x.att])return x.att; /* x.att: fixed override (scenarios/tests) */
   const P=CW_ATT_P[who==='ceo'?'ceo':(team(tid)||{}).owner]||CW_ATT_P.win; let u=cwH('cwatt:'+(who==='ceo'?'c':'o')+':'+x.id+':'+x.name), k=0; for(;k<3&&u>=P[k];k++)u-=P[k]; return ['never','big','some','fan'][k]; }
 function cwAttOk(who,why){ const a=cwAtt(who); return a!=='never'&&(CW_ATT_WHY[a]||[]).includes(why); }
 /* GM-arranged game with owner/CEO: never-coming people decline; big-games-only people accept one regular-season game a year (postseason always) */

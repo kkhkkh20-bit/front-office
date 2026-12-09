@@ -100,11 +100,11 @@ function asElCall(){ const A=asInit(); const H=A.head; if(H.until!==G.year||(A.e
   asElAsk(); }
 /* 지지 안내: 후보 발표 때 무직이었다가 선거 전에 취임해도 받는다(검수 11-09zzd) */
 function asElAsk(){ const A=asInit(), E=A.el; if(!E||E.y!==G.year||E.done||!asEmp()||E.uvT!=null||E.ask===G.user||G.day>=KD(12,15))return; E.ask=G.user; const H=A.head, C=E.c; const B=bossOf(G.user);
-  evNew('asEl',`${ASSOC.head} 선거: 지지 후보를 밝히겠습니까`,`${H.name} ${ASSOC.head}의 임기가 올해로 끝납니다. 12월 15일 이사회에서 사장단이 차기 ${ASSOC.head}을 추천하고, 구단주 총회가 선출합니다. 우리 구단 표는 ${B.ceo.name} 사장이 행사합니다.
-단장이 지지 후보를 밝히면 사장이 그 뜻에 따라 표를 던지고, 가까운 단장(친분 65 이상)들에게도 같은 후보를 권합니다. 당선되면 ${ASSOC.head}과의 관계가 좋아지고, 떨어지면 서먹해집니다. 같은 후보를 민 구단 단장과는 친분이 조금 오르고, 다른 후보를 민 구단과는 조금 내립니다.
+  evNew('asEl',`${ASSOC.head} 선거: 지지 후보를 밝히겠습니까`,`${H.name} ${ASSOC.head}의 임기가 올해로 끝납니다. 12월 15일 이사회에서 사장단이 차기 ${ASSOC.head}을 추천하고, 구단주 총회가 선출합니다. 우리 구단 표는 ${B.ceo.self?'단장님이 사장으로서 직접':B.ceo.name+' 사장이'} 행사합니다.
+단장이 지지 후보를 밝히면 ${B.ceo.self?'그 후보에게 표를 던지고':'사장이 그 뜻에 따라 표를 던지고'}, 가까운 단장(친분 65 이상)들에게도 같은 후보를 권합니다. 당선되면 ${ASSOC.head}과의 관계가 좋아지고, 떨어지면 서먹해집니다. 같은 후보를 민 구단 단장과는 친분이 조금 오르고, 다른 후보를 민 구단과는 조금 내립니다.
 ${C.map(c=>`· ${c.name}(${c.age}세, ${c.car}${c.inc?', 현직':''}): ${AS_STANCE[c.stance].l}. ${AS_STANCE[c.stance].d}`).join('\n')}`,
     C.map(c=>({l:`${c.name} 지지`,fx:`${AS_STANCE[c.stance].l}${c.inc?' · 현직':''}`})).concat([{l:'밝히지 않음',fx:'사장이 구단 사정에 맞게 알아서 투표합니다. 관계 변화는 없습니다.'}]),
-    {from:'사장실',exp:Math.max(1,KD(12,14)-G.day),def:C.length}); }
+    {from:B.ceo.self?'구단 사무국':'사장실',exp:Math.max(1,KD(12,14)-G.day),def:C.length}); }
 EVH.asEl={ pick(e,i){ const A=asInit(); if(!A.el)return ''; A.el.uv=i<A.el.c.length?i:null; A.el.uvT=G.user; return A.el.uv==null?'지지 후보를 밝히지 않았습니다.':`${A.el.c[i].name} 후보 지지를 사장에게 전했습니다. 12월 15일 이사회에서 우리 표는 이 후보에게 갑니다.`; } };
 
 /* 12월 15일: 이사회 추천(4분의 3) → 총회 선출 */
