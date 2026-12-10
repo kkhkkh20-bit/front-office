@@ -247,6 +247,7 @@
       "src/engine/league/88_league_rules.js",
       "src/engine/league/88c_city_pop.js",
       "src/engine/league/89_league_expansion.js",
+      "src/engine/league/89b_two_leagues.js",
       "src/engine/media/92_gg_voting.js",
       "src/engine/media/93_award_race.js",
       "src/engine/media/93b_all_star_game.js",

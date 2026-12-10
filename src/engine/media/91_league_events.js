@@ -1,7 +1,9 @@
 /* 가벼운 라이벌 뉴스와 올스타 선정. 경기 보정·징계·정규시즌 기록에는 손대지 않는다.
    별칭은 사용자 요청의 연고지 대응이다. 새 라이벌의 조건과 선정 가중치는 게임 모형이다. */
 const ALL_STAR_DREAM=[1,2,3,7,8];
-const allStarSide=tid=>ALL_STAR_DREAM.includes(+tid)?'드림':'나눔';
+const allStarSide=tid=>{ const i=typeof lg2Split==='function'&&lg2Split()?lg2Of(+tid):null; return i!=null?(i===0?'드림':'나눔'):ALL_STAR_DREAM.includes(+tid)?'드림':'나눔'; }; /* 12-10 two leagues: league vs league (league 0 plays on the 드림 side, league 1 on 나눔); asgSideName gives the label */
+const asgGN=(g,side)=>g&&g.lg?(side==='드림'?g.lg[0]:g.lg[1]):side; /* label of an all-star side in a stored game (two leagues: league names) */
+function asgSideName(side,y){ const A=y!=null&&G.allStars&&G.allStars[y]; const L=A&&A.lg; if(L)return side==='드림'?L[0]:L[1]; if(y==null&&typeof lg2Split==='function'&&lg2Split())return side==='드림'?lg2Name(0):lg2Name(1); return side; }
 function rivalPair(a,b){const ids=[+a,+b].sort((x,y)=>x-y);return ids.join(':');}
 function rivalAfterGame(day,h,a,g,post){
   if(!g||!g.score||h===a)return;
@@ -44,7 +46,7 @@ function allStarPool(y){
 function allStarSnapshot(x,starter,reason,slot,d){return {id:x.p.id,name:x.p.name,t:x.p.team,t0:x.p.team,pos:x.h.pos||x.p.pos,slot:slot||x.slot,isP:!!x.p.isP,starter,reason,line:statLine(x.h,x.p),w:+x.w.toFixed(1),...(d!=null?{d}:{})};} /* d: 대체 선수 기록 기준일(검수 11-09zq) */
 function allStarSelect(){
   const y=G.year;G.allStars=G.allStars||{};if(G.allStars[y])return G.allStars[y];
-  const pool=allStarPool(y),A={y,day:G.day,event:G.cal.asg,teams:{},withdrawn:[],played:false};
+  const pool=allStarPool(y),A={y,day:G.day,event:G.cal.asg,teams:{},withdrawn:[],played:false,...(typeof lg2Split==='function'&&lg2Split()?{lg:[lg2Name(0),lg2Name(1)]}:{})};
   for(const side of ['나눔','드림']){
     const P=pool.filter(x=>allStarSide(x.p.team)===side),L=[],used=new Set();
     const add=(x,starter,reason,slot)=>{if(!x||used.has(x.p.id))return;used.add(x.p.id);L.push(allStarSnapshot(x,starter,reason,slot));};
@@ -59,11 +61,11 @@ function allStarSelect(){
   }
   G.allStars[y]=A; try{ asgFanRank(A,pool); }catch(e){} /* 팬 투표 순위(93c, 올스타 화면 명단) */
   for(const side of ['나눔','드림'])for(const x of A.teams[side]){
-    const p=G.players[x.id],label=`${y} 올스타(${side})`;if(!(p.aw||[]).includes(label))addAward(p,label);
+    const p=G.players[x.id],label=`${y} 올스타(${asgSideName(side,y)})`;if(!(p.aw||[]).includes(label))addAward(p,label);
   }
   const mine=Object.values(A.teams).flat().filter(x=>x.t===G.user);
-  news('선수',`${y} 나눔·드림 올스타 선정 발표`,`${dmd(A.event-2)}~${dmd(A.event+1)}은 올스타 휴식기입니다. ${mine.length?`${tshort(G.user)}에서는 ${mine.map(x=>x.name+(x.starter?'(베스트12)':'(추천)')).join(', ')} 선수가 뽑혔습니다.`:'우리 구단의 선정 선수는 없습니다.'} 명단은 팬·선수 평가와 추천으로 꾸렸고, 올 시즌 1군 기록을 기준으로 했습니다.`,0,{tid:G.user,act:{l:'올스타 명단',a:'leagueEvents',v:String(y)}});
-  mail('홍보팀',`${y} 올스타 명단 발표`,`${dmd(A.event)} 나눔·드림 올스타 행사.\n우리 구단: ${mine.map(x=>x.name).join(', ')||'선정 선수 없음'}\n올스타 휴식기 ${dmd(A.event-2)}~${dmd(A.event+1)}에는 정규시즌 경기가 없습니다.`,{kind:'기록',acts:[{l:'올스타 명단',a:'leagueEvents',v:y}]});
+  news('선수',`${y} ${A.lg?`${A.lg[0]}·${A.lg[1]} 리그 대항`:'나눔·드림'} 올스타 선정 발표`,`${dmd(A.event-2)}~${dmd(A.event+1)}은 올스타 휴식기입니다. ${mine.length?`${tshort(G.user)}에서는 ${mine.map(x=>x.name+(x.starter?'(베스트12)':'(추천)')).join(', ')} 선수가 뽑혔습니다.`:'우리 구단의 선정 선수는 없습니다.'} 명단은 팬·선수 평가와 추천으로 꾸렸고, 올 시즌 1군 기록을 기준으로 했습니다.`,0,{tid:G.user,act:{l:'올스타 명단',a:'leagueEvents',v:String(y)}});
+  mail('홍보팀',`${y} 올스타 명단 발표`,`${dmd(A.event)} ${A.lg?`${A.lg[0]}·${A.lg[1]} 리그 대항`:'나눔·드림'} 올스타 행사.\n우리 구단: ${mine.map(x=>x.name).join(', ')||'선정 선수 없음'}\n올스타 휴식기 ${dmd(A.event-2)}~${dmd(A.event+1)}에는 정규시즌 경기가 없습니다.`,{kind:'기록',acts:[{l:'올스타 명단',a:'leagueEvents',v:y}]});
   return A;
 }
 function allStarDaily(){
@@ -131,7 +133,7 @@ function regularTitleDaily(article){
   });
 }
 /* 정규시즌 순위가 확정돼 와일드카드 결정전 일정이 잡힐 때: 정규시즌 1위, 우리 구단 가을야구 진출·탈락 */
-function psSeedNews(){ const P=G.ps; if(!P||P.round==='tb'||P.cur?.round==='tb'||(P.tbq||[]).length||!P.order?.length)return; if(P.seedNews){regularTitleDaily();return;} P.seedNews=1; const y=P.y??G.year, top=P.order[0], first=top.tid;
+function psSeedNews(){ const P=G.ps; if(P&&P.lg2)return psSeedNewsLg2(P); if(!P||P.round==='tb'||P.cur?.round==='tb'||(P.tbq||[]).length||!P.order?.length)return; if(P.seedNews){regularTitleDaily();return;} P.seedNews=1; const y=P.y??G.year, top=P.order[0], first=top.tid;
   const fy=titleYears(first,'first'), run=titleRun(fy,y);
   const regularArticle=news('경기',`${tshort(first)}, ${y} 정규시즌 1위 확정`,`${tname(first)}이(가) ${top.w}승 ${top.l}패${top.t?` ${top.t}무`:''}로 정규시즌 1위를 차지해 한국시리즈에 직행합니다. ${run>=2?`${run}년 연속 정규시즌 1위입니다.`:fy.length?`이 리그 기록으로 ${fy.length+1}번째 정규시즌 1위(직전 ${fy[fy.length-1]}년)입니다.`:`${titleSince()}년 기록 이후 첫 정규시즌 1위입니다.`}`,first===G.user&&!G.unemp?3:0,{tid:first});
   try{regularTitleDaily(regularArticle);}catch(e){console.error(e);} /* New optional reactions cannot stop existing qualification/elimination articles. */
@@ -139,6 +141,12 @@ function psSeedNews(){ const P=G.ps; if(!P||P.round==='tb'||P.cur?.round==='tb'|
   const py=titleYears(G.user,'ps'), pr=titleRun(py,y), lastPs=py.length?py[py.length-1]:null;
   if(rk<=5)news('경기',`${nm}, 정규시즌 ${rk}위로 가을야구 진출 확정`,`${tname(G.user)}이(가) ${me.w}승 ${me.l}패로 ${rk}위에 올라 ${rk===2?'플레이오프':rk===3?'준플레이오프':'와일드카드 결정전'}부터 포스트시즌을 치릅니다. ${pr>=2?`${pr}년 연속 가을야구입니다.`:lastPs!=null?`${y-lastPs}년 만의 가을야구입니다.`:`${titleSince()}년 기록 이후 첫 가을야구입니다.`}`,2,{fanW:2});
   else { const o5=P.order[4],gb=((o5.w-me.w)-(o5.l-me.l))/2,tb=(P.tbRes||[]).slice().reverse().find(x=>x.pos===5&&x.l===G.user&&x.w===o5.tid),pts=tb&&[tb.w,tb.l].includes(tb.h)&&Array.isArray(tb.p)&&tb.p.length>=2&&tb.p.every(Number.isFinite)?`${tb.p[tb.h===tb.l?0:1]}–${tb.p[tb.h===tb.w?0:1]}로 `:'',reason=tb?`5위 결정전에서 ${tshort(o5.tid)}에 ${pts}패해`:`5위 ${tshort(o5.tid)}에 ${gb}경기 뒤져`; news('경기',`${nm}, ${rk}위로 시즌 마감… 가을야구 탈락 확정`,`${tname(G.user)}이(가) ${me.w}승 ${me.l}패로 ${reason} 포스트시즌에 나가지 못합니다. ${lastPs!=null?`마지막 가을야구는 ${lastPs}년입니다.`:`${titleSince()}년 기록 이후 아직 가을야구가 없습니다.`}`,-2); } }
+/* 12-10 two leagues: each league's pennant winner, then our club's place in its league (top 3 = climax series) */
+function psSeedNewsLg2(P){ if(P.seedNews)return; P.seedNews=1; const y=P.y??G.year, N=P.lgN||[lg2Name(0),lg2Name(1)];
+  for(const i of [0,1]){ const t=P.seedsL[i][0], r=(P.order||[]).find(o=>o.tid===t)||{w:0,l:0}; news('경기',`${tshort(t)}, ${y} ${N[i]} 우승(정규시즌 1위)`,`${tname(t)}이(가) ${r.w}승 ${r.l}패${r.t?` ${r.t}무`:''}로 ${N[i]} 1위를 차지했습니다. 1승을 안고 클라이맥스 최종 단계에 나갑니다.`,t===G.user&&!G.unemp?3:0,{tid:t}); }
+  if(G.unemp)return; const i=lg2Of(G.user); if(i==null)return; const L=(P.order||[]).filter(o=>lg2Of(o.tid)===i), rk=L.findIndex(o=>o.tid===G.user)+1, me=L[rk-1]; if(!rk||rk===1)return; const nm=tshort(G.user);
+  if(rk<=3)news('경기',`${nm}, ${N[i]} ${rk}위로 가을야구 진출 확정`,`${tname(G.user)}이(가) ${me.w}승 ${me.l}패로 ${N[i]} ${rk}위에 올라 클라이맥스 1단계(3전 2선승, ${rk===2?'홈':'원정'})부터 포스트시즌을 치릅니다.`,2,{fanW:2});
+  else news('경기',`${nm}, ${N[i]} ${rk}위로 시즌 마감… 가을야구 탈락 확정`,`${tname(G.user)}이(가) ${me.w}승 ${me.l}패로 ${N[i]} ${rk}위에 머물러 포스트시즌에 나가지 못합니다.`,-2); }
 /* 우리 구단이 한국시리즈 전 라운드에서 떨어질 때 */
 function psOutNews(round,res){ if(G.unemp||!res||res[1]!==G.user||round==='ks'||round==='tb')return; const nm=tshort(G.user);
   news('경기',`${nm}, ${ROUNDK[round]}에서 탈락… 가을야구 마감`,`${tname(G.user)}이(가) ${round==='wc'&&res[2]<=res[3]?`${tname(res[0])}과(와) ${res[3]||res[2]?`${res[3]}승 ${res[2]}패로 맞섰지만`:'비겼지만'} 1승을 안고 시작한 4위 어드밴티지에 밀려`:`${tname(res[0])}에 시리즈 ${res[3]}승 ${res[2]}패로 밀려`} 시즌을 마쳤습니다. ${titleDrought(G.user)}.`,-1); }

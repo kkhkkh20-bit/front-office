@@ -338,3 +338,14 @@ button.awb-r,button.awb-ps{cursor:pointer}button.awb-r:hover,button.awb-ps:hover
 .wps-k b.good{color:var(--good)}.wps-k b.bad{color:var(--bad)}.wps-k b.warn{color:var(--warn)}.wps-k b.acc{color:var(--acc)}
 .wps-why,.wps-ev{margin:4px 0;padding-left:16px}.wps-ev li,.wps-why li{word-break:keep-all}.wps-dig{margin:4px 0}.wps-none{margin:4px 0}
 .wpw-l{display:grid;gap:8px}.wpw{border:1px solid var(--line);border-radius:4px;padding:6px 8px;background:var(--panel2);min-width:0}.wpw-h{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}.wpw-h .ovq-b{margin-left:auto}.wpw p{margin:2px 0}
+/* 12-10 two leagues: postseason view (16_league psBracketLg2) */
+.psl2{display:flex;flex-direction:column;gap:8px;flex:1;min-height:0;overflow:auto;padding-bottom:8px}
+.psl2-g{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.psl2-col{display:flex;flex-direction:column;gap:8px;min-width:0}
+@media(min-width:900px){.psl2-g{grid-template-columns:repeat(3,minmax(0,1fr))}.psl2-col:nth-child(2){justify-content:center}}
+.psl2-t{display:flex;align-items:center;gap:6px;padding:3px 0;min-width:0}
+.psl2-t b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.psl2-t em{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}
+.psl2-t.out{opacity:.55}.psl2-t.me b{text-decoration:underline}
+.psl2-c.live{border-color:var(--accent,#3b82f6)}
+.psl2-gm{display:flex;flex-wrap:wrap;gap:4px 8px;font-size:11px;color:var(--muted);margin-top:4px}

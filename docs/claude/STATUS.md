@@ -1,8 +1,11 @@
 # Status
 
-Updated 2026-12-09.
+Updated 2026-12-10.
 
 User patch files: see `PATCH-1208.md` and `PATCH-FILE-GUIDE.md` on branch `cx-patch-1208`.
+
+## Two leagues (12-10)
+- `expand20-1210`: 20 clubs, owners' vote for two leagues at 14-16 clubs, 144-game two-league schedule, climax + 한국시리즈, league tables/all-star. Not merged. Code `89b_two_leagues.js`; tests ONLY="양대리그"; UI tools/check-two-leagues-1210-ui.cjs. Stage 3 (divisions, per-league awards) not done.
 
 ## Medical dept (12-09)
 
@@ -11,16 +14,6 @@ User patch files: see `PATCH-1208.md` and `PATCH-FILE-GUIDE.md` on branch `cx-pa
 ## Cafe requests
 
 `cx-req-1209` adds foreign-veteran farewells and expansion draft protection. See HANDOFF.md.
-
-## Batch 2
-
-- Branch `cx-batch2-1208` starts at `b1fef04e9`. See `CODEX-BATCH2-1208.md` for the five task commits, rate measurements and verification.
-- The standalone build and linked worktree needed local sandbox workarounds documented in the report.
-
-## Game plan review
-
-- Base `0a293f873`, requested branch `cx-gp-review-1208`. See `REVIEW-GAMEPLAN-1208.md` and `HANDOFF.md` for fixes and verification.
-- Worktree Git metadata lives outside the sandbox. The review commits are in `artifacts/cx-gp-review-1208.bundle`; the original branch ref needs integration.
 
 ## Working mode
 - GitHub suspended: local checks and commits only; no push/PR/CI.
