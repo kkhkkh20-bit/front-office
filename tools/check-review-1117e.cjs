@@ -57,7 +57,7 @@ const ONLY=(process.env.ONLY||'').split(',').filter(Boolean), on=k=>!ONLY.length
       await p.fill('#pe-nm','바꿀이름'); await p.fill('#pe-no',n2); await p.click('#sheet [data-a="pEditSave"]'); assert.deepEqual(await p.evaluate(id=>({n:G.players[id].name,no:String(jno(G.players[id]))}),pid),{n:'바꿀이름',no:n2}); });
 
     await T(5,'고치기: 얼굴을 골라도 적던 이름·등번호가 남음',async p=>{ const pid=await pEdit(p), old=await p.evaluate(id=>G.players[id].name,pid), n2=await freeNo(p);
-      await p.fill('#pe-nm','적던이름'); await p.fill('#pe-no',n2); const n=await p.evaluate(()=>{ const b=[...document.querySelectorAll('#sheet .pe-box .pe-face:not(.on)')][1]; return b.dataset.v; }); await p.click(`#sheet .pe-box .pe-face[data-v="${n}"]`);
+      await p.fill('#pe-nm','적던이름'); await p.fill('#pe-no',n2); const n=await p.evaluate(()=>{ const b=[...document.querySelectorAll('#sheet .pe-box .pe-face:not(.on)')][1]; return b.dataset.v; }); await p.click(`#sheet .pe-box .pe-face[data-v="${n}"]`); await p.click('#sheet .pe-box .cosm-prev [data-a="cosmFace"]'); /* cafe 12-10 old->new: select, then 적용 */
       await p.waitForFunction(v=>{ const b=document.querySelector(`#sheet .pe-box .pe-face[data-v="${v}"]`); return b&&b.classList.contains('on'); },n);
       assert.equal(await p.inputValue('#pe-nm'),'적던이름','이름 입력이 되돌아감'); assert.equal(await p.inputValue('#pe-no'),n2,'등번호 입력이 되돌아감'); assert.equal(await p.evaluate(id=>G.players[id].name,pid),old,'저장 전인데 이름이 바뀜');
       await p.click('#sheet [data-a="pEditSave"]'); assert.equal(await p.evaluate(id=>G.players[id].name,pid),'적던이름');

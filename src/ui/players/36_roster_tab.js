@@ -1,5 +1,6 @@
 /* ---------- 선수단 탭: 야구장 배치도 ---------- */
-const FPOS={CF:[180,40],LF:[62,92],RF:[298,92],SS:[118,152],'2B':[242,152],'3B':[62,212],'1B':[298,212],P:[180,240],C:[180,298],DH:[60,298]};
+/* UI audit 12-10 #6: cards are 118 wide; SS/2B, 3B/P/1B and DH/C touched and the +N / order badges sat on the neighbour. Spread so every pair keeps 8px+ */
+const FPOS={CF:[180,40],LF:[48,92],RF:[310,92],SS:[108,152],'2B':[252,152],'3B':[50,212],'1B':[310,212],P:[180,240],C:[180,298],DH:[48,298]};
 const fname=p=>{ let n=p.name.includes(' ')?p.name.split(' ').pop():p.name; return n.length>4?n.slice(0,4):n; };
 /* 정원 패널(카페 11-20 '60명으로 줄였는데 FA는 68명이라며 정리하래요'): FA·무적·트라이아웃 계약이 보는 '다음 개막 인원'을 마우스를 올리지 않아도 보이게, 내역과 이름까지. 숫자는 모두 rosterParts(계약 검사와 같은 셈) */
 function rosterCountPanel(tid){ const r=rosterParts(tid,true), M=ROSTER_MAX, top=Math.max(r.now,r.next), need=top-M+1;
