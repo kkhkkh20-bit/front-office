@@ -41,6 +41,29 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
         await page.locator('.gp-'+tab).waitFor();
         await checkLayout(tab);
       }
+      await page.evaluate(()=>{
+        A.gpTab('def');
+        const select=document.querySelector('[data-list-action="gpFieldBatter"]');
+        const p=G.players[+select.value];
+        p.bt='우';
+        p.spr={y:G.year,points:Array(40).fill(['SS','OUT',-30,40])};
+        render();
+      });
+      const ss=page.locator('.gp-def .fp-SS');
+      const mode=page.getByLabel('팀 수비 대형');
+      const beforeDepth=(await ss.boundingBox()).y;
+      await mode.selectOption('in');
+      assert.ok((await ss.boundingBox()).y>beforeDepth+2,'SS moves toward home');
+      await mode.selectOption('base');
+      const beforePlayer=(await ss.boundingBox()).x;
+      await ss.locator('.fmc-m').click();
+      await page.getByRole('dialog').getByRole('button',{name:'당겨',exact:true}).click();
+      assert.ok((await ss.boundingBox()).x<beforePlayer-1,'player shades toward pull side');
+      await page.getByRole('dialog').getByRole('button',{name:'닫기'}).click();
+      assert.match(await page.locator('.gp-spray').textContent(),/40타구.*100%/);
+      await page.getByRole('button',{name:'합의',exact:true}).click();
+      assert.equal(await page.evaluate(()=>gpCur(G.user).L.field.mode),'base');
+      await checkLayout('tactics board');
       await page.evaluate(()=>A.gpTab('off'));
       const order=()=>page.evaluate(()=>gpDraft().lnR.map(x=>x[0]));
       const before=await order();
@@ -88,7 +111,7 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
       await page.locator('[data-a="gpTap"][data-v="sk:su.1"]:visible').first().click();
       assert.equal(await page.evaluate(()=>gpDraft().pen.su.length),0);
       assert.deepEqual(errors,[]);
-      console.log('PASS '+width+'x'+height+' three boards, '+(width===1366?'drag':'tap')+', player menu, undo, advance and layout');
+      console.log('PASS '+width+'x'+height+' tactics board, three tabs, '+(width===1366?'drag':'tap')+', player menu, undo, advance and layout');
       await page.close();
     }
   }finally{

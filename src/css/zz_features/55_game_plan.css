@@ -437,7 +437,7 @@
 .gp-say{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#e8edf3}
 .gp-rel{white-space:nowrap;color:var(--muted)}.gp-mbar .btn{flex:none}
 /* popovers */
-.gpm{position:fixed;left:-9999px;top:0;z-index:70;width:304px;max-width:calc(100vw - 8px);padding:8px;background:#151a21;border:1px solid #ffffff26;border-radius:6px;box-shadow:0 8px 24px #0009;font-size:12px}
+.gpm{position:fixed;overflow-y:auto;left:-9999px;top:0;z-index:70;width:304px;max-width:calc(100vw - 8px);padding:8px;background:#151a21;border:1px solid #ffffff26;border-radius:6px;box-shadow:0 8px 24px #0009;font-size:12px}
 .gpm-h{display:flex;align-items:center;gap:6px;margin-bottom:4px}.gpm-h span{color:var(--muted)}.gpm-x{margin-left:auto;border:0;background:none;color:var(--muted);font-size:16px;cursor:pointer;line-height:1}
 .gpm-r{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:6px}.gpm-r>span{white-space:nowrap;color:#cfd6df}
 .gpm-r .seg button{padding:2px 7px;font-size:11.5px}.gpm-r.off{opacity:.5}.gpm-r.off i{font-style:normal}
@@ -475,15 +475,15 @@
 @media (max-width:520px){.gp-nxr{flex-wrap:wrap}.fmr-hb{width:30px}.gp-v5 .fmr-b{grid-template-columns:minmax(0,1fr) 30px auto auto}}
 /* 12-07 v6 (owner ref 77): perspective stadium field, wide box on PC, tall box on phones; card centers follow the fielders' arc */
 .gp-v5 .fmp-box{aspect-ratio:4/3;width:min(100%,calc((100vh - var(--fmp-off,334px))*4/3));width:min(100%,calc((100dvh - var(--fmp-off,334px))*4/3));background:#2b3644}
-.gp-v5 .fmp-at{left:50%;top:50%}
-.gp-v5 .fp-CF{left:50%;top:15%}.gp-v5 .fp-LF{left:16%;top:23%}.gp-v5 .fp-RF{left:84%;top:23%}
-.gp-v5 .fp-SS{left:33%;top:38%}.gp-v5 .fp-2B{left:67%;top:38%}.gp-v5 .fp-P{left:50%;top:52%}
-.gp-v5 .fp-3B{left:10%;top:57%}.gp-v5 .fp-1B{left:90%;top:57%}.gp-v5 .fp-C{left:50%;top:85%}.gp-v5 .fp-DH{left:22%;top:85.5%}
+.gp-v5 .fmp-at{--gp-x:50%;--gp-y:50%}
+.gp-v5 .fp-CF{--gp-x:50%;--gp-y:15%}.gp-v5 .fp-LF{--gp-x:16%;--gp-y:23%}.gp-v5 .fp-RF{--gp-x:84%;--gp-y:23%}
+.gp-v5 .fp-SS{--gp-x:33%;--gp-y:38%}.gp-v5 .fp-2B{--gp-x:67%;--gp-y:38%}.gp-v5 .fp-P{--gp-x:50%;--gp-y:52%}
+.gp-v5 .fp-3B{--gp-x:10%;--gp-y:57%}.gp-v5 .fp-1B{--gp-x:90%;--gp-y:57%}.gp-v5 .fp-C{--gp-x:50%;--gp-y:85%}.gp-v5 .fp-DH{--gp-x:22%;--gp-y:85.5%}
 .gp-v5 .fmc-ro{filter:saturate(.85)}
 @media (max-width:520px){.gp-v5 .fmp-box{aspect-ratio:3/4;width:100%}
-.gp-v5 .fp-CF{left:50%;top:12%}.gp-v5 .fp-LF{left:14%;top:22%}.gp-v5 .fp-RF{left:86%;top:22%}
-.gp-v5 .fp-SS{left:32%;top:40%}.gp-v5 .fp-2B{left:68%;top:40%}.gp-v5 .fp-P{left:50%;top:55%}
-.gp-v5 .fp-3B{left:12%;top:58%}.gp-v5 .fp-1B{left:88%;top:58%}.gp-v5 .fp-C{left:50%;top:87%}.gp-v5 .fp-DH{left:18%;top:87%}}
+.gp-v5 .fp-CF{--gp-x:50%;--gp-y:12%}.gp-v5 .fp-LF{--gp-x:14%;--gp-y:22%}.gp-v5 .fp-RF{--gp-x:86%;--gp-y:22%}
+.gp-v5 .fp-SS{--gp-x:32%;--gp-y:40%}.gp-v5 .fp-2B{--gp-x:68%;--gp-y:40%}.gp-v5 .fp-P{--gp-x:50%;--gp-y:55%}
+.gp-v5 .fp-3B{--gp-x:12%;--gp-y:58%}.gp-v5 .fp-1B{--gp-x:88%;--gp-y:58%}.gp-v5 .fp-C{--gp-x:50%;--gp-y:87%}.gp-v5 .fp-DH{--gp-x:18%;--gp-y:87%}}
 /* 12-07 v6: 대타 1순위 compact rows */
 .fm-phl{display:flex;flex-direction:column;gap:3px;margin:2px 0 4px}
 .gp-v5 .fmr-pr{grid-template-columns:auto 96px minmax(0,1fr) 22px}
@@ -500,3 +500,8 @@
 /* iOS Safari shrank the fixed-height page's children (cards) to fit, so field cards spilled over the next card (owner screenshot 12-08): children never shrink */
 /* owner 12-10: on PC the 수비·공격·투수 tabs live in the top row (03_menu subTabsRaw), not inside the page */
 @media(min-width:1100px){.gp-hd .gp-tabs,.gp-h .in-ctl.chips:has(>button[data-a="gpTab"]){display:none!important}}
+
+.gp-board-controls{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;min-width:0;margin-bottom:4px}
+.gp-board-controls select{max-width:100%}
+.gp-spray{color:var(--muted)}
+.gp-v5 .fmp-at{left:calc(var(--gp-x,50%) + var(--gp-dx,0%));top:calc(var(--gp-y,50%) + var(--gp-dy,0%))}

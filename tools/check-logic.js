@@ -18766,6 +18766,73 @@ T('[12-10 QA 트레이드 복원] 동일 구단 당일 별도 거래와 보관 �
   const snap=JSON.stringify(G.trArc);
   ok(trArcMigrate()===0&&JSON.stringify(G.trArc)===snap&&__rngState()===rng,'복원이 중복되거나 난수를 사용함');
 });
+
+T('[12-11 전술판] 대형과 선수 지시는 출발 좌표만 바꾼다',()=>{
+  const D={lf:99,cf:122,rf:99}, player={id:7};
+  const fs={order:[player],posOf:{7:'SS'}}, plain=bpStart(fs,'SS',D,'R');
+  fs.gpPosition={pick:'base'};
+  ok(JSON.stringify(bpStart(fs,'SS',D,'R'))===JSON.stringify(plain),'기본 좌표');
+  fs.gpPosition.pick='in';
+  ok(Math.hypot(...bpStart(fs,'SS',D,'R'))<Math.hypot(...plain),'내야 전진');
+  fs.gpPosition.pick='dp';
+  ok(Math.abs(bpStart(fs,'SS',D,'R')[0])<Math.abs(plain[0]),'2루 베이스 커버');
+  fs.gpPosition.pick='right';
+  ok(bpStart(fs,'SS',D,'R')[0]<plain[0],'우타 시프트');
+  fs.gpPosition.pick='left';
+  ok(bpStart(fs,'SS',D,'L')[0]>plain[0],'좌타 시프트');
+  fs.gpPosition={pick:'deep'};
+  ok(bpStart(fs,'CF',D,'R')[1]>bpStart(null,'CF',D,'R')[1],'외야 후진');
+  fs.gpPosition={pick:'base',players:{7:{d:-1,a:-1}}};
+  const pull=bpStart(fs,'SS',D,'R'), other=bpStart(fs,'SS',D,'L');
+  ok(pull[0]<plain[0]&&other[0]>plain[0],'선수 지시는 타자의 당겨 치는 방향 기준');
+  ok(Math.hypot(...pull)<Math.hypot(...plain),'선수 깊이');
+  fs.order=[{id:8}]; fs.posOf={8:'SS'};
+  ok(JSON.stringify(bpStart(fs,'SS',D,'R'))===JSON.stringify(plain),'교체 선수에 지시 상속 없음');
+});
+T('[12-11 전술판] 기록된 분포와 감독 성향으로 같은 자동 배치 규칙을 쓴다',()=>{
+  fresh();
+  const b={bt:'우',spr:{y:G.year,points:[...Array(24).fill(['SS','OUT',-29,35]),...Array(16).fill(['CF','1B',0,60])]}};
+  const spray=gpFieldSpray(b,'R'), open=[null,null,null];
+  ok(spray.n===40&&spray.pull===24,'실제 타구 각도 집계');
+  ok(gpFieldChoice('auto',2,8,0,open,0,spray,'R')==='right','당겨 치는 타자');
+  ok(gpFieldChoice('auto',0,8,0,open,0,spray,'R')==='base','보수적인 감독');
+  ok(gpFieldChoice('auto',1,8,0,[null,null,b],-1,spray,'R')==='in','후반 한 점 차 3루 우선');
+  ok(gpFieldChoice('auto',1,6,1,[b,null,null],0,spray,'R')==='dp','1루 포스 상황');
+  ok(gpFieldChoice('auto',1,9,1,open,2,spray,'R')==='deep','후반 리드');
+  ok(gpFieldChoice('base',2,9,0,[null,null,b],0,spray,'R')==='base','수동 우선');
+  b.bt='양';
+  ok(gpFieldShift(gpFieldSpray(b,'R'),'R',2)==='base','양타 기록에 타석 방향이 없음');
+});
+T('[12-11 전술판] 감독 합의 저장과 기존 저장 호환',()=>{
+  gpSetup();
+  const D=gplDefault(), id=D.lnR.find(x=>x[1]==='SS')[0];
+  ok(D.field.mode==='legacy','기존 저장 기본');
+  D.field={mode:'auto',players:{[id]:{d:-1,a:1},[-1]:{d:1,a:1}}};
+  ok(gpSubmit(D).lines.some(x=>x.k==='field'&&x.ok),'전술 합의');
+  const F=gpCur(G.user).L.field;
+  ok(F.mode==='auto'&&F.players[id].d===-1&&!F.players[-1],'정규화 저장');
+  ok(JSON.stringify(F)===JSON.stringify(gpFieldFix(F,G.user)),'멱등');
+  const saved=gplDefault();
+  saved.field=gpFieldFix(null);
+  ok(gpSubmit(saved).lines.some(x=>x.k==='field'&&x.ok)&&!gpCur(G.user)?.L.field,'기존 운영 복귀');
+});
+T('[12-11 전술판] 게임 플랜 합의 뒤 양 팀 배치가 같은 물리 경로를 쓴다',()=>{
+  const {U:hid,ai:aid}=gpSetup();
+  const D=gplDefault(); D.field.mode='deep';
+  ok(gpSubmit(D).lines.some(x=>x.k==='field'),'수비 전술 합의');
+  const starts=bpStart, seen={us:0,ai:0};
+  let allDeep=true;
+  bpStart=(fs,pos,d,side)=>{
+    if(BP_OF[pos]){
+      if(fs.tid===G.user){ seen.us++; allDeep=allDeep&&fs.gpPosition?.pick==='deep'; }
+      else if(fs.gpPosition)seen.ai++;
+    }
+    return starts(fs,pos,d,side);
+  };
+  try{ withRng(121112,()=>simGame(G.day,hid,aid,false,{pitchRecords:false})); }
+  finally{ bpStart=starts; }
+  ok(seen.us>0&&seen.ai>0&&allDeep,'양 팀 타구의 출발 좌표에 적용 '+JSON.stringify(seen));
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
