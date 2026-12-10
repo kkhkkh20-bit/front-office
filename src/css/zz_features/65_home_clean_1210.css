@@ -45,3 +45,26 @@
 #app .home-workspace.hw-clean .hw-start>p.small{padding:0 10px 8px;margin:0}
 /* narrow PC (about 1280px): the standings card is ~350px, drop the last-5 column (streak and run differential stay) */
 @media(min-width:1100px) and (max-width:1319px){#app .home-workspace.hw-clean .hw-stand:not(.hw-ps) :is(th,td):nth-child(7){display:none}}
+
+/* league scoreboard card (cafe request 12-10) */
+.hw-sb-day{display:flex;align-items:center;justify-content:center;gap:10px;padding:5px 10px;border-bottom:1px solid var(--line)}
+.hw-sb-day>b{min-width:96px;text-align:center;font-size:var(--ui-body,13px)}
+.hw-sb-day>.tc-i{min-width:32px;min-height:26px;padding:0 8px;font-size:15px;line-height:1}
+.hw-sb-l{display:grid;padding:2px 8px}
+.hw-sb-g{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) 46px;align-items:center;gap:2px 8px;width:100%;padding:4px 2px;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;min-width:0}
+button.hw-sb-g{cursor:pointer}button.hw-sb-g:hover{background:var(--panel2)}
+.hw-sb-g.me{box-shadow:inset 3px 0 0 var(--team-hi,var(--acc))}
+.hw-sb-t{display:inline-flex;align-items:center;gap:5px;min-width:0}.hw-sb-t:nth-of-type(2){justify-content:flex-end}
+.hw-sb-t b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--ui-body,13px);font-weight:600}
+.hw-sb-g>em{font-style:normal;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:center;min-width:44px}
+.hw-sb-g>em>i{font-style:normal;color:var(--muted)}.hw-sb-g>em>i.w{color:var(--ink)}
+.hw-sb-st{font-style:normal;justify-self:end;font-size:var(--ui-caption,11px);color:var(--muted);white-space:nowrap}
+.hw-sb-st.live{color:var(--warn)}
+.hw-sb-att{grid-column:1/-1;justify-self:center;color:var(--muted);font-size:var(--ui-caption,11px);line-height:1.3}
+.hw-sb-so{display:inline-block;margin-left:4px;padding:0 5px;border-radius:3px;background:var(--bad);color:#fff;font-size:10px;line-height:15px}
+.hw-sb-rk{padding:6px 10px 8px;border-top:1px solid var(--line2)}
+.hw-sb-rk>h3{margin:0 0 4px;font-size:var(--ui-body,13px)}
+.hw-sb-rk>div{display:grid;grid-template-columns:18px 16px minmax(0,1fr) auto;align-items:center;gap:6px;padding:2px 0;font-size:var(--ui-body,13px)}
+.hw-sb-rk>div>i{font-style:normal;color:var(--muted);text-align:center}.hw-sb-rk>div>em{font-style:normal;font-variant-numeric:tabular-nums}
+.hw-sb-rk>div.me{background:var(--panel2);font-weight:700}
+.hw-sb-rk>.btn{margin-top:6px}
