@@ -21,6 +21,7 @@ function tradeTags(p,tid){ if(!p)return ''; const T=[];
   if(p.team!==G.user&&p.aiListed)T.push(p.aiUrg?['급매','good','소속 구단이 급하게 정리하려는 매물입니다. 일반 매물보다 싸게 데려올 수 있습니다.']:['매물','acc','소속 구단이 트레이드 매물 목록에 올린 선수입니다.']);
   else if(p.team===G.user&&p.listed)T.push([p.urgent?'급매':'매물','acc','우리가 트레이드 매물 목록에 올린 선수입니다.']);
   const b=tradeBar(p,tid); if(b)T.push([b.l,b.hard?'bad':'warn',b.why]);
+  { let g=null; try{ g=injGlass(p); }catch(e){} if(g&&g.lv)T.push([INJ_GLASS_L[g.lv],g.lv>=2?'bad':'warn',injGlassTxt(p,g)]); } /* 12-10 glass body */
   if(p.ys&&!milServing(p))T.push(['육성','warn',`육성선수입니다. 받는 구단의 육성선수가 ${YS_MAX}명을 넘지 않을 때만 트레이드할 수 있고, 넘으면 받는 구단이 자기 육성선수를 정리(정식 등록·방출)해야 합니다.`]); /* 카페 11-25: 누가 육성선수인지 트레이드 화면에서 보이게 */
   return T.map(([l,c,w])=>`<span class="pill ${c} trtag" data-tip="${esc(w)}" title="${esc(w)}" tabindex="0">${l}</span>`).join(''); }
 /* 트레이드 작업안의 육성선수 안내(카페 11-25 마스터쉐프): 받는 구단의 육성 n/15, 상대가 자리를 만들고 받는지, 막히면 누가 육성선수이고 무엇을 바꿀지. 우리 쪽 정리는 단장이 버튼으로 확인할 때만 */

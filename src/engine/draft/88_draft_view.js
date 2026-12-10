@@ -29,7 +29,7 @@ function draftView(p,rp){ rp=rp||scoutReport(p); const cl=draftClaim(p); const o
   return {rec,obs,fut,conf}; }
 /* 위험 원인: 건강 · 평가 불확실 · 긴 육성 · 기술 약점 */
 function riskWhy(p,rp){ rp=rp||scoutReport(p); const L=[];
-  if(p.amInj||p.inj>.24)L.push(p.amInj?'건강 위험(수술·부상 이력)':'건강 위험(잔부상 체질)');
+  { let gl=0; try{ gl=injGlass(p).lv; }catch(e){} if(p.amInj||p.inj>.24||gl>=2)L.push(gl>=3?'건강 위험 큼(유리몸: 부상 반복)':p.amInj?'건강 위험(수술·부상 이력)':gl>=2?'건강 위험(부상 이력)':'건강 위험(잔부상 체질)'); } /* 12-10 glass body */
   if(rp.ofp!=null&&amConf(p,rp)==='낮음')L.push(`평가 확신 낮음(관찰 ${obsCount(p,G.user)}회)`); /* same confidence as the card (amConf, 12-05) */
   if(rp.eta>=5)L.push('긴 육성 기간');
   const low=[...(rp.tools||[])].filter(t=>!(p.isP?['vit','con','pow','eye','spd','def']:['stf','ctl','sta']).includes(t.k)).sort((a,b)=>a.cur-b.cur)[0]; if(low&&low.cur<40)L.push(`기술 약점(${TOOLK[low.k]})`);
