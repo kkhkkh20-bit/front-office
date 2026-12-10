@@ -185,7 +185,10 @@ function patchStatus(msg,bad=false){
 function patchTitleView(){
   const p=UI.patchPreview;
   return '<div class="gut"><div class="wrap" style="max-width:760px"><button class="lnk tsback" data-a="patchBack">← 시작 방식</button>'+
-    '<h2 class="ts-h">패치로 새 게임</h2>'+patchFileInput()+
+    '<h2 class="ts-h">패치로 새 게임</h2>'+
+    (p?'':'<div class="card" style="margin:8px 0 12px;padding:10px 12px"><b>패치 파일(.fopatch)이 있으면 여기서 불러와 그 세계로 시작합니다.</b>'+
+    '<ol class="small" style="margin:6px 0 0 18px;padding:0;line-height:1.7"><li>파일이 없다면 먼저 일반 새 게임을 쉬움·보통으로 시작하세요.</li><li>설정의 <b>에디터</b>에서 선수·구단·리그를 고칩니다. <b>엑셀</b> 탭에서 선수 목록을 받아 한꺼번에 고쳐 올릴 수 있습니다.</li><li>에디터의 <b>패치 파일</b>에서 <b>패치 파일로 저장</b>을 누르면 .fopatch 파일이 생깁니다.</li><li>이 화면에서 그 파일을 고르면 미리보기를 보고 시작합니다. 다른 사람이 만든 파일도 똑같이 쓸 수 있습니다.</li></ol></div>')+
+    patchFileInput()+
     '<div class="sdiff-row">'+[['soft','쉬움'],['norm','보통'],['hard','어려움']].map(([k,l])=>
       '<button class="btn'+((UI.diff||'norm')===k?' primary':'')+'" data-a="patchDiff" data-v="'+k+'">'+l+'</button>').join('')+'</div>'+
     (UI.patchMsg?'<p class="small" role="status">'+esc(UI.patchMsg)+'</p>':'')+patchPreviewView(p)+'</div></div>';

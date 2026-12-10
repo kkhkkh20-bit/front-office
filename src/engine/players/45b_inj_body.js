@@ -25,14 +25,16 @@ function injEnd(h){ return h.bk??h.ret??((h.d??0)+(h.days||0)); }
 /* diagnosed same-part episodes that started on or before day (contusions from hit-by-pitch never recur; inferred parts are not history) */
 function injPartEps(p,part,day=G.day){ return (p.injHist||[]).filter(h=>h&&h.d!=null&&h.d<=day&&h.k!=='contus'&&!injPartInferred(h)&&injPartOf(h,p)===part); }
 /* chronic: 2+ diagnosed same-part injuries starting within INJ_CHR_DAYS. today=1 counts an injury being diagnosed today that is not recorded yet */
-function injChronic(p,part,day=G.day,today=0){ if(part==='몸')return false; return injPartEps(p,part,day).filter(h=>day-h.d<=INJ_CHR_DAYS).length+today>=2; }
-function injChronicParts(p,day=G.day){ const S=new Set(); for(const h of p.injHist||[]){ if(!h||h.d==null)continue; const pt=injPartOf(h,p); if(!S.has(pt)&&injChronic(p,pt,day))S.add(pt); } return [...S]; }
+/* 12-10 editor override per part (p.injChrE[part]): {on:1} forces chronic; {off:day} clears it, so only injuries after that day count again */
+function injChronic(p,part,day=G.day,today=0){ if(part==='몸')return false; const E=p.injChrE&&p.injChrE[part]; if(E&&E.on)return true;
+  return injPartEps(p,part,day).filter(h=>day-h.d<=INJ_CHR_DAYS&&!(E&&E.off!=null&&h.d<=E.off)).length+today>=2; }
+function injChronicParts(p,day=G.day){ const S=new Set(); for(const h of p.injHist||[]){ if(!h||h.d==null)continue; const pt=injPartOf(h,p); if(!S.has(pt)&&injChronic(p,pt,day))S.add(pt); } for(const pt in p.injChrE||{})if(p.injChrE[pt]&&p.injChrE[pt].on)S.add(pt); return [...S]; }
 /* medical damping of recurrence: prevention program, rehab/conditioning coaches, rehab facility (same formula for every club) */
 function injMedF(p){ const tm=milServing(p)?null:p.team; if(tm==null)return 1; let rh=55; try{ rh=medRecurV(tm); }catch(e){} /* 12-09: trainer (at trt) shares the rehab staff value */
   const prev=PREV[medOf(tm).prev]?PREV[medOf(tm).prev].m:.9, fac=facImpact(facLvK(tm,'rehab'));
   return clamp(prev/.9*clamp(1-(rh-55)/250,.82,1.15)*(1-fac*.05),.55,1.3); }
 /* recurrence multiplier of one body part (1 = no history) */
-function injPartRisk(p,part,day=G.day){ const E=injPartEps(p,part,day); if(!E.length)return 1; let add=0;
+function injPartRisk(p,part,day=G.day){ const E=injPartEps(p,part,day); if(!E.length)return p.injChrE&&p.injChrE[part]&&p.injChrE[part].on?clamp(1+.35*injMedF(p),1,3.5):1; let add=0; /* editor-forced chronic part without history */
   for(const h of E){ const since=Math.max(0,day-injEnd(h)); add+=[0,.3,.55,.85,1.1][h.sev||injSevOf(h)]*Math.exp(-since/270)*(h.rush?1.6:1); }
   if(injChronic(p,part,day))add+=.35; add*=1+.25*Math.min(3,E.length-1);
   return clamp(1+add*injMedF(p),1,3.5); }
@@ -103,3 +105,38 @@ function injContact(p,day,x,o){ if(!injNewOn()||!p||!x||p.injOut>0)return false;
 function injCampRisk(p,base,C){ return base*(p.inj||.15)/.15*(injNewOn()?injCampM(p,C&&C.focus):1); }
 /* old saves: fill part, severity and the inferred-part mark. Idempotent and RNG-free (rngHash is a hash, not a draw) */
 function injPartMigrate(){ if(!G||!G.players)return 0; let n=0; for(const p of Object.values(G.players))for(const h of p.injHist||[]){ if(!h)continue; if(h.part==null){ h.part=injPartOf(h,p); n++; } if(h.partI==null&&!(INJ[h.k]&&INJ[h.k].part)){ h.partI=1; n++; } if(h.sev==null&&h.days!=null){ h.sev=injSevOf(h); n++; } } return n; }
+/* ===== 12-10 glass body (유리몸, owner 12-10): one reading of the public injury record =====
+   Used by scout text, list tags and valuation (trade medTradeF, FA bids mktWTP, draft amDraftAdj): same rule for every club.
+   Facts only: injuries of 10+ days that started in the last 3 years (contusions out), diagnosed same-part repeats, chronic parts,
+   days lost, peak part recurrence risk. Candidates also carry amateur (p.amInj, school seasons lost) and overseas (flaw inj) records.
+   Level 0 none, 1 부상 잦음, 2 유리몸 우려, 3 유리몸. Pure reading: no RNG, no state. */
+const INJ_GLASS_L=['','부상 잦음','유리몸 우려','유리몸'];
+const INJ_NUMK=['','한','두','세','네','다섯','여섯','일곱','여덟','아홉','열'];
+const injJo=(s,a,b)=>{ const c=String(s||'').slice(-1).charCodeAt(0); return c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28?a:b; };
+function injGlass(p,day){ const R0={lv:0,n:0,lost:0,top:null,tn:0,chr:[],rk:1,am:0,ovs:0}; if(!p)return R0; day=day??(G&&G.day)??0;
+  const H=(p.injHist||[]).filter(h=>h&&h.d!=null&&h.d<=day&&day-h.d<=INJ_CHR_DAYS&&h.k!=='contus');
+  const big=H.filter(h=>(h.days||0)>=10); let lost=0; for(const h of big)lost+=Math.min(365,h.days||0);
+  const C={}; for(const h of H){ if(injPartInferred(h))continue; const pt=injPartOf(h,p); if(pt!=='몸')C[pt]=(C[pt]||0)+1; }
+  let top=null; for(const k in C)if(!top||C[k]>C[top])top=k; const tn=top?C[top]:0;
+  let chr=[], rk=1; try{ chr=injChronicParts(p,day); for(const k of new Set([...Object.keys(C),...chr]))rk=Math.max(rk,injPartRisk(p,k,day)); }catch(e){}
+  const amN=(p.amY||[]).filter(r=>r&&r.inj).length, am=p.prospect?(p.amInj?1:0)+(amN>=2?1:0):0, ovs=p.foreign&&p.team==null&&p.flaw==='inj'?1:0;
+  const n=big.length; let lv=tn>=3||n>=5||lost>=300||chr.length>=2?3:chr.length||n>=3||lost>=150||rk>=2?2:n>=2||lost>=60||rk>=1.5?1:0;
+  if(am)lv=Math.max(lv,am>=2?3:2); if(ovs)lv=Math.max(lv,2);
+  return {lv,n,lost,top,tn,chr,rk,am,amN,ovs}; }
+/* value factor for clubs (trade value, FA willingness to pay, draft board): same reading for every club; off while the world is built */
+const INJ_GLASS_F=[1,.97,.9,.82];
+/* valuation stays off while the world is built and through the founding draft (new-game world and opening rosters identical to before) */
+const injGlassOn=()=>injNewOn()&&!(G&&G.fd&&!G.fd.done);
+function injGlassF(p){ if(!injGlassOn()||!p)return 1; return INJ_GLASS_F[injGlass(p).lv]; }
+/* scout sentences: what happened, then the verdict. lv 0 -> '' */
+function injGlassTxt(p,g){ g=g||injGlass(p); if(!g.lv)return ''; const L=[];
+  if(g.tn>=2)L.push(`최근 3년 ${g.top}${injJo(g.top,'을','를')} ${INJ_NUMK[g.tn]||g.tn} 번 다쳤습니다.`);
+  else if(g.n>=2)L.push(`최근 3년 열흘 넘게 빠진 부상만 ${g.n}번입니다.`);
+  if(g.lost>=60)L.push(`그동안 부상으로 ${g.lost}일을 빠졌습니다.`);
+  if(g.chr.length)L.push(`${g.chr.join('·')}${injJo(g.chr[g.chr.length-1],'은','는')} 이미 만성 부위입니다.`);
+  else if(g.rk>=1.5&&g.top)L.push(`${g.top} 재발 위험이 ${injRiskWord(g.rk)}입니다.`);
+  if(g.am&&p.amInj)L.push(`학창 시절 기록: ${p.amInj}.`);
+  if(g.am&&g.amN>=2)L.push(`아마추어 때 부상으로 ${g.amN}시즌을 제대로 뛰지 못했습니다.`);
+  if(g.ovs)L.push('해외에서 최근 부상으로 쉰 기록이 있습니다.');
+  L.push(g.lv>=3?'풀타임은 기대하기 어렵습니다. 큰돈이나 긴 계약은 말리고 싶습니다.':g.lv===2?(p.prospect?'프로 훈련량을 버틸지 의문입니다. 높은 순번에 뽑기는 부담스럽습니다.':'같은 곳이 또 탈 날 가능성이 큽니다. 계약은 짧게 잡는 게 안전합니다.'):'몸 관리를 지켜봐야 합니다.');
+  return L.join(' '); }

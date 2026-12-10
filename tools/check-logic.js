@@ -18608,6 +18608,37 @@ T('[12-09 의무] 은퇴 선수는 트레이너 후보가 되고, 트레이너�
 T('[12-09 의무] 매일 처리: 11월 계약 만료·1월 나이·매달 후보 교체, 본 난수를 쓰지 않는다',()=>{ MS1209(); const r=__rngState(), c0=__rngCalls(); const S=G.medSt;
   const me=medSeat(G.user,'md'); me.yrs=1; S.ctY=G.year-1; const d0=G.day; G.day=KD(11,1); medDaily(); ok(!medSeat(G.user,'md')&&S.mkt.includes(me),'우리 계약 만료'); ok(G.teams.every(t=>t.id===G.user||(S.t[t.id].md&&S.t[t.id].at)),'AI 빈자리');
   const m0=S.mon; G.day=KD(12,1); medDaily(); ok(S.mon!==m0,'월간 후보'); ok(__rngState()===r&&__rngCalls()===c0,'본 난수'); G.day=d0; });
+T('[12-10 유리몸] [부상] 3년 안 같은 부위 반복·만성은 유리몸으로 읽고, 스카우트 문구·태그·구단 가치(트레이드·FA 지불 의사)에 같은 기준으로 들어간다. 본 난수 없음',()=>{ const {p,reset}=IJ1206();
+  try{ ok(injGlass(p).lv===0&&injGlassTxt(p)===''&&injGlassF(p)===1,'기록 없는 선수가 유리몸');
+    const f0=medTradeF(p), t=G.teams.find(x=>x.id!==G.user&&x.id!==p.team), w0=mktWTP(t,p);
+    p.injHist=[400,250,60].map((a,i)=>({y:G.year,d:G.day-a,days:25,k:'ham1',part:'햄스트링',sev:2,bk:G.day-a+25,ret:G.day-a+25,id:'t1210:'+i}));
+    const g=injGlass(p); ok(g.lv===3&&g.top==='햄스트링'&&g.tn===3&&g.chr.includes('햄스트링'),'반복 부상이 유리몸이 아님 '+JSON.stringify(g));
+    const tx=injGlassTxt(p,g); ok(/햄스트링을 세 번 다쳤습니다/.test(tx)&&/풀타임은 기대하기 어렵습니다/.test(tx)&&/만성/.test(tx),'스카우트 문구 '+tx);
+    ok(injGlassF(p)<.9&&medTradeF(p)<f0*.9,'트레이드 가치가 그대로 '+medTradeF(p)+' / '+f0); ok(mktWTP(t,p)<w0||w0<=MIN_SAL,'FA 지불 의사가 그대로 '+mktWTP(t,p)+' / '+w0);
+    ok(staffNotes(p).some(x=>x.glass===3&&/햄스트링/.test(x.t)),'선수 보고서에 경고 없음');
+    if(typeof glassPill==='function'){ ok(/유리몸/.test(glassPill(p))&&/유리몸/.test(glassNote(p)),'태그·경고 상자 없음'); ok(/유리몸/.test(tradeTags(p)),'트레이드 목록 태그 없음'); }
+    ok(potRisks(p).some(x=>/만성/.test(x)),'잠재력 변수에 부상 없음');
+    p.injHist=[{y:G.year,d:G.day-200,days:20,k:'ham1',part:'햄스트링',sev:2,bk:G.day-180,ret:G.day-180,id:'t1210:a'},{y:G.year,d:G.day-90,days:12,k:'back',part:'허리',sev:1,bk:G.day-78,ret:G.day-78,id:'t1210:b'}];
+    ok(injGlass(p).lv===1&&injGlassF(p)===.97,'두 번 다친 선수 단계 '+injGlass(p).lv);
+    p.injHist.forEach(h=>h.d-=1200); ok(injGlass(p).lv===0,'3년 지난 부상이 남음');
+    p.injHist.forEach(h=>h.d+=1200); const c1=__rngCalls(); injGlass(p); injGlassTxt(p); injGlassF(p); medTradeF(p); ok(__rngCalls()===c1,'유리몸 판정이 본 난수를 씀'); }finally{ reset(); } });
+T('[12-10 유리몸] [드래프트] 아마추어 수술·부상 이력은 유리몸 우려이고, 우리 보드(draftVal)와 AI 지명(aiDraftScore)이 같은 amDraftAdj로 깎는다',()=>{ const {p,reset}=IJ1206();
+  try{ p.prospect=true; delete p.amInj; p.amY=[]; const a0=amDraftAdj(p); p.amInj='햄스트링 부상 반복'; const g=injGlass(p); ok(g.lv===2,'아마추어 부상 이력 단계 '+g.lv); ok(Math.abs(amDraftAdj(p)-(a0-1.5))<1e-9,'지명 가치 보정 '+amDraftAdj(p)+' / '+a0);
+    ok(/햄스트링 부상 반복/.test(injGlassTxt(p))&&/높은 순번/.test(injGlassTxt(p)),'유망주 문구 '+injGlassTxt(p)); p.amY=[{y:1,inj:1},{y:2,inj:1}]; ok(injGlass(p).lv===3&&amDraftAdj(p)===a0-3,'두 시즌 쉰 유망주');
+    ok(/amDraftAdj/.test(String(aiDraftScore))&&/amDraftAdj/.test(String(draftVal)),'우리·AI가 같은 보정을 쓰지 않음');
+    WORLD_BUILD=1; try{ ok(amDraftAdj(p)===a0&&injGlassF(p)===1,'세계 생성 중에 바뀜'); }finally{ WORLD_BUILD=0; } }finally{ reset(); } });
+T('[12-10 에디터] [부상] 부상 체질·남은 기간·회복·기록 삭제·만성 지정/해제를 고치고, 고치면 편집 표시와 패치 기록이 붙는다. 어려움에서는 막힌다. 본 난수 없음',()=>{ const {p,reset}=IJ1206();
+  try{ const r0=__rngState(); injStart(p,{days:30,k:'ham1'}); ok(p.injOut===30,'준비 실패');
+    let r=edrPlayer(p.id,{injDays:5}); ok(!r.err&&p.injOut===5&&isEdited(),'남은 기간 '+r.err+' '+p.injOut);
+    r=edrPlayer(p.id,{inj:30}); ok(!r.err&&Math.abs(p.inj-.3)<1e-9,'부상 체질 '+r.err+' '+p.inj); ok(G.patchEdits&&G.patchEdits.players&&Object.values(G.patchEdits.players).some(x=>x.values.inj===30),'패치 기록 없음');
+    ok(edrPlayer(p.id,{inj:'x'}).err&&edrPlayer(p.id,{injDel:['없는기록']}).err&&edrPlayer(p.id,{injChr:{'없는부위':true}}).err,'잘못된 값이 통과');
+    const id=injEpisode(p).id; ok(edrPlayer(p.id,{injDel:[id]}).err&&p.injHist.length===1,'치료 중 기록이 회복 없이 지워짐');
+    r=edrPlayer(p.id,{injClear:true,injDel:[id]}); ok(!r.err&&!(p.injOut>0)&&p.injHist.length===0,'회복+삭제 '+r.err+' '+p.injOut+' '+p.injHist.length);
+    p.injHist=[300,100].map((a,i)=>({y:G.year,d:G.day-a,days:20,k:'ham1',part:'햄스트링',sev:2,bk:G.day-a+20,ret:G.day-a+20,id:'t1210e:'+i})); ok(injChronic(p,'햄스트링'),'만성 준비');
+    r=edrPlayer(p.id,{injChr:{'햄스트링':false}}); ok(!r.err&&!injChronic(p,'햄스트링')&&!injChronicParts(p).includes('햄스트링'),'만성 해제 '+r.err);
+    r=edrPlayer(p.id,{injChr:{'어깨':true}}); ok(!r.err&&injChronic(p,'어깨')&&injChronicParts(p).includes('어깨')&&injPartRisk(p,'어깨')>1,'만성 지정 '+r.err);
+    ok(G.editLog.some(x=>/만성 부위 지정/.test(x.t))&&G.editLog.some(x=>/부상 기록 1건 삭제/.test(x.t)),'편집 기록 없음');
+    ok(__rngState()===r0,'주 난수를 씀'); G.cfg=G.cfg||{}; G.cfg.hard=true; ok(edrPlayer(p.id,{inj:10}).err&&Math.abs(p.inj-.3)<1e-9,'어려움에서 바뀜'); G.cfg.hard=false; }finally{ if(G.cfg)G.cfg.hard=false; reset(); } });
 
 T('[12-10 의무 코치 능력 일치] 코치진과 의무부에 같은 기본 능력을 표시한다',()=>{
   fresh(); medInit();
@@ -18669,6 +18700,71 @@ T('[12-10r 병역 열] 간단 양식: 병역·전역 연도·계약 열, 빈칸�
   const t2=rosterSetSimpleTemplate(); t2['선수'].find(x=>x[0]==='채나루')[H.indexOf('전역 연도')]=2031;
   buildWorld({lite:true,year:2027}); const r2=rosterSetApply(t2);
   ok(r2.errors.some(e=>e.includes('전역 연도')),'전역 연도 범위 오류');
+});
+T('[12-10 QA 신인 구속 난수] 확장 즉시전력 투수가 메인 난수를 추가로 쓰지 않는다',()=>{ fresh();
+  const p=Object.values(G.players).find(q=>q.isP&&!q.foreign);
+  const seniors=Array.from({length:6},(_,i)=>({...p,id:900000+i,pot:65-i,team:null,age:22,college:true,ready:false,amSim:false,amVelo:null,r:{...p.r}}));
+  for(const q of seniors){ setOvr(q,30); G.players[q.id]=q; }
+  const extra=seniors[5];
+  while(!withRng(rngHash('drRdy',G.year,extra.id),()=>R()<DRAFT_READY)){
+    delete G.players[extra.id]; extra.id++; G.players[extra.id]=extra;
+  }
+  const saved=[amSeniors,amClubScale,sonMake,starTail,amDepSeniors,amClass,pressRank,twGenClass,nonSchoolDraft,FO_RNG];
+  try{
+    amSeniors=()=>seniors;
+    sonMake=starTail=amClass=pressRank=twGenClass=()=>{};
+    amDepSeniors=nonSchoolDraft=()=>[];
+    const run=(scale,amSim)=>{
+      let calls=0; FO_RNG=()=>{ calls++; return .99; }; amClubScale=()=>scale;
+      extra.ready=false; extra.amVelo=null; extra.amSim=amSim; setOvr(extra,30);
+      makeDraftClass(); return calls;
+    };
+    for(const amSim of [false,true]){
+      const base=run(1,amSim); ok(!extra.ready,'기본 규모에서는 여섯 번째 후보가 즉시전력이 아님');
+      const expanded=run(1.2,amSim);
+      ok(extra.ready&&Number.isFinite(extra.amVelo),'확장 후보의 즉시전력 구속 미설정');
+      ok(expanded===base,'메인 난수 호출 수가 달라짐 '+base+' → '+expanded);
+    }
+  }finally{ [amSeniors,amClubScale,sonMake,starTail,amDepSeniors,amClass,pressRank,twGenClass,nonSchoolDraft,FO_RNG]=saved; }
+});
+T('[12-10 QA 대표팀 합류 대기] 출전 가능 야수 8명이면 대체 선수 대신 몰수패 처리',()=>{ fresh();
+  const pool=domestic(G.user).filter(p=>healthy(p)&&!(p.injOut>0));
+  const B=pool.filter(p=>!p.isP).slice(0,9), P=pool.filter(p=>p.isP).slice(0,5);
+  ok(B.length===9&&P.length===5,'대표팀 테스트 명단 부족');
+  const late=B[8].id, N={ids:[...B,...P].map(p=>p.id),psLate:[late]}, T0={sq:{JP:[]},pen:{}};
+  ok(!ntRosterObjs(T0,'KR',N).some(p=>p.id===late),'합류 대기 선수가 경기 명단에 포함됨');
+  ok(!ntKrReady(N),'합류 대기 선수가 출전 가능 인원에 포함됨');
+  const g={h:'KR',a:'JP'};
+  ntPlayGame(T0,g,N,G.day);
+  ok(g.done&&g.ff==='h'&&g.hs===0&&g.as===9&&g.win==='a','야수 부족 시 0:9 몰수패 필요');
+  N.psLate=[];
+  ok(ntKrReady(N)&&ntRosterObjs(T0,'KR',N).some(p=>p.id===late),'합류한 야수의 출전 자격 미복구');
+  const opponents=[...B,...P].map((p,i)=>({i:'JP'+i,P:p.isP}));
+  T0.sq.JP=opponents.map(p=>p.i); N.psLate=['JP8'];
+  const world=G.ntw; G.ntw={n:{JP:{p:opponents}}};
+  try{
+    const g2={h:'KR',a:'JP'}; ntPlayGame(T0,g2,N,G.day);
+    ok(g2.done&&g2.ff==='a'&&g2.hs===9&&g2.as===0,'상대국에도 같은 합류 대기 기준 적용');
+  }finally{ G.ntw=world; }
+});
+T('[12-10 QA 트레이드 복원] 동일 구단 당일 별도 거래와 보관 경계일 거래를 복원',()=>{ fresh();
+  const [a,b]=G.teams.filter(t=>t.id!==G.user).map(t=>t.id);
+  const A=domestic(a), B=domestic(b), y=G.year;
+  G.startY=y; delete G.trArc; delete G.trArcM; G.trades=[];
+  G.lgTrades=Array.from({length:60},(_,i)=>({y,d:100-i,a,b,ag:[B[3].id],bg:[A[3].id]}));
+  const moves=(i,d,tr)=>[[A[i],a,b],[B[i],b,a]].map(([p,from,to])=>({y,d,t:'트레이드',from,to,pid:p.id,n:p.name,tr}));
+  G.moves=[...moves(3,41,104),...moves(2,41,103),...moves(1,40,102),...moves(0,40,101)];
+  G.plog={p:{}};
+  for(const m of G.moves)(G.plog.p['pl:'+m.pid]=G.plog.p['pl:'+m.pid]||[]).push({k:'move',why:m.t,y,d:m.d,f:m.from,t:m.to});
+  const rng=__rngState();
+  const restored=trArcMigrate();
+  ok(restored===3&&G.trArc.length===3,'잘린 거래 세 건 복원 필요: '+restored);
+  for(let i=0;i<3;i++){
+    const x=G.trArc.find(x=>x.tr===101+i);
+    ok(x&&x.d===(i<2?40:41)&&x.ag.length===1&&x.bg.length===1&&[...x.ag,...x.bg].includes(A[i].id)&&[...x.ag,...x.bg].includes(B[i].id),'거래별 선수 또는 날짜가 다름 '+i);
+  }
+  const snap=JSON.stringify(G.trArc);
+  ok(trArcMigrate()===0&&JSON.stringify(G.trArc)===snap&&__rngState()===rng,'복원이 중복되거나 난수를 사용함');
 });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
