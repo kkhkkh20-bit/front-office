@@ -28,11 +28,19 @@ function coachBaseStats(c){ if(!c)return ''; return `<div class="csl-s coach-bas
 /* 세부 능력 설명은 카드·인물 상세·훈련 화면에서 같은 말을 쓴다. */
 const COACH_AB_HELP={stf:'구위 집중 훈련을 지도합니다.',ctl:'제구 집중 훈련을 지도합니다.',mech:'투구 동작을 다듬어 제구 훈련을 돕습니다.',pitch:'구종 지도로 구위 훈련을 돕습니다.',con:'컨택 집중 훈련을 지도합니다.',pow:'장타 집중 훈련을 지도합니다.',eye:'선구 집중 훈련을 지도합니다.',bnt:'희생번트 성공에 작게 반영됩니다.',spd:'주루 성장과 도루·추가 진루 판단을 돕습니다.',def:'야수 수비 성장을 지도합니다.',ifd:'내야수의 수비 성장을 지도합니다.',ofd:'외야수의 수비 성장을 지도합니다.',cat:'포수 수비 성장과 볼 배합을 돕습니다.',sta:'체력 관리와 부상 예방을 돕습니다.',yng:'젊은 선수의 성장을 돕습니다.',vet:'30세 이상 선수의 성장을 돕고, 26~29세는 유망주 육성과 함께 반영됩니다.',teach:'연령에 관계없이 지도 내용을 전달해 집중 훈련을 돕습니다.',com:'선수와의 소통으로 지도·육성과 선수단 분위기를 돕습니다.',ana:'데이터를 활용해 보직 지도력을 보탭니다.',rehab:'부상 후 실전 복귀 때 후유증 회복과 부상 예방을 돕습니다.'};
 /* 목록은 핵심 네 개만, 전체 기본 능력은 분야별로 펼쳐 본다. */
-function coachAbBox(c){ if(!c)return ''; const a=cAb(c), D=CDOM[c.role]||[], S=cStrong(c), W=cWeak(c), core=[...new Set([...D,'yng'])].slice(0,4);
-  const groups=typeof CAB_GROUPS!=='undefined'?CAB_GROUPS:[['투구 지도',['stf','ctl','mech','pitch']],['타격·주루',['con','pow','eye','bnt','spd']],['수비',['def','ifd','ofd','cat']],['육성·관리',['sta','yng','vet','teach','com','ana','rehab']]];
+const COACH_MED_KEYS=['str','sta','rehab'];
+const coachMedRole=k=>['cn','fn','rh'].includes(k);
+const coachAbLabel=k=>k==='str'?'근력 강화':CAB[k];
+const coachUiAb=c=>({...cAb(c),str:cStr(c)});
+const coachAbValue=(k,v)=>COACH_MED_KEYS.includes(k)?v:dv(v);
+const coachAbChip=(k,v)=>COACH_MED_KEYS.includes(k)?`<b class="rc" style="--c:${rcol(v)}">${coachAbValue(k,v)}</b>`:rchip(v);
+const coachCoreKeys=k=>coachMedRole(k)?COACH_MED_KEYS:[...new Set([...(CDOM[k]||[]),'yng'])].slice(0,4);
+const coachAbGroups=()=>CAB_GROUPS.map(([label,keys])=>[label,keys.includes('sta')?['str',...keys]:keys]);
+function coachAbBox(c){ if(!c)return ''; const a=coachUiAb(c), D=CDOM[c.role]||[], S=cStrong(c), W=cWeak(c), core=coachCoreKeys(c.role);
+  const groups=coachAbGroups();
   const hint=k=>typeof COACH_AB_HELP!=='undefined'?COACH_AB_HELP[k]||'':'';
   return `<div class="cab-t"><span class="small muted">세부 기본 능력(100점)</span>${S.map(k=>`<span class="pill good" title="${esc(hint(k))}">${CAB[k]} 강점</span>`).join('')}${W.map(k=>`<span class="pill warn">${CAB[k]} 약함</span>`).join('')}</div>
-  <div class="staff-primary-grid coach-core">${core.map(k=>`<span class="${D.includes(k)?'dom':''}" title="${esc(hint(k))}"><i>${CAB[k]}</i>${rchip(a[k])}</span>`).join('')}</div><details class="cab cab-details"><summary class="small">세부 능력 ${Object.keys(CAB).length}개 · 분야별 보기</summary><div class="cab-groups">${groups.map(([label,keys],i)=>`<section class="cab-group" data-cab-group="${i}"><h4>${label}</h4>${keys.filter(k=>CAB[k]).map(k=>`<span class="cab-r${D.includes(k)?' dom':''}" data-cab="${k}" title="${esc(hint(k))}"><span>${D.includes(k)?'<em aria-hidden="true">●</em> ':''}${CAB[k]}</span>${rchip(a[k])}</span>`).join('')}</section>`).join('')}</div><p class="small muted cab-note">● 중점은 이 보직의 지도·육성 요약에 쓰는 능력입니다. 집중 항목의 지도 능력과 지도 전달·소통, 선수 연령에 맞는 육성 능력이 훈련을 돕습니다. 세부 숫자는 사단·궁합 보정 전 기본 능력입니다.</p></details>`; }
+  <div class="staff-primary-grid coach-core">${core.map(k=>`<span class="${D.includes(k)?'dom':''}" title="${esc(hint(k))}"><i>${coachAbLabel(k)}</i>${coachAbChip(k,a[k])}</span>`).join('')}</div><details class="cab cab-details"><summary class="small">세부 능력 ${Object.keys(CAB).length+1}개 · 분야별 보기</summary><div class="cab-groups">${groups.map(([label,keys],i)=>`<section class="cab-group" data-cab-group="${i}"><h4>${label}</h4>${keys.map(k=>`<span class="cab-r${D.includes(k)?' dom':''}" data-cab="${k}" title="${esc(hint(k))}"><span>${D.includes(k)?'<em aria-hidden="true">●</em> ':''}${coachAbLabel(k)}</span>${coachAbChip(k,a[k])}</span>`).join('')}</section>`).join('')}</div><p class="small muted cab-note">● 중점은 이 보직의 지도·육성 요약에 쓰는 능력입니다. 집중 항목의 지도 능력과 지도 전달·소통, 선수 연령에 맞는 육성 능력이 훈련을 돕습니다. 세부 숫자는 사단·궁합 보정 전 기본 능력입니다.</p></details>`; }
 /* 합류 전 코치(정규시즌 뒤 계약: 다음 시즌부터 일함)는 그때까지 자리를 빈자리로 계산한다. 화면에는 빈자리 값(58)을 그 코치 능력처럼
    노랗게 보이지 않고, 합류 후 일할 값(영입 화면에서 본 값과 같음)과 '합류 전 · 빈자리로 계산'이라는 말을 보인다(제보 dddddd: 코치 교체 뒤 능력치가 노랗게 바뀜) */
 const coachShowV=(c,tid,k)=>effC(c,tid,k,staffPending(c));
@@ -110,10 +118,10 @@ function coachMarket(){ const role=UI.crole||'all'; const C=coachesOf(G.user); c
   return modeBar+chips+cmkCmp(role,`<div class="st-list" data-pg="${'cmt'+role+srt}">${stHead()}${rows}</div>${TP.bar}`)+`<p class="small muted">줄을 누르면 능력 카드와 2년 계약이 열립니다 ${hiI((role==='all'?'보직을 고르면 지금 우리 코치 카드가 옆에 고정돼 후보와 바로 비교할 수 있습니다. ':'')+'지도·육성 옆 숫자는 지금 그 자리 코치와의 차이(우리 팀에서 일할 때 기준)입니다.')}</p>`+joinTip; }
 /* 스태프 한 줄(시장·우리 코치진 공용) */
 const stHead=()=>`<div class="st-r st-h"><span>코치</span><span>지도</span><span>육성</span><span>연봉</span><span>이 자리 핵심 능력</span></div>`;
-function stRow(o){ const c=o.c, a=cAb(c), cur=o.cur;
+function stRow(o){ const c=o.c, a=coachUiAb(c), cur=o.cur;
   const dl=k=>{ if(!cur||cur===c)return ''; const v=dv(effC(c,G.user,k,1))-dv(effC(cur,G.user,k,1)); return `<em class="${v>0?'good':v<0?'bad':'muted'}">${v>0?'+':''}${v}</em>`; };
-  const ca=cur&&cur!==c?cAb(cur):null; /* 핵심 능력도 지금 그 자리 코치와의 차이(카페 11-08: 화면을 오가며 비교하던 불편) */
-  const ab=[...new Set([...(CDOM[c.role]||[]),'yng'])].slice(0,4).map(k=>{ const v=ca&&a[k]!=null&&ca[k]!=null?dv(a[k])-dv(ca[k]):null; return `<span class="st-ab" data-cab="${k}" title="${esc(typeof COACH_AB_HELP!=='undefined'?COACH_AB_HELP[k]||'':'')}"><i>${CAB[k].replace(' 지도','').replace(' 관리','').replace('유망주 육성','유망주')}</i>${rchip(a[k])}${v?`<em class="${v>0?'good':'bad'}">${v>0?'+':''}${v}</em>`:''}</span>`; }).join('');
+  const ca=cur&&cur!==c?coachUiAb(cur):null; /* 핵심 능력도 지금 그 자리 코치와의 차이(카페 11-08: 화면을 오가며 비교하던 불편) */
+  const ab=coachCoreKeys(c.role).map(k=>{ const v=ca&&a[k]!=null&&ca[k]!=null?coachAbValue(k,a[k])-coachAbValue(k,ca[k]):null; return `<span class="st-ab" data-cab="${k}" title="${esc(typeof COACH_AB_HELP!=='undefined'?COACH_AB_HELP[k]||'':'')}"><i>${COACH_MED_KEYS.includes(k)?coachAbLabel(k):CAB[k].replace(' 지도','').replace(' 관리','').replace('유망주 육성','유망주')}</i>${coachAbChip(k,a[k])}${v?`<em class="${v>0?'good':'bad'}">${v>0?'+':''}${v}</em>`:''}</span>`; }).join('');
   return `<div class="st-r${o.open?' on':''}"${rowProxy()}><button class="st-n" data-rowgo data-a="${o.openA}" data-v="${o.key??c.id}" aria-expanded="${!!o.open}">${avImg(o.face)}<span><b>${esc(c.name)}${o.tag?' '+o.tag:''}</b><i>${o.sub}</i></span></button>
     <span class="st-v"><i>지도</i>${rchip(effC(c,G.user,'sk',!o.current||staffPending(c)))}${dl('sk')}</span><span class="st-v"><i>육성</i>${rchip(effC(c,G.user,'dv',!o.current||staffPending(c)))}${dl('dv')}</span><span class="st-sal">${money(c.sal)}${o.yrs!=null?`<i>${o.ct||`잔여 ${o.yrs}년`}</i>`:''}</span>
     <span class="st-act">${o.acts}</span><span class="st-abs">${ab}</span></div>${o.open?`<div class="st-x">${o.detail()}</div>`:''}`; }
