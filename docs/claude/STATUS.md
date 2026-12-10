@@ -1,8 +1,12 @@
-﻿# Status
+# Status
 
 Updated 2026-12-09.
 
 User patch files: see `PATCH-1208.md` and `PATCH-FILE-GUIDE.md` on branch `cx-patch-1208`.
+
+## Medical dept (12-09)
+
+- `medical-staff-1209` on `injury-1209`, draft PR to `injury-1209`; ships with it. Code `24m_med_staff.js`/`34e_med_staff.js`.
 
 ## Cafe requests
 

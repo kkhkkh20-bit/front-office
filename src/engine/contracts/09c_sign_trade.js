@@ -49,7 +49,7 @@ function sntAfter(p,from,best,rec){ const to=best.tid, ret=best.snt.ret||0, U=ME
   tradeCashPay(to,from,ret); p.trDay=G.day; /* normal post-trade lock (recentTr) */ let snap=null; try{ snap=tradeSnap([p.id]); }catch(e){}
   if(to===U||from===U){ const other=to===U?from:to; let grade=null; try{ grade=to===U?tradeGrade(other,[],[p.id],ret,null):tradeGrade(other,[p.id],[],-ret,null); }catch(e){}
     (G.trades=G.trades||[]).push({y:G.year,d:G.day,with:other,gw:(team(other).gm||{}).id,give:to===U?[]:[p.name],get:to===U?[p.name]:[],diff:0,revealed:false,gi:to===U?[p.id]:[],go:to===U?[]:[p.id],snap,grade,me:U,...(ret?{cash:to===U?ret:-ret}:{}),snt:1}); }
-  else { (G.lgTrades=G.lgTrades||[]).unshift({y:G.year,d:G.day,a:to,b:from,ga:(team(to).gm||{}).id,gb:(team(from).gm||{}).id,ag:[p.id],bg:[],an:[p.name],bn:ret?['현금 '+money(ret)]:[],snap,...(ret?{cash:ret}:{}),snt:1}); if(G.lgTrades.length>60)G.lgTrades.length=60; }
+  else { (G.lgTrades=G.lgTrades||[]).unshift({y:G.year,d:G.day,a:to,b:from,ga:(team(to).gm||{}).id,gb:(team(from).gm||{}).id,ag:[p.id],bg:[],an:[p.name],bn:ret?['현금 '+money(ret)]:[],snap,...(ret?{cash:ret}:{}),snt:1}); lgTrCap(); }
   if(G.fa)G.fa.sntN=(G.fa.sntN||0)+1; }
 function sntTxt(p,rec){ const U=ME(), f=rec.snt.from, to=rec.to, c=money(rec.snt.ret), tx=`${rec.years}년 연 ${money(rec.annual)}`;
   if(to===U)return `사인 앤 트레이드: ${tname(f)}이(가) FA ${p.name}(${rec.grade}등급)과 ${tx}에 계약한 뒤 우리 구단으로 보냈습니다. 현금 ${c}을(를) 건넸고 FA 보상(보상선수·보상금)은 없습니다.`;

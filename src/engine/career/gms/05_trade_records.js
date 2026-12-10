@@ -15,12 +15,15 @@ function trEndY(tr,y,d){ let e=y; if(d!=null){ const o=dobj(d); if(o.y===y&&o.m<
 function trStintMove(p,from,to){ if(!p||from===to)return; for(const tr of G.trades||[]){ if(!tr.gi||(tr.end&&tr.end[p.id]!=null))continue; const c=trClub(tr,p.id); if(c==null||!trLeft(from??null,to??null,c))continue; if(tr.y>G.year||(tr.y===G.year&&tr.d!=null&&tr.d>G.day))continue; (tr.end=tr.end||{})[p.id]=trEndY(tr,G.year,G.day); } }
 /* 예전 저장 수리: 인물 이력부(G.plog)·이동 기록(G.moves)에서 거래 뒤 첫 이탈을 찾고, 없으면 시즌 기록 줄의 소속으로 찾는다. 찾은 것만 적어 두 번 불러도 같다(난수 없음) */
 function trStintFix(){ let n=0; for(const tr of G.trades||[]){ if(!tr.gi)continue; for(const id of [...tr.gi,...(tr.go||[])]){ if(tr.end&&tr.end[id]!=null)continue; const c=trClub(tr,id); if(c==null)continue;
-    const aft=e=>e.y>tr.y||(e.y===tr.y&&tr.d!=null&&e.d!=null&&e.d>=tr.d);
-    const M=[...((G.plog&&G.plog.p&&G.plog.p['pl:'+id])||[]).filter(e=>e.k==='move').map(e=>({y:e.y,d:e.d,f:e.f??null,t:e.t??null})),...(G.moves||[]).filter(m=>m.pid===id).map(m=>({y:m.y,d:m.d,f:m.from??null,t:m.to??null}))].filter(aft).sort((a,b)=>a.y-b.y||(a.d??0)-(b.d??0));
-    const mv=M.find(e=>trLeft(e.f,e.t,c)); let e=mv?trEndY(tr,mv.y,mv.d):null;
-    if(e==null){ const p=G.players[id], a=G.arch&&G.arch[id]; const rows=p?(p.hist||[]).filter(h=>!h.y2&&h.t!=null):a?(a.rows||[]).filter(r=>r.t!=null):[]; const Y=[...new Set(rows.map(h=>h.y).filter(y=>y>=tr.y))].sort((a,b)=>a-b);
-      for(const y of Y){ const R=rows.filter(h=>h.y===y); if(y===tr.y){ const i=R.findIndex(h=>h.t===c); if(i>=0&&R.slice(i+1).some(h=>h.t!==c)){ e=y; break; } continue; } if(R.some(h=>h.t!==c)){ e=R[0].t===c?y:Math.max(tr.y,y-1); break; } } }
-    if(e!=null){ (tr.end=tr.end||{})[id]=e; n++; } } } return n; }
+    const e=trStintEnd(tr.y,tr.d,id,c); if(e!=null){ (tr.end=tr.end||{})[id]=e; n++; } } } return n; }
+/* Last season that counts for player id received by club c in a trade on (y,d): first move away found in G.plog/G.moves, else from his season lines; null while still there.
+   mv: optional moves of this player [{y,d,f,t}] (the trade history page passes an index built once). Shared by trStintFix and the history page (09b_trade_archive) */
+function trStintEnd(y,d,id,c,mv){ const tr={y}; const aft=e=>e.y>y||(e.y===y&&d!=null&&e.d!=null&&e.d>=d);
+    const M=(mv||[...((G.plog&&G.plog.p&&G.plog.p['pl:'+id])||[]).filter(e=>e.k==='move').map(e=>({y:e.y,d:e.d,f:e.f??null,t:e.t??null})),...(G.moves||[]).filter(m=>m.pid===id).map(m=>({y:m.y,d:m.d,f:m.from??null,t:m.to??null}))]).filter(aft).sort((a,b)=>a.y-b.y||(a.d??0)-(b.d??0));
+    const mv1=M.find(e=>trLeft(e.f,e.t,c)); let e=mv1?trEndY(tr,mv1.y,mv1.d):null;
+    if(e==null){ const p=G.players[id], a=G.arch&&G.arch[id]; const rows=p?(p.hist||[]).filter(h=>!h.y2&&h.t!=null):a?(a.rows||[]).filter(r=>r.t!=null):[]; const Y=[...new Set(rows.map(h=>h.y).filter(yy=>yy>=y))].sort((a,b)=>a-b);
+      for(const yy of Y){ const R=rows.filter(h=>h.y===yy); if(yy===y){ const i=R.findIndex(h=>h.t===c); if(i>=0&&R.slice(i+1).some(h=>h.t!==c)){ e=yy; break; } continue; } if(R.some(h=>h.t!==c)){ e=R[0].t===c?yy:Math.max(y,yy-1); break; } } }
+    return e; }
 /* 지명권 원구단은 당시 명시된 메타만 쓴다. 옛 저장에 원구단이 없으면 추정 연결하지 않는다. */
 function pkDrafted(y,k){ const [rd,o,ky]=k.split(':').map(Number); if(Number.isFinite(ky))y=ky; /* 그다음 드래프트 지명권은 열쇠에 연도가 있다 */ const picks=G.draft&&G.draft.y===y?G.draft.picks||[]:[], rows=(G.dlog||{})[y]||[];
   const ids=new Map(); for(const p of Object.values(G.players).concat(Object.values(G.arch||{})))if(p&&p.draft&&p.draft.y===y)ids.set(p.id,{id:p.id,rd:p.draft.rd,from:p.draft.from,tid:p.draft.tid,meta:true});

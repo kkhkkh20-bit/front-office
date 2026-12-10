@@ -50,7 +50,7 @@ function staffTalkBulkView(targets,topic,expectedTid=G.user){const seen=new Set(
 function staffTalkBulk(targets,topic,expectedTid=G.user){const rows=staffTalkBulkView(targets,topic,expectedTid).rows;for(const row of rows){if(!row.ok)continue;const why=staffTalkCheck(row.kind,row.id,topic,row.tid);if(why){row.ok=false;row.reason=row.msg=why;continue;}try{row.msg=staffTalk(row.kind,row.id,topic);}catch(e){row.ok=false;row.reason=row.msg='이 직원의 면담을 처리하지 못했습니다. 다른 대상은 계속 처리했습니다.';}}return bulkTalkRecord(bulkTalkResult('staff',topic,expectedTid,rows));}
 
 /* 분야별 지도: 1·2군 출전 비중과 담당 코치의 실제 세부 능력으로 계산한다. */
-function coachToolV(p,k){
+function coachToolV0(p,k){ /* 12-09: coachToolV (24m_med_staff) adds the S&C strength share */
   if(p.team==null||!G.coach)return 55;const tid=p.team,C=coachesOf(tid),a=seasonTotal(p,G.year,'1군'),f=seasonTotal(p,G.year,'퓨처스'),n=p.isP?'outs':'pa';
   const share=SPRC_GROW_CTX?.id===p.id?(SPRC_GROW_CTX.group==='first'?1:0):(a?.[n]||0)+(f?.[n]||0)>0?oneShare(p):trnFirst(p)?1:0;
   const v=(role,tool)=>{const c=C[role];if(!coachActiveNow(c))return 45;const M=staffProfile(c,'coach').mental;return trnCoachV(c,tid,tool,p)+(p.age<=25?(M.pat-50)*.025:0);};
