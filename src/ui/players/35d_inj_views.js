@@ -2,7 +2,7 @@
    One visual language: body map (35c), red diagnosis, range of absence, treatment chip. Engine text helpers live in 45c_inj_treat.js. */
 function injDateS(d){ if(d==null)return '-'; const o=dobj(d); return `${o.y===G.year?'':o.y+'.'}${o.m}.${o.d}`; }
 /* mini front/back map with one part lit (table rows) */
-function ibmMini(p,h){ const pt=injPartOf(h,p), S={[pt]:{cur:true,tip:pt+(injPartInferred(h)?' (추정)':'')}}; return `<span class="bmap-mini" title="${esc(pt)}">${ibmSvg(S)}</span>`; }
+function ibmMini(p,h){ const pt=injPartOf(h,p), S={[pt]:{cur:true,tip:pt+(injPartInferred(h)?' (추정)':'')}}; return `<span class="bmap-mini" title="${esc(pt)}">${ibmSvg(S,true)}</span>`; }
 function injStatRow(p){ const h=seasonTotal(p,G.year,'1군'); const c=(l,v)=>`<div class="imx-st"><span>${l}</span><b>${v}</b></div>`;
   if(!h)return `<div class="imx-sts"><span class="small muted">올해 1군 기록 없음</span></div>`;
   if(p.isP){ const r=pRate(h); return `<div class="imx-sts">${c('평균자책',h.outs?r.era.toFixed(2):'-')}${c('이닝',ipStr(h.outs||0))}${c('탈삼진',h.so||0)}${c('WHIP',h.outs?r.whip.toFixed(2):'-')}</div>`; }
