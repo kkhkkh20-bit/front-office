@@ -36,6 +36,8 @@ Object.assign(A,{
   owGo(){ const S=UI.ow; if(!S||!S.k)return; const r=ownerAskWhy(S.k,S.amt,S.pid); S.res={ok:r.ok,said:r.said,msg:r.msg}; note('구단주',r.msg); save(); render(); }, /* 사유를 고르는 구단주 자금 요청 */
   ownAsk(v){ const [k,x]=v.split(':'); let r; if(k==='gen')r=ownerAsk(+x,null); else if(k==='fa'){ const p=G.players[+x]; r=ownerAsk(p.ask.annual,{k:'fa',pid:+x}); } else { const p=G.players[+x]; r=ownerAsk(round5(Math.max(500,p.sal*.6)),{k:'frep',pid:+x}); } UI.ownMsg=r; note('구단주',r); save(); render(); },
   featF(v){ UI.ftf=v; render(); },
+  atM(v){ UI.atv=Object.assign(UI.atv||{},{m:v,n:20}); render(); }, atP(v){ UI.atv=Object.assign(UI.atv||{},{p:v,k:'war',n:20}); render(); }, atK(v){ UI.atv=Object.assign(UI.atv||{},{k:v,n:20}); render(); }, atF(v){ UI.atv=Object.assign(UI.atv||{},{f:v,n:20}); render(); }, atT(v){ UI.atv=Object.assign(UI.atv||{},{t:v,n:20}); render(); }, atMore(){ UI.atv=Object.assign(UI.atv||{},{n:50}); render(); }, /* 통산·단일 시즌 기록 순위(27_history allTimeView) */
+  retF(v){ UI.retv=Object.assign(UI.retv||{},{f:v,n:100}); render(); }, retT(v){ UI.retv=Object.assign(UI.retv||{},{t:v,n:100}); render(); }, retP(v){ UI.retv=Object.assign(UI.retv||{},{p:v,n:100}); render(); }, retS(v){ UI.retv=Object.assign(UI.retv||{},{s:v,n:100}); render(); }, retMore(){ UI.retv=Object.assign(UI.retv||{},{n:((UI.retv||{}).n||100)+100}); render(); }, /* 은퇴 선수 탭(27_history retiredView) */
   abf(v){ UI.abf=v; render(); },
   fwatch(v){ UI.fmsg2=null; const r=fwatchToggle(+v); UI.fwMsg=r; save(); render(); if(r&&typeof toast==='function')toast(r,watchFullAct(r)); }, /* 후보 줄 '관찰' 단추(카페 11-17)도 결과를 바로 알린다 */
   featY(v){ UI.fy=v==='all'?'all':+v; render(); },

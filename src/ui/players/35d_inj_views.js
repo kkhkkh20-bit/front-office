@@ -2,7 +2,7 @@
    One visual language: body map (35c), red diagnosis, range of absence, treatment chip. Engine text helpers live in 45c_inj_treat.js. */
 function injDateS(d){ if(d==null)return '-'; const o=dobj(d); return `${o.y===G.year?'':o.y+'.'}${o.m}.${o.d}`; }
 /* mini front/back map with one part lit (table rows) */
-function ibmMini(p,h){ const pt=injPartOf(h,p), S={[pt]:{cur:true,tip:pt+(injPartInferred(h)?' (추정)':'')}}; return `<span class="bmap-mini" title="${esc(pt)}">${ibmSvg(S)}</span>`; }
+function ibmMini(p,h){ const pt=injPartOf(h,p), S={[pt]:{cur:true,tip:pt+(injPartInferred(h)?' (추정)':'')}}; return `<span class="bmap-mini" title="${esc(pt)}">${ibmSvg(S,true)}</span>`; }
 function injStatRow(p){ const h=seasonTotal(p,G.year,'1군'); const c=(l,v)=>`<div class="imx-st"><span>${l}</span><b>${v}</b></div>`;
   if(!h)return `<div class="imx-sts"><span class="small muted">올해 1군 기록 없음</span></div>`;
   if(p.isP){ const r=pRate(h); return `<div class="imx-sts">${c('평균자책',h.outs?r.era.toFixed(2):'-')}${c('이닝',ipStr(h.outs||0))}${c('탈삼진',h.so||0)}${c('WHIP',h.outs?r.whip.toFixed(2):'-')}</div>`; }
@@ -50,3 +50,7 @@ function injuryTabFM(p){ const own=p.team===G.user&&!G.unemp, act=p.injOut>0?inj
   const date=h=>h.d==null?`${h.y}년`:injDateS(h.d);
   const hist=`<section class="card ith"><h3>부상 이력 <em>${S.n}건</em></h3><div class="ith-l">${S.n?[...S.R].reverse().map(r=>`<div class="ith-r${r.act||(pain&&r.h===pain)?' on':''}"><span class="small muted">${date(r.h)}</span><span>${esc(r.name)}${injPartInferred(r.h)?' <span class="small muted">(부위 추정)</span>':''}${r.surg?' <span class="pill warn">수술</span>':''}</span><span class="small">${r.act?`재활 중 ${r.out}일째`:r.out+'일'}</span></div>`).join(''):'<p class="small muted">기록된 부상이 없습니다.</p>'}</div></section>`;
   return `<div class="itab">${banner}${tiles}<div class="itab-m">${left}${hist}</div></div>`; }
+/* 12-10 glass body (45b injGlass): list tag and scout note, shown wherever a GM evaluates a player (profile, scout report, FA, trade, foreign, draft) */
+function glassPill(p,g){ try{ g=g||injGlass(p); }catch(e){ return ''; } if(!g.lv)return ''; return `<span class="pill ${g.lv>=2?'bad':'warn'} glass-p" title="${esc(injGlassTxt(p,g))}">${INJ_GLASS_L[g.lv]}</span>`; }
+function glassNote(p,g){ try{ g=g||injGlass(p); }catch(e){ return ''; } if(!g.lv)return ''; return `<div class="note ${g.lv>=2?'bad':'warn'} glass-n"><b>${INJ_GLASS_L[g.lv]}</b> ${esc(injGlassTxt(p,g))}</div>`; }
+const glassCls=x=>x&&x.glass?(x.glass>=2?' glass-b':' glass-w'):'';

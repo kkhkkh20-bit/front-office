@@ -79,7 +79,9 @@ function invFM(){ facInit(); try{ aiFacAll(); }catch(e){} const tid=G.user, t=te
   const rank=(v,all)=>all.filter(x=>x>v).length+1;
   const fAll=k=>tids.map(i=>{ const s=facSt(i); return s&&s.it?s.it[k]||0:0; }), sAll=k=>tids.map(i=>stadOf(i).lv[k]||0);
   const sel=UI.invSel||('fac:'+FACK[0]);
-  const tile=(key,name,lv,mx,grade,rk,bld,nx)=>`<button class="fvx-t${sel===key?' on':''}${bld?' bld':''}" data-a="invSel" data-v="${key}" title="${esc(name)}"><span class="fvx-n">${esc(name)}</span><b class="fvx-lv">${lv}<i>/${mx}</i></b>${star(lv,mx)}<span class="fvx-g">${esc(grade)}</span><em>${bld?esc(bld):`리그 ${rk}위${lv>=mx?' · 최고 단계':nx?' · 다음 '+nx:''}`}</em></button>`;
+  /* UI audit 12-10 item 10: PC tiles use short names (full name in the tooltip and the detail card) */
+  const FVX_SHORT={'웨이트·컨디셔닝':'웨이트장','재활·회복 센터':'재활센터','선수 숙소·식당':'숙소·식당','데이터 분석 장비':'분석 장비','라커룸·클럽하우스':'클럽하우스','스카우트 본부':'스카우트 본부'};
+  const tile=(key,name,lv,mx,grade,rk,bld,nx)=>`<button class="fvx-t${sel===key?' on':''}${bld?' bld':''}" data-a="invSel" data-v="${key}" title="${esc(name)}"><span class="fvx-n">${esc(FVX_SHORT[name]||name)}</span><b class="fvx-lv">${lv}<i>/${mx}</i></b>${star(lv,mx)}<span class="fvx-g">${esc(grade)}</span><em>${bld?esc(bld):`리그 ${rk}위${lv>=mx?' · 최고 단계':nx?' · 다음 '+nx:''}`}</em></button>`;
   const trT=FACKA.map(k=>{ const lv=F.it[k]||0, b=F.bld[k], mx=facMax(k); return tile('fac:'+k,FACI[k].l,lv,mx,FACI[k].lv[lv],rank(lv,fAll(k)),b?`${FACI[k].lv[b.lv]} 공사 · ${dmdA(b.done)} 완공`:'',lv<mx?money(FACI[k].c[lv+1]):''); }).join('');
   const lgLv=tids.map(facLv), rkAll=rank(F.lv,lgLv);
   const tr=`<section class="card fvx-box"><h3>훈련·육성 시설 <em>종합 ${F.lv}단계 · 리그 ${rkAll}위</em><span class="fvx-k">연 유지비 <b>${money(facUpkeep())}</b> · ${esc(capexTxt())} · 공사 <b>${nb}/2</b></span></h3><div class="fvx-tiles fvx-tiles9">${trT}</div></section>`;

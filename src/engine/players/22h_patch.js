@@ -1,6 +1,6 @@
 /* Store explicit edits only, with the identity recorded before the first edit. */
 const PATCH_VERSION=1, PATCH_IMAGE_MAX=64000, PATCH_IMAGES_MAX=2000000;
-const PATCH_PLAYER_FIELDS=['age','th','bt','pos','subs','r','pot','mor','injClear','sal','yrs','multi','copt','poutOff','svc','rsy','fEnd','twr','twpot'];
+const PATCH_PLAYER_FIELDS=['age','th','bt','pos','subs','r','pot','mor','injClear','inj','sal','yrs','multi','copt','poutOff','svc','rsy','fEnd','twr','twpot'];
 const PATCH_RATINGS=['r','pot','twr','twpot'];
 const PATCH_STAFF={
   mgr:{age:'나이',tac:'전술',youth:'육성',disc:'규율',small:'작전',pen:'불펜 운용',ego:'고집',fame:'스타성',rest:'휴식',arm:'투수 혹사',dfn:'수비',eye:'선수 평가'},
@@ -31,6 +31,7 @@ function patchEditorPlayer(key,p,P){
     else if(k==='copt')v[k]=p.cOpt&&!p.cOpt.used?p.cOpt.y:0;
     else if(k==='fEnd')v[k]=edrFEnd(p);
     else if(k==='injClear'||k==='poutOff')v[k]=true;
+    else if(k==='inj')v[k]=edrInjV(p);
     else v[k]=p[k]??0;
   }
   if(Object.keys(v).length)patchRecord('players',key,v);
