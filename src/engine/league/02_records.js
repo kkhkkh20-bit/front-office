@@ -85,28 +85,116 @@ function pRate(h){ const ip=h.outs/3; return {ip,era:h.outs?h.er*27/h.outs:0,whi
 const ipStr=outs=>Math.floor(outs/3)+(outs%3?'.'+outs%3:'');
 const POS_ADJ={C:10,SS:8,'2B':5,CF:4,'3B':2,LF:-6,RF:-6,'1B':-10,DH:-15}; /* 자리 희소성(600타석당 득점): 포수·유격·2루가 귀하고 1루·지명은 누구나 간다 */
 function lgOf(y){ return (G.lg&&G.lg[y])||{ops:.72,era:4.5}; }
-/* WAR: 끝난 시즌의 타자 WAR은 처음 계산한 값으로 고정한다(수비 능력치가 나중에 바뀌어도 과거 기록은 그대로).
-   창단 전 시즌은 공개 기록용 수비 추정치(fdWar)를 쓴다. 화면마다 같은 시즌 WAR이 달라 보이던 문제를 막는다 */
+/* The opening world keeps its original internal valuation until generation completes. */
 function warKey(h){ return h.y+':'+(h.lvl||'')+':'+(h.t??'')+':'+(h.pa||0); }
 /* 포지션별 타석(pp)에서 가장 많이 뛴 자리 */
 function ppTop(pp){ let k=null,v=-1; for(const x in pp||{})if(pp[x]>v){ v=pp[x]; k=x; } return k; }
 function ppMerge(a,b){ if(!a&&!b)return undefined; const o=Object.assign({},a||{}); for(const k in b||{})o[k]=(o[k]||0)+b[k]; return o; }
-function warOf(h,p){ if(!h||!p)return 0; if(p.arch&&h.war!=null)return h.war; /* 보관 선수는 보관할 때 저장한 WAR(기본 능력으로 다시 계산하지 않는다, 검수 11-07) */ if(h.y2&&h.agg&&h.agg.war!=null)return h.agg.war; /* 여러 해 합산한 2군 줄은 합칠 때 더해 둔 연도별 WAR(검수 11-17 #209) */ if(h.parts)return sum(h.parts.map(x=>warOf(x,p))); if(p.isP||!h.pa||h.y==null||h.y2)return warRaw(h,p);
+function worldWarOf(h,p){ if(!h||!p)return 0; if(p.arch&&h.war!=null)return h.war; /* 보관 선수는 보관할 때 저장한 WAR(기본 능력으로 다시 계산하지 않는다, 검수 11-07) */ if(h.y2&&h.agg&&h.agg.war!=null)return h.agg.war; /* 여러 해 합산한 2군 줄은 합칠 때 더해 둔 연도별 WAR(검수 11-17 #209) */ if(h.parts)return sum(h.parts.map(x=>warOf(x,p))); if(p.isP||!h.pa||h.y==null||h.y2)return warRaw(h,p);
   const pre=h.y<(G.startY??-1); if(!pre&&h.y>=G.year&&G.warFz!==h.y)return warRaw(h,p); /* 정규시즌이 끝나 고정한 해는 고정값(마무리캠프로 바뀌지 않게, 검수 11-08) */
   p.pw=p.pw||{}; const k=warKey(h); if(p.pw[k]==null){ const old=pre?p.pw[h.y+':'+(h.lvl||'')]:null; /* 이전 저장 형식 */ p.pw[k]=old!=null?old:Math.round((pre?fdWar(p,h):warRaw(h,p))*100)/100; } return p.pw[k]; }
-function warFreeze(y){ G.warFz=y; for(const p of Object.values(G.players)){ if(p.isP||!p.hist)continue; const L=p.hist.filter(h=>h.y===y&&!h.y2&&h.pa); if(!L.length)continue; p.pw=p.pw||{};
+function warFreeze(y){ if(!WORLD_BUILD){ if(!G.lg?.[y]?.war)updateLg(y); G.warFz=y; return; } G.warFz=y; for(const p of Object.values(G.players)){ if(p.isP||!p.hist)continue; const L=p.hist.filter(h=>h.y===y&&!h.y2&&h.pa); if(!L.length)continue; p.pw=p.pw||{};
   const lv=[...new Set(L.map(h=>h.lvl))]; for(const h of L.concat(lv.map(l=>seasonTotal(p,y,l)).filter(Boolean))){ const k=warKey(h); if(p.pw[k]==null)p.pw[k]=Math.round(warRaw(h,p)*100)/100; } } }
-function warBat(h,lg){ return h.pa?(bRate(h).ops/lg.ops-1)*h.pa*.016:0; } /* 타자 WAR 중 리그 평균에 따라 바뀌는 몫 */
+function worldWarBat(h,lg){ return h.pa?(bRate(h).ops/lg.ops-1)*h.pa*.016:0; } /* 타자 WAR 중 리그 평균에 따라 바뀌는 몫 */
 /* 보관 선수 올해 WAR: 리그 평균이 바뀔 때 현역과 같은 기준으로 다시 계산(투수는 기록만으로, 타자는 보관 때 남긴 수비·자리 몫 wn에 타격 몫을 더해, 검수 11-09zf) */
-function archWarSync(y){ const A=G.arch||{}, lg=lgOf(y); for(const id in A){ const a=A[id], R=(a.rows||[]).filter(r=>r.y===y); if(!R.length)continue; const q=a.isP?archP(a):null; for(const r of R){ if(q)r.war=warRaw(Object.assign(archFull(r),{lvl:'1군'}),q); else if(r.wn!=null)r.war=r.wn+warBat(archFull(r),lg); } } }
-function warRaw(h,p){
+function archWarSync(y){ const A=G.arch||{}, lg=lgOf(y); for(const id in A){ const a=A[id], R=(a.rows||[]).filter(r=>r.y===y); if(!R.length)continue; const q=a.isP?archP(a):null; for(const r of R){ if(!WORLD_BUILD)r.war=warRaw(Object.assign(archFull(r),{lvl:'1군'}),a); else if(q)r.war=warRaw(Object.assign(archFull(r),{lvl:'1군'}),q); else if(r.wn!=null)r.war=r.wn+worldWarBat(archFull(r),lg); } } }
+function worldWarRaw(h,p){
   if(!h)return 0; const lg=lgOf(h.y);
   if(p.isP){ const ip=(h.outs||0)/3; const svS=(h.y!=null&&!h.y2&&p.hist)?p.hist.reduce((s,r)=>r.y===h.y&&!r.y2&&r.lvl===h.lvl?s+(r.sv||0):s,0):0; const lev=Math.max(h.sv||0,svS)>5?1.3:1; /* 마무리 보정은 그 선수의 시즌 전체 세이브로 정하고 구단별 기록에도 같은 배수를 쓴다(구단별 합 = 시즌 전체) */ return ((lg.era+.9)*ip/9-(h.er||0))/10*lev; } /* 아웃 없이 낸 자책도 깎는다(검수 11-09zf) */
   if(!h.pa)return 0; const pos=h.pos||p.pos;
-  const bat=warBat(h,lg)*10, rep=20*h.pa/600; const dOf=k=>k==='DH'||!DWR[k]?0:(defAt(p,k)-DAVG[k])*DWR[k];
+  const bat=worldWarBat(h,lg)*10, rep=20*h.pa/600; const dOf=k=>k==='DH'||!DWR[k]?0:(defAt(p,k)-DAVG[k])*DWR[k];
   let adj=(POS_ADJ[pos]||0)*h.pa/600, def=dOf(pos)*h.pa/600; { const pp=h.pp, tot=pp?Object.values(pp).reduce((s,v)=>s+v,0):0; if(tot>0){ adj=0; def=0; for(const k in pp){ const w=pp[k]/tot*h.pa/600; adj+=(POS_ADJ[k]||0)*w; def+=dOf(k)*w; } } } /* 여러 자리를 뛰었으면 자리별 타석 비율로(마지막 출전 자리 하나로 시즌 전체를 보지 않는다) */ /* 그 자리 수비가 실제로 막은 실점(유격이 1루의 약 3배) */
   return (bat+rep+adj+def)/10;
 }
+
+/* Rates use only the corresponding league and season. */
+const WAR_POS=['C','1B','2B','3B','SS','LF','CF','RF','DH'];
+function warPositions(h){
+  const entries=Object.entries(h.pp||{}).filter(([pos,n])=>WAR_POS.includes(pos)&&n>0);
+  if(!entries.length)return WAR_POS.includes(h.pos)?[[h.pos,1]]:[];
+  const total=sum(entries.map(([,n])=>n));
+  return entries.map(([pos,n])=>[pos,n/total]);
+}
+const fipEvents=h=>13*(h.hr||0)+3*((h.bb||0)+(h.hbp||0))-2*(h.so||0);
+function warBatRuns(h,L){ const w=wobaOf(h); return w==null?0:(w-L.woba)/L.scale*(h.pa||0); }
+function warBatAbove(h,L){
+  const sb=h.sb||0, cs=h.cs||0;
+  const running=sb*L.sbValue-cs*L.csCost-(sb+cs)*L.stealMean;
+  const position=sum(warPositions(h).map(([pos,w])=>w*(L.pos[pos]||0)));
+  return warBatRuns(h,L)+running+(dzSeason(h)?.runs||0)+(h.pa||0)*position;
+}
+let _warLeague={};
+function warLeague(y,lvl){
+  lvl=lvl||'1군';
+  const saved=G.lg?.[y]?.war;
+  if(lvl==='1군'&&saved?.v===2&&(y<G.year||G.warFz===y))return saved;
+  const stamp=y<G.year?G.year:[G.year,G.day,G.games?.length,G.mvN,G.warFz].join(':');
+  if(_warLeague.g!==G)_warLeague={g:G,m:new Map()};
+  const key=y+':'+lvl;
+  const cached=_warLeague.m.get(key);
+  if(cached?.stamp===stamp)return cached.L;
+  const rows=lvl==='1군'?y1Rows(y):Object.values(G.players).flatMap(p=>(p.hist||[])
+    .filter(h=>h.y===y&&h.lvl===lvl&&!h.y2).map(h=>({h,isP:p.isP})));
+  const bats=rows.filter(x=>!x.isP&&!x.h.pre).map(x=>x.h);
+  const arms=rows.filter(x=>x.isP&&!x.h.pre).map(x=>x.h);
+  const total=(L,k)=>sum(L.map(h=>h[k]||0));
+  const outs=total(arms,'outs'), starts=total(arms,'gs');
+  const runs=total(bats,'r'), sb=total(bats,'sb'), cs=total(bats,'cs');
+  const bases=total(bats,'h')+total(bats,'d')+2*total(bats,'tr')+3*total(bats,'hr')+total(bats,'bb')+total(bats,'hbp')+sb;
+  const rpg=starts?runs/starts:0; // Each start represents one team's game.
+  const F=outs?sum(arms.map(fipEvents))*3/outs:null;
+  // Convert runs to wins using the local slope of the league's run-based win model.
+  const {woba,scale}=lgBat(y,lvl,bats);
+  const L={v:2,woba,scale,rpg,rpw:rpg*4/1.83,fipC:F==null?null:total(arms,'er')*27/outs-F,
+    fipRaw:F,sbValue:bases?runs/bases:0,csCost:0,stealMean:0,pos:{}};
+  L.csCost=L.sbValue+(outs?runs/outs:0);
+  L.stealMean=sb+cs?(sb*L.sbValue-cs*L.csCost)/(sb+cs):0;
+  const spots={};
+  for(const h of bats){
+    const bat=warBatRuns(h,L);
+    for(const [pos,w] of warPositions(h)){
+      const spot=spots[pos]||(spots[pos]={pa:0,bat:0});
+      spot.pa+=(h.pa||0)*w;
+      spot.bat+=bat*w;
+    }
+  }
+  const tracked=Object.values(spots);
+  const posPA=sum(tracked.map(x=>x.pa));
+  const posMean=posPA?sum(tracked.map(x=>x.bat))/posPA:0;
+  for(const [pos,x] of Object.entries(spots))if(x.pa)L.pos[pos]=posMean-x.bat/x.pa;
+  _warLeague.m.set(key,{stamp,L});
+  return L;
+}
+function fipOf(h){
+  if(!h||!h.outs||h.y==null||h.pre)return null;
+  const c=warLeague(h.y,h.lvl).fipC;
+  return c==null?null:3*fipEvents(h)/h.outs+c;
+}
+function warOf(h,p){
+  if(WORLD_BUILD)return worldWarOf(h,p);
+  if(!h||!p)return 0;
+  if(h.y2&&h.agg)return h.agg.war||0;
+  if(h.parts)return sum(h.parts.map(x=>warOf(x,p)));
+  return warRaw(h,p);
+}
+function warRaw(h,p){
+  if(WORLD_BUILD)return worldWarRaw(h,p);
+  if(!h||h.y==null||h.y2||h.pre)return 0;
+  const L=warLeague(h.y,h.lvl);
+  if(!L.rpw)return 0;
+  if(p.isP){
+    if(L.fipRaw==null)return 0;
+    const games=(h.outs||0)/27;
+    // FanGraphs replacement wins per nine innings, weighted by starting share.
+    const replacement=.03+.09*(h.g?(h.gs||0)/h.g:0);
+    // FIP is already on the ERA scale. Its event numerator divided by nine is runs.
+    const runsAboveAverage=L.fipRaw*games-fipEvents(h)/9;
+    return runsAboveAverage/L.rpw+replacement*games;
+  }
+  // Preserve the legacy replacement credit: two wins per 600 PA.
+  return warBatAbove(h,L)/L.rpw+2*(h.pa||0)/600;
+}
+
 /* ===== wRC+ (조정 득점 창출력) =====
    wOBA(가중출루율) = (0.69×볼넷 + 0.89×단타 + 1.27×2루타 + 1.62×3루타 + 2.10×홈런) / (타수 + 볼넷 + 희생플라이). 가중치는 FanGraphs 표준 근삿값.
    wRC+ = 100 × ((wOBA - 리그 wOBA) / wOBA 스케일 + 리그 타석당 득점) / 리그 타석당 득점. 스케일 = 리그 wOBA / 리그 출루율.
@@ -133,9 +221,9 @@ function futAggFix(){ if(!G||!G.players)return 0; let n=0;
       let ws=0, wn=0; if(!p.isP&&h.pa){ const w=wobaOf(h); let a=0,b=0,c=0,k=0; for(let y=h.y;y<=h.y2;y++){ const L=lgBat(y,'퓨처스'); if(!(L.rpa>0))continue; a+=L.woba; b+=L.scale; c+=L.rpa; k++; } if(w!=null&&k){ const v=Math.round(100*((w-a/k)/(b/k)+c/k)/(c/k)); ws=v*h.pa; wn=h.pa; } }
       h.agg={war,ws,wn,est:1}; n++; } }
   return n; }
-function lgBat(y,lvl){ lvl=lvl||'1군'; const L0=G.lg&&G.lg[y]; if(lvl==='1군'&&L0&&L0.woba&&y<G.year)return L0; const k=G.year+':'+G.day+':'+(G.games?G.games.length:0); if(_lgbC.k!==k||_lgbC.g!==G)_lgbC={k,m:{},g:G}; /* 세이브가 바뀌면 다시 계산(검수 11-07) */ const ck=y+':'+lvl; if(_lgbC.m[ck])return _lgbC.m[ck];
-  let ab=0,bb=0,hbp=0,sf=0,h=0,d=0,tr=0,hr=0,r=0; const add=x=>{ ab+=x.ab||0; bb+=x.bb||0;hbp+=x.hbp||0; sf+=x.sf||0; h+=x.h||0; d+=x.d||0; tr+=x.tr||0; hr+=x.hr||0; r+=x.r||0; }; if(lvl==='1군'){ for(const z of y1Rows(y))if(!z.isP)add(z.h); } else { for(const p of Object.values(G.players)){ if(p.isP||!p.hist)continue; for(const x of p.hist){ if(x.y!==y||x.lvl!==lvl||x.y2)continue; add(x); } } const g=lvl==='퓨처스'&&G.futGone&&G.futGone[y]; if(g)add(g); } /* 떠난 선수와 개인 기록 압축으로 빠진 연도 행도 리그 합계에 남긴다. */
-  const T={ab,bb,hbp,sf,h,d,tr,hr}; const pa=ab+bb+hbp+sf; const woba=pa?wobaOf(T):.32, obp=pa?(h+bb+hbp)/pa:.33; const o={woba,scale:Math.max(.8,woba/Math.max(.2,obp)),rpa:pa?r/pa:.12}; /* 표본이 없을 때만 기본값, 실제 0은 0(검수 11-07) */ _lgbC.m[ck]=o; return o; }
+function lgBat(y,lvl,recorded){ lvl=lvl||'1군'; const L0=G.lg&&G.lg[y]; if(!recorded&&lvl==='1군'&&L0&&L0.woba&&y<G.year)return L0; const k=G.year+':'+G.day+':'+(G.games?G.games.length:0); if(_lgbC.k!==k||_lgbC.g!==G)_lgbC={k,m:{},g:G}; /* 세이브가 바뀌면 다시 계산(검수 11-07) */ const ck=y+':'+lvl; if(!recorded&&_lgbC.m[ck])return _lgbC.m[ck];
+  let ab=0,bb=0,hbp=0,sf=0,h=0,d=0,tr=0,hr=0,r=0; const add=x=>{ ab+=x.ab||0; bb+=x.bb||0;hbp+=x.hbp||0; sf+=x.sf||0; h+=x.h||0; d+=x.d||0; tr+=x.tr||0; hr+=x.hr||0; r+=x.r||0; }; if(recorded){ for(const x of recorded)add(x); } else if(lvl==='1군'){ for(const z of y1Rows(y))if(!z.isP)add(z.h); } else { for(const p of Object.values(G.players)){ if(p.isP||!p.hist)continue; for(const x of p.hist){ if(x.y!==y||x.lvl!==lvl||x.y2)continue; add(x); } } const g=lvl==='퓨처스'&&G.futGone&&G.futGone[y]; if(g)add(g); } /* 떠난 선수와 개인 기록 압축으로 빠진 연도 행도 리그 합계에 남긴다. */
+  const T={ab,bb,hbp,sf,h,d,tr,hr}; const pa=ab+bb+hbp+sf; const woba=pa?wobaOf(T):.32, obp=pa?(h+bb+hbp)/pa:.33; const o={woba,scale:Math.max(.8,woba/Math.max(.2,obp)),rpa:pa?r/pa:.12}; /* 표본이 없을 때만 기본값, 실제 0은 0(검수 11-07) */ if(!recorded)_lgbC.m[ck]=o; return o; }
 function wrcPlus(h,y){ if(!h||!h.pa)return null; const yy=y??h.y; if(typeof yy!=='number')return null; const w=wobaOf(h); if(w==null)return null; const L=lgBat(yy,h.lvl==='퓨처스'?'퓨처스':'1군'); if(!(L.rpa>0))return null; return Math.round(100*((w-L.woba)/L.scale+L.rpa)/L.rpa); } /* 퓨처스 기록은 퓨처스 리그 기준 */
 /* 여러 시즌 wRC+: 시즌별 값을 타석으로 가중 평균(통산·최근 3년 합계용) */
 function wrcMulti(L){ let a=0,n=0; for(const h of L){ if(h.y2){ const g=futAgg(h); if(g&&g.wn){ a+=g.ws; n+=g.wn; } continue; } /* 여러 해 합산 줄: 연도별 wRC+×타석 합(검수 11-17 #210) */ const w=wrcPlus(h,h.y); if(w==null)continue; a+=w*h.pa; n+=h.pa; } return n?Math.round(a/n):null; }
@@ -151,7 +239,7 @@ function updateLg(y){
   const ab=s(bl,'ab'),H=s(bl,'h'),bb=s(bl,'bb'),hbp=s(bl,'hbp'),pa=ab+bb+hbp+s(bl,'sf'),tb=s(bl,'h')+s(bl,'d')+2*s(bl,'tr')+3*s(bl,'hr');
   const outs=s(pl,'outs'),er=s(pl,'er');
   if(!G.lg)G.lg={};
-  G.lg[y]={ops:pa&&ab?(H+bb+hbp)/pa+tb/ab:.72, era:outs?er*27/outs:4.5}; try{ _lgbC={k:'',m:{}}; const W=lgBat(y); Object.assign(G.lg[y],{woba:W.woba,scale:W.scale,rpa:W.rpa}); }catch(e){} /* wRC+ 기준(시즌이 끝나면 고정) */ try{ archWarSync(y); }catch(e){}
+  G.lg[y]={ops:pa&&ab?(H+bb+hbp)/pa+tb/ab:.72, era:outs?er*27/outs:4.5}; try{ _lgbC={k:'',m:{}}; const W=lgBat(y); Object.assign(G.lg[y],{woba:W.woba,scale:W.scale,rpa:W.rpa}); }catch(e){} /* wRC+ 기준(시즌이 끝나면 고정) */ if(!WORLD_BUILD){ _warLeague.m?.delete(y+':1군'); G.lg[y].war=warLeague(y); } try{ archWarSync(y); }catch(e){}
 }
 
 /* ===== 주간 파워랭킹(OOTP Power Rankings 참고): 정규시즌 매주 월요일. 시즌 승률·피타고리안 기대 승률(득실점)·최근 10경기·현재 전력(teamRating)을 섞고,

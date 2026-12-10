@@ -1,4 +1,4 @@
-﻿# Status
+# Status
 
 Updated 2026-12-06 (save restoration).
 
@@ -27,3 +27,5 @@ Updated 2026-12-06 (save restoration).
 - Run filtered check-logic sets; full run takes hours. Always static and world/RNG baseline. UI uses installed Chrome when documented Playwright executable is absent. No PC page scroll or 390px horizontal overflow.
 - Known older failures: RNG goldens #980, earned-run RNG compatibility/errors, #864; #962 batting; tournament kits; cafe 11-25 player screen; overseas-roster checksum/critical-warn timeout. Ladder worker tests previously had 3 CRLF/LF schema comparison failures.
 - Earlier manager/workspace and match lineup/bench/bullpen design work is separate; coordinate with engine-1201.
+
+WAR/FIP and award scoring are in the cx-war-1207 working tree. The scaling follow-up is uncommitted and the standard build is blocked. See HANDOFF.md for the seed 11 comparison and verification.
