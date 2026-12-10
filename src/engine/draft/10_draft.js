@@ -38,7 +38,9 @@ function amAmW(p){ const h=p&&p.am; if(!h||!p.amSim||!(p.amY||[]).length)return 
   for(const r of p.amY){ if(r.syn)continue; const w=r.gr===sg?AM_SR_W:1; for(const k in t)t[k]+=(r[k]||0)*w; any=1; } return any?t:h; }
 function amZSet(L){ L=L.filter(p=>p&&p.am); for(const P of [true,false]){ const A=L.filter(p=>!!p.isP===P); const v=A.map(amRaw); const m=v.length?avg(v):0; const sd=v.length?Math.sqrt(avg(v.map(x=>(x-m)**2)))||1:1; A.forEach((p,i)=>{ p.amZ=+clamp((v[i]-m)/sd,-3,3).toFixed(2); }); } }
 const AM_DRAFT_W=1.5; /* 아마 성적 1표준편차 = 잠재력 1.5점. 툴(잠재력) 평가가 중심이고 기록은 보조(±2.5σ까지) */
-function amDraftAdj(p){ return p&&p.amZ!=null?clamp(p.amZ,-2.5,2.5)*AM_DRAFT_W:0; }
+function amDraftAdj(p){ return (p&&p.amZ!=null?clamp(p.amZ,-2.5,2.5)*AM_DRAFT_W:0)+amGlassAdj(p); }
+/* 12-10 glass body: amateur injury record lowers the board value for every club (user board draftVal and AI aiDraftScore share amDraftAdj) */
+function amGlassAdj(p){ if(!p||!p.prospect||typeof injGlassOn!=='function'||!injGlassOn())return 0; const lv=injGlass(p).lv; return lv>=3?-3:lv===2?-1.5:0; }
 /* 클래스 전체 아마 기록: 능력 조정(완성형·해외 복귀)까지 끝난 뒤 한 번에 만든다 */
 function amClass(cls){ const L=cls.map(id=>G.players[id]).filter(Boolean); const ref=amRef(L);
   for(const p of L){ if(p.ovsRet){ if(!p.am)amHistory(p,17.5,ref,'ovs'); continue; } if(p.amSim){ amTotFix(p); continue; } /* 실제 아마 경기 기록(13_amateur_league) */ amHistory(p,p.amLv??17,ref); }

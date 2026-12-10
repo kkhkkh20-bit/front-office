@@ -42,3 +42,7 @@
   .md-staff .mdp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:start}
   .md-staff .mdp>h3,.md-staff .mdp>.note,.md-staff .mdp>.mdp-mkt{grid-column:1/-1}
 }
+/* 12-10 glass body (유리몸) tag and scout warning */
+.glass-p{margin-left:4px;font-style:normal;font-weight:600;white-space:nowrap;vertical-align:middle}
+.glass-n{margin:6px 0;line-height:1.5}.glass-n b{margin-right:4px}
+.pf-rp-note.glass-b p,.stn .glass-b p{color:var(--bad)}.pf-rp-note.glass-w p,.stn .glass-w p{color:var(--warn)}
