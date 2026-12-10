@@ -4,7 +4,7 @@
 .agc-rel{position:relative;height:16px;background:rgba(255,255,255,.06);border-radius:3px;overflow:hidden;font-size:12px}.agc-rel span{position:relative;z-index:1;padding-left:6px;line-height:16px}.agc-rel i{position:absolute;left:0;top:0;bottom:0;background:rgba(79,163,255,.35)}
 /* 12-03 owner (위 칸이 표를 밀어냄): PC = agency list (left, scrolls) beside the chosen agency's clients (right, fills the height); phones keep the stacked page */
 @media(min-width:1100px){
- .rf-grid.agc-md{grid-template-columns:minmax(260px,310px) minmax(0,1fr);height:100%;min-height:320px;align-items:stretch}
+ .rf-grid.agc-md{grid-template-columns:minmax(250px,300px) minmax(0,1fr);height:100%;min-height:320px;align-items:stretch}
  .agc-md>.card{margin:0;min-height:0;display:flex;flex-direction:column;overflow:hidden}
  .agc-md>.tf-agc>.agc-grid{grid-template-columns:minmax(0,1fr);flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;align-content:start;padding-right:2px}
  .agc-md>.tf-agcl>.ovav{flex:1;min-height:0;display:flex;flex-direction:column}
@@ -12,6 +12,3 @@
 }
 /* phones: the six agency cards are one sideways row, so the client table follows right after instead of ~1000px below */
 @media(max-width:1099px){ .agc-md>.tf-agc>.agc-grid{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(220px,78%);overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;padding-bottom:4px;scrollbar-width:thin} .agc-md>.tf-agc>.agc-grid>.agc-c{scroll-snap-align:start} }
-/* 12-07a: card = name+stars, region/description (2 lines max), then one line with the relation/clients bar and the meeting button, so six cards fit a PC page 760px+ high without scrolling */
-.agc-c{gap:3px;padding:6px 9px}.agc-h{display:flex;align-items:center;gap:6px;min-width:0}.agc-h b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.agc-h .agc-st{flex:none;white-space:nowrap}.agc-c .agc-d{font-size:11.5px;line-height:1.2;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.agc-r{display:flex;align-items:center;gap:6px;min-width:0}.agc-r .agc-rel{flex:1;min-width:0;height:20px;line-height:20px}.agc-r .agc-rel span{line-height:20px;white-space:nowrap;display:block;overflow:hidden;text-overflow:ellipsis;font-size:11.5px}.agc-r .btn{flex:none;margin:0;padding:0 8px;height:22px;line-height:20px;font-size:12px;white-space:nowrap}.agc-md>.tf-agc>.agc-grid{gap:6px}
-@media(min-width:1100px) and (pointer:fine){ #app .shell .agc-r .btn.small{min-height:26px!important;height:26px;line-height:24px} .agc-r .agc-rel{height:22px;line-height:22px} .agc-r .agc-rel span{line-height:22px} }

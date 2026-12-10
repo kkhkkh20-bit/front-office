@@ -12,18 +12,6 @@ function workspaceCompact(){return matchMedia('(max-width:699px), (max-height:59
    and re-apply a restored position once layout settles (only if nothing moved it since). */
 function wsKeepPos(){ return UI.sheet==null&&!UI.posSheet&&!document.querySelector('#sheet .sheet')&&!document.documentElement.classList.contains('detail-page-open'); }
 function wsPosRetry(scroll,pos){ let n=0; const go=()=>{ if(!scroll.isConnected||n++>6)return; if(Math.abs(scroll.scrollTop-pos[0])>2&&scroll.scrollTop<2&&scroll.scrollHeight-scroll.clientHeight>=pos[0]-2){ scroll.scrollTop=pos[0]; scroll.scrollLeft=pos[1]; return; } if(scroll.scrollTop<2)requestAnimationFrame(go); }; requestAnimationFrame(go); }
-/* Phone jump chip (12-06, flaky "did not bring its card into view"): the old chip handler left a re-aim timer aimed at ITS card; a second chip
-   tapped within ~150ms was pulled back to the previous card. One jump per deck: a new tap (or the user's own touch/wheel/key) cancels the old one.
-   While the jump lives (~1.2s) it re-anchors on every size change of the stack (photos, fonts, charts or late cards above it growing). */
-function wsStackJump(deck,panel){ if(deck._wsJ)deck._wsJ.stop(true); let live=true, ro=null, tEnd=0, tRe=0;
-  const aim=()=>{ if(!live)return; if(!panel.isConnected||!deck.isConnected)return J.stop(); deck._wsJump=true; deck._wsJumpUntil=Date.now()+900; /* merge 12-06: keep the slow-phone guard from the roster-start chip fix */ const y=Math.max(0,Math.round(deck.scrollTop+panel.getBoundingClientRect().top-deck.getBoundingClientRect().top-4)); if(Math.abs(deck.scrollTop-y)>1)deck.scrollTop=y; deck._wsLast=deck.scrollTop; };
-  const user=()=>J.stop(true);
-  const J={ stop(now){ if(!live)return; live=false; ro&&ro.disconnect(); clearTimeout(tEnd); clearTimeout(tRe); ['touchstart','wheel','keydown','pointerdown'].forEach(t=>removeEventListener(t,user,true)); if(deck._wsJ===J)deck._wsJ=null;
-    clearTimeout(deck._wsJt); if(now){ deck._wsJump=false; deck._wsJumpUntil=0; } else deck._wsJt=setTimeout(()=>{ if(!deck._wsJ)deck._wsJump=false; },150); } }; /* the last programmatic scroll event lands a frame later: keep the header-slide handler off until then */
-  deck._wsJ=J; aim(); requestAnimationFrame(aim); tRe=setTimeout(aim,150);
-  if(typeof ResizeObserver!=='undefined'){ ro=new ResizeObserver(()=>aim()); ro.observe(deck); [...deck.children].forEach(c=>ro.observe(c)); }
-  ['touchstart','wheel','keydown','pointerdown'].forEach(t=>addEventListener(t,user,{capture:true,passive:true}));
-  tEnd=setTimeout(()=>{ aim(); J.stop(); },1200); }
 function wsStackOn(host,root,main){ return !host&&root===main&&matchMedia('(max-width:699px)').matches; } /* phone stacked cards (owner 12-04) */
 function twPager(){ if(typeof document==='undefined')return; const focus=twPagerFocusKeep(),narrow=innerWidth<=TWP_W; UI.twPg=UI.twPg||{};
   const TL=[]; /* 성능(11-18): 먼저 모든 표를 원래대로 되돌리고(쓰기), 넘치는지 한꺼번에 잰 뒤(읽기 한 번), 넘치는 표만 나눈다. 표마다 쓰기·읽기를 번갈아 화면 배치를 여러 번 다시 계산했다 */
@@ -138,7 +126,7 @@ function workspaceFit(host){
     deck.classList.add('ws-stack','ws-scroll');deck.tabIndex=0;deck.setAttribute('role','region');deck.setAttribute('aria-label','화면 내용');
     { const pk=key+':stack', pos=positions[pk]; if(pos){ deck.scrollTop=pos[0]; wsPosRetry(deck,pos); } deck.addEventListener('scroll',()=>{ if(wsKeepPos())positions[pk]=[deck.scrollTop,deck.scrollLeft]; },{passive:true}); } /* back from a player/detail returns to the same place */
     if(panels.length>4){ const nav=document.createElement('nav');nav.className='stk-jump';nav.setAttribute('aria-label','카드로 이동'); const seen=new Set();
-      panels.forEach(panel=>{ const l=label(panel); if(!l||l==='보고'||seen.has(l))return; seen.add(l); const b=document.createElement('button');b.type='button';b.textContent=l;b.onclick=()=>wsStackJump(deck,panel);nav.append(b); });
+      panels.forEach(panel=>{ const l=label(panel); if(!l||l==='보고'||seen.has(l))return; seen.add(l); const b=document.createElement('button');b.type='button';b.textContent=l;b.onclick=()=>{ const go=()=>{ deck._wsJump=true; deck.scrollTop=Math.max(0,deck.scrollTop+panel.getBoundingClientRect().top-deck.getBoundingClientRect().top-4); deck._wsLast=deck.scrollTop; clearTimeout(deck._wsJt); deck._wsJt=setTimeout(()=>{ deck._wsJump=false; },250); }; go(); requestAnimationFrame(()=>{ go(); setTimeout(go,150); }); }; /* re-aim once layout settles (a card above may still grow: photos, fonts) */nav.append(b); });
       if(nav.children.length>1)deck.before(nav); }
     return; }
   panels.forEach((panel,index)=>{
@@ -199,7 +187,7 @@ function workspaceFit(host){
     body.addEventListener('scroll',()=>{if(wsKeepPos())positions[key+':'+index]=[body.scrollTop,body.scrollLeft];},{passive:true});
   }
   panels.forEach((panel,index)=>panel._workspaceFit=()=>fitPanel(panel,index));
-  const show=()=>{panels.forEach((panel,i)=>{panel.hidden=pageOf[i]!==page;if(panel.hidden)return;fitPanel(panel,i);if(UI.wsTop&&label(panel)===UI.wsTop)positions[key+':'+i]=[0,0]; /* cafe 12-07d: a link that opens this card starts at its top */const pos=positions[key+':'+i],scroll=panel.querySelector('.ws-scroll');if(pos){scroll.scrollTop=pos[0];scroll.scrollLeft=pos[1];wsPosRetry(scroll,pos);}});UI.workspacePages[key]=page;};show();
+  const show=()=>{panels.forEach((panel,i)=>{panel.hidden=pageOf[i]!==page;if(panel.hidden)return;fitPanel(panel,i);const pos=positions[key+':'+i],scroll=panel.querySelector('.ws-scroll');if(pos){scroll.scrollTop=pos[0];scroll.scrollLeft=pos[1];wsPosRetry(scroll,pos);}});UI.workspacePages[key]=page;};show();
 
   if(pages>1){
     /* 표·보고 묶음도 버튼 줄로: 묶음마다 제목 버튼 하나(한 번 눌러 바로 이동) */
@@ -233,13 +221,13 @@ const wsMobile=()=>matchMedia('(max-width:699px) and (min-height:600px)').matche
 function wsMax(main,el){ const w=main.parentElement; if(!w)return 0; const y=main._wsy||0, pan=el.closest('.ws-panel')||el; const top=w.getBoundingClientRect().top; return Math.max(0,Math.round(pan.getBoundingClientRect().top+y-top)); }
 function wsSet(main,y){ main._wsy=y; main.style.marginTop=y?(-y)+'px':''; main.style.height=y?`calc(100% + ${y}px)`:''; /* 위로 밀린 만큼 아래도 늘려 바닥에 빈칸이 생기지 않게(사용자 11-08 소식함) */ main.classList.toggle('ws-slid',y>0); if(y===0||y>=(main._wsMx||1e9))main._wsHold=false; }
 if(typeof addEventListener!=='undefined'){
-  addEventListener('scroll',e=>{ const el=e.target, main=wsMain(el); if(!main||!wsMobile())return; if(el._wsJump||Date.now()<(el._wsJumpUntil||0)||!(Date.now()-(window._wsTouchAt||0)<2500)){ el._wsLast=el.scrollTop; return; } /* only a finger (drag or its fling) slides the header; programmatic scrolls (jump chips, restoring a remembered position) do not, so the tab row and chips stay reachable */ /* a jump-chip scroll is not a finger drag: do not turn it into header slide (it ate the jump, cafe 12-04) */ const st=el.scrollTop, last=el._wsLast??st; el._wsLast=st; let y=main._wsy||0;
+  addEventListener('scroll',e=>{ const el=e.target, main=wsMain(el); if(!main||!wsMobile())return; if(el._wsJump||!(Date.now()-(window._wsTouchAt||0)<2500)){ el._wsLast=el.scrollTop; return; } /* only a finger (drag or its fling) slides the header; programmatic scrolls (jump chips, restoring a remembered position) do not, so the tab row and chips stay reachable */ /* a jump-chip scroll is not a finger drag: do not turn it into header slide (it ate the jump, cafe 12-04) */ const st=el.scrollTop, last=el._wsLast??st; el._wsLast=st; let y=main._wsy||0;
     if(!y)main._wsMx=wsMax(main,el); const mx=main._wsMx||0;
     const dlt=st-last; if(dlt>0&&st>0&&y<mx){ const d=Math.min(mx-y,dlt); y+=d; wsSet(main,y); el.scrollTop=Math.max(0,st-d); el._wsLast=el.scrollTop; } /* 이번에 움직인 만큼만(누적 위치가 아니라 변화량): 휴대폰이 스크롤 위치 되돌리기를 무시해도 손가락 속도와 같게(사용자 11-08: 너무 빨리 밀려 들어감) */
     else if(st<=0&&st<last&&y>0){ wsSet(main,0); } /* 목록 맨 위에 닿으면 위 줄을 모두 펼친다: 올라온 거리만큼만 내리면 짧은 목록·관성 스크롤에서 반쯤 접힌 채 남았다(검수 11-11) */ },{capture:true,passive:true});
   let tY=null, tEl=null;
-  addEventListener('touchstart',e=>{ const chip=e.target.closest&&e.target.closest('.stk-jump'); if(chip){ window._wsTouchAt=0; tEl=null; return; } /* a tap on a jump chip is not a drag */ /* a finger on the page cancels a pending jump: wsStackJump listens for touchstart itself */ window._wsTouchAt=Date.now(); const el=e.target.closest&&e.target.closest('.ws-scroll,.ws-own,.ibx-list,article.ibm'); tEl=el&&wsMain(el)?el:null; tY=e.touches[0].clientY; },{passive:true});
-  addEventListener('touchmove',e=>{ if(e.target.closest&&e.target.closest('.stk-jump'))return; window._wsTouchAt=Date.now(); if(!tEl||tY==null||!wsMobile())return; const cy=e.touches[0].clientY, dy=cy-tY; tY=cy; const main=wsMain(tEl); if(!main)return; const y=main._wsy||0;
+  addEventListener('touchstart',e=>{ window._wsTouchAt=Date.now(); const el=e.target.closest&&e.target.closest('.ws-scroll,.ws-own,.ibx-list,article.ibm'); tEl=el&&wsMain(el)?el:null; tY=e.touches[0].clientY; },{passive:true});
+  addEventListener('touchmove',e=>{ window._wsTouchAt=Date.now(); if(!tEl||tY==null||!wsMobile())return; const cy=e.touches[0].clientY, dy=cy-tY; tY=cy; const main=wsMain(tEl); if(!main)return; const y=main._wsy||0;
     if(dy>0&&tEl.scrollTop<=0&&y>0)wsSet(main,Math.max(0,y-dy)); },{passive:true}); }
 
 // Refit after a filter opens or browser chrome changes height, without replacing the reading DOM.
@@ -249,14 +237,12 @@ function workspaceRefit(){wsViewport();document.querySelectorAll('.ws-panel:not(
    안드로이드 3버튼 내비·주소창·삼성 인터넷 아래 도구 막대에서는 100vh·100dvh가 보이는 영역보다 커져 목록 끝과 페이지 넘김 버튼이
    하단 탭 밑에 깔려 끝까지 내려도 안 보였다(카페 11-16 낙하산·마스터쉐프). 글자 입력 중(키보드)·확대 중에는 바꾸지 않는다 */
 function wsViewport(){ if(typeof document==='undefined')return; const r=document.documentElement,v=window.visualViewport,ae=document.activeElement;
-  if(ae&&ae.matches&&ae.matches('input:not([type=button],[type=checkbox],[type=radio],[type=range]),textarea,select,[contenteditable=true]')&&(!v||v.height<innerHeight*.8))return; /* 12-06: skip only while the soft keyboard is really up; a focused search box with no keyboard must not freeze a stale height (black band above the bottom nav) */
+  if(ae&&ae.matches&&ae.matches('input:not([type=button],[type=checkbox],[type=radio],[type=range]),textarea,select,[contenteditable=true]'))return;
   const zoomed=v&&Math.abs((v.scale||1)-1)>.01, h=Math.round(v&&!zoomed?Math.min(innerHeight,v.offsetTop+v.height):innerHeight), gap=Math.max(0,innerHeight-h);
   const set=(k,val)=>{ if(r.style.getPropertyValue(k)!==val)r.style.setProperty(k,val); };
   set('--app-h',h+'px'); set('--vv-gap',gap+'px');
   const nav=document.querySelector('#app .bnav'), bh=nav&&nav.offsetHeight; if(bh)set('--bnav-real',bh+'px'); }
-if(typeof addEventListener!=='undefined'){ const sync=()=>requestAnimationFrame(wsViewport); addEventListener('resize',sync); addEventListener('orientationchange',sync); addEventListener('focusout',()=>setTimeout(sync,350)); window.visualViewport?.addEventListener('resize',sync); window.visualViewport?.addEventListener('scroll',sync);
-  /* 12-06 (cafe "밑에 검은화면으로 짤려요", Samsung Internet): the toolbar can show/hide without a resize event, leaving --app-h / --vv-gap stale and a black strip between the content and the bottom nav. Re-measure on scroll/touch/visibility and on a slow timer (two reads, writes only when the value changed) */
-  let st=0; const soon=()=>{ if(st)return; st=setTimeout(()=>{ st=0; wsViewport(); },120); }; addEventListener('scroll',soon,{capture:true,passive:true}); addEventListener('touchend',soon,{passive:true}); addEventListener('pageshow',sync); document.addEventListener('visibilitychange',()=>{ if(!document.hidden)sync(); }); setInterval(()=>{ if(!document.hidden)wsViewport(); },1000); }
+if(typeof addEventListener!=='undefined'){ const sync=()=>requestAnimationFrame(wsViewport); addEventListener('resize',sync); addEventListener('orientationchange',sync); addEventListener('focusout',()=>setTimeout(sync,350)); window.visualViewport?.addEventListener('resize',sync); }
 function workspaceObserve(){if(typeof ResizeObserver==='undefined')return;
  if(!_workspaceObserver)_workspaceObserver=new ResizeObserver(entries=>{requestAnimationFrame(()=>entries.forEach(({target})=>{if(!target.isConnected)return;const panel=target.parentElement;if(!panel.matches('.ws-panel')||panel.hidden)return;panel._workspaceFit?.();const next=panel.querySelector(':scope > .ws-scroll');if(next!==target){_workspaceObserver.unobserve(target);if(next)_workspaceObserver.observe(next);}}));});
  _workspaceObserver.disconnect();document.querySelectorAll('.ws-panel > .ws-scroll').forEach(scroll=>_workspaceObserver.observe(scroll));

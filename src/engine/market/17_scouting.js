@@ -30,14 +30,6 @@ function roleOf(ofp,p){
    진짜 잠재력이 그대로여도 반년마다 별이 크게 뒤집혔다. 이제 '우리 구단이 이 선수에게 받은 인상'은 하나로 고정하고(평가자가 바뀌거나 육성 등록을 바꿔도 같다),
    관찰이 쌓여 오차 폭(sd)이 줄어드는 만큼 추정이 실제 잠재력 쪽으로 다가간다. 해시 값이라 난수 흐름을 건드리지 않는다 */
 function potZ(p){ return clamp(hn('pz'+G.user,p.id),-2.2,2.2); }
-/* 12-06c (cafe "잠재력 별이 4개였다가 2개였다가 다시"): amateur and foreign-candidate estimates used a fresh draw (hn keyed by scout id + year + GM visit)
-   every new year, whenever another scout became the best observer, and on a GM visit, so the same player jumped up to 2+ stars with no new information.
-   Now every report uses the club's one fixed impression of the player (potZ for potential, potZc for current ability), scaled by the error width:
-   more and better observation narrows the error, so the estimate only moves toward the truth when new scouting arrives. Display-only, RNG-free */
-/* 12-06c: the scouts' taste (clubLean) averaged over every scout of ours who has watched the player, so a new observer shifts it by a share instead of
-   swapping one scout's taste for another's (probe: all 2+ star jumps in two seasons were the best observer changing, e.g. 4 -> 0.5 -> 2.5 stars) */
-function leanAvg(sc,p,fut){ const ids=(p&&p.obsBy&&p.obsBy[G.user])||[]; const L=ids.map(id=>typeof obsScOf==='function'?obsScOf(G.user,id):null).filter(Boolean); if(!L.length)return clubLean(sc,p,fut); return L.reduce((a,s)=>a+clubLean(s,p,fut),0)/L.length; }
-function potZc(p){ return clamp(hn('cz'+G.user,p.id),-2.2,2.2); }
 const sdConf=sd=>sd<=2.5?'매우 높음':sd<=4.5?'높음':sd<=7?'보통':'낮음';
 function halfK(){ return dobj(G.day).m>=7?'h':''; }
 /* 합산 줄은 실제 출전했던 연도만 남긴다. 옛 합산 줄의 빈 연도를 추측해 관찰을 만들지 않는다. */
@@ -100,12 +92,12 @@ function scoutReport0(p){
   const key=(sc?sc.id:'none')+(own?'own':'')+G.year+(p.prospect?(p.gmSeen===G.year?'g':''):halfK());
   const hp=futKnown?hidPen(p,sc,own):0, pv=p.pot-hp; const gap=Math.max(0,pv-ovr(p));
   const tools=Object.keys(p.r).map(k=>{ const n=hn('t'+k+key,p.id)*sd*.8+bias; const cur=clamp(r5(p.r[k]+n),20,80); const fut=clamp(r5(p.r[k]+gap*(p.age<=26?1:0)+n+hn('u'+k+key,p.id)*sd*.4),20,80); return {k,cur,fut:futKnown?Math.max(cur,fut):cur}; });
-  const cur=clamp(r5(ovr(p)+bias+potZc(p)*sd*.55),20,80); /* 12-06c: one fixed impression per player (potZc), scaled by the error width */
+  const cur=clamp(r5(ovr(p)+bias+hn('c'+key,p.id)*sd*.55),20,80);
   const stab=!p.prospect&&!(p.foreign&&p.team==null), cb=stab?Math.round(ovr(p)):cur; /* KBO 소속·FA 선수: 반년마다 새로 뽑는 오차가 아니라 구단마다 고정된 인상(potZ)에 오차 폭만 곱한다. 현재 능력 하한도 흔들리는 추정이 아니라 실제 능력 */
-  let ofp=futKnown?clamp(Math.max(cb,r5(pv+bias+potZ(p)*sd)),20,80):null;
+  let ofp=futKnown?clamp(Math.max(cb,r5(pv+bias+(stab?potZ(p):hn('f'+key,p.id))*sd)),20,80):null;
   if(ofp!=null&&!p.prospect&&p.age>=29)ofp=Math.min(ofp,cb+Math.max(0,31-p.age)*2);
   /* 아마추어: 담당 스카우트마다 좋아하는 툴이 있어 그 툴이 좋아 보이면 잠재력을 후하게 보고, 선수마다 마음에 들고 안 드는 인상도 있다(관찰을 늘려도 줄지 않는 오차) */
-  if(ofp!=null&&p.prospect&&sc&&p.gmSeen!==G.year){ ofp=clamp(Math.max(cur,ofp+leanAvg(sc,p,k=>{ const t=tools.find(x=>x.k===k); return t?t.fut:0; })),20,80); } /* AI 구단도 같은 버릇(clubLean, 스카우트 1단계) */ /* 인상 보정 뒤에도 현재 능력 아래로 내려가지 않는다(검수 11-06) */
+  if(ofp!=null&&p.prospect&&sc&&p.gmSeen!==G.year){ ofp=clamp(Math.max(cur,ofp+clubLean(sc,p,k=>{ const t=tools.find(x=>x.k===k); return t?t.fut:0; })),20,80); } /* AI 구단도 같은 버릇(clubLean, 스카우트 1단계) */ /* 인상 보정 뒤에도 현재 능력 아래로 내려가지 않는다(검수 11-06) */
   const tv={}; tools.forEach(t=>tv[t.k]=t.cur);
   const arch=archetype(tv,p);
   const sorted=[...tools].sort((a,b)=>b.cur-a.cur);

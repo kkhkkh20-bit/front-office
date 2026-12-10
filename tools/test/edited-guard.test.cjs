@@ -93,16 +93,3 @@ test('예전 KV 래더·프런트컵: edited 403, 능력치 범위 400, 프런�
     r = await J('POST', '/api/cup/entry', deck({ wid: w })); assert.equal(r._s, 201, JSON.stringify(r));
   });
 });
-/* 12-06e 에디터(구단주 12-06): 에디터를 쓴 저장은 덱만이 아니라 리그 결과·진행 중 리그 보고도 서버가 받지 않는다. 클라이언트는 결과 줄·live 본문에 edited를 싣는다 */
-test('12-06e 에디터: 결과(/ladder/result)·진행 보고(/ladder/live)도 edited면 403, 결과 줄과 live 본문에 edited를 싣는다', { skip: hasSqlite ? false : 'node:sqlite 없음' }, async () => {
-  const { J } = await setup({ db: true });
-  const p = await J('POST', '/api/v1/player', { nickname: '편집결과', platform: 'web' }); assert.equal(p._s, 201); const A = { Authorization: 'Bearer ' + p.token };
-  let r = await J('POST', '/api/v1/ladder/result', { key: 'world.e1', rank: 1, teams: 10, w: 9, l: 0, d: 0, edited: true }, A); assert.equal(r._s, 403); assert.equal(r.error, 'edited');
-  r = await J('POST', '/api/v1/ladder/live', { key: 'world.e1', edited: true }, A); assert.equal(r._s, 403); assert.equal(r.error, 'edited');
-  r = await J('GET', '/api/v1/ladder/me', null, A); assert.ok(!r.rec || !r.rec.n, '거절한 결과가 기록됨');
-  const { netCreate } = await NET; const sent = []; let ed = true; const mem = new Map([['fo-net-token', 'ft1.' + 'b'.repeat(32)], ['fo-net-player', JSON.stringify({ id: 'p1' })]]);
-  const N = netCreate({ edited: () => ed, storage: { getItem: k => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v), removeItem: k => mem.delete(k) }, fetch: async (u, o) => { sent.push({ u: String(u), b: JSON.parse(o.body) }); return new Response('{"ok":true}', { status: 200 }); }, retries: 0 });
-  await N.live({ key: 'world.e1', st: 1 }); assert.equal(sent[0].b.edited, true, 'live 본문에 edited 없음');
-  N.enqueue({ key: 'world.e2', rank: 1, teams: 10, w: 1, l: 0, d: 0 }); const q = N.queue(); assert.ok(q.length && q[q.length - 1].edited === true, '결과 줄에 edited 없음 ' + JSON.stringify(q));
-  ed = false; await N.live({ key: 'world.e3' }); assert.ok(!('edited' in sent[sent.length - 1].b), '편집 안 한 저장에 edited');
-});

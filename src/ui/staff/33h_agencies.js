@@ -2,8 +2,9 @@
 function agcView(){ if(G.unemp)return csec('해외 에이전시','<p class="small muted">구단이 없습니다.</p>');
   const sel=UI.agcSel&&agcDef(UI.agcSel)?UI.agcSel:AGC[0].k, by={}; for(const e of rfRowsAll()){ const k=agcOf(e); (by[k]=by[k]||[]).push(e); }
   const cards=AGC.map(a=>{ const st=agcState(a.k), L=by[a.k]||[], intro=L.filter(e=>st.intro[e.i]!=null).length, why=agcMeetWhy(a.k);
-    return `<div class="agc-c${a.k===sel?' on':''}" data-a="agcSel" data-v="${a.k}" role="button" tabindex="0"><div class="agc-h"><b>${esc(a.n)}</b><span class="small agc-st">${'★'.repeat(a.tier)}</span></div><small class="muted agc-d" title="${esc(a.d)}">${esc(IREG[a.reg]?IREG[a.reg].l:a.reg)} · ${esc(a.d)}</small>
-      <div class="agc-r"><div class="agc-rel"><span>관계 ${st.rel} · 고객 ${L.length} · 소개 ${intro}</span><i style="width:${st.rel}%"></i></div><button class="btn small" data-a="agcMeet" data-v="${a.k}"${why?` disabled title="${esc(why)}"`:''}>미팅 ${money(AGC_COST[a.tier])}</button></div></div>`; }).join('');
+    return `<div class="agc-c${a.k===sel?' on':''}" data-a="agcSel" data-v="${a.k}" role="button" tabindex="0"><div class="row between"><b>${esc(a.n)}</b><span class="small">${'★'.repeat(a.tier)}</span></div><small class="muted">${esc(IREG[a.reg]?IREG[a.reg].l:a.reg)} · ${esc(a.d)}</small>
+      <div class="agc-rel"><span>관계 ${st.rel}</span><i style="width:${st.rel}%"></i></div><small>고객 ${L.length}명 · 소개받음 ${intro}명</small>
+      <button class="btn small" data-a="agcMeet" data-v="${a.k}"${why?` disabled title="${esc(why)}"`:''}>미팅 · ${money(AGC_COST[a.tier])}</button></div>`; }).join('');
   const a=agcDef(sel), st=agcState(sel), L=by[sel]||[], D0=depth(G.user);
   const shown=L.filter(e=>st.intro[e.i]!=null||rfFound(e)).map(e=>{ const q=ovClubRosterPerson({id:e.i,name:e.n,pos:wpsPos(e),isP:!!e.P,age:e.a},G.year); return {e,q,G:rfGrade(e,q.S,D0),sty:rfStyS(q.S,e),intro:st.intro[e.i]!=null}; })
     .sort((x,y)=>Number(y.intro)-Number(x.intro)||(y.q.S?.overall?.hi??0)-(x.q.S?.overall?.hi??0));

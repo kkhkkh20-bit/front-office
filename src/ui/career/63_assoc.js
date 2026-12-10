@@ -45,14 +45,10 @@ function terrMini(){ const S=terrSt(), P=S.prop&&S.prop.y===G.year&&!S.prop.done
 function popArrow(d){ return d>=.5?'<i class="good">▲</i>':d<=-.5?'<i class="bad">▼</i>':''; }
 /* club page line: "울산 인구 108만▼ · 야구 팬 27%" (short: without the city; ▲▼ = last 10 seasons) */
 function popClubTxt(tid,short){ const t=team(tid), T=t&&popTrend(t.city); return T?`${short?'':esc(t.city)+' '}인구 ${Math.round(T.pop)}만${T.yrs?popArrow(T.dp):''} · 야구 팬 ${Math.round(T.fan*100)}%${T.yrs?popArrow(T.df):''}`:''; }
-function expNextTxt(){ const E=G.exp||{};
+function expNextTxt(){ const E=G.exp||{}, s0=(G.startY||2026)+10;
   if(E.stage==='talk')return `${esc(E.city)} 창단안 ${E.y0+1}년 6월 30일 구단 표결`; if(E.stage==='approved')return `${esc(E.city)} 창단 승인 · ${E.ay+1}시즌 1군 진입`;
   if(G.teams.length>=EXP_MAX)return `최대 ${EXP_MAX}구단이라 더 늘리지 않습니다`;
-  /* 12-06c: name what is still unmet. The old line only moved the date a year on (a past 12-20 stayed shown until New Year) and never said that no city reached the bar */
-  const S=expStatus(), b=S.best, V=S.lastVote&&E.votes&&S.lastVote.city===E.city?E.votes:null;
-  return `다음 검토 ${S.y}년 12월 20일${S.wait.length?` (${esc(S.wait.join(', '))})`:''}`
-    +(S.below?` · <b class="warn">기준 ${POP_TH}점을 넘는 도시가 없어 그때도 추진되지 않습니다${b?`(1위 ${esc(b.city)} ${b.score.toFixed(1)}점)`:''}</b>`:b?` · 지금이면 ${esc(b.city)} 추진(${b.score.toFixed(1)}점) → 다음 해 6월 30일 구단 표결(3분의 2 찬성)`:'')
-    +(S.lastVote?` · ${S.lastVote.y}년 ${esc(S.lastVote.city)} 창단안 부결${V?`(찬성 ${V.yes}, 필요 ${V.need})`:''}`:''); }
+  return `다음 검토 ${Math.max(s0,E.cool||0,E.last!=null?E.last+6:0,G.year)}년 12월 20일`; }
 function cityView(){ const P=popGet(), L0=popExpScores(), S={}; for(const x of L0)S[x.city]=x;
   const tip=hiI(`창단 후보 점수 = 야구 팬 수(인구 × 야구 팬 비율, 만 명) × 구장 여건 × 권역 여유(그 권역 팬을 구단 수+1로 나눈 몫. 같은 권역에 구단이 많을수록 낮습니다).\n게임을 시작하고 10년째부터 해마다 12월 20일, 기준 ${POP_TH}점을 넘는 도시 가운데 점수가 가장 높은 곳을 협회가 창단 후보로 올리고, 다음 해 6월 30일 구단 표결로 정합니다(최대 ${EXP_MAX}구단, 창단 뒤 6년·부결 뒤 3년은 쉼).\n인구는 해마다 조금씩 바뀝니다(전국 고령화·감소, 수도권 신도시 성장, 지방 감소). 야구 팬 비율은 지역 구단의 성적·우승·새 구장에 따라 움직입니다.\n구단 시장 규모(관중·광고·후원 수입)는 원래 값에 이 모형을 조금씩 섞습니다: 첫해 10%, 해마다 1%p씩. ▲▼는 최근 10년 변화입니다.`);
   const rows=POP_REG.map(r=>{ const L=Object.keys(P.c).filter(n=>P.c[n].r===r).sort((a,b)=>P.c[b].pop-P.c[a].pop); if(!L.length)return '';

@@ -92,7 +92,7 @@ function ovwOn(id){ return (G.ovw||[]).some(w=>String(w.id)===String(id)); }
 function ovwForget(id){ if(G.ovw)G.ovw=G.ovw.filter(w=>String(w.id)!==String(id)); }
 function ovwToggle(id){ const t=ovqTarget(id); if(fwatchIntent(id))return fwatchToggle(t&&t.k==='mkt'?t.p.id:id);
   if(t&&t.k==='mkt')return fwatchToggle(t.p.id);
-  if(!t)return '지금 해외에서 뛰는 선수가 아니라 관찰할 수 없습니다.'; { const full=ovwFullWhy(); if(full)return full; } /* 12-06y: counts the same live entries the 관찰 명단 tab lists */
+  if(!t)return '지금 해외에서 뛰는 선수가 아니라 관찰할 수 없습니다.'; if((G.ovw||[]).length>=ovwMax())return `해외 관찰 명단은 지금 ${ovwMax()}명까지입니다(해외 스카우트망 투자를 늘리면 최대 40명). 스카우트 › 관찰 명단에서 한 명을 빼고 다시 등록하세요.`;
   G.fwNo=(G.fwNo||[]).filter(x=>String(x)!==String(id)); const w={id:t.id,since:G.day}; if(t.k==='wps'){ w.y0=G.year; w.h=[]; w.nm=t.name; } (G.ovw=G.ovw||[]).push(w); if(t.k==='wps'){ for(const l of t.w.L)wpsWatchLog(t.w,l); return '해외 관찰 명단에 올렸습니다. 해마다 기록을 따로 남기고, 관찰한 주만큼 능력 범위가 좁아집니다.'; } return '해외 관찰 명단에 올렸습니다. 해외 소식에 먼저 오르고, 외국인 시장에 나오면 시장 관찰 명단으로 옮깁니다.'; }
 /* 직접 문의·다른 구단 문의 뒤 주간 처리의 이전 규칙. 알려 준 대기 사유는 저장해 재처리 때 같은 등장 메일을 반복하지 않는다. */
 function ovwMarket(p){ const w=(G.ovw||[]).find(w=>String(w.id)===String(p.id)); if(!w)return 0;
@@ -105,36 +105,6 @@ function ovwMarket(p){ const w=(G.ovw||[]).find(w=>String(w.id)===String(p.id));
   mail('스카우트팀장','해외 관찰 선수 시장 이전',`${p.name}이(가) 외국인 시장에 나와 관찰 명단으로 옮겼습니다. 시장 관찰 날짜는 오늘부터 세고, 쌓인 해외 관찰 파악도 ${knowledge}%는 유지합니다.`,{kind:'외국인',ref:p.id,acts:[{l:'외국인 시장',a:'go',v:'transfer:foreign'}]}); return 1; }
 /* 시장 후보를 찾을 수 없을 때만 끝난 추적을 정리한다. 본게임 난수 없음. */
 function ovwSync(){ if(!G.ovw||!G.ovw.length)return 0; let n=0; for(const w of [...G.ovw]){ const t=ovqTarget(w.id); if(t&&t.k==='mkt')n+=ovwMarket(t.p); else if(!t){ if(w.h&&w.h.length){ if(w.gone==null){ w.gone=G.day; n++; } continue; } ovwForget(w.id); n++; } } return n; } /* 세계 주목 선수: 은퇴·명단에서 빠져도 관찰 기록(h)은 남긴다(관찰 해제로 지운다) */
-/* 12-06y 관찰명단 (cafe): one source of truth for the overseas watch list (G.ovw). A live entry (no w.gone) counts toward ovwMax;
-   an archived entry (player retired or left the overseas league, observation history kept) is listed but does not count.
-   ovwRows() is exactly what 스카우트 › 관찰 명단 › 해외 리그 shows, so the cap count always equals the live rows there. No RNG. */
-const ovwLiveW=w=>!!w&&w.gone==null;
-function ovwCount(){ return (G.ovw||[]).filter(ovwLiveW).length; }
-function ovwNetN(){ let n=0; try{ n=sum(Object.keys(IREG).map(r=>intlNet(r))); }catch(e){} return n; }
-function ovwFullWhy(){ const n=ovwCount(), m=ovwMax(); if(n<m)return ''; return `해외 관찰 명단 ${n}/${m}명이 찼습니다${m>=40?'(최대 40명)':'(외국인 › 스카우트망 투자 단계마다 +5명, 최대 40명)'}. 스카우트 › 관찰 명단 › 해외 리그에서 한 명을 빼고 다시 등록하세요.`; }
-function ovwInfo(w){ const t=ovqTarget(w.id), live=ovwLiveW(w); let name=(t&&t.name)||w.nm||'', lv='', club='', st='';
-  if(t&&t.k==='wps'){ lv=WPS_LV[t.w.lg]||t.w.lg||''; club=ovlNm(t.w.lg,t.w.c); }
-  else if(t&&t.k==='abr'){ lv=ovqLvl(t)||''; club=t.a.ci!=null?ovlNm(t.a.lg,t.a.ci):''; }
-  else if(t&&t.k==='pool'){ lv=t.e.l||''; st='해외 후보군'; }
-  else if(t&&t.k==='mkt'){ lv='외국인 시장'; st=w.marketNotice?'시장 관찰 명단 자리 대기':''; }
-  else { const e=typeof wpsGet==='function'?wpsGet(w.id):null, a=(G.abroad||[]).find(x=>String(x.id)===String(w.id));
-    if(e){ name=name||e.n; lv=WPS_LV[e.lg]||e.lg||''; club=e.c!=null?ovlNm(e.lg,e.c):''; st=e.ret?'은퇴':e.out?'국내 리그 이적':'명단 제외'; }
-    else if(a){ name=name||a.name; lv=lgName(a.lg); st=a.back?'귀국':'은퇴'; } else st='기록 보관'; }
-  return {id:w.id,name:name||'이름 미상',k:t?t.k:'',lv,club,st,live,since:w.since,h:(w.h||[]).length,w}; }
-function ovwRows(){ return (G.ovw||[]).map(ovwInfo); }
-/* Prune stale entries: duplicates, players now on a domestic club roster, finished targets without history (history ones are archived).
-   Idempotent, RNG-free; runs on load (migrateDraft) and every day. Market entries stay for ovwSync (it moves them with a mail). */
-function ovwPrune(){ if(!G||!Array.isArray(G.ovw)||!G.ovw.length)return 0; let n=0; const seen=new Set(), out=[];
-  for(const w of G.ovw){ const s=String(w&&w.id); if(!w||w.id==null||seen.has(s)){ n++; continue; } seen.add(s);
-    const p=G.players&&G.players[w.id]; if(p&&p.team!=null&&!(G.fmarket||[]).includes(p.id)){ n++; continue; }
-    const t=ovqTarget(w.id); if(!t){ if(!(w.h&&w.h.length)){ n++; continue; } if(w.gone==null){ w.gone=G.day; n++; } }
-    else if(w.gone!=null){ delete w.gone; n++; }
-    out.push(w); }
-  if(out.length!==G.ovw.length)G.ovw=out; return n; }
-/* The toast button for a full-list answer: only when the message is the current full reason of that list (so it never shows while a slot is free) */
-function watchFullAct(msg){ if(!msg)return null; const o=ovwFullWhy(); if(o&&msg===o)return {l:`해외 리그 ${ovwCount()}명 보기`,a:'obsOpen',v:'ow'}; const f=typeof fwatchFullWhy==='function'?fwatchFullWhy():''; if(f&&msg===f)return {l:`외국인 ${(G.fwatch||[]).length}명 보기`,a:'obsOpen',v:'fo'}; return null; }
-/* All watch lists, stale ids out. full: also amateur members (load only; daily skips that heavier pass). No RNG, idempotent. */
-function watchListPrune(full){ let n=0; for(const f of [ovwPrune,()=>typeof fwatchPrune==='function'?fwatchPrune():0,()=>typeof pwatchPrune==='function'?pwatchPrune():0,()=>full&&typeof amFollowPrune==='function'?amFollowPrune():0])try{ n+=f()||0; }catch(e){} return n; }
 /* 대상 찾기: 시장 후보(mkt) · 해외파 기록(abr: KBO 출신 외국인·관찰했던 후보) · 해외 후보군(pool) */
 function ovqTarget(id){ const s=String(id); const p=G.players[id]; if(p&&p.foreign&&p.team==null&&(G.fmarket||[]).includes(p.id))return {k:'mkt',p,id:p.id,name:p.name,kind:p.foreign};
   const a=(G.abroad||[]).find(x=>String(x.id)===s&&(x.foreign||x.cand)&&!x.back&&x.end==null&&x.fr); if(a)return {k:'abr',a,id:a.id,name:a.name,kind:a.foreign||'용병'};

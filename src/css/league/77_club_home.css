@@ -47,7 +47,3 @@
  .ov-club-card .ov-public-roster>h3{font-size:16px}
  .ov-club-card .ov-roster-table thead th{position:static}
 }
-/* Team ability polygon (owner 12-06, teamRadarH in 35_club.js) */
-.trad{min-width:0}.trad svg.radar{width:100%;max-width:280px;max-height:220px;display:block;margin:0 auto}.trad-k{margin:2px 0 0;text-align:center;font-size:12px;color:var(--muted);overflow-wrap:anywhere}.trad-k i{font-style:normal;margin-left:6px}
-@media(min-width:1100px){.fxc-form .trad{flex:1 1 0!important;min-height:0;display:flex;align-items:center;gap:4px}.fxc-form .trad svg.radar{flex:1 1 auto;min-width:0;width:auto;height:100%;max-height:none}.fxc-form .trad-k{flex:none;display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left}.fxc-form .trad-k .lg{margin-left:0}.fxc-form .trad-k i{margin:0}}
-.trad-cmp{margin:4px 0}.trad-cmp summary{cursor:pointer;font-size:12px;color:var(--muted)}

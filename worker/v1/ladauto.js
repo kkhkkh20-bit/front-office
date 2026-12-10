@@ -131,7 +131,6 @@ function livePhase(b, post) {
 }
 export async function livePut(req, db, me, now) {
   const { body: b, error } = await readJson(req, LIVE_MAX); if (error) return err(error === 'too_large' ? 413 : 400, error);
-  if (b && b.edited) return err(403, 'edited'); /* editor-used save (owner 12-06): no ladder data at all */
   const key = String(b.key || ''); if (!/^[\w.:-]{4,64}$/.test(key)) return err(400, 'bad_result');
   if (!(await ensureAuto(db))) return err(503, 'schema_missing');
   if (b.ended === 1 || b.ended === true) {

@@ -48,7 +48,7 @@ function radarSVG(ax,showFut,big,rgLab,ex){ /* lab: 추정 선수는 꼭짓점 �
     <polygon points="${rg(63)}" fill="none" stroke="#e8edf2" stroke-opacity=".55" stroke-dasharray="3 3" stroke-width="1.2"/>
     ${showFut?`<polygon points="${pl(2)}" fill="none" stroke="#ffd85a" stroke-dasharray="5 3" stroke-width="1.8"/>`:''}
     <polygon points="${pl(1)}" fill="rgba(255,255,255,.3)" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"/>${dots}${L}</svg>`; }
-  const lab=ax.map((a,i)=>{ const [x,y]=pt(i,92); const anc=Math.abs(x-cx)<8?'middle':x>cx?'start':'end'; return `<text x="${x.toFixed(1)}" y="${(y+4).toFixed(1)}" text-anchor="${anc}" class="rd-l">${a[0]} <tspan fill="${rcol(Math.round(a[1]))}" font-weight="800">${a[3]!=null?esc(a[3]):dvG(a[1],ex)}</tspan></text>`; }).join('');
+  const lab=ax.map((a,i)=>{ const [x,y]=pt(i,92); const anc=Math.abs(x-cx)<8?'middle':x>cx?'start':'end'; return `<text x="${x.toFixed(1)}" y="${(y+4).toFixed(1)}" text-anchor="${anc}" class="rd-l">${a[0]} <tspan fill="${rcol(Math.round(a[1]))}" font-weight="800">${dvG(a[1],ex)}</tspan></text>`; }).join('');
   return `<svg class="radar" viewBox="-30 0 280 208" role="img" aria-label="능력치 레이더">
     ${[35,50,65,80].map(v=>`<polygon points="${ring(v)}" fill="none" stroke="${v===50?'#55606e':'#2a333e'}" stroke-dasharray="${v===50?'3 3':''}"/>`).join('')}
     ${ax.map((_,i)=>{ const [x,y]=pt(i,80); return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#2a333e"/>`; }).join('')}

@@ -12,7 +12,7 @@
 /* ---------- categories ---------- */
 const FIN_IC=[['tkt','입장 수입'],['bc','중계권'],['spon','스폰서'],['merch','유니폼·상품 판매'],['ad','광고·마케팅 수입'],['stad','구장 부대 수입'],['ps','포스트시즌'],['xfer','이적·보상금 수입'],['par','모기업 지원·출자'],['etc','기타 수입']];
 const FIN_EC=[['pay','선수 연봉·계약금'],['staff','감독·코치·스태프'],['fac','시설 유지·구장'],['scout','스카우트·육성·의료'],['mkt','마케팅·팬 행사'],['xfer','이적·보상금 지출'],['tax','세금·기금'],['int','대출 이자'],['ops','구단 운영비'],['ret','모기업 흑자 조정·배당'],['etc','기타 지출']];
-function finCatI(l){ l=String(l); if(/^모기업/.test(l))return 'par'; /* 12-06x econ review: '모기업 우승 보너스' is parent money, not postseason own revenue */
+function finCatI(l){ l=String(l);
   if(/^입장 수입/.test(l))return 'tkt'; if(/중계권/.test(l))return 'bc'; if(/스폰서|명명권/.test(l))return 'spon'; if(/유니폼|상품 판매/.test(l))return 'merch';
   if(/^광고|스타 마케팅/.test(l))return 'ad'; if(/구장 부대|대관|프로모션|매점/.test(l))return 'stad'; if(/포스트시즌|우승 보너스/.test(l))return 'ps';
   if(/보상금|양도금|트레이드|포스팅|이적/.test(l))return 'xfer'; if(/모기업|투자사|출자|증자/.test(l))return 'par'; return 'etc'; }

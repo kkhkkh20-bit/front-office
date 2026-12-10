@@ -124,7 +124,7 @@ function ulNickCard(){ const N=ulNet(), p=N.signedIn()?N.player():null, set=ulNi
     <p class="small muted">닉네임을 정하지 않으면 '구단명#4자리 태그'로 보입니다. 순위표·소식·상대 목록에 나오며, 하루에 한 번 바꿀 수 있습니다.</p></section>`; }
 function ulAutoNowCard(){ const U=G&&uld(), ok=FrontOfficeCore.ulManOk(U&&U.ar,Date.now());
   return `<section class="card"><h2 class="sec">지금 덱으로 다시 등록</h2><p class="small">자동 갱신을 기다리지 않고 지금 1군을 바로 올립니다. 언제든 다시 올릴 수 있습니다.</p>
-    <div class="btns"><button class="btn small primary" data-a="ulAutoNow"${ULA.busy||!ok||(G&&G.unemp)||ulEdited()?' disabled':''}>${ulEdited()?'에디터를 사용한 저장은 래더에 등록할 수 없습니다':ok?'지금 덱으로 다시 등록':'오늘은 이미 다시 등록했습니다'}</button><button class="btn small" data-a="go" data-v="uld:deck">래더 › 덱 보기</button></div>
+    <div class="btns"><button class="btn small primary" data-a="ulAutoNow"${ULA.busy||!ok||(G&&G.unemp)?' disabled':''}>${ok?'지금 덱으로 다시 등록':'오늘은 이미 다시 등록했습니다'}</button><button class="btn small" data-a="go" data-v="uld:deck">래더 › 덱 보기</button></div>
     <p class="small muted">서버에 있는 래더 기록 전부(닉네임·덱·시즌 기록)를 지우려면 래더 › 순위의 '서버 기록 지우기'를 씁니다. 처리 방침: 개인정보 처리방침의 '래더 자동 참가'.</p></section>`; }
 Object.assign(A,{
   async ulAutoSet(v){ if(ULA.busy)return; const on=v==='1'; if(on===ulAutoOn())return;

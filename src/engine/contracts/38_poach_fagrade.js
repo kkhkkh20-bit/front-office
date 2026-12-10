@@ -79,7 +79,6 @@ function compAiPick(c){ const g=COMP[c.grade]; const ft=team(c.from); const cand
 function compPickCheck(c,pid){ if(!c||c.stage!=='pick'||!COMP[c.grade]||!Array.isArray(c.prot))return {ok:false,msg:'처리할 보상 건이 없습니다.'};
   if(!pid)return {ok:true}; if(!compCands(c).some(q=>q.id===pid))return {ok:false,msg:'지명할 수 없는 선수입니다(보호선수이거나 소속이 바뀜).'};
   if(Math.max(rosterN(c.from),rosterProj(c.from))>=ROSTER_MAX)return {ok:false,msg:`현재 또는 다음 개막 확정 선수가 ${ROSTER_MAX}명으로 꽉 차 보상선수를 받을 수 없습니다. 먼저 한 명을 정리하거나 보상금을 고르세요.`};
-  { const pw=wvPayWhy(c.from,G.players[pid]); if(pw)return {ok:false,msg:'보상선수 '+pw}; } /* 12-06m market review: the inherited contract needs the 연봉 예산 like a waiver claim (wvPayWhy), every club; AI skips such candidates (compAiPick filters on this) */
   const pay=capPayAs(c.from,[pid],[]), before=capInfo(c.from).pay;
   const cap=c.from===ME()?capOwnerCheck(pay,before,sponSeason(),'comp'+c.id+':'+pid):aiCapTake(c.from,pay,before);
   const ok=!cap||(c.from===ME()?cap.ok:!cap.hard); return {ok,cap,pay,before,msg:ok?'':cap.msg||'보상선수를 지명하면 구단주가 허용하는 샐러리캡 한도를 넘습니다.'}; }

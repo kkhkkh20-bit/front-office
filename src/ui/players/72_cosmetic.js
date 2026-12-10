@@ -75,7 +75,7 @@ function cosmSheet(){ const S=cosmSt(), L=cosmList(S.sc), np=Math.max(1,Math.cei
   const io=S.io?cosmIoHtml(S,L):'';
   return `<div class="scrim" data-a="cosmClose"><div class="sheet gut cosm-sheet" data-stop="1" role="dialog" aria-label="이름·얼굴 일괄 수정"><div class="sheet-head"><div><div class="eyebrow">설정 · 표시</div><h2 class="sec">이름·얼굴 일괄 수정</h2></div><button class="x" data-a="cosmClose" aria-label="닫기">×</button></div>
     <p class="small muted">이름과 얼굴 사진만 바꿉니다. 능력·나이·계약은 그대로이고, 래더·대회 덱에도 바꾼 이름이 실립니다. 직접 넣은 사진은 이 기기 저장에만 남고 서버로 보내지 않습니다.</p>
-    <div class="row cosm-bar">${sel}<span class="cosm-sp"></span><button type="button" class="btn small" data-a="cosmBfOpen">사진 여러 장 넣기</button><input type="file" accept="image/*,.jpg,.jpeg,.png,.webp,.gif,.bmp,.avif" multiple data-cosmbf="1" hidden tabindex="-1" aria-hidden="true"><button type="button" class="btn small${S.io?' primary':''}" data-a="cosmIo">내보내기·가져오기</button></div>${cosmBfHtml(S,L)}
+    <div class="row cosm-bar">${sel}<span class="cosm-sp"></span><button type="button" class="btn small${S.io?' primary':''}" data-a="cosmIo">내보내기·가져오기</button></div>
     ${S.msg?`<p class="small ${S.msgBad?'bad':'good'}" role="status" style="white-space:pre-line">${esc(S.msg)}</p>`:''}${io}${pick}
     <div class="tw cosm-tw"><table class="sqt cosm-t"><thead><tr><th>얼굴</th><th>이름</th><th>소속</th><th class="num">얼굴 번호</th><th class="num">id</th></tr></thead><tbody>${pageL.map(row).join('')||'<tr><td colspan="5" class="small muted">선수가 없습니다.</td></tr>'}</tbody></table></div>
     <div class="row cosm-foot">${np>1?`<button type="button" class="btn small" data-a="cosmPg" data-v="${S.pg-1}"${S.pg<=0?' disabled':''}>이전</button><span class="small">${S.pg+1} / ${np}</span><button type="button" class="btn small" data-a="cosmPg" data-v="${S.pg+1}"${S.pg>=np-1?' disabled':''}>다음</button>`:''}<span class="cosm-sp"></span><button type="button" class="btn small" data-a="cosmClose">닫기</button><button type="button" class="btn small primary" data-a="cosmSave"${nCh?'':' disabled'}>바꾼 이름 ${nCh}명 저장</button></div></div></div>`; }
@@ -85,27 +85,6 @@ function cosmIoHtml(S,L){ const pv=S.pv;
     <p class="small muted">형식: id, 구단, 현재 이름, 새 이름, 얼굴 번호 (쉼표 또는 탭). '새 이름'과 '얼굴 번호'만 읽습니다. 비운 칸은 그대로 둡니다. 두 칸(id, 새 이름)이나 세 칸(id, 새 이름, 얼굴 번호)만 적어도 됩니다.</p>
     <textarea class="cosm-txt" data-cosm="txt" rows="5" placeholder="id,구단,현재 이름,새 이름,얼굴 번호">${esc(S.txt||'')}</textarea>
     <div class="row"><button type="button" class="btn small" data-a="cosmFile">파일 불러오기</button><input type="file" accept=".csv,.txt,.tsv,text/*" data-cosmfile="1" hidden tabindex="-1" aria-hidden="true"><button type="button" class="btn small primary" data-a="cosmPv">미리보기</button></div>${pvH}</div>`; }
-/* 사진 여러 장 넣기(카페 12-06): 파일 이름(확장자 뺀)이 지금 묶음 선수 이름과 같으면 자동 연결(정확히 → 공백 무시), 나머지는 명단 순서 선택으로 연결.
-   저장은 한 장 넣기(phApply)와 같다: 가운데(세로 사진은 위쪽 30%) 정사각형, IMG_OUT 크기, imgDown·imgEnc, G.cimg['p:id']. 파일은 이 기기 메모리에만 잠깐 둔다 */
-const COSM_BF_MAX=30, COSM_BF_BYTES=25*1024*1024; let COSM_BF=[];
-const cosmBfKey=n=>String(n||'').replace(/\.[^.]+$/,'').normalize('NFC').trim(), cosmBfLoose=n=>cosmBfKey(n).replace(/\s+/g,'');
-function cosmBfMatch(files,L){ const ex=new Map(), lo=new Map(); for(const p of L){ if(!G.players[p.id])continue; const k=cosmBfKey(p.name); if(!ex.has(k))ex.set(k,p); const l=cosmBfLoose(p.name); if(!lo.has(l))lo.set(l,p); }
-  const hit=[], un=[], used=new Set();
-  for(const f of files){ const p=ex.get(cosmBfKey(f.name))||lo.get(cosmBfLoose(f.name)); if(p&&!used.has(p.id)){ used.add(p.id); hit.push({f,p}); } else un.push(f); }
-  return {hit,un}; }
-function cosmBfPut(f,p){ return new Promise(res=>{ const url=URL.createObjectURL(f), im=new Image(); const done=ok=>{ URL.revokeObjectURL(url); res(ok); };
-  im.onload=()=>{ try{ const W0=im.naturalWidth, H0=im.naturalHeight; if(!W0||!H0)throw Error('size'); const O=IMG_OUT, side=Math.min(W0,H0), k=O/side, dw=W0*k, dh=H0*k, dx=-(dw-O)/2, dy=H0>W0?-(dh-O)*.3:-(dh-O)/2;
-      const out=document.createElement('canvas'); out.width=out.height=O; const g=out.getContext('2d'); g.imageSmoothingQuality='high'; g.fillStyle='#0d1217'; g.fillRect(0,0,O,O);
-      const d=imgDown(im,0,0,W0,H0,Math.max(dw,dh)); g.drawImage(d.src,d.x,d.y,d.w,d.h,dx,dy,dw,dh); const key='p:'+p.id; (G.cimg=G.cimg||{})[key]=imgEnc(out); if(G.cimgO)delete G.cimgO[key]; done(true); }catch(e){ done(false); } };
-  im.onerror=()=>done(false); try{ im.src=url; }catch(e){ done(false); } }); }
-async function cosmBfRun(list){ const S=UI.cosm; if(!S)return; const files=[], skip=[]; for(const f of list){ if(typeof phBadType==='function'&&phBadType(f))skip.push(`${f.name}: 사진 파일이 아닙니다`); else if(f.size>COSM_BF_BYTES)skip.push(`${f.name}: ${Math.round(COSM_BF_BYTES/1048576)}MB를 넘어 건너뜁니다`); else files.push(f); }
-  if(files.length>COSM_BF_MAX){ skip.push(`한 번에 ${COSM_BF_MAX}장까지입니다. ${files.length-COSM_BF_MAX}장은 건너뜁니다`); files.length=COSM_BF_MAX; }
-  const m=cosmBfMatch(files,cosmList(S.sc)); let n=0; for(const x of m.hit){ if(await cosmBfPut(x.f,x.p))n++; else skip.push(`${x.f.name}: 읽지 못했습니다`); }
-  COSM_BF=m.un; S.bf={pick:{},n,skip,done:m.hit.map(x=>x.p.id)}; if(n){ note('선수',`선수 사진 ${n}명을 넣었습니다.`); save(); render(); } if(UI.cosm)cosmRedraw(); }
-function cosmBfSum(S){ const b=S.bf; return b?`${b.n}명 적용, ${COSM_BF.length}장 미지정`+(b.skip.length?` · 건너뜀 ${b.skip.length}장`:''):''; }
-function cosmBfHtml(S,L){ const b=S.bf; if(!b)return ''; const pl=L.filter(p=>G.players[p.id]);
-  const rows=COSM_BF.map((f,i)=>`<div class="cosm-bf-r"><span title="${esc(f.name)}">${esc(f.name)}</span><select data-cosmbfsel="${i}" aria-label="${esc(f.name)} 연결할 선수"><option value="">건너뜀</option>${pl.map(p=>`<option value="${p.id}"${String(b.pick[i])===String(p.id)?' selected':''}>${esc(p.name)}</option>`).join('')}</select></div>`).join('');
-  return `<div class="cosm-bf" role="status"><div class="row"><b class="small">${esc(cosmBfSum(S))}</b>${COSM_BF.length?'<button type="button" class="btn small" data-a="cosmBfSeq">명단 순서로 채우기</button><button type="button" class="btn small primary" data-a="cosmBfApply">적용</button>':''}<button type="button" class="btn small" data-a="cosmBfX">닫기</button></div>${COSM_BF.length?`<div class="cosm-bf-l">${rows}</div>`:''}${b.skip.length?`<details><summary class="small bad">건너뛴 파일 ${b.skip.length}장</summary><ul class="small">${b.skip.slice(0,30).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`:''}</div>`; }
 function cosmCard(){ if(!G||!G.players)return ''; return `<section class="card"><h2 class="sec">이름·얼굴 일괄 수정</h2><p class="small muted">모든 구단·드래프트 대상·은퇴 선수 이름과 얼굴 사진을 한꺼번에 바꿉니다. CSV로 내보내 고친 뒤 다시 가져올 수 있습니다(미리보기 뒤 적용). 능력·나이·계약은 바꾸지 않습니다.</p><button class="btn small" data-a="cosmOpen">일괄 수정 열기</button></section>`; }
 function cosmDl(name,text){ try{ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob(['﻿'+text],{type:'text/csv;charset=utf-8'})); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },500); return true; }catch(e){ return false; } }
 function cosmDraftGrab(){ const S=UI.cosm; if(!S)return; document.querySelectorAll('#sheet .cosm-nm').forEach(el=>{ const id=el.dataset.id, t=cosmTarget(+id); if(!t)return; if(el.value===t.o.name)delete S.d[id]; else S.d[id]=el.value; }); const tx=document.querySelector('#sheet .cosm-txt'); if(tx)S.txt=tx.value;
@@ -125,12 +104,6 @@ Object.assign(A,{
   cosmExp(v){ cosmDraftGrab(); const S=UI.cosm, L=v==='all'?[...cosmList('all',''),...cosmList('arch','')]:cosmList(S.sc), csv=cosmRowsCsv(L);
     if(v==='text'){ S.txt=csv; S.pv=null; cosmRedraw(); return; } const ok=cosmDl(`프런트야구_선수이름_${v==='all'?'전체':S.sc.replace(':','')}_${G.year}.csv`,csv); if(!ok){ S.txt=csv; } S.msg=ok?`${L.length}명 CSV를 내려받았습니다.`:'파일을 만들지 못해 아래 칸에 넣었습니다. 복사해 쓰세요.'; S.msgBad=!ok; cosmRedraw(); },
   cosmPv(){ cosmDraftGrab(); const S=UI.cosm, rows=cosmParse(S.txt||''); S.pv=rows.length?cosmPreview(rows,COSM_F):{chg:[],bad:[{line:0,why:'읽을 줄이 없습니다. id,새 이름 형식으로 적어 주세요.'}],same:0}; cosmRedraw(); },
-  cosmBfOpen(){ const f=document.querySelector('#sheet [data-cosmbf]'); if(f)f.click(); },
-  cosmBfX(){ cosmDraftGrab(); UI.cosm.bf=null; COSM_BF=[]; cosmRedraw(); },
-  cosmBfSeq(){ cosmDraftGrab(); const S=UI.cosm; if(!S.bf)return; const free=cosmList(S.sc).filter(p=>G.players[p.id]), taken=new Set([...Object.values(S.bf.pick),...(S.bf.done||[])].map(String)); const q=free.filter(p=>!taken.has(String(p.id))); let j=0; COSM_BF.forEach((f,i)=>{ if(!S.bf.pick[i]&&q[j])S.bf.pick[i]=q[j++].id; }); cosmRedraw(); },
-  cosmBfApply(){ cosmDraftGrab(); const S=UI.cosm; if(!S.bf)return; const jobs=[], seen=new Set(), left=[]; COSM_BF.forEach((f,i)=>{ const id=S.bf.pick[i], p=id?G.players[+id]:null; if(p&&!seen.has(p.id)){ seen.add(p.id); jobs.push({f,p}); } else left.push(f); });
-    if(!jobs.length){ toast('연결할 선수를 고르세요.'); return; } (async()=>{ let n=0; const skip=S.bf.skip.slice(); for(const x of jobs){ if(await cosmBfPut(x.f,x.p))n++; else skip.push(`${x.f.name}: 읽지 못했습니다`); }
-      COSM_BF=left; S.bf={pick:{},n:(S.bf.n||0)+n,skip,done:[...(S.bf.done||[]),...jobs.map(x=>x.p.id)]}; if(n){ note('선수',`선수 사진 ${n}명을 넣었습니다.`); save(); render(); } if(UI.cosm)cosmRedraw(); })(); },
   cosmFile(){ const f=document.querySelector('#sheet [data-cosmfile]'); if(f)f.click(); }, /* 파일 고르기: 키보드(Enter·Space)로도 열린다(외부 검수 11-17) */
   cosmPvX(){ cosmDraftGrab(); UI.cosm.pv=null; cosmRedraw(); },
   cosmApply(){ cosmDraftGrab(); const S=UI.cosm; if(!S.pv)return; const pv=cosmPreview(cosmParse(S.txt||''),COSM_F); /* 미리보기 뒤 화면에서 바꾼 것까지 다시 확인 */ const r=cosmApply(pv,COSM_F);
@@ -138,8 +111,6 @@ Object.assign(A,{
 if(typeof document!=='undefined'){
   document.addEventListener('change',e=>{ const el=e.target; if(!el||!el.dataset||!UI.cosm)return;
     if(el.dataset.cosm==='sc'){ cosmDraftGrab(); UI.cosm.sc=el.value; UI.cosm.pg=0; UI.cosm.face=null; cosmRedraw(); }
-    else if(el.dataset.cosmbf){ const L=[...(el.files||[])]; try{ el.value=''; }catch(x){} if(L.length){ cosmDraftGrab(); cosmBfRun(L); } }
-    else if(el.dataset.cosmbfsel!=null){ if(UI.cosm.bf)UI.cosm.bf.pick[el.dataset.cosmbfsel]=el.value; }
     else if(el.dataset.cosmfile){ const f=el.files&&el.files[0]; if(!f)return; const r=new FileReader(); r.onload=()=>{ if(!UI.cosm)return; const t=String(r.result||'').replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n'); UI.cosm.txt=t; const tx=document.querySelector('#sheet .cosm-txt'); if(tx)tx.value=t; /* 칸에 먼저 넣는다: cosmPv의 cosmDraftGrab이 칸 값을 읽어 파일 내용을 옛 칸 값으로 덮던 문제(외부 검수 11-17) */ el.value=''; A.cosmPv(); }; r.onerror=()=>{ UI.cosm.msg='파일을 읽지 못했습니다.'; UI.cosm.msgBad=true; cosmRedraw(); }; r.readAsText(f); } });
   document.addEventListener('input',e=>{ const el=e.target; if(!UI.cosm||!el||!el.classList)return; if(el.classList.contains('cosm-nm')){ const t=cosmTarget(+el.dataset.id); if(t){ if(el.value===t.o.name)delete UI.cosm.d[el.dataset.id]; else UI.cosm.d[el.dataset.id]=el.value; } const tr=el.closest('tr'); if(tr&&t)tr.classList.toggle('ch',cosmNameClean(el.value)!==t.o.name); const b=document.querySelector('#sheet [data-a="cosmSave"]'); if(b){ const n=Object.keys(UI.cosm.d).filter(id=>{ const q=cosmTarget(+id); return q&&cosmNameClean(UI.cosm.d[id])!==q.o.name; }).length; b.disabled=!n; b.textContent=`바꾼 이름 ${n}명 저장`; } } else if(el.classList.contains('cosm-txt'))UI.cosm.txt=el.value; });
 }

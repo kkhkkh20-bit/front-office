@@ -100,7 +100,7 @@ export function netCreate(o) {
   /* edited: 편집된 저장 표시(o.edited(), 에디터 기획 1단계). 화면이 편집된 저장의 등록을 먼저 막고, 서버도 true면 거절한다 */
   N.putDeck = (e, tier, wid, x) => N.call('PUT', '/ladder/deck', Object.assign({ e, tier, wid, edited: !!(o.edited && o.edited()) }, x || {}, x && (x.auto || x.man) ? { dev: N.devId() } : {}));
   N.autoSet = on => N.call('PUT', '/ladder/auto', { on: !!on }, { retries: 1 }); /* 자동 참가 켜기·끄기(끄면 서버 덱 지움) */
-  N.live = body => N.call('POST', '/ladder/live', Object.assign({}, body, o.edited && o.edited() ? { edited: true } : {}), { retries: 0 }); /* 진행 중 리그(관리자 한눈 보기). 실패해도 그만 */
+  N.live = body => N.call('POST', '/ladder/live', body, { retries: 0 }); /* 진행 중 리그(관리자 한눈 보기). 실패해도 그만 */
   N.opponents = q => N.call('GET', '/ladder/opponents?' + new URLSearchParams(Object.assign({ n: 9 }, q || {})));
   N.leaderboard = (tier, season) => N.call('GET', `/ladder/leaderboard?tier=${tier === 'all' ? 'all' : tier | 0}${season ? '&season=' + (season | 0) : ''}`, null, { auth: false });
   N.topDecks = tier => N.call('GET','/ladder/top-decks?tier='+encodeURIComponent(tier==='all'?'all':tier|0),null,{auth:false,retries:1});
@@ -120,7 +120,7 @@ export function netCreate(o) {
   /* 저장 공간이 모자라 못 쓰면(외부 검수 11-17 #46) 이번 실행 동안 메모리 줄(memQ)에 들고, N.storeFail을 세운다 */
   let memQ = null; N.storeFail = false;
   const qSet = f => { const q = f(N.queue()).slice(-NET_QMAX),unreceipted=!!pendingFallback&&q.some(x=>x._owner===pendingFallback)&&st.get(NET_PENDING)!==pendingFallback; const ok = !unreceipted&&st.set(NET_QUEUE, q.length ? JSON.stringify(q) : null); if (ok) { memQ = null; N.storeFail = false; } else { memQ = q; N.storeFail = true; } return ok; };
-  N.enqueue = sum => { if (!sum || !sum.key) return false; const a=N.account(),owner=a.pid||lastOwner||a.pending;if(owner)resultOwners.add(owner);return qSet(q => q.some(x => x.key === sum.key&&x._owner===owner) ? q : q.concat([Object.assign({},sum,{_owner:owner},o.edited&&o.edited()?{edited:true}:{})])); }; /* editor-used save: the server refuses the line (owner 12-06) */
+  N.enqueue = sum => { if (!sum || !sum.key) return false; const a=N.account(),owner=a.pid||lastOwner||a.pending;if(owner)resultOwners.add(owner);return qSet(q => q.some(x => x.key === sum.key&&x._owner===owner) ? q : q.concat([Object.assign({},sum,{_owner:owner})])); };
   N.done = {}; N.authNeeded = false; N.waitUntil = 0; let fl = null, backoff = 0;
   const clock = o.now || (() => Date.now());
   /* 줄 보내기(한 번에 하나만 돈다): 맨 앞부터. 막히면(401·429·연결) 멈추고 뒤 결과도 기다린다 → {sent, left, stop} */

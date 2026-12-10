@@ -112,12 +112,8 @@ function staffNotes(p){ // 선수 카드 상단 스태프 의견
 function story(p,t,k){ if(!p)return; (p.story=p.story||[]).push({y:G.year,d:G.day,t,k:k||''}); if(p.story.length>60)p.story.splice(1,1); }
 const MILE=Object.fromEntries(MILE_W.map(([k,l,goals])=>[k,goals])); /* 예고와 실제 달성은 같은 부문·기준을 쓴다. */
 const MILEK=Object.fromEntries(MILE_W.map(([k,l])=>[k,l]));
-/* review 12-06t: each key counts the rows of its own side. A two-way player's pitching and batting calls (twView) share p.cum/p.sct, so a key is read from the side that owns it
-   (twSideHist), and a two-way cache that started at 0 for the other side (old saves, or the other role played first) is raised to that side's recorded total. */
-function cumInit(p){ const initFlags=!p.cum||!p.fl,one=(p.hist||[]).filter(h=>h.lvl==='1군'),c=p.cum=p.cum||{},tw=!!twOther(p),sideSum=(isP,k)=>(twSideHist(p,isP)||[]).reduce((s,h)=>s+(h.lvl==='1군'?h[k]||0:0),0);
-  for(const [k,l,goals,near,isP] of MILE_W){ if(c[k]==null)c[k]=tw?sideSum(isP,k):!!p.isP===isP?one.reduce((s,h)=>s+(h[k]||0),0):0; else if(tw){ const v=sideSum(isP,k); if(c[k]<v)c[k]=v; } }p.fl=p.fl||{};if(initFlags){if(one.length)p.fl.deb=1;if(c.hr)p.fl.hr1=1;if(c.w)p.fl.w1=1;if(c.sv)p.fl.sv1=1;} }
-function storySeasonCounter(p,repair=false){const h=seasonTotal(p,G.year,'1군')||{},S=p.sct=p.sct?.y===G.year?p.sct:{y:G.year},tw=!!twOther(p),hs={};const side=isP=>{ if(!tw)return h; if(hs[isP])return hs[isP]; const H=twSideHist(p,isP); return hs[isP]=H?seasonTotal({hist:H},G.year,'1군')||{}:h; };
-  for(const k of ['h','hr','w','sv'])if(repair||!Number.isFinite(S[k]))S[k]=Math.max(0,side(k==='w'||k==='sv')[k]||0);return S;} /* two-way: h/hr from the batting side, w/sv from the pitching side (review 12-06t) */
+function cumInit(p){ const initFlags=!p.cum||!p.fl,one=(p.hist||[]).filter(h=>h.lvl==='1군'),c=p.cum=p.cum||{};for(const [k,l,goals,near,isP] of MILE_W)if(c[k]==null)c[k]=!!p.isP===isP?one.reduce((s,h)=>s+(h[k]||0),0):0;p.fl=p.fl||{};if(initFlags){if(one.length)p.fl.deb=1;if(c.hr)p.fl.hr1=1;if(c.w)p.fl.w1=1;if(c.sv)p.fl.sv1=1;} }
+function storySeasonCounter(p,repair=false){const h=seasonTotal(p,G.year,'1군')||{},S=p.sct=p.sct?.y===G.year?p.sct:{y:G.year};for(const k of ['h','hr','w','sv'])if(repair||!Number.isFinite(S[k]))S[k]=Math.max(0,h[k]||0);return S;}
 function storyCountersMigrate(){let n=0;for(const p of Object.values(G.players||{})){const before=JSON.stringify([p.cum,p.fl,p.sct]);cumInit(p);storySeasonCounter(p,true);if(JSON.stringify([p.cum,p.fl,p.sct])!==before)n++;}return n;}
 function storyGame(p,x,day,opp,dec,game){ // 1군 경기 하나가 끝난 뒤
   cumInit(p); const f=p.fl, c=p.cum; const vs=`${dmd(day)} vs ${tshort(opp)}`;

@@ -124,7 +124,6 @@ export async function opponents(url, db, me, now, env) {
 /* 리그 결과 요약. 본문 {key(리그 id, 같은 key는 한 번만), rank, teams, w, l, d, opps:[{pid, w, l, d}], ps?('c'|'r'|'s'), rec?(기록실: records.js recParse)} */
 export async function postResult(req, db, me, now) {
   const { body: b, error } = await readJson(req, 64 * 1024); if (error) return err(error === 'too_large' ? 413 : 400, error);
-  if (b && b.edited) return err(403, 'edited'); /* editor-used save (owner 12-06): results never reach the ladder, with or without a deck snapshot */
   if(byteLen(JSON.stringify({...b,deck:undefined}))>16*1024)return err(413,'too_large');
   let snap=null;if(b.deck!=null){if(!cupValidate(b.deck,{}).ok)return err(400,'bad_deck');snap=publicDeck(b.deck);if(!snap||byteLen(JSON.stringify(snap))>DECK_MAX||!cupValidate(snap,{}).ok)return err(400,'bad_deck');const an=deckGuard(snap,b,'snapshot',me.id);if(an)return err(guardStatus(an),an.code,{errors:an.errors});}
   const snapOn=!!snap&&await ensureSnapshots(db);

@@ -6,7 +6,7 @@
    다른 구단 선수도 같은 규칙: AI 단장은 핵심 선수면 달래거나 제값에, 아니면 싸게 매물로 내놓는다.
    주장·프로의식이 강한 고참은 불만이 번지는 것을 막고, 불만 가득한 주장은 오히려 선수단을 흔든다.
    2군 선수도 1군을 원한다(playerWantsUp): 오래 묵히면 불만이 쌓이고, 감독 면담 안건(다른 작업)에서 이 목록을 쓴다. */
-const GRV_L={pt:'출전 기회',up:'1군 콜업',prom:'지켜지지 않은 약속',demo:'2군 강등',crit:'공개 비판',sal:'연봉',dir:'팀 방향'};
+const GRV_L={pt:'출전 기회',up:'1군 콜업',prom:'지켜지지 않은 약속',demo:'2군 강등',crit:'공개 비판',sal:'연봉'};
 function grvOf(p){ return p.grv||(p.grv={}); }
 function grvAdd(p,k,v){ if(!p||!GRV_L[k])return; const g=grvOf(p); g[k]=clamp(Math.round(((g[k]||0)+v)*10)/10,0,30); if(v>=2){ (p.grvL=p.grvL||[]).unshift({d:G.day,k,v:Math.round(v*10)/10}); if(p.grvL.length>8)p.grvL.length=8; } }
 function grvCut(p,f,k){ const g=p.grv; if(!g)return; for(const x in g)if(!k||x===k)g[x]=Math.round(g[x]*f*10)/10; }
@@ -52,14 +52,14 @@ function pdWeek(){ if(G.gameOver)return; const per=period(); if(per!=='season'&&
     if(boy||capHeat>=12){ for(const q of L){ if(q===boy||q===cap||!q.pers||q.pers.amb<12)continue; q.mor=clamp((q.mor??60)-(boy?.7:.4)*damp,0,100); } }
     /* 2군 동요: 1군을 원하는데 오래 묵힌 선수가 있으면 2군 선수단 분위기도 처진다 */
     const longUp=L.filter(p=>!p.e1&&(p.upW||0)>=6).length; if(longUp)for(const q of L)if(!q.e1&&!q.ys&&q.pers&&q.pers.amb>=12&&!(q.upW>=6))q.mor=clamp((q.mor??60)-.3*Math.min(2,longUp)*damp,0,100);
-    if(per==='season')woWeek(t,L,reg); if(per==='season'&&sqOn())sqTeamWeek(t,L); if(per==='season')pdEscalate(t,L); if(per==='season'&&sqOn())sqAskWeek(t,L); }
+    if(per==='season'&&sqOn())sqTeamWeek(t,L); if(per==='season')pdEscalate(t,L); if(per==='season'&&sqOn())sqAskWeek(t,L); }
   pdBoyDaily(true); }
 /* 단계 오르기: 언론 플레이(열기 10) → 트레이드 요구(열기 16, 발언 3주 뒤) → 시위(요구가 묵살되면) */
 function pdEscalate(t,L){ const me=t.id===G.user&&!G.unemp; if(me&&!G.mgr[G.user])return; /* 야인일 때 옛 구단은 AI 규칙으로(코드 리뷰 11-13) */ const c=pdCnt(t.id);
   const C=L.filter(p=>!p.ys&&healthy(p)&&!(p.boy>G.day)&&!(p.joinY>G.year)).map(p=>({p,h:grvHeat(p)})).filter(x=>x.h>=10).sort((a,b)=>b.h-a.h);
   for(const {p,h} of C){ const D=p.pd||(p.pd={st:0,d:-999}); if(G.day-D.d<21)continue; if(p.listed||p.aiListed&&p.aiWhy==='mood')continue;
-    if(D.st>=1&&h>=16&&G.day-D.d>=21&&c.dm<1){ /* 12-06d review (parity): one formal demand a season per club, user and AI */ if(me&&evOpen().some(e=>e.k==='pdem'||e.k==='pboy'))continue; c.dm++; D.st=2; D.d=G.day; pdDemand(p); return; }
-    if(D.st===0&&c.st<3&&R()<.55){ /* 12-06d review (parity): three public statements a season per club, user and AI */ if(me&&evOpen().some(e=>e.k==='pmed'||e.k==='pdem'||e.k==='pboy'))continue; c.st++; D.st=1; D.d=G.day; pdStatement(p); return; } } }
+    if(D.st>=1&&h>=16&&G.day-D.d>=21&&c.dm<(me?2:1)){ if(me&&evOpen().some(e=>e.k==='pdem'||e.k==='pboy'))continue; c.dm++; D.st=2; D.d=G.day; pdDemand(p); return; }
+    if(D.st===0&&c.st<(me?4:3)&&R()<.55){ if(me&&evOpen().some(e=>e.k==='pmed'||e.k==='pdem'||e.k==='pboy'))continue; c.st++; D.st=1; D.d=G.day; pdStatement(p); return; } } }
 /* 1단계: 언론 플레이 */
 function pdStatement(p){ const k=grvTop(p)||'pt', me=p.team===G.user, tn=tshort(p.team); initPers(p); let agt=false; try{ agt=hasAgent(p)&&p.pers.amb>=13&&R()<.4; }catch(e){}
   const via=agt?'에이전트 측':p.pers.temp>=14?'개인 SNS':'측근';
@@ -92,7 +92,7 @@ EVH.pmed={ pick(e,i){ const p=evP(e.data.pid); if(!p||p.team!==G.user)return '�
     relPlGm(p,G.user,'ign',-4); evFollow(10,'pmed',{pid:p.id,ev:e.id}); return `대응하지 않았습니다. ${p.name}의 다음 행동을 지켜봐야 합니다.`; },
   follow(d,tid){ if(G.unemp||tid!==G.user)return; const p=evP(d.pid); if(!p||p.team!==G.user)return; if(grvHeat(p)>=12&&R()<.5){ news('선수',`${p.name}, 계속되는 불만… "구단 대답이 없다"`,`${p.name}이(가) 구단이 아무 답을 주지 않는다며 재차 불만을 드러냈다는 소식입니다.`,-1,{ref:p.id}); grvAdd(p,'crit',1.5); evResult(d.ev,`${p.name}이(가) 다시 불만을 드러냈습니다.`); } else evResult(d.ev,`${p.name}은(는) 일단 말을 아끼고 있습니다.`); } };
 /* 2단계: 공식 트레이드 요구 */
-function pdDemand(p){ if(!p.foreign)woMark(p,'demand'); const me=p.team===G.user,k=grvTop(p)||'pt',foreign=!!p.foreign;news('선수',`${tshort(p.team)} ${p.name}, ${foreign?'출전·거취 설명':'공식 트레이드'} 요구`,`${p.name}이(가) 구단에 ${foreign?'출전 계획과 거취에 대한 설명을 공식 요청':'트레이드를 공식 요청'}했습니다. ${pdSay(p,k)}`,me?-3:0,{ref:p.id,tid:p.team});
+function pdDemand(p){const me=p.team===G.user,k=grvTop(p)||'pt',foreign=!!p.foreign;news('선수',`${tshort(p.team)} ${p.name}, ${foreign?'출전·거취 설명':'공식 트레이드'} 요구`,`${p.name}이(가) 구단에 ${foreign?'출전 계획과 거취에 대한 설명을 공식 요청':'트레이드를 공식 요청'}했습니다. ${pdSay(p,k)}`,me?-3:0,{ref:p.id,tid:p.team});
   if(!me){ pdAiReact(p,2); return; } pdIvAsk(p);
   const O=[foreign?['replace','외국인 교체를 검토한다','외국인 영입 화면에서 후보와 잔여 연봉을 확인한 뒤 교체를 결정합니다.']:['list','요구를 받아들여 트레이드를 추진한다','선수는 일단 돌아서지만 다른 구단은 급매로 봅니다.'],['promise','한 달 안에 출전을 보장하겠다고 약속한다','감독을 설득해야 합니다. 약속이 깨지면 시위로 번집니다.'],['talk',foreign?'통역과 함께 출전 계획을 설명한다':'직접 만나 남으라고 설득한다','충성심·관계·주장의 영향에 따라 성패가 갈립니다.'],['disc','벌금·출장 정지로 다스린다','기강은 서지만 다혈질 선수는 더 크게 반발할 수 있습니다.'],['wait','못 들은 척 기다린다','열흘 뒤에도 불만이 크면 훈련에 나오지 않을 수 있습니다.']];
   evNew('pdem',`${p.name}의 ${foreign?'출전·거취 설명':'트레이드'} 요구`,`${p.name}(${posLabel(p)}, ${p.age}세, ${squadRole(p)||'선수'})이(가) ${foreign?'통역을 통해 출전 계획과 거취에 대한 설명을 공식 요청':'에이전트를 통해 트레이드를 공식 요구'}했습니다.\n\n${pdSay(p,k)}\n\n쌓인 불만: ${pdGrvTxt(p)} · ${evLine(p)}`,O.map(o=>({l:o[1],fx:o[2]})),{ref:p.id,face:p.id,from:p.name,data:{pid:p.id,ks:O.map(o=>o[0])},def:O.length-1,exp:5}); }
