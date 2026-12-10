@@ -240,3 +240,19 @@ main.ws-frame>.authx.ws-own{flex:1;min-height:0;overflow:auto;overscroll-behavio
 @media(min-width:1100px){.authx{grid-template-columns:minmax(0,2fr) minmax(300px,1fr);grid-template-rows:minmax(0,1fr);height:100%;min-height:0;overflow:hidden;align-content:stretch}
  .authx>.authc{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding-right:2px}}
 @media(max-width:699px){.authi>.auth-b{min-width:0}.authi .btn{min-width:5em}}
+
+/* owner 11-30 (side menu looked like a stock template; the reference game's menu "moves smoothly"): filled baseball icons, a solid team-color pill for the current screen,
+   softer group separators, and color-only motion (no size or position change, so the frame never shifts). Reduced-motion users get no animation. */
+@media(min-width:1100px){
+ #app .fmside .ico-f{fill:currentColor;stroke:none;width:17px;height:17px;flex:0 0 17px;opacity:.78;transition:opacity .18s,transform .18s}
+ #app .fmside .fms-g{border-bottom:0;padding:4px 0}
+ #app .fmside .fms-g+.fms-g{border-top:1px solid #ffffff0d}
+ #app .fmside button{border-radius:6px;color:#b9c4cc;transition:background-color .18s ease,color .18s ease;font-weight:600}
+ #app .fmside button:hover{background:#ffffff0f;color:#fff}
+ #app .fmside button:hover .ico-f{opacity:1;transform:scale(1.08)}
+ #app .fmside button.on{background:color-mix(in srgb,var(--team-hi) 82%,#000);color:#fff;box-shadow:0 2px 10px color-mix(in srgb,var(--team-hi) 35%,transparent);animation:fmsOn .22s ease-out}
+ #app .fmside button.on .ico-f{opacity:1}
+ #app .fmside button:focus-visible{outline:2px solid color-mix(in srgb,var(--team-hi) 70%,#fff);outline-offset:1px}
+}
+@keyframes fmsOn{from{background-color:#ffffff0f;box-shadow:none}to{}}
+@media(prefers-reduced-motion:reduce){#app .fmside button,#app .fmside .ico-f{transition:none}#app .fmside button.on{animation:none}}

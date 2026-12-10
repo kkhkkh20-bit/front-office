@@ -33,3 +33,8 @@
 11월 3일 동작/처리량 보완: `player.glb`는 같은 원본을 glTF-Transform 4.2.1의 `simplify --ratio 0.35 --error 0.003`와 `meshopt`로 경량화했다. 118개 애니메이션과 스킨을 유지하며 원본은 위 고정 커밋에서 받을 수 있다. 모델 파일은 약 9.01 MB에서 7.11 MB로 줄었다. 구장·관중 모델의 배치와 수는 유지하고, 화면 밖 관중·좌석 인스턴스만 넓힌 시야 범위로 생략한다.
 
 원본 `pitcher_set` 자체에 몸을 옆으로 세운 자세와 정면을 보는 머리 방향이 들어 있다. 투구 루트는 홈 방향으로 고정하고 클립의 골반·어깨 회전을 그대로 쓴다. 준비 자세를 만들기 위해 루트를 추가로 90도 돌리면 목과 투구폼이 틀어진다.
+
+## Mixamo 동작(2026-11-30)
+
+`clip-mx-*.json`은 Mixamo(Adobe) 애니메이션 Baseball Pitching·Hit·Idle·Catcher·Umpire·Bunt를 `tools/match3d-fbx-clip.mjs`로 같은 mixamorig 골격에 옮긴 것이다. Mixamo 애니메이션은 게임에 넣어 배포하는 상업적 사용이 허용된다(원본 FBX 파일 자체는 저장소에 넣지 않는다).
+`replace:true` 클립은 모델의 같은 이름 클립(오버핸드 와인드업·타격·타격 대기·포수 대기·심판 스트라이크·번트)을 대신하고, 투구·타격은 원본과 같은 리듬 보정(retimeBaseballClips)을 거친다. 원본 클립에 얹던 몸 보정은 Mixamo 클립에는 쓰지 않는다. 점검용으로 `FO3D_NO_MIXAMO=1`이면 원본 클립을 쓴다.

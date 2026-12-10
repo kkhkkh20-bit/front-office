@@ -56,7 +56,7 @@ const TRADE_RULE={
     return {ok:false,msg:c.path==='offer'?'우리 구단의 트레이드 현금 여유가 부족합니다.':`우리 구단 영입 가능액(${team(G.user).indie?'독립구단이라 보유 현금만, 앞선 거래 약정분 제외':'보유 현금 + 구단주 지원 여유'} ${money(Math.max(0,myC))})이 얹을 현금 ${money(x.cash)}보다 적습니다.`}; },
   cashParse:(d,c,x)=>{ x.cash=d.cash==null?0:+d.cash; x.pk=pkNorm(d.pk); }, /* 받은 제안은 저장된 조건을 여기서 읽는다(간격 검사는 저장된 값 그대로) */
   cashInt:(d,c,x)=>{ if(!Number.isSafeInteger(x.cash)||Math.abs(x.cash)>3000)return {ok:false,msg:'현금 조건이 올바르지 않습니다(최대 30억 원).'}; },
-  cashAi:(d,c,x)=>{ const A=team(d.from), B=team(d.to); if((x.cash>0&&(!d.get.length||x.cash>(A.cash||0)-AI_CASH_BUF))||(x.cash<0&&(!d.give.length||-x.cash>(B.cash||0)-AI_CASH_BUF)))return {ok:false}; },
+  cashAi:(d,c,x)=>{ const A=team(d.from), B=team(d.to); if((x.cash>0&&(!d.get.length||x.cash>(A.cash||0)-aiCashBuf(A,B)))||(x.cash<0&&(!d.give.length||-x.cash>(B.cash||0)-aiCashBuf(B,A))))return {ok:false}; },
   ys:(d,c,x)=>{ const me=ysRoomPlan(d.from,d.give,d.get), th=ysRoomPlan(d.to,d.get,d.give); /* development players may be traded within the receiver's limit (cafe 11-22). Cafe 11-25: the receiver makes room (register/release its own lowest-value development players, ysRoomPlan) - the AI does it as part of accepting, the user only after confirming (c.ysMine). Same plan for both */
     if(me.need){ if(!(c.ysMine&&me.ok))return {ok:false,ysRoom:me.ok?me:null,msg:ysBlockMsg(me,d.from,c)}; x.ysMe=me; }
     if(th.need){ if(!th.ok)return {ok:false,msg:ysBlockMsg(th,d.from,c)}; x.ysTh=th; } },

@@ -132,3 +132,12 @@ Object.assign(A,{ psy(v){ UI.psy=+v; render(); } }); /* 리그 역사 > 포스�
 
 /* 능력치 설명 펼치기(선수 상세 i) */
 Object.assign(A,{attrHelp(){ UI.attrHelpOpen=!UI.attrHelpOpen; render(); try{ if(UI.sheet!=null)renderSheet(); }catch(e){} }});
+
+/* 구장 이름 바꾸기(카페 11-30) */
+Object.assign(A,{stadRename(){ const el=document.querySelector('.stad-rn-in'); const e=stadRenameSet(G.user,el?el.value:''); if(e){ toast(e); return; } save(); render(); toast('구장 이름을 바꿨습니다.'); }});
+
+/* 스카우트 센터(owner 11-30) */
+Object.assign(A,{scgFocus(v){ const r=scgFocus(+v); save(); render(); if(r)toast(r); }, scgOff(){ scgSet('off'); save(); render(); }, scgOpen(){ UI.ff=Object.assign({t:'yb',r:'all',s:'rk'},UI.ff||{}); UI.it=UI.it||{}; UI.it.fview='center'; A.go('transfer:foreign'); }});
+Object.assign(A,{scgdFocus(v){ const r=scgdFocus(+v); save(); render(); if(r)toast(r); }, scgdOff(){ scgdSet('off'); save(); render(); }});
+/* 선수 1:1 비교(owner 11-30) */
+Object.assign(A,{ pcmpSwap(){ const L=UI.pcmp||[]; if(L.length===2)UI.pcmp=[L[1],L[0]]; renderSheet(); }, pcmpB(v){ const L=UI.pcmp=(UI.pcmp||[]).slice(0,1); L.push(+v); renderSheet(); } });

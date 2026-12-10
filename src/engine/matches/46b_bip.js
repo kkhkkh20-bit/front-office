@@ -26,7 +26,7 @@ function fielderAt(fs,pos){ if(!fs)return null; if(pos==='P')return fs.cur||null
 function fdAdd(fs,q,pos,k,n){ if(!fs||!q||!pos)return; const M=fs.fd||(fs.fd=new Map()); let d=M.get(q.id); if(!d)M.set(q.id,d={}); const r=d[pos]||(d[pos]={o:0,po:0,a:0,e:0}); r[k]=(r[k]||0)+(n??1); } /* catcher also gets sb (steals allowed) and cs (caught stealing) */
 function fdAt(fs,pos,k,n){ fdAdd(fs,fielderAt(fs,pos),pos,k,n); }
 const FD_BASE={2:'SS',3:'3B',4:'C'}, FD_DP={SS:'2B','2B':'SS','3B':'2B','1B':'SS',P:'SS',C:'SS'}, FD_FC={SS:'2B','3B':'2B','2B':'SS','1B':'SS',P:'SS',C:'SS'};
-const RUNK={PK:'견제사',PKE:'견제 악송구',PB:'포일',SBE:'포수 송구 실책',OFE:'외야 처리 실책'}; /* 주자 기록 줄(SB/CS)의 6번째 칸 표시: 도루가 아닌 진루·아웃(수비 보정 11-22) */
+const RUNK={PK:'견제사',PKE:'견제 악송구',PB:'포일',WP:'폭투',SBE:'포수 송구 실책',OFE:'외야 처리 실책'}; /* 주자 기록 줄(SB/CS)의 6번째 칸 표시: 도루가 아닌 진루·아웃(수비 보정 11-22) */
 function runTag(x){ return x&&RUNK[x[5]]?x[5]:null; }
 function fdThrow(fs,from,to){ if(from===to)fdAt(fs,to,'po'); else { fdAt(fs,from,'a'); fdAt(fs,to,'po'); } }
 function fdCS(fs,toBase){ fdThrow(fs,'C',FD_BASE[toBase]); fdAt(fs,'C','cs'); }
