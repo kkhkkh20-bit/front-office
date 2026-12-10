@@ -6327,11 +6327,11 @@ T('[피드백 11-09k] 후보 선수 트레이드 요청: 출전 적은 백업만
   const was=treqCands().includes(b); b.hist.push({y:G.year,lvl:'퓨처스',g:22,pa:90,ab:78,h:30,d:7,tr:1,hr:5,bb:10,hbp:1,sf:1}); /* 2군에서 잘 치는 백업 */
   ok(isRegular(b)===false&&treqCands().includes(b),'자격 있는 백업이 후보가 아님 '+was); ok(!treqCands().includes(s),'주전이 후보'); ok(treqCands().every(p=>!isRegular(p)&&!p.foreign),'주전·외국인 포함');
   b.injOut=5; ok(!treqCands().includes(b),'부상 선수가 후보'); b.injOut=0; b.tLog=[{y:G.year,d:G.day-10,f:0,t:G.user}]; ok(!treqCands().includes(b),'막 데려온 선수가 후보'); b.tLog=[]; b.mor=80; ok(!treqCands().includes(b),'기분 좋은 선수가 후보'); b.mor=50;
-  G.treqLog={y:G.year,n:1,last:G.day-10}; ok(EVH.treq.check()==null,'30일 안에 또 나옴'); G.treqLog={y:G.year,n:3,last:G.day-60}; ok(EVH.treq.check()==null,'한 해 3번 넘음'); G.treqLog={y:G.year,n:1,last:G.day-40}; ok(EVH.treq.check()===b,'제한이 풀렸는데 안 나옴');
+  G.treqLog={y:G.year,n:1,last:G.day-10}; ok(EVH.treq.check()==null,'30일 안에 또 나옴'); G.treqLog={y:G.year,n:3,last:G.day-60}; ok(EVH.treq.check()==null,'한 해 3번 넘음'); G.treqLog={y:G.year,n:1,last:G.day-40,ry:G.year,rn:0,rl:null}; ok(EVH.treq.check()===b,'제한이 풀렸는데 안 나옴');
   const n0=G.evs?G.evs.length:0; treqWeek(); ok((G.evs?G.evs.length:0)===n0,'시즌 중 treqWeek가 따로 사건을 만듦(evWeek 몫)');
   EVH.treq.make(b); const e=evOpen().find(x=>x.k==='treq'); ok(e&&e.data.pid===b.id&&b.treq&&!b.treq.done,'사건 없음'); ok(G.treqLog.n===2&&G.treqLog.last===G.day,'제한 기록 안 됨'); ok(/단장실을 찾아왔습니다/.test(e.sit)&&/트레이드를 생각해/.test(e.sit),'시즌 문구 '+e.sit); ok(!e.data.ks.includes('farm'),'28세에게 2군 선택지'); ok(e.opts[e.def].l.includes('기다려'),'기본안이 거절이 아님');
   b.treq.done=true; ok(!treqCands().includes(b),'같은 선수가 곧바로 또 요청'); G.day+=121; G.sea.rec[G.user].w=60; G.sea.rec[G.user].l=60; ok(treqCands().includes(b)===treqLowPT(b,G.year,120),'넉 달 뒤에도 다시 못 함');
-  G.day=G.cal.end+20; ok(period()==='off','스토브리그 준비 실패'); delete b.treq; EVH.treq.make(b); const e2=G.evs[G.evs.length-1]; ok(/쉬는 기간/.test(e2.sit)&&/지난 시즌/.test(e2.sit),'시즌 밖 문구 '+e2.sit); });
+  G.day=G.cal.end+20; ok(period()==='off','스토브리그 준비 실패'); delete b.treq; delete G.treqLog; EVH.treq.make(b); const e2=G.evs[G.evs.length-1]; ok(/쉬는 기간/.test(e2.sit)&&/지난 시즌/.test(e2.sit),'시즌 밖 문구 '+e2.sit); });
 T('[카페 11-17 신인 트레이드 요청] 지난 시즌 가을에 지명돼 1월에 입단한 신인은 지난 시즌 출전으로 트레이드를 요청하지 않는다',()=>{ fresh(); G.day=G.cal.end+20; ok(period()==='off','준비 실패: 스토브리그');
   const y=G.year; const b=depth(G.user).bench.filter(p=>!p.foreign&&!p.ys).sort((x,z)=>ovr(x)-ovr(z))[0]; ok(b,'준비 실패'); for(const p of playersOf(G.user)){ initPers(p); p.pers.amb=5; }
   Object.assign(b,{age:23,mor:50,injOut:0,mil:null,tLog:[],listed:false}); delete b.treq; Object.assign(b.pers,{amb:16,loy:10,temp:10}); b.hist=(b.hist||[]).filter(h=>h.y!==y); b.hist.push({y,lvl:'퓨처스',g:22,pa:90,ab:78,h:30,d:7,tr:1,hr:5,bb:10,hbp:1,sf:1});
@@ -6365,16 +6365,18 @@ T('[사용자 11-12] 외국인 사건: 우리 선수는 결정, 귀국 휴가·�
 T('[사용자 11-12] 외국인 사건: 다른 구단은 AI가 처리하고 소식으로, 같은 선수는 한 해 한 번',()=>{ fresh(); G.day=G.cal.open+40; const t=G.teams.find(x=>x.id!==G.user&&foreignOf(x.id).some(q=>q.foreign==='용병'))||G.teams.find(x=>x.id!==G.user); let p=foreignOf(t.id).find(x=>x.foreign==='용병'); if(!p){ p=newForeign('용병',{isP:true}); p.team=t.id; p.fy=G.year; } ok(p,'준비 실패');
   const w0=(G.wire||[]).length; fDramaAI(p,'clash'); ok((G.wire||[]).length>w0,'소식이 없음'); p.fdY=G.year; const r0=Math.random; Math.random=()=>0; try{ fDramaWeekly(); }finally{ Math.random=r0; } ok(!(G.evs||[]).some(e=>e.k==='fdrama'&&e.data.pid===p.id),'다른 구단 선수가 우리 결정으로'); });
 T('[피드백 11-09k] 후보 선수 트레이드 요청: 선택지마다 효과와 후속 판정',()=>{ fresh(); G.day=G.cal.open+30; G.sea.rec[G.user].w=15; G.sea.rec[G.user].l=15; const d=depth(G.user); const b=d.bench.find(p=>!p.foreign&&!p.ys); initPers(b); Object.assign(b,{age:27,mor:50}); b.pers.temp=10; const m=G.mgr[G.user];
-  const go=(key,o)=>{ delete b.listed; delete b.promise; delete b.treq; EVH.treq.make(b,o&&o.hard); const e=G.evs[G.evs.length-1]; const i=e.data.ks.indexOf(key); ok(i>=0,'선택지 없음 '+key); const m0=b.mor; evPick(e.id,i); return {e,dm:b.mor-m0}; };
+  const go=(key,o)=>{ delete b.listed; delete b.promise; delete b.treq; delete G.treqLog; EVH.treq.make(b,o&&o.hard); const e=G.evs[G.evs.length-1]; const i=e.data.ks.indexOf(key); ok(i>=0,'선택지 없음 '+key); const m0=b.mor; evPick(e.id,i); return {e,dm:b.mor-m0}; };
   let r=go('list'); ok(b.listed&&b.treq.done&&r.dm===6,'명단 올리기: 명단 '+b.listed+' 기분 '+r.dm);
   const rel0=m.rel; r=go('promise'); ok(b.promise&&r.dm===4&&m.rel===Math.max(0,rel0-1),'기회 건의: 약속 '+!!b.promise+' 기분 '+r.dm); const f=G.evf.find(x=>x.k==='treq'&&x.data.c==='promise'); ok(f&&f.day===G.day+32,'후속 예약 없음');
   EVH.treq.follow(f.data,G.user); ok(G.evf.some(x=>x.k==='treq'&&x.day===G.day+7&&x!==f),'약속 판정 전인데 미루지 않음'); G.evf=[]; delete b.promise;
   const nE=G.evs.length; const gotH={y:G.year,lvl:'1군',t:G.user,pa:30,outs:30,g:10}; b.hist=(b.hist||[]).concat([gotH]); EVH.treq.follow(f.data,G.user); b.hist=b.hist.filter(h=>h!==gotH); ok(G.evs.length===nE,'기회를 얻었는데 다시 요청'); /* 약속 뒤 우리 구단 1군 30타석(투수 30아웃·10경기)을 실제 기록으로 더한다. 기준을 음수로 두던 옛 방식은 #744·#747(21833c1f) 뒤 기준이 0 아래로 내려가지 않아 쓸 수 없다 */
+  /* A follow-up can open once the previous season's meeting is at least 120 days old. */
+  G.treqLog.ry=G.year-1; G.treqLog.rl=G.day-120;
   EVH.treq.follow(f.data,G.user); const h=G.evs[G.evs.length-1]; ok(G.evs.length===nE+1&&h.data.hard&&/두 번째/.test(h.title)&&/달라진 게 없었습니다/.test(h.sit),'기회를 못 얻었는데 다시 요청하지 않음');
   b.mor=50; r=go('wait'); ok(r.dm===-5&&b.treq.done&&b.treqNo===1,'거절 기분 '+r.dm); const o=playersOf(G.user).find(q=>q!==b&&!isRegular(q)&&!q.foreign); initPers(o); o.pers.amb=15; o.mor=50; b.mor=50; r=go('wait',{hard:true}); ok(r.dm===-9,'두 번째 강한 요청 거절 '+r.dm); ok(o.mor===48,'거듭 거절해도 다른 후보 동요 없음 '+o.mor);
   const w=G.evf.filter(x=>x.k==='treq'&&x.data.c==='wait'); ok(w.length===2,'거절 후속 없음'); b.mor=60; const nw=(G.news||[]).length; EVH.treq.follow(w[0].data,G.user); ok((G.news||[]).length===nw,'기분이 풀렸는데 기사');
   b.age=23; b.mor=50; const fs=seasonTotal(b,G.year,'퓨처스')||{}; r=go('farm'); ok(r.dm===3,'2군 약속 기분 '+r.dm); const ff=G.evf.find(x=>x.k==='treq'&&x.data.c==='farm'); ok(ff&&ff.data.g===(fs.g||0),'2군 후속 없음'); const m1=b.mor; EVH.treq.follow(ff.data,G.user); ok(b.mor===m1-5,'2군에서 못 뛰었는데 실망 없음');
-  b.listed=false; delete b.treq; EVH.treq.make(b); const e3=G.evs[G.evs.length-1]; const tm=otherT(); b.team=tm; ok(/떠/.test(evPick(e3.id,0)),'떠난 선수에게 결정 적용'); });
+  b.listed=false; delete b.treq; delete G.treqLog; EVH.treq.make(b); const e3=G.evs[G.evs.length-1]; const tm=otherT(); b.team=tm; ok(/떠/.test(evPick(e3.id,0)),'떠난 선수에게 결정 적용'); });
 T('[검수 11-09zw] 자매구단 코치 연수: 이직 전 연수도 귀국하고, 이적한 코치도 성장하며, 연수 중 세부 훈련은 빈자리',()=>{ fresh(); const S=sisInit(); for(const k in S.p)delete S.p[k]; const jp=OCL.find(c=>c.c==='jp'); S.p[jp.id]={tid:G.user,y:G.year,d:G.day}; G.day=dnum(G.year,11,5);
   const A=G.user, CA=G.coach[A]; const ra=CKEYS.find(k=>CA[k]); const ca=CA[ra]; ca.sk=60; const ya=cAb(ca).yng??45; ok(sisCoachSend(jp.id,ra)==='','첫 연수 실패'); ok(trnCoachV(ca,A,CDOM[ca.role][0])===45,'연수 중인데 세부 훈련에 반영 '+trnCoachV(ca,A,CDOM[ca.role][0]));
   const B=G.teams.find(t=>t.id!==A).id; G.user=B; S.p[jp.id].tid=B; const rb=CKEYS.find(k=>G.coach[B][k]&&k!==ra)||CKEYS.find(k=>G.coach[B][k]); const cb=G.coach[B][rb]; ok(sisCoachSend(jp.id,rb)==='','새 구단 연수 실패');
@@ -18765,6 +18767,76 @@ T('[12-10 QA 트레이드 복원] 동일 구단 당일 별도 거래와 보관 �
   }
   const snap=JSON.stringify(G.trArc);
   ok(trArcMigrate()===0&&JSON.stringify(G.trArc)===snap&&__rngState()===rng,'복원이 중복되거나 난수를 사용함');
+});
+T('[12-11 QA] 트레이드 요청 약속 불이행 한도',()=>{
+  fresh();
+  const p=playersOf(G.user).find(q=>!q.foreign&&healthy(q));
+  const kept=playPromKept;
+  try{
+    playPromKept=()=>false;
+    G.evs=[]; G.evlog=[{id:901}]; delete p.promise;
+    for(const log of [{ry:G.year,rn:1,rl:G.day-120},{ry:G.year-1,rn:1,rl:G.day-119}]){
+      G.treqLog={...log};
+      EVH.treq.follow({pid:p.id,ev:901,c:'promise'},G.user);
+      ok(!G.evs.length&&JSON.stringify(G.treqLog)===JSON.stringify(log),'capped follow-up opened a meeting or spent a slot');
+      ok(!G.evlog[0].f.includes('다시 트레이드'),'follow-up falsely reported a meeting');
+    }
+    G.treqLog={ry:G.year-1,rn:1,rl:G.day-120};
+    EVH.treq.follow({pid:p.id,ev:901,c:'promise'},G.user);
+    ok(G.evs.some(e=>e.k==='treq'&&e.data.hard),'eligible follow-up was blocked');
+  } finally { playPromKept=kept; }
+});
+T('[12-11 QA] 트레이드 요청 후보 탐색과 주간 추첨 난수',()=>{
+  fresh();
+  const p=playersOf(G.user).find(q=>!q.foreign&&healthy(q));
+  initPers(p); p.pers.amb=15;
+  const candidates=treqCands, scandal=aiScandalWeek, ai=aiTeamWeek, per=period;
+  const checks=Object.entries(EVH).filter(([k,h])=>k!=='treq'&&h.check).map(([k,h])=>[h,h.check]);
+  const log={y:G.year,n:1,last:G.day-40,ry:G.year,rn:1,rl:G.day-40};
+  try{
+    treqCands=()=>[p]; aiScandalWeek=aiTeamWeek=()=>{}; period=()=>'season';
+    for(const [h] of checks)h.check=()=>null;
+    G.treqLog={...log}; G.evs=[]; G.evlog=[]; G.evRecent={};
+    __seed(1);
+    ok(EVH.treq.check()===p&&__rngCalls()===1&&JSON.stringify(G.treqLog)===JSON.stringify(log),'discovery mutated the slot or removed the candidate');
+    let seed=1;
+    for(;;seed++){ __seed(seed); const gate=R(); R(); if(gate<=.8&&R()>.1)break; }
+    const expected=__rngState();
+    __seed(seed); evWeek();
+    ok(__rngCalls()===3&&__rngState()===expected,'weekly lottery changed the main RNG sequence');
+    ok(G.treqLog.n===2&&G.treqLog.last===G.day&&G.treqLog.rl===log.rl&&!G.evs.length,'selected capped request must spend only the lottery slot');
+    G.treqLog={...log};
+    let won=false;
+    EVH.qa1211={w:100,check:()=>({}),make:()=>{won=true;}};
+    __seed(seed); evWeek();
+    ok(won&&__rngCalls()===3&&JSON.stringify(G.treqLog)===JSON.stringify(log),'losing candidate spent a slot');
+  } finally {
+    delete EVH.qa1211;
+    for(const [h,check] of checks)h.check=check;
+    treqCands=candidates; aiScandalWeek=scandal; aiTeamWeek=ai; period=per;
+  }
+});
+T('[12-11 QA] 트레이드 요청 구형 y/n/last 기록',()=>{
+  fresh();
+  const p=playersOf(G.user).find(q=>!q.foreign&&healthy(q));
+  G.evs=[];
+  const calls=__rngCalls();
+  for(const log of [{y:G.year,n:1,last:G.day-120},{y:G.year-1,n:1,last:G.day-119}]){
+    G.treqLog={...log};
+    ok(!EVH.treq.make(p,true)&&!G.evs.length&&JSON.stringify(G.treqLog)===JSON.stringify(log),'legacy cap allowed a meeting or rewrote a rejected follow-up');
+    EVH.treq.make(p);
+    ok(!G.evs.length&&G.treqLog.rl===log.last,'legacy lottery slot replaced the real meeting date');
+  }
+  ok(__rngCalls()===calls,'legacy fallback consumed main randomness');
+});
+T('[12-11 QA] 역대 트레이드 현재 종합 능력 표시 척도',()=>{
+  fresh();
+  G.cfg={...G.cfg,scale:'2080'};
+  const esc=String;
+  const render=eval(__p2s1203('src/ui/market/14_trade_center.js','function trhItems(','function trhRow(')+';trhItems');
+  const p=playersOf(G.user).find(q=>q.r&&dv(ovr(q))!==Math.round(ovr(q)));
+  ok(p,'need a player whose 20–80 OVR differs from raw OVR');
+  ok(render({get:[{id:p.id,n:p.name}]}).includes('>'+dv(ovr(p))+'</b>'),'trade history ignored the display scale');
 });
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
