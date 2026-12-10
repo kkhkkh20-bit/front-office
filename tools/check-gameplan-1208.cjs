@@ -8,8 +8,10 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
   let browser;
   try{
     browser=await chromium.launch({executablePath:process.env.CHROMIUM_EXECUTABLE_PATH});
-    for(const [width,height] of [[1366,768],[390,844]]){
-      const page=await browser.newPage({viewport:{width,height},hasTouch:width===390,isMobile:width===390});
+    /* 12-10 phone landscape added (old: 1366x768 and 390x844 only): the 합의/되돌리기 bar hid behind lists/menus on phones */
+    for(const [width,height] of [[1366,768],[390,844],[844,390]]){
+      const phone=width!==1366;
+      const page=await browser.newPage({viewport:{width,height},hasTouch:phone,isMobile:phone});
       const errors=[];
       page.on('pageerror',error=>errors.push(error.message));
       page.on('console',msg=>{ if(msg.type()==='error'&&!msg.text().includes('Failed to load resource'))errors.push(msg.text()); });
@@ -28,6 +30,21 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
         roleSync(G.user);
         A.go('roster:gplan');
       });
+      /* 12-10 player report: after a lineup edit on a phone the manager bar (합의/되돌리기) was scrolled away or covered. Its buttons must be hit-testable at any scroll position, above the bottom nav. */
+      const barOk=async label=>{
+        for(const top of phone?[0,400,1e6]:[0]){
+          const r=await page.evaluate(top=>{
+            const w=document.querySelector('.gp-wrap'); if(w&&top)w.scrollTop=top;
+            const m=document.querySelector('.gp-mbar'), nav=document.querySelector('.bnav'); if(!m)return {miss:true};
+            const navTop=nav&&nav.getBoundingClientRect().height?nav.getBoundingClientRect().top:innerHeight;
+            return {bad:[...m.querySelectorAll('button')].map(b=>{ const q=b.getBoundingClientRect(), x=q.left+q.width/2, y=q.top+q.height/2, h=document.elementFromPoint(x,y);
+              return (h===b||b.contains(h))&&q.bottom<=navTop+1&&q.top>=0?null:b.textContent.trim()+'@'+Math.round(q.top)+' hit '+(h&&String(h.className||h.tagName)); }).filter(Boolean)};
+          },top);
+          assert.ok(!r.miss,label+' manager bar missing');
+          assert.deepEqual(r.bad,[],label+' manager bar buttons hidden at scroll '+top);
+        }
+        await page.evaluate(()=>{ const w=document.querySelector('.gp-wrap'); if(w)w.scrollTop=0; });
+      };
       const checkLayout=async tab=>{
         const dimensions=await page.evaluate(()=>({
           width:document.documentElement.scrollWidth,height:document.documentElement.scrollHeight,
@@ -44,17 +61,19 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
       await page.evaluate(()=>A.gpTab('off'));
       const order=()=>page.evaluate(()=>gpDraft().lnR.map(x=>x[0]));
       const before=await order();
-      if(width===1366){
+      if(!phone){
         await page.locator('.fmr[data-gpd="s:0"]').dragTo(page.locator('.fmr[data-gpt="s:1"]'));
       }else{
         await page.locator('button[data-a="gpTap"][data-v="s:0"]').first().tap();
         await page.locator('button[data-a="gpTap"][data-v="s:1"]').first().tap();
       }
       assert.deepEqual((await order()).slice(0,2),[before[1],before[0]]);
+      await barOk('after lineup swap');
       const menu=page.locator('.fmr[data-gpd="s:0"] [data-a="gpMenu"]');
       await menu.click();
       await page.locator('.gpm [data-a="gpPi"][data-v$=":ap:2"]').click();
       await menu.click();
+      await barOk('after player menu edit');
       await page.locator('[data-a="gpLnAct"][data-v="undo"]').click();
       assert.deepEqual(await order(),before);
       assert.equal(await page.evaluate(id=>gpDraft().pi[id].ap,before[1]),2);
@@ -88,7 +107,7 @@ const {startHtmlServer}=require('./lib/ui-server.cjs');
       await page.locator('[data-a="gpTap"][data-v="sk:su.1"]:visible').first().click();
       assert.equal(await page.evaluate(()=>gpDraft().pen.su.length),0);
       assert.deepEqual(errors,[]);
-      console.log('PASS '+width+'x'+height+' three boards, '+(width===1366?'drag':'tap')+', player menu, undo, advance and layout');
+      console.log('PASS '+width+'x'+height+' three boards, '+(phone?'tap':'drag')+', player menu, manager bar, undo, advance and layout');
       await page.close();
     }
   }finally{
