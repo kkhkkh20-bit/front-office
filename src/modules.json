@@ -574,6 +574,7 @@
       "src/css/staff/27_staff_cards.css",
       "src/css/players/27b_inj_body_map.css",
       "src/css/players/27c_inj_views.css",
+      "src/css/players/27d_inj_body_art.css",
       "src/css/staff/27d_med_staff.css",
       "src/css/career/28_meeting_page.css",
       "src/css/shell/29_desktop_viewport.css",
@@ -652,7 +653,11 @@
       "src/css/zz_features/62_home_hub_1208.css",
       "src/css/zz_features/63_gallery_1208.css",
       "src/css/zz_features/64_exp_protect.css",
-      "src/css/zz_features/55_game_plan.css"
+      "src/css/zz_features/65_home_clean_1210.css",
+      "src/css/zz_features/55_game_plan.css",
+      "src/css/zz_features/70_ui_audit_1210.css",
+      "src/css/zz_features/65_mobile_chrome_1210.css",
+      "src/css/zz_features/66_face_pick_stars_1210.css"
     ],
     "graphics": [
       "src/gfx/matches/kart.js",
