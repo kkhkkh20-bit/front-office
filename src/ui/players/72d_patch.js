@@ -184,7 +184,7 @@ function patchStatus(msg,bad=false){
 }
 function patchTitleView(){
   const p=UI.patchPreview;
-  return '<div class="gut"><div class="wrap" style="max-width:760px"><button class="lnk tsback" data-a="patchBack">← 처음 화면</button>'+
+  return '<div class="gut"><div class="wrap" style="max-width:760px"><button class="lnk tsback" data-a="patchBack">← 시작 방식</button>'+
     '<h2 class="ts-h">패치로 새 게임</h2>'+patchFileInput()+
     '<div class="sdiff-row">'+[['soft','쉬움'],['norm','보통'],['hard','어려움']].map(([k,l])=>
       '<button class="btn'+((UI.diff||'norm')===k?' primary':'')+'" data-a="patchDiff" data-v="'+k+'">'+l+'</button>').join('')+'</div>'+
@@ -216,7 +216,7 @@ Object.assign(A,{
     UI.patchRequest=null;
     UI.patchMsg='';
     UI.diff=null;
-    A.tsGo('main');
+    A.tsGo('mode'); /* owner 12-10: patch start lives under 새 게임 */
   },
   patchDiff(v){ UI.diff=v; patchTitlePreview(); render(); },
   patchApplyUI(){

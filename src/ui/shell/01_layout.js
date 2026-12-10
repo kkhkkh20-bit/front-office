@@ -327,9 +327,9 @@ function startScreen0(){ const st=UI.sstep||'main'; const m=meta(); const live=G
       <nav class="fb-menu" aria-label="시작 메뉴">
         ${canCont?`<button class="fb-button primary" data-a="tsCont"><b>이어하기</b><span>${tn?esc(tn):`슬롯 ${cs}`}${act&&(act.date||act.y)?` · ${esc(act.date||act.y+'년')}`:''}</span></button>`:''}
         <button class="fb-button ${canCont?'':'primary'}" data-a="tsGo" data-v="mode"><b>새 게임</b>${canCont?'':'<span>단장 취임 또는 창단 드래프트로 시작합니다</span>'}</button>
-        <button class="fb-button" data-a="tsGo" data-v="fopatch"><b>패치 파일 불러오기</b></button>
-        <button class="fb-button" data-a="tsGo" data-v="slots"><b>불러오기</b><span>이 기기 저장 · 클라우드 불러오기</span></button>${LADDER_ON?`<button class="fb-button" data-a="ladOpen"><b>단장 대전</b><span>같은 선수 풀로 구단을 만들어 다른 단장과 겨룹니다</span></button>`:''}
-        <button class="fb-button" data-a="accountOpen"><b>계정</b><span>Google 로그인 · 선택 사항</span></button>
+        
+        <button class="fb-button" data-a="tsGo" data-v="slots"><b>불러오기</b><span>이 기기 저장 · 클라우드 · 계정</span></button>${LADDER_ON?`<button class="fb-button" data-a="ladOpen"><b>단장 대전</b><span>같은 선수 풀로 구단을 만들어 다른 단장과 겨룹니다</span></button>`:''}
+        
         ${cupEventOn()?CUP_HOF_BTN:''}
         <button class="fb-button" data-a="tsGo" data-v="settings"><b>설정</b></button>
       </nav>${UI.slotMsg?`<div class="note">${esc(UI.slotMsg)}</div>`:''}
@@ -347,7 +347,7 @@ function startScreen0(){ const st=UI.sstep||'main'; const m=meta(); const live=G
     return `<div class="gut"><div class="wrap" style="max-width:760px">${back('main','처음 화면')}
     <h2 class="ts-h">${UI.newSlot?`슬롯 ${UI.newSlot} · `:''}어떻게 시작할까요</h2><div class="mbg">
       <button class="mbig mfd" data-a="smode" data-v="fd"><em>추천</em><b>창단 드래프트</b><span>리그 선수 전원을 10개 구단이 새로 뽑습니다. 처음부터 내 팀을 만듭니다.</span></button>
-      <button class="mbig" data-a="smode" data-v="take"><em>바로 시작</em><b>단장 취임</b><span>10개 구단 중 하나를 맡아 지금 선수단 그대로 시작합니다.</span></button>
+      <button class="mbig" data-a="smode" data-v="take"><em>바로 시작</em><b>단장 취임</b><span>10개 구단 중 하나를 맡아 지금 선수단 그대로 시작합니다.</span></button><button class="mbig" data-a="tsGo" data-v="fopatch"><em>직접 만든 세계</em><b>패치 파일로 시작</b><span>에디터에서 만든 패치 파일(.fopatch)을 적용해 시작합니다.</span></button>
     </div><div class="sdiff-row"><span class="sdiff-l">난이도</span><div class="sopt-seg">${[['soft','쉬움'],['norm','보통'],['hard','어려움']].map(([k,l])=>`<button data-a="sdiff" data-v="${k}" class="${(UI.diff||'norm')===k?'on':''}">${l}</button>`).join('')}</div><span class="sdiff-d">${({soft:'돈·트레이드·FA·구단주가 조금 너그럽습니다',norm:'기본 규칙',hard:'돈·트레이드·FA·구단주가 더 까다롭습니다'})[UI.diff||'norm']}</span></div>${foot}</div></div>`; }
   if(st==='prof'&&UI.pickT!=null)return gpStartView();
   if(UI.smode!=='take')UI.smode='fd'; const fd=UI.smode==='fd';
