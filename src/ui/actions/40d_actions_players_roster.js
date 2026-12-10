@@ -71,6 +71,7 @@ Object.assign(A,{
   enlistCancel(v){ UI.milMsgD=G.day; UI.milMsg=enlistCancel(+v)||`${G.players[+v].name} 입대 예약을 취소했습니다.`; save(); render(); },
   entSort(v){ const [k,c]=String(v).split(':'); UI.entSort=UI.entSort||{bat:'ops',pit:'era'}; UI.entSort[k]=c; render(); },
   reqUp(v){ UI.entMsg={id:+v,t:reqEntry(+v,true)}; save(); render(); },
+  wishTalk(v){ const [id,k]=String(v).split(':'); UI.entMsg={id:+id,t:callWishTalk(+id,k)}; save(); render(); },
   reqDown(v){ UI.entMsg={id:+v,t:reqEntry(+v,false)}; save(); render(); },
   toYS(v){ UI.entMsg={id:+v,t:toYS(+v)||'육성선수로 돌렸습니다.'}; save(); render(); },
   fromYS(v){ UI.entMsg={id:+v,t:fromYS(+v)||'정식 선수로 등록했습니다.'}; save(); render(); },

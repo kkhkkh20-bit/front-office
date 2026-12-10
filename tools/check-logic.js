@@ -18228,6 +18228,46 @@ T('[12-09 카페 용병 영입창] 문의 뒤 해외 소속이 바뀐 선수는 
   ok(ovqUsed(G.user)===n0+1&&fwatchOn(e.i)&&foRefuseKind(foreignCheck(G.user,r.p))!=='chg'&&__rngState()===r0&&G.nextId===id0,'재문의: 횟수 1·관찰 유지·난수/번호 불변');
   ok(ovqReaskWhy(G.user,e.i)&&ovqReask(G.user,e.i).why,'새 사본은 다시 문의 대상 아님');
   e.ret=G.year;const gone=foreignCheck(G.user,r.p);ok(foRefuseKind(gone)==='gone'&&ovqRecruitStale(r.p)==='gone'&&ovqReaskWhy(G.user,e.i),'은퇴·방출은 따로 안내 '+gone);});
+T('[카페 12-09 콜업 요청 답] 1군 경쟁자가 확실히 나으면 요청하지 않고, 설명·타박은 경쟁자 실력에 따라 수용·반발하며 정당한 답은 유망주 약속 위반이 아니다 [callup-1209]',()=>{ fresh(); simTo(()=>G.day>=G.cal.open+30); const U=G.user; G.entryY=G.year;
+  const rk0=slotRanks(U); const b=playersOf(U).find(p=>!p.isP&&!p.e1&&!p.foreign&&!p.ys&&!p.prospect&&healthy(p)&&canUp(p)&&rk0[pSlot(p)]&&rk0[pSlot(p)].ps.length); ok(b,'준비 실패: 2군 야수 없음');
+  b.injOut=0; b.downDay=null; b.age=23; initPers(b); b.pers.amb=15; b.pers.temp=10; for(const k in b.r)b.r[k]=50; addTo(lineFor(b,G.year,U,'퓨처스'),{g:20,pa:80,ab:70,h:30,d:8,hr:5,bb:10});
+  const q=rk0[pSlot(b)].ps[0]; addTo(lineFor(q,G.year,U,'1군'),{g:30,pa:130,ab:110,h:42,d:10,hr:7,bb:16});
+  const tune=(lo,hi)=>{ for(let v=20;v<=85;v+=.25){ for(const k in q.r)q.r[k]=v; const c=callCase(b); if(c&&c.m>=lo&&c.m<hi)return c; } return null; };
+  ok(callPerf(q,'1군').war>0,'준비 실패: 1군 경쟁자 WAR 없음');
+  ok(tune(4,99),'준비 실패: 확실히 나은 경쟁자'); ok(!callWish(b),'1군 경쟁자가 확실히 나은데 콜업 요청');
+  const c1=tune(2,3.9); ok(c1,'준비 실패: 경쟁자 우위 2~4'); const w=callWish(b); ok(w&&w.cs,'경쟁할 만한데 요청이 없음');
+  b.wishW=5; const mor0=b.mor, r0=__rngCalls(); const msg=callWishTalk(b.id,'stats');
+  ok(__rngCalls()===r0,'답이 주 난수를 씀'); ok(b.wishCd===G.day+42&&b.wishW===0,'수용했는데 6주 조용해지지 않음: '+b.wishCd+' '+b.wishW); ok(Math.abs(b.mor-mor0)<=.5,'수용했는데 기분이 크게 떨어짐 '+(b.mor-mor0)); ok(msg.indexOf(c1.w.name)>=0&&msg.indexOf('WAR')>=0,'비교 성적이 답에 없음: '+msg);
+  ok(!callWish(b),'답을 받아들였는데 계속 요청'); ok(callWishTalk(b.id,'explain').indexOf('이미 이야기')>=0||!callWish(b),'같은 주 다시 답할 수 있음');
+  /* youth pledge: no breach for a player who accepted a justified answer */
+  const m=G.mgr[U]; m.interim=false; m.pl={youth:true}; m.plv=[]; const mp=mplPress; mplPress=()=>true; try{ for(let i=0;i<4;i++)callWishWeek(); /* same day: the slot cache keeps the tuned incumbent */ m.plvY=null; mplMonth(); } finally { mplPress=mp; }
+  ok(!(m.plv||[]).some(x=>x.k==='youth'&&x.t.indexOf(b.name)>=0),'정당한 설명을 받아들인 선수가 유망주 약속 위반으로 기록됨'); ok(b.wishCd>G.day&&!(b.wishW>0),'쿨다운 중 요청 누적 '+b.wishW);
+  const c0=tune(-2,0); ok(c0,'준비 실패: 경쟁자 부진'); ok(callWish(b),'경쟁자가 부진한데 쿨다운이 풀리지 않음');
+  /* explain, slight edge: small loss, 4 weeks */
+  b.wishAns=null; const cg=tune(0,1.9); ok(cg,'준비 실패: 근소 우위'); const mg=b.mor; callWishTalk(b.id,'explain'); ok(b.wishCd===G.day+28&&mg-b.mor>=.9&&mg-b.mor<=1.1,'근소 우위 설명 결과 '+(b.wishCd-G.day)+' '+(mg-b.mor));
+  /* backfire: he is better */
+  b.wishAns=null; delete b.wishCd; b.wishW=2; const cb=tune(-99,-3); ok(cb,'준비 실패: 요청 선수가 더 나음'); const mb=b.mor, r1=__rngCalls(); const mx=callWishTalk(b.id,'stats');
+  ok(__rngCalls()===r1,'역효과도 주 난수를 쓰면 안 됨'); ok(mb-b.mor>=4.9&&!b.wishCd&&b.wishW===2,'역효과가 아님: '+(mb-b.mor)+' '+b.wishCd+' '+b.wishW+' '+mx); if(sqOn())ok(sqPubOn(b),'크게 어긋난 타박인데 공개 불만이 없음');
+  ok(callWishTalk(b.id,'explain').indexOf('이미 이야기')>=0,'일주일 안에 다시 답할 수 있음'); });
+T('[카페 12-09 회장 기용 요구] 회장은 1군 벤치 수준에 못 미치는 연고 신인을 밀지 않고, 그럴 만한 선수만 밀며 없으면 요구하지 않는다 [callup-1209]',()=>{ fresh(); G.day=G.cal.open+60; G.evs=[]; const U=G.user, t=team(U); t.owner='pr'; t.indie=false; t.trust=80; delete t.ownMed;
+  const d0=depth(U), st=new Set(d0.start.map(p=>p.id)); const pool=domestic(U).filter(q=>!q.isP&&!st.has(q.id)&&!q.e1&&healthy(q)&&!q.ys&&!q.prospect&&!(q.joinY>G.year)); ok(pool.length>=2,'준비 실패: 2군 야수 '+pool.length);
+  const r=pool[0], s=pool[1]; const others=domestic(U).filter(q=>!q.isP&&!st.has(q.id)&&q!==r&&q!==s&&!q.ys); const dp=depth; depth=()=>d0;
+  try{ others.forEach(q=>q.ys=true); for(const k in r.r)r.r[k]=15; r.age=19; r.region=t.region; r.draft={y:G.year,rd:1,no:3,tid:U}; r.hist=(r.hist||[]).filter(h=>h.y!==G.year);
+    for(const k in s.r)s.r[k]=15; s.hist=[]; s.aw=[]; s.svc=0; s.mlbG=0; delete s.prev; delete s.prev2; s.sal=1; s.mvD=null; s.region=null; s.draft=null;
+    ok(!ownFavCand(U),'1군 벤치 수준에 한참 못 미치는 선수를 추천: '+(ownFavCand(U)||{p:{}}).p.name);
+    for(let i=0;i<120&&!G.evs.length;i++){ __seed(700+i); ownMeddle(); } ok(!G.evs.some(e=>e.k==='ownfav'),'그럴 만한 선수가 없는데 기용 요구'); ok(!t.ownMed,'요구가 없었는데 올해 간섭 기록');
+    const bo=(d0.bench||[]).filter(q=>!q.isP).map(q=>ovr(q)).sort((a,b)=>a-b), lv=bo.length?bo[Math.floor(bo.length/2)]:Math.min(...d0.start.map(q=>ovr(q)))-5; let v=15; while(ovr(s)<lv&&v<90){ v+=.5; for(const k in s.r)s.r[k]=v; }
+    addTo(lineFor(s,G.year,U,'퓨처스'),{g:20,pa:80,ab:70,h:30,d:8,hr:5,bb:10}); const c=ownFavCand(U); ok(c&&c.p===s&&c.why.indexOf('2군')>=0,'2군에서 잘 치는 1군 수준 선수를 고르지 않음: '+JSON.stringify(c&&{n:c.p.name,w:c.why}));
+    for(let i=0;i<200&&!G.evs.some(e=>e.k==='ownfav');i++){ __seed(900+i); delete t.ownMed; ownMeddle(); } const e=G.evs.find(x=>x.k==='ownfav'); ok(e&&e.data.pid===s.id&&String(e.body||e.txt||JSON.stringify(e)).indexOf('2군')>=0,'회장 요구가 그럴 만한 선수가 아님');
+  } finally { depth=dp; others.forEach(q=>q.ys=false); } });
+T('[카페 12-09 노장 감독 의견] 전성기를 지나 능력치가 떨어지는 선수에게 감독·코치가 오른다고 하지 않고, 범위도 현재 능력 위로 넓게 잡지 않는다(표시 전용) [callup-1209]',()=>{ fresh(); const U=G.user, m=G.mgr[U]; m.interim=false; m.rel=60;
+  const p=domestic(U).find(q=>!q.isP&&!q.prospect); ok(p,'준비 실패'); p.age=35; p.rh=Object.assign({},p.rh||{},{[G.year]:Object.assign({},p.r)}); p.r.spd-=12; p.r.con-=2; p.r.eye-=1; const cur=Math.round(ovr(p)); p.pot=cur+10;
+  ok(pastPeak(p).old&&pastPeak(p).decl,'준비 실패: 하락세로 안 봄'); mgrView(p); const snap=JSON.stringify([p,m]), r0=__rngCalls(); const v=mgrView(p);
+  ok(v.line.indexOf('올라옵니다')<0&&v.line.indexOf('내려가는 중')>=0,'하락세 노장인데 감독 말: '+v.line); ok(Math.max(cur,v.fut+Math.max(3.5,v.sd))<=cur+2,'감독 잠재력 범위 위끝이 현재보다 넓게 높음: '+v.fut+' ±'+v.sd+' / '+cur);
+  const cv=coachPotView(p); if(cv)ok(Math.max(cur,cv.fut+cv.sd)<=cur+2,'코치 잠재력 범위 위끝이 현재보다 높음: '+cv.fut+' ±'+cv.sd+' / '+cur);
+  ok(JSON.stringify([p,m])===snap&&__rngCalls()===r0,'의견 읽기가 상태나 난수를 바꿈');
+  p.r=Object.assign({},p.rh[G.year]); p.age=33; const v2=mgrView(p); ok(!pastPeak(p).decl&&v2.line.indexOf('올라옵니다')<0&&v2.fut<=Math.round(ovr(p))+1,'33세 정체 선수에게 오른다고 함: '+v2.line+' '+v2.fut);
+  const y=domestic(U).find(q=>q.age<=24&&!q.prospect); if(y)ok(!pastPeak(y).old,'어린 선수를 전성기 지난 선수로 봄'); });
 T('[트레이드내역 12-09] 리그 트레이드가 60건을 넘어도 사라지지 않고 작은 보관 기록으로 옮겨진다(목록 60건은 그대로)',()=>{ fresh(); const ids=G.teams.filter(t=>t.id!==G.user).map(t=>t.id), a=ids[0], b=ids[1], P=domestic(a).slice(0,3), Q=domestic(b).slice(0,3);
   G.lgTrades=[]; delete G.trArc; const r0=__rngState();
   for(let i=0;i<75;i++){ G.lgTrades.unshift({y:G.year,d:i,a,b,ga:1,gb:2,ag:[P[0].id],bg:[Q[0].id,Q[1].id],an:[P[0].name],bn:[Q[0].name,Q[1].name,'현금 '+money(300)],cash:300,snap:tradeSnap([P[0].id,Q[0].id,Q[1].id])}); G.lgTrades[0].snap.byTeam[P[0].id]={[a]:0.4}; lgTrCap(); }
