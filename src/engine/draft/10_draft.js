@@ -360,15 +360,16 @@ function draftPriNews(picks){ const P=(picks||[]).filter(k=>k.pri); if(!P.length
 /* 드래프트 성적표: 한 해 지명자 전체의 현재 모습 */
 function draftTidOf(p){ const st=(p.story||[]).find(x=>x.k==='draft'); if(!st)return null; const t=G.teams.find(t=>st.t.includes(tname(t.id))); return t?t.id:null; }
 /* 누락된 지명 장부만 현역/보관 기록의 명시적 지명 정보로 복원한다. 팀 소속·이름으로는 추정하지 않는다. */
-function draftRecoveredRows(y){ const L=[],seen=new Set(),add=(p,a)=>{ const d=p.draft||{}, year=d.y??(a?p.dy:null); if(year!==y||p.id==null||seen.has(String(p.id)))return;
+/* ys: one year, or a Set of years (recoverDraftLogs: one pass over players+arch for every year instead of one pass per year; perf 12-10). Rows per year keep the same order. */
+function draftRecoveredRows(y,ys){ const one=!ys, M=new Map(), add=(p,a)=>{ const d=p.draft||{}, year=d.y??(a?p.dy:null); if(one?year!==y:!ys.has(year))return; let B=M.get(year); if(!B)M.set(year,B={L:[],seen:new Set()}); const L=B.L, seen=B.seen; if(p.id==null||seen.has(String(p.id)))return;
     const tid=d.tid??(a?p.dt:draftTidOf(p)); if(tid==null||!team(tid))return;
     seen.add(String(p.id)); L.push({id:p.id,nm:p.name,t:tid,rd:d.rd??'?',no:d.no??'?',...(d.from!=null?{from:d.from}:{}),...(d.nt?{nt:d.nt}:{}),pos:a?(p.isP?p.pos:POSK[p.pos]||p.pos):posLabel(p),pr:p.press||null}); };
   for(const p of Object.values(G.players))if(p)add(p,false);
-  for(const p of Object.values(G.arch||{}))if(p&&!seen.has(String(p.id)))add(p,true);
-  return L;
+  for(const p of Object.values(G.arch||{}))if(p)add(p,true);
+  if(one)return (M.get(y)||{L:[]}).L; const O=new Map(); for(const k of ys)O.set(k,(M.get(k)||{L:[]}).L); return O;
 }
 function recoverDraftLogs(){ const years=new Set(); for(const p of Object.values(G.players).concat(Object.values(G.arch||{}))){ if(!p)continue; const y=p.draft&&p.draft.y!=null?p.draft.y:p.dy; if(Number.isInteger(y)&&y<=G.year)years.add(y); }
-  for(const y of years){ const rows=draftRecoveredRows(y), L=((G.dlog=G.dlog||{})[y]=Array.isArray(G.dlog[y])?G.dlog[y]:[]), seen=new Map(L.map(x=>[String(x.id),x]));
+  const byY=draftRecoveredRows(null,years); for(const y of years){ const rows=byY.get(y), L=((G.dlog=G.dlog||{})[y]=Array.isArray(G.dlog[y])?G.dlog[y]:[]), seen=new Map(L.map(x=>[String(x.id),x]));
     for(const r of rows){ const old=seen.get(String(r.id)); if(old){ for(const k of ['from','nt'])if(old[k]==null&&r[k]!=null)old[k]=r[k]; } else { L.push(r); seen.set(String(r.id),r); } } }
 }
 function draftWidth(y){ const L=(G.dlog||{})[y]||[], d=G.draft&&G.draft.y===y?G.draft:null, h=(G.history||[]).find(h=>h.y===y-1&&h.order);
