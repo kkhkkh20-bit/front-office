@@ -18508,6 +18508,25 @@ T('[12-10 에디터] [부상] 부상 체질·남은 기간·회복·기록 삭�
     r=edrPlayer(p.id,{injChr:{'어깨':true}}); ok(!r.err&&injChronic(p,'어깨')&&injChronicParts(p).includes('어깨')&&injPartRisk(p,'어깨')>1,'만성 지정 '+r.err);
     ok(G.editLog.some(x=>/만성 부위 지정/.test(x.t))&&G.editLog.some(x=>/부상 기록 1건 삭제/.test(x.t)),'편집 기록 없음');
     ok(__rngState()===r0,'주 난수를 씀'); G.cfg=G.cfg||{}; G.cfg.hard=true; ok(edrPlayer(p.id,{inj:10}).err&&Math.abs(p.inj-.3)<1e-9,'어려움에서 바뀜'); G.cfg.hard=false; }finally{ if(G.cfg)G.cfg.hard=false; reset(); } });
+
+T('[12-10 의무 코치 능력 일치] 코치진과 의무부에 같은 기본 능력을 표시한다',()=>{
+  fresh(); medInit();
+  const UI={}, A={}, esc=x=>String(x), avImg=()=>'', rowProxy=()=>'', tpill=()=>'', hiI=()=>'', rcol=()=>'', rchip=v=>'<b>'+dv(v)+'</b>';
+  const sq3CoachTxt=()=>'', coachStudySummary=()=>'', coachStudyEntry=()=>'';
+  const read=name=>__src1205k('src/ui/staff/'+name+'.js');
+  const renderers=eval(read('34_staff')+'\\n'+read('34e_med_staff')+'\\n;({coachTable,medDeptHtml})');
+  const staff=renderers.coachTable(), medical=renderers.medDeptHtml();
+  for(const role of ['cn','fn','rh']){
+    const c=coachesOf(G.user)[role];
+    ok(c,role+' 코치 없음');
+    const row=staff.split('data-v="'+role+'" aria-expanded=')[1]?.split('st-abs')[1]?.split('</div>')[0]||'';
+    const card=medical.split('data-coach-med="'+role+'"')[1]?.split('mdp-abs')[1]?.split('</div>')[0]||'';
+    const scores=html=>Array.from(html.matchAll(/<i>([^<]+)<\\/i><b[^>]*>([0-9]+)<\\/b>/g),m=>[m[1],+m[2]]);
+    const expected=[['근력 강화',cStr(c)],['체력 관리',cAb(c).sta],['재활 지도',cAb(c).rehab]];
+    ok(JSON.stringify(scores(row))===JSON.stringify(expected),role+' 코치진 능력 '+JSON.stringify(scores(row)));
+    ok(JSON.stringify(scores(card))===JSON.stringify(expected),role+' 의무부 능력 '+JSON.stringify(scores(card)));
+  }
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

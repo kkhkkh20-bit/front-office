@@ -12,7 +12,7 @@ const NAV_F={mail:'f_mail',home:'f_home',users:'f_jersey',swap:'f_swap',brief:'f
 function navIco(i){ return (typeof ICO4!=='undefined'&&ICO4[NAV_F[i]])||ICO[i]||ICO2[i]||ICO3[i]||''; }
 const BNAV=['inbox','home','roster','trade','transfer','league']; /* 하단 탭에 리그(순위·기록·통계) 추가(사용자 2026-11-01 20:48) */
 const SUBS={
-  trade:[['market','데려올 선수 찾기'],['sell','내 선수를 제안하기'],['block','받은 제안 확인']],
+  trade:[['market','데려올 선수 찾기'],['sell','내 선수를 제안하기'],['block','받은 제안 확인'],['hist','거래 기록']], /* cafe 12-10: trade history was hidden under 받은 제안 확인 */
   transfer:[['fa','FA 시장'],['free','무적 선수'],['tryout','트라이아웃'],['foreign','외국인'],['draft','신인 드래프트'],['contract','계약'],['agents','에이전트'],['kbo','웨이버·2차'],['moves','이적 현황']],
   train:[['camp','훈련장'],['dev','육성'],['lead','리더십']],
   staff:[['mgr','감독'],['coach','코치진'],['train','훈련·육성'],['scouts','스카우트'],['data','전력분석'],['anl','분석원 관리'],['smkt','스태프 시장'],['med','부상 관리']],
@@ -65,7 +65,7 @@ function subAlert(tab,k){
 function tabAlert(tab){ return (SUBS[tab]||[]).some(([k])=>((MERGE[tab]&&MERGE[tab][k])||[k]).some(x=>subAlert(tab,x))); }
 function subTabs(tab){ return fmOn()?'':subTabsRaw(tab); } /* PC(FM식)에서는 위 두 번째 줄이 하위 탭이다 */
 function subTabsRaw(tab){
-  const s=curSub(tab),cur=tab==='trade'?(s==='gms'||s==='table'?'sell':s==='report'||s==='hist'||s==='offers'?'block':s):s;
+  const s=curSub(tab),cur=tab==='trade'?(s==='gms'||s==='table'?'sell':s==='report'||s==='hist'?'hist':s==='offers'?'block':s):s;
   const sec=typeof fmSecSubs==='function'?fmSecSubs(tab,cur):null, L=sec?SUBS[tab].filter(([k])=>sec.includes(k)):SUBS[tab]; if(sec&&L.length<=1)return ''; /* PC section (01b FM_SEC): a one-screen section has no sub row; its in-page tabs take the row */
   return `<nav class="subtabs" aria-label="${TITLE[tab]} 하위 메뉴">${L.map(([k,l])=>`<button data-a="${tab==='league'?'lseg':'sub'}" data-v="${tab==='league'?k:tab+':'+k}" class="${cur===k?'on':''}">${l}${tab==='trade'&&k==='block'?` ${(G.offers||[]).length}`:''}${((MERGE[tab]&&MERGE[tab][k])||[k]).some(x=>subAlert(tab,x))?'<i class="sdot"></i>':''}</button>`).join('')}</nav>`;
 }
