@@ -16,3 +16,4 @@
   .exp-protect-form{padding:12px;gap:9px}
   .exp-protect-list{grid-template-columns:minmax(0,1fr)}
 }
+.exp-protect-rat{margin-top:2px;font-size:11px;white-space:normal}.exp-protect-rat b{color:var(--ink,inherit);font-weight:600}
