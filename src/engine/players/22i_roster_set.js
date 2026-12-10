@@ -2,9 +2,12 @@
    Roster mode builds a fresh, unclaimed world for the set's season (default 2027), then every club that appears in the
    선수 sheet loses its generated players and gets the file's players instead. AI clubs and the user's club are treated the
    same way (the user picks a club only after this). Every row registers a new player (ids from another world mean nothing
-   here). The 로스터 sheet carries the name, season, first draft order and last season's champion. No main RNG. */
+   here). The 로스터 sheet carries the name, season, first draft order and last season's champion. No main RNG.
+   Default list (owner 12-10): the season's roster world is built with a fixed seed (rsWorld), so its player ids are stable for
+   one game build. The exported default list carries those ids and a key of that world (기본 목록). A file whose key matches is a
+   bulk edit by id: changed cells overwrite, rows without id add players, listed players missing from the file are removed. */
 const RS_SHEET='로스터', RS_Y0=2027, RS_YMIN=2026, RS_YMAX=2028;
-const RS_KEYS={title:'이름',author:'제작자',ver:'버전',desc:'설명',made:'제작 게임 버전',y:'시즌',champ:'지난 시즌 우승',runner:'지난 시즌 준우승'};
+const RS_KEYS={base:'기본 목록',title:'이름',author:'제작자',ver:'버전',desc:'설명',made:'제작 게임 버전',y:'시즌',champ:'지난 시즌 우승',runner:'지난 시즌 준우승'};
 const rsPick=n=>'지명 '+n+'순위';
 /* clubs by every name a file may use: the current names plus the names the file's 구단 sheet gives each id */
 function rsClubNames(sheets){
@@ -28,7 +31,7 @@ function rsSettings(sheets){
   for(const r of rows.slice(1)){ const k=exlText(r?.[0]); if(k&&!kv.has(k))kv.set(k,exlText(r?.[1])); }
   out.title=(kv.get(RS_KEYS.title)||'').slice(0,40);
   out.author=(kv.get(RS_KEYS.author)||'').slice(0,40);
-  out.ver=(kv.get(RS_KEYS.ver)||'').slice(0,20); out.desc=(kv.get(RS_KEYS.desc)||'').slice(0,300); out.made=(kv.get(RS_KEYS.made)||'').slice(0,20);
+  out.base=kv.get(RS_KEYS.base)||''; out.ver=(kv.get(RS_KEYS.ver)||'').slice(0,20); out.desc=(kv.get(RS_KEYS.desc)||'').slice(0,300); out.made=(kv.get(RS_KEYS.made)||'').slice(0,20);
   const y=kv.get(RS_KEYS.y);
   if(y){
     if(/^\d{4}$/.test(y)&&+y>=RS_YMIN&&+y<=RS_YMAX)out.y=+y;
@@ -135,25 +138,69 @@ function rsAutoRatings(play,stats,year){
   }
   return res;
 }
+/* players a roster file lists (the export set) and the key of the world they come from */
+const rsListed=()=>Object.values(G.players).filter(p=>p.team!=null&&!p.prospect&&!p.fdPool);
+function rsBaseKey(){ return G.year+'-'+(rngHash(G.year,...rsListed().map(p=>p.id+':'+p.name+':'+exlBirth(p)).sort())>>>0).toString(36); }
+/* 병역 (owner 12-10, cafe): plain labels on the existing p.mil states. Blank keeps the generated default (milInit decides later,
+   as for every generated player). 복무 중 needs the discharge year: service started on the December 10 enlistment date
+   (sangmuFrom) MIL_DAYS before it, like an in-game enlistment. A label equal to the player's current one changes nothing. */
+const RS_MIL=['군필','미필','면제','상무 복무 중','현역 복무 중'];
+const RS_MIL_COLS=[['mil','병역',`${RS_MIL.join(', ')} 중 하나. 빈칸이면 게임이 나이에 맞게 정합니다. 외국인 선수는 비웁니다.`],['milY','전역 연도','상무·현역 복무 중일 때만. 시작 시즌 또는 다음 해(6월 전역).']];
+function rsMilCells(p){
+  const m=p.mil, o=(mil,milY='')=>({mil,milY});
+  if(p.foreign||m===undefined)return o('');
+  if(m===null)return o('미필');
+  if(m.exempt)return o('면제');
+  if(m.done||(m.until&&m.until<=G.day))return o('군필');
+  if(m.until&&m.from<=G.day&&(m.unit==='상무'||m.unit==='현역'))return o(m.unit+' 복무 중',dobj(m.until).y);
+  return o('미필'); // an application or a scheduled enlistment: kept unless the row changes the label
+}
+function rsMilSet(p,v,y){
+  const cur=rsMilCells(p), Y=exlText(y);
+  if(!v||(v===cur.mil&&(!v.endsWith('복무 중')||Y===String(cur.milY))))return {};
+  if(p.foreign)return {err:'외국인 선수는 병역을 비워 둡니다.'};
+  if(!RS_MIL.includes(v))return {err:'병역은 '+RS_MIL.join(', ')+' 중 하나이거나 빈칸이어야 합니다.'};
+  if(v.endsWith('복무 중')){
+    if(!/^\d{4}$/.test(Y)||+Y<G.year||+Y>G.year+1)return {err:`${v}이면 전역 연도를 ${G.year} 또는 ${G.year+1}로 적어 주세요.`};
+    const until=sangmuFrom('dec',+Y-2)+MIL_DAYS; p.mil={unit:v.slice(0,2),from:until-MIL_DAYS,until}; p.e1=false; return {ch:true};
+  }
+  p.mil=v==='미필'?null:v==='면제'?{exempt:true}:{done:true}; return {ch:true};
+}
 function rosterSetApply(sheets){
-  const res={clubs:[],players:0,removed:0,stats:0,errors:[],notes:[]};
+  const res={clubs:[],players:0,removed:0,stats:0,errors:[],notes:[],edited:new Set()};
   const set=rsSettings(sheets);
-  G.rosterSet={y:G.year,title:set.title,author:set.author,ver:set.ver,desc:set.desc};
+  const baseKey=rsBaseKey(), baseIds=new Set(rsListed().map(p=>p.id)), baseStats=set.base===baseKey?rsBaseStats():null;
+  G.rosterSet={y:G.year,title:set.title,author:set.author,ver:set.ver,desc:set.desc,baseKey,baseNext:G.nextId};
   const names=rsClubNames(sheets);
   rsClubSettings(set,names);
   res.errors.push(...set.errors);
   // 선수: every row registers a player; ids and the release column do not carry over between worlds
   let play=sheets['선수'];
-  const touched=new Map(), ysRows=[];
+  const touched=new Map(), ysRows=[], milRows=[], fileIds=new Set();
+  let idMode=false;
   if(Array.isArray(play)&&play.length>1){
     const head=play[0].map(v=>exlText(v).replace(/^﻿/,''));
+    const idi=head.findIndex(h=>h.toLowerCase()==='id'), hasIds=idi>=0&&play.slice(1).some(r=>exlText(r?.[idi]));
+    idMode=hasIds&&set.base===baseKey;
+    if(hasIds&&!idMode)res.notes.push('id가 적힌 파일이지만 지금 게임의 기본 선수 목록에서 받은 파일이 아닙니다(게임 버전이나 시즌이 다름). id는 쓰지 않고, 적힌 구단의 선수단을 이 파일의 선수로 바꿉니다.');
+    if(idMode){
+      play=play.map(r=>Array.isArray(r)?r.slice():r);
+      play.slice(1).forEach((r,i)=>{ const t=exlText(r?.[idi]); if(!t)return;
+        const bad=!/^\d+$/.test(t)||!baseIds.has(+t)?`id ${t} 선수가 기본 선수 목록에 없습니다. 새 선수는 id를 비워 두세요.`:fileIds.has(+t)?`id ${t}가 앞 행과 겹칩니다.`:'';
+        if(bad){ res.errors.push(`선수 ${i+2}행: ${bad}`); play[i+1]=head.map(()=>''); return; }
+        fileIds.add(+t); });
+    }
     // two-way ratings cannot be set on a new player: the row registers with its main role
     const two=(h)=>h.startsWith('겸업')||h.startsWith('twr.')||h==='twpot';
-    const keep=head.map((h,i)=>!['id','삭제','del'].includes(h.toLowerCase())&&!two(h)?i:-1).filter(i=>i>=0);
+    const mi=head.indexOf('병역'), myi=head.indexOf('전역 연도');
+    const keep=head.map((h,i)=>!(idMode?['삭제','del']:['id','삭제','del']).includes(h.toLowerCase())&&!two(h)&&i!==mi&&i!==myi?i:-1).filter(i=>i>=0);
     if(play.slice(1).some(r=>head.some((h,i)=>two(h)&&exlText(r?.[i]))))res.notes.push('겸업 능력치 열은 로스터 모드에서 쓰지 않습니다. 겸업 선수는 주 역할로 등록합니다.');
     // 등록: 정식 or 육성 (roster files only; set after registration)
     const yi=head.indexOf('등록'), at=k=>head.indexOf(k);
-    if(yi>=0)for(const r of play.slice(1))if(exlText(r?.[yi])==='육성')ysRows.push([exlText(r[at('이름')]),exlText(r[at('구단')]),exlDate(exlText(r[at('생년월일')]))]);
+    const who=(r,line)=>({line,id:idMode&&exlText(r?.[idi])?+exlText(r[idi]):null,name:exlText(r[at('이름')]),club:exlText(r[at('구단')]),birth:exlDate(exlText(r[at('생년월일')]))});
+    play.slice(1).forEach((r,i)=>{ if(!r)return;
+      if(yi>=0&&exlText(r?.[yi])==='육성')ysRows.push(who(r,i+2));
+      if(mi>=0&&exlText(r?.[mi]))milRows.push({...who(r,i+2),v:exlText(r[mi]),y:myi>=0?exlText(r[myi]):''}); });
     play=play.map(r=>keep.filter(i=>i!==yi).map(i=>r?.[i]??''));
     const au=rsAutoRatings(play,sheets['기록'],G.year); res.auto=au.n; res.autoEst=au.est; res.autoKeys=au.keys;
     const col=play[0].map(exlText), ti=col.indexOf('구단'), fi=col.indexOf('외국인');
@@ -166,7 +213,9 @@ function rosterSetApply(sheets){
     }
   }
   // clubs in the file start from an empty roster (their own imports stay only when the file lists none for that club)
-  for(const [tid,o] of touched){
+  // a default-list file names every player it keeps: listed players missing from it leave the league's rosters
+  if(idMode)for(const id of baseIds)if(!fileIds.has(id)&&G.players[id]){ dropP(id); res.removed++; }
+  if(!idMode)for(const [tid,o] of touched){
     for(const p of Object.values(G.players)){
       if(p.team!==tid||(p.foreign&&!o.f))continue;
       dropP(p.id); res.removed++;
@@ -180,6 +229,7 @@ function rosterSetApply(sheets){
     const keep=head.map((h,i)=>drop.has(h)?-1:i).filter(i=>i>=0);
     input['구단']=club.map(r=>keep.map(i=>r?.[i]??''));
   }
+  if(Array.isArray(sheets['기록'])&&idMode)sheets={...sheets,'기록':rsStatsChanged(sheets['기록'],baseStats)};
   if(Array.isArray(sheets['기록'])){ const st=sheets['기록'], ci=(st[0]||[]).map(exlText).indexOf('도루실패'); input['기록']=ci<0?st:st.map(r=>Array.from({length:Math.max((r||[]).length,st[0].length)},(x,i)=>r?.[i]??'').filter((x,i)=>i!==ci)); } // 도루실패 only feeds the rating estimate
   if(sheets['스태프'])res.notes.push('스태프 시트는 로스터 모드에서 쓰지 않습니다.');
   if(Object.keys(input).length){
@@ -188,21 +238,30 @@ function rosterSetApply(sheets){
     else{
       if(p.delta.length)exlDeltaWrite(p.delta,2);
       res.players=p.rows.filter(r=>r.isNew).length;
+      for(const r of p.rows)if(!r.isNew&&/^선수 \d+행/.test(r.label||''))res.edited.add(r.label);
       res.stats=p.rows.filter(r=>!r.isNew&&r.changes.some(c=>c.startsWith('시작 전 기록'))).length;
       res.errors.push(...p.errors);
       res.notes.push(...p.notes.filter(n=>!n.includes('스태프')));
     }
   }
   delete G.excelUndo;
-  for(const [name,club,birth] of ysRows){
-    const p=Object.values(G.players).find(q=>q.name===cosmNameClean(name)&&q.team!=null&&q.team===names.get(club)&&exlBirth(q)===birth);
-    if(p&&ysOk(p))ysSet(p); else if(p)res.errors.push(name+': 육성선수는 국내 선수, 연봉 1억 이하, 다년계약이 아닐 때만 등록할 수 있습니다.');
+  const find=o=>o.id!=null?G.players[o.id]:Object.values(G.players).find(q=>q.name===cosmNameClean(o.name)&&q.team!=null&&q.team===names.get(o.club)&&exlBirth(q)===o.birth);
+  for(const o of ysRows){
+    const p=find(o);
+    if(p&&p.ys)continue;
+    if(p&&ysOk(p))ysSet(p); else if(p)res.errors.push(o.name+': 육성선수는 국내 선수, 연봉 1억 이하, 다년계약이 아닐 때만 등록할 수 있습니다.');
+  }
+  for(const o of milRows){
+    const p=find(o); if(!p)continue;
+    const r=rsMilSet(p,o.v,o.y);
+    if(r.err)res.errors.push(`선수 ${o.line}행(${o.name}): ${r.err}`); else if(r.ch)res.edited.add('선수 '+o.line+'행');
   }
   apDirty();
   // last season's champion and the first rookie draft order (both only from the file)
   const h=(G.history||[]).find(x=>x.y===G.year-1);
   if(h&&set.champ!=null){ h.champ=set.champ; h.runner=set.runner??null; }
   if(set.order)G.dr1F={y:G.year,ord:[...set.order].reverse()}; // draftOrders: the first season's order is the reverse of ord
+  res.ids=idMode; res.edit=res.edited.size; delete res.edited;
   G.rosterSet={...G.rosterSet,champ:set.champ,runner:set.runner,order:set.order,clubs:[...touched.keys()].sort((a,b)=>a-b),fClubs:[...touched].filter(([,o])=>o.f).map(([t])=>t).sort((a,b)=>a-b),players:res.players,auto:res.auto||0,autoKeys:res.autoKeys||[]};
   try{ projRecalc(.7); }catch(e){}
   res.clubs=[...touched.keys()].sort((a,b)=>a-b).map(tid=>({tid,name:tfull(tid),n:rosterN(tid)}));
@@ -222,16 +281,9 @@ function rosterSetPreview(W){
   return worldPreview().map(x=>{ const o=P0.get(x.tid)||{}; return {...x,room:o.room==null?null:o.room+((o.pay||0)-(x.pay||0)),fin:o.fin,ownN:o.ownN,cmp:o.cmp}; });
 }
 /* Workbook for sharing: 로스터 settings, clubs, players without ids, and three recent seasons plus career stats in the importable form. */
-function rosterSetWorkbook(title,author,year){
-  const book=exlWorkbook(false);
-  const y=year||(RS_Y0>G.year?RS_Y0:G.year+1), last=y-1;
-  const past=[...(G.history||[])].reverse().find(h=>h.y<=last&&h.champ!=null);
-  const order=(()=>{ try{ const d=G.ps&&G.ps.done?draftBaseOrder():null; return d||[]; }catch(e){ return []; } })();
-  const settings=[['항목','값'],[RS_KEYS.title,title||''],[RS_KEYS.author,author||''],[RS_KEYS.ver,'1'],[RS_KEYS.desc,''],[RS_KEYS.made,String(typeof GAME_VER!=='undefined'?GAME_VER:'')],[RS_KEYS.y,y],
-    [RS_KEYS.champ,past?tfull(past.champ):''],[RS_KEYS.runner,past&&past.runner!=null?tfull(past.runner):''],
-    ...G.teams.map((t,i)=>[rsPick(i+1),order[i]!=null?tfull(order[i]):''])];
-  const cols=[...EXL_PLAY.filter(([k])=>!['id','del'].includes(k)),['ys','등록','정식 또는 육성. 육성은 국내 선수, 연봉 1억 이하, 다년계약이 아닐 때만.']];
-  const players=Object.values(G.players).filter(p=>p.team!=null&&!p.prospect&&!p.fdPool);
+/* 기록 rows of the listed players: three recent seasons and the career line, in the importable form */
+const rsStatCols=()=>[...EXL_STAT_INPUT.filter(([k])=>k!=='id'),['cs','도루실패']];
+function rsStatRows(players,last){
   const stats=[];
   const sumRows=(rows,isP)=>{
     const o={};
@@ -250,25 +302,45 @@ function rosterSetWorkbook(title,author,year){
     }
     stats.push({...base,kind:'통산',...sumRows(rows,p.isP)});
   }
-  const statCols=[...EXL_STAT_INPUT.filter(([k])=>k!=='id'),['cs','도루실패']];
-  return {[RS_SHEET]:settings,'구단':book['구단'],'선수':[exlHead(cols),...players.map(p=>exlRow(cols,{...exlPlayerCells(p),ys:p.ys?'육성':'정식'}))],
+  return stats;
+}
+/* a 기록 row equal to what the default list exported is not an edit (importing it would add an import line) */
+const rsStatSig=(head,r)=>JSON.stringify(head.map((h,i)=>h&&exlText(r?.[i])?[h,exlText(r[i])]:null).filter(Boolean));
+function rsStatsChanged(rows,base){ if(!rows.length)return rows; const head=rows[0].map(exlText); return [rows[0],...rows.slice(1).filter(r=>!base.has(rsStatSig(head,r)))]; }
+function rsBaseStats(){ const cols=rsStatCols(), head=cols.map(c=>c[1]); return new Set(rsStatRows(rsListed(),G.year-1).map(o=>rsStatSig(head,exlRow(cols,o)))); }
+function rosterSetWorkbook(title,author,year,opt){
+  const book=exlWorkbook(false);
+  const y=year||(RS_Y0>G.year?RS_Y0:G.year+1), last=y-1;
+  const past=[...(G.history||[])].reverse().find(h=>h.y<=last&&h.champ!=null);
+  const order=(()=>{ try{ const d=G.ps&&G.ps.done?draftBaseOrder():null; return d||[]; }catch(e){ return []; } })();
+  const ids=!!(opt&&opt.ids), baseNext=G.rosterSet?.baseNext??Infinity;
+  const settings=[['항목','값'],...(ids?[[RS_KEYS.base,G.rosterSet?.baseKey||rsBaseKey()]]:[]),[RS_KEYS.title,title||''],[RS_KEYS.author,author||''],[RS_KEYS.ver,'1'],[RS_KEYS.desc,''],[RS_KEYS.made,String(typeof GAME_VER!=='undefined'?GAME_VER:'')],[RS_KEYS.y,y],
+    [RS_KEYS.champ,past?tfull(past.champ):''],[RS_KEYS.runner,past&&past.runner!=null?tfull(past.runner):''],
+    ...G.teams.map((t,i)=>[rsPick(i+1),order[i]!=null?tfull(order[i]):''])];
+  const cols=[...EXL_PLAY.filter(([k])=>(ids||k!=='id')&&k!=='del'),['ys','등록','정식 또는 육성. 육성은 국내 선수, 연봉 1억 이하, 다년계약이 아닐 때만.'],...RS_MIL_COLS];
+  const players=rsListed(), stats=rsStatRows(players,last), statCols=rsStatCols();
+  return {[RS_SHEET]:settings,'구단':book['구단'],'선수':[exlHead(cols),...players.map(p=>exlRow(cols,{...exlPlayerCells(p),id:ids&&p.id<baseNext?p.id:'',ys:p.ys?'육성':'정식',...rsMilCells(p)}))],
     '기록':[exlHead(statCols),...stats.map(s=>exlRow(statCols,s))],
     '설명':[['시트','열','설명'],
+      ...(ids?[['선수','id','id는 지우지 마세요. 새 선수는 id를 비워 두세요. 행을 지운 선수는 리그에서 빠집니다. 고친 칸만 바뀝니다.'],
+        [RS_SHEET,RS_KEYS.base,'이 목록을 만든 기본 리그 표시입니다. 지우거나 고치지 마세요. 게임 버전이 바뀌면 id 대신 행 내용으로 선수단을 바꿉니다.']]:[]),
       [RS_SHEET,'이름·제작자','로스터 모드 화면에 보이는 이름입니다.'],
       [RS_SHEET,'시즌',`시작 시즌. ${RS_YMIN}~${RS_YMAX}, 빈칸이면 ${RS_Y0}.`],
       [RS_SHEET,'지난 시즌 우승·준우승','시작 전 시즌 우승·준우승 구단. 빈칸이면 정하지 않습니다.'],
       [RS_SHEET,'지명 1~'+G.teams.length+'순위','첫 신인 드래프트 순서. 모든 구단을 한 번씩. 빈칸이면 지난 시즌 순위의 역순입니다.'],
       ['선수','전체','선수 시트에 나오는 구단은 그 구단 선수단 전체가 이 시트의 선수로 바뀝니다. 나오지 않는 구단은 그대로입니다. 외국인 선수를 넣지 않은 구단은 원래 외국인 선수를 유지합니다.'],
       ['기록','구분','시즌 연도(최근 세 시즌) 또는 올해, 통산. 통산에는 위 시즌 기록이 포함됩니다.'],
+      ['기록','비율 기록','타율·평균자책점 같은 비율 기록은 넣지 않습니다. 게임이 경기·타석·안타·이닝·자책점 같은 누적 기록으로 계산합니다.'],
+      ...RS_MIL_COLS.map(([,l,h])=>['선수',l,h]),
       ...book['설명'].slice(1).filter(r=>['구단','선수'].includes(r[0])&&!['id','삭제','방출','새 선수 등록'].includes(r[1]))]};
 }
 /* Empty form with fictional example rows only (no world needed: the title screen offers it). */
 function rosterSetTemplate(){
-  const club=tfull(TEAM_DEF[0]), cols=[...EXL_PLAY.filter(([k])=>!['id','del'].includes(k)),['ys','등록','정식 또는 육성.']];
+  const club=tfull(TEAM_DEF[0]), cols=[...EXL_PLAY.filter(([k])=>!['id','del'].includes(k)),['ys','등록','정식 또는 육성.'],...RS_MIL_COLS];
   const statCols=EXL_STAT_INPUT.filter(([k])=>k!=='id');
-  const a={name:'하별솔',team:club,pos:'CF',hand:'우투좌타',birth:'2002-05-17',ht:181,wt:80,no:42,'r.con':52,'r.pow':48,pot:61,sal:80,yrs:1,multi:'N',svc:2,ys:'정식'};
+  const a={name:'하별솔',team:club,pos:'CF',hand:'우투좌타',birth:'2002-05-17',ht:181,wt:80,no:42,'r.con':52,'r.pow':48,pot:61,sal:80,yrs:1,multi:'N',svc:2,ys:'정식',mil:'미필'};
   const b={...a,name:'온새결',pos:'SP',hand:'좌투좌타',birth:'2001-10-21',no:37,'r.con':'','r.pow':'','r.stf':58,'r.ctl':52,'r.sta':60};
-  const c={...a,name:'로아 델',pos:'1B',hand:'우투우타',birth:'1997-03-04',no:55,foreign:'용병',sal:'',yrs:'',multi:'',svc:'',ys:''};
+  const c={...a,name:'로아 델',pos:'1B',hand:'우투우타',birth:'1997-03-04',no:55,foreign:'용병',sal:'',yrs:'',multi:'',svc:'',ys:'',mil:''};
   const s={name:a.name,team:club,birth:a.birth,role:'타자'}, p={name:b.name,team:club,birth:b.birth,role:'투수'};
   return {[RS_SHEET]:[['항목','값'],[RS_KEYS.title,'예시 로스터'],[RS_KEYS.author,''],[RS_KEYS.ver,'1'],[RS_KEYS.desc,'가상 예시입니다.'],[RS_KEYS.made,String(typeof GAME_VER!=='undefined'?GAME_VER:'')],[RS_KEYS.y,RS_Y0],[RS_KEYS.champ,''],[RS_KEYS.runner,''],
       ...TEAM_DEF.filter(d=>!d.exp).map((d,i)=>[rsPick(i+1),''])],
@@ -288,6 +360,7 @@ function rosterSetTemplate(){
       ['선수','전체','선수 시트에 나오는 구단은 그 구단 선수단 전체가 이 시트의 선수로 바뀝니다. 나오지 않는 구단은 그대로입니다. 외국인 선수를 넣지 않은 구단은 원래 외국인 선수를 유지합니다. 소속 없음은 자유계약 선수로 등록합니다.'],
       ...EXL_PLAY.filter(([k])=>!['id','del'].includes(k)).map(([,l,h])=>['선수',l,h]),
       ['선수','등록','정식 또는 육성. 빈칸은 정식.'],
+      ...RS_MIL_COLS.map(([,l,h])=>['선수',l,h]),
       ['기록','구분','최근 세 시즌의 연도, 올해(시작 직전 시즌) 또는 통산. 통산에는 위 시즌 기록이 포함됩니다.'],
       ['공통','예시','예시 행은 가상 인물입니다. 지우고 쓰세요.']]};
 }
@@ -296,11 +369,11 @@ function rosterSetTemplate(){
 const RS_GUIDE='AI에게 줄 설명';
 function rosterSetSimpleTemplate(){
   const clubs=TEAM_DEF.filter(d=>!d.exp), club=tfull(clubs[0]), y=RS_Y0-1;
-  const pc=[['name','이름'],['team','구단'],['pos','포지션'],['hand','투타'],['birth','생년월일'],['no','등번호'],['foreign','외국인'],['ys','등록']];
+  const pc=[['name','이름'],['team','구단'],['pos','포지션'],['hand','투타'],['birth','생년월일'],['no','등번호'],['foreign','외국인'],['ys','등록'],['mil','병역'],['milY','전역 연도'],['sal','연봉'],['yrs','계약 남은 연수'],['svc','FA 연수']];
   const sc=[['name','이름'],['team','구단'],['birth','생년월일'],['kind','구분'],['role','역할'],['g','경기'],['pa','타석'],['ab','타수'],['h','안타'],['d','2루타'],['tr','3루타'],['hr','홈런'],['bb','볼넷'],['so','삼진'],['sb','도루'],['cs','도루실패'],['r','득점'],['rbi','타점'],
     ['gs','선발'],['outs','이닝'],['ph','피안타'],['phr','피홈런'],['w','승'],['l','패'],['sv','세이브'],['hld','홀드'],['er','자책점']];
-  const P=[{name:'하별솔',team:club,pos:'CF',hand:'우투좌타',birth:'2000-05-17',no:42,ys:'정식'},{name:'윤가람',team:club,pos:'SS',hand:'우투우타',birth:'1996-08-02',no:6,ys:'정식'},
-    {name:'온새결',team:club,pos:'SP',hand:'좌투좌타',birth:'1999-10-21',no:37,ys:'정식'},{name:'채나루',team:club,pos:'RP',hand:'우투우타',birth:'2001-02-11',no:58,ys:'정식'},
+  const P=[{name:'하별솔',team:club,pos:'CF',hand:'우투좌타',birth:'2000-05-17',no:42,ys:'정식',mil:'미필',sal:180,yrs:1,svc:5},{name:'윤가람',team:club,pos:'SS',hand:'우투우타',birth:'1996-08-02',no:6,ys:'정식',mil:'군필'},
+    {name:'온새결',team:club,pos:'SP',hand:'좌투좌타',birth:'1999-10-21',no:37,ys:'정식'},{name:'채나루',team:club,pos:'RP',hand:'우투우타',birth:'2001-02-11',no:58,ys:'정식',mil:'상무 복무 중',milY:RS_Y0},
     {name:'로아 델',team:club,pos:'1B',hand:'우투우타',birth:'1997-03-04',no:55,foreign:'용병',ys:''},{name:'마루한',team:club,pos:'C',hand:'우투우타',birth:'2008-04-09',no:95,ys:'육성'}];
   const b=(o,k,v)=>({name:o.name,team:club,birth:o.birth,kind:k,role:'타자',...v}), p=(o,k,v)=>({name:o.name,team:club,birth:o.birth,kind:k,role:'투수',...v});
   const S=[b(P[0],'올해',{g:131,pa:540,ab:478,h:139,d:24,tr:5,hr:14,bb:52,so:96,sb:21,cs:6,r:78,rbi:61}),b(P[0],'통산',{g:402,pa:1530,ab:1361,h:381,d:66,tr:12,hr:37,bb:140,so:290,sb:55,cs:17,r:210,rbi:170}),
@@ -322,6 +395,9 @@ function rosterSetSimpleTemplate(){
       g('선수 · 등번호','0~99, 한 구단 안에서 겹치지 않게. 모르면 비웁니다.'),
       g('선수 · 외국인','외국인 선수는 용병, 아시아쿼터 선수는 아시아. 국내 선수는 비웁니다. 구단마다 용병 3명, 아시아 1명까지.'),
       g('선수 · 등록','정식 또는 육성. 육성선수는 국내 선수만. 비우면 정식.'),
+      g('선수 · 병역',`군필, 미필, 면제, 상무 복무 중, 현역 복무 중 중 하나. 모르면 비웁니다(게임이 나이에 맞게 정합니다). 외국인 선수는 비웁니다.`),
+      g('선수 · 전역 연도',`상무·현역 복무 중인 선수만. ${RS_Y0} 또는 ${RS_Y0+1}(그해 6월 전역). 다른 선수는 비웁니다.`),
+      g('선수 · 계약','연봉은 백만원 단위 정수(1억 = 100), 계약 남은 연수는 1~8, FA 연수는 FA 자격까지 쌓은 등록 연수(0~20). 모르면 비웁니다. 외국인 선수는 비웁니다.'),
       g('선수 · 인원','구단마다 정식 선수 45~68명을 권장합니다. 적힌 구단은 선수단 전체가 이 시트의 선수로 바뀌고, 적히지 않은 구단은 그대로입니다.'),
       g('기록 · 공통','이름·구단·생년월일은 선수 시트와 똑같이 씁니다. 역할은 타자 또는 투수. 1군 기록만 넣습니다.'),
       g('기록 · 구분',`올해는 시작 직전 시즌(${y})입니다. 최근 세 시즌은 연도(${y-2}, ${y-1}, ${y})로 한 줄씩 적어도 됩니다. 통산은 1군 통산이며 위 시즌을 포함합니다.`),

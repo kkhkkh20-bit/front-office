@@ -10,7 +10,9 @@ function rsNameSet(){ const s=UI.rsStart; if(!s)return; worldReset(); _nmSet=s.n
 function rsPctShow(f){ const s=rsSt(); s.pct=f; if(typeof document==='undefined')return; const pc=Math.max(1,Math.min(99,Math.round(f*100)));
   document.querySelectorAll('[data-rspct]').forEach(el=>{ if(el.dataset.rspct==='bar')el.style.width=pc+'%'; else el.textContent=pc+'%'; }); }
 function rsWorldDone(y,w){ RS_WORLDS[y]=w; const s=UI.rs; if(UI.title&&UI.sstep==='rsedit'&&typeof rseWorldReady==='function')rseWorldReady(y); if(!s||s.y!==y){ if(UI.title&&UI.sstep==='roster')render(); return; } if(w.err){ s.msg='리그를 만들지 못했습니다. 파일을 다시 골라 주세요.'; s.bad=true; } else rsCompute(); if(UI.title&&UI.sstep==='roster')render(); }
-function rsWorldSync(y){ RS_WORLDS[y]={busy:true}; setTimeout(()=>{ let w; try{ const W=worldForPick(null,y); w={j:JSON.stringify(W),nm:_nmSet?[..._nmSet]:null,nd:_nmDay}; }catch(e){ console.error(e); w={err:true}; } rsWorldDone(y,w); },60); }
+/* the roster world is built with a fixed seed per season (worker or not, same world): the default player list's ids stay valid */
+const rsSeed=y=>rngHash('rosterWorld',y);
+function rsWorldSync(y){ RS_WORLDS[y]={busy:true}; setTimeout(()=>{ let w; try{ _nmSet=null; _nmDay=null; worldReset(); const W=withRng(rsSeed(y),()=>worldForPick(null,y)); w={j:JSON.stringify(W),nm:_nmSet?[..._nmSet]:null,nd:_nmDay}; }catch(e){ console.error(e); w={err:true}; } rsWorldDone(y,w); },60); }
 function rsWorld(y){
   const have=RS_WORLDS[y];
   if(have&&(have.j||have.busy))return have;
@@ -20,13 +22,13 @@ function rsWorld(y){
     const eng=el.src?new URL(el.src,location.href).href:(()=>{ const u=URL.createObjectURL(new Blob([el.textContent],{type:'text/javascript'})); urls.push(u); return u; })();
     let tn=null; try{ tn=teamNamesPreset(); }catch(e){}
     const src='var __TN=null;function teamNamesPreset(){return __TN;}\nimportScripts('+JSON.stringify(eng)+');\n'
-      +'onmessage=function(e){ __TN=e.data&&e.data.tn||null; var last=0; try{ var W=worldForPick(function(f){ var n=Date.now(); if(n-last>120){ last=n; postMessage({p:f}); } },e.data.y); postMessage({j:JSON.stringify(W),nm:_nmSet?Array.from(_nmSet):null,nd:_nmDay}); }catch(err){ postMessage({err:String(err&&err.stack||err)}); } };';
+      +'onmessage=function(e){ __TN=e.data&&e.data.tn||null; var last=0; try{ var W=withRng(e.data.seed,function(){ return worldForPick(function(f){ var n=Date.now(); if(n-last>120){ last=n; postMessage({p:f}); } },e.data.y); }); postMessage({j:JSON.stringify(W),nm:_nmSet?Array.from(_nmSet):null,nd:_nmDay}); }catch(err){ postMessage({err:String(err&&err.stack||err)}); } };';
     const u=URL.createObjectURL(new Blob([src],{type:'text/javascript'})); urls.push(u); const w=new Worker(u);
     RS_WORLDS[y]={busy:true};
     const end=()=>{ try{ w.terminate(); }catch(e){} urls.forEach(x=>{ try{ URL.revokeObjectURL(x); }catch(e){} }); };
     w.onmessage=e=>{ const d=e.data||{}; if(d.p!=null)return rsPctShow(d.p); end(); if(d.err!=null||typeof d.j!=='string'){ console.error(d.err); return rsWorldSync(y); } rsWorldDone(y,{j:d.j,nm:d.nm,nd:d.nd}); };
     w.onerror=ev=>{ try{ ev.preventDefault(); }catch(x){} end(); rsWorldSync(y); };
-    w.postMessage({tn,y});
+    w.postMessage({tn,y,seed:rsSeed(y)});
   }catch(e){ rsWorldSync(y); }
   return RS_WORLDS[y];
 }
@@ -83,14 +85,15 @@ function rsPreviewView(p,file){
   const champ=p.champ||'';
   return `<div class="rs-prev"><h3 class="sec">${esc(p.title||file||'로스터')}</h3>
     <p class="small muted">${p.author?`만든 사람 ${esc(p.author)} · `:''}${p.y}시즌 시작</p>
-    <div class="rs-num"><span><b>${p.players}</b>명<i>선수</i></span><span><b>${p.clubs.length}</b>곳<i>바뀌는 구단</i></span><span><b>${p.stats}</b>명<i>시작 전 기록</i></span></div>
+    ${p.ids?`<p class="small rs-bulk">기본 선수 목록에서 고친 파일입니다 · 수정 <b>${p.edit}</b>명 · 추가 <b>${p.players}</b>명 · 삭제 <b>${p.removed}</b>명</p>`:''}
+    <div class="rs-num"><span><b>${p.players}</b>명<i>${p.ids?'추가 선수':'선수'}</i></span><span><b>${p.clubs.length}</b>곳<i>바뀌는 구단</i></span><span><b>${p.stats}</b>명<i>시작 전 기록</i></span></div>
     ${p.auto?`<p class="small">능력치를 비운 선수 ${p.auto}명은 게임이 정했습니다(기록으로 추정 ${p.autoEst}명, 나머지는 나이·포지션 기준).</p>`:''}
     ${p.clubs.length?`<p class="rs-clubs">${p.clubs.map(c=>`<span class="pill">${esc(c.name)} ${c.n}명</span>`).join('')}</p>`:''}
     <p class="small">${champ?`지난 시즌 우승 ${esc(champ)} · `:''}첫 신인 드래프트 순서: ${p.order?'파일에 적힌 순서':'지난 시즌 순위의 역순'}</p>
     ${p.warnings&&p.warnings.length?`<details><summary>확인할 점 ${p.warnings.length}건 (시작은 할 수 있습니다)</summary>${list(p.warnings)}</details>`:''}
     ${p.errors.length?`<details class="bad"><summary>건너뛴 항목 ${p.errors.length}건</summary>${list(p.errors.slice(0,200))}</details>`:''}
     ${p.notes.length?`<details><summary>참고</summary>${list(p.notes)}</details>`:''}
-    <button class="btn primary" data-a="rsGo"${p.players||p.clubs.length||p.title?'':' disabled'}>이 로스터로 구단 고르기</button></div>`;
+    <button class="btn primary" data-a="rsGo"${p.players||p.clubs.length||p.title||p.ids?'':' disabled'}>이 로스터로 구단 고르기</button></div>`;
 }
 /* Roster library (owner 12-09, like picking editor data files before a new game): files the user added stay in this
    browser (IndexedDB; memory only when it is unavailable) with their name, season and counts, so a new game just picks one. */
@@ -141,9 +144,9 @@ function rsTitleView(){
     <div class="rs-grid"><section class="card rs-card"><div class="row between"><h3 class="sec">내 로스터 파일</h3><span class="rs-top"><button class="btn small" data-a="rseNew">새 로스터 만들기</button><label class="btn small rs-add">추가<input type="file" data-rs-file accept=".xlsx,.fopatch" aria-label="로스터 파일 추가"></label></span></div>
     ${rsLibView(s)}
     <p class="small muted">한 게임에 로스터 파일 하나를 씁니다. 추가한 파일은 이 브라우저에 남아 다음 새 게임에도 고를 수 있습니다.</p>
-    <div class="row rs-dl"><button class="btn small" data-a="rsSimple">간단 양식 받기</button><button class="btn small" data-a="rsTemplate">전체 양식 받기</button><button class="btn small" data-a="rsBase"${RS_WORLDS[RS_Y0]&&RS_WORLDS[RS_Y0].j?'':' disabled'}>기본 리그 파일 받기</button></div>
-    <p class="small muted"><b>간단 양식</b>은 이름과 기본 기록만 적으면 게임이 능력치를 정합니다. 첫 시트 ‘AI에게 줄 설명’을 AI 챗봇에 함께 주면 양식대로 채우기 쉽습니다. 양식에는 가상 예시 행만 있습니다. 기본 리그 파일은 이 게임이 만든 가상 리그 전체를 같은 형식으로 담습니다.</p>
-    <p class="small muted"><b>파일 나누는 법</b> · 로스터 에디터의 ‘파일로 내보내기’로 받은 .xlsx 파일을 카페나 드라이브에 올리면, 받은 사람은 여기서 ‘추가’로 넣습니다. 게임은 파일을 올리거나 링크하지 않습니다.</p>
+    <div class="row rs-dl"><button class="btn small primary" data-a="rsBase"${RS_WORLDS[RS_Y0]&&RS_WORLDS[RS_Y0].j?'':' disabled'}>기본 선수 목록 받기</button><button class="btn small" data-a="rsSimple">빈 양식 받기</button><button class="btn small" data-a="rsTemplate">능력치 빈 양식</button></div>
+    <p class="small muted"><b>기본 선수 목록</b>은 모든 구단·선수를 지금 값 그대로 담은 엑셀입니다. 이름·능력치·병역·계약을 한꺼번에 고치고, 새 선수는 id를 비운 행으로 넣고, 뺄 선수는 행을 지운 뒤 ‘추가’로 넣으세요. id는 지우지 마세요. <b>빈 양식</b>은 이름과 기본 기록만 적으면 게임이 능력치를 정합니다. 첫 시트 ‘AI에게 줄 설명’을 AI 챗봇에 함께 주면 양식대로 채우기 쉽습니다. 양식에는 가상 예시 행만 있습니다.</p>
+    <p class="small muted"><b>파일 나누는 법</b> · 로스터 에디터의 ‘엑셀로 내보내기’로 받은 .xlsx 파일을 카페나 드라이브에 올리면, 받은 사람은 여기서 ‘추가’로 넣습니다. 게임은 파일을 올리거나 링크하지 않습니다.</p>
     <p class="small muted">진행 중인 저장에 쓰는 패치 파일(.fopatch)로 새 게임을 시작하려면 <button class="lnk" data-a="tsGo" data-v="fopatch">패치로 새 게임</button>.</p></section>
     <section class="card rs-card">${s.preview?'':`<p class="small muted">목록에서 로스터 파일을 고르면 파일 속 선수단으로 구단들의 선수단을 바꿔 새 게임을 시작합니다. 파일에 없는 구단은 기본 선수단 그대로입니다. 시작 시즌은 파일에 적힌 시즌(기본 ${RS_Y0})입니다.</p>`}
     ${busy?`<div class="small" role="status">${wy}시즌 리그를 만드는 중입니다 <b data-rspct>${Math.max(1,Math.round((s.pct||0)*100))}%</b></div>`:''}
@@ -157,11 +160,14 @@ Object.assign(A,{
   async rsSimple(){ const codec=await exlLoad(); if(!codec){ const s=rsSt(); s.msg='엑셀 도구를 불러오지 못했습니다.'; s.bad=true; render(); return; } exlDownload(codec.write(rosterSetSimpleTemplate()),'로스터-간단양식.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); },
   async rsTemplate(){ const codec=await exlLoad(); if(!codec){ const s=rsSt(); s.msg='엑셀 도구를 불러오지 못했습니다.'; s.bad=true; render(); return; } exlDownload(codec.write(rosterSetTemplate()),'로스터-양식.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); },
   async rsBase(){ const w=RS_WORLDS[RS_Y0]; if(!w||!w.j)return; const codec=await exlLoad(); const s=rsSt(); if(!codec){ s.msg='엑셀 도구를 불러오지 못했습니다.'; s.bad=true; render(); return; }
-    const base=G, ns=_nmSet, nd=_nmDay; let book=null; try{ G=JSON.parse(w.j); worldReset(); book=rosterSetWorkbook('기본 리그','',G.year); }catch(e){ console.error(e); s.msg='파일을 만들지 못했습니다. '+(e.message||''); s.bad=true; }finally{ G=base; try{ worldReset(); }catch(x){} _nmSet=ns; _nmDay=nd; }
-    if(book)exlDownload(codec.write(book),'로스터-기본리그-'+RS_Y0+'.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); render(); },
+    const base=G, ns=_nmSet, nd=_nmDay; let book=null; try{ G=JSON.parse(w.j); worldReset(); book=rosterSetWorkbook('기본 선수 목록','',G.year,{ids:true}); }catch(e){ console.error(e); s.msg='파일을 만들지 못했습니다. '+(e.message||''); s.bad=true; }finally{ G=base; try{ worldReset(); }catch(x){} _nmSet=ns; _nmDay=nd; }
+    if(book)exlDownload(codec.write(book),'기본-선수-목록-'+RS_Y0+'.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); render(); },
   rsGo(){
     const s=UI.rs, p=s&&s.preview;
     if(!p)return;
+    if(p.ids&&typeof confirm==='function'&&!confirm(`기본 선수 목록을 이렇게 바꿉니다.
+수정 ${p.edit}명 · 추가 ${p.players}명 · 삭제 ${p.removed}명
+이 로스터로 시작할까요?`))return;
     if(!UI.rsStart)UI.rsStart={original:UI.world,originalJ:UI.worldJ};
     UI.rsStart.nm=p.nm; UI.rsStart.nd=p.nd;
     UI.world=JSON.parse(p.j); UI.worldJ=true;

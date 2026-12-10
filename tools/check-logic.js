@@ -18627,6 +18627,49 @@ T('[12-10 의무 코치 능력 일치] 코치진과 의무부에 같은 기본 �
     ok(JSON.stringify(scores(card))===JSON.stringify(expected),role+' 의무부 능력 '+JSON.stringify(scores(card)));
   }
 });
+T('[12-10r 기본 선수 목록] 내보낸 목록을 그대로 다시 넣으면 선수단이 똑같고, 고친 칸·추가·삭제만 바뀜, 잘못된 id·병역은 행 오류 (구단주 12-10)',()=>{
+  globalThis.__seed(121001); buildWorld({lite:true,year:2027}); const J=JSON.stringify(G);
+  const book=rosterSetWorkbook('기본 선수 목록','',G.year,{ids:true}), H=book['선수'][0], c=l=>H.indexOf(l);
+  ok(c('id')===0&&c('병역')>0&&c('전역 연도')>0&&book['로스터'].some(r=>r[0]==='기본 목록'&&r[1]),'id·병역 열과 기본 목록 표시');
+  ok(book['설명'].some(r=>String(r[2]).includes('id는 지우지 마세요')),'설명 시트 id 안내');
+  const copy=()=>JSON.parse(JSON.stringify(book));
+  // untouched round trip
+  G=JSON.parse(J); worldReset(); const r0=__rngCalls(); const a=rosterSetApply(copy());
+  const pl=g=>JSON.stringify(Object.values(g.players).filter(p=>p.team!=null&&!p.prospect&&!p.fdPool).map(p=>[p.id,p.name,p.team,p.pos,p.r,p.pot,p.sal,p.yrs,p.svc,p.faC,p.no,p.ys||0,p.mil,p.foreign||'',p.th,p.bt,p.hist]));
+  ok(a.ids&&a.edit===0&&a.players===0&&a.removed===0&&!a.errors.length,'그대로 넣으면 수정·추가·삭제 0 '+JSON.stringify([a.edit,a.players,a.removed,a.errors.slice(0,3)]));
+  ok(pl(G)===pl(JSON.parse(J)),'그대로 넣으면 선수단 동일');
+  ok(__rngCalls()===r0,'주 난수 그대로');
+  // edits
+  const b=copy(), P=b['선수'], rows=P.slice(1);
+  const dom=rows.filter(r=>!r[c('외국인')]), x1=dom[0], x2=dom[1], x3=dom[2], x4=dom[3], gone=[dom[5],dom[6]];
+  x1[c('이름')]='새이름가'; x2[c('병역')]='군필'; x3[c('병역')]='상무 복무 중'; x3[c('전역 연도')]=2027; x4[c('병역')]='공익';
+  const add=x1.slice(); add[0]=''; add[c('이름')]='추가선수나'; add[c('등번호')]='';
+  const bad=x1.slice(); bad[0]=999999; bad[c('이름')]='없는아이디';
+  b['선수']=[H,...rows.filter(r=>!gone.includes(r)),add,bad];
+  G=JSON.parse(J); worldReset(); const e=rosterSetApply(b), id=r=>+r[0];
+  ok(e.ids&&e.players===1&&e.removed===2&&e.edit===3,'수정 3 · 추가 1 · 삭제 2 '+JSON.stringify([e.edit,e.players,e.removed,e.errors.slice(0,4)]));
+  ok(G.players[id(x1)].name==='새이름가'&&gone.every(r=>G.players[id(r)]==null||G.players[id(r)].team==null),'이름 수정·행 삭제 선수는 빠짐');
+  ok(G.players[id(x2)].mil&&G.players[id(x2)].mil.done,'군필');
+  const m=G.players[id(x3)].mil; ok(m&&m.unit==='상무'&&dobj(m.until).y===2027&&m.from<=G.day&&milServing(G.players[id(x3)]),'상무 복무 중 2027 전역');
+  ok(e.errors.some(t=>t.includes('999999')&&t.includes('id를 비워'))&&e.errors.some(t=>t.includes('병역은')),'잘못된 id·병역 값은 행 오류 '+e.errors.slice(0,4));
+  ok(Object.values(G.players).some(p=>p.name==='추가선수나'&&p.team!=null),'id 없는 행은 새 선수');
+  // another world (different key): ids are not used, clubs are replaced
+  globalThis.__seed(121002); buildWorld({lite:true,year:2027}); const o=rosterSetApply(copy());
+  ok(!o.ids&&o.notes.some(t=>t.includes('기본 선수 목록에서 받은 파일이 아닙니다'))&&o.clubs.length===G.teams.length,'다른 세계는 구단 교체 방식');
+});
+T('[12-10r 병역 열] 간단 양식: 병역·전역 연도·계약 열, 빈칸은 기본 규칙, 복무 중 전역 연도 확인 (구단주 12-10)',()=>{
+  globalThis.__seed(121003); buildWorld({lite:true,year:2027});
+  const t=rosterSetSimpleTemplate(), H=t['선수'][0];
+  ok(['병역','전역 연도','연봉','계약 남은 연수','FA 연수'].every(l=>H.includes(l)),'간단 양식 열');
+  ok(t[RS_GUIDE].some(r=>r[0]==='선수 · 병역')&&t[RS_GUIDE].some(r=>String(r[1]).includes('비율 기록')),'설명 시트');
+  const r=rosterSetApply(t), f=n=>Object.values(G.players).find(p=>p.name===n);
+  ok(f('하별솔').mil===null&&f('하별솔').sal===180&&f('하별솔').svc===5,'미필·연봉·FA 연수 '+JSON.stringify([f('하별솔').mil,f('하별솔').sal,f('하별솔').svc,r.errors.slice(0,3)]));
+  ok(f('윤가람').mil&&f('윤가람').mil.done&&f('채나루').mil&&f('채나루').mil.unit==='상무'&&f('마루한').mil===undefined,'군필·상무·빈칸');
+  ok(f('로아 델').mil===undefined,'외국인 병역 없음');
+  const t2=rosterSetSimpleTemplate(); t2['선수'].find(x=>x[0]==='채나루')[H.indexOf('전역 연도')]=2031;
+  buildWorld({lite:true,year:2027}); const r2=rosterSetApply(t2);
+  ok(r2.errors.some(e=>e.includes('전역 연도')),'전역 연도 범위 오류');
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */

@@ -2,12 +2,12 @@
    roster-mode screen ('새 로스터 만들기', '수정' on a listed file). It edits the workbook sheets themselves (선수/구단/기록/정보)
    in Excel-like grids. The season's world is only a sandbox: it builds the starting sheets (base league, or base league with the
    chosen file applied) and checks the file the same way the roster-mode preview does (rsApplyData restores G). Nothing here
-   creates a career or touches a save slot. 저장 puts the file in the roster library (playable at once); 파일로 내보내기 downloads
+   creates a career or touches a save slot. 저장 puts the file in the roster library (playable at once); 엑셀로 내보내기 downloads
    the same .xlsx. Sharing stays file-based: there is no upload or link anywhere. */
 const RSE_TABS=[['p','선수','선수'],['c','구단','구단'],['s','기록','기록'],['m','정보','로스터']];
 const RSE_PAGE=50, RSE_UNDO=30, RSE_XLSX='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const RSE_POS=['C','1B','2B','3B','SS','LF','CF','RF','DH'];
-const RSE_LISTS={등록:['정식','육성'],포지션:['P','SP','RP',...RSE_POS],투타:['우투우타','좌투좌타','우투좌타','좌투우타','우투양타','좌투양타'],외국인:['용병','아시아'],역할:['타자','투수'],'다년 계약':['Y','N']};
+const RSE_LISTS={병역:['군필','미필','면제','상무 복무 중','현역 복무 중'],등록:['정식','육성'],포지션:['P','SP','RP',...RSE_POS],투타:['우투우타','좌투좌타','우투좌타','좌투우타','우투양타','좌투양타'],외국인:['용병','아시아'],역할:['타자','투수'],'다년 계약':['Y','N']};
 /* club columns that roster files do not change (shown for reference) */
 const RSE_CLUB_LOCK=['id','연고지','수용 인원','모기업'];
 const rseKey=t=>(RSE_TABS.find(x=>x[0]===t)||RSE_TABS[0])[2];
@@ -38,7 +38,7 @@ function rseBuild(){
     if(s.src){ p=rsApplyData(s.src,w); j=p.j; }
     G=JSON.parse(j); worldReset();
     const set=s.src&&s.src.sheets?rsSettings(s.src.sheets):null;
-    const book=rosterSetWorkbook(set?set.title:'새 로스터',set?set.author:'',G.year);
+    const book=rosterSetWorkbook(set?set.title:'새 로스터',set?set.author:'',G.year,{ids:true});
     if(set)book['로스터']=rseMergeMeta(book['로스터'],s.src.sheets['로스터']);
     s.sheets=book; s.src=null;
     if(p){ s.check=rseCheckOf(p); s.auto=Object.fromEntries((p.autoKeys||[]).map(k=>[k,1])); }
@@ -92,7 +92,7 @@ function rseGrid(s){
   /* widths in em (Korean text is about 1em a letter); datalist inputs get room for their picker arrow */
   const wem=(h,l)=>(h==='이름'?6:h==='구단'||h==='구단명'||h==='구장명'?7:h==='값'?12:h==='생년월일'?7.4:h==='투타'?4.8:h==='주색'||h==='보조색'?5.6:h==='약칭'?4.6:h==='항목'?9:h.length>3?4.4:3.8)+(l?1.6:0);
   const ak=s.tab==='p'&&s.auto?(row=>JSON.stringify([exlText(row[ni]),exlDate(exlText(row[head.indexOf('생년월일')]??''))])):null, RL=Object.values(EDR_RL);
-  const cell=(i,c,row)=>{ const h=head[c]||'', v=row[c]??'', l=rseListOf(s,h,row), au=ak&&String(v)!==''&&RL.includes(h)&&s.auto[ak(row)]&&!(s.autoOff||{})[ak(row)+'|'+h], lock=s.tab==='m'?c===0:s.tab==='c'&&RSE_CLUB_LOCK.includes(h);
+  const cell=(i,c,row)=>{ const h=head[c]||'', v=row[c]??'', l=rseListOf(s,h,row), au=ak&&String(v)!==''&&RL.includes(h)&&s.auto[ak(row)]&&!(s.autoOff||{})[ak(row)+'|'+h], lock=s.tab==='m'?c===0||exlText(row[0])===RS_KEYS.base:s.tab==='c'?RSE_CLUB_LOCK.includes(h):s.tab==='p'&&h==='id';
     return `<td>${lock?`<span class="rse-k">${esc(String(v))}</span>`:`<input data-rse="${i}:${c}"${au?' class="rse-auto" title="기록으로 정한 능력치(고칠 수 있음)"':''} value="${esc(String(v))}" style="width:${wem(h,l)}em"${l?` list="${l}"`:''} aria-label="${esc((ni>=0?exlText(row[ni]):'')+' '+h)}" autocomplete="off" spellcheck="false">`}</td>`; };
   const allOn=view.length&&view.every(i=>s.sel[i]);
   const th=head.map((h,c)=>{ const on=s.sort&&s.sort.t===s.tab&&s.sort.c===c; return `<th><button class="rse-sort" data-a="rseSort" data-v="${c}">${esc(h)}${on?(s.sort.d>0?' ▲':' ▼'):''}</button></th>`; }).join('');
@@ -121,7 +121,7 @@ function rseSide(s){
     ${c.errors.length?`<details class="bad" open><summary>건너뛸 항목 ${c.errors.length}건</summary>${list(c.errors)}</details>`:''}
     ${c.notes.length?`<details><summary>참고</summary>${list(c.notes)}</details>`:''}
     ${!c.warnings.length&&!c.errors.length?'<p class="small good">문제가 없습니다.</p>':''}`}
-    <p class="small muted">저장하면 이 브라우저의 로스터 목록에 들어가 로스터 모드에서 바로 고를 수 있습니다. 나눌 때는 ‘파일로 내보내기’로 받은 파일을 카페나 드라이브에 올리세요.</p></aside>`;
+    <p class="small muted">저장하면 이 브라우저의 로스터 목록에 들어가 로스터 모드에서 바로 고를 수 있습니다. 나눌 때는 ‘엑셀로 내보내기’로 받은 파일을 카페나 드라이브에 올리세요.</p></aside>`;
 }
 function rseView(){
   const s=UI.rse;
@@ -133,7 +133,7 @@ function rseView(){
   const set=rsSettings(s.sheets);
   return wrap(`<div class="row rse-head"><h2 class="ts-h">로스터 에디터</h2><span class="small muted">${esc(set.title||'이름 없는 로스터')}${set.ver?' · v'+esc(set.ver):''} · ${set.y}시즌</span><span class="small bad" data-rse-dirty>${s.dirty?'저장하지 않은 변경 있음':''}</span></div>
     <div class="row rse-top"><div class="chips" role="tablist">${RSE_TABS.map(([v,l])=>`<button data-a="rseTab" data-v="${v}" class="${s.tab===v?'on':''}" role="tab" aria-selected="${s.tab===v}">${l}</button>`).join('')}</div>
-      <span class="rse-acts"><button class="btn small" data-a="rseUndo"${s.undo.length?'':' disabled'}>되돌리기</button><button class="btn small primary" data-a="rseSave">저장</button><button class="btn small" data-a="rseExport">파일로 내보내기</button><label class="btn small">파일 열기<input type="file" data-rse-file accept=".xlsx" aria-label="로스터 파일 열기"></label></span></div>
+      <span class="rse-acts"><button class="btn small" data-a="rseUndo"${s.undo.length?'':' disabled'}>되돌리기</button><button class="btn small primary" data-a="rseSave">저장</button><button class="btn small" data-a="rseExport">엑셀로 내보내기</button><label class="btn small">엑셀로 한꺼번에 고치기<input type="file" data-rse-file accept=".xlsx" aria-label="엑셀로 한꺼번에 고치기"></label></span></div>
     ${s.msg?`<p class="small${s.bad?' bad':''}" role="status">${esc(s.msg)}</p>`:''}
     <div class="rse-body"><section class="rse-main">${rseBar(s)}${rseGrid(s)}${rseLists(s)}</section>${rseSide(s)}</div>`);
 }
@@ -172,7 +172,7 @@ Object.assign(A,{
     s.msg='맨 위에 새 행을 넣었습니다.'; s.bad=false; render(); },
   rseCopy(){ const s=UI.rse, sh=rseSheet(s), ni=rseHead(sh).indexOf('이름'), L=rseSelected(s); if(!L.length)return;
     rseSnap(s);
-    for(const i of L.reverse()){ const c=sh[i].slice(); if(ni>=0&&s.tab==='p'){ const n=exlText(c[ni]); c[ni]=n.length<COSM_NAME_MAX?n+'2':n; } sh.splice(i+1,0,c); }
+    for(const i of L.reverse()){ const c=sh[i].slice(); if(ni>=0&&s.tab==='p'){ const n=exlText(c[ni]); c[ni]=n.length<COSM_NAME_MAX?n+'2':n; const ii=rseHead(sh).indexOf('id'); if(ii>=0)c[ii]=''; } sh.splice(i+1,0,c); }
     s.sel={}; rseTouched(s); s.msg=L.length+'행을 복사했습니다. 이름을 고쳐 주세요.'; s.bad=false; render(); },
   rseDel(){ const s=UI.rse, sh=rseSheet(s), L=rseSelected(s); if(!L.length)return;
     rseSnap(s); for(const i of L.reverse())sh.splice(i,1);
@@ -217,6 +217,11 @@ if(typeof document!=='undefined'){
       s.msg='파일을 확인하고 있습니다.'; s.bad=false; render();
       try{ const data=await rsReadFile(file);
         if(!data.sheets||!['선수','구단','기록'].some(n=>(data.sheets[n]||[]).length))throw Error('로스터 파일에 선수·구단·기록 시트가 없습니다.');
+        { const y=rsSettings(data.sheets).y||RS_Y0, w=RS_WORLDS[y]; if(w&&w.j){ const p=rsApplyData(data,w);
+          if(p.ids&&typeof confirm==='function'&&!confirm(`기본 선수 목록을 이렇게 바꿉니다.
+수정 ${p.edit}명 · 추가 ${p.players}명 · 삭제 ${p.removed}명${p.errors.length?`
+건너뛴 항목 ${p.errors.length}건`:''}
+적용할까요?`)){ s.msg='적용하지 않았습니다.'; s.bad=false; render(); return; } } }
         const rec={id:'r'+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36),...rsFileMeta(data,file),added:Date.now(),bytes:new Uint8Array(await file.arrayBuffer())};
         await rsLibPut(rec); if(UI.rs){ UI.rs.lib=null; UI.rs.libReq=false; }
         rseOpen({back:s.back,libId:rec.id,data}); }
