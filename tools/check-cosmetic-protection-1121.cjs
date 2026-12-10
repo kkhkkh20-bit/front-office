@@ -8,7 +8,7 @@ const test=async(name,fn)=>{try{await fn();console.log('PASS',width,name);}catch
 let pid,original;
 await test('unsaved player name cannot cross actual copied slots',async()=>{
 assert.equal(await p.evaluate(()=>A.slotCopy()),true);({pid,original}=await p.evaluate(()=>{const q=playersOf(G.user).find(x=>!x.foreign&&cosmFace(x));UI.sheet=q.id;UI.ptab='sum';renderSheet();A.pEditOpen(q.id);return {pid:q.id,original:q.name};}));
-await p.fill('#pe-nm','다른슬롯초안');const face=p.locator('.pe-box .pe-face:not(.on)').first();await face.click();assert.equal(await p.inputValue('#pe-nm'),'다른슬롯초안','same-save rerender keeps the draft');assert.equal(await p.evaluate(id=>G.players[id].name,pid),original);
+await p.fill('#pe-nm','다른슬롯초안');const face=p.locator('.pe-box .pe-face:not(.on)').first();await face.click();/* cafe 12-10 old->new: a face click selects; 적용 in the preview applies */await p.locator('.pe-box .cosm-prev [data-a="cosmFace"]').click();assert.equal(await p.inputValue('#pe-nm'),'다른슬롯초안','same-save rerender keeps the draft');assert.equal(await p.evaluate(id=>G.players[id].name,pid),original);
 assert.equal(await p.evaluate(()=>A.slotLoad(2)),true);await p.evaluate(id=>{UI.sheet=id;UI.ptab='sum';renderSheet();A.pEditOpen(id);},pid);assert.equal(await p.inputValue('#pe-nm'),original,'slot 1 draft leaked into slot 2');await p.click('[data-a="pEditSave"]');assert.equal(await p.evaluate(id=>unpack(sbGet(2)).players[id].name,pid),original,'slot 2 persisted an old draft');assert.equal(await p.evaluate(id=>unpack(sbGet(1)).players[id].name,pid),original,'source slot name changed');
 });
 await test('actual browser reload preserves slot identity and clears unsaved editor state',async()=>{
