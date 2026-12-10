@@ -18477,6 +18477,25 @@ T('[12-09 의무] 은퇴 선수는 트레이너 후보가 되고, 트레이너�
 T('[12-09 의무] 매일 처리: 11월 계약 만료·1월 나이·매달 후보 교체, 본 난수를 쓰지 않는다',()=>{ MS1209(); const r=__rngState(), c0=__rngCalls(); const S=G.medSt;
   const me=medSeat(G.user,'md'); me.yrs=1; S.ctY=G.year-1; const d0=G.day; G.day=KD(11,1); medDaily(); ok(!medSeat(G.user,'md')&&S.mkt.includes(me),'우리 계약 만료'); ok(G.teams.every(t=>t.id===G.user||(S.t[t.id].md&&S.t[t.id].at)),'AI 빈자리');
   const m0=S.mon; G.day=KD(12,1); medDaily(); ok(S.mon!==m0,'월간 후보'); ok(__rngState()===r&&__rngCalls()===c0,'본 난수'); G.day=d0; });
+
+T('[12-10 의무 코치 능력 일치] 코치진과 의무부에 같은 기본 능력을 표시한다',()=>{
+  fresh(); medInit();
+  const UI={}, A={}, esc=x=>String(x), avImg=()=>'', rowProxy=()=>'', tpill=()=>'', hiI=()=>'', rcol=()=>'', rchip=v=>'<b>'+dv(v)+'</b>';
+  const sq3CoachTxt=()=>'', coachStudySummary=()=>'', coachStudyEntry=()=>'';
+  const read=name=>__src1205k('src/ui/staff/'+name+'.js');
+  const renderers=eval(read('34_staff')+'\\n'+read('34e_med_staff')+'\\n;({coachTable,medDeptHtml})');
+  const staff=renderers.coachTable(), medical=renderers.medDeptHtml();
+  for(const role of ['cn','fn','rh']){
+    const c=coachesOf(G.user)[role];
+    ok(c,role+' 코치 없음');
+    const row=staff.split('data-v="'+role+'" aria-expanded=')[1]?.split('st-abs')[1]?.split('</div>')[0]||'';
+    const card=medical.split('data-coach-med="'+role+'"')[1]?.split('mdp-abs')[1]?.split('</div>')[0]||'';
+    const scores=html=>Array.from(html.matchAll(/<i>([^<]+)<\\/i><b[^>]*>([0-9]+)<\\/b>/g),m=>[m[1],+m[2]]);
+    const expected=[['근력 강화',cStr(c)],['체력 관리',cAb(c).sta],['재활 지도',cAb(c).rehab]];
+    ok(JSON.stringify(scores(row))===JSON.stringify(expected),role+' 코치진 능력 '+JSON.stringify(scores(row)));
+    ok(JSON.stringify(scores(card))===JSON.stringify(expected),role+' 의무부 능력 '+JSON.stringify(scores(card)));
+  }
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
