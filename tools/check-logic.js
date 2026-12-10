@@ -18766,6 +18766,28 @@ T('[12-10 QA 트레이드 복원] 동일 구단 당일 별도 거래와 보관 �
   const snap=JSON.stringify(G.trArc);
   ok(trArcMigrate()===0&&JSON.stringify(G.trArc)===snap&&__rngState()===rng,'복원이 중복되거나 난수를 사용함');
 });
+T('[12-11 외국인 경력팀] 후보 수준과 나이에 맞는 구단',()=>{fresh();
+  const levels=['MLB','트리플A','NPB 1군','NPB 2군','CPBL','멕시코리그','ABL'];
+  for(const [i,lvl] of levels.entries()){
+    const p={id:800+i,foreign:'용병',age:28,prevLvl:lvl,fday:G.day,prev:{lvl},prev2:{lvl}};
+    const H=foreignClubHistory(p);
+    ok(H[0].lvl===lvl&&H.length>2,'최근 수준과 과거 시즌 '+lvl);
+    ok(H.every(h=>(h.lg==='ABL'?NTN.AU.cl.includes(h.club):!!ovlNm(h.lg,h.c))&&H[0].y-h.y<=p.age-18),'실제 구단과 선수 나이 '+lvl);
+    ok(foreignClubHistory({...p,age:18,prev2:null}).length===1,'18세 선수의 데뷔 시즌');
+  }
+});
+T('[12-11 외국인 경력팀] 구버전 저장 재조회와 구단 공통 경력은 메인 난수와 저장을 보존',()=>{fresh();
+  const p={id:899,foreign:'용병',age:27,prevLvl:'트리플A',fday:G.day,ovpL:[{y:G.year-1,l:'트리플A',c:27}],team:null};
+  const saved=JSON.stringify(p),r=FO_RNG,state=__rngState(),user=G.user; let n=0;
+  try{
+    FO_RNG=()=>{n++;return .5;};
+    const a=foreignClubHistory(p);
+    G.user=G.teams.find(t=>t.id!==user).id;
+    const b=foreignClubHistory({...JSON.parse(saved),team:user});
+    ok(a[0].c===27&&JSON.stringify(a)===JSON.stringify(b),'실제 구단 우선 및 소속·열람 구단에 무관');
+    ok(!n&&JSON.stringify(p)===saved&&__rngState()===state,'난수와 저장 보존');
+  }finally{FO_RNG=r;G.user=user;}
+});
 `);
 try{ env(T); }catch(e){ console.error=oe; console.log('준비 실패: '+e.stack.slice(0,400)); process.exit(1); }
 /* RULE_SHARD=번호/전체: CI에서 시나리오를 나눠 돌린다(예: 3/8). 시나리오 순서대로 번갈아 나눈다 */
