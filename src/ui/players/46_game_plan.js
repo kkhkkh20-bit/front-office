@@ -280,7 +280,7 @@ if(typeof document!=='undefined'&&!globalThis._gpDnd){ globalThis._gpDnd=1;
   /* a held finger must not scroll the page or open the long-press menu; the click after a drop must not run the tap path */
   document.addEventListener('touchmove',e=>{ if(H.s&&H.s.on&&e.cancelable)e.preventDefault(); },{passive:false});
   document.addEventListener('contextmenu',e=>{ if(H.s&&e.target&&e.target.closest&&e.target.closest('[data-gpd]'))e.preventDefault(); },true);
-  document.addEventListener('click',e=>{ if(H.eat&&Date.now()-H.eat<400){ H.eat=0; e.preventDefault(); e.stopPropagation(); } },true);
+  document.addEventListener('click',e=>{ if(H.eat&&Date.now()-H.eat<350&&e.target&&e.target.closest&&e.target.closest('[data-gpd],[data-gpt]')){ H.eat=0; e.preventDefault(); e.stopPropagation(); } },true); /* only the click the drop itself produces on a card; 되돌리기 and other buttons right after a drop still work */
   document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&H.s&&H.s.on){ clear(); render(); } });
   globalThis.gpDndState=()=>H.s?{t:H.s.t,on:!!H.s.on}:null; }
 function gpLnSet(h,i,f){ const D=gpDraft(), k='ln'+(h==='L'?'L':'R'); const L=D[k]; if(!L||!L[i])return; f(L); UI.gpRes=null; render(); }
