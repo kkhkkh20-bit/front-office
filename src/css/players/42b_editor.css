@@ -43,3 +43,7 @@
   .edr-t .edr-nm .lnk{white-space:nowrap}
 }
 .edr-wide{grid-column:1/-1;margin:0}
+/* 12-10 injury section */
+.edr-ih{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:2px 12px;margin:6px 0;font-size:12px}
+.edr-ih label.chk{display:flex;flex-direction:row;gap:4px;align-items:center;min-width:0;overflow-wrap:anywhere;color:var(--ink,#e2e8ed)}
+.edr-chr{align-items:center}.edr-chr label:not(.chk){display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--muted)}

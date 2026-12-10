@@ -369,10 +369,7 @@ Checks passed: static, full new-game state and main RNG (1,511,372 draws), Rain 
 - PASS static, full starting save/main RNG (1,511,372 calls), `12-09 요청` 4/4, `11-09b` 20/20, same-output against the rebuilt deploy engine (three seeds through opening +40), and Chromium at 1366×768 and 390×844. Report and screenshots are under untracked `artifacts/req-1209/`.
 - Sandbox blocked standard esbuild ancestor reads and the linked index lock. Used the unchanged embedded core/3D bundles for the build and a workspace index to write the commits and update the actual branch. No deployment.
 
-## 2026-12-10 | bmap-1210
+## 2026-12-10 — qafix2-1210
 
-- Implementation commit: `2bf6aeaa1deffa985cb541e855c33410005cddff`. Front/back SVG contours, filled injury regions, chronic outlines, interactive history and decorative thumbnails. New styles are registered in `src/modules.json`.
-- Passed: static (13340), full new-game state and main RNG (1511372 calls), `ONLY="12-06i"` (13/13), `ONLY="12-09 의무"` (8/8), injury calendar, injury preview and body-map Playwright checks at 1366×768 and 390×844. Playwright covered current/past/chronic states, desktop hover/keyboard, mobile tap, thumbnails and viewport fit. Screenshots are under `artifacts/bmap/`.
-- Legacy profile/depth/injury 11-27 check: 20 pass, 8 fail. The injury assertions still select `.inj-tab`; the base branch already renders `.itab`.
-- Standard builds hit a Windows esbuild ancestor-directory access error. Both outputs were generated locally using a fresh core bundle, the current UI and CSS, and the existing 3D bundle with matching scene source and asset inputs.
-- Linked worktree Git metadata is read-only in this session. The original branch ref stays at `0ec67992d`; the workspace-local `bmap-1210` commits are in `artifacts/bmap/bmap-1210-ready.bundle`. No push, merge or deploy.
+- Uncommitted per owner request. Fixed expansion-ready pitcher velocity RNG, tournament eligibility for postseason-deferred players, and legacy trade recovery by logged trade ID through the retained cutoff date.
+- Static and syntax checks passed. In an isolated source harness, all three `12-10 QA` cases failed before and passed after. The full initial-world/main RNG comparison and engine rule filters `12-10 QA` and `11-09b` require the missing `dist/engine.js`. See `artifacts/qafix-1210.md`.

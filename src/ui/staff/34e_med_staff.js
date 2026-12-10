@@ -9,9 +9,9 @@ function medRowHtml(k){ const c=medSeat(G.user,k), R0=MEDROLE[k];
     <div class="mdp-act">${T&&!T.why?`<button class="btn small" data-a="medExt" data-v="${k}">${T.add}년 연장 · 연 ${money(T.sal)}</button>`:''}<button class="btn small" data-a="medMkt" data-v="${k}">교체 후보</button>${fire?`<button class="btn small danger" data-a="medFire" data-v="${k}">정말 내보내기 · 정산 ${money(medSev(c))}</button>`:`<button class="btn small" data-a="medFireAsk" data-v="${k}">해임</button>`}</div></div>`; }
 function medCoachRowHtml(k,farm){ const c=coachesOf(G.user)[k], l=CROLE[k].l;
   if(!c)return `<div class="mdp-r vac"><div class="mdp-h"><b>${esc(l)}</b><span class="pill warn">빈자리</span></div><button class="btn small" data-a="go" data-v="staff:coach">코치진에서 채우기</button></div>`;
-  const a=cAb(c), fx=k==='rh'?[`재활 지도 ${a.rehab}: 재활 평가의 가장 큰 몫(재활군 코치)을 맡습니다.`]:cnFxTxt(c,G.user,farm);
-  return `<div class="mdp-r"><div class="mdp-h">${avImg({persona:'coach',pid:c.id,name:c.name,age:c.age,team:G.user})}<div><b>${esc(c.name)}</b> <span class="small muted">${c.age}세</span><span class="small">${esc(l)}</span><span class="small muted">계약 ${c.yrs}년 남음 · 연 ${money(c.sal)}</span></div></div>
-    <div class="mdp-abs">${(k==='rh'?[['재활 지도',a.rehab],['체력 관리',a.sta]]:[['근력 강화',cStr(c)],['체력 관리',a.sta],['재활 지도',a.rehab]]).map(([n,v])=>`<span class="mdp-ab"><i>${n}</i><b class="${v>=65?'good':v<45?'warn':''}">${v}</b></span>`).join('')}</div><ul class="mdp-fx">${fx.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>
+  const a=coachUiAb(c), fx=k==='rh'?[`재활 지도 ${a.rehab}: 재활 평가의 가장 큰 몫(재활군 코치)을 맡습니다.`]:cnFxTxt(c,G.user,farm);
+  return `<div class="mdp-r" data-coach-med="${k}"><div class="mdp-h">${avImg({persona:'coach',pid:c.id,name:c.name,age:c.age,team:G.user})}<div><b>${esc(c.name)}</b> <span class="small muted">${c.age}세</span><span class="small">${esc(l)}</span><span class="small muted">계약 ${c.yrs}년 남음 · 연 ${money(c.sal)}</span></div></div>
+    <div class="mdp-abs">${COACH_MED_KEYS.map(key=>[coachAbLabel(key),coachAbValue(key,a[key])]).map(([n,v])=>`<span class="mdp-ab"><i>${n}</i><b class="${v>=65?'good':v<45?'warn':''}">${v}</b></span>`).join('')}</div><ul class="mdp-fx">${fx.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>
     <div class="mdp-act"><button class="btn small" data-a="go" data-v="staff:coach">코치진에서 관리</button></div></div>`; }
 function medDeptHtml(){ if(!medOn())return '';
   const msg=UI.medMsg?`<div class="note">${esc(UI.medMsg)}</div>`:'';
