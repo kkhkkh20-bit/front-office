@@ -17519,7 +17519,7 @@ function preSeason(y){ return y>G.year||(y===G.year&&dobj(G.day).m<=3&&!(G.cal&&
 /* 그해 그 구단 소속 비율: 구단 사이 이동 기록(tLog)이 있으면 날짜로 나눈다 */
 /* s를 주면 비율 대신 금액: 구단을 떠난 구간은 떠날 때 연봉(tLog s), 지금 소속 구간은 s(검수 11-09g: 원구단 복귀 때 첫 재임 기간까지 새 연봉) */
 function payTeamFrac(p,tid,y,s){ const L=(p.tLog||[]).filter(x=>x.y===y); if(!L.length)return p.team===tid?1:0; const [a,b]=payWin(y); /* 연봉은 정규시즌 기간에 나눠 받는다 */ const m=p.mil, mf=m&&(m.from??m.pf), mu=m&&(m.until||m.pu), sv=(s,e)=>mf==null||!mu?0:Math.max(0,Math.min(e,mu)-Math.max(s,mf)); /* 그 구단 소속일 때 복무한 날은 뺀다 */ let cur=L[0].f, d0=a, n=0; for(const x of L){ const d=clamp(x.d,a,b); if((cur??x.f)===tid)n+= /* 웨이버 공시 뒤 양수되면 공시 기간은 계약을 가진 공시 구단이 낸다(검수 11-09zzb) */(d-d0-sv(d0,d))*(s==null?1:(x.s??s)/(s||1)); cur=x.t; d0=d; } if(cur===tid)n+=b-d0-sv(d0,b); return n/(b-a); }
-function payYear(tid,y){ return viewMemo('py'+tid+':'+y+':'+G.year,()=>payYear0(tid,y)); }
+function payYear(tid,y){ if(_rosM&&!_rdM)return rosterMemo('py'+tid+':'+y+':'+G.year+':'+G.day,()=>payYear0(tid,y)); return viewMemo('py'+tid+':'+y+':'+G.year,()=>payYear0(tid,y)); } /* perf 12-05f: also once per evaluation region (rosterMemo) */
 function payYear0(tid,y){ return Math.round(((G.payGone&&G.payGone[y]&&G.payGone[y][tid])||0)+sum(Object.values(G.players).filter(p=>!p.foreign&&!(p.joinY>y)&&(p.team===tid||(p.tLog||[]).some(x=>x.y===y&&(x.f===tid||x.t===tid)))).map(p=>{ const S=(p.team!==tid&&(()=>{ const x=[...(p.tLog||[])].reverse().find(x=>x.y===y&&x.f===tid&&x.s!=null); return x?x.s:null; })()||(preSeason(y)?salNext(p):p.sal)); return S /* 개막 전 겨울은 합의한 다음 시즌 연봉. 떠난 구단 몫은 떠날 때 연봉으로(새 구단 연봉이 지난 기간에 쓰이지 않게, 검수 11-08) */*(y>G.year||!(p.tLog||[]).some(x=>x.y===y)?payFrac(p,y)*(p.team===tid?1:0):payTeamFrac(p,tid,y,S))+ysAdj(p,y,tid) /* 시즌 중 육성 전환: 전환 전 기간은 원래 연봉 */ /* 이적한 해는 구단별 소속 기간에서 그 구단 소속 중 복무한 날을 빼서 나눈다(복무 비율을 따로 곱하면 어느 구단에서 복무했는지가 사라졌다, 검수 11-06) */; }))); }
 /* 다음 시즌 연봉 한 가지 기준: 이미 합의한 다음 시즌 시작 다년계약(extNext) > 재계약 중 합의 연봉(newSal) > 지금 연봉 */
 /* s시즌 상한에 들어갈 계약금 연 반영액: 이미 맺은 다음 시즌 시작 다년계약은 계약금을 먼저 줬으므로 그 계약의 반영액(검수 11-08: 후속 협상 예상에서 빠짐) */
@@ -19524,6 +19524,16 @@ function spoilYear(g){return g.season??(/차전/.test(g.kind||'')?(G.ps?.y??G.se
 const spoilLite=k=>!['gl','hist','l10'].includes(k); /* 좌우·타구 분포는 박스에서 역산할 수 없어 경기 전 사본을 함께 저장한다. 시즌·경기 로그는 박스로 빼 준다. */
 function spoilSnapTake(day,tids){ const P={}; for(const t of tids)for(const p of (entryOn()?actOf(t):playersOf(t))){ /* 성능: 경기에 나올 수 있는 1군만 사본을 뜬다(2군 선수는 그 경기로 바뀌지 않고, 사본이 없으면 화면은 박스 기준으로 가린다) */ const o={}; for(const k of SPOIL_K)o[k]=p[k]===undefined?undefined:JSON.parse(JSON.stringify(p[k])); P[p.id]=o; } SPOIL_SNAP={day,y:G.year,P}; }
 /* 경기 반영(applyGame) 도중 오류가 나면 그 경기에 나온 선수 상태(투구 부하·기록·피로)를 경기 전으로 되돌린다: 다시 치를 때 부하가 두 번 쌓이지 않게(검수 11-09zn) */
+/* Perf 12-05f: a player's copy for boxSnap without the career rows from two or more seasons ago (hist, story, injury history ...): a game never
+   edits them, and they grow every season of a career. Those arrays keep their order, length and row objects; newer rows and every other field are
+   a JSON copy as before (same restore, same key order). Short arrays and arrays without old dated rows stay inside the JSON copy. */
+function pSnap(p){ const cut=G.year-1, ks=Object.keys(p), A=[]; let R=null;
+  for(const k of ks){ const v=p[k]; if(!Array.isArray(v)||v.length<6)continue; let n=0; for(const x of v)if(x&&typeof x==='object'&&!Array.isArray(x)&&typeof x.y==='number'&&x.y<cut)n++; if(n<3)continue;
+    const idx=[], fr=[]; for(let i=0;i<v.length;i++){ const x=v[i]; if(!(x&&typeof x==='object'&&!Array.isArray(x)&&typeof x.y==='number'&&x.y<cut)){ idx.push(i); fr.push(x); } } A.push([k,v.slice(),idx,JSON.stringify(fr)]); }
+  if(!A.length)return JSON.stringify(p); R={}; const skip=new Set(A.map(a=>a[0])); for(const k of ks)if(!skip.has(k))R[k]=p[k]; return {ks,A,j:JSON.stringify(R)}; }
+function pRestore(p,s){ for(const k of Object.keys(p))delete p[k]; if(typeof s==='string'){ Object.assign(p,JSON.parse(s)); return; }
+  const R=JSON.parse(s.j), M=new Map(); for(const [k,rows,idx,j] of s.A){ const a=rows.slice(), fr=JSON.parse(j); for(let i=0;i<idx.length;i++)a[idx[i]]=fr[i]; M.set(k,a); }
+  for(const k of s.ks){ if(M.has(k))p[k]=M.get(k); else if(Object.prototype.hasOwnProperty.call(R,k))p[k]=R[k]; } }
 function boxSnap(g){
   /* 경기 반영이 바꾸는 가지들만 보관한다. 원래 객체 참조까지 복구해 메일·멈춤 목록과 시리즈의 지역 참조도 함께 유지한다. */
   const nodes=new Map(), roots=[];
@@ -19531,8 +19541,8 @@ function boxSnap(g){
   const watch=(o,keys)=>{ if(!o)return; for(const k of keys){ const v=o[k]; roots.push([o,k,Object.prototype.hasOwnProperty.call(o,k),v]); if(Array.isArray(v)&&v.length>60&&!nodes.has(v)){ nodes.set(v,{v:Object.entries(v),len:v.length}); for(let i=0;i<30;i++)take(v[i]); for(let i=v.length-30;i<v.length;i++)take(v[i]); } else take(v); } }; /* 긴 기록(소식함·기사·이벤트)은 목록 순서·길이와 앞뒤 30건(새로 붙거나 고쳐지는 쪽)만 깊이 보관한다(성능 11-18) */
   watch(G,['mail','stops','mailSeq','evs','evf','evlog','evRecent','evSeq','news','newsSeq','pr','wire','ownerLog','iv','ivSeq','reporters','feats','featN','featSeq','gbest','spend','memoL','autoLog','relPlay']);
   watch(G.sea,['rec','tl']);
-  const PJ=[]; for(const k of ['h','a']){ const s=g.S[k]; take(team(s.tid)); for(const id of s.box.keys()){ const p=G.players[id]; if(p&&!nodes.has(p))PJ.push([p,JSON.stringify(p)]); } } /* 선수는 JSON 사본으로(성능 11-18: 한 경기 50명 × 수백 가지를 하나씩 걷던 비용이 하루 1초를 넘었다). 선수 객체 자체는 그대로 두고 내용만 되돌린다 */
-  return ()=>{ for(const [o,row] of nodes){ const keys=new Set(row.v.map(x=>x[0])); for(const k of Object.keys(o))if(!keys.has(k))delete o[k]; for(const [k,v] of row.v)o[k]=v; if(row.len!=null)o.length=row.len; } for(const [o,k,had,v] of roots)if(had)o[k]=v; else delete o[k]; for(const [p,j] of PJ){ for(const k of Object.keys(p))delete p[k]; Object.assign(p,JSON.parse(j)); } };
+  const PJ=[]; for(const k of ['h','a']){ const s=g.S[k]; take(team(s.tid)); for(const id of s.box.keys()){ const p=G.players[id]; if(p&&!nodes.has(p))PJ.push([p,pSnap(p)]); } } /* 선수는 JSON 사본으로(성능 11-18: 한 경기 50명 × 수백 가지를 하나씩 걷던 비용이 하루 1초를 넘었다). 선수 객체 자체는 그대로 두고 내용만 되돌린다 */
+  return ()=>{ for(const [o,row] of nodes){ const keys=new Set(row.v.map(x=>x[0])); for(const k of Object.keys(o))if(!keys.has(k))delete o[k]; for(const [k,v] of row.v)o[k]=v; if(row.len!=null)o.length=row.len; } for(const [o,k,had,v] of roots)if(had)o[k]=v; else delete o[k]; for(const [p,j] of PJ)pRestore(p,j); };
 }
 function playDay(day){ if(!G.cal.sched[day]&&!(G.makeup||[]).length)return;
   G.makeup=(G.makeup||[]).filter(x=>x.y===G.year);
@@ -19842,7 +19852,11 @@ function settlementUndo(){ const game=G,nodes=new Map(); const take=o=>{if(!o||t
     const shelf=(o,depth)=>{if(!o||typeof o!=='object'||nodes.has(o)||o instanceof Map||o instanceof Set)return;
       if(Array.isArray(o)){const n=o.length;for(let i=0;i<n;i++)if(!Object.hasOwn(o,i))return;if(Object.keys(o).length!==n)return;const v=o.slice();nodes.set(o,{type:'array',v,len:n});for(let i=0;i<n;i++){const x=v[i];if(!x||typeof x!=='object'||old(x))continue;if(depth>0)shelf(x,depth-1);if(!nodes.has(x))take(x);}return;}
       const ks=Object.keys(o),n=ks.length,vs=new Array(n);for(let i=0;i<n;i++)vs[i]=o[ks[i]];nodes.set(o,{type:'obj',ks,vs});for(let i=0;i<n;i++){const x=vs[i];if(!x||typeof x!=='object'||old(x)||yk.test(ks[i])&&+ks[i]<cut)continue;if(depth>0)shelf(x,depth-1);if(!nodes.has(x))take(x);}};
-    for(const k of ['arch','moves','history','awards','psSer','allStars','dlog','cupAlb'])shelf(game[k],0);shelf(game.clubHist,1);if(game.plog)shelf(game.plog.p,1);}
+    for(const k of ['arch','moves','history','awards','psSer','allStars','dlog','cupAlb'])shelf(game[k],0);/* id-keyed maps (players, plog.p): copy every entry key (a 4-digit id is not a year), then shelve inside each entry */
+    const byId=(o,depth)=>{if(!o||typeof o!=='object'||Array.isArray(o)||nodes.has(o)||o instanceof Map||o instanceof Set)return;const ks=Object.keys(o),n=ks.length,vs=new Array(n);for(let i=0;i<n;i++)vs[i]=o[ks[i]];nodes.set(o,{type:'obj',ks,vs});for(let i=0;i<n;i++){const x=vs[i];if(!x||typeof x!=='object')continue;shelf(x,depth);if(!nodes.has(x))take(x);}};
+    shelf(game.clubHist,1);if(game.plog)byId(game.plog.p,0);
+    /* Perf 12-05f: the same for each player's own dated books (hist rows, story, injury history, amateur years ...): they grow every season of a career. */
+    byId(game.players,1);}
   take(game);
   const clear=o=>{for(const k of Object.keys(o))if(Object.getOwnPropertyDescriptor(o,k)?.configurable)delete o[k];};
   return ()=>{G=game;for(const[o,s]of nodes){if(s.type==='map'){o.clear();for(const[k,v]of s.v)o.set(k,v);}else if(s.type==='set'){o.clear();for(const v of s.v)o.add(v);}
@@ -20824,7 +20838,11 @@ function contractStart(){
     p.newSal=newSalary(p); if(p.team===ME())ended.push(p.id); else /* 야인이면 전 구단도 AI가 처리(검수 11-09zx) */ { aiPreFA(p); aiPayGen(p); aiSal.push(p); } /* AI 연봉 협상은 올해 협상 기준(G.contract.y)이 선 뒤에(계약 2단계) */
   }
   G.contract={y:G.year,tid:G.user,ended,foreignEnd,foreignDrop:[],released:[],done:false}; for(const id of foreignEnd)initPers(G.players[id]); salTalkInit();
-  for(const p of aiSal){ let r=null; try{ r=aiSalNeg(p); }catch(e){} if(r&&r.st==='hold'&&p.team!==G.user)holdStart(p,r.sal,r.ask,true); else { p.sal=Math.max(MIN_SAL,r?r.sal:p.newSal); delete p.newSal; } } /* AI도 같은 요구·판정으로 협상하고, 차이가 크면 미계약(계약 2단계) */
+  /* Perf 12-05f: every AI ask prices the market, which re-added each club's cap payroll (all players, franchise tag) for every player (~10 clubs x 600 players).
+     Club payrolls are kept for the loop; only the negotiating player's club is recomputed after his salary is set (same values as before). Depth is not kept (dep: no cache). */
+  const C0=_faPC; _faPC={k:null,g:null,pay:new Map(),dep:{get(){},set(){},clear(){}}};
+  try{ pofHold(()=>{ for(const p of aiSal){ const tid=p.team; let r=null; try{ r=aiSalNeg(p); }catch(e){} if(r&&r.st==='hold'&&p.team!==G.user)holdStart(p,r.sal,r.ask,true); else { p.sal=Math.max(MIN_SAL,r?r.sal:p.newSal); delete p.newSal; } if(_faPC){ _faPC.pay.delete(tid); _faPC.pay.delete(p.team); } } }); } /* club lists are fixed here: a salary or hold never moves a player (pofHold) */
+  finally{ _faPC=C0; } /* AI도 같은 요구·판정으로 협상하고, 차이가 크면 미계약(계약 2단계) */
   /* AI 구단: 기량이 크게 떨어진 고액 연봉 베테랑은 정리한다 */
   for(const t of G.teams){ if(t.id===ME())continue; /* 야인 기간에는 AI가 맡은 전 소속 구단도 정리한다 */ for(const p of domestic(t.id)){ if(p.age>=32&&retO(p)<VET_REL_O&&p.sal>=800&&!p.ys){ wire('방출',`${tname(t.id)}, 베테랑 ${p.name} 방출`,{tid:t.id,ref:p.id}); const c=relCost(p).tot; payOut(t.id,c,'rel'); /* 일반 방출과 같은 보장계약 정산(검수 11-09g) */ if(relGoFree(p))toFree(p,`${tname(t.id)}에서 방출`,c); else retireOut(p,`${tname(t.id)}에서 방출된 뒤 은퇴`); } } }
   for(const t of G.teams) if(t.id!==ME()) trimRoster(t.id,60);
@@ -23309,7 +23327,7 @@ function aiFloorFix(tid){ if(tid===ME()||G.year<2027||fNewBonus(tid,G.year))retu
 function aiDebtDump(){ let n=0; for(const t of G.teams){ if(t.id===ME())continue; const deep=t.cash-loanDebt(t.id)*.5<-4000; /* loans lift cash but are still debt (19b) */ if(!deep&&planOf(t)!=='tight')continue; if(deep)try{ aiPlanSet(t,'tight','빚 누적'); }catch(e){ t.mode='rebuild'; } n+=aiCapFix(t.id,deep?.8:.88,true,deep?3:2); } return n; }
 function aiCapAll(frac){ for(const t of G.teams)if(t.id!==ME())try{ aiFloorFix(t.id); }catch(e){} let n=0; for(const t of G.teams)if(t.id!==ME())n+=aiCapFix(t.id,frac); return n; }
 /* 경쟁균형세 상한 결정(capCouncil)은 68_assoc.js의 실행위원회·이사회로 옮겼다 */
-function capInfo(tid){ return viewMemo('ci'+tid+':'+G.day,()=>capInfo0(tid)); }
+function capInfo(tid){ if(_rosM&&!_rdM)return {...rosterMemo('ci'+tid+':'+G.day+':'+G.year,()=>capInfo0(tid))}; return viewMemo('ci'+tid+':'+G.day,()=>capInfo0(tid)); } /* perf 12-05f: inside an evaluation region (rosterMemo: AI trade packages, cash search) the payroll is fixed; it was re-added for every package. A copy each time: callers may edit it */
 function capInfo0(tid){ const pay=preSeason(sponSeason())?capPayNext(tid):capPay(tid), /* 겨울: 합의한 다음 시즌 연봉 기준 */ cap=capOf(sponSeason()); return {pay,all:payYear(tid,sponSeason()),cap,floor:sponSeason()>=2027&&!fNewBonus(tid)?floorOf(sponSeason()):0 /* 신생 구단은 외국인 혜택과 같은 첫 두 시즌 하한 적용 안 함(창단 테스트 11-13: 특별지명 선수단 연봉이 하한의 절반) */ /* 하한 제재는 2027년부터(검수 11-09y) */,over:Math.max(0,pay-cap)}; }
 
 /* ===== 연봉 ===== */
@@ -32852,7 +32870,7 @@ function salAskDown(n,amt){ n.ask=Math.min(n.ask,round5(Math.max(amt,n.off,n.ask
    요구액을 알면 그 금액까지만 낸다. 끝까지 차이가 15% 넘게 남으면 사용자처럼 미계약(holdDaily가 AI 일정으로 정리), 아니면 마지막 제시액에 사인한다.
    연봉조정 신청은 AI 구단에 두지 않는다(미계약으로 대신 정리) */
 const AI_SAL_WK=4;
-function aiSalRoom(p,t){ if(!t||t.cash<-3000)return 0; let k=t.mode==='contend'?.06:t.mode==='rebuild'?.02:.04; let core=false; try{ core=isRegular(p)&&ovr(p)>=53; }catch(e){} if(core)k+=.03; if(t.cash<-1000)k/=2; return k; }
+function aiSalRoom(p,t){ if(!t||t.cash<-3000)return 0; let k=t.mode==='contend'?.06:t.mode==='rebuild'?.02:.04; let core=false; try{ core=ovr(p)>=53&&isRegular(p); }catch(e){} /* perf 12-05f: rating first; the depth chart is built only when it can matter */ if(core)k+=.03; if(t.cash<-1000)k/=2; return k; }
 function aiSalNeg(p){ if(salMilLocked(p))return {st:'mil',sal:p.sal,ask:p.sal}; const off=Math.max(MIN_SAL,p.newSal); const t=team(p.team); const n={off,ask:salAsk(p,off),cur:null,st:'open',wk:-1}; const hi=round5(off*(1+aiSalRoom(p,t)));
   let v=off; for(let i=0;i<AI_SAL_WK;i++){ v=Math.min(n.ask,round5(off+(hi-off)*i/Math.max(1,AI_SAL_WK-1))); n.cur=v;
     if(salAccepts(p,n,v)){ if(v>=n.ask){ p.mor=clamp((p.mor??60)+2,0,100); try{ if(hasAgent(p))agRelAdd(agentOf(p),1,`${p.name} 연봉 합의`,p.team); }catch(e){} } return {st:'ok',sal:v,ask:n.ask}; }
