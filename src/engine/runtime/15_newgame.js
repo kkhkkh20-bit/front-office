@@ -3,8 +3,8 @@ const NEW_GAME_YEAR=2026;
 /* 시작 세계(지난 시즌 2025 사전 경기 포함)를 만드는 동안에는 경기 후반 불 끄기 교체(06_game lateFire)와 사회복무요원 전환(20_military milSocOk)을 쓰지 않는다: 새 게임 시작 세계와 난수 흐름이 두 규칙 추가 전과 같게 */
 let WORLD_BUILD=0;
 function buildWorld(opts){ WORLD_BUILD++; MIL_SOC_OFF++; try{ return buildWorld0(opts); } finally{ WORLD_BUILD--; MIL_SOC_OFF--; } }
-function buildWorld0(opts){ const lite=!!(opts&&opts.lite); /* lite: 지난 시즌(2025) 경기를 치르지 않은 가벼운 세계(대회·유저 래더 경기장용. 커리어는 쓰지 않음) */ const userTid=0; worldReset();
-  G={ver:4,year:NEW_GAME_YEAR,day:0,user:userTid,teams:[],players:{},nextId:1,history:[],log:[],lg:{},lineup:{},mail:[],stops:[],games:[],offers:[],mgr:{},mmarket:[],med:{prev:1,hosp:'none'},spend:{scout:0,mgr:0,med:0,hosp:0,dev:0,intl:0,fac:0},intl:{us:1,la:0,jp:0,tw:0,au:0},fac:{lv:2,build:null},devProg:[],ovs:[],tut:{step:0,done:false},tutFlags:{},
+function buildWorld0(opts){ const lite=!!(opts&&opts.lite); const Y0=opts&&opts.year||NEW_GAME_YEAR, Y1=Y0-1; /* Y0: first season (roster mode may start later); the default stays NEW_GAME_YEAR */ /* lite: 지난 시즌(2025) 경기를 치르지 않은 가벼운 세계(대회·유저 래더 경기장용. 커리어는 쓰지 않음) */ const userTid=0; worldReset();
+  G={ver:4,year:Y0,day:0,user:userTid,teams:[],players:{},nextId:1,history:[],log:[],lg:{},lineup:{},mail:[],stops:[],games:[],offers:[],mgr:{},mmarket:[],med:{prev:1,hosp:'none'},spend:{scout:0,mgr:0,med:0,hosp:0,dev:0,intl:0,fac:0},intl:{us:1,la:0,jp:0,tw:0,au:0},fac:{lv:2,build:null},devProg:[],ovs:[],tut:{step:0,done:false},tutFlags:{},
      scouts:[],scoutMarket:[],marketing:2000,draft:null,fa:null,trades:[],last:null,gameOver:null,contract:null,fmarket:[],live:null}; try{ amNewSync(); }catch(e){} /* school list back to base (a previous save may have added programs) */ syncMinSal(); /* 최저 연봉은 연도에 따른 전역 값: 2027년 이후 저장을 불러온 뒤 새 게임을 만들면 33(2027년 값)이 남아 2026년 세계의 연봉·생성이 달라졌다 */
   TEAM_DEF.forEach((d,i)=>G.teams.push(Object.assign({id:i,cash:4000,pop:1,trust:55,rel:50,owner:d.indie?'profit':pick(['win','profit','pr','win']),
     mode:'contend',scoutSd:rnd(4,9),capOver:0,expW:.5,rot:0,fac:ri(2,4)},d)));
@@ -23,9 +23,9 @@ function buildWorld0(opts){ const lite=!!(opts&&opts.lite); /* lite: 지난 시�
     bpos.forEach(pos=>mk(false,pos));
   }
   genBalance();
-  G.year=2025;
+  G.year=Y1;
   for(const p of Object.values(G.players)){ const f=p.svc<4?.45:p.svc<7?.7:1; p.sal=round5(marketSal(ovr(p)+pvShift(p))*f);
-    if(p.svc>=FA_SVC){ if(R()<.6){ p.faC=true; p.yrs=ri(1,4); p.cyrs=4; p.lastFA=2025-(4-p.yrs)-ri(0,2); p.faN=1; } else p.svc=FA_SVC-1-ri(0,5); } } /* 시작 시점 FA 계약은 남은 연수에 맞춰 체결 연도를 흩어 놓는다: 재자격 시기가 한 해에 몰리지 않는다 */
+    if(p.svc>=FA_SVC){ if(R()<.6){ p.faC=true; p.yrs=ri(1,4); p.cyrs=4; p.lastFA=Y1-(4-p.yrs)-ri(0,2); p.faN=1; } else p.svc=FA_SVC-1-ri(0,5); } } /* 시작 시점 FA 계약은 남은 연수에 맞춰 체결 연도를 흩어 놓는다: 재자격 시기가 한 해에 몰리지 않는다 */
   for(const t of G.teams){ const target=(t.indie?8600:11100*Math.pow(t.market,.8))*rnd(.92,1.08); const ps=domestic(t.id); const cur=sum(ps.map(p=>p.sal));
     ps.forEach(p=>p.sal=round5(p.sal*target/cur));
     /* 보류권 선수는 연차별 상한을 넘지 않게 하고, 넘친 몫은 FA 계약 선수 쪽으로 돌린다 */
@@ -37,20 +37,20 @@ function buildWorld0(opts){ const lite=!!(opts&&opts.lite); /* lite: 지난 시�
   refreshScoutMarket();
   for(const t of G.teams){ const m=mkMgr(); m.yrs=ri(1,3); G.mgr[t.id]=m; }
   // 지난 시즌(2025) 기록은 기존 모형으로 만든다. 다시 볼 수 없는 사전 경기는 공별 기록을 만들지 않아 초기 세계·후보 생성 난수와 성능을 보존한다.
-  G.cal=buildCalendar(2025); G.day=G.cal.open-1;
-  G.sea={y:2025,rec:G.teams.map(()=>({w:0,l:0,t:0})),months:[],fspend:{},repl:{},asiaRepl:{},mark:null};
+  G.cal=buildCalendar(Y1); G.day=G.cal.open-1;
+  G.sea={y:Y1,rec:G.teams.map(()=>({w:0,l:0,t:0})),months:[],fspend:{},repl:{},asiaRepl:{},mark:null};
   for(const t of G.teams){ for(const isP of [true,true,false]){ const p=newForeign('용병',{isP}); while(foreignCheck(t.id,p)&&p.ask>300)p.ask=round5(p.ask*.85); signForeign(t.id,p.id);} signForeign(t.id,newForeign('아시아').id); }
   G.stops=[]; rollForm(); /* 2025 시즌도 컨디션·타구 운이 걸린 채로 치른다 */
   let pd=null; const tick=opts&&typeof opts.tick==='function'?opts.tick:null, DS=Object.keys(G.cal.sched).map(Number).sort((a,b)=>a-b); let di=0; /* tick: 진행률 알림(화면 표시용, 난수 안 씀) */
   if(!lite)for(const d of DS){ if(tick&&!(di++%8))try{ tick(di/DS.length); }catch(e){} if(pd!=null)recoverAll(d-pd); pd=d; G.day=d; for(const p of Object.values(G.players))if(p.injOut>0)p.injOut--; for(const [h,a] of G.cal.sched[d]){ const g=simGame(d,h,a,false,{pitchRecords:false}); applyGame(d,h,a,g,false);} if(dobj(d).w===0){ G.flHist=1; futuresWeek(); delete G.flHist; } } /* 과거 시즌은 빠른 주간 2군 기록 */
-  updateLg(2025); if(!lite){ try{ featSeason(2025); }catch(e){} try{ genPastSeasons(); }catch(e){ console.error(e); } } const st=standingsNow();
-  G.history.push({y:2025,order:st,champ:null,runner:null}); /* 시작용 2025시즌은 정규시즌만 치렀다: 1·2위를 한국시리즈 우승·준우승으로 세지 않는다(검수 11-09zz) */ G.iv=null;
+  updateLg(Y1); if(!lite){ try{ featSeason(Y1); }catch(e){} try{ genPastSeasons(); }catch(e){ console.error(e); } } const st=standingsNow();
+  G.history.push({y:Y1,order:st,champ:null,runner:null}); /* 시작용 2025시즌은 정규시즌만 치렀다: 1·2위를 한국시리즈 우승·준우승으로 세지 않는다(검수 11-09zz) */ G.iv=null;
   for(const p of Object.values(G.players)){ p.svc++; p.injOut=0; /* 사전 시뮬의 진행 중 부상 상태는 지운다(부상 이력 injHist만 남긴다) */ delete p.injFx; delete p.injK; delete p.reInj; delete p.ld; delete p.armw; delete p.lsS; develop(p); delete p.lastStart; delete p.lastApp; delete p.prevApp; }
   /* 시작 시점에는 'FA 자격을 채웠지만 신청하지 않고 남은 선수' 같은 특수한 경우를 만들지 않는다: FA 계약이 없는 선수는 많아야 예비 FA(올 시즌 뒤 자격) */
   /* 자격을 채운 선수는 대부분 이미 FA 계약을 맺은 것으로 본다(남은 연수를 흩어 재자격 시기가 한 해에 몰리지 않게). 나머지는 예비 FA.
      실제 KBO는 해마다 FA 자격 취득자 20~30명 수준이므로 예비 FA가 한 해에 몰리지 않게 일부는 한두 해 뒤로 미룬다 */
   for(const p of Object.values(G.players)){ if(p.foreign||p.faC)continue;
-    if(p.svc>=faSvc(p)){ if(R()<.75){ p.faC=true; p.yrs=ri(1,4); p.cyrs=4; p.lastFA=2025-(4-p.yrs)-ri(0,1); p.faN=1; } else p.svc=faSvc(p)-1; }
+    if(p.svc>=faSvc(p)){ if(R()<.75){ p.faC=true; p.yrs=ri(1,4); p.cyrs=4; p.lastFA=Y1-(4-p.yrs)-ri(0,1); p.faN=1; } else p.svc=faSvc(p)-1; }
     if(!p.faC&&p.svc===faSvc(p)-1&&R()<.45)p.svc=faSvc(p)-1-ri(1,2); }
   // 시즌을 치르고 나이 든 뒤의 능력으로 연봉을 다시 매긴다. FA 계약 선수는 계약 당시 웃돈이 조금 남아 있다
   for(const p of Object.values(G.players)){ if(p.foreign||p.team==null)continue; const f=nonFaF(p,!p.faC&&p.svc>=faSvc(p)); let v=marketSal(ovr(p)+pvShift(p))*f; if(p.faC)v*=rnd(1,1.3)*(p.yrs>=3?1.05:1); p.sal=round5(clamp(v,MIN_SAL,2500)); }
@@ -59,12 +59,12 @@ function buildWorld0(opts){ const lite=!!(opts&&opts.lite); /* lite: 지난 시�
   /* 보류권 선수 연봉 상한(연차별 KBO 최고 수준). 넘친 몫은 FA 계약 선수에게 돌려 팀 연봉 규모는 유지한다 */
   for(const t of G.teams){ const ps=domestic(t.id); let over=0; for(const p of ps){ if(!p.faC){ const c=p.svc<faSvc(p)?preCap(p):700; if(p.sal>c){ over+=p.sal-c; p.sal=c; } } } const fc=ps.filter(p=>p.faC); const fs=sum(fc.map(p=>p.sal)); if(fs>0&&over>0)fc.forEach(p=>p.sal=round5(Math.max(p.sal,Math.min(p.sal*(1+over/fs),marketSal(ovr(p))*1.3,2500)))); }
   /* 오래 한 팀에서 뛴 간판 선수는 처음부터 프랜차이즈 스타 */
-  for(const t of G.teams){ const L=domestic(t.id).filter(p=>p.svc>=6&&p.age>=28&&ovr(p)>=55&&(!p.faC||hn("frc",p.id)>-.2)).sort((a,b)=>ovr(b)-ovr(a)); L.slice(0,L[1]&&ovr(L[1])>=62?2:1).forEach(p=>p.fr={tid:t.id,y:2025}); }
+  for(const t of G.teams){ const L=domestic(t.id).filter(p=>p.svc>=6&&p.age>=28&&ovr(p)>=55&&(!p.faC||hn("frc",p.id)>-.2)).sort((a,b)=>ovr(b)-ovr(a)); L.slice(0,L[1]&&ovr(L[1])>=62?2:1).forEach(p=>p.fr={tid:t.id,y:Y1}); }
   /* 실제 2025년처럼 대부분 구단은 상한 아래(상위권 89~96%)에 있다 */
-  for(const t of G.teams){ const cap=capOf(2026), cp=capPay(t.id); const lim=cap*rnd(.88,.96); if(cp>lim){ const ps=domestic(t.id); const k=lim/cp; ps.forEach(p=>p.sal=round5(Math.max(MIN_SAL,p.sal*(p.sal>200?k:1)))); } }
+  for(const t of G.teams){ const cap=capOf(Y0), cp=capPay(t.id); const lim=cap*rnd(.88,.96); if(cp>lim){ const ps=domestic(t.id); const k=lim/cp; ps.forEach(p=>p.sal=round5(Math.max(MIN_SAL,p.sal*(p.sal>200?k:1)))); } }
   // 2026년 1월 2일에서 시작
-  G.year=2026; G.cal=buildCalendar(2026); G.day=dnum(2026,1,2); G.ps=null;
-  G.sea={y:2026,rec:G.teams.map(()=>({w:0,l:0,t:0})),months:[],fspend:{},repl:{},asiaRepl:{},mark:null};
+  G.year=Y0; G.cal=buildCalendar(Y0); G.day=dnum(Y0,1,2); G.ps=null;
+  G.sea={y:Y0,rec:G.teams.map(()=>({w:0,l:0,t:0})),months:[],fspend:{},repl:{},asiaRepl:{},mark:null};
   G.teams.forEach(t=>{t.cash=mktCash(t.id)+ri(-500,500);});
   G.fmarket=[]; refreshFMarket(12); updateModes(); makeDraftClass();
   G.stops=[]; G.games=[];
@@ -130,9 +130,9 @@ function mktCash(tid,d=TEAM_DEF[tid]||{}){ return Math.round(4000*Math.pow(d.ind
    sub: official channel subscribers the club starts with (fanOps: 30000 x popularity), ops: yearly operating costs outside player pay (budget rows 'ops') */
 function clubCmpOf(tid){ const t=team(tid); let att=0, ops=0; try{ att=stadProj(tid).avg||0; }catch(e){} try{ ops=sum(budget().exp.filter(x=>x[2]==='ops').map(x=>x[1])); }catch(e){}
   return {pop:Math.round((t.pop||1)*100),fan:Math.round(G.pr?G.pr.fan:55),att,seats:stadCap(tid)||0,sub:Math.round(30000*(t.pop||1)),ops:Math.round(ops)}; }
-function worldForPick(tick){ const G0=G; try{ buildWorld({tick:tick?f=>tick(f*.85):null}); const W=G; try{ W.fdOrd=fdOrder(); }catch(e){} /* 창단 드래프트 순서는 구단을 고르기 전에 한 번 정해 두고(구단 카드와 실제가 같고 겹치지 않게) 시작 때 그대로 쓴다 */
+function worldForPick(tick,year){ const G0=G; try{ buildWorld({tick:tick?f=>tick(f*.85):null,...(year?{year}:{})}); /* year: roster mode start season (default world unchanged) */ const W=G; try{ W.fdOrd=fdOrder(); }catch(e){} /* 창단 드래프트 순서는 구단을 고르기 전에 한 번 정해 두고(구단 카드와 실제가 같고 겹치지 않게) 시작 때 그대로 쓴다 */
     let js=null; try{ js=JSON.stringify(W); W.preview.forEach((x,i)=>{ if(tick)try{ tick(.85+.15*i/W.preview.length); }catch(e){} G=JSON.parse(js); claimTeam(x.tid); x.room=Math.round(budget().roomGoal); try{ x.fin=fdFin(x.tid); x.ownN=bossOf(x.tid).own.name; }catch(e){} try{ x.cmp=clubCmpOf(x.tid); }catch(e){} }); }catch(e){ console.error(e); }
-    try{ const P0=new Map(W.preview.map(x=>[x.tid,x])); G=JSON.parse(js); const sw=realStartApply(); W.realSw=sw; /* 단장 취임 cards: rosters after the real-standings rebalance (no main RNG; first-year budget room shifted by the payroll change) */
+    if(!year||year===NEW_GAME_YEAR)try{ const P0=new Map(W.preview.map(x=>[x.tid,x])); G=JSON.parse(js); const sw=realStartApply(); W.realSw=sw; /* 단장 취임 cards: rosters after the real-standings rebalance (no main RNG; first-year budget room shifted by the payroll change) */
       W.previewTake=worldPreview().map(x=>{ const o=P0.get(x.tid)||{}; return {...x,room:o.room==null?null:o.room+((o.pay||0)-(x.pay||0)),fin:o.fin,ownN:o.ownN,cmp:o.cmp}; }); }catch(e){ console.error(e); delete W.realSw; delete W.previewTake; }
     return W; } finally{ G=G0; } }
 /* ===== 단장 취임: real previous-season standings set the starting strength (owner 11-27, cafe request). Default in take mode only; 창단 드래프트

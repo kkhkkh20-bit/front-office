@@ -49,7 +49,7 @@ let fails=0;const bad=m=>{fails++;console.error('FAIL '+m);},good=m=>console.log
    await p.evaluate(()=>{A.tab('inbox');});await p.waitForTimeout(400);
    (await p.$('.ibx-og .ibx-q-all'))?good(w+' 모두 읽음 button'):bad(w+' no 모두 읽음 button');
    /* budget chip */
-   for(const k of ['staff:train','transfer:draft','club:fin']){ await p.evaluate(k=>{UI.fromMail=false;A.go(k);},k);await p.waitForTimeout(250); const v=await p.evaluate(()=>{const b=document.querySelector('.subhead .bud');return !!b&&b.getClientRects().length>0&&getComputedStyle(b).display!=='none';}); v?good(w+' budget chip '+k):bad(w+' budget chip hidden '+k); }
+   for(const k of ['staff:train','transfer:draft','club:fin']){ await p.evaluate(k=>{UI.fromMail=false;A.go(k);},k);await p.waitForTimeout(250); const v=await p.evaluate(()=>{/* UI audit 12-10 old->new: on phones the chip moved from the row under the top bar into the top bar (.tbar>.hbud) */return [...document.querySelectorAll('.tbar>.hbud,.subhead .bud')].some(b=>b.getClientRects().length>0&&getComputedStyle(b).display!=='none');}); v?good(w+' budget chip '+k):bad(w+' budget chip hidden '+k); }
    /* black band */
    await p.evaluate(()=>{A.go('staff:train');});await p.waitForTimeout(300);
    await p.evaluate(()=>{document.documentElement.style.setProperty('--app-h','700px');});await p.waitForTimeout(1500);
